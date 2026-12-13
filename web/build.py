@@ -59,6 +59,7 @@ SITE_FILE = WEB_DIR / "site.yaml"
 SLIDERS_FILE = WEB_DIR / "sliders.yaml"
 DECISIONS_FILE = WEB_DIR / "decisions.yaml"
 EXAMPLES_FILE = WEB_DIR / "examples.yaml"
+CONTINUATION_FILE = WEB_DIR / "weiterrechnen.yaml"
 PIN_FILE = WEB_DIR / "pyodide.json"
 CATALOG_DIR = paths.REPO_ROOT / "docs" / "entscheidungen"
 
@@ -570,11 +571,29 @@ def write_page(
     path.write_text(page, encoding="utf-8", newline="\n")
 
 
+ORIGINS_MARK = "<!--herkunft-->"
+"""Where a page explains the four origins of the numbers (a line of its own in the page text)."""
+
+
+def origins_block(site: Site) -> str:
+    """The box «Woher die Zahlen stammen» (``texts/<language>/herkunft.md``, HTML with tokens).
+
+    It stands once in every page that shows it, the same wording everywhere; the years come from the
+    export through the tokens of the text.
+    """
+    source = (TEXTS_DIR / site.language / "herkunft.md").read_text(encoding="utf-8")
+    block = "\n".join(line for line in source.splitlines() if not line.startswith("<!--#"))
+    return choose_variants(block.strip(), site.config["quellcode_oeffentlich"])
+
+
 def build_pages(site: Site, dist: Path) -> None:
     """Render every page of ``texts/<language>/pages/``."""
     for source in sorted((TEXTS_DIR / site.language / "pages").glob("*.md")):
         fields, body = front_matter(source.read_text(encoding="utf-8"))
         body = choose_variants(body, site.config["quellcode_oeffentlich"])
+        if body.count(ORIGINS_MARK) > 1:
+            raise BuildError(f"{source.name}: «{ORIGINS_MARK}» steht mehr als einmal")
+        body = body.replace(ORIGINS_MARK, origins_block(site))
         content = site.fill(render_markdown(body, math=False), "")
         if EXAMPLES_MARK in content:
             content = content.replace(EXAMPLES_MARK, examples_html(site))
@@ -1944,6 +1963,72 @@ def load_texts(language: str, public: bool = True) -> dict[str, str]:
     return texts
 
 
+def continuation(data: dict[str, Any]) -> dict[str, Any]:
+    """The infobox «Womit das Modell weiterrechnet»: the assumptions after the official horizons.
+
+    ``weiterrechnen.yaml`` only chooses and orders parameters; label, unit, values per scenario and
+    decisions come from the export of the parameter file (decisions L-1.5 and Q-2.6). A group starts
+    in the year after the horizon of its official parameter.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``decisions`` (codes the box names by hand), ``groups`` (``id``, ``horizon``, ``from``,
+        ``decisions`` its text names by hand, ``items``: ``id``, ``label``, ``unit``, ``values``
+        per scenario, ``decisions``) and
+        ``links`` (code -> address of the decision in the catalog, from the root of the site).
+
+    Raises
+    ------
+    BuildError
+        If an entry is not an assumption with a slider and one value per scenario, or a group
+        names a parameter without a horizon.
+    """
+    config = read_yaml(CONTINUATION_FILE)
+    parameters = data["parameters"]
+    groups = []
+    codes: list[str] = list(config["entscheide"])
+    for group in config["groups"]:
+        horizon = parameters[group["horizont"]]["horizon"]
+        if horizon is None:
+            raise BuildError(f"weiterrechnen.yaml: «{group['horizont']}» hat keinen Horizont")
+        items = []
+        for parameter_id in group["parameter"]:
+            entry = parameters.get(parameter_id)
+            if entry is None or entry["kind"] == "official" or entry["slider"] is None:
+                raise BuildError(
+                    f"weiterrechnen.yaml: «{parameter_id}» ist keine Annahme mit Regler"
+                )
+            if any(isinstance(value, list) for value in entry["values"].values()):
+                raise BuildError(f"weiterrechnen.yaml: «{parameter_id}» hat einen Zeitpfad")
+            items.append(
+                {
+                    "id": parameter_id,
+                    "label": entry["label"],
+                    "unit": entry["unit"],
+                    "values": entry["values"],
+                    "decisions": entry["decisions"],
+                }
+            )
+            codes += entry["decisions"]
+        named = list(group.get("entscheide", []))
+        codes += named
+        groups.append(
+            {
+                "id": group["id"],
+                "horizon": horizon,
+                "from": horizon + 1,
+                "decisions": named,
+                "items": items,
+            }
+        )
+    links = {}
+    for code in dict.fromkeys(codes):
+        decision = data["decisions"][code]
+        links[code] = f"{CATALOG_FOLDER}/{decision['page'][:-3]}.html#{decision['anchor']}"
+    return {"decisions": list(config["entscheide"]), "groups": groups, "links": links}
+
+
 def named_decisions(language: str) -> dict[str, list[str]]:
     """The decisions the website names by hand, each with the places that name it.
 
@@ -1962,6 +2047,9 @@ def named_decisions(language: str) -> dict[str, list[str]]:
         places.setdefault(code, []).append("Rückrechnung")
     for code in web_export.BSV_DECISIONS:
         places.setdefault(code, []).append("Finanzperspektiven des BSV")
+    box = read_yaml(CONTINUATION_FILE)
+    for code in [*box["entscheide"], *(c for g in box["groups"] for c in g.get("entscheide", []))]:
+        places.setdefault(code, []).append(CONTINUATION_FILE.name)
     texts = [path for path in sorted((TEXTS_DIR / language).rglob("*")) if path.is_file()]
     for path in [*texts, *sorted(TEMPLATES_DIR.glob("*.html"))]:
         for kind, argument in TOKEN.findall(path.read_text(encoding="utf-8")):
@@ -2053,6 +2141,8 @@ def build(
     horizons = {p["horizon"] for p in data["parameters"].values() if p["horizon"]}
     # The official horizons after the base year (BSV, BFS): the charts mark these zones.
     model["horizons"] = sorted(h for h in horizons if h > model["base_year"])
+    # What the model computes with after these horizons: the infobox under the charts.
+    model["continuation"] = continuation(data)
     # A slider on a time path applies from the year after the base year (decision Q-2.10).
     model["first_projection_year"] = model["years"][1]
     # The charts start at the earliest year with official observed values, if the reader wants.

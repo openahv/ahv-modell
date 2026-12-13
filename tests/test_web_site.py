@@ -652,6 +652,11 @@ SET_BY = ["KI (Claude)", "Projekt OpenAHV"]
 SOURCE_KINDS = ["dataset", "publication", "law"]
 FIGURES = ["fonds", "umlage", "fluesse", "franken"]
 AXES = ["chf_million", "chf_million_2025_prices"]
+ZONES = ["beobachtet", "amtlich", "gemischt", "fortgeschrieben"]
+"""The four origins of the years of a chart (``KINDS`` in ``herkunft.js``), in the order of time."""
+ZONE_TEXTS = ["", ".kurz", ".mini", ".tipp"]
+"""Texts of a zone: legend, band (short and shortest) and pointer."""
+CONTINUATION_FILE = WEB_DIR / "weiterrechnen.yaml"
 DYNAMIC_PREFIXES = {
     "abb.",
     "art.",
@@ -659,6 +664,7 @@ DYNAMIC_PREFIXES = {
     "festgelegt.",
     "groesse.",
     "lauf.",
+    "linie.",
     "marke.",
     "nav.",
     "problem.",
@@ -666,7 +672,10 @@ DYNAMIC_PREFIXES = {
     "rechner.gruppe.",
     "rechner.status_",
     "rohwert.",
+    "weiterrechnen.",
     "woher.regel.",
+    "woher.zone.",
+    "zone.",
 }
 """Keys that the code builds from a name (``t(`groesse.${column}`)``); ``required_keys`` lists them."""
 
@@ -693,6 +702,11 @@ def required_keys() -> set[str]:
     for figure in FIGURES:
         keys |= {f"abb.{figure}.{part}" for part in ("titel", "untertitel", "zusammenfassung")}
     keys |= {f"achse.{axis}" for axis in AXES}
+    keys |= {f"linie.{run_id}{part}" for run_id in RUN_IDS[:3] for part in ("", ".kurz")}
+    keys |= {f"zone.{zone}{part}" for zone in ZONES for part in ZONE_TEXTS}
+    keys |= {f"woher.zone.{zone}" for zone in ZONES[1:]}  # observed years have their own dialog
+    groups = [group["id"] for group in read_yaml(CONTINUATION_FILE)["groups"]]
+    keys |= {f"weiterrechnen.{group}{part}" for group in groups for part in ("", ".text")}
     return keys
 
 

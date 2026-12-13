@@ -3,33 +3,110 @@
 
 import { formatQuantity } from "./format.js";
 import { figure, toggle } from "./grafik.js";
-import { el, laeufe, numberButton, openWoher, stand, t, texts } from "./kern.js";
+import { continuationGroups, scenarioValues, yearZones, zoneYears } from "./herkunft.js";
+import { clear, el, formatParameter, laeufe, numberButton, openWoher, root, stand, t, texts } from "./kern.js";
 import { SHORT_RANGE, currentRange, firstYear, flag, initRange, onRange, rangeControl, setFlag } from "./zeitraum.js";
 
 export { SHORT_RANGE };
 
 const baseYear = () => laeufe.model.base_year;
 
-// Zeitzonen der Grafiken: beobachtete Jahre, dann die amtlichen Horizonte der Parameter (BSV, BFS).
-export function zones(from = baseYear()) {
-  const [economy, population] = laeufe.model.horizons;
-  const past = from < baseYear();
-  return [
-    past ? { from: firstYear(), label: t("grafik.zone_beobachtet", { jahr: baseYear() }), short: t("grafik.zone_beobachtet_kurz") } : null,
-    { from: past ? baseYear() + 1 : baseYear(), label: t("grafik.zone_amtlich", { jahr: economy }), short: t("grafik.zone_amtlich_kurz", { jahr: economy }) },
-    { from: economy + 1, label: t("grafik.zone_gemischt", { jahr: population }), short: t("grafik.zone_gemischt_kurz", { jahr: population }) },
-    { from: population + 1, label: t("grafik.zone_projekt", { jahr: population + 1 }), short: t("grafik.zone_projekt_kurz", { jahr: population + 1 }), tinted: true },
-  ].filter(Boolean);
+// Herkunft der Jahre eines Zeitraums (herkunft.js): beobachtet, Modell mit amtlichen Annahmen, Modell mit
+// amtlicher Bevölkerung und fortgeschriebener Wirtschaft, Modell fortgeschrieben; je Zone die Texte für
+// Legende, Band über der Grafik und Zeiger. Die Jahre kommen aus den Horizonten des Exports.
+export function zones(from = baseYear(), to = laeufe.model.last_year) {
+  const model = laeufe.model;
+  return yearZones(model, from, to).map((zone) => ({
+    ...zone,
+    label: t(`zone.${zone.kind}`, zoneYears(model, zone.kind)),
+    short: t(`zone.${zone.kind}.kurz`),
+    mini: t(`zone.${zone.kind}.mini`),
+    tip: t(`zone.${zone.kind}.tipp`),
+  }));
+}
+
+// Lesesatz unter dem Titel jeder Abbildung mit Jahren nach dem Basisjahr: Die Linien rechnet OpenAHV,
+// BFS und BSV liefern nur Annahmen, und ab wann das Modell mit eigenen weiterrechnet (Jahre aus dem Export).
+export function readingText(to) {
+  if (to <= baseYear()) return null;
+  const bsv = Math.min(...laeufe.model.horizons);
+  const bfs = Math.max(...laeufe.model.horizons);
+  return t("grafik.lesehilfe", { bsv, bfs, bsv_folge: bsv + 1, bfs_folge: bfs + 1 });
+}
+
+// Eine Linie des Modells in einem der drei Szenarien. Ihr Name sagt, dass das Modell sie rechnet und nach
+// welchem Bevölkerungsszenario des BFS; das BFS selbst veröffentlicht nur seine Szenarien bis zu ihrem Horizont.
+export function modelLine(runId, extra = {}) {
+  return { label: t(`linie.${runId}`), short: t(`linie.${runId}.kurz`), tip: t(`linie.${runId}.kurz`), ...extra };
 }
 
 // Die drei amtlichen Szenarien als Linien: Referenz kräftig, tief und hoch als Ränder der Spannweite.
 export function scenarioSeries(column) {
   const runs = laeufe.runs;
   return [
-    { id: "base", label: t("lauf.base"), values: runs.base.yearly[column], first: baseYear(), cls: "referenz", band: true },
-    { id: "high", label: t("lauf.high"), values: runs.high.yearly[column], first: baseYear(), cls: "hoch", thin: true, band: true },
-    { id: "low", label: t("lauf.low"), values: runs.low.yearly[column], first: baseYear(), cls: "tief", thin: true, band: true },
+    modelLine("base", { id: "base", values: runs.base.yearly[column], first: baseYear(), cls: "referenz", band: true }),
+    modelLine("high", { id: "high", values: runs.high.yearly[column], first: baseYear(), cls: "hoch", thin: true, band: true }),
+    modelLine("low", { id: "low", values: runs.low.yearly[column], first: baseYear(), cls: "tief", thin: true, band: true }),
   ];
+}
+
+// Ein Wert der Infobox je Szenario oder, wenn alle gleich sind, einer.
+function continuationValue(item) {
+  return scenarioValues(item.values, laeufe.model.official)
+    .map(([scenario, value]) => (scenario ? `${t(`lauf.${scenario}`)} ${formatParameter(item, value)}` : formatParameter(item, value)))
+    .join(" · ");
+}
+
+// Link zum Regler im Rechner (die Seite «Selbst rechnen» öffnet und zeigt ihn).
+export const sliderLink = (id) => el("a", { href: `${root}rechner.html#regler=${encodeURIComponent(id)}` }, t("weiterrechnen.regler"));
+
+// Infobox «Womit das Modell weiterrechnet» unter einer Abbildung, deren Zeitraum nach dem ersten amtlichen
+// Horizont endet: die Annahmen des Projekts nach den Horizonten, je mit Wert je Szenario, Entscheid,
+// «Woher?» (Klick auf die Bezeichnung) und Regler. Alles kommt aus dem Export; web/weiterrechnen.yaml
+// wählt nur aus. slider(id): Knoten, der zum Regler führt. Gibt { node, update(config) } zurück.
+export function continuationBox(slider = sliderLink) {
+  const box = laeufe.model.continuation;
+  const node = el("details", { class: "weiterrechnen" });
+  const decision = (code) => el("a", { class: "entscheid", href: `${root}${box.links[code]}` }, code);
+  let shown = null;
+  const item = (entry) =>
+    el(
+      "li",
+      {},
+      el("button", { type: "button", class: "link-knopf", title: t("woher.knopf"), onclick: () => openWoher(`p|${entry.id}`) }, entry.label),
+      ": ",
+      el("strong", {}, continuationValue(entry)),
+      el("span", { class: "klein" }, " (", entry.decisions.flatMap((code) => [decision(code), ", "]), slider(entry.id), ")"),
+    );
+  return {
+    node,
+    update(config) {
+      const groups = continuationGroups(laeufe.model, config.to);
+      node.hidden = !groups.length;
+      const key = groups.map((group) => group.id).join();
+      if (key === shown) return; // gleiche Gruppen: Inhalt und Zustand (offen, zu) bleiben
+      shown = key;
+      const horizons = groups.map((group) => group.horizon).sort((a, b) => a - b);
+      const years = horizons.length > 1 ? t("weiterrechnen.und", { erstes: horizons[0], zweites: horizons[horizons.length - 1] }) : String(horizons[0]);
+      clear(node).append(
+        el("summary", {}, t("weiterrechnen.titel", { jahre: years })),
+        el("p", {}, t("weiterrechnen.einleitung"), " ", t("weiterrechnen.grundsatz"), " ", box.decisions.flatMap((code, position) => [position ? ", " : "", decision(code)]), "."),
+        ...groups.flatMap((group) => [
+          el(
+            "p",
+            { class: "weiterrechnen-gruppe" },
+            el("strong", {}, t(`weiterrechnen.${group.id}`, { von: group.from })),
+            " ",
+            t(`weiterrechnen.${group.id}.text`, { horizont: group.horizon }),
+            group.decisions.length ? [" (", group.decisions.flatMap((code, position) => [position ? ", " : "", decision(code)]), ")"] : "",
+            `. ${t("weiterrechnen.einzeln")}`,
+          ),
+          el("ul", {}, group.items.map(item)),
+        ]),
+        el("p", { class: "klein" }, t("weiterrechnen.alle"), " ", el("a", { href: `${root}annahmen.html` }, t("nav.annahmen")), "."),
+      );
+    },
+  };
 }
 
 // Die amtlichen Ist-Werte einer Grösse bis zum Basisjahr; null, wenn es zu ihr keine gibt
@@ -62,11 +139,12 @@ export function bsvLines(column, { cls = "referenz", reihe = null } = {}) {
   const named = (text) => (reihe ? t("grafik.reihe_von", { reihe, von: text }) : text);
   const lines = [];
   const current = bsv.scenarios[BSV_SCENARIO][column];
-  if (current) lines.push({ id: `bsv-${column}`, label: named(bsvLabel()), short: t("grafik.kurz_bsv"), values: current.values, first: bsv.years[0], cls, bsv: true });
+  if (current) lines.push({ id: `bsv-${column}`, label: named(bsvLabel()), short: t("grafik.kurz_bsv"), tip: named(t("grafik.tipp_bsv")), values: current.values, first: bsv.years[0], cls, bsv: true });
   if (currentRange().von < baseYear()) {
     for (const [vintage, entry] of Object.entries(bsv.earlier)) {
       if (!(column in entry.quantities)) continue;
-      lines.push({ id: `bsv-${vintage}-${column}`, label: named(t("lauf.bsv_frueher", { jahr: vintage })), short: t("grafik.kurz_bsv_frueher", { jahr: vintage }), values: entry.quantities[column].values, first: entry.years[0], cls, earlier: true });
+      const short = t("grafik.kurz_bsv_frueher", { jahr: vintage });
+      lines.push({ id: `bsv-${vintage}-${column}`, label: named(t("lauf.bsv_frueher", { jahr: vintage })), short, tip: named(t("grafik.tipp_bsv_frueher", { jahr: vintage })), values: entry.quantities[column].values, first: entry.years[0], cls, earlier: true });
     }
   }
   return lines;
@@ -320,11 +398,13 @@ function scenarioFigure(host, { id, number, column, marks, withPrices }) {
         unit: laeufe.quantities[columnNow()].unit,
         series: [past() ? observedSeries(columnNow()) : null, ...scenarioSeries(columnNow()), ...bsvLines(columnNow()), showsBack() ? backSeries(columnNow()) : null].filter(Boolean),
         marks: marks ?? [],
-        zones: zones(von),
+        zones: zones(von, bis),
+        reading: readingText(bis),
         summary: t(`abb.${id}.zusammenfassung`, words()) + pastSummary([columnNow()]) + bsvSummary([columnNow()]),
       };
     },
-    keyFigures: () => keyFigures([{ label: t("lauf.base"), column: columnNow(), runId: "base" }, bsvFigure(columnNow())]),
+    box: continuationBox(),
+    keyFigures: () => keyFigures([{ label: t("linie.base"), column: columnNow(), runId: "base" }, bsvFigure(columnNow())]),
     notes: () =>
       [
         ...pastNotes([columnNow()], { priced: withPrices && state.prices === "2025", back: showsBack() }),
@@ -368,7 +448,7 @@ function flowFigure(host, number) {
     const yearly = laeufe.runs[state.scenario].yearly;
     return lines().flatMap((line) => [
       past() ? observedSeries(line.column, { cls: line.cls, label: t("grafik.reihe_beobachtet", { reihe: line.label }) }) : null,
-      { id: line.column, label: line.label, values: yearly[line.column], first: baseYear(), cls: line.cls },
+      { id: line.column, label: t("grafik.reihe_modell", { reihe: line.label }), short: line.label, values: yearly[line.column], first: baseYear(), cls: line.cls },
       ...bsvLines(line.column, { cls: line.cls, reihe: line.label }),
       showsBack() ? backSeries(line.column, { cls: line.cls, label: t("grafik.reihe_rueckrechnung", { reihe: line.label }) }) : null,
     ]);
@@ -387,14 +467,16 @@ function flowFigure(host, number) {
         to: bis,
         unit: laeufe.quantities[priced("expenditure", state)].unit,
         series: series().filter(Boolean),
-        zones: zones(von),
+        zones: zones(von, bis),
+        reading: readingText(bis),
         summary: t("abb.fluesse.zusammenfassung", words()) + pastSummary(lines().map((line) => line.column)) + bsvSummary(lines().map((line) => line.column)),
       };
     },
+    box: continuationBox(),
     keyFigures: () =>
       keyFigures(
         lines().flatMap((line) => [
-          { label: line.label, observedLabel: t("grafik.reihe_beobachtet", { reihe: line.label }), column: line.column, runId: state.scenario },
+          { label: t("grafik.reihe_modell", { reihe: line.label }), observedLabel: t("grafik.reihe_beobachtet", { reihe: line.label }), column: line.column, runId: state.scenario },
           bsvFigure(line.column, t("grafik.reihe_von", { reihe: line.label, von: bsvLabel() })),
         ]),
       ),

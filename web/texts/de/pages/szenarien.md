@@ -10,13 +10,17 @@ script: szenarien
 
 ## Die drei Szenarien des BFS
 
-Tief, Basis und Hoch sind die Bevölkerungsszenarien «tief», Referenz und «hoch» des BFS ([[d L-1.1]]). Die Namen beschreiben die Grösse der Bevölkerung, nicht die Lage der AHV: «BFS hoch» heisst mehr Geburten, mehr Zuwanderung und eine höhere Lebenserwartung, nicht «günstig für die AHV». Keines der drei ist eine Vorhersage, und keines ist wahrscheinlicher als die anderen.
+Die drei Szenarien des Modells heissen nach dem Bevölkerungsszenario des BFS, das sie einrechnen: «BFS Referenz», «BFS tief» und «BFS hoch» (im Repo Basis, Tief und Hoch; [[d L-1.1]]). Die Namen beschreiben die Grösse der Bevölkerung, nicht die Lage der AHV: «BFS hoch» heisst mehr Geburten, mehr Zuwanderung und eine höhere Lebenserwartung, nicht «günstig für die AHV». Keines der drei ist eine Vorhersage, und keines ist wahrscheinlicher als die anderen.
 
-Die Wirtschaftsannahmen sind in allen drei Szenarien gleich, ausser dort, wo das BSV je Szenario einen eigenen Wert nennt. Alle drei rechnen mit demselben Recht: jenem, mit dem das BSV seine Finanzperspektiven vom 2.7.2026 gerechnet hat ([[d L-1.2]]). Reformen und Reaktionen der Politik sind nicht enthalten ([[d L-1.4]]).
+Das BFS veröffentlicht seine Szenarien bis [[h total_fertility_rate]], und zwar nur die Bevölkerung, nicht die Finanzen der AHV. Bis dahin übernimmt das Modell diese Annahmen direkt. Die Linien in den Grafiken rechnet OpenAHV, auch vor [[h total_fertility_rate]]; darum heissen sie «Rechnung OpenAHV, Szenario «BFS Referenz»» und am Linienende «OpenAHV: BFS Referenz». Nach [[h total_fertility_rate]] rechnet das Modell mit eigenen Annahmen weiter, je Szenario meist mit dem Wert von [[h total_fertility_rate]] ([[d L-1.5]]). Was genau gilt, zeigt unter jeder Grafik die Box «Womit das Modell weiterrechnet».
+
+Die Wirtschaftsannahmen sind in allen drei Szenarien gleich, ausser dort, wo das BSV je Szenario einen eigenen Wert nennt; das BSV veröffentlicht sie bis [[h inflation]]. Alle drei rechnen mit demselben Recht: jenem, mit dem das BSV seine Finanzperspektiven vom 2.7.2026 gerechnet hat ([[d L-1.2]]). Reformen und Reaktionen der Politik sind nicht enthalten ([[d L-1.4]]).
 
 <div id="szenario-unterschiede"><p>Die Tabelle wird geladen …</p></div>
 
 Die Tabelle zeigt jeden Parameter, dessen Wert sich zwischen den Szenarien unterscheidet, mit dem Wert im letzten Jahr seiner Reihe. Ein Klick auf die Bezeichnung zeigt Quelle und Entscheid.
+
+<!--herkunft-->
 
 <div data-abbildung="fonds"></div>
 

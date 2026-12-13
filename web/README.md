@@ -61,10 +61,12 @@ web/
 ├── site.yaml           Adressen (Repo, Kontakt) und Reihenfolge der Navigation
 ├── sliders.yaml        Auswahl der Regler der Hauptansicht (nur IDs; alles andere kommt aus base.yaml)
 ├── examples.yaml       fertige Beispiele für den Rechner (Ausgangsszenario und Reglerwerte)
+├── weiterrechnen.yaml  Auswahl der Infobox «Womit das Modell weiterrechnet» (nur IDs; Werte aus base.yaml)
 ├── decisions.yaml      von Hand genannte Kürzel mit dem Titel des gemeinten Entscheids
 ├── templates/frame.html  Rahmen jeder Seite
 ├── texts/de/ui.yaml    Textkatalog der Oberfläche
 ├── texts/de/beispiele.yaml   Titel und Text der Beispiele; texts/de/suchwoerter.yaml: Alltagswörter der Suche
+├── texts/de/herkunft.md      Kasten «Woher die Zahlen stammen» (steht, wo eine Seite <!--herkunft--> hat)
 ├── texts/de/pages/     Seiten als Markdown mit HTML-Blöcken
 └── static/             CSS, Skripte, Zeichen
 ```
@@ -94,6 +96,14 @@ web/
   amtlichen Ist-Werten bis zum letzten Modelljahr. Die Schnellwahl bietet feste Längen ab dem Basisjahr und Zeiträume,
   die der Export aus dem Lauf abliest (`periods()`: bis der Fonds unter null fällt, die Jahre der schnellsten Alterung),
   dazu den Rückblick und den Horizont der Finanzperspektiven des BSV.
+- **Herkunft der Jahre** (`static/js/herkunft.js`, Entscheide L-1.5 und Q-2.6): Jede Abbildung zeigt über der Fläche ein
+  Band mit vier Herkünften: beobachtet (grau), Annahmen von BFS und BSV (blau, bis zum Horizont des BSV), Bevölkerung vom
+  BFS und eigene Annahmen zur Wirtschaft (gestreift, bis zum Horizont des BFS), nur eigene Annahmen (orange). Die Jahre
+  kommen aus `model.horizons`; Legende, Zeiger, «Woher?» und der Lesesatz unter dem Titel nennen dieselben Herkünfte.
+  Die Linien des Modells heissen «Rechnung OpenAHV, Szenario «BFS …»», weil BFS und BSV nur Annahmen liefern. Endet der
+  Zeitraum nach dem ersten Horizont, steht unter der Abbildung die Infobox «Womit das Modell weiterrechnet»
+  (`weiterrechnen.yaml`, `model.continuation` im Export); ihr Link `rechner.html#regler=<id>` öffnet den Regler.
+  `herkunft.js` hat keine Abhängigkeit; ein Test führt es in Node aus.
 - **Jahre vor dem Basisjahr:** Die Abbildungen zeigen dort die amtlichen Ist-Werte als eigene Linie mit einem Punkt je
   Jahr, zu laufenden Preisen; Beträge zu Preisen von 2025 gibt es für diese Jahre nicht, weil die amtlichen Zahlen so
   nicht vorliegen und die Seite nichts selbst umrechnet. Wahlweise steht die Rückrechnung des Modells daneben.

@@ -3,6 +3,7 @@
 // dem Modell selbst, das im Browser läuft (rechenkern.js).
 
 import { MINUS, NBSP, decimalsOf, formatDate, formatNumber, formatQuantity } from "./format.js";
+import { originOf } from "./herkunft.js";
 
 export const root = document.body.dataset.root || "";
 const cache = new Map();
@@ -199,6 +200,13 @@ function quantityParts(column, runId, run, annahmen, year) {
       ".",
     ),
   );
+  // Woher die Annahmen dieses Jahres stammen: amtlich, teils fortgeschrieben oder ganz fortgeschrieben.
+  // Nur bei den drei Szenarien: Ein Parametersatz oder eine eigene Einstellung setzt selbst Werte.
+  const kind = year === null ? "beobachtet" : originOf(laeufe.model, year);
+  if (official && kind !== "beobachtet") {
+    const horizons = { jahr: year, bsv: Math.min(...laeufe.model.horizons), bfs: Math.max(...laeufe.model.horizons) };
+    parts.push(el("p", { class: `herkunft-jahr zone-text-${kind}` }, t(`woher.zone.${kind}`, horizons)));
+  }
   if (year !== null && year > laeufe.model.last_year_of_bsv_comparison) {
     parts.push(el("p", { class: "klein" }, laeufe.model.note_after_bsv_short));
   }

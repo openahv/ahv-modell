@@ -20,9 +20,11 @@ Ein Klick stellt die Regler des Beispiels; danach lässt sich jeder Wert weiter 
 
 - **Jeder Regler ist ein Parameter des Modells.** Bezeichnung, Bereich, Quelle und Entscheid kommen aus der Parameterdatei des Modells; die Seite erfindet keinen Regler und keinen Bereich ([[d Q-2.10]]). Von den [[n parameters]] Parametern haben [[n sliders]] einen Regler. Keinen Regler hat, was das Recht des Basisjahres [[j base_year]] beschreibt oder ein fester Prüfwert der Rechnung ist. Nicht jeder Regler ändert das Ergebnis: [[n sliders_without_effect]] Regler ändern, allein verstellt, keine Zahl dieser Seite, weil sie nur zusammen mit einem anderen Wert wirken oder auf eine Zwischengrösse, die die Seite nicht zeigt. Sie sind an ihrer Zeile bezeichnet.
 - **Ein Regler setzt einen festen Wert.** Folgt ein Wert im Szenario einem Zeitpfad, ersetzt der Regler den Pfad ab [[j first_projection_year]] durch Ihren Wert; das Basisjahr [[j base_year]] bleibt, weil es beobachtet ist. Der Wert gilt also sofort und nicht schrittweise.
-- **Amtliche Reihen enden an ihrem Horizont.** Die Annahmen des BSV reichen bis [[h inflation]], die Szenarien des BFS bis [[h total_fertility_rate]]. Danach gilt je Reihe ein eigener Regler («… nach [[h inflation]]», «… nach [[h total_fertility_rate]]»). Wer einen Wert über den Horizont hinaus ändern will, stellt beide Regler ([[d Q-2.6]]).
+- **Amtliche Reihen enden an ihrem Horizont.** Die Annahmen des BSV reichen bis [[h inflation]], die Szenarien des BFS bis [[h total_fertility_rate]]. Danach gilt je Reihe ein eigener Regler («… nach [[h inflation]]», «… nach [[h total_fertility_rate]]»): eine eigene Annahme des Projekts, mit der das Modell weiterrechnet. Wer einen Wert über den Horizont hinaus ändern will, stellt beide Regler ([[d Q-2.6]]). Die Box «Womit das Modell weiterrechnet» unter der Grafik nennt die wichtigsten dieser Annahmen und führt zu ihren Reglern.
 - **Grau ist das Szenario, blau Ihre Einstellung.** Das Ergebnis ist Ihre Berechnung, nicht amtlich. Die Liste über den Kennzahlen zeigt jeden Wert, der vom Szenario abweicht.
 - **Passen Werte nicht zusammen oder geben sie kein mögliches Ergebnis, bricht das Modell ab** und nennt das Problem und, wo möglich, die betroffenen Parameter, statt ein Ergebnis zu zeigen, das gültig aussieht und es nicht ist ([[d Q-2.11]]).
+
+<!--herkunft-->
 
 ## Was der Rechner nicht kann
 
