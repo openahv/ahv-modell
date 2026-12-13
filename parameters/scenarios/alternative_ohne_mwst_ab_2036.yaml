@@ -1,0 +1,20 @@
+# Wegfall der Mehrwertsteuer nach 2035 (Entscheid D-1.4): Die Befugnis zur Erhebung ist in der Verfassung
+# bis Ende 2035 befristet. Der Basisfall nimmt an, dass sie verlängert wird; diese Datei rechnet den Wegfall. Im
+# Jahr 2036 geht noch das vierte Quartal 2035 ein. Kein amtliches Szenario.
+
+schema_version: 1
+id: alternative_ohne_mwst_ab_2036
+label: "Wegfall der Mehrwertsteuer ab 2036"
+description: >-
+  Die Mehrwertsteuer wird nach 2035 nicht mehr erhoben; die AHV erhält 2036 nur noch die Steuer des vierten Quartals
+  2035 und danach keine Mehrwertsteuer mehr.
+based_on: base
+
+overrides:
+  vat_levied_until:
+    set_by: KI (Claude)
+    value: 2035
+    sources:
+      - {id: bv_2024, at: "Art. 196 Ziff. 14 Abs. 1, S. 69 (Befugnis zur Erhebung der Mehrwertsteuer bis Ende 2035 befristet)"}
+      - {id: entscheid_d_1_4, at: "Entscheid D-1.4"}
+    rationale: Das Ende der Befugnis laut Verfassung, ohne Verlängerung.

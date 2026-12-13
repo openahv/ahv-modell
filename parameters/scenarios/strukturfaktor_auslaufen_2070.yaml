@@ -1,0 +1,27 @@
+# Streitpunkt (Entscheid B-1.4): Der Strukturfaktor sinkt nach 2040 linear vom Wert 2040 (0,408 Prozent) auf null
+# im Jahr 2070, statt fest zu bleiben. Streitpunkt im Kapitel «Unklarheiten und Streitpunkte». Kein amtliches
+# Szenario. Wert 2041 = 0,00408 · 29 / 30.
+
+schema_version: 1
+id: strukturfaktor_auslaufen_2070
+label: "Streitpunkt: Strukturfaktor läuft bis 2070 aus"
+description: >-
+  Der jährliche Zuschlag auf die AHV-pflichtigen Einkommen sinkt nach 2040 gleichmässig von 0,408 Prozent auf null im
+  Jahr 2070 und bleibt dann null.
+based_on: base
+
+overrides:
+  structural_factor_men_after_2040:
+    set_by: KI (Claude)
+    path: {2041: 0.003944, 2070: 0.0}
+    sources:
+      - {id: entscheid_b_1_4, at: "Entscheid B-1.4"}
+    rationale: >-
+      Der Strukturfaktor fängt Verschiebungen zu besser bezahlten Stellen auf; ob sie über Jahrzehnte anhalten, ist
+      offen. Der Lauf zeigt ein Auslaufen über 30 Jahre.
+  structural_factor_women_after_2040:
+    set_by: KI (Claude)
+    path: {2041: 0.003944, 2070: 0.0}
+    sources:
+      - {id: entscheid_b_1_4, at: "Entscheid B-1.4"}
+    rationale: Wie bei den Männern; nach 2040 gilt für beide derselbe Wert.

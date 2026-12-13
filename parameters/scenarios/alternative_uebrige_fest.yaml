@@ -1,0 +1,21 @@
+# Alternative nach 2040 (Entscheid D-1.6): Spielbankenabgabe und übrige Einnahmen bleiben auch nach 2040
+# nominal fest, wie das BSV sie ab 2027 hält. Kein amtliches Szenario; die Wirkung steht im Kapitel
+# «Unklarheiten und Streitpunkte».
+
+schema_version: 1
+id: alternative_uebrige_fest
+label: "Alternative: übrige Einnahmen nach 2040 nominal fest"
+description: >-
+  Spielbankenabgabe und Regress bleiben bis 2130 auf ihrem Wert von 2025, statt ab 2041 mit den AHV-pflichtigen
+  Einkommen zu wachsen.
+based_on: base
+
+overrides:
+  other_revenue_income_link_year:
+    set_by: KI (Claude)
+    value: 2131
+    sources:
+      - {id: entscheid_d_1_6, at: "Entscheid D-1.6"}
+      - {id: bsv_fp_2026_geltende_ordnung_nominal, at: "Blatt «Referenzszenario», Spalte «Spielbankenabgabe, Ertrag aus Regress und weitere Erträge», Zellen J14 bis J22 (372 Mio. Franken von 2027 bis 2035, laufende Preise)"}
+      - {id: entscheid_d_1_6, at: "Entscheid D-1.6"}
+    rationale: 2131 liegt nach dem letzten Modelljahr; die übrigen Einnahmen bleiben dann immer nominal fest, wie beim BSV bis 2040.

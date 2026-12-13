@@ -1,0 +1,234 @@
+# F Unsicherheit {#sec-unsicherheit}
+
+Codestelle: `src/ahv_model/scenarios.py` (Szenarien und Sensitivität), `src/ahv_model/parameters.py` (Auflösung der
+Parameter je Szenario), `src/ahv_model/docs_longterm.py` (Tabellen dieses Kapitels); Bandbreiten in
+`parameters/sensitivity.yaml`, zusätzliche Sätze in `parameters/scenarios/`. Die Entscheide stehen im Entscheidkatalog
+unter [L-1 Szenarien und Rechtsstand](../entscheidungen/L-1-szenarien-und-rechtsstand.md),
+[L-2 Alternative Parametersätze](../entscheidungen/L-2-alternative-parametersaetze.md) und
+[L-3 Sensitivität und Unsicherheit](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md).
+
+**Werte nach 2040** ([Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-7)): Der Abgleich mit dem BSV ist nicht erfüllt; das Modell ist mit ausgewiesener
+Abweichung abgenommen. 2040 liegt der Fonds rund {{< var longterm.fund_gap_bsv_2040 >}} Prozent einer Jahresausgabe über dem BSV, vor allem aus Annahmen
+des BSV, die seine Beiträge nicht ergeben, und aus Ausgaben, die keine Annahme erklärt (Kapitel
+[Finanzierung und Fonds](d-finanzen.qmd#sec-abgleich-bsv-finanzen)). Das gilt für jede Zahl nach 2040 in diesem
+Kapitel.
+
+## Szenarien
+
+Tief, Basis und Hoch gehen von den drei Bevölkerungsszenarien des BFS aus: dem «tiefen» Szenario (C-00-2025), dem
+Referenzszenario (A-00-2025) und dem «hohen» Szenario (B-00-2025). Grafiken nennen sie «BFS tief», «BFS Referenz»
+und «BFS hoch». Für die Bevölkerung allein heisst «hoch» nicht «günstig für die AHV»: Das hohe Szenario verbindet
+mehr Geburten, mehr Zuwanderung und eine höhere Lebenserwartung, und diese Wirkungen heben sich für die AHV teilweise
+auf ([Entscheid L-1.1 (Drei Szenarien des BFS)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-1)).
+
+Zu jedem Szenario gehören aber auch Wirtschaftsannahmen, und zwar dort, wo das BSV in seinen Finanzperspektiven je
+Szenario einen eigenen Wert nennt (Strukturfaktor der Löhne, Entwicklung der Mehrwertsteuer). Teuerung und Lohnindex
+setzt das BSV in allen drei Szenarien gleich an; so hält es auch das Modell. Der Strukturfaktor bleibt nach 2040 je
+Szenario auf seinem Wert 2040 ([Entscheid B-1.4 (Strukturfaktor nach 2040)](../entscheidungen/B-1-loehne.md#b-1-4)), über 90 Jahre also tief rund 0,04, in der Referenz rund 0,4
+und hoch rund 0,7 Prozent pro Jahr. Er trägt darum nach 2040 den grössten Teil des Abstands zwischen den Linien:
+Mit diesen Annahmen liegt das Umlageergebnis in Prozent der Ausgaben bei «BFS hoch» ab 2026 in jedem Jahr über jenem der Referenz und bei «BFS tief» darunter (Test in `tests/test_longterm.py`). Was die Bevölkerung
+allein ausmacht, zeigen die Komponenten der BFS-Szenarien in der Sensitivität, was der Strukturfaktor allein
+ausmacht, seine Bandbreite. Alle anderen Annahmen zeigt ebenfalls die Sensitivität.
+
+Jeder Parameter nennt seine Werte für Tief und Hoch selbst ([Entscheid Q-2.4 (Szenariowerte im Parameter)](../entscheidungen/Q-2-parameter.md#q-2-4)):
+
+$$
+\theta^{(\sigma)}_i(t) =
+\begin{cases}
+\theta^{\text{Basis}}_i(t) & \text{wenn der Parameter } \{\} \text{ oder für } \sigma \text{ «base» angibt}\\
+\theta^{(\sigma)}_i(t) & \text{sonst}
+\end{cases}
+\qquad \sigma \in \{\text{Tief}, \text{Hoch}\}
+$$ {#eq-szenario}
+
+Zeitpfade werden zwischen Stützjahren $t_j < t_{j+1}$ linear interpoliert und ausserhalb konstant gehalten:
+
+$$
+\theta(t) = \theta(t_j) + \frac{t - t_j}{t_{j+1} - t_j}\,\bigl(\theta(t_{j+1}) - \theta(t_j)\bigr)
+$$ {#eq-zeitpfad}
+
+**Regler auf Zeitpfaden.** Ein einzelner Wert (ein Regler) auf einem Parameter mit Zeitpfad gilt ab dem Jahr nach
+dem Basisjahr; das Basisjahr 2025 bleibt beobachtet. So verschiebt zum Beispiel ein Regler der 13. Altersrente oder
+der Mehrwertsteuer-Punkte nie die Rechnung von 2025 ([Entscheid C-1.3 (Basisjahr beobachtet, Regler ab 2026)](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-3)). Einzige Ausnahme ist der Anteil der Übergangsgeneration mit
+Rentenzuschlag: Sein Wert für 2026 gehört zum Jahrgang 1961, der den Zuschlag schon 2025 bezieht; ein Regler ändert
+darum auch den Zuschlag 2025 (im Basisfall rund 5 Millionen Franken, Kapitel [Leistungen](c-leistungen.qmd)). Ein
+Zeitpfad in einer Szenariodatei setzt dagegen jedes Jahr, das er abdeckt ([Entscheid Q-2.10 (Regler und Reglerbereiche)](../entscheidungen/Q-2-parameter.md#q-2-10)).
+
+## Zusätzliche Sätze
+
+Zusätzliche, klar markierte Parametersätze liegen in `parameters/scenarios/`. Jeder enthält nur seine Abweichungen
+von einem Szenario des BFS (`based_on`), jede mit Quelle, Begründung und `set_by`. Ein neuer Satz braucht keine
+Änderung am Code; `uv run ahv check` prüft ihn. Eine Massnahme lässt sich so in allen drei Szenarien rechnen: je
+Szenario eine Datei mit derselben Abweichung (Raster Szenario × Massnahme; [Entscheid Q-2.5 (Szenariodateien)](../entscheidungen/Q-2-parameter.md#q-2-5)).
+
+Zehn Sätze in zwölf Dateien rechnen eigene Annahmen neben den Szenarien ([Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-1)). Keiner ist ein Szenario des
+Bundes; jeder nennt in seinem Titel, wo er vom Bund abweicht.
+
+- **Geburtenrate alternativ** (je Szenario eine Datei): Geburtenziffer ab 2026 fest, 1,28 mit der Referenz (beobachteter
+  Wert 2025; das Szenario «tief» des BFS liegt danach zwischen 1,25 und 1,28), 1,15 mit «tief» (Variante «tiefere Fertilität» von Eurostat für 2055,
+  `eurostat_europop_2025_geburtenziffer`), 1,40 mit «hoch» (Wert der Referenz). Begründung ([Entscheid L-2.2 (Geburtenrate alternativ)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-2)): Die
+  Geburtenziffer ist in zehn Jahren auf 1,28 (2025) gesunken; ein Arbeitspapier der EFV hält höhere Geburtenraten in entwickelten
+  Ländern für eher unwahrscheinlich (`efv_wp30_geburtenraten_2026`, S. 41); Kanada (1,35 statt 1,54, `cpp_actuarial_report_32`, S. 19) und die USA
+  (1,75 statt 1,90) haben ihre Annahmen zuletzt gesenkt, Grossbritannien rechnet mit 1,42 (Quellen in der Tabelle
+  unten).
+- **Geburtenrate mit Erholung:** von 1,28 (2026) linear auf 1,55 im Jahr 2100, danach fest (Eurostat erwartet für
+  die Schweiz 2100 1,54, die UNO in der mittleren Variante 1,58; `eurostat_europop_2025_geburtenziffer`,
+  `un_wpp_2024`; [Entscheid L-2.3 (Erholung der Geburtenziffer)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-3)).
+- **Lebenserwartung als Gerade**, **Zuwachs wie UNO und Eurostat** (0,1 Jahre pro Jahr nach 2075) und **wie die
+  Periodensterbetafeln 2023 des BFS** (Zuwachs der Tafeln ab 2055): Vergleichsläufe zur Regel mit festen
+  Rückgangsraten ([Entscheid L-2.4 (Vergleichsläufe zur Lebenserwartung)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-4); Kapitel [Demografie](a-demografie.qmd#sec-nach-2055)).
+- **Untergrenze der Sterblichkeit 0,5** statt 0,4 ab 105 Jahren ([Entscheid A-3.7 (Sterblichkeit der Hochaltrigen)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-7)).
+- **Strukturfaktor und Neurente** (Streitpunkte; [Entscheid B-1.4 (Strukturfaktor nach 2040)](../entscheidungen/B-1-loehne.md#b-1-4), [Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7)): Der Strukturfaktor läuft bis 2070 aus; die
+  Neurente folgt ihm nicht (Elastizität 0); sie folgt ihm stark (Elastizität 0,513 statt {{< var longterm.eta >}}: die
+  höchste Elastizität einer einzelnen Rente nach der Rentenformel).
+- **Mehrwertsteuer mit Trend 2015–2025** (Streitpunkt): Das Verhältnis des Ertrags eines Punktes zu den
+  AHV-Einkommen sinkt nach 2040 um 0,21 Prozent pro Jahr ([Entscheid D-1.5 (Mehrwertsteuer nach 2040)](../entscheidungen/D-1-einnahmen.md#d-1-5)).
+
+Ergebnisse der Sätze, in Klammern das Szenario des BFS, von dem sie ausgehen:
+
+{{< generated longterm-sets.md >}}
+
+## Annahmen nach dem amtlichen Horizont
+
+Nach dem Horizont des BSV (2040) und des BFS (2055) gelten eigene Annahmen, je ein Parameter der Art «Annahme» mit
+Regler und Entscheid ([Entscheid L-1.5 (Annahmen nach den amtlichen Horizonten)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5)). Bis auf die Sterblichkeit bleiben sie auf dem
+letzten amtlichen Wert: Geburtenziffer, Wanderung, Erwerbsquoten, reales Lohnwachstum (0,6 Prozent), Strukturfaktor
+(für Männer und Frauen das mit ihren Einkommensanteilen gewichtete Mittel der Werte 2040, rund 0,4 Prozent; [Entscheid B-1.4 (Strukturfaktor nach 2040)](../entscheidungen/B-1-loehne.md#b-1-4)), Teuerung (1,0 Prozent) und reale Rendite (2 Prozent). Die Sterblichkeit sinkt nach 2075
+mit festen Raten je Alter (Kapitel [Demografie](a-demografie.qmd#sec-nach-2055)).
+
+**Strukturfaktor und Renten.** Lohnindex real 0,6 Prozent plus Strukturfaktor rund 0,4 Prozent geben rund 1,0 Prozent
+reales Wachstum des Einkommens je Vollzeitstelle. So rechnet auch die EFV für die Finanzplanung: 0,6 Prozent
+Reallohn und 0,4 Prozent Strukturwandel geben 1,0 Prozent Arbeitsproduktivität je Vollzeitstelle
+(`efv_lohnwachstum_2024`, S. 1 und 8). Langfristig nehmen die EFV und die EU 1,2 Prozent Arbeitsproduktivität an
+(`efv_langfristperspektiven_2024`, S. 21; `ec_ageing_report_2024_assumptions`, S. 71). Höhere relative Einkommen heben auch die Renten: Die Einkommen werden mit dem Rentenindex aufgewertet
+(Art. 30 AHVG, Art. 51bis AHVV), und die Rentenformel setzt sie bis zur Maximalrente in Renten um (Art. 34 AHVG). Nach
+2040 wächst darum die Neurente in Minimalrenten jedes Jahr um $\eta\,\sigma^{\text{Str}}(t)$ (Strukturfaktor $\sigma^{\text{Str}}$), höchstens bis zur Maximalrente
+(Kapitel [Leistungen](c-leistungen.qmd#sec-rentenhoehe)). Die Elastizität $\eta$ = {{< var longterm.eta >}} folgt aus der Rentenformel
+und der Verteilung der Altersrenten nach Höhe 2025: Minimal- und Maximalrenten und die plafonierten Ehepaare wachsen
+nicht mit. Die Beiträge wachsen dagegen ohne Obergrenze; diese Asymmetrie steht im Gesetz. Wie stark das wirkt, zeigt
+die Tabelle; unter den eigenen Annahmen ohne amtliche Grundlage wirkt er am stärksten (Abschnitt
+[Sensitivität](#sec-sensitivitaet)):
+
+{{< generated longterm-structure.md >}}
+
+**Zerlegung des Umlageergebnisses 2040–2130** im Referenzszenario. Das Umlageergebnis ist Einnahmen ohne
+Kapitalertrag minus Ausgaben. Mit den Beiträgen $C$, den AHV-pflichtigen Einkommen $L$, dem Erwerbsvolumen $V$ (in
+Vollzeitäquivalenten, VZÄ), der Zahl der Altersrenten $N$ (in der Schweiz und im Ausland), dem Lohnindex $I_L$, der
+Minimalrente $m_{\min}$ und den Ausgaben $A$ gilt
+
+$$
+\frac{C}{A} = \frac{C}{L}\cdot\frac{V}{N}\cdot\frac{L}{V\,I_L}\cdot\frac{I_L}{m_{\min}}\cdot\frac{m_{\min}\,N}{A}
+$$
+
+mit den Faktoren Beitragssatz, Erwerbsvolumen je Altersrente, Einkommen je VZÄ gegenüber dem Lohnindex
+(Strukturfaktor), Lohnindex gegenüber der Minimalrente (Mischindex) und dem Kehrwert der Ausgaben je Altersrente in
+Minimalrenten. Die Veränderung wird im Verhältnis der Logarithmen auf die Faktoren verteilt; das geht genau auf. Die
+Tabelle zeigt die Beiträge der Treiber in Prozentpunkten der Ausgaben. Mehrwertsteuer und übrige
+Einnahmen zählen mit der Veränderung ihres Anteils an den Ausgaben, der Bundesbeitrag ist ein fester Anteil
+(Codestelle: `src/ahv_model/finance/drivers.py`, Funktion `drivers_of_share`; [Entscheid L-3.3 (Zerlegung des Umlageergebnisses)](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-3)). Das Anlageergebnis gehört nicht zum
+Umlageergebnis; es wirkt über den Fonds.
+
+{{< generated longterm-drivers.md >}}
+
+Die Teile der Beitragszerlegung addieren sich über die Zeiträume nicht zur Spalte 2040–2130, weil das
+logarithmische Mittel des Beitragsanteils je Zeitraum neu gebildet wird; die übrigen Zeilen und die Summe addieren
+sich bis auf die Rundung.
+
+Das Ergebnis zeigt die geltende Ordnung ohne Reformen ([Entscheid L-1.4 (Geltende Ordnung ohne Reformen)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)). Ein Fonds, der stark wächst oder tief ins Minus fällt, wäre
+politisch kaum stabil; die Politik würde vorher handeln. Ein negativer Fonds ist im Gesetz nicht vorgesehen: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`); ein negativer Fonds zeigt nur, wie gross die Lücke wäre ([Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Im Modell ist er eine Schuld; auf ihr zahlt der Fonds dieselbe reale Rendite, die er auf dem Vermögen erhält (2 Prozent). Im Basisfall ist der Fonds {{< var finance.negative_fund_years >}} Jahre negativ ({{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}}); der Zins kostet 2090 {{< var finance.debt_interest_2090 >}} und 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe; zum Vergleich bringt das Umlageergebnis 2100 {{< var finance.result_share_2100 >}} Prozent. Was der Zins allein bewirkt, steht im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen) (Zeile «Reale Rendite nach 2040»).
+
+So halten es auch die Stellen, die ihre Sozialversicherung über Jahrzehnte rechnen ([Entscheid L-1.5 (Annahmen nach den amtlichen Horizonten)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5), [Entscheid A-3.6 (Sterblichkeit nach 2075: feste Rückgangsraten)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6); Quellen mit
+Fundstelle in `data/sources.yaml`):
+
+| Stelle | Sterblichkeit nach dem Ende der Daten | Geburtenziffer und Wirtschaft | Quelle |
+|---|---|---|---|
+| USA, Trustees der Sozialversicherung (Bericht 2026) | Rückgangsraten nach Altersgruppe und Todesursache, ab 2050 fest; alters- und geschlechtsbereinigt im Mittel 0,73 Prozent pro Jahr (Varianten 0,27 und 1,24) | Geburtenziffer 1,75 ab 2050 (Bericht 2025: 1,90); Werte bleiben nach dem Endjahr fest | `ssa_trustees_2026` (Abschnitte V.A und VI.D.2), `ssa_demographic_assumptions_2026` (S. 4) |
+| Kanada, Chefaktuar (32. Bericht zum CPP, revidiert) | Rückgangsraten ab 2039 fest: 1,0 Prozent unter 90, 0,6 Prozent mit 90–94, 0,2 Prozent ab 95 Jahren (Varianten von null bis zum Doppelten) | Geburtenziffer 1,35 ab 2033 | `cpp_actuarial_report_32` (S. 19–21, 193) |
+| Grossbritannien, Statistikamt ONS (Projektionen 2024) | 1,1 Prozent pro Jahr bis 90 Jahre, linear auf null bei 110 Jahren (Varianten 0,5 und 1,9) | Geburtenziffer 1,42 | `ons_npp_2024_mortality`, `ons_npp_2024_variants`, `ons_npp_2024_fertility` |
+| Eurostat (EUROPOP2025), UNO (World Population Prospects 2024, mittlere Variante) | Lebenserwartung steigt weiter, leicht abgeflacht (Schweiz 2055–2100: Eurostat 0,09 bis 0,10, UNO 0,11 Jahre pro Jahr) | Geburtenziffer steigt leicht (Schweiz 2100: 1,54 und 1,58) | `eurostat_europop_2025_lebenserwartung`, `eurostat_europop_2025_geburtenziffer`, `un_wpp_2024` |
+| EFV, Langfristperspektiven 2024 | Szenarien des BFS | Arbeitsproduktivität 1,2 Prozent ab 2033, Realzins 1,4 Prozent, Teuerung 1 Prozent; Varianten ±0,5 Prozentpunkte Produktivität, ±15 000 Nettowanderung | `efv_langfristperspektiven_2024` (S. 21, 28) |
+| EU, Ageing Report (Annahmen 2024) | Bevölkerung nach Eurostat | Realzins 2 Prozent ab 2052; totale Faktorproduktivität 0,8 Prozent bis 2070 (Arbeitsproduktivität 1,2 Prozent) | `ec_ageing_report_2024_assumptions` (S. 65, 71–74) |
+
+Die Tabelle belegt die Regel (feste Raten nach dem Ende der Daten), nicht ihre Höhe. Die Referenz setzt die Raten der
+BFS-Tafeln 2055–2075 fort; sie liegen näher bei jenen der USA als bei jenen des ONS, und die Lebenserwartung 2100 liegt
+unter jener von Eurostat und der UNO. Mit deren Niveau wäre das Umlageergebnis nach 2080 tiefer und der Fonds 2130
+kleiner. Der Satz «Zuwachs wie UNO und Eurostat» und die Bandbreite des Rückgangs (null bis doppelt) in der
+Sensitivität zeigen die Wirkung; der Satz erreicht das Niveau von Eurostat nicht ganz.
+
+## Sensitivität {#sec-sensitivitaet}
+
+Eine Annahme nach der anderen nimmt einen tiefen und einen hohen Wert an, alle anderen bleiben wie im
+Referenzszenario. Variiert werden die Annahmen nach dem amtlichen Horizont und die Komponenten der Szenarien des BFS;
+die beiden Kalibrierungsfaktoren stehen mit ihrer Wirkung im Kapitel
+[Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-alle-annahmen). Die Wirkung auf eine Schlüsselgrösse $Y$ ist
+
+$$
+\Delta_i^{\text{tief}} Y = Y\bigl(\theta^{\text{tief}}_i\bigr) - Y\bigl(\theta^{\text{Basis}}\bigr), \qquad
+\Delta_i^{\text{hoch}} Y = Y\bigl(\theta^{\text{hoch}}_i\bigr) - Y\bigl(\theta^{\text{Basis}}\bigr)
+$$ {#eq-tornado}
+
+mit dem Umlageergebnis und dem Fonds, beide in Prozent der Ausgaben des Jahres, 2040, 2070, 2100 und 2130. Zwei
+Gruppen:
+
+1. **Annahmen nach dem Horizont** mit den Bandbreiten von [Entscheid L-3.1 (Bandbreiten der Sensitivität)](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-1) (ab 2041 für die Wirtschaft, ab 2056 für die
+   Bevölkerung). Jede Bandbreite ist in `parameters/sensitivity.yaml` hinterlegt und wird wie eine Szenariodatei
+   geprüft (Reglerbereich, Art, `set_by`, Quellen):
+
+{{< generated sensitivity-ranges.md >}}
+
+2. **Komponenten der BFS-Szenarien:** Geburtenziffer, Lebenserwartung, Einwanderungen, Auswanderungen und Grenzgänger
+   nehmen je einzeln ihre Werte «tief» und «hoch» des BFS an, ab 2026. Die Grenzgänger zählen mit, weil das BFS zu
+   jedem Bevölkerungsszenario eine eigene Reihe nennt. Strukturfaktor und Mehrwertsteuer gehören zu den Annahmen des
+   BSV, nicht zu den Komponenten; die Summe der Komponenten gibt darum das Szenario nicht wieder.
+
+{{< generated sensitivity.md >}}
+
+Dieselben Wirkungen als Grafik, die breiteste Spanne oben: auf das Umlageergebnis 2100 und auf den Fonds 2070 und
+2130.
+
+{{< generated sensitivity-tornado-pay_as_you_go_share-2100.md >}}
+
+{{< generated sensitivity-tornado-fund_ratio-2070.md >}}
+
+{{< generated sensitivity-tornado-fund_ratio-2130.md >}}
+
+Die Gruppe nach dem Horizont wirkt 2040 nicht, weil sie erst danach beginnt. Auf den Fonds
+{{< var longterm.lever_year >}} wirken am stärksten «{{< var longterm.lever_first >}}»,
+«{{< var longterm.lever_second >}}» und «{{< var longterm.lever_third >}}» (Reihenfolge nach der Spannweite in der
+Tabelle; [Entscheid L-3.2 (Grösste Hebel)](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-2)). Unter den eigenen Annahmen nach dem
+Horizont, ohne die Komponenten der Szenarien des BFS, wirkt «{{< var longterm.lever_assumption >}}» am stärksten. Die
+Lebenserwartung wirkt über die Zahl und die Dauer der Renten; Strukturfaktor und reales Lohnwachstum heben die
+Einnahmen mit den Löhnen. Das Gewicht der Löhne im Rentenindex steht nicht in der Sensitivität: Es ist Gesetz; eine
+Änderung wäre eine Reform ([Entscheid L-1.4 (Geltende Ordnung ohne Reformen)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4), [Entscheid C-4.2 (Rentenindex)](../entscheidungen/C-4-rentenanpassung.md#c-4-2)). Die Renten folgen dem Reallohn
+über den Mischindex nur teilweise; weil der Lohnteil des Rentenindexes schneller wächst als der Preisteil, steigt das
+Gewicht der Löhne darin mit der Zeit über die Hälfte. Dem Strukturfaktor folgen die Renten gar nicht über den
+Mischindex, sondern nur über die Neurente und nur bis zur Maximalrente. Ein Lauf dauert unter 100 Millisekunden
+([Entscheid G-3.4 (Rechenzeit)](../entscheidungen/G-3-technik-und-aufbau.md#g-3-4)). Die Sensitivität ändert eine Annahme nach der anderen, ohne
+Wechselwirkungen und ohne Wahrscheinlichkeiten; ihre Bandbreiten sind keine Konfidenzintervalle. Stochastische Läufe
+(ein Fächer statt drei Linien) rechnet das Modell nicht (Kapitel [Grenzen des Modells](grenzen.qmd)).
+
+**Zweijährige Rentenanpassung.** Die Renten werden in der Regel alle zwei Jahre angepasst (Art. 33ter Abs. 1 AHVG); im Modell steigen sie in den ungeraden Jahren ([Entscheid C-4.1 (Zeitpunkt und Auslöser der Anpassung)](../entscheidungen/C-4-rentenanpassung.md#c-4-1)), und alle Jahre der
+Tabellen (2040, 2070, 2100, 2130) sind gerade: Sie liegen in der günstigen Phase vor der Anpassung. Das Umlageergebnis
+eines solchen Jahres liegt in der Referenz {{< var longterm.adjustment_phase_least >}} bis
+{{< var longterm.adjustment_phase_most >}} Prozentpunkte der Ausgaben über dem Mittel mit den Nachbarjahren
+($U(t) - \tfrac14\,(U(t-1) + 2\,U(t) + U(t+1))$, 2040, 2070 und 2100; Codestelle:
+`src/ahv_model/docs_longterm.py`, Funktion `adjustment_phase`). Unterschiede zwischen Läufen im selben Jahr
+(Sensitivität, Sätze, Zerlegung) berührt das kaum.
+
+## Die Bandbreite des BSV ist anders gebaut
+
+Auch das BSV zeigt ein Szenario «hoch» und ein Szenario «tief». Es nennt sie Umlage-Szenarien und baut sie so, dass
+die Spanne des Umlageergebnisses möglichst gross wird: Das Szenario «hoch» verbindet das hohe BFS-Szenario mit einer
+tiefen Entwicklung der Durchschnittsrenten, das Szenario «tief» das Gegenteil (so der Methodenbeschrieb des BSV von
+2025; die Tabellen vom 2.7.2026 nennen «hoch» die Verbindung besonders günstiger Annahmen). Die Zahlen zeigen es:
+Die Ausgaben liegen in allen drei Szenarien fast gleich hoch, obwohl sich die Bevölkerung ab 65 Jahren bis 2040 um
+rund vier Prozent unterscheidet. Die Szenarien Tief und Hoch des Modells übernehmen die gegenläufige Annahme nicht.
+Die Tabellen «hoch» und «tief» des BSV liegen darum als Referenzwerte vor, sind aber kein Ziel des Abgleichs
+([Entscheid L-1.1 (Drei Szenarien des BFS)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-1), verworfene Alternativen; Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-szenarien)).
+
+## Grafiken
+
+Alle Grafiken der Folien zeigen die drei Szenarien als Linien «BFS tief», «BFS Referenz» und «BFS hoch». Die
+Untertitel von Umlageergebnis und Fonds nennen, dass jede Linie die Bevölkerung des BFS und die Wirtschaftsannahmen des
+BSV trägt (Abschnitt «Szenarien» oben). Der Bereich nach 2040 (Ende der Finanzperspektiven des BSV) und nach
+2055 (Ende der Szenarien des BFS) ist als eigene Fortschreibung abgehoben ([Entscheid L-1.5 (Annahmen nach den amtlichen Horizonten)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5)).

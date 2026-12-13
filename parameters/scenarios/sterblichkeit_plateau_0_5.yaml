@@ -1,0 +1,23 @@
+# Vergleichslauf (Entscheide A-3.7 und L-2.4): Die Sterbewahrscheinlichkeit fällt ab 105 Jahren nicht unter
+# 0,5 statt 0,4. Kein amtliches Szenario.
+
+schema_version: 1
+id: sterblichkeit_plateau_0_5
+label: "Vergleich: Untergrenze der Sterblichkeit ab 105 Jahren 0,5 statt 0,4"
+description: >-
+  Die Sterbewahrscheinlichkeit der Ältesten fällt in keinem Jahr unter 0,5; die Lebenserwartung bei Geburt folgt
+  weiter ihrem Pfad.
+based_on: base
+
+overrides:
+  mortality_plateau:
+    set_by: KI (Claude)
+    value: 0.5
+    sources:
+      - {id: entscheid_l_2_4, at: "Entscheid L-2.4"}
+      - {id: entscheid_a_3_7, at: "Entscheid A-3.7"}
+      - {id: barbi_2018_plateau, at: "Tabelle 2 und Absatz danach (0,475 ab 105 Jahren)"}
+      - {id: belzile_2021_extreme_age, at: "Abschnitt 3, Text nach Tabelle 1 (0,51 ab 108 Jahren)"}
+    rationale: >-
+      Die Forschung findet ein Plateau der Sterblichkeit der Ältesten um 0,48 (ab 105 Jahren) bis 0,51 (ab 108
+      Jahren) pro Jahr; 0,5 liegt am oberen Ende.

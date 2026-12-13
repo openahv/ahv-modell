@@ -7,6 +7,8 @@ Commands:
   parameters, scenario files, ranges of the sensitivity, tolerances and reference values, and run
   every set of parameters once
 * ``ahv update-data``: fetch all sources again and report changes
+* ``ahv build-docs``: write the generated parts of the method report (tables, charts, numbers)
+* ``ahv slides``: make a PowerPoint file with the charts and assumptions of a scenario
 * ``ahv compare``: the key results of two checkouts side by side (used by the CI)
 
 Every text of the output stands in the text catalogue (Entscheid G-2.2 (Textkatalog und
@@ -35,6 +37,9 @@ if TYPE_CHECKING:
     from ahv_model.demography import StartPopulation
     from ahv_model.parameters import ParameterSet, ResolvedParameters, Scenario
     from ahv_model.sources import SourceRegistry
+
+OUT_DIR = Path("out")
+"""Folder of the files that ``ahv slides`` and ``ahv pdf`` make (not in git)."""
 
 RUN_ERRORS = (ValueError, AssertionError, ArithmeticError)
 """Errors with which a run of the model stops: inputs that do not fit together or a broken
@@ -72,6 +77,16 @@ def main(argv: list[str] | None = None) -> int:
         return _check()
     if args.command == "update-data":
         return _update_data(args.apply, args.only)
+    if args.command == "build-docs":
+        from ahv_model.docs_build import build_docs
+
+        written = build_docs(args.out)
+        print(text("build_docs_written", count=len(written), folder=args.out))
+        return 0
+    if args.command == "slides":
+        return _slides(
+            args.scenario, args.out or OUT_DIR / f"folien-{Path(args.scenario).stem}.pptx"
+        )
     if args.command == "compare":
         return _compare(args.before, args.after)
     return 1
@@ -92,6 +107,13 @@ def _parser() -> argparse.ArgumentParser:
     update_parser = commands.add_parser("update-data", help=text("cli_help_update_data"))
     update_parser.add_argument("--apply", action="store_true", help=text("cli_help_apply"))
     update_parser.add_argument("--only", nargs="+", metavar="ID", help=text("cli_help_only"))
+
+    docs_parser = commands.add_parser("build-docs", help=text("cli_help_build_docs"))
+    docs_parser.add_argument("--out", type=Path, default=paths.GENERATED_DOCS_DIR)
+
+    slides_parser = commands.add_parser("slides", help=text("cli_help_slides"))
+    slides_parser.add_argument("--scenario", default="base", help=text("cli_help_scenario"))
+    slides_parser.add_argument("--out", type=Path, help=text("cli_help_slides_out"))
 
     compare_parser = commands.add_parser("compare", help=text("cli_help_compare"))
     compare_parser.add_argument("before", type=Path, help=text("cli_help_compare_before"))
@@ -233,6 +255,27 @@ def _compare(before_file: Path, after_file: Path) -> int:
     return 0
 
 
+def _slides(scenario: str, out: Path) -> int:
+    """Make the PowerPoint file of a scenario (charts and assumptions)."""
+    from kaleido.errors import ChromeNotFoundError
+
+    from ahv_model.slides import build_slides
+
+    try:
+        count = build_slides(scenario, out)
+    except FileNotFoundError as error:
+        print(text("cli_error", message=text("scenario_file_missing", file=error.filename)))
+        return 1
+    except ChromeNotFoundError:
+        print(text("cli_error", message=text("slides_no_browser")))
+        return 1
+    except RUN_ERRORS as error:  # an invalid file (ParameterError) or a run that stops
+        print(text("cli_error", message=error))
+        return 1
+    print(text("slides_saved", count=count, file=out))
+    return 0
+
+
 def _check() -> int:
     """Check every input of the model and run every set of parameters once.
 
@@ -289,11 +332,13 @@ def _check_files(sources: SourceRegistry) -> list[str]:
 def _check_catalog(sources: SourceRegistry) -> tuple[dict[str, Decision], list[str]]:
     """The decision catalog and every code that sources and input files cite (Entscheid Q-1.4)."""
     from ahv_model.decisions import load_catalog, unknown_codes
+    from ahv_model.scenarios import SENSITIVITY_FILE
     from ahv_model.sources import check_decision_sources
 
     catalog, problems = load_catalog(paths.REPO_ROOT)
     citing = [
         paths.BASE_PARAMETERS_FILE,
+        SENSITIVITY_FILE,
         *sorted(paths.SCENARIOS_DIR.glob("*.yaml")),
         paths.TOLERANCES_FILE,
     ]
@@ -320,6 +365,7 @@ def _check_parameters(sources: SourceRegistry) -> list[str]:
         load_parameter_set,
         load_scenario,
     )
+    from ahv_model.scenarios import SENSITIVITY_FILE, range_scenarios
     from ahv_model.tables import load_tables
 
     try:
@@ -355,6 +401,14 @@ def _check_parameters(sources: SourceRegistry) -> list[str]:
         if not scenario_file.name.startswith(PAST_INPUTS):
             runs.append((str(_relative(scenario_file)), scenario))
         print(text("check_scenario_ok", file=_relative(scenario_file)))
+    try:
+        ranges = range_scenarios(SENSITIVITY_FILE, parameter_set, sources)
+    except ParameterError as error:
+        problems.append(str(error))
+    else:
+        print(text("check_sensitivity_ok", file=_relative(SENSITIVITY_FILE), count=len(ranges)))
+        for _, low, high in ranges.values():
+            runs += [(f"{_relative(SENSITIVITY_FILE)}: {side.id}", side) for side in (low, high)]
     if tables is not None:
         problems += _run_problems(parameter_set, tables, runs)
     return problems

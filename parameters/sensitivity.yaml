@@ -1,0 +1,132 @@
+# Bandbreiten der Sensitivität (Tornado-Grafik), Entscheid L-3.1.
+#
+# Jede Bandbreite setzt eine oder mehrere Annahmen nach dem amtlichen Horizont auf einen tiefen und einen hohen
+# Wert; alle anderen Annahmen bleiben wie im Referenzszenario. Die Werte gelten ab 2041 (Wirtschaft, Horizont des
+# BSV) oder ab 2056 (Bevölkerung, Horizont des BFS), weil sie die Fortsetzungen nach dem Horizont ändern. Der Code
+# prüft jede Abweichung wie eine Szenariodatei (Regler, Art, set_by). Dazu zeigt die Sensitivität jede Komponente
+# der Bevölkerungsszenarien des BFS einzeln mit ihren Werten «tief» und «hoch» ab 2026 (amtlich, ohne Eintrag hier).
+
+schema_version: 1
+based_on: base
+
+ranges:
+  fertility:
+    label: Geburtenziffer nach 2055
+    set_by: KI (Claude)
+    low: {total_fertility_rate_after_2055: 1.2}
+    high: {total_fertility_rate_after_2055: 1.6}
+    sources:
+      - {id: entscheid_l_3_1, at: "Entscheid L-3.1"}
+      - {id: un_wpp_2024_tfr_intervalle, at: "Blätter «Lower 80» und «Upper 80», Zeile «Switzerland», Spalte 2100"}
+    rationale: >-
+      Umschliesst die Geburtenziffern der amtlichen Stellen für die Schweiz nach 2055 (BFS «tief» 1,26, Referenz
+      1,42, «hoch» 1,57) und liegt im 80-Prozent-Intervall der UNO für 2100 (1,18 bis 1,96).
+
+  mortality_decline:
+    label: Rückgang der Sterblichkeit nach 2055
+    set_by: KI (Claude)
+    low: {mortality_decline_scale: 0.0}
+    high: {mortality_decline_scale: 2.0}
+    sources:
+      - {id: entscheid_l_3_1, at: "Entscheid L-3.1"}
+      - {id: entscheid_a_3_6, at: "Entscheid A-3.6"}
+      - {id: cpp_actuarial_report_32, at: "S. 193, Anhang E.3, Text «Mortality Rates» nach Tabelle 110"}
+    rationale: >-
+      Null heisst: Die Sterblichkeit bleibt nach 2055 auf dem Stand von 2055. Doppelt heisst: Sie sinkt doppelt so
+      schnell wie angenommen. So variiert auch der kanadische Aktuar den Rückgang.
+
+  migration:
+    label: Einwanderungen nach 2055 (Nettowanderung ±15 000)
+    set_by: KI (Claude)
+    low: {immigration_after_2055: 150000.0}
+    high: {immigration_after_2055: 180000.0}
+    sources:
+      - {id: entscheid_l_3_1, at: "Entscheid L-3.1"}
+      - {id: efv_langfristperspektiven_2024, at: "S. 28, Abschnitt 2.4 (Szenarien «Hohe Migration» und «Tiefe Migration»: Differenz der Nettoimmigration ab 2029 15 000 Personen)"}
+    rationale: >-
+      Einwanderungen 15 000 pro Jahr weniger oder mehr als die 165 000 der Annahme; die Auswanderungen bleiben.
+      Die Nettowanderung ändert sich damit um ±15 000, wie in den Szenarien der EFV.
+
+  real_wage:
+    label: Reales Lohnwachstum nach 2040
+    set_by: KI (Claude)
+    low: {real_wage_growth_after_2040: 0.001}
+    high: {real_wage_growth_after_2040: 0.011}
+    sources:
+      - {id: entscheid_l_3_1, at: "Entscheid L-3.1"}
+      - {id: entscheid_b_1_3, at: "Entscheid B-1.3"}
+      - {id: efv_langfristperspektiven_2024, at: "S. 28, Abschnitt 2.4 (Wachstum der Arbeitsproduktivität ±0,5 Prozentpunkte); S. 21 (Reallöhne folgen der Arbeitsproduktivität)"}
+    rationale: 0,6 Prozent der Annahme ±0,5 Prozentpunkte, wie die EFV die Arbeitsproduktivität variiert.
+
+  structural_factor:
+    label: Strukturfaktor nach 2040 (fest)
+    set_by: KI (Claude)
+    low: {structural_factor_men_after_2040: 0.0, structural_factor_women_after_2040: 0.0}
+    high: {structural_factor_men_after_2040: 0.007, structural_factor_women_after_2040: 0.007}
+    sources:
+      - {id: entscheid_l_3_1, at: "Entscheid L-3.1"}
+      - {id: entscheid_b_1_4, at: "Entscheid B-1.4"}
+      - id: bsv_fp_2026_exogene_annahmen
+        at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Zeilen «Strukturfaktor Männer» und «Strukturfaktor Frauen», Spalte «2040», Blöcke «Szenario tief» und «Szenario hoch»"
+    rationale: >-
+      Kein Zuschlag mehr bis 0,7 Prozent pro Jahr, gerundet auf die gewichteten Werte 2040 der Szenarien «tief»
+      (0,044) und «hoch» (0,708) des BSV.
+
+  inflation:
+    label: Teuerung nach 2040
+    set_by: KI (Claude)
+    low: {inflation_after_2040: 0.0}
+    high: {inflation_after_2040: 0.02}
+    sources:
+      - {id: entscheid_l_3_1, at: "Entscheid L-3.1"}
+      - {id: entscheid_b_1_3, at: "Entscheid B-1.3"}
+      - {id: efv_langfristperspektiven_2024, at: "S. 22 (Teuerung 1 Prozent, «in der Mitte des Zielbandes der SNB»)"}
+    rationale: Das Zielband der Schweizerischen Nationalbank, in dessen Mitte die Annahme von 1 Prozent liegt.
+
+  real_return:
+    label: Reale Rendite des Fonds nach 2040
+    set_by: KI (Claude)
+    low: {fund_real_return_after_2040: 0.01}
+    high: {fund_real_return_after_2040: 0.03}
+    sources:
+      - {id: entscheid_l_3_1, at: "Entscheid L-3.1"}
+      - {id: entscheid_d_2_4, at: "Entscheid D-2.4"}
+      - {id: efv_langfristperspektiven_2024, at: "S. 21, Tabelle 2 (Realzins langfristig 1,4 Prozent)"}
+    rationale: 2 Prozent des BSV ±1 Prozentpunkt; der Realzins der EFV (1,4 Prozent) liegt darin.
+
+  vat_ratio_trend:
+    label: Mehrwertsteuer gegenüber den AHV-Einkommen nach 2040 (Trend)
+    set_by: KI (Claude)
+    low: {vat_income_ratio_trend: -0.0021}
+    high: {vat_income_ratio_trend: 0.0021}
+    sources:
+      - {id: entscheid_d_1_5, at: "Entscheid D-1.5"}
+      - {id: entscheid_l_3_1, at: "Entscheid L-3.1"}
+    rationale: >-
+      Tief: Das Verhältnis des Ertrags eines Punktes zu den AHV-Einkommen sinkt wie 2015–2025. Hoch: Es steigt gleich
+      stark, symmetrisch um die Annahme «gleich schnell wie die Einkommen».
+
+  new_pension_elasticity:
+    label: Elastizität der Neurente auf den Strukturfaktor nach 2040
+    set_by: KI (Claude)
+    low: {new_pension_structure_elasticity: 0.0}
+    high: {new_pension_structure_elasticity: 0.513}
+    sources:
+      - {id: entscheid_c_3_7, at: "Entscheid C-3.7"}
+      - {id: entscheid_l_3_1, at: "Entscheid L-3.1"}
+    rationale: >-
+      0: Die Neurente folgt den höheren relativen Einkommen nicht. 0,513: die höchste Elastizität einer einzelnen
+      Rente nach der Rentenformel (am Knick, Art. 34 Abs. 2 AHVG); hergeleitet für alle Renten sind 0,23.
+
+  commuter_pension_lag:
+    label: Abstand zwischen Grenzarbeit und Rente im Ausland
+    set_by: KI (Claude)
+    low: {commuter_pension_lag: 15.0}
+    high: {commuter_pension_lag: 40.0}
+    sources:
+      - {id: entscheid_c_6_2, at: "Entscheid C-6.2"}
+      - {id: entscheid_c_6_3, at: "Entscheid C-6.3"}
+      - {id: entscheid_l_3_1, at: "Entscheid L-3.1"}
+    rationale: >-
+      Die Grenzen des Reglers; der Wert der Regel liegt dazwischen. Je länger der Abstand, desto mehr Renten der
+      Grenzgänger kommen nach 2040 dazu.

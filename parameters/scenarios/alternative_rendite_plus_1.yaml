@@ -1,0 +1,18 @@
+# Empfindlichkeit nach 2040 (Entscheid D-2.4): reale Rendite des Fonds nach 2040 ein Prozentpunkt
+# höher als die 2 Prozent des BSV. Eine amtliche Bandbreite gibt es nicht. Kein amtliches Szenario.
+
+schema_version: 1
+id: alternative_rendite_plus_1
+label: "Empfindlichkeit: reale Rendite nach 2040 plus 1 Prozentpunkt"
+description: >-
+  Die reale Rendite des AHV-Fonds beträgt nach 2040 3 statt 2 Prozent pro Jahr.
+based_on: base
+
+overrides:
+  fund_real_return_after_2040:
+    set_by: KI (Claude)
+    value: 0.03
+    sources:
+      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (erwartete reale Rendite von 2 % pro Jahr, als Ausgangswert)"}
+      - {id: entscheid_d_2_4, at: "Entscheid D-2.4"}
+    rationale: Der Wert des BSV plus ein Prozentpunkt, als Empfindlichkeit (Entscheid D-2.4).

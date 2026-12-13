@@ -1,0 +1,45 @@
+# Vergleichslauf (Entscheid L-2.4): Nach 2075 steigt die Lebenserwartung bei Geburt um 0,1 Jahre pro Jahr,
+# wie UNO und Eurostat sie für die Schweiz nach 2055 fortschreiben (2055 bis 2100: UNO 0,11, Eurostat 0,09 bis 0,10
+# Jahre pro Jahr; Quellen un_wpp_2024 und eurostat_europop_2025_lebenserwartung). 2056–2075 die Werte des BFS-Würfels wie in der Basis; 2130 = Wert 2075 + 55 · 0,1. Kein amtliches
+# Szenario.
+
+schema_version: 1
+id: lebenserwartung_uno_eurostat
+label: "Vergleich: Lebenserwartung nach 2075 plus 0,1 Jahre pro Jahr (wie UNO und Eurostat)"
+description: >-
+  Nach 2075 steigt die Lebenserwartung bei Geburt jedes Jahr um 0,1 Jahre, für Männer bis 92,28 und für Frauen bis
+  95,20 Jahre im Jahr 2130, statt dass die Rückgangsraten der Sterblichkeit je Alter fest bleiben.
+based_on: base
+
+overrides:
+  mortality_decline_constant_from:
+    set_by: KI (Claude)
+    value: 2131
+    sources:
+      - {id: entscheid_l_2_4, at: "Entscheid L-2.4"}
+    rationale: Die Lebenserwartung steuert bis 2130; ihr Pfad steht unten.
+  life_expectancy_at_birth_men_after_2055:
+    set_by: KI (Claude)
+    path: {2056: 85.62, 2057: 85.68, 2058: 85.74, 2059: 85.8, 2060: 85.87, 2061: 85.94, 2062: 86.0,
+           2063: 86.07, 2064: 86.13, 2065: 86.2, 2066: 86.25, 2067: 86.32, 2068: 86.37, 2069: 86.44,
+           2070: 86.49, 2071: 86.55, 2072: 86.61, 2073: 86.66, 2074: 86.73, 2075: 86.78, 2130: 92.28}
+    sources:
+      - {id: entscheid_l_2_4, at: "Entscheid L-2.4"}
+      - {id: un_wpp_2024, at: "Zeilen «Switzerland», Variant «Medium», Time 2055 und 2100, Spalte «LEx» (0,109 Jahre pro Jahr)"}
+      - {id: eurostat_europop_2025_lebenserwartung, at: "Alter «Y_LT1», Männer und Frauen, Jahre 2055 und 2100 (0,098 und 0,089 Jahre pro Jahr)"}
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2056 bis 2075"
+    rationale: Bis 2075 die Werte des BFS-Würfels, dann 0,1 Jahre pro Jahr mehr bis 2130.
+  life_expectancy_at_birth_women_after_2055:
+    set_by: KI (Claude)
+    path: {2056: 88.66, 2057: 88.72, 2058: 88.79, 2059: 88.84, 2060: 88.9, 2061: 88.95, 2062: 89.01,
+           2063: 89.07, 2064: 89.13, 2065: 89.17, 2066: 89.23, 2067: 89.29, 2068: 89.34,
+           2069: 89.39, 2070: 89.44, 2071: 89.49, 2072: 89.55, 2073: 89.6, 2074: 89.65, 2075: 89.7,
+           2130: 95.2}
+    sources:
+      - {id: entscheid_l_2_4, at: "Entscheid L-2.4"}
+      - {id: un_wpp_2024, at: "Zeilen «Switzerland», Variant «Medium», Time 2055 und 2100, Spalte «LEx» (0,109 Jahre pro Jahr)"}
+      - {id: eurostat_europop_2025_lebenserwartung, at: "Alter «Y_LT1», Männer und Frauen, Jahre 2055 und 2100 (0,098 und 0,089 Jahre pro Jahr)"}
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2056 bis 2075"
+    rationale: Bis 2075 die Werte des BFS-Würfels, dann 0,1 Jahre pro Jahr mehr bis 2130.

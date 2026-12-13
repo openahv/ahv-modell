@@ -1,0 +1,32 @@
+# Geburtenrate mit Erholung (Entscheid L-2.3): eigene Annahme, kein Szenario des Bundes. Die zusammengefasste
+# Geburtenziffer steigt von 1,28 (2026) linear auf 1,55 im Jahr 2100 und bleibt dann (zwischen Eurostat 1,54 und
+# UNO 1,58 für die Schweiz 2100). Alle übrigen Annahmen wie das Referenzszenario des BFS.
+# Die Stützjahre 2055 und 2056 liegen auf derselben Geraden: 1,28 + 0,27 · (Jahr − 2026) / 74, auf sechs Dezimalen.
+
+schema_version: 1
+id: geburtenrate_erholung
+label: "Geburtenrate mit Erholung (Annahme: 1,28 bis 1,55 im Jahr 2100)"
+description: >-
+  Eigene Annahme, weicht vom Bund ab: Die Geburtenziffer steigt von 1,28 im Jahr 2026 gleichmässig auf 1,55 im Jahr
+  2100 und bleibt dann. Alles andere wie das Referenzszenario des BFS.
+based_on: base
+
+overrides:
+  total_fertility_rate:
+    kind: assumption
+    set_by: KI (Claude)
+    path: {2025: 1.28, 2026: 1.28, 2055: 1.385811}
+    sources:
+      - {id: bfs_geburten_geburtenziffer, at: "Blatt «2020-2025», Zelle G25 (zusammengefasste Geburtenziffer 2025: 1,28)"}
+      - {id: entscheid_l_2_3, at: "Entscheid L-2.3"}
+    rationale: Der erste Teil der Geraden von 1,28 (2026) zu 1,55 (2100), bis zum Horizont des BFS.
+  total_fertility_rate_after_2055:
+    set_by: KI (Claude)
+    path: {2056: 1.389459, 2100: 1.55}
+    sources:
+      - {id: entscheid_l_2_3, at: "Entscheid L-2.3"}
+      - {id: eurostat_europop_2025_geburtenziffer, at: "projection=BSL, Jahr 2100 (1,53555)"}
+      - {id: un_wpp_2024, at: "Zeile «Switzerland», Variant «Medium», Time 2100, Spalte «TFR» (1,5771)"}
+    rationale: >-
+      Der zweite Teil derselben Geraden; ab 2100 bleibt 1,55. Eurostat erwartet für die Schweiz 2100 1,54, die UNO
+      in der mittleren Variante 1,58.

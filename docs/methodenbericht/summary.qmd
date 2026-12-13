@@ -1,0 +1,118 @@
+# Summary (English) {#sec-summary}
+
+::: {.callout-important title="Draft"}
+Figures computed by the model are printed in the Swiss format (decimal comma, apostrophe for thousands). So far
+the model has been reviewed only by AI; a review by independent experts is pending. Modules A to D (demography,
+labour and contributions, benefits, revenue and the fund) are compared with the BFS scenarios and the projections of
+the BSV; the projection to 2130, the sensitivity analysis, the back-calculation and the test against the past complete
+the model. No reform module is built. The comparison with the BSV is not fulfilled; the model is accepted with the
+deviation shown openly (decision [D-4.6](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6)): in 2040 the fund lies about {{< var longterm.fund_gap_bsv_2040 >}} % of one year's expenditure above
+the BSV. Two of the three thresholds of the test against the past, fixed in advance, are missed (below).
+:::
+
+**OpenAHV** is an open, reviewable projection model of the finances of the Swiss old-age and survivors'
+insurance (AHV, *Alters- und Hinterlassenenversicherung*) from 2025 to 2130. Its publisher is the organisation
+OpenAHV, independent of any party (decision [G-1.3](../entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-3)),
+and it is open for review by independent experts.
+
+**Approach.** The model first replicates the current law and must match the official projections within
+tolerances fixed in advance: the financial outlook of the Federal Social Insurance Office (BSV) for 2026–2040
+(expenditure and revenue excluding investment income ±1 % per year, fund ±5 % of annual expenditure) and the
+population scenarios of the Federal Statistical Office (BFS) up to 2055 (total population ±0.5 %, persons aged
+65 and over ±1 %). Only then does it project beyond the official horizons. The model computes the current law
+without reforms; individual levers can be changed with sliders and scenario files. Every projection exists in three
+scenarios (low, base, high).
+
+**Structure.** Annual steps; nominal amounts, also shown at constant 2025 prices. Module A projects the population
+by age and sex with the cohort-component method; B derives employment, the wage bill and contributions; C computes
+benefits (old-age pensions in Switzerland and abroad, 13th pension, survivors' benefits, AHV 21); D accounts for
+revenue, the pay-as-you-go result, investment income and the fund; E states the design rules for reform modules, of which none exists; F
+handles scenarios and sensitivity analysis. A single function `run(parameters) → results` serves charts, reports and
+tests.
+
+**Transparency.** No number appears in the code. Every assumption is a parameter with a plain-language
+explanation, unit, kind (official, assumption, calibration), value or time path, scenario values, slider range,
+sources and rationale. Every value cites its source together with its exact location there (table, page or cell);
+every value of an official parameter needs a source from a federal office, and a report counts only with its
+original file and checksum. Every source is registered with URL, retrieval date and licence; downloaded original
+files are stored with their SHA-256 checksum, which an automatic check verifies on every change. Results include all intermediate quantities, so any year can be recomputed by hand.
+A full run takes less than 100 ms.
+
+**Results against the official projections.** Module A projects the population with the cohort-component method of the BFS and stays within 0.2 % of all three BFS scenarios
+up to 2055 (tolerances: 0.5 % and 1 %). Module B derives the labour force, the labour volume of those who pay
+contributions, the AHV income and the contributions; from 2026 to 2040 its contributions lie
+{{< var labour.bsv_deviation_first >}} (2026) to {{< var labour.bsv_deviation_max >}}
+({{< var labour.bsv_deviation_max_year >}}) above those of the BSV (start with the population of the BFS scenario): up to 2035 mostly because its labour volume grows faster in 2026 and 2027 than the BSV assumes,
+from 2036 mostly because of the BSV's own assumptions; counting contributors only from age 18, as the law does, adds
+0.28 % in 2040 (explained year by year in its chapter). The tolerances are thresholds for review (decisions
+[D-4.1](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1) and
+[D-4.6](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6)): the comparison counts as fulfilled if (a) a reconciliation explains each year's
+deviation, (b) a BSV reconstruction within the rounding of the BSV's assumptions keeps all of them and (c) the
+back-calculation 2016–2025 stays within ±1 %. Official time paths end at their official horizon (BSV: 2040, BFS: 2055);
+beyond it, separate parameters marked as assumptions continue them.
+
+Module C computes the benefits; with the start population of the BFS reference scenario its expenditure lies within
+±1 % of the BSV in {{< var validation.expenditure_bfs_within >}} of {{< var validation.expenditure_years >}} years. Module D computes revenue, the pay-as-you-go
+result, the investment result (with the formula of the BSV) and the fund, and has no calibration factor. A change of
+the VAT points reaches the receipts with three quarters in its first year, because the tax is settled per quarter. The
+base case assumes that the VAT, whose levy the constitution limits to the end of 2035, is extended beyond 2035, as the
+BSV does. The alternatives after 2040 (VAT, other revenue, return) and the effect of a lapse of the VAT are runs of
+scenario files. A back-calculation from 2015 with the same code and the same two calibration factors checks the model
+against the operating accounts: expenditure stays within ±1 % in all ten years 2016–2025, revenue excluding investment
+income in six of ten (2021–2024 lie outside, because the income subject to AHV contributions jumps in 2021 by more than
+the model allows). The errors by forecast horizon are not forecast errors: the back-calculation uses inputs that are
+estimated on the test period itself.
+
+**The comparison with the BSV is not fulfilled.** Condition (a) is met. Condition (b) is not: none of the 729
+combinations of the six assumptions of the BSV shifted by −0.05, 0 or +0.05 percentage points keeps all thresholds, and
+in the best attempt the fund lies at {{< var finance.reconstruction_fund_current >}} times its threshold at current
+prices ({{< var finance.reconstruction_fund_2025 >}} times at prices of 2025). Condition
+(c) is met only in part. Checks of the calibration factors, of the interfaces between the modules, of the years 2030
+and 2070 recomputed without the code and the rolling back-calculation found no error of the mechanics that explains
+the gap (chapter [Validierung](validierung.qmd)). The pension index measures wages and prices from the index levels that the last ordinance names (Art. 33ter
+para. 2 AHVG), and the drivers of survivors' pensions count deaths up to the reference age of the survivor (Art. 23 to
+25 AHVG; decisions [C-4.3](../entscheidungen/C-4-rentenanpassung.md#c-4-3) and
+[C-2.1](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-1)). Compared with the model's own indices and the reference age of the deceased,
+both rules narrow the gap of the fund to the BSV without closing it. The model is
+accepted with the deviation shown openly (decision [D-4.6](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6)); the projection beyond 2040 builds on it, and the
+thresholds stay unchanged. In 2040 the fund lies about {{< var longterm.fund_gap_bsv_2040 >}} % of one
+year's expenditure above the BSV (threshold: 5 %), mainly because of
+assumptions of the BSV that its own contributions do not reproduce and expenditure that no assumption explains. Every
+evaluation of contributions, benefits and finances beyond 2040 carries a note on this deviation (decision [D-4.7](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-7)).
+
+**Test against the past.** Test b sets forecasts with the knowledge of the time, from the start years 2015, 2017,
+2019, 2021 and 2023, next to the BSV's forecasts of the same years (decision
+[V-3.1](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1); thresholds b1 to b3 fixed before the first
+run, decision [V-1.1](../entscheidungen/V-1-grundsaetze.md#v-1-1)).
+b1 and b2 judge with the law enacted later (STAF, AHV 21, ruling on widowers' pensions) and at the constant prices of
+each forecast year. Expenditure (b1, every error up to horizon 5 within ±2 %, horizon 10 within ±4 %): missed,
+{{< var hindcast.b1_outside >}} of {{< var hindcast.b1_count >}} errors outside, the largest of them
+{{< var hindcast.b1_largest >}} % (start {{< var hindcast.b1_largest_start >}}, year
+{{< var hindcast.b1_largest_year >}}); horizons 6 to 9 have no threshold, the largest error there is
+{{< var hindcast.b1_unjudged_largest >}} %. Revenue excluding investment income (b2, ±3 % up to horizon 5): met,
+largest error {{< var hindcast.b2_largest >}} %; at current prices it would be missed. Mean absolute error of the
+expenditure at most one percentage point above the BSV's (b3): missed narrowly at horizon
+{{< var hindcast.b3_missed >}}. These verdicts are those of the run defined in advance; with the rule of the pension
+index that the projection uses (decision [C-4.3](../entscheidungen/C-4-rentenanpassung.md#c-4-3)), b1 has
+{{< var hindcast.base_rule_b1_outside >}} errors outside and b3 is missed at horizon {{< var hindcast.base_rule_b3_missed >}}; the
+verdicts stand (decision [V-3.12](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)). Test c (the BSV's error of 2024 with the knowledge of
+mid-2024): the model reaches {{< var hindcast.c_expenditure_2040 >}} million francs of expenditure in 2040, below both
+the BSV's version of 22 May 2024 and its correction of 16 September 2024, and closer to the correction. The test is
+not blind: the model was built with the knowledge of 2026. Most of the errors come from the population of the old
+BFS scenarios, inflation 2022–2023 and wage assumptions; details in the chapters on validation and on open questions.
+
+**Beyond the official horizons.** After 2040 (BSV) and 2055 (BFS) the model continues to 2130 with its own assumptions,
+each a parameter with a decision and a slider (decision
+[L-1.5](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5)). Mortality falls at the rates of 2055–2075 in
+every age, flattened above age 90, with a floor above age 105. The pension of new retirees follows the structural factor
+with a fixed elasticity, up to the maximum pension. Pensions abroad gain a supplement from
+the rise of the share of cross-border commuters, delayed by {{< var longterm.commuter_lag >}} years (a rule from
+the mean ages of pensioners and workers, decision [C-6.3](../entscheidungen/C-6-renten-im-ausland.md#c-6-3)). Survivors', children's and supplementary pensions
+follow drivers from deaths and old-age pensions. VAT grows with the income subject to AHV contributions. The result
+shows the current law without reforms. The largest lever on the fund in 2130 is life expectancy in the scenarios of
+the BFS; among the model's own assumptions beyond the official horizons, the structural factor after 2040 matters
+most (decision [L-3.2](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-2)). Every evaluation beyond 2040
+carries the note on the deviation from the BSV.
+
+**Licences.** Code: AGPL-3.0-or-later. Documentation and processed data: CC BY 4.0. Modified versions may not be
+presented under the name OpenAHV.

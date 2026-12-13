@@ -1,0 +1,30 @@
+# E Reformmodule {#sec-reformen}
+
+Codestelle: `src/ahv_model/reforms/`, ein Modul pro Datei. Das Modell enthält kein Reformmodul; die Ergebnisse zeigen
+die geltende Ordnung ohne Reformen ([Entscheid L-1.4 (Geltende Ordnung ohne
+Reformen)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
+
+Ein Reformmodul ist ein- und ausschaltbar, hat eigene Parameter, eine eigene Doku-Seite und eigene Tests. Es wirkt
+nur über Parameter oder Zwischengrössen auf die Module A–D, nie über die Formeln der geltenden Ordnung (Entscheid
+L-1.4).
+
+Formal ist eine Reform $m$ eine Abbildung der Parameter $\theta$ und Zwischengrössen $z$ der geltenden Ordnung:
+
+$$
+\theta^{(m)} = \phi_m(\theta), \qquad z^{(m)}(t) = \psi_m\bigl(z(t),\, \theta^{(m)}\bigr)
+$$ {#eq-reform}
+
+Die Wirkung ist die Differenz der Resultate mit und ohne Reform, im selben Szenario:
+$\Delta Y_m(t) = Y\bigl(\theta^{(m)}\bigr)(t) - Y(\theta)(t)$.
+
+**Hebel:** etwa der Pfad des Referenzalters, der Beitragssatz, die Mehrwertsteuer, die Regel der Rentenanpassung
+(zum Beispiel das Gewicht der Löhne im Rentenindex) und Varianten der 13. Altersrente. Jede Massnahme lässt sich in
+allen drei Szenarien rechnen (Raster Szenario × Massnahme). Einzelne Hebel lassen sich über Regler und
+Szenariodateien rechnen, ohne Reformmodul.
+
+**Nicht abgebildet:** Rückkopplungen einer Massnahme auf BIP, Lohnsumme oder Migration (Kapitel
+[Grenzen des Modells](grenzen.qmd)).
+
+::: {.callout-warning title="Offene Frage"}
+Welche Zwischengrössen ein Reformmodul verändern darf, ist nicht festgelegt.
+:::

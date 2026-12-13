@@ -1,0 +1,19 @@
+# Alternative nach 2040 (Entscheid D-1.5): Die Mehrwertsteuer wächst nach 2040 weiter mit ihrem realen
+# Wachstum (1,4 Prozent, der Wert des BSV für 2040) und der Teuerung statt mit den AHV-pflichtigen Einkommen.
+# Kein amtliches Szenario; die Wirkung steht im Kapitel «Unklarheiten und Streitpunkte».
+
+schema_version: 1
+id: alternative_mwst_real_fest
+label: "Alternative: Mehrwertsteuer nach 2040 real 1,4 Prozent"
+description: >-
+  Der Ertrag eines Mehrwertsteuer-Prozentpunktes wächst auch nach 2040 mit dem realen Wachstum der Mehrwertsteuer
+  (1,4 Prozent) und der Teuerung, nicht mit den AHV-pflichtigen Einkommen.
+based_on: base
+
+overrides:
+  vat_income_link_year:
+    set_by: KI (Claude)
+    value: 2131
+    sources:
+      - {id: entscheid_d_1_5, at: "Entscheid D-1.5"}
+    rationale: 2131 liegt nach dem letzten Modelljahr; die Mehrwertsteuer folgt dann immer `vat_real_growth` und danach `vat_real_growth_after_2040`.

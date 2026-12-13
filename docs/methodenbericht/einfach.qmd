@@ -1,0 +1,101 @@
+# Das Modell in einfachen Worten {#sec-einfach .unnumbered}
+
+Diese Seite erklärt OpenAHV ohne Formeln. Wer es genauer wissen will, findet jeden Schritt in den Kapiteln A bis F.
+
+## Was das Modell rechnet
+
+Die AHV zahlt Renten an Pensionierte, Hinterbliebene und Kinder. Bezahlt wird sie vor allem von den Erwerbstätigen
+und ihren Arbeitgebenden (Lohnbeiträge), dazu vom Bund und aus der Mehrwertsteuer. Was in einem Jahr übrig bleibt
+oder fehlt, geht in den AHV-Fonds oder kommt aus ihm.
+
+OpenAHV rechnet Jahr für Jahr von 2025 bis 2130, wie sich Einnahmen, Ausgaben und Fonds entwickeln, wenn das heutige
+Gesetz gilt. Es ist eine **Projektion**: eine Rechnung «was wäre, wenn diese Annahmen stimmen», keine Vorhersage.
+
+## In welcher Reihenfolge es rechnet
+
+1. **Bevölkerung.** Wie viele Menschen leben Ende jedes Jahres in der Schweiz, nach Alter und Geschlecht? Dazu
+   kommen die Geburten, die Todesfälle und die Ein- und Auswanderung. Das Modell rechnet wie das Bundesamt für
+   Statistik (BFS).
+2. **Erwerb und Beiträge.** Wie viele dieser Menschen arbeiten, und wie viel verdienen sie? Dazu kommen die
+   Grenzgängerinnen und Grenzgänger, die in der Schweiz arbeiten, aber im Ausland wohnen. Auf den Löhnen werden die
+   AHV-Beiträge fällig.
+3. **Renten.** Wie viele Menschen beziehen eine Rente, in der Schweiz und im Ausland, und wie hoch ist sie? Die
+   Renten steigen etwa alle zwei Jahre mit dem «Mischindex», dem Mittel aus Lohn- und Preisindex. Weil die Löhne
+   schneller steigen als die Preise, folgen die Renten mit der Zeit etwas mehr den Löhnen als den Preisen.
+4. **Finanzen und Fonds.** Einnahmen minus Ausgaben ergibt das «Umlageergebnis». Dazu kommt der Ertrag des
+   angelegten Geldes. Zusammen verändern sie den Fonds.
+
+## Woher die Zahlen kommen
+
+Die Startwerte des Modells stammen aus amtlichen Quellen: Bevölkerung und Szenarien vom BFS,
+Renten, Beiträge und Rechnung der AHV vom Bundesamt für Sozialversicherungen (BSV), Gesetze aus der amtlichen
+Sammlung. Jede Zahl nennt ihre Quelle und die genaue Fundstelle, zum Beispiel die Zelle einer Tabelle. Wo es keine
+amtliche Zahl gibt, steht eine **Annahme**; zwei Faktoren (Kalibrierung) passen das Modell an die Rechnung des
+Startjahres an. Jede Annahme sagt, wer sie festgelegt hat und warum, und lässt sich mit
+einem Regler ändern. Das Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd) listet alle Annahmen mit
+Alternativen auf.
+
+Die drei Szenarien «BFS tief», «BFS Referenz» und «BFS hoch» gehen von den Bevölkerungsszenarien des BFS aus.
+«Hoch» heisst mehr Geburten, mehr Zuwanderung und längeres Leben. Für sich allein ist das nicht automatisch gut für
+die AHV: Wer länger lebt, bezieht auch länger eine Rente. Zu jedem Szenario gehören aber auch Annahmen des BSV zur
+Wirtschaft, vor allem wie stark die Einkommen je Vollzeitstelle schneller steigen als der Lohnindex. Weil sie nach
+2040 lange weiterwirken, ist «BFS hoch» in jedem Jahr günstiger für die AHV als die Referenz und «BFS tief» ungünstiger.
+
+## Wie gut es die offiziellen Rechnungen trifft
+
+- **Bevölkerung:** Startet das Modell mit dem Bestand des BFS-Szenarios, liegt es bis 2055 in allen drei Szenarien
+  innerhalb eines halben Prozents der Zahlen des BFS. Mit dem beobachteten Bestand Ende 2025 liegt es etwas weiter
+  daneben, weil das BFS seine Szenarien vor 2025 gerechnet hat.
+- **Finanzen bis 2040:** Das BSV rechnet die AHV bis 2040. Bei den Ausgaben und den Einnahmen liegt das Modell fast
+  jedes Jahr innerhalb eines Prozents. Beim Fonds summieren sich kleine Unterschiede: 2040 liegt er beim Modell rund
+  {{< var longterm.fund_gap_bsv_2040 >}} Prozent einer Jahresausgabe höher als beim BSV. Die Gründe sind
+  aufgeschlüsselt; ein Teil liegt in Annahmen des BSV, die es nicht veröffentlicht. Das Modell wurde nicht auf die
+  Zahlen des BSV zurechtgebogen, sondern weist die Abweichung offen aus.
+- **Vergangenheit:** Startet man das Modell im Jahr 2015 und lässt es mit der beobachteten Bevölkerung, den
+  beobachteten Löhnen und Preisen bis 2025 rechnen, treffen die Ausgaben die tatsächlichen Rechnungen jedes Jahr auf
+  ein Prozent genau. Bei den Einnahmen liegen einige Jahre weiter daneben, wegen der Beiträge (Kapitel
+  [Validierung](validierung.qmd)). Das prüft die Rechnung, nicht eine Vorhersage: Die Eingaben waren bekannt.
+- **Prognose mit dem Wissen von damals:** Was hätte das Modell vorhergesagt, wenn es schon 2015, 2017, 2019, 2021
+  oder 2023 gerechnet hätte, nur mit den damals veröffentlichten Zahlen zu Bevölkerung, Löhnen und Preisen? Die
+  Einnahmen hätte es mit dem später beschlossenen Recht (Steuerreform und AHV-Finanzierung, STAF) bis fünf Jahre voraus auf drei Prozent
+  genau getroffen, gerechnet in den Preisen des jeweiligen Startjahres; zu laufenden Preisen läge es ausserhalb dieser
+  Schwelle. Die Ausgaben hätte es nach drei und mehr Jahren meist deutlich zu hoch geschätzt. Von den Fehlern, die
+  die Schwelle b1 prüft, war der grösste beim Start {{< var hindcast.b1_largest_start >}} für das Jahr
+  {{< var hindcast.b1_largest_year >}} (um {{< var hindcast.b1_largest_abs >}} Prozent im Lauf nach dem Testplan; mit der
+  Regel des Rentenindexes, mit der die Projektion rechnet, um {{< var hindcast.base_rule_b1_largest_abs >}} Prozent). Das BSV lag mit denselben
+  Annahmen ähnlich daneben, nach fünf Jahren etwas weniger. Der wichtigste Grund: Die Bevölkerungsszenarien von
+  damals erwarteten mehr Menschen im Rentenalter, als es heute gibt. Laut der Untersuchung im Auftrag des EDI vom
+  28.1.2025 (`edi_untersuchung_finanzperspektiven_2025`) schätzte das BSV 2024 die Ausgaben bis 2040 zu hoch, weil sein Programm zwei unbegründete Aufschläge
+  hatte. Einen Aufschlag, der auf frühere Projektionen geeicht ist, hat das Modell nicht. Es schreibt aber auch
+  gemessene Trends fort, etwa bei den Renten ins Ausland; das hebt die Ausgaben 2040 um
+  {{< var hindcast.side_lever_abroad_sum_trend_2040_abs >}} Prozent. Mit dem
+  Wissen von 2024 liegen die Ausgaben des Modells für 2040 näher an der korrigierten Zahl des BSV. Diese Prüfung ist aber nicht
+  blind: Das Modell ist mit dem Wissen von 2026 gebaut, als der Fehler schon bekannt war (Kapitel
+  [Validierung](validierung.qmd#sec-vergangenheit)).
+
+## Wo seine Grenzen liegen
+
+- **Nach 2040 und nach 2055 rechnet es mit eigenen Annahmen.** Das BSV rechnet bis 2040, das BFS bis 2055. Danach
+  hält das Modell die meisten Annahmen fest, zum Beispiel die Geburtenziffer und das Lohnwachstum. Die Grafiken
+  heben diesen Bereich ab. Je weiter in der Zukunft, desto unsicherer ist jede Zahl.
+- **Es rechnet keine Rückwirkungen.** Ändert eine Reform zum Beispiel die Beiträge, nimmt das Modell nicht an,
+  dass sich darum auch die Wirtschaft oder die Zuwanderung ändert.
+- **Durchschnitte statt Einzelfälle.** Das Modell rechnet mit Durchschnittsrenten und Durchschnittslöhnen, nicht
+  mit jeder einzelnen Person.
+- **Kleine Vereinfachungen** stehen mit ihrer Grösse im Kapitel [Grenzen des Modells](grenzen.qmd).
+
+Was langfristig am meisten zählt, zeigt das Kapitel [Unsicherheit](f-unsicherheit.qmd): wie stark sich das
+Ergebnis ändert, wenn eine einzelne Annahme höher oder tiefer liegt. Auf den Fonds {{< var longterm.lever_year >}}
+wirken am stärksten «{{< var longterm.lever_first >}}», «{{< var longterm.lever_second >}}» und
+«{{< var longterm.lever_third >}}».
+
+## Wie man ein Ergebnis selbst nachprüft
+
+1. **Rechnen lassen:** Der Befehl `uv run ahv run --scenario base` zeigt jedes zehnte Jahr, mit `--every 1` alle;
+   mit `--csv datei.csv` stehen alle Zwischengrössen in einer Tabelle.
+2. **Eine Annahme ändern:** Eine kleine Datei in `parameters/scenarios/` ändert eine Annahme; das Modell rechnet
+   alles neu. Beispiele liegen dort, etwa die alternative Geburtenrate.
+3. **Eine Zahl zurückverfolgen:** Jede Annahme steht in `parameters/base.yaml` mit Quelle und Fundstelle; die
+   Quellen stehen in `data/sources.yaml`. So lässt sich jede Startzahl in der Originaltabelle nachschlagen.
+4. **Von Hand nachrechnen:** Jede Formel steht im Bericht als Gleichung mit der Stelle im Code. Ein einzelnes Jahr
+   lässt sich so in einer Tabellenkalkulation nachrechnen.

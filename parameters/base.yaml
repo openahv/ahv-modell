@@ -3,6 +3,15 @@
 # Die Module A–D lesen diese Werte. Ein Parameter darf ergänzt oder umbenannt werden, aber kein Wert ohne Quelle
 # hinzukommen.
 #
+# Rechtsstand: das Recht, mit dem das BSV seine Finanzperspektiven vom 2.7.2026 gerechnet hat (Entscheid
+# L-1.2). Tief, Basis und Hoch sind die Szenarien «tief», Referenz und «hoch» des BFS (Entscheid L-1.1).
+#
+# Zeitpfade: Zwischen zwei Stützjahren wird linear interpoliert, davor und danach bleibt der Wert konstant.
+# Gesetzliche Werte, die an einem Stichtag springen, haben darum das letzte alte und das erste neue Jahr als
+# Stützjahre. Amtliche Pfade enden am amtlichen Horizont (BSV: 2040, BFS: 2055, Gesetz: letzte Änderung). Wie es
+# danach weitergeht, legt je Reihe eine eigene Annahme fest (Entscheide Q-2.6 und L-1.5); ohne sie bleibt der
+# letzte Wert stehen. Pfade vor 2025 dienen der Rückrechnung 2015–2025 (Entscheid V-2.1).
+#
 # Die Jahrespfade aus den Würfeln des BFS (Geburtenziffer, Lebenserwartung, Einwanderungen) sind maschinell aus
 # den Originaldateien übernommen; tests/test_base_parameters.py vergleicht sie bei jedem Lauf mit den Würfeln.
 #

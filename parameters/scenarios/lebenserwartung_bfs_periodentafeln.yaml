@@ -1,0 +1,63 @@
+# Vergleichslauf (Entscheid L-2.4): Die Lebenserwartung bei Geburt steuert die Sterblichkeit
+# bis 2130. Bis 2055 der Pfad der Referenz, danach wächst sie wie in den Periodensterbetafeln
+# 2023 des BFS (anderes Modell des BFS, Stand 2023). Kein amtliches Szenario. Geschrieben von
+# scripts/vergleich_periodensterbetafeln.py; nicht von Hand ändern.
+
+schema_version: 1
+id: lebenserwartung_bfs_periodentafeln
+label: "Vergleich: Lebenserwartung nach 2055 wie die Periodensterbetafeln 2023 des BFS"
+description: >-
+  Nach 2055 steigt die Lebenserwartung bei Geburt so stark wie in den Periodensterbetafeln
+  2023 des BFS, für Männer bis 92,10 und für Frauen bis 94,04 Jahre im Jahr 2130; sie
+  steuert die Sterblichkeit bis 2130.
+based_on: base
+
+overrides:
+  mortality_decline_constant_from:
+    set_by: KI (Claude)
+    value: 2131
+    sources:
+      - {id: entscheid_l_2_4, at: "Entscheid L-2.4"}
+    rationale: Ein Jahr nach 2130 heisst «nie»; die Lebenserwartung steuert dann bis 2130.
+
+  life_expectancy_at_birth_men_after_2055:
+    set_by: KI (Claude)
+    path: {2056: 85.67, 2057: 85.79, 2058: 85.91, 2059: 86.03, 2060: 86.15, 2061: 86.26, 2062: 86.38,
+           2063: 86.49, 2064: 86.6, 2065: 86.72, 2066: 86.83, 2067: 86.94, 2068: 87.05, 2069: 87.15,
+           2070: 87.26, 2071: 87.36, 2072: 87.47, 2073: 87.57, 2074: 87.68, 2075: 87.78, 2076: 87.88,
+           2077: 87.98, 2078: 88.08, 2079: 88.17, 2080: 88.27, 2081: 88.37, 2082: 88.46, 2083: 88.56,
+           2084: 88.65, 2085: 88.74, 2086: 88.83, 2087: 88.92, 2088: 89.01, 2089: 89.1, 2090: 89.19,
+           2091: 89.28, 2092: 89.37, 2093: 89.45, 2094: 89.54, 2095: 89.62, 2096: 89.71, 2097: 89.79,
+           2098: 89.87, 2099: 89.96, 2100: 90.04, 2101: 90.11, 2102: 90.19, 2103: 90.27, 2104: 90.34,
+           2105: 90.42, 2106: 90.49, 2107: 90.57, 2108: 90.64, 2109: 90.71, 2110: 90.78, 2111: 90.85,
+           2112: 90.92, 2113: 90.99, 2114: 91.06, 2115: 91.13, 2116: 91.2, 2117: 91.27, 2118: 91.33,
+           2119: 91.4, 2120: 91.47, 2121: 91.53, 2122: 91.6, 2123: 91.66, 2124: 91.73, 2125: 91.79,
+           2126: 91.85, 2127: 91.91, 2128: 91.98, 2129: 92.04, 2130: 92.1}
+    sources:
+      - {id: entscheid_l_2_4, at: "Entscheid L-2.4"}
+      - id: bfs_periodensterbetafeln_2023
+        at: "Würfel px-x-0102020300_102: Geschlecht «Mann», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung (ex)», Jahre 2055 bis 2130"
+    rationale: >-
+      Wert 2055 der Referenz (Männer) plus der Zuwachs der
+      Periodensterbetafeln 2023 seit 2055.
+
+  life_expectancy_at_birth_women_after_2055:
+    set_by: KI (Claude)
+    path: {2056: 88.71, 2057: 88.81, 2058: 88.9, 2059: 89.0, 2060: 89.09, 2061: 89.19, 2062: 89.28,
+           2063: 89.37, 2064: 89.46, 2065: 89.55, 2066: 89.64, 2067: 89.73, 2068: 89.82, 2069: 89.91,
+           2070: 89.99, 2071: 90.08, 2072: 90.17, 2073: 90.25, 2074: 90.33, 2075: 90.42, 2076: 90.5,
+           2077: 90.58, 2078: 90.66, 2079: 90.74, 2080: 90.82, 2081: 90.9, 2082: 90.98, 2083: 91.06,
+           2084: 91.13, 2085: 91.21, 2086: 91.29, 2087: 91.36, 2088: 91.44, 2089: 91.51, 2090: 91.58,
+           2091: 91.66, 2092: 91.73, 2093: 91.8, 2094: 91.87, 2095: 91.94, 2096: 92.01, 2097: 92.08,
+           2098: 92.15, 2099: 92.22, 2100: 92.29, 2101: 92.35, 2102: 92.42, 2103: 92.48, 2104: 92.55,
+           2105: 92.61, 2106: 92.67, 2107: 92.73, 2108: 92.8, 2109: 92.86, 2110: 92.92, 2111: 92.98,
+           2112: 93.04, 2113: 93.1, 2114: 93.16, 2115: 93.22, 2116: 93.28, 2117: 93.33, 2118: 93.39,
+           2119: 93.45, 2120: 93.5, 2121: 93.56, 2122: 93.61, 2123: 93.67, 2124: 93.72, 2125: 93.78,
+           2126: 93.83, 2127: 93.88, 2128: 93.94, 2129: 93.99, 2130: 94.04}
+    sources:
+      - {id: entscheid_l_2_4, at: "Entscheid L-2.4"}
+      - id: bfs_periodensterbetafeln_2023
+        at: "Würfel px-x-0102020300_102: Geschlecht «Frau», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung (ex)», Jahre 2055 bis 2130"
+    rationale: >-
+      Wert 2055 der Referenz (Frauen) plus der Zuwachs der
+      Periodensterbetafeln 2023 seit 2055.

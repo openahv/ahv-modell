@@ -1,0 +1,23 @@
+# Streitpunkt Mehrwertsteuer nach 2040 (Entscheid D-1.5): Das Verhältnis des Ertrags eines MWST-Punktes zu
+# den AHV-pflichtigen Einkommen sinkt nach 2040 weiter wie 2015–2025 (Ausgleichsgerade des Logarithmus, −0,21 Prozent
+# pro Jahr). Der Basisfall hält es fest, wie das BSV im Referenzszenario bis 2040. Kein amtliches Szenario.
+
+schema_version: 1
+id: alternative_mwst_trend_2015_2025
+label: "Streitpunkt: Mehrwertsteuer nach 2040 mit dem Trend 2015–2025 (−0,21 % pro Jahr gegenüber den AHV-Einkommen)"
+description: >-
+  Der Ertrag eines Mehrwertsteuer-Prozentpunktes wächst nach 2040 jedes Jahr 0,21 Prozent langsamer als die
+  AHV-pflichtigen Einkommen, wie im Mittel 2015–2025.
+based_on: base
+
+overrides:
+  vat_income_ratio_trend:
+    set_by: KI (Claude)
+    value: -0.0021
+    sources:
+      - {id: entscheid_d_1_5, at: "Entscheid D-1.5"}
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Mehrwertsteuer der AHV 2015–2025"}
+      - {id: bsv_svs_2026_rahmendaten, at: "Blatt «VW_EC_3», AHV-pflichtiges Einkommen 2015–2025"}
+    rationale: >-
+      Steigung der Ausgleichsgeraden durch den Logarithmus des Verhältnisses 2015–2025 (Tabelle im Kapitel
+      «Unklarheiten und Streitpunkte»), auf vier Dezimalen.

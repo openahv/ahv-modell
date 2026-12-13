@@ -1,0 +1,30 @@
+# Geburtenrate alternativ (Entscheid L-2.2): eigene Annahme, kein Szenario des Bundes. Die
+# zusammengefasste Geburtenziffer liegt ab 2026 bei 1,15 (BFS «tief»: 1,25 bis 1,28). Alle übrigen Annahmen wie das
+# Szenario «tief» des BFS.
+
+schema_version: 1
+id: geburtenrate_alternativ_tief
+label: "Geburtenrate alternativ, tief (Annahme: 1,15 statt 1,26)"
+description: >-
+  Eigene Annahme, weicht vom Bund ab: Die Geburtenziffer liegt ab 2026 bei 1,15 Kindern je Frau. Das Szenario
+  «tief» des BFS nimmt 1,25 bis 1,28 an. Alles andere wie das Szenario «tief».
+based_on: low
+
+overrides:
+  total_fertility_rate:
+    kind: assumption
+    set_by: KI (Claude)
+    path: {2025: 1.28, 2026: 1.15}
+    sources:
+      - {id: bfs_geburten_geburtenziffer, at: "Blatt «2020-2025», Zelle G25 (zusammengefasste Geburtenziffer 2025: 1,28)"}
+      - {id: entscheid_l_2_2, at: "Entscheid L-2.2"}
+      - {id: eurostat_europop_2025_geburtenziffer, at: "projection=LFRT, Jahr 2055 (1,15323)"}
+    rationale: >-
+      2025 der Ist-Wert, ab 2026 die tiefe Variante des Satzes. Der Wert entspricht der Variante «tiefere
+      Fertilität» von Eurostat für die Schweiz 2055.
+  total_fertility_rate_after_2055:
+    set_by: KI (Claude)
+    value: 1.15
+    sources:
+      - {id: entscheid_l_2_2, at: "Entscheid L-2.2"}
+    rationale: Der Wert bleibt auch nach 2055 bei 1,15.

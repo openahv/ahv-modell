@@ -1,0 +1,23 @@
+# Streitpunkt Strukturfaktor und Renten (Entscheid C-3.7): Die Neurente folgt dem Strukturfaktor nach 2040 mit
+# der höchsten Elastizität, die die Rentenformel einer einzelnen Rente gibt (0,513 am Knick, statt 0,23 im
+# Mittel aller Renten). Kein amtliches Szenario.
+
+schema_version: 1
+id: neurente_elastizitaet_obergrenze
+label: "Streitpunkt: Neurente folgt dem Strukturfaktor stark (Elastizität 0,513 statt 0,23)"
+description: >-
+  Nach 2040 wächst die Neurente in Minimalrenten jedes Jahr um 0,513 mal den Strukturfaktor, höchstens bis zur
+  Maximalrente. 0,513 ist die höchste Elastizität einer einzelnen Rente nach der Rentenformel.
+based_on: base
+
+overrides:
+  new_pension_structure_elasticity:
+    set_by: KI (Claude)
+    value: 0.513
+    sources:
+      - {id: entscheid_c_3_7, at: "Entscheid C-3.7"}
+      - {id: ahvg_2026, at: "Art. 34 Abs. 2 und 3 (Rentenformel: 74/100 der Minimalrente plus 13/600 des Einkommens bis zum 36-fachen der Minimalrente)"}
+    rationale: >-
+      Die Elastizität einer Rente auf das Einkommen ist ihr Anteil, der mit dem Einkommen wächst. Er ist am Knick
+      der Rentenformel (1,52 Minimalrenten) am grössten: (1,52 − 0,74) / 1,52 = 0,513 (Skript
+      scripts/elastizitaet_neurente.py, Funktion maximum_elasticity). Mehr kann die mittlere Rente nicht folgen.

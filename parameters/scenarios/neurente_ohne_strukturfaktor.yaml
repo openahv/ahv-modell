@@ -1,0 +1,18 @@
+# Streitpunkt Strukturfaktor und Renten (Entscheid C-3.7): Die Neurente folgt nach 2040 dem Strukturfaktor
+# nicht (Elastizität 0), die Beiträge schon. Kein amtliches Szenario.
+
+schema_version: 1
+id: neurente_ohne_strukturfaktor
+label: "Streitpunkt: Neurente folgt dem Strukturfaktor nicht (Elastizität 0)"
+description: >-
+  Nach 2040 bleibt die Neurente in Minimalrenten fest, obwohl die Einkommen je Vollzeitstelle mit dem Strukturfaktor
+  schneller wachsen als der Lohnindex.
+based_on: base
+
+overrides:
+  new_pension_structure_elasticity:
+    set_by: KI (Claude)
+    value: 0.0
+    sources:
+      - {id: entscheid_c_3_7, at: "Entscheid C-3.7"}
+    rationale: Die untere Grenze des Reglers; die Renten folgen den höheren relativen Einkommen nicht.

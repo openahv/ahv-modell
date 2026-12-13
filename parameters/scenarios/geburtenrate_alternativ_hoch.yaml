@@ -1,0 +1,27 @@
+# Geburtenrate alternativ (Entscheid L-2.2): eigene Annahme, kein Szenario des Bundes. Die
+# zusammengefasste Geburtenziffer liegt ab 2026 bei 1,40, dem Wert der BFS-Referenz (BFS «hoch»: 1,53 bis 1,57). Alle
+# übrigen Annahmen wie das Szenario «hoch» des BFS.
+
+schema_version: 1
+id: geburtenrate_alternativ_hoch
+label: "Geburtenrate alternativ, hoch (Annahme: 1,40 statt 1,55)"
+description: >-
+  Eigene Annahme, weicht vom Bund ab: Die Geburtenziffer liegt ab 2026 bei 1,40 Kindern je Frau, dem Wert der
+  BFS-Referenz. Das Szenario «hoch» des BFS nimmt 1,53 bis 1,57 an. Alles andere wie das Szenario «hoch».
+based_on: high
+
+overrides:
+  total_fertility_rate:
+    kind: assumption
+    set_by: KI (Claude)
+    path: {2025: 1.28, 2026: 1.4}
+    sources:
+      - {id: bfs_geburten_geburtenziffer, at: "Blatt «2020-2025», Zelle G25 (zusammengefasste Geburtenziffer 2025: 1,28)"}
+      - {id: entscheid_l_2_2, at: "Entscheid L-2.2"}
+    rationale: 2025 der Ist-Wert, ab 2026 die hohe Variante des Satzes, gleich dem Wert der BFS-Referenz.
+  total_fertility_rate_after_2055:
+    set_by: KI (Claude)
+    value: 1.4
+    sources:
+      - {id: entscheid_l_2_2, at: "Entscheid L-2.2"}
+    rationale: Der Wert bleibt auch nach 2055 bei 1,40.

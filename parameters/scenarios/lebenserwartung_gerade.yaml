@@ -1,0 +1,19 @@
+# Vergleichslauf (Entscheid L-2.4): Die Lebenserwartung bei Geburt steuert die Sterblichkeit bis 2130, nach 2075
+# als Gerade mit dem mittleren Zuwachs 2065–2075 (in Entscheid A-3.6 als Basis verworfen). Die Untergrenze der
+# Sterblichkeit ab 105 Jahren gilt weiter. Kein amtliches Szenario.
+
+schema_version: 1
+id: lebenserwartung_gerade
+label: "Vergleich: Lebenserwartung nach 2075 als Gerade"
+description: >-
+  Nach 2075 steigt die Lebenserwartung bei Geburt jedes Jahr um den mittleren Zuwachs von 2065 bis 2075, statt dass
+  die Rückgangsraten der Sterblichkeit je Alter fest bleiben.
+based_on: base
+
+overrides:
+  mortality_decline_constant_from:
+    set_by: KI (Claude)
+    value: 2131
+    sources:
+      - {id: entscheid_l_2_4, at: "Entscheid L-2.4"}
+    rationale: Ein Jahr nach 2130 heisst «nie»; die Lebenserwartung steuert dann bis 2130.

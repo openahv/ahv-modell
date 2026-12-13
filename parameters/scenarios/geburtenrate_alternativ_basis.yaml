@@ -1,0 +1,34 @@
+# Geburtenrate alternativ (Entscheid L-2.2): eigene Annahme, kein Szenario des Bundes. Die
+# zusammengefasste Geburtenziffer bleibt ab 2026 auf dem Ist-Wert 2025 von 1,28 (BFS-Referenz: 1,40 bis 1,42).
+# Alle übrigen Annahmen wie das Referenzszenario des BFS.
+
+schema_version: 1
+id: geburtenrate_alternativ_basis
+label: "Geburtenrate alternativ, Referenz (Annahme: 1,28 statt 1,40)"
+description: >-
+  Eigene Annahme, weicht vom Bund ab: Die Geburtenziffer bleibt ab 2026 bei 1,28 Kindern je Frau, dem Ist-Wert
+  2025. Das Referenzszenario des BFS nimmt 1,40 bis 1,42 an. Alles andere wie das Referenzszenario.
+based_on: base
+
+overrides:
+  total_fertility_rate:
+    kind: assumption
+    set_by: KI (Claude)
+    path: {2025: 1.28}
+    sources:
+      - {id: entscheid_l_2_2, at: "Entscheid L-2.2"}
+      - {id: bfs_geburten_geburtenziffer, at: "Blatt «2020-2025», Zelle G25 (zusammengefasste Geburtenziffer 2025: 1,28)"}
+      - {id: efv_wp30_geburtenraten_2026, at: "S. 41, Abschnitt 6.2, erster Satz"}
+      - {id: cpp_actuarial_report_32, at: "S. 19, Tabelle 1, Zeile «Total fertility rate»"}
+      - {id: ons_npp_2024_fertility, at: "Abschnitt 3; Tabelle 2, Zeile «United Kingdom»"}
+      - {id: ssa_demographic_assumptions_2026, at: "«Demography, Page 4», Zeile «Ultimate annual total fertility rate for years 2050 and later», Spalten 2025 II und 2026 II"}
+    rationale: >-
+      Die Geburtenziffer sank seit zehn Jahren auf 1,28; ein Arbeitspapier der EFV hält höhere Geburtenraten in
+      entwickelten Ländern für eher unwahrscheinlich; Kanada (1,35 statt 1,54) und die USA (1,75 statt 1,90) haben
+      ihre Annahmen zuletzt gesenkt, Grossbritannien rechnet mit 1,42.
+  total_fertility_rate_after_2055:
+    set_by: KI (Claude)
+    value: 1.28
+    sources:
+      - {id: entscheid_l_2_2, at: "Entscheid L-2.2"}
+    rationale: Der Wert bleibt auch nach 2055 bei 1,28.

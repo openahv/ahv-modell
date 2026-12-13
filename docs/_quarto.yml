@@ -6,6 +6,7 @@ project:
   pre-render: _prerender.py
   render:
     - index.qmd
+    - methodenbericht/einfach.qmd
     - methodenbericht/*.qmd
 
 lang: de-CH
@@ -17,18 +18,23 @@ book:
   repo-url: https://github.com/openahv/ahv-modell
   chapters:
     - index.qmd
+    - methodenbericht/einfach.qmd
     - part: "Module"
       chapters:
         - methodenbericht/a-demografie.qmd
         - methodenbericht/b-erwerb.qmd
         - methodenbericht/c-leistungen.qmd
         - methodenbericht/d-finanzen.qmd
+        - methodenbericht/e-reformen.qmd
+        - methodenbericht/f-unsicherheit.qmd
     - part: "Daten, Annahmen, Prüfung"
       chapters:
         - methodenbericht/datenquellen.qmd
         - methodenbericht/datenstand.qmd
         - methodenbericht/parameter.qmd
         - methodenbericht/validierung.qmd
+    - methodenbericht/grenzen.qmd
+    - methodenbericht/summary.qmd
 
 format:
   html:
