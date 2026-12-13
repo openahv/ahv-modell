@@ -1,0 +1,294 @@
+"""Module B: labour and contributions.
+
+From the population of module A the module computes the labour force, the labour volume, the
+AHV income and the contributions of the insured and their employers (method report, chapter
+«Erwerb und Lohnsumme»; decisions B-1 to B-4 of the catalog in ``docs/entscheidungen/``).
+
+* :mod:`ahv_model.labour.participation`: labour force, contributing labour force and working
+  pensioners (population times participation rate).
+* :mod:`ahv_model.labour.income`: labour volume, wage index, AHV income and contributions.
+* :mod:`ahv_model.labour.decomposition`: growth of the contributions by driver.
+
+:func:`run_labour` is what :func:`ahv_model.model.run` calls.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from ahv_model.labour.income import (
+    ahv_income,
+    contributions,
+    gross_income_start,
+    index_from_growth,
+    labour_volume,
+    nominal_wage_growth,
+)
+from ahv_model.labour.participation import (
+    contributing_only,
+    labour_force,
+    reference_age_shift,
+    shift_for_reference_age,
+    working_pensioners,
+)
+from ahv_model.parameters import ResolvedParameters
+
+SEX_NAMES = ("men", "women")
+"""Order of the sexes in the arrays, as in module A."""
+
+OFFICIAL_INPUTS = (
+    "inflation",
+    "real_wage_growth",
+    "structural_factor_men",
+    "structural_factor_women",
+    "cross_border_commuters_men",
+    "cross_border_commuters_women",
+    "labour_force_participation",
+    "labour_force_participation_fte",
+)
+"""Inputs of module B with an official path that ends at a horizon: 2040 for the assumptions of
+the BSV, 2055 for those of the BFS (Entscheid Q-2.7)."""
+
+YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
+    "labour_force_men": ("Erwerbspersonen der Wohnbevölkerung, Männer", "Personen"),
+    "labour_force_women": ("Erwerbspersonen der Wohnbevölkerung, Frauen", "Personen"),
+    "labour_force_fte_men": ("Erwerbspersonen der Wohnbevölkerung, Männer", "VZÄ"),
+    "labour_force_fte_women": ("Erwerbspersonen der Wohnbevölkerung, Frauen", "VZÄ"),
+    "contributing_labour_force_men": (
+        "Beitragspflichtige Erwerbspersonen der Wohnbevölkerung, Männer",
+        "Personen",
+    ),
+    "contributing_labour_force_women": (
+        "Beitragspflichtige Erwerbspersonen der Wohnbevölkerung, Frauen",
+        "Personen",
+    ),
+    "contributing_labour_force_fte_men": (
+        "Beitragspflichtige Erwerbspersonen der Wohnbevölkerung, Männer",
+        "VZÄ",
+    ),
+    "contributing_labour_force_fte_women": (
+        "Beitragspflichtige Erwerbspersonen der Wohnbevölkerung, Frauen",
+        "VZÄ",
+    ),
+    "cross_border_commuters_men": ("Ausländische Grenzgänger", "Personen"),
+    "cross_border_commuters_women": ("Ausländische Grenzgängerinnen", "Personen"),
+    "short_term_residents_men": ("Erwerbstätige Kurzaufenthalter", "Personen"),
+    "short_term_residents_women": ("Erwerbstätige Kurzaufenthalterinnen", "Personen"),
+    "labour_volume_men": ("Erwerbsvolumen der Männer", "VZÄ"),
+    "labour_volume_women": ("Erwerbsvolumen der Frauen", "VZÄ"),
+    "working_pensioners_men": (
+        "Erwerbstätige Männer nach dem Referenzalter",
+        "volle Jahre Freibetrag",
+    ),
+    "working_pensioners_women": (
+        "Erwerbstätige Frauen nach dem Referenzalter",
+        "volle Jahre Freibetrag",
+    ),
+    "pensioner_allowance_total": ("Freibeträge nach dem Referenzalter, Summe", "Mio. Franken"),
+    "inflation": ("Teuerung", "Anteil pro Jahr"),
+    "real_wage_growth": ("Reales Lohnwachstum", "Anteil pro Jahr"),
+    "nominal_wage_growth": ("Nominallohnwachstum", "Anteil pro Jahr"),
+    "price_index": ("Preisindex (2025 = 1)", "ohne Einheit"),
+    "wage_index": ("Lohnindex (2025 = 1)", "ohne Einheit"),
+    "structural_index_men": ("Strukturindex der Männer (2025 = 1)", "ohne Einheit"),
+    "structural_index_women": ("Strukturindex der Frauen (2025 = 1)", "ohne Einheit"),
+    "ahv_income_men": ("AHV-pflichtige Einkommen der Männer", "Mio. Franken"),
+    "ahv_income_women": ("AHV-pflichtige Einkommen der Frauen", "Mio. Franken"),
+    "ahv_income": ("AHV-pflichtige Einkommen", "Mio. Franken"),
+    "contribution_rate": ("Beitragssatz (Arbeitnehmende und Arbeitgebende)", "Anteil"),
+    "contributions": ("Beiträge der Versicherten und der Arbeitgebenden", "Mio. Franken"),
+    "contributions_2025_prices": ("Beiträge zu Preisen von 2025", "Mio. Franken"),
+}
+"""Columns of the yearly table of module B: German label and unit. Amounts at current prices
+unless the label says otherwise."""
+
+
+@dataclass(frozen=True)
+class LabourResults:
+    r"""Results of module B with every intermediate quantity.
+
+    Attributes
+    ----------
+    participation : numpy.ndarray
+        Participation rates :math:`\tilde\varepsilon_s(a, t)` in persons after the shift for
+        the reference age, in percent, ``[year, sex, age]``, ages from ``first_age``
+        (@eq-referenzalter-erwerb).
+    participation_fte : numpy.ndarray
+        The same in full-time equivalents (FTE), :math:`\tilde\varepsilon^{VZÄ}_s(a, t)`.
+    first_age : int
+        Age of the first column of the rates (15, the first age of the tables of the BFS).
+    first_contributing_age : numpy.ndarray
+        :math:`a^B` per year, age at 31 December: the labour volume counts the ages from there
+        on (@eq-beitragspflicht; Entscheid B-2.3).
+    gross_income_start : numpy.ndarray
+        AHV income of the base year before the allowance of working pensioners,
+        :math:`L^{brutto}_s(t_0)`, Mio. francs, ``[sex]``
+        (:func:`ahv_model.labour.income.gross_income_start`).
+    yearly : pandas.DataFrame
+        One row per year with the columns of :data:`YEARLY_COLUMNS`.
+    official_until : int
+        Last year in which every official input is still official (2040, the horizon of the
+        BSV). Later years are the model's own continuation; reports and charts mark them
+        (Entscheid L-1.5).
+    """
+
+    participation: np.ndarray
+    participation_fte: np.ndarray
+    first_age: int
+    first_contributing_age: np.ndarray
+    gross_income_start: np.ndarray
+    yearly: pd.DataFrame
+    official_until: int
+
+
+def run_labour(
+    parameters: ResolvedParameters,
+    population: np.ndarray,
+    reference_age: np.ndarray,
+    current_law_reference_age: np.ndarray,
+) -> LabourResults:
+    """Compute module B for one scenario.
+
+    The formulas are in :mod:`ahv_model.labour.participation` and :mod:`ahv_model.labour.income`
+    (method report, @eq-erwerbspersonen to @eq-beitraege).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with the tables of the scenario.
+    population : numpy.ndarray
+        Population at 31 December from module A, persons, ``[year, sex, age]`` from age 0.
+    reference_age : numpy.ndarray
+        Reference age of the cohort at each age, years, ``[year, sex, age]``
+        (:func:`ahv_model.reference_age.reference_ages`; Entscheid C-1.1).
+    current_law_reference_age : numpy.ndarray
+        The same under current law, to which the tables of the BFS belong
+        (:func:`ahv_model.reference_age.current_law_reference_ages`).
+
+    Returns
+    -------
+    LabourResults
+        Rates, start values and the yearly table of module B.
+    """
+    years = parameters.years
+    participation_table = parameters.tables["labour_force_participation"]
+    first_age = participation_table.first_age
+    shift = reference_age_shift(reference_age, current_law_reference_age)
+    shift_first_age = parameters["participation_shift_first_age"]
+    participation = shift_for_reference_age(
+        participation_table.in_years(years), first_age, shift, shift_first_age
+    )
+    participation_fte = shift_for_reference_age(
+        parameters.tables["labour_force_participation_fte"].in_years(years),
+        first_age,
+        shift,
+        shift_first_age,
+    )
+    persons = labour_force(population, participation, first_age)
+    fte = labour_force(population, participation_fte, first_age)
+    first_contributing_age = parameters["contribution_first_age"]
+    contributing = labour_force(
+        population, contributing_only(participation, first_age, first_contributing_age), first_age
+    )
+    contributing_fte = labour_force(
+        population,
+        contributing_only(participation_fte, first_age, first_contributing_age),
+        first_age,
+    )
+    commuters = by_sex(parameters, "cross_border_commuters")
+    short_term = by_sex(parameters, "short_term_residents")
+    volume = labour_volume(contributing, contributing_fte, commuters + short_term)
+    pensioners = working_pensioners(population, participation, first_age, reference_age)
+    allowance = parameters["pensioner_allowance"]
+
+    wage_growth = nominal_wage_growth(parameters["inflation"], parameters["real_wage_growth"])
+    wage_index = index_from_growth(wage_growth)
+    price_index = index_from_growth(parameters["inflation"])
+    structural_index = index_from_growth(by_sex(parameters, "structural_factor"))
+    share_men = parameters.at_start("ahv_income_share_men")
+    gross_start = gross_income_start(
+        parameters.at_start("ahv_income_start"),
+        np.array([share_men, 1 - share_men]),
+        allowance,
+        pensioners,
+    )
+    income = ahv_income(gross_start, volume, wage_index, structural_index, allowance, pensioners)
+    rate = parameters["contribution_rate_employee"] + parameters["contribution_rate_employer"]
+    paid = contributions(parameters["contribution_calibration"], rate, income)
+
+    columns: dict[str, np.ndarray] = {
+        "inflation": parameters["inflation"],
+        "real_wage_growth": parameters["real_wage_growth"],
+        "nominal_wage_growth": wage_growth,
+        "price_index": price_index,
+        "wage_index": wage_index,
+        "pensioner_allowance_total": allowance * pensioners.sum(axis=1),
+        "ahv_income": income.sum(axis=1),
+        "contribution_rate": rate,
+        "contributions": paid,
+        "contributions_2025_prices": paid / price_index,
+    }
+    for sex, name in enumerate(SEX_NAMES):
+        columns[f"labour_force_{name}"] = persons[:, sex]
+        columns[f"labour_force_fte_{name}"] = fte[:, sex]
+        columns[f"contributing_labour_force_{name}"] = contributing[:, sex]
+        columns[f"contributing_labour_force_fte_{name}"] = contributing_fte[:, sex]
+        columns[f"cross_border_commuters_{name}"] = commuters[:, sex]
+        columns[f"short_term_residents_{name}"] = short_term[:, sex]
+        columns[f"labour_volume_{name}"] = volume[:, sex]
+        columns[f"working_pensioners_{name}"] = pensioners[:, sex]
+        columns[f"structural_index_{name}"] = structural_index[:, sex]
+        columns[f"ahv_income_{name}"] = income[:, sex]
+    yearly = pd.DataFrame(
+        {name: columns[name] for name in YEARLY_COLUMNS}, index=pd.Index(years, name="year")
+    )
+    return LabourResults(
+        participation=participation,
+        participation_fte=participation_fte,
+        first_age=first_age,
+        first_contributing_age=first_contributing_age,
+        gross_income_start=gross_start,
+        yearly=yearly,
+        official_until=last_official_year(parameters),
+    )
+
+
+def last_official_year(parameters: ResolvedParameters) -> int:
+    """The last year in which every official input of module B is still official.
+
+    An input that a scenario file turned into an own assumption is official in no year; the
+    result is then the base year, as in module A (Entscheid Q-2.6).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters of the run.
+
+    Returns
+    -------
+    int
+        Calendar year: 2040 in the three scenarios of the BFS.
+    """
+    base_year = int(parameters.years[0])
+    return min(parameters.official_until.get(name, base_year) for name in OFFICIAL_INPUTS)
+
+
+def by_sex(parameters: ResolvedParameters, name: str) -> np.ndarray:
+    """The parameters ``<name>_men`` and ``<name>_women`` side by side.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters of the run.
+    name : str
+        Name of the parameter without the suffix, e.g. ``structural_factor``.
+
+    Returns
+    -------
+    numpy.ndarray
+        ``[year, sex]`` in the unit of the parameters.
+    """
+    return np.stack([parameters[f"{name}_{sex}"] for sex in SEX_NAMES], axis=1)

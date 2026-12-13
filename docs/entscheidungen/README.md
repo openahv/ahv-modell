@@ -242,7 +242,54 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 
 <a id="b-erwerb-und-beitraege"></a>
 
+## B Erwerb und Beiträge
+
+### B-1 [Löhne](B-1-loehne.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [B-1.1](B-1-loehne.md#b-1-1) | Reales Lohnwachstum als Eingabe | Welche Lohngrösse ist Eingabe des Modells: das nominale oder das reale Lohnwachstum? | KI (Claude) |
+| [B-1.2](B-1-loehne.md#b-1-2) | Strukturfaktor je Geschlecht bis 2040 | Wie kommt die Veränderung der Lohnstruktur bis 2040 in die AHV-pflichtigen Einkommen? | KI (Claude) |
+| [B-1.3](B-1-loehne.md#b-1-3) | Teuerung und Reallohn nach 2040 | Welche Teuerung und welches reale Lohnwachstum gelten nach 2040, dem Ende der Annahmen des Bundesamts für Sozialversicherungen (BSV)? | KI (Claude) |
+| [B-1.4](B-1-loehne.md#b-1-4) | Strukturfaktor nach 2040 | Wie entwickelt sich der Strukturfaktor nach 2040? | KI (Claude) |
+
+### B-2 [Erwerbstätige](B-2-erwerbstaetige.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [B-2.1](B-2-erwerbstaetige.md#b-2-1) | Erwerbsquoten aus den Szenarien des BFS | Woher kommen die Erwerbsquoten nach Alter und Geschlecht, und wie genau gibt das Modell die Erwerbsbevölkerung des Bundesamts für Statistik (BFS) wieder? | KI (Claude) |
+| [B-2.2](B-2-erwerbstaetige.md#b-2-2) | Erwerbsquoten bei höherem Referenzalter | Wie ändern sich die Erwerbsquoten, wenn das Referenzalter über jenem des geltenden Rechts liegt? | KI (Claude) |
+| [B-2.3](B-2-erwerbstaetige.md#b-2-3) | Erstes beitragspflichtiges Alter | Ab welchem Alter zählen Erwerbstätige für die Beiträge? | KI (Claude) |
+
+### B-3 [Grenzgänger und Kurzaufenthalter](B-3-grenzgaenger-und-kurzaufenthalter.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [B-3.1](B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-1) | Grenzgängerinnen und Grenzgänger | Wie kommen Grenzgängerinnen und Grenzgänger in die Beitragsbasis, und wie entwickelt sich ihre Zahl? | KI (Claude) |
+| [B-3.2](B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-2) | Kurzaufenthalter | Wie zählen erwerbstätige Kurzaufenthalter, für die es kein Szenario gibt? | KI (Claude) |
+
+### B-4 [Beiträge](B-4-beitraege.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [B-4.1](B-4-beitraege.md#b-4-1) | Beiträge aus den AHV-pflichtigen Einkommen | Wie rechnet das Modell die Beiträge der Versicherten und der Arbeitgebenden? | KI (Claude) |
+| [B-4.2](B-4-beitraege.md#b-4-2) | Freibetrag nach dem Referenzalter | Wie berücksichtigt das Modell, dass erwerbstätige Rentnerinnen und Rentner nur auf einem Teil ihres Einkommens Beiträge zahlen? | KI (Claude) |
+| [B-4.3](B-4-beitraege.md#b-4-3) | Kalibrierungsfaktor der Beiträge | Wie trifft das Modell die gebuchten Beiträge im Startjahr? | KI (Claude) |
+| [B-4.4](B-4-beitraege.md#b-4-4) | Ohne Einkommensverteilung | Rechnet das Modell mit einer Verteilung der AHV-pflichtigen Einkommen, etwa nach Perzentilen? | KI (Claude) |
+
+<a id="c-leistungen"></a>
+
 ## L Langfrist und Szenarien
+
+### L-1 [Szenarien und Rechtsstand](L-1-szenarien-und-rechtsstand.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [L-1.1](L-1-szenarien-und-rechtsstand.md#l-1-1) | Drei Szenarien des BFS | Was bedeuten die Szenarien Tief, Basis und Hoch? | KI (Claude) |
+| [L-1.2](L-1-szenarien-und-rechtsstand.md#l-1-2) | Geltende Ordnung als Rechtsstand | Mit welchem Recht rechnet der Basisfall? | KI (Claude) |
+| [L-1.3](L-1-szenarien-und-rechtsstand.md#l-1-3) | Beschlüsse nach dem Stichtag des Rechts | Was geschieht mit Beschlüssen, die nach dem 2.7.2026 gefasst werden? | KI (Claude) |
+| [L-1.4](L-1-szenarien-und-rechtsstand.md#l-1-4) | Geltende Ordnung ohne Reformen | Enthalten die Ergebnisse Reformen oder Reaktionen der Politik? | KI (Claude) |
+| [L-1.5](L-1-szenarien-und-rechtsstand.md#l-1-5) | Annahmen nach den amtlichen Horizonten | Was gilt grundsätzlich nach dem letzten Jahr, für das eine amtliche Quelle einen Wert nennt? | KI (Claude) |
 
 ### L-2 [Alternative Parametersätze](L-2-alternative-parametersaetze.md)
 
@@ -265,6 +312,16 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 <a id="v-pruefung-an-der-vergangenheit"></a>
 
 ## V Prüfung an der Vergangenheit
+
+### V-1 [Grundsätze](V-1-grundsaetze.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [V-1.1](V-1-grundsaetze.md#v-1-1) | Prüfschwellen vorab festgelegt | Wann werden Prüfschwellen festgelegt, und wie dürfen sie sich ändern? | KI (Claude) |
+| [V-1.2](V-1-grundsaetze.md#v-1-2) | Folge einer Überschreitung | Was folgt, wenn das Modell eine Prüfschwelle überschreitet? | KI (Claude) |
+| [V-1.3](V-1-grundsaetze.md#v-1-3) | Die Vergangenheit prüft, sie eicht nicht | Darf das Modell an die Ist-Zahlen der Vergangenheit oder an eine fremde Prognose angepasst werden? | KI (Claude) |
+| [V-1.4](V-1-grundsaetze.md#v-1-4) | Kalibrierungsfaktoren und Startwerte | Welche Kalibrierungsfaktoren sind erlaubt, und wie werden sie bestimmt? | KI (Claude) |
+| [V-1.5](V-1-grundsaetze.md#v-1-5) | Frühestes Startjahr der Prüfung an der Vergangenheit | Ab welchem Jahr kann das Modell an der Vergangenheit geprüft werden, und warum beginnt die Prüfung 2015? | KI (Claude) |
 
 ### V-2 [Rückrechnung 2015 bis 2025](V-2-rueckrechnung-2015-bis-2025.md)
 

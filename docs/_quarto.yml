@@ -20,6 +20,7 @@ book:
     - part: "Module"
       chapters:
         - methodenbericht/a-demografie.qmd
+        - methodenbericht/b-erwerb.qmd
     - part: "Daten, Annahmen, Prüfung"
       chapters:
         - methodenbericht/datenquellen.qmd

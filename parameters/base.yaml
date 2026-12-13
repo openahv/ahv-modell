@@ -42,6 +42,45 @@ years:
 parameters:
 
   # ============================================================================================
+  # Beiträge und Bundesbeitrag (Gesetz)
+  # ============================================================================================
+
+  contribution_rate_employee:
+    label: Beitragssatz der Arbeitnehmenden
+    description: >-
+      Anteil des massgebenden Lohns, den Arbeitnehmende als AHV-Beitrag zahlen (Art. 5 Abs. 1 AHVG). Die
+      Arbeitgebenden zahlen gleich viel dazu. Höhere Sätze bringen der AHV mehr Beiträge.
+    unit: Anteil des massgebenden Lohns (0,0435 = 4,35 %)
+    kind: official
+    path: {2015: 0.042, 2019: 0.042, 2020: 0.0435}
+    scenarios: {}
+    slider: {min: 0.03, max: 0.06, step: 0.0005}
+    sources:
+      - {id: ahvg_2015, at: "Art. 5 Abs. 1, S. 5 (4,2 Prozent, gültig 2015 bis 2019)"}
+      - {id: ahvg_2020, at: "Art. 5 Abs. 1, S. 5 (4,35 Prozent ab 1.1.2020)"}
+      - {id: ahvg_2026, at: "Art. 5 Abs. 1, S. 6 (4,35 Prozent, geltende Fassung)"}
+    rationale: >-
+      Gesetzlicher Satz. Die Erhöhung um 0,15 Prozentpunkte auf den 1.1.2020 stammt aus der Steuerreform und
+      AHV-Finanzierung (STAF, AS 2019 2395). Der Pfad vor 2025 dient der Rückrechnung.
+
+  contribution_rate_employer:
+    label: Beitragssatz der Arbeitgebenden
+    description: >-
+      Anteil der Lohnsumme, den Arbeitgebende als AHV-Beitrag zahlen (Art. 13 AHVG). Zusammen mit dem Beitrag
+      der Arbeitnehmenden ergibt das seit 2020 8,7 Prozent des Lohns.
+    unit: Anteil der Lohnsumme (0,0435 = 4,35 %)
+    kind: official
+    path: {2015: 0.042, 2019: 0.042, 2020: 0.0435}
+    scenarios: {}
+    slider: {min: 0.03, max: 0.06, step: 0.0005}
+    sources:
+      - {id: ahvg_2015, at: "Art. 13, S. 10 (4,2 Prozent, gültig 2015 bis 2019)"}
+      - {id: ahvg_2020, at: "Art. 13, S. 10 (4,35 Prozent ab 1.1.2020)"}
+      - {id: ahvg_2026, at: "Art. 13, S. 10 (4,35 Prozent, geltende Fassung)"}
+    rationale: >-
+      Gesetzlicher Satz, gleich hoch wie jener der Arbeitnehmenden. Erhöhung auf den 1.1.2020 durch die STAF.
+
+  # ============================================================================================
   # Bevölkerung: Annahmen der Szenarien des BFS 2025–2055 (Referenz, «tief», «hoch»)
   # ============================================================================================
 
@@ -660,6 +699,527 @@ parameters:
       Mit einer Untergrenze ab jüngerem Alter wäre die Lebenserwartung des Szenarios «hoch» bei hohem Plateau nicht
       mehr erreichbar, und schon ab 2026 wiche die Sterblichkeit der Hochaltrigen von den Tafeln des BFS ab.
 
+  # ============================================================================================
+  # Wirtschaft: Ist-Werte des BFS 2015–2025 und Annahmen des BSV 2026–2040
+  # ============================================================================================
+
+  inflation:
+    label: Jahresteuerung
+    description: >-
+      Veränderung des Landesindexes der Konsumentenpreise gegenüber dem Vorjahr (Jahresmittel). Sie geht zur
+      Hälfte in die Rentenanpassung ein und bestimmt die Umrechnung zwischen laufenden und konstanten Preisen.
+    unit: Anteil pro Jahr (0,01 = 1 %)
+    kind: official
+    horizon: 2040
+    path: {2015: -0.011, 2016: -0.004, 2017: 0.005, 2018: 0.009, 2019: 0.004, 2020: -0.007, 2021: 0.006,
+           2022: 0.028, 2023: 0.021, 2024: 0.011, 2025: 0.002, 2026: 0.006, 2027: 0.006, 2028: 0.007,
+           2029: 0.009, 2030: 0.01, 2040: 0.01}
+    scenarios: {}
+    slider: {min: -0.02, max: 0.05, step: 0.001}
+    sources:
+      - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zellen M106 bis M116 (Jahresteuerung in Prozent, 2015 bis 2025)"}
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Alle Szenarien», Zeile «Jahresteuerung (Veränderung LIK)», Spalten «2026» bis «2040»"}
+    rationale: >-
+      Bis 2025 gemessene Werte des BFS (auf eine Dezimale gerundet publiziert), ab 2026 die Annahmen des BSV in
+      den Finanzperspektiven vom 2.7.2026 (in allen Szenarien gleich). Für 2030 bis 2039 nennt das BSV einen
+      Wert für die ganze Periode; laut Fussnote der Finanzperspektiven gilt ab 2030 1,0 Prozent. Der amtliche
+      Pfad endet 2040.
+
+  real_wage_growth:
+    label: Reales Lohnwachstum
+    description: >-
+      Veränderung des Schweizerischen Lohnindexes gegenüber dem Vorjahr, nach Abzug der Teuerung. Zusammen mit
+      der Teuerung ergibt es das Wachstum der Nominallöhne: (1 + Teuerung) · (1 + reales Lohnwachstum) − 1. Es
+      treibt die Beiträge und geht über die Nominallöhne zur Hälfte in die Rentenanpassung ein. Der Lohnindex
+      misst die Löhne bei gleichbleibender Struktur der Beschäftigung; was darüber hinausgeht, erfasst der
+      Strukturfaktor.
+    unit: Anteil pro Jahr (0,006 = 0,6 %)
+    kind: official
+    horizon: 2040
+    path: {2015: 0.015, 2016: 0.011, 2017: -0.001, 2018: -0.004, 2019: 0.005, 2020: 0.015, 2021: -0.008,
+           2022: -0.019, 2023: -0.004, 2024: 0.007, 2025: 0.016, 2026: 0.004, 2027: 0.005, 2028: 0.006,
+           2029: 0.006, 2030: 0.006, 2040: 0.006}
+    scenarios: {}
+    slider: {min: -0.03, max: 0.03, step: 0.001}
+    sources:
+      - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zellen L19 bis L29 (Reallöhne Total, Veränderung gegenüber dem Vorjahr in Prozent, 2015 bis 2025)"}
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Alle Szenarien», Zeile «Veränderung Lohnindex real», Spalten «2026» bis «2040»"}
+    rationale: >-
+      Bis 2025 gemessene Werte des BFS (auf eine Dezimale gerundet publiziert), ab 2026 die Annahmen des BSV
+      (in allen Szenarien gleich, Entscheid L-1.1). Eingabe ist das reale, nicht das nominale
+      Lohnwachstum (Entscheid B-1.1): Wer die Teuerung ändert, ändert so die
+      Nominallöhne mit, die Reallöhne bleiben. Langfristig wachsen die Reallöhne etwa so schnell wie die
+      Arbeitsproduktivität, solange Lohnquote und Arbeitszeit gleich bleiben; das begründet den Wert, gerechnet wird
+      mit dem Reallohn. Gerechnet weicht das Nominalwachstum ab 2026 höchstens 0,006 Prozentpunkte vom gerundeten
+      Wert des BSV ab («Veränderung Lohnindex nominal»; Test in tests/test_labour_model.py).
+      Der amtliche Pfad endet 2040.
+
+  structural_factor_men:
+    label: Strukturfaktor der Männer
+    description: >-
+      Jährliches Wachstum der AHV-pflichtigen Einkommen der Männer je Vollzeitstelle über den Lohnindex hinaus
+      (Annahme des BSV). Der Lohnindex misst, wie sich der Lohn für eine gleichbleibende Stelle verändert; der
+      Strukturfaktor erfasst zusätzlich, dass sich ändert, wer arbeitet und in welchen Stellen (Ausbildung,
+      Branchen). Ein höherer Wert lässt die Lohnsumme und damit die Beiträge schneller wachsen.
+    unit: Anteil pro Jahr (0,003 = 0,3 %)
+    kind: official
+    horizon: 2040
+    path: {2026: 0.003, 2040: 0.003}
+    scenarios:
+      low: {2026: -0.001, 2040: -0.001}
+      high: {2026: 0.006, 2040: 0.006}
+    slider: {min: -0.005, max: 0.015, step: 0.001}
+    sources:
+      - id: bsv_fp_2026_exogene_annahmen
+        at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Referenzszenario», Zeile «Strukturfaktor Männer», Spalten «2026» bis «2040»"
+      - id: bsv_fp_2026_exogene_annahmen
+        at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Szenario tief», Zeile «Strukturfaktor Männer», Spalten «2026» bis «2040»"
+        for: [low]
+      - id: bsv_fp_2026_exogene_annahmen
+        at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Szenario hoch», Zeile «Strukturfaktor Männer», Spalten «2026» bis «2040»"
+        for: [high]
+    rationale: >-
+      Annahme des BSV in den Finanzperspektiven vom 2.7.2026; einer der wenigen Wirtschaftswerte, die das BSV
+      je Szenario nennt (Entscheid L-1.1). Das BSV schätzt ihn aus Daten seit 2003 (Lesehilfe,
+      Kommentar 5). Das Modell schlägt ihn wie das BSV auf die AHV-pflichtigen Einkommen der Männer (Entscheid
+      B-1.2). Das BSV nennt für 2026 bis 2040 in jedem Jahr denselben Wert; der amtliche Pfad endet 2040.
+
+  structural_factor_women:
+    label: Strukturfaktor der Frauen
+    description: >-
+      Jährliches Wachstum der AHV-pflichtigen Einkommen der Frauen je Vollzeitstelle über den Lohnindex hinaus
+      (Annahme des BSV). Der Lohnindex misst, wie sich der Lohn für eine gleichbleibende Stelle verändert; der
+      Strukturfaktor erfasst zusätzlich, dass sich ändert, wer arbeitet und in welchen Stellen. Ein höherer Wert
+      lässt die Lohnsumme und damit die Beiträge schneller wachsen.
+    unit: Anteil pro Jahr (0,006 = 0,6 %)
+    kind: official
+    horizon: 2040
+    path: {2026: 0.006, 2040: 0.006}
+    scenarios:
+      low: {2026: 0.003, 2040: 0.003}
+      high: {2026: 0.009, 2040: 0.009}
+    slider: {min: -0.005, max: 0.015, step: 0.001}
+    sources:
+      - id: bsv_fp_2026_exogene_annahmen
+        at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Referenzszenario», Zeile «Strukturfaktor Frauen», Spalten «2026» bis «2040»"
+      - id: bsv_fp_2026_exogene_annahmen
+        at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Szenario tief», Zeile «Strukturfaktor Frauen», Spalten «2026» bis «2040»"
+        for: [low]
+      - id: bsv_fp_2026_exogene_annahmen
+        at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Szenario hoch», Zeile «Strukturfaktor Frauen», Spalten «2026» bis «2040»"
+        for: [high]
+    rationale: >-
+      Annahme des BSV in den Finanzperspektiven vom 2.7.2026, je Szenario verschieden (Entscheid L-1.1). Das
+      Modell schlägt ihn wie das BSV auf die AHV-pflichtigen Einkommen der Frauen (Entscheid B-1.2). Das BSV
+      nennt für 2026 bis 2040 in jedem Jahr denselben Wert; der amtliche Pfad endet 2040.
+
+  # ============================================================================================
+  # Erwerb und Beiträge (Modul B, Entscheide B-1.1 bis B-4.4)
+  # ============================================================================================
+
+  inflation_after_2040:
+    label: Jahresteuerung nach 2040
+    description: >-
+      Veränderung der Konsumentenpreise in den Jahren 2041 bis 2130. Eigene Annahme: Der Wert, den das BSV für
+      2040 annimmt, bleibt bestehen. Die Teuerung hebt die Nominallöhne und damit die Beiträge, aber nicht die
+      Reallöhne.
+    unit: Anteil pro Jahr (0,01 = 1 %)
+    kind: assumption
+    set_by: KI (Claude)
+    continues: inflation
+    value: 0.01
+    scenarios: {}
+    slider: {min: -0.02, max: 0.05, step: 0.001}
+    sources:
+      - {id: entscheid_b_1_3, at: "Entscheid B-1.3"}
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Alle Szenarien», Zeile «Jahresteuerung (Veränderung LIK)», Spalte «2040»"}
+    rationale: >-
+      Das BSV nennt ab 2030 1,0 Prozent und hat keinen Horizont danach. Der Wert bleibt (Entscheide B-1.3 und
+      L-1.5); wie stark er wirkt, zeigt die Sensitivität.
+
+  real_wage_growth_after_2040:
+    label: Reales Lohnwachstum nach 2040
+    description: >-
+      Veränderung des Reallohnindexes in den Jahren 2041 bis 2130. Eigene Annahme: Der Wert, den das BSV für
+      2040 annimmt, bleibt bestehen. Ein höherer Wert lässt die Beiträge schneller wachsen.
+    unit: Anteil pro Jahr (0,006 = 0,6 %)
+    kind: assumption
+    set_by: KI (Claude)
+    continues: real_wage_growth
+    value: 0.006
+    scenarios: {}
+    slider: {min: -0.01, max: 0.03, step: 0.001}
+    sources:
+      - {id: entscheid_b_1_3, at: "Entscheid B-1.3"}
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Alle Szenarien», Zeile «Veränderung Lohnindex real», Spalte «2040»"}
+    rationale: >-
+      Langfristig wachsen die Reallöhne etwa mit der Arbeitsproduktivität; das ist die Begründung, nicht der
+      Parameter (Entscheid B-1.1). Das BSV nimmt ab 2028 0,6 Prozent an. Der Wert bleibt (Entscheide B-1.3 und
+      L-1.5).
+
+  structural_factor_men_after_2040:
+    label: Strukturfaktor der Männer nach 2040
+    description: >-
+      Jährlicher Zuschlag auf die AHV-pflichtigen Einkommen der Männer in den Jahren 2041 bis 2130. Eigene
+      Annahme: Männer und Frauen erhalten denselben Wert, das gewichtete Mittel ihrer Werte von 2040.
+    unit: Anteil pro Jahr (0,003 = 0,3 %)
+    kind: assumption
+    set_by: KI (Claude)
+    continues: structural_factor_men
+    value: 0.00408
+    scenarios: {low: 0.00044, high: 0.00708}
+    slider: {min: -0.005, max: 0.015, step: 0.0001}
+    sources:
+      - {id: entscheid_b_1_4, at: "Entscheid B-1.4", for: [base, low, high]}
+      - id: bsv_fp_2026_exogene_annahmen
+        at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Zeilen «Strukturfaktor Männer» und «Strukturfaktor Frauen», Spalte «2040», Blöcke «Referenzszenario», «Szenario tief» und «Szenario hoch»"
+        for: [base, low, high]
+    rationale: >-
+      Das BSV nennt die Strukturfaktoren nur bis 2040. Danach gilt für Männer und Frauen derselbe Wert: das Mittel
+      der beiden Werte von 2040 im jeweiligen Szenario, gewichtet mit den Anteilen an den AHV-pflichtigen
+      Einkommen 2023 (0,64 · 0,3 + 0,36 · 0,6 = 0,408 Prozent; «tief» 0,044, «hoch» 0,708). So bleibt der
+      Zuschlag auf die ganze Lohnsumme ungefähr wie 2040 (mit den Anteilen von 2040 wären es 0,415 Prozent), aber
+      die Einkommen je Vollzeitstelle der Frauen überholen jene der Männer nicht. Mit getrennten Werten lägen sie ab
+      2093 höher, 2130 um 11,8 Prozent, und im Szenario «tief» sänke der Faktor der Männer 90 Jahre lang (Entscheid
+      B-1.4). Langfristig ist der Strukturfaktor ein grosser Hebel; die Sensitivität zeigt ihn.
+
+  structural_factor_women_after_2040:
+    label: Strukturfaktor der Frauen nach 2040
+    description: >-
+      Jährlicher Zuschlag auf die AHV-pflichtigen Einkommen der Frauen in den Jahren 2041 bis 2130. Eigene
+      Annahme: Männer und Frauen erhalten denselben Wert, das gewichtete Mittel ihrer Werte von 2040.
+    unit: Anteil pro Jahr (0,006 = 0,6 %)
+    kind: assumption
+    set_by: KI (Claude)
+    continues: structural_factor_women
+    value: 0.00408
+    scenarios: {low: 0.00044, high: 0.00708}
+    slider: {min: -0.005, max: 0.015, step: 0.0001}
+    sources:
+      - {id: entscheid_b_1_4, at: "Entscheid B-1.4", for: [base, low, high]}
+      - id: bsv_fp_2026_exogene_annahmen
+        at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Zeilen «Strukturfaktor Männer» und «Strukturfaktor Frauen», Spalte «2040», Blöcke «Referenzszenario», «Szenario tief» und «Szenario hoch»"
+        for: [base, low, high]
+    rationale: >-
+      Wie beim Strukturfaktor der Männer. Das BSV nennt die Strukturfaktoren nur bis 2040. Danach gilt für Männer
+      und Frauen derselbe Wert: das Mittel der beiden Werte von 2040 im jeweiligen Szenario, gewichtet mit den Anteilen an den AHV-pflichtigen
+      Einkommen 2023 (0,64 · 0,3 + 0,36 · 0,6 = 0,408 Prozent; «tief» 0,044, «hoch» 0,708). So bleibt der
+      Zuschlag auf die ganze Lohnsumme ungefähr wie 2040 (mit den Anteilen von 2040 wären es 0,415 Prozent), aber
+      die Einkommen je Vollzeitstelle der Frauen überholen jene der Männer nicht. Mit getrennten Werten lägen sie ab
+      2093 höher, 2130 um 11,8 Prozent, und im Szenario «tief» sänke der Faktor der Männer 90 Jahre lang (Entscheid
+      B-1.4). Langfristig ist der Strukturfaktor ein grosser Hebel; die Sensitivität zeigt ihn.
+
+  ahv_income_start:
+    label: AHV-pflichtige Einkommen 2025
+    description: >-
+      Summe der Einkommen, auf denen 2025 AHV-Beiträge geschuldet waren: Löhne der Arbeitnehmenden, Einkommen
+      der Selbstständigerwerbenden, das beitragsäquivalente Einkommen der Nichterwerbstätigen und die Kurzarbeits-
+      und Schlechtwetterentschädigung. Startwert, den Modul B mit Erwerbsvolumen, Löhnen und Strukturfaktor
+      fortschreibt.
+    unit: Mio. Franken (laufende Preise)
+    kind: official
+    horizon: 2025
+    value: 454171.022079824
+    scenarios: {}
+    slider: {min: 300000.0, max: 600000.0, step: 1000.0}
+    sources:
+      - {id: bsv_svs_2026_rahmendaten, at: "Blatt «VW_EC_3», Zelle CD11 (Zeile «AHV-pflichtiges Einkommen», Jahr 2025)"}
+    rationale: >-
+      Einzige amtliche Reihe der AHV-pflichtigen Einkommen (Sozialversicherungsstatistik 2026, Fussnote 4 zur
+      Zeile). Die Datei sagt nicht, ob der Wert 2025 schon definitiv ist; die Beitragsdaten der AHV-Statistik
+      reichen bis 2023. Die Beiträge 2025 liegen 0,5 Prozent unter 8,7 Prozent dieses Einkommens; in der alten
+      Rechnungslegung lagen sie 2015 bis 2024 im Mittel 0,3 Prozent darunter. Die übrigen 0,19 Prozent liegen
+      wahrscheinlich in diesem Einkommen 2025, denn es wuchs 2025 um 1,9 Prozent, die Beiträge nur um 1,3 Prozent. Das
+      ist eine Vermutung, belegt ist sie nicht (Methodenbericht, Kapitel «Erwerb und Lohnsumme», Kalibrierung). Auf die
+      Beiträge wirkt das nicht, weil der Kalibrierungsfaktor sie 2025 auf die Betriebsrechnung abstimmt; auch die
+      nötigen Lohnprozente von Modul D hängen nicht am Einkommen, sondern nur an den gebuchten Beiträgen 2025.
+
+  ahv_income_share_men:
+    label: Anteil der Männer an den AHV-pflichtigen Einkommen
+    description: >-
+      Teil der AHV-pflichtigen Einkommen, den Männer erzielen; den Rest erzielen Frauen. Damit teilt Modul B den
+      Startwert auf die Geschlechter auf, und der Strukturfaktor der Männer und der Frauen erhält sein Gewicht.
+    unit: Anteil (0,64 = 64 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Amtlicher Wert 2023; teilt nur den Startwert auf die Geschlechter auf und gewichtet den Strukturfaktor.
+    value: 0.64
+    scenarios: {}
+    slider: {min: 0.4, max: 0.8, step: 0.01}
+    sources:
+      - {id: bsv_ahv_statistik_2025, at: "S. 6, Abschnitt «Beiträge und Rentenbezug nach Geschlecht», Text zu Grafik G6 (64 Prozent Männer, 36 Prozent Frauen, Jahr 2023)"}
+      - {id: entscheid_b_1_2, at: "Entscheid B-1.2"}
+    rationale: >-
+      Amtlicher Wert für 2023, das letzte Jahr mit Beitragsdaten, auf ganze Prozent gerundet. Dass er auch 2025
+      gilt, ist eine Annahme; der Anteil ändert sich langsam.
+
+  pensioner_allowance:
+    label: Freibetrag der Erwerbstätigen nach dem Referenzalter
+    description: >-
+      Wer nach dem Referenzalter erwerbstätig ist, zahlt AHV-Beiträge nur auf dem Einkommen über diesem Betrag
+      (16 800 Franken im Jahr, je Arbeitgeber). Im Jahr, in dem das Referenzalter erreicht wird, gilt er anteilig.
+      Ein höherer Freibetrag senkt die Beiträge.
+    unit: Mio. Franken pro Person und Jahr (0,0168 = 16 800 Franken)
+    kind: official
+    value: 0.0168
+    scenarios: {}
+    slider: {min: 0.0, max: 0.05, step: 0.0006}
+    sources:
+      - {id: ahvv_2026, at: "Art. 6quater Abs. 1 (Arbeitnehmende) und Abs. 4 (Selbstständigerwerbende), S. 8 (Freibetrag von 16 800 Franken im Jahr)"}
+      - {id: ahvg_2026, at: "Art. 4 Abs. 2 Bst. b, S. 5 (Ermächtigung des Bundesrates, höchstens das Anderthalbfache der Mindestrente)"}
+      - {id: bbl_2019_6305, at: "S. 6369 (geltender Freibetrag von 1400 Franken pro Monat oder 16 800 Franken pro Jahr, Stand 2019)"}
+    rationale: >-
+      Verordnungswert, gültig am Stichtag der Finanzperspektiven (Entscheid L-1.2). Er gilt nominal, bis
+      die Verordnung ihn ändert; im Modell ist er in Mio. Franken geschrieben wie alle Beträge (Entscheid
+      B-4.2). Die Rückrechnung nimmt denselben Betrag für 2015–2025; belegt ist er in `data/raw/` für 2019
+      (Botschaft AHV 21) und 2026 (AHVV), für die übrigen Jahre fehlen die früheren Fassungen der AHVV.
+
+  short_term_residents_men:
+    label: Erwerbstätige Kurzaufenthalter (Männer)
+    description: >-
+      Zahl der erwerbstätigen Männer mit Kurzaufenthaltsbewilligung. Wer weniger als zwölf Monate bleibt, gehört
+      nicht zur ständigen Wohnbevölkerung, zahlt aber AHV-Beiträge. Eigene Annahme: Die Zahl von 2025 bleibt.
+    unit: Personen
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Kein Szenario des BFS; die Wirkung ohne Kurzaufenthalter steht im Kapitel «Grenzen».
+    value: 26883.7466218247
+    scenarios: {}
+    slider: {min: 0.0, max: 100000.0, step: 500.0}
+    sources:
+      - {id: bfs_ets_erwerbstaetige_aufenthaltsstatus, at: "Blatt «Jahreswerte», Zelle AJ29 (Zeile «Kurzaufenthalter», Jahr 2025, in 1000)"}
+      - {id: entscheid_b_3_2, at: "Entscheid B-3.2"}
+    rationale: >-
+      Jahresmittel 2025 der Erwerbstätigenstatistik, vom BFS in Tausend publiziert und hier in Personen
+      geschrieben. Ein Szenario gibt es nicht. 2015 bis 2025 sank die Zahl der erwerbstätigen Kurzaufenthalter
+      (Männer und Frauen von rund 49 000 auf rund 40 000, Blatt «Jahreswerte», Zeile 15); einen Anstieg belegt
+      keine Quelle, sie bleibt darum auf dem Stand von 2025.
+      Kurzaufenthalter, die zwölf Monate oder länger bleiben, zählen schon in der ständigen Wohnbevölkerung;
+      ihr Anteil an dieser Zahl ist nicht publiziert (Grenzen des Modells).
+
+  short_term_residents_women:
+    label: Erwerbstätige Kurzaufenthalterinnen (Frauen)
+    description: >-
+      Zahl der erwerbstätigen Frauen mit Kurzaufenthaltsbewilligung. Eigene Annahme: Die Zahl von 2025 bleibt.
+    unit: Personen
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Kein Szenario des BFS; die Wirkung ohne Kurzaufenthalter steht im Kapitel «Grenzen».
+    value: 12880.8223158581
+    scenarios: {}
+    slider: {min: 0.0, max: 100000.0, step: 500.0}
+    sources:
+      - {id: bfs_ets_erwerbstaetige_aufenthaltsstatus, at: "Blatt «Jahreswerte», Zelle AJ42 (Zeile «Kurzaufenthalterinnen», Jahr 2025, in 1000)"}
+      - {id: entscheid_b_3_2, at: "Entscheid B-3.2"}
+    rationale: Wie bei den Männern.
+
+  contribution_first_age:
+    label: Erstes beitragspflichtiges Alter von Erwerbstätigen
+    description: >-
+      Alter am 31. Dezember, ab dem Erwerbstätige AHV-Beiträge zahlen. Jüngere zählen in der Erwerbsbevölkerung,
+      aber nicht im Erwerbsvolumen, mit dem die AHV-pflichtigen Einkommen wachsen. Der Wert muss zum gemessenen
+      Einkommen 2025 passen, in dem die Jüngeren fehlen. Verstellt man ihn in Modul B (15 statt 18), zählen die
+      jungen Erwerbstätigen im Erwerbsvolumen mit; die Beiträge liegen 2040 dann um 0,28 Prozent tiefer, weil ihr
+      Anteil sinkt. Modul C verwendet ihn als untere Altersgrenze der Todesfälle, die Hinterlassenen- und
+      Waisenrenten auslösen. Eine
+      Reform, die Jüngere beitragspflichtig macht, bildet er allein nicht ab, weil ihr Einkommen im Startwert
+      fehlt.
+    unit: Jahre (Alter am 31. Dezember)
+    kind: official
+    value: 18.0
+    scenarios: {}
+    slider: {min: 15.0, max: 25.0, step: 1.0}
+    sources:
+      - {id: ahvg_2026, at: "Art. 3 Abs. 2 Bst. a, S. 4 (befreit bis zum 31. Dezember des Jahres, in dem das 17. Altersjahr zurückgelegt ist)"}
+    rationale: >-
+      Wer im Jahr t 17 wird, ist am 31. Dezember 17 Jahre alt und das ganze Jahr befreit; beitragspflichtig ist,
+      wer am 31. Dezember mindestens 18 ist. Die Einkommen der Jüngeren stecken darum nicht im gemessenen
+      Einkommen 2025, und ihr Anteil am Erwerbsvolumen sinkt bis 2040 (Entscheid B-2.3).
+
+  participation_shift_first_age:
+    label: Erstes Alter, ab dem sich die Erwerbsquoten mit dem Referenzalter verschieben
+    description: >-
+      Liegt das Referenzalter höher als im geltenden Recht, arbeiten Ältere länger. Ab diesem Alter gilt dann
+      die Erwerbsquote des um den Unterschied jüngeren Alters. Darunter ändert sich nichts.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wirkt nur, wenn das Referenzalter über dem geltenden Recht liegt (Reform); im Basisfall ohne Wirkung.
+    value: 55.0
+    scenarios: {}
+    slider: {min: 40.0, max: 65.0, step: 1.0}
+    sources:
+      - {id: entscheid_b_2_2, at: "Entscheid B-2.2"}
+    rationale: >-
+      Beim Übergang der Frauen auf das Referenzalter 65 (2025 bis 2028) stiegen im Würfel des BFS die
+      Erwerbsquoten vor allem ab 60 Jahren. Zwischen 30 und 58 Jahren ändert sich die Quote in Köpfen von Alter zu
+      Alter um weniger als 1,5 Prozentpunkte (Tabelle 2025–2055, alle Szenarien; Test in
+      tests/test_labour_model.py), eine Verschiebung wirkt dort wenig; 55 lässt Spielraum. Im geltenden Recht
+      wirkt der Wert nicht.
+
+  contribution_calibration:
+    label: Kalibrierungsfaktor der Beiträge
+    description: >-
+      Verhältnis der Beiträge laut Betriebsrechnung 2025 zu 8,7 Prozent der AHV-pflichtigen Einkommen 2025. Er
+      gleicht aus, was die Formel nicht einzeln abbildet (die tieferen Sätze der Selbstständigen, die Beiträge
+      der Nichterwerbstätigen, die Abgrenzung der Rechnung; dauerhafter Teil 0,99688), und dass Einkommen und
+      Beiträge 2025 nicht zusammenpassen wie in den Jahren davor (Rest 0,99807). Er bleibt in allen Jahren gleich.
+    unit: ohne Einheit
+    kind: calibration
+    set_by: KI (Claude)
+    no_alternative: >-
+      Eichung im Basisjahr 2025 an der Betriebsrechnung, zeitlich fest. Andere Werte und ihre Wirkung im Kapitel
+      «Unklarheiten und Streitpunkte», Abschnitt Kalibrierungsfaktor der Beiträge.
+    value: 0.994952
+    scenarios: {}
+    slider: {min: 0.985, max: 1.005, step: 0.0001}
+    sources:
+      - {id: entscheid_b_4_3, at: "Entscheid B-4.3"}
+      - {id: entscheid_v_1_4, at: "Entscheid V-1.4"}
+      - {id: bfs_ahv_finanzen, at: "Blatt «2020-2025», Zelle G9 (Beiträge Versicherte und Arbeitgebende 2025: 39 313,41354794 Mio. Franken)"}
+      - {id: bsv_svs_2026_rahmendaten, at: "Blatt «VW_EC_3», Zelle CD11 (AHV-pflichtiges Einkommen 2025)"}
+    rationale: >-
+      Einziger Kalibrierungsfaktor von Modul B, zeitlich fest (Entscheide B-4.3 und V-1.4).
+      39 313,41354794 / (0,087 · 454 171,022079824) = 0,99495189; auf sechs Stellen gerundet trifft das Modell die
+      Beiträge 2025 auf
+      0,01 Mio. Franken (Test in tests/test_labour_model.py). Der Faktor liegt 0,5 Prozent unter 1 und hat zwei Teile: 0,994952 = 0,99688 ·
+      0,99807. Dauerhaft ist 0,99688, das Mittel des Verhältnisses der Beiträge zu 8,4 beziehungsweise 8,7
+      Prozent des Einkommens 2015 bis 2024 (alte Rechnungslegung; 0,99659 bis 0,99716, Streuung 0,00023; Beiträge
+      Quelle bsv_svs_2026_ahv_finanzen, Blatt «AHV_AVS_2.2», Zeile 4; Einkommen Blatt «VW_EC_3», Zeile 11). Nur
+      2025 kommt der Rest 0,99807 dazu: Das Verhältnis liegt 0,16 Prozentpunkte unter dem tiefsten Wert 2015 bis
+      2024. Er liegt wahrscheinlich im Einkommen 2025 der Reihe VW 3, dessen Gleichlauf mit den Beiträgen bricht
+      (Einkommen +1,9 Prozent, Beiträge +1,3 Prozent); das ist eine Vermutung. Das Verhältnis 1,0004 für 2024
+      (Beiträge der neuen Rechnungslegung 38 797,31 Mio. Franken, Zelle CC4, gegen das Einkommen 445 758,00 Mio.
+      Franken, Zelle CC11) mischt zwei Rechnungslegungen, weil die Reihe VW 3 das Einkommen 2024 nur einmal ausweist,
+      und belegt keinen Sprung. Der Wechsel der Rechnungslegung und ein tatsächlich schwaches Wachstum der Beiträge
+      2025 bleiben möglich; ungeklärt (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte»).
+
+  cross_border_commuters_men:
+    label: Ausländische Grenzgänger (Männer)
+    description: >-
+      Zahl der ausländischen Grenzgänger am 31. Dezember. Sie arbeiten in der Schweiz und zahlen AHV-Beiträge,
+      wohnen aber im Ausland und gehören darum nicht zur ständigen Wohnbevölkerung. Mehr Grenzgänger heisst
+      mehr Beiträge.
+    unit: Personen
+    kind: official
+    horizon: 2055
+    path: {2025: 268621.0, 2026: 275190.0, 2027: 281566.0, 2028: 287675.0, 2029: 293581.0, 2030: 299458.0,
+           2031: 305347.0, 2032: 311207.0, 2033: 316899.0, 2034: 322429.0, 2035: 327922.0,
+           2036: 333425.0, 2037: 338671.0, 2038: 343776.0, 2039: 349036.0, 2040: 354431.0,
+           2041: 359804.0, 2042: 365059.0, 2043: 370276.0, 2044: 375362.0, 2045: 380302.0,
+           2046: 385173.0, 2047: 389930.0, 2048: 394676.0, 2049: 399262.0, 2050: 403807.0,
+           2051: 408216.0, 2052: 412583.0, 2053: 416726.0, 2054: 420801.0, 2055: 424725.0}
+    scenarios:
+      low: {2025: 259878.0, 2026: 264194.0, 2027: 268221.0, 2028: 271894.0, 2029: 275279.0, 2030: 278545.0,
+            2031: 281728.0, 2032: 284791.0, 2033: 287609.0, 2034: 290192.0, 2035: 292654.0,
+            2036: 295041.0, 2037: 297116.0, 2038: 298988.0, 2039: 300913.0, 2040: 302872.0,
+            2041: 304730.0, 2042: 306405.0, 2043: 307968.0, 2044: 309345.0, 2045: 310523.0,
+            2046: 311572.0, 2047: 312457.0, 2048: 313264.0, 2049: 313876.0, 2050: 314389.0,
+            2051: 314732.0, 2052: 314980.0, 2053: 314997.0, 2054: 314909.0, 2055: 314653.0}
+      high: {2025: 277495.0, 2026: 286395.0, 2027: 295217.0, 2028: 303881.0, 2029: 312453.0, 2030: 321116.0,
+             2031: 329915.0, 2032: 338808.0, 2033: 347644.0, 2034: 356429.0, 2035: 365300.0,
+             2036: 374309.0, 2037: 383160.0, 2038: 391978.0, 2039: 401106.0, 2040: 410527.0,
+             2041: 420063.0, 2042: 429605.0, 2043: 439247.0, 2044: 448881.0, 2045: 458490.0,
+             2046: 468163.0, 2047: 477849.0, 2048: 487673.0, 2049: 497456.0, 2050: 507341.0,
+             2051: 517215.0, 2052: 527196.0, 2053: 537050.0, 2054: 546975.0, 2055: 556864.0}
+    slider: {min: 0.0, max: 1000000.0, step: 1000.0}
+    sources:
+      - id: bfs_szenarien_2025_grenzgaenger
+        at: "Würfel px-x-0301000000_104: Szenario «Referenzszenario», Geschlecht «Mann», Jahre 2025 bis 2055"
+      - id: bfs_szenarien_2025_grenzgaenger
+        at: "Würfel px-x-0301000000_104: Szenario «Tiefes Szenario», Geschlecht «Mann», Jahre 2025 bis 2055"
+        for: [low]
+      - id: bfs_szenarien_2025_grenzgaenger
+        at: "Würfel px-x-0301000000_104: Szenario «Hohes Szenario», Geschlecht «Mann», Jahre 2025 bis 2055"
+        for: [high]
+    rationale: >-
+      Szenarien des BFS vom 15.4.2025, passend zu den Bevölkerungsszenarien; Jahreswerte aus dem Würfel. Das
+      BSV nimmt dieselben Szenarien für die Renten im Ausland. Der amtliche Pfad endet 2055 (Entscheid
+      B-3.1).
+
+  cross_border_commuters_women:
+    label: Ausländische Grenzgängerinnen (Frauen)
+    description: >-
+      Zahl der ausländischen Grenzgängerinnen am 31. Dezember. Sie arbeiten in der Schweiz und zahlen AHV-Beiträge,
+      wohnen aber im Ausland und gehören darum nicht zur ständigen Wohnbevölkerung. Mehr Grenzgänger heisst
+      mehr Beiträge.
+    unit: Personen
+    kind: official
+    horizon: 2055
+    path: {2025: 148971.0, 2026: 152655.0, 2027: 156211.0, 2028: 159631.0, 2029: 162912.0, 2030: 166199.0,
+           2031: 169514.0, 2032: 172756.0, 2033: 175878.0, 2034: 178929.0, 2035: 181861.0,
+           2036: 184849.0, 2037: 187682.0, 2038: 190392.0, 2039: 193245.0, 2040: 196093.0,
+           2041: 198928.0, 2042: 201690.0, 2043: 204457.0, 2044: 207133.0, 2045: 209711.0,
+           2046: 212260.0, 2047: 214730.0, 2048: 217189.0, 2049: 219565.0, 2050: 221899.0,
+           2051: 224155.0, 2052: 226404.0, 2053: 228505.0, 2054: 230565.0, 2055: 232580.0}
+    scenarios:
+      low: {2025: 144465.0, 2026: 146991.0, 2027: 149341.0, 2028: 151511.0, 2029: 153500.0, 2030: 155447.0,
+            2031: 157374.0, 2032: 159186.0, 2033: 160841.0, 2034: 162387.0, 2035: 163784.0,
+            2036: 165188.0, 2037: 166411.0, 2038: 167487.0, 2039: 168650.0, 2040: 169768.0,
+            2041: 170835.0, 2042: 171799.0, 2043: 172729.0, 2044: 173544.0, 2045: 174241.0,
+            2046: 174877.0, 2047: 175414.0, 2048: 175909.0, 2049: 176304.0, 2050: 176633.0,
+            2051: 176870.0, 2052: 177071.0, 2053: 177129.0, 2054: 177127.0, 2055: 177065.0}
+      high: {2025: 153521.0, 2026: 158388.0, 2027: 163182.0, 2028: 167891.0, 2029: 172510.0, 2030: 177191.0,
+             2031: 181960.0, 2032: 186708.0, 2033: 191382.0, 2034: 196035.0, 2035: 200613.0,
+             2036: 205307.0, 2037: 209883.0, 2038: 214375.0, 2039: 219083.0, 2040: 223842.0,
+             2041: 228643.0, 2042: 233416.0, 2043: 238253.0, 2044: 243042.0, 2045: 247773.0,
+             2046: 252525.0, 2047: 257241.0, 2048: 261998.0, 2049: 266712.0, 2050: 271432.0,
+             2051: 276112.0, 2052: 280840.0, 2053: 285438.0, 2054: 290038.0, 2055: 294638.0}
+    slider: {min: 0.0, max: 1000000.0, step: 1000.0}
+    sources:
+      - id: bfs_szenarien_2025_grenzgaenger
+        at: "Würfel px-x-0301000000_104: Szenario «Referenzszenario», Geschlecht «Frau», Jahre 2025 bis 2055"
+      - id: bfs_szenarien_2025_grenzgaenger
+        at: "Würfel px-x-0301000000_104: Szenario «Tiefes Szenario», Geschlecht «Frau», Jahre 2025 bis 2055"
+        for: [low]
+      - id: bfs_szenarien_2025_grenzgaenger
+        at: "Würfel px-x-0301000000_104: Szenario «Hohes Szenario», Geschlecht «Frau», Jahre 2025 bis 2055"
+        for: [high]
+    rationale: >-
+      Szenarien des BFS vom 15.4.2025, passend zu den Bevölkerungsszenarien; Jahreswerte aus dem Würfel. Das
+      BSV nimmt dieselben Szenarien für die Renten im Ausland. Der amtliche Pfad endet 2055 (Entscheid
+      B-3.1).
+
+  cross_border_commuters_men_after_2055:
+    label: Ausländische Grenzgänger (Männer) nach 2055
+    description: >-
+      Zahl der ausländischen Grenzgänger in den Jahren 2056 bis 2130. Eigene Annahme: Die Zahl von 2055 des
+      jeweiligen Szenarios bleibt bestehen.
+    unit: Personen
+    kind: assumption
+    set_by: KI (Claude)
+    continues: cross_border_commuters_men
+    value: 424725.0
+    scenarios: {low: 314653.0, high: 556864.0}
+    slider: {min: 0.0, max: 1000000.0, step: 1000.0}
+    sources:
+      - {id: entscheid_b_3_1, at: "Entscheid B-3.1", for: [base, low, high]}
+    rationale: >-
+      Wie bei den Einwanderungen nach 2055 bleibt der letzte amtliche Wert (Entscheide B-3.1 und L-1.5). Das
+      BFS publiziert keine Grenzgänger-Szenarien nach 2055.
+
+  cross_border_commuters_women_after_2055:
+    label: Ausländische Grenzgängerinnen (Frauen) nach 2055
+    description: >-
+      Zahl der ausländischen Grenzgängerinnen in den Jahren 2056 bis 2130. Eigene Annahme: Die Zahl von 2055 des
+      jeweiligen Szenarios bleibt bestehen.
+    unit: Personen
+    kind: assumption
+    set_by: KI (Claude)
+    continues: cross_border_commuters_women
+    value: 232580.0
+    scenarios: {low: 177065.0, high: 294638.0}
+    slider: {min: 0.0, max: 1000000.0, step: 1000.0}
+    sources:
+      - {id: entscheid_b_3_1, at: "Entscheid B-3.1", for: [base, low, high]}
+    rationale: >-
+      Wie bei den Einwanderungen nach 2055 bleibt der letzte amtliche Wert (Entscheide B-3.1 und L-1.5). Das
+      BFS publiziert keine Grenzgänger-Szenarien nach 2055.
+
 # ==============================================================================================
 # Tabellen nach Alter und Geschlecht (Entscheid Q-2.8)
 #
@@ -847,3 +1407,64 @@ tables:
       Zusammensetzung der Bevölkerung ab und unterscheiden sich je Szenario und Jahr. Mit den Tabellen des
       Referenzszenarios allein verfehlt das Modell die Szenarien «tief» und «hoch» (nachgerechnet). Nach 2055
       bleibt die Tabelle von 2055 (Annahme, Entscheid A-3.2).
+
+  labour_force_participation:
+    label: Erwerbsquoten nach Alter und Geschlecht
+    description: >-
+      Anteil der ständigen Wohnbevölkerung, der erwerbstätig oder erwerbslos ist, nach Geschlecht und Alter (15
+      bis 84 Jahre), in den drei Szenarien des BFS zur Erwerbsbevölkerung. Bezogen auf den Bestand am 31.
+      Dezember. Damit rechnet Modul B die Erwerbspersonen. Die Jahre 2016, 2019 und 2022 sind für die
+      Rückrechnung mit Basisjahr 2015 (Entscheid V-2.1): die Mittel 2015–2017, 2018–2020 und 2021–2023 der
+      SAKE nach Einzelalter (in allen drei Szenarien gleich). Die SAKE nennt nur die Alter 15 bis 74, keine
+      offene oberste Klasse; für 75 bis 84 gilt in diesen drei Jahren der Wert 2025 des Referenzszenarios
+      (Annahme, Entscheid V-2.1).
+    unit: Prozent der ständigen Wohnbevölkerung
+    kind: official
+    file: data/processed/labour/labour_force_participation.csv
+    scenarios: [base, low, high]
+    years: [2016, 2019, 2022, 2025, 2028, 2030, 2035, 2040, 2045, 2050, 2055]
+    sexes: [men, women]
+    ages: {first: 15, last: 84}
+    bounds: {min: 0.0, max: 100.0}
+    horizon: 2055
+    after_horizon: entscheid_b_2_1
+    set_by: KI (Claude)
+    no_alternative: >-
+      Quoten nach Alter wie 2055; das BFS erläutert die Jahre danach nicht. Eine Alternative (Ältere arbeiten
+      länger, wenn die Lebenserwartung steigt) ist offen, nicht gebaut.
+    sources: [bfs_szenarien_2025_erwerbsbevoelkerung, bfs_sake_erwerbsquoten_einzelalter]
+    rationale: >-
+      Die SAKE publiziert Jahreswerte nur in fünf breiten Altersgruppen; die Szenarien des BFS beruhen auf ihr
+      und nennen Einzelalter. Mit diesen Stützjahren trifft das Modell die Erwerbsbevölkerung des Würfels in
+      jedem Jahr 2025 bis 2055 und jedem Szenario auf 0,15 Prozent; 2028 braucht es, weil die Frauen bis dann ins
+      Referenzalter 65 hineinwachsen. Nach 2055 bleibt die Tabelle von 2055 (Entscheid B-2.1). Vor 2025
+      nennt die SAKE Einzelalter nur als Mittel mehrerer Jahre (3 Jahre: 2015–2017, 2018–2020, 2021–2023); sie
+      stehen beim mittleren Jahr, dazwischen und davor gilt die Regel der Stützjahre (Entscheid V-2.1).
+
+  labour_force_participation_fte:
+    label: Erwerbsquoten in Vollzeitäquivalenten nach Alter und Geschlecht
+    description: >-
+      Wie die Erwerbsquoten, aber in Vollzeitäquivalenten (VZÄ): Eine Teilzeitstelle zählt mit ihrem Pensum.
+      Damit rechnet Modul B das Erwerbsvolumen, das die AHV-pflichtigen Einkommen treibt. Die Jahre 2016, 2019
+      und 2022 sind für die Rückrechnung mit Basisjahr 2015 (Entscheid V-2.1): die Mittel 2015–2017,
+      2018–2020 und 2021–2023 der SAKE nach Einzelalter (in allen drei Szenarien gleich). Die SAKE nennt nur die
+      Alter 15 bis 74, keine offene oberste Klasse; für 75 bis 84 gilt in diesen drei Jahren der Wert 2025 des
+      Referenzszenarios (Annahme, Entscheid V-2.1).
+    unit: Prozent der ständigen Wohnbevölkerung
+    kind: official
+    file: data/processed/labour/labour_force_participation_fte.csv
+    scenarios: [base, low, high]
+    years: [2016, 2019, 2022, 2025, 2028, 2030, 2035, 2040, 2045, 2050, 2055]
+    sexes: [men, women]
+    ages: {first: 15, last: 84}
+    bounds: {min: 0.0, max: 100.0}
+    horizon: 2055
+    after_horizon: entscheid_b_2_1
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wie die Erwerbsquoten: wie 2055, eine Alternative ist offen, nicht gebaut.
+    sources: [bfs_szenarien_2025_erwerbsbevoelkerung, bfs_sake_erwerbsquoten_einzelalter]
+    rationale: >-
+      Das BSV nennt die Veränderung der Erwerbsbevölkerung in VZÄ als Annahme seiner Finanzperspektiven; die
+      Pensen der Frauen steigen in den Szenarien des BFS. Stützjahre und Zeit nach 2055 wie bei den
+      Erwerbsquoten; die Jahre vor 2025 aus der SAKE ebenso.
