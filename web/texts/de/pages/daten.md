@@ -6,7 +6,7 @@ script: seite
 
 # Daten und seit wann es sie gibt
 
-<p class="vorspann">Das Modell rechnet nur mit amtlichen Zahlen. Hier steht jede Statistik, die es braucht, mit dem Link zum Original und dem ersten Jahr, ab dem es sie gibt. Daraus folgt, wie weit zurück sich das Modell an der Vergangenheit prüfen lässt.</p>
+<p class="vorspann">Das Modell übernimmt amtliche Zahlen direkt, so weit die Ämter sie veröffentlichen: die Annahmen des BSV bis [[h inflation]], die Szenarien des BFS bis [[h total_fertility_rate]]. Danach rechnet es mit eigenen Annahmen des Projekts weiter (<a href="index.html#herkunft">Woher die Zahlen stammen</a>). Hier steht jede Statistik, die es braucht, mit dem Link zum Original und dem ersten Jahr, ab dem es sie gibt. Daraus folgt, wie weit zurück sich das Modell an der Vergangenheit prüfen lässt.</p>
 
 **Kurz:** Die Prüfung an der Vergangenheit beginnt 2015; das ist eine Wahl, keine Grenze ([[d V-1.5]]). Die Rückrechnung mit den beobachteten Zahlen ginge mit dem heutigen Rechenweg ab dem Basisjahr 2011, mit kleinen Ergänzungen ab 2005. Weiter zurück als 2003 geht es nicht, weil die Altersrenten nach Alter erst ab Dezember 2001 lückenlos vorliegen und bis Ende 2000 noch Ehepaarrenten liefen. Die Prognose mit dem Wissen von damals geht ab 2014: Ältere Bevölkerungsszenarien des BFS gibt es nicht nach einzelnen Altersjahren.
 
@@ -64,7 +64,7 @@ script: seite
 | Teuerung | Landesindex der Konsumentenpreise (BFS) | 1914 (Index), 1915 (Teuerung) | <a href="https://www.bfs.admin.ch/asset/de/cc-d-05.02.08" rel="noopener">BFS</a> |
 | Löhne | Lohnindex, Tabelle T 39 (BFS) | 1942 | <a href="https://www.bfs.admin.ch/asset/de/je-d-03.04.03.02.01" rel="noopener">BFS</a> |
 | Bruttoinlandprodukt | BIP, lange Serie (BFS) | 1948 | <a href="https://www.bfs.admin.ch/asset/de/je-d-04.02.01.08" rel="noopener">BFS</a> |
-| Lohn, Teuerung und Strukturfaktor der Zukunft | Exogene Annahmen der Finanzperspektiven (BSV) | Fassung 2026 | <a href="https://www.bsv.admin.ch/dam/de/sd-web/kl24hLPCeZt9/Exogene%20Annahmen%2C%20Indikatoren%20AHV.pdf" rel="noopener">BSV</a> |
+| Lohn, Teuerung und Strukturfaktor der Zukunft, bis [[h inflation]] | Exogene Annahmen der Finanzperspektiven (BSV) | Fassung 2026 | <a href="https://www.bsv.admin.ch/dam/de/sd-web/kl24hLPCeZt9/Exogene%20Annahmen%2C%20Indikatoren%20AHV.pdf" rel="noopener">BSV</a> |
 | Rendite des Fonds bis 2040, Vergleich mit dem BSV | Finanzperspektiven der AHV mit Lesehilfe (BSV) | Fassung 2026 | <a href="https://www.bsv.admin.ch/de/finanzen-ahv" rel="noopener">BSV</a> |
 
 </details>

@@ -28,6 +28,7 @@ decisions:
   Q-2.1: Arten von Parametern
   Q-2.5: Szenariodateien
   Q-2.6: Amtlicher Horizont und Fortsetzung
+  Q-2.7: Horizonte der amtlichen Quellen
   Q-2.8: Altersprofile als Tabellen
   Q-2.9: Herkunft und Markierung der Annahmen
   Q-2.10: Regler und Reglerbereiche
@@ -36,6 +37,7 @@ decisions:
   A-1.2: Ohne Staatsangehörigkeit
   A-2.2: Regler skalieren die Profile
   A-2.3: Lebenserwartung bei Geburt steuert die Sterblichkeit
+  A-3.3: Lebenserwartung 2056 bis 2075
   A-3.6: "Sterblichkeit nach 2075: feste Rückgangsraten"
   A-4.1: Prüfschwellen gegen die Bevölkerungsszenarien
   B-1.1: Reales Lohnwachstum als Eingabe

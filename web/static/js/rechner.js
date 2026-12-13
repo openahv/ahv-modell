@@ -9,15 +9,18 @@ import {
   bsvNotes,
   bsvSummary,
   contentChoices,
+  continuationBox,
   fixedNotes,
   hasBsv,
   keyFigures,
+  modelLine,
   observedSeries,
   openWoherAt,
   overlayToggle,
   pastNotes,
   pastSummary,
   pointAt,
+  readingText,
   sourceLine,
   zones,
 } from "./abbildungen.js";
@@ -99,6 +102,23 @@ function writeAddress() {
 }
 
 // --- Regler -----------------------------------------------------------------------------------
+
+// Zeigt den Regler eines Parameters: öffnet seine Gruppe (oder «Alle Regler»), rollt hin und setzt den
+// Fokus darauf. So führen die Infobox «Womit das Modell weiterrechnet» und die Adresse «#regler=…» hin.
+function showSlider(id) {
+  let row = document.getElementById(`r-${id}`);
+  if (!row && annahmen.parameters[id]?.slider) {
+    nodes.openAll();
+    row = document.getElementById(`r-${id}`);
+  }
+  if (!row) return;
+  row.closest("details").open = true;
+  row.hidden = false;
+  row.scrollIntoView({ block: "center" });
+  row.querySelector("input[type=range]").focus({ preventScroll: true });
+}
+
+const sliderButton = (id) => el("button", { type: "button", class: "link-knopf", onclick: () => showSlider(id) }, t("weiterrechnen.regler"));
 
 function sliderRow(id) {
   const entry = annahmen.parameters[id];
@@ -228,6 +248,10 @@ function allSlidersGroup(featured) {
     list.append(...others.map(sliderRow));
   };
   group.addEventListener("toggle", () => group.open && build());
+  nodes.openAll = () => {
+    group.open = true;
+    build();
+  };
   search.addEventListener("input", () => {
     const wanted = search.value.trim().toLowerCase();
     for (const id of others) {
@@ -575,21 +599,23 @@ function buildFigure(host) {
         unit: laeufe.quantities[state.column].unit,
         series: [
           past() ? observedSeries(state.column) : null,
-          { id: state.scenario, label: t(`lauf.${state.scenario}`), values: laeufe.runs[state.scenario].yearly[state.column], first, cls: "referenz" },
-          state.result ? { id: "eigen", label: t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen" } : null,
+          modelLine(state.scenario, { id: state.scenario, values: laeufe.runs[state.scenario].yearly[state.column], first, cls: "referenz" }),
+          state.result ? { id: "eigen", label: t("linie.eigen"), short: t("lauf.eigen"), tip: t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen" } : null,
           ...bsvLines(state.column),
           showsBack() ? backSeries(state.column) : null,
         ].filter(Boolean),
         marks: state.column === "fund_ratio" ? [{ value: 100, label: t("grafik.marke_jahresausgabe") }] : [],
-        zones: zones(von),
+        zones: zones(von, bis),
+        reading: readingText(bis),
         summary: t("abb.eigen.zusammenfassung", words()) + pastSummary([state.column]) + bsvSummary([state.column]),
       };
     },
+    box: continuationBox(sliderButton),
     keyFigures: () =>
       keyFigures(
         [
-          { label: t(`lauf.${state.scenario}`), column: state.column, runId: state.scenario },
-          state.result ? { label: t("lauf.eigen"), column: state.column, runId: "eigen", run: state.result } : null,
+          { label: t(`linie.${state.scenario}`), column: state.column, runId: state.scenario },
+          state.result ? { label: t("linie.eigen"), column: state.column, runId: "eigen", run: state.result } : null,
           bsvFigure(state.column),
         ]),
     notes: () =>
@@ -605,6 +631,8 @@ function buildFigure(host) {
 }
 
 async function build() {
+  // «#regler=…» (Link aus der Infobox einer anderen Seite): diesen Regler zeigen, sobald er steht.
+  const wanted = new URLSearchParams(location.hash.slice(1)).get("regler");
   await start();
   const [loaded, regler] = await Promise.all([loadJson("annahmen"), loadJson("regler")]);
   annahmen = loaded;
@@ -673,6 +701,7 @@ async function build() {
   buildFigure(figureHost);
   watchView(figureHost, raster);
   render();
+  if (wanted) showSlider(wanted);
   // Eine neue Adresse (anderer Link auf dieselbe Seite) setzt Szenario und Regler neu.
   addEventListener("hashchange", () => {
     readAddress();

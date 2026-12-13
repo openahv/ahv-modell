@@ -28,7 +28,12 @@
   --d-spanne-rand: #7c8592;
   --d-gitter: #e7e9ec;
   --d-achse: #8b93a1;
-  --d-zone: #f3f4f6;
+  /* Herkunft der Jahre: beobachtet grau, amtliche Annahmen blau, Annahmen des Projekts orange */
+  --z-beobachtet: #e1e4e8;
+  --z-amtlich: #c9d9ef;
+  --z-fortgeschrieben: #f3d2ad;
+  --z-flaeche-gemischt: #fdf8f1;
+  --z-flaeche-fortgeschrieben: #fbefe1;
   --schrift: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --schrift-titel: Georgia, "Times New Roman", "Noto Serif", serif;
   --schrift-code: ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -243,8 +248,25 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .g-null { stroke: var(--tinte-2); stroke-width: 1; }
 .g-text { fill: var(--tinte-2); font-size: 13px; font-variant-numeric: tabular-nums; }
 .g-text-stark { fill: var(--tinte); font-size: 13px; font-weight: 600; }
-.g-zone { fill: var(--d-zone); }
-.g-zonentext { fill: var(--tinte-2); font-size: 12px; }
+/* Herkunft der Jahre: Band über der Fläche und Tönung der Fläche nach den amtlichen Horizonten. Die Farben
+   sind dieselben wie in der Legende, im Kasten «Woher die Zahlen stammen» und bei der Art der Werte. */
+.g-zone-beobachtet, .g-zone-amtlich { fill: none; }
+.g-zone-gemischt { fill: var(--z-flaeche-gemischt); }
+.g-zone-fortgeschrieben { fill: var(--z-flaeche-fortgeschrieben); }
+.g-band-beobachtet { fill: var(--z-beobachtet); }
+.g-band-amtlich { fill: var(--z-amtlich); }
+.g-band-fortgeschrieben { fill: var(--z-fortgeschrieben); }
+.g-streifen-grund { fill: var(--z-amtlich); }
+.g-streifen { fill: var(--z-fortgeschrieben); }
+.g-grenze { stroke: var(--d-achse); stroke-width: 1; stroke-dasharray: 2 3; }
+.g-bandtext { fill: var(--tinte); font-size: 11px; font-weight: 600; }
+.g-bandtext-gemischt { paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+.zone-zeichen { display: inline-block; width: 26px; height: 12px; flex: none; border-radius: 2px; }
+.zone-beobachtet { background: var(--z-beobachtet); }
+.zone-amtlich { background: var(--z-amtlich); }
+.zone-gemischt { background: repeating-linear-gradient(135deg, var(--z-amtlich) 0 5px, var(--z-fortgeschrieben) 5px 10px); }
+.weiterrechnen .entscheid, .herkunft .entscheid { white-space: nowrap; }
+.zone-fortgeschrieben { background: var(--z-fortgeschrieben); }
 .g-spanne { fill: var(--d-spanne); }
 .g-spanne-rand { fill: none; stroke: var(--d-spanne-rand); stroke-width: 1.25; }
 .g-linie { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
@@ -277,6 +299,31 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .legende li { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; }
 .legende svg { flex: none; }
 .legende-spanne { width: 26px; height: 12px; flex: none; background: var(--d-spanne); border-block: 1.25px solid var(--d-spanne-rand); }
+.legende-herkunft { margin-top: 0.35rem; font-size: 0.9rem; color: var(--tinte-2); }
+.legende-herkunft .legende-titel { font-weight: 600; color: var(--tinte); }
+.abbildung-lesehilfe { margin: 0.55rem 0 0; padding: 0.4rem 0.7rem; background: #f3f7fc; border-left: 3px solid var(--z-amtlich); border-radius: 2px; font-size: 0.9rem; line-height: 1.45; max-width: 60rem; }
+.tipp-herkunft { display: block; font-size: 0.82rem; color: var(--tinte-2); margin-bottom: 0.15rem; }
+
+/* Infobox «Womit das Modell weiterrechnet» unter einer Abbildung */
+.weiterrechnen { margin-top: 0.7rem; border: 1px solid var(--linie); border-left: 4px solid var(--z-fortgeschrieben); border-radius: 4px; background: #fffaf4; padding: 0 0.9rem; font-size: 0.93rem; }
+.weiterrechnen > summary { cursor: pointer; padding: 0.55rem 0; font-weight: 600; }
+.weiterrechnen[open] { padding-bottom: 0.5rem; }
+.weiterrechnen p { margin: 0.3rem 0; max-width: 60rem; }
+.weiterrechnen ul { margin: 0.2rem 0 0.5rem; padding-left: 1.2rem; }
+.weiterrechnen li { margin: 0.2rem 0; }
+.weiterrechnen .link-knopf { text-align: left; }
+
+/* Kasten «Woher die Zahlen stammen»: die vier Herkünfte mit den Zeichen der Grafiken */
+.herkunft { background: var(--karte); border: 1px solid var(--linie); border-left: 4px solid var(--z-amtlich); border-radius: 4px; padding: 0.8rem 1rem; margin: 1rem 0 1.5rem; max-width: 46rem; font-size: 0.95rem; }
+.herkunft-titel { margin: 0 0 0.5rem; }
+.herkunft-liste { list-style: none; margin: 0; padding: 0; }
+.herkunft-liste li { display: flex; gap: 0.7rem; align-items: flex-start; margin: 0 0 0.5rem; }
+.herkunft-liste li:last-child { margin-bottom: 0; }
+.herkunft-zeichen { flex: none; display: inline-flex; gap: 2px; width: 54px; padding-top: 0.3rem; }
+.herkunft-zeichen svg { display: block; }
+.herkunft-jahr { border-left: 3px solid var(--z-amtlich); padding-left: 0.6rem; }
+.herkunft-jahr.zone-text-gemischt { border-left-color: var(--z-fortgeschrieben); }
+.herkunft-jahr.zone-text-fortgeschrieben { border-left-color: var(--z-fortgeschrieben); background: #fffaf4; }
 .abbildung-fuss { margin-top: 0.7rem; padding-top: 0.6rem; border-top: 1px solid var(--d-gitter); font-size: 0.9rem; color: var(--tinte-2); }
 .abbildung-fuss p { margin: 0 0 0.3rem; max-width: 60rem; }
 .abbildung-fuss .werkzeuge { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin-top: 0.5rem; }
@@ -475,7 +522,9 @@ a.entscheid { white-space: normal; }
 @media (max-width: 40rem) {
   body { font-size: 1rem; }
   .abbildung { padding: 0.8rem 0.7rem; margin-inline: -0.5rem; border-radius: 0; border-inline: 0; }
-  .g-text, .g-text-stark, .g-zonentext { font-size: 12px; }
+  .g-text, .g-text-stark { font-size: 12px; }
+  .herkunft { padding: 0.7rem 0.75rem; }
+  .herkunft-liste li { flex-direction: column; gap: 0.2rem; }
   .regler-zeile { grid-template-columns: 1fr; gap: 0.3rem; }
   .eintrag > summary { grid-template-columns: minmax(0, 1fr); }
   .katalog-nachbarn { grid-template-columns: minmax(0, 1fr); }

@@ -3,11 +3,22 @@
 // Bedienung: Maus, Finger und Tastatur (Pfeiltasten wählen das Jahr); jede Grafik gibt es als Tabelle.
 
 import { formatAxis, formatQuantity } from "./format.js";
+import { zoneOf } from "./herkunft.js";
 import { clear, el, t, texts } from "./kern.js";
 import { csvOf, shownSeries, valueOf, yearsOf } from "./zeitreihen.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const CHAR = 7.1; // mittlere Zeichenbreite der Achsenschrift in Pixel, für den Platz der Beschriftung
+const BAND = 16; // Höhe des Bands über der Fläche, das die Herkunft der Jahre zeigt
+const BAND_CHAR = 6.4; // mittlere Zeichenbreite seiner Schrift
+let chartCount = 0; // für eindeutige Namen der Streifen jeder Grafik
+
+// Die Zusammenfassung einer Grafik (vorgelesen und über der Tabelle), mit der Herkunft ihrer Jahre.
+function summaryOf(config) {
+  const zones = config.zones ?? [];
+  if (!zones.length) return config.summary;
+  return `${config.summary} ${t("grafik.zusammenfassung_herkunft", { zonen: zones.map((zone) => zone.label).join("; ") })}`;
+}
 
 function svg(tag, attributes = {}, ...children) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -44,11 +55,15 @@ function yearTicks(from, to, width) {
   return ticks;
 }
 
-// config: { from, to, unit, series: [{id, label, short, values, first, cls, thin, band, observed, back, bsv, earlier}],
-//           marks: [{value, label}], zones: [{from, label, tinted}], summary, empty }
+// config: { from, to, unit, series: [{id, label, short, tip, values, first, cls, thin, band, observed, back, bsv, earlier}],
+//           marks: [{value, label}], zones: [{kind, from, to, label, short, mini, tip}], summary, reading, empty }
+// reading: Lesesatz unter dem Titel der Abbildung (wer die Linien rechnet, woher die Annahmen kommen).
+// label: Name in Legende und Tabelle; short: am Linienende; tip: beim Zeiger (sonst label).
 export function lineChart(container, getConfig) {
   const tip = el("div", { class: "grafik-tipp", hidden: true });
   const live = el("p", { class: "nur-vorlesen", "aria-live": "polite" });
+  chartCount += 1;
+  const stripes = `herkunft-streifen-${chartCount}`;
   let active = null;
   let geometry = null;
 
@@ -85,7 +100,7 @@ export function lineChart(container, getConfig) {
     // Am Linienende steht der kurze Name einer Vergleichsreihe («BSV»); der volle steht in der Legende.
     const endText = (series) => series.short ?? series.label;
     const right = endLabels.length ? 14 + Math.max(...endLabels.map((series) => endText(series).length)) * CHAR : 14;
-    const top = config.zones ? 30 : 12;
+    const top = config.zones ? BAND + 14 : 12;
     const bottom = 28;
     const x = (year) => left + ((year - config.from) / (config.to - config.from)) * (width - left - right);
     const y = (value) => top + ((max - value) / (max - min)) * (height - top - bottom);
@@ -97,22 +112,39 @@ export function lineChart(container, getConfig) {
       height,
       role: "img",
       tabindex: 0,
-      "aria-label": `${config.summary} ${t("grafik.bedienung")}`,
+      "aria-label": `${summaryOf(config)} ${t("grafik.bedienung")}`,
     });
 
-    // Zeitzonen: bis wohin die Annahmen amtlich sind
-    const zones = (config.zones ?? []).filter((zone) => zone.from <= config.to);
+    // Herkunft der Jahre: über der Fläche ein Band in der Farbe jeder Herkunft (beobachtet grau, amtliche
+    // Annahmen blau, gemischt gestreift, fortgeschrieben orange), mit Text, wo er Platz hat. Die Fläche
+    // der Jahre nach den amtlichen Horizonten ist leicht getönt.
+    const zones = (config.zones ?? []).filter((zone) => zone.to >= config.from && zone.from <= config.to);
+    if (zones.some((zone) => zone.kind === "gemischt")) {
+      root.append(
+        svg(
+          "defs",
+          {},
+          svg(
+            "pattern",
+            { id: stripes, width: 10, height: 10, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" },
+            svg("rect", { class: "g-streifen-grund", width: 10, height: 10 }),
+            svg("rect", { class: "g-streifen", width: 5, height: 10 }),
+          ),
+        ),
+      );
+    }
     zones.forEach((zone, position) => {
-      const start = Math.max(zone.from - 0.5, config.from);
-      const end = position + 1 < zones.length ? Math.min(zones[position + 1].from - 0.5, config.to) : config.to;
+      const start = position === 0 ? config.from : Math.max(zone.from - 0.5, config.from);
+      const end = position === zones.length - 1 ? config.to : Math.min(zone.to + 0.5, config.to);
       if (end <= start) return;
-      if (zone.tinted) {
-        root.append(svg("rect", { class: "g-zone", x: x(start), y: top, width: x(end) - x(start), height: height - top - bottom }));
-      }
-      if (position > 0) root.append(svg("line", { class: "g-gitter", x1: x(start), x2: x(start), y1: top - 16, y2: height - bottom }));
-      const room = x(end) - x(start) - 8;
-      const label = [zone.label, zone.short].find((text) => text && text.length * 6.4 <= room);
-      if (label) root.append(svg("text", { class: "g-zonentext", x: x(start) + 5, y: top - 6 }, label));
+      const span = x(end) - x(start);
+      root.append(
+        svg("rect", { class: `g-zone g-zone-${zone.kind}`, x: x(start), y: top, width: span, height: height - top - bottom }),
+        svg("rect", { class: `g-band g-band-${zone.kind}`, x: x(start), y: 6, width: span, height: BAND, fill: zone.kind === "gemischt" ? `url(#${stripes})` : null }),
+      );
+      if (position > 0) root.append(svg("line", { class: "g-grenze", x1: x(start), x2: x(start), y1: 6, y2: height - bottom }));
+      const label = [zone.short, zone.mini].find((text) => text && text.length * BAND_CHAR <= span - 8);
+      if (label) root.append(svg("text", { class: `g-bandtext g-bandtext-${zone.kind}`, x: x(start) + 4, y: 6 + BAND - 4 }, label));
     });
 
     // Gitter und Achsen
@@ -182,8 +214,10 @@ export function lineChart(container, getConfig) {
       const limit = position === placed.length - 1 ? height - bottom : placed[position + 1].at - 15;
       placed[position].at = Math.min(placed[position].at, limit);
     }
+    // Kräftig steht nur der Name einer kräftigen Linie des Modells, nicht der einer Vergleichsreihe.
+    const quiet = (series) => series.thin || series.observed || series.back || series.bsv || series.earlier;
     for (const { series, at } of placed) {
-      root.append(svg("text", { class: series.thin || series.short ? "g-text" : "g-text-stark", x: width - right + 8, y: at + 4 }, endText(series)));
+      root.append(svg("text", { class: quiet(series) ? "g-text" : "g-text-stark", x: width - right + 8, y: at + 4 }, endText(series)));
     }
 
     // Zeiger für ein Jahr
@@ -214,11 +248,14 @@ export function lineChart(container, getConfig) {
           dots[number].setAttribute("cy", y(value));
         }
       });
+      // Kopf: das Jahr und seine Herkunft (beobachtet, amtliche Annahmen, fortgeschrieben).
+      const zone = zoneOf(zones, year);
       clear(tip).append(
         el("strong", {}, String(year)),
+        zone ? el("span", { class: `tipp-herkunft tipp-herkunft-${zone.kind}` }, zone.tip) : null,
         ...visible
           .filter((series) => series.points[position] !== null)
-          .map((series) => el("span", { class: "zeile" }, el("span", {}, series.label), el("span", {}, formatQuantity(series.points[position], config.unit, texts)))),
+          .map((series) => el("span", { class: "zeile" }, el("span", {}, series.tip ?? series.label), el("span", {}, formatQuantity(series.points[position], config.unit, texts)))),
       );
       tip.hidden = false;
       const tipWidth = tip.offsetWidth;
@@ -255,10 +292,11 @@ export function lineChart(container, getConfig) {
       } else return;
       event.preventDefault();
       geometry.show(active);
+      const zone = active === null ? null : zoneOf(zones, active);
       live.textContent =
         active === null
           ? ""
-          : `${active}: ${visible
+          : `${active}${zone ? ` (${zone.tip})` : ""}: ${visible
               .filter((series) => series.points[years.indexOf(active)] !== null)
               .map((series) => `${series.label} ${formatQuantity(series.points[years.indexOf(active)], config.unit, texts)}`)
               .join("; ")}`;
@@ -292,7 +330,7 @@ export function dataTable(config) {
   return el(
     "table",
     { class: "tabelle-daten" },
-    el("caption", {}, config.summary),
+    el("caption", {}, summaryOf(config)),
     el("thead", {}, el("tr", {}, el("th", { scope: "col" }, t("grafik.jahr")), series.map((one) => el("th", { scope: "col", class: "z" }, one.legend ?? one.label)))),
     el(
       "tbody",
@@ -372,17 +410,26 @@ function markSwatch() {
   return node;
 }
 
+// Zeichen einer Herkunft der Jahre in der Legende: dieselbe Farbe wie das Band über der Grafik.
+function zoneSwatch(kind) {
+  return el("span", { class: `zone-zeichen zone-${kind}`, "aria-hidden": "true" });
+}
+
 // Rahmen einer Abbildung. spec: { id, number, title, subtitle, controls: [Knoten], range: Knoten,
 //   build(): config, keyFigures: (config) => [Knoten], notes: () => [Text oder Knoten],
-//   woher: () => void }. Gibt { refresh } zurück.
+//   woher: () => void, box: { node, update(config) } (Infobox unter den Kennzahlen) }.
+//   Gibt { refresh } zurück.
 export function figure(host, spec) {
   const titleId = `abb-${spec.id}`;
   const chartBox = el("div", { class: "grafik" });
   const legend = el("ul", { class: "legende" });
+  const zoneLegend = el("ul", { class: "legende legende-herkunft", "aria-label": t("grafik.herkunft") });
   const tableBox = el("div", { class: "tabellenrahmen", hidden: true });
   const tableButton = el("button", { type: "button", class: "link-knopf", "aria-expanded": "false" }, t("grafik.als_tabelle"));
   const title = el("h3", { class: "abbildung-titel", id: titleId });
   const subtitle = el("p", { class: "abbildung-untertitel" });
+  // Fester Lesesatz unter dem Titel: wer die Linien rechnet und woher ihre Annahmen kommen.
+  const reading = el("p", { class: "abbildung-lesehilfe" });
   const notes = el("div", {});
   const keyFigures = el("div", { class: "kennzahlen" });
   const named = []; // [Werkzeug, Funktion -> Schlüssel seines Namens]
@@ -393,12 +440,18 @@ export function figure(host, spec) {
     // Die Werkzeuge jeder Abbildung heissen gleich; vorgelesen nennen sie, zu welcher sie gehören.
     for (const [node, key] of named) node.setAttribute("aria-label", `${t(key())}: ${title.textContent}`);
     subtitle.textContent = spec.subtitle(config);
+    reading.textContent = config.reading ?? "";
+    reading.hidden = !config.reading;
     const series = shownSeries(config);
     clear(legend).append(...series.map((one) => el("li", {}, legendSwatch(one), one.legend ?? one.label)));
     if (series.filter((one) => one.band).length > 1) {
       legend.append(el("li", {}, el("span", { class: "legende-spanne", "aria-hidden": "true" }), t("grafik.spanne")));
     }
     for (const mark of config.marks ?? []) legend.append(el("li", {}, markSwatch(), mark.label));
+    const zones = config.zones ?? [];
+    clear(zoneLegend).append(el("li", { class: "legende-titel" }, t("grafik.herkunft")), ...zones.map((zone) => el("li", {}, zoneSwatch(zone.kind), zone.label)));
+    zoneLegend.hidden = !zones.length;
+    if (spec.box) spec.box.update(config);
     clear(keyFigures).append(...(spec.keyFigures ? spec.keyFigures(config) : []));
     clear(notes).append(...spec.notes(config).map((note) => el("p", {}, note)));
     if (!tableBox.hidden) clear(tableBox).append(dataTable(config));
@@ -433,10 +486,13 @@ export function figure(host, spec) {
       "figure",
       { class: "abbildung", "aria-labelledby": titleId },
       el("div", { class: "abbildung-kopf" }, el("div", {}, title, subtitle), el("div", { class: "abbildung-steuerung" }, spec.controls ?? [])),
+      reading,
       spec.range ?? null,
       chartBox,
       legend,
+      zoneLegend,
       keyFigures,
+      spec.box ? spec.box.node : null,
       tableBox,
       el("div", { class: "abbildung-fuss" }, notes, tools),
     ),

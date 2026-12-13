@@ -7,6 +7,33 @@ Semantischen Versionierung (SemVer). Jede Version nennt zusätzlich den Datensta
 zum Beispiel «Daten BSV 07/2026». Die Einträge trennen Mechanik (Formeln und Code), Daten (Quellen und
 Parameterwerte) und Resultate (Auswirkungen auf die Ergebnisse).
 
+## [Unveröffentlicht]
+
+### Mechanik
+
+- **Webseite: woher jede Zahl stammt.** Die Linien des Modells heissen «Rechnung OpenAHV, Szenario «BFS Referenz»»
+  (am Linienende «OpenAHV: BFS Referenz») statt nur «BFS Referenz»; der Name des Szenarios bleibt nach
+  [Entscheid L-1.1](docs/entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-1). BFS und BSV liefern nur Annahmen und
+  haben diese Linien nicht veröffentlicht; ein Lesesatz unter jedem Grafiktitel sagt das. Ein farbiges Band über jeder
+  Grafik zeigt je Jahr, woher die Annahmen stammen (beobachtet, Bevölkerung und Wirtschaft direkt von BFS und BSV,
+  Bevölkerung vom BFS mit eigenen Annahmen zur Wirtschaft, nur eigene Annahmen); Legende, Zeiger und «Woher?» nennen
+  dieselben Herkünfte. Die Jahre kommen
+  aus den Horizonten der Parameterdatei ([Entscheid L-1.5](docs/entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5),
+  [Entscheid Q-2.6](docs/entscheidungen/Q-2-parameter.md#q-2-6)).
+- **Infobox «Womit das Modell weiterrechnet»** unter jeder Grafik mit Jahren nach 2040: die Annahmen nach den
+  Horizonten mit Wert je Szenario, Entscheid, «Woher?» und Link zum Regler; Auswahl in `web/weiterrechnen.yaml`, alle
+  Werte aus `parameters/base.yaml`. Der Rechner öffnet mit `#regler=…` den genannten Regler.
+- **Kasten «Woher die Zahlen stammen»** mit den vier Herkünften auf Start, Selbst rechnen, Szenarien, Annahmen und
+  Grenzen; das Band oben auf jeder Seite verweist darauf. Texte der Seiten im selben Wortlaut vereinheitlicht.
+
+### Daten
+
+Keine Änderung.
+
+### Resultate
+
+Keine Änderung: Rechenkern und Parameter sind unverändert; geändert sind nur Beschriftung und Erklärungen der Webseite.
+
 ## [1.0] – 2026-12-13
 
 Datenstand: Daten BSV 07/2026 (Finanzperspektiven vom 2.7.2026), BFS-Szenarien 2025–2055 (15.4.2025), Bevölkerung

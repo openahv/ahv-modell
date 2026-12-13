@@ -15,6 +15,10 @@ Jeder Wert hat eine von drei Arten ([[d Q-2.1]]):
 - <span class="art art-official">amtlich</span> [[n official]] Werte aus Gesetz, Verordnung oder einer amtlichen Veröffentlichung. Jeder nennt seine Quelle mit Fundstelle (Tabelle, Seite oder Zelle).
 - <span class="art art-assumption">Annahme</span> und <span class="art art-calibration">Kalibrierung</span> [[n assumptions]] Werte, zu denen es keine amtliche Zahl gibt, etwa für die Jahre nach den amtlichen Horizonten. Jeder nennt, wer ihn festgelegt hat, und den Entscheid mit der Begründung ([[d Q-2.9]]). «Festgelegt von der KI (Claude)» heisst: Die KI, mit der das Modell gebaut ist, hat den Wert nach Forschung und Fachpraxis festgelegt; jede Annahme ausser festen Prüfwerten lässt sich im [Rechner](rechner.html) ersetzen.
 
+Eine amtliche Reihe gilt bis zum letzten Jahr, für das ihre Quelle Werte nennt (ihrem «Horizont»): bis [[h inflation]] für die Annahmen des BSV, bis [[h total_fertility_rate]] für die Szenarien des BFS ([[d Q-2.7]], [[d Q-2.6]]). Danach setzt sie eine Annahme des Projekts fort, meist mit dem letzten amtlichen Wert; ab dort rechnet das Modell mit eigenen Annahmen weiter ([[d L-1.5]]). Eine aufgeklappte amtliche Reihe sagt, wann sie endet und welche Annahme sie fortsetzt; diese heisst «… nach [[h inflation]]» oder «… nach [[h total_fertility_rate]]». Tabellen tragen den Vermerk «Amtlich bis …».
+
+<!--herkunft-->
+
 ## Parameter
 
 <div id="annahmen-liste"><p>Die Annahmen werden geladen …</p></div>

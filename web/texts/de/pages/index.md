@@ -9,14 +9,15 @@ script: start
 
 # Wie steht es um die Finanzen der AHV?
 
-<p class="vorspann">Bleibt das Gesetz, wie es heute ist, sinkt die Reserve der AHV nach der Rechnung von OpenAHV [[m fund_below_one_expenditure_first base]] unter die Ausgaben eines Jahres. Im Referenzszenario des Bundesamts für Statistik (BFS) ist sie [[m fund_negative_first base]] aufgebraucht und bleibt bis [[m fund_negative_last base]] unter null, im Szenario «BFS tief» ist sie es ab [[m fund_negative_first low]], im Szenario «BFS hoch» [[m fund_negative_first high]].</p>
+<p class="vorspann">Bleibt das Gesetz, wie es heute ist, sinkt die Reserve der AHV nach der Rechnung von OpenAHV [[m fund_below_one_expenditure_first base]] unter die Ausgaben eines Jahres. Rechnet das Modell mit der Bevölkerung nach dem Referenzszenario des Bundesamts für Statistik (BFS), ist sie [[m fund_negative_first base]] aufgebraucht und bleibt bis [[m fund_negative_last base]] unter null; mit dem Szenario «BFS tief» ist sie es ab [[m fund_negative_first low]], mit «BFS hoch» [[m fund_negative_first high]].</p>
 
-Die AHV zahlt die Renten vor allem aus den Einnahmen desselben Jahres. Der AHV-Fonds ist ihre Reserve. OpenAHV rechnet Jahr für Jahr von [[j base_year]] bis [[j last_year]], wie sich Einnahmen, Ausgaben und Fonds entwickeln, wenn das heutige Gesetz unverändert gilt. Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin die geltende Ordnung ohne jede Reform führt.
+Die AHV zahlt die Renten vor allem aus den Einnahmen desselben Jahres. Der AHV-Fonds ist ihre Reserve. OpenAHV rechnet Jahr für Jahr von [[j base_year]] bis [[j last_year]], wie sich Einnahmen, Ausgaben und Fonds entwickeln, wenn das heutige Gesetz unverändert gilt. Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin die geltende Ordnung ohne jede Reform führt. BFS und BSV liefern dafür Annahmen: Bis [[h inflation]] übernimmt das Modell jene zu Bevölkerung und Wirtschaft direkt von beiden, bis [[h total_fertility_rate]] noch jene zur Bevölkerung vom BFS; danach rechnet es mit eigenen Annahmen weiter. Die Zahlen selbst rechnet OpenAHV, kein Amt hat sie veröffentlicht.
 
 </div>
 <div class="auftakt-grafik">
 <h2 class="nur-vorlesen">Der Fonds der AHV in einer Grafik</h2>
 <div data-abbildung="fonds"></div>
+<!--herkunft-->
 </div>
 <div class="hinweis wichtig auftakt-hinweis">
 <h2>Was Sie über diese Zahlen wissen müssen</h2>
@@ -28,7 +29,7 @@ Die AHV zahlt die Renten vor allem aus den Einnahmen desselben Jahres. Der AHV-F
 
 ## Die wichtigsten Zahlen
 
-Jede unterstrichene Zahl lässt sich anklicken: Sie zeigt dann ihre Quelle, die Entscheide dahinter und wie man sie nachrechnet.
+Alle Zahlen ab [[j first_projection_year]] rechnet OpenAHV. «BFS tief» und «BFS hoch» nennen das Bevölkerungsszenario des BFS, mit dessen Annahmen das Modell rechnet; ohne Zusatz gilt das Referenzszenario. Jede unterstrichene Zahl lässt sich anklicken: Sie zeigt dann ihre Quelle, die Entscheide dahinter und wie man sie nachrechnet.
 
 <ul class="kacheln">
 <li class="kachel"><p class="kachel-titel">Fonds kleiner als die Ausgaben eines Jahres ab</p><p class="kachel-wert">[[m fund_below_one_expenditure_first base]]</p><p class="kachel-zusatz">BFS tief: [[m fund_below_one_expenditure_first low]] · BFS hoch: [[m fund_below_one_expenditure_first high]]</p></li>
@@ -67,7 +68,7 @@ Niemand weiss, wie viele Kinder geboren werden, wie stark die Zuwanderung ist un
 
 Drei Dinge sollten Sie beim Lesen im Kopf behalten:
 
-- **Bis [[j last_year_of_bsv_comparison]]** stützt sich die Rechnung auf die Annahmen des BSV und des BFS. **Danach** gelten für Löhne, Preise und Rendite Annahmen des Projekts, ab [[h total_fertility_rate 1]] auch für die Bevölkerung. Je weiter in der Zukunft, desto unsicherer ist jede Zahl.
+- **Bis [[h inflation]]** übernimmt die Rechnung die Annahmen zu Bevölkerung und Wirtschaft direkt von BFS und BSV. **Danach rechnet das Modell mit eigenen Annahmen weiter:** zuerst für Löhne, Preise und Rendite, ab [[h total_fertility_rate 1]] auch für die Bevölkerung. Das zeigt, was wäre, wenn es so weiterginge; es ist keine Prognose, und je weiter in der Zukunft, desto unsicherer ist jede Zahl. Auch die Linien vor diesen Jahren sind Rechnungen des Modells, keine Zahlen der Ämter ([Woher die Zahlen stammen](#herkunft)).
 - **Das Modell trifft den Fonds des BSV nicht:** [[j last_year_of_bsv_comparison]] liegt er über den amtlichen Finanzperspektiven. Wie gross die Lücke ist und woher sie kommt, steht unter [Grenzen und Prüfung](grenzen.html#bsv).
 - **Die Rechnung enthält keine Reformen** und keine Reaktion der Politik. Ein Fonds, der tief ins Minus fällt, wäre politisch kaum stabil; die Politik würde vorher handeln. Der negative Fonds zeigt nur, wie gross die Lücke ohne jede Änderung wäre.
 
@@ -76,7 +77,7 @@ Drei Dinge sollten Sie beim Lesen im Kopf behalten:
 - **Woher?** Jede Zahl auf dieser Seite zeigt auf Klick ihre Quelle (Herausgeber, Stand, Fundstelle) und die Entscheide dahinter. Der [Entscheidkatalog](entscheide/index.html) begründet in [[n decisions]] Entscheiden, warum das Modell so rechnet, wie es rechnet.
 - **Selbst rechnen.** Im [Rechner](rechner.html) verschieben Sie [[n sliders]] Annahmen. Das Ergebnis rechnet das Modell selbst, in Ihrem Browser; die Seite hat keine eigenen Formeln.
 - **Alle Annahmen.** Die Seite [Annahmen und Quellen](annahmen.html) zeigt jeden der [[n parameters]] Parameter mit Wert, Quelle und Begründung: [[n official]] amtliche Werte und [[n assumptions]] Annahmen des Projekts.
-- **Zeitraum wählen.** Jede Grafik zeigt den Zeitraum, den Sie wählen, von [[j first_observed_year]] bis [[j last_year]]; die Schnellwahl über der Grafik bietet die wichtigsten an. Die Jahre bis [[j base_year]] sind beobachtet: amtliche Werte der Betriebsrechnung der AHV und der Bevölkerungsstatistik. Die Jahre danach rechnet das Modell. Mit «Finanzperspektiven des BSV zeigen» steht die amtliche Rechnung des Bundes daneben, mit «Rückrechnung des Modells zeigen» der Lauf des Modells über die beobachteten Jahre. Zeitraum und Schalter stehen in der Adresse der Seite; so lässt sich eine Ansicht weitergeben.
+- **Zeitraum wählen.** Jede Grafik zeigt den Zeitraum, den Sie wählen, von [[j first_observed_year]] bis [[j last_year]]; die Schnellwahl über der Grafik bietet die wichtigsten an. Die Jahre bis [[j base_year]] sind beobachtet: amtliche Werte der Betriebsrechnung der AHV und der Bevölkerungsstatistik. Die Jahre danach rechnet das Modell. Das farbige Band über jeder Grafik zeigt, woher die Annahmen jedes Jahres stammen, und der Zeiger nennt es für jedes Jahr. Mit «Finanzperspektiven des BSV zeigen» steht die amtliche Rechnung des Bundes daneben, mit «Rückrechnung des Modells zeigen» der Lauf des Modells über die beobachteten Jahre. Zeitraum und Schalter stehen in der Adresse der Seite; so lässt sich eine Ansicht weitergeben.
 - **Rohzahlen.** Zu jeder Grafik gibt es die Tabelle und die Zahlen des gewählten Zeitraums als CSV-Datei. Die ganze Jahrestabelle eines Laufs mit allen Zwischengrössen steht unter «Woher?».
   @offen Der Code des Modells ist offen: <a href="[[u repo_url]]" rel="noopener">[[u repo_url]]</a>.
   @zu Der Quellcode wird mit der Veröffentlichung des Repos offengelegt.

@@ -1,0 +1,40 @@
+# Infobox «Womit das Modell weiterrechnet» unter den Abbildungen mit Jahren nach den amtlichen Horizonten.
+# Die Datei wählt nur aus und ordnet: Bezeichnung, Werte je Szenario, Einheit, Horizont, Entscheide und Regler jedes
+# Eintrags kommen beim Bau aus parameters/base.yaml (Entscheide L-1.5 und Q-2.6). Nichts hier ist ein Wert.
+#
+# entscheide  Kürzel, die die Box von Hand nennt; sie stehen mit ihrem Titel in decisions.yaml. Die Entscheide der
+#             einzelnen Annahmen kommen aus der Parameterdatei.
+#
+# Je Gruppe, in der Reihenfolge der Zeit:
+#   id          Schlüssel der Texte (weiterrechnen.<id> und weiterrechnen.<id>.text in texts/<sprache>/ui.yaml)
+#   horizont    amtlicher Parameter, dessen Horizont die Gruppe beginnen lässt (BSV 2040, BFS 2055)
+#   entscheide  (wahlweise) Kürzel, die der Text der Gruppe meint, etwa A-3.3 für die Lebenserwartung 2056 bis 2075,
+#               die als Zeitpfad nicht in die Liste passt
+#   parameter   die Annahmen nach dem Horizont, in der Reihenfolge der Box; jede ist eine Annahme mit Regler und
+#               einem festen Wert je Szenario
+#
+# Alle übrigen Fortsetzungen (etwa Grenzgänger, Erwerbsquoten) stehen auf der Seite «Annahmen und Quellen»; die Box
+# verweist dorthin.
+
+entscheide: [L-1.5]
+
+groups:
+  - id: wirtschaft
+    horizont: inflation
+    parameter:
+      - real_wage_growth_after_2040
+      - inflation_after_2040
+      - structural_factor_men_after_2040
+      - structural_factor_women_after_2040
+      - fund_real_return_after_2040
+      - vat_income_link_year
+      - other_revenue_income_link_year
+  - id: bevoelkerung
+    horizont: total_fertility_rate
+    entscheide: [A-3.3]
+    parameter:
+      - total_fertility_rate_after_2055
+      - immigration_after_2055
+      - emigration_after_2055
+      - sex_ratio_at_birth_after_2055
+      - mortality_decline_constant_from
