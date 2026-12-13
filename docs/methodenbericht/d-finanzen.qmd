@@ -1,0 +1,386 @@
+# D Finanzierung und Fonds {#sec-finanzen}
+
+Codestelle: `src/ahv_model/finance/`. Festlegungen: Entscheide [D-1 Einnahmen](../entscheidungen/D-1-einnahmen.md),
+[D-2 Fonds und Anlageergebnis](../entscheidungen/D-2-fonds-und-anlageergebnis.md),
+[D-3 Kennzahlen](../entscheidungen/D-3-kennzahlen.md) und
+[D-4 Abgleich mit dem BSV](../entscheidungen/D-4-abgleich-mit-dem-bsv.md).
+
+Der Abgleich mit den Finanzperspektiven des BSV (Bundesamt für Sozialversicherungen) ist **nicht erfüllt** (Abschnitt
+[Abgleich mit dem BSV](#sec-abgleich-bsv-finanzen)). Er hat drei Bedingungen: (a) eine Überleitung erklärt die
+Abweichung je Jahr, (b) ein Nachbau mit Annahmen innerhalb der Rundung des BSV hält alle Prüfschwellen, (c) die
+Rückrechnung 2016–2025 hält ±1 Prozent. Erfüllt ist (a), nicht erfüllt (b), teilweise erfüllt (c). Die Prüfungen,
+die Entscheid D-4.6 nennt (die Prüfung c1 am Code, die rollierende Rückrechnung, die Nachrechnung des Stichjahres
+2030 ohne Code), fanden keinen Fehler der Mechanik. Das Modell ist darum **mit ausgewiesener Abweichung abgenommen**
+([Entscheid D-4.6 (Abnahme mit ausgewiesener Abweichung)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6)); die
+Prüfschwellen bleiben. Der Fonds liegt 2040 rund {{< var longterm.fund_gap_bsv_2040 >}} Prozent einer Jahresausgabe
+über dem BSV (Schwelle: 5 Prozent; eine Jahresausgabe ist die Ausgabe des BSV im selben Jahr). Die Tabellen dieses Kapitels reichen bis 2040; die Projektion bis 2130 steht im
+Kapitel [Unsicherheit](f-unsicherheit.qmd) und trägt bei jeder Auswertung den Hinweis auf diese Abweichung
+([Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-7)). Die
+Alternativen nach 2040 stehen als Läufe im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen).
+
+Das Modul fasst die Beiträge von Modul B und die Ausgaben von Modul C zusammen, rechnet die übrigen Einnahmen, das
+Umlageergebnis, das Anlageergebnis und den Fonds. Das Umlageergebnis ist der Unterschied zwischen den Einnahmen ohne
+Kapitalertrag und den Ausgaben eines Jahres; es zeigt, ob Beiträge, Bundesbeitrag und Mehrwertsteuer die laufenden
+Renten decken. Laufende Preise sind die Beträge des jeweiligen Jahres; zu Preisen von 2025 sind dieselben Beträge
+durch den Preisindex geteilt, so dass ein Franken in jedem Jahr gleich viel kauft. Das Modul hat keinen
+Kalibrierungsfaktor (eine Zahl, die das Modell im Basisjahr auf die gebuchte Rechnung bringt): Bundesbeitrag,
+Mehrwertsteuer, übrige Einnahmen und Fonds starten mit ihrem gebuchten Wert 2025.
+
+{{< generated finance-results.md >}}
+
+## Bezeichnungen
+
+| Zeichen | Bedeutung |
+|---|---|
+| $t$, $t_0$ | Kalenderjahr; Basisjahr 2025 |
+| $t^{L}$, $t^{L}_{\text{übrige}}$ | erstes Jahr, in dem die Mehrwertsteuer, beziehungsweise die Spielbankenabgabe und die übrigen Einnahmen, mit den AHV-pflichtigen Einkommen wachsen (je 2041; 2131, ein Jahr nach dem letzten Rechenjahr, heisst: nie) |
+| $t^{\text{bis}}$ | letztes Jahr, in dem die Mehrwertsteuer erhoben wird (2130) |
+| $C(t)$, $L(t)$, $\kappa_C$ | Beiträge, AHV-pflichtige Einkommen und Kalibrierungsfaktor der Beiträge (Modul B) |
+| $\hat P^{\text{erw}}(t)$, $P^{\text{GG}}(t)$ | beitragspflichtige Erwerbspersonen der Wohnbevölkerung und ausländische Grenzgänger (Modul B) |
+| $A(t)$, $R^{\text{CH}}(t)$, $R^{\text{A}}(t)$ | Ausgaben; Altersrenten in der Schweiz und im Ausland (Modul C) |
+| $\alpha_{\text{Bund}}(t)$ | Anteil des Bundes an den Ausgaben (20,2 Prozent seit 2020) |
+| $p(t)$, $p^{D}$, $\beta^{\text{D}}(t)$ | Prozentpunkte des Normalsatzes für die AHV laut Gesetz (1 bis 2023, 1,4 seit 2024), Demografieprozent, Anteil der AHV am Demografieprozent |
+| $p^{\text{AHV}}(t)$ | Punkte, die der AHV zufallen (0,83 bis 2019, 1,0 von 2020 bis 2023, 1,4 seit 2024) |
+| $s^{\text{Q}}$, $\bar p(t)$, $\bar p^{D}(t)$ | Anteil einer Änderung der Punkte, der im ersten Jahr eingeht (0,75); Punkte und Demografieprozent, wie die Einnahmen des Jahres sie tragen |
+| $Y^{\text{P}}(t)$, $g^{\text{MWST}}(t)$, $\pi(t)$ | Ertrag eines Mehrwertsteuer-Prozentpunktes, reales Wachstum der Mehrwertsteuer, Teuerung |
+| $\vartheta^{\text{MWST}}$ | Trend des Verhältnisses des Ertrags eines Punktes zu den AHV-pflichtigen Einkommen ab $t^{L}$ (Anteil pro Jahr; Basisfall 0) |
+| $E(t)$, $U(t)$ | Einnahmen ohne Kapitalertrag, Umlageergebnis |
+| $\rho(t)$, $\rho^{\text{nom}}(t)$ | reale und nominale Rendite des Fonds |
+| $\Delta\rho(t)$, $\rho^{\text{nom}}_{-}(t)$ | Zuschlag auf die reale Rendite bei negativem Kapital (Basis 0); nominaler Zins auf negativem Kapital |
+| $K(t)$, $B(t)$, $F(t)$ | Anlageergebnis, Betriebsergebnis, Fonds am Jahresende |
+| $D^{\text{IV}}(t)$, $R^{\text{IV}}(t)$ | Schuld der IV bei der AHV am Ende des Jahres, Rückzahlung der IV im Jahr |
+| $Q$, $\iota$ | nicht angelegter Teil des Kapitals, Zins auf der Schuld der IV (nur in der alternativen Form des Anlageergebnisses) |
+| $\tilde F(t)$, $U^{\text{BSV}}(t)$ | Fonds des BSV, mit der Formel des Anlageergebnisses des Modells fortgeschrieben; Umlageergebnis des BSV (nur im Vergleich des Anlageergebnisses) |
+| $I_p(t)$ | Preisindex, 2025 = 1 (Modul B) |
+
+## Einnahmen
+
+$$
+E(t) = C(t) + E^{\text{Bund}}(t) + E^{\text{MWST}}(t) + E^{\text{Spiel}}(t) + E^{\text{übrige}}(t)
+$$ {#eq-einnahmen}
+
+**Bundesbeitrag** (Art. 103 AHVG; [Entscheid D-1.1 (Bundesbeitrag)](../entscheidungen/D-1-einnahmen.md#d-1-1)):
+$E^{\text{Bund}}(t) = \alpha_{\text{Bund}}(t)\, A(t)$. Im Basisjahr rechnet das Modell {{< var finance.federal_2025 >}}
+Mio. Franken, 20,2 Prozent seiner Ausgaben von {{< var finance.expenditure_2025 >}} Mio. Franken; das trifft die
+Betriebsrechnung 2025 auf 0,01 Mio. Franken. Codestelle: `finance/revenue.py`, `federal_contribution`.
+
+**Mehrwertsteuer** ([Entscheid D-1.2 (Mehrwertsteuer bis 2040)](../entscheidungen/D-1-einnahmen.md#d-1-2)). Eine
+amtliche Zahl für den Ertrag eines Mehrwertsteuerprozents gibt es nicht. Das Modell teilt den Ertrag der AHV im
+Basisjahr durch ihre Prozentpunkte und schreibt den Ertrag eines Punktes fort:
+
+$$
+p^{\text{AHV}}(t) = \beta^{\text{D}}(t)\, \bar p^{D}(t) + \bigl(\bar p(t) - \bar p^{D}(t)\bigr), \qquad
+E^{\text{MWST}}(t) = Y^{\text{P}}(t)\, p^{\text{AHV}}(t), \qquad Y^{\text{P}}(t_0) = E^{\text{MWST}}(t_0) / p^{\text{AHV}}(t_0)
+$$ {#eq-mwst}
+
+$$
+Y^{\text{P}}(t) = Y^{\text{P}}(t-1) \cdot \begin{cases}
+  \bigl(1 + g^{\text{MWST}}(t)\bigr)\bigl(1 + \pi(t)\bigr) & t < t^{L} \\
+  \bigl(L(t) / L(t-1)\bigr)\bigl(1 + \vartheta^{\text{MWST}}\bigr) & t \ge t^{L}
+\end{cases}
+$$ {#eq-mwst-grundlage}
+
+Die Punkte $p^{\text{AHV}}$, die der AHV zufallen, sind 0,83 bis 2019 (83 Prozent des Demografieprozents), 1,0 von 2020
+bis 2023 und 1,4 seit 2024; das Gesetz setzt $p$ = 1 bis 2023 und 1,4 seit 2024. 2025 ist der Ertrag eines Punktes
+{{< var finance.vat_2025 >}} / {{< var finance.vat_points_2025 >}} = {{< var finance.vat_yield_2025 >}} Mio. Franken.
+Bis 2040 ist $g^{\text{MWST}}$ die reale Entwicklung, die das BSV annimmt; in der Rückrechnung (2016–2025) das Wachstum
+des nominalen BIP des BFS, geteilt durch eins plus die Teuerung, so dass beide zusammen das nominale Wachstum ergeben.
+Ab dem Jahr $t^{L}$ = 2041 (Parameter `vat_income_link_year`) wächst die Grundlage mit den AHV-pflichtigen Einkommen
+(Annahme), dazu mit dem Trend $\vartheta^{\text{MWST}}$ ihres Verhältnisses zu diesen Einkommen (Parameter
+`vat_income_ratio_trend`, Annahme mit Regler). Im Basisfall ist er null, die Grundlage wächst also so schnell wie die
+Einkommen. Das BSV hält das Verhältnis im Referenzszenario bis 2040 fast fest
+({{< var longterm.vat_ratio_trend_basis >}} Prozent pro Jahr); 2015–2025 sank es um 0,21 Prozent pro Jahr. Der Lauf «MWST
+mit Trend 2015–2025» setzt diesen Trend nach 2040 fort
+([Entscheid D-1.5 (Mehrwertsteuer nach 2040)](../entscheidungen/D-1-einnahmen.md#d-1-5); Kapitel
+[Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-mwst-trend)). Das Jahr 2131 heisst «nie»: Dann wächst
+sie nach 2040 mit dem realen Wachstum `vat_real_growth_after_2040` (1,4 Prozent, der Wert des BSV für 2040) und der
+Teuerung. Codestelle: `finance/revenue.py`, `vat_points_for_ahv`, `vat_base_growth`.
+
+*Im ersten Jahr zu drei Vierteln*
+([Entscheid D-1.3 (Mehrwertsteuer im ersten Jahr einer Änderung)](../entscheidungen/D-1-einnahmen.md#d-1-3)). Die
+Steuer wird je Quartal abgerechnet und innert 60 Tagen nach dem Quartal bezahlt (Art. 35 Abs. 1 und Art. 86 Abs. 1
+MWSTG). Die Einnahmen eines Jahres sind darum die Steuer des vierten Quartals des Vorjahres und der ersten drei
+Quartale des Jahres. Eine Änderung der Punkte erreicht die Einnahmen im ersten Jahr mit dem Anteil $s^{\text{Q}}$ =
+0,75 (Parameter `vat_first_year_share`, Annahme, nicht am BSV geeicht, das heisst nicht so gewählt, dass er die
+Zahlen des BSV trifft):
+
+$$
+\bar p(t) = s^{\text{Q}}\, p(t) + (1 - s^{\text{Q}})\, p(t-1)
+$$ {#eq-mwst-quartal}
+
+und ebenso für $\bar p^{D}$. Im Basisjahr gilt $\bar p = p$, weil der Startwert, die gebuchte Mehrwertsteuer 2025,
+die Wirkung früherer Änderungen schon enthält. Der Anteil
+$\beta^{\text{D}}$ des Demografieprozents teilt die Einnahmen des Jahres und wirkt ohne Verzögerung (Entscheid D-1.3).
+In der Rückrechnung steigen die Punkte 2024 von 1,0 auf 1,4; in den Einnahmen dieses Jahres gehen 1,3 Punkte ein.
+Codestelle: `finance/revenue.py`, `points_received`.
+
+*Befristung bis Ende 2035* ([Entscheid D-1.4 (Mehrwertsteuer nach 2035)](../entscheidungen/D-1-einnahmen.md#d-1-4)).
+Die Befugnis, die Mehrwertsteuer zu erheben, ist in der Verfassung bis Ende 2035 befristet (Art. 196 Ziff. 14 Abs. 1
+BV). Sie wurde bisher jedes Mal verlängert, und das BSV rechnet seine Tabellen über 2035 hinaus. Der Basisfall nimmt
+darum an, dass sie verlängert wird: $t^{\text{bis}}$ = 2130 (Parameter `vat_levied_until`, Annahme). Nach dem letzten
+Jahr sind die Punkte null; im ersten Jahr danach geht über $\bar p$ noch das vierte Quartal des letzten Jahres ein.
+Die Wirkung eines Wegfalls steht als Lauf im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen).
+Codestelle: `finance/revenue.py`, `levied`.
+
+**Spielbankenabgabe und übrige Einnahmen** (Regress;
+[Entscheid D-1.6 (Übrige Einnahmen)](../entscheidungen/D-1-einnahmen.md#d-1-6)): nominal fest auf dem Wert des
+Basisjahres, wie das BSV ab 2027 rechnet; ab $t^{L}_{\text{übrige}}$ = 2041 (Parameter
+`other_revenue_income_link_year`, 2131 heisst «nie») wachsen sie mit den AHV-pflichtigen Einkommen:
+
+$$
+E^{\text{Spiel}}(t) = E^{\text{Spiel}}(t-1) \cdot \begin{cases} 1 & t < t^{L}_{\text{übrige}} \\
+  L(t) / L(t-1) & t \ge t^{L}_{\text{übrige}} \end{cases}
+$$ {#eq-uebrige}
+
+und ebenso $E^{\text{übrige}}$. Codestelle: `finance/revenue.py`, `fixed_then_with_income`.
+
+## Rechnung und Fonds
+
+$$
+U(t) = E(t) - A(t)
+$$ {#eq-umlageergebnis}
+
+$$
+\rho^{\text{nom}}(t) = \bigl(1 + \rho(t)\bigr)\bigl(1 + \pi(t)\bigr) - 1, \qquad
+K(t) = \rho^{\text{nom}}(t)\,\Bigl(F(t-1) - D^{\text{IV}}(t-1) + \tfrac12\, U(t)\Bigr)
+$$ {#eq-anlageergebnis}
+
+Das Gesetz sieht keinen negativen Fonds vor: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe
+sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`). Das Modell rechnet trotzdem weiter; ein negativer Fonds zeigt, wie gross
+die Lücke ohne Reformen wäre. Ist das Kapital, das Ertrag bringt ($X(t)$ unten), negativ, ist der Fonds verschuldet
+und zahlt Zins. Der reale Zins auf der Schuld ist die reale Rendite plus ein
+Zuschlag $\Delta\rho(t)$ (Parameter `fund_real_return_spread_when_negative`, Basis 0: die Schuld kostet so viel, wie das
+Vermögen bringt; [Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5);
+Codestelle `src/ahv_model/finance/fund.py`, Funktion `investment_result`):
+
+$$
+K(t) = \rho^{\text{nom}}_{-}(t)\,X(t) \quad \text{falls } X(t) = F(t-1) - D^{\text{IV}}(t-1) + \tfrac12\, U(t) < 0,
+\qquad \rho^{\text{nom}}_{-}(t) = \bigl(1 + \rho(t) + \Delta\rho(t)\bigr)\bigl(1 + \pi(t)\bigr) - 1
+$$ {#eq-anlageergebnis-negativ}
+
+$$
+B(t) = U(t) + K(t), \qquad F(t) = F(t-1) + B(t)
+$$ {#eq-fonds}
+
+$$
+D^{\text{IV}}(t) = \max\bigl(D^{\text{IV}}(t-1) - R^{\text{IV}}(t),\, 0\bigr)
+$$ {#eq-iv-schuld}
+
+Das Basisjahr hält den Fonds der Rechnung ({{< var finance.fund_2025 >}} Mio. Franken Ende 2025); Anlage- und
+Betriebsergebnis beginnen im ersten Projektionsjahr. Codestelle: `finance/fund.py`, `carry_fund_forward`.
+
+**Schuld der IV** ([Entscheid D-2.2 (Schuld der IV)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-2)). Die
+Schuld der IV bei der AHV startet mit {{< var finance.iv_debt_2025 >}} Mio. Franken (Bilanz 2025, seit Ende 2017
+unverändert) und sinkt um die Rückzahlung $R^{\text{IV}}(t)$ der IV, höchstens bis null (Gleichung @eq-iv-schuld). Der
+Parameter `iv_debt_repayment` ist im Basisfall null, die Schuld bleibt nominal fest wie beim BSV bis 2040 (Annahme).
+Eine Rückzahlung lässt den Fonds gleich, aber aus dem Darlehen wird angelegtes Kapital, das eine Rendite bringt. Das
+Anlageergebnis eines Jahres rechnet mit der Schuld am Ende des Vorjahres, $D^{\text{IV}}(t-1)$. Codestelle:
+`finance/fund.py`, `iv_debt_path`.
+
+**Buchhaltungsprüfung.** Bei jedem Lauf prüft das Modell aus unabhängigen Summen, dass sich der Fonds um die
+Einnahmen minus die Ausgaben plus das Anlageergebnis ändert:
+
+$$
+F(t) - F(t-1) = \sum_i E_i(t) - \sum_j A_j(t) + K(t)
+$$ {#eq-buchhaltung}
+
+Die Einnahmeposten $E_i$ sind Beiträge, Bundesbeitrag, Mehrwertsteuer, Spielbankenabgabe und übrige Einnahmen, die
+Ausgabeposten $A_j$ ordentliche Renten, 13. Altersrente, Hilflosenentschädigungen und übrige Ausgaben. Die Summen
+laufen über die Spalten der fertigen Jahrestabelle, nicht über die Summen, die Modul D selbst fortschreibt; ein Posten,
+der in einer Summe fehlt oder doppelt zählt, fällt so auf. Ein Wert, der keine Zahl oder unendlich ist, lässt die
+Prüfung scheitern (Validierung, Stufe 2). Codestelle: `finance/fund.py`, `check_accounts`.
+
+**Anlageergebnis wie das BSV**
+([Entscheid D-2.3 (Anlageergebnis)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-3)). Die Rendite fällt auf
+das Kapital ohne die Schuld der IV an und auf das halbe Umlageergebnis des Jahres, weil Einnahmen und Ausgaben über das
+Jahr fliessen. Die Schuld der IV trägt keinen eigenen Zins. Diese Formel trifft die Tabellen des BSV ungefähr, ohne
+freien Parameter. Auf die Zahlen des BSV angewandt, liegt sie 2026–2035 in allen drei Szenarien bis rund 40 Mio.
+Franken pro Jahr neben seinem Anlageergebnis (grösster Rest je Szenario in der Tabelle unten) und damit ausserhalb der Rundung
+auf 1 Mio. Franken; am grössten ist der Rest in den ersten drei Jahren. Über die Umlageergebnisse
+des BSV fortgeschrieben, ab seinem Fonds 2025 und mit der festen Schuld der IV,
+
+$$
+\tilde F(t) = \tilde F(t-1) + U^{\text{BSV}}(t)
+  + \rho^{\text{nom}}(t)\,\Bigl(\tilde F(t-1) - D^{\text{IV}} + \tfrac12\, U^{\text{BSV}}(t)\Bigr),
+$$ {#eq-anlageergebnis-auf-bsv}
+
+liegt $\tilde F(2040)$ um {{< var finance.investment_fund_2040_base >}} Mio. Franken
+(Referenz), {{< var finance.investment_fund_2040_low >}} Mio. Franken (tief) und
+{{< var finance.investment_fund_2040_high >}} Mio. Franken (hoch) neben dem Fonds des BSV (Formel minus BSV; weniger
+als ein Prozent einer Jahresausgabe; Codestelle
+`src/ahv_model/finance_comparison.py`, `investment_formula_fund_gap`). 2036–2040 rundet das BSV auf 100 Mio. Franken;
+die Formel liegt dort in den meisten Jahren innerhalb dieser Rundung, sonst knapp daneben. Im Szenario «tief» wird
+das Anlageergebnis negativ, sobald das Kapital ohne IV-Schuld unter null fällt; auch das bildet die Formel ab. Die
+Lesehilfe des BSV nennt neben der realen Rendite von 2 Prozent einen Zins von 2,1 Prozent auf der Schuld der IV.
+Schriebe man diesen Zins zusätzlich gut (2,1 Prozent von {{< var finance.iv_debt_2025 >}} Mio. Franken, rund 0,2 Mrd.
+Franken pro Jahr), läge das Anlageergebnis um so viel über dem des BSV; seine Tabellen enthalten ihn also nicht. Die Wirkung dieser Alternative steht im Kapitel
+[Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen).
+
+**Eine Form mit zwei freien Parametern** trifft die Tabellen besser, wird aber nicht übernommen (Entscheid D-2.3). Sie
+nimmt an, dass ein Teil $Q$ des Kapitals nicht angelegt ist, und rechnet einen Zins $\iota$ auf der Schuld der IV:
+
+$$
+K(t) = \rho^{\text{nom}}(t)\,\Bigl(F(t-1) - D^{\text{IV}}(t-1) - Q + \tfrac12\, U(t)\Bigr) + \iota\, D^{\text{IV}}(t-1)
+$$ {#eq-anlageergebnis-alternative}
+
+$Q$ und $\iota$ sind je Szenario an den Tabellen des BSV 2026–2035 nach der Methode der kleinsten Quadrate geschätzt.
+Der grösste Rest wird damit in jedem Szenario deutlich kleiner (Tabelle). $Q$ und $\iota$ schwanken aber zwischen den
+Szenarien. Zwei freie Parameter, die an den Tabellen des BSV geschätzt sind, wären eine Eichung auf die Projektion
+([Entscheid D-4.3 (Basisfall mit den veröffentlichten Annahmen)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-3));
+das Modell bleibt darum bei der Formel ohne freien Parameter. Codestelle: `src/ahv_model/finance_comparison.py`,
+`investment_formula_alternative`.
+
+{{< generated finance-investment-alternative.md >}}
+
+**Abgrenzung des Fonds** ([Entscheid D-2.1 (Fonds und Schuld der IV)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-1)).
+$F$ ist der AHV-Fonds, wie ihn die Finanzperspektiven des BSV in der Spalte «Kapital» ausweisen: das Kapital der AHV
+einschliesslich ihrer Forderung gegenüber der IV. Die Schuld der IV wird getrennt geführt, wie in der Spalte «Kapital
+ohne IV-Schuld». IV und EO haben eigene Fonds und gehören nicht dazu.
+
+**Konstante Preise** ([Entscheid Q-3.1 (Referenzwerte und Preisbasis)](../entscheidungen/Q-3-referenzwerte.md#q-3-1)).
+Das BSV entwertet das Kapital des Vorjahres um die Teuerung,
+$F^{\text{real}}(t) = F^{\text{real}}(t-1)/(1+\pi(t)) + B^{\text{real}}(t)$ (Lesehilfe, Kommentar 13). Das ist
+dasselbe, wie jeden Betrag durch den Preisindex zu teilen: $\text{Betrag}^{\text{real}}(t) = \text{Betrag}(t) / I_p(t)$
+mit $I_p(2025) = 1$. So verhalten sich auch die Tabellen des BSV vom 2.7.2026 zueinander: Das Verhältnis der laufenden
+zu den konstanten Preisen ist der Preisindex aus der Teuerung des BSV.
+
+## Kennzahlen
+
+Die Kennzahlen legt [Entscheid D-3.1 (Kennzahlen)](../entscheidungen/D-3-kennzahlen.md#d-3-1) fest.
+
+| Kennzahl | Formel | Codestelle |
+|---|---|---|
+| Fonds in Prozent der Ausgaben | $100\, F(t) / A(t)$; gesetzliche Richtgrösse in der Regel 100 Prozent | `finance/indicators.py`, `fund_ratio` |
+| Umlageergebnis in Prozent der Ausgaben | $100\, U(t) / A(t)$ | `pay_as_you_go_share` |
+| Erwerbstätige je Altersrente | $\bigl(\hat P^{\text{erw}}(t) + P^{\text{GG}}(t)\bigr) / \bigl(R^{\text{CH}}(t) + R^{\text{A}}(t)\bigr)$: beitragspflichtige Erwerbspersonen der Wohnbevölkerung und Grenzgänger (Modul B) je Altersrente in der Schweiz und im Ausland (Modul C) | `workers_per_pensioner` |
+| Altersquotient | $100\, P_{65+}(t) / P_{20\text{–}64}(t)$, wie beim BFS | `old_age_dependency_ratio` |
+| Nötige zusätzliche Lohnprozente | $\Delta\tau(t) = -100\, U(t) / \bigl(\kappa_C\, L(t)\bigr)$, in Prozentpunkten des Beitragssatzes | `required_contribution_points` |
+| Nötige zusätzliche MWST-Prozente | $\Delta p(t) = -U(t) / Y^{\text{P}}(t)$ | `required_vat_points` |
+
+Die Lohnprozente rechnen mit dem Kalibrierungsfaktor der Beiträge, weil ein zusätzliches Lohnprozent so viel bringt
+wie die heutigen Beiträge je Prozent: Die Beiträge 2025 liegen 0,5 Prozent unter 8,7 Prozent der AHV-pflichtigen
+Einkommen (Kapitel [Erwerb](b-erwerb.qmd)). Wegen $\kappa_C L = C / \tau$ hängen die Lohnprozente nur von den Beiträgen
+des jeweiligen Jahres und vom Beitragssatz ab, nicht davon, welches AHV-pflichtige Einkommen 2025 gilt. Beide
+Kennzahlen sind positiv, wenn Geld fehlt. Die Spalten des BSV «Umlageergebnis in MWST-Punkten» und «… in Prozent der
+AHV-Lohnsumme» sind bei einem Defizit negativ; die MWST-Prozente sind dieselbe Grösse wie die erste dieser Spalten, mit
+umgekehrtem Vorzeichen. Die Wirkung auf das Budget eines Medianhaushalts rechnet das Modell nicht; sie gehört zu den
+Reformmodulen (Entscheid D-3.1).
+
+Der **Altersquotient** gibt den Indikator des BFS genau wieder, wenn man ihn auf die Bevölkerung des BFS anwendet. Die
+Werte des Modells weichen nur ab, weil die Bevölkerung von Modul A abweicht: Gegenüber dem Referenzszenario des BFS
+liegt er 2026–2055 mit beiden Startbeständen weniger als ein halbes Prozent daneben.
+
+## Annahmen
+
+{{< generated finance-assumptions.md >}}
+
+Die Wirkung der Annahmen nach 2040 (Mehrwertsteuer, übrige Einnahmen, Rendite) und eines Wegfalls der Mehrwertsteuer
+nach 2035 zeigt das Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen).
+
+## Abgleich mit dem BSV {#sec-abgleich-bsv-finanzen}
+
+Verglichen wird mit den Finanzperspektiven vom 2.7.2026, geltende Ordnung, Referenzszenario, zu laufenden Preisen und
+zu Preisen 2025, mit den Prüfschwellen von
+[Entscheid D-4.1 (Prüfschwellen gegen die Finanzperspektiven)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1).
+Das Modell startet dafür mit dem Bestand des BFS-Referenzszenarios Ende 2025, weil das BSV mit diesem Szenario rechnet
+([Entscheid D-4.2 (Startbestand für den Abgleich mit dem BSV)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-2));
+der Lauf mit dem beobachteten Bestand steht daneben.
+
+{{< generated finance-bsv.md >}}
+
+**Überleitung des Fonds** ([Entscheid D-4.4 (Überleitung je Jahr)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-4)).
+Fonds des Modells und des BSV folgen derselben Gleichung. Die Lücke eines Jahres (Modell minus BSV) setzt sich darum
+so zusammen:
+
+- die Lücken bei Beiträgen, Bundesbeitrag, Mehrwertsteuer, übrigen Einnahmen und Ausgaben,
+- der Zins auf der Lücke der Vorjahre,
+- der Rest des Anlageergebnisses (die Formel des Modells auf den Zahlen des BSV minus sein Anlageergebnis),
+- die Rundung der Tabellen des BSV.
+
+Die Summen der Teile seit 2026 ergeben die Lücke des Fonds selbst; die Lücke des Jahres 2025 (das BSV rundet seinen Fonds) steht in der
+Zeile «Rundung des BSV». Codestelle: `src/ahv_model/finance_comparison.py`, `explain_fund_gap_with_bsv`.
+
+{{< generated finance-fund-gap.md >}}
+
+**Überleitung nach Ursachen** (Entscheid D-4.4). Die Lücke der Beiträge ist aufgeteilt in das Erwerbsvolumen gegen die
+Annahme des BSV zu den Vollzeitäquivalenten, die «nicht veröffentlichte Bauweise oder Annahmen des BSV» (seine eigenen
+Annahmen ergeben mehr Beiträge, als es ausweist; Kapitel [Erwerb](b-erwerb.qmd)) und den Rest; die Lücke der Ausgaben
+in die 13. Altersrente, deren Kosten das BSV ausweist, und in Ausgaben, die «von keiner Annahme erklärt» sind. Das
+BSV schreibt, sein neues Modell hebe die Renten kurz- und mittelfristig und gleiche das bis 2040 aus; ob das die
+Lücke erklärt, ist eine Vermutung. Das BSV veröffentlicht die Ausgaben nur als Total und als 13. Altersrente; feiner
+lässt sich die Lücke der Ausgaben nicht teilen. Die Tabelle zeigt alle Jahre 2026–2040 und, in der
+vorletzten Spalte, den Unterschied des Startbestandes: die Lücke mit dem beobachteten Bestand Ende 2025 minus jene mit
+dem Bestand des BFS-Szenarios. Codestelle: `explain_fund_gap_by_cause`.
+
+{{< generated finance-fund-gap-causes.md >}}
+
+Die beiden Zeilen «nicht veröffentlichte Bauweise oder Annahmen des BSV» und «von keiner Annahme erklärt» bleiben
+Streitpunkte (Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-abnahme)). Sie sind kein Fehler der
+Mechanik, den die Rückrechnung zeigt (Kapitel [Validierung](validierung.qmd#sec-rueckrechnung)).
+
+**BSV-Nachbau** ([Entscheid D-4.5 (BSV-Nachbau)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-5)). Verschoben
+werden Teuerung, reales Lohnwachstum, Strukturfaktor der Männer und der Frauen, reales Wachstum der Mehrwertsteuer und
+reale Rendite, jede um einen festen Betrag von −0,05, 0 oder +0,05 Prozentpunkten (innerhalb der Rundung des BSV auf
+0,1 Prozentpunkte). Gerechnet wird jede Kombination, 3⁶ = 729 Läufe. Eine Kombination hält, wenn alle Schwellen
+2026–2040 halten: Ausgaben, Einnahmen ohne Kapitalertrag, Umlageergebnis und Fonds zu laufenden Preisen und zu Preisen
+von 2025 sowie die Beiträge zu Preisen von 2025. Unter den Kombinationen, die halten, gälte jene mit der kleinsten
+grössten Verschiebung. **Keine Kombination hält alle Schwellen.** Im besten Versuch (alle sechs Annahmen −0,05
+Prozentpunkte) liegt der Fonds beim {{< var finance.reconstruction_fund_current >}}-Fachen seiner Schwelle zu laufenden
+Preisen und beim {{< var finance.reconstruction_fund_2025 >}}-Fachen zu Preisen von 2025, die Ausgaben zu laufenden
+Preisen ebenfalls über ihrer Schwelle. Das Vielfache (die Auslastung) ist die grösste Abweichung der Jahre 2026–2040
+geteilt durch die Schwelle; über 1 heisst, die Schwelle ist in mindestens einem Jahr überschritten. Welche weiteren
+Grössen ihre Schwelle in welcher Preisbasis überschreiten, zeigt die Tabelle der fünf besten Kombinationen.
+Bedingung (b) von Entscheid D-4.6 ist nicht erfüllt. Eine feinere Suche auf 0,01 Prozentpunkte wäre nur nötig, wenn
+eine Kombination hielte (Entscheid D-4.5). Codestelle:
+`src/ahv_model/bsv_reconstruction.py`.
+
+{{< generated finance-reconstruction.md >}}
+
+**Mehrwertsteuer: Test an der Variante des BSV** (Entscheid D-1.3). Die Variante «Finanzierung der 13. Altersrente»
+des BSV erhöht die Mehrwertsteuer für die AHV ab 2028. Keine Quelle nennt die Erhöhung in Punkten; der Test nimmt ihre
+Grösse aus den Jahren voller Wirkung, die das BSV auf 1 Mio. Franken rundet (2029–2035), und prüft den Verlauf, nicht
+die Höhe: Der Anteil der Erhöhung an der Mehrwertsteuer ohne Erhöhung muss in jedem Jahr voller Wirkung beim Modell und
+beim BSV innerhalb der Rundung des BSV gleich sein. Das gilt in allen zwölf Jahren voller Wirkung 2029–2040. In den
+Jahren 2029–2035, aus denen die Grösse stammt, prüft der Test nur, dass der Anteil gleich bleibt; ab 2036 rundet das
+BSV auf 100 Mio. Franken, der Test ist dort weniger scharf (Spalte «Rundung des BSV» der Tabelle). Die Erhöhung haben
+Volk und Stände am 29.11.2026 abgelehnt (`edi_abstimmung_2026_11_29`); die Variante dient hier nur als Test des
+Verlaufs. Im ersten
+Jahr (2028) erreicht die Erhöhung im Modell 75 Prozent ihrer vollen Wirkung (die Annahme $s^{\text{Q}}$), beim BSV 79
+Prozent; das erste Jahr hat keine Schwelle, weil $s^{\text{Q}}$ nicht am BSV geeicht ist. Codestelle:
+`src/ahv_model/finance_comparison.py`, `vat_variant_check`.
+
+{{< generated finance-vat-variant.md >}}
+
+## Treiber des Umlageergebnisses 2030–2040
+
+Die Tabelle zerlegt die Veränderung des Umlageergebnisses von 2030 bis 2040 in Franken zu Preisen von 2025: auf der
+Seite der Ausgaben in die Zahl der Altersrenten und die Ausgaben je Altersrente, auf der Seite der Einnahmen in
+Beiträge, Bundesbeitrag, Mehrwertsteuer und übrige Einnahmen. Die Ausgaben je Altersrente enthalten alle Ausgaben, also
+auch Hinterlassenenrenten, Hilflosenentschädigungen und übrige Ausgaben, nicht nur die Höhe der Altersrenten. Die
+Veränderung der Ausgaben wird so aufgeteilt, dass nichts übrig bleibt: Die Änderung der Zahl der Altersrenten zählt
+mit den mittleren Ausgaben je Rente der beiden Jahre, die Änderung der Ausgaben je Rente mit der mittleren Zahl der
+Renten. Codestelle:
+`src/ahv_model/finance/drivers.py`, `drivers_of_result`.
+
+{{< generated finance-drivers.md >}}
+
+Für 2040–2130 zerlegt das Kapitel [Unsicherheit](f-unsicherheit.qmd) das Umlageergebnis anders: in Prozent der
+Ausgaben und nach Faktoren wie Erwerbstätige je Rente, Strukturfaktor und Mischindex
+([Entscheid L-3.3 (Zerlegung des Umlageergebnisses)](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-3);
+Funktion `drivers_of_share`). Die beiden Zerlegungen beantworten verschiedene Fragen und zeigen darum verschiedene
+Zahlen: Hier geht es darum, welcher Posten bis 2040 wie viele Franken bewegt, wie in den Tabellen des BSV. Über 90 Jahre
+wären Franken auch zu Preisen von 2025 kaum zu vergleichen, weil Löhne und Renten real wachsen; dort zählt, welcher
+Faktor das Verhältnis von Einnahmen zu Ausgaben verschiebt.
+
+## Vereinfachungen
+
+| Vereinfachung | Begründung | Grössenordnung |
+|---|---|---|
+| Schuld der IV im Basisfall nominal fest (Rückzahlung `iv_debt_repayment` = 0), ohne eigenen Zins | So rechnet das BSV; die Lesehilfe nennt 2,1 Prozent Zins (Entscheide D-2.2 und D-2.3) | mit Zins rund 0,2 Mrd. Franken mehr Anlageergebnis pro Jahr (Kapitel «Unklarheiten») |
+| Mehrwertsteuer nach 2035 weiter erhoben (`vat_levied_until` = 2130) | Die Befugnis ist bis Ende 2035 befristet (Art. 196 Ziff. 14 Abs. 1 BV); sie wurde bisher jedes Mal verlängert, und das BSV rechnet über 2035 hinaus (Entscheid D-1.4) | Ohne Verlängerung läge der Fonds 2040 bei {{< var finance.vat_lapse_fund_2040 >}} statt {{< var finance.fund_ratio_2040 >}} Prozent einer Jahresausgabe (Kapitel «Unklarheiten») |
+| Änderung der Mehrwertsteuer im ersten Jahr zu drei Vierteln (`vat_first_year_share`) | Abrechnung je Quartal, Zahlung innert 60 Tagen (Art. 35 Abs. 1 und Art. 86 Abs. 1 MWSTG); nicht am BSV geeicht (Entscheid D-1.3) | In der Variante des BSV 2028: Modell 75, BSV 79 Prozent der vollen Wirkung (Tabelle im Abschnitt «Abgleich mit dem BSV») |
+| Übrige Einnahmen bis 2040 nominal fest | So rechnet das BSV ab 2027 (Entscheid D-1.6) | 2026 6,6 Mio. Franken (BSV 363, Modell 356,4), 2027–2035 16 Mio. (BSV 372) unter dem BSV; 2036–2040 weist das BSV 400 aus, auf 100 Mio. Franken gerundet (44 Mio. Abstand, innerhalb der Rundung; bleibt das BSV bei 372, sind es weiter 16 Mio.) |
+| Mehrwertsteuer nach 2040 wächst mit den AHV-pflichtigen Einkommen, Trend des Verhältnisses im Basisfall null (`vat_income_ratio_trend`) | Das BSV hält das Verhältnis im Referenzszenario bis 2040 fast fest; ein Trend über 90 Jahre wäre eine eigene Annahme (Entscheid D-1.5) | Lauf «MWST mit Trend 2015–2025»: Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-mwst-trend) |
+| Rendite jedes Jahr gleich | langfristige Annahme des BSV (Entscheid D-2.3) | Schwankungen der Märkte sind nicht abgebildet |
+| Anlageergebnis der Formel trifft die Tabellen des BSV ungefähr | Die Formel hat keinen freien Parameter; eine Form mit zwei freien Parametern trifft besser, wäre aber eine Eichung auf die Projektion (Abschnitt «Anlageergebnis wie das BSV»; Entscheid D-2.3) | 2026–2035 bis rund 40 Mio. Franken pro Jahr neben dem BSV (Tabelle der alternativen Form); Fonds 2040 bei den Zahlen des BSV um {{< var finance.investment_fund_2040_base >}} (Referenz), {{< var finance.investment_fund_2040_low >}} (tief) und {{< var finance.investment_fund_2040_high >}} Mio. Franken (hoch) |
+| Reales Wachstum der Mehrwertsteuer auf 0,1 Prozentpunkt gerundet | Das BSV veröffentlicht die Annahme auf eine Dezimale (`vat_real_growth`); aus seinen Beträgen folgen etwas andere Sätze; das Modell nimmt die veröffentlichte Zahl (Entscheide D-4.3 und D-4.5) | 2026–2035 bis gut 0,1 Prozent der Mehrwertsteuer neben dem BSV, ab 2036 innerhalb der Rundung des BSV (Tabelle «Modell ohne Kalibrierungsfaktoren», Kapitel [Validierung](validierung.qmd#sec-kalibrierung)) |

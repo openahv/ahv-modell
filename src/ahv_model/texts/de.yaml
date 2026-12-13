@@ -6,6 +6,25 @@
 # nicht hier, sondern im Feld «label» von parameters/base.yaml. Eine weitere Sprache ist eine weitere Datei
 # mit denselben Schlüsseln (src/ahv_model/texts/<sprache>.yaml).
 
+# --- Hinweise, die jede Auswertung trägt ---------------------------------------------------------------
+# Gutschriften: Kurzform nach Entscheid C-3.4. Hinweis nach dem letzten Jahr des Abgleichs mit dem BSV
+# (Entscheid D-4.7), in drei Zeilen. Kurz ist die erste (note_after_bsv); lang sind alle drei, mit der Lücke
+# des Fonds und den Ursachen (finance_comparison.note_after_bsv_comparison()).
+credits_note: "Erziehungs- und Betreuungsgutschriften: im Rentenniveau 2025 enthalten, nicht eigens gerechnet."
+note_after_bsv: "Werte nach {year}: Der Abgleich mit dem BSV ist nicht erfüllt; das Modell ist mit ausgewiesener Abweichung abgenommen. Siehe Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040)."
+note_after_bsv_gap: "Fonds {year} im Referenzszenario (für alle Szenarien massgebend, weil das BSV nur dieses abgleicht): {gap} Prozent einer Jahresausgabe gegenüber dem BSV (Start mit dem Bestand des BFS-Referenzszenarios)."
+note_after_bsv_causes: "Ursachen laut Überleitung, in Prozent einer Jahresausgabe: {causes}."
+
+# --- Ursachen der Lücke des Fonds gegen das BSV (Überleitung nach Entscheid D-4.4) ------------------------
+cause_contributions_volume: "Beiträge: Erwerbsvolumen des Modells gegen die Vollzeitäquivalente (VZÄ) des BSV"
+cause_contributions_bsv: "Beiträge: nicht veröffentlichte Bauweise oder Annahmen des BSV (seine Annahmen ergeben mehr Beiträge, als es ausweist)"
+cause_contributions_other: "Beiträge: Start 2025 und Rechnung je Geschlecht (Rest)"
+cause_thirteenth_pension: "Ausgaben: 13. Altersrente"
+cause_expenditure_other: "Ausgaben: übrige, von keiner Annahme erklärt"
+cause_federal_contribution: "Bundesbeitrag (folgt den Ausgaben)"
+cause_vat_and_other: "Mehrwertsteuer und übrige Einnahmen"
+cause_interest_and_rest: "Zins auf der Lücke, Rest des Anlageergebnisses, Rundung des BSV"
+
 # --- Gemeinsame Bezeichnungen ----------------------------------------------------------------------------
 scenario_short_low: "Tief"
 scenario_short_base: "Basis"
@@ -18,10 +37,17 @@ key_fund_ratio: "Fonds in Prozent der Ausgaben"
 
 # --- Befehlszeile: Hilfetexte von «ahv» ------------------------------------------------------------------
 cli_description: "OpenAHV-Modell"
+cli_help_run: "Module A bis D rechnen und Resultate zeigen"
+cli_help_scenario: "base, low, high oder Pfad zu einer Szenariodatei (Standard: base)"
+cli_help_csv: "Jahrestabelle aller Module zusätzlich als CSV speichern"
+cli_help_every: "nur jedes n-te Jahr zeigen"
 cli_help_check: "Quellen mit Originaldateien, Entscheidkatalog, Parameter, Szenarien, Toleranzen und Referenzwerte prüfen; Basis, Tief, Hoch, Szenariodateien (ohne vergangenheit_*) und Bandbreiten einmal rechnen"
 cli_help_update_data: "alle Quellen neu holen und vergleichen"
 cli_help_apply: "neue Dateien speichern und sources.yaml nachführen"
 cli_help_only: "nur diese Quellen-IDs"
+cli_help_compare: "Schlüsselgrössen zweier Stände vergleichen (scripts/key_results.py)"
+cli_help_compare_before: "CSV des Hauptzweigs"
+cli_help_compare_after: "CSV des Pull Requests"
 compare_title: "Schlüsselgrössen: Pull Request gegen main"
 compare_changed: "{changed} von {total} Werten haben sich verschoben."
 compare_header: "| Szenario | Grösse | Jahr | main | Pull Request | Differenz | relativ |"
@@ -36,6 +62,12 @@ compare_columns_missing: "{file}: Spalten fehlen: {columns}"
 
 # --- Befehlszeile: Ausgaben ------------------------------------------------------------------------------
 cli_error: "FEHLER  {message}"
+run_module_a: "Modul A (Demografie): ständige Wohnbevölkerung am 31. Dezember und Bewegungen"
+run_official_until: "Amtliche Annahmen bis {year}; die Jahre danach sind eine eigene Fortschreibung (Entscheid L-1.5)."
+run_module_c: "Modul C (Leistungen): Minimalrente in Franken, Ausgaben in Mio. Franken"
+run_module_d: "Modul D (Finanzierung und Fonds): Mio. Franken, Fonds in Prozent der Ausgaben"
+run_csv_saved: "Alle Spalten der Module A bis D gespeichert: {file}"
+scenario_file_missing: "Szenariodatei nicht gefunden: {file}"
 check_sources_ok: "ok  Quellen: {count} Einträge"
 check_files_problems: "Originaldateien:\n{problems}"
 check_files_ok: "ok  Originaldateien und Prüfsummen: {count} Quellen mit Datei"
@@ -46,7 +78,17 @@ check_parameters_ok: "ok  Parameter: {file} ({count})"
 check_tables_ok: "ok  Tabellen: {files} Dateien, {values} Werte"
 check_open_ended: "Hinweis  Amtliche Parameter ohne Fortsetzung nach ihrem Horizont: {names}"
 check_open_ended_item: "{parameter} (bis {horizon})"
+check_scenario_ok: "ok  Szenario: {file}"
+check_run_failed: "{name}: Lauf bricht ab: {message}"
+check_runs_ok: "ok  Läufe: {count} Parametersätze gerechnet (Basis, Tief, Hoch, Szenariodateien ohne vergangenheit_*, Bandbreiten)"
+check_tolerances_problems: "Toleranzen:\n{problems}"
+check_tolerances_ok: "ok  Toleranzen: {count}"
 check_reference_problems: "Referenzwerte:\n{problems}"
 check_reference_ok: "ok  Referenzwerte: {files} Dateien, {values} Werte"
 update_saved: "{count} Quellen gespeichert. Änderungen mit «git diff» prüfen."
 update_dry_run: "Probelauf: nichts gespeichert. Mit «--apply» übernehmen."
+
+# --- Methodenbericht: Finanzen und Validierung (docs_finance) ------------------------------------------
+reconstruction_finer_grid_needed: "Eine Kombination hält die Schwellen auf dem Raster ±0,05: die Verfeinerung auf 0,01 Prozentpunkte nach Entscheid D-4.5 ist zu bauen."
+
+# Prüfung an der Vergangenheit (docs_hindcast.py, Befehl «ahv vergangenheit»)

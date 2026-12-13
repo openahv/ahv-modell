@@ -1,0 +1,161 @@
+# Toleranzen für den Abgleich mit den offiziellen Projektionen (Validierung, Stufe 4).
+#
+# Jede Toleranz nennt den Entscheid des Katalogs, der sie festlegt (decision, Kürzel wie «D-4.1»), und das
+# Datum (decided).
+# Ändern nur über einen neuen Entscheid. Validierungscode und Methodenbericht lesen diese Datei.
+#
+# Die Toleranzen sind vorab festgelegte Prüfschwellen, keine Abnahmegrenzen (Entscheide V-1.1 und V-1.2).
+# Überschreitet das Modell eine Schwelle im Abgleich mit dem BSV, ist der Abgleich trotzdem erfüllt, wenn
+# (a) eine Überleitung je Jahr die Abweichung mit Restzeile erklärt, (b) ein BSV-Nachbau innerhalb der Rundung
+# der Annahmen des BSV alle Schwellen einhält (parameters/scenarios/bsv_nachbau.yaml) und (c) die Rückrechnung
+# gegen die Betriebsrechnungen 2016–2025 hält (Einträge «back_calculation_…»). Fehlen (b) oder (c), ist die
+# Abnahme nur zulässig, wenn unabhängige Prüfungen und die rollierende Rückrechnung keinen Fehler der Mechanik
+# finden (Entscheid D-4.6).
+#
+# scenarios:  Szenarien des Modells, die verglichen werden (base, low, high).
+# first_year: erstes Vergleichsjahr.
+#             Für den Abgleich mit dem BFS startet das Modell mit dem Bestand des jeweiligen Szenarios
+#             Ende 2025, nicht mit dem beobachteten Bestand; der Lauf mit dem beobachteten Bestand wird
+#             ebenfalls gegen das BFS ausgewiesen (Entscheid A-4.2). Für den Abgleich mit dem BSV startet
+#             es ebenfalls mit dem Bestand des BFS-Referenzszenarios (Entscheid D-4.2).
+# measure:
+#   relative              |Modell − Referenz| / |Referenz|
+#   share_of_expenditure  |Modell − Referenz| / Ausgaben der Referenz im selben Jahr
+# limit: zulässige Abweichung als Anteil (0.01 = 1 %), je Jahr.
+# Die Referenzwerte liegen in validation/reference/.
+
+schema_version: 2
+
+tolerances:
+  - id: expenditure
+    quantity: Ausgaben
+    reference: BSV-Finanzperspektiven vom 2.7.2026, geltende Ordnung, Referenzszenario
+    scenarios: [base]
+    first_year: 2026
+    last_year: 2040
+    measure: relative
+    limit: 0.01
+    decision: D-4.1
+    decided: 2026-11-26
+
+  - id: revenue_excl_capital_income
+    quantity: Einnahmen ohne Kapitalertrag
+    reference: BSV-Finanzperspektiven vom 2.7.2026, geltende Ordnung, Referenzszenario
+    scenarios: [base]
+    first_year: 2026
+    last_year: 2040
+    measure: relative
+    limit: 0.01
+    decision: D-4.1
+    decided: 2026-11-26
+
+  - id: pay_as_you_go_result
+    quantity: Umlageergebnis
+    reference: BSV-Finanzperspektiven vom 2.7.2026, geltende Ordnung, Referenzszenario
+    scenarios: [base]
+    first_year: 2026
+    last_year: 2040
+    measure: share_of_expenditure
+    limit: 0.01
+    decision: D-4.1
+    decided: 2026-12-03
+    note: >-
+      Eigene Toleranz, weil das Umlageergebnis die Differenz zweier Grössen mit je ±1 % ist.
+
+  - id: fund
+    quantity: Fondsstand (Kapital der AHV)
+    reference: BSV-Finanzperspektiven vom 2.7.2026, geltende Ordnung, Referenzszenario
+    scenarios: [base]
+    first_year: 2026
+    last_year: 2040
+    measure: share_of_expenditure
+    limit: 0.05
+    decision: D-4.1
+    decided: 2026-11-26
+    note: >-
+      Eigene Toleranz, weil sich kleine jährliche Abweichungen über 15 Jahre aufsummieren
+      (5 Prozent einer Jahresausgabe sind 2040 etwa 3–4 Mrd. CHF). Fonds wie in den Finanzperspektiven, die Schuld
+      der IV wird getrennt ausgewiesen (Entscheid D-2.1).
+
+  - id: contributions
+    quantity: Beiträge der Versicherten und der Arbeitgebenden, zu Preisen von 2025
+    reference: BSV-Finanzperspektiven vom 2.7.2026, geltende Ordnung, Referenzszenario, konstante Preise 2025
+    scenarios: [base]
+    first_year: 2026
+    last_year: 2040
+    measure: relative
+    limit: 0.01
+    decision: D-4.1
+    decided: 2026-12-04
+    note: >-
+      Prüfschwelle, keine Abnahmegrenze (Entscheid D-4.1). Verglichen wird in der Preisbasis des BSV
+      (Entscheid Q-3.1): das Modell rechnet nominal und teilt durch seinen Preisindex 2025 = 1.
+
+  - id: population_total
+    quantity: Ständige Wohnbevölkerung total
+    reference: BFS-Bevölkerungsszenarien 2025–2055
+    scenarios: [base, low, high]
+    first_year: 2026
+    last_year: 2055
+    measure: relative
+    limit: 0.005
+    decision: A-4.1
+    decided: 2026-11-26
+    note: >-
+      Szenarien und erstes Jahr: Entscheid A-4.1.
+
+  - id: population_20_64
+    quantity: Bevölkerung von 20 bis 64 Jahren
+    reference: BFS-Bevölkerungsszenarien 2025–2055
+    scenarios: [base, low, high]
+    first_year: 2026
+    last_year: 2055
+    measure: relative
+    limit: 0.005
+    decision: A-4.1
+    decided: 2026-12-03
+    note: >-
+      Die Bevölkerung im Erwerbsalter trägt die Beiträge. Höhe, Szenarien und erstes Jahr: Entscheid A-4.1.
+
+  - id: population_65_plus
+    quantity: Personen ab 65
+    reference: BFS-Bevölkerungsszenarien 2025–2055
+    scenarios: [base, low, high]
+    first_year: 2026
+    last_year: 2055
+    measure: relative
+    limit: 0.01
+    decision: A-4.1
+    decided: 2026-11-26
+    note: >-
+      Szenarien und erstes Jahr: Entscheid A-4.1.
+
+  - id: back_calculation_expenditure
+    quantity: "Rückrechnung: Ausgaben"
+    reference: >-
+      Betriebsrechnungen der AHV 2016–2025 (bis 2023 alte Rechnungslegung, 2024 angepasste, 2025 neue)
+    scenarios: [base]
+    first_year: 2016
+    last_year: 2025
+    measure: relative
+    limit: 0.01
+    decision: V-2.3
+    decided: 2026-12-04
+    note: >-
+      Prüfschwelle der Rückrechnung (Entscheid V-2.3). Basisjahr 2015, Ist-Bevölkerung jedes Jahres,
+      dieselben Kalibrierungsfaktoren wie in der Projektion (Entscheid V-2.1); Fassungen der Rechnungslegung
+      nach Entscheid V-2.3.
+
+  - id: back_calculation_revenue_excl_capital_income
+    quantity: "Rückrechnung: Einnahmen ohne Kapitalertrag"
+    reference: >-
+      Betriebsrechnungen der AHV 2016–2025 (bis 2023 alte Rechnungslegung, 2024 angepasste, 2025 neue)
+    scenarios: [base]
+    first_year: 2016
+    last_year: 2025
+    measure: relative
+    limit: 0.01
+    decision: V-2.3
+    decided: 2026-12-04
+    note: >-
+      Prüfschwelle der Rückrechnung (Entscheid V-2.3), wie bei den Ausgaben.

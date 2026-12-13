@@ -356,6 +356,49 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 
 <a id="d-finanzen"></a>
 
+## D Finanzen
+
+### D-1 [Einnahmen](D-1-einnahmen.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [D-1.1](D-1-einnahmen.md#d-1-1) | Bundesbeitrag | Wie hoch ist der Beitrag des Bundes an die AHV, und woran hängt er? | KI (Claude) |
+| [D-1.2](D-1-einnahmen.md#d-1-2) | Mehrwertsteuer bis 2040 | Wie rechnet das Modell den Ertrag der Mehrwertsteuer für die AHV bis 2040 und in der Rückrechnung 2016–2025? | KI (Claude) |
+| [D-1.3](D-1-einnahmen.md#d-1-3) | Mehrwertsteuer im ersten Jahr einer Änderung | Wie schnell erreicht eine Änderung der Mehrwertsteuersätze die Einnahmen der AHV? | KI (Claude) |
+| [D-1.4](D-1-einnahmen.md#d-1-4) | Mehrwertsteuer nach 2035 | Rechnet das Modell nach 2035 weiter mit der Mehrwertsteuer für die AHV, obwohl die Befugnis des Bundes, sie zu erheben, in der Verfassung bis Ende 2035 befristet ist? | KI (Claude) |
+| [D-1.5](D-1-einnahmen.md#d-1-5) | Mehrwertsteuer nach 2040 | Wie wächst der Ertrag der Mehrwertsteuer nach 2040, wenn es keine amtliche Annahme mehr gibt? | KI (Claude) |
+| [D-1.6](D-1-einnahmen.md#d-1-6) | Übrige Einnahmen | Wie entwickeln sich die Spielbankenabgabe, die Einnahmen aus Regress und die übrigen Erträge? | KI (Claude) |
+
+### D-2 [Fonds und Anlageergebnis](D-2-fonds-und-anlageergebnis.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [D-2.1](D-2-fonds-und-anlageergebnis.md#d-2-1) | Fonds und Schuld der IV | Was zählt im Modell als Fonds der AHV, und wo steht die Schuld der Invalidenversicherung (IV)? | KI (Claude) |
+| [D-2.2](D-2-fonds-und-anlageergebnis.md#d-2-2) | Schuld der IV | Wie entwickelt sich die Schuld der Invalidenversicherung (IV) gegenüber der AHV in der Projektion? | KI (Claude) |
+| [D-2.3](D-2-fonds-und-anlageergebnis.md#d-2-3) | Anlageergebnis | Wie rechnet das Modell das Anlageergebnis des Fonds? | KI (Claude) |
+| [D-2.4](D-2-fonds-und-anlageergebnis.md#d-2-4) | Reale Rendite nach 2040 | Welche reale Rendite erzielt der Fonds nach 2040, wenn das Bundesamt für Sozialversicherungen (BSV) keine Annahme mehr nennt? | KI (Claude) |
+| [D-2.5](D-2-fonds-und-anlageergebnis.md#d-2-5) | Negativer Fonds | Was rechnet das Modell, wenn der Fonds negativ wird? | KI (Claude) |
+
+### D-3 [Kennzahlen](D-3-kennzahlen.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [D-3.1](D-3-kennzahlen.md#d-3-1) | Kennzahlen | Welche Kennzahlen weist das Modell neben den Beträgen aus, und wie sind sie definiert? | KI (Claude) |
+
+### D-4 [Abgleich mit dem BSV](D-4-abgleich-mit-dem-bsv.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [D-4.1](D-4-abgleich-mit-dem-bsv.md#d-4-1) | Prüfschwellen gegen die Finanzperspektiven | Wie genau muss das Modell die Finanzperspektiven des Bundesamts für Sozialversicherungen (BSV) treffen? | KI (Claude) |
+| [D-4.2](D-4-abgleich-mit-dem-bsv.md#d-4-2) | Startbestand für den Abgleich mit dem BSV | Mit welcher Bevölkerung startet das Modell, wenn es mit dem Bundesamt für Sozialversicherungen (BSV) verglichen wird? | KI (Claude) |
+| [D-4.3](D-4-abgleich-mit-dem-bsv.md#d-4-3) | Basisfall mit den veröffentlichten Annahmen | Darf der Basisfall an die Ergebnisse des Bundesamts für Sozialversicherungen (BSV) angepasst werden, damit er die Prüfschwellen hält? | KI (Claude) |
+| [D-4.4](D-4-abgleich-mit-dem-bsv.md#d-4-4) | Überleitung je Jahr | Wie wird eine Abweichung des Modells von den Finanzperspektiven des Bundesamts für Sozialversicherungen (BSV) erklärt? | KI (Claude) |
+| [D-4.5](D-4-abgleich-mit-dem-bsv.md#d-4-5) | BSV-Nachbau | Liegt eine Abweichung von den Finanzperspektiven des Bundesamts für Sozialversicherungen (BSV) in der Rundung seiner veröffentlichten Annahmen oder in der Mechanik des Modells? | KI (Claude) |
+| [D-4.6](D-4-abgleich-mit-dem-bsv.md#d-4-6) | Abnahme mit ausgewiesener Abweichung | Was gilt, wenn das Modell den Abgleich mit dem Bundesamt für Sozialversicherungen (BSV) verfehlt und keine Prüfung einen Fehler der Mechanik findet? | KI (Claude) |
+| [D-4.7](D-4-abgleich-mit-dem-bsv.md#d-4-7) | Hinweis bei Ergebnissen nach 2040 | Wie kennzeichnet das Modell Ergebnisse nach 2040, dem letzten Jahr des Abgleichs mit dem Bundesamt für Sozialversicherungen (BSV)? | KI (Claude) |
+
+<a id="l-langfrist-und-szenarien"></a>
+
 ## L Langfrist und Szenarien
 
 ### L-1 [Szenarien und Rechtsstand](L-1-szenarien-und-rechtsstand.md)

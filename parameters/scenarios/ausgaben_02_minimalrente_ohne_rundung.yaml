@@ -1,0 +1,19 @@
+# Alternative der Ausgaben (Entscheid C-4.5): Minimalrente ohne Rundung auf 5 Franken. Kein amtliches Szenario; die
+# Wirkung auf die Ausgaben steht im Kapitel «Leistungen», Tabelle der Alternativen der Ausgaben.
+
+schema_version: 1
+id: ausgaben_02_minimalrente_ohne_rundung
+label: "Minimalrente ohne Rundung auf 5 Franken"
+description: >-
+  Die Minimalrente wird nach jeder Anpassung auf 5 Rappen statt auf 5 Franken gerundet, also praktisch nicht
+  gerundet.
+based_on: base
+
+overrides:
+  minimum_pension_rounding:
+    set_by: KI (Claude)
+    value: 0.05
+    sources:
+      - {id: entscheid_c_4_5, at: "Entscheid C-4.5"}
+    rationale: >-
+      Kleinster Wert des Reglers (0,05 Franken).

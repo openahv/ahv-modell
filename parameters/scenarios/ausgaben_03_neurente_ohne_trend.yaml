@@ -1,0 +1,25 @@
+# Alternative der Ausgaben (Entscheid C-3.5): Neurenten ab 2025 fest (kein Trend). Kein amtliches Szenario; die
+# Wirkung auf die Ausgaben steht im Kapitel «Leistungen», Tabelle der Alternativen der Ausgaben.
+
+schema_version: 1
+id: ausgaben_03_neurente_ohne_trend
+label: "Neurenten ab 2025 fest (kein Trend)"
+description: >-
+  Die Neurente der 65-Jährigen bleibt ab 2025 in Minimalrenten fest, statt bis 2040 ihrem Trend zu folgen.
+based_on: base
+
+overrides:
+  new_pension_trend_men:
+    set_by: KI (Claude)
+    value: 0
+    sources:
+      - {id: entscheid_c_3_5, at: "Entscheid C-3.5"}
+    rationale: >-
+      Kein Trend.
+  new_pension_trend_women:
+    set_by: KI (Claude)
+    value: 0
+    sources:
+      - {id: entscheid_c_3_5, at: "Entscheid C-3.5"}
+    rationale: >-
+      Kein Trend.

@@ -80,6 +80,287 @@ parameters:
     rationale: >-
       Gesetzlicher Satz, gleich hoch wie jener der Arbeitnehmenden. Erhöhung auf den 1.1.2020 durch die STAF.
 
+  federal_contribution_rate:
+    label: Bundesbeitrag in Prozent der Ausgaben
+    description: >-
+      Anteil der jährlichen Ausgaben der AHV, den der Bund aus seinem Haushalt beiträgt (Art. 103 AHVG).
+      Steigen die Ausgaben, steigt der Bundesbeitrag im gleichen Verhältnis.
+    unit: Anteil der Ausgaben der AHV (0,202 = 20,2 %)
+    kind: official
+    path: {2015: 0.1955, 2019: 0.1955, 2020: 0.202}
+    scenarios: {}
+    slider: {min: 0.15, max: 0.3, step: 0.001}
+    sources:
+      - {id: ahvg_2015, at: "Art. 103 Abs. 1, S. 60 (19,55 Prozent, gültig 2015 bis 2019)"}
+      - {id: as_2019_2395, at: "S. 13–14 (AS 2019 2407–2408), Art. 103 Abs. 1bis bis 1quater: Erhöhung des Bundesbeitrags ab 1.1.2020, ohne Prozentzahl"}
+      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 7 (ab 1.1.2020 von 19,55 % auf 20,2 % erhöht)"}
+      - {id: bbl_2019_6305, at: "BBl 2019 S. 6313 (PDF-S. 9) und S. 6394 (PDF-S. 90): Erhöhung des Bundesbeitrags von 19,55 auf 20,2 Prozent"}
+      - {id: ahvg_2024, at: "Art. 103, S. 67 (20,2 Prozent im Wortlaut ab 1.1.2024)"}
+      - {id: ahvg_2026, at: "Art. 103, S. 69 (20,2 Prozent, geltende Fassung)"}
+    rationale: >-
+      Gesetzlicher Anteil. Für 2020 bis 2023 nennt das Gesetz 19,55 Prozent plus eine Erhöhung ohne Zahl
+      (Art. 103 Abs. 1bis bis 1quater in der Fassung vom 1.1.2020, S. 62); dass daraus 20,2 Prozent werden,
+      belegen die Lesehilfe des BSV und die Botschaft zur AHV 21. Seit dem 1.1.2024 steht 20,2 Prozent im Gesetz.
+      Der Beitrag des Bundes an die Hilflosenentschädigung ist in diesem Anteil enthalten (Art. 103, zweiter
+      Halbsatz).
+
+  # ============================================================================================
+  # Mehrwertsteuer und Spielbankenabgabe
+  # ============================================================================================
+
+  vat_ahv_standard_rate_points:
+    label: Mehrwertsteuer für die AHV (Prozentpunkte des Normalsatzes)
+    description: >-
+      Um so viele Prozentpunkte ist der Normalsatz der Mehrwertsteuer zugunsten der AHV erhöht: 1 Prozentpunkt
+      seit 1999 («Demografieprozent») und 0,4 Prozentpunkte seit 2024 (AHV 21). Der reduzierte Satz und der
+      Sondersatz für Beherbergung sind in kleinerem Mass erhöht (zusammen «1,4 proportionale Prozentpunkte»).
+    unit: Prozentpunkte des Normalsatzes
+    kind: official
+    path: {2015: 1.0, 2023: 1.0, 2024: 1.4}
+    scenarios: {}
+    slider: {min: 0.0, max: 3.0, step: 0.1}
+    sources:
+      - {id: mwst_anhebung_ahv_1999, at: "Art. 1 Bst. a (ordentlicher Steuersatz plus 1 Prozentpunkt; Fassung von 1999, gültig bis 31.12.2019)"}
+      - {id: mwst_anhebung_ahv_2020, at: "Art. 1 Bst. a (Normalsatz plus 1 Prozentpunkt)"}
+      - {id: bv_2024, at: "Art. 130 Abs. 3ter, S. 47 (Normalsatz plus 0,4 Prozentpunkte, in Kraft seit 1.1.2024)"}
+      - {id: bsv_hintergrund_mwst_2026, at: "S. 3 (derzeit 1,4 Prozentpunkte der Mehrwertsteuer an die AHV)"}
+      - {id: bbl_2024_2747, at: "S. 23 (1,4 proportionale Prozentpunkte fliessen direkt in die AHV)"}
+    rationale: >-
+      Gesetzliche Werte; die Summe 1,4 nennen das BSV und die Botschaft zur 13. AHV-Rente. Die am 29.11.2026
+      abgelehnte Zusatzfinanzierung (plus 0,4 Prozentpunkte; das BSV rechnete in seiner Variante mit 2028)
+      gehört nicht zur geltenden Ordnung; das BSV führt sie als Variante (Entscheid L-1.2).
+
+  vat_demography_point_ahv_share:
+    label: Anteil der AHV am Demografieprozent
+    description: >-
+      Anteil des Ertrags des Demografieprozents der Mehrwertsteuer, der direkt in die AHV fliesst. Bis 2019
+      gingen 17 Prozent an den Bund, seit 2020 fliesst der ganze Ertrag in die AHV. Der Ertrag der Erhöhung
+      von 2024 geht vollständig an die AHV (Art. 130 Abs. 3quater BV).
+    unit: Anteil des Ertrags (0,83 = 83 %)
+    kind: official
+    path: {2015: 0.83, 2019: 0.83, 2020: 1.0}
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 0.01}
+    sources:
+      - {id: mwst_anhebung_ahv_1999, at: "Art. 2 Abs. 2 (17 Prozent des Ertrags an den Bund; gültig bis 31.12.2019)"}
+      - {id: bsv_hintergrund_mwst_2026, at: "S. 2 (83 Prozent des Demografieprozents direkt an die AHV; ab 2020 das ganze)"}
+      - {id: bbl_2019_6305, at: "BBl 2019 S. 6431 (PDF-S. 127), Anmerkung unter der Tabelle: Anteil der AHV 83 % des Ertrags"}
+      - {id: mwst_anhebung_ahv_2020, at: "Art. 2 Abs. 1 (der gesamte Ertrag geht an die AHV, ab 1.1.2020)"}
+    rationale: >-
+      Gesetzliche Aufteilung. Die Zahl 83 Prozent nennen das BSV und die Botschaft zur AHV 21; im Gesetz stand
+      der Anteil des Bundes (17 Prozent). Der Bundesrat hätte zudem bis zu 10 Prozent des Ertrags der IV
+      zuweisen können (Art. 2 Abs. 3 der Fassung von 1999); die genannten Quellen nennen 83 Prozent für die AHV.
+      Nötig für die Rückrechnung 2015–2019.
+
+  vat_demography_points:
+    label: Demografieprozent der Mehrwertsteuer
+    description: >-
+      Um so viele Prozentpunkte ist der Normalsatz der Mehrwertsteuer seit 1999 zugunsten der AHV erhöht
+      («Demografieprozent»). Nur von diesem Teil ging bis 2019 ein Anteil an den Bund; der Rest der Punkte für
+      die AHV (seit 2024 die 0,4 Punkte der AHV 21) geht ganz an die AHV. Am Regler ohne Wirkung: Seit 2020 erhält
+      die AHV das ganze Demografieprozent, und das Modell rechnet ab 2026.
+    unit: Prozentpunkte des Normalsatzes
+    kind: official
+    value: 1.0
+    scenarios: {}
+    slider: {min: 0.0, max: 1.4, step: 0.1}
+    sources:
+      - {id: mwst_anhebung_ahv_1999, at: "Art. 1 Bst. a (ordentlicher Steuersatz plus 1 Prozentpunkt)"}
+      - {id: mwst_anhebung_ahv_2020, at: "Art. 1 Bst. a (Normalsatz plus 1 Prozentpunkt)"}
+    rationale: >-
+      Gesetzlicher Wert. Mit ihm, den Punkten für die AHV und dem Anteil der AHV am Demografieprozent ergibt
+      sich, wie viele Punkte die AHV erhält: 0,83 bis 2019, 1,0 von 2020 bis 2023, 1,4 seit 2024 (Entscheid
+      D-1.2).
+
+  vat_revenue_ahv_start:
+    label: Mehrwertsteuer-Ertrag der AHV 2025
+    description: >-
+      Ertrag der Mehrwertsteuer zugunsten der AHV im Jahr 2025 laut Betriebsrechnung. Startwert für die
+      Fortschreibung der Einnahmen aus der Mehrwertsteuer.
+    unit: Mio. Franken (laufende Preise)
+    kind: official
+    horizon: 2025
+    value: 4735.23972003
+    scenarios: {}
+    slider: {min: 3000.0, max: 7000.0, step: 1.0}
+    sources:
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle CD11 (Zeile «Mehrwertsteuer», Jahr 2025)"}
+    rationale: >-
+      Definitive Rechnung 2025. Die Finanzperspektiven des BSV zeigen denselben Wert gerundet (4735 Mio.
+      Franken, Blatt «Referenzszenario», Zelle F12). Eine amtliche Zahl «Ertrag eines Mehrwertsteuerprozents»
+      gibt es nicht; das Modell teilt diesen Wert durch die 1,4 Prozentpunkte der AHV (3382 Mio. Franken je
+      Punkt) und schreibt den Ertrag eines Punktes fort (Entscheid D-1.2).
+
+  casino_levy_start:
+    label: Spielbankenabgabe zugunsten der AHV 2025
+    description: >-
+      Ertrag der Spielbankenabgabe, der 2025 in die AHV floss (Betriebsrechnung, periodengerecht). Startwert
+      für die Fortschreibung dieser Einnahme: nominal fest bis zum Jahr, ab dem sie mit den AHV-pflichtigen
+      Einkommen wächst.
+    unit: Mio. Franken (laufende Preise)
+    kind: official
+    horizon: 2025
+    value: 353.18688581
+    scenarios: {}
+    slider: {min: 0.0, max: 600.0, step: 1.0}
+    sources:
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle CD12 (Zeile «Spielbankenabgabe», Jahr 2025)"}
+    rationale: >-
+      Definitive Rechnung 2025. Die Abgabe geht nach Art. 106 Abs. 2 BV und Art. 119 des Geldspielgesetzes an
+      die AHV. Das BSV weist sie in den Finanzperspektiven zusammen mit dem Regress und weiteren Erträgen aus
+      (356 Mio. Franken). Die Staatsrechnung zeigt andere Jahreswerte, weil der Bund zwei Jahre später überweist.
+
+  other_revenue_start:
+    label: Regress und übrige Erträge der AHV 2025
+    description: >-
+      Einnahmen aus Regress (Rückgriff auf haftpflichtige Dritte) im Jahr 2025 laut Betriebsrechnung. Startwert
+      für die übrigen Einnahmen; sie folgen derselben Regel wie die Spielbankenabgabe.
+    unit: Mio. Franken (laufende Preise)
+    kind: official
+    horizon: 2025
+    value: 3.19529285
+    scenarios: {}
+    slider: {min: 0.0, max: 50.0, step: 0.1}
+    sources:
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle CD15 (Zeile «Einnahmen aus Regress», Jahr 2025)"}
+    rationale: >-
+      Definitive Rechnung 2025. Mit Beiträgen, Bundesbeitrag, Mehrwertsteuer und Spielbankenabgabe ergibt er die
+      Einnahmen ohne Kapitalertrag 2025 (55 178,7 Mio. Franken). Das BSV zählt ihn zu «Spielbankenabgabe, Ertrag
+      aus Regress und weitere Erträge».
+
+  vat_income_link_year:
+    label: Ab diesem Jahr wächst die Mehrwertsteuer mit den AHV-Einkommen
+    description: >-
+      Erstes Jahr, in dem der Ertrag eines Mehrwertsteuer-Prozentpunktes im gleichen Verhältnis wächst wie die
+      AHV-pflichtigen Einkommen. Vorher folgt er dem realen Wachstum der Mehrwertsteuer und der Teuerung. Ein
+      Jahr nach dem letzten Modelljahr (2131) heisst: nie, die Mehrwertsteuer folgt immer ihrem realen Wachstum.
+    unit: Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    value: 2041
+    scenarios: {}
+    slider: {min: 2026, max: 2131, step: 1}
+    sources:
+      - {id: entscheid_d_1_5, at: "Entscheid D-1.5"}
+    rationale: >-
+      Bis 2040 rechnet das BSV die Mehrwertsteuer mit seiner realen Entwicklung; danach gibt es keine amtliche
+      Annahme. Ein festes reales Wachstum liesse die Mehrwertsteuer über Jahrzehnte schneller wachsen als die
+      Wirtschaft im Modell; darum wächst sie ab 2041 mit den AHV-pflichtigen Einkommen. Die Alternative «real
+      1,4 Prozent fest» lässt sich mit 2131 einstellen; dann gilt nach 2040 `vat_real_growth_after_2040`
+      (beides Entscheid D-1.5).
+
+  vat_income_ratio_trend:
+    label: Trend des Mehrwertsteuer-Ertrags gegenüber den AHV-Einkommen
+    description: >-
+      Jährliche Veränderung des Verhältnisses zwischen dem Ertrag eines Mehrwertsteuer-Prozentpunktes und den
+      AHV-pflichtigen Einkommen, ab dem Jahr, in dem die Mehrwertsteuer mit den Einkommen wächst. 0 heisst: Sie
+      wächst gleich schnell wie die Einkommen. −0,0021 ist der Trend 2015–2025.
+    unit: Anteil pro Jahr (−0,0021 = −0,21 %)
+    kind: assumption
+    set_by: KI (Claude)
+    value: 0.0
+    scenarios: {}
+    slider: {min: -0.01, max: 0.01, step: 0.0001}
+    sources:
+      - {id: entscheid_d_1_5, at: "Entscheid D-1.5"}
+    rationale: >-
+      Das BSV hält das Verhältnis im Referenzszenario bis 2040 fast fest (−0,04 Prozent pro Jahr); 2015–2025 sank es
+      um 0,21 Prozent pro Jahr (Ausgleichsgerade, unruhig). Der Basisfall nimmt kein weiteres Sinken an; der Lauf
+      «MWST mit Trend 2015–2025» zeigt die Wirkung (Entscheid D-1.5).
+
+  other_revenue_income_link_year:
+    label: Ab diesem Jahr wachsen Spielbankenabgabe und übrige Einnahmen mit den AHV-Einkommen
+    description: >-
+      Erstes Jahr, in dem die Spielbankenabgabe und die übrigen Einnahmen im gleichen Verhältnis wachsen wie die
+      AHV-pflichtigen Einkommen. Vorher bleiben sie nominal fest. Ein Jahr nach dem letzten Modelljahr (2131)
+      heisst: nie, sie bleiben immer nominal fest.
+    unit: Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    value: 2041
+    scenarios: {}
+    slider: {min: 2026, max: 2131, step: 1}
+    sources:
+      - {id: entscheid_d_1_6, at: "Entscheid D-1.6"}
+      - {id: bsv_fp_2026_geltende_ordnung_nominal, at: "Blatt «Referenzszenario», Spalte «Spielbankenabgabe, Ertrag aus Regress und weitere Erträge», Zellen J14 bis J22 (372 Mio. Franken von 2027 bis 2035, laufende Preise)"}
+    rationale: >-
+      Das BSV hält die übrigen Einnahmen ab 2027 nominal fest. Über 90 Jahre nominal fest wären sie real fast
+      null, obwohl die Spielbankenabgabe 2015–2025 nominal um rund 2,7 Prozent pro Jahr gewachsen ist (271,6 auf
+      353,2 Mio. Franken). Darum wachsen sie ab 2041 mit den
+      AHV-pflichtigen Einkommen. Die Alternative «nominal fest» lässt sich mit 2131 einstellen (beides
+      Entscheid D-1.6).
+
+  vat_real_growth_after_2040:
+    label: Reales Wachstum der Mehrwertsteuer nach 2040 (nur ohne Bindung an die AHV-Einkommen)
+    description: >-
+      Reales Wachstum des Ertrags eines Mehrwertsteuer-Prozentpunktes nach 2040. Es wirkt nur, wenn die
+      Mehrwertsteuer nicht schon mit den AHV-Einkommen wächst (`vat_income_link_year` nach 2040). Eigene Annahme:
+      der Wert des BSV für 2040 bleibt.
+    unit: Anteil pro Jahr (0,016 = 1,6 %)
+    kind: assumption
+    set_by: KI (Claude)
+    continues: vat_real_growth
+    value: 0.014
+    scenarios:
+      low: 0.007
+      high: 0.02
+    slider: {min: -0.03, max: 0.08, step: 0.001}
+    sources:
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Referenzszenario», Zeile «MWST-Entwicklung (sportevent-bereinigt) real», Spalte «2040» (1,4 %)", for: [base]}
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Szenario tief», Zeile «MWST-Entwicklung (sportevent-bereinigt) real», Spalte «2040» (0,7 %)", for: [low]}
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Szenario hoch», Zeile «MWST-Entwicklung (sportevent-bereinigt) real», Spalte «2040» (2,0 %)", for: [high]}
+      - {id: entscheid_d_1_5, at: "Entscheid D-1.5"}
+    rationale: >-
+      Die einstellbare Alternative zur Bindung an die AHV-Einkommen (Entscheid D-1.5). Im Basisfall wirkt
+      der Wert nicht, weil die Mehrwertsteuer ab 2041 mit den AHV-Einkommen wächst.
+
+  vat_first_year_share:
+    label: Anteil einer Änderung der Mehrwertsteuer, der im ersten Jahr eingeht
+    description: >-
+      Die Mehrwertsteuer wird je Quartal abgerechnet und innert 60 Tagen nach dem Quartal bezahlt. Die
+      Einnahmen eines Jahres sind darum die Steuer des vierten Quartals des Vorjahres und der ersten drei
+      Quartale des Jahres. Eine Änderung der Steuersätze wirkt im ersten Jahr zu drei Vierteln, ab dem zweiten
+      voll. Dasselbe gilt für den Wegfall der Steuer.
+    unit: Anteil der vollen Wirkung (0,75 = drei Viertel)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Folgt aus der Abrechnung je Quartal (Art. 35 und 86 MWSTG); wirkt nur im ersten Jahr einer Änderung der
+      Steuersätze, im Basisfall nie.
+    value: 0.75
+    scenarios: {}
+    slider: {min: 0.5, max: 1.0, step: 0.05}
+    sources:
+      - {id: mwstg_2025, at: "Art. 35 Abs. 1, S. 31 (Abrechnung innerhalb der Steuerperiode vierteljährlich)"}
+      - {id: mwstg_2025, at: "Art. 86 Abs. 1, S. 57 (Zahlung innert 60 Tagen nach Ablauf der Abrechnungsperiode)"}
+      - {id: entscheid_d_1_3, at: "Entscheid D-1.3"}
+    rationale: >-
+      Drei von vier Quartalen eines Jahres gehen im selben Jahr ein (Entscheid D-1.3). Der Wert folgt
+      aus der Abrechnung, er ist nicht an den Zahlen des BSV geeicht. Halbjährliche Abrechnung nach
+      Saldosteuersätzen, monatliche und jährliche Abrechnung auf Antrag (Art. 35 Abs. 1 und 1bis, Art. 35a
+      MWSTG) verschieben ihn etwas; ihr Anteil ist nicht bekannt. Die Variante «Finanzierung der 13. Altersrente» des BSV ergibt im ersten Jahr 79 Prozent (Kapitel
+      «Finanzierung und Fonds»).
+
+  vat_levied_until:
+    label: Letztes Jahr, in dem die Mehrwertsteuer erhoben wird
+    description: >-
+      Die Befugnis des Bundes, die Mehrwertsteuer zu erheben, ist in der Verfassung bis Ende 2035 befristet. Sie
+      wurde bisher jedes Mal verlängert. Der Basisfall nimmt an, dass das wieder geschieht; 2035 rechnet den
+      Wegfall der Mehrwertsteuer ab 2036 (im ersten Jahr geht noch das vierte Quartal 2035 ein).
+    unit: Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    value: 2130
+    scenarios: {}
+    slider: {min: 2035, max: 2130, step: 1}
+    sources:
+      - {id: bv_2024, at: "Art. 196 Ziff. 14 Abs. 1, S. 69 (Befugnis zur Erhebung der Mehrwertsteuer bis Ende 2035 befristet)"}
+      - {id: bsv_fp_2026_geltende_ordnung, at: "Blatt «Referenzszenario», Spalte «MWST», Zeilen der Jahre 2036 bis 2040 (das BSV rechnet die Mehrwertsteuer über 2035 hinaus)"}
+      - {id: entscheid_d_1_4, at: "Entscheid D-1.4"}
+    rationale: >-
+      Fortbestand wie bisher und wie beim BSV (Entscheid D-1.4). Die Wirkung eines Wegfalls zeigt das
+      Kapitel «Unklarheiten und Streitpunkte».
+
   # ============================================================================================
   # Renten (Gesetz und Verordnung)
   # ============================================================================================
@@ -1684,6 +1965,139 @@ parameters:
       Jahres, Nachzahlungen, Rückforderungen und Abgrenzungen der Rechnungslegung.
 
   # ============================================================================================
+  # AHV-Fonds (Rechnung 2025 und Annahmen des BSV)
+  # ============================================================================================
+
+  fund_start:
+    label: Kapital der AHV Ende 2025
+    description: >-
+      Stand des AHV-Ausgleichsfonds am 31.12.2025, wie ihn die Betriebsrechnung als «Kapital» ausweist. Darin
+      enthalten ist die Schuld der IV bei der AHV. Startwert für die Fortschreibung des Fonds.
+    unit: Mio. Franken (laufende Preise)
+    kind: official
+    horizon: 2025
+    value: 60359.46741193
+    scenarios: {}
+    slider: {min: 40000.0, max: 80000.0, step: 100.0}
+    sources:
+      - {id: bfs_ahv_finanzen, at: "Blatt «2020-2025», Zelle G29 (Zeile «Kapital», Jahr 2025)"}
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle CD51 (Zeile «Kapital», Jahr 2025)"}
+    rationale: >-
+      Definitive Rechnung 2025. Die Finanzperspektiven des BSV zeigen denselben Wert gerundet (60 359 Mio.
+      Franken, Spalte «Kapital»); das ist die Referenz nach Entscheid D-2.1. Das angelegte Vermögen
+      ist kleiner, weil das Kapital das Darlehen an die IV enthält.
+
+  iv_debt_to_ahv:
+    label: Schuld der IV bei der AHV
+    description: >-
+      Darlehen des AHV-Ausgleichsfonds an die Invalidenversicherung. Es ist Teil des Kapitals der AHV, steht
+      aber nicht für Rentenzahlungen bereit, solange die IV es nicht zurückzahlt. Das BSV weist den Fonds
+      darum auch «ohne IV-Schuld» aus.
+    unit: Mio. Franken (laufende Preise)
+    kind: official
+    horizon: 2025
+    value: 10284.204265
+    scenarios: {}
+    slider: {min: 0.0, max: 15000.0, step: 100.0}
+    sources:
+      - {id: compenswiss_geschaeftsbericht_2025, at: "S. 70, Bilanz der AHV, Aktiven, Zeile «Darlehen gegenüber IV» (10 284 204 265 Franken am 31.12.2025)"}
+      - {id: bsv_svs_2026_iv_finanzen, at: "Blatt «IV_AI_2.2», Zeile 69 «IV-Schulden bei AHV», Zellen BI69 bis BR69 (2017 bis 2025 unverändert, in der Tabelle mit negativem Vorzeichen)"}
+    rationale: >-
+      Geprüfte Bilanz 2025. Die Schuld ist seit Ende 2017 unverändert; das BSV hält sie in den
+      Finanzperspektiven nominal konstant (Differenz der Spalten «Kapital» und «Kapital ohne IV-Schuld»).
+
+  iv_debt_repayment:
+    label: Rückzahlung der IV an die AHV
+    description: >-
+      Betrag, den die IV der AHV in einem Jahr von ihrer Schuld zurückzahlt. Eine Rückzahlung lässt den Fonds
+      gleich, aber aus dem Darlehen wird angelegtes Kapital, das eine Rendite bringt. Eigene Annahme: keine
+      Rückzahlung, die Schuld bleibt nominal fest.
+    unit: Mio. Franken pro Jahr (laufende Preise)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wie das BSV bis 2040. Eine Rückzahlung lässt den Fonds gleich und ändert nur die Rendite (Kapitel «Grenzen»).
+    value: 0.0
+    scenarios: {}
+    slider: {min: 0.0, max: 2000.0, step: 50.0}
+    sources:
+      - {id: entscheid_d_2_2, at: "Entscheid D-2.2"}
+      - {id: bsv_svs_2026_iv_finanzen, at: "Blatt «IV_AI_2.2», Zeile 69 «IV-Schulden bei AHV», Zellen BI69 bis BR69 (2017 bis 2025 unverändert)"}
+    rationale: >-
+      Die Schuld ist seit Ende 2017 unverändert, und das BSV hält sie bis 2040 nominal fest; nach 2040 gilt
+      dasselbe (Entscheid D-2.2). Der Parameter macht diese Annahme sichtbar und einstellbar.
+
+  fund_real_return:
+    label: Reale Rendite des AHV-Fonds
+    description: >-
+      Erwartete jährliche Rendite des angelegten Vermögens der AHV nach Abzug der Teuerung. Eine höhere
+      Rendite lässt den Fonds langsamer sinken.
+    unit: Anteil pro Jahr (0,02 = 2 %)
+    kind: official
+    horizon: 2040
+    path: {2026: 0.02, 2040: 0.02}
+    scenarios: {}
+    slider: {min: -0.02, max: 0.06, step: 0.001}
+    sources:
+      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (erwartete reale Rendite von 2 % pro Jahr)"}
+    rationale: >-
+      Annahme des BSV in den Finanzperspektiven vom 2.7.2026, in allen Szenarien gleich. Das BSV begründet sie
+      mit der durchschnittlichen realen Rendite von 1995 bis 2023. Sie ist die langfristige Annahme, kein
+      Jahreswert der Tabellen: In den Tabellen zu laufenden Preisen (Referenzszenario) beträgt das
+      Anlageergebnis 2026 bis 2034 nur 2,2 bis 2,4 Prozent des Kapitals am Ende des Vorjahres, 2040 noch
+      1,3 Prozent. Das BSV rechnet die Rendite auf dem Kapital ohne IV-Schuld am Ende des Vorjahres plus dem
+      halben Umlageergebnis, ohne eigenen Zins auf der IV-Schuld; so trifft die Formel seine Tabellen in allen
+      drei Szenarien (Entscheid D-2.3). Der amtliche Pfad endet 2040.
+
+  fund_real_return_spread_when_negative:
+    label: Zuschlag auf die reale Rendite bei negativem Fonds
+    description: >-
+      Ist das Kapital, das Ertrag bringt (Fonds ohne IV-Schuld plus halbes Umlageergebnis), negativ, ist der Fonds
+      verschuldet und zahlt Zins. Der reale Zins auf dieser Schuld ist die reale Rendite plus dieser Zuschlag. Mit
+      0 kostet die Schuld so viel, wie das Vermögen bringt; mit −0,006 ist der reale Schuldzins 1,4 statt
+      2 Prozent, wie der Realzins der EFV.
+    unit: Anteil pro Jahr (−0,006 = −0,6 Prozentpunkte)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Alternativen mit Wirkung (Zuschlag −0,006: Realzins der EFV; −0,02: ohne Realzins) im Kapitel «Unklarheiten
+      und Streitpunkte», Abschnitt zur realen Rendite nach 2040. Die Sensitivität «Rendite ±1 Prozentpunkt»
+      ändert Ertrag und Schuldzins zugleich.
+    value: 0
+    scenarios: {}
+    slider: {min: -0.03, max: 0.03, step: 0.001}
+    sources:
+      - {id: entscheid_d_2_5, at: "Entscheid D-2.5"}
+      - {id: efv_langfristperspektiven_2024, at: "S. 21, Tabelle 2 (Realzins langfristig 1,4 Prozent)"}
+      - {id: ec_ageing_report_2024_assumptions, at: "S. 73, Abschnitt 4.1.1 und Tabelle I.4.1 (Realzins 2 Prozent ab 2052)"}
+    rationale: >-
+      Entscheid D-2.5: Der Fonds ist im Basisfall über Jahrzehnte negativ, der Zins auf der
+      Schuld kostet dann Jahr für Jahr mehrere Prozent einer Jahresausgabe. Die Quellen im Repo nennen
+      verschiedene Realzinsen (EFV 1,4 Prozent, EU und BSV 2 Prozent). Der Basisfall rechnet auch den
+      Schuldzins mit 2 Prozent; der Zuschlag macht die Wirkung des Schuldzinses allein sichtbar.
+
+  fund_real_return_after_2040:
+    label: Reale Rendite des AHV-Fonds nach 2040
+    description: >-
+      Reale Rendite des angelegten Vermögens der AHV in den Jahren 2041 bis 2130. Eigene Annahme: Der Wert, den
+      das BSV als langfristige Rendite annimmt, bleibt bestehen.
+    unit: Anteil pro Jahr (0,02 = 2 %)
+    kind: assumption
+    set_by: KI (Claude)
+    continues: fund_real_return
+    value: 0.02
+    scenarios: {}
+    slider: {min: -0.02, max: 0.06, step: 0.001}
+    sources:
+      - {id: entscheid_d_2_4, at: "Entscheid D-2.4"}
+      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (erwartete reale Rendite von 2 % pro Jahr)"}
+    rationale: >-
+      Das BSV begründet die 2 Prozent mit der mittleren realen Rendite von 1995 bis 2023; es ist seine
+      langfristige Annahme, kein Wert für einzelne Jahre. Die Wirkung von einem Prozentpunkt mehr oder weniger
+      zeigt das Kapitel «Unklarheiten und Streitpunkte»; eine amtliche Bandbreite gibt es nicht (beides
+      Entscheid D-2.4).
+
+  # ============================================================================================
   # Bevölkerung: Annahmen der Szenarien des BFS 2025–2055 (Referenz, «tief», «hoch»)
   # ============================================================================================
 
@@ -2415,6 +2829,55 @@ parameters:
       Annahme des BSV in den Finanzperspektiven vom 2.7.2026, je Szenario verschieden (Entscheid L-1.1). Das
       Modell schlägt ihn wie das BSV auf die AHV-pflichtigen Einkommen der Frauen (Entscheid B-1.2). Das BSV
       nennt für 2026 bis 2040 in jedem Jahr denselben Wert; der amtliche Pfad endet 2040.
+
+  vat_real_growth:
+    label: Reales Wachstum der Mehrwertsteuer
+    description: >-
+      Jährliches Wachstum des Ertrags der Mehrwertsteuer zugunsten der AHV nach Abzug der Teuerung (vom BSV um
+      Sportanlässe bereinigt). Bestimmt, wie schnell die Einnahmen der AHV aus der Mehrwertsteuer wachsen.
+    unit: Anteil pro Jahr (0,016 = 1,6 %)
+    kind: official
+    horizon: 2040
+    path: {2026: 0.016, 2027: 0.015, 2028: 0.025, 2029: 0.023, 2030: 0.018, 2031: 0.017, 2032: 0.017,
+           2033: 0.016, 2034: 0.016, 2035: 0.015, 2036: 0.015, 2037: 0.015, 2038: 0.014, 2039: 0.014,
+           2040: 0.014}
+    scenarios:
+      low: {2026: -0.002, 2027: 0.017, 2028: 0.028, 2029: 0.021, 2030: 0.018, 2031: 0.013, 2032: 0.013,
+            2033: 0.012, 2034: 0.012, 2035: 0.01, 2036: 0.01, 2037: 0.009, 2038: 0.009, 2039: 0.008,
+            2040: 0.007}
+      high: {2026: 0.029, 2027: 0.017, 2028: 0.024, 2029: 0.021, 2030: 0.018, 2031: 0.021, 2032: 0.021,
+             2033: 0.02, 2034: 0.02, 2035: 0.019, 2036: 0.019, 2037: 0.019, 2038: 0.019, 2039: 0.02,
+             2040: 0.02}
+    slider: {min: -0.03, max: 0.08, step: 0.000001}
+    sources:
+      - id: bsv_fp_2026_geltende_ordnung
+        at: "Blatt «Referenzszenario», Zellen G13 bis G27 (Spalte neben «MWST»: Vorjahresveränderungsraten in Prozent, konstante Preise, 2026 bis 2040)"
+      - id: bsv_fp_2026_exogene_annahmen
+        at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Referenzszenario», Zeile «MWST-Entwicklung (sportevent-bereinigt) real», Spalten «2026» bis «2040»"
+      - id: bsv_fp_2026_geltende_ordnung
+        at: "Blatt «Szenario tief», Zellen G13 bis G27 (Vorjahresveränderungsraten der MWST in Prozent, konstante Preise, 2026 bis 2040)"
+        for: [low]
+      - id: bsv_fp_2026_exogene_annahmen
+        at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Szenario tief», Zeile «MWST-Entwicklung (sportevent-bereinigt) real», Spalten «2026» bis «2040»"
+        for: [low]
+      - id: bsv_fp_2026_geltende_ordnung
+        at: "Blatt «Szenario hoch», Zellen G13 bis G27 (Vorjahresveränderungsraten der MWST in Prozent, konstante Preise, 2026 bis 2040)"
+        for: [high]
+      - id: bsv_fp_2026_exogene_annahmen
+        at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Szenario hoch», Zeile «MWST-Entwicklung (sportevent-bereinigt) real», Spalten «2026» bis «2040»"
+        for: [high]
+    rationale: >-
+      Annahme des BSV in den Finanzperspektiven vom 2.7.2026, je Szenario verschieden. Für 2016–2025 gilt in der
+      Rückrechnung die Annahme in `parameters/scenarios/rueckrechnung_*.yaml`: Wachstum wie das nominale BIP
+      (Entscheid D-1.2); der Basisfall hat den amtlichen Pfad erst ab 2026. Die Jahreswerte stehen in
+      den Tabellen der Finanzperspektiven als Veränderung der Mehrwertsteuer-Einnahmen zu konstanten Preisen. In
+      den Jahren 2026 bis 2029 und 2040 sind sie gleich wie in den exogenen Annahmen; deren Spalte «2030-2039»
+      ist das Mittel der Jahreswerte (Referenz 1,57, gedruckt 1,6; «tief» 1,14, gedruckt 1,1; «hoch» 1,96,
+      gedruckt 1,9, was nur wegen der Rundung der Jahreswerte aufgeht). Die Werte sind nicht in jedem Jahr nach
+      Szenario geordnet (2028: «tief» 2,8 Prozent, Referenz 2,5 Prozent, «hoch» 2,4 Prozent). Das BSV
+      unterstellt, dass der Sondersatz für Beherbergung Ende 2027 ausläuft (Lesehilfe, Kommentar 6); das
+      Parlament hat am 2.10.2026 eine Verlängerung bis Ende 2031 beschlossen, die Referendumsfrist läuft noch
+      (Beschluss nach dem Stichtag, Entscheide L-1.3 und D-1.4). Der amtliche Pfad endet 2040.
 
   # ============================================================================================
   # Erwerb und Beiträge (Modul B, Entscheide B-1.1 bis B-4.4)

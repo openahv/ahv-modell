@@ -1,0 +1,20 @@
+# Alternative der Ausgaben (Entscheid C-5.6): Mittlerer Grundzuschlag 105 Franken (10 Prozentpunkte mehr in der
+# untersten Stufe). Kein amtliches Szenario; die Wirkung auf die Ausgaben steht im Kapitel «Leistungen», Tabelle der
+# Alternativen der Ausgaben.
+
+schema_version: 1
+id: ausgaben_11_grundzuschlag_105
+label: "Mittlerer Grundzuschlag 105 Franken (10 Prozentpunkte mehr in der untersten Stufe)"
+description: >-
+  10 Prozentpunkte der Berechtigten verschieben sich von der obersten in die unterste Stufe des Grundzuschlags.
+based_on: base
+
+overrides:
+  transition_supplement_mean:
+    set_by: KI (Claude)
+    value: 105
+    sources:
+      - {id: entscheid_c_5_6, at: "Entscheid C-5.6"}
+    rationale: >-
+      Mittel der drei Stufen 160, 100 und 50 Franken mit den Anteilen 39,0, 24,9 und 36,1 Prozent statt jener des
+      Basisfalls (Methodenbericht, Kapitel «Leistungen», Abschnitt «Rentenzuschlag»), auf ganze Franken gerundet.

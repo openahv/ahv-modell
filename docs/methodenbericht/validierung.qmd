@@ -1,0 +1,330 @@
+# Validierung {#sec-validierung}
+
+Das Modell wird in sechs Stufen geprüft. Die Tabellen dieses Kapitels rechnet
+`uv run ahv build-docs` aus dem Code neu, auch die Zahlen im Text (Variablen). Von Hand stehen nur einzelne
+Zahlen aus Quellen und Nebenrechnungen, die nicht Teil des Modells sind; der Text sagt es dort. Die Nebenrechnungen
+der Prüfung an der Vergangenheit rechnet das Skript `scripts/vergangenheit_nebenrechnungen.py`; für die übrigen
+liegt kein Skript im Repo (offen, nicht gebaut). Für den Drift rechnen
+Funktionen in `src/ahv_model/back_calculation.py`, und Tests halten die Zahlen fest (Abschnitte «Rollierende
+Rückrechnung» und «Trend und Sprung je Posten»).
+
+| Stufe | Was | Wann | Stand |
+|---|---|---|---|
+| 1 | Tests pro Formel mit handgerechneten Beispielen | bei jeder Änderung | für die Module A bis D umgesetzt |
+| 2 | Buchhaltungsregeln automatisch prüfen: Fondsfortschreibung, Bevölkerungsbilanz, keine negativen Bestände | bei jedem Lauf | umgesetzt (Modul A: Bilanz und Bestände; Modul D: Veränderung des Fonds gleich Einnahmeposten minus Ausgabeposten plus Anlageergebnis, aus unabhängigen Summen; kein Wert ohne Zahl) |
+| 3 | Rückrechnung: Basisjahr 2015, Ist-Bevölkerung, Vergleich mit den Betriebsrechnungen 2016–2025 | ab der geltenden Ordnung | umgesetzt (Abschnitt [Rückrechnung](#sec-rueckrechnung)); dazu die Prognose mit dem Wissen von damals neben dem BSV (Abschnitt [Prüfung an der Vergangenheit](#sec-vergangenheit)), Schwellen eingehalten: b1 {{< var hindcast.b1_held >}}, b2 {{< var hindcast.b2_held >}}, b3 {{< var hindcast.b3_held >}}; Überleitung im Kapitel [Unklarheiten](unklarheiten.qmd#sec-streit-vergangenheit) |
+| 4 | Abgleich mit den BSV-Finanzperspektiven 2026–2040 und den BFS-Szenarien bis 2055 | ab der geltenden Ordnung, Pflicht vor der Projektion bis 2130 | BFS: erfüllt in allen drei Szenarien; BSV: **nicht erfüllt**, das Modell ist mit ausgewiesener Abweichung abgenommen (Entscheid [D-4.6](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6); Abschnitt [Abgleich mit dem BSV](#sec-abgleich-bsv-validierung)) |
+| 5 | Unabhängige Nachrechnung eines Stichjahres in Excel, ohne Blick in den Code | vor der Prüfung durch Fachleute | offen; ein Stichjahr (2030, Module B bis D; Modul A nicht) ist ohne Code aus Methodenbericht, Parametern und Daten nachgerechnet; ihre Abweichungen erklären vier Konventionen, die die Kapitel beschreiben (Referenzalter je Jahrgang im Freibetrag, Bezugsbevölkerung der Hinterlassenenrenten, Rentenzuschlag, Alter ab 100), und ein kleiner Rest. Die Nachrechnung in Excel steht aus |
+| 6 | Externe Prüfung durch Fachleute | ab Version 1.0, nach der Veröffentlichung | offen |
+
+## Toleranzen
+
+Festgelegt vor jedem Abgleich. Die Tabelle entsteht aus `validation/tolerances.yaml`, der Datei, die auch der
+Validierungscode liest.
+
+{{< generated tolerances.md >}}
+
+Eine Prüfschwelle ist die grösste Abweichung vom Referenzwert, bei der ein Vergleich als bestanden gilt. Wird sie
+überschritten, wird die Abweichung untersucht und veröffentlicht; das Modell wird nicht nachträglich angepasst. Die
+Toleranzen sind vorab festgelegte Prüfschwellen, keine Abnahmegrenzen
+([Entscheid V-1.1 (Prüfschwellen vorab festgelegt)](../entscheidungen/V-1-grundsaetze.md#v-1-1) und
+[Entscheid V-1.2 (Folge einer Überschreitung)](../entscheidungen/V-1-grundsaetze.md#v-1-2)). Der Abgleich mit dem BSV
+ist erfüllt, wenn (a) eine Überleitung je Jahr die Abweichung mit Restzeile erklärt, (b) ein BSV-Nachbau innerhalb
+der Rundung der Annahmen des BSV alle Schwellen 2026–2040 einhält und (c) die Rückrechnung 2016–2025 ±1 Prozent pro
+Jahr bei Ausgaben und Einnahmen ohne Kapitalertrag hält. Auch Abweichungen innerhalb der Schwellen werden
+veröffentlicht.
+
+**Stand: nicht erfüllt, abgenommen mit ausgewiesener Abweichung.** Bedingung (a) ist erfüllt, (b) nicht, (c) nur
+teilweise. Keine der 729 Kombinationen, die die Annahmen des BSV um −0,05, 0 oder +0,05 Prozentpunkte verschieben,
+hält alle Schwellen; im besten Versuch liegt der Fonds beim {{< var finance.reconstruction_fund_current >}}-Fachen seiner Schwelle zu laufenden Preisen
+({{< var finance.reconstruction_fund_2025 >}}-Fachen zu Preisen von 2025). Die Rückrechnung hält bei den Ausgaben in 10 von 10 Jahren, bei den Einnahmen ohne
+Kapitalertrag in 6 von 10; sie verfehlt 2021–2024 wegen der Beiträge, deren Lücke sich als Stufe 2021 zeigt (die
+Ursache der Stufe ist nicht belegt; 2024 spielt auch die Mehrwertsteuer mit). Die Prüfungen, die Entscheid D-4.6
+nennt (die Prüfung c1 am Code, die rollierende Rückrechnung, die Nachrechnung des Stichjahres 2030 ohne Code), fanden
+keinen Fehler der Mechanik; die Prüfung durch externe Fachleute steht aus. Darum ist das Modell mit
+offen ausgewiesener Abweichung abgenommen
+([Entscheid D-4.6 (Abnahme mit ausgewiesener Abweichung)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6),
+festgelegt von der KI (Claude)); die Projektion nach 2040 und die weiteren Prüfungen bauen darauf auf. Die
+Prüfschwellen bleiben unverändert, nichts wird nachjustiert. **Der
+Fonds liegt 2040 rund {{< var longterm.fund_gap_bsv_2040 >}} Prozent einer Jahresausgabe über dem BSV** (Schwelle: 5 Prozent), vor allem wegen Annahmen
+des BSV, die seine eigenen Beiträge nicht ergeben, und wegen Ausgaben, die keine Annahme erklärt. Die Ursachen je Jahr
+stehen in der Überleitung im Kapitel [Finanzierung und Fonds](d-finanzen.qmd#sec-abgleich-bsv-finanzen) und im
+Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-abnahme). Jede Auswertung der Beiträge,
+Leistungen und Finanzen nach 2040 trägt den Hinweis auf diese Abweichung (`ahv run`, Vergleich mit main,
+Tabellen und Grafiken der Kapitel B, C und D;
+[Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-7)). Zahlen
+nach 2040, die von Hand im Text stehen (Empfindlichkeiten in den Kapiteln B und C, Grössenordnungen im Kapitel
+«Grenzen»), deckt ein Hinweis am Anfang dieser Kapitel.
+
+## Referenzwerte
+
+Verglichen wird mit den Zahlen in `validation/reference/` (Kapitel [Datenquellen](datenquellen.qmd)):
+
+- **BSV:** Referenzszenario der geltenden Ordnung vom 2.7.2026, zu laufenden Preisen und zu konstanten Preisen 2025
+  (das BSV publiziert beide;
+  [Entscheid Q-3.1 (Referenzwerte und Preisbasis)](../entscheidungen/Q-3-referenzwerte.md#q-3-1)). Das Modell startet
+  dafür mit dem Bestand des BFS-Referenzszenarios Ende 2025, weil das BSV mit diesem Szenario rechnet; der Lauf mit dem
+  beobachteten Bestand steht daneben
+  ([Entscheid D-4.2 (Startbestand für den Abgleich mit dem BSV)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-2)).
+  Die Szenarien «hoch» und «tief» des BSV sind kein Ziel, weil sie anders
+  gebaut sind (Kapitel [Unsicherheit](f-unsicherheit.qmd)).
+- **BFS:** Bevölkerung total, 20–64 und ab 65 Jahren in allen drei Szenarien, 2026 bis 2055, mit dem Bestand des
+  jeweiligen BFS-Szenarios als Start
+  ([Entscheid A-4.2 (Startbestand für den Abgleich mit dem BFS)](../entscheidungen/A-4-abgleich-mit-dem-bfs.md#a-4-2));
+  auch der Lauf mit dem beobachteten Bestand wird ausgewiesen.
+- **Rückrechnung:** Betriebsrechnungen 2016–2025. Seit 1.1.2025 gilt eine neue Rechnungslegung; verglichen wird
+  2016–2023 in der alten, 2024 (angepasst) und 2025 in der neuen Fassung
+  ([Entscheid V-2.3 (Prüfschwelle der Rückrechnung und Rechnungslegung)](../entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3)).
+- **Fonds:** Spalte «Kapital» der Finanzperspektiven; die Schuld der IV wird getrennt geführt.
+
+## Abgleich mit dem BSV {#sec-abgleich-bsv-validierung}
+
+{{< generated validation-bsv-summary.md >}}
+
+Die Tabellen je Jahr, die Überleitung des Fonds und die Suche nach dem BSV-Nachbau stehen im Kapitel
+[Finanzierung und Fonds](d-finanzen.qmd#sec-abgleich-bsv-finanzen), die Abgleiche der Beiträge und der Ausgaben in
+den Kapiteln [Erwerb](b-erwerb.qmd#sec-abgleich-bsv) und [Leistungen](c-leistungen.qmd#sec-abgleich-bsv-leistungen).
+
+## Rückrechnung 2015–2025 {#sec-rueckrechnung}
+
+Derselbe Rechenkern `run()` rechnet mit dem Basisjahr 2015: Startwerte aus der Betriebsrechnung und der AHV-Statistik
+2015 (`parameters/scenarios/rueckrechnung_2015.yaml`), die gesetzlichen Werte der Jahre als Zeitpfade, gemessene
+Teuerung, Reallöhne und nominales BIP, die Ist-Bevölkerung jedes Jahres und dieselben Kalibrierungsfaktoren wie die
+Projektion. Erwerbsquoten nach Einzelalter kommen aus der SAKE (Mittel der Jahre 2015–2017, 2018–2020 und
+2021–2023), für die Alter 75–84, die die SAKE nicht kennt, gilt der Wert 2025 des BFS-Referenzszenarios, die
+Strukturfaktoren 2016–2025 sind die Werte des BSV ab 2026, die Grenzgänger die Jahresmittel der
+Erwerbstätigenstatistik, und die Mehrwertsteuer wächst wie das nominale BIP. Diese Annahmen nennen, wer sie
+festgelegt hat (Abschnitt «Annahmen der Rückrechnung» im Kapitel
+[Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen)). Codestelle:
+`src/ahv_model/back_calculation.py`.
+
+{{< generated back-calculation.md >}}
+
+{{< generated back-calculation-accounting.md >}}
+
+### Was die Rückrechnung zeigt {#sec-rueckrechnung-befunde}
+
+**Ordentliche Renten netto, Bruch 2024 +0,03 Prozent.** Die alte Rechnungslegung (bis 2024) bucht die
+Rückerstattungsforderungen als eigenen negativen Posten (2016–2024 zwischen −414 und −597 Mio. Franken pro Jahr), die
+neue (seit 2025) verrechnet sie mit den ordentlichen Renten. Der Kalibrierungsfaktor der Renten ist an der neuen
+Fassung gemessen, ebenso der Startwert 2015 der Rückrechnung. Darum zählen die Forderungen in beiden Fassungen zu den
+Renten. Verglichen mit der Brutto-Zeile läge die Abweichung der Rückrechnung 2016–2023 um 0,93 bis 1,18 Prozentpunkte
+weiter daneben, und der
+Bruch 2024 erschiene als −1,16 statt als +0,03 Prozent: ein Artefakt der Rechnungslegung, kein Fehler von Modul C.
+
+**Übrige Ausgaben: Bruch 2024 durch die Kosten der Fondsverwaltung.** Die übrigen Ausgaben (Ausgaben minus ordentliche
+Renten minus Hilflosenentschädigungen) liegen 2015–2023 bei 1,086 Prozent der ordentlichen Renten (Standardabweichung
+0,029, kein Trend), 2024 in der alten Rechnungslegung bei 1,003 und in der neuen bei 0,939 Prozent, 2025 bei 0,980
+Prozent. Der Bruch von −31,3 Mio. Franken (498,8 auf 467,5 Mio. Franken, −6,3 Prozent der Quote) setzt sich zusammen
+aus −42,05 Mio. Verwaltungskosten, +7,80 Mio. individuelle Massnahmen und +2,97 Mio. Rückerstattungen. Die
+Verwaltungskosten sinken, weil die Kosten der Fondsverwaltung seit 2025 im Anlageergebnis stehen: Der laufende
+Kapitalertrag sinkt 2024 in der neuen Fassung um 42,58 Mio. Franken. Die Rückrechnung startet 2015 mit diesen Kosten in
+den übrigen Ausgaben und trägt sie fort: 2025 liegen die übrigen Ausgaben des Modells {{< var validation.back_other_2025_mio >}} Mio. Franken über der neuen
+Rechnung, nahe bei den Fondskosten von 41,7 Mio. Franken (compenswiss, Geschäftsbericht 2025, S. 73). Für diesen Posten
+sind 2024 und 2025 mit 2016–2023 nicht vergleichbar.
+
+**Gesamtausgaben 2025 ({{< var validation.back_expenditure_2025_signed >}} Prozent) liegen näher an der Rechnung als der Rentenpfad ({{< var validation.back_pensions_2025_signed >}} Prozent).** Die Renten der Rückrechnung
+liegen 2025 um {{< var validation.back_pensions_2025_mio >}} Mio. Franken unter der Rechnung. Die Hilflosenentschädigung (+{{< var validation.back_allowances_2025_mio >}} Mio.) und die
+übrigen Ausgaben (+{{< var validation.back_other_2025_mio >}} Mio.), beide aus den Startwerten 2015, gleichen das zum Teil aus: Die Gesamtausgaben
+liegen {{< var validation.back_expenditure_2025_mio >}} Mio. Franken unter der Rechnung. Das Ergebnis der Gesamtausgaben 2025 ist darum nur zum Teil ein Beleg
+für den Rentenpfad. Die Abweichung der Renten allein erreicht {{< var validation.back_pensions_largest_year >}} mit −{{< var validation.back_pensions_largest >}} Prozentpunkten der Ausgaben ihren grössten Wert, 2021–2023
+gleicht die Hilflosenentschädigung (bis +{{< var validation.back_allowances_offset_most >}} Prozentpunkte) sie teilweise aus. Die Summe liegt in allen Jahren
+innerhalb der Schwelle von ±1 Prozent.
+
+**Der Sprung des AHV-pflichtigen Einkommens 2021.** Die Einnahmen ohne Kapitalertrag liegen 2021–2024 mit {{< var validation.revenue_deviation_2021_signed >}}, {{< var validation.revenue_deviation_2022_signed >}},
+{{< var validation.revenue_deviation_2023_signed >}} und {{< var validation.revenue_deviation_2024_signed >}} Prozent ausserhalb der Schwelle; in 6 von 10 Jahren liegen sie innerhalb. Das geht allein auf die
+Beiträge zurück (−1,93, −3,04, −2,01 und −2,05 Prozent; Modell minus Rechnung −678, −1 103, −752 und −794 Mio.
+Franken). Ohne diese Lücke lägen die Einnahmen bei {{< var validation.revenue_without_gap_2021_signed >}}, {{< var validation.revenue_without_gap_2022_signed >}}, {{< var validation.revenue_without_gap_2023_signed >}} und {{< var validation.revenue_without_gap_2024_signed >}} Prozent. Das Verhältnis der Beiträge
+zu 8,4 beziehungsweise 8,7 Prozent des Einkommens ist bis 2023 konstant (±0,03 Prozentpunkte); das Muster stammt aus
+dem Einkommenspfad: Das Einkommen der Rechnung wächst 2021 um {{< var validation.income_growth_2021_accounts >}} Prozent, das des Modells mit festem Strukturfaktor um
+{{< var validation.income_growth_2021_model >}} Prozent.
+
+**Der beobachtete Strukturfaktor 2016–2025.** Die Diagnose rechnet den Strukturfaktor nach, den die Rechnung zeigt
+(Funktion `observed_structural_factor`): das Wachstum des Einkommens geteilt durch das Wachstum von Lohnindex und
+Erwerbsvolumen, minus eins. Das beobachtete Einkommen ist das AHV-pflichtige Einkommen der Statistik des BSV
+(`validation/reference/ahv_einkommen_2014_2025.csv`). Im Mittel der Jahre 2016–2025 beträgt der Strukturfaktor
+beobachtet {{< var validation.structural_observed_mean >}} Prozent pro Jahr und im Modell {{< var validation.structural_model_mean >}} Prozent. Einzelne Jahre streuen stark: von {{< var validation.structural_observed_least >}} ({{< var validation.structural_observed_least_year >}}) bis +{{< var validation.structural_observed_most >}}
+Prozent ({{< var validation.structural_observed_most_year >}}, der Sprung des Einkommens), im Modell liegen sie zwischen {{< var validation.structural_model_least >}} und {{< var validation.structural_model_most >}} Prozent. Es ist eine
+Diagnose, keine Kalibrierung
+([Entscheid V-2.4 (Beobachteter Strukturfaktor als Diagnose)](../entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-4)).
+
+**Die einmalige Spielbankenabgabe 2023.** Die Spielbankenabgabe 2023 der Betriebsrechnung (474,73 Mio. Franken) enthält
+einen einmaligen Betrag von 109,55 Mio. Franken (compenswiss, Geschäftsbericht 2023, S. 47, Anmerkung 14). Die
+Rückrechnung ab 2023 lässt ihn in ihrem Startwert weg
+([Entscheid V-2.2 (Einmalige Beträge im Startwert)](../entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-2)); die
+Rückrechnung ab 2015 hat keinen Posten dafür. Er macht 0,21 Prozent der Einnahmen ohne Kapitalertrag 2023 aus: Ohne
+ihn läge die Abweichung 2023 bei
+{{< var validation.revenue_deviation_2023_without_one_off_signed >}} statt {{< var validation.revenue_deviation_2023_signed >}} Prozent, ebenfalls ausserhalb der Schwelle.
+
+{{< generated income-growth.md >}}
+
+Die Tabelle vergleicht das AHV-pflichtige Einkommen der Statistik des BSV (`bsv_svs_2026_rahmendaten`, Blatt
+«VW_EC_3») mit dem Einkommen der Rückrechnung ab 2015.
+Das Verhältnis der Beiträge der Rechnung zu jenen des Modells ohne Faktor springt zwischen 2016–2020 (Mittel
+{{< var validation.contribution_gap_early >}}) und 2021–2024 (Mittel {{< var validation.contribution_gap_late >}}) um {{< var validation.contribution_gap_step >}} Prozentpunkte. Die Ursache der Stufe ist nicht belegt; mögliche Ursachen sind die
+Kurzarbeit in den Covid-Jahren und der Übergang von den Erwerbsquoten der SAKE zu jenen des BFS. Das Modell wird
+nicht angepasst und der Strukturfaktor nicht kalibriert
+([Entscheid V-2.4 (Beobachteter Strukturfaktor als Diagnose)](../entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-4)).
+
+**Rollierende Rückrechnung**
+([Entscheid V-2.5 (Rollierende Rückrechnung)](../entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-5)). Derselbe
+Lauf von jedem ungeraden Basisjahr 2015 bis 2023 aus, je bis 2025. Die Basisjahre sind ungerade, weil die Renten meist in ungeraden Jahren angepasst wurden;
+Modul C nimmt seine Altersfaktoren aus den zwei letzten Jahrespaaren ohne Rentenanpassung vor dem Basisjahr. Die Vergangenheit dient der Prüfung, nicht dem Anpassen:
+Keine Formel ist nach diesen Ergebnissen gewählt. Codestelle: `src/ahv_model/back_calculation.py`,
+`rolling_back_calculation`, `error_by_horizon`.
+
+{{< generated back-calculation-rolling.md >}}
+
+**Beiträge: Der Horizont zeigt den Kalender.** Die Tabelle «Fehler nach Prognosehorizont» liest sich für die Beiträge
+wie ein Abdriften (−0,33 Prozent nach 1, −0,96 nach 3, −2,13 nach 5 Jahren). Sie zeigt aber die Stufe 2021 im Kalender:
+Bei Horizont 1 überquert sie kein Lauf, bei Horizont 3 einer von vier (2019 bis 2022, −3,54 Prozent; die anderen
+im Mittel −0,10), bei Horizont 5 zwei von drei, bei Horizont 10 der einzige; hinter jedem Wert stehen nur 1 bis 5
+Läufe. Nach Zieljahr (Mittel über
+die Basisjahre) lauten die Fehler der Beiträge 2016 +0,44, 2017 +1,09, 2018 +0,18, 2019 −0,32, 2020 −0,14, 2021 −2,51,
+2022 −3,04, 2023 −2,01, 2024 −1,69 und 2025 +0,20 Prozent. Der Test auf Drift ist das Mittel der jährlichen
+Wachstumsfehler (Modell minus Rechnung): +0,002 Prozentpunkte pro Jahr bei einem Standardfehler von 0,38 (zehn
+Jahre; Funktion `contribution_drift`, mit Test). Ein Drift unter ±0,4
+Prozentpunkten pro Jahr bleibt bei zehn Jahren unsichtbar. Die Lücke der Projektion gegenüber dem BSV (+1,35 Prozent
+der Beiträge 2040, nach 15 Jahren bei gleichem Start 2025, also 0,09 Prozentpunkte pro Jahr) wäre ein solcher Drift:
+Die Rückrechnung kann ihn weder belegen noch ausschliessen. Die Ausgaben driften
+nicht ab: Ihr mittlerer Fehler liegt nach 1, 3 und 5 Jahren nahe null (Tabelle oben).
+
+**Die Fehler nach Prognosehorizont sind keine Vorhersagefehler.** Die Rückrechnung und die rollierenden Läufe rechnen
+mit Eingaben, die am Prüfzeitraum selbst geschätzt sind: die Trends der Rentenstatistik, die Mittel der SAKE für die
+Erwerbsquoten und die Kalibrierungsfaktoren $\kappa$ (im Basisjahr 2025 gemessen). Die Bevölkerung jedes Jahres, die
+Teuerung und die Reallöhne sind beobachtet. Der «Fehler nach Prognosehorizont» ist darum nicht der Fehler einer
+Prognose, sondern der Fehler der Mechanik mit bekannten Eingaben; ein echter Vorhersagefehler ist damit nicht gemessen.
+
+**Das Raster der Horizonte trifft meist Jahre ohne Rentenanpassung.** Die Basisjahre sind ungerade (2015, 2017, 2019,
+2021, 2023), und die Horizonte 1, 3 und 5 sind ungerade Zahlen: Ihre Zieljahre sind gerade. Die Renten wurden 2019,
+2021, 2023 und 2025 angepasst, in geraden Jahren nicht. Nur der Horizont 10 (ein Lauf, Ziel 2025) trifft ein Jahr mit
+Anpassung. Die Wirkung der Anpassungsjahre sieht die Tabelle nach Horizont darum selten; die Tabelle nach Basisjahr und
+Zieljahr zeigt auch die ungeraden Zieljahre.
+
+### Bekannte Vereinfachungen der Rückrechnung {#sec-rueckrechnung-vereinfachungen}
+
+Die gesetzlichen Werte der Jahre 2015–2025 (Beitragssätze 8,4 und 8,7 Prozent, Anteil des Bundes 19,55 und 20,2
+Prozent, Mehrwertsteuerpunkte 1,0 und 1,4 samt Demografieanteil 0,83 und 1,0, Minimalrente und Rentenindex nach
+Verordnung, 13. Altersrente ab 2026, Referenzalter nach Jahrgang, Anteile des Rentenzuschlags) stehen mit ihrer
+amtlichen Quelle je Jahr in den Parametern und Szenariodateien der Rückrechnung. Vier Vereinfachungen bleiben:
+
+1. **Rentenzuschlag der Übergangsgeneration 2025 fehlt.** Der Anteil folgt dem Jahr, in dem der Jahrgang 65 wird. Der
+   Jahrgang 1961 (25 Prozent, ab April 2025 mit 64 Jahren und 3 Monaten, Art. 34bis AHVG) liegt damit im Jahr 2026, und
+   ein Lauf, der 2025 endet, sieht ihn nicht. Es sind rund 5 Mio. Franken oder 0,01 Prozent der Ausgaben. Den Anteil
+   als Zeitpfad in der Rückrechnung zu führen, ist nicht umgesetzt.
+2. **Referenzalter der Frauen 1961–1963 und Vorbezug mit 62.** Die Treppe der AHV 21 (64¼, 64½, 64¾ Jahre) gilt im
+   Modell in jedem Kalenderjahr; nach dem Gesetz gilt sie erst ab 1.1.2024 (vorher 64 Jahre für alle Frauen). 2023
+   fehlen darum rund 860 Altersrenten in der Schweiz und 320 im Ausland, rund 20 Mio. Franken oder 0,04 Prozent der
+   Ausgaben. 2024 wirkt eine Vereinfachung von Modul C: Frauen der Übergangsgeneration können ab 62 vorbeziehen
+   (Übergangsbestimmungen der AHV 21, ab 2025 Art. 40c AHVG); das Modell gibt ihnen dieselben Vorbezugsjahre wie
+   allen. Das sind 2024 rund 1 770 und 660 Renten, rund 42 Mio. Franken oder 0,08 Prozent der Ausgaben. Die
+   Vereinfachung wirkt auch in der Projektion bis 2033 (nicht beziffert). Beide Korrekturen (das Referenzalter der
+   Frauen 1961–1963 erst ab 2024, der Vorbezug mit 62) sind nicht umgesetzt; eine Änderung an Modul B oder C
+   braucht zuerst einen eigenen Entscheid.
+3. **Freibetrag von 16 800 Franken** (auf dem Erwerbseinkommen nach dem Referenzalter, pro Jahr). Belegt für 2019 (Botschaft AHV 21, BBl 2019 S. 6369) und für 2026
+   (AHVV). Für die übrigen Jahre fehlen die früheren Fassungen der AHVV; der Parameter nennt es. Sie zu beschaffen und
+   den Freibetrag je Jahr zu setzen, ist nicht umgesetzt.
+4. **Mehrwertsteuer in der Rückrechnung ab 2015.** 2024 liegt das Modell mit {{< var validation.vat_model_2024 >}} Mio. Franken um {{< var validation.vat_deviation_2024 >}} Prozent über
+   der Rechnung ({{< var validation.vat_accounts_2024 >}} Mio. Franken), 2023 um {{< var validation.vat_deviation_2023 >}} und 2025 um {{< var validation.vat_deviation_2025_one >}} Prozent. Die Mehrwertsteuer der AHV stieg 2023 auf
+   2024 um {{< var validation.vat_accounts_growth_2024 >}} Prozent. Die Erhöhung der Punkte von 1,0 auf 1,4 geht im ersten Jahr nur mit drei Vierteln ein, weil die
+   Steuer je Quartal abgerechnet und innert 60 Tagen bezahlt wird
+   ([Entscheid D-1.3 (Mehrwertsteuer im ersten Jahr einer Änderung)](../entscheidungen/D-1-einnahmen.md#d-1-3)): Im
+   Mittel gelten 2024 {{< var validation.vat_points_2024 >}}
+   Punkte, im Modell wächst die Mehrwertsteuer um {{< var validation.vat_model_growth_2024 >}} Prozent. Das verkleinert die Abweichung 2024 im Lauf ab 2015 von
+   +{{< var validation.vat_deviation_2024_full >}} auf +{{< var validation.vat_deviation_2024 >}} Prozent, erklärt sie aber nicht ganz: 2024 liegt damit {{< var validation.vat_below_2023 >}} Punkte unter 2023 und {{< var validation.vat_below_2025 >}} Punkte unter 2025.
+   Im Lauf ab 2023 liegt das Modell 2024 um {{< var validation.vat_deviation_2024_from_2023 >}} Prozent unter der Rechnung (mit voller Wirkung im ersten Jahr {{< var validation.vat_deviation_2024_from_2023_full >}} Prozent
+   darüber). Zur Rechnung dieses Laufs passte ein Anteil um {{< var validation.vat_share_matching_from_2023 >}} (im Lauf ab 2015 um {{< var validation.vat_share_matching_from_2015 >}}); einen von beiden zu setzen wäre
+   eine Eichung an der Rechnung. Der Anteil bleibt bei 0,75 aus der Abrechnung je Quartal, der Rest ist offen. Die Einnahmen ohne Kapitalertrag liegen 2024
+   mit {{< var validation.revenue_deviation_2024_signed >}} Prozent ausserhalb von ±1 Prozent, weil die Mehrwertsteuer mit {{< var validation.vat_model_2024 >}} gegen {{< var validation.vat_accounts_2024 >}} Mio. Franken über der Rechnung
+   die Lücke der Beiträge (−794 Mio. Franken) nur zum Teil ausgleicht; 2025 liegen sie mit {{< var validation.revenue_deviation_2025_signed >}} Prozent innerhalb. Zur Annahme für die Zeit nach 2040:
+   [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-mwst-bip).
+
+## Kalibrierungsfaktoren {#sec-kalibrierung}
+
+Ein Kalibrierungsfaktor ist eine einzige Zahl, die einen Posten des Modells im Basisjahr auf die gebuchte Rechnung
+bringt: der gebuchte Betrag geteilt durch den Betrag, den das Modell ohne Faktor rechnet. Regeln ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](../entscheidungen/V-1-grundsaetze.md#v-1-4)): je
+Modul höchstens ein Faktor, ein einziger Wert für alle Jahre und Szenarien,
+bestimmt am Basisjahr; Modul A und D haben keinen. Startwerte aus der Rechnung sind keine Faktoren, stehen aber in
+derselben Tabelle. Jeder Faktor muss sich aus der Tabelle «ohne Kalibrierung» begründen lassen.
+
+{{< generated calibration-factors.md >}}
+
+**Modell ohne Kalibrierungsfaktoren.** Alle Faktoren auf 1 gesetzt: Rückrechnung 2016–2025 gegen die
+Betriebsrechnungen, Projektion 2026–2040 gegen das BSV (laufende Preise). Ein Faktor, der nur den Unterschied
+zwischen Statistik und Rechnung deckt, zeigt in beiden Teilen dasselbe Niveau; ein Trend, ein Sprung oder ein
+anderes Niveau weist auf einen Fehler der Mechanik.
+
+{{< generated without-calibration.md >}}
+
+### Trend und Sprung je Posten {#sec-k5-je-posten}
+
+[Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](../entscheidungen/V-1-grundsaetze.md#v-1-4), Teilregel 5,
+verlangt, dass das Verhältnis von Ist zu Modell ohne Faktor in der Rückrechnung ungefähr gleich hoch ist wie im
+Basisjahr, ohne Trend und ohne Sprung. Gemessen wird über die rollierenden Läufe: Mindestens 90 Prozent der
+Verhältnisse liegen innerhalb ±0,5 Prozentpunkte um den Faktor, und die Steigung über den Horizont, mit eigenem Niveau
+je Lauf, beträgt höchstens 0,05 Prozentpunkte je Jahr. Hält ein Faktor das nicht, prüft dieselbe Spanne das
+Verhältnis zur beobachteten Grundlage; hält es dort, liegt die Ursache in einer Eingabe der Rückrechnung. Die Regel
+prüft die Summe je Faktor; die Posten darunter stehen hier zur Information. Die Zahlen zum Faktor der Renten, zu
+den Steigungen je Posten und zum Drift der Beiträge rechnen Funktionen in `src/ahv_model/back_calculation.py`, mit Tests: `calibration_ratios` und `check_calibration`,
+`drift_by_pension_item` und `contribution_drift`. Die Ergebnisse je Faktor und je Posten:
+
+- **Kalibrierungsfaktor der Renten, Summe.** Mit den Renten netto ist das Verhältnis Rechnung zu Dezembersumme mal
+  zwölf 2015 0,99468 und 2025 0,99471, dazwischen 0,9947 bis 0,9965; der Faktor 0,994611 liegt darunter. In den fünf
+  rollierenden Läufen liegen {{< var drift.calibration_within >}} von {{< var drift.calibration_total >}} Verhältnissen
+  innerhalb ±0,5 Punkte um den Faktor. Die Steigung beträgt {{< var drift.calibration_slope >}} ±
+  {{< var drift.calibration_error >}} Punkte je Horizontjahr (Regression auf den Horizont mit eigenem Niveau je
+  Basisjahr; so auch die Steigungen unten). Der Faktor der Renten hält damit Teilregel 5.
+- **Kalibrierungsfaktor der Renten, je Posten.** Der Faktor skaliert alle Renten gemeinsam. Ohne Faktor
+  wächst das Verhältnis Modell zu Statistik je Jahr Horizont so:
+
+{{< generated pension-drift.md >}}
+
+  Der Standardfehler ist der gewöhnliche der Regression. Er nimmt die 30 Punkte als unabhängig; die fünf Läufe teilen
+  aber Zieljahre (2024 und 2025 stehen in allen, ein Jahr wie 2020 wirkt in allen gleich). Er unterschätzt die
+  Unsicherheit der Steigungen darum. Deutlich über ihrem Fehler liegen die Steigungen der Kinder-, Zusatz- und
+  Witwenrenten; bei den Waisenrenten und den Altersrenten im Ausland ist der Abstand kleiner, als die Tabelle zeigt.
+
+  Die Treiber der Hinterlassenen-, Kinder- und Zusatzrenten sind vor diesem Test festgelegt
+  ([Entscheid C-2.9 (Drift der Hinterlassenen- und Kinderrenten)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-9))
+  und wegen der Drift nicht angepasst; die Drift ist hier offen ausgewiesen. Aus Gründen des Gesetzes bestimmt ist die
+  Grenze der Todesfälle: Sie gehört der hinterbliebenen Person
+  ([Entscheid C-2.1 (Treiber der Witwenrenten)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-1)). Die
+  Rückrechnung rechnet dafür mit der beobachteten Lebenserwartung jedes Jahres (BFS), damit die Todesfälle des Treibers
+  auch den Rückgang der Sterblichkeit 2015–2025 zeigen; mit der Sterblichkeit von 2025 in jedem Jahr sähe der Treiber
+  nur die Alterung. Im Einzelnen:
+  - *Waisenrenten* steigen im Modell, in der Statistik sinken sie (2015–2025 um 16 Prozent in Minimalrenten). Ein
+    Bestand, der aus den Todesfällen vieler Jahre entsteht, folgt einem Treiber aus den Todesfällen eines Jahres nur
+    ungefähr.
+  - *Witwenrenten* sinken im Modell schneller als in der Statistik. Die Drift sitzt ganz bei den Witwen im Ausland:
+    Ihr Bestand wuchs 2015–2025 viel stärker als ihr Treiber (Altersrenten der Männer im Ausland mal Sterberate),
+    wohl wegen der früheren Gastarbeiter (Kapitel [Leistungen](c-leistungen.qmd#sec-grenzen-hinterlassene)). Die
+    Witwen in der Schweiz folgen ihrem Treiber. In Franken ist dieser Teil der grösste Posten der Drift.
+  - *Kinderrenten* wachsen in der Statistik stärker als der Treiber: Je 100 Altersrenten gab es 2015 1,10 und 2025 1,35
+    Kinderrenten; der Anteil der Kinder an der Bevölkerung erklärt das nicht.
+  - *Zusatzrenten für Ehepartner* sinken in der Statistik schneller als die Zahl der Fälle, weil die Höhe je Fall in
+    Minimalrenten sinkt; das Modell nimmt die Zahl. Deren Abgangsrate ist am Zeitraum 2015–2025 selbst gemessen
+    ([Entscheid C-2.7 (Zusatzrenten für Ehepartner)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-7));
+    dieser Teil prüft darum die Zahl nicht unabhängig.
+  - Geldmässig sind Waisen-, Kinder- und Zusatzrenten klein, je unter einem Prozent der Ausgaben 2025. Die ordentlichen
+    Renten zusammen driften kaum (letzte Zeile der Tabelle).
+- **Kalibrierungsfaktor der Beiträge.** Teilregel 5 ist verletzt: In der Rückrechnung 2015–2025 schwankt das
+  Verhältnis Rechnung zu Modell ohne Faktor zwischen 0,984 und 1,026 (Steigung +0,33 Prozentpunkte pro Jahr, Stufe
+  +2,9 Prozentpunkte 2021). In den rollierenden Läufen liegen
+  {{< var hindcast.side_k5_contribution_within >}} von {{< var hindcast.side_k5_contribution_points >}} Verhältnissen
+  innerhalb der Spanne, die Steigung beträgt {{< var hindcast.side_k5_contribution_slope >}} Prozentpunkte je Jahr
+  Horizont. Das Verhältnis zur beobachteten Grundlage, Beiträge zu Satz mal beobachtetem Einkommen, liegt in der alten
+  Rechnungslegung 2015–2023 höchstens {{< var hindcast.side_k5_contribution_observed_gap_abs >}} Prozentpunkte neben
+  dem Faktor, also in der Spanne: Die Muster stammen aus dem Einkommenspfad, einer Eingabe der Rückrechnung, nicht aus
+  der Mechanik von Modul B, und so weist der Bericht den Faktor aus. Die Zahlen der rollierenden Läufe rechnet das
+  Skript `scripts/vergangenheit_nebenrechnungen.py`. Herleitung des Faktors:
+  [Unklarheiten](unklarheiten.qmd#sec-kappa-c).
+- **Startwert der Hilflosenentschädigung.** Die Tabelle oben nennt für die Startwerte nur den Bereich der Ausgaben
+  insgesamt. Für die Hilflosenentschädigung allein liegt das Verhältnis gebucht zu Dezembersumme mal zwölf 2015–2025
+  zwischen 1,167 und 1,200 (alte Rechnungslegung Mittel 1,188, Streuung 0,010, 2015: 1,2004), ohne gesicherten Trend (Steigung −0,00135
+  je Jahr, t = −1,08). Der Wert 1,169 ist jener der neuen Rechnungslegung (2024: 1,1673, 2025: 1,1689). Der Betrag je
+  Person der Klassen ab 80 Jahren liegt 2021–2023 um bis zu 14 Prozent unter dem Wert 2015; die Hilflosenentschädigung
+  des Modells liegt darum in der Rückrechnung 2021–2023 über der Rechnung (Beitrag bis +0,11 Prozentpunkte der
+  Ausgaben).
+- **Startwert der übrigen Ausgaben.** Quote zu den ordentlichen Renten wie oben: 2015–2023 kein Trend (Steigung
+  −0,0012 Prozentpunkte pro Jahr, t = −0,31), Bruch 2024 durch die Kosten der Fondsverwaltung. Der Posten ist erst ab
+  der neuen Rechnungslegung auf Trend und Sprung prüfbar.

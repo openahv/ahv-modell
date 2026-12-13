@@ -1,0 +1,19 @@
+# Alternative der Ausgaben (Entscheid C-3.5): Trends bis 2055 statt bis 2040. Kein amtliches Szenario; die Wirkung
+# auf die Ausgaben steht im Kapitel «Leistungen», Tabelle der Alternativen der Ausgaben.
+
+schema_version: 1
+id: ausgaben_09_trends_bis_2055
+label: "Trends bis 2055 statt bis 2040"
+description: >-
+  Die Trends der Neurenten und der Renten im Ausland laufen bis 2055 statt bis 2040.
+based_on: base
+
+overrides:
+  pension_trend_last_year:
+    set_by: KI (Claude)
+    value: 2055
+    sources:
+      - {id: entscheid_c_3_5, at: "Entscheid C-3.5"}
+      - {id: entscheid_c_6_1, at: "Entscheid C-6.1"}
+    rationale: >-
+      2055 ist der Horizont der Bevölkerungsszenarien des BFS.

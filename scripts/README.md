@@ -83,3 +83,27 @@ vergleicht es nur.
 `new_pension_structure_elasticity`, Entscheid C-3.7): aus der Rentenformel (Art. 34 AHVG) und den
 Altersrenten nach Höhe im Dezember 2025 (Tabelle T8 der AHV-Statistik, `bfs_ahv_t08_*`, nur lokal). Es gibt die
 Zahl aus; ein Test vergleicht sie mit dem Parameter.
+
+## Startwerte der Rückrechnung
+
+`processed_rueckrechnung.py` liest die Startwerte der fünf Basisjahre der Rückrechnung (2015, 2017, 2019, 2021 und
+2023) noch einmal aus den Originaldateien und vergleicht sie mit den Zahlen in `parameters/scenarios/rueckrechnung_*.yaml`:
+Betriebsrechnung und AHV-pflichtiges Einkommen des BSV (über die Referenzwerte in `validation/reference/`, weil die
+BSV-Dateien nur lokal liegen), die Renten im Dezember aus den zwei Würfeln `px-x-1305000000_101` und `_103`, die
+Erwerbstätigen nach Aufenthaltsstatus aus der Erwerbstätigenstatistik. Es prüft auch, dass die Fundstelle jedes Werts die
+gelesene Zelle oder das Jahr nennt. Mit `--check` vergleicht es nur; ohne Argument schreibt es die Zahlen, die abweichen,
+zurück (Zeilen `value:` und `path:`; Kommentare, Quellen und Begründungen bleiben).
+
+## Vergleich mit main
+
+`key_results.py` schreibt die Schlüsselgrössen eines Stands des Modells (Bevölkerung, Beiträge, Ausgaben, Einnahmen,
+Umlageergebnis, Fonds für die Szenarien Basis, Tief und Hoch) in eine CSV-Datei. Die CI ruft es für den Stand des Pull
+Requests und für `main` auf und vergleicht beide Dateien mit `uv run ahv compare`
+([Entscheid G-4.5 (Verschiebung der Ergebnisse in jedem Pull Request)](../docs/entscheidungen/G-4-pruefung-und-freigabe.md#g-4-5)).
+Aufruf: `uv run python scripts/key_results.py OUT.csv`.
+
+`vergleich_mit_main.py` prüft, ob eine Änderung, die keine Zahl verschieben soll, alle Szenarien bitgleich lässt:
+Basis, Tief, Hoch und jede Szenariodatei (ohne die Eingaben der Prüfung an der Vergangenheit) laufen einmal mit dem
+Code und den Dateien eines anderen Checkouts und einmal mit diesem; jede Spalte der Jahrestabelle muss genau gleich
+sein. Aufruf: `git worktree add ../ahv-main origin/main`, dann
+`uv run python scripts/vergleich_mit_main.py ../ahv-main`.

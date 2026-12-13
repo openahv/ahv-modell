@@ -1,0 +1,315 @@
+# Rückrechnung 2015–2025 (Entscheide V-2.1 und V-2.5): derselbe Rechenkern mit dem Basisjahr 2015.
+#
+# Das Modell startet mit den Werten aus Betriebsrechnung, AHV-Statistik und Erwerbstätigenstatistik 2015 statt
+# 2025 und rechnet bis 2025 vorwärts; verglichen wird mit den Ist-Werten 2016–2025. Dazu kommen die Ist-Bevölkerung
+# jedes Jahres (Tabelle «population_observed»), die Erwerbsquoten nach Einzelalter der SAKE (Stützjahre 2016, 2019
+# und 2022 der Tabellen «labour_force_participation» und «labour_force_participation_fte»), die Rentenbestände
+# und Rentensummen 2011–2015 (Modul C liest das Basisjahr und die Jahre seiner Paare für die Altersfaktoren, hier die vier davor), die gesetzlichen Werte, die
+# gemessene Teuerung und die gemessenen Reallöhne, die schon im Basisfall für 2015–2025 stehen. Die beiden
+# Kalibrierungsfaktoren sind dieselben wie im Basisfall (Entscheid V-1.4) und werden nicht überschrieben.
+#
+# Diese Datei enthält nur die Abweichungen: die Startwerte des Basisfalls mit den Werten von 2015, die
+# Grenzgänger als beobachtete Reihe 2015–2025, das reale Wachstum des Ertrags eines Mehrwertsteuer-Punktes
+# 2016–2025 wie das nominale BIP (Entscheid D-1.2) und die Strukturfaktoren als ausgewiesene Annahmen.
+# Alles andere gilt wie im Basisfall.
+#
+# Strukturfaktor 2016–2025: Männer 0,3 %, Frauen 0,6 % (Annahme, Entscheid V-2.1), weil das BSV für diese Jahre
+# keinen Strukturfaktor veröffentlicht; es gilt sein Wert ab 2026. Die Zahl ist dieselbe wie im Basisfall vor
+# dessen erstem Stützjahr 2026; die Datei setzt sie trotzdem, damit sie als Annahme mit «set_by» ausgewiesen ist.
+# Eine solche Abweichung ändert nur die Art des Wertes, nicht die Zahl; «uv run ahv check» lässt sie zu.
+
+schema_version: 1
+id: rueckrechnung_2015
+label: Rückrechnung 2015–2025
+description: >-
+  Derselbe Rechenkern mit dem Basisjahr 2015: Startwerte aus Betriebsrechnung, AHV-Statistik und
+  Erwerbstätigenstatistik 2015, Rechenjahre 2015 bis 2025. Prüft, ob das Modell die Ist-Werte 2016–2025 trifft
+  (Entscheid V-2.1). Kein Szenario der Zukunft und nicht der Basisfall.
+based_on: base
+
+years: {start: 2015, end: 2025}
+
+overrides:
+
+  # --------------------------------------------------------------------------------------------
+  # Betriebsrechnung der AHV 2015 (Blatt «AHV_AVS_2.2», Spalte BS, Jahr 2015)
+  # --------------------------------------------------------------------------------------------
+
+  expenditure_start:
+    value: 41735.0141344
+    sources:
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle BS47 (Zeile «Ausgaben», Jahr 2015)"}
+    rationale: Rechnung 2015 statt 2025 als Startwert der Rückrechnung (Entscheid V-2.1).
+
+  ordinary_pensions_start:
+    value: 40743.21655079
+    sources:
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle BS26 (Zeile «Ordentliche Renten», Jahr 2015: 41 260,19209029)"}
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle BS31 (Zeile «Rückerstattungsforderungen, netto», Jahr 2015: −516,9755395)"}
+    rationale: >-
+      Rechnung 2015 statt 2025 (Entscheid V-2.1), wie in der neuen Rechnungslegung abgegrenzt: Seit 2025
+      bucht die AHV die Rückerstattungsforderungen in den ordentlichen Renten, bis 2024 standen sie als eigener
+      Posten in den Ausgaben (2024 alt −597,3, neu 3,0 Mio. Franken). Der Kalibrierungsfaktor der Renten ist an
+      2025 in der neuen Fassung gemessen; darum hier 41 260,19 − 516,98 = 40 743,22 Mio. Franken.
+
+  helplessness_allowance_start:
+    value: 559.06089
+    sources:
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle BS29 (Zeile «Hilflosenentschädigungen», Jahr 2015)"}
+    rationale: Rechnung 2015 statt 2025 (Entscheid V-2.1).
+
+  vat_revenue_ahv_start:
+    value: 2306.02257772
+    sources:
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle BS11 (Zeile «Mehrwertsteuer», Jahr 2015)"}
+    rationale: Rechnung 2015 statt 2025 (Entscheid V-2.1).
+
+  casino_levy_start:
+    value: 271.56404
+    sources:
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle BS12 (Zeile «Spielbankenabgabe», Jahr 2015)"}
+    rationale: Rechnung 2015 statt 2025; in der Rückrechnung bleibt die Einnahme fest auf diesem Wert (Entscheid D-1.6).
+
+  other_revenue_start:
+    value: 4.96582292
+    sources:
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle BS15 (Zeile «Einnahmen aus Regress», Jahr 2015)"}
+    rationale: Rechnung 2015 statt 2025; in der Rückrechnung bleibt die Einnahme fest auf diesem Wert (Entscheid D-1.6).
+
+  fund_start:
+    value: 44229.13434734
+    sources:
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle BS51 (Zeile «Kapital», Jahr 2015)"}
+    rationale: >-
+      Kapital Ende 2015 laut Betriebsrechnung (alte Rechnungslegung), statt Ende 2025 (Entscheid V-2.1).
+      Darin enthalten ist die Schuld der IV bei der AHV.
+
+  iv_debt_to_ahv:
+    value: 12229.42235642
+    sources:
+      - {id: bsv_svs_2026_iv_finanzen, at: "Blatt «IV_AI_2.2», Zelle BG69 (Zeile «IV-Schulden bei AHV», Jahr 2015, in der Tabelle mit negativem Vorzeichen)"}
+    rationale: >-
+      Schuld der IV bei der AHV Ende 2015 (12 229,4 Mio. Franken), statt der 10 284,2 Mio. Franken seit Ende 2017.
+      Das Modell hält sie nominal fest; sie sank in Wirklichkeit 2016 auf 11 406,2 und 2017 auf 10 284,2 Mio. Franken
+      (Zellen BH69 und BI69).
+
+  ahv_income_start:
+    value: 363295.737221641
+    sources:
+      - {id: bsv_svs_2026_rahmendaten, at: "Blatt «VW_EC_3», Zelle BT11 (Zeile «AHV-pflichtiges Einkommen», Jahr 2015)"}
+    rationale: Wert 2015 statt 2025 (Entscheid V-2.1).
+
+  # --------------------------------------------------------------------------------------------
+  # AHV-Statistik, Dezember 2015 (Würfel px-x-1305000000_101 und px-x-1305000000_103)
+  # --------------------------------------------------------------------------------------------
+
+  old_age_pensions_early_men:
+    value: 6264
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Anzahl Renten», Jahr «2015» (653 540)"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «Alter - Total», Beobachtungseinheit «Anzahl Renten», Jahr «2015» (647 276, nur ab 65 Jahren)"}
+    rationale: Differenz der zwei Zellen, gerechnet wie im Basisfall für 2025. Der Würfel nach Alter zählt nur Renten ab 65 Jahren.
+
+  old_age_pensions_early_women:
+    value: 40746
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Anzahl Renten», Jahr «2015» (865 038)"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «Alter - Total», Beobachtungseinheit «Anzahl Renten», Jahr «2015» (824 292, nur ab 65 Jahren)"}
+    rationale: >-
+      Differenz der zwei Zellen, gerechnet wie im Basisfall für 2025. Der Würfel nach Alter zählt nur Renten ab 65
+      Jahren; die Frauen der Jahrgänge bis 1960 hatten das Referenzalter 64 (Parameter «reference_age_women_cohort_1960»),
+      darum enthält die Zahl auch ihre Renten bei Erreichen des Referenzalters.
+
+  old_age_pension_sum_early_men:
+    value: 9785.661
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2015» (1 202 151,885)"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «Alter - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2015» (1 192 366,224)"}
+    rationale: Differenz der zwei Zellen, auf einen Franken gerundet, gerechnet wie im Basisfall für 2025.
+
+  old_age_pension_sum_early_women:
+    value: 69038.562
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2015» (1 617 549,510)"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «Alter - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2015» (1 548 510,948)"}
+    rationale: Differenz der zwei Zellen, auf einen Franken gerundet, gerechnet wie im Basisfall für 2025.
+
+  old_age_pensions_abroad_men:
+    value: 372519
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Anzahl Renten», Jahr «2015»"}
+    rationale: Bestand der AHV-Statistik, Dezember 2015, statt Dezember 2025.
+
+  old_age_pensions_abroad_women:
+    value: 348724
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Anzahl Renten», Jahr «2015»"}
+    rationale: Bestand der AHV-Statistik, Dezember 2015, statt Dezember 2025.
+
+  old_age_pension_sum_abroad_men:
+    value: 210511.636
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2015»"}
+    rationale: Bestand der AHV-Statistik, Dezember 2015, statt Dezember 2025.
+
+  old_age_pension_sum_abroad_women:
+    value: 210023.027
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2015»"}
+    rationale: Bestand der AHV-Statistik, Dezember 2015, statt Dezember 2025.
+
+  widow_pension_sum_switzerland_start:
+    value: 77841.835
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Witwer/Witwe», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2015»"}
+    rationale: Zelle des Würfels, Dezember 2015, wie im Basisfall für 2025.
+
+  widow_pension_sum_abroad_start:
+    value: 51922.245
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Witwer/Witwe», Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2015»"}
+    rationale: Zelle des Würfels, Dezember 2015, wie im Basisfall für 2025.
+
+  widower_pension_sum_switzerland_start:
+    value: 2199.708
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Witwer/Witwe», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2015»"}
+    rationale: Zelle des Würfels, Dezember 2015, wie im Basisfall für 2025.
+
+  widower_pension_sum_abroad_start:
+    value: 238.173
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Witwer/Witwe», Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2015»"}
+    rationale: Zelle des Würfels, Dezember 2015, wie im Basisfall für 2025.
+
+  orphan_pension_sum_start:
+    value: 21434.49
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententypen «Waise (Vater)» (16 774,408), «Waise (Mutter)» (4 621,185) und «Waise (doppelt)» (38,897), Wohnsitzstaat (Kategorie) «Wohnsitzstaat - Total», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2015»"}
+    rationale: Summe der drei Zellen, Dezember 2015, wie im Basisfall für 2025.
+
+  child_pension_sum_switzerland_start:
+    value: 12232.934
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententypen «Zusatzrente für Kinder (Vater)» (11 462,195) und «Zusatzrente für Kinder (Mutter)» (770,739), Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2015»"}
+    rationale: Summe der zwei Zellen, Dezember 2015, wie im Basisfall für 2025.
+
+  child_pension_sum_abroad_start:
+    value: 3072.837
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententypen «Zusatzrente für Kinder (Vater)» (2 955,863) und «Zusatzrente für Kinder (Mutter)» (116,974), Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2015»"}
+    rationale: Summe der zwei Zellen, Dezember 2015, wie im Basisfall für 2025.
+
+  spouse_supplement_sum_start:
+    value: 4264.891
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Zusatzrente für Ehepartner», Wohnsitzstaat (Kategorie) «Wohnsitzstaat - Total», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2015»"}
+    rationale: Zelle des Würfels, Dezember 2015, wie im Basisfall für 2025.
+
+  # --------------------------------------------------------------------------------------------
+  # Lebenserwartung bei der Geburt (BFS, beobachtet)
+  # --------------------------------------------------------------------------------------------
+
+  life_expectancy_at_birth_men:
+    path: {2015: 80.7, 2016: 81.5, 2017: 81.4, 2018: 81.7, 2019: 81.9, 2020: 81, 2021: 81.6, 2022: 81.6,
+           2023: 82.2, 2024: 82.4, 2025: 82.7}
+    sources:
+      - {id: bfs_lebenserwartung, at: "Spalte B («Bei der Geburt», Männer), Zellen B13 bis B23 (Jahre 2015 bis 2025)"}
+    rationale: >-
+      Beobachtete Lebenserwartung jedes Jahres statt der Werte ab 2025: Die Treiber der Hinterlassenen- und
+      Waisenrenten zählen die Todesfälle, die die Sterbewahrscheinlichkeiten des Jahres erwarten lassen
+      (Entscheid C-2.8). Ohne diese Werte gälte in jedem Jahr die Sterblichkeit von 2025, und der Treiber
+      zeigte nur die Alterung. Das Modell legt die Sterblichkeit wie in der Projektion zwischen die Tafeln 2025 und
+      2055 des BFS (Kapitel Demografie); vor 2025 verlängert es diesen Rückgang nach hinten.
+
+  life_expectancy_at_birth_women:
+    path: {2015: 84.9, 2016: 85.3, 2017: 85.4, 2018: 85.4, 2019: 85.6, 2020: 85.1, 2021: 85.7, 2022: 85.4,
+           2023: 85.8, 2024: 85.9, 2025: 86.3}
+    sources:
+      - {id: bfs_lebenserwartung, at: "Spalte C («Bei der Geburt», Frauen), Zellen C13 bis C23 (Jahre 2015 bis 2025)"}
+    rationale: Wie bei den Männern.
+
+  # --------------------------------------------------------------------------------------------
+  # Erwerbstätigenstatistik (Blatt «Jahreswerte», in 1000, hier in Personen)
+  # --------------------------------------------------------------------------------------------
+
+  short_term_residents_men:
+    set_by: KI (Claude)
+    value: 34233.3577
+    sources:
+      - {id: bfs_ets_erwerbstaetige_aufenthaltsstatus, at: "Blatt «Jahreswerte», Zelle Z29 (Zeile «Kurzaufenthalter», Jahr 2015, in 1000)"}
+      - {id: entscheid_b_3_2, at: "Entscheid B-3.2"}
+      - {id: entscheid_v_2_1, at: "Entscheid V-2.1"}
+    rationale: >-
+      Jahresmittel 2015 der Erwerbstätigenstatistik statt 2025. Wie im Basisfall bleibt die Zahl in allen Jahren
+      fest (Entscheid B-3.2); 2015 bis 2025 sank sie von 34 233 auf 26 884.
+
+  short_term_residents_women:
+    set_by: KI (Claude)
+    value: 14867.4382
+    sources:
+      - {id: bfs_ets_erwerbstaetige_aufenthaltsstatus, at: "Blatt «Jahreswerte», Zelle Z42 (Zeile «Kurzaufenthalterinnen», Jahr 2015, in 1000)"}
+      - {id: entscheid_b_3_2, at: "Entscheid B-3.2"}
+      - {id: entscheid_v_2_1, at: "Entscheid V-2.1"}
+    rationale: Wie bei den Männern; 2015 bis 2025 sank die Zahl von 14 867 auf 12 881.
+
+  cross_border_commuters_men:
+    kind: assumption
+    set_by: KI (Claude)
+    path: {2015: 193151.375, 2016: 197732.9875, 2017: 203127.35, 2018: 207955.9375, 2019: 214636.975,
+           2020: 219354.85, 2021: 225562.475, 2022: 239349.3625, 2023: 252238.0, 2024: 258699.925,
+           2025: 260671.0125}
+    sources:
+      - {id: entscheid_v_2_1, at: "Entscheid V-2.1"}
+      - {id: bfs_ets_erwerbstaetige_aufenthaltsstatus, at: "Blatt «Jahreswerte», Zellen Z28 bis AJ28 (Zeile «Grenzgänger», Jahre 2015 bis 2025, in 1000)"}
+    rationale: >-
+      Gemessene Jahresmittel der Erwerbstätigenstatistik (Inlandkonzept), vom BFS in Tausend publiziert und hier in
+      Personen geschrieben; die einzige amtliche Jahresreihe nach Geschlecht für 2015–2025 in den Dateien des
+      Projekts mit Jahresmitteln, wie bei den Kurzaufenthaltern. Der Basisfall nimmt den Bestand am 31. Dezember aus
+      den Szenarien des BFS, die erst 2025 beginnen (268 621 Männer); das Jahresmittel 2025 liegt mit 260 671
+      darunter. Die Erwerbstätigenstatistik als Quelle legt Entscheid V-2.1 fest.
+
+  cross_border_commuters_women:
+    kind: assumption
+    set_by: KI (Claude)
+    path: {2015: 107259.025, 2016: 110785.7625, 2017: 113797.4875, 2018: 115959.4875, 2019: 118745.5625,
+           2020: 120314.4125, 2021: 123434.7625, 2022: 131400.275, 2023: 138904.675, 2024: 142876.725,
+           2025: 144414.85}
+    sources:
+      - {id: entscheid_v_2_1, at: "Entscheid V-2.1"}
+      - {id: bfs_ets_erwerbstaetige_aufenthaltsstatus, at: "Blatt «Jahreswerte», Zellen Z41 bis AJ41 (Zeile «Grenzgängerinnen», Jahre 2015 bis 2025, in 1000)"}
+    rationale: >-
+      Wie bei den Männern. Der Basisfall nimmt für 2025 148 971 Frauen (Bestand am 31. Dezember, Szenario des BFS);
+      das Jahresmittel 2025 liegt mit 144 415 darunter.
+
+  vat_real_growth:
+    kind: assumption
+    set_by: KI (Claude)
+    path: {2016: 0.016974, 2017: 0.005776, 2018: 0.03173, 2019: 0.006215, 2020: -0.023151, 2021: 0.07585,
+           2022: 0.037874, 2023: 0.000289, 2024: 0.017208, 2025: 0.02193}
+    sources:
+      - {id: bfs_bip_lange_serie, at: "Blatt «BIP, lange Serie», Spalte B (BIP zu laufenden Preisen), Zellen B72 bis B82 (2015 bis 2025), mit der Teuerung dieses Modells (Parameter «Jahresteuerung») deflationiert"}
+      - {id: entscheid_d_1_2, at: "Entscheid D-1.2"}
+    rationale: >-
+      Annahme der Rückrechnung: Der Ertrag eines Mehrwertsteuer-Punktes wächst wie das nominale BIP (Entscheid
+      D-1.2). Das BSV nennt für diese Jahre kein Wachstum; der Basisfall hat den amtlichen Pfad erst ab 2026.
+
+  structural_factor_men:
+    kind: assumption
+    set_by: KI (Claude)
+    value: 0.003
+    sources:
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Referenzszenario», Zeile «Strukturfaktor Männer» (0,3 % ab 2026)"}
+      - {id: entscheid_v_2_1, at: "Entscheid V-2.1"}
+    rationale: >-
+      Annahme der Rückrechnung: Für 2016–2025 gilt der Wert des BSV ab 2026 (Entscheid V-2.1). Die Zahl ist
+      dieselbe wie im Basisfall vor dem ersten Stützjahr; die Datei weist sie als Annahme aus.
+
+  structural_factor_women:
+    kind: assumption
+    set_by: KI (Claude)
+    value: 0.006
+    sources:
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Referenzszenario», Zeile «Strukturfaktor Frauen» (0,6 % ab 2026)"}
+      - {id: entscheid_v_2_1, at: "Entscheid V-2.1"}
+    rationale: Wie bei den Männern.

@@ -22,11 +22,13 @@ book:
         - methodenbericht/a-demografie.qmd
         - methodenbericht/b-erwerb.qmd
         - methodenbericht/c-leistungen.qmd
+        - methodenbericht/d-finanzen.qmd
     - part: "Daten, Annahmen, Prüfung"
       chapters:
         - methodenbericht/datenquellen.qmd
         - methodenbericht/datenstand.qmd
         - methodenbericht/parameter.qmd
+        - methodenbericht/validierung.qmd
 
 format:
   html:

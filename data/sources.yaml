@@ -2218,6 +2218,60 @@ sources:
     kind: decision
     file: docs/entscheidungen/C-6-renten-im-ausland.md
 
+  entscheid_d_1_2:
+    title: "Entscheid D-1.2: Mehrwertsteuer bis 2040"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-1-einnahmen.md
+
+  entscheid_d_1_3:
+    title: "Entscheid D-1.3: Mehrwertsteuer im ersten Jahr einer Änderung"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-1-einnahmen.md
+
+  entscheid_d_1_4:
+    title: "Entscheid D-1.4: Mehrwertsteuer nach 2035"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-1-einnahmen.md
+
+  entscheid_d_1_5:
+    title: "Entscheid D-1.5: Mehrwertsteuer nach 2040"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-1-einnahmen.md
+
+  entscheid_d_1_6:
+    title: "Entscheid D-1.6: Übrige Einnahmen"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-1-einnahmen.md
+
+  entscheid_d_2_2:
+    title: "Entscheid D-2.2: Schuld der IV"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-2-fonds-und-anlageergebnis.md
+
+  entscheid_d_2_4:
+    title: "Entscheid D-2.4: Reale Rendite nach 2040"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-2-fonds-und-anlageergebnis.md
+
+  entscheid_d_2_5:
+    title: "Entscheid D-2.5: Negativer Fonds"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-2-fonds-und-anlageergebnis.md
+
+  entscheid_d_4_5:
+    title: "Entscheid D-4.5: BSV-Nachbau"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-4-abgleich-mit-dem-bsv.md
+
   entscheid_l_2_1:
     title: "Entscheid L-2.1: Wirkung der Parametersätze und Tabelle «Alle Annahmen»"
     publisher: OpenAHV

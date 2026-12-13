@@ -2,10 +2,12 @@
 
 Commands:
 
+* ``ahv run``: run the model for a scenario and print the yearly tables of modules A, C and D
 * ``ahv check``: check sources (with original files and checksums), the decision catalog,
   parameters, scenario files, ranges of the sensitivity, tolerances and reference values, and run
   every set of parameters once
 * ``ahv update-data``: fetch all sources again and report changes
+* ``ahv compare``: the key results of two checkouts side by side (used by the CI)
 
 Every text of the output stands in the text catalogue (Entscheid G-2.2 (Textkatalog und
 Übersetzung)). ``ahv run``, ``ahv check``, ``ahv slides``, ``ahv pdf`` and ``ahv compare`` report
@@ -27,8 +29,26 @@ from ahv_model import paths
 from ahv_model.texts import text
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from ahv_model.decisions import Decision
+    from ahv_model.demography import StartPopulation
+    from ahv_model.parameters import ParameterSet, ResolvedParameters, Scenario
     from ahv_model.sources import SourceRegistry
+
+RUN_ERRORS = (ValueError, AssertionError, ArithmeticError)
+"""Errors with which a run of the model stops: inputs that do not fit together or a broken
+accounting rule (Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)). ``ahv run`` and
+``ahv check`` print their message instead of a traceback."""
+
+PAST_INPUTS = "vergangenheit_"
+"""Start of the names of the scenario files of the test against the past. ``ahv check`` loads them
+but does not run them: they only run inside ``ahv vergangenheit``, with the tables known at their
+start year (Entscheid V-3.4 (Bevölkerung und Erwerb mit dem damaligen Wissen))."""
+
+NO_VALUE = "–"
+"""Text in a table of ``ahv run`` where a column has no value in a year."""
+
 
 def main(argv: list[str] | None = None) -> int:
     """Entry point of the ``ahv`` command.
@@ -46,10 +66,14 @@ def main(argv: list[str] | None = None) -> int:
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(encoding="utf-8")  # umlauts on Windows consoles
     args = _parser().parse_args(argv)
+    if args.command == "run":
+        return _run(args.scenario, args.csv, args.every)
     if args.command == "check":
         return _check()
     if args.command == "update-data":
         return _update_data(args.apply, args.only)
+    if args.command == "compare":
+        return _compare(args.before, args.after)
     return 1
 
 
@@ -58,13 +82,155 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="ahv", description=text("cli_description"))
     commands = parser.add_subparsers(dest="command", required=True)
 
+    run_parser = commands.add_parser("run", help=text("cli_help_run"))
+    run_parser.add_argument("--scenario", default="base", help=text("cli_help_scenario"))
+    run_parser.add_argument("--csv", type=Path, help=text("cli_help_csv"))
+    run_parser.add_argument("--every", type=int, default=10, help=text("cli_help_every"))
+
     commands.add_parser("check", help=text("cli_help_check"))
 
     update_parser = commands.add_parser("update-data", help=text("cli_help_update_data"))
     update_parser.add_argument("--apply", action="store_true", help=text("cli_help_apply"))
     update_parser.add_argument("--only", nargs="+", metavar="ID", help=text("cli_help_only"))
 
+    compare_parser = commands.add_parser("compare", help=text("cli_help_compare"))
+    compare_parser.add_argument("before", type=Path, help=text("cli_help_compare_before"))
+    compare_parser.add_argument("after", type=Path, help=text("cli_help_compare_after"))
     return parser
+
+
+def start_population(parameters: ResolvedParameters, base_year: int) -> StartPopulation:
+    """The population a run of a set of parameters starts with.
+
+    A set with its own base year (the back-calculation, Entscheid V-2.1 (Rückrechnung mit
+    Ist-Eingaben)) takes the observed population of every year; every other set starts with the
+    observed population at the end of the base year.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        The resolved set of parameters.
+    base_year : int
+        Base year of ``parameters/base.yaml``.
+
+    Returns
+    -------
+    StartPopulation
+        ``"actual"`` for a set with its own base year, ``"observed"`` otherwise.
+    """
+    return "actual" if int(parameters.years[0]) != base_year else "observed"
+
+
+def format_table(
+    table: pd.DataFrame, labels: dict[str, tuple[str, str]], number: str, every: int
+) -> str:
+    """A yearly table as text: every ``every``-th year, German column labels, one number format.
+
+    Parameters
+    ----------
+    table : pandas.DataFrame
+        Yearly table, indexed by year; the columns are keys of ``labels``.
+    labels : dict of str to (str, str)
+        Column -> (German label, unit).
+    number : str
+        Format string of the numbers, e.g. ``"{:,.0f}"``.
+    every : int
+        Show only every n-th year, counted from the first.
+
+    Returns
+    -------
+    str
+        The table; a column without a value in a year shows :data:`NO_VALUE`.
+    """
+    shown = table[(table.index - table.index[0]) % every == 0]
+    named = shown.rename(columns={c: labels[c][0] for c in table.columns})
+    with pd.option_context("display.width", 200, "display.float_format", number.format):
+        return named.to_string(na_rep=NO_VALUE)
+
+
+def _run(scenario: str, csv: Path | None, every: int) -> int:
+    """Print the yearly tables of the modules A, C and D for a scenario.
+
+    ``scenario`` is ``base``, ``low``, ``high`` or a scenario file with deviations from
+    ``parameters/base.yaml``. Values after the last year of the comparison with the BSV carry the
+    note of Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040). An invalid file or a run that
+    stops (:data:`RUN_ERRORS`) prints its message and returns 1.
+    """
+    from ahv_model.age_groups import AGE_GROUP_COLUMNS
+    from ahv_model.benefits import YEARLY_COLUMNS as BENEFIT_COLUMNS
+    from ahv_model.demography import YEARLY_COLUMNS
+    from ahv_model.finance import YEARLY_COLUMNS as FINANCE_COLUMNS
+    from ahv_model.finance_comparison import (
+        last_year_of_bsv_comparison,
+        note_after_bsv_comparison,
+    )
+    from ahv_model.model import load_inputs, run
+    from ahv_model.parameters import BASE, OFFICIAL_SCENARIOS
+
+    def show(table: pd.DataFrame, labels: dict[str, tuple[str, str]], number: str) -> None:
+        print(format_table(table, labels, number, every))
+
+    official = scenario in (BASE, *OFFICIAL_SCENARIOS)
+    try:
+        inputs = load_inputs(scenario if official else Path(scenario))
+        base = inputs if scenario == BASE else load_inputs(BASE)
+        results = run(inputs, start_population(inputs, int(base.years[0])))
+    except FileNotFoundError as error:
+        print(text("cli_error", message=text("scenario_file_missing", file=error.filename)))
+        return 1
+    except (OSError, *RUN_ERRORS) as error:
+        print(text("cli_error", message=error))
+        return 1
+    print(text("run_module_a") + "\n")
+    columns = ["population_total", "population_20_64", "population_65_plus", "births", "deaths"]
+    labels = YEARLY_COLUMNS | AGE_GROUP_COLUMNS
+    show(results.yearly[[*columns, "net_migration"]], labels, "{:,.0f}")
+    print("\n" + text("run_official_until", year=results.demography.official_until))
+    print("\n" + text("run_module_c") + "\n")
+    columns = ["minimum_pension", "ordinary_pensions", "thirteenth_pension", "expenditure"]
+    show(results.yearly[[*columns, "expenditure_2025_prices"]], BENEFIT_COLUMNS, "{:,.0f}")
+    print("\n" + text("run_module_d") + "\n")
+    columns = ["revenue_excl_capital_income", "pay_as_you_go_result", "investment_result", "fund"]
+    show(results.yearly[[*columns, "fund_ratio"]], FINANCE_COLUMNS, "{:,.0f}")
+    if int(results.yearly.index[-1]) > last_year_of_bsv_comparison():
+        print("\n" + note_after_bsv_comparison(base))
+    print(text("credits_note"))
+    if csv is not None:
+        try:
+            results.yearly.to_csv(csv)
+        except OSError as error:
+            print(text("cli_error", message=error))
+            return 1
+        print(text("run_csv_saved", file=csv))
+    return 0
+
+
+def _compare(before_file: Path, after_file: Path) -> int:
+    """Print the key results of two checkouts as a Markdown table (``ahv compare``).
+
+    Years after the comparison with the BSV get the note of Entscheid D-4.7 (Hinweis bei
+    Ergebnissen nach 2040). A missing file, a file that is not a CSV or lacks a column, or values
+    that are not numbers print a message and return 1.
+    """
+    from ahv_model.compare import compare_results, markdown, read_key_results
+    from ahv_model.finance_comparison import (
+        last_year_of_bsv_comparison,
+        note_after_bsv_comparison,
+    )
+    from ahv_model.model import load_inputs
+    from ahv_model.parameters import BASE
+
+    try:
+        before, after = read_key_results(before_file), read_key_results(after_file)
+        table = markdown(compare_results(before, after))
+        after_bsv = (pd.concat([before, after])["year"] > last_year_of_bsv_comparison()).any()
+    except (OSError, ValueError, TypeError) as error:
+        print(text("cli_error", message=error))
+        return 1
+    print(table, end="")
+    if after_bsv:
+        print("\n" + note_after_bsv_comparison(load_inputs(BASE)).replace("\n", "  \n"))
+    return 0
 
 
 def _check() -> int:
@@ -89,9 +255,10 @@ def _check() -> int:
         return 1
     print(text("check_sources_ok", count=len(sources.sources)))
     problems = _check_files(sources)
-    _, catalog_problems = _check_catalog(sources)
+    catalog, catalog_problems = _check_catalog(sources)
     problems += catalog_problems
     problems += _check_parameters(sources)
+    problems += _check_tolerances(catalog)
     problems += _check_reference(sources)
     for problem in problems:
         print(text("cli_error", message=problem))
@@ -127,6 +294,8 @@ def _check_catalog(sources: SourceRegistry) -> tuple[dict[str, Decision], list[s
     catalog, problems = load_catalog(paths.REPO_ROOT)
     citing = [
         paths.BASE_PARAMETERS_FILE,
+        *sorted(paths.SCENARIOS_DIR.glob("*.yaml")),
+        paths.TOLERANCES_FILE,
     ]
     problems += check_decision_sources(sources, catalog)
     problems += unknown_codes(citing, catalog, paths.REPO_ROOT)
@@ -145,8 +314,11 @@ def _check_parameters(sources: SourceRegistry) -> list[str]:
     (:data:`PAST_INPUTS`).
     """
     from ahv_model.parameters import (
+        BASE,
+        OFFICIAL_SCENARIOS,
         ParameterError,
         load_parameter_set,
+        load_scenario,
     )
     from ahv_model.tables import load_tables
 
@@ -173,7 +345,71 @@ def _check_parameters(sources: SourceRegistry) -> list[str]:
         )
         print(text("check_open_ended", names=names))
 
+    runs: list[tuple[str, str | Scenario]] = [(name, name) for name in (BASE, *OFFICIAL_SCENARIOS)]
+    for scenario_file in sorted(paths.SCENARIOS_DIR.glob("*.yaml")):
+        try:
+            scenario = load_scenario(scenario_file, parameter_set, sources)
+        except ParameterError as error:
+            problems.append(str(error))
+            continue
+        if not scenario_file.name.startswith(PAST_INPUTS):
+            runs.append((str(_relative(scenario_file)), scenario))
+        print(text("check_scenario_ok", file=_relative(scenario_file)))
+    if tables is not None:
+        problems += _run_problems(parameter_set, tables, runs)
     return problems
+
+
+def _run_problems(
+    parameter_set: ParameterSet,
+    tables: Mapping[str, pd.DataFrame],
+    runs: list[tuple[str, str | Scenario]],
+) -> list[str]:
+    """Run every set of parameters once; a run that stops is a problem with its message.
+
+    Parameters
+    ----------
+    parameter_set : ParameterSet
+        The checked parameters of ``parameters/base.yaml``.
+    tables : Mapping of str to pandas.DataFrame
+        The checked tables by age and sex.
+    runs : list of (str, str or Scenario)
+        Name for the message and the scenario: ``base``, ``low``, ``high`` or a checked
+        scenario.
+
+    Returns
+    -------
+    list of str
+        One line per run that stops; empty if every run gets through.
+    """
+    from ahv_model.model import run
+    from ahv_model.parameters import resolve
+
+    problems = []
+    for name, scenario in runs:
+        try:
+            parameters = resolve(parameter_set, scenario, tables)
+            run(parameters, start_population(parameters, parameter_set.years.start))
+        except RUN_ERRORS as error:
+            problems.append(text("check_run_failed", name=name, message=error))
+    if not problems:
+        print(text("check_runs_ok", count=len(runs)))
+    return problems
+
+
+def _check_tolerances(catalog: dict[str, Decision]) -> list[str]:
+    """The tolerances of the comparison with official figures (``validation/tolerances.yaml``)."""
+    from ahv_model.validation import check_tolerances, load_tolerances
+
+    try:
+        tolerances = load_tolerances(paths.TOLERANCES_FILE)
+    except ValueError as error:
+        return [f"{paths.TOLERANCES_FILE}: {error}"]
+    problems = check_tolerances(tolerances, catalog)
+    if problems:
+        return [text("check_tolerances_problems", problems="\n".join(problems))]
+    print(text("check_tolerances_ok", count=len(tolerances.tolerances)))
+    return []
 
 
 def _check_reference(sources: SourceRegistry) -> list[str]:

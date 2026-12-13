@@ -1,0 +1,31 @@
+# Alternative der Ausgaben (Entscheid C-3.6): Neurenten mit der Ausgleichsgeraden 2020–2025 (−0,0039 und −0,0028).
+# Kein amtliches Szenario; die Wirkung auf die Ausgaben steht im Kapitel «Leistungen», Tabelle der Alternativen der
+# Ausgaben.
+
+schema_version: 1
+id: ausgaben_04_neurente_ausgleichsgerade
+label: "Neurenten mit der Ausgleichsgeraden 2020–2025 (−0,0039 und −0,0028)"
+description: >-
+  Der Trend der Neurente ist die Steigung der Ausgleichsgeraden (kleinste Quadrate) durch die sechs Jahre 2020–2025
+  statt des Mittels der jährlichen Veränderungen.
+based_on: base
+
+overrides:
+  new_pension_trend_men:
+    set_by: KI (Claude)
+    value: -0.0039
+    sources:
+      - {id: entscheid_c_3_6, at: "Entscheid C-3.6"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «65 Jahre», Beobachtungseinheit «Renten-Mittelwert in Franken», Jahre «2020» bis «2025»"}
+    rationale: >-
+      Steigung der Ausgleichsgeraden durch die Neurenten der Männer 2020–2025 in Minimalrenten (Parameter
+      new_pension_trend_men in parameters/base.yaml).
+  new_pension_trend_women:
+    set_by: KI (Claude)
+    value: -0.0028
+    sources:
+      - {id: entscheid_c_3_6, at: "Entscheid C-3.6"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «65 Jahre», Beobachtungseinheit «Renten-Mittelwert in Franken», Jahre «2020» bis «2025»"}
+    rationale: >-
+      Steigung der Ausgleichsgeraden durch die Neurenten der Frauen 2020–2025 in Minimalrenten (Parameter
+      new_pension_trend_women in parameters/base.yaml).
