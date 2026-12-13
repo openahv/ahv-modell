@@ -2014,3 +2014,98 @@ sources:
     sha256: 131e3feecb6e7ee5227a23f6279e3bc1a03e95114cd3cfab144e72f14180bacf
     license: "Text des Bundes im Bundesblatt. Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
     notes: "Die Vorlage des Bundesrates (0,7 Prozentpunkte) hat das Parlament auf 0,4 Prozentpunkte geändert; Volk und Stände lehnten sie am 29.11.2026 ab. Die Zahl dient nur als amtliche Grössenordnung für den Ertrag je Mehrwertsteuerpunkt. Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/fga/2024/2747/de"
+
+  # ==============================================================================================
+  # Entscheide des Katalogs (für Annahmen und Kalibrierungen). Eine Quelle je zitiertem Entscheid:
+  # ID entscheid_<teil>_<n>_<m>, Titel «Entscheid X-n.m: <Titel>», Datei = Seite des Überthemas in
+  # docs/entscheidungen/. `uv run ahv check` prüft Titel und Seite gegen den Katalog (Entscheid Q-1.4).
+  # ==============================================================================================
+  entscheid_a_3_1:
+    title: "Entscheid A-3.1: Geburten, Wanderung und Geschlechterverhältnis nach 2055"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/A-3-nach-dem-amtlichen-horizont.md
+
+  entscheid_a_3_2:
+    title: "Entscheid A-3.2: Altersprofile nach 2055"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/A-3-nach-dem-amtlichen-horizont.md
+
+  entscheid_a_3_3:
+    title: "Entscheid A-3.3: Lebenserwartung 2056 bis 2075"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/A-3-nach-dem-amtlichen-horizont.md
+
+  entscheid_a_3_4:
+    title: "Entscheid A-3.4: Verschiebung der Lebenserwartung nach 2055"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/A-3-nach-dem-amtlichen-horizont.md
+
+  entscheid_a_3_5:
+    title: "Entscheid A-3.5: Bereich der Lebenserwartung nach 2055"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/A-3-nach-dem-amtlichen-horizont.md
+
+  entscheid_a_3_6:
+    title: "Entscheid A-3.6: Sterblichkeit nach 2075: feste Rückgangsraten"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/A-3-nach-dem-amtlichen-horizont.md
+
+  entscheid_a_3_7:
+    title: "Entscheid A-3.7: Sterblichkeit der Hochaltrigen"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/A-3-nach-dem-amtlichen-horizont.md
+
+  entscheid_a_3_8:
+    title: "Entscheid A-3.8: Wächter der Lebenserwartung nach 2075"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/A-3-nach-dem-amtlichen-horizont.md
+
+  entscheid_l_2_1:
+    title: "Entscheid L-2.1: Wirkung der Parametersätze und Tabelle «Alle Annahmen»"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/L-2-alternative-parametersaetze.md
+
+  entscheid_l_2_2:
+    title: "Entscheid L-2.2: Geburtenrate alternativ"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/L-2-alternative-parametersaetze.md
+
+  entscheid_l_2_3:
+    title: "Entscheid L-2.3: Erholung der Geburtenziffer"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/L-2-alternative-parametersaetze.md
+
+  entscheid_l_2_4:
+    title: "Entscheid L-2.4: Vergleichsläufe zur Lebenserwartung"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/L-2-alternative-parametersaetze.md
+
+  entscheid_l_3_1:
+    title: "Entscheid L-3.1: Bandbreiten der Sensitivität"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/L-3-sensitivitaet-und-unsicherheit.md
+
+  entscheid_v_2_1:
+    title: "Entscheid V-2.1: Rückrechnung mit Ist-Eingaben"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/V-2-rueckrechnung-2015-bis-2025.md
+
+  entscheid_v_2_2:
+    title: "Entscheid V-2.2: Einmalige Beträge im Startwert"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/V-2-rueckrechnung-2015-bis-2025.md

@@ -195,3 +195,83 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [Q-3.1](Q-3-referenzwerte.md#q-3-1) | Referenzwerte und Preisbasis | In welcher Form liegen die Vergleichszahlen des Bundesamts für Sozialversicherungen (BSV) und des Bundesamts für Statistik (BFS) im Repo, und in welcher Preisbasis wird verglichen? | KI (Claude) |
 
 <a id="a-demografie"></a>
+
+## A Demografie
+
+### A-1 [Fortschreibung der Bevölkerung](A-1-fortschreibung-der-bevoelkerung.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [A-1.1](A-1-fortschreibung-der-bevoelkerung.md#a-1-1) | Stichtag, Alter und Startbestand | Zu welchem Stichtag zählt das Modell die Bevölkerung, wie zählt es das Alter, und mit welchem Bestand beginnt die Projektion? | KI (Claude) |
+| [A-1.2](A-1-fortschreibung-der-bevoelkerung.md#a-1-2) | Ohne Staatsangehörigkeit | Rechnet das Modell die Bevölkerung getrennt nach Staatsangehörigkeit, wie das Bundesamt für Statistik (BFS)? | KI (Claude) |
+| [A-1.3](A-1-fortschreibung-der-bevoelkerung.md#a-1-3) | Altersgrenze der Rechnung: einzeln bis 109, offene Klasse 110+ | Bis zu welchem Alter rechnet das Modell jedes Alter einzeln, und was geschieht mit den Ältesten? | KI (Claude) |
+| [A-1.4](A-1-fortschreibung-der-bevoelkerung.md#a-1-4) | Aufteilung der Klasse «99 und mehr» im Startbestand | Der beobachtete Bestand nennt die Ältesten nur als eine Klasse «99 Jahre und mehr». Wie verteilt das Modell sie auf die Alter 99 bis 110+? | KI (Claude) |
+| [A-1.5](A-1-fortschreibung-der-bevoelkerung.md#a-1-5) | Wanderung brutto statt netto | Rechnet das Modell mit der Nettowanderung oder mit Ein- und Auswanderungen getrennt? | KI (Claude) |
+| [A-1.6](A-1-fortschreibung-der-bevoelkerung.md#a-1-6) | Wanderung und Geburten im Lauf des Jahres | Wie lange zählen Zu- und Wegziehende und Neugeborene im Jahr ihres Ereignisses? | KI (Claude) |
+| [A-1.7](A-1-fortschreibung-der-bevoelkerung.md#a-1-7) | Geschlechterverhältnis bei Geburt | Wie teilt das Modell die Geburten auf Knaben und Mädchen auf? | KI (Claude) |
+| [A-1.8](A-1-fortschreibung-der-bevoelkerung.md#a-1-8) | Restlebenserwartung als Periodenwert | Welche Lebenserwartung weist das Modell aus, und wie rechnet es sie? | KI (Claude) |
+
+### A-2 [Altersprofile und Steuerung](A-2-altersprofile-und-steuerung.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [A-2.1](A-2-altersprofile-und-steuerung.md#a-2-1) | Tabellen je Szenario mit drei Stützjahren | Aus welchen Szenarien und Jahren kommen die Profile nach Alter für Geburten, Wanderung und Sterblichkeit? | KI (Claude) |
+| [A-2.2](A-2-altersprofile-und-steuerung.md#a-2-2) | Regler skalieren die Profile | Wie wirken die Regler der Demografie auf die Tabellen nach Alter? | KI (Claude) |
+| [A-2.3](A-2-altersprofile-und-steuerung.md#a-2-3) | Lebenserwartung bei Geburt steuert die Sterblichkeit | Welche Lebenserwartung bestimmt die Sterbetafel eines Jahres: jene bei Geburt oder jene mit 65 Jahren? | KI (Claude) |
+| [A-2.4](A-2-altersprofile-und-steuerung.md#a-2-4) | Sterblichkeit der offenen Klasse 110+ | Mit welcher Sterbewahrscheinlichkeit stirbt die offene Klasse 110+? | KI (Claude) |
+
+### A-3 [Nach dem amtlichen Horizont](A-3-nach-dem-amtlichen-horizont.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [A-3.1](A-3-nach-dem-amtlichen-horizont.md#a-3-1) | Geburten, Wanderung und Geschlechterverhältnis nach 2055 | Welche Geburtenziffer, wie viele Ein- und Auswanderungen und welches Geschlechterverhältnis bei Geburt gelten nach 2055? | KI (Claude) |
+| [A-3.2](A-3-nach-dem-amtlichen-horizont.md#a-3-2) | Altersprofile nach 2055 | Welche Profile nach Alter gelten nach 2055 für Geburten, Wanderung und Sterblichkeit? | KI (Claude) |
+| [A-3.3](A-3-nach-dem-amtlichen-horizont.md#a-3-3) | Lebenserwartung 2056 bis 2075 | Welcher Pfad der Lebenserwartung bei Geburt gilt nach 2055, und wozu dient er? | KI (Claude) |
+| [A-3.4](A-3-nach-dem-amtlichen-horizont.md#a-3-4) | Verschiebung der Lebenserwartung nach 2055 | Wie lässt sich die Lebenserwartung nach 2055 ändern, ohne Sprung 2056 und ohne dass die Änderung nach 2075 zum Trend wird? | KI (Claude) |
+| [A-3.5](A-3-nach-dem-amtlichen-horizont.md#a-3-5) | Bereich der Lebenserwartung nach 2055 | Welche Werte darf der Regler der Verschiebung annehmen, und welche Werte darf ein Pfad der Lebenserwartung nach 2055 in einer Szenariodatei haben? | KI (Claude) |
+| [A-3.6](A-3-nach-dem-amtlichen-horizont.md#a-3-6) | Sterblichkeit nach 2075: feste Rückgangsraten | Wie entwickelt sich die Sterblichkeit nach 2075, wenn der Pfad der Lebenserwartung nicht mehr steuert? | KI (Claude) |
+| [A-3.7](A-3-nach-dem-amtlichen-horizont.md#a-3-7) | Sterblichkeit der Hochaltrigen | Wie stark sinkt die Sterblichkeit im höchsten Alter, und wie tief darf sie fallen? | KI (Claude) |
+| [A-3.8](A-3-nach-dem-amtlichen-horizont.md#a-3-8) | Wächter der Lebenserwartung nach 2075 | Was geschieht, wenn die gerechnete Lebenserwartung nach 2075 weit vom Pfad abweicht? | KI (Claude) |
+
+### A-4 [Abgleich mit dem BFS](A-4-abgleich-mit-dem-bfs.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [A-4.1](A-4-abgleich-mit-dem-bfs.md#a-4-1) | Prüfschwellen gegen die Bevölkerungsszenarien | Wie genau muss das Modell die Bevölkerungsszenarien des Bundesamts für Statistik (BFS) treffen, in welchen Szenarien und Jahren? | KI (Claude) |
+| [A-4.2](A-4-abgleich-mit-dem-bfs.md#a-4-2) | Startbestand für den Abgleich mit dem BFS | Mit welchem Bestand startet der Vergleich mit den Szenarien des Bundesamts für Statistik (BFS)? | KI (Claude) |
+
+<a id="b-erwerb-und-beitraege"></a>
+
+## L Langfrist und Szenarien
+
+### L-2 [Alternative Parametersätze](L-2-alternative-parametersaetze.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [L-2.1](L-2-alternative-parametersaetze.md#l-2-1) | Wirkung der Parametersätze und Tabelle «Alle Annahmen» | Wie wird die Wirkung eines alternativen Parametersatzes gezeigt, und wo sieht man alle Annahmen mit ihren Alternativen? | KI (Claude) |
+| [L-2.2](L-2-alternative-parametersaetze.md#l-2-2) | Geburtenrate alternativ | Was, wenn die Geburtenziffer in jedem Szenario auf einem festen Wert unter dem Pfad des Bundesamts für Statistik (BFS) bleibt, und wie bleibt dabei die Rangfolge der Szenarien erhalten? | KI (Claude) |
+| [L-2.3](L-2-alternative-parametersaetze.md#l-2-3) | Erholung der Geburtenziffer | Was, wenn sich die Geburtenziffer langfristig erholt? | KI (Claude) |
+| [L-2.4](L-2-alternative-parametersaetze.md#l-2-4) | Vergleichsläufe zur Lebenserwartung | Wie stark hängt das Ergebnis an der Regel für die Lebenserwartung nach dem amtlichen Horizont? | KI (Claude) |
+
+### L-3 [Sensitivität und Unsicherheit](L-3-sensitivitaet-und-unsicherheit.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [L-3.1](L-3-sensitivitaet-und-unsicherheit.md#l-3-1) | Bandbreiten der Sensitivität | Welche Annahmen variiert die Sensitivität, in welchen Bandbreiten und ab wann? | KI (Claude) |
+| [L-3.2](L-3-sensitivitaet-und-unsicherheit.md#l-3-2) | Grösste Hebel | Welche Annahmen wirken am stärksten auf das langfristige Ergebnis, und wie wird das festgestellt? | KI (Claude) |
+| [L-3.3](L-3-sensitivitaet-und-unsicherheit.md#l-3-3) | Zerlegung des Umlageergebnisses | Woraus entsteht die Veränderung des Umlageergebnisses von 2040 bis 2130? | KI (Claude) |
+| [L-3.4](L-3-sensitivitaet-und-unsicherheit.md#l-3-4) | Unklarheiten und Streitpunkte | Wo stehen alle Annahmen, offenen Punkte, Streitpunkte und Grenzen des Modells an einer Stelle? | KI (Claude) |
+
+<a id="v-pruefung-an-der-vergangenheit"></a>
+
+## V Prüfung an der Vergangenheit
+
+### V-2 [Rückrechnung 2015 bis 2025](V-2-rueckrechnung-2015-bis-2025.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [V-2.1](V-2-rueckrechnung-2015-bis-2025.md#v-2-1) | Rückrechnung mit Ist-Eingaben | Wie rechnet das Modell die Jahre 2015 bis 2025 nach? | KI (Claude) |
+| [V-2.2](V-2-rueckrechnung-2015-bis-2025.md#v-2-2) | Einmalige Beträge im Startwert | Gehören einmalige Beträge der Rechnung in den Startwert eines Basisjahres? | KI (Claude) |
+| [V-2.3](V-2-rueckrechnung-2015-bis-2025.md#v-2-3) | Prüfschwelle der Rückrechnung und Rechnungslegung | Wie genau muss die Rückrechnung die Betriebsrechnungen treffen, und mit welcher Rechnungslegung wird verglichen? | KI (Claude) |
+| [V-2.4](V-2-rueckrechnung-2015-bis-2025.md#v-2-4) | Beobachteter Strukturfaktor als Diagnose | Was geschieht, wenn die Beiträge der Rückrechnung die Rechnung verfehlen? | KI (Claude) |
+| [V-2.5](V-2-rueckrechnung-2015-bis-2025.md#v-2-5) | Rollierende Rückrechnung | Wie gross ist der Fehler der Mechanik je Prognosehorizont, wenn die Eingaben bekannt sind? | KI (Claude) |

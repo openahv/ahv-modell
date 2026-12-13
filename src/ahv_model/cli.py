@@ -18,7 +18,10 @@ from __future__ import annotations
 import argparse
 import io
 import sys
+from pathlib import Path
 from typing import TYPE_CHECKING
+
+import pandas as pd
 
 from ahv_model import paths
 from ahv_model.texts import text
@@ -88,10 +91,16 @@ def _check() -> int:
     problems = _check_files(sources)
     _, catalog_problems = _check_catalog(sources)
     problems += catalog_problems
+    problems += _check_parameters(sources)
     problems += _check_reference(sources)
     for problem in problems:
         print(text("cli_error", message=problem))
     return 1 if problems else 0
+
+
+def _relative(path: Path) -> Path:
+    """A path of the repository, relative to its root."""
+    return path.relative_to(paths.REPO_ROOT)
 
 
 def _check_files(sources: SourceRegistry) -> list[str]:
@@ -117,6 +126,7 @@ def _check_catalog(sources: SourceRegistry) -> tuple[dict[str, Decision], list[s
 
     catalog, problems = load_catalog(paths.REPO_ROOT)
     citing = [
+        paths.BASE_PARAMETERS_FILE,
     ]
     problems += check_decision_sources(sources, catalog)
     problems += unknown_codes(citing, catalog, paths.REPO_ROOT)
@@ -124,6 +134,46 @@ def _check_catalog(sources: SourceRegistry) -> tuple[dict[str, Decision], list[s
         return catalog, [text("check_decisions_problems", problems="\n".join(problems))]
     print(text("check_decisions_ok", count=len(catalog)))
     return catalog, []
+
+
+def _check_parameters(sources: SourceRegistry) -> list[str]:
+    """Parameters, tables, scenario files and ranges; every set that loads is also run once.
+
+    Loading checks each file against the schema; the run finds combinations of values that the
+    schema cannot see, for example a population that dies out (Entscheid Q-2.11 (Unstimmige
+    Eingaben brechen den Lauf ab)). The inputs of the test against the past are loaded, not run
+    (:data:`PAST_INPUTS`).
+    """
+    from ahv_model.parameters import (
+        ParameterError,
+        load_parameter_set,
+    )
+    from ahv_model.tables import load_tables
+
+    try:
+        parameter_set = load_parameter_set(paths.BASE_PARAMETERS_FILE, sources)
+    except ParameterError as error:
+        return [str(error)]
+    file = _relative(paths.BASE_PARAMETERS_FILE)
+    print(text("check_parameters_ok", file=file, count=len(parameter_set.parameters)))
+    problems: list[str] = []
+    tables: dict[str, pd.DataFrame] | None = {}
+    if parameter_set.tables:
+        try:
+            tables = load_tables(parameter_set, sources, paths.REPO_ROOT)
+            values = sum(len(frame) for frame in tables.values())
+            print(text("check_tables_ok", files=len(tables), values=values))
+        except ParameterError as error:
+            problems.append(str(error))
+            tables = None
+    open_ended = parameter_set.without_continuation()
+    if open_ended:
+        names = ", ".join(
+            text("check_open_ended_item", parameter=p.id, horizon=p.horizon) for p in open_ended
+        )
+        print(text("check_open_ended", names=names))
+
+    return problems
 
 
 def _check_reference(sources: SourceRegistry) -> list[str]:

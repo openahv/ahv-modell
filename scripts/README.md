@@ -37,3 +37,42 @@ statt falsche Zahlen zu schreiben.
 PX-Dateien (PC-Axis, Format der BFS-Würfel) liest `src/ahv_model/px.py`. Die kleinen Hilfen für Excel-Dateien (Datei
 öffnen, Blatt suchen, Zelle als Zahl lesen, Text vergleichbar machen) stehen in `src/ahv_model/excel.py`; was nur zu
 einer Datei gehört (Blätter, Zellen, Kopfzeilen), bleibt im Skript dieser Datei.
+
+## Tabellen nach Alter und Geschlecht
+
+`processed_demografie.py` schreibt die sieben Tabellen von Modul A nach `data/processed/demography/`: beobachteter
+Bestand Ende 2015 bis 2025 (2025 ist der Start der Projektion, die Jahre davor dienen der Rückrechnung), Bestand
+der Szenarien des BFS Ende 2025, die Ältesten im Referenzszenario, Sterbewahrscheinlichkeiten,
+Geburtenziffern, Einwanderungen und Auswanderungsziffern nach Alter. Es liest drei PX-Würfel des BFS
+(`bfs_staendige_wohnbevoelkerung_alter`, `bfs_szenarien_2025_einzelalter`, `bfs_szenarien_2025_ziffern`). Jede Zeile
+ist ein unveränderter Zellwert mit Quelle und Fundstelle, im Format der Referenzwerte mit den zwei weiteren Spalten
+`sex` und `age`. Nichts wird normiert oder zusammengezählt; das macht der Rechencode (Entscheid Q-2.8). Mit
+`--check` vergleicht das Skript alle sieben Dateien, ohne zu schreiben. Die Tabellen stehen im Abschnitt `tables:`
+von `parameters/base.yaml`; `uv run ahv check` prüft sie.
+
+`processed_erwerb.py` schreibt die zwei Tabellen von Modul B nach `data/processed/labour/`: Erwerbsquoten in Köpfen
+und in Vollzeitäquivalenten nach Einzelalter 15 bis 84, Geschlecht und Szenario, für die Stützjahre 2025, 2028, 2030,
+2035, 2040, 2045, 2050 und 2055. Es liest den Würfel `bfs_szenarien_2025_erwerbsbevoelkerung`. Die Quoten bleiben in
+Prozent, wie das BFS sie publiziert (Entscheid B-2.1). Für die Rückrechnung stehen drei weitere Stützjahre
+in beiden Tabellen: 2016, 2019 und 2022, aus der SAKE-Tabelle `bfs_sake_erwerbsquoten_einzelalter` (Mittel der
+Jahre 2015–2017, 2018–2020 und 2021–2023, alle drei Szenarien mit demselben beobachteten Wert). Die SAKE kennt nur
+die Alter 15 bis 74; für 75 bis 84 gilt in diesen drei Jahren der Wert 2025 des Referenzszenarios des BFS
+(Annahme, Entscheid V-2.1; die Fundstelle der Zeile sagt es). Mit `--check` vergleicht es nur.
+
+`processed_leistungen.py` schreibt die Tabellen von Modul C nach `data/processed/benefits/`: Anzahl der
+Altersrenten und Rentensumme (Dezember, Wohnsitz Schweiz, alle Staatsangehörigkeiten) nach Einzelalter 65 bis 100
+(«100 Jahre und mehr»), Geschlecht und Jahr 2011 bis 2025 (2021 bis 2025 dienen der Projektion, die Jahre davor
+der Rückrechnung). Es liest den Würfel `bfs_ahv_renten_alter`. Die
+Rentensumme ist ein Monatswert in tausend Franken; die Zellwerte bleiben unverändert, auch mit den Rundungsresten
+der Gleitkommazahl, die der Würfel enthält. Es prüft, dass die Alter das Total des Würfels ergeben. Die dritte
+Tabelle `helplessness_allowance_sums` (Würfel `bfs_ahv_hilflosenentschaedigung_alter`) hält die Summe der
+Hilflosenentschädigungen im Dezember der Jahre 2015 bis 2025 (alle Grade) nach Geschlecht und Altersklasse, und die Spalte `age` nennt
+die Klasse (untere Altersgrenze geteilt durch fünf: 12 = 60 bis 64 Jahre, 20 = 100 Jahre und mehr). Mit `--check`
+vergleicht es nur.
+
+`processed_grenzgaenger.py` schreibt zwei Tabellen von Modul C nach `data/processed/benefits/`: Grenzgänger und
+Erwerbstätige (Inlandkonzept) nach Geschlecht, Jahresmittel 1991 bis 2025 in tausend Personen, aus dem Blatt
+«Jahreswerte» der Erwerbstätigenstatistik (`bfs_ets_erwerbstaetige_aufenthaltsstatus`; die Zeilen findet es über
+ihre Bezeichnung). Modul C braucht den Anteil der Grenzgänger vor dem Basisjahr für den Zuschlag zu den Renten im
+Ausland (Entscheid C-6.4). Es prüft, dass Männer und Frauen das Total der Grenzgänger ergeben. Mit `--check`
+vergleicht es nur.

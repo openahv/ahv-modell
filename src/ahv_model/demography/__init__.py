@@ -1,0 +1,224 @@
+"""Module A: Demography.
+
+Cohort-component method as used by the BFS: population by sex and age 0 to 110+, births,
+deaths and migration. Method report, chapter «Demografie»; decisions in group A of the catalog
+(``docs/entscheidungen/A-1-fortschreibung-der-bevoelkerung.md`` to ``A-4-abgleich-mit-dem-bfs.md``).
+
+* :mod:`ahv_model.demography.mortality`: death probabilities and life expectancy
+* :mod:`ahv_model.demography.projection`: one year of the projection, step by step
+* :mod:`ahv_model.demography.inputs`: from parameters and tables to the inputs
+
+:func:`run_demography` is what :func:`ahv_model.model.run` calls.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from ahv_model.demography.inputs import (
+    StartPopulation,
+    demography_inputs,
+    last_official_year,
+    observed_population,
+    oldest_age,
+)
+from ahv_model.demography.mortality import life_expectancy, life_expectancy_at
+from ahv_model.demography.projection import (
+    MEN,
+    WOMEN,
+    DemographyInputs,
+    Population,
+    check_population,
+    project_population,
+)
+from ahv_model.parameters import ResolvedParameters
+
+YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
+    "population_total": ("Ständige Wohnbevölkerung am 31. Dezember", "Personen"),
+    "births": ("Lebendgeburten", "Personen pro Jahr"),
+    "deaths": ("Todesfälle", "Personen pro Jahr"),
+    "immigration": ("Einwanderungen", "Personen pro Jahr"),
+    "emigration": ("Auswanderungen", "Personen pro Jahr"),
+    "net_migration": ("Wanderungssaldo", "Personen pro Jahr"),
+    "total_fertility_rate": ("Zusammengefasste Geburtenziffer", "Kinder je Frau"),
+    "mortality_factor_men": ("Sterblichkeitsfaktor ξ der Männer", "ohne Einheit"),
+    "mortality_factor_women": ("Sterblichkeitsfaktor ξ der Frauen", "ohne Einheit"),
+    "life_expectancy_at_birth_men": ("Lebenserwartung der Männer bei Geburt", "Jahre"),
+    "life_expectancy_at_birth_women": ("Lebenserwartung der Frauen bei Geburt", "Jahre"),
+    "remaining_life_expectancy_men": ("Restlebenserwartung der Männer ab Referenzalter", "Jahre"),
+    "remaining_life_expectancy_women": ("Restlebenserwartung der Frauen ab Referenzalter", "Jahre"),
+}
+"""Columns of the yearly table of module A: German label and unit."""
+
+
+@dataclass(frozen=True)
+class DemographyResults:
+    """Results of module A with every intermediate quantity.
+
+    Attributes
+    ----------
+    inputs : DemographyInputs
+        What the projection used (death probabilities, profiles, totals per year).
+    population : Population
+        Population and movements by year, sex and age, in persons.
+    yearly : pandas.DataFrame
+        One row per year with the columns of :data:`YEARLY_COLUMNS`.
+    official_until : int
+        Last year in which every input is an official value (BFS: 2055). Later years are the
+        model's own continuation (Entscheid Q-2.6 (Amtlicher Horizont und Fortsetzung));
+        reports and charts mark them.
+    """
+
+    inputs: DemographyInputs
+    population: Population
+    yearly: pd.DataFrame
+    official_until: int
+
+
+def number_of_ages(parameters: ResolvedParameters) -> int:
+    r"""Number of ages of the model, from age 0 to the open age class of the mortality table.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with the table ``mortality_rates``.
+
+    Returns
+    -------
+    int
+        :math:`\omega + 1` (Entscheid A-1.3 (Altersgrenze der Rechnung: einzeln bis 109, offene
+        Klasse 110+)).
+    """
+    return oldest_age(parameters.tables["mortality_rates"]) + 1
+
+
+def run_demography(
+    parameters: ResolvedParameters,
+    start: StartPopulation,
+    reference_age_of_year: np.ndarray,
+) -> DemographyResults:
+    """Project the population of one scenario and check the accounting rules.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with the tables of the scenario.
+    start : StartPopulation
+        ``"observed"`` starts with the observed population at the end of the base year,
+        ``"bfs_scenario"`` with the population of the scenario of the BFS (comparison with the
+        BFS and the BSV), ``"actual"`` takes the observed population of every year
+        (back-calculation); see :data:`ahv_model.demography.inputs.StartPopulation`.
+    reference_age_of_year : numpy.ndarray
+        Reference age in years of the cohort that turns 65 in each year (age of current law),
+        ``[year, sex]`` (:func:`ahv_model.reference_age.reference_age_of_the_year`); the
+        remaining life expectancy is measured from there.
+
+    Returns
+    -------
+    DemographyResults
+        Inputs, population and the yearly table of module A.
+
+    Raises
+    ------
+    ValueError
+        If the inputs do not fit: the population runs empty, the life expectancy cannot be
+        reached, or a table of the observed population has an unknown shape (Entscheid Q-2.11
+        (Unstimmige Eingaben brechen den Lauf ab)).
+    AssertionError
+        If the population balance is violated, a population is missing or the start
+        population is negative (:func:`ahv_model.demography.projection.check_population`).
+    """
+    inputs = demography_inputs(parameters, start)
+    if start == "actual":
+        population = actual_population(parameters)
+    else:
+        population = project_population(inputs)
+        check_population(population)
+    return DemographyResults(
+        inputs=inputs,
+        population=population,
+        yearly=yearly_table(inputs, population, reference_age_of_year),
+        official_until=last_official_year(parameters),
+    )
+
+
+def actual_population(parameters: ResolvedParameters) -> Population:
+    """The observed population of every model year, without its movements (back-calculation).
+
+    Entscheid V-2.1 (Rückrechnung mit Ist-Eingaben). Births, deaths and migrations are not
+    computed and stay ``NaN``; the modules B to D read only the population.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters whose table ``population_observed`` covers every model year.
+
+    Returns
+    -------
+    Population
+        The observed population at 31 December in persons, ``[year, sex, age]``.
+
+    Raises
+    ------
+    ValueError
+        If a year has no observed population or a value is negative.
+    """
+    years = parameters.years
+    population = np.stack([observed_population(parameters, int(year)) for year in years])
+    if (population < 0).any():
+        raise ValueError("Die beobachtete Bevölkerung enthält negative Werte")
+    empty = np.full(population.shape, np.nan)
+    return Population(
+        years=years,
+        population=population,
+        births=np.full((len(years), population.shape[1]), np.nan),
+        deaths=empty,
+        immigrants=empty,
+        emigrants=empty,
+    )
+
+
+def yearly_table(
+    inputs: DemographyInputs, result: Population, reference_age_of_year: np.ndarray
+) -> pd.DataFrame:
+    """One row per year: population, movements, fertility, mortality and life expectancy.
+
+    The remaining life expectancy is the period life expectancy (@eq-restlebenserwartung) at the
+    reference age of the cohort that turns 65 in the year (age of current law), from the death
+    probabilities of the same year (Entscheid A-1.8 (Restlebenserwartung als Periodenwert)).
+
+    Parameters
+    ----------
+    inputs : DemographyInputs
+        The inputs of the projection.
+    result : Population
+        The projected population.
+    reference_age_of_year : numpy.ndarray
+        Reference age in years, ``[year, sex]`` (see :func:`run_demography`).
+
+    Returns
+    -------
+    pandas.DataFrame
+        The columns of :data:`YEARLY_COLUMNS`, indexed by year.
+    """
+    q = inputs.death_probability
+    columns: dict[str, np.ndarray] = {
+        "population_total": result.population.sum(axis=(1, 2)),
+        "births": result.births.sum(axis=1),
+        "deaths": result.deaths.sum(axis=(1, 2)),
+        "immigration": result.immigrants.sum(axis=(1, 2)),
+        "emigration": result.emigrants.sum(axis=(1, 2)),
+        "total_fertility_rate": inputs.total_fertility_rate,
+    }
+    columns["net_migration"] = columns["immigration"] - columns["emigration"]
+    for sex, name in ((MEN, "men"), (WOMEN, "women")):
+        columns[f"mortality_factor_{name}"] = inputs.mortality_factor[:, sex]
+        columns[f"life_expectancy_at_birth_{name}"] = life_expectancy(q[:, sex], 0)
+        columns[f"remaining_life_expectancy_{name}"] = life_expectancy_at(
+            q[:, sex], reference_age_of_year[:, sex]
+        )
+    ordered = {name: columns[name] for name in YEARLY_COLUMNS}
+    return pd.DataFrame(ordered, index=pd.Index(result.years, name="year"))

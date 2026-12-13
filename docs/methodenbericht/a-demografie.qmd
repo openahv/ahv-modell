@@ -1,0 +1,482 @@
+# A Demografie {#sec-demografie}
+
+Codestelle: `src/ahv_model/demography/`. Die Entscheide zu diesem Modul stehen im Entscheidkatalog unter
+[A-1 Fortschreibung der Bevölkerung](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md),
+[A-2 Altersprofile und Steuerung](../entscheidungen/A-2-altersprofile-und-steuerung.md),
+[A-3 Nach dem amtlichen Horizont](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md) und
+[A-4 Abgleich mit dem BFS](../entscheidungen/A-4-abgleich-mit-dem-bfs.md).
+
+Das Modul schreibt die ständige Wohnbevölkerung nach Geschlecht und Alter Jahr für Jahr fort, mit der
+Kohorten-Komponenten-Methode des Bundesamts für Statistik (BFS): Jeder Jahrgang wird ein Jahr älter, dazu kommen Geburten und Einwanderungen,
+weg gehen Todesfälle und Auswanderungen. Das BFS nennt in seiner Publikation die Eingaben (Geburtenziffern,
+prospektive Sterbewahrscheinlichkeiten, Zahl der Einwanderungen, Auswanderungsziffern und Gesamtzahl der
+Auswanderungen, Anteil der Knaben an den Geburten; Quelle `bfs_szenarien_2025_publikation`, Anhang 1, S. 27–28), aber
+keine Formeln. Die Rechenregeln sind darum an den Datenwürfeln der Szenarien 2025 nachgerechnet (Würfel: die
+ausführlichen Tabellen des BFS nach Jahr, Geschlecht, Alter und Szenario). Bestand und Bilanz
+gehen dort auf die Person genau auf. Die Regeln für Todesfälle, Geburten und Auswanderungen gelten je
+Staatsangehörigkeit innerhalb der Rundung auf ganze Personen; beim Total, mit dem das Modell rechnet, weichen sie um
+wenige Personen je Alter ab ([Entscheid A-1.6 (Wanderung und Geburten im Lauf des
+Jahres)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-6)).
+
+Das Modell übernimmt drei Szenarien des BFS: das Referenzszenario (im Modell der Basisfall, kurz «Referenz» oder
+«Basis») und die Szenarien «tief» und «hoch». Die übrigen zwei Szenarien und elf Varianten der Würfel des BFS
+(Dimension «Szenario-Variante») übernimmt es nicht. «Hoch» heisst mehr Geburten, eine höhere Lebenserwartung und mehr Wanderung, also
+mehr Bevölkerung, «tief» das Gegenteil; die Namen sind keine Wertung, und im Szenario «hoch» sind auch die
+Auswanderungen höher.
+
+## Bezeichnungen
+
+| Zeichen | Bedeutung |
+|---|---|
+| $t$ | Kalenderjahr; $t = 2025$ ist das Basisjahr |
+| $s$ | Geschlecht (Männer, Frauen; $w$ steht für Frauen) |
+| $a$ | Alter in vollendeten Jahren, $a = 0, \dots, \omega$; $\omega$ ist die offene Klasse «110 Jahre und mehr» |
+| $P_s(a, t)$ | Bestand am 31. Dezember des Jahres $t$ |
+| $J_s(a, t)$ | Bestand am 1. Januar des Jahres $t$, geordnet nach dem Alter, das im Jahr $t$ erreicht wird |
+| $q_s(a, t)$ | Sterbewahrscheinlichkeit im Jahr $t$ für Personen, die in diesem Jahr das Alter $a$ erreichen |
+| $N^{+}(t)$, $N^{-}(t)$ | Einwanderungen und Auswanderungen des Jahres (Parameter) |
+| $\mathrm{TFR}(t)$ | zusammengefasste Geburtenziffer (Parameter) |
+
+Stichtag ist der 31. Dezember. Die Projektion startet mit dem beobachteten Bestand Ende 2025; das erste gerechnete
+Jahr ist 2026 ([Entscheid A-1.1 (Stichtag, Alter und
+Startbestand)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-1)).
+
+## Ein Jahr in sechs Schritten
+
+Codestelle: `src/ahv_model/demography/projection.py`, Funktion `project_population`.
+
+**1. Jahresanfang.** Alle werden ein Jahr älter. Die offene Klasse behält ihre Mitglieder (`one_year_older`;
+[Entscheid A-1.3 (Altersgrenze der Rechnung: einzeln bis 109, offene Klasse 110+)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-3)):
+
+$$
+J_s(a, t) = P_s(a - 1,\, t - 1) \quad (1 \le a < \omega), \qquad
+J_s(\omega, t) = P_s(\omega - 1,\, t - 1) + P_s(\omega,\, t - 1)
+$$ {#eq-jahresanfang}
+
+**2. Einwanderungen.** Die Zahl der Einwanderungen mal ein Profil nach Geschlecht und Alter, das sich zu 1 summiert:
+
+$$
+W^{+}_s(a, t) = N^{+}(t) \cdot \eta_s(a, t), \qquad \sum_{s, a} \eta_s(a, t) = 1
+$$ {#eq-einwanderung}
+
+**3. Auswanderungen.** Die Zahl der Auswanderungen, verteilt nach Auswanderungsziffer $\nu$ mal Bestand
+(`emigrants_by_age`):
+
+$$
+W^{-}_s(a, t) = N^{-}(t) \cdot \frac{\nu_s(a, t)\, J_s(a, t)}{\sum_{s', a'} \nu_{s'}(a', t)\, J_{s'}(a', t)}
+$$ {#eq-auswanderung}
+
+Beim Alter 0 bezieht das BFS die Ziffer auf die Geburten des Jahres. Diese sind an dieser Stelle noch nicht bekannt;
+im Gewicht stehen darum die Nulljährigen vom Ende des Vorjahres an ihrer Stelle (Wirkung: wenige Personen pro Jahr;
+[Entscheid A-1.5 (Wanderung brutto statt netto)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-5)).
+
+Ein- und Auswanderungen sind zwei getrennte Parameter ([Entscheid A-1.5 (Wanderung brutto statt
+netto)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-5)). Der **Wanderungssaldo** ist ihre Differenz,
+$N(t) = N^{+}(t) - N^{-}(t)$. Einen Regler «Wanderungssaldo» gibt es nicht. Wer den Saldo ändern will, ändert die
+Einwanderungen oder die Auswanderungen; so tut es auch die Bandbreite «Wanderung» der Sensitivität (Kapitel
+[Unsicherheit](f-unsicherheit.qmd)).
+
+**4. Todesfälle.** Wer zu- oder wegzieht, zählt im Wanderungsjahr ein halbes Jahr (`deaths_and_end_of_year`;
+[Entscheid A-1.6 (Wanderung und Geburten im Lauf des Jahres)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-6)):
+
+$$
+D_s(a, t) = q_s(a, t) \cdot \Bigl( J_s(a, t) + \tfrac{1}{2}\,\bigl(W^{+}_s(a, t) - W^{-}_s(a, t)\bigr) \Bigr)
+$$ {#eq-todesfaelle}
+
+**5. Jahresende.**
+
+$$
+P_s(a, t) = J_s(a, t) + W^{+}_s(a, t) - W^{-}_s(a, t) - D_s(a, t)
+$$ {#eq-fortschreibung}
+
+**6. Geburten.** Das Mittel der Frauen am Anfang und am Ende des Jahres ([Entscheid A-1.6 (Wanderung und
+Geburten im Lauf des Jahres)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-6)) mal ein Profil der
+Geburtenziffern nach Alter der Mutter, das sich zu 1 summiert, skaliert auf die zusammengefasste Geburtenziffer. Das
+Geschlechterverhältnis $\gamma$ (Knaben je Mädchen, Parameter; [Entscheid A-1.7 (Geschlechterverhältnis bei
+Geburt)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-7)) teilt die Geburten auf (`births_by_sex`):
+
+$$
+G(t) = \mathrm{TFR}(t) \sum_{a} \tilde f(a, t)\, \frac{J_w(a, t) + P_w(a, t)}{2}, \qquad
+G_m(t) = G(t)\, \frac{\gamma}{1 + \gamma}, \quad G_w(t) = G(t)\, \frac{1}{1 + \gamma}
+$$ {#eq-geburten}
+
+Die Neugeborenen sind der Jahresanfang des Alters 0, $J_s(0, t) = G_s(t)$. Die Schritte 4 und 5 gelten für sie wie
+für jedes andere Alter. Die Frauen im gebärfähigen Alter am Jahresende hängen nicht von den Geburten des Jahres ab;
+darum kann Schritt 6 sie benutzen, bevor die Neugeborenen dazukommen.
+
+Setzt man die Schritte 4 und 5 ineinander ein, ergibt sich die geschlossene Formel mit
+$W = W^{+} - W^{-}$:
+$P_s(a, t) = \bigl(J_s(a, t) + \tfrac{1}{2} W_s(a, t)\bigr)\,\bigl(1 - q_s(a, t)\bigr) + \tfrac{1}{2} W_s(a, t)$.
+Hier zählen $W$ und $q$ nach dem Alter, das im Jahr $t$ erreicht wird; dieselbe Formel lässt sich auch als
+$P(a+1, t+1)$ mit $W(a, t)$ und $q(a, t)$ schreiben, die hier $W_s(a+1, t+1)$ und $q_s(a+1, t+1)$ heissen.
+
+## Sterblichkeit {#sec-sterblichkeit}
+
+Codestelle: `src/ahv_model/demography/mortality.py`.
+
+Das Modell hat zwei Tabellen der Sterbewahrscheinlichkeiten des BFS: 2025 und 2055 im Referenzszenario. Zwischen
+ihnen, und darüber hinaus, verschiebt es die Sterblichkeit mit **einem Faktor $\xi_s(t)$ je Jahr und Geschlecht**.
+Er wirkt auf die Sterbeintensität $\mu = -\ln(1 - q)$ (`death_probabilities`):
+
+$$
+\mu_s(a, t) = \mu_s^{2025}(a) \cdot \left( \frac{\mu_s^{2055}(a)}{\mu_s^{2025}(a)} \right)^{\xi_s(t)}, \qquad
+q_s(a, t) = 1 - e^{-\mu_s(a, t)}
+$$ {#eq-sterblichkeit}
+
+$\xi = 0$ ergibt die Tabelle von 2025, $\xi = 1$ jene von 2055. Der Faktor wird so bestimmt, dass die
+Lebenserwartung bei Geburt des Jahres dem Pfad des Szenarios entspricht (`mortality_factor`), auch im Basisjahr 2025
+(dort liegt er knapp über 0, weil der Pfad des BFS auf zwei Stellen gerundet ist):
+
+$$
+e_s(0, t;\, \xi_s(t)) = \text{Lebenserwartung bei Geburt laut Parameter}
+$$ {#eq-faktor}
+
+Die Lebenserwartung steigt mit $\xi$, weil die Sterblichkeit in fast jedem Alter mit $\xi$ sinkt; die Gleichung
+hat darum höchstens eine Lösung. Gelöst wird sie mit dem Sekantenverfahren, einem Näherungsverfahren, das die Lösung
+in wenigen Schritten einkreist (`src/ahv_model/numerics.py`). Liegt der Pfad ausserhalb dessen, was die zwei Tafeln
+und die Untergrenze der Ältesten erreichen, bricht der Lauf mit einer Meldung ab.
+
+Eine Regel schliesst die Tafel ab: Die offene Klasse stirbt mindestens so schnell wie das Alter darunter
+([Entscheid A-2.4 (Sterblichkeit der offenen Klasse 110+)](../entscheidungen/A-2-altersprofile-und-steuerung.md#a-2-4)),
+
+$$
+q_s(\omega, t) \ge q_s(\omega - 1,\, t)
+$$ {#eq-offene-klasse}
+
+Die Tafeln des BFS sind in den höchsten Altern unruhig, weil diese Alter fast leer sind. Ohne die Regel fiele die
+Sterblichkeit der offenen Klasse weit nach 2055 unter jene jüngerer Alter, und die Klasse füllte sich.
+
+**Zwei Tabellen für alle Szenarien.** Die Sterbetafeln der Referenz bis 2075 und des Szenarios «tief» liegen fast
+genau auf der Linie zwischen den zwei Tabellen (nachgerechnet am Würfel des BFS). Im Szenario «hoch» weicht das
+Altersmuster deutlich ab, am stärksten bei den Jüngsten, wenig im hohen Alter ([Entscheid A-2.1 (Tabellen je
+Szenario mit drei Stützjahren)](../entscheidungen/A-2-altersprofile-und-steuerung.md#a-2-1)).
+
+**Warum die Lebenserwartung bei Geburt steuert** ([Entscheid A-2.3 (Lebenserwartung bei Geburt steuert die
+Sterblichkeit)](../entscheidungen/A-2-altersprofile-und-steuerung.md#a-2-3)). Das BFS formuliert seine Hypothese zur
+Sterblichkeit als Lebenserwartung bei Geburt; die Lebenserwartung mit 65 Jahren nennt es als Folge daraus (Quelle
+`bfs_szenarien_2025_publikation`, S. 9, und `bfs_szenarien_2025_anhang`, Blatt T2). Sie hängt von der Sterblichkeit
+in jedem Alter ab und legt darum die ganze Tafel fest. Für die AHV zählt die Lebenserwartung mit 65 Jahren am
+meisten. Sie steuert nichts und folgt aus der Form der zwei Tafeln; ihr amtlicher Pfad dient als Kontrolle. Bis 2055
+weicht die Restlebenserwartung des Modells in allen drei Szenarien um weniger als 0,05 Jahre davon ab, in allen
+Jahren mit dem Referenzalter 65 (Männer immer, Frauen ab 2029; Test `test_remaining_life_expectancy_is_close_to_the_official_path_at_65`). Die Frauen der
+Übergangsjahrgänge der Reform AHV 21 werden mit einem tieferen Alter gemessen (Abschnitt [Lebenserwartung und
+Restlebenserwartung](#sec-restlebenserwartung)); ihr Wert liegt 2025 bis 2028 darum über dem Pfad des BFS, 2025 am
+meisten. Der Würfel des BFS nennt die Lebenserwartung in jedem Alter bis 2075; für 2056 bis 2075 wird die
+Restlebenserwartung nicht mit ihm verglichen.
+
+**Weit ausserhalb der Tafeln.** Das BFS deckt mit seinen Tafeln den Bereich $\xi$ = 0 bis 1 ab. Im Szenario «hoch»
+steigt der Faktor bis {{< var demography.end_year >}} auf rund
+{{< var demography.mortality_factor_men_high_end >}} (Männer) und
+{{< var demography.mortality_factor_women_high_end >}} (Frauen), auch mit den festen Rückgangsraten nach 2075
+(Abschnitt [Zeit nach 2055](#sec-nach-2055)). Das Modell rechnet dann
+{{< var demography.centenarians_high_end >}} Personen ab 100 Jahren
+({{< var demography.centenarians_share_high_end >}} Prozent der Bevölkerung), davon
+{{< var demography.open_class_high_end >}} in der Klasse 110+. Über 90 Jahren flacht der Rückgang ab, und ab 105
+Jahren gilt die Untergrenze der Sterblichkeit ([Entscheid A-3.7 (Sterblichkeit der
+Hochaltrigen)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-7)); mit der Lebenserwartung auf einer
+Geraden bis 2130 und ohne Untergrenze läge der Anteil ab 100 Jahren 2130 deutlich höher. Das Abflachen über 90 Jahren
+beginnt erst mit den festen Raten 2076; 2056 bis 2075 sinkt die Sterblichkeit der Hochaltrigen mit demselben Faktor
+wie in den übrigen Altern, darum ändert sich ihr Rückgang 2076 sprunghaft (im Szenario «hoch» deutlich, in der
+Referenz kaum; auf die Finanzen wirkt es wenig).
+
+## Lebenserwartung und Restlebenserwartung {#sec-restlebenserwartung}
+
+Die Lebenserwartung ist ein **Periodenwert** ([Entscheid A-1.8 (Restlebenserwartung als
+Periodenwert)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-8)). Sie beantwortet die Frage: Wie lange
+lebten Menschen im Schnitt, wenn die Sterblichkeit eines einzigen Jahres für immer gälte? Wer heute geboren wird,
+lebt in Wirklichkeit meist länger, weil die Sterblichkeit weiter sinkt; der Periodenwert rechnet diesen künftigen
+Rückgang nicht ein. So publizieren BFS und Bundesamt für Sozialversicherungen (BSV). Die Formel ist jene des BFS; aus den Sterbewahrscheinlichkeiten der
+Tafeln 2025 und 2055 gibt sie dessen Lebenserwartung auf 0,01 Jahre genau wieder (`life_expectancy`; Test
+`test_life_expectancy_formula_gives_the_values_of_the_bfs`).
+
+Gezählt wird ab dem Alter $x$. $S(y)$ sind die Lebenden am Anfang des Jahres, in dem das Alter $y$ erreicht wird,
+mit $S(x) = 1$ und $S(y + 1) = S(y)\,(1 - q(y))$. Die Überlebenden im genauen Alter $y$ sind das Mittel aus dem
+Anfang und dem Ende dieses Jahres:
+
+$$
+l(y) = \tfrac{1}{2}\,\bigl(S(y) + S(y + 1)\bigr), \qquad \text{ausser } l(0) = 1
+$$ {#eq-ueberlebende}
+
+$$
+e(x) = \frac{1}{l(x)} \left( \sum_{y = x}^{\omega - 1} \frac{l(y) + l(y + 1)}{2}
+  + l(\omega)\, \frac{2 - q(\omega)}{2\, q(\omega)} \right)
+$$ {#eq-restlebenserwartung}
+
+Der letzte Summand ist die Zeit in der offenen Klasse, wenn deren Sterbewahrscheinlichkeit $q(\omega)$ in jedem
+höheren Alter gleich bleibt (Summe einer geometrischen Reihe).
+
+Die **Restlebenserwartung ab Referenzalter** ist $e(x)$ mit dem Referenzalter des Jahrgangs, der im Jahr $t$ 65
+Jahre alt wird (bei den Frauen der Übergangsjahrgänge unter 65; `life_expectancy_at`). Das Referenzalter je
+Jahrgang rechnet eine Funktion vor den Modulen (`src/ahv_model/reference_age.py`); die Module A, B und C lesen
+dasselbe Array ([Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle
+Module)](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-1)). Die Parameter
+`reference_age_men` und `reference_age_women` setzen es für die Jahrgänge, die in einem späteren Jahr 65 werden. Im
+Basisjahr 2025, das beobachtet ist, gilt das geltende Recht. Für die Männer sind das 65 Jahre. Die Frauen der
+Übergangsjahrgänge der AHV 21 haben das Referenzalter ihres Jahrgangs (Kapitel
+[C Leistungen](c-leistungen.qmd#sec-altersrenten-schweiz)): Der Jahrgang, der 2025 65 wird (1960), hat 64 Jahre,
+jener von 2026 64,25, jener von 2027 64,5 und jener von 2028 64,75. Ab 2029 sind es 65 Jahre. Ist das Referenzalter
+keine ganze Zahl, wird zwischen den zwei ganzen Altern linear gemittelt. Die Restlebenserwartung der Frauen sinkt
+darum im Basisfall von {{< var demography.remaining_life_expectancy_women_2025 >}} Jahren (2025) auf
+{{< var demography.remaining_life_expectancy_women_2029 >}} Jahre (2029). Ab dem Alter 65 gemessen steigt sie in
+dieser Zeit von {{< var demography.life_expectancy_at_65_women_2025 >}} auf
+{{< var demography.remaining_life_expectancy_women_2029 >}} Jahre. Sie bleibt ein Periodenwert: Gemessen wird mit den
+Sterbewahrscheinlichkeiten des Jahres. Eine Lebenserwartung des Jahrgangs, die die künftige Sterblichkeit einrechnet,
+rechnet das Modell nicht; sie ist erst für eine Reform nötig, die an ihr anknüpft.
+
+{{< generated demography-life-expectancy.md >}}
+
+## Tabellen nach Alter {#sec-tabellen}
+
+Altersprofile sind Tabellen, keine Regler ([Entscheid Q-2.8 (Altersprofile als
+Tabellen)](../entscheidungen/Q-2-parameter.md#q-2-8)). Sie liegen als Dateien in `data/processed/demography/`, erzeugt
+von `scripts/processed_demografie.py`, und enthalten nur amtliche Zellwerte, unverändert; jede Zeile nennt Quelle und
+Fundstelle. Was aus ihnen wird, steht als Formel im Code (`src/ahv_model/demography/inputs.py`):
+
+- **Offene Klasse.** Tabellen des BFS, die bis zum Alter 120 reichen, werden ab 110 Jahren zusammengezählt
+  ([Entscheid A-1.3 (Altersgrenze der Rechnung: einzeln bis 109, offene Klasse
+  110+)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-3)).
+- **Startbestand.** Der beobachtete Bestand endet mit der Klasse «99 Jahre und mehr». Sie wird so auf die Alter 99
+  bis 110+ verteilt wie im Referenzszenario des BFS am selben Tag
+  ([Entscheid A-1.4 (Aufteilung der Klasse «99 und mehr» im
+  Startbestand)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-4)):
+  $P_s(a) = P_s(99{+}) \cdot P^{\text{BFS}}_s(a) \,/ \sum_{a' \ge 99} P^{\text{BFS}}_s(a')$.
+- **Profile.** Geburtenziffern und Einwanderungen nach Alter werden durch ihre Summe geteilt; das Modell braucht nur
+  ihre Form ($\tilde f$ und $\eta$). Die Höhe geben die Parameter vor. Regler skalieren also nur
+  ([Entscheid A-2.2 (Regler skalieren die Profile)](../entscheidungen/A-2-altersprofile-und-steuerung.md#a-2-2)). Jedes
+  Stützjahr wird zuerst durch seine Summe geteilt, danach wird zwischen den Stützjahren linear gemittelt.
+- **Zeit.** Geburtenziffern, Einwanderungen und Auswanderungsziffern haben je Szenario eigene Tabellen mit den
+  Stützjahren 2025, 2040 und 2055 ([Entscheid A-2.1 (Tabellen je Szenario mit drei
+  Stützjahren)](../entscheidungen/A-2-altersprofile-und-steuerung.md#a-2-1)); die Sterbewahrscheinlichkeiten gibt
+  es nur für die Referenz, für 2025 und 2055 (Abschnitt [Sterblichkeit](#sec-sterblichkeit)). Zwischen zwei
+  Stützjahren wird linear gemittelt, davor und danach bleibt die Tabelle gleich.
+
+Die Liste der Tabellen mit Quelle, Stützjahren und Datei steht im Kapitel [Parameter](parameter.qmd).
+
+## Zeit nach 2055 {#sec-nach-2055}
+
+Die Szenarien des BFS reichen bis 2055. Amtliche Parameter und Tabellen enden dort (`horizon: 2055`). Nichts gilt
+danach still als «amtlich» weiter (Kapitel [Parameter](parameter.qmd); [Entscheid Q-2.6 (Amtlicher Horizont und
+Fortsetzung)](../entscheidungen/Q-2-parameter.md#q-2-6)):
+
+- Geburtenziffer, Einwanderungen, Auswanderungen und Geschlechterverhältnis: Je ein eigener Parameter der Art
+  «Annahme» setzt den amtlichen fort und hält den Wert von 2055. Das BFS ändert diese Grössen in den Jahren 2056
+  bis 2075 seiner Würfel kaum und erläutert sie nicht ([Entscheid A-3.1 (Geburten, Wanderung und Geschlechterverhältnis nach
+  2055)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-1)).
+- Die Tabellen nach Alter bleiben wie 2055. Das ist eine eigene Annahme; jede Tabelle nennt dafür den Entscheid
+  (`after_horizon`; [Entscheid A-3.2 (Altersprofile nach
+  2055)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-2)). Im Würfel des BFS ändern sich die Profile bis
+  2075 noch leicht (zum Beispiel sinkt der Anteil der Männer an den Einwandernden etwas). Einen Regler haben die
+  Tabellen nicht.
+- Die Lebenserwartung bei Geburt folgt bis 2075 den Werten des Würfels ([Entscheid A-3.3 (Lebenserwartung 2056 bis
+  2075)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-3)). Ab 2076 steuert sie die Sterblichkeit nicht
+  mehr. Dann ändert sich die Sterblichkeit in jedem Alter jedes Jahr um denselben Anteil wie im Mittel der Jahre
+  2055 bis 2075 ([Entscheid A-3.6 (Sterblichkeit nach 2075: feste
+  Rückgangsraten)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6)). Feste Rückgangsraten ab einem
+  Endjahr nehmen auch die Sozialversicherungen der USA (ab 2050; `ssa_trustees_2026`, Abschnitt V.A.2) und Kanadas
+  (ab 2039; `cpp_actuarial_report_32`, S. 21, Abschnitt 4.2.2) und das britische Statistikamt an (ab 2049;
+  `ons_npp_2024_mortality`, Abschnitt 1). Über 90 Jahren wird der Rückgang linear kleiner und ist im offenen Alter
+  110 null. Die Sterblichkeit sinkt so in fast jedem Alter. Nur bei Knaben mit 1 und 2 Jahren liegt schon die Tafel
+  2055 des BFS über jener von 2025; dort steigt sie langsam weiter, bei so wenigen Todesfällen, dass es die Finanzen
+  kaum berührt. Zwischen den zwei Tafeln ist der Faktor $\xi$ die Stellschraube: Ein fester Rückgang je Alter heisst,
+  dass $\xi$ jedes Jahr um denselben Schritt wächst. Mit $H$, dem Jahr der letzten Sterbetafel des Modells (2055; es hängt nicht daran, ob die Lebenserwartung
+  amtlich ist), dem ersten Jahr mit festen Raten $F = 2076$ und dem Gewicht $w(a)$:
+
+$$
+\xi_s(a, t) = \xi^{k}_s(F - 1) + (t - F + 1)\, w(a)\, \frac{\xi^{k}_s(F - 1) - \xi_s(H)}{F - 1 - H},
+\qquad w(a) = \min\Bigl(1, \max\Bigl(0, \frac{\omega - a}{\omega - a_T}\Bigr)\Bigr)
+$$ {#eq-raten-nach-2075}
+
+mit dem offenen Alter $\omega = 110$, dem Alter $a_T = 90$, ab dem der Rückgang kleiner wird (Parameter
+`mortality_decline_taper_age`), und dem skalierten Faktor $\xi^{k}_s(t) = \xi_s(H) + k\,(\xi_s(t) - \xi_s(H))$ für
+$t > H$ (Regler `mortality_decline_scale`; nach $F$ zählt nur sein Wert im Jahr $F - 1$). Ab dem Alter $a_P$
+(Parameter `mortality_plateau_age`, 105 Jahre) fällt die Sterbewahrscheinlichkeit nicht unter die Untergrenze
+$\underline{q}$ (Parameter `mortality_plateau`, 0,4): $q_s(a, t) \ge \underline{q}$ für $a \ge a_P$ (Codestelle:
+`src/ahv_model/demography/mortality.py`, Funktionen `factor_by_age` und `death_probabilities`).
+
+- **Verschiebung nach 2055.** Ein Regler je Geschlecht verschiebt den Pfad der Lebenserwartung bei Geburt nach 2055
+  um $\Delta e_s$ Jahre (Parameter `life_expectancy_shift_men` und `life_expectancy_shift_women`, Basis 0), linear
+  von 0 im Jahr $H$ bis voll im Jahr $F - 1$ und danach voll
+  ([Entscheid A-3.4 (Verschiebung der Lebenserwartung nach
+  2055)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-4)). Der Faktor trifft bis $F - 1$ den verschobenen
+  Pfad; die Schritte ab $F$ kommen aus dem Faktor $\xi'_s$ des unverschobenen Pfads, damit die Rampe der Verschiebung
+  nicht als Trend weiterläuft (Codestelle `src/ahv_model/demography/mortality.py`, Funktionen `shift_weight` und
+  `factor_by_age`):
+
+$$
+e^{\Delta}_s(t) = e_s(t) + \Delta e_s\, \min\Bigl(1, \max\Bigl(0, \frac{t - H}{F - 1 - H}\Bigr)\Bigr), \qquad
+\xi_s(a, t) = \xi^{k}_s(F - 1) + (t - F + 1)\, w(a)\, \frac{\xi'^{k}_s(F - 1) - \xi_s(H)}{F - 1 - H}
+$$ {#eq-verschiebung-lebenserwartung}
+
+  Der Bereich des Reglers ist das 95-Prozent-Intervall der UNO für 2075 um den Pfad der Basis (Männer
+  {{< var sliders.life_expectancy_shift_men_min >}} bis {{< var sliders.life_expectancy_shift_men_max >}} Jahre,
+  Frauen {{< var sliders.life_expectancy_shift_women_min >}} bis {{< var sliders.life_expectancy_shift_women_max >}};
+  Quelle `un_wpp_2024_lebenserwartung_intervalle`); die Werte von Eurostat (Basis und
+  tiefere Sterblichkeit, `eurostat_europop_2025_lebenserwartung_varianten`) liegen darin. Der Pfad selbst darf in
+  Szenariodateien nur Werte im 95-Prozent-Intervall der UNO 2055 bis 2100 haben ([Entscheid A-3.5 (Bereich der
+  Lebenserwartung nach 2055)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-5)).
+
+- **Wächter der Lebenserwartung** ([Entscheid A-3.8 (Wächter der Lebenserwartung nach
+  2075)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-8)). Weicht die gerechnete Lebenserwartung bei
+  Geburt ab $F$ um mehr als {{< var sliders.life_expectancy_tolerance >}} Jahre (Parameter
+  `life_expectancy_tolerance_after_steering`) vom verschobenen Pfad ab, bricht der Lauf mit einer Meldung ab. Ein
+  Pfad, der 2056 springt, würde sonst über die festen Raten zum Trend: Ein Wert unter dem von 2055 für alle Jahre
+  danach liesse die Lebenserwartung nach 2075 Jahr für Jahr sinken. Basis, tief und hoch halten die Toleranz (Test
+  `test_the_official_scenarios_stay_inside_the_guard`).
+  Der Wächter prüft nur bei vollem Rückgang der Sterblichkeit (Regler «Rückgang der Sterblichkeit nach 2055» = 1);
+  mit einem anderen Rückgang weicht die Lebenserwartung gewollt vom Pfad ab. Die Verschiebung wirkt nicht, wenn der
+  Rückgang 0 ist; im Szenario «hoch» bricht eine grosse positive Verschiebung ab, weil die Untergrenze der Ältesten
+  den Zuwachs bremst. Der Regler der amtlichen Lebenserwartung 2026–2055 verträgt nur Werte nahe beim Pfad, sonst
+  springt die Lebenserwartung 2056.
+- **Untergrenze der Ältesten** ([Entscheid A-3.7 (Sterblichkeit der
+  Hochaltrigen)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-7)). Ab 105 Jahren fällt die
+  Sterbewahrscheinlichkeit in keinem Jahr unter 0,4 (Forschung: Plateau um 0,48 ab 105 und 0,51 ab 108 Jahren,
+  `barbi_2018_plateau` und `belzile_2021_extreme_age`). Der Faktor wird mit dieser Regel gelöst, die Lebenserwartung
+  des BFS bleibt also bis 2075 genau. Die Untergrenze gilt in jedem Jahr; sonst stiege die Sterblichkeit mit 105
+  Jahren 2056 sprunghaft. Bis 2040 ändert sie die Ausgaben um höchstens
+  {{< var longterm.plateau_effect_2040_millionths >}} Millionstel ihres Betrags. Nach Alter entsteht damit bei 105
+  Jahren eine
+  Stufe, die mit der Zeit wächst: Darunter sinkt die Sterblichkeit weiter, ab 105 bleibt sie bei 0,4. Und in der
+  Tafel 2025 des BFS sinkt die Sterbewahrscheinlichkeit der Männer von 108 auf 109 Jahre; diese Unruhe der fast
+  leeren Alter bleibt, vor allem im
+  Szenario «tief», wo sich der Faktor wenig bewegt. Beides wirkt kaum auf die Summen. Der Regler des Plateaualters
+  beginnt bei 98 Jahren: Mit einer Untergrenze ab jüngerem Alter wäre die Lebenserwartung des Szenarios «hoch» bei
+  hohem Plateau nicht mehr erreichbar. Ist sie es nicht, bricht der Lauf mit einer Meldung ab, die die Parameter
+  nennt.
+- **Regler und Vergleichsläufe** ([Entscheid L-2.4 (Vergleichsläufe zur
+  Lebenserwartung)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-4)). `mortality_decline_scale`
+  vervielfacht den Rückgang nach 2055 (0: keiner mehr, 2: doppelt; Sensitivität). Vier Vergleichsläufe ersetzen die
+  Regel nach 2075 durch eine andere:
+  - `lebenserwartung_gerade`: Die Lebenserwartung steigt bis 2130 jedes Jahr um den mittleren Zuwachs von 2065 bis
+    2075 und steuert die Sterblichkeit bis zum Schluss.
+  - `lebenserwartung_uno_eurostat`: Die Lebenserwartung steigt nach 2075 um 0,1 Jahre pro Jahr, etwa wie bei UNO und
+    Eurostat nach 2055 (`un_wpp_2024`, `eurostat_europop_2025_lebenserwartung`).
+  - `lebenserwartung_bfs_periodentafeln`: Das BFS rechnet in einer anderen Statistik, den Periodensterbetafeln 2023
+    (`bfs_periodensterbetafeln_2023`), Sterbetafeln bis 2150. Der Lauf übernimmt daraus nur, wie stark die
+    Lebenserwartung nach 2055 Jahr für Jahr steigt, und setzt diesen Zuwachs auf den Pfad der Referenz (das Niveau der
+    Tafeln zu nehmen, gäbe 2056 einen Sprung). Die Datei erzeugt `scripts/vergleich_periodensterbetafeln.py`.
+  - `sterblichkeit_plateau_0_5`: Die Untergrenze der Ältesten liegt bei 0,5 statt 0,4.
+
+  Die Wirkung steht im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-langfrist-demografie).
+
+Anteil der Bevölkerung ab 100 Jahren und Lebenserwartung bei Geburt 2130 je Szenario (Prüfgrösse nach [Entscheid
+A-3.7 (Sterblichkeit der Hochaltrigen)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-7)). Zum Vergleich
+2100: Eurostat (EUROPOP2025, `eurostat_europop_2025`, Schweiz, Basis, Alter «Y_GE100» und «TOTAL») 76 380 von
+10,58 Mio. Personen, also 0,72 Prozent; die UNO (World Population Prospects 2024, `un_wpp_2024_alter`, Schweiz,
+mittlere Variante, Altersgruppe «100+» und Total) 25 006 von 9,13 Mio., also 0,27 Prozent.
+
+{{< generated longterm-oldest.md >}}
+
+Alles nach 2055 ist eine eigene Fortschreibung und kein Szenario des Bundes. Das Ergebnis eines Laufs nennt das
+letzte amtliche Jahr (`official_until`); die Tabellen und die Alterspyramide unten kennzeichnen spätere Jahre.
+
+Dasselbe gilt für eigene Parametersätze in `parameters/scenarios/`: Ändert eine Datei einen amtlichen Parameter, den
+eine Annahme fortsetzt, muss sie auch die Fortsetzung ändern. Sonst weist das Modell sie beim Einlesen ab, weil die
+Abweichung sonst 2055 still enden würde ([Entscheid Q-2.5 (Szenariodateien)](../entscheidungen/Q-2-parameter.md#q-2-5)).
+
+## Prüfung in jedem Lauf {#sec-pruefung}
+
+Jeder Lauf prüft die Bevölkerung zweimal ([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf
+ab)](../entscheidungen/Q-2-parameter.md#q-2-11)).
+
+**Bevölkerung, die leer läuft.** Aus den Schritten 4 und 5 folgt
+$P = (1 - q)\,J + (1 - q/2)\,(W^{+} - W^{-})$. Ein Bestand kann also nur negativ werden, wenn in einem Alter mehr
+Personen auswandern, als dort nach Abzug der Todesfälle leben und einwandern. Das geschieht, wenn jemand die
+Einwanderungen über Jahrzehnte weit unter die Auswanderungen setzt, zum Beispiel 0 gegen 120 000, oder die
+Auswanderungen auf 250 000 bei 165 000 Einwanderungen; die Bevölkerung läuft dann vor 2130 leer. Die Projektion hält
+im ersten solchen Jahr an (`check_no_negative_stock`) und nennt Jahr, Geschlecht, Alter und die beiden Parameter
+`immigration` und `emigration`, statt mit einem negativen Bestand weiterzurechnen (Test
+`test_migration_at_a_slider_end_that_empties_the_population_stops_with_a_message`).
+
+**Buchhaltung.** `check_population` prüft danach zwei Buchhaltungsregeln: zuerst $P_s(a, t) \ge 0$ für jedes
+Jahr, Geschlecht und Alter (ein fehlender Wert zählt als Fehler), dann die Bilanz, auf ein Milliardstel des Bestands
+genau (`ROUNDING_TOLERANCE` in `src/ahv_model/numerics.py`)
+
+$$
+\sum_a P_s(a, t) = \sum_a P_s(a, t - 1) + G_s(t) - \sum_a D_s(a, t) + \sum_a W^{+}_s(a, t) - \sum_a W^{-}_s(a, t)
+$$ {#eq-bilanz}
+
+Ist eine Regel verletzt, bricht der Lauf ab. Das Vorzeichen kommt zuerst, weil die Bilanz als Anteil am Bestand
+gemessen wird und bei einem negativen Bestand nichts mehr aussagt.
+
+## Abgleich mit dem BFS {#sec-abgleich-bfs}
+
+Verglichen wird in allen drei Szenarien von 2026 bis 2055: Bevölkerung total, 20 bis 64 Jahre und ab 65 Jahren
+(Toleranzen: Kapitel [Validierung](validierung.qmd); [Entscheid A-4.1 (Prüfschwellen gegen die
+Bevölkerungsszenarien)](../entscheidungen/A-4-abgleich-mit-dem-bfs.md#a-4-1)). Für diesen Abgleich startet das Modell
+mit dem Bestand des jeweiligen BFS-Szenarios Ende 2025 ([Entscheid A-4.2 (Startbestand für den Abgleich mit dem
+BFS)](../entscheidungen/A-4-abgleich-mit-dem-bfs.md#a-4-2)). Die Tabelle zeigt die Abweichung «Modell minus BFS» in
+Prozent des BFS-Werts, auch wo sie innerhalb der Toleranz liegt (Code: `compare_population_with_bfs` in
+`src/ahv_model/validation.py`).
+
+{{< generated demography-bfs.md >}}
+
+{{< generated demography-deviation.md >}}
+
+**Lauf mit dem beobachteten Bestand.** Die Resultate rechnet das Modell mit dem beobachteten Bestand Ende 2025. Er
+liegt über dem Referenzszenario des BFS (Tabelle unten), weil die Szenarien vom provisorischen Bestand Anfang 2024
+ausgehen. Dieser Unterschied bleibt über die Jahre bestehen. Die Toleranzen gelten für diesen Lauf nicht; er ist hier
+zum Vergleich ausgewiesen.
+
+{{< generated demography-bfs-observed.md >}}
+
+## Ergebnisse
+
+{{< generated demography-results.md >}}
+
+{{< generated demography-pyramid.md >}}
+
+## Vereinfachungen
+
+- **Ohne Staatsangehörigkeit** ([Entscheid A-1.2 (Ohne
+  Staatsangehörigkeit)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-2)). Das BFS rechnet getrennt
+  nach Schweiz, Europäischem Wirtschaftsraum (EWR) und übrigen Staaten, mit eigenen Geburten-, Sterbe- und Auswanderungsziffern und mit
+  Einbürgerungen. Das Modell rechnet mit den Ziffern «Total». Diese hängen von der Zusammensetzung der Bevölkerung ab
+  und sind darum je Szenario und Jahr anders. Mit den Tabellen des Referenzszenarios allein verfehlte das Modell die
+  Szenarien «tief» und «hoch» (20 bis 64 Jahre: −0,69 und +0,53 Prozent; Test
+  `test_tables_of_the_reference_scenario_alone_miss_the_other_scenarios`). Darum kommen Geburtenziffern,
+  Einwanderungen und Auswanderungsziffern je Szenario und für drei Stützjahre. Was bleibt, zeigt die Abgleichstabelle;
+  alle Abweichungen liegen innerhalb der Toleranzen (Test
+  `test_population_stays_within_the_tolerances_of_the_bfs_comparison`). Für einen Regler weit weg von den drei
+  Szenarien ist der Fehler grösser und nicht gemessen.
+- **Geburtenziffer auf zwei Dezimalen.** Der Würfel des BFS speichert die zusammengefasste Geburtenziffer gerundet
+  (zum Beispiel 1,40, während die Ziffern nach Alter zusammen etwas mehr ergeben). Allein diese Rundung verschiebt die
+  Geburten um einige Promille; darum weichen Geburten und Todesfälle etwas stärker vom BFS ab als der Bestand
+  (nachgerechnet am Würfel).
+- **Sterblichkeit aus zwei Tafeln der Referenz.** Im Szenario «hoch» weicht das Altersmuster ab, am stärksten bei den
+  Jüngsten (Abschnitt [Sterblichkeit](#sec-sterblichkeit)).
+- **Tabellen nach 2055 konstant** und **Sterblichkeitsfaktor weit über 1** im Szenario «hoch»: Abschnitte
+  [Zeit nach 2055](#sec-nach-2055) und [Sterblichkeit](#sec-sterblichkeit).
+- **Offene Klasse 110+** ([Entscheid A-1.3 (Altersgrenze der Rechnung: einzeln bis 109, offene Klasse
+  110+)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-3)). Das BFS führt Einzelalter bis 120. Ab 110 Jahren leben 2055 im Referenzszenario 35
+  Personen (`bfs_szenarien_2025_einzelalter`: Bevölkerungsstand am 31. Dezember 2055, Alter 110 bis 120, Männer und
+  Frauen).
+- **Neugeborene in der Auswanderung** ([Entscheid A-1.5 (Wanderung brutto statt
+  netto)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-5)). Ihr Gewicht stützt sich auf die Nulljährigen des Vorjahres (Schritt 3).
+- **Restlebenserwartung als Periodenwert beim Referenzalter des Jahrgangs** ([Entscheid A-1.8 (Restlebenserwartung
+  als Periodenwert)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-8)). Sie misst ab dem Referenzalter des
+  Jahrgangs, der im Jahr 65 wird (Frauen 2025 bis 2028: 64 bis 64,75 Jahre), aber mit den Sterbewahrscheinlichkeiten
+  des Jahres, nicht jenen der folgenden Jahre. Sie steuert nichts und wirkt nur als Kennzahl.
+- **Extreme Regler der Wanderung.** Die Auswanderungen sind eine feste Zahl, keine Quote. Liegen die Einwanderungen
+  über Jahrzehnte weit darunter, läuft die Bevölkerung leer, und der Lauf bricht mit einer Meldung ab (Abschnitt
+  [Prüfung in jedem Lauf](#sec-pruefung)).
+
+## Geburtenziffer und Lebenserwartung: weitere Annahmen
+
+- **Geburtenziffer heute und in den Szenarien.** Die beobachtete Geburtenziffer lag 2025 bei 1,28 Kindern je Frau
+  (`bfs_geburten_geburtenziffer`, Blatt «2020-2025», Zelle G25), das Referenzszenario des BFS nimmt 1,40 an
+  (Parameter `total_fertility_rate`). Das Modell rechnet die Szenarien des BFS
+  und daneben zwei eigene Annahmen ([Entscheid L-2.2 (Geburtenrate
+  alternativ)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-2), [Entscheid L-2.3 (Erholung der
+  Geburtenziffer)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-3)):
+  - **«Geburtenrate alternativ»:** Die Geburtenziffer steigt nicht wieder, sondern bleibt ab 2026 auf einem festen
+    Wert, je Szenario einem: 1,15 («tief»), 1,28 (Referenz, der Stand von 2025) und 1,40 («hoch»).
+  - **«Erholung»:** Die Geburtenziffer steigt langsam wieder, von 1,28 im Jahr 2026 gleichmässig bis 1,55 im Jahr
+    2100, und bleibt dann.
+
+  Beide stehen im Kapitel [Unsicherheit](f-unsicherheit.qmd).
+- **Lebenserwartung 2130.** Im Szenario «hoch» steigt die Lebenserwartung bei Geburt bis 2130 auf
+  {{< var longterm.life_expectancy_men_hoch_end >}} Jahre (Männer) und
+  {{< var longterm.life_expectancy_women_hoch_end >}} Jahre (Frauen). Nach 2075 sinkt die Sterblichkeit mit festen
+  Raten je Alter, über 90 Jahren abgeflacht ([Entscheid A-3.6 (Sterblichkeit nach 2075: feste
+  Rückgangsraten)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6)); die Vergleichsläufe mit UNO,
+  Eurostat und den Periodensterbetafeln zeigt das Kapitel [Unsicherheit](f-unsicherheit.qmd).

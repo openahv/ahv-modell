@@ -1,0 +1,849 @@
+# Annahmen des Modells (Basis-Szenario) mit Quelle, Einheit, Szenariowerten und Reglerbereich.
+#
+# Die Module A–D lesen diese Werte. Ein Parameter darf ergänzt oder umbenannt werden, aber kein Wert ohne Quelle
+# hinzukommen.
+#
+# Die Jahrespfade aus den Würfeln des BFS (Geburtenziffer, Lebenserwartung, Einwanderungen) sind maschinell aus
+# den Originaldateien übernommen; tests/test_base_parameters.py vergleicht sie bei jedem Lauf mit den Würfeln.
+#
+# Aufbau eines Parameters (formales Schema: Klasse `Parameter` in src/ahv_model/parameters.py,
+# Entscheide Q-2.1 bis Q-2.11 in docs/entscheidungen/Q-2-parameter.md):
+#
+#   <parameter_id>:                 # Name im Code, Englisch, klein mit _
+#     label: …                      # Bezeichnung auf Deutsch (Webseite)
+#     description: …                # Erklärung in Klartext: was bedeutet der Wert, was bewirkt er
+#     unit: …                       # Einheit; Raten als Anteil (0.02 = 2 %)
+#     kind: official                # official | assumption | calibration
+#     value: …                      # konstanter Wert, ODER:
+#     path: {2025: …, 2055: …}      # Zeitpfad: dazwischen linear, davor und danach konstant
+#     scenarios: {low: …, high: …}  # Pflicht. Werte Tief und Hoch, je Zahl, Zeitpfad oder base
+#                                   # (= gleich wie Basis); {} = in allen Szenarien gleich.
+#                                   # Nur eine Seite angeben ist ein Fehler.
+#     slider: {min: …, max: …, step: …}   # Reglerbereich; alle Werte müssen darin liegen. Ohne «slider» ist der
+#                                   # Parameter fest (Recht des Basisjahres): nur «value», «scenarios: {}», und
+#                                   # keine Szenariodatei darf ihn ändern (Entscheid Q-2.10).
+#     sources:                      # Quellen aus data/sources.yaml, je mit Fundstelle; jeder Wert braucht eine
+#       - {id: quellen_id, at: "Tabelle T1, Zeile 12, Spalten 2025–2055", for: [base, low, high]}
+#                                   # ohne «for» gilt die Fundstelle nur für den Basiswert.
+#                                   # «official»: jeder Wert aus einer amtlichen Quelle (official_publishers);
+#                                   # «assumption», «calibration»: ein eigener Entscheid begründet die Wahl
+#     rationale: …                  # Begründung
+#     set_by: …                     # nur «assumption», «calibration»: wer den Wert festgelegt hat:
+#                                   # «KI (Claude)» oder «Projekt OpenAHV». Andere Werte lassen sich per
+#                                   # Regler oder Szenariodatei einsetzen (Entscheid Q-2.9)
+
+schema_version: 1
+title: Geltende Ordnung (Basis)
+description: Annahmen des Basis-Szenarios. Werte für Tief und Hoch stehen im jeweiligen Parameter.
+years:
+  start: 2025   # Basisjahr mit den letzten Ist-Werten (Entscheid Q-2.2)
+  end: 2130     # letztes Projektionsjahr (Entscheid Q-2.2)
+
+parameters:
+
+  # ============================================================================================
+  # Bevölkerung: Annahmen der Szenarien des BFS 2025–2055 (Referenz, «tief», «hoch»)
+  # ============================================================================================
+
+  total_fertility_rate:
+    label: Zusammengefasste Geburtenziffer
+    description: >-
+      Durchschnittliche Zahl der Kinder je Frau, wenn die Geburtenhäufigkeit eines Jahres über das ganze Leben
+      gälte. Mehr Geburten heisst rund 20 Jahre später mehr Beitragszahlende. Das BFS gibt die Hypothese je
+      Staatsangehörigkeit vor (Referenz: Schweiz 1,30, EWR 1,40, übrige 2,00); der Wert hier ist das Total
+      aller Frauen und ein Ergebnis dieser Vorgaben.
+    unit: Kinder je Frau
+    kind: official
+    horizon: 2055
+    path: {2025: 1.4, 2030: 1.4, 2031: 1.41, 2052: 1.41, 2053: 1.42, 2055: 1.42}
+    scenarios:
+      low: {2025: 1.28, 2026: 1.28, 2027: 1.27, 2030: 1.27, 2031: 1.26, 2044: 1.26, 2045: 1.25, 2046: 1.25,
+            2047: 1.26, 2055: 1.26}
+      high: {2025: 1.52, 2026: 1.53, 2027: 1.53, 2028: 1.54, 2030: 1.54, 2031: 1.55, 2035: 1.55, 2036: 1.56,
+             2044: 1.56, 2045: 1.57, 2055: 1.57}
+    slider: {min: 0.8, max: 2.5, step: 0.01}
+    sources:
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «0 Jahre», Beobachtungseinheit «Zusammengefasste Geburtenziffer», Jahre 2025 bis 2055"
+      - id: bfs_szenarien_2025_anhang
+        at: "Blatt «T1», Zellen C8 (2025) und D8 (2055): Referenz, Total; Fussnote in A19"
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103, gleiche Auswahl mit Szenario-Variante «'tiefes' Szenario C-00-2025», Jahre 2025 bis 2055"
+        for: [low]
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103, gleiche Auswahl mit Szenario-Variante «'hohes' Szenario B-00-2025», Jahre 2025 bis 2055"
+        for: [high]
+    rationale: >-
+      Szenarien des BFS vom 15.4.2025; der Würfel speichert die Ziffer auf zwei Dezimalen, darum die kleinen
+      Stufen. Die tatsächliche Geburtenziffer lag 2025 bei 1,28 (BFS, Tabelle T 01.04.01.01), also auf dem
+      Wert des Szenarios «tief» und unter der Referenz von 1,40.
+
+  life_expectancy_at_birth_men:
+    label: Lebenserwartung der Männer bei Geburt
+    description: >-
+      Durchschnittliche Zahl der Lebensjahre eines neugeborenen Knaben, wenn die Sterblichkeit des jeweiligen
+      Jahres ein Leben lang gälte (Periodenwert). Mit ihr steuert das Modell, wie schnell die Sterblichkeit sinkt.
+      Am Regler setzt ein Wert den ganzen Pfad bis 2055; danach folgt der Pfad nach 2055. Ein Wert weit weg vom
+      Pfad springt darum 2056, und der Wächter nach 2075 bricht den Lauf mit einer Meldung ab.
+    unit: Jahre
+    kind: official
+    horizon: 2055
+    path: {2025: 82.75, 2026: 82.95, 2027: 83.11, 2028: 83.26, 2029: 83.39, 2030: 83.51, 2031: 83.62,
+           2032: 83.73, 2033: 83.83, 2034: 83.94, 2035: 84.02, 2036: 84.12, 2037: 84.21, 2038: 84.29,
+           2039: 84.38, 2040: 84.46, 2041: 84.54, 2042: 84.62, 2043: 84.7, 2044: 84.77, 2045: 84.84,
+           2046: 84.93, 2047: 85.0, 2048: 85.07, 2049: 85.13, 2050: 85.21, 2051: 85.27, 2052: 85.34,
+           2053: 85.42, 2054: 85.49, 2055: 85.55}
+    scenarios:
+      low: {2025: 82.02, 2026: 82.06, 2027: 82.1, 2028: 82.12, 2029: 82.15, 2030: 82.18, 2031: 82.19,
+            2032: 82.22, 2033: 82.24, 2034: 82.26, 2035: 82.28, 2036: 82.29, 2037: 82.31,
+            2038: 82.33, 2039: 82.34, 2040: 82.35, 2041: 82.38, 2042: 82.39, 2043: 82.39,
+            2044: 82.41, 2045: 82.43, 2046: 82.43, 2047: 82.45, 2048: 82.47, 2049: 82.48, 2050: 82.5,
+            2051: 82.5, 2052: 82.53, 2053: 82.53, 2054: 82.56, 2055: 82.56}
+      high: {2025: 83.47, 2026: 83.82, 2027: 84.11, 2028: 84.37, 2029: 84.6, 2030: 84.84, 2031: 85.04,
+             2032: 85.24, 2033: 85.42, 2034: 85.61, 2035: 85.77, 2036: 85.95, 2037: 86.1,
+             2038: 86.26, 2039: 86.42, 2040: 86.58, 2041: 86.72, 2042: 86.85, 2043: 87.0,
+             2044: 87.13, 2045: 87.28, 2046: 87.4, 2047: 87.54, 2048: 87.67, 2049: 87.8,
+             2050: 87.92, 2051: 88.05, 2052: 88.17, 2053: 88.3, 2054: 88.43, 2055: 88.54}
+    slider: {min: 75.0, max: 95.0, step: 0.05}
+    sources:
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2025 bis 2055"
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103, gleiche Auswahl mit Szenario-Variante «'tiefes' Szenario C-00-2025», Jahre 2025 bis 2055"
+        for: [low]
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103, gleiche Auswahl mit Szenario-Variante «'hohes' Szenario B-00-2025», Jahre 2025 bis 2055"
+        for: [high]
+    rationale: >-
+      Szenarien des BFS vom 15.4.2025, Jahreswerte aus dem Würfel. Die Eckwerte im Anhang der Publikation
+      (Blatt T2) weichen beim Total um wenige Hundertstel ab; massgebend ist hier der Würfel.
+
+  life_expectancy_at_birth_women:
+    label: Lebenserwartung der Frauen bei Geburt
+    description: >-
+      Durchschnittliche Zahl der Lebensjahre eines neugeborenen Mädchens, wenn die Sterblichkeit des jeweiligen
+      Jahres ein Leben lang gälte (Periodenwert). Am Regler wie bei den Männern: Ein Wert weit weg vom Pfad
+      springt 2056, und der Wächter nach 2075 bricht den Lauf ab.
+    unit: Jahre
+    kind: official
+    horizon: 2055
+    path: {2025: 86.2, 2026: 86.35, 2027: 86.5, 2028: 86.62, 2029: 86.73, 2030: 86.84, 2031: 86.94, 2032: 87.02,
+           2033: 87.12, 2034: 87.21, 2035: 87.28, 2036: 87.37, 2037: 87.44, 2038: 87.52, 2039: 87.59,
+           2040: 87.66, 2041: 87.73, 2042: 87.8, 2043: 87.87, 2044: 87.94, 2045: 88.01, 2046: 88.06,
+           2047: 88.12, 2048: 88.19, 2049: 88.26, 2050: 88.31, 2051: 88.37, 2052: 88.43, 2053: 88.5,
+           2054: 88.55, 2055: 88.61}
+    scenarios:
+      low: {2025: 85.51, 2026: 85.56, 2027: 85.61, 2028: 85.66, 2029: 85.71, 2030: 85.75, 2031: 85.79,
+            2032: 85.82, 2033: 85.87, 2034: 85.9, 2035: 85.95, 2036: 85.99, 2037: 86.02, 2038: 86.04,
+            2039: 86.09, 2040: 86.11, 2041: 86.15, 2042: 86.18, 2043: 86.21, 2044: 86.24,
+            2045: 86.27, 2046: 86.29, 2047: 86.31, 2048: 86.34, 2049: 86.37, 2050: 86.39,
+            2051: 86.41, 2052: 86.44, 2053: 86.46, 2054: 86.48, 2055: 86.5}
+      high: {2025: 86.86, 2026: 87.13, 2027: 87.36, 2028: 87.54, 2029: 87.73, 2030: 87.89, 2031: 88.05,
+             2032: 88.2, 2033: 88.33, 2034: 88.47, 2035: 88.6, 2036: 88.73, 2037: 88.86,
+             2038: 88.98, 2039: 89.09, 2040: 89.22, 2041: 89.32, 2042: 89.44, 2043: 89.56,
+             2044: 89.67, 2045: 89.78, 2046: 89.89, 2047: 89.99, 2048: 90.1, 2049: 90.2,
+             2050: 90.31, 2051: 90.41, 2052: 90.51, 2053: 90.63, 2054: 90.73, 2055: 90.82}
+    slider: {min: 75.0, max: 95.0, step: 0.05}
+    sources:
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2025 bis 2055"
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103, gleiche Auswahl mit Szenario-Variante «'tiefes' Szenario C-00-2025», Jahre 2025 bis 2055"
+        for: [low]
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103, gleiche Auswahl mit Szenario-Variante «'hohes' Szenario B-00-2025», Jahre 2025 bis 2055"
+        for: [high]
+    rationale: Szenarien des BFS vom 15.4.2025, Jahreswerte aus dem Würfel.
+
+  life_expectancy_at_65_men:
+    label: Lebenserwartung der Männer mit 65 Jahren
+    description: >-
+      Durchschnittliche Zahl der Jahre, die ein 65-jähriger Mann noch lebt, wenn die Sterblichkeit des
+      jeweiligen Jahres weiter gälte (Periodenwert). Kontrollpfad: Das Modell rechnet die Restlebenserwartung aus
+      der Sterblichkeit, die die Lebenserwartung bei Geburt steuert; am Regler ist der Wert ohne Wirkung.
+    unit: Jahre
+    kind: official
+    horizon: 2055
+    path: {2025: 20.71, 2026: 20.87, 2027: 20.99, 2028: 21.1, 2029: 21.21, 2030: 21.29, 2031: 21.38,
+           2032: 21.46, 2033: 21.54, 2034: 21.62, 2035: 21.69, 2036: 21.77, 2037: 21.83, 2038: 21.9,
+           2039: 21.97, 2040: 22.03, 2041: 22.1, 2042: 22.16, 2043: 22.22, 2044: 22.28, 2045: 22.34,
+           2046: 22.41, 2047: 22.46, 2048: 22.52, 2049: 22.57, 2050: 22.63, 2051: 22.68, 2052: 22.74,
+           2053: 22.8, 2054: 22.86, 2055: 22.91}
+    scenarios:
+      low: {2025: 20.16, 2026: 20.19, 2027: 20.22, 2028: 20.23, 2029: 20.25, 2030: 20.27, 2031: 20.29,
+            2032: 20.3, 2033: 20.32, 2034: 20.33, 2035: 20.35, 2036: 20.36, 2037: 20.37, 2038: 20.38,
+            2039: 20.4, 2040: 20.4, 2041: 20.42, 2042: 20.43, 2043: 20.43, 2044: 20.45, 2045: 20.47,
+            2046: 20.47, 2047: 20.48, 2048: 20.49, 2049: 20.5, 2050: 20.52, 2051: 20.52, 2052: 20.54,
+            2053: 20.54, 2054: 20.56, 2055: 20.56}
+      high: {2025: 21.3, 2026: 21.57, 2027: 21.79, 2028: 22.0, 2029: 22.18, 2030: 22.37, 2031: 22.53,
+             2032: 22.69, 2033: 22.83, 2034: 22.99, 2035: 23.12, 2036: 23.26, 2037: 23.38,
+             2038: 23.51, 2039: 23.64, 2040: 23.78, 2041: 23.89, 2042: 24.0, 2043: 24.12,
+             2044: 24.24, 2045: 24.36, 2046: 24.46, 2047: 24.57, 2048: 24.68, 2049: 24.79,
+             2050: 24.9, 2051: 25.0, 2052: 25.11, 2053: 25.22, 2054: 25.32, 2055: 25.42}
+    slider: {min: 15.0, max: 35.0, step: 0.05}
+    sources:
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «65 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2025 bis 2055"
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103, gleiche Auswahl mit Szenario-Variante «'tiefes' Szenario C-00-2025», Jahre 2025 bis 2055"
+        for: [low]
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103, gleiche Auswahl mit Szenario-Variante «'hohes' Szenario B-00-2025», Jahre 2025 bis 2055"
+        for: [high]
+    rationale: >-
+      Szenarien des BFS vom 15.4.2025, Jahreswerte aus dem Würfel. Das BSV zeigt in seinen exogenen Annahmen
+      dieselbe Grösse gerundet auf eine Dezimale. Das Modell steuert die Sterblichkeit über die
+      Lebenserwartung bei Geburt; dieser Pfad dient als Kontrolle bis 2055 (Entscheid A-2.3).
+
+  life_expectancy_at_65_women:
+    label: Lebenserwartung der Frauen mit 65 Jahren
+    description: >-
+      Durchschnittliche Zahl der Jahre, die eine 65-jährige Frau noch lebt, wenn die Sterblichkeit des
+      jeweiligen Jahres weiter gälte (Periodenwert). Kontrollpfad wie bei den Männern; am Regler ohne Wirkung.
+    unit: Jahre
+    kind: official
+    horizon: 2055
+    path: {2025: 23.19, 2026: 23.32, 2027: 23.44, 2028: 23.54, 2029: 23.62, 2030: 23.72, 2031: 23.8,
+           2032: 23.86, 2033: 23.94, 2034: 24.02, 2035: 24.08, 2036: 24.15, 2037: 24.21, 2038: 24.27,
+           2039: 24.33, 2040: 24.39, 2041: 24.45, 2042: 24.51, 2043: 24.57, 2044: 24.63, 2045: 24.69,
+           2046: 24.73, 2047: 24.78, 2048: 24.84, 2049: 24.9, 2050: 24.94, 2051: 24.99, 2052: 25.05,
+           2053: 25.1, 2054: 25.15, 2055: 25.2}
+    scenarios:
+      low: {2025: 22.64, 2026: 22.68, 2027: 22.71, 2028: 22.76, 2029: 22.79, 2030: 22.82, 2031: 22.86,
+            2032: 22.88, 2033: 22.92, 2034: 22.95, 2035: 22.98, 2036: 23.02, 2037: 23.05,
+            2038: 23.06, 2039: 23.1, 2040: 23.12, 2041: 23.15, 2042: 23.17, 2043: 23.2, 2044: 23.22,
+            2045: 23.25, 2046: 23.26, 2047: 23.28, 2048: 23.31, 2049: 23.33, 2050: 23.35,
+            2051: 23.37, 2052: 23.39, 2053: 23.4, 2054: 23.42, 2055: 23.44}
+      high: {2025: 23.74, 2026: 23.96, 2027: 24.15, 2028: 24.3, 2029: 24.46, 2030: 24.59, 2031: 24.73,
+             2032: 24.85, 2033: 24.96, 2034: 25.08, 2035: 25.19, 2036: 25.3, 2037: 25.41,
+             2038: 25.51, 2039: 25.61, 2040: 25.71, 2041: 25.8, 2042: 25.91, 2043: 26.01,
+             2044: 26.11, 2045: 26.21, 2046: 26.3, 2047: 26.39, 2048: 26.49, 2049: 26.58,
+             2050: 26.67, 2051: 26.76, 2052: 26.85, 2053: 26.95, 2054: 27.04, 2055: 27.12}
+    slider: {min: 15.0, max: 35.0, step: 0.05}
+    sources:
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «65 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2025 bis 2055"
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103, gleiche Auswahl mit Szenario-Variante «'tiefes' Szenario C-00-2025», Jahre 2025 bis 2055"
+        for: [low]
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103, gleiche Auswahl mit Szenario-Variante «'hohes' Szenario B-00-2025», Jahre 2025 bis 2055"
+        for: [high]
+    rationale: >-
+      Szenarien des BFS vom 15.4.2025, Jahreswerte aus dem Würfel. Das Modell steuert die Sterblichkeit über
+      die Lebenserwartung bei Geburt; dieser Pfad dient als Kontrolle bis 2055 (Entscheid A-2.3).
+
+  immigration:
+    label: Einwanderungen pro Jahr
+    description: >-
+      Zahl der Personen, die in einem Jahr in die ständige Wohnbevölkerung der Schweiz einwandern. Zusammen
+      mit den Auswanderungen ergibt sich der Wanderungssaldo (Referenz: 60 000 bis 2031, 45 000 ab 2040). Mehr
+      Einwanderung heisst mehr Erwerbstätige und später mehr Renten. Liegt die Einwanderung über Jahrzehnte weit
+      unter der Auswanderung (etwa 0 gegen 120 000), läuft die Bevölkerung vor 2130 leer; der Lauf bricht dann
+      mit einer Meldung ab (Entscheid Q-2.11).
+    unit: Personen pro Jahr
+    kind: official
+    horizon: 2055
+    path: {2025: 180000.0, 2031: 180000.0, 2032: 177500.0, 2033: 175000.0, 2034: 172500.0, 2035: 170000.0,
+           2036: 169000.0, 2037: 168000.0, 2038: 167000.0, 2039: 166000.0, 2040: 165000.0,
+           2055: 165000.0}
+    scenarios:
+      low: {2025: 140000.0, 2031: 140000.0, 2032: 137500.0, 2033: 135000.0, 2034: 132500.0, 2035: 130000.0,
+            2055: 130000.0}
+      high: {2025: 220000.0, 2031: 220000.0, 2032: 217500.0, 2033: 215000.0, 2034: 212500.0, 2035: 210000.0,
+             2036: 208000.0, 2037: 206000.0, 2038: 204000.0, 2039: 202000.0, 2040: 200000.0,
+             2055: 200000.0}
+    slider: {min: 0.0, max: 300000.0, step: 2500.0}
+    sources:
+      - id: bfs_szenarien_2025_altersklassen
+        at: "Würfel px-x-0104000000_101: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Altersklasse «Altersklasse - Total», Beobachtungseinheit «Einwanderungen», Jahre 2025 bis 2055"
+      - id: bfs_szenarien_2025_altersklassen
+        at: "Würfel px-x-0104000000_101, gleiche Auswahl mit Szenario-Variante «'tiefes' Szenario C-00-2025», Jahre 2025 bis 2055"
+        for: [low]
+      - id: bfs_szenarien_2025_altersklassen
+        at: "Würfel px-x-0104000000_101, gleiche Auswahl mit Szenario-Variante «'hohes' Szenario B-00-2025», Jahre 2025 bis 2055"
+        for: [high]
+    rationale: >-
+      Hypothese der Szenarien des BFS vom 15.4.2025, Jahreswerte aus dem Würfel. Das BFS publiziert
+      Einwanderungen und Auswanderungen je Jahr; der Saldo ist ihre Differenz und deckt sich mit den Eckwerten
+      im Anhang der Publikation (Blatt T3) und mit den exogenen Annahmen des BSV.
+
+  emigration:
+    label: Auswanderungen pro Jahr
+    description: >-
+      Zahl der Personen, die in einem Jahr aus der ständigen Wohnbevölkerung der Schweiz auswandern. Das BFS
+      hält sie in jedem Szenario über die ganze Zeit konstant. Liegt sie über Jahrzehnte weit über der
+      Einwanderung (etwa 250 000 gegen 165 000), läuft die Bevölkerung vor 2130 leer; der Lauf bricht dann mit
+      einer Meldung ab (Entscheid Q-2.11).
+    unit: Personen pro Jahr
+    kind: official
+    horizon: 2055
+    value: 120000.0
+    scenarios: {low: 100000.0, high: 140000.0}
+    slider: {min: 0.0, max: 250000.0, step: 2500.0}
+    sources:
+      - id: bfs_szenarien_2025_altersklassen
+        at: "Würfel px-x-0104000000_101: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Altersklasse «Altersklasse - Total», Beobachtungseinheit «Auswanderungen», Jahre 2025 bis 2055 (jedes Jahr 120 000)"
+      - id: bfs_szenarien_2025_altersklassen
+        at: "Würfel px-x-0104000000_101, gleiche Auswahl mit Szenario-Variante «'tiefes' Szenario C-00-2025», Jahre 2025 bis 2055 (jedes Jahr 100 000)"
+        for: [low]
+      - id: bfs_szenarien_2025_altersklassen
+        at: "Würfel px-x-0104000000_101, gleiche Auswahl mit Szenario-Variante «'hohes' Szenario B-00-2025», Jahre 2025 bis 2055 (jedes Jahr 140 000)"
+        for: [high]
+    rationale: >-
+      Hypothese der Szenarien des BFS vom 15.4.2025. Achtung: «tief» und «hoch» benennen die Szenarien des BFS;
+      im Szenario «hoch» sind sowohl Ein- als auch Auswanderungen höher.
+
+  sex_ratio_at_birth:
+    label: Knaben je Mädchen bei der Geburt
+    description: >-
+      Verhältnis der neugeborenen Knaben zu den neugeborenen Mädchen. 1,05 heisst: Auf 100 Mädchen kommen
+      105 Knaben. Das Modell teilt damit die Geburten eines Jahres auf die Geschlechter auf.
+    unit: Knaben je Mädchen
+    kind: official
+    horizon: 2055
+    value: 1.05
+    scenarios: {}
+    slider: {min: 1.0, max: 1.1, step: 0.005}
+    sources:
+      - id: bfs_szenarien_2025_einzelalter
+        at: "Würfel px-x-0104000000_102: Szenario-Varianten «Referenzszenario A-00-2025», «'hohes' Szenario B-00-2025» und «'tiefes' Szenario C-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Alter «Alter - Total», Beobachtungseinheit «Lebendgeburten», Geschlecht «Mann» geteilt durch Geschlecht «Frau», Jahre 2025 bis 2055 (in jeder Variante und jedem Jahr 1,050 nach Rundung der Geburten auf ganze Personen)"
+    rationale: >-
+      Das BFS nennt die Zahl nicht als Hypothese. Sie ergibt sich aus den Geburten nach Geschlecht in den
+      Würfeln der Szenarien vom 15.4.2025: in jedem Jahr und in allen drei Szenarien 1,050.
+
+  # ============================================================================================
+  # Bevölkerung nach 2055: eigene Annahmen (Entscheide A-3.1 bis A-3.3)
+  # Die Szenarien des BFS reichen bis 2055. Danach setzt je ein eigener Parameter den amtlichen Pfad fort.
+  # ============================================================================================
+
+  total_fertility_rate_after_2055:
+    label: Zusammengefasste Geburtenziffer nach 2055
+    description: >-
+      Durchschnittliche Zahl der Kinder je Frau in den Jahren 2056 bis 2130. Eigene Annahme: Der letzte Wert
+      der Szenarien des BFS bleibt bestehen.
+    unit: Kinder je Frau
+    kind: assumption
+    set_by: KI (Claude)
+    continues: total_fertility_rate
+    value: 1.42
+    scenarios: {low: 1.26, high: 1.57}
+    slider: {min: 0.8, max: 2.5, step: 0.01}
+    sources:
+      - {id: entscheid_a_3_1, at: "Entscheid A-3.1", for: [base, low, high]}
+    rationale: >-
+      Der Wert von 2055 des jeweiligen Szenarios bleibt bis 2130. So hält es das BFS in den Jahren 2056 bis
+      2075 seiner Würfel (Referenz 1,42; «hoch» 1,57; «tief» 1,26 bis 1,27), die es nicht erläutert.
+
+  life_expectancy_at_birth_men_after_2055:
+    label: Lebenserwartung der Männer bei Geburt nach 2055
+    description: >-
+      Durchschnittliche Zahl der Lebensjahre eines neugeborenen Knaben (Periodenwert) in den Jahren 2056 bis
+      2130. Eigene Annahme; sie steuert die Sterblichkeit 2056 bis 2075. Danach sinkt diese mit festen Raten je
+      Alter (Entscheid A-3.6); die Werte ab 2076 wirken nur in den Vergleichsläufen
+      «lebenserwartung_gerade» und «lebenserwartung_uno_eurostat», sonst sind sie Prüfgrösse: Weicht die
+      gerechnete Lebenserwartung ab 2076 um mehr als die Toleranz davon ab, bricht der Lauf mit Meldung ab. Ein
+      Pfad, der 2056 springt oder knickt, gäbe sonst nach 2075 einen falschen Trend. Den Pfad verschiebt der
+      Regler «Verschiebung der Lebenserwartung der Männer nach 2055»; der Bereich dieses Parameters ist das
+      95-Prozent-Intervall der UNO 2055 bis 2100.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    continues: life_expectancy_at_birth_men
+    path: {2056: 85.62, 2057: 85.68, 2058: 85.74, 2059: 85.8, 2060: 85.87, 2061: 85.94, 2062: 86.0,
+           2063: 86.07, 2064: 86.13, 2065: 86.2, 2066: 86.25, 2067: 86.32, 2068: 86.37, 2069: 86.44,
+           2070: 86.49, 2071: 86.55, 2072: 86.61, 2073: 86.66, 2074: 86.73, 2075: 86.78, 2130: 89.97}
+    scenarios:
+      low: {2056: 82.57, 2057: 82.59, 2058: 82.6, 2059: 82.62, 2060: 82.63, 2061: 82.64,
+            2062: 82.65, 2063: 82.67, 2064: 82.67, 2065: 82.7, 2066: 82.7, 2067: 82.72, 2068: 82.72,
+            2069: 82.74, 2070: 82.75, 2071: 82.77, 2072: 82.77, 2073: 82.78, 2074: 82.8, 2075: 82.8,
+            2130: 83.35}
+      high: {2056: 88.67, 2057: 88.79, 2058: 88.91, 2059: 89.02, 2060: 89.13, 2061: 89.25,
+             2062: 89.38, 2063: 89.49, 2064: 89.6, 2065: 89.71, 2066: 89.83, 2067: 89.93,
+             2068: 90.05, 2069: 90.15, 2070: 90.27, 2071: 90.37, 2072: 90.49, 2073: 90.59,
+             2074: 90.7, 2075: 90.81, 2130: 96.86}
+    slider: {min: 80.8, max: 99.75, step: 0.05}
+    sources:
+      - {id: entscheid_a_3_3, at: "Entscheid A-3.3", for: [base, low, high]}
+      - {id: entscheid_a_3_5, at: "Entscheid A-3.5", for: [base, low, high]}
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2056 bis 2075"
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103, gleiche Auswahl mit Szenario-Variante «'tiefes' Szenario C-00-2025», Jahre 2056 bis 2075"
+        for: [low]
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103, gleiche Auswahl mit Szenario-Variante «'hohes' Szenario B-00-2025», Jahre 2056 bis 2075"
+        for: [high]
+      - {id: un_wpp_2024_lebenserwartung_intervalle, at: "Dateien e0Mproj95l.txt, Spalte 2055, und e0Mproj95u.txt, Spalte 2100, Zeile «Switzerland» (80,818 und 99,718; Bereich des Reglers, nach aussen auf 0,05 gerundet)"}
+    rationale: >-
+      Bis 2075 die Werte aus dem Würfel des BFS (das BFS erläutert die Jahre nach 2055 nicht, darum gelten sie
+      hier als Annahme). Danach steigt die Lebenserwartung je Szenario um den mittleren Jahreszuwachs von 2065
+      bis 2075 weiter: Wert 2130 = Wert 2075 + 55 × (Wert 2075 − Wert 2065) / 10, auf zwei Dezimalen gerundet.
+
+  life_expectancy_at_birth_women_after_2055:
+    label: Lebenserwartung der Frauen bei Geburt nach 2055
+    description: >-
+      Durchschnittliche Zahl der Lebensjahre eines neugeborenen Mädchens (Periodenwert) in den Jahren 2056 bis
+      2130. Eigene Annahme; sie steuert die Sterblichkeit 2056 bis 2075. Danach sinkt diese mit festen Raten je
+      Alter (Entscheid A-3.6); die Werte ab 2076 wirken nur in den Vergleichsläufen
+      «lebenserwartung_gerade» und «lebenserwartung_uno_eurostat», sonst sind sie Prüfgrösse: Weicht die
+      gerechnete Lebenserwartung ab 2076 um mehr als die Toleranz davon ab, bricht der Lauf mit Meldung ab. Ein
+      Pfad, der 2056 springt oder knickt, gäbe sonst nach 2075 einen falschen Trend. Den Pfad verschiebt der
+      Regler «Verschiebung der Lebenserwartung der Frauen nach 2055»; der Bereich dieses Parameters ist das
+      95-Prozent-Intervall der UNO 2055 bis 2100.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    continues: life_expectancy_at_birth_women
+    path: {2056: 88.66, 2057: 88.72, 2058: 88.79, 2059: 88.84, 2060: 88.9, 2061: 88.95, 2062: 89.01,
+           2063: 89.07, 2064: 89.13, 2065: 89.17, 2066: 89.23, 2067: 89.29, 2068: 89.34,
+           2069: 89.39, 2070: 89.44, 2071: 89.49, 2072: 89.55, 2073: 89.6, 2074: 89.65, 2075: 89.7,
+           2130: 92.62}
+    scenarios:
+      low: {2056: 86.52, 2057: 86.54, 2058: 86.56, 2059: 86.59, 2060: 86.6, 2061: 86.61,
+            2062: 86.64, 2063: 86.66, 2064: 86.67, 2065: 86.68, 2066: 86.71, 2067: 86.71,
+            2068: 86.74, 2069: 86.74, 2070: 86.76, 2071: 86.77, 2072: 86.79, 2073: 86.79,
+            2074: 86.81, 2075: 86.83, 2130: 87.66}
+      high: {2056: 90.92, 2057: 91.02, 2058: 91.12, 2059: 91.22, 2060: 91.33, 2061: 91.43,
+             2062: 91.52, 2063: 91.62, 2064: 91.73, 2065: 91.83, 2066: 91.92, 2067: 92.02,
+             2068: 92.12, 2069: 92.22, 2070: 92.31, 2071: 92.4, 2072: 92.5, 2073: 92.6, 2074: 92.68,
+             2075: 92.78, 2130: 98.01}
+    slider: {min: 84.95, max: 101.95, step: 0.05}
+    sources:
+      - {id: entscheid_a_3_3, at: "Entscheid A-3.3", for: [base, low, high]}
+      - {id: entscheid_a_3_5, at: "Entscheid A-3.5", for: [base, low, high]}
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2056 bis 2075"
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103, gleiche Auswahl mit Szenario-Variante «'tiefes' Szenario C-00-2025», Jahre 2056 bis 2075"
+        for: [low]
+      - id: bfs_szenarien_2025_ziffern
+        at: "Würfel px-x-0104000000_103, gleiche Auswahl mit Szenario-Variante «'hohes' Szenario B-00-2025», Jahre 2056 bis 2075"
+        for: [high]
+      - {id: un_wpp_2024_lebenserwartung_intervalle, at: "Dateien e0Fproj95l.txt, Spalte 2055, und e0Fproj95u.txt, Spalte 2100, Zeile «Switzerland» (84,984 und 101,938; Bereich des Reglers, nach aussen auf 0,05 gerundet)"}
+    rationale: >-
+      Bis 2075 die Werte aus dem Würfel des BFS (das BFS erläutert die Jahre nach 2055 nicht, darum gelten sie
+      hier als Annahme). Danach steigt die Lebenserwartung je Szenario um den mittleren Jahreszuwachs von 2065
+      bis 2075 weiter: Wert 2130 = Wert 2075 + 55 × (Wert 2075 − Wert 2065) / 10, auf zwei Dezimalen gerundet.
+
+  life_expectancy_shift_men:
+    label: Verschiebung der Lebenserwartung der Männer nach 2055
+    description: >-
+      Verschiebt den Pfad der Lebenserwartung der Männer bei Geburt nach 2055 um so viele Jahre: linear bis zur
+      vollen Verschiebung im Jahr vor den festen Raten der Sterblichkeit (2075; 2056 ein Zwanzigstel), danach voll.
+      Die Sterblichkeit danach sinkt mit den Raten des unverschobenen Pfads weiter, so bleibt die Verschiebung
+      erhalten und wird nicht zum Trend. Mit 0 rechnet das Modell wie ohne Regler; bis 2055 wirkt der Wert nie, und
+      bei einem Rückgang der Sterblichkeit von 0 wirkt er nicht. Im Szenario «hoch» bricht eine grosse positive
+      Verschiebung am Wächter ab (Toleranz der Lebenserwartung nach 2075).
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Regler für eigene Läufe; die Szenarien tief und hoch setzen eigene Pfade. Der Bereich ist das
+      95-Prozent-Intervall der UNO für 2075 um den Pfad der Basis (86,78 Jahre); Eurostat (Basis und tiefere
+      Sterblichkeit) liegt darin.
+    value: 0
+    scenarios: {}
+    slider: {min: -5.35, max: 8.9, step: 0.05}
+    sources:
+      - {id: entscheid_a_3_4, at: "Entscheid A-3.4"}
+      - {id: entscheid_a_3_5, at: "Entscheid A-3.5"}
+      - {id: un_wpp_2024_lebenserwartung_intervalle, at: "Dateien e0Mproj95l.txt und e0Mproj95u.txt, Zeile «Switzerland», Spalte 2075 (81,444 und 95,667)"}
+      - {id: eurostat_europop_2025_lebenserwartung_varianten, at: "Männer, Jahr 2075, projection BSL und LMRT (87,4 und 89,2)"}
+    rationale: >-
+      Grenzen: 95-Prozent-Intervall der UNO 2075 minus Pfad der Basis 2075 (81,444 − 86,78 = −5,34 und
+      95,667 − 86,78 = +8,89), nach aussen auf die Schrittweite gerundet. Eurostat liegt 2075 um +0,62 (Basis)
+      und +2,42 Jahre (tiefere Sterblichkeit) über dem Pfad, innerhalb des Bereichs.
+
+  life_expectancy_shift_women:
+    label: Verschiebung der Lebenserwartung der Frauen nach 2055
+    description: >-
+      Verschiebt den Pfad der Lebenserwartung der Frauen bei Geburt nach 2055, wie die Verschiebung der
+      Lebenserwartung der Männer nach 2055.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Regler für eigene Läufe; die Szenarien tief und hoch setzen eigene Pfade. Der Bereich ist das
+      95-Prozent-Intervall der UNO für 2075 um den Pfad der Basis (89,70 Jahre); Eurostat (Basis und tiefere
+      Sterblichkeit) liegt darin.
+    value: 0
+    scenarios: {}
+    slider: {min: -3.9, max: 8.05, step: 0.05}
+    sources:
+      - {id: entscheid_a_3_4, at: "Entscheid A-3.4"}
+      - {id: entscheid_a_3_5, at: "Entscheid A-3.5"}
+      - {id: un_wpp_2024_lebenserwartung_intervalle, at: "Dateien e0Fproj95l.txt und e0Fproj95u.txt, Zeile «Switzerland», Spalte 2075 (85,841 und 97,745)"}
+      - {id: eurostat_europop_2025_lebenserwartung_varianten, at: "Frauen, Jahr 2075, projection BSL und LMRT (90,5 und 92,3)"}
+    rationale: >-
+      Grenzen: 95-Prozent-Intervall der UNO 2075 minus Pfad der Basis 2075 (85,841 − 89,70 = −3,86 und
+      97,745 − 89,70 = +8,05), nach aussen auf die Schrittweite gerundet. Eurostat liegt 2075 um +0,80 (Basis)
+      und +2,60 Jahre (tiefere Sterblichkeit) über dem Pfad, innerhalb des Bereichs.
+
+  life_expectancy_tolerance_after_steering:
+    label: Toleranz der Lebenserwartung nach 2075
+    description: >-
+      Ab 2076 steuert der Pfad der Lebenserwartung die Sterblichkeit nicht mehr; sie sinkt mit festen Raten je
+      Alter. Weicht die so gerechnete Lebenserwartung bei Geburt in einem Jahr um mehr als diese Zahl von Jahren
+      vom (verschobenen) Pfad ab, bricht der Lauf mit einer Meldung ab, statt still ein unsinniges Ergebnis zu
+      zeigen. Wächter, keine Annahme über die Zukunft. Er prüft nur bei vollem Rückgang der Sterblichkeit nach 2055
+      (1); mit einem anderen Rückgang weicht die Lebenserwartung gewollt vom Pfad ab.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wächter: In den Szenarien Basis, tief und hoch liegt die gerechnete Lebenserwartung 2076 bis 2130 innerhalb
+      der Toleranz (Test); ein Pfad, der 2056 um mehr als einige Zehntel springt, läuft nach 2075 als Trend weiter
+      und liegt bald ausserhalb.
+    value: 2.0
+    scenarios: {}
+    sources:
+      - {id: entscheid_a_3_8, at: "Entscheid A-3.8"}
+    rationale: >-
+      Entscheid A-3.8: Extreme Reglerwerte sollen nicht still zu unsinnigen Ergebnissen führen; ein Pfad, der
+      2056 springt, liefe sonst über die festen Rückgangsraten als Trend weiter.
+
+  immigration_after_2055:
+    label: Einwanderungen pro Jahr nach 2055
+    description: >-
+      Zahl der Personen, die in den Jahren 2056 bis 2130 pro Jahr einwandern. Eigene Annahme: Der letzte Wert
+      der Szenarien des BFS bleibt bestehen.
+    unit: Personen pro Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    continues: immigration
+    value: 165000.0
+    scenarios: {low: 130000.0, high: 200000.0}
+    slider: {min: 0.0, max: 300000.0, step: 2500.0}
+    sources:
+      - {id: entscheid_a_3_1, at: "Entscheid A-3.1", for: [base, low, high]}
+    rationale: >-
+      Der Wert von 2055 des jeweiligen Szenarios bleibt bis 2130, wie in den Würfeljahren 2056 bis 2075 des BFS.
+
+  emigration_after_2055:
+    label: Auswanderungen pro Jahr nach 2055
+    description: >-
+      Zahl der Personen, die in den Jahren 2056 bis 2130 pro Jahr auswandern. Eigene Annahme: Der Wert der
+      Szenarien des BFS bleibt bestehen.
+    unit: Personen pro Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    continues: emigration
+    value: 120000.0
+    scenarios: {low: 100000.0, high: 140000.0}
+    slider: {min: 0.0, max: 250000.0, step: 2500.0}
+    sources:
+      - {id: entscheid_a_3_1, at: "Entscheid A-3.1", for: [base, low, high]}
+    rationale: >-
+      Der Wert des jeweiligen Szenarios bleibt bis 2130, wie in den Würfeljahren 2056 bis 2075 des BFS.
+
+  sex_ratio_at_birth_after_2055:
+    label: Knaben je Mädchen bei der Geburt nach 2055
+    description: >-
+      Verhältnis der neugeborenen Knaben zu den neugeborenen Mädchen in den Jahren 2056 bis 2130. Eigene
+      Annahme: Der Wert bleibt bestehen.
+    unit: Knaben je Mädchen
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Das BFS hält den Wert in seinen Würfeln bis 2075 gleich; er schwankt biologisch kaum.
+    continues: sex_ratio_at_birth
+    value: 1.05
+    scenarios: {}
+    slider: {min: 1.0, max: 1.1, step: 0.005}
+    sources:
+      - {id: entscheid_a_3_1, at: "Entscheid A-3.1"}
+    rationale: Der Wert bleibt bis 2130, wie in den Würfeljahren 2056 bis 2075 des BFS.
+
+  mortality_decline_constant_from:
+    label: Erstes Jahr mit festen Rückgangsraten der Sterblichkeit
+    description: >-
+      Ab diesem Jahr sinkt die Sterblichkeit in jedem Alter jedes Jahr um denselben Anteil wie im Mittel der
+      Jahre seit 2055; die Lebenserwartung bei Geburt folgt daraus und steuert nicht mehr. Ein Jahr nach 2130
+      heisst «nie»: Dann steuert die Lebenserwartung bis 2130, wie im Vergleichslauf «lebenserwartung_gerade»
+      (Entscheid L-2.4).
+    unit: Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    value: 2076
+    scenarios: {}
+    slider: {min: 2060, max: 2131, step: 1}
+    sources:
+      - {id: entscheid_a_3_6, at: "Entscheid A-3.6"}
+      - {id: ssa_trustees_2026, at: "Abschnitt V.A.2 «Mortality» (Rückgang nach Altersgruppe und Todesursache, ab 2050 fest)"}
+      - {id: cpp_actuarial_report_32, at: "S. 21, Abschnitt 4.2.2 (Verbesserung ab 2039 fest)"}
+      - {id: ons_npp_2024_mortality, at: "Abschnitt 1 «Overview» (1,1 Prozent ab 2049)"}
+    rationale: >-
+      Die Würfel des BFS reichen bis 2075. Danach gelten die jährlichen Rückgangsraten der Sterblichkeit je Alter
+      und Geschlecht der Jahre 2055 bis 2075 weiter. Feste Raten nach einem Endjahr nehmen auch die
+      Sozialversicherungen der USA (ab 2050) und Kanadas (ab 2039) und das britische Statistikamt (ab 2049) an. Die Raten kommen aus den Sterbetafeln des Modells 2055 und 2075, die die
+      Lebenserwartung des BFS treffen.
+
+  mortality_decline_scale:
+    label: Rückgang der Sterblichkeit nach 2055 (Vielfaches)
+    description: >-
+      Vielfaches des Rückgangs der Sterblichkeit nach dem amtlichen Horizont 2055: 1 wie die Annahme, 0 keine
+      weitere Abnahme, 2 doppelt so schnell. Wirkt in jedem Alter auf den Logarithmus der Sterblichkeit. Bis 2075
+      zählt der Wert jedes Jahres, danach nur der Wert von 2075.
+    unit: Vielfaches
+    kind: assumption
+    set_by: KI (Claude)
+    value: 1.0
+    scenarios: {}
+    slider: {min: 0.0, max: 2.0, step: 0.05}
+    sources:
+      - {id: entscheid_a_3_6, at: "Entscheid A-3.6"}
+      - {id: entscheid_l_3_1, at: "Entscheid L-3.1"}
+      - {id: cpp_actuarial_report_32, at: "S. 193, Anhang E.3, Text «Mortality Rates» nach Tabelle 110"}
+    rationale: >-
+      Regler für die Sensitivität «Sterblichkeitsrückgang null bis doppelt» ab 2056. Der kanadische Aktuar
+      variiert den Rückgang ebenso zwischen null und dem Doppelten.
+
+  mortality_decline_taper_age:
+    label: Alter, ab dem der Rückgang der Sterblichkeit abflacht
+    description: >-
+      Über diesem Alter wird der feste Rückgang der Sterblichkeit (ab dem ersten Jahr mit festen Raten) linear
+      kleiner, bis er im offenen Alter 110 null ist.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wie das britische Statistikamt (bis 90 Jahre voll, auf null bei 110); wirkt nur über 90 Jahren nach 2075.
+    value: 90.0
+    scenarios: {}
+    slider: {min: 80.0, max: 109.0, step: 1.0}
+    sources:
+      - {id: entscheid_a_3_7, at: "Entscheid A-3.7"}
+      - {id: ons_npp_2024_mortality, at: "Abschnitt 1 «Overview» (bis 90 Jahre voll, linear auf null zwischen 91 und 110)"}
+    rationale: >-
+      So hält es das britische Statistikamt: Der langfristige Rückgang gilt bis 90 Jahre und sinkt bis 110 linear
+      auf null. Die Tafeln des BFS sind über 105 Jahren unruhig, weil diese Alter fast leer sind.
+
+  mortality_plateau:
+    label: Untergrenze der Sterbewahrscheinlichkeit der Ältesten
+    description: >-
+      Die Wahrscheinlichkeit, im Jahr zu sterben, fällt vom Plateaualter an nie unter diesen Wert. Die
+      Lebenserwartung bei Geburt bleibt dabei bis 2075 auf dem Pfad des BFS.
+    unit: Wahrscheinlichkeit pro Jahr (0,4 = 40 %)
+    kind: assumption
+    set_by: KI (Claude)
+    value: 0.4
+    scenarios: {}
+    slider: {min: 0.0, max: 0.6, step: 0.01}
+    sources:
+      - {id: entscheid_a_3_7, at: "Entscheid A-3.7"}
+      - {id: barbi_2018_plateau, at: "Tabelle 2 und Absatz danach (0,475 ab 105 Jahren)"}
+      - {id: belzile_2021_extreme_age, at: "Abschnitt 3, Text nach Tabelle 1 (0,51 ab 108 Jahren)"}
+    rationale: >-
+      Die Forschung findet für die Sterblichkeit der Ältesten ein Plateau: rund 0,48 pro Jahr ab 105 Jahren
+      (Italien) und rund 0,51 ab 108 Jahren (Italien und Frankreich). Die Untergrenze 0,4 lässt etwas Raum
+      darunter; der Regler reicht bis 0,6. Ohne sie läge der
+      Anteil ab 100 Jahren im Szenario «hoch» 2130 etwas höher; den grösseren
+      Teil der Senkung gegenüber einer Geraden bewirken die festen Rückgangsraten (Entscheid A-3.6).
+
+  mortality_plateau_age:
+    label: Alter, ab dem die Untergrenze der Sterblichkeit gilt
+    description: Plateaualter. Von diesem Alter an gilt die Untergrenze der Sterbewahrscheinlichkeit.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Ab 105 Jahren belegt die Forschung das Plateau; die Wirkung der Untergrenze zeigt der Vergleichslauf mit der
+      Untergrenze 0,5.
+    value: 105.0
+    scenarios: {}
+    slider: {min: 98.0, max: 110.0, step: 1.0}
+    sources:
+      - {id: entscheid_a_3_7, at: "Entscheid A-3.7"}
+    rationale: >-
+      Ab 105 Jahren ist das Plateau der Sterblichkeit in den Daten der Forschung belegt. Der Regler beginnt bei 98:
+      Mit einer Untergrenze ab jüngerem Alter wäre die Lebenserwartung des Szenarios «hoch» bei hohem Plateau nicht
+      mehr erreichbar, und schon ab 2026 wiche die Sterblichkeit der Hochaltrigen von den Tafeln des BFS ab.
+
+# ==============================================================================================
+# Tabellen nach Alter und Geschlecht (Entscheid Q-2.8)
+#
+# Altersprofile sind Tabellen, keine Regler. Die Werte liegen als CSV-Dateien in data/processed/; jede Zeile
+# nennt Quelle und Fundstelle. Die Dateien enthalten nur amtliche Zellwerte, unverändert; Normieren,
+# Zusammenzählen und Skalieren macht der Rechencode. Erzeugt mit scripts/processed_demografie.py.
+#
+#   <tabellen_id>:
+#     label, description, unit, rationale   # wie bei einem Parameter
+#     kind: official                        # Tabellen enthalten nur amtliche Werte
+#     file: data/processed/…csv             # die Werte
+#     scenarios: [base]                     # [base] = gilt für alle Szenarien; [base, low, high]; [actual]
+#     years: [2025, 2055]                   # Stützjahre: dazwischen linear, davor und danach konstant
+#     sexes: [men, women]
+#     ages: {first: 0, last: 110}           # Alter in vollendeten Jahren
+#     bounds: {min: 0.0, max: 1.0}          # erlaubter Wertebereich
+#     horizon: 2055                         # letztes amtliches Jahr; kein Stützjahr liegt danach
+#     after_horizon: entscheid_…            # Entscheid, nach dem die letzte Tabelle danach weiter gilt
+#                                           # (eigene Annahme); entfällt bei Startwerten
+#     set_by: KI (Claude)                   # nur mit after_horizon: wer die Annahme festgelegt hat (Entscheid Q-2.9)
+#     sources: [quellen_id]                 # die Fundstelle steht in jeder Zeile der Datei
+# ==============================================================================================
+
+tables:
+
+  population_observed:
+    label: Ständige Wohnbevölkerung Ende 2015 bis Ende 2025 (beobachtet)
+    description: >-
+      Bestand am 31.12. nach Geschlecht und Alter in vollendeten Jahren, wie ihn das BFS gezählt hat, für jedes
+      Jahr 2015 bis 2025. Ende 2025 ist der Startbestand der Projektion; 2015 bis 2024 sind für die
+      Rückrechnung mit Basisjahr 2015 (Entscheid V-2.1). Das Alter 99 steht für «99 Jahre und mehr».
+    unit: Personen
+    kind: official
+    file: data/processed/demography/population_observed.csv
+    scenarios: [actual]
+    years: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [men, women]
+    ages: {first: 0, last: 99}
+    bounds: {min: 0.0, max: 200000.0}
+    horizon: 2025
+    sources: [bfs_staendige_wohnbevoelkerung_alter]
+    rationale: >-
+      Definitive Ergebnisse der Statistik der Bevölkerung und der Haushalte (STATPOP) für 2025. Die oberste
+      Klasse teilt das Modell nach der Verteilung im Referenzszenario des BFS auf die Alter 99 bis 110 und mehr
+      auf (Entscheid A-1.4). Die Jahre 2015 bis 2024 stehen im selben Würfel; die Rückrechnung nimmt
+      die Ist-Bevölkerung jedes Jahres (Entscheid V-2.1).
+
+  population_scenarios:
+    label: Ständige Wohnbevölkerung Ende 2025 in den Szenarien des BFS
+    description: >-
+      Bestand am 31.12.2025 nach Geschlecht und Alter (0 bis 120 Jahre), wie ihn die Szenarien des BFS
+      rechnen. Startbestand für den Abgleich mit dem BFS.
+    unit: Personen
+    kind: official
+    file: data/processed/demography/population_scenarios.csv
+    scenarios: [base, low, high]
+    years: [2025]
+    sexes: [men, women]
+    ages: {first: 0, last: 120}
+    bounds: {min: 0.0, max: 200000.0}
+    horizon: 2025
+    sources: [bfs_szenarien_2025_einzelalter]
+    rationale: >-
+      Die Szenarien des BFS gehen vom provisorischen Bestand Anfang 2024 aus und weichen Ende 2025 vom
+      beobachteten Bestand ab. Für den Abgleich startet das Modell darum mit diesem Bestand (Entscheid A-4.2).
+
+  population_oldest_ages:
+    label: Älteste im Referenzszenario des BFS Ende 2025
+    description: >-
+      Bestand am 31.12.2025 im Referenzszenario des BFS für die Alter 99 bis 120 Jahre. Mit diesen Zahlen
+      teilt das Modell die Klasse «99 Jahre und mehr» des beobachteten Bestands auf einzelne Alter auf.
+    unit: Personen
+    kind: official
+    file: data/processed/demography/population_oldest_ages.csv
+    scenarios: [base]
+    years: [2025]
+    sexes: [men, women]
+    ages: {first: 99, last: 120}
+    bounds: {min: 0.0, max: 10000.0}
+    horizon: 2025
+    sources: [bfs_szenarien_2025_einzelalter]
+    rationale: >-
+      Der beobachtete Bestand nennt die Ältesten nur als eine Klasse. Die Verteilung des Referenzszenarios
+      gilt in allen Szenarien, damit der Startbestand überall derselbe ist (Entscheid A-1.4).
+
+  mortality_rates:
+    label: Sterbewahrscheinlichkeiten nach Alter und Geschlecht
+    description: >-
+      Wahrscheinlichkeit, im Kalenderjahr zu sterben, in dem das Alter erreicht wird (prospektive
+      Sterbewahrscheinlichkeit des BFS), für 2025 und 2055 im Referenzszenario. Zwischen diesen beiden
+      Tabellen verschiebt das Modell die Sterblichkeit, bis die Lebenserwartung bei Geburt dem Pfad des
+      Szenarios entspricht. Das Alter 110 gilt für alle ab 110 Jahren.
+    unit: Wahrscheinlichkeit pro Jahr (0,01 = 1 %)
+    kind: official
+    file: data/processed/demography/mortality_rates.csv
+    scenarios: [base]
+    years: [2025, 2055]
+    sexes: [men, women]
+    ages: {first: 0, last: 110}
+    bounds: {min: 0.000001, max: 0.999999}  # 0 und 1 lassen sich nicht fortschreiben
+    horizon: 2055
+    after_horizon: entscheid_a_3_2
+    set_by: KI (Claude)
+    no_alternative: >-
+      Die Tafeln geben die Form nach Alter; die Höhe der Sterblichkeit steuert die Lebenserwartung mit ihren
+      Vergleichsläufen.
+    sources: [bfs_szenarien_2025_ziffern]
+    rationale: >-
+      Die Sterbetafeln der Referenz bis 2075 und des Szenarios «tief» liegen fast genau auf der Linie zwischen
+      diesen zwei Tabellen (nachgerechnet am Würfel). Im Szenario «hoch» weicht das Altersmuster ab; die
+      Lebenserwartung mit 65 Jahren trifft das Modell trotzdem auf 0,05 Jahre. Darum genügen zwei Tabellen.
+      Über 105 Jahren sind die Werte des BFS unruhig, weil diese Alter fast leer sind.
+
+  fertility_rates:
+    label: Geburtenziffern nach Alter der Mutter
+    description: >-
+      Kinder je Frau und Jahr nach Alter der Mutter (15 bis 49 Jahre) in den drei Szenarien des BFS. Das
+      Modell braucht nur die Form (Anteil jedes Alters); die Höhe gibt die zusammengefasste Geburtenziffer vor.
+    unit: Kinder je Frau und Jahr
+    kind: official
+    file: data/processed/demography/fertility_rates.csv
+    scenarios: [base, low, high]
+    years: [2025, 2040, 2055]
+    sexes: [women]
+    ages: {first: 15, last: 49}
+    bounds: {min: 0.0, max: 1.0}
+    horizon: 2055
+    after_horizon: entscheid_a_3_2
+    set_by: KI (Claude)
+    no_alternative: >-
+      Gibt die Form nach Alter der Mutter; die Höhe steuert die Geburtenziffer mit ihren Alternativen.
+    sources: [bfs_szenarien_2025_ziffern]
+    rationale: >-
+      Das BFS rechnet nach Staatsangehörigkeit, das Modell nicht. Die Ziffern «Total» ändern sich darum mit der
+      Zeit und je Szenario (das Alter der Mütter steigt). Drei Stützjahre je Szenario genügen für den Abgleich;
+      nach 2055 bleibt die Tabelle von 2055 (Annahme, Entscheid A-3.2).
+
+  immigration_by_age:
+    label: Einwanderungen nach Alter und Geschlecht
+    description: >-
+      Einwanderungen pro Jahr nach Geschlecht und Alter (0 bis 120 Jahre) in den drei Szenarien des BFS. Das
+      Modell braucht nur die Form (Anteil jedes Alters und Geschlechts); die Zahl der Einwanderungen gibt der
+      Parameter vor.
+    unit: Personen pro Jahr
+    kind: official
+    file: data/processed/demography/immigration_by_age.csv
+    scenarios: [base, low, high]
+    years: [2025, 2040, 2055]
+    sexes: [men, women]
+    ages: {first: 0, last: 120}
+    bounds: {min: 0.0, max: 20000.0}
+    horizon: 2055
+    after_horizon: entscheid_a_3_2
+    set_by: KI (Claude)
+    no_alternative: >-
+      Gibt die Verteilung nach Alter; die Zahl steuern die Einwanderungen mit ihren Alternativen.
+    sources: [bfs_szenarien_2025_einzelalter]
+    rationale: >-
+      Das Altersprofil ist in allen Szenarien fast gleich; der Anteil der Männer sinkt mit der Zeit. Nach 2055
+      bleibt die Tabelle von 2055 (Annahme, Entscheid A-3.2).
+
+  emigration_rates:
+    label: Auswanderungsziffern nach Alter und Geschlecht
+    description: >-
+      Anteil des Bestands am 1. Januar, der im Jahr auswandert, nach Geschlecht und dem Alter, das im Jahr
+      erreicht wird, in den drei Szenarien des BFS (beim Alter 0: Anteil der Geburten des Jahres). Das Modell
+      verteilt damit die Auswanderungen eines Jahres auf Alter und Geschlecht; die Zahl der Auswanderungen
+      gibt der Parameter vor. Das Alter 110 gilt für alle ab 110 Jahren.
+    unit: Anteil des Bestands am 1. Januar pro Jahr (0,01 = 1 %)
+    kind: official
+    file: data/processed/demography/emigration_rates.csv
+    scenarios: [base, low, high]
+    years: [2025, 2040, 2055]
+    sexes: [men, women]
+    ages: {first: 0, last: 110}
+    bounds: {min: 0.0, max: 1.0}
+    horizon: 2055
+    after_horizon: entscheid_a_3_2
+    set_by: KI (Claude)
+    no_alternative: >-
+      Gibt die Verteilung nach Alter; die Zahl der Auswanderungen hat Werte «tief» und «hoch».
+    sources: [bfs_szenarien_2025_ziffern]
+    rationale: >-
+      Das BFS rechnet nach Staatsangehörigkeit, das Modell nicht. Die Ziffern «Total» hängen darum von der
+      Zusammensetzung der Bevölkerung ab und unterscheiden sich je Szenario und Jahr. Mit den Tabellen des
+      Referenzszenarios allein verfehlt das Modell die Szenarien «tief» und «hoch» (nachgerechnet). Nach 2055
+      bleibt die Tabelle von 2055 (Annahme, Entscheid A-3.2).

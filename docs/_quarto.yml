@@ -17,6 +17,9 @@ book:
   repo-url: https://github.com/openahv/ahv-modell
   chapters:
     - index.qmd
+    - part: "Module"
+      chapters:
+        - methodenbericht/a-demografie.qmd
     - part: "Daten, Annahmen, Prüfung"
       chapters:
         - methodenbericht/datenquellen.qmd
