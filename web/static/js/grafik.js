@@ -1,0 +1,451 @@
+// Liniengrafik als SVG und der Rahmen einer Abbildung (Titel, Schalter, Legende, Tabelle, Quelle).
+// Die Grafik zeichnet Zahlen, die das Modell gerechnet hat; sie rechnet nur Bildschirmpunkte.
+// Bedienung: Maus, Finger und Tastatur (Pfeiltasten wählen das Jahr); jede Grafik gibt es als Tabelle.
+
+import { formatAxis, formatQuantity } from "./format.js";
+import { clear, el, t, texts } from "./kern.js";
+import { csvOf, shownSeries, valueOf, yearsOf } from "./zeitreihen.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const CHAR = 7.1; // mittlere Zeichenbreite der Achsenschrift in Pixel, für den Platz der Beschriftung
+
+function svg(tag, attributes = {}, ...children) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (value !== null && value !== undefined) node.setAttribute(name, value);
+  }
+  for (const child of children.flat(Infinity)) {
+    if (child !== null && child !== undefined) {
+      node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+  }
+  return node;
+}
+
+// Runde Achsenwerte, die den Bereich abdecken.
+function ticksFor(min, max, wanted) {
+  const span = max - min || 1;
+  const raw = span / wanted;
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((value) => value >= raw);
+  const ticks = [];
+  for (let value = Math.floor(min / step) * step; value <= max + step * 0.999; value += step) {
+    ticks.push(Number(value.toPrecision(12)));
+  }
+  return ticks;
+}
+
+function yearTicks(from, to, width) {
+  const span = to - from;
+  const step = [1, 2, 5, 10, 20, 25].find((candidate) => (span / candidate) * 46 <= width) ?? 25;
+  const ticks = [];
+  for (let year = Math.ceil(from / step) * step; year <= to; year += step) ticks.push(year);
+  if (ticks[0] - from >= step * 0.6) ticks.unshift(from);
+  return ticks;
+}
+
+// config: { from, to, unit, series: [{id, label, short, values, first, cls, thin, band, observed, back, bsv, earlier}],
+//           marks: [{value, label}], zones: [{from, label, tinted}], summary, empty }
+export function lineChart(container, getConfig) {
+  const tip = el("div", { class: "grafik-tipp", hidden: true });
+  const live = el("p", { class: "nur-vorlesen", "aria-live": "polite" });
+  let active = null;
+  let geometry = null;
+
+  function draw() {
+    const config = getConfig();
+    const width = Math.max(280, Math.floor(container.clientWidth));
+    const wide = width >= 560;
+    const height = Math.min(430, Math.max(250, Math.round(width * 0.52)));
+    const years = yearsOf(config);
+    const visible = shownSeries(config).map((series) => ({
+      ...series,
+      points: years.map((year) => valueOf(series, year)),
+    }));
+    if (!visible.length) {
+      // Kein Wert im Zeitraum (etwa nur Jahre vor der Projektion, zu denen es keine amtliche Zahl gibt)
+      clear(container).append(el("p", { class: "grafik-leer" }, config.empty ?? t("grafik.leer")), live);
+      return;
+    }
+
+    const all = visible.flatMap((series) => series.points).filter((value) => value !== null);
+    for (const mark of config.marks ?? []) all.push(mark.value);
+    let min = Math.min(0, ...all);
+    let max = Math.max(0, ...all);
+    const pad = (max - min) * 0.04 || 1;
+    min -= min < 0 ? pad : 0;
+    max += pad;
+    const ticks = ticksFor(min, max, height < 300 ? 4 : 5);
+    min = Math.min(min, ticks[0]);
+    max = Math.max(max, ticks[ticks.length - 1]);
+
+    const tickLabels = ticks.map((value) => formatAxis(value, config.unit));
+    const left = 10 + Math.max(...tickLabels.map((label) => label.length)) * CHAR;
+    const endLabels = wide ? visible.filter((series) => series.points[series.points.length - 1] !== null) : [];
+    // Am Linienende steht der kurze Name einer Vergleichsreihe («BSV»); der volle steht in der Legende.
+    const endText = (series) => series.short ?? series.label;
+    const right = endLabels.length ? 14 + Math.max(...endLabels.map((series) => endText(series).length)) * CHAR : 14;
+    const top = config.zones ? 30 : 12;
+    const bottom = 28;
+    const x = (year) => left + ((year - config.from) / (config.to - config.from)) * (width - left - right);
+    const y = (value) => top + ((max - value) / (max - min)) * (height - top - bottom);
+    geometry = { config, years, visible, x, y, width, height, left, right, top, bottom };
+
+    const root = svg("svg", {
+      viewBox: `0 0 ${width} ${height}`,
+      width,
+      height,
+      role: "img",
+      tabindex: 0,
+      "aria-label": `${config.summary} ${t("grafik.bedienung")}`,
+    });
+
+    // Zeitzonen: bis wohin die Annahmen amtlich sind
+    const zones = (config.zones ?? []).filter((zone) => zone.from <= config.to);
+    zones.forEach((zone, position) => {
+      const start = Math.max(zone.from - 0.5, config.from);
+      const end = position + 1 < zones.length ? Math.min(zones[position + 1].from - 0.5, config.to) : config.to;
+      if (end <= start) return;
+      if (zone.tinted) {
+        root.append(svg("rect", { class: "g-zone", x: x(start), y: top, width: x(end) - x(start), height: height - top - bottom }));
+      }
+      if (position > 0) root.append(svg("line", { class: "g-gitter", x1: x(start), x2: x(start), y1: top - 16, y2: height - bottom }));
+      const room = x(end) - x(start) - 8;
+      const label = [zone.label, zone.short].find((text) => text && text.length * 6.4 <= room);
+      if (label) root.append(svg("text", { class: "g-zonentext", x: x(start) + 5, y: top - 6 }, label));
+    });
+
+    // Gitter und Achsen
+    ticks.forEach((value, position) => {
+      root.append(
+        svg("line", { class: value === 0 ? "g-null" : "g-gitter", x1: left, x2: width - right, y1: y(value), y2: y(value) }),
+        svg("text", { class: "g-text", x: left - 6, y: y(value) + 4, "text-anchor": "end" }, tickLabels[position]),
+      );
+    });
+    for (const year of yearTicks(config.from, config.to, width - left - right)) {
+      root.append(
+        svg("line", { class: "g-achse", x1: x(year), x2: x(year), y1: height - bottom, y2: height - bottom + 5 }),
+        svg("text", { class: "g-text", x: x(year), y: height - 8, "text-anchor": "middle" }, year),
+      );
+    }
+
+    // Spannweite: je Jahr vom tiefsten bis zum höchsten Wert der Läufe mit «band»
+    const banded = visible.filter((series) => series.band);
+    if (banded.length > 1) {
+      const upper = [];
+      const lower = [];
+      years.forEach((year, position) => {
+        const values = banded.map((series) => series.points[position]).filter((value) => value !== null);
+        if (!values.length) return;
+        upper.push(`${x(year)},${y(Math.max(...values))}`);
+        lower.unshift(`${x(year)},${y(Math.min(...values))}`);
+      });
+      root.append(svg("polygon", { class: "g-spanne", points: [...upper, ...lower].join(" ") }));
+    }
+
+    // Richtgrössen (gestrichelt)
+    for (const mark of config.marks ?? []) {
+      root.append(svg("line", { class: "g-marke", x1: left, x2: width - right, y1: y(mark.value), y2: y(mark.value) }));
+    }
+
+    // Linien
+    for (const series of [...visible].sort((a, b) => Number(Boolean(b.thin)) - Number(Boolean(a.thin)))) {
+      let path = "";
+      let open = false;
+      years.forEach((year, position) => {
+        const value = series.points[position];
+        if (value === null) {
+          open = false;
+          return;
+        }
+        path += `${open ? "L" : "M"}${x(year).toFixed(1)},${y(value).toFixed(1)}`;
+        open = true;
+      });
+      root.append(svg("path", { class: `g-linie f-${series.cls}${kindOf(series)}`, d: path }));
+      // Beobachtete Jahre sind einzelne amtliche Werte: jeder bekommt einen Punkt.
+      if (series.observed) {
+        years.forEach((year, position) => {
+          const value = series.points[position];
+          if (value !== null) root.append(svg("circle", { class: `g-marker p-${series.cls}`, cx: x(year).toFixed(1), cy: y(value).toFixed(1), r: 2.7 }));
+        });
+      }
+    }
+
+    // Beschriftung am Linienende (nur wenn Platz ist), ohne Überlappung
+    const placed = endLabels
+      .map((series) => ({ series, at: y(series.points[series.points.length - 1]) }))
+      .sort((a, b) => a.at - b.at);
+    placed.forEach((item, position) => {
+      item.at = Math.max(item.at, top + 6, position ? placed[position - 1].at + 15 : -Infinity);
+    });
+    for (let position = placed.length - 1; position >= 0; position -= 1) {
+      const limit = position === placed.length - 1 ? height - bottom : placed[position + 1].at - 15;
+      placed[position].at = Math.min(placed[position].at, limit);
+    }
+    for (const { series, at } of placed) {
+      root.append(svg("text", { class: series.thin || series.short ? "g-text" : "g-text-stark", x: width - right + 8, y: at + 4 }, endText(series)));
+    }
+
+    // Zeiger für ein Jahr
+    const pointer = svg("g", { visibility: "hidden" });
+    const line = svg("line", { class: "g-zeiger", y1: top, y2: height - bottom });
+    pointer.append(line);
+    const dots = visible.map((series) => {
+      const dot = svg("circle", { class: `g-punkt p-${series.cls}`, r: series.thin ? 4 : 5 });
+      pointer.append(dot);
+      return dot;
+    });
+    root.append(pointer);
+    geometry.show = (year) => {
+      if (year === null) {
+        pointer.setAttribute("visibility", "hidden");
+        tip.hidden = true;
+        return;
+      }
+      const position = years.indexOf(year);
+      pointer.setAttribute("visibility", "visible");
+      line.setAttribute("x1", x(year));
+      line.setAttribute("x2", x(year));
+      visible.forEach((series, number) => {
+        const value = series.points[position];
+        dots[number].setAttribute("visibility", value === null ? "hidden" : "inherit");
+        if (value !== null) {
+          dots[number].setAttribute("cx", x(year));
+          dots[number].setAttribute("cy", y(value));
+        }
+      });
+      clear(tip).append(
+        el("strong", {}, String(year)),
+        ...visible
+          .filter((series) => series.points[position] !== null)
+          .map((series) => el("span", { class: "zeile" }, el("span", {}, series.label), el("span", {}, formatQuantity(series.points[position], config.unit, texts)))),
+      );
+      tip.hidden = false;
+      const tipWidth = tip.offsetWidth;
+      const leftSide = x(year) + 14 + tipWidth > width;
+      tip.style.left = `${Math.max(0, leftSide ? x(year) - 14 - tipWidth : x(year) + 14)}px`;
+      tip.style.top = `${top + 4}px`;
+    };
+
+    const yearAt = (event) => {
+      const box = root.getBoundingClientRect();
+      const raw = config.from + ((event.clientX - box.left - left) / (width - left - right)) * (config.to - config.from);
+      return Math.min(config.to, Math.max(config.from, Math.round(raw)));
+    };
+    const move = (event) => {
+      active = yearAt(event);
+      geometry.show(active);
+    };
+    root.addEventListener("pointermove", move);
+    root.addEventListener("pointerdown", move);
+    root.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "mouse") {
+        active = null;
+        geometry.show(null);
+      }
+    });
+    root.addEventListener("keydown", (event) => {
+      const steps = { ArrowLeft: -1, ArrowRight: 1, PageUp: -10, PageDown: 10 };
+      if (event.key === "Escape") active = null;
+      else if (event.key === "Home") active = config.from;
+      else if (event.key === "End") active = config.to;
+      else if (event.key in steps) {
+        const step = steps[event.key] * (event.shiftKey ? 10 : 1);
+        active = Math.min(config.to, Math.max(config.from, (active ?? config.from - step) + step));
+      } else return;
+      event.preventDefault();
+      geometry.show(active);
+      live.textContent =
+        active === null
+          ? ""
+          : `${active}: ${visible
+              .filter((series) => series.points[years.indexOf(active)] !== null)
+              .map((series) => `${series.label} ${formatQuantity(series.points[years.indexOf(active)], config.unit, texts)}`)
+              .join("; ")}`;
+    });
+    root.addEventListener("blur", () => {
+      active = null;
+      geometry.show(null);
+    });
+
+    clear(container).append(root, tip, live);
+    if (active !== null && active >= config.from && active <= config.to) geometry.show(active);
+  }
+
+  let lastWidth = 0;
+  new ResizeObserver(() => {
+    const width = Math.floor(container.clientWidth);
+    if (width !== lastWidth) {
+      lastWidth = width;
+      draw();
+    }
+  }).observe(container);
+  draw();
+  return { redraw: draw };
+}
+
+// Dieselben Zahlen als Tabelle: bei kurzen Zeiträumen jedes Jahr, sonst jedes fünfte und das letzte.
+export function dataTable(config) {
+  const every = config.to - config.from <= 20 ? 1 : 5;
+  const years = yearsOf(config).filter((year) => (year - config.from) % every === 0 || year === config.to);
+  const series = shownSeries(config);
+  return el(
+    "table",
+    { class: "tabelle-daten" },
+    el("caption", {}, config.summary),
+    el("thead", {}, el("tr", {}, el("th", { scope: "col" }, t("grafik.jahr")), series.map((one) => el("th", { scope: "col", class: "z" }, one.legend ?? one.label)))),
+    el(
+      "tbody",
+      {},
+      years.map((year) =>
+        el(
+          "tr",
+          {},
+          el("th", { scope: "row" }, String(year)),
+          series.map((one) => el("td", { class: "z" }, formatQuantity(valueOf(one, year), config.unit, texts))),
+        ),
+      ),
+    ),
+  );
+}
+
+// Gibt einen Text als Datei zum Speichern: Die Datei entsteht im Browser, nichts wird geladen.
+function saveText(name, content) {
+  const address = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
+  const link = el("a", { href: address, download: name, hidden: true });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(address), 1000);
+}
+
+// Schalter mit zwei oder drei Möglichkeiten (Optionsfelder, mit Tastatur bedienbar).
+let toggleCount = 0;
+export function toggle(legend, options, current, onChange) {
+  toggleCount += 1;
+  const name = `schalter-${toggleCount}`;
+  return el(
+    "fieldset",
+    { class: "umschalter-gruppe" },
+    el("legend", {}, legend),
+    el(
+      "div",
+      { class: "umschalter" },
+      options.map((option) =>
+        el(
+          "label",
+          {},
+          el("input", {
+            type: "radio",
+            name,
+            value: option.value,
+            checked: option.value === current,
+            onchange: (event) => onChange(event.target.value),
+          }),
+          el("span", {}, option.label),
+        ),
+      ),
+    ),
+  );
+}
+
+// Linienart nach Herkunft der Reihe: Modell durchgezogen, beobachtet dünn mit Punkten, Rückrechnung
+// gepunktet, Finanzperspektiven des BSV strichpunktiert (frühere Fassungen dünner).
+function kindOf(series) {
+  if (series.observed) return " g-beobachtet";
+  if (series.back) return " g-rueck";
+  if (series.bsv) return " g-bsv";
+  if (series.earlier) return " g-bsv g-bsv-frueher";
+  return "";
+}
+
+function legendSwatch(series) {
+  const node = svg("svg", { width: 26, height: 12, "aria-hidden": "true" });
+  node.append(svg("line", { class: `g-linie f-${series.cls}${kindOf(series)}`, x1: 2, x2: 24, y1: 6, y2: 6 }));
+  if (series.observed) node.append(svg("circle", { class: `g-marker p-${series.cls}`, cx: 13, cy: 6, r: 2.7 }));
+  return node;
+}
+
+function markSwatch() {
+  const node = svg("svg", { width: 26, height: 12, "aria-hidden": "true" });
+  node.append(svg("line", { class: "g-marke", x1: 1, x2: 25, y1: 6, y2: 6 }));
+  return node;
+}
+
+// Rahmen einer Abbildung. spec: { id, number, title, subtitle, controls: [Knoten], range: Knoten,
+//   build(): config, keyFigures: (config) => [Knoten], notes: () => [Text oder Knoten],
+//   woher: () => void }. Gibt { refresh } zurück.
+export function figure(host, spec) {
+  const titleId = `abb-${spec.id}`;
+  const chartBox = el("div", { class: "grafik" });
+  const legend = el("ul", { class: "legende" });
+  const tableBox = el("div", { class: "tabellenrahmen", hidden: true });
+  const tableButton = el("button", { type: "button", class: "link-knopf", "aria-expanded": "false" }, t("grafik.als_tabelle"));
+  const title = el("h3", { class: "abbildung-titel", id: titleId });
+  const subtitle = el("p", { class: "abbildung-untertitel" });
+  const notes = el("div", {});
+  const keyFigures = el("div", { class: "kennzahlen" });
+  const named = []; // [Werkzeug, Funktion -> Schlüssel seines Namens]
+
+  function refreshFrame() {
+    const config = spec.build();
+    clear(title).append(spec.number ? el("span", { class: "abbildung-nummer" }, `${t("grafik.abbildung", { nummer: spec.number })} `) : "", spec.title(config));
+    // Die Werkzeuge jeder Abbildung heissen gleich; vorgelesen nennen sie, zu welcher sie gehören.
+    for (const [node, key] of named) node.setAttribute("aria-label", `${t(key())}: ${title.textContent}`);
+    subtitle.textContent = spec.subtitle(config);
+    const series = shownSeries(config);
+    clear(legend).append(...series.map((one) => el("li", {}, legendSwatch(one), one.legend ?? one.label)));
+    if (series.filter((one) => one.band).length > 1) {
+      legend.append(el("li", {}, el("span", { class: "legende-spanne", "aria-hidden": "true" }), t("grafik.spanne")));
+    }
+    for (const mark of config.marks ?? []) legend.append(el("li", {}, markSwatch(), mark.label));
+    clear(keyFigures).append(...(spec.keyFigures ? spec.keyFigures(config) : []));
+    clear(notes).append(...spec.notes(config).map((note) => el("p", {}, note)));
+    if (!tableBox.hidden) clear(tableBox).append(dataTable(config));
+  }
+
+  const chart = lineChart(chartBox, () => spec.build());
+  tableButton.addEventListener("click", () => {
+    tableBox.hidden = !tableBox.hidden;
+    tableButton.setAttribute("aria-expanded", String(!tableBox.hidden));
+    tableButton.textContent = t(tableBox.hidden ? "grafik.als_tabelle" : "grafik.tabelle_zu");
+    tableButton.setAttribute("aria-label", `${tableButton.textContent}: ${title.textContent}`);
+    if (!tableBox.hidden) clear(tableBox).append(dataTable(spec.build()));
+  });
+
+  const tools = el("p", { class: "werkzeuge" });
+  const woherButton = spec.woher ? el("button", { type: "button", class: "link-knopf", onclick: spec.woher }, t("grafik.woher")) : null;
+  if (woherButton) tools.append(woherButton);
+  tools.append(tableButton);
+  // Die Zahlen der Abbildung im gewählten Zeitraum; die ganze Jahrestabelle des Laufs steht in «Woher?».
+  const csvButton = el("button", { type: "button", class: "link-knopf" }, t("grafik.csv"));
+  csvButton.addEventListener("click", () => {
+    const config = spec.build();
+    saveText(`openahv-${spec.id}-${config.from}-${config.to}.csv`, csvOf(config, { year: t("grafik.jahr"), unit: t(`rohwert.${config.unit}`) }));
+  });
+  tools.append(csvButton);
+  named.push([tableButton, () => (tableBox.hidden ? "grafik.als_tabelle" : "grafik.tabelle_zu")]);
+  if (woherButton) named.push([woherButton, () => "grafik.woher"]);
+  named.push([csvButton, () => "grafik.csv"]);
+
+  clear(host).append(
+    el(
+      "figure",
+      { class: "abbildung", "aria-labelledby": titleId },
+      el("div", { class: "abbildung-kopf" }, el("div", {}, title, subtitle), el("div", { class: "abbildung-steuerung" }, spec.controls ?? [])),
+      spec.range ?? null,
+      chartBox,
+      legend,
+      keyFigures,
+      tableBox,
+      el("div", { class: "abbildung-fuss" }, notes, tools),
+    ),
+  );
+  refreshFrame();
+  return {
+    refresh() {
+      refreshFrame();
+      chart.redraw();
+    },
+  };
+}

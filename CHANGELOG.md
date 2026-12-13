@@ -52,7 +52,7 @@ Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus
   einem Plan, der vor dem ersten Lauf festgelegt ist
   ([Entscheid V-3.1](docs/entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1),
   [Entscheid V-3.12](docs/entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).
-- **Entscheidkatalog.** `docs/entscheidungen/` enthält 177 Entscheide, ein Entscheid pro Frage, geordnet nach
+- **Entscheidkatalog.** `docs/entscheidungen/` enthält 178 Entscheide, ein Entscheid pro Frage, geordnet nach
   Modellteil und Überthema, mit festem Kürzel und Anker. `uv run ahv check` prüft, dass jedes Kürzel in Quellen,
   Parametern, Szenariodateien und Toleranzen im Katalog steht
   ([Entscheid G-4.7](docs/entscheidungen/G-4-pruefung-und-freigabe.md#g-4-7)).
@@ -61,6 +61,10 @@ Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus
   macht Folien (PowerPoint) mit den Grafiken eines Szenarios.
 - **Befehle:** `ahv run`, `ahv check`, `ahv update-data`, `ahv build-docs`, `ahv slides`, `ahv pdf`, `ahv vergangenheit`
   und `ahv compare`.
+- **Webseite** (`web/`): Kernzahlen und Grafiken der Szenarien, zu jeder Zahl Quelle und Entscheid, ein frei
+  wählbarer Zeitraum mit Vergleichsreihen, ein Rechner mit den Reglern des Modells, der im Browser mit dem
+  unveränderten Rechenkern rechnet, und der Entscheidkatalog als Seiten; Export in `src/ahv_model/web_export.py`
+  ([Entscheid G-3.6](docs/entscheidungen/G-3-technik-und-aufbau.md#g-3-6)).
 - **Nicht enthalten:** Reformmodule. Das Kapitel [Reformmodule](docs/methodenbericht/e-reformen.qmd) beschreibt die
   Schnittstelle, an die sie sich anschliessen lassen
   ([Grenzen und offene Punkte](docs/grenzen-und-offene-punkte.md)).

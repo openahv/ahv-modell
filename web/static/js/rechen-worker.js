@@ -1,0 +1,45 @@
+// Hintergrund-Thread des Rechners: Hier läuft das Modell selbst, der Python-Code aus dem Repo,
+// unverändert, mit der Python-Laufzeit Pyodide (CPython als WebAssembly). Alle Dateien kommen von
+// dieser Webseite; nichts wird an einen Server gesendet. Gerechnet wird mit
+// ahv_model.web_export.calculate_json, das run() aufruft (Entscheide G-3.1 und G-3.6).
+
+import { loadPyodide } from "../pyodide/pyodide.mjs";
+
+const PACKAGES = ["numpy", "pandas", "pydantic", "ruamel-yaml"];
+let calculateJson = null;
+
+const step = (name) => postMessage({ type: "status", step: name });
+
+async function start() {
+  step("laufzeit");
+  const pyodide = await loadPyodide({ indexURL: new URL("../pyodide/", import.meta.url).href });
+  step("pakete");
+  await pyodide.loadPackage(PACKAGES, { messageCallback: () => {} });
+  step("modell");
+  const response = await fetch(new URL("../modell/ahv-modell.zip", import.meta.url));
+  if (!response.ok) throw new Error(`ahv-modell.zip: ${response.status}`);
+  pyodide.FS.mkdirTree("/repo");
+  pyodide.unpackArchive(await response.arrayBuffer(), "zip", { extractDir: "/repo" });
+  step("prueft");
+  // inputs() lädt und prüft Quellen, Parameter und Tabellen wie auf einem Rechner (Schema, Prüfsummen).
+  await pyodide.runPythonAsync(
+    'import sys\nsys.path.insert(0, "/repo/src")\nfrom ahv_model import web_export\nweb_export.inputs()\n',
+  );
+  calculateJson = pyodide.globals.get("web_export").calculate_json;
+  postMessage({ type: "bereit" });
+}
+
+self.onmessage = (event) => {
+  const message = event.data;
+  if (message.type === "start") {
+    start().catch((error) => postMessage({ type: "fehler", message: String(error.message ?? error) }));
+  } else if (message.type === "rechnen") {
+    const begin = performance.now();
+    try {
+      const answer = JSON.parse(calculateJson(JSON.stringify(message.request)));
+      postMessage({ type: "ergebnis", id: message.id, answer, ms: performance.now() - begin });
+    } catch (error) {
+      postMessage({ type: "ergebnis", id: message.id, answer: { ok: false, message: String(error.message ?? error) }, ms: 0 });
+    }
+  }
+};

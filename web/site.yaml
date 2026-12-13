@@ -1,0 +1,34 @@
+# Einstellungen der Webseite. Adressen stehen nur hier, damit sie sich an einer Stelle ändern lassen
+# (das Repo zieht um, sobald es öffentlich wird).
+
+language: de
+
+# Ist der Quellcode (das Repo) öffentlich? Solange das Repo privat ist, steht hier false: Die Seiten sagen dann,
+# der Quellcode werde mit der Veröffentlichung des Repos offengelegt, zeigen keinen Link auf github.com (Repo,
+# Issues, Lizenztexte, Quelltexte, Dateien, Methodenbericht) und bieten den Kontakt über GitHub erst an, sobald
+# das Repo öffentlich ist. Mit true gilt alles wie bisher. Beim Öffentlichwerden des Repos auf true setzen
+# und die Seite neu bauen.
+quellcode_oeffentlich: false
+
+# Öffentliches Repo des Modells (CITATION.cff, Feld repository-code) und Kontakt über GitHub (Entscheid G-1.3)
+repo_url: https://github.com/openahv/ahv-modell
+contact_url: https://github.com/openahv/ahv-modell/issues
+
+# Seiten im Repo, auf die die Webseite verweist
+limits_url: https://github.com/openahv/ahv-modell/blob/main/docs/methodenbericht/grenzen.qmd
+disputes_url: https://github.com/openahv/ahv-modell/blob/main/docs/methodenbericht/unklarheiten.qmd
+validation_url: https://github.com/openahv/ahv-modell/blob/main/docs/methodenbericht/validierung.qmd
+license_code_url: https://github.com/openahv/ahv-modell/blob/main/LICENSE
+license_docs_url: https://github.com/openahv/ahv-modell/blob/main/LICENSE-docs
+
+# Reihenfolge der Hauptnavigation: Dateinamen der Seiten ohne Endung; «entscheide» ist der Katalog,
+# «methode» der Methodenbericht (fehlt, solange «uv run ahv build-docs» nicht gelaufen ist)
+navigation:
+  - index
+  - rechner
+  - szenarien
+  - annahmen
+  - methode
+  - entscheide
+  - grenzen
+  - ueber

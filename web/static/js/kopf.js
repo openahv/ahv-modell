@@ -1,0 +1,112 @@
+// Kopf jeder Seite: die Suche über die ganze Seite und die Navigationsleiste.
+// Der Suchindex (daten/suche.json) wird erst geladen, wenn jemand die Suche öffnet.
+
+import { el, loadJson, root } from "./kern.js";
+import { grouped, search } from "./suchlogik.js";
+
+const LIMIT = 6; // Treffer je Art, bevor «… und weitere» steht
+
+const dialog = document.getElementById("suche");
+const field = document.getElementById("suche-feld");
+const status = document.getElementById("suche-stand");
+const results = document.getElementById("suche-treffer");
+const opener = document.getElementById("suche-auf");
+let texts = null;
+let index = null;
+
+function text(key, vars = {}) {
+  return texts[key].replace(/\{([a-z_]+)\}/g, (match, name) => (name in vars ? vars[name] : match));
+}
+
+function resultLink(entry) {
+  return el(
+    "li",
+    {},
+    el(
+      "a",
+      { href: root + entry.u },
+      el("span", { class: "suche-titel" }, entry.t),
+      entry.s ? el("span", { class: "suche-zeile" }, entry.s) : null,
+    ),
+  );
+}
+
+function render() {
+  const query = field.value.trim();
+  results.replaceChildren();
+  if (!index) return;
+  if (!query) {
+    status.textContent = text("suche.leer");
+    return;
+  }
+  const hits = search(index, query);
+  status.textContent = hits.length ? text("suche.anzahl", { zahl: hits.length }) : text("suche.keine", { wort: query });
+  for (const group of grouped(index, hits, LIMIT)) {
+    results.append(
+      el("h3", {}, group.label),
+      el("ul", {}, group.entries.map(resultLink)),
+      group.more ? el("p", { class: "klein" }, text("suche.weitere", { zahl: group.more })) : null,
+    );
+  }
+}
+
+async function open() {
+  if (dialog.open) return;
+  dialog.showModal();
+  field.select();
+  try {
+    index = index ?? (await loadJson("suche"));
+    render();
+  } catch (error) {
+    console.error(error);
+    status.textContent = text("suche.fehler");
+  }
+}
+
+// Pfeiltasten gehen vom Feld durch die Treffer und zurück.
+function moveFocus(step) {
+  const stops = [field, ...results.querySelectorAll("a")];
+  const next = stops[stops.indexOf(document.activeElement) + step];
+  if (next) next.focus();
+}
+
+function typing(target) {
+  return target.closest("input, textarea, select, [contenteditable]") !== null;
+}
+
+async function start() {
+  texts = await loadJson("texte");
+  opener.hidden = false;
+  opener.addEventListener("click", open);
+  document.getElementById("suche-zu").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  field.addEventListener("input", render);
+  dialog.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      moveFocus(event.key === "ArrowDown" ? 1 : -1);
+    } else if (event.key === "Enter" && event.target === field) {
+      results.querySelector("a")?.click();
+    }
+  });
+  // Ein Treffer auf derselben Seite ändert nur den Anker: Die Suche schliesst sich, die Seite springt.
+  results.addEventListener("click", (event) => {
+    if (event.target.closest("a")) dialog.close();
+  });
+  document.addEventListener("keydown", (event) => {
+    const shortcut = (event.key === "/" && !typing(event.target)) || (event.key === "k" && (event.ctrlKey || event.metaKey));
+    if (shortcut && !event.altKey) {
+      event.preventDefault();
+      open();
+    }
+  });
+  // Auf schmalen Bildschirmen läuft die Navigation in einer Zeile: die aktuelle Seite in die Mitte
+  // schieben (nur seitlich, die Seite selbst bleibt, wo sie ist).
+  const list = document.querySelector(".nav");
+  const current = list.querySelector("a[aria-current]");
+  if (current) list.scrollLeft = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+}
+
+start().catch((error) => console.error(error));

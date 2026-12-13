@@ -1,0 +1,1276 @@
+"""Export for the website: the numbers of the runs with their sources and decisions.
+
+The website (folder ``web/``) shows only what this module hands over (catalog decision G-3.6):
+
+* :func:`site_data` runs the base case, the scenarios low and high and every additional
+  parameter set of ``parameters/scenarios/`` with :func:`ahv_model.model.run` and writes, for every
+  number, where it comes from: the sources of each parameter with publisher, date and location,
+  and the codes of the decisions of the catalog (``docs/entscheidungen/``).
+* :func:`calculate` runs the model with the values of sliders. The website calls it in the
+  browser with the same Python code, so no formula exists a second time in JavaScript (catalog
+  decision G-3.1). A slider is one value of a parameter that has a slider range, inside that range
+  (catalog decision Q-2.10).
+
+* :func:`observed` hands over the official values of the years before the projection (operating
+  accounts of the AHV, population), each with its source and its location in the source, and
+  :func:`back_calculation` the run of the model over these years. The charts show them so that
+  the projection can be read against what happened.
+* :func:`bsv_projections` hands over the financial perspectives of the BSV as published: the
+  current ones next to the projection of the model, earlier ones next to what happened.
+
+Nothing here is a formula of the model. The module selects columns of the yearly table, reads
+years and periods off it (:func:`landmarks`, :func:`periods`), applies the indicator functions of
+the model to official values and turns numbers into JSON.
+
+The files of the website are written in one place, ``web/build.py``: it splits :func:`site_data`
+into the JSON files of the pages and writes the yearly table of every run with
+:func:`write_yearly_tables`, the values of the past with :func:`write_past_tables` and those of
+the BSV with :func:`write_bsv_table`.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+from collections.abc import Mapping
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+from ahv_model import paths
+from ahv_model.decisions import (
+    PARTS,
+    anchor,
+    code_of_source_id,
+    codes_in,
+    load_catalog,
+    source_id,
+)
+from ahv_model.finance import indicators
+from ahv_model.finance_comparison import (
+    FINANCE_TOLERANCES,
+    REVENUE_PARTS,
+    last_year_of_bsv_comparison,
+    note_after_bsv_comparison,
+    short_note_after_bsv_comparison,
+)
+from ahv_model.model import run
+from ahv_model.parameters import (
+    BASE,
+    OFFICIAL_SCENARIOS,
+    Override,
+    Parameter,
+    ParameterKind,
+    ParameterSet,
+    ResolvedParameters,
+    Scenario,
+    SourceRef,
+    Table,
+    load_parameter_set,
+    load_scenario,
+    resolve,
+)
+from ahv_model.reference import load_reference
+from ahv_model.sources import Source, SourceKind, SourceRegistry, load_sources
+from ahv_model.tables import load_tables
+from ahv_model.texts import text
+from ahv_model.validation import BSV_CURRENT_PRICES, BSV_PRICE_BASIS, bsv_reference, bsv_table
+
+SCHEMA_VERSION = 1
+"""Version of the exported structure, written to ``daten/laeufe.json``. It rises when a field is
+renamed or removed; the pages of the website are built with the data and do not check it."""
+
+OFFICIAL = (BASE, *OFFICIAL_SCENARIOS)
+"""The base case and the scenarios low and high, in the order of the export."""
+
+ONE_YEAR_OF_EXPENDITURE = 100.0
+"""The fund in percent of the expenditure when it equals the expenditure of one year (the
+guideline of Art. 107 para. 3 AHVG, catalog decision D-3.1)."""
+
+SLIDER_SCENARIO_ID = "website_sliders"
+"""Name of the run that :func:`calculate` builds from slider values."""
+
+SLIDER_DECISION = "Q-2.10"
+"""The decision that says what a slider is; the run of the sliders cites it."""
+
+STRONG_RISE = 0.5
+"""Share of the largest yearly rise of the old-age dependency ratio from which a year counts to
+the period of the fastest ageing (:func:`periods`): half of the largest rise."""
+
+OBSERVED_ACCOUNTS = {
+    "fund": "fund",
+    "expenditure": "expenditure",
+    "revenue_excl_capital_income": "revenue_excl_capital_income",
+    "pay_as_you_go_result": "pay_as_you_go_result",
+    "contributions": "contributions",
+    "federal_contribution": "federal_contribution",
+    "vat_revenue": "vat",
+}
+"""Column of the model -> item of the operating account of the AHV whose official values the
+website shows for the years before the projection. The pairs are those of the back-calculation
+(``ahv_model.back_calculation.COMPONENTS``), with the fund and the pay-as-you-go result."""
+
+INVESTMENT_RESULT_ITEMS = ("current_capital_income", "capital_value_change")
+"""The two items of the operating account that add up to the investment result (definition of
+the BSV, summed by ``ahv_model.back_calculation.accounts``)."""
+
+INDICATORS = ("fund_ratio", "pay_as_you_go_share", "old_age_dependency_ratio")
+"""Indicators that :func:`observed` computes from official values with the functions of the model
+(``ahv_model.finance.indicators``)."""
+
+OBSERVED_POPULATION = ("population_total", "population_20_64", "population_65_plus")
+"""Columns of the model with official values of the BFS for the years before the projection."""
+
+POPULATION_FILE = paths.REFERENCE_DIR / "bfs_bevoelkerung_2015_2025.csv"
+"""Permanent resident population at the end of the year by age group, BFS, 2015 to 2025."""
+
+MINIMUM_PENSION_FILE = paths.REFERENCE_DIR / "ahv_minimalrente_2001_2026.csv"
+"""Minimum old-age pension of the years, BSV."""
+
+ACCOUNTING_DECISION = "V-2.3"
+"""The decision that says which accounting of the operating accounts a year takes."""
+
+INDICATOR_DECISION = "D-3.1"
+"""The decision that defines the indicators computed from official values with the formulas of
+the model."""
+
+OBSERVED_DECISIONS = (ACCOUNTING_DECISION, INDICATOR_DECISION)
+"""Decisions behind the observed values."""
+
+BACK_CALCULATION_COLUMNS = (
+    "expenditure",
+    "revenue_excl_capital_income",
+    "pay_as_you_go_result",
+    "pay_as_you_go_share",
+    "contributions",
+    "federal_contribution",
+    "vat_revenue",
+)
+"""Columns of the back-calculation that the website shows next to the observed values: the items
+the back-calculation is compared with (decision V-2.3) and what follows from them. Not the fund,
+whose course depends on the return of the markets, and no amount at prices of 2025, because the
+price index of this run starts in its own base year."""
+
+BACK_CALCULATION_DECISIONS = ("V-2.1", "V-2.3")
+"""Decisions behind the back-calculation: how it runs and what it is compared with."""
+
+BSV_AMOUNTS = {**{name: name for name in FINANCE_TOLERANCES}, **REVENUE_PARTS}
+"""Column of the model -> quantity of the tables of the BSV, for the amounts the model compares
+with the financial perspectives (``ahv_model.finance_comparison``): expenditure, revenue,
+pay-as-you-go result and fund, and the parts of the revenue."""
+
+BSV_SCENARIOS = (BASE,)
+"""The scenarios of the BSV that the website shows: the reference scenario only. ``low`` and
+``high`` of the BSV combine population, economy and pensions in another way than low and high of
+the model and must not stand next to them (Entscheid Q-3.1 (Referenzwerte und Preisbasis))."""
+
+BSV_CURRENT_VARIANT = "geltende_ordnung"
+"""Variant of the reference file with the perspectives under current law (as ``bsv_table``)."""
+
+BSV_DECISION = "D-4.1"
+"""The decision on how the model is compared with the current financial perspectives."""
+
+BSV_REFERENCE_DECISION = "Q-3.1"
+"""The decision on the reference values: price bases, and that only the reference scenario of the
+BSV is compared."""
+
+BSV_VINTAGES_DECISION = "V-3.1"
+"""The decision on the earlier versions of the financial perspectives."""
+
+BSV_DECISIONS = (BSV_DECISION, BSV_REFERENCE_DECISION, BSV_VINTAGES_DECISION, INDICATOR_DECISION)
+"""Decisions behind the values of the BSV that the website shows."""
+
+
+@dataclass(frozen=True)
+class Quantity:
+    """A column of the yearly table that the website shows.
+
+    Attributes
+    ----------
+    column : str
+        Name of the column in ``Results.yearly``.
+    unit : str
+        Kind of unit, a key of the text catalogue of the website (e.g. ``chf_million``).
+    decisions : tuple[str, ...]
+        Codes of the decisions that define the quantity or how it is computed.
+    parameters : tuple[str, ...]
+        The parameters that carry its most important official values and assumptions.
+    """
+
+    column: str
+    unit: str
+    decisions: tuple[str, ...]
+    parameters: tuple[str, ...] = ()
+
+
+def _with_2025_prices(quantity: Quantity) -> tuple[Quantity, Quantity]:
+    """A quantity in current prices and the same in prices of the base year.
+
+    The column in prices of the base year divides by the price index of the model; it cites the
+    parameters of inflation in addition.
+    """
+    real = Quantity(
+        column=f"{quantity.column}_2025_prices",
+        unit=f"{quantity.unit}_2025_prices",
+        decisions=quantity.decisions,
+        parameters=(*quantity.parameters, "inflation", "inflation_after_2040"),
+    )
+    return quantity, real
+
+
+QUANTITIES: tuple[Quantity, ...] = (
+    Quantity(
+        "fund_ratio",
+        "percent_of_expenditure",
+        ("D-3.1", "D-2.1", "D-4.6"),
+        ("fund_start", "fund_real_return", "fund_real_return_after_2040"),
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "fund",
+            "chf_million",
+            ("D-2.1", "D-2.3", "D-2.5", "D-4.6"),
+            ("fund_start", "iv_debt_to_ahv", "fund_real_return", "fund_real_return_after_2040"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity("fund_excl_iv_debt", "chf_million", ("D-2.1", "D-2.2"), ("iv_debt_to_ahv",))
+    ),
+    Quantity("pay_as_you_go_share", "percent_of_expenditure", ("D-3.1", "D-4.1")),
+    *_with_2025_prices(Quantity("pay_as_you_go_result", "chf_million", ("D-4.1", "D-3.1"))),
+    *_with_2025_prices(
+        Quantity(
+            "expenditure",
+            "chf_million",
+            ("C-5.1", "C-5.3", "C-4.1", "C-7.1", "C-7.2", "D-4.1"),
+            ("expenditure_start", "minimum_pension", "thirteenth_pension_twelfths"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "revenue_excl_capital_income",
+            "chf_million",
+            ("B-4.1", "D-1.1", "D-1.2", "D-1.5", "D-1.6", "D-4.1"),
+            (
+                "contribution_rate_employee",
+                "contribution_rate_employer",
+                "federal_contribution_rate",
+                "vat_ahv_standard_rate_points",
+            ),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "contributions",
+            "chf_million",
+            ("B-4.1", "B-4.3", "B-1.1", "B-1.4"),
+            (
+                "contribution_rate_employee",
+                "contribution_rate_employer",
+                "ahv_income_start",
+                "real_wage_growth",
+                "real_wage_growth_after_2040",
+            ),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity("federal_contribution", "chf_million", ("D-1.1",), ("federal_contribution_rate",))
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "vat_revenue",
+            "chf_million",
+            ("D-1.2", "D-1.3", "D-1.4", "D-1.5"),
+            ("vat_ahv_standard_rate_points", "vat_revenue_ahv_start", "vat_real_growth"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "investment_result",
+            "chf_million",
+            ("D-2.3", "D-2.4", "D-2.5"),
+            ("fund_real_return", "fund_real_return_after_2040"),
+        )
+    ),
+    Quantity(
+        "population_total",
+        "persons",
+        ("A-1.1", "A-4.1"),
+        ("total_fertility_rate", "immigration", "emigration"),
+    ),
+    Quantity("population_20_64", "persons", ("A-1.1", "A-4.1")),
+    Quantity(
+        "population_65_plus",
+        "persons",
+        ("A-1.1", "A-4.1", "A-2.3"),
+        ("life_expectancy_at_birth_men", "life_expectancy_at_birth_women"),
+    ),
+    Quantity("old_age_dependency_ratio", "per_100", ("D-3.1",)),
+    Quantity("workers_per_pensioner", "persons_per_pension", ("D-3.1",)),
+    Quantity("required_contribution_points", "percentage_points", ("D-3.1",)),
+    Quantity("required_vat_points", "percentage_points", ("D-3.1", "D-1.2")),
+    Quantity(
+        "minimum_pension",
+        "chf_per_month",
+        ("C-4.1", "C-4.2", "C-4.5"),
+        ("minimum_pension", "pension_index_wage_weight"),
+    ),
+)
+"""The quantities of the website, each with its decisions and its main parameters. A test checks
+that every column exists, every code stands in the catalog and every parameter is one."""
+
+
+@dataclass(frozen=True)
+class Inputs:
+    """Everything a run needs, loaded and checked once."""
+
+    sources: SourceRegistry
+    parameter_set: ParameterSet
+    tables: Mapping[str, pd.DataFrame]
+
+
+@cache
+def inputs() -> Inputs:
+    """Load and check the sources, ``parameters/base.yaml`` and its tables (takes seconds)."""
+    sources = load_sources(paths.SOURCES_FILE)
+    parameter_set = load_parameter_set(paths.BASE_PARAMETERS_FILE, sources)
+    tables = load_tables(parameter_set, sources, paths.REPO_ROOT)
+    return Inputs(sources=sources, parameter_set=parameter_set, tables=tables)
+
+
+# --------------------------------------------------------------------------------------
+# Numbers of a run
+# --------------------------------------------------------------------------------------
+
+
+def _number(value: float) -> float | None:
+    """A float for JSON: ``None`` where the model has no value (``NaN``)."""
+    number = float(value)
+    return None if math.isnan(number) else number
+
+
+def series(yearly: pd.DataFrame) -> dict[str, list[float | None]]:
+    """The columns of :data:`QUANTITIES`, one value per model year, unrounded."""
+    return {q.column: [_number(v) for v in yearly[q.column]] for q in QUANTITIES}
+
+
+def _first(years: pd.Index) -> int | None:
+    return int(years.min()) if len(years) else None
+
+
+def _last(years: pd.Index) -> int | None:
+    return int(years.max()) if len(years) else None
+
+
+def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
+    """Years read off the yearly table that the website names in words.
+
+    * ``fund_below_one_expenditure_first``: first year in which the fund is smaller than the
+      expenditure of the year (``fund_ratio`` below 100 percent).
+    * ``fund_negative_first``, ``fund_negative_last``, ``fund_negative_years``: first and last
+      year with a negative fund and the number of such years.
+    * ``pay_as_you_go_negative_first``: first year with a negative pay-as-you-go result.
+
+    ``None`` if no year of the run meets the condition.
+    """
+    below = yearly.index[yearly["fund_ratio"] < ONE_YEAR_OF_EXPENDITURE]
+    negative = yearly.index[yearly["fund"] < 0]
+    deficit = yearly.index[yearly["pay_as_you_go_result"] < 0]
+    return {
+        "fund_below_one_expenditure_first": _first(below),
+        "fund_negative_first": _first(negative),
+        "fund_negative_last": _last(negative),
+        "fund_negative_years": len(negative),
+        "pay_as_you_go_negative_first": _first(deficit),
+    }
+
+
+def periods(yearly: pd.DataFrame) -> dict[str, dict[str, int] | None]:
+    """Periods read off the yearly table that the charts offer as quick choices.
+
+    * ``until_fund_negative``: from the first year of the run to the first year with a negative
+      fund. ``None`` if the fund never falls below zero.
+    * ``fastest_ageing``: the years in which the old-age dependency ratio rises fastest. A rise is
+      the step from one year to the next. The period holds the year with the largest rise and the
+      years before and after it, without a gap, whose rise is at least :data:`STRONG_RISE` of the
+      largest; it begins with the year before the first of these rises.
+    """
+    years = [int(year) for year in yearly.index]
+    negative = yearly.index[yearly["fund"] < 0]
+    ratio = [float(value) for value in yearly["old_age_dependency_ratio"]]
+    rise = {year: ratio[place] - ratio[place - 1] for place, year in enumerate(years) if place}
+    largest = max(rise.values())
+
+    def strong(year: int) -> bool:
+        return year in rise and rise[year] >= STRONG_RISE * largest
+
+    first = last = max(rise, key=lambda year: rise[year])
+    while strong(first - 1):
+        first -= 1
+    while strong(last + 1):
+        last += 1
+    return {
+        "until_fund_negative": (
+            {"from": years[0], "to": int(negative.min())} if len(negative) else None
+        ),
+        "fastest_ageing": {"from": first - 1, "to": last},
+    }
+
+
+# --------------------------------------------------------------------------------------
+# Where a number comes from
+# --------------------------------------------------------------------------------------
+
+
+def decision_codes(refs: list[SourceRef] | list[str], *texts: str | None) -> list[str]:
+    """The decisions a value cites: as a source (``entscheid_c_2_1``) or in a text, in order."""
+    codes: list[str] = []
+    for ref in refs:
+        identifier = ref if isinstance(ref, str) else ref.id
+        code = code_of_source_id(identifier)
+        if code is not None:
+            codes.append(code)
+        if not isinstance(ref, str) and ref.at:
+            codes.extend(codes_in(ref.at))
+    for part in texts:
+        codes.extend(codes_in(part or ""))
+    return list(dict.fromkeys(codes))
+
+
+def _source_refs(refs: list[SourceRef]) -> list[dict[str, Any]]:
+    """The sources of a value that are not decisions, each with its location."""
+    return [
+        {"id": ref.id, "at": ref.at, "for": sorted(ref.coverage)}
+        for ref in refs
+        if code_of_source_id(ref.id) is None
+    ]
+
+
+def _compact(values: Any) -> float | list[float | None] | None:
+    """One number if a parameter has the same value in every year, else one per year."""
+    numbers = [_number(v) for v in values]
+    return numbers[0] if all(n == numbers[0] for n in numbers) else numbers
+
+
+def parameter_entry(
+    parameter: Parameter, parameter_set: ParameterSet, resolved: Mapping[str, ResolvedParameters]
+) -> dict[str, Any]:
+    """One parameter for the website: texts, kind, slider range, values, sources and decisions.
+
+    ``values`` holds what the model reads in the scenarios base, low and high: one number, or
+    one per model year for a time path (low and high only where they differ from base). After the
+    horizon of an official parameter these are the values of the assumption that continues it.
+    ``path_start`` is the first year of the time path in the parameter file: a path that continues
+    an official series starts after its horizon, and the years before it in ``values`` repeat its
+    first value and are not read by the model.
+    """
+    values = {name: _compact(resolved[name].values[parameter.id]) for name in OFFICIAL}
+    continuation = parameter_set.continuation_of(parameter.id)
+    return {
+        "label": parameter.label,
+        "description": parameter.description,
+        "unit": parameter.unit,
+        "kind": parameter.kind.value,
+        "set_by": parameter.set_by,
+        "rationale": parameter.rationale,
+        "no_alternative": parameter.no_alternative,
+        "horizon": parameter.horizon,
+        "continues": parameter.continues,
+        "continued_by": continuation.id if continuation is not None else None,
+        "has_path": parameter.path is not None,
+        "path_start": min(parameter.path) if parameter.path else None,
+        "slider": (
+            None
+            if parameter.slider is None
+            else {
+                "min": float(parameter.slider.min),
+                "max": float(parameter.slider.max),
+                "step": float(parameter.slider.step),
+            }
+        ),
+        "values": {
+            name: value for name, value in values.items() if name == BASE or value != values[BASE]
+        },
+        "sources": _source_refs(parameter.sources),
+        "decisions": decision_codes(parameter.sources, parameter.rationale),
+    }
+
+
+def table_entry(table: Table) -> dict[str, Any]:
+    """One table by age and sex for the website (the values stay in the CSV file)."""
+    after = [table.after_horizon] if table.after_horizon else []
+    return {
+        "label": table.label,
+        "description": table.description,
+        "unit": table.unit,
+        "kind": table.kind,
+        "file": table.file,
+        "horizon": table.horizon,
+        "set_by": table.set_by,
+        "rationale": table.rationale,
+        "no_alternative": table.no_alternative,
+        "sources": [
+            {"id": source_id, "at": None, "for": [BASE]}
+            for source_id in table.sources
+            if code_of_source_id(source_id) is None
+        ],
+        "decisions": decision_codes([*table.sources, *after], table.rationale),
+    }
+
+
+def source_entry(source: Source, registry: SourceRegistry) -> dict[str, Any]:
+    """One source of the register: publisher, title, address, date, licence and checksum."""
+    return {
+        "title": source.title,
+        "publisher": source.publisher,
+        "kind": source.kind.value,
+        "official": registry.is_official(source),
+        "url": source.url,
+        "table": source.table,
+        "retrieved": source.retrieved.isoformat() if source.retrieved else None,
+        "license": source.license,
+        "redistributable": source.redistributable,
+        "sha256": source.sha256,
+    }
+
+
+def catalog_entries() -> dict[str, dict[str, str]]:
+    """Every decision of the catalog: title, page and fixed anchor.
+
+    Raises
+    ------
+    ValueError
+        If the catalog has a problem of form (``uv run ahv check`` lists them).
+    """
+    catalog, problems = load_catalog(paths.REPO_ROOT)
+    if problems:
+        raise ValueError("\n".join(problems))
+    return {
+        code: {
+            "title": decision.title,
+            "page": Path(decision.page).name,
+            "anchor": anchor(code),
+        }
+        for code, decision in catalog.items()
+    }
+
+
+# --------------------------------------------------------------------------------------
+# The runs of the website
+# --------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class SiteRun:
+    """One run the website shows: an official scenario or an additional parameter set."""
+
+    id: str
+    yearly: pd.DataFrame
+    scenario: Scenario | None = None
+    file: str | None = None
+
+    @property
+    def based_on(self) -> str | None:
+        """The official scenario an additional parameter set deviates from."""
+        return self.scenario.based_on if self.scenario is not None else None
+
+
+def scenario_files() -> list[Path]:
+    """The additional parameter sets that project the same years as the base case.
+
+    The sets of the back-calculation and of the test against the past have their own years and
+    their own base year; the method report shows them, the website does not.
+    """
+    data = inputs()
+    files = []
+    for path in sorted(paths.SCENARIOS_DIR.glob("*.yaml")):
+        scenario = load_scenario(path, data.parameter_set, data.sources)
+        if scenario.years is None:
+            files.append(path)
+    return files
+
+
+def site_runs() -> list[SiteRun]:
+    """Run base, low, high and every file of :func:`scenario_files`."""
+    data = inputs()
+    runs = [
+        SiteRun(id=name, yearly=run(resolve(data.parameter_set, name, data.tables)).yearly)
+        for name in OFFICIAL
+    ]
+    for path in scenario_files():
+        scenario = load_scenario(path, data.parameter_set, data.sources)
+        yearly = run(resolve(data.parameter_set, scenario, data.tables)).yearly
+        file = path.relative_to(paths.REPO_ROOT).as_posix()
+        runs.append(SiteRun(id=scenario.id, yearly=yearly, scenario=scenario, file=file))
+    return runs
+
+
+def _override_entry(override: Override) -> dict[str, Any]:
+    spec = override.spec
+    return {
+        "value": float(spec) if not isinstance(spec, dict) else None,
+        "path": {str(year): float(v) for year, v in spec.items()}
+        if isinstance(spec, dict)
+        else None,
+        "kind": override.kind,
+        "set_by": override.set_by,
+        "rationale": override.rationale,
+        "sources": _source_refs(override.sources),
+        "decisions": decision_codes(override.sources, override.rationale),
+    }
+
+
+def run_entry(site_run: SiteRun) -> dict[str, Any]:
+    """One run for the website: what it changes, its numbers and its landmarks."""
+    entry: dict[str, Any] = {
+        "based_on": site_run.based_on,
+        "file": site_run.file,
+        "yearly": series(site_run.yearly),
+        "landmarks": landmarks(site_run.yearly),
+        "periods": periods(site_run.yearly),
+    }
+    if site_run.scenario is not None:
+        entry["label"] = site_run.scenario.label
+        entry["description"] = site_run.scenario.description
+        entry["overrides"] = {
+            parameter_id: _override_entry(override)
+            for parameter_id, override in site_run.scenario.overrides.items()
+        }
+    return entry
+
+
+# --------------------------------------------------------------------------------------
+# The years before the projection: official values and the back-calculation
+# --------------------------------------------------------------------------------------
+
+
+def _part(rows: pd.DataFrame, quantity: str, years: list[int]) -> dict[str, Any]:
+    """Label, source and location per year of one quantity of a reference file."""
+    lines = rows[rows["quantity"] == quantity].set_index("year").loc[years]
+    source_ids = set(lines["source_id"])
+    if len(source_ids) != 1:
+        raise ValueError(f"{quantity}: more than one source id from {years[0]} to {years[-1]}")
+    return {
+        "quantity": quantity,
+        "label": str(lines["label"].iloc[0]),
+        "source": source_ids.pop(),
+        "at": [str(at) for at in lines["at"]],
+        "values": [float(value) for value in lines["value"]],
+    }
+
+
+def _observed_entry(
+    values: Any, parts: list[dict[str, Any]], rule: str | None = None, accounts: bool = False
+) -> dict[str, Any]:
+    """One observed quantity: its values, where each comes from and how it is derived.
+
+    ``accounts`` marks a value of the operating accounts, whose accounting changes in 2024.
+    """
+    decisions = [INDICATOR_DECISION] if rule in INDICATORS else []
+    return {
+        "values": [float(value) for value in values],
+        "parts": parts,
+        "rule": rule,
+        "accounts": accounts,
+        "decisions": decisions + ([ACCOUNTING_DECISION] if accounts else []),
+    }
+
+
+def observed() -> dict[str, Any]:
+    """Official values of the years up to the base year, for the charts of the past.
+
+    Amounts are those of the operating accounts of the AHV at current prices, as
+    ``ahv_model.back_calculation.accounts`` reads them: up to 2023 in the old accounting, from
+    2024 in the new one (decision V-2.3). The population is the permanent resident population at
+    the end of the year (BFS). Three indicators are computed from these official values with the
+    functions of the model (``ahv_model.finance.indicators``), so that they mean the same as in
+    the projection: fund and pay-as-you-go result in percent of the expenditure, and the old-age
+    dependency ratio. No value is at prices of 2025: the official figures are at current prices.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``years`` (from the first year of the operating accounts to the base year),
+        ``accounting`` (the accounting of each year) and ``quantities``: column of the model ->
+        ``values`` (one per year), ``parts`` (per official item: ``label``, ``source``, ``at``
+        and ``values`` per year), ``rule`` (``None`` for a value as published, otherwise the name
+        of what was computed from the parts), ``accounts`` (a value of the operating accounts)
+        and ``decisions``.
+    """
+    # Imported here: only the build of the website reads the reference files, not the browser.
+    from ahv_model.back_calculation import ACCOUNTS_FILE, accounting_of, accounts
+
+    base_year = int(resolve(inputs().parameter_set, BASE, inputs().tables).years[0])
+    table = accounts()
+    years = [int(year) for year in table.index if int(year) <= base_year]
+    accounting = [accounting_of(year) for year in years]
+    lines = load_reference(ACCOUNTS_FILE)
+    lines = lines[lines["price_basis"] == BSV_CURRENT_PRICES]
+    # of a year with two accountings, the line of the accounting that ``accounts`` takes
+    taken = lines[lines["accounting"] == lines["year"].map(accounting_of)]
+    people = load_reference(POPULATION_FILE)
+    pension = load_reference(MINIMUM_PENSION_FILE)
+
+    def account(item: str) -> dict[str, Any]:
+        return _part(taken, item, years)
+
+    def population(column: str) -> dict[str, Any]:
+        return _part(people, column, years)
+
+    amounts = table.loc[years]
+    quantities = {
+        column: _observed_entry(amounts[item], [account(item)], accounts=True)
+        for column, item in OBSERVED_ACCOUNTS.items()
+    }
+    quantities["investment_result"] = _observed_entry(
+        amounts["investment_result"],
+        [account(item) for item in INVESTMENT_RESULT_ITEMS],
+        rule="investment_result",
+        accounts=True,
+    )
+    quantities["fund_ratio"] = _observed_entry(
+        indicators.fund_ratio(amounts["fund"].to_numpy(), amounts["expenditure"].to_numpy()),
+        [account("fund"), account("expenditure")],
+        rule="fund_ratio",
+        accounts=True,
+    )
+    quantities["pay_as_you_go_share"] = _observed_entry(
+        indicators.pay_as_you_go_share(
+            amounts["pay_as_you_go_result"].to_numpy(), amounts["expenditure"].to_numpy()
+        ),
+        [account("pay_as_you_go_result"), account("expenditure")],
+        rule="pay_as_you_go_share",
+        accounts=True,
+    )
+    for column in OBSERVED_POPULATION:
+        part = population(column)
+        quantities[column] = _observed_entry(part["values"], [part])
+    aged, working = population("population_65_plus"), population("population_20_64")
+    quantities["old_age_dependency_ratio"] = _observed_entry(
+        indicators.old_age_dependency_ratio(
+            pd.Series(aged["values"]).to_numpy(), pd.Series(working["values"]).to_numpy()
+        ),
+        [aged, working],
+        rule="old_age_dependency_ratio",
+    )
+    minimum = _part(pension, "minimum_pension", years)
+    quantities["minimum_pension"] = _observed_entry(minimum["values"], [minimum])
+    return {"years": years, "accounting": accounting, "quantities": quantities}
+
+
+def back_calculation() -> dict[str, Any]:
+    """The back-calculation of the model for the years before the projection (decision V-2.1).
+
+    The same core runs from the first year of the operating accounts with the observed
+    population and the law of each year; its first year holds the start values, the years after
+    it are computed. The website shows it next to the official values.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``years``, ``file`` (the scenario file of the run), ``decisions`` and ``yearly``: the
+        columns of :data:`BACK_CALCULATION_COLUMNS`, one value per year, unrounded.
+    """
+    # Imported here: only the build of the website runs the back-calculation, not the browser.
+    from ahv_model.back_calculation import BACK_CALCULATION_FILE, back_calculation_inputs
+
+    yearly = run(back_calculation_inputs(), "actual").yearly
+    return {
+        "years": [int(year) for year in yearly.index],
+        "file": BACK_CALCULATION_FILE.relative_to(paths.REPO_ROOT).as_posix(),
+        "decisions": list(BACK_CALCULATION_DECISIONS),
+        "yearly": {
+            column: [_number(value) for value in yearly[column]]
+            for column in BACK_CALCULATION_COLUMNS
+        },
+    }
+
+
+def _published(parts: list[dict[str, Any]], decisions: list[str]) -> dict[str, Any]:
+    """A value of the BSV as published: one item of its tables."""
+    return {"values": parts[0]["values"], "parts": parts, "rule": None, "decisions": decisions}
+
+
+def _indicator(rule: str, parts: list[dict[str, Any]], decisions: list[str]) -> dict[str, Any]:
+    """An indicator computed from two published items with the function of the model."""
+    function = {
+        "fund_ratio": indicators.fund_ratio,
+        "pay_as_you_go_share": indicators.pay_as_you_go_share,
+    }[rule]
+    values = function(*(pd.Series(part["values"]).to_numpy() for part in parts))
+    return {
+        "values": [float(value) for value in values],
+        "parts": parts,
+        "rule": rule,
+        "decisions": [INDICATOR_DECISION, *decisions],
+    }
+
+
+def _bsv_scenario(lines: pd.DataFrame, scenario: str, years: list[int]) -> dict[str, Any]:
+    """The columns of the model in one scenario of the current financial perspectives."""
+    decisions = [BSV_DECISION, BSV_REFERENCE_DECISION]
+    of_scenario = lines[lines["scenario"] == scenario]
+
+    def part(quantity: str, basis: str) -> dict[str, Any]:
+        return _part(of_scenario[of_scenario["price_basis"] == basis], quantity, years)
+
+    columns: dict[str, Any] = {}
+    for column, quantity in BSV_AMOUNTS.items():
+        columns[column] = _published([part(quantity, BSV_CURRENT_PRICES)], decisions)
+        columns[f"{column}_2025_prices"] = _published([part(quantity, BSV_PRICE_BASIS)], decisions)
+    columns["fund_ratio"] = _published([part("fund_ratio", BSV_CURRENT_PRICES)], decisions)
+    columns["pay_as_you_go_share"] = _indicator(
+        "pay_as_you_go_share",
+        [part("pay_as_you_go_result", BSV_CURRENT_PRICES), part("expenditure", BSV_CURRENT_PRICES)],
+        decisions,
+    )
+    return columns
+
+
+def _bsv_vintage(lines: pd.DataFrame) -> dict[str, Any]:
+    """The columns of the model in one earlier version, at current prices."""
+    decisions = [BSV_VINTAGES_DECISION]
+    years = sorted({int(year) for year in lines["year"]})
+
+    def part(quantity: str) -> dict[str, Any]:
+        return _part(lines, quantity, years)
+
+    columns = {name: _published([part(name)], decisions) for name in FINANCE_TOLERANCES}
+    columns["fund_ratio"] = _indicator("fund_ratio", [part("fund"), part("expenditure")], decisions)
+    columns["pay_as_you_go_share"] = _indicator(
+        "pay_as_you_go_share", [part("pay_as_you_go_result"), part("expenditure")], decisions
+    )
+    return {"years": years, "quantities": columns}
+
+
+def bsv_projections() -> dict[str, Any]:
+    """The financial perspectives of the BSV as published, for the charts.
+
+    **Current perspectives** (current law, reference scenario, see :data:`BSV_SCENARIOS`;
+    ``ahv_model.validation.bsv_table``): the amounts the model compares with them
+    (:data:`BSV_AMOUNTS`), at current prices under the name of the column
+    and at constant prices of 2025 under ``<column>_2025_prices``, as the BSV publishes both;
+    the fund in percent of the expenditure as the BSV publishes it (whole percent); and the
+    pay-as-you-go result in percent of the expenditure, computed from two published values with
+    the function of the model. Nothing is converted between price bases.
+
+    **Earlier perspectives**: the versions that the BSV published at current prices, so that
+    they stand next to the observed values without a conversion. Versions that the reference
+    files hold only at constant prices of an earlier year are named in ``not_comparable`` and
+    not shown.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``years`` and ``scenarios`` (scenario -> column of the model -> ``values``, ``parts``,
+        ``rule``, ``decisions`` as in :func:`observed`) of the current perspectives, ``earlier``
+        (version -> ``years`` and ``quantities``) and ``not_comparable`` (the other versions).
+    """
+    # Imported here: only the build of the website reads the earlier versions, not the browser.
+    from ahv_model import hindcast
+
+    current = bsv_reference()
+    current = current[current["variant"] == BSV_CURRENT_VARIANT]
+    years = [int(year) for year in bsv_table("expenditure", BASE, BSV_CURRENT_PRICES).index]
+    vintages = hindcast.bsv_reference()
+    amounts = vintages[vintages["quantity"].isin(FINANCE_TOLERANCES)]
+    amounts = amounts[amounts["scenario"] == BASE]
+    at_current_prices = amounts[amounts["price_basis"] == BSV_CURRENT_PRICES]
+    shown = sorted(set(at_current_prices["vintage"]))
+    return {
+        "years": years,
+        "scenarios": {name: _bsv_scenario(current, name, years) for name in BSV_SCENARIOS},
+        "earlier": {
+            vintage: _bsv_vintage(at_current_prices[at_current_prices["vintage"] == vintage])
+            for vintage in shown
+        },
+        "not_comparable": sorted(set(amounts["vintage"]) - set(shown)),
+    }
+
+
+def site_data(runs: list[SiteRun] | None = None) -> dict[str, Any]:
+    """Everything the website shows, as one structure for JSON.
+
+    Parameters
+    ----------
+    runs : list[SiteRun] | None
+        The runs of :func:`site_runs`, if they are computed already.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``model`` (years, the fixed notes of the model for charts), ``quantities`` (the columns with
+        unit, decisions and parameters), ``runs`` (numbers per run), ``observed`` and
+        ``back_calculation`` (the years before the projection), ``bsv`` (the financial
+        perspectives of the BSV as published), ``parameters``, ``tables``,
+        ``sources``, ``decisions`` and ``parts`` (the model parts of the catalog).
+    """
+    data = inputs()
+    resolved = {name: resolve(data.parameter_set, name, data.tables) for name in OFFICIAL}
+    years = [int(year) for year in resolved[BASE].years]
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "model": {
+            "title": data.parameter_set.title,
+            "years": years,
+            "base_year": years[0],
+            "last_year": years[-1],
+            "official": list(OFFICIAL),
+            "last_year_of_bsv_comparison": last_year_of_bsv_comparison(),
+            "note_after_bsv_short": short_note_after_bsv_comparison(),
+            "note_after_bsv_long": note_after_bsv_comparison(resolved[BASE]).splitlines(),
+            "note_credits": text("credits_note"),
+            "slider_decision": SLIDER_DECISION,
+        },
+        "quantities": {
+            q.column: {
+                "unit": q.unit,
+                "decisions": list(q.decisions),
+                "parameters": list(q.parameters),
+            }
+            for q in QUANTITIES
+        },
+        "runs": {site_run.id: run_entry(site_run) for site_run in runs or site_runs()},
+        "observed": observed(),
+        "back_calculation": back_calculation(),
+        "bsv": bsv_projections(),
+        "parameters": {
+            parameter.id: parameter_entry(parameter, data.parameter_set, resolved)
+            for parameter in data.parameter_set.parameters.values()
+        },
+        "tables": {
+            table_id: table_entry(table) for table_id, table in data.parameter_set.tables.items()
+        },
+        "sources": {
+            source.id: source_entry(source, data.sources)
+            for source in data.sources.sources.values()
+            if source.kind != SourceKind.DECISION and not source.example
+        },
+        "decisions": catalog_entries(),
+        "parts": dict(PARTS),
+    }
+
+
+# --------------------------------------------------------------------------------------
+# Sliders
+# --------------------------------------------------------------------------------------
+
+
+class SliderError(ValueError):
+    """Slider values that the model does not accept.
+
+    Attributes
+    ----------
+    problems : list[dict[str, Any]]
+        One entry per problem with a ``code`` (``bad_request``, ``unknown_scenario``,
+        ``unknown_parameter``, ``no_slider``, ``not_a_number``, ``outside_range``) and the
+        values the website needs to say it in words.
+    """
+
+    def __init__(self, problems: list[dict[str, Any]]) -> None:
+        super().__init__(json.dumps(problems, ensure_ascii=False))
+        self.problems = problems
+
+
+def _is_number(value: object) -> bool:
+    """True for a finite number (not a truth value, not a text)."""
+    return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def slider_problems(
+    parameter_set: ParameterSet, based_on: str, values: Mapping[str, float]
+) -> list[dict[str, Any]]:
+    """What is wrong with slider values (rules of catalog decision Q-2.10), empty if nothing.
+
+    A slider exists only for a parameter with a slider range, and its value lies inside the
+    range. A parameter without a range describes the law of the base year and is fixed.
+    """
+    problems: list[dict[str, Any]] = []
+    if based_on not in OFFICIAL:
+        problems.append({"code": "unknown_scenario", "scenario": based_on})
+    for parameter_id, value in values.items():
+        if parameter_id not in parameter_set.parameters:
+            problems.append({"code": "unknown_parameter", "parameter": parameter_id})
+            continue
+        slider = parameter_set[parameter_id].slider
+        if slider is None:
+            problems.append({"code": "no_slider", "parameter": parameter_id})
+        elif not _is_number(value):
+            problems.append({"code": "not_a_number", "parameter": parameter_id})
+        elif not slider.contains(value):
+            problems.append(
+                {
+                    "code": "outside_range",
+                    "parameter": parameter_id,
+                    "value": float(value),
+                    "min": float(slider.min),
+                    "max": float(slider.max),
+                }
+            )
+    return problems
+
+
+def slider_scenario(
+    parameter_set: ParameterSet, based_on: str, values: Mapping[str, float]
+) -> Scenario | None:
+    """The slider values as a parameter set that deviates from an official scenario.
+
+    One value per parameter, as in a scenario file: on a parameter with a time path it applies
+    from the year after the base year (catalog decision Q-2.10, point 5). A value that replaces an
+    official one is an assumption of the person who set the slider, so the parameter is official
+    in no year of this run.
+
+    Returns
+    -------
+    Scenario | None
+        The scenario, or ``None`` without any value (the official scenario itself).
+
+    Raises
+    ------
+    SliderError
+        With every problem of :func:`slider_problems`.
+    """
+    problems = slider_problems(parameter_set, based_on, values)
+    if problems:
+        raise SliderError(problems)
+    if not values:
+        return None
+    cited = [SourceRef(id=source_id(SLIDER_DECISION), at=SLIDER_DECISION)]
+    overrides = {
+        parameter_id: Override(
+            value=float(value),
+            kind=(
+                ParameterKind.ASSUMPTION.value
+                if parameter_set[parameter_id].kind == ParameterKind.OFFICIAL
+                else None
+            ),
+            sources=cited,
+            rationale=SLIDER_SCENARIO_ID,
+        )
+        for parameter_id, value in values.items()
+    }
+    return Scenario(
+        schema_version=1,
+        id=SLIDER_SCENARIO_ID,
+        label=SLIDER_SCENARIO_ID,
+        description=SLIDER_SCENARIO_ID,
+        based_on=based_on,  # pyright: ignore[reportArgumentType]  # checked by slider_problems
+        overrides=overrides,
+    )
+
+
+def continuation_notes(
+    parameter_set: ParameterSet, values: Mapping[str, float]
+) -> list[dict[str, Any]]:
+    """Sliders on an official parameter whose continuation after the horizon is unchanged.
+
+    A scenario file must change both (the deviation would end at the horizon without notice);
+    the website shows this note instead, next to the two sliders.
+    """
+    notes = []
+    for parameter_id in values:
+        parameter = parameter_set[parameter_id]
+        continuation = parameter_set.continuation_of(parameter_id)
+        if (
+            parameter.horizon is not None
+            and continuation is not None
+            and continuation.id not in values
+        ):
+            notes.append(
+                {
+                    "code": "continuation_unchanged",
+                    "parameter": parameter_id,
+                    "horizon": parameter.horizon,
+                    "continuation": continuation.id,
+                }
+            )
+    return notes
+
+
+def calculate(based_on: str, values: Mapping[str, float]) -> dict[str, Any]:
+    """Run the model with slider values and return the numbers of the website.
+
+    Parameters
+    ----------
+    based_on : str
+        ``"base"``, ``"low"`` or ``"high"``: the scenario the sliders start from.
+    values : Mapping[str, float]
+        Parameter ID -> value of its slider. Empty: the official scenario itself.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``based_on``, ``values``, ``yearly`` (:func:`series`), ``landmarks``, ``periods`` and
+        ``notes`` (:func:`continuation_notes`).
+
+    Raises
+    ------
+    SliderError
+        If a value is not a slider of the model or lies outside its range.
+    ValueError, AssertionError
+        If the model stops because the values do not fit together
+        (catalog decision Q-2.11); the message names the problem and, where it can, the
+        parameters.
+    """
+    data = inputs()
+    scenario = slider_scenario(data.parameter_set, based_on, values)
+    resolved = resolve(data.parameter_set, scenario or based_on, data.tables)
+    yearly = run(resolved).yearly
+    return {
+        "based_on": based_on,
+        "values": {parameter_id: float(value) for parameter_id, value in values.items()},
+        "yearly": series(yearly),
+        "landmarks": landmarks(yearly),
+        "periods": periods(yearly),
+        "notes": continuation_notes(data.parameter_set, values),
+    }
+
+
+@cache
+def sliders_without_effect() -> tuple[str, ...]:
+    """The sliders that, moved alone, change no number of the website in the base case.
+
+    Every slider is set once to the lower and once to the upper end of its range while all other
+    values stay those of the base case, and the model runs (:func:`calculate`). A slider is listed
+    if both runs give exactly the numbers of the base case: its value acts only together with
+    another value, or on an intermediate quantity the website does not show. A run the model stops
+    counts as an effect. Nothing is estimated here; the model itself answers.
+    """
+    parameter_set = inputs().parameter_set
+    unchanged = calculate(BASE, {})["yearly"]
+    without_effect = []
+    for parameter in parameter_set.parameters.values():
+        if parameter.slider is None:
+            continue
+        ends = (float(parameter.slider.min), float(parameter.slider.max))
+        if all(_same_numbers(parameter.id, value, unchanged) for value in ends):
+            without_effect.append(parameter.id)
+    return tuple(without_effect)
+
+
+def _same_numbers(parameter_id: str, value: float, unchanged: dict[str, Any]) -> bool:
+    """Whether the base case with one slider on ``value`` gives the numbers of the base case."""
+    try:
+        return calculate(BASE, {parameter_id: value})["yearly"] == unchanged
+    except (ValueError, AssertionError):
+        return False  # the model stops: the value has an effect
+
+
+def calculate_json(request: str) -> str:
+    """:func:`calculate` for the browser: JSON in, JSON out, errors as data.
+
+    Parameters
+    ----------
+    request : str
+        ``{"based_on": "base", "values": {"<parameter_id>": <number>, ...}}``.
+
+    Returns
+    -------
+    str
+        ``{"ok": true, "result": {...}}``, or ``{"ok": false, "problems": [...]}`` for a request
+        that cannot be read and for slider values the model does not accept, or
+        ``{"ok": false, "message": "..."}`` if the model stopped the run (catalog decision Q-2.11);
+        the message is the one of the model.
+    """
+    try:
+        content = json.loads(request)
+    except json.JSONDecodeError:
+        return to_json({"ok": False, "problems": [{"code": "bad_request"}]})
+    try:
+        if not isinstance(content, dict) or not isinstance(content.get("values", {}), dict):
+            raise SliderError([{"code": "bad_request"}])
+        result = calculate(str(content.get("based_on", BASE)), content.get("values", {}))
+    except SliderError as error:
+        return to_json({"ok": False, "problems": error.problems})
+    except (ValueError, AssertionError) as error:
+        return to_json({"ok": False, "message": str(error)})
+    return to_json({"ok": True, "result": result})
+
+
+# --------------------------------------------------------------------------------------
+# Files
+# --------------------------------------------------------------------------------------
+
+
+def to_json(content: Any) -> str:
+    """JSON with unrounded numbers (``repr`` of a float reads back to the same float)."""
+    return json.dumps(content, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+
+
+def write_yearly_tables(folder: Path, runs: list[SiteRun]) -> list[Path]:
+    """Write the whole yearly table of every run as ``lauf-<id>.csv`` and return the paths.
+
+    The tables hold every intermediate quantity (catalog decision G-3.5) with 17 significant
+    digits, so a float reads back to the same float and each number can be recomputed.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    written = []
+    for site_run in runs:
+        table = folder / f"lauf-{site_run.id}.csv"
+        site_run.yearly.to_csv(table, index_label="year", float_format="%.17g", lineterminator="\n")
+        written.append(table)
+    return written
+
+
+def _official_lines(quantities: dict[str, Any], years: list[int]) -> list[dict[str, Any]]:
+    """One line per quantity and year: value, rule, sources and locations of its items."""
+    return [
+        {
+            "quantity": column,
+            "year": year,
+            "value": entry["values"][place],
+            "rule": entry["rule"] or "",
+            "source_id": "; ".join(part["source"] for part in entry["parts"]),
+            "at": "; ".join(f"{part['label']}: {part['at'][place]}" for part in entry["parts"]),
+        }
+        for column, entry in quantities.items()
+        for place, year in enumerate(years)
+    ]
+
+
+def write_bsv_table(folder: Path, bsv: dict[str, Any]) -> Path:
+    """Write the values of :func:`bsv_projections` as ``bsv.csv`` and return the path.
+
+    One line per version (``current`` or the year of an earlier one), scenario, quantity and
+    year, with the rule if the value is computed from two published items, and the sources and
+    locations of these items.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    lines = [
+        {"version": "current", "scenario": scenario, **line}
+        for scenario, quantities in bsv["scenarios"].items()
+        for line in _official_lines(quantities, bsv["years"])
+    ]
+    lines += [
+        {"version": vintage, "scenario": BASE, **line}
+        for vintage, entry in bsv["earlier"].items()
+        for line in _official_lines(entry["quantities"], entry["years"])
+    ]
+    target = folder / "bsv.csv"
+    pd.DataFrame(lines).to_csv(target, index=False, float_format="%.17g", lineterminator="\n")
+    return target
+
+
+def write_past_tables(folder: Path, seen: dict[str, Any], back: dict[str, Any]) -> list[Path]:
+    """Write the official values of the past and the back-calculation as CSV; return the paths.
+
+    * ``beobachtet.csv``: one line per quantity and year of :func:`observed`: the value, the rule
+      if it is computed from official items, and the sources and locations of these items.
+    * ``rueckrechnung.csv``: the columns of :func:`back_calculation`, one line per year.
+
+    Numbers have 17 significant digits, as in the tables of the runs.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    lines = _official_lines(seen["quantities"], seen["years"])
+    observed_file = folder / "beobachtet.csv"
+    pd.DataFrame(lines).to_csv(
+        observed_file, index=False, float_format="%.17g", lineterminator="\n"
+    )
+    back_file = folder / "rueckrechnung.csv"
+    pd.DataFrame(back["yearly"], index=pd.Index(back["years"], name="year")).to_csv(
+        back_file, float_format="%.17g", lineterminator="\n"
+    )
+    return [observed_file, back_file]

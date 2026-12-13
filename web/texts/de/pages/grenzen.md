@@ -1,0 +1,85 @@
+---
+title: Grenzen und Prüfung
+description: Was das Modell OpenAHV nicht kann, wo es Prüfziele verfehlt, welche Annahmen am stärksten wirken und wie es geprüft ist.
+script: seite
+---
+
+# Grenzen und Prüfung
+
+<p class="vorspann">Ein Modell ist nur so gut wie seine Annahmen und seine Prüfung. Diese Seite sagt in einfachen Worten, wie OpenAHV geprüft ist, wo es seine Ziele verfehlt und was es nicht kann.</p>
+
+<h2 id="pruefung">Stand der Prüfung</h2>
+
+<div class="hinweis wichtig">
+<p><strong>Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.</strong> OpenAHV ist mit der KI Claude gebaut. Alle Prüfungen am heutigen Stand stammen von anderen KI-Modellen, von Tests und von Nachrechnungen. Fachleute für die AHV, für Demografie oder für Finanzperspektiven haben das Modell noch nicht geprüft.</p>
+</div>
+
+Was am heutigen Stand geprüft ist ([[d G-4.8]]):
+
+- **Tests.** Jede Formel hat Tests mit Beispielen, die von Hand gerechnet sind. Jeder Lauf prüft zudem seine Buchhaltung: Der Fonds verändert sich genau um Einnahmen minus Ausgaben plus Anlageergebnis, die Bevölkerung um Geburten, Todesfälle und Wanderung, und kein Bestand wird negativ.
+- **Quellen.** Jeder amtliche Wert nennt seine Quelle mit Fundstelle, jede Annahme ihren Entscheid, und jede Originaldatei ist mit einer Prüfsumme gesichert ([[d Q-1.5]], [[d Q-1.7]]).
+- **Abgleich mit dem BFS.** Die Bevölkerung des Modells wird mit den drei Szenarien des BFS bis [[h total_fertility_rate]] verglichen, mit vorab festgelegten Schwellen ([[d A-4.1]]).
+- **Abgleich mit dem BSV.** Einnahmen, Ausgaben, Umlageergebnis und Fonds werden mit den Finanzperspektiven des BSV bis [[j last_year_of_bsv_comparison]] verglichen ([[d D-4.1]]). Beim Fonds, beim Umlageergebnis und bei den Beiträgen verfehlt das Modell die Schwelle in einem Teil der Jahre; siehe unten.
+- **Rückrechnung.** Das Modell rechnet die Jahre 2016 bis [[j base_year]] mit den beobachteten Eingaben nach und vergleicht mit den Betriebsrechnungen der AHV ([[d V-2.1]]). Die Abbildung des Umlageergebnisses zeigt die Rückrechnung neben den beobachteten Werten: <a href="index.html#von=[[j first_observed_year]]&amp;bis=[[j base_year]]&amp;rueck=1&amp;bild=umlage">Rückrechnung und beobachtete Werte, [[j first_observed_year]] bis [[j base_year]]</a>.
+- **Prüfung an der Vergangenheit.** Das Modell rechnet Prognosen so, als wäre es früher gebaut worden, nur mit dem damaligen Wissen, und vergleicht sie mit dem, was eingetreten ist ([[d V-3.1]]).
+- **Wie weit zurück.** Welche amtlichen Daten das Modell braucht und seit wann es sie gibt, steht auf der Seite [Daten und seit wann es sie gibt](daten.html). Die Prüfung beginnt 2015; die Rückrechnung ginge auch früher ([[d V-1.5]]).
+- **Nachrechnung ohne Code.** Das Stichjahr 2030 wurde nur mit Methodenbericht, Parametern und Daten von Hand nachgerechnet; eine Vorlage, mit der Fachleute ein Stichjahr selbst nachrechnen können, folgt ([[d G-3.5]]).
+- **Prüfung durch andere KI-Modelle.** Geprüft wird nie mit demselben KI-Modell, das gebaut hat ([[d G-4.2]]).
+
+Was fehlt: die Prüfung durch Fachleute. Das Modell ist dafür gebaut, dass sie möglich ist: Jede Zahl führt zu ihrer Quelle, jede Annahme zu ihrem Entscheid, und jede Rechnung lässt sich wiederholen.
+@offen <a href="[[u contact_url]]" rel="noopener">Hinweise und Einwände über GitHub</a> sind willkommen.
+@zu Hinweise und Einwände über GitHub, sobald das Repo öffentlich ist, sind willkommen.
+
+<h2 id="bsv">Abweichung vom BSV</h2>
+
+Die amtlichen Finanzperspektiven der AHV rechnet das Bundesamt für Sozialversicherungen (BSV), bis [[j last_year_of_bsv_comparison]]. OpenAHV baut diese Rechnung mit den veröffentlichten Annahmen nach. Einnahmen und Ausgaben liegen in fast jedem Jahr innerhalb der vorab festgelegten Schwelle. Das Umlageergebnis und die Beiträge halten ihre Schwelle in einem Teil der Jahre nicht. Beim Fonds summieren sich die kleinen Unterschiede über die Jahre, und er hält die Schwelle in den meisten Jahren nicht ([[d D-4.1]]).
+
+In einfachen Worten: OpenAHV rechnet für [[j last_year_of_bsv_comparison]] einen höheren Fonds als das BSV. Die Lücke entsteht nicht in einem einzelnen Jahr: Kleine Unterschiede bei Beiträgen und Ausgaben kommen Jahr für Jahr dazu, und auf dem Unterschied läuft der Zins.
+
+Beide Linien sehen Sie nebeneinander in der Abbildung des Fonds: <a href="index.html#von=[[j base_year]]&amp;bis=[[j last_year_of_bsv_comparison]]&amp;bsv=1&amp;bild=fonds">Fonds des Modells und Finanzperspektiven des BSV, [[j base_year]] bis [[j last_year_of_bsv_comparison]]</a>.
+
+Der Hinweis des Modells dazu im Wortlaut, mit der Lücke und ihren Ursachen aus dem Lauf:
+
+> [[x note_after_bsv_long]]
+
+Das Modell gilt trotzdem als abgenommen, mit offen ausgewiesener Abweichung: Die Schwellen bleiben, wie sie vorab festgelegt wurden, und der Basisfall wird nicht an die Ergebnisse des BSV angepasst ([[d D-4.6]], [[d D-4.3]]). Darum trägt jede Auswertung mit Werten nach [[j last_year_of_bsv_comparison]] einen festen Hinweis ([[d D-4.7]]). Für die Jahre bis [[j last_year_of_bsv_comparison]] sind die Zahlen des BSV die amtlichen.
+
+## Was das Modell zeigt und was nicht
+
+- **Eine Rechnung, keine Vorhersage.** OpenAHV rechnet Jahr für Jahr von [[j base_year]] bis [[j last_year]], wie sich Einnahmen, Ausgaben und Fonds entwickeln, wenn das heutige Gesetz gilt. Das ist eine Projektion: Sie zeigt, was wäre, wenn die Annahmen stimmen. Je weiter in der Zukunft, desto unsicherer ist jede Zahl.
+- **Geltende Ordnung ohne Reformen.** Das Ergebnis zeigt die geltende Ordnung ohne Reformen und ohne Reaktion der Politik. Ein Fonds, der stark wächst oder tief ins Minus fällt, wäre politisch kaum stabil; die Politik würde vorher handeln. Reformen sollen später als eigene, schaltbare Module dazukommen ([[d L-1.4]], [[d L-1.2]]).
+- **Keine Rückwirkungen.** Ändert sich zum Beispiel ein Beitragssatz, nimmt das Modell nicht an, dass sich darum auch die Wirtschaft oder die Zuwanderung ändert ([[d L-1.4]]).
+- **Durchschnittsrenten statt einzelner Personen.** Das Modell rechnet mit Durchschnittsrenten je Jahrgang und Geschlecht, nicht mit der Rentenformel für einzelne Personen; dafür bräuchte es die Beitragsgeschichte jeder Person, und diese Daten sind nicht öffentlich. Wer die Zuwanderung stark verändert, überschätzt darum die späteren Renten der zusätzlich Zugewanderten ([[d C-3.2]]).
+
+## Wo das Modell Prüfziele verfehlt
+
+- **Fonds, Umlageergebnis und Beiträge gegenüber dem BSV.** Siehe oben ([[d D-4.1]], [[d D-4.6]]).
+- **Prüfung an der Vergangenheit.** Von den drei vorab festgelegten Schwellen ist eine erfüllt (Einnahmen) und sind zwei verfehlt: jene für die Ausgaben und, bei Prognosen über fünf Jahre, jene für den Vergleich mit den damaligen Prognosen des BSV: Der Fehler des Modells darf im Mittel nur wenig grösser sein als jener des BSV. Die Schwellen wurden nicht angepasst ([[d V-3.11]], [[d V-3.12]]). Die Ausgaben hätte das Modell nach mehreren Jahren meist zu hoch geschätzt, vor allem weil die damaligen Bevölkerungsszenarien mehr Menschen im Rentenalter erwarteten, als es heute gibt ([[d V-3.4]]).
+- **Einnahmen der Rückrechnung.** In der Rückrechnung mit beobachteten Eingaben treffen die Ausgaben die Betriebsrechnungen in jedem Jahr innerhalb der Schwelle. Die Einnahmen ohne Kapitalertrag liegen in mehreren Jahren darunter, weil das AHV-pflichtige Einkommen in einem Jahr deutlich stärker wuchs, als das Modell es rechnet ([[d V-2.3]]).
+
+Die Zahlen dazu stehen in den genannten Entscheiden und im Kapitel <a href="[[u validation_url]]" rel="noopener">«Validierung»</a> des Methodenberichts.
+
+## Annahmen, die am stärksten wirken
+
+- **Lebenserwartung.** Nach der Sensitivität des heutigen Stands wirkt auf den Fonds am Ende des Zeitraums die Lebenserwartung der Szenarien «BFS tief» und «BFS hoch» am stärksten. Sie ist eine amtliche Annahme, keine des Projekts ([[d L-3.2]]). Auch im Basisfall steigt die Lebenserwartung nach 2075 weiter ([[d A-3.6]]). Steigt sie schneller, so wie in den Projektionen von UNO und Eurostat, liegt der Fonds [[j last_year]] bei [[q fund_ratio lebenserwartung_uno_eurostat 2130]] der Ausgaben eines Jahres statt bei [[q fund_ratio base 2130]] ([[d L-2.4]]).
+- **Strukturfaktor nach [[h structural_factor_men]].** Der Strukturfaktor beschreibt, dass die Einkommen je Vollzeitstelle schneller steigen als der Lohnindex. Das BSV nennt ihn bis [[h structural_factor_men]]; danach hält ihn das Modell fest. Unter den Annahmen des Projekts wirkt er nach der Sensitivität des heutigen Stands am stärksten: Läuft er bis 2070 aus, liegt der Fonds [[j last_year]] bei [[q fund_ratio strukturfaktor_auslaufen_2070 2130]] statt bei [[q fund_ratio base 2130]] ([[d B-1.4]], [[d L-3.2]]).
+- **Annahmen nach den amtlichen Horizonten.** Das BSV rechnet bis [[h inflation]], das BFS bis [[h total_fertility_rate]]. Danach bleiben Geburtenziffer, Wanderung, Reallohn, Teuerung und Rendite auf ihrem letzten amtlichen Wert; das sind Annahmen des Projekts, die das Ergebnis über Jahrzehnte prägen. Die Sterblichkeit sinkt weiter ([[d L-1.5]], [[d A-3.6]]).
+- **Geburten.** Bleibt die Geburtenziffer auf dem Stand von [[j base_year]], statt wie im Referenzszenario zu steigen, liegt der Fonds 2070 bei [[q fund_ratio geburtenrate_alternativ_basis 2070]] statt bei [[q fund_ratio base 2070]] ([[d L-2.2]]).
+
+Alle diese Läufe stehen mit ihren Annahmen unter [Szenarien](szenarien.html); eigene Werte setzen Sie im [Rechner](rechner.html).
+
+## Vereinfachungen und offene Punkte
+
+- **Erziehungs- und Betreuungsgutschriften.** Sie sind im Rentenniveau von [[j base_year]] enthalten, mit dem das Modell startet. Das Modell rechnet sie nicht eigens; es nimmt an, dass künftige Jahrgänge sie im gleichen Mass erhalten wie die heutigen Rentnerinnen und Rentner. Wie stark sie die Renten erhöhen, weist der Bund nicht aus ([[d C-3.4]]).
+- **Ohne Einkommensverteilung und ohne Staatsangehörigkeit.** Im Modell verdienen alle Vollzeitstellen eines Geschlechts gleich viel, und es rechnet die Bevölkerung nicht nach Staatsangehörigkeit, wie es das BFS tut. Für Regler weit weg von den drei Szenarien des BFS ist der Fehler dadurch grösser und nicht gemessen ([[d B-4.4]], [[d A-1.2]]).
+- **Schuld der IV.** Die Invalidenversicherung schuldet der AHV Geld. Diese Schuld bleibt im Basisfall nominal fest, und das Modell rechnet keinen eigenen Zins darauf ([[d D-2.2]]).
+- **Negativer Fonds.** Das Gesetz sieht keinen negativen Fonds vor: Er soll in der Regel nicht unter die Ausgaben eines Jahres sinken (Art. 107 Abs. 3 AHVG). Das Modell rechnet trotzdem weiter und behandelt einen negativen Stand als Schuld, damit die Lücke der geltenden Ordnung sichtbar bleibt. Welcher Zins auf dieser Schuld gilt, ist offen; das Modell nimmt denselben wie auf dem Vermögen ([[d D-2.5]]).
+- **Mehrwertsteuer nach 2035.** Die Bundesverfassung befristet die Befugnis des Bundes, die Mehrwertsteuer zu erheben, bis Ende 2035. Das Modell nimmt an, dass sie verlängert wird, wie das BSV in seinen Tabellen. Fällt die Mehrwertsteuer für die AHV ab 2036 weg, liegt der Fonds 2040 bei [[q fund_ratio alternative_ohne_mwst_ab_2036 2040]] statt bei [[q fund_ratio base 2040]] der Ausgaben eines Jahres ([[d D-1.4]]).
+- **Hinterlassene im Ausland.** Das Alter der Rentenbeziehenden im Ausland ist nicht veröffentlicht. Die Witwen- und Witwerrenten im Ausland folgen darum der Zahl der Altersrenten im Ausland. Im Basisfall wirkt das nicht; mit einem Regler, der das Referenzalter erhöht, sinken diese Renten, obwohl das Gesetz sie nicht an dieses Alter knüpft ([[d C-2.4]]).
+- **Reformen.** Ausgearbeitete Reformen mit Übergangsfristen sind noch nicht im Modell. Die Regler unter «Gesetz» im Rechner ändern einen Wert ab [[j first_projection_year]] und zeigen die Grössenordnung, nicht eine Vorlage.
+
+## Mehr dazu
+
+- Kapitel <a href="[[u limits_url]]" rel="noopener">«Grenzen»</a> und <a href="[[u disputes_url]]" rel="noopener">«Unklarheiten und Streitpunkte»</a> des Methodenberichts im Repo: jede Annahme mit Wert, Alternative und Wirkung, jeder Streitpunkt mit seinem Entscheid ([[d L-3.4]]).
+- Register [Geprüft und bewusst so belassen](entscheide/gepruefte-punkte.html): was Prüfungen gemeldet haben und warum es so geblieben ist.
+- Der [Entscheidkatalog](entscheide/index.html) mit allen [[n decisions]] Entscheiden.

@@ -63,6 +63,8 @@ nennt nur Schlüssel, und ein fehlender Schlüssel ist ein Fehler.
 2. Die Bezeichnungen der Parameter bleiben im Feld `label` von `parameters/base.yaml`.
 3. Eine weitere Sprache ist eine weitere Datei mit denselben Schlüsseln.
 4. Übersetzt die KI (Claude), prüft eine Person, deren Sprache es ist.
+5. Die Webseite hat nach derselben Regel einen eigenen Katalog je Sprache (`web/texts/de/ui.yaml`) und ihre
+   Seitentexte als Dateien daneben (`web/texts/de/pages/`); eine weitere Sprache ist dort ein weiterer Ordner.
 
 **Begründung:** Ein Text, der im Code steht, lässt sich nur übersetzen, wenn man den Code ändert, und niemand findet
 alle Stellen sicher. Ein Katalog mit einem Schlüssel je Text trennt die Darstellung von der Sprache: Die Grafik fragt
@@ -74,6 +76,14 @@ der Parameter stehen dagegen beim Parameter, weil sie zum Parameter gehören: We
 Bezeichnung, Einheit, Quelle und Begründung zusammen. Eine Übersetzung durch die KI ist schnell und einheitlich; die
 Prüfung durch eine Person mit der Zielsprache stellt sicher, dass die Fachbegriffe den amtlichen Begriffen dieser
 Sprache entsprechen.
+
+Die Webseite führt ihre Texte im eigenen Ordner. So bleibt sie in sich geschlossen, und der Katalog des Modells trägt
+keine Texte, die nur die Oberfläche der Seite braucht. Die Regel ist dieselbe: Skripte und Seitengerüst nennen nur
+Schlüssel, und ein fehlender Schlüssel bricht ab. Zahlen und Titel von Entscheiden stehen in den Seitentexten als
+Zeichen wie `[[q fund_ratio base 2040]]`, die der Bau der Seite aus dem Export des Modells füllt
+([Entscheid G-3.6 (Webseite)](G-3-technik-und-aufbau.md#g-3-6)); wer übersetzt, tippt darum keine Zahl ab. Die festen
+Hinweise des Modells, etwa jener zu Ergebnissen nach 2040, übernimmt die Seite im Wortlaut aus dem Katalog des
+Modells.
 
 **Quellen:** keine amtliche Quelle; Grundlage ist der Entscheid zu den Sprachen
 ([Entscheid G-2.1 (Sprachen)](G-2-sprachen-und-texte.md#g-2-1)).
@@ -89,13 +99,15 @@ Sprache entsprechen.
 **Wirkung:** keine auf die Kernzahlen.
 
 **Im Modell:** `src/ahv_model/texts/__init__.py` (Funktionen `text` und `catalogue`, Sprache `LANGUAGE`, Fehler
-`TextError`); Katalog `src/ahv_model/texts/de.yaml`.
+`TextError`); Katalog `src/ahv_model/texts/de.yaml`. Webseite: Katalog `web/texts/de/ui.yaml`, Seitentexte
+`web/texts/de/pages/`, Sprache im Feld `language` von `web/site.yaml`.
 
 **Regler:** nein, keine Grösse des Modells.
 
 **Geprüft:** `tests/test_texts.py`: Jeder Schlüssel des Katalogs wird gebraucht, jeder gebrauchte Schlüssel steht im
 Katalog, und die Module der Darstellung (`charts.py`, `slides.py`, `cli.py`, `scenarios.py`, `finance_comparison.py`
-und die Module `docs_*.py`) tragen keinen deutschen Text im Code.
+und die Module `docs_*.py`) tragen keinen deutschen Text im Code. `tests/test_web_site.py` prüft dasselbe für den
+Katalog der Webseite und dass in keiner gebauten Seite ein Zeichen ungefüllt bleibt.
 
 **Festgelegt von:** der KI (Claude).
 

@@ -4,17 +4,19 @@ OpenAHV ist ein offenes Projektionsmodell der AHV-Finanzen von 2025 bis 2130. Ge
 KI-Modellen von Anthropic. Geprüft wurde es von anderen Claude-Modellen: Ein Modell prüft nie, was es selbst gebaut
 hat. Dazu kommen automatische Tests, eine Nachrechnung eines Stichjahres ohne Blick in den Code und der Abgleich mit
 amtlichen Zahlen. **Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.** Diese Seiten zeigen, wie das
-Modell in acht Bauschritten entstanden ist, mit Ziel, Bauauftrag, Quellen, Entscheiden und Prüfung je Schritt. Was die
-Prüfungen im Einzelnen ergaben und wo das Modell seine Ziele verfehlt, steht auf den Seiten
-[Qualitätssicherung](../qualitaetssicherung.md) und [Grenzen und offene Punkte](../grenzen-und-offene-punkte.md).
+Modell in acht Bauschritten und mit der Webseite entstanden ist, mit Ziel, Bauauftrag, Quellen, Entscheiden und
+Prüfung je Schritt. Was die Prüfungen im Einzelnen ergaben und wo das Modell seine Ziele verfehlt, steht auf den
+Seiten [Qualitätssicherung](../qualitaetssicherung.md) und [Grenzen und offene
+Punkte](../grenzen-und-offene-punkte.md).
 
-## Acht grosse Schritte statt vieler kleiner
+## Acht grosse Schritte, dann die Webseite
 
-Die Geschichte dieses Repos zeigt acht Commits, einen je Bauschritt, den wir «Block» nennen. Jeder Commit enthält den
-fertigen Stand seines Blocks, und jeder Stand wurde vor seinem Commit mehrfach geprüft: mit anderen KI-Modellen, mit
-Tests und mit Nachrechnung. Darum zeigt die Geschichte wenige, grosse Schritte statt hunderter kleiner. Die Commits
-tragen ihr echtes Datum; nichts ist zurückdatiert. Jeder Commit läuft für sich, mit grünen Tests und
-`uv run ahv check` ([Entscheid G-1.5 (Inhalt und Geschichte des öffentlichen
+Die Geschichte dieses Repos zeigt neun Commits. Acht davon sind Bauschritte, einer je Schritt, den wir «Block» nennen.
+Jeder dieser Commits enthält den fertigen Stand seines Blocks, und jeder Stand wurde vor seinem Commit mehrfach
+geprüft: mit anderen KI-Modellen, mit Tests und mit Nachrechnung. Darum zeigt die Geschichte wenige, grosse Schritte
+statt hunderter kleiner. Als neunter Commit kommt mit Version 1.0 die Webseite dazu. Die Commits tragen ihr echtes
+Datum; nichts ist zurückdatiert. Jeder Commit läuft für sich, mit grünen Tests und `uv run ahv check` ([Entscheid
+G-1.5 (Inhalt und Geschichte des öffentlichen
 Repos)](../entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-5)).
 
 ## Die Blöcke
@@ -29,6 +31,7 @@ Repos)](../entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-5)).
 | 6 | Modul D Finanzen, Abgleich mit dem BSV, Rückrechnung | Einnahmen und Fonds, der Rechenkern `run()`, Abgleich mit den Finanzperspektiven des BSV, Rückrechnung 2015–2025 | [06-finanzen.md](06-finanzen.md) |
 | 7 | Langfrist, Szenarien, Sensitivität, Grafiken, Berichte | Projektion bis 2130, zusätzliche Parametersätze, Sensitivität, Grafiken, Folien, Kapitel des Methodenberichts | [07-langfrist-und-berichte.md](07-langfrist-und-berichte.md) |
 | 8 | Prüfung an der Vergangenheit und «Unklarheiten und Streitpunkte» | Prognose mit dem Wissen früherer Jahre neben dem BSV, Fehler von 2024, Schluss-PDF mit allen Annahmen und Streitpunkten | [08-pruefung-an-der-vergangenheit.md](08-pruefung-an-der-vergangenheit.md) |
+| 9 | Webseite | statische Seite mit Kernzahlen, Grafiken, Reglern und einem Rechner im Browser; jede Zahl mit Quelle und Entscheid | [09-webseite.md](09-webseite.md) |
 
 Der Rechenkern `run()` (`src/ahv_model/model.py`) kommt erst mit Block 6, weil er die Module A bis D verbindet. Die
 Module A bis C haben vorher ihre Formeltests; ihre Ergebnisse als Ganzes, den Abgleich mit BFS und BSV und die
@@ -72,11 +75,12 @@ Bau)](../entscheidungen/G-4-pruefung-und-freigabe.md#g-4-4)).
 | 6 | Claude Opus 5.5, mit Ultracode | Claude Sonnet 5.5 |
 | 7 | Claude Opus 5.5, mit Ultracode (Stresstest) | Claude Sonnet 5.5 |
 | 8 | Claude Opus 5.5 | Claude Sonnet 5.5 |
+| 9 | Claude Fable 5.2 (Seiten «Methode» mit Claude Opus 5.5, Routine und Tests mit Claude Sonnet) | erster Stand: Claude Opus 5.5 (Zahlen und Technik) und Claude Sonnet 5.5 (Texte); spätere Teile mit Tests |
 
 Die Prüfung mit Claude Sonnet 5.5 setzt mehrere unabhängige Prüfer ein, mit getrennten Prüfpunkten, und einen
 Skeptiker, der jeden gemeldeten Fehler nachprüft. Bei Bauten von Fable prüfte zusätzlich Claude Opus 5.5. Dazu kommen
 das Werkzeug `/code-review` von Anthropic, das den Code auf Fehler durchsieht, und die automatischen Tests des Blocks.
-Den Endstand aller Blöcke hat Claude Opus 5.5 am Schluss durchgesehen und überarbeitet (Code-Review, Docstrings,
+Den Endstand der Blöcke 1 bis 8 hat Claude Opus 5.5 am Schluss durchgesehen und überarbeitet (Code-Review, Docstrings,
 Texte). Bei jedem Entscheid nennt das Feld «Festgelegt von», ob ihn die KI (Claude) oder das Projekt OpenAHV
 festgelegt hat; bei jeder Annahme im Modell nennt das Feld `set_by` dasselbe.
 

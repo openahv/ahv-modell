@@ -63,7 +63,9 @@ CC BY 4.0, und Rohdaten behalten die Bedingungen ihrer Quelle.
 1. `LICENSE` enthält die Lizenz des Codes, `LICENSE-docs` die Lizenz für `docs/`, die Grafiken und `data/processed/`.
 2. Jede Quelle in `data/sources.yaml` nennt ihre Nutzungsbedingungen im Pflichtfeld `license`.
 3. Die aufbereiteten Parameter in `parameters/` stehen unter CC BY 4.0, wie die aufbereiteten Daten.
-4. `LICENSE` und `LICENSE-docs` nennen `parameters/` und die Referenzwerte in `validation/` noch nicht. Die
+4. Die Webseite folgt derselben Teilung: Ihr Code (`web/`, `src/ahv_model/web_export.py`) steht unter der
+   AGPL-3.0-or-later wie der übrige Code, ihre Texte (`web/texts/`) unter CC BY 4.0 wie die Dokumentation.
+5. `LICENSE` und `LICENSE-docs` nennen `parameters/`, `web/` und die Referenzwerte in `validation/` noch nicht. Die
    Dateien nachzuführen und die Lizenz von `validation/` festzulegen, steht auf der Prüfliste vor der Veröffentlichung
    ([Entscheid G-1.6 (Zeitpunkt der Veröffentlichung)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-6), Teilregel 4).
 
@@ -204,11 +206,12 @@ Commits auf. Jede Prüfung eines Pull Requests achtet auf dieselbe Regel.
 **Frage:** Was zeigt das öffentliche Repo, und wie ist seine Geschichte aufgebaut?
 
 **Entscheid:** Das Repo zeigt den geprüften Endstand in acht Commits, je einer pro Bauschritt mit dem fertigen Stand,
-mit echtem Datum und dem Projektkonto mit noreply-Adresse als Autor.
+und einem neunten mit der Webseite, mit echtem Datum und dem Projektkonto mit noreply-Adresse als Autor.
 
 1. Die acht Bauschritte: Fundament; Quellen und Referenzwerte; Demografie; Erwerb und Beiträge; Leistungen; Finanzen,
    Abgleich mit dem BSV und Rückrechnung; Langfrist, Szenarien, Sensitivität, Grafiken und Berichte; Prüfung an der
-   Vergangenheit und Kapitel «Unklarheiten und Streitpunkte». Danach folgt Version 1.0 als Tag.
+   Vergangenheit und Kapitel «Unklarheiten und Streitpunkte». Der neunte Commit bringt die Webseite; danach folgt
+   Version 1.0 als Tag.
 2. Jeder Commit enthält die Dateien seines Bauschritts in der Endfassung und läuft für sich (Tests und `ahv check`
    grün).
 3. Jeder Stand war vor seinem Commit mehrfach geprüft, mit anderen KI-Modellen, Tests und Nachrechnung. Darum zeigt
@@ -237,15 +240,15 @@ noreply-Adresse, damit keine private Adresse in der Geschichte steht
   zu welchem Modul gehören.
 - Commits auf die Zeit des Baus zurückdatieren: wäre eine falsche Angabe.
 
-**Wirkung:** keine auf die Kernzahlen. Der Stand nach dem achten Commit ist inhaltlich gleich wie der geprüfte
+**Wirkung:** keine auf die Kernzahlen. Der Stand nach dem neunten Commit ist inhaltlich gleich wie der geprüfte
 Endstand.
 
-**Im Modell:** kein Parameter. `CHANGELOG.md`; mit der Veröffentlichung kommen die Geschichte aus acht Commits, der
+**Im Modell:** kein Parameter. `CHANGELOG.md`; mit der Veröffentlichung kommen die Geschichte aus neun Commits (acht Bauschritte und die Webseite), der
 Tag der Version 1.0 und die Seiten unter `docs/entstehung/` dazu.
 
 **Regler:** nein, keine Grösse des Modells.
 
-**Geprüft:** Vor der Veröffentlichung muss ein Vergleich zeigen, dass der Stand nach dem achten Commit dieselben
+**Geprüft:** Vor der Veröffentlichung muss ein Vergleich zeigen, dass der Stand nach dem neunten Commit dieselben
 Dateien und für alle Szenarien dieselben Ergebnisse von `run()` hat wie der geprüfte Endstand. Jeder Commit muss die
 Tests und `uv run ahv check` für sich bestehen. Die Autor- und Committer-Adressen prüft die Prüfliste vor der
 Veröffentlichung

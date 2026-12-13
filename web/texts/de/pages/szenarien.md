@@ -1,0 +1,35 @@
+---
+title: Szenarien
+description: Die drei Bevölkerungsszenarien des BFS im Modell OpenAHV und die zusätzlichen Parametersätze, je mit Quelle, Entscheid und Ergebnis.
+script: szenarien
+---
+
+# Szenarien
+
+<p class="vorspann">Niemand kennt die Zukunft. Das Modell rechnet darum nie nur einen Lauf: Es zeigt die drei Bevölkerungsszenarien des Bundesamts für Statistik (BFS) und daneben [[n scenario_files]] zusätzliche Parametersätze, die je eine Annahme anders setzen.</p>
+
+## Die drei Szenarien des BFS
+
+Tief, Basis und Hoch sind die Bevölkerungsszenarien «tief», Referenz und «hoch» des BFS ([[d L-1.1]]). Die Namen beschreiben die Grösse der Bevölkerung, nicht die Lage der AHV: «BFS hoch» heisst mehr Geburten, mehr Zuwanderung und eine höhere Lebenserwartung, nicht «günstig für die AHV». Keines der drei ist eine Vorhersage, und keines ist wahrscheinlicher als die anderen.
+
+Die Wirtschaftsannahmen sind in allen drei Szenarien gleich, ausser dort, wo das BSV je Szenario einen eigenen Wert nennt. Alle drei rechnen mit demselben Recht: jenem, mit dem das BSV seine Finanzperspektiven vom 2.7.2026 gerechnet hat ([[d L-1.2]]). Reformen und Reaktionen der Politik sind nicht enthalten ([[d L-1.4]]).
+
+<div id="szenario-unterschiede"><p>Die Tabelle wird geladen …</p></div>
+
+Die Tabelle zeigt jeden Parameter, dessen Wert sich zwischen den Szenarien unterscheidet, mit dem Wert im letzten Jahr seiner Reihe. Ein Klick auf die Bezeichnung zeigt Quelle und Entscheid.
+
+<div data-abbildung="fonds"></div>
+
+So weit liegen die Szenarien beim Fonds auseinander: 2040 zwischen [[q fund_ratio low 2040]] und [[q fund_ratio high 2040]] der Ausgaben eines Jahres, 2070 zwischen [[q fund_ratio low 2070]] und [[q fund_ratio high 2070]]. Am stärksten wirkt nach der Sensitivität des heutigen Stands die Lebenserwartung ([[d L-3.2]]).
+
+## Zusätzliche Parametersätze
+
+Neben den drei Szenarien liegen im Repo des Modells Dateien, die je eine oder wenige Annahmen anders setzen und sonst einem der drei Szenarien folgen ([[d Q-2.5]]). Sie beantworten Fragen wie «Was, wenn die Geburtenziffer auf dem heutigen Stand bleibt?» oder «Was, wenn die Mehrwertsteuer für die AHV nach 2035 wegfällt?». Jede Abweichung nennt ihre Quelle und ihren Entscheid; welche Wirkung sie hat, rechnet das Modell ([[d L-2.1]]).
+
+Die Parametersätze sind keine Empfehlungen und keine Vorhersagen. Sie zeigen, wie stark das Ergebnis an einer Annahme hängt.
+
+<div id="parametersatz-grafik"></div>
+
+<div id="parametersaetze"><p>Die Parametersätze werden geladen …</p></div>
+
+Nicht hier gezeigt sind die Parametersätze der Rückrechnung 2015 bis 2025 und der Prüfung an der Vergangenheit: Sie rechnen andere Jahre und dienen nur der Prüfung des Modells ([[d V-2.1]], [[d V-3.1]]). Eigene Werte für jede Annahme setzen Sie im [Rechner](rechner.html).

@@ -1,0 +1,1499 @@
+"""Build of the website: every link leads somewhere, nothing comes from another server, the fixed
+sentences are on every page, the numbers in the texts are those of the model, the text catalogue
+has every key the code asks for, and the model bundle is what the browser needs."""
+
+import functools
+import gzip
+import http.client
+import http.server
+import importlib.util
+import itertools
+import json
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+import textwrap
+import threading
+import typing
+import zipfile
+from html import unescape
+from html.parser import HTMLParser
+from pathlib import Path
+from types import ModuleType
+from typing import Any, NamedTuple
+from urllib.parse import unquote
+
+import pandas as pd
+import pytest
+
+from ahv_model import paths, web_export
+from ahv_model.decisions import Decision, load_catalog
+from ahv_model.decisions import anchor as fixed_anchor
+from ahv_model.docs_longterm import lever_variables
+from ahv_model.parameters import ParameterKind, ParameterSet, SetBy
+from ahv_model.scenarios import sensitivity
+from ahv_model.sources import SourceKind
+from ahv_model.yaml_io import read_yaml
+
+WEB_DIR = paths.REPO_ROOT / "web"
+JS_DIR = WEB_DIR / "static" / "js"
+FRAME_FILE = WEB_DIR / "templates" / "frame.html"
+TEXTS_FILE = WEB_DIR / "texts" / "de" / "ui.yaml"
+SLIDERS_FILE = WEB_DIR / "sliders.yaml"
+SITE_FILE = WEB_DIR / "site.yaml"
+PIN_FILE = WEB_DIR / "pyodide.json"
+VENDOR_DIR = WEB_DIR / "vendor" / "pyodide"
+CATALOG_DIR = paths.REPO_ROOT / "docs" / "entscheidungen"
+
+DATA_SENTENCE = (
+    "Alle Daten des Modells stammen aus öffentlichen Quellen offizieller Herausgeber; "
+    "internationale Quellen und Fachliteratur dienen nur zum Vergleich und für Bandbreiten."
+)
+REVIEW_SENTENCE = "Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus."
+NBSP = " "
+
+
+def load_web_module(name: str, file: str) -> ModuleType:
+    """Load a script of ``web/`` (it is not a package) under a name of its own."""
+    spec = importlib.util.spec_from_file_location(name, WEB_DIR / file)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module  # dataclasses look their module up here
+    spec.loader.exec_module(module)
+    return module
+
+
+build = load_web_module("web_build", "build.py")
+serve = load_web_module("web_serve", "serve.py")
+fetch_pyodide = load_web_module("web_fetch_pyodide", "fetch_pyodide.py")
+
+
+# --------------------------------------------------------------------------------------
+# The built site, read the way a browser reads it
+# --------------------------------------------------------------------------------------
+
+
+class Built(NamedTuple):
+    """The folder of one build and what ``build.build`` returned."""
+
+    dist: Path
+    result: dict[str, Any]
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory: pytest.TempPathFactory) -> Built:
+    """The whole site, built once for this module (takes up to a minute)."""
+    dist = tmp_path_factory.mktemp("dist")
+    return Built(dist, build.build(dist))
+
+
+class PageParser(HTMLParser):
+    """What the tests ask of a page: its tags, its ids and the buttons that show a number."""
+
+    def __init__(self, text: str) -> None:
+        super().__init__(convert_charrefs=True)
+        self.text = text
+        self.tags: list[tuple[str, dict[str, str]]] = []
+        self.ids: set[str] = set()
+        self.numbers: list[tuple[str, str]] = []  # (data-woher, text shown in the button)
+        self._open: list[str] | None = None
+        self.feed(text)
+        self.close()
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attributes = {name: value or "" for name, value in attrs}
+        self.tags.append((tag, attributes))
+        if "id" in attributes:
+            self.ids.add(attributes["id"])
+        if (
+            tag == "button"
+            and "zahl" in attributes.get("class", "").split()
+            and "data-woher" in attributes
+        ):
+            self._open = [attributes["data-woher"], ""]
+
+    def handle_data(self, data: str) -> None:
+        if self._open is not None:
+            self._open[1] += data
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "button" and self._open is not None:
+            self.numbers.append((self._open[0], self._open[1]))
+            self._open = None
+
+    def references(self) -> list[tuple[str, str]]:
+        """Every ``href`` and ``src`` as (tag, value)."""
+        return [
+            (tag, attributes[name])
+            for tag, attributes in self.tags
+            for name in ("href", "src")
+            if name in attributes
+        ]
+
+    def meta(self, http_equiv: str) -> list[str]:
+        """The ``content`` of every ``<meta http-equiv=...>`` of the page."""
+        return [
+            attributes.get("content", "")
+            for tag, attributes in self.tags
+            if tag == "meta" and attributes.get("http-equiv", "").lower() == http_equiv.lower()
+        ]
+
+
+def site_files(dist: Path, pattern: str) -> list[Path]:
+    """Files of the site that match the pattern, without the Python runtime (``pyodide/``)."""
+    return sorted(
+        path for path in dist.rglob(pattern) if "pyodide" not in path.relative_to(dist).parts
+    )
+
+
+@pytest.fixture(scope="module")
+def pages(built: Built) -> dict[str, PageParser]:
+    """Every built page, parsed, by its path relative to the site."""
+    return {
+        path.relative_to(built.dist).as_posix(): PageParser(path.read_text(encoding="utf-8"))
+        for path in site_files(built.dist, "*.html")
+    }
+
+
+def read_json(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+# --------------------------------------------------------------------------------------
+# Links and files
+# --------------------------------------------------------------------------------------
+
+SCHEME = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
+SETTING = re.compile(r"[a-z0-9_]+=[^&=]+(?:&[a-z0-9_]+=[^&=]+)*")
+"""A fragment such as ``#reference_age_men=66&s=low`` is no anchor: the calculator reads it as a
+setting of its sliders (``tests/test_web_ux.py`` checks the settings the pages link to)."""
+OUTSIDE = ("http:", "https:", "mailto:")
+
+
+def broken_reference(
+    dist: Path, source: Path, value: str, pages: dict[str, PageParser]
+) -> str | None:
+    """Why an internal reference of the page ``source`` leads nowhere, or ``None``."""
+    target, _, fragment = value.partition("#")
+    target = target.partition("?")[0]
+    path = Path(os.path.normpath(source.parent / unquote(target))) if target else source
+    if not path.is_relative_to(os.path.normpath(dist)):
+        return "leaves the site"
+    if path.is_dir():
+        path = path / "index.html"
+    if not path.is_file():
+        return "no such file"
+    if fragment and not SETTING.fullmatch(unquote(fragment)):
+        parsed = pages.get(path.relative_to(os.path.normpath(dist)).as_posix())
+        if parsed is None:
+            return "anchor in a file that is not a page"
+        if unquote(fragment) not in parsed.ids:
+            return f"no id «{unquote(fragment)}» in the target page"
+    return None
+
+
+PLACEHOLDER_LINKS = {("entscheide/vorlage.html", "index.html#x-name-des-modellteils")}
+"""The template for new decisions links to a heading that stands for the one to be written."""
+
+
+def test_every_internal_link_and_anchor_of_every_page_exists(
+    built: Built, pages: dict[str, PageParser]
+) -> None:
+    problems: list[str] = []
+    internal = outside = 0
+    for name, page in pages.items():
+        for tag, value in page.references():
+            if value.lower().startswith(OUTSIDE):
+                outside += 1  # counted, never fetched
+            elif value.lower().startswith("data:") or (name, value) in PLACEHOLDER_LINKS:
+                continue
+            elif SCHEME.match(value):
+                problems.append(f"{name}: <{tag}> {value}: scheme the site does not use")
+            else:
+                internal += 1
+                reason = broken_reference(built.dist, built.dist / name, value, pages)
+                if reason:
+                    problems.append(f"{name}: <{tag}> {value}: {reason}")
+    assert len(pages) > 30 and internal > 500 and outside > 10, (len(pages), internal, outside)
+    assert not problems, "\n".join(sorted(set(problems)))
+
+
+def test_no_page_has_a_style_attribute_the_content_security_policy_would_block(
+    pages: dict[str, PageParser],
+) -> None:
+    """The frame allows styles from the site's own files only (``style-src 'self'``)."""
+    problems = [
+        f'{name}: <{tag} style="{attributes["style"]}">'
+        for name, page in pages.items()
+        for tag, attributes in page.tags
+        if "style" in attributes
+    ]
+    assert not problems, "\n".join(sorted(set(problems)))
+
+
+def test_the_check_of_links_finds_a_missing_file_and_a_missing_anchor(tmp_path: Path) -> None:
+    (tmp_path / "a.html").write_text('<h1 id="here">a</h1>', encoding="utf-8")
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "index.html").write_text("<p>b</p>", encoding="utf-8")
+    pages = {"a.html": PageParser('<h1 id="here">a</h1>'), "sub/index.html": PageParser("<p>b</p>")}
+    source = tmp_path / "sub" / "index.html"
+
+    def check(value: str) -> str | None:
+        return broken_reference(tmp_path, source, value, pages)
+
+    assert check("../a.html#here") is None
+    assert check("../a.html") is None
+    assert check("#top") is not None  # «top» is no id of this page
+    assert check("") is None
+    assert check("../a.html#gone") == "no id «gone» in the target page"
+    assert check("../b.html") == "no such file"
+    assert check("../../outside.html") == "leaves the site"
+    assert check("./") is None  # a folder is its index.html
+
+
+def test_no_page_refers_into_the_runtime_folder(pages: dict[str, PageParser]) -> None:
+    """The runtime is fetched by a script; in the CI it is not there at all."""
+    for name, page in pages.items():
+        assert not [v for _, v in page.references() if "pyodide/" in v], name
+
+
+# --------------------------------------------------------------------------------------
+# Nothing from foreign servers
+# --------------------------------------------------------------------------------------
+
+FOREIGN = r"""\s*["'`]\s*(?:https?:|wss?:)?//"""
+FOREIGN_CSS = [re.compile(r"@import", re.I), re.compile(r"url\(\s*[\"']?\s*(?:https?:)?//", re.I)]
+FOREIGN_JS = [
+    re.compile(r"\bfetch\(" + FOREIGN),
+    re.compile(r"\bimport\b[^;\n]*\bfrom" + FOREIGN),
+    re.compile(r"\bimport\s*\(?" + FOREIGN),
+    re.compile(r"\bimportScripts\(" + FOREIGN),
+    re.compile(r"\bnew\s+(?:Worker|SharedWorker|EventSource|WebSocket)\(" + FOREIGN),
+    re.compile(r"\bsendBeacon\(" + FOREIGN),
+]
+LOADED_BY = {"script", "img", "iframe", "embed", "source", "video", "audio", "track"}
+LOADING_RELS = {
+    "stylesheet",
+    "icon",
+    "preload",
+    "prefetch",
+    "modulepreload",
+    "preconnect",
+    "dns-prefetch",
+    "manifest",
+    "apple-touch-icon",
+}
+FOREIGN_ADDRESS = re.compile(r"^\s*(?:https?:)?//", re.I)
+
+
+def foreign_loads(page: PageParser) -> list[str]:
+    """What a page loads from outside: scripts, styles, images, frames and the like."""
+    found = []
+    for tag, attributes in page.tags:
+        if tag in LOADED_BY and FOREIGN_ADDRESS.match(attributes.get("src", "")):
+            found.append(f"<{tag} src={attributes['src']}>")
+        rels = set(attributes.get("rel", "").lower().split())
+        if (
+            tag == "link"
+            and rels & LOADING_RELS
+            and FOREIGN_ADDRESS.match(attributes.get("href", ""))
+        ):
+            found.append(f"<link rel={attributes['rel']} href={attributes['href']}>")
+        if FOREIGN_CSS[1].search(attributes.get("style", "")):
+            found.append(f"<{tag} style={attributes['style']}>")
+    return found
+
+
+def test_no_file_of_the_site_is_loaded_from_another_server(
+    built: Built, pages: dict[str, PageParser]
+) -> None:
+    problems = [f"{name}: {load}" for name, page in pages.items() for load in foreign_loads(page)]
+    styles = site_files(built.dist, "*.css")
+    scripts = site_files(built.dist, "*.js")
+    assert styles and len(scripts) >= 8, (styles, scripts)  # the scan has something to scan
+    for files, patterns in ((styles, FOREIGN_CSS), (scripts, FOREIGN_JS)):
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            for pattern in patterns:
+                for match in pattern.finditer(text):
+                    problems.append(f"{path.relative_to(built.dist).as_posix()}: {match.group(0)}")
+    assert not problems, "\n".join(problems)
+
+
+@pytest.mark.parametrize(
+    "html",
+    [
+        '<script src="https://cdn.example/x.js"></script>',
+        '<link rel="stylesheet" href="//cdn.example/x.css">',
+        '<link href="http://example.org/x.svg" rel="icon">',
+        '<link rel="preconnect" href="https://fonts.example">',
+        '<img src="https://example.org/x.png" alt="">',
+        '<iframe src="https://example.org/"></iframe>',
+        '<p style="background: url(https://example.org/x.png)">x</p>',
+    ],
+)
+def test_the_scan_finds_what_a_page_loads_from_outside(html: str) -> None:
+    assert foreign_loads(PageParser(html))
+
+
+def test_the_scan_leaves_ordinary_links_and_own_files_alone() -> None:
+    page = PageParser(
+        '<a href="https://example.org/">x</a><link rel="canonical" href="https://example.org/">'
+        '<script type="module" src="js/start.js"></script><img src="bild/x.svg" alt="">'
+        '<link rel="icon" href="../bild/zeichen.svg">'
+    )
+    assert foreign_loads(page) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        'fetch("https://example.org/a.json")',
+        "fetch('//example.org/a.json')",
+        'import { a } from "https://example.org/a.js";',
+        'import("https://example.org/a.js")',
+        'importScripts("https://example.org/a.js")',
+        'new Worker("https://example.org/w.js")',
+        'new WebSocket("wss://example.org/")',
+    ],
+)
+def test_the_scan_finds_a_script_that_loads_from_outside(text: str) -> None:
+    assert any(pattern.search(text) for pattern in FOREIGN_JS)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "fetch(`${root}daten/${name}.json`)",
+        'fetch("/daten/x.json")',
+        'import { t } from "./kern.js";',
+        'new Worker(new URL("./rechen-worker.js", import.meta.url), { type: "module" })',
+        'const SVG_NS = "http://www.w3.org/2000/svg";',
+    ],
+)
+def test_the_scan_leaves_the_scripts_of_the_site_alone(text: str) -> None:
+    assert not any(pattern.search(text) for pattern in FOREIGN_JS)
+
+
+def test_the_scan_of_styles_finds_an_import_and_a_foreign_url_only() -> None:
+    assert FOREIGN_CSS[0].search("@import url(a.css);")
+    assert FOREIGN_CSS[1].search("background: url('https://example.org/a.png')")
+    assert not FOREIGN_CSS[1].search(
+        'background: url("../bild/a.svg"); mask: url(data:image/svg+xml,x)'
+    )
+
+
+# --------------------------------------------------------------------------------------
+# What every page carries
+# --------------------------------------------------------------------------------------
+
+
+def test_every_page_has_both_fixed_sentences_the_security_policy_and_its_language(
+    pages: dict[str, PageParser],
+) -> None:
+    problems = []
+    for name, page in pages.items():
+        for sentence in (DATA_SENTENCE, REVIEW_SENTENCE):
+            if sentence not in page.text:
+                problems.append(f"{name}: sentence missing: {sentence}")
+        policies = page.meta("Content-Security-Policy")
+        if len(policies) != 1 or "default-src 'self'" not in policies[0]:
+            problems.append(f"{name}: security policy: {policies}")
+        html_tags = [attributes for tag, attributes in page.tags if tag == "html"]
+        if [attributes.get("lang") for attributes in html_tags] != ["de"]:
+            problems.append(f"{name}: lang is not «de»")
+    assert not problems, "\n".join(problems)
+
+
+def test_the_policy_of_the_local_server_is_the_policy_of_the_frame() -> None:
+    frame = FRAME_FILE.read_text(encoding="utf-8")
+    meta = re.search(r'<meta http-equiv="Content-Security-Policy" content="([^"]*)"', frame)
+    assert meta is not None
+    assert meta.group(1) == serve.POLICY
+
+
+def test_no_token_and_no_placeholder_is_left_in_a_page(pages: dict[str, PageParser]) -> None:
+    left = re.compile(r"\[\[[a-z] |\{\{")
+    problems = [
+        f"{name}: {match.group(0)!r} in «{page.text[match.start() - 30 : match.end() + 30]}»"
+        for name, page in pages.items()
+        for match in left.finditer(page.text)
+    ]
+    assert not problems, "\n".join(problems)
+
+
+# --------------------------------------------------------------------------------------
+# Numbers in the texts come from the model
+# --------------------------------------------------------------------------------------
+
+
+def shown(value: float | None, unit: str, texts: dict[str, str]) -> str:
+    """The number as the page writes it: spaces inside a number are non-breaking."""
+    return build.format_quantity(value, unit, texts).replace(" ", NBSP)
+
+
+def test_the_numbers_in_the_texts_are_the_numbers_of_the_model(
+    built: Built, pages: dict[str, PageParser]
+) -> None:
+    folder = built.dist / "daten"
+    laeufe = read_json(folder / "laeufe.json")
+    runs = {**laeufe["runs"], **read_json(folder / "szenariodateien.json")["runs"]}
+    texts = read_json(folder / "texte.json")
+    parameters = read_json(folder / "annahmen.json")["parameters"]
+    base_year = laeufe["model"]["base_year"]
+    problems: list[str] = []
+    counts = {"q": 0, "m": 0, "p": 0}
+    for name, page in pages.items():
+        for woher, text in page.numbers:
+            kind, *rest = woher.split("|")
+            counts[kind] = counts.get(kind, 0) + 1
+            if kind == "q":
+                column, run_id, year = rest[0], rest[1], int(rest[2])
+                value = runs[run_id]["yearly"][column][year - base_year]
+                expected = shown(value, laeufe["quantities"][column]["unit"], texts)
+            elif kind == "m":
+                expected = str(runs[rest[1]]["landmarks"][rest[0]])
+            elif kind == "p":  # the page writes the value of a scenario and a year: not recomputed
+                if rest[0] not in parameters:
+                    problems.append(f"{name}: {woher}: no such parameter")
+                continue
+            else:
+                problems.append(f"{name}: {woher}: unknown kind")
+                continue
+            if text != expected:
+                problems.append(f"{name}: {woher}: «{text}» instead of «{expected}»")
+    assert counts["q"] >= 20 and counts["m"] >= 5 and counts["p"] >= 1, counts
+    assert not problems, "\n".join(problems)
+
+
+def test_the_largest_levers_the_texts_name_are_those_of_the_sensitivity(built: Built) -> None:
+    """The texts name the largest lever and the largest among the own assumptions in words.
+
+    The ranking is computed, not written (decision L-3.2): the names must be those the model
+    derives from its sensitivity for the fund in the last year, as the report does.
+    """
+    last_year = read_json(built.dist / "daten" / "laeufe.json")["model"]["last_year"]
+    levers = lever_variables(sensitivity([last_year]), last_year)
+    assert levers["lever_first"].startswith("Lebenserwartung (BFS tief / hoch)")
+    assert levers["lever_assumption"].startswith("Strukturfaktor nach")
+    folder = TEXTS_FILE.parent / "pages"
+    limits = (folder / "grenzen.md").read_text(encoding="utf-8")
+    scenarios = (folder / "szenarien.md").read_text(encoding="utf-8")
+    claim = "nach der Sensitivität des heutigen Stands"
+    assert limits.lower().count(claim.lower()) == 2 and scenarios.count(claim) == 1
+
+
+def test_the_start_page_shows_the_fund_ratio_of_2040_and_the_first_year_below_zero(
+    built: Built, pages: dict[str, PageParser]
+) -> None:
+    folder = built.dist / "daten"
+    laeufe = read_json(folder / "laeufe.json")
+    texts = read_json(folder / "texte.json")
+    base = laeufe["runs"]["base"]
+    ratio = base["yearly"]["fund_ratio"][2040 - laeufe["model"]["base_year"]]
+    unit = laeufe["quantities"]["fund_ratio"]["unit"]
+    shown_by_key = dict(pages["index.html"].numbers)
+    assert shown_by_key["q|fund_ratio|base|2040"] == shown(ratio, unit, texts)
+    assert shown_by_key["q|fund_ratio|base|2040"].endswith(f"{NBSP}%")
+    year = base["landmarks"]["fund_negative_first"]
+    assert year is not None
+    assert shown_by_key["m|fund_negative_first|base"] == str(year)
+
+
+# --------------------------------------------------------------------------------------
+# Numbers as text: the build and the browser write the same
+# --------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("value", "decimals", "expected"),
+    [
+        (1234.5, 1, "1’234,5"),
+        (-0.04, 1, "0,0"),  # no minus in front of a zero
+        (-3.96, 1, "−4,0"),  # the true minus sign U+2212
+        (0.5, 0, "1"),
+        (2.5, 0, "3"),  # half away from zero, not to even
+        (-0.5, 0, "−1"),
+        (-2.5, 0, "−3"),
+        (9996748, 0, "9’996’748"),
+        (0, 2, "0,00"),
+        (-0.0, 0, "0"),
+        (1000, 0, "1’000"),
+        (999, 0, "999"),
+    ],
+)
+def test_format_number_writes_the_swiss_notation(
+    value: float, decimals: int, expected: str
+) -> None:
+    assert build.format_number(value, decimals) == expected
+
+
+def test_format_quantity_puts_the_number_into_the_text_of_its_unit() -> None:
+    texts = read_yaml(TEXTS_FILE)
+    assert build.format_quantity(35.84, "percent_of_expenditure", texts) == "35,8 %"
+    assert build.format_quantity(30900.0, "chf_million", texts) == "30,9 Mrd. Fr."
+    assert build.format_quantity(None, "chf_million", texts) == texts["zahl.kein_wert"]
+
+
+def test_every_unit_of_a_quantity_has_a_format() -> None:
+    assert {q.unit for q in web_export.QUANTITIES} <= set(build.UNIT_FORMATS)
+
+
+PARITY_SCRIPT = """\
+import { readFileSync } from "node:fs";
+
+const [formatModule, casesFile] = process.argv.slice(2);
+const format = await import(formatModule);
+const cases = JSON.parse(readFileSync(casesFile, "utf8"));
+process.stdout.write(JSON.stringify({
+  numbers: cases.numbers.map(([value, decimals]) => format.formatNumber(value, decimals)),
+  quantities: cases.quantities.map(
+    ([value, unit]) => format.formatQuantity(value, unit, cases.texts)),
+  unitFormats: format.UNIT_FORMATS,
+}));
+"""
+
+
+def number_cases() -> list[tuple[float, int]]:
+    """Values and decimals: the edge cases by hand, the rest from a fixed seed."""
+    # fmt: off
+    edge = [
+        0.5, 1.5, 2.5, 3.5, -0.5, -1.5, -2.5, 0.05, 0.15, 0.25, 0.35, 0.45, -0.05, -0.04,
+        -3.96, -0.0, 0.0, 1.005, 2.675, 999.995, 0.005, 0.015, 1234.5, 9996748, 999999.5,
+        -999999.5, 1e15, -1e15, 123456789.125, -123456789.125, 1e-7, -1e-7, 1 / 3, -2 / 3,
+        99.95, 99.949999, 0.9995, 1000, 999.9999, 12345678.9,
+    ]
+    # fmt: on
+    cases = [(value, decimals) for value in edge for decimals in range(5)]
+    rng = random.Random(20261213)
+    for _ in range(150):
+        magnitude = rng.choice([1e-3, 1e-1, 1, 10, 100, 1e3, 1e5, 1e7, 1e9])
+        cases.append((rng.uniform(-1, 1) * magnitude, rng.randint(0, 4)))
+    for _ in range(100):  # exact halves and quarters: the cases that depend on the rounding rule
+        cases.append((rng.randint(-200000, 200000) / 2 ** rng.randint(0, 5), rng.randint(0, 3)))
+    return cases
+
+
+def test_the_notation_of_the_build_and_of_the_browser_are_the_same(tmp_path: Path) -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    source = (JS_DIR / "format.js").read_text(encoding="utf-8")
+    assert not re.search(r"^import\b", source, re.M), "format.js must stand alone for this test"
+    module = tmp_path / "format.mjs"  # the same text; node reads «.mjs» as a module everywhere
+    module.write_text(source, encoding="utf-8")
+    script = tmp_path / "parity.mjs"
+    script.write_text(PARITY_SCRIPT, encoding="utf-8")
+    texts = read_yaml(TEXTS_FILE)
+    numbers = number_cases()
+    quantities = [
+        (value, unit)
+        for unit in build.UNIT_FORMATS
+        for value in (None, 0, 12.345, -7.5, 0.04321, 1234567.8, -0.0004)
+    ]
+    cases = tmp_path / "cases.json"
+    cases.write_text(
+        json.dumps({"numbers": numbers, "quantities": quantities, "texts": texts}), encoding="utf-8"
+    )
+    done = subprocess.run(
+        [node, str(script), module.as_uri(), str(cases)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    answer = json.loads(done.stdout)
+    assert len(numbers) >= 200
+    different = [
+        (value, decimals, build.format_number(value, decimals), browser)
+        for (value, decimals), browser in zip(numbers, answer["numbers"], strict=True)
+        if build.format_number(value, decimals) != browser
+    ]
+    assert not different, different[:10]
+    different = [
+        (value, unit, build.format_quantity(value, unit, texts), browser)
+        for (value, unit), browser in zip(quantities, answer["quantities"], strict=True)
+        if build.format_quantity(value, unit, texts) != browser
+    ]
+    assert not different, different[:10]
+    assert {unit: list(fmt) for unit, fmt in build.UNIT_FORMATS.items()} == answer["unitFormats"]
+
+
+# --------------------------------------------------------------------------------------
+# The text catalogue
+# --------------------------------------------------------------------------------------
+
+FRAME_VALUES = {"lang", "root", "page", "title", "description", "navigation", "content", "script"}
+RUN_IDS = ["base", "low", "high", "eigen", "beobachtet", "rueckrechnung"]
+RULES = [*web_export.INDICATORS, "investment_result"]
+"""How an observed value is derived from official items (``woher.regel.<rule>``)."""
+PROBLEM_CODES = [
+    "bad_request",
+    "unknown_scenario",
+    "unknown_parameter",
+    "no_slider",
+    "not_a_number",
+    "outside_range",
+]
+LANDMARKS = [
+    "fund_below_one_expenditure_first",
+    "fund_negative_first",
+    "fund_negative_last",
+    "pay_as_you_go_negative_first",
+]
+STATUS_STEPS = ["laufzeit", "pakete", "modell", "prueft", "selbsttest"]
+KINDS = ["official", "assumption", "calibration"]
+SET_BY = ["KI (Claude)", "Projekt OpenAHV"]
+SOURCE_KINDS = ["dataset", "publication", "law"]
+FIGURES = ["fonds", "umlage", "fluesse", "franken"]
+AXES = ["chf_million", "chf_million_2025_prices"]
+DYNAMIC_PREFIXES = {
+    "abb.",
+    "art.",
+    "einheit.",
+    "festgelegt.",
+    "groesse.",
+    "lauf.",
+    "marke.",
+    "nav.",
+    "problem.",
+    "quelle.art.",
+    "rechner.gruppe.",
+    "rechner.status_",
+    "rohwert.",
+    "woher.regel.",
+}
+"""Keys that the code builds from a name (``t(`groesse.${column}`)``); ``required_keys`` lists them."""
+
+
+def required_keys() -> set[str]:
+    """Every key the code builds from a column, a unit, a code, a group or a page of the site."""
+    columns = [q.column for q in web_export.QUANTITIES]
+    units = sorted({q.unit for q in web_export.QUANTITIES})
+    groups = [group["id"] for group in read_yaml(SLIDERS_FILE)["groups"]] + ["alle"]
+    keys = {f"groesse.{column}" for column in columns}
+    keys |= {f"{family}.{unit}" for family in ("einheit", "rohwert") for unit in units}
+    keys |= {f"problem.{code}" for code in PROBLEM_CODES}
+    keys |= {f"marke.{name}" for name in LANDMARKS}
+    keys |= {f"marke.{name}.erklaerung" for name in LANDMARKS}
+    keys |= {f"lauf.{run_id}" for run_id in RUN_IDS}
+    keys |= {f"woher.regel.{rule}" for rule in RULES}
+    keys |= {f"rechner.status_{step}" for step in STATUS_STEPS}
+    keys |= {f"rechner.gruppe.{group}" for group in groups}
+    keys |= {f"rechner.gruppe.{group}.text" for group in groups}
+    keys |= {f"art.{kind}" for kind in KINDS} | {f"art.{kind}.erklaerung" for kind in KINDS}
+    keys |= {f"festgelegt.{who}" for who in SET_BY}
+    keys |= {f"quelle.art.{kind}" for kind in SOURCE_KINDS}
+    keys |= {f"nav.{page}" for page in read_yaml(SITE_FILE)["navigation"]}
+    for figure in FIGURES:
+        keys |= {f"abb.{figure}.{part}" for part in ("titel", "untertitel", "zusammenfassung")}
+    keys |= {f"achse.{axis}" for axis in AXES}
+    return keys
+
+
+BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
+LINE_COMMENT = re.compile(r"(?m)(?<![:\w\"'`/])//.*$")
+KEY_LITERAL = re.compile(r"[\"'`]([a-z]+(?:\.[a-z_0-9]+)+)[\"'`]")
+FILE_NAME = re.compile(r"\.(?:html|js|json|csv|svg|css|mjs|zip|png)$")
+
+
+@pytest.fixture(scope="module")
+def catalogue() -> dict[str, str]:
+    return read_yaml(TEXTS_FILE)
+
+
+@pytest.fixture(scope="module")
+def scripts() -> str:
+    """All scripts of the site, without comments."""
+    text = "\n".join(path.read_text(encoding="utf-8") for path in sorted(JS_DIR.glob("*.js")))
+    return LINE_COMMENT.sub("", BLOCK_COMMENT.sub("", text))
+
+
+@pytest.fixture(scope="module")
+def build_source() -> str:
+    return (WEB_DIR / "build.py").read_text(encoding="utf-8")
+
+
+def test_every_key_of_the_frame_is_in_the_catalogue(catalogue: dict[str, str]) -> None:
+    frame = FRAME_FILE.read_text(encoding="utf-8")
+    keys = set(re.findall(r"\{\{([a-z_.]+)\}\}", frame)) - FRAME_VALUES
+    assert len(keys) > 20
+    assert sorted(keys - set(catalogue)) == []
+
+
+def test_every_key_the_scripts_name_is_in_the_catalogue(
+    scripts: str, build_source: str, catalogue: dict[str, str]
+) -> None:
+    groups = {key.split(".")[0] for key in catalogue}
+    named = {
+        key
+        for key in KEY_LITERAL.findall(scripts)
+        if key.split(".")[0] in groups and (key in catalogue or not FILE_NAME.search(key))
+    }
+    named |= set(re.findall(r"texts\[\s*\"([a-z_.]+)\"\s*\]", build_source))
+    assert len(named) > 100
+    assert sorted(named - set(catalogue)) == []
+
+
+def test_the_catalogue_has_every_key_the_code_builds_from_a_name(
+    catalogue: dict[str, str],
+) -> None:
+    assert sorted(required_keys() - set(catalogue)) == []
+
+
+def test_the_keys_built_from_a_name_follow_the_model(built: Built) -> None:
+    """The lists behind ``required_keys`` are the ones the model has."""
+    assert set(typing.get_args(SetBy)) == set(SET_BY)
+    assert {kind.value for kind in ParameterKind} == set(KINDS)
+    assert {kind.value for kind in SourceKind} - {"decision"} == set(SOURCE_KINDS)
+    laeufe = read_json(built.dist / "daten" / "laeufe.json")
+    for run in laeufe["runs"].values():
+        assert set(run["landmarks"]) - {"fund_negative_years"} == set(LANDMARKS)
+    source = (paths.REPO_ROOT / "src" / "ahv_model" / "web_export.py").read_text(encoding="utf-8")
+    codes = set(re.findall(r'"code": "(\w+)"', source)) - {"continuation_unchanged"}
+    assert codes <= set(PROBLEM_CODES)
+    assert laeufe["model"]["official"] == RUN_IDS[:3]
+    observed = laeufe["observed"]["quantities"].values()
+    assert {entry["rule"] for entry in observed} - {None} == set(RULES)
+    assert list(laeufe["bsv"]["scenarios"]) == ["base"]  # the reference scenario only (Q-3.1)
+    published = [
+        entry for columns in laeufe["bsv"]["scenarios"].values() for entry in columns.values()
+    ]
+    published += [e for v in laeufe["bsv"]["earlier"].values() for e in v["quantities"].values()]
+    assert {entry["rule"] for entry in published} - {None} <= set(RULES)
+
+
+def test_the_code_builds_keys_only_from_the_names_this_test_knows(
+    scripts: str, build_source: str, catalogue: dict[str, str]
+) -> None:
+    """A new family of keys built in the code (``t(`x.${y}`)``) must be added to the lists above."""
+    groups = {key.split(".")[0] for key in catalogue}
+    found = set(re.findall(r"`([a-z_.]+)\$\{", scripts)) | set(
+        re.findall(r"\bf\"([a-z_.]+)\{", build_source)
+    )
+    found = {prefix for prefix in found if "." in prefix and prefix.split(".")[0] in groups}
+    assert found == DYNAMIC_PREFIXES
+
+
+def test_every_text_of_the_catalogue_is_used(
+    scripts: str, build_source: str, catalogue: dict[str, str]
+) -> None:
+    frame = FRAME_FILE.read_text(encoding="utf-8")
+    built_from_names = required_keys()
+
+    def used(key: str) -> bool:
+        literal = any(f"{q}{key}{q}" in scripts or f"{q}{key}{q}" in build_source for q in "\"'`")
+        return literal or "{{" + key + "}}" in frame or key in built_from_names
+
+    unused = [key for key in catalogue if not used(key)]
+    assert not unused, "unused keys in ui.yaml:\n" + "\n".join(unused)
+
+
+# --------------------------------------------------------------------------------------
+# The selection of sliders
+# --------------------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def parameter_set() -> ParameterSet:
+    return web_export.inputs().parameter_set
+
+
+def test_every_entry_of_the_slider_selection_is_a_parameter_with_a_slider_once(
+    parameter_set: ParameterSet,
+) -> None:
+    problems = []
+    seen: set[str] = set()
+    for group in read_yaml(SLIDERS_FILE)["groups"]:
+        for parameter_id in group["parameters"]:
+            if parameter_id not in parameter_set.parameters:
+                problems.append(f"{parameter_id}: no such parameter")
+            elif parameter_set[parameter_id].slider is None:
+                problems.append(f"{parameter_id}: no slider")
+            if parameter_id in seen:
+                problems.append(f"{parameter_id}: twice")
+            seen.add(parameter_id)
+    assert len(seen) > 20
+    assert not problems, "\n".join(problems)
+
+
+def test_an_official_path_and_the_assumption_that_continues_it_stand_in_one_group(
+    parameter_set: ParameterSet,
+) -> None:
+    problems = []
+    checked = 0
+    for group in read_yaml(SLIDERS_FILE)["groups"]:
+        for parameter_id in group["parameters"]:
+            parameter = parameter_set[parameter_id]
+            continuation = parameter_set.continuation_of(parameter_id)
+            if parameter.kind != ParameterKind.OFFICIAL or parameter.horizon is None:
+                continue
+            if continuation is None:
+                continue
+            checked += 1
+            if continuation.id not in group["parameters"]:
+                problems.append(
+                    f"{group['id']}: {parameter_id} (until {parameter.horizon}) "
+                    f"is continued by {continuation.id}, which is not in the group"
+                )
+    assert checked >= 4
+    assert not problems, "\n".join(problems)
+
+
+def test_the_sliders_on_values_of_the_law_come_after_the_assumptions_with_their_hint(
+    parameter_set: ParameterSet, catalogue: dict[str, str]
+) -> None:
+    """A slider on a value of the law is a reform that applies at once; it is not shown first."""
+    groups = read_yaml(SLIDERS_FILE)["groups"]
+    assert [group["id"] for group in groups][-1] == "gesetz" and len(groups) >= 3
+    *assumptions, law = groups
+    for group in assumptions:
+        kinds = {parameter_set[parameter_id].kind for parameter_id in group["parameters"]}
+        assert ParameterKind.ASSUMPTION in kinds, group["id"]
+    for parameter_id in law["parameters"]:
+        parameter = parameter_set[parameter_id]
+        assert parameter.kind == ParameterKind.OFFICIAL and parameter.horizon is None, parameter_id
+    hint = catalogue["rechner.gruppe.gesetz.text"]
+    assert "Reform" in hint and "ab {jahr}" in hint and "ohne Übergangsfrist" in hint
+
+
+# --------------------------------------------------------------------------------------
+# The model bundle
+# --------------------------------------------------------------------------------------
+
+
+def test_the_bundle_holds_the_files_of_the_model_unchanged_and_nothing_else(built: Built) -> None:
+    expected = {path.relative_to(paths.REPO_ROOT).as_posix(): path for path in build.model_files()}
+    with zipfile.ZipFile(built.dist / "modell" / "ahv-modell.zip") as archive:
+        names = archive.namelist()
+        assert len(names) == len(set(names))
+        assert set(names) == set(expected)
+        assert [name for name in names if name.startswith(("docs/", "data/raw", "tests/"))] == []
+        different = [name for name in names if archive.read(name) != expected[name].read_bytes()]
+    assert different == []
+    assert {"src/ahv_model/model.py", "parameters/base.yaml", "data/sources.yaml"} <= set(names)
+
+
+def test_the_bundle_computes_the_base_run_when_unpacked_alone(built: Built, tmp_path: Path) -> None:
+    """The browser unpacks the bundle and imports the model from it; so does this test."""
+    with zipfile.ZipFile(built.dist / "modell" / "ahv-modell.zip") as archive:
+        archive.extractall(tmp_path)
+    code = textwrap.dedent(
+        """
+        import json, sys
+        sys.path.insert(0, sys.argv[1] + "/src")
+        import ahv_model
+        from ahv_model import web_export
+        answer = json.loads(web_export.calculate_json('{"based_on": "base", "values": {}}'))
+        forbidden = ["plotly", "pptx", "kaleido", "openpyxl", "pypdf", "markdown_it", "latex2mathml"]
+        print(json.dumps({
+            "file": ahv_model.__file__,
+            "ok": answer["ok"],
+            "fund_ratio": answer["result"]["yearly"]["fund_ratio"],
+            "loaded": [name for name in forbidden if name in sys.modules],
+        }))
+        """
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code, str(tmp_path)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=300,
+        cwd=tmp_path,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr[-2000:]
+    answer = json.loads(done.stdout.strip().splitlines()[-1])
+    assert Path(answer["file"]).is_relative_to(tmp_path)
+    assert answer["ok"] is True
+    assert answer["loaded"] == []  # the browser has only numpy, pandas, pydantic, ruamel.yaml
+    laeufe = read_json(built.dist / "daten" / "laeufe.json")
+    assert answer["fund_ratio"] == laeufe["runs"]["base"]["yearly"]["fund_ratio"]
+
+
+# --------------------------------------------------------------------------------------
+# The decision catalog as pages
+# --------------------------------------------------------------------------------------
+
+
+def test_every_file_of_the_catalog_is_a_page_and_every_page_a_file(built: Built) -> None:
+    files = sorted(CATALOG_DIR.glob("*.md"))
+    assert len(files) > 25
+    expected = {"index.html" if path.name == "README.md" else path.stem + ".html" for path in files}
+    written = {path.name for path in (built.dist / "entscheide").glob("*.html")}
+    assert written == expected
+
+
+def test_every_decision_has_its_anchor_in_its_page(
+    built: Built, pages: dict[str, PageParser]
+) -> None:
+    decisions = read_json(built.dist / "daten" / "annahmen.json")["decisions"]
+    assert len(decisions) > 150
+    missing = []
+    for code, decision in decisions.items():
+        target = f"entscheide/{build.catalog_target(decision['page'])}"
+        if target not in pages or decision["anchor"] not in pages[target].ids:
+            missing.append(f"{code}: id «{decision['anchor']}» not in {target}")
+    assert not missing, "\n".join(missing)
+
+
+@pytest.fixture(scope="module")
+def decision_catalog() -> dict[str, Decision]:
+    """The decision catalog as the model reads it (``ahv_model.decisions``)."""
+    loaded, problems = load_catalog(paths.REPO_ROOT)
+    assert not problems, "\n".join(problems)
+    return loaded
+
+
+def catalog_page(decision: Decision) -> str:
+    """Path of the page of a decision inside the website."""
+    return f"entscheide/{build.catalog_target(Path(decision.page).name)}"
+
+
+def test_the_decisions_of_the_site_are_the_catalog_of_the_model(
+    built: Built, decision_catalog: dict[str, Decision]
+) -> None:
+    exported = read_json(built.dist / "daten" / "annahmen.json")["decisions"]
+    assert exported == {
+        code: {
+            "title": decision.title,
+            "page": Path(decision.page).name,
+            "anchor": fixed_anchor(code),
+        }
+        for code, decision in decision_catalog.items()
+    }
+
+
+HEADING_AFTER_ANCHOR = re.compile(r'<a id="([a-z0-9-]+)"></a></p>\s*<h2[^>]*>(.*?)</h2>', re.S)
+TAG = re.compile(r"<[^>]+>")
+
+
+def test_the_anchor_of_every_decision_stands_before_the_heading_of_that_decision(
+    built: Built, decision_catalog: dict[str, Decision]
+) -> None:
+    """A link to ``#d-1-2`` lands on «D-1.2 …» with the title of the catalog, not on another one."""
+    problems = []
+    for code, decision in decision_catalog.items():
+        text = (built.dist / catalog_page(decision)).read_text(encoding="utf-8")
+        headings = {
+            anchor: unescape(TAG.sub("", heading))
+            for anchor, heading in HEADING_AFTER_ANCHOR.findall(text)
+        }
+        found = headings.get(fixed_anchor(code))
+        if found != f"{code} {decision.title}":
+            problems.append(f"{code}: after id «{fixed_anchor(code)}» stands «{found}»")
+    assert not problems, "\n".join(problems)
+
+
+DECISION_LINK = re.compile(r'<a class="entscheid" href="([^"]+)">([^<]+)</a>')
+
+
+def test_every_decision_link_of_a_text_names_its_decision_and_leads_to_its_anchor(
+    built: Built, decision_catalog: dict[str, Decision]
+) -> None:
+    links = 0
+    problems = []
+    for path in sorted(built.dist.glob("*.html")):
+        for href, label in DECISION_LINK.findall(path.read_text(encoding="utf-8")):
+            links += 1
+            code = label.split()[0]
+            decision = decision_catalog.get(code)
+            if decision is None:
+                problems.append(f"{path.name}: {code} is not in the catalog")
+                continue
+            if href != f"{catalog_page(decision)}#{fixed_anchor(code)}":
+                problems.append(f"{path.name}: {code} links to {href}")
+            if unescape(label) not in (code, f"{code} {decision.title}"):
+                problems.append(f"{path.name}: {code} is shown as «{label}»")
+    assert links >= 40, links
+    assert not problems, "\n".join(problems)
+
+
+def test_every_decision_the_site_names_by_hand_is_the_one_it_means(
+    decision_catalog: dict[str, Decision],
+) -> None:
+    """``web/decisions.yaml`` holds the title meant for every code typed into the site."""
+    titles = {code: decision.title for code, decision in decision_catalog.items()}
+    named = build.named_decisions("de")
+    assert len(named) > 50
+    assert {"D-1.1", "D-3.1", web_export.SLIDER_DECISION} <= set(named)
+    assert build.named_decision_problems(titles, "de") == []
+
+
+def test_the_check_of_named_decisions_finds_a_renumbered_and_a_removed_decision(
+    decision_catalog: dict[str, Decision],
+) -> None:
+    titles = {code: decision.title for code, decision in decision_catalog.items()}
+    # A renumbering: a new decision takes D-1.1 and the one that stood there moves to D-1.2.
+    renumbered = {**titles, "D-1.1": "Neuer Entscheid", "D-1.2": titles["D-1.1"]}
+    problems = build.named_decision_problems(renumbered, "de")
+    assert len(problems) == 2
+    assert problems[0].startswith(
+        f"D-1.1 heisst im Katalog «Neuer Entscheid», die Seite meint «{titles['D-1.1']}»"
+    )
+    assert problems[1].startswith(f"D-1.2 heisst im Katalog «{titles['D-1.1']}»")
+    assert "Grösse federal_contribution" in problems[0]
+    removed = {code: title for code, title in titles.items() if code != "Q-2.10"}
+    problems = build.named_decision_problems(removed, "de")
+    assert len(problems) == 1 and problems[0].startswith("Q-2.10 steht nicht im Katalog")
+    assert "texts/de/pages/rechner.md" in problems[0]
+
+
+def test_the_check_of_named_decisions_finds_a_code_without_title_and_a_title_without_code(
+    decision_catalog: dict[str, Decision], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    titles = {code: decision.title for code, decision in decision_catalog.items()}
+    meant = dict(read_yaml(build.DECISIONS_FILE)["decisions"])
+    unnamed = next(code for code in sorted(titles) if code not in meant)
+    del meant["Q-2.10"]
+    meant[unnamed] = titles[unnamed]
+    changed = tmp_path / "decisions.yaml"
+    changed.write_text(json.dumps({"decisions": meant}, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(build, "DECISIONS_FILE", changed)
+    problems = build.named_decision_problems(titles, "de")
+    assert len(problems) == 2
+    assert problems[0].startswith("Q-2.10 fehlt in web/decisions.yaml")
+    assert (
+        problems[1] == f"{unnamed} steht in web/decisions.yaml, die Seite nennt ihn aber nirgends"
+    )
+
+
+def test_formulas_of_the_catalog_are_mathml_and_no_dollar_sign_is_left(
+    pages: dict[str, PageParser],
+) -> None:
+    catalog_pages = {name: page for name, page in pages.items() if name.startswith("entscheide/")}
+    assert len(catalog_pages) > 25
+    problems = [
+        f"{name}: {marker}"
+        for name, page in catalog_pages.items()
+        for marker in ("$\\", "MATHPLACEHOLDER")
+        if marker in page.text
+    ]
+    assert not problems, "\n".join(problems)
+    assert sum(page.text.count("<math") for page in catalog_pages.values()) >= 100
+
+
+# --------------------------------------------------------------------------------------
+# The files of daten/
+# --------------------------------------------------------------------------------------
+
+
+def test_the_data_files_hold_every_run_and_the_selection_of_sliders(built: Built) -> None:
+    folder = built.dist / "daten"
+    run_ids = [site_run.id for site_run in web_export.site_runs()]
+    assert run_ids[:3] == ["base", "low", "high"] and len(run_ids) > 10
+    assert set(read_json(folder / "laeufe.json")["runs"]) == {"base", "low", "high"}
+    assert set(read_json(folder / "szenariodateien.json")["runs"]) == set(run_ids[3:])
+    assert {path.name for path in folder.glob("lauf-*.csv")} == {
+        f"lauf-{run_id}.csv" for run_id in run_ids
+    }
+    stand = read_json(folder / "stand.json")
+    assert all(stand[key] for key in ("version", "commit", "sources_until"))
+    assert read_json(folder / "regler.json") == {
+        **read_yaml(SLIDERS_FILE),
+        "without_effect": list(web_export.sliders_without_effect()),
+    }
+
+
+def test_the_data_files_hold_the_observed_years_and_the_back_calculation(built: Built) -> None:
+    """The charts of the past read ``laeufe.json``; the same values stand in two CSV files."""
+    folder = built.dist / "daten"
+    laeufe = read_json(folder / "laeufe.json")
+    observed, back = laeufe["observed"], laeufe["back_calculation"]
+    assert observed == json.loads(web_export.to_json(web_export.observed()))
+    assert back == json.loads(web_export.to_json(web_export.back_calculation()))
+    assert observed["years"][-1] == laeufe["model"]["base_year"] == back["years"][-1]
+    for run in laeufe["runs"].values():
+        assert set(run["periods"]) == {"until_fund_negative", "fastest_ageing"}
+    table = pd.read_csv(folder / "beobachtet.csv", keep_default_na=False)
+    assert len(table) == len(observed["quantities"]) * len(observed["years"])
+    for column, entry in observed["quantities"].items():
+        lines = table[table["quantity"] == column]
+        assert list(lines["year"]) == observed["years"], column
+        assert [float(value) for value in lines["value"]] == entry["values"], column
+        assert all(lines["source_id"]) and all(lines["at"]), column
+    back_table = pd.read_csv(folder / "rueckrechnung.csv", index_col="year")
+    assert list(back_table.index) == back["years"]
+    for column, values in back["yearly"].items():
+        assert [float(value) for value in back_table[column]] == values, column
+
+
+def test_the_data_files_hold_the_financial_perspectives_of_the_bsv(built: Built) -> None:
+    """The charts read them from ``laeufe.json``; ``bsv.csv`` holds the same values with sources."""
+    folder = built.dist / "daten"
+    bsv = read_json(folder / "laeufe.json")["bsv"]
+    assert bsv == json.loads(web_export.to_json(web_export.bsv_projections()))
+    table = pd.read_csv(folder / "bsv.csv", dtype={"version": str}, keep_default_na=False)
+    for scenario, columns in bsv["scenarios"].items():
+        lines = table[(table["version"] == "current") & (table["scenario"] == scenario)]
+        assert len(lines) == len(columns) * len(bsv["years"]), scenario
+        for column, entry in columns.items():
+            values = lines[lines["quantity"] == column]
+            assert list(values["year"]) == bsv["years"], column
+            assert [float(value) for value in values["value"]] == entry["values"], column
+            assert all(values["source_id"]) and all(values["at"]), column
+    for vintage, entry in bsv["earlier"].items():
+        lines = table[table["version"] == vintage]
+        assert len(lines) == len(entry["quantities"]) * len(entry["years"]), vintage
+        for column, quantity in entry["quantities"].items():
+            values = lines[lines["quantity"] == column]
+            assert [float(value) for value in values["value"]] == quantity["values"], column
+
+
+RANGE_SCRIPT = """\
+import { readFileSync } from "node:fs";
+
+const [rangeModule, casesFile] = process.argv.slice(2);
+const rules = await import(rangeModule);
+const cases = JSON.parse(readFileSync(casesFile, "utf8"));
+const limits = cases.limits;
+process.stdout.write(
+  JSON.stringify({
+    read: cases.hashes.map((hash) => rules.readRange(hash, limits)),
+    written: cases.writes.map(([hash, von, bis, flags]) => rules.writeView(hash, { von, bis }, flags, limits)),
+    flags: cases.hashes.map((hash) => rules.readFlags(hash, ["bsv", "rueck"])),
+    valid: cases.ranges.map(([von, bis]) => rules.validRange(von, bis, limits)),
+    values: cases.years.map((year) => rules.valueOf(cases.config.series[0], year)),
+    shown: rules.shownSeries(cases.config).map((series) => series.id),
+    csv: rules.csvOf(cases.config, { year: "Jahr", unit: "Prozent" }),
+  }),
+);
+"""
+
+RANGE_LIMITS = {"first": 2015, "last": 2130, "standard": {"von": 2025, "bis": 2070}}
+STANDARD_RANGE = {"von": 2025, "bis": 2070}
+HASHES = {
+    "": STANDARD_RANGE,
+    "#von=2015&bis=2040": {"von": 2015, "bis": 2040},
+    "#bis=2100": {"von": 2025, "bis": 2100},
+    "#von=2030": {"von": 2030, "bis": 2070},
+    "#s=low&von=2020&bis=2050&reference_age_men=66": {"von": 2020, "bis": 2050},
+    "#von=2040&bis=2040": STANDARD_RANGE,  # a period has at least two years
+    "#von=2010&bis=2040": STANDARD_RANGE,  # before the first observed year
+    "#von=2025&bis=2131": STANDARD_RANGE,  # after the last year of the model
+    "#von=abc&bis=2040": STANDARD_RANGE,
+    "#von=2025.5&bis=2040": STANDARD_RANGE,
+    "#bsv": STANDARD_RANGE,  # a jump target of the page, not a period
+}
+"""Hash of an address -> the period the charts show."""
+
+OFF = {"bsv": False, "rueck": False}
+WRITES = [
+    (["", 2015, 2040, OFF], "#von=2015&bis=2040"),
+    (["#von=2015&bis=2040", 2025, 2070, OFF], ""),  # the standard is not written
+    (["#bsv", 2015, 2040, OFF], "#von=2015&bis=2040"),  # «#bsv» alone is a jump target
+    (
+        ["#s=low&reference_age_men=66", 2020, 2050, OFF],
+        "#s=low&reference_age_men=66&von=2020&bis=2050",
+    ),
+    (
+        ["#s=low&von=2015&bis=2040&reference_age_men=66", 2025, 2070, OFF],
+        "#s=low&reference_age_men=66",
+    ),
+    (["#s=low&von=2015&bis=2040", 2016, 2041, OFF], "#s=low&von=2016&bis=2041"),
+    (["", 2025, 2070, {"bsv": True, "rueck": False}], "#bsv=1"),
+    (["#von=2015&bis=2040&bsv=1&rueck=1", 2015, 2040, OFF], "#von=2015&bis=2040"),
+    (
+        ["#s=high&bsv=1", 2015, 2040, {"bsv": True, "rueck": True}],
+        "#s=high&bsv=1&von=2015&bis=2040&rueck=1",
+    ),
+]
+"""(hash before, start, end, switches) -> hash after; the values of the calculator stay."""
+
+FLAGS = {
+    "#bsv=1": {"bsv": True, "rueck": False},
+    "#von=2015&bis=2040&bsv=1&rueck=1": {"bsv": True, "rueck": True},
+    "#bsv=0&rueck=ja": OFF,  # only «1» switches on
+    "#bsv": OFF,
+}
+"""Hash of an address -> the switches of the comparison series."""
+
+RANGES = {(2015, 2016): True, (2015, 2015): False, (2014, 2030): False, (2025, 2130): True}
+CHART = {
+    "from": 2016,
+    "to": 2019,
+    "series": [
+        {"id": "a", "label": "A", "first": 2015, "values": [1, 2, None, 4]},
+        {"id": "b", "label": "B", "first": 2019, "values": [7.5, 8]},  # one year in the period
+        {"id": "c", "label": "C", "legend": 'C, "x"', "first": 2018, "values": [0.1, -0.25, 3]},
+    ],
+}
+
+
+def test_period_address_and_series_follow_their_rules(tmp_path: Path) -> None:
+    """Period from and to the address, values of a series by year, the CSV of a chart."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    source = (JS_DIR / "zeitreihen.js").read_text(encoding="utf-8")
+    assert not re.search(r"^import\b", source, re.M), "zeitreihen.js must stand alone for this test"
+    module = tmp_path / "zeitreihen.mjs"
+    module.write_text(source, encoding="utf-8")
+    script = tmp_path / "range.mjs"
+    script.write_text(RANGE_SCRIPT, encoding="utf-8")
+    cases = tmp_path / "cases.json"
+    cases.write_text(
+        json.dumps(
+            {
+                "limits": RANGE_LIMITS,
+                "hashes": [*HASHES, *FLAGS],
+                "writes": [case for case, _ in WRITES],
+                "ranges": [list(pair) for pair in RANGES],
+                "years": [2014, 2015, 2017, 2018, 2019],
+                "config": CHART,
+            }
+        ),
+        encoding="utf-8",
+    )
+    done = subprocess.run(
+        [node, str(script), module.as_uri(), str(cases)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    answer = json.loads(done.stdout)
+    assert dict(zip(HASHES, answer["read"], strict=False)) == HASHES
+    read_flags = dict(zip([*HASHES, *FLAGS], answer["flags"], strict=True))
+    assert {hash_: read_flags[hash_] for hash_ in FLAGS} == FLAGS
+    assert all(read_flags[hash_] == OFF for hash_ in HASHES)  # none of them names a switch
+    assert answer["written"] == [expected for _, expected in WRITES]
+    assert answer["valid"] == list(RANGES.values())
+    assert answer["values"] == [None, 1, None, 4, None]
+    assert answer["shown"] == ["a", "c"]
+    assert answer["csv"] == (
+        '"Jahr","A (Prozent)","C, ""x"" (Prozent)"\n2016,2,\n2017,,\n2018,4,0.1\n2019,,-0.25\n'
+    )
+
+
+def test_every_chart_takes_the_period_of_the_page_and_offers_the_quick_choices() -> None:
+    """Start, calculator and scenarios: one control of the period, no fixed end year left."""
+    figures = (JS_DIR / "abbildungen.js").read_text(encoding="utf-8")
+    calculator = (JS_DIR / "rechner.js").read_text(encoding="utf-8")
+    scenarios = (JS_DIR / "szenarien.js").read_text(encoding="utf-8")
+    assert figures.count("rangeControl(") == 2  # the charts of the three scenarios, the flows
+    for source in (figures, calculator, scenarios):
+        assert "rangeControl(" in source and "onRange(" in source
+        assert "state.to" not in source and "rangeToggle" not in source
+    assert "rangeQuery(query)" in calculator  # the calculator writes the period into its address
+    # the financial perspectives of the BSV: one switch of the page at every chart, kept in the address
+    assert figures.count('overlayToggle("bsv"') == 2
+    for source in (figures, calculator, scenarios):
+        assert 'overlayToggle("bsv"' in source and "bsvLines(" in source and "bsvNotes(" in source
+    control = (JS_DIR / "zeitraum.js").read_text(encoding="utf-8")
+    assert "const NEXT_YEARS = [10, 20, 40];" in control
+    assert "const flags = { bsv: false, rueck: false };" in control
+    for choice in ("rueckblick", "amtlich", "fonds-leer", "alterung"):
+        assert f'id: "{choice}"' in figures, choice
+
+
+# --------------------------------------------------------------------------------------
+# The runtime for the browser and the local server
+# --------------------------------------------------------------------------------------
+
+
+def test_the_pin_of_the_runtime_names_an_https_source_and_a_checksum_for_every_core_file() -> None:
+    pin = read_json(PIN_FILE)
+    assert pin["source"].startswith("https://")
+    assert pin["version"] in pin["source"]
+    assert "pyodide-lock.json" in pin["core"]
+    for name, checksum in pin["core"].items():
+        assert re.fullmatch(r"[0-9a-f]{64}", checksum), name
+    assert pin["packages"]
+
+
+def test_the_worker_loads_the_packages_the_pin_fetches() -> None:
+    def normal(names: list[str]) -> set[str]:
+        return {re.sub(r"[-_.]+", "-", name).lower() for name in names}
+
+    worker = (JS_DIR / "rechen-worker.js").read_text(encoding="utf-8")
+    match = re.search(r"const PACKAGES = \[(.*?)\]", worker, re.S)
+    assert match is not None
+    loaded = re.findall(r"[\"']([^\"']+)[\"']", match.group(1))
+    assert normal(loaded) == normal(read_json(PIN_FILE)["packages"])
+
+
+def test_a_fetched_runtime_matches_the_pin() -> None:
+    present = [name for name in read_json(PIN_FILE)["core"] if (VENDOR_DIR / name).is_file()]
+    if not present:
+        pytest.skip("the runtime is not fetched (web/fetch_pyodide.py)")
+    core = read_json(PIN_FILE)["core"]
+    wrong = [
+        name
+        for name in present
+        if fetch_pyodide.sha256_of((VENDOR_DIR / name).read_bytes()) != core[name]
+    ]
+    assert wrong == []
+
+
+def test_the_packages_of_the_runtime_are_resolved_with_what_they_depend_on() -> None:
+    def entry(name: str, depends: list[str]) -> dict[str, Any]:
+        return {
+            "name": name,
+            "file_name": f"{name.lower()}-1.0.whl",
+            "sha256": name.lower() * 64,
+            "depends": depends,
+        }
+
+    lock = {
+        "packages": {
+            "a": entry("A", ["B"]),
+            "b": entry("B", ["c"]),
+            "c": entry("C", ["a"]),  # a cycle must end
+            "e": entry("E", []),  # nobody asks for it
+        }
+    }
+    for requested in (["a"], ["A"]):
+        assert fetch_pyodide.package_files(lock, requested) == {
+            "a-1.0.whl": "a" * 64,
+            "b-1.0.whl": "b" * 64,
+            "c-1.0.whl": "c" * 64,
+        }
+
+
+def test_the_local_server_knows_the_types_of_the_runtime() -> None:
+    types = serve.Handler.extensions_map
+    assert types[".wasm"] == "application/wasm"
+    assert types[".mjs"] == "text/javascript"
+    assert types[".js"] == "text/javascript"
+
+
+def fake_runtime(folder: Path) -> Path:
+    """A tiny runtime with its pin, in the shape of ``web/vendor/pyodide/`` and ``pyodide.json``."""
+    vendor = folder / "vendor"
+    vendor.mkdir()
+    package = b"a package"
+    lock = json.dumps(
+        {
+            "packages": {
+                "a": {
+                    "name": "A",
+                    "file_name": "a-1.0.whl",
+                    "sha256": fetch_pyodide.sha256_of(package),
+                    "depends": [],
+                }
+            }
+        }
+    ).encode()
+    (vendor / "a-1.0.whl").write_bytes(package)
+    (vendor / "pyodide-lock.json").write_bytes(lock)
+    (vendor / "core.js").write_bytes(b"core")
+    core = {"pyodide-lock.json": lock, "core.js": b"core"}
+    pin = {
+        "core": {name: fetch_pyodide.sha256_of(content) for name, content in core.items()},
+        "packages": ["a"],
+    }
+    (folder / "pyodide.json").write_text(json.dumps(pin), encoding="utf-8")
+    return vendor
+
+
+@pytest.mark.parametrize("changed", ["core.js", "a-1.0.whl", "pyodide-lock.json"])
+def test_the_build_copies_the_runtime_only_with_its_pinned_checksums(
+    changed: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    vendor = fake_runtime(tmp_path)
+    monkeypatch.setattr(build, "VENDOR_DIR", vendor)
+    monkeypatch.setattr(build, "PIN_FILE", tmp_path / "pyodide.json")
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    assert build.copy_runtime(dist) is True
+    assert {path.name for path in (dist / "pyodide").iterdir()} == {
+        "a-1.0.whl",
+        "core.js",
+        "pyodide-lock.json",
+    }
+    content = (vendor / changed).read_bytes()
+    (vendor / changed).write_bytes(content + b" ")  # still valid JSON for the lock file
+    with pytest.raises(build.BuildError, match=re.escape(changed)):
+        build.copy_runtime(dist)
+
+
+def test_a_number_of_a_year_outside_the_model_stops_the_build(built: Built) -> None:
+    """A year before the base year must not read the list of values from its end."""
+    folder = built.dist / "daten"
+    laeufe = read_json(folder / "laeufe.json")
+    data = {**laeufe, **read_json(folder / "annahmen.json")}
+    texts = read_json(folder / "texte.json")
+    site = build.Site(data=data, texts=texts, config={}, stand={}, language="de")
+    base_year, last_year = laeufe["model"]["base_year"], laeufe["model"]["last_year"]
+    assert site.year_index(base_year) == 0
+    assert site.year_index(last_year) == len(laeufe["model"]["years"]) - 1
+    assert "data-woher" in site.token("q", f"fund_ratio base {last_year}", "")
+    for year in (base_year - 1, last_year + 1):
+        with pytest.raises(build.BuildError, match=str(year)):
+            site.token("q", f"fund_ratio base {year}", "")
+        with pytest.raises(build.BuildError, match=str(year)):
+            site.token("p", f"total_fertility_rate base {year}", "")
+
+
+def test_the_local_server_redirects_a_folder_without_the_final_slash(tmp_path: Path) -> None:
+    """``/entscheide`` must become ``/entscheide/``, or the links of that page lead nowhere."""
+    (tmp_path / "entscheide").mkdir()
+    (tmp_path / "entscheide" / "index.html").write_text("<p>Katalog</p>", encoding="utf-8")
+    handler = functools.partial(serve.Handler, directory=str(tmp_path))
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        answers = {}
+        for address in ("/entscheide", "/entscheide/"):
+            connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=10)
+            connection.request("GET", address, headers={"Accept-Encoding": "gzip"})
+            response = connection.getresponse()
+            answers[address] = (response.status, response.getheader("Location"), response.read())
+            connection.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=10)
+    status, location, _ = answers["/entscheide"]
+    assert status == 301 and location is not None and location.endswith("/entscheide/")
+    status, _, content = answers["/entscheide/"]
+    assert status == 200 and gzip.decompress(content) == b"<p>Katalog</p>"
+
+
+def test_no_id_stands_twice_in_a_page(pages: dict[str, PageParser]) -> None:
+    """A link to ``#name`` and a screen reader need every ``id`` once."""
+    problems = []
+    for name, page in pages.items():
+        ids = [attributes["id"] for _, attributes in page.tags if "id" in attributes]
+        twice = sorted({identifier for identifier in ids if ids.count(identifier) > 1})
+        if twice:
+            problems.append(f"{name}: {', '.join(twice)}")
+    assert not problems, "\n".join(problems)
+
+
+def test_the_headings_of_a_page_skip_no_level(pages: dict[str, PageParser]) -> None:
+    problems = []
+    for name, page in pages.items():
+        levels = [int(tag[1]) for tag, _ in page.tags if re.fullmatch(r"h[1-6]", tag)]
+        assert levels and levels[0] == 1, name
+        for before, after in itertools.pairwise(levels):
+            if after > before + 1:
+                problems.append(f"{name}: h{before} is followed by h{after}")
+    assert not problems, "\n".join(problems)
+
+
+def test_a_number_that_ends_with_a_full_stop_closes_its_sentence(
+    built: Built, pages: dict[str, PageParser]
+) -> None:
+    """«… beträgt der Fonds 60,4 Mrd. Fr.» needs no second full stop."""
+    folder = built.dist / "daten"
+    laeufe = read_json(folder / "laeufe.json")
+    data = {**laeufe, **read_json(folder / "annahmen.json"), "sliders_without_effect": []}
+    site = build.Site(
+        data=data, texts=read_json(folder / "texte.json"), config={}, stand={}, language="de"
+    )
+    year = laeufe["model"]["base_year"]
+    sentence = site.fill(f"Der Fonds beträgt [[q fund base {year}]]. Danach", "")
+    assert "Fr.</button> Danach" in sentence
+    assert site.fill(f"[[q fund_ratio base {year}]].", "").endswith("%</button>.")
+    assert not [name for name, page in pages.items() if ".</button>." in page.text]

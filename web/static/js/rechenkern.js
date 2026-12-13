@@ -1,0 +1,63 @@
+// Rechenadapter: die einzige Stelle, an der die Seite das Modell rechnen lässt. Dahinter steht heute
+// das Modell im Browser (rechen-worker.js). Eine Rechen-API liesse sich hier anschliessen, ohne dass
+// die Seiten sich ändern: start() und rechnen(basedOn, values) blieben gleich.
+
+export class Rechenkern {
+  constructor(onStatus) {
+    this.onStatus = onStatus;
+    this.worker = null;
+    this.ready = null;
+    this.running = null; // { id, resolve }
+    this.waiting = null; // neueste Anfrage, die auf den laufenden Lauf wartet
+    this.count = 0;
+  }
+
+  // Lädt Laufzeit, Pakete und Modell. Mehrfach aufrufbar; geladen wird einmal.
+  start() {
+    if (this.ready) return this.ready;
+    this.ready = new Promise((resolve, reject) => {
+      this.worker = new Worker(new URL("./rechen-worker.js", import.meta.url), { type: "module" });
+      this.worker.onerror = (event) => reject(new Error(event.message || "Worker"));
+      this.worker.onmessage = (event) => {
+        const message = event.data;
+        if (message.type === "status") this.onStatus(message.step);
+        else if (message.type === "bereit") resolve();
+        else if (message.type === "fehler") reject(new Error(message.message));
+        else if (message.type === "ergebnis") this.finish(message);
+      };
+      this.worker.postMessage({ type: "start" });
+    });
+    return this.ready;
+  }
+
+  finish(message) {
+    const done = this.running;
+    this.running = null;
+    if (done && done.id === message.id) done.resolve({ ...message.answer, ms: message.ms });
+    if (this.waiting) {
+      const next = this.waiting;
+      this.waiting = null;
+      this.send(next.request, next.resolve);
+    }
+  }
+
+  send(request, resolve) {
+    this.count += 1;
+    this.running = { id: this.count, resolve };
+    this.worker.postMessage({ type: "rechnen", id: this.count, request });
+  }
+
+  // Ein Lauf des Modells: Ausgangsszenario und Reglerwerte. Läuft schon einer, wartet nur die
+  // neueste Anfrage; ältere wartende werden mit { superseded: true } beantwortet.
+  rechnen(basedOn, values) {
+    return new Promise((resolve) => {
+      const request = { based_on: basedOn, values };
+      if (this.running) {
+        if (this.waiting) this.waiting.resolve({ superseded: true });
+        this.waiting = { request, resolve };
+      } else {
+        this.send(request, resolve);
+      }
+    });
+  }
+}

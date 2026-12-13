@@ -1,0 +1,37 @@
+# Alltagswörter der Suche: links das Wort, das jemand eintippt, rechts die Wörter, unter denen die Seite und das
+# Modell die Sache führen. Der Bau der Seite hängt das Alltagswort an jeden Eintrag des Suchindexes, der eines der
+# Fachwörter enthält. So findet «Rentenalter», was Gesetz und Modell «Referenzalter» nennen.
+#
+# Gross- und Kleinschreibung und Umlautpunkte spielen keine Rolle. Ein Test prüft, dass jedes Fachwort im
+# Suchindex vorkommt; ein Wort, das nichts mehr trifft, wird hier gestrichen.
+
+words:
+  Rentenalter: [Referenzalter]
+  Pensionsalter: [Referenzalter]
+  Pensionierung: [Referenzalter, Vorbezug]
+  Zuwanderung: [Einwanderung]
+  Abwanderung: [Auswanderung]
+  Migration: [Einwanderung, Auswanderung, Wanderung]
+  MwSt: [Mehrwertsteuer]
+  Zins: [Rendite, Anlageergebnis]
+  Zinsen: [Rendite, Anlageergebnis]
+  Vermögen: [Fonds]
+  Reserve: [Fonds]
+  Defizit: [Umlageergebnis]
+  Inflation: [Teuerung]
+  Geburtenrate: [Geburtenziffer]
+  Kinderzahl: [Geburtenziffer]
+  Babyboomer: [Altersquotient]
+  Alterung: [Altersquotient, Lebenserwartung]
+  Lohnabzug: [Beitragssatz]
+  Lohnprozente: [Beitragssatz]
+  Bundesgeld: [Bundesbeitrag]
+  13. Rente: [13. Altersrente]
+  Dreizehnte: [13. Altersrente]
+  Teilzeit: [Vollzeitäquivalent]
+  Arbeitsmarkt: [Erwerbsquote, Erwerbstätige]
+  Prognose: [Finanzperspektiven, Projektion]
+  Vorhersage: [Projektion]
+  Genauigkeit: [Prüfschwelle, Abgleich]
+  Reform: [Geltende Ordnung, Reformen]
+  Witwen: [Hinterlassenen]

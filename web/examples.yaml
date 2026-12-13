@@ -1,0 +1,27 @@
+# Fertige Beispiele für den Rechner («Was wäre, wenn …?»). Jedes Beispiel nennt nur das Ausgangsszenario und die
+# Werte der Regler. Titel und Text stehen je Sprache in texts/<sprache>/beispiele.yaml.
+#
+# Der Bau der Seite prüft jeden Wert gegen den Reglerbereich des Parameters und rechnet die Wirkung mit dem Modell
+# selbst (web_export.calculate); die Zahlen auf den Karten sind darum nie von Hand getippt. Ein Regler setzt einen
+# festen Wert ab dem Jahr nach dem Basisjahr (Entscheid Q-2.10): Die Beispiele zeigen, wie stark ein Hebel wirkt,
+# nicht die Wirkung einer ausgearbeiteten Reform.
+
+examples:
+  - id: referenzalter_66
+    based_on: base
+    values: {reference_age_men: 66, reference_age_women: 66}
+  - id: lohnbeitraege
+    based_on: base
+    values: {contribution_rate_employee: 0.046, contribution_rate_employer: 0.046}
+  - id: mehrwertsteuer
+    based_on: base
+    values: {vat_ahv_standard_rate_points: 2.1}
+  - id: ohne_13_altersrente
+    based_on: base
+    values: {thirteenth_pension_twelfths: 0}
+  - id: weniger_geburten
+    based_on: base
+    values: {total_fertility_rate: 1.2, total_fertility_rate_after_2055: 1.2}
+  - id: weniger_zuwanderung
+    based_on: base
+    values: {immigration: 120000, immigration_after_2055: 120000}

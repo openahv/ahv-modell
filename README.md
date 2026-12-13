@@ -32,7 +32,7 @@ einen Entscheid mit Begründung, und jede Formel steht im Methodenbericht.
   ([Entscheid G-4.6 (Jede Zahl aus einem Lauf)](docs/entscheidungen/G-4-pruefung-und-freigabe.md#g-4-6)).
 
 Was das Modell nicht kann und welche Annahmen am stärksten wirken, steht im Methodenbericht in den Kapiteln «Grenzen»
-und «Unklarheiten und Streitpunkte». Reformen und eine Webseite mit Reglern gehören nicht zu diesem Stand; das Kapitel
+und «Unklarheiten und Streitpunkte». Reformen gehören nicht zu diesem Stand; das Kapitel
 «Reformmodule» beschreibt die Schnittstelle, an die sich Reformen anschliessen lassen.
 
 ## Herkunft der Daten
@@ -131,6 +131,7 @@ ahv-modell/
 │   └── processed/                aufbereitete Tabellen, nur durch Skripte erzeugt
 ├── scripts/                      Daten aufbereiten, Referenzwerte schreiben, Prüfwerkzeuge
 ├── validation/                   Referenzwerte von BFS und BSV, Toleranzen, Testplan der Vergangenheit
+├── web/                          Webseite (statisch, rechnet im Browser mit run())
 ├── tests/
 ├── charts/                       Grafiken (werden erzeugt)
 └── docs/                         Methodenbericht (Quarto), Entscheide, Entstehung
@@ -148,6 +149,9 @@ ahv-modell/
   Entscheide und Prüfung. Die Geschichte dieses Repos besteht aus acht Commits, einer je Bauschritt: Jeder enthält
   den fertigen Stand seines Bauschritts, der vorher mehrfach geprüft wurde (andere KI-Modelle, Tests, Nachrechnung).
   Darum zeigt sie wenige, grosse Schritte statt vieler kleiner.
+- **Webseite:** [`web/`](web/README.md), Kernzahlen und Grafiken der Szenarien, zu jeder Zahl Quelle und
+  Entscheid, ein Rechner mit den Reglern des Modells und der Entscheidkatalog als Seiten. Sie rechnet im Browser
+  mit demselben Rechenkern `run()` ([Entscheid G-3.6 (Webseite)](docs/entscheidungen/G-3-technik-und-aufbau.md#g-3-6)).
 - **Qualitätssicherung:** [`docs/qualitaetssicherung.md`](docs/qualitaetssicherung.md), alle Prüfungen am Endstand
   mit Ergebnis.
 - **Grenzen und offene Punkte:** [`docs/grenzen-und-offene-punkte.md`](docs/grenzen-und-offene-punkte.md), was das

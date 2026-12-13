@@ -1,0 +1,47 @@
+# Auswahl der Regler, die die Seite «Selbst rechnen» zuerst zeigt. Die Datei wählt nur aus und ordnet:
+# Bezeichnung, Bereich, Schritt, Quelle und Entscheid jedes Reglers kommen aus parameters/base.yaml.
+# Jeder Eintrag ist genau ein Parameter mit Regler (Entscheid Q-2.10); ein Test prüft das. Alle übrigen
+# Regler des Modells zeigt die Seite unter «Alle Regler».
+#
+# Amtliche Reihen enden an ihrem Horizont (BFS 2055, BSV 2040). Der Parameter, der sie danach fortsetzt,
+# steht direkt dahinter, damit beide Regler nebeneinander erscheinen.
+#
+# Reihenfolge: zuerst die Annahmen (Bevölkerung, Wirtschaft), zuletzt die Gruppe «Gesetz», anfangs zugeklappt. Ein
+# Regler auf einem Gesetzeswert ist eine Reform und gilt sofort ab dem ersten Jahr nach dem Basisjahr, ohne
+# Übergangsfrist; die Gruppe sagt das in ihrem Hinweis (`rechner.gruppe.gesetz.text`). Ein Test prüft die Reihenfolge.
+
+groups:
+  - id: bevoelkerung
+    parameters:
+      - total_fertility_rate
+      - total_fertility_rate_after_2055
+      - life_expectancy_at_birth_women
+      - life_expectancy_at_birth_women_after_2055
+      - life_expectancy_at_birth_men
+      - life_expectancy_at_birth_men_after_2055
+      - life_expectancy_shift_women
+      - life_expectancy_shift_men
+      - immigration
+      - immigration_after_2055
+      - emigration
+      - emigration_after_2055
+  - id: wirtschaft
+    parameters:
+      - real_wage_growth
+      - real_wage_growth_after_2040
+      - structural_factor_men_after_2040
+      - structural_factor_women_after_2040
+      - inflation
+      - inflation_after_2040
+      - fund_real_return
+      - fund_real_return_after_2040
+  - id: gesetz
+    parameters:
+      - reference_age_men
+      - reference_age_women
+      - contribution_rate_employee
+      - contribution_rate_employer
+      - vat_ahv_standard_rate_points
+      - federal_contribution_rate
+      - thirteenth_pension_twelfths
+      - pension_index_wage_weight

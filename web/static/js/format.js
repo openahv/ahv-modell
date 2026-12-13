@@ -1,0 +1,72 @@
+// Zahlen als Text, in der Schreibweise des Projekts: 1’234,5 und ein echtes Minuszeichen.
+// Dieselben Regeln wie in web/build.py (format_number, UNIT_FORMATS); ein Test vergleicht beide.
+// Hier wird nichts gerechnet ausser der Anzeigeeinheit (Mio. Franken als Mrd., Personen als Mio.).
+
+export const THOUSANDS = "’";
+export const MINUS = "−";
+export const NBSP = " ";
+
+// Einheit einer Grösse -> [Faktor für die Anzeige, Nachkommastellen]
+export const UNIT_FORMATS = {
+  percent_of_expenditure: [1, 1],
+  chf_million: [1e-3, 1],
+  chf_million_2025_prices: [1e-3, 1],
+  persons: [1e-6, 2],
+  per_100: [1, 1],
+  persons_per_pension: [1, 2],
+  percentage_points: [1, 2],
+  chf_per_month: [1, 0],
+};
+
+export function formatNumber(value, decimals = 0) {
+  const fixed = Math.abs(value).toFixed(decimals);
+  const [whole, fraction] = fixed.split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, THOUSANDS);
+  const text = fraction ? `${grouped},${fraction}` : grouped;
+  return value < 0 && Number(fixed) !== 0 ? MINUS + text : text;
+}
+
+export function formatSigned(value, decimals = 0) {
+  const text = formatNumber(value, decimals);
+  return value > 0 && Number(Math.abs(value).toFixed(decimals)) !== 0 ? `+${text}` : text;
+}
+
+// Wert einer Grösse mit Einheit, z. B. «35,8 %». «texts» ist der Textkatalog.
+export function formatQuantity(value, unit, texts, signed = false) {
+  if (value === null || value === undefined) return texts["zahl.kein_wert"];
+  const [factor, decimals] = UNIT_FORMATS[unit];
+  const number = (signed ? formatSigned : formatNumber)(value * factor, decimals);
+  return texts[`einheit.${unit}`].replace("{zahl}", number);
+}
+
+// Nur die Zahl in der Anzeigeeinheit, für Achsen.
+export function formatAxis(value, unit) {
+  const [factor] = UNIT_FORMATS[unit];
+  const shown = value * factor;
+  const decimals = Math.abs(shown) < 10 && !Number.isInteger(Number(shown.toFixed(6))) ? 1 : 0;
+  return formatNumber(shown, decimals);
+}
+
+// Nachkommastellen, die eine Schrittweite braucht (0.0005 -> 4).
+export function decimalsOf(step) {
+  const text = step.toString();
+  if (text.includes("e-")) return Number(text.split("e-")[1]);
+  return text.includes(".") ? text.split(".")[1].length : 0;
+}
+
+// Eingabe lesen: «1,42», «1.42», «165’000», «−1». Gibt NaN zurück, wenn es keine Zahl ist.
+export function parseNumber(text) {
+  const cleaned = String(text)
+    .trim()
+    .replace(/[’'   ]/g, "")
+    .replace(MINUS, "-")
+    .replace(",", ".");
+  return cleaned === "" || !/^-?\d*\.?\d+$/.test(cleaned) ? NaN : Number(cleaned);
+}
+
+// «2026-12-03» -> «03.12.2026»
+export function formatDate(iso) {
+  if (!iso) return "";
+  const [year, month, day] = iso.split("-");
+  return `${day}.${month}.${year}`;
+}

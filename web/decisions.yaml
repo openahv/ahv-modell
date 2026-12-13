@@ -1,0 +1,88 @@
+# Entscheide, die die Seite von Hand nennt, je mit dem Titel des Entscheids, der gemeint ist.
+#
+# Von Hand genannt heisst: in einem Text der Seite (`[[d C-3.4]]`, `[[k C-3.4]]`) oder bei einer Grösse des Exports
+# (`QUANTITIES` in `src/ahv_model/web_export.py`). Die Entscheide der Parameter, Tabellen und Szenariodateien stehen
+# nicht hier; sie kommen bei jedem Bau aus den Parameterdateien.
+#
+# Wozu: Wird der Katalog umnummeriert, gibt es ein Kürzel weiter, es steht aber für einen anderen Entscheid. Dann
+# stimmt der Titel hier nicht mehr mit dem Katalog überein, und der Bau der Seite und ein Test brechen ab, statt
+# dass eine Zahl still auf einen anderen Entscheid zeigt. Wer ein Kürzel in einem Text ergänzt oder ändert, trägt es
+# hier mit dem Titel aus dem Katalog ein; ein Kürzel, das die Seite nicht mehr nennt, wird hier gestrichen.
+
+decisions:
+  G-1.1: Name und Namensschutz
+  G-1.2: Lizenzen
+  G-1.3: Herausgeber
+  G-1.7: Zitierbarkeit
+  G-1.8: Weiterentwicklung ab Version 1.0
+  G-3.1: Ein Rechenkern
+  G-3.5: Zwischengrössen für die Nachrechnung
+  G-3.6: Webseite
+  G-4.1: Freigabe durch Menschen
+  G-4.2: Wahl der KI-Modelle für Bau und Prüfung
+  G-4.8: Qualitätssicherung am Endstand
+  Q-1.4: Arten von Quellen
+  Q-1.5: Originaldateien und Prüfsummen
+  Q-1.6: Nutzungsbedingungen
+  Q-1.7: Fundstelle je Wert
+  Q-2.1: Arten von Parametern
+  Q-2.5: Szenariodateien
+  Q-2.6: Amtlicher Horizont und Fortsetzung
+  Q-2.8: Altersprofile als Tabellen
+  Q-2.9: Herkunft und Markierung der Annahmen
+  Q-2.10: Regler und Reglerbereiche
+  Q-2.11: Unstimmige Eingaben brechen den Lauf ab
+  A-1.1: Stichtag, Alter und Startbestand
+  A-1.2: Ohne Staatsangehörigkeit
+  A-2.2: Regler skalieren die Profile
+  A-2.3: Lebenserwartung bei Geburt steuert die Sterblichkeit
+  A-3.6: "Sterblichkeit nach 2075: feste Rückgangsraten"
+  A-4.1: Prüfschwellen gegen die Bevölkerungsszenarien
+  B-1.1: Reales Lohnwachstum als Eingabe
+  B-1.4: Strukturfaktor nach 2040
+  B-4.1: Beiträge aus den AHV-pflichtigen Einkommen
+  B-4.3: Kalibrierungsfaktor der Beiträge
+  B-4.4: Ohne Einkommensverteilung
+  C-2.4: Hinterlassenenrenten im Ausland
+  C-3.2: Ohne Rentenformel je Person
+  C-3.4: Erziehungs- und Betreuungsgutschriften
+  C-4.1: Zeitpunkt und Auslöser der Anpassung
+  C-4.2: Rentenindex
+  C-4.5: Rundung der Minimalrente
+  C-5.1: "Renten eines Jahres: Dezember mal zwölf"
+  C-5.3: 13. Altersrente
+  C-7.1: Hilflosenentschädigung
+  C-7.2: Übrige Ausgaben
+  D-1.1: Bundesbeitrag
+  D-1.2: Mehrwertsteuer bis 2040
+  D-1.3: Mehrwertsteuer im ersten Jahr einer Änderung
+  D-1.4: Mehrwertsteuer nach 2035
+  D-1.5: Mehrwertsteuer nach 2040
+  D-1.6: Übrige Einnahmen
+  D-2.1: Fonds und Schuld der IV
+  D-2.2: Schuld der IV
+  D-2.3: Anlageergebnis
+  D-2.4: Reale Rendite nach 2040
+  D-2.5: Negativer Fonds
+  D-3.1: Kennzahlen
+  D-4.1: Prüfschwellen gegen die Finanzperspektiven
+  D-4.3: Basisfall mit den veröffentlichten Annahmen
+  D-4.6: Abnahme mit ausgewiesener Abweichung
+  D-4.7: Hinweis bei Ergebnissen nach 2040
+  L-1.1: Drei Szenarien des BFS
+  L-1.2: Geltende Ordnung als Rechtsstand
+  L-1.4: Geltende Ordnung ohne Reformen
+  L-1.5: Annahmen nach den amtlichen Horizonten
+  L-2.1: Wirkung der Parametersätze und Tabelle «Alle Annahmen»
+  L-2.2: Geburtenrate alternativ
+  L-2.4: Vergleichsläufe zur Lebenserwartung
+  L-3.2: Grösste Hebel
+  L-3.4: Unklarheiten und Streitpunkte
+  Q-3.1: Referenzwerte und Preisbasis
+  V-1.5: Frühestes Startjahr der Prüfung an der Vergangenheit
+  V-2.1: Rückrechnung mit Ist-Eingaben
+  V-2.3: Prüfschwelle der Rückrechnung und Rechnungslegung
+  V-3.1: Startjahre und Fassungen des BSV
+  V-3.4: Bevölkerung und Erwerb mit dem damaligen Wissen
+  V-3.11: Lesart der Schwellen
+  V-3.12: Urteile zu den Schwellen b1 bis b3

@@ -3,8 +3,8 @@
 A link ``[text](ziel)`` must point to a file or folder that exists, and its anchor ``#anker`` to
 an anchor of the target: ``<a id="anker"></a>``, a Quarto label ``{#anker}`` or the anchor that
 GitHub makes from a heading. Links to the web (``https:``, ``mailto:``) are not checked. Code in
-backticks and in fenced blocks is skipped, and so is the template for new decisions, whose links
-are placeholders.
+backticks and in fenced blocks is skipped, and so are the template for new decisions, whose links
+are placeholders, and the texts of the website, whose links point to its built pages.
 
 Usage::
 
@@ -32,6 +32,10 @@ IMAGE = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
 
 TEMPLATES = ("docs/entscheidungen/vorlage.md",)
 """Templates whose links are placeholders, e.g. ``README.md#x-name-des-modellteils``."""
+
+SITE_TEXTS = "web/texts/"
+"""Texts of the website: their links point to the built pages (``rechner.html``), which
+``tests/test_web_site.py`` checks after the build."""
 
 HTML_ANCHOR = re.compile(r"<a\s+(?:id|name)=\"([^\"]+)\"")
 QUARTO_LABEL = re.compile(r"\{#([A-Za-z0-9_:.-]+)[^}]*\}")
@@ -174,7 +178,12 @@ def check(path: Path, target: str) -> str | None:
 
 def main() -> int:
     """Check all files and print the broken links."""
-    checked = [p for p in tracked_files() if p.relative_to(ROOT).as_posix() not in TEMPLATES]
+    checked = [
+        p
+        for p in tracked_files()
+        if p.relative_to(ROOT).as_posix() not in TEMPLATES
+        and not p.relative_to(ROOT).as_posix().startswith(SITE_TEXTS)
+    ]
     problems = [line for path in checked for line in problems_of(path)]
     for line in problems:
         print(line)

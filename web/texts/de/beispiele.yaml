@@ -1,0 +1,33 @@
+# Texte der fertigen Beispiele für den Rechner. Die Kennungen und Reglerwerte stehen in web/examples.yaml; der Bau
+# prüft, dass jede Kennung hier und dort vorkommt.
+#
+# Keine Zahl von Hand: {wert:<parameter>} setzt der Bau durch den Reglerwert des Beispiels, {basis:<parameter>}
+# durch den Wert (oder die Spanne der Werte) im Ausgangsszenario. Die Wirkung rechnet das Modell.
+
+examples:
+  referenzalter_66:
+    title: Was bringt ein höheres Referenzalter?
+    text: >-
+      Referenzalter {wert:reference_age_men} statt {basis:reference_age_men} für Frauen und Männer, ab sofort und
+      ohne Übergangsfrist.
+  lohnbeitraege:
+    title: Was bringen höhere Lohnbeiträge?
+    text: >-
+      Je {wert:contribution_rate_employee} statt {basis:contribution_rate_employee} für Arbeitnehmende und
+      Arbeitgebende.
+  mehrwertsteuer:
+    title: Was bringt mehr Mehrwertsteuer?
+    text: >-
+      {wert:vat_ahv_standard_rate_points} statt {basis:vat_ahv_standard_rate_points} Prozentpunkte des Normalsatzes
+      für die AHV.
+  ohne_13_altersrente:
+    title: Was kostet die 13. Altersrente?
+    text: Die Rechnung ohne 13. Altersrente, zum Vergleich mit der geltenden Ordnung.
+  weniger_geburten:
+    title: Was, wenn weniger Kinder geboren werden?
+    text: >-
+      {wert:total_fertility_rate} Kinder je Frau statt {basis:total_fertility_rate} im Referenzszenario des BFS.
+  weniger_zuwanderung:
+    title: Was, wenn weniger Menschen zuwandern?
+    text: >-
+      {wert:immigration} Einwanderungen pro Jahr statt {basis:immigration} im Referenzszenario des BFS.

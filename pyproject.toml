@@ -34,9 +34,14 @@ dev = [
     "pytest>=8.2",
     "ruff>=0.6",
 ]
+# Only the build of the website (web/build.py) renders the decision catalog as HTML pages.
+web = [
+    "latex2mathml>=3.81.1",
+    "markdown-it-py>=4.3.0",
+]
 
 [tool.uv]
-default-groups = ["dev", "data"]
+default-groups = ["dev", "data", "web"]
 
 [build-system]
 requires = ["uv_build>=0.8,<0.13"]
@@ -64,7 +69,7 @@ convention = "numpy"
 ".claude/hooks/**" = ["D", "UP"]  # runs with any system Python >= 3.8
 
 [tool.pyright]
-include = ["src", "tests", ".claude/hooks"]
+include = ["src", "tests", "web", ".claude/hooks"]
 pythonVersion = "3.12"
 typeCheckingMode = "standard"
 venvPath = "."

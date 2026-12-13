@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>{{title}} · OpenAHV</title>
+<meta name="description" content="{{description}}">
+<link rel="stylesheet" href="{{root}}css/site.css">
+<link rel="icon" href="{{root}}bild/zeichen.svg" type="image/svg+xml">
+</head>
+<body data-page="{{page}}" data-root="{{root}}">
+<a class="sprung" href="#inhalt">{{seite.sprung}}</a>
+
+<aside class="band" aria-label="{{band.titel}}">
+  <div class="breite">
+    <p><strong>{{band.daten_kurz}}</strong> {{band.daten}}</p>
+    <p><strong>{{band.pruefung_kurz}}</strong> {{band.pruefung}} <a href="{{root}}grenzen.html#pruefung">{{band.mehr}}</a></p>
+  </div>
+</aside>
+
+<header class="kopf">
+  <div class="breite kopf-zeile">
+    <a class="marke" href="{{root}}index.html">
+      <img src="{{root}}bild/zeichen.svg" alt="" width="28" height="28">
+      <span class="marke-name">OpenAHV</span>
+    </a>
+    <p class="marke-zusatz">{{kopf.zusatz}}</p>
+  </div>
+</header>
+
+<div class="leiste">
+  <div class="breite leiste-zeile">
+    <nav aria-label="{{nav.titel}}">
+      <ul class="nav">
+{{navigation}}
+      </ul>
+    </nav>
+    <button type="button" class="suche-knopf" id="suche-auf" aria-haspopup="dialog" aria-keyshortcuts="/" hidden>
+      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.8 12.8 17 17"/></svg>
+      <span>{{suche.knopf}}</span>
+    </button>
+  </div>
+</div>
+
+<main id="inhalt" class="breite inhalt">
+{{content}}
+</main>
+
+<footer class="fuss">
+  <div class="breite fuss-spalten">
+    <div>
+      <h2>{{fuss.herausgeber_titel}}</h2>
+      <p>{{fuss.herausgeber}} <a href="[[u contact_url]]" rel="noopener">{{fuss.kontakt}}</a></p>
+      <p>{{fuss.unabhaengig}}</p>
+    </div>
+    <div>
+      <h2>{{fuss.stand_titel}}</h2>
+      <p>{{fuss.version}} [[s version]] · {{fuss.code}} <code>[[s commit_short]]</code> ([[s commit_date]][[s changed_note]])<br>
+      {{fuss.quellen_bis}} [[s sources_until]] · {{fuss.rechtsstand}}</p>
+      <p><a href="{{root}}grenzen.html#pruefung">{{band.pruefung_kurz}}</a> {{band.pruefung}}</p>
+    </div>
+    <div>
+      <h2>{{fuss.nutzung_titel}}</h2>
+      <p>{{fuss.lizenz}} <a href="{{root}}ueber.html#lizenz">{{fuss.lizenz_mehr}}</a></p>
+      <p>{{fuss.datenschutz}} <a href="{{root}}ueber.html#datenschutz">{{fuss.datenschutz_mehr}}</a></p>
+    </div>
+  </div>
+</footer>
+
+<dialog id="woher" class="woher" aria-labelledby="woher-titel">
+  <div class="woher-kopf">
+    <h2 id="woher-titel">{{woher.titel}}</h2>
+    <button type="button" class="knopf-leise" id="woher-zu">{{woher.schliessen}}</button>
+  </div>
+  <div id="woher-inhalt" class="woher-inhalt"></div>
+</dialog>
+
+<dialog id="suche" class="suche" aria-labelledby="suche-titel">
+  <div class="suche-kopf">
+    <h2 id="suche-titel" class="nur-vorlesen">{{suche.titel}}</h2>
+    <input type="search" id="suche-feld" autocomplete="off" spellcheck="false" placeholder="{{suche.platzhalter}}" aria-labelledby="suche-titel" aria-controls="suche-treffer">
+    <button type="button" class="knopf-leise" id="suche-zu">{{woher.schliessen}}</button>
+  </div>
+  <p id="suche-stand" class="suche-stand" role="status"></p>
+  <div id="suche-treffer" class="suche-treffer"></div>
+</dialog>
+
+<noscript><p class="breite noscript">{{seite.ohne_skript}}</p></noscript>
+<script type="module" src="{{root}}js/{{script}}.js"></script>
+<script type="module" src="{{root}}js/kopf.js"></script>
+</body>
+</html>

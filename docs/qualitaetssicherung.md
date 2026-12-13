@@ -17,7 +17,7 @@ Methodenbericht oder einem Befehl, der im Text steht
 
 | Prüfung | Ergebnis | Entscheid |
 |---|---|---|
-| [Tests](#qs-tests) (`uv run pytest`) | 3’189 Tests bestanden, 51 übersprungen, keiner fehlgeschlagen | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
+| [Tests](#qs-tests) (`uv run pytest`) | 3’189 Tests des Modells und 218 der Webseite bestanden, 52 übersprungen, keiner fehlgeschlagen | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
 | [Stil und Typen](#qs-stil-und-typen) (`ruff`, `pyright`) | ohne Meldung | [G-3.3](entscheidungen/G-3-technik-und-aufbau.md#g-3-3) |
 | [`uv run ahv check`](#qs-ahv-check) | ohne Fehler | [Q-1.5](entscheidungen/Q-1-quellen.md#q-1-5), [Q-1.7](entscheidungen/Q-1-quellen.md#q-1-7) |
 | [Buchhaltung in jedem Lauf](#qs-buchhaltung) | Bilanzen gehen auf, sonst bricht der Lauf ab | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
@@ -40,9 +40,10 @@ Jeder Schritt dieses Abschnitts läuft bei jeder Änderung in der CI (`.github/w
 
 ### Tests
 
-`uv run pytest` führt die Tests aus: 3’189 bestehen, keiner schlägt fehl; 51 sind übersprungen, fast alle,
-weil eine Originaldatei ohne Erlaubnis zur Weitergabe nur lokal liegt (`data/raw-local/`), einer, weil er nur unter
-Linux und macOS läuft. Sie liegen unter [`tests/`](../tests/) und prüfen:
+`uv run pytest` führt die Tests aus: 3’189 Tests des Modells und 218 der Webseite bestehen, keiner schlägt fehl;
+52 sind übersprungen, fast alle, weil eine Originaldatei ohne Erlaubnis zur Weitergabe nur lokal liegt
+(`data/raw-local/`), einer, weil er nur unter Linux und macOS läuft, und einer, solange die Laufzeit für das
+Rechnen im Browser nicht geholt ist (`web/fetch_pyodide.py`). Sie liegen unter [`tests/`](../tests/) und prüfen:
 
 - **Formeln mit handgerechneten Beispielen**, für die Module A bis D (Stufe 1 der Validierung, Kapitel
   [Validierung](methodenbericht/validierung.qmd#sec-validierung)).
@@ -83,7 +84,7 @@ mit Exit-Code 0; seine Ausgabe nennt:
 |---|---|---|
 | Quellen | Herausgeber, Adresse, Abrufdatum und Nutzungsbedingungen jedes Eintrags in [`data/sources.yaml`](../data/sources.yaml) | 202 Einträge |
 | Originaldateien und Prüfsummen | Jede Originaldatei ist vorhanden, und ihre SHA-256-Prüfsumme stimmt | 170 Quellen mit Datei |
-| Entscheidkatalog | Jedes Kürzel in Quellen, Parametern, Szenariodateien und Toleranzen steht im Katalog | 177 Entscheide |
+| Entscheidkatalog | Jedes Kürzel in Quellen, Parametern, Szenariodateien und Toleranzen steht im Katalog | 178 Entscheide |
 | Parameter | Jeder Wert in [`parameters/base.yaml`](../parameters/base.yaml) nennt Quelle mit Fundstelle oder Entscheid und, bei Annahmen, wer sie festgelegt hat | 147 Parameter |
 | Tabellen | Altersprofile und Zeitreihen unter `data/processed/`, in `parameters/base.yaml` mit Quelle erklärt | 14 Dateien, 19’643 Werte |
 | Szenariodateien und Sensitivität | Reglerbereiche, Art, Quellen und Entscheide der 41 Dateien unter `parameters/scenarios/` und der Bandbreiten in `parameters/sensitivity.yaml` | alle in Ordnung |
