@@ -1,0 +1,32 @@
+# Methodenbericht von OpenAHV (Quarto-Buch).
+# Bauen: uv run quarto render docs   (vorher läuft automatisch _prerender.py = ahv build-docs)
+project:
+  type: book
+  output-dir: _book
+  pre-render: _prerender.py
+  render:
+    - index.qmd
+    - methodenbericht/*.qmd
+
+lang: de-CH
+
+book:
+  title: "OpenAHV – Methodenbericht"
+  subtitle: "Geltende Ordnung (Module A bis D), Langfrist bis 2130 und Prüfungen; bisher nur von KI geprüft"
+  author: "OpenAHV-Projektteam"
+  repo-url: https://github.com/openahv/ahv-modell
+  chapters:
+    - index.qmd
+    - part: "Daten, Annahmen, Prüfung"
+      chapters:
+        - methodenbericht/parameter.qmd
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    number-sections: true
+    # Platzhalter wie «<Name>» als Text zeigen, nicht als HTML-Tag lesen
+    from: markdown-raw_html
+
+license: "CC BY 4.0"

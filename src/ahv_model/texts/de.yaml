@@ -1,0 +1,41 @@
+# Textkatalog Deutsch (Schweiz): alle Texte der Grafiken, Folien, Ausgaben und der erzeugten Tabellen des
+# Methodenberichts, ein Schlüssel je Text.
+#
+# Platzhalter stehen im Python-Format ({year}); eine wörtliche Klammer wird verdoppelt ({{ }}). Das gilt
+# auch für die Platzhalter von Plotly in den Hover-Texten, z. B. %{{x}}. Bezeichnungen der Parameter stehen
+# nicht hier, sondern im Feld «label» von parameters/base.yaml. Eine weitere Sprache ist eine weitere Datei
+# mit denselben Schlüsseln (src/ahv_model/texts/<sprache>.yaml).
+
+# --- Gemeinsame Bezeichnungen ----------------------------------------------------------------------------
+scenario_short_low: "Tief"
+scenario_short_base: "Basis"
+scenario_short_high: "Hoch"
+
+# --- Sensitivität (Tornado) ------------------------------------------------------------------------------
+
+# Die Grössen der Sensitivität und ihre Gruppen (scenarios.KEY_QUANTITIES, BFS_COMPONENTS, sensitivity())
+key_fund_ratio: "Fonds in Prozent der Ausgaben"
+
+# --- Befehlszeile: Hilfetexte von «ahv» ------------------------------------------------------------------
+cli_description: "OpenAHV-Modell"
+cli_help_check: "Quellen mit Originaldateien, Entscheidkatalog, Parameter, Szenarien, Toleranzen und Referenzwerte prüfen; Basis, Tief, Hoch, Szenariodateien (ohne vergangenheit_*) und Bandbreiten einmal rechnen"
+compare_title: "Schlüsselgrössen: Pull Request gegen main"
+compare_changed: "{changed} von {total} Werten haben sich verschoben."
+compare_header: "| Szenario | Grösse | Jahr | main | Pull Request | Differenz | relativ |"
+compare_population_total: "Ständige Wohnbevölkerung"
+compare_population_65_plus: "Personen ab 65"
+compare_contributions: "Beiträge, Mio. Franken"
+compare_expenditure: "Ausgaben, Mio. Franken"
+compare_revenue_excl_capital_income: "Einnahmen ohne Kapitalertrag, Mio. Franken"
+compare_pay_as_you_go_result: "Umlageergebnis, Mio. Franken"
+compare_fund: "Fonds, Mio. Franken"
+compare_columns_missing: "{file}: Spalten fehlen: {columns}"
+
+# --- Befehlszeile: Ausgaben ------------------------------------------------------------------------------
+cli_error: "FEHLER  {message}"
+check_sources_ok: "ok  Quellen: {count} Einträge"
+check_files_problems: "Originaldateien:\n{problems}"
+check_files_ok: "ok  Originaldateien und Prüfsummen: {count} Quellen mit Datei"
+check_note: "Hinweis{note}"
+check_decisions_problems: "Entscheidkatalog:\n{problems}"
+check_decisions_ok: "ok  Entscheidkatalog: {count} Entscheide; jedes Kürzel in Quellen, Parametern, Szenariodateien und Toleranzen steht darin"

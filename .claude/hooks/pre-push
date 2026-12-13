@@ -1,0 +1,21 @@
+#!/bin/sh
+# OpenAHV-Schutz: Git-Hook vor jedem Push (Entscheid 0011).
+#
+# Git ruft dieses Skript vor jedem Push auf und gibt ihm die Zweige, die sich auf dem Server
+# ändern würden. Ändert oder löscht der Push den Zweig «main», bricht er ab. Das wirkt, egal
+# wie git gestartet wurde (Skript, Alias, Variable), also auch dort, wo der Claude-Hook
+# guard_git.py die Befehlszeile nicht lesen kann.
+#
+# Eingerichtet von .claude/hooks/session_start.sh als .git/hooks/pre-push (nur wenn dort noch
+# kein anderer pre-push-Hook liegt). Menschen können ihn im Notfall mit «git push --no-verify»
+# umgehen; Claude-Sitzungen blockiert guard_git.py dabei.
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main)
+      echo "pre-push (OpenAHV): Push auf «main» blockiert ($local_ref -> $remote_ref)." >&2
+      echo "Änderungen kommen über einen Pull Request, zusammengeführt von einem Menschen." >&2
+      exit 1
+      ;;
+  esac
+done
+exit 0

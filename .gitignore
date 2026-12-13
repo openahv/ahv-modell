@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
+dist/
+build/
+*.egg-info/
+
+# Quarto
+docs/_book/
+docs/.quarto/
+docs/_generated/
+docs/_variables.yml
+/.quarto/
+
+# Editor und Betriebssystem
+.DS_Store
+Thumbs.db
+.idea/
+
+# Geheimnisse und lokale Einstellungen
+.env
+*.pem
+.claude/settings.local.json
+
+# Erzeugte Ausgaben
+charts/*.html
+!charts/README.md
+# Folien und PDF von «ahv slides» und «ahv pdf»
+/out/
+
+# Zwischenspeicher des Datenupdates
+data/.update-cache/
+
+# Originaldateien ohne Erlaubnis zur Weitergabe (redistributable: false), nur lokal
+data/raw-local/

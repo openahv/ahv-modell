@@ -1,0 +1,65 @@
+# Vorwort {.unnumbered}
+
+::: {.callout-important title="Bisher nur von KI geprüft"}
+Das Modell wurde mit Claude (KI von Anthropic) gebaut und von anderen Claude-Modellen, mit Tests und mit einer
+Nachrechnung eines Stichjahres ohne Blick in den Code geprüft. **Eine Prüfung durch Fachleute steht aus.** Der Bericht umfasst die Module A bis D
+([Demografie](methodenbericht/a-demografie.qmd), [Erwerb und Lohnsumme](methodenbericht/b-erwerb.qmd),
+[Leistungen](methodenbericht/c-leistungen.qmd), [Finanzierung und Fonds](methodenbericht/d-finanzen.qmd)), die
+Projektion bis 2130 mit Sensitivität ([Unsicherheit](methodenbericht/f-unsicherheit.qmd)), die Rückrechnung und die
+Prüfung an der Vergangenheit ([Validierung](methodenbericht/validierung.qmd)) sowie die Kapitel
+[Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd), [Grenzen](methodenbericht/grenzen.qmd) und
+[In einfachen Worten](methodenbericht/einfach.qmd). Reformen gehören nicht zu diesem Stand; das Kapitel
+[Reformen](methodenbericht/e-reformen.qmd) beschreibt die Schnittstelle, an die sie sich anschliessen lassen.
+
+**Der Abgleich mit dem BSV ist nicht erfüllt:** Auch wenn das Modell die Annahmen des BSV nachbildet (BSV-Nachbau),
+hält keine Kombination alle vorab festgelegten Prüfschwellen, und die Einnahmen der Rückrechnung liegen in einigen
+Jahren ausserhalb der Schwelle (Kapitel [Validierung](methodenbericht/validierung.qmd)). Das Modell wird mit dieser
+offen ausgewiesenen Abweichung verwendet; die Schwellen sind nicht gelockert
+([Entscheid D-4.6 (Abnahme mit ausgewiesener Abweichung)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6)).
+Der Fonds liegt 2040 rund {{< var longterm.fund_gap_bsv_2040 >}} Prozent einer Jahresausgabe über dem BSV. In der
+Prüfung an der Vergangenheit gilt für die vorab festgelegten Schwellen: {{< var hindcast.verdicts >}}.
+:::
+
+OpenAHV ist ein offenes, nachprüfbares Projektionsmodell der Finanzen der Alters- und Hinterlassenenversicherung
+(AHV) von 2025 bis 2130. Es baut zuerst die geltende Ordnung nach und prüft sie gegen die Finanzperspektiven des
+Bundesamtes für Sozialversicherungen (BSV, bis 2040) und die Bevölkerungsszenarien des Bundesamtes für Statistik
+(BFS, bis 2055). Danach rechnet es über diese Horizonte hinaus, in drei Szenarien und mit markierten,
+begründeten Annahmen. Es zeigt die geltende Ordnung ohne Reformen
+([Entscheid L-1.4 (Geltende Ordnung ohne Reformen)](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
+
+## Wie dieser Bericht zu lesen ist
+
+Wer das Modell zuerst ohne Formeln kennenlernen will, liest [Das Modell in einfachen Worten](methodenbericht/einfach.qmd).
+
+- **Ein Kapitel je Modul.** Die Module A bis D bilden die geltende Ordnung ab (Bevölkerung, Erwerb, Leistungen,
+  Finanzierung), E die Reformen, F die Unsicherheit.
+- **Jede Gleichung hat eine Codestelle.** Unter jeder Gleichung steht, wo sie im Code umgesetzt ist
+  (`src/ahv_model/…`). So lässt sich jede Formel im Code wiederfinden und ein Stichjahr von Hand nachrechnen.
+- **Jede Zahl hat eine Quelle.** Die Tabellen der Kapitel «Datenquellen» und «Parameter» entstehen automatisch aus
+  `data/sources.yaml` und den Parameterdateien. Zahlen im Text kommen aus einem Modelllauf; wo eine Zahl von Hand
+  steht, prüft ein Test sie gegen einen Lauf
+  ([Entscheid G-4.6 (Jede Zahl aus einem Lauf)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-6)).
+- **Begriffe.** Der Code verwendet englische Bezeichner. Das [Glossar](methodenbericht/glossar.qmd) ordnet ihnen die offiziellen deutschen Begriffe
+  zu.
+- **Jede Annahme hat einen Entscheid.** Jede Frage, die das Modell beantworten musste, hat einen Entscheid mit
+  Kürzel (zum Beispiel C-2.1), Begründung, Quellen und verworfenen Alternativen, im Repo unter `docs/entscheidungen/`.
+
+## Schreibweise
+
+| Zeichen | Bedeutung |
+|---|---|
+| $t$ | Kalenderjahr; Basisjahr $t_0 = 2025$ |
+| $a$ | Alter in vollendeten Jahren, $0, 1, \dots, 110+$ |
+| $s$ | Geschlecht |
+| $X(t)$ | Grösse im Jahr $t$ (Bestände am Jahresende, Ströme über das Jahr) |
+| $g_X(t)$ | Wachstumsrate von $X$ von $t-1$ auf $t$ |
+
+Alle Beträge sind nominal (zu laufenden Preisen). Zusätzlich weist das Modell sie zu konstanten Preisen 2025 aus.
+
+## Lizenz und Zitierweise
+
+Text und Tabellen stehen unter CC BY 4.0, der Code unter AGPL-3.0-or-later; Rohdaten behalten die Bedingungen ihrer
+Quelle ([Entscheid G-1.2 (Lizenzen)](entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-2)). Ein Zitat
+nennt die Version und den Datenstand (Kapitel [Datenstand](methodenbericht/datenstand.qmd)); die Zitierangaben stehen
+in der Datei `CITATION.cff` des Repos [openahv/ahv-modell](https://github.com/openahv/ahv-modell)
+([Entscheid G-1.7 (Zitierbarkeit)](entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-7)).

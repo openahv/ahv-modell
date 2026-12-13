@@ -1,0 +1,12 @@
+# Einheitliche Zeilenenden (LF) auf allen Rechnern, auch unter Windows
+* text=auto eol=lf
+# Originaldateien der Ämter Byte für Byte, ohne Umwandlung der Zeilenenden (sonst stimmt die Prüfsumme nicht)
+data/raw/** -text
+data/raw-local/** -text
+data/raw/README.md text eol=lf
+*.xlsx binary
+*.xls binary
+*.pdf binary
+*.png binary
+*.zip binary
+*.px binary

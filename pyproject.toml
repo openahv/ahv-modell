@@ -1,0 +1,76 @@
+[project]
+name = "ahv-model"
+version = "0.1.0.dev0"
+description = "OpenAHV: offenes, prüfbares Projektionsmodell der AHV-Finanzen 2025–2130"
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE", "LICENSE-docs"]
+authors = [{ name = "OpenAHV-Projektteam" }]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "pydantic>=2.7",
+    "ruamel.yaml>=0.18",
+    "plotly>=5.22",
+    "python-pptx>=1.0.2",
+    "kaleido>=1.5.2",
+]
+
+[project.scripts]
+ahv = "ahv_model.cli:main"
+
+[dependency-groups]
+# Only the scripts in scripts/ (and their tests) read original Excel and PDF files.
+data = [
+    "openpyxl>=3.1",
+    "pypdf>=5",
+]
+dev = [
+    "hypothesis>=6.100",
+    "pandas-stubs>=2.2",
+    "pre-commit>=3.7",
+    "pyright>=1.1.380",
+    "pytest>=8.2",
+    "ruff>=0.6",
+]
+
+[tool.uv]
+default-groups = ["dev", "data"]
+
+[build-system]
+requires = ["uv_build>=0.8,<0.13"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["docs/_book", "docs/.quarto"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "D", "RUF"]
+ignore = [
+    "D105", # magic methods need no docstring
+    "D107", # __init__ is documented on the class
+    "D401", # first lines describe, not command
+    "RUF001", "RUF002", "RUF003", # German typography (« », –) is intended
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "E501"]  # long example command lines in the hook tests
+".claude/hooks/**" = ["D", "UP"]  # runs with any system Python >= 3.8
+
+[tool.pyright]
+include = ["src", "tests", ".claude/hooks"]
+pythonVersion = "3.12"
+typeCheckingMode = "standard"
+venvPath = "."
+venv = ".venv"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["performance: Leistungstests (Laufzeit eines ganzen Modelllaufs)"]

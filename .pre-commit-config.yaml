@@ -1,0 +1,39 @@
+# Originaldateien der Ämter (data/raw/) bleiben Byte für Byte unverändert: keine Korrektur von Leerzeichen,
+# Zeilenenden oder Grösse. Ihre Prüfsummen prüft «uv run ahv check».
+exclude: ^data/raw(-local)?/
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=10000"]
+      - id: mixed-line-ending
+        args: ["--fix=lf"]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: ["--fix"]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: pyright
+        name: pyright
+        entry: uv run pyright
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: ahv-check
+        name: ahv check (Parameter und Quellen)
+        entry: uv run ahv check
+        language: system
+        always_run: true  # auch bei Änderungen in data/raw/, die oben ausgeschlossen sind
+        pass_filenames: false

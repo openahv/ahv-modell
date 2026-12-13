@@ -1,0 +1,157 @@
+# Entscheide
+
+Hier steht, warum OpenAHV so rechnet, wie es rechnet. Jeder Entscheid beantwortet genau eine Frage: mit dem Entscheid
+selbst, einer Begründung für Aussenstehende, Quellen mit Fundstelle, verworfenen Alternativen, der Wirkung auf die
+Kernzahlen, dem Ort im Modell, dem Regler, der Prüfung und der Angabe, wer ihn festgelegt hat. Die Entscheide sind nach
+Modellteil und Überthema geordnet, eine Seite je Überthema.
+
+## So ist der Katalog aufgebaut
+
+- **Kürzel.** Buchstabe des Modellteils, Nummer des Überthemas, Nummer des Entscheids: «C-2.1» ist der erste
+  Entscheid im Überthema 2 (Hinterlassenen- und Kinderrenten) des Modellteils C (Leistungen). Modellteile: G Grundlagen
+  und Arbeitsweise, Q Quellen und Daten, A Demografie, B Erwerb und Beiträge, C Leistungen, D Finanzen, L Langfrist und
+  Szenarien, V Prüfung an der Vergangenheit. Kürzel bleiben fest; ein neuer Entscheid bekommt die nächste freie Nummer
+  seines Überthemas.
+- **Anker.** Jeder Entscheid hat einen festen Anker aus seinem Kürzel, z. B.
+  [`C-2-hinterlassenen-und-kinderrenten.md#c-2-1`](C-2-hinterlassenen-und-kinderrenten.md#c-2-1). So verweisen Code,
+  Parameter, Methodenbericht und Webseite stabil auf einen Entscheid.
+- **Verweise.** Im Text «[Entscheid C-2.1 (Treiber der Witwenrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-1)»,
+  im Code das Kürzel im Docstring. Parameter zitieren einen Entscheid als Quelle `entscheid_c_2_1` in
+  `data/sources.yaml`; `uv run ahv check` prüft, dass jedes Kürzel in Quellen, Parametern, Szenariodateien und
+  Toleranzen in diesem Katalog steht.
+- **Festgelegt von.** «der KI (Claude)» heisst: Die KI, mit der das Modell gebaut ist, hat den Entscheid nach Forschung
+  und Fachpraxis getroffen und begründet ihn im Entscheid selbst; was einen Regler oder eine Szenariodatei hat, lässt sich
+  ersetzen. «dem Projekt OpenAHV» heisst: Menschen im Projekt haben entschieden, etwa über Name, Lizenz, Herausgeber,
+  Veröffentlichung und Prüfablauf. Werte aus Gesetz, Verordnung oder amtlicher Quelle tragen im Parameter ihre Quelle
+  ([Entscheid Q-2.9 (Herkunft und Markierung der Annahmen)](Q-2-parameter.md#q-2-9)).
+- **Zahlen.** Jede Zahl im Feld «Wirkung» stammt aus einem Lauf, der im Repo nachvollziehbar ist, meist aus den
+  [Kernzahlen der Läufe](kernzahlen.md); gibt es keinen solchen Lauf, steht die Wirkung in Worten
+  ([Entscheid G-4.6 (Jede Zahl aus einem Lauf)](G-4-pruefung-und-freigabe.md#g-4-6)).
+- **Ändern.** Ab Version 1.0 kommt jede Änderung als Pull Request mit Prüfung. Ändert sich ein Entscheid, steht darin
+  «gilt ab Version …» und was vorher galt, dazu ein Eintrag in `CHANGELOG.md`
+  ([Entscheid G-1.8 (Weiterentwicklung ab Version 1.0)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-8)). Neue
+  Entscheide beginnen mit der [Vorlage](vorlage.md).
+- **Bekannte Punkte.** Was Prüfungen gemeldet haben und bewusst so belassen ist, steht im Register
+  [Geprüft und bewusst so belassen](gepruefte-punkte.md), je mit Grund und Verweis auf den Entscheid.
+
+Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
+[G Grundlagen und Arbeitsweise](#g-grundlagen-und-arbeitsweise).
+
+<a id="begriffe"></a>
+
+## Begriffe und Abkürzungen
+
+**Ämter und Stellen**
+
+- **AHV:** Alters- und Hinterlassenenversicherung, die erste Säule der Altersvorsorge in der Schweiz. **IV:**
+  Invalidenversicherung.
+- **BSV:** Bundesamt für Sozialversicherungen; rechnet die amtlichen Finanzperspektiven der AHV und führt die
+  AHV-Statistik.
+- **BFS:** Bundesamt für Statistik; publiziert Bevölkerung, Bevölkerungsszenarien, Erwerbstätigkeit und Löhne.
+- **EDI:** Eidgenössisches Departement des Innern; BSV und BFS gehören zu ihm.
+- **EFV:** Eidgenössische Finanzverwaltung (im Eidgenössischen Finanzdepartement EFD); publiziert unter anderem
+  langfristige Perspektiven der öffentlichen Finanzen.
+- **ZAS:** Zentrale Ausgleichsstelle der AHV. **compenswiss:** Ausgleichsfonds, der das Vermögen der AHV anlegt.
+- **ESTV:** Eidgenössische Steuerverwaltung. **SEM:** Staatssekretariat für Migration. **SECO:** Staatssekretariat für
+  Wirtschaft. **UNO:** Vereinte Nationen (Bevölkerungsprojektionen zum Vergleich).
+- **EGMR:** Europäischer Gerichtshof für Menschenrechte in Strassburg.
+- **AHVG, AHVV:** Bundesgesetz und Verordnung über die AHV. **MWST, MWSTG:** Mehrwertsteuer und
+  Mehrwertsteuergesetz. **BV:** Bundesverfassung. **EO:** Erwerbsersatzordnung. **STAF:** Bundesgesetz über die
+  Steuerreform und die AHV-Finanzierung (2019).
+
+**Daten und Statistik**
+
+- **STATPOP:** Statistik der Bevölkerung und der Haushalte des BFS (Bestand am Jahresende). **SAKE:**
+  Schweizerische Arbeitskräfteerhebung des BFS (Erwerbsquoten).
+- **Würfel:** Datentabelle des BFS mit mehreren Dimensionen (z. B. Alter × Geschlecht × Jahr), abrufbar über die
+  Datenplattform; die Fundstelle nennt die Nummer des Würfels und die gewählten Werte.
+- **Referenzszenario, «tief», «hoch»:** die drei Bevölkerungsszenarien des BFS; im Modell Basis, Tief und Hoch.
+- **LIK:** Landesindex der Konsumentenpreise des BFS (Teuerung). **BIP:** Bruttoinlandprodukt.
+
+**Begriffe des Modells**
+
+- **Rentensumme:** alle Renten einer Art in einem Jahr, in Millionen Franken. **Minimalrente:** kleinste volle
+  Altersrente; das Modell misst Rentenhöhen in Minimalrenten.
+- **Treiber:** Grösse, mit der ein Posten fortgeschrieben wird (z. B. die Zahl der Todesfälle für die Witwenrenten).
+- **Parameter:** ein Wert, den das Modell liest, mit Quelle, Einheit und Begründung (`parameters/base.yaml`).
+  **Zeitpfad:** Werte eines Parameters für einzelne Stützjahre, dazwischen linear.
+- **Regler:** der Bereich, in dem sich ein Parameter auf der Webseite oder in einer Szenariodatei ändern lässt.
+- **Lauf:** eine vollständige Rechnung des Modells von 2025 bis 2130 mit einem Satz von Parametern.
+  **Szenariodatei** oder **Parametersatz:** Datei in `parameters/scenarios/`, die nur die Abweichungen von Basis, Tief
+  oder Hoch enthält.
+- **Horizont:** letztes Jahr, für das eine amtliche Quelle Werte nennt (BFS 2055, BSV 2040); danach gelten eigene
+  Annahmen.
+- **Kalibrierungsfaktor:** fester Faktor, der das Modell im Startjahr an die Betriebsrechnung anpasst.
+
+**Begriffe der Arbeitsweise**
+
+- **Repo:** das Verzeichnis mit allen Dateien des Modells und ihrer Geschichte. **Commit:** eine gespeicherte Änderung
+  mit Datum und Beschreibung. **Tag:** fester Name für einen Commit, etwa eine Version.
+- **Pull Request:** ein Änderungsvorschlag, der geprüft wird, bevor er übernommen wird. **Hauptzweig:** die
+  freigegebene Fassung des Modells (`main`). **Fork:** eine Kopie des Repos, an der andere weiterarbeiten.
+- **CI:** automatische Prüfung bei jeder Änderung (Tests, Typen, Abgleich). **Hook:** kleines Programm, das vor einem
+  Befehl prüft, ob er erlaubt ist.
+- **KI-Sitzung:** ein Arbeitsgang, in dem ein KI-Modell im Repo liest, rechnet und Dateien ändert; die Regeln dafür
+  stehen in `CLAUDE.md` und in Gruppe G.
+- **KI-Modell (Claude):** das Sprachmodell, mit dem das Modell gebaut und geprüft ist; Varianten sind in
+  [Entscheid G-4.2 (Wahl der KI-Modelle für Bau und Prüfung)](G-4-pruefung-und-freigabe.md#g-4-2) erklärt.
+
+## Übersicht
+
+<a id="g-grundlagen-und-arbeitsweise"></a>
+
+## G Grundlagen und Arbeitsweise
+
+### G-1 [Offenheit, Name und Veröffentlichung](G-1-offenheit-name-und-veroeffentlichung.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [G-1.1](G-1-offenheit-name-und-veroeffentlichung.md#g-1-1) | Name und Namensschutz | Unter welchem Namen erscheint das Modell, und wer darf diesen Namen tragen? | Projekt OpenAHV |
+| [G-1.2](G-1-offenheit-name-und-veroeffentlichung.md#g-1-2) | Lizenzen | Wer darf Code, Texte und Daten von OpenAHV verwenden, und unter welchen Bedingungen? | Projekt OpenAHV |
+| [G-1.3](G-1-offenheit-name-und-veroeffentlichung.md#g-1-3) | Herausgeber | Wer gibt das Modell heraus, und wie ist die Herausgeberin erreichbar? | Projekt OpenAHV |
+| [G-1.4](G-1-offenheit-name-und-veroeffentlichung.md#g-1-4) | Vertrauliches und Personendaten | Was gehört nie ins öffentliche Repo, und wie sprechen die Texte über Personen? | Projekt OpenAHV |
+| [G-1.5](G-1-offenheit-name-und-veroeffentlichung.md#g-1-5) | Inhalt und Geschichte des öffentlichen Repos | Was zeigt das öffentliche Repo, und wie ist seine Geschichte aufgebaut? | Projekt OpenAHV |
+| [G-1.6](G-1-offenheit-name-und-veroeffentlichung.md#g-1-6) | Zeitpunkt der Veröffentlichung | Wann wird das Repo öffentlich, und in welchem Zustand? | Projekt OpenAHV |
+| [G-1.7](G-1-offenheit-name-und-veroeffentlichung.md#g-1-7) | Zitierbarkeit | Wie lässt sich das Modell und eine bestimmte Fassung davon zitieren? | Projekt OpenAHV |
+| [G-1.8](G-1-offenheit-name-und-veroeffentlichung.md#g-1-8) | Weiterentwicklung ab Version 1.0 | Wie wird das Modell nach der ersten Veröffentlichung geändert, und wer darf beitragen? | Projekt OpenAHV |
+
+### G-2 [Sprachen und Texte](G-2-sprachen-und-texte.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [G-2.1](G-2-sprachen-und-texte.md#g-2-1) | Sprachen | In welcher Sprache entstehen Code, Dokumentation, Methodenbericht und Webseite? | Projekt OpenAHV |
+| [G-2.2](G-2-sprachen-und-texte.md#g-2-2) | Textkatalog und Übersetzung | Wie bleiben alle Texte, die eine Leserin oder ein Leser sieht, übersetzbar? | KI (Claude) |
+| [G-2.3](G-2-sprachen-und-texte.md#g-2-3) | Glossar | Wie findet man zu einem Bezeichner im Code den amtlichen deutschen Begriff? | KI (Claude) |
+
+### G-3 [Technik und Aufbau](G-3-technik-und-aufbau.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [G-3.1](G-3-technik-und-aufbau.md#g-3-1) | Ein Rechenkern | Wie zeigen Grafiken, Bericht, Tests und Webseite sicher dieselben Zahlen? | KI (Claude) |
+| [G-3.2](G-3-technik-und-aufbau.md#g-3-2) | Vier getrennte Schichten | Wie sind Daten, Annahmen, Formeln und Darstellung voneinander getrennt? | KI (Claude) |
+| [G-3.3](G-3-technik-und-aufbau.md#g-3-3) | Werkzeuge | Mit welchen Werkzeugen ist das Modell gebaut? | KI (Claude) |
+| [G-3.4](G-3-technik-und-aufbau.md#g-3-4) | Rechenzeit | Wie schnell muss ein Lauf des Modells sein? | KI (Claude) |
+| [G-3.5](G-3-technik-und-aufbau.md#g-3-5) | Zwischengrössen für die Nachrechnung | Wie lässt sich ein Stichjahr ohne Code nachrechnen? | KI (Claude) |
+
+### G-4 [Prüfung und Freigabe](G-4-pruefung-und-freigabe.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [G-4.1](G-4-pruefung-und-freigabe.md#g-4-1) | Freigabe durch Menschen | Was braucht eine Änderung, bevor sie in den Hauptzweig kommt? | Projekt OpenAHV |
+| [G-4.2](G-4-pruefung-und-freigabe.md#g-4-2) | Wahl der KI-Modelle für Bau und Prüfung | Welches Claude-Modell baut welchen Teil, und welches prüft? | Projekt OpenAHV |
+| [G-4.3](G-4-pruefung-und-freigabe.md#g-4-3) | Bauaufträge | Wie entsteht ein Baustein des Modells? | Projekt OpenAHV |
+| [G-4.4](G-4-pruefung-und-freigabe.md#g-4-4) | Gegenprüfung beim Bau | Wie werden Formeln schon beim Bau gegengeprüft, und wann setzt der Bau mehrere unabhängige Agenten ein? | Projekt OpenAHV |
+| [G-4.5](G-4-pruefung-und-freigabe.md#g-4-5) | Verschiebung der Ergebnisse in jedem Pull Request | Wie sieht man, wie stark eine Änderung die Ergebnisse verschiebt? | Projekt OpenAHV |
+| [G-4.6](G-4-pruefung-und-freigabe.md#g-4-6) | Jede Zahl aus einem Lauf | Woher stammen die Zahlen in Entscheiden, Methodenbericht und anderen Texten? | Projekt OpenAHV |
+| [G-4.7](G-4-pruefung-und-freigabe.md#g-4-7) | Das «Warum» im Repo | Wie bleibt nachvollziehbar, warum etwas im Modell so ist, wie es ist? | Projekt OpenAHV |
+| [G-4.8](G-4-pruefung-und-freigabe.md#g-4-8) | Qualitätssicherung am Endstand | Womit ist der Endstand geprüft, und wo steht das? | Projekt OpenAHV |
+
+### G-5 [Schutz des Hauptzweigs](G-5-schutz-des-hauptzweigs.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [G-5.1](G-5-schutz-des-hauptzweigs.md#g-5-1) | Schutz des Hauptzweigs | Wie wird verhindert, dass eine KI direkt in den Hauptzweig schreibt oder eine Änderung selbst zusammenführt? | Projekt OpenAHV |
+| [G-5.2](G-5-schutz-des-hauptzweigs.md#g-5-2) | Was nur Menschen ändern | Welche Dateien darf eine KI nicht selbst ändern, und wie kommt eine nötige Änderung trotzdem zustande? | Projekt OpenAHV |
+| [G-5.3](G-5-schutz-des-hauptzweigs.md#g-5-3) | Grenzen des Schutzes | Was kann der Schutz des Hauptzweigs nicht verhindern? | KI (Claude) |
+
+<a id="q-quellen-und-daten"></a>

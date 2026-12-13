@@ -1,0 +1,77 @@
+# Quellenverzeichnis von OpenAHV
+#
+# Jede Zahl im Modell verweist über eine Quellen-ID auf einen Eintrag hier (Entscheid Q-1.7).
+# Geprüft wird die Datei mit `uv run ahv check`, neu geholt werden die Quellen mit
+# `uv run ahv update-data`. Formales Schema: Klasse `Source` in src/ahv_model/sources.py,
+# Erklärung in den Entscheiden Q-1.4 bis Q-1.7 (docs/entscheidungen/Q-1-quellen.md).
+#
+# Aufbau eines Eintrags (Schlüssel = Quellen-ID, klein geschrieben, mit _):
+#
+#   <quellen_id>:
+#     title:     Titel, wie ihn der Herausgeber verwendet                 (Pflicht)
+#     publisher: Herausgeber, z. B. BFS, BSV, ZAS, compenswiss, EFV       (Pflicht)
+#     kind:      dataset | publication | law | decision                    (Pflicht)
+#     url:       Adresse beim Herausgeber                                  (Pflicht ausser decision)
+#     table:     Tabelle, Blatt, Abschnitt oder Gesetzesartikel           (Pflicht bei law)
+#     retrieved: Abrufdatum JJJJ-MM-TT, bei Gesetzen der Stand             (Pflicht ausser decision)
+#     file:      Originaldatei, data/raw/<quellen_id>/<datei>              (Pflicht bei dataset, decision und bei
+#                                                                       publication mit amtlichem Wert)
+#     sha256:    SHA-256-Prüfsumme der Originaldatei, gehört zu file       (Pflicht bei dataset)
+#     license:   Nutzungsbedingungen der Quelle                            (Pflicht bei dataset, publication, law)
+#     redistributable: false, wenn die Lizenz keine Weitergabe erlaubt. Die Datei liegt dann nur lokal in
+#                data/raw-local/<quellen_id>/ (nicht im Repo) und kommt mit `uv run ahv update-data`.
+#     retrieval: Ladeanleitung, wie man die Datei holt                     (Pflicht bei redistributable: false)
+#     example:   true markiert einen Beispiel-Eintrag                      (sonst weglassen)
+#     notes:     Hinweise, z. B. Einschränkungen
+#
+# Die Fundstelle eines einzelnen Werts (Tabelle, Seite oder Zelle) steht beim Parameter:
+#   sources: [{id: <quellen_id>, at: "Tabelle T1, Zeile 12, Spalte 2030", for: [base, low, high]}]
+#
+# `uv run ahv check` prüft, dass jede Originaldatei vorhanden ist und ihre Prüfsumme stimmt, dass jeder
+# zitierte Entscheid im Katalog steht und dass in data/raw/ keine Datei ohne Quelle liegt.
+# Arten:
+#   dataset      herunterladbare Datei (Excel, CSV, PX); update-data holt sie neu und vergleicht die Prüfsumme
+#   publication  Bericht oder Webseite; Originaldatei mit Prüfsumme Pflicht, sobald sie einen amtlichen Wert trägt
+#   law          Gesetzestext (Fedlex), mit Artikel und Stand
+#   decision     Entscheid des Katalogs in docs/entscheidungen/ (für Annahmen ohne amtlichen Wert)
+#
+# Amtlich ist eine Quelle der Art dataset, publication oder law, deren Herausgeber (publisher) in
+# `official_publishers` steht und deren Adresse auf einer seiner Domains liegt. Ein Parameter der Art «official»
+# braucht für jeden Wert eine amtliche Quelle. Beispiele haben ihre Adresse auf example.org, echte Quellen nie.
+#
+# Nie eine URL oder einen Wert erfinden.
+#
+# Weitergabe: Viele Ämter verlangen für die Reproduktion ihrer Dateien eine schriftliche Zustimmung. Solche
+# Originaldateien liegen nicht im Repo (`redistributable: false`, Entscheid Q-1.6). Im Repo stehen
+# Adresse, Prüfsumme und Ladeanleitung; `uv run ahv update-data --apply` holt die Dateien nach data/raw-local/.
+
+schema_version: 1
+
+# Herausgeber amtlicher Quellen: BFS, BSV, ZAS, compenswiss, EFV, ESTV, SEM, SECO, für Gesetzestexte Fedlex
+# (Publikationsplattform des Bundesrechts), dazu das EDI, je mit den Web-Domains, auf denen sie publizieren
+# (Entscheid Q-1.2). Eine Quelle dieser Herausgeber muss ihre Adresse auf einer dieser Domains (oder einer
+# Subdomain) haben. Den Namen genau so in `publisher` schreiben.
+# Die Liste ändert sich nur per Entscheid; ein Test hält sie fest.
+# disseminate.stats.swiss: Schnittstelle der Datenplattform des BFS. Der Katalog des BFS (dam-api.bfs.admin.ch,
+# Asset 37006682) verweist für die Grenzgängerstatistik dorthin. Eingetragen ist nur dieser eine Rechner, weil
+# nur er gebraucht wird (Entscheid Q-1.2).
+# newsd.admin.ch: Server der Beilagen zu den Medienmitteilungen der Bundesverwaltung. Angenommen als Domain des BSV
+# und des EDI, nur für Beilagen des BSV oder des EDI zu Medienmitteilungen des BSV, des EDI oder des Bundesrates (zu
+# einem Geschäft des EDI). Das Feld «retrieval» nennt die Medienmitteilung in einem Satz und in dieser Reihenfolge:
+# «Medienmitteilung des BSV vom 16.09.2024 «Titel», https://www.admin.ch/…» (Herausgeber BSV, EDI oder Bundesrat),
+# beim Bundesrat «Beilage des EDI (oder des BSV) … zur Medienmitteilung des Bundesrates vom …»; «ahv check» prüft es. Das EDI ist amtlicher Herausgeber, weil es das
+# Departement des BSV ist und die Untersuchung zu den Finanzperspektiven 2024 in Auftrag gab und veröffentlichte.
+# Entscheide Q-1.2 und Q-1.3.
+official_publishers:
+  BFS: [bfs.admin.ch, disseminate.stats.swiss]
+  BSV: [bsv.admin.ch, sozialversicherungen.admin.ch, newsd.admin.ch]
+  EDI: [edi.admin.ch, newsd.admin.ch]
+  ZAS: [zas.admin.ch]
+  compenswiss: [compenswiss.ch]
+  EFV: [efv.admin.ch]
+  ESTV: [estv.admin.ch]
+  SEM: [sem.admin.ch]
+  SECO: [seco.admin.ch]
+  Fedlex: [fedlex.admin.ch, fedlex.data.admin.ch]
+
+sources: {}

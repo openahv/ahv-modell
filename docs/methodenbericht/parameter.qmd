@@ -1,0 +1,102 @@
+# Parameter {#sec-parameter}
+
+Annahmen stehen nicht im Code, sondern in Parameterdateien (`parameters/`;
+[Entscheid Q-2.1 (Arten von Parametern)](../entscheidungen/Q-2-parameter.md#q-2-1)). Jeder Parameter trägt alles, was es
+braucht, um ihn zu beurteilen. Die Tabellen dieses Kapitels entstehen automatisch aus dem Schema
+(`src/ahv_model/parameters.py`) und den Parameterdateien.
+
+## Aufbau eines Parameters
+
+{{< generated parameter-schema.md >}}
+
+Abgewiesen wird ein Parameter
+
+- ohne gültige Quelle, mit einer unbekannten Quellen-ID oder nur mit Beispiel-Quellen (`example: true` in
+  `data/sources.yaml`),
+- mit einem Quellenverweis ohne brauchbare Fundstelle (`at`: Tabelle, Seite oder Zelle, mit einer Zahl oder einem
+  Wort wie «Tabelle» oder «Art.»),
+- mit einem Wert ohne eigenen Verweis: Ohne `for` gilt ein Verweis nur für den Basiswert, Tief und Hoch brauchen
+  `for: [low, high]`,
+- der Art «official», wenn nicht jeder Wert eine amtliche Fundstelle hat: ein Datensatz, eine Publikation oder ein
+  Gesetz eines amtlichen Herausgebers (Liste `official_publishers` in `data/sources.yaml`, mit seinen Web-Domains).
+  Ein eigener Entscheid allein genügt nicht,
+- der Art «assumption» oder «calibration» ohne eigenen Entscheid, der die Wahl begründet, oder ohne `set_by`, das
+  sagt, wer sie festgelegt hat
+  ([Entscheid Q-2.9 (Herkunft und Markierung der Annahmen)](../entscheidungen/Q-2-parameter.md#q-2-9)),
+- mit nur einem der Szenariowerte Tief und Hoch: Es braucht beide oder `{}` («in allen Szenarien gleich»). Ist eine
+  Seite gleich wie die Basis, steht dort ausdrücklich `base`. Einen Wert, der in jedem Modelljahr gleich wie die Basis
+  ist, noch einmal hinzuschreiben ist ein Fehler,
+- mit einer Zahl, die keine ist (`true`, `"0.5"`), einem doppelt geschriebenen Stützjahr oder einem leeren Zeitpfad,
+- mit einem Wert, einem Punkt des Zeitpfads oder einem Szenariowert ausserhalb des Reglerbereichs,
+- der Art «official» ohne Gesetzesquelle, wenn `horizon` fehlt oder ein Stützjahr nach dem Horizont liegt,
+- mit `continues`, wenn er selbst «official» ist, wenn das Ziel keinen Horizont hat, eine andere Einheit trägt
+  oder schon eine Fortsetzung hat, oder wenn ein Stützjahr im amtlichen Bereich des Ziels liegt,
+- ohne Regler (`slider`), wenn er einen Zeitpfad oder Szenariowerte hat: Ein Parameter ohne Regler ist fest. So
+  sind die Parameter festgelegt, die das Recht des Basisjahres beschreiben
+  ([Entscheid Q-2.10 (Regler und Reglerbereiche)](../entscheidungen/Q-2-parameter.md#q-2-10)).
+
+**Regler.** Der Regler (`slider`) eines Parameters legt fest, in welchem Bereich und in welchen Schritten man ihn
+verändern darf: heute in Szenariodateien, später auf einer Webseite mit Schiebereglern. Ein Zeitpfad gibt Werte für
+Stützjahre; dazwischen wird linear interpoliert, davor und danach bleibt der Wert gleich (@eq-zeitpfad im Kapitel
+[F Unsicherheit](f-unsicherheit.qmd)).
+
+**Amtlicher Horizont.** Ein amtlicher Wert aus einem Datensatz oder Bericht gilt bis zu seinem `horizon` (BFS:
+2055, BSV: 2040, Startwerte: 2025;
+[Entscheid Q-2.7 (Horizonte der amtlichen Quellen)](../entscheidungen/Q-2-parameter.md#q-2-7)). Danach gilt der Parameter, der ihn mit `continues` fortsetzt; das ist immer
+eine Annahme oder Kalibrierung mit eigenem Entscheid und eigenem Regler. Fehlt eine Fortsetzung, hat der Parameter
+nach dem Horizont keinen Wert, und `uv run ahv check` nennt ihn in einem Hinweis. Ein Wert aus einem Gesetz
+braucht keinen Horizont: Er gilt, bis das Gesetz geändert wird
+([Entscheid Q-2.6 (Amtlicher Horizont und Fortsetzung)](../entscheidungen/Q-2-parameter.md#q-2-6)).
+
+**Abweichungen in Szenariodateien.** Auch in einer Abweichung in `parameters/scenarios/` liegt kein Stützjahr eines
+amtlichen Parameters nach dessen Horizont. Ändert
+eine Datei einen amtlichen Parameter, den eine Annahme fortsetzt, muss sie die Fortsetzung ebenfalls ändern; sonst
+weist `uv run ahv check` sie ab. Ersetzt die Abweichung den amtlichen Wert durch eine eigene Annahme, gilt der Parameter in
+keinem Jahr mehr als amtlich. Einen festen Parameter ohne Regler darf eine Szenariodatei nicht ändern, weder mit
+einem Wert noch mit einem Zeitpfad; ein Kalibrierungsfaktor hat auch dort einen Wert für alle Jahre. Parameter,
+die das Modell als ganze Zahl liest (ein Kalenderjahr, ein Alter, eine Zahl von Jahren oder von Paaren), haben einen
+Regler mit ganzzahligen Schritten; auch eine Szenariodatei setzt dort nur Werte auf diesen Schritten, denn das Jahr
+2040,5 wäre weder 2040 noch 2041. Beträge wie die Minimalrente in Franken, Indexpunkte und Zählgrössen wie Renten
+oder Personen liest das Modell als Dezimalzahlen; dort darf ein Wert auch zwischen den Schritten des Reglers
+liegen. Eine Abweichung mit denselben Zahlen wie die Basis ist nur erlaubt, wenn sie die Art ändert: So weisen die
+Dateien der Rückrechnung amtliche Werte als Annahmen für ihre Jahre aus
+([Entscheid Q-2.5 (Szenariodateien)](../entscheidungen/Q-2-parameter.md#q-2-5)). `uv run ahv check` lädt jede
+Szenariodatei und jede Bandbreite der Sensitivität und rechnet sie einmal, dazu Basis, Tief und Hoch; ein Lauf, der
+abbricht, ist ein Fehler
+([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](../entscheidungen/Q-2-parameter.md#q-2-11)).
+Ausgenommen sind die Eingaben der Prüfung an der Vergangenheit (`vergangenheit_*.yaml`): `ahv check` lädt und prüft
+sie nur, gerechnet werden sie in `uv run ahv vergangenheit` mit den Tabellen, die in ihrem Startjahr bekannt waren
+([Entscheid V-3.4 (Bevölkerung und Erwerb mit dem damaligen Wissen)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-4)).
+
+So sieht ein Quellenverweis aus:
+`sources: [{id: <quellen_id>, at: "Tabelle T1, Zeile 12, Spalten 2025–2055", for: [base, low, high]}]` (Beispiel).
+Regeln und Gründe: [Entscheid Q-1.7 (Fundstelle je Wert)](../entscheidungen/Q-1-quellen.md#q-1-7) und
+[Entscheid Q-2.1 (Arten von Parametern)](../entscheidungen/Q-2-parameter.md#q-2-1).
+
+Arten: **amtlich** (`official`, von einem amtlichen Herausgeber veröffentlicht oder gesetzlich festgelegt), **Annahme**
+(`assumption`, vom Projekt gesetzt und mit einem Entscheid begründet; das Feld `set_by` sagt, wer sie
+festgelegt hat) und **Kalibrierung** (`calibration`, ein Faktor, der das Modell im Basisjahr an die gebuchte
+Rechnung anpasst und immer ausgewiesen wird;
+[Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](../entscheidungen/V-1-grundsaetze.md#v-1-4)).
+
+## Parameter der geltenden Ordnung
+
+Datei `parameters/base.yaml`.
+
+{{< generated parameters-base.md >}}
+
+## Tabellen nach Alter und Geschlecht
+
+Altersprofile sind Tabellen, keine Regler (Abschnitt `tables:` in `parameters/base.yaml`;
+[Entscheid Q-2.8 (Altersprofile als Tabellen)](../entscheidungen/Q-2-parameter.md#q-2-8)). Jede Tabelle liegt als
+CSV-Datei in `data/processed/`, erzeugt von einem Skript aus der Originaldatei; jede Zeile nennt Quelle und
+Fundstelle. `uv run ahv check` weist eine Tabelle ab, wenn die Datei fehlt, eine Zeile keine amtliche Quelle mit
+Fundstelle hat, eine Kombination aus Szenario, Stützjahr, Geschlecht und Alter fehlt oder doppelt ist oder ein Wert
+ausserhalb des erlaubten Bereichs liegt. Jede Tabelle nennt ihren amtlichen Horizont (`horizon`); danach liegt kein
+Stützjahr. Gilt sie über den Horizont hinaus weiter, ist das eine eigene Annahme, und die Tabelle nennt den
+Entscheid dazu (`after_horizon`) und wer die Annahme festgelegt hat (`set_by`). Fehlt das, weist `uv run ahv check`
+die Tabelle ab. Wie das Modell die Tabellen verwendet,
+steht im Kapitel
+[Demografie](a-demografie.qmd#sec-tabellen).
+
+{{< generated tables-base.md >}}

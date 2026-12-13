@@ -1,0 +1,145 @@
+name: CI
+
+# Prüfungen bei jedem Pull Request und auf main (Entscheid G-3.3 (Werkzeuge)).
+# Jede Action ist an die Prüfsumme ihres Commits gebunden, die Version steht daneben; Quarto kommt als Paket mit
+# fester Version und SHA-256. Ein neuer Stand einer Action oder von Quarto ist eine Änderung an dieser Datei und
+# läuft wie jede andere durch Pull Request und Prüfung.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, Typen, Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Abhängigkeiten installieren
+        run: uv sync --frozen
+      - name: Lint (ruff check)
+        run: uv run ruff check .
+      - name: Format (ruff format)
+        run: uv run ruff format --check .
+      - name: Typen (pyright)
+        run: uv run pyright
+      - name: Parameter und Quellen prüfen, jeden Parametersatz rechnen
+        run: uv run ahv check
+      - name: Tests (pytest)
+        run: uv run pytest
+
+  schutz:
+    name: Änderungen an Schutz und CI
+    # Entscheid G-5.1 (Schutz des Hauptzweigs), Teilregel 6: Änderungen an .claude/ (Schutz des Hauptzweigs) und
+    # an den Workflows nennt dieser Schritt in der Zusammenfassung des Laufs und als Warnung. Er schlägt nicht fehl
+    # (Entscheid G-5.3 (Grenzen des Schutzes), Teilregel 10): Ob die Änderung gewollt ist, entscheidet der Mensch,
+    # der freigibt.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Geänderte Dateien unter .claude/ und .github/workflows/ nennen
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- .claude .github/workflows)
+          if [ -z "$changed" ]; then
+            echo "Keine Änderung an \`.claude/\` oder \`.github/workflows/\`." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo "## Änderungen an Schutz und CI"
+            echo
+            echo "Dieser Pull Request ändert Dateien des Schutzes oder Workflows, die bei jedem Lauf der CI"
+            echo "ausgeführt werden. Der Text des Pull Requests nennt sie (Entscheide G-5.1 und G-5.3)."
+            echo
+            echo "$changed" | sed 's/^/- `/; s/$/`/'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$changed" | while read -r file; do
+            echo "::warning file=$file::Geändert: $file (Schutz oder CI). Im Pull Request nennen; ein Mensch prüft."
+          done
+
+  vergleich:
+    name: Vergleich mit main
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: pr
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.base_ref }}
+          path: main
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Abhängigkeiten installieren
+        run: |
+          uv sync --frozen --project pr
+          uv sync --frozen --project main
+      - name: Schlüsselgrössen beider Stände rechnen
+        run: |
+          uv run --project main python pr/scripts/key_results.py main.csv
+          uv run --project pr python pr/scripts/key_results.py pr.csv
+      - name: Vergleich in die Zusammenfassung des Laufs
+        run: uv run --project pr ahv compare main.csv pr.csv >> "$GITHUB_STEP_SUMMARY"
+
+  docs:
+    name: Doku-Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Quarto installieren (feste Version, Prüfsumme des Pakets)
+        env:
+          QUARTO_VERSION: 1.11.9
+          # SHA-256 von quarto-1.11.9-linux-amd64.deb, wie in quarto-1.11.9-checksums.txt des Releases
+          QUARTO_SHA256: 64078d1623d9ab89da766591f3410a0756f3737a37efb0897c7e84b863bf092a
+        run: |
+          package="$RUNNER_TEMP/quarto.deb"
+          curl -fsSL -o "$package" \
+            "https://github.com/quarto-dev/quarto-cli/releases/download/v${QUARTO_VERSION}/quarto-${QUARTO_VERSION}-linux-amd64.deb"
+          echo "${QUARTO_SHA256}  ${package}" | sha256sum --check --strict
+          sudo dpkg -i "$package"
+          quarto --version
+      - name: Abhängigkeiten installieren
+        run: uv sync --frozen
+      - name: Methodenbericht erzeugen
+        run: uv run quarto render docs --to html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: methodenbericht
+          path: docs/_book
+          retention-days: 14
+      - name: PDF des Kapitels «Unklarheiten und Streitpunkte» erzeugen
+        run: uv run ahv pdf
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unklarheiten-pdf
+          path: out/unklarheiten.pdf
+          retention-days: 14
