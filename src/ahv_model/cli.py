@@ -9,6 +9,9 @@ Commands:
 * ``ahv update-data``: fetch all sources again and report changes
 * ``ahv build-docs``: write the generated parts of the method report (tables, charts, numbers)
 * ``ahv slides``: make a PowerPoint file with the charts and assumptions of a scenario
+* ``ahv pdf``: make a PDF of the chapter «Unklarheiten und Streitpunkte» (needs Quarto)
+* ``ahv vergangenheit``: the test against the past (``validation/vergangenheit.yaml``): result of
+  every threshold, errors by horizon next to the BSV, decomposition, test c
 * ``ahv compare``: the key results of two checkouts side by side (used by the CI)
 
 Every text of the output stands in the text catalogue (Entscheid G-2.2 (Textkatalog und
@@ -21,6 +24,9 @@ from __future__ import annotations
 
 import argparse
 import io
+import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -45,6 +51,57 @@ RUN_ERRORS = (ValueError, AssertionError, ArithmeticError)
 """Errors with which a run of the model stops: inputs that do not fit together or a broken
 accounting rule (Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)). ``ahv run`` and
 ``ahv check`` print their message instead of a traceback."""
+
+PDF_HEADER = """---
+lang: de-CH
+from: markdown-raw_html
+format:
+  typst:
+    papersize: a4
+    fontsize: 9pt
+    margin:
+      x: 1.5cm
+      y: 2cm
+    toc: true
+    number-sections: true
+---
+
+```{=typst}
+#show table: set text(size: 7pt)
+```
+
+"""
+"""Metadata of the PDF (Typst): A4, small type, still smaller in tables, table of contents; text
+in angle brackets stays text, as in the web version (``docs/_quarto.yml``)."""
+
+SEPARATOR = re.compile(r"^\|(\s*:?-+:?\s*\|)+\s*$")
+"""The line under the header of a Markdown table, e.g. ``|---|---:|``."""
+
+CELL_BORDER = re.compile(r"(?<!\\)\|")
+"""A border between two cells: a ``|`` that is not escaped."""
+
+CODE = re.compile(r"`([^`]+)`")
+"""Code in a line, e.g. a parameter ID or a file name."""
+
+LINK = re.compile(r"\[([^\]]*)\]\([^)\s]*\)")
+"""A Markdown link; in the PDF only its text takes room, not its address."""
+
+LONGEST_WORD = 30
+"""A word longer than this many characters does not widen its column any further."""
+
+SHORT_CELL = 20
+"""Cells up to this many characters, such as numbers, get their whole length as width."""
+
+MEAN_WIDTH = 50
+"""Half the mean length of the cells widens a column at most this far, so that a column of long
+texts does not squeeze the column of names next to it."""
+
+ZERO_WIDTH_SPACE = "\u200b"
+"""A place where Typst may break a line, invisible on the page."""
+
+GENERATED = re.compile(r"\{\{<\s*generated\s+(\S+?)\s*>\}\}")
+VARIABLE = re.compile(r"\{\{<\s*var\s+(\S+?)\s*>\}\}")
+"""The shortcodes ``{{< generated file.md >}}`` and ``{{< var group.name >}}`` of the chapters."""
 
 PAST_INPUTS = "vergangenheit_"
 """Start of the names of the scenario files of the test against the past. ``ahv check`` loads them
@@ -87,6 +144,10 @@ def main(argv: list[str] | None = None) -> int:
         return _slides(
             args.scenario, args.out or OUT_DIR / f"folien-{Path(args.scenario).stem}.pptx"
         )
+    if args.command == "pdf":
+        return _pdf(args.out)
+    if args.command == "vergangenheit":
+        return _hindcast()
     if args.command == "compare":
         return _compare(args.before, args.after)
     return 1
@@ -114,6 +175,11 @@ def _parser() -> argparse.ArgumentParser:
     slides_parser = commands.add_parser("slides", help=text("cli_help_slides"))
     slides_parser.add_argument("--scenario", default="base", help=text("cli_help_scenario"))
     slides_parser.add_argument("--out", type=Path, help=text("cli_help_slides_out"))
+
+    pdf_parser = commands.add_parser("pdf", help=text("cli_help_pdf"))
+    pdf_parser.add_argument("--out", type=Path, default=OUT_DIR / "unklarheiten.pdf")
+
+    commands.add_parser("vergangenheit", help=text("cli_help_vergangenheit"))
 
     compare_parser = commands.add_parser("compare", help=text("cli_help_compare"))
     compare_parser.add_argument("before", type=Path, help=text("cli_help_compare_before"))
@@ -255,6 +321,37 @@ def _compare(before_file: Path, after_file: Path) -> int:
     return 0
 
 
+def _hindcast() -> int:
+    """Print the test against the past as the validation report shows it."""
+    from ahv_model import docs_hindcast as report
+
+    data = report.compute_hindcast_data()
+    last = data.plan.last_actual_year
+    parts = [
+        (text("cli_hindcast_plan"), report.plan_table(data.plan)),
+        (text("cli_hindcast_thresholds"), report.thresholds_table(data)),
+        (text("cli_hindcast_base_rule"), report.base_rule_table(data)),
+        (text("cli_hindcast_rule"), report.rule_table(data.rule_of_plan, data.rule_of_base_case)),
+        (text("cli_hindcast_statistics"), report.statistics_table(data.statistics, "vintage")),
+        (text("cli_hindcast_by_year"), report.by_year_table(data.errors, "vintage")),
+        (
+            text("cli_hindcast_decomposition"),
+            report.decomposition_table(data.decomposition, "vintage", last),
+        ),
+        (text("cli_hindcast_cells"), report.decomposition_cells_table(data)),
+        (text("cli_hindcast_test_c"), report.test_c_table(data.test_c)),
+        (
+            text("cli_hindcast_new_pensions"),
+            report.new_pension_table(data.new_pensions, report.c3_last_year(data.plan)),
+        ),
+    ]
+    for title, table in parts:
+        print(f"## {title}")
+        print()
+        print(table)
+    return 0
+
+
 def _slides(scenario: str, out: Path) -> int:
     """Make the PowerPoint file of a scenario (charts and assumptions)."""
     from kaleido.errors import ChromeNotFoundError
@@ -274,6 +371,189 @@ def _slides(scenario: str, out: Path) -> int:
         return 1
     print(text("slides_saved", count=count, file=out))
     return 0
+
+
+def _pdf(out: Path) -> int:
+    """Make a PDF of the chapter «Unklarheiten und Streitpunkte» with Quarto and Typst.
+
+    Writes the generated parts of the report first (``ahv build-docs``). The chapter inserts them
+    with the shortcodes ``generated`` and ``var``, which only work inside the Quarto project of
+    the report. So the command resolves both itself, writes a standalone document next to the PDF
+    (``out`` with the ending ``.qmd``) and renders that.
+    """
+    quarto = shutil.which("quarto")
+    if quarto is None:
+        print(text("cli_error", message=text("pdf_no_quarto")))
+        return 1
+    from ahv_model.docs_build import build_docs
+    from ahv_model.docs_decisions import github_links
+
+    build_docs()
+    chapter = paths.DOCS_DIR / "methodenbericht" / "unklarheiten.qmd"
+    try:
+        document = PDF_HEADER + _resolve_shortcodes(chapter.read_text(encoding="utf-8"))
+    except (KeyError, OSError) as error:
+        print(text("cli_error", message=text("pdf_chapter_incomplete", error=error)))
+        return 1
+    document = pdf_tables(pdf_links(github_links(document)))
+    source = out.with_suffix(".qmd")
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.write_text(document, encoding="utf-8")
+    if subprocess.run([quarto, "render", str(source), "--to", "typst"]).returncode:
+        print(text("cli_error", message=text("pdf_failed")))
+        return 1
+    print(text("pdf_saved", file=out))
+    return 0
+
+
+CHAPTER_LINK = re.compile(r"\[([^\]]+)\]\((?!https?:)[^)\s#]*\.(?:qmd|md)(?:#[^)]*)?\)")
+"""A link to another chapter or file of the report: ``[Validierung](validierung.qmd#sec-x)``."""
+
+
+def pdf_links(document: str) -> str:
+    """Turn links to other chapters into plain text, with a note where to find them.
+
+    The PDF holds one chapter; a link to another chapter or to a decision would lead nowhere.
+    Links inside the chapter (``#sec-…``) stay.
+
+    Parameters
+    ----------
+    document : str
+        The chapter as Markdown, starting with :data:`PDF_HEADER`.
+
+    Returns
+    -------
+    str
+        The chapter with the note after the header and without links to other files.
+    """
+    body = CHAPTER_LINK.sub(lambda match: match.group(1), document)
+    return body.replace(PDF_HEADER, PDF_HEADER + text("pdf_links_note") + "\n\n", 1)
+
+
+def pdf_tables(document: str) -> str:
+    """Fit the Markdown tables of a document to a page of the PDF.
+
+    Pandoc gives each column the share of the page that its dashes have in the line under the
+    header. Each column gets as many dashes as the most of: its widest word (at most
+    :data:`LONGEST_WORD`), its longest cell below the header (at most :data:`SHORT_CELL`) and half
+    the mean length of its cells (at most :data:`MEAN_WIDTH`). So text columns get room, and short
+    entries such as numbers stay on one line without taking more than they need. Identifiers in
+    code in a table become text with places to break after each ``_``, so that a long name does
+    not run into the next column.
+
+    Parameters
+    ----------
+    document : str
+        A document in Markdown.
+
+    Returns
+    -------
+    str
+        The document with new separator lines and breakable identifiers in its tables.
+    """
+    lines = document.split("\n")
+    for index, line in enumerate(lines):
+        if index == 0 or not SEPARATOR.match(line) or not lines[index - 1].startswith("|"):
+            continue
+        end = index + 1
+        while end < len(lines) and lines[end].startswith("|"):
+            lines[end] = _breakable(lines[end])
+            end += 1
+        lines[index - 1] = _breakable(lines[index - 1])
+        rows = [_cells(row) for row in (lines[index - 1], *lines[index + 1 : end])]
+        lines[index] = _separator(_cells(line), rows)
+    return "\n".join(lines)
+
+
+def _cells(row: str) -> list[str]:
+    """The cells of a table row, without the outer borders."""
+    return [cell.strip() for cell in CELL_BORDER.split(row.strip().strip("|"))]
+
+
+def _breakable(row: str) -> str:
+    """A table row with code turned into text that may break after each ``_``."""
+    return CODE.sub(lambda match: match.group(1).replace("_", "\\_" + ZERO_WIDTH_SPACE), row)
+
+
+def _separator(alignments: list[str], rows: list[list[str]]) -> str:
+    """The line under the header, with dashes in proportion to the room each column needs."""
+    parts = []
+    for column, alignment in enumerate(alignments):
+        cells = [LINK.sub(r"\1", row[column]) for row in rows if column < len(row)]
+        words = [word for cell in cells for word in cell.replace(ZERO_WIDTH_SPACE, " ").split()]
+        widest = min(LONGEST_WORD, max((len(word) for word in words), default=3))
+        mean = sum(len(cell) for cell in cells) / max(len(cells), 1)
+        short = min(SHORT_CELL, max((len(cell) for cell in cells[1:]), default=0))
+        dashes = "-" * max(3, round(max(widest, short, min(mean / 2, MEAN_WIDTH))))
+        left = ":" if alignment.startswith(":") else ""
+        right = ":" if alignment.endswith(":") else ""
+        parts.append(left + dashes + right)
+    return "|" + "|".join(parts) + "|"
+
+
+def not_a_list_marker(match: re.Match[str], value: str) -> str:
+    """Keep a number that a shortcode puts at the start of a line from starting a list.
+
+    Pandoc reads «2006. Der Anteil» or «(1999) fällt» at the start of a line as an item of a
+    numbered list. The chapter is written with the shortcode there, so the number only appears
+    when the PDF fills in the values. A backslash before the following «.» or «)» keeps the
+    text as it is.
+
+    Parameters
+    ----------
+    match : re.Match of str
+        The shortcode ``var`` in the chapter.
+    value : str
+        The value of the variable.
+
+    Returns
+    -------
+    str
+        The value, with a backslash after it where it would start a list.
+    """
+    text_before = match.string[: match.start()]
+    line_before = text_before[text_before.rfind("\n") + 1 :].strip()
+    following = match.string[match.end() : match.end() + 1]
+    if line_before in ("", "(") and value.isdigit() and following in (".", ")"):
+        return value + "\\"
+    return value
+
+
+def _resolve_shortcodes(chapter: str) -> str:
+    """The chapter with ``generated`` replaced by the file's content, ``var`` by its value.
+
+    Reads ``docs/_generated/`` and ``docs/_variables.yml``, both written by ``ahv build-docs``.
+
+    Raises
+    ------
+    KeyError
+        If a variable is missing or a shortcode of another kind is left.
+    OSError
+        If a generated file is missing.
+    """
+    from ahv_model.yaml_io import read_yaml
+
+    variables = read_yaml(paths.DOCS_DIR / "_variables.yml")
+
+    def generated(match: re.Match[str]) -> str:
+        return (paths.DOCS_DIR / "_generated" / match.group(1)).read_text(encoding="utf-8")
+
+    def variable(match: re.Match[str]) -> str:
+        value = variables
+        for part in match.group(1).split("."):
+            value = value[part]
+        return not_a_list_marker(match, str(value))
+
+    resolved = VARIABLE.sub(variable, GENERATED.sub(generated, chapter))
+    if "{{<" in resolved:
+        left = resolved[resolved.index("{{<") :][:60]
+        raise KeyError(text("pdf_shortcode_unresolved", shortcode=left))
+    return resolved
+
+
+# --------------------------------------------------------------------------------------
+# ahv check
+# --------------------------------------------------------------------------------------
 
 
 def _check() -> int:

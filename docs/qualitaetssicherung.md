@@ -1,0 +1,309 @@
+# Qualitätssicherung
+
+> **Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.** OpenAHV ist mit der KI Claude gebaut. Alle
+> Prüfungen am Endstand stammen von anderen KI-Modellen, von Tests und von Nachrechnungen. Fachleute für die AHV, für
+> Demografie oder für Finanzperspektiven haben das Modell noch nicht geprüft. Sie sind ausdrücklich eingeladen, es zu
+> tun: Wie Fragen, Einwände und Prüfungen ins Modell kommen, steht in [Mitarbeit](../CONTRIBUTING.md)
+> ([Entscheid G-4.8 (Qualitätssicherung am Endstand)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8),
+> [Entscheid G-1.8 (Weiterentwicklung ab Version 1.0)](entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-8)).
+
+Diese Seite nennt jede Prüfung am Endstand mit ihrem Ergebnis und dem Ort im Repo. Verfehlte Ziele stehen genauso
+offen da wie erreichte. Was das Modell nicht kann und was noch offen ist, steht auf der Seite
+[Grenzen und offene Punkte](grenzen-und-offene-punkte.md). Jede Zahl auf dieser Seite stammt aus einem Entscheid, dem
+Methodenbericht oder einem Befehl, der im Text steht
+([Entscheid G-4.6 (Jede Zahl aus einem Lauf)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-6)).
+
+## Überblick
+
+| Prüfung | Ergebnis | Entscheid |
+|---|---|---|
+| [Tests](#qs-tests) (`uv run pytest`) | 3’189 Tests bestanden, 51 übersprungen, keiner fehlgeschlagen | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
+| [Stil und Typen](#qs-stil-und-typen) (`ruff`, `pyright`) | ohne Meldung | [G-3.3](entscheidungen/G-3-technik-und-aufbau.md#g-3-3) |
+| [`uv run ahv check`](#qs-ahv-check) | ohne Fehler | [Q-1.5](entscheidungen/Q-1-quellen.md#q-1-5), [Q-1.7](entscheidungen/Q-1-quellen.md#q-1-7) |
+| [Buchhaltung in jedem Lauf](#qs-buchhaltung) | Bilanzen gehen auf, sonst bricht der Lauf ab | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
+| [Nachrechnung des Stichjahres 2030 ohne Code](#qs-nachrechnung) | Abweichungen erklärt; Tabelle dazu nicht im Repo | [G-3.5](entscheidungen/G-3-technik-und-aufbau.md#g-3-5) |
+| [Abgleich mit dem BFS](#qs-bfs) (bis 2055) | **erfüllt** in allen drei Szenarien | [A-4.1](entscheidungen/A-4-abgleich-mit-dem-bfs.md#a-4-1) |
+| [Abgleich mit dem BSV](#qs-bsv) (bis 2040) | **nicht erfüllt**, abgenommen mit ausgewiesener Abweichung | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
+| [Rückrechnung 2016 bis 2025](#qs-rueckrechnung) | Ausgaben in 10 von 10 Jahren innerhalb, Einnahmen in 6 von 10 | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
+| [Prüfung an der Vergangenheit](#qs-vergangenheit) | b2 und c2 erfüllt, **b1 und b3 verfehlt** | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
+| [Prüfung durch andere KI-Modelle](#qs-ki-pruefung) | keine offenen Befunde hoher oder mittlerer Schwere | [G-4.2](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2) |
+| Prüfung durch Fachleute | **steht aus** | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
+
+## Automatische Prüfungen
+
+Jeder Schritt dieses Abschnitts läuft bei jeder Änderung in der CI (`.github/workflows/ci.yml`): Lint, Format, Typen,
+`uv run ahv check` und die Tests, dazu der Vergleich der Ergebnisse mit dem Hauptzweig und der Bau des Methodenberichts
+([Entscheid G-4.1 (Freigabe durch Menschen)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-1),
+[Entscheid G-4.5 (Verschiebung der Ergebnisse in jedem Pull Request)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-5)).
+
+<a id="qs-tests"></a>
+
+### Tests
+
+`uv run pytest` führt die Tests aus: 3’189 bestehen, keiner schlägt fehl; 51 sind übersprungen, fast alle,
+weil eine Originaldatei ohne Erlaubnis zur Weitergabe nur lokal liegt (`data/raw-local/`), einer, weil er nur unter
+Linux und macOS läuft. Sie liegen unter [`tests/`](../tests/) und prüfen:
+
+- **Formeln mit handgerechneten Beispielen**, für die Module A bis D (Stufe 1 der Validierung, Kapitel
+  [Validierung](methodenbericht/validierung.qmd#sec-validierung)).
+- **Die Rechenzeit:** Ein ganzer Lauf dauert unter 0,1 Sekunden
+  (`tests/test_demography_model.py`, `test_full_run_takes_less_than_100_ms`;
+  [Entscheid G-3.4 (Rechenzeit)](entscheidungen/G-3-technik-und-aufbau.md#g-3-4)).
+- **Daten und Texte:** Quellen, Parameter, Tabellen, Referenzwerte und der Textkatalog.
+- **Zahlen im Bericht:** Die Seite der [Kernzahlen der Läufe](entscheidungen/kernzahlen.md) muss mit einem neuen Lauf
+  übereinstimmen (`tests/test_kernzahlen.py`); Zahlen, die kein Parameter steuert und die darum von Hand im Bericht
+  stehen, hält ein Test gegen einen Lauf fest (`tests/test_report_numbers_by_hand.py`,
+  `tests/test_validation_numbers.py`, `tests/test_benefits_docs.py`;
+  [Entscheid G-4.6 (Jede Zahl aus einem Lauf)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-6)).
+- **Die Urteile der Prüfung an der Vergangenheit:** `tests/test_hindcast_report.py` hält die Kennzahlen des Laufs nach
+  Plan fest, damit eine Änderung der Mechanik kein Urteil still ändert
+  ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).
+- **Den Schutz des Hauptzweigs:** `tests/test_guard_hook.py`
+  ([Entscheid G-4.1 (Freigabe durch Menschen)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-1)).
+
+<a id="qs-stil-und-typen"></a>
+
+### Stil und Typen
+
+- `uv run ruff check .` und `uv run ruff format --check .`: ohne Meldung. Regeln: E, F, W, I, B, UP, SIM, N, D und RUF,
+  Zeilenlänge 100, Docstrings nach numpy (`pyproject.toml`, Abschnitt `[tool.ruff]`).
+- `uv run pyright`: 0 Fehler, 0 Warnungen, im Modus «standard» über Code, Tests und Hooks
+  (`pyproject.toml`, Abschnitt `[tool.pyright]`).
+
+Werkzeuge und ihre Wahl: [Entscheid G-3.3 (Werkzeuge)](entscheidungen/G-3-technik-und-aufbau.md#g-3-3).
+
+<a id="qs-ahv-check"></a>
+
+### `ahv check`
+
+`uv run ahv check` prüft jede Eingabe des Modells und rechnet jeden Parametersatz einmal. Am Endstand endet der Befehl
+mit Exit-Code 0; seine Ausgabe nennt:
+
+| Teil | Was geprüft wird | Ergebnis |
+|---|---|---|
+| Quellen | Herausgeber, Adresse, Abrufdatum und Nutzungsbedingungen jedes Eintrags in [`data/sources.yaml`](../data/sources.yaml) | 202 Einträge |
+| Originaldateien und Prüfsummen | Jede Originaldatei ist vorhanden, und ihre SHA-256-Prüfsumme stimmt | 170 Quellen mit Datei |
+| Entscheidkatalog | Jedes Kürzel in Quellen, Parametern, Szenariodateien und Toleranzen steht im Katalog | 177 Entscheide |
+| Parameter | Jeder Wert in [`parameters/base.yaml`](../parameters/base.yaml) nennt Quelle mit Fundstelle oder Entscheid und, bei Annahmen, wer sie festgelegt hat | 147 Parameter |
+| Tabellen | Altersprofile und Zeitreihen unter `data/processed/`, in `parameters/base.yaml` mit Quelle erklärt | 14 Dateien, 19’643 Werte |
+| Szenariodateien und Sensitivität | Reglerbereiche, Art, Quellen und Entscheide der 41 Dateien unter `parameters/scenarios/` und der Bandbreiten in `parameters/sensitivity.yaml` | alle in Ordnung |
+| Läufe | Jeder Parametersatz läuft einmal durch den Rechenkern (Basis, Tief, Hoch, Szenariodateien, Bandbreiten) | 58 Parametersätze gerechnet |
+| Toleranzen | Prüfschwellen in [`validation/tolerances.yaml`](../validation/tolerances.yaml) mit Entscheid | 10 Toleranzen |
+| Referenzwerte | Dateien unter `validation/reference/` | 11 Dateien, 3’668 Werte |
+
+Zwei Arten von Hinweisen sind kein Fehler: Originaldateien, deren Nutzungsbedingungen die Weitergabe nicht erlauben
+(unter anderem die Finanzperspektiven des BSV), liegen nicht im Repo; `uv run ahv update-data --only <Quelle> --apply`
+holt sie, und ihre Prüfsumme gilt dann ([Entscheid Q-1.6 (Nutzungsbedingungen)](entscheidungen/Q-1-quellen.md#q-1-6)).
+Der Abgleich läuft auch ohne sie, weil die Referenzwerte als Auszug im Repo liegen. Und zwei amtliche Parameter, die
+Lebenserwartung mit 65 Jahren für Männer und Frauen, enden mit dem amtlichen Horizont 2055 ohne Fortsetzung: Sie sind
+Vergleichswerte, keine Treiber, denn die Lebenserwartung bei Geburt steuert die Sterblichkeit
+([Entscheid A-2.3 (Lebenserwartung bei Geburt steuert die Sterblichkeit)](entscheidungen/A-2-altersprofile-und-steuerung.md#a-2-3)).
+
+Die Fundstelle eines Werts prüft der Befehl nur in der Form; ob die Zahl dort steht, prüfen Stichproben von Hand
+([Entscheid Q-1.7 (Fundstelle je Wert)](entscheidungen/Q-1-quellen.md#q-1-7)).
+
+<a id="qs-buchhaltung"></a>
+
+### Buchhaltung in jedem Lauf
+
+Jeder Lauf prüft sich selbst: Die Bevölkerung verändert sich genau um Geburten, Todesfälle und Wanderung, kein Bestand
+wird negativ (`check_population` in `src/ahv_model/demography/projection.py`), und der Fonds verändert sich genau um
+die Einnahmeposten minus die Ausgabeposten plus das Anlageergebnis (`check_accounts` in
+`src/ahv_model/finance/fund.py`). Verletzt eine Eingabe eine dieser Regeln, bricht der Lauf mit einer Meldung ab, statt
+eine falsche Zahl zu zeigen
+([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](entscheidungen/Q-2-parameter.md#q-2-11)).
+
+<a id="qs-nachrechnung"></a>
+
+## Nachrechnung ohne Code
+
+Ein Stichjahr, 2030, wurde ohne Blick in den Code allein aus dem Methodenbericht, den Parametern und den Daten
+nachgerechnet, in allen Spalten der Module B bis D (Modul A nicht). Das ist die stärkste Prüfung eines Modells, das
+keinen zweiten, unabhängig gebauten Nachbau hat: Sie findet auch Fehler, die im Code und in seiner Beschreibung gleich
+falsch wären ([Entscheid G-3.5 (Zwischengrössen für die Nachrechnung)](entscheidungen/G-3-technik-und-aufbau.md#g-3-5)).
+
+**Ergebnis** (Methodenbericht, Kapitel [Validierung](methodenbericht/validierung.qmd#sec-validierung), Tabelle der
+Prüfstufen, Stufe 5): Die Abweichungen erklären vier Konventionen, die die Kapitel des Methodenberichts beschreiben (das
+Referenzalter je Jahrgang im Freibetrag, die Bezugsbevölkerung der Hinterlassenenrenten, der Rentenzuschlag und das Alter
+ab 100), und ein kleiner Rest. Die Nachrechnung rechnet das Referenzalter je Kalenderjahr, das Modell je Jahrgang, wie
+das Gesetz: Das trifft 6 von 57 Kennzahlen von Modul B nicht. Die Abweichung ist erklärt; die Nachrechnung auf das
+Referenzalter je Jahrgang umzustellen, ist offen
+([Register «Geprüft und bewusst so belassen», Punkt G13](entscheidungen/gepruefte-punkte.md)).
+
+**Was noch fehlt:** Die Nachrechnung von Hand für 2030 ist gemacht; eine Vorlage, mit der Fachleute ein Stichjahr
+selbst nachrechnen können, liegt noch nicht bei und folgt als offener Punkt
+([Grenzen und offene Punkte](grenzen-und-offene-punkte.md)).
+
+**Einladung an Fachleute:** Wer ein Stichjahr selbst nachrechnen will, braucht nur den Methodenbericht, die Parameter
+unter `parameters/` und die Daten. `uv run ahv run --csv <Datei>` schreibt zu jedem Szenario alle Zwischengrössen der
+Jahrestabelle, damit sich eine Abweichung einem Schritt zuordnen lässt: den Beiträgen, den Renten oder dem
+Anlageergebnis. Ergebnisse und Abweichungen sind als Issue willkommen
+([Mitarbeit](../CONTRIBUTING.md)).
+
+<a id="qs-bfs"></a>
+
+## Abgleich mit dem BFS
+
+Das Modell rechnet die Bevölkerung der drei Szenarien des BFS (tief, Referenz, hoch) für 2026 bis 2055 und vergleicht
+sie je Jahr mit dem BFS. Die Schwellen standen vor dem Vergleich fest und sind nie geändert worden
+([Entscheid V-1.1 (Prüfschwellen vorab festgelegt)](entscheidungen/V-1-grundsaetze.md#v-1-1)).
+
+| Grösse | Schwelle | Grösste Abweichung 2026 bis 2055 |
+|---|---|---|
+| Ständige Wohnbevölkerung, total | ±0,5 % | −0,04 % (Szenario «tief», 2055) |
+| Bevölkerung von 20 bis 64 Jahren | ±0,5 % | −0,14 % (Szenario «tief», 2053) |
+| Personen ab 65 Jahren | ±1 % | +0,20 % (Szenario «tief», 2052) |
+
+**Ergebnis: erfüllt**, in allen drei Szenarien und in jedem Jahr. Quelle: [Entscheid A-4.1 (Prüfschwellen gegen die
+Bevölkerungsszenarien)](entscheidungen/A-4-abgleich-mit-dem-bfs.md#a-4-1), Schwellen in
+[`validation/tolerances.yaml`](../validation/tolerances.yaml), Tabellen im Kapitel
+[Demografie](methodenbericht/a-demografie.qmd#sec-abgleich-bfs).
+
+Der Vergleich startet mit dem Bestand des jeweiligen BFS-Szenarios Ende 2025, damit er die Mechanik prüft und nicht den
+Startpunkt. Mit dem gezählten Bestand Ende 2025 lägen die 20- bis 64-Jährigen im Szenario «tief» bis +1,22 % (2038)
+neben dem BFS, also ausserhalb der Schwelle; diesen Lauf weist das Kapitel Demografie daneben aus
+([Entscheid A-4.2 (Startbestand für den Abgleich mit dem BFS)](entscheidungen/A-4-abgleich-mit-dem-bfs.md#a-4-2)).
+
+<a id="qs-bsv"></a>
+
+## Abgleich mit dem BSV
+
+Das Modell rechnet mit den veröffentlichten Annahmen des BSV und vergleicht Ausgaben, Einnahmen ohne Kapitalertrag,
+Umlageergebnis, Fonds und Beiträge mit den Finanzperspektiven vom 2.7.2026 für das Referenzszenario, 2026 bis 2040. Es
+startet mit dem Bestand des BFS-Referenzszenarios ([Entscheid D-4.2 (Startbestand für den Abgleich mit dem BSV)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-2)).
+Die Prüfschwellen sind vorab festgelegt, sie sind keine Abnahmegrenzen und werden nicht nachjustiert
+([Entscheid D-4.1 (Prüfschwellen gegen die Finanzperspektiven)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1),
+[Entscheid D-4.3 (Basisfall mit den veröffentlichten Annahmen)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-3)).
+
+| Grösse | Schwelle je Jahr | Jahre innerhalb (von 15) | Grösste Abweichung |
+|---|---|---|---|
+| Ausgaben | ±1 % | 15 | −0,95 % (2032) |
+| Einnahmen ohne Kapitalertrag | ±1 % | 14 | +1,05 % (2040) |
+| Umlageergebnis | ±1 % einer Jahresausgabe | 9 | +1,36 % einer Jahresausgabe (2032) |
+| Fonds | ±5 % einer Jahresausgabe | 6 | +14,26 % einer Jahresausgabe (2040) |
+| Beiträge (Preise von 2025) | ±1 % | 8 | +1,35 % (2040) |
+
+Quelle: [Entscheid D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), Wirkung; Tabellen je Jahr in den Kapiteln
+[Validierung](methodenbericht/validierung.qmd#sec-abgleich-bsv-validierung),
+[Finanzierung und Fonds](methodenbericht/d-finanzen.qmd#sec-abgleich-bsv-finanzen),
+[Erwerb](methodenbericht/b-erwerb.qmd#sec-abgleich-bsv) und
+[Leistungen](methodenbericht/c-leistungen.qmd#sec-abgleich-bsv-leistungen).
+
+**Ergebnis: nicht erfüllt.** Der Abgleich gilt als erfüllt, wenn drei Bedingungen halten
+([Entscheid D-4.6 (Abnahme mit ausgewiesener Abweichung)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6)):
+
+- **(a) erfüllt.** Eine Überleitung zerlegt die Lücke des Fonds je Jahr nach Teilen und Ursachen und weist den Rest aus
+  ([Entscheid D-4.4 (Überleitung je Jahr)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-4)).
+- **(b) nicht erfüllt.** Ein BSV-Nachbau, der die Annahmen des BSV um −0,05, 0 oder +0,05 Prozentpunkte verschiebt,
+  hält in keiner der 729 Kombinationen alle Schwellen; im besten Versuch liegt der Fonds beim 1,3-Fachen seiner Schwelle
+  ([Entscheid D-4.5 (BSV-Nachbau)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-5)).
+- **(c) teilweise erfüllt.** Die Rückrechnung hält ±1 % bei den Ausgaben in 10 von 10 Jahren, bei den Einnahmen ohne
+  Kapitalertrag in 6 von 10 (siehe unten).
+
+Der Fonds liegt 2040 um +14,3 % einer Jahresausgabe über dem BSV (Schwelle ±5 %). Die Überleitung zerlegt diese Lücke
+(Prozent einer Jahresausgabe; Befehl `uv run ahv run`, Hinweis unter der Tabelle): Beiträge, nicht veröffentlichte
+Bauweise oder Annahmen des BSV +5,0; Erwerbsvolumen des Modells gegen die Vollzeitäquivalente des BSV +4,7; Ausgaben,
+von keiner Annahme erklärt, +3,5; Zins auf der Lücke, Rest des Anlageergebnisses und Rundung des BSV +3,0; Beiträge,
+Start 2025 und Rechnung je Geschlecht, −1,4; Bundesbeitrag −0,9; 13. Altersrente +0,8; Mehrwertsteuer und übrige
+Einnahmen −0,4. Mit dem gezählten statt dem BFS-Bestand läge die Lücke bei +12,77 %.
+
+Das Modell ist trotzdem mit offen ausgewiesener Abweichung abgenommen: Die Prüfungen, die im Repo nachvollziehbar sind,
+finden keinen Fehler der Mechanik, und die Rückrechnung gegen das Ist zählt mehr als der Vergleich mit einer anderen
+Projektion. Die Gründe stehen im [Entscheid D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) und im Kapitel
+[Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd#sec-abnahme). **Jede Auswertung mit Werten nach 2040
+trägt darum einen festen Hinweis** ([Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-7)).
+
+<a id="qs-rueckrechnung"></a>
+
+## Rückrechnung 2016 bis 2025
+
+Derselbe Rechenkern rechnet ab dem Basisjahr 2015 mit der beobachteten Bevölkerung und den gesetzlichen Werten der
+Jahre und vergleicht mit den Betriebsrechnungen der AHV 2016 bis 2025, mit ±1 % je Jahr als Schwelle
+([Entscheid V-2.1 (Rückrechnung mit Ist-Eingaben)](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-1),
+[Entscheid V-2.3 (Prüfschwelle der Rückrechnung und Rechnungslegung)](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3)).
+
+- **Ausgaben: erfüllt.** In 10 von 10 Jahren innerhalb ±1 %, zwischen −0,78 % (2019) und −0,11 % (2024) neben der
+  Rechnung.
+- **Einnahmen ohne Kapitalertrag: teilweise erfüllt.** In 6 von 10 Jahren innerhalb. 2021 bis 2024 liegen sie mit
+  −1,20, −2,07, −1,45 und −1,33 % ausserhalb. Ohne die Lücke der Beiträge lägen sie bei +0,21, +0,17, +0,02 und
+  +0,14 %. Die Lücke kommt aus dem AHV-pflichtigen Einkommen, das 2021 laut Rechnung um 3,0 % wuchs, im Modell um 0,5 %;
+  die Ursache dieser Stufe ist nicht belegt, und das Modell wird nicht angepasst.
+- **Rollierende Rückrechnung: keine Drift der Ausgaben.** Der mittlere Betrag des Fehlers der Ausgaben beträgt 0,15 %
+  nach einem Jahr, 0,35 nach drei, 0,40 nach fünf und 0,27 nach zehn Jahren, gerechnet von jedem ungeraden Basisjahr
+  2015 bis 2023 aus ([Entscheid V-2.5 (Rollierende Rückrechnung)](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-5)).
+
+Die Fehler der Rückrechnung sind keine Vorhersagefehler: Die Eingaben sind am Prüfzeitraum selbst geschätzt. Dafür gibt
+es die Prüfung an der Vergangenheit. Alle Tabellen und Befunde: Kapitel
+[Validierung](methodenbericht/validierung.qmd#sec-rueckrechnung).
+
+<a id="qs-vergangenheit"></a>
+
+## Prüfung an der Vergangenheit
+
+Das Modell rechnet Prognosen so, als hätte es zum Startjahr gerechnet: ab den Startjahren 2015, 2017, 2019, 2021 und
+2023 nur mit dem, was damals veröffentlicht war, und stellt den Fehler neben den der Finanzperspektiven des BSV mit demselben
+Wissen ([Entscheid V-3.1](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1)).
+Plan und Schwellen stehen in [`validation/vergangenheit.yaml`](../validation/vergangenheit.yaml) und waren vor dem
+ersten Lauf festgelegt. Die Vergangenheit dient der Prüfung, nicht dem Anpassen: Kein Test ändert eine Formel, einen
+Parameter oder einen Kalibrierungsfaktor
+([Entscheid V-1.3 (Die Vergangenheit prüft, sie eicht nicht)](entscheidungen/V-1-grundsaetze.md#v-1-3)).
+
+Die Ergebnisse rechnet `uv run ahv vergangenheit` (Tabelle «Ergebnis je Schwelle»; dieselben Zahlen im Kapitel
+[Validierung](methodenbericht/validierung.qmd#sec-vergangenheit)):
+
+| Schwelle | Wortlaut | Erreicht | Urteil |
+|---|---|---|---|
+| **b1** | Ausgaben in Preisen des Jahrgangs, mit dem später beschlossenen Recht: Fehler bis Horizont 5 höchstens ±2 %, bei Horizont 10 höchstens ±4 % | 22 Fehler, **7 ausserhalb**; der grösste ist +6,70 % (Start 2015, Jahr 2025, Horizont 10, Schwelle dort ±4 %) | **verfehlt** |
+| b2 | Einnahmen ohne Kapitalertrag, mit dem später beschlossenen Recht: Fehler bis Horizont 5 höchstens ±3 % | 21 Fehler, 0 ausserhalb; der grösste ist −2,12 % (Start 2017, Jahr 2021) | erfüllt |
+| **b3** | Nicht schlechter als das BSV: mittlerer absoluter Fehler der Ausgaben je Horizont höchstens 1 Prozentpunkt über dem des BSV mit demselben Startjahr | Horizont 1: Modell 0,31 %, BSV 0,09 %, Grenze 1,09 % (ja); Horizont 3: 2,23 %, 2,14 %, 3,14 % (ja); **Horizont 5: Modell 3,67 %, BSV 2,55 %, Grenze 3,55 % (nein, um 0,12 Prozentpunkte)**; Horizont 10: 7,20 %, 6,90 %, 7,90 % (ja) | **verfehlt** |
+| c2 | Test c («Wäre uns der Fehler des BSV von 2024 passiert?»): Ausgaben 2040 näher an 76’900 als an 82’650 Mio. Franken, reales Wachstum 2033 bis 2040 näher an 1,6 als an 2,1 % pro Jahr | Ausgaben 2040: 74’321 Mio. Franken; reales Wachstum 1,40 % pro Jahr | erfüllt |
+
+Zwei von drei vorab festgelegten Schwellen sind verfehlt, b1 und b3; sie wurden nicht angepasst. Die Urteile fallen im
+Lauf nach dem Plan; Läufe mit anderen Eingaben oder anderer Mechanik stehen daneben und ändern kein Urteil
+([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)):
+
+- **b1 ist in jeder Variante verfehlt:** nach Plan 7 von 22 Fehlern ausserhalb, mit der Regel der Minimalrente des
+  Basisfalls 5 (grösster +7,54 %), mit den Trends des Basisfalls 6 (grösster +5,25 %) und ohne Kalibrierungsfaktoren 9.
+- **b3 hängt an Regeln:** Mit den Trends des Basisfalls wäre b3 erfüllt (Horizont 5: 3,15 % gegen die Grenze 3,55 %);
+  mit der Regel der Minimalrente des Basisfalls wäre statt des Horizonts 5 der Horizont 10 verfehlt (8,04 % gegen
+  7,90 %). Die Regel der Minimalrente erklärt die verfehlten Schwellen also nicht.
+- **Warum die Ausgaben zu hoch ausfallen:** Das Modell hätte die Ausgaben nach mehreren Jahren meist zu hoch geschätzt,
+  vor allem weil die damaligen Bevölkerungsszenarien mehr Menschen im Rentenalter erwarteten, als es heute gibt; das
+  BSV rechnete mit denselben Szenarien. Die Zerlegung des Fehlers steht im Kapitel
+  [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd#sec-streit-vergangenheit)
+  ([Entscheid V-3.13 (Zerlegung des Fehlers)](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-13)).
+- **Eine Grenze bleibt:** Dass der Plan vor dem ersten Lauf feststand, belegt bisher nur der Plan selbst (Felder
+  `written` und `thresholds_set`); ein unabhängiger Beleg der Reihenfolge fehlt
+  ([Entscheid V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).
+
+<a id="qs-ki-pruefung"></a>
+
+## Prüfung durch andere KI-Modelle
+
+OpenAHV ist mit der KI Claude gebaut, und Fachleute haben das Modell noch nicht geprüft. Darum prüfen andere
+KI-Modelle, nach festen Regeln
+([Entscheid G-4.2 (Wahl der KI-Modelle für Bau und Prüfung)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2),
+[Entscheid G-4.4 (Gegenprüfung beim Bau)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-4)):
+
+- **Nie dasselbe Modell wie beim Bau.** Jeder Bauschritt wurde von einem anderen Claude-Modell geprüft als dem, das ihn
+  gebaut hat: von Claude Sonnet 5.5 mit mehreren unabhängigen Prüfern und einem Skeptiker, der jeden gemeldeten Fehler
+  selbst nachrechnet, bei Bauten von Claude Fable 5.2 auch von Claude Opus 5.5.
+- **Dazu `/code-review`**, das Werkzeug von Anthropic, das den Code auf Fehler durchsieht.
+- **Ergebnis:** keine offenen Befunde hoher oder mittlerer Schwere. Was bewusst so belassen wurde, steht mit Grund und
+  Entscheid im Register [Geprüft und bewusst so belassen](entscheidungen/gepruefte-punkte.md).
+- **Wie das im Einzelnen ablief:** Je Bauschritt nennt die Seite [Entstehung](entstehung/README.md), welches Modell
+  gebaut und welches geprüft hat.
+
+Das ist keine unabhängige Prüfung im strengen Sinn: Bau und Prüfung stammen vom selben Hersteller. Unabhängig ist erst
+die Prüfung durch Fachleute
+([Register, Punkte G1 und G2](entscheidungen/gepruefte-punkte.md)).
+
+## Was fehlt
+
+- **Die Prüfung durch Fachleute.** Sie ist die letzte Stufe der Prüfung und läuft ab Version 1.0 am veröffentlichten
+  Repo
+  ([Entscheid G-4.8 (Qualitätssicherung am Endstand)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8),
+  [Entscheid G-1.6 (Zeitpunkt der Veröffentlichung)](entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-6)).
+- **Eine Vorlage zur Nachrechnung eines Stichjahres** für Fachleute (siehe oben).
+- **Was das Modell nicht kann, die verfehlten Ziele und die offenen Punkte** stehen mit ihrem Entscheid auf der Seite
+  [Grenzen und offene Punkte](grenzen-und-offene-punkte.md).

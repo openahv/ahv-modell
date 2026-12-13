@@ -2319,3 +2319,9 @@ sources:
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/V-2-rueckrechnung-2015-bis-2025.md
+
+  entscheid_v_3_9:
+    title: "Entscheid V-3.9: Strukturfaktor der Fassung"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md

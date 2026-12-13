@@ -1,0 +1,148 @@
+# Prüfung an der Vergangenheit, Startjahr 2021 (Testplan validation/vergangenheit.yaml).
+#
+# Erzeugt von scripts/vergangenheit_eingaben.py aus den Originaldateien; nicht von Hand ändern.
+#
+# Die Eingaben mit dem Wissen der Finanzperspektiven 2022 vom 25.05.2022 (letztes Ist-Jahr 2021): Teuerung,
+# Lohnindex und Strukturfaktor dieser Fassung (wo sie keinen nennt, 0,3 Prozent nach Entscheid V-3.9),
+# Lebenserwartung bei Geburt des Referenzszenarios des BFS-Jahrgangs 2020 und die Minimalrente der Verordnungen bis
+# Ende des Startjahres. Die Startwerte des Jahres 2021 stehen in rueckrechnung_2021.yaml; src/ahv_model/hindcast.py
+# setzt beides zusammen. Bevölkerung und Erwerbsquoten des BFS-Jahrgangs stehen in
+# validation/vergangenheit_tabellen.yaml. Kein Szenario der Zukunft und nicht der Basisfall.
+
+schema_version: 1
+id: vergangenheit_2021
+label: Prüfung an der Vergangenheit, Startjahr 2021
+description: >-
+  Eingaben einer Prognose mit dem Wissen der Finanzperspektiven 2022 vom 25.05.2022 und des BFS-Jahrgangs 2020 für
+  die Prüfung an der Vergangenheit; zusammen mit den Startwerten der Rückrechnung 2021. Kein Szenario der Zukunft
+  und nicht der Basisfall.
+based_on: base
+
+years: {start: 2021, end: 2025}
+
+overrides:
+
+  inflation:
+    path: {2022: 0.019, 2023: 0.007, 2024: 0.006, 2025: 0.005, 2026: 0.005}
+    sources:
+      - {id: bsv_fp_2022, at: "Blatt «Finanzperspektiven AHV», Zellen T28 bis X28 (Preis, in Prozent)"}
+    rationale: >-
+      Teuerung («Preis») der Finanzperspektiven 2022 vom 25.05.2022. Der letzte Wert gilt auch für die späteren
+      Jahre; das Basisjahr 2021 braucht keine Teuerung.
+
+  real_wage_growth:
+    path: {2022: -0.010795, 2023: 0.010924, 2024: 0.005964, 2025: 0.004975, 2026: 0.004975}
+    sources:
+      - {id: bsv_fp_2022, at: "Blatt «Finanzperspektiven AHV», Zellen T27 bis X27 (Lohnindex, in Prozent)"}
+      - {id: bsv_fp_2022, at: "Blatt «Finanzperspektiven AHV», Zellen T28 bis X28 (Preis, in Prozent)"}
+    rationale: >-
+      Reales Lohnwachstum aus dem Lohnindex und der Teuerung der Fassung: (1 + Lohnindex) / (1 + Preis) − 1. Das
+      Modell nimmt das reale Lohnwachstum als Eingabe; mit der Teuerung ergibt sich wieder der Lohnindex des BSV.
+
+  structural_factor_men:
+    kind: assumption
+    set_by: KI (Claude)
+    value: 0.003
+    sources:
+      - {id: entscheid_v_3_9, at: "Entscheid V-3.9"}
+      - {id: bsv_fp_2016, at: "Blatt «AHV_gO», Zellen M37 bis R37 (Strukturwandel)"}
+      - {id: bsv_fp_2018, at: "Blatt «AHV_gO_d», Zellen M35 bis R35 (Strukturwandel)"}
+    rationale: >-
+      Die Finanzperspektiven 2022 vom 25.05.2022 weist keinen Strukturwandel aus. Annahme: 0,3 Prozent wie alle
+      Fassungen, die einen nennen (Männer).
+
+  structural_factor_women:
+    kind: assumption
+    set_by: KI (Claude)
+    value: 0.003
+    sources:
+      - {id: entscheid_v_3_9, at: "Entscheid V-3.9"}
+      - {id: bsv_fp_2016, at: "Blatt «AHV_gO», Zellen M37 bis R37 (Strukturwandel)"}
+      - {id: bsv_fp_2018, at: "Blatt «AHV_gO_d», Zellen M35 bis R35 (Strukturwandel)"}
+    rationale: >-
+      Die Finanzperspektiven 2022 vom 25.05.2022 weist keinen Strukturwandel aus. Annahme: 0,3 Prozent wie alle
+      Fassungen, die einen nennen (Frauen).
+
+  life_expectancy_at_birth_men:
+    path: {2021: 82.4, 2022: 82.64, 2023: 82.88, 2024: 83.12, 2025: 83.34}
+    sources:
+      - {id: bfs_szenarien_2020_ziffern, at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2020», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre «2021» bis «2025»"}
+    rationale: >-
+      Lebenserwartung bei Geburt des Referenzszenarios des BFS-Jahrgangs 2020 (Männer), wie die Bevölkerung des
+      Laufs; auch im Startjahr der Wert des Szenarios.
+
+  life_expectancy_at_birth_women:
+    path: {2021: 85.83, 2022: 85.97, 2023: 86.12, 2024: 86.28, 2025: 86.43}
+    sources:
+      - {id: bfs_szenarien_2020_ziffern, at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2020», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre «2021» bis «2025»"}
+    rationale: >-
+      Lebenserwartung bei Geburt des Referenzszenarios des BFS-Jahrgangs 2020 (Frauen), wie die Bevölkerung des
+      Laufs; auch im Startjahr der Wert des Szenarios.
+
+  minimum_pension:
+    path: {2021: 1195, 2025: 1195}
+    sources:
+      - {id: rentenanpassung_2021, at: "Art. 3 Abs. 1 (Mindestbetrag der vollen Altersrente 1195)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2021 beschlossen waren: Verordnung 21; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index:
+    path: {2021: 217.3, 2025: 217.3}
+    sources:
+      - {id: rentenanpassung_2021, at: "Art. 4 (Rentenindex 217,3)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2021 beschlossen waren: Verordnung 21; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index_price_component:
+    path: {2021: 190.8, 2025: 190.8}
+    sources:
+      - {id: rentenanpassung_2021, at: "Art. 4 Bst. a (Teilstand der Preise 190,8)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2021 beschlossen waren: Verordnung 21; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index_wage_component:
+    path: {2021: 243.8, 2025: 243.8}
+    sources:
+      - {id: rentenanpassung_2021, at: "Art. 4 Bst. b (Teilstand der Löhne 243,8)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2021 beschlossen waren: Verordnung 21; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index_price_level:
+    path: {2021: 198.6, 2025: 198.6}
+    sources:
+      - {id: rentenanpassung_2021, at: "Art. 4 Bst. a (Landesindex 198,6 Punkte, September 1977 = 100)"}
+    rationale: >-
+      Verordnung 21, die bis Ende des Startjahres 2021 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
+      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+
+  pension_index_wage_level:
+    path: {2021: 2448, 2025: 2448}
+    sources:
+      - {id: rentenanpassung_2021, at: "Art. 4 Bst. b (Nominallohnindex 2448 Punkte, Juni 1939 = 100)"}
+    rationale: >-
+      Verordnung 21, die bis Ende des Startjahres 2021 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
+      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+
+  price_index_level_start:
+    value: 199.1
+    sources:
+      - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zelle E112 (Jahresdurchschnitt 2021, September 1977 = 100: 199,1)"}
+    rationale: >-
+      Beobachteter Stand des Startjahres 2021 auf der Basis der Verordnung 21; mit ihm rechnet das Modell den Stand
+      der Verordnung in seinen Index um (Startjahr = 1).
+
+  wage_index_level_start:
+    value: 2445
+    sources:
+      - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zelle B25 (Nominallohnindex Total, 2021: 2445)"}
+    rationale: >-
+      Beobachteter Stand des Startjahres 2021 auf der Basis der Verordnung 21; mit ihm rechnet das Modell den Stand
+      der Verordnung in seinen Index um (Startjahr = 1).

@@ -1,0 +1,149 @@
+# Prüfung an der Vergangenheit, Startjahr 2019 (Testplan validation/vergangenheit.yaml).
+#
+# Erzeugt von scripts/vergangenheit_eingaben.py aus den Originaldateien; nicht von Hand ändern.
+#
+# Die Eingaben mit dem Wissen der Finanzperspektiven 2020, Version vom 19.06.2020 (letztes Ist-Jahr 2019): Teuerung,
+# Lohnindex und Strukturfaktor dieser Fassung (wo sie keinen nennt, 0,3 Prozent nach Entscheid V-3.9),
+# Lebenserwartung bei Geburt des Referenzszenarios des BFS-Jahrgangs 2020 und die Minimalrente der Verordnungen bis
+# Ende des Startjahres. Die Startwerte des Jahres 2019 stehen in rueckrechnung_2019.yaml; src/ahv_model/hindcast.py
+# setzt beides zusammen. Bevölkerung und Erwerbsquoten des BFS-Jahrgangs stehen in
+# validation/vergangenheit_tabellen.yaml. Kein Szenario der Zukunft und nicht der Basisfall.
+
+schema_version: 1
+id: vergangenheit_2019
+label: Prüfung an der Vergangenheit, Startjahr 2019
+description: >-
+  Eingaben einer Prognose mit dem Wissen der Finanzperspektiven 2020, Version vom 19.06.2020 und des BFS-Jahrgangs
+  2020 für die Prüfung an der Vergangenheit; zusammen mit den Startwerten der Rückrechnung 2019. Kein Szenario der
+  Zukunft und nicht der Basisfall.
+based_on: base
+
+years: {start: 2019, end: 2025}
+
+overrides:
+
+  inflation:
+    path: {2020: -0.009, 2021: -0.003, 2022: 0, 2023: 0.003, 2024: 0.005, 2025: 0.006, 2026: 0.008, 2027: 0.01}
+    sources:
+      - {id: bsv_fp_2020, at: "Blatt «Finanzperspektiven AHV», Zellen Q28 bis X28 (Preis, in Prozent)"}
+    rationale: >-
+      Teuerung («Preis») der Finanzperspektiven 2020, Version vom 19.06.2020. Der letzte Wert gilt auch für die
+      späteren Jahre; das Basisjahr 2019 braucht keine Teuerung.
+
+  real_wage_growth:
+    path: {2020: 0.017154, 2021: 0.004012, 2022: 0.005, 2023: 0.003988, 2024: 0.002985, 2025: 0.00497,
+           2026: 0.006944, 2027: 0.007921}
+    sources:
+      - {id: bsv_fp_2020, at: "Blatt «Finanzperspektiven AHV», Zellen Q27 bis X27 (Lohnindex, in Prozent)"}
+      - {id: bsv_fp_2020, at: "Blatt «Finanzperspektiven AHV», Zellen Q28 bis X28 (Preis, in Prozent)"}
+    rationale: >-
+      Reales Lohnwachstum aus dem Lohnindex und der Teuerung der Fassung: (1 + Lohnindex) / (1 + Preis) − 1. Das
+      Modell nimmt das reale Lohnwachstum als Eingabe; mit der Teuerung ergibt sich wieder der Lohnindex des BSV.
+
+  structural_factor_men:
+    kind: assumption
+    set_by: KI (Claude)
+    value: 0.003
+    sources:
+      - {id: entscheid_v_3_9, at: "Entscheid V-3.9"}
+      - {id: bsv_fp_2016, at: "Blatt «AHV_gO», Zellen M37 bis R37 (Strukturwandel)"}
+      - {id: bsv_fp_2018, at: "Blatt «AHV_gO_d», Zellen M35 bis R35 (Strukturwandel)"}
+    rationale: >-
+      Die Finanzperspektiven 2020, Version vom 19.06.2020 weist keinen Strukturwandel aus. Annahme: 0,3 Prozent wie
+      alle Fassungen, die einen nennen (Männer).
+
+  structural_factor_women:
+    kind: assumption
+    set_by: KI (Claude)
+    value: 0.003
+    sources:
+      - {id: entscheid_v_3_9, at: "Entscheid V-3.9"}
+      - {id: bsv_fp_2016, at: "Blatt «AHV_gO», Zellen M37 bis R37 (Strukturwandel)"}
+      - {id: bsv_fp_2018, at: "Blatt «AHV_gO_d», Zellen M35 bis R35 (Strukturwandel)"}
+    rationale: >-
+      Die Finanzperspektiven 2020, Version vom 19.06.2020 weist keinen Strukturwandel aus. Annahme: 0,3 Prozent wie
+      alle Fassungen, die einen nennen (Frauen).
+
+  life_expectancy_at_birth_men:
+    path: {2019: 81.86, 2020: 82.13, 2021: 82.4, 2022: 82.64, 2023: 82.88, 2024: 83.12, 2025: 83.34}
+    sources:
+      - {id: bfs_szenarien_2020_ziffern, at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2020», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre «2019» bis «2025»"}
+    rationale: >-
+      Lebenserwartung bei Geburt des Referenzszenarios des BFS-Jahrgangs 2020 (Männer), wie die Bevölkerung des
+      Laufs; auch im Startjahr der Wert des Szenarios.
+
+  life_expectancy_at_birth_women:
+    path: {2019: 85.53, 2020: 85.68, 2021: 85.83, 2022: 85.97, 2023: 86.12, 2024: 86.28, 2025: 86.43}
+    sources:
+      - {id: bfs_szenarien_2020_ziffern, at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2020», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre «2019» bis «2025»"}
+    rationale: >-
+      Lebenserwartung bei Geburt des Referenzszenarios des BFS-Jahrgangs 2020 (Frauen), wie die Bevölkerung des
+      Laufs; auch im Startjahr der Wert des Szenarios.
+
+  minimum_pension:
+    path: {2019: 1185, 2025: 1185}
+    sources:
+      - {id: rentenanpassung_2019, at: "Art. 3 Abs. 1 (Mindestbetrag der vollen Altersrente 1185)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2019 beschlossen waren: Verordnung 19; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index:
+    path: {2019: 215.5, 2025: 215.5}
+    sources:
+      - {id: rentenanpassung_2019, at: "Art. 4 (Rentenindex 215,5)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2019 beschlossen waren: Verordnung 19; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index_price_component:
+    path: {2019: 191.0, 2025: 191.0}
+    sources:
+      - {id: rentenanpassung_2019, at: "Art. 4 Bst. a (Teilstand der Preise 191,0)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2019 beschlossen waren: Verordnung 19; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index_wage_component:
+    path: {2019: 240.0, 2025: 240.0}
+    sources:
+      - {id: rentenanpassung_2019, at: "Art. 4 Bst. b (Teilstand der Löhne 240,0)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2019 beschlossen waren: Verordnung 19; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index_price_level:
+    path: {2019: 198.8, 2025: 198.8}
+    sources:
+      - {id: rentenanpassung_2019, at: "Art. 4 Bst. a (Landesindex 198,8 Punkte, September 1977 = 100)"}
+    rationale: >-
+      Verordnung 19, die bis Ende des Startjahres 2019 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
+      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+
+  pension_index_wage_level:
+    path: {2019: 2410, 2025: 2410}
+    sources:
+      - {id: rentenanpassung_2019, at: "Art. 4 Bst. b (Nominallohnindex 2410 Punkte, Juni 1939 = 100)"}
+    rationale: >-
+      Verordnung 19, die bis Ende des Startjahres 2019 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
+      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+
+  price_index_level_start:
+    value: 199.4
+    sources:
+      - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zelle E110 (Jahresdurchschnitt 2019, September 1977 = 100: 199,4)"}
+    rationale: >-
+      Beobachteter Stand des Startjahres 2019 auf der Basis der Verordnung 19; mit ihm rechnet das Modell den Stand
+      der Verordnung in seinen Index um (Startjahr = 1).
+
+  wage_index_level_start:
+    value: 2429
+    sources:
+      - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zelle B23 (Nominallohnindex Total, 2019: 2429)"}
+    rationale: >-
+      Beobachteter Stand des Startjahres 2019 auf der Basis der Verordnung 19; mit ihm rechnet das Modell den Stand
+      der Verordnung in seinen Index um (Startjahr = 1).

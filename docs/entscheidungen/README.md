@@ -452,3 +452,27 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [V-2.3](V-2-rueckrechnung-2015-bis-2025.md#v-2-3) | Prüfschwelle der Rückrechnung und Rechnungslegung | Wie genau muss die Rückrechnung die Betriebsrechnungen treffen, und mit welcher Rechnungslegung wird verglichen? | KI (Claude) |
 | [V-2.4](V-2-rueckrechnung-2015-bis-2025.md#v-2-4) | Beobachteter Strukturfaktor als Diagnose | Was geschieht, wenn die Beiträge der Rückrechnung die Rechnung verfehlen? | KI (Claude) |
 | [V-2.5](V-2-rueckrechnung-2015-bis-2025.md#v-2-5) | Rollierende Rückrechnung | Wie gross ist der Fehler der Mechanik je Prognosehorizont, wenn die Eingaben bekannt sind? | KI (Claude) |
+
+### V-3 [Prognose mit dem damaligen Wissen](V-3-prognose-mit-dem-damaligen-wissen.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [V-3.1](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1) | Startjahre und Fassungen des BSV | Ab welchen Jahren rechnet das Modell mit dem damaligen Wissen, und mit welcher Prognose des Bundesamts für Sozialversicherungen (BSV) wird verglichen? | KI (Claude) |
+| [V-3.2](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-2) | Stichtag des Wissens | Welches Datum gilt in der Prognose mit dem damaligen Wissen als Stand des Wissens? | KI (Claude) |
+| [V-3.3](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-3) | Rechtsstände und Urteil des EGMR | Mit welchem Recht rechnet die Prognose mit dem damaligen Wissen? | KI (Claude) |
+| [V-3.4](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-4) | Bevölkerung und Erwerb mit dem damaligen Wissen | Woher kommen Bevölkerung, Erwerbsquoten, Lebenserwartung und Grenzgänger in der Prognose mit dem damaligen Wissen? | KI (Claude) |
+| [V-3.5](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-5) | Minimalrente nach den bekannten Verordnungen | Welche Minimalrente gilt in der Prognose mit dem damaligen Wissen? | KI (Claude) |
+| [V-3.6](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-6) | Aus Verordnungen abgeleitete Regeln | Bringen die Verzögerung des Rentenindexes und die Rundung der Minimalrente Wissen von später in die Prognose mit dem damaligen Wissen? | KI (Claude) |
+| [V-3.7](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-7) | Trends nur mit Daten bis zum Startjahr | Mit welchen Daten werden die Trends der Neurenten und der Renten im Ausland in der Prognose mit dem damaligen Wissen geschätzt? | KI (Claude) |
+| [V-3.8](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-8) | Mehrwertsteuer in der Prognose | Wie wächst die Mehrwertsteuer in der Prognose mit dem damaligen Wissen? | KI (Claude) |
+| [V-3.9](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-9) | Strukturfaktor der Fassung | Welcher Strukturfaktor gilt in der Prognose mit dem damaligen Wissen? | KI (Claude) |
+| [V-3.10](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-10) | Rendite und Fonds in der Prognose | Welche Rendite gilt in der Prognose mit dem damaligen Wissen, und wie wird der Fehler des Fonds beurteilt? | KI (Claude) |
+| [V-3.11](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-11) | Lesart der Schwellen | Wie werden die Schwellen b1 bis b3 der Prüfung an der Vergangenheit gelesen? | KI (Claude) |
+| [V-3.12](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) | Urteile zu den Schwellen b1 bis b3 | Welcher Lauf entscheidet über das Urteil zu einer Schwelle der Prüfung an der Vergangenheit? | KI (Claude) |
+| [V-3.13](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-13) | Zerlegung des Fehlers | Wie wird der Fehler einer Prognose mit dem damaligen Wissen erklärt? | KI (Claude) |
+
+### V-4 [Der Fehler von 2024](V-4-der-fehler-von-2024.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [V-4.1](V-4-der-fehler-von-2024.md#v-4-1) | Test zum Fehler von 2024 | Wäre dem Modell der Fehler der Finanzperspektiven vom 22.5.2024 passiert? | KI (Claude) |

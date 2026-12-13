@@ -1,0 +1,137 @@
+# Prüfung an der Vergangenheit, Startjahr 2015 (Testplan validation/vergangenheit.yaml).
+#
+# Erzeugt von scripts/vergangenheit_eingaben.py aus den Originaldateien; nicht von Hand ändern.
+#
+# Die Eingaben mit dem Wissen der Finanzperspektiven 2016, Version 2 vom 16.06.2016 (letztes Ist-Jahr 2015):
+# Teuerung, Lohnindex und Strukturfaktor dieser Fassung (wo sie keinen nennt, 0,3 Prozent nach Entscheid V-3.9),
+# Lebenserwartung bei Geburt des Referenzszenarios des BFS-Jahrgangs 2015 und die Minimalrente der Verordnungen bis
+# Ende des Startjahres. Die Startwerte des Jahres 2015 stehen in rueckrechnung_2015.yaml; src/ahv_model/hindcast.py
+# setzt beides zusammen. Bevölkerung und Erwerbsquoten des BFS-Jahrgangs stehen in
+# validation/vergangenheit_tabellen.yaml. Kein Szenario der Zukunft und nicht der Basisfall.
+
+schema_version: 1
+id: vergangenheit_2015
+label: Prüfung an der Vergangenheit, Startjahr 2015
+description: >-
+  Eingaben einer Prognose mit dem Wissen der Finanzperspektiven 2016, Version 2 vom 16.06.2016 und des BFS-Jahrgangs
+  2015 für die Prüfung an der Vergangenheit; zusammen mit den Startwerten der Rückrechnung 2015. Kein Szenario der
+  Zukunft und nicht der Basisfall.
+based_on: base
+
+years: {start: 2015, end: 2025}
+
+overrides:
+
+  inflation:
+    path: {2016: -0.004, 2017: 0.003, 2018: 0.004, 2019: 0.006, 2020: 0.01, 2021: 0.01}
+    sources:
+      - {id: bsv_fp_2016, at: "Blatt «AHV_gO», Zellen M38 bis R38 (Preis, in Prozent)"}
+    rationale: >-
+      Teuerung («Preis») der Finanzperspektiven 2016, Version 2 vom 16.06.2016. Der letzte Wert gilt auch für die
+      späteren Jahre; das Basisjahr 2015 braucht keine Teuerung.
+
+  real_wage_growth:
+    path: {2016: 0.009036, 2017: 0.001994, 2018: 0.001992, 2019: 0.001988, 2020: 0.00198, 2021: 0.008911}
+    sources:
+      - {id: bsv_fp_2016, at: "Blatt «AHV_gO», Zellen M36 bis R36 (Lohnindex, in Prozent)"}
+      - {id: bsv_fp_2016, at: "Blatt «AHV_gO», Zellen M38 bis R38 (Preis, in Prozent)"}
+    rationale: >-
+      Reales Lohnwachstum aus dem Lohnindex und der Teuerung der Fassung: (1 + Lohnindex) / (1 + Preis) − 1. Das
+      Modell nimmt das reale Lohnwachstum als Eingabe; mit der Teuerung ergibt sich wieder der Lohnindex des BSV.
+
+  # structural_factor_men: Strukturfaktor des BSV (Blatt «AHV_gO», Zellen M37 bis R37) 0.003, in diesen Jahren
+  # gleich wie im Basisfall; eine Szenariodatei enthält nur Abweichungen.
+
+  structural_factor_women:
+    value: 0.003
+    sources:
+      - {id: bsv_fp_2016, at: "Blatt «AHV_gO», Zellen M37 bis R37 (Strukturfaktor, in Prozent, in allen Jahren gleich)"}
+    rationale: >-
+      Strukturfaktor des BSV für die Lohnsumme («Strukturwandel»); das BSV nennt eine Zahl, das Modell setzt sie für
+      Männer und Frauen gleich (Frauen).
+
+  life_expectancy_at_birth_men:
+    path: {2015: 81.16, 2016: 81.4, 2017: 81.62, 2018: 81.84, 2019: 82.05, 2020: 82.27, 2021: 82.48, 2022: 82.68,
+           2023: 82.87, 2024: 83.08, 2025: 83.26}
+    sources:
+      - {id: bfs_szenarien_2015_ziffern, at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2015», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «0 Jahre», Variable «Lebenserwartung im Alter x», Jahre «2015» bis «2025»"}
+    rationale: >-
+      Lebenserwartung bei Geburt des Referenzszenarios des BFS-Jahrgangs 2015 (Männer), wie die Bevölkerung des
+      Laufs; auch im Startjahr der Wert des Szenarios.
+
+  life_expectancy_at_birth_women:
+    path: {2015: 85.12, 2016: 85.31, 2017: 85.47, 2018: 85.64, 2019: 85.82, 2020: 85.99, 2021: 86.15, 2022: 86.32,
+           2023: 86.49, 2024: 86.65, 2025: 86.8}
+    sources:
+      - {id: bfs_szenarien_2015_ziffern, at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2015», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «0 Jahre», Variable «Lebenserwartung im Alter x», Jahre «2015» bis «2025»"}
+    rationale: >-
+      Lebenserwartung bei Geburt des Referenzszenarios des BFS-Jahrgangs 2015 (Frauen), wie die Bevölkerung des
+      Laufs; auch im Startjahr der Wert des Szenarios.
+
+  minimum_pension:
+    path: {2015: 1175, 2025: 1175}
+    sources:
+      - {id: rentenanpassung_2015, at: "Art. 3 Abs. 1 (Mindestbetrag der vollen Altersrente 1175)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2015 beschlossen waren: Verordnung 15; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index:
+    path: {2015: 213.6, 2025: 213.6}
+    sources:
+      - {id: rentenanpassung_2015, at: "Art. 4 (Rentenindex 213,6)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2015 beschlossen waren: Verordnung 15; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index_price_component:
+    path: {2015: 192.0, 2025: 192.0}
+    sources:
+      - {id: rentenanpassung_2015, at: "Art. 4 Bst. a (Teilstand der Preise 192,0)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2015 beschlossen waren: Verordnung 15; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index_wage_component:
+    path: {2015: 235.2, 2025: 235.2}
+    sources:
+      - {id: rentenanpassung_2015, at: "Art. 4 Bst. b (Teilstand der Löhne 235,2)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2015 beschlossen waren: Verordnung 15; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index_price_level:
+    path: {2015: 99.5, 2025: 99.5}
+    sources:
+      - {id: rentenanpassung_2015, at: "Art. 4 Bst. a (Landesindex 99,5 Punkte, Dezember 2010 = 100)"}
+    rationale: >-
+      Verordnung 15, die bis Ende des Startjahres 2015 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
+      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+
+  pension_index_wage_level:
+    path: {2015: 2361, 2025: 2361}
+    sources:
+      - {id: rentenanpassung_2015, at: "Art. 4 Bst. b (Nominallohnindex 2361 Punkte, Juni 1939 = 100)"}
+    rationale: >-
+      Verordnung 15, die bis Ende des Startjahres 2015 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
+      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+
+  price_index_level_start:
+    value: 97.9
+    sources:
+      - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zelle J106 (Jahresdurchschnitt 2015, Dezember 2010 = 100: 97,9)"}
+    rationale: >-
+      Beobachteter Stand des Startjahres 2015 auf der Basis der Verordnung 15; mit ihm rechnet das Modell den Stand
+      der Verordnung in seinen Index um (Startjahr = 1).
+
+  wage_index_level_start:
+    value: 2370
+    sources:
+      - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zelle B19 (Nominallohnindex Total, 2015: 2370)"}
+    rationale: >-
+      Beobachteter Stand des Startjahres 2015 auf der Basis der Verordnung 15; mit ihm rechnet das Modell den Stand
+      der Verordnung in seinen Index um (Startjahr = 1).

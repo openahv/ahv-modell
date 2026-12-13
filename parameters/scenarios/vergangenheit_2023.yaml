@@ -1,0 +1,139 @@
+# Prüfung an der Vergangenheit, Startjahr 2023 (Testplan validation/vergangenheit.yaml).
+#
+# Erzeugt von scripts/vergangenheit_eingaben.py aus den Originaldateien; nicht von Hand ändern.
+#
+# Die Eingaben mit dem Wissen der Finanzperspektiven vom 22.05.2024, vor der Korrektur (letztes Ist-Jahr 2023):
+# Teuerung, Lohnindex und Strukturfaktor dieser Fassung (wo sie keinen nennt, 0,3 Prozent nach Entscheid V-3.9),
+# Lebenserwartung bei Geburt des Referenzszenarios des BFS-Jahrgangs 2020 und die Minimalrente der Verordnungen bis
+# Ende des Startjahres. Die Startwerte des Jahres 2023 stehen in rueckrechnung_2023.yaml; src/ahv_model/hindcast.py
+# setzt beides zusammen. Bevölkerung und Erwerbsquoten des BFS-Jahrgangs stehen in
+# validation/vergangenheit_tabellen.yaml. Kein Szenario der Zukunft und nicht der Basisfall.
+
+schema_version: 1
+id: vergangenheit_2023
+label: Prüfung an der Vergangenheit, Startjahr 2023
+description: >-
+  Eingaben einer Prognose mit dem Wissen der Finanzperspektiven vom 22.05.2024, vor der Korrektur und des BFS-
+  Jahrgangs 2020 für die Prüfung an der Vergangenheit; zusammen mit den Startwerten der Rückrechnung 2023. Kein
+  Szenario der Zukunft und nicht der Basisfall.
+based_on: base
+
+years: {start: 2023, end: 2040}
+
+overrides:
+
+  inflation:
+    path: {2024: 0.015, 2025: 0.011, 2026: 0.01, 2027: 0.01, 2028: 0.01}
+    sources:
+      - {id: bsv_fp_2024_vernehmlassung, at: "PDF-Seite 31, Annahmen über die wirtschaftliche Entwicklung vom 22.03.2024, Zeile «Preis», Jahre 2024 bis 2028 (Preis, in Prozent)"}
+    rationale: >-
+      Teuerung («Preis») der Finanzperspektiven vom 22.05.2024, vor der Korrektur. Der letzte Wert gilt auch für die
+      späteren Jahre; das Basisjahr 2023 braucht keine Teuerung.
+
+  real_wage_growth:
+    path: {2024: 0.005911, 2025: 0.006924, 2026: 0.005941, 2027: 0.00495, 2028: 0.00495}
+    sources:
+      - {id: bsv_fp_2024_vernehmlassung, at: "PDF-Seite 31, Annahmen über die wirtschaftliche Entwicklung vom 22.03.2024, Zeile «Lohnindex», Jahre 2024 bis 2028 (Lohnindex, in Prozent)"}
+      - {id: bsv_fp_2024_vernehmlassung, at: "PDF-Seite 31, Annahmen über die wirtschaftliche Entwicklung vom 22.03.2024, Zeile «Preis», Jahre 2024 bis 2028 (Preis, in Prozent)"}
+    rationale: >-
+      Reales Lohnwachstum aus dem Lohnindex und der Teuerung der Fassung: (1 + Lohnindex) / (1 + Preis) − 1. Das
+      Modell nimmt das reale Lohnwachstum als Eingabe; mit der Teuerung ergibt sich wieder der Lohnindex des BSV.
+
+  # structural_factor_men: Strukturfaktor des BSV (PDF-Seite 2 (gedruckt 1/6), Exogene Indikatoren, Hinweis 2)
+  # 0.003, in diesen Jahren gleich wie im Basisfall; eine Szenariodatei enthält nur Abweichungen.
+
+  structural_factor_women:
+    value: 0.003
+    sources:
+      - {id: bsv_fp_2024_korrektur, at: "PDF-Seite 2 (gedruckt 1/6), Exogene Indikatoren, Hinweis 2 (Strukturfaktor, in Prozent, in allen Jahren gleich)"}
+    rationale: >-
+      Strukturfaktor des BSV für die Lohnsumme («Strukturwandel»); das BSV nennt eine Zahl, das Modell setzt sie für
+      Männer und Frauen gleich (Frauen).
+
+  life_expectancy_at_birth_men:
+    path: {2023: 82.88, 2024: 83.12, 2025: 83.34, 2026: 83.56, 2027: 83.76, 2028: 83.97, 2029: 84.17, 2030: 84.35,
+           2031: 84.54, 2032: 84.71, 2033: 84.89, 2034: 85.05, 2035: 85.21, 2036: 85.37, 2037: 85.52, 2038: 85.67,
+           2039: 85.81, 2040: 85.96}
+    sources:
+      - {id: bfs_szenarien_2020_ziffern, at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2020», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre «2023» bis «2040»"}
+    rationale: >-
+      Lebenserwartung bei Geburt des Referenzszenarios des BFS-Jahrgangs 2020 (Männer), wie die Bevölkerung des
+      Laufs; auch im Startjahr der Wert des Szenarios.
+
+  life_expectancy_at_birth_women:
+    path: {2023: 86.12, 2024: 86.28, 2025: 86.43, 2026: 86.57, 2027: 86.72, 2028: 86.85, 2029: 87, 2030: 87.15,
+           2031: 87.28, 2032: 87.41, 2033: 87.55, 2034: 87.7, 2035: 87.83, 2036: 87.96, 2037: 88.09, 2038: 88.22,
+           2039: 88.34, 2040: 88.46}
+    sources:
+      - {id: bfs_szenarien_2020_ziffern, at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2020», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre «2023» bis «2040»"}
+    rationale: >-
+      Lebenserwartung bei Geburt des Referenzszenarios des BFS-Jahrgangs 2020 (Frauen), wie die Bevölkerung des
+      Laufs; auch im Startjahr der Wert des Szenarios.
+
+  minimum_pension:
+    path: {2023: 1225, 2040: 1225}
+    sources:
+      - {id: rentenanpassung_2023, at: "Art. 3 Abs. 1 (Mindestbetrag der vollen Altersrente 1225)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2023 beschlossen waren: Verordnung 23; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index:
+    path: {2023: 222.7, 2040: 222.7}
+    sources:
+      - {id: rentenanpassung_2023, at: "Art. 4 (Rentenindex 222,7)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2023 beschlossen waren: Verordnung 23; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index_price_component:
+    path: {2023: 196.9, 2040: 196.9}
+    sources:
+      - {id: rentenanpassung_2023, at: "Art. 4 Bst. a (Teilstand der Preise 196,9)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2023 beschlossen waren: Verordnung 23; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index_wage_component:
+    path: {2023: 248.5, 2040: 248.5}
+    sources:
+      - {id: rentenanpassung_2023, at: "Art. 4 Bst. b (Teilstand der Löhne 248,5)"}
+    rationale: >-
+      Verordnungen, die bis Ende des Startjahres 2023 beschlossen waren: Verordnung 23; sie gilt im Startjahr und im
+      Jahr danach. Danach passt die Regel des Modells an (Mischindex mit Lohn und Teuerung des Laufs; Entscheid
+      V-3.5).
+
+  pension_index_price_level:
+    path: {2023: 205.0, 2040: 205.0}
+    sources:
+      - {id: rentenanpassung_2023, at: "Art. 4 Bst. a (Landesindex 205,0 Punkte, September 1977 = 100)"}
+    rationale: >-
+      Verordnung 23, die bis Ende des Startjahres 2023 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
+      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+
+  pension_index_wage_level:
+    path: {2023: 2495, 2040: 2495}
+    sources:
+      - {id: rentenanpassung_2023, at: "Art. 4 Bst. b (Nominallohnindex 2495 Punkte, Juni 1939 = 100)"}
+    rationale: >-
+      Verordnung 23, die bis Ende des Startjahres 2023 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
+      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+
+  price_index_level_start:
+    value: 209.1
+    sources:
+      - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zelle E114 (Jahresdurchschnitt 2023, September 1977 = 100: 209,1)"}
+    rationale: >-
+      Beobachteter Stand des Startjahres 2023 auf der Basis der Verordnung 23; mit ihm rechnet das Modell den Stand
+      der Verordnung in seinen Index um (Startjahr = 1).
+
+  wage_index_level_start:
+    value: 2510
+    sources:
+      - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zelle B27 (Nominallohnindex Total, 2023: 2510)"}
+    rationale: >-
+      Beobachteter Stand des Startjahres 2023 auf der Basis der Verordnung 23; mit ihm rechnet das Modell den Stand
+      der Verordnung in seinen Index um (Startjahr = 1).

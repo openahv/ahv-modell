@@ -107,3 +107,12 @@ Basis, Tief, Hoch und jede Szenariodatei (ohne die Eingaben der Prüfung an der 
 Code und den Dateien eines anderen Checkouts und einmal mit diesem; jede Spalte der Jahrestabelle muss genau gleich
 sein. Aufruf: `git worktree add ../ahv-main origin/main`, dann
 `uv run python scripts/vergleich_mit_main.py ../ahv-main`.
+
+## Prüfung an der Vergangenheit
+
+`processed_vergangenheit.py` schreibt sechs Tabellen nach `data/processed/hindcast/`: Bevölkerung am 31. Dezember und
+Erwerbsquoten in Köpfen und in Vollzeitäquivalenten der Referenzszenarien A-00-2015 und A-00-2020 des BFS, Zelle für
+Zelle aus den Würfeln der Jahrgänge (`bfs_szenarien_2015_*`, `bfs_szenarien_2020_*`).
+`vergangenheit_eingaben.py` schreibt die Eingabedateien `parameters/scenarios/vergangenheit_<Jahr>.yaml`: Teuerung,
+Lohnindex und Strukturfaktor der Fassung des BSV, Lebenserwartung des BFS-Jahrgangs und die Minimalrente der
+Verordnungen bis Ende des Startjahres, alles aus den Originalen gelesen (Entscheid V-3.1). Beide prüfen mit `--check`.

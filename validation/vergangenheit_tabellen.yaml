@@ -1,0 +1,134 @@
+# Tabellen der Prüfung an der Vergangenheit (Testplan validation/vergangenheit.yaml; Entscheid V-3.4)
+#
+# Bevölkerung und Erwerbsquoten nach Alter und Geschlecht aus den Szenarien des BFS der Jahrgänge 2015 und 2020. Der
+# Test b und der Test c rechnen mit ihnen statt mit der beobachteten Bevölkerung und den Erwerbsquoten der
+# Rückrechnung. Die Projektion braucht sie nicht; darum stehen sie hier und nicht in parameters/base.yaml.
+#
+# Aufbau wie der Abschnitt «tables:» von parameters/base.yaml (Schema: Klasse «Table» in src/ahv_model/parameters.py).
+# Die Werte liegen in data/processed/hindcast/ und kommen aus scripts/processed_vergangenheit.py; jede Zeile nennt
+# Quelle und Fundstelle. «horizon» ist das letzte Jahr, das ein Test braucht; danach gilt keine Tabelle, und kein
+# Lauf der Prüfung reicht darüber hinaus. «uv run ahv check» prüft die Dateien wie die Tabellen des Modells.
+
+schema_version: 1
+
+tables:
+  population_bfs_2015:
+    label: Ständige Wohnbevölkerung Ende 2015 bis Ende 2025 im Referenzszenario A-00-2015 (Jahrgang 2015)
+    description: >-
+      Bestand am 31.12. nach Geschlecht und Alter (0 bis 120 Jahre) im Referenzszenario des BFS-Jahrgangs 2015, wie
+      ihn das BSV damals für seine Finanzperspektiven nahm. Nur für die Prüfung an der Vergangenheit
+      (validation/vergangenheit.yaml, Startjahre 2015 und 2017): Dort ersetzt die Tabelle die beobachtete Bevölkerung jedes
+      Jahres. Die Projektion braucht sie nicht.
+    unit: Personen
+    kind: official
+    file: data/processed/hindcast/population_bfs_2015.csv
+    scenarios: [base]
+    years: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [men, women]
+    ages: {first: 0, last: 120}
+    bounds: {min: 0.0, max: 200000.0}
+    horizon: 2025
+    sources: [bfs_szenarien_2015_einzelalter]
+    rationale: >-
+      Der Test b rechnet mit dem Wissen von damals: Bevölkerung direkt aus dem BFS-Szenario des Jahrgangs, nach
+      Alter und Geschlecht, wie das BSV, nicht aus Modul A (Entscheid V-3.4). Die Tabelle reicht bis zum letzten Jahr,
+      das ein Test braucht.
+
+  labour_force_participation_bfs_2015:
+    label: Erwerbsquoten nach Alter und Geschlecht 2015 bis 2025 im Referenzszenario A-00-2015 (Jahrgang 2015)
+    description: >-
+      Erwerbsquoten in Köpfen nach Geschlecht und Alter (15 bis 84 Jahre) aus den Szenarien des BFS zur
+      Erwerbsbevölkerung des Jahrgangs 2015, Referenzszenario. Nur für die Prüfung an der Vergangenheit (Startjahre 2015 und 2017):
+      Dort ersetzt die Tabelle die Erwerbsquoten der Rückrechnung.
+    unit: Prozent der ständigen Wohnbevölkerung
+    kind: official
+    file: data/processed/hindcast/labour_force_participation_bfs_2015.csv
+    scenarios: [base]
+    years: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [men, women]
+    ages: {first: 15, last: 84}
+    bounds: {min: 0.0, max: 100.0}
+    horizon: 2025
+    sources: [bfs_szenarien_2015_erwerbsbevoelkerung]
+    rationale: >-
+      Gegenstück zur Tabelle «labour_force_participation» der Projektion (Szenarien des BFS 2025) mit dem Wissen
+      des Jahrgangs 2015; die Quoten gehören wie die Bevölkerung zum BFS-Szenario.
+
+  labour_force_participation_fte_bfs_2015:
+    label: Erwerbsquoten in Vollzeitäquivalenten 2015 bis 2025 im Referenzszenario A-00-2015 (Jahrgang 2015)
+    description: >-
+      Wie die Erwerbsquoten des Jahrgangs 2015, aber in Vollzeitäquivalenten. Nur für die Prüfung an der
+      Vergangenheit (Startjahre 2015 und 2017).
+    unit: Prozent der ständigen Wohnbevölkerung
+    kind: official
+    file: data/processed/hindcast/labour_force_participation_fte_bfs_2015.csv
+    scenarios: [base]
+    years: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [men, women]
+    ages: {first: 15, last: 84}
+    bounds: {min: 0.0, max: 100.0}
+    horizon: 2025
+    sources: [bfs_szenarien_2015_erwerbsbevoelkerung]
+    rationale: Gegenstück zur Tabelle «labour_force_participation_fte» der Projektion mit dem Wissen des Jahrgangs 2015.
+
+  population_bfs_2020:
+    label: Ständige Wohnbevölkerung Ende 2019 bis Ende 2040 im Referenzszenario A-00-2020 (Jahrgang 2020)
+    description: >-
+      Bestand am 31.12. nach Geschlecht und Alter (0 bis 120 Jahre) im Referenzszenario des BFS-Jahrgangs 2020, wie
+      ihn das BSV damals für seine Finanzperspektiven nahm. Nur für die Prüfung an der Vergangenheit
+      (validation/vergangenheit.yaml, Startjahre 2019, 2021 und 2023 und Test c): Dort ersetzt die Tabelle die beobachtete Bevölkerung jedes
+      Jahres. Die Projektion braucht sie nicht.
+    unit: Personen
+    kind: official
+    file: data/processed/hindcast/population_bfs_2020.csv
+    scenarios: [base]
+    years: [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035,
+            2036, 2037, 2038, 2039, 2040]
+    sexes: [men, women]
+    ages: {first: 0, last: 120}
+    bounds: {min: 0.0, max: 200000.0}
+    horizon: 2040
+    sources: [bfs_szenarien_2020_einzelalter]
+    rationale: >-
+      Der Test b rechnet mit dem Wissen von damals: Bevölkerung direkt aus dem BFS-Szenario des Jahrgangs, nach
+      Alter und Geschlecht, wie das BSV, nicht aus Modul A (Entscheid V-3.4). Die Tabelle reicht bis zum letzten Jahr,
+      das ein Test braucht.
+
+  labour_force_participation_bfs_2020:
+    label: Erwerbsquoten nach Alter und Geschlecht 2019 bis 2040 im Referenzszenario A-00-2020 (Jahrgang 2020)
+    description: >-
+      Erwerbsquoten in Köpfen nach Geschlecht und Alter (15 bis 84 Jahre) aus den Szenarien des BFS zur
+      Erwerbsbevölkerung des Jahrgangs 2020, Referenzszenario. Nur für die Prüfung an der Vergangenheit (Startjahre 2019, 2021 und 2023 und Test c):
+      Dort ersetzt die Tabelle die Erwerbsquoten der Rückrechnung.
+    unit: Prozent der ständigen Wohnbevölkerung
+    kind: official
+    file: data/processed/hindcast/labour_force_participation_bfs_2020.csv
+    scenarios: [base]
+    years: [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035,
+            2036, 2037, 2038, 2039, 2040]
+    sexes: [men, women]
+    ages: {first: 15, last: 84}
+    bounds: {min: 0.0, max: 100.0}
+    horizon: 2040
+    sources: [bfs_szenarien_2020_erwerbsbevoelkerung]
+    rationale: >-
+      Gegenstück zur Tabelle «labour_force_participation» der Projektion (Szenarien des BFS 2025) mit dem Wissen
+      des Jahrgangs 2020; die Quoten gehören wie die Bevölkerung zum BFS-Szenario.
+
+  labour_force_participation_fte_bfs_2020:
+    label: Erwerbsquoten in Vollzeitäquivalenten 2019 bis 2040 im Referenzszenario A-00-2020 (Jahrgang 2020)
+    description: >-
+      Wie die Erwerbsquoten des Jahrgangs 2020, aber in Vollzeitäquivalenten. Nur für die Prüfung an der
+      Vergangenheit (Startjahre 2019, 2021 und 2023 und Test c).
+    unit: Prozent der ständigen Wohnbevölkerung
+    kind: official
+    file: data/processed/hindcast/labour_force_participation_fte_bfs_2020.csv
+    scenarios: [base]
+    years: [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035,
+            2036, 2037, 2038, 2039, 2040]
+    sexes: [men, women]
+    ages: {first: 15, last: 84}
+    bounds: {min: 0.0, max: 100.0}
+    horizon: 2040
+    sources: [bfs_szenarien_2020_erwerbsbevoelkerung]
+    rationale: Gegenstück zur Tabelle «labour_force_participation_fte» der Projektion mit dem Wissen des Jahrgangs 2020.

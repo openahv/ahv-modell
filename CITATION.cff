@@ -1,0 +1,24 @@
+# DOI über Zenodo folgt bei der Veröffentlichung.
+cff-version: 1.2.0
+message: "If you use this model, please cite it as below."
+type: software
+title: "OpenAHV – Projektionsmodell der AHV-Finanzen"
+authors:
+  - name: "OpenAHV"
+version: "1.0"
+license: AGPL-3.0-or-later
+repository-code: "https://github.com/openahv/ahv-modell"
+abstract: >-
+  OpenAHV is an open, verifiable projection model of the finances of the Swiss
+  old-age and survivors' insurance (AHV) from 2025 to 2130. It first reproduces
+  the official projections of the Federal Social Insurance Office and the Federal
+  Statistical Office, then continues them to 2130 in three scenarios. Every
+  number traces back to an official source, every assumption to a documented
+  decision.
+keywords:
+  - AHV
+  - pension
+  - Switzerland
+  - projection
+  - social security
+  - open model

@@ -328,3 +328,560 @@ den Steigungen je Posten und zum Drift der Beiträge rechnen Funktionen in `src/
 - **Startwert der übrigen Ausgaben.** Quote zu den ordentlichen Renten wie oben: 2015–2023 kein Trend (Steigung
   −0,0012 Prozentpunkte pro Jahr, t = −0,31), Bruch 2024 durch die Kosten der Fondsverwaltung. Der Posten ist erst ab
   der neuen Rechnungslegung auf Trend und Sprung prüfbar.
+
+## Prüfung an der Vergangenheit {#sec-vergangenheit}
+
+Zwei Tests fragen, wie gut das Modell getroffen hätte, wenn es früher gerechnet hätte
+([Entscheid V-3.1 (Startjahre und Fassungen des BSV)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1)
+und [Entscheid V-4.1 (Test zum Fehler von 2024)](../entscheidungen/V-4-der-fehler-von-2024.md#v-4-1)).
+**Test b** rechnet ab den Startjahren 2015, 2017, 2019, 2021 und 2023 mit dem, was damals veröffentlicht war, und
+stellt den Fehler neben den der Finanzperspektiven des BSV mit demselben Wissen. Stichtag des Wissens ist das Datum
+der Fassung des BSV, nicht das Ende des Startjahres; die Ausnahmen stehen in der Liste «Wissen von 2026» unten.
+**Test c** fragt, ob dem Modell der Fehler des BSV von 2024 passiert wäre. Massstab ist das Ist, nicht das BSV. Die
+Vergangenheit dient nur zur Prüfung: Kein Test ändert eine Formel, einen Parameter oder einen Kalibrierungsfaktor des
+Basisfalls. Zeigt ein Test einen Fehler in der Mechanik, ist seine Behebung ein eigener Entscheid. Gerechnet wird mit
+demselben Rechenkern `run()` und der Basisjahr-Mechanik der rollierenden Rückrechnung (Code:
+`src/ahv_model/hindcast.py`, Befehl `uv run ahv vergangenheit`). Alle Tabellen und Zahlen zeigen den Lauf nach Plan:
+Die Regel der Minimalrente misst Lohn und Preise ab dem Indexstand des Startjahres, alle übrigen Regeln sind die des
+Basisfalls (etwa die Grenze der Treiber der Hinterlassenenrenten). Für diesen Lauf gelten die Urteile
+([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).
+Der Lauf mit der Regel des Basisfalls, die ab den Indexständen der letzten Verordnung misst
+([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](../entscheidungen/C-4-rentenanpassung.md#c-4-3)),
+steht im Abschnitt [Ergebnisse zur Mechanik](#sec-vergangenheit-mechanik) daneben und, als einzelner Hinweis, bei c2.
+Was über die Läufe des Plans hinaus gerechnet ist (andere Werte einer Regel, Faktoren des Startjahres, Hebel
+von Test c, Empfindlichkeiten), rechnet das Skript `scripts/vergangenheit_nebenrechnungen.py` mit der Mechanik des
+Laufs nach Plan; seine Ergebnisse stehen mit Rechenweg in `validation/vergangenheit_nebenrechnungen.yaml`.
+
+### Testplan, vor dem ersten Lauf festgelegt {#sec-vergangenheit-plan}
+
+Der Testplan `validation/vergangenheit.yaml` legt vor dem ersten Lauf Kennzahlen, Startjahre, Eingaben, Vergleich und
+Prüfschwellen fest, dazu die Entscheide zu den Fachfragen (Abschnitt `decisions`, Tabelle unten). Er regelt
+ausserdem:
+
+- die Vergleichstabelle für den Start 2023: Tabelle 2 statt Tabelle 1 der Fassung vom 22.5.2024 (mit der
+  13. Altersrente ab 2026; 2024 und 2025 gleich wie Tabelle 1); verglichen werden nur die Ausgaben;
+- die Parameter von AHV 21: Das allgemeine Referenzalter der Frauen (`reference_age_women`) gehört nicht dazu,
+  nur die Referenzalter der Jahrgänge 1961 bis 1963. Es gilt für die Jahrgänge ab 1964, die es nach 2025 erreichen.
+  Dazugenommen änderte es keinen Fehler eines Laufs, weil es in jedem Jahr der Läufe 65 ist (grösste Änderung
+  {{< var hindcast.side_reference_age_change_abs >}} Prozentpunkte);
+- die Lesart von b3: Ein Horizont zählt die Startjahre, die ihn erreichen und eine Fassung des BSV mit Ausgaben haben;
+- die Variante «Lohn ab 2029» von Test c: Lohnindex und Teuerung der Fassung vom 16.9.2024, nicht nur der Lohnindex;
+- die Zuordnung der Fassung des BSV je Lauf (Feld `bsv_vintage`) und die Liste «Wissen von 2026»
+  ([Entscheid V-3.2 (Stichtag des Wissens)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-2)).
+
+Nach dem ersten Lauf sind Plan und Schwellen nicht mehr geändert worden. Das halten der Kopf des Plans und seine Felder
+`written` und `thresholds_set` fest; es sind Angaben, kein Beweis der Reihenfolge
+([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).
+Die Festlegungen zu den Fachfragen, alle mit `set_by: KI (Claude)`, und ihre Entscheide im Katalog:
+
+| Entscheid | Festlegung |
+|---|---|
+| [V-3.1](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1) | Startjahr = Basisjahr = letztes Ist-Jahr; Vergleich mit der Fassung mit demselben letzten Ist-Jahr; Test c mit dem Basisjahr 2023; Horizont = Zieljahr minus Startjahr |
+| [V-3.4](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-4), [V-3.8](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-8) | Erwerbsquoten und Lebenserwartung des BFS-Jahrgangs, Grenzgänger fest auf dem Startjahr, Mehrwertsteuer mit den AHV-Einkommen des Laufs |
+| [V-3.10](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-10) | reale Rendite 2 Prozent; für Rendite und Fonds keine Schwelle, der Fehler des Fonds buchhalterisch zerlegt |
+| [V-3.5](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-5) | Minimalrente nach allen Verordnungen, die bis Ende des Startjahres beschlossen waren (Start 2015 und 2017: 1175 Franken bis 2016 bzw. 2018; 2019: 1185 bis 2020; 2021: 1195 bis 2022; 2023 und Test c: 1225 bis 2024), danach die Regel des Modells |
+| [V-3.9](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-9) | Strukturfaktor aus dem «Strukturwandel» der Fassung; ohne Angabe (2020, 2022) 0,3 Prozent; für die Fassung vom 22.5.2024 die 0,3 Prozent vom 16.9.2024 |
+| [V-3.7](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-7) | Trends nach der Regel des Basisfalls mit Daten bis zum Startjahr; die Trends des Basisfalls als Variante; wo Daten fehlen, der Basisfall mit Eintrag in der Liste (kein Fall) |
+| [V-3.3](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-3) | Urteil des EGMR zum Gesetz: in (i) ab dem Startjahr 2023, in (ii) ab 2023 für alle Startjahre; AHV 21 in (ii) ab 2024 |
+| [V-3.13](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-13) | Zerlegung schrittweise in fester Reihenfolge, dazu jede Eingabe einzeln ersetzt |
+| [V-3.11](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-11) | strenge Lesart der Schwellen; keine Schwelle für die Horizonte 6 bis 9; laufende Preise daneben |
+| [V-4.1](../entscheidungen/V-4-der-fehler-von-2024.md#v-4-1) | Test c: 13. Altersrente pauschal 8,33 Prozent, Mechanik des Modells als Variante; Lohn und Teuerung ab 2029 wie 2028, Variante mit Lohnindex und Teuerung der Fassung vom 16.9.2024 ab 2029 |
+| [Q-1.5](../entscheidungen/Q-1-quellen.md#q-1-5) | Originale über 50 MB nach `data/raw-local/`, ins Repo nur der Auszug; von den Fassungen des BSV nur die verglichenen Werte mit Fundstelle |
+| [Q-1.3](../entscheidungen/Q-1-quellen.md#q-1-3) | `newsd.admin.ch` für Beilagen zu Medienmitteilungen von BSV und EDI, auch zu Medienmitteilungen des Bundesrates mit Beilage des EDI oder BSV |
+
+{{< generated hindcast-plan.md >}}
+
+- **Startjahr** ist das Basisjahr der Rechnung, das letzte Ist-Jahr. Verglichen wird mit der Fassung des BSV, die
+  dasselbe letzte Ist-Jahr hat. **Stichtag** des Wissens ist das Datum dieser Fassung (Tabelle). **Horizont** ist das
+  Zieljahr minus das Startjahr. Die Läufe enden mit dem letzten Ist-Jahr {{< var hindcast.last_year >}}; den
+  Horizont 10 erreicht darum nur das Startjahr 2015, den Horizont 5 die Startjahre 2015 bis 2019.
+- **Eingaben mit dem Wissen von damals**, in fünf Gruppen:
+  - *Bevölkerung:* der Bestand jedes Jahres nach Alter und Geschlecht aus dem Referenzszenario des BFS-Jahrgangs (wie
+    das BSV damals, nicht aus Modul A), die Erwerbsquoten und die Lebenserwartung bei Geburt desselben Jahrgangs, die
+    Grenzgänger fest auf dem Jahresmittel des Startjahres;
+  - *Teuerung* und *Löhne:* die Annahmen der BSV-Fassung, der Strukturfaktor aus ihrem «Strukturwandel», ohne Angabe
+    (2020, 2022) 0,3 Prozent; für die Fassung vom 22.5.2024 die 0,3 Prozent der Fassung vom 16.9.2024, eine
+    ausgewiesene Ausnahme vom Stichtag ([Entscheid V-3.9 (Strukturfaktor der Fassung)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-9));
+  - *Minimalrente:* die Verordnungen, die bis Ende des Startjahres beschlossen waren, danach die Regel des Modells;
+  - *Trends* der Neurenten und der Renten im Ausland: die Regel des Basisfalls, gemessen nur mit Daten bis zum
+    Startjahr. Die Würfel der AHV-Statistik reichen bis 2001 zurück; für jedes Startjahr liegen die Jahre vor, die
+    die Regel braucht (für die Neurente das Startjahr und das Jahr fünf Jahre davor, für das Ausland elf Jahre). Kein
+    Trend fällt darum auf den Basisfall zurück. Anders als der Basisfall nimmt die Regel bei den Frauen im Ausland
+    auch das letzte Jahr; der Basisfall lässt 2025 wegen AHV 21 aus, kein Fenster der Läufe reicht so weit. Die
+    Trends des Basisfalls (Wissen von 2026) laufen als Variante: Test b zeigt die Urteile b1 bis b3 mit ihnen und
+    die Zerlegung eine eigene Zeile, Test c eine eigene Spalte.
+
+  Die Mehrwertsteuer wächst mit den AHV-pflichtigen Einkommen des Laufs. Startwerte sind das Ist des Startjahres, die
+  Kalibrierungsfaktoren die des Basisfalls. Die Eingaben stehen in `parameters/scenarios/vergangenheit_<Jahr>.yaml`
+  (Skript `scripts/vergangenheit_eingaben.py`), die Tabellen der BFS-Jahrgänge in
+  `validation/vergangenheit_tabellen.yaml`. Alle Annahmen nennen `set_by: KI (Claude)`. Ein automatischer Test
+  prüft, dass kein beobachteter Wert nach dem Startjahr in einen Lauf eingeht. Er erhöht dazu jede solche Eingabe
+  nach dem Startjahr um 1 Prozent: die Annahmepfade der Rückrechnung, die Reihen, die sie aus dem Basisfall als Ist
+  liest (Teuerung, Reallohn, Strukturfaktoren, Lebenserwartung, Minimalrente, Rentenindex mit den Teilständen der
+  Verordnungen), und die Tabellen der Statistik. Kein Fehler ändert sich. Die Werte der Liste «Wissen von 2026»
+  schliesst der Test aus; sie stehen in der Liste und in den Ergänzungen am Ende dieses Abschnitts.
+- **Mit dem Wissen von 2026 bleiben** auch im Hauptlauf (Liste `knowledge_of_2026` im Testplan;
+  [Entscheid V-3.7 (Trends nur mit Daten bis zum Startjahr)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-7)): die
+  Kalibrierungsfaktoren, der Rückgang der Zusatzrenten für Ehepartner, die Verteilung nach Rentenskala und die
+  Kennzahlen des Rentenzuschlags, die Form der Sterbetafeln, die reale Rendite des Fonds von 2 Prozent
+  ([Entscheid V-3.10 (Rendite und Fonds in der Prognose)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-10)) und die
+  Witwerrenten nach dem Urteil des EGMR (nur wo es zum Recht des Laufs gehört). Was die Liste nicht nennt, steht in
+  den Ergänzungen am Ende dieses Abschnitts; zur Regel der Minimalrente (Verzögerung und Rundung) der Absatz unter
+  [Ergebnisse zur Mechanik](#sec-vergangenheit-mechanik).
+- **Zwei Rechtsstände:** (i) das Recht von damals, wie die Hauptreihe der BSV-Fassung; (ii) dazu das später
+  beschlossene Recht: die Steuerreform und AHV-Finanzierung (STAF) ab 2020, AHV 21 ab 2024 und die Witwerrenten nach
+  dem Urteil des Europäischen Gerichtshofs für Menschenrechte (EGMR)
+  ([Entscheid V-3.3 (Rechtsstände und Urteil des EGMR)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-3)). Eine Reform, die in (i)
+  fehlt, lässt ihre Parameter auf dem Wert des Startjahres; der Unterschied (ii) − (i) ist die Gesetzesüberraschung.
+- **Preise:** in Preisen des Jahrgangs, der Preisbasis der BSV-Fassung (das Modell teilt durch seinen eigenen
+  Preisindex, das Ist durch den Landesindex der Konsumentenpreise), und zu laufenden Preisen. Die Fassungen 2016 und
+  2018 und die vom 22.5.2024 gibt es nur in Preisen des Jahrgangs; zu laufenden Preisen sind sie mit ihren eigenen
+  Teuerungsannahmen umgerechnet. Die Schwellen urteilen in Preisen des Jahrgangs
+  ([Entscheid V-3.11 (Lesart der Schwellen)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-11)).
+- **Fehler:** Prognose minus Ist, bei Ausgaben und Einnahmen ohne Kapitalertrag geteilt durch das Ist, beim
+  Umlageergebnis und beim Fonds durch die Ist-Ausgaben desselben Jahres. Das Ist sind die Betriebsrechnungen wie in
+  der Rückrechnung, für das Modell und das BSV dasselbe.
+
+Als Gleichung: Für eine Grösse $X$ mit der Prognose $\hat X_{t_0}(t)$ ab dem Startjahr $t_0$ und dem Ist $X(t)$ ist der
+Fehler beim Horizont $H = t - t_0$
+
+$$
+e^{\text{V}}_{t_0}(t) = \frac{\hat X_{t_0}(t) - X(t)}{X(t)} \quad\text{(Ausgaben, Einnahmen ohne Kapitalertrag)},
+\qquad
+e^{\text{V}}_{t_0}(t) = \frac{\hat X_{t_0}(t) - X(t)}{A(t)} \quad\text{(Umlageergebnis, Fonds)}
+$$ {#eq-fehler}
+
+mit den Ist-Ausgaben $A(t)$; $e^{\text{V,BSV}}_{t_0}(t)$ ist derselbe Fehler für die Fassung des BSV. In Preisen des
+Jahrgangs mit der Preisbasis $t^{\text{P}}$ der Fassung teilt die Prognose durch ihren eigenen Preisindex $I_p$ (beim BSV
+der aus seiner Teuerungsannahme; es zählt nur das Verhältnis) und das Ist durch den Landesindex der Konsumentenpreise
+$I^{\text{LIK}}$ (Jahresmittel):
+
+$$
+\hat X^{\text{P}}_{t_0}(t) = \hat X_{t_0}(t)\,\frac{I_p(t^{\text{P}})}{I_p(t)}, \qquad
+X^{\text{P}}(t) = X(t)\,\frac{I^{\text{LIK}}(t^{\text{P}})}{I^{\text{LIK}}(t)}
+$$ {#eq-preisbasis}
+
+Die Trends, mit denen die Läufe rechnen, je Startjahr und im Basisfall:
+
+{{< generated hindcast-trends.md >}}
+
+### Schwellen und Ergebnis {#sec-vergangenheit-schwellen}
+
+Die Schwellen sind vorab festgelegt (05.12.2026); sie gelten in der strengen Lesart
+([Entscheid V-3.11 (Lesart der Schwellen)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-11)): b1 und
+b2 für jeden einzelnen Fehler mit Horizont 1 bis 5 (b1 auch 10), b3 je Horizont als Mittel über die Startjahre, die ihn
+erreichen. Überschreitungen sind kein Abbruch; sie verlangen eine Überleitung
+([Entscheid V-1.2 (Folge einer Überschreitung)](../entscheidungen/V-1-grundsaetze.md#v-1-2)). b1 und b2 verlangen
+$|e^{\text{V}}_{t_0}(t_0 + H)|$ höchstens gleich der Grenze des Horizonts für jedes Startjahr. b3 vergleicht je Horizont
+$H$ das Mittel über die Startjahre $\mathcal S_H$, die den Horizont erreichen und eine Fassung des BSV mit Ausgaben
+haben:
+
+$$
+\frac{1}{|\mathcal S_H|} \sum_{t_0 \in \mathcal S_H} \bigl|e^{\text{V}}_{t_0}(t_0 + H)\bigr|
+\;\le\;
+\frac{1}{|\mathcal S_H|} \sum_{t_0 \in \mathcal S_H} \bigl|e^{\text{V,BSV}}_{t_0}(t_0 + H)\bigr| + 0{,}01
+$$ {#eq-b3}
+
+{{< generated hindcast-thresholds.md >}}
+
+**{{< var hindcast.verdicts >}}** (in Preisen des Jahrgangs, wie der Plan urteilt). Die Einnahmen ohne Kapitalertrag
+trifft das Modell mit dem später beschlossenen Recht bis Horizont 5 in jedem Startjahr innerhalb von ±3 Prozent, auch
+in den Covid-Jahren (grösster Fehler {{< var hindcast.b2_largest >}} Prozent). Bei den Ausgaben liegen
+{{< var hindcast.b1_outside >}} von {{< var hindcast.b1_count >}} Fehlern ausserhalb von b1, der grösste mit
+{{< var hindcast.b1_largest >}} Prozent (Start {{< var hindcast.b1_largest_start >}}, Jahr
+{{< var hindcast.b1_largest_year >}}). Überschätzungen sind {{< var hindcast.b1_outside_over >}} davon, alle ab
+Horizont {{< var hindcast.b1_outside_over_from >}}; unterschätzt sind die Ausgaben bei
+{{< var hindcast.b1_outside_under_cells >}} (Teuerung und Minimalrente nach der Regel; Abschnitt «Ergebnisse zur
+Mechanik» unten). Die Horizonte
+{{< var hindcast.b1_unjudged_horizons >}} haben keine Schwelle; dort liegt der grösste Fehler der Ausgaben bei
+{{< var hindcast.b1_unjudged_largest >}} Prozent (Start {{< var hindcast.b1_unjudged_largest_start >}}, Jahr
+{{< var hindcast.b1_unjudged_largest_year >}}). Das BSV überschätzt die Ausgaben mit denselben Wirtschaftsannahmen und
+denselben Bevölkerungsszenarien ebenfalls, bis Horizont 5 etwas weniger (Statistik nach Horizont).
+
+**Die Zahl der Fehler ausserhalb von b1 ist nicht robust, das Urteil schon.** Knapp innerhalb liegt der Fehler von
+{{< var hindcast.b1_closest >}} Prozent (Start {{< var hindcast.b1_closest_start >}}, Jahr
+{{< var hindcast.b1_closest_year >}}, Grenze ±{{< var hindcast.b1_closest_limit >}} Prozent). Die Zahl hängt auch an den
+Kalibrierungsfaktoren: Ohne Faktoren lägen {{< var hindcast.side_no_factors_b1_outside >}} Fehler ausserhalb, mit den
+Faktoren des Startjahres {{< var hindcast.side_start_factors_b1_outside >}}, und an der Regel der Minimalrente
+(Abschnitt [Ergebnisse zur Mechanik](#sec-vergangenheit-mechanik)). b1 bleibt in jedem dieser Fälle verfehlt.
+
+b3 ist knapp verfehlt: Beim Horizont {{< var hindcast.b3_missed >}} liegt der mittlere Betrag des Fehlers im Recht von
+damals beim Modell bei {{< var hindcast.b3_h5_model >}} Prozent, die Grenze (BSV {{< var hindcast.b3_h5_bsv >}}
+Prozent plus 1 Prozentpunkt) bei {{< var hindcast.b3_h5_limit >}} Prozent; bei den Horizonten
+{{< var hindcast.b3_kept >}} hält das Modell b3. Beim Horizont 5 liegt das Modell im Mittel
+{{< var hindcast.b3_h5_gap >}} Prozentpunkte über dem BSV. Drei Teile seines Fehlers hat das Modell auf eigene Weise
+geschätzt; im Mittel der drei Startjahre tragen sie bei: die Minimalrente nach der Regel
+{{< var hindcast.b3_h5_own_minimum_pension >}}, die Trends bis zum Startjahr {{< var hindcast.b3_h5_own_trends >}}
+und der Rest mit allen Eingaben Ist (Test a) {{< var hindcast.b3_h5_own_back_calculation >}} Prozentpunkte, zusammen
+{{< var hindcast.b3_h5_own_sum >}}. Auch das BSV musste Minimalrente und Trends schätzen. Je Startjahr passen diese
+Teile und der Abstand verschieden gut zusammen, nur im Mittel liegen sie nahe beieinander (Zeilen «Abstand zum BSV»
+und «Teile, die das Modell selbst schätzt» in der Zerlegung je Fehler unten). Was den Abstand zum BSV im Einzelnen macht,
+zerlegt der Test nicht: Von den Fassungen liegen im Repo nur die Summen vor. Die Überleitung steht in der Zerlegung
+unten und im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-vergangenheit).
+
+**Das Urteil b3 hängt an den Trends.** Mit den Trends des Basisfalls (Wissen von 2026, Variante) wäre b3 erfüllt: Beim
+Horizont 5 läge der mittlere Betrag des Fehlers bei {{< var hindcast.b3_trends2026_h5_model >}} statt
+{{< var hindcast.b3_h5_model >}} Prozent, unter der Grenze von {{< var hindcast.b3_trends2026_h5_limit >}} Prozent. b1
+bliebe verfehlt, mit {{< var hindcast.b1_trends2026_outside >}} statt {{< var hindcast.b1_outside >}} Fehlern
+ausserhalb. Gemessen bis 2015, 2017 und 2019 stiegen vor allem die Renten im Ausland im Verhältnis zu jenen in der Schweiz
+schneller als später (Tabelle der Trends). Die Regel, nur Daten bis zum Startjahr zu nehmen, ist vorab festgelegt;
+die Variante zeigt, wie viel das spätere Wissen ausmacht.
+
+Zu laufenden Preisen fiele das Urteil anders aus; die Tabelle zeigt es unter den Schwellen des Plans, nur zur
+Information. Dort liegen bei b1 {{< var hindcast.b1_current_outside >}} von {{< var hindcast.b1_current_count >}} und
+bei b2 {{< var hindcast.b2_current_outside >}} von {{< var hindcast.b2_current_count >}} Fehlern ausserhalb (grösster
+{{< var hindcast.b2_current_largest >}} Prozent, Start {{< var hindcast.b2_current_largest_start >}}, Jahr
+{{< var hindcast.b2_current_largest_year >}}), b3 ist wieder beim Horizont {{< var hindcast.b3_current_missed >}}
+verfehlt. Der Grund ist die Teuerung 2022 und 2023: Zu laufenden Preisen fehlt sie in den Annahmen von Modell und
+BSV; in Preisen des Jahrgangs rechnet der Landesindex sie beim Ist heraus.
+
+### Fehler nach Horizont, neben dem BSV {#sec-vergangenheit-horizont}
+
+{{< generated hindcast-chart.md >}}
+
+In Preisen des Jahrgangs:
+
+{{< generated hindcast-statistics.md >}}
+
+Zu laufenden Preisen:
+
+{{< generated hindcast-statistics-current.md >}}
+
+Fehler je Startjahr und Jahr (Preise des Jahrgangs; Umlageergebnis und Fonds in Prozent der Ist-Ausgaben):
+
+{{< generated hindcast-by-year.md >}}
+
+### Zerlegung des Fehlers {#sec-vergangenheit-zerlegung}
+
+Die Zerlegung ersetzt nacheinander je eine Gruppe von Eingaben durch die Eingabe der Rückrechnung, die das Ist kennt:
+zuerst das Gesetz (von (i) zu (ii)), dann die Bevölkerung, die Teuerung und die Löhne, im Rest die Minimalrente (die
+Verordnungen statt der Regel) und die Trends (mit Daten bis zum letzten Ist-Jahr statt bis zum Startjahr). Was
+bleibt, ist der Fehler mit allen Eingaben Ist, der Fehler der Rückrechnung (Test a). Jeder Teil ist der Beitrag einer
+Eingabe von damals zum Fehler; die Teile summieren sich zum Fehler des Laufs (i). Die Reihenfolge ändert die Teile;
+darum steht unter der Tabelle auch die Wirkung jeder Gruppe, wenn sie allein ersetzt wird. Als Gleichung, für ein
+Startjahr und ein Jahr $t$: Ist $e^{\text{V}}_{[j]}(t)$ der Fehler, nachdem die ersten $j$ Gruppen in der Reihenfolge
+Gesetz, Bevölkerung, Teuerung, Löhne, Minimalrente, Trends ersetzt sind ($e^{\text{V}}_{[0]}$ der Fehler des Laufs (i),
+$e^{\text{V}}_{[6]}$ der Fehler von Test a), so ist der Teil der Gruppe $j$ $Z_j(t) = e^{\text{V}}_{[j-1]}(t) -
+e^{\text{V}}_{[j]}(t)$, und
+
+$$
+e^{\text{V}}_{[0]}(t) = \sum_{j=1}^{6} Z_j(t) + e^{\text{V}}_{[6]}(t)
+$$ {#eq-zerlegung}
+
+Im letzten Ist-Jahr {{< var hindcast.last_year >}}, für jedes Startjahr:
+
+{{< generated hindcast-decomposition.md >}}
+
+Dieselbe Zerlegung zu laufenden Preisen. Hier trägt die Teuerung einen grossen Teil, weil die Annahmen der
+Fassungen die Teuerung von 2022 und 2023 nicht kannten:
+
+{{< generated hindcast-decomposition-current.md >}}
+
+Die Teile wechseln von Jahr zu Jahr; das Jahr {{< var hindcast.last_year >}} allein erklärt die verfehlten Schwellen
+nicht. Darum zerlegt die folgende Tabelle jeden Fehler hinter einer verfehlten Schwelle einzeln: jeden Fehler
+ausserhalb von b1 (Recht (ii)) und jeden Fehler des Horizonts, bei dem b3 verfehlt ist (Recht (i)):
+
+{{< generated hindcast-decomposition-cells.md >}}
+
+Der Fonds eines Jahres sammelt die Fehler aller Jahre davor. Sein Fehler teilt sich in Umlageergebnis $U$,
+Anlageergebnis $K$ und Brüche der Rechnungslegung $\Delta F^{\text{RL}}$. Gerechnet wird ohne neuen Lauf, nur aus den
+Ergebnissen; Grössen der Prognose tragen ein Dach ($\hat F$, $\hat U$, $\hat K$), Grössen des Ist nicht:
+
+$$
+\hat F(t) - F(t) = \sum_{u=t_0+1}^{t} \bigl(\hat U(u) - U(u)\bigr) + \sum_{u=t_0+1}^{t} \bigl(\hat K(u) - K(u)\bigr)
+- \sum_{u=t_0+1}^{t} \Delta F^{\text{RL}}(u), \qquad
+\Delta F^{\text{RL}}(t) = F(t) - F(t-1) - U(t) - K(t)
+$$ {#eq-fonds-zerlegung}
+
+Das Modell hat keine Brüche der Rechnungslegung; im Ist gibt es einen: 2024 bewertet die neue Rechnungslegung neu
+([Entscheid V-2.3 (Prüfschwelle der Rückrechnung und Rechnungslegung)](../entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3)).
+
+{{< generated hindcast-fund.md >}}
+
+**Was die Zerlegung zeigt.** Ein Teil ist der Beitrag einer Eingabe von damals zum Fehler: positiv, wenn sie die
+Ausgaben gegenüber dem Ist erhöht.
+
+- **Bevölkerung, in den Läufen ab 2015 und 2017 der grösste Teil.** Die Szenarien des BFS erwarteten
+  {{< var hindcast.last_year >}} mehr Personen ab 65 Jahren, als es gab: der Jahrgang 2015 {{< var hindcast.population_65_gap_2015 >}} Prozent, der
+  Jahrgang 2020 {{< var hindcast.population_65_gap_2020 >}} Prozent. Die Bevölkerung trägt
+  {{< var hindcast.last_year >}} beim Start 2015 {{< var hindcast.dec_2015_population >}} und beim Start 2017
+  {{< var hindcast.dec_2017_population >}} Prozentpunkte zum Fehler der Ausgaben bei, in den früheren Jahren dieser
+  Läufe weniger (Zerlegung je Fehler). Das BSV rechnete mit denselben Szenarien; darum liegen beide ähnlich daneben.
+- **Löhne und Teuerung** sind die Annahmen des BSV. Die Teuerung von 2022 und 2023 kam unerwartet; die Renten
+  folgten ihr erst mit der Anpassung von 2023 und über den Mischindex nur zum Teil. In Preisen des Jahrgangs springen
+  darum die Fehler der Läufe ab 2015, 2017 und 2019 im Jahr 2022 nach oben (Tabelle je Jahr), beim BSV wie beim
+  Modell; der Lauf ab 2021 hat 2022 als Preisbasis. Beim Start 2019 trägt die Teuerung 2022 bis 2024 nach oben bei
+  (Zerlegung je Fehler), {{< var hindcast.last_year >}} nach unten (Tabelle des letzten Ist-Jahres). Wie sich der Teil auf Löhne und Teuerung verteilt,
+  hängt von der Reihenfolge ab: Beim Start 2019 tragen die Löhne {{< var hindcast.last_year >}} nach der Teuerung
+  {{< var hindcast.dec_2019_wages >}} Prozentpunkte bei, einzeln ersetzt viel weniger (Anmerkung unter der Tabelle).
+- **Minimalrente:** Die Regel des Modells passt die Minimalrente anders an als die Verordnungen. Beim Start 2019
+  liegt sie {{< var hindcast.last_year >}} tiefer und senkt den Fehler um
+  {{< var hindcast.dec_2019_minimum_pension_abs >}} Prozentpunkte. Ein Grund liegt in der Regel des Laufs nach Plan,
+  die ab dem Indexstand des Startjahres misst (Abschnitt [Ergebnisse zur Mechanik](#sec-vergangenheit-mechanik)).
+- **Trends der Neurenten und der Renten im Ausland:** Gemessen nur bis 2015 erhöhen sie den Fehler beim Start 2015
+  {{< var hindcast.last_year >}} um {{< var hindcast.dec_2015_trends >}} Prozentpunkte. Vor allem wuchs bis 2015 die
+  Rentensumme im Ausland im Verhältnis zu jener in der Schweiz schneller als danach, bei Männern und Frauen; dazu kommt
+  die Zahl der Renten der Männer im Ausland im Verhältnis zu jener in der Schweiz, die bis 2015 stieg und danach sank
+  (Tabelle der Trends). Die Zahl wirkt
+  nur über die Hinterlassenen- und Kinderrenten im Ausland.
+- **Gesetz:** Bei den Ausgaben klein (AHV 21 senkt sie 2024 und 2025 wenig). Bei den Einnahmen ist die STAF der
+  grösste Teil: Das Recht von damals senkt die Einnahmen {{< var hindcast.last_year >}} beim Start 2015 um
+  {{< var hindcast.dec_revenue_2015_law_abs >}} Prozentpunkte, beim Modell wie beim BSV, dessen Fassungen 2016 und
+  2018 die STAF nicht kannten. Darum gilt b2 im Rechtsstand (ii).
+- **Rückrechnung (Test a):** Mit allen Eingaben Ist bleibt {{< var hindcast.last_year >}} ein Fehler der Ausgaben von
+  höchstens {{< var hindcast.dec_back_calculation_most >}} Prozentpunkten, über alle Startjahre und Jahre von höchstens
+  {{< var hindcast.dec_back_calculation_all_expenditure_abs >}} Prozentpunkten (Start
+  {{< var hindcast.dec_back_calculation_all_expenditure_start >}}, Jahr
+  {{< var hindcast.dec_back_calculation_all_expenditure_year >}}: {{< var hindcast.dec_back_calculation_all_expenditure >}}). Die Mechanik trifft die Ausgaben also, wenn die
+  Eingaben stimmen; der Fehler der Prognose kommt vor allem aus den Eingaben von damals. Bei den Einnahmen bleibt mehr:
+  bis {{< var hindcast.dec_back_calculation_all_revenue_abs >}} Prozentpunkte (Start
+  {{< var hindcast.dec_back_calculation_all_revenue_start >}}, Jahr
+  {{< var hindcast.dec_back_calculation_all_revenue_year >}}: {{< var hindcast.dec_back_calculation_all_revenue >}}), der Sprung des AHV-pflichtigen Einkommens 2021, den
+  schon die Rückrechnung zeigt (oben). Er verbraucht bei b2 einen grossen Teil der Marge.
+
+### Test c: Wäre uns der Fehler des BSV von 2024 passiert? {#sec-vergangenheit-test-c}
+
+Das Programm des BSV hatte seit 2019 (Rz. 169 und 173) zwei Aufschläge, die der Bericht nicht als begründet ansieht
+(Rz. 163 und 168). Die Erstrentenformel, ein
+Polynom in der Zahl der Jahre $n$ nach dem letzten Registerjahr, $1 + 0{,}01\,n - 0{,}00035\,n^2$ (Rz. 160), hob die
+Neurenten nach einem Jahr um ca. 1 Prozent, nach zehn Jahren um ca. 6,5 Prozent (Rz. 163). Die Totalrentenformel liess
+die Ausgaben pro Jahr um ungefähr 0,85 Prozent zusätzlich wachsen (Rz. 166–168). Ihre Parameter waren so gewählt,
+dass die Projektionen zu früheren passten (Rz. 140). Die Fassung vom 22.5.2024 lag 2033 um rund 3,7 und 2040 um 7,48
+Prozent über der Korrektur vom 16.9.2024 (Rz. 268 und 272); wie viel davon die Aufschläge ausmachen, hängt laut
+Bericht vom Vergleichsmassstab ab (Rz. 171). So steht es im Bericht über die Administrativuntersuchung, den Prof.
+Dr. Isabelle Häner und Dr. Florian Brunner (Bratschi AG) als externe Fachleute im Auftrag des EDI verfasst haben
+(Quelle `edi_untersuchung_finanzperspektiven_2025`, Rz. 25–27). Die Ausgaben 2040 betrugen in der
+Fassung vom 22.5.2024 {{< var hindcast.c_before_correction_2040 >}} Mio. Franken, in der Korrektur vom 16.9.2024
+{{< var hindcast.c_corrected_2040 >}} Mio. Franken (Preise 2023, mit 13. Altersrente ab 2026 ohne Finanzierung;
+Quellen `bsv_fp_2024_vernehmlassung` und `bsv_fp_2024_korrektur`). Test c rechnet mit dem Wissen vom 22.5.2024
+(Basisjahr 2023) und vergleicht die Ausgaben 2024–2040 mit beiden Fassungen.
+
+**Der Test ist nicht blind.** Der Fehler, die korrigierten Zahlen und das Ist bis 2025 sind bekannt, und das
+Modell entstand danach. Auch die Korrektur vom 16.9.2024 ist nur eine Prognose. Ein «bestanden» sagt darum wenig, ein
+«nicht bestanden» wäre ein starker Befund.
+
+**c1 Mechanik, am Code geprüft: erfüllt im Sinn des Testplans.** Kein Faktor im Modell ist unbegründet oder auf
+eine frühere Projektion geeicht, und die Neurenten steigen im Verhältnis zur Minimalrente nicht ohne Grund. Einzelne
+Teile heben oder senken die Ausgaben über die Zeit, jeder aus Gesetz oder Daten:
+
+- Die Kalibrierungsfaktoren der Renten und der Beiträge (`pension_calibration`, `contribution_calibration`) sind
+  je eine Zahl, an der Rechnung 2025 gemessen, und gelten in allen Jahren gleich
+  ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](../entscheidungen/V-1-grundsaetze.md#v-1-4)). Sie
+  wirken nur auf das Niveau.
+- Die Ausgaben sind die Summe ihrer Posten, ohne Zuschlag auf die Summe. Die übrigen Ausgaben wachsen mit den
+  ordentlichen Renten (fester Anteil aus dem Basisjahr), die Hilflosenentschädigung mit der Minimalrente und der
+  Bevölkerung nach Alter.
+- Die Renten steigen mit dem Mischindex nach Gesetz (Art. 33ter AHVG); bringt eine Anpassung keine Erhöhung, prüft
+  das Modell im Folgejahr erneut (Art. 51ter Abs. 1 Bst. b AHVV). Die Renten des Bestands altern mit Faktoren aus der
+  AHV-Statistik.
+- Die Neurente im Verhältnis zur Minimalrente folgt bis zum letzten Jahr des Trends (2040) einer Geraden, deren
+  Steigung aus der AHV-Statistik gemessen ist
+  ([Entscheid C-3.5 (Neurente bis 2040)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-5)). In Test c, gemessen
+  bis 2023, sinkt sie bei
+  beiden Geschlechtern (Männer {{< var hindcast.c_trend_new_men >}}, Frauen {{< var hindcast.c_trend_new_women >}}
+  Minimalrenten pro Jahr). Erst nach 2040 wächst sie mit dem Strukturfaktor (Elastizität aus Art. 34 AHVG,
+  [Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7));
+  das wirkt in Test c nicht, er endet 2040.
+- Die Renten ins Ausland folgen im Verhältnis zu jenen in der Schweiz einem gemessenen Trend (Gerade über die elf
+  Jahre bis zum Basisjahr, bis 2040 ohne Dämpfung), ihre Summe nach oben, ihre Zahl leicht nach unten. Dieser Trend
+  ist von derselben Art wie die Aufschläge des BSV, ein linear fortgeschriebener Trend über 17 Jahre; er ist aber aus
+  Daten gemessen und nicht auf eine Projektion geeicht.
+
+Die Tabelle schaltet jeden Hebel in Test c einzeln aus (Skript):
+
+{{< generated hindcast-side-levers.md >}}
+
+Mit allen Hebeln wachsen die Ausgaben je Bezügerin und Bezüger einer Altersrente, in Minimalrenten, 2030–2040 um
+{{< var hindcast.side_per_pensioner_growth_with_levers >}} Prozent pro Jahr, ohne die Trends, die Altersfaktoren, die
+Witwerrenten nach dem Urteil und die Zuschläge um {{< var hindcast.side_per_pensioner_growth_without_levers >}}
+Prozent. Eine Drift nach oben wie die Totalrentenformel des BSV (ungefähr 0,85 Prozent pro Jahr) hat das Modell nicht.
+
+**c2 Ergebnis: erfüllt.** Die Ausgaben 2040 liegen bei {{< var hindcast.c_expenditure_2040 >}} Mio. Franken, unter
+beiden Fassungen des BSV und näher an der korrigierten. Das reale Wachstum der Ausgaben $A$ zu Preisen von 2023 über
+die letzten sieben Jahre bis 2040,
+
+$$
+g^{\text{c2}} = \left(\frac{A(2040)}{A(2033)}\right)^{1/7} - 1,
+$$ {#eq-c2}
+
+beträgt {{< var hindcast.c_growth >}} Prozent pro Jahr (Fassungen: {{< var hindcast.c_before_correction_growth >}} und
+{{< var hindcast.c_corrected_growth >}} Prozent). Auch die drei Varianten liegen näher an der korrigierten Fassung:
+13. Altersrente nach der Mechanik des Modells {{< var hindcast.c_thirteenth_mechanics_2040 >}} Mio. Franken
+({{< var hindcast.c_thirteenth_mechanics_growth >}} Prozent pro Jahr), Lohnindex und Teuerung ab 2029 wie in der
+Fassung vom 16.9.2024 {{< var hindcast.c_wage_after_2028_2040 >}} ({{< var hindcast.c_wage_after_2028_growth >}}
+Prozent), Trends des Basisfalls {{< var hindcast.c_trends_2026_2040 >}} Mio. Franken
+({{< var hindcast.c_trends_2026_growth >}} Prozent). Das Modell liegt schon 2025 unter beiden Fassungen (Tabelle mit
+allen Jahren unten); einen Teil davon erklärt die Regel der Minimalrente im Lauf nach Plan (Abschnitt «Ergebnisse zur
+Mechanik» unten). Im Lauf mit der Regel des Basisfalls liegen die Ausgaben 2040 bei
+{{< var hindcast.base_rule_c_expenditure_2040 >}} Mio. Franken; c2 bleibt erfüllt. Die 13. Altersrente
+nach der Mechanik des Modells (ohne die Renten der vor Dezember Verstorbenen) ändert die Ausgaben gegenüber der
+pauschalen um {{< var hindcast.c_thirteenth_gap_first >}} Mio. Franken ({{< var hindcast.c_thirteenth_first_year >}})
+und {{< var hindcast.c_thirteenth_gap_last >}} Mio. Franken (2040), {{< var hindcast.c_thirteenth_gap_share >}} Prozent
+der Ausgaben 2040.
+
+**c3 Erkennbarkeit.** Hätte Test a eine Abweichung bei den Neurenten gezeigt? Die zweite Tabelle stellt die mittlere
+Altersrente der 65-Jährigen im Verhältnis zur Minimalrente aus den Läufen der Rückrechnung neben die AHV-Statistik
+(2023). Die Abweichung liegt bei den Männern zwischen {{< var hindcast.c3_men_least >}} und
+{{< var hindcast.c3_men_most >}} Prozent, bei den Frauen zwischen {{< var hindcast.c3_women_least >}} und
+{{< var hindcast.c3_women_most >}} Prozent, und sie wächst über den Horizont nicht nach oben. Ein Aufschlag wie die
+Erstrentenformel des BSV hätte im Lauf ab 2015 nach 8 Jahren rund +5,8 Prozent gezeigt
+($0{,}01 \cdot 8 - 0{,}00035 \cdot 8^2 = 0{,}058$, Formel in Rz. 160 von `edi_untersuchung_finanzperspektiven_2025`).
+Ein solcher Fehler wäre in Test a sichtbar gewesen. Bei den Frauen liegt das Modell in allen Läufen
+etwas tiefer, je länger der Horizont, desto mehr; das ist ausgewiesen, aber nicht erklärt.
+
+{{< generated hindcast-c.md >}}
+
+{{< generated hindcast-c3.md >}}
+
+### Ergebnisse zur Mechanik {#sec-vergangenheit-mechanik}
+
+Die Regel der Minimalrente des Laufs nach Plan misst Lohn und Preise ab dem Indexstand des Startjahres; das weicht
+vom Gesetz ab (erster Punkt unten). Die Regel des Basisfalls misst ab den Indexständen, die Art. 4 der
+letzten Verordnung nennt, umgerechnet mit dem beobachteten Stand des Startjahres
+([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](../entscheidungen/C-4-rentenanpassung.md#c-4-3);
+Kapitel [Leistungen](c-leistungen.qmd#sec-mischindex)); sie gilt auch im Basisfall, wo die Verordnung 2027 den
+Lohnindex 2026 tiefer schätzt, als das Modell rechnet. Sie folgt aus dem Gesetz und ist keine Anpassung an die
+Vergangenheit ([Entscheid V-1.3 (Die Vergangenheit prüft, sie eicht nicht)](../entscheidungen/V-1-grundsaetze.md#v-1-3)).
+**Die Urteile je Schwelle gelten für den Lauf nach Plan**; alle Tabellen dieses Abschnitts zeigen ihn. Der Lauf mit der
+Regel des Basisfalls steht daneben und ändert kein Urteil
+([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).
+Ein Test prüft, dass jede Verordnung ihre Indexstände mitbringt. Die Renten folgen dem Mittel aus Lohn- und
+Preisentwicklung (Mischindex), gemessen mit den Ständen des Vorjahres; die Frage ist, ab welchem Stand gemessen wird.
+Bei einer Verzögerung von mehr als einem Jahr kann eine Anpassung einen Stand von vor dem Startjahr brauchen; dann
+gilt der Stand der Verordnung.
+
+- **Verzögerung des Rentenindexes.** Der Mischindex eines Jahres nimmt die Stände von Lohn- und Preisindex des
+  Vorjahres; der Indexstand einer Verordnung gehört darum zum Jahr vor ihr. Liegt die letzte Verordnung im Basisjahr
+  oder davor, fehlt dieser Stand im Lauf nach Plan, und die Regel setzt den des Basisjahres ein. Damit fällt das
+  Wachstum von Lohn und Preisen zwischen dem Jahr vor der Verordnung und dem Basisjahr aus allen späteren Anpassungen
+  heraus, als dauerhafte Stufe der Minimalrente und aller Renten; beim Start 2017 drei Jahre, weil die letzte Erhöhung
+  2015 war. Nach Art. 33ter AHVG zählt die Entwicklung seit der letzten Anpassung. Die Regel des Basisfalls misst darum
+  ab den Indexständen, die Art. 4 der Verordnung nennt (Kapitel [Leistungen](c-leistungen.qmd), Mischindex); die
+  Eingaben von damals nehmen sie aus der Verordnung und den beobachteten Stand des Startjahres aus den Reihen des BFS,
+  auf derselben Indexbasis.
+- **Altersfaktoren bei jedem Basisjahr.** Die Altersfaktoren der Renten kommen aus Paaren von Dezembern ohne
+  Rentenanpassung dazwischen. Weil die Renten in ungeraden Jahren angepasst wurden, wählt das Modell die Paare an der
+  Minimalrente: die letzten Paare ohne Anpassung; reichen die Daten nicht, bricht es mit einer Meldung ab
+  ([Entscheid C-3.8 (Altersfaktor des Bestands)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-8)). Für die
+  ungeraden Basisjahre der Läufe sind das die vier Jahre vor dem Basisjahr, für 2026 die Paare 2021/22 und 2023/24
+  (Test).
+
+Urteile des Laufs nach Plan und des Laufs mit der Regel des Basisfalls:
+
+{{< generated hindcast-base-rule.md >}}
+
+Mit der Regel des Basisfalls liegen {{< var hindcast.base_rule_b1_outside >}} statt {{< var hindcast.b1_outside >}}
+Fehler ausserhalb von b1; der grösste ist {{< var hindcast.base_rule_b1_largest >}} statt
+{{< var hindcast.b1_largest >}} Prozent, b1 bleibt verfehlt. Bei b3 liegt der Horizont 5 mit
+{{< var hindcast.base_rule_b3_h5_model >}} statt {{< var hindcast.b3_h5_model >}} Prozent gegen die Grenze von
+{{< var hindcast.base_rule_b3_h5_limit >}} Prozent; verfehlt sind mit dieser Regel die Horizonte
+«{{< var hindcast.base_rule_b3_missed >}}» (Urteil b3: {{< var hindcast.base_rule_b3_held >}}). In Test c liegen die
+Ausgaben 2040 bei {{< var hindcast.base_rule_c_expenditure_2040 >}} statt {{< var hindcast.c_expenditure_2040 >}} Mio.
+Franken, c2 bleibt erfüllt. Die Regel der Minimalrente erklärt die verfehlten Schwellen des Plans (in Preisen des
+Jahrgangs) also nicht; die Urteile gelten für den Lauf nach Plan. Zu laufenden Preisen, nur zur Information, lautet das
+Urteil zu b3 mit der Regel des Basisfalls «{{< var hindcast.base_rule_b3_current_held >}}» (Lauf nach Plan:
+«{{< var hindcast.b3_current_held >}}»; Horizont 5: {{< var hindcast.base_rule_b3_current_h5_model >}} gegen Grenze
+{{< var hindcast.base_rule_b3_current_h5_limit >}} Prozent). Was die beiden Regeln unterscheidet, zeigt der Abgleich
+mit den Verordnungen: Mit allen Eingaben Ist weicht die Minimalrente nach der Regel des Basisfalls in allen Startjahren
+höchstens {{< var hindcast.rule_gap_base_rule_most >}} Franken von den Verordnungen ab, nach der Regel des Laufs nach
+Plan bis {{< var hindcast.rule_gap_plan_most >}} Franken (Start 2015: {{< var hindcast.rule_gap_plan_2015 >}} Franken
+nach Plan, {{< var hindcast.rule_gap_base_rule_2015 >}} Franken mit der Regel des Basisfalls). Die Regel prüft im Folgejahr erneut, wenn die Rundung keine
+Erhöhung ergibt, wie Art. 51ter Abs. 1 Bst. b AHVV es verlangt.
+
+{{< generated hindcast-minimum-pension-rule.md >}}
+
+**Regel der Minimalrente: Verzögerung und Rundung.** Die Regel nimmt den Indexstand des Vorjahres und rundet auf
+5 Franken ([Entscheid C-4.4 (Verzögerung des Rentenindexes)](../entscheidungen/C-4-rentenanpassung.md#c-4-4) und
+[Entscheid C-4.5 (Rundung der Minimalrente)](../entscheidungen/C-4-rentenanpassung.md#c-4-5)). Beides ist kein Wissen
+von später: So passte der Bundesrat auch vor den Startjahren an (Lohnindex des Vorjahres in den Verordnungen, Minimalrenten 2001–2015 alle in Schritten von 5 Franken,
+`validation/reference/ahv_minimalrente_2001_2026.csv`). Abgeleitet hat das Modell beides aber aus den Verordnungen
+2025 und 2027. b1 reagiert stark darauf (Skript, Lauf nach Plan): Ohne Verzögerung lägen
+{{< var hindcast.side_lag_0_b1_outside >}} statt {{< var hindcast.side_rule_b1_outside >}} Fehler ausserhalb (grösster
+{{< var hindcast.side_lag_0_b1_largest >}} Prozent), mit zwei Jahren Verzögerung
+{{< var hindcast.side_lag_2_b1_outside >}}, mit Rundung auf 1 Franken {{< var hindcast.side_rounding_1_b1_outside >}}
+(grösster {{< var hindcast.side_rounding_1_b1_largest >}} Prozent). Das Urteil zu b1 bleibt in allen drei Fällen. Auch
+b3 hängt daran: Verfehlt wären ohne Verzögerung {{< var hindcast.side_lag_0_b3_missed >}}, mit zwei Jahren
+Verzögerung {{< var hindcast.side_lag_2_b3_missed >}} und mit Rundung auf 1 Franken
+{{< var hindcast.side_rounding_1_b3_missed >}} Horizonte (im Lauf nach Plan {{< var hindcast.side_rule_b3_missed >}}; beim
+Horizont 5 {{< var hindcast.side_lag_0_b3_h5_model_abs >}}, {{< var hindcast.side_lag_2_b3_h5_model_abs >}} und
+{{< var hindcast.side_rounding_1_b3_h5_model_abs >}} Prozent gegen die Grenze von {{< var hindcast.b3_h5_limit >}}
+Prozent). Mit Rundung auf 1 Franken hält b3 also beim Horizont 5, verfehlt ist dafür der Horizont 10
+({{< var hindcast.side_rounding_1_b3_h10_model_abs >}} Prozent gegen die Grenze von {{< var hindcast.b3_h10_limit >}}
+Prozent). Das Urteil
+zu b3 ist also nicht robust gegen die Regel der Minimalrente; es steht, wie vorab festgelegt, für den Lauf nach Plan mit
+Verzögerung und Rundung wie im Basisfall
+([Entscheid V-3.6 (Aus Verordnungen abgeleitete Regeln)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-6)).
+
+### Grenzen {#sec-vergangenheit-grenzen}
+
+- **Das Modell ist mit dem Wissen von 2026 gebaut.** Aufbau, Wahl der Daten und Kalibrierungsfaktoren kennen das
+  Ist bis 2025. Was im Hauptlauf mit dem Wissen von 2026 bleibt, steht oben; die Liste ist nicht vollständig im
+  Sinn eines Beweises, denn auch die Wahl der Formeln ist Wissen von später.
+- **Die Wirtschaftsannahmen sind die des BSV.** Lohn, Teuerung und Strukturfaktor sind dieselben wie in der Fassung,
+  mit der verglichen wird. Der Test misst darum vor allem Demografie, Recht und Mechanik, nicht die Güte von
+  Wirtschaftsprognosen.
+- **Wenige Startjahre, überlappende Fenster.** Fünf Startjahre, die Zieljahre teilen; ein Jahr wie 2020 oder 2024
+  wirkt in allen Läufen gleich. Die Fehler sind nicht unabhängig. Den Horizont 10 hat nur ein Startjahr (2015), den
+  Horizont 5 drei.
+- **Erwerbsquoten zum alten Referenzalter.** Die Szenarien des BFS von 2015 und 2020 kennen AHV 21 nicht; in
+  Rechtsstand (ii) fehlt darum die Verschiebung der Erwerbsquoten der Frauen ab 2024 (als Grenze ausgewiesen,
+  [Entscheid V-3.3 (Rechtsstände und Urteil des EGMR)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-3)).
+  Sie höbe die Beiträge; die Urteile zu b2 sind darum eher streng.
+- **Fassungen des BSV von 2024.** Im Repo stehen aus ihnen nur die Ausgaben (Tabelle 2, mit der 13. Altersrente ab
+  2026; 2024 und 2025 gleich wie nach geltender Ordnung) und die Wirtschaftsannahmen. Test b vergleicht für das
+  Startjahr 2023 darum nur die Ausgaben mit dem BSV.
+- **Läufe bis zum letzten Ist-Jahr.** Die Läufe enden mit dem letzten Ist-Jahr
+  ([Entscheid V-3.1 (Startjahre und Fassungen des BSV)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1)).
+  Im letzten Jahr eines Laufs fehlen darum die
+  Rentenzuschläge der Übergangsgeneration (das Modell zahlt sie nur, wenn ein Jahr des Laufs einen Anteil über null
+  hat). In den Läufen, die sich um ein Jahr verlängern lassen, wären die Ausgaben {{< var hindcast.last_year >}}
+  damit um höchstens {{< var hindcast.side_last_year_supplements_abs >}} Prozent höher; kein Urteil ändert sich.
+- **Kalibrierungsfaktoren von 2025.** Der Plan nimmt sie aus dem Basisfall (Liste «Wissen von 2026»). Im Startjahr
+  gemessen, lägen sie nahe dabei: bei den Renten zwischen {{< var hindcast.side_calibration_pension_least >}} und
+  {{< var hindcast.side_calibration_pension_most >}} statt {{< var hindcast.side_calibration_pension_2025 >}}, bei den
+  Beiträgen zwischen {{< var hindcast.side_calibration_contribution_least >}} und
+  {{< var hindcast.side_calibration_contribution_most >}} statt {{< var hindcast.side_calibration_contribution_2025 >}}.
+  Das Wissen von 2026 im Faktor macht also höchstens {{< var hindcast.side_calibration_pension_gap_abs >}}
+  Prozentpunkte bei den Renten und {{< var hindcast.side_calibration_contribution_gap_abs >}} bei den Beiträgen aus.
+  Mit den Faktoren des Startjahres blieben b2 erfüllt (grösster Fehler
+  {{< var hindcast.side_start_factors_b2_largest >}} Prozent) und b3 beim Horizont 5 verfehlt
+  ({{< var hindcast.side_start_factors_b3_h5_model_abs >}} Prozent). Dass die Renten in der Rückrechnung ab 2015 um
+  {{< var hindcast.side_drift_2025_factor_most_abs >}} bis {{< var hindcast.side_drift_2025_factor_least_abs >}}
+  Prozent unter der Rechnung liegen, liegt nicht am Faktor: Mit dem des Startjahres wären es fast gleich viel
+  ({{< var hindcast.side_drift_start_factor_most_abs >}} bis {{< var hindcast.side_drift_start_factor_least_abs >}}
+  Prozent). Das ist die Drift im Lauf (K5, oben).
+- **Trends: Datenstand und Regel von 2026.** Die Trends nehmen die Würfel der AHV-Statistik im Stand von 2026;
+  spätere Berichtigungen der Jahre bis zum Startjahr wären darin enthalten, prüfbar ist das nicht. Auch Fenster und
+  lineare Fortschreibung sind mit dem Ist bis 2025 gewählt
+  ([Entscheid C-3.5 (Neurente bis 2040)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-5) und
+  [Entscheid C-6.1 (Verhältnis zu den Renten in der Schweiz)](../entscheidungen/C-6-renten-im-ausland.md#c-6-1)). Der
+  Rückgang der Zusatzrenten
+  für Ehepartner ist nicht bis zum Startjahr neu gemessen, obwohl die Daten vorlägen; mit der Regel des Basisfalls bis
+  zum Startjahr gemessen ({{< var hindcast.side_spouse_decline_2015_abs >}} Prozent pro Jahr bis 2015,
+  {{< var hindcast.side_spouse_decline_2023_abs >}} bis 2023) ändert er den Fehler der Ausgaben um höchstens
+  {{< var hindcast.side_spouse_expenditure_abs >}} Prozentpunkte.
+
+**Ergänzungen zur Liste «Wissen von 2026»** (nach dem ersten Lauf ergänzt; der Testplan bleibt unverändert, die
+Ergänzung steht hier):
+
+- Der Anteil der Männer am AHV-Einkommen (64 Prozent, Beitragsjahr 2023) wirkt nicht nur nach 2040: Er teilt in jedem
+  Lauf das Einkommen des Startjahres auf Männer und Frauen auf. Um 10 Prozent höher geändert er die Ausgaben nicht,
+  die Fehler der Einnahmen um höchstens {{< var hindcast.side_share_men_revenue_abs >}} und die des Fonds um höchstens
+  {{< var hindcast.side_share_men_fund_abs >}} Prozentpunkte; kein Urteil kippt.
+- Die Zahl der Vorbezüge je Jahrgang (AHV-Statistik 2025) fehlt in der Liste; sie wirkt in jedem Lauf. Mit 10 Prozent
+  mehr Frauen mit Vorbezug ändert sich der Fehler der Ausgaben um höchstens
+  {{< var hindcast.side_early_withdrawals_expenditure_abs >}} Prozentpunkte.
+- Die BFS-Jahrgänge haben Einzelalter bis 120 Jahre; die Ältesten werden nicht aufgeteilt, wie der Plan schreibt,
+  sondern in die offene Altersklasse summiert (Modul A prüft die Form der Tabelle). Die Aufteilung über 99 Jahre wirkt
+  in keinem Lauf.
+- Rendite des Fonds: Die Fassungen weisen keinen Satz aus. Aus Fonds, Umlageergebnis und Teuerung einer Fassung lässt
+  er sich mit der Formel des Modells ableiten
+  ([Entscheid D-2.3 (Anlageergebnis)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-3); Schuld der IV aus dem
+  Lauf): von
+  {{< var hindcast.side_real_return_least_abs >}} bis {{< var hindcast.side_real_return_most_abs >}} Prozent, für die
+  Fassung 2016 {{< var hindcast.side_real_return_2015_abs >}} Prozent. Mit diesen Sätzen statt 2 Prozent änderte sich
+  der Fehler des Fonds {{< var hindcast.last_year >}} um höchstens
+  {{< var hindcast.side_real_return_fund_most_abs >}} Prozentpunkte der Ausgaben. Der Fonds hat keine Schwelle.
+
+Die Zahlen dieses Abschnitts ausserhalb der Läufe des Plans rechnet das Skript `scripts/vergangenheit_nebenrechnungen.py`
+(Datei `validation/vergangenheit_nebenrechnungen.yaml`, je Wert mit Rechenweg); ein Test hält die Datei aktuell.

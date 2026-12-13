@@ -148,6 +148,10 @@ ahv-modell/
   Entscheide und Prüfung. Die Geschichte dieses Repos besteht aus acht Commits, einer je Bauschritt: Jeder enthält
   den fertigen Stand seines Bauschritts, der vorher mehrfach geprüft wurde (andere KI-Modelle, Tests, Nachrechnung).
   Darum zeigt sie wenige, grosse Schritte statt vieler kleiner.
+- **Qualitätssicherung:** [`docs/qualitaetssicherung.md`](docs/qualitaetssicherung.md), alle Prüfungen am Endstand
+  mit Ergebnis.
+- **Grenzen und offene Punkte:** [`docs/grenzen-und-offene-punkte.md`](docs/grenzen-und-offene-punkte.md), was das
+  Modell nicht kann und was offen ist, je mit Entscheid.
 
 ## Zitierweise
 

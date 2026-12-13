@@ -1,0 +1,120 @@
+# Änderungsprotokoll
+
+Alle wichtigen Änderungen an OpenAHV stehen in dieser Datei.
+
+Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Die Versionen folgen der
+Semantischen Versionierung (SemVer). Jede Version nennt zusätzlich den Datenstand,
+zum Beispiel «Daten BSV 07/2026». Die Einträge trennen Mechanik (Formeln und Code), Daten (Quellen und
+Parameterwerte) und Resultate (Auswirkungen auf die Ergebnisse).
+
+## [1.0] – 2026-12-13
+
+Datenstand: Daten BSV 07/2026 (Finanzperspektiven vom 2.7.2026), BFS-Szenarien 2025–2055 (15.4.2025), Bevölkerung
+und Betriebsrechnung bis 2025, Quellen abgerufen im Dezember 2026. Die Module A (Demografie), B (Erwerb
+und Beiträge), C (Leistungen) und D (Finanzierung und Fonds) rechnen damit. Der Abgleich mit dem BSV ist nicht
+erfüllt; das Modell ist mit ausgewiesener Abweichung abgenommen, und Werte nach 2040 tragen den Hinweis darauf
+([Entscheid D-4.6](docs/entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6),
+[Entscheid D-4.7](docs/entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-7)).
+
+Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus
+([Qualitätssicherung](docs/qualitaetssicherung.md)).
+
+### Mechanik
+
+- **Rechenkern.** `run()` in `src/ahv_model/model.py` ist der einzige Rechenkern; ein ganzer Lauf dauert unter 0,1
+  Sekunden ([Entscheid G-3.1](docs/entscheidungen/G-3-technik-und-aufbau.md#g-3-1),
+  [Entscheid G-3.4](docs/entscheidungen/G-3-technik-und-aufbau.md#g-3-4)). Jeder Lauf gibt alle Zwischengrössen aus, damit
+  sich ein Stichjahr ohne Code nachrechnen lässt
+  ([Entscheid G-3.5](docs/entscheidungen/G-3-technik-und-aufbau.md#g-3-5)).
+- **Module A bis D.** A Demografie (Bevölkerung nach Jahr, Geschlecht und Alter mit Geburten, Todesfällen und
+  Wanderung), B Erwerb und Beiträge, C Leistungen (Renten, 13. Altersrente, Rentenzuschlag, Rentenindex), D Finanzierung
+  und Fonds (Einnahmen, Anlageergebnis, Kennzahlen). Die Formeln stehen als Gleichungen im Methodenbericht; wo eine
+  Gleichung fehlt, nennt es die Seite [Grenzen und offene Punkte](docs/grenzen-und-offene-punkte.md).
+- **Langfrist bis 2130.** Nach den amtlichen Horizonten (BSV 2040, BFS 2055) rechnet das Modell mit markierten,
+  begründeten Annahmen weiter ([Entscheid L-1.5](docs/entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5)).
+- **Szenarien.** Tief, Basis und Hoch nach den drei Bevölkerungsszenarien des BFS
+  ([Entscheid L-1.1](docs/entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-1)), dazu zusätzliche Parametersätze unter
+  `parameters/scenarios/` (etwa andere Geburtenziffer, Lebenserwartung, Mehrwertsteuer oder Rendite) und Regler mit
+  festem Bereich je Parameter ([Entscheid Q-2.10](docs/entscheidungen/Q-2-parameter.md#q-2-10)).
+- **Sensitivität.** Bandbreiten je Annahme in `parameters/sensitivity.yaml`, die grössten Hebel und die Zerlegung des
+  Umlageergebnisses ([Entscheid L-3.1](docs/entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-1),
+  [Entscheid L-3.2](docs/entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-2),
+  [Entscheid L-3.3](docs/entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-3)).
+- **Abgleich mit BFS und BSV.** Prüfschwellen vorab festgelegt in `validation/tolerances.yaml`
+  ([Entscheid A-4.1](docs/entscheidungen/A-4-abgleich-mit-dem-bfs.md#a-4-1),
+  [Entscheid D-4.1](docs/entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1)), mit Überleitung je Jahr und BSV-Nachbau
+  ([Entscheid D-4.4](docs/entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-4),
+  [Entscheid D-4.5](docs/entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-5)).
+- **Rückrechnung 2015 bis 2025** mit Ist-Eingaben, auch als rollierende Rückrechnung
+  ([Entscheid V-2.1](docs/entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-1),
+  [Entscheid V-2.5](docs/entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-5)).
+- **Prüfung an der Vergangenheit** (`uv run ahv vergangenheit`): Prognosen mit dem Wissen von damals neben dem BSV, mit
+  einem Plan, der vor dem ersten Lauf festgelegt ist
+  ([Entscheid V-3.1](docs/entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1),
+  [Entscheid V-3.12](docs/entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).
+- **Entscheidkatalog.** `docs/entscheidungen/` enthält 177 Entscheide, ein Entscheid pro Frage, geordnet nach
+  Modellteil und Überthema, mit festem Kürzel und Anker. `uv run ahv check` prüft, dass jedes Kürzel in Quellen,
+  Parametern, Szenariodateien und Toleranzen im Katalog steht
+  ([Entscheid G-4.7](docs/entscheidungen/G-4-pruefung-und-freigabe.md#g-4-7)).
+- **Bericht und Folien.** Der Methodenbericht (Quarto) rechnet seine Tabellen und Zahlen aus dem Modell
+  (`uv run ahv build-docs`, [Entscheid G-4.6](docs/entscheidungen/G-4-pruefung-und-freigabe.md#g-4-6)); `uv run ahv slides`
+  macht Folien (PowerPoint) mit den Grafiken eines Szenarios.
+- **Befehle:** `ahv run`, `ahv check`, `ahv update-data`, `ahv build-docs`, `ahv slides`, `ahv pdf`, `ahv vergangenheit`
+  und `ahv compare`.
+- **Nicht enthalten:** Reformmodule. Das Kapitel [Reformmodule](docs/methodenbericht/e-reformen.qmd) beschreibt die
+  Schnittstelle, an die sie sich anschliessen lassen
+  ([Grenzen und offene Punkte](docs/grenzen-und-offene-punkte.md)).
+
+### Daten
+
+- **Quellen.** `data/sources.yaml` führt 202 Quellen mit Herausgeber, Adresse, Abrufdatum und Nutzungsbedingungen; 170
+  davon haben eine Originaldatei mit SHA-256-Prüfsumme. Startwerte stammen nur aus amtlichen Quellen; Zahlen aus dem
+  Ausland und der Forschung dienen nur zum Vergleich
+  ([Entscheid Q-1.1](docs/entscheidungen/Q-1-quellen.md#q-1-1),
+  [Entscheid Q-1.8](docs/entscheidungen/Q-1-quellen.md#q-1-8),
+  [Entscheid Q-1.5](docs/entscheidungen/Q-1-quellen.md#q-1-5)).
+- **Parameter.** 147 Parameter in `parameters/base.yaml`, jeder mit Quelle und Fundstelle oder mit einem Entscheid, wer
+  die Annahme festgelegt hat ([Entscheid Q-1.7](docs/entscheidungen/Q-1-quellen.md#q-1-7),
+  [Entscheid Q-2.9](docs/entscheidungen/Q-2-parameter.md#q-2-9)); dazu 14 Tabellen mit 19’643 Werten.
+- **Referenzwerte.** 11 Dateien mit 3’668 Werten unter `validation/reference/` (BSV, BFS, Betriebsrechnungen der AHV,
+  Minimalrente, Landesindex der Konsumentenpreise) und 10 Toleranzen
+  ([Entscheid Q-3.1](docs/entscheidungen/Q-3-referenzwerte.md#q-3-1)).
+- **Datenstand:** siehe oben. Neue Daten kommen jedes Jahr
+  ([Entscheid Q-1.9](docs/entscheidungen/Q-1-quellen.md#q-1-9)).
+
+### Resultate
+
+Kernzahlen der drei Szenarien, nominal in Millionen Franken, aus `uv run ahv run` und
+[`docs/entscheidungen/kernzahlen.md`](docs/entscheidungen/kernzahlen.md). Das Modell rechnet die geltende Ordnung ohne
+Reformen; die Werte nach 2040 tragen den Hinweis, dass der Abgleich mit dem BSV nicht erfüllt ist
+([Entscheid D-4.7](docs/entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-7)).
+
+| Grösse | Szenario | 2030 | 2040 | 2070 | 2100 | 2130 |
+|---|---|---:|---:|---:|---:|---:|
+| Fonds | Tief | 55’590 | −609 | −647’811 | −2’605’884 | −7’179’403 |
+| Fonds | Basis | 58’805 | 30’946 | −141’149 | −430’411 | 132’249 |
+| Fonds | Hoch | 61’914 | 61’791 | 400’678 | 2’233’792 | 10’450’022 |
+| Umlageergebnis | Tief | −3’036 | −7’180 | −18’344 | −19’195 | −10’660 |
+| Umlageergebnis | Basis | −2’043 | −3’451 | −3’636 | 9’526 | 55’472 |
+| Umlageergebnis | Hoch | −1’073 | 195 | 14’412 | 56’853 | 194’057 |
+
+- **Basisfall:** Der Fonds sinkt von 60’359 Mio. Franken (2025) auf 30’946 (2040), das sind 35,8 Prozent einer
+  Jahresausgabe; 2070 liegt er bei −86,4 und 2100 bei −150,6 Prozent einer Jahresausgabe und steigt bis 2130 auf 27,2
+  Prozent. Das Umlageergebnis ist in den Stichjahren 2030 bis 2070 negativ (zwischen −2’043 und −4’553 Mio. Franken) und 2100
+  positiv (+9’526). Die Minimalrente
+  steigt von 1’260 Franken im Monat (2025) auf 1’495 (2040) und 5’165 (2130), in allen Szenarien gleich.
+- **Abgleich mit dem BFS: erfüllt.** Alle Schwellen halten in allen drei Szenarien bis 2055
+  ([Entscheid A-4.1](docs/entscheidungen/A-4-abgleich-mit-dem-bfs.md#a-4-1)).
+- **Abgleich mit dem BSV: nicht erfüllt.** Die Ausgaben liegen in 15, die Einnahmen ohne Kapitalertrag in 14 von 15
+  Jahren innerhalb ±1 Prozent; der Fonds hält seine Schwelle von ±5 Prozent einer Jahresausgabe in 6 von 15 Jahren und
+  liegt 2040 +14,3 Prozent einer Jahresausgabe über dem BSV. Das Modell ist mit offen ausgewiesener Abweichung abgenommen,
+  die Schwellen bleiben unverändert
+  ([Entscheid D-4.1](docs/entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1),
+  [Entscheid D-4.6](docs/entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6)). Jede Auswertung mit Werten nach 2040 trägt
+  darum den Hinweis darauf
+  ([Entscheid D-4.7](docs/entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-7)).
+- **Rückrechnung 2016 bis 2025:** Die Ausgaben liegen in 10 von 10 Jahren innerhalb ±1 Prozent, die Einnahmen ohne
+  Kapitalertrag in 6 von 10 ([Entscheid V-2.3](docs/entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3)).
+- **Prüfung an der Vergangenheit:** b2 und c2 erfüllt, b1 und b3 verfehlt
+  ([Entscheid V-3.12](docs/entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12); Zahlen in der
+  [Qualitätssicherung](docs/qualitaetssicherung.md#qs-vergangenheit)).

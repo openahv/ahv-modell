@@ -1,0 +1,224 @@
+# Glossar {#sec-glossar}
+
+Der Code verwendet englische Bezeichner, Bericht und Oberfläche die offiziellen deutschen Begriffe. Bezeichner, die
+es im Code schon gibt, sind mit ✓ markiert. Die übrigen sind für die kommenden Module vorgesehen.
+
+| Im Code | Offizieller deutscher Begriff | Im Code seit |
+|---|---|---|
+| `revenue_excl_capital_income` | Einnahmen ohne Kapitalertrag | ✓ Modul D |
+| `expenditure` | Ausgaben | ✓ Fundament |
+| `pay_as_you_go_result` | Umlageergebnis | ✓ Fundament |
+| `investment_result` | Anlageergebnis (laufender Kapitalertrag plus Kapitalwertänderung) | ✓ Modul D |
+| `operating_result` | Betriebsergebnis | ✓ Fundament |
+| `fund` | Fonds (Stand am Jahresende) | ✓ Fundament |
+| `fund_ratio` | Fonds in Prozent der Jahresausgaben | ✓ Fundament |
+| `nominal_return`, `fund_real_return` | Nominale Rendite des Fonds; reale Rendite (Parameter, Annahme des BSV) | ✓ Modul D |
+| `base`, `low`, `high` | Szenario Basis, Tief, Hoch (beim BFS: Referenzszenario, tiefes und hohes Szenario) | ✓ Fundament |
+| `official`, `assumption`, `calibration` | amtlicher Wert, Annahme, Kalibrierung | ✓ Fundament |
+| `set_by` | Wer eine Annahme festgelegt hat: «KI (Claude)» (von der KI nach Forschung und Fachpraxis festgelegt und im Entscheid begründet; mit Regler jederzeit per Regler oder Szenariodatei ersetzbar) oder «Projekt OpenAHV» (von Menschen im Projekt entschieden); Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd), Entscheid Q-2.9 | ✓ Fundament |
+| `slider` | Reglerbereich | ✓ Fundament |
+| `population` | Ständige Wohnbevölkerung (Bestand am 31. Dezember) | ✓ Modul A |
+| `death_probability` | Sterbewahrscheinlichkeit (prospektiv: im Jahr, in dem das Alter erreicht wird) | ✓ Modul A |
+| `force_of_mortality` | Sterbeintensität | ✓ Modul A |
+| `mortality_factor` | Sterblichkeitsfaktor ξ (eigener Begriff des Modells) | ✓ Modul A |
+| `total_fertility_rate` | Zusammengefasste Geburtenziffer | ✓ Modul A |
+| `fertility_rate`, `fertility_profile` | Geburtenziffer nach Alter der Mutter, ihr Altersprofil | ✓ Modul A |
+| `sex_ratio_at_birth` | Geschlechterverhältnis bei der Geburt (Knaben je Mädchen) | ✓ Modul A |
+| `births`, `deaths` | Lebendgeburten, Todesfälle | ✓ Modul A |
+| `immigration`, `emigration` | Einwanderungen, Auswanderungen | ✓ Modul A |
+| `emigration_rate` | Auswanderungsziffer | ✓ Modul A |
+| `net_migration` | Wanderungssaldo | ✓ Modul A |
+| `life_expectancy` | Lebenserwartung (Periodenwert) | ✓ Modul A |
+| `remaining_life_expectancy` | Restlebenserwartung ab Referenzalter | ✓ Modul A |
+| `horizon`, `continues` | amtlicher Horizont eines Parameters, Fortsetzung als Annahme | ✓ Modul A |
+| `tables` | Tabellen nach Alter und Geschlecht | ✓ Modul A |
+| `old_age_dependency_ratio` | Altersquotient (Personen ab 65 je 100 Personen von 20 bis 64 Jahren, wie beim BFS) | ✓ Modul D |
+| `pay_as_you_go_share` | Umlageergebnis in Prozent der Ausgaben | ✓ Modul D |
+| `workers_per_pensioner` | Erwerbstätige je Altersrente: Erwerbspersonen mit Beiträgen der Wohnbevölkerung und Grenzgänger je Altersrente in der Schweiz und im Ausland | ✓ Modul D |
+| `labour_force_participation` | Erwerbsquote (Anteil der Erwerbspersonen an der ständigen Wohnbevölkerung) | ✓ Modul B |
+| `labour_force_participation_fte` | Erwerbsquote in Vollzeitäquivalenten (VZÄ) | ✓ Modul B |
+| `labour_force`, `labour_force_fte` | Erwerbspersonen (Erwerbstätige und Erwerbslose), in Köpfen und in VZÄ | ✓ Modul B |
+| `labour_volume` | Erwerbsvolumen in VZÄ (mit Grenzgängern und Kurzaufenthaltern) | ✓ Modul B |
+| `cross_border_commuters` | Ausländische Grenzgängerinnen und Grenzgänger | ✓ Modul B |
+| `short_term_residents` | Erwerbstätige Kurzaufenthalterinnen und Kurzaufenthalter | ✓ Modul B |
+| `contribution_first_age`, `contributing_labour_force` | Erstes beitragspflichtiges Alter (am 31. Dezember), beitragspflichtige Erwerbspersonen | ✓ Modul B |
+| `real_wage_growth` | Reales Lohnwachstum | ✓ Modul B |
+| `nominal_wage_growth` | Nominallohnwachstum (gerechnet, kein Parameter) | ✓ Modul B |
+| `inflation` | Teuerung | ✓ Modul B |
+| `wage_index`, `price_index` | Lohnindex, Preisindex (2025 = 1) | ✓ Modul B |
+| `structural_factor`, `structural_index` | Strukturfaktor des BSV, Strukturindex | ✓ Modul B |
+| `ahv_income` | AHV-pflichtige Einkommen («Lohnsumme»; mit Selbstständigen und Nichterwerbstätigen) | ✓ Modul B |
+| `contribution_rate` | Beitragssatz | ✓ Modul B |
+| `contribution_calibration` | Kalibrierungsfaktor der Beiträge | ✓ Modul B |
+| `contributions` | Beiträge der Versicherten und der Arbeitgebenden | ✓ Modul B |
+| `pensioner_allowance`, `working_pensioners` | Freibetrag nach dem Referenzalter, Erwerbstätige nach dem Referenzalter (in vollen Jahren Freibetrag) | ✓ Modul B |
+| `contribution_growth_factors` | Zerlegung des Beitragswachstums nach Treibern | ✓ Modul B |
+| `minimum_pension`, `maximum_pension` | Minimalrente (Mindestbetrag der vollen Altersrente), Maximalrente, je in Franken pro Monat | ✓ Modul C |
+| `pension_index` | Rentenindex (Mischindex), in Punkten wie in der Verordnung | ✓ Modul C |
+| `reference_age`, `reference_age_of_cohorts`, `reference_age_by_cohort` | Referenzalter, Referenzalter je Jahrgang (allgemein und für die Übergangsjahrgänge der Frauen) | ✓ Modul C |
+| `take_up_rate`, `take_up_profile` | Bezugsquote, Bezugsquoten nach Jahren seit dem Referenzalter | ✓ Modul C |
+| `early_rate`, `early_withdrawal_years` | Vorbezugsquote, Vorbezug (Jahre vor dem Referenzalter); der Aufschub steckt in den Bezugsquoten | ✓ Modul C |
+| `pensioners`, `old_age_pensioners_switzerland`, `old_age_pensioners_abroad` | Altersrenten im Dezember (Zahl), in der Schweiz und im Ausland | ✓ Modul C |
+| `pension_level`, `new_pension_level`, `ageing_factors` | Durchschnittsrente, Neurente, je in Minimalrenten; Altersfaktor (Verhältnis zweier Jahre). «In Minimalrenten» heisst: Franken pro Monat geteilt durch die Minimalrente des Jahres | ✓ Modul C |
+| `mean_old_age_pension`, `mean_pension_switzerland_…`, `mean_pension_abroad_…` | Durchschnittliche Altersrente (alle, in der Schweiz, im Ausland), in Minimalrenten | ✓ Modul C |
+| `old_age_pensions_switzerland`, `old_age_pensions_abroad` | Altersrenten in der Schweiz und ins Ausland (Mio. Franken pro Jahr) | ✓ Modul C |
+| `survivor_pensions`, `child_pensions` | Witwen-, Witwer- und Waisenrenten, davon `widow_pensions`, `widower_pensions` und `orphan_pensions`; Kinderrenten und Zusatzrenten für Ehepartner, davon `spouse_supplements` (Mio. Franken pro Jahr) | ✓ Modul C |
+| `widow_pensions`, `widower_pensions`, `widower_pensions_after_ruling`, `orphan_pensions`, `spouse_supplements` | Witwenrenten; Witwerrenten (mit dem Zusatzbestand nach dem Urteil des EGMR); davon der Zusatzbestand nach dem Urteil; Waisenrenten; Zusatzrenten für Ehepartner (je Mio. Franken pro Jahr) | ✓ Modul C |
+| `commuter_share`, `old_age_pensions_abroad_commuters`, `commuter_pension_lag` | Anteil der Grenzgänger am Erwerbsvolumen; Zuschlag zu den Altersrenten ins Ausland aus dem Anstieg dieses Anteils; Abstand zwischen Grenzarbeit und Rente in Jahren (Annahme) | ✓ Modul C |
+| `new_pension_structure_elasticity`, `following_the_structure` | Elastizität der Neurente auf den Strukturfaktor (Annahme); Neurente nach 2040, die dem Strukturfaktor folgt | ✓ Modul C |
+| `ordinary_pensions` | Ordentliche Renten (ohne 13. Altersrente) | ✓ Modul C |
+| `thirteenth_pension`, `thirteenth_pension_no_entitlement` | 13. Altersrente (Mio. Franken pro Jahr); Anteil der Altersrenten des Jahres an Personen, die vor Dezember sterben und darum keine 13. Altersrente erhalten (leer vor 2026) | ✓ Modul C |
+| `transition_supplements` | Rentenzuschläge der Übergangsgeneration (AHV 21) | ✓ Modul C |
+| `helplessness_allowances` | Hilflosenentschädigungen | ✓ Modul C |
+| `other_expenditure` | Übrige Ausgaben (Durchführungs- und Verwaltungskosten, Hilfsmittel, Beiträge an Organisationen) | ✓ Modul C |
+| `couple_cap` | Plafond der beiden Renten eines Ehepaares | ✓ Modul C |
+| `pensions_scale_44`, `pensions_scale_…` | Vollrenten (Rentenskala 44), Teilrenten nach Rentenskala | ✓ Modul C |
+| `pension_calibration` | Kalibrierungsfaktor der Renten | ✓ Modul C |
+| `paid_in_year`, `yearly_amount`, `mean_of_year_ends` | Renten eines Jahres (zwölf Monatsrenten mal Bestand im Dezember mal Kalibrierungsfaktor), dasselbe ohne Faktor; Mittel der Bestände am Ende des Vorjahres und des Jahres (Rentenzuschlag) | ✓ Modul C |
+| `childcare_credits`, `care_credits` | Erziehungsgutschriften, Betreuungsgutschriften (nicht eigens gerechnet) | – |
+| `federal_contribution` | Beitrag des Bundes (Anteil an den Ausgaben) | ✓ Modul D |
+| `vat_revenue`, `vat_points_for_ahv`, `vat_yield_per_point` | Mehrwertsteuer (Anteil der AHV); Prozentpunkte, die der AHV zufallen; Ertrag eines Mehrwertsteuer-Prozentpunktes | ✓ Modul D |
+| `vat_first_year_share` | Anteil einer Änderung der Mehrwertsteuer, der im ersten Jahr eingeht (drei Viertel, Abrechnung je Quartal; Annahme) | ✓ Modul D |
+| `vat_levied_until` | Letztes Jahr, in dem die Mehrwertsteuer erhoben wird (Befugnis bis Ende 2035 befristet; Annahme: verlängert) | ✓ Modul D |
+| `vat_income_link_year`, `other_revenue_income_link_year` | Erstes Jahr, ab dem die Mehrwertsteuer, beziehungsweise die Spielbankenabgabe und die übrigen Einnahmen, mit den AHV-pflichtigen Einkommen wachsen (2131 heisst nie) | ✓ Modul D |
+| `vat_real_growth`, `vat_real_growth_after_2040` | Reales Wachstum der Mehrwertsteuer (amtlich bis 2040); danach Annahme, die nur wirkt, solange die Mehrwertsteuer nicht mit den AHV-pflichtigen Einkommen wächst | ✓ Modul D |
+| `vat_income_ratio_trend` | Trend des Ertrags eines Mehrwertsteuer-Punktes gegenüber den AHV-pflichtigen Einkommen nach 2040 (Annahme, im Basisfall null) | ✓ Modul D |
+| `casino_levy`, `other_revenue` | Spielbankenabgabe; Regress und übrige Erträge | ✓ Modul D |
+| `iv_debt`, `fund_excl_iv_debt` | Schuld der IV bei der AHV; Fonds ohne die Schuld der IV | ✓ Modul D |
+| `iv_debt_to_ahv`, `iv_debt_repayment` | Schuld der IV bei der AHV im Basisjahr (amtlich); Rückzahlung der IV an die AHV in einem Jahr (Annahme, im Basisfall null) | ✓ Modul D |
+| `…_2025_prices` | Betrag zu Preisen von 2025: der Betrag geteilt durch den Preisindex (2025 = 1) | ✓ Modul B, C, D |
+| `required_contribution_points`, `required_vat_points` | Nötige zusätzliche Lohnprozente und Mehrwertsteuerprozente für ein ausgeglichenes Umlageergebnis (positiv, wenn Geld fehlt) | ✓ Modul D |
+| `finance/` (`revenue.py`, `fund.py`, `indicators.py`, `drivers.py`) | Modul D: Einnahmen, Fonds und Anlageergebnis (mit der Buchhaltungsprüfung `check_accounts`), Kennzahlen, Treiber des Umlageergebnisses | ✓ Modul D |
+| `drivers_of_share` | Zerlegung des Umlageergebnisses in Prozent der Ausgaben nach Treibern (Demografie, Strukturfaktor, Mischindex, Rentenhöhe, Mehrwertsteuer), 2040–2130 | ✓ Modul D |
+| `texts/de.yaml` | Textkatalog: Wortlaut aller Texte von Grafiken, Folien und Ausgaben je Sprache; der Code nennt nur den Schlüssel | ✓ Darstellung |
+| `reference_age.py` (`reference_ages`, `current_law_reference_ages`, `reference_age_of_the_year`, `reference_age_of_cohorts`, `reference_age_by_cohort`) | Referenzalter je Jahr, Geschlecht und Alter: das eine Array, das die Module A, B und C lesen; dasselbe nach geltendem Recht (zu ihm gehören die Erwerbsquoten); Referenzalter des Kalenderjahres; Referenzalter je Jahrgang | ✓ Referenzalter (Entscheid C-1.1) |
+| `back_calculation` (`back_calculation_inputs`, `rolling_back_calculation`, `error_by_horizon`) | Rückrechnung 2015–2025, rollierende Rückrechnung, Fehler nach Prognosehorizont | ✓ Validierung |
+| `back_calculation` (`contribution_drift`, `calibration_ratios`, `check_calibration`, `drift_by_pension_item`, `observed_structural_factor`) | Drift der Beiträge; Verhältnisse und Prüfung des Kalibrierungsfaktors der Renten; Steigung je Rentenposten; beobachteter Strukturfaktor (Diagnose) | ✓ Validierung |
+| `finance_comparison` (`compare_finances_with_bsv`, `explain_fund_gap_with_bsv`, `explain_fund_gap_by_cause`) | Abgleich von Modul D mit dem BSV; Überleitung des Fonds nach Teilen und nach Ursachen | ✓ Validierung |
+| `finance_comparison` (`vat_variant_check`, `alternatives_after_comparison`, `investment_formula_alternative`) | Test der Mehrwertsteuer an der Variante «Finanzierung der 13. Altersrente»; Fonds unter den Alternativen nach 2040; Anlageergebnis mit zwei freien Parametern zum Vergleich | ✓ Validierung |
+| `bsv_reconstruction` | BSV-Nachbau: Suche auf dem vollen Raster (729 Kombinationen verschobener Annahmen des BSV) nach dem Satz, der alle Schwellen hält | ✓ Validierung |
+| `tolerance` | Toleranz | Validierung |
+
+## Symbole {#sec-glossar-symbole}
+
+Jedes Zeichen hat im ganzen Bericht nur eine Bedeutung. Wo ein Zeichen in zwei Kapiteln etwas anderes hiess, trägt eine der beiden
+Bedeutungen einen Zusatz (Tabelle am Ende). Indizes: $a$ Alter, $s$ Geschlecht ($s$ = w: weiblich; sonst steht w nirgends als Index),
+$t$ Jahr, $k$ Rentenart.
+
+| Symbol | Bedeutung | Kapitel |
+|---|---|---|
+| $P_s(a, t)$ | Ständige Wohnbevölkerung | A |
+| $P_{\text{w}}(a, t)$ | Frauen (Bevölkerung mit $s$ = weiblich) | A |
+| $J_s(a, t)$ | Bestand am 1. Januar nach dem im Jahr erreichten Alter | A |
+| $\omega$ | Offene Altersklasse (110 Jahre und mehr) | A |
+| $q_s(a, t)$, $\mu_s(a, t)$ | Sterbewahrscheinlichkeit, Sterbeintensität | A |
+| $\xi_s(t)$ | Sterblichkeitsfaktor | A |
+| $\Delta e_s$, $\xi'_s(t)$ | Verschiebung der Lebenserwartung bei Geburt nach 2055 (Regler, voll ab 2075); Sterblichkeitsfaktor des unverschobenen Pfads, aus dem die Rückgangsraten nach 2075 kommen | A |
+| $S(y)$, $l(y)$, $e(x)$ | Lebende am Anfang des Jahres, in dem das Alter $y$ erreicht wird; Überlebende im genauen Alter; Lebenserwartung im Alter $x$ | A |
+| $W^{+}_s(a, t)$, $N^{+}(t)$, $\eta_s(a, t)$ | Einwanderungen nach Alter, total, Altersprofil | A |
+| $W^{-}_s(a, t)$, $N^{-}(t)$, $\nu_s(a, t)$ | Auswanderungen nach Alter, total, Auswanderungsziffer | A |
+| $W_s(a, t)$, $N(t)$ | Wanderungssaldo nach Alter, total | A |
+| $D_s(a, t)$ | Todesfälle | A |
+| $G(t)$, $\gamma$ | Geburten, Knaben je Mädchen bei der Geburt | A |
+| $\tilde f(a, t)$, $\mathrm{TFR}(t)$ | Altersprofil der Geburtenziffern, zusammengefasste Geburtenziffer | A |
+| $P^{\text{erw}}_s(t)$, $P^{\text{VZÄ}}_s(t)$ | Erwerbspersonen der Wohnbevölkerung in Köpfen und in VZÄ | B |
+| $a^B$, $\hat P^{\text{erw}}_s(t)$, $\hat P^{\text{VZÄ}}_s(t)$ | Erstes beitragspflichtiges Alter, beitragspflichtige Erwerbspersonen in Köpfen und in VZÄ | B |
+| $P^{\text{GG}}_s(t)$, $P^{\text{KA}}_s(t)$ | Ausländische Grenzgänger, erwerbstätige Kurzaufenthalter | B |
+| $\varepsilon_s(a, t)$, $\varepsilon^{\text{VZÄ}}_s(a, t)$, $\tilde\varepsilon_s(a, t)$ | Erwerbsquote in Köpfen, in VZÄ, nach der Verschiebung für das Referenzalter | B |
+| $a^R_s(t, a)$, $\bar a^R_s(t, a)$, $\Delta a^R_s(t, a)$, $a_0$ | Referenzalter des Jahrgangs $t - a$, Referenzalter desselben Jahrgangs im geltenden Recht (zu ihm gehören die Erwerbsquoten), Unterschied der beiden, erstes verschobenes Alter | B |
+| $\varphi_s(t)$ | VZÄ je Erwerbsperson | B |
+| $V_s(t)$ | Erwerbsvolumen in VZÄ | B |
+| $L_s(t)$, $L(t)$, $\theta^{\text{L}}_s$ | AHV-pflichtige Einkommen nach Geschlecht und total, Anteil des Geschlechts 2025 | B, D |
+| $I_L(t)$, $I_p(t)$, $I_{S,s}(t)$ | Lohnindex, Preisindex (2025 = 1), Strukturindex | B, C, D |
+| $g_L$, $g_r$, $\pi$, $\sigma^{\text{Str}}_s$ | Nominallohnwachstum, reales Lohnwachstum, Teuerung, Strukturfaktor | B, D |
+| $C(t)$, $\kappa_C$ | Beiträge der Versicherten und der Arbeitgebenden, Kalibrierungsfaktor der Beiträge | B, D |
+| $F^{\text{frei}}(t)$, $P^R_s(t)$, $\rho^{\text{J}}(d)$ | Freibetrag nach dem Referenzalter, Erwerbstätige nach dem Referenzalter in vollen Jahren Freibetrag, Anteil des Jahres ab dem Referenzalter | B |
+| $\tau(t)$ | Beitragssatz (Arbeitnehmende und Arbeitgebende) | B, D |
+| $R_s(a, t)$, $R^{\text{obs}}_s(a)$, $R^{\text{V}}_s$, $\hat R_s(a)$ | Altersrenten in der Schweiz im Dezember (Anzahl); in der AHV-Statistik 2025 ab 65 Jahren; in der Statistik 2025 unter 65 Jahren zusammen; 2025 nach den Bezugsquoten | C |
+| $Z(t)$, $Z^{\text{CH}}_s(t)$, $Z^{\text{A}}_s(t)$ | Rentenbestand im Dezember in Minimalrenten (Zahl mal Durchschnittsrente): alle, in der Schweiz, im Ausland | C |
+| $a^R_s(c)$, $d$, $T$ | Referenzalter des Jahrgangs $c$; Jahre seit dem Referenzalter; letztes Jahr der Trends (2040) | C |
+| $\beta_s(d)$, $v_s$, $n^{\text{V}}$, $u^{\beta}(d)$, $u^{v}(d)$ | Bezugsquote der Altersrente; Vorbezugsquote; Jahre des Vorbezugs; Gewichte von $\beta_s(0)$ und $v_s$ unter 65 Jahren | C |
+| $r_s(a, t)$, $r^N_s(t)$, $f_{\max}$ | Durchschnittsrente und Neurente in Minimalrenten; Maximalrente in Minimalrenten | C |
+| $M(t)$, $m_{\min}(t)$, $t^{*}$ | Mischindex, Minimalrente, letztes Jahr mit einer Minimalrente aus der Verordnung | C |
+| $w$, $C_L$, $C_p$, $\ell$, $n$ | Gewicht der Löhne im Mischindex, Teilstände der letzten Verordnung, Verzögerung der Indizes, Abstand zweier regulärer Rentenanpassungen | C |
+| $\tilde I_L$, $\tilde I_p$, $I^{\text{VO}}$, $I^{\text{obs}}(t_0)$ | Bezug des Rentenindexes: der Indexstand der letzten Verordnung $I^{\text{VO}}$ (Art. 4; Nominallohnindex, Landesindex), umgerechnet mit dem beobachteten Stand des Basisjahres $I^{\text{obs}}(t_0)$ auf derselben Basis | C |
+| $A_{\text{ord}}(t)$ | Ordentliche Renten eines Jahres (Dezemberbestand mal zwölf mal Kalibrierungsfaktor) | C |
+| $\gamma^{\text{Alt}}_s(a)$, $\varepsilon^{\text{Vor}}_s$ | Altersfaktor der Rente eines Jahrgangs; Verhältnis der Durchschnittsrente vor 65 Jahren zur Neurente | C |
+| $\tau^{\text{N}}_s$, $\theta^{\text{Ausl}}_s$ | Trend der Neurente, Trend des Verhältnisses der Renten im Ausland zu jenen in der Schweiz | C |
+| $\eta^{\text{N}}$ | Elastizität der Neurente auf die Einkommen (nach 2040, mit dem Strukturfaktor) | C |
+| $\chi(t)$, $L^{\text{G}}$ | Anteil der Grenzgänger am Erwerbsvolumen; Abstand zwischen Grenzarbeit und Rente (Jahre) | C |
+| $\kappa_R$ | Kalibrierungsfaktor der Renten | C |
+| $A_{\text{AR}}$, $A^{\dagger}_{\text{AR}}$ | Altersrenten eines Jahres; davon an Personen, die von Januar bis November sterben | C |
+| $A_{13}$, $\kappa_{13}$, $\delta$ | 13. Altersrente, gesetzlicher Anteil, Anteil der Altersrenten des Jahres an Personen, die vor Dezember sterben | C |
+| $c$ | Jahrgang, $c = t - a$ | C |
+| $A^{\text{Z}}$, $\zeta(c)$, $\bar g$, $e_w$, $h$ | Rentenzuschlag der Übergangsgeneration: Betrag, Anteil des Jahrgangs am Grundzuschlag, mittlerer Grundzuschlag, Anteil der Frauen eines Jahrgangs mit Vorbezug, mittleres Beitragsverhältnis | C |
+| $U^{\text{Z}}(t)$, $\alpha$ | Gewichteter Bestand mit Rentenzuschlag; Renten der Frauen im Ausland im Verhältnis zu jenen in der Schweiz 2025 | C |
+| $D^{\text{H}}_s(t)$, $q^{\text{H}}_s(t)$, $a^{B}(t)$, $a^{G}$, $\lambda(a)$ | Treiber der Hinterlassenenrenten (erwartete Todesfälle bis unter eine Grenze, Entscheid C-2.8), Sterberate ab der Grenze, erstes Beitragsalter, Grenze, Anteil eines Altersjahres unter der Grenze | C |
+| $Z^{\text{EGMR}}(t)$, $z^{\text{EGMR}}$, $x^{\text{EGMR}}$ | Zusatzbestand der Witwerrenten nach dem Urteil des EGMR, Zugang pro Jahr, Abgangsrate | C |
+| $H(t)$, $b_{s,j}$, $P_{s,j}(t)$ | Hilflosenentschädigung, Betrag je Person der Altersklasse $j$ im Dezember 2025, Bevölkerung der Klasse | C |
+| $t_0$ | Basisjahr (2025; in der Prüfung an der Vergangenheit das Startjahr eines Laufs) | B, C, D, Validierung |
+| $t^{L}$, $t^{L}_{\text{übrige}}$ | Erstes Jahr, in dem die Mehrwertsteuer, beziehungsweise die Spielbankenabgabe und die übrigen Einnahmen, mit den AHV-pflichtigen Einkommen wachsen (je 2041; 2131 heisst nie) | D |
+| $t^{\text{bis}}$ | Letztes Jahr, in dem die Mehrwertsteuer erhoben wird (2130) | D |
+| $E(t)$ | Einnahmen ohne Kapitalertrag | D |
+| $E^{\text{Bund}}(t)$, $E^{\text{MWST}}(t)$, $E^{\text{Spiel}}(t)$, $E^{\text{übrige}}(t)$ | Bundesbeitrag, Mehrwertsteuer der AHV, Spielbankenabgabe, übrige Einnahmen (Regress) | D |
+| $A(t)$ | Ausgaben (Summe der Posten von Modul C) | C, D |
+| $\alpha_{\text{Bund}}(t)$ | Anteil des Bundes an den Ausgaben | D |
+| $p(t)$, $p^{D}$, $\beta^{\text{D}}(t)$ | Prozentpunkte des Mehrwertsteuer-Normalsatzes für die AHV laut Gesetz (1 bis 2023, 1,4 seit 2024; null nach $t^{\text{bis}}$), Demografieprozent (1), Anteil der AHV am Demografieprozent (0,83 bis 2019, danach 1) | D |
+| $s^{\text{Q}}$, $\bar p(t)$, $\bar p^{D}(t)$ | Anteil einer Änderung der Punkte, der im ersten Jahr eingeht (0,75, Abrechnung je Quartal); Punkte und Demografieprozent, wie die Einnahmen des Jahres sie tragen: $\bar p(t) = s^{\text{Q}}\, p(t) + (1 - s^{\text{Q}})\, p(t-1)$ | D |
+| $p^{\text{AHV}}(t)$ | Punkte, die der AHV tatsächlich zufallen: $p^{\text{AHV}} = \beta\, \bar p^{D} + (\bar p - \bar p^{D})$ | D |
+| $Y^{\text{P}}(t)$, $g^{\text{MWST}}(t)$ | Ertrag eines Mehrwertsteuer-Prozentpunktes, reales Wachstum der Mehrwertsteuer | D |
+| $\vartheta^{\text{MWST}}$ | Trend des Verhältnisses des Ertrags eines Mehrwertsteuer-Prozentpunktes zu den AHV-pflichtigen Einkommen ab $t^{L}$ (Basisfall 0) | D |
+| $U(t)$ | Umlageergebnis | D |
+| $K(t)$, $B(t)$ | Anlageergebnis, Betriebsergebnis | D |
+| $\rho(t)$, $\rho^{\text{nom}}(t)$ | Reale und nominale Rendite des Fonds | D |
+| $\Delta\rho(t)$, $\rho^{\text{nom}}_{-}(t)$ | Zuschlag auf die reale Rendite bei negativem Fonds (Basis 0); nominaler Zins auf negativem Kapital | D |
+| $F(t)$ | Fonds am Jahresende | D |
+| $D^{\text{IV}}(t)$, $R^{\text{IV}}(t)$ | Schuld der IV bei der AHV am Ende des Jahres ($D^{\text{IV}}(t) = \max(D^{\text{IV}}(t-1) - R^{\text{IV}}(t), 0)$), Rückzahlung der IV im Jahr (im Basisfall null) | D |
+| $Q$, $\iota$ | Nicht angelegter Teil des Kapitals, Zins auf der Schuld der IV (nur in der alternativen Form des Anlageergebnisses) | D |
+| $\Delta\tau(t)$, $\Delta p(t)$ | Nötige zusätzliche Lohnprozente (Prozentpunkte des Beitragssatzes) und Mehrwertsteuerprozente (Prozentpunkte) für ein ausgeglichenes Umlageergebnis | D |
+| $e^{\text{V}}_{t_0}(t)$, $e^{\text{V,BSV}}_{t_0}(t)$, $H$ | Fehler der Prognose des Modells und des BSV ab dem Startjahr $t_0$ im Jahr $t$; Horizont $H = t - t_0$ | Validierung |
+| $\hat X_{t_0}(t)$, $t^{\text{P}}$, $I^{\text{LIK}}(t)$ | Prognose einer Grösse ab dem Startjahr; Preisbasis der Fassung des BSV; Landesindex der Konsumentenpreise (Jahresmittel) | Validierung |
+| $\mathcal S_H$, $Z_j(t)$ | Startjahre mit Horizont $H$ und einer Fassung des BSV (b3); Teil $j$ der Zerlegung des Fehlers | Validierung |
+| $\Delta F^{\text{RL}}(t)$, $g^{\text{c2}}$ | Bruch der Rechnungslegung im Fonds; reales Wachstum der Ausgaben 2033–2040 (Test c) | Validierung |
+| $\hat F$, $\hat U$, $\hat K$, $e^{\text{V}}_{[j]}(t)$ | Fonds, Umlageergebnis und Anlageergebnis der Prognose; Fehler, nachdem die ersten $j$ Gruppen der Zerlegung ersetzt sind | Validierung |
+| $B^{\text{R}}(t)$ | Bestand der ordentlichen Renten in Minimalrenten (Dezember) | Unklarheiten |
+| $\theta$, $z$, $Y$, $m$ | Parameter, Zwischengrössen, Schlüsselgrösse, Reform | E, F |
+| $\phi_m$, $\psi_m$ | Wirkung der Reform $m$ auf die Parameter und auf die Zwischengrössen | E |
+| $\sigma$ | Szenario (Tief, Hoch) | F |
+
+### Früher doppelt belegte Zeichen {#sec-glossar-doppelt}
+
+Diese Zeichen standen früher in zwei Kapiteln für Verschiedenes. Das Zeichen ohne Zusatz behält seine Bedeutung im Kapitel, das in der
+zweiten Spalte steht; die andere Bedeutung trägt jetzt das Zeichen der dritten Spalte. Kapitel A (Demografie) und Kapitel F
+(Unsicherheit) haben ihre Zeichen behalten.
+
+| Zeichen | Bedeutung bleibt | Neues Zeichen für die andere Bedeutung |
+|---|---|---|
+| $\alpha$ | Verhältnis der Renten der Frauen im Ausland zu jenen in der Schweiz (C) | $\alpha_{\text{Bund}}(t)$: Anteil des Bundes an den Ausgaben (D) |
+| $\beta$ | Bezugsquote der Altersrente $\beta_s(d)$ (C) | $\beta^{\text{D}}(t)$: Anteil der AHV am Demografieprozent (D) |
+| $A$ | Ausgaben $A(t)$ (D) | $A_{\text{ord}}(t)$: ordentliche Renten eines Jahres (C) |
+| $D$ | Todesfälle $D_s(a, t)$ (A) | $D^{\text{H}}_s(t)$: Treiber der Hinterlassenenrenten (C); $D^{\text{IV}}(t)$: Schuld der IV (D) |
+| $E$ | Einnahmen ohne Kapitalertrag $E(t)$ (D) | $Z^{\text{EGMR}}(t)$: Zusatzbestand der Witwerrenten (C) |
+| $\eta$ | Altersprofil der Einwanderung $\eta_s(a, t)$ (A) | $\eta^{\text{N}}$: Elastizität der Neurente (C) |
+| $\varepsilon$ | Erwerbsquote $\varepsilon_s(a, t)$ (B) | $\varepsilon^{\text{Vor}}_s$: Verhältnis der Durchschnittsrente vor 65 Jahren zur Neurente (C) |
+| $F$ | Fonds (D) | $F^{\text{frei}}(t)$: Freibetrag (B) |
+| $\gamma$ | Knaben je Mädchen (A) | $\gamma^{\text{Alt}}_s(a)$: Altersfaktor der Rente (C) |
+| $G$ | Geburten $G(t)$ (A) | $P^{\text{GG}}_s(t)$: Grenzgänger (B, C) |
+| $i$ | Index der Annahme $\theta_i$ (F) | $\iota$: Zins auf der Schuld der IV in der alternativen Form des Anlageergebnisses (D) |
+| $L$ | AHV-pflichtige Einkommen $L(t)$ (B, D) | $L^{\text{G}}$: Abstand zwischen Grenzarbeit und Rente (C) |
+| $m$ | Reform (E, F) | $m_{\min}(t)$: Minimalrente (C) |
+| $P$ | Ständige Wohnbevölkerung $P_s(a, t)$ (A) | $I_p(t)$: Preisindex (B, C, D; das Kapitel D schrieb früher $P(t)$) |
+| $R$ | Altersrenten $R_s(a, t)$ (C) | $R^{\text{IV}}(t)$: Rückzahlung der IV (D) |
+| $\rho$ | Rendite des Fonds (D) | $\rho^{\text{J}}(d)$: Anteil des Jahres ab dem Referenzalter (B) |
+| $s$ | Geschlecht (Index, A bis C) | $s^{\text{Q}}$: Anteil einer Änderung der Mehrwertsteuer-Punkte, der im ersten Jahr eingeht (D); $\chi(t)$: Anteil der Grenzgänger am Erwerbsvolumen (C) |
+| $\sigma$ | Szenario (F) | $\sigma^{\text{Str}}_s$: Strukturfaktor (B, C, D) |
+| $\tau$ | Beitragssatz (B, D) | $\tau^{\text{N}}_s$: Trend der Neurente (C) |
+| $\theta$ | Parameter (E, F) | $\theta^{\text{L}}_s$: Anteil der Männer am AHV-pflichtigen Einkommen (B); $\theta^{\text{Ausl}}_s$: Trend der Renten ins Ausland (C) |
+| $U$ | Umlageergebnis (D) | $U^{\text{Z}}(t)$: Bestand für den Rentenzuschlag (C) |
+| $X$ | Beliebige Grösse $X(t)$ (Schreibweise im Vorwort) | $Q$: nicht angelegter Teil des Kapitals in der alternativen Form des Anlageergebnisses (D) |
+| $Y$ | Schlüsselgrösse (F) | $Y^{\text{P}}(t)$: Ertrag eines Mehrwertsteuer-Prozentpunktes (D) |
+
+Die Docstrings von Modul C (`src/ahv_model/benefits/`) verwenden die Zeichen dieser Tabelle. Die Docstrings von Modul D
+(`src/ahv_model/finance/`) verwenden noch teilweise die frühere Schreibweise ($\alpha$, $\beta$, $D$, $R$, $Y$, $m$,
+$\gamma$, $\tau$, $\theta$, $U$, $\varepsilon$, $s$, $X$, $i$ ohne Zusatz).
+Das Aufräumen ist offen, nicht gebaut; massgebend ist diese Tabelle.

@@ -1,0 +1,404 @@
+# Testplan «Prüfung an der Vergangenheit»
+#
+# Zwei Tests an der Vergangenheit als Teil der Validierung: Test b (Prognose mit dem damaligen Wissensstand, neben
+# dem BSV) und Test c («Wäre uns der Fehler des BSV von 2024 passiert?»). Test a ist die rollierende Rückrechnung
+# (Entscheid V-2.5).
+#
+# Grundsatz (Entscheid V-1.3): Die Vergangenheit dient zur Prüfung, nie zum Anpassen. Kein Test ändert eine Formel,
+# einen Parameter oder einen Kalibrierungsfaktor des Basisfalls. Zeigt ein Test einen Fehler der Mechanik, ist seine
+# Behebung ein eigener Entscheid.
+#
+# Plan und Schwellen sind vor dem ersten Lauf festgelegt (Entscheid V-1.1; Felder «written» und «thresholds_set»).
+# Ihr Inhalt (Startjahre, Eingaben, Reihenfolge der Zerlegung, Schwellen mit Wortlaut) ändert sich nach dem Lauf
+# nicht mehr; nachgeführt werden nur Kommentare und Verweise auf die Entscheide. Was anders gerechnet wird, steht als
+# Lauf daneben und ändert kein Urteil (Entscheid V-3.12). Überschreitungen sind kein Abbruch; sie verlangen eine
+# Überleitung, hier die Zerlegung des Fehlers (Entscheid V-1.2). Der Code (`uv run ahv vergangenheit`) und der
+# Methodenbericht (Kapitel «Validierung») lesen diese Datei. Die Entscheide zu den Teilen des Plans stehen am Ende
+# (Abschnitt «decisions»).
+
+schema_version: 1
+written: 2026-12-06
+amended_before_first_run: 2026-12-06
+thresholds_set: 2026-12-05
+set_by: KI (Claude)
+
+# ----------------------------------------------------------------------------------------------
+# Begriffe
+# ----------------------------------------------------------------------------------------------
+
+definitions:
+  start_year: >-
+    Basisjahr der Rechnung: das letzte Rechnungsjahr (Ist), mit dem die Prognose startet. Die Startwerte kommen aus
+    der Datei der rollierenden Rückrechnung dieses Jahres (parameters/scenarios/rueckrechnung_<Jahr>.yaml, Entscheid
+    V-2.5). Gerechnet wird mit dem Wissen, das zur Zeit der BSV-Fassung mit demselben letzten Rechnungsjahr
+    veröffentlicht war (Spalte «knowledge», Entscheid V-3.2). Test c hat das Basisjahr 2023; sein erstes Prognosejahr
+    ist 2024.
+  horizon: "Zieljahr minus Startjahr, wie beim BSV das Zieljahr minus das letzte Ist-Jahr der Fassung."
+  actual: >-
+    Ist sind die Betriebsrechnungen der AHV wie in Test a: 2016–2023 in der alten, 2024 in der angepassten neuen und
+    2025 in der neuen Rechnungslegung (validation/reference/ahv_betriebsrechnung_detail_2015_2025.csv; Entscheid
+    V-2.3). Dasselbe Ist gilt für das Modell und für das BSV.
+  error:
+    relative: (Prognose − Ist) / Ist
+    share_of_expenditure: (Prognose − Ist) / Ist-Ausgaben desselben Jahres
+  price_bases:
+    vintage: >-
+      Preise des Jahrgangs: die Preisbasis der BSV-Fassung (Spalte «price_basis_year»). Das BSV publiziert so. Das
+      Modell rechnet nominal und teilt durch seinen eigenen Preisindex (die Teuerung des Laufs), wie das BSV mit
+      seiner Teuerungsannahme umrechnet. Das Ist wird mit dem Landesindex der Konsumentenpreise (Jahresmittel) in die
+      Preise des Jahrgangs umgerechnet.
+    current: >-
+      Laufende Preise: Modell und Ist nominal. Das BSV zu laufenden Preisen: wo es die Fassung zu laufenden Preisen
+      veröffentlicht hat (ab 2020), diese Datei; sonst die Werte in Preisen des Jahrgangs mal dem Preisindex aus den
+      Teuerungsannahmen derselben Fassung.
+
+quantities:
+  - {id: expenditure, label: Ausgaben, measure: relative}
+  - {id: revenue_excl_capital_income, label: Einnahmen ohne Kapitalertrag, measure: relative}
+  - {id: pay_as_you_go_result, label: Umlageergebnis, measure: share_of_expenditure}
+  - {id: fund, label: "Fonds (Kapital der AHV mit der Forderung gegenüber der IV)", measure: share_of_expenditure}
+
+horizons: [1, 3, 5, 10]
+last_actual_year: 2025
+
+# ----------------------------------------------------------------------------------------------
+# Rechtsstände (Entscheid V-3.3)
+# ----------------------------------------------------------------------------------------------
+#
+# Rechtsstand (i) «Recht von damals»: das Recht der Hauptreihe der BSV-Fassung (vergleichbar mit ihr).
+# Rechtsstand (ii) «später beschlossenes Recht dazu»: alles Recht, das bis 2025 in Kraft trat, so wie im Basisfall
+# (Zeitpfade in parameters/base.yaml). Der Unterschied (ii) − (i) ist die Gesetzesüberraschung.
+# Eine Reform, die in (i) fehlt, lässt ihre Parameter in allen Jahren auf dem Wert des Startjahres; das Referenzalter
+# der Frauen der Jahrgänge 1961 bis 1963 ist das des Jahrgangs 1960 (64 Jahre). Das allgemeine Referenzalter der
+# Frauen gilt erst für die Jahrgänge ab 1964, die es nach 2025 erreichen; es bleibt in beiden Rechtsständen. Wo ein
+# Jahr der Wert ist (Witwerrenten nach dem Urteil des EGMR), liegt es nach dem letzten Jahr des Laufs.
+
+reforms:
+  - id: staf
+    label: Steuerreform und AHV-Finanzierung (STAF), in Kraft seit 1.1.2020
+    sources: [as_2019_2395, mwst_anhebung_ahv_2020]
+    parameters: [contribution_rate_employee, contribution_rate_employer, federal_contribution_rate,
+                 vat_demography_point_ahv_share]
+  - id: ahv21
+    label: AHV 21, in Kraft seit 1.1.2024 (Volksabstimmung 25.9.2022)
+    sources: [as_2023_92, bv_2024]
+    parameters: [vat_ahv_standard_rate_points, reference_age_women_cohort_1961, reference_age_women_cohort_1962,
+                 reference_age_women_cohort_1963, transition_supplement_share]
+  - id: egmr_widowers
+    label: Witwerrenten nach dem Urteil des EGMR (Herbst 2022; Zugang ab 2023)
+    sources: [bsv_basismodell_2025_methodenbeschrieb]
+    parameters: [widower_ruling_first_year]
+
+# ----------------------------------------------------------------------------------------------
+# Test b: Prognose mit dem damaligen Wissensstand, neben dem BSV
+# ----------------------------------------------------------------------------------------------
+
+test_b:
+  question: >-
+    Wie gross wäre unser Fehler gewesen, und ist er grösser oder kleiner als der Fehler des BSV mit demselben Wissen?
+  runs:
+    # required: Pflicht des Plans; optional: zusätzliche Startjahre 2017, 2021 und 2023 (2021 statt 2022, weil 2022
+    # kein Basisjahr der Rückrechnung ist). Entscheid V-3.1.
+    - start_year: 2015
+      bsv_vintage: "2016"
+      required: true
+      knowledge: 2016-06-16
+      bfs_vintage: 2015
+      bfs_scenario: A-00-2015
+      bsv: "Finanzperspektiven der AHV 2016, Version 2 vom 16.06.2016, Blatt «AHV_gO» (geltende Ordnung)"
+      price_basis_year: 2016
+      law_then: []
+    - start_year: 2017
+      bsv_vintage: "2018"
+      required: false
+      knowledge: 2018-06-12
+      bfs_vintage: 2015
+      bfs_scenario: A-00-2015
+      bsv: "Finanzperspektiven der AHV 2018, Version vom 12.06.2018, Blatt «AHV_gO_d» (geltende Ordnung)"
+      price_basis_year: 2018
+      law_then: []
+    - start_year: 2019
+      bsv_vintage: "2020"
+      required: true
+      knowledge: 2020-06-19
+      bfs_vintage: 2020
+      bfs_scenario: A-00-2020
+      bsv: "Finanzperspektiven der AHV 2020, Version vom 19.06.2020, Blatt «Finanzperspektiven AHV» (geltende Ordnung, ohne AHV 21)"
+      price_basis_year: 2020
+      law_then: [staf]
+    - start_year: 2021
+      bsv_vintage: "2022"
+      required: false
+      knowledge: 2022-05-25
+      bfs_vintage: 2020
+      bfs_scenario: A-00-2020
+      bsv: "Finanzperspektiven der AHV 2022 vom 25.05.2022, Blatt «Finanzperspektiven AHV» (geltende Ordnung, ohne AHV 21)"
+      price_basis_year: 2022
+      law_then: [staf]
+    - start_year: 2023
+      bsv_vintage: "2024-05-22"
+      required: false
+      knowledge: 2024-05-22
+      bfs_vintage: 2020
+      bfs_scenario: A-00-2020
+      bsv: "Finanzperspektiven der AHV vom 22.05.2024 (Anhang des Erläuternden Berichts), Tabelle 2 (13. AHV-Rente ab 2026, ohne Finanzierung); verglichen werden nur die Ausgaben"
+      price_basis_year: 2023
+      law_then: [staf, ahv21, egmr_widowers]
+
+  # Eingaben: was der Lauf mit dem damaligen Wissen nimmt («vintage») und was die Zerlegung als Ist einsetzt
+  # («actual» = die Eingabe der rollierenden Rückrechnung, Test a). «group» ist der Schritt der Zerlegung. Die Wahl
+  # der Eingaben begründen die Entscheide V-3.4 bis V-3.10.
+  inputs:
+    - id: population
+      group: population
+      set_by: KI (Claude)
+      vintage: >-
+        Bevölkerung am 31. Dezember nach Alter und Geschlecht aus dem Referenzszenario des BFS-Jahrgangs, in jedem
+        Jahr ab dem Startjahr (auch im Startjahr), wie das BSV damals; nicht aus Modul A. Die Klasse «99 und mehr»
+        teilt das Modell wie beim beobachteten Bestand auf.
+      # Ergänzung nach dem ersten Lauf (Kapitel «Validierung»): Die BFS-Jahrgänge haben Einzelalter bis 120; die
+      # Ältesten werden nicht aufgeteilt, sondern in die offene Altersklasse summiert.
+      actual: beobachtete Bevölkerung jedes Jahres (Tabelle «population_observed»)
+    - id: participation
+      group: population
+      set_by: KI (Claude)
+      vintage: >-
+        Erwerbsquoten nach Einzelalter und Geschlecht, in Köpfen und in Vollzeitäquivalenten, aus den Szenarien des BFS
+        zur Erwerbsbevölkerung desselben Jahrgangs (Referenz). Entscheid V-3.4.
+      actual: Erwerbsquoten der SAKE (Stützjahre 2016, 2019, 2022) und des BFS-Szenarios 2025, wie in Test a
+    - id: life_expectancy
+      group: population
+      set_by: KI (Claude)
+      vintage: Lebenserwartung bei Geburt des Referenzszenarios des BFS-Jahrgangs. Entscheid V-3.4.
+      actual: beobachtete Lebenserwartung jedes Jahres
+    - id: cross_border_commuters
+      group: population
+      set_by: KI (Claude)
+      vintage: fest auf dem Jahresmittel des Startjahres (Erwerbstätigenstatistik), wie die Kurzaufenthalter. Entscheid V-3.4.
+      actual: gemessene Jahresmittel jedes Jahres
+    - id: inflation
+      group: inflation
+      set_by: KI (Claude)
+      vintage: Teuerung («Preis») der BSV-Fassung
+      actual: gemessene Teuerung (Landesindex der Konsumentenpreise)
+    - id: wages
+      group: wages
+      set_by: KI (Claude)
+      vintage: >-
+        Lohnindex der BSV-Fassung; das Modell nimmt das reale Lohnwachstum (1 + Lohnindex) / (1 + Teuerung) − 1
+      actual: gemessene Reallöhne
+    - id: structural_factor
+      group: wages
+      set_by: KI (Claude)
+      vintage: >-
+        «Strukturwandel» der BSV-Fassung, für Männer und Frauen derselbe Wert; wo die Fassung keinen nennt (2020, 2022)
+        0,3 Prozent; für die Fassung vom 22.5.2024 der Strukturfaktor von 0,3 Prozent der Fassung vom 16.9.2024.
+        Entscheid V-3.9.
+      actual: 0,3 Prozent (Männer) und 0,6 Prozent (Frauen), Annahme der Rückrechnung (Entscheid V-2.1)
+    - id: vat
+      group: wages
+      set_by: KI (Claude)
+      vintage: >-
+        Der Ertrag eines Mehrwertsteuerprozents wächst ab dem Jahr nach dem Startjahr mit den AHV-pflichtigen
+        Einkommen des Laufs (Regel des Modells nach 2040, Parameter «vat_income_link_year»). Entscheid V-3.8.
+      actual: wächst mit dem nominalen BIP (Test a)
+    - id: minimum_pension
+      group: minimum_pension
+      set_by: KI (Claude)
+      vintage: >-
+        Alle Verordnungen, die bis Ende des Startjahres beschlossen waren, auch für das Folgejahr: Start 2015 und 2017
+        1175 Franken bis 2016 und 2018; 2019 1185 bis 2020; 2021 1195 bis 2022; 2023 und Test c 1225 bis 2024. Danach
+        die Anpassungsregel des Modells (Mischindex) mit Lohn und Teuerung des Laufs. Entscheid V-3.5.
+      actual: Beträge der Verordnungen 2015–2025
+    - id: law
+      group: law
+      set_by: KI (Claude)
+      vintage: Rechtsstand (i) der Hauptreihe des BSV
+      actual: Rechtsstand (ii)
+    - id: start_values
+      group: none
+      set_by: KI (Claude)
+      vintage: Rechnung und AHV-Statistik des Startjahres, wie in Test a (Ist bis zum letzten Rechnungsjahr)
+      actual: gleich
+    - id: calibration
+      group: none
+      set_by: KI (Claude)
+      vintage: Kalibrierungsfaktoren wie im Basisfall (gemessen 2025)
+      actual: gleich
+    - id: fund_return
+      group: none
+      set_by: KI (Claude)
+      vintage: >-
+        reale Rendite 2 Prozent wie in der Rückrechnung; keine Fassung weist eine Rendite aus (Wissen von 2026,
+        ausgewiesen). Entscheid V-3.10.
+      actual: gleich
+    - id: estimated_trends
+      group: trends
+      set_by: KI (Claude)
+      vintage: >-
+        Trends der Neurenten (Männer, Frauen) und der Renten im Ausland (Summe und Zahl, Männer und Frauen) nach der
+        Regel des Basisfalls (Entscheid C-3.6), aber nur mit Daten bis zum Startjahr: Neurente die mittlere
+        Veränderung der letzten fünf Jahre bis zum Startjahr, Ausland die Ausgleichsgerade der elf Jahre bis zum
+        Startjahr; Daten der AHV-Statistik ab 2001 und Minimalrenten der Tabelle AHV 5.1 des BSV. Entscheid V-3.7.
+      actual: Trends des Basisfalls, gemessen bis 2025 (Wissen von 2026); im Hauptlauf nur als Variante
+
+  # Zerlegung des Fehlers: Ausgehend vom Lauf mit Rechtsstand (i) wird je eine Eingabengruppe durch das Ist ersetzt,
+  # in dieser Reihenfolge, jeweils zusätzlich zu den vorherigen. Der Rest ist der Fehler mit allen Eingaben wie in der
+  # rollierenden Rückrechnung (Test a), dazu, je als eigene Zeile, die Minimalrente nach den Verordnungen statt nach
+  # der Regel und die Trends des Basisfalls statt jener bis zum Startjahr. Die Summe der Teile ist der Fehler des Laufs
+  # (i). Zur Kontrolle der Reihenfolge wird jede Gruppe der Schritte auch einzeln ersetzt. Massstab ist das Ist, nicht
+  # das BSV. Entscheid V-3.13.
+  decomposition:
+    order: [law, population, inflation, wages]
+    rest_order: [minimum_pension, trends]
+    rest: >-
+      Fehler mit allen Eingaben wie in Test a, dazu die Minimalrente nach den Verordnungen statt nach der Regel und die
+      Trends des Basisfalls statt jener bis zum Startjahr
+    quantities: [expenditure, revenue_excl_capital_income, pay_as_you_go_result, fund]
+    price_bases: [vintage, current]
+    fund_split: >-
+      Der Fehler des Fonds wird zusätzlich ohne Lauf zerlegt in die Summe der Fehler im Umlageergebnis, die Summe der
+      Fehler im Anlageergebnis und den Rest (Brüche der Rechnungslegung).
+
+  thresholds:
+    - id: b1
+      quantity: expenditure
+      law: later
+      price_basis: vintage
+      statistic: every_error
+      limits:
+        - {horizons: [1, 2, 3, 4, 5], limit: 0.02}
+        - {horizons: [10], limit: 0.04}
+      wording: "Ausgaben in Preisen des Jahrgangs, Rechtsstand (ii): Fehler bis Horizont 5 höchstens ±2 %, Horizont 10 höchstens ±4 %."
+    - id: b2
+      quantity: revenue_excl_capital_income
+      law: later
+      price_basis: vintage
+      statistic: every_error
+      limits:
+        - {horizons: [1, 2, 3, 4, 5], limit: 0.03}
+      separate_years: [2020, 2021, 2022]
+      wording: "Einnahmen ohne Kapitalertrag, Rechtsstand (ii): Fehler bis Horizont 5 höchstens ±3 %. Covid-Jahre 2020–2022 werden zusätzlich getrennt ausgewiesen."
+    - id: b3
+      quantity: expenditure
+      law: then
+      price_basis: vintage
+      statistic: mean_absolute_by_horizon
+      horizons: [1, 3, 5, 10]
+      margin_over_bsv: 0.01
+      wording: "Nicht schlechter als das BSV. Rechtsstand (i), mittlerer absoluter Fehler der Ausgaben je Horizont höchstens 1 Prozentpunkt über dem des BSV mit demselben Startjahr."
+  threshold_notes:
+    - >-
+      «Bis Horizont 5» heisst: jeder einzelne Fehler eines Startjahres mit Horizont 1 bis 5 (strenge Lesart, Entscheid
+      V-3.11). Horizont 6 bis 9 hat keine Schwelle und wird nur ausgewiesen.
+    - >-
+      b2 gilt wie b1 in Preisen des Jahrgangs; laufende Preise stehen daneben (Entscheid V-3.11). Das Urteil gilt
+      für alle Zieljahre; die Fehler mit Zieljahr 2020–2022 stehen zusätzlich einzeln und das Urteil ohne sie daneben.
+    - >-
+      b3: je Horizont das Mittel der absoluten Fehler über die Startjahre, die den Horizont erreichen und eine
+      BSV-Fassung mit Ausgaben haben, gegen das Mittel der BSV-Fassungen derselben Startjahre (Entscheid V-3.11).
+    - Pflicht sind die Startjahre 2015 und 2019; die übrigen Startjahre zählen in den Schwellen mit, wenn sie gerechnet sind.
+
+# ----------------------------------------------------------------------------------------------
+# Test c: «Wäre uns der Fehler des BSV von 2024 passiert?» (Entscheid V-4.1)
+# ----------------------------------------------------------------------------------------------
+
+test_c:
+  question: >-
+    Hätte unser Modell mit dem Wissen von Mitte 2024 die Ausgaben 2033–2040 ähnlich überschätzt wie das BSV vor der
+    Korrektur (Bericht über die Administrativuntersuchung im Auftrag des EDI vom 28.1.2025, Rz. 139–173)?
+  start_year: 2023
+  knowledge: 2024-05-22
+  bfs_vintage: 2020
+  bfs_scenario: A-00-2020
+  last_year: 2040
+  inputs: >-
+    Wie Test b mit dem Basisjahr 2023 (Ist bis 2023), auch die Trends bis 2023 und die Minimalrente 1225 Franken bis
+    2024. Wirtschaftsannahmen des BSV vom 22.3.2024: Lohnindex 2024–2028 2,1 / 1,8 / 1,6 / 1,5 / 1,5 Prozent, Teuerung
+    1,5 / 1,1 / 1,0 / 1,0 / 1,0 Prozent, 2029–2040 die Werte von 2028; Strukturfaktor 0,3 Prozent, wie in der Fassung
+    vom 16.9.2024 ausgewiesen. Recht: AHV 21 und 13. Altersrente ab 2026 ohne Finanzierung, im Hauptlauf pauschal 8,33
+    Prozent (ein Zwölftel aller Altersrenten des Jahres) wie beim BSV. Entscheid V-4.1.
+  compare:
+    quantity: expenditure
+    years: [2024, 2040]
+    price_basis_year: 2023
+    versions:
+      - "22.05.2024, vor der Korrektur: Anhang des Erläuternden Berichts, Tabelle 2 (13. AHV-Rente ab 2026, ohne Finanzierung)"
+      - "16.09.2024, Korrektur 2: Tabellen Finanzperspektiven der AHV (13. AHV-Rente ohne Finanzierung)"
+  variants:
+    - id: thirteenth_mechanics
+      label: 13. Altersrente nach der Mechanik des Modells (Auszahlung im Dezember, ohne die vor Dezember Verstorbenen)
+    - id: wage_after_2028
+      label: Lohnindex und Teuerung ab 2029 wie in der Fassung vom 16.9.2024 (Lohnindex 1,9 Prozent)
+    - id: trends_2026
+      label: Trends der Neurenten und der Renten im Ausland des Basisfalls (Wissen von 2026)
+  checks:
+    - id: c1
+      kind: code
+      wording: >-
+        Mechanik: Kein Faktor im Modell hebt die Ausgaben über die Zeit, und die Neurenten steigen im Verhältnis zur
+        Minimalrente nicht ohne Grund aus Gesetz oder Daten. Geprüft am Code, ohne Lauf.
+    - id: c2
+      kind: run
+      wording: >-
+        Ergebnis: Unsere Ausgaben 2040 liegen näher an 76 900 als an 82 650 Mio. Franken (Preise 2023), und das reale
+        Wachstum 2033–2040 liegt näher an 1,6 als an 2,1 Prozent pro Jahr.
+      expenditure_2040: {corrected: 76900, before_correction: 82650}
+      real_growth_2033_2040: {corrected: 0.016, before_correction: 0.021}
+    - id: c3
+      kind: back_calculation
+      wording: >-
+        Erkennbarkeit: Hätte Test a, die Rückrechnung bis 2023, eine Abweichung bei den Neurenten gezeigt? Gezeigt wird
+        die Durchschnittsrente der Neurenten im Verhältnis zur Minimalrente, Modell gegen AHV-Statistik, für die
+        Läufe von Test a mit Zieljahr bis 2023, mit der Steigung des Verhältnisses über den Horizont.
+  not_blind: >-
+    Der Test ist nicht blind. Wir kennen den Fehler, die korrigierten Zahlen und das Ist bis 2025, und das Modell
+    entstand danach. Auch die Korrektur vom 16.9.2024 ist nur eine Prognose. Ein «bestanden» sagt darum wenig, ein
+    «nicht bestanden» wäre ein starker Befund. Das Ergebnis wird in jedem Fall veröffentlicht.
+
+# ----------------------------------------------------------------------------------------------
+# Grenzen, offen ausgewiesen
+# ----------------------------------------------------------------------------------------------
+
+limits:
+  - Das Modell ist mit dem Wissen von 2026 gebaut (Aufbau, Wahl der Daten, Kalibrierungsfaktoren).
+  - Die Wirtschaftsannahmen sind die des BSV; der Test misst darum vor allem Demografie, Recht und Mechanik.
+  - Wenige Startjahre, überlappende Fenster; die Fehler sind nicht unabhängig.
+  - Die Erwerbsquoten der BFS-Jahrgänge 2015 und 2020 gehören zum alten Referenzalter; die Verschiebung nach AHV 21 fehlt in Rechtsstand (ii).
+
+# ----------------------------------------------------------------------------------------------
+# Entscheide zu diesem Plan (docs/entscheidungen/, Teil V)
+# ----------------------------------------------------------------------------------------------
+
+decisions:
+  - "V-1.1 Prüfschwellen vorab festgelegt"
+  - "V-1.2 Folge einer Überschreitung"
+  - "V-1.3 Die Vergangenheit prüft, sie eicht nicht"
+  - "V-3.1 Startjahre und Fassungen des BSV"
+  - "V-3.2 Stichtag des Wissens"
+  - "V-3.3 Rechtsstände und Urteil des EGMR"
+  - "V-3.4 Bevölkerung und Erwerb mit dem damaligen Wissen"
+  - "V-3.5 Minimalrente nach den bekannten Verordnungen"
+  - "V-3.6 Aus Verordnungen abgeleitete Regeln"
+  - "V-3.7 Trends nur mit Daten bis zum Startjahr"
+  - "V-3.8 Mehrwertsteuer in der Prognose"
+  - "V-3.9 Strukturfaktor der Fassung"
+  - "V-3.10 Rendite und Fonds in der Prognose"
+  - "V-3.11 Lesart der Schwellen"
+  - "V-3.12 Urteile zu den Schwellen b1 bis b3"
+  - "V-3.13 Zerlegung des Fehlers"
+  - "V-4.1 Test zum Fehler von 2024"
+
+# Eingaben, die auch im Hauptlauf mit dem Wissen von 2026 bleiben (Entscheid V-3.7: Lücken offen in einer Liste).
+# Sie sind geschätzt oder gemessen, aber nicht Teil der Gruppen oben. Ergänzungen nach dem ersten Lauf (der Anteil der
+# Männer wirkt in jedem Lauf, die Vorbezüge je Jahrgang fehlen in der Liste) stehen im Kapitel «Validierung», Abschnitt
+# «Ergänzungen zur Liste «Wissen von 2026»»; die Liste selbst bleibt, wie sie festgelegt war.
+knowledge_of_2026:
+  - Kalibrierungsfaktoren der Beiträge und der Renten (gemessen 2025, wie im Basisfall; Entscheid V-1.4).
+  - Rückgang der Zusatzrenten für Ehepartner (gemessen 2015–2025).
+  - Witwerrenten nach dem Urteil des EGMR (Niveau vor dem Urteil 2019–2021, Zugang und Abgang aus den Daten bis 2025); wirkt nur, wo das Urteil zum Recht des Laufs gehört.
+  - Elastizität der Neurente zum Strukturfaktor und Abstand der Grenzgänger zur Rente (wirken erst nach 2040, in keinem Lauf).
+  - Anteil der Männer am AHV-Einkommen (64 Prozent, Gewichte von 2023) für die Strukturfaktoren nach 2040 (wirkt in keinem Lauf).
+  - Verteilung der Renten nach Rentenskala (AHV-Statistik, Dezember 2022) und Kennzahlen des Rentenzuschlags von AHV 21 (gemessen 2025).
+  - Form der Sterbetafeln (BFS-Szenarien 2025) und Aufteilung der Ältesten über 99 Jahre; die Höhe der Sterblichkeit folgt der Lebenserwartung des Jahrgangs.
+  - Reale Rendite des Fonds (2 Prozent, Annahme des BSV von 2026; Entscheid V-3.10).

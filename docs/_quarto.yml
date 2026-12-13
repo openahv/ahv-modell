@@ -33,7 +33,9 @@ book:
         - methodenbericht/datenstand.qmd
         - methodenbericht/parameter.qmd
         - methodenbericht/validierung.qmd
+        - methodenbericht/unklarheiten.qmd
     - methodenbericht/grenzen.qmd
+    - methodenbericht/glossar.qmd
     - methodenbericht/summary.qmd
 
 format:

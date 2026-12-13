@@ -2434,7 +2434,9 @@ def build_docs(
         The files written, in UTF-8 with Unix line ends.
     """
     # imported here: docs_finance, docs_longterm and docs_hindcast import helpers of this module
+    from ahv_model import docs_hindcast as hindcast_report
     from ahv_model.back_calculation import casino_levy_left_out
+    from ahv_model.docs_decisions import decision_index
     from ahv_model.docs_finance import (
         DRIVER_YEARS,
         ahv_income_growth_table,
@@ -2481,6 +2483,8 @@ def build_docs(
     )
 
     out_dir.mkdir(parents=True, exist_ok=True)
+    hindcast = hindcast_report.compute_hindcast_data()
+    last_actual = hindcast.plan.last_actual_year
     registry = load_sources(paths.SOURCES_FILE)
     base_set = load_parameter_set(paths.BASE_PARAMETERS_FILE, registry)
     tables = load_tables(base_set, registry, paths.REPO_ROOT)
@@ -2648,6 +2652,44 @@ def build_docs(
             for index, (name, figure) in enumerate(tornados.items())
         },
         out_dir / "pension-drift.md": drift_table,
+        out_dir / "hindcast-plan.md": hindcast_report.plan_table(hindcast.plan),
+        out_dir / "hindcast-trends.md": hindcast_report.trends_table(hindcast.plan),
+        out_dir / "hindcast-base-rule.md": hindcast_report.base_rule_table(hindcast),
+        out_dir / "hindcast-minimum-pension-rule.md": hindcast_report.rule_table(
+            hindcast.rule_of_plan, hindcast.rule_of_base_case
+        ),
+        out_dir / "decision-index.md": decision_index(),
+        out_dir / "hindcast-statistics-unjudged.md": hindcast_report.unjudged_statistics_table(
+            hindcast
+        ),
+        out_dir / "hindcast-thresholds.md": hindcast_report.thresholds_table(hindcast),
+        out_dir / "hindcast-statistics.md": hindcast_report.statistics_table(
+            hindcast.statistics, "vintage"
+        ),
+        out_dir / "hindcast-statistics-current.md": hindcast_report.statistics_table(
+            hindcast.statistics, "current"
+        ),
+        out_dir / "hindcast-by-year.md": hindcast_report.by_year_table(hindcast.errors, "vintage"),
+        out_dir / "hindcast-decomposition.md": hindcast_report.decomposition_table(
+            hindcast.decomposition, "vintage", last_actual
+        ),
+        out_dir / "hindcast-decomposition-current.md": hindcast_report.decomposition_table(
+            hindcast.decomposition, "current", last_actual
+        ),
+        out_dir / "hindcast-decomposition-cells.md": hindcast_report.decomposition_cells_table(
+            hindcast
+        ),
+        out_dir / "hindcast-side-levers.md": hindcast_report.levers_table(),
+        out_dir / "hindcast-fund.md": hindcast_report.fund_split_table(
+            hindcast.fund_split, last_actual
+        ),
+        out_dir / "hindcast-c.md": hindcast_report.test_c_table(hindcast.test_c),
+        out_dir / "hindcast-c3.md": hindcast_report.new_pension_table(
+            hindcast.new_pensions, hindcast_report.c3_last_year(hindcast.plan)
+        ),
+        out_dir / "hindcast-chart.md": _html_block(
+            hindcast_report.error_chart(hindcast.statistics), "hindcast-chart", True
+        ),
         variables_file: VARIABLES_HEADER
         + demography_variables(model_results)
         + labour_variables(model_results, contributions[BASE])
@@ -2658,6 +2700,7 @@ def build_docs(
         + slider_variables(base_set)
         + longterm_variables(model_results, inputs[BASE], sensitivity_rows)
         + drift_variables
+        + hindcast_report.hindcast_variables(hindcast),
     }
     for path, content in files.items():
         path.write_text(content, encoding="utf-8", newline="\n")
