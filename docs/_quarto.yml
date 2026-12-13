@@ -19,6 +19,8 @@ book:
     - index.qmd
     - part: "Daten, Annahmen, Prüfung"
       chapters:
+        - methodenbericht/datenquellen.qmd
+        - methodenbericht/datenstand.qmd
         - methodenbericht/parameter.qmd
 
 format:

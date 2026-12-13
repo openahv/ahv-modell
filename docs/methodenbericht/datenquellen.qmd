@@ -1,0 +1,172 @@
+# Datenquellen {#sec-datenquellen}
+
+## Herkunft der Daten
+
+Alle Daten des Modells stammen aus öffentlichen Quellen offizieller Herausgeber. Die Schweizer Daten kommen vom
+Bund und seinen Anstalten: vom Bundesamt für Statistik (BFS), vom Bundesamt für Sozialversicherungen (BSV) und
+seinem Departement, dem Eidgenössischen Departement des Innern (EDI), von der Eidgenössischen Finanzverwaltung (EFV),
+der Eidgenössischen Steuerverwaltung (ESTV), dem Staatssekretariat für Migration (SEM), dem Staatssekretariat für
+Wirtschaft (SECO), der Zentralen Ausgleichsstelle (ZAS), von compenswiss (Ausgleichsfonds AHV/IV/EO) und für
+Gesetzestexte von Fedlex, der Publikationsplattform des Bundesrechts. Zugelassen sind alle diese Herausgeber;
+zurzeit stammen die Daten von BFS, BSV, EDI, EFV, compenswiss und Fedlex. Internationale Quellen (Vereinte Nationen,
+Eurostat, Rentenbehörden anderer Länder) und Fachartikel dienen nur zum Vergleich und für Bandbreiten; sie tragen nie
+einen amtlichen Wert des Modells ([Entscheid Q-1.1 (Amtliche Quellen als Grundlage)](../entscheidungen/Q-1-quellen.md#q-1-1) und [Entscheid Q-1.8 (Vergleichszahlen aus dem Ausland und der Forschung)](../entscheidungen/Q-1-quellen.md#q-1-8)).
+
+Jede Zahl im Modell verweist auf einen Eintrag im Quellenverzeichnis `data/sources.yaml` und nennt ihre Fundstelle
+in dieser Quelle (Tabelle, Seite oder Zelle, beim Parameter im Feld `at`; [Entscheid Q-1.7 (Fundstelle je Wert)](../entscheidungen/Q-1-quellen.md#q-1-7)). Ein
+Eintrag nennt Herausgeber, Titel, Adresse, Abrufdatum, Nutzungsbedingungen und für heruntergeladene Dateien den Ort der
+Originaldatei und ihre SHA-256-Prüfsumme, einen digitalen Fingerabdruck, der jede Änderung der Datei anzeigt. Das Quellenverzeichnis (Abschnitt unten) entsteht automatisch aus dieser Datei; die Seite
+[Datenstand](datenstand.qmd) zeigt das Abrufdatum jeder Quelle.
+
+## Amtliche Herausgeber
+
+Startwerte stammen nur aus amtlichen Quellen. Amtlich sind die Herausgeber der Liste `official_publishers` in
+`data/sources.yaml`, je mit den Web-Domains, auf denen sie publizieren: BFS, BSV, EDI, ZAS, compenswiss, EFV, ESTV,
+SEM, SECO und für Gesetzestexte Fedlex ([Entscheid Q-1.2 (Amtliche Herausgeber und ihre Adressen)](../entscheidungen/Q-1-quellen.md#q-1-2)). Das EDI gilt wie die Ämter auch für Startwerte; zurzeit belegen seine Quellen Aussagen der Prüfung an der
+Vergangenheit und den Rechtsstand (Abstimmung vom 29.11.2026, `edi_abstimmung_2026_11_29`; [Entscheid L-1.2 (Geltende Ordnung als Rechtsstand)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-2)), keinen Startwert. Eine Quelle dieser Herausgeber hat ihre Adresse auf einer ihrer Domains, und `uv run ahv check`
+prüft das. Ein Eingabewert (Parameter) der Art «official», also ein amtlicher Wert, braucht für jeden Wert (Basis, Tief, Hoch) eine amtliche Quelle; ein
+Bericht trägt einen amtlichen Wert nur mit seiner Originaldatei und Prüfsumme. Auch wo ein Wert bezweifelt wird, gilt
+zuerst die amtliche Zahl. Eine Alternative läuft als eigener Parametersatz daneben.
+
+## Was woher kommt
+
+| Bereich | Herausgeber | Wichtigste Quellen |
+|---|---|---|
+| Bevölkerungsszenarien 2025–2055 (Referenz, «hoch», «tief») mit ihren Annahmen | BFS | mehrdimensionale Tabellen («Würfel») im Format PC-Axis (`bfs_szenarien_2025_*`), Publikation mit Anhang |
+| Bevölkerung nach Alter und Geschlecht, Geburten, Todesfälle, Wanderung, Sterbetafeln | BFS | Statistik der Bevölkerung und der Haushalte (STATPOP) und der natürlichen Bevölkerungsbewegung (BEVNAT) (`bfs_staendige_wohnbevoelkerung_alter`, `bfs_demografische_bilanz_alter` und weitere) |
+| Erwerb, Löhne, Preise, Bruttoinlandprodukt | BFS | Schweizerische Arbeitskräfteerhebung (SAKE), Erwerbstätigenstatistik, Lohnindex, Landesindex der Konsumentenpreise, Volkswirtschaftliche Gesamtrechnung; Würfel der Szenarien 2025 zu Erwerbsbevölkerung und Grenzgängern |
+| Finanzperspektiven der AHV vom 2.7.2026 (die Projektion der AHV-Finanzen durch das BSV) und ihre Annahmen | BSV | Tabellen zu konstanten und laufenden Preisen, exogene Annahmen, Lesehilfe (`bsv_fp_2026_*`) |
+| Betriebsrechnung der AHV, Renten, Rententabellen | BSV, BFS, compenswiss | Sozialversicherungsstatistik 2026, AHV-Statistik 2025, Tabellen und Würfel im Katalog des BFS, Geschäftsbericht von compenswiss |
+| Gesetzliche Werte | Fedlex | Bundesgesetz über die Alters- und Hinterlassenenversicherung (AHVG) in den Fassungen 2015, 2020, 2024 und 2026, Verordnung dazu (AHVV), Verordnungen zur Rentenanpassung, Bundesverfassung, Erlasse zur Mehrwertsteuer, Änderungserlasse in der Amtlichen Sammlung |
+| Langfristannahmen, Sensitivitäten und Vergleichswerte | EFV | Langfristperspektiven 2024, Staatsrechnung 2025, Überblick über Steuererhöhungen, Notiz zum Lohnwachstum, Working Paper zu den Geburtenraten |
+| Bevölkerung, Erwerbsquoten und Lebenserwartung früherer Jahrgänge (nur für die Prüfung an der Vergangenheit: Das Modell rechnet von einem früheren Startjahr aus und wird mit dem verglichen, was danach eintrat; Kapitel «Validierung») | BFS | Würfel der Szenarien 2015 und 2020 (`bfs_szenarien_2015_*`, `bfs_szenarien_2020_*`): Bevölkerung nach Einzelalter, Ziffern, Erwerbsbevölkerung |
+| Frühere Fassungen der Finanzperspektiven 2016 bis 2022 (Prüfung an der Vergangenheit) | BSV | Excel-Dateien aus dem Archiv des BSV (`bsv_fp_2016`, `bsv_fp_2018`, `bsv_fp_2020`, `bsv_fp_2022`; 2020 und 2022 auch zu laufenden Preisen) |
+| Finanzperspektiven vom 22.5.2024 und 16.9.2024 (Prüfung an der Vergangenheit) | BSV, EDI | Beilagen zu Medienmitteilungen auf `newsd.admin.ch`: Erläuternder Bericht des EDI mit den Tabellen des BSV im Anhang (`bsv_fp_2024_vernehmlassung`), Tabellen des BSV (`bsv_fp_2024_korrektur`) |
+| Korrektur der Finanzperspektiven 2024 | EDI | Bericht über die Administrativuntersuchung (`edi_untersuchung_finanzperspektiven_2025`) |
+| Vergleichswerte und Bandbreiten, vor allem nach den amtlichen Horizonten (nie ein amtlicher Wert) | Vereinte Nationen, Eurostat, Rentenbehörden, Statistik- und Finanzämter anderer Länder, Fachgremien der Aktuare, Fachzeitschriften, Gutachten | World Population Prospects 2024 (`un_wpp_2024_*`), Projektionen von Eurostat und Ageing Report der Europäischen Kommission, Berichte der Rentenbehörde der USA und des Aktuars des kanadischen Rentenplans, Projektionen des Statistikamts des Vereinigten Königreichs, Artikel zur Sterblichkeit der Ältesten, externe Expertise zum Gesamtmodell ATLAS des BSV (`bss_expertise_atlas_2026`), Standards der Aktuare zu Modellen und Berichte zur Prüfung amtlicher Projektionen im Ausland (zum Beispiel `asop_56`, `cbo_social_security_comparison_2019`) |
+
+Als «geltende Ordnung» gilt das Recht, mit dem das BSV am 2.7.2026 gerechnet hat ([Entscheid L-1.2 (Geltende Ordnung als Rechtsstand)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-2)). Gesetzliche Werte verweisen auf die Fassung des Erlasses, in der sie stehen, mit Artikel und Seite.
+Massgebend ist bei Erlassen die Amtliche Sammlung; die konsolidierte Fassung dient zum Nachschlagen.
+
+## Wie die Dateien geholt werden
+
+- **BFS:** Jede Datei hat eine feste Adresse mit ihrer Asset-Nummer
+  (`https://dam-api.bfs.admin.ch/hub/api/dam/assets/<Nummer>/master`). Eine neue Ausgabe bekommt eine neue Nummer;
+  die Prüfsumme einer Ausgabe bleibt darum gültig. Die Würfel sind PC-Axis-Dateien, die `src/ahv_model/px.py` liest.
+- **Fedlex:** Die Erlasse kommen als PDF vom Dateispeicher `fedlex.data.admin.ch`, je Fassung mit eigenem Pfad. Die
+  Seiten unter `www.fedlex.admin.ch` eignen sich nicht als Beleg, weil sie auch für Adressen, die es nicht gibt, eine
+  Seite ohne Fehlermeldung zeigen.
+- **Grenzgängerstatistik des BFS:** Sie liegt nur auf der Datenplattform des BFS (`disseminate.stats.swiss`) und
+  hat keine feste Fassung; mit jedem Quartal ändert sich die Datei unter derselben Adresse. Der Katalog des BFS
+  verweist für diesen Datensatz auf die Plattform; darum steht ihre Adresse in der Liste der Domains des BFS
+  ([Entscheid Q-1.2 (Amtliche Herausgeber und ihre Adressen)](../entscheidungen/Q-1-quellen.md#q-1-2)).
+- **BSV, compenswiss, EFV:** Die Adressen tragen meist keinen Jahrgang. Mit einer neuen Ausgabe ändert sich die
+  Datei unter derselben Adresse; `uv run ahv update-data` meldet das als Änderung.
+- **Beilagen auf `newsd.admin.ch`:** Der Server liefert die Beilagen zu den Medienmitteilungen der Bundesverwaltung.
+  `newsd.admin.ch` gilt nur für Beilagen von BSV und EDI zu Medienmitteilungen des BSV, des EDI oder des Bundesrates
+  zu einem Geschäft des EDI ([Entscheid Q-1.3 (Beilagen auf newsd.admin.ch)](../entscheidungen/Q-1-quellen.md#q-1-3)). Der Eintrag nennt im
+  Feld `retrieval` die Medienmitteilung mit Herausgeber, Datum, Titel und Adresse auf `admin.ch`; `uv run ahv check`
+  prüft das. Die Fassung des BSV vom 22.5.2024 ist der Erläuternde Bericht des EDI zur Vernehmlassung; die Tabellen
+  im Anhang sind vom BSV. Die Fassung vom 16.9.2024 besteht aus Tabellen des BSV. Der Bericht über die
+  Administrativuntersuchung ist eine Beilage des EDI.
+
+## Nutzungsbedingungen
+
+Ins Repo kommen nur Dateien, deren Weitergabe ausdrücklich erlaubt ist ([Entscheid Q-1.6 (Nutzungsbedingungen)](../entscheidungen/Q-1-quellen.md#q-1-6)).
+Jeder Eintrag in `data/sources.yaml` nennt im Feld `license` die Bedingungen, meist mit Wortlaut und dem Datum, an
+dem sie gelesen wurden.
+
+- **BFS:** Massgebend ist die Nutzungsbedingung, die das BFS im Katalog je Datei angibt, nicht eine allgemeine
+  Regel. Dateien mit der Bedingung «Freie Nutzung. Quellenangabe ist Pflicht» dürfen weitergegeben werden. Seit dem
+  15.7.2026 dürfen statistische Daten des Bundes mit Quellenangabe frei genutzt und weiterverbreitet werden
+  (Medienmitteilung des Bundesrates vom 5.6.2026, im Eintrag `bfs_szenarien_2025_altersklassen`); einzelne Dateien
+  tragen aber eine engere Bedingung oder keine: die Grenzgängerstatistik «OPEN-BY-ASK» (kommerzielle Nutzung nur mit
+  Bewilligung), einzelne Tabellen der AHV-Statistik des BSV im Katalog des BFS (T 8, T 9, T 16) gar keine Angabe,
+  und die Publikation zu den Szenarien 2025 erlaubt die Wiedergabe nur für nicht kommerzielle Zwecke. Diese Dateien
+  bleiben lokal.
+- **Fedlex:** Erlasse sind urheberrechtlich nicht geschützt (Art. 5 Abs. 1 Bst. a des Urheberrechtsgesetzes, URG). Fedlex erlaubt die
+  Wiederverwendung mit dem Hinweis, dass es keine amtliche Veröffentlichung ist (`data/raw/README.md`).
+- **BSV, EDI und EFV:** Die Bedingungen des Bundes (`https://www.admin.ch/de/rechtliches`) verlangen für jede
+  Reproduktion die schriftliche Zustimmung der Urheberrechtsträger. Die Sozialversicherungsstatistik des BSV erlaubt
+  im Impressum nur den auszugsweisen Abdruck, nicht für kommerzielle Nutzung, mit Quellenangabe und Belegexemplar.
+- **compenswiss:** Auf `compenswiss.ch` und in den Geschäftsberichten steht keine Regel zur Weiterverwendung. Ohne
+  schriftliche Zustimmung gibt das Repo die Berichte nicht weiter.
+- **Quellen aus dem Ausland und der Forschung:** Sie dienen nur dem Vergleich. Das Modell nennt einzelne Zahlen mit
+  Fundstelle und legt in der Regel keine Datei ab; die Bedingungen stehen trotzdem im Eintrag (zum Beispiel
+  gemeinfreie Berichte der Social Security Administration der USA, Daten der Vereinten Nationen unter der freien
+  Lizenz CC BY 3.0 IGO, Artikel in Fachzeitschriften teils unter freier Lizenz, teils mit Bewilligungspflicht des
+  Verlags für die Übernahme von Text und Abbildungen).
+
+Für alle Dateien ohne Erlaubnis zur Weitergabe trägt der Eintrag `redistributable: false`. Die Datei liegt dann nur
+lokal in `data/raw-local/` (nicht im Repo); im Repo stehen Adresse, Prüfsumme und Ladeanleitung ([Entscheid Q-1.5 (Originaldateien und Prüfsummen)](../entscheidungen/Q-1-quellen.md#q-1-5)). `uv run ahv update-data --apply` holt sie. Die Werte, mit denen das Modell
+verglichen wird, stehen mit Fundstelle in `validation/reference/`.
+
+`uv run ahv check` prüft bei jedem Lauf der automatischen Tests auf GitHub (CI), dass jede Originaldatei in `data/raw/` vorhanden ist und ihre
+Prüfsumme mit dem Verzeichnis übereinstimmt, dass jede Entscheid-Datei existiert, dass in `data/raw/` keine Datei
+ohne Quelle liegt und dass Git keine Datei aus `data/raw-local/` führt.
+
+## Quellenangabe
+
+Wo eine Quelle eine Quellenangabe verlangt, gibt das Modell sie so an, wie die Quelle sie verlangt. Die Liste unten
+nennt die Auflagen je Herausgeber; das Feld `license` des Eintrags nennt die Bedingungen, und für die Dateien im Repo
+steht die Quellenangabe in `data/raw/README.md`:
+
+- **BFS:** «Quellenangabe ist Pflicht»: Bundesamt für Statistik (BFS) mit Titel und Adresse der Datei.
+- **BSV, Sozialversicherungsstatistik:** Quellenangabe und Belegexemplar an das BSV beim auszugsweisen Abdruck.
+- **Fedlex:** der Hinweis «Dies ist keine amtliche Veröffentlichung. Massgebend ist allein die Veröffentlichung durch
+  die Bundeskanzlei.» (Art. 49 Abs. 1 der Publikationsverordnung).
+- **Vereinte Nationen:** CC BY 3.0 IGO mit der Angabe «United Nations, DESA, Population Division. World Population
+  Prospects 2024».
+- **Eurostat und Europäische Kommission:** Weiterverwendung mit Quellenangabe.
+- **Office for National Statistics (Vereinigtes Königreich):** Open Government Licence v3.0.
+- **Office of the Chief Actuary (Kanada):** nicht kommerzielle Wiedergabe mit Titel, Urheber und Hinweis auf die
+  Originaladresse.
+- **Fachartikel und Berichte ohne freie Lizenz** (zum Beispiel in Science): nur einzelne Zahlen mit vollständiger
+  Quellenangabe und Fundstelle, kein Text und keine Abbildung.
+
+## Referenzwerte
+
+Die Zahlen, an denen sich das Modell misst, liegen in `validation/reference/`: die Finanzperspektiven des BSV, die
+Szenarien des BFS und die Ist-Werte 2015–2025 ([Entscheid Q-3.1 (Referenzwerte und Preisbasis)](../entscheidungen/Q-3-referenzwerte.md#q-3-1)). Skripte in
+`scripts/` schreiben sie aus den Originaldateien; jede Zeile nennt Quelle und Fundstelle (Blatt und Zelle, Seite und
+Zeile oder Auswahl im Würfel). Vor dem Lesen prüfen die Skripte den Aufbau der Datei und brechen ab, wenn er sich
+geändert hat. Wo ein Wert eine Summe publizierter Zellen ist (Altersgruppen), steht das in der Fundstelle.
+
+Für die Prüfung an der Vergangenheit (Kapitel «Validierung») kommen dazu: die früheren Fassungen der
+Finanzperspektiven des BSV 2016, 2018, 2020 und 2022 sowie die zwei Fassungen von 2024 vom 22.5. und 16.9.2024
+(`bsv_finanzperspektiven_jahrgaenge.csv`, `bsv_finanzperspektiven_2024.csv`), der Landesindex der Konsumentenpreise
+als Jahresmittel 2014–2025 (`lik_jahresmittel_2014_2025.csv`, Quelle `bfs_lik_indexierungstabellen`) und die
+Minimalrente der AHV 2001–2026 (`ahv_minimalrente_2001_2026.csv`, Quelle `bsv_svs_2026_ahv_renten_entwicklung`).
+Die Originale der Fassungen des BSV (auch der zwei Beilagen von 2024) und der Minimalrente liegen nur lokal in
+`data/raw-local/`; im Repo stehen die Werte in `validation/reference/`, je Zeile mit Quelle und Fundstelle. Den
+Bericht über die Administrativuntersuchung führt das Verzeichnis ohne Originaldatei; das Kapitel «Validierung» zitiert
+ihn nur mit Randziffern; kein Parameter und kein Referenzwert stützt sich auf ihn. Die Würfel der BFS-Szenarien 2015 und 2020 liegen in `data/raw/`; `scripts/processed_vergangenheit.py`
+schreibt ihre Tabellen nach `data/processed/hindcast/`. Sie dienen nur dieser Prüfung, nicht dem Modell. Welche Datei
+woher kommt, steht in `validation/reference/README.md`.
+
+## Quellenverzeichnis
+
+{{< generated sources.md >}}
+
+## Daten nachführen
+
+`uv run ahv update-data` holt alle Quellen mit Datei neu, vergleicht die Prüfsummen und meldet, was sich geändert
+hat. Mit `--apply` werden neue Dateien abgelegt und Prüfsumme und Abrufdatum im Quellenverzeichnis nachgeführt.
+Danach schreiben die Skripte die Referenzwerte neu (`uv run python scripts/<name>.py`). Daraus entsteht eine neue
+Datenversion ([Entscheid Q-1.9 (Jährliche Aktualisierung der Daten)](../entscheidungen/Q-1-quellen.md#q-1-9)). Beim Abruf meldet sich der Befehl bei den
+Servern der Ämter mit dem Namen des Projekts, seiner Version und der Adresse des Repos.
+
+::: {.callout-warning title="Offene Fragen"}
+1. Nicht gefunden, mit dem Entscheid, wie das Modell ohne die Zahl rechnet:
+   - eine amtliche Zahl für den Ertrag eines Mehrwertsteuerprozents ([Entscheid D-1.2 (Mehrwertsteuer bis 2040)](../entscheidungen/D-1-einnahmen.md#d-1-2));
+   - eine aktuelle Verteilung der AHV-pflichtigen Einkommen ([Entscheid B-4.4 (Ohne Einkommensverteilung)](../entscheidungen/B-4-beitraege.md#b-4-4));
+   - Beiträge und Renten von Grenzgängerinnen und Grenzgängern ([Entscheid B-3.1 (Grenzgängerinnen und Grenzgänger)](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-1));
+   - Voll- und Teilrenten nach Rentenskala als Zeitreihe ([Entscheid C-3.3 (Verteilung der Altersrenten auf Rentenskalen)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-3));
+   - Erwerbsquoten nach Fünfjahresklassen als Jahreswerte ([Entscheid B-2.1 (Erwerbsquoten aus den Szenarien des BFS)](../entscheidungen/B-2-erwerbstaetige.md#b-2-1)).
+2. Die Grenzgängerstatistik publiziert das BFS nur noch über seine Datenplattform `stats.swiss`, ohne feste
+   Fassung: Die Datei ändert jedes Quartal unter derselben Adresse, und die Prüfsumme belegt nur die abgerufene
+   Fassung.
+3. Die Finanzperspektiven 2026 rechnet das BSV mit seinem Gesamtmodell ATLAS. Beschrieben ist es öffentlich nur in
+   einer externen Expertise im Auftrag des BSV (`bss_expertise_atlas_2026`); die Modellbeschreibung mit Code
+   (`bsv_basismodell_2025_code`) gehört zu den Finanzperspektiven 2025 und rechnet nur die Ausgaben.
+:::

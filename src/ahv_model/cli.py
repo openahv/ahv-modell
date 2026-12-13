@@ -5,6 +5,7 @@ Commands:
 * ``ahv check``: check sources (with original files and checksums), the decision catalog,
   parameters, scenario files, ranges of the sensitivity, tolerances and reference values, and run
   every set of parameters once
+* ``ahv update-data``: fetch all sources again and report changes
 
 Every text of the output stands in the text catalogue (Entscheid G-2.2 (Textkatalog und
 Übersetzung)). ``ahv run``, ``ahv check``, ``ahv slides``, ``ahv pdf`` and ``ahv compare`` report
@@ -44,6 +45,8 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "check":
         return _check()
+    if args.command == "update-data":
+        return _update_data(args.apply, args.only)
     return 1
 
 
@@ -53,6 +56,10 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     commands.add_parser("check", help=text("cli_help_check"))
+
+    update_parser = commands.add_parser("update-data", help=text("cli_help_update_data"))
+    update_parser.add_argument("--apply", action="store_true", help=text("cli_help_apply"))
+    update_parser.add_argument("--only", nargs="+", metavar="ID", help=text("cli_help_only"))
 
     return parser
 
@@ -81,6 +88,7 @@ def _check() -> int:
     problems = _check_files(sources)
     _, catalog_problems = _check_catalog(sources)
     problems += catalog_problems
+    problems += _check_reference(sources)
     for problem in problems:
         print(text("cli_error", message=problem))
     return 1 if problems else 0
@@ -116,6 +124,33 @@ def _check_catalog(sources: SourceRegistry) -> tuple[dict[str, Decision], list[s
         return catalog, [text("check_decisions_problems", problems="\n".join(problems))]
     print(text("check_decisions_ok", count=len(catalog)))
     return catalog, []
+
+
+def _check_reference(sources: SourceRegistry) -> list[str]:
+    """The reference values of the comparison with the BFS and the BSV (``validation/``)."""
+    from ahv_model.reference import check_reference_dir
+
+    problems, n_files, n_values = check_reference_dir(paths.REFERENCE_DIR, sources)
+    if problems:
+        return [text("check_reference_problems", problems="\n".join(problems))]
+    print(text("check_reference_ok", files=n_files, values=n_values))
+    return []
+
+
+def _update_data(apply: bool, only: list[str] | None) -> int:
+    """Fetch the sources again, report the changes and with ``--apply`` keep the new files."""
+    from ahv_model.data_update import apply_updates, check_all, format_report
+    from ahv_model.sources import load_sources
+
+    registry = load_sources(paths.SOURCES_FILE)
+    results = check_all(registry, paths.REPO_ROOT, only)
+    print(format_report(results))
+    if apply:
+        written = apply_updates(results, registry, paths.SOURCES_FILE, paths.REPO_ROOT)
+        print(text("update_saved", count=written))
+    elif any(r.content is not None for r in results):  # only a new or changed source has content
+        print(text("update_dry_run"))
+    return 1 if any(r.status == "fehler" for r in results) else 0
 
 
 if __name__ == "__main__":

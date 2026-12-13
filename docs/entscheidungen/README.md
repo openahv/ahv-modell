@@ -155,3 +155,43 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [G-5.3](G-5-schutz-des-hauptzweigs.md#g-5-3) | Grenzen des Schutzes | Was kann der Schutz des Hauptzweigs nicht verhindern? | KI (Claude) |
 
 <a id="q-quellen-und-daten"></a>
+
+## Q Quellen und Daten
+
+### Q-1 [Quellen](Q-1-quellen.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [Q-1.1](Q-1-quellen.md#q-1-1) | Amtliche Quellen als Grundlage | Woher stammen die Daten des Modells, und was gilt, wenn eine amtliche Zahl und eine eigene Schätzung auseinandergehen? | KI (Claude) |
+| [Q-1.2](Q-1-quellen.md#q-1-2) | Amtliche Herausgeber und ihre Adressen | Welche Herausgeber gelten als amtlich, und woran erkennt das Modell eine amtliche Quelle? | KI (Claude) |
+| [Q-1.3](Q-1-quellen.md#q-1-3) | Beilagen auf newsd.admin.ch | Wann gilt eine Datei auf dem gemeinsamen Beilagenserver der Bundesverwaltung als amtliche Quelle? | KI (Claude) |
+| [Q-1.4](Q-1-quellen.md#q-1-4) | Arten von Quellen | Welche Arten von Quellen kennt das Verzeichnis, und was muss jede angeben? | KI (Claude) |
+| [Q-1.5](Q-1-quellen.md#q-1-5) | Originaldateien und Prüfsummen | Wie bleibt jeder Wert an seiner Originaldatei nachprüfbar? | KI (Claude) |
+| [Q-1.6](Q-1-quellen.md#q-1-6) | Nutzungsbedingungen | Welche Originaldateien darf das Repo weitergeben, und was gilt, wenn die Bedingungen einer Quelle die Weitergabe nicht erlauben oder unklar sind? | KI (Claude) |
+| [Q-1.7](Q-1-quellen.md#q-1-7) | Fundstelle je Wert | Wie findet man einen Wert in seiner Quelle wieder? | KI (Claude) |
+| [Q-1.8](Q-1-quellen.md#q-1-8) | Vergleichszahlen aus dem Ausland und der Forschung | Wie sind Zahlen anderer Länder, Organisationen und der Forschung belegt, die eine Annahme oder eine Bandbreite begründen? | KI (Claude) |
+| [Q-1.9](Q-1-quellen.md#q-1-9) | Jährliche Aktualisierung der Daten | Wie kommen neue amtliche Daten und ein neues Basisjahr ins Modell? | KI (Claude) |
+
+### Q-2 [Parameter](Q-2-parameter.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [Q-2.1](Q-2-parameter.md#q-2-1) | Arten von Parametern | Welche Arten von Parametern gibt es, und was muss jede Art belegen? | KI (Claude) |
+| [Q-2.2](Q-2-parameter.md#q-2-2) | Schreibweise der Werte und Einheiten | Wie sind Werte, Einheiten und Jahre in den Parameterdateien geschrieben? | KI (Claude) |
+| [Q-2.3](Q-2-parameter.md#q-2-3) | Verlauf zwischen und ausserhalb der Stützjahre | Welchen Wert hat ein Parameter mit Zeitpfad in den Jahren zwischen, vor und nach seinen Stützjahren? | KI (Claude) |
+| [Q-2.4](Q-2-parameter.md#q-2-4) | Szenariowerte im Parameter | Wo stehen die Werte eines Parameters für die Szenarien Tief und Hoch? | KI (Claude) |
+| [Q-2.5](Q-2-parameter.md#q-2-5) | Szenariodateien | Was darf ein zusätzlicher Parametersatz neben Tief, Basis und Hoch ändern? | KI (Claude) |
+| [Q-2.6](Q-2-parameter.md#q-2-6) | Amtlicher Horizont und Fortsetzung | Wie geht eine amtliche Reihe nach dem letzten Jahr weiter, für das die Quelle einen Wert nennt? | KI (Claude) |
+| [Q-2.7](Q-2-parameter.md#q-2-7) | Horizonte der amtlichen Quellen | Bis zu welchem Jahr gelten Werte des Bundesamts für Statistik (BFS) und des Bundesamts für Sozialversicherungen (BSV) als amtlich? | KI (Claude) |
+| [Q-2.8](Q-2-parameter.md#q-2-8) | Altersprofile als Tabellen | Wie liegen Werte nach Alter und Geschlecht im Repo? | KI (Claude) |
+| [Q-2.9](Q-2-parameter.md#q-2-9) | Herkunft und Markierung der Annahmen | Woran erkennt man bei jeder Annahme, wer sie festgelegt hat und wo die Begründung steht? | KI (Claude) |
+| [Q-2.10](Q-2-parameter.md#q-2-10) | Regler und Reglerbereiche | Welche Parameter haben einen Regler, und wie weit reicht er? | KI (Claude) |
+| [Q-2.11](Q-2-parameter.md#q-2-11) | Unstimmige Eingaben brechen den Lauf ab | Was geschieht, wenn Parameter, Regler oder Szenariodateien nicht zusammenpassen? | KI (Claude) |
+
+### Q-3 [Referenzwerte](Q-3-referenzwerte.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [Q-3.1](Q-3-referenzwerte.md#q-3-1) | Referenzwerte und Preisbasis | In welcher Form liegen die Vergleichszahlen des Bundesamts für Sozialversicherungen (BSV) und des Bundesamts für Statistik (BFS) im Repo, und in welcher Preisbasis wird verglichen? | KI (Claude) |
+
+<a id="a-demografie"></a>

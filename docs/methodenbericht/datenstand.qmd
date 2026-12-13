@@ -1,0 +1,11 @@
+# Datenstand {#sec-datenstand}
+
+Diese Seite zeigt, wann jede Quelle abgerufen wurde. Sie entsteht automatisch aus `data/sources.yaml`. Bei Gesetzen
+und Verordnungen steht der Stand der Fassung. Eine Version des Modells besteht aus Code, Datenstand und Annahmen
+([Entscheid G-1.7 (Zitierbarkeit)](../entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-7)).
+
+{{< generated datenstand.md >}}
+
+`uv run ahv update-data` holt alle Quellen mit Datei neu und meldet, was sich geändert hat (Kapitel
+[Datenquellen](datenquellen.qmd)). Ändert ein Amt eine Datei, erkennt `uv run ahv update-data` das an der neuen
+Prüfsumme; `uv run ahv check` prüft, dass die Dateien im Projekt zum Verzeichnis passen.

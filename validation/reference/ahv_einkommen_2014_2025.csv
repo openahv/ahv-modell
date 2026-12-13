@@ -1,0 +1,13 @@
+quantity,label,price_basis,scenario,year,value,unit,source_id,at
+ahv_income,AHV-pflichtiges Einkommen,laufende Preise,actual,2014,357664.278263419,Mio. CHF,bsv_svs_2026_rahmendaten,"Blatt «VW_EC_3», Zelle BS11"
+ahv_income,AHV-pflichtiges Einkommen,laufende Preise,actual,2015,363295.737221641,Mio. CHF,bsv_svs_2026_rahmendaten,"Blatt «VW_EC_3», Zelle BT11"
+ahv_income,AHV-pflichtiges Einkommen,laufende Preise,actual,2016,368617.749683395,Mio. CHF,bsv_svs_2026_rahmendaten,"Blatt «VW_EC_3», Zelle BU11"
+ahv_income,AHV-pflichtiges Einkommen,laufende Preise,actual,2017,371976.649036191,Mio. CHF,bsv_svs_2026_rahmendaten,"Blatt «VW_EC_3», Zelle BV11"
+ahv_income,AHV-pflichtiges Einkommen,laufende Preise,actual,2018,378814.868575492,Mio. CHF,bsv_svs_2026_rahmendaten,"Blatt «VW_EC_3», Zelle BW11"
+ahv_income,AHV-pflichtiges Einkommen,laufende Preise,actual,2019,388235.820980652,Mio. CHF,bsv_svs_2026_rahmendaten,"Blatt «VW_EC_3», Zelle BX11"
+ahv_income,AHV-pflichtiges Einkommen,laufende Preise,actual,2020,393521.046999956,Mio. CHF,bsv_svs_2026_rahmendaten,"Blatt «VW_EC_3», Zelle BY11"
+ahv_income,AHV-pflichtiges Einkommen,laufende Preise,actual,2021,405173.095376905,Mio. CHF,bsv_svs_2026_rahmendaten,"Blatt «VW_EC_3», Zelle BZ11"
+ahv_income,AHV-pflichtiges Einkommen,laufende Preise,actual,2022,418041.638832345,Mio. CHF,bsv_svs_2026_rahmendaten,"Blatt «VW_EC_3», Zelle CA11"
+ahv_income,AHV-pflichtiges Einkommen,laufende Preise,actual,2023,431446.258518776,Mio. CHF,bsv_svs_2026_rahmendaten,"Blatt «VW_EC_3», Zelle CB11"
+ahv_income,AHV-pflichtiges Einkommen,laufende Preise,actual,2024,445758.003440179,Mio. CHF,bsv_svs_2026_rahmendaten,"Blatt «VW_EC_3», Zelle CC11"
+ahv_income,AHV-pflichtiges Einkommen,laufende Preise,actual,2025,454171.022079824,Mio. CHF,bsv_svs_2026_rahmendaten,"Blatt «VW_EC_3», Zelle CD11"
