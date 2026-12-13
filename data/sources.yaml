@@ -2116,6 +2116,108 @@ sources:
     kind: decision
     file: docs/entscheidungen/B-4-beitraege.md
 
+  entscheid_c_2_3:
+    title: "Entscheid C-2.3: Witwerrenten nach dem Urteil des EGMR"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-2-hinterlassenen-und-kinderrenten.md
+
+  entscheid_c_2_5:
+    title: "Entscheid C-2.5: Treiber der Waisenrenten"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-2-hinterlassenen-und-kinderrenten.md
+
+  entscheid_c_2_7:
+    title: "Entscheid C-2.7: Zusatzrenten für Ehepartner"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-2-hinterlassenen-und-kinderrenten.md
+
+  entscheid_c_3_5:
+    title: "Entscheid C-3.5: Neurente bis 2040"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
+
+  entscheid_c_3_6:
+    title: "Entscheid C-3.6: Wie Trends gerechnet werden"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
+
+  entscheid_c_3_7:
+    title: "Entscheid C-3.7: Neurente nach 2040 und Strukturfaktor"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
+
+  entscheid_c_3_8:
+    title: "Entscheid C-3.8: Altersfaktor des Bestands"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
+
+  entscheid_c_4_4:
+    title: "Entscheid C-4.4: Verzögerung des Rentenindexes"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-4-rentenanpassung.md
+
+  entscheid_c_4_5:
+    title: "Entscheid C-4.5: Rundung der Minimalrente"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-4-rentenanpassung.md
+
+  entscheid_c_5_1:
+    title: "Entscheid C-5.1: Renten eines Jahres: Dezember mal zwölf"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md
+
+  entscheid_c_5_2:
+    title: "Entscheid C-5.2: Kalibrierungsfaktor der Renten"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md
+
+  entscheid_c_5_4:
+    title: "Entscheid C-5.4: Anspruch auf den Rentenzuschlag: Vorbezug und Jahrgänge"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md
+
+  entscheid_c_5_6:
+    title: "Entscheid C-5.6: Mittlerer Grundzuschlag"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md
+
+  entscheid_c_5_7:
+    title: "Entscheid C-5.7: Kürzung des Rentenzuschlags bei unvollständiger Beitragsdauer"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md
+
+  entscheid_c_6_1:
+    title: "Entscheid C-6.1: Verhältnis zu den Renten in der Schweiz"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-6-renten-im-ausland.md
+
+  entscheid_c_6_2:
+    title: "Entscheid C-6.2: Zuschlag für Grenzgänger ab 2041"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-6-renten-im-ausland.md
+
+  entscheid_c_6_3:
+    title: "Entscheid C-6.3: Abstand zwischen Grenzarbeit und Rente"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-6-renten-im-ausland.md
+
   entscheid_l_2_1:
     title: "Entscheid L-2.1: Wirkung der Parametersätze und Tabelle «Alle Annahmen»"
     publisher: OpenAHV

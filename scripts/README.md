@@ -76,3 +76,10 @@ Erwerbstätige (Inlandkonzept) nach Geschlecht, Jahresmittel 1991 bis 2025 in ta
 ihre Bezeichnung). Modul C braucht den Anteil der Grenzgänger vor dem Basisjahr für den Zuschlag zu den Renten im
 Ausland (Entscheid C-6.4). Es prüft, dass Männer und Frauen das Total der Grenzgänger ergeben. Mit `--check`
 vergleicht es nur.
+
+## Herleitungen
+
+`elastizitaet_neurente.py` leitet die Elastizität der Neurente auf den Strukturfaktor her (Parameter
+`new_pension_structure_elasticity`, Entscheid C-3.7): aus der Rentenformel (Art. 34 AHVG) und den
+Altersrenten nach Höhe im Dezember 2025 (Tabelle T8 der AHV-Statistik, `bfs_ahv_t08_*`, nur lokal). Es gibt die
+Zahl aus; ein Test vergleicht sie mit dem Parameter.

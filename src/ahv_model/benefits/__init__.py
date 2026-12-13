@@ -1,0 +1,265 @@
+"""Module C: benefits, the expenditure of the AHV (method report, chapter «C Leistungen»).
+
+The module turns the population of module A and the wage and price indices of module B into the
+expenditure of the AHV: old-age pensions in Switzerland and abroad, survivors' and children's
+pensions, the 13th old-age pension, the pension supplement of the transition cohorts of AHV 21,
+helplessness allowances and the other expenditure. It counts in minimum pensions: number of
+pensions times mean pension, measured in the minimum pension of the year (decision C-3.1). All
+start values come from the pension statistics of December of the base year and from its operating
+account.
+
+The submodules follow the topics of the decisions (``docs/entscheidungen/C-*.md``):
+
+* C-1 Reference age and take-up: :mod:`ahv_model.reference_age` (reference age by cohort, one
+  array for all modules), :mod:`.start_values` (take-up rates and start values of the base year),
+  :mod:`.pensioners` (profile of the take-up rate, pensioners).
+* C-2 Survivors' and children's pensions: :mod:`.survivors`, with the drivers of
+  :mod:`.drivers`.
+* C-3 Level of the old-age pensions: :mod:`.pension_level` (mean pension by cohort, new pensions,
+  maximum pension), :mod:`.distribution` (pension scales).
+* C-4 Pension adjustment: :mod:`.pension_adjustment` (pension index, minimum pension).
+* C-5 Pensions of a year, 13th pension and pension supplement: :mod:`.yearly_amounts`,
+  :mod:`.thirteenth`, :mod:`.transition_supplement`.
+* C-6 Pensions abroad and cross-border commuters: :mod:`.abroad`.
+* C-7 Helplessness allowances and other expenditure: :mod:`.other_expenditure`.
+
+:mod:`.yearly_table` names the columns of the results and checks them. :func:`run_benefits` puts
+the parts together; :func:`ahv_model.model.run` calls it.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from ahv_model.benefits.abroad import observed_commuter_share, pensions_abroad
+from ahv_model.benefits.distribution import distribution_columns
+from ahv_model.benefits.drivers import scaled_with
+from ahv_model.benefits.other_expenditure import helplessness_allowances, other_expenditure_start
+from ahv_model.benefits.pension_adjustment import minimum_pension_path
+from ahv_model.benefits.pension_level import couple_cap, maximum_pension, pension_levels
+from ahv_model.benefits.pensioners import pensioners, take_up_rate
+from ahv_model.benefits.start_values import (
+    fixed_to_statistics,
+    start_by_sex,
+    take_up_from_statistics,
+)
+from ahv_model.benefits.survivors import GROUPS, survivor_and_child_pensions
+from ahv_model.benefits.thirteenth import (
+    paid_to_deceased,
+    pensions_of_deceased,
+    thirteenth_pension,
+    with_pensions_abroad,
+)
+from ahv_model.benefits.transition_supplement import transition_supplements
+from ahv_model.benefits.yearly_amounts import paid_in_year
+from ahv_model.benefits.yearly_table import YEARLY_COLUMNS, check_benefits
+from ahv_model.demography import DemographyResults
+from ahv_model.labour import SEX_NAMES, LabourResults
+from ahv_model.numerics import MILLION
+from ahv_model.parameters import ResolvedParameters
+
+__all__ = [
+    "YEARLY_COLUMNS",
+    "BenefitsResults",
+    "minimum_pension_path",
+    "observed_commuter_share",
+    "other_expenditure_start",
+    "run_benefits",
+]
+
+
+@dataclass(frozen=True)
+class BenefitsResults:
+    """Results of module C with every intermediate quantity.
+
+    Attributes
+    ----------
+    reference_age : numpy.ndarray
+        Reference age of the cohort at each age in years, ``[year, sex, age]``.
+    take_up_profile : numpy.ndarray
+        Take-up rate by years past the reference age, share, ``[sex, offset]``; the first
+        offset is ``first_offset``.
+    first_offset : int
+        Years past the reference age of the first column of the profile.
+    pensioners : numpy.ndarray
+        Old-age pensions in Switzerland in December, ``[year, sex, age]``.
+    pension_level : numpy.ndarray
+        Mean old-age pension in Switzerland in minimum pensions, ``[year, sex, age]``.
+    ageing_factors : numpy.ndarray
+        Change of the mean pension of a cohort in a year, ``[sex, age]`` from
+        ``first_observed_age``.
+    first_observed_age : int
+        First age of the pension statistics, in years.
+    yearly : pandas.DataFrame
+        One row per year with the columns of
+        :data:`ahv_model.benefits.yearly_table.YEARLY_COLUMNS`.
+    official_until : int
+        Last year in which every official input of the modules A and B is still official.
+        Module C adds no official path of its own: the pensions fixed by ordinance end earlier,
+        afterwards the model computes them.
+    """
+
+    reference_age: np.ndarray
+    take_up_profile: np.ndarray
+    first_offset: int
+    pensioners: np.ndarray
+    pension_level: np.ndarray
+    ageing_factors: np.ndarray
+    first_observed_age: int
+    yearly: pd.DataFrame
+    official_until: int
+
+
+def run_benefits(
+    parameters: ResolvedParameters,
+    demography: DemographyResults,
+    labour: LabourResults,
+    reference_age: np.ndarray,
+) -> BenefitsResults:
+    """Compute module C for one scenario.
+
+    The steps follow the chapter «C Leistungen»: minimum pension (C-4), pensioners in
+    Switzerland (C-1) and their level (C-3), pensions abroad (C-6), survivors' and children's
+    pensions (C-2), the amounts of the year with the 13th pension and the pension supplement
+    (C-5), helplessness allowances and other expenditure (C-7). The formulas are in the
+    submodules.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with the tables of the scenario.
+    demography : DemographyResults
+        Results of module A (population, death probabilities).
+    labour : LabourResults
+        Results of module B (wage index, price index, commuters, labour volume).
+    reference_age : numpy.ndarray
+        Reference age of the cohort at each age in years, ``[year, sex, age]``
+        (:func:`ahv_model.reference_age.reference_ages`).
+
+    Returns
+    -------
+    BenefitsResults
+        The yearly table and the arrays behind it.
+
+    Raises
+    ------
+    ValueError
+        If the parameters do not fit together and a result is impossible
+        (:func:`ahv_model.benefits.yearly_table.check_benefits`).
+    """
+    population = demography.population.population
+    price_index = labour.yearly["price_index"].to_numpy()
+    index, pension = minimum_pension_path(
+        parameters, labour.yearly["wage_index"].to_numpy(), price_index
+    )
+
+    take_up = take_up_from_statistics(parameters, population[0], reference_age[0])
+    offset = np.arange(population.shape[2]) - reference_age
+    recipients = pensioners(population, take_up_rate(take_up.profile, take_up.first_offset, offset))
+    recipients[0] = fixed_to_statistics(
+        recipients[0],
+        parameters.tables["old_age_pensions_switzerland"].at_year(int(parameters.years[0])),
+        start_by_sex(parameters, "old_age_pensions_early"),
+        take_up.first_observed_age,
+    )
+    levels = pension_levels(parameters, pension[0], population.shape[2])
+    stock = recipients * levels.by_cohort  # pension sum in minimum pensions, [year, sex, age]
+    stock_switzerland = stock.sum(axis=2)
+    count_switzerland = recipients.sum(axis=2)
+
+    abroad = pensions_abroad(parameters, labour, stock_switzerland, count_switzerland, pension[0])
+    survivors = survivor_and_child_pensions(
+        parameters, demography, reference_age, count_switzerland, abroad.count, pension[0]
+    )
+    # Old-age pensions in December by group: men and women in Switzerland, then abroad.
+    old_age_stock = np.concatenate([stock_switzerland, abroad.stock], axis=1)
+
+    calibration = parameters["pension_calibration"]
+    old_age = paid_in_year(calibration, pension, old_age_stock)
+    other = paid_in_year(calibration, pension, survivors.stock())
+    paid = dict(zip(GROUPS, other.T, strict=True))
+    paid_old_age = old_age.sum(axis=1)
+    paid_switzerland = old_age[:, : len(SEX_NAMES)].sum(axis=1)
+
+    deceased = pensions_of_deceased(stock, demography.inputs.death_probability)
+    paid_deceased = (
+        calibration
+        * paid_to_deceased(pension, with_pensions_abroad(deceased, stock_switzerland, abroad.stock))
+        / MILLION
+    )
+    thirteenth = thirteenth_pension(
+        parameters["thirteenth_pension_twelfths"], paid_old_age, paid_deceased
+    )
+    supplements = transition_supplements(
+        parameters, population, recipients, stock_switzerland[0], abroad.stock[0]
+    )
+    ordinary = paid_old_age + other.sum(axis=1) + supplements
+    helplessness = helplessness_allowances(parameters, population, pension)
+    remaining = scaled_with(other_expenditure_start(parameters), ordinary)
+    expenditure = ordinary + thirteenth + helplessness + remaining
+    with_thirteenth = parameters["thirteenth_pension_twelfths"] > 0
+
+    highest = maximum_pension(pension, parameters["maximum_pension_factor"])
+    columns: dict[str, np.ndarray] = {
+        "pension_index": index,
+        "minimum_pension": pension,
+        "maximum_pension": highest,
+        "couple_pension_cap": couple_cap(highest, parameters["couple_pension_cap_factor"]),
+        "mean_old_age_pension": old_age_stock.sum(axis=1)
+        / (recipients.sum(axis=(1, 2)) + abroad.count.sum(axis=1)),
+        "old_age_pensions_switzerland": paid_switzerland,
+        "old_age_pensions_abroad": paid_old_age - paid_switzerland,
+        "survivor_pensions": paid["widows"] + paid["widowers"] + paid["orphans"],
+        "child_pensions": paid["children"] + paid["spouses"],
+        "widow_pensions": paid["widows"],
+        "widower_pensions": paid["widowers"],
+        "widower_pensions_after_ruling": paid_in_year(
+            calibration, pension, survivors.widowers_after_ruling[:, None]
+        )[:, 0],
+        "orphan_pensions": paid["orphans"],
+        "spouse_supplements": paid["spouses"],
+        "commuter_share": abroad.commuter_share,
+        "old_age_pensions_abroad_commuters": paid_in_year(
+            calibration, pension, abroad.commuter_supplement
+        ).sum(axis=1),
+        "transition_supplements": supplements,
+        "ordinary_pensions": ordinary,
+        "thirteenth_pension_no_entitlement": np.where(
+            with_thirteenth, paid_deceased / paid_old_age, np.nan
+        ),
+        "thirteenth_pension": thirteenth,
+        "helplessness_allowances": helplessness,
+        "other_expenditure": remaining,
+        "expenditure": expenditure,
+        "expenditure_2025_prices": expenditure / price_index,
+    }
+    columns |= distribution_columns(
+        parameters, recipients.sum(axis=(1, 2)), abroad.count.sum(axis=1)
+    )
+    for sex, name in enumerate(SEX_NAMES):
+        in_switzerland = recipients[:, sex].sum(axis=1)
+        columns[f"old_age_pensioners_switzerland_{name}"] = in_switzerland
+        columns[f"old_age_pensioners_abroad_{name}"] = abroad.count[:, sex]
+        columns[f"new_pension_level_{name}"] = levels.new[:, sex]
+        columns[f"mean_pension_switzerland_{name}"] = stock_switzerland[:, sex] / in_switzerland
+        with np.errstate(divide="ignore", invalid="ignore"):  # no pensions: the check stops the run
+            columns[f"mean_pension_abroad_{name}"] = abroad.stock[:, sex] / abroad.count[:, sex]
+    yearly = pd.DataFrame(
+        {name: columns[name] for name in YEARLY_COLUMNS},
+        index=pd.Index(parameters.years, name="year"),
+    )
+    check_benefits(yearly, parameters["maximum_pension_factor"])
+    return BenefitsResults(
+        reference_age=reference_age,
+        take_up_profile=take_up.profile,
+        first_offset=take_up.first_offset,
+        pensioners=recipients,
+        pension_level=levels.by_cohort,
+        ageing_factors=levels.ageing,
+        first_observed_age=take_up.first_observed_age,
+        yearly=yearly,
+        official_until=min(demography.official_until, labour.official_until),
+    )

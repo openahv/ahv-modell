@@ -279,6 +279,83 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 
 <a id="c-leistungen"></a>
 
+## C Leistungen
+
+### C-1 [Rentenalter und Rentenbezug](C-1-rentenalter-und-rentenbezug.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [C-1.1](C-1-rentenalter-und-rentenbezug.md#c-1-1) | Referenzalter je Jahrgang, einmal für alle Module | Wie bestimmt das Modell das Referenzalter einer Person, und rechnen alle Teile des Modells mit demselben Wert? | KI (Claude) |
+| [C-1.2](C-1-rentenalter-und-rentenbezug.md#c-1-2) | Bezugsquoten nach Alter | Welcher Anteil der Bevölkerung bezieht in welchem Alter eine Altersrente in der Schweiz? | KI (Claude) |
+| [C-1.3](C-1-rentenalter-und-rentenbezug.md#c-1-3) | Basisjahr beobachtet, Regler ab 2026 | Verändern Regler des Referenzalters das Basisjahr 2025? | KI (Claude) |
+
+### C-2 [Hinterlassenen- und Kinderrenten](C-2-hinterlassenen-und-kinderrenten.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [C-2.1](C-2-hinterlassenen-und-kinderrenten.md#c-2-1) | Treiber der Witwenrenten | Womit wachsen die Witwenrenten in der Schweiz? | KI (Claude) |
+| [C-2.2](C-2-hinterlassenen-und-kinderrenten.md#c-2-2) | Treiber der Witwerrenten | Womit wachsen die Witwerrenten in der Schweiz? | KI (Claude) |
+| [C-2.3](C-2-hinterlassenen-und-kinderrenten.md#c-2-3) | Witwerrenten nach dem Urteil des EGMR | Wie bildet das Modell die zusätzlichen Witwerrenten ab, die seit dem Urteil des Europäischen Gerichtshofs für Menschenrechte (EGMR) vom 11.10.2022 entstehen? | KI (Claude) |
+| [C-2.4](C-2-hinterlassenen-und-kinderrenten.md#c-2-4) | Hinterlassenenrenten im Ausland | Womit wachsen die Witwen- und Witwerrenten an Personen mit Wohnsitz im Ausland? | KI (Claude) |
+| [C-2.5](C-2-hinterlassenen-und-kinderrenten.md#c-2-5) | Treiber der Waisenrenten | Womit wachsen die Waisenrenten? | KI (Claude) |
+| [C-2.6](C-2-hinterlassenen-und-kinderrenten.md#c-2-6) | Treiber der Kinderrenten | Womit wachsen die Kinderrenten zu den Altersrenten? | KI (Claude) |
+| [C-2.7](C-2-hinterlassenen-und-kinderrenten.md#c-2-7) | Zusatzrenten für Ehepartner | Was geschieht mit den Zusatzrenten für Ehepartner? | KI (Claude) |
+| [C-2.8](C-2-hinterlassenen-und-kinderrenten.md#c-2-8) | Todesfälle im Treiber | Wie misst das Modell die Todesfälle, an denen die Treiber der Hinterlassenenrenten hängen? | KI (Claude) |
+| [C-2.9](C-2-hinterlassenen-und-kinderrenten.md#c-2-9) | Drift der Hinterlassenen- und Kinderrenten | Was gilt, wenn die Rückrechnung zeigt, dass ein Posten der Hinterlassenen- oder Kinderrenten von seinem Treiber abweicht? | KI (Claude) |
+
+### C-3 [Höhe der Altersrenten](C-3-hoehe-der-altersrenten.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [C-3.1](C-3-hoehe-der-altersrenten.md#c-3-1) | Renten je Jahrgang in Minimalrenten | In welcher Grösse führt das Modell die Höhe der Altersrenten, und wie entwickelt sich eine laufende Rente? | KI (Claude) |
+| [C-3.2](C-3-hoehe-der-altersrenten.md#c-3-2) | Ohne Rentenformel je Person | Rechnet das Modell die Renten nach Nationalität oder mit der Rentenformel für einzelne Personen? | KI (Claude) |
+| [C-3.3](C-3-hoehe-der-altersrenten.md#c-3-3) | Verteilung der Altersrenten auf Rentenskalen | Wie verteilen sich die Altersrenten eines Jahres auf Voll- und Teilrenten und auf Minimal- und Maximalrenten? | KI (Claude) |
+| [C-3.4](C-3-hoehe-der-altersrenten.md#c-3-4) | Erziehungs- und Betreuungsgutschriften | Wie berücksichtigt das Modell die Erziehungs- und Betreuungsgutschriften? | KI (Claude) |
+| [C-3.5](C-3-hoehe-der-altersrenten.md#c-3-5) | Neurente bis 2040 | Wie entwickelt sich die Höhe der Neurenten bis 2040? | KI (Claude) |
+| [C-3.6](C-3-hoehe-der-altersrenten.md#c-3-6) | Wie Trends gerechnet werden | Wie rechnet das Modell lineare Trends aus der AHV-Statistik? | KI (Claude) |
+| [C-3.7](C-3-hoehe-der-altersrenten.md#c-3-7) | Neurente nach 2040 und Strukturfaktor | Folgt die Neurente nach 2040 den höheren relativen Einkommen, die der Strukturfaktor beschreibt? | KI (Claude) |
+| [C-3.8](C-3-hoehe-der-altersrenten.md#c-3-8) | Altersfaktor des Bestands | Wie ändert sich die Durchschnittsrente eines Jahrgangs von einem Jahr aufs nächste? | KI (Claude) |
+
+### C-4 [Rentenanpassung](C-4-rentenanpassung.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [C-4.1](C-4-rentenanpassung.md#c-4-1) | Zeitpunkt und Auslöser der Anpassung | Wann passt das Modell die Renten an Löhne und Preise an? | KI (Claude) |
+| [C-4.2](C-4-rentenanpassung.md#c-4-2) | Rentenindex | Wie ist der Rentenindex aufgebaut, mit dem das Modell die Renten nach der letzten Verordnung anpasst? | KI (Claude) |
+| [C-4.3](C-4-rentenanpassung.md#c-4-3) | Stand des Mischindexes seit der letzten Verordnung | Ab welchem Stand von Lohn- und Preisindex misst das Modell die Anpassungen nach der letzten Verordnung? | KI (Claude) |
+| [C-4.4](C-4-rentenanpassung.md#c-4-4) | Verzögerung des Rentenindexes | Welche Stände von Lohn- und Preisindex gelten für die Anpassung eines Jahres? | KI (Claude) |
+| [C-4.5](C-4-rentenanpassung.md#c-4-5) | Rundung der Minimalrente | Wie rundet das Modell die angepasste Minimalrente? | KI (Claude) |
+
+### C-5 [Rentensumme, 13. Altersrente und Rentenzuschlag](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [C-5.1](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1) | Renten eines Jahres: Dezember mal zwölf | Wie wird aus dem Rentenbestand im Dezember die Rentensumme eines ganzen Jahres? | KI (Claude) |
+| [C-5.2](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-2) | Kalibrierungsfaktor der Renten | Wie trifft das Modell die gebuchten ordentlichen Renten im Startjahr? | KI (Claude) |
+| [C-5.3](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-3) | 13. Altersrente | Wie rechnet das Modell die 13. Altersrente? | KI (Claude) |
+| [C-5.4](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-4) | Anspruch auf den Rentenzuschlag: Vorbezug und Jahrgänge | Welche Frauen erhalten den Rentenzuschlag der Übergangsgeneration, und welchem Jahr ordnet das Modell jeden Jahrgang zu? | KI (Claude) |
+| [C-5.5](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-5) | Rentenzuschlag: Bemessung und Anpassung | Wie behandelt das Modell den Rentenzuschlag der Übergangsgeneration bei Anpassung, Bemessung und Zahlung? | KI (Claude) |
+| [C-5.6](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-6) | Mittlerer Grundzuschlag | Wie hoch ist der Grundzuschlag des Rentenzuschlags im Mittel? | KI (Claude) |
+| [C-5.7](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-7) | Kürzung des Rentenzuschlags bei unvollständiger Beitragsdauer | Wie kürzt das Modell den Rentenzuschlag bei unvollständiger Beitragsdauer? | KI (Claude) |
+
+### C-6 [Renten im Ausland](C-6-renten-im-ausland.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [C-6.1](C-6-renten-im-ausland.md#c-6-1) | Verhältnis zu den Renten in der Schweiz | Wie entwickeln sich die Altersrenten im Ausland bis 2040 und danach? | KI (Claude) |
+| [C-6.2](C-6-renten-im-ausland.md#c-6-2) | Zuschlag für Grenzgänger ab 2041 | Wie wirken die Grenzgängerinnen und Grenzgänger, die heute Beiträge zahlen, auf die Renten im Ausland? | KI (Claude) |
+| [C-6.3](C-6-renten-im-ausland.md#c-6-3) | Abstand zwischen Grenzarbeit und Rente | Wie viele Jahre liegen im Mittel zwischen einem Beitrag und der Rente, die daraus im Ausland gezahlt wird ($L$)? | KI (Claude) |
+| [C-6.4](C-6-renten-im-ausland.md#c-6-4) | Reihe der Grenzgänger ab 1991 | Ab welchem Jahr reicht die beobachtete Reihe der Grenzgänger, und was gilt, wenn eine Einstellung davor greift? | KI (Claude) |
+
+### C-7 [Hilflosenentschädigung und übrige Ausgaben](C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [C-7.1](C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md#c-7-1) | Hilflosenentschädigung | Wie entwickelt sich die Hilflosenentschädigung der AHV? | KI (Claude) |
+| [C-7.2](C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md#c-7-2) | Übrige Ausgaben | Wie entwickeln sich die übrigen Ausgaben der AHV? | KI (Claude) |
+
+<a id="d-finanzen"></a>
+
 ## L Langfrist und Szenarien
 
 ### L-1 [Szenarien und Rechtsstand](L-1-szenarien-und-rechtsstand.md)

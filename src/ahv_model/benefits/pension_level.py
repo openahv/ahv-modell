@@ -1,0 +1,414 @@
+r"""Level of the old-age pensions: mean pension by cohort, new pensions, maximum pension.
+
+Method report, chapter «Leistungen», section «Rentenhöhe» (`@sec-rentenhoehe`, equations
+`@eq-rente-jahrgang`, `@eq-neurente` and `@eq-neurente-struktur`). Decisions C-3.1 and C-3.5 to
+C-3.8.
+
+**Mean pension by cohort** (decision C-3.1), measured in minimum pensions. Current pensions follow
+the minimum pension exactly, so a cohort keeps its level and only changes with age (widowhood
+supplement, end of the cap for couples; decision C-3.8):
+
+.. math::
+
+    r_s(a + 1, t + 1) = \min\bigl(f_{\max}(t + 1),\ r_s(a, t)\, \gamma^{\text{Alt}}_s(a)\bigr)
+    \quad (a \ge a^{E}),
+
+    r_s(a^{E}, t) = r^{N}_s(t), \qquad
+    r_s(a, t) = \varepsilon^{\text{Vor}}_s\, r^{N}_s(t) \quad (a < a^{E})
+
+with the entry age :math:`a^{E}` (first age of the statistics, 65 years), the level of new
+pensions :math:`r^{N}_s(t)`, the ageing factor :math:`\gamma^{\text{Alt}}_s(a)`, the relative level
+:math:`\varepsilon^{\text{Vor}}_s` of pensions drawn before the entry age and the maximum pension
+:math:`f_{\max}` in minimum pensions: no cohort's mean pension rises above it (Art. 34 para. 3
+AHVG). The base year stays as observed.
+
+**New pensions up to the last year of the trend** (decisions C-3.5 and C-3.6):
+
+.. math::
+
+    r^{N}_s(t) = r^{N}_s(t_0) + \tau^{\text{N}}_s\,\bigl(\min(t, T) - t_0\bigr)
+
+**New pensions after the trend** (decision C-3.7). After the last year :math:`T` of the trend the
+level of new pensions follows the structural factor :math:`\sigma^{\text{Str}}_s(t)` of the incomes
+(module B) with the elasticity :math:`\eta^{\text{N}}` of the mean pension to the income (pension
+formula, Art. 34 AHVG), up to the maximum pension:
+
+.. math::
+
+    r^{N}_s(t) = \min\Bigl(f_{\max}(t),\
+        r^{N}_s(t - 1)\,\bigl(1 + \eta^{\text{N}}\,\sigma^{\text{Str}}_s(t)\bigr)\Bigr),
+    \qquad t > T
+
+**Maximum pension and cap for married couples.** The maximum pension is a multiple
+:math:`f_{\max}` of the minimum pension :math:`m_{\min}` (Art. 34 para. 3 AHVG: twice). The two
+pensions of a married couple together are capped at :math:`f_{\mathrm{cap}}` times the maximum
+pension (Art. 35 para. 1 AHVG: 150 percent):
+
+.. math::
+
+    R_{\max}(t) = f_{\max}(t)\,m_{\min}(t), \qquad
+    R_{\mathrm{cap}}(t) = f_{\mathrm{cap}}(t)\,R_{\max}(t)
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from ahv_model.benefits.start_values import start_by_sex
+from ahv_model.labour import by_sex
+from ahv_model.numerics import THOUSAND
+from ahv_model.parameters import ResolvedParameters
+
+
+@dataclass(frozen=True)
+class PensionLevels:
+    r"""Mean old-age pension in Switzerland in minimum pensions.
+
+    Decisions C-3.1 and C-3.5 to C-3.8.
+
+    Attributes
+    ----------
+    by_cohort : numpy.ndarray
+        :math:`r_s(a, t)`, ``[year, sex, age]`` from age 0.
+    new : numpy.ndarray
+        :math:`r^{N}_s(t)`, level of new pensions, ``[year, sex]``.
+    ageing : numpy.ndarray
+        :math:`\gamma^{\text{Alt}}_s(a)`, change of the mean pension of a cohort in a year, ``[sex,
+        age]`` from the first observed age.
+    """
+
+    by_cohort: np.ndarray
+    new: np.ndarray
+    ageing: np.ndarray
+
+
+def pension_levels(
+    parameters: ResolvedParameters, pension_start: float, n_ages: int
+) -> PensionLevels:
+    """Pension by cohort from the statistics: start level, ageing factors, trend of new pensions.
+
+    The base year gives the start. Pairs of years before the base year without a pension
+    adjustment in between give the ageing factors (2021 and 2022, 2023 and 2024 for the base
+    year 2025; :func:`ageing_pairs` checks them against the minimum pension; decision C-3.8).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with the pension statistics (numbers and sums in thousand francs by
+        sex and age) and the trends of new pensions.
+    pension_start : float
+        Minimum pension of the base year in francs per month.
+    n_ages : int
+        Number of ages of the model, from age 0.
+
+    Returns
+    -------
+    PensionLevels
+        Mean pension by cohort, new pensions and ageing factors, in minimum pensions.
+    """
+    base_year = int(parameters.years[0])
+    counts = parameters.tables["old_age_pensions_switzerland"]
+    sums = parameters.tables["old_age_pension_sums_switzerland"]
+    firsts = ageing_pairs(
+        counts.years,
+        parameters.history["minimum_pension"],
+        base_year,
+        int(parameters.at_start("ageing_factor_pairs")),
+    )
+
+    def mean_francs(year: int) -> np.ndarray:
+        return sums.at_year(year) * THOUSAND / counts.at_year(year)
+
+    before = np.array([mean_francs(year) for year in firsts])
+    after = np.array([mean_francs(year + 1) for year in firsts])
+    ageing = ageing_factors(before, after)
+    start_level = mean_francs(base_year) / pension_start
+    new = following_the_structure(
+        trend_then_constant(
+            start_level[:, 0],
+            by_sex(parameters, "new_pension_trend"),
+            parameters.years,
+            parameters["pension_trend_last_year"],
+        ),
+        parameters["new_pension_structure_elasticity"],
+        by_sex(parameters, "structural_factor"),
+        parameters["maximum_pension_factor"],
+        parameters.years,
+        int(parameters.at_start("pension_trend_last_year")),
+    )
+    early_mean = (
+        start_by_sex(parameters, "old_age_pension_sum_early")
+        * THOUSAND
+        / start_by_sex(parameters, "old_age_pensions_early")
+    )
+    early_level = early_mean / pension_start / start_level[:, 0]
+    by_cohort = pension_by_cohort(
+        start_level,
+        new,
+        ageing,
+        early_level,
+        counts.first_age,
+        n_ages,
+        parameters["maximum_pension_factor"],
+    )
+    return PensionLevels(by_cohort, new, ageing)
+
+
+def ageing_pairs(
+    statistics_years: np.ndarray,
+    minimum_pension: dict[int, float],
+    base_year: int,
+    count: int,
+) -> list[int]:
+    r"""First years :math:`y_k` of the pairs of Decembers for the ageing factors (decision C-3.8).
+
+    A pair :math:`(y, y + 1)` qualifies if both Decembers are in the statistics, both lie before
+    the base year and the minimum pension is the same in both years, so that no adjustment on
+    1 January of :math:`y + 1` lies in between. The latest ``count`` pairs that do not overlap are
+    taken. With adjustments in odd years, as from 2011 to 2025, these are the four years before an
+    odd base year; for an even base year (such as 2026) the pairs move back by a year.
+
+    Parameters
+    ----------
+    statistics_years : numpy.ndarray
+        The years of December in the pension statistics.
+    minimum_pension : dict of int to float
+        Minimum pension in francs per month of the years before the base year.
+    base_year : int
+        The base year.
+    count : int
+        The number of pairs.
+
+    Returns
+    -------
+    list of int
+        The first years of the pairs, in increasing order.
+
+    Raises
+    ------
+    ValueError
+        If fewer than ``count`` pairs qualify: the model does not compute on with pairs that
+        straddle an adjustment.
+    """
+    available = {int(year) for year in statistics_years}
+    chosen: list[int] = []
+    year = base_year - 2
+    while year >= min(available, default=base_year) and len(chosen) < count:
+        both = {year, year + 1}
+        same = both <= available and both <= minimum_pension.keys()
+        if same and minimum_pension[year] == minimum_pension[year + 1]:
+            chosen.append(year)
+            year -= 2
+        else:
+            year -= 1
+    if len(chosen) < count:
+        known = sorted(minimum_pension)
+        span = f"{known[0]}–{known[-1]}" if known else "keine Jahre"
+        raise ValueError(
+            f"Modul C: Altersfaktoren für das Basisjahr {base_year}: Es braucht {count} Paare "
+            "aufeinander folgender Dezember vor dem Basisjahr mit gleicher Minimalrente (ohne "
+            f"Rentenanpassung dazwischen), gefunden {len(chosen)}. Statistik der Altersrenten ab "
+            f"{min(available, default=base_year)}, Verlauf der Minimalrente («minimum_pension» "
+            f"in parameters/base.yaml) {span}; einer von beiden reicht nicht weit genug zurück."
+        )
+    return sorted(chosen)
+
+
+def ageing_factors(mean_before: np.ndarray, mean_after: np.ndarray) -> np.ndarray:
+    r"""Ageing factor :math:`\gamma^{\text{Alt}}_s(a)` of the mean pension of a cohort.
+
+    How the mean pension of a cohort changes in a year.
+
+    Measured between two Decembers without a pension adjustment in between, so that francs
+    compare directly, and averaged over the :math:`K` pairs of years (decision C-3.8):
+
+    .. math::
+
+        \gamma^{\text{Alt}}_s(a)
+            = \frac{1}{K} \sum_{k} \frac{\bar r_s(a + 1, y_k + 1)}{\bar r_s(a, y_k)}
+
+    Parameters
+    ----------
+    mean_before : numpy.ndarray
+        :math:`\bar r_s(a, y_k)`, mean pension in francs per month in December of the years
+        :math:`y_k`, ``[pair, sex, age]``, ages from the entry age; the last age is the open
+        class.
+    mean_after : numpy.ndarray
+        The same one year later.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`\gamma^{\text{Alt}}_s(a)`, ``[sex, age]`` for the same ages; the factor of the open
+        class is 1.
+    """
+    factors = np.ones(mean_before.shape[1:])
+    factors[:, :-1] = (mean_after[:, :, 1:] / mean_before[:, :, :-1]).mean(axis=0)
+    return factors
+
+
+def trend_then_constant(
+    start_level: np.ndarray, trend: np.ndarray, years: np.ndarray, last_trend_year: np.ndarray
+) -> np.ndarray:
+    r"""A quantity that follows a linear trend up to a last year and stays constant afterwards.
+
+    Used for the level of new pensions :math:`r^{N}_s(t)` (decision C-3.5) and for the pensions
+    abroad relative to those in Switzerland (decision C-6.1); how the trends are measured is
+    decision C-3.6:
+
+    .. math::
+
+        x_s(t) = x_s(t_0) + b_s\,\bigl(\min(t, T) - t_0\bigr)
+
+    Parameters
+    ----------
+    start_level : numpy.ndarray
+        :math:`x_s(t_0)`, ``[sex]``.
+    trend : numpy.ndarray
+        :math:`b_s`, change per year in the unit of ``start_level`` (:math:`\tau^{\text{N}}_s` or
+        :math:`\theta^{\text{Ausl}}_s`), ``[year, sex]``.
+    years : numpy.ndarray
+        The model years.
+    last_trend_year : numpy.ndarray
+        :math:`T`, calendar year, ``[year]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`x_s(t)`, ``[year, sex]``, in the unit of ``start_level``.
+    """
+    elapsed = np.minimum(years, last_trend_year) - years[0]
+    return start_level + trend * elapsed[:, None]
+
+
+def following_the_structure(
+    level: np.ndarray,
+    elasticity: np.ndarray,
+    structural_factor: np.ndarray,
+    maximum_factor: np.ndarray,
+    years: np.ndarray,
+    last_trend_year: int,
+) -> np.ndarray:
+    r"""Level of new pensions after the trend, :math:`r^{N}_s(t)` (decision C-3.7).
+
+    Formula in the module docstring.
+
+    Parameters
+    ----------
+    level : numpy.ndarray
+        :math:`r^{N}_s(t)` in minimum pensions up to the last year of the trend, ``[year, sex]``.
+    elasticity : numpy.ndarray
+        :math:`\eta^{\text{N}}`, ``[year]``.
+    structural_factor : numpy.ndarray
+        :math:`\sigma^{\text{Str}}_s(t)`, change per year of the relative incomes, ``[year, sex]``.
+    maximum_factor : numpy.ndarray
+        :math:`f_{\max}(t)`, maximum pension in minimum pensions, ``[year]``.
+    years : numpy.ndarray
+        The model years.
+    last_trend_year : int
+        :math:`T`, calendar year.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`r^{N}_s(t)` in minimum pensions, ``[year, sex]``.
+    """
+    result = level.copy()
+    for i in range(1, len(years)):
+        if years[i] > last_trend_year:
+            grown = result[i - 1] * (1 + elasticity[i] * structural_factor[i])
+            result[i] = np.minimum(maximum_factor[i], grown)
+    return result
+
+
+def pension_by_cohort(
+    start_level: np.ndarray,
+    new_level: np.ndarray,
+    ageing: np.ndarray,
+    early_level: np.ndarray,
+    entry_age: int,
+    n_ages: int,
+    maximum_factor: np.ndarray,
+) -> np.ndarray:
+    r"""Mean old-age pension :math:`r_s(a, t)` in minimum pensions (decisions C-3.1 and C-3.8).
+
+    Formula in the module docstring.
+
+    Parameters
+    ----------
+    start_level : numpy.ndarray
+        Mean pension in minimum pensions in December of the base year, ``[sex, age]``, ages from
+        the entry age; the last age is the open class of the statistics.
+    new_level : numpy.ndarray
+        :math:`r^{N}_s(t)`, ``[year, sex]``.
+    ageing : numpy.ndarray
+        :math:`\gamma^{\text{Alt}}_s(a)`, ``[sex, age]``, same ages as ``start_level``.
+    early_level : numpy.ndarray
+        :math:`\varepsilon^{\text{Vor}}_s`, ``[sex]``.
+    entry_age : int
+        :math:`a^{E}`, in years.
+    n_ages : int
+        Number of ages of the model, from age 0.
+    maximum_factor : numpy.ndarray
+        :math:`f_{\max}(t)`, ``[year]``; no cohort rises above it.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`r_s(a, t)`, ``[year, sex, age]`` from age 0. In the base year the ages above the
+        open class of the statistics take its level; afterwards they follow their cohort with
+        factor 1.
+    """
+    n_years = len(new_level)
+    level = np.zeros((n_years, start_level.shape[0], n_ages))
+    n_observed = start_level.shape[1]
+    factors = np.ones((start_level.shape[0], n_ages - entry_age))
+    factors[:, :n_observed] = ageing
+    level[0, :, entry_age : entry_age + n_observed] = start_level
+    level[0, :, entry_age + n_observed :] = start_level[:, -1:]
+    for year in range(1, n_years):
+        aged = level[year - 1, :, entry_age:-1] * factors[:, :-1]
+        level[year, :, entry_age + 1 :] = np.minimum(aged, maximum_factor[year])
+        level[year, :, entry_age] = new_level[year]
+    level[:, :, :entry_age] = (early_level * new_level)[:, :, None]
+    return level
+
+
+def maximum_pension(minimum_pension: np.ndarray, maximum_factor: np.ndarray) -> np.ndarray:
+    r"""Maximum pension :math:`R_{\max} = f_{\max}\,m_{\min}` (Art. 34 para. 3 AHVG).
+
+    Parameters
+    ----------
+    minimum_pension : numpy.ndarray
+        :math:`m_{\min}(t)`, francs per month, ``[year]``.
+    maximum_factor : numpy.ndarray
+        :math:`f_{\max}(t)`, ``[year]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`R_{\max}(t)`, francs per month, ``[year]``.
+    """
+    return maximum_factor * minimum_pension
+
+
+def couple_cap(maximum_pension: np.ndarray, cap_factor: np.ndarray) -> np.ndarray:
+    r"""Cap on the two pensions of a married couple (Art. 35 para. 1 AHVG).
+
+    :math:`R_{\mathrm{cap}} = f_{\mathrm{cap}}\,R_{\max}`.
+
+    Parameters
+    ----------
+    maximum_pension : numpy.ndarray
+        :math:`R_{\max}(t)`, francs per month, ``[year]``.
+    cap_factor : numpy.ndarray
+        :math:`f_{\mathrm{cap}}(t)` as a fraction (150 percent is 1.5), ``[year]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`R_{\mathrm{cap}}(t)`, francs per month, ``[year]``.
+    """
+    return cap_factor * maximum_pension

@@ -1,0 +1,572 @@
+# C-3 Höhe der Altersrenten
+
+Teil von [C Leistungen](README.md#c-leistungen). Begriffe: [Begriffe und Abkürzungen](README.md#begriffe). Wie hoch die Altersrenten sind: die Einheit (Durchschnittsrente je
+Jahrgang in Minimalrenten), was das Modell bewusst nicht je Person rechnet, die Erziehungs- und
+Betreuungsgutschriften, die Neurente bis und nach 2040, wie Trends gerechnet werden und wie sich die Rente eines
+Jahrgangs mit dem Alter ändert.
+
+<a id="c-3-1"></a>
+
+## C-3.1 Renten je Jahrgang in Minimalrenten
+
+**Frage:** In welcher Grösse führt das Modell die Höhe der Altersrenten, und wie entwickelt sich eine laufende Rente?
+
+**Entscheid:** Das Modell führt für jeden Jahrgang die Durchschnittsrente in Minimalrenten, mit Start im Dezember
+2025 nach Alter, und laufende Renten folgen genau der Minimalrente.
+
+1. Mit 65 Jahren tritt ein Jahrgang mit der Neurente ein
+   ([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5),
+   [Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](C-3-hoehe-der-altersrenten.md#c-3-7)).
+2. Danach ändert sich seine Rente nur mit dem Altersfaktor
+   ([Entscheid C-3.8 (Altersfaktor des Bestands)](C-3-hoehe-der-altersrenten.md#c-3-8)).
+3. Keine Durchschnittsrente eines Jahrgangs steigt über die Maximalrente von zwei Minimalrenten.
+4. Renten unter 65 Jahren stehen im Verhältnis zur Neurente wie im Dezember 2025 (Männer 0,74, Frauen 0,98).
+5. Ab 100 Jahren ist der Altersfaktor 1.
+6. Die Plafonierung der Ehepaarrenten steckt in den Durchschnittsrenten der Statistik; Maximalrente und Plafond weist
+   das Modell nur aus.
+
+**Begründung:** Bei jeder Anpassung wird das massgebende Einkommen jeder laufenden Rente um denselben Prozentsatz
+erhöht wie die Minimalrente (Verordnung über die Anpassungen ab 2027, Art. 3 Abs. 2). Eine laufende Rente bleibt
+darum, in Minimalrenten gemessen, gleich, und nur die Minimalrente hängt von Löhnen und Preisen ab
+([Entscheid C-4.2 (Rentenindex)](C-4-rentenanpassung.md#c-4-2)). Auch Neurenten folgen nicht dem Lohnwachstum: Die
+Einkommen der Beitragsjahre werden mit dem Rentenindex aufgewertet, geteilt durch 1,1 mal den mittleren Lohnindex der
+Beitragsjahre (Art. 30 AHVG, Art. 51bis Abs. 2 AHVV). Wer stets den Indexlohn verdient, hat in jedem Jahrgang
+dasselbe massgebende Einkommen in Minimalrenten. Die Statistik bestätigt das: Die Rente der 66-Jährigen mit Schweizer
+Pass liegt seit 25 Jahren bei rund 1,59 Minimalrenten. Was sich bewegt, ist die Zusammensetzung, nicht das Niveau der
+Rentenformel.
+
+Die Rechnung in Minimalrenten trennt so die Mechanik der Anpassung von der Struktur der Renten. Sie läuft je
+Jahrgang, nicht für den Bestand als Ganzes: Ändern Referenzalter oder Bevölkerung die Zusammensetzung nach Alter,
+ändert sich die Durchschnittsrente des Bestands von selbst. Die Maximalrente ist eine Grenze des Gesetzes (Art. 34
+Abs. 3 AHVG). In den drei Szenarien greift sie für den Bestand nicht; sie verhindert aber, dass der Altersfaktor eine
+Rente, die die Neurente schon an die Grenze gebracht hat, darüber hebt. Unter 65 Jahren sind es bei den Männern
+gekürzte Vorbezüge, bei den Frauen 2025 vor allem ungekürzte Renten des Jahrgangs 1961 im Referenzalter. Die
+Plafonierung der Ehepaarrenten auf 150 Prozent der Maximalrente (Art. 35 Abs. 1 AHVG) steckt in den
+Durchschnittsrenten; das Modell rechnet sie nicht je Ehepaar.
+
+**Quellen:**
+
+- `rentenanpassung_2027` (Fedlex, Verordnung über Anpassungen an die Lohn- und Preisentwicklung ab 2027), Fundstelle:
+  Art. 3 (Mindestbetrag der vollen Altersrente; Abs. 2: Anpassung der laufenden Renten).
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 30 (Aufwertung), Art. 34 Abs. 3, S. 27 (Höchstbetrag = doppelter
+  Mindestbetrag), Art. 35 Abs. 1, S. 29 (Plafonierung auf 150 Prozent).
+- `ahvv_2026` (Fedlex, AHVV), Fundstelle: Art. 51bis Abs. 2 (Aufwertungsfaktor).
+- `bfs_ahv_renten_alter` (BFS, AHV-Renten in der Schweiz nach Alter), Fundstelle: Würfel px-x-1305000000_103,
+  Rentensumme und Anzahl Renten nach Geschlecht und Alter, Dezember 2025; Renten-Mittelwert nach Staatsangehörigkeit,
+  Jahre 2001 bis 2025.
+- `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit` (BFS, AHV-Renten nach Rententyp und Wohnsitz), Fundstelle: Würfel
+  px-x-1305000000_101, Altersrenten in der Schweiz, Rentensumme 2025 (Renten unter 65 Jahren als Differenz).
+
+**Verworfene Alternativen:**
+
+- Neurenten wachsen mit den Löhnen: widerspricht der Aufwertung nach Art. 51bis AHVV und der Statistik.
+- Durchschnittsrente des ganzen Bestands fortschreiben, wie das Basismodell des BSV: Verschiebungen der Altersstruktur
+  und des Referenzalters wirkten nicht von selbst auf die Durchschnittsrente; der Altersfaktor hätte keinen Ort.
+
+**Wirkung:** in Worten: Die Durchschnittsrente in Minimalrenten hängt nicht vom realen Lohnwachstum ab, und eine
+laufende Rente wächst in Franken genau mit der Minimalrente. Die Ausgaben hängen darum bis 2040 nur über die
+Minimalrente an Löhnen und Preisen, danach zusätzlich über die Neurente
+([Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](C-3-hoehe-der-altersrenten.md#c-3-7)).
+
+**Im Modell:** Parameter `minimum_pension`, `maximum_pension_factor`, `couple_pension_cap_factor`,
+`old_age_pension_sum_early_men`, `old_age_pension_sum_early_women`, `old_age_pensions_early_men`,
+`old_age_pensions_early_women`; Tabellen `old_age_pensions_switzerland`, `old_age_pension_sums_switzerland`.
+Gleichung `@eq-rente-jahrgang` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/pension_level.py`, Funktionen
+`pension_by_cohort`, `pension_levels`, `maximum_pension` und `couple_cap`; `src/ahv_model/benefits/yearly_table.py`,
+Funktion `check_benefits` (Abbruch, wenn eine Durchschnittsrente über der Maximalrente liegt).
+
+**Regler:** Das Startniveau ist Statistik und hat keinen Regler. Als Reformhebel haben `maximum_pension_factor` (1,75
+bis 3; Gesetz 2) und `couple_pension_cap_factor` (1 bis 2; Gesetz 1,5) einen Regler.
+
+**Geprüft:** `tests/test_benefits_model.py` (`test_pensions_in_minimum_pensions_do_not_depend_on_real_wage_growth`,
+`test_current_pensions_follow_the_minimum_pension`, `test_current_pensions_in_francs_rise_with_the_minimum_pension`,
+`test_pension_sums_2025_are_those_of_the_statistics`); `tests/test_benefits_formulas.py`
+(`test_pension_by_cohort_follows_cohorts_with_the_ageing_factor_and_new_pensions_at_entry`,
+`test_pension_by_cohort_stops_at_the_maximum_pension_after_the_base_year`); `tests/test_benefits_other.py`
+(`test_maximum_pension_is_the_factor_times_the_minimum_pension`, `test_couple_cap_is_the_cap_factor_times_the_maximum_pension`).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="c-3-2"></a>
+
+## C-3.2 Ohne Rentenformel je Person
+
+**Frage:** Rechnet das Modell die Renten nach Nationalität oder mit der Rentenformel für einzelne Personen?
+
+**Entscheid:** Nein, das Modell rechnet Durchschnittsrenten je Jahrgang und Geschlecht ohne Nationalität und ohne
+Rentenformel je Person und weist die fehlende Wirkung der Zuwanderung auf die Rentenhöhe als Grenze aus.
+
+**Begründung:** Eine Rentenformel je Person braucht die Beitragsgeschichte jeder Person: Einkommen, Beitragsjahre,
+Gutschriften, Splitting. Diese Daten sind nicht öffentlich, und eine amtliche Verteilung der AHV-Einkommen gibt es
+nicht ([Entscheid B-4.4 (Ohne Einkommensverteilung)](B-4-beitraege.md#b-4-4)). Nach Nationalität kann das Modell
+nicht rechnen, weil die Demografie keine Staatsangehörigkeit führt
+([Entscheid A-1.2 (Ohne Staatsangehörigkeit)](A-1-fortschreibung-der-bevoelkerung.md#a-1-2)). Eine Regel, die die
+Beitragsdauer aus den Aufenthaltsjahren rechnet, hat die vorab festgelegte Rückrechnung verfehlt
+([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5)).
+
+Daraus folgt eine Grenze. Wer zugewandert ist, hat oft Beitragslücken und erhält eine Teilrente. Die AHV-Statistik
+zeigt es: Die Rente der 66-Jährigen mit ausländischem Pass sank von 2005 bis 2025 von 1,37 auf 1,12 Minimalrenten,
+jene mit Schweizer Pass blieb bei 1,59. Mehr Zuwanderung heisst später mehr Renten, aber tiefere. Im Modell wirkt die
+Zuwanderung auf die Zahl der Renten, nicht auf ihre Höhe. Wer die Regler der Einwanderung stark verändert,
+überschätzt darum die späteren Renten der zusätzlich Zugewanderten.
+
+Auch die Zahl der Renten kann das Modell überschätzen: Das BSV rechnet die Bezugsquoten nach Nationalität
+(Methodenbeschrieb des Basismodells, S. 9), das Modell ohne. Wie gross der Unterschied ist, zeigt eine Handrechnung
+aus zwei Würfeln (Datentabellen des BFS) im Repo: Im Dezember 2023 gab es in der Schweiz 8’518 Altersrenten an
+71-Jährige mit ausländischer Staatsangehörigkeit, Ende 2023 lebten 9’558 solche Personen in der Schweiz. Rund 11
+Prozent bezogen demnach keine Rente der AHV in der Schweiz (1 − 8’518 / 9’558 = 0,109), bei den Männern 8,1, bei den
+Frauen 13,7 Prozent; der Würfel zählt Altersrenten einschliesslich Witwen- und Witwerrenten im Rentenalter. Bei den 71-Jährigen mit Schweizer Pass decken sich Renten und Bestand fast genau (72’351 und
+72’336). Beide Wirkungen auf die Ausgaben sind nicht beziffert.
+
+Wie sich die Renten auf Voll- und Teilrenten verteilen, weist das Modell dennoch aus
+([Entscheid C-3.3 (Verteilung der Altersrenten auf Rentenskalen)](C-3-hoehe-der-altersrenten.md#c-3-3)).
+
+**Quellen:**
+
+- `bfs_ahv_renten_alter` (BFS, AHV-Renten in der Schweiz nach Alter), Fundstelle: Würfel px-x-1305000000_103,
+  Renten-Mittelwert nach Staatsangehörigkeit, Alter 66 Jahre, 2005 und 2025; Anzahl Renten, Staatsangehörigkeit
+  «Ausland» und «Schweiz», Geschlecht «Geschlecht - Total», «Mann» und «Frau», Alter «71 Jahre», 2023.
+- `bfs_demografische_bilanz_alter` (BFS, Demografische Bilanz nach Alter), Fundstelle: Würfel px-x-0102020000_103,
+  Komponente «Bestand am 31. Dezember», Staatsangehörigkeit «Ausland» und «Schweiz», Alter «71 Jahre», 2023.
+- `bsv_basismodell_2025_methodenbeschrieb` (BSV, Methodenbeschrieb zum Basismodell der AHV-Ausgaben), Fundstelle:
+  S. 9 (Bezugsquoten nach Geschlecht, Nationalität und Alter).
+
+**Verworfene Alternativen:**
+
+- Renten nach Nationalität: Die Demografie führt keine Staatsangehörigkeit.
+- Rentenformel je Person: Die Beitragsgeschichten sind nicht öffentlich.
+- Neurente aus der Beitragsdauer nach Aufenthaltsjahren: verfehlte die vorab festgelegte Rückrechnung
+  ([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5)).
+
+**Wirkung:** in Worten: Die Wirkung der Zuwanderung auf die Rentenhöhe fehlt; sie ist eine ausgewiesene Grenze des
+Modells (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Streitpunkt: Höhe der Neurenten und
+Wirkung der Zuwanderung», und Kapitel «Grenzen des Modells»).
+
+**Im Modell:** keine eigenen Parameter; die Rechenweise steht in `src/ahv_model/benefits/pension_level.py` und
+`src/ahv_model/benefits/pensioners.py` (Renten je Jahrgang und Geschlecht, ohne Nationalität). Methodenbericht, Kapitel
+«Leistungen».
+
+**Regler:** nein, eine Rechenweise.
+
+**Geprüft:** Die Grenze steht im Kapitel «Unklarheiten und Streitpunkte»; die Rentensumme ohne Nationalität trifft die
+Betriebsrechnung 2025 mit dem Kalibrierungsfaktor
+([Entscheid C-5.2 (Kalibrierungsfaktor der Renten)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-2)).
+Die Handrechnung zu den 71-Jährigen lässt sich mit den zwei Würfeln im Repo nachrechnen (Fundstellen unter
+«Quellen»).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="c-3-3"></a>
+
+## C-3.3 Verteilung der Altersrenten auf Rentenskalen
+
+**Frage:** Wie verteilen sich die Altersrenten eines Jahres auf Voll- und Teilrenten und auf Minimal- und
+Maximalrenten?
+
+**Entscheid:** Das Modell verteilt die Altersrenten jedes Jahres mit den festen Anteilen der einzigen amtlichen
+Auszählung vom Dezember 2022 auf vier Klassen der Rentenskala und weist die Verteilung aus, ohne Wirkung auf die
+Ausgaben.
+
+1. Klassen: Rentenskalen 1 bis 15, 16 bis 30, 31 bis 43 und 44 (Vollrente), je in der Schweiz und im Ausland.
+2. Dazu die Zahl der Renten in der Höhe der Minimalrente ihrer Skala oder darunter und der Maximalrente ihrer Skala.
+
+**Begründung:** Eine Vollrente (Rentenskala 44) erhält, wer vom 21. Altersjahr bis zum Referenzalter jedes Jahr
+Beiträge bezahlt hat; jedes fehlende Beitragsjahr kürzt die Rente um ein Vierundvierzigstel. Wie viele Menschen eine
+Voll- oder Teilrente beziehen, interessiert für jede Reform, die bei kleinen Renten ansetzt. Das Rentenregister weist
+die Altersrenten nach Rentenskala in absoluten Zahlen nur für Dezember 2022 aus: in der Schweiz 80,6 Prozent
+Vollrenten, im Ausland 4,8 Prozent. Das Modell rechnet die Renten nicht je Person
+([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)) und kann die Verteilung darum
+nicht selbst fortschreiben. Es nimmt die Anteile von 2022 für jedes Jahr:
+$R_k(t) = R(t)\, R^{\text{obs}}_k / R^{\text{obs}}$, mit den Renten $R(t)$ des Jahres und den beobachteten Renten
+$R^{\text{obs}}_k$ der Klasse $k$. Die Ausgaben folgen aus den Durchschnittsrenten je Jahrgang
+([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1)); die Verteilung ist
+nur ein ausgewiesenes Ergebnis.
+
+**Quellen:**
+
+- `bsv_altersrenten_uebersicht_2024` (BSV, AHV-Altersrenten: eine statistische Übersicht), Fundstelle: S. 5, Tabelle
+  T3 (Rentenbeziehende nach Rentenskala, Wohnort, Minimal- und Maximalrente, Dezember 2022).
+
+**Verworfene Alternativen:**
+
+- Die Anteile je Jahr fortschreiben (etwa mit mehr Teilrenten bei mehr Zuwanderung): braucht die Beitragsgeschichten
+  je Person, die nicht öffentlich sind.
+- Die Verteilung nicht ausweisen: Sie ist die einzige amtliche Grundlage, um die Zahl der Voll- und Teilrenten zu
+  zeigen; ohne sie fehlte jeder Anhaltspunkt.
+
+**Wirkung:** keine auf die Kernzahlen; die Verteilung ändert die Ausgaben nicht. Ausgewiesen wird sie in den Spalten
+der Rentenskalen der Jahresergebnisse und im Kapitel «Leistungen».
+
+**Im Modell:** Parameter `pensions_scale_1_15_switzerland`, `pensions_scale_16_30_switzerland`,
+`pensions_scale_31_43_switzerland`, `pensions_scale_44_switzerland`, `pensions_at_minimum_switzerland`,
+`pensions_at_maximum_switzerland` und die gleichen sechs Parameter mit `_abroad`. Methodenbericht, Kapitel
+«Leistungen», Abschnitt «Rentenverteilung». Code `src/ahv_model/benefits/distribution.py`, Funktionen
+`pensions_by_class` und `distribution_columns`.
+
+**Regler:** ja, die zwölf Parameter der Auszählung (Zahl der Renten je Klasse) haben Regler; sie wirken nur auf die
+ausgewiesene Verteilung, nicht auf die Ausgaben.
+
+**Geprüft:** `tests/test_benefits_docs.py` (`test_variables_give_the_shares_of_the_pensions`); `uv run ahv check`
+prüft die Fundstelle jedes Werts.
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="c-3-4"></a>
+
+## C-3.4 Erziehungs- und Betreuungsgutschriften
+
+**Frage:** Wie berücksichtigt das Modell die Erziehungs- und Betreuungsgutschriften?
+
+**Entscheid:** Sie sind im Rentenniveau von 2025 enthalten und werden nicht eigens gerechnet, und jede Auswertung
+nennt das mit festem Wortlaut.
+
+1. Langform: «Erziehungs- und Betreuungsgutschriften sind im Rentenniveau von 2025 enthalten, mit dem das Modell
+   startet. Das Modell rechnet sie nicht eigens; es nimmt an, dass künftige Jahrgänge sie im gleichen Mass erhalten
+   wie die heutigen Rentnerinnen und Rentner. Wie stark sie die Renten erhöhen, weist der Bund nicht aus.»
+2. Die Langform steht im Methodenbericht in den Kapiteln «Grenzen des Modells» und «Unklarheiten und Streitpunkte».
+3. Kurzform: «Erziehungs- und Betreuungsgutschriften: im Rentenniveau 2025 enthalten, nicht eigens gerechnet.»
+4. Die Kurzform steht im Textkatalog (Schlüssel `credits_note` in `src/ahv_model/texts/de.yaml`) und auf jeder Grafik
+   und Folie.
+
+**Begründung:** Die Gutschriften werden bei der Berechnung der Rente dem massgebenden Einkommen zugerechnet (Art.
+29sexies und 29septies AHVG). Das Modell startet mit den tatsächlichen Renten vom Dezember 2025 und schreibt die
+Neurente mit dem Trend der Statistik fort. Die Gutschriften sind darum im Rentenniveau enthalten. Ein Satz wie «ohne
+Berücksichtigung der Gutschriften» wäre sachlich falsch. Das Modell nimmt an, dass künftige Jahrgänge sie im gleichen
+Mass erhalten. Wie stark sie die Renten erhöhen, veröffentlicht der Bund nicht; eine eigene Rechnung bräuchte die
+Rentenformel je Person ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)).
+
+Strittig ist die Zukunft. Ändern sich Erwerbs- und Familienmuster, mehr Erwerbsarbeit der Mütter und weniger Kinder,
+ändert sich auch das Gewicht der Gutschriften; das bildet das Modell nicht ab und kann es ohne amtliche Zahl nicht
+beziffern. Das steht als Streitpunkt im Kapitel «Unklarheiten und Streitpunkte» des Methodenberichts
+([Entscheid L-3.4 (Unklarheiten und Streitpunkte)](L-3-sensitivitaet-und-unsicherheit.md#l-3-4)). Der feste Wortlaut
+im Textkatalog sorgt dafür, dass jede Grafik und jede Folie denselben Hinweis trägt und er übersetzbar ist
+([Entscheid G-2.2 (Textkatalog und Übersetzung)](G-2-sprachen-und-texte.md#g-2-2)).
+
+**Quellen:** keine amtliche Quelle beziffert die Wirkung der Gutschriften. Grundlage: `ahvg_2026` (Fedlex, AHVG),
+Fundstelle: Art. 29sexies (Erziehungsgutschriften) und Art. 29septies (Betreuungsgutschriften).
+
+**Verworfene Alternativen:**
+
+- Wortlaut «ohne Berücksichtigung der Erziehungs- und Betreuungsgutschriften»: sachlich falsch, die Startrenten
+  enthalten sie.
+- Eigene Rechnung der Gutschriften: Es fehlen amtliche Daten, und sie bräuchte die Rentenformel je Person.
+
+**Wirkung:** nicht beziffert, weil keine amtliche Zahl die Wirkung der Gutschriften ausweist. Der Hinweis steht in
+jeder Auswertung.
+
+**Im Modell:** kein Parameter. Textkatalog `src/ahv_model/texts/de.yaml`, Schlüssel `credits_note`; Methodenbericht,
+Kapitel «Grenzen des Modells» und «Unklarheiten und Streitpunkte» (Langform).
+
+**Regler:** nein: Es gibt keinen Parameter; ein Regler bräuchte Daten zur Wirkung der Gutschriften.
+
+**Geprüft:** `tests/test_texts.py` (`test_the_credits_note_has_the_short_wording_of_the_decision`);
+`tests/test_benefits_docs.py` (`test_the_credits_note_has_the_short_wording_of_the_decision`,
+`test_chapters_carry_the_long_wording_of_the_decision_on_the_credits`,
+`test_chart_shows_the_credits_note_once_under_the_legend`).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="c-3-5"></a>
+
+## C-3.5 Neurente bis 2040
+
+**Frage:** Wie entwickelt sich die Höhe der Neurenten bis 2040?
+
+**Entscheid:** Die Neurente der 65-Jährigen in Minimalrenten folgt je Geschlecht bis 2040 der mittleren jährlichen
+Veränderung der Jahre 2020 bis 2025 in der AHV-Statistik.
+
+1. Start Dezember 2025: Männer 1,591, Frauen 1,457 Minimalrenten.
+2. Trend: Männer −0,0036, Frauen −0,0030 Minimalrenten pro Jahr, also (Wert 2025 − Wert 2020) / 5
+   ([Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6)).
+3. Letztes Jahr des Trends ist 2040; danach gilt
+   [Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](C-3-hoehe-der-altersrenten.md#c-3-7).
+
+**Begründung:** Die Neurente in Minimalrenten bewegt sich vor allem über die Zusammensetzung, mehr Personen mit
+Beitragslücken, nicht über die Rentenformel
+([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1)). Den Trend der
+Statistik fortzuschreiben, ist die Bauweise des Basismodells des BSV für seine Durchschnittsrenten. Fünf Jahre geben
+die jüngste Zusammensetzung wieder. Die Rechnung: Die Rente der 65-jährigen Männer lag 2020 bei 1’906,73 Franken, bei
+einer Minimalrente von 1’185 Franken also 1,6091 Minimalrenten; 2025 bei 1,5912. (1,5912 − 1,6091) / 5 = −0,0036. Bei
+den Frauen 1,4720 und 1,4570, also −0,0030. Die 65-jährigen Frauen von 2025 gehören zum Jahrgang 1960 mit dem
+Referenzalter 64; AHV 21 verzerrt diese Reihe nicht. Der Trend endet 2040, am Horizont der Finanzperspektiven des
+BSV: Ein linearer Trend ohne Ende ist nicht haltbar, und wie lange er anhält, weiss niemand.
+
+Eine Neurente aus der Beitragsdauer, gerechnet aus den Jahren in der Schweiz zwischen 21 und 64, hätte die
+Zuwanderung auch auf die Rentenhöhe wirken lassen. Für sie war vorab eine Rückrechnung festgelegt: Neurente der
+65-Jährigen 2016 bis 2025 je Jahr innerhalb ±2 Prozent der Statistik, sonst ohne Nachjustieren die Bauweise des
+BSV-Basismodells. Die Regel hat die Schwelle verfehlt: Sie lag in den ersten Prüfjahren deutlich zu hoch
+(Methodenbericht, Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Streitpunkt: Höhe der Neurenten und Wirkung der
+Zuwanderung»). Die Regel und diese Rückrechnung haben keinen Code im Repo; die Aussage ist darum im Repo nicht
+nachprüfbar. Gründe für das Verfehlen: Wer auswandert, ist meist erst kurz hier, und für 1971 bis 1980 publiziert das
+BFS nur den Wanderungssaldo.
+
+**Quellen:**
+
+- `bfs_ahv_renten_alter` (BFS, AHV-Renten in der Schweiz nach Alter), Fundstelle: Würfel px-x-1305000000_103,
+  Renten-Mittelwert in Franken, Alter 65 Jahre, Männer und Frauen, 2020 und 2025.
+- `rentenanpassung_2019` und `rentenanpassung_2025` (Fedlex, Verordnungen zur Rentenanpassung), Fundstelle: je Art. 3
+  (Minimalrente 1’185 und 1’260 Franken).
+- `bsv_basismodell_2025_methodenbeschrieb` (BSV, Methodenbeschrieb zum Basismodell), Fundstelle: S. 13,
+  Gleichung (2.3) (Trend der Durchschnittsrente, in ersten Differenzen geschätzt).
+
+**Verworfene Alternativen:**
+
+- Neurente aus der Beitragsdauer nach Aufenthaltsjahren: verfehlte die vorab festgelegte Rückrechnung; nicht
+  nachjustiert.
+- Neurente ab 2025 fest: bräche die Entwicklung der letzten Jahre ab; Wirkung unten.
+- Strukturfaktor schon vor 2040 (Neurente wächst um 0,1 oder 0,41 Prozent pro Jahr schneller): 25 Jahre Statistik
+  zeigen keinen solchen Anstieg; Wirkung unten.
+- Trend bis 2055 oder ohne Ende: Ein linearer Trend über Jahrzehnte ist nicht haltbar; Wirkung unten.
+
+**Wirkung:** Ausgaben gegenüber dem Basisfall, wenn nur diese Annahme anders ist (Methodenbericht, Kapitel
+«Leistungen», Tabelle der Alternativen; gerechnet von `uv run ahv build-docs`):
+
+- Neurente ab 2025 fest: +1,08 Prozent (2040), +3,14 (2070), +3,19 (2130); 13 von 15 Jahren innerhalb ±1 Prozent
+  neben dem BSV.
+- Neurente 0,1 Prozent pro Jahr schneller bis 2040: +0,51, +1,48, +1,50 Prozent; 14 von 15 Jahren.
+- Neurente 0,41 Prozent pro Jahr schneller bis 2040: +2,04, +5,97, +6,06 Prozent; 11 von 15 Jahren.
+- Trends bis 2055 statt 2040 (Neurente und Renten im Ausland): 0,00, −4,72, −5,50 Prozent.
+- Letztes Jahr der Trends 2030 oder 2035: Fonds 2130 um 336,7 oder 191,5 Prozentpunkte einer Jahresausgabe tiefer
+  (Kapitel «Unklarheiten und Streitpunkte», Tabelle «Wirkung der Alternativen»).
+
+**Im Modell:** Parameter `new_pension_trend_men`, `new_pension_trend_women`, `pension_trend_last_year` (Annahmen,
+`set_by: KI (Claude)`, [Entscheid Q-2.9 (Herkunft und Markierung der Annahmen)](Q-2-parameter.md#q-2-9)). Gleichung
+`@eq-neurente` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/pension_level.py`, Funktion
+`trend_then_constant` und `pension_levels`.
+
+**Regler:** ja: `new_pension_trend_men` und `new_pension_trend_women` (−0,01 bis 0,01 Minimalrenten pro Jahr),
+`pension_trend_last_year` (2025 bis 2100).
+
+**Geprüft:** `tests/test_benefits_formulas.py`
+(`test_trend_then_constant_follows_the_trend_up_to_the_last_year_and_stays_constant`,
+`test_trend_then_constant_with_the_last_trend_year_in_the_base_year_stays_at_the_start`);
+`tests/test_benefits_model.py` (`test_new_pensions_follow_the_trend_until_2040_then_the_structural_factor`);
+`tests/test_hindcast.py` (`test_trends_by_the_rule_of_the_base_case_reproduce_the_base_case`: die Regel, bis 2025
+gemessen, ergibt die Werte des Parameters); `tests/test_benefits_docs.py`
+(`test_alternatives_move_the_expenditure_in_the_expected_direction`).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="c-3-6"></a>
+
+## C-3.6 Wie Trends gerechnet werden
+
+**Frage:** Wie rechnet das Modell lineare Trends aus der AHV-Statistik?
+
+**Entscheid:** Als Ausgleichsgerade über alle Jahre des Zeitraums, ausser die Methodik des Bundesamts für
+Sozialversicherungen (BSV) legt für dieselbe oder die nächstverwandte Grösse ausdrücklich eine andere Rechnung fest.
+
+1. Die Trendbasis enthält keine Wirkung von AHV 21, die das Modell selbst rechnet. Ist das Jahr 2025 so verzerrt,
+   kommt die Steigung aus den Jahren bis 2024, und der beobachtete Wert 2025 ist der Startwert.
+2. Neurente in der Schweiz: erste Differenzen (Mittel der jährlichen Veränderungen) wie das Basismodell des BSV.
+3. Renten im Ausland: Ausgleichsgerade, bei den Männern durch 2015 bis 2025, bei den Frauen durch 2015 bis 2024.
+
+**Begründung:** «Linearer Trend» heisst üblicherweise kleinste Quadrate über alle Jahre. Ein einzelnes Jahr wiegt dann
+weniger schwer als bei einer Geraden durch zwei Endpunkte; bei den Renten der Frauen im Ausland hätte der Endpunkt
+2025 sonst zu viel Gewicht. Die Ausnahme folgt der Methodik des BSV: Das Basismodell schätzt die Trends seiner
+Durchschnittsrenten ausdrücklich in ersten Differenzen, damit die Fortschreibung am letzten beobachteten Wert
+ansetzt (Methodenbeschrieb, S. 13, Gleichung 2.3). Das BSV wendet das auf die Durchschnittsrente des ganzen Bestands
+an und wählt vier bis sechs Jahre; das Modell wendet es auf die Neurente der 65-Jährigen und fünf Jahre an, weil sie
+im Modell die Grösse ist, die der Durchschnittsrente des BSV am nächsten kommt. So bleibt die Überleitung zum BSV
+einfach. Für die Renten im Ausland schätzt das BSV Zahl und Durchschnittsrente ebenfalls in ersten Differenzen
+(Gleichungen 2.2 und 2.3); das Modell führt dort aber eine andere Grösse, das Verhältnis zu den Renten in der
+Schweiz über zehn Jahre, und nimmt die Ausgleichsgerade.
+
+Die Bedingung zu AHV 21 verhindert, dass eine Wirkung doppelt zählt. AHV 21 senkt 2025 den Bestand der Frauen in der
+Schweiz und im Ausland; das Modell rechnet diese Wirkung selbst über das Referenzalter. Ob sie sich im Verhältnis
+aufhebt, lässt sich nicht trennen, weil das Alter der Beziehenden im Ausland nicht publiziert ist. Darum kommt die
+Steigung der Frauen aus den Jahren 2015 bis 2024. Mit dem Jahr 2025 wäre die Steigung der Rentensumme gerundet
+dieselbe (0,00020 statt 0,00018) und jene der Zahl −0,0033 statt −0,0032. Bei der Neurente ist die Bedingung erfüllt:
+Die 65-jährigen Frauen von 2025 haben Jahrgang 1960.
+
+**Quellen:**
+
+- `bsv_basismodell_2025_methodenbeschrieb` (BSV, Methodenbeschrieb zum Basismodell), Fundstelle: S. 13, Gleichungen
+  (2.2) und (2.3).
+- `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit` (BFS, AHV-Renten nach Rententyp und Wohnsitz), Fundstelle: Würfel
+  px-x-1305000000_101, Altersrenten nach Wohnsitzstaat und Geschlecht, Anzahl Renten und Rentensumme, 2015 bis 2025.
+- `bfs_ahv_renten_alter` (BFS, AHV-Renten in der Schweiz nach Alter), Fundstelle: Würfel px-x-1305000000_103,
+  Renten-Mittelwert, Alter 65 Jahre, 2020 bis 2025.
+
+**Verworfene Alternativen:**
+
+- Gerade durch zwei Endpunkte für alle Trends: Zwei einzelne Jahre bestimmen die Steigung; bei den Renten im Ausland
+  wären es 0,0019 und 0,0003 statt 0,0018 und 0,0002 (Rentensumme), und die Ausgaben lägen höher.
+- Ausgleichsgerade auch für die Neurente (−0,0039 und −0,0028): weicht von der ausdrücklichen Methode des BSV ab und
+  erschwert die Überleitung; Wirkung unten.
+- Erste Differenzen auch für die Renten im Ausland: Das Modell führt dort eine andere Grösse als das BSV.
+- Trend der Frauen im Ausland mit dem Jahr 2025: zählte die Wirkung von AHV 21 doppelt.
+
+**Wirkung:** Neurente mit der Ausgleichsgeraden 2020–2025: Ausgaben −0,01 Prozent (2040), −0,03 (2070), −0,04 (2130),
+15 von 15 Jahren innerhalb ±1 Prozent neben dem BSV (Methodenbericht, Kapitel «Leistungen», Tabelle der
+Alternativen; gerechnet von `uv run ahv build-docs`). Die Wahl der Jahre bei den Frauen im Ausland ändert die
+Ausgaben nicht (Kapitel «Leistungen», Abschnitt «Altersrenten ins Ausland»).
+
+**Im Modell:** Parameter `new_pension_trend_men`, `new_pension_trend_women`, `abroad_pension_ratio_trend_men`,
+`abroad_pension_ratio_trend_women`, `abroad_pension_count_ratio_trend_men`, `abroad_pension_count_ratio_trend_women`.
+Code: `src/ahv_model/hindcast.py`, Funktion `trends_until` (die Regel für jedes Startjahr, auch in der Prüfung an der
+Vergangenheit, [Entscheid V-3.7 (Trends nur mit Daten bis zum Startjahr)](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-7)).
+
+**Regler:** nein für die Rechenweise; die Trendparameter selbst haben Regler
+([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5),
+[Entscheid C-6.1 (Verhältnis zu den Renten in der Schweiz)](C-6-renten-im-ausland.md#c-6-1)).
+
+**Geprüft:** `tests/test_hindcast.py` (`test_trends_by_the_rule_of_the_base_case_reproduce_the_base_case`,
+`test_trends_use_no_value_after_the_start_year`); Nachrechnung der Steigungen in den Beschreibungen der Parameter
+(elf Verhältnisse 2015 bis 2025 bei den Männern, zehn bis 2024 bei den Frauen).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="c-3-7"></a>
+
+## C-3.7 Neurente nach 2040 und Strukturfaktor
+
+**Frage:** Folgt die Neurente nach 2040 den höheren relativen Einkommen, die der Strukturfaktor beschreibt?
+
+**Entscheid:** Ja, gedämpft: Nach 2040 wächst die Neurente in Minimalrenten jedes Jahr um $\eta \cdot \sigma(t)$,
+höchstens bis zur Maximalrente, mit der Elastizität $\eta$ = 0,2329 aus der Rentenformel.
+
+1. $r^{N}_s(t) = \min\bigl(f_{\max},\ r^{N}_s(t - 1)\,(1 + \eta\,\sigma_s(t))\bigr)$ für $t > 2040$, mit dem
+   Strukturfaktor $\sigma_s(t)$ aus dem Erwerb.
+2. $\eta$ folgt aus Art. 34 Abs. 2 und 3 AHVG und der Verteilung der Altersrenten in der Schweiz nach Höhe im
+   Dezember 2025.
+3. Der Regler reicht von 0 bis 0,513, der höchsten Elastizität einer einzelnen Rente. Beide Ränder stehen als
+   Streitpunkte mit eigenem Lauf.
+
+**Begründung:** Der Strukturfaktor hebt die AHV-pflichtigen Einkommen je Vollzeitstelle schneller als den Lohnindex
+([Entscheid B-1.2 (Strukturfaktor je Geschlecht bis 2040)](B-1-loehne.md#b-1-2),
+[Entscheid B-1.4 (Strukturfaktor nach 2040)](B-1-loehne.md#b-1-4)). Die Einkommen werden mit dem Rentenindex
+aufgewertet (Art. 30 AHVG, Art. 51bis AHVV); höhere relative Einkommen geben darum höhere Renten. Die Rentenformel
+setzt sie aber nur zwischen Minimal- und Maximalrente um. Eine Rente wächst um ihren variablen Teil: 13/600 des
+Einkommens bis zum 36-fachen Mindestbetrag, mit einem festen Teil von 74 Prozent des Mindestbetrags, darüber 8/600
+mit einem festen Teil von 104 Prozent. Die Elastizität einer Rente ist ihr variabler Anteil. Minimal- und
+Maximalrenten, Renten darüber und plafonierte Ehepaare (3’780 Franken) wachsen nicht mit. Über alle Altersrenten in
+der Schweiz im Dezember 2025, mit den Klassenmitten und mit Teilrenten wie Vollrenten, ergibt das $\eta$ = 0,2329
+(Einzelrenten allein 0,29; wüchsen die Teilrenten nicht mit, 0,2244). Am Knick der Rentenformel (1,52
+Minimalrenten) ist die Elastizität einer einzelnen Rente am grössten: (1,52 − 0,74) / 1,52 = 0,513. Mehr kann die
+mittlere Rente nicht folgen.
+
+Damit steht eine Asymmetrie aus dem Gesetz im Modell: Die Beiträge wachsen mit den Einkommen ohne Obergrenze, die
+Renten nur bis zur Maximalrente. Bis 2040 nimmt das Modell keinen eigenen Anstieg an, weil der Trend der Statistik
+schon enthält, was die Struktur bewirkt hat
+([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5)); nach 2040 gibt es keine Beobachtung
+mehr. Die Elastizität bleibt 90 Jahre gleich, obwohl mit steigenden Einkommen mehr Renten an der Maximalrente liegen
+werden; das Modell ist damit für den Fonds eher vorsichtig. Hinterlassenen- und Kinderrenten folgen der Minimalrente,
+nicht der Neurente. Wie stark die Neurente den Einkommen folgt, ist nicht beobachtbar; die Annahme gehört zu den
+grössten Unsicherheiten der langen Frist und steht als Streitpunkt im Kapitel «Unklarheiten und Streitpunkte»
+([Entscheid L-3.4 (Unklarheiten und Streitpunkte)](L-3-sensitivitaet-und-unsicherheit.md#l-3-4)).
+
+**Quellen:**
+
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 30 (Aufwertung); Art. 34 Abs. 2 und 3 (fester und variabler
+  Rententeil, Höchstbetrag).
+- `ahvv_2026` (Fedlex, AHVV), Fundstelle: Art. 51bis (Aufwertungsfaktoren).
+- `bfs_ahv_t08_1_rentenhoehe_maenner`, `bfs_ahv_t08_2_rentenhoehe_frauen` (BFS, Bezüger von Altersrenten nach
+  Rentenhöhe, T8.1 und T8.2), Fundstelle: Blatt «2025», Spalte «Total», Zeilen «< 1260» bis «mehr als 2520», «Total»
+  und «Durchschnitt».
+- `bfs_ahv_t08_3_rentenhoehe_ehepaare` (BFS, T8.3, Ehepaare), Fundstelle: Blatt «2025», Spalte «Total», Zeilen
+  «0 - 500» bis «mehr als 3780».
+
+**Verworfene Alternativen:**
+
+- $\eta = 0$, die Neurente folgt nicht: widerspräche der Aufwertung der Einkommen nach Art. 30 AHVG; bleibt als
+  Streitpunkt mit Lauf.
+- Obergrenze 0,6: ohne Herleitung; 0,513 ist die höchste Elastizität, die die Rentenformel einer einzelnen Rente gibt.
+- Feste Annahme $\eta$ = 0,3 ohne Herleitung: Die Herleitung aus Rentenformel und Verteilung ist möglich und prüfbar.
+- Volle Elastizität 1: übersähe die Maximalrente und die festen Teile der Rentenformel.
+
+**Wirkung:** Bis 2040 keine. Danach ([Kernzahlen der Läufe](kernzahlen.md#neurente_ohne_strukturfaktor)):
+
+- Elastizität 0 (`parameters/scenarios/neurente_ohne_strukturfaktor.yaml`): Fonds 2130 1’597’581 statt 132’249 Mio.
+  Franken (+1’465’332), in Prozent der Ausgaben 351,2 statt 27,2 (+324,0 Punkte); Ausgaben 2130 −32’122 Mio. Franken.
+- Elastizität 0,513 ([Kernzahlen](kernzahlen.md#neurente_elastizitaet_obergrenze),
+  `parameters/scenarios/neurente_elastizitaet_obergrenze.yaml`): Fonds 2130 −1’719’141 Mio. Franken (−1’851’390), in
+  Prozent der Ausgaben −325,1 (−352,2 Punkte); Ausgaben 2130 +41’823 Mio. Franken.
+
+**Im Modell:** Parameter `new_pension_structure_elasticity` (Annahme, `set_by: KI (Claude)`), `maximum_pension_factor`,
+`pension_trend_last_year`; Strukturfaktor aus dem Erwerb (`structural_factor_men_after_2040`,
+`structural_factor_women_after_2040`). Bandbreite `new_pension_elasticity` in `parameters/sensitivity.yaml`.
+Methodenbericht, Kapitel «Leistungen», Abschnitt «Rentenhöhe». Code: `src/ahv_model/benefits/pension_level.py`,
+Funktion `following_the_structure` (Gleichung `@eq-neurente-struktur`); Skript `scripts/elastizitaet_neurente.py`, Funktionen `elasticity`,
+`maximum_elasticity` und `variable_part`.
+
+**Regler:** ja, `new_pension_structure_elasticity` (0 bis 0,513); dieselbe Spanne ist die Bandbreite der Sensitivität
+([Entscheid L-3.1 (Bandbreiten der Sensitivität)](L-3-sensitivitaet-und-unsicherheit.md#l-3-1)).
+
+**Geprüft:** `tests/test_benefits_survivors.py`
+(`test_new_pension_grows_with_eta_times_the_structural_factor_up_to_the_maximum`,
+`test_elasticity_of_the_parameter_is_that_of_the_pension_formula`,
+`test_the_upper_elasticity_is_the_highest_of_a_single_pension_everywhere`,
+`test_variable_part_of_a_pension_follows_article_34`); `tests/test_benefits_model.py`
+(`test_new_pensions_follow_the_trend_until_2040_then_the_structural_factor`); `tests/test_benefits_formulas.py`
+(`test_pension_by_cohort_stops_at_the_maximum_pension_after_the_base_year`).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="c-3-8"></a>
+
+## C-3.8 Altersfaktor des Bestands
+
+**Frage:** Wie ändert sich die Durchschnittsrente eines Jahrgangs von einem Jahr aufs nächste?
+
+**Entscheid:** Um einen festen Altersfaktor je Geschlecht und Alter, gemessen als Mittel über die letzten zwei
+Jahrespaare der AHV-Statistik ohne Rentenanpassung dazwischen.
+
+1. Faktor = Durchschnittsrente des Jahrgangs im zweiten Dezember eines Paares geteilt durch jene im ersten. Für das
+   Basisjahr 2025 sind das die Paare 2021/2022 und 2023/2024.
+2. Ein Paar zählt nur, wenn die Minimalrente in beiden Jahren gleich ist und beide Dezember vor dem Basisjahr liegen.
+3. Gibt es zu wenige Paare, bricht der Lauf mit einer Meldung ab. Den Verlauf der Minimalrente vor dem Basisjahr
+   nimmt das Modell immer aus `parameters/base.yaml`, nicht aus einem Regler oder einer Szenariodatei.
+4. Ab 100 Jahren ist der Faktor 1; jener des Alters 99 kommt aus der Klasse «100 und mehr».
+
+**Begründung:** Die Rente eines Jahrgangs ändert sich mit dem Alter, auch ohne Anpassung: Wer verwitwet, erhält einen
+Zuschlag von 20 Prozent, und die Plafonierung der Ehepaarrenten entfällt (Art. 35 Abs. 1 und Art. 35bis AHVG). Dazu
+kommt, wer mit welcher Rente stirbt. Diese Wirkungen misst die Statistik direkt. Zwischen zwei Dezembern ohne
+Rentenanpassung lassen sich die Franken unmittelbar vergleichen; auf den 1. Januar 2022 und 2024 wurden die Renten
+nicht angepasst. Zwei Paare glätten den Zufall eines Jahres und bleiben nahe beim Basisjahr.
+
+Die Paare prüft das Modell an der Reihe der Minimalrente, statt feste Jahre zu nehmen. Bei einem geraden Basisjahr
+wie 2026 rücken sie so um ein Jahr zurück, und das Modell rechnet richtig oder bricht ab, nie still falsch. Das ist
+wichtig für die jährliche Aktualisierung
+([Entscheid Q-1.9 (Jährliche Aktualisierung der Daten)](Q-1-quellen.md#q-1-9)). Die Vergangenheit ist beobachtet
+wie das Basisjahr; ein Regler auf der Minimalrente darf darum die Paare nicht verschieben.
+
+**Quellen:**
+
+- `bfs_ahv_renten_alter` (BFS, AHV-Renten in der Schweiz nach Alter), Fundstelle: Würfel px-x-1305000000_103,
+  Anzahl Renten und Rentensumme nach Geschlecht und Alter, Dezember 2021 bis 2024 (Tabellen
+  `old_age_pensions_switzerland`, `old_age_pension_sums_switzerland`).
+- `bsv_svs_2026_ahv_renten_entwicklung` (BSV, AHV 5.1, Entwicklung der Renten), Fundstelle: Blatt «AHV_AVS_5.1»,
+  Zellen BN4 bis BQ4 (Minimalrente 2011 bis 2014); `rentenanpassung_2015` bis `rentenanpassung_2027` (Fedlex), je
+  Art. 3 (Minimalrente ab 2015).
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 35 Abs. 1 (Plafonierung), Art. 35bis (Verwitwetenzuschlag).
+
+**Verworfene Alternativen:**
+
+- Ohne Altersfaktor (alle 1): unterschätzte die Renten deutlich, weil Verwitwung und das Ende der Plafonierung die
+  Rente mit dem Alter heben.
+- Paare über eine Rentenanpassung hinweg: Die Anpassung flösse in den Faktor ein.
+- Feste Kalenderjahre statt der Prüfung an der Minimalrente: Bei einem geraden Basisjahr wäre der Faktor still falsch.
+- Ein oder drei Paare im Basisfall: Ein Paar trägt den Zufall eines Jahres; drei Paare mitteln ältere Muster ein.
+  Wirkung unten.
+
+**Wirkung:** Mit einem Paar läge das Umlageergebnis 2040, 2070 und 2130 um 0,1, 0,1 und 0,2 Prozentpunkte einer
+Jahresausgabe höher und der Fonds um 0,9, 4,8 und 20,8 Punkte; mit drei Paaren der Fonds um 0,1, 0,2 und 0,9 Punkte
+tiefer (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte», Tabelle «Wirkung der Alternativen»; gerechnet von
+`uv run ahv build-docs`).
+
+**Im Modell:** Parameter `ageing_factor_pairs` (Annahme, `set_by: KI (Claude)`), `minimum_pension` (Verlauf ab 2011);
+Tabellen `old_age_pensions_switzerland`, `old_age_pension_sums_switzerland`. Gleichung `@eq-rente-jahrgang` im Kapitel
+«Leistungen». Code: `src/ahv_model/benefits/pension_level.py`, Funktionen `ageing_pairs`, `ageing_factors`,
+`pension_by_cohort` und `pension_levels`.
+
+**Regler:** ja, `ageing_factor_pairs` (1 bis 3 Paare).
+
+**Geprüft:** `tests/test_ageing_pairs.py` (`test_pairs_lie_between_two_adjustments`,
+`test_too_few_pairs_stop_the_model_with_a_message`, `test_the_base_case_would_choose_the_right_pairs_for_the_base_year_2026`,
+`test_every_odd_base_year_takes_the_four_years_before_it`, `test_the_run_stops_without_the_history`,
+`test_a_slider_on_the_minimum_pension_keeps_the_observed_history`); `tests/test_benefits_formulas.py`
+(`test_ageing_factors_average_the_ratios_of_two_pairs_of_years`,
+`test_ageing_factors_use_the_older_age_after_and_the_younger_age_before`).
+
+**Festgelegt von:** der KI (Claude).

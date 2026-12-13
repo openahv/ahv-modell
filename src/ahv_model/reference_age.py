@@ -1,0 +1,220 @@
+r"""Reference age by year, sex and age: the one array that modules A, B and C read.
+
+Method report, chapter «Leistungen», section «Referenzalter je Jahrgang (AHV 21)» (equation
+`@eq-referenzalter`). Decisions C-1.1 and C-1.3. The law fixes the reference age by cohort (year
+of birth; Art. 21 AHVG). The model computes it once, before the modules, for each year :math:`t`,
+sex :math:`s` and age :math:`a` at 31 December, so that every module means the same:
+
+.. math::
+
+    a^{R}_s(t, a) = \text{reference age of the cohort } c = t - a
+
+* The value of a year in the parameters ``reference_age_men`` and ``reference_age_women``
+  applies to the cohort that reaches the reference age of current law in that year, from the
+  year after the base year on (:func:`reference_age_of_cohorts`).
+* In the base year, which is observed, and for everybody who had reached the reference age by
+  then, the reference age of current law applies (``reference_age_base_year``; decision C-1.3).
+* Women of the cohorts up to the transition of AHV 21 have the values the law fixes by cohort
+  (:func:`reference_age_by_cohort`; transitional provisions of the amendment of 17 December 2021,
+  letter a).
+
+The reform sliders of the reference age are only ``reference_age_men`` and
+``reference_age_women``; they act from the year after the base year on and move no base year.
+The parameters of the law of the base year (``reference_age_base_year``, the values by cohort of
+AHV 21) have no slider, and a scenario cannot give them a time path (decision C-1.3). The same
+array under current law (:func:`current_law_reference_ages`) tells module B how far a scenario
+moves the participation rates, which belong to current law.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from ahv_model.demography import WOMEN
+from ahv_model.labour import SEX_NAMES
+from ahv_model.parameters import ResolvedParameters
+
+TRANSITION_COHORTS = (
+    "reference_age_women_cohort_1961",
+    "reference_age_women_cohort_1962",
+    "reference_age_women_cohort_1963",
+)
+"""Reference ages of the cohorts after the last one with the old reference age, in order."""
+
+
+def reference_ages(parameters: ResolvedParameters, n_ages: int) -> np.ndarray:
+    r"""Reference age of the cohort at each age, :math:`a^{R}_s(t, a)` (module docstring).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters of the scenario.
+    n_ages : int
+        Number of ages of the model, from age 0.
+
+    Returns
+    -------
+    numpy.ndarray
+        Reference age in years, ``[year, sex, age]``.
+    """
+    general = {name: parameters[f"reference_age_{name}"] for name in SEX_NAMES}
+    return _by_cohort(parameters, general, n_ages)
+
+
+def current_law_reference_ages(parameters: ResolvedParameters, n_ages: int) -> np.ndarray:
+    """The same array under current law: every cohort has the reference age of the base year.
+
+    Module B moves the participation rates by the difference to this array, because the rates
+    of the BFS belong to current law.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters of the scenario.
+    n_ages : int
+        Number of ages of the model, from age 0.
+
+    Returns
+    -------
+    numpy.ndarray
+        Reference age in years, ``[year, sex, age]``.
+    """
+    current_law = np.full(len(parameters.years), parameters.at_start("reference_age_base_year"))
+    return _by_cohort(parameters, {name: current_law for name in SEX_NAMES}, n_ages)
+
+
+def _by_cohort(
+    parameters: ResolvedParameters, general: dict[str, np.ndarray], n_ages: int
+) -> np.ndarray:
+    """Reference age by cohort from a general reference age per year and sex."""
+    current_law = parameters.at_start("reference_age_base_year")
+    reference_age = np.empty((len(parameters.years), len(SEX_NAMES), n_ages))
+    for sex, name in enumerate(SEX_NAMES):
+        reference_age[:, sex] = reference_age_of_cohorts(general[name], n_ages, current_law)
+    reference_age[:, WOMEN] = reference_age_by_cohort(
+        parameters.years,
+        reference_age[:, WOMEN],
+        parameters.at_start("ahv21_last_cohort_old_reference_age"),
+        parameters.at_start("reference_age_women_cohort_1960"),
+        np.array([parameters.at_start(name) for name in TRANSITION_COHORTS]),
+    )
+    return reference_age
+
+
+def reference_age_of_the_year(reference_age: np.ndarray, current_law: float) -> np.ndarray:
+    """Reference age of the cohort reaching the age of current law in each year.
+
+    This is the value a year stands for in the parameters (the cohort that turns 65 then); for
+    women of the transition cohorts it is the value of their cohort.
+
+    Parameters
+    ----------
+    reference_age : numpy.ndarray
+        :math:`a^{R}_s(t, a)` in years, ``[year, sex, age]``.
+    current_law : float
+        Reference age of current law in years.
+
+    Returns
+    -------
+    numpy.ndarray
+        Reference age in years, ``[year, sex]``.
+    """
+    return reference_age[:, :, int(current_law)]
+
+
+def reference_age_of_cohorts(
+    reference_age: np.ndarray, n_ages: int, current_law_age: float
+) -> np.ndarray:
+    r"""Reference age of the cohort aged :math:`a` at the end of year :math:`t`, without AHV 21.
+
+    The parameter names a reference age per year. It applies to the cohort that reaches the
+    reference age of current law :math:`a^{R}_0` in that year, from the year after the base
+    year :math:`t_0` on. Who reached it up to the base year keeps it, and in the base year
+    itself, which is observed, everybody has the reference age of current law (decisions C-1.1
+    and C-1.3):
+
+    .. math::
+
+        a^{R}(t, a) =
+        \begin{cases}
+            a^{R}\bigl(t - a + \lfloor a^{R}_0 \rfloor\bigr)
+                & t > t_0 \text{ and } t - a + \lfloor a^{R}_0 \rfloor > t_0 \\
+            a^{R}_0 & \text{otherwise}
+        \end{cases}
+
+    So another reference age, whether in every year or from some year on, moves the cohorts that
+    follow. It changes neither the base year nor the pensions of those who had reached the
+    reference age by then.
+
+    Parameters
+    ----------
+    reference_age : numpy.ndarray
+        Reference age per year in years, ``[year]``; the first entry is the base year.
+    n_ages : int
+        Number of ages of the model, from age 0.
+    current_law_age : float
+        :math:`a^{R}_0`, the reference age of current law in years, to which the statistics of
+        the base year belong.
+
+    Returns
+    -------
+    numpy.ndarray
+        Reference age in years, ``[year, age]``; cohorts that reach the age after the last
+        model year take its value.
+    """
+    n_years = len(reference_age)
+    reached = np.arange(n_years)[:, None] - np.arange(n_ages)[None, :] + int(current_law_age)
+    by_cohort = reference_age[np.clip(reached, 0, n_years - 1)].astype(float)
+    by_cohort[reached <= 0] = current_law_age
+    by_cohort[0] = current_law_age
+    return by_cohort
+
+
+def reference_age_by_cohort(
+    years: np.ndarray,
+    general: np.ndarray,
+    last_old_cohort: float,
+    old_age: float,
+    step_ages: np.ndarray,
+) -> np.ndarray:
+    r"""Reference age :math:`a^{R}_w(c)` of the women aged :math:`a` at the end of year :math:`t`.
+
+    The law fixes the reference age of women by cohort :math:`c = t - a`: the old age up to the
+    last cohort before the transition, then one step per cohort, then the general reference age
+    of the cohort (equation `@eq-referenzalter`; decision C-1.1):
+
+    .. math::
+
+        a^{R}_w(c) =
+        \begin{cases}
+            a^{R}_{\text{old}} & c \le c_0 \\
+            a^{R}_{k} & c = c_0 + k,\ k = 1, \dots, K \\
+            a^{R}(t, a) & c > c_0 + K
+        \end{cases}
+
+    Parameters
+    ----------
+    years : numpy.ndarray
+        The model years.
+    general : numpy.ndarray
+        :math:`a^{R}(t, a)`, reference age of each cohort without the transition, in years,
+        ``[year, age]`` (:func:`reference_age_of_cohorts`).
+    last_old_cohort : float
+        :math:`c_0`, the last year of birth with the old reference age.
+    old_age : float
+        :math:`a^{R}_{\text{old}}`, in years.
+    step_ages : numpy.ndarray
+        :math:`a^{R}_1, \dots, a^{R}_K` of the cohorts :math:`c_0 + 1, \dots`, in years.
+
+    Returns
+    -------
+    numpy.ndarray
+        Reference age in years, ``[year, age]``.
+    """
+    cohort = years[:, None] - np.arange(general.shape[1])[None, :]
+    step = (cohort - last_old_cohort).astype(int)
+    by_cohort = general.astype(float)
+    by_cohort[step <= 0] = old_age
+    for position, age in enumerate(step_ages):
+        by_cohort[step == position + 1] = age
+    return by_cohort

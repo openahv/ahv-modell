@@ -81,6 +81,1609 @@ parameters:
       Gesetzlicher Satz, gleich hoch wie jener der Arbeitnehmenden. Erhöhung auf den 1.1.2020 durch die STAF.
 
   # ============================================================================================
+  # Renten (Gesetz und Verordnung)
+  # ============================================================================================
+
+  minimum_pension:
+    label: Minimalrente (Mindestbetrag der vollen Altersrente)
+    description: >-
+      Mindestbetrag der vollen Altersrente pro Monat (Art. 34 Abs. 5 AHVG). Von ihm hängen alle Renten ab: Die
+      Maximalrente ist das Doppelte, Teilrenten sind Bruchteile. Der Bundesrat passt ihn in der Regel alle
+      zwei Jahre an den Mischindex an.
+    unit: Franken pro Monat (laufende Preise)
+    kind: official
+    path: {2011: 1160, 2012: 1160, 2013: 1170, 2014: 1170, 2015: 1175, 2018: 1175, 2019: 1185, 2020: 1185,
+           2021: 1195, 2022: 1195, 2023: 1225, 2024: 1225, 2025: 1260, 2026: 1260, 2027: 1280}
+    scenarios: {}
+    slider: {min: 1100.0, max: 2000.0, step: 5.0}
+    sources:
+      - {id: bsv_svs_2026_ahv_renten_entwicklung, at: "Blatt «AHV_AVS_5.1», Zellen BN4 bis BQ4 (2011 bis 2014: 1160, 1160, 1170 und 1170 Franken)"}
+      - {id: rentenanpassung_2015, at: "Art. 3 (1175 Franken ab 1.1.2015)"}
+      - {id: rentenanpassung_2019, at: "Art. 3 (1185 Franken ab 1.1.2019)"}
+      - {id: rentenanpassung_2020, at: "Art. 3 (1185 Franken, unverändert ab 1.1.2020)"}
+      - {id: ahvg_2020, at: "Art. 34 Abs. 5, S. 26 (1185 Franken, unverändert 2020)"}
+      - {id: rentenanpassung_2021, at: "Art. 3 (1195 Franken ab 1.1.2021)"}
+      - {id: rentenanpassung_2023, at: "Art. 3 (1225 Franken ab 1.1.2023)"}
+      - {id: rentenanpassung_2025, at: "Art. 3 (1260 Franken ab 1.1.2025)"}
+      - {id: ahvg_2026, at: "Art. 34 Abs. 5, S. 27 (1260 Franken, geltende Fassung)"}
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Block «Alle Szenarien», Zeile «Minimalrente in CHF, laufende Preise», Spalte «2027» (1280)"}
+      - {id: rentenanpassung_2027, at: "Art. 3 (1280 Franken ab 1.1.2027, beschlossen am 2.10.2026)"}
+    rationale: >-
+      Gesetzliche Beträge 2015 bis 2027; 2011 bis 2014 aus der AHV-Statistik, damit das Modell die Jahrespaare der
+      Altersfaktoren auch in der Rückrechnung ab 2015 an der Minimalrente prüfen kann (Entscheid C-3.8). Den
+      Betrag für 2027 hat der Bundesrat am 2.10.2026 beschlossen, nach
+      dem Stichtag vom 2.7.2026; das BSV hatte in seinen Finanzperspektiven schon mit 1280 Franken gerechnet.
+      Ab 2028 rechnet das Modell die Anpassung selbst (Mischindex); der Pfad endet darum 2027.
+
+  pension_index:
+    label: Rentenindex
+    description: >-
+      Stand des Rentenindexes, dem der Mindestbetrag der Altersrente entspricht (Art. 34 Abs. 5 AHVG). Er ist
+      das Mittel aus einem Lohn- und einem Preisindex und bestimmt, um wie viel die Renten steigen.
+    unit: Punkte
+    kind: official
+    path: {2015: 213.6, 2018: 213.6, 2019: 215.5, 2020: 215.5, 2021: 217.3, 2022: 217.3, 2023: 222.7,
+           2024: 222.7, 2025: 229.1, 2026: 229.1, 2027: 232.7}
+    scenarios: {}
+    slider: {min: 200.0, max: 300.0, step: 0.1}
+    sources:
+      - {id: rentenanpassung_2015, at: "Art. 4 (213,6 Punkte ab 1.1.2015)"}
+      - {id: rentenanpassung_2019, at: "Art. 4 (215,5 Punkte ab 1.1.2019)"}
+      - {id: rentenanpassung_2020, at: "Art. 4 (215,5 Punkte, unverändert ab 1.1.2020)"}
+      - {id: ahvg_2020, at: "Art. 34 Abs. 5, S. 26 (215,5 Punkte, unverändert 2020)"}
+      - {id: rentenanpassung_2021, at: "Art. 4 (217,3 Punkte ab 1.1.2021)"}
+      - {id: rentenanpassung_2023, at: "Art. 4 (222,7 Punkte ab 1.1.2023)"}
+      - {id: rentenanpassung_2025, at: "Art. 4 (229,1 Punkte ab 1.1.2025)"}
+      - {id: ahvg_2026, at: "Art. 34 Abs. 5, S. 27 (229,1 Punkte, geltende Fassung)"}
+      - {id: rentenanpassung_2027, at: "Art. 4 (232,7 Punkte ab 1.1.2027)"}
+    rationale: >-
+      Gesetzliche Indexstände 2015 bis 2027. Ab 2028 rechnet das Modell den Index selbst; der Pfad endet 2027.
+
+  maximum_pension_factor:
+    label: Maximalrente als Vielfaches der Minimalrente
+    description: >-
+      Der Höchstbetrag der Altersrente ist das Doppelte des Mindestbetrags (Art. 34 Abs. 3 AHVG). Bei 1260
+      Franken Minimalrente beträgt die Maximalrente 2520 Franken pro Monat. Im Modell begrenzt der Wert die
+      Neurente nach 2040 und die Rente jedes Jahrgangs (Entscheid C-3.7) und ergibt den Plafond der
+      Ehepaare. Liegt eine Durchschnittsrente über der Maximalrente, bricht der Lauf mit einer Meldung ab.
+    unit: Vielfaches der Minimalrente
+    kind: official
+    value: 2.0
+    scenarios: {}
+    slider: {min: 1.75, max: 3.0, step: 0.05}
+    sources:
+      - {id: ahvg_2026, at: "Art. 34 Abs. 3, S. 27 (Höchstbetrag = doppelter Mindestbetrag)"}
+    rationale: Gesetzliche Regel, in allen Fassungen 2015 bis 2026 gleich.
+
+  couple_pension_cap_factor:
+    label: Plafonierung der Ehepaarrenten
+    description: >-
+      Die Summe der beiden Altersrenten eines Ehepaares beträgt höchstens 150 Prozent des Höchstbetrags der
+      Altersrente (Art. 35 Abs. 1 AHVG). Liegt die Summe darüber, werden beide Renten gekürzt. Das gilt auch,
+      wenn ein Ehegatte eine Altersrente und der andere eine Rente der Invalidenversicherung bezieht. Im Modell
+      ändert der Wert nur den ausgewiesenen Plafond, nicht die Ausgaben: Die Plafonierung steckt in den
+      Durchschnittsrenten der Statistik.
+    unit: Vielfaches der Maximalrente
+    kind: official
+    value: 1.5
+    scenarios: {}
+    slider: {min: 1.0, max: 2.0, step: 0.05}
+    sources:
+      - {id: ahvg_2026, at: "Art. 35 Abs. 1, S. 29 (150 Prozent des Höchstbetrages der Altersrente)"}
+    rationale: Gesetzliche Regel, in allen Fassungen 2015 bis 2026 gleich.
+
+  pension_index_wage_weight:
+    label: Gewicht der Löhne im Mischindex
+    description: >-
+      Der Rentenindex ist das arithmetische Mittel aus dem Lohnindex des Bundesamtes für Statistik und dem
+      Landesindex der Konsumentenpreise (Art. 33ter Abs. 2 AHVG). Das Gewicht der Löhne ist damit die Hälfte,
+      jenes der Preise die andere Hälfte. Ein höheres Gewicht der Löhne lässt die Renten schneller steigen.
+    unit: Anteil (0,5 = die Hälfte)
+    kind: official
+    value: 0.5
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 0.05}
+    sources:
+      - {id: ahvg_2026, at: "Art. 33ter Abs. 2, S. 26 (arithmetisches Mittel aus Lohnindex und Landesindex der Konsumentenpreise)"}
+    rationale: Gesetzliche Regel des Mischindexes.
+
+  pension_adjustment_interval_years:
+    label: Abstand der Rentenanpassungen
+    description: >-
+      Der Bundesrat passt die ordentlichen Renten in der Regel alle zwei Jahre auf Beginn des Kalenderjahres
+      an die Lohn- und Preisentwicklung an (Art. 33ter Abs. 1 AHVG).
+    unit: Jahre
+    kind: official
+    value: 2.0
+    scenarios: {}
+    slider: {min: 1.0, max: 5.0, step: 1.0}
+    sources:
+      - {id: ahvg_2026, at: "Art. 33ter Abs. 1, S. 26 (in der Regel alle zwei Jahre)"}
+    rationale: >-
+      Gesetzliche Regel. Das BSV rechnet in den Finanzperspektiven ebenfalls mit einer Anpassung alle zwei
+      Jahre (zuletzt auf 2025 und 2027).
+
+  pension_adjustment_inflation_threshold:
+    label: Teuerungsschwelle für eine frühere Rentenanpassung
+    description: >-
+      Steigt der Landesindex der Konsumentenpreise innerhalb eines Jahres um mehr als diesen Wert, passt der
+      Bundesrat die Renten früher an (Art. 33ter Abs. 4 AHVG).
+    unit: Anteil pro Jahr (0,04 = 4 %)
+    kind: official
+    value: 0.04
+    scenarios: {}
+    slider: {min: 0.0, max: 0.1, step: 0.005}
+    sources:
+      - {id: ahvg_2026, at: "Art. 33ter Abs. 4, S. 26 (Anstieg des Landesindexes um mehr als 4 Prozent innerhalb eines Jahres)"}
+    rationale: Gesetzliche Regel.
+
+  pension_index_base_price_index:
+    label: Preisindex bei 100 Punkten des Rentenindexes
+    description: >-
+      Stand des Landesindexes der Konsumentenpreise (September 1977 = 100), der 100 Punkten des Rentenindexes
+      entspricht (Art. 51ter Abs. 1bis Bst. a AHVV). Der Wert belegt die Basis des Rentenindexes. Das Modell
+      braucht ihn nicht: Es rechnet ab den Teilständen der letzten Verordnung.
+    unit: Indexpunkte (September 1977 = 100)
+    kind: official
+    value: 104.1
+    scenarios: {}
+    slider: {min: 100.0, max: 110.0, step: 0.1}
+    sources:
+      - {id: ahvv_2026, at: "Art. 51ter Abs. 1bis Bst. a, S. 35 (104,1 Punkte, Sept. 1977 = 100)"}
+    rationale: Festwert der Verordnung. Der Regler dient nur der Vollständigkeit.
+
+  pension_index_base_wage_index:
+    label: Lohnindex bei 100 Punkten des Rentenindexes
+    description: >-
+      Stand des Nominallohnindexes (Juni 1939 = 100), der 100 Punkten des Rentenindexes entspricht (Art. 51ter
+      Abs. 1bis Bst. b AHVV). Der Wert belegt die Basis des Rentenindexes. Das Modell braucht ihn nicht: Es
+      rechnet ab den Teilständen der letzten Verordnung.
+    unit: Indexpunkte (Juni 1939 = 100)
+    kind: official
+    value: 1004.0
+    scenarios: {}
+    slider: {min: 900.0, max: 1100.0, step: 1.0}
+    sources:
+      - {id: ahvv_2026, at: "Art. 51ter Abs. 1bis Bst. b, S. 35 (1004 Punkte, Juni 1939 = 100)"}
+    rationale: Festwert der Verordnung. Der Regler dient nur der Vollständigkeit.
+
+  thirteenth_pension_twelfths:
+    label: 13. Altersrente (Zwölftel der Jahresrente)
+    description: >-
+      Wer im Dezember Anspruch auf eine Altersrente hat, erhält seit 2026 eine 13. Altersrente. Sie entspricht
+      einem Zwölftel der im Kalenderjahr bezogenen Altersrente (Art. 34ter AHVG). Der Wert 1 heisst: ein
+      Zwölftel; 0 heisst: keine 13. Altersrente.
+    unit: Zwölftel der im Kalenderjahr bezogenen Altersrente
+    kind: official
+    path: {2025: 0.0, 2026: 1.0}
+    scenarios: {}
+    slider: {min: 0.0, max: 2.0, step: 0.25}
+    sources:
+      - {id: ahvg_2026, at: "Art. 34ter Abs. 2, S. 28 (ein Zwölftel der im Kalenderjahr bezogenen Altersrente; in Kraft seit 1.1.2026)"}
+      - {id: as_2025_704, at: "S. 1, Art. 34ter Abs. 1 bis 3; S. 3, Inkraftsetzung auf den 1.1.2026"}
+    rationale: >-
+      Gesetzliche Regel, eingeführt mit der Änderung vom 21.3.2025. Bis 2025 gab es keine 13. Altersrente.
+      Nur Altersrenten sind betroffen, keine Hinterlassenenrenten.
+
+  # ============================================================================================
+  # Referenzalter (Gesetz)
+  # ============================================================================================
+
+  reference_age_men:
+    label: Referenzalter der Männer
+    description: >-
+      Alter, ab dem Männer die Altersrente ohne Kürzung und ohne Zuschlag beziehen können (Art. 21 Abs. 1 AHVG;
+      bis 2023 «Rentenalter»).
+    unit: Jahre
+    kind: official
+    value: 65.0
+    scenarios: {}
+    slider: {min: 60.0, max: 70.0, step: 0.25}
+    sources:
+      - {id: ahvg_2015, at: "Art. 21 Abs. 1 Bst. a, S. 15 (Männer: vollendetes 65. Altersjahr)"}
+      - {id: ahvg_2026, at: "Art. 21 Abs. 1, S. 15 (Referenzalter 65)"}
+    rationale: Gesetzlicher Wert, seit 2015 unverändert.
+
+  reference_age_women:
+    label: Referenzalter der Frauen (ab Jahrgang 1964)
+    description: >-
+      Alter, ab dem Frauen mit Jahrgang 1964 und jünger die Altersrente ohne Kürzung und ohne Zuschlag beziehen
+      können (Art. 21 Abs. 1 AHVG). Für ältere Jahrgänge gelten die Werte der Übergangsbestimmungen zur AHV 21.
+    unit: Jahre
+    kind: official
+    value: 65.0
+    scenarios: {}
+    slider: {min: 60.0, max: 70.0, step: 0.25}
+    sources:
+      - {id: ahvg_2026, at: "Art. 21 Abs. 1, S. 15; Übergangsbestimmungen zur Änderung vom 17. Dezember 2021 (AHV 21), Bst. a Bst. e, S. 84 (65 ab Jahrgang 1964)"}
+      - {id: as_2023_92, at: "S. 2, Art. 21 Abs. 1; S. 8, Ziff. III, Übergangsbestimmungen Bst. a"}
+    rationale: >-
+      Gesetzlicher Wert der Reform AHV 21, in Kraft seit 1.1.2024. Das Gesetz legt das Referenzalter je
+      Jahrgang fest; welches Kalenderjahr daraus folgt, rechnet `src/ahv_model/reference_age.py` vor den Modulen
+      (Entscheid C-1.1).
+
+  reference_age_base_year:
+    label: Referenzalter des geltenden Rechts im Basisjahr
+    description: >-
+      Referenzalter, unter dem die AHV-Statistik des Basisjahres 2025 entstanden ist: 65 Jahre für die Männer
+      und für die Frauen ab Jahrgang 1964 (für die älteren Frauen gelten die Werte je Jahrgang). Die Module A,
+      B und C lesen dasselbe Referenzalter je Jahrgang. Sie rechnen das Basisjahr und alle, die das Referenzalter
+      bis dahin erreicht haben, mit diesem Wert, auch wenn «Referenzalter der Männer» oder «Referenzalter der
+      Frauen» anders gesetzt sind. Der Wert beschreibt das Basisjahr, keine Reform: Ein anderer Wert (etwa 65,25)
+      änderte im Basisjahr die Restlebenserwartung der Männer (Modul A) und die Erwerbstätigen im Rentenalter
+      (Modul B), in Modul C aber nur den Rentenzuschlag 2025, um 0,1 Mio. Franken. Darum hat der Parameter keinen
+      Regler, und eine Szenariodatei kann ihn nicht ändern (Entscheid C-1.3). In Modul B ist es zugleich das Recht, zu dem die Erwerbsquoten des BFS
+      gehören.
+    unit: Jahre
+    kind: official
+    value: 65.0
+    scenarios: {}
+    sources:
+      - {id: ahvg_2026, at: "Art. 21 Abs. 1, S. 15 (Referenzalter 65)"}
+      - {id: as_2023_92, at: "S. 2, Art. 21 Abs. 1"}
+    rationale: >-
+      Gesetzlicher Wert im Jahr 2025. Ein eigener Parameter, damit das beobachtete Basisjahr nicht an den
+      Reglern für das Referenzalter hängt und damit Modul B weiss, zu welchem Recht die Tabellen des BFS
+      gehören (Entscheid C-1.3).
+
+  reference_age_women_cohort_1960:
+    label: Referenzalter der Frauen bis Jahrgang 1960
+    description: >-
+      Frauen mit Jahrgang 1960 und älter erreichen das Referenzalter mit 64 Jahren (bis 2023 «Rentenalter» der
+      Frauen; Übergangsbestimmungen zur AHV 21). Der Wert beschreibt das Recht, unter dem die AHV-Statistik
+      2025 entstanden ist; ein anderer Wert (etwa 64,25) änderte im Basisjahr nur die Restlebenserwartung der
+      Frauen in Modul A, die 2025 ab diesem Referenzalter gemessen wird; die Renten und die Ausgaben 2025
+      änderten sich nicht. Die Module A, B und C lesen den Wert in demselben Referenzalter je Jahrgang.
+    unit: Jahre
+    kind: official
+    value: 64.0
+    scenarios: {}
+    sources:
+      - {id: ahvg_2015, at: "Art. 21 Abs. 1 Bst. b, S. 15 (Frauen: vollendetes 64. Altersjahr)"}
+      - {id: ahvg_2026, at: "Übergangsbestimmungen zur Änderung vom 17. Dezember 2021 (AHV 21), Bst. a Bst. a, S. 84 (64 Jahre bis und mit Jahrgang 1960)"}
+    rationale: >-
+      Gesetzlicher Wert. Bis 2023 war 64 das Rentenalter aller Frauen; die Übergangsbestimmungen zur AHV 21
+      halten es für die Jahrgänge bis 1960 fest.
+
+  reference_age_women_cohort_1961:
+    label: Referenzalter der Frauen mit Jahrgang 1961
+    description: >-
+      Frauen mit Jahrgang 1961 erreichen das Referenzalter mit 64 Jahren und drei Monaten (Übergangsbestimmungen
+      zur AHV 21). 64,25 Jahre sind 64 Jahre und drei Monate. Der Wert beschreibt das Recht des Basisjahres; ein
+      anderer Wert (etwa 64) änderte im Basisjahr nur die Erwerbstätigen im Rentenalter und deren Freibetrag in
+      Modul B, der nach dem Referenzalter 2025 mit dem Referenzalter ihres Jahrgangs gerechnet wird; die Renten und
+      die Ausgaben 2025 änderten sich nicht. Die Module A, B und C lesen den Wert in demselben Referenzalter je
+      Jahrgang.
+    unit: Jahre
+    kind: official
+    value: 64.25
+    scenarios: {}
+    sources:
+      - {id: ahvg_2026, at: "Übergangsbestimmungen zur Änderung vom 17. Dezember 2021 (AHV 21), Bst. a Bst. b, S. 84 (64 Jahre und drei Monate für Jahrgang 1961)"}
+    rationale: Gesetzlicher Wert der schrittweisen Erhöhung; umgerechnet von Monaten in Jahre (3 Monate = 0,25).
+
+  reference_age_women_cohort_1962:
+    label: Referenzalter der Frauen mit Jahrgang 1962
+    description: >-
+      Frauen mit Jahrgang 1962 erreichen das Referenzalter mit 64 Jahren und sechs Monaten (Übergangsbestimmungen
+      zur AHV 21). Der Wert verschiebt das Basisjahr nicht, wohl aber die Jahre ab 2026 (Renten und Rentenzuschlag in
+      Modul C, Freibetrag in Modul B, Restlebenserwartung in Modul A). Die Erwerbsquoten von Modul B verschiebt er
+      nicht: Das geltende Recht, zu dem sie gehören, ist mit demselben Wert gebaut. Die Module A, B und C lesen den
+      Wert in demselben Referenzalter je Jahrgang.
+    unit: Jahre
+    kind: official
+    value: 64.5
+    scenarios: {}
+    sources:
+      - {id: ahvg_2026, at: "Übergangsbestimmungen zur Änderung vom 17. Dezember 2021 (AHV 21), Bst. a Bst. c, S. 84 (64 Jahre und sechs Monate für Jahrgang 1962)"}
+    rationale: Gesetzlicher Wert der schrittweisen Erhöhung; umgerechnet von Monaten in Jahre (6 Monate = 0,5).
+
+  reference_age_women_cohort_1963:
+    label: Referenzalter der Frauen mit Jahrgang 1963
+    description: >-
+      Frauen mit Jahrgang 1963 erreichen das Referenzalter mit 64 Jahren und neun Monaten (Übergangsbestimmungen
+      zur AHV 21). Der Wert beschreibt das Recht des Basisjahres; ein anderer Wert (65 oder 64,5) änderte im
+      Basisjahr nur den Rentenzuschlag der Übergangsgeneration 2025 in Modul C, um rund 3 Prozent oder 0,15 Mio.
+      Franken. Die Module A, B und C lesen den Wert in demselben Referenzalter je Jahrgang.
+    unit: Jahre
+    kind: official
+    value: 64.75
+    scenarios: {}
+    sources:
+      - {id: ahvg_2026, at: "Übergangsbestimmungen zur Änderung vom 17. Dezember 2021 (AHV 21), Bst. a Bst. d, S. 84 (64 Jahre und neun Monate für Jahrgang 1963)"}
+    rationale: Gesetzlicher Wert der schrittweisen Erhöhung; umgerechnet von Monaten in Jahre (9 Monate = 0,75).
+
+  # ============================================================================================
+  # Modul C: Rentenanpassung nach 2027 (Entscheide C-4.1 bis C-4.5)
+  # ============================================================================================
+
+  pension_index_wage_component:
+    label: Rentenindex, Teilstand der Löhne
+    description: >-
+      Punkte des Rentenindexes für die Lohnentwicklung. Der Rentenindex ist das Mittel aus diesem Teilstand und
+      jenem der Preise (Art. 33ter Abs. 2 AHVG). Vom letzten Wert aus schreibt das Modell den Teilstand mit dem
+      Lohnindex fort.
+    unit: Punkte
+    kind: official
+    path: {2025: 254.5, 2026: 254.5, 2027: 261.0}
+    scenarios: {}
+    slider: {min: 200.0, max: 300.0, step: 0.1}
+    sources:
+      - {id: rentenanpassung_2025, at: "Art. 4 Bst. b (254,5 Punkte für die Lohnentwicklung, Nominallohnindex 2555 Punkte)"}
+      - {id: rentenanpassung_2027, at: "Art. 4 Bst. b (261,0 Punkte für die Lohnentwicklung, Nominallohnindex 2620 Punkte)"}
+    rationale: >-
+      Stände der Verordnungen. 2620 Punkte entsprechen dem Jahresindex 2025 des BFS (2602) mal geschätzte
+      0,7 Prozent: Der Bundesrat nimmt den Stand des Vorjahres (Entscheid C-4.4). Die nächste Anpassung
+      misst ab diesem Stand (Parameter «Rentenindex, Stand des Lohnindexes der Verordnung»; Entscheid C-4.3).
+
+  pension_index_price_component:
+    label: Rentenindex, Teilstand der Preise
+    description: >-
+      Punkte des Rentenindexes für die Preisentwicklung. Vom letzten Wert aus schreibt das Modell den Teilstand
+      mit dem Preisindex fort.
+    unit: Punkte
+    kind: official
+    path: {2025: 203.7, 2026: 203.7, 2027: 204.4}
+    scenarios: {}
+    slider: {min: 150.0, max: 300.0, step: 0.1}
+    sources:
+      - {id: rentenanpassung_2025, at: "Art. 4 Bst. a (203,7 Punkte für die Preisentwicklung, Landesindex 212,1 Punkte)"}
+      - {id: rentenanpassung_2027, at: "Art. 4 Bst. a (204,4 Punkte für die Preisentwicklung, Landesindex 212,8 Punkte)"}
+    rationale: Stände der Verordnungen; das Mittel beider Teilstände ergibt 229,1 und 232,7 Punkte.
+
+  pension_index_lag_years:
+    label: Verzögerung des Rentenindexes
+    description: >-
+      Der Rentenindex auf den 1. Januar eines Jahres stützt sich auf Lohn- und Preisindex so viele Jahre davor.
+      Mit 1 nimmt die Anpassung auf den 1.1.2029 die Stände von 2028. Mit 0 stiegen die Renten früher.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Folgt aus den Verordnungen zur Rentenanpassung (Stände des Vorjahres) und trifft die Minimalrente des BSV
+      2029. Wirkung ohne Verzögerung: Tabelle der Alternativen der Ausgaben im Kapitel «Unklarheiten und
+      Streitpunkte».
+    value: 1
+    scenarios: {}
+    slider: {min: 0, max: 2, step: 1}
+    sources:
+      - {id: entscheid_c_4_4, at: "Entscheid C-4.4"}
+      - {id: rentenanpassung_2027, at: "Art. 4 (Indexstände 212,8 und 2620 Punkte)"}
+      - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zeilen 2024 und 2025, Nominallohnindex Total (2555 und 2602 Punkte, Basis 1939 = 100)"}
+    rationale: >-
+      Steht nicht im Gesetz. Der Lohnstand der Verordnung 2025 (2555) ist der Jahresindex 2024 des BFS, jener
+      der Verordnung 2027 (2620) der Index 2025 mal geschätzte 0,7 Prozent. Mit einem Jahr Verzögerung ergibt
+      sich die Minimalrente des BSV für 2029 (1305 Franken, auf 5 Franken gerundet; Test); für 2040 ergeben sich
+      1495 statt der 1490 Franken des BSV, weil der ungerundete Betrag knapp über der Rundungsgrenze liegt und die
+      Annahmen des BSV nur auf ein Zehntelprozent bekannt sind (Entscheid C-4.5). Ohne Verzögerung: Kapitel
+      «Leistungen», Mischindex.
+
+  pension_index_wage_level:
+    label: Rentenindex, Stand des Lohnindexes der Verordnung
+    description: >-
+      Stand des Nominallohnindexes (Juni 1939 = 100), auf den sich der Teilstand der Löhne der Verordnung stützt
+      (Art. 4). Die nächste Anpassung misst die Lohnentwicklung ab diesem Stand: Der Rentenindex ist ein
+      Verhältnis von Indexständen (Art. 33ter Abs. 2 AHVG, Art. 51ter Abs. 1bis AHVV). Schätzt die Verordnung
+      den Stand zu tief oder zu hoch, holt die nächste Anpassung den Unterschied nach.
+    unit: Punkte (Juni 1939 = 100)
+    kind: official
+    path: {2025: 2555.0, 2026: 2555.0, 2027: 2620.0}
+    scenarios: {}
+    slider: {min: 1000.0, max: 5000.0, step: 1.0}
+    sources:
+      - {id: rentenanpassung_2025, at: "Art. 4 Bst. b (Nominallohnindex 2555 Punkte, Juni 1939 = 100)"}
+      - {id: rentenanpassung_2027, at: "Art. 4 Bst. b (Nominallohnindex 2620 Punkte, Juni 1939 = 100)"}
+    rationale: >-
+      Stände der Verordnungen. 2620 Punkte liegen über dem Jahresindex 2025 des BFS (2602): Die Verordnung
+      schätzt den Stand von 2026 mit 0,7 Prozent Wachstum.
+
+  pension_index_price_level:
+    label: Rentenindex, Stand des Preisindexes der Verordnung
+    description: >-
+      Stand des Landesindexes der Konsumentenpreise, auf den sich der Teilstand der Preise der Verordnung stützt
+      (Art. 4), auf der Indexbasis, die die Verordnung nennt (seit 2019 September 1977 = 100). Die nächste
+      Anpassung misst die Teuerung ab diesem Stand, wie beim Stand des Lohnindexes der Verordnung.
+    unit: Punkte (Basis der Verordnung)
+    kind: official
+    path: {2025: 212.1, 2026: 212.1, 2027: 212.8}
+    scenarios: {}
+    slider: {min: 50.0, max: 400.0, step: 0.1}
+    sources:
+      - {id: rentenanpassung_2025, at: "Art. 4 Bst. a (Landesindex 212,1 Punkte, September 1977 = 100)"}
+      - {id: rentenanpassung_2027, at: "Art. 4 Bst. a (Landesindex 212,8 Punkte, September 1977 = 100)"}
+    rationale: >-
+      Stände der Verordnungen. 212,8 Punkte liegen über dem Jahresmittel 2025 des BFS (211,6): Die Verordnung
+      schätzt die Teuerung 2026.
+
+  wage_index_level_start:
+    label: Lohnindex des Basisjahres
+    description: >-
+      Jahresindex der Nominallöhne des BFS im Basisjahr (Juni 1939 = 100). Mit ihm rechnet das Modell den Stand
+      des Lohnindexes der letzten Verordnung in seinen eigenen Lohnindex um (Basisjahr = 1): Bezug des
+      Rentenindexes = Stand der Verordnung / Stand des Basisjahres.
+    unit: Punkte (Juni 1939 = 100)
+    kind: official
+    horizon: 2025
+    value: 2602.0
+    scenarios: {}
+    slider: {min: 1000.0, max: 5000.0, step: 1.0}
+    sources:
+      - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zelle B29 (Nominallohnindex Total, 2025: 2602)"}
+    rationale: Beobachteter Wert des Basisjahres; dieselbe Reihe, auf die sich der Rentenindex stützt.
+
+  price_index_level_start:
+    label: Preisindex des Basisjahres
+    description: >-
+      Jahresmittel des Landesindexes der Konsumentenpreise im Basisjahr, auf der Indexbasis der letzten
+      Verordnung (September 1977 = 100). Mit ihm rechnet das Modell den Stand des Preisindexes der letzten
+      Verordnung in seinen eigenen Preisindex um (Basisjahr = 1), wie beim Lohnindex des Basisjahres.
+    unit: Punkte (Basis der Verordnung)
+    kind: official
+    horizon: 2025
+    value: 211.6
+    scenarios: {}
+    slider: {min: 50.0, max: 400.0, step: 0.1}
+    sources:
+      - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zelle E116 (Jahresdurchschnitt 2025, September 1977 = 100: 211,6)"}
+    rationale: Beobachteter Wert des Basisjahres auf der Indexbasis der Verordnung 2027.
+
+  minimum_pension_rounding:
+    label: Rundung der Minimalrente
+    description: >-
+      Die Minimalrente wird auf ein Vielfaches dieses Betrags gerundet. Mit 5 Franken ergibt 1307,17 Franken
+      1305 Franken.
+    unit: Franken
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Praxis des Bundesrates bei jeder Rentenanpassung seit 2015; eine andere Rundung ändert die Minimalrente nur um
+      wenige Franken.
+    value: 5.0
+    scenarios: {}
+    slider: {min: 0.05, max: 10.0, step: 0.05}
+    sources:
+      - {id: entscheid_c_4_5, at: "Entscheid C-4.5"}
+      - {id: rentenanpassung_2015, at: "Art. 3 (1175 Franken)"}
+      - {id: rentenanpassung_2019, at: "Art. 3 (1185 Franken)"}
+      - {id: rentenanpassung_2021, at: "Art. 3 (1195 Franken)"}
+      - {id: rentenanpassung_2023, at: "Art. 3 (1225 Franken)"}
+      - {id: rentenanpassung_2025, at: "Art. 3 (1260 Franken)"}
+      - {id: rentenanpassung_2027, at: "Art. 3 (1280 Franken)"}
+    rationale: >-
+      Praxis des Bundesrates, keine Gesetzesstelle (Art. 33ter Abs. 5 AHVG erlaubt, den Rentenindex zu runden).
+      Ohne Rundung läge die Minimalrente bis 0,2 Prozent neben den Annahmen des BSV.
+
+  # ============================================================================================
+  # Modul C: Bezug der Altersrente, AHV 21 (Gesetz)
+  # ============================================================================================
+
+  ahv21_last_cohort_old_reference_age:
+    label: Letzter Jahrgang der Frauen mit Referenzalter 64
+    description: >-
+      Frauen bis und mit diesem Jahrgang erreichen das Referenzalter mit 64 Jahren. Für die drei folgenden
+      Jahrgänge steigt es um je drei Monate, danach gilt 65 Jahre (Reform AHV 21). Der Wert beschreibt das
+      Recht, unter dem die AHV-Statistik 2025 entstanden ist; ein anderer Wert (1961 oder 1962) änderte im
+      Basisjahr die Erwerbstätigen im Rentenalter und deren Freibetrag in Modul B und in Modul C den Rentenzuschlag
+      2025 um Bruchteile einer Million Franken (über die Referenzalter der Jahrgänge; welche Jahrgänge ihn erhalten,
+      hängt nicht daran, Entscheid C-5.4). Die Module A, B und C lesen ihn in demselben Referenzalter
+      je Jahrgang.
+    unit: Jahrgang
+    kind: official
+    value: 1960
+    scenarios: {}
+    sources:
+      - {id: ahvg_2026, at: "Übergangsbestimmungen zur Änderung vom 17. Dezember 2021 (AHV 21), Bst. a, S. 84 (64 Jahre bis und mit Jahrgang 1960)"}
+    rationale: >-
+      Gesetzlicher Wert. Das Modell leitet daraus das Referenzalter jedes Jahrgangs ab (eine Funktion vor den
+      Modulen A, B und C, Entscheid C-1.1).
+
+  early_withdrawal_years:
+    label: Vorbezug der Altersrente (Jahre vor dem Referenzalter)
+    description: >-
+      So viele Jahre vor dem Referenzalter kann die Altersrente frühestens bezogen werden (ab dem vollendeten
+      63. Altersjahr bei Referenzalter 65).
+    unit: Jahre
+    kind: official
+    value: 2
+    scenarios: {}
+    slider: {min: 1, max: 5, step: 1}
+    sources:
+      - {id: ahvg_2026, at: "Art. 40 Abs. 1, S. 31 (Vorbezug ab dem vollendeten 63. Altersjahr)"}
+    rationale: >-
+      Gesetzlicher Wert. Frauen der Übergangsgeneration können schon ab 62 Jahren vorbeziehen (Art. 40c AHVG);
+      das Modell rechnet auch für sie mit zwei Jahren (Vereinfachung, Methodenbericht).
+
+  early_withdrawals_cohort_men:
+    label: Männer eines Jahrgangs mit Vorbezug
+    description: >-
+      Zahl der Männer des letzten vollständig beobachteten Jahrgangs, die ihre Altersrente vorbezogen haben.
+      Zusammen mit der Zahl der Frauen bestimmt sie, wie viel seltener Frauen vorbeziehen als Männer.
+    unit: Personen
+    kind: official
+    horizon: 2025
+    value: 8600
+    scenarios: {}
+    slider: {min: 5000, max: 30000, step: 100}
+    sources:
+      - {id: bsv_ahv_statistik_2025, at: "Abschnitt «Vorbezug der AHV-Rente», Text unter Grafik G13 (rund 8 600 Männer im aktuellsten Jahrgang)"}
+    rationale: Jahrgang 1959, letzter vollständig beobachteter Jahrgang der Männer (AHV-Statistik 2025).
+
+  early_withdrawals_cohort_women:
+    label: Frauen eines Jahrgangs mit Vorbezug
+    description: >-
+      Zahl der Frauen des letzten vollständig beobachteten Jahrgangs, die ihre Altersrente vorbezogen haben.
+    unit: Personen
+    kind: official
+    horizon: 2025
+    value: 7100
+    scenarios: {}
+    slider: {min: 0, max: 30000, step: 100}
+    sources:
+      - {id: bsv_ahv_statistik_2025, at: "Abschnitt «Vorbezug der AHV-Rente», Text unter Grafik G13 (rund 7 100 Frauen im aktuellsten Jahrgang)"}
+    rationale: Jahrgang 1960, letzter vollständig beobachteter Jahrgang der Frauen (AHV-Statistik 2025).
+
+  transition_supplement_share:
+    label: Rentenzuschlag der Übergangsgeneration (Anteil am Grundzuschlag)
+    description: >-
+      Frauen der Jahrgänge 1961 bis 1969, die ihre Rente nicht vorbeziehen, erhalten lebenslang einen Zuschlag.
+      Der Wert ist der Anteil am Grundzuschlag für den Jahrgang, der im genannten Jahr 65 Jahre alt wird: 2026
+      steht für den Jahrgang 1961, 2034 für den Jahrgang 1969. Ein einzelner Wert am Regler gilt für jeden
+      Jahrgang, der ab 2026 65 wird, auch nach 1969: Das ist eine Reform, kein Recht von heute.
+    unit: Anteil des Grundzuschlags (0,25 = 25 %)
+    kind: official
+    path: {2025: 0.0, 2026: 0.25, 2027: 0.5, 2028: 0.75, 2029: 1.0, 2030: 1.0, 2031: 0.81, 2032: 0.63,
+           2033: 0.44, 2034: 0.25, 2035: 0.0}
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 0.01}
+    sources:
+      - {id: ahvg_2026, at: "Art. 34bis Abs. 2, S. 28 (25, 50, 75, 100, 100, 81, 63, 44 und 25 Prozent für die Jahrgänge 1961 bis 1969)"}
+      - {id: as_2023_92, at: "S. 3–4, Art. 34bis Abs. 2"}
+    rationale: >-
+      Gesetzliche Abstufung. Der Pfad ordnet jeden Jahrgang dem Jahr zu, in dem er 65 wird, damit ein Parameter
+      genügt; ausbezahlt wird der Zuschlag ab dem Referenzalter des Jahrgangs.
+
+  transition_supplement_mean:
+    label: Mittlerer Grundzuschlag der Übergangsgeneration
+    description: >-
+      Durchschnitt des Grundzuschlags über die drei Einkommensstufen des Gesetzes (160, 100 und 50 Franken pro
+      Monat). Der Zuschlag wird nicht an Löhne und Preise angepasst.
+    unit: Franken pro Monat
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Gemessen an der AHV-Statistik 2025; der Zuschlag ist klein und läuft mit der Übergangsgeneration aus.
+    value: 116.0
+    scenarios: {}
+    slider: {min: 50.0, max: 160.0, step: 1.0}
+    sources:
+      - {id: entscheid_c_5_6, at: "Entscheid C-5.6"}
+      - {id: ahvg_2026, at: "Art. 34bis Abs. 1, S. 27–28 (160, 100 und 50 Franken je nach massgebendem Einkommen)"}
+      - {id: bfs_ahv_t09_2_einkommen_frauen, at: "Blatt «2025», Spalte «Total», Zeilen der Einkommensklassen"}
+      - {id: bfs_ahv_t09_3_einkommen_paare, at: "Blatt «2025», Spalte «Frauen», Zeilen der Einkommensklassen"}
+    rationale: >-
+      Die Grenzen des Gesetzes (vier- und fünffache minimale Jahresrente, 2025: 60 480 und 75 600 Franken) sind
+      Klassengrenzen der AHV-Statistik. Im Dezember 2025 lagen 492 310 Rentnerinnen in der Schweiz in der ersten
+      Stufe, 250 485 in der zweiten und 262 341 in der dritten (49,0, 24,9 und 26,1 Prozent). Das ergibt
+      0,490 · 160 + 0,249 · 100 + 0,261 · 50 = 116 Franken. Annahme: Die Verteilung auf die drei Stufen gilt
+      für alle Jahrgänge 1961 bis 1969 wie im Bestand 2025. Spätere Jahrgänge haben im Mittel höhere
+      Einkommen; der Mittelwert könnte darum sinken. Verschieben sich 10 Prozentpunkte von der obersten in
+      die unterste Stufe, sind es 105 Franken (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte»).
+
+  transition_supplement_early_share:
+    label: Anteil der Frauen eines Jahrgangs mit Vorbezug (ohne Rentenzuschlag)
+    description: >-
+      Anteil der Frauen eines Jahrgangs der Übergangsgeneration, die ihre Altersrente vorbeziehen. Sie erhalten
+      keinen Rentenzuschlag (Art. 34bis Abs. 1 AHVG), aber tiefere Kürzungssätze beim Vorbezug.
+    unit: Anteil der Frauen eines Jahrgangs (0,13 = 13 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Beobachtet am Jahrgang 1960; der Zuschlag läuft mit der Übergangsgeneration aus. Eine Nebenrechnung mit mehr
+      Vorbezug steht im Kapitel «Grenzen».
+    value: 0.1295
+    scenarios: {}
+    slider: {min: 0.0, max: 0.5, step: 0.0005}
+    sources:
+      - {id: entscheid_c_5_4, at: "Entscheid C-5.4"}
+      - {id: bsv_ahv_statistik_2025, at: "Abschnitt «Vorbezug der AHV-Rente», Text unter Grafik G13 (rund 7 100 Frauen im aktuellsten Jahrgang)"}
+      - {id: bfs_staendige_wohnbevoelkerung_alter, at: "Würfel px-x-0102030000_101: Jahr «2025», Geschlecht «Frau», Alter «65 Jahre» (54 815)"}
+      - {id: ahvg_2026, at: "Art. 34bis Abs. 1, S. 27–28 (Zuschlag nur ohne Vorbezug)"}
+    rationale: >-
+      Vom Jahrgang 1960, dem letzten vollständig beobachteten, haben rund 7100 Frauen vorbezogen; Ende 2025
+      zählte er in der Schweiz 54 815 Frauen. 7100 / 54 815 = 0,1295. Annahme: Die Jahrgänge 1961 bis 1969
+      beziehen gleich häufig vor. Der Anteil im Bestand der 63- und 64-Jährigen im Dezember (5,3 Prozent) ist
+      kleiner, weil viele nur wenige Monate vorbeziehen; er misst darum nicht, wer keinen Zuschlag erhält.
+
+  transition_supplement_contribution_ratio:
+    label: Mittleres Beitragsverhältnis beim Rentenzuschlag
+    description: >-
+      Bei unvollständiger Beitragsdauer wird der Rentenzuschlag gekürzt, im Verhältnis der vollen Beitragsjahre
+      der Versicherten zu denen ihres Jahrgangs (Art. 53quater Abs. 3 AHVV). Der Wert ist das mittlere
+      Verhältnis über alle Frauen der Übergangsgeneration in der Schweiz; 1 heisst: alle haben die volle
+      Beitragsdauer.
+    unit: Anteil der vollen Beitragsdauer (0,95 = 95 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Gemessen an den Rentenskalen 2022; der Zuschlag ist klein und läuft mit der Übergangsgeneration aus.
+    value: 0.95
+    scenarios: {}
+    slider: {min: 0.8, max: 1.0, step: 0.01}
+    sources:
+      - {id: entscheid_c_5_7, at: "Entscheid C-5.7"}
+      - {id: ahvv_2026, at: "Art. 53quater Abs. 3 und 4, S. 42 (Kürzung bei unvollständiger Beitragsdauer; Aufrunden auf ganze Franken)"}
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeilen «Total 1-15», «Total 16-30», «Total 31-43» und «Total 44», Spalte «Total»"}
+    rationale: >-
+      Altersrenten in der Schweiz nach Rentenskala im Dezember 2022: 21 629 (Skalen 1 bis 15), 59 688 (16 bis
+      30), 251 995 (31 bis 43) und 1 382 788 Vollrenten (Skala 44). Mit den Klassenmitten 8, 23 und 37 von
+      44 Beitragsjahren: (21 629 · 8 + 59 688 · 23 + 251 995 · 37) / 44 + 1 382 788 = 1 629 826, geteilt durch
+      1 716 100 Renten = 0,950. Die Auszählung trennt nicht nach Geschlecht und Jahrgang; Annahme: Die Frauen
+      der Jahrgänge 1961 bis 1969 verteilen sich wie der ganze Bestand. Das Aufrunden auf ganze Franken
+      (Abs. 4) rechnet das Modell nicht. Im Ausland folgt der Zuschlag dem Verhältnis der Rentensummen und
+      enthält so die dort kürzere Beitragsdauer.
+
+  child_pension_age_limit:
+    label: Altersgrenze der Kinderrenten
+    description: >-
+      Waisen- und Kinderrenten laufen bis zum 18. Geburtstag, in Ausbildung längstens bis zum vollendeten
+      25. Altersjahr. Das Modell schreibt die Kinderrenten mit der Zahl der Altersrenten mal dem Anteil der
+      Bevölkerung unter dieser Grenze fort (Entscheid C-2.6).
+    unit: Jahre
+    kind: official
+    value: 25
+    scenarios: {}
+    slider: {min: 18, max: 30, step: 1}
+    sources:
+      - {id: ahvg_2026, at: "Art. 25 Abs. 5, S. 18 (längstens bis zum vollendeten 25. Altersjahr)"}
+    rationale: Gesetzliche Obergrenze; sie gilt nach Art. 22ter auch für die Kinderrenten.
+
+  orphan_driver_age_limit:
+    label: Altersgrenze im Treiber der Waisenrenten
+    description: >-
+      Die Waisenrenten folgen den Todesfällen von Frauen und Männern vom ersten Beitragsalter bis unter dieses
+      Alter: Wer eine Waisenrente auslöst, hat meist Kinder unter 25 Jahren. Das Alter hängt nicht am
+      Referenzalter; ein höheres Referenzalter ändert die Waisenrenten darum nicht (Art. 25 AHVG knüpft den
+      Anspruch an das Kind). Mit 65 Jahren zählen dieselben Todesfälle wie mit dem Referenzalter der Männer des
+      Basisjahres.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Das Alter bestimmt nur, welche Todesfälle das Wachstum der Waisenrenten treiben, nicht deren Stand 2025. Wirkung
+      einer anderen Grenze und der Regel mit dem Referenzalter der verstorbenen Person: Kapitel «Unklarheiten
+      und Streitpunkte», Abschnitt zu den Treibern der Hinterlassenenrenten.
+    value: 65
+    scenarios: {}
+    slider: {min: 50, max: 75, step: 1}
+    sources:
+      - {id: entscheid_c_2_5, at: "Entscheid C-2.5"}
+      - {id: ahvg_2026, at: "Art. 25 Abs. 1 und 5, S. 18 (Anspruch des Kindes, längstens bis zum vollendeten 25. Altersjahr)"}
+    rationale: >-
+      Entscheid C-2.5: Das Gesetz knüpft den Anspruch an das Kind (Art. 25 AHVG), nicht an das Alter der
+      verstorbenen Person; mit deren Referenzalter änderte ein Regler auf dem Referenzalter die Waisenrenten ohne
+      Grund im Gesetz. Das
+      feste Alter 65 ist das Referenzalter der Männer nach dem Recht des Basisjahres.
+
+  # ============================================================================================
+  # Modul C: Startwerte der AHV-Statistik (Dezember 2025)
+  # ============================================================================================
+
+  old_age_pensions_early_men:
+    label: Altersrenten an Männer unter 65 Jahren in der Schweiz, Dezember 2025
+    description: >-
+      Zahl der Altersrenten an Männer in der Schweiz, die im Dezember 2025 jünger als 65 Jahre waren
+      (Vorbezug). Daraus folgt die Vorbezugsquote.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 7306
+    scenarios: {}
+    slider: {min: 1000, max: 20000, step: 1}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Anzahl Renten», Jahr «2025» (810 729)"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «Alter - Total», Beobachtungseinheit «Anzahl Renten», Jahr «2025» (803 423, nur ab 65 Jahren)"}
+    rationale: Differenz der zwei Zellen. Der Würfel nach Alter zählt nur Renten ab 65 Jahren.
+
+  old_age_pensions_early_women:
+    label: Altersrenten an Frauen unter 65 Jahren in der Schweiz, Dezember 2025
+    description: >-
+      Zahl der Altersrenten an Frauen in der Schweiz, die im Dezember 2025 jünger als 65 Jahre waren: Vorbezug
+      und Frauen des Jahrgangs 1961, die ihr Referenzalter von 64 Jahren und drei Monaten erreicht hatten.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 38112
+    scenarios: {}
+    slider: {min: 10000, max: 45000, step: 1}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Anzahl Renten», Jahr «2025» (1 007 429)"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «Alter - Total», Beobachtungseinheit «Anzahl Renten», Jahr «2025» (969 317, nur ab 65 Jahren)"}
+    rationale: Differenz der zwei Zellen.
+
+  old_age_pension_sum_early_men:
+    label: Rentensumme der Männer unter 65 Jahren in der Schweiz, Dezember 2025
+    description: Summe der Altersrenten im Dezember 2025 an Männer in der Schweiz unter 65 Jahren.
+    unit: tausend Franken pro Monat
+    kind: official
+    horizon: 2025
+    value: 10896.019
+    scenarios: {}
+    slider: {min: 0.0, max: 100000.0, step: 0.001}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025» (1 588 758,418)"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «Alter - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025» (1 577 862,399)"}
+    rationale: Differenz der zwei Zellen, auf einen Franken gerundet.
+
+  old_age_pension_sum_early_women:
+    label: Rentensumme der Frauen unter 65 Jahren in der Schweiz, Dezember 2025
+    description: Summe der Altersrenten im Dezember 2025 an Frauen in der Schweiz unter 65 Jahren.
+    unit: tausend Franken pro Monat
+    kind: official
+    horizon: 2025
+    value: 68277.027
+    scenarios: {}
+    slider: {min: 0.0, max: 200000.0, step: 0.001}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025» (1 991 457,060)"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «Alter - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025» (1 923 180,033)"}
+    rationale: Differenz der zwei Zellen, auf einen Franken gerundet.
+
+  old_age_pensions_abroad_men:
+    label: Altersrenten an Männer im Ausland, Dezember 2025
+    description: >-
+      Zahl der Altersrenten an Männer mit Wohnsitz im Ausland. Diese Personen fehlen in der Bevölkerung des BFS;
+      das Modell schreibt ihre Zahl im Verhältnis zu den Altersrenten der Männer in der Schweiz fort.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 440243
+    scenarios: {}
+    slider: {min: 200000, max: 1000000, step: 1}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Anzahl Renten», Jahr «2025»"}
+    rationale: Bestand der AHV-Statistik; Fortschreibung nach Entscheid C-6.1.
+
+  old_age_pensions_abroad_women:
+    label: Altersrenten an Frauen im Ausland, Dezember 2025
+    description: Zahl der Altersrenten an Frauen mit Wohnsitz im Ausland.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 376789
+    scenarios: {}
+    slider: {min: 200000, max: 1000000, step: 1}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Anzahl Renten», Jahr «2025»"}
+    rationale: Bestand der AHV-Statistik; Fortschreibung nach Entscheid C-6.1.
+
+  old_age_pension_sum_abroad_men:
+    label: Rentensumme der Männer im Ausland, Dezember 2025
+    description: Summe der Altersrenten im Dezember 2025 an Männer mit Wohnsitz im Ausland.
+    unit: tausend Franken pro Monat
+    kind: official
+    horizon: 2025
+    value: 308894.042
+    scenarios: {}
+    slider: {min: 100000, max: 600000, step: 0.001}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025»"}
+    rationale: Bestand der AHV-Statistik; Fortschreibung nach Entscheid C-6.1.
+
+  old_age_pension_sum_abroad_women:
+    label: Rentensumme der Frauen im Ausland, Dezember 2025
+    description: Summe der Altersrenten im Dezember 2025 an Frauen mit Wohnsitz im Ausland.
+    unit: tausend Franken pro Monat
+    kind: official
+    horizon: 2025
+    value: 264760.303
+    scenarios: {}
+    slider: {min: 100000, max: 600000, step: 0.001}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025»"}
+    rationale: Bestand der AHV-Statistik; Fortschreibung nach Entscheid C-6.1.
+
+  # ============================================================================================
+  # Modul C: Hinterlassenen-, Kinder- und Zusatzrenten je Rentenart und Wohnsitz (Entscheide C-2.1 bis C-2.9)
+  # ============================================================================================
+
+  widow_pension_sum_switzerland_start:
+    label: Summe der Witwenrenten in der Schweiz, Dezember 2025
+    description: >-
+      Summe der Witwenrenten mit Wohnsitz in der Schweiz im Dezember 2025. Das Modell schreibt sie mit den
+      Todesfällen der Männer vom ersten Beitragsalter bis unter das Referenzalter fort (Entscheid C-2.1).
+    unit: tausend Franken pro Monat
+    kind: official
+    horizon: 2025
+    value: 76842.896
+    scenarios: {}
+    slider: {min: 0.0, max: 300000.0, step: 0.001}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Witwer/Witwe», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025»"}
+    rationale: >-
+      Zelle des Würfels; die Witwenrenten in der Schweiz folgen einem anderen Treiber als jene im Ausland.
+      Geltende Ordnung, ohne die laufende Reform der Hinterlassenenrenten.
+
+  widow_pension_sum_abroad_start:
+    label: Summe der Witwenrenten im Ausland, Dezember 2025
+    description: >-
+      Summe der Witwenrenten mit Wohnsitz im Ausland im Dezember 2025. Das Modell schreibt sie mit den Todesfällen
+      unter den Altersrentnern im Ausland fort: Zahl ihrer Renten mal die Sterberate der Männer ab dem Referenzalter
+      in der Schweiz (Entscheid C-2.4).
+    unit: tausend Franken pro Monat
+    kind: official
+    horizon: 2025
+    value: 83575.689
+    scenarios: {}
+    slider: {min: 0.0, max: 300000.0, step: 0.001}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Witwer/Witwe», Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025»"}
+    rationale: Zelle des Würfels.
+
+  widower_pension_sum_switzerland_start:
+    label: Summe der Witwerrenten in der Schweiz, Dezember 2025
+    description: >-
+      Summe der Witwerrenten mit Wohnsitz in der Schweiz im Dezember 2025, mit dem Zuwachs nach dem Urteil des EGMR
+      von 2022. Das Niveau vor dem Urteil folgt den Todesfällen der Frauen im Beitragsalter, der Zuwachs einem
+      eigenen Bestand (Entscheide C-2.2 und C-2.3).
+    unit: tausend Franken pro Monat
+    kind: official
+    horizon: 2025
+    value: 4251.128
+    scenarios: {}
+    slider: {min: 0.0, max: 100000.0, step: 0.001}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Witwer/Witwe», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025»"}
+    rationale: Zelle des Würfels.
+
+  widower_pension_sum_abroad_start:
+    label: Summe der Witwerrenten im Ausland, Dezember 2025
+    description: >-
+      Summe der Witwerrenten mit Wohnsitz im Ausland im Dezember 2025, mit dem Zuwachs nach dem Urteil des EGMR von
+      2022 (Entscheide C-2.3 und C-2.4).
+    unit: tausend Franken pro Monat
+    kind: official
+    horizon: 2025
+    value: 1473.978
+    scenarios: {}
+    slider: {min: 0.0, max: 100000.0, step: 0.001}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Witwer/Witwe», Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025»"}
+    rationale: Zelle des Würfels.
+
+  orphan_pension_sum_start:
+    label: Summe der Waisenrenten, Dezember 2025
+    description: >-
+      Summe der Waisenrenten (Vater, Mutter, doppelt) im Dezember 2025, in der Schweiz und im Ausland. Das Modell
+      schreibt sie mit den Todesfällen beider Geschlechter vom ersten Beitragsalter bis unter das Referenzalter
+      fort (Entscheid C-2.5).
+    unit: tausend Franken pro Monat
+    kind: official
+    horizon: 2025
+    value: 19216.759
+    scenarios: {}
+    slider: {min: 0.0, max: 100000.0, step: 0.001}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententypen «Waise (Vater)» (14 846,422), «Waise (Mutter)» (4 346,543) und «Waise (doppelt)» (23,794), Wohnsitzstaat (Kategorie) «Wohnsitzstaat - Total», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025»"}
+    rationale: Summe der drei Zellen.
+
+  child_pension_sum_switzerland_start:
+    label: Summe der Kinderrenten in der Schweiz, Dezember 2025
+    description: >-
+      Summe der Kinderrenten zu Altersrenten (Vater, Mutter) mit Wohnsitz in der Schweiz im Dezember 2025. Das
+      Modell schreibt sie mit der Zahl der Altersrenten in der Schweiz mal dem Anteil der Personen unter der
+      Altersgrenze der Kinderrenten an der Bevölkerung fort (Entscheid C-2.6).
+    unit: tausend Franken pro Monat
+    kind: official
+    horizon: 2025
+    value: 19064.558
+    scenarios: {}
+    slider: {min: 0.0, max: 100000.0, step: 0.001}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententypen «Zusatzrente für Kinder (Vater)» und «Zusatzrente für Kinder (Mutter)», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025»"}
+    rationale: Summe der zwei Zellen.
+
+  child_pension_sum_abroad_start:
+    label: Summe der Kinderrenten im Ausland, Dezember 2025
+    description: >-
+      Summe der Kinderrenten zu Altersrenten mit Wohnsitz im Ausland im Dezember 2025. Treiber: Zahl der Altersrenten
+      im Ausland mal Anteil der Personen unter der Altersgrenze der Kinderrenten an der Bevölkerung.
+    unit: tausend Franken pro Monat
+    kind: official
+    horizon: 2025
+    value: 4632.555
+    scenarios: {}
+    slider: {min: 0.0, max: 100000.0, step: 0.001}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententypen «Zusatzrente für Kinder (Vater)» und «Zusatzrente für Kinder (Mutter)», Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025»"}
+    rationale: Summe der zwei Zellen.
+
+  spouse_supplement_sum_start:
+    label: Summe der Zusatzrenten für Ehepartner, Dezember 2025
+    description: >-
+      Summe der Zusatzrenten für Ehepartner im Dezember 2025. Seit der 10. AHV-Revision entstehen neue Fälle nur noch
+      aus Zusatzrenten der IV (Art. 22bis Abs. 1 AHVG); die laufenden Fälle gehen jedes Jahr um denselben Anteil
+      zurück (Entscheid C-2.7).
+    unit: tausend Franken pro Monat
+    kind: official
+    horizon: 2025
+    value: 1179.715
+    scenarios: {}
+    slider: {min: 0.0, max: 10000.0, step: 0.001}
+    sources:
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Zusatzrente für Ehepartner», Wohnsitzstaat (Kategorie) «Wohnsitzstaat - Total», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025»"}
+    rationale: Zelle des Würfels.
+
+  spouse_supplement_decline:
+    label: Jährlicher Rückgang der Zusatzrenten für Ehepartner
+    description: >-
+      Anteil der laufenden Zusatzrenten für Ehepartner, der jedes Jahr wegfällt. Mittel 2015–2025 aus der Zahl der
+      Renten: 32 616 (2015) und 10 445 (2025).
+    unit: Anteil pro Jahr (0,1 = 10 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Gemessen 2015–2025; seit der 10. AHV-Revision entstehen neue Fälle nur noch aus Zusatzrenten der IV
+      (Art. 22bis Abs. 1 AHVG), die Zusatzrenten laufen aus.
+    value: 0.107624
+    scenarios: {}
+    slider: {min: 0.0, max: 0.5, step: 0.0001}
+    sources:
+      - {id: entscheid_c_2_7, at: "Entscheid C-2.7"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Zusatzrente für Ehepartner», Wohnsitzstaat (Kategorie) «Wohnsitzstaat - Total», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Beobachtungseinheit «Anzahl Renten», Jahre «2015» und «2025»"}
+    rationale: >-
+      1 − (10 445 / 32 616)^(1/10), auf sechs Dezimalen. Das Modell wendet den Rückgang der Zahl auf die Summe in
+      Minimalrenten an, nimmt also an, dass die Höhe je Fall der Minimalrente folgt; 2015–2025 sank sie in
+      Minimalrenten (Drift in der Rückrechnung, Kapitel Validierung).
+
+  widower_level_before_ruling_switzerland:
+    label: Witwerrenten in der Schweiz vor dem Urteil des EGMR
+    description: >-
+      Rentensumme der Witwer in der Schweiz vor dem Urteil des EGMR von 2022, gemessen in Minimalrenten (Summe
+      geteilt durch die Minimalrente des Jahres), Mittel der Jahre 2019 bis 2021. Was im Basisjahr darüber liegt, ist
+      der Zusatzbestand nach dem Urteil.
+    unit: tausend Minimalrenten
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Gemessen 2019–2021; trennt nur den Bestand vor dem Urteil vom Zusatzbestand. Varianten der Abgangsrate des
+      Zusatzbestands im Kapitel «Unklarheiten und Streitpunkte».
+    value: 1.733206
+    scenarios: {}
+    slider: {min: 0.0, max: 3.374, step: 0.000001}
+    sources:
+      - {id: entscheid_c_2_3, at: "Entscheid C-2.3"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Witwer/Witwe», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Rentensumme in tausend Franken», Jahre «2019», «2020» und «2021»"}
+      - {id: ahvg_2026, at: "Art. 34 Abs. 5 (Minimalrente; Beträge 2019–2021 und 2025 im Parameter «minimum_pension»)"}
+    rationale: >-
+      Mittel der drei Rentensummen, je geteilt durch die Minimalrente des Jahres (1185, 1185, 1195 Franken). Vor 2022
+      war die Zahl der Witwerrenten stabil; danach blieb die Rente nach dem 18. Geburtstag des jüngsten Kindes
+      bestehen.
+
+  widower_level_before_ruling_abroad:
+    label: Witwerrenten im Ausland vor dem Urteil des EGMR
+    description: >-
+      Wie in der Schweiz, für die Witwerrenten mit Wohnsitz im Ausland.
+    unit: tausend Minimalrenten
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Gemessen 2019–2021, wie in der Schweiz. Varianten der Abgangsrate des Zusatzbestands im Kapitel «Unklarheiten
+      und Streitpunkte».
+    value: 0.213043
+    scenarios: {}
+    slider: {min: 0.0, max: 1.17, step: 0.000001}
+    sources:
+      - {id: entscheid_c_2_3, at: "Entscheid C-2.3"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Witwer/Witwe», Wohnsitzstaat (Kategorie) «Ausland», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Rentensumme in tausend Franken», Jahre «2019», «2020» und «2021»"}
+    rationale: Wie in der Schweiz.
+
+  widower_ruling_inflow:
+    label: Jährlicher Zugang zu den Witwerrenten nach dem Urteil des EGMR
+    description: >-
+      Rentensumme, die jedes Jahr zum Zusatzbestand der Witwerrenten kommt, gemessen in Minimalrenten. Sie folgt den
+      Todesfällen der Frauen vom ersten Beitragsalter bis unter das Referenzalter (Entscheid C-2.3).
+    unit: tausend Minimalrenten pro Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Aus dem Wachstum 2022–2025 hergeleitet (Entscheid C-2.3). Ob ein Teil ein einmaliger Vorrat an
+      Altfällen ist, zeigen erst die Zugänge 2026 und 2027 (Kapitel «Unklarheiten und Streitpunkte»).
+    value: 0.920399
+    scenarios: {}
+    slider: {min: 0.0, max: 5.0, step: 0.000001}
+    sources:
+      - {id: entscheid_c_2_3, at: "Entscheid C-2.3"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Witwer/Witwe», Wohnsitzstaat (Kategorie) «Wohnsitzstaat - Total», Geschlecht «Mann», Beobachtungseinheit «Rentensumme in tausend Franken», Jahre «2022» bis «2025»"}
+    rationale: >-
+      Der gleichbleibende Zugang z, der den Zusatzbestand von 2022 (0,078 Tausend Minimalrenten) mit der Abgangsrate
+      1/12 in drei Jahren auf jenen von 2025 (2,598) führt: z = (E2025 − E2022 · (11/12)³) / (1 + 11/12 + (11/12)²).
+      E ist die Rentensumme der Witwer (Schweiz und Ausland) in Minimalrenten weniger dem Niveau vor dem Urteil.
+
+  widower_ruling_exit_rate:
+    label: Abgangsrate der Witwerrenten nach dem Urteil des EGMR
+    description: >-
+      Anteil des Zusatzbestands der Witwerrenten, der jedes Jahr wegfällt, vor allem weil die Altersrente die
+      Witwerrente ablöst. 1/12: Väter sind bei der Geburt im Mittel rund 35 Jahre alt, das jüngste Kind wird 18,
+      wenn sie rund 53 sind; bis 65 bleiben 12 Jahre.
+    unit: Anteil pro Jahr (0,0833 = 1/12)
+    kind: assumption
+    set_by: KI (Claude)
+    value: 0.0833333
+    scenarios: {}
+    slider: {min: 0.02, max: 0.5, step: 0.0001}
+    sources:
+      - {id: entscheid_c_2_3, at: "Entscheid C-2.3"}
+      - {id: bsv_basismodell_2025_methodenbeschrieb, at: "S. 27–28, Gleichungen 3.2 bis 3.4 (Abgänge mit Sterblichkeit und Ablösung durch die Altersrente beim Referenzalter)"}
+    rationale: >-
+      Das BSV rechnet die Abgänge nach Alter (Sterblichkeit, Ablösung zu 90 Prozent beim Referenzalter); ohne
+      Einzeldaten nach Alter vereinfacht auf eine feste Rate.
+
+  widower_ruling_first_year:
+    label: Erstes Jahr mit Zugang zu den Witwerrenten nach dem Urteil des EGMR
+    description: >-
+      Ab diesem Jahr kommt der Zusatzbestand der Witwerrenten hinzu. Vorher galt die Regel, dass die Witwerrente mit
+      dem 18. Geburtstag des jüngsten Kindes endet.
+    unit: Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Aus den Daten (Zuwachs ab 2023); wirkt nur in der Rückrechnung.
+    value: 2023
+    scenarios: {}
+    slider: {min: 2015, max: 2131, step: 1}
+    sources:
+      - {id: bsv_basismodell_2025_methodenbeschrieb, at: "S. 26–27 (Urteil des EGMR im Herbst 2022 und die ad hoc Massnahme; im Rentenregister erst ab 2023 sichtbar)"}
+      - {id: entscheid_c_2_3, at: "Entscheid C-2.3"}
+    rationale: Der Zuwachs zeigt sich in den Daten ab 2023; für die Rückrechnung nötig, in der Projektion ohne Wirkung.
+
+  commuter_pension_lag:
+    label: Abstand zwischen Grenzarbeit und Rente im Ausland
+    description: >-
+      Mittlerer Abstand in Jahren zwischen dem Jahr eines Beitrags und dem Jahr der Rentenzahlung. Nach 2040 kommt
+      zu den Renten im Ausland der Anstieg des Anteils der Grenzgänger am Erwerbsvolumen, um so viele Jahre
+      verzögert (Entscheid C-6.2).
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    value: 34.0
+    scenarios: {}
+    slider: {min: 15.0, max: 40.0, step: 1.0}
+    sources:
+      - {id: entscheid_c_6_2, at: "Entscheid C-6.2"}
+      - {id: entscheid_c_6_3, at: "Entscheid C-6.3"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Anzahl Renten, Altersrenten, Dezember 2025, Alter 65 bis 99 und 100 Jahre und mehr (Startwerte von Modul C)"}
+      - {id: bfs_szenarien_2025_erwerbsbevoelkerung, at: "Erwerbsquoten 2025 nach Alter und Geschlecht, wie die Tabelle labour_force_participation"}
+      - {id: ahvg_2026, at: "Art. 29bis und 29quater (Rente aus Beitragsjahren und Einkommen)"}
+    rationale: >-
+      Regel, vor der Rechnung festgelegt (Entscheid C-6.3): mittleres Alter der Altersrentnerinnen und
+      -rentner minus mittleres Alter der Erwerbstätigen. Die amtlichen Alter der Renten im Ausland und der
+      Grenzgänger fehlen hier;
+      Ersatzrechnung aus den Daten des Modells 2025: mittleres Alter der Altersrenten in der Schweiz ab 65 Jahren
+      minus mittleres Alter der Erwerbspersonen von 15 bis 84 Jahren, auf ganze Jahre gerundet (Skript
+      scripts/abstand_grenzgaenger.py, Funktion lag_ages; ein Test hält den Wert gleich dem Ergebnis; die zwei
+      Mittelwerte stehen im Kapitel «Unklarheiten und Streitpunkte»). Das bestätigt die Spanne 33 bis 36, die eine Faltung von Beitragskarriere und Rentendauer
+      ergab.
+
+  # ============================================================================================
+  # Modul C: Höhe der Neurenten (Entscheid C-3.5)
+  # ============================================================================================
+
+  new_pension_trend_men:
+    label: Trend der Neurente der Männer
+    description: >-
+      Veränderung der durchschnittlichen Altersrente der 65-jährigen Männer in der Schweiz pro Jahr, gemessen
+      in Minimalrenten. Ein negativer Wert heisst: Neue Jahrgänge erhalten im Verhältnis zur Minimalrente
+      etwas tiefere Renten, etwa weil mehr von ihnen Beitragslücken haben.
+    unit: Minimalrenten pro Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Trend der Statistik bis 2040 wie das Basismodell des BSV. Wirkung ohne Trend: Tabelle der Alternativen der
+      Ausgaben im Kapitel «Unklarheiten und Streitpunkte».
+    value: -0.0036
+    scenarios: {}
+    slider: {min: -0.01, max: 0.01, step: 0.0001}
+    sources:
+      - {id: entscheid_c_3_5, at: "Entscheid C-3.5"}
+      - {id: entscheid_c_3_6, at: "Entscheid C-3.6"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «65 Jahre», Beobachtungseinheit «Renten-Mittelwert in Franken», Jahre «2020» und «2025»"}
+      - {id: bsv_basismodell_2025_methodenbeschrieb, at: "S. 13, Gleichung (2.3): Trend der Durchschnittsrente in Minimalrenten, geschätzt in ersten Differenzen"}
+    rationale: >-
+      Mittlere jährliche Veränderung der letzten fünf Jahre: 2020 1,6091 Minimalrenten (1906,73 Franken bei
+      1185 Franken Minimalrente), 2025 1,5912; (1,5912 − 1,6091) / 5 = −0,0036. So rechnet das Basismodell
+      des BSV den Trend seiner Durchschnittsrenten: als Mittel der jährlichen Veränderungen, damit die
+      Fortschreibung am letzten beobachteten Wert ansetzt. Die Ausgleichsgerade über die sechs Jahre ergäbe
+      −0,0039 (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte»). Die 65-jährigen Frauen von 2025
+      haben Jahrgang 1960; AHV 21 wirkt auf diese Reihe nicht.
+
+  new_pension_trend_women:
+    label: Trend der Neurente der Frauen
+    description: >-
+      Veränderung der durchschnittlichen Altersrente der 65-jährigen Frauen in der Schweiz pro Jahr, gemessen
+      in Minimalrenten.
+    unit: Minimalrenten pro Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Trend der Statistik bis 2040 wie das Basismodell des BSV. Wirkung ohne Trend: Tabelle der Alternativen der
+      Ausgaben im Kapitel «Unklarheiten und Streitpunkte».
+    value: -0.0030
+    scenarios: {}
+    slider: {min: -0.01, max: 0.01, step: 0.0001}
+    sources:
+      - {id: entscheid_c_3_5, at: "Entscheid C-3.5"}
+      - {id: entscheid_c_3_6, at: "Entscheid C-3.6"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «65 Jahre», Beobachtungseinheit «Renten-Mittelwert in Franken», Jahre «2020» und «2025»"}
+      - {id: bsv_basismodell_2025_methodenbeschrieb, at: "S. 13, Gleichung (2.3): Trend der Durchschnittsrente in Minimalrenten, geschätzt in ersten Differenzen"}
+    rationale: >-
+      Mittlere jährliche Veränderung der letzten fünf Jahre, wie das Basismodell des BSV: 2020 1,4720
+      Minimalrenten, 2025 1,4570; (1,4570 − 1,4720) / 5 = −0,0030. Die Ausgleichsgerade über die sechs Jahre
+      ergäbe −0,0028. Die 65-jährigen Frauen von 2025 haben Jahrgang 1960 (Referenzalter 64); AHV 21 wirkt
+      auf diese Reihe nicht.
+
+  new_pension_structure_elasticity:
+    label: Elastizität der Neurente auf den Strukturfaktor
+    description: >-
+      Nach 2040 wächst die Neurente in Minimalrenten jedes Jahr um diesen Anteil des Strukturfaktors, höchstens bis
+      zur Maximalrente: Höhere Einkommen je Vollzeitstelle geben nach der Rentenformel höhere Renten, aber nur
+      zwischen Minimal- und Maximalrente und nicht bei plafonierten Ehepaaren (Entscheid C-3.7).
+    unit: Anteil (0,23 = 23 %)
+    kind: assumption
+    set_by: KI (Claude)
+    value: 0.2329
+    scenarios: {}
+    slider: {min: 0.0, max: 0.513, step: 0.0001}
+    sources:
+      - {id: entscheid_c_3_7, at: "Entscheid C-3.7"}
+      - {id: ahvg_2026, at: "Art. 34 Abs. 2 und 3 (fester und variabler Rententeil: 74 Prozent des Mindestbetrags plus 13/600 des Einkommens bis zum 36fachen Mindestbetrag, darüber 104 Prozent plus 8/600)"}
+      - {id: bfs_ahv_t08_1_rentenhoehe_maenner, at: "Blatt «2025», Spalte «Total», Zeilen «< 1260» bis «mehr als 2520», «Total» und «Durchschnitt»"}
+      - {id: bfs_ahv_t08_2_rentenhoehe_frauen, at: "Blatt «2025», Spalte «Total», Zeilen «< 1260» bis «mehr als 2520», «Total» und «Durchschnitt»"}
+      - {id: bfs_ahv_t08_3_rentenhoehe_ehepaare, at: "Blatt «2025», Spalte «Total», Zeilen «0 - 500» bis «mehr als 3780», Bezüger und Durchschnitte der Männer und Frauen"}
+    rationale: >-
+      Hergeleitet mit scripts/elastizitaet_neurente.py: Wachsen alle massgebenden Einkommen um g, wächst eine Rente
+      zwischen Minimal- und Maximalrente um den variablen Rententeil mal g (Art. 34 AHVG); Minimal-, Maximalrenten,
+      Renten darüber und plafonierte Ehepaare (3780 Franken) wachsen nicht. Über alle Altersrenten in der Schweiz im
+      Dezember 2025 (Klassenmitten, Teilrenten mit der Elastizität der Vollrenten) gibt das 0,2329; Einzelrenten allein
+      0,29. Mit Teilrenten, die nicht mitwachsen, wären es 0,2244. Streitpunkte: 0 (die Renten folgen nicht) und 0,513,
+      die höchste Elastizität einer einzelnen Rente nach der Rentenformel (am Knick; Regler bis dort, Entscheid
+      C-3.7).
+
+  abroad_pension_ratio_trend_men:
+    label: Trend der Renten ins Ausland, Männer (Rentensumme)
+    description: >-
+      Veränderung pro Jahr des Verhältnisses zwischen der Rentensumme der Männer im Ausland und jener der
+      Männer in der Schweiz. Ein positiver Wert heisst: Die Renten ins Ausland wachsen schneller als jene in
+      der Schweiz.
+    unit: Verhältnis pro Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Ausgleichsgerade 2015–2025 bis 2040. Wirkung ohne Trend: Tabelle der Alternativen der Ausgaben im Kapitel
+      «Unklarheiten und Streitpunkte».
+    value: 0.0018
+    scenarios: {}
+    slider: {min: -0.005, max: 0.005, step: 0.0001}
+    sources:
+      - {id: entscheid_c_6_1, at: "Entscheid C-6.1"}
+      - {id: entscheid_c_3_6, at: "Entscheid C-3.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Ausland» und «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Rentensumme in tausend Franken», Jahre «2015» bis «2025»"}
+    rationale: >-
+      Steigung der Ausgleichsgeraden (kleinste Quadrate) durch die elf Verhältnisse 2015 bis 2025: 0,00183.
+      2015 210 512 / 1 202 152 = 0,1751, 2025 308 894 / 1 588 758 = 0,1944. Das Verhältnis steigt seit
+      zehn Jahren. AHV 21 betrifft die Männer nicht. Das BSV schreibt in seinem
+      Hintergrunddokument vom 2.7.2026, sein neues Modell rechne kurz- und mittelfristig mit höheren
+      Rentensummen, unter anderem weil es die Renten ins Ausland umfassender abbilde.
+
+  abroad_pension_ratio_trend_women:
+    label: Trend der Renten ins Ausland, Frauen (Rentensumme)
+    description: >-
+      Veränderung pro Jahr des Verhältnisses zwischen der Rentensumme der Frauen im Ausland und jener der
+      Frauen in der Schweiz.
+    unit: Verhältnis pro Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Ausgleichsgerade 2015–2024 bis 2040. Wirkung ohne Trend: Tabelle der Alternativen der Ausgaben im Kapitel
+      «Unklarheiten und Streitpunkte».
+    value: 0.0002
+    scenarios: {}
+    slider: {min: -0.005, max: 0.005, step: 0.0001}
+    sources:
+      - {id: entscheid_c_6_1, at: "Entscheid C-6.1"}
+      - {id: entscheid_c_3_6, at: "Entscheid C-3.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Ausland» und «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Rentensumme in tausend Franken», Jahre «2015» bis «2024»"}
+    rationale: >-
+      Steigung der Ausgleichsgeraden (kleinste Quadrate) durch die zehn Verhältnisse 2015 bis 2024: 0,00018
+      (2015 210 023 / 1 617 550 = 0,1298, 2024 0,1320). Das Jahr 2025 bleibt aus der Steigung, weil AHV 21
+      den Bestand der Frauen in der Schweiz und im Ausland senkt und das Modell diese Wirkung selbst rechnet;
+      der beobachtete Wert 2025 (0,1329) ist der Startwert. Mit dem Jahr 2025 ergäbe sich 0,00020, gerundet
+      derselbe Wert.
+
+  abroad_pension_count_ratio_trend_men:
+    label: Trend der Renten ins Ausland, Männer (Zahl)
+    description: >-
+      Veränderung pro Jahr des Verhältnisses zwischen der Zahl der Altersrenten an Männer im Ausland und jener
+      an Männer in der Schweiz. Die Zahl treibt die Witwen- und Kinderrenten im Ausland (Entscheide C-2.4 und
+      C-2.6) und ergibt die ausgewiesene Durchschnittsrente im Ausland.
+    unit: Verhältnis pro Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Ausgleichsgerade der Statistik bis 2040. Die Zahl treibt die Hinterlassenen- und Kinderrenten im Ausland
+      (Entscheide C-2.4 und C-2.6). Ohne Trend der Rentensumme und der Zahl: Kapitel Leistungen, Tabelle der
+      Alternativen (Zeile «Rentensumme und Zahl im festen Verhältnis»).
+    value: -0.0032
+    scenarios: {}
+    slider: {min: -0.01, max: 0.01, step: 0.0001}
+    sources:
+      - {id: entscheid_c_6_1, at: "Entscheid C-6.1"}
+      - {id: entscheid_c_3_6, at: "Entscheid C-3.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Ausland» und «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Anzahl Renten», Jahre «2015» bis «2025»"}
+    rationale: >-
+      Steigung der Ausgleichsgeraden (kleinste Quadrate) durch die elf Verhältnisse 2015 bis 2025: −0,00318.
+      2015 372 519 / 653 540 = 0,5700, 2025 440 243 / 810 729 = 0,5430. Die Zahl der Renten im Ausland
+      wächst langsamer als in der Schweiz, ihre Höhe schneller.
+
+  abroad_pension_count_ratio_trend_women:
+    label: Trend der Renten ins Ausland, Frauen (Zahl)
+    description: >-
+      Veränderung pro Jahr des Verhältnisses zwischen der Zahl der Altersrenten an Frauen im Ausland und jener
+      an Frauen in der Schweiz.
+    unit: Verhältnis pro Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Ausgleichsgerade der Statistik bis 2040. Die Zahl treibt die Hinterlassenen- und Kinderrenten im Ausland
+      (Entscheide C-2.4 und C-2.6). Ohne Trend der Rentensumme und der Zahl: Kapitel Leistungen, Tabelle der
+      Alternativen (Zeile «Rentensumme und Zahl im festen Verhältnis»).
+    value: -0.0032
+    scenarios: {}
+    slider: {min: -0.01, max: 0.01, step: 0.0001}
+    sources:
+      - {id: entscheid_c_6_1, at: "Entscheid C-6.1"}
+      - {id: entscheid_c_3_6, at: "Entscheid C-3.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Ausland» und «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Anzahl Renten», Jahre «2015» bis «2024»"}
+    rationale: >-
+      Steigung der Ausgleichsgeraden (kleinste Quadrate) durch die zehn Verhältnisse 2015 bis 2024: −0,00322
+      (2015 348 724 / 865 038 = 0,4031, 2024 0,3761). Das Jahr 2025 bleibt aus der Steigung (AHV 21, wie
+      bei der Rentensumme); der beobachtete Wert 2025 (0,3740) ist der Startwert. Mit dem Jahr 2025 ergäbe
+      sich −0,00328.
+
+  ageing_factor_pairs:
+    label: Zahl der Jahrespaare für die Altersfaktoren
+    description: >-
+      Die Altersfaktoren (wie sich die mittlere Rente eines Jahrgangs von einem Jahr aufs nächste ändert) sind das
+      Mittel über so viele Paare aufeinander folgender Dezember der AHV-Statistik, zwischen denen die Renten nicht
+      angepasst wurden. Mit 2 sind es für das Basisjahr 2025 die Paare 2021/22 und 2023/24.
+    unit: Paare
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wirkung von einem und drei Paaren in «Alle Annahmen». Die Statistik reicht für das Basisjahr 2025 bis drei
+      Paare zurück (2019/20); jedes weitere Paar mittelt Zufall, aber auch ältere Muster ein.
+    value: 2
+    scenarios: {}
+    slider: {min: 1, max: 3, step: 1}
+    sources:
+      - {id: entscheid_c_3_8, at: "Entscheid C-3.8"}
+    rationale: >-
+      Zwei Paare glätten den Zufall eines Jahres und bleiben nahe beim Basisjahr (Entscheid C-3.8).
+
+  pension_trend_last_year:
+    label: Letztes Jahr der Trends aus der AHV-Statistik
+    description: >-
+      Bis zu diesem Jahr folgen die Neurenten und die Renten ins Ausland (Rentensumme und Zahl) ihrem Trend.
+      Danach folgt die Neurente dem Strukturfaktor (Entscheid C-3.7), und zu den Renten im Ausland kommt
+      der Anstieg des Anteils der Grenzgänger seit diesem Jahr (Entscheid C-6.2); sonst bleiben sie im Verhältnis
+      zur Minimalrente und zu den Renten in der Schweiz gleich.
+    unit: Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    value: 2040
+    scenarios: {}
+    slider: {min: 2025, max: 2100, step: 1}
+    sources:
+      - {id: entscheid_c_3_5, at: "Entscheid C-3.5"}
+      - {id: entscheid_c_6_1, at: "Entscheid C-6.1"}
+    rationale: >-
+      2040 ist der Horizont der Finanzperspektiven des BSV. Ein linearer Trend ohne Ende ist nicht haltbar; wie
+      lange die Trends anhalten, weiss niemand (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte»).
+
+  # ============================================================================================
+  # Modul C: Rentenverteilung nach Rentenskala und Höhe (AHV-Statistik, Dezember 2022)
+  # ============================================================================================
+
+  pensions_scale_1_15_switzerland:
+    label: Altersrenten in der Schweiz, Rentenskalen 1 bis 15, Dezember 2022
+    description: >-
+      Teilrenten der Rentenskalen 1 bis 15 (höchstens 15 von 44 Beitragsjahren), in der Schweiz, im Dezember 2022. Das Modell verteilt damit die
+      Altersrenten jedes Jahres auf Rentenskalen und Rentenhöhen; die Anteile bleiben auf dem Stand von 2022.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 21629
+    scenarios: {}
+    slider: {min: 0, max: 2000000, step: 1}
+    sources:
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total 1-15», Spalte «Total»"}
+    rationale: >-
+      Einzige amtliche Auszählung der Altersrenten nach Rentenskala in absoluten Zahlen (Rentenregister,
+      Dezember 2022).
+
+  pensions_scale_16_30_switzerland:
+    label: Altersrenten in der Schweiz, Rentenskalen 16 bis 30, Dezember 2022
+    description: >-
+      Teilrenten der Rentenskalen 16 bis 30, in der Schweiz, im Dezember 2022. Das Modell verteilt damit die
+      Altersrenten jedes Jahres auf Rentenskalen und Rentenhöhen; die Anteile bleiben auf dem Stand von 2022.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 59688
+    scenarios: {}
+    slider: {min: 0, max: 2000000, step: 1}
+    sources:
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total 16-30», Spalte «Total»"}
+    rationale: >-
+      Einzige amtliche Auszählung der Altersrenten nach Rentenskala in absoluten Zahlen (Rentenregister,
+      Dezember 2022).
+
+  pensions_scale_31_43_switzerland:
+    label: Altersrenten in der Schweiz, Rentenskalen 31 bis 43, Dezember 2022
+    description: >-
+      Teilrenten der Rentenskalen 31 bis 43, in der Schweiz, im Dezember 2022. Das Modell verteilt damit die
+      Altersrenten jedes Jahres auf Rentenskalen und Rentenhöhen; die Anteile bleiben auf dem Stand von 2022.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 251995
+    scenarios: {}
+    slider: {min: 0, max: 2000000, step: 1}
+    sources:
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total 31-43», Spalte «Total»"}
+    rationale: >-
+      Einzige amtliche Auszählung der Altersrenten nach Rentenskala in absoluten Zahlen (Rentenregister,
+      Dezember 2022).
+
+  pensions_scale_44_switzerland:
+    label: Altersrenten in der Schweiz, Vollrenten (Rentenskala 44), Dezember 2022
+    description: >-
+      Vollrenten (Rentenskala 44, keine Beitragslücken), in der Schweiz, im Dezember 2022. Das Modell verteilt damit die
+      Altersrenten jedes Jahres auf Rentenskalen und Rentenhöhen; die Anteile bleiben auf dem Stand von 2022.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 1382788
+    scenarios: {}
+    slider: {min: 0, max: 2000000, step: 1}
+    sources:
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total 44», Spalte «Total»"}
+    rationale: >-
+      Einzige amtliche Auszählung der Altersrenten nach Rentenskala in absoluten Zahlen (Rentenregister,
+      Dezember 2022).
+
+  pensions_at_minimum_switzerland:
+    label: Altersrenten in der Schweiz, Minimalrente ihrer Skala, Dezember 2022
+    description: >-
+      Altersrenten in der Höhe der Minimalrente ihrer Rentenskala oder darunter, in der Schweiz, im Dezember 2022. Das Modell verteilt damit die
+      Altersrenten jedes Jahres auf Rentenskalen und Rentenhöhen; die Anteile bleiben auf dem Stand von 2022.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 15343
+    scenarios: {}
+    slider: {min: 0, max: 2000000, step: 1}
+    sources:
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total», Spalte «Minimalrente»"}
+    rationale: >-
+      Einzige amtliche Auszählung der Altersrenten nach Rentenskala in absoluten Zahlen (Rentenregister,
+      Dezember 2022).
+
+  pensions_at_maximum_switzerland:
+    label: Altersrenten in der Schweiz, Maximalrente ihrer Skala, Dezember 2022
+    description: >-
+      Altersrenten in der Höhe der Maximalrente ihrer Rentenskala oder darüber (bei Ehepaaren mit zwei Renten: 150 Prozent), in der Schweiz, im Dezember 2022. Das Modell verteilt damit die
+      Altersrenten jedes Jahres auf Rentenskalen und Rentenhöhen; die Anteile bleiben auf dem Stand von 2022.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 878686
+    scenarios: {}
+    slider: {min: 0, max: 2000000, step: 1}
+    sources:
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total», Spalte «Maximalrente»"}
+    rationale: >-
+      Einzige amtliche Auszählung der Altersrenten nach Rentenskala in absoluten Zahlen (Rentenregister,
+      Dezember 2022).
+
+  pensions_scale_1_15_abroad:
+    label: Altersrenten im Ausland, Rentenskalen 1 bis 15, Dezember 2022
+    description: >-
+      Teilrenten der Rentenskalen 1 bis 15 (höchstens 15 von 44 Beitragsjahren), im Ausland, im Dezember 2022. Das Modell verteilt damit die
+      Altersrenten jedes Jahres auf Rentenskalen und Rentenhöhen; die Anteile bleiben auf dem Stand von 2022.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 495713
+    scenarios: {}
+    slider: {min: 0, max: 2000000, step: 1}
+    sources:
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total 1-15», Spalte «Total»"}
+    rationale: >-
+      Einzige amtliche Auszählung der Altersrenten nach Rentenskala in absoluten Zahlen (Rentenregister,
+      Dezember 2022).
+
+  pensions_scale_16_30_abroad:
+    label: Altersrenten im Ausland, Rentenskalen 16 bis 30, Dezember 2022
+    description: >-
+      Teilrenten der Rentenskalen 16 bis 30, im Ausland, im Dezember 2022. Das Modell verteilt damit die
+      Altersrenten jedes Jahres auf Rentenskalen und Rentenhöhen; die Anteile bleiben auf dem Stand von 2022.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 140875
+    scenarios: {}
+    slider: {min: 0, max: 2000000, step: 1}
+    sources:
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total 16-30», Spalte «Total»"}
+    rationale: >-
+      Einzige amtliche Auszählung der Altersrenten nach Rentenskala in absoluten Zahlen (Rentenregister,
+      Dezember 2022).
+
+  pensions_scale_31_43_abroad:
+    label: Altersrenten im Ausland, Rentenskalen 31 bis 43, Dezember 2022
+    description: >-
+      Teilrenten der Rentenskalen 31 bis 43, im Ausland, im Dezember 2022. Das Modell verteilt damit die
+      Altersrenten jedes Jahres auf Rentenskalen und Rentenhöhen; die Anteile bleiben auf dem Stand von 2022.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 114640
+    scenarios: {}
+    slider: {min: 0, max: 2000000, step: 1}
+    sources:
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total 31-43», Spalte «Total»"}
+    rationale: >-
+      Einzige amtliche Auszählung der Altersrenten nach Rentenskala in absoluten Zahlen (Rentenregister,
+      Dezember 2022).
+
+  pensions_scale_44_abroad:
+    label: Altersrenten im Ausland, Vollrenten (Rentenskala 44), Dezember 2022
+    description: >-
+      Vollrenten (Rentenskala 44, keine Beitragslücken), im Ausland, im Dezember 2022. Das Modell verteilt damit die
+      Altersrenten jedes Jahres auf Rentenskalen und Rentenhöhen; die Anteile bleiben auf dem Stand von 2022.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 37571
+    scenarios: {}
+    slider: {min: 0, max: 2000000, step: 1}
+    sources:
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total 44», Spalte «Total»"}
+    rationale: >-
+      Einzige amtliche Auszählung der Altersrenten nach Rentenskala in absoluten Zahlen (Rentenregister,
+      Dezember 2022).
+
+  pensions_at_minimum_abroad:
+    label: Altersrenten im Ausland, Minimalrente ihrer Skala, Dezember 2022
+    description: >-
+      Altersrenten in der Höhe der Minimalrente ihrer Rentenskala oder darunter, im Ausland, im Dezember 2022. Das Modell verteilt damit die
+      Altersrenten jedes Jahres auf Rentenskalen und Rentenhöhen; die Anteile bleiben auf dem Stand von 2022.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 87528
+    scenarios: {}
+    slider: {min: 0, max: 2000000, step: 1}
+    sources:
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total», Spalte «Minimalrente»"}
+    rationale: >-
+      Einzige amtliche Auszählung der Altersrenten nach Rentenskala in absoluten Zahlen (Rentenregister,
+      Dezember 2022).
+
+  pensions_at_maximum_abroad:
+    label: Altersrenten im Ausland, Maximalrente ihrer Skala, Dezember 2022
+    description: >-
+      Altersrenten in der Höhe der Maximalrente ihrer Rentenskala oder darüber (bei Ehepaaren mit zwei Renten: 150 Prozent), im Ausland, im Dezember 2022. Das Modell verteilt damit die
+      Altersrenten jedes Jahres auf Rentenskalen und Rentenhöhen; die Anteile bleiben auf dem Stand von 2022.
+    unit: Renten
+    kind: official
+    horizon: 2025
+    value: 137874
+    scenarios: {}
+    slider: {min: 0, max: 2000000, step: 1}
+    sources:
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total», Spalte «Maximalrente»"}
+    rationale: >-
+      Einzige amtliche Auszählung der Altersrenten nach Rentenskala in absoluten Zahlen (Rentenregister,
+      Dezember 2022).
+
+  # ============================================================================================
+  # Modul C: Ausgaben 2025 laut Betriebsrechnung und Kalibrierung
+  # ============================================================================================
+
+  expenditure_start:
+    label: Ausgaben der AHV 2025
+    description: Total der Ausgaben laut Betriebsrechnung 2025. Startwert der Ausgaben neben den Renten.
+    unit: Mio. Franken (laufende Preise)
+    kind: official
+    horizon: 2025
+    value: 53334.92478385
+    scenarios: {}
+    slider: {min: 53000.0, max: 56000.0, step: 0.00000001}
+    sources:
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle CD47 (Zeile «Ausgaben», Jahr 2025)"}
+    rationale: Definitive Rechnung 2025.
+
+  ordinary_pensions_start:
+    label: Ordentliche Renten 2025
+    description: >-
+      Ordentliche Renten laut Betriebsrechnung 2025 (Alters-, Hinterlassenen-, Kinder- und Zusatzrenten). An
+      diesem Betrag misst sich der Kalibrierungsfaktor der Renten.
+    unit: Mio. Franken (laufende Preise)
+    kind: official
+    horizon: 2025
+    value: 52092.06309129
+    scenarios: {}
+    slider: {min: 50000.0, max: 52500.0, step: 0.00000001}
+    sources:
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle CD26 (Zeile «Ordentliche Renten», Jahr 2025)"}
+    rationale: Definitive Rechnung 2025.
+
+  helplessness_allowance_start:
+    label: Hilflosenentschädigungen 2025
+    description: >-
+      Hilflosenentschädigungen laut Betriebsrechnung 2025: der Startwert. Das Modell schreibt ihn mit der
+      Minimalrente und mit der Bevölkerung nach Altersklasse und Geschlecht fort; wie stark jede Klasse zählt, gibt
+      die AHV-Statistik vom Dezember 2025 (Betrag je Person der Bevölkerung). Der gebuchte Betrag ist das
+      1,169-Fache der Dezembersummen der Statistik mal zwölf.
+    unit: Mio. Franken (laufende Preise)
+    kind: official
+    horizon: 2025
+    value: 732.262991
+    scenarios: {}
+    slider: {min: 500.0, max: 1200.0, step: 0.00000001}
+    sources:
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle CD29 (Zeile «Hilflosenentschädigungen», Jahr 2025)"}
+    rationale: Definitive Rechnung 2025.
+
+  pension_calibration:
+    label: Kalibrierungsfaktor der Renten
+    description: >-
+      Verhältnis der ordentlichen Renten laut Betriebsrechnung 2025 zu den Renten, die das Modell aus der
+      AHV-Statistik rechnet (zwölf Monatsrenten mal den Bestand vom Dezember 2025, ohne die Rentenzuschläge
+      der Übergangsgeneration). Er gleicht den Unterschied zwischen der Statistik eines Monats und der Rechnung
+      eines ganzen Jahres aus und bleibt in allen Jahren gleich. Vorbehalt: Er enthält den Unterschied zwischen
+      dem Dezemberbestand und dem Mittel des Jahres beim Wachstum des Bestands der Jahre 2015 bis 2025 (real rund
+      1,6 bis 2,1 Prozent pro Jahr). Wächst der Bestand später langsamer, kann er die Ausgaben nach 2040 um einige
+      Zehntelprozent unterschätzen (Kapitel «Unklarheiten und Streitpunkte», Renten eines Jahres).
+    unit: ohne Einheit
+    kind: calibration
+    set_by: KI (Claude)
+    no_alternative: >-
+      Eichung im Basisjahr 2025 an der Betriebsrechnung, zeitlich fest. Alternativen mit Wirkung: Wert 1 (ohne
+      Faktor) in «Alle Annahmen»; das Mittel zweier Dezember im Kapitel «Unklarheiten und Streitpunkte». Drift in
+      der Rückrechnung: Kapitel «Validierung».
+    value: 0.994611
+    scenarios: {}
+    slider: {min: 0.985, max: 1.005, step: 0.000001}
+    sources:
+      - {id: entscheid_c_5_2, at: "Entscheid C-5.2"}
+      - {id: entscheid_c_5_1, at: "Entscheid C-5.1"}
+      - {id: entscheid_v_1_4, at: "Entscheid V-1.4"}
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle CD26 (Ordentliche Renten 2025)"}
+    rationale: >-
+      Einziger Kalibrierungsfaktor von Modul C, zeitlich fest (Entscheide C-5.2 und V-1.4). Das Modell rechnet
+      aus der AHV-Statistik 52 369,29 Mio. Franken Renten für 2025 (Bestand vom Dezember mal zwölf Monatsrenten)
+      und 5,01 Mio. Franken Rentenzuschläge, die es eigens rechnet; gebucht sind 52 092,06 Mio. Franken
+      ordentliche Renten. (52 092,06 − 5,01) / 52 369,29 = 0,994611. Ohne den Abzug der Rentenzuschläge
+      ist das Verhältnis der gebuchten Renten zum Dezemberbestand mal zwölf 52 092,06 / 52 369,29 = 0,9947.
+      Netto der Rückerstattungen lag es 2016–2024 bei 0,9947 bis 0,9965, beim Mittel zweier Dezember (Vorjahr auf
+      die Minimalrente gehoben) bei 1,0032 bis 1,0051; die Daten trennen die zwei Wege nicht (Entscheide C-5.1
+      und C-5.2). Woraus der Unterschied zwischen
+      Statistik und Rechnung besteht, weist keine Quelle aus; denkbar sind Zu- und Abgänge im Lauf des
+      Jahres, Nachzahlungen, Rückforderungen und Abgrenzungen der Rechnungslegung.
+
+  # ============================================================================================
   # Bevölkerung: Annahmen der Szenarien des BFS 2025–2055 (Referenz, «tief», «hoch»)
   # ============================================================================================
 
@@ -1468,3 +3071,115 @@ tables:
       Das BSV nennt die Veränderung der Erwerbsbevölkerung in VZÄ als Annahme seiner Finanzperspektiven; die
       Pensen der Frauen steigen in den Szenarien des BFS. Stützjahre und Zeit nach 2055 wie bei den
       Erwerbsquoten; die Jahre vor 2025 aus der SAKE ebenso.
+
+  old_age_pensions_switzerland:
+    label: Altersrenten in der Schweiz nach Alter und Geschlecht, Dezember 2011 bis 2025
+    description: >-
+      Zahl der Altersrenten in der Schweiz im Dezember nach Geschlecht und Alter (65 bis 99 Jahre; 100 steht
+      für «100 Jahre und mehr»). Der Stand vom Dezember 2025 geteilt durch die Bevölkerung ergibt die
+      Bezugsquoten; die Jahre davor braucht das Modell für den Altersfaktor der Renten. 2021 bis 2025 gelten
+      für die Projektion; 2011 bis 2020 sind für die Rückrechnung mit Basisjahr 2015 (Entscheid V-2.1):
+      Modul C liest das Basisjahr und die Jahre seiner Paare für die Altersfaktoren (bei einem ungeraden Basisjahr die
+      vier Jahre davor).
+    unit: Renten
+    kind: official
+    file: data/processed/benefits/old_age_pensions_switzerland.csv
+    scenarios: [actual]
+    years: [2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [men, women]
+    ages: {first: 65, last: 100}
+    bounds: {min: 0.0, max: 100000.0}
+    horizon: 2025
+    sources: [bfs_ahv_renten_alter]
+    rationale: >-
+      AHV-Statistik des BSV, publiziert vom BFS. Der Würfel zählt nur Renten ab 65 Jahren; jüngere
+      Bezügerinnen und Bezüger stehen als Parameter (Differenz zum Würfel nach Wohnsitz).
+
+  old_age_pension_sums_switzerland:
+    label: Rentensumme in der Schweiz nach Alter und Geschlecht, Dezember 2011 bis 2025
+    description: >-
+      Summe der Altersrenten in der Schweiz im Dezember nach Geschlecht und Alter. Geteilt durch die Zahl der
+      Renten ergibt sie die Durchschnittsrente je Alter. Die Jahre stehen in Paaren ohne Rentenanpassung
+      dazwischen (2021 und 2022, 2023 und 2024): Aus ihnen folgt, wie sich die Rente eines Jahrgangs in einem
+      Jahr verändert. 2025 ist der Start der Projektion. 2011 bis 2020 sind für die Rückrechnung mit Basisjahr
+      2015 (Entscheid V-2.1): Modul C liest das Basisjahr und die Jahre seiner Paare für die Altersfaktoren (bei einem ungeraden Basisjahr die
+      vier Jahre davor).
+    unit: tausend Franken pro Monat
+    kind: official
+    file: data/processed/benefits/old_age_pension_sums_switzerland.csv
+    scenarios: [actual]
+    years: [2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [men, women]
+    ages: {first: 65, last: 100}
+    bounds: {min: 0.0, max: 200000.0}
+    horizon: 2025
+    sources: [bfs_ahv_renten_alter]
+    rationale: >-
+      AHV-Statistik des BSV, publiziert vom BFS. Auf den 1.1.2022 und den 1.1.2024 wurden die Renten nicht
+      angepasst; darum lassen sich die Franken dieser Jahrespaare direkt vergleichen. Die Jahre 2011 bis 2020
+      stehen im selben Würfel; sie ändern die Werte der Projektion nicht.
+
+  helplessness_allowance_sums:
+    label: Hilflosenentschädigungen der AHV nach Altersklasse und Geschlecht, Dezember 2015 bis 2025
+    description: >-
+      Summe der Hilflosenentschädigungen der AHV im Dezember nach Geschlecht und Altersklasse, alle Grade der
+      Hilflosigkeit zusammen, für jedes Jahr 2015 bis 2025. Die Spalte «age» nennt die Altersklasse, nicht ein
+      Alter: untere Altersgrenze geteilt durch fünf. 12 steht für 60 bis 64 Jahre, 13 für 65 bis 69 Jahre, 20 für
+      100 Jahre und älter. Geteilt durch die Bevölkerung der Klasse ergibt sich der Betrag je Person. 2025 ist
+      der Start der Projektion; 2015 bis 2024 sind für die Rückrechnung mit Basisjahr 2015 (Entscheid V-2.1).
+    unit: tausend Franken pro Monat
+    kind: official
+    file: data/processed/benefits/helplessness_allowance_sums.csv
+    scenarios: [actual]
+    years: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [men, women]
+    ages: {first: 12, last: 20}
+    bounds: {min: 0.0, max: 20000.0}
+    horizon: 2025
+    sources: [bfs_ahv_hilflosenentschaedigung_alter]
+    rationale: >-
+      AHV-Statistik des BSV, publiziert vom BFS. Mit dem Alter steigt der Anteil der Personen mit
+      Hilflosenentschädigung stark; darum folgt sie der Bevölkerung nach Altersklassen und nicht der Summe der
+      Altersrenten (Entscheid C-7.1). Einzelne Alter weist die Statistik nicht aus.
+
+  cross_border_commuters_observed:
+    label: Ausländische Grenzgänger, Jahresmittel 1991 bis 2025
+    description: >-
+      Grenzgängerinnen und Grenzgänger im Jahresmittel nach Geschlecht, aus der Erwerbstätigenstatistik. Mit den
+      Erwerbstätigen ergibt sich ihr Anteil vor dem Basisjahr; ihn braucht die Verknüpfung der Renten im Ausland mit
+      den Grenzgängern (Entscheide C-6.2 und C-6.4). Bis zum ersten Quartal 1995 zählt das BFS die Grenzgänger
+      nach dem Zentralen Ausländerregister, danach nach der Grenzgängerstatistik (Fussnote 2 der Tabelle). Die
+      Reihe hat kein
+      Alter; die Spalte «Alter» ist 0.
+    unit: tausend Personen
+    kind: official
+    file: data/processed/benefits/cross_border_commuters_observed.csv
+    scenarios: [actual]
+    years: [1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007,
+            2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024,
+            2025]
+    sexes: [men, women]
+    ages: {first: 0, last: 0}
+    bounds: {min: 0.0, max: 1000.0}
+    horizon: 2025
+    sources: [bfs_ets_erwerbstaetige_aufenthaltsstatus]
+    rationale: Einzige amtliche Reihe mit Jahresmitteln der Grenzgänger vor 2025; das Szenario des BFS beginnt 2025.
+
+  employed_persons_observed:
+    label: Erwerbstätige (Inlandkonzept), Jahresmittel 1991 bis 2025
+    description: >-
+      Erwerbstätige nach Geschlecht im Jahresmittel, mit den Grenzgängern (Inlandkonzept), aus derselben Tabelle wie
+      die Grenzgänger. Nenner ihres Anteils vor dem Basisjahr. Die Reihe hat kein Alter; die Spalte «Alter» ist 0.
+    unit: tausend Personen
+    kind: official
+    file: data/processed/benefits/employed_persons_observed.csv
+    scenarios: [actual]
+    years: [1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007,
+            2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024,
+            2025]
+    sexes: [men, women]
+    ages: {first: 0, last: 0}
+    bounds: {min: 0.0, max: 10000.0}
+    horizon: 2025
+    sources: [bfs_ets_erwerbstaetige_aufenthaltsstatus]
+    rationale: Derselbe Nenner wie bei den Grenzgängern, damit der Anteil aus einer Quelle kommt.
