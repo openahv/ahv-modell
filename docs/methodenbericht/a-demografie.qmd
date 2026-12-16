@@ -325,8 +325,21 @@ $$ {#eq-verschiebung-lebenserwartung}
   Der Wächter prüft nur bei vollem Rückgang der Sterblichkeit (Regler «Rückgang der Sterblichkeit nach 2055» = 1);
   mit einem anderen Rückgang weicht die Lebenserwartung gewollt vom Pfad ab. Die Verschiebung wirkt nicht, wenn der
   Rückgang 0 ist; im Szenario «hoch» bricht eine grosse positive Verschiebung ab, weil die Untergrenze der Ältesten
-  den Zuwachs bremst. Der Regler der amtlichen Lebenserwartung 2026–2055 verträgt nur Werte nahe beim Pfad, sonst
-  springt die Lebenserwartung 2056.
+  den Zuwachs bremst. Ein fester Wert der amtlichen Lebenserwartung 2026–2055 in einer Szenariodatei verträgt nur
+  Werte nahe beim Pfad, sonst springt die Lebenserwartung 2056. Die Webseite setzt darum Stützpunkte (nächster Punkt).
+- **Stützpunkte der Lebenserwartung** ([Entscheid A-3.9 (Lebenserwartung mit
+  Stützpunkten)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-9)). Die Regler der Webseite setzen die
+  Lebenserwartung 2055 und 2130; die Abweichung $D_s(t)$ geht gleitend durch die Stützpunkte
+  ([@eq-stuetzpunkte] im Kapitel [Unsicherheit](f-unsicherheit.qmd)). Die Sterblichkeit des Szenarios bekommt in jedem
+  Jahr einen Faktor $\delta_s(t)$ dazu, in jedem Alter derselbe, der die Lebenserwartung des Szenarios
+  $e^{\text{ref}}_s(t)$ plus die Abweichung genau trifft, auch nach 2075; die festen Raten bleiben die des Szenarios
+  (Codestelle `src/ahv_model/demography/inputs.py`, Funktion `with_supports`):
+
+$$
+\xi_s(a, t) = \xi^{\text{ref}}_s(a, t) + \delta_s(t), \qquad
+e\bigl(q(\xi_s(\cdot, t))\bigr) = e^{\text{ref}}_s(t) + D_s(t)
+$$ {#eq-stuetzpunkte-lebenserwartung}
+
 - **Untergrenze der Ältesten** ([Entscheid A-3.7 (Sterblichkeit der
   Hochaltrigen)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-7)). Ab 105 Jahren fällt die
   Sterbewahrscheinlichkeit in keinem Jahr unter 0,4 (Forschung: Plateau um 0,48 ab 105 und 0,51 ab 108 Jahren,

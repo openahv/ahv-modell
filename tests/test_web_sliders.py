@@ -1,0 +1,258 @@
+"""Every slider of the website gives a possible result, on the way of the website.
+
+Entscheid Q-2.10 (Regler und Reglerbereiche), Q-2.11 (Unstimmige Eingaben brechen den Lauf ab),
+Q-2.12 (Stützpunkte für Entwicklungen), Q-2.13 (Reformen mit Startjahr und Übergang) and A-3.9
+(Lebenserwartung mit Stützpunkten). The runs go through :func:`ahv_model.web_export.calculate`,
+as the browser does: a development takes its value as a support point, the range is the one of
+the website. A run is possible if the model does not stop, no stock of the population is negative
+and the life expectancy 2130 lies inside the range of Entscheid A-3.5 (Bereich der Lebenserwartung
+nach 2055).
+"""
+
+from __future__ import annotations
+
+import tempfile
+from itertools import product
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+
+from ahv_model import web_export
+from ahv_model.developments import Supports, deviation, ease_out, reform_path
+from ahv_model.model import run
+from ahv_model.parameters import Parameter, load_scenario, resolve
+
+SHARES = (0.0, 0.25, 0.5, 0.75, 1.0)
+"""Positions in the range of a slider on the website."""
+
+MEN, WOMEN = "life_expectancy_at_birth_men", "life_expectancy_at_birth_women"
+
+
+def parameter_set():
+    return web_export.inputs().parameter_set
+
+
+def site_sliders() -> list[Parameter]:
+    """The parameters the website offers as a slider."""
+    return [p for p in parameter_set().parameters.values() if p.slider and p.slider.offered_on_site]
+
+
+def at_share(parameter: Parameter, share: float) -> float:
+    """The value of a slider at a share of its range on the website, on a step of the slider."""
+    assert parameter.slider is not None
+    low, high = parameter.slider.site_range
+    step = float(parameter.slider.step)
+    value = low + share * (high - low)
+    return float(min(max(round((value - low) / step) * step + low, low), high))
+
+
+def setting(parameter_id: str, value: float) -> web_export.Setting:
+    return web_export.site_setting(parameter_set()[parameter_id], value)
+
+
+def edges(parameter_id: str) -> tuple[float, float]:
+    slider = parameter_set()[parameter_id].slider
+    assert slider is not None
+    return slider.site_range
+
+
+def assert_possible(based_on: str, values: dict[str, Any]) -> dict[str, Any]:
+    """The run does not stop, no population is negative, the life expectancy 2130 is in range."""
+    result = web_export.calculate(based_on, values)
+    yearly = result["yearly"]
+    assert min(v for v in yearly["population_total"] if v is not None) > 0
+    for column in (MEN, WOMEN):
+        later = parameter_set().continuation_of(column)
+        assert later is not None and later.slider is not None
+        last = result["cards"][column]["values"][-1]
+        assert float(later.slider.min) - 1e-9 <= last <= float(later.slider.max) + 1e-9, (
+            column,
+            last,
+        )
+    return result
+
+
+@pytest.mark.parametrize("parameter", site_sliders(), ids=lambda p: p.id)
+def test_every_slider_of_the_website_gives_a_possible_result(parameter: Parameter) -> None:
+    """Each slider alone at 0, 25, 50, 75 and 100 percent of its range on the website."""
+    for share in SHARES:
+        assert_possible("base", {parameter.id: setting(parameter.id, at_share(parameter, share))})
+
+
+@pytest.mark.parametrize("based_on", ["base", "low", "high"])
+@pytest.mark.parametrize("name", web_export.CARDS)
+def test_support_points_of_every_development_at_both_ends(based_on: str, name: str) -> None:
+    """Both support points at each end, alone and together (crossing as well), in every scenario:
+    life expectancy of men and women, fertility, immigration and emigration."""
+    later = parameter_set().continuation_of(name)
+    assert later is not None
+    for early, late in product((*edges(name), None), (*edges(later.id), None)):
+        values: dict[str, Any] = {}
+        if early is not None:
+            values[name] = {"support": early}
+        if late is not None:
+            values[later.id] = {"support": late}
+        if values:
+            assert_possible(based_on, values)
+
+
+@pytest.mark.parametrize(
+    "other", ["reference_age_men", "reference_age_women", "immigration", "immigration_after_2055"]
+)
+def test_life_expectancy_together_with_the_main_sliders(other: str) -> None:
+    """Life expectancy of both sexes × reference age or immigration, each at its edges."""
+    for life, value in product(("min", "max"), edges(other)):
+        values = {
+            name: {"support": edges(name)[0 if life == "min" else 1]} for name in (MEN, WOMEN)
+        }
+        assert_possible("base", {**values, other: setting(other, value)})
+
+
+def law_sliders() -> list[Parameter]:
+    return [p for p in site_sliders() if web_export.is_law(p, parameter_set())]
+
+
+@pytest.mark.parametrize("parameter", law_sliders(), ids=lambda p: p.id)
+def test_every_reform_with_a_transition_gives_a_possible_result(parameter: Parameter) -> None:
+    """A reform to each end of the range, from 2030 with the smallest transition, and from 2060."""
+    assert parameter.slider is not None
+    for value, (start, per_year) in product(
+        edges(parameter.id), ((2030, float(parameter.slider.step)), (2060, None))
+    ):
+        reform = {"value": value, "start": start, "per_year": per_year}
+        assert_possible("base", {parameter.id: {"reform": reform}})
+
+
+def test_the_reference_age_rises_by_three_months_per_year() -> None:
+    """«67 from 2030, +3 months per year»: 65 up to 2029, 65.25 in 2030, 67 from 2037."""
+    years = np.arange(2025, 2041)
+    path = reform_path(np.full(len(years), 65.0), years, 67.0, 2030, 0.25)
+    assert list(path[years < 2030]) == [65.0] * 5
+    assert path[years == 2030][0] == 65.25
+    assert path[years == 2036][0] == 66.75
+    assert list(path[years >= 2037]) == [67.0] * 4
+
+
+def test_a_reform_at_once_from_the_first_year_equals_the_plain_value() -> None:
+    """The fixed value from 2026 is the special case «transition at once» of a reform."""
+    reform = {"reform": {"value": 66.0, "start": 2026}}
+    plain = web_export.calculate("base", {"reference_age_men": 66.0})["yearly"]
+    assert web_export.calculate("base", {"reference_age_men": reform})["yearly"] == plain
+
+
+def test_a_deviation_has_no_jump_and_no_kink() -> None:
+    """The deviation starts at 0 in the base year and arrives flat at every support point."""
+    years = np.arange(2025, 2131)
+    reference = np.linspace(80.0, 90.0, len(years))
+    supports = Supports(
+        points=((2055, 92.0), (2130, 99.0)), official_until=None, end_range=(0, 200)
+    )
+    d = deviation(reference, years, supports)
+    step = np.diff(d)
+    assert d[0] == 0
+    assert d[years == 2055][0] == pytest.approx(92.0 - reference[years == 2055][0])
+    assert d[-1] == pytest.approx(99.0 - reference[-1])
+    assert abs(step[years[1:] == 2055][0]) < 0.02  # flat arrival at 2055
+    assert abs(step[years[1:] == 2056][0]) < 0.02  # flat start of the next segment
+    assert np.abs(np.diff(step)).max() < 0.05  # no kink anywhere
+
+
+def test_without_a_second_support_point_the_deviation_stays() -> None:
+    """Only 2055: the life expectancy 2130 is the one of the scenario plus the deviation of 2055."""
+    base = web_export.calculate("base", {})["cards"]
+    moved = web_export.calculate("base", {MEN: {"support": 88.0}})["cards"]
+    at_2055 = web_export.inputs().parameter_set.years.as_array().tolist().index(2055)
+    men, base_men = moved[MEN]["values"], base[MEN]["values"]
+    assert men[at_2055] == pytest.approx(88.0, abs=1e-9)
+    assert men[-1] - base_men[-1] == pytest.approx(88.0 - base_men[at_2055], abs=1e-9)
+    assert moved[WOMEN] == base[WOMEN]
+
+
+def test_the_support_point_2130_is_met() -> None:
+    moved = web_export.calculate("base", {f"{MEN}_after_2055": {"support": 95.0}})["cards"]
+    assert moved[MEN]["values"][-1] == pytest.approx(95.0, abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("based_on", "values"),
+    [
+        ("base", {MEN: {"support": 92.55}}),
+        (
+            "high",
+            {
+                WOMEN: {"support": 95.0},
+                f"{WOMEN}_after_2055": {"support": 101.95},
+                "reference_age_men": {"reform": {"value": 67.0, "start": 2030, "per_year": 0.25}},
+                "contribution_rate_employee": 0.046,
+                "immigration": {"support": 120000.0},
+            },
+        ),
+    ],
+)
+def test_settings_of_the_website_as_a_scenario_file_give_the_same_numbers(
+    based_on: str, values: dict[str, Any]
+) -> None:
+    """The scenario file of the settings runs with the code of the repository, bit for bit."""
+    data = web_export.inputs()
+    path = Path(tempfile.mkdtemp()) / "eigene_einstellungen.yaml"
+    path.write_text(web_export.scenario_file(based_on, values), encoding="utf-8")
+    scenario = load_scenario(path, data.parameter_set, data.sources)
+    assert scenario.website_settings
+    yearly = run(resolve(data.parameter_set, scenario, data.tables)).yearly
+    assert web_export.series(yearly) == web_export.calculate(based_on, values)["yearly"]
+
+
+@pytest.mark.parametrize(
+    ("values", "code"),
+    [
+        ({MEN: 88.0}, "support_needed"),
+        ({"reference_age_men": {"support": 66.0}}, "no_support"),
+        ({MEN: {"reform": {"value": 88.0, "start": 2030}}}, "no_reform"),
+        ({"life_expectancy_shift_men": 1.0}, "not_on_site"),
+        ({MEN: {"support": 79.0}}, "outside_range"),
+        ({"reference_age_men": {"reform": {"value": 67.0, "start": 2025}}}, "bad_start"),
+        (
+            {"reference_age_men": {"reform": {"value": 67.0, "start": 2030, "per_year": 0.1}}},
+            "bad_per_year",
+        ),
+    ],
+)
+def test_settings_the_website_does_not_offer_are_refused(values: dict[str, Any], code: str) -> None:
+    with pytest.raises(web_export.SliderError) as error:
+        web_export.calculate("base", values)
+    assert [problem["code"] for problem in error.value.problems] == [code]
+
+
+def test_the_trend_of_the_past_is_a_line_through_every_year() -> None:
+    """Least squares over the window, not the difference of its first and last year."""
+    years = list(range(1996, 2026))
+    values = [80.0 + 0.2 * (year - 1996) for year in years]
+    values[years.index(2020)] -= 1.0  # one bad year
+    trend = web_export.past_trend(years, values, 1996, 2025)
+    assert trend == pytest.approx(0.2, abs=0.01)
+    assert (values[-1] - values[0]) / 29 == pytest.approx(0.2)
+
+
+def test_every_card_has_its_past_with_source_and_its_trend() -> None:
+    cards = web_export.cards()
+    assert set(cards) == set(web_export.CARDS)
+    for card in cards.values():
+        past = card["past"]
+        assert past["years"][-1] == web_export.inputs().parameter_set.years.start
+        assert len(past["at"]) == len(past["values"]) == len(past["years"])
+        assert card["trend"]["to"] - card["trend"]["from"] + 1 == web_export.TREND_YEARS
+
+
+def test_the_first_segment_follows_the_variants_of_the_bfs() -> None:
+    """The numbers of Entscheid Q-2.12: the distance of «hoch» to the reference (men) grows fast at
+    first, 6.6 percent of the way to 2055 in the first year, as the first segment g_0 does."""
+    parameter = parameter_set()[MEN]
+    base, high = parameter.spec_for("base"), parameter.spec_for("high")
+    assert isinstance(base, dict) and isinstance(high, dict)
+    gap = {year: round(high[year] - base[year], 2) for year in (2025, 2026, 2030, 2040, 2055)}
+    assert gap == {2025: 0.72, 2026: 0.87, 2030: 1.33, 2040: 2.12, 2055: 2.99}
+    share = (gap[2026] - gap[2025]) / (gap[2055] - gap[2025])
+    assert round(share, 3) == 0.066
+    assert round(float(ease_out(np.array(1 / 30))), 3) == 0.066

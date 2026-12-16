@@ -412,6 +412,8 @@ caption { text-align: left; font-weight: 600; padding: 0.4rem 0; }
 .regler-stand { font-size: 0.9rem; color: var(--tinte-2); margin: 0.3rem 0 0; }
 .regler.geaendert .regler-stand { color: var(--tinte); }
 .regler-hinweis { font-size: 0.9rem; color: var(--tinte-2); margin: 0.3rem 0 0; padding-left: 0.6rem; border-left: 3px solid var(--linie-stark); }
+.regler-reform { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.3rem 0 0; font-size: 0.9rem; }
+.regler-reform .regler-jahr { width: 5.5rem; }
 .regler-werkzeuge { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; font-size: 0.9rem; margin-top: 0.25rem; }
 .abweichungen { background: var(--karte); border: 1px solid var(--akzent); border-radius: 6px; padding: 0.8rem 1.1rem; margin: 0 0 1rem; }
 .abweichungen ul { margin: 0.4rem 0 0.5rem; padding-left: 1.1rem; }

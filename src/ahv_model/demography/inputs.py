@@ -31,6 +31,12 @@ this module (Entscheid Q-2.8 (Altersprofile als Tabellen)):
   do not fall below a plateau (Entscheid A-3.6 (Sterblichkeit nach 2075: feste Rückgangsraten),
   Entscheid A-3.7 (Sterblichkeit der Hochaltrigen)). The reported factor is that of the ages
   below the taper age.
+* **Support points of the life expectancy.** A setting with support points (Entscheid Q-2.12
+  (Stützpunkte für Entwicklungen)) moves the life expectancy at birth away from the one of the
+  scenario by the deviation :math:`D_s(t)`, in every year up to the last. The mortality of the
+  scenario gets a factor :math:`\delta_s(t)` added at every age, chosen so that
+  :math:`e_s(t) = e^{\text{ref}}_s(t) + D_s(t)` (Entscheid A-3.9 (Lebenserwartung mit
+  Stützpunkten)); the rates of decline after the last steered year stay those of the scenario.
 """
 
 from __future__ import annotations
@@ -46,10 +52,13 @@ from ahv_model.demography.mortality import (
     decline_weight,
     factor_by_age,
     force_of_mortality,
+    life_expectancy,
     mortality_factor,
     shift_weight,
 )
 from ahv_model.demography.projection import DemographyInputs
+from ahv_model.developments import deviation
+from ahv_model.numerics import solve_increasing
 from ahv_model.parameters import ResolvedParameters, ResolvedTable
 
 StartPopulation = Literal["observed", "bfs_scenario", "actual"]
@@ -268,8 +277,8 @@ def demography_inputs(
     force_first, force_last = force_of_mortality(tables["mortality_rates"].values)
     life_expectancy_at_birth = np.stack(
         [
-            parameters["life_expectancy_at_birth_men"],
-            parameters["life_expectancy_at_birth_women"],
+            parameters.references.get(name, parameters[name])
+            for name in ("life_expectancy_at_birth_men", "life_expectancy_at_birth_women")
         ],
         axis=1,
     )
@@ -324,6 +333,13 @@ def demography_inputs(
         parameters.at_start("life_expectancy_tolerance_after_steering"),
         parameters["mortality_decline_scale"],
     )
+    if any(name in parameters.supports for name in LIFE_EXPECTANCY):
+        by_age = with_supports(
+            parameters, force_first, force_last, by_age, death_probability, plateau, plateau_age
+        )
+        death_probability = death_probabilities(
+            force_first, force_last, by_age, plateau, plateau_age
+        )
     immigration = tables["immigration_by_age"]
     immigration = replace(immigration, values=sum_oldest_ages(immigration.values, open_age))
     return DemographyInputs(
@@ -340,6 +356,83 @@ def demography_inputs(
         emigration=parameters["emigration"],
         emigration_rate=tables["emigration_rates"].in_years(years),
     )
+
+
+LIFE_EXPECTANCY = ("life_expectancy_at_birth_men", "life_expectancy_at_birth_women")
+"""The paths of the life expectancy at birth, men and women (order of the sex axis)."""
+
+
+def with_supports(
+    parameters: ResolvedParameters,
+    force_first: np.ndarray,
+    force_last: np.ndarray,
+    by_age: np.ndarray,
+    death_probability: np.ndarray,
+    plateau: np.ndarray,
+    plateau_age: int,
+) -> np.ndarray:
+    r"""The mortality factor of a setting with support points of the life expectancy.
+
+    @eq-stuetzpunkte-lebenserwartung; Entscheid A-3.9 (Lebenserwartung mit Stützpunkten). The
+    life expectancy of the scenario :math:`e^{\text{ref}}_s(t)` is the one its mortality gives,
+    also after the last steered year. The deviation :math:`D_s(t)` passes through the support
+    points measured against it (:func:`ahv_model.developments.deviation`), and a factor
+    :math:`\delta_s(t)`, the same at every age, meets the sum:
+
+    .. math::
+
+        \xi_s(a, t) = \xi^{\text{ref}}_s(a, t) + \delta_s(t), \qquad
+        e\bigl(q(\xi_s(\cdot, t))\bigr) = e^{\text{ref}}_s(t) + D_s(t)
+
+    A sex without support points keeps its factor.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        The resolved parameters with ``supports``.
+    force_first, force_last : numpy.ndarray
+        Force of mortality of the first and the last table, ``[sex, age]``.
+    by_age : numpy.ndarray
+        :math:`\xi^{\text{ref}}_s(a, t)` of the scenario, ``[year, sex, age]``.
+    death_probability : numpy.ndarray
+        Death probabilities of the scenario, ``[year, sex, age]``.
+    plateau : numpy.ndarray
+        :math:`\underline{q}`, share, ``[year]``.
+    plateau_age : int
+        :math:`a_P` in years.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`\xi_s(a, t)`, without unit, ``[year, sex, age]``.
+
+    Raises
+    ------
+    ValueError
+        If the lower limit of mortality allows no such long life in a year.
+    """
+    years = parameters.years
+    reference = life_expectancy(death_probability, 0)  # [year, sex]
+    target = reference.copy()
+    for sex, name in enumerate(LIFE_EXPECTANCY):
+        if name in parameters.supports:
+            target[:, sex] += deviation(reference[:, sex], years, parameters.supports[name])
+    moved = target != reference
+
+    def life_for(shift: np.ndarray) -> np.ndarray:
+        q = death_probabilities(
+            force_first, force_last, by_age + shift[..., None], plateau, plateau_age
+        )
+        return life_expectancy(q, 0)
+
+    try:
+        shift = np.where(moved, solve_increasing(life_for, target), 0.0)
+    except ArithmeticError as error:
+        raise ValueError(
+            "Lebenserwartung bei Geburt nicht erreichbar: Die Untergrenze der Sterblichkeit "
+            "(mortality_plateau, mortality_plateau_age) lässt kein so langes Leben zu"
+        ) from error
+    return by_age + shift[..., None]
 
 
 def oldest_age(mortality_table: ResolvedTable) -> int:

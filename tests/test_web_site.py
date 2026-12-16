@@ -639,6 +639,13 @@ PROBLEM_CODES = [
     "no_slider",
     "not_a_number",
     "outside_range",
+    "not_on_site",
+    "support_needed",
+    "no_support",
+    "no_reform",
+    "bad_start",
+    "bad_per_year",
+    "no_deviation",
 ]
 LANDMARKS = [
     "fund_below_one_expenditure_first",
@@ -769,7 +776,7 @@ def test_the_keys_built_from_a_name_follow_the_model(built: Built) -> None:
     for run in laeufe["runs"].values():
         assert set(run["landmarks"]) - {"fund_negative_years"} == set(LANDMARKS)
     source = (paths.REPO_ROOT / "src" / "ahv_model" / "web_export.py").read_text(encoding="utf-8")
-    codes = set(re.findall(r'"code": "(\w+)"', source)) - {"continuation_unchanged"}
+    codes = set(re.findall(r'"code": "(\w+)"', source))
     assert codes <= set(PROBLEM_CODES)
     assert laeufe["model"]["official"] == RUN_IDS[:3]
     observed = laeufe["observed"]["quantities"].values()
@@ -862,7 +869,8 @@ def test_an_official_path_and_the_assumption_that_continues_it_stand_in_one_grou
 def test_the_sliders_on_values_of_the_law_come_after_the_assumptions_with_their_hint(
     parameter_set: ParameterSet, catalogue: dict[str, str]
 ) -> None:
-    """A slider on a value of the law is a reform that applies at once; it is not shown first."""
+    """A slider on a value of the law is a reform with start year and transition (at once without
+    them); it is not shown first (Entscheid Q-2.13 (Reformen mit Startjahr und Übergang))."""
     groups = read_yaml(SLIDERS_FILE)["groups"]
     assert [group["id"] for group in groups][-1] == "gesetz" and len(groups) >= 3
     *assumptions, law = groups
@@ -873,7 +881,7 @@ def test_the_sliders_on_values_of_the_law_come_after_the_assumptions_with_their_
         parameter = parameter_set[parameter_id]
         assert parameter.kind == ParameterKind.OFFICIAL and parameter.horizon is None, parameter_id
     hint = catalogue["rechner.gruppe.gesetz.text"]
-    assert "Reform" in hint and "ab {jahr}" in hint and "ohne Übergangsfrist" in hint
+    assert "Reform" in hint and "ab {jahr}" in hint and "Startjahr" in hint and "Übergang" in hint
 
 
 # --------------------------------------------------------------------------------------

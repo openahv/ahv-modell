@@ -30,15 +30,19 @@ the BSV with :func:`write_bsv_table`.
 
 from __future__ import annotations
 
+import io
 import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cache
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
+from ruamel.yaml import YAML
 
 from ahv_model import paths
 from ahv_model.decisions import (
@@ -65,12 +69,15 @@ from ahv_model.parameters import (
     Parameter,
     ParameterKind,
     ParameterSet,
+    Reform,
     ResolvedParameters,
     Scenario,
     SourceRef,
     Table,
+    is_development,
     load_parameter_set,
     load_scenario,
+    override_unchanged,
     resolve,
 )
 from ahv_model.reference import load_reference
@@ -95,6 +102,15 @@ SLIDER_SCENARIO_ID = "website_sliders"
 
 SLIDER_DECISION = "Q-2.10"
 """The decision that says what a slider is; the run of the sliders cites it."""
+
+SUPPORT_DECISION = "Q-2.12"
+"""The decision on support points of a development; a slider of a development cites it."""
+
+REFORM_DECISION = "Q-2.13"
+"""The decision on reforms with start year and transition; a reform cites it."""
+
+SETTINGS_FILE_ID = "eigene_einstellungen"
+"""Name of the scenario file that :func:`scenario_file` writes from the settings of the website."""
 
 STRONG_RISE = 0.5
 """Share of the largest yearly rise of the old-age dependency ratio from which a year counts to
@@ -129,6 +145,25 @@ POPULATION_FILE = paths.REFERENCE_DIR / "bfs_bevoelkerung_2015_2025.csv"
 
 MINIMUM_PENSION_FILE = paths.REFERENCE_DIR / "ahv_minimalrente_2001_2026.csv"
 """Minimum old-age pension of the years, BSV."""
+
+PAST_OF_ASSUMPTIONS_FILE = paths.REFERENCE_DIR / "bfs_annahmen_1981_2025.csv"
+"""The measured past of the developments with support points (``scripts/reference_bfs_annahmen.py``;
+Entscheid Q-2.14 (Tempo und Trend der Entwicklungen))."""
+
+CARDS = (
+    "life_expectancy_at_birth_men",
+    "life_expectancy_at_birth_women",
+    "total_fertility_rate",
+    "immigration",
+    "emigration",
+)
+"""The developments the website shows with support points, past and pace: each the official
+parameter, the column of the yearly table and the quantity of the past of the same name."""
+
+TREND_YEARS = 30
+"""Length of the window of the past trend, in years up to the base year: the same span as from
+the base year to the support point at the horizon of the BFS (Entscheid Q-2.14 (Tempo und Trend
+der Entwicklungen))."""
 
 ACCOUNTING_DECISION = "V-2.3"
 """The decision that says which accounting of the operating accounts a year takes."""
@@ -482,20 +517,195 @@ def parameter_entry(
         "continued_by": continuation.id if continuation is not None else None,
         "has_path": parameter.path is not None,
         "path_start": min(parameter.path) if parameter.path else None,
-        "slider": (
-            None
-            if parameter.slider is None
-            else {
-                "min": float(parameter.slider.min),
-                "max": float(parameter.slider.max),
-                "step": float(parameter.slider.step),
-            }
-        ),
+        "slider": slider_entry(parameter, parameter_set),
         "values": {
             name: value for name, value in values.items() if name == BASE or value != values[BASE]
         },
         "sources": _source_refs(parameter.sources),
         "decisions": decision_codes(parameter.sources, parameter.rationale),
+    }
+
+
+def past_trend(years: list[int], values: list[float], first: int, last: int) -> float:
+    r"""The trend of a measured series: slope of the least-squares line from ``first`` to ``last``.
+
+    @eq-trend-vergangenheit; Entscheid Q-2.14 (Tempo und Trend der Entwicklungen). With the
+    measured values :math:`x_t` of the years :math:`t` in the window and their means
+    :math:`\bar t` and :math:`\bar x`:
+
+    .. math::
+
+        b = \frac{\sum_t (t - \bar t)(x_t - \bar x)}{\sum_t (t - \bar t)^2}
+
+    A line through all years of the window, not the difference of its first and last year, so
+    that a single year such as 2015 (influenza) or 2020 (pandemic) weighs little.
+
+    Parameters
+    ----------
+    years : list[int]
+        The years of the measured values; gaps are allowed.
+    values : list[float]
+        The measured values, in the unit of the series.
+    first, last : int
+        The window, both years included.
+
+    Returns
+    -------
+    float
+        :math:`b`, in the unit of the series per year.
+    """
+    inside = [
+        (year, value) for year, value in zip(years, values, strict=True) if first <= year <= last
+    ]
+    t = np.array([year for year, _ in inside], dtype=float)
+    x = np.array([value for _, value in inside], dtype=float)
+    return float(((t - t.mean()) * (x - x.mean())).sum() / ((t - t.mean()) ** 2).sum())
+
+
+def pace(yearly: pd.Series, points: list[int]) -> list[dict[str, Any]]:
+    r"""The mean change per year between support points, :math:`(x_{y_1} - x_{y_0}) / (y_1 - y_0)`.
+
+    Entscheid Q-2.14 (Tempo und Trend der Entwicklungen).
+
+    Parameters
+    ----------
+    yearly : pandas.Series
+        One value per model year, indexed by year.
+    points : list[int]
+        The years of the support points, the base year first.
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        One entry per segment: ``from``, ``to`` (years), ``per_year`` (unit of the series per year).
+    """
+    return [
+        {
+            "from": start,
+            "to": end,
+            "per_year": _number((float(yearly[end]) - float(yearly[start])) / (end - start)),
+        }
+        for start, end in pairwise(points)
+    ]
+
+
+def card_points(parameter_set: ParameterSet) -> dict[str, list[int]]:
+    """The years of the support points of each card: base year, horizon, last model year."""
+    years = parameter_set.years
+    return {
+        card: [years.start, int(horizon), years.end]
+        for card in CARDS
+        if (horizon := parameter_set[card].horizon) is not None
+    }
+
+
+def card_runs(yearly: pd.DataFrame) -> dict[str, Any]:
+    """Each card in a run: its values per model year and its pace (:func:`pace`).
+
+    The values come from the yearly table of the model (for the life expectancy: the one its
+    mortality gives), not from the parameter.
+    """
+    points = card_points(inputs().parameter_set)
+    return {
+        card: {
+            "values": [_number(value) for value in yearly[card]],
+            "pace": pace(yearly[card], years),
+        }
+        for card, years in points.items()
+    }
+
+
+def cards() -> dict[str, Any]:
+    """The developments with support points for the website: past, trend and support years.
+
+    Returns
+    -------
+    dict[str, Any]
+        Card (the official parameter) -> ``continuation`` (the parameter after the horizon),
+        ``support_years``, ``past`` (``years``, ``values``, ``unit``, ``source``, ``at`` per
+        year), ``trend`` (``from``, ``to``, ``per_year``; :func:`past_trend`).
+    """
+    parameter_set = inputs().parameter_set
+    past = load_reference(PAST_OF_ASSUMPTIONS_FILE)
+    base_year = parameter_set.years.start
+    result: dict[str, Any] = {}
+    for card, points in card_points(parameter_set).items():
+        rows = past[past["quantity"] == card].sort_values("year")
+        years = [int(year) for year in rows["year"]]
+        values = [float(value) for value in rows["value"]]
+        continuation = parameter_set.continuation_of(card)
+        first = base_year - TREND_YEARS + 1
+        result[card] = {
+            "continuation": continuation.id if continuation is not None else None,
+            "support_years": points[1:],
+            "past": {
+                "years": years,
+                "values": values,
+                "unit": rows["unit"].iloc[0],
+                "source": rows["source_id"].iloc[0],
+                "at": list(rows["at"]),
+            },
+            "trend": {
+                "from": first,
+                "to": base_year,
+                "per_year": past_trend(years, values, first, base_year),
+            },
+        }
+    return result
+
+
+def support_year(parameter: Parameter, parameter_set: ParameterSet) -> int | None:
+    """The year of the support point that the slider of a development sets.
+
+    The official path has its support point at its horizon (2055 for the BFS), the assumption that
+    continues it in the last model year (Entscheid Q-2.12 (Stützpunkte für Entwicklungen)).
+
+    Returns
+    -------
+    int | None
+        The year, or ``None`` for a parameter that is no development.
+    """
+    if not is_development(parameter, parameter_set):
+        return None
+    if parameter.continues is not None:
+        return parameter_set.years.end
+    return parameter.horizon
+
+
+def is_law(parameter: Parameter, parameter_set: ParameterSet) -> bool:
+    """Whether the website offers a reform with start year and transition for a parameter.
+
+    A law: an official value without horizon, not a development and not of the base year
+    (Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)).
+    """
+    return (
+        parameter.kind == ParameterKind.OFFICIAL
+        and parameter.horizon is None
+        and parameter.slider is not None
+        and not is_development(parameter, parameter_set)
+    )
+
+
+def slider_entry(parameter: Parameter, parameter_set: ParameterSet) -> dict[str, Any] | None:
+    """The slider of a parameter on the website: range, step, and what a value of it sets.
+
+    ``min`` and ``max`` are the range on the website (Entscheid Q-2.10 (Regler und
+    Reglerbereiche)); ``offered`` is false for a slider that only scenario files use.
+    ``support_year`` is the year of the support point a development sets, ``reform`` whether a law
+    takes a start year and a transition.
+    """
+    slider = parameter.slider
+    if slider is None:
+        return None
+    low, high = slider.site_range
+    return {
+        "min": low,
+        "max": high,
+        "step": float(slider.step),
+        "offered": slider.offered_on_site,
+        "reason": slider.site.reason if slider.site is not None else None,
+        "support_year": support_year(parameter, parameter_set),
+        "reform": is_law(parameter, parameter_set),
     }
 
 
@@ -609,12 +819,15 @@ def site_runs() -> list[SiteRun]:
 
 
 def _override_entry(override: Override) -> dict[str, Any]:
-    spec = override.spec
+    def years(path: Mapping[int, float] | None) -> dict[str, float] | None:
+        return None if path is None else {str(year): float(v) for year, v in path.items()}
+
+    reform = override.reform
     return {
-        "value": float(spec) if not isinstance(spec, dict) else None,
-        "path": {str(year): float(v) for year, v in spec.items()}
-        if isinstance(spec, dict)
-        else None,
+        "value": None if override.value is None else float(override.value),
+        "path": years(override.path),
+        "support": years(override.support),
+        "reform": None if reform is None else reform.model_dump(),
         "kind": override.kind,
         "set_by": override.set_by,
         "rationale": override.rationale,
@@ -631,6 +844,7 @@ def run_entry(site_run: SiteRun) -> dict[str, Any]:
         "yearly": series(site_run.yearly),
         "landmarks": landmarks(site_run.yearly),
         "periods": periods(site_run.yearly),
+        "cards": card_runs(site_run.yearly),
     }
     if site_run.scenario is not None:
         entry["label"] = site_run.scenario.label
@@ -904,7 +1118,8 @@ def site_data(runs: list[SiteRun] | None = None) -> dict[str, Any]:
     dict[str, Any]
         ``model`` (years, the fixed notes of the model for charts), ``quantities`` (the columns with
         unit, decisions and parameters), ``runs`` (numbers per run), ``observed`` and
-        ``back_calculation`` (the years before the projection), ``bsv`` (the financial
+        ``back_calculation`` (the years before the projection), ``cards`` (the developments with
+        support points, :func:`cards`), ``bsv`` (the financial
         perspectives of the BSV as published), ``parameters``, ``tables``,
         ``sources``, ``decisions`` and ``parts`` (the model parts of the catalog).
     """
@@ -935,6 +1150,7 @@ def site_data(runs: list[SiteRun] | None = None) -> dict[str, Any]:
         },
         "runs": {site_run.id: run_entry(site_run) for site_run in runs or site_runs()},
         "observed": observed(),
+        "cards": cards(),
         "back_calculation": back_calculation(),
         "bsv": bsv_projections(),
         "parameters": {
@@ -980,48 +1196,131 @@ def _is_number(value: object) -> bool:
     return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
 
 
-def slider_problems(
-    parameter_set: ParameterSet, based_on: str, values: Mapping[str, float]
-) -> list[dict[str, Any]]:
-    """What is wrong with slider values (rules of catalog decision Q-2.10), empty if nothing.
+Setting = float | Mapping[str, Any]
+"""One setting of the website: a number, ``{"support": level}`` for a development or
+``{"reform": {"value": …, "start": …, "per_year": …}}`` for a law."""
 
-    A slider exists only for a parameter with a slider range, and its value lies inside the
-    range. A parameter without a range describes the law of the base year and is fixed.
+
+def slider_problems(
+    parameter_set: ParameterSet, based_on: str, values: Mapping[str, Setting]
+) -> list[dict[str, Any]]:
+    """What is wrong with settings of the website, empty if nothing.
+
+    Rules of Entscheid Q-2.10 (Regler und Reglerbereiche), Q-2.12 (Stützpunkte für
+    Entwicklungen) and Q-2.13 (Reformen mit Startjahr und Übergang): a slider exists only for a
+    parameter with a slider range that the website offers, and its value lies inside the range of
+    the website. A development takes a support point, never a value from the year after the base
+    year; a reform only a law. A parameter without a range describes the law of the base year and
+    is fixed.
     """
     problems: list[dict[str, Any]] = []
     if based_on not in OFFICIAL:
         problems.append({"code": "unknown_scenario", "scenario": based_on})
-    for parameter_id, value in values.items():
+    for parameter_id, setting in values.items():
         if parameter_id not in parameter_set.parameters:
             problems.append({"code": "unknown_parameter", "parameter": parameter_id})
             continue
-        slider = parameter_set[parameter_id].slider
-        if slider is None:
-            problems.append({"code": "no_slider", "parameter": parameter_id})
-        elif not _is_number(value):
-            problems.append({"code": "not_a_number", "parameter": parameter_id})
-        elif not slider.contains(value):
-            problems.append(
-                {
-                    "code": "outside_range",
-                    "parameter": parameter_id,
-                    "value": float(value),
-                    "min": float(slider.min),
-                    "max": float(slider.max),
-                }
-            )
+        problem = _setting_problem(parameter_set, parameter_set[parameter_id], setting)
+        if problem is not None:
+            problems.append({**problem, "parameter": parameter_id})
     return problems
 
 
-def slider_scenario(
-    parameter_set: ParameterSet, based_on: str, values: Mapping[str, float]
-) -> Scenario | None:
-    """The slider values as a parameter set that deviates from an official scenario.
+def _setting_problem(
+    parameter_set: ParameterSet, parameter: Parameter, setting: Setting
+) -> dict[str, Any] | None:
+    """The problem of one setting (:func:`slider_problems`), or ``None``."""
+    slider = parameter.slider
+    if slider is None:
+        return {"code": "no_slider"}
+    if not slider.offered_on_site:
+        return {"code": "not_on_site"}
+    development = is_development(parameter, parameter_set)
+    if isinstance(setting, Mapping):
+        if set(setting) == {"support"}:
+            if not development:
+                return {"code": "no_support"}
+            value = setting["support"]
+        elif set(setting) == {"reform"} and isinstance(setting["reform"], Mapping):
+            reform = setting["reform"]
+            if not is_law(parameter, parameter_set):
+                return {"code": "no_reform"}
+            problem = _reform_problem(parameter_set, parameter, reform)
+            if problem is not None:
+                return problem
+            value = reform["value"]
+        else:
+            return {"code": "bad_request"}
+    elif development:
+        return {"code": "support_needed"}
+    else:
+        value = setting
+    if not _is_number(value):
+        return {"code": "not_a_number"}
+    low, high = slider.site_range
+    if not low <= value <= high:
+        return {"code": "outside_range", "value": float(value), "min": low, "max": high}
+    return None
 
-    One value per parameter, as in a scenario file: on a parameter with a time path it applies
-    from the year after the base year (catalog decision Q-2.10, point 5). A value that replaces an
-    official one is an assumption of the person who set the slider, so the parameter is official
-    in no year of this run.
+
+def _reform_problem(
+    parameter_set: ParameterSet, parameter: Parameter, reform: Mapping[str, Any]
+) -> dict[str, Any] | None:
+    """The problem of the start year and the transition of a reform, or ``None``."""
+    if not {"value", "start"} <= set(reform) <= {"value", "start", "per_year"}:
+        return {"code": "bad_request"}
+    start, per_year = reform["start"], reform.get("per_year")
+    first, last = parameter_set.years.start + 1, parameter_set.years.end
+    if not (_is_number(start) and float(start).is_integer() and first <= start <= last):
+        return {"code": "bad_start", "first": first, "last": last}
+    if per_year is not None:
+        slider = parameter.slider
+        assert slider is not None
+        if not _is_number(per_year) or per_year <= 0 or not slider.on_step(slider.min + per_year):
+            return {"code": "bad_per_year"}
+    return None
+
+
+def _override(parameter: Parameter, setting: Setting, year: int | None) -> Override:
+    """The deviation of a scenario file for one valid setting of the website."""
+    official = parameter.kind == ParameterKind.OFFICIAL
+    kind = ParameterKind.ASSUMPTION.value if official else None
+    if isinstance(setting, Mapping) and "support" in setting:
+        assert year is not None
+        form: dict[str, Any] = {"support": {year: float(setting["support"])}}
+        decision = SUPPORT_DECISION
+    elif isinstance(setting, Mapping):
+        reform = setting["reform"]
+        per_year = reform.get("per_year")
+        form = {
+            "reform": Reform(
+                value=float(reform["value"]),
+                start=int(reform["start"]),
+                per_year=None if per_year is None else float(per_year),
+            )
+        }
+        decision = REFORM_DECISION
+    else:
+        form = {"value": float(setting)}
+        decision = SLIDER_DECISION
+    return Override(
+        **form,
+        kind=kind,
+        sources=[SourceRef(id=source_id(decision), at=decision)],
+        rationale=text("settings_rationale"),
+    )
+
+
+def slider_scenario(
+    parameter_set: ParameterSet, based_on: str, values: Mapping[str, Setting]
+) -> Scenario | None:
+    """The settings of the website as a parameter set that deviates from an official scenario.
+
+    A number on a parameter with a time path applies from the year after the base year
+    (Entscheid Q-2.10 (Regler und Reglerbereiche), point 5); a development takes a support point
+    in its year (:func:`support_year`), a law a reform. A value that replaces an official one is
+    an assumption of the person who set the slider, so the parameter is official in no year of
+    this run.
 
     Returns
     -------
@@ -1038,73 +1337,117 @@ def slider_scenario(
         raise SliderError(problems)
     if not values:
         return None
-    cited = [SourceRef(id=source_id(SLIDER_DECISION), at=SLIDER_DECISION)]
     overrides = {
-        parameter_id: Override(
-            value=float(value),
-            kind=(
-                ParameterKind.ASSUMPTION.value
-                if parameter_set[parameter_id].kind == ParameterKind.OFFICIAL
-                else None
-            ),
-            sources=cited,
-            rationale=SLIDER_SCENARIO_ID,
+        parameter_id: _override(
+            parameter_set[parameter_id],
+            setting,
+            support_year(parameter_set[parameter_id], parameter_set),
         )
-        for parameter_id, value in values.items()
+        for parameter_id, setting in values.items()
     }
     return Scenario(
         schema_version=1,
-        id=SLIDER_SCENARIO_ID,
-        label=SLIDER_SCENARIO_ID,
-        description=SLIDER_SCENARIO_ID,
+        id=SETTINGS_FILE_ID,
+        label=text("settings_label"),
+        description=text("settings_description"),
         based_on=based_on,  # pyright: ignore[reportArgumentType]  # checked by slider_problems
         overrides=overrides,
+        website_settings=True,
     )
 
 
-def continuation_notes(
-    parameter_set: ParameterSet, values: Mapping[str, float]
-) -> list[dict[str, Any]]:
-    """Sliders on an official parameter whose continuation after the horizon is unchanged.
+def scenario_file(based_on: str, values: Mapping[str, Setting]) -> str:
+    """The settings of the website as a scenario file (YAML) that the repository runs.
 
-    A scenario file must change both (the deviation would end at the horizon without notice);
-    the website shows this note instead, next to the two sliders.
+    ``uv run ahv run --scenario <file>`` gives the same numbers as :func:`calculate`, bit for
+    bit (Entscheid Q-2.12 (Stützpunkte für Entwicklungen)). A setting equal to the scenario is
+    left out, because a scenario file holds only deviations.
+
+    Parameters
+    ----------
+    based_on : str
+        ``"base"``, ``"low"`` or ``"high"``.
+    values : Mapping[str, Setting]
+        The settings, as for :func:`calculate`.
+
+    Returns
+    -------
+    str
+        The file, YAML in UTF-8, with a comment at the top.
+
+    Raises
+    ------
+    SliderError
+        If a setting is not valid, or if no setting deviates from the scenario.
     """
-    notes = []
-    for parameter_id in values:
-        parameter = parameter_set[parameter_id]
-        continuation = parameter_set.continuation_of(parameter_id)
-        if (
-            parameter.horizon is not None
-            and continuation is not None
-            and continuation.id not in values
-        ):
-            notes.append(
-                {
-                    "code": "continuation_unchanged",
-                    "parameter": parameter_id,
-                    "horizon": parameter.horizon,
-                    "continuation": continuation.id,
-                }
-            )
-    return notes
+    data = inputs()
+    scenario = slider_scenario(data.parameter_set, based_on, values)
+    if scenario is not None:
+        kept = {
+            parameter_id: override
+            for parameter_id, override in scenario.overrides.items()
+            if not _unchanged(data.parameter_set[parameter_id], override, based_on, data)
+        }
+        scenario = scenario.model_copy(update={"overrides": kept}) if kept else None
+    if scenario is None:
+        raise SliderError([{"code": "no_deviation"}])
+    content = scenario.model_dump(exclude_none=True)
+    content = {
+        **{key: content[key] for key in ("schema_version", "id", "label", "description")},
+        **{key: content[key] for key in ("based_on", "website_settings", "overrides")},
+    }
+    stream = io.StringIO()
+    yaml = YAML()
+    yaml.default_flow_style = None
+    yaml.width = 100
+    yaml.dump(content, stream)
+    header = "".join(f"# {line}\n" for line in text("settings_file_header").splitlines())
+    return header + stream.getvalue()
 
 
-def calculate(based_on: str, values: Mapping[str, float]) -> dict[str, Any]:
+def _unchanged(parameter: Parameter, override: Override, based_on: str, data: Inputs) -> bool:
+    """Whether a deviation leaves the values of ``based_on`` as they are, in every year."""
+    years = data.parameter_set.years.as_array()
+    return override_unchanged(parameter, override, based_on, years)
+
+
+def scenario_file_json(request: str) -> str:
+    """:func:`scenario_file` for the browser: JSON in, JSON out, errors as data.
+
+    Returns
+    -------
+    str
+        ``{"ok": true, "file": "...", "name": "eigene_einstellungen.yaml"}`` or
+        ``{"ok": false, "problems": [...]}``.
+    """
+    try:
+        content = json.loads(request)
+        if not isinstance(content, dict) or not isinstance(content.get("values", {}), dict):
+            raise SliderError([{"code": "bad_request"}])
+        file = scenario_file(str(content.get("based_on", BASE)), content.get("values", {}))
+    except json.JSONDecodeError:
+        return to_json({"ok": False, "problems": [{"code": "bad_request"}]})
+    except SliderError as error:
+        return to_json({"ok": False, "problems": error.problems})
+    return to_json({"ok": True, "file": file, "name": f"{SETTINGS_FILE_ID}.yaml"})
+
+
+def calculate(based_on: str, values: Mapping[str, Setting]) -> dict[str, Any]:
     """Run the model with slider values and return the numbers of the website.
 
     Parameters
     ----------
     based_on : str
         ``"base"``, ``"low"`` or ``"high"``: the scenario the sliders start from.
-    values : Mapping[str, float]
-        Parameter ID -> value of its slider. Empty: the official scenario itself.
+    values : Mapping[str, Setting]
+        Parameter ID -> setting of its slider (:data:`Setting`). Empty: the official scenario
+        itself.
 
     Returns
     -------
     dict[str, Any]
         ``based_on``, ``values``, ``yearly`` (:func:`series`), ``landmarks``, ``periods`` and
-        ``notes`` (:func:`continuation_notes`).
+        ``cards`` (:func:`card_runs`).
 
     Raises
     ------
@@ -1121,11 +1464,11 @@ def calculate(based_on: str, values: Mapping[str, float]) -> dict[str, Any]:
     yearly = run(resolved).yearly
     return {
         "based_on": based_on,
-        "values": {parameter_id: float(value) for parameter_id, value in values.items()},
+        "values": dict(values),
         "yearly": series(yearly),
         "landmarks": landmarks(yearly),
         "periods": periods(yearly),
-        "notes": continuation_notes(data.parameter_set, values),
+        "cards": card_runs(yearly),
     }
 
 
@@ -1133,8 +1476,9 @@ def calculate(based_on: str, values: Mapping[str, float]) -> dict[str, Any]:
 def sliders_without_effect() -> tuple[str, ...]:
     """The sliders that, moved alone, change no number of the website in the base case.
 
-    Every slider is set once to the lower and once to the upper end of its range while all other
-    values stay those of the base case, and the model runs (:func:`calculate`). A slider is listed
+    Every slider of the website is set once to the lower and once to the upper end of its range on
+    the website while all other values stay those of the base case, and the model runs
+    (:func:`calculate`; a development takes the value as its support point). A slider is listed
     if both runs give exactly the numbers of the base case: its value acts only together with
     another value, or on an intermediate quantity the website does not show. A run the model stops
     counts as an effect. Nothing is estimated here; the model itself answers.
@@ -1143,18 +1487,44 @@ def sliders_without_effect() -> tuple[str, ...]:
     unchanged = calculate(BASE, {})["yearly"]
     without_effect = []
     for parameter in parameter_set.parameters.values():
-        if parameter.slider is None:
+        if parameter.slider is None or not parameter.slider.offered_on_site:
             continue
-        ends = (float(parameter.slider.min), float(parameter.slider.max))
-        if all(_same_numbers(parameter.id, value, unchanged) for value in ends):
+        ends = parameter.slider.site_range
+        if all(_same_numbers(parameter, value, unchanged) for value in ends):
             without_effect.append(parameter.id)
     return tuple(without_effect)
 
 
-def _same_numbers(parameter_id: str, value: float, unchanged: dict[str, Any]) -> bool:
+def site_setting(parameter: Parameter, value: float) -> Setting:
+    """The setting the website sends for a slider on ``value``.
+
+    A support point for a development (Entscheid Q-2.12 (Stützpunkte für Entwicklungen)), else the
+    number.
+    """
+    if is_development(parameter, inputs().parameter_set):
+        return {"support": value}
+    return value
+
+
+def site_settings(values: Mapping[str, float]) -> dict[str, Setting]:
+    """Numbers of sliders as the website sends them (:func:`site_setting`).
+
+    For an example or an address of the website that names only numbers.
+    """
+    parameter_set = inputs().parameter_set
+    return {
+        parameter_id: site_setting(parameter_set[parameter_id], value)
+        if parameter_id in parameter_set.parameters
+        else value
+        for parameter_id, value in values.items()
+    }
+
+
+def _same_numbers(parameter: Parameter, value: float, unchanged: dict[str, Any]) -> bool:
     """Whether the base case with one slider on ``value`` gives the numbers of the base case."""
     try:
-        return calculate(BASE, {parameter_id: value})["yearly"] == unchanged
+        setting = site_setting(parameter, value)
+        return calculate(BASE, {parameter.id: setting})["yearly"] == unchanged
     except (ValueError, AssertionError):
         return False  # the model stops: the value has an effect
 

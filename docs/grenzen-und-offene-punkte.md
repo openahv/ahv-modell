@@ -76,10 +76,14 @@ jede Zahl nach 2040 auf dieser Seite.
 - **Seine Unsicherheit ist keine Wahrscheinlichkeit.** Die Sensitivität ändert eine Annahme nach der anderen, ohne
   Wechselwirkungen; die Bandbreiten sind keine Konfidenzintervalle, und stochastische Läufe rechnet das Modell nicht
   ([Entscheid L-3.1](entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-1)).
-- **Extreme Regler brechen den Lauf mit einer Meldung ab,** statt eine falsche Zahl zu zeigen: etwa Einwanderungen nach
-  2055 weit unter dem Pfad oder eine grosse Verschiebung der Lebenserwartung
+- **Extreme Werte in Szenariodateien brechen den Lauf mit einer Meldung ab,** statt eine falsche Zahl zu zeigen: etwa
+  sehr wenige Einwanderungen nach 2055 oder eine grosse Verschiebung der Lebenserwartung
   ([Entscheid Q-2.11](entscheidungen/Q-2-parameter.md#q-2-11),
-  [Entscheid A-3.8](entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-8)).
+  [Entscheid A-3.8](entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-8)). Die Regler der Webseite haben dafür
+  engere Bereiche und brechen nicht ab ([Entscheid Q-2.10](entscheidungen/Q-2-parameter.md#q-2-10)); geprüft sind
+  jeder Regler allein und die Paare Lebenserwartung × Referenzalter und Lebenserwartung × Einwanderung, nicht jede
+  Kombination. Einwanderungen am unteren und Auswanderungen am oberen Rand zugleich können die Bevölkerung einzelner
+  Alter vor 2130 leeren; dann bleibt auf der Webseite die letzte gültige Grafik stehen.
 
 ## Prüfziele, die das Modell verfehlt
 

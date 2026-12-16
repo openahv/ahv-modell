@@ -436,8 +436,9 @@ def examples(site: Site) -> list[dict[str, Any]]:
     result = []
     for example in listed:
         based_on, values = example["based_on"], example["values"]
+        settings = web_export.site_settings(values)  # a development: support point (Q-2.12)
         try:
-            run = web_export.calculate(based_on, values)
+            run = web_export.calculate(based_on, settings)
         except web_export.SliderError as error:
             raise BuildError(f"Beispiel {example['id']}: {error.problems}") from error
         except (ValueError, AssertionError) as error:
@@ -1813,13 +1814,18 @@ def to_json(content: Any) -> str:
 
 
 def check_sliders(data: dict[str, Any], sliders: dict[str, Any]) -> None:
-    """The selection of sliders names only parameters that have a slider, each once."""
+    """The selection of sliders names only parameters with a slider the website offers, each once.
+
+    Entscheid Q-2.10 (Regler und Reglerbereiche).
+    """
     seen: set[str] = set()
     for group in sliders["groups"]:
         for parameter_id in group["parameters"]:
             parameter = data["parameters"].get(parameter_id)
             if parameter is None or parameter["slider"] is None:
                 raise BuildError(f"sliders.yaml: «{parameter_id}» ist kein Parameter mit Regler")
+            if not parameter["slider"]["offered"]:
+                raise BuildError(f"sliders.yaml: «{parameter_id}» bietet die Webseite nicht an")
             if parameter_id in seen:
                 raise BuildError(f"sliders.yaml: «{parameter_id}» steht doppelt")
             seen.add(parameter_id)
@@ -2143,7 +2149,8 @@ def build(
     model["horizons"] = sorted(h for h in horizons if h > model["base_year"])
     # What the model computes with after these horizons: the infobox under the charts.
     model["continuation"] = continuation(data)
-    # A slider on a time path applies from the year after the base year (decision Q-2.10).
+    # A slider on a time path applies from the year after the base year (decision Q-2.10), and a
+    # reform starts at the earliest in that year (decision Q-2.13).
     model["first_projection_year"] = model["years"][1]
     # The charts start at the earliest year with official observed values, if the reader wants.
     model["first_observed_year"] = data["observed"]["years"][0]

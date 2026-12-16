@@ -9,7 +9,42 @@ Parameterwerte) und Resultate (Auswirkungen auf die Ergebnisse).
 
 ## [Unveröffentlicht]
 
+Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateien; der Basisfall rechnet bitgleich).
+
 ### Mechanik
+
+- **Kein Regler der Webseite bricht den Lauf ab.** Jeder Regler der Webseite gibt in seinem ganzen Bereich ein
+  mögliches Ergebnis, allein und zusammen mit den wichtigsten anderen Reglern; ein Abbruch gibt es nur noch für
+  Szenariodateien ([Entscheid Q-2.10](docs/entscheidungen/Q-2-parameter.md#q-2-10)). Ein neuer Test rechnet über
+  `web_export.calculate` jeden Regler bei 0, 25, 50, 75 und 100 Prozent seines Bereichs, die Stützpunkte jeder
+  Entwicklung an beiden Rändern in allen drei Szenarien und die Paare Lebenserwartung × Referenzalter und
+  Lebenserwartung × Einwanderung (`tests/test_web_sliders.py`).
+- **Stützpunkte statt fester Werte bei Entwicklungen.** Die Regler der Lebenserwartung, der Geburtenziffer, der Ein-
+  und Auswanderung, der Löhne, Preise und Rendite setzen auf der Webseite einen Stützpunkt am amtlichen Horizont (2055
+  oder 2040) oder im Jahr 2130; der Weg dahin ist gleitend, ohne Sprung und ohne Knick, und ohne zweiten Stützpunkt
+  bleibt die Abweichung ([Entscheid Q-2.12](docs/entscheidungen/Q-2-parameter.md#q-2-12)). Vorher setzten sie einen
+  festen Wert ab 2026. Szenariodateien kennen die Form `support: {Jahr: Wert}`.
+- **Lebenserwartung mit Stützpunkten 2055 und 2130.** Die Sterblichkeit trifft die eingestellte Lebenserwartung in jedem
+  Jahr bis 2130 ([Entscheid A-3.9](docs/entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-9)). Die Regler
+  «Verschiebung der Lebenserwartung nach 2055» bietet die Webseite nicht mehr an; sie bleiben für Szenariodateien
+  ([Entscheid A-3.4](docs/entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-4)).
+- **Reformen mit Startjahr und Übergang.** Die Regler der Gesetze haben ein Startjahr und einen Übergang, etwa
+  «Referenzalter 67, ab 2030, +3 Monate pro Jahr»; ohne Angabe gilt der Wert sofort ab 2026 wie vorher
+  ([Entscheid Q-2.13](docs/entscheidungen/Q-2-parameter.md#q-2-13)). Szenariodateien kennen die Form
+  `reform: {value, start, per_year}`.
+- **Engere Bereiche auf der Webseite** (Feld `slider.site`): Einwanderungen ab 75’000 pro Jahr, Auswanderungen bis
+  175’000 (2055) und 225’000 (2130), Lebenserwartung 2055 ab 80,80 (Männer) und 84,95 Jahren (Frauen). Szenariodateien
+  behalten den ganzen Bereich.
+- **Bricht ein Lauf trotzdem ab**, bleiben auf der Webseite die letzte gültige Grafik und die letzten gültigen Werte
+  stehen; ein Satz in einfachen Worten sagt warum, die Meldung des Modells ist aufklappbar
+  ([Entscheid Q-2.11](docs/entscheidungen/Q-2-parameter.md#q-2-11)).
+- **Szenariodatei aus den Einstellungen.** «Als Szenariodatei speichern» schreibt die Einstellungen der Webseite als
+  Datei mit `website_settings: true`; `uv run ahv run --scenario <Datei>` rechnet dieselben Zahlen bitgleich nach
+  (`web_export.scenario_file`).
+- **Export für Annahmen-Karten:** je Entwicklung mit Stützpunkten die gemessene Reihe 1981–2025 mit Quelle und Zelle,
+  der Trend der Vergangenheit als Ausgleichsgerade 1996–2025 und das Tempo zwischen den Stützpunkten
+  (`web_export.cards`, `card_runs`; [Entscheid Q-2.14](docs/entscheidungen/Q-2-parameter.md#q-2-14)). Das Ergebnis
+  von `calculate` enthält dazu `cards` statt `notes`.
 
 - **Webseite: woher jede Zahl stammt.** Die Linien des Modells heissen «Rechnung OpenAHV, Szenario «BFS Referenz»»
   (am Linienende «OpenAHV: BFS Referenz») statt nur «BFS Referenz»; der Name des Szenarios bleibt nach
@@ -39,11 +74,19 @@ Parameterwerte) und Resultate (Auswirkungen auf die Ergebnisse).
 
 - **Neue Quelle** `bsv_hintergrund_interne_modelle_2024`: Hintergrunddokument des BSV «Interne Modelle zur Projektion
   der Ausgaben der AHV» vom 16.9.2024, nur im Text zitiert, ohne Kopie im Repo. Parameterwerte unverändert.
+- Neue Referenzdatei `validation/reference/bfs_annahmen_1981_2025.csv` (Lebenserwartung bei Geburt, Geburtenziffer,
+  Ein- und Auswanderungen 1981–2025), geschrieben von `scripts/reference_bfs_annahmen.py` aus den Originaldateien des
+  BFS im Repo.
+- `data/sources.yaml`: die Entscheide Q-2.10, Q-2.12 und Q-2.13 als Quellen der Einstellungen der Webseite.
 
 ### Resultate
 
-Keine Änderung: Rechenkern und Parameter sind unverändert; geändert sind nur Beschriftung und Erklärungen der Webseite
-sowie Texte des Entscheidkatalogs und des Methodenberichts.
+Keine Änderung am Basisfall und an «tief» und «hoch»: Ohne Stützpunkt oder Reform rechnet das Modell bitgleich
+(`scripts/vergleich_mit_main.py`). Anders rechnen nur Einstellungen der Webseite: Ein Regler einer Entwicklung gibt
+jetzt einen gleitenden Weg statt eines festen Werts ab 2026; das Beispiel «weniger Zuwanderung» zeigt darum andere
+Zahlen. Das Beispiel «weniger Geburten» ist durch «länger leben» ersetzt (Lebenserwartung 2055 wie im Szenario «hoch»):
+Mit dem gleitenden Weg wirkt eine tiefere Geburtenziffer bis 2040 kaum, und die Karte zeigte keine Änderung. Der
+Entscheid G-3.7 ändert nur Texte des Entscheidkatalogs, des Methodenberichts und der Webseite.
 
 ## [1.0] – 2026-12-13
 

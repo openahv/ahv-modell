@@ -678,6 +678,9 @@ def _check_parameters(sources: SourceRegistry) -> list[str]:
         except ParameterError as error:
             problems.append(str(error))
             continue
+        if scenario.website_settings:
+            problems.append(text("check_website_settings_in_repo", file=_relative(scenario_file)))
+            continue
         if not scenario_file.name.startswith(PAST_INPUTS):
             runs.append((str(_relative(scenario_file)), scenario))
         print(text("check_scenario_ok", file=_relative(scenario_file)))

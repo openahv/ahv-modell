@@ -49,6 +49,9 @@ import { currentRange, flag, initRange, onRange, rangeControl, rangeQuery } from
 
 const SELF_TEST_LIMIT = 1e-9; // grösste erlaubte relative Abweichung von den veröffentlichten Zahlen
 const state = { scenario: "base", values: {}, column: "fund_ratio", result: null, ready: false };
+// Die letzte Einstellung, mit der das Modell rechnen konnte, und ihr Ergebnis. Bricht ein Lauf ab, bleiben
+// diese Grafik und diese Werte stehen (Entscheid Q-2.11).
+let lastValid = { scenario: "base", values: {}, result: null };
 const rows = new Map(); // Parameter -> Funktion, die seine Zeile neu zeichnet
 let annahmen = null;
 let withoutEffect = new Set(); // Regler, die allein verstellt keine Zahl der Seite ändern
@@ -77,6 +80,37 @@ function isChanged(id) {
   return id in state.values;
 }
 
+// --- Was ein Regler setzt -----------------------------------------------------------------------
+// Eine Entwicklung setzt einen Stützpunkt in ihrem Jahr (Entscheid Q-2.12), ein Gesetz eine Reform mit
+// Startjahr und Übergang (Entscheid Q-2.13), jeder andere Regler einen festen Wert ab dem Jahr nach dem
+// Basisjahr. state.values hält die Einstellung so, wie das Modell sie bekommt.
+
+const supportYear = (id) => annahmen.parameters[id].slider.support_year;
+const takesReform = (id) => annahmen.parameters[id].slider.reform;
+
+// Die Zahl des Reglers in einer Einstellung.
+function settingNumber(setting) {
+  if (typeof setting === "number") return setting;
+  return setting.support ?? setting.reform.value;
+}
+
+// Liest eine Einstellung aus der Adresse: eine Zahl oder JSON. Eine Zahl auf einer Entwicklung ist ihr Stützpunkt.
+function readSetting(id, text) {
+  let setting = Number(text);
+  if (!Number.isFinite(setting)) {
+    try {
+      setting = JSON.parse(text);
+    } catch {
+      return null;
+    }
+  }
+  if (typeof setting === "number" && supportYear(id)) setting = { support: setting };
+  if (setting === null || (typeof setting !== "number" && typeof setting !== "object")) return null;
+  const value = settingNumber(setting);
+  const { min, max } = annahmen.parameters[id].slider;
+  return Number.isFinite(value) && value >= min && value <= max ? setting : null;
+}
+
 // --- Adresse (Einstellung teilen) -------------------------------------------------------------
 
 function readAddress() {
@@ -85,17 +119,18 @@ function readAddress() {
   state.values = {};
   for (const [id, text] of query) {
     const entry = annahmen.parameters[id];
-    const value = Number(text);
-    if (entry && entry.slider && Number.isFinite(value) && value >= entry.slider.min && value <= entry.slider.max) {
-      state.values[id] = value;
-    }
+    if (!entry?.slider?.offered) continue;
+    const setting = readSetting(id, text);
+    if (setting !== null) state.values[id] = setting;
   }
 }
 
 function writeAddress() {
   const query = new URLSearchParams();
   if (state.scenario !== "base") query.set("s", state.scenario);
-  for (const [id, value] of Object.entries(state.values)) query.set(id, String(value));
+  for (const [id, setting] of Object.entries(state.values)) {
+    query.set(id, typeof setting === "number" ? String(setting) : JSON.stringify(setting));
+  }
   rangeQuery(query);
   const hash = query.toString();
   history.replaceState(null, "", hash ? `#${hash}` : location.pathname + location.search);
@@ -107,7 +142,7 @@ function writeAddress() {
 // Fokus darauf. So führen die Infobox «Womit das Modell weiterrechnet» und die Adresse «#regler=…» hin.
 function showSlider(id) {
   let row = document.getElementById(`r-${id}`);
-  if (!row && annahmen.parameters[id]?.slider) {
+  if (!row && annahmen.parameters[id]?.slider?.offered) {
     nodes.openAll();
     row = document.getElementById(`r-${id}`);
   }
@@ -128,6 +163,8 @@ function sliderRow(id) {
   const range = el("input", { type: "range", id: inputId, min, max, step, "aria-describedby": `${inputId}-stand` });
   const field = el("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": t("rechner.regler_eingabe", { name: entry.label }) });
   const standText = el("p", { class: "regler-stand", id: `${inputId}-stand` });
+  const marks = el("p", { class: "regler-hinweis" });
+  const reform = takesReform(id) ? reformControls(id, entry, () => set(Number(range.value))) : null;
   const reset = el("button", { type: "button", class: "link-knopf" }, t("rechner.regler_zurueck"));
   const row = el(
     "div",
@@ -146,24 +183,37 @@ function sliderRow(id) {
     ),
     el("div", { class: "regler-zeile" }, range, el("span", { class: "regler-feld" }, field, display.isShare ? "%" : "")),
     el("div", { class: "regler-skala", "aria-hidden": "true" }, el("span", {}, formatParameter(entry, min)), el("span", {}, formatParameter(entry, max))),
+    reform?.node ?? null,
     standText,
+    supportYear(id) ? marks : null,
     withoutEffect.has(id) ? el("p", { class: "regler-hinweis" }, t("rechner.regler_ohne_wirkung", { szenario: t("lauf.base") })) : null,
     el("div", { class: "regler-werkzeuge" }, reset),
   );
 
   function update() {
     const changed = isChanged(id);
-    const value = changed ? state.values[id] : scenarioValue(id);
+    const value = changed ? settingNumber(state.values[id]) : scenarioValue(id);
     range.value = value;
     field.value = formatParameter(entry, value, false);
     field.removeAttribute("aria-invalid");
     row.classList.toggle("geaendert", changed);
     reset.hidden = !changed;
+    reform?.show(changed ? state.values[id] : null);
     // Ein Regler gilt ab dem Jahr nach dem Basisjahr; beginnt der Pfad später, liest das Modell ihn
     // erst von dort an (Fortsetzung einer amtlichen Reihe nach ihrem Horizont).
     const first = Math.max(laeufe.model.first_projection_year, pathStart(entry));
+    const year = supportYear(id);
     let text;
-    if (changed) {
+    if (year) {
+      text = t(changed ? "rechner.regler_stuetzpunkt" : "rechner.regler_stuetzpunkt_szenario", { wert: formatParameter(entry, value), jahr: year });
+      const [low, high] = ["low", "high"].map((name) => entry.values[name]);
+      marks.hidden = !low || !high;
+      if (low && high) {
+        marks.textContent = t("rechner.regler_marken", { jahr: year, tief: formatParameter(entry, valueAt(low, year)), hoch: formatParameter(entry, valueAt(high, year)) });
+      }
+    } else if (changed && typeof state.values[id] === "object") {
+      text = t("rechner.regler_reform", { wert: formatParameter(entry, value), jahr: state.values[id].reform.start, uebergang: reform.label(state.values[id].reform.per_year) });
+    } else if (changed) {
       const key = !hasPath(id) ? "rechner.regler_eigen_fest" : entry.horizon ? "rechner.regler_eigen_bis" : "rechner.regler_eigen";
       text = t(key, { wert: formatParameter(entry, value), jahr: first, bis: entry.horizon });
     } else if (hasPath(id)) {
@@ -172,14 +222,16 @@ function sliderRow(id) {
       text = t("rechner.regler_fest", { wert: formatParameter(entry, value) });
     }
     if (entry.horizon && entry.continued_by) {
-      text += ` ${t("rechner.regler_fortsetzung", { jahr: entry.horizon, fortsetzung: annahmen.parameters[entry.continued_by].label })}`;
+      text += ` ${t("rechner.regler_fortsetzung", { jahr: entry.horizon, letztes_jahr: laeufe.model.last_year, fortsetzung: annahmen.parameters[entry.continued_by].label })}`;
     }
     standText.textContent = text;
   }
 
   function set(value) {
-    if (!hasPath(id) && value === scenarioValue(id)) delete state.values[id];
-    else state.values[id] = value;
+    const setting = reform ? reform.setting(value) : supportYear(id) ? { support: value } : value;
+    const unchanged = value === scenarioValue(id) && (supportYear(id) || !hasPath(id));
+    if (unchanged) delete state.values[id];
+    else state.values[id] = setting;
     update();
     changedValues();
   }
@@ -210,11 +262,49 @@ function sliderRow(id) {
   return row;
 }
 
+// Startjahr und Übergang einer Reform (Entscheid Q-2.13). Der Übergang geht in ganzen Schritten des Reglers;
+// beim Referenzalter in Monaten pro Jahr, wie bei der AHV 21. «Sofort ab dem ersten Jahr» ist der feste Wert.
+function reformControls(id, entry, changed) {
+  const first = laeufe.model.first_projection_year;
+  const step = entry.slider.step;
+  const steps = [null, step, 2 * step, 4 * step];
+  const label = (perYear) => {
+    if (perYear === null || perYear === undefined) return t("rechner.reform_sofort");
+    if (entry.unit === "Jahre") return t("rechner.reform_monate", { zahl: formatNumber(perYear * 12) });
+    return t("rechner.reform_pro_jahr", { wert: formatParameter(entry, perYear) });
+  };
+  const start = el("input", { type: "number", min: first, max: laeufe.model.last_year, step: 1, value: first, class: "regler-jahr", "aria-label": t("rechner.reform_start", { name: entry.label }) });
+  const transition = el(
+    "select",
+    { "aria-label": t("rechner.reform_uebergang", { name: entry.label }) },
+    steps.map((perYear, position) => el("option", { value: String(position) }, label(perYear))),
+  );
+  start.addEventListener("change", changed);
+  transition.addEventListener("change", changed);
+  return {
+    node: el("div", { class: "regler-reform" }, el("span", {}, t("rechner.reform_ab")), " ", start, " ", transition),
+    label,
+    // Die Einstellung zur Zahl des Reglers: sofort ab dem ersten Jahr der feste Wert, sonst eine Reform.
+    setting(value) {
+      const year = Math.min(Math.max(Math.round(Number(start.value)) || first, first), laeufe.model.last_year);
+      const perYear = steps[Number(transition.value)];
+      if (year === first && perYear === null) return value;
+      return { reform: { value, start: year, per_year: perYear } };
+    },
+    show(setting) {
+      const own = setting && typeof setting === "object" ? setting.reform : null;
+      start.value = own ? own.start : first;
+      transition.value = String(Math.max(0, steps.indexOf(own ? own.per_year : null)));
+    },
+  };
+}
+
 function sliderGroup(id, parameterIds, open) {
   // Jahre in den Hinweisen der Gruppen kommen aus dem Modell: das erste Jahr, in dem ein Regler gilt,
   // und die amtlichen Horizonte von BFS und BSV (wie [[h …]] in den Seitentexten).
   const years = {
     jahr: laeufe.model.first_projection_year,
+    letztes_jahr: laeufe.model.last_year,
     horizont_bfs: annahmen.parameters.total_fertility_rate.horizon,
     horizont_bsv: annahmen.parameters.inflation.horizon,
   };
@@ -229,7 +319,7 @@ function sliderGroup(id, parameterIds, open) {
 
 // Alle übrigen Regler des Modells; die Zeilen entstehen erst beim Öffnen.
 function allSlidersGroup(featured) {
-  const others = Object.keys(annahmen.parameters).filter((id) => annahmen.parameters[id].slider && !featured.has(id));
+  const others = Object.keys(annahmen.parameters).filter((id) => annahmen.parameters[id].slider?.offered && !featured.has(id));
   const list = el("div", {});
   const search = el("input", { type: "search", "aria-label": t("rechner.suche"), placeholder: t("rechner.suche") });
   const group = el(
@@ -398,18 +488,21 @@ function renderDeviations() {
         {},
         ids.map((id) => {
           const entry = annahmen.parameters[id];
+          const year = supportYear(id);
           return el(
             "li",
             {},
             t("rechner.abweichung_zeile", {
-              name: entry.label,
-              wert: formatParameter(entry, state.values[id]),
-              basis: hasPath(id) ? parameterSummary(entry, state.scenario) : formatParameter(entry, scenarioValue(id)),
+              name: year ? `${entry.label} (${year})` : entry.label,
+              wert: formatParameter(entry, settingNumber(state.values[id])),
+              basis: year || !hasPath(id) ? formatParameter(entry, scenarioValue(id)) : parameterSummary(entry, state.scenario),
             }),
           );
         }),
       ),
       el("button", { type: "button", class: "knopf-leise", onclick: resetAll }, t("rechner.zuruecksetzen")),
+      " ",
+      state.ready ? el("button", { type: "button", class: "knopf-leise", title: t("rechner.szenariodatei_text"), onclick: saveScenarioFile }, t("rechner.szenariodatei")) : null,
     ),
   );
 }
@@ -425,7 +518,30 @@ function showProblem(answer) {
         }),
       )
     : [answer.message];
-  nodes.problem.append(el("div", { class: "meldung", role: "alert" }, el("strong", {}, t("rechner.modell_stoppt")), el("ul", {}, lines.map((line) => el("li", {}, line)))));
+  // Ein Satz in einfachen Worten; die Meldung des Modells mit Parameternamen nur auf Klick.
+  nodes.problem.append(
+    el(
+      "div",
+      { class: "meldung", role: "alert" },
+      el("p", {}, t("rechner.abbruch")),
+      el("details", {}, el("summary", {}, t("rechner.abbruch_details")), el("p", {}, t("rechner.modell_stoppt")), el("ul", {}, lines.map((line) => el("li", {}, line)))),
+    ),
+  );
+}
+
+// Die Einstellungen als Szenariodatei: Das Modell im Browser schreibt sie, der Browser speichert sie.
+async function saveScenarioFile() {
+  const answer = await kern.szenariodatei(state.scenario, { ...state.values });
+  if (!answer.ok) {
+    showProblem(answer);
+    return;
+  }
+  const address = URL.createObjectURL(new Blob([answer.file], { type: "application/yaml" }));
+  const link = el("a", { href: address, download: answer.name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(address);
 }
 
 function render() {
@@ -450,16 +566,29 @@ async function calculate() {
   if (!state.ready) return;
   if (!Object.keys(state.values).length) {
     state.result = null;
+    lastValid = { scenario: state.scenario, values: {}, result: null };
     showProblem(null);
     render();
     return;
   }
   setStatus("rechnet", t("rechner.status_rechnet"));
-  const answer = await kern.rechnen(state.scenario, { ...state.values });
+  const sent = { ...state.values };
+  const answer = await kern.rechnen(state.scenario, sent);
   if (answer.superseded) return;
-  state.result = answer.ok ? answer.result : null;
-  showProblem(answer.ok ? null : answer);
-  setStatus(answer.ok ? "bereit" : "fehler", answer.ok ? t("rechner.status_bereit", { ms: formatNumber(answer.ms) }) : t("rechner.modell_stoppt"));
+  if (answer.ok) {
+    state.result = answer.result;
+    lastValid = { scenario: state.scenario, values: sent, result: answer.result };
+    showProblem(null);
+  } else {
+    // Die letzte gültige Grafik bleibt stehen, und die Regler springen auf die letzten gültigen Werte zurück.
+    const same = lastValid.scenario === state.scenario;
+    state.values = same ? { ...lastValid.values } : {};
+    state.result = same ? lastValid.result : null;
+    for (const update of rows.values()) update();
+    writeAddress();
+    showProblem(answer);
+  }
+  setStatus("bereit", t("rechner.status_bereit", { ms: formatNumber(answer.ms) }));
   render();
 }
 

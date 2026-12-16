@@ -7,6 +7,7 @@ import { loadPyodide } from "../pyodide/pyodide.mjs";
 
 const PACKAGES = ["numpy", "pandas", "pydantic", "ruamel-yaml"];
 let calculateJson = null;
+let scenarioFileJson = null;
 
 const step = (name) => postMessage({ type: "status", step: name });
 
@@ -26,6 +27,7 @@ async function start() {
     'import sys\nsys.path.insert(0, "/repo/src")\nfrom ahv_model import web_export\nweb_export.inputs()\n',
   );
   calculateJson = pyodide.globals.get("web_export").calculate_json;
+  scenarioFileJson = pyodide.globals.get("web_export").scenario_file_json;
   postMessage({ type: "bereit" });
 }
 
@@ -33,6 +35,12 @@ self.onmessage = (event) => {
   const message = event.data;
   if (message.type === "start") {
     start().catch((error) => postMessage({ type: "fehler", message: String(error.message ?? error) }));
+  } else if (message.type === "szenariodatei") {
+    try {
+      postMessage({ type: "datei", id: message.id, answer: JSON.parse(scenarioFileJson(JSON.stringify(message.request))) });
+    } catch (error) {
+      postMessage({ type: "datei", id: message.id, answer: { ok: false, message: String(error.message ?? error) } });
+    }
   } else if (message.type === "rechnen") {
     const begin = performance.now();
     try {

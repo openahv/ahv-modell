@@ -1,6 +1,6 @@
 // Rechenadapter: die einzige Stelle, an der die Seite das Modell rechnen lässt. Dahinter steht heute
 // das Modell im Browser (rechen-worker.js). Eine Rechen-API liesse sich hier anschliessen, ohne dass
-// die Seiten sich ändern: start() und rechnen(basedOn, values) blieben gleich.
+// die Seiten sich ändern: start(), rechnen(basedOn, values) und szenariodatei(basedOn, values) blieben gleich.
 
 export class Rechenkern {
   constructor(onStatus) {
@@ -10,6 +10,7 @@ export class Rechenkern {
     this.running = null; // { id, resolve }
     this.waiting = null; // neueste Anfrage, die auf den laufenden Lauf wartet
     this.count = 0;
+    this.file = null; // { id, resolve } der Szenariodatei, die das Modell gerade schreibt
   }
 
   // Lädt Laufzeit, Pakete und Modell. Mehrfach aufrufbar; geladen wird einmal.
@@ -24,6 +25,10 @@ export class Rechenkern {
         else if (message.type === "bereit") resolve();
         else if (message.type === "fehler") reject(new Error(message.message));
         else if (message.type === "ergebnis") this.finish(message);
+        else if (message.type === "datei" && this.file?.id === message.id) {
+          this.file.resolve(message.answer);
+          this.file = null;
+        }
       };
       this.worker.postMessage({ type: "start" });
     });
@@ -45,6 +50,15 @@ export class Rechenkern {
     this.count += 1;
     this.running = { id: this.count, resolve };
     this.worker.postMessage({ type: "rechnen", id: this.count, request });
+  }
+
+  // Die Einstellungen als Szenariodatei (YAML), geschrieben vom Modell selbst (web_export.scenario_file).
+  szenariodatei(basedOn, values) {
+    return new Promise((resolve) => {
+      this.count += 1;
+      this.file = { id: this.count, resolve };
+      this.worker.postMessage({ type: "szenariodatei", id: this.count, request: { based_on: basedOn, values } });
+    });
   }
 
   // Ein Lauf des Modells: Ausgangsszenario und Reglerwerte. Läuft schon einer, wartet nur die

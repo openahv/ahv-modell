@@ -2313,6 +2313,24 @@ sources:
     kind: decision
     file: docs/entscheidungen/L-3-sensitivitaet-und-unsicherheit.md
 
+  entscheid_q_2_10:
+    title: "Entscheid Q-2.10: Regler und Reglerbereiche"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/Q-2-parameter.md
+
+  entscheid_q_2_12:
+    title: "Entscheid Q-2.12: Stützpunkte für Entwicklungen"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/Q-2-parameter.md
+
+  entscheid_q_2_13:
+    title: "Entscheid Q-2.13: Reformen mit Startjahr und Übergang"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/Q-2-parameter.md
+
   entscheid_v_1_4:
     title: "Entscheid V-1.4: Kalibrierungsfaktoren und Startwerte"
     publisher: OpenAHV
