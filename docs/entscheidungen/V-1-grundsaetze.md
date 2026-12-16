@@ -158,6 +158,12 @@ Finanzperspektiven von 2024: Die Parameter zweier Formeln wurden so gewählt, da
 Projektionen passten (Bericht über die Administrativuntersuchung, Rz. 140), was der Bericht methodisch fragwürdig nennt
 (Rz. 141). Mehr Datenreihen helfen nur, wenn jede begründet und an Daten geprüft ist.
 
+Etwas anderes ist die Kreuzvalidierung, mit der das BSV im Basismodell die Zeiträume seiner Trends wählt. Sie ist eine
+anerkannte Methode und misst an den tatsächlichen Ausgaben der Vergangenheit, nicht an früheren Projektionen. Auch sie
+braucht aber die Vergangenheit zum Einstellen; als unabhängiger Test steht diese danach nicht mehr frei. Das Modell
+legt die Zeiträume seiner Trends darum vorher fest
+([Entscheid G-3.7 (Eigener Rechenweg statt Code des BSV)](G-3-technik-und-aufbau.md#g-3-7)).
+
 Das Modell hält sich daran auch dort, wo ein anderer Wert besser träfe. Der Anteil des ersten Jahres der
 Mehrwertsteuer bleibt bei drei Vierteln aus dem Gesetz
 ([Entscheid D-1.3 (Mehrwertsteuer im ersten Jahr einer Änderung)](D-1-einnahmen.md#d-1-3)). Die Treiber der

@@ -25,14 +25,25 @@ Parameterwerte) und Resultate (Auswirkungen auf die Ergebnisse).
   Werte aus `parameters/base.yaml`. Der Rechner öffnet mit `#regler=…` den genannten Regler.
 - **Kasten «Woher die Zahlen stammen»** mit den vier Herkünften auf Start, Selbst rechnen, Szenarien, Annahmen und
   Grenzen; das Band oben auf jeder Seite verweist darauf. Texte der Seiten im selben Wortlaut vereinheitlicht.
+- **Neuer Entscheid G-3.7 «Eigener Rechenweg statt Code des BSV».** Er beantwortet, warum OpenAHV mit einem eigenen
+  Rechenweg rechnet, statt den veröffentlichten Code des Basismodells der AHV-Ausgaben zu übernehmen: was der Code
+  abdeckt und was nicht, unter welchen Bedingungen er steht, was OpenAHV vom BSV übernommen hat und wo es bewusst
+  anders rechnet, mit einer genauen Beschreibung der Kreuzvalidierung des BSV (Skript und Zeile) und ihrer Würdigung
+  ([Entscheid G-3.7](docs/entscheidungen/G-3-technik-und-aufbau.md#g-3-7)). Kurze Verweise darauf in C-3.1, V-1.3, im
+  Register (Q13), in den Kapiteln «Datenquellen» und «Unklarheiten und Streitpunkte», auf der Entstehungsseite
+  «Leistungen» und als kurze Antwort auf der Seite «Über OpenAHV» der Webseite. Die Seite «Qualitätssicherung» nennt die
+  neuen Zahlen von `uv run ahv check` (203 Quellen, 179 Entscheide). Kein Code geändert; es ist eine Begründung, keine
+  Änderung der Mechanik.
 
 ### Daten
 
-Keine Änderung.
+- **Neue Quelle** `bsv_hintergrund_interne_modelle_2024`: Hintergrunddokument des BSV «Interne Modelle zur Projektion
+  der Ausgaben der AHV» vom 16.9.2024, nur im Text zitiert, ohne Kopie im Repo. Parameterwerte unverändert.
 
 ### Resultate
 
-Keine Änderung: Rechenkern und Parameter sind unverändert; geändert sind nur Beschriftung und Erklärungen der Webseite.
+Keine Änderung: Rechenkern und Parameter sind unverändert; geändert sind nur Beschriftung und Erklärungen der Webseite
+sowie Texte des Entscheidkatalogs und des Methodenberichts.
 
 ## [1.0] – 2026-12-13
 

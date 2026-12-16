@@ -2,7 +2,8 @@
 
 Teil von [G Grundlagen und Arbeitsweise](README.md#g-grundlagen-und-arbeitsweise). Begriffe: [Begriffe und Abkürzungen](README.md#begriffe). Diese Entscheide beschreiben, wie
 das Modell technisch gebaut ist: ein einziger Rechenkern, getrennte Schichten für Daten, Annahmen, Formeln und
-Darstellung, die Werkzeuge, die Rechenzeit, die Ausgabe von Zwischengrössen und der Weg der Zahlen auf die Webseite.
+Darstellung, die Werkzeuge, die Rechenzeit, die Ausgabe von Zwischengrössen, der Weg der Zahlen auf die Webseite und
+warum OpenAHV einen eigenen Rechenweg hat, statt den Code des BSV zu übernehmen.
 
 <a id="g-3-1"></a>
 
@@ -330,3 +331,261 @@ diesem Titel, und das Paket für den Browser rechnet allein den Basisfall. Die R
 Selbsttest des Rechners bei jedem Start; sie läuft nicht in der CI.
 
 **Festgelegt von:** der KI (Claude).
+
+<a id="g-3-7"></a>
+
+## G-3.7 Eigener Rechenweg statt Code des BSV
+
+**Frage:** Das Bundesamt für Sozialversicherungen (BSV) hat Methodenbeschrieb und Code seines Basismodells der
+AHV-Ausgaben veröffentlicht. Warum rechnet OpenAHV mit einem eigenen Rechenweg, statt diesen Code zu übernehmen?
+
+**Entscheid:** OpenAHV rechnet selbst, weil der Code des BSV nur die Ausgaben bis 2040 abdeckt, drei Teile als
+fertige Zahlenreihen enthält und keine Erlaubnis zur Weitergabe nennt, und weil ein eigener Rechenweg die amtliche
+Projektion unabhängig prüfen kann.
+
+1. Vom BSV übernommen sind nur öffentlich beschriebene Rechenregeln, je mit eigenem Entscheid; die Fundstelle im
+   Methodenbeschrieb nennt die erste Tabelle unten.
+2. Bewusst anders gerechnet ist, was OpenAHV erklären, an der Vergangenheit prüfen oder über 2040 hinaus rechnen muss
+   oder wofür öffentliche Daten fehlen (zweite Tabelle unten).
+3. Die Zeiträume der Trends stehen vorab fest und werden nicht an der Vergangenheit optimiert
+   ([Entscheid V-1.3 (Die Vergangenheit prüft, sie eicht nicht)](V-1-grundsaetze.md#v-1-3)).
+4. Die Finanzperspektiven des BSV sind Prüfmassstab, nicht Vorlage
+   ([Entscheid D-4.3 (Basisfall mit den veröffentlichten Annahmen)](D-4-abgleich-mit-dem-bsv.md#d-4-3)).
+5. Den Code des BSV liest OpenAHV zum Vergleich. Es führt ihn nicht aus, legt ihn nicht ins Repo und zitiert daraus
+   nur Skript, Zeile und Zweck.
+
+**Begründung:**
+
+*Kurz.* Der Code des BSV rechnet nur die Ausgaben bis 2040, drei Teile kommen darin als fertige Zahlen, und er nennt
+keine Erlaubnis zur Weitergabe. Wer ihn übernähme, übernähme auch allfällige Fehler. OpenAHV rechnet darum selbst,
+nimmt die Finanzperspektiven des BSV als Prüfmassstab und übernimmt einzelne, öffentlich beschriebene Regeln des BSV.
+Die Abschnitte unten begründen das im Einzelnen.
+
+*Zeitleiste.* Am 22.5.2024 erschienen Finanzperspektiven, deren Ausgaben wegen zweier fehlerhafter Formeln zu hoch
+waren. Am 16.9.2024 folgte die berichtigte Fassung, gerechnet mit der ersten Fassung des Basismodells. Am 2.10.2025
+veröffentlichte das BSV Methodenbeschrieb und Code des Basismodells (Stand 2025, Finanzperspektiven 2025). Die
+Finanzperspektiven 2026 vom 2.7.2026 rechnet das BSV mit seinem Gesamtmodell ATLAS.
+
+*Was das BSV veröffentlicht.* Auf seiner Seite zu den Finanzen der AHV, im Abschnitt «Modellbeschreibung und technische
+Dokumentation (Stand 2025)», veröffentlicht das BSV zwei Dateien: den Methodenbeschrieb zum Basismodell der
+AHV-Ausgaben (PDF, datiert 30.9.2025) und den Code des Berechnungsprogramms (ZIP-Datei mit Skripten in der
+Programmiersprache R und den Eingabedaten). Das BSV hat das Basismodell 2024 nach dem Grundsatz «simpel, robust und
+offen» gebaut: Daten und Code sind öffentlich zugänglich, und der Code ist ausführlich kommentiert, damit ein breites
+Publikum die Ergebnisse mit angemessenem Aufwand reproduzieren kann (Methodenbeschrieb, S. 2). Das Modell stützt sich
+nur auf öffentlich verfügbare Informationen und ist damit replizierbar (Hintergrunddokument vom 16.9.2024, S. 1). Das
+ist eine wertvolle Grundlage für jedes unabhängige Modell, und OpenAHV nutzt sie.
+
+*Was der Code rechnet und was nicht.* Der Code projiziert die Ausgaben der Finanzperspektiven 2025 für die Jahre 2024
+bis 2040 (`scripts/model/1_initialize_parameters.R`, Zeile 40). Einnahmen, Anlageergebnis und Fonds rechnet er nicht.
+Drei Teile kommen als fertige Zahlenreihen aus Rechnungen, deren Code die ZIP-Datei nicht enthält:
+
+- die Witwen- und Witwerrenten aus einem ergänzenden Modell des BSV (Eingabe in `1_initialize_parameters.R`,
+  Zeilen 19–21, eingesetzt in `5_reference_projection.R`, Zeilen 105–115); die Methode beschreibt der Anhang des
+  Methodenbeschriebs (Verweis S. 21, Anhang S. 26–28); die Reihe endet 2040;
+- die übrigen Wirkungen von AHV 21, vor allem die Ausgleichsmassnahmen für die Übergangsgeneration, aus einem internen
+  Modell nach Jahrgängen; die Einsparungen durch das höhere Referenzalter der Frauen rechnet das Basismodell selbst
+  (`1_initialize_parameters.R`, Zeilen 32–35, aufgeschlagen in `5_reference_projection.R`, Zeilen 148–155;
+  Methodenbeschrieb, S. 9 und 20–21); die Reihe endet 2040;
+- die künftige Minimalrente, als fertige Reihe bis 2070, abgeleitet aus den Prognosen von Löhnen und Preisen
+  (`2_prepare_inputs.R`, Zeilen 103–109; Methodenbeschrieb, S. 4); den Rentenindex, nach dem die Renten an Löhne und
+  Preise angepasst werden, rechnet der Code nicht
+  ([Entscheid C-4.2 (Rentenindex)](C-4-rentenanpassung.md#c-4-2)).
+
+Wer den Code übernähme, hätte diese drei Teile als feste Zahlen: Ein Regler auf Löhne, Preise oder Referenzalter
+könnte sie nicht bewegen, und die Reihen zu den Witwen- und Witwerrenten und zu AHV 21 enden 2040. OpenAHV rechnet
+Ausgaben, Einnahmen und Fonds bis 2130, und seine Annahmen haben Regler
+([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)). Weil alle Teile aus demselben Rechenkern
+kommen, wirkt ein Regler auf alles, was von seiner Annahme abhängt
+([Entscheid G-3.1 (Ein Rechenkern)](G-3-technik-und-aufbau.md#g-3-1)).
+
+*Unter welchen Bedingungen der Code steht.* Die ZIP-Datei trägt keinen Lizenzhinweis. Nach den Bedingungen auf
+admin.ch (Seite «Rechtliches», gelesen am 16.12.2026) braucht die Reproduktion von Inhalten der Webseiten der
+Bundesbehörden vorab die schriftliche Zustimmung der Rechteinhaber. Das BSV macht Daten und Code öffentlich zugänglich
+(Methodenbeschrieb, S. 2), nennt aber keine Erlaubnis zur Weitergabe. OpenAHV legt das vorsichtig aus, wie bei allen
+Dateien des Bundes, und gibt den Code nicht weiter
+([Entscheid Q-1.6 (Nutzungsbedingungen)](Q-1-quellen.md#q-1-6)). OpenAHV selbst steht unter offenen Lizenzen, damit
+alle seinen ganzen Code weitergeben und verändern dürfen
+([Entscheid G-1.2 (Lizenzen)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-2)); Code des BSV hätte darin keinen
+Platz. Das Quellenverzeichnis führt die ZIP-Datei darum nur als Verweis, ohne Datei. Sie enthält neben Skripten und
+Daten auch Arbeitsdateien des Editors, die nicht zur Dokumentation gehören.
+
+*Was ein eigener Rechenweg für die Prüfung leistet.* Ein eigener Rechenweg kann Fehler einer amtlichen Projektion
+finden; übernommener Code übernähme sie. Das gilt für jedes Modell, auch für ein sorgfältig gebautes. Der Fehler der
+Finanzperspektiven vom 22.5.2024 lag in zwei Formeln des damaligen Berechnungsprogramms. Das BSV hat sie bei eigenen
+Kontrollarbeiten entdeckt, danach zwischen Ende Juni und Ende August 2024 zwei neue Modelle gebaut, darunter das
+Basismodell, und beide mit zwei externen Modellen validiert (Hintergrunddokument vom 16.9.2024, S. 1). Das Basismodell
+ist also nicht das fehlerhafte Programm. Ob OpenAHV der Fehler von 2024 passiert wäre, prüft ein eigener Test
+([Entscheid V-4.1 (Test zum Fehler von 2024)](V-4-der-fehler-von-2024.md#v-4-1)). Wie nützlich ein zweiter Blick ist,
+zeigt auch die externe Expertise zum Gesamtmodell ATLAS: Sie fand im Teil des Codes, der die Beiträge rechnet, das
+Referenzalter der Frauen als Stufe von 64 auf 65 statt in den Vierteljahresschritten von AHV 21; das BSV nennt die
+Wirkung klein und übernimmt die Korrektur (Expertise, S. 19). OpenAHV soll ein solcher zweiter Blick sein: ein Modell,
+das sich am BSV misst ([D-4 Abgleich mit dem BSV](D-4-abgleich-mit-dem-bsv.md)), ohne von dessen Code abzustammen.
+
+*Wo OpenAHV wie das BSV rechnet.* Bei diesen Regeln rechnet OpenAHV wie das BSV. Die Begründung steht jeweils im
+Entscheid, die Fundstelle im Methodenbeschrieb hier:
+
+| Regel | Entscheid | Fundstelle im Methodenbeschrieb |
+|---|---|---|
+| Bezugsquoten nach Alter bleiben auf dem Stand des letzten beobachteten Jahres und wandern mit dem Referenzalter | [Entscheid C-1.2 (Bezugsquoten nach Alter)](C-1-rentenalter-und-rentenbezug.md#c-1-2) | S. 10–11, Gleichung (2.1); S. 20–21 |
+| Trend der Neurente aus den jährlichen Veränderungen, damit er beim letzten beobachteten Wert ansetzt | [Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5), [Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6) | S. 13, Gleichung (2.3) |
+| Renten eines Jahres als Rentensumme im Dezember mal zwölf, mit einem offenen Vorbehalt | [Entscheid C-5.1 (Renten eines Jahres: Dezember mal zwölf)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1) | S. 4 |
+| Zusätzliche Witwerrenten nach dem Urteil des EGMR ab 2023, weil sie im Rentenregister erst ab dann sichtbar sind | [Entscheid C-2.3 (Witwerrenten nach dem Urteil des EGMR)](C-2-hinterlassenen-und-kinderrenten.md#c-2-3) | S. 26–27 |
+
+Die 13. Altersrente rechnet OpenAHV direkt aus dem Gesetz, ohne die Renten derer, die vor dem Dezember sterben
+([Entscheid C-5.3 (13. Altersrente)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-3)); der
+Methodenbeschrieb beschreibt denselben Grundgedanken (S. 20).
+
+*Wo OpenAHV bewusst anders rechnet.*
+
+| Frage | OpenAHV | Basismodell des BSV |
+|---|---|---|
+| Höhe der Renten | Durchschnittsrente je Jahrgang in Minimalrenten ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1)) | Durchschnittsrente aller Renten eines Typs (Geschlecht, Wohnsitz, Rentenart), als Trend fortgeschrieben (S. 3 und 13) |
+| Ausgaben neben den Renten | Hilflosenentschädigung und übrige Ausgaben als eigene Posten ([Entscheid C-7.1 (Hilflosenentschädigung)](C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md#c-7-1), [Entscheid C-7.2 (Übrige Ausgaben)](C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md#c-7-2)) | ein fester Faktor auf die Rentensumme, geschätzt aus den jährlichen Veränderungen von Ausgaben und Rentensumme (S. 5–7, Gleichung (1.2)) |
+| Zeiträume der Trends | vorab festgelegt, mit Grund im Entscheid ([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5), [Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6)) | per Kreuzvalidierung an der Vergangenheit gewählt (S. 13–20) |
+| Witwerrenten nach dem Urteil des EGMR | Zusatzbestand mit festem Zugang, der den Todesfällen der Frauen folgt, und fester Abgangsrate ([Entscheid C-2.3 (Witwerrenten nach dem Urteil des EGMR)](C-2-hinterlassenen-und-kinderrenten.md#c-2-3)) | eigenes Modell nach Alter, mit Zugängen aus Einzeldaten von STATPOP und Rentenregister, die nicht öffentlich sind (S. 26–28) |
+| Bevölkerung | eigene Fortschreibung nach Alter und Geschlecht mit den Annahmen des BFS ([A-1 Fortschreibung der Bevölkerung](A-1-fortschreibung-der-bevoelkerung.md)) | Szenarien des BFS, an den beobachteten Rentenbestand angepasst (S. 9–11, Gleichung (2.1)) |
+| Umfang | Ausgaben, Einnahmen und Fonds bis 2130, mit Reglern | Ausgaben bis 2040 |
+
+*Die Kreuzvalidierung des BSV.* Das Basismodell schreibt drei Grössen mit einem linearen Trend fort: die Zahl der
+Renten im Ausland und die Durchschnittsrenten im Ausland und in der Schweiz, gemessen in Minimalrenten. Eine vierte
+Zahl, den Faktor, der aus der Rentensumme die Gesamtausgaben macht, schätzt es aus den letzten Jahren und hält sie
+dann fest. Geschätzt wird jeweils aus den jährlichen Veränderungen statt aus den Werten selbst, damit die
+Fortschreibung beim letzten beobachteten Wert beginnt (Methodenbeschrieb, S. 5 und 13, Gleichungen (1.2), (2.2) und
+(2.3); `5_reference_projection.R`, Zeilen 43–57 und 126–146). Offen ist bei allen vier nur, aus wie vielen der letzten
+Jahre geschätzt wird; der Methodenbeschrieb nennt diese Zahlen «Trendpunkte» (S. 13, Gleichung (2.4)). Das BSV wählt
+sie so:
+
+1. Zugelassen sind je vier bis sechs Jahre, zusammen 81 Kombinationen (`1_initialize_parameters.R`, Zeile 74;
+   `4_cross-validation.R`, Zeilen 24–26; Methodenbeschrieb, S. 19).
+2. Für jede Kombination rechnet das Modell so, als stünde man in einem früheren Jahr, zehn Jahre voraus und vergleicht
+   die Gesamtausgaben mit den tatsächlichen. Das Startjahr rückt Jahr für Jahr weiter, daher der Name
+   «Schiebefenster-Kreuzvalidierung» (`1_initialize_parameters.R`, Zeile 79; `4_cross-validation.R`, Zeilen 43–132;
+   Methodenbeschrieb, S. 14–18).
+3. Der Fehler ist die absolute Abweichung. Er wird mit der Teuerung plus 2 Prozentpunkte abgezinst, weil das BSV
+   annimmt, dass sich die Anlagen des Fonds real mit 2 Prozent verzinsen; ein Fehler in einem frühen Jahr wiegt so
+   schwerer als einer in einem späten (`4_cross-validation.R`, Zeilen 137–154; Methodenbeschrieb, S. 18–19,
+   Gleichungen (2.7) und (2.8)).
+4. Gewählt wird die Kombination mit dem kleinsten mittleren Fehler (`4_cross-validation.R`, Zeilen 165–179;
+   Methodenbeschrieb, S. 19, Gleichungen (2.9) bis (2.11)).
+5. Der Prüfzeitraum beginnt 2005. Laut Kommentar im Skript soll so die Erhöhung des Referenzalters der Frauen mit
+   der 10. AHV-Revision die Prüfung nicht verfälschen; der Methodenbeschrieb nennt nachgelagerte Auswirkungen der
+   Revision. Bestimmt wird das Jahr mit einem statistischen Test darauf, in welchen Zeiträumen sich die jährlichen
+   Veränderungen der Ausgaben ähnlich verhalten (`4_cross-validation.R`, Zeilen 5–15; Methodenbeschrieb, S. 19,
+   Fussnote 8).
+6. Im veröffentlichten Paket ist dieser Schritt ausgeschaltet, um Rechenzeit zu sparen; die Projektion liest die
+   gespeicherte Wahl eines früheren Laufs (`1_initialize_parameters.R`, Zeile 69; `0_run_basismodell.R`,
+   Zeilen 31–38; `5_reference_projection.R`, Zeilen 5–14).
+
+Kreuzvalidierung ist eine verbreitete, anerkannte Methode der Statistik. Gibt es keine klare Theorie dafür, wie weit
+ein Trend zurückschauen soll, entscheidet sie nachvollziehbar und ohne Willkür, was in der Vergangenheit am besten
+funktioniert hätte; der Methodenbeschrieb begründet das ausdrücklich (S. 14). Das BSV hat dabei auch andere Fehlermasse
+und Mittelwerte geprüft und kaum einen Unterschied gefunden. Die schmale Spanne von vier bis sechs Jahren folgt aus den
+wenigen brauchbaren Jahren seit 2005 und daraus, dass ein Trend mindestens vier Punkte braucht (S. 19–20).
+
+Der Unterschied zu OpenAHV liegt im Zweck. Wer eine Wahl an der Vergangenheit einstellt, kann dieselbe Vergangenheit
+nicht mehr als unabhängigen Test nutzen. Zur ersten Fassung des Basismodells vom September 2024 beschreibt das BSV, die
+Zahl der Datenpunkte sei so gewählt worden, dass die Projektionen der Vergangenheit möglichst nah an den beobachteten
+Daten liegen; die projizierten Ausgaben 2010 bis 2023 lagen im Mittel etwa 0,5 Prozent neben den tatsächlichen
+(Hintergrunddokument vom 16.9.2024, S. 1). Nach diesem Wortlaut ist das das Ergebnis der Auswahl, gemessen an den
+Jahren, nach denen gewählt wurde; als unabhängiger Test der Prognosegüte taugt es darum nicht. Der Methodenbeschrieb
+nennt beide Zwecke, die Trendpunkte festzulegen und die Qualität des Modells zu messen (S. 14); mit denselben Daten
+lassen sich nicht beide unabhängig erfüllen.
+
+OpenAHV nutzt die Vergangenheit nur zum Prüfen. Darum legt es die Zeiträume vorher fest und nennt den Grund im
+Entscheid, statt den besseren Treffer zu wählen: fünf Jahre für die Neurente, eine Ausgleichsgerade seit 2015 für die
+Renten im Ausland ([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5),
+[Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6)). Ganz unabhängig ist auch seine
+Prüfung nicht, und die Entscheide sagen das beim Ergebnis: Die Prognose mit dem damaligen Wissen rechnet nur mit Daten
+bis zum jeweiligen Startjahr ([V-3 Prognose mit dem damaligen Wissen](V-3-prognose-mit-dem-damaligen-wissen.md)); die
+rollierende Rückrechnung prüft die Mechanik mit Eingaben, die zum Teil am Prüfzeitraum selbst geschätzt sind
+([Entscheid V-2.5 (Rollierende Rückrechnung)](V-2-rueckrechnung-2015-bis-2025.md#v-2-5)); und der Test zum Fehler von
+2024 ist nicht blind ([Entscheid V-4.1 (Test zum Fehler von 2024)](V-4-der-fehler-von-2024.md#v-4-1)). Kurz: Das BSV
+nutzt die Vergangenheit zum Einstellen, OpenAHV zum Prüfen. Beides ist legitim. Der Weg von OpenAHV schützt die
+Prüfung besser; der Weg des BSV kann etwas genauer treffen.
+
+*Renten je Jahrgang statt Durchschnitt aller Renten.* Das BSV verlängert den Trend der Durchschnittsrente aller Renten
+eines Typs (Methodenbeschrieb, S. 3 und 13; `5_reference_projection.R`, Zeilen 43–57). Das ist einfach und robust: Es
+braucht eine Zahl je Typ und Jahr, und kleine Änderungen der Daten ändern das Ergebnis wenig (S. 2). Verschiebungen in
+der Zusammensetzung stecken dann aber unsichtbar im Trend, zum Beispiel wenn neue Rentnerinnen und Rentner kürzere
+Beitragszeiten haben oder wenn die Jahrgänge der Babyboomer älter werden und ihr Gewicht im Bestand wächst. Der Trend
+zeigt, dass sich der Durchschnitt ändert, aber nicht, warum.
+
+OpenAHV führt die Durchschnittsrente je Jahrgang
+([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1) bis
+[Entscheid C-3.8 (Altersfaktor des Bestands)](C-3-hoehe-der-altersrenten.md#c-3-8)). Ein Jahrgang tritt mit seiner
+Neurente ein; danach ändert sich seine Rente nur noch mit dem Altersfaktor. Der Durchschnitt des Bestands ergibt sich
+aus der Mischung der Jahrgänge. So sieht man, warum er sich ändert: weil neue Jahrgänge andere Renten mitbringen, weil
+sich die Altersstruktur verschiebt oder weil das Referenzalter steigt. Das ist besser erklärbar, und bei einem
+Zeitraum bis 2130 ist es auch sinnvoller: Bis dann wechselt der ganze Bestand, und ein Trend des Durchschnitts aus
+wenigen Jahren hätte dafür keine Begründung.
+
+Bis 2040 liegen die Ausgaben von OpenAHV in allen 15 Jahren innerhalb ±1 Prozent der Finanzperspektiven 2026 des BSV,
+am weitesten 2032 mit −0,95 Prozent, beim Start mit der Bevölkerung des BFS-Szenarios
+([Entscheid D-4.1 (Prüfschwellen gegen die Finanzperspektiven)](D-4-abgleich-mit-dem-bsv.md#d-4-1), Feld «Wirkung»).
+Das BSV hat diese Finanzperspektiven mit dem Gesamtmodell ATLAS gerechnet, nicht mit dem Basismodell, und kein Lauf im
+Repo vergleicht die beiden Bauweisen. Ob die Bauweise je Jahrgang bis 2040 andere Zahlen gibt als ein Trend des
+Durchschnitts, ist darum nicht belegt; belegt ist, dass man mit ihr das Ergebnis erklären und prüfen kann.
+
+**Quellen:**
+
+- `bsv_basismodell_2025_methodenbeschrieb` (BSV, Methodenbeschrieb zum Basismodell der AHV-Ausgaben), Fundstelle:
+  S. 2 (Grundsatz «simpel, robust und offen»), S. 3–7 (Gleichungen (1.1) und (1.2): Gesamtausgaben als Faktor mal
+  Rentensumme, Dezember mal zwölf), S. 9–11 (Daten, Bezugsquoten, Gleichung (2.1)), S. 13–14 (Gleichungen (2.2) bis
+  (2.4), Trendpunkte, Begründung der Kreuzvalidierung), S. 14–18 (Verfahren des Schiebefensters), S. 18–20
+  (Gleichungen (2.6) bis (2.11), andere Fehlermasse, vier bis sechs Trendpunkte, 81 Kombinationen, Beginn 2005 in
+  Fussnote 8), S. 20–21 (13. Altersrente, AHV 21, Witwerrenten), S. 26–28 (Anhang Witwerrenten).
+- `bsv_basismodell_2025_code` (BSV, Code des Berechnungsprogramms zum Basismodell der AHV-Ausgaben), Fundstellen im
+  Ordner `basismodell_092025/scripts/model/`: `0_run_basismodell.R`, Zeilen 31–38 (Kreuzvalidierung als Wahl);
+  `1_initialize_parameters.R`, Zeilen 19–23 und 32–35 (Eingaben Witwenrenten, Minimalrente, AHV 21), Zeile 40
+  (Zeitraum 2024–2040), Zeilen 66–79 (Kreuzvalidierung: Schalter, vier bis sechs Jahre, Fehlermass, zehn Jahre);
+  `2_prepare_inputs.R`, Zeilen 103–109 (Minimalrente als Eingabe); `4_cross-validation.R`, Zeilen 5–15 (Beginn des
+  Prüfzeitraums), 24–26 (Kombinationen), 43–132 (Schiebefenster), 137–154 (Fehler, abgezinst), 165–183 (Wahl und
+  Speicherung); `5_reference_projection.R`, Zeilen 5–14 (gespeicherte Wahl), 43–57 (Durchschnittsrente in der
+  Schweiz), 105–115 (Witwenrenten), 126–146 (Faktor auf die Rentensumme), 148–155 (AHV 21). Im Ordner
+  `basismodell_092025/data/input/`: `minpen_proj_25.csv` (Minimalrente bis 2070), `widow_proj_25.csv` und
+  `ahv21_norefage_25.csv` (bis 2040).
+- `bsv_hintergrund_interne_modelle_2024` (BSV, Hintergrunddokument «Interne Modelle zur Projektion der Ausgaben der
+  AHV», 16.9.2024), Fundstelle: S. 1 (zwei Formeln bei Kontrollarbeiten entdeckt; zwei neue Modelle, mit zwei externen
+  Modellen validiert; Basismodell aus öffentlichen Informationen, replizierbar; Zahl der Datenpunkte so gewählt, dass
+  die Projektionen der Vergangenheit möglichst nah an den Beobachtungen liegen; Ausgaben 2010–2023 im Mittel etwa
+  0,5 Prozent daneben), S. 2 (Zahl der Datenpunkte nach diesem Verfahren etwas reduziert).
+- `bss_expertise_atlas_2026` (BSS, externe Expertise des revidierten AHV-Gesamtmodells für das BSV), Fundstelle:
+  S. 19 (Skript `mod_beitragssumme`: Referenzalter der Frauen als Stufe; Rückmeldung des BSV).
+- `bsv_fp_2026_veraenderungsanalyse` (BSV, AHV-Finanzperspektiven: 2026 gegenüber 2025), Fundstelle: S. 2 (Wechsel
+  vom Basismodell zum Gesamtmodell ATLAS).
+
+**Verworfene Alternativen:**
+
+- Den Code des BSV übernehmen und erweitern: keine Erlaubnis zur Weitergabe genannt, nur Ausgaben bis 2040, drei
+  Teile als fertige Reihen ohne Code im Paket, und allfällige Fehler des Codes wären auch solche von OpenAHV.
+- Den Code des BSV als Eingabe laufen lassen und nur Einnahmen und Fonds selbst rechnen: Das Paket nennt keine
+  Erlaubnis zur Weitergabe, Dritte könnten die Rechnung mit OpenAHV allein also nicht nachvollziehen; die fertigen
+  Reihen liessen sich mit keinem Regler bewegen, und nach 2040 gäbe es keine Ausgaben.
+- Ganz ohne Bezug zum BSV bauen: Man verlöre öffentlich begründete Rechenregeln und den Abgleich mit den
+  Finanzperspektiven ([D-4 Abgleich mit dem BSV](D-4-abgleich-mit-dem-bsv.md)).
+- Die Zeiträume der Trends wie das BSV per Kreuzvalidierung wählen: Die Vergangenheit stünde dann nicht mehr als
+  unabhängiger Test zur Verfügung
+  ([Entscheid V-1.3 (Die Vergangenheit prüft, sie eicht nicht)](V-1-grundsaetze.md#v-1-3)).
+
+**Wirkung:** keine auf die Kernzahlen; der Entscheid legt die Bauweise fest, nicht einen Wert. Wie nahe die Ausgaben
+bis 2040 an den Finanzperspektiven 2026 liegen, zeigt
+[Entscheid D-4.1 (Prüfschwellen gegen die Finanzperspektiven)](D-4-abgleich-mit-dem-bsv.md#d-4-1) (gerechnet von
+`uv run ahv build-docs`). Einen Vergleich mit den Ausgaben des Basismodells von 2025 rechnet kein Lauf im Repo; er
+wäre ein anderer Jahrgang der Finanzperspektiven und kein Prüfmassstab.
+
+**Im Modell:** der ganze Rechenweg, `run` in `src/ahv_model/model.py`
+([Entscheid G-3.1 (Ein Rechenkern)](G-3-technik-und-aufbau.md#g-3-1)); die Regeln, bei denen OpenAHV wie das BSV
+rechnet, stehen mit Parametern und Funktionen in ihren Entscheiden (erste Tabelle). In `data/sources.yaml` die Quellen
+`bsv_basismodell_2025_methodenbeschrieb`, `bsv_basismodell_2025_code` (nur Verweis, ohne Datei) und
+`bsv_hintergrund_interne_modelle_2024` (ohne Kopie im Repo).
+
+**Regler:** nein, ein Grundsatz der Bauweise.
+
+**Geprüft:** Die Fundstellen im Code sind an der Fassung mit der Prüfsumme in `data/sources.yaml` gelesen, die
+Stellen im Methodenbeschrieb, im Hintergrunddokument und in der Expertise an den Originaldateien. `uv run ahv check`
+prüft, dass in `data/raw/` keine Datei ohne Quelle liegt; die ZIP-Datei des BSV hat keinen Eintrag `file`.
+`tests/test_decision_catalog.py` prüft Form, Index und Verweise des Entscheids. Die Ausgaben gegen die
+Finanzperspektiven prüft `tests/test_benefits_model.py` (`test_expenditure_against_the_bsv`), die Prüfung an der
+Vergangenheit `tests/test_hindcast.py` und `tests/test_hindcast_report.py`.
+
+**Festgelegt von:** dem Projekt OpenAHV.

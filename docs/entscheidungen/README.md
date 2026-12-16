@@ -133,6 +133,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [G-3.4](G-3-technik-und-aufbau.md#g-3-4) | Rechenzeit | Wie schnell muss ein Lauf des Modells sein? | KI (Claude) |
 | [G-3.5](G-3-technik-und-aufbau.md#g-3-5) | Zwischengrössen für die Nachrechnung | Wie lässt sich ein Stichjahr ohne Code nachrechnen? | KI (Claude) |
 | [G-3.6](G-3-technik-und-aufbau.md#g-3-6) | Webseite | Wie kommen die Zahlen des Modells auf die Webseite? | KI (Claude) |
+| [G-3.7](G-3-technik-und-aufbau.md#g-3-7) | Eigener Rechenweg statt Code des BSV | Das Bundesamt für Sozialversicherungen (BSV) hat Methodenbeschrieb und Code seines Basismodells der AHV-Ausgaben veröffentlicht. Warum rechnet OpenAHV mit einem eigenen Rechenweg, statt diesen Code zu übernehmen? | Projekt OpenAHV |
 
 ### G-4 [Prüfung und Freigabe](G-4-pruefung-und-freigabe.md)
 

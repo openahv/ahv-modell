@@ -23,6 +23,10 @@ Herausgeberin ist die Organisation OpenAHV auf GitHub: ein unabhängiges Projekt
 - **Keine Empfehlung.** Die Seite sagt nicht, welche Reform richtig ist. Sie zeigt, was die Annahmen bewirken, auf der Seite der Einnahmen wie der Ausgaben.
 - **Kein Rentenrechner.** Wie hoch Ihre eigene Rente wird, sagt Ihnen Ihre Ausgleichskasse.
 
+## Warum nicht einfach der Code des BSV?
+
+Das BSV hat Methodenbeschrieb und Code seines Basismodells der AHV-Ausgaben veröffentlicht. OpenAHV übernimmt daraus begründete Rechenregeln, rechnet aber mit einem eigenen Rechenweg: Der Code des BSV rechnet nur die Ausgaben bis 2040, einige Teile kommen darin als fertige Zahlenreihen, und das Paket nennt keine Erlaubnis zur Weitergabe. Vor allem prüft ein eigener Rechenweg die amtliche Projektion unabhängig, statt ihre allfälligen Fehler zu übernehmen ([[d G-3.7]]).
+
 ## Mit KI gebaut, von KI geprüft
 
 OpenAHV ist mit der KI Claude gebaut. Jede Änderung braucht bestandene Tests, die Prüfung durch ein anderes KI-Modell als beim Bau und die Freigabe durch einen Menschen, bevor sie ins Modell kommt ([[d G-4.1]], [[d G-4.2]]). Diese Freigabe ersetzt keine fachliche Prüfung: Im Einzelnen geprüft haben den Code bisher nur KI-Modelle. Wo es für eine Frage keine amtliche Zahl gibt, hat die KI eine Annahme nach Forschung und Fachpraxis festgelegt und im Entscheidkatalog begründet; solche Werte sind als «Annahme, festgelegt von der KI (Claude)» bezeichnet ([[d Q-2.9]]).

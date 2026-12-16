@@ -168,5 +168,7 @@ Servern der Ämter mit dem Namen des Projekts, seiner Version und der Adresse de
    Fassung.
 3. Die Finanzperspektiven 2026 rechnet das BSV mit seinem Gesamtmodell ATLAS. Beschrieben ist es öffentlich nur in
    einer externen Expertise im Auftrag des BSV (`bss_expertise_atlas_2026`); die Modellbeschreibung mit Code
-   (`bsv_basismodell_2025_code`) gehört zu den Finanzperspektiven 2025 und rechnet nur die Ausgaben.
+   (`bsv_basismodell_2025_code`) gehört zu den Finanzperspektiven 2025 und rechnet nur die Ausgaben. Warum das Modell
+   diesen Code nicht übernimmt, sondern einen eigenen Rechenweg hat, steht in
+   [Entscheid G-3.7 (Eigener Rechenweg statt Code des BSV)](../entscheidungen/G-3-technik-und-aufbau.md#g-3-7).
 :::
