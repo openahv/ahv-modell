@@ -156,7 +156,11 @@ Ergebnis eines Vergleichs mit der Vergangenheit oder mit einer anderen Prognose 
 trotzdem falsch rechnen; der Fehler zeigt sich erst in der Prognose. Diese Überanpassung ist der Kern des Fehlers der
 Finanzperspektiven von 2024: Die Parameter zweier Formeln wurden so gewählt, dass die Projektionen zu früheren
 Projektionen passten (Bericht über die Administrativuntersuchung, Rz. 140), was der Bericht methodisch fragwürdig nennt
-(Rz. 141). Mehr Datenreihen helfen nur, wenn jede begründet und an Daten geprüft ist.
+(Rz. 141). Mehr Datenreihen helfen nur, wenn jede begründet und an Daten geprüft ist. Auch eine anerkannte Methode wie
+die Kreuzvalidierung, mit der das BSV im Basismodell die Zeiträume seiner Trends an den Ausgaben der Vergangenheit
+wählt, braucht die Vergangenheit zum Einstellen; als unabhängiger Test steht sie danach nicht mehr frei. Das Modell legt
+die Zeiträume darum vorher fest
+([Entscheid G-3.7 (Eigener Rechenweg statt Code des BSV)](G-3-technik-und-aufbau.md#g-3-7)).
 
 Das Modell hält sich daran auch dort, wo ein anderer Wert besser träfe. Der Anteil des ersten Jahres der
 Mehrwertsteuer bleibt bei drei Vierteln aus dem Gesetz

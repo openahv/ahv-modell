@@ -62,6 +62,8 @@ Durchschnittsrenten; das Modell rechnet sie nicht je Ehepaar.
 - Neurenten wachsen mit den Löhnen: widerspricht der Aufwertung nach Art. 51bis AHVV und der Statistik.
 - Durchschnittsrente des ganzen Bestands fortschreiben, wie das Basismodell des BSV: Verschiebungen der Altersstruktur
   und des Referenzalters wirkten nicht von selbst auf die Durchschnittsrente; der Altersfaktor hätte keinen Ort.
+  Ausführlich, mit beiden Bauweisen im Vergleich:
+  [Entscheid G-3.7 (Eigener Rechenweg statt Code des BSV)](G-3-technik-und-aufbau.md#g-3-7).
 
 **Wirkung:** in Worten: Die Durchschnittsrente in Minimalrenten hängt nicht vom realen Lohnwachstum ab, und eine
 laufende Rente wächst in Franken genau mit der Minimalrente. Die Ausgaben hängen darum bis 2040 nur über die

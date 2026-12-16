@@ -229,7 +229,7 @@ sources:
     table: "ZIP, Ordner basismodell_092025: scripts/model (7 R-Skripte), scripts/other/aux_fun.R, data/input (10 CSV), data/output"
     retrieved: 2026-12-03
     license: "Kein Lizenzhinweis im Paket. © Bundesbehörden; laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung. Keine Weitergabe."
-    notes: "Nur als Verweis, ohne Datei: Kein Parameter und kein Referenzwert stützt sich darauf, darum holt «ahv update-data» das ZIP nicht. Seite beim Herausgeber: https://www.bsv.admin.ch/de/finanzen-ahv, Abschnitt «Modellbeschreibung und technische Dokumentation (Stand 2025)». Gehört zu den Finanzperspektiven 2025 und rechnet nur die Ausgaben. Das ZIP enthält neben Skripten und Daten weitere Dateien, die nicht zur Dokumentation gehören: nie weitergeben, nur lokal lesen, nichts daraus ausführen. Gelesen wurde die Fassung mit der SHA-256-Prüfsumme dfe3e34fa77e49c891d5b7206409afcc6f664b0ccf8ebdf7dde41975baa3157a (03.12.2026)."
+    notes: "Nur als Verweis, ohne Datei: Kein Parameter und kein Referenzwert stützt sich darauf, darum holt «ahv update-data» das ZIP nicht. Seite beim Herausgeber: https://www.bsv.admin.ch/de/finanzen-ahv, Abschnitt «Modellbeschreibung und technische Dokumentation (Stand 2025)». Gehört zu den Finanzperspektiven 2025 und rechnet nur die Ausgaben. Das ZIP enthält neben Skripten und Daten weitere Dateien, die nicht zur Dokumentation gehören: nie weitergeben, nur lokal lesen, nichts daraus ausführen. Gelesen wurde die Fassung mit der SHA-256-Prüfsumme dfe3e34fa77e49c891d5b7206409afcc6f664b0ccf8ebdf7dde41975baa3157a (03.12.2026). Fundstellen (Skript und Zeile) zitiert Entscheid G-3.7."
 
   bss_expertise_atlas_2026:
     title: "Externe Expertise des revidierten AHV-Gesamtmodells (Schlussbericht, Juli 2026)"
@@ -791,6 +791,17 @@ sources:
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 13.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Kopie im Repo."
     retrieval: "Beilage des BSV (Titelblatt: Eidgenössisches Departement des Innern EDI, Bundesamt für Sozialversicherungen BSV; auf der Seite der Medienmitteilung als «Hintergrunddokument Finanzhaushalt AHV» verlinkt) zur Medienmitteilung des BSV vom 06.08.2024 «Fehlerhafte Formeln im Berechnungsprogramm: BSV korrigiert AHV-Finanzperspektiven», https://www.admin.ch/gov/de/start/dokumentation/medienmitteilungen.msg-id-102006.html. Adresse in «url»."
     notes: "Nur im Text, kein Parameter (Entscheid D-4.6). Gelesen am 13.12.2026: Bei der Projektion von 2013 betrug der absolute Prognosefehler der Ausgaben nach 10 Jahren 6 Prozent des tatsächlichen Wertes; mit Abweichungen dieser Grössenordnung sei oft zu rechnen (S. 3). Die Seite der Medienmitteilung nennt als Herausgeber das Bundesamt für Sozialversicherungen."
+
+  bsv_hintergrund_interne_modelle_2024:
+    title: "Hintergrunddokument: Interne Modelle zur Projektion der Ausgaben der AHV (im Rahmen von: Zusammenfassung der zwei internen Modelle; Datum 16.09.2024)"
+    publisher: BSV
+    kind: publication
+    url: https://www.newsd.admin.ch/newsd/message/attachments/89647.pdf
+    table: "S. 1 (gedruckt 1/3): Einleitung (zwei Formeln im Berechnungsprogramm; Basismodell und Plausibilisierungsmodell, entwickelt zwischen Ende Juni und Ende August 2024), Abschnitte «Wie wurde das Basis-Modell aufgebaut?» und «Von der ersten Schätzung zum finalen Modell 2024» (Zahl der Datenpunkte so gewählt, dass die Projektionen der Vergangenheit so nah wie möglich an den beobachteten historischen Daten liegen; Ausgaben 2010–2023 projiziert, durchschnittliche absolute Differenz etwa 0,5 Prozent der Gesamtausgaben); S. 2 (gedruckt 2/3): erster Absatz (Zahl der Datenpunkte nach diesem Verfahren etwas reduziert)"
+    retrieved: 2026-12-16
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 16.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Kopie im Repo."
+    retrieval: "Beilage des BSV (Titelblatt: Eidgenössisches Departement des Innern EDI, Bundesamt für Sozialversicherungen BSV; auf der Seite der Medienmitteilung als «Hintergrunddokument: Interne Modelle zur Projektion der Ausgaben der AHV» verlinkt) zur Medienmitteilung des BSV vom 16.09.2024 «Aktualisierte AHV-Finanzperspektiven publiziert», https://www.admin.ch/gov/de/start/dokumentation/medienmitteilungen.msg-id-102468.html. Adresse in «url»."
+    notes: "Nur im Text, kein Parameter (Entscheid G-3.7). Drei Seiten; beschreibt die Fassung 2024 des Basismodells, mit der die berichtigten Finanzperspektiven vom 16.09.2024 gerechnet sind (bsv_fp_2024_korrektur), und das Plausibilisierungsmodell. Gelesen am 16.12.2026 die Fassung mit der SHA-256-Prüfsumme fa570ee524ec4d8b00bfe75a98be5d4881590bbae816b16f48dd18675855dc39."
 
   # ==============================================================================================
   # BFS: Bevölkerungsstand und Bevölkerungsbewegung, Ist-Werte (STATPOP, BEVNAT)

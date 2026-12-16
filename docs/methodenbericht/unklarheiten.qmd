@@ -229,6 +229,9 @@ Das BSV schreibt damit die Durchschnittsrente des ganzen Bestands fort und wähl
 Kreuzvalidierung; das Modell wendet dieselbe Rechnung auf die Neurente der 65-Jährigen und fünf Jahre an, weil die
 Neurente im Modell die Grösse ist, die der Durchschnittsrente des BSV am nächsten kommt
 ([Entscheid C-3.6 (Wie Trends gerechnet werden)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-6)).
+Warum das Modell seine Zeiträume vorher festlegt, statt sie wie das BSV an der Vergangenheit zu wählen, und warum es
+einen eigenen Rechenweg hat, statt den Code des BSV zu übernehmen, steht in
+[Entscheid G-3.7 (Eigener Rechenweg statt Code des BSV)](../entscheidungen/G-3-technik-und-aufbau.md#g-3-7).
 Für die
 Renten ins Ausland schätzt das BSV ebenso die Zahl und die Durchschnittsrente (Gleichungen 2.2 und 2.3); das Modell
 führt dort eine andere Grösse, das Verhältnis zu den Renten in der Schweiz über die Jahre 2015 bis 2025, und nimmt
