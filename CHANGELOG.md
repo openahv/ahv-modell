@@ -89,7 +89,8 @@ Keine Änderung am Basisfall und an «tief» und «hoch»: Ohne Stützpunkt oder
 jetzt einen gleitenden Weg statt eines festen Werts ab 2026; das Beispiel «weniger Zuwanderung» zeigt darum andere
 Zahlen. Das Beispiel «weniger Geburten» ist durch «länger leben» ersetzt (Lebenserwartung 2055 wie im Szenario «hoch»):
 Mit dem gleitenden Weg wirkt eine tiefere Geburtenziffer bis 2040 kaum, und die Karte zeigte keine Änderung. Der
-Entscheid G-3.7 ändert nur Texte des Entscheidkatalogs, des Methodenberichts und der Webseite.
+Entscheid G-3.7 ändert nur Texte des Entscheidkatalogs, des Methodenberichts und der Webseite. Die Seite «Qualitätssicherung»
+nennt die Zahlen von `uv run ahv check` am neuen Stand (206 Quellen, 183 Entscheide, 12 Referenzdateien).
 
 ## [1.0] – 2026-12-13
 
