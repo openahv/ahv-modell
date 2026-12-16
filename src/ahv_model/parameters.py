@@ -2158,13 +2158,19 @@ def _apply_supports(
             continue
         own = overrides.get(parameter.id)
         later = overrides.get(continuation.id)
-        points = {
+        given = {
             **(own.support if own is not None and own.support is not None else {}),
             **(later.support if later is not None and later.support is not None else {}),
         }
+        # a support point on the value of the scenario is no deviation (as in a scenario file)
+        points = {
+            year: level
+            for year, level in given.items()
+            if level != float(values[parameter.id][years == year][0])
+        }
         if not points:
             continue
-        early = own is not None and own.support is not None
+        early = any(year <= parameter.horizon for year in points)
         supports[parameter.id] = Supports(
             points=tuple(sorted((int(year), float(level)) for year, level in points.items())),
             official_until=None if early else parameter.horizon,

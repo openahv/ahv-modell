@@ -11,18 +11,28 @@ nach 2055).
 
 from __future__ import annotations
 
-import tempfile
 from itertools import product
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pytest
+from pydantic import ValidationError
 
-from ahv_model import web_export
+from ahv_model import cli, paths, web_export
 from ahv_model.developments import Supports, deviation, ease_out, reform_path
 from ahv_model.model import run
-from ahv_model.parameters import Parameter, load_scenario, resolve
+from ahv_model.parameters import (
+    Override,
+    Parameter,
+    Reform,
+    Scenario,
+    Slider,
+    SourceRef,
+    load_scenario,
+    resolve,
+    scenario_problems,
+)
 
 SHARES = (0.0, 0.25, 0.5, 0.75, 1.0)
 """Positions in the range of a slider on the website."""
@@ -192,11 +202,11 @@ def test_the_support_point_2130_is_met() -> None:
     ],
 )
 def test_settings_of_the_website_as_a_scenario_file_give_the_same_numbers(
-    based_on: str, values: dict[str, Any]
+    based_on: str, values: dict[str, Any], tmp_path: Path
 ) -> None:
     """The scenario file of the settings runs with the code of the repository, bit for bit."""
     data = web_export.inputs()
-    path = Path(tempfile.mkdtemp()) / "eigene_einstellungen.yaml"
+    path = tmp_path / "eigene_einstellungen.yaml"
     path.write_text(web_export.scenario_file(based_on, values), encoding="utf-8")
     scenario = load_scenario(path, data.parameter_set, data.sources)
     assert scenario.website_settings
@@ -256,3 +266,112 @@ def test_the_first_segment_follows_the_variants_of_the_bfs() -> None:
     share = (gap[2026] - gap[2025]) / (gap[2055] - gap[2025])
     assert round(share, 3) == 0.066
     assert round(float(ease_out(np.array(1 / 30))), 3) == 0.066
+
+
+def test_only_the_support_point_2130_leaves_the_path_up_to_2055() -> None:
+    """Without a support point at the horizon the official path stays up to it (Q-2.12, point 3)."""
+    base = web_export.calculate("base", {})["cards"][MEN]["values"]
+    moved = web_export.calculate("base", {f"{MEN}_after_2055": {"support": 95.0}})["cards"]
+    years = web_export.inputs().parameter_set.years.as_array().tolist()
+    until = years.index(2055) + 1
+    assert moved[MEN]["values"][:until] == base[:until]
+    assert moved[MEN]["values"][until] > base[until]
+
+
+def test_the_implied_value_2130_stays_inside_the_range_of_the_continuation() -> None:
+    """Without a second support point the deviation stays, but the end stays inside its range."""
+    years = np.arange(2025, 2131)
+    reference = np.linspace(80.0, 90.0, len(years))
+    supports = Supports(points=((2055, 95.0),), official_until=None, end_range=(80.0, 99.0))
+    d = deviation(reference, years, supports)
+    assert reference[-1] + d[-1] == pytest.approx(99.0)
+    kept = Supports(points=((2055, 85.0),), official_until=None, end_range=(80.0, 99.0))
+    d = deviation(reference, years, kept)
+    assert d[-1] == pytest.approx(85.0 - reference[years == 2055][0])
+
+
+def test_a_support_point_on_the_value_of_the_scenario_changes_nothing() -> None:
+    """Bit for bit as the scenario, and the scenario file has nothing to write."""
+    base = web_export.calculate("base", {})["yearly"]
+    level = float(web_export.inputs().parameter_set[MEN].spec_for("base")[2055])  # type: ignore[index]
+    assert web_export.calculate("base", {MEN: {"support": level}})["yearly"] == base
+    with pytest.raises(web_export.SliderError) as error:
+        web_export.scenario_file("base", {MEN: {"support": level}})
+    assert [problem["code"] for problem in error.value.problems] == ["no_deviation"]
+
+
+def _scenario(overrides: dict[str, Override], website: bool = False) -> Scenario:
+    return Scenario(
+        schema_version=1,
+        id="probe",
+        label="probe",
+        description="probe",
+        based_on="base",
+        overrides=overrides,
+        website_settings=website,
+    )
+
+
+def _override(**form: Any) -> Override:
+    decision = SourceRef(id="entscheid_q_2_12", at="Q-2.12")
+    return Override(**form, kind="assumption", sources=[decision], rationale="Probe.")
+
+
+@pytest.mark.parametrize(
+    ("parameter_id", "form", "words"),
+    [
+        ("reference_age_men", {"support": {2055: 66.0}}, "nur für eine Entwicklung"),
+        (MEN, {"support": {2025: 86.0}}, "Stützjahr 2025"),
+        (MEN, {"reform": Reform(value=88.0, start=2030)}, "nicht für eine Entwicklung"),
+        ("pension_calibration", {"reform": Reform(value=1.0, start=2030)}, "Kalibrierungsfaktor"),
+        ("reference_age_men", {"reform": Reform(value=67.0, start=2025)}, "Startjahr 2025"),
+        (
+            "reference_age_men",
+            {"reform": Reform(value=67.0, start=2030, per_year=0.1)},
+            "Schritten",
+        ),
+    ],
+)
+def test_a_scenario_file_with_a_form_that_does_not_fit_is_refused(
+    parameter_id: str, form: dict[str, Any], words: str
+) -> None:
+    data = web_export.inputs()
+    problems = scenario_problems(
+        _scenario({parameter_id: _override(**form)}, website=True), data.parameter_set, data.sources
+    )
+    assert any(words in line for line in problems), problems
+
+
+def test_settings_of_the_website_name_no_set_by() -> None:
+    data = web_export.inputs()
+    decision = SourceRef(id="entscheid_q_2_12", at="Q-2.12")
+    named = Override(
+        support={2055: 88.0},
+        kind="assumption",
+        sources=[decision],
+        rationale="Probe.",
+        set_by="Projekt OpenAHV",
+    )
+    problems = scenario_problems(
+        _scenario({MEN: named}, website=True), data.parameter_set, data.sources
+    )
+    assert any("kein «set_by»" in line for line in problems), problems
+    unnamed = _scenario({MEN: _override(support={2055: 88.0})}, website=True)
+    assert scenario_problems(unnamed, data.parameter_set, data.sources) == []
+
+
+def test_a_range_of_the_website_outside_the_slider_is_refused() -> None:
+    with pytest.raises(ValidationError, match="Bereich der Webseite"):
+        Slider.model_validate({"min": 0, "max": 10, "step": 1, "site": {"min": -1, "reason": "x"}})
+
+
+def test_check_refuses_settings_of_the_website_in_the_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "eigene_einstellungen.yaml").write_text(
+        web_export.scenario_file("base", {MEN: {"support": 88.0}}), encoding="utf-8"
+    )
+    monkeypatch.setattr(paths, "SCENARIOS_DIR", tmp_path)
+    monkeypatch.setattr(cli, "_relative", lambda path: path)  # the folder lies outside the repo
+    assert cli.main(["check"]) == 1
+    assert "website_settings" in capsys.readouterr().out

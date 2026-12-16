@@ -498,7 +498,8 @@ Die Grenzen des Wächters stehen offen:
   auch ohne Sprung.
 - Ein fester Wert der amtlichen Lebenserwartung 2026 bis 2055 in einer Szenariodatei verträgt nur Werte nahe beim
   Pfad; sonst springt die Lebenserwartung 2056, und der Wächter bricht ab. Die Webseite setzt darum Stützpunkte
-  ([Entscheid A-3.9 (Lebenserwartung mit Stützpunkten)](A-3-nach-dem-amtlichen-horizont.md#a-3-9)).
+  ([Entscheid A-3.9 (Lebenserwartung mit Stützpunkten)](A-3-nach-dem-amtlichen-horizont.md#a-3-9)). Gilt ab Version
+  1.1; vorher galt diese Grenze auch für den Regler der Webseite.
 - Ist der Rückgang 0, wirkt die Verschiebung nach 2055 nicht.
 
 Ein Wächter, der nicht vom Rückgang abhängt, ist offen, nicht gebaut. Die Grenzen stehen auch im Kapitel

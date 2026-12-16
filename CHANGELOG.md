@@ -14,8 +14,10 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 ### Mechanik
 
 - **Kein Regler der Webseite bricht den Lauf ab.** Jeder Regler der Webseite gibt in seinem ganzen Bereich ein
-  mögliches Ergebnis, allein und zusammen mit den wichtigsten anderen Reglern; ein Abbruch gibt es nur noch für
-  Szenariodateien ([Entscheid Q-2.10](docs/entscheidungen/Q-2-parameter.md#q-2-10)). Ein neuer Test rechnet über
+  mögliches Ergebnis, allein, mit beiden Stützpunkten seiner Entwicklung und in den Paaren Lebenserwartung ×
+  Referenzalter und Lebenserwartung × Einwanderung ([Entscheid Q-2.10](docs/entscheidungen/Q-2-parameter.md#q-2-10)).
+  Nicht abgedeckt: Einwanderungen am unteren und Auswanderungen am oberen Rand zugleich; dann bleibt die letzte
+  gültige Grafik stehen. Ein neuer Test rechnet über
   `web_export.calculate` jeden Regler bei 0, 25, 50, 75 und 100 Prozent seines Bereichs, die Stützpunkte jeder
   Entwicklung an beiden Rändern in allen drei Szenarien und die Paare Lebenserwartung × Referenzalter und
   Lebenserwartung × Einwanderung (`tests/test_web_sliders.py`).
@@ -78,6 +80,7 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   Ein- und Auswanderungen 1981–2025), geschrieben von `scripts/reference_bfs_annahmen.py` aus den Originaldateien des
   BFS im Repo.
 - `data/sources.yaml`: die Entscheide Q-2.10, Q-2.12 und Q-2.13 als Quellen der Einstellungen der Webseite.
+- Entscheid Q-2.9: Szenariodateien mit Einstellungen der Webseite nennen kein `set_by`.
 
 ### Resultate
 

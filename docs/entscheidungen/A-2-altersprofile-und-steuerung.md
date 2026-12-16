@@ -118,7 +118,8 @@ Setzt eine Szenariodatei die amtliche Lebenserwartung 2026 bis 2055 auf einen fe
 springt sie 2056 auf den Pfad nach 2055 zurück, und der Wächter bricht den Lauf ab
 ([Entscheid A-3.8 (Wächter der Lebenserwartung nach 2075)](A-3-nach-dem-amtlichen-horizont.md#a-3-8)). Die Regler der
 Webseite setzen darum Stützpunkte 2055 und 2130, und der Weg dahin ist gleitend
-([Entscheid A-3.9 (Lebenserwartung mit Stützpunkten)](A-3-nach-dem-amtlichen-horizont.md#a-3-9)).
+([Entscheid A-3.9 (Lebenserwartung mit Stützpunkten)](A-3-nach-dem-amtlichen-horizont.md#a-3-9)). Gilt ab Version
+1.1; vorher setzten auch die Regler der Webseite einen festen Wert ab 2026, und weit weg vom Pfad brach der Lauf ab.
 
 **Quellen:**
 
@@ -154,7 +155,8 @@ Jahr), `emigration` (0 bis 250’000 Personen pro Jahr), `life_expectancy_at_bir
 ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)) mit engeren Bereichen bei der Wanderung
 und der Lebenserwartung ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)). In
 Szenariodateien bricht der Lauf an zwei Rändern der Wanderung mit einer Meldung ab
-([Entscheid A-1.5 (Wanderung brutto statt netto)](A-1-fortschreibung-der-bevoelkerung.md#a-1-5)).
+([Entscheid A-1.5 (Wanderung brutto statt netto)](A-1-fortschreibung-der-bevoelkerung.md#a-1-5)). Gilt ab Version
+1.1; vorher setzten die Regler der Webseite einen festen Wert ab 2026, mit den ganzen Bereichen.
 
 **Geprüft:** `tests/test_demography_formulas.py`, Tests `test_factor_zero_gives_the_first_table`,
 `test_factor_one_gives_the_last_table`, `test_factor_two_continues_the_ratio_beyond_the_last_table`,
@@ -213,7 +215,8 @@ gäbe eine Steuerung mit 65 Jahren bis dahin kaum andere Tafeln.
 **Regler:** ja, `life_expectancy_at_birth_men` und `life_expectancy_at_birth_women` (je 75 bis 95 Jahre; auf der
 Webseite der Stützpunkt 2055 nach
 [Entscheid A-3.9 (Lebenserwartung mit Stützpunkten)](A-3-nach-dem-amtlichen-horizont.md#a-3-9)); die Regler der
-Lebenserwartung mit 65 sind ohne Wirkung.
+Lebenserwartung mit 65 sind ohne Wirkung. Gilt ab Version 1.1; vorher setzte der Regler der Webseite einen festen
+Wert ab 2026.
 
 **Geprüft:** `tests/test_demography_model.py`, Tests `test_life_expectancy_at_birth_follows_its_path` und
 `test_remaining_life_expectancy_is_close_to_the_official_path_at_65`; `tests/test_demography_formulas.py`, Test

@@ -105,7 +105,10 @@ function readSetting(id, text) {
     }
   }
   if (typeof setting === "number" && supportYear(id)) setting = { support: setting };
-  if (setting === null || (typeof setting !== "number" && typeof setting !== "object")) return null;
+  const readable =
+    typeof setting === "number" ||
+    (setting !== null && typeof setting === "object" && (typeof setting.support === "number" || typeof setting.reform?.value === "number"));
+  if (!readable) return null;
   const value = settingNumber(setting);
   const { min, max } = annahmen.parameters[id].slider;
   return Number.isFinite(value) && value >= min && value <= max ? setting : null;
@@ -190,7 +193,9 @@ function sliderRow(id) {
     el("div", { class: "regler-werkzeuge" }, reset),
   );
 
-  function update() {
+  // fresh: Startjahr und Übergang aus der Einstellung neu setzen (Zurücksetzen, Rücksprung nach einem Abbruch);
+  // sonst bleiben sie, wie die Person sie gewählt hat, auch bevor sie den Regler bewegt.
+  function update(fresh = false) {
     const changed = isChanged(id);
     const value = changed ? settingNumber(state.values[id]) : scenarioValue(id);
     range.value = value;
@@ -198,7 +203,7 @@ function sliderRow(id) {
     field.removeAttribute("aria-invalid");
     row.classList.toggle("geaendert", changed);
     reset.hidden = !changed;
-    reform?.show(changed ? state.values[id] : null);
+    if (fresh || changed) reform?.show(changed ? state.values[id] : null);
     // Ein Regler gilt ab dem Jahr nach dem Basisjahr; beginnt der Pfad später, liest das Modell ihn
     // erst von dort an (Fortsetzung einer amtlichen Reihe nach ihrem Horizont).
     const first = Math.max(laeufe.model.first_projection_year, pathStart(entry));
@@ -253,7 +258,7 @@ function sliderRow(id) {
   });
   reset.addEventListener("click", () => {
     delete state.values[id];
-    update();
+    update(true);
     changedValues();
     range.focus();
   });
@@ -584,7 +589,7 @@ async function calculate() {
     const same = lastValid.scenario === state.scenario;
     state.values = same ? { ...lastValid.values } : {};
     state.result = same ? lastValid.result : null;
-    for (const update of rows.values()) update();
+    for (const update of rows.values()) update(true);
     writeAddress();
     showProblem(answer);
   }
@@ -602,7 +607,7 @@ function changedValues() {
 
 function resetAll() {
   state.values = {};
-  for (const update of rows.values()) update();
+  for (const update of rows.values()) update(true);
   changedValues();
 }
 
@@ -836,7 +841,7 @@ async function build() {
     readAddress();
     scenario.querySelector(`input[value="${state.scenario}"]`).checked = true;
     nodes.showChangedSliders();
-    for (const update of rows.values()) update();
+    for (const update of rows.values()) update(true);
     changedValues();
     render();
   });

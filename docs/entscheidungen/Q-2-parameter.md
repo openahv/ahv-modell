@@ -438,6 +438,10 @@ den Originaldateien baut, wo diese vorliegen. Für die Tabellen von Modul C zeig
 2. `Projekt OpenAHV`: eine Annahme, die die Menschen des Projekts selbst festgelegt haben.
 3. Ein amtlicher Wert trägt seine Quelle, kein `set_by`.
 4. Die Regel gilt auch für Abweichungen in Szenariodateien und für Tabellen, die nach ihrem Horizont weiter gelten.
+5. Ausnahme: Eine Szenariodatei mit den Einstellungen einer Person auf der Webseite (`website_settings: true`) nennt
+   kein `set_by`, denn ihre Werte hat weder die KI noch das Projekt festgelegt; eine solche Datei liegt nie im Repo
+   ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)). Gilt ab Version 1.1; vorher gab es
+   solche Dateien nicht.
 
 **Begründung:** OpenAHV ist mit der KI Claude gebaut. Wo es für eine Frage keine amtliche Zahl gibt, etwa für die
 Jahre nach den amtlichen Horizonten, für Verteilungen, die der Bund nicht veröffentlicht, oder für die Bauweise einer
@@ -511,9 +515,14 @@ Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist 
 7. Regler, die nur Fachleute brauchen und die ein Stützpunkt ersetzt, bietet die Webseite nicht an
    (`slider.site.offered: false`), heute die Verschiebungen der Lebenserwartung nach 2055
    ([Entscheid A-3.4 (Verschiebung der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-4)).
-8. Das gilt für jeden Regler allein und zusammen mit den wichtigsten anderen Reglern. «Mögliches Ergebnis» heisst:
-   Der Lauf bricht nicht ab, kein Bestand der Bevölkerung ist negativ, und die Lebenserwartung 2130 liegt im Bereich
-   nach Entscheid A-3.5.
+8. Das gilt für jeden Regler allein, für die beiden Stützpunkte jeder Entwicklung zusammen und für die Paare
+   Lebenserwartung × Referenzalter und Lebenserwartung × Einwanderung. «Mögliches Ergebnis» heisst: Der Lauf bricht
+   nicht ab, kein Bestand der Bevölkerung ist negativ, und die Lebenserwartung 2130 liegt im Bereich nach
+   Entscheid A-3.5.
+9. Nicht jede Kombination ist abgedeckt: Einwanderungen am unteren und Auswanderungen am oberen Rand zugleich leeren
+   die Bevölkerung einzelner Alter vor 2130, und der Lauf bricht ab. Dann gilt auf der Webseite
+   [Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11): Die letzte gültige Grafik
+   bleibt stehen.
 
 Gilt ab Version 1.1. Vorher setzte jeder Regler der Webseite einen festen Wert ab 2026, auch bei Entwicklungen, und an
 den Rändern der Wanderung und weit weg vom Pfad der Lebenserwartung brach der Lauf auf der Webseite mit einer Meldung
@@ -537,11 +546,11 @@ begründen, folgt er ihnen, etwa den 95-Prozent-Intervallen der UNO für die Leb
 Zwei Ränder geben auch mit Stützpunkten kein mögliches Ergebnis, beide bei der Wanderung: Über Jahrzehnte mit wenigen
 Einwanderungen oder sehr vielen Auswanderungen wandern aus einzelnen Altern mehr Personen aus, als dort leben
 ([Entscheid A-1.5 (Wanderung brutto statt netto)](A-1-fortschreibung-der-bevoelkerung.md#a-1-5)). Die Webseite bietet
-diese Ränder nicht an; die Grenzen sind die rund gerundeten Werte, bei denen der Test in allen drei Szenarien und mit
-beiden Stützpunkten noch ein mögliches Ergebnis findet. Ebenso liegt die Lebenserwartung 2055 auf der Webseite nicht
-unter der Untergrenze nach Entscheid A-3.5: Ohne zweiten Stützpunkt bleibt die Abweichung bis 2130, und die
-Lebenserwartung 2130 läge sonst unter dem Intervall der UNO. In Szenariodateien bleibt der ganze Bereich offen; was
-dort nicht zusammenpasst, bricht mit einer Meldung ab
+diese Ränder für jeden Regler allein nicht an; die Grenzen sind gerundete Werte, bei denen der Test in allen drei
+Szenarien und mit beiden Stützpunkten noch ein mögliches Ergebnis findet. Ebenso liegt die Lebenserwartung 2055 auf der
+Webseite nicht unter der Untergrenze nach Entscheid A-3.5, der Untergrenze des 95-Prozent-Intervalls der UNO für
+2055: Tiefer läge schon der Stützpunkt ausserhalb dessen, was die UNO für möglich hält. In Szenariodateien bleibt der
+ganze Bereich offen; was dort nicht zusammenpasst, bricht mit einer Meldung ab
 ([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11)).
 
 Ein Kalibrierungsfaktor misst im Basisjahr eine Differenz zwischen Statistik und Rechnung von unter einem Prozent und
@@ -576,7 +585,8 @@ Kalibrierungsfaktoren `pension_calibration` und `contribution_calibration` (Regl
 
 **Geprüft:** `tests/test_web_sliders.py` (`test_every_slider_of_the_website_gives_a_possible_result`,
 `test_support_points_of_every_development_at_both_ends`, `test_life_expectancy_together_with_the_main_sliders`,
-`test_settings_the_website_does_not_offer_are_refused`); `tests/test_benefits_model.py`
+`test_settings_the_website_does_not_offer_are_refused`, `test_a_range_of_the_website_outside_the_slider_is_refused`);
+`tests/test_benefits_model.py`
 (`test_every_slider_end_gives_possible_results` rechnet jeden Regler an beiden Rändern seines ganzen Bereichs und
 erwartet an den zwei Rändern der Wanderung den Abbruch;
 `test_reference_ages_with_a_slider_do_not_describe_the_base_year`); `tests/test_reference_age.py`
@@ -755,9 +765,13 @@ Bereichen der Webseite nach Entscheid Q-2.10.
 
 **Geprüft:** `tests/test_web_sliders.py` (`test_a_deviation_has_no_jump_and_no_kink`,
 `test_without_a_second_support_point_the_deviation_stays`, `test_the_support_point_2130_is_met`,
-`test_support_points_of_every_development_at_both_ends`,
-`test_settings_of_the_website_as_a_scenario_file_give_the_same_numbers`); `uv run ahv check` weist eine Szenariodatei
-mit `website_settings` im Repo ab.
+`test_only_the_support_point_2130_leaves_the_path_up_to_2055`,
+`test_the_implied_value_2130_stays_inside_the_range_of_the_continuation`,
+`test_a_support_point_on_the_value_of_the_scenario_changes_nothing`,
+`test_support_points_of_every_development_at_both_ends`, `test_the_first_segment_follows_the_variants_of_the_bfs`,
+`test_settings_of_the_website_as_a_scenario_file_give_the_same_numbers`,
+`test_settings_of_the_website_name_no_set_by`, `test_a_scenario_file_with_a_form_that_does_not_fit_is_refused`,
+`test_check_refuses_settings_of_the_website_in_the_repository`).
 
 **Festgelegt von:** der KI (Claude).
 
@@ -817,7 +831,8 @@ des geltenden Rechts erreicht ([Entscheid C-1.1 (Referenzalter je Jahrgang, einm
 **Geprüft:** `tests/test_web_sliders.py` (`test_the_reference_age_rises_by_three_months_per_year`,
 `test_a_reform_at_once_from_the_first_year_equals_the_plain_value`,
 `test_every_reform_with_a_transition_gives_a_possible_result`,
-`test_settings_the_website_does_not_offer_are_refused`).
+`test_settings_the_website_does_not_offer_are_refused`,
+`test_a_scenario_file_with_a_form_that_does_not_fit_is_refused`).
 
 **Festgelegt von:** der KI (Claude).
 

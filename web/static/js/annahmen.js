@@ -46,11 +46,12 @@ function entryRow(id, head, value, line2, buildBody) {
 function parameterRow(id) {
   const entry = annahmen.parameters[id];
   const line2 = [artBadge(entry.kind), originText(entry, annahmen), ...entry.decisions.map((code) => decisionLink(code, annahmen, true))];
-  if (entry.slider) line2.push(t("annahme.mit_regler"));
+  const offered = Boolean(entry.slider?.offered); // die Webseite bietet den Regler an (Entscheid Q-2.10)
+  if (offered) line2.push(t("annahme.mit_regler"));
   const row = entryRow(`p-${id}`, entry.label, parameterSummary(entry), line2, () => parameterDetails(id, annahmen));
   row.dataset.suche = fold([entry.label, id, t(`art.${entry.kind}`), entry.description, ...publishers(entry), ...entry.decisions].join(" "));
   row.dataset.art = entry.kind;
-  row.dataset.regler = entry.slider ? "1" : "";
+  row.dataset.regler = offered ? "1" : "";
   return row;
 }
 

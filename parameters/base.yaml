@@ -2178,8 +2178,8 @@ parameters:
       site:
         min: 80.8
         reason: >-
-          Untergrenze der Lebenserwartung nach 2055 (Entscheid A-3.5): Die Abweichung des Stützpunkts 2055 bleibt
-          bis 2130, und tiefer läge die Lebenserwartung 2130 ausserhalb des Bereichs der UNO.
+          Untergrenze der Lebenserwartung nach 2055 (Entscheid A-3.5): die Untergrenze des 95-Prozent-Intervalls
+          der UNO für 2055. Tiefer läge der Stützpunkt 2055 ausserhalb dessen, was die UNO für möglich hält.
     sources:
       - id: bfs_szenarien_2025_ziffern
         at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2025 bis 2055"
@@ -2225,8 +2225,8 @@ parameters:
       site:
         min: 84.95
         reason: >-
-          Untergrenze der Lebenserwartung nach 2055 (Entscheid A-3.5): Die Abweichung des Stützpunkts 2055 bleibt
-          bis 2130, und tiefer läge die Lebenserwartung 2130 ausserhalb des Bereichs der UNO.
+          Untergrenze der Lebenserwartung nach 2055 (Entscheid A-3.5): die Untergrenze des 95-Prozent-Intervalls
+          der UNO für 2055. Tiefer läge der Stützpunkt 2055 ausserhalb dessen, was die UNO für möglich hält.
     sources:
       - id: bfs_szenarien_2025_ziffern
         at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «0 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2025 bis 2055"
