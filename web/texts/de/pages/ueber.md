@@ -25,7 +25,7 @@ Herausgeberin ist die Organisation OpenAHV auf GitHub: ein unabhängiges Projekt
 
 ## Warum nicht einfach der Code des BSV?
 
-Das BSV hat Methodenbeschrieb und Code seines Basismodells der AHV-Ausgaben veröffentlicht. OpenAHV übernimmt daraus begründete Rechenregeln, rechnet aber mit einem eigenen Rechenweg: Der Code des BSV rechnet nur die Ausgaben bis 2040, einige Teile kommen darin als fertige Zahlenreihen, und ohne Zustimmung des Bundes darf er nicht weitergegeben werden. Vor allem prüft ein eigener Rechenweg die amtliche Projektion unabhängig, statt ihre allfälligen Fehler zu übernehmen ([[d G-3.7]]).
+Das BSV hat Methodenbeschrieb und Code seines Basismodells der AHV-Ausgaben veröffentlicht. OpenAHV übernimmt daraus begründete Rechenregeln, rechnet aber mit einem eigenen Rechenweg: Der Code des BSV rechnet nur die Ausgaben bis 2040, einige Teile kommen darin als fertige Zahlenreihen, und das Paket nennt keine Erlaubnis zur Weitergabe. Vor allem prüft ein eigener Rechenweg die amtliche Projektion unabhängig, statt ihre allfälligen Fehler zu übernehmen ([[d G-3.7]]).
 
 ## Mit KI gebaut, von KI geprüft
 

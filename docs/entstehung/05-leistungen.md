@@ -139,7 +139,8 @@ Der Commit bringt 35 neue Dateien; `data/sources.yaml`, `parameters/base.yaml` u
   Den Wortlaut von Art. 34ter AHVG zitiert das Kapitel C aus dem Bundesgesetz vom 21. März 2025.
 - **Bauweise des BSV:** Der Methodenbeschrieb und der Code des Basismodells der Ausgaben sind öffentlich. Der Code
   gehört zu den Finanzperspektiven 2025 und rechnet nur die Ausgaben; kein Parameter stützt sich auf ihn. Der
-  Beschrieb dient dem Vergleich der Bauweise und der Trends.
+  Beschrieb dient dem Vergleich der Bauweise und der Trends. Warum das Modell den Code nicht übernimmt, steht in
+  [Entscheid G-3.7 (Eigener Rechenweg statt Code des BSV)](../entscheidungen/G-3-technik-und-aufbau.md#g-3-7).
 
 ## Entscheide
 

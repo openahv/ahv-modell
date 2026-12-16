@@ -29,8 +29,11 @@ Parameterwerte) und Resultate (Auswirkungen auf die Ergebnisse).
   Rechenweg rechnet, statt den veröffentlichten Code des Basismodells der AHV-Ausgaben zu übernehmen: was der Code
   abdeckt und was nicht, unter welchen Bedingungen er steht, was OpenAHV vom BSV übernommen hat und wo es bewusst
   anders rechnet, mit einer genauen Beschreibung der Kreuzvalidierung des BSV (Skript und Zeile) und ihrer Würdigung
-  ([Entscheid G-3.7](docs/entscheidungen/G-3-technik-und-aufbau.md#g-3-7)). Kurze Verweise darauf in C-3.1, V-1.3 und
-  in den Kapiteln «Datenquellen» und «Unklarheiten und Streitpunkte». Kein Code geändert.
+  ([Entscheid G-3.7](docs/entscheidungen/G-3-technik-und-aufbau.md#g-3-7)). Kurze Verweise darauf in C-3.1, V-1.3, im
+  Register (Q13), in den Kapiteln «Datenquellen» und «Unklarheiten und Streitpunkte», auf der Entstehungsseite
+  «Leistungen» und als kurze Antwort auf der Seite «Über OpenAHV» der Webseite. Die Seite «Qualitätssicherung» nennt die
+  neuen Zahlen von `uv run ahv check` (203 Quellen, 179 Entscheide). Kein Code geändert; es ist eine Begründung, keine
+  Änderung der Mechanik.
 
 ### Daten
 
