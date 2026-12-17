@@ -708,3 +708,15 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .fluss text.ki { font-size: 4px; fill: var(--tinte-2); }
 .fluss-bild figcaption { font-size: 0.9rem; color: var(--tinte-2); }
 .kompakt .grafik-tipp { min-height: 1.9rem; font-size: 0.8rem; padding-block: 0.15rem; margin-top: 0.15rem; }
+
+/* Schieber im kleinen Diagramm der Annahmen-Karten */
+.karte-flaeche { fill: transparent; cursor: crosshair; touch-action: pan-y; }
+.karte-flaeche:focus-visible { outline: 2px solid var(--akzent); outline-offset: -2px; }
+.karte-cursor { stroke: var(--tinte-2); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
+.karte-cursor-punkt { fill: var(--karte); stroke: var(--tinte); stroke-width: 2; pointer-events: none; }
+.karte-tipp { max-width: 30rem; }
+.tipp-quelle { flex-basis: 100%; font-size: 0.85rem; }
+.karte-zoom { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0.3rem 0; font-size: 0.9rem; }
+.karte-zoom .karte-zoom-knopf { min-height: 2.5rem; min-width: 2.5rem; font-weight: 600; }
+.karte-zoom .karte-zoom-knopf:disabled { opacity: 0.4; cursor: default; }
+.karte-zoom-stand { color: var(--tinte-2); font-size: 0.85rem; }
