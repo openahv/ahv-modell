@@ -33,7 +33,7 @@ import { createCards } from "./karten.js";
 import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, parameterSummary, stand, start, t, texts, valueAt } from "./kern.js";
 import { createNeedBox } from "./bedarf.js";
 import { Rechenkern } from "./rechenkern.js";
-import { currentRange, flag, initRange, onRange, rangeControl, rangeQuery } from "./zeitraum.js";
+import { currentRange, firstYear, flag, initRange, lastYear, onRange, rangeControl, rangeQuery, setRange, SHORT_RANGE } from "./zeitraum.js";
 
 const SELF_TEST_LIMIT = 1e-9; // grösste erlaubte relative Abweichung von den veröffentlichten Zahlen
 const state = { scenario: "base", values: {}, column: "fund_ratio", result: null, needResult: null, ready: false };
@@ -211,7 +211,10 @@ function quantityTile(column, year) {
 }
 
 function renderTiles() {
-  clear(nodes.tiles).append(landmarkTile("fund_negative_first"), quantityTile("fund_ratio", laeufe.model.last_year_of_bsv_comparison), quantityTile("fund_ratio", currentRange().bis));
+  // Die zweite Kachel folgt dem Ende des Zeitraums; endet er schon 2040, bleibt es bei 2070 statt zweimal 2040.
+  const first = laeufe.model.last_year_of_bsv_comparison;
+  const end = currentRange().bis;
+  clear(nodes.tiles).append(landmarkTile("fund_negative_first"), quantityTile("fund_ratio", first), quantityTile("fund_ratio", end === first ? SHORT_RANGE : end));
 }
 
 // --- Ihre Einstellungen -------------------------------------------------------------------------------
@@ -225,6 +228,14 @@ function chipText(id) {
   if (typeof setting === "object") return t("rechner.chip_reform", { name: entry.label, wert: value, jahr: setting.reform.start });
   const basis = Array.isArray(entry.values[state.scenario] ?? entry.values.base) ? parameterSummary(entry, state.scenario) : formatParameter(entry, scenarioValue(id));
   return t("rechner.chip_fest", { name: entry.label, wert: value, basis });
+}
+
+// Hebel, deren Wirkung auf die AHV erst nach 2070 beginnt (Auszahlung ab dem Referenzalter des ersten Jahrgangs, 2095).
+const LATE_LEVERS = ["birth_capital_amount", "solidarity_fund_amount"];
+
+function lateHint() {
+  const show = el("button", { type: "button", class: "link-knopf", onclick: () => setRange(firstYear(), lastYear()) }, t("rechner.spaet_zeigen"));
+  return el("p", { class: "klein hinweis-spaet" }, t("rechner.spaet_hinweis"), " ", show);
 }
 
 function renderSettings() {
@@ -254,7 +265,8 @@ function renderSettings() {
       el("button", { type: "button", class: "knopf-leise", onclick: copyLink }, t("rechner.link_kopieren")),
       state.ready ? el("button", { type: "button", class: "knopf-leise", title: t("rechner.szenariodatei_text"), onclick: saveScenarioFile }, t("rechner.szenariodatei")) : null,
     ),
-    state.ready ? null : el("p", { class: "klein" }, t("rechner.wartet")),
+    state.ready ? [] : el("p", { class: "klein" }, t("rechner.wartet")),
+    LATE_LEVERS.some((id) => id in state.values) ? lateHint() : [],
   );
 }
 
