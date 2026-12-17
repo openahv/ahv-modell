@@ -85,7 +85,7 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   (`scripts/prognosen.py`, Funktionen in `ahv_model.forecast_archive`); mit jedem neuen Ist-Jahr stellt die Tabelle
   `treffsicherheit.csv` die alten Prognosen den beobachteten Werten gegenüber. Angepasst wird nichts
   ([Entscheid V-1.6](docs/entscheidungen/V-1-grundsaetze.md#v-1-6)). Neue Entscheide: Q-1.10, Q-1.11, Q-1.12, V-1.6; die
-  Seite «Qualitätssicherung» nennt 183 Entscheide.
+  Seite «Qualitätssicherung» nennt 187 Entscheide.
 
 ### Daten
 
