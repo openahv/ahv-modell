@@ -2,6 +2,8 @@
 title: Über OpenAHV
 description: Wer OpenAHV herausgibt, wie das Modell gebaut und geprüft ist, unter welchen Lizenzen es steht und wie die Webseite mit Daten umgeht.
 script: seite
+begriffe: ja
+abschnitte: zu
 ---
 
 # Über OpenAHV

@@ -1,48 +1,40 @@
-# Auswahl der Regler, die die Seite «Selbst rechnen» zuerst zeigt. Die Datei wählt nur aus und ordnet:
-# Bezeichnung, Bereich, Schritt, Quelle und Entscheid jedes Reglers kommen aus parameters/base.yaml.
-# Jeder Eintrag ist genau ein Parameter mit Regler (Entscheid Q-2.10); ein Test prüft das. Alle übrigen
-# Regler des Modells zeigt die Seite unter «Alle Regler».
+# Auswahl der Karten, die die Seite «Selbst rechnen» zeigt. Die Datei wählt nur aus und ordnet: Bezeichnung, Bereich,
+# Schritt, Quelle und Entscheid jedes Reglers kommen aus parameters/base.yaml. Jeder Eintrag ist genau ein Parameter
+# mit Regler (Entscheid Q-2.10); ein Test prüft das. Alle übrigen Regler des Modells zeigt die Seite unter «Alle Regler».
 #
-# Amtliche Reihen enden an ihrem Horizont (BFS 2055, BSV 2040). Der Parameter, der sie danach fortsetzt,
-# steht direkt dahinter, damit beide Regler nebeneinander erscheinen. Bei einer Entwicklung setzt der erste
-# Regler den Stützpunkt am Horizont, der zweite den Stützpunkt 2130; der Weg dahin ist gleitend (Entscheid
-# Q-2.12). Regler, die die Webseite nicht anbietet (`slider.site.offered: false`), stehen hier nicht.
+# Die Fortsetzung einer amtlichen Reihe nach ihrem Horizont («… nach 2055», «… nach 2040») steht nicht hier: Sie gehört
+# zur Karte der amtlichen Reihe (Stützpunkt im Jahr des Horizonts und, auf Wunsch, Stützpunkt 2130, Entscheid Q-2.12).
+# Regler, die die Webseite nicht anbietet (`slider.site.offered: false`), stehen hier nicht.
 #
-# Reihenfolge: zuerst die Annahmen (Bevölkerung, Wirtschaft), zuletzt die Gruppe «Gesetz», anfangs zugeklappt. Ein
-# Regler auf einem Gesetzeswert ist eine Reform mit Startjahr und Übergang; ohne Angabe gilt sie sofort ab dem
-# ersten Jahr nach dem Basisjahr (Entscheid Q-2.13). Die Gruppe sagt das in ihrem Hinweis
-# (`rechner.gruppe.gesetz.text`). Ein Test prüft die Reihenfolge.
+# «wichtig»: die Stellschrauben der politischen Debatte, höchstens acht (Auswahl und Grund in der Notiz zum Bau):
+# Rentenalter und Lebenserwartung zuerst, dann die Hebel Lohnbeiträge, Mehrwertsteuer, Zuwanderung und Löhne.
+# Die Gruppe «Gesetz» enthält Regler auf Gesetzeswerten; ein Regler dort ist eine Reform mit Startjahr und Übergang
+# (Entscheid Q-2.13). Ein Test prüft die Reihenfolge der Gruppen.
 
 groups:
-  - id: bevoelkerung
-    parameters:
-      - total_fertility_rate
-      - total_fertility_rate_after_2055
-      - life_expectancy_at_birth_women
-      - life_expectancy_at_birth_women_after_2055
-      - life_expectancy_at_birth_men
-      - life_expectancy_at_birth_men_after_2055
-      - immigration
-      - immigration_after_2055
-      - emigration
-      - emigration_after_2055
-  - id: wirtschaft
-    parameters:
-      - real_wage_growth
-      - real_wage_growth_after_2040
-      - structural_factor_men_after_2040
-      - structural_factor_women_after_2040
-      - inflation
-      - inflation_after_2040
-      - fund_real_return
-      - fund_real_return_after_2040
-  - id: gesetz
+  - id: wichtig
     parameters:
       - reference_age_men
       - reference_age_women
+      - life_expectancy_at_birth_women
+      - life_expectancy_at_birth_men
       - contribution_rate_employee
-      - contribution_rate_employer
       - vat_ahv_standard_rate_points
+      - immigration
+      - real_wage_growth
+  - id: bevoelkerung
+    parameters:
+      - total_fertility_rate
+      - emigration
+  - id: wirtschaft
+    parameters:
+      - inflation
+      - structural_factor_men
+      - structural_factor_women
+      - fund_real_return
+  - id: gesetz
+    parameters:
+      - contribution_rate_employer
       - federal_contribution_rate
       - thirteenth_pension_twelfths
       - pension_index_wage_weight

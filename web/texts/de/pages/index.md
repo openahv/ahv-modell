@@ -2,6 +2,7 @@
 title: Wie steht es um die Finanzen der AHV?
 description: OpenAHV rechnet die Finanzen der AHV von 2025 bis 2130 nach dem heutigen Gesetz. Jede Zahl zeigt ihre Quelle und ihren Entscheid und lässt sich nachrechnen.
 script: start
+begriffe: ja
 ---
 
 <div class="auftakt">
@@ -11,7 +12,14 @@ script: start
 
 <p class="vorspann">Bleibt das Gesetz, wie es heute ist, sinkt die Reserve der AHV nach der Rechnung von OpenAHV [[m fund_below_one_expenditure_first base]] unter die Ausgaben eines Jahres. Rechnet das Modell mit der Bevölkerung nach dem Referenzszenario des Bundesamts für Statistik (BFS), ist sie [[m fund_negative_first base]] aufgebraucht und bleibt bis [[m fund_negative_last base]] unter null; mit dem Szenario «BFS tief» ist sie es ab [[m fund_negative_first low]], mit «BFS hoch» [[m fund_negative_first high]].</p>
 
+Die AHV zahlt die Renten vor allem aus den Einnahmen desselben Jahres; der AHV-Fonds ist ihre Reserve. Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin das heutige Gesetz ohne jede Reform führt.
+
+<details class="mehr">
+<summary>Wie rechnet das Modell?</summary>
+
 Die AHV zahlt die Renten vor allem aus den Einnahmen desselben Jahres. Der AHV-Fonds ist ihre Reserve. OpenAHV rechnet Jahr für Jahr von [[j base_year]] bis [[j last_year]], wie sich Einnahmen, Ausgaben und Fonds entwickeln, wenn das heutige Gesetz unverändert gilt. Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin die geltende Ordnung ohne jede Reform führt. BFS und BSV liefern dafür Annahmen: Bis [[h inflation]] übernimmt das Modell jene zu Bevölkerung und Wirtschaft direkt von beiden, bis [[h total_fertility_rate]] noch jene zur Bevölkerung vom BFS; danach rechnet es mit eigenen Annahmen weiter. Die Zahlen selbst rechnet OpenAHV, kein Amt hat sie veröffentlicht.
+
+</details>
 
 </div>
 <div class="auftakt-grafik">
@@ -66,13 +74,19 @@ Ende [[j base_year]] beträgt der AHV-Fonds [[q fund base 2025]]. Darin enthalte
 
 Niemand weiss, wie viele Kinder geboren werden, wie stark die Zuwanderung ist und wie lange die Menschen leben. Das BFS beschreibt darum drei Bevölkerungsszenarien: «tief», Referenz und «hoch». Die Namen beschreiben die Grösse der Bevölkerung, nicht die Lage der AHV, und keines ist eine Vorhersage. Die Seite zeigt darum immer alle drei. [Mehr zu den Szenarien](szenarien.html)
 
-Drei Dinge sollten Sie beim Lesen im Kopf behalten:
+<details class="mehr" open>
+<summary>Drei Dinge zum Merken</summary>
 
 - **Bis [[h inflation]]** übernimmt die Rechnung die Annahmen zu Bevölkerung und Wirtschaft direkt von BFS und BSV. **Danach rechnet das Modell mit eigenen Annahmen weiter:** zuerst für Löhne, Preise und Rendite, ab [[h total_fertility_rate 1]] auch für die Bevölkerung. Das zeigt, was wäre, wenn es so weiterginge; es ist keine Prognose, und je weiter in der Zukunft, desto unsicherer ist jede Zahl. Auch die Linien vor diesen Jahren sind Rechnungen des Modells, keine Zahlen der Ämter ([Woher die Zahlen stammen](#herkunft)).
 - **Das Modell trifft den Fonds des BSV nicht:** [[j last_year_of_bsv_comparison]] liegt er über den amtlichen Finanzperspektiven. Wie gross die Lücke ist und woher sie kommt, steht unter [Grenzen und Prüfung](grenzen.html#bsv).
 - **Die Rechnung enthält keine Reformen** und keine Reaktion der Politik. Ein Fonds, der tief ins Minus fällt, wäre politisch kaum stabil; die Politik würde vorher handeln. Der negative Fonds zeigt nur, wie gross die Lücke ohne jede Änderung wäre.
 
+</details>
+
 ## Jede Zahl lässt sich nachprüfen
+
+<details class="mehr">
+<summary>Wie sich jede Zahl nachprüfen lässt</summary>
 
 - **Woher?** Jede Zahl auf dieser Seite zeigt auf Klick ihre Quelle (Herausgeber, Stand, Fundstelle) und die Entscheide dahinter. Der [Entscheidkatalog](entscheide/index.html) begründet in [[n decisions]] Entscheiden, warum das Modell so rechnet, wie es rechnet.
 - **Selbst rechnen.** Im [Rechner](rechner.html) verschieben Sie [[n sliders]] Annahmen. Das Ergebnis rechnet das Modell selbst, in Ihrem Browser; die Seite hat keine eigenen Formeln.
@@ -81,3 +95,5 @@ Drei Dinge sollten Sie beim Lesen im Kopf behalten:
 - **Rohzahlen.** Zu jeder Grafik gibt es die Tabelle und die Zahlen des gewählten Zeitraums als CSV-Datei. Die ganze Jahrestabelle eines Laufs mit allen Zwischengrössen steht unter «Woher?».
   @offen Der Code des Modells ist offen: <a href="[[u repo_url]]" rel="noopener">[[u repo_url]]</a>.
   @zu Der Quellcode wird mit der Veröffentlichung des Repos offengelegt.
+
+</details>

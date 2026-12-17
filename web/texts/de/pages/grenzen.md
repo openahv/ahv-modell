@@ -2,6 +2,8 @@
 title: Grenzen und Prüfung
 description: Was das Modell OpenAHV nicht kann, wo es Prüfziele verfehlt, welche Annahmen am stärksten wirken und wie es geprüft ist.
 script: seite
+begriffe: ja
+abschnitte: zu
 ---
 
 # Grenzen und Prüfung

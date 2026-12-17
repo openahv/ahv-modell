@@ -83,17 +83,27 @@ export function onRange(listener) {
   listeners.add(listener);
 }
 
-// Schnellwahl, die für jede Abbildung gleich ist: die nächsten Jahre ab dem Basisjahr und alles.
+// Die drei Knöpfe, die für jede Abbildung gleich sind: bis zum Horizont des BSV, bis 2070 und alles.
 function standardChoices() {
   const base = laeufe.model.base_year;
-  const next = NEXT_YEARS.filter((years) => base + years <= lastYear()).map((years, position) => ({
+  const to = (id, bis) => ({ id, label: t("zeitraum.bis_jahr", { bis }), name: t("zeitraum.bis_name", { von: base, bis }), von: base, bis });
+  return [
+    to("bis-bsv", laeufe.model.last_year_of_bsv_comparison),
+    to("bis-kurz", SHORT_RANGE),
+    { id: "alles", label: t("zeitraum.alles"), name: t("zeitraum.alles_name", { von: firstYear(), bis: lastYear() }), von: firstYear(), bis: lastYear() },
+  ];
+}
+
+// Die übrigen Zeiträume stehen in einer Auswahl: die nächsten Jahre ab dem Basisjahr.
+function nextChoices() {
+  const base = laeufe.model.base_year;
+  return NEXT_YEARS.filter((years) => base + years <= lastYear()).map((years, position) => ({
     id: `naechste-${years}`,
     label: t(position === 0 ? "zeitraum.naechste_erste" : "zeitraum.naechste", { jahre: years }),
     name: t("zeitraum.naechste_name", { jahre: years, von: base, bis: base + years }),
     von: base,
     bis: base + years,
   }));
-  return [...next, { id: "alles", label: t("zeitraum.alles"), name: t("zeitraum.alles_name", { von: firstYear(), bis: lastYear() }), von: firstYear(), bis: lastYear() }];
 }
 
 function yearSelect(label, current, onChange) {
@@ -120,12 +130,14 @@ export function rangeControl(choices = () => []) {
     setRange(von < bis ? von : Math.max(bis - 1, firstYear()), Math.max(bis, firstYear() + 1));
   });
   const chips = el("div", { class: "schnellwahl", role: "group", "aria-label": t("zeitraum.schnellwahl") });
-  const node = el(
-    "div",
-    { class: "zeitraum" },
-    el("fieldset", { class: "zeitraum-jahre" }, el("legend", {}, t("zeitraum.titel")), from.node, to.node),
-    chips,
-  );
+  const more = el("select", { class: "weitere-zeitraeume", "aria-label": t("zeitraum.weitere") });
+  more.addEventListener("change", () => {
+    const wanted = more.selectedOptions[0];
+    if (wanted && wanted.dataset.von) setRange(Number(wanted.dataset.von), Number(wanted.dataset.bis));
+    more.selectedIndex = 0;
+  });
+  const own = el("details", { class: "zeitraum-eigen" }, el("summary", {}, t("zeitraum.eigene_jahre")), el("fieldset", { class: "zeitraum-jahre" }, el("legend", { class: "nur-vorlesen" }, t("zeitraum.titel")), from.node, to.node));
+  const node = el("div", { class: "zeitraum" }, chips, more, own);
 
   let drawn = ""; // welche Schnellwahl gerade gezeichnet ist (Kennung, Text und Jahre)
 
@@ -133,14 +145,15 @@ export function rangeControl(choices = () => []) {
     const now = currentRange();
     from.select.value = String(now.von);
     to.select.value = String(now.bis);
-    const all = [...standardChoices(), ...choices()].filter((choice) => valid(choice.von, choice.bis));
-    const wanted = JSON.stringify(all.map((choice) => [choice.id, choice.label, choice.von, choice.bis]));
+    const primary = standardChoices().filter((choice) => valid(choice.von, choice.bis));
+    const rest = [...nextChoices(), ...choices()].filter((choice) => valid(choice.von, choice.bis));
+    const wanted = JSON.stringify([...primary, ...rest].map((choice) => [choice.id, choice.label, choice.von, choice.bis]));
     if (wanted !== drawn) {
       // Die Knöpfe entstehen nur neu, wenn sich ihre Jahre ändern (anderer Lauf); so bleibt der Fokus.
       const focused = chips.contains(document.activeElement) ? document.activeElement.dataset.wahl : null;
       drawn = wanted;
       clear(chips).append(
-        ...all.map((choice) =>
+        ...primary.map((choice) =>
           el(
             "button",
             { type: "button", class: "wahl", title: choice.name, "aria-label": choice.name, dataset: { wahl: choice.id, von: choice.von, bis: choice.bis }, onclick: () => setRange(choice.von, choice.bis) },
@@ -148,6 +161,7 @@ export function rangeControl(choices = () => []) {
           ),
         ),
       );
+      clear(more).append(el("option", { value: "" }, t("zeitraum.weitere")), ...rest.map((choice) => el("option", { value: choice.id, title: choice.name, dataset: { von: choice.von, bis: choice.bis } }, choice.label)));
       if (focused) chips.querySelector(`[data-wahl="${focused}"]`)?.focus();
     }
     for (const button of chips.children) {

@@ -829,12 +829,12 @@ def test_no_year_of_the_two_views_is_typed_into_the_text_of_the_page() -> None:
     assert not [href for href in hrefs if re.search(r"=\d{4}", href)], hrefs
 
 
-def test_the_texts_of_the_result_strip_the_start_by_input_and_the_order_exist() -> None:
+def test_the_texts_of_the_settings_the_link_and_the_order_exist() -> None:
     texts = read_yaml(WEB_DIR / "texts" / "de" / "ui.yaml")
     wanted = {
-        "rechner.regler_start": {"mb"},
-        "rechner.streifen_wert": {"name", "wert"},
-        "rechner.zur_grafik": set(),
+        "rechner.link_kopieren": set(),
+        "rechner.link_version": {"alt", "neu"},
+        "rechner.chip_stuetz": {"name", "jahr", "wert", "basis"},
         "szenario.ordnung": set(),
         "szenario.nach_thema": set(),
         "szenario.nach_wirkung": set(),
@@ -849,36 +849,36 @@ def test_the_texts_of_the_result_strip_the_start_by_input_and_the_order_exist() 
         elif set(re.findall(r"\{(\w+)\}", texts[key])) != placeholders:
             problems.append(f"{key}: placeholders {re.findall(r'{(\\w+)}', texts[key])}")
     assert not problems, "\n".join(problems)
-    assert (
-        "MB" in texts["rechner.regler_start"]
-    )  # the notice next to the sliders names the download
 
 
-def test_the_result_strip_is_a_status_without_trap_that_print_and_reduced_motion_respect() -> None:
+def test_the_chart_stays_in_view_on_the_computer_and_on_the_phone_and_print_does_not_stick() -> (
+    None
+):
     script = (SCRIPT_DIR / "rechner.js").read_text(encoding="utf-8")
     css = CSS_FILE.read_text(encoding="utf-8")
-    assert 'role: "status"' in script and "IntersectionObserver" in script
+    # The result column (chart, key figures, settings) is fixed; only the cards scroll (Auftrag 98, Punkt 1).
+    assert re.search(r"\.rechner-ergebnis \{ position: sticky; top: [\d.]+rem;", css)
+    assert re.search(
+        r"@media \(min-width: 64rem\) \{[^@]*\.rechner-ergebnis \{[^}]*max-height: calc\(100vh", css
+    )
+    assert re.search(r"@media print \{[^}]*\.rechner-ergebnis \{ position: static;", css)
+    assert "rechner-streifen" not in script + css  # the strip is gone: the chart is always in view
     assert "showModal" not in script and "trapFocus" not in script
-    assert "quantityPoints" in script  # the tile and the strip read the same values
-    assert re.search(r"@media print \{[^}]*\.rechner-streifen \{ display: none !important; \}", css)
-    # Its movement is only for readers who did not ask for less of it, and it is a keyframe of its own.
-    motion = re.findall(r"@media[^{]*\{[^{]*\.rechner-streifen[^{]*\{[^}]*animation", css)
-    assert motion and all("prefers-reduced-motion: no-preference" in rule for rule in motion)
-    # The last slider stays above the strip, also when the browser scrolls a focused slider into view.
-    assert ".rechner-raster { padding-bottom: 7rem; }" in css
-    assert "scroll-padding-bottom: 7rem" in css
+    assert "quantityPoints" in script  # the tiles read the values of the run
 
 
-def test_the_first_input_at_a_slider_starts_the_calculator_and_keeps_the_values() -> None:
+def test_the_calculator_loads_when_the_page_opens_and_keeps_the_values_set_before_the_start() -> (
+    None
+):
     script = (SCRIPT_DIR / "rechner.js").read_text(encoding="utf-8")
-    assert re.search(r'nodes\.sliders\.addEventListener\("input",\s*startOnFirstInput\)', script)
+    assert "if (stand.runtime_available) startCalculator();" in script
     assert "if (starting || state.ready) return;" in script  # a second start does nothing
+    assert "startOnFirstInput" not in script and "Rechner starten" not in script
     # The values set before the start are the state the first run reads; nothing resets them on start.
-    start = script.split("async function startCalculator()")[1].split("function startOnFirstInput")[
-        0
-    ]
+    start = script.split("async function startCalculator()")[1].split("// ----")[0]
     assert "state.values" not in start.replace("await calculate();", "")
     assert "resetAll" not in start
+    assert 'nodes.progress = el("progress"' in script  # a bar shows the state until it is ready
 
 
 # --------------------------------------------------------------------------------------

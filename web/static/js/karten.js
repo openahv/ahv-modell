@@ -1,0 +1,426 @@
+// Annahmen-Karten des Rechners: je Annahme eine Karte. Zugeklappt eine Zeile (Name, Wert, Tempo, Zeichen), aufgeklappt
+// ein kleines Diagramm über den ganzen Zeitraum, die Schnellwahl, die eigene Annahme und die Einordnung.
+// Drei Arten: Entwicklungen (Stützpunkte), Raten (Stützpunkte, Balken pro Jahr) und Gesetze (Reform mit Startjahr).
+// Alle Zahlen kommen aus dem Export des Modells (daten/*.json) oder aus einem Lauf im Browser; die Karte zeichnet
+// und stellt ein, sie rechnet keine AHV-Grösse. Das Tempo, das Sie tippen, rechnet das Modell in einen Stützpunkt um.
+
+import { settingNumber } from "./einstellung.js";
+import { formatNumber, parseNumber } from "./format.js";
+import { artBadge, el, formatParameter, laeufe, openWoher, parameterDetails, parameterDisplay, stand, t, valueAt } from "./kern.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const W = 360;
+const H = 150;
+const PAD = { left: 46, right: 8, top: 16, bottom: 20 };
+
+function svg(tag, attributes = {}, ...children) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attributes)) if (value !== null && value !== undefined) node.setAttribute(name, value);
+  for (const child of children.flat()) if (child !== null && child !== undefined) node.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  return node;
+}
+
+// Rahmen des kleinen Diagramms: Zonen (gemessen, amtlich, eigene Annahme), Achsen. Gibt die Umrechnung in Bildpunkte.
+function frame(from, to, low, high, zones, format) {
+  const x = (year) => PAD.left + ((year - from) / (to - from)) * (W - PAD.left - PAD.right);
+  const span = high - low || 1;
+  const y = (value) => PAD.top + ((high + span * 0.05 - value) / (span * 1.1)) * (H - PAD.top - PAD.bottom);
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "karte-diagramm", role: "img" });
+  for (const zone of zones) {
+    const a = x(Math.max(zone.from, from));
+    const b = x(Math.min(zone.to, to));
+    if (b > a) {
+      root.append(svg("rect", { class: `g-zone g-zone-${zone.kind}`, x: a, y: PAD.top, width: b - a, height: H - PAD.top - PAD.bottom }));
+      root.append(svg("rect", { class: `g-band g-band-${zone.kind}`, x: a, y: 3, width: b - a, height: 11 }));
+      if (zone.label && b - a > zone.label.length * 5.6) root.append(svg("text", { class: `g-bandtext g-bandtext-${zone.kind}`, x: a + 3, y: 12 }, zone.label));
+    }
+  }
+  for (const value of [low, high]) {
+    root.append(svg("line", { class: "g-gitter", x1: PAD.left, x2: W - PAD.right, y1: y(value), y2: y(value) }));
+    root.append(svg("text", { class: "g-text", x: PAD.left - 4, y: y(value) + 4, "text-anchor": "end" }, format(value)));
+  }
+  const step = to - from > 100 ? 25 : to - from > 60 ? 20 : 10;
+  for (let year = Math.ceil(from / step) * step; year <= to; year += step) root.append(svg("text", { class: "g-text", x: x(year), y: H - 5, "text-anchor": "middle" }, year));
+  return { root, x, y };
+}
+
+function line(points, x, y, cls) {
+  const path = points.filter(([, value]) => value !== null && value !== undefined).map(([year, value], i) => `${i ? "L" : "M"}${x(year).toFixed(1)},${y(value).toFixed(1)}`).join("");
+  return svg("path", { class: `g-linie ${cls}`, d: path });
+}
+
+// Beschriftung der Achse: wenige Stellen, damit sie neben das Diagramm passt.
+const axis = (entry) => (value) => formatParameter(entry, Number(value.toPrecision(3)));
+
+const zonesOf = (horizon, from, to) => [
+  { kind: "beobachtet", from, to: laeufe.model.base_year, label: t("zone.beobachtet.mini") },
+  ...(horizon && horizon < to ? [{ kind: "amtlich", from: laeufe.model.base_year + 1, to: horizon, label: t("karte.amtlich") }, { kind: "fortgeschrieben", from: horizon + 1, to, label: t("zone.fortgeschrieben.mini") }] : [{ kind: "amtlich", from: laeufe.model.base_year + 1, to, label: t("karte.amtlich") }]),
+];
+
+// Die Karten einer Seite. ctx: { annahmen, state, change(id, setting|null), scenarioValue(id), paceSupport(card, perYear),
+// ready(), cardData(id) }.
+export function createCards(ctx) {
+  const { annahmen, state } = ctx;
+  const supportYear = (id) => annahmen.parameters[id].slider.support_year;
+  const isLaw = (id) => annahmen.parameters[id].slider.reform;
+  const cardOf = (id) => annahmen.cards?.[id] ?? null;
+  const own = (id) => state.values[id];
+  const shown = (id) => (own(id) === undefined ? ctx.scenarioValue(id) : settingNumber(own(id)));
+  const scenarioAt = (id, scenario, year) => {
+    const entry = annahmen.parameters[id];
+    return valueAt(entry.values[scenario] ?? entry.values.base, year);
+  };
+  const baseYear = () => laeufe.model.base_year;
+
+  // Eine Zahl eintippen oder mit dem Regler einstellen: Regler und Feld sind verbunden.
+  function valueControl(id, entry, onSet, extra = null) {
+    const { min, max, step } = entry.slider;
+    const display = parameterDisplay(entry);
+    const inputId = `regler-${id}`;
+    const range = el("input", { type: "range", id: inputId, min, max, step, "aria-label": entry.label });
+    const field = el("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": t("rechner.regler_eingabe", { name: entry.label }) });
+    const message = el("p", { class: "regler-stand", "aria-live": "polite" });
+    range.addEventListener("input", () => onSet(Number(range.value)));
+    field.addEventListener("change", () => {
+      const value = Number((parseNumber(field.value) / display.factor).toPrecision(12));
+      if (!Number.isFinite(value) || value < min || value > max) {
+        field.setAttribute("aria-invalid", "true");
+        message.textContent = t(Number.isFinite(value) ? "problem.outside_range" : "problem.not_a_number", { parameter: entry.label, min: formatParameter(entry, min), max: formatParameter(entry, max) });
+        return;
+      }
+      message.textContent = "";
+      onSet(value);
+    });
+    const node = el(
+      "div",
+      { class: "karte-wert" },
+      el("div", { class: "regler-zeile" }, range, el("span", { class: "regler-feld" }, field, display.isShare ? "%" : "")),
+      el("div", { class: "regler-skala", "aria-hidden": "true" }, el("span", {}, formatParameter(entry, min)), el("span", {}, formatParameter(entry, max))),
+      extra,
+      message,
+    );
+    return {
+      node,
+      show(value) {
+        range.value = value;
+        if (document.activeElement !== field) field.value = formatParameter(entry, value, false);
+        field.removeAttribute("aria-invalid");
+      },
+    };
+  }
+
+  // Startjahr und Übergang einer Reform (Entscheid Q-2.13).
+  function reformControls(id, entry, onChange) {
+    const first = laeufe.model.first_projection_year;
+    const step = entry.slider.step;
+    const steps = [null, step, 2 * step, 4 * step];
+    const label = (perYear) => {
+      if (perYear === null || perYear === undefined) return t("rechner.reform_sofort");
+      if (entry.unit === "Jahre") return t("rechner.reform_monate", { zahl: formatNumber(perYear * 12) });
+      return t("rechner.reform_pro_jahr", { wert: formatParameter(entry, perYear) });
+    };
+    const start = el("input", { type: "number", min: first, max: laeufe.model.last_year, step: 1, value: first, class: "regler-jahr", "aria-label": t("rechner.reform_start", { name: entry.label }) });
+    const transition = el("select", { "aria-label": t("rechner.reform_uebergang", { name: entry.label }) }, steps.map((perYear, position) => el("option", { value: String(position) }, label(perYear))));
+    start.addEventListener("change", onChange);
+    transition.addEventListener("change", onChange);
+    return {
+      node: el("div", { class: "regler-reform" }, el("span", {}, t("rechner.reform_ab")), " ", start, " ", transition),
+      label,
+      setting(value) {
+        const year = Math.min(Math.max(Math.round(Number(start.value)) || first, first), laeufe.model.last_year);
+        const perYear = steps[Number(transition.value)];
+        return year === first && perYear === null ? value : { reform: { value, start: year, per_year: perYear } };
+      },
+      show(setting) {
+        const reform = setting && typeof setting === "object" ? setting.reform : null;
+        start.value = reform ? reform.start : first;
+        transition.value = String(Math.max(0, steps.indexOf(reform ? reform.per_year : null)));
+      },
+    };
+  }
+
+  // Tempo einer Entwicklung in der Einheit der Seite (zum Beispiel Wochen pro Jahr), aus dem Lauf des Modells.
+  function paceText(id, per) {
+    const display = cardOf(id)?.pace_display;
+    if (!display || per === null || per === undefined) return null;
+    const value = per * display.factor;
+    return `${value > 0 ? "+" : value < 0 ? "−" : ""}${formatNumber(Math.abs(value), display.decimals)} ${t(`karte.einheit.${display.unit}`)}`;
+  }
+
+  function currentPace(id) {
+    const run = state.result?.cards?.[id] ?? laeufe.runs[state.scenario].cards?.[id];
+    return run?.pace?.[0]?.per_year ?? null;
+  }
+
+  // --- Diagramme ----------------------------------------------------------------------------
+
+  function developmentChart(id, drag) {
+    const card = cardOf(id);
+    const entry = annahmen.parameters[id];
+    const horizon = entry.horizon;
+    const last = laeufe.model.last_year;
+    const first = card.past.years[0];
+    const run = (name) => laeufe.runs[name].cards[id].values;
+    const years = laeufe.model.years;
+    const course = (values, a, b) => years.filter((year) => year >= a && year <= b).map((year) => [year, values[year - baseYear()]]);
+    const every = [...card.past.values, ...run("low").filter((v) => v !== null), ...run("high").filter((v) => v !== null), ...(state.result ? state.result.cards[id].values.filter((v) => v !== null) : [])];
+    for (const key of [id, entry.continued_by]) if (key && own(key) !== undefined) every.push(settingNumber(own(key)));
+    const low = Math.min(...every);
+    const high = Math.max(...every);
+    const { root, x, y } = frame(first, last, low, high, zonesOf(horizon, first, last), axis(entry));
+    const lowLine = course(run("low"), baseYear(), horizon);
+    const highLine = course(run("high"), baseYear(), horizon);
+    root.append(svg("polygon", { class: "g-spanne", points: [...highLine, ...[...lowLine].reverse()].filter(([, v]) => v !== null).map(([yr, v]) => `${x(yr)},${y(v)}`).join(" ") }));
+    card.past.years.forEach((year, i) => root.append(svg("circle", { class: "g-marker p-referenz", cx: x(year), cy: y(card.past.values[i]), r: 1.9 })));
+    root.append(line(course(run(state.scenario), baseYear(), horizon), x, y, "f-referenz"));
+    root.append(line(course(run(state.scenario), horizon, last), x, y, "f-fortsetzung"));
+    if (state.result) root.append(line(course(state.result.cards[id].values, baseYear(), last), x, y, "f-eigen"));
+    // Die Stützpunkte: ein Punkt je Jahr, ziehbar. Eigene Punkte blau, die des Szenarios grau.
+    const dots = [[id, horizon], ...(entry.continued_by && annahmen.parameters[entry.continued_by].slider?.offered ? [[entry.continued_by, last]] : [])];
+    for (const [key, year] of dots) {
+      const value = shown(key);
+      const dot = svg("circle", { class: `karte-punkt${own(key) === undefined ? "" : " eigen"}`, cx: x(year), cy: y(value), r: 6, tabindex: 0, role: "slider", "aria-label": t("karte.punkt", { name: entry.label, jahr: year }), "aria-valuenow": value });
+      dot.addEventListener("pointerdown", (event) => drag(event, key, y, root));
+      root.append(dot);
+    }
+    root.append(legendText(t("karte.legende_entwicklung", { jahr: baseYear(), horizont: horizon })));
+    return { node: root, caption: legendLine("beobachtet", "amtlich", "fortgeschrieben", true) };
+  }
+
+  function legendText() {
+    return svg("title", {}, t("karte.diagramm"));
+  }
+
+  function legendLine(...kinds) {
+    return el("ul", { class: "legende karte-legende" }, kinds.filter((k) => typeof k === "string").map((kind) => el("li", {}, el("span", { class: `zone-zeichen zone-${kind}`, "aria-hidden": "true" }), t(`karte.zone.${kind}`))), el("li", {}, el("span", { class: "legende-spanne", "aria-hidden": "true" }), t("karte.spanne")), el("li", {}, el("span", { class: "legende-eigen", "aria-hidden": "true" }), t("karte.eigene_linie")));
+  }
+
+  // Raten: ein Balken je Jahr, ab dem Horizont die Fortsetzung des Projekts; gestrichelt der Mittelwert der amtlichen Jahre.
+  function rateChart(id, drag) {
+    const entry = annahmen.parameters[id];
+    const horizon = entry.horizon;
+    const last = laeufe.model.last_year;
+    const years = laeufe.model.years.filter((year) => year > baseYear());
+    const value = (year) => scenarioAt(horizon && year > horizon && entry.continued_by ? entry.continued_by : id, state.scenario, year);
+    const values = years.map(value);
+    const every = [...values, 0, ...[id, entry.continued_by].filter(Boolean).filter((k) => own(k) !== undefined).map((k) => settingNumber(own(k)))];
+    const { root, x, y } = frame(baseYear(), last, Math.min(...every), Math.max(...every), zonesOf(horizon, baseYear(), last).slice(1), axis(entry));
+    years.forEach((year, i) => {
+      const top = y(Math.max(values[i], 0));
+      root.append(svg("rect", { class: year > horizon ? "karte-balken fort" : "karte-balken", x: x(year) - 1.4, y: top, width: 2.8, height: Math.max(0.5, Math.abs(y(0) - y(values[i]))) }));
+    });
+    if (entry.mean_to_horizon !== null) root.append(svg("line", { class: "g-marke", x1: x(baseYear() + 1), x2: x(horizon), y1: y(entry.mean_to_horizon), y2: y(entry.mean_to_horizon) }));
+    const dots = [[id, horizon], ...(entry.continued_by && annahmen.parameters[entry.continued_by].slider?.offered ? [[entry.continued_by, last]] : [])];
+    for (const [key, year] of dots) {
+      const dot = svg("circle", { class: `karte-punkt${own(key) === undefined ? "" : " eigen"}`, cx: x(year), cy: y(shown(key)), r: 6, tabindex: 0, role: "slider", "aria-label": t("karte.punkt", { name: entry.label, jahr: year }), "aria-valuenow": shown(key) });
+      dot.addEventListener("pointerdown", (event) => drag(event, key, y, root));
+      root.append(dot);
+    }
+    const mean = entry.mean_to_horizon === null ? "" : t("karte.mittel", { von: baseYear() + 1, bis: horizon, wert: formatParameter(entry, entry.mean_to_horizon) });
+    return { node: root, caption: legendLine("amtlich", "fortgeschrieben"), note: mean };
+  }
+
+  // Gesetze: eine Treppenlinie. Der Wert des Gesetzes gilt, eine Reform ändert ihn ab ihrem Startjahr.
+  function lawChart(id) {
+    const entry = annahmen.parameters[id];
+    const last = laeufe.model.last_year;
+    const base = ctx.scenarioValue(id);
+    const setting = own(id);
+    const reform = setting && typeof setting === "object" ? setting.reform : null;
+    const target = setting === undefined ? base : settingNumber(setting);
+    const { min, max } = entry.slider;
+    const { root, x, y } = frame(baseYear(), last, min, max, [{ kind: "amtlich", from: baseYear(), to: last, label: t("karte.gesetz_gilt") }], axis(entry));
+    root.append(line([[baseYear(), base], [last, base]], x, y, "f-referenz"));
+    if (setting !== undefined) {
+      const start = reform ? reform.start : laeufe.model.first_projection_year;
+      const perYear = reform?.per_year ?? null;
+      const end = perYear ? Math.min(last, start + Math.ceil(Math.abs(target - base) / perYear)) : start;
+      root.append(line([[baseYear(), base], [start - 1, base], [end, target], [last, target]], x, y, "f-eigen"));
+    }
+    return { node: root, caption: el("ul", { class: "legende karte-legende" }, el("li", {}, el("span", { class: "legende-eigen", "aria-hidden": "true" }), t("karte.eigene_linie"))), note: "" };
+  }
+
+  // --- Eine Karte ---------------------------------------------------------------------------
+
+  function build(id) {
+    const entry = annahmen.parameters[id];
+    const follow = entry.continued_by && annahmen.parameters[entry.continued_by].slider?.offered ? entry.continued_by : null;
+    const kind = isLaw(id) ? "law" : supportYear(id) ? (cardOf(id) ? "development" : "rate") : "plain";
+    const summary = el("summary", { class: "karte-zeile" });
+    const chartBox = el("div", { class: "karte-bild" });
+    const picks = el("div", { class: "schnellwahl", role: "group", "aria-label": t("karte.schnellwahl") });
+    const classification = el("p", { class: "regler-stand" });
+    const noEffect = ctx.withoutEffect.has(id) ? el("p", { class: "regler-hinweis" }, t("rechner.regler_ohne_wirkung", { szenario: t("lauf.base") })) : null;
+    const reset = el("button", { type: "button", class: "link-knopf" }, t("rechner.regler_zurueck"));
+    reset.addEventListener("click", () => {
+      ctx.change(id, null);
+      if (follow) ctx.change(follow, null);
+    });
+    const reform = kind === "law" ? reformControls(id, entry, () => setValue(id, Number(primary.node.querySelector("input[type=range]").value))) : null;
+
+    function setValue(key, value) {
+      const year = supportYear(key);
+      if (year) {
+        const same = value === scenarioAt(key, state.scenario, year);
+        ctx.change(key, same ? null : { support: value });
+      } else if (key === id && reform) {
+        const setting = reform.setting(value);
+        ctx.change(key, setting === ctx.scenarioValue(key) ? null : setting);
+      } else {
+        ctx.change(key, value === ctx.scenarioValue(key) ? null : value);
+      }
+    }
+
+    const primary = valueControl(id, entry, (value) => setValue(id, value), reform?.node);
+    const secondary = follow ? valueControl(follow, annahmen.parameters[follow], (value) => setValue(follow, value)) : null;
+    const longTerm = follow ? el("label", { class: "haken" }, el("input", { type: "checkbox" }), el("span", {}, t("karte.langfrist", { jahr: laeufe.model.last_year }))) : null;
+    const tempo = kind === "development" ? el("input", { type: "text", inputmode: "decimal", autocomplete: "off", class: "karte-tempo", "aria-label": t("karte.tempo_eingabe", { name: entry.label }) }) : null;
+    tempo?.addEventListener("change", async () => {
+      const display = cardOf(id).pace_display;
+      const per = parseNumber(tempo.value) / display.factor;
+      if (!Number.isFinite(per) || !ctx.ready()) return;
+      const support = await ctx.paceSupport(id, per);
+      if (support === null) return;
+      const { min, max } = entry.slider;
+      setValue(id, Math.min(max, Math.max(min, Number(support.toFixed(2)))));
+    });
+    if (longTerm) {
+      longTerm.querySelector("input").addEventListener("change", () => {
+        secondary.node.hidden = !longTerm.querySelector("input").checked;
+        if (secondary.node.hidden && own(follow) !== undefined) ctx.change(follow, null);
+      });
+    }
+
+    function drag(event, key, y, root) {
+      event.preventDefault();
+      const keyEntry = annahmen.parameters[key];
+      const { min, max, step } = keyEntry.slider;
+      const move = (e) => {
+        const box = root.getBoundingClientRect();
+        const unit = H / box.height;
+        const py = (e.clientY - box.top) * unit;
+        // Umkehrung der Bildpunkte in einen Wert: nur das Zeichnen, keine AHV-Rechnung.
+        const top = y(1) - y(0);
+        const value = (py - y(0)) / top;
+        const clamped = Math.min(max, Math.max(min, Math.round(value / step) * step));
+        setValue(key, Number(clamped.toPrecision(12)));
+      };
+      const stop = () => {
+        removeEventListener("pointermove", move);
+        removeEventListener("pointerup", stop);
+      };
+      addEventListener("pointermove", move);
+      addEventListener("pointerup", stop);
+    }
+
+    function drawChart() {
+      if (kind === "plain") {
+        clear(chartBox);
+        return;
+      }
+      const built = kind === "development" ? developmentChart(id, drag) : kind === "rate" ? rateChart(id, drag) : lawChart(id);
+      chartBox.replaceChildren(built.node, built.caption, built.note ? el("p", { class: "klein" }, built.note) : "");
+    }
+
+    function drawPicks() {
+      if (!supportYear(id)) {
+        picks.hidden = true;
+        return;
+      }
+      const year = supportYear(id);
+      const choices = [["low", t("karte.tief")], ["base", t("karte.referenz")], ["high", t("karte.hoch")]].map(([name, label]) => {
+        const value = scenarioAt(id, name, year);
+        const pressed = shown(id) === value;
+        return el("button", { type: "button", class: "wahl", "aria-pressed": String(pressed), onclick: () => setValue(id, value) }, `${label} ${formatParameter(entry, value)}`);
+      });
+      const isOwn = own(id) !== undefined && ![...["low", "base", "high"]].some((name) => scenarioAt(id, name, year) === settingNumber(own(id)));
+      choices.push(el("button", { type: "button", class: "wahl", "aria-pressed": String(isOwn), onclick: () => primary.node.querySelector("input[type=range]").focus() }, t("karte.eigene")));
+      picks.replaceChildren(...choices);
+    }
+
+    function draw(fresh = false) {
+      const changed = own(id) !== undefined || (follow && own(follow) !== undefined);
+      const year = supportYear(id);
+      const text = year ? `${year}: ${formatParameter(entry, shown(id))}` : formatParameter(entry, shown(id));
+      const pace = kind === "development" ? paceText(id, currentPace(id)) : null;
+      summary.replaceChildren(
+        el("span", { class: "karte-name" }, entry.label),
+        el("span", { class: "karte-zahl" }, text),
+        pace ? el("span", { class: "karte-tempo-text" }, pace) : "",
+        changed ? el("span", { class: "karte-zeichen", title: t("karte.geaendert") }, "●") : "",
+      );
+      card.classList.toggle("geaendert", changed);
+      reset.hidden = !changed;
+      primary.show(shown(id));
+      if (reform && (fresh || own(id) !== undefined)) reform.show(own(id) ?? null);
+      if (secondary && follow) {
+        secondary.show(shown(follow));
+        if (own(follow) !== undefined) longTerm.querySelector("input").checked = true;
+        secondary.node.hidden = !longTerm.querySelector("input").checked;
+      }
+      if (tempo && document.activeElement !== tempo) {
+        const per = currentPace(id);
+        tempo.value = per === null ? "" : formatNumber(per * cardOf(id).pace_display.factor, cardOf(id).pace_display.decimals);
+        tempo.disabled = !ctx.ready();
+      }
+      drawPicks();
+      if (card.open) drawChart();
+      classification.textContent = classify();
+    }
+
+    // Einordnung: innerhalb oder ausserhalb der Spanne der Szenarien, Vergleich mit dem gemessenen Trend.
+    function classify() {
+      const year = supportYear(id);
+      if (!year || own(id) === undefined) return "";
+      const low = scenarioAt(id, "low", year);
+      const high = scenarioAt(id, "high", year);
+      const value = settingNumber(own(id));
+      const parts = [t(value >= Math.min(low, high) && value <= Math.max(low, high) ? "karte.innerhalb" : "karte.ausserhalb", { jahr: year, tief: formatParameter(entry, low), hoch: formatParameter(entry, high) })];
+      const trend = cardOf(id)?.trend;
+      if (trend) parts.push(t("karte.trend", { von: trend.from, bis: trend.to, wert: paceText(id, trend.per_year) }));
+      return parts.join(" ");
+    }
+
+    const details = el(
+      "details",
+      { class: "karte-herkunft" },
+      el("summary", {}, t("karte.herkunft")),
+      el("div", { class: "karte-herkunft-inhalt" }),
+    );
+    details.addEventListener("toggle", () => {
+      const body = details.querySelector(".karte-herkunft-inhalt");
+      if (details.open && !body.firstChild) body.append(...parameterDetails(id, annahmen));
+    });
+
+    const card = el(
+      "details",
+      { class: "karte", id: `r-${id}`, dataset: { art: kind } },
+      summary,
+      el(
+        "div",
+        { class: "karte-inhalt" },
+        chartBox,
+        picks,
+        el("div", { class: "karte-steuerung" }, primary.node, tempo ? el("label", { class: "karte-tempo-feld" }, el("span", {}, t("karte.tempo")), tempo, el("span", { class: "klein" }, t(`karte.einheit.${cardOf(id).pace_display.unit}`))) : null),
+        longTerm,
+        secondary?.node ?? null,
+        classification,
+        noEffect,
+        el("div", { class: "regler-werkzeuge" }, reset, " ", el("button", { type: "button", class: "link-knopf", onclick: () => openWoher(`p|${id}`) }, t("grafik.woher"))),
+        details,
+        el("p", { class: "klein karte-stand" }, t("karte.stand", { stand: stand.sources_until, version: stand.version })),
+      ),
+    );
+    if (secondary) secondary.node.hidden = true;
+    card.addEventListener("toggle", () => card.open && drawChart());
+    return { node: card, draw };
+  }
+
+  return { build };
+}
+
+function clear(node) {
+  while (node.firstChild) node.removeChild(node.firstChild);
+}
+
+export { artBadge };
