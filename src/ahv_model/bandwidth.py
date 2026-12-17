@@ -119,8 +119,8 @@ def bandwidth_table(errors: pd.DataFrame) -> pd.DataFrame:
 
 
 def to_csv(table: pd.DataFrame) -> str:
-    """The table as CSV text with LF line ends and up to 15 significant digits."""
-    return table.to_csv(index=False, lineterminator="\n", float_format="%.15g")
+    """The table as CSV text with LF line ends and 10 significant digits (same on every system)."""
+    return table.to_csv(index=False, lineterminator="\n", float_format="%.10g")
 
 
 def read_band() -> pd.DataFrame:
