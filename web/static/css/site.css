@@ -723,3 +723,30 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .karte-zoom .karte-zoom-knopf { min-height: 2.5rem; min-width: 2.5rem; font-weight: 600; }
 .karte-zoom .karte-zoom-knopf:disabled { opacity: 0.4; cursor: default; }
 .karte-zoom-stand { color: var(--tinte-2); font-size: 0.85rem; }
+
+/* Finanzierungslücke: Balken je Jahr */
+.g-balken { stroke: none; }
+.g-balken.f-referenz { fill: var(--d-ausgaben); opacity: 0.85; }
+.g-balken.f-referenz.blass { opacity: 0.3; }
+
+/* Start: drei Wege; Rechner: Fragen-Knöpfe und Finanzierungsbedarf */
+.wege { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; margin: 0.9rem 0; padding: 0; list-style: none; }
+.weg { background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; padding: 0.6rem 0.9rem; margin: 0; }
+.weg p { margin: 0.15rem 0 0; font-size: 0.9rem; color: var(--tinte-2); }
+.weg-titel { display: block; font: 700 1.1rem var(--schrift); color: var(--akzent-dunkel); text-decoration: none; padding-block: 0.1rem; min-height: 2.5rem; display: flex; align-items: center; }
+.weg-titel:hover { text-decoration: underline; }
+@media (min-width: 64rem) { .auftakt-text .wege { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 40rem) and (max-width: 63.99rem) { .wege { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.fragen-knoepfe { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0 1rem; padding: 0; list-style: none; }
+.fragen-knoepfe li { margin: 0; }
+.fragen-knoepfe .knopf { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; }
+.alle-annahmen > summary { cursor: pointer; padding-block: 0.5rem; }
+.alle-annahmen > summary h2 { display: inline; font-size: 1.15rem; }
+.bedarf { background: var(--karte); border: 1px solid var(--linie); border-left: 4px solid var(--d-ausgaben); border-radius: 4px; padding: 0.5rem 0.8rem; margin: 0.6rem 0; max-width: 46rem; }
+.bedarf-satz, .bedarf-kopf { margin: 0 0 0.3rem; font-size: 1rem; line-height: 1.4; }
+.bedarf-liste { margin: 0.2rem 0 0.4rem; padding-left: 1.1rem; }
+.bedarf-liste li { margin: 0.25rem 0; }
+.bedarf-zeile { display: flex; gap: 0.8rem; align-items: center; }
+.bedarf-details summary { cursor: pointer; padding-block: 0.4rem; font-size: 0.92rem; }
+.bedarf-feld { display: inline-flex; gap: 0.4rem; align-items: center; margin: 0.2rem 1rem 0.2rem 0; font-size: 0.92rem; }
+.bedarf-feld input { width: 5.5rem; min-height: 2.5rem; font: inherit; }

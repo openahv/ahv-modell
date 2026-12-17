@@ -308,7 +308,7 @@ sources:
     publisher: Fedlex
     kind: law
     url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/63/837_843_843/20260101/de/pdf-a/fedlex-data-admin-ch-eli-cc-63-837_843_843-20260101-de-pdf-a.pdf
-    table: "Art. 5 Abs. 1, Art. 8, Art. 13, Art. 21, Art. 33ter, Art. 34, Art. 34bis, Art. 34ter, Art. 35, Art. 46 Abs. 2bis, Art. 102, Art. 103, Art. 107; Übergangsbestimmungen zur Änderung vom 17. Dezember 2021 (AHV 21)"
+    table: "Art. 3 Abs. 1bis und Abs. 2, Art. 5 Abs. 1, Art. 8, Art. 13, Art. 21, Art. 29bis, Art. 29ter, Art. 33ter, Art. 34, Art. 34bis, Art. 34ter, Art. 35, Art. 38, Art. 46 Abs. 2bis, Art. 102, Art. 103, Art. 107; Übergangsbestimmungen zur Änderung vom 17. Dezember 2021 (AHV 21)"
     retrieved: 2026-12-03
     file: data/raw/ahvg_2026/ahvg-sr-831.10-stand-2026-01-01.pdf
     sha256: 9b6f4774ee1ba715afa05fc84d23a56ecdfe47596def19275789528fe9efc348
@@ -2292,6 +2292,12 @@ sources:
 
   entscheid_c_3_8:
     title: "Entscheid C-3.8: Altersfaktor des Bestands"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
+
+  entscheid_c_3_9:
+    title: "Entscheid C-3.9: Beitragsjahre für eine volle Rente"
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md

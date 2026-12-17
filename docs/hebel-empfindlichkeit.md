@@ -16,9 +16,9 @@ Erzeugt von `scripts/hebel_empfindlichkeit.py`; Basisszenario, Hebel ab 2030, Be
 
 ## Beide Hebel (30 000 und 5 000 Franken pro Geburt ab 2030, EL ab 2095)
 
-Rendite und Finanzierung gelten für beide Hebel. «Fonds leer im Jahr»: erstes Jahr, in dem der Solidaritätsfonds die Ergänzungsleistungen zur AHV nicht mehr ganz zahlt. Deckungsgrad: Anteil der EL zur AHV 2100, den der Fonds zahlt.
+Rendite und Finanzierung gelten für beide Hebel. «Solidaritätsfonds leer im Jahr»: erstes Jahr, in dem der Solidaritätsfonds die Ergänzungsleistungen zur AHV nicht mehr ganz zahlt. Deckungsgrad: Anteil der EL zur AHV 2100, den der Fonds zahlt.
 
-| Reale Rendite | Finanzierung | Fonds leer im Jahr | AHV-Fonds 2070 (%) | AHV-Fonds 2100 (%) | Entlastung der AHV 2100 (Mrd. Fr.) | Deckungsgrad der EL 2100 (%) |
+| Reale Rendite | Finanzierung | Solidaritätsfonds leer im Jahr | AHV-Fonds 2070 (%) | AHV-Fonds 2100 (%) | Entlastung der AHV 2100 (Mrd. Fr.) | Deckungsgrad der EL 2100 (%) |
 |---|---|---|---|---|---|---|
 | 2 % | Bund | 2102 | −86,4 | −147,8 | 2,6 | 100,0 |
 | 2 % | AHV-Fonds | 2102 | −256,5 | −483,2 | 2,6 | 100,0 |

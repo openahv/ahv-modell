@@ -13,6 +13,12 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Reformhebel «Beitragsjahre für eine volle Rente» (Entscheid C-3.9).** Zwei Regler mit Startjahr und Übergang: die Zahl der
+  Beitragsjahre für eine volle Rente (44 oder mehr, kürzt die Neurenten) und der um Jahre frühere Beginn der
+  Beitragspflicht (mehr Beiträge der Jüngsten). Neue Parameter `full_pension_contribution_years`,
+  `contribution_years_earlier`, `contribution_count_first_age` und die Annahme `young_income_ratio`. Der Basisfall
+  rechnet bitgleich.
+
 - **Reformhebel «Kapital pro Geburt» und «Solidaritätsfonds für EL», Modellteil Ergänzungsleistungen zur AHV.** Zwei
   Hebel, im Basisfall aus (Basis, Tief und Hoch rechnen bitgleich): ein Kapital pro Geburt, das ab dem Referenzalter
   eine lebenslange Rente zahlt und AHV-Rente ersetzt ([Entscheide D-5.1 bis D-5.4](docs/entscheidungen/D-5-kapital-pro-geburt.md)),

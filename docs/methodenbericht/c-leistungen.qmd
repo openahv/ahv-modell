@@ -704,6 +704,32 @@ auf vier Klassen der Rentenskala und weist aus, wie viele die Minimal- oder die 
 (Codestelle: `src/ahv_model/benefits/distribution.py`). Auf die Ausgaben wirkt die Verteilung nicht: Diese folgen
 aus den Durchschnittsrenten.
 
+## Beitragsjahre für eine volle Rente {#sec-beitragsjahre}
+
+Heute braucht eine volle Rente 44 Beitragsjahre: die Jahre vom 1. Januar nach dem 20. Geburtstag bis zum Referenzalter 65.
+Ein Hebel «45 statt 44» kann zwei Dinge heissen. **Variante A** lässt die Beitragspflicht ein Jahr früher beginnen; wer
+lückenlos zahlt, hat 45 Jahre und dieselbe volle Rente. **Variante B** setzt die Zahl der Jahre für die volle Rente auf 45
+bei gleichem Rentenalter; wer nur 44 Jahre hat, bekommt 44/45 der Vollrente. Das Modell rechnet keine Beitragsjahre je
+Person. Die Zahl $N$ der Jahre für die volle Rente wirkt darum über die Höchstzahl $n_s(t)$ der Jahre des Jahrgangs, der im
+Jahr $t$ das Referenzalter $a^R_s(t)$ erreicht, und auf das Rentenniveau der Neurenten $r^N_s(t)$:
+
+$$
+n_s(t) = a^R_s(t) - 21 + c_s(t), \qquad
+\varphi_s(t) = \frac{N_0}{N(t)}\,\frac{\min(n_s(t),\, N(t))}{\min(n_s(t),\, N_0)}
+$$ {#eq-beitragsjahre}
+
+mit $N_0 = 44$ im geltenden Recht und den Jahren $c_s(t)$, die Variante A früher zählt. Die neue Rente ist
+$\varphi_s(t)\, r^N_s(t)$; ohne Reform ist $\varphi = 1$ genau. Bei Referenzalter 66 ist $n = 45$: B kürzt dann bei
+lückenlos Zahlenden nichts, und das Modell zeigt dieselben Zahlen wie das Rentenalter 66 allein (die Kürzung für
+Personen mit einer Lücke von einem Jahr ist darin nicht erfasst). Variante A fügt das Einkommen der Altersgruppe unter
+dem ersten beitragspflichtigen Alter (17 Jahre) zum AHV-Einkommen hinzu: Einkommen je Vollzeitstelle mal 15 Prozent
+(Annahme `young_income_ratio`) mal deren Vollzeitstellen; das zusätzliche Beitragsjahr zählt für eine Neurente erst,
+wenn der Jahrgang es gezahlt hat. Beide Hebel haben ein Startjahr und einen Übergang
+([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](../entscheidungen/Q-2-parameter.md#q-2-13)); die Wirkung und die
+Vereinfachungen stehen im
+[Entscheid C-3.9 (Beitragsjahre für eine volle Rente)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-9)
+(Codestelle: `src/ahv_model/benefits/contribution_years.py`).
+
 ## Abgleich mit dem BSV {#sec-abgleich-bsv-leistungen}
 
 Verglichen werden die Ausgaben mit den Finanzperspektiven des BSV vom 2.7.2026 (geltende Ordnung,

@@ -38,6 +38,8 @@ groups:
       - federal_contribution_rate
       - thirteenth_pension_twelfths
       - pension_index_wage_weight
+      - full_pension_contribution_years
+      - contribution_years_earlier
       - birth_capital_amount
       - solidarity_fund_amount
 

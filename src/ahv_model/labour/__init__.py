@@ -22,6 +22,7 @@ import pandas as pd
 from ahv_model.labour.income import (
     ahv_income,
     contributions,
+    earlier_start_income,
     gross_income_start,
     index_from_growth,
     labour_volume,
@@ -216,6 +217,16 @@ def run_labour(
         pensioners,
     )
     income = ahv_income(gross_start, volume, wage_index, structural_index, allowance, pensioners)
+    income = income + earlier_start_income(
+        income,
+        volume,
+        population,
+        participation_fte,
+        first_age,
+        first_contributing_age,
+        parameters["contribution_years_earlier"],
+        float(parameters.at_start("young_income_ratio")),
+    )
     rate = parameters["contribution_rate_employee"] + parameters["contribution_rate_employer"]
     paid = contributions(parameters["contribution_calibration"], rate, income)
 

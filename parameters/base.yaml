@@ -3184,6 +3184,85 @@ parameters:
       wer am 31. Dezember mindestens 18 ist. Die Einkommen der Jüngeren stecken darum nicht im gemessenen
       Einkommen 2025, und ihr Anteil am Erwerbsvolumen sinkt bis 2040 (Entscheid B-2.3).
 
+  contribution_count_first_age:
+    label: Alter, ab dem Beitragsjahre für die Rente zählen
+    description: >-
+      Alter am Ende des ersten Jahres, das für die Rente als Beitragsjahr zählt: 21, weil die Zählung am 1. Januar nach
+      dem 20. Geburtstag beginnt. Die Höchstzahl der Beitragsjahre eines Jahrgangs ist das Referenzalter minus dieses
+      Alter, bei 65 also 44. Ändert sich, wenn man diese Jahre früher zählt, nur mit einer Reform; im Basisfall nicht.
+    unit: Jahre (Alter am 31. Dezember)
+    kind: official
+    value: 21.0
+    scenarios: {}
+    sources:
+      - {id: ahvg_2026, at: "Art. 29bis Abs. 2, S. 19 (Beitragsjahre ab dem 1. Januar nach Vollendung des 20. Altersjahres)"}
+    rationale: Gesetzliche Regel der Rentenberechnung; wirkt über die Höchstzahl der Beitragsjahre (Entscheid C-3.9).
+
+  full_pension_contribution_years:
+    label: Beitragsjahre für eine volle Rente
+    description: >-
+      Zahl der Beitragsjahre, die es für eine volle Altersrente braucht (Rentenskala). Heute 44: Wer vom 1. Januar
+      nach dem 20. Geburtstag bis zum Referenzalter 65 jedes Jahr Beiträge zahlt, hat 44 Jahre. Bei 45 Jahren und
+      gleichem Rentenalter bekäme, wer nur 44 Jahre hat, 44/45 der vollen Rente. Mit Referenzalter 66 hat, wer
+      lückenlos zahlt, wieder 45 Jahre und bekommt die volle Rente. Wirkt auf die Neurenten ab dem Startjahr; die
+      laufenden Renten bleiben.
+    unit: Beitragsjahre
+    kind: official
+    value: 44.0
+    scenarios: {}
+    slider: {min: 44.0, max: 46.0, step: 0.25}
+    sources:
+      - {id: ahvg_2026, at: "Art. 29ter Abs. 1, S. 20 (Beitragsdauer vollständig, wenn so viele Beitragsjahre wie der Jahrgang); Art. 29bis Abs. 2, S. 19 (Beitragsjahre ab 1. Januar nach Vollendung des 20. Altersjahres); Art. 38 Abs. 1 und 2, S. 30 (Teilrente als Bruchteil der Vollrente nach den vollen Beitragsjahren im Verhältnis zum Jahrgang)"}
+      - {id: entscheid_c_3_9, at: "Entscheid C-3.9"}
+    rationale: >-
+      Gesetzliche Regel: Der Jahrgang einer Person hat höchstens so viele Beitragsjahre, wie zwischen dem 1. Januar
+      nach dem 20. Geburtstag und dem Referenzalter liegen; das sind 44 bei Referenzalter 65. Das Modell rechnet
+      keine Beitragsjahre je Person, der Hebel wirkt darum über die Höchstzahl der Jahre eines Jahrgangs
+      (Entscheid C-3.9).
+
+  contribution_years_earlier:
+    label: Beginn der Beitragspflicht (Jahre früher)
+    description: >-
+      Um wie viele Jahre früher die Beitragspflicht beginnt. 1 heisst: ein Jahr früher als im geltenden Recht, die
+      Erwerbstätigen zahlen ein Jahr früher Beiträge, und es zählt ein Beitragsjahr mehr. Wer lückenlos zahlt, hat
+      dann 45 statt 44 Jahre und bekommt dieselbe volle Rente. Mehr Beiträge der Jungen kommen ab dem Startjahr; ein
+      Beitragsjahr mehr zählt für Neurenten erst, wenn die Jahrgänge es auch gezahlt haben (nach rund 50 Jahren).
+      Bruchteile bilden den Übergang ab: 0,25 heisst: ein Viertel der Jahrgangsgruppe zahlt früher.
+    unit: Jahre
+    kind: official
+    value: 0.0
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 0.25}
+    sources:
+      - {id: ahvg_2026, at: "Art. 3 Abs. 1bis, S. 4 (Nichterwerbstätige ab 1. Januar nach dem 20. Altersjahr); Art. 3 Abs. 2 Bst. a, S. 4 (erwerbstätige Kinder bis 31. Dezember des Jahres, in dem sie 17 werden, befreit); Art. 29bis Abs. 2, S. 19 (Beitragsjahre ab 1. Januar nach Vollendung des 20. Altersjahres)"}
+      - {id: entscheid_c_3_9, at: "Entscheid C-3.9"}
+    rationale: >-
+      Gesetzliche Regel: kein früherer Beginn (0). Der Wert ist die Grösse einer Reform «Beitragspflicht ein Jahr
+      früher»; das Modell bildet sie über das Einkommen der jüngsten Altersgruppe und die Zahl der Beitragsjahre ab
+      (Entscheid C-3.9).
+
+  young_income_ratio:
+    label: Einkommen der Jüngsten im Verhältnis zum Mittel
+    description: >-
+      Einkommen einer Vollzeitstelle der Altersgruppe, die bei «Beitragspflicht früher» neu Beiträge zahlt (Alter
+      17), im Verhältnis zum Mittel je Vollzeitstelle. 0,15 heisst: 15 Prozent. Wirkt nur, wenn die Beitragspflicht
+      früher beginnt; im Basisfall ohne Wirkung.
+    unit: Anteil (0,15 = 15 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wirkt nur bei einem früheren Beginn der Beitragspflicht (Reform); im Basisfall ohne Wirkung. Eine Statistik der
+      Einkommen der 17-Jährigen auf dem Stand des Modells liegt nicht vor; der Wert ist eine grobe Schätzung.
+    value: 0.15
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 0.01}
+    sources:
+      - {id: entscheid_c_3_9, at: "Entscheid C-3.9"}
+    rationale: >-
+      Die Jüngsten sind überwiegend in der Lehre; Lehrlingslöhne liegen bei rund einem Siebtel eines mittleren
+      Jahreseinkommens je Vollzeitstelle. Der Wert ist eine Schätzung und noch an einer amtlichen Zahl (Lohnstrukturerhebung des
+      Bundesamtes für Statistik) zu prüfen; die Beiträge dieser Gruppe sind klein (Entscheid C-3.9).
+
   participation_shift_first_age:
     label: Erstes Alter, ab dem sich die Erwerbsquoten mit dem Referenzalter verschieben
     description: >-

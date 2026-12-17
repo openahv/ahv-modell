@@ -16,7 +16,7 @@ examples:
     values: {contribution_rate_employee: 0.046, contribution_rate_employer: 0.046}
   - id: mehrwertsteuer
     based_on: base
-    values: {vat_ahv_standard_rate_points: 2.1}
+    values: {vat_ahv_standard_rate_points: 2.4}
   - id: ohne_13_altersrente
     based_on: base
     values: {thirteenth_pension_twelfths: 0}

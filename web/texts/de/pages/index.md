@@ -18,7 +18,13 @@ begriffe: ja
 <li><p class="kachel-titel">Fonds 2040, in % der Ausgaben</p><p class="kachel-wert">[[q fund_ratio base 2040]]</p></li>
 </ul>
 
-<p class="fragen-zeile"><span>Häufige Fragen:</span> <a href="fragen.html#wann-ist-der-fonds-der-ahv-leer">Wann ist der Fonds leer?</a> <a href="#beispiel-referenzalter_66">Steigt das Rentenalter?</a> <a href="fragen.html#kann-ich-dem-modell-trauen">Kann ich trauen?</a> <a href="fragen.html#wie-wurde-das-modell-gebaut">Wie gebaut?</a> <a href="fragen.html">Alle Fragen</a></p>
+<ul class="wege">
+<li class="weg"><a class="weg-titel" href="fragen.html">Ich will es wissen</a><p>Antworten auf die häufigsten Fragen, kurz und mit Quelle.</p></li>
+<li class="weg"><a class="weg-titel" href="rechner.html">Ich will selbst rechnen</a><p>Annahme ändern und sofort sehen, was sich ändert.</p></li>
+<li class="weg"><a class="weg-titel" href="grenzen.html">Ich will prüfen</a>
+@offen <p><a href="methode/index.html">Methode</a> · <a href="grenzen.html#pruefung">Grenzen und Prüfung</a> · <a href="[[u repo_url]]" rel="noopener">Code auf GitHub</a></p></li>
+@zu <p><a href="methode/index.html">Methode</a> · <a href="grenzen.html#pruefung">Grenzen und Prüfung</a></p></li>
+</ul>
 
 </div>
 <div class="auftakt-grafik">
