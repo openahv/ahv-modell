@@ -122,13 +122,13 @@ def main() -> None:
             "",
             "## Beide Hebel (30 000 und 5 000 Franken pro Geburt ab 2030, EL ab 2095)",
             "",
-            "Rendite und Finanzierung gelten für beide Hebel. «Fonds leer im Jahr»: erstes "
-            "Jahr, in "
+            "Rendite und Finanzierung gelten für beide Hebel. «Solidaritätsfonds leer im Jahr»: "
+            "erstes Jahr, in "
             "dem der Solidaritätsfonds die Ergänzungsleistungen zur AHV nicht mehr ganz zahlt. "
             "Deckungsgrad: Anteil der EL zur AHV 2100, den der Fonds zahlt.",
             "",
-            "| Reale Rendite | Finanzierung | Fonds leer im Jahr | AHV-Fonds 2070 (%) | "
-            "AHV-Fonds 2100 (%) | Entlastung der AHV 2100 (Mrd. Fr.) | "
+            "| Reale Rendite | Finanzierung | Solidaritätsfonds leer im Jahr | "
+            "AHV-Fonds 2070 (%) | AHV-Fonds 2100 (%) | Entlastung der AHV 2100 (Mrd. Fr.) | "
             "Deckungsgrad der EL 2100 (%) |\n"
             "|---|---|---|---|---|---|---|",
             *both_rows(base),
