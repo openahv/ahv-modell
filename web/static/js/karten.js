@@ -650,7 +650,7 @@ export function createCards(ctx) {
       const place = past.years.indexOf(baseYear());
       const official = scenarioAt(id, "base", baseYear());
       if (place < 0 || official === past.values[place]) return "";
-      const format = (value) => formatParameter(entry, Number(value.toPrecision(4)));
+      const format = (value) => formatNumber(value, Math.abs(value) < 10 ? 2 : Math.abs(value) < 1000 ? 1 : 0);
       return t("karte.amtlich_start", { jahr: baseYear(), amtlich: format(official), gemessen: format(past.values[place]) });
     }
 

@@ -433,6 +433,8 @@ problem.outside_range: "Der Wert für «{parameter}» liegt ausserhalb des Regle
 problem.not_on_site: "Den Regler «{parameter}» bietet die Webseite nicht an; er bleibt Szenariodateien vorbehalten."
 problem.support_needed: "«{parameter}» ist eine Entwicklung: Der Regler setzt einen Stützpunkt, keinen festen Wert ab dem nächsten Jahr."
 problem.no_support: "«{parameter}» ist keine Entwicklung und hat keinen Stützpunkt."
+problem.bad_near_year: "Das Jahr des nahen Stützpunkts von «{parameter}» liegt nicht zwischen {first} und {last}."
+problem.no_near: "«{parameter}» setzt die Fortsetzung nach dem Horizont fort und hat keinen nahen Stützpunkt."
 problem.no_reform: "«{parameter}» ist kein Gesetz und hat keine Reform mit Startjahr und Übergang."
 problem.bad_start: "Das Startjahr der Reform «{parameter}» liegt nicht zwischen {first} und {last}."
 problem.bad_per_year: "Der Übergang der Reform «{parameter}» ist kein ganzes Vielfaches des Reglerschritts."

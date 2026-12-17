@@ -684,8 +684,8 @@ Einwanderung 0 und Auswanderung 250’000). Das Verhalten der Webseite bei einem
 Wanderung, ohne dass der Pfad springt oder knickt?
 
 **Entscheid:** Der Regler einer Entwicklung setzt einen Stützpunkt: den Wert am amtlichen Horizont (2055 beim BFS,
-2040 beim BSV) oder im Jahr 2130. Die eigene Linie ist der amtliche Pfad plus eine Abweichung, die gleitend vom letzten gemessenen Wert im
-Basisjahr zu den Stützpunkten geht (Nachführung Auftrag 104: vorher von 0, also vom amtlichen Pfad).
+2040 beim BSV) oder im Jahr 2130. Die eigene Linie ist der amtliche Pfad plus eine Abweichung, die gleitend vom letzten gemessenen Wert zu
+den Stützpunkten geht.
 
 1. Eine Entwicklung ist ein amtlicher Parameter mit Horizont, den eine Annahme danach fortsetzt, zusammen mit dieser
    Annahme. Der Regler des amtlichen Parameters setzt den Stützpunkt am Horizont, der Regler der Fortsetzung den
@@ -705,7 +705,7 @@ Basisjahr zu den Stützpunkten geht (Nachführung Auftrag 104: vorher von 0, als
    Einstellungen einer Person, keine Annahmen des Projekts, darum ohne `set_by`
    ([Entscheid Q-2.9 (Herkunft und Markierung der Annahmen)](Q-2-parameter.md#q-2-9)), und keine solche Datei liegt
    im Repo.
-6. **Messwert als Anfang (Auftrag 104).** Der eigene Weg beginnt beim letzten gemessenen Wert, nicht beim amtlichen
+6. **Messwert als Anfang.** Der eigene Weg beginnt beim letzten gemessenen Wert, nicht beim amtlichen
    Pfad. Das BFS rechnet 2025 mit 1,40 Kindern je Frau; gemessen wurden 1,28 (BFS, Tabelle T 01.04.01.01). Wer den
    Stützpunkt 2055 tiefer setzt, soll die Linie schon ab 2025 senken können und nicht von 1,40 aus gleiten. Die Regel
    gilt für alle fünf Entwicklungen der Webseite (Lebenserwartung beider Geschlechter, Geburtenziffer, Ein- und
@@ -716,7 +716,7 @@ Basisjahr zu den Stützpunkten geht (Nachführung Auftrag 104: vorher von 0, als
    `validation/reference/bfs_annahmen_1981_2025.csv` (Quellen `bfs_geburten_geburtenziffer`, `bfs_lebenserwartung`,
    `bfs_wanderung_staatsangehoerigkeit` in `data/sources.yaml`, mit Prüfsumme), und ein Test vergleicht beide. Die Karte
    der Webseite sagt es: «Amtlich (BFS Referenz) beginnt 2025 bei 1,40; gemessen wurden 1,28.»
-7. **Naher Stützpunkt (Auftrag 104).** Zusätzlich zum Stützpunkt am Horizont kann man einen zweiten Punkt vor dem
+7. **Naher Stützpunkt.** Zusätzlich zum Stützpunkt am Horizont kann man einen zweiten Punkt vor dem
    Horizont setzen, zum Beispiel 2030, um den Verlauf bis 2055 zu formen. In der Einstellung heisst er
    `near: {year, level}` neben `support`; in der Szenariodatei ist es ein zweiter Eintrag in `support`. Das Jahr liegt
    nach dem Basisjahr und vor dem Horizont, der Wert im Bereich des Reglers; die Fortsetzung hat keinen. Liegt der
@@ -799,7 +799,7 @@ Bereichen der Webseite nach Entscheid Q-2.10.
 `test_a_near_support_point_shapes_the_path_up_to_the_horizon`,
 `test_a_bad_near_point_is_a_named_problem`, `test_no_stop_with_a_near_point_at_the_ends_of_the_range`).
 
-**Nachführung Auftrag 104 (Wirkung auf die Bereiche):** Der Messwert am Anfang und der nahe Stützpunkt verengen zwei Ränder
+**Nachführung nach der Rückmeldung eines Fachmanns (Wirkung auf die Bereiche):** Der Messwert am Anfang und der nahe Stützpunkt verengen zwei Ränder
 der Webseite, weil dort die Bevölkerung einzelner Alter früher leer läuft: Einwanderungen mindestens 77’500 statt
 75’000, Auswanderungen (Stützpunkt 2055) höchstens 170’000 statt 175’000 (Entscheid Q-2.10, Punkt 6). Der Basisfall
 bleibt bitgleich.
@@ -825,8 +825,8 @@ Wert des Vorjahres um höchstens einen festen Schritt pro Jahr zum neuen Wert, o
    einer Szenariodatei heisst die Form `reform: {value: …, start: …, per_year: …}`.
 4. Der feste Wert ab dem Jahr nach dem Basisjahr ist der Sonderfall «sofort ab 2026»; die Webseite sendet dafür den
    einzelnen Wert wie vorher. Das Modell liest eine einzelne Zahl auf einem Gesetz als Reform ab dem Jahr nach dem
-   Basisjahr (`_as_reform`): Das Basisjahr behält das Gesetz (Auftrag 104).
-5. **Mischindex (Auftrag 104).** Das Gewicht der Löhne `pension_index_wage_weight` ist ein Reformhebel mit Startjahr und
+   Basisjahr (`_as_reform`): Das Basisjahr behält das Gesetz.
+5. **Mischindex.** Das Gewicht der Löhne `pension_index_wage_weight` ist ein Reformhebel mit Startjahr und
    Übergang. Bis 2027 gelten die Beträge der Verordnung; eine Änderung wirkt darum frühestens ab 2028, auch bei einem
    früheren Startjahr. Ändert sich das Gewicht, setzt der Index vom Stand des Vorjahres mit dem neuen Gewicht fort und
    springt nicht ([Entscheid C-4.2 (Rentenindex)](C-4-rentenanpassung.md#c-4-2)). Die Karte zeigt beide Anteile
