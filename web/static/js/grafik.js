@@ -60,12 +60,20 @@ function yearTicks(from, to, width) {
 // reading: Lesesatz unter dem Titel der Abbildung (wer die Linien rechnet, woher die Annahmen kommen).
 // label: Name in Legende und Tabelle; short: am Linienende; tip: beim Zeiger (sonst label).
 export function lineChart(container, getConfig) {
-  const tip = el("div", { class: "grafik-tipp", hidden: true });
+  const tip = el("div", { class: "grafik-tipp leer", role: "group" });
   const live = el("p", { class: "nur-vorlesen", "aria-live": "polite" });
   chartCount += 1;
   const stripes = `herkunft-streifen-${chartCount}`;
   let active = null;
   let geometry = null;
+  let closeCurrent = null;
+  // Ein Tipp daneben oder Esc schliesst das Infofeld; nichts bleibt hängen.
+  document.addEventListener("pointerdown", (event) => {
+    if (active !== null && !container.contains(event.target)) closeCurrent?.();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && active !== null) closeCurrent?.();
+  });
 
   function draw() {
     const config = getConfig();
@@ -95,13 +103,13 @@ export function lineChart(container, getConfig) {
     max = Math.max(max, ticks[ticks.length - 1]);
 
     const tickLabels = ticks.map((value) => formatAxis(value, config.unit));
-    const left = 10 + Math.max(...tickLabels.map((label) => label.length)) * CHAR;
+    const left = 28 + Math.max(...tickLabels.map((label) => label.length)) * CHAR; // 18 px für den Titel der y-Achse
     const endLabels = wide ? visible.filter((series) => series.points[series.points.length - 1] !== null) : [];
     // Am Linienende steht der kurze Name einer Vergleichsreihe («BSV»); der volle steht in der Legende.
     const endText = (series) => series.short ?? series.label;
     const right = endLabels.length ? 14 + Math.max(...endLabels.map((series) => endText(series).length)) * CHAR : 14;
     const top = config.zones ? BAND + 14 : 12;
-    const bottom = 28;
+    const bottom = 46; // Zahlen der x-Achse und ihr Titel «Jahr»
     const x = (year) => left + ((year - config.from) / (config.to - config.from)) * (width - left - right);
     const y = (value) => top + ((max - value) / (max - min)) * (height - top - bottom);
     geometry = { config, years, visible, x, y, width, height, left, right, top, bottom };
@@ -157,9 +165,21 @@ export function lineChart(container, getConfig) {
     for (const year of yearTicks(config.from, config.to, width - left - right)) {
       root.append(
         svg("line", { class: "g-achse", x1: x(year), x2: x(year), y1: height - bottom, y2: height - bottom + 5 }),
-        svg("text", { class: "g-text", x: x(year), y: height - 8, "text-anchor": "middle" }, year),
+        svg("text", { class: "g-text", x: x(year), y: height - bottom + 19, "text-anchor": "middle" }, year),
       );
     }
+    // Titel der Achsen: links die Grösse mit Einheit (gedreht), unten «Jahr».
+    const plotMiddle = (top + height - bottom) / 2;
+    // Passt der Titel nicht in die Höhe der Fläche, gilt die kurze Einheit, zuletzt eine gekürzte.
+    const unitTitle = t(`achse.y.${config.unit}`);
+    const fit = Math.floor((height - top - bottom) / 6.2);
+    let yTitle = config.yTitle ?? unitTitle;
+    if (yTitle.length > fit) yTitle = unitTitle;
+    if (yTitle.length > fit) yTitle = `${yTitle.slice(0, Math.max(3, fit - 1))}…`;
+    root.append(
+      svg("text", { class: "g-achsentitel", x: 0, y: 0, transform: `translate(12 ${plotMiddle}) rotate(-90)`, "text-anchor": "middle" }, yTitle),
+      svg("text", { class: "g-achsentitel", x: left + (width - left - right) / 2, y: height - 6, "text-anchor": "middle" }, t("achse.x")),
+    );
 
     // Spannweite: je Jahr vom tiefsten bis zum höchsten Wert der Läufe mit «band»
     const banded = visible.filter((series) => series.band);
@@ -230,10 +250,12 @@ export function lineChart(container, getConfig) {
       return dot;
     });
     root.append(pointer);
+    // Das Infofeld ist eine feste Zeile unter der Grafik: Es verdeckt nie die Linie (Auftrag Infofeld).
     geometry.show = (year) => {
       if (year === null) {
         pointer.setAttribute("visibility", "hidden");
-        tip.hidden = true;
+        clear(tip).append(el("span", { class: "tipp-hinweis" }, t("grafik.zeiger_hinweis")));
+        tip.classList.add("leer");
         return;
       }
       const position = years.indexOf(year);
@@ -248,20 +270,29 @@ export function lineChart(container, getConfig) {
           dots[number].setAttribute("cy", y(value));
         }
       });
-      // Kopf: das Jahr und seine Herkunft (beobachtet, amtliche Annahmen, fortgeschrieben).
+      // Kopf: das Jahr und, als kleines Kürzel in der Farbe des Bands, die Herkunft des Jahres.
       const zone = zoneOf(zones, year);
+      const own = visible.find((series) => series.diffTo);
+      const reference = own ? visible.find((series) => series.id === own.diffTo) : null;
       clear(tip).append(
-        el("strong", {}, String(year)),
-        zone ? el("span", { class: `tipp-herkunft tipp-herkunft-${zone.kind}` }, zone.tip) : null,
+        el("strong", { class: "tipp-jahr" }, String(year)),
+        zone ? el("span", { class: `tipp-herkunft tipp-herkunft-${zone.kind}`, title: zone.tip }, zone.mini) : null,
         ...visible
           .filter((series) => series.points[position] !== null)
-          .map((series) => el("span", { class: "zeile" }, el("span", {}, series.tip ?? series.label), el("span", {}, formatQuantity(series.points[position], config.unit, texts)))),
+          .map((series) => {
+            const value = series.points[position];
+            const gap = series === own && reference && reference.points[position] !== null ? value - reference.points[position] : null;
+            return el(
+              "span",
+              { class: "zeile" },
+              el("span", { class: `tipp-farbe f-${series.cls}` }),
+              el("span", { class: "tipp-name" }, series.tip ?? series.label),
+              el("span", { class: "tipp-wert" }, formatQuantity(value, config.unit, texts)),
+              gap === null ? null : el("span", { class: "tipp-diff" }, `(${gap > 0 ? "+" : ""}${formatQuantity(gap, config.unit, texts)})`),
+            );
+          }),
       );
-      tip.hidden = false;
-      const tipWidth = tip.offsetWidth;
-      const leftSide = x(year) + 14 + tipWidth > width;
-      tip.style.left = `${Math.max(0, leftSide ? x(year) - 14 - tipWidth : x(year) + 14)}px`;
-      tip.style.top = `${top + 4}px`;
+      tip.classList.remove("leer");
     };
 
     const yearAt = (event) => {
@@ -269,18 +300,29 @@ export function lineChart(container, getConfig) {
       const raw = config.from + ((event.clientX - box.left - left) / (width - left - right)) * (config.to - config.from);
       return Math.min(config.to, Math.max(config.from, Math.round(raw)));
     };
-    const move = (event) => {
-      active = yearAt(event);
-      geometry.show(active);
+    const close = () => {
+      active = null;
+      geometry.show(null);
     };
-    root.addEventListener("pointermove", move);
-    root.addEventListener("pointerdown", move);
-    root.addEventListener("pointerleave", (event) => {
+    root.addEventListener("pointermove", (event) => {
       if (event.pointerType === "mouse") {
-        active = null;
-        geometry.show(null);
+        active = yearAt(event);
+        geometry.show(active);
       }
     });
+    // Maus: Zeigen genügt. Finger und Stift: Tippen wählt ein Jahr, ein zweites Tippen auf dieselbe Stelle schliesst.
+    root.addEventListener("pointerdown", (event) => {
+      const year = yearAt(event);
+      if (event.pointerType !== "mouse" && year === active) close();
+      else {
+        active = year;
+        geometry.show(year);
+      }
+    });
+    root.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "mouse") close();
+    });
+    closeCurrent = close;
     root.addEventListener("keydown", (event) => {
       const steps = { ArrowLeft: -1, ArrowRight: 1, PageUp: -10, PageDown: 10 };
       if (event.key === "Escape") active = null;
@@ -301,13 +343,11 @@ export function lineChart(container, getConfig) {
               .map((series) => `${series.label} ${formatQuantity(series.points[years.indexOf(active)], config.unit, texts)}`)
               .join("; ")}`;
     });
-    root.addEventListener("blur", () => {
-      active = null;
-      geometry.show(null);
-    });
+    root.addEventListener("blur", close);
 
     clear(container).append(root, tip, live);
     if (active !== null && active >= config.from && active <= config.to) geometry.show(active);
+    else geometry.show(null);
   }
 
   let lastWidth = 0;
