@@ -414,7 +414,7 @@ def test_the_box_is_the_same_whether_the_source_code_is_public_or_not() -> None:
     assert texts[False].startswith('<aside class="herkunft"') and "\n\n" not in texts[False]
 
 
-def test_the_built_site_has_the_switch_of_the_source_code_off(built: Built) -> None:
-    """The tests of this module run on the site as it goes online while the repo is private."""
+def test_the_built_site_has_the_switch_of_the_source_code_on(built: Built) -> None:
+    """The tests of this module run on the site as it goes online: the repo is public."""
     seite = read_json(built.dist / "daten" / "seite.json")
-    assert seite["quellcode_oeffentlich"] is False
+    assert seite["quellcode_oeffentlich"] is True

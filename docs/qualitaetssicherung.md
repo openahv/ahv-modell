@@ -82,15 +82,15 @@ mit Exit-Code 0; seine Ausgabe nennt:
 
 | Teil | Was geprüft wird | Ergebnis |
 |---|---|---|
-| Quellen | Herausgeber, Adresse, Abrufdatum und Nutzungsbedingungen jedes Eintrags in [`data/sources.yaml`](../data/sources.yaml) | 203 Einträge |
-| Originaldateien und Prüfsummen | Jede Originaldatei ist vorhanden, und ihre SHA-256-Prüfsumme stimmt | 170 Quellen mit Datei |
-| Entscheidkatalog | Jedes Kürzel in Quellen, Parametern, Szenariodateien und Toleranzen steht im Katalog | 179 Entscheide |
+| Quellen | Herausgeber, Adresse, Abrufdatum und Nutzungsbedingungen jedes Eintrags in [`data/sources.yaml`](../data/sources.yaml) | 206 Einträge |
+| Originaldateien und Prüfsummen | Jede Originaldatei ist vorhanden, und ihre SHA-256-Prüfsumme stimmt | 173 Quellen mit Datei |
+| Entscheidkatalog | Jedes Kürzel in Quellen, Parametern, Szenariodateien und Toleranzen steht im Katalog | 183 Entscheide |
 | Parameter | Jeder Wert in [`parameters/base.yaml`](../parameters/base.yaml) nennt Quelle mit Fundstelle oder Entscheid und, bei Annahmen, wer sie festgelegt hat | 147 Parameter |
 | Tabellen | Altersprofile und Zeitreihen unter `data/processed/`, in `parameters/base.yaml` mit Quelle erklärt | 14 Dateien, 19’643 Werte |
 | Szenariodateien und Sensitivität | Reglerbereiche, Art, Quellen und Entscheide der 41 Dateien unter `parameters/scenarios/` und der Bandbreiten in `parameters/sensitivity.yaml` | alle in Ordnung |
 | Läufe | Jeder Parametersatz läuft einmal durch den Rechenkern (Basis, Tief, Hoch, Szenariodateien, Bandbreiten) | 58 Parametersätze gerechnet |
 | Toleranzen | Prüfschwellen in [`validation/tolerances.yaml`](../validation/tolerances.yaml) mit Entscheid | 10 Toleranzen |
-| Referenzwerte | Dateien unter `validation/reference/` | 11 Dateien, 3’668 Werte |
+| Referenzwerte | Dateien unter `validation/reference/` | 12 Dateien, 3’841 Werte |
 
 Zwei Arten von Hinweisen sind kein Fehler: Originaldateien, deren Nutzungsbedingungen die Weitergabe nicht erlauben
 (unter anderem die Finanzperspektiven des BSV), liegen nicht im Repo; `uv run ahv update-data --only <Quelle> --apply`

@@ -4,11 +4,14 @@
 # Regler des Modells zeigt die Seite unter «Alle Regler».
 #
 # Amtliche Reihen enden an ihrem Horizont (BFS 2055, BSV 2040). Der Parameter, der sie danach fortsetzt,
-# steht direkt dahinter, damit beide Regler nebeneinander erscheinen.
+# steht direkt dahinter, damit beide Regler nebeneinander erscheinen. Bei einer Entwicklung setzt der erste
+# Regler den Stützpunkt am Horizont, der zweite den Stützpunkt 2130; der Weg dahin ist gleitend (Entscheid
+# Q-2.12). Regler, die die Webseite nicht anbietet (`slider.site.offered: false`), stehen hier nicht.
 #
 # Reihenfolge: zuerst die Annahmen (Bevölkerung, Wirtschaft), zuletzt die Gruppe «Gesetz», anfangs zugeklappt. Ein
-# Regler auf einem Gesetzeswert ist eine Reform und gilt sofort ab dem ersten Jahr nach dem Basisjahr, ohne
-# Übergangsfrist; die Gruppe sagt das in ihrem Hinweis (`rechner.gruppe.gesetz.text`). Ein Test prüft die Reihenfolge.
+# Regler auf einem Gesetzeswert ist eine Reform mit Startjahr und Übergang; ohne Angabe gilt sie sofort ab dem
+# ersten Jahr nach dem Basisjahr (Entscheid Q-2.13). Die Gruppe sagt das in ihrem Hinweis
+# (`rechner.gruppe.gesetz.text`). Ein Test prüft die Reihenfolge.
 
 groups:
   - id: bevoelkerung
@@ -19,8 +22,6 @@ groups:
       - life_expectancy_at_birth_women_after_2055
       - life_expectancy_at_birth_men
       - life_expectancy_at_birth_men_after_2055
-      - life_expectancy_shift_women
-      - life_expectancy_shift_men
       - immigration
       - immigration_after_2055
       - emigration

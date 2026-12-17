@@ -88,6 +88,45 @@ Ergebnisse der Sätze, in Klammern das Szenario des BFS, von dem sie ausgehen:
 
 {{< generated longterm-sets.md >}}
 
+## Stützpunkte und Reformen {#sec-stuetzpunkte}
+
+Die Regler der Webseite ändern Zeitpfade ohne Sprung. Der Regler einer **Entwicklung** (Lebenserwartung,
+Geburtenziffer, Ein- und Auswanderung, Löhne, Preise, Rendite) setzt einen Stützpunkt: den Wert $L_k$ am amtlichen
+Horizont oder im Jahr 2130. Die eigene Linie ist der Pfad $S(t)$ plus eine Abweichung $D(t)$, die von 0 im Basisjahr
+$y_0$ durch die Abstände $d_k = L_k - S(y_k)$ geht; der erste Abschnitt beginnt sofort und kommt flach an, jeder
+spätere beginnt und endet flach ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](../entscheidungen/Q-2-parameter.md#q-2-12);
+Codestelle `src/ahv_model/developments.py`, Funktion `deviation`):
+
+$$
+D(t) = d_k + (d_{k+1} - d_k)\, g_k\!\left(\frac{t - y_k}{y_{k+1} - y_k}\right), \qquad
+g_0(x) = 1 - (1 - x)^2, \qquad g_{k \ge 1}(x) = 3x^2 - 2x^3
+$$ {#eq-stuetzpunkte}
+
+Ohne zweiten Stützpunkt bleibt die Abweichung bis 2130, innerhalb des Bereichs des Reglers nach dem Horizont. Bei der
+Lebenserwartung trifft die Sterblichkeit die neue Linie in jedem Jahr ([@eq-stuetzpunkte-lebenserwartung] im
+Kapitel [Demografie](a-demografie.qmd#sec-nach-2055)).
+
+Der Regler eines **Gesetzes** setzt eine Reform mit Wert $v$, Startjahr $t_0$ und Übergang $s$ pro Jahr; $r_0$ ist
+der Wert des Vorjahres ([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](../entscheidungen/Q-2-parameter.md#q-2-13);
+Funktion `reform_path`). Ohne $s$ gilt $v$ sofort, ab 2026 ist das der feste Wert:
+
+$$
+R(t) = r_0 + \operatorname{sign}(v - r_0)\, \min\bigl(|v - r_0|,\; s\,(t - t_0 + 1)\bigr), \qquad t \ge t_0
+$$ {#eq-reform-uebergang}
+
+Für die Webseite gibt das Modell zu jeder Entwicklung mit Stützpunkten das **Tempo** zwischen den Stützpunkten, die
+mittlere Änderung pro Jahr, und den **Trend der Vergangenheit** aus, die Steigung der Ausgleichsgeraden über die
+gemessenen Jahre der 30 Jahre bis zum Basisjahr ([Entscheid Q-2.14 (Tempo und Trend der
+Entwicklungen)](../entscheidungen/Q-2-parameter.md#q-2-14); Codestelle `src/ahv_model/web_export.py`, Funktionen
+`pace` und `past_trend`):
+
+$$
+b = \frac{\sum_t (t - \bar t)(x_t - \bar x)}{\sum_t (t - \bar t)^2}
+$$ {#eq-trend-vergangenheit}
+
+Jede Einstellung der Webseite lässt sich als Szenariodatei speichern; `uv run ahv run --scenario <Datei>` rechnet
+dieselben Zahlen nach.
+
 ## Annahmen nach dem amtlichen Horizont
 
 Nach dem Horizont des BSV (2040) und des BFS (2055) gelten eigene Annahmen, je ein Parameter der Art «Annahme» mit

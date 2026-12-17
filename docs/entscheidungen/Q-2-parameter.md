@@ -438,6 +438,10 @@ den Originaldateien baut, wo diese vorliegen. Für die Tabellen von Modul C zeig
 2. `Projekt OpenAHV`: eine Annahme, die die Menschen des Projekts selbst festgelegt haben.
 3. Ein amtlicher Wert trägt seine Quelle, kein `set_by`.
 4. Die Regel gilt auch für Abweichungen in Szenariodateien und für Tabellen, die nach ihrem Horizont weiter gelten.
+5. Ausnahme: Eine Szenariodatei mit den Einstellungen einer Person auf der Webseite (`website_settings: true`) nennt
+   kein `set_by`, denn ihre Werte hat weder die KI noch das Projekt festgelegt; eine solche Datei liegt nie im Repo
+   ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)). Gilt ab Version 1.1; vorher gab es
+   solche Dateien nicht.
 
 **Begründung:** OpenAHV ist mit der KI Claude gebaut. Wo es für eine Frage keine amtliche Zahl gibt, etwa für die
 Jahre nach den amtlichen Horizonten, für Verteilungen, die der Bund nicht veröffentlicht, oder für die Bauweise einer
@@ -485,42 +489,69 @@ Namen ([Entscheid G-1.4 (Vertrauliches und Personendaten)](G-1-offenheit-name-un
 
 **Frage:** Welche Parameter haben einen Regler, und wie weit reicht er?
 
-**Entscheid:** Jeder Parameter hat einen Regler ausser dem Recht des Basisjahres und den Wächtern der Rechnung, und
-jeder Bereich ist so begrenzt, dass ein Lauf mit einem Regler an dessen Rand ein mögliches Ergebnis gibt oder mit einer
-Meldung abbricht.
+**Entscheid:** Jeder Parameter hat einen Regler ausser dem Recht des Basisjahres und den Wächtern. Jeder Regler der
+Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist nur bei Szenariodateien zulässig.
 
 1. Ohne Regler sind das Referenzalter des Basisjahres und die Werte je Jahrgang der Übergangsbestimmungen von AHV 21;
    sie haben nur `value` und `scenarios: {}`, und keine Szenariodatei darf sie ändern.
 2. Ohne Regler sind auch die Wächter, Prüfgrössen ohne Annahme über die Zukunft, heute die Toleranz
    `life_expectancy_tolerance_after_steering`
    ([Entscheid A-3.8 (Wächter der Lebenserwartung nach 2075)](A-3-nach-dem-amtlichen-horizont.md#a-3-8)).
-3. Jeder Wert, jeder Punkt eines Zeitpfads und jeder Szenariowert liegt im Bereich, auch in Szenariodateien.
+3. Jeder Wert, jeder Punkt eines Zeitpfads und jeder Szenariowert liegt im Bereich des Reglers, auch in
+   Szenariodateien.
 4. Kalibrierungsfaktoren haben einen Wert für alle Jahre, nie einen Zeitpfad, und einen Regler von rund ±1 Prozent um
    den gemessenen Wert.
 5. Ein einzelner Wert auf einem Parameter mit Zeitpfad gilt ab dem Jahr nach dem Basisjahr
-   ([Entscheid C-1.3 (Basisjahr beobachtet, Regler ab 2026)](C-1-rentenalter-und-rentenbezug.md#c-1-3)).
-6. Zwei Ränder geben kein mögliches Ergebnis: Ohne Einwanderungen (`immigration` = 0) oder mit 250’000 Auswanderungen
-   pro Jahr (`emigration`) wird der Bestand einzelner Alter vor 2130 negativ, und der Lauf bricht mit einer Meldung ab,
-   die das Jahr nennt ([Entscheid A-1.5 (Wanderung brutto statt netto)](A-1-fortschreibung-der-bevoelkerung.md#a-1-5)).
+   ([Entscheid C-1.3 (Basisjahr beobachtet, Regler ab 2026)](C-1-rentenalter-und-rentenbezug.md#c-1-3)). Auf der
+   Webseite setzt der Regler einer Entwicklung stattdessen einen Stützpunkt
+   ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)) und der Regler eines Gesetzes eine
+   Reform mit Startjahr und Übergang
+   ([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)).
+6. Gibt ein Rand auf der Webseite kein mögliches Ergebnis, ist der Bereich dort enger, mit Begründung im Feld
+   `slider.site` des Parameters. Heute: Einwanderungen mindestens 75’000 pro Jahr (Stützpunkte 2055 und 2130),
+   Auswanderungen höchstens 175’000 (2055) und 225’000 (2130), Lebenserwartung 2055 mindestens 80,80 Jahre (Männer)
+   und 84,95 Jahre (Frauen), die Untergrenze nach
+   [Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-5).
+7. Regler, die nur Fachleute brauchen und die ein Stützpunkt ersetzt, bietet die Webseite nicht an
+   (`slider.site.offered: false`), heute die Verschiebungen der Lebenserwartung nach 2055
+   ([Entscheid A-3.4 (Verschiebung der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-4)).
+8. Das gilt für jeden Regler allein, für die beiden Stützpunkte jeder Entwicklung zusammen und für die Paare
+   Lebenserwartung × Referenzalter und Lebenserwartung × Einwanderung. «Mögliches Ergebnis» heisst: Der Lauf bricht
+   nicht ab, kein Bestand der Bevölkerung ist negativ, und die Lebenserwartung 2130 liegt im Bereich nach
+   Entscheid A-3.5.
+9. Nicht jede Kombination ist abgedeckt: Einwanderungen am unteren und Auswanderungen am oberen Rand zugleich leeren
+   die Bevölkerung einzelner Alter vor 2130, und der Lauf bricht ab. Dann gilt auf der Webseite
+   [Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11): Die letzte gültige Grafik
+   bleibt stehen.
+
+Gilt ab Version 1.1. Vorher setzte jeder Regler der Webseite einen festen Wert ab 2026, auch bei Entwicklungen, und an
+den Rändern der Wanderung und weit weg vom Pfad der Lebenserwartung brach der Lauf auf der Webseite mit einer Meldung
+ab.
 
 **Begründung:** Die Regler machen jede Annahme veränderbar, auf der Webseite wie in einer Szenariodatei. Das Recht des
 Basisjahres ist aber keine Annahme: Die Statistik des Basisjahres ist unter diesem Recht entstanden. Ein anderes
 Referenzalter für 2025 würde Grössen des Basisjahres ändern, die unter dem geltenden Recht beobachtet sind, etwa die
-Erwerbstätigen im Rentenalter. Darum sind diese
-Parameter fest; wer das Referenzalter ändern will, nutzt die Reformregler `reference_age_men` und
-`reference_age_women`, die ab 2026 wirken ([Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle Module)](C-1-rentenalter-und-rentenbezug.md#c-1-1)).
+Erwerbstätigen im Rentenalter. Darum sind diese Parameter fest; wer das Referenzalter ändern will, nutzt die
+Reformregler `reference_age_men` und `reference_age_women`, die frühestens ab 2026 wirken
+([Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle Module)](C-1-rentenalter-und-rentenbezug.md#c-1-1)).
 
-Ein Regler, an dessen Rand das Modell negative Renten oder einen leeren Bestand rechnet, führte Nutzerinnen und Nutzer
-in die Irre. Darum ist jeder Bereich so gewählt, dass ein Regler für sich an beiden Rändern ein mögliches Ergebnis gibt;
-wo Annahmen aus dem Ausland einen Bereich begründen, folgt er ihnen, etwa den 95-Prozent-Intervallen der UNO für die
-Lebenserwartung ([Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-5)).
-Wo ein Rand kein mögliches Ergebnis gibt, bricht der Lauf mit einer Meldung ab, statt ein unmögliches Ergebnis zu
-zeigen ([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11)). Bekannt sind zwei
-solche Ränder, beide bei der Wanderung (Teilregel 6): Über Jahrzehnte ohne Einwanderungen oder mit sehr vielen
-Auswanderungen wandern aus einzelnen Altern mehr Personen aus, als dort leben. Ebenso bricht der Wächter der
-Lebenserwartung den Lauf ab, wenn der Regler der amtlichen Lebenserwartung 2026 bis 2055 weit vom Pfad liegt, weil die
-Lebenserwartung dann 2056 auf den Pfad danach zurückspringt
-([Entscheid A-2.2 (Regler skalieren die Profile)](A-2-altersprofile-und-steuerung.md#a-2-2)).
+Auf der Webseite verschiebt jede Person die Regler, und eine Fehlermeldung voller Parameternamen hilft ihr nicht. Sie
+soll an jedem Regler sehen, wie sich die Grafik ändert. Darum gibt jeder Regler der Webseite in seinem ganzen Bereich
+ein mögliches Ergebnis. Ein Test rechnet jeden Regler bei 0, 25, 50, 75 und 100 Prozent seines Bereichs auf dem Weg der
+Webseite, dazu die Stützpunkte jeder Entwicklung an beiden Rändern in allen drei Szenarien und die Paare
+Lebenserwartung × Referenzalter und Lebenserwartung × Einwanderung. Wo Annahmen aus dem Ausland einen Bereich
+begründen, folgt er ihnen, etwa den 95-Prozent-Intervallen der UNO für die Lebenserwartung
+([Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-5)).
+
+Zwei Ränder geben auch mit Stützpunkten kein mögliches Ergebnis, beide bei der Wanderung: Über Jahrzehnte mit wenigen
+Einwanderungen oder sehr vielen Auswanderungen wandern aus einzelnen Altern mehr Personen aus, als dort leben
+([Entscheid A-1.5 (Wanderung brutto statt netto)](A-1-fortschreibung-der-bevoelkerung.md#a-1-5)). Die Webseite bietet
+diese Ränder für jeden Regler allein nicht an; die Grenzen sind gerundete Werte, bei denen der Test in allen drei
+Szenarien und mit beiden Stützpunkten noch ein mögliches Ergebnis findet. Ebenso liegt die Lebenserwartung 2055 auf der
+Webseite nicht unter der Untergrenze nach Entscheid A-3.5, der Untergrenze des 95-Prozent-Intervalls der UNO für
+2055: Tiefer läge schon der Stützpunkt ausserhalb dessen, was die UNO für möglich hält. In Szenariodateien bleibt der
+ganze Bereich offen; was dort nicht zusammenpasst, bricht mit einer Meldung ab
+([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11)).
 
 Ein Kalibrierungsfaktor misst im Basisjahr eine Differenz zwischen Statistik und Rechnung von unter einem Prozent und
 bleibt danach fest ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4)). Ein Zeitpfad
@@ -529,27 +560,35 @@ könnte. Ein Regler von rund ±1 Prozent zeigt, wie empfindlich die Ergebnisse a
 Stellschraube zu machen.
 
 **Quellen:** keine amtliche Quelle für die Regel; die festen Werte tragen ihre Gesetzesquelle, zum Beispiel
-`reference_age_base_year` mit `ahvg_2026` (Art. 21 AHVG). Die Bereiche nennen ihre Quellen beim Parameter.
+`reference_age_base_year` mit `ahvg_2026` (Art. 21 AHVG). Die Bereiche nennen ihre Quellen beim Parameter, die engeren
+Bereiche der Webseite ihre Begründung im Feld `slider.site`.
 
 **Verworfene Alternativen:**
 
 - Regler auch für das Recht des Basisjahres: Ein Regler änderte das beobachtete Basisjahr.
 - Bereiche ohne Grenzen: Extreme Werte gäben unmögliche Ergebnisse, ohne dass es jemand merkt.
+- Auch auf der Webseite abbrechen und die Meldung zeigen: Laien sähen statt einer Grafik Parameternamen.
+- Werte am Rand still festhalten: verdeckte, dass der Wert nicht gerechnet wurde.
+- Den Bereich auch für Szenariodateien verengen: nähme Fachleuten Rechnungen, die sie bewusst wählen.
 - Kalibrierungsfaktoren mit Zeitpfad: Der Faktor folgte einem Verlauf statt einer Messung im Basisjahr.
 
 **Wirkung:** keine auf die Kernzahlen des Basisfalls; die Regel begrenzt, welche Werte Regler und Szenariodateien
 setzen können.
 
-**Im Modell:** Feld `slider` (`min`, `max`, `step`); `Slider` und die Prüfungen in `Parameter._check_value_and_range`
-und `scenario_problems` (`src/ahv_model/parameters.py`); Parameter ohne Regler: `reference_age_base_year`,
-`reference_age_women_cohort_1960` bis `reference_age_women_cohort_1963`, `ahv21_last_cohort_old_reference_age`,
-`life_expectancy_tolerance_after_steering`; Kalibrierungsfaktoren `pension_calibration` und
-`contribution_calibration` (Regler 0,985 bis 1,005).
+**Im Modell:** Feld `slider` (`min`, `max`, `step`, `site`); `Slider`, `SiteRange` und die Prüfungen in
+`Parameter._check_value_and_range` und `scenario_problems` (`src/ahv_model/parameters.py`); `slider_problems` in
+`src/ahv_model/web_export.py`; Parameter ohne Regler: `reference_age_base_year`, `reference_age_women_cohort_1960` bis
+`reference_age_women_cohort_1963`, `ahv21_last_cohort_old_reference_age`, `life_expectancy_tolerance_after_steering`;
+Kalibrierungsfaktoren `pension_calibration` und `contribution_calibration` (Regler 0,985 bis 1,005).
 
 **Regler:** Dieser Entscheid legt die Regler fest; er hat selbst keinen.
 
-**Geprüft:** `tests/test_benefits_model.py` (`test_every_slider_end_gives_possible_results` rechnet jeden Regler an
-beiden Rändern und erwartet an den zwei Rändern der Wanderung den Abbruch;
+**Geprüft:** `tests/test_web_sliders.py` (`test_every_slider_of_the_website_gives_a_possible_result`,
+`test_support_points_of_every_development_at_both_ends`, `test_life_expectancy_together_with_the_main_sliders`,
+`test_settings_the_website_does_not_offer_are_refused`, `test_a_range_of_the_website_outside_the_slider_is_refused`);
+`tests/test_benefits_model.py`
+(`test_every_slider_end_gives_possible_results` rechnet jeden Regler an beiden Rändern seines ganzen Bereichs und
+erwartet an den zwei Rändern der Wanderung den Abbruch;
 `test_reference_ages_with_a_slider_do_not_describe_the_base_year`); `tests/test_reference_age.py`
 (`test_every_reference_age_parameter_is_a_slider_or_law_of_the_base_year`,
 `test_only_the_two_reform_sliders_have_a_slider`); `tests/test_parameters.py`
@@ -563,8 +602,8 @@ beiden Rändern und erwartet an den zwei Rändern der Wanderung den Abbruch;
 
 **Frage:** Was geschieht, wenn Parameter, Regler oder Szenariodateien nicht zusammenpassen?
 
-**Entscheid:** Eingaben, die nicht zusammenpassen, brechen den Lauf mit einer Meldung ab, die das Problem und, wo
-möglich, die betroffenen Parameter nennt, statt still ein falsches Ergebnis zu rechnen.
+**Entscheid:** Eingaben, die nicht zusammenpassen, brechen den Lauf mit einer Meldung ab, die das Problem und wo
+möglich die Parameter nennt, statt still falsch zu rechnen; auf der Webseite bleibt dann die letzte gültige Grafik.
 
 1. Beim Laden weist das Schema jede unstimmige Datei ab und nennt alle Probleme auf einmal.
 2. Im Lauf brechen Prüfungen ab, wenn eine Grösse keinen möglichen Wert hat. Beispiele: negative
@@ -576,13 +615,17 @@ möglich, die betroffenen Parameter nennt, statt still ein falsches Ergebnis zu 
    ([Entscheid C-6.4 (Reihe der Grenzgänger ab 1991)](C-6-renten-im-ausland.md#c-6-4)), oder ein Bestand, der negativ
    wird ([Entscheid A-1.5 (Wanderung brutto statt netto)](A-1-fortschreibung-der-bevoelkerung.md#a-1-5)).
 3. Buchhaltungsregeln (Fondsfortschreibung, Bevölkerungsbilanz) prüft jeder Lauf.
+4. Auf der Webseite bleiben bei einem Abbruch die letzte gültige Grafik und die letzten gültigen Werte der Regler
+   stehen; ein Satz in einfachen Worten sagt, dass die Einstellung kein mögliches Ergebnis gibt, und die Meldung des
+   Modells steht darunter, aufklappbar.
 
-**Begründung:** Ein einzelner Regler gibt an seinen Rändern ein mögliches Ergebnis, ausser an den zwei bekannten
-Rändern der Wanderung, an denen der Lauf abbricht
-([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)). Mehrere Regler zugleich können aber
-Kombinationen ergeben, die nicht zusammenpassen. Ein Beispiel: Nach dem letzten Jahr der Trends
-([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5)) wachsen die Renten im Ausland zusätzlich
-mit dem Anteil der Grenzgänger an den Erwerbstätigen, wie er eine bestimmte Zahl von Jahren früher war
+Gilt ab Version 1.1. Vorher zeigte die Webseite bei einem Abbruch statt der Grafik die Meldung des Modells.
+
+**Begründung:** Ein einzelner Regler der Webseite gibt in seinem Bereich ein mögliches Ergebnis
+([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)). Mehrere Regler zugleich und
+Szenariodateien können aber Kombinationen ergeben, die nicht zusammenpassen. Ein Beispiel: Nach dem letzten Jahr der
+Trends ([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5)) wachsen die Renten im Ausland
+zusätzlich mit dem Anteil der Grenzgänger an den Erwerbstätigen, wie er eine bestimmte Zahl von Jahren früher war
 ([Entscheid C-6.2 (Zuschlag für Grenzgänger ab 2041)](C-6-renten-im-ausland.md#c-6-2)). Diese Zahl von Jahren ist der
 Abstand zwischen Grenzarbeit und Rente
 ([Entscheid C-6.3 (Abstand zwischen Grenzarbeit und Rente)](C-6-renten-im-ausland.md#c-6-3)). Stellt man das letzte
@@ -590,11 +633,15 @@ Jahr der Trends früh und den Abstand gross ein, bräuchte die Rechnung Grenzgä
 beobachtete Reihe noch nicht beginnt; mit dem letzten Trendjahr 2025 und einem Abstand von 40 Jahren wäre das 1985,
 die Reihe beginnt 1991 ([Entscheid C-6.4 (Reihe der Grenzgänger ab 1991)](C-6-renten-im-ausland.md#c-6-4)). Ein Modell
 könnte in solchen Fällen den Wert an den Rand setzen oder den letzten bekannten Wert festhalten; das Ergebnis sähe
-gültig aus, wäre es aber nicht. Auf einer Webseite, auf der jede Person die Regler verschiebt, würde eine solche Zahl
-als Ergebnis gelesen. Ein Abbruch mit einer klaren Meldung, die die betroffenen Parameter nennt, ist ehrlicher: Wer die
-Werte gewählt hat, sieht, was nicht zusammenpasst, und kann sie ändern. Läuft die Bevölkerung leer, nennt die
-Meldung Jahr, Geschlecht und Alter des negativen Bestands und die Ein- und Auswanderungen des Jahres. Nur wo die
-Ursache keinem Parameter gehört, etwa bei einer verletzten Bevölkerungsbilanz, nennt sie das Problem und das Jahr.
+gültig aus, wäre es aber nicht. Ein Abbruch mit einer klaren Meldung, die die betroffenen Parameter nennt, ist
+ehrlicher: Wer die Werte gewählt hat, sieht, was nicht zusammenpasst, und kann sie ändern. Läuft die Bevölkerung leer,
+nennt die Meldung Jahr, Geschlecht und Alter des negativen Bestands und die Ein- und Auswanderungen des Jahres. Nur wo
+die Ursache keinem Parameter gehört, etwa bei einer verletzten Bevölkerungsbilanz, nennt sie das Problem und das Jahr.
+
+Auf der Webseite liest eine Person die Grafik, nicht die Meldung. Verschwände die Grafik bei einem Abbruch, sähe sie
+nichts mehr und wüsste nicht, welcher Regler zu weit ging. Darum bleiben die letzte gültige Grafik und die letzten
+gültigen Werte stehen: Der Regler springt zurück, und ein Satz sagt warum. Die Meldung des Modells mit den
+Parameternamen bleibt für Fachleute zugänglich, aufklappbar unter dem Satz.
 
 **Quellen:** keine amtliche Quelle; Grundlage ist Stufe 2 der Validierung (Kapitel «Validierung»: Buchhaltungsregeln
 in jedem Lauf).
@@ -604,6 +651,7 @@ in jedem Lauf).
 - Werte still auf den Rand setzen: verdeckt unstimmige Kombinationen.
 - Den letzten bekannten Wert einer Reihe festhalten: gäbe ein Ergebnis, das keiner Annahme entspricht.
 - Grenzen nur dokumentieren: Wer einen Regler bewegt, liest die Dokumentation nicht.
+- Auf der Webseite die Grafik leeren und die Meldung zeigen: Laien sähen Parameternamen statt eines Ergebnisses.
 
 **Wirkung:** keine auf die Kernzahlen des Basisfalls; betroffen sind nur unstimmige Kombinationen von Eingaben.
 
@@ -612,7 +660,8 @@ Prüfungen im Lauf: `_check_vat_points` (`src/ahv_model/finance/__init__.py`), `
 (`src/ahv_model/finance/fund.py`), `check_benefits` (`src/ahv_model/benefits/__init__.py`), `ageing_pairs`
 (`src/ahv_model/benefits/pension_level.py`), `commuter_supplement` (`src/ahv_model/benefits/other_benefits.py`),
 `check_no_negative_stock` und `check_population` (`src/ahv_model/demography/projection.py`), `check_after_steering`
-(`src/ahv_model/demography/mortality.py`).
+(`src/ahv_model/demography/mortality.py`); auf der Webseite `calculate` und `showProblem` in
+`web/static/js/rechner.js`.
 
 **Regler:** nein, Prüfregel.
 
@@ -623,6 +672,221 @@ Prüfungen im Lauf: `_check_vat_points` (`src/ahv_model/finance/__init__.py`), `
 (`test_every_slider_end_gives_possible_results`, `test_impossible_inputs_stop_with_a_message`);
 `tests/test_demography_formulas.py` (`test_projection_stops_in_the_first_year_with_a_negative_stock`);
 `tests/test_demography_model.py` (`test_migration_at_a_slider_end_that_empties_the_population_stops_with_a_message`,
-Einwanderung 0 und Auswanderung 250’000).
+Einwanderung 0 und Auswanderung 250’000). Das Verhalten der Webseite bei einem Abbruch ist nicht automatisch geprüft.
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="q-2-12"></a>
+
+## Q-2.12 Stützpunkte für Entwicklungen
+
+**Frage:** Wie verändert ein Regler der Webseite eine Entwicklung wie die Lebenserwartung, die Geburtenziffer oder die
+Wanderung, ohne dass der Pfad springt oder knickt?
+
+**Entscheid:** Der Regler einer Entwicklung setzt einen Stützpunkt: den Wert am amtlichen Horizont (2055 beim BFS,
+2040 beim BSV) oder im Jahr 2130. Die eigene Linie ist der amtliche Pfad plus eine Abweichung, die gleitend von 0 im
+Basisjahr zu den Stützpunkten geht.
+
+1. Eine Entwicklung ist ein amtlicher Parameter mit Horizont, den eine Annahme danach fortsetzt, zusammen mit dieser
+   Annahme. Der Regler des amtlichen Parameters setzt den Stützpunkt am Horizont, der Regler der Fortsetzung den
+   Stützpunkt im letzten Jahr der Rechnung.
+2. Die Abweichung $D(t)$ geht durch $d_k = L_k - S(y_k)$, den Abstand des Stützpunkts $L_k$ zum Pfad $S$ im Jahr
+   $y_k$: im ersten Abschnitt ab dem Basisjahr mit $g_0(x) = 1 - (1 - x)^2$, in jedem späteren mit
+   $g_k(x) = 3x^2 - 2x^3$ (@eq-stuetzpunkte im Kapitel «Unsicherheit»). Jeder Abschnitt kommt flach an seinem
+   Stützpunkt an: kein Sprung, kein Knick.
+3. Ohne zweiten Stützpunkt bleibt die Abweichung des ersten bis 2130, aber der Wert 2130 bleibt im Bereich des
+   Reglers der Fortsetzung. Ohne ersten Stützpunkt gilt der amtliche Pfad bis zum Horizont unverändert.
+4. In einer Szenariodatei heisst die Form `support: {Jahr: Wert}`. Ein einzelner Wert (`value`) gilt dort weiter fest
+   ab dem Jahr nach dem Basisjahr ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)), und
+   genaue Pfade (`path`) bleiben möglich.
+5. Jede Einstellung der Webseite lässt sich als Szenariodatei speichern und mit dem Code im Repo bitgleich
+   nachrechnen (`uv run ahv run --scenario <Datei>`). Die Datei trägt `website_settings: true`: Ihre Werte sind die
+   Einstellungen einer Person, keine Annahmen des Projekts, darum ohne `set_by`
+   ([Entscheid Q-2.9 (Herkunft und Markierung der Annahmen)](Q-2-parameter.md#q-2-9)), und keine solche Datei liegt
+   im Repo.
+
+Gilt ab Version 1.1. Vorher setzte jeder Regler einer Entwicklung einen festen Wert ab 2026 (bis zum Horizont oder ab
+dem Jahr danach).
+
+**Begründung:** Das BFS baut seine Varianten so: Sie unterscheiden sich durch andere Werte im Zieljahr 2055, und der
+Weg dahin ist gleitend. Bei der Lebenserwartung nennt es für jede Hypothese den Wert 2025 und 2055 und beschreibt eine
+Zunahme, die sich mit der Zeit verlangsamt (Quelle unten). Die Jahreswerte im Würfel zeigen die Form des Abstands: Die
+Lebenserwartung der Männer liegt im Szenario «hoch» 2025 um 0,72 Jahre über der Referenz, 2030 um 1,33, 2040 um 2,12
+und 2055 um 2,99 Jahre (Werte in `parameters/base.yaml`). Der Abstand wächst zuerst schnell und dann langsamer; im
+ersten Jahr legt er 6,6 Prozent des Wegs von 2025 bis 2055 zurück (2026: 0,87 Jahre). Die Form $g_0(x) = 1 - (1 - x)^2$
+macht dasselbe: im ersten Jahr 6,6 Prozent, flach am Ende. Ein fester Wert ab 2026 dagegen springt im ersten Jahr auf den ganzen Abstand und
+2056 auf den Pfad danach zurück; bei der Lebenserwartung schreiben die festen Rückgangsraten ab 2076 diesen Sprung als
+Trend fort ([Entscheid A-3.6 (Sterblichkeit nach 2075: feste Rückgangsraten)](A-3-nach-dem-amtlichen-horizont.md#a-3-6)).
+
+Nach dem Horizont gibt es keinen amtlichen Pfad mehr, nur die eigene Fortsetzung. Ein zweiter Stützpunkt 2130 setzt
+die lange Frist; dazwischen beginnt und endet die Abweichung flach ($g_k$), damit am Horizont kein Knick entsteht. Ohne
+zweiten Stützpunkt bleibt die Abweichung des Horizonts, so wie das Modell nach dem Horizont den Wert des Szenarios
+weiterführt ([Entscheid A-3.1 (Geburten, Wanderung und Geschlechterverhältnis nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-1)).
+Würde der Wert 2130 so den Bereich verlassen, den der Regler der Fortsetzung zulässt, endet die Linie am Rand dieses
+Bereichs.
+
+Die Szenariodatei der Webseite macht jede Einstellung prüfbar: Wer eine Grafik der Webseite zeigt, kann die Datei
+weitergeben, und jede Person rechnet mit dem Code im Repo dieselben Zahlen nach. Die Werte gehören der Person, die sie
+eingestellt hat; Entscheid Q-2.9 kennt dafür keinen der zwei Werte von `set_by`, und die Markierung
+`website_settings` sagt es ausdrücklich.
+
+**Quellen:**
+
+- `bfs_szenarien_2025_publikation` (BFS, Szenarien zur Bevölkerungsentwicklung der Schweiz und der Kantone
+  2025–2055), Fundstelle: Kapitel 2.2.2 «Erläuterungen zur Wahl der Hypothesen», S. 9 (PDF-Seite 11), und Tabelle
+  T 2 (Lebenserwartung je Hypothese 2025 und 2055).
+- `bfs_szenarien_2025_ziffern` (BFS, Würfel px-x-0104000000_103), Fundstelle: Lebenserwartung bei Geburt, Männer,
+  Referenzszenario A-00-2025 und «hohes» Szenario B-00-2025, Jahre 2025 bis 2055 (die Abstände oben).
+
+**Verworfene Alternativen:**
+
+- Fester Wert ab 2026 auf der Webseite: springt 2026 und am Horizont.
+- Lineare Rampe bis zum Stützpunkt: knickt am Stützpunkt, und bei der Lebenserwartung würde der Knick nach 2075 zum
+  Trend.
+- Abweichung im Verhältnis zum Zuwachs des amtlichen Pfads: behält die Form, endet aber am Horizont mit einer Steigung
+  und knickt dort, wenn die Abweichung danach bleibt.
+- $g_k(x) = 3x^2 - 2x^3$ schon ab dem Basisjahr: beginnt flach, während die Varianten des BFS sofort auseinandergehen.
+- Ein gemeinsamer Regler für beide Geschlechter: Das BFS setzt die Lebenserwartung je Geschlecht verschieden
+  (Referenz 2025 bis 2055: Männer +2,8 Jahre, Frauen +2,4 Jahre, Tabelle T 2); eine gemeinsame Regel müsste den
+  Abstand auf die Geschlechter aufteilen, ohne Quelle dafür.
+- `set_by: Projekt OpenAHV` in der gespeicherten Datei: Das Projekt hat die Werte nicht festgelegt.
+
+**Wirkung:** keine auf die Kernzahlen des Basisfalls; ohne Stützpunkt rechnet das Modell bitgleich wie vorher. Die
+Wirkung einer Einstellung zeigt die Webseite selbst.
+
+**Im Modell:** Feld `support` einer Abweichung (`Override`), `Scenario.website_settings`, `is_development`,
+`override_unchanged` und `_apply_supports` in `src/ahv_model/parameters.py`; `Supports`, `deviation`, `ease_out` und
+`smooth_step` in `src/ahv_model/developments.py`; `support_year`, `scenario_file` und `scenario_file_json` in
+`src/ahv_model/web_export.py`; Gleichung @eq-stuetzpunkte im Kapitel «Unsicherheit». Für die Lebenserwartung:
+[Entscheid A-3.9 (Lebenserwartung mit Stützpunkten)](A-3-nach-dem-amtlichen-horizont.md#a-3-9).
+
+**Regler:** ja; die Regler der Entwicklungen setzen Stützpunkte, mit den Bereichen ihrer Parameter und den engeren
+Bereichen der Webseite nach Entscheid Q-2.10.
+
+**Geprüft:** `tests/test_web_sliders.py` (`test_a_deviation_has_no_jump_and_no_kink`,
+`test_without_a_second_support_point_the_deviation_stays`, `test_the_support_point_2130_is_met`,
+`test_only_the_support_point_2130_leaves_the_path_up_to_2055`,
+`test_the_implied_value_2130_stays_inside_the_range_of_the_continuation`,
+`test_a_support_point_on_the_value_of_the_scenario_changes_nothing`,
+`test_support_points_of_every_development_at_both_ends`, `test_the_first_segment_follows_the_variants_of_the_bfs`,
+`test_settings_of_the_website_as_a_scenario_file_give_the_same_numbers`,
+`test_settings_of_the_website_name_no_set_by`, `test_a_scenario_file_with_a_form_that_does_not_fit_is_refused`,
+`test_check_refuses_settings_of_the_website_in_the_repository`).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="q-2-13"></a>
+
+## Q-2.13 Reformen mit Startjahr und Übergang
+
+**Frage:** Wie stellt man auf der Webseite und in einer Szenariodatei eine Reform eines Gesetzes ein, etwa ein höheres
+Referenzalter?
+
+**Entscheid:** Eine Reform hat einen Wert, ein Startjahr und einen Übergang: Ab dem Startjahr bewegt sich der Wert vom
+Wert des Vorjahres um höchstens einen festen Schritt pro Jahr zum neuen Wert, oder er gilt sofort.
+
+1. Formel: $R(t) = r_0 + \operatorname{sign}(v - r_0)\,\min(|v - r_0|,\, s\,(t - t_0 + 1))$ ab dem Startjahr $t_0$,
+   mit dem Wert des Vorjahres $r_0$, dem neuen Wert $v$ und dem Schritt $s$ pro Jahr (@eq-reform-uebergang im Kapitel
+   «Unsicherheit»); ohne $s$ gilt $v$ sofort.
+2. Das Startjahr liegt nach dem Basisjahr; der Schritt ist ein ganzes Vielfaches des Reglerschritts, beim
+   Referenzalter also 3, 6 oder 12 Monate pro Jahr.
+3. Eine Reform gibt es für Gesetze: amtliche Werte ohne Horizont, keine Entwicklung und kein Kalibrierungsfaktor. In
+   einer Szenariodatei heisst die Form `reform: {value: …, start: …, per_year: …}`.
+4. Der feste Wert ab dem Jahr nach dem Basisjahr ist der Sonderfall «sofort ab 2026»; die Webseite sendet dafür den
+   einzelnen Wert wie vorher.
+
+Gilt ab Version 1.1. Vorher setzte jeder Regler eines Gesetzes den Wert sofort ab 2026.
+
+**Begründung:** Gesetze ändern sich an einem Datum, oft mit einem Übergang. Die Reform AHV 21 hebt das Referenzalter
+der Frauen in Schritten von drei Monaten pro Jahrgang an (Übergangsbestimmungen, Quelle unten). Ein Regler, der den
+neuen Wert sofort ab 2026 setzt, zeigt die Wirkung eines Hebels, nicht die einer Reform, die frühestens einige Jahre
+nach einer Abstimmung gilt und schrittweise kommt. Mit Startjahr und Übergang lässt sich eine Reform so einstellen,
+wie sie vorgeschlagen wird, etwa «Referenzalter 67, ab 2030, +3 Monate pro Jahr»: 65 bis 2029, 65,25 im Jahr 2030 und
+67 ab 2037. Der Übergang bewegt sich auf den Schritten des Reglers, damit jeder Wert des Pfads einer ist, den der
+Regler auch einstellen kann. Das Referenzalter eines Jahres gilt für den Jahrgang, der in diesem Jahr das Referenzalter
+des geltenden Rechts erreicht ([Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle Module)](C-1-rentenalter-und-rentenbezug.md#c-1-1)).
+
+**Quellen:**
+
+- `ahvg_2026` (Bundesgesetz über die Alters- und Hinterlassenenversicherung), Fundstelle: Übergangsbestimmungen zur
+  Änderung vom 17. Dezember 2021 (AHV 21), Bst. a, S. 84 (Referenzalter der Frauen je Jahrgang).
+
+**Verworfene Alternativen:**
+
+- Nur ein fester Wert ab 2026: zeigt keine Reform, wie sie vorgeschlagen wird.
+- Übergang als Zahl von Jahren: ergäbe bei einem Referenzalter Werte zwischen den Schritten des Reglers.
+- Ein gemeinsames Startjahr für alle Reformen: Reformen einzelner Gesetze beginnen verschieden.
+- Reformen auch für Entwicklungen und Kalibrierungsfaktoren: Eine Entwicklung ändert sich gleitend
+  ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)), ein Kalibrierungsfaktor hat einen
+  Wert für alle Jahre ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)).
+
+**Wirkung:** keine auf die Kernzahlen des Basisfalls; die Wirkung einer Reform zeigt die Webseite.
+
+**Im Modell:** Feld `reform` einer Abweichung (`Override`, `Reform`) und die Prüfungen in `_form_problems`
+(`src/ahv_model/parameters.py`); `reform_path` in `src/ahv_model/developments.py`; `is_law` und `slider_problems` in
+`src/ahv_model/web_export.py`; Gleichung @eq-reform-uebergang im Kapitel «Unsicherheit».
+
+**Regler:** ja; Startjahr und Übergang bei den Reglern der Gesetze auf der Webseite.
+
+**Geprüft:** `tests/test_web_sliders.py` (`test_the_reference_age_rises_by_three_months_per_year`,
+`test_a_reform_at_once_from_the_first_year_equals_the_plain_value`,
+`test_every_reform_with_a_transition_gives_a_possible_result`,
+`test_settings_the_website_does_not_offer_are_refused`,
+`test_a_scenario_file_with_a_form_that_does_not_fit_is_refused`).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="q-2-14"></a>
+
+## Q-2.14 Tempo und Trend der Entwicklungen
+
+**Frage:** Wie schnell ändert sich eine Entwicklung zwischen ihren Stützpunkten, und wie schnell hat sie sich in der
+Vergangenheit geändert?
+
+**Entscheid:** Das Tempo ist die mittlere Änderung pro Jahr zwischen zwei Stützpunkten, der Trend der Vergangenheit die
+Steigung der Ausgleichsgeraden 1996 bis 2025; beides rechnet das Modell und gibt es mit der gemessenen Reihe aus.
+
+1. Tempo: $(x_{y_1} - x_{y_0}) / (y_1 - y_0)$ zwischen Basisjahr, Horizont und 2130, aus der Jahrestabelle des Laufs
+   (bei der Lebenserwartung die gerechnete).
+2. Trend: $b = \sum_t (t - \bar t)(x_t - \bar x) / \sum_t (t - \bar t)^2$ über alle gemessenen Jahre im Fenster
+   (@eq-trend-vergangenheit im Kapitel «Unsicherheit»).
+3. Die gemessenen Reihen 1981 bis 2025 kommen mit Quelle und Zelle aus den Originaldateien des BFS im Repo:
+   Lebenserwartung bei Geburt, Geburtenziffer, Ein- und Auswanderungen.
+
+**Begründung:** Wer einen Stützpunkt setzt, soll sehen, was er bedeutet: Wie schnell müsste die Lebenserwartung
+steigen, und wie schnell ist sie gestiegen? Die Webseite rechnet nichts selbst
+([Entscheid G-4.6 (Jede Zahl aus einem Lauf)](G-4-pruefung-und-freigabe.md#g-4-6)); darum kommen Tempo und Trend aus
+dem Modell. Der Trend ist eine Ausgleichsgerade über alle Jahre des Fensters, nicht der Unterschied zwischen zwei
+Randjahren: Ein einzelnes Jahr wie 2015 (Grippewelle) oder 2020 (Pandemie) verschöbe sonst den Trend stark, wenn es am
+Rand liegt. Das Fenster ist so lang wie der Weg vom Basisjahr zum Stützpunkt 2055, 30 Jahre; so vergleicht die
+Webseite gleich lange Strecken der Vergangenheit und der Zukunft. Die Lebenserwartung meldet das BFS bis 2014 nur
+für einzelne Jahre (2000, 2005, 2010); die Ausgleichsgerade nimmt die gemessenen Jahre, wie sie sind.
+
+**Quellen:**
+
+- `bfs_lebenserwartung` (BFS, Lebenserwartung 1981–2025), Fundstelle: Spalten B und C «Bei der Geburt», Zeilen 5
+  bis 23.
+- `bfs_geburten_geburtenziffer` (BFS, Lebendgeburten nach Alter der Mutter und zusammengefasste Geburtenziffer),
+  Fundstelle: Zeile 25 der Blätter «2020-2025», «2002-2020», «1990-2001» und «1960-1989».
+- `bfs_wanderung_staatsangehoerigkeit` (BFS, Internationale Wanderung der ständigen Wohnbevölkerung), Fundstelle:
+  Spalten B (Einwanderung, Total) und E (Auswanderung, Total), Zeilen 4 bis 48.
+
+**Verworfene Alternativen:**
+
+- Trend als Unterschied zwischen erstem und letztem Jahr: hängt an zwei einzelnen Jahren.
+- Ein kürzeres Fenster, etwa zehn Jahre: Die Jahre 2015 und 2020 wögen schwer.
+- Das ganze Fenster ab 1981: mischt Jahrzehnte mit anderem Tempo in den Trend der Gegenwart.
+- Tempo und Trend im Browser rechnen: Die Seite würde selbst rechnen, und die Zahlen wären nicht im Repo geprüft.
+
+**Wirkung:** keine auf die Kernzahlen; Tempo und Trend sind Ausgaben für die Webseite.
+
+**Im Modell:** `past_trend`, `pace`, `cards`, `card_runs`, `CARDS` und `TREND_YEARS` in `src/ahv_model/web_export.py`;
+gemessene Reihen in `validation/reference/bfs_annahmen_1981_2025.csv`, geschrieben von
+`scripts/reference_bfs_annahmen.py`.
+
+**Regler:** nein; Tempo und Trend folgen aus den Stützpunkten und den Messungen.
+
+**Geprüft:** `tests/test_web_sliders.py` (`test_the_trend_of_the_past_is_a_line_through_every_year`,
+`test_every_card_has_its_past_with_source_and_its_trend`); `uv run ahv check` prüft die Referenzdatei.
 
 **Festgelegt von:** der KI (Claude).

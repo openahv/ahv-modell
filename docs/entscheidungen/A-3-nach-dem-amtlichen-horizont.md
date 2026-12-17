@@ -2,7 +2,8 @@
 
 Teil von [A Demografie](README.md#a-demografie). Begriffe: [Begriffe und Abkürzungen](README.md#begriffe). Das BFS erläutert seine Szenarien bis 2055; das Modell rechnet bis
 2130. Diese Entscheide legen fest, was für Geburten, Wanderung, Profile und Sterblichkeit nach 2055 gilt, wie sich die
-Lebenserwartung nach 2055 verschieben lässt, in welchem Bereich, und wie ein Wächter unsinnige Läufe abbricht. Den
+Lebenserwartung nach 2055 verschieben lässt, in welchem Bereich, wie ein Wächter unsinnige Läufe abbricht und wie
+Stützpunkte die Lebenserwartung bis 2130 einstellen. Den
 Grundsatz für alle Annahmen nach den amtlichen Horizonten nennt
 [Entscheid L-1.5 (Annahmen nach den amtlichen Horizonten)](L-1-szenarien-und-rechtsstand.md#l-1-5).
 
@@ -237,8 +238,12 @@ wirkt sie nicht (Kapitel «Unklarheiten und Streitpunkte», Tabelle «Wirkung de
 @eq-verschiebung-lebenserwartung im Kapitel «Demografie»; Funktionen `shift_weight` und `factor_by_age` in
 `src/ahv_model/demography/mortality.py`.
 
-**Regler:** ja, `life_expectancy_shift_men` und `life_expectancy_shift_women`; Bereich und Herkunft in
-[Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-5).
+**Regler:** ja, `life_expectancy_shift_men` und `life_expectancy_shift_women`, für Szenariodateien; Bereich und
+Herkunft in [Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-5). Auf
+der Webseite stellen die Stützpunkte 2055 und 2130 den ganzen Pfad ein
+([Entscheid A-3.9 (Lebenserwartung mit Stützpunkten)](A-3-nach-dem-amtlichen-horizont.md#a-3-9)); die Verschiebung
+bietet sie nicht an, weil eine grosse positive Verschiebung im Szenario «hoch» am Wächter abbricht. Gilt ab Version
+1.1; vorher war die Verschiebung auch ein Regler der Webseite.
 
 **Geprüft:** `tests/test_rules_across_modules.py`, Tests
 `test_a_shift_moves_the_life_expectancy_by_the_same_years_after_2075` (2 Jahre Verschiebung: 2075 genau 2 Jahre
@@ -491,8 +496,10 @@ Die Grenzen des Wächters stehen offen:
 - Im Szenario «hoch» bricht eine grosse positive Verschiebung ab, weil die Untergrenze der Sterblichkeit der Ältesten
   ([Entscheid A-3.7 (Sterblichkeit der Hochaltrigen)](A-3-nach-dem-amtlichen-horizont.md#a-3-7)) den Zuwachs bremst,
   auch ohne Sprung.
-- Der Regler der amtlichen Lebenserwartung 2026 bis 2055 verträgt nur Werte nahe beim Pfad; sonst springt die
-  Lebenserwartung 2056, und der Wächter bricht ab.
+- Ein fester Wert der amtlichen Lebenserwartung 2026 bis 2055 in einer Szenariodatei verträgt nur Werte nahe beim
+  Pfad; sonst springt die Lebenserwartung 2056, und der Wächter bricht ab. Die Webseite setzt darum Stützpunkte
+  ([Entscheid A-3.9 (Lebenserwartung mit Stützpunkten)](A-3-nach-dem-amtlichen-horizont.md#a-3-9)). Gilt ab Version
+  1.1; vorher galt diese Grenze auch für den Regler der Webseite.
 - Ist der Rückgang 0, wirkt die Verschiebung nach 2055 nicht.
 
 Ein Wächter, der nicht vom Rückgang abhängt, ist offen, nicht gebaut. Die Grenzen stehen auch im Kapitel
@@ -519,5 +526,75 @@ Meldung.
 **Geprüft:** `tests/test_rules_across_modules.py`, Tests `test_the_guard_stops_a_path_that_jumps_in_2056`
 (ein Pfad von 84 Jahren ab 2056 bricht ab) und `test_the_official_scenarios_stay_inside_the_guard` (Basis, «tief»
 und «hoch» laufen durch).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="a-3-9"></a>
+
+## A-3.9 Lebenserwartung mit Stützpunkten
+
+**Frage:** Wie erreicht die Sterblichkeit eine Lebenserwartung, die eine Person mit Stützpunkten 2055 und 2130
+einstellt, auch nach 2075, wenn der Pfad die Sterblichkeit nicht mehr steuert?
+
+**Entscheid:** Die Sterblichkeit des Szenarios bekommt in jedem Jahr einen Faktor $\delta_s(t)$ dazu, in jedem Alter
+derselbe, so dass die Lebenserwartung bei Geburt genau der Lebenserwartung des Szenarios plus der Abweichung der
+Stützpunkte entspricht.
+
+1. $\xi_s(a, t) = \xi^{\text{ref}}_s(a, t) + \delta_s(t)$ mit
+   $e\bigl(q(\xi_s(\cdot, t))\bigr) = e^{\text{ref}}_s(t) + D_s(t)$ in jedem Jahr bis 2130
+   (@eq-stuetzpunkte-lebenserwartung im Kapitel «Demografie»).
+2. $e^{\text{ref}}_s(t)$ ist die Lebenserwartung, die die Sterblichkeit des Szenarios gibt, auch nach 2075 mit den
+   festen Rückgangsraten; die Abweichung $D_s(t)$ misst die Stützpunkte an ihr
+   ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)).
+3. Die festen Rückgangsraten ab 2076 und der Wächter bleiben die des Szenarios; ein Geschlecht ohne Stützpunkt behält
+   seine Sterblichkeit.
+
+**Begründung:** Bis 2075 steuert der Pfad der Lebenserwartung die Sterblichkeit
+([Entscheid A-2.3 (Lebenserwartung bei Geburt steuert die Sterblichkeit)](A-2-altersprofile-und-steuerung.md#a-2-3)),
+danach sinkt sie mit festen Raten
+([Entscheid A-3.6 (Sterblichkeit nach 2075: feste Rückgangsraten)](A-3-nach-dem-amtlichen-horizont.md#a-3-6)). Ein
+Stützpunkt 2130 liegt in den Jahren ohne Steuerung, und ein Stützpunkt 2055 wirkt dorthin weiter. Würde die
+Abweichung nur in den Pfad geschrieben, bestimmte nach 2075 allein der Rückgang 2055 bis 2075 die Lebenserwartung: Ein
+Stützpunkt 2130 würde verfehlt, und eine Abweichung, die 2055 bis 2075 wächst, liefe als Trend weiter. Der Faktor
+$\delta_s(t)$ trifft die gewünschte Lebenserwartung dagegen in jedem Jahr genau. Er verschiebt die Sterblichkeit in
+jedem Alter gleich, wie der Faktor $\xi$ bis 2075 selbst; bis 2075 ist $\xi^{\text{ref}} + \delta$ darum der Faktor,
+der den Pfad plus Abweichung trifft. Die festen Raten des Szenarios bleiben, so wie die Verschiebung nach 2055 die
+Raten des unverschobenen Pfads behält
+([Entscheid A-3.4 (Verschiebung der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-4)).
+
+Die Abweichung misst die Stützpunkte an der Lebenserwartung, die das Modell für das Szenario rechnet, nicht am Pfad
+nach 2075, der dort nur Prüfgrösse ist. So endet die gerechnete Linie genau auf dem eingestellten Wert 2130. Der Wächter
+prüft weiter den Pfad des Szenarios; die Abweichung selbst trifft ihr Ziel durch die Rechnung und braucht keinen. Kann
+die Untergrenze der Sterblichkeit der Ältesten
+([Entscheid A-3.7 (Sterblichkeit der Hochaltrigen)](A-3-nach-dem-amtlichen-horizont.md#a-3-7)) eine so lange
+Lebensdauer nicht zulassen, bricht der Lauf mit einer Meldung ab. In den Bereichen nach
+[Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-5) tritt das in
+keinem der drei Szenarien ein (Test unten).
+
+**Quellen:** keine amtliche Quelle für die Mechanik; Grundlage sind die Rechnung oben und die Entscheide A-2.3 und
+A-3.6. Die Form der Abweichung belegt Entscheid Q-2.12.
+
+**Verworfene Alternativen:**
+
+- Die Abweichung nur in den Pfad schreiben: verfehlt den Stützpunkt 2130 und macht aus einer wachsenden Abweichung nach
+  2075 einen Trend.
+- Den Pfad bis 2130 steuern, wenn ein Stützpunkt gesetzt ist: verliesse die festen Raten je Alter und damit die
+  Annahme zur Sterblichkeit der Hochaltrigen.
+- Die Abweichung mit dem Gewicht der festen Raten je Alter verteilen: änderte die Sterblichkeit der Ältesten 2076 in
+  einem Sprung.
+- Die Stützpunkte am Pfad nach 2075 messen: Die gerechnete Linie endete neben dem eingestellten Wert.
+
+**Wirkung:** keine auf die Kernzahlen des Basisfalls; ohne Stützpunkt rechnet das Modell bitgleich wie vorher.
+
+**Im Modell:** `with_supports` in `src/ahv_model/demography/inputs.py`; `deviation` in
+`src/ahv_model/developments.py`; Gleichung @eq-stuetzpunkte-lebenserwartung im Kapitel «Demografie».
+
+**Regler:** ja, die Stützpunkte `life_expectancy_at_birth_men` und `life_expectancy_at_birth_women` (2055; auf der
+Webseite 80,80 bis 95 und 84,95 bis 95 Jahre) und `life_expectancy_at_birth_men_after_2055` und
+`life_expectancy_at_birth_women_after_2055` (2130; 80,80 bis 99,75 und 84,95 bis 101,95 Jahre).
+
+**Geprüft:** `tests/test_web_sliders.py` (`test_support_points_of_every_development_at_both_ends` für Basis, «tief» und
+«hoch», `test_without_a_second_support_point_the_deviation_stays`, `test_the_support_point_2130_is_met`,
+`test_life_expectancy_together_with_the_main_sliders`).
 
 **Festgelegt von:** der KI (Claude).

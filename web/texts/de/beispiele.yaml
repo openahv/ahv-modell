@@ -23,11 +23,14 @@ examples:
   ohne_13_altersrente:
     title: Was kostet die 13. Altersrente?
     text: Die Rechnung ohne 13. Altersrente, zum Vergleich mit der geltenden Ordnung.
-  weniger_geburten:
-    title: Was, wenn weniger Kinder geboren werden?
+  laenger_leben:
+    title: Was, wenn wir länger leben?
     text: >-
-      {wert:total_fertility_rate} Kinder je Frau statt {basis:total_fertility_rate} im Referenzszenario des BFS.
+      Die Lebenserwartung bei Geburt steigt gleitend bis 2055 auf {wert:life_expectancy_at_birth_men} Jahre bei den
+      Männern und {wert:life_expectancy_at_birth_women} bei den Frauen, wie im Szenario «hoch» des BFS, statt
+      {basis:life_expectancy_at_birth_men} und {basis:life_expectancy_at_birth_women} im Referenzszenario.
   weniger_zuwanderung:
     title: Was, wenn weniger Menschen zuwandern?
     text: >-
-      {wert:immigration} Einwanderungen pro Jahr statt {basis:immigration} im Referenzszenario des BFS.
+      Die Einwanderungen sinken gleitend auf {wert:immigration} pro Jahr im Jahr 2055 und bleiben dort, statt
+      {basis:immigration} im Referenzszenario des BFS.

@@ -246,11 +246,11 @@ def test_slider_ranges_are_those_of_the_parameters(
             assert entry["slider"] is None
             continue
         with_slider += 1
-        assert entry["slider"] == {
-            "min": float(parameter.slider.min),
-            "max": float(parameter.slider.max),
-            "step": float(parameter.slider.step),
-        }
+        low, high = parameter.slider.site_range
+        assert (entry["slider"]["min"], entry["slider"]["max"]) == (low, high)
+        assert entry["slider"]["step"] == float(parameter.slider.step)
+        assert entry["slider"]["offered"] == parameter.slider.offered_on_site
+        assert entry["slider"]["support_year"] == web_export.support_year(parameter, parameter_set)
     assert with_slider > 100
     assert exported["parameters"]["reference_age_base_year"]["slider"] is None
 
@@ -291,13 +291,15 @@ def test_without_a_slider_value_the_result_is_the_official_scenario(
         for column, values in result["yearly"].items():
             assert same(values, own_runs[scenario][column]), f"{scenario}: {column}"
         assert result["landmarks"] == landmarks(own_runs[scenario])
-        assert result["notes"] == []
+        assert set(result["cards"]) == set(web_export.CARDS)
 
 
 def test_sliders_give_the_numbers_of_the_scenario_files_that_set_single_values(
     exported: dict[str, Any], own_runs: dict[str, pd.DataFrame]
 ) -> None:
-    """A scenario file whose deviations are single values is a set of slider positions."""
+    """A scenario file whose deviations are single values is a set of slider positions, unless a
+    deviation is on a development: there the slider of the website sets a support point
+    (Entscheid Q-2.12 (Stützpunkte für Entwicklungen))."""
     checked = []
     for name, entry in exported["runs"].items():
         if name in OFFICIAL:
@@ -305,12 +307,14 @@ def test_sliders_give_the_numbers_of_the_scenario_files_that_set_single_values(
         overrides = entry["overrides"]
         if any(override["value"] is None for override in overrides.values()):
             continue
+        if any(exported["parameters"][key]["slider"]["support_year"] for key in overrides):
+            continue
         values = {parameter_id: override["value"] for parameter_id, override in overrides.items()}
         result = calculate(entry["based_on"], values)
         for column, numbers in result["yearly"].items():
             assert same(numbers, own_runs[name][column]), f"{name}: {column}"
         checked.append(name)
-    assert "alternative_rendite_plus_1" in checked
+    assert "alternative_mwst_real_fest" in checked
     assert len(checked) >= 5
 
 
@@ -322,31 +326,15 @@ def test_a_slider_on_a_time_path_leaves_the_base_year(own_runs: dict[str, pd.Dat
     assert contributions[2026] > base[2026]
 
 
-def test_a_slider_on_an_official_path_notes_the_unchanged_continuation() -> None:
-    result = calculate("base", {"total_fertility_rate": 1.28})
-    assert result["notes"] == [
-        {
-            "code": "continuation_unchanged",
-            "parameter": "total_fertility_rate",
-            "horizon": 2055,
-            "continuation": "total_fertility_rate_after_2055",
-        }
-    ]
-    both = calculate(
-        "base", {"total_fertility_rate": 1.28, "total_fertility_rate_after_2055": 1.28}
-    )
-    assert both["notes"] == []
-
-
 @pytest.mark.parametrize(
     ("based_on", "values", "code"),
     [
         ("base", {"no_such_parameter": 1.0}, "unknown_parameter"),
         ("base", {"reference_age_base_year": 66.0}, "no_slider"),
-        ("base", {"total_fertility_rate": 3.0}, "outside_range"),
-        ("base", {"total_fertility_rate": float("nan")}, "not_a_number"),
-        ("base", {"total_fertility_rate": "1.5"}, "not_a_number"),
-        ("base", {"total_fertility_rate": True}, "not_a_number"),
+        ("base", {"total_fertility_rate": {"support": 3.0}}, "outside_range"),
+        ("base", {"total_fertility_rate": {"support": float("nan")}}, "not_a_number"),
+        ("base", {"total_fertility_rate": {"support": "1.5"}}, "not_a_number"),
+        ("base", {"total_fertility_rate": {"support": True}}, "not_a_number"),
         ("medium", {}, "unknown_scenario"),
     ],
 )
@@ -360,7 +348,9 @@ def test_slider_values_the_model_does_not_accept_are_rejected(
 
 def test_every_problem_of_the_slider_values_is_listed_at_once() -> None:
     with pytest.raises(SliderError) as error:
-        calculate("base", {"total_fertility_rate": 0.1, "reference_age_base_year": 60.0})
+        calculate(
+            "base", {"total_fertility_rate": {"support": 0.1}, "reference_age_base_year": 60.0}
+        )
     assert sorted(problem["code"] for problem in error.value.problems) == [
         "no_slider",
         "outside_range",
@@ -373,11 +363,12 @@ def test_the_ends_of_a_slider_are_inside_its_range(parameter_set: ParameterSet) 
     slider = parameter_set["fund_real_return_after_2040"].slider
     assert slider is not None
     for end in (slider.min, slider.max):
-        assert calculate("base", {"fund_real_return_after_2040": end})["yearly"]["fund"]
+        setting = {"support": end}
+        assert calculate("base", {"fund_real_return_after_2040": setting})["yearly"]["fund"]
 
 
 def test_calculate_json_answers_like_calculate() -> None:
-    values = {"fund_real_return_after_2040": 0.03}
+    values = {"fund_real_return_after_2040": {"support": 0.03}}
     answer = json.loads(calculate_json(json.dumps({"based_on": "base", "values": values})))
     assert answer["ok"] is True
     assert answer["result"] == json.loads(to_json(calculate("base", values)))
@@ -386,7 +377,7 @@ def test_calculate_json_answers_like_calculate() -> None:
 @pytest.mark.parametrize(
     "request_text",
     [
-        '{"based_on": "base", "values": {"total_fertility_rate": 9}}',
+        '{"based_on": "base", "values": {"total_fertility_rate": {"support": 9}}}',
         "[1, 2]",
         '{"values": 3}',
         "not json",
@@ -458,7 +449,8 @@ def test_sliders_without_effect_change_no_number_and_the_others_are_not_listed(
     for parameter_id in without_effect[:3]:
         slider = exported["parameters"][parameter_id]["slider"]
         for value in (slider["min"], slider["max"]):
-            assert calculate("base", {parameter_id: value})["yearly"] == unchanged, parameter_id
+            setting = web_export.site_settings({parameter_id: value})
+            assert calculate("base", setting)["yearly"] == unchanged, parameter_id
     assert calculate("base", {"reference_age_men": 66.0})["yearly"] != unchanged
 
 

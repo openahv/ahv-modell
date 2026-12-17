@@ -39,6 +39,10 @@ jobs:
         run: uv run pyright
       - name: Parameter und Quellen prüfen, jeden Parametersatz rechnen
         run: uv run ahv check
+      # Die Tests der Webseite bauen auch die Seiten «Methode»; die brauchen die Zahlen und Tabellen,
+      # die «ahv build-docs» schreibt (ohne diesen Schritt fehlen sie, und die Tests prüfen sie nicht).
+      - name: Zahlen und Tabellen des Methodenberichts erzeugen (ahv build-docs)
+        run: uv run ahv build-docs
       - name: Tests (pytest)
         run: uv run pytest
 

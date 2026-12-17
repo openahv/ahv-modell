@@ -600,7 +600,7 @@ def test_every_value_of_an_example_is_a_slider_the_model_accepts(
         for example in listed
         if (
             found := web_export.slider_problems(
-                parameter_set, example["based_on"], example["values"]
+                parameter_set, example["based_on"], web_export.site_settings(example["values"])
             )
         )
     }
@@ -645,7 +645,7 @@ def test_the_numbers_on_a_card_are_those_the_model_computes(
 
     problems = []
     for example in listed:
-        run = web_export.calculate(example["based_on"], example["values"])
+        run = web_export.calculate(example["based_on"], web_export.site_settings(example["values"]))
         official = laeufe["runs"][example["based_on"]]
         value = ratio(run["yearly"]["fund_ratio"][place])
         basis = ratio(official["yearly"]["fund_ratio"][place])

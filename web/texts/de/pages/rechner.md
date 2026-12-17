@@ -30,7 +30,7 @@ Ein Klick stellt die Regler des Beispiels; danach lässt sich jeder Wert weiter 
 
 - Er rechnet keine persönliche Rente. Das Modell arbeitet mit Durchschnittsrenten je Jahrgang und Geschlecht ([[d C-3.2]]).
 - Er kennt keine Rückwirkungen: Höhere Beiträge oder ein höheres Referenzalter ändern im Modell weder die Löhne noch die Zuwanderung ([[d L-1.4]]).
-- Die Regler unter «Gesetz» wirken ab [[j first_projection_year]], ohne Übergangsfrist. Ausgearbeitete Reformen mit Übergang sind im Modell noch nicht enthalten.
+- Die Regler unter «Gesetz» wirken ab einem Startjahr, sofort oder mit Übergang; ohne Angabe sofort ab [[j first_projection_year]]. Die Regler der Bevölkerung und der Wirtschaft setzen Stützpunkte, der Weg dahin ist gleitend. Rückwirkungen einer Reform auf andere Grössen rechnet das Modell nicht.
 - Je weiter ein Regler von den Szenarien des BFS wegführt, desto weniger ist das Ergebnis geprüft ([[d A-1.2]]).
 
 ## Technik in zwei Sätzen

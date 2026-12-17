@@ -71,6 +71,7 @@ from pydantic import (
     model_validator,
 )
 
+from ahv_model.developments import Supports, deviation, reform_path
 from ahv_model.numerics import ROUNDING_TOLERANCE
 from ahv_model.sources import ID_PATTERN, SourceKind, SourceRegistry
 from ahv_model.yaml_io import YamlError, read_yaml
@@ -174,6 +175,34 @@ class ParameterError(ValueError):
     """
 
 
+class SiteRange(BaseModel):
+    """How the website offers a slider, if not over its whole range.
+
+    A slider of the website gives a possible result over its whole range, alone and together with
+    the main other sliders; where an end of the range does not, the website offers a narrower
+    range or, for a slider that only experts need, none (Entscheid Q-2.10 (Regler und
+    Reglerbereiche)). Scenario files keep the whole range.
+
+    Attributes
+    ----------
+    offered : bool
+        Whether the website shows the slider at all.
+    min : float | None
+        Smallest value on the website, in the unit of the parameter; ``None``: that of the slider.
+    max : float | None
+        Largest value on the website, in the unit of the parameter; ``None``: that of the slider.
+    reason : str
+        Why the website offers less than the whole range.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    offered: bool = Field(default=True, description="Zeigt die Webseite den Regler?")
+    min: Number | None = Field(default=None, description="Kleinster Wert auf der Webseite.")
+    max: Number | None = Field(default=None, description="Grösster Wert auf der Webseite.")
+    reason: str = Field(min_length=1, description="Warum die Webseite weniger anbietet.")
+
+
 class Slider(BaseModel):
     """Range of the slider on the website. Every value of the parameter must lie inside.
 
@@ -188,6 +217,8 @@ class Slider(BaseModel):
         Largest value of the slider, in the unit of the parameter; greater than ``min``.
     step : float
         Step of the slider, in the unit of the parameter; positive and at most ``max - min``.
+    site : SiteRange | None
+        A narrower range on the website, or none at all; ``None``: the whole range.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -195,6 +226,10 @@ class Slider(BaseModel):
     min: Number = Field(description="Kleinster Wert des Reglers.")
     max: Number = Field(description="Grösster Wert des Reglers.")
     step: Number = Field(gt=0, description="Schrittweite des Reglers.")
+    site: SiteRange | None = Field(
+        default=None,
+        description="Engerer Bereich auf der Webseite oder kein Regler dort (Entscheid Q-2.10).",
+    )
 
     @model_validator(mode="after")
     def _check_order(self) -> Self:
@@ -202,7 +237,24 @@ class Slider(BaseModel):
             raise ValueError(f"Regler: min ({self.min}) muss kleiner als max ({self.max}) sein")
         if self.step > self.max - self.min:
             raise ValueError("Regler: Schritt ist grösser als der ganze Bereich")
+        low, high = self.site_range
+        if not self.min <= low < high <= self.max:
+            raise ValueError("Regler: Bereich der Webseite liegt nicht im Bereich des Reglers")
         return self
+
+    @property
+    def offered_on_site(self) -> bool:
+        """Whether the website shows this slider."""
+        return self.site is None or self.site.offered
+
+    @property
+    def site_range(self) -> tuple[float, float]:
+        """Smallest and largest value on the website, in the unit of the parameter."""
+        if self.site is None:
+            return float(self.min), float(self.max)
+        low = self.min if self.site.min is None else self.site.min
+        high = self.max if self.site.max is None else self.site.max
+        return float(low), float(high)
 
     def contains(self, value: float) -> bool:
         """Test whether a value lies inside the slider range.
@@ -915,10 +967,37 @@ class ParameterSet(BaseModel):
         ]
 
 
+class Reform(BaseModel):
+    """A law that changes from a start year, at once or with a transition.
+
+    Entscheid Q-2.13 (Reformen mit Startjahr und Übergang); formula in
+    :func:`ahv_model.developments.reform_path`.
+
+    Attributes
+    ----------
+    value : float
+        The new value, in the unit of the parameter.
+    start : int
+        The first year with a changed value; after the base year.
+    per_year : float | None
+        The largest change per year during the transition, in the unit of the parameter per
+        year; ``None``: the new value applies at once.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    value: Number = Field(description="Neuer Wert.")
+    start: Year = Field(description="Erstes Jahr mit geändertem Wert.")
+    per_year: Number | None = Field(
+        default=None, gt=0, description="Grösste Änderung pro Jahr im Übergang; ohne: sofort."
+    )
+
+
 class Override(BaseModel):
     """Deviation of one parameter in a scenario file.
 
-    Exactly one of ``value`` and ``path`` is given (Entscheid Q-2.5 (Szenariodateien)).
+    Exactly one of ``value``, ``path``, ``support`` and ``reform`` is given (Entscheid Q-2.5
+    (Szenariodateien)).
 
     Attributes
     ----------
@@ -926,6 +1005,13 @@ class Override(BaseModel):
         New constant value, in the unit of the parameter.
     path : dict of int to float or None
         New time path ``{support year: value}``, values in the unit of the parameter.
+    support : dict of int to float or None
+        Support points of a development ``{year: level}``, in the unit of the parameter: the path
+        moves without a jump from the official one to these levels (Entscheid Q-2.12
+        (Stützpunkte für Entwicklungen)).
+    reform : Reform or None
+        A change of a law with start year and transition (Entscheid Q-2.13 (Reformen mit
+        Startjahr und Übergang)).
     kind : {"official", "assumption", "calibration"} or None
         Kind of the new value. Without it the kind of the parameter. An official value that is
         replaced by one of our own is an ``assumption`` and needs a decision.
@@ -942,6 +1028,12 @@ class Override(BaseModel):
 
     value: Number | None = None
     path: TimePath | None = None
+    support: TimePath | None = Field(
+        default=None, description="Stützpunkte einer Entwicklung {Jahr: Wert} (Entscheid Q-2.12)."
+    )
+    reform: Reform | None = Field(
+        default=None, description="Reform mit Startjahr und Übergang (Entscheid Q-2.13)."
+    )
     kind: Literal["official", "assumption", "calibration"] | None = Field(
         default=None,
         description="Art des neuen Werts. Ohne Angabe die Art des Parameters. Ein amtlicher Wert, "
@@ -956,23 +1048,29 @@ class Override(BaseModel):
 
     @model_validator(mode="after")
     def _check_one_of(self) -> Self:
-        if (self.value is None) == (self.path is None):
-            raise ValueError("genau eines von «value» oder «path» angeben")
+        given = [self.value, self.path, self.support, self.reform]
+        if sum(item is not None for item in given) != 1:
+            raise ValueError("genau eines von «value», «path», «support» oder «reform» angeben")
         if any(ref.covers is not None for ref in self.sources):
             raise ValueError("«for» gilt nur in Parametern; eine Abweichung hat einen Wert")
         return self
 
     @property
     def spec(self) -> ValueSpec:
-        """The new value or time path.
+        """The new value or time path, or the levels of the support points, or the reform value.
 
         Returns
         -------
         float or dict of int to float
-            ``path`` if the deviation has one, else ``value``; in the unit of the parameter.
+            ``path``, ``support`` (``{year: level}``), the value of ``reform`` or ``value``; in the
+            unit of the parameter.
         """
         if self.path is not None:
             return self.path
+        if self.support is not None:
+            return self.support
+        if self.reform is not None:
+            return self.reform.value
         assert self.value is not None
         return self.value
 
@@ -998,6 +1096,11 @@ class Scenario(BaseModel):
         parameter file.
     overrides : dict of str to Override
         The deviations by parameter ID; at least one.
+    website_settings : bool
+        The settings of a person on the website, written as a scenario file
+        (:func:`ahv_model.web_export.scenario_file`). Their values are the person's own: they
+        name no ``set_by``, and no such file lies in the repository (Entscheid Q-2.12
+        (Stützpunkte für Entwicklungen)).
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -1015,6 +1118,10 @@ class Scenario(BaseModel):
         "(Entscheid V-2.1). Ohne Angabe die Jahre der Parameterdatei.",
     )
     overrides: dict[str, Override] = Field(min_length=1)
+    website_settings: bool = Field(
+        default=False,
+        description="Einstellungen einer Person auf der Webseite: ohne set_by, nie im Repo.",
+    )
 
     def model_years(self, parameter_set: ParameterSet) -> ModelYears:
         """The years of this scenario: its own, or those of the parameter file.
@@ -1211,15 +1318,115 @@ def scenario_problems(
                 "Entscheid"
             )
         relabels = override.kind is not None and ParameterKind(override.kind) != parameter.kind
-        same = _same_in_every_year(override.spec, parameter.spec_for(scenario.based_on), years)
+        same = override_unchanged(parameter, override, scenario.based_on, years)
         if same and not relabels:
             problems.append(
                 f"  - «{parameter_id}»: in jedem Modelljahr gleich wie «{scenario.based_on}». "
                 "Szenariodateien enthalten nur Abweichungen."
             )
         problems.extend(_check_sources(parameter_id, override.sources, sources))
-        problems.extend(_check_override_kind(parameter_id, parameter, override, sources))
+        problems.extend(
+            _check_override_kind(
+                parameter_id, parameter, override, sources, scenario.website_settings
+            )
+        )
         problems.extend(_check_override_horizon(parameter, override, scenario, parameter_set))
+        problems.extend(_form_problems(parameter, override, scenario, parameter_set))
+    return problems
+
+
+def is_development(parameter: Parameter, parameter_set: ParameterSet) -> bool:
+    """Whether a parameter belongs to a development (Entscheid Q-2.12).
+
+    A development is an official path with a horizon that an assumption continues, together with
+    that assumption.
+
+    Parameters
+    ----------
+    parameter : Parameter
+        The parameter.
+    parameter_set : ParameterSet
+        The parameters it belongs to.
+
+    Returns
+    -------
+    bool
+        ``True`` for the official path and for its continuation.
+    """
+    if parameter.continues is not None:
+        return True
+    return parameter.horizon is not None and parameter_set.continuation_of(parameter.id) is not None
+
+
+def override_unchanged(
+    parameter: Parameter, override: Override, based_on: str, years: np.ndarray
+) -> bool:
+    """Whether a deviation gives the values of ``based_on`` in every model year."""
+    own_spec = parameter.spec_for(based_on)
+    if override.support is not None:
+        own = evaluate(own_spec, np.array(sorted(override.support)))
+        return all(
+            level == value
+            for level, value in zip(
+                [override.support[year] for year in sorted(override.support)], own, strict=True
+            )
+        )
+    if override.reform is not None:
+        own = evaluate(own_spec, years)
+        reform = override.reform
+        if not years[0] < reform.start <= years[-1]:
+            return False
+        changed = reform_path(own, years, reform.value, reform.start, reform.per_year)
+        return bool(np.array_equal(changed, own))
+    return _same_in_every_year(override.spec, own_spec, years)
+
+
+def _form_problems(
+    parameter: Parameter, override: Override, scenario: Scenario, parameter_set: ParameterSet
+) -> list[str]:
+    """Support points only for a development, a reform only for a value without horizon.
+
+    Entscheid Q-2.12 (Stützpunkte für Entwicklungen) and Entscheid Q-2.13 (Reformen mit
+    Startjahr und Übergang).
+    """
+    context = f"  - «{parameter.id}»"
+    years = scenario.model_years(parameter_set)
+    development = is_development(parameter, parameter_set)
+    problems: list[str] = []
+    if override.support is not None:
+        if not development:
+            problems.append(
+                f"{context}: Stützpunkte gibt es nur für eine Entwicklung mit amtlichem Pfad und "
+                "Fortsetzung (Entscheid Q-2.12)"
+            )
+        outside = [year for year in override.support if not years.start < year <= years.end]
+        if outside:
+            problems.append(
+                f"{context}: Stützjahr {outside[0]} liegt nicht zwischen {years.start + 1} und "
+                f"{years.end}"
+            )
+    if override.reform is not None:
+        reform = override.reform
+        if development or parameter.kind == ParameterKind.CALIBRATION:
+            problems.append(
+                f"{context}: Eine Reform gibt es nur für einen Wert ohne amtlichen Horizont, nicht "
+                "für eine Entwicklung oder einen Kalibrierungsfaktor (Entscheid Q-2.13)"
+            )
+        if not years.start < reform.start <= years.end:
+            problems.append(
+                f"{context}: Startjahr {reform.start} liegt nicht zwischen {years.start + 1} und "
+                f"{years.end}"
+            )
+        slider = parameter.slider
+        if (
+            reform.per_year is not None
+            and slider is not None
+            and not slider.on_step(slider.min + reform.per_year)
+        ):
+            problems.append(
+                f"{context}: Übergang von {reform.per_year:g} pro Jahr liegt zwischen den "
+                f"Schritten des Reglers (Schritt {slider.step:g}; Entscheid Q-2.13)"
+            )
     return problems
 
 
@@ -1441,12 +1648,18 @@ def _kind_problems(
 
 
 def _check_override_kind(
-    parameter_id: str, parameter: Parameter, override: Override, sources: SourceRegistry
+    parameter_id: str,
+    parameter: Parameter,
+    override: Override,
+    sources: SourceRegistry,
+    website_settings: bool = False,
 ) -> list[str]:
     """A deviation keeps its kind only with fitting sources (Entscheid Q-2.5).
 
     A value replacing an ``official`` value stays official only with an official source.
-    Otherwise it must say ``kind: assumption`` and cite one of our decisions.
+    Otherwise it must say ``kind: assumption`` and cite one of our decisions. The settings of a
+    person on the website name no ``set_by``: the values are that person's own (Entscheid Q-2.12
+    (Stützpunkte für Entwicklungen)).
     """
     kind = ParameterKind(override.kind) if override.kind else parameter.kind
     context = f"«{parameter_id}» (Abweichung)"
@@ -1456,6 +1669,10 @@ def _check_override_kind(
             f"  - {context}: Ein amtlicher Parameter darf nur mit einer amtlichen Quelle "
             "überschrieben werden. Sonst «kind: assumption» angeben und einen Entscheid nennen"
         ]
+    if website_settings:
+        if override.set_by is not None:
+            problems.append(f"  - {context}: Einstellungen der Webseite nennen kein «set_by»")
+        return problems
     set_by = set_by_problem(kind, override.set_by)
     if set_by:
         problems.append(f"  - {context}: {set_by}")
@@ -1535,6 +1752,7 @@ def _check_override_horizon(
         last_year = scenario.model_years(parameter_set).end
         if (
             continuation is not None
+            and override.support is None  # the deviation of support points goes on by itself
             and last_year > parameter.horizon
             and continuation.id not in scenario.overrides
         ):
@@ -1742,6 +1960,11 @@ class ResolvedParameters:
         high path), never from a scenario file or a slider: the past is observed like the base
         year (Entscheid C-3.8 (Altersfaktor des Bestands)). Empty if the path starts with the
         base year.
+    supports : dict of str to Supports
+        The support points of a setting, by official parameter of a development (Entscheid
+        Q-2.12 (Stützpunkte für Entwicklungen)); empty without such a setting.
+    references : dict of str to numpy.ndarray
+        For each parameter in ``supports``, its path without the setting, one value per year.
     """
 
     scenario: str
@@ -1751,6 +1974,8 @@ class ResolvedParameters:
     official_until: dict[str, int] = field(default_factory=dict)
     based_on: str = ""
     history: dict[str, dict[int, float]] = field(default_factory=dict)
+    supports: dict[str, Supports] = field(default_factory=dict)
+    references: dict[str, np.ndarray] = field(default_factory=dict)
 
     @property
     def official_scenario(self) -> str:
@@ -1845,12 +2070,18 @@ def resolve(
     values = {}
     for parameter_id, parameter in parameter_set.parameters.items():
         own = evaluate(parameter.spec_for(official), years)
-        if parameter_id in overrides:
-            values[parameter_id] = evaluate(overrides[parameter_id].spec, years)
-            if overrides[parameter_id].value is not None and parameter.path is not None:
-                values[parameter_id][0] = own[0]  # a slider on a time path: base year stays
+        override = overrides.get(parameter_id)
+        if override is None or override.support is not None:
+            values[parameter_id] = own  # support points act after the horizon is joined
+        elif override.reform is not None:
+            reform = override.reform
+            values[parameter_id] = reform_path(
+                own, years, reform.value, reform.start, reform.per_year
+            )
         else:
-            values[parameter_id] = own
+            values[parameter_id] = evaluate(override.spec, years)
+            if override.value is not None and parameter.path is not None:
+                values[parameter_id][0] = own[0]  # a slider on a time path: base year stays
 
     official_until: dict[str, int] = {}
     for parameter in parameter_set.parameters.values():
@@ -1865,6 +2096,7 @@ def resolve(
         )
         if not own_value:  # a deviation that is an assumption is official in no year
             official_until[parameter.id] = parameter.horizon
+    supports, references = _apply_supports(parameter_set, overrides, years, values)
 
     history = {}
     for parameter_id in HISTORY_PARAMETERS:
@@ -1896,7 +2128,61 @@ def resolve(
         official_until=official_until,
         based_on=official if official != name else "",
         history=history,
+        supports=supports,
+        references=references,
     )
+
+
+def _apply_supports(
+    parameter_set: ParameterSet,
+    overrides: Mapping[str, Override],
+    years: np.ndarray,
+    values: dict[str, np.ndarray],
+) -> tuple[dict[str, Supports], dict[str, np.ndarray]]:
+    """Add the deviation of support points to each development that has them (in place).
+
+    The support points of the official parameter and of its continuation make one deviation of
+    the joined path (Entscheid Q-2.12 (Stützpunkte für Entwicklungen),
+    :func:`ahv_model.developments.deviation`).
+
+    Returns
+    -------
+    tuple of (dict of str to Supports, dict of str to numpy.ndarray)
+        The support points and the path without them, by official parameter.
+    """
+    supports: dict[str, Supports] = {}
+    references: dict[str, np.ndarray] = {}
+    for parameter in parameter_set.parameters.values():
+        continuation = parameter_set.continuation_of(parameter.id)
+        if parameter.horizon is None or continuation is None or continuation.slider is None:
+            continue
+        own = overrides.get(parameter.id)
+        later = overrides.get(continuation.id)
+        given = {
+            **(own.support if own is not None and own.support is not None else {}),
+            **(later.support if later is not None and later.support is not None else {}),
+        }
+        # a support point on the value of the scenario is no deviation (as in a scenario file)
+        points = {
+            year: level
+            for year, level in given.items()
+            if level != float(values[parameter.id][years == year][0])
+        }
+        if not points:
+            continue
+        early = any(year <= parameter.horizon for year in points)
+        supports[parameter.id] = Supports(
+            points=tuple(sorted((int(year), float(level)) for year, level in points.items())),
+            official_until=None if early else parameter.horizon,
+            end_range=(float(continuation.slider.min), float(continuation.slider.max)),
+        )
+        references[parameter.id] = values[parameter.id].copy()
+        values[parameter.id] = values[parameter.id] + deviation(
+            values[parameter.id], years, supports[parameter.id]
+        )
+        after = years > parameter.horizon
+        values[continuation.id] = np.where(after, values[parameter.id], values[continuation.id])
+    return supports, references
 
 
 def resolve_table(table: Table, frame: pd.DataFrame, scenario: str) -> ResolvedTable:

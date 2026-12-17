@@ -189,6 +189,9 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [Q-2.9](Q-2-parameter.md#q-2-9) | Herkunft und Markierung der Annahmen | Woran erkennt man bei jeder Annahme, wer sie festgelegt hat und wo die Begründung steht? | KI (Claude) |
 | [Q-2.10](Q-2-parameter.md#q-2-10) | Regler und Reglerbereiche | Welche Parameter haben einen Regler, und wie weit reicht er? | KI (Claude) |
 | [Q-2.11](Q-2-parameter.md#q-2-11) | Unstimmige Eingaben brechen den Lauf ab | Was geschieht, wenn Parameter, Regler oder Szenariodateien nicht zusammenpassen? | KI (Claude) |
+| [Q-2.12](Q-2-parameter.md#q-2-12) | Stützpunkte für Entwicklungen | Wie verändert ein Regler der Webseite eine Entwicklung wie die Lebenserwartung, die Geburtenziffer oder die Wanderung, ohne dass der Pfad springt oder knickt? | KI (Claude) |
+| [Q-2.13](Q-2-parameter.md#q-2-13) | Reformen mit Startjahr und Übergang | Wie stellt man auf der Webseite und in einer Szenariodatei eine Reform eines Gesetzes ein, etwa ein höheres Referenzalter? | KI (Claude) |
+| [Q-2.14](Q-2-parameter.md#q-2-14) | Tempo und Trend der Entwicklungen | Wie schnell ändert sich eine Entwicklung zwischen ihren Stützpunkten, und wie schnell hat sie sich in der Vergangenheit geändert? | KI (Claude) |
 
 ### Q-3 [Referenzwerte](Q-3-referenzwerte.md)
 
@@ -234,6 +237,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [A-3.6](A-3-nach-dem-amtlichen-horizont.md#a-3-6) | Sterblichkeit nach 2075: feste Rückgangsraten | Wie entwickelt sich die Sterblichkeit nach 2075, wenn der Pfad der Lebenserwartung nicht mehr steuert? | KI (Claude) |
 | [A-3.7](A-3-nach-dem-amtlichen-horizont.md#a-3-7) | Sterblichkeit der Hochaltrigen | Wie stark sinkt die Sterblichkeit im höchsten Alter, und wie tief darf sie fallen? | KI (Claude) |
 | [A-3.8](A-3-nach-dem-amtlichen-horizont.md#a-3-8) | Wächter der Lebenserwartung nach 2075 | Was geschieht, wenn die gerechnete Lebenserwartung nach 2075 weit vom Pfad abweicht? | KI (Claude) |
+| [A-3.9](A-3-nach-dem-amtlichen-horizont.md#a-3-9) | Lebenserwartung mit Stützpunkten | Wie erreicht die Sterblichkeit eine Lebenserwartung, die eine Person mit Stützpunkten 2055 und 2130 einstellt, auch nach 2075, wenn der Pfad die Sterblichkeit nicht mehr steuert? | KI (Claude) |
 
 ### A-4 [Abgleich mit dem BFS](A-4-abgleich-mit-dem-bfs.md)
 

@@ -2,9 +2,10 @@
 # Werte der Regler. Titel und Text stehen je Sprache in texts/<sprache>/beispiele.yaml.
 #
 # Der Bau der Seite prüft jeden Wert gegen den Reglerbereich des Parameters und rechnet die Wirkung mit dem Modell
-# selbst (web_export.calculate); die Zahlen auf den Karten sind darum nie von Hand getippt. Ein Regler setzt einen
-# festen Wert ab dem Jahr nach dem Basisjahr (Entscheid Q-2.10): Die Beispiele zeigen, wie stark ein Hebel wirkt,
-# nicht die Wirkung einer ausgearbeiteten Reform.
+# selbst (web_export.calculate); die Zahlen auf den Karten sind darum nie von Hand getippt. Ein Regler auf einem
+# Gesetz setzt einen festen Wert ab dem Jahr nach dem Basisjahr (Entscheid Q-2.13, Übergang sofort): Die Beispiele
+# zeigen, wie stark ein Hebel wirkt, nicht die Wirkung einer ausgearbeiteten Reform. Bei einer Entwicklung ist der
+# Wert ein Stützpunkt am Horizont oder 2130, der Weg dahin gleitend (Entscheid Q-2.12).
 
 examples:
   - id: referenzalter_66
@@ -19,9 +20,9 @@ examples:
   - id: ohne_13_altersrente
     based_on: base
     values: {thirteenth_pension_twelfths: 0}
-  - id: weniger_geburten
+  - id: laenger_leben
     based_on: base
-    values: {total_fertility_rate: 1.2, total_fertility_rate_after_2055: 1.2}
+    values: {life_expectancy_at_birth_men: 88.55, life_expectancy_at_birth_women: 90.8}
   - id: weniger_zuwanderung
     based_on: base
     values: {immigration: 120000, immigration_after_2055: 120000}

@@ -147,13 +147,14 @@ Die Laufzeit ist unkomprimiert rund 23 MB gross.
 
 ## Schalter «quellcode_oeffentlich»
 
-Solange das Repo privat ist, steht in `site.yaml` `quellcode_oeffentlich: false`. Dann sagen die Seiten, der Quellcode
+Das Repo ist öffentlich, darum steht in `site.yaml` `quellcode_oeffentlich: true`, und die Seiten verlinken auf GitHub.
+Mit `false` (für ein privates Repo) sagen die Seiten, der Quellcode
 werde mit der Veröffentlichung des Repos offengelegt, nennen den Kontakt über GitHub erst «sobald das Repo öffentlich
 ist» und zeigen keinen Link auf github.com: Der Bau lässt solche Links als Text stehen (`without_github_links`), und die
 Skripte der Seite fragen den Wert in `daten/seite.json` (`repoFile` in `kern.js`). Sätze in zwei Fassungen stehen in den
 Seitendateien als Zeilen mit `@offen ` und `@zu ` am Anfang, Texte der Skripte und des Rahmens in `ui.yaml` mit dem
-Schlüssel und dem Schlüssel mit der Endung `_zu` (`CLOSED_TEXTS` in `build.py`). Wird das Repo öffentlich, den Schalter
-auf `true` setzen und die Seite neu bauen; dann gilt alles wie vorher.
+Schlüssel und dem Schlüssel mit der Endung `_zu` (`CLOSED_TEXTS` in `build.py`). Nach jedem Wechsel des Schalters die
+Seite neu bauen.
 
 ## Ausliefern
 

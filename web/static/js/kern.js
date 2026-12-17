@@ -392,14 +392,14 @@ export function parameterDetails(id, annahmen) {
     el(
       "p",
       {},
-      entry.slider
+      entry.slider?.offered
         ? t("annahme.regler_bereich", {
             min: formatParameter(entry, entry.slider.min),
             max: formatParameter(entry, entry.slider.max),
           })
         : t("annahme.kein_regler"),
       " ",
-      entry.slider ? el("a", { href: `${root}rechner.html#alle` }, t("woher.rechner")) : "",
+      entry.slider?.offered ? el("a", { href: `${root}rechner.html#alle` }, t("woher.rechner")) : "",
     ),
   );
   parts.push(el("p", { class: "klein" }, t("annahme.name_im_modell"), " ", el("code", {}, id)));
