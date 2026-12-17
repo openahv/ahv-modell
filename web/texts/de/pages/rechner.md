@@ -7,7 +7,9 @@ begriffe: ja
 
 # Selbst rechnen
 
-<p class="vorspann">Verschieben Sie eine Annahme: Das Modell rechnet sofort neu.</p>
+<p class="vorspann">Was möchten Sie wissen? Ein Klick stellt die passende Annahme ein, das Modell rechnet sofort neu.</p>
+
+<!--fragen-->
 
 <div id="rechner"><p>Der Rechner wird geladen …</p></div>
 
