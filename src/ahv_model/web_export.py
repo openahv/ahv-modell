@@ -1608,10 +1608,7 @@ def financing_need(
     data = inputs()
     first, last = data.parameter_set.years.start + 1, data.parameter_set.years.end
     if not (first <= start <= year <= last):
-        raise ValueError(
-            f"Startjahr {start} und Zieljahr {year} müssen in {first} bis {last} liegen; "
-            "das Zieljahr darf nicht vor dem Startjahr liegen"
-        )
+        raise ValueError(text("need_years_error", start=start, year=year, first=first, last=last))
     ratio = _fund_ratio_in(yearly, year)
     result: dict[str, Any] = {
         "start": start,
