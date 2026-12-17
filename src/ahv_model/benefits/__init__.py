@@ -165,7 +165,7 @@ def run_benefits(
         start_by_sex(parameters, "old_age_pensions_early"),
         take_up.first_observed_age,
     )
-    levels = pension_levels(parameters, pension[0], population.shape[2])
+    levels = pension_levels(parameters, pension[0], population.shape[2], reference_age)
     stock = recipients * levels.by_cohort  # pension sum in minimum pensions, [year, sex, age]
     stock_switzerland = stock.sum(axis=2)
     count_switzerland = recipients.sum(axis=2)
