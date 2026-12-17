@@ -398,9 +398,38 @@ def _number(value: float) -> float | None:
     return None if math.isnan(number) else number
 
 
+GAP_QUANTITIES: tuple[Quantity, ...] = (
+    Quantity("financing_gap_2025_prices", "chf_million_2025_prices", ("D-4.1", "D-3.1")),
+    Quantity("financing_gap_contribution_points", "percentage_points", ("D-3.1",)),
+    Quantity("financing_gap_vat_points", "percentage_points", ("D-3.1", "D-1.2")),
+)
+"""The financing gap per year, derived from the yearly table for the website only: the negative
+pay-as-you-go result in million francs at prices of the base year, and the same gap in
+contribution points and in VAT points. Zero in a year without a gap; no new calculation."""
+
+
+def gap_columns(yearly: pd.DataFrame) -> dict[str, np.ndarray]:
+    """The columns of :data:`GAP_QUANTITIES` from the columns of the model, ``[year]``."""
+    return {
+        "financing_gap_2025_prices": np.maximum(
+            0.0, -yearly["pay_as_you_go_result_2025_prices"].to_numpy(dtype=float)
+        ),
+        "financing_gap_contribution_points": np.maximum(
+            0.0, yearly["required_contribution_points"].to_numpy(dtype=float)
+        ),
+        "financing_gap_vat_points": np.maximum(
+            0.0, yearly["required_vat_points"].to_numpy(dtype=float)
+        ),
+    }
+
+
 def series(yearly: pd.DataFrame) -> dict[str, list[float | None]]:
-    """The columns of :data:`QUANTITIES`, one value per model year, unrounded."""
-    return {q.column: [_number(v) for v in yearly[q.column]] for q in QUANTITIES}
+    """The columns of the quantities and the gap columns, one value per model year, unrounded."""
+    result = {q.column: [_number(v) for v in yearly[q.column]] for q in QUANTITIES}
+    result.update(
+        {name: [_number(v) for v in values] for name, values in gap_columns(yearly).items()}
+    )
+    return result
 
 
 def _first(years: pd.Index) -> int | None:
@@ -884,6 +913,8 @@ def run_entry(site_run: SiteRun) -> dict[str, Any]:
         "periods": periods(site_run.yearly),
         "cards": card_runs(site_run.yearly),
     }
+    if site_run.scenario is None:  # the official scenarios; a scenario file sets more than a slider
+        entry["financing_need"] = financing_need(site_run.id, {}, site_run.yearly)
     if site_run.scenario is not None:
         entry["label"] = site_run.scenario.label
         entry["description"] = site_run.scenario.description
@@ -1184,7 +1215,7 @@ def site_data(runs: list[SiteRun] | None = None) -> dict[str, Any]:
                 "decisions": list(q.decisions),
                 "parameters": list(q.parameters),
             }
-            for q in QUANTITIES
+            for q in (*QUANTITIES, *GAP_QUANTITIES)
         },
         "runs": {site_run.id: run_entry(site_run) for site_run in runs or site_runs()},
         "observed": observed(),
@@ -1470,7 +1501,140 @@ def scenario_file_json(request: str) -> str:
     return to_json({"ok": True, "file": file, "name": f"{SETTINGS_FILE_ID}.yaml"})
 
 
-def calculate(based_on: str, values: Mapping[str, Setting]) -> dict[str, Any]:
+NEED_START = 2030
+NEED_YEAR = 2050
+NEED_TARGET_PERCENT = 100.0
+"""Defaults of the financing need: from 2030 on, the fund at the end of 2050 at 100 percent of one
+year's expenditure."""
+
+NEED_VAT = "vat_ahv_standard_rate_points"
+NEED_CONTRIBUTIONS = ("contribution_rate_employee", "contribution_rate_employer")
+NEED_STEP = 1.0
+"""The test step of the financing need, one percentage point of VAT or of the contribution rate
+(half of it on each side of the contribution)."""
+
+
+def _fund_ratio_in(yearly: pd.DataFrame, year: int) -> float:
+    """The fund in percent of one year's expenditure at the end of ``year``."""
+    position = int(np.flatnonzero(yearly.index.to_numpy() == year)[0])
+    return float(yearly["fund_ratio"].to_numpy(dtype=float)[position])
+
+
+def _need_values(
+    data: Inputs,
+    based_on: str,
+    values: Mapping[str, Setting],
+    start: int,
+    amounts: Mapping[str, float],
+) -> dict[str, Setting] | None:
+    """The settings of the user with ``amounts`` added from ``start`` on; ``None`` if out of range.
+
+    A parameter the user has not set gets a reform with this start; one that the user has set gets
+    the amount added to its value, with its own start and transition.
+    """
+    base = resolve(
+        data.parameter_set,
+        slider_scenario(data.parameter_set, based_on, values) or based_on,
+        data.tables,
+    )
+    position = int(np.flatnonzero(base.years == start)[0])
+    changed: dict[str, Setting] = dict(values)
+    for parameter_id, amount in amounts.items():
+        setting = values.get(parameter_id)
+        if isinstance(setting, Mapping) and "reform" in setting:
+            reform = dict(setting["reform"])
+            reform["value"] = float(reform["value"]) + amount
+            changed[parameter_id] = {"reform": reform}
+        elif setting is not None and not isinstance(setting, Mapping):
+            changed[parameter_id] = float(setting) + amount
+        else:
+            level = float(base.values[parameter_id][position])
+            changed[parameter_id] = {"reform": {"value": level + amount, "start": start}}
+    return None if slider_problems(data.parameter_set, based_on, changed) else changed
+
+
+def _need_slope(
+    data: Inputs,
+    based_on: str,
+    values: Mapping[str, Setting],
+    yearly: pd.DataFrame,
+    start: int,
+    year: int,
+    amounts: Mapping[str, float],
+) -> float | None:
+    """Change of the fund ratio in ``year`` per percentage point, from one run with the step added.
+
+    The extra revenue goes into the fund one for one, and the fund earns the same return on it as
+    on the rest, so the ratio changes in a straight line with the step. The test
+    ``tests/test_web_export.py`` runs a second step and checks this. A step that leaves the range
+    of a slider is taken downward.
+    """
+    for sign in (1.0, -1.0):
+        changed = _need_values(
+            data, based_on, values, start, {k: sign * v for k, v in amounts.items()}
+        )
+        if changed is None:
+            continue
+        scenario = slider_scenario(data.parameter_set, based_on, changed)
+        resolved = resolve(data.parameter_set, scenario or based_on, data.tables)
+        other = run(resolved).yearly
+        return (_fund_ratio_in(other, year) - _fund_ratio_in(yearly, year)) / (sign * NEED_STEP)
+    return None
+
+
+def financing_need(
+    based_on: str,
+    values: Mapping[str, Setting],
+    yearly: pd.DataFrame,
+    start: int = NEED_START,
+    year: int = NEED_YEAR,
+    target: float = NEED_TARGET_PERCENT,
+) -> dict[str, Any]:
+    """Additional VAT points or contribution points that bring the fund to a target in a year.
+
+    From ``start`` on, VAT or the contribution rate is raised by a constant amount so that the fund
+    stands at ``target`` percent of one year's expenditure at the end of ``year``. Each instrument
+    alone suffices. The model runs once for each instrument with a step of one point; the result
+    is scaled in a straight line (see :func:`_need_slope`). Nothing in the model changes.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``start``, ``year``, ``target`` (as asked), ``fund_ratio`` (in ``year``, as set),
+        ``gap`` (``False`` if the fund reaches the target without help), ``vat_points`` and
+        ``contribution_points`` (zero without a gap; ``None`` if no step stays in range), and
+        ``on_top_of``, the instruments the user has set already (the amount is added to them).
+    """
+    data = inputs()
+    first, last = data.parameter_set.years.start + 1, data.parameter_set.years.end
+    if not (first <= start <= year <= last):
+        raise ValueError(text("need_years_error", start=start, year=year, first=first, last=last))
+    ratio = _fund_ratio_in(yearly, year)
+    result: dict[str, Any] = {
+        "start": start,
+        "year": year,
+        "target": target,
+        "fund_ratio": ratio,
+        "gap": ratio < target,
+        "vat_points": 0.0,
+        "contribution_points": 0.0,
+        "on_top_of": [p for p in (NEED_VAT, *NEED_CONTRIBUTIONS) if p in values],
+    }
+    if not result["gap"]:
+        return result
+    instruments = {
+        "vat_points": {NEED_VAT: NEED_STEP},
+        "contribution_points": {name: NEED_STEP / 200 for name in NEED_CONTRIBUTIONS},
+    }
+    for name, amounts in instruments.items():
+        slope = _need_slope(data, based_on, values, yearly, start, year, amounts)
+        result[name] = (target - ratio) / slope if slope and slope > 0 else None
+    return result
+
+
+def calculate(
+    based_on: str, values: Mapping[str, Setting], need: Mapping[str, int] | None = None
+) -> dict[str, Any]:
     """Run the model with slider values and return the numbers of the website.
 
     Parameters
@@ -1480,12 +1644,15 @@ def calculate(based_on: str, values: Mapping[str, Setting]) -> dict[str, Any]:
     values : Mapping[str, Setting]
         Parameter ID -> setting of its slider (:data:`Setting`). Empty: the official scenario
         itself.
+    need : Mapping[str, int] | None
+        ``{"start": …, "year": …}`` for the financing need (:func:`financing_need`); the defaults
+        without it.
 
     Returns
     -------
     dict[str, Any]
-        ``based_on``, ``values``, ``yearly`` (:func:`series`), ``landmarks``, ``periods`` and
-        ``cards`` (:func:`card_runs`).
+        ``based_on``, ``values``, ``yearly`` (:func:`series`), ``landmarks``, ``periods``,
+        ``cards`` (:func:`card_runs`) and ``financing_need`` (:func:`financing_need`).
 
     Raises
     ------
@@ -1507,6 +1674,7 @@ def calculate(based_on: str, values: Mapping[str, Setting]) -> dict[str, Any]:
         "landmarks": landmarks(yearly),
         "periods": periods(yearly),
         "cards": card_runs(yearly),
+        "financing_need": financing_need(based_on, values, yearly, **dict(need or {})),
     }
 
 
@@ -1638,7 +1806,9 @@ def calculate_json(request: str) -> str:
     try:
         if not isinstance(content, dict) or not isinstance(content.get("values", {}), dict):
             raise SliderError([{"code": "bad_request"}])
-        result = calculate(str(content.get("based_on", BASE)), content.get("values", {}))
+        result = calculate(
+            str(content.get("based_on", BASE)), content.get("values", {}), content.get("need")
+        )
     except SliderError as error:
         return to_json({"ok": False, "problems": error.problems})
     except (ValueError, AssertionError) as error:

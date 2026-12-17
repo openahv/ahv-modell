@@ -10,6 +10,7 @@
 # Gutschriften: Kurzform nach Entscheid C-3.4. Hinweis nach dem letzten Jahr des Abgleichs mit dem BSV
 # (Entscheid D-4.7), in drei Zeilen. Kurz ist die erste (note_after_bsv); lang sind alle drei, mit der Lücke
 # des Fonds und den Ursachen (finance_comparison.note_after_bsv_comparison()).
+need_years_error: "Startjahr {start} und Zieljahr {year} müssen in {first} bis {last} liegen; das Zieljahr darf nicht vor dem Startjahr liegen."
 credits_note: "Erziehungs- und Betreuungsgutschriften: im Rentenniveau 2025 enthalten, nicht eigens gerechnet."
 note_after_bsv: "Werte nach {year}: Der Abgleich mit dem BSV ist nicht erfüllt; das Modell ist mit ausgewiesener Abweichung abgenommen. Siehe Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040)."
 note_after_bsv_gap: "Fonds {year} im Referenzszenario (für alle Szenarien massgebend, weil das BSV nur dieses abgleicht): {gap} Prozent einer Jahresausgabe gegenüber dem BSV (Start mit dem Bestand des BFS-Referenzszenarios)."

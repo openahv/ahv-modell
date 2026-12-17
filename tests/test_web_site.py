@@ -657,7 +657,7 @@ STATUS_STEPS = ["laufzeit", "pakete", "modell", "prueft", "selbsttest"]
 KINDS = ["official", "assumption", "calibration"]
 SET_BY = ["KI (Claude)", "Projekt OpenAHV"]
 SOURCE_KINDS = ["dataset", "publication", "law"]
-FIGURES = ["fonds", "umlage", "fluesse", "franken"]
+FIGURES = ["fonds", "umlage", "fluesse", "franken", "luecke"]
 AXES = ["chf_million", "chf_million_2025_prices"]
 ZONES = ["beobachtet", "amtlich", "gemischt", "fortgeschrieben"]
 """The four origins of the years of a chart (``KINDS`` in ``herkunft.js``), in the order of time."""
@@ -673,6 +673,7 @@ DYNAMIC_PREFIXES = {
     "karte.einheit.",
     "karte.zone.",
     "einheit.",
+    "einheit_wahl.",
     "festgelegt.",
     "groesse.",
     "lauf.",
@@ -694,11 +695,14 @@ DYNAMIC_PREFIXES = {
 
 def required_keys() -> set[str]:
     """Every key the code builds from a column, a unit, a code, a group or a page of the site."""
-    columns = [q.column for q in web_export.QUANTITIES]
-    units = sorted({q.unit for q in web_export.QUANTITIES})
+    quantities = (*web_export.QUANTITIES, *web_export.GAP_QUANTITIES)
+    columns = [q.column for q in quantities]
+    units = sorted({q.unit for q in quantities})
     groups = [group["id"] for group in read_yaml(SLIDERS_FILE)["groups"]] + ["alle"]
     keys = {f"groesse.{column}" for column in columns}
     keys |= {f"{family}.{unit}" for family in ("einheit", "rohwert") for unit in units}
+    keys |= {f"einheit_wahl.{q.column}" for q in web_export.GAP_QUANTITIES}
+    keys |= {f"achse.y.{q.column}" for q in web_export.GAP_QUANTITIES}
     keys |= {f"problem.{code}" for code in PROBLEM_CODES}
     keys |= {f"marke.{name}" for name in LANDMARKS}
     keys |= {f"marke.{name}.erklaerung" for name in LANDMARKS}
