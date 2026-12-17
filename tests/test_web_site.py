@@ -714,7 +714,10 @@ def required_keys() -> set[str]:
     for figure in FIGURES:
         keys |= {f"abb.{figure}.{part}" for part in ("titel", "untertitel", "zusammenfassung")}
     keys |= {f"achse.{axis}" for axis in AXES}
-    keys |= {f"achse.y.{unit}" for unit in units} | {"achse.y.fund_ratio", "achse.y.pay_as_you_go_share"}
+    keys |= {f"achse.y.{unit}" for unit in units} | {
+        "achse.y.fund_ratio",
+        "achse.y.pay_as_you_go_share",
+    }
     keys |= {"kachel.fund_negative_first", "kachel.fund_ratio"}
     keys |= {f"karte.zone.{zone}" for zone in ("beobachtet", "amtlich", "fortgeschrieben")}
     keys |= {f"karte.einheit.{unit['unit']}" for unit in web_export.PACE_DISPLAY.values()}
