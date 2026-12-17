@@ -42,6 +42,7 @@ from ahv_model.reference_age import (
     reference_age_of_the_year,
     reference_ages,
 )
+from ahv_model.reforms import apply_to_expenditure, run_birth_capital
 from ahv_model.sources import load_sources
 from ahv_model.tables import load_tables
 
@@ -123,6 +124,8 @@ def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> 
     labour = run_labour(parameters, population, reference_age, current_law)
     benefits = run_benefits(parameters, demography, labour, reference_age)
     yearly = pd.concat([demography.yearly, age_groups, labour.yearly, benefits.yearly], axis=1)
+    reform = run_birth_capital(parameters, demography, yearly, reference_age)
+    yearly = apply_to_expenditure(yearly, reform, parameters["thirteenth_pension_twelfths"])
     yearly = pd.concat([yearly, run_finance(parameters, yearly)], axis=1)
     check_accounts(yearly)
     return Results(

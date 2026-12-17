@@ -3365,6 +3365,104 @@ parameters:
       Wie bei den Einwanderungen nach 2055 bleibt der letzte amtliche Wert (Entscheide B-3.1 und L-1.5). Das
       BFS publiziert keine Grenzgänger-Szenarien nach 2055.
 
+  # ============================================================================================
+  # Reformhebel «Kapital pro Geburt», im Basisfall aus (Betrag 0)
+  # ============================================================================================
+
+  birth_capital_amount:
+    label: Kapital pro Geburt, Betrag
+    description: >-
+      Betrag, der für jedes Kind, das ab dem Startjahr in der Schweiz geboren wird, einmal bei der Geburt in einen
+      eigenen, angelegten Fonds fliesst. Aus dem Kapital wird ab dem Referenzalter des Jahrgangs eine lebenslange
+      Rente, die einen Teil der AHV-Rente ersetzt. 0 heisst: der Hebel ist aus.
+    unit: Franken pro Geburt (Preise des Startjahres)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Ein Hebel, kein Schätzwert: Im Basisfall ist er aus (0). Welche Höhe man prüfen will, ist eine politische
+      Frage, darum gibt es keinen Wert «tief» und «hoch»; die Webseite schlägt beim Einschalten 30 000 Franken
+      vor (Entscheid D-5.1).
+    value: 0
+    scenarios: {}
+    slider: {min: 0.0, max: 100000.0, step: 1000.0}
+    sources:
+      - {id: entscheid_d_5_1, at: "Entscheid D-5.1"}
+    rationale: >-
+      Der Hebel ist im Basisfall aus, damit der Basisfall unverändert bleibt (Entscheid D-5.1). Die Höhe ist die
+      Frage der Nutzerin oder des Nutzers.
+
+  birth_capital_start_year:
+    label: Kapital pro Geburt, erstes Geburtsjahr
+    description: >-
+      Erstes Jahr, für dessen Geburten das Kapital einbezahlt wird. Vorgabe 2030.
+    unit: Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; ohne eigenen Sachwert (Entscheid D-5.1).
+    value: 2030
+    scenarios: {}
+    slider: {min: 2026.0, max: 2060.0, step: 1.0}
+    sources:
+      - {id: entscheid_d_5_1, at: "Entscheid D-5.1"}
+    rationale: >-
+      Vorgabe 2030: Ein Gesetz braucht Jahre bis zum Inkrafttreten; der Aufbau beginnt nicht vor dem
+      Beschluss (Entscheid D-5.1).
+
+  birth_capital_price_indexed:
+    label: Kapital pro Geburt, Betrag mit den Preisen fortgeschrieben
+    description: >-
+      1: Der Betrag steigt nach dem Startjahr mit den Preisen (gleicher Wert in Franken von heute). 0: Der Betrag
+      bleibt nominal fest.
+    unit: 1 = mit den Preisen, 0 = nominal fest
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; ohne eigenen Sachwert (Entscheid D-5.1).
+    value: 1
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 1.0}
+    sources:
+      - {id: entscheid_d_5_1, at: "Entscheid D-5.1"}
+    rationale: >-
+      Ein Betrag, der «im Wert von 2030» gilt, behält seinen Wert nur mit den Preisen. Die Wahl «nominal fest» zeigt
+      den Gegenfall (Entscheid D-5.1).
+
+  birth_capital_financed_by_ahv:
+    label: Kapital pro Geburt, Finanzierung durch den AHV-Fonds
+    description: >-
+      0: Der Bund zahlt das Kapital aus dem Bundeshaushalt, ausserhalb der AHV. 1: Der AHV-Fonds zahlt es; die
+      Einlagen sind dann eine Ausgabe der AHV.
+    unit: 0 = Bund, 1 = AHV-Fonds
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; beide Wege zeigt die Webseite (Entscheid D-5.2).
+    value: 0
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 1.0}
+    sources:
+      - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+    rationale: >-
+      Vorgabe Bund: Der Hebel soll die AHV entlasten; zahlt sie das Kapital selbst, verschiebt er Lasten nur in der
+      Zeit (Entscheid D-5.2).
+
+  birth_capital_return_difference:
+    label: Kapital pro Geburt, Rendite gegenüber dem AHV-Fonds
+    description: >-
+      Unterschied der realen Rendite des Fonds zur realen Rendite des AHV-Fonds. 0: gleiche Rendite wie der
+      AHV-Fonds (2 Prozent real). +0,01: 3 Prozent real.
+    unit: Anteil pro Jahr (0,01 = 1 Prozentpunkt)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; die Rendite des AHV-Fonds hat die Regler `fund_real_return` (Entscheid D-5.2).
+    value: 0
+    scenarios: {}
+    slider: {min: -0.03, max: 0.03, step: 0.001}
+    sources:
+      - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (erwartete reale Rendite von 2 % pro Jahr)"}
+    rationale: >-
+      Die Rendite ist die des AHV-Fonds im Modell, mit derselben Quelle, und folgt ihr, wenn jemand sie verändert
+      (Entscheid D-5.2).
+
 # ==============================================================================================
 # Tabellen nach Alter und Geschlecht (Entscheid Q-2.8)
 #

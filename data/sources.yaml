@@ -2364,6 +2364,30 @@ sources:
     kind: decision
     file: docs/entscheidungen/D-2-fonds-und-anlageergebnis.md
 
+  entscheid_d_5_1:
+    title: "Entscheid D-5.1: Hebel und Auslegung"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-5-kapital-pro-geburt.md
+
+  entscheid_d_5_2:
+    title: "Entscheid D-5.2: Finanzierung und Anlage"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-5-kapital-pro-geburt.md
+
+  entscheid_d_5_3:
+    title: "Entscheid D-5.3: Rentenumwandlung und Kollektiv"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-5-kapital-pro-geburt.md
+
+  entscheid_d_5_4:
+    title: "Entscheid D-5.4: Ersatz der AHV-Rente"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-5-kapital-pro-geburt.md
+
   entscheid_d_4_5:
     title: "Entscheid D-4.5: BSV-Nachbau"
     publisher: OpenAHV

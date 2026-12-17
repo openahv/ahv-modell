@@ -116,6 +116,7 @@ def run_finance(parameters: ResolvedParameters, yearly: pd.DataFrame) -> pd.Data
     years = parameters.years
     contributions = yearly["contributions"].to_numpy()
     expenditure = yearly["expenditure"].to_numpy()
+    lever_payments = yearly["birth_capital_payments_ahv"].to_numpy()
     income_factor = income_growth(yearly["ahv_income"].to_numpy())
 
     share = parameters["vat_first_year_share"]
@@ -142,7 +143,7 @@ def run_finance(parameters: ResolvedParameters, yearly: pd.DataFrame) -> pd.Data
     revenue_parts: dict[str, np.ndarray] = {
         "contributions": contributions,
         "federal_contribution": federal_contribution(
-            parameters["federal_contribution_rate"], expenditure
+            parameters["federal_contribution_rate"], expenditure - lever_payments
         ),
         "vat_revenue": yield_per_point * points,
         "casino_levy": fixed_then_with_income(
