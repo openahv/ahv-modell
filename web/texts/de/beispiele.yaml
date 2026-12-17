@@ -38,3 +38,28 @@ examples:
     text: >-
       Die Einwanderungen sinken gleitend auf {wert:immigration} pro Jahr im Jahr 2055 und bleiben dort, statt
       {basis:immigration} im Referenzszenario des BFS.
+  beitragsjahre_45:
+    title: Was bringen 45 statt 44 Beitragsjahre für eine volle Rente?
+    text: >-
+      {wert:full_pension_contribution_years} statt {basis:full_pension_contribution_years} Beitragsjahre für eine
+      volle Rente, ab sofort. Wer weniger Jahre hat, bekommt eine entsprechend gekürzte Rente; nur Neurenten sind
+      betroffen. Weil der Bund einen festen Anteil der Ausgaben zahlt, sinkt auch sein Beitrag.
+  mischindex_viertel:
+    title: Was, wenn die Renten weniger stark den Löhnen folgen?
+    text: >-
+      Die Löhne zählen im Mischindex der laufenden Renten nur noch zu {wert:pension_index_wage_weight} statt zu
+      {basis:pension_index_wage_weight}, die Preise (Landesindex der Konsumentenpreise) entsprechend mehr. Gilt ab
+      sofort für alle laufenden Renten.
+  kapital_pro_geburt:
+    title: Was bringen ein Kapital pro Geburt und ein Solidaritätsfonds?
+    text: >-
+      Der Bund legt für jedes Kind {wert:birth_capital_amount} Franken an, das ab dem Referenzalter eine Rente
+      zahlt und die AHV-Rente ersetzt, und {wert:solidarity_fund_amount} Franken je Kind in einen Fonds, der später
+      Ergänzungsleistungen zur AHV zahlt. Die Wirkung beginnt erst ab 2095; darum steht hier der Fonds im Jahr 2130.
+      Die Einlagen zahlt der Bund, sie stehen nicht in der Rechnung der AHV.
+  weniger_geburten:
+    title: Was, wenn weniger Kinder geboren werden?
+    text: >-
+      Die zusammengefasste Geburtenziffer sinkt gleitend auf {wert:total_fertility_rate} im Jahr 2055 und bleibt
+      dort, statt {basis:total_fertility_rate} im Referenzszenario des BFS. Geburten wirken erst nach rund 20 Jahren
+      auf die Beiträge; darum steht hier der Fonds im Jahr 2070.

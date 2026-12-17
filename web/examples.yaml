@@ -1,5 +1,5 @@
 # Fertige Beispiele für den Rechner («Was wäre, wenn …?»). Jedes Beispiel nennt nur das Ausgangsszenario und die
-# Werte der Regler. Titel und Text stehen je Sprache in texts/<sprache>/beispiele.yaml.
+# Werte der Regler (und optional `year`, das Jahr der Wirkung auf den Fonds; Vorgabe 2040). Titel und Text stehen je Sprache in texts/<sprache>/beispiele.yaml.
 #
 # Der Bau der Seite prüft jeden Wert gegen den Reglerbereich des Parameters und rechnet die Wirkung mit dem Modell
 # selbst (web_export.calculate); die Zahlen auf den Karten sind darum nie von Hand getippt. Ein Regler auf einem
@@ -26,3 +26,19 @@ examples:
   - id: weniger_zuwanderung
     based_on: base
     values: {immigration: 120000, immigration_after_2055: 120000}
+  - id: beitragsjahre_45
+    based_on: base
+    values: {full_pension_contribution_years: 45}
+    year: 2070
+  - id: mischindex_viertel
+    based_on: base
+    values: {pension_index_wage_weight: 0.25}
+    year: 2070
+  - id: kapital_pro_geburt
+    based_on: base
+    values: {birth_capital_amount: 30000, solidarity_fund_amount: 5000}
+    year: 2130
+  - id: weniger_geburten
+    based_on: base
+    values: {total_fertility_rate: 1.2}
+    year: 2070

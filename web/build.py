@@ -436,11 +436,12 @@ def examples(site: Site) -> list[dict[str, Any]]:
     if [example["id"] for example in listed] != list(texts):
         raise BuildError("examples.yaml und beispiele.yaml nennen nicht dieselben Beispiele")
     model = site.data["model"]
-    year = model["last_year_of_bsv_comparison"]
-    place = model["years"].index(year)
     result = []
     for example in listed:
         based_on, values = example["based_on"], example["values"]
+        # Hebel mit später Wirkung nennen ein eigenes Jahr; sonst gilt der Vergleich mit dem BSV (2040).
+        year = example.get("year", model["last_year_of_bsv_comparison"])
+        place = model["years"].index(year)
         settings = web_export.site_settings(values)  # a development: support point (Q-2.12)
         try:
             run = web_export.calculate(based_on, settings)

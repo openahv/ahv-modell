@@ -1,0 +1,44 @@
+"""The fund course of the reference scenario after 2095 and the effect of the debt interest.
+
+The method report (chapter «Unklarheiten und Streitpunkte»), the decision D-2.5 and the texts of the
+website name these numbers; this test keeps them from drifting away from the model.
+"""
+
+import pytest
+
+from ahv_model import web_export
+from ahv_model.model import run
+from ahv_model.parameters import resolve
+
+SPREAD = "fund_real_return_spread_when_negative"
+WEIGHT = "pension_index_wage_weight"
+
+
+def fund_ratio(values: dict[str, object]) -> object:
+    data = web_export.inputs()
+    scenario = web_export.slider_scenario(data.parameter_set, "base", values)
+    resolved = resolve(data.parameter_set, scenario or "base", data.tables)
+    return run(resolved).yearly["fund_ratio"]
+
+
+def test_the_reference_fund_falls_to_minus_152_percent_and_recovers_by_2130() -> None:
+    ratio = fund_ratio({})
+    assert ratio.idxmin() == 2096
+    assert ratio.min() == pytest.approx(-152.5, abs=0.5)
+    assert ratio.loc[2130] == pytest.approx(27.0, abs=1.0)
+
+
+def test_a_higher_debt_interest_deepens_the_fall_and_delays_or_stops_the_recovery() -> None:
+    one = fund_ratio({SPREAD: 0.01})
+    two = fund_ratio({SPREAD: 0.02})
+    assert one.idxmin() == 2108
+    assert one.min() == pytest.approx(-237, abs=1.0)
+    assert one.loc[2130] == pytest.approx(-162, abs=1.0)
+    assert two.idxmin() == 2130  # no recovery up to the horizon
+    assert two.loc[2130] == pytest.approx(-566, abs=1.0)
+
+
+def test_a_wage_weight_of_a_quarter_from_2030_lifts_the_fund_in_2070() -> None:
+    values = {WEIGHT: {"reform": {"value": 0.25, "start": 2030}}}
+    assert fund_ratio({}).loc[2070] == pytest.approx(-86.4, abs=0.5)
+    assert fund_ratio(values).loc[2070] == pytest.approx(36.1, abs=0.5)
