@@ -11,6 +11,9 @@ export { SHORT_RANGE };
 
 const baseYear = () => laeufe.model.base_year;
 
+// Titel der y-Achse einer Grösse, wo sie einen eigenen hat («Fonds in % einer Jahresausgabe»); sonst gilt der der Einheit.
+export const axisTitle = (column) => (`achse.y.${column}` in texts ? t(`achse.y.${column}`) : undefined);
+
 // Herkunft der Jahre eines Zeitraums (herkunft.js): beobachtet, Modell mit amtlichen Annahmen, Modell mit
 // amtlicher Bevölkerung und fortgeschriebener Wirtschaft, Modell fortgeschrieben; je Zone die Texte für
 // Legende, Band über der Grafik und Zeiger. Die Jahre kommen aus den Horizonten des Exports.
@@ -396,6 +399,7 @@ function scenarioFigure(host, { id, number, column, marks, withPrices }) {
         from: von,
         to: bis,
         unit: laeufe.quantities[columnNow()].unit,
+        yTitle: axisTitle(columnNow()),
         series: [past() ? observedSeries(columnNow()) : null, ...scenarioSeries(columnNow()), ...bsvLines(columnNow()), showsBack() ? backSeries(columnNow()) : null].filter(Boolean),
         marks: marks ?? [],
         zones: zones(von, bis),
