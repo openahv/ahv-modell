@@ -76,9 +76,9 @@ export class Rechenkern {
 
   // Ein Lauf des Modells: Ausgangsszenario und Reglerwerte. Läuft schon einer, wartet nur die
   // neueste Anfrage; ältere wartende werden mit { superseded: true } beantwortet.
-  rechnen(basedOn, values) {
+  rechnen(basedOn, values, need = undefined) {
     return new Promise((resolve) => {
-      const request = { based_on: basedOn, values };
+      const request = { based_on: basedOn, values, ...(need ? { need } : {}) };
       if (this.running) {
         if (this.waiting) this.waiting.resolve({ superseded: true });
         this.waiting = { request, resolve };

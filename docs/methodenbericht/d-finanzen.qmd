@@ -270,6 +270,29 @@ Der **Altersquotient** gibt den Indikator des BFS genau wieder, wenn man ihn auf
 Werte des Modells weichen nur ab, weil die Bevölkerung von Modul A abweicht: Gegenüber dem Referenzszenario des BFS
 liegt er 2026–2055 mit beiden Startbeständen weniger als ein halbes Prozent daneben.
 
+### Finanzierungsbedarf für die Webseite {#sec-finanzierungsbedarf}
+
+Die Webseite zeigt zwei abgeleitete Grössen, die das Modell nicht neu rechnet, sondern aus seinen Kennzahlen und aus
+zusätzlichen Läufen ableitet (`web_export.py`, `financing_need`).
+
+**Finanzierungslücke pro Jahr.** Sie ist das negative Umlageergebnis eines Jahres, $\max(0, -U(t))$, in Millionen Franken
+zu Preisen von 2025, in den Spalten `financing_gap_2025_prices`. Dieselbe Lücke steht in Lohnprozenten und in
+MWST-Punkten, $\max(0, \Delta\tau(t))$ und $\max(0, \Delta p(t))$ aus der Tabelle der Kennzahlen. Ohne Lücke ist der Wert null.
+
+**Finanzierungsbedarf.** Er sagt, wie viele zusätzliche MWST-Punkte oder Lohnprozente ab einem Startjahr nötig sind,
+damit der Fonds Ende eines Zieljahres bei einem Ziel liegt. Voreingestellt sind Start 2030, Ziel Ende 2050 und 100
+Prozent einer Jahresausgabe; auf der Seite «Selbst rechnen» lassen sich Start und Ziel ändern. Der Zusatzertrag fliesst
+jedes Jahr in gleicher Höhe in die Rechnung des Fonds und verzinst sich mit derselben Rendite wie der übrige Fonds. Die
+Ausgaben ändern sich dadurch nicht. Darum steigt der Fonds in Prozent der Ausgaben des Zieljahres in gerader Linie mit
+dem Zusatzpunkt. Das Modell rechnet deshalb für jede Möglichkeit einen Lauf mit einem Punkt mehr und liest die Steigung
+$s = \bigl(r_1 - r_0\bigr) / \text{Schritt}$ aus den Werten $r_0$ (ohne) und $r_1$ (mit Zusatzpunkt) des Fonds in Prozent
+der Ausgaben im Zieljahr ab. Der Bedarf ist $(r_{\text{Ziel}} - r_0) / s$. Ein Punkt der Lohnprozente ist ein Prozentpunkt
+des Beitragssatzes, je zur Hälfte bei Arbeitnehmenden und Arbeitgebenden. Liegt der Fonds im Zieljahr schon über dem
+Ziel, gibt es keine Lücke. Ist der Regler für Mehrwertsteuer oder Beitrag verstellt, kommt der Zusatzpunkt zu diesem
+Wert dazu; wo ein Schritt nach oben aus dem Bereich des Reglers führt, rechnet das Modell einen Schritt nach unten.
+Ein Test prüft, dass ein Lauf mit dem berechneten Bedarf das Ziel trifft und dass zwei Schritte verschiedener Grösse
+dieselbe Steigung geben.
+
 ## Annahmen
 
 {{< generated finance-assumptions.md >}}

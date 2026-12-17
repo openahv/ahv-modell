@@ -2,6 +2,7 @@
 // daten/laeufe.json (Export des Modells und amtliche Ist-Werte) oder aus einem Lauf des Modells im Browser.
 
 import { formatQuantity } from "./format.js";
+import { createScenarioNeed } from "./bedarf.js";
 import { figure, toggle } from "./grafik.js";
 import { continuationGroups, scenarioValues, yearZones, zoneYears } from "./herkunft.js";
 import { clear, el, formatParameter, hundertProzent, laeufe, numberButton, openWoher, root, stand, t, texts } from "./kern.js";
@@ -44,10 +45,13 @@ export function modelLine(runId, extra = {}) {
 }
 
 // Die drei amtlichen Szenarien als Linien: Referenz kräftig, tief und hoch als Ränder der Spannweite.
+export const isGap = (column) => column.startsWith("financing_gap");
+const GAP_COLUMNS = ["financing_gap_2025_prices", "financing_gap_vat_points", "financing_gap_contribution_points"];
+
 export function scenarioSeries(column) {
   const runs = laeufe.runs;
   return [
-    modelLine("base", { id: "base", values: runs.base.yearly[column], first: baseYear(), cls: "referenz", band: true }),
+    modelLine("base", { id: "base", values: runs.base.yearly[column], first: baseYear(), cls: "referenz", band: !isGap(column), bars: isGap(column) }),
     modelLine("high", { id: "high", values: runs.high.yearly[column], first: baseYear(), cls: "hoch", thin: true, band: true }),
     modelLine("low", { id: "low", values: runs.low.yearly[column], first: baseYear(), cls: "tief", thin: true, band: true }),
   ];
@@ -365,10 +369,16 @@ const priced = (column, state) => (state.prices === "2025" ? `${column}_2025_pri
 const priceText = (state) => t(state.prices === "2025" ? "achse.chf_million_2025_prices" : "achse.chf_million");
 
 // Eine Grösse in den drei Szenarien mit Spannweite, davor die amtlichen Ist-Werte.
-function scenarioFigure(host, { id, number, column, marks, withPrices }) {
-  const state = { prices: "2025" };
-  const columnNow = () => (withPrices ? priced(column, state) : column);
-  const words = () => ({ ...currentRange(), preise: withPrices ? priceText(state) : "" });
+function scenarioFigure(host, { id, number, column, marks, withPrices, units }) {
+  const state = { prices: "2025", unit: units ? units[0] : null };
+  const columnNow = () => (units ? state.unit : withPrices ? priced(column, state) : column);
+  const words = () => ({ ...currentRange(), preise: withPrices ? priceText(state) : "", einheit: units ? t(`einheit_wahl.${state.unit}`) : "" });
+  const unitToggle = units
+    ? toggle(t("grafik.einheit"), units.map((one) => ({ value: one, label: t(`einheit_wahl.${one}`) })), state.unit, (value) => {
+        state.unit = value;
+        refresh();
+      })
+    : null;
   const past = () => currentRange().von < baseYear();
   let frame = null;
   // Vor jedem Zeichnen: Schnellwahl und Kästchen der Vergleichsreihen an Zeitraum und Grösse anpassen.
@@ -391,7 +401,7 @@ function scenarioFigure(host, { id, number, column, marks, withPrices }) {
     number,
     title: () => t(`abb.${id}.titel`),
     subtitle: () => t(`abb.${id}.untertitel`, words()),
-    controls: [withPrices ? priceToggle(state, refresh) : null, bsv.node, back.node],
+    controls: [withPrices ? priceToggle(state, refresh) : null, unitToggle, bsv.node, back.node],
     range: range.node,
     build: () => {
       const { von, bis } = currentRange();
@@ -507,6 +517,10 @@ const BUILDERS = {
       marks: [{ value: 100, label: t("grafik.marke_jahresausgabe") }],
     }),
   umlage: (host, number) => scenarioFigure(host, { id: "umlage", number, column: "pay_as_you_go_share" }),
+  luecke: (host, number) => {
+    host.before(createScenarioNeed());
+    return scenarioFigure(host, { id: "luecke", number, units: GAP_COLUMNS });
+  },
   fluesse: flowFigure,
   franken: (host, number) => scenarioFigure(host, { id: "franken", number, column: "fund", withPrices: true }),
 };

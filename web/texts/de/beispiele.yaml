@@ -7,6 +7,7 @@
 examples:
   referenzalter_66:
     title: Was bringt ein höheres Referenzalter?
+    frage: Rentenalter 66
     text: >-
       Referenzalter {wert:reference_age_men} statt {basis:reference_age_men} für Frauen und Männer, ab sofort und
       ohne Übergangsfrist.
@@ -17,6 +18,7 @@ examples:
       Arbeitgebende.
   mehrwertsteuer:
     title: Was bringt mehr Mehrwertsteuer?
+    frage: Mehrwertsteuer +1 Punkt
     text: >-
       {wert:vat_ahv_standard_rate_points} statt {basis:vat_ahv_standard_rate_points} Prozentpunkte des Normalsatzes
       für die AHV.
@@ -25,12 +27,14 @@ examples:
     text: Die Rechnung ohne 13. Altersrente, zum Vergleich mit der geltenden Ordnung.
   laenger_leben:
     title: Was, wenn wir länger leben?
+    frage: Länger leben
     text: >-
       Die Lebenserwartung bei Geburt steigt gleitend bis 2055 auf {wert:life_expectancy_at_birth_men} Jahre bei den
       Männern und {wert:life_expectancy_at_birth_women} bei den Frauen, wie im Szenario «hoch» des BFS, statt
       {basis:life_expectancy_at_birth_men} und {basis:life_expectancy_at_birth_women} im Referenzszenario.
   weniger_zuwanderung:
     title: Was, wenn weniger Menschen zuwandern?
+    frage: Weniger Zuwanderung
     text: >-
       Die Einwanderungen sinken gleitend auf {wert:immigration} pro Jahr im Jahr 2055 und bleiben dort, statt
       {basis:immigration} im Referenzszenario des BFS.

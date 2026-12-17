@@ -202,6 +202,17 @@ export function lineChart(container, getConfig) {
 
     // Linien
     for (const series of [...visible].sort((a, b) => Number(Boolean(b.thin)) - Number(Boolean(a.thin)))) {
+      // Balken statt Linie (Finanzierungslücke): ein Balken je Jahr von null bis zum Wert
+      if (series.bars) {
+        const barWidth = Math.max(1.5, ((width - left - right) / Math.max(1, years.length)) * 0.72);
+        years.forEach((year, position) => {
+          const value = series.points[position];
+          if (value === null || value === 0) return;
+          const [top0, top1] = [y(0), y(value)];
+          root.append(svg("rect", { class: `g-balken f-${series.cls}`, x: (x(year) - barWidth / 2).toFixed(1), y: Math.min(top0, top1).toFixed(1), width: barWidth.toFixed(1), height: Math.abs(top0 - top1).toFixed(1) }));
+        });
+        continue;
+      }
       let path = "";
       let open = false;
       years.forEach((year, position) => {

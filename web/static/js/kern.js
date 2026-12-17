@@ -266,6 +266,24 @@ function woherQuantity(column, runId, year, annahmen, run, value) {
   ];
 }
 
+// Der Finanzierungsbedarf: wie die Zahl entsteht, mit den Werten dieser Einstellung.
+function woherNeed(need, annahmen) {
+  const codes = laeufe.quantities.financing_gap_vat_points.decisions;
+  return [
+    el("p", { class: "woher-wert" }, t("bedarf.woher_titel")),
+    el("p", {}, t("bedarf.woher_text", { start: need.start, jahr: need.year, ziel: formatNumber(need.target, 0) })),
+    el("ul", {}, [
+      el("li", {}, t("bedarf.woher_ohne", { jahr: need.year, stand: formatNumber(need.fund_ratio, 1) })),
+      el("li", {}, t("bedarf.woher_mwst", { zahl: need.vat_points === null ? "–" : formatNumber(need.vat_points, 2) })),
+      el("li", {}, t("bedarf.woher_lohn", { zahl: need.contribution_points === null ? "–" : formatNumber(need.contribution_points, 2) })),
+      need.on_top_of.length ? el("li", {}, t("bedarf.woher_obendrauf")) : null,
+    ]),
+    el("h3", {}, t("woher.entscheide")),
+    el("ul", {}, codes.map((code) => el("li", {}, decisionLink(code, annahmen)))),
+    el("p", {}, el("a", { href: `${root}methode/d-finanzen.html` }, t("bedarf.woher_methode"))),
+  ];
+}
+
 function woherLandmark(name, runId, annahmen, run) {
   const year = run.landmarks[name];
   return [
@@ -439,6 +457,8 @@ export async function openWoher(spec, extra = {}) {
     parts = woherQuantity(name, runId, year, annahmen, run, value);
   } else if (kind === "m") {
     parts = woherLandmark(name, runId, annahmen, run);
+  } else if (kind === "n") {
+    parts = woherNeed(extra.need, annahmen);
   } else if (kind === "b") {
     parts = woherObserved(name, Number(yearText), annahmen);
   } else if (kind === "r") {
