@@ -1,0 +1,105 @@
+name: Quellen-Wächter
+
+# Prüft einmal im Monat, ob die Ämter neue Fassungen ihrer Dateien veröffentlicht haben (Entscheid Q-1.11).
+# Der Lauf holt die Quellen wie «uv run ahv update-data» ohne «--apply»: Er speichert nichts, ändert keine Datei
+# und keinen Wert und rechnet nichts neu. Hat sich eine Quelle geändert, öffnet er das Issue «Neue Daten: …»
+# oder ergänzt das offene. Aktualisiert wird danach von Hand, als Pull Request nach docs/aktualisieren.md
+# (Entscheid Q-1.9).
+# Das Token darf lesen und Issues schreiben, sonst nichts. Jede Action ist an den Commit gebunden, wie in ci.yml.
+
+on:
+  schedule:
+    - cron: "17 5 3 * *" # am 3. jedes Monats, 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: quellen-waechter
+  cancel-in-progress: false
+
+jobs:
+  waechter:
+    name: Quellen auf neue Fassungen prüfen
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+      - name: Abhängigkeiten installieren
+        run: uv sync --frozen
+      - name: Quellen holen und vergleichen (ohne --apply)
+        run: |
+          set +e
+          uv run ahv update-data > "$RUNNER_TEMP/bericht.txt"
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/bericht.txt"
+          # 0 = in Ordnung, 1 = einzelne Quellen nicht erreichbar (steht im Bericht); alles andere ist ein Absturz.
+          if [ "$code" -gt 1 ]; then exit "$code"; fi
+      - name: Prüfen, dass keine Datei geändert wurde
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "::error::Der Wächter darf keine Datei ändern."
+            exit 1
+          fi
+      - name: Issue «Neue Daten» öffnen oder ergänzen
+        run: |
+          report="$RUNNER_TEMP/bericht.txt"
+          # «geändert»: die Fassung beim Amt weicht von der eingetragenen Prüfsumme ab.
+          # «neu» heisst nur, dass die Datei hier fehlt (Quellen ohne Erlaubnis zur Weitergabe liegen nicht im Repo).
+          changed=$(grep -E '^geändert ' "$report" | awk '{print $2}' | sort || true)
+          errors=$(grep -E '^fehler ' "$report" | awk '{print $2}' | sort || true)
+          {
+            echo "## Quellen-Wächter"
+            echo
+            echo "- Geändert: $(echo "$changed" | grep -c . || true)"
+            echo "- Nicht erreichbar: $(echo "$errors" | grep -c . || true)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$changed" ]; then
+            echo "Keine Quelle hat sich geändert."
+            exit 0
+          fi
+          mark="<!-- quellen-waechter:$(echo "$changed" | sha256sum | cut -c1-16) -->"
+          existing=$(gh issue list --state open --search 'in:title "Neue Daten:"' --json number,title \
+            --jq '[.[] | select(.title | startswith("Neue Daten:"))][0].number // empty')
+          if [ -n "$existing" ] && gh issue view "$existing" --json body,comments \
+              --jq '[.body] + [.comments[].body] | join("\n")' | grep -qF "$mark"; then
+            echo "Das offene Issue #$existing nennt dieselben Quellen schon."
+            exit 0
+          fi
+          uv run ahv calendar --due > "$RUNNER_TEMP/faellig.txt"
+          {
+            echo "Stand $(date -u +%Y-%m-%d). Bei diesen Quellen weicht die Fassung des Amts von der eingetragenen Prüfsumme ab:"
+            echo
+            echo "$changed" | sed 's/^/- `/; s/$/`/'
+            if [ -n "$errors" ]; then
+              echo
+              echo "Nicht erreichbar (Adresse prüfen):"
+              echo
+              echo "$errors" | sed 's/^/- `/; s/$/`/'
+            fi
+            echo
+            echo "Laut Kalender der Quellen fällig:"
+            echo
+            sed 's/^/- /' "$RUNNER_TEMP/faellig.txt"
+            echo
+            echo "Der Wächter hat nichts geändert. Die Daten nachführen: Anleitung «Daten aktualisieren» (docs/aktualisieren.md)."
+            echo
+            echo "$mark"
+          } > "$RUNNER_TEMP/text.md"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body-file "$RUNNER_TEMP/text.md"
+          else
+            gh issue create --title "Neue Daten: Quellen haben sich geändert" --body-file "$RUNNER_TEMP/text.md"
+          fi

@@ -498,3 +498,61 @@ abgelesen; ein anderes KI-Modell hat die Engpässe und die übrigen Zeilen an de
 Form des Entscheids prüft `tests/test_decision_catalog.py`.
 
 **Festgelegt von:** der KI (Claude).
+
+
+<a id="v-1-6"></a>
+
+## V-1.6 Archiv der Prognosen
+
+**Frage:** Wie lässt sich später prüfen, wie gut eine frühere Version des Modells die Zukunft getroffen hat?
+
+**Entscheid:** Jede Nebenversion legt ihre Prognose des Basisfalls im Repo ab, und mit jedem neuen Ist-Jahr stellt eine
+Tabelle die alten Prognosen den beobachteten Werten gegenüber; angepasst wird nichts.
+
+1. `uv run python scripts/prognosen.py` schreibt `validation/prognosen/v<Haupt>.<Neben>.csv` aus einem Lauf des Basisfalls:
+   neun Grössen (Bevölkerung, Beiträge, Bundesbeitrag, Einnahmen ohne Kapitalertrag, Ausgaben, Anlageergebnis,
+   Umlageergebnis, Fonds), alle Jahre nach dem Basisjahr, mit Version, Basisjahr und Datenstand.
+2. Die Datei einer früheren Version bleibt unverändert. Ändert sich der Basisfall, gehört dazu eine neue Nebenversion mit
+   neuer Datei; nur ein Patch, der einen Fehler behebt, ersetzt die Datei seiner Nebenversion und steht im CHANGELOG.
+3. `validation/prognosen/treffsicherheit.csv` (Funktion `accuracy_table`) setzt jede abgelegte Prognose neben den
+   beobachteten Wert desselben Jahres aus den Referenzwerten (Betriebsrechnung der AHV und Bevölkerungsbilanz): Prognose,
+   Ist, Differenz, Differenz in Prozent und Jahre Vorlauf. Solange kein Ist-Jahr nach dem Basisjahr vorliegt, ist sie leer.
+4. Die Tabelle misst und ändert nichts: Keine Formel, kein Parameter und kein Faktor wird nach ihr gewählt
+   ([Entscheid V-1.3 (Die Vergangenheit prüft, sie eicht nicht)](V-1-grundsaetze.md#v-1-3)).
+
+**Begründung:** Die Prüfung an der Vergangenheit ([Entscheid V-3.1 (Startjahre und Fassungen des
+BSV)](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1)) zeigt, wie das Modell mit dem Wissen früherer Jahre gerechnet hätte.
+Das ist eine Rückrechnung. Der ehrlichere Test ist die Prognose, die das Projekt tatsächlich abgegeben hat, bevor das Jahr
+bekannt war. Sie lässt sich nur prüfen, wenn sie aufbewahrt ist, und zwar so, wie sie damals war und nicht neu gerechnet. Mit
+jedem Ist-Jahr wächst die Tabelle um eine Zeile je Version und Grösse, und mit den Jahren zeigt sich, ob das Modell zu hoch
+oder zu tief liegt und wie der Fehler mit dem Vorlauf wächst. Eine Prüfung, die den Fehler nur anzeigt und nie zurückspielt,
+hält das Modell vor der Überanpassung, die V-1.3 beschreibt.
+
+Der Basisfall steht im Archiv, nicht die Szenarien Tief und Hoch: Sie sind Bandbreiten und keine Prognosen. Die Grössen sind
+die, für die es beobachtete Werte in den Referenzwerten gibt; kommen weitere dazu, ist das ein neuer Entscheid.
+
+**Quellen:** die Referenzwerte `ahv_betriebsrechnung_*.csv` (Quelle `bfs_ahv_finanzen`) und `bfs_bevoelkerung_*.csv` (Quelle
+`bfs_demografische_bilanz_alter`) in `validation/reference/`; keine eigene amtliche Quelle für die Regel.
+
+**Verworfene Alternativen:**
+
+- Die alten Prognosen jedes Mal mit dem Code der alten Version neu rechnen: Das setzt voraus, dass dieser Stand mit den
+  damaligen Dateien noch läuft, und beweist nicht, was damals veröffentlicht war.
+- Die Tabelle nutzen, um Parameter nachzuführen, die ein Ist-Jahr schlecht treffen: wäre eine Eichung an der Vergangenheit
+  (V-1.3).
+- Auch Tief und Hoch ablegen: Sie wären als Prognosen lesbar, die sie nicht sind.
+- Nur die Kernzahlen weniger Jahre ablegen: Spätere Fragen, die heute niemand stellt, liessen sich nicht mehr beantworten.
+
+**Wirkung:** keine auf die Kernzahlen; der Basisfall bleibt bitgleich. Die Datei `v1.0.csv` hält zum Beispiel für 2040 einen
+Fonds von 30’946 Mio. Franken und Ausgaben von 86’364 Mio. Franken fest (Lauf des Basisfalls; die Kernzahlen der Läufe
+nennen dieselben Werte). Ein Vergleich mit Ist-Werten ist erst mit dem Ist-Jahr 2026 möglich.
+
+**Im Modell:** `validation/prognosen/`; `src/ahv_model/forecast_archive.py` (`build_archive`, `load_archives`, `accuracy_table`,
+`check_archive`); `scripts/prognosen.py` (`--check` schreibt nichts).
+
+**Regler:** nein, ein Verfahren der Prüfung.
+
+**Geprüft:** `tests/test_forecast_archive.py` (die Datei der Version gleicht einem Lauf des Basisfalls, nur künftige Jahre,
+Gegenüberstellung mit Ist-Werten, leere Tabelle bis zum nächsten Ist-Jahr, Skript mit `--check`).
+
+**Festgelegt von:** der KI (Claude).

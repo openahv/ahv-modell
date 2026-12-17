@@ -108,6 +108,12 @@ Code und den Dateien eines anderen Checkouts und einmal mit diesem; jede Spalte 
 sein. Aufruf: `git worktree add ../ahv-main origin/main`, dann
 `uv run python scripts/vergleich_mit_main.py ../ahv-main`.
 
+`prognosen.py` legt die Prognose dieser Version (Basisfall, Jahre nach dem Basisjahr, neun Grössen) als
+`validation/prognosen/v<Haupt>.<Neben>.csv` ab und schreibt `treffsicherheit.csv`, die abgelegten Prognosen gegen die
+beobachteten Werte aus `validation/reference/`. Mit `--check` schreibt es nichts und meldet, ob beide Dateien dem Lauf
+entsprechen ([Entscheid V-1.6](../docs/entscheidungen/V-1-grundsaetze.md#v-1-6)). Aufruf:
+`uv run python scripts/prognosen.py`.
+
 ## Prüfung an der Vergangenheit
 
 `processed_vergangenheit.py` schreibt sechs Tabellen nach `data/processed/hindcast/`: Bevölkerung am 31. Dezember und

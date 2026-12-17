@@ -139,6 +139,86 @@ class SourceKind(StrEnum):
     DECISION = "decision"
 
 
+class Rhythm(StrEnum):
+    """How often the publisher issues a new edition of a source (decision Q-1.10).
+
+    ``YEARLY`` is also the value for a source without a stated rhythm: «jährlich, Termin offen».
+    """
+
+    YEARLY = "jährlich"
+    BIENNIAL = "alle zwei Jahre"
+    FIVE_YEARLY = "alle fünf Jahre"
+
+
+NEXT_PATTERN = r"^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$"
+"""Expected date of the next edition: ``JJJJ-MM`` or ``JJJJ-MM-TT`` (decision Q-1.10)."""
+
+
+class Calendar(BaseModel):
+    """When the publisher issues the next edition of a source, with proof (decision Q-1.10).
+
+    Without this block a source counts as «jährlich, Termin offen». A stated rhythm other than
+    yearly, or a date, needs the proof: a sentence from the announcement of the office and the
+    address where it stands.
+
+    Attributes
+    ----------
+    rhythm : Rhythm
+        How often a new edition appears.
+    next : str or None
+        Expected month (``JJJJ-MM``) or day (``JJJJ-MM-TT``) of the next edition; ``None`` if the
+        office names no date.
+    evidence : str or None
+        What the office announced, in one sentence, with the page it stands on.
+    evidence_url : str or None
+        Address of the announcement (``http`` or ``https``).
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    rhythm: Rhythm = Field(
+        default=Rhythm.YEARLY, description="Rhythmus: jährlich, alle zwei Jahre, alle fünf Jahre."
+    )
+    next: str | None = Field(
+        default=None,
+        pattern=NEXT_PATTERN,
+        description="Nächster erwarteter Termin, `JJJJ-MM` oder `JJJJ-MM-TT`; fehlt, wenn offen.",
+    )
+    evidence: str | None = Field(
+        default=None, description="Beleg: was das Amt angekündigt hat, in einem Satz."
+    )
+    evidence_url: str | None = Field(
+        default=None, pattern=URL_PATTERN, description="Adresse der Ankündigung des Amts."
+    )
+
+    @field_validator("next", mode="before")
+    @classmethod
+    def _date_as_text(cls, value: Any) -> Any:
+        """Take a full date written without quotes in YAML as text (``2027-07-15``)."""
+        return value.isoformat() if isinstance(value, dt.date) else value
+
+    @model_validator(mode="after")
+    def _evidence_for_every_statement(self) -> Self:
+        """Require the proof for a rhythm other than yearly and for every date."""
+        needs_proof = self.rhythm != Rhythm.YEARLY or self.next is not None
+        has_proof = bool(self.evidence and self.evidence.strip()) and self.evidence_url is not None
+        if needs_proof and not has_proof:
+            raise ValueError(
+                "Rhythmus oder Termin ohne Beleg: «evidence» (Satz aus der Ankündigung des Amts) "
+                "und «evidence_url» angeben, sonst gilt «jährlich, Termin offen»"
+            )
+        if not needs_proof and (self.evidence or self.evidence_url):
+            raise ValueError("Beleg ohne Angabe: «jährlich, Termin offen» braucht keinen Beleg")
+        return self
+
+    @property
+    def label(self) -> str:
+        """The calendar in one phrase, e.g. «jährlich, nächster Termin 2027-07»."""
+        return f"{self.rhythm.value}, " + (
+            f"nächster Termin {self.next}" if self.next else "Termin offen"
+        )
+
+
 OFFICIAL_KINDS = (SourceKind.DATASET, SourceKind.PUBLICATION, SourceKind.LAW)
 """Kinds that can be official; a source of kind ``decision`` never is (decision Q-1.2)."""
 
@@ -327,6 +407,9 @@ class Source(BaseModel):
         attachment on ``newsd.admin.ch`` it names the press release (decision Q-1.3).
     example : bool
         True for an entry that only shows the format; its address is on ``example.org``.
+    calendar : Calendar or None
+        Rhythm and next expected date of the publisher, with proof (decision Q-1.10). ``None``
+        means «jährlich, Termin offen». Not allowed for a decision or an example.
     notes : str or None
         Remarks, e.g. limits of the source.
     """
@@ -370,6 +453,11 @@ class Source(BaseModel):
         "Bundesrates vom …» (Entscheid Q-1.3).",
     )
     example: bool = Field(default=False, description="`true` markiert einen Beispiel-Eintrag.")
+    calendar: Calendar | None = Field(
+        default=None,
+        description="Kalender: Rhythmus und nächster erwarteter Termin, je mit Beleg aus der "
+        "Ankündigung des Amts (Entscheid Q-1.10). Fehlt er, gilt «jährlich, Termin offen».",
+    )
     notes: str | None = Field(
         default=None, description="Hinweise, z. B. Einschränkungen der Quelle."
     )
@@ -431,6 +519,15 @@ class Source(BaseModel):
             raise ValueError("Ein Beispiel-Eintrag hat seine Adresse auf example.org")
         if not self.example and example_host:
             raise ValueError("Adressen auf example.org sind Beispielen vorbehalten")
+        if self.calendar is not None and (self.kind == SourceKind.DECISION or self.example):
+            raise ValueError("Ein Entscheid oder Beispiel hat keinen Kalender")
+        if (
+            self.calendar is not None
+            and self.calendar.next is not None
+            and self.retrieved is not None
+            and self.calendar.next[:7] < self.retrieved.isoformat()[:7]
+        ):
+            raise ValueError("Der nächste Termin liegt vor dem Abrufdatum der Quelle")
         if self.file is not None:
             self._check_file_location(self.file)
         elif not self.redistributable:
@@ -489,6 +586,11 @@ class Source(BaseModel):
                 "oder «Beilage des BSV» zur Medienmitteilung des Bundesrates) in «retrieval»"
             )
         return missing + _missing_after_issuer(text[issuer.end() :])
+
+    @property
+    def calendar_or_default(self) -> Calendar:
+        """The calendar of the source; «jährlich, Termin offen» if the entry has none."""
+        return self.calendar or Calendar()
 
     @property
     def has_original(self) -> bool:

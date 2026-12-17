@@ -173,6 +173,9 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [Q-1.7](Q-1-quellen.md#q-1-7) | Fundstelle je Wert | Wie findet man einen Wert in seiner Quelle wieder? | KI (Claude) |
 | [Q-1.8](Q-1-quellen.md#q-1-8) | Vergleichszahlen aus dem Ausland und der Forschung | Wie sind Zahlen anderer Länder, Organisationen und der Forschung belegt, die eine Annahme oder eine Bandbreite begründen? | KI (Claude) |
 | [Q-1.9](Q-1-quellen.md#q-1-9) | Jährliche Aktualisierung der Daten | Wie kommen neue amtliche Daten und ein neues Basisjahr ins Modell? | KI (Claude) |
+| [Q-1.10](Q-1-quellen.md#q-1-10) | Kalender der Quellen | Wann erscheinen neue Fassungen der Quellen, und woher weiss man es? | KI (Claude) |
+| [Q-1.11](Q-1-quellen.md#q-1-11) | Quellen-Wächter | Wie merkt das Projekt, dass ein Amt eine Datei neu veröffentlicht hat, ohne dass jemand daran denkt? | KI (Claude) |
+| [Q-1.12](Q-1-quellen.md#q-1-12) | Anleitung für den Jahreslauf | Wo steht, wie das Modell auf einen neuen Datenjahrgang nachgeführt wird, und was ist bei einem neuen Jahrgang der BFS-Szenarien neu zu prüfen? | KI (Claude) |
 
 ### Q-2 [Parameter](Q-2-parameter.md)
 
@@ -448,6 +451,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [V-1.3](V-1-grundsaetze.md#v-1-3) | Die Vergangenheit prüft, sie eicht nicht | Darf das Modell an die Ist-Zahlen der Vergangenheit oder an eine fremde Prognose angepasst werden? | KI (Claude) |
 | [V-1.4](V-1-grundsaetze.md#v-1-4) | Kalibrierungsfaktoren und Startwerte | Welche Kalibrierungsfaktoren sind erlaubt, und wie werden sie bestimmt? | KI (Claude) |
 | [V-1.5](V-1-grundsaetze.md#v-1-5) | Frühestes Startjahr der Prüfung an der Vergangenheit | Ab welchem Jahr kann das Modell an der Vergangenheit geprüft werden, und warum beginnt die Prüfung 2015? | KI (Claude) |
+| [V-1.6](V-1-grundsaetze.md#v-1-6) | Archiv der Prognosen | Wie lässt sich später prüfen, wie gut eine frühere Version des Modells die Zukunft getroffen hat? | KI (Claude) |
 
 ### V-2 [Rückrechnung 2015 bis 2025](V-2-rueckrechnung-2015-bis-2025.md)
 
