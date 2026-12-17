@@ -634,6 +634,8 @@ RULES = [*web_export.INDICATORS, "investment_result"]
 """How an observed value is derived from official items (``woher.regel.<rule>``)."""
 PROBLEM_CODES = [
     "bad_request",
+    "bad_near_year",
+    "no_near",
     "unknown_scenario",
     "unknown_parameter",
     "no_slider",

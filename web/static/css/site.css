@@ -295,6 +295,7 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .tipp-farbe.f-tief, .tipp-farbe.f-hoch { border-color: var(--d-spanne-rand); }
 .tipp-wert { font-weight: 700; }
 .tipp-diff { color: var(--tinte-2); }
+.tipp-zusatz { display: block; color: var(--tinte-2); }
 .g-achsentitel { fill: var(--tinte-2); font-size: 12px; font-weight: 600; }
 /* Beobachtete Jahre: dünnere Linie mit einem Punkt je amtlichem Wert. Rückrechnung: gepunktet. */
 .g-linie.g-beobachtet { stroke-width: 1.6; stroke-dasharray: none; }

@@ -40,7 +40,9 @@ def test_pension_index_is_the_weighted_mean_of_lagged_wage_and_price_components(
 
     The references are the index levels of the ordinance in the model's units: here Ĩ_L = 2 and
     Ĩ_p = 1, the model's own indices of the year t* − 1. Before t* the ordinances hold (no
-    number); in t* the index is the ordinance's own, w·C_L + (1−w)·C_p.
+    number); in t* the index is the ordinance's own, w·C_L + (1−w)·C_p. Where the weight changes
+    after t* the index goes on from the level of the year before with the new weight (it does not
+    jump): in the last year the weight 0.75 acts on the growth of the formula, scaled to 150.
     """
     wage_index = np.array([1.0, 2.0, 4.0, 5.0])
     price_index = np.array([1.0, 1.0, 2.0, 3.0])
@@ -51,7 +53,7 @@ def test_pension_index_is_the_weighted_mean_of_lagged_wage_and_price_components(
             np.nan,  # before t*
             np.nan,  # before t*
             150.0,  # 0.5 · 200 + 0.5 · 100 = 100 + 50 (= w·C_L + (1−w)·C_p)
-            350.0,  # 0.75 · 200 · 4/2 + 0.25 · 100 · 2/1 = 300 + 50
+            300.0,  # (0.75 · 200 · 4/2 + 0.25 · 100 · 2/1) · 150 / (0.75 · 200 + 0.25 · 100) = 350 · 150/175
         ]
     )
     result = pension_index(wage_index, price_index, 200.0, 100.0, weight, 1, 2, 2.0, 1.0)

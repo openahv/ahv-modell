@@ -326,6 +326,8 @@ export function lineChart(container, getConfig) {
             );
           }),
       );
+      const addendum = config.addendum?.(year);
+      if (addendum) tip.append(el("span", { class: "tipp-zusatz" }, addendum));
       tip.classList.remove("leer");
     };
 

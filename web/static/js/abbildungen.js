@@ -6,7 +6,7 @@ import { formatQuantity } from "./format.js";
 import { createScenarioNeed } from "./bedarf.js";
 import { figure, toggle } from "./grafik.js";
 import { continuationGroups, scenarioValues, yearZones, zoneYears } from "./herkunft.js";
-import { clear, el, formatParameter, laeufe, numberButton, openWoher, root, stand, t, texts } from "./kern.js";
+import { clear, el, formatParameter, hundertProzent, laeufe, numberButton, openWoher, root, stand, t, texts } from "./kern.js";
 import { SHORT_RANGE, currentRange, firstYear, flag, initRange, onRange, rangeControl, setFlag } from "./zeitraum.js";
 
 export { SHORT_RANGE };
@@ -415,6 +415,7 @@ function scenarioFigure(host, { id, number, column, marks, withPrices, units }) 
         yTitle: axisTitle(columnNow()),
         series: [past() ? observedSeries(columnNow()) : null, ...scenarioSeries(columnNow()), ...bsvLines(columnNow()), showsBack() ? backSeries(columnNow()) : null].filter(Boolean),
         marks: marks ?? [],
+        addendum: columnNow() === "fund_ratio" ? (year) => hundertProzent(year, laeufe.runs.base.yearly) : null,
         zones: zones(von, bis),
         reading: readingText(bis),
         summary: t(`abb.${id}.zusammenfassung`, words()) + pastSummary([columnNow()]) + bsvSummary([columnNow()]),
