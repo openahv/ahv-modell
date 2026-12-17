@@ -34,7 +34,7 @@ import io
 import json
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from itertools import pairwise
 from pathlib import Path
@@ -84,6 +84,7 @@ from ahv_model.reference import load_reference
 from ahv_model.sources import Source, SourceKind, SourceRegistry, load_sources
 from ahv_model.tables import load_tables
 from ahv_model.texts import text
+from ahv_model.bandwidth import BAND_FILE, BAND_QUANTITIES, band_for_site, read_band
 from ahv_model.validation import BSV_CURRENT_PRICES, BSV_PRICE_BASIS, bsv_reference, bsv_table
 
 SCHEMA_VERSION = 1
@@ -367,6 +368,14 @@ QUANTITIES: tuple[Quantity, ...] = (
 )
 """The quantities of the website, each with its decisions and its main parameters. A test checks
 that every column exists, every code stands in the catalog and every parameter is one."""
+
+BAND_DECISION = "V-5.1"
+"""The decision behind the band of earlier forecasts around the line of a quantity."""
+
+QUANTITIES = tuple(
+    replace(q, decisions=(*q.decisions, BAND_DECISION)) if q.column in BAND_QUANTITIES else q
+    for q in QUANTITIES
+)
 
 
 @dataclass(frozen=True)
@@ -1158,7 +1167,8 @@ def site_data(runs: list[SiteRun] | None = None) -> dict[str, Any]:
         unit, decisions and parameters), ``runs`` (numbers per run), ``observed`` and
         ``back_calculation`` (the years before the projection), ``cards`` (the developments with
         support points, :func:`cards`), ``bsv`` (the financial
-        perspectives of the BSV as published), ``parameters``, ``tables``,
+        perspectives of the BSV as published), ``bandwidth`` (how far earlier forecasts were off,
+        :func:`ahv_model.bandwidth.band_for_site`), ``parameters``, ``tables``,
         ``sources``, ``decisions`` and ``parts`` (the model parts of the catalog).
     """
     data = inputs()
@@ -1191,6 +1201,7 @@ def site_data(runs: list[SiteRun] | None = None) -> dict[str, Any]:
         "cards": cards(),
         "back_calculation": back_calculation(),
         "bsv": bsv_projections(),
+        "bandwidth": band_for_site(read_band(), years[0]),
         "parameters": {
             parameter.id: parameter_entry(parameter, data.parameter_set, resolved)
             for parameter in data.parameter_set.parameters.values()
@@ -1707,6 +1718,14 @@ def write_bsv_table(folder: Path, bsv: dict[str, Any]) -> Path:
     ]
     target = folder / "bsv.csv"
     pd.DataFrame(lines).to_csv(target, index=False, float_format="%.17g", lineterminator="\n")
+    return target
+
+
+def write_bandwidth_table(folder: Path) -> Path:
+    """Copy the band of earlier forecasts (``bandbreite.csv``, decision V-5.1) next to the other data."""
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / "bandbreite.csv"
+    target.write_text(BAND_FILE.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
     return target
 
 

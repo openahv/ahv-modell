@@ -1965,6 +1965,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
             "observed": data["observed"],
             "back_calculation": data["back_calculation"],
             "bsv": data["bsv"],
+            "bandwidth": data["bandwidth"],
         },
         "szenariodateien.json": {"runs": others},
         "annahmen.json": {
@@ -1992,6 +1993,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
     web_export.write_yearly_tables(folder, runs)
     web_export.write_past_tables(folder, data["observed"], data["back_calculation"])
     web_export.write_bsv_table(folder, data["bsv"])
+    web_export.write_bandwidth_table(folder)
 
 
 def model_files() -> list[Path]:

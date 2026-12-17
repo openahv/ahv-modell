@@ -486,3 +486,9 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | Kürzel | Titel | Frage | Festgelegt von |
 |---|---|---|---|
 | [V-4.1](V-4-der-fehler-von-2024.md#v-4-1) | Test zum Fehler von 2024 | Wäre dem Modell der Fehler der Finanzperspektiven vom 22.5.2024 passiert? | KI (Claude) |
+
+### V-5 [Bandbreite früherer Prognosen](V-5-bandbreite-frueherer-prognosen.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [V-5.1](V-5-bandbreite-frueherer-prognosen.md#v-5-1) | Bandbreite früherer Prognosen | Wie zeigt OpenAHV, wie unsicher eine Prognose ist, ohne Wahrscheinlichkeiten zu erfinden? | KI (Claude) |

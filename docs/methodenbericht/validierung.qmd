@@ -885,3 +885,25 @@ Ergänzung steht hier):
 
 Die Zahlen dieses Abschnitts ausserhalb der Läufe des Plans rechnet das Skript `scripts/vergangenheit_nebenrechnungen.py`
 (Datei `validation/vergangenheit_nebenrechnungen.yaml`, je Wert mit Rechenweg); ein Test hält die Datei aktuell.
+
+## Bandbreite früherer Prognosen {#sec-bandbreite}
+
+BFS und BSV veröffentlichen Szenarien ohne Wahrscheinlichkeiten. OpenAHV erfindet keine; es zeigt auf der Webseite, wie
+weit frühere Prognosen neben dem lagen, was eingetreten ist
+([Entscheid V-5.1 (Bandbreite früherer Prognosen)](../entscheidungen/V-5-bandbreite-frueherer-prognosen.md#v-5-1)).
+Die Paare sind die Prognosen des Modells mit dem damaligen Wissen und die Finanzperspektiven des BSV der Startjahre 2015,
+2017, 2019, 2021 und 2023, je gegen die Betriebsrechnung bis 2025 (Test b). Für jeden Horizont $h$ (Jahre nach dem
+Startjahr) ist das Band die grösste absolute Abweichung «Prognose minus eingetreten» aller Paare bei $h$ oder einem
+kürzeren Horizont, bei Ausgaben und Einnahmen als Anteil des Werts, beim Umlageergebnis und beim Fonds als Anteil der
+Ausgaben (in Prozentpunkten der Jahresausgabe). Ein Band gibt es nur, wo Paare von mindestens zwei Startjahren vorliegen,
+das heisst für $h = 1$ bis $8$ (2026 bis 2033). Für spätere Jahre gibt es keine Erfahrung mit Prognosen; das Band wird
+nicht fortgeschrieben. Es zeigt frühere Abweichungen und ist keine Wahrscheinlichkeit: Ein künftiger Fehler kann
+grösser sein, und das Band kennt keine künftigen Gesetze. Die Zahlen stehen in `validation/prognosen/bandbreite.csv`
+(`uv run python scripts/bandbreite.py`).
+
+| Horizont | Jahr | Paare (Startjahre) | Ausgaben | Einnahmen ohne Kapitalertrag | Umlageergebnis (in % der Ausgaben) | Fonds (in % der Ausgaben) |
+|---|---|---|---|---|---|---|
+| 1 | 2026 | 10 (5) | ±0,4 % | ±1,7 % | ±2,1 | ±11,3 |
+| 3 | 2028 | 8 (4) | ±1,6 % | ±5,5 % | ±5,6 | ±11,3 |
+| 5 | 2030 | 6 (3) | ±4,5 % | ±8,2 % | ±9,4 | ±19,0 |
+| 8 | 2033 | 4 (2) | ±6,8 % | ±8,6 % | ±13,6 | ±58,5 |

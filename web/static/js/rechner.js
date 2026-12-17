@@ -26,6 +26,7 @@ import {
 } from "./abbildungen.js";
 import { readSettings, settingNumber, writeSettings } from "./einstellung.js";
 import { formatNumber, formatQuantity } from "./format.js";
+import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { figure, toggle } from "./grafik.js";
 import { createCards } from "./karten.js";
 import { clear, el, formatParameter, laeufe, loadJson, numberButton, parameterSummary, stand, start, t, texts, valueAt } from "./kern.js";
@@ -442,6 +443,7 @@ function buildFigure(host) {
   const sync = () => {
     bsv.show(hasBsv(state.column));
     back.show(past() && backSeries(state.column) !== null);
+    band.show(hasBand(state.column));
     range.update();
   };
   const refreshFigure = () => {
@@ -454,6 +456,7 @@ function buildFigure(host) {
   };
   const bsv = overlayToggle("bsv", t("grafik.bsv_zeigen"));
   const back = overlayToggle("rueck", t("grafik.rueckrechnung_zeigen"));
+  const band = bandToggle(() => refreshFigure());
   const showsBack = () => past() && flag("rueck") && backSeries(state.column) !== null;
   nodes.refreshFigure = refreshFigure;
   nodes.refreshChart = () => frame?.refresh();
@@ -462,7 +465,7 @@ function buildFigure(host) {
     id: "eigen",
     title: () => t(`groesse.${state.column}`),
     subtitle: () => t(state.result ? "abb.eigen.untertitel" : "abb.eigen.untertitel_ohne", words()),
-    controls: [columnSelect(refresh), bsv.node, back.node],
+    controls: [columnSelect(refresh), bsv.node, back.node, band.node],
     range: range.node,
     build: () => {
       const { von, bis } = currentRange();
@@ -475,8 +478,8 @@ function buildFigure(host) {
         yTitle: axisTitle(state.column),
         series: [
           past() ? observedSeries(state.column) : null,
-          modelLine(state.scenario, { id: state.scenario, values: laeufe.runs[state.scenario].yearly[state.column], first, cls: state.result ? "referenz blass" : "referenz" }),
-          state.result ? { id: "eigen", label: t("linie.eigen"), short: t("lauf.eigen"), tip: t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen", diffTo: state.scenario } : null,
+          withBand(modelLine(state.scenario, { id: state.scenario, values: laeufe.runs[state.scenario].yearly[state.column], first, cls: state.result ? "referenz blass" : "referenz" }), state.column, laeufe.runs[state.scenario].yearly),
+          state.result ? withBand({ id: "eigen", label: t("linie.eigen"), short: t("lauf.eigen"), tip: t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen", diffTo: state.scenario }, state.column, state.result.yearly, "eigen") : null,
           ...bsvLines(state.column),
           showsBack() ? backSeries(state.column) : null,
         ].filter(Boolean),
@@ -491,6 +494,7 @@ function buildFigure(host) {
       [
         ...pastNotes([state.column], { priced: state.column.endsWith("_2025_prices"), back: showsBack() }),
         ...bsvNotes([state.column], state.scenario, { priced: state.column.endsWith("_2025_prices") }),
+        currentRange().bis > first ? bandNote(state.column) : "",
         fixedNotes(currentRange().bis),
         state.result ? t("grafik.quelle_eigen", { version: stand.version }) : sourceLine(),
       ].filter(Boolean),

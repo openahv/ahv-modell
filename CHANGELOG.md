@@ -13,6 +13,12 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Bandbreite früherer Prognosen.** Die Webseite zeigt um die Linie «Referenz» und um die eigene Einstellung einen
+  hellen Schatten: wie weit frühere Prognosen (Modell mit dem damaligen Wissen und BSV, Startjahre 2015 bis 2023)
+  bei diesem Horizont daneben lagen, bis 2033. Das ist keine Wahrscheinlichkeit
+  ([Entscheid V-5.1](docs/entscheidungen/V-5-bandbreite-frueherer-prognosen.md#v-5-1)). Neu: `ahv_model.bandwidth`,
+  `scripts/bandbreite.py`, `validation/prognosen/bandbreite.csv`. Der Basisfall rechnet bitgleich.
+
 - **Webseite für Laien.** Der Rechner zeigt Grafik, Kennzahlen und die eigenen Einstellungen fest (links, auf dem Handy
   oben) und lädt beim Öffnen im Hintergrund. Annahmen-Karten ersetzen die nackten Regler, mit kleinem Diagramm,
   Schnellwahl, Stützpunkten, Tempo und Einordnung; die wichtigsten Stellschrauben stehen zuoberst. Neu: die Seite

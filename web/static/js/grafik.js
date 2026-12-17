@@ -2,7 +2,7 @@
 // Die Grafik zeichnet Zahlen, die das Modell gerechnet hat; sie rechnet nur Bildschirmpunkte.
 // Bedienung: Maus, Finger und Tastatur (Pfeiltasten wählen das Jahr); jede Grafik gibt es als Tabelle.
 
-import { formatAxis, formatQuantity } from "./format.js";
+import { formatAxis, formatNumber, formatQuantity } from "./format.js";
 import { zoneOf } from "./herkunft.js";
 import { clear, el, t, texts } from "./kern.js";
 import { csvOf, shownSeries, valueOf, yearsOf } from "./zeitreihen.js";
@@ -92,6 +92,13 @@ export function lineChart(container, getConfig) {
     }
 
     const all = visible.flatMap((series) => series.points).filter((value) => value !== null);
+    // Der Schatten der Bandbreite früherer Prognosen (bandbreite.js) liegt um die Linie und zählt für die Achse mit.
+    for (const series of visible) {
+      series.spread = series.half ? years.map((year) => valueOf({ values: series.half, first: series.first }, year)) : null;
+      series.spread?.forEach((half, place) => {
+        if (half !== null && series.points[place] !== null) all.push(series.points[place] - half, series.points[place] + half);
+      });
+    }
     for (const mark of config.marks ?? []) all.push(mark.value);
     let min = Math.min(0, ...all);
     let max = Math.max(0, ...all);
@@ -195,6 +202,19 @@ export function lineChart(container, getConfig) {
       root.append(svg("polygon", { class: "g-spanne", points: [...upper, ...lower].join(" ") }));
     }
 
+    // Bandbreite früherer Prognosen: ein heller Schatten um die Linie, nur in Jahren mit Erfahrung
+    for (const series of visible.filter((one) => one.spread)) {
+      const upper = [];
+      const lower = [];
+      years.forEach((year, place) => {
+        const half = series.spread[place];
+        if (half === null || series.points[place] === null) return;
+        upper.push(`${x(year)},${y(series.points[place] + half)}`);
+        lower.unshift(`${x(year)},${y(series.points[place] - half)}`);
+      });
+      if (upper.length > 1) root.append(svg("polygon", { class: `g-bandbreite b-${series.bandCls ?? "referenz"}`, points: [...upper, ...lower].join(" ") }));
+    }
+
     // Richtgrössen (gestrichelt)
     for (const mark of config.marks ?? []) {
       root.append(svg("line", { class: "g-marke", x1: left, x2: width - right, y1: y(mark.value), y2: y(mark.value) }));
@@ -289,6 +309,9 @@ export function lineChart(container, getConfig) {
               el("span", { class: "tipp-name" }, series.tip ?? series.label),
               el("span", { class: "tipp-wert" }, formatQuantity(value, config.unit, texts)),
               gap === null ? null : el("span", { class: "tipp-diff" }, `(${gap > 0 ? "+" : ""}${formatQuantity(gap, config.unit, texts)})`),
+              series.spread?.[position] == null
+                ? null
+                : el("span", { class: "tipp-diff" }, t("grafik.band_tipp", { zahl: series.halfPoints ? t("grafik.band_punkte", { zahl: formatNumber(series.spread[position], 1) }) : formatQuantity(series.spread[position], config.unit, texts) })),
             );
           }),
       );

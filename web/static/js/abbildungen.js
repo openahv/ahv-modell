@@ -1,6 +1,7 @@
 // Die Abbildungen der Seite: welche Grösse, welche Läufe, welche Hinweise. Alle Zahlen stammen aus
 // daten/laeufe.json (Export des Modells und amtliche Ist-Werte) oder aus einem Lauf des Modells im Browser.
 
+import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { formatQuantity } from "./format.js";
 import { figure, toggle } from "./grafik.js";
 import { continuationGroups, scenarioValues, yearZones, zoneYears } from "./herkunft.js";
@@ -47,7 +48,7 @@ export function modelLine(runId, extra = {}) {
 export function scenarioSeries(column) {
   const runs = laeufe.runs;
   return [
-    modelLine("base", { id: "base", values: runs.base.yearly[column], first: baseYear(), cls: "referenz", band: true }),
+    withBand(modelLine("base", { id: "base", values: runs.base.yearly[column], first: baseYear(), cls: "referenz", band: true }), column, runs.base.yearly),
     modelLine("high", { id: "high", values: runs.high.yearly[column], first: baseYear(), cls: "hoch", thin: true, band: true }),
     modelLine("low", { id: "low", values: runs.low.yearly[column], first: baseYear(), cls: "tief", thin: true, band: true }),
   ];
@@ -375,6 +376,7 @@ function scenarioFigure(host, { id, number, column, marks, withPrices }) {
   const sync = () => {
     bsv.show(hasBsv(columnNow()));
     back.show(past() && backSeries(columnNow()) !== null);
+    band.show(hasBand(columnNow()));
     range.update();
   };
   const refresh = () => {
@@ -383,6 +385,7 @@ function scenarioFigure(host, { id, number, column, marks, withPrices }) {
   };
   const bsv = overlayToggle("bsv", t("grafik.bsv_zeigen"));
   const back = overlayToggle("rueck", t("grafik.rueckrechnung_zeigen"));
+  const band = bandToggle(() => refresh());
   const range = rangeControl(() => contentChoices(laeufe.runs.base, t("lauf.base")));
   const showsBack = () => past() && flag("rueck") && backSeries(columnNow()) !== null;
   sync();
@@ -391,7 +394,7 @@ function scenarioFigure(host, { id, number, column, marks, withPrices }) {
     number,
     title: () => t(`abb.${id}.titel`),
     subtitle: () => t(`abb.${id}.untertitel`, words()),
-    controls: [withPrices ? priceToggle(state, refresh) : null, bsv.node, back.node],
+    controls: [withPrices ? priceToggle(state, refresh) : null, bsv.node, back.node, band.node],
     range: range.node,
     build: () => {
       const { von, bis } = currentRange();
@@ -414,6 +417,7 @@ function scenarioFigure(host, { id, number, column, marks, withPrices }) {
         ...pastNotes([columnNow()], { priced: withPrices && state.prices === "2025", back: showsBack() }),
         ...bsvNotes([columnNow()], "base", { priced: withPrices && state.prices === "2025" }),
         currentRange().bis > baseYear() ? t("grafik.hinweis_spanne") : "",
+        currentRange().bis > baseYear() ? bandNote(columnNow()) : "",
         fixedNotes(currentRange().bis),
         sourceLine(),
       ].filter(Boolean),

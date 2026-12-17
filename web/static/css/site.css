@@ -269,6 +269,8 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .weiterrechnen .entscheid, .herkunft .entscheid { white-space: nowrap; }
 .zone-fortgeschrieben { background: var(--z-fortgeschrieben); }
 .g-spanne { fill: var(--d-spanne); }
+.g-bandbreite { stroke: none; opacity: 0.18; }
+.g-bandbreite.b-referenz { fill: var(--d-referenz); } .g-bandbreite.b-eigen { fill: var(--d-eigen); }
 .g-spanne-rand { fill: none; stroke: var(--d-spanne-rand); stroke-width: 1.25; }
 .g-linie { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .g-marke { fill: none; stroke: var(--tinte-2); stroke-width: 1.25; stroke-dasharray: 5 4; }
