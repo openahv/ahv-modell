@@ -20,6 +20,7 @@ from ahv_model.parameters import (
 from ahv_model.sources import load_sources
 from ahv_model.tables import load_tables
 from ahv_model.web_export import (
+    GAP_QUANTITIES,
     OFFICIAL,
     QUANTITIES,
     SliderError,
@@ -82,10 +83,11 @@ def test_every_exported_number_is_the_number_of_run(
     assert len(own_runs) > len(OFFICIAL)  # the scenario files are there
     for name, yearly in own_runs.items():
         entry = exported["runs"][name]
-        assert set(entry["yearly"]) == {q.column for q in QUANTITIES}
+        assert set(entry["yearly"]) == {q.column for q in (*QUANTITIES, *GAP_QUANTITIES)}
         for column, values in entry["yearly"].items():
             assert len(values) == len(exported["model"]["years"])
-            assert same(values, yearly[column]), f"{name}: {column}"
+            if column in yearly:  # the gap columns are derived for the website, see below
+                assert same(values, yearly[column]), f"{name}: {column}"
 
 
 def test_the_years_of_the_export_are_the_years_of_the_run(
@@ -289,7 +291,8 @@ def test_without_a_slider_value_the_result_is_the_official_scenario(
     for scenario in OFFICIAL:
         result = calculate(scenario, {})
         for column, values in result["yearly"].items():
-            assert same(values, own_runs[scenario][column]), f"{scenario}: {column}"
+            if column in own_runs[scenario]:  # the gap columns are derived for the website
+                assert same(values, own_runs[scenario][column]), f"{scenario}: {column}"
         assert result["landmarks"] == landmarks(own_runs[scenario])
         assert set(result["cards"]) == set(web_export.CARDS)
 
@@ -312,7 +315,8 @@ def test_sliders_give_the_numbers_of_the_scenario_files_that_set_single_values(
         values = {parameter_id: override["value"] for parameter_id, override in overrides.items()}
         result = calculate(entry["based_on"], values)
         for column, numbers in result["yearly"].items():
-            assert same(numbers, own_runs[name][column]), f"{name}: {column}"
+            if column in own_runs[name]:  # the gap columns are derived for the website
+                assert same(numbers, own_runs[name][column]), f"{name}: {column}"
         checked.append(name)
     assert "alternative_mwst_real_fest" in checked
     assert len(checked) >= 5
@@ -761,3 +765,76 @@ def test_the_values_of_the_bsv_name_official_sources_and_decisions_that_exist(
             assert exported["sources"][part["source"]]["official"] is True, part["source"]
             assert part["label"] and all(part["at"])
     assert named == set(web_export.BSV_DECISIONS) <= set(exported["decisions"])
+
+
+# --------------------------------------------------------------------------------------
+# The financing need
+# --------------------------------------------------------------------------------------
+
+
+def _fund_ratio(based_on: str, settings: dict[str, Any], year: int) -> float:
+    """The fund ratio of a run of the website with these settings."""
+    return float(calculate(based_on, settings)["yearly"]["fund_ratio"][year - 2025])
+
+
+def test_the_financing_need_brings_the_fund_to_the_target_in_a_run_of_the_model() -> None:
+    """The scaling from one step is exact: the run with the needed points ends on the target."""
+    result = calculate("base", {})["financing_need"]
+    assert result["gap"] is True
+    year, start = result["year"], result["start"]
+    for name, amounts in (
+        ("vat_points", {web_export.NEED_VAT: result["vat_points"]}),
+        (
+            "contribution_points",
+            {n: result["contribution_points"] / 200 for n in web_export.NEED_CONTRIBUTIONS},
+        ),
+    ):
+        data = web_export.inputs()
+        changed = web_export._need_values(data, "base", {}, start, amounts)  # pyright: ignore[reportPrivateUsage]
+        assert changed is not None, name
+        assert _fund_ratio("base", changed, year) == pytest.approx(result["target"], abs=1e-6)
+
+
+def test_the_financing_need_scales_in_a_straight_line_with_a_second_step() -> None:
+    """A step of one point changes the fund ratio by twice the change of half a point."""
+    data = web_export.inputs()
+    base = calculate("base", {})
+    year, start = 2050, 2030
+    ratio = base["yearly"]["fund_ratio"][year - 2025]
+    changes = []
+    for step in (0.5, 1.0):  # the slider of VAT ends at three points
+        changed = web_export._need_values(data, "base", {}, start, {web_export.NEED_VAT: step})  # pyright: ignore[reportPrivateUsage]
+        assert changed is not None
+        changes.append(_fund_ratio("base", changed, year) - ratio)
+    assert changes[1] == pytest.approx(2 * changes[0], rel=1e-9)
+
+
+def test_without_a_gap_the_financing_need_says_so() -> None:
+    data = web_export.inputs()
+    yearly = run(resolve(data.parameter_set, "high", data.tables)).yearly
+    result = web_export.financing_need("high", {}, yearly, target=50.0)
+    assert result["gap"] is False
+    assert result["vat_points"] == 0.0 and result["contribution_points"] == 0.0
+
+
+def test_the_financing_need_depends_on_the_settings_and_names_the_set_instrument() -> None:
+    base = calculate("base", {})["financing_need"]
+    raised = calculate("base", {"reference_age_men": 66.0})["financing_need"]
+    assert raised["vat_points"] != base["vat_points"]
+    value = {web_export.NEED_VAT: {"reform": {"value": 1.9, "start": 2030}}}
+    setting = calculate("base", value)["financing_need"]
+    assert setting["on_top_of"] == [web_export.NEED_VAT]
+
+
+def test_the_financing_need_refuses_a_start_after_the_target_year() -> None:
+    with pytest.raises(ValueError, match="Zieljahr"):
+        calculate("base", {}, {"start": 2060, "year": 2050})
+
+
+def test_the_gap_columns_hold_the_negative_result_and_the_points() -> None:
+    yearly = calculate("base", {})["yearly"]
+    gap = yearly["financing_gap_2025_prices"]
+    result = yearly["pay_as_you_go_result_2025_prices"]
+    assert all(g == pytest.approx(max(0.0, -r)) for g, r in zip(gap, result, strict=True))
+    assert all(v >= 0 for v in yearly["financing_gap_vat_points"])
+    assert all(v >= 0 for v in yearly["financing_gap_contribution_points"])

@@ -15,6 +15,7 @@ import {
   hasBsv,
   modelLine,
   observedSeries,
+  isGap,
   openWoherAt,
   overlayToggle,
   pastNotes,
@@ -30,14 +31,15 @@ import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { figure, toggle } from "./grafik.js";
 import { createCards } from "./karten.js";
 import { clear, el, formatParameter, laeufe, loadJson, numberButton, parameterSummary, stand, start, t, texts, valueAt } from "./kern.js";
+import { createNeedBox } from "./bedarf.js";
 import { Rechenkern } from "./rechenkern.js";
 import { currentRange, flag, initRange, onRange, rangeControl, rangeQuery } from "./zeitraum.js";
 
 const SELF_TEST_LIMIT = 1e-9; // grösste erlaubte relative Abweichung von den veröffentlichten Zahlen
-const state = { scenario: "base", values: {}, column: "fund_ratio", result: null, ready: false };
+const state = { scenario: "base", values: {}, column: "fund_ratio", result: null, needResult: null, ready: false };
 // Die letzte Einstellung, mit der das Modell rechnen konnte, und ihr Ergebnis. Bricht ein Lauf ab, bleiben
 // diese Grafik und diese Werte stehen (Entscheid Q-2.11).
-let lastValid = { scenario: "base", values: {}, result: null };
+let lastValid = { scenario: "base", values: {}, result: null, need: null };
 const cards = new Map(); // Parameter -> Karte { node, draw }
 let annahmen = null;
 let withoutEffect = new Set(); // Regler, die allein verstellt keine Zahl der Seite ändern
@@ -79,6 +81,7 @@ function cardFor(id) {
 function showCard(id) {
   const target = annahmen.parameters[id]?.slider?.offered ? mergedInto(id) : null;
   if (!target) return;
+  document.querySelector(".alle-annahmen")?.setAttribute("open", "");
   const group = document.querySelector(`[data-gruppe-hat~="${target}"]`);
   if (group) {
     group.open = true;
@@ -300,9 +303,15 @@ async function saveScenarioFile() {
   URL.revokeObjectURL(address);
 }
 
+function renderNeed() {
+  const own = Object.keys(state.values).length > 0 || !nodes.need.isDefault();
+  nodes.need.update(own ? state.needResult : laeufe.runs[state.scenario].financing_need);
+}
+
 function render() {
   nodes.refreshFigure();
   renderTiles();
+  renderNeed();
   renderSettings();
   showVersionNote();
   for (const card of cards.values()) card.draw();
@@ -317,26 +326,29 @@ function setStatus(kind, text) {
 
 async function calculate() {
   if (!state.ready) return;
-  if (!Object.keys(state.values).length) {
+  if (!Object.keys(state.values).length && nodes.need.isDefault()) {
     state.result = null;
-    lastValid = { scenario: state.scenario, values: {}, result: null };
+    state.needResult = null;
+    lastValid = { scenario: state.scenario, values: {}, result: null, need: null };
     showProblem(null);
     render();
     return;
   }
   setStatus("rechnet", t("rechner.status_rechnet"));
   const sent = { ...state.values };
-  const answer = await kern.rechnen(state.scenario, sent);
+  const answer = await kern.rechnen(state.scenario, sent, nodes.need.choice());
   if (answer.superseded) return;
   if (answer.ok) {
-    state.result = answer.result;
-    lastValid = { scenario: state.scenario, values: sent, result: answer.result };
+    state.result = Object.keys(sent).length ? answer.result : null;
+    state.needResult = answer.result.financing_need;
+    lastValid = { scenario: state.scenario, values: sent, result: state.result, need: state.needResult };
     showProblem(null);
   } else {
     // Die letzte gültige Grafik bleibt stehen, und die Karten springen auf die letzten gültigen Werte zurück.
     const same = lastValid.scenario === state.scenario;
     state.values = same ? { ...lastValid.values } : {};
     state.result = same ? lastValid.result : null;
+    state.needResult = same ? lastValid.need : null;
     writeAddress();
     showProblem(answer);
   }
@@ -424,7 +436,10 @@ async function startCalculator() {
 // --- Aufbau der Seite -------------------------------------------------------------------------
 
 function columnSelect(refresh) {
-  const select = el("select", { "aria-label": t("rechner.grafik") }, Object.keys(laeufe.quantities).map((column) => el("option", { value: column, selected: column === state.column }, t(`groesse.${column}`))));
+  const keys = Object.keys(laeufe.quantities);
+  const gaps = keys.filter(isGap);
+  const ordered = [...keys.filter((column) => !isGap(column)).flatMap((column) => (column === "pay_as_you_go_share" ? [column, ...gaps] : [column])), ...(keys.includes("pay_as_you_go_share") ? [] : gaps)];
+  const select = el("select", { "aria-label": t("rechner.grafik") }, ordered.map((column) => el("option", { value: column, selected: column === state.column }, t(`groesse.${column}`))));
   select.addEventListener("change", () => {
     state.column = select.value;
     refresh();
@@ -478,7 +493,7 @@ function buildFigure(host) {
         yTitle: axisTitle(state.column),
         series: [
           past() ? observedSeries(state.column) : null,
-          withBand(modelLine(state.scenario, { id: state.scenario, values: laeufe.runs[state.scenario].yearly[state.column], first, cls: state.result ? "referenz blass" : "referenz" }), state.column, laeufe.runs[state.scenario].yearly),
+          withBand(modelLine(state.scenario, { id: state.scenario, values: laeufe.runs[state.scenario].yearly[state.column], first, cls: state.result ? "referenz blass" : "referenz", bars: isGap(state.column) }), state.column, laeufe.runs[state.scenario].yearly),
           state.result ? withBand({ id: "eigen", label: t("linie.eigen"), short: t("lauf.eigen"), tip: t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen", diffTo: state.scenario }, state.column, state.result.yearly, "eigen") : null,
           ...bsvLines(state.column),
           showsBack() ? backSeries(state.column) : null,
@@ -532,6 +547,11 @@ async function build() {
   nodes.progress = el("progress", { class: "fortschritt", max: 5, value: 0, "aria-label": t("seite.laedt") });
   nodes.selfTest = el("p", { class: "klein" });
   nodes.tiles = el("ul", { class: "kacheln gross" });
+  nodes.need = createNeedBox(() => {
+    nodes.need.update(null);
+    clearTimeout(timer);
+    timer = setTimeout(calculate, 0);
+  });
   nodes.settings = el("div", { class: "einstellungen", "aria-live": "polite" });
   nodes.linkNote = el("p", { class: "klein", role: "status" });
   nodes.versionNote = el("p", { class: "klein hinweis-version", hidden: true });
@@ -564,6 +584,7 @@ async function build() {
     { class: "rechner-ergebnis kompakt" },
     el("h2", { class: "nur-vorlesen" }, t("rechner.titel_ergebnis")),
     nodes.tiles,
+    nodes.need.node,
     nodes.settings,
     nodes.linkNote,
     nodes.versionNote,
@@ -572,9 +593,9 @@ async function build() {
     more,
   );
   const sliders = el(
-    "div",
-    { class: "regler-spalte" },
-    el("h2", { class: "nur-vorlesen" }, t("rechner.titel_regler")),
+    "details",
+    { class: "regler-spalte alle-annahmen", open: matchMedia("(min-width: 64rem)").matches },
+    el("summary", {}, el("h2", {}, t("rechner.alle_annahmen"))),
     el("div", { class: "filter" }, scenario),
     ...regler.groups.map((group) => cardGroup(group.id, group.parameters, group.id === "wichtig")),
     allCardsGroup(featured),
@@ -587,6 +608,7 @@ async function build() {
   buildFigure(figureHost);
   nodes.showChangedSliders();
   renderTiles();
+  renderNeed();
   renderSettings();
   showVersionNote();
   if (wanted) showCard(wanted);

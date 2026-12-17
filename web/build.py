@@ -388,6 +388,7 @@ def without_github_links(page: str) -> str:
 # --------------------------------------------------------------------------------------
 
 EXAMPLES_MARK = "<!--beispiele-->"
+QUESTIONS_MARK = "<!--fragen-->"
 """Where a page shows the prepared examples (a line of its own in the page text)."""
 
 EXAMPLE_VALUE = re.compile(r"\{(wert|basis):([a-z0-9_]+)\}")
@@ -465,6 +466,7 @@ def examples(site: Site) -> list[dict[str, Any]]:
             {
                 "id": example["id"],
                 "title": texts[example["id"]]["title"],
+                "question": texts[example["id"]].get("frage"),
                 "text": EXAMPLE_VALUE.sub(filled, texts[example["id"]]["text"]),
                 "address": f"rechner.html#{query}",
                 "year": year,
@@ -475,6 +477,17 @@ def examples(site: Site) -> list[dict[str, Any]]:
             }
         )
     return result
+
+
+def questions_html(site: Site) -> str:
+    """The question buttons at the top of the calculator: a prepared example each, as a link."""
+    buttons = [
+        f'<li><a class="knopf" href="{html.escape(example["address"])}">'
+        f"{html.escape(example['question'])}</a></li>"
+        for example in examples(site)
+        if example["question"]
+    ]
+    return f'<ul class="fragen-knoepfe">{"".join(buttons)}</ul>'
 
 
 def examples_html(site: Site) -> str:
@@ -709,6 +722,8 @@ def build_pages(site: Site, dist: Path) -> None:
         content = site.fill(render_markdown(body, math=False), "")
         if EXAMPLES_MARK in content:
             content = content.replace(EXAMPLES_MARK, examples_html(site))
+        if QUESTIONS_MARK in content:
+            content = content.replace(QUESTIONS_MARK, questions_html(site))
         if CHANGES_MARK in content:
             content = content.replace(CHANGES_MARK, changes_html(str(site.config["repo_url"])))
         if fields.get("abschnitte") == "zu":

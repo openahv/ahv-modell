@@ -31,6 +31,12 @@ Die Tabelle zeigt jeden Parameter, dessen Wert sich zwischen den Szenarien unter
 
 </details>
 
+## Wie gross ist die Finanzierungslücke?
+
+Der Fonds allein zeigt nicht, wie viel fehlt. Die Grafik zeigt den Fehlbetrag je Jahr und rechnet ihn in Lohnprozente und Mehrwertsteuer-Punkte um. Darüber steht, was es braucht, damit der Fonds ein Ziel erreicht.
+
+<div data-abbildung="luecke"></div>
+
 ## Zusätzliche Parametersätze
 
 Neben den drei Szenarien liegen im Repo des Modells Dateien, die je eine oder wenige Annahmen anders setzen und sonst einem der drei Szenarien folgen ([[d Q-2.5]]). Sie beantworten Fragen wie «Was, wenn die Geburtenziffer auf dem heutigen Stand bleibt?» oder «Was, wenn die Mehrwertsteuer für die AHV nach 2035 wegfällt?». Jede Abweichung nennt ihre Quelle und ihren Entscheid; welche Wirkung sie hat, rechnet das Modell ([[d L-2.1]]).
