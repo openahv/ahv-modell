@@ -71,8 +71,10 @@ SOLIDARITY_COLUMNS: dict[str, tuple[str, str]] = {
 """Columns of the yearly table of the solidarity fund: German label and unit."""
 
 AT_2025_PRICES = (
+    "birth_capital_payments",
     "birth_capital_fund",
     "birth_capital_relief",
+    "solidarity_fund_payments",
     "solidarity_fund_fund",
     "solidarity_fund_payouts",
 )

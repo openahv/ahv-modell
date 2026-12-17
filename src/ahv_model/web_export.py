@@ -361,6 +361,14 @@ QUANTITIES: tuple[Quantity, ...] = (
     Quantity("required_vat_points", "percentage_points", ("D-3.1", "D-1.2")),
     *_with_2025_prices(
         Quantity(
+            "birth_capital_payments",
+            "chf_million",
+            ("D-5.1", "D-5.2"),
+            ("birth_capital_amount", "birth_capital_start_year", "birth_capital_financed_by_ahv"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
             "birth_capital_fund",
             "chf_million",
             ("D-5.1", "D-5.2", "D-5.3"),
@@ -381,6 +389,14 @@ QUANTITIES: tuple[Quantity, ...] = (
             "chf_million",
             ("D-6.1", "D-6.2", "D-6.3"),
             ("el_ahv_take_up_rate", "el_ahv_cost_per_case_start", "el_ahv_real_cost_growth"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "solidarity_fund_payments",
+            "chf_million",
+            ("D-6.4",),
+            ("solidarity_fund_amount", "solidarity_fund_start_year"),
         )
     ),
     *_with_2025_prices(
