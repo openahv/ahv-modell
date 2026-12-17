@@ -8,6 +8,7 @@ import {
   bsvLines,
   bsvNotes,
   bsvSummary,
+  axisTitle,
   contentChoices,
   continuationBox,
   fixedNotes,
@@ -431,7 +432,7 @@ function columnSelect(refresh) {
 }
 
 const narrow = matchMedia("(max-width: 63.99rem)");
-const COMPACT_HEIGHT = { narrow: 150, wide: 250 };
+const COMPACT_HEIGHT = { narrow: 170, wide: 250 };
 
 function buildFigure(host) {
   const first = laeufe.model.base_year;
@@ -471,10 +472,11 @@ function buildFigure(host) {
         to: bis,
         height: compact ? (narrow.matches ? COMPACT_HEIGHT.narrow : COMPACT_HEIGHT.wide) : undefined,
         unit: laeufe.quantities[state.column].unit,
+        yTitle: axisTitle(state.column),
         series: [
           past() ? observedSeries(state.column) : null,
           modelLine(state.scenario, { id: state.scenario, values: laeufe.runs[state.scenario].yearly[state.column], first, cls: state.result ? "referenz blass" : "referenz" }),
-          state.result ? { id: "eigen", label: t("linie.eigen"), short: t("lauf.eigen"), tip: t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen" } : null,
+          state.result ? { id: "eigen", label: t("linie.eigen"), short: t("lauf.eigen"), tip: t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen", diffTo: state.scenario } : null,
           ...bsvLines(state.column),
           showsBack() ? backSeries(state.column) : null,
         ].filter(Boolean),

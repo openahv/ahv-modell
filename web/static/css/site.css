@@ -281,12 +281,19 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .f-einnahmen { stroke: var(--d-einnahmen); stroke-dasharray: 7 5; } .p-einnahmen { fill: var(--d-einnahmen); }
 .f-tief, .f-hoch { stroke: var(--d-spanne-rand); stroke-width: 1.25; } .p-tief, .p-hoch { fill: var(--d-spanne-rand); }
 .grafik-tipp {
-  position: absolute; top: 0; left: 0; pointer-events: none; background: var(--karte); border: 1px solid var(--linie-stark);
-  border-radius: 4px; padding: 0.4rem 0.6rem; font-size: 0.9rem; line-height: 1.4; box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
-  min-width: 11rem; max-width: 20rem; z-index: 2; font-variant-numeric: tabular-nums;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.9rem; min-height: 2.6rem; margin-top: 0.3rem; padding: 0.3rem 0.6rem;
+  background: var(--karte); border: 1px solid var(--linie); border-radius: 4px; font-size: 0.88rem; line-height: 1.35; font-variant-numeric: tabular-nums;
 }
-.grafik-tipp strong { display: block; }
-.grafik-tipp .zeile { display: flex; justify-content: space-between; gap: 1rem; }
+.grafik-tipp.leer { color: var(--tinte-2); border-style: dashed; }
+.tipp-jahr { font-size: 1rem; }
+.grafik-tipp .zeile { display: inline-flex; align-items: baseline; gap: 0.3rem; }
+.tipp-farbe { display: inline-block; width: 0.9rem; height: 0; border-top: 3px solid; align-self: center; fill: none; }
+.tipp-farbe.f-referenz { border-color: var(--d-referenz); } .tipp-farbe.f-eigen { border-color: var(--d-eigen); }
+.tipp-farbe.f-ausgaben { border-color: var(--d-ausgaben); } .tipp-farbe.f-einnahmen { border-color: var(--d-einnahmen); }
+.tipp-farbe.f-tief, .tipp-farbe.f-hoch { border-color: var(--d-spanne-rand); }
+.tipp-wert { font-weight: 700; }
+.tipp-diff { color: var(--tinte-2); }
+.g-achsentitel { fill: var(--tinte-2); font-size: 12px; font-weight: 600; }
 /* Beobachtete Jahre: dünnere Linie mit einem Punkt je amtlichem Wert. Rückrechnung: gepunktet. */
 .g-linie.g-beobachtet { stroke-width: 1.6; stroke-dasharray: none; }
 .g-marker { stroke: var(--karte); stroke-width: 1; }
@@ -303,7 +310,10 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .legende-herkunft { margin-top: 0.35rem; font-size: 0.9rem; color: var(--tinte-2); }
 .legende-herkunft .legende-titel { font-weight: 600; color: var(--tinte); }
 .abbildung-lesehilfe { margin: 0.55rem 0 0; padding: 0.4rem 0.7rem; background: #f3f7fc; border-left: 3px solid var(--z-amtlich); border-radius: 2px; font-size: 0.9rem; line-height: 1.45; max-width: 60rem; }
-.tipp-herkunft { display: block; font-size: 0.82rem; color: var(--tinte-2); margin-bottom: 0.15rem; }
+.tipp-herkunft { font-size: 0.75rem; font-weight: 600; padding: 0 0.4rem; border-radius: 3px; color: var(--tinte); }
+.tipp-herkunft-beobachtet { background: var(--z-beobachtet); } .tipp-herkunft-amtlich { background: var(--z-amtlich); }
+.tipp-herkunft-gemischt { background: repeating-linear-gradient(135deg, var(--z-amtlich) 0 5px, var(--z-fortgeschrieben) 5px 10px); }
+.tipp-herkunft-fortgeschrieben { background: var(--z-fortgeschrieben); }
 
 /* Infobox «Womit das Modell weiterrechnet» unter einer Abbildung */
 .weiterrechnen { margin-top: 0.7rem; border: 1px solid var(--linie); border-left: 4px solid var(--z-fortgeschrieben); border-radius: 4px; background: #fffaf4; padding: 0 0.9rem; font-size: 0.93rem; }
@@ -697,3 +707,4 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .fluss a:hover rect, .fluss a:focus-visible rect { stroke: var(--akzent-dunkel); stroke-width: 2; }
 .fluss text.ki { font-size: 4px; fill: var(--tinte-2); }
 .fluss-bild figcaption { font-size: 0.9rem; color: var(--tinte-2); }
+.kompakt .grafik-tipp { min-height: 1.9rem; font-size: 0.8rem; padding-block: 0.15rem; margin-top: 0.15rem; }

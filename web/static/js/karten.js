@@ -10,8 +10,8 @@ import { artBadge, el, formatParameter, laeufe, openWoher, parameterDetails, par
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const W = 360;
-const H = 150;
-const PAD = { left: 46, right: 8, top: 16, bottom: 20 };
+const H = 172;
+const PAD = { left: 62, right: 8, top: 16, bottom: 36 };
 
 function svg(tag, attributes = {}, ...children) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -21,7 +21,7 @@ function svg(tag, attributes = {}, ...children) {
 }
 
 // Rahmen des kleinen Diagramms: Zonen (gemessen, amtlich, eigene Annahme), Achsen. Gibt die Umrechnung in Bildpunkte.
-function frame(from, to, low, high, zones, format) {
+function frame(from, to, low, high, zones, format, yTitle) {
   const x = (year) => PAD.left + ((year - from) / (to - from)) * (W - PAD.left - PAD.right);
   const span = high - low || 1;
   const y = (value) => PAD.top + ((high + span * 0.05 - value) / (span * 1.1)) * (H - PAD.top - PAD.bottom);
@@ -40,7 +40,12 @@ function frame(from, to, low, high, zones, format) {
     root.append(svg("text", { class: "g-text", x: PAD.left - 4, y: y(value) + 4, "text-anchor": "end" }, format(value)));
   }
   const step = to - from > 100 ? 25 : to - from > 60 ? 20 : 10;
-  for (let year = Math.ceil(from / step) * step; year <= to; year += step) root.append(svg("text", { class: "g-text", x: x(year), y: H - 5, "text-anchor": "middle" }, year));
+  for (let year = Math.ceil(from / step) * step; year <= to; year += step) root.append(svg("text", { class: "g-text", x: x(year), y: H - 20, "text-anchor": "middle" }, year));
+  // Titel der Achsen: links die Einheit (gedreht), unten «Jahr».
+  root.append(
+    svg("text", { class: "g-achsentitel", transform: `translate(10 ${(PAD.top + H - PAD.bottom) / 2}) rotate(-90)`, "text-anchor": "middle" }, yTitle),
+    svg("text", { class: "g-achsentitel", x: (PAD.left + W - PAD.right) / 2, y: H - 4, "text-anchor": "middle" }, t("achse.x")),
+  );
   return { root, x, y };
 }
 
@@ -50,6 +55,9 @@ function line(points, x, y, cls) {
 }
 
 // Beschriftung der Achse: wenige Stellen, damit sie neben das Diagramm passt.
+// Kurze Einheit eines Parameters für den Titel der y-Achse («Jahre», «Kinder je Frau», «in %»).
+const unitShort = (entry) => (/^(Anteil|Wahrscheinlichkeit)/.test(entry.unit) ? t("karte.einheit_prozent") : entry.unit.replace(/\s*\(.*\)\s*$/, ""));
+
 const axis = (entry) => (value) => formatParameter(entry, Number(value.toPrecision(3)));
 
 const zonesOf = (horizon, from, to) => [
@@ -167,7 +175,7 @@ export function createCards(ctx) {
     for (const key of [id, entry.continued_by]) if (key && own(key) !== undefined) every.push(settingNumber(own(key)));
     const low = Math.min(...every);
     const high = Math.max(...every);
-    const { root, x, y } = frame(first, last, low, high, zonesOf(horizon, first, last), axis(entry));
+    const { root, x, y } = frame(first, last, low, high, zonesOf(horizon, first, last), axis(entry), unitShort(entry));
     const lowLine = course(run("low"), baseYear(), horizon);
     const highLine = course(run("high"), baseYear(), horizon);
     root.append(svg("polygon", { class: "g-spanne", points: [...highLine, ...[...lowLine].reverse()].filter(([, v]) => v !== null).map(([yr, v]) => `${x(yr)},${y(v)}`).join(" ") }));
@@ -204,7 +212,7 @@ export function createCards(ctx) {
     const value = (year) => scenarioAt(horizon && year > horizon && entry.continued_by ? entry.continued_by : id, state.scenario, year);
     const values = years.map(value);
     const every = [...values, 0, ...[id, entry.continued_by].filter(Boolean).filter((k) => own(k) !== undefined).map((k) => settingNumber(own(k)))];
-    const { root, x, y } = frame(baseYear(), last, Math.min(...every), Math.max(...every), zonesOf(horizon, baseYear(), last).slice(1), axis(entry));
+    const { root, x, y } = frame(baseYear(), last, Math.min(...every), Math.max(...every), zonesOf(horizon, baseYear(), last).slice(1), axis(entry), unitShort(entry));
     years.forEach((year, i) => {
       const top = y(Math.max(values[i], 0));
       root.append(svg("rect", { class: year > horizon ? "karte-balken fort" : "karte-balken", x: x(year) - 1.4, y: top, width: 2.8, height: Math.max(0.5, Math.abs(y(0) - y(values[i]))) }));
@@ -229,7 +237,7 @@ export function createCards(ctx) {
     const reform = setting && typeof setting === "object" ? setting.reform : null;
     const target = setting === undefined ? base : settingNumber(setting);
     const { min, max } = entry.slider;
-    const { root, x, y } = frame(baseYear(), last, min, max, [{ kind: "amtlich", from: baseYear(), to: last, label: t("karte.gesetz_gilt") }], axis(entry));
+    const { root, x, y } = frame(baseYear(), last, min, max, [{ kind: "amtlich", from: baseYear(), to: last, label: t("karte.gesetz_gilt") }], axis(entry), unitShort(entry));
     root.append(line([[baseYear(), base], [last, base]], x, y, "f-referenz"));
     if (setting !== undefined) {
       const start = reform ? reform.start : laeufe.model.first_projection_year;
