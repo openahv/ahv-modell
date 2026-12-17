@@ -637,7 +637,7 @@ bedarf.szenarien: "Damit der Fonds Ende {jahr} bei {ziel} % einer Jahresausgabe 
 bedarf.szenarien_hinweis: "Mit den Standardwerten. Anderes Start- oder Zieljahr und eigene Einstellungen:"
 bedarf.zum_rechner: "Rechner"
 bedarf.woher_titel: "Finanzierungsbedarf"
-bedarf.woher_text: "Der Bedarf ist der Zusatzertrag, der ab {start} jedes Jahr gleich hoch fliesst, damit der Fonds Ende {jahr} bei {ziel} % einer Jahresausgabe liegt. Das Modell rechnet einen Lauf mit einem zusätzlichen Punkt und skaliert linear, weil der Zusatzertrag samt Zinsen linear in den Fonds geht. Ein Test rechnet mit dem Ergebnis nach und prüft, dass der Fonds das Ziel trifft."
+bedarf.woher_text: "Der Bedarf ist der Zusatzertrag, der ab {start} jedes Jahr gleich hoch fliesst, damit der Fonds Ende {jahr} bei {ziel} % einer Jahresausgabe liegt. Das Modell rechnet einen Lauf mit einem zusätzlichen Punkt und skaliert linear, weil der Zusatzertrag samt Zinsen linear in den Fonds geht. Ein Test rechnet mit dem Ergebnis nach und prüft, dass der Fonds das Ziel trifft. Das Ziel gilt nur für das Zieljahr; wie sich der Fonds davor und danach entwickelt, zeigt die Grafik. Hebel, die erst nach Jahrzehnten wirken (Geburtenziffer, Kapital pro Geburt), ändern den Bedarf für ein nahes Zieljahr kaum; unter «Details» lässt sich ein späteres Zieljahr wählen."
 bedarf.woher_ohne: "Fonds Ende {jahr} ohne Zusatzertrag: {stand} % einer Jahresausgabe."
 bedarf.woher_mwst: "Mehrwertsteuer: {zahl} Punkte des Normalsatzes für die AHV."
 bedarf.woher_lohn: "Beitragssatz: {zahl} Prozentpunkte, je zur Hälfte bei Arbeitnehmenden und Arbeitgebenden."

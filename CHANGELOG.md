@@ -13,6 +13,14 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Feinschliff nach der Gesamtprüfung (Auftrag 105).** Der Rechner zeigt kein «null» mehr unter den Knöpfen, der Grafiktitel bricht
+  auf dem Handy um, die zweite Kachel wiederholt bei «bis 2040» nicht mehr 2040. Kapital pro Geburt und Solidaritätsfonds nennen
+  unter «Ihre Einstellungen», dass sie erst ab 2095 wirken, mit einem Knopf für den ganzen Zeitraum; die Einlagen bei den Geburten
+  sind eine eigene Grösse der Grafik. Vier neue Beispiele (45 Beitragsjahre, Mischindex 25 %, Kapital pro Geburt mit
+  Solidaritätsfonds, weniger Geburten), je mit eigenem Wirkungsjahr. Neu erklärt: warum der Fonds nach 2095 wieder steigt und wie
+  stark der Zins auf der Schuld wirkt (Entscheid D-2.5, Methodenbericht, «Woher?»; `tests/test_fund_course.py`). Neue Spalten
+  `birth_capital_payments_2025_prices` und `solidarity_fund_payments_2025_prices`; der Basisfall rechnet bitgleich.
+
 - **Bandbreite früherer Prognosen.** Die Webseite zeigt um die Linie «Referenz» und um die eigene Einstellung einen
   hellen Schatten: wie weit frühere Prognosen (Modell mit dem damaligen Wissen und BSV, Startjahre 2015 bis 2023)
   bei diesem Horizont daneben lagen, bis 2033. Das ist keine Wahrscheinlichkeit
