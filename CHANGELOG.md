@@ -13,6 +13,12 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Bandbreite früherer Prognosen.** Die Webseite zeigt um die Linie «Referenz» und um die eigene Einstellung einen
+  hellen Schatten: wie weit frühere Prognosen (Modell mit dem damaligen Wissen und BSV, Startjahre 2015 bis 2023)
+  bei diesem Horizont daneben lagen, bis 2033. Das ist keine Wahrscheinlichkeit
+  ([Entscheid V-5.1](docs/entscheidungen/V-5-bandbreite-frueherer-prognosen.md#v-5-1)). Neu: `ahv_model.bandwidth`,
+  `scripts/bandbreite.py`, `validation/prognosen/bandbreite.csv`. Der Basisfall rechnet bitgleich.
+
 - **Reformhebel «Beitragsjahre für eine volle Rente» (Entscheid C-3.9).** Zwei Regler mit Startjahr und Übergang: die Zahl der
   Beitragsjahre für eine volle Rente (44 oder mehr, kürzt die Neurenten) und der um Jahre frühere Beginn der
   Beitragspflicht (mehr Beiträge der Jüngsten). Neue Parameter `full_pension_contribution_years`,

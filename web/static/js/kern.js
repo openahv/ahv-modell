@@ -210,6 +210,14 @@ function quantityParts(column, runId, run, annahmen, year) {
   if (year !== null && year > laeufe.model.last_year_of_bsv_comparison) {
     parts.push(el("p", { class: "klein" }, laeufe.model.note_after_bsv_short));
   }
+  if (column in laeufe.bandwidth.quantities) {
+    const band = laeufe.bandwidth;
+    parts.push(
+      el("h3", {}, t("woher.band_titel")),
+      el("p", {}, t("woher.band", { bis: band.base_year + band.last_horizon })),
+      el("p", { class: "klein" }, el("a", { href: `${root}daten/bandbreite.csv` }, t("woher.band_daten"))),
+    );
+  }
   parts.push(el("h3", {}, t("woher.entscheide")));
   parts.push(decisionList(quantity.decisions, annahmen));
   if (quantity.parameters.length) {
