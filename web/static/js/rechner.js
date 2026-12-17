@@ -224,7 +224,11 @@ function chipText(id) {
   const setting = state.values[id];
   const value = formatParameter(entry, settingNumber(setting));
   const year = supportYear(id);
-  if (year) return t("rechner.chip_stuetz", { name: entry.label, jahr: year, wert: value, basis: formatParameter(entry, valueAt(entry.values[state.scenario] ?? entry.values.base, year)) });
+  if (year) {
+    const text = t("rechner.chip_stuetz", { name: entry.label, jahr: year, wert: value, basis: formatParameter(entry, valueAt(entry.values[state.scenario] ?? entry.values.base, year)) });
+    const near = setting && typeof setting === "object" ? setting.near : null;
+    return near ? `${text}; ${t("rechner.chip_nah", { jahr: near.year, wert: formatParameter(entry, near.level) })}` : text;
+  }
   if (typeof setting === "object") return t("rechner.chip_reform", { name: entry.label, wert: value, jahr: setting.reform.start });
   const basis = Array.isArray(entry.values[state.scenario] ?? entry.values.base) ? parameterSummary(entry, state.scenario) : formatParameter(entry, scenarioValue(id));
   return t("rechner.chip_fest", { name: entry.label, wert: value, basis });
