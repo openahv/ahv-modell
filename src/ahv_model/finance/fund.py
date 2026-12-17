@@ -227,6 +227,10 @@ EXPENDITURE_ITEMS = (
 )
 """Columns of the yearly table that are the expenditure of module C, item by item."""
 
+LEVER_EXPENDITURE_ITEMS = ("birth_capital_payments_ahv", "solidarity_fund_payments_ahv")
+"""Columns of the yearly table with payments that the AHV fund makes into a lever of module E; they
+are expenditure items too, zero in the base case. A table without them is checked as before."""
+
 
 def check_accounts(yearly: pd.DataFrame) -> None:
     r"""Accounting check on every run (validation, stage 2), from independent sums.
@@ -256,7 +260,8 @@ def check_accounts(yearly: pd.DataFrame) -> None:
         or if a value is not a finite number: NaN and infinity count as a violation.
     """
     revenue = yearly[list(REVENUE_ITEMS)].sum(axis=1, skipna=False).to_numpy()
-    expenditure = yearly[list(EXPENDITURE_ITEMS)].sum(axis=1, skipna=False).to_numpy()
+    items = [*EXPENDITURE_ITEMS, *(item for item in LEVER_EXPENDITURE_ITEMS if item in yearly)]
+    expenditure = yearly[items].sum(axis=1, skipna=False).to_numpy()
     fund = yearly["fund"].to_numpy()
     investment = yearly["investment_result"].to_numpy()
     with np.errstate(invalid="ignore"):  # NaN and infinity are handled below

@@ -919,7 +919,8 @@ def test_the_sliders_on_values_of_the_law_come_after_the_assumptions_with_their_
             assert parameter.kind == ParameterKind.ASSUMPTION or (
                 parameter.horizon is not None and parameter_set.continuation_of(parameter_id)
             ), (group["id"], parameter_id)
-    for parameter_id in law["parameters"]:
+    levers = read_yaml(SLIDERS_FILE).get("settings", {})
+    for parameter_id in [p for p in law["parameters"] if p not in levers]:
         parameter = parameter_set[parameter_id]
         assert parameter.kind == ParameterKind.OFFICIAL and parameter.horizon is None, parameter_id
     hint = catalogue["rechner.gruppe.gesetz.text"]

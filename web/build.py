@@ -1961,6 +1961,13 @@ def check_sliders(data: dict[str, Any], sliders: dict[str, Any]) -> None:
             if parameter_id in seen:
                 raise BuildError(f"sliders.yaml: «{parameter_id}» steht doppelt")
             seen.add(parameter_id)
+    for lever, setting in sliders.get("settings", {}).items():
+        if lever not in seen:
+            raise BuildError(f"sliders.yaml: der Hebel «{lever}» steht in keiner Gruppe")
+        for parameter_id in setting["parameters"]:
+            parameter = data["parameters"].get(parameter_id)
+            if parameter is None or parameter["slider"] is None:
+                raise BuildError(f"sliders.yaml: «{parameter_id}» ist kein Parameter mit Regler")
 
 
 def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:

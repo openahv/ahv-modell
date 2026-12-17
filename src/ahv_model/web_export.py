@@ -359,6 +359,46 @@ QUANTITIES: tuple[Quantity, ...] = (
     Quantity("workers_per_pensioner", "persons_per_pension", ("D-3.1",)),
     Quantity("required_contribution_points", "percentage_points", ("D-3.1",)),
     Quantity("required_vat_points", "percentage_points", ("D-3.1", "D-1.2")),
+    *_with_2025_prices(
+        Quantity(
+            "birth_capital_fund",
+            "chf_million",
+            ("D-5.1", "D-5.2", "D-5.3"),
+            ("birth_capital_amount", "birth_capital_start_year", "birth_capital_return_difference"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "birth_capital_relief",
+            "chf_million",
+            ("D-5.3", "D-5.4"),
+            ("birth_capital_amount", "birth_capital_financed_by_ahv"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "el_ahv_total",
+            "chf_million",
+            ("D-6.1", "D-6.2", "D-6.3"),
+            ("el_ahv_take_up_rate", "el_ahv_cost_per_case_start", "el_ahv_real_cost_growth"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "solidarity_fund_fund",
+            "chf_million",
+            ("D-6.4",),
+            ("solidarity_fund_amount", "solidarity_fund_payout_start_year"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "solidarity_fund_payouts",
+            "chf_million",
+            ("D-6.4",),
+            ("solidarity_fund_amount", "solidarity_fund_payout_share"),
+        )
+    ),
     Quantity(
         "minimum_pension",
         "chf_per_month",

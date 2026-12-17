@@ -532,6 +532,7 @@ async function build() {
     annahmen,
     state,
     withoutEffect,
+    settings: regler.settings ?? {},
     scenarioValue,
     change: (id, setting) => change(id, setting),
     ready: () => state.ready,

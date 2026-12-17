@@ -1,8 +1,8 @@
 # E Reformmodule {#sec-reformen}
 
-Codestelle: `src/ahv_model/reforms/`, ein Modul pro Datei. Das Modell enthält kein Reformmodul; die Ergebnisse zeigen
-die geltende Ordnung ohne Reformen ([Entscheid L-1.4 (Geltende Ordnung ohne
-Reformen)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
+Codestelle: `src/ahv_model/reforms/`, ein Modul pro Datei. Im Basisfall ist jedes Reformmodul aus (Betrag 0); die
+Ergebnisse zeigen die geltende Ordnung ohne Reformen und sind bitgleich zum Modell ohne Reformmodule ([Entscheid L-1.4
+(Geltende Ordnung ohne Reformen)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
 
 Ein Reformmodul ist ein- und ausschaltbar, hat eigene Parameter, eine eigene Doku-Seite und eigene Tests. Es wirkt
 nur über Parameter oder Zwischengrössen auf die Module A–D, nie über die Formeln der geltenden Ordnung (Entscheid
@@ -26,5 +26,117 @@ Szenariodateien rechnen, ohne Reformmodul.
 [Grenzen des Modells](grenzen.qmd)).
 
 ::: {.callout-warning title="Offene Frage"}
-Welche Zwischengrössen ein Reformmodul verändern darf, ist nicht festgelegt.
+Welche Zwischengrössen ein Reformmodul verändern darf, ist nicht festgelegt. Das Modul «Kapital pro Geburt» ändert
+die Ordentlichen Renten, die 13. Altersrente und die Ausgaben der AHV (Entscheid D-5.4).
 :::
+
+
+## Kapital pro Geburt {#sec-kapital-pro-geburt}
+
+Codestelle: `src/ahv_model/reforms/capital.py` (Entscheide
+[D-5.1](../entscheidungen/D-5-kapital-pro-geburt.md#d-5-1) bis
+[D-5.4](../entscheidungen/D-5-kapital-pro-geburt.md#d-5-4)). Für jedes Kind, das ab dem Startjahr $t_0$ geboren
+wird, fliesst bei der Geburt der Betrag $b_c$ in einen eigenen, angelegten Fonds. Aus dem Kapital eines Jahrgangs
+wird ab dem Referenzalter eine lebenslange Rente, die mit den Preisen steigt und AHV-Rente ersetzt. Jeder Jahrgang
+$c$ und jedes Geschlecht $s$ ist ein Topf.
+
+**Einlage.** $G_s(c)$ sind die Lebendgeburten des Jahrgangs aus Modul A, $P_t$ ist der Preisindex (2025 = 1), und
+$\iota \in \{0, 1\}$ sagt, ob der Betrag mit den Preisen steigt:
+
+$$
+F_{c,s} = b_c\,G_s(c), \qquad b_c = \begin{cases} 0 & c < t_0 \\ b_{t_0}\,\bigl(P_c / P_{t_0}\bigr)^{\iota} & c \ge t_0 \end{cases}
+$$ {#eq-kap-einzahlung}
+
+**Kapital.** Die nominale Rendite ist die des AHV-Fonds plus ein Unterschied $\delta$ (Parameter
+`birth_capital_return_difference`): $\rho^{\text{nom}}_t = (1 + \rho_t + \delta)(1 + \pi_t) - 1$. Ströme zählen für das
+halbe Jahr, wie im Fonds der AHV (@eq-anlageergebnis). Mit $A_t$ der Rente des Topfes:
+
+$$
+K_t = K_{t-1}\,\bigl(1 + \rho^{\text{nom}}_t\bigr) + (F_t - A_t)\,\Bigl(1 + \tfrac12\,\rho^{\text{nom}}_t\Bigr)
+$$ {#eq-kap-kapital}
+
+**Rente.** $T$ ist das erste Jahr, in dem der Jahrgang sein Referenzalter erreicht hat (@eq-referenzalter).
+$N_t = G_s(c)\prod_{j}\bigl(1 - q_s(j, c + j)\bigr)$ sind die Überlebenden des Jahrgangs, nur aus den Geburten, mit den
+Sterbewahrscheinlichkeiten $q$ aus Modul A; nach 2130 gelten die Werte von 2130. Jede überlebende Person erhält
+dieselbe Rente $R\,P_t$, so hoch, dass das Kapital des Topfes gerade aufgebraucht wird. Die Verstorbenen bleiben im
+Topf (Entscheid D-5.3):
+
+$$
+R = \frac{K_{T-1}}{\sum_{t \ge T} N_t\,P_t\,w_t}, \qquad
+w_t = \frac{1 + \tfrac12\,\rho^{\text{nom}}_t}{\prod_{u \le t}\bigl(1 + \rho^{\text{nom}}_u\bigr)}, \qquad
+A_t = R\,N_t\,P_t \;\; (t \ge T)
+$$ {#eq-kap-rente}
+
+**Rentenbarwert.** Das Kapital je überlebende Person bei Rentenbeginn, geteilt durch den Rentenbarwert $a_T$, ist die
+erste Jahresrente $p_T = R\,P_T$:
+
+$$
+a_T = \sum_{t \ge T} \frac{N_t}{N_T}\,\frac{P_t}{P_T}\,\frac{1 + \tfrac12\,\rho^{\text{nom}}_t}{\prod_{u=T}^{t}\bigl(1 + \rho^{\text{nom}}_u\bigr)},
+\qquad p_T = \frac{K_{T-1}}{N_T\,a_T}
+$$ {#eq-kap-barwert}
+
+Handbeispiel (Test `test_annuity_factor_by_hand`): Drei Jahre Überleben, 2 Prozent, Preise konstant:
+$a = 1{,}01\,(1/1{,}02 + 1/1{,}02^2 + 1/1{,}02^3) = 2{,}9127$ Jahre.
+
+**Entlastung der AHV.** Die Rente des Fonds ersetzt AHV-Rente bis zur Höhe der durchschnittlichen Altersrente
+$m_{s,t}$ des Geschlechts in der Schweiz (mit 13. Altersrente). Das senkt die Ausgaben der AHV und über das Gesetz den
+Bundesbeitrag (Art. 103 AHVG, Entscheid D-5.4):
+
+$$
+E_t = \sum_{c,s} N_t\,\min\bigl(R\,P_t,\; m_{s,t}\bigr)
+$$ {#eq-kap-entlastung}
+
+Zahlt der AHV-Fonds die Einlagen (Parameter `birth_capital_financed_by_ahv`), sind sie eine Ausgabe der AHV, aber
+nicht Teil der Grundlage des Bundesbeitrags (Art. 103 AHVG: Anteil an den Ausgaben für Leistungen). Zahlt der Bund,
+bleibt die Rechnung der AHV bis auf die Entlastung unverändert.
+
+## Ergänzungsleistungen zur AHV {#sec-el-ahv}
+
+Codestelle: `src/ahv_model/benefits/supplementary.py` (Entscheide
+[D-6.1](../entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-1) bis
+[D-6.3](../entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-3)). Die Ergänzungsleistungen (EL)
+zur AHV zahlen Bund und Kantone (Art. 13 ELG), nicht der AHV-Fonds; das Modell führt sie als eigene Linie, ohne Einfluss
+auf den Fonds. Grundlage sind die Zahlen des BSV für 2025: 3’639,7 Mio. Franken für 235’102 Personen.
+
+**Fälle.** $Z^{\text{AHV}}(t)$ sind die Altersrenten in der Schweiz im Dezember (Modul C), $\pi$ die Quote
+(Parameter `el_ahv_take_up_rate`, Wert des Basisjahres, einstellbar):
+
+$$
+Z(t) = \pi\,Z^{\text{AHV}}(t)
+$$ {#eq-el-faelle}
+
+**Mittlere EL und Kosten.** $c(0)$ ist die mittlere EL des Basisjahres, $I$ der Rentenindex (Mischindex, @eq-mischindex,
+Art. 33ter AHVG, Art. 19 ELG), $g$ ein zusätzliches reales Wachstum (Vorgabe 0):
+
+$$
+c(t) = c(0)\,\frac{I(t)}{I(0)}\,(1 + g)^{t}, \qquad \mathrm{EL}(t) = Z(t)\,c(t)
+$$ {#eq-el-kosten}
+
+**Bund und Kantone.** Der Bund trägt fünf Achtel des Teils der Existenzsicherung, dessen Anteil $\sigma$ an den EL auf dem
+Wert des Basisjahres bleibt (48,9 Prozent), die Kantone den Rest (Art. 13 ELG):
+
+$$
+\mathrm{EL}^{\text{Bund}}(t) = \tfrac58\,\sigma\,\mathrm{EL}(t), \qquad
+\mathrm{EL}^{\text{Kantone}}(t) = \mathrm{EL}(t) - \mathrm{EL}^{\text{Bund}}(t)
+$$ {#eq-el-bund}
+
+Die Rückrechnung mit dem Rentenindex trifft die mittlere EL der Jahre 2015 bis 2024 auf 5 Prozent (Test
+`test_back_calculation_with_the_pension_index_hits_the_official_years`); der Bundesanteil ist 2012 bis 2025 in jedem Jahr
+genau fünf Achtel der Existenzsicherung.
+
+## Solidaritätsfonds für Ergänzungsleistungen {#sec-solidaritaetsfonds}
+
+Codestelle: `src/ahv_model/reforms/solidarity.py` ([Entscheid
+D-6.4](../entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-4)). Ein gemeinsamer Fonds nimmt ab dem
+Startjahr bei jeder Geburt den Betrag $b_t$ auf (@eq-kap-einzahlung), rentiert wie das Kapital pro Geburt
+(@eq-kap-kapital) und zahlt ab dem Auszahlungsjahr $T$ den Anteil $\phi$ der EL zur AHV, solange sein Vermögen reicht.
+$F_t$ sind die Einlagen, $\rho_t$ die nominale Rendite:
+
+$$
+K_t = K_{t-1}\,(1 + \rho_t) + (F_t - A_t)\,\bigl(1 + \tfrac12\,\rho_t\bigr), \quad
+A_t = \min\Bigl(\phi\,\mathrm{EL}_t,\; \frac{K_{t-1}(1 + \rho_t) + F_t(1 + \tfrac12\,\rho_t)}{1 + \tfrac12\,\rho_t}\Bigr)
+\;\; (t \ge T)
+$$ {#eq-sol-fonds}
+
+Der Deckungsgrad ist $A_t / \mathrm{EL}_t$. Der Fonds entlastet Bund und Kantone; die AHV ist nur betroffen, wenn der
+AHV-Fonds die Einlagen zahlt (Parameter `solidarity_fund_financed_by_ahv`).

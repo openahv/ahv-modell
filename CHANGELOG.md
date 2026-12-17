@@ -24,6 +24,16 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   Beitragspflicht (mehr Beiträge der Jüngsten). Neue Parameter `full_pension_contribution_years`,
   `contribution_years_earlier`, `contribution_count_first_age` und die Annahme `young_income_ratio`. Der Basisfall
   rechnet bitgleich.
+
+- **Reformhebel «Kapital pro Geburt» und «Solidaritätsfonds für EL», Modellteil Ergänzungsleistungen zur AHV.** Zwei
+  Hebel, im Basisfall aus (Basis, Tief und Hoch rechnen bitgleich): ein Kapital pro Geburt, das ab dem Referenzalter
+  eine lebenslange Rente zahlt und AHV-Rente ersetzt ([Entscheide D-5.1 bis D-5.4](docs/entscheidungen/D-5-kapital-pro-geburt.md)),
+  und ein Fonds, der ab 2095 Ergänzungsleistungen zahlt. Neu eine eigene Linie «EL zur AHV (Bund und Kantone)» mit
+  den Zahlen des BSV, ohne Einfluss auf den AHV-Fonds
+  ([Entscheide D-6.1 bis D-6.4](docs/entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md)). Zwei Karten in
+  der Gruppe «Gesetz» und fünf neue Grössen für die Grafik der Webseite; Empfindlichkeit in
+  [docs/hebel-empfindlichkeit.md](docs/hebel-empfindlichkeit.md).
+
 - **Webseite für Laien.** Der Rechner zeigt Grafik, Kennzahlen und die eigenen Einstellungen fest (links, auf dem Handy
   oben) und lädt beim Öffnen im Hintergrund. Annahmen-Karten ersetzen die nackten Regler, mit kleinem Diagramm,
   Schnellwahl, Stützpunkten, Tempo und Einordnung; die wichtigsten Stellschrauben stehen zuoberst. Neu: die Seite
