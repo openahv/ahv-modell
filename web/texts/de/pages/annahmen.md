@@ -60,4 +60,9 @@ Sterblichkeit, Geburten, Wanderung, Erwerbsquoten und die Startbestände liegen 
 
 Jede Quelle mit Herausgeber, Adresse, Abrufdatum, Nutzungsbedingungen und, wo eine Originaldatei vorliegt, ihrer Prüfsumme ([[d Q-1.4]], [[d Q-1.5]], [[d Q-1.6]]). Das Verzeichnis im Repo ist die Datei <a href="[[u repo_url]]/blob/main/data/sources.yaml" rel="noopener"><code>data/sources.yaml</code></a>.
 
+<details class="mehr" id="quellen-auf">
+<summary>Alle [[n sources]] Quellen anzeigen</summary>
+
 <div id="quellen-liste"></div>
+
+</details>

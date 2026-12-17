@@ -374,6 +374,10 @@ def choose_variants(body: str, public: bool) -> str:
     return "\n".join(lines)
 
 
+METHOD_LINK = re.compile(r'<a\b[^>]*href="(?:\.\./)?methode/[^"]*"[^>]*>(.*?)</a>', re.S)
+"""A link to a page of the method report; the text of the link stays if the pages are not built."""
+
+
 def without_github_links(page: str) -> str:
     """A page without its links to github.com: the text of each link stays, the link goes."""
     return GITHUB_LINK.sub(r"\1", page)
@@ -553,6 +557,7 @@ def write_page(
     """Write one page into the frame."""
     root = "../" * target.count("/")
     frame = (TEMPLATES_DIR / "frame.html").read_text(encoding="utf-8")
+    frame = choose_variants(frame, site.config["quellcode_oeffentlich"])
     script = fields.get("script", "seite")
     values = {
         "lang": site.language,
@@ -569,6 +574,8 @@ def write_page(
     page = render_frame(site, frame, values, root)
     if not site.config["quellcode_oeffentlich"]:
         page = without_github_links(page)
+    if METHOD_FOLDER not in site.config["navigation"]:  # no method pages: no links to them
+        page = METHOD_LINK.sub(r"\1", page)
     path.write_text(page, encoding="utf-8", newline="\n")
 
 
@@ -646,7 +653,7 @@ def fold_sections(content: str) -> str:
 
 
 GLOSSARY_SKIP = re.compile(
-    r"(<(?:a|button|abbr|code|h[1-6]|summary|math|script|style)\b.*?</(?:a|button|abbr|code|h[1-6]|summary|math|script|style)>|<[^>]+>)",
+    r"(<(?:a|button|abbr|code|h[1-6]|summary|math|script|style|svg)\b.*?</(?:a|button|abbr|code|h[1-6]|summary|math|script|style|svg)>|<[^>]+>)",
     re.S,
 )
 

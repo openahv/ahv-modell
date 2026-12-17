@@ -1,0 +1,83 @@
+---
+title: Häufige Fragen
+description: Kurze Antworten auf die Fragen, die Laien zu OpenAHV stellen: Wann ist der Fonds leer, wie wurde das Modell gebaut, wie wurde es geprüft, wo ist der Code.
+script: seite
+begriffe: ja
+abschnitte: zu
+---
+
+# Häufige Fragen
+
+<p class="vorspann">Kurze Antworten auf die Fragen, die man zuerst stellt. Jede Antwort führt mit einem Klick zu den Einzelheiten. Weitere Fragen beantwortet die Suche.</p>
+
+## Wann ist der Fonds der AHV leer?
+
+Nach der Rechnung von OpenAHV sinkt der Fonds [[m fund_below_one_expenditure_first base]] unter die Ausgaben eines Jahres und ist [[m fund_negative_first base]] aufgebraucht (Bevölkerung nach dem Referenzszenario des BFS). Mit «BFS tief» ist es [[m fund_negative_first low]] so weit, mit «BFS hoch» [[m fund_negative_first high]].
+
+Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin das heutige Gesetz ohne Reform führt. [Zur Grafik auf der Startseite](index.html)
+
+## Was passiert, wenn das Rentenalter steigt?
+
+Das Modell rechnet es durch. Ein Beispiel: Referenzalter 66 statt 65, ab sofort. Die fertige Rechnung steht auf der [Startseite unter «Was wäre, wenn …?»](index.html#was-wäre-wenn-). Im [Rechner](rechner.html) stellen Sie das Alter selbst ein und sehen den Fonds sofort.
+
+## Kann ich dem Modell trauen?
+
+Zum Teil, und das Modell sagt offen, wo nicht. **Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.** Geprüft ist es mit Tests, mit dem Abgleich zu BFS und BSV und mit einem Test an der Vergangenheit. Jede Zahl zeigt auf Klick ihre Quelle. [Was geprüft ist und was nicht](grenzen.html#pruefung)
+
+## Wie wurde das Modell gebaut?
+
+Das Modell rechnet Jahr für Jahr: Bevölkerung, Erwerb und Beiträge, Renten, Fonds. Es folgt dem Recht der Finanzperspektiven des BSV vom 2.7.2026 ([[d L-1.2]]). Gebaut hat es die KI Claude. Jede Änderung braucht bestandene Tests, die Prüfung durch ein anderes KI-Modell und die Freigabe durch einen Menschen ([[d G-4.1]], [[d G-4.2]]). Wo es keine amtliche Zahl gibt, hat die KI eine Annahme festgelegt und im Entscheidkatalog begründet. [Der Methodenbericht](methode/index.html) beschreibt alles Kapitel für Kapitel. [Die Entscheide](entscheide/index.html) begründen jede Wahl.
+
+## Wie rechnet das Modell, Schritt für Schritt?
+
+Jedes Jahr läuft dieselbe Kette: erst die Bevölkerung, dann Erwerb und Löhne, dann die Renten, am Ende Einnahmen, Ausgaben und Fonds. Dann folgt das nächste Jahr. Die Regler im Rechner ändern einzelne Werte in dieser Kette. Das Gesetz bleibt, wie es heute gilt, ausser Sie ändern es im Rechner.
+
+<figure class="fluss-bild">
+<svg class="fluss" viewBox="0 0 360 560" role="img" aria-labelledby="fluss-titel fluss-desc">
+<title id="fluss-titel">So rechnet das Modell, Schritt für Schritt</title>
+<desc id="fluss-desc">Von den Daten über Bevölkerung, Erwerb und Löhne und Renten zu Einnahmen, Ausgaben und Fonds. Grafik von der KI Claude erstellt.</desc>
+<a href="annahmen.html#quellen"><g class="quelle"><rect x="20" y="10" width="320" height="84" rx="6"/><text class="t" x="32" y="30">Daten aus öffentlichen Quellen</text><text x="32" y="48">BFS: Bevölkerung, Geburten, Todesfälle</text><text x="32" y="64">BSV: Löhne, Preise, Rendite, Recht</text><text x="32" y="80">AHV-Rechnung, Fonds, Gesetz (Fedlex)</text></g></a>
+<path d="M180 94 V110 M174 103 L180 111 L186 103"/>
+<a href="methode/a-demografie.html"><g class=""><rect x="20" y="116" width="320" height="68" rx="6"/><text class="t" x="32" y="136">A Bevölkerung</text><text x="32" y="154">Jahr für Jahr nach Alter und Geschlecht:</text><text x="32" y="170">Geburten, Todesfälle, Zu- und Abwanderung.</text></g></a>
+<path d="M180 184 V200 M174 193 L180 201 L186 193"/>
+<a href="methode/b-erwerb.html"><g class=""><rect x="20" y="204" width="320" height="68" rx="6"/><text class="t" x="32" y="224">B Erwerb und Löhne</text><text x="32" y="242">Wer arbeitet und was er verdient. Daraus die</text><text x="32" y="258">AHV-pflichtigen Löhne und die Beiträge.</text></g></a>
+<path d="M180 272 V288 M174 281 L180 289 L186 281"/>
+<a href="methode/c-leistungen.html"><g class=""><rect x="20" y="292" width="320" height="68" rx="6"/><text class="t" x="32" y="312">C Renten und Leistungen</text><text x="32" y="330">Wer eine Rente bezieht, wie hoch sie ist und</text><text x="32" y="346">wie sie mit Löhnen und Preisen steigt.</text></g></a>
+<path d="M180 360 V376 M174 369 L180 377 L186 369"/>
+<a href="methode/d-finanzen.html"><g class=""><rect x="20" y="380" width="320" height="84" rx="6"/><text class="t" x="32" y="400">D Einnahmen, Ausgaben, Fonds</text><text x="32" y="418">Einnahmen (Beiträge, Bund, Mehrwertsteuer)</text><text x="32" y="434">minus Ausgaben = Umlageergebnis.</text><text x="32" y="450">Fonds = Vorjahr + Umlageergebnis + Kapitalertrag</text></g></a>
+<path d="M180 464 V480 M174 473 L180 481 L186 473"/>
+<a href="index.html#die-wichtigsten-zahlen"><g class="ergebnis"><rect x="20" y="484" width="320" height="52" rx="6"/><text class="t" x="32" y="504">Ergebnis</text><text x="32" y="522">Fonds, Umlageergebnis, nötige Beiträge.</text><text x="32" y="538">Jedes Jahr, jede Zahl mit «Woher?».</text></g></a>
+<text class="ki" x="352" y="556" text-anchor="end">KI-generiert von Claude</text>
+</svg>
+<figcaption>So rechnet das Modell, Schritt für Schritt. Jeder Kasten führt zum Kapitel im Methodenbericht.</figcaption>
+</figure>
+
+## Warum nutzt das Modell nicht einfach den Code des BSV?
+
+Das BSV hat Methodenbeschrieb und Code seines Basismodells veröffentlicht. OpenAHV übernimmt daraus begründete Rechenregeln, rechnet aber auf eigenem Weg. Drei Gründe: Der Code des BSV rechnet nur die Ausgaben bis 2040. Einige Teile kommen darin als fertige Zahlenreihen. Das Paket nennt keine Erlaubnis zur Weitergabe. Vor allem prüft ein eigener Rechenweg die amtliche Projektion unabhängig, statt ihre möglichen Fehler zu übernehmen ([[d G-3.7]]).
+
+## Wie wurde das Modell an der Vergangenheit geprüft?
+
+Es gibt zwei Tests.
+
+- **Rückrechnung.** Das Modell rechnet die Jahre 2016 bis [[j base_year]] nach und vergleicht mit den Betriebsrechnungen der AHV ([[d V-2.1]]). <a href="index.html#von=[[j first_observed_year]]&amp;bis=[[j base_year]]&amp;rueck=1&amp;bild=umlage">Rückrechnung und beobachtete Werte als Grafik</a>
+- **Prognose mit dem Wissen von damals.** Das Modell rechnet ab 2015, 2017, 2019, 2021 und 2023 so, als wäre es damals gebaut worden. Dann vergleicht es mit dem, was eingetreten ist, und mit dem Fehler des BSV ([[d V-3.1]]). Die Schwellen standen vor dem ersten Lauf fest.
+
+Das Ergebnis, ohne Beschönigung: Die Einnahmen ohne Kapitalertrag trifft das Modell innerhalb der Schwelle. Bei den Ausgaben und im Vergleich mit dem BSV hält es die Schwellen nicht ein. Es überschätzt die Ausgaben mehrheitlich; das BSV tut es mit denselben Annahmen auch. Kein Test hat die Formeln oder Werte des Basisfalls verändert. [Der ganze Test im Methodenbericht](methode/validierung.html#sec-vergangenheit) · [Wo das Modell Ziele verfehlt](grenzen.html#bsv)
+
+## Woher stammen die Zahlen?
+
+Alle Daten stammen aus öffentlichen Quellen offizieller Herausgeber, vor allem von BFS, BSV und EFV. Jede Zahl auf der Seite ist unterstrichen: Ein Klick zeigt Quelle, Entscheid und Rechenweg. Die Liste aller Quellen steht im [Quellenverzeichnis](annahmen.html#quellen). Welche Daten es seit wann gibt, zeigt die Seite [Daten](daten.html).
+
+## Wo sehe ich den Code?
+
+@offen Der ganze Code, die Parameter, die Daten und alle Entscheide sind öffentlich im Repo <a href="[[u repo_url]]" rel="noopener">[[u repo_url]]</a>. Wer das Repo lädt, rechnet mit `uv run ahv run` dieselben Zahlen nach. Fragen und Einwände nimmt das Projekt über <a href="[[u contact_url]]" rel="noopener">GitHub</a> entgegen.
+@zu Der Quellcode wird mit der Veröffentlichung des Repos offengelegt, ebenso die Parameter, die Daten und alle Entscheide. Bis dahin steht alles Wichtige im [Methodenbericht](methode/index.html).
+
+## Ist das eine amtliche Rechnung oder eine Empfehlung?
+
+Nein. OpenAHV ist ein unabhängiges Projekt und keine Stelle der Bundesverwaltung. Die amtlichen Zahlen veröffentlichen BSV und BFS. OpenAHV zeigt, wo es davon abweicht. Es empfiehlt keine Reform und rechnet nicht Ihre eigene Rente. [Mehr über das Projekt](ueber.html)
+
+## Wie rechnet die Seite, ohne Server?
+
+Der Rechner läuft in Ihrem Browser. Er lädt den unveränderten Python-Code des Modells und rechnet damit selbst. Ihre Eingaben werden nicht gesendet. Die Seite setzt keine Cookies und lädt nichts von fremden Servern. [Technik und Datenschutz](ueber.html#technik)

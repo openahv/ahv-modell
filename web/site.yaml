@@ -26,6 +26,7 @@ license_docs_url: https://github.com/openahv/ahv-modell/blob/main/LICENSE-docs
 navigation:
   - index
   - rechner
+  - fragen
   - szenarien
   - annahmen
   - aenderungen

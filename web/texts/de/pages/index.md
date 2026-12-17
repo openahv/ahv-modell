@@ -10,16 +10,15 @@ begriffe: ja
 
 # Wie steht es um die Finanzen der AHV?
 
-<p class="vorspann">Bleibt das Gesetz, wie es heute ist, sinkt die Reserve der AHV nach der Rechnung von OpenAHV [[m fund_below_one_expenditure_first base]] unter die Ausgaben eines Jahres. Rechnet das Modell mit der Bevölkerung nach dem Referenzszenario des Bundesamts für Statistik (BFS), ist sie [[m fund_negative_first base]] aufgebraucht und bleibt bis [[m fund_negative_last base]] unter null; mit dem Szenario «BFS tief» ist sie es ab [[m fund_negative_first low]], mit «BFS hoch» [[m fund_negative_first high]].</p>
+<p class="vorspann">Ohne Reform ist der AHV-Fonds [[m fund_negative_first base]] aufgebraucht (BFS-Referenz). Mit «BFS tief» ab [[m fund_negative_first low]], mit «BFS hoch» [[m fund_negative_first high]]. Das ist eine Rechnung, keine Vorhersage.</p>
 
-Die AHV zahlt die Renten vor allem aus den Einnahmen desselben Jahres; der AHV-Fonds ist ihre Reserve. Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin das heutige Gesetz ohne jede Reform führt.
+<ul class="kennzahlen">
+<li><p class="kachel-titel">Unter den Ausgaben eines Jahres ab</p><p class="kachel-wert">[[m fund_below_one_expenditure_first base]]</p></li>
+<li><p class="kachel-titel">Fonds aufgebraucht ab</p><p class="kachel-wert">[[m fund_negative_first base]]</p></li>
+<li><p class="kachel-titel">Fonds 2040, in % der Ausgaben</p><p class="kachel-wert">[[q fund_ratio base 2040]]</p></li>
+</ul>
 
-<details class="mehr">
-<summary>Wie rechnet das Modell?</summary>
-
-Die AHV zahlt die Renten vor allem aus den Einnahmen desselben Jahres. Der AHV-Fonds ist ihre Reserve. OpenAHV rechnet Jahr für Jahr von [[j base_year]] bis [[j last_year]], wie sich Einnahmen, Ausgaben und Fonds entwickeln, wenn das heutige Gesetz unverändert gilt. Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin die geltende Ordnung ohne jede Reform führt. BFS und BSV liefern dafür Annahmen: Bis [[h inflation]] übernimmt das Modell jene zu Bevölkerung und Wirtschaft direkt von beiden, bis [[h total_fertility_rate]] noch jene zur Bevölkerung vom BFS; danach rechnet es mit eigenen Annahmen weiter. Die Zahlen selbst rechnet OpenAHV, kein Amt hat sie veröffentlicht.
-
-</details>
+<p class="fragen-zeile"><span>Häufige Fragen:</span> <a href="fragen.html#wann-ist-der-fonds-der-ahv-leer">Wann ist der Fonds leer?</a> <a href="#beispiel-referenzalter_66">Steigt das Rentenalter?</a> <a href="fragen.html#kann-ich-dem-modell-trauen">Kann ich trauen?</a> <a href="fragen.html#wie-wurde-das-modell-gebaut">Wie gebaut?</a> <a href="fragen.html">Alle Fragen</a></p>
 
 </div>
 <div class="auftakt-grafik">
@@ -29,9 +28,9 @@ Die AHV zahlt die Renten vor allem aus den Einnahmen desselben Jahres. Der AHV-F
 </div>
 <div class="hinweis wichtig auftakt-hinweis">
 <h2>Was Sie über diese Zahlen wissen müssen</h2>
-<p><strong>Alle Daten des Modells stammen aus öffentlichen Quellen offizieller Herausgeber; internationale Quellen und Fachliteratur dienen nur zum Vergleich und für Bandbreiten.</strong> Die Daten kommen vom Bund und seinen Anstalten (BFS, BSV, EFV, EDI, Fedlex, compenswiss). Die übrigen Quellen sind im Verzeichnis als «keine amtliche Schweizer Quelle» bezeichnet. <a href="annahmen.html#quellen">Alle [[n sources]] Quellen</a></p>
-<p><strong>Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.</strong> Das Modell ist mit der KI Claude gebaut und von anderen KI-Modellen, mit Tests und mit Nachrechnungen geprüft. <a href="grenzen.html#pruefung">Was geprüft ist und was nicht</a></p>
-<p><strong>Keine amtliche Rechnung.</strong> Die amtlichen Finanzperspektiven der AHV veröffentlicht das Bundesamt für Sozialversicherungen (BSV), bis [[j last_year_of_bsv_comparison]]. OpenAHV weicht davon ab und weist die Abweichung offen aus. <a href="grenzen.html#bsv">Abweichung vom BSV</a></p>
+<p><strong>Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.</strong> <a href="grenzen.html#pruefung">Was geprüft ist</a></p>
+<p><strong>Keine amtliche Rechnung.</strong> Das BSV rechnet die amtlichen Finanzperspektiven; OpenAHV weicht davon ab und zeigt es offen. <a href="grenzen.html#bsv">Abweichung vom BSV</a></p>
+<p><strong>Alle Daten stammen aus öffentlichen Quellen offizieller Herausgeber.</strong> <a href="annahmen.html#quellen">Alle [[n sources]] Quellen</a></p>
 </div>
 </div>
 
@@ -82,6 +81,19 @@ Niemand weiss, wie viele Kinder geboren werden, wie stark die Zuwanderung ist un
 - **Die Rechnung enthält keine Reformen** und keine Reaktion der Politik. Ein Fonds, der tief ins Minus fällt, wäre politisch kaum stabil; die Politik würde vorher handeln. Der negative Fonds zeigt nur, wie gross die Lücke ohne jede Änderung wäre.
 
 </details>
+
+## Wie wurde das Modell geprüft?
+
+<div class="pruefkarte">
+
+- **Tests und Abgleich.** Jede Formel hat Tests. Bevölkerung, Einnahmen, Ausgaben und Fonds sind mit BFS und BSV verglichen.
+- **Vergangenheit.** Das Modell rechnet ab 2015 so, als wäre es damals gebaut worden, und vergleicht mit dem, was eintrat. Einnahmen trifft es innerhalb der Schwelle. Bei den Ausgaben und beim Fonds verfehlt es sie, und das sagt die Seite offen.
+- **Noch offen.** Eine Prüfung durch Fachleute.
+
+<a class="knopf" href="grenzen.html#pruefung">Stand der Prüfung</a> <a class="knopf knopf-leise" href="methode/validierung.html#sec-vergangenheit">Vergangenheitstest im Detail</a> <a class="knopf knopf-leise" href="fragen.html">Alle Fragen</a>
+
+@offen <a class="knopf knopf-leise knopf-code" href="[[u repo_url]]" rel="noopener">Code ansehen auf GitHub</a>
+</div>
 
 ## Jede Zahl lässt sich nachprüfen
 
