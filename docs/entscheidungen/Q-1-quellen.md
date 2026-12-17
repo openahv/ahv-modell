@@ -536,3 +536,164 @@ Altersfaktoren für andere Basisjahre: `test_the_base_case_would_choose_the_righ
 `test_too_few_pairs_stop_the_model_with_a_message`).
 
 **Festgelegt von:** der KI (Claude).
+
+
+<a id="q-1-10"></a>
+
+## Q-1.10 Kalender der Quellen
+
+**Frage:** Wann erscheinen neue Fassungen der Quellen, und woher weiss man es?
+
+**Entscheid:** Jede Quelle trägt einen Rhythmus und einen nächsten erwarteten Termin, aber nur, wenn das Amt ihn
+angekündigt hat; ohne Beleg gilt «jährlich, Termin offen».
+
+1. Das Feld `calendar` einer Quelle in `data/sources.yaml` hat `rhythm` (jährlich, alle zwei Jahre oder alle fünf Jahre),
+   `next` (`JJJJ-MM` oder `JJJJ-MM-TT`, darf fehlen) sowie `evidence` und `evidence_url`.
+2. Jeder andere Rhythmus als «jährlich» und jeder Termin braucht den Beleg: einen Satz aus der Ankündigung des Amts und
+   die Adresse, unter der er steht. Ein Beleg ohne Angabe ist ebenso ein Fehler.
+3. Fehlt das Feld, gilt «jährlich, Termin offen». Das ist eine Lücke im Wissen und keine Aussage des Amts.
+4. Ein Termin liegt nicht vor dem Abrufdatum der Quelle. Entscheide und Beispiele haben keinen Kalender.
+5. `uv run ahv calendar` zeigt den Kalender, `uv run ahv calendar --due` die Quellen, deren Termin im laufenden Monat oder
+   früher liegt. Ein Rhythmus oder Termin wird nur nachgeführt, wenn das Amt ihn neu belegt.
+
+**Begründung:** Die jährliche Aktualisierung ([Entscheid Q-1.9 (Jährliche Aktualisierung der
+Daten)](Q-1-quellen.md#q-1-9)) braucht einen Zeitplan, sonst weiss niemand, wann sich ein Blick lohnt. Die Ämter
+veröffentlichen nach eigenem Takt: das BSV die Finanzperspektiven jeden Sommer, das BFS die Bevölkerungsszenarien etwa alle
+fünf Jahre, der Bundesrat die Rentenanpassung in der Regel alle zwei Jahre. Ein erfundener Termin wäre schlimmer als
+keiner: Er liesse die Zeit ablaufen, ohne dass jemand nachsieht, und gäbe der Planung eine Sicherheit, die es nicht gibt.
+Darum steht jede Angabe mit dem Satz des Amts, den man selbst nachlesen kann, und was nicht belegt ist, heisst offen.
+
+Drei Quellengruppen tragen heute einen belegten Kalender: die Finanzperspektiven des BSV (jährlich, nächste Ausgabe Juli
+2027), die Bevölkerungsszenarien des BFS (alle fünf Jahre, ohne genannten Termin) und die Rentenanpassung (alle zwei Jahre,
+nächste Anpassung in der Regel auf den 1.1.2029, das Datum des Beschlusses ist nicht angekündigt). Alle anderen Quellen
+stehen auf «jährlich, Termin offen», bis ein Amt einen Termin nennt.
+
+**Quellen:**
+
+- BSV, Seite «Finanzielle Lage und Perspektiven der Alters- und Hinterlassenenversicherung AHV», Agenda: «Juli 2027:
+  Publikation «Finanzperspektiven der AHV 2027»» (`https://www.bsv.admin.ch/de/finanzen-ahv`).
+- BFS, Seite «Bevölkerungsszenarien»: «Das BFS berechnet alle 5 Jahre Bevölkerungsszenarien»
+  (`https://www.bfs.admin.ch/bfs/de/home/statistiken/bevoelkerung/erhebungen/szenarien.html`).
+- `ahvg_2026` (Fedlex, AHVG), Art. 33ter Abs. 1: Der Bundesrat passt die ordentlichen Renten in der Regel alle zwei Jahre
+  auf Beginn des Kalenderjahres an; `rentenanpassung_2027` (Verordnung vom 2.10.2026, ab 1.1.2027).
+
+**Verworfene Alternativen:**
+
+- Ein Termin ohne Beleg, geschätzt aus dem bisherigen Takt: ein Gerücht im Verzeichnis, das wie eine Auskunft aussieht.
+- Der Kalender als eigene Datei neben dem Verzeichnis: Er liefe von den Quellen weg und wäre nicht mehr bei jeder Quelle
+  sichtbar.
+- Das Feld für jede Quelle von Hand ausfüllen: 150 gleiche Zeilen «jährlich, Termin offen» verdeckten die wenigen belegten
+  Angaben.
+
+**Wirkung:** keine auf die Kernzahlen; der Kalender ändert keinen Wert und keine Rechnung.
+
+**Im Modell:** `calendar` in `data/sources.yaml` (Klassen `Calendar` und `Rhythm` in `src/ahv_model/sources.py`);
+`src/ahv_model/source_calendar.py` (`calendar_lines`, `due_sources`, `calendar_counts`); Befehl `ahv calendar`; `ahv check` meldet,
+wie viele Quellen einen belegten Kalender haben.
+
+**Regler:** nein, ein Zeitplan und keine Grösse des Modells.
+
+**Geprüft:** `tests/test_source_calendar.py` (Beleg für jede Angabe, Form des Termins, Termin nicht vor dem Abruf, fällige
+Quellen, belegte Termine im Verzeichnis); `uv run ahv check` prüft das Schema bei jedem Lauf.
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="q-1-11"></a>
+
+## Q-1.11 Quellen-Wächter
+
+**Frage:** Wie merkt das Projekt, dass ein Amt eine Datei neu veröffentlicht hat, ohne dass jemand daran denkt?
+
+**Entscheid:** Ein geplanter Lauf prüft einmal im Monat die Quellen und meldet Änderungen in einem Issue; er ändert nie eine
+Datei und nie ein Ergebnis.
+
+1. Der Workflow «Quellen-Wächter» läuft am 3. jedes Monats und lässt sich von Hand starten. Er führt
+   `uv run ahv update-data` ohne `--apply` aus.
+2. Hat sich bei mindestens einer Quelle die Prüfsumme gegenüber dem Verzeichnis geändert (Status «geändert»), öffnet er das
+   Issue «Neue Daten: …» oder ergänzt das offene. Es nennt die Quellen und die laut Kalender fälligen. Nennt das offene Issue
+   dieselben Quellen schon, schreibt er nichts mehr.
+3. Quellen ohne Erlaubnis zur Weitergabe liegen nicht im Repo; ihr Status «neu» heisst nur, dass die Datei hier fehlt, und
+   löst nichts aus.
+4. Das Token des Workflows darf das Repo lesen und Issues schreiben, sonst nichts. Der Lauf bricht ab, wenn danach eine
+   Datei verändert wäre. Er speichert nichts, öffnet keinen Pull Request und rechnet nichts neu.
+5. Eine geänderte Quelle wird von Hand nachgeführt, als Pull Request nach der
+   [Anleitung «Daten aktualisieren»](../aktualisieren.md).
+
+**Begründung:** Eine jährliche Aktualisierung ([Entscheid Q-1.9 (Jährliche Aktualisierung der
+Daten)](Q-1-quellen.md#q-1-9)) scheitert meist daran, dass niemand merkt, dass es Zeit ist. Ein monatlicher Lauf ist dicht
+genug für Ämter, die einmal im Jahr veröffentlichen, und belastet ihre Server kaum. Der Entscheid Q-1.9 verwirft das
+automatische Aktualisieren ohne Pull Request, weil eine geänderte Datei die Ergebnisse ohne Prüfung verschieben könnte. Der
+Wächter bleibt darum beim Beobachten: Er sagt, dass etwas abweicht, und überlässt alles Weitere der Prüfung und der Freigabe
+durch Menschen ([Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1)). Dass das Token nicht
+schreiben darf, ist die Absicherung: Auch ein Fehler im Workflow könnte keine Datei des Repos ändern.
+
+Eine geänderte Prüfsumme ist kein Beweis für neue Zahlen: Ein Amt kann eine Datei neu erzeugen oder ein Dokument in
+anderer Fassung ablegen. Das Issue sagt darum nur «weicht ab»; ob es neue Daten sind, zeigt der Vergleich von Hand.
+
+**Quellen:** keine amtliche Quelle; Grundlage ist der Befehl `ahv update-data`
+([Entscheid Q-1.9 (Jährliche Aktualisierung der Daten)](Q-1-quellen.md#q-1-9)).
+
+**Verworfene Alternativen:**
+
+- Der Wächter holt die Daten selbst und öffnet einen Pull Request: Er brauchte Schreibrechte, und der Pull Request
+  verleitete zum Zusammenführen ohne Prüfung.
+- Wöchentlich oder täglich prüfen: mehr Last bei den Ämtern, ohne dass früher aktualisiert würde.
+- Nur ein Kalender ohne Lauf: Eine Neuveröffentlichung ausserhalb des Termins bliebe unbemerkt.
+- Ein Issue je Quelle: Eine Jahresaktualisierung brächte Dutzende Issues; eines je Lauf genügt.
+
+**Wirkung:** keine auf die Kernzahlen; der Wächter ändert keine Datei und kein Ergebnis.
+
+**Im Modell:** `.github/workflows/quellen-waechter.yml`; `ahv update-data` und `ahv calendar --due`.
+
+**Regler:** nein, ein Verfahren und keine Grösse des Modells.
+
+**Geprüft:** `tests/test_ci.py` (`test_the_source_watcher_runs_monthly_and_by_hand_and_changes_nothing`: Zeitplan, kein
+`--apply`, kein Commit, kein Push; `test_the_token_of_the_ci_only_reads`: nur der Wächter darf Issues schreiben, keiner
+Inhalte).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="q-1-12"></a>
+
+## Q-1.12 Anleitung für den Jahreslauf
+
+**Frage:** Wo steht, wie das Modell auf einen neuen Datenjahrgang nachgeführt wird, und was ist bei einem neuen Jahrgang der
+BFS-Szenarien neu zu prüfen?
+
+**Entscheid:** Die Anleitung `docs/aktualisieren.md` beschreibt den Jahreslauf Schritt für Schritt und nennt, welche
+Entscheide bei neuen Finanzperspektiven und bei neuen Bevölkerungsszenarien neu zu prüfen sind.
+
+1. Der Jahreslauf geht von den Daten über Referenzwerte, Basisjahr und Entscheide zur neuen Nebenversion, mit
+   Pull Request, Prüfung durch ein anderes Modell und Freigabe durch einen Menschen.
+2. Ein neuer Jahrgang der BFS-Szenarien ist ebenfalls eine Nebenversion. Die Anleitung listet die Entscheide, die dann neu zu
+   lesen sind, weil sie am Jahrgang hängen (Horizonte, Startbestand, Stützjahre, Fortsetzung nach dem Horizont,
+   Abgleich, Erwerbsquoten, Grenzgänger, Prüfung an der Vergangenheit).
+3. Die Anleitung ist zugleich der Bauauftrag für eine KI-Sitzung. Ihre Regeln gehen nicht über die Entscheide hinaus: kein
+   Wert ohne Quelle, nichts nach dem Ergebnis eines Vergleichs angepasst, kein Schreiben auf `main`.
+4. Die Datenstände und Versionen im CHANGELOG sind getrennt nach Daten, Mechanik und Resultaten
+   ([Entscheid G-1.8 (Weiterentwicklung ab Version 1.0)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-8)).
+
+**Begründung:** Die Regeln der Aktualisierung stehen in [Entscheid Q-1.9 (Jährliche Aktualisierung der
+Daten)](Q-1-quellen.md#q-1-9), aber wer sie ausführen soll, braucht die Reihenfolge, die Befehle und die Prüfpunkte an
+einem Ort. Ohne sie beginnt jede Aktualisierung bei null, und Entscheide, die am Jahrgang hängen, werden übersehen: Ein
+neuer Jahrgang der Bevölkerungsszenarien verschiebt den amtlichen Horizont, den Startbestand und damit den Beginn aller
+eigenen Annahmen. Die Liste der Entscheide macht das sichtbar, bevor jemand zu rechnen beginnt.
+
+**Quellen:** keine amtliche Quelle; Grundlage sind die Entscheide Q-1.9, G-1.8 und G-4.1.
+
+**Verworfene Alternativen:**
+
+- Die Schritte nur im Entscheid Q-1.9 belassen: Er sagt, was gilt, nicht, wie man es tut.
+- Die Liste der neu zu prüfenden Entscheide dem Zeitpunkt überlassen: Wer sie dann sucht, übersieht einen.
+- Ein Skript, das den Jahreslauf selbst ausführt: Mehrere Schritte brauchen ein Urteil (Fundstelle, Rechtsstand, Verschiebung).
+
+**Wirkung:** keine auf die Kernzahlen; es ist eine Anleitung.
+
+**Im Modell:** `docs/aktualisieren.md`; Befehle `ahv update-data`, `ahv calendar`, `ahv check`; Skripte in `scripts/`.
+
+**Regler:** nein, ein Verfahren.
+
+**Geprüft:** `uv run python scripts/pruefe_links.py` prüft jeden Verweis der Anleitung auf Datei und Anker;
+`tests/test_decision_catalog.py` prüft die Form des Entscheids.
+
+**Festgelegt von:** der KI (Claude).

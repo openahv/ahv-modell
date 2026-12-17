@@ -71,6 +71,21 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   «Leistungen» und als kurze Antwort auf der Seite «Über OpenAHV» der Webseite. Die Seite «Qualitätssicherung» nennt die
   neuen Zahlen von `uv run ahv check` (203 Quellen, 179 Entscheide). Kein Code geändert; es ist eine Begründung, keine
   Änderung der Mechanik.
+- **Laufende Aktualisierung.** Jede Quelle in `data/sources.yaml` kann einen Kalender tragen: Rhythmus und nächsten
+  erwarteten Termin, je mit Beleg aus der Ankündigung des Amts; ohne Beleg gilt «jährlich, Termin offen»
+  ([Entscheid Q-1.10](docs/entscheidungen/Q-1-quellen.md#q-1-10)). `uv run ahv calendar` zeigt ihn, `--due` die fälligen
+  Quellen, und `uv run ahv check` prüft das Schema. Ein geplanter Workflow, der «Quellen-Wächter», prüft monatlich
+  und von Hand startbar mit `ahv update-data` ohne `--apply`, ob sich Quellen geändert haben, und öffnet dann das Issue
+  «Neue Daten: …» oder ergänzt das offene; er ändert nie eine Datei und nie ein Ergebnis, und sein Token darf nur lesen und
+  Issues schreiben ([Entscheid Q-1.11](docs/entscheidungen/Q-1-quellen.md#q-1-11)). Die Anleitung
+  [`docs/aktualisieren.md`](docs/aktualisieren.md) beschreibt den Jahreslauf Schritt für Schritt, auch als Bauauftrag, und
+  nennt die Entscheide, die bei einem neuen Jahrgang der BFS-Szenarien neu zu prüfen sind
+  ([Entscheid Q-1.12](docs/entscheidungen/Q-1-quellen.md#q-1-12)).
+- **Archiv der Prognosen.** Jede Nebenversion legt die Prognose ihres Basisfalls unter `validation/prognosen/` ab
+  (`scripts/prognosen.py`, Funktionen in `ahv_model.forecast_archive`); mit jedem neuen Ist-Jahr stellt die Tabelle
+  `treffsicherheit.csv` die alten Prognosen den beobachteten Werten gegenüber. Angepasst wird nichts
+  ([Entscheid V-1.6](docs/entscheidungen/V-1-grundsaetze.md#v-1-6)). Neue Entscheide: Q-1.10, Q-1.11, Q-1.12, V-1.6; die
+  Seite «Qualitätssicherung» nennt 183 Entscheide.
 
 ### Daten
 
@@ -81,6 +96,10 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   BFS im Repo.
 - `data/sources.yaml`: die Entscheide Q-2.10, Q-2.12 und Q-2.13 als Quellen der Einstellungen der Webseite.
 - Entscheid Q-2.9: Szenariodateien mit Einstellungen der Webseite nennen kein `set_by`.
+- **Kalender der Quellen** für die Finanzperspektiven des BSV 2026 (jährlich, nächste Ausgabe Juli 2027), die
+  Bevölkerungsszenarien 2025–2055 des BFS (alle fünf Jahre, ohne genannten Termin) und die Rentenanpassung 2027 samt
+  Rententabellen (alle zwei Jahre, nächste Anpassung in der Regel auf den 1.1.2029), je mit Beleg; alle anderen
+  Quellen stehen auf «jährlich, Termin offen». Keine Datei und kein Parameterwert geändert.
 
 ### Resultate
 
@@ -91,6 +110,9 @@ Zahlen. Das Beispiel «weniger Geburten» ist durch «länger leben» ersetzt (L
 Mit dem gleitenden Weg wirkt eine tiefere Geburtenziffer bis 2040 kaum, und die Karte zeigte keine Änderung. Der
 Entscheid G-3.7 ändert nur Texte des Entscheidkatalogs, des Methodenberichts und der Webseite. Die Seite «Qualitätssicherung»
 nennt die Zahlen von `uv run ahv check` am neuen Stand (206 Quellen, 183 Entscheide, 12 Referenzdateien).
+
+Der Basisfall bleibt bitgleich. Neu liegt seine Prognose als `validation/prognosen/v1.0.csv` im Archiv (zum Beispiel Fonds
+2040: 30’946 Mio. Franken); die Tabelle der Treffsicherheit ist leer, bis ein Ist-Jahr nach 2025 vorliegt.
 
 ## [1.0] – 2026-12-13
 

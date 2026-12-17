@@ -21,6 +21,9 @@
 #     redistributable: false, wenn die Lizenz keine Weitergabe erlaubt. Die Datei liegt dann nur lokal in
 #                data/raw-local/<quellen_id>/ (nicht im Repo) und kommt mit `uv run ahv update-data`.
 #     retrieval: Ladeanleitung, wie man die Datei holt                     (Pflicht bei redistributable: false)
+#     calendar:  Kalender: Rhythmus (jährlich | alle zwei Jahre | alle fünf Jahre), nächster erwarteter Termin
+#                (next: "JJJJ-MM" oder "JJJJ-MM-TT") und Beleg (evidence, evidence_url) aus der Ankündigung des
+#                Amts. Ohne Beleg weglassen: dann gilt «jährlich, Termin offen» (Entscheid Q-1.10).
 #     example:   true markiert einen Beispiel-Eintrag                      (sonst weglassen)
 #     notes:     Hinweise, z. B. Einschränkungen
 #
@@ -88,6 +91,11 @@ sources:
     url: https://www.bsv.admin.ch/dam/de/sd-web/op2mTMWV0HCj/Finanzperspektiven%20der%20AHV%20gem%C3%A4ss%20geltender%20Ordnung.xlsx
     table: "Blätter «Referenzszenario», «Szenario tief», «Szenario hoch»: Zeile 8 Spaltenköpfe, Zeilen 12–27 die Jahre 2025–2040"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: jährlich
+      next: "2027-07"
+      evidence: "Das BSV nennt in der Agenda seiner Seite zur finanziellen Lage der AHV für Juli 2027 die Publikation «Finanzperspektiven der AHV 2027»."
+      evidence_url: https://www.bsv.admin.ch/de/finanzen-ahv
     file: data/raw-local/bsv_fp_2026_geltende_ordnung/finanzperspektiven-ahv-geltende-ordnung.xlsx
     sha256: e05a221919e22f10869f3e5758403fdb6b6f1de9f5c641ce9c0bc6326d18536e
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
@@ -102,6 +110,11 @@ sources:
     url: https://www.bsv.admin.ch/dam/de/sd-web/V9aGi-NFmNDg/Finanzperspektiven%20der%20AHV%20gem%C3%A4ss%20geltender%20Ordnung%20NOM.xlsx
     table: "Blätter «Referenzszenario», «Szenario tief», «Szenario hoch»: Zeile 8 Spaltenköpfe, Zeilen 12–27 die Jahre 2025–2040"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: jährlich
+      next: "2027-07"
+      evidence: "Das BSV nennt in der Agenda seiner Seite zur finanziellen Lage der AHV für Juli 2027 die Publikation «Finanzperspektiven der AHV 2027»."
+      evidence_url: https://www.bsv.admin.ch/de/finanzen-ahv
     file: data/raw-local/bsv_fp_2026_geltende_ordnung_nominal/finanzperspektiven-ahv-geltende-ordnung-nominal.xlsx
     sha256: 978bb201b95243bb48d2a250d3936c368417dc28c0cdb51e78a2bd478f43e86b
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
@@ -116,6 +129,11 @@ sources:
     url: https://www.bsv.admin.ch/dam/de/sd-web/ePwADUE91Z--/Finanzperspektiven%20der%20AHV%20gem%C3%A4ss%20geltender%20Ordnung.pdf
     table: "PDF-Seiten 2–4 (gedruckt 1–3): Tabellen (Referenzszenario, Szenario tief, Szenario hoch); PDF-Seite 5 (gedruckt 4): Grafik mit Lesehilfe; PDF-Seite 1 ist das Deckblatt mit Inhaltsverzeichnis"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: jährlich
+      next: "2027-07"
+      evidence: "Das BSV nennt in der Agenda seiner Seite zur finanziellen Lage der AHV für Juli 2027 die Publikation «Finanzperspektiven der AHV 2027»."
+      evidence_url: https://www.bsv.admin.ch/de/finanzen-ahv
     file: data/raw-local/bsv_fp_2026_geltende_ordnung_pdf/finanzperspektiven-ahv-geltende-ordnung.pdf
     sha256: 7fbd0e843c35b3f4881f2a7bbf5c33ef644b9eb05ea9a2d7eac9f0cc8012f644
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
@@ -130,6 +148,11 @@ sources:
     url: https://www.bsv.admin.ch/dam/de/sd-web/jnnnev0Cvqna/Finanzperspektiven%20der%20AHV%20gem%C3%A4ss%20Finanzierung%20der%2013.%20Altersrente.xlsx
     table: "Blatt «Finanzierung 13 rente»: Zeilen 12–27 die Jahre 2025–2040; Blatt «Massnahmen Fin 13 rente»: Zeilen 12–27"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: jährlich
+      next: "2027-07"
+      evidence: "Das BSV nennt in der Agenda seiner Seite zur finanziellen Lage der AHV für Juli 2027 die Publikation «Finanzperspektiven der AHV 2027»."
+      evidence_url: https://www.bsv.admin.ch/de/finanzen-ahv
     file: data/raw-local/bsv_fp_2026_finanzierung_13/finanzperspektiven-ahv-finanzierung-13-altersrente.xlsx
     sha256: b49a4e69f3f585538ad914b19247735b38087cbc0e20c09cd2b7e8d9f5bc6999
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
@@ -144,6 +167,11 @@ sources:
     url: https://www.bsv.admin.ch/dam/de/sd-web/NH3IbXMK41PK/Finanzperspektiven%20der%20AHV%20gem%C3%A4ss%20Finanzierung%20der%2013.%20Altersrente%20NOM.xlsx
     table: "Blatt «Finanzierung 13 rente NOM»: Zeilen 12–27 die Jahre 2025–2040; Blatt «Massnahmen Fin 13 rente NOM»: Zeilen 12–27"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: jährlich
+      next: "2027-07"
+      evidence: "Das BSV nennt in der Agenda seiner Seite zur finanziellen Lage der AHV für Juli 2027 die Publikation «Finanzperspektiven der AHV 2027»."
+      evidence_url: https://www.bsv.admin.ch/de/finanzen-ahv
     file: data/raw-local/bsv_fp_2026_finanzierung_13_nominal/finanzperspektiven-ahv-finanzierung-13-altersrente-nominal.xlsx
     sha256: da6bf4b6c36b6428f347fd351e4c11ca121864b53801db4f3fb06b0edd9501fd
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
@@ -158,6 +186,11 @@ sources:
     url: https://www.bsv.admin.ch/dam/de/sd-web/E2uk13GASsvl/Finanzperspektiven%20der%20AHV%20gem%C3%A4ss%20Finanzierung%20der%2013.%20Altersrente.pdf
     table: "PDF-Seite 2 (gedruckt 1): Tabelle (Referenzszenario); PDF-Seite 3 (gedruckt 2): Wirkung der Massnahmen; PDF-Seite 4 (gedruckt 3): Grafik mit Lesehilfe; PDF-Seite 1 ist das Deckblatt mit Inhaltsverzeichnis"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: jährlich
+      next: "2027-07"
+      evidence: "Das BSV nennt in der Agenda seiner Seite zur finanziellen Lage der AHV für Juli 2027 die Publikation «Finanzperspektiven der AHV 2027»."
+      evidence_url: https://www.bsv.admin.ch/de/finanzen-ahv
     file: data/raw-local/bsv_fp_2026_finanzierung_13_pdf/finanzperspektiven-ahv-finanzierung-13-altersrente.pdf
     sha256: da9986c8dd87acef3e54c6ab7116eda9b69665e59fc2394b73209812b8084678
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
@@ -172,6 +205,11 @@ sources:
     url: https://www.bsv.admin.ch/dam/de/sd-web/kl24hLPCeZt9/Exogene%20Annahmen%2C%20Indikatoren%20AHV.pdf
     table: "S. 1, Tabelle «Exogene Annahmen, Indikatoren»: Blöcke «Alle Szenarien», «Referenzszenario», «Szenario hoch», «Szenario tief»; Spalten 2026, 2027, 2028, 2029, 2030-2039, 2040"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: jährlich
+      next: "2027-07"
+      evidence: "Das BSV nennt in der Agenda seiner Seite zur finanziellen Lage der AHV für Juli 2027 die Publikation «Finanzperspektiven der AHV 2027»."
+      evidence_url: https://www.bsv.admin.ch/de/finanzen-ahv
     file: data/raw-local/bsv_fp_2026_exogene_annahmen/exogene-annahmen-indikatoren-ahv-2026.pdf
     sha256: cdac145fdf2ac24242424a00103570959abcd767fa9f09ce94ba0964f013d9a0
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
@@ -186,6 +224,11 @@ sources:
     url: https://www.bsv.admin.ch/dam/de/sd-web/ZFCX1iNQ9CEt/Lesehilfe%20AHV.pdf
     table: "S. 3–5, Kommentare 1–17 zu den Spalten der Tabelle"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: jährlich
+      next: "2027-07"
+      evidence: "Das BSV nennt in der Agenda seiner Seite zur finanziellen Lage der AHV für Juli 2027 die Publikation «Finanzperspektiven der AHV 2027»."
+      evidence_url: https://www.bsv.admin.ch/de/finanzen-ahv
     file: data/raw-local/bsv_fp_2026_lesehilfe/lesehilfe-ahv.pdf
     sha256: 2a5a45bea74bf21c6d17c62e132e555c2e2bf75b174615f8bdf6115f1611f447
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
@@ -200,6 +243,11 @@ sources:
     url: https://www.bsv.admin.ch/dam/de/sd-web/DpkJTHYqTTX6/FHH%20Ver%C3%A4nderungsanalyse%2025%2026_AHV_de.pdf
     table: "S. 1–2 «Das Wichtigste in Kürze», S. 2 «Was verglichen wird» (Modellwechsel zu ATLAS, geltende Ordnung)"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: jährlich
+      next: "2027-07"
+      evidence: "Das BSV nennt in der Agenda seiner Seite zur finanziellen Lage der AHV für Juli 2027 die Publikation «Finanzperspektiven der AHV 2027»."
+      evidence_url: https://www.bsv.admin.ch/de/finanzen-ahv
     file: data/raw-local/bsv_fp_2026_veraenderungsanalyse/ahv-finanzperspektiven-2026-gegenueber-2025.pdf
     sha256: f713b810c2f1ce4c549f7b50c123854fc329d12094149f31e86b78015cadc5b0
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
@@ -382,6 +430,11 @@ sources:
     url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/oc/2026/542/de/pdf-a/fedlex-data-admin-ch-eli-oc-2026-542-de-pdf-a.pdf
     table: "Art. 3 (Mindestbetrag der vollen Altersrente), Art. 4 (Rentenindex), Art. 11 (Inkrafttreten)"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: alle zwei Jahre
+      next: "2029-01"
+      evidence: "Art. 33ter Abs. 1 AHVG: Der Bundesrat passt die ordentlichen Renten in der Regel alle zwei Jahre auf Beginn des Kalenderjahres an. Die letzte Anpassung gilt ab 1.1.2027 (Verordnung vom 2.10.2026), die nächste folgt in der Regel ab 1.1.2029; das Datum des Beschlusses ist nicht angekündigt."
+      evidence_url: https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de
     file: data/raw/rentenanpassung_2027/verordnung-ab-2027-as-2026-542.pdf
     sha256: f6e3b5257cc0fc5c1fff410b711112c04d5ec75bc61e66fc1a09e9c6ba8ab1a8
     license: "Erlass des Bundes, urheberrechtlich nicht geschützt (Art. 5 Abs. 1 Bst. a URG). Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
@@ -512,6 +565,10 @@ sources:
     url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/34687210/master
     table: "PX-Würfel px-x-0104000000_101: Szenario-Variante (16), Staatsangehörigkeit (Kategorie) (4), Geschlecht (3), Altersklasse (Total und 24 Klassen von «0-4 Jahre» bis «115-120 Jahre»), Jahr (2024–2075); Beobachtungseinheit (8): Bevölkerungsstand am 1. Januar, Lebendgeburten, Todesfälle, Einwanderungen, Auswanderungen, Erwerb des Schweizer Bürgerrechts, Bevölkerungsstand am 31. Dezember, Lebendgeburten nach Alter und Staatsangehörigkeit der Mutter"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: alle fünf Jahre
+      evidence: "Das BFS schreibt auf seiner Seite zu den Bevölkerungsszenarien: «Das BFS berechnet alle 5 Jahre Bevölkerungsszenarien»; einen Termin der nächsten Ausgabe nennt es nicht."
+      evidence_url: https://www.bfs.admin.ch/bfs/de/home/statistiken/bevoelkerung/erhebungen/szenarien.html
     file: data/raw/bfs_szenarien_2025_altersklassen/px-x-0104000000_101.px
     sha256: 547fbd6685fc21c2f6df37c06da6965a906dc7c66aa0996616b6d1f606443c88
     license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
@@ -524,6 +581,10 @@ sources:
     url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/34687216/master
     table: "PX-Würfel px-x-0104000000_102: Szenario-Variante (16), Staatsangehörigkeit (Kategorie) (4), Geschlecht (3), Alter (Total und Einzelalter 0 bis 120 Jahre), Jahr (2024–2075); Beobachtungseinheit (8) wie im Würfel _101"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: alle fünf Jahre
+      evidence: "Das BFS schreibt auf seiner Seite zu den Bevölkerungsszenarien: «Das BFS berechnet alle 5 Jahre Bevölkerungsszenarien»; einen Termin der nächsten Ausgabe nennt es nicht."
+      evidence_url: https://www.bfs.admin.ch/bfs/de/home/statistiken/bevoelkerung/erhebungen/szenarien.html
     file: data/raw/bfs_szenarien_2025_einzelalter/px-x-0104000000_102.px
     sha256: bca896eb759e06d68c9d50dcdd09207866a188d104f500bad6571fa893af84d7
     license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
@@ -536,6 +597,10 @@ sources:
     url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/34687234/master
     table: "PX-Würfel px-x-0104000000_103: Szenario-Variante (16), Staatsangehörigkeit (Kategorie) (5), Geschlecht (2), Alter, Jahr (2024–2075); Beobachtungseinheit (7): Geburtenziffern, Prospektive Sterbewahrscheinlichkeiten, Auswanderungsziffern, Einbürgerungsziffern, Zusammengefasste Geburtenziffer, Durchschnittsalter bei Geburt des Kindes, Lebenserwartung im Alter x"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: alle fünf Jahre
+      evidence: "Das BFS schreibt auf seiner Seite zu den Bevölkerungsszenarien: «Das BFS berechnet alle 5 Jahre Bevölkerungsszenarien»; einen Termin der nächsten Ausgabe nennt es nicht."
+      evidence_url: https://www.bfs.admin.ch/bfs/de/home/statistiken/bevoelkerung/erhebungen/szenarien.html
     file: data/raw/bfs_szenarien_2025_ziffern/px-x-0104000000_103.px
     sha256: e2b5ca82049ef6b718f7eb1284ef4ca4d2fcb9510b8baffccf5aed80c175ceef
     license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
@@ -548,6 +613,10 @@ sources:
     url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/34687233/master
     table: "PX-Würfel px-x-0104000000_104: Szenario-Variante (16), Jahr (2024–2075); Beobachtungseinheit (12): Bevölkerungswachstum, Geburtenüberschuss und Wanderungssaldo pro 100 Einwohner/-innen, Anteile der Altersgruppen, Jugend-, Alters- und Gesamtquotient, Medianalter"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: alle fünf Jahre
+      evidence: "Das BFS schreibt auf seiner Seite zu den Bevölkerungsszenarien: «Das BFS berechnet alle 5 Jahre Bevölkerungsszenarien»; einen Termin der nächsten Ausgabe nennt es nicht."
+      evidence_url: https://www.bfs.admin.ch/bfs/de/home/statistiken/bevoelkerung/erhebungen/szenarien.html
     file: data/raw/bfs_szenarien_2025_indikatoren/px-x-0104000000_104.px
     sha256: 1ca5e12377df65d481222336c35d80d6eba377da741e6f5ae90f48ed57f56452
     license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
@@ -560,6 +629,10 @@ sources:
     url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/34687099/master
     table: "Kapitel 1.2 (Szenarien und Varianten), Kapitel 2 (Hypothesen zu Geburtenhäufigkeit, Sterblichkeit und Wanderungen, Tabellen T1–T6), Kapitel 3 (Ergebnisse), Anhang 1 (Methode, verwendete Daten)"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: alle fünf Jahre
+      evidence: "Das BFS schreibt auf seiner Seite zu den Bevölkerungsszenarien: «Das BFS berechnet alle 5 Jahre Bevölkerungsszenarien»; einen Termin der nächsten Ausgabe nennt es nicht."
+      evidence_url: https://www.bfs.admin.ch/bfs/de/home/statistiken/bevoelkerung/erhebungen/szenarien.html
     file: data/raw-local/bfs_szenarien_2025_publikation/201-2500.pdf
     sha256: b98e17a12701f6c94ea81802b475cb2000a9de3f0054c1844b270d7a753ab25f
     license: "Publikation des BFS: Das Impressum erlaubt die Wiedergabe mit Quellenangabe nur für nicht kommerzielle Zwecke; darum keine Weitergabe der Originaldatei."
@@ -934,6 +1007,10 @@ sources:
     url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/34687099/appendix
     table: "Blätter T1 (Geburtenhäufigkeit), T2 (Sterblichkeit: Lebenserwartung bei Geburt) und T5 (Bürgerrecht): Hypothesen je Szenario für 2025 und 2055; T3 (Wanderungssaldo) und T4 (Ein- und Auswanderungen): für 2025, 2030 und 2055; T6 bis T10: Zusammenfassung und Vergleiche; TA1–TA3 (Bilanz) und TA7–TA9 (Indikatoren): Ergebnisse in Fünfjahresschritten 2025–2055; TA4–TA6 (Bestand nach Alter): 2025, 2035, 2045 und 2055; TA10–TA13: Kantone"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: alle fünf Jahre
+      evidence: "Das BFS schreibt auf seiner Seite zu den Bevölkerungsszenarien: «Das BFS berechnet alle 5 Jahre Bevölkerungsszenarien»; einen Termin der nächsten Ausgabe nennt es nicht."
+      evidence_url: https://www.bfs.admin.ch/bfs/de/home/statistiken/bevoelkerung/erhebungen/szenarien.html
     file: data/raw/bfs_szenarien_2025_anhang/201-2500-APPENDIX.xlsx
     sha256: 3adceb60e2e1938db1b29bae984bc2ba9c80f4e0094ace5d868098cdd94a1ade
     license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
@@ -1510,6 +1587,11 @@ sources:
     url: https://sozialversicherungen.admin.ch/de/d/6850/download?version=18
     table: "S. 18: Skala 44, monatliche Vollrenten nach massgebendem durchschnittlichem Jahreseinkommen; folgende Seiten: Skalen 43 bis 1 (Teilrenten)"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: alle zwei Jahre
+      next: "2029-01"
+      evidence: "Art. 33ter Abs. 1 AHVG: Der Bundesrat passt die ordentlichen Renten in der Regel alle zwei Jahre auf Beginn des Kalenderjahres an. Die letzte Anpassung gilt ab 1.1.2027 (Verordnung vom 2.10.2026), die nächste folgt in der Regel ab 1.1.2029; das Datum des Beschlusses ist nicht angekündigt."
+      evidence_url: https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de
     file: data/raw-local/bsv_rententabellen_2027/rententabellen-2027-318.117.011-df-8.26.pdf
     sha256: 641b25590ce60d6990e5d932b6c44b4229df66addb77bbf8a517caddcd736e89
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
@@ -1538,6 +1620,11 @@ sources:
     url: https://sozialversicherungen.admin.ch/de/d/6462/download?version=14
     table: "S. 2: Tabelle der monatlichen Vollrenten (Skala 44) nach massgebendem durchschnittlichem Jahreseinkommen"
     retrieved: 2026-12-03
+    calendar:
+      rhythm: alle zwei Jahre
+      next: "2029-01"
+      evidence: "Art. 33ter Abs. 1 AHVG: Der Bundesrat passt die ordentlichen Renten in der Regel alle zwei Jahre auf Beginn des Kalenderjahres an. Die letzte Anpassung gilt ab 1.1.2027 (Verordnung vom 2.10.2026), die nächste folgt in der Regel ab 1.1.2029; das Datum des Beschlusses ist nicht angekündigt."
+      evidence_url: https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de
     file: data/raw-local/bsv_vollrenten_skala_44_2027/vollrenten-skala-44-2027-318.117.1-df-8.26.pdf
     sha256: 6f633eeaa359b87ac32b60072179c3589c7bc57c9f5cd43f2ea5fb15a20b9d75
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."

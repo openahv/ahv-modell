@@ -35,9 +35,30 @@ def test_quarto_is_installed_with_a_checksum() -> None:
     assert "sha256sum --check --strict" in ci
 
 
+WATCHER = paths.REPO_ROOT / ".github" / "workflows" / "quellen-waechter.yml"
+
+
 def test_the_token_of_the_ci_only_reads() -> None:
+    """Only the source watcher may also write issues (Entscheid Q-1.11); none may write contents."""
     for workflow in WORKFLOWS:
-        assert read_yaml(workflow)["permissions"] == {"contents": "read"}, workflow.name
+        expected = {"contents": "read"} | ({"issues": "write"} if workflow == WATCHER else {})
+        assert read_yaml(workflow)["permissions"] == expected, workflow.name
+
+
+def test_the_source_watcher_runs_monthly_and_by_hand_and_changes_nothing() -> None:
+    """Entscheid Q-1.11: no ``--apply``, no commit, no push, no pull request, no new value."""
+    workflow = read_yaml(WATCHER)
+    triggers = workflow.get("on", workflow.get(True))
+    assert re.fullmatch(r"\d+ \d+ \d+ \* \*", triggers["schedule"][0]["cron"])
+    assert "workflow_dispatch" in triggers
+    script = "\n".join(
+        step.get("run", "") for job in workflow["jobs"].values() for step in job["steps"]
+    )
+    assert "uv run ahv update-data >" in script
+    code = "\n".join(line for line in script.splitlines() if not line.lstrip().startswith("#"))
+    for forbidden in ("--apply", "git commit", "git push", "gh pr", "gh release", "update_data"):
+        assert forbidden not in code, forbidden
+    assert "git status --porcelain" in script
 
 
 def test_the_ci_names_changes_to_the_guard_and_the_workflows_and_only_warns() -> None:

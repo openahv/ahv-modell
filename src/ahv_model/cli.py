@@ -7,6 +7,7 @@ Commands:
   parameters, scenario files, ranges of the sensitivity, tolerances and reference values, and run
   every set of parameters once
 * ``ahv update-data``: fetch all sources again and report changes
+* ``ahv calendar``: rhythm and next expected date of the sources, with ``--due`` only the due ones
 * ``ahv build-docs``: write the generated parts of the method report (tables, charts, numbers)
 * ``ahv slides``: make a PowerPoint file with the charts and assumptions of a scenario
 * ``ahv pdf``: make a PDF of the chapter «Unklarheiten und Streitpunkte» (needs Quarto)
@@ -134,6 +135,8 @@ def main(argv: list[str] | None = None) -> int:
         return _check()
     if args.command == "update-data":
         return _update_data(args.apply, args.only)
+    if args.command == "calendar":
+        return _calendar(args.due)
     if args.command == "build-docs":
         from ahv_model.docs_build import build_docs
 
@@ -168,6 +171,9 @@ def _parser() -> argparse.ArgumentParser:
     update_parser = commands.add_parser("update-data", help=text("cli_help_update_data"))
     update_parser.add_argument("--apply", action="store_true", help=text("cli_help_apply"))
     update_parser.add_argument("--only", nargs="+", metavar="ID", help=text("cli_help_only"))
+
+    calendar_parser = commands.add_parser("calendar", help=text("cli_help_calendar"))
+    calendar_parser.add_argument("--due", action="store_true", help=text("cli_help_due"))
 
     docs_parser = commands.add_parser("build-docs", help=text("cli_help_build_docs"))
     docs_parser.add_argument("--out", type=Path, default=paths.GENERATED_DOCS_DIR)
@@ -577,6 +583,10 @@ def _check() -> int:
         print(text("cli_error", message=error))
         return 1
     print(text("check_sources_ok", count=len(sources.sources)))
+    from ahv_model.source_calendar import calendar_counts
+
+    proven, open_count = calendar_counts(sources)
+    print(text("check_calendar_ok", proven=proven, open=open_count))
     problems = _check_files(sources)
     catalog, catalog_problems = _check_catalog(sources)
     problems += catalog_problems
@@ -758,6 +768,22 @@ def _check_reference(sources: SourceRegistry) -> list[str]:
         return [text("check_reference_problems", problems="\n".join(problems))]
     print(text("check_reference_ok", files=n_files, values=n_values))
     return []
+
+
+def _calendar(due_only: bool) -> int:
+    """Print the calendar of the sources, or only the sources that are due (Entscheid Q-1.10)."""
+    import datetime as dt
+
+    from ahv_model.source_calendar import calendar_lines, due_sources
+    from ahv_model.sources import load_sources
+
+    registry = load_sources(paths.SOURCES_FILE)
+    if not due_only:
+        print("\n".join(calendar_lines(registry)))
+        return 0
+    due = due_sources(registry, dt.date.today())
+    print("\n".join(calendar_lines(registry, due)) if due else text("calendar_none_due"))
+    return 0
 
 
 def _update_data(apply: bool, only: list[str] | None) -> int:
