@@ -1510,6 +1510,46 @@ sources:
     retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/de/svs. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_svs_2026 --apply» laden."
     notes: "Gedruckte Fassung der Sozialversicherungsstatistik 2026. Die Zahlen stehen genauer in den Excel-Tabellen (bsv_svs_2026_*); das PDF trägt die Fussnoten und den Nutzungsvermerk. Seite beim Herausgeber: https://www.bsv.admin.ch/de/svs"
 
+  bsv_svs_2026_el_finanzen:
+    title: "EL 2: Finanzen (Überblicks-Tabellen der Schweizerischen Sozialversicherungsstatistik 2026)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/IVahcRQZaNhZ/EL_PC_2.xlsx
+    table: "Blatt «EL_PC_2.2» (Jahre in Zeile 2, 1966–2025; Spalte BK = 2025, Spalte BA = 2015): Beiträge der öffentlichen Hand an EL zur AHV (Zeile 3), davon Bund (Zeile 4) und Kantone (Zeile 5); Ausgaben für EL zur AHV (Zeile 14) mit Existenzsicherung (Zeile 15), heimbedingten Mehrkosten (Zeile 16) und Krankheits- und Behinderungskosten (Zeile 17); EL zur Altersversicherung (Zeile 26) und zur Hinterlassenenversicherung (Zeile 29); in Millionen Franken"
+    retrieved: 2026-12-17
+    file: data/raw-local/bsv_svs_2026_el_finanzen/EL_PC_2.xlsx
+    sha256: ba9e72435e0ed36fab563d3997a91af4efc2d61fe7a01333feb5210e0673c538
+    license: "© BSV. Impressum der Schweizerischen Sozialversicherungsstatistik: nur auszugsweiser Abdruck, nicht für kommerzielle Nutzung, mit Quellenangabe und Belegexemplar. Allgemein verlangt der Bund für Reproduktionen die schriftliche Zustimmung (https://www.admin.ch/de/rechtliches, gelesen am 17.12.2026). Darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/de/svs. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_svs_2026_el_finanzen --apply» laden."
+    notes: "Finanzen der Ergänzungsleistungen (EL) zur AHV und IV, Ausgaben gleich Einnahmen (Beiträge von Bund und Kantonen). Die Datei trägt die Zahlen der amtlichen EL-Statistik des BSV; Bund 2025 = 5/8 der Existenzsicherung (Art. 13 Abs. 1 ELG). Seite beim Herausgeber: https://www.bsv.admin.ch/de/svs"
+
+  bsv_svs_2026_el_beziehende:
+    title: "EL 3: Beziehende (Überblicks-Tabellen der Schweizerischen Sozialversicherungsstatistik 2026)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/5vKDMsgfsvSQ/EL_PC_3.xlsx
+    table: "Blatt «EL_PC_3.3» (Jahre in Zeile 2, 1966–2025; Spalte BL = 2025): Personen mit EL zur AV (Zeile 3), zur HV (Zeile 4); Anteil der Personen mit EL an den Rentnerinnen und Rentnern (Zeile 7, AV)"
+    retrieved: 2026-12-17
+    file: data/raw-local/bsv_svs_2026_el_beziehende/EL_PC_3.xlsx
+    sha256: a614eeaa19a2b9fd290c0547e47dbe89adc92bb4b2b83575cccdd11b0cfbc616
+    license: "© BSV. Impressum der Schweizerischen Sozialversicherungsstatistik: nur auszugsweiser Abdruck, nicht für kommerzielle Nutzung, mit Quellenangabe und Belegexemplar. Allgemein verlangt der Bund für Reproduktionen die schriftliche Zustimmung (https://www.admin.ch/de/rechtliches, gelesen am 17.12.2026). Darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/de/svs. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_svs_2026_el_beziehende --apply» laden."
+    notes: "Bezügerinnen und Bezüger von EL zur AHV (Personen, Jahresende) und ihr Anteil an den Rentnerinnen und Rentnern. Seite beim Herausgeber: https://www.bsv.admin.ch/de/svs"
+
+  elg_2026:
+    title: "Bundesgesetz über Ergänzungsleistungen zur Alters-, Hinterlassenen- und Invalidenversicherung (ELG), SR 831.30, Stand am 1. Januar 2026"
+    publisher: Fedlex
+    kind: law
+    url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/2007/804/20260101/de/pdf-a/fedlex-data-admin-ch-eli-cc-2007-804-20260101-de-pdf-a.pdf
+    table: "Art. 4 (Voraussetzungen), Art. 9 und 10 (Berechnung, anerkannte Ausgaben), Art. 13 (Finanzierung: Bund fünf Achtel, Kantone drei Achtel), Art. 14 und 16 (Krankheits- und Behinderungskosten, von den Kantonen), Art. 19 (Anpassung der Leistungen)"
+    retrieved: 2026-12-17
+    file: data/raw/elg_2026/elg-sr-831.30-stand-2026-01-01.pdf
+    sha256: d919d72eb6e18cadb5bb11fd44363b418c199a6dfb0c20d6cd7acbba9f84453a
+    license: "Erlass des Bundes, urheberrechtlich nicht geschützt (Art. 5 Abs. 1 Bst. a URG). Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
+    notes: "Geltende Fassung am 17.12.2026. Im Browser: https://www.fedlex.admin.ch/eli/cc/2007/804/20260101/de"
+
   bsv_ahv_statistik_2025:
     title: "AHV-Statistik 2025 (Jahresbericht, Reihe «Statistiken zur sozialen Sicherheit»)"
     publisher: BSV
@@ -2387,6 +2427,30 @@ sources:
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/D-5-kapital-pro-geburt.md
+
+  entscheid_d_6_1:
+    title: "Entscheid D-6.1: Grundlage der Ergänzungsleistungen zur AHV"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md
+
+  entscheid_d_6_2:
+    title: "Entscheid D-6.2: Fortschreibung der Ergänzungsleistungen"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md
+
+  entscheid_d_6_3:
+    title: "Entscheid D-6.3: Aufteilung auf Bund und Kantone"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md
+
+  entscheid_d_6_4:
+    title: "Entscheid D-6.4: Solidaritätsfonds für Ergänzungsleistungen"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md
 
   entscheid_d_4_5:
     title: "Entscheid D-4.5: BSV-Nachbau"

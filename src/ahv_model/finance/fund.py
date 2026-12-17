@@ -227,7 +227,7 @@ EXPENDITURE_ITEMS = (
 )
 """Columns of the yearly table that are the expenditure of module C, item by item."""
 
-LEVER_EXPENDITURE_ITEMS = ("birth_capital_payments_ahv",)
+LEVER_EXPENDITURE_ITEMS = ("birth_capital_payments_ahv", "solidarity_fund_payments_ahv")
 """Columns of the yearly table with payments that the AHV fund makes into a lever of module E; they
 are expenditure items too, zero in the base case. A table without them is checked as before."""
 

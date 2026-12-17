@@ -3463,6 +3463,226 @@ parameters:
       Die Rendite ist die des AHV-Fonds im Modell, mit derselben Quelle, und folgt ihr, wenn jemand sie verändert
       (Entscheid D-5.2).
 
+  # ============================================================================================
+  # Ergänzungsleistungen (EL) zur AHV: eigene Linie, nicht Teil des AHV-Fonds
+  # ============================================================================================
+
+  el_ahv_take_up_rate:
+    label: Anteil der Personen mit EL zur AHV an den Altersrenten
+    description: >-
+      Personen mit Ergänzungsleistungen zur AHV (Altersversicherung und Hinterlassenenversicherung) je Altersrente in
+      der Schweiz im Dezember. Der Wert bleibt im Modell bei dem des Basisjahres; eine Änderung zeigt, wie die Zahl der
+      EL-Fälle auf eine andere Quote reagiert.
+    unit: Anteil (0,13 = 13 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Fortschreibung des letzten Werts; die Quote lag 2012 bis 2025 zwischen 12,2 und 12,7 Prozent der Rentnerinnen
+      und Rentner (Entscheid D-6.2). Eine Spanne ist über den Regler wählbar.
+    value: 0.1293077939321005
+    scenarios: {}
+    slider: {min: 0.08, max: 0.20, step: 0.001}
+    sources:
+      - {id: entscheid_d_6_2, at: "Entscheid D-6.2"}
+      - {id: bsv_svs_2026_el_beziehende, at: "Blatt «EL_PC_3.3», Zellen BL3 und BL4 (Personen mit EL zur AV 231 853 und zur HV 3 249, Jahr 2025)"}
+      - {id: bfs_ahv_renten_alter, at: "Altersrenten in der Schweiz im Dezember 2025: 1 818 158 (Startwert des Modells)"}
+    rationale: >-
+      235 102 Personen mit EL zur AHV (Alters- und Hinterlassenenversicherung zusammen) geteilt durch die 1 818 158
+      Altersrenten in der Schweiz im Dezember 2025, wie sie das Modell als Startwert führt. Die Quote des BSV (12,28
+      Prozent, nur Altersversicherung) hat eine andere Grundgesamtheit und liegt tiefer; das Modell rechnet mit
+      seiner eigenen Grundgesamtheit, damit der Fall 2025 aufgeht (Entscheid D-6.2).
+
+  el_ahv_cost_per_case_start:
+    label: Mittlere EL zur AHV je Person und Jahr im Basisjahr
+    description: >-
+      Ausgaben für Ergänzungsleistungen zur AHV im Jahr 2025 (3 639,7 Mio. Franken) geteilt durch die Personen mit EL
+      zur AHV (235 102). Startwert für die Fortschreibung der Kosten je Fall.
+    unit: Franken pro Person und Jahr (Preise von 2025)
+    kind: official
+    horizon: 2025
+    value: 15481.49639305493
+    scenarios: {}
+    slider: {min: 8000.0, max: 30000.0, step: 100.0}
+    sources:
+      - {id: bsv_svs_2026_el_finanzen, at: "Blatt «EL_PC_2.2», Zelle BK14 (Ergänzungsleistungen zur AHV 2025: 3 639,730765 Mio. Franken)"}
+      - {id: bsv_svs_2026_el_beziehende, at: "Blatt «EL_PC_3.3», Zellen BL3 und BL4 (235 102 Personen)"}
+    rationale: >-
+      Quotient aus zwei amtlichen Zellwerten (3 639 730 765 Franken durch 235 102 Personen). Die Statistik zählt
+      Personen am Jahresende; die Ausgaben sind die des Jahres, die mittlere EL ist darum ein Mittel über das Jahr
+      (Entscheid D-6.1).
+
+  el_ahv_subsistence_share:
+    label: Anteil der Existenzsicherung an den EL zur AHV
+    description: >-
+      Teil der Ergänzungsleistungen zur AHV, der die Existenz sichert (allgemeiner Lebensbedarf, Mietzins, Prämie;
+      Zeile «Existenzsicherung»). Der Rest sind heimbedingte Mehrkosten und Krankheits- und Behinderungskosten. Nur
+      auf diesen Teil trägt der Bund fünf Achtel.
+    unit: Anteil (0,49 = 49 %)
+    kind: official
+    horizon: 2025
+    value: 0.4886557311059792
+    scenarios: {}
+    slider: {min: 0.2, max: 0.8, step: 0.01}
+    sources:
+      - {id: bsv_svs_2026_el_finanzen, at: "Blatt «EL_PC_2.2», Zellen BK15 (Existenzsicherung 1 778,575298 Mio. Franken) und BK14 (3 639,730765 Mio. Franken), Jahr 2025"}
+    rationale: >-
+      Verhältnis zweier amtlicher Zellwerte. Der Bundesanteil der Jahre 2012 bis 2025 ist in jedem Jahr genau
+      fünf Achtel der Existenzsicherung (Entscheid D-6.3). Das Modell hält den Anteil des Basisjahres fest.
+
+  el_ahv_federal_share:
+    label: Anteil des Bundes an der Existenzsicherung der EL
+    description: >-
+      Der Bund trägt fünf Achtel der Ergänzungsleistungen, soweit sie die Existenz sichern, die Kantone drei Achtel
+      und alle übrigen Kosten (Art. 13 ELG).
+    unit: Anteil (0,625 = 5/8)
+    kind: official
+    value: 0.625
+    scenarios: {}
+    sources:
+      - {id: elg_2026, at: "Art. 13 Abs. 1 und 2 (fünf Achtel Bund, drei Achtel Kantone)"}
+      - {id: bsv_svs_2026_el_finanzen, at: "Blatt «EL_PC_2.2», Zeilen 4 und 15: Bund gleich 5/8 der Existenzsicherung, 2012 bis 2025"}
+    rationale: >-
+      Gesetzliche Regel (Art. 13 ELG). Heimbedingte Mehrkosten und Krankheits- und Behinderungskosten tragen die
+      Kantone allein (Art. 13 Abs. 2 und Art. 16 ELG). Die amtlichen Zahlen bestätigen die Aufteilung für jedes Jahr
+      (Entscheid D-6.3).
+
+  el_ahv_real_cost_growth:
+    label: Zusätzliches reales Wachstum der EL je Person
+    description: >-
+      Jährliches Wachstum der mittleren EL je Person über die Anpassung mit dem Rentenindex hinaus. 0: Die mittlere EL
+      steigt wie die AHV-Renten (Mischindex). Positive Werte bilden steigende Heim- und Pflegekosten ab.
+    unit: Anteil pro Jahr (0,005 = 0,5 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Einstellung; ohne amtliche Zahl für die Zukunft. Die mittlere EL je Person stieg 2015 bis 2025 um rund 0,4
+      Prozent pro Jahr schneller als die Minimalrente (Entscheid D-6.2).
+    value: 0.0
+    scenarios: {}
+    slider: {min: -0.01, max: 0.03, step: 0.001}
+    sources:
+      - {id: entscheid_d_6_2, at: "Entscheid D-6.2"}
+      - {id: elg_2026, at: "Art. 19 (Anpassung der Leistungen bei der Neufestsetzung der Renten nach Art. 33ter AHVG)"}
+    rationale: >-
+      Vorgabe 0: Die EL folgen den Renten, wie es das Gesetz für den Lebensbedarf vorsieht. Die Kosten der Heime und
+      der Krankheit bestimmen die Kantone und die Versicherer; für sie gibt es keine amtliche Fortschreibung
+      (Entscheid D-6.2).
+
+  # ============================================================================================
+  # Reformhebel «Solidaritätsfonds für Ergänzungsleistungen», im Basisfall aus (Betrag 0)
+  # ============================================================================================
+
+  solidarity_fund_amount:
+    label: Solidaritätsfonds für EL, Betrag pro Geburt
+    description: >-
+      Betrag, der für jedes Kind, das ab dem Startjahr in der Schweiz geboren wird, in einen gemeinsamen, angelegten
+      Fonds fliesst. Der Fonds zahlt ab dem Auszahlungsjahr Ergänzungsleistungen zur AHV, bis er leer ist. 0 heisst:
+      der Hebel ist aus.
+    unit: Franken pro Geburt (Preise des Startjahres)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Ein Hebel, kein Schätzwert: Im Basisfall ist er aus (0); die Webseite schlägt beim Einschalten 5 000 Franken
+      vor (Entscheid D-6.4).
+    value: 0
+    scenarios: {}
+    slider: {min: 0.0, max: 50000.0, step: 500.0}
+    sources:
+      - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
+    rationale: Im Basisfall aus, damit die geltende Ordnung unverändert bleibt (Entscheid D-6.4).
+
+  solidarity_fund_start_year:
+    label: Solidaritätsfonds für EL, erstes Geburtsjahr
+    description: Erstes Jahr, für dessen Geburten der Betrag einbezahlt wird. Vorgabe 2030.
+    unit: Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; ohne eigenen Sachwert (Entscheid D-6.4).
+    value: 2030
+    scenarios: {}
+    slider: {min: 2026.0, max: 2060.0, step: 1.0}
+    sources:
+      - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
+    rationale: Wie beim Kapital pro Geburt (Entscheid D-6.4).
+
+  solidarity_fund_payout_start_year:
+    label: Solidaritätsfonds für EL, erstes Auszahlungsjahr
+    description: Erstes Jahr, in dem der Fonds Ergänzungsleistungen zur AHV zahlt. Vorgabe 2095.
+    unit: Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; ohne eigenen Sachwert (Entscheid D-6.4).
+    value: 2095
+    scenarios: {}
+    slider: {min: 2030.0, max: 2130.0, step: 1.0}
+    sources:
+      - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
+    rationale: >-
+      2095 ist das Jahr, in dem der erste Jahrgang mit Kapital sein Referenzalter erreicht (Jahrgang 2030, Referenzalter
+      65). Der Fonds zahlt also von dem Zeitpunkt an, ab dem seine Begünstigten die EL beziehen könnten (Entscheid D-6.4).
+
+  solidarity_fund_payout_share:
+    label: Solidaritätsfonds für EL, Anteil der EL, den der Fonds höchstens zahlt
+    description: >-
+      Anteil der Ergänzungsleistungen zur AHV, den der Fonds in einem Jahr höchstens trägt. 1: alle, bis der Fonds leer ist.
+    unit: Anteil (1 = 100 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; ohne eigenen Sachwert (Entscheid D-6.4).
+    value: 1.0
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 0.05}
+    sources:
+      - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
+    rationale: Vorgabe «bis er leer ist» (Entscheid D-6.4).
+
+  solidarity_fund_price_indexed:
+    label: Solidaritätsfonds für EL, Betrag mit den Preisen fortgeschrieben
+    description: >-
+      1: Der Betrag steigt nach dem Startjahr mit den Preisen. 0: Der Betrag bleibt nominal fest.
+    unit: 1 = mit den Preisen, 0 = nominal fest
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; ohne eigenen Sachwert (Entscheid D-6.4).
+    value: 1
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 1.0}
+    sources:
+      - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
+    rationale: Wie beim Kapital pro Geburt (Entscheid D-5.1).
+
+  solidarity_fund_financed_by_ahv:
+    label: Solidaritätsfonds für EL, Finanzierung durch den AHV-Fonds
+    description: >-
+      0: Der Bund zahlt die Einlagen aus dem Bundeshaushalt, ausserhalb der AHV. 1: Der AHV-Fonds zahlt sie; die
+      Einlagen sind dann eine Ausgabe der AHV.
+    unit: 0 = Bund, 1 = AHV-Fonds
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; beide Wege zeigt die Webseite (Entscheid D-6.4).
+    value: 0
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 1.0}
+    sources:
+      - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
+    rationale: Wie beim Kapital pro Geburt (Entscheid D-5.2).
+
+  solidarity_fund_return_difference:
+    label: Solidaritätsfonds für EL, Rendite gegenüber dem AHV-Fonds
+    description: >-
+      Unterschied der realen Rendite des Fonds zur realen Rendite des AHV-Fonds. 0: gleiche Rendite (2 Prozent real).
+    unit: Anteil pro Jahr (0,01 = 1 Prozentpunkt)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; die Rendite des AHV-Fonds hat die Regler `fund_real_return` (Entscheid D-6.4).
+    value: 0
+    scenarios: {}
+    slider: {min: -0.03, max: 0.03, step: 0.001}
+    sources:
+      - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
+      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (erwartete reale Rendite von 2 % pro Jahr)"}
+    rationale: Wie beim Kapital pro Geburt (Entscheid D-5.2).
+
 # ==============================================================================================
 # Tabellen nach Alter und Geschlecht (Entscheid Q-2.8)
 #

@@ -610,6 +610,9 @@ body[data-page="rechner"] .vorspann { display: none; }
 .legende-eigen { width: 26px; height: 3px; flex: none; background: var(--d-eigen); }
 .karte .schnellwahl { justify-content: flex-start; margin: 0.4rem 0; }
 .karte-steuerung { display: grid; gap: 0.3rem; }
+.karte-einstellungen { display: grid; gap: 0.4rem; margin-top: 0.6rem; border-top: 1px solid var(--linie, #ccc); padding-top: 0.5rem; }
+.karte-einstellungen h4 { margin: 0; font-size: 0.95rem; }
+.karte-einstellung { display: grid; gap: 0.1rem; }
 .karte-tempo-feld { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
 .karte-tempo { width: 6rem; text-align: right; }
 .karte-herkunft { margin-top: 0.5rem; font-size: 0.93rem; }

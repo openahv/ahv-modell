@@ -81,10 +81,10 @@ export function createCards(ctx) {
   const baseYear = () => laeufe.model.base_year;
 
   // Eine Zahl eintippen oder mit dem Regler einstellen: Regler und Feld sind verbunden.
-  function valueControl(id, entry, onSet, extra = null) {
+  function valueControl(id, entry, onSet, extra = null, idSuffix = "") {
     const { min, max, step } = entry.slider;
     const display = parameterDisplay(entry);
-    const inputId = `regler-${id}`;
+    const inputId = `regler-${id}${idSuffix}`;
     const range = el("input", { type: "range", id: inputId, min, max, step, "aria-label": entry.label });
     const field = el("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": t("rechner.regler_eingabe", { name: entry.label }) });
     const message = el("p", { class: "regler-stand", "aria-live": "polite" });
@@ -390,9 +390,11 @@ export function createCards(ctx) {
     const classification = el("p", { class: "regler-stand" });
     const noEffect = ctx.withoutEffect.has(id) ? el("p", { class: "regler-hinweis" }, t("rechner.regler_ohne_wirkung", { szenario: t("lauf.base") })) : null;
     const reset = el("button", { type: "button", class: "link-knopf" }, t("rechner.regler_zurueck"));
+    const lever = ctx.settings?.[id] ?? null;
     reset.addEventListener("click", () => {
       ctx.change(id, null);
       if (follow) ctx.change(follow, null);
+      for (const key of lever?.parameters ?? []) ctx.change(key, null);
     });
     const reform = kind === "law" ? reformControls(id, entry, () => setValue(id, Number(primary.node.querySelector("input[type=range]").value))) : null;
 
@@ -410,6 +412,12 @@ export function createCards(ctx) {
     }
 
     const primary = valueControl(id, entry, (value) => setValue(id, value), reform?.node);
+    // Hebel (Entscheide D-5.1, D-6.4): der Betrag ist der Regler der Karte, die übrigen Einstellungen stehen darunter.
+    const settingControls = (lever?.parameters ?? []).map((key) => ({
+      key,
+      control: valueControl(key, annahmen.parameters[key], (value) => ctx.change(key, value === ctx.scenarioValue(key) ? null : value), null, `-${id}`),
+    }));
+    const settingsBox = lever ? el("div", { class: "karte-einstellungen" }, el("h4", {}, t("karte.einstellungen")), ...settingControls.map(({ key, control }) => el("div", { class: "karte-einstellung" }, el("span", { class: "klein" }, annahmen.parameters[key].label), control.node))) : null;
     const secondary = follow ? valueControl(follow, annahmen.parameters[follow], (value) => setValue(follow, value)) : null;
     const longTerm = follow ? el("label", { class: "haken" }, el("input", { type: "checkbox" }), el("span", {}, t("karte.langfrist", { jahr: laeufe.model.last_year }))) : null;
     const tempo = kind === "development" ? el("input", { type: "text", inputmode: "decimal", autocomplete: "off", class: "karte-tempo", "aria-label": t("karte.tempo_eingabe", { name: entry.label }) }) : null;
@@ -512,6 +520,14 @@ export function createCards(ctx) {
     }
 
     function drawPicks() {
+      if (lever) {
+        const choices = [[0, t("karte.hebel_aus")], [lever.suggestion, t("karte.hebel_vorschlag", { wert: formatParameter(entry, lever.suggestion) })]].map(([value, label]) =>
+          el("button", { type: "button", class: "wahl", "aria-pressed": String(shown(id) === value), onclick: () => setValue(id, value) }, label),
+        );
+        picks.replaceChildren(...choices);
+        picks.hidden = false;
+        return;
+      }
       if (!supportYear(id)) {
         picks.hidden = true;
         return;
@@ -528,7 +544,7 @@ export function createCards(ctx) {
     }
 
     function draw(fresh = false) {
-      const changed = own(id) !== undefined || (follow && own(follow) !== undefined);
+      const changed = own(id) !== undefined || (follow && own(follow) !== undefined) || settingControls.some(({ key }) => own(key) !== undefined);
       const year = supportYear(id);
       const text = year ? `${year}: ${formatParameter(entry, shown(id))}` : formatParameter(entry, shown(id));
       const pace = kind === "development" ? paceText(id, currentPace(id)) : null;
@@ -541,6 +557,7 @@ export function createCards(ctx) {
       card.classList.toggle("geaendert", changed);
       reset.hidden = !changed;
       primary.show(shown(id));
+      for (const { key, control } of settingControls) control.show(shown(key));
       if (reform && (fresh || own(id) !== undefined)) reform.show(own(id) ?? null);
       if (secondary && follow) {
         secondary.show(shown(follow));
@@ -590,7 +607,7 @@ export function createCards(ctx) {
         { class: "karte-inhalt" },
         chartBox,
         picks,
-        el("div", { class: "karte-steuerung" }, primary.node, tempo ? el("label", { class: "karte-tempo-feld" }, el("span", {}, t("karte.tempo")), tempo, el("span", { class: "klein" }, t(`karte.einheit.${cardOf(id).pace_display.unit}`))) : null),
+        el("div", { class: "karte-steuerung" }, primary.node, settingsBox, tempo ? el("label", { class: "karte-tempo-feld" }, el("span", {}, t("karte.tempo")), tempo, el("span", { class: "klein" }, t(`karte.einheit.${cardOf(id).pace_display.unit}`))) : null),
         longTerm,
         secondary?.node ?? null,
         classification,

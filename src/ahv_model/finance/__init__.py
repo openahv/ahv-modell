@@ -18,7 +18,12 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from ahv_model.finance.fund import carry_fund_forward, iv_debt_path, nominal_return
+from ahv_model.finance.fund import (
+    LEVER_EXPENDITURE_ITEMS,
+    carry_fund_forward,
+    iv_debt_path,
+    nominal_return,
+)
 from ahv_model.finance.indicators import (
     fund_ratio,
     old_age_dependency_ratio,
@@ -116,7 +121,7 @@ def run_finance(parameters: ResolvedParameters, yearly: pd.DataFrame) -> pd.Data
     years = parameters.years
     contributions = yearly["contributions"].to_numpy()
     expenditure = yearly["expenditure"].to_numpy()
-    lever_payments = yearly["birth_capital_payments_ahv"].to_numpy()
+    lever_payments = yearly[list(LEVER_EXPENDITURE_ITEMS)].to_numpy().sum(axis=1)
     income_factor = income_growth(yearly["ahv_income"].to_numpy())
 
     share = parameters["vat_first_year_share"]

@@ -89,3 +89,54 @@ $$ {#eq-kap-entlastung}
 Zahlt der AHV-Fonds die Einlagen (Parameter `birth_capital_financed_by_ahv`), sind sie eine Ausgabe der AHV, aber
 nicht Teil der Grundlage des Bundesbeitrags (Art. 103 AHVG: Anteil an den Ausgaben für Leistungen). Zahlt der Bund,
 bleibt die Rechnung der AHV bis auf die Entlastung unverändert.
+
+## Ergänzungsleistungen zur AHV {#sec-el-ahv}
+
+Codestelle: `src/ahv_model/benefits/supplementary.py` (Entscheide
+[D-6.1](../entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-1) bis
+[D-6.3](../entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-3)). Die Ergänzungsleistungen (EL)
+zur AHV zahlen Bund und Kantone (Art. 13 ELG), nicht der AHV-Fonds; das Modell führt sie als eigene Linie, ohne Einfluss
+auf den Fonds. Grundlage sind die Zahlen des BSV für 2025: 3’639,7 Mio. Franken für 235’102 Personen.
+
+**Fälle.** $Z^{\text{AHV}}(t)$ sind die Altersrenten in der Schweiz im Dezember (Modul C), $\pi$ die Quote
+(Parameter `el_ahv_take_up_rate`, Wert des Basisjahres, einstellbar):
+
+$$
+Z(t) = \pi\,Z^{\text{AHV}}(t)
+$$ {#eq-el-faelle}
+
+**Mittlere EL und Kosten.** $c(0)$ ist die mittlere EL des Basisjahres, $I$ der Rentenindex (Mischindex, @eq-mischindex,
+Art. 33ter AHVG, Art. 19 ELG), $g$ ein zusätzliches reales Wachstum (Vorgabe 0):
+
+$$
+c(t) = c(0)\,\frac{I(t)}{I(0)}\,(1 + g)^{t}, \qquad \mathrm{EL}(t) = Z(t)\,c(t)
+$$ {#eq-el-kosten}
+
+**Bund und Kantone.** Der Bund trägt fünf Achtel des Teils der Existenzsicherung, dessen Anteil $\sigma$ an den EL auf dem
+Wert des Basisjahres bleibt (48,9 Prozent), die Kantone den Rest (Art. 13 ELG):
+
+$$
+\mathrm{EL}^{\text{Bund}}(t) = \tfrac58\,\sigma\,\mathrm{EL}(t), \qquad
+\mathrm{EL}^{\text{Kantone}}(t) = \mathrm{EL}(t) - \mathrm{EL}^{\text{Bund}}(t)
+$$ {#eq-el-bund}
+
+Die Rückrechnung mit dem Rentenindex trifft die mittlere EL der Jahre 2015 bis 2024 auf 5 Prozent (Test
+`test_back_calculation_with_the_pension_index_hits_the_official_years`); der Bundesanteil ist 2012 bis 2025 in jedem Jahr
+genau fünf Achtel der Existenzsicherung.
+
+## Solidaritätsfonds für Ergänzungsleistungen {#sec-solidaritaetsfonds}
+
+Codestelle: `src/ahv_model/reforms/solidarity.py` ([Entscheid
+D-6.4](../entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-4)). Ein gemeinsamer Fonds nimmt ab dem
+Startjahr bei jeder Geburt den Betrag $b_t$ auf (@eq-kap-einzahlung), rentiert wie das Kapital pro Geburt
+(@eq-kap-kapital) und zahlt ab dem Auszahlungsjahr $T$ den Anteil $\phi$ der EL zur AHV, solange sein Vermögen reicht.
+$F_t$ sind die Einlagen, $\rho_t$ die nominale Rendite:
+
+$$
+K_t = K_{t-1}\,(1 + \rho_t) + (F_t - A_t)\,\bigl(1 + \tfrac12\,\rho_t\bigr), \quad
+A_t = \min\Bigl(\phi\,\mathrm{EL}_t,\; \frac{K_{t-1}(1 + \rho_t) + F_t(1 + \tfrac12\,\rho_t)}{1 + \tfrac12\,\rho_t}\Bigr)
+\;\; (t \ge T)
+$$ {#eq-sol-fonds}
+
+Der Deckungsgrad ist $A_t / \mathrm{EL}_t$. Der Fonds entlastet Bund und Kantone; die AHV ist nur betroffen, wenn der
+AHV-Fonds die Einlagen zahlt (Parameter `solidarity_fund_financed_by_ahv`).

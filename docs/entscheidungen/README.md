@@ -415,6 +415,15 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [D-5.3](D-5-kapital-pro-geburt.md#d-5-3) | Rentenumwandlung und Kollektiv | Wie wird aus dem Kapital eine lebenslange Rente, und was geschieht mit dem Kapital von Verstorbenen und Ausgewanderten? | KI (Claude) |
 | [D-5.4](D-5-kapital-pro-geburt.md#d-5-4) | Ersatz der AHV-Rente | Wie wirkt die Rente des Fonds auf die Ausgaben der AHV und auf den Bundesbeitrag? | KI (Claude) |
 
+### D-6 [Ergänzungsleistungen und Solidaritätsfonds](D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [D-6.1](D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-1) | Grundlage der Ergänzungsleistungen zur AHV | Welche amtlichen Zahlen tragen die Rechnung der Ergänzungsleistungen zur AHV, und was zählt dazu? | KI (Claude) |
+| [D-6.2](D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-2) | Fortschreibung der Ergänzungsleistungen | Wie schreibt das Modell die Zahl der EL-Fälle und die mittlere EL je Fall fort? | KI (Claude) |
+| [D-6.3](D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-3) | Aufteilung auf Bund und Kantone | Wie teilt das Modell die EL zur AHV auf Bund und Kantone auf? | KI (Claude) |
+| [D-6.4](D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-4) | Solidaritätsfonds für Ergänzungsleistungen | Wie rechnet das Modell einen Fonds, der pro Geburt gespeist wird und später Ergänzungsleistungen zur AHV zahlt? | KI (Claude) |
+
 <a id="l-langfrist-und-szenarien"></a>
 
 ## L Langfrist und Szenarien
