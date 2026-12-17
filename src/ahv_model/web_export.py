@@ -160,6 +160,17 @@ CARDS = (
 """The developments the website shows with support points, past and pace: each the official
 parameter, the column of the yearly table and the quantity of the past of the same name."""
 
+PACE_DISPLAY: dict[str, dict[str, Any]] = {
+    "life_expectancy_at_birth_men": {"factor": 52, "decimals": 1, "unit": "weeks_per_year"},
+    "life_expectancy_at_birth_women": {"factor": 52, "decimals": 1, "unit": "weeks_per_year"},
+    "total_fertility_rate": {"factor": 1, "decimals": 4, "unit": "children_per_year"},
+    "immigration": {"factor": 1, "decimals": 0, "unit": "persons_per_year"},
+    "emigration": {"factor": 1, "decimals": 0, "unit": "persons_per_year"},
+}
+"""How the website writes the pace of a card: the factor from the unit of the series per year
+(a life expectancy in years per year is shown in weeks per year: 52 weeks make a year), the
+decimals and the key of the unit text."""
+
 TREND_YEARS = 30
 """Length of the window of the past trend, in years up to the base year: the same span as from
 the base year to the support point at the horizon of the BFS (Entscheid Q-2.14 (Tempo und Trend
@@ -490,6 +501,25 @@ def _compact(values: Any) -> float | list[float | None] | None:
     return numbers[0] if all(n == numbers[0] for n in numbers) else numbers
 
 
+def _mean_to_horizon(parameter: Parameter, resolved: ResolvedParameters) -> float | None:
+    """The mean of an official time path from the first projection year to its horizon.
+
+    ``None`` for a parameter without a horizon or a path. It is the mean the BSV states for its
+    rates
+    (the bars of a rate on the website show it); the years come from the resolved parameters.
+    """
+    if parameter.horizon is None or parameter.path is None:
+        return None
+    years = [int(year) for year in resolved.years]
+    values = resolved.values[parameter.id]
+    inside = [
+        float(v)
+        for year, v in zip(years, values, strict=True)
+        if years[0] < year <= parameter.horizon
+    ]
+    return float(np.mean(inside)) if inside else None
+
+
 def parameter_entry(
     parameter: Parameter, parameter_set: ParameterSet, resolved: Mapping[str, ResolvedParameters]
 ) -> dict[str, Any]:
@@ -516,6 +546,7 @@ def parameter_entry(
         "continues": parameter.continues,
         "continued_by": continuation.id if continuation is not None else None,
         "has_path": parameter.path is not None,
+        "mean_to_horizon": _mean_to_horizon(parameter, resolved[BASE]),
         "path_start": min(parameter.path) if parameter.path else None,
         "slider": slider_entry(parameter, parameter_set),
         "values": {
@@ -579,13 +610,19 @@ def pace(yearly: pd.Series, points: list[int]) -> list[dict[str, Any]]:
     list[dict[str, Any]]
         One entry per segment: ``from``, ``to`` (years), ``per_year`` (unit of the series per year).
     """
+    first = yearly.index[points[0] <= yearly.index]
+    values = yearly.loc[first].dropna()
+    begin = int(
+        values.index[0]
+    )  # a flow has no value in the base year: the pace starts at its first value
+    marks = [begin, *points[1:]]
     return [
         {
             "from": start,
             "to": end,
             "per_year": _number((float(yearly[end]) - float(yearly[start])) / (end - start)),
         }
-        for start, end in pairwise(points)
+        for start, end in pairwise(marks)
     ]
 
 
@@ -638,6 +675,7 @@ def cards() -> dict[str, Any]:
         result[card] = {
             "continuation": continuation.id if continuation is not None else None,
             "support_years": points[1:],
+            "pace_display": PACE_DISPLAY[card],
             "past": {
                 "years": years,
                 "values": values,
@@ -1527,6 +1565,54 @@ def _same_numbers(parameter: Parameter, value: float, unchanged: dict[str, Any])
         return calculate(BASE, {parameter.id: setting})["yearly"] == unchanged
     except (ValueError, AssertionError):
         return False  # the model stops: the value has an effect
+
+
+def pace_support(based_on: str, card: str, per_year: float) -> float:
+    """The support point at the horizon that gives a pace from the base year on.
+
+    The inverse of :func:`pace` for the first segment: the value of the base year plus the
+    pace times the years to the horizon (Entscheid Q-2.14 (Tempo und Trend der Entwicklungen)).
+    The website lets a reader type the pace; the model, not the page, turns it into the support
+    point (Entscheid G-4.6).
+
+    Parameters
+    ----------
+    based_on : str
+        ``"base"``, ``"low"`` or ``"high"``; the value of the base year is the same in all.
+    card : str
+        One of :data:`CARDS`.
+    per_year : float
+        The pace, in the unit of the series per year.
+
+    Returns
+    -------
+    float
+        The value at the first support point of the card.
+
+    Raises
+    ------
+    SliderError
+        If ``card`` is no card of the website.
+    """
+    if card not in CARDS or based_on not in OFFICIAL:
+        raise SliderError([{"code": "bad_request"}])
+    parameter_set = inputs().parameter_set
+    yearly = run(resolve(parameter_set, based_on, inputs().tables)).yearly[card]
+    horizon = card_points(parameter_set)[card][1]
+    begin = pace(yearly, card_points(parameter_set)[card])[0]["from"]
+    return float(yearly[begin]) + per_year * (horizon - begin)
+
+
+def pace_support_json(request: str) -> str:
+    """:func:`pace_support` for the browser: ``{"based_on", "card", "per_year"}`` in, JSON out."""
+    try:
+        content = json.loads(request)
+        support = pace_support(
+            str(content["based_on"]), str(content["card"]), float(content["per_year"])
+        )
+    except (json.JSONDecodeError, KeyError, TypeError, ValueError, SliderError):
+        return to_json({"ok": False, "problems": [{"code": "bad_request"}]})
+    return to_json({"ok": True, "support": support})
 
 
 def calculate_json(request: str) -> str:

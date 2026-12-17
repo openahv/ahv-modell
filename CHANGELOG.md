@@ -13,6 +13,13 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Webseite für Laien.** Der Rechner zeigt Grafik, Kennzahlen und die eigenen Einstellungen fest (links, auf dem Handy
+  oben) und lädt beim Öffnen im Hintergrund. Annahmen-Karten ersetzen die nackten Regler, mit kleinem Diagramm,
+  Schnellwahl, Stützpunkten, Tempo und Einordnung; die wichtigsten Stellschrauben stehen zuoberst. Neu: die Seite
+  «Womit das Modell rechnet» (alle Annahmen, das Gesetz, Abgeleitetes, Vergleich mit dem BSV; als PDF und CSV), die
+  Seite «Änderungen», Begriffe beim Darüberfahren und zugeklappte Abschnitte. Der Export kennt das Tempo einer
+  Entwicklung (`web_export.pace_support`) und das Annahmenblatt (`web_sheet`). Der Basisfall rechnet bitgleich.
+
 - **Kein Regler der Webseite bricht den Lauf ab.** Jeder Regler der Webseite gibt in seinem ganzen Bereich ein
   mögliches Ergebnis, allein, mit beiden Stützpunkten seiner Entwicklung und in den Paaren Lebenserwartung ×
   Referenzalter und Lebenserwartung × Einwanderung ([Entscheid Q-2.10](docs/entscheidungen/Q-2-parameter.md#q-2-10)).

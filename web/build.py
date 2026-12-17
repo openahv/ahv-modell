@@ -45,7 +45,7 @@ from typing import Any
 from latex2mathml.converter import convert as latex_to_mathml
 from markdown_it import MarkdownIt
 
-from ahv_model import paths, web_export
+from ahv_model import paths, web_export, web_sheet
 from ahv_model.decisions import PAGE_NAME, PARTS
 from ahv_model.yaml_io import read_yaml
 
@@ -587,6 +587,110 @@ def origins_block(site: Site) -> str:
     return choose_variants(block.strip(), site.config["quellcode_oeffentlich"])
 
 
+CHANGELOG_FILE = paths.REPO_ROOT / "CHANGELOG.md"
+CHANGES_MARK = "<!--aenderungen-->"
+"""Where the page «Änderungen» shows the change log (a line of its own in the page text)."""
+
+CHANGELOG_LINK = re.compile(r"\]\(docs/entscheidungen/([^)#]+)\.md(#[^)]*)?\)")
+CHANGELOG_FILE_LINK = re.compile(r"\]\((?!https?:|#)([^)\s]+)\)")
+
+
+def changes_html(repo_url: str) -> str:
+    """The change log of the repository (``CHANGELOG.md``) as one section per version.
+
+    The newest version stands first and is open. Links to decisions lead to the pages of the
+    catalog; the text is the one of the file, so the page cannot differ from it.
+    """
+    source = CHANGELOG_FILE.read_text(encoding="utf-8")
+    versions = re.split(r"(?m)^## ", source)[1:]
+    blocks = []
+    for position, text in enumerate(versions):
+        title, _, body = text.partition("\n")
+        body = CHANGELOG_LINK.sub(
+            lambda m: f"]({CATALOG_FOLDER}/{m.group(1)}.html{m.group(2) or ''})", body
+        )
+        body = CHANGELOG_FILE_LINK.sub(
+            lambda m: (
+                m.group(0)
+                if m.group(1).startswith(f"{CATALOG_FOLDER}/")
+                else f"]({repo_url}/blob/main/{m.group(1)})"
+            ),
+            body,
+        )
+        rendered = re.sub(r'<h([1-6]) id="[^"]*">', r"<h\1>", render_markdown(body, math=False))
+        label = html.escape(re.sub(r"[\[\]]", "", title))
+        opened = " open" if position == 0 else ""
+        blocks.append(
+            f'<details class="aenderung"{opened}><summary>{label}</summary>{rendered}</details>'
+        )
+    return "\n".join(blocks)
+
+
+HEADING_2 = re.compile(r"(<h2\b[^>]*>.*?</h2>)", re.S)
+
+
+def fold_sections(content: str) -> str:
+    """Every section of a page (a heading of level 2 with its text) as a closed block.
+
+    The first section stays open; the text before the first heading stays as it is. A link to a
+    heading inside a closed section opens it (``static/js/seite.js``).
+    """
+    parts = HEADING_2.split(content)
+    folded = [parts[0]]
+    for position, (heading, text) in enumerate(zip(parts[1::2], parts[2::2], strict=True)):
+        opened = " open" if position == 0 else ""
+        folded.append(
+            f'<details class="abschnitt"{opened}><summary>{heading}</summary>{text}</details>'
+        )
+    return "".join(folded)
+
+
+GLOSSARY_SKIP = re.compile(
+    r"(<(?:a|button|abbr|code|h[1-6]|summary|math|script|style)\b.*?</(?:a|button|abbr|code|h[1-6]|summary|math|script|style)>|<[^>]+>)",
+    re.S,
+)
+
+
+def glossary_terms() -> dict[str, str]:
+    """Term -> meaning of the glossary of the catalog (``**Term:** meaning``), plain text."""
+    index = (CATALOG_DIR / "README.md").read_text(encoding="utf-8")
+    section = re.search(r"(?ms)^## Begriffe und Abkürzungen\n(.*?)^## ", index)
+    if section is None:
+        raise BuildError("Katalog: Abschnitt «Begriffe und Abkürzungen» fehlt im Index")
+    return {
+        plain_text(term): plain_text(meaning) for term, meaning in TERM.findall(section.group(1))
+    }
+
+
+def with_glossary(content: str, terms: dict[str, str]) -> str:
+    """Wrap the first occurrence of each glossary term of a page in an explanation at the word.
+
+    The explanation shows when the reader hovers over the word or focuses it (the CSS reads
+    ``data-erklaerung``); words in headings, links, buttons and code stay as they are.
+    """
+    used: set[str] = set()
+
+    def wrap(part: str) -> str:
+        if part.startswith("<"):
+            return part
+        for term, meaning in terms.items():
+            if term in used or len(term) < 3:
+                continue
+            match = re.search(rf"(?<![\w-]){re.escape(term)}(?![\w-])", part)
+            if match:
+                used.add(term)
+                tip = html.escape(f"{term}: {meaning}", quote=True)
+                part = (
+                    part[: match.start()]
+                    + '<abbr class="begriff" tabindex="0" '
+                    + f'data-erklaerung="{tip}">{match.group(0)}</abbr>'
+                    + part[match.end() :]
+                )
+        return part
+
+    return "".join(wrap(piece) for piece in GLOSSARY_SKIP.split(content))
+
+
 def build_pages(site: Site, dist: Path) -> None:
     """Render every page of ``texts/<language>/pages/``."""
     for source in sorted((TEXTS_DIR / site.language / "pages").glob("*.md")):
@@ -598,6 +702,12 @@ def build_pages(site: Site, dist: Path) -> None:
         content = site.fill(render_markdown(body, math=False), "")
         if EXAMPLES_MARK in content:
             content = content.replace(EXAMPLES_MARK, examples_html(site))
+        if CHANGES_MARK in content:
+            content = content.replace(CHANGES_MARK, changes_html(str(site.config["repo_url"])))
+        if fields.get("abschnitte") == "zu":
+            content = fold_sections(content)
+        if fields.get("begriffe") == "ja":
+            content = with_glossary(content, glossary_terms())
         write_page(site, dist, f"{source.stem}.html", content, fields, source.stem)
 
 
@@ -1836,6 +1946,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
     folder = dist / "daten"
     folder.mkdir(parents=True, exist_ok=True)
     data = site.data
+    sheet = web_sheet.assumption_sheet(data, parameter_sections(data["parameters"]))
     official = {name: run for name, run in data["runs"].items() if name in OFFICIAL}
     others = {name: run for name, run in data["runs"].items() if name not in OFFICIAL}
     files = {
@@ -1850,8 +1961,10 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
         },
         "szenariodateien.json": {"runs": others},
         "annahmen.json": {
-            key: data[key] for key in ("parameters", "tables", "sources", "decisions", "parts")
+            key: data[key]
+            for key in ("parameters", "tables", "sources", "decisions", "parts", "cards")
         },
+        "annahmenblatt.json": sheet,
         "texte.json": site.texts,
         "regler.json": {
             **read_yaml(SLIDERS_FILE),
@@ -1866,6 +1979,9 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
     check_sliders(data, files["regler.json"])
     for name, content in files.items():
         (folder / name).write_text(to_json(content), encoding="utf-8", newline="\n")
+    (folder / "annahmenblatt.csv").write_text(
+        web_sheet.sheet_csv(sheet), encoding="utf-8", newline="\n"
+    )
     web_export.write_yearly_tables(folder, runs)
     web_export.write_past_tables(folder, data["observed"], data["back_calculation"])
     web_export.write_bsv_table(folder, data["bsv"])

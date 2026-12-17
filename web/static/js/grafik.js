@@ -71,7 +71,7 @@ export function lineChart(container, getConfig) {
     const config = getConfig();
     const width = Math.max(280, Math.floor(container.clientWidth));
     const wide = width >= 560;
-    const height = Math.min(430, Math.max(250, Math.round(width * 0.52)));
+    const height = config.height ?? Math.min(430, Math.max(250, Math.round(width * 0.52)));
     const years = yearsOf(config);
     const visible = shownSeries(config).map((series) => ({
       ...series,

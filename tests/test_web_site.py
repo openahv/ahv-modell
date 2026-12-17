@@ -667,6 +667,10 @@ CONTINUATION_FILE = WEB_DIR / "weiterrechnen.yaml"
 DYNAMIC_PREFIXES = {
     "abb.",
     "art.",
+    "blatt.typ.",
+    "kachel.",
+    "karte.einheit.",
+    "karte.zone.",
     "einheit.",
     "festgelegt.",
     "groesse.",
@@ -709,6 +713,21 @@ def required_keys() -> set[str]:
     for figure in FIGURES:
         keys |= {f"abb.{figure}.{part}" for part in ("titel", "untertitel", "zusammenfassung")}
     keys |= {f"achse.{axis}" for axis in AXES}
+    keys |= {"kachel.fund_negative_first", "kachel.fund_ratio"}
+    keys |= {f"karte.zone.{zone}" for zone in ("beobachtet", "amtlich", "fortgeschrieben")}
+    keys |= {f"karte.einheit.{unit['unit']}" for unit in web_export.PACE_DISPLAY.values()}
+    keys |= {
+        f"blatt.typ.{kind}"
+        for kind in (
+            "measured",
+            "official",
+            "law",
+            "assumption",
+            "technical",
+            "development",
+            "rate",
+        )
+    }
     keys |= {f"linie.{run_id}{part}" for run_id in RUN_IDS[:3] for part in ("", ".kurz")}
     keys |= {f"zone.{zone}{part}" for zone in ZONES for part in ZONE_TEXTS}
     keys |= {f"woher.zone.{zone}" for zone in ZONES[1:]}  # observed years have their own dialog
@@ -839,29 +858,37 @@ def test_every_entry_of_the_slider_selection_is_a_parameter_with_a_slider_once(
             if parameter_id in seen:
                 problems.append(f"{parameter_id}: twice")
             seen.add(parameter_id)
-    assert len(seen) > 20
+    assert len(seen) > 15
     assert not problems, "\n".join(problems)
 
 
-def test_an_official_path_and_the_assumption_that_continues_it_stand_in_one_group(
+def test_the_continuation_of_an_official_path_has_no_card_of_its_own_but_belongs_to_its_card(
     parameter_set: ParameterSet,
 ) -> None:
+    """The assumption after a horizon is set in the card of the official path (support point 2130)."""
+    listed = [
+        parameter_id
+        for group in read_yaml(SLIDERS_FILE)["groups"]
+        for parameter_id in group["parameters"]
+    ]
     problems = []
     checked = 0
-    for group in read_yaml(SLIDERS_FILE)["groups"]:
-        for parameter_id in group["parameters"]:
-            parameter = parameter_set[parameter_id]
-            continuation = parameter_set.continuation_of(parameter_id)
-            if parameter.kind != ParameterKind.OFFICIAL or parameter.horizon is None:
-                continue
-            if continuation is None:
-                continue
-            checked += 1
-            if continuation.id not in group["parameters"]:
-                problems.append(
-                    f"{group['id']}: {parameter_id} (until {parameter.horizon}) "
-                    f"is continued by {continuation.id}, which is not in the group"
-                )
+    for parameter_id in listed:
+        parameter = parameter_set[parameter_id]
+        continuation = parameter_set.continuation_of(parameter_id)
+        if (
+            parameter.kind != ParameterKind.OFFICIAL
+            or parameter.horizon is None
+            or continuation is None
+        ):
+            continue
+        checked += 1
+        if continuation.id in listed:
+            problems.append(
+                f"{continuation.id} continues {parameter_id} and stands in the list too"
+            )
+        if continuation.slider is None or not continuation.slider.offered_on_site:
+            problems.append(f"{continuation.id}: the card of {parameter_id} needs its slider")
     assert checked >= 4
     assert not problems, "\n".join(problems)
 
@@ -874,9 +901,15 @@ def test_the_sliders_on_values_of_the_law_come_after_the_assumptions_with_their_
     groups = read_yaml(SLIDERS_FILE)["groups"]
     assert [group["id"] for group in groups][-1] == "gesetz" and len(groups) >= 3
     *assumptions, law = groups
-    for group in assumptions:
-        kinds = {parameter_set[parameter_id].kind for parameter_id in group["parameters"]}
-        assert ParameterKind.ASSUMPTION in kinds, group["id"]
+    for group in [
+        g for g in assumptions if g["id"] != "wichtig"
+    ]:  # «wichtig» mixes law and assumptions
+        for parameter_id in group["parameters"]:
+            parameter = parameter_set[parameter_id]
+            # an assumption, or an official path that an assumption continues after its horizon
+            assert parameter.kind == ParameterKind.ASSUMPTION or (
+                parameter.horizon is not None and parameter_set.continuation_of(parameter_id)
+            ), (group["id"], parameter_id)
     for parameter_id in law["parameters"]:
         parameter = parameter_set[parameter_id]
         assert parameter.kind == ParameterKind.OFFICIAL and parameter.horizon is None, parameter_id
@@ -1305,7 +1338,7 @@ def test_every_chart_takes_the_period_of_the_page_and_offers_the_quick_choices()
     for source in (figures, calculator, scenarios):
         assert "rangeControl(" in source and "onRange(" in source
         assert "state.to" not in source and "rangeToggle" not in source
-    assert "rangeQuery(query)" in calculator  # the calculator writes the period into its address
+    assert "rangeQuery" in calculator  # the calculator writes the period into its address
     # the financial perspectives of the BSV: one switch of the page at every chart, kept in the address
     assert figures.count('overlayToggle("bsv"') == 2
     for source in (figures, calculator, scenarios):

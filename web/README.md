@@ -50,6 +50,26 @@ oder die ein Gesetz oder ein Entscheid nennt:
 | `[[x note_after_bsv_long]]` | fester Hinweis des Modells im eigenen Wortlaut |
 | `[[s version]]`, `[[u repo_url]]` | Stand des Baus, Adresse aus `site.yaml` |
 
+## Seiten für Laien (Rechner, Blatt, Änderungen)
+
+- **Rechner** (`static/js/rechner.js`, `karten.js`): Grafik, drei Kennzahlen und «Ihre Einstellungen» (Kreuz je Wert,
+  «Alles zurücksetzen», «Link kopieren», Szenariodatei) stehen links fest, auf dem Handy oben, kleiner; nur die Karten
+  scrollen. Der Rechner lädt beim Öffnen im Hintergrund (Balken), Einstellungen davor bleiben erhalten. Bricht ein Lauf
+  ab, bleibt die letzte gültige Grafik stehen.
+- **Annahmen-Karten:** je Regler eine Karte; zugeklappt eine Zeile (Name, Wert, Tempo, Zeichen), aufgeklappt Diagramm,
+  Schnellwahl (tief, Referenz, hoch, Eigene Annahme), Stützpunkt, Tempo, Einordnung, «Herkunft und Methode». Drei Arten:
+  Entwicklung (Diagramm mit gemessener Reihe, amtlicher Spanne, Fortsetzung, eigener Linie; Punkt ziehbar), Rate
+  (Balken pro Jahr, Mittel), Gesetz (Treppenlinie, Startjahr, Übergang). Die Fortsetzung nach dem Horizont gehört zur
+  Karte der amtlichen Reihe («Langfrist selbst einstellen»). Ein getipptes Tempo rechnet das Modell in den Stützpunkt
+  um (`web_export.pace_support`). Welche Karten oben stehen, wählt `sliders.yaml`.
+- **Womit das Modell rechnet** (`annahmen.html`): Die fünf Teile (wichtigste Annahmen, Gesetz, Abgeleitetes, alle
+  Parameter, Vergleich mit dem BSV) schreibt `src/ahv_model/web_sheet.py` aus dem Export; Seite und
+  `daten/annahmenblatt.csv` stammen aus derselben Struktur (`daten/annahmenblatt.json`). Mit Einstellungen in der
+  Adresse erscheint die Spalte «Ihre Einstellung».
+- **Änderungen** (`aenderungen.html`): `CHANGELOG.md` des Repos, ein Abschnitt je Version.
+- **Begriffe am Wort:** Seiten mit `begriffe: ja` im Kopf erklären die Begriffe des Katalogs beim Darüberfahren;
+  `abschnitte: zu` klappt die Abschnitte zu. Messung der Seite: `scripts/messung_webseite.js`.
+
 ## Aufbau
 
 ```

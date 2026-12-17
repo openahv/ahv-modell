@@ -65,7 +65,7 @@ pre { overflow-x: auto; max-width: 100%; }
 
 /* Hinweisband: Herkunft der Daten und Prüfstatus, auf jeder Seite zuoberst */
 .band { background: var(--band-grund); border-bottom: 1px solid var(--band-linie); color: var(--band-tinte); }
-.band .breite { display: grid; gap: 0.1rem 2rem; padding-block: 0.45rem; font-size: 0.88rem; line-height: 1.4; }
+.band .breite { display: grid; gap: 0.1rem 2rem; padding-block: 0.35rem; font-size: 0.85rem; line-height: 1.35; }
 .band p { margin: 0; }
 .band a { color: inherit; font-weight: 600; }
 @media (min-width: 60rem) { .band .breite { grid-template-columns: 1fr 1fr; } }
@@ -384,7 +384,7 @@ caption { text-align: left; font-weight: 600; padding: 0.4rem 0; }
 .quelle-zusatz { display: block; color: var(--tinte-2); font-size: 0.9rem; }
 
 /* Rechner */
-.rechner-leiste { position: sticky; top: 0; z-index: 3; background: var(--grund); border-bottom: 1px solid var(--linie); padding: 0.5rem 0; margin: 1rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; font-size: 0.97rem; }
+.rechner-leiste { padding: 0.2rem 0; margin: 0.4rem 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; font-size: 0.97rem; }
 .rechner-status { display: flex; align-items: center; gap: 0.6rem; }
 .status-punkt { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--linie-stark); flex: none; }
 .status-bereit .status-punkt { background: #0a8f78; }
@@ -394,7 +394,6 @@ caption { text-align: left; font-weight: 600; padding: 0.4rem 0; }
 @media (prefers-reduced-motion: reduce) { .status-punkt { animation: none !important; } }
 .fortschritt { width: 100%; max-width: 30rem; height: 0.6rem; }
 .rechner-raster { display: grid; gap: 1.5rem; align-items: start; }
-@media (min-width: 64rem) { .rechner-raster { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } .rechner-ergebnis { position: sticky; top: 3.6rem; } }
 .regler-alle { border: 0; padding: 0; margin: 0; min-width: 0; }
 .regler-alle:disabled .regler { opacity: 0.6; }
 .reglergruppe { background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; margin: 0 0 1rem; }
@@ -418,30 +417,7 @@ caption { text-align: left; font-weight: 600; padding: 0.4rem 0; }
 .abweichungen { background: var(--karte); border: 1px solid var(--akzent); border-radius: 6px; padding: 0.8rem 1.1rem; margin: 0 0 1rem; }
 .abweichungen ul { margin: 0.4rem 0 0.5rem; padding-left: 1.1rem; }
 .meldung { border: 1px solid #b42318; background: #fef3f2; border-radius: 6px; padding: 0.8rem 1.1rem; margin: 0 0 1rem; }
-/* Ergebnisstreifen des Rechners: auf schmalen Bildschirmen am unteren Rand, solange die Grafik nicht im Bild ist */
-.rechner-streifen { display: none; }
-@media (max-width: 63.99rem) {
-  .rechner-streifen:not([hidden]) {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.8rem; align-items: center;
-    position: fixed; inset: auto 0 0 0; z-index: 4; background: var(--karte); border-top: 3px solid var(--akzent);
-    box-shadow: 0 -4px 16px rgb(0 0 0 / 14%); padding: 0.5rem 1rem calc(0.5rem + env(safe-area-inset-bottom)); font-size: 0.95rem;
-  }
-  .streifen-titel { grid-column: 1 / -1; margin: 0; color: var(--tinte-2); font-size: 0.85rem; line-height: 1.3; }
-  .streifen-werte { margin: 0; display: flex; flex-wrap: wrap; gap: 0 1rem; font-variant-numeric: tabular-nums; }
-  .streifen-eigen { color: var(--akzent-dunkel); }
-  .streifen-link { display: inline-flex; align-items: center; min-height: 2.75rem; white-space: nowrap; }
-  /* Eine Spalte, die nie breiter wird als der Bildschirm (die Auswahl der Grösse über der Grafik ist breiter) */
-  .rechner-raster { grid-template-columns: minmax(0, 1fr); }
-  /* Der letzte Regler und ein Regler im Fokus bleiben über dem Streifen */
-  .rechner-raster { padding-bottom: 7rem; }
-  html:has(.rechner-streifen) { scroll-padding-bottom: 7rem; }
-}
-@media (max-width: 63.99rem) and (prefers-reduced-motion: no-preference) {
-  .rechner-streifen:not([hidden]) { animation: streifen-ein 0.2s ease-out; }
-}
-@keyframes streifen-ein { from { transform: translateY(100%); } to { transform: none; } }
 .rechner-ergebnis .abbildung, [data-abbildung] { scroll-margin-top: 4.5rem; }
-@media print { .rechner-streifen { display: none !important; } }
 
 /* Annahmen, Quellen, Szenariodateien */
 .filter { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; margin: 1rem 0; }
@@ -540,3 +516,125 @@ a.entscheid { white-space: normal; }
   .band, .leiste, .fuss, .abbildung-steuerung, .zeitraum, .werkzeuge, .rechner-leiste, .pfad, .katalog-inhalt, .katalog-nachbarn { display: none; }
   body { background: #fff; }
 }
+
+/* Rechner: Grafik und Einstellungen stehen fest (links, auf dem Handy oben), die Karten scrollen daneben */
+body[data-page="rechner"] h1 { font-size: 1.5rem; margin: 0 0 0.2rem; }
+body[data-page="rechner"] .inhalt { padding-top: 0.8rem; }
+body[data-page="rechner"] .vorspann { font-size: 1rem; margin: 0 0 0.2rem; }
+.rechner-raster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+.rechner-ergebnis { position: sticky; top: 2.9rem; z-index: 2; background: var(--grund); padding-bottom: 0.4rem; }
+@media (min-width: 64rem) {
+  .rechner-raster { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.5rem; }
+  .rechner-ergebnis { max-height: calc(100vh - 3.4rem); overflow-y: auto; }
+}
+.rechner-ergebnis .abbildung { margin: 0.4rem 0; padding: 0.6rem 0.8rem; }
+.rechner-ergebnis .abbildung-titel { font-size: 1rem; }
+.kompakt .abbildung-untertitel, .kompakt .abbildung-lesehilfe, .kompakt .abbildung-fuss, .kompakt .legende-herkunft, .kompakt .kennzahlen,
+.kompakt .haken, .kompakt .weiterrechnen, .kompakt .abbildung-steuerung { display: none; }
+body[data-page="rechner"] .vorspann { display: none; }
+.kompakt .legende { font-size: 0.85rem; margin-top: 0.2rem; }
+.kompakt .abbildung-kopf { gap: 0.2rem; }
+.kompakt .zeitraum { margin: 0.3rem 0 0; }
+.mehr-grafik { font-size: 0.9rem; }
+.kacheln.gross { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0.3rem 0 0.4rem; padding: 0; list-style: none; }
+.kachel.gross { padding: 0.45rem 0.6rem; }
+.kachel.gross .kachel-titel { font-size: 0.8rem; line-height: 1.25; margin: 0; }
+.kachel.gross .kachel-wert { font-size: 1.55rem; }
+.kachel.gross .kachel-zusatz { font-size: 0.8rem; margin: 0; }
+.einstellungen { margin: 0 0 0.3rem; }
+.einstellungen-titel { margin: 0 0 0.2rem; font-size: 0.9rem; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; margin: 0 0 0.3rem; padding: 0; }
+.chip { display: inline-flex; align-items: center; gap: 0.1rem; margin: 0; background: #e8f0fb; border: 1px solid var(--akzent); border-radius: 999px; padding: 0 0.15rem 0 0.7rem; font-size: 0.85rem; }
+.chip-kreuz { border: 0; background: none; cursor: pointer; font: inherit; font-size: 1.15rem; min-width: 2rem; min-height: 2rem; color: var(--akzent-dunkel); }
+.einstellungen-knoepfe { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.einstellungen-knoepfe .knopf-leise { min-height: 2rem; padding: 0.1rem 0.6rem; font-size: 0.88rem; }
+.hinweis-version { background: var(--band-grund); border: 1px solid var(--band-linie); padding: 0.3rem 0.6rem; border-radius: 4px; }
+.g-linie.blass { opacity: 0.4; }
+.regler-spalte { min-width: 0; }
+.reglergruppe.wichtig { border-color: var(--akzent); }
+.reglergruppe > summary { padding: 0.6rem 1rem; font-size: 1.05rem; }
+.fachleute { margin-top: 1rem; font-size: 0.9rem; }
+.mehr { margin: 0.6rem 0; max-width: 46rem; border-top: 1px solid var(--linie); padding-top: 0.4rem; }
+.mehr > summary { cursor: pointer; font-weight: 600; padding: 0.2rem 0; }
+.zeitraum-eigen > summary { cursor: pointer; font-size: 0.9rem; color: var(--akzent-dunkel); }
+.zeitraum { gap: 0.4rem 0.8rem; justify-content: flex-start; }
+.weitere-zeitraeume { max-width: 14rem; min-height: 2.1rem; padding-block: 0.2rem; font-size: 0.9rem; }
+@media (max-width: 63.99rem) {
+  .kompakt .zeitraum-eigen, .kompakt .weitere-zeitraeume, .kompakt .abbildung-steuerung { display: none; }
+  .kompakt .abbildung-titel { font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .einstellungen.leer { display: none; }
+  body[data-page="rechner"] .vorspann { display: none; }
+  body[data-page="rechner"] h1 { font-size: 1.25rem; }
+  .rechner-leiste { margin: 0.1rem 0; font-size: 0.85rem; }
+  .rechner-leiste .fortschritt { height: 0.35rem; }
+  .band .breite { font-size: 0.72rem; line-height: 1.3; }
+  .marke-zusatz { font-size: 0.72rem; }
+  .wahl { min-height: 1.9rem; padding-block: 0.1rem; }
+  .kacheln.gross { gap: 0.3rem; }
+  .kachel.gross .kachel-wert { font-size: 1.15rem; }
+  .kachel.gross .kachel-titel, .kachel.gross .kachel-zusatz { font-size: 0.7rem; }
+  .kompakt .legende, .kompakt .mehr-grafik { display: none; }
+  .einstellungen-knoepfe .knopf-leise { font-size: 0.8rem; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; }
+  .chip { flex: none; }
+  .rechner-ergebnis .abbildung { margin-inline: 0; padding: 0.3rem 0.4rem; }
+}
+
+/* Annahmen-Karten */
+.karte { border-top: 1px solid var(--d-gitter); }
+.karte.geaendert { background: #f3f7fd; box-shadow: inset 4px 0 0 var(--akzent); }
+.karte-zeile { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.8rem; padding: 0.55rem 1rem; list-style-position: inside; }
+.karte-name { font-weight: 600; flex: 1 1 10rem; }
+.karte-zahl { font-variant-numeric: tabular-nums; }
+.karte-tempo-text { color: var(--tinte-2); font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.karte-zeichen { color: var(--akzent); }
+.karte-inhalt { padding: 0 1rem 0.8rem; }
+.karte-diagramm { display: block; width: 100%; height: auto; max-width: 30rem; font-family: var(--schrift); touch-action: pan-y; }
+.karte-punkt { fill: var(--d-spanne-rand); stroke: var(--karte); stroke-width: 2; cursor: ns-resize; touch-action: none; }
+.karte-punkt.eigen { fill: var(--d-eigen); }
+.f-fortsetzung { stroke: #b45309; stroke-dasharray: 5 3; }
+.karte-balken { fill: #8fb0dc; }
+.karte-balken.fort { fill: #e5b07e; }
+.karte-legende { font-size: 0.82rem; gap: 0.1rem 0.9rem; margin-top: 0.2rem; }
+.legende-eigen { width: 26px; height: 3px; flex: none; background: var(--d-eigen); }
+.karte .schnellwahl { justify-content: flex-start; margin: 0.4rem 0; }
+.karte-steuerung { display: grid; gap: 0.3rem; }
+.karte-tempo-feld { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+.karte-tempo { width: 6rem; text-align: right; }
+.karte-herkunft { margin-top: 0.5rem; font-size: 0.93rem; }
+.karte-herkunft > summary { cursor: pointer; color: var(--akzent-dunkel); }
+.karte-stand { margin: 0.4rem 0 0; }
+
+/* Begriffe am Wort */
+abbr.begriff { text-decoration: underline dotted var(--tinte-2); text-underline-offset: 0.18em; cursor: help; position: relative; }
+abbr.begriff:hover::after, abbr.begriff:focus::after {
+  content: attr(data-erklaerung); position: absolute; left: 0; top: 1.5em; z-index: 6; width: max-content; max-width: min(22rem, 80vw);
+  background: var(--tinte); color: #fff; font-size: 0.85rem; line-height: 1.4; padding: 0.4rem 0.6rem; border-radius: 4px; font-weight: 400;
+}
+
+/* Änderungen, Annahmenblatt */
+.aenderung { background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; margin: 0 0 0.6rem; padding: 0 1rem; max-width: 46rem; }
+.aenderung > summary { cursor: pointer; font-weight: 700; padding: 0.6rem 0; }
+.aenderung h4 { margin: 1rem 0 0.3rem; }
+.blatt-kopf { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; align-items: center; margin: 0.6rem 0 1rem; }
+.blatt-kopf p { margin: 0; }
+.blatt-tabelle { width: 100%; background: var(--karte); }
+.blatt-tabelle .mini { width: 8rem; }
+.blatt-tabelle .mini svg { width: 8rem; height: 2.6rem; display: block; }
+.blatt-tabelle .mini .g-linie { stroke-width: 1.6; }
+.eigene-spalte { background: #f3f7fd; }
+.unterschied { background: #fff3cd; font-weight: 700; }
+.blatt-teil { margin: 2rem 0 0.4rem; }
+.nur-druck { display: none; }
+@media print {
+  .rechner-ergebnis { position: static; max-height: none; }
+  .nur-druck { display: block; }
+  .blatt-kopf button, .filter, .sprungliste { display: none; }
+  .blatt-tabelle { font-size: 0.7rem; }
+  details > * { display: block; }
+}
+.abschnitt { border-top: 1px solid var(--linie); margin: 0; max-width: 46rem; }
+.abschnitt > summary { cursor: pointer; padding: 0.3rem 0; }
+.abschnitt > summary h2 { display: inline; margin: 0; font-size: 1.3rem; }
+.technisch { margin: 0.4rem 0; }
+.technisch > summary { cursor: pointer; color: var(--akzent-dunkel); font-size: 0.93rem; padding: 0.3rem 0; }

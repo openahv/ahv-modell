@@ -1,0 +1,54 @@
+// Die Einstellung einer Person: Welche Regler sie verstellt hat, in der Form, die das Modell bekommt, und wie sie in
+// der Adresse der Seite steht. Der Rechner schreibt sie, die Seite «Womit das Modell rechnet» liest sie. Diese Datei
+// rechnet nichts.
+
+// Die Zahl des Reglers in einer Einstellung: eine Zahl, ein Stützpunkt oder der Wert einer Reform.
+export function settingNumber(setting) {
+  if (typeof setting === "number") return setting;
+  return setting.support ?? setting.reform.value;
+}
+
+// Liest eine Einstellung aus der Adresse: eine Zahl oder JSON. Eine Zahl auf einer Entwicklung ist ihr Stützpunkt.
+// Gibt null zurück, wenn sie nicht lesbar ist oder ausserhalb des Reglerbereichs liegt.
+export function readSetting(entry, text) {
+  let setting = Number(text);
+  if (!Number.isFinite(setting)) {
+    try {
+      setting = JSON.parse(text);
+    } catch {
+      return null;
+    }
+  }
+  if (typeof setting === "number" && entry.slider.support_year) setting = { support: setting };
+  const readable =
+    typeof setting === "number" ||
+    (setting !== null && typeof setting === "object" && (typeof setting.support === "number" || typeof setting.reform?.value === "number"));
+  if (!readable) return null;
+  const value = settingNumber(setting);
+  const { min, max } = entry.slider;
+  return Number.isFinite(value) && value >= min && value <= max ? setting : null;
+}
+
+// Alle Einstellungen und das Ausgangsszenario aus dem Teil einer Adresse nach «#». «v» ist die Version des Modells,
+// mit der der Link entstand.
+export function readSettings(annahmen, scenarios, hash) {
+  const query = new URLSearchParams(hash.replace(/^#/, ""));
+  const values = {};
+  for (const [id, text] of query) {
+    const entry = annahmen.parameters[id];
+    if (!entry?.slider?.offered) continue;
+    const setting = readSetting(entry, text);
+    if (setting !== null) values[id] = setting;
+  }
+  return { scenario: scenarios.includes(query.get("s")) ? query.get("s") : "base", values, version: query.get("v") };
+}
+
+// Der Teil einer Adresse nach «#» für eine Einstellung: Szenario, Version und jeder verstellte Regler.
+export function writeSettings(scenario, values, version, extra = null) {
+  const query = new URLSearchParams();
+  if (scenario !== "base") query.set("s", scenario);
+  for (const [id, setting] of Object.entries(values)) query.set(id, typeof setting === "number" ? String(setting) : JSON.stringify(setting));
+  if (extra) extra(query);
+  if (Object.keys(values).length) query.set("v", version);
+  return query.toString();
+}
