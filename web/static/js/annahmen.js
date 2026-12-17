@@ -83,7 +83,7 @@ function buildParameters(host) {
     // Technische Werte (Startwerte, Kalibrierung) sind zugeklappt.
     const technical = rows.filter((row) => row.dataset.technisch);
     const wrapper = technical.length ? el("details", { class: "technisch" }, el("summary", {}, t("blatt.technisch", { zahl: technical.length })), technical) : null;
-    const node = el("section", { class: "annahmen-gruppe", id: `abschnitt-${position + 1}` }, el("h3", {}, section.title, " ", number), rows.filter((row) => !row.dataset.technisch), wrapper);
+    const node = el("details", { class: "annahmen-gruppe", id: `abschnitt-${position + 1}` }, el("summary", {}, el("h3", {}, section.title, " ", number)), rows.filter((row) => !row.dataset.technisch), wrapper);
     const jump = el("a", { href: `#abschnitt-${position + 1}` }, section.title);
     return { rows, number, node, wrapper, jump: el("li", {}, jump) };
   });
@@ -110,6 +110,7 @@ function buildParameters(host) {
         inSection += Number(hit);
       }
       section.node.hidden = inSection === 0;
+      if (wanted || kind.value || sliderOnly.checked) section.node.open = inSection > 0;
       if (section.wrapper) {
         const shownHere = section.rows.filter((row) => row.dataset.technisch && !row.hidden).length;
         section.wrapper.hidden = shownHere === 0;
@@ -189,8 +190,9 @@ function buildSources(host) {
 // Öffnet den Eintrag, auf den die Adresse zeigt (z. B. annahmen.html#p-total_fertility_rate).
 function openTarget() {
   const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+  if (location.hash === "#quellen") document.getElementById("quellen-auf").open = true;
+  if (target) for (let block = target.parentElement?.closest("details"); block; block = block.parentElement?.closest("details")) block.open = true;
   if (target && target.tagName === "DETAILS") {
-    target.closest("details.technisch")?.setAttribute("open", "");
     target.hidden = false;
     target.open = true;
     target.scrollIntoView();

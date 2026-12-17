@@ -191,7 +191,8 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .sprungliste a { display: block; padding: 0.2rem 0.6rem; background: var(--karte); border: 1px solid var(--linie); border-radius: 999px; text-decoration: none; color: var(--tinte); }
 .sprungliste a:hover { border-color: var(--akzent-dunkel); }
 .annahmen-gruppe { scroll-margin-top: 8rem; }
-.annahmen-gruppe > h3 { font: 700 1.1rem var(--schrift); margin: 2rem 0 0.6rem; }
+.annahmen-gruppe > summary { cursor: pointer; padding-block: 0.4rem; border-bottom: 1px solid var(--linie); margin-top: 0.6rem; }
+.annahmen-gruppe > summary h3 { display: inline; font: 700 1.1rem var(--schrift); margin: 0; }
 .kachel { background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; padding: 1rem 1.1rem; margin: 0; }
 .kachel-titel { font-size: 0.95rem; color: var(--tinte-2); margin: 0 0 0.3rem; }
 .kachel-wert { font-size: 1.9rem; line-height: 1.15; margin: 0; font-variant-numeric: tabular-nums; }
@@ -648,4 +649,62 @@ abbr.begriff:hover::after, abbr.begriff:focus::after {
 .abschnitt > summary h2 { display: inline; margin: 0; font-size: 1.3rem; }
 .technisch { margin: 0.4rem 0; }
 .technisch > summary { cursor: pointer; color: var(--akzent-dunkel); font-size: 0.93rem; padding: 0.3rem 0; }
+
+/* ---- Auftrag 99: Navigation mit Menüknopf, Code-Knopf, Kennzahlen, Fragen, Prüfkarte ---- */
+.menue-knopf, .code-knopf {
+  display: none; align-items: center; gap: 0.4rem; flex: none; min-height: 2.75rem; padding: 0.25rem 0.8rem;
+  font: inherit; font-size: 0.95rem; color: var(--tinte); background: var(--grund);
+  border: 1px solid var(--linie-stark); border-radius: 6px; cursor: pointer; text-decoration: none;
+}
+.menue-knopf svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.menue-knopf:hover, .code-knopf:hover { border-color: var(--akzent-dunkel); background: var(--amtlich); }
+.code-knopf { display: inline-flex; min-height: 2.25rem; font-weight: 500; color: var(--akzent-dunkel); }
+.suche-knopf { min-height: 2.75rem; }
+@media (min-width: 48.01rem) { .suche-knopf { min-height: 2.25rem; } }
+@media (max-width: 48rem) {
+  .menue-js .menue-knopf { display: inline-flex; }
+  .menue-js .leiste-zeile { flex-wrap: wrap; padding-block: 0.4rem; }
+  .menue-js nav { order: 5; flex: 1 0 100%; display: none; mask-image: none; }
+  .menue-js.menue-offen nav { display: block; }
+  .menue-js .nav { flex-direction: column; padding: 0 0 0.4rem; overflow: visible; white-space: normal; }
+  .menue-js .nav a { padding: 0.75rem 0.2rem; border-bottom: 1px solid var(--linie); border-left: 3px solid transparent; font-size: 1.05rem; }
+  .menue-js .nav a[aria-current="page"] { border-left-color: var(--akzent); border-bottom-color: var(--linie); }
+  .menue-js .menue-knopf { margin-right: auto; }
+  .code-knopf { min-height: 2.75rem; }
+}
+
+/* Start: drei Kennzahlen unter der Antwort, Fragen, Prüfkarte */
+.kennzahlen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 1rem 0; padding: 0; list-style: none; }
+.kennzahlen li { background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; padding: 0.5rem 0.6rem; margin: 0; }
+.kennzahlen .kachel-titel { font-size: 0.8rem; line-height: 1.25; margin: 0 0 0.2rem; }
+.kennzahlen .kachel-wert { font-size: 1.45rem; }
+@media (max-width: 24rem) { .kennzahlen .kachel-wert { font-size: 1.2rem; } }
+.fragen-zeile { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-size: 0.95rem; margin: 0.75rem 0; }
+.fragen-zeile span { color: var(--tinte-2); }
+.fragen-zeile a {
+  display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.2rem 0.7rem; border: 1px solid var(--linie-stark);
+  border-radius: 999px; background: var(--karte); color: var(--akzent-dunkel); text-decoration: none;
+}
+.fragen-zeile a:hover { border-color: var(--akzent-dunkel); background: var(--amtlich); }
+.pruefkarte { background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; padding: 0.5rem 1.1rem 1rem; max-width: 46rem; }
+.pruefkarte .knopf, .pruefkarte .knopf-leise { display: inline-flex; align-items: center; min-height: 2.75rem; margin: 0.2rem 0.3rem 0.2rem 0; text-decoration: none; }
+
+/* Auf- und Zuklappen: ein Knopf für alle Abschnitte einer Seite, grosse Fläche für den Daumen */
+.alle-zeile { display: flex; justify-content: flex-end; margin: 0.5rem 0; }
+.alle-zeile button { min-height: 2.5rem; }
+details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cursor: pointer; }
+
+/* Flussdiagramm «So rechnet das Modell» (FAQ) */
+.fluss-bild { margin: 1rem 0; max-width: 26rem; }
+.fluss { display: block; width: 100%; height: auto; }
+.fluss rect { fill: var(--karte); stroke: var(--linie-stark); stroke-width: 1; }
+.fluss .quelle rect { fill: var(--amtlich); }
+.fluss .ergebnis rect { fill: var(--amtlich); stroke: var(--akzent); stroke-width: 1.5; }
+.fluss text { fill: var(--tinte); font: 12.5px var(--schrift); }
+.fluss text.t { font-weight: 700; font-size: 14px; }
+.fluss path { stroke: var(--tinte-2); fill: none; stroke-width: 1.5; }
+.fluss a { text-decoration: none; }
+.fluss a:hover rect, .fluss a:focus-visible rect { stroke: var(--akzent-dunkel); stroke-width: 2; }
+.fluss text.ki { font-size: 4px; fill: var(--tinte-2); }
+.fluss-bild figcaption { font-size: 0.9rem; color: var(--tinte-2); }
 .kompakt .grafik-tipp { min-height: 1.9rem; font-size: 0.8rem; padding-block: 0.15rem; margin-top: 0.15rem; }

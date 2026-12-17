@@ -102,11 +102,23 @@ async function start() {
       open();
     }
   });
-  // Auf schmalen Bildschirmen läuft die Navigation in einer Zeile: die aktuelle Seite in die Mitte
-  // schieben (nur seitlich, die Seite selbst bleibt, wo sie ist).
-  const list = document.querySelector(".nav");
-  const current = list.querySelector("a[aria-current]");
-  if (current) list.scrollLeft = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+  // Auf schmalen Bildschirmen steht die Navigation hinter einem Menüknopf (nur mit Skript; ohne Skript
+  // läuft sie in einer Zeile, die sich seitlich schieben lässt).
+  const bar = document.querySelector(".leiste");
+  const menu = document.getElementById("menue-auf");
+  menu.hidden = false;
+  bar.classList.add("menue-js");
+  const toggle = (open) => {
+    bar.classList.toggle("menue-offen", open);
+    menu.setAttribute("aria-expanded", String(open));
+  };
+  menu.addEventListener("click", () => toggle(!bar.classList.contains("menue-offen")));
+  bar.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && bar.classList.contains("menue-offen")) {
+      toggle(false);
+      menu.focus();
+    }
+  });
 }
 
 start().catch((error) => console.error(error));
