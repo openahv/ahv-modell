@@ -69,7 +69,9 @@ def test_the_continuation_alone_leaves_the_official_stretch_untouched() -> None:
 def test_deviation_starts_at_the_measured_level() -> None:
     years = np.arange(2025, 2036)
     reference = np.full(len(years), 1.4)
-    supports = Supports(points=((2035, 1.2),), official_until=None, end_range=(0.8, 2.5), measured=1.28)
+    supports = Supports(
+        points=((2035, 1.2),), official_until=None, end_range=(0.8, 2.5), measured=1.28
+    )
     result = deviation(reference, years, supports)
     assert result[0] == pytest.approx(-0.12)
     assert result[-1] == pytest.approx(-0.2)
@@ -119,8 +121,10 @@ def test_a_continuation_takes_no_near_point() -> None:
 @pytest.mark.parametrize("card", web_export.CARDS)
 def test_no_stop_with_a_near_point_at_the_ends_of_the_range(based_on: str, card: str) -> None:
     """Ein naher Punkt und der Stützpunkt 2055 an den Rändern der Webseite: kein Abbruch."""
-    low, high = parameter_set()[card].slider.site_range
+    slider = parameter_set()[card].slider
     horizon = parameter_set()[card].horizon
+    assert slider is not None and horizon is not None
+    low, high = slider.site_range
     for near, support in product((low, high), (low, high)):
         setting = {"support": support, "near": {"year": 2030, "level": near}}
         result = web_export.calculate(based_on, {card: setting})

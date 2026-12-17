@@ -173,7 +173,8 @@ def pension_index(
     mixed = weight * wages + (1 - weight) * prices
     index = mixed.copy()
     index[:last_legal] = np.nan
-    index[last_legal] = weight[last_legal] * wage_component + (1 - weight[last_legal]) * price_component
+    legal_weight = weight[last_legal]
+    index[last_legal] = legal_weight * wage_component + (1 - legal_weight) * price_component
     # A change of the weight must not make the level jump: from the year of the change the index
     # grows with the new weight from the level of the year before. A constant weight (the law)
     # leaves the scale at 1, so the base case is the formula above, bit for bit.
