@@ -19,6 +19,11 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   ([Entscheid V-5.1](docs/entscheidungen/V-5-bandbreite-frueherer-prognosen.md#v-5-1)). Neu: `ahv_model.bandwidth`,
   `scripts/bandbreite.py`, `validation/prognosen/bandbreite.csv`. Der Basisfall rechnet bitgleich.
 
+- **Reformhebel «Beitragsjahre für eine volle Rente» (Entscheid C-3.9).** Zwei Regler mit Startjahr und Übergang: die Zahl der
+  Beitragsjahre für eine volle Rente (44 oder mehr, kürzt die Neurenten) und der um Jahre frühere Beginn der
+  Beitragspflicht (mehr Beiträge der Jüngsten). Neue Parameter `full_pension_contribution_years`,
+  `contribution_years_earlier`, `contribution_count_first_age` und die Annahme `young_income_ratio`. Der Basisfall
+  rechnet bitgleich.
 - **Webseite für Laien.** Der Rechner zeigt Grafik, Kennzahlen und die eigenen Einstellungen fest (links, auf dem Handy
   oben) und lädt beim Öffnen im Hintergrund. Annahmen-Karten ersetzen die nackten Regler, mit kleinem Diagramm,
   Schnellwahl, Stützpunkten, Tempo und Einordnung; die wichtigsten Stellschrauben stehen zuoberst. Neu: die Seite

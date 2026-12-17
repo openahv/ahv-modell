@@ -56,6 +56,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ahv_model.benefits.contribution_years import new_pension_factor
 from ahv_model.benefits.start_values import start_by_sex
 from ahv_model.labour import by_sex
 from ahv_model.numerics import THOUSAND
@@ -85,7 +86,10 @@ class PensionLevels:
 
 
 def pension_levels(
-    parameters: ResolvedParameters, pension_start: float, n_ages: int
+    parameters: ResolvedParameters,
+    pension_start: float,
+    n_ages: int,
+    reference_age: np.ndarray | None = None,
 ) -> PensionLevels:
     """Pension by cohort from the statistics: start level, ageing factors, trend of new pensions.
 
@@ -102,6 +106,10 @@ def pension_levels(
         Minimum pension of the base year in francs per month.
     n_ages : int
         Number of ages of the model, from age 0.
+    reference_age : numpy.ndarray or None
+        Reference age by cohort, ``[year, sex, age]``; with it the years for a full pension act on
+        the new pensions (:func:`ahv_model.benefits.contribution_years.new_pension_factor`,
+        decision C-3.9).
 
     Returns
     -------
@@ -138,6 +146,8 @@ def pension_levels(
         parameters.years,
         int(parameters.at_start("pension_trend_last_year")),
     )
+    if reference_age is not None:
+        new = new * new_pension_factor(parameters, reference_age, counts.first_age)
     early_mean = (
         start_by_sex(parameters, "old_age_pension_sum_early")
         * THOUSAND
