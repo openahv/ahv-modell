@@ -572,3 +572,95 @@ Tabellen `old_age_pensions_switzerland`, `old_age_pension_sums_switzerland`. Gle
 `test_ageing_factors_use_the_older_age_after_and_the_younger_age_before`).
 
 **Festgelegt von:** der KI (Claude).
+
+<a id="c-3-9"></a>
+
+## C-3.9 Beitragsjahre für eine volle Rente
+
+**Frage:** Wie bildet das Modell einen Hebel ab, der die Beitragsjahre für eine volle Rente von 44 auf 45 setzt?
+
+**Entscheid:** Zwei Regler mit Startjahr und Übergang: die Beitragsjahre für eine volle Rente (B, kürzt die Neurenten) und
+der frühere Beginn der Beitragspflicht (A, mehr Beiträge der Jüngsten).
+
+1. **Heutiges Recht.** Beitragsjahre zählen ab dem 1. Januar nach dem 20. Geburtstag bis zum Referenzalter (Art. 29bis
+   Abs. 2 AHVG). Die Beitragsdauer ist vollständig, wenn eine Person so viele Beitragsjahre hat wie ihr Jahrgang
+   (Art. 29ter Abs. 1); das sind 44 bei Referenzalter 65. Die Teilrente ist der Bruchteil der Vollrente nach den
+   vollen Beitragsjahren im Verhältnis zu jenen des Jahrgangs (Art. 38 Abs. 1 und 2). Erwerbstätige Kinder sind bis
+   zum 31. Dezember des Jahres befreit, in dem sie 17 werden (Art. 3 Abs. 2 Bst. a); Nichterwerbstätige zahlen ab dem
+   1. Januar nach dem 20. Altersjahr (Art. 3 Abs. 1bis).
+2. **B «45 Jahre für die volle Rente bei gleichem Rentenalter».** Parameter `full_pension_contribution_years`
+   (Wert 44, Regler 44 bis 46). Wer nur 44 Jahre hat, bekommt 44/45 der Vollrente. Das Modell rechnet keine Beitragsjahre
+   je Person ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)). Es multipliziert die
+   Neurente mit $\varphi = \frac{N_0}{N}\,\frac{\min(n, N)}{\min(n, N_0)}$, mit der Zahl $N$ der Jahre für die volle
+   Rente (heute $N_0 = 44$) und der Höchstzahl $n$ der Jahre des Jahrgangs, die vom Referenzalter abhängt
+   (@eq-beitragsjahre im Kapitel «Leistungen»). Die laufenden Renten bleiben.
+3. **A «Beitragspflicht ein Jahr früher».** Parameter `contribution_years_earlier` (Wert 0, Regler 0 bis 1). Die
+   Altersgruppe unter dem ersten beitragspflichtigen Alter (17 statt 18 am 31. Dezember) zahlt ab dem Startjahr
+   Beiträge: Einkommen je Vollzeitstelle des Modells mal `young_income_ratio` (0,15, Annahme der KI), mal die
+   Vollzeitstellen dieses Alters nach der Erwerbsquote. Zugleich zählt ein Beitragsjahr mehr: Wer lückenlos zahlt, hat
+   45 statt 44 Jahre; der Rentenanspruch bleibt gleich. Das Jahr zählt für eine Neurente erst, wenn der Jahrgang es
+   gezahlt hat, also rund 50 Jahre nach dem Startjahr.
+4. **Zusammenspiel.** Beide Regler sind einzeln und gemeinsam einstellbar; der Basisfall bleibt bitgleich. B mit A
+   hebt die Kürzung auf, sobald die Jahrgänge das zusätzliche Jahr gezahlt haben. Setzt man das Rentenalter mit dem
+   bestehenden Regler auf 66, hat ein Jahrgang ohne Lücken 45 Jahre und B kürzt nichts: Das Modell zeigt dann dieselben
+   Zahlen wie das Rentenalter 66 allein.
+5. **Neutrale Benennung.** Beide Regler heissen, was sie ändern; wie jeder Hebel zeigen sie Wirkung und Grenzen, keine
+   Wertung.
+
+**Begründung:** Der Hebel kann zwei Dinge heissen. «45 statt 44» ist entweder ein längerer Zeitraum, in dem man zahlt (A),
+oder eine höhere Hürde für die volle Rente bei gleichem Zeitraum (B). A ändert den Anspruch von Lückenlosen nicht und
+bringt Beiträge der Jüngsten, die wenig verdienen; B senkt die Neurenten um bis zu 1/45 oder 2,2 Prozent. Das Modell
+rechnet das mittlere Rentenniveau der Neurenten je Jahr, nicht je Person. Darum greift B über die Höchstzahl der Jahre
+eines Jahrgangs an: Wer lückenlos zahlt, hat so viele Jahre, wie zwischen dem 1. Januar nach dem 20. Geburtstag und dem
+Referenzalter liegen. Mit Referenzalter 66 sind das 45 Jahre. Das Verhältnis $\varphi$ gibt die Wirkung auf diese Person;
+bei allen mit Lücken wirkt der Hebel in gleichem Mass, solange die Anteile der Rentenskalen fest bleiben
+([Entscheid C-3.3 (Verteilung der Altersrenten auf Rentenskalen)](C-3-hoehe-der-altersrenten.md#c-3-3)).
+
+Vereinfachungen und offene Punkte:
+
+- B wirkt ab dem Startjahr auf alle Neurenten (die laufenden bleiben), ohne Übergangsregel nach Jahrgang. Eine Reform
+  würde Jahrgänge nahe dem Rentenalter wohl schonen.
+- Mit Referenzalter 66 und B hätten Personen mit einer Lücke von einem Jahr gegenüber heute trotzdem 44/45; das Modell
+  sieht nur den Jahrgang ohne Lücken und zeigt dort keine Kürzung. Die Wirkung bei Rentenalter 66 ist daher eher zu klein.
+- A bildet die Beitragspflicht der Erwerbstätigen ab. Die Beiträge Nichterwerbstätiger ab 19 (Art. 3 Abs. 1bis) sind
+  nicht im Modell, ebenso wenig die Jugendjahre, die Lücken füllen können (Art. 29bis Abs. 5 Bst. b AHVG; das Nähere
+  steht in der Verordnung und ist hier nicht geprüft).
+- `young_income_ratio` ist eine Schätzung (Lehrlingslöhne), die an der Lohnstrukturerhebung zu prüfen ist.
+- Eine Rentenzeit länger oder kürzer ändert die Beitragsjahre nicht; Beitragsjahre mit Erziehungs- und Betreuungsgutschriften
+  (Art. 29ter Abs. 2 Bst. c) zählen wie bisher.
+
+**Quellen:**
+
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 3 Abs. 1bis und Abs. 2 Bst. a, S. 4; Art. 29bis Abs. 2 und 5, S. 19;
+  Art. 29ter Abs. 1 und 2, S. 20; Art. 38 Abs. 1 und 2, S. 30.
+
+**Verworfene Alternativen:**
+
+- Ein Regler «45 Jahre» ohne zwei Varianten: unterschlüge, dass der Hebel Beiträge (A) und Renten (B) betrifft.
+- Beitragsjahre je Person rechnen: verlangte Daten zur Verteilung der Beitragslücken, die es nicht in dieser Form gibt
+  ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)).
+- Die Kürzung auch auf die laufenden Renten: Das Gesetz kürzt keine laufenden Renten.
+
+**Wirkung:** Szenario «BFS Referenz», Start 2030, Wirkung sofort ab dem Startjahr (Lauf über
+`web_export.calculate("base", …)`, Test `tests/test_contribution_years.py`). Fonds leer im Jahr; Fonds in Prozent einer
+Jahresausgabe 2040 und 2070:
+
+| Lauf | Fonds leer im Jahr | Fonds 2040 | Fonds 2070 |
+|---|---|---|---|
+| Basisfall | 2049 | 35,8 | −86,4 |
+| A: Beitragspflicht ein Jahr früher | 2050 | 37,0 | −81,7 |
+| B: 45 Jahre für die volle Rente | 2057 | 41,6 | −30,8 |
+| A und B | 2058 | 42,8 | −26,0 |
+| Referenzalter 66 mit oder ohne B | nie | 96,7 | 158,6 |
+
+**Im Modell:** Parameter `full_pension_contribution_years`, `contribution_years_earlier` (Gesetz, Startjahr und
+Übergang nach [Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)) und
+`young_income_ratio` (Annahme, `set_by: KI (Claude)`). Code: `src/ahv_model/benefits/contribution_years.py`
+(`new_pension_factor`), angewendet in `pension_levels`; `earlier_start_income` in `src/ahv_model/labour/income.py`.
+
+**Regler:** ja, beide Gesetzesregler und `young_income_ratio` (Gruppe «Gesetz» auf der Seite «Selbst rechnen»).
+
+**Geprüft:** `tests/test_contribution_years.py`.
+
+**Festgelegt von:** der KI (Claude).
+

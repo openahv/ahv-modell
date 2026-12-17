@@ -217,3 +217,64 @@ def contributions(
         :math:`C(t)` in the unit of ``income``, ``[year]``.
     """
     return calibration * contribution_rate * income.sum(axis=1)
+
+
+def earlier_start_income(
+    income: np.ndarray,
+    volume: np.ndarray,
+    population: np.ndarray,
+    participation_fte: np.ndarray,
+    first_age: int,
+    first_contributing_age: np.ndarray,
+    earlier: np.ndarray,
+    income_ratio: float,
+) -> np.ndarray:
+    r"""Income of the age group that owes contributions a year earlier (decision C-3.9).
+
+    A reform that moves the start of the contribution duty by :math:`e(t)` years (0 to 1; a part
+    is a phase-in) makes the age group one year below the first contributing age :math:`a^B(t)`
+    liable. Its income is not in the measured income of the base year (Entscheid B-2.3), so the
+    model adds it:
+
+    .. math::
+
+        \Delta L_s(t) = e(t)\, \rho\, \frac{L_s(t)}{V_s(t)}\,
+        P_s(a^B(t) - 1, t)\, \frac{\tilde\varepsilon^{\text{VZÄ}}_s(a^B(t) - 1, t)}{100}
+
+    with the income :math:`L_s/V_s` per FTE of the model and the income ratio :math:`\rho` of
+    this age group to the mean.
+
+    Parameters
+    ----------
+    income : numpy.ndarray
+        :math:`L_s(t)`, ``[year, sex]``.
+    volume : numpy.ndarray
+        :math:`V_s(t)`, FTE, ``[year, sex]``.
+    population : numpy.ndarray
+        Persons by ``[year, sex, age]``.
+    participation_fte : numpy.ndarray
+        Participation rates in FTE in percent, ``[year, sex, age]``, ages from ``first_age``.
+    first_age : int
+        First age of ``participation_fte``.
+    first_contributing_age : numpy.ndarray
+        :math:`a^B(t)`, ``[year]``.
+    earlier : numpy.ndarray
+        :math:`e(t)`, ``[year]``.
+    income_ratio : float
+        :math:`\rho`, income of the age group relative to the mean per FTE.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`\Delta L_s(t)` in the unit of ``income``, ``[year, sex]``; zero without a reform.
+    """
+    extra = np.zeros(income.shape)
+    if not np.any(earlier):
+        return extra
+    for year in np.flatnonzero(earlier):
+        age = int(first_contributing_age[year]) - 1
+        if age < first_age:
+            continue
+        fte = population[year, :, age] * participation_fte[year, :, age - first_age] / 100
+        extra[year] = earlier[year] * income_ratio * income[year] / volume[year] * fte
+    return extra
