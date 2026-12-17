@@ -99,16 +99,20 @@ def bandwidth_table(errors: pd.DataFrame) -> pd.DataFrame:
         ).sort_index()
         summary = summary[summary["start_years"] >= MIN_START_YEARS]
         summary["band"] = summary["largest"].cummax()
-        for horizon, row in summary.iterrows():
+        columns = [summary.index.to_numpy().tolist()] + [
+            summary[name].to_numpy().tolist()
+            for name in ("pairs", "start_years", "largest", "band")
+        ]
+        for horizon, pair_count, start_years, largest, band in zip(*columns, strict=True):
             rows.append(
                 {
                     "quantity": quantity,
                     "price_basis": basis,
                     "horizon": int(horizon),
-                    "pairs": int(row["pairs"]),
-                    "start_years": int(row["start_years"]),
-                    "largest": row["largest"],
-                    "band": row["band"],
+                    "pairs": int(pair_count),
+                    "start_years": int(start_years),
+                    "largest": float(largest),
+                    "band": float(band),
                 }
             )
     return pd.DataFrame(rows, columns=COLUMNS)
