@@ -13,6 +13,13 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Korrekturen nach der Rückmeldung eines Fachmanns (Auftrag 104).** Der eigene Weg einer Entwicklung beginnt beim
+  letzten gemessenen Wert (Geburtenziffer 2025: 1,28 statt 1,40) und lässt sich mit einem nahen Stützpunkt formen
+  (Entscheid Q-2.12); das Infofeld nennt zu «Fonds in % der Ausgaben» das Jahr und den Betrag, den 100 % bedeuten, und die
+  Grafik «AHV-Fonds in Mrd. Franken» heisst jetzt so; die Karte des Mischindexes zeigt Löhne und Preise gekoppelt; ein
+  geändertes Gewicht wirkt frühestens ab 2028 und lässt den Rentenindex nicht springen (Entscheid C-4.2). Zwei Ränder der
+  Webseite sind enger (Einwanderungen mindestens 77’500, Auswanderungen 2055 höchstens 170’000). Der Basisfall rechnet
+  bitgleich.
 - **Reformhebel «Beitragsjahre für eine volle Rente» (Entscheid C-3.9).** Zwei Regler mit Startjahr und Übergang: die Zahl der
   Beitragsjahre für eine volle Rente (44 oder mehr, kürzt die Neurenten) und der um Jahre frühere Beginn der
   Beitragspflicht (mehr Beiträge der Jüngsten). Neue Parameter `full_pension_contribution_years`,

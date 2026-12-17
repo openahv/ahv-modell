@@ -112,6 +112,22 @@ Variante bräuchte einen verketteten Index, also eine neue Formel. Darum gehört
 Satz: «Das Gewicht der Löhne im Rentenindex ist Gesetz; eine Änderung wäre eine Reform und wird mit den
 Reformmodulen gerechnet.»
 
+**Nachführung Auftrag 104 (Reformhebel Mischindex).** Ein Fachmann stellte «Löhne 25 %» ein und sah zwischen 2027
+und 2028 einen Sprung im Rentenindex (232,7 auf 220,4 Punkte statt 235,2): Der Regler wirkte schon auf den Stand der
+Verordnung 2027, und die beiden Teilstände sind verschieden weit von den Indexständen entfernt, auf die sich die
+Verordnung stützt. Im Basisfall gibt es keinen Knick (Anpassung alle zwei Jahre: die Minimalrente steigt 2027, 2029,
+2031 und bleibt in den Jahren dazwischen). Die Regel jetzt:
+
+1. Bis 2027 (letzte Verordnung) gilt das Gewicht des Gesetzes; eine Änderung wirkt frühestens ab 2028.
+2. Das Gewicht ist ein Reformhebel mit Startjahr und Übergang ([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)).
+3. Im Jahr, in dem sich das Gewicht ändert, setzt der Index vom Stand des Vorjahres fort, mit dem Wachstum der Formel
+   unter dem neuen Gewicht (ein Faktor, der die Formel von da an skaliert). Ein gleichbleibendes Gewicht, das Gesetz,
+   lässt den Faktor bei 1: Der Basisfall ist die Formel oben, Bit für Bit.
+4. Die Karte der Webseite zeigt Löhne und Preise gekoppelt; die Summe bleibt 100 %.
+
+Der Index folgt dem Gesetz (Mittel der Indexstände), solange das Gewicht gleich bleibt, und er springt bei einer Reform
+nicht. Die verworfene Alternative «verketteter Index im Basisfall» bleibt verworfen.
+
 **Quellen:**
 
 - `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 33ter Abs. 2 und 3, S. 26 (arithmetisches Mittel; Antrag auf Änderung
@@ -147,7 +163,10 @@ Spalte `pension_index`.
 steht er nicht. Die Teilstände sind Werte der Verordnung; ihre Regler (`pension_index_wage_component` 200 bis 300,
 `pension_index_price_component` 150 bis 300 Punkte) erlauben den Stand einer anderen Verordnung.
 
-**Geprüft:** `tests/test_benefits_formulas.py`
+**Geprüft:** `tests/test_rueckmeldung_104.py` (`test_the_pension_index_does_not_jump_when_the_weight_changes`,
+`test_a_change_acts_at_the_earliest_from_the_start_year`, `test_a_start_year_before_2028_acts_from_2028`,
+`test_the_base_case_is_the_formula_of_the_law`, `test_no_stop_over_the_whole_range_of_the_mixed_index`),
+`tests/test_benefits_formulas.py`
 (`test_pension_index_is_the_weighted_mean_of_lagged_wage_and_price_components`,
 `test_pension_index_in_the_year_of_the_ordinance_is_the_mean_of_its_components`,
 `test_pension_index_with_the_assumptions_of_the_bsv_for_2027_to_2029`); `tests/test_benefits_model.py`

@@ -449,6 +449,11 @@ class Parameter(BaseModel):
         Why an assumption has no alternative (no low and high value, no sensitivity range, no
         scenario file); the table «Alle Annahmen» shows the reason
         (Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»)).
+    measured : float or None
+        For a development with support points: the last measured value, in the base year. The
+        own path of a setting starts there, not at the official path (Entscheid Q-2.12). The
+        value and its source stand in ``validation/reference/bfs_annahmen_1981_2025.csv``; a
+        test compares the two.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -519,6 +524,14 @@ class Parameter(BaseModel):
         description="Warum es zu dieser Annahme keine Alternative gibt (keine Werte «tief» und "
         "«hoch», keine Bandbreite der Sensitivität, keine Szenariodatei). Die Tabelle «Alle "
         "Annahmen» zeigt den Grund (Entscheid L-2.1).",
+    )
+
+    measured: Number | None = Field(
+        default=None,
+        description="Nur für Entwicklungen mit Stützpunkten: der letzte gemessene Wert, im "
+        "Basisjahr. Der eigene Weg einer Einstellung beginnt dort, nicht beim amtlichen Pfad "
+        "(Entscheid Q-2.12). Wert und Quelle stehen in der Referenzdatei der Vergangenheit; ein "
+        "Test vergleicht beide.",
     )
 
     @field_validator("scenarios", mode="before")
@@ -2163,18 +2176,27 @@ def _apply_supports(
             **(later.support if later is not None and later.support is not None else {}),
         }
         # a support point on the value of the scenario is no deviation (as in a scenario file)
-        points = {
+        deviating = {
             year: level
             for year, level in given.items()
             if level != float(values[parameter.id][years == year][0])
         }
-        if not points:
+        if not deviating:
             continue
-        early = any(year <= parameter.horizon for year in points)
+        early = any(year <= parameter.horizon for year in deviating)
+        # with a deviation before the horizon, a point on the official value is a knot (the path
+        # comes back to the official one there)
+        points = {
+            year: level
+            for year, level in given.items()
+            if year in deviating or (early and year <= parameter.horizon)
+        }
         supports[parameter.id] = Supports(
             points=tuple(sorted((int(year), float(level)) for year, level in points.items())),
             official_until=None if early else parameter.horizon,
             end_range=(float(continuation.slider.min), float(continuation.slider.max)),
+            # only a setting of the official stretch changes it; the continuation alone leaves it
+            measured=parameter.measured if early else None,
         )
         references[parameter.id] = values[parameter.id].copy()
         values[parameter.id] = values[parameter.id] + deviation(

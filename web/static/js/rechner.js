@@ -28,7 +28,7 @@ import { readSettings, settingNumber, writeSettings } from "./einstellung.js";
 import { formatNumber, formatQuantity } from "./format.js";
 import { figure, toggle } from "./grafik.js";
 import { createCards } from "./karten.js";
-import { clear, el, formatParameter, laeufe, loadJson, numberButton, parameterSummary, stand, start, t, texts, valueAt } from "./kern.js";
+import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, parameterSummary, stand, start, t, texts, valueAt } from "./kern.js";
 import { Rechenkern } from "./rechenkern.js";
 import { currentRange, flag, initRange, onRange, rangeControl, rangeQuery } from "./zeitraum.js";
 
@@ -481,6 +481,7 @@ function buildFigure(host) {
           showsBack() ? backSeries(state.column) : null,
         ].filter(Boolean),
         marks: state.column === "fund_ratio" ? [{ value: 100, label: t("grafik.marke_jahresausgabe") }] : [],
+        addendum: state.column === "fund_ratio" ? (year) => hundertProzent(year, (state.result ?? laeufe.runs[state.scenario]).yearly) : null,
         zones: zones(von, bis),
         reading: readingText(bis),
         summary: t("abb.eigen.zusammenfassung", words()) + pastSummary([state.column]) + bsvSummary([state.column]),

@@ -1236,7 +1236,8 @@ def _is_number(value: object) -> bool:
 
 Setting = float | Mapping[str, Any]
 """One setting of the website: a number, ``{"support": level}`` for a development or
-``{"reform": {"value": …, "start": …, "per_year": …}}`` for a law."""
+``{"reform": {"value": …, "start": …, "per_year": …}}`` for a law. A development may add
+``"near": {"year": …, "level": …}``, a second support point before the horizon."""
 
 
 def slider_problems(
@@ -1275,9 +1276,13 @@ def _setting_problem(
         return {"code": "not_on_site"}
     development = is_development(parameter, parameter_set)
     if isinstance(setting, Mapping):
-        if set(setting) == {"support"}:
+        if set(setting) in ({"support"}, {"support", "near"}):
             if not development:
                 return {"code": "no_support"}
+            if "near" in setting:
+                problem = _near_problem(parameter_set, parameter, setting["near"])
+                if problem is not None:
+                    return problem
             value = setting["support"]
         elif set(setting) == {"reform"} and isinstance(setting["reform"], Mapping):
             reform = setting["reform"]
@@ -1298,6 +1303,30 @@ def _setting_problem(
     low, high = slider.site_range
     if not low <= value <= high:
         return {"code": "outside_range", "value": float(value), "min": low, "max": high}
+    return None
+
+
+def _near_problem(
+    parameter_set: ParameterSet, parameter: Parameter, near: object
+) -> dict[str, Any] | None:
+    """The problem of the near support point of a development, or ``None``.
+
+    The near point sets the level of the own path in a year between the base year and the horizon
+    of the official path (Entscheid Q-2.12); the continuation after the horizon has none.
+    """
+    if not isinstance(near, Mapping) or set(near) != {"year", "level"}:
+        return {"code": "bad_request"}
+    first, last = parameter_set.years.start + 1, (parameter.horizon or 0) - 1
+    year, level = near["year"], near["level"]
+    if parameter.continues is not None or parameter.slider is None:
+        return {"code": "no_near"}
+    if not (_is_number(year) and float(year).is_integer() and first <= year <= last):
+        return {"code": "bad_near_year", "first": first, "last": last}
+    if not _is_number(level):
+        return {"code": "not_a_number"}
+    low, high = parameter.slider.site_range
+    if not low <= level <= high:
+        return {"code": "outside_range", "value": float(level), "min": low, "max": high}
     return None
 
 
@@ -1326,6 +1355,9 @@ def _override(parameter: Parameter, setting: Setting, year: int | None) -> Overr
     if isinstance(setting, Mapping) and "support" in setting:
         assert year is not None
         form: dict[str, Any] = {"support": {year: float(setting["support"])}}
+        if "near" in setting:
+            near = setting["near"]
+            form["support"][int(near["year"])] = float(near["level"])
         decision = SUPPORT_DECISION
     elif isinstance(setting, Mapping):
         reform = setting["reform"]
@@ -1347,6 +1379,17 @@ def _override(parameter: Parameter, setting: Setting, year: int | None) -> Overr
         sources=[SourceRef(id=source_id(decision), at=decision)],
         rationale=text("settings_rationale"),
     )
+
+
+def _as_reform(parameter_set: ParameterSet, parameter_id: str, setting: Setting) -> Setting:
+    """A plain number on a law is a reform from the first projection year.
+
+    The base year keeps the law, so a reform that acts from the start year on is the same for a
+    number and for a reform with that start (Entscheid Q-2.13).
+    """
+    if isinstance(setting, Mapping) or not is_law(parameter_set[parameter_id], parameter_set):
+        return setting
+    return {"reform": {"value": setting, "start": parameter_set.years.start + 1}}
 
 
 def slider_scenario(
@@ -1378,7 +1421,7 @@ def slider_scenario(
     overrides = {
         parameter_id: _override(
             parameter_set[parameter_id],
-            setting,
+            _as_reform(parameter_set, parameter_id, setting),
             support_year(parameter_set[parameter_id], parameter_set),
         )
         for parameter_id, setting in values.items()

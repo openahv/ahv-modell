@@ -508,8 +508,8 @@ Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist 
    Reform mit Startjahr und Übergang
    ([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)).
 6. Gibt ein Rand auf der Webseite kein mögliches Ergebnis, ist der Bereich dort enger, mit Begründung im Feld
-   `slider.site` des Parameters. Heute: Einwanderungen mindestens 75’000 pro Jahr (Stützpunkte 2055 und 2130),
-   Auswanderungen höchstens 175’000 (2055) und 225’000 (2130), Lebenserwartung 2055 mindestens 80,80 Jahre (Männer)
+   `slider.site` des Parameters. Heute: Einwanderungen mindestens 77’500 pro Jahr (naher Stützpunkt, Stützpunkte 2055 und 2130),
+   Auswanderungen höchstens 170’000 (2055) und 225’000 (2130), Lebenserwartung 2055 mindestens 80,80 Jahre (Männer)
    und 84,95 Jahre (Frauen), die Untergrenze nach
    [Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-5).
 7. Regler, die nur Fachleute brauchen und die ein Stützpunkt ersetzt, bietet die Webseite nicht an
@@ -684,14 +684,15 @@ Einwanderung 0 und Auswanderung 250’000). Das Verhalten der Webseite bei einem
 Wanderung, ohne dass der Pfad springt oder knickt?
 
 **Entscheid:** Der Regler einer Entwicklung setzt einen Stützpunkt: den Wert am amtlichen Horizont (2055 beim BFS,
-2040 beim BSV) oder im Jahr 2130. Die eigene Linie ist der amtliche Pfad plus eine Abweichung, die gleitend von 0 im
-Basisjahr zu den Stützpunkten geht.
+2040 beim BSV) oder im Jahr 2130. Die eigene Linie ist der amtliche Pfad plus eine Abweichung, die gleitend vom letzten gemessenen Wert im
+Basisjahr zu den Stützpunkten geht (Nachführung Auftrag 104: vorher von 0, also vom amtlichen Pfad).
 
 1. Eine Entwicklung ist ein amtlicher Parameter mit Horizont, den eine Annahme danach fortsetzt, zusammen mit dieser
    Annahme. Der Regler des amtlichen Parameters setzt den Stützpunkt am Horizont, der Regler der Fortsetzung den
    Stützpunkt im letzten Jahr der Rechnung.
 2. Die Abweichung $D(t)$ geht durch $d_k = L_k - S(y_k)$, den Abstand des Stützpunkts $L_k$ zum Pfad $S$ im Jahr
-   $y_k$: im ersten Abschnitt ab dem Basisjahr mit $g_0(x) = 1 - (1 - x)^2$, in jedem späteren mit
+   $y_k$, und beginnt im Basisjahr bei $d_0 = M - S(y_0)$ mit dem letzten gemessenen Wert $M$ (Feld `measured` des
+   Parameters; ohne Messwert $d_0 = 0$): im ersten Abschnitt ab dem Basisjahr mit $g_0(x) = 1 - (1 - x)^2$, in jedem späteren mit
    $g_k(x) = 3x^2 - 2x^3$ (@eq-stuetzpunkte im Kapitel «Unsicherheit»). Jeder Abschnitt kommt flach an seinem
    Stützpunkt an: kein Sprung, kein Knick.
 3. Ohne zweiten Stützpunkt bleibt die Abweichung des ersten bis 2130, aber der Wert 2130 bleibt im Bereich des
@@ -704,6 +705,23 @@ Basisjahr zu den Stützpunkten geht.
    Einstellungen einer Person, keine Annahmen des Projekts, darum ohne `set_by`
    ([Entscheid Q-2.9 (Herkunft und Markierung der Annahmen)](Q-2-parameter.md#q-2-9)), und keine solche Datei liegt
    im Repo.
+6. **Messwert als Anfang (Auftrag 104).** Der eigene Weg beginnt beim letzten gemessenen Wert, nicht beim amtlichen
+   Pfad. Das BFS rechnet 2025 mit 1,40 Kindern je Frau; gemessen wurden 1,28 (BFS, Tabelle T 01.04.01.01). Wer den
+   Stützpunkt 2055 tiefer setzt, soll die Linie schon ab 2025 senken können und nicht von 1,40 aus gleiten. Die Regel
+   gilt für alle fünf Entwicklungen der Webseite (Lebenserwartung beider Geschlechter, Geburtenziffer, Ein- und
+   Auswanderung) einheitlich, auch wenn der Abstand bei der Lebenserwartung klein ist (2025: 82,70 gemessen, 82,75
+   amtlich, Männer). Sie wirkt nur, wenn die Einstellung den amtlichen Abschnitt ändert (ein Stützpunkt bis zum
+   Horizont); ein Stützpunkt allein nach dem Horizont lässt den amtlichen Pfad bis dahin unverändert (Punkt 3). Die
+   Werte stehen im Feld `measured` des amtlichen Parameters; Quelle und Fundstelle stehen in
+   `validation/reference/bfs_annahmen_1981_2025.csv` (Quellen `bfs_geburten_geburtenziffer`, `bfs_lebenserwartung`,
+   `bfs_wanderung_staatsangehoerigkeit` in `data/sources.yaml`, mit Prüfsumme), und ein Test vergleicht beide. Die Karte
+   der Webseite sagt es: «Amtlich (BFS Referenz) beginnt 2025 bei 1,40; gemessen wurden 1,28.»
+7. **Naher Stützpunkt (Auftrag 104).** Zusätzlich zum Stützpunkt am Horizont kann man einen zweiten Punkt vor dem
+   Horizont setzen, zum Beispiel 2030, um den Verlauf bis 2055 zu formen. In der Einstellung heisst er
+   `near: {year, level}` neben `support`; in der Szenariodatei ist es ein zweiter Eintrag in `support`. Das Jahr liegt
+   nach dem Basisjahr und vor dem Horizont, der Wert im Bereich des Reglers; die Fortsetzung hat keinen. Liegt der
+   Stützpunkt am Horizont auf dem amtlichen Wert, bleibt er ein Knoten, an dem die Linie zum amtlichen Pfad
+   zurückkehrt. Die Schnellwahl «BFS tief» bleibt.
 
 Gilt ab Version 1.1. Vorher setzte jeder Regler einer Entwicklung einen festen Wert ab 2026 (bis zum Horizont oder ab
 dem Jahr danach).
@@ -740,6 +758,10 @@ eingestellt hat; Entscheid Q-2.9 kennt dafür keinen der zwei Werte von `set_by`
 
 **Verworfene Alternativen:**
 
+- Der eigene Weg beginnt weiter beim amtlichen Pfad: Wer das Szenario «tief» des BFS nachstellt, sieht 2025 die
+  Messung (1,28), die eigene Linie aber bei 1,40.
+- Ein neuer Ist-Wert je Entwicklung ausserhalb von `base.yaml` (nur in der Referenzdatei): Die Rechnung im Browser
+  kennt die Referenzdatei nicht; der Wert gehört zum Parameter, ein Test hält beide gleich.
 - Fester Wert ab 2026 auf der Webseite: springt 2026 und am Horizont.
 - Lineare Rampe bis zum Stützpunkt: knickt am Stützpunkt, und bei der Lebenserwartung würde der Knick nach 2075 zum
   Trend.
@@ -771,7 +793,16 @@ Bereichen der Webseite nach Entscheid Q-2.10.
 `test_support_points_of_every_development_at_both_ends`, `test_the_first_segment_follows_the_variants_of_the_bfs`,
 `test_settings_of_the_website_as_a_scenario_file_give_the_same_numbers`,
 `test_settings_of_the_website_name_no_set_by`, `test_a_scenario_file_with_a_form_that_does_not_fit_is_refused`,
-`test_check_refuses_settings_of_the_website_in_the_repository`).
+`test_check_refuses_settings_of_the_website_in_the_repository`); für Messwert und nahen Stützpunkt
+`tests/test_rueckmeldung_104.py` (`test_the_own_path_starts_at_the_last_measured_value`,
+`test_measured_value_of_a_development_is_the_one_of_the_reference_file`,
+`test_a_near_support_point_shapes_the_path_up_to_the_horizon`,
+`test_a_bad_near_point_is_a_named_problem`, `test_no_stop_with_a_near_point_at_the_ends_of_the_range`).
+
+**Nachführung Auftrag 104 (Wirkung auf die Bereiche):** Der Messwert am Anfang und der nahe Stützpunkt verengen zwei Ränder
+der Webseite, weil dort die Bevölkerung einzelner Alter früher leer läuft: Einwanderungen mindestens 77’500 statt
+75’000, Auswanderungen (Stützpunkt 2055) höchstens 170’000 statt 175’000 (Entscheid Q-2.10, Punkt 6). Der Basisfall
+bleibt bitgleich.
 
 **Festgelegt von:** der KI (Claude).
 
@@ -793,7 +824,14 @@ Wert des Vorjahres um höchstens einen festen Schritt pro Jahr zum neuen Wert, o
 3. Eine Reform gibt es für Gesetze: amtliche Werte ohne Horizont, keine Entwicklung und kein Kalibrierungsfaktor. In
    einer Szenariodatei heisst die Form `reform: {value: …, start: …, per_year: …}`.
 4. Der feste Wert ab dem Jahr nach dem Basisjahr ist der Sonderfall «sofort ab 2026»; die Webseite sendet dafür den
-   einzelnen Wert wie vorher.
+   einzelnen Wert wie vorher. Das Modell liest eine einzelne Zahl auf einem Gesetz als Reform ab dem Jahr nach dem
+   Basisjahr (`_as_reform`): Das Basisjahr behält das Gesetz (Auftrag 104).
+5. **Mischindex (Auftrag 104).** Das Gewicht der Löhne `pension_index_wage_weight` ist ein Reformhebel mit Startjahr und
+   Übergang. Bis 2027 gelten die Beträge der Verordnung; eine Änderung wirkt darum frühestens ab 2028, auch bei einem
+   früheren Startjahr. Ändert sich das Gewicht, setzt der Index vom Stand des Vorjahres mit dem neuen Gewicht fort und
+   springt nicht ([Entscheid C-4.2 (Rentenindex)](C-4-rentenanpassung.md#c-4-2)). Die Karte zeigt beide Anteile
+   gekoppelt, «Löhne 25 % · Preise (LIK) 75 %»: Man tippt einen der beiden, der andere passt sich an, die Summe
+   bleibt 100 %.
 
 Gilt ab Version 1.1. Vorher setzte jeder Regler eines Gesetzes den Wert sofort ab 2026.
 
@@ -823,7 +861,7 @@ des geltenden Rechts erreicht ([Entscheid C-1.1 (Referenzalter je Jahrgang, einm
 **Wirkung:** keine auf die Kernzahlen des Basisfalls; die Wirkung einer Reform zeigt die Webseite.
 
 **Im Modell:** Feld `reform` einer Abweichung (`Override`, `Reform`) und die Prüfungen in `_form_problems`
-(`src/ahv_model/parameters.py`); `reform_path` in `src/ahv_model/developments.py`; `is_law` und `slider_problems` in
+(`src/ahv_model/parameters.py`); `reform_path` in `src/ahv_model/developments.py`; `is_law`, `_as_reform` und `slider_problems` in
 `src/ahv_model/web_export.py`; Gleichung @eq-reform-uebergang im Kapitel «Unsicherheit».
 
 **Regler:** ja; Startjahr und Übergang bei den Reglern der Gesetze auf der Webseite.

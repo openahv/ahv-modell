@@ -2120,6 +2120,7 @@ parameters:
     unit: Kinder je Frau
     kind: official
     horizon: 2055
+    measured: 1.28001612416797   # letzter gemessener Wert (2025), validation/reference/bfs_annahmen_1981_2025.csv
     path: {2025: 1.4, 2030: 1.4, 2031: 1.41, 2052: 1.41, 2053: 1.42, 2055: 1.42}
     scenarios:
       low: {2025: 1.28, 2026: 1.28, 2027: 1.27, 2030: 1.27, 2031: 1.26, 2044: 1.26, 2045: 1.25, 2046: 1.25,
@@ -2155,6 +2156,7 @@ parameters:
     unit: Jahre
     kind: official
     horizon: 2055
+    measured: 82.7   # letzter gemessener Wert (2025), validation/reference/bfs_annahmen_1981_2025.csv
     path: {2025: 82.75, 2026: 82.95, 2027: 83.11, 2028: 83.26, 2029: 83.39, 2030: 83.51, 2031: 83.62,
            2032: 83.73, 2033: 83.83, 2034: 83.94, 2035: 84.02, 2036: 84.12, 2037: 84.21, 2038: 84.29,
            2039: 84.38, 2040: 84.46, 2041: 84.54, 2042: 84.62, 2043: 84.7, 2044: 84.77, 2045: 84.84,
@@ -2202,6 +2204,7 @@ parameters:
     unit: Jahre
     kind: official
     horizon: 2055
+    measured: 86.3   # letzter gemessener Wert (2025), validation/reference/bfs_annahmen_1981_2025.csv
     path: {2025: 86.2, 2026: 86.35, 2027: 86.5, 2028: 86.62, 2029: 86.73, 2030: 86.84, 2031: 86.94, 2032: 87.02,
            2033: 87.12, 2034: 87.21, 2035: 87.28, 2036: 87.37, 2037: 87.44, 2038: 87.52, 2039: 87.59,
            2040: 87.66, 2041: 87.73, 2042: 87.8, 2043: 87.87, 2044: 87.94, 2045: 88.01, 2046: 88.06,
@@ -2327,6 +2330,7 @@ parameters:
     unit: Personen pro Jahr
     kind: official
     horizon: 2055
+    measured: 204261   # letzter gemessener Wert (2025), validation/reference/bfs_annahmen_1981_2025.csv
     path: {2025: 180000.0, 2031: 180000.0, 2032: 177500.0, 2033: 175000.0, 2034: 172500.0, 2035: 170000.0,
            2036: 169000.0, 2037: 168000.0, 2038: 167000.0, 2039: 166000.0, 2040: 165000.0,
            2055: 165000.0}
@@ -2341,11 +2345,12 @@ parameters:
       max: 300000.0
       step: 2500.0
       site:
-        min: 75000.0
+        min: 77500.0
         reason: >-
-          Mit weniger als 75’000 Einwanderungen pro Jahr wandern bis 2130 in einzelnen Altern mehr Personen aus, als
-          dort leben, und der Lauf bricht ab (Entscheid A-1.5); das gilt für den Stützpunkt 2055 und für den
-          Stützpunkt 2130 zusammen. Darum beginnt der Bereich der Webseite bei 75’000 (Entscheid Q-2.10).
+          Mit weniger als 77’500 Einwanderungen pro Jahr wandern bis 2130 in einzelnen Altern mehr Personen aus, als
+          dort leben, und der Lauf bricht ab (Entscheid A-1.5); das gilt für den nahen Stützpunkt, den Stützpunkt 2055
+          und den Stützpunkt 2130 zusammen. Darum beginnt der Bereich der Webseite bei 77’500 (Entscheid Q-2.10).
+          Ohne nahen Stützpunkt wären es 75’000 gewesen.
     sources:
       - id: bfs_szenarien_2025_altersklassen
         at: "Würfel px-x-0104000000_101: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Altersklasse «Altersklasse - Total», Beobachtungseinheit «Einwanderungen», Jahre 2025 bis 2055"
@@ -2370,6 +2375,7 @@ parameters:
     unit: Personen pro Jahr
     kind: official
     horizon: 2055
+    measured: 133829   # letzter gemessener Wert (2025), validation/reference/bfs_annahmen_1981_2025.csv
     value: 120000.0
     scenarios: {low: 100000.0, high: 140000.0}
     slider:
@@ -2377,11 +2383,12 @@ parameters:
       max: 250000.0
       step: 2500.0
       site:
-        max: 175000.0
+        max: 170000.0
         reason: >-
           Mit mehr Auswanderungen leert sich die Bevölkerung einzelner Alter vor 2130, und der Lauf bricht ab
           (Entscheid A-1.5), am frühesten im Szenario «tief» zusammen mit dem Stützpunkt 2130. Darum endet der
-          Bereich der Webseite hier (Entscheid Q-2.10).
+          Bereich der Webseite hier (Entscheid Q-2.10). Seit der eigene Weg beim letzten gemessenen Wert
+          beginnt (133 829 im Jahr 2025, Entscheid Q-2.12), sind es 170 000 statt 175 000.
     sources:
       - id: bfs_szenarien_2025_altersklassen
         at: "Würfel px-x-0104000000_101: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Altersklasse «Altersklasse - Total», Beobachtungseinheit «Auswanderungen», Jahre 2025 bis 2055 (jedes Jahr 120 000)"
@@ -2636,11 +2643,12 @@ parameters:
       max: 300000.0
       step: 2500.0
       site:
-        min: 75000.0
+        min: 77500.0
         reason: >-
-          Mit weniger als 75’000 Einwanderungen pro Jahr wandern bis 2130 in einzelnen Altern mehr Personen aus, als
-          dort leben, und der Lauf bricht ab (Entscheid A-1.5); das gilt für den Stützpunkt 2055 und für den
-          Stützpunkt 2130 zusammen. Darum beginnt der Bereich der Webseite bei 75’000 (Entscheid Q-2.10).
+          Mit weniger als 77’500 Einwanderungen pro Jahr wandern bis 2130 in einzelnen Altern mehr Personen aus, als
+          dort leben, und der Lauf bricht ab (Entscheid A-1.5); das gilt für den nahen Stützpunkt, den Stützpunkt 2055
+          und den Stützpunkt 2130 zusammen. Darum beginnt der Bereich der Webseite bei 77’500 (Entscheid Q-2.10).
+          Ohne nahen Stützpunkt wären es 75’000 gewesen.
     sources:
       - {id: entscheid_a_3_1, at: "Entscheid A-3.1", for: [base, low, high]}
     rationale: >-
