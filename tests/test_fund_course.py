@@ -4,6 +4,10 @@ The method report (chapter «Unklarheiten und Streitpunkte»), the decision D-2.
 website name these numbers; this test keeps them from drifting away from the model.
 """
 
+from collections.abc import Mapping
+from typing import Any
+
+import pandas as pd
 import pytest
 
 from ahv_model import web_export
@@ -14,7 +18,7 @@ SPREAD = "fund_real_return_spread_when_negative"
 WEIGHT = "pension_index_wage_weight"
 
 
-def fund_ratio(values: dict[str, object]) -> object:
+def fund_ratio(values: Mapping[str, Any]) -> pd.Series:
     data = web_export.inputs()
     scenario = web_export.slider_scenario(data.parameter_set, "base", values)
     resolved = resolve(data.parameter_set, scenario or "base", data.tables)
