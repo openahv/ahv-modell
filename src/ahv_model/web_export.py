@@ -45,6 +45,7 @@ import pandas as pd
 from ruamel.yaml import YAML
 
 from ahv_model import paths
+from ahv_model.bandwidth import BAND_FILE, BAND_QUANTITIES, band_for_site, read_band
 from ahv_model.decisions import (
     PARTS,
     anchor,
@@ -84,7 +85,6 @@ from ahv_model.reference import load_reference
 from ahv_model.sources import Source, SourceKind, SourceRegistry, load_sources
 from ahv_model.tables import load_tables
 from ahv_model.texts import text
-from ahv_model.bandwidth import BAND_FILE, BAND_QUANTITIES, band_for_site, read_band
 from ahv_model.validation import BSV_CURRENT_PRICES, BSV_PRICE_BASIS, bsv_reference, bsv_table
 
 SCHEMA_VERSION = 1
@@ -1892,7 +1892,7 @@ def write_bsv_table(folder: Path, bsv: dict[str, Any]) -> Path:
 
 
 def write_bandwidth_table(folder: Path) -> Path:
-    """Copy the band of earlier forecasts (``bandbreite.csv``, decision V-5.1) next to the other data."""
+    """Copy the band of earlier forecasts (decision V-5.1) to ``bandbreite.csv``."""
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / "bandbreite.csv"
     target.write_text(BAND_FILE.read_text(encoding="utf-8"), encoding="utf-8", newline="\n")

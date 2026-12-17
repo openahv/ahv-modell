@@ -45,9 +45,12 @@ def test_the_band_ends_at_the_last_horizon_with_enough_start_years(errors: pd.Da
     assert table["horizon"].max() == last == 8
     assert (table["start_years"] >= MIN_START_YEARS).all()
     # no row beyond the data, and none is filled in
-    assert table.groupby(["quantity", "price_basis"])["horizon"].apply(list).map(
-        lambda horizons: horizons == list(range(1, last + 1))
-    ).all()
+    assert (
+        table.groupby(["quantity", "price_basis"])["horizon"]
+        .apply(list)
+        .map(lambda horizons: horizons == list(range(1, last + 1)))
+        .all()
+    )
 
 
 def test_the_export_carries_the_band_for_every_banded_quantity() -> None:

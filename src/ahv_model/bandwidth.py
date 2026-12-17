@@ -25,7 +25,7 @@ MIN_START_YEARS = 2
 year the band would be one single course of events."""
 
 # quantity of the website -> (quantity of test b, price basis of the errors, kind of the band)
-#   points          error in percentage points of the expenditure (fund in percent, pay-as-you-go share)
+#   points          error in percentage points of the expenditure (fund in percent, result share)
 #   of_expenditure  error as a share of the expenditure of the same year (fund, result in francs)
 #   of_value        error as a share of the value itself (expenditure, revenue)
 BAND_QUANTITIES: dict[str, tuple[str, str, str]] = {
