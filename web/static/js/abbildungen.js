@@ -415,7 +415,7 @@ function scenarioFigure(host, { id, number, column, marks, withPrices, units }) 
         yTitle: axisTitle(columnNow()),
         series: [past() ? observedSeries(columnNow()) : null, ...scenarioSeries(columnNow()), ...bsvLines(columnNow()), showsBack() ? backSeries(columnNow()) : null].filter(Boolean),
         marks: marks ?? [],
-        addendum: columnNow() === "fund_ratio" ? (year) => hundertProzent(year, laeufe.runs.base.yearly) : null,
+        addendum: columnNow() === "fund_ratio" ? (year) => hundertProzent(year, laeufe.runs.base.yearly, laeufe.runs.base.growth) : null,
         zones: zones(von, bis),
         reading: readingText(bis),
         summary: t(`abb.${id}.zusammenfassung`, words()) + pastSummary([columnNow()]) + bsvSummary([columnNow()]),

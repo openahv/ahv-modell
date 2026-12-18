@@ -337,6 +337,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [C-4.3](C-4-rentenanpassung.md#c-4-3) | Stand des Mischindexes seit der letzten Verordnung | Ab welchem Stand von Lohn- und Preisindex misst das Modell die Anpassungen nach der letzten Verordnung? | KI (Claude) |
 | [C-4.4](C-4-rentenanpassung.md#c-4-4) | Verzögerung des Rentenindexes | Welche Stände von Lohn- und Preisindex gelten für die Anpassung eines Jahres? | KI (Claude) |
 | [C-4.5](C-4-rentenanpassung.md#c-4-5) | Rundung der Minimalrente | Wie rundet das Modell die angepasste Minimalrente? | KI (Claude) |
+| [C-4.6](C-4-rentenanpassung.md#c-4-6) | Wachstum der Ausgaben und Wirkung des Mischindexes | Was enthalten die 100 Prozent des Fonds in Prozent der Ausgaben, und wie gross ist die Wirkung, wenn die Löhne im Mischindex weniger zählen? | KI (Claude) |
 
 ### C-5 [Rentensumme, 13. Altersrente und Rentenzuschlag](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md)
 
@@ -458,6 +459,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [L-3.2](L-3-sensitivitaet-und-unsicherheit.md#l-3-2) | Grösste Hebel | Welche Annahmen wirken am stärksten auf das langfristige Ergebnis, und wie wird das festgestellt? | KI (Claude) |
 | [L-3.3](L-3-sensitivitaet-und-unsicherheit.md#l-3-3) | Zerlegung des Umlageergebnisses | Woraus entsteht die Veränderung des Umlageergebnisses von 2040 bis 2130? | KI (Claude) |
 | [L-3.4](L-3-sensitivitaet-und-unsicherheit.md#l-3-4) | Unklarheiten und Streitpunkte | Wo stehen alle Annahmen, offenen Punkte, Streitpunkte und Grenzen des Modells an einer Stelle? | KI (Claude) |
+| [L-3.5](L-3-sensitivitaet-und-unsicherheit.md#l-3-5) | Wirkung je Einstellung und Zusammenwirken | Wie zeigt die Webseite, was jede Einstellung für sich bewirkt, wenn jemand mehrere Regler verstellt? | KI (Claude) |
 
 <a id="v-pruefung-an-der-vergangenheit"></a>
 

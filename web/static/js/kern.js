@@ -271,6 +271,7 @@ function woherQuantity(column, runId, year, annahmen, run, value) {
     el("p", { class: "klein" }, `${t(`groesse.${column}`)} · ${runLabel(runId, run)} · ${year}`),
     el("p", { class: "woher-wert" }, formatQuantity(value, quantity.unit, texts)),
     el("p", { class: "klein" }, t("woher.unrundet"), " ", el("code", {}, rawNumber(value)), ` (${t(`rohwert.${quantity.unit}`)})`),
+    ...(["fund_ratio", "expenditure", "expenditure_2025_prices"].includes(column) ? growthParts(run, year) : []),
     ...quantityParts(column, runId, run, annahmen, year),
   ];
 }
@@ -303,14 +304,62 @@ function woherLandmark(name, runId, annahmen, run) {
   ];
 }
 
+// Der Anfang der eigenen Linie einer Entwicklung (Entscheid Q-2.12, Punkt 6): das Basisjahr mit dem gemessenen Wert und dem
+// Wert des Szenarios, als Text. null, wo es keinen Messwert gibt oder beide gleich sind.
+export function startInfo(id, annahmen, scenario) {
+  const card = annahmen.cards?.[id];
+  const entry = annahmen.parameters[id];
+  if (!card?.past) return null;
+  const year = laeufe.model.base_year;
+  const place = card.past.years.indexOf(year);
+  if (place < 0) return null;
+  const official = valueAt(entry.values[scenario] ?? entry.values.base, year);
+  const measured = card.past.values[place];
+  if (official === measured) return null;
+  const format = (value) => formatNumber(value, Math.abs(value) < 10 ? 2 : Math.abs(value) < 1000 ? 1 : 0);
+  return { year, measured: format(measured), official: format(official), name: entry.label };
+}
+
 // Was 100 % beim Fonds in einem Jahr heisst: die Ausgaben desselben Jahres (kein fester Betrag). `yearly` ist ein Lauf des
 // Modells; für Jahre vor der Projektion gelten die amtlichen Ist-Werte. Gibt null, wenn das Jahr keine Ausgaben hat.
-export function hundertProzent(year, yearly) {
+// Mit `growth` (die Ursachen des Wachstums der Ausgaben seit dem Basisjahr, Entscheid C-4.6) sagt der Satz auch, woraus
+// das Wachstum besteht: die Rentenanpassung ist in den 100 % enthalten, nicht nur die Zahl der Rentner.
+export function hundertProzent(year, yearly, growth = null) {
   const seen = laeufe.observed;
   const place = seen.years.indexOf(year);
   const value = year < laeufe.model.base_year && place >= 0 ? seen.quantities.expenditure.values[place] : yearly?.expenditure?.[year - laeufe.model.base_year];
   if (value === null || value === undefined) return null;
-  return t("grafik.hundert_prozent", { jahr: year, wert: formatQuantity(value, laeufe.quantities.expenditure.unit, texts) });
+  const text = t("grafik.hundert_prozent", { jahr: year, wert: formatQuantity(value, laeufe.quantities.expenditure.unit, texts) });
+  const position = year - laeufe.model.base_year;
+  if (!growth || position <= 0 || !(growth.total[position] > 0)) return text;
+  const share = (...names) => `${formatNumber((names.reduce((sum, name) => sum + growth[name][position], 0) / growth.total[position]) * 100, 0)} %`;
+  return `${text}. ${t("grafik.hundert_zerlegt", { basis: laeufe.model.base_year, anteil_anpassung: share("prices", "beyond_prices"), anteil_lohn: share("beyond_prices"), anteil_zahl: share("pensioners"), anteil_dreizehn: share("thirteenth_pension"), anteil_rest: share("mean_pension", "other") })}`;
+}
+
+// Die Ursachen des Wachstums der Ausgaben in einem Jahr: Teile für «Woher?» (Entscheid C-4.6).
+const GROWTH_CAUSES = [
+  ["prices", "woher.wachstum_prices"],
+  ["beyond_prices", "woher.wachstum_beyond_prices"],
+  ["pensioners", "woher.wachstum_pensioners"],
+  ["mean_pension", "woher.wachstum_mean_pension"],
+  ["thirteenth_pension", "woher.wachstum_thirteenth_pension"],
+  ["other", "woher.wachstum_other"],
+];
+
+function growthParts(run, year) {
+  const growth = run?.growth;
+  const position = year - laeufe.model.base_year;
+  if (!growth || position <= 0) return [];
+  const unit = laeufe.quantities.expenditure.unit;
+  const money = (value) => formatQuantity(value, unit, texts, true);
+  const total = growth.total[position];
+  const shown = (name) => (total > 0 ? ` · ${t("woher.wachstum_anteil", { anteil: `${formatNumber((growth[name][position] / total) * 100, 0)} %` })}` : "");
+  return [
+    el("h3", {}, t("woher.wachstum_titel")),
+    el("p", {}, t("woher.wachstum_text", { basis: laeufe.model.base_year, jahr: year, summe: formatQuantity(run.yearly.expenditure[position], unit, texts), start: formatQuantity(run.yearly.expenditure[0], unit, texts), zuwachs: money(total) })),
+    el("ul", {}, GROWTH_CAUSES.map(([name, key]) => el("li", {}, `${t(key)}: `, el("strong", {}, money(growth[name][position])), shown(name)))),
+    el("p", {}, t("woher.wachstum_schluss"), " ", el("a", { href: `${root}methode/c-leistungen.html#sec-ausgabenwachstum` }, t("woher.wachstum_methode"))),
+  ];
 }
 
 // Ein amtlicher Ist-Wert der Jahre vor der Projektion: der Wert, seine Posten mit Quelle und
