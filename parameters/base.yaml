@@ -3207,7 +3207,7 @@ parameters:
     rationale: Gesetzliche Regel der Rentenberechnung; wirkt über die Höchstzahl der Beitragsjahre (Entscheid C-3.9).
 
   full_pension_contribution_years:
-    label: Beitragsjahre für eine volle Rente
+    label: Volle Rente erst mit so vielen Beitragsjahren
     description: >-
       Zahl der Beitragsjahre, die es für eine volle Altersrente braucht (Rentenskala). Heute 44: Wer vom 1. Januar
       nach dem 20. Geburtstag bis zum Referenzalter 65 jedes Jahr Beiträge zahlt, hat 44 Jahre. Bei 45 Jahren und
@@ -3229,7 +3229,7 @@ parameters:
       (Entscheid C-3.9).
 
   contribution_years_earlier:
-    label: Beginn der Beitragspflicht (Jahre früher)
+    label: Beitragspflicht beginnt so viele Jahre früher
     description: >-
       Um wie viele Jahre früher die Beitragspflicht beginnt. 1 heisst: ein Jahr früher als im geltenden Recht, die
       Erwerbstätigen zahlen ein Jahr früher Beiträge, und es zählt ein Beitragsjahr mehr. Wer lückenlos zahlt, hat

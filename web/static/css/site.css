@@ -755,3 +755,10 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .bedarf-details summary { cursor: pointer; padding-block: 0.4rem; font-size: 0.92rem; }
 .bedarf-feld { display: inline-flex; gap: 0.4rem; align-items: center; margin: 0.2rem 1rem 0.2rem 0; font-size: 0.92rem; }
 .bedarf-feld input { width: 5.5rem; min-height: 2.5rem; font: inherit; }
+
+/* Rechner auf dem Handy: Beispiel-Knöpfe in einer Zeile zum Schieben, kein Untertitel im Kopf (mehr Platz für Ergebnis und Grafik). */
+@media (max-width: 63.99rem) {
+  body[data-page="rechner"] .fragen-knoepfe { flex-wrap: nowrap; overflow-x: auto; gap: 0.4rem; margin: 0.3rem 0; padding-bottom: 0.2rem; }
+  body[data-page="rechner"] .fragen-knoepfe .knopf { min-height: 2.25rem; padding: 0.2rem 0.75rem; font-size: 0.85rem; white-space: nowrap; }
+  body[data-page="rechner"] .marke-zusatz { display: none; }
+}
