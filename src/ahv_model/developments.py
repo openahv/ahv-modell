@@ -24,8 +24,9 @@ default on with a support point up to the horizon, off with one after it (Entsch
 distance between the variants of the BFS; every later segment starts and ends flat,
 :math:`g_k(x) = 3x^2 - 2x^3`. Each segment arrives flat at its support point: the path has no jump
 and no kink. If only the continuation has a support point, the official path stays up to its
-horizon (:math:`d = 0` there). After the last support point the deviation stays, but the level in the last model year stays inside the range of the
-continuation: :math:`L_{\text{end}} = \min(\max(S(T) + d_{\text{last}}, L_{\min}), L_{\max})`.
+horizon (:math:`d = 0` there). After the last support point the deviation stays, but the level in
+the last model year stays inside the range of the continuation:
+:math:`L_{\text{end}} = \min(\max(S(T) + d_{\text{last}}, L_{\min}), L_{\max})`.
 
 **Reform** (Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)). A law changes at a date,
 sometimes with a transition, as the reference age of the women in AHV 21 by three months per
