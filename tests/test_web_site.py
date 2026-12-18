@@ -654,6 +654,7 @@ LANDMARKS = [
     "fund_negative_first",
     "fund_negative_last",
     "pay_as_you_go_negative_first",
+    "solidarity_fund_empty_first",
 ]
 STATUS_STEPS = ["laufzeit", "pakete", "modell", "prueft", "selbsttest"]
 KINDS = ["official", "assumption", "calibration"]

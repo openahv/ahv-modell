@@ -46,3 +46,10 @@ def test_a_wage_weight_of_a_quarter_from_2030_lifts_the_fund_in_2070() -> None:
     values = {WEIGHT: {"reform": {"value": 0.25, "start": 2030}}}
     assert fund_ratio({}).loc[2070] == pytest.approx(-86.4, abs=0.5)
     assert fund_ratio(values).loc[2070] == pytest.approx(36.1, abs=0.5)
+
+
+def test_the_solidarity_fund_names_the_year_it_stops_paying_the_el() -> None:
+    """The tile «Fonds für die EL leer im Jahr» (2102 at 2 percent, as in docs/hebel-empfindlichkeit.md)."""
+    assert web_export.calculate("base", {})["landmarks"]["solidarity_fund_empty_first"] is None
+    result = web_export.calculate("base", {"solidarity_fund_amount": 5000})
+    assert result["landmarks"]["solidarity_fund_empty_first"] == 2102

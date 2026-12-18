@@ -194,6 +194,13 @@ function landmarkTile(name) {
   return tile(t(`kachel.${name}`), own, official);
 }
 
+function fundEmptyTile() {
+  const year = state.result.landmarks.solidarity_fund_empty_first;
+  const text = year === null ? t("zahl.nie", { jahr: laeufe.model.last_year }) : String(year);
+  const name = "solidarity_fund_empty_first";
+  return el("li", { class: "kachel gross" }, el("p", { class: "kachel-titel" }, t(`kachel.${name}`)), el("p", { class: "kachel-wert" }, numberButton(text, `m|${name}|eigen`, { run: state.result })));
+}
+
 function quantityPoints(column, year) {
   const point = pointAt(column, year, state.scenario);
   const own = state.result && !point.observed ? pointAt(column, year, "eigen", state.result) : null;
@@ -215,6 +222,8 @@ function renderTiles() {
   const first = laeufe.model.last_year_of_bsv_comparison;
   const end = currentRange().bis;
   clear(nodes.tiles).append(landmarkTile("fund_negative_first"), quantityTile("fund_ratio", first), quantityTile("fund_ratio", end === first ? SHORT_RANGE : end));
+  // Mit dem Solidaritätsfonds eine vierte Kachel: bis wann sein Vermögen die EL zahlt (es gibt keine Ausgangslage dazu).
+  if (state.result && "solidarity_fund_amount" in state.values && settingNumber(state.values.solidarity_fund_amount) > 0) nodes.tiles.append(fundEmptyTile());
 }
 
 // --- Ihre Einstellungen -------------------------------------------------------------------------------

@@ -175,6 +175,7 @@ const LANDMARK_QUANTITY = {
   fund_negative_first: "fund",
   fund_negative_last: "fund",
   pay_as_you_go_negative_first: "pay_as_you_go_result",
+  solidarity_fund_empty_first: "solidarity_fund_fund",
 };
 
 function runCommand(runId, run) {

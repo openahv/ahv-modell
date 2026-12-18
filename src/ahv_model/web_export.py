@@ -63,6 +63,7 @@ from ahv_model.finance_comparison import (
     short_note_after_bsv_comparison,
 )
 from ahv_model.model import run
+from ahv_model.numerics import ROUNDING_TOLERANCE
 from ahv_model.parameters import (
     BASE,
     OFFICIAL_SCENARIOS,
@@ -505,6 +506,14 @@ def _last(years: pd.Index) -> int | None:
     return int(years.max()) if len(years) else None
 
 
+def _fund_short_years(covered: pd.Series | None) -> pd.Index:
+    """Years from the first payout on in which the fund pays less than its usual share of the EL."""
+    if covered is None or not (covered > 0).any():
+        return pd.Index([])
+    paying = covered[covered.index >= covered.index[covered > 0][0]]
+    return paying.index[paying < paying.max() * (1.0 - ROUNDING_TOLERANCE)]
+
+
 def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
     """Years read off the yearly table that the website names in words.
 
@@ -513,18 +522,22 @@ def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
     * ``fund_negative_first``, ``fund_negative_last``, ``fund_negative_years``: first and last
       year with a negative fund and the number of such years.
     * ``pay_as_you_go_negative_first``: first year with a negative pay-as-you-go result.
+    * ``solidarity_fund_empty_first``: first year in which the solidarity fund pays a smaller
+      share of the EL to the AHV than before, because it is empty (``None`` without the lever).
 
     ``None`` if no year of the run meets the condition.
     """
     below = yearly.index[yearly["fund_ratio"] < ONE_YEAR_OF_EXPENDITURE]
     negative = yearly.index[yearly["fund"] < 0]
     deficit = yearly.index[yearly["pay_as_you_go_result"] < 0]
+    short = _fund_short_years(yearly.get("solidarity_fund_covered"))
     return {
         "fund_below_one_expenditure_first": _first(below),
         "fund_negative_first": _first(negative),
         "fund_negative_last": _last(negative),
         "fund_negative_years": len(negative),
         "pay_as_you_go_negative_first": _first(deficit),
+        "solidarity_fund_empty_first": _first(short),
     }
 
 
