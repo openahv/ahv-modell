@@ -127,6 +127,37 @@ $$ {#eq-trend-vergangenheit}
 Jede Einstellung der Webseite lässt sich als Szenariodatei speichern; `uv run ahv run --scenario <Datei>` rechnet
 dieselben Zahlen nach.
 
+## Wirkung je Einstellung {#sec-wirkung-je-einstellung}
+
+Wer mehrere Regler verstellt, sieht ein Ergebnis. Die Webseite zeigt zusätzlich, was jede Einstellung für sich bewirkt
+([Entscheid L-3.5 (Wirkung je Einstellung und Zusammenwirken)](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-5);
+Codestelle `src/ahv_model/effects.py`, Funktion `lever_effects`, und `src/ahv_model/web_export.py`, Funktion `effects`).
+Ein Hebel ist eine Karte der Webseite; Parameter, die zusammengehören (der Stützpunkt am Horizont, der von 2130 und der
+nahe Stützpunkt; der Betrag und das Startjahr eines Hebels), sind ein Hebel. Das Modell rechnet das Ausgangsszenario
+$R$, jeden Hebel $k$ allein ($S_k$, das Ausgangsszenario mit nur den Einstellungen dieses Hebels) und alle
+Einstellungen zusammen ($S$). Für eine Grösse $y$ im Jahr $t$ gilt:
+
+$$
+\Delta_k(t) = y_{S_k}(t) - y_R(t), \qquad
+\Delta(t) = y_S(t) - y_R(t), \qquad
+Z(t) = \Delta(t) - \sum_k \Delta_k(t)
+$$ {#eq-wirkung-zerlegung}
+
+Die Wirkungen der Hebel und das Zusammenwirken $Z$ ergeben die Gesamtwirkung ohne Rest. $Z$ ist, was sich die Hebel
+gegenseitig antun: Der Bund zahlt einen festen Anteil der Ausgaben, eine Ersparnis senkt darum auch seinen Beitrag; ein
+Fonds verzinst die Ersparnisse; ein Verhältnis wie der Fonds in Prozent einer Jahresausgabe ist nicht linear. Das Modell
+verteilt $Z$ nicht auf die Hebel, weil es dafür keine eindeutige Regel gibt: Die Aufteilung nach Shapley-Werten braucht
+$2^n$ Läufe, und die Wirkung eines Hebels «zuletzt» hängt von der Reihenfolge ab. $Z$ steht darum als eigene Zeile.
+
+Gezeigt werden die Jahre 2030, 2040, 2050, 2070 und 2100 für die Ausgaben, die Einnahmen ohne Kapitalertrag, das
+Jahresergebnis (Einnahmen minus Ausgaben), den Fonds und den Fonds in Prozent einer Jahresausgabe, in Milliarden Franken
+zu laufenden Preisen oder zu Preisen von 2025, der Fonds in Prozent in Prozentpunkten. Der Fonds sammelt die Wirkungen
+aller Jahre samt Zins; die Wirkung auf ihn ist darum viel grösser als die eines einzelnen Jahres. Im Prozentwert ist
+der Fonds ausserdem durch die Ausgaben des Jahres geteilt, die sich selbst ändern. Der Gewinn in Punkten
+$\Delta(F/E) = \Delta F / E_R + F_S\,(1 / E_S - 1 / E_R)$ zerfällt in den Teil, der vom Bestand kommt, und den, der von
+den Ausgaben kommt; beim Mischindex mit 25 Prozent Löhnen kommen 2040 rund neun Zehntel vom Bestand
+([`docs/hebelwirkung.md`](../hebelwirkung.md)).
+
 ## Annahmen nach dem amtlichen Horizont
 
 Nach dem Horizont des BSV (2040) und des BFS (2055) gelten eigene Annahmen, je ein Parameter der Art «Annahme» mit

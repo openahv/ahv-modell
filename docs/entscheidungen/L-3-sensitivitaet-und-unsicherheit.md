@@ -272,3 +272,84 @@ Alternativen oder den Grund, «Festgelegt von» hat nur die erlaubten Werte); `t
 `tests/test_pdf.py`, Test `test_the_real_chapter_uses_only_the_two_shortcodes_the_command_resolves`.
 
 **Festgelegt von:** der KI (Claude).
+
+<a id="l-3-5"></a>
+
+## L-3.5 Wirkung je Einstellung und Zusammenwirken
+
+**Frage:** Wie zeigt die Webseite, was jede Einstellung für sich bewirkt, wenn jemand mehrere Regler verstellt?
+
+**Entscheid:** Das Modell rechnet jede Einstellung (jede Karte) allein gegen das Ausgangsszenario und zeigt dazu das
+Zusammenwirken als Rest, in Milliarden Franken pro Jahr für 2030, 2040, 2050, 2070 und 2100.
+
+1. Ein Hebel ist eine Karte der Webseite. Parameter, die zusammengehören (Stützpunkt am Horizont, Stützpunkt 2130 und
+   naher Stützpunkt einer Entwicklung; Betrag und Startjahr eines Hebels), sind ein Hebel.
+2. Die Wirkung $\Delta_k$ eines Hebels ist der Unterschied zwischen dem Lauf mit nur seinen Einstellungen und dem
+   Ausgangsszenario; die Gesamtwirkung $\Delta$ ist der Unterschied des Laufs mit allen Einstellungen. Das Zusammenwirken
+   ist $Z = \Delta - \sum_k \Delta_k$ (@eq-wirkung-zerlegung im Kapitel «Unsicherheit»). Die Wirkungen und $Z$ ergeben
+   die Gesamtwirkung ohne Rest.
+3. Das Modell verteilt $Z$ nicht auf die Hebel; es steht als eigene Zeile.
+4. Gezeigt werden Ausgaben, Einnahmen ohne Kapitalertrag, Jahresergebnis, Fonds und Fonds in Prozent einer
+   Jahresausgabe (in Prozentpunkten), zu Preisen von 2025 oder zu laufenden Preisen. Jede Karte mit einer Einstellung
+   zeigt die Wirkung ihrer Einstellung allein.
+5. Rechnet das Modell einen Hebel allein nicht (die Werte passen nur zusammen), hat er keine Zahl, und das
+   Zusammenwirken entfällt mit Hinweis.
+
+**Begründung:** Eine Person mit drei oder fünf Einstellungen sieht eine Linie und kann nicht sagen, welcher Hebel sie
+bewegt. Ein Beispiel: Gewicht der Löhne 25 Prozent ab 2029, Bundesbeitrag 24,8 Prozent ab 2028 und eine Geburtenziffer
+von 1,2 zusammen heben den Fonds 2070 auf 262,8 Prozent (Basisfall: −86,4). Allein bringt der Mischindex +129,5 Punkte,
+der Bundesbeitrag +242 und die Geburtenziffer −31; das Zusammenwirken ist +9. Wer die Linie nur als Ganzes sieht,
+schreibt sie dem falschen Hebel zu.
+
+Es gibt zwei Gründe für ein Zusammenwirken. Erstens hängen Einnahmen an Ausgaben: Der Bund zahlt einen festen Anteil
+der Ausgaben der AHV (20,2 Prozent), eine Ersparnis senkt also auch seinen Beitrag; ein höherer Bundesanteil wirkt
+darum auf einem tieferen Ausgabenniveau anders. Zweitens ist der Fonds ein Bestand mit Zins (Ersparnisse tragen Zins)
+und der Prozentwert ein Verhältnis zweier Grössen, die sich beide ändern: Er ist nicht linear in den Einstellungen.
+Bei Beträgen eines Jahres ist $Z$ klein (der Mischindex und die Geburtenziffer 2070: unter 2 Prozent der Gesamtwirkung der
+Ausgaben), beim Fonds und seinem Prozentwert gross.
+
+Die Verteilung von $Z$ auf die Hebel hat keine eindeutige Lösung. Shapley-Werte teilen $Z$ gerecht auf, brauchen aber
+$2^n$ Läufe (mit acht Hebeln 256 Läufe zu je rund 0,4 Sekunden im Browser). Die Wirkung eines Hebels «zuletzt» (alle
+anderen sind schon gesetzt) hängt von der Reihenfolge ab. Die eigene Zeile ist ehrlich und rechnet mit $n + 2$ Läufen;
+jeder Lauf bleibt gemerkt, ein verschobener Regler kostet einen Lauf.
+
+*Der Fonds in Prozent.* Der Prozentwert ist der Bestand dividiert durch die Ausgaben desselben Jahres. Ein Hebel, der
+die Ausgaben um 1 Milliarde pro Jahr senkt, gibt dem Fonds nach zehn Jahren rund 10 Milliarden samt Zins; das sind bei
+Ausgaben von 85 Milliarden etwa 12 Prozentpunkte, nicht einer. Dass auch der Nenner sinkt, verstärkt das nur wenig:
+Beim Mischindex mit 25 Prozent Löhnen kommen 2040 von 10,1 Punkten +9,2 vom Bestand und +0,9 von den Ausgaben
+([Fonds in Prozent: Zähler und Nenner](../hebelwirkung.md#der-fonds-in-prozent-zähler-und-nenner)). Die Webseite sagt
+das beim Fonds in Prozent in Worten; die Tabelle zeigt neben ihm den Fonds in Milliarden Franken.
+
+**Quellen:** keine amtliche Quelle; es ist eine Darstellung der Läufe des Modells. Die Gegenprobe der Zahlen steht im
+[Entscheid C-4.6 (Wachstum der Ausgaben und Wirkung des Mischindexes)](C-4-rentenanpassung.md#c-4-6).
+
+**Verworfene Alternativen:**
+
+- Nur die Gesamtwirkung zeigen: Man sieht nicht, welcher Hebel sie bewegt.
+- Den Rest nach Shapley verteilen: $2^n$ Läufe, im Browser zu langsam.
+- Jeden Hebel «zuletzt» (auf allen anderen) rechnen: hängt von der Reihenfolge ab und gibt Zahlen, die nicht zur
+  Gesamtwirkung addieren.
+- Den Rest weglassen und die Wirkungen proportional hochrechnen: verbirgt, wo sich Hebel beeinflussen.
+- Die Wirkung mit der Faustregel (Änderung des Gewichts mal Reallohnwachstum) schätzen: unterschätzt (siehe C-4.6) und
+  gilt nur für den Mischindex.
+
+**Wirkung:** keine auf die Ergebnisse; die Webseite rechnet mehr Läufe, damit sie die Wirkung je Einstellung zeigt. Die
+Zahlen des Beispiels stammen aus dem Lauf der drei Einstellungen (`tests/test_hebelwirkung.py`,
+`test_the_effects_of_the_levers_and_the_rest_add_up_to_the_total`).
+
+**Im Modell:** Gleichung @eq-wirkung-zerlegung im Kapitel «Unsicherheit», Abschnitt «Wirkung je Einstellung»; Code:
+`src/ahv_model/effects.py`, Funktionen `lever_groups` und `lever_effects`; `src/ahv_model/web_export.py`, Funktionen
+`effects`, `effect_steps` und `effects_json`; Webseite: `web/static/js/wirkung.js`, `web/static/js/rechner.js`,
+`web/static/js/karten.js`.
+
+**Regler:** nein; es geht um die Darstellung.
+
+**Geprüft:** `tests/test_hebelwirkung.py` (`test_the_effects_of_the_levers_and_the_rest_add_up_to_the_total`,
+`test_the_total_is_the_run_with_all_settings_minus_the_reference`, `test_one_lever_has_no_rest`,
+`test_independent_levers_have_a_small_rest_and_dependent_ones_a_visible_one`, `test_levers_are_the_cards_of_the_website`,
+`test_a_lever_the_model_refuses_alone_gives_no_effect_and_no_rest`,
+`test_the_fund_ratio_gains_more_than_the_fund_alone_because_the_denominator_falls`,
+`test_the_saving_of_one_year_is_not_the_gain_of_the_fund`).
+
+**Festgelegt von:** der KI (Claude).
+

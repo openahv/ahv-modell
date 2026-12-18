@@ -20,6 +20,14 @@ Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin das heutige Gesetz ohn
 
 Das Modell rechnet es durch. Ein Beispiel: Referenzalter 66 statt 65, ab sofort. Die fertige Rechnung steht auf der [Startseite unter «Was wäre, wenn …?»](index.html#was-wäre-wenn-). Im [Rechner](rechner.html) stellen Sie das Alter selbst ein und sehen den Fonds sofort.
 
+## Was steckt in den 100 % beim Fonds?
+
+100 % sind alle Ausgaben des jeweiligen Jahres: die Zahl der Renten, die Anpassung der Renten an Preise und Löhne (der Mischindex), die 13. Altersrente und alles Übrige. Wächst die Rente mit den Löhnen, wächst darum auch das, was 100 % bedeutet. Im [Rechner](rechner.html) zeigt «Woher?» bei jedem Wert des Fonds in Prozent, woraus das Wachstum der Ausgaben besteht ([[d C-4.6]]).
+
+## Wie viel bringt ein anderes Gewicht der Löhne im Mischindex?
+
+Das hängt vom Jahr ab: Die Renten wachsen jedes Jahr etwas langsamer, und der Unterschied summiert sich. Im [Rechner](rechner.html) zeigt die Karte des Mischindexes ihre Wirkung allein in Milliarden Franken pro Jahr, und unter «Wirkung Ihrer Einstellungen» steht bei mehreren Einstellungen, was jede allein bewirkt und was das Zusammenwirken ausmacht ([[d L-3.5]]). Die Rechnung und der Vergleich mit Zahlen des Bundesrates und einer Expertise für das BSV stehen in [[d C-4.6]].
+
 ## Kann ich dem Modell trauen?
 
 Zum Teil, und das Modell sagt offen, wo nicht. **Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.** Geprüft ist es mit Tests, mit dem Abgleich zu BFS und BSV und mit einem Test an der Vergangenheit. Jede Zahl zeigt auf Klick ihre Quelle. [Was geprüft ist und was nicht](grenzen.html#pruefung)

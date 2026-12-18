@@ -696,7 +696,8 @@ den Stützpunkten geht.
    $g_k(x) = 3x^2 - 2x^3$ (@eq-stuetzpunkte im Kapitel «Unsicherheit»). Jeder Abschnitt kommt flach an seinem
    Stützpunkt an: kein Sprung, kein Knick.
 3. Ohne zweiten Stützpunkt bleibt die Abweichung des ersten bis 2130, aber der Wert 2130 bleibt im Bereich des
-   Reglers der Fortsetzung. Ohne ersten Stützpunkt gilt der amtliche Pfad bis zum Horizont unverändert.
+   Reglers der Fortsetzung. Ohne ersten Stützpunkt liegt der Stützpunkt am Horizont auf dem amtlichen Wert: Die Linie
+   beginnt beim Messwert (Punkt 6) und kehrt bis zum Horizont zum amtlichen Pfad zurück.
 4. In einer Szenariodatei heisst die Form `support: {Jahr: Wert}`. Ein einzelner Wert (`value`) gilt dort weiter fest
    ab dem Jahr nach dem Basisjahr ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)), und
    genaue Pfade (`path`) bleiben möglich.
@@ -710,9 +711,10 @@ den Stützpunkten geht.
    Stützpunkt 2055 tiefer setzt, soll die Linie schon ab 2025 senken können und nicht von 1,40 aus gleiten. Die Regel
    gilt für alle fünf Entwicklungen der Webseite (Lebenserwartung beider Geschlechter, Geburtenziffer, Ein- und
    Auswanderung) einheitlich, auch wenn der Abstand bei der Lebenserwartung klein ist (2025: 82,70 gemessen, 82,75
-   amtlich, Männer). Sie wirkt nur, wenn die Einstellung den amtlichen Abschnitt ändert (ein Stützpunkt bis zum
-   Horizont); ein Stützpunkt allein nach dem Horizont lässt den amtlichen Pfad bis dahin unverändert (Punkt 3). Die
-   Werte stehen im Feld `measured` des amtlichen Parameters; Quelle und Fundstelle stehen in
+   amtlich, Männer). Sie gilt, sobald eine eigene Einstellung der Entwicklung aktiv ist, auch wenn nur der Wert 2130
+   geändert ist: Dann beginnt die Linie beim Messwert und trifft am Horizont den amtlichen Pfad (Punkt 3). Ein Wert,
+   der dem des Szenarios gleicht, ist keine Einstellung und ändert nichts. Die Webseite sagt es unter dem Diagramm und
+   markiert den Anfang der Linie. Die Werte stehen im Feld `measured` des amtlichen Parameters; Quelle und Fundstelle stehen in
    `validation/reference/bfs_annahmen_1981_2025.csv` (Quellen `bfs_geburten_geburtenziffer`, `bfs_lebenserwartung`,
    `bfs_wanderung_staatsangehoerigkeit` in `data/sources.yaml`, mit Prüfsumme), und ein Test vergleicht beide. Die Karte
    der Webseite sagt es: «Amtlich (BFS Referenz) beginnt 2025 bei 1,40; gemessen wurden 1,28.»
@@ -724,7 +726,8 @@ den Stützpunkten geht.
    zurückkehrt. Die Schnellwahl «BFS tief» bleibt.
 
 Gilt ab Version 1.1. Vorher setzte jeder Regler einer Entwicklung einen festen Wert ab 2026 (bis zum Horizont oder ab
-dem Jahr danach).
+dem Jahr danach). Dass auch ein Wert allein für 2130 beim Messwert beginnt (Punkt 6), gilt ebenfalls ab Version 1.1;
+im Stand davor, der nicht veröffentlicht wurde, blieb der amtliche Pfad bis zum Horizont unverändert.
 
 **Begründung:** Das BFS baut seine Varianten so: Sie unterscheiden sich durch andere Werte im Zieljahr 2055, und der
 Weg dahin ist gleitend. Bei der Lebenserwartung nennt es für jede Hypothese den Wert 2025 und 2055 und beschreibt eine
@@ -760,6 +763,14 @@ eingestellt hat; Entscheid Q-2.9 kennt dafür keinen der zwei Werte von `set_by`
 
 - Der eigene Weg beginnt weiter beim amtlichen Pfad: Wer das Szenario «tief» des BFS nachstellt, sieht 2025 die
   Messung (1,28), die eigene Linie aber bei 1,40.
+- Der Messwert gilt nur, wenn die Einstellung den amtlichen Abschnitt ändert: Wer nur den Wert 2130 setzt, sähe die
+  Linie bei 1,40 beginnen, während sie bei einer Einstellung für 2055 bei 1,28 beginnt. Die Regel wäre für Laien
+  schwer zu erklären («warum beginnt die Linie hier anders?»), und die Messung des Basisjahres ist eine Tatsache, kein
+  Teil der Einstellung. Der Preis der einheitlichen Regel: Ein Wert allein für 2130 ändert auch die Jahre davor, weil
+  die Linie vom Messwert zum amtlichen Pfad zurückkehrt. Bei den Einwanderungen (2025 gemessen 204’261, das
+  Szenario rechnet mit 180’000) steigt der Fonds 2040 so um 13,7 Prozentpunkte, obwohl nur 2130 verstellt ist. Die Wirkung je Karte
+  ([Entscheid L-3.5 (Wirkung je Einstellung und Zusammenwirken)](L-3-sensitivitaet-und-unsicherheit.md#l-3-5)) und der
+  Satz unter dem Diagramm machen das sichtbar.
 - Ein neuer Ist-Wert je Entwicklung ausserhalb von `base.yaml` (nur in der Referenzdatei): Die Rechnung im Browser
   kennt die Referenzdatei nicht; der Wert gehört zum Parameter, ein Test hält beide gleich.
 - Fester Wert ab 2026 auf der Webseite: springt 2026 und am Horizont.
@@ -787,7 +798,7 @@ Bereichen der Webseite nach Entscheid Q-2.10.
 
 **Geprüft:** `tests/test_web_sliders.py` (`test_a_deviation_has_no_jump_and_no_kink`,
 `test_without_a_second_support_point_the_deviation_stays`, `test_the_support_point_2130_is_met`,
-`test_only_the_support_point_2130_leaves_the_path_up_to_2055`,
+`test_only_the_support_point_2130_starts_at_the_measured_value_and_meets_the_official_path`,
 `test_the_implied_value_2130_stays_inside_the_range_of_the_continuation`,
 `test_a_support_point_on_the_value_of_the_scenario_changes_nothing`,
 `test_support_points_of_every_development_at_both_ends`, `test_the_first_segment_follows_the_variants_of_the_bfs`,
@@ -795,6 +806,8 @@ Bereichen der Webseite nach Entscheid Q-2.10.
 `test_settings_of_the_website_name_no_set_by`, `test_a_scenario_file_with_a_form_that_does_not_fit_is_refused`,
 `test_check_refuses_settings_of_the_website_in_the_repository`); für Messwert und nahen Stützpunkt
 `tests/test_rueckmeldung_104.py` (`test_the_own_path_starts_at_the_last_measured_value`,
+`test_the_continuation_alone_starts_at_the_measured_value_and_meets_the_official_path`,
+`test_a_setting_that_equals_the_scenario_leaves_the_official_path_everywhere`,
 `test_measured_value_of_a_development_is_the_one_of_the_reference_file`,
 `test_a_near_support_point_shapes_the_path_up_to_the_horizon`,
 `test_a_bad_near_point_is_a_named_problem`, `test_no_stop_with_a_near_point_at_the_ends_of_the_range`).

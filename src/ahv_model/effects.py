@@ -1,7 +1,7 @@
 r"""What each setting does on its own, and the rest that comes from working together.
 
 Method report, chapter «Unsicherheit», section «Wirkung je Einstellung»
-(`@sec-wirkung-je-einstellung`, equation `@eq-wirkung-zerlegung`). Decision L-4.1 (Wirkung je
+(`@sec-wirkung-je-einstellung`, equation `@eq-wirkung-zerlegung`). Decision L-3.5 (Wirkung je
 Einstellung und Zusammenwirken).
 
 A person who sets several levers sees one result. This module says how much each lever
@@ -23,7 +23,7 @@ quantities).
 Without interaction :math:`Z = 0`. The split of an interaction among the levers is not unique,
 so the module shows it as a line of its own and does not distribute it (the alternatives, a split by
 Shapley values or the effect of a lever on top of all others, need many more runs or give another
-answer for each order; decision L-4.1).
+answer for each order; decision L-3.5).
 
 A lever is one card of the website: the parameters that belong together (the support point at the
 horizon and the one of 2130, the start year and the amount of a lever) are one lever.

@@ -35,7 +35,7 @@ import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from functools import cache, lru_cache
+from functools import cache
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -54,7 +54,7 @@ from ahv_model.decisions import (
     load_catalog,
     source_id,
 )
-from ahv_model.effects import EFFECT_COLUMNS, EFFECT_YEARS, Columns, lever_effects
+from ahv_model.effects import EFFECT_COLUMNS, EFFECT_YEARS, Columns, lever_effects, lever_groups
 from ahv_model.expenditure_growth import CAUSES, growth_causes
 from ahv_model.finance import indicators
 from ahv_model.finance_comparison import (
@@ -500,14 +500,22 @@ def series(yearly: pd.DataFrame) -> dict[str, list[float | None]]:
     return result
 
 
-def growth(yearly: pd.DataFrame) -> dict[str, list[float | None]]:
+GROWTH_DECIMALS = 3
+"""Decimals of the growth by cause in million francs (a thousand francs): the page shows billions
+and shares, and the files stay small."""
+
+
+def growth(yearly: pd.DataFrame) -> dict[str, list[float]]:
     """The growth of the expenditure since the base year by cause (decision C-4.6).
 
     ``total`` and one entry per cause of :data:`ahv_model.expenditure_growth.CAUSES`, million
     francs at current prices per model year; the causes add up to ``total``.
     """
     causes = growth_causes(yearly)
-    return {name: [_number(v) for v in causes[name]] for name in ("total", *CAUSES)}
+    return {
+        name: [round(float(v), GROWTH_DECIMALS) for v in causes[name]]
+        for name in ("total", *CAUSES)
+    }
 
 
 def _first(years: pd.Index) -> int | None:
@@ -999,12 +1007,12 @@ def run_entry(site_run: SiteRun) -> dict[str, Any]:
         "based_on": site_run.based_on,
         "file": site_run.file,
         "yearly": series(site_run.yearly),
-        "growth": growth(site_run.yearly),
         "landmarks": landmarks(site_run.yearly),
         "periods": periods(site_run.yearly),
         "cards": card_runs(site_run.yearly),
     }
     if site_run.scenario is None:  # the official scenarios; a scenario file sets more than a slider
+        entry["growth"] = growth(site_run.yearly)
         entry["financing_need"] = financing_need(site_run.id, {}, site_run.yearly)
     if site_run.scenario is not None:
         entry["label"] = site_run.scenario.label
@@ -1804,6 +1812,7 @@ def calculate(
     scenario = slider_scenario(data.parameter_set, based_on, values)
     resolved = resolve(data.parameter_set, scenario or based_on, data.tables)
     yearly = run(resolved).yearly
+    _remember(_key(based_on, values), yearly)
     return {
         "based_on": based_on,
         "values": dict(values),
@@ -1954,23 +1963,47 @@ def calculate_json(request: str) -> str:
     return to_json({"ok": True, "result": result})
 
 
-@lru_cache(maxsize=96)
-def _effect_columns(based_on: str, values_json: str) -> Columns:
-    """The columns of :data:`ahv_model.effects.EFFECT_COLUMNS` in the effect years of one run.
+EFFECT_CACHE_SIZE = 96
+"""How many runs (the columns of the effect years) the browser keeps: moving one slider changes
+one lever, so every other lever keeps its run."""
 
-    Cached for the browser: moving one slider changes one lever, so every other lever keeps its run.
-    """
-    data = inputs()
-    scenario = slider_scenario(data.parameter_set, based_on, json.loads(values_json))
-    yearly = run(resolve(data.parameter_set, scenario or based_on, data.tables)).yearly
+_effect_cache: dict[tuple[str, str], Columns] = {}
+
+
+def _key(based_on: str, values: Mapping[str, Setting]) -> tuple[str, str]:
+    return based_on, json.dumps(values, sort_keys=True)
+
+
+def _remember(key: tuple[str, str], yearly: pd.DataFrame) -> Columns:
+    """Take the effect columns of a run in the effect years and keep them in the cache."""
     positions = [int(np.flatnonzero(yearly.index.to_numpy() == year)[0]) for year in EFFECT_YEARS]
-    return {column: yearly[column].to_numpy(dtype=float)[positions] for column in EFFECT_COLUMNS}
+    columns = {column: yearly[column].to_numpy(dtype=float)[positions] for column in EFFECT_COLUMNS}
+    _effect_cache.pop(key, None)
+    _effect_cache[key] = columns
+    while len(_effect_cache) > EFFECT_CACHE_SIZE:
+        _effect_cache.pop(next(iter(_effect_cache)))
+    return columns
+
+
+def _effect_columns(based_on: str, values: Mapping[str, Setting]) -> Columns:
+    """The effect columns of one run: from the cache, or the model runs once.
+
+    :func:`calculate` fills the cache with the run the page asks for, so the run of all settings
+    costs nothing.
+    """
+    key = _key(based_on, values)
+    if key in _effect_cache:
+        return _effect_cache[key]
+    data = inputs()
+    scenario = slider_scenario(data.parameter_set, based_on, values)
+    yearly = run(resolve(data.parameter_set, scenario or based_on, data.tables)).yearly
+    return _remember(key, yearly)
 
 
 def effects(
     based_on: str, values: Mapping[str, Setting], groups: Mapping[str, list[str]] | None = None
 ) -> dict[str, Any]:
-    """What each setting does on its own and what the settings do together (decision L-4.1).
+    """What each setting does on its own and what the settings do together (decision L-3.5).
 
     Parameters
     ----------
@@ -1999,20 +2032,45 @@ def effects(
     if problems:
         raise SliderError(problems)
 
-    def run_columns(settings: Mapping[str, Setting]) -> Columns:
-        return _effect_columns(based_on, json.dumps(settings, sort_keys=True))
+    return lever_effects(lambda settings: _effect_columns(based_on, settings), values, groups)
 
-    return lever_effects(run_columns, values, groups)
+
+def effect_steps(
+    values: Mapping[str, Setting], groups: Mapping[str, list[str]] | None = None
+) -> list[dict[str, Setting]]:
+    """The runs :func:`effects` needs: the reference, all settings and every lever on its own.
+
+    The page asks for them one by one (:func:`effects_json` with a ``step``), so the browser stays
+    free between two runs, and then once for the result, which finds every run in the cache.
+    """
+    return [{}, dict(values), *lever_groups(values, groups).values()]
 
 
 def effects_json(request: str) -> str:
-    """:func:`effects` for the browser: ``{"based_on", "values", "groups"}`` in, JSON out."""
+    """:func:`effects` for the browser: ``{"based_on", "values", "groups"}`` in, JSON out.
+
+    With a ``"step"`` (a number from 0) only that run of :func:`effect_steps` is computed and kept
+    in the cache, and the answer is ``{"ok": true, "steps": <number of runs>}``; without it the
+    answer is ``{"ok": true, "effects": ...}``.
+    """
     try:
         content = json.loads(request)
         values, groups = content.get("values", {}), content.get("groups")
         if not isinstance(values, dict) or not (groups is None or isinstance(groups, dict)):
             raise SliderError([{"code": "bad_request"}])
-        result = effects(str(content.get("based_on", BASE)), values, groups)
+        based_on = str(content.get("based_on", BASE))
+        if "step" in content:
+            problems = slider_problems(inputs().parameter_set, based_on, values)
+            steps = effect_steps(values, groups)
+            if (
+                problems
+                or not isinstance(content["step"], int)
+                or not 0 <= content["step"] < len(steps)
+            ):
+                raise SliderError(problems or [{"code": "bad_request"}])
+            _effect_columns(based_on, steps[content["step"]])
+            return to_json({"ok": True, "steps": len(steps)})
+        result = effects(based_on, values, groups)
     except (json.JSONDecodeError, AttributeError):
         return to_json({"ok": False, "problems": [{"code": "bad_request"}]})
     except SliderError as error:

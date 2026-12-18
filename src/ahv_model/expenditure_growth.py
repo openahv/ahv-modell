@@ -1,7 +1,7 @@
 r"""Where the growth of the expenditure of the AHV comes from (decision C-4.6).
 
 Method report, chapter «Leistungen», section «Woraus das Ausgabenwachstum besteht»
-(`@sec-ausgabenwachstum`, equations `@eq-wachstum-zerlegung` and `@eq-logarithmisches-mittel`).
+(`@sec-ausgabenwachstum`, equations `@eq-wachstum-produkt` and `@eq-wachstum-zerlegung`).
 
 The expenditure of a year, :math:`E(t)`, is the whole outlay of the AHV, so «100 percent of the
 expenditure» (the guideline of Art. 107 para. 3 AHVG) contains everything that makes the outlay

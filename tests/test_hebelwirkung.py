@@ -1,4 +1,4 @@
-"""Auftrag 106: Wirkung der Hebel nachvollziehbar (Entscheide L-4.1 und C-4.6).
+"""Auftrag 106: Wirkung der Hebel nachvollziehbar (Entscheide L-3.5 und C-4.6).
 
 Punkt 1: der eigene Weg beginnt beim Messwert (Tests dazu in ``test_rueckmeldung_104.py`` und
 ``test_web_sliders.py``). Punkt 2: die Wirkung des Mischindexes reproduziert eine Handrechnung und
@@ -108,7 +108,7 @@ def test_the_saving_of_the_mixed_index_reproduces_the_hand_calculation() -> None
 
 
 def test_the_mixed_index_saves_about_a_billion_by_the_mid_thirties() -> None:
-    """Die Zahlen der Antwort an den Fachmann (Entscheid L-4.1): 2031 rund 0,3, 2035 rund 0,8 und
+    """Die Zahlen der Antwort an den Fachmann (Entscheid L-3.5): 2031 rund 0,3, 2035 rund 0,8 und
     2040 rund 1,7 Milliarden Franken pro Jahr, laufende Preise; ohne Wirkung bis 2030."""
     base, mixed = table({}), table(MIXED_INDEX)
     saving = (base["expenditure"] - mixed["expenditure"]) / 1000
@@ -157,7 +157,7 @@ def levers() -> dict[str, Any]:
 
 
 def test_the_effects_of_the_levers_and_the_rest_add_up_to_the_total() -> None:
-    """Zerlegung: Wirkung je Hebel allein plus Zusammenwirken ist die Gesamtwirkung (Entscheid L-4.1)."""
+    """Zerlegung: Wirkung je Hebel allein plus Zusammenwirken ist die Gesamtwirkung (Entscheid L-3.5)."""
     result = web_export.effects("base", levers())
     assert result["years"] == list(EFFECT_YEARS)
     assert [lever["id"] for lever in result["levers"]] == [WEIGHT, FEDERAL, TFR]
@@ -238,6 +238,37 @@ def test_a_lever_the_model_refuses_alone_gives_no_effect_and_no_rest() -> None:
     assert result["total"]["expenditure"] == [2.0] * len(EFFECT_YEARS)
 
 
+def test_the_browser_asks_step_by_step_and_then_gets_the_result_from_the_cache() -> None:
+    """Jeder Schritt rechnet einen Lauf (Ausgangsszenario, alle Einstellungen, je ein Hebel); die
+    Antwort ohne Schritt findet alle Läufe im Gedächtnis und rechnet nichts mehr."""
+    values = {**MIXED_INDEX, TFR: {"support": 1.2}}
+    groups = {TFR: [TFR]}
+    web_export._effect_cache.clear()
+    steps = web_export.effect_steps(values, groups)
+    assert steps[0] == {} and steps[1] == values and len(steps) == 4
+    for number in range(len(steps)):
+        request = {"based_on": "base", "values": values, "groups": groups, "step": number}
+        answer = json.loads(web_export.effects_json(json.dumps(request)))
+        assert answer == {"ok": True, "steps": 4}
+    assert len(web_export._effect_cache) == 4
+    again = json.loads(
+        web_export.effects_json(
+            json.dumps({"based_on": "base", "values": values, "groups": groups})
+        )
+    )
+    assert again["ok"] is True
+    assert len(web_export._effect_cache) == 4  # kein weiterer Lauf
+    outside = json.dumps({"based_on": "base", "values": values, "step": 9})
+    assert json.loads(web_export.effects_json(outside))["problems"] == [{"code": "bad_request"}]
+
+
+def test_the_run_of_the_page_fills_the_cache_for_the_total() -> None:
+    """``calculate`` merkt sich den Lauf aller Einstellungen: Der Schritt «alle» kostet nichts."""
+    web_export._effect_cache.clear()
+    web_export.calculate("base", MIXED_INDEX)
+    assert (("base", json.dumps(MIXED_INDEX, sort_keys=True))) in web_export._effect_cache
+
+
 def test_effects_for_the_browser_are_json_and_name_a_bad_request() -> None:
     answer = json.loads(
         web_export.effects_json(json.dumps({"based_on": "base", "values": MIXED_INDEX}))
@@ -259,8 +290,8 @@ def test_effects_for_the_browser_are_json_and_name_a_bad_request() -> None:
 def test_the_fund_ratio_gains_more_than_the_fund_alone_because_the_denominator_falls() -> None:
     """«Fonds in % einer Jahresausgabe» ist der Bestand dividiert durch die Ausgaben desselben
     Jahres. Der Mischindex erhöht den Bestand (Zähler, die Ersparnisse aller Jahre mit Zins) und
-    senkt die Ausgaben (Nenner). Von den 2040 gewonnenen Punkten kommen rund neun Zehntel vom Zähler
-    und rund ein Zehntel vom Nenner."""
+    senkt die Ausgaben (Nenner). Von den 2040 gewonnenen 10,1 Punkten kommen 9,2 vom Zähler und 0,9
+    vom Nenner."""
     base, mixed = table({}), table(MIXED_INDEX)
     year = 2040
     fund_before, fund_after = base["fund"].loc[year], mixed["fund"].loc[year]
@@ -269,9 +300,9 @@ def test_the_fund_ratio_gains_more_than_the_fund_alone_because_the_denominator_f
     denominator = fund_after * (1 / spend_after - 1 / spend_before) * 100
     total = mixed["fund_ratio"].loc[year] - base["fund_ratio"].loc[year]
     assert numerator + denominator == pytest.approx(total)
-    assert numerator == pytest.approx(9.0, abs=0.3)
-    assert denominator == pytest.approx(1.1, abs=0.2)
-    assert denominator / total == pytest.approx(0.11, abs=0.03)
+    assert numerator == pytest.approx(9.2, abs=0.1)
+    assert denominator == pytest.approx(0.9, abs=0.1)
+    assert denominator / total == pytest.approx(0.09, abs=0.02)
 
 
 def test_the_saving_of_one_year_is_not_the_gain_of_the_fund() -> None:

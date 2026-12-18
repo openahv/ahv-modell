@@ -30,13 +30,14 @@ import { formatNumber, formatQuantity } from "./format.js";
 import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { figure, toggle } from "./grafik.js";
 import { createCards } from "./karten.js";
-import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, parameterSummary, stand, start, t, texts, valueAt } from "./kern.js";
+import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, parameterSummary, root, stand, start, t, texts, valueAt } from "./kern.js";
 import { createNeedBox } from "./bedarf.js";
 import { Rechenkern } from "./rechenkern.js";
+import { CHOICES, effectTable, unitText } from "./wirkung.js";
 import { currentRange, firstYear, flag, initRange, lastYear, onRange, rangeControl, rangeQuery, setRange, SHORT_RANGE } from "./zeitraum.js";
 
 const SELF_TEST_LIMIT = 1e-9; // grösste erlaubte relative Abweichung von den veröffentlichten Zahlen
-const state = { scenario: "base", values: {}, column: "fund_ratio", result: null, needResult: null, ready: false };
+const state = { scenario: "base", values: {}, column: "fund_ratio", result: null, needResult: null, ready: false, effects: null, effectsFailed: false, effectChoice: "pay_as_you_go_result", effectReal: true, effectsOpen: null };
 // Die letzte Einstellung, mit der das Modell rechnen konnte, und ihr Ergebnis. Bricht ein Lauf ab, bleiben
 // diese Grafik und diese Werte stehen (Entscheid Q-2.11).
 let lastValid = { scenario: "base", values: {}, result: null, need: null };
@@ -47,6 +48,9 @@ let kern = null;
 let frame = null;
 let timer = null;
 let starting = false;
+let effectsTimer = null;
+let effectsToken = 0;
+let leverParent = {}; // Einstellung eines Hebels -> Parameter, dessen Karte der Hebel ist
 const nodes = {};
 
 const scenarioValue = (id) => {
@@ -99,6 +103,16 @@ function showCard(id) {
 function mergedInto(id) {
   const parent = Object.keys(annahmen.parameters).find((key) => annahmen.parameters[key].continued_by === id && annahmen.parameters[key].slider?.offered);
   return parent ?? id;
+}
+
+// Der Hebel einer Einstellung ist ihre Karte: die Fortsetzung gehört zur Karte der amtlichen Reihe, die Einstellungen eines
+// Hebels (Kapital pro Geburt, Solidaritätsfonds) zur Karte seines Betrags.
+const groupOf = (id) => leverParent[id] ?? mergedInto(id);
+
+function effectGroups() {
+  const groups = {};
+  for (const id of Object.keys(state.values)) (groups[groupOf(id)] ??= []).push(id);
+  return groups;
 }
 
 let cardApi = null;
@@ -351,6 +365,93 @@ function render() {
   for (const card of cards.values()) card.draw();
 }
 
+// --- Wirkung je Einstellung (Entscheid L-3.5) ----------------------------------------------------------------
+
+// Eine Einstellung hat sich geändert: Die Zahlen der Wirkung gelten nicht mehr und laufen nicht mehr ein.
+function invalidateEffects() {
+  effectsToken += 1;
+  clearTimeout(effectsTimer);
+  state.effects = null;
+  state.effectsFailed = false;
+  renderEffects();
+}
+
+// Nach dem Lauf der Einstellung: kurz warten, dann rechnet das Modell jeden Hebel allein (ein Lauf je Schritt, damit
+// der Rechner dazwischen frei bleibt) und liefert die Tabelle.
+function scheduleEffects() {
+  invalidateEffects();
+  if (!state.ready || !Object.keys(state.values).length) return;
+  const token = effectsToken;
+  effectsTimer = setTimeout(() => runEffects(token), 400);
+}
+
+async function runEffects(token) {
+  const request = { based_on: state.scenario, values: { ...state.values }, groups: effectGroups() };
+  let steps = 1;
+  for (let step = 0; step < steps; step += 1) {
+    const answer = await kern.wirkung({ ...request, step });
+    if (token !== effectsToken) return;
+    if (!answer.ok) return effectsDone(null);
+    steps = answer.steps;
+  }
+  const answer = await kern.wirkung(request);
+  if (token !== effectsToken) return;
+  effectsDone(answer.ok ? answer.effects : null);
+}
+
+function effectsDone(effects) {
+  state.effects = effects;
+  state.effectsFailed = effects === null;
+  renderEffects();
+  for (const card of cards.values()) card.draw();
+}
+
+function leverLabel(lever) {
+  return el("span", {}, lever.parameters.map((id) => chipText(id)).join("; "));
+}
+
+function renderEffects() {
+  const box = nodes.effects;
+  if (!box) return;
+  clear(box);
+  box.hidden = !Object.keys(state.values).length;
+  if (box.hidden) return;
+  const body = el("div", { class: "wirkung-inhalt" });
+  if (!state.effects) {
+    body.append(el("p", { class: "klein", role: "status" }, t(state.effectsFailed ? "wirkung.fehler" : "wirkung.gerechnet")));
+  } else {
+    const choice = el("select", { "aria-label": t("wirkung.groesse") }, CHOICES.map(([name, key]) => el("option", { value: name, selected: name === state.effectChoice }, t(key))));
+    const prices = el(
+      "select",
+      { "aria-label": t("wirkung.preise"), disabled: state.effectChoice === "fund_ratio" },
+      el("option", { value: "real", selected: state.effectReal }, t("wirkung.preise_real")),
+      el("option", { value: "nominal", selected: !state.effectReal }, t("wirkung.preise_nominal")),
+    );
+    choice.addEventListener("change", () => {
+      state.effectChoice = choice.value;
+      renderEffects();
+    });
+    prices.addEventListener("change", () => {
+      state.effectReal = prices.value === "real";
+      renderEffects();
+      for (const card of cards.values()) card.draw();
+    });
+    body.append(
+      el("p", { class: "klein" }, t("wirkung.einleitung", { szenario: t(`lauf.${state.scenario}`) })),
+      el("div", { class: "wirkung-wahl" }, choice, prices),
+      el("p", { class: "klein" }, t("wirkung.beschreibung", { einheit: unitText(state.effectChoice, state.effectReal) })),
+      el("div", { class: "wirkung-tabellenfeld" }, effectTable(state.effects, state.effectChoice, state.effectReal, leverLabel)),
+      state.effects.levers.length > 1 && !state.effects.together ? el("p", { class: "klein" }, t("wirkung.ohne_einzel")) : "",
+      el("p", { class: "klein" }, t("wirkung.methode_text"), " ", el("a", { href: `${root}methode/f-unsicherheit.html#sec-wirkung-je-einstellung` }, t("wirkung.methode_link"))),
+    );
+  }
+  const details = el("details", { class: "wirkung", open: state.effectsOpen ?? matchMedia("(min-width: 64rem)").matches }, el("summary", {}, t("wirkung.titel")), body);
+  details.addEventListener("toggle", () => {
+    state.effectsOpen = details.open;
+  });
+  box.append(details);
+}
+
 // --- Rechnen ----------------------------------------------------------------------------------
 
 function setStatus(kind, text) {
@@ -365,6 +466,7 @@ async function calculate() {
     state.needResult = null;
     lastValid = { scenario: state.scenario, values: {}, result: null, need: null };
     showProblem(null);
+    invalidateEffects();
     render();
     return;
   }
@@ -388,6 +490,7 @@ async function calculate() {
   }
   setStatus("bereit", t("rechner.status_bereit", { ms: formatNumber(answer.ms) }));
   render();
+  scheduleEffects();
 }
 
 // Setzt oder löscht die Einstellung eines Parameters: Anzeige sofort, Lauf des Modells kurz danach (unter 0,1 s).
@@ -395,6 +498,7 @@ function change(id, setting, redraw = false) {
   if (setting === null) delete state.values[id];
   else state.values[id] = setting;
   writeAddress();
+  invalidateEffects();
   renderSettings();
   showVersionNote();
   for (const [key, card] of cards) if (redraw || key === id || key === mergedInto(id)) card.draw(redraw);
@@ -406,6 +510,7 @@ function change(id, setting, redraw = false) {
 function resetAll() {
   state.values = {};
   writeAddress();
+  invalidateEffects();
   for (const card of cards.values()) card.draw(true);
   clearTimeout(timer);
   timer = setTimeout(calculate, 0);
@@ -533,7 +638,7 @@ function buildFigure(host) {
           showsBack() ? backSeries(state.column) : null,
         ].filter(Boolean),
         marks: state.column === "fund_ratio" ? [{ value: 100, label: t("grafik.marke_jahresausgabe") }] : [],
-        addendum: state.column === "fund_ratio" ? (year) => hundertProzent(year, (state.result ?? laeufe.runs[state.scenario]).yearly) : null,
+        addendum: state.column === "fund_ratio" ? (year) => hundertProzent(year, (state.result ?? laeufe.runs[state.scenario]).yearly, (state.result ?? laeufe.runs[state.scenario]).growth) : null,
         zones: zones(von, bis),
         reading: readingText(bis),
         summary: t("abb.eigen.zusammenfassung", words()) + pastSummary([state.column]) + bsvSummary([state.column]),
@@ -560,6 +665,7 @@ async function build() {
   const [loaded, regler] = await Promise.all([loadJson("annahmen"), loadJson("regler")]);
   annahmen = loaded;
   withoutEffect = new Set(regler.without_effect);
+  leverParent = Object.fromEntries(Object.entries(regler.settings ?? {}).flatMap(([lever, definition]) => definition.parameters.map((key) => [key, lever])));
   initRange();
   readAddress();
 
@@ -571,6 +677,10 @@ async function build() {
     scenarioValue,
     change: (id, setting) => change(id, setting),
     ready: () => state.ready,
+    effectOf: (id) => state.effects?.levers.find((lever) => lever.id === id) ?? null,
+    effects: () => state.effects,
+    effectsPending: () => !state.effects && !state.effectsFailed,
+    effectReal: () => state.effectReal,
     paceSupport: async (card, perYear) => {
       const answer = await kern.tempo(state.scenario, card, perYear);
       return answer.ok ? answer.support : null;
@@ -589,6 +699,7 @@ async function build() {
     timer = setTimeout(calculate, 0);
   });
   nodes.settings = el("div", { class: "einstellungen", "aria-live": "polite" });
+  nodes.effects = el("div", { class: "wirkung-feld", hidden: true });
   nodes.linkNote = el("p", { class: "klein", role: "status" });
   nodes.versionNote = el("p", { class: "klein hinweis-version", hidden: true });
   nodes.problem = el("div", {});
@@ -602,6 +713,7 @@ async function build() {
     (value) => {
       state.scenario = value;
       writeAddress();
+      invalidateEffects();
       render();
       clearTimeout(timer);
       timer = setTimeout(calculate, 120);
@@ -622,6 +734,7 @@ async function build() {
     nodes.tiles,
     nodes.need.node,
     nodes.settings,
+    nodes.effects,
     nodes.linkNote,
     nodes.versionNote,
     nodes.problem,
@@ -654,6 +767,7 @@ async function build() {
     nodes.showChangedSliders();
     for (const card of cards.values()) card.draw(true);
     writeAddress();
+    invalidateEffects();
     clearTimeout(timer);
     timer = setTimeout(calculate, 0);
     render();
