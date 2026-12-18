@@ -98,6 +98,15 @@ export function lineChart(container, getConfig) {
       series.spread?.forEach((half, place) => {
         if (half !== null && series.points[place] !== null) all.push(series.points[place] - half, series.points[place] + half);
       });
+      // Der Fächer der Monte-Carlo-Simulation (faecher.js): Flächen zwischen zwei Perzentilen, zählt für die Achse mit.
+      series.fanPoints = series.fan
+        ? series.fan.map((band) => ({
+            level: band.level,
+            lo: years.map((year) => valueOf({ values: band.lo, first: series.first }, year)),
+            hi: years.map((year) => valueOf({ values: band.hi, first: series.first }, year)),
+          }))
+        : null;
+      for (const band of series.fanPoints ?? []) all.push(...band.lo.filter((v) => v !== null), ...band.hi.filter((v) => v !== null));
     }
     for (const mark of config.marks ?? []) all.push(mark.value);
     let min = Math.min(0, ...all);
@@ -200,6 +209,20 @@ export function lineChart(container, getConfig) {
         lower.unshift(`${x(year)},${y(Math.min(...values))}`);
       });
       root.append(svg("polygon", { class: "g-spanne", points: [...upper, ...lower].join(" ") }));
+    }
+
+    // Fächer der Monte-Carlo-Simulation: die breiteste Fläche zuerst, die schmalste zuletzt (dunkelste)
+    for (const series of visible.filter((one) => one.fanPoints)) {
+      for (const band of series.fanPoints) {
+        const upper = [];
+        const lower = [];
+        years.forEach((year, place) => {
+          if (band.lo[place] === null || band.hi[place] === null) return;
+          upper.push(`${x(year)},${y(band.hi[place])}`);
+          lower.unshift(`${x(year)},${y(band.lo[place])}`);
+        });
+        if (upper.length > 1) root.append(svg("polygon", { class: `g-faecher f-${band.level} b-${series.fanCls ?? "referenz"}`, points: [...upper, ...lower].join(" ") }));
+      }
     }
 
     // Bandbreite früherer Prognosen: ein heller Schatten um die Linie, nur in Jahren mit Erfahrung
@@ -525,6 +548,9 @@ export function figure(host, spec) {
     }
     if (series.some((one) => one.half)) {
       legend.append(el("li", {}, el("span", { class: "legende-band", "aria-hidden": "true" }), t("grafik.band_legende")));
+    }
+    if (series.some((one) => one.fan)) {
+      legend.append(el("li", {}, el("span", { class: "legende-faecher", "aria-hidden": "true" }), t("faecher.legende")));
     }
     for (const mark of config.marks ?? []) legend.append(el("li", {}, markSwatch(), mark.label));
     const zones = config.zones ?? [];

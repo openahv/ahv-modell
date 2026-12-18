@@ -5,7 +5,8 @@ Parameter je Szenario), `src/ahv_model/docs_longterm.py` (Tabellen dieses Kapite
 `parameters/sensitivity.yaml`, zusätzliche Sätze in `parameters/scenarios/`. Die Entscheide stehen im Entscheidkatalog
 unter [L-1 Szenarien und Rechtsstand](../entscheidungen/L-1-szenarien-und-rechtsstand.md),
 [L-2 Alternative Parametersätze](../entscheidungen/L-2-alternative-parametersaetze.md) und
-[L-3 Sensitivität und Unsicherheit](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md).
+[L-3 Sensitivität und Unsicherheit](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md); die stochastische
+Projektion unter [L-4 Stochastische Projektion](../entscheidungen/L-4-stochastische-projektion.md).
 
 **Werte nach 2040** ([Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-7)): Der Abgleich mit dem BSV ist nicht erfüllt; das Modell ist mit ausgewiesener
 Abweichung abgenommen. 2040 liegt der Fonds rund {{< var longterm.fund_gap_bsv_2040 >}} Prozent einer Jahresausgabe über dem BSV, vor allem aus Annahmen
@@ -243,8 +244,8 @@ Einnahmen mit den Löhnen. Das Gewicht der Löhne im Rentenindex steht nicht in 
 Gewicht der Löhne darin mit der Zeit über die Hälfte. Dem Strukturfaktor folgen die Renten gar nicht über den
 Mischindex, sondern nur über die Neurente und nur bis zur Maximalrente. Ein Lauf dauert unter 100 Millisekunden
 ([Entscheid G-3.4 (Rechenzeit)](../entscheidungen/G-3-technik-und-aufbau.md#g-3-4)). Die Sensitivität ändert eine Annahme nach der anderen, ohne
-Wechselwirkungen und ohne Wahrscheinlichkeiten; ihre Bandbreiten sind keine Konfidenzintervalle. Stochastische Läufe
-(ein Fächer statt drei Linien) rechnet das Modell nicht (Kapitel [Grenzen des Modells](grenzen.qmd)).
+Wechselwirkungen und ohne Wahrscheinlichkeiten; ihre Bandbreiten sind keine Konfidenzintervalle. Einen Fächer mit
+Wahrscheinlichkeiten rechnet die stochastische Projektion (@sec-stochastik).
 
 **Zweijährige Rentenanpassung.** Die Renten werden in der Regel alle zwei Jahre angepasst (Art. 33ter Abs. 1 AHVG); im Modell steigen sie in den ungeraden Jahren ([Entscheid C-4.1 (Zeitpunkt und Auslöser der Anpassung)](../entscheidungen/C-4-rentenanpassung.md#c-4-1)), und alle Jahre der
 Tabellen (2040, 2070, 2100, 2130) sind gerade: Sie liegen in der günstigen Phase vor der Anpassung. Das Umlageergebnis
@@ -253,6 +254,91 @@ eines solchen Jahres liegt in der Referenz {{< var longterm.adjustment_phase_lea
 ($U(t) - \tfrac14\,(U(t-1) + 2\,U(t) + U(t+1))$, 2040, 2070 und 2100; Codestelle:
 `src/ahv_model/docs_longterm.py`, Funktion `adjustment_phase`). Unterschiede zwischen Läufen im selben Jahr
 (Sensitivität, Sätze, Zerlegung) berührt das kaum.
+
+## Stochastische Projektion {#sec-stochastik}
+
+Codestelle: `src/ahv_model/stochastic.py` (Schätzung, Ziehung, Auswertung), `scripts/stochastik.py` (der grosse Lauf
+mit Prüfsumme), `src/ahv_model/web_stochastic.py` (Webseite). Entscheide:
+[L-4 Stochastische Projektion](../entscheidungen/L-4-stochastische-projektion.md).
+
+Die Szenarien sagen nicht, wie wahrscheinlich ein Ergebnis ist. Eine Monte-Carlo-Simulation rechnet darum jedes
+amtliche Szenario 1000-mal, und in jedem Lauf schwanken neun Grössen zufällig um ihren Pfad. Was daraus folgt, gilt nur
+unter den Annahmen des Modells: Reformen, Gesetzesänderungen und Brüche sind nicht darin
+([Entscheid L-4.1 (Wahrscheinlichkeiten unter den Annahmen des Modells)](../entscheidungen/L-4-stochastische-projektion.md#l-4-1)).
+
+**Prozesse** ([Entscheid L-4.2 (Zufallsgrössen und Prozesse)](../entscheidungen/L-4-stochastische-projektion.md#l-4-2)).
+Jede Grösse $k$ ist eine Abweichung $x_k(t)$ vom Pfad des Szenarios, null im Basisjahr $t_0$. Geburtenziffer, der
+Logarithmus der Ein- und der Auswanderungen, reales Lohnwachstum, Teuerung und reale Rendite folgen einem
+AR(1)-Prozess mit einem Mittelwert $m_k$, der je Lauf einmal gezogen wird:
+
+$$
+x_k(t) = m_k + \varphi_k\,\bigl(x_k(t-1) - m_k\bigr) + \sigma_k\,\varepsilon_k(t),
+\qquad m_k \sim N\!\bigl(0, s_k^2\bigr), \quad s_k = \frac{\sigma_k}{(1-\varphi_k)\sqrt{n_k}}
+$$ {#eq-ar1}
+
+mit $n_k$ jährlichen Schritten der Messreihe; $s_k$ ist der Standardfehler ihres Mittelwerts. Die Lebenserwartung bei
+Geburt der Männer und der Frauen folgt einem Zufallsweg mit Drift, wie der Zeitindex im Modell von Lee und Carter:
+
+$$
+x_k(t) = x_k(t-1) + m_k + \sigma_k\,\varepsilon_k(t) \quad (t < F), \qquad x_k(t) = x_k(F-1) \quad (t \ge F),
+\qquad m_k \sim N\!\bigl(0, \sigma_k^2/n_k\bigr)
+$$ {#eq-zufallsweg}
+
+mit $F$ dem ersten Jahr mit festen Rückgangsraten der Sterblichkeit (2076). Bis 2055 verschiebt $x_k$ den Pfad der
+Lebenserwartung selbst, danach trägt die Verschiebung der Lebenserwartung den Rest (@eq-verschiebung-lebenserwartung).
+Der Rest $r(t)$ nimmt auf, was die früheren Prognosen des Modells mit heutigem Recht bei den Ausgaben verfehlt haben;
+er wirkt als Faktor $e^{r(t)}$ auf die Renten:
+
+$$
+r(t) = \delta \cdot \min(t - t_0, H), \qquad \delta \sim N\!\bigl(0, s_r^2\bigr), \qquad
+s_r^2 = \frac{\sum e^2}{\sum h^2}
+$$ {#eq-rest}
+
+über alle Paare aus Startjahr und Jahr mit dem Fehler $e$ der Ausgaben und dem Horizont $h \le H = 8$ (der längste
+Horizont mit Erfahrung, [Entscheid V-5.1 (Bandbreite früherer Prognosen)](../entscheidungen/V-5-bandbreite-frueherer-prognosen.md#v-5-1)).
+Die Zufallszahlen $\varepsilon(t)$ sind standardnormal, von Jahr zu Jahr unabhängig und zwischen den Grössen mit der
+Matrix $R$ korreliert. Das Basisjahr bleibt gemessen; das reale Wachstum der Mehrwertsteuer schwankt mit dem Reallohn.
+
+**Schätzung** ([Entscheid L-4.3 (Schätzung aus den Messreihen)](../entscheidungen/L-4-stochastische-projektion.md#l-4-3)).
+$\varphi_k$ und $\sigma_k$ kommen aus Kleinst-Quadraten auf den Messreihen in
+`validation/reference/stochastik_messreihen.csv` (Geburtenziffer 1980–2025, Lebenserwartung 1970–2022, Wanderung
+1981–2025, Lohn, Teuerung und Rendite 1994–2025), $\varphi_k$ zwischen 0 und 0,99. Beim Zufallsweg misst $\sigma_k$
+die Streuung über fünf Jahre, damit Schocks, die sich umkehren (ein Grippe- oder Pandemiejahr), nicht als dauernd
+zählen:
+
+$$
+\sigma_k^2 = \frac{1}{5}\,\overline{\bigl(x(t+5) - x(t) - 5\,\bar d\bigr)^2}.
+$$ {#eq-zufallsweg-sigma}
+
+Die reale Rendite eines gemessenen Jahres ist $\bigl(1 + E(t)/(K(t-1) + U(t)/2)\bigr)/(1 + \pi(t)) - 1$ mit
+Anlageergebnis $E$, Kapital $K$, Umlageergebnis $U$ und Teuerung $\pi$, auf derselben Basis wie im Modell
+(@eq-anlageergebnis). $R$ hat nur Einträge für Paare mit bekanntem Mechanismus, deren Korrelation nach Fisher auf dem
+5-Prozent-Niveau gesichert ist ($|\operatorname{artanh}(r)|\,\sqrt{n-3} > 1{,}96$).
+
+**Auswertung** ([Entscheid L-4.4 (Zahl der Läufe, Startwert und gespeichertes Ergebnis)](../entscheidungen/L-4-stochastische-projektion.md#l-4-4)).
+1000 Läufe je Szenario mit festem Startwert, je Lauf ein eigener Strom von Zufallszahlen. Je Jahr die Perzentile 5,
+10, 25, 50, 75, 90 und 95; «Fonds leer» ist das erste Jahr mit negativem Fonds, $J_i$ im Lauf $i$; die
+Wahrscheinlichkeit eines tiefen Fonds im Jahr $t$ ist
+
+$$
+\hat P\bigl(F(t) < c\bigr) = \frac{1}{N} \sum_{i=1}^{N} \mathbf 1\bigl[F_i(t) < c\bigr], \qquad c \in \{0, 50\}
+$$ {#eq-wahrscheinlichkeit}
+
+mit $F_i(t)$ dem Fonds in Prozent der Ausgaben; ihr Standardfehler ist höchstens $\sqrt{0{,}25/N}$, 1,6 Prozentpunkte.
+
+**Prüfung** ([Entscheid L-4.5 (Prüfung des Fächers)](../entscheidungen/L-4-stochastische-projektion.md#l-4-5)). Je
+Horizont $h$ ist die Abweichung eines Laufs $e = X^{\text{Szenario}} - X^{\text{Lauf}}$ wie ein früherer Fehler
+(«Prognose minus eingetreten»). Mit $\hat F(b)$, dem Anteil der Läufe mit $|e| \le b$ beim Band $b$ früherer
+Prognosen, und $k$ Startjahren des Bandes ist
+
+$$
+p_h = \hat F(b)^k
+$$ {#eq-vereinbar}
+
+die Wahrscheinlichkeit, dass die grösste von $k$ unabhängigen Abweichungen im Band bleibt. Stimmt der Fächer, ist
+$p_h$ gleichverteilt; der Fächer ist mit dem Band vereinbar, wenn $0{,}025 \le p_h \le 0{,}975$ (zweiseitig 5 Prozent).
+Die Zahlen der Prüfung, der Rückrechnung ab 2015 und der Beitrag jeder Grösse zur Breite des Fächers stehen in
+`validation/prognosen/stochastik.json` und in Entscheid L-4.5.
 
 ## Die Bandbreite des BSV ist anders gebaut
 

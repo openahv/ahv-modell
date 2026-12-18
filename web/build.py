@@ -183,6 +183,8 @@ class Site:
                     self.texts["zahl.nie"].replace("{jahr}", str(model["last_year"]))
                 )
             return self.number_button(str(year), f"m|{name}|{run_id}")
+        if kind == "w":  # a number of the Monte Carlo simulation (decision L-4.6)
+            return self.simulation_number(parts)
         if kind == "p":  # the value of a parameter in a scenario and a year
             parameter_id, scenario, year = parts[0], parts[1], int(parts[2])
             entry = self.data["parameters"][parameter_id]
@@ -209,6 +211,30 @@ class Site:
         if kind == "u":  # an address of the configuration
             return html.escape(str(self.config[parts[0]]))
         raise BuildError(f"Unbekanntes Zeichen «[[{kind} {argument}]]»")
+
+    def simulation_number(self, parts: list[str]) -> str:
+        """A number of the stored Monte Carlo simulation of an official scenario.
+
+        ``leer <percentile> <run>``: the year of «Fonds leer» at the percentile 10, 50 or 90;
+        ``unter <percent> <year> <run>``: the probability of a fund below 0 or 50 percent of the
+        expenditure in a year; ``nie <run>``: the share of runs whose fund is never negative.
+        """
+        scenario = self.data["stochastic"]["scenarios"][parts[-1]]
+        if parts[0] == "leer":
+            year = scenario["empty"]["percentiles"][parts[1]]
+            if year is None:
+                return html.escape(
+                    self.texts["faecher.nach"].replace(
+                        "{jahr}", str(self.data["model"]["last_year"])
+                    )
+                )
+            return str(year)
+        if parts[0] == "unter":
+            share = scenario["below"][parts[1]][self.year_index(int(parts[2]))]
+            return f"{format_number(share * 100, 0)}{NARROW_SPACE}%"
+        if parts[0] == "nie":
+            return f"{format_number(scenario['empty']['never'] * 100, 0)}{NARROW_SPACE}%"
+        raise BuildError(f"Unbekannte Zahl der Simulation «{' '.join(parts)}»")
 
     def counts(self) -> dict[str, int]:
         """Counts the texts may name."""
@@ -1989,6 +2015,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
             "back_calculation": data["back_calculation"],
             "bsv": data["bsv"],
             "bandwidth": data["bandwidth"],
+            "stochastic": data["stochastic"],
         },
         "szenariodateien.json": {"runs": others},
         "annahmen.json": {

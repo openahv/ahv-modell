@@ -64,6 +64,19 @@ SERIES_FILE = paths.REFERENCE_DIR / "stochastik_messreihen.csv"
 RESULT_FILE = paths.REPO_ROOT / "validation" / "prognosen" / "stochastik.json"
 """The result of the large run for the scenarios of the website (``scripts/stochastik.py``)."""
 
+CHECKSUM_FILE = RESULT_FILE.with_name(RESULT_FILE.name + ".sha256")
+"""SHA-256 of :data:`RESULT_FILE`, written with it."""
+
+ERRORS_FILE = paths.REPO_ROOT / "validation" / "prognosen" / "stochastik_fehler.csv"
+"""The model's own past errors of the expenditure under today's law, from which the rest is
+estimated (``scripts/stochastik.py``)."""
+
+RESIDUAL = "pension_level_residual"
+"""The rest: what the model's past forecasts missed beyond the processes (decision L-4.2)."""
+
+RESIDUAL_LAST_HORIZON = 8
+"""Last horizon with experience of forecasts (decision V-5.1); the rest is held after it."""
+
 SEED = 20261218
 """The fixed start value of the random numbers (decision L-4.4)."""
 
@@ -90,10 +103,12 @@ PROCESSES: dict[str, tuple[Kind, str]] = {
     "real_wage_growth": ("ar1", "level"),
     "inflation": ("ar1", "level"),
     "fund_real_return": ("ar1", "level"),
+    RESIDUAL: ("random_walk", "residual"),
 }
 """The random quantities (decision L-4.2): kind of process and form of the deviation. ``level``
 is the deviation in the unit of the quantity (shares for growth, inflation and return), around
-the mean of the period; ``log_trend`` the deviation of the logarithm from its linear trend."""
+the mean of the period; ``log_trend`` the deviation of the logarithm from its linear trend;
+``residual`` the logarithm of a factor on the pensions, estimated from past errors."""
 
 PERIODS: dict[str, tuple[int, int]] = {
     "total_fertility_rate": (1980, 2025),
@@ -104,6 +119,7 @@ PERIODS: dict[str, tuple[int, int]] = {
     "real_wage_growth": (1994, 2025),
     "inflation": (1994, 2025),
     "fund_real_return": (1994, 2025),
+    RESIDUAL: (2015, 2025),
 }
 """The measured years from which each process is estimated (decision L-4.3)."""
 
@@ -166,6 +182,8 @@ class Process:
         Number of yearly steps the estimate uses.
     first_year, last_year : int
         The measured period.
+    hold_after : int or None
+        Number of years after the base year after which the deviation stays (the rest).
     """
 
     name: str
@@ -177,6 +195,7 @@ class Process:
     observations: int
     first_year: int
     last_year: int
+    hold_after: int | None = None
 
 
 @dataclass(frozen=True)
@@ -250,6 +269,8 @@ def deviations_of_the_past(series: Mapping[str, pd.Series]) -> dict[str, pd.Seri
     measured["fund_real_return"] = fund_real_returns(series)
     result = {}
     for name, (kind, form) in PROCESSES.items():
+        if form == "residual":
+            continue
         first, last = PERIODS[name]
         values = measured[name].loc[first:last]
         if list(values.index) != list(range(first, last + 1)):
@@ -336,11 +357,52 @@ def correlation_matrix(
     return matrix, estimates
 
 
-def estimate(series: Mapping[str, pd.Series] | None = None) -> StochasticModel:
+def past_errors(path=ERRORS_FILE) -> pd.DataFrame:
+    """The model's past errors of the expenditure under today's law (:data:`ERRORS_FILE`)."""
+    return pd.read_csv(path)
+
+
+def fit_residual(errors: pd.DataFrame) -> tuple[float, int]:
+    r"""Spread of the slope of the rest from the model's past errors of the expenditure.
+
+    The past errors grow about in proportion to the horizon, :math:`e \approx \delta\,h`. With
+    :math:`\delta \sim N(0, s^2)` drawn once per run, least squares over all pairs of start year
+    and year with :math:`h \le` :data:`RESIDUAL_LAST_HORIZON` give
+
+    .. math::
+
+        s^2 = \frac{\sum e^2}{\sum h^2}.
+
+    Returns
+    -------
+    tuple
+        :math:`s` (share of the expenditure per year) and the number of pairs.
+    """
+    chosen = errors[
+        (errors["quantity"] == "expenditure") & (errors["horizon"] <= RESIDUAL_LAST_HORIZON)
+    ]
+    slope_sd = math.sqrt(
+        float((chosen["error"] ** 2).sum()) / float((chosen["horizon"] ** 2).sum())
+    )
+    return slope_sd, len(chosen)
+
+
+def estimate(
+    series: Mapping[str, pd.Series] | None = None, errors: pd.DataFrame | None = None
+) -> StochasticModel:
     """Estimate every process and the correlations from the measured series (decision L-4.3)."""
     deviations = deviations_of_the_past(series if series is not None else measured_series())
     processes, shocks = [], {}
-    for name, (kind, _) in PROCESSES.items():
+    for name, (kind, form) in PROCESSES.items():
+        if form == "residual":
+            slope_sd, pairs = fit_residual(errors if errors is not None else past_errors())
+            first, last = PERIODS[name]
+            processes.append(
+                Process(
+                    name, kind, 1.0, 0.0, 0.0, slope_sd, pairs, first, last, RESIDUAL_LAST_HORIZON
+                )
+            )
+            continue
         values = deviations[name]
         first, last = PERIODS[name]
         steps = len(values) - 1
@@ -393,6 +455,9 @@ def draw(
         x = np.empty(steps)
         previous = 0.0
         for t in range(steps):
+            if process.hold_after is not None and t >= process.hold_after:
+                x[t] = previous
+                continue
             shock = process.sigma * shocks[t, k]
             if process.kind == "ar1":
                 previous = mean + process.phi * (previous - mean) + shock
@@ -443,7 +508,9 @@ def perturbed(
 
     The base year keeps its observed values. The fertility, the real wage growth, the inflation
     and the real return move by the deviation; the real growth of the VAT moves with the real
-    wages; immigrations and emigrations are multiplied by :math:`e^{x}`.
+    wages; immigrations, emigrations and the calibration factor of the pensions (the rest) are
+    multiplied by :math:`e^{x}`. With a deviation of the life expectancy the guard of decision
+    A-3.8 is off (:data:`GUARD`).
 
     Parameters
     ----------
@@ -469,12 +536,22 @@ def perturbed(
     add("fund_real_return", deviations["fund_real_return"])
     for name in ("immigration", "emigration"):
         values[name] = values[name] * np.exp(np.concatenate([[0.0], deviations[name]]))
+    if RESIDUAL in deviations:
+        factor = np.exp(np.concatenate([[0.0], deviations[RESIDUAL]]))
+        values["pension_calibration"] = values["pension_calibration"] * factor
     if any(deviations[name].any() for name in LIFE_EXPECTANCY):
         _life_expectancy(parameters, values, deviations)
+        values[GUARD] = np.full(len(parameters.years), np.inf)
     return replace(parameters, values=values)
 
 
 LIFE_EXPECTANCY = ("life_expectancy_at_birth_men", "life_expectancy_at_birth_women")
+
+GUARD = "life_expectancy_tolerance_after_steering"
+"""The tolerance of the guard of decision A-3.8. A run of the simulation sets it to infinity: near
+the lower limit of mortality the constant rates of decline cannot quite hold a large shift up to
+2130, and dropping such runs would cut off one tail of the fan (decision L-4.2). The mortality of
+the run is the one the model computes."""
 
 
 def run_generators(seed: int, runs: int) -> list[np.random.Generator]:
@@ -534,7 +611,7 @@ def simulate(
     """
     model = model or estimate()
     steps = len(parameters.years) - 1
-    rows: dict[str, list[np.ndarray]] = {name: [] for name in (*FAN_COLUMNS, "fund")}
+    rows: dict[str, list[np.ndarray]] = {name: [] for name in (*FAN_COLUMNS, "fund", "expenditure")}
     failed = 0
     for done, rng in enumerate(run_generators(seed, runs), start=1):
         try:
@@ -605,3 +682,332 @@ def summary(simulation: Simulation) -> dict:
             "by_year": [float((first == year).mean()) for year in simulation.years],
         },
     }
+
+
+# --------------------------------------------------------------------------------------
+# Checks of the fan (decision L-4.5)
+# --------------------------------------------------------------------------------------
+
+BAND_CHECK: dict[str, str] = {
+    "fund_ratio": "fund_ratio",
+    "pay_as_you_go_share": "pay_as_you_go_share",
+    "expenditure_2025_prices": "expenditure_2025_prices",
+}
+"""Quantity of the fan -> quantity of the band of earlier forecasts it is compared with."""
+
+
+def bands_of_v_5_1() -> dict[str, dict]:
+    """The band of earlier forecasts (decision V-5.1) for the quantities of :data:`BAND_CHECK`."""
+    from ahv_model.bandwidth import BAND_QUANTITIES, read_band
+
+    table = read_band()
+    result = {}
+    for column, band_column in BAND_CHECK.items():
+        quantity, basis, kind = BAND_QUANTITIES[band_column]
+        rows = table[(table["quantity"] == quantity) & (table["price_basis"] == basis)]
+        rows = rows.sort_values("horizon")
+        scale = 100.0 if kind == "points" else 1.0
+        result[column] = {
+            "kind": kind,
+            "half": [float(value) * scale for value in rows["band"]],
+            "start_years": [int(value) for value in rows["start_years"]],
+        }
+    return result
+
+
+COMPATIBLE = (0.025, 0.975)
+"""The fan agrees with the band at a horizon if the probability that the largest of ``k``
+independent deviations stays within the band lies in this range (decision L-4.5): if the fan is
+right, that probability is uniformly distributed, so this is a two-sided test at 5 percent."""
+
+
+def band_check(
+    simulation: Simulation, reference: pd.DataFrame, bands: Mapping[str, dict], base_year: int
+) -> dict[str, list[dict]]:
+    r"""Compare the fan with the band of earlier forecasts, horizon by horizon (decision L-4.5).
+
+    A past error is «forecast minus actual». Under the fan the scenario is the forecast and a run is
+    what occurs, so the deviation of a run is :math:`e = X^{\text{Szen}} - X^{\text{Lauf}}`
+    (in percentage points for shares, as a share of the run's value for amounts, like the band).
+    With :math:`F(b)` the share of runs with :math:`|e| \le b`, the probability that the largest of
+    :math:`k` independent deviations stays within the band is :math:`F(b)^k`, with :math:`k` the
+    number of start years of the band at that horizon.
+
+    Parameters
+    ----------
+    simulation : Simulation
+        The runs around the scenario.
+    reference : pandas.DataFrame
+        The yearly table of the scenario itself.
+    bands : mapping
+        Per quantity of the fan: ``kind`` (``points`` or ``of_value``), ``half`` (half width per
+        horizon 1, 2, …) and ``start_years`` (per horizon); :func:`bands_of_v_5_1` or
+        :func:`band_of_today`.
+    base_year : int
+        The base year; horizon 1 is the year after it.
+
+    Returns
+    -------
+    dict
+        Per quantity of ``bands``, one entry per horizon: ``year``, ``horizon``, ``band``
+        (half width, points or share), ``start_years`` (:math:`k`), ``fan_90`` (half width of the
+        90 percent range of :math:`e`), ``share_within`` (:math:`F(b)`), ``probability``
+        (:math:`F(b)^k`) and ``compatible``.
+    """
+    years = list(simulation.years)
+    result: dict[str, list[dict]] = {}
+    for column, entry in bands.items():
+        kind = entry["kind"]
+        lines = []
+        for horizon, half in enumerate(entry["half"], start=1):
+            place = years.index(base_year + horizon)
+            runs = simulation.values[column][:, place]
+            scenario = float(reference[column].to_numpy()[place])
+            deviation = scenario - runs if kind == "points" else (scenario - runs) / np.abs(runs)
+            within = float(np.mean(np.abs(deviation) <= half))
+            k = int(entry["start_years"][horizon - 1])
+            low, high = np.percentile(deviation, [5, 95])
+            probability = within**k
+            lines.append(
+                {
+                    "year": base_year + horizon,
+                    "horizon": horizon,
+                    "band": float(half),
+                    "start_years": k,
+                    "fan_90": float((high - low) / 2),
+                    "share_within": within,
+                    "probability": probability,
+                    "compatible": bool(COMPATIBLE[0] <= probability <= COMPATIBLE[1]),
+                }
+            )
+        result[column] = lines
+    return result
+
+
+HINDCAST_QUANTITIES = ("fund", "pay_as_you_go_result", "expenditure", "revenue_excl_capital_income")
+"""The quantities of test b whose coverage the test against the past counts (current prices)."""
+
+
+def hindcast_coverage(
+    runs: int,
+    seed: int = SEED,
+    model: StochasticModel | None = None,
+    only: tuple[str, ...] = ECONOMIC,
+) -> dict:
+    """Coverage of the actual values by the fan of the forecasts with the knowledge of then.
+
+    For each start year of test b (decision V-3.1) the forecast with the knowledge of then and the
+    law of today (``later``, decision V-3.3) is the path; the processes of ``only`` vary around it
+    (the population of those runs is fixed). For every quantity of :data:`HINDCAST_QUANTITIES`
+    and every year up to the last actual year it records where the actual value lies among the
+    runs.
+
+    Returns
+    -------
+    dict
+        ``runs``, ``processes``, ``pairs`` (one entry per start year, quantity and year:
+        ``start_year``, ``quantity``, ``year``, ``horizon``, ``rank``: share of runs below the
+        actual value), ``inside_80`` and ``inside_90`` (share of pairs whose actual value lies
+        within the 80 and the 90 percent range of the runs) and ``by_quantity`` (the same per
+        quantity).
+    """
+    from ahv_model.hindcast import errors, hindcast_inputs, load_plan, model_forecast
+
+    model = model or estimate()
+    plan = load_plan()
+    pairs = []
+    for plan_run in plan.runs:
+        parameters = hindcast_inputs(plan_run, plan, "later", last_year=plan.last_actual_year)
+        steps = len(parameters.years) - 1
+        collected: dict[tuple[str, int], list[float]] = {}
+        horizons: dict[int, int] = {}
+        for rng in run_generators(seed, runs):
+            changed = perturbed(parameters, draw(model, steps, rng, only))
+            forecast = model_forecast(changed, plan_run.price_basis_year)
+            table = errors(
+                forecast, plan_run.start_year, plan_run.price_basis_year, plan.last_actual_year
+            )
+            table = table[table["price_basis"] == "current"]
+            for quantity, year, horizon, error in zip(
+                table["quantity"], table["year"], table["horizon"], table["error"], strict=True
+            ):
+                if quantity in HINDCAST_QUANTITIES:
+                    collected.setdefault((str(quantity), int(year)), []).append(float(error))
+                    horizons[int(year)] = int(horizon)
+        for (quantity, year), values in sorted(collected.items()):
+            pairs.append(
+                {
+                    "start_year": plan_run.start_year,
+                    "quantity": quantity,
+                    "year": year,
+                    "horizon": horizons[year],
+                    "rank": float(np.mean(np.array(values) < 0)),
+                }
+            )
+
+    def inside(selected: list[dict], width: float) -> float:
+        low = (1 - width) / 2
+        return float(np.mean([low <= pair["rank"] <= 1 - low for pair in selected]))
+
+    return {
+        "runs": runs,
+        "processes": list(only),
+        "pairs": pairs,
+        "inside_80": inside(pairs, 0.8),
+        "inside_90": inside(pairs, 0.9),
+        "by_quantity": {
+            quantity: {
+                "pairs": sum(pair["quantity"] == quantity for pair in pairs),
+                "inside_80": inside([p for p in pairs if p["quantity"] == quantity], 0.8),
+                "inside_90": inside([p for p in pairs if p["quantity"] == quantity], 0.9),
+            }
+            for quantity in HINDCAST_QUANTITIES
+        },
+    }
+
+
+DRIVER_YEARS = (2030, 2040, 2050, 2070, 2100)
+"""Years in which the share of each process in the width of the fan is shown."""
+
+
+def drivers(
+    parameters: ResolvedParameters,
+    runs: int,
+    seed: int = SEED,
+    model: StochasticModel | None = None,
+) -> dict[str, list[float]]:
+    """Width of the 80 percent fan of the fund (P90 − P10, points) with one process varying alone.
+
+    Returns
+    -------
+    dict
+        Per process: one width per year of :data:`DRIVER_YEARS`.
+    """
+    model = model or estimate()
+    places = [list(parameters.years).index(year) for year in DRIVER_YEARS]
+    result = {}
+    for name in PROCESSES:
+        alone = simulate(parameters, runs, seed, model, only=(name,))
+        low, high = np.percentile(alone.values["fund_ratio"][:, places], [10, 90], axis=0)
+        result[name] = [float(value) for value in high - low]
+    return result
+
+
+TODAY_QUANTITIES = ("expenditure", "pay_as_you_go_result", "fund")
+"""Quantities of the model's past errors under today's law that the file keeps."""
+
+TODAY_CHECK: dict[str, tuple[str, str]] = {
+    "fund_ratio": ("fund", "points"),
+    "pay_as_you_go_share": ("pay_as_you_go_result", "points"),
+    "expenditure": ("expenditure", "of_value"),
+}
+"""Quantity of the fan -> quantity of the past errors under today's law and kind of the error."""
+
+
+def band_of_today(errors: pd.DataFrame) -> dict[str, dict]:
+    """The band of the model's past errors under today's law, as :func:`band_check` reads it.
+
+    Like decision V-5.1: the largest absolute error up to each horizon, only horizons with errors of
+    at least two start years; percentage points for shares of the expenditure.
+    """
+    from ahv_model.bandwidth import MIN_START_YEARS
+
+    result = {}
+    for column, (quantity, kind) in TODAY_CHECK.items():
+        chosen = errors[errors["quantity"] == quantity]
+        grouped = chosen.groupby("horizon")
+        largest = grouped["error"].apply(lambda values: float(values.abs().max()))
+        starts = grouped["start_year"].nunique()
+        kept = starts[starts >= MIN_START_YEARS].index
+        scale = 100.0 if kind == "points" else 1.0
+        band = largest.loc[kept].cummax() * scale
+        result[column] = {
+            "kind": kind,
+            "half": [float(value) for value in band],
+            "start_years": [int(value) for value in starts.loc[kept]],
+        }
+    return result
+
+
+def past_errors_table() -> pd.DataFrame:
+    """The model's past errors under today's law, for :data:`ERRORS_FILE`.
+
+    Runs test b (about half a minute) and keeps the forecasts of the model with the knowledge of
+    then and the law of today (``later``), at current prices, for the expenditure, the
+    pay-as-you-go result and the fund: ``quantity``, ``start_year``, ``year``, ``horizon`` and
+    ``error`` (forecast minus actual; for the expenditure a share of itself, otherwise a share of
+    the actual expenditure).
+    """
+    from ahv_model.hindcast import errors_of_test_b, load_plan
+
+    return past_errors_table_from(errors_of_test_b(load_plan()))
+
+
+def past_errors_table_from(table: pd.DataFrame) -> pd.DataFrame:
+    """:func:`past_errors_table` from the errors of test b that are already computed."""
+    chosen = table[
+        (table["source"] == "model")
+        & (table["law"] == "later")
+        & (table["price_basis"] == "current")
+        & table["quantity"].isin(TODAY_QUANTITIES)
+    ]
+    columns = ["quantity", "start_year", "year", "horizon", "error"]
+    return chosen[columns].sort_values(["quantity", "start_year", "year"]).reset_index(drop=True)
+
+
+def errors_csv(table: pd.DataFrame) -> str:
+    """The errors as CSV text with LF line ends and 10 significant digits (same on every system)."""
+    return table.to_csv(index=False, lineterminator="\n", float_format="%.10g")
+
+
+DIGITS = {
+    "fund_ratio": 2,
+    "pay_as_you_go_share": 2,
+    "pay_as_you_go_result_2025_prices": 1,
+    "expenditure_2025_prices": 1,
+}
+"""Decimals of a stored fan (percent: 2, million francs: 1), the same on every system."""
+
+
+def rounded(value, digits: int):
+    """Round a number or nested lists of numbers; ``None`` stays."""
+    if isinstance(value, list):
+        return [rounded(item, digits) for item in value]
+    if value is None:
+        return None
+    return round(float(value), digits)
+
+
+def rounded_summary(summary_: dict) -> dict:
+    """A :func:`summary` rounded for files and the website (:data:`DIGITS`, shares to 3 places)."""
+    return {
+        "runs": summary_["runs"],
+        "failed": summary_["failed"],
+        "fan": {name: rounded(values, DIGITS[name]) for name, values in summary_["fan"].items()},
+        "below": {name: rounded(values, 3) for name, values in summary_["below"].items()},
+        "empty": {
+            "never": round(summary_["empty"]["never"], 3),
+            "percentiles": summary_["empty"]["percentiles"],
+            "by_year": rounded(summary_["empty"]["by_year"], 3),
+        },
+    }
+
+
+def model_from_result(result: Mapping) -> StochasticModel:
+    """The processes as stored in :data:`RESULT_FILE` (full precision), without measured series."""
+    processes = tuple(
+        Process(
+            name=entry["name"],
+            kind=entry["kind"],
+            phi=float(entry["phi"]),
+            phi_se=float(entry["phi_se"]),
+            sigma=float(entry["sigma"]),
+            mean_sd=float(entry["mean_sd"]),
+            observations=int(entry["observations"]),
+            first_year=int(entry["first_year"]),
+            last_year=int(entry["last_year"]),
+            hold_after=entry.get("hold_after"),
+        )
+        for entry in result["processes"]
+    )
+    return StochasticModel(processes, np.array(result["correlation"], dtype=float), {})

@@ -13,6 +13,16 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Monte-Carlo-Simulation mit Fächer und Wahrscheinlichkeiten (Auftrag 109, Entscheide L-4.1 bis L-4.6).** Neun Grössen
+  schwanken um den Pfad eines Szenarios: Geburtenziffer, Lebenserwartung, Ein- und Auswanderungen, Reallohn, Teuerung und
+  Rendite als AR(1) bzw. Zufallsweg mit eigenem Mittelwert je Lauf, geschätzt aus gemessenen Reihen, dazu ein Rest für die
+  früheren Fehler des Modells bei den Ausgaben. 1000 Läufe je amtlichem Szenario mit festem Startwert, gespeichert mit
+  Prüfsumme in `validation/prognosen/stochastik.json`; geprüft gegen das Band früherer Prognosen (V-5.1) und an der
+  Vergangenheit. Webseite: Schalter «Unsicherheit (Monte-Carlo)» im Rechner und auf «Szenarien», Kennzahlen «Fonds
+  leer» und Wahrscheinlichkeiten, je «unter den Annahmen des Modells», und ein Fächer für die eigene Einstellung im
+  Browser. Neu: `ahv_model.stochastic`, `ahv_model.web_stochastic`, `scripts/stochastik.py`,
+  `scripts/reference_stochastik.py`, Kapitel «Unsicherheit», Abschnitt «Stochastische Projektion». Der Basisfall und
+  alle bestehenden Läufe rechnen bitgleich.
 - **Erziehungs- und Betreuungsgutschriften (Auftrag 107, Entscheide C-3.4 und C-3.10).** Das Modell weist die Gutschriften jetzt
   als Teil der Neurente aus (0,046 Minimalrenten, rund 3 Prozent; neue Spalten `new_pension_credits_men` und
   `new_pension_credits_women`) und verknüpft sie mit zwei Reglern: der Höhe der Gutschriften (`credit_effect_factor`, Gesetz

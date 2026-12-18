@@ -76,9 +76,14 @@ jede Zahl nach 2040 auf dieser Seite.
   [Entscheid L-2.2](entscheidungen/L-2-alternative-parametersaetze.md#l-2-2)).
 - **Tief und Hoch sind reine Bevölkerungsszenarien des BFS.** Die Szenarien «tief» und «hoch» des BSV sind anders
   gebaut und kein Ziel des Abgleichs ([Entscheid L-1.1](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-1)).
-- **Seine Unsicherheit ist keine Wahrscheinlichkeit.** Die Sensitivität ändert eine Annahme nach der anderen, ohne
-  Wechselwirkungen; die Bandbreiten sind keine Konfidenzintervalle, und stochastische Läufe rechnet das Modell nicht
-  ([Entscheid L-3.1](entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-1)).
+- **Seine Wahrscheinlichkeiten gelten nur unter den Annahmen des Modells.** Die Sensitivität ändert eine Annahme
+  nach der anderen, ohne Wechselwirkungen; ihre Bandbreiten sind keine Konfidenzintervalle
+  ([Entscheid L-3.1](entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-1)). Die Monte-Carlo-Simulation gibt
+  Wahrscheinlichkeiten, aber nur für die Schwankungen, die sie kennt: Reformen, Gesetzesänderungen, Krisen grösser
+  als alles Gemessene und Brüche in der Struktur sind nicht darin. Ihre Parameter kommen aus 31 bis 53 gemessenen
+  Jahren; die Beharrung der Geburtenziffer kann unterschätzt sein. Nach 2075 wächst der Fächer der Lebenserwartung
+  nicht mehr, und der Rest für frühere Fehler des Modells bleibt nach 2033 stehen; ab etwa 2035 trägt er den grössten
+  Teil der Breite ([Entscheide L-4.1 bis L-4.5](entscheidungen/L-4-stochastische-projektion.md)).
 - **Extreme Werte in Szenariodateien brechen den Lauf mit einer Meldung ab,** statt eine falsche Zahl zu zeigen: etwa
   sehr wenige Einwanderungen nach 2055 oder eine grosse Verschiebung der Lebenserwartung
   ([Entscheid Q-2.11](entscheidungen/Q-2-parameter.md#q-2-11),

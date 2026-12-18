@@ -44,7 +44,7 @@ import numpy as np
 import pandas as pd
 from ruamel.yaml import YAML
 
-from ahv_model import paths
+from ahv_model import paths, web_stochastic
 from ahv_model.bandwidth import BAND_FILE, BAND_QUANTITIES, band_for_site, read_band
 from ahv_model.decisions import (
     PARTS,
@@ -1268,7 +1268,8 @@ def site_data(runs: list[SiteRun] | None = None) -> dict[str, Any]:
         ``back_calculation`` (the years before the projection), ``cards`` (the developments with
         support points, :func:`cards`), ``bsv`` (the financial
         perspectives of the BSV as published), ``bandwidth`` (how far earlier forecasts were off,
-        :func:`ahv_model.bandwidth.band_for_site`), ``parameters``, ``tables``,
+        :func:`ahv_model.bandwidth.band_for_site`), ``stochastic`` (the fan of the Monte Carlo
+        simulation, :func:`ahv_model.web_stochastic.for_site`), ``parameters``, ``tables``,
         ``sources``, ``decisions`` and ``parts`` (the model parts of the catalog).
     """
     data = inputs()
@@ -1302,6 +1303,7 @@ def site_data(runs: list[SiteRun] | None = None) -> dict[str, Any]:
         "back_calculation": back_calculation(),
         "bsv": bsv_projections(),
         "bandwidth": band_for_site(read_band(), years[0]),
+        "stochastic": web_stochastic.for_site(),
         "parameters": {
             parameter.id: parameter_entry(parameter, data.parameter_set, resolved)
             for parameter in data.parameter_set.parameters.values()

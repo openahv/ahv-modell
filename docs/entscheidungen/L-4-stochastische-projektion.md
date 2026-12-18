@@ -87,9 +87,9 @@ rechnet die Webseite einen kleineren Fächer auf Knopfdruck
 
 **Frage:** Welche Annahmen schwanken in der Simulation, und nach welchem Gesetz?
 
-**Entscheid:** Acht Annahmen schwanken um den Pfad des Szenarios: Geburtenziffer, Lebenserwartung der Männer und
-der Frauen, Ein- und Auswanderungen, Reallohn, Teuerung und reale Rendite; die Lebenserwartung als
-Zufallsweg, die übrigen als AR(1), mit eigenem Mittelwert je Lauf.
+**Entscheid:** Acht Annahmen schwanken um den Pfad des Szenarios (Geburtenziffer, Lebenserwartung der Männer und
+der Frauen, Ein- und Auswanderungen, Reallohn, Teuerung, Rendite), dazu ein Rest für die früheren Fehler des Modells
+bei den Ausgaben.
 
 1. AR(1): $x_k(t) = m_k + \varphi_k\,(x_k(t-1) - m_k) + \sigma_k\,\varepsilon_k(t)$ mit $x_k(2025) = 0$. Die
    Abweichung ist bei der Geburtenziffer in Kindern je Frau, bei Lohnwachstum, Teuerung und Rendite ein Anteil pro
@@ -100,8 +100,12 @@ Zufallsweg, die übrigen als AR(1), mit eigenem Mittelwert je Lauf.
    Messreihe.
 4. Die Zufallszahlen $\varepsilon(t)$ sind normalverteilt, von Jahr zu Jahr unabhängig und zwischen den Grössen
    korreliert ([Entscheid L-4.3 (Schätzung aus den Messreihen)](L-4-stochastische-projektion.md#l-4-3)).
-5. Das Basisjahr bleibt gemessen. Das reale Wachstum der Mehrwertsteuer schwankt mit dem Reallohn.
-6. Alle anderen Annahmen bleiben auf dem Pfad des Szenarios, auch Strukturfaktor, Erwerbsquoten und Recht.
+5. Rest: $r(t) = \delta \cdot \min(t - 2025, 8)$ mit $\delta \sim N(0, s_r^2)$ je Lauf, als Faktor $e^{r(t)}$ auf
+   die Renten (Kalibrierungsfaktor der Renten); nach 2033 bleibt er.
+6. Das Basisjahr bleibt gemessen. Das reale Wachstum der Mehrwertsteuer schwankt mit dem Reallohn.
+7. Weicht die Lebenserwartung ab, ist der Wächter nach 2075 im Lauf aus; es gilt die Sterblichkeit, die das Modell
+   rechnet.
+8. Alle anderen Annahmen bleiben auf dem Pfad des Szenarios, auch Strukturfaktor, Erwerbsquoten und Recht.
 
 **Begründung:** Gewählt sind die Grössen, die die Social Security Trustees und das CBO zufällig schwanken lassen und
 die im Modell eine eigene Eingabe haben: Geburten, Sterblichkeit, Ein- und Auswanderung, Teuerung, Reallohn und
@@ -136,6 +140,21 @@ Rendite des Fonds. Für jede gibt es im Repo eine gemessene Reihe von mindestens
 - **Mehrwertsteuer mit dem Reallohn:** Konsum und Löhne schwanken mit derselben Konjunktur; nach 2040 folgt die
   Mehrwertsteuer im Modell ohnehin dem Einkommen ([Entscheid D-1.5 (Mehrwertsteuer nach 2040)](D-1-einnahmen.md#d-1-5)).
   Ohne diese Verbindung hiesse ein Lohnschock mehr Beiträge, aber keine höhere Mehrwertsteuer.
+- **Rest für die früheren Fehler des Modells:** Lohn, Teuerung und Rendite allein erklären nicht, wie weit die früheren
+  Prognosen des Modells mit heutigem Recht bei den Ausgaben und beim Umlageergebnis daneben lagen; in der Rückrechnung
+  liegt das Eingetretene bei den Ausgaben nur in 13 Prozent der Fälle im 80-Prozent-Fächer
+  ([Entscheid L-4.5](L-4-stochastische-projektion.md#l-4-5)). Darin stecken Grössen, die die Simulation nicht
+  schwanken lässt (Neurenten, Strukturfaktor, Erwerb) und Fehler des Modells selbst. Die europäischen stochastischen
+  Bevölkerungsprognosen messen die Unsicherheit genau so an den Fehlern früherer Prognosen (Alho und Spencer 2005).
+  Die Fehler wuchsen etwa im Verhältnis zum Horizont (0,3 Prozent nach einem Jahr, 5 Prozent nach acht), wie eine
+  falsche Steigung, nicht wie ein Zufallsweg; darum ist der Rest eine zufällige Steigung je Lauf. Er wirkt auf die
+  Renten, weil die Fehler aus den Ausgaben kamen. Nach acht Jahren gibt es keine Erfahrung mehr
+  ([Entscheid V-5.1](V-5-bandbreite-frueherer-prognosen.md#v-5-1)); der Rest wächst darum nicht weiter, er bleibt.
+- **Wächter der Lebenserwartung:** Im Szenario «hoch» liegt die Lebenserwartung nahe an der Untergrenze der
+  Sterblichkeit. Dort halten die festen Rückgangsraten eine grosse Abweichung bis 2130 nicht ganz, und der Wächter
+  ([Entscheid A-3.8](A-3-nach-dem-amtlichen-horizont.md#a-3-8)) bräche 8 von 1000 Läufen ab. Der Wächter schützt vor
+  unstimmigen Eingaben von Hand; die Läufe der Simulation sind stimmig gebaut. Solche Läufe wegzulassen, schnitte den
+  Rand mit der höchsten Lebenserwartung ab; darum gilt die Sterblichkeit, die das Modell rechnet.
 - **Nicht zufällig:** Strukturfaktor, Erwerbsquoten, Rentenalter und Verhalten haben keine gemessene Jahresreihe im
   Repo, aus der sich eine Schwankung schätzen liesse; ihre Wirkung zeigt die Sensitivität
   ([Entscheid L-3.1 (Bandbreiten der Sensitivität)](L-3-sensitivitaet-und-unsicherheit.md#l-3-1)). Auch die
@@ -152,9 +171,13 @@ Rendite des Fonds. Für jede gibt es im Repo eine gemessene Reihe von mindestens
   Niveau).
 - `azose_2016_wanderung` (Azose, Ševčíková, Raftery 2016), Fundstelle: Abschnitt «Methods» (AR(1) der
   Wanderungsraten).
+- `alho_spencer_2005` (Alho, Spencer 2005), Fundstelle: Kapitel zu Prognosefehlern als Mass der Unsicherheit.
 
 **Verworfene Alternativen:**
 
+- Ohne Rest: Der Fächer wäre bei Umlageergebnis und Ausgaben viel enger als die früheren Fehler des Modells.
+- Rest als Zufallsweg: Er wäre im ersten Jahr zu breit (die früheren Fehler wuchsen linear, nicht mit der Wurzel).
+- Rest nach 2033 weiter wachsen lassen: eine Annahme ohne Erfahrung.
 - Lebenserwartung als AR(1) mit Rückkehr zum Pfad: Eine Abweichung verschwände wieder, als ginge ein Fortschritt der
   Medizin verloren; das widerspricht Lee und Carter.
 - Sterblichkeit je Alter nach Lee-Carter: Das Modell steuert über die Lebenserwartung bei Geburt (A-2.3); ein
@@ -171,7 +194,8 @@ Rendite des Fonds. Für jede gibt es im Repo eine gemessene Reihe von mindestens
 **Wirkung:** Keine auf den Basisfall. Welche Grösse wie viel zur Breite des Fächers beiträgt, zeigt
 [Entscheid L-4.5 (Prüfung des Fächers)](L-4-stochastische-projektion.md#l-4-5).
 
-**Im Modell:** `PROCESSES`, `draw` und `perturbed` in `src/ahv_model/stochastic.py`; Parameter
+**Im Modell:** `PROCESSES`, `RESIDUAL`, `GUARD`, `draw` und `perturbed` in `src/ahv_model/stochastic.py`; Parameter
+`pension_calibration`, `life_expectancy_tolerance_after_steering`,
 `total_fertility_rate`, `life_expectancy_at_birth_men`, `life_expectancy_at_birth_women`,
 `life_expectancy_shift_men`, `life_expectancy_shift_women`, `immigration`, `emigration`, `real_wage_growth`,
 `vat_real_growth`, `inflation`, `fund_real_return`; Kapitel «Unsicherheit», @eq-ar1 und @eq-zufallsweg.
@@ -202,8 +226,10 @@ dem 5-Prozent-Niveau gesichert ist.
 3. Beim Zufallsweg der Lebenserwartung kommt $\sigma$ aus Differenzen über fünf Jahre.
 4. Mögliche Paare: Lebenserwartung Männer–Frauen, Einwanderungen–Auswanderungen, Einwanderungen–Reallohn,
    Reallohn–Teuerung, Teuerung–Rendite, Reallohn–Rendite.
-5. Der Code schätzt bei jedem Lauf neu aus `validation/reference/stochastik_messreihen.csv`; die Werte unten sind
-   die des heutigen Stands.
+5. Der Rest: $s_r^2 = \sum e^2 / \sum h^2$ über die Fehler der Ausgaben der früheren Prognosen des Modells mit dem
+   Wissen von damals und dem Recht von heute (Test b, Startjahre 2015 bis 2023, Horizont bis 8).
+6. Der Code schätzt aus `validation/reference/stochastik_messreihen.csv` und
+   `validation/prognosen/stochastik_fehler.csv`; die Werte unten sind die des heutigen Stands.
 
 | Grösse | Jahre | $\varphi$ (Standardfehler) | $\sigma$ | $s$ (Mittelwert) |
 |---|---|---|---|---|
@@ -215,6 +241,7 @@ dem 5-Prozent-Niveau gesichert ist.
 | Reallohn (Anteil) | 1994–2025 | 0,149 (0,189) | 0,0092 | 0,0019 |
 | Teuerung (Anteil) | 1994–2025 | 0,354 (0,174) | 0,0086 | 0,0024 |
 | Reale Rendite (Anteil) | 1994–2025 | 0 (geschätzt −0,091; 0,185) | 0,045 | 0,0081 |
+| Rest (Logarithmus der Renten) | 2015–2025 (28 Paare) | Steigung bis 2033 | – | 0,0066 je Jahr |
 
 Korrelationen der Zufallszahlen: Lebenserwartung Männer–Frauen 0,69 (52 Jahre); Reallohn–Teuerung −0,87,
 Teuerung–Rendite −0,63, Reallohn–Rendite 0,45 (je 31 Jahre). Nicht gesichert und darum null:
@@ -346,29 +373,103 @@ nachrechnen; die Prüfsumme stimmt; die Perzentile sind geordnet.
 
 **Frage:** Woran wird geprüft, ob der Fächer zu eng oder zu weit ist?
 
-**Entscheid:** An drei Dingen: am Band früherer Prognosen bis 2033, an einer Rückrechnung ab 2015 und am Median.
+**Entscheid:** Am Band früherer Prognosen und an den früheren Fehlern des Modells mit heutigem Recht, je Horizont
+2027–2033 mit einem zweiseitigen Test auf dem 5-Prozent-Niveau, dazu an einer Rückrechnung ab 2015 und am Median.
 
-1. Band früherer Prognosen (V-5.1): Je Horizont 2026–2033 muss die Wahrscheinlichkeit, dass die grösste von $k$
-   unabhängigen Abweichungen des Fächers innerhalb des Bandes bleibt, zwischen 5 und 95 Prozent liegen ($k$: Zahl der
-   Startjahre des Bandes bei diesem Horizont). Dann ist der Fächer mit dem Band vereinbar.
-2. Rückrechnung: Die Prognosen der Startjahre 2015, 2017, 2019, 2021 und 2023 mit dem Wissen von damals und dem Recht
-   von heute ([Entscheid V-3.1](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1)) schwanken mit Lohn, Teuerung und
-   Rendite; gezählt wird, wie oft das Eingetretene im 80- und im 90-Prozent-Fächer liegt.
-3. Median: Der Median des Fonds liegt bis 2050 höchstens 5 Prozentpunkte der Ausgaben neben dem Szenario.
+1. Für jeden Horizont $h$ ist $p_h = \hat F(b)^k$ die Wahrscheinlichkeit, dass die grösste von $k$ unabhängigen
+   Abweichungen des Fächers im Band $b$ bleibt ($\hat F(b)$: Anteil der Läufe mit $|e| \le b$; $k$: Zahl der
+   Startjahre des Bandes). Vereinbar heisst $0{,}025 \le p_h \le 0{,}975$.
+2. Verlangt ist das für $h = 2$ bis $8$ beim Fonds und bei den Ausgaben gegen das Band früherer Prognosen
+   ([Entscheid V-5.1](V-5-bandbreite-frueherer-prognosen.md#v-5-1)) und beim Fonds, beim Umlageergebnis und bei den
+   Ausgaben gegen die früheren Fehler des Modells mit heutigem Recht.
+3. Gezeigt, aber nicht verlangt: das Umlageergebnis gegen das Band V-5.1, weil es Gesetzesänderungen enthält, und
+   der Horizont $h = 1$, weil die früheren Prognosen die erste Hälfte dieses Jahres schon kannten.
+4. Rückrechnung: Um die Prognosen der Startjahre 2015, 2017, 2019, 2021 und 2023 mit dem Wissen von damals und dem
+   Recht von heute schwanken Reallohn, Teuerung und Rendite (je 200 Läufe), einmal ohne und einmal mit dem Rest;
+   gezählt wird, wie oft das Eingetretene im 80- und im 90-Prozent-Fächer liegt.
+5. Median: Der Median des Fonds liegt 2030, 2040, 2050, 2070 und 2100 höchstens drei Standardfehler eines Medians
+   aus 1000 Läufen plus 0,5 Prozentpunkte neben dem Szenario.
 
-**Begründung:** Wird folgen mit dem Ergebnis der Prüfung.
+**Begründung:** Ist der Fächer richtig, sind die früheren Fehler Ziehungen aus ihm. Dann bleibt die grösste von $k$
+Abweichungen mit der Wahrscheinlichkeit $\hat F(b)^k$ im Band, und diese Grösse ist, über alle möglichen Daten
+gesehen, gleichverteilt. Liegt $p_h$ nahe bei 1, ist das Band unwahrscheinlich breit, der Fächer also zu eng; nahe
+bei 0 ist er zu weit. Der zweiseitige Test auf dem üblichen 5-Prozent-Niveau verwirft nur, was in einen der beiden
+äussersten 2,5-Prozent-Bereiche fällt. Er ist eine Näherung: Die Startjahre überlappen sich und sind nicht ganz
+unabhängig. Er ist aber der direkteste Vergleich, den die Daten erlauben, und er nimmt die Zahl der Startjahre ernst
+(bei $h = 7$ und $8$ nur zwei).
 
-**Quellen:** die Fassungen des BSV und die Betriebsrechnung von [V-3.1](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1).
+Zwei Vergleiche, weil das Band V-5.1 mehr enthält als die Simulation. Seine Paare rechnen mit dem Recht von damals,
+und die Fassungen von 2016 und 2018 kannten die STAF noch nicht: Beim Start 2015 senkt das Recht von damals die
+Einnahmen ohne Kapitalertrag 2025 um 6,63 Prozentpunkte. Die Simulation schliesst Gesetzesänderungen aus
+([Entscheid L-4.1](L-4-stochastische-projektion.md#l-4-1)); ihr fairer Massstab sind die Fehler des Modells mit dem
+Wissen von damals und dem Recht von heute (Test b, `law = later`,
+[Entscheid V-3.3](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-3)). Das Band V-5.1 wird trotzdem verlangt, wo es
+keine Gesetzesänderung trägt: beim Fonds und bei den Ausgaben. Den Horizont 1 kannten die Fassungen des BSV zur
+Hälfte, weil sie im Sommer nach dem Startjahr erschienen ([Entscheid V-3.2](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-2));
+dort ist das Band schmaler, als es eine Prognose ohne dieses Wissen hätte.
 
-**Verworfene Alternativen:** Werden folgen.
+Ergebnis für «BFS Referenz» ($p_h$ für $h = 2$ bis $8$, 2027–2033; `validation/prognosen/stochastik.json`, Schlüssel
+`band_check`):
 
-**Wirkung:** Wird folgen.
+| Vergleich | Grösse | $p_2$ bis $p_8$ | vereinbar |
+|---|---|---|---|
+| Band V-5.1 | Fonds | 0,75; 0,52; 0,58; 0,54; 0,64; 0,90; 0,95 | ja |
+| Band V-5.1 | Ausgaben (Preise 2025) | 0,25; 0,55; 0,48; 0,55; 0,48; 0,65; 0,59 | ja |
+| Band V-5.1 | Umlageergebnis (gezeigt) | 0,92; 0,99; 1,00; 1,00; 1,00; 1,00; 1,00 | ab $h = 3$ nein |
+| Recht von heute | Fonds | 0,67; 0,41; 0,19; 0,32; 0,41; 0,41; 0,47 | ja |
+| Recht von heute | Umlageergebnis | 0,61; 0,85; 0,66; 0,89; 0,81; 0,88; 0,82 | ja |
+| Recht von heute | Ausgaben | 0,05; 0,12; 0,39; 0,50; 0,39; 0,67; 0,54 | ja |
 
-**Im Modell:** `scripts/stochastik.py`.
+Die halbe Breite des 90-Prozent-Fächers des Fonds ist 2030 23,9 Prozentpunkte einer Jahresausgabe (Band 19,0), 2033
+43,4 (Band 58,5). Beim Umlageergebnis ist das Band V-5.1 ab 2028 deutlich breiter als der Fächer; das ist die STAF.
+Mit dem Recht von heute passt auch das Umlageergebnis.
+
+Die Rückrechnung zeigt, warum es den Rest braucht ([Entscheid L-4.2](L-4-stochastische-projektion.md#l-4-2)). Lohn,
+Teuerung und Rendite allein legen das Eingetretene in 37 Prozent der 120 Paare in den 80-Prozent-Fächer und in 48
+Prozent in den 90-Prozent-Fächer; beim Umlageergebnis in 20 und 27, bei den Ausgaben in 13 und 23 Prozent. Sie erklären
+die früheren Fehler also nicht. Mit dem Rest sind es 72 und 83 Prozent (Fonds 80 und 97, Ausgaben 93 und 100,
+Umlageergebnis 47 und 67, Einnahmen 67 und 67). Diese zweite Zahl ist keine unabhängige Prüfung, weil der Rest aus
+denselben Fehlern geschätzt ist; sie zeigt nur, dass die Eichung trifft.
+
+Der Median des Fonds liegt 2030 2,0, 2040 4,4, 2050 6,8 und 2070 5,7 Prozentpunkte unter dem Szenario und 2100 3,0
+darüber; die Toleranz von Regel 5 ist 2030 2,1 und 2050 14 Prozentpunkte. Ein Teil ist Zufall der Simulation, ein Teil
+kommt aus Regeln, die nicht symmetrisch wirken: Die Renten folgen der Teuerung mit dem Mischindex und Schwellen
+([Entscheid C-4.1](C-4-rentenanpassung.md#c-4-1)), und ein Fonds mit schwankender Rendite wächst im Median langsamer
+als mit fester (rund $\sigma^2/2$, 0,1 Prozent im Jahr). «Fonds leer» liegt im Median 2048, im Szenario 2049.
+
+**Quellen:**
+
+- Die Fassungen des BSV und die Betriebsrechnung von [V-3.1](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1):
+  `bsv_fp_2016`, `bsv_fp_2018`, `bsv_fp_2020`, `bsv_fp_2022`, `bsv_fp_2024_vernehmlassung`.
+- `alho_spencer_2005` (Alho, Spencer 2005), Fundstelle: Kapitel zu Prognosefehlern als Mass der Unsicherheit.
+
+**Verworfene Alternativen:**
+
+- Test auf 10 Prozent (5 bis 95 Prozent), wie im ersten Entwurf dieses Entscheids: strenger, als üblich; beim Fonds
+  2033 ($p_8 = 0{,}955$) läge das Band knapp darüber, getragen von zwei Startjahren mit der STAF.
+- Nur die Abdeckung in der Rückrechnung: Die Paare überlappen sich, und mit dem Rest ist sie nicht unabhängig.
+- Den Fächer so weit machen, dass er auch das Umlageergebnis des Bandes V-5.1 trifft: Er trüge dann
+  Gesetzesänderungen in sich, die L-4.1 ausschliesst.
+
+**Wirkung:** Keine auf den Basisfall. Ergebnis für «BFS Referenz» (1000 Läufe): Fonds leer im Median 2048, mit 80
+Prozent Wahrscheinlichkeit zwischen 2037 und nach 2130; in 29 Prozent der Läufe ist der Fonds bis 2130 nie negativ.
+Wahrscheinlichkeit, dass der Fonds 2040 unter 50 Prozent einer Jahresausgabe liegt: 61 Prozent; dass er 2050 unter 0
+liegt: 54 Prozent. Fächer des Fonds (Perzentile 10, 50 und 90, Prozent einer Jahresausgabe): 2030 70, 87 und 107; 2040
+−40, 31 und 118; 2050 −147, −11 und 154. Am meisten trägt der Rest zur Breite bei, danach Reallohn, Einwanderungen
+und Rendite: Allein schwankend gibt der Rest dem 80-Prozent-Fächer des Fonds 2040 eine Breite von 139 Prozentpunkten,
+der Reallohn 45, die Einwanderungen 41, die Rendite 35, die Teuerung 22, die Lebenserwartung der Frauen 13
+(`drivers` in der Datei). Mit «BFS tief» ist der Fonds im Median 2040 leer (80 Prozent: 2036 bis 2057), mit «BFS hoch»
+in 69 Prozent der Läufe bis 2130 nie.
+
+**Im Modell:** `band_check`, `bands_of_v_5_1`, `band_of_today`, `hindcast_coverage`, `drivers` und `COMPATIBLE` in
+`src/ahv_model/stochastic.py`; Schlüssel `band_check`, `hindcast`, `median_gap` und `drivers` in
+`validation/prognosen/stochastik.json`; frühere Fehler in `validation/prognosen/stochastik_fehler.csv`.
 
 **Regler:** nein.
 
-**Geprüft:** `tests/test_stochastic.py`.
+**Geprüft:** `tests/test_stochastic.py`, Tests `test_the_fan_agrees_with_the_band_of_earlier_forecasts`,
+`test_the_median_lies_near_the_scenario`, `test_the_fan_widens_with_the_horizon` und
+`test_the_file_of_past_errors_is_what_test_b_gives`.
 
 **Festgelegt von:** der KI (Claude).
 
@@ -382,18 +483,54 @@ nachrechnen; die Prüfsumme stimmt; die Perzentile sind geordnet.
 Szenario, abgestuft nach Perzentilen, und Kennzahlen zu «Fonds leer»; jede Wahrscheinlichkeit steht mit
 «unter den Annahmen des Modells» und Verweis auf die Methode.
 
-**Begründung:** Wird folgen.
+1. Der Schalter ist vorgegeben aus. Der Fächer liegt um die Linie des Szenarios («BFS Referenz», «BFS tief», «BFS
+   hoch»; auf «Szenarien» um das Szenario, von dem der Satz abweicht), mit drei Flächen: 90 Prozent der Läufe
+   (Perzentile 5 bis 95), 80 Prozent (10 bis 90) und die Hälfte (25 bis 75).
+2. Es gibt ihn für den Fonds und das Umlageergebnis in Prozent der Ausgaben und für das Umlageergebnis und die
+   Ausgaben in Franken zu Preisen von 2025.
+3. Unter der Grafik: «Fonds leer» im Median und mit 80 Prozent Wahrscheinlichkeit, die Wahrscheinlichkeit eines
+   Fonds unter 50 Prozent 2040 und unter 0 Prozent 2050, je mit «(unter den Annahmen des Modells, Methode)».
+4. Eigene Einstellung: Der Knopf «Fächer für meine Einstellung rechnen» rechnet 200 Läufe im Browser, in Schritten,
+   mit Fortschritt und «Abbrechen»; abgebrochen zeigt er die bis dahin gerechneten Läufe. Der Fächer gilt nur für die
+   Einstellung, für die er gerechnet ist; sonst sagt ein Hinweis, dass er nur für das Szenario gilt.
+5. Das Band früherer Prognosen bleibt daneben und lässt sich zugleich zeigen. Die Seite «Fragen» und der Kasten
+   «Woher?» erklären den Fächer in Worten.
 
-**Quellen:** keine amtliche Quelle.
+**Begründung:** Die Social Security Trustees zeigen ihre Simulation ebenso: Median und die Bereiche, in denen 80 und
+95 Prozent der Läufe liegen, je Jahr über alle Läufe, nicht einzelne Läufe. Drei Flächen statt einer zeigen, dass die
+Mitte wahrscheinlicher ist als der Rand. Vorgegeben aus ist der Schalter, weil die Szenarien der Ämter die erste
+Ansicht bleiben; der Fächer ist eine Ergänzung mit Bedingungen, und wer ihn einschaltet, liest den Hinweis dazu. Der
+Zusatz bei jeder Zahl verlangt [Entscheid L-4.1](L-4-stochastische-projektion.md#l-4-1).
 
-**Verworfene Alternativen:** Werden folgen.
+Für eine eigene Einstellung rechnet das Modell selbst im Browser, wie jeden Lauf des Rechners; die Prozesse kommen aus
+der gespeicherten Datei, die Messreihen braucht der Browser nicht. Ein Lauf dauert dort rund 0,2 Sekunden, 200 Läufe
+also rund eine Minute. 200 Läufe bestimmen eine Wahrscheinlichkeit auf höchstens 3,5 Prozentpunkte genau; die
+Überschrift der Kennzahlen nennt die Zahl der Läufe. Gerechnet wird in Schritten zu fünf Läufen, damit die Seite den
+Fortschritt zeigen und abbrechen kann, ohne das Modell neu zu laden.
 
-**Wirkung:** Wird folgen.
+**Quellen:**
 
-**Im Modell:** Webseite (wird folgen).
+- `ssa_trustees_2025_stochastisch` (Social Security Trustees 2025, Anhang VI.E), Fundstelle: Abschnitt 3
+  «Stochastic Results» (Median, 80- und 95-Prozent-Bereich je Jahr).
 
-**Regler:** nein.
+**Verworfene Alternativen:**
 
-**Geprüft:** Wird folgen.
+- Fächer immer an: mischte die Szenarien der Ämter mit Wahrscheinlichkeiten des Modells, ohne dass man es wählt.
+- 1000 Läufe im Browser: mehrere Minuten.
+- Fächer der Szenarien auch für eigene Einstellungen zeigen: Er gehörte zu einem anderen Pfad.
+- Einzelne Läufe als dünne Linien: zeigen Zufall, keine Wahrscheinlichkeit.
+
+**Wirkung:** Kein Rechenwert ändert sich; der Export hat einen neuen Schlüssel `stochastic` (Datei `laeufe.json`).
+
+**Im Modell:** `src/ahv_model/web_stochastic.py` (`for_site`, `fan_start_json`, `fan_step_json`, `fan_result_json`);
+Schlüssel `stochastic` in `web_export.site_data`; Zeichen `[[w …]]` in `web/build.py`; Webseite
+`web/static/js/faecher.js`, Zeichnung in `web/static/js/grafik.js`, Rechnung in `web/static/js/rechen-worker.js` und
+`web/static/js/rechenkern.js`, Einbau in `web/static/js/rechner.js` und `web/static/js/szenarien.js`; Texte
+`faecher.*` in `web/texts/de/ui.yaml`, `web/texts/de/herkunft.md` und `web/texts/de/pages/fragen.md`.
+
+**Regler:** nein; der Schalter wählt nur die Darstellung.
+
+**Geprüft:** `tests/test_stochastic.py`, Tests `test_the_site_carries_the_fan_of_every_official_scenario` und
+`test_the_browser_fan_is_the_simulation_with_the_stored_processes`.
 
 **Festgelegt von:** der KI (Claude).

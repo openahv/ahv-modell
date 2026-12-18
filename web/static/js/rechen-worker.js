@@ -9,6 +9,7 @@ const PACKAGES = ["numpy", "pandas", "pydantic", "ruamel-yaml"];
 let calculateJson = null;
 let scenarioFileJson = null;
 let paceSupportJson = null;
+let fan = null; // Fächer einer eigenen Einstellung (web_stochastic): start, step, result
 
 const step = (name) => postMessage({ type: "status", step: name });
 
@@ -30,6 +31,9 @@ async function start() {
   calculateJson = pyodide.globals.get("web_export").calculate_json;
   scenarioFileJson = pyodide.globals.get("web_export").scenario_file_json;
   paceSupportJson = pyodide.globals.get("web_export").pace_support_json;
+  await pyodide.runPythonAsync("from ahv_model import web_stochastic\n");
+  const module = pyodide.globals.get("web_stochastic");
+  fan = { start: module.fan_start_json, step: module.fan_step_json, result: module.fan_result_json };
   postMessage({ type: "bereit" });
 }
 
@@ -48,6 +52,15 @@ self.onmessage = (event) => {
       postMessage({ type: "tempo", id: message.id, answer: JSON.parse(paceSupportJson(JSON.stringify(message.request))) });
     } catch (error) {
       postMessage({ type: "tempo", id: message.id, answer: { ok: false, message: String(error.message ?? error) } });
+    }
+  } else if (message.type === "faecher") {
+    // Ein Schritt des Fächers (Entscheid L-4.6): start, schritt oder ergebnis; die Seite ruft Schritt für
+    // Schritt auf und kann so den Fortschritt zeigen und abbrechen.
+    try {
+      const call = { start: fan.start, schritt: fan.step, ergebnis: fan.result }[message.step];
+      postMessage({ type: "faecher", id: message.id, answer: JSON.parse(call(JSON.stringify(message.request ?? {}))) });
+    } catch (error) {
+      postMessage({ type: "faecher", id: message.id, answer: { ok: false, message: String(error.message ?? error) } });
     }
   } else if (message.type === "rechnen") {
     const begin = performance.now();

@@ -16,6 +16,12 @@ Nach der Rechnung von OpenAHV sinkt der Fonds [[m fund_below_one_expenditure_fir
 
 Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin das heutige Gesetz ohne Reform führt. [Zur Grafik auf der Startseite](index.html)
 
+## Wie wahrscheinlich ist es, dass der Fonds leer wird?
+
+Das Modell rechnet jedes Szenario 1000-mal. Jedes Mal schwanken Geburten, Lebenserwartung, Wanderung, Löhne, Teuerung und die Rendite des Fonds zufällig, so stark wie in den gemessenen Jahren; dazu kommen die Fehler, die das Modell früher bei den Ausgaben gemacht hat (Monte-Carlo-Simulation). Um «BFS Referenz» ist der Fonds im Median [[w leer 50 base]] leer; mit 90 Prozent Wahrscheinlichkeit nicht vor [[w leer 10 base]], und in [[w nie base]] der Läufe ist er bis [[j last_year]] nie im Minus. Dass er 2040 unter der Hälfte einer Jahresausgabe liegt, hat die Wahrscheinlichkeit [[w unter 50 2040 base]]; dass er 2050 im Minus ist, [[w unter 0 2050 base]].
+
+Diese Wahrscheinlichkeiten gelten nur unter den Annahmen des Modells. Reformen, Gesetzesänderungen und Krisen, die grösser sind als alles Gemessene, sind nicht darin, und für Reformen gibt es keine Wahrscheinlichkeit. Den Fächer zeigt der [Rechner](rechner.html) mit dem Kästchen «Unsicherheit (Monte-Carlo)». [[d L-4.1]]
+
 ## Was passiert, wenn das Rentenalter steigt?
 
 Das Modell rechnet es durch. Ein Beispiel: Referenzalter 66 statt 65, ab sofort. Die fertige Rechnung steht auf der [Startseite unter «Was wäre, wenn …?»](index.html#was-wäre-wenn-). Im [Rechner](rechner.html) stellen Sie das Alter selbst ein und sehen den Fonds sofort.

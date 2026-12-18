@@ -78,7 +78,9 @@ Art, `set_by` und Quellen.
   verschieden.
 - Die Bandbreiten schon ab 2026: mischte eigene Annahmen in den amtlichen Bereich.
 - Die Kalibrierungsfaktoren im Tornado: Sie sind im Basisjahr gemessen; ihre Wirkung steht in «Alle Annahmen».
-- Stochastische Läufe mit einem Fächer statt einzelner Bandbreiten: offen, nicht gebaut.
+- Nur stochastische Läufe mit einem Fächer statt einzelner Bandbreiten: Die Sensitivität ordnet jede Wirkung einer
+  Annahme zu; den Fächer mit Wahrscheinlichkeiten rechnet das Modell daneben
+  ([L-4 Stochastische Projektion](L-4-stochastische-projektion.md)).
 
 **Wirkung:** 2040 wirken die Annahmen nach dem Horizont nicht. Auf den Fonds 2130 wirken ihre Bandbreiten zwischen
 +82,6 und −185,2 (reale Rendite) und −1’641,0 und +1’299,1 Prozentpunkten einer Jahresausgabe (Strukturfaktor); die
