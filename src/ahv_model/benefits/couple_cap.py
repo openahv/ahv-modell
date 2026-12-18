@@ -86,19 +86,18 @@ def share_undone(cap: np.ndarray, base_cap: float, form: float) -> np.ndarray:
         published, so the model does not compute it (decision C-3.11).
     """
     if np.any(cap < base_cap):
-        year_index = int(np.argmax(cap < base_cap))
         raise ValueError(
-            "Modul C: Plafonierung der Renten eines Ehepaares: Ein Plafond unter dem geltenden Recht "
-            f"({base_cap:.0%} der Maximalrente) rechnet das Modell nicht, gefunden "
-            f"{cap[year_index]:.0%} im {year_index + 1}. Jahr des Laufs. Wie viele Ehepaare ein "
-            "tieferer Plafond kürzen würde, ist nicht veröffentlicht (Entscheid C-3.11)."
+            "Modul C: Höchstbetrag der Renten eines Ehepaars: Einen Plafond unter dem geltenden "
+            f"Recht ({base_cap:.0%} der Maximalrente) rechnet das Modell nicht, gefunden "
+            f"{float(cap.min()):.0%}. Wie viele Ehepaare ein tieferer Plafond kürzen würde, ist "
+            "nicht veröffentlicht (Entscheid C-3.11)."
         )
     raised = np.minimum(1.0, (cap - base_cap) / (PENSIONS_OF_A_COUPLE - base_cap))
     return 1.0 - (1.0 - raised) ** form
 
 
 def capped_share(parameters: ResolvedParameters) -> np.ndarray:
-    r"""Share :math:`\pi_s(t)` of the old-age pensions in Switzerland that are capped couple pensions.
+    r"""Share :math:`\pi_s(t)` of the old-age pensions in Switzerland that are capped couple ones.
 
     The share of the base year follows its trend up to the last year of the trends of the
     statistics, then stays (decisions C-3.6 and C-3.11). It never falls below 0.
