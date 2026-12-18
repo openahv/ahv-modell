@@ -679,11 +679,18 @@ def describes_the_base_year(name: str) -> bool:
 
 SUPPLEMENTS = "transition_supplements"
 WITH_SUPPLEMENTS = ("ordinary_pensions", "expenditure", "expenditure_2025_prices")
-NOT_OBSERVED = ("commuter_share", "widower_pensions_after_ruling")
+NOT_OBSERVED = (
+    "commuter_share",
+    "widower_pensions_after_ruling",
+    "new_pension_credits_men",
+    "new_pension_credits_women",
+)
 """Columns of the base year that are no observed amount: the share of the commuters in the
 labour volume of module B (sliders of module B, such as the first contribution age, move that
-volume in the base year too), and the part of the widowers' pensions after the ruling of the
-ECHR (an assumption splits the observed sum; the sum stays)."""
+volume in the base year too), the part of the widowers' pensions after the ruling of the
+ECHR (an assumption splits the observed sum; the sum stays), and the part of the new pension
+that the child-raising and care credits give (an assumption splits the observed new pension,
+decision C-3.4; the new pension stays)."""
 
 
 def assert_base_year_as_observed(other: BenefitsResults) -> None:

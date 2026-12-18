@@ -56,6 +56,7 @@ LAWS = (
     "pension_adjustment_interval_years",
     "maximum_pension_factor",
     "couple_pension_cap_factor",
+    "credit_effect_factor",
 )
 """The parameters of part 2: the law in numbers (contributions, federal contribution, value added
 tax,

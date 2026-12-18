@@ -325,7 +325,7 @@ def test_tornado_carries_the_note_after_2040_only_for_later_years() -> None:
     after = notes_of(tornado_chart(table, "fund_ratio", 2100).to_dict())
     before = notes_of(tornado_chart(table, "fund_ratio", 2040).to_dict())
     assert flat(short_note_after_bsv_comparison()) in flat(after[0])
-    assert text("credits_note") in before[0] and "Entscheid D-4.7" not in before[0]
+    assert flat(text("credits_note")) in flat(before[0]) and "Entscheid D-4.7" not in before[0]
 
 
 def test_tornado_draws_the_real_sensitivity() -> None:

@@ -34,6 +34,12 @@ Jeder Wert hat eine Art ([[d Q-2.1]]): **gemessen** (Startwerte aus der Statisti
 
 <div id="blatt-gesetz"></div>
 
+<h3 id="gutschriften">Wie die Erziehungs- und Betreuungsgutschriften drin sind</h3>
+
+Wer Kinder unter 16 Jahren erzieht oder Angehörige mit Hilflosenentschädigung betreut, dem schreibt die AHV für jedes Jahr ein fiktives Einkommen gut: das Dreifache der Minimalrente. Es erhöht das Einkommen, nach dem die Rente berechnet wird. Bei Ehepaaren wird es geteilt. Rund drei von vier Neurenten haben solche Gutschriften. Nach dem BSV und dem Bundesrat erhöhen sie die Altersrente im Mittel um **50 bis 100 Franken im Monat** (Bericht an die Kommission des Nationalrates, 2025). Das Modell rechnet mit der Mitte, 75 Franken: Das sind [[p credit_effect_new_pension base 2025 3]] Minimalrenten oder **rund 3 Prozent der Neurente**. Für eine einzelne Person ist es sehr verschieden: Eine Alleinerziehende mit 16 Jahren Gutschrift kann gegen 350 Franken mehr erhalten, bei den meisten Ehepaaren wirkt die Gutschrift wegen der Plafonierung kaum.
+
+Im Rentenniveau von [[j base_year]] sind die Gutschriften enthalten, und im Basisfall bleibt ihr Teil gleich. Zwei Dinge verschieben ihn. Weniger Geburten als im Szenario geben Jahrzehnte später weniger Jahre mit Gutschrift und damit etwas tiefere Neurenten: ab etwa 2042, und bei 20 Prozent weniger Geburten um rund 0,4 Prozent. Und der Regler «Höhe der Erziehungs- und Betreuungsgutschriften» in der Gruppe «Gesetz» des Rechners: Halb so hohe Gutschriften senken die Ausgaben langfristig um rund 1,5 Prozent, anderthalbmal so hohe heben sie um ebenso viel. Nicht verknüpft ist die Erwerbstätigkeit der Eltern. Der Bund nennt die Zahlen nur als Spanne, nicht nach Geschlecht und nicht als Zeitreihe ([[d C-3.4]], [[d C-3.10]]).
+
 <h2 class="blatt-teil" id="teil-3">3 Was das Modell daraus rechnet</h2>
 
 <p class="klein">Ausdrücklich keine Annahmen, sondern Ergebnisse des Modells im Referenzszenario. Wie sie entstehen, steht im Methodenbericht (Seite «Methode»).</p>

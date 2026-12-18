@@ -37,6 +37,14 @@ YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     "old_age_pensioners_abroad_women": ("Altersrenten im Ausland im Dezember, Frauen", "Renten"),
     "new_pension_level_men": ("Neurente der Männer in der Schweiz", "Minimalrenten"),
     "new_pension_level_women": ("Neurente der Frauen in der Schweiz", "Minimalrenten"),
+    "new_pension_credits_men": (
+        "Davon Erziehungs- und Betreuungsgutschriften in der Neurente der Männer",
+        "Minimalrenten",
+    ),
+    "new_pension_credits_women": (
+        "Davon Erziehungs- und Betreuungsgutschriften in der Neurente der Frauen",
+        "Minimalrenten",
+    ),
     "mean_pension_switzerland_men": (
         "Durchschnittliche Altersrente in der Schweiz, Männer",
         "Minimalrenten",

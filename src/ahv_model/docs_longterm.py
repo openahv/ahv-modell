@@ -86,6 +86,8 @@ ADDITIONAL_SETS = (
     "strukturfaktor_auslaufen_2070",
     "neurente_ohne_strukturfaktor",
     "neurente_elastizitaet_obergrenze",
+    "gutschriften_halbe_hoehe",
+    "gutschriften_anderthalbfache_hoehe",
     "alternative_mwst_trend_2015_2025",
     "lebenserwartung_bfs_periodentafeln",
     "sterblichkeit_plateau_0_5",
