@@ -14,9 +14,7 @@ overrides:
   credit_effect_factor:
     kind: assumption
     set_by: KI (Claude)
-    reform:
-      value: 1.5
-      start: 2027
+    path: {2026: 1.0, 2027: 1.5}
     sources:
       - {id: entscheid_c_3_4, at: "Entscheid C-3.4"}
     rationale: >-
