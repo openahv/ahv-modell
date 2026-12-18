@@ -66,6 +66,9 @@ function readAddress() {
   state.linkVersion = read.version;
 }
 
+// Die Einstellung, für die ein Fächer der Monte-Carlo-Simulation gilt (faecher.js): Ausgangsszenario und Reglerwerte.
+const currentSetting = () => ({ based_on: state.scenario, values: { ...state.values } });
+
 function writeAddress() {
   const hash = writeSettings(state.scenario, state.values, stand.version, rangeQuery);
   history.replaceState(null, "", hash ? `#${hash}` : location.pathname + location.search);
@@ -511,8 +514,8 @@ function buildFigure(host) {
   const band = bandToggle(() => refreshFigure());
   const fan = fanToggle(() => refreshFigure());
   // Fächer der eigenen Einstellung: rechnet das Modell im Browser auf Knopfdruck (Entscheid L-4.6).
-  const settingKey = () => JSON.stringify([state.scenario, state.values]);
-  const ownFan = ownFanControl(() => kern, () => ({ based_on: state.scenario, values: { ...state.values } }), settingKey, () => refreshFigure());
+  const settingKey = () => JSON.stringify(currentSetting());
+  const ownFan = ownFanControl(() => kern, currentSetting, settingKey, () => refreshFigure());
   const showsBack = () => past() && flag("rueck") && backSeries(state.column) !== null;
   nodes.refreshFigure = refreshFigure;
   nodes.refreshChart = () => frame?.refresh();

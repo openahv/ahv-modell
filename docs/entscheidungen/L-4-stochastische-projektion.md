@@ -503,8 +503,8 @@ Ansicht bleiben; der Fächer ist eine Ergänzung mit Bedingungen, und wer ihn ei
 Zusatz bei jeder Zahl verlangt [Entscheid L-4.1](L-4-stochastische-projektion.md#l-4-1).
 
 Für eine eigene Einstellung rechnet das Modell selbst im Browser, wie jeden Lauf des Rechners; die Prozesse kommen aus
-der gespeicherten Datei, die Messreihen braucht der Browser nicht. Ein Lauf dauert dort rund 0,2 Sekunden, 200 Läufe
-also rund eine Minute. 200 Läufe bestimmen eine Wahrscheinlichkeit auf höchstens 3,5 Prozentpunkte genau; die
+der gespeicherten Datei, die Messreihen braucht der Browser nicht. Ein Lauf dauert dort 0,05 bis 0,2 Sekunden, 200
+Läufe also 10 Sekunden bis eine Minute (auf einem Laptop gemessen: 13 Sekunden). 200 Läufe bestimmen eine Wahrscheinlichkeit auf höchstens 3,5 Prozentpunkte genau; die
 Überschrift der Kennzahlen nennt die Zahl der Läufe. Gerechnet wird in Schritten zu fünf Läufen, damit die Seite den
 Fortschritt zeigen und abbrechen kann, ohne das Modell neu zu laden.
 
@@ -523,7 +523,8 @@ Fortschritt zeigen und abbrechen kann, ohne das Modell neu zu laden.
 **Wirkung:** Kein Rechenwert ändert sich; der Export hat einen neuen Schlüssel `stochastic` (Datei `laeufe.json`).
 
 **Im Modell:** `src/ahv_model/web_stochastic.py` (`for_site`, `fan_start_json`, `fan_step_json`, `fan_result_json`);
-Schlüssel `stochastic` in `web_export.site_data`; Zeichen `[[w …]]` in `web/build.py`; Webseite
+Schlüssel `stochastic` in `web_export.site_data`; Zeichen der Art `w` in den Texten (`web/build.py`, Methode
+`simulation_number`); Webseite
 `web/static/js/faecher.js`, Zeichnung in `web/static/js/grafik.js`, Rechnung in `web/static/js/rechen-worker.js` und
 `web/static/js/rechenkern.js`, Einbau in `web/static/js/rechner.js` und `web/static/js/szenarien.js`; Texte
 `faecher.*` in `web/texts/de/ui.yaml`, `web/texts/de/herkunft.md` und `web/texts/de/pages/fragen.md`.

@@ -82,7 +82,7 @@ export function fanFacts(scenario, own = null) {
     t("faecher.unter50", { jahr: 2040, prozent: percent(entry.below["50"][years.indexOf(2040)]) }),
     t("faecher.unter0", { jahr: 2050, prozent: percent(entry.below["0"][years.indexOf(2050)]) }),
   ];
-  const label = own ? t("faecher.titel_eigen", { laeufe: own.runs }) : t("faecher.titel", { laeufe: entry.runs, szenario: t(`linie.${scenario}`) });
+  const label = own ? t("faecher.titel_eigen", { laeufe: own.runs }) : t("faecher.titel", { laeufe: entry.runs, szenario: t(`lauf.${scenario}`) });
   return [
     el(
       "div",
