@@ -4,7 +4,8 @@ A change of the mechanics that is meant to leave the projection as it is must ke
 scenario bit-identical (Entscheid G-4.5 (Verschiebung der Ergebnisse in jedem Pull Request)).
 This script checks it: base, low, high and every scenario file of the other checkout, except the
 inputs of the test against the past, run once with the code and files of that checkout and once
-with this one. Every column of the yearly results must be equal, exactly.
+with this one. Every column of the yearly results of the other checkout must be equal, exactly;
+a column that only this checkout has is new, not a change, and is listed.
 
 Usage::
 
@@ -149,7 +150,7 @@ def compare(other: Path) -> int:
             cwd=other,
         )
         before = pickle.loads(store.read_bytes())
-    equal, different = 0, []
+    equal, different, added = 0, [], set()
     here = {Path(name).name for name in scenarios(paths.REPO_ROOT)}
     for name, old in before.items():
         if name not in here:
@@ -157,14 +158,21 @@ def compare(other: Path) -> int:
             continue
         target = name if name in ("base", "low", "high") else paths.SCENARIOS_DIR / name
         now = yearly_of(target)
-        try:
-            pd.testing.assert_frame_equal(now, old, check_exact=True)
+        missing = [column for column in old.columns if column not in now.columns]
+        if missing:
+            different.append(f"{name}: Spalten fehlen in diesem Stand: {', '.join(missing)}")
+            continue
+        added |= set(now.columns) - set(old.columns)
+        try:  # a new column is no change of the results; every old one must stay exactly
+            pd.testing.assert_frame_equal(now[list(old.columns)], old, check_exact=True)
             equal += 1
         except AssertionError as error:
             different.append(f"{name}: {str(error).splitlines()[0]}")
-    print(f"bitgleich {equal} von {len(before)}")
+    print(f"bitgleich {equal} von {len(before)} (alle Spalten des anderen Stands)")
     for line in different:
         print(f"  FEHLER  {line}")
+    for column in sorted(added):
+        print(f"  neue Spalte, nicht verglichen: {column}")
     for name in sorted(here - set(before)):
         print(f"  neu, nicht verglichen: {name}")
     return 0 if not different else 1
