@@ -10,6 +10,7 @@ let calculateJson = null;
 let scenarioFileJson = null;
 let paceSupportJson = null;
 let fan = null; // Fächer einer eigenen Einstellung (web_stochastic): start, step, result
+let effectsJson = null;
 
 const step = (name) => postMessage({ type: "status", step: name });
 
@@ -31,6 +32,7 @@ async function start() {
   calculateJson = pyodide.globals.get("web_export").calculate_json;
   scenarioFileJson = pyodide.globals.get("web_export").scenario_file_json;
   paceSupportJson = pyodide.globals.get("web_export").pace_support_json;
+  effectsJson = pyodide.globals.get("web_export").effects_json;
   await pyodide.runPythonAsync("from ahv_model import web_stochastic\n");
   const module = pyodide.globals.get("web_stochastic");
   fan = { start: module.fan_start_json, step: module.fan_step_json, result: module.fan_result_json };
@@ -46,6 +48,12 @@ self.onmessage = (event) => {
       postMessage({ type: "datei", id: message.id, answer: JSON.parse(scenarioFileJson(JSON.stringify(message.request))) });
     } catch (error) {
       postMessage({ type: "datei", id: message.id, answer: { ok: false, message: String(error.message ?? error) } });
+    }
+  } else if (message.type === "wirkung") {
+    try {
+      postMessage({ type: "wirkung", id: message.id, answer: JSON.parse(effectsJson(JSON.stringify(message.request))) });
+    } catch (error) {
+      postMessage({ type: "wirkung", id: message.id, answer: { ok: false, message: String(error.message ?? error) } });
     }
   } else if (message.type === "tempo") {
     try {

@@ -40,6 +40,10 @@ Wer Kinder unter 16 Jahren erzieht oder Angehörige mit Hilflosenentschädigung 
 
 Im Rentenniveau von [[j base_year]] sind die Gutschriften enthalten, und im Basisfall bleibt ihr Teil gleich. Zwei Dinge verschieben ihn. Weniger Geburten als im Szenario geben Jahrzehnte später weniger Jahre mit Gutschrift und damit etwas tiefere Neurenten: ab etwa 2042, und bei 20 Prozent weniger Geburten um rund 0,4 Prozent. Und der Regler «Höhe der Erziehungs- und Betreuungsgutschriften» in der Gruppe «Gesetz» des Rechners: Halb so hohe Gutschriften senken die Ausgaben langfristig um rund 1,5 Prozent, anderthalbmal so hohe heben sie um ebenso viel. Nicht verknüpft ist die Erwerbstätigkeit der Eltern. Der Bund nennt die Zahlen nur als Spanne, nicht nach Geschlecht und nicht als Zeitreihe ([[d C-3.4]], [[d C-3.10]]).
 
+<h3 id="plafonierung">Wie der Höchstbetrag der Renten eines Ehepaars drin ist</h3>
+
+Die beiden Altersrenten eines Ehepaars betragen zusammen höchstens 150 Prozent der Maximalrente, 2025 also 3’780 Franken im Monat. Liegt die Summe darüber, werden beide Renten gekürzt (Plafonierung). Das trifft 2025 rund 384’000 von 434’000 Ehepaaren in der Schweiz; im Mittel fehlen jeder dieser Renten rund 300 Franken im Monat (BSV). Die Kürzung steckt im Rentenniveau von [[j base_year]], mit dem das Modell startet. Der Regler «Höchstbetrag der Renten eines Ehepaars» in der Gruppe «Gesetz» des Rechners hebt den Plafond bis 200 Prozent, wo keine Rente mehr gekürzt wird. Was das kostet, nimmt das Modell aus den Zahlen des Bundesrates zur Volksinitiative von 2025: Die Aufhebung ab 2030 kostet im ersten Jahr rund 6 Prozent der Ausgaben, ein Plafond von 170 Prozent knapp zwei Drittel davon. Das Modell kennt keine einzelnen Ehepaare; es hebt die Renten der Männer und Frauen im Mittel an ([[d C-3.11]]).
+
 <h2 class="blatt-teil" id="teil-3">3 Was das Modell daraus rechnet</h2>
 
 <p class="klein">Ausdrücklich keine Annahmen, sondern Ergebnisse des Modells im Referenzszenario. Wie sie entstehen, steht im Methodenbericht (Seite «Methode»).</p>

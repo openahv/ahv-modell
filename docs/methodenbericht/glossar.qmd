@@ -72,6 +72,7 @@ es im Code schon gibt, sind mit ✓ markiert. Die übrigen sind für die kommend
 | `helplessness_allowances` | Hilflosenentschädigungen | ✓ Modul C |
 | `other_expenditure` | Übrige Ausgaben (Durchführungs- und Verwaltungskosten, Hilfsmittel, Beiträge an Organisationen) | ✓ Modul C |
 | `couple_cap` | Plafond der beiden Renten eines Ehepaares | ✓ Modul C |
+| `couple_cap_lift` | Anhebung der Altersrenten durch einen Plafond über dem geltenden Recht (Anteil, je Geschlecht) | ✓ Modul C |
 | `pensions_scale_44`, `pensions_scale_…` | Vollrenten (Rentenskala 44), Teilrenten nach Rentenskala | ✓ Modul C |
 | `pension_calibration` | Kalibrierungsfaktor der Renten | ✓ Modul C |
 | `paid_in_year`, `yearly_amount`, `mean_of_year_ends` | Renten eines Jahres (zwölf Monatsrenten mal Bestand im Dezember mal Kalibrierungsfaktor), dasselbe ohne Faktor; Mittel der Bestände am Ende des Vorjahres und des Jahres (Rentenzuschlag) | ✓ Modul C |

@@ -129,6 +129,56 @@ der Rundungsgrenze von {{< var benefits.rounding_limit_2039 >}} Franken und ergi
 Franken; das BSV nennt 1490. Weil auf 5 Franken gerundet wird und das BSV seine Annahmen nur auf ein Zehntelprozent
 veröffentlicht, kann der Vergleich kleine Unterschiede der Regel nicht aufdecken.
 
+## Woraus das Ausgabenwachstum besteht {#sec-ausgabenwachstum}
+
+Der Fonds in Prozent der Ausgaben misst gegen die Ausgaben desselben Jahres: 100 Prozent sind $E(t)$, alle Ausgaben des
+Jahres (Art. 107 Abs. 3 AHVG, [Entscheid D-3.1 (Kennzahlen)](../entscheidungen/D-3-kennzahlen.md#d-3-1)). In $E(t)$
+steckt darum alles, was die Ausgaben wachsen lässt: die Rentenanpassung, die Zahl der Renten, die Höhe der Renten und
+die 13. Altersrente. Das Modell zerlegt das Wachstum seit dem Basisjahr in diese Ursachen
+([Entscheid C-4.6 (Wachstum der Ausgaben und Wirkung des Mischindexes)](../entscheidungen/C-4-rentenanpassung.md#c-4-6);
+Codestelle `src/ahv_model/expenditure_growth.py`, Funktion `growth_causes`).
+
+Jede Rente des Modells ist zwölf Monatsrenten des Bestands im Dezember in Minimalrenten, mal die Minimalrente
+([@eq-rentensumme]). Eine Leistung $j$, die der Minimalrente folgt, ist darum das Produkt aus dem Index der Minimalrente
+$I(t) = m_{\min}(t) / m_{\min}(t_0)$ und einer Menge $V_j(t)$ zur Minimalrente des Basisjahres. Der Index zerfällt in
+den Preisindex $P$ und den Rest, der den Löhnen im Mischindex folgt. Die Menge der Altersrenten ist die Zahl der Renten
+$N_j(t)$ mal die Durchschnittsrente $\bar r_j(t) = V_j(t) / N_j(t)$ in Minimalrenten. Leistungen, die nicht der
+Minimalrente folgen (Rentenzuschlag der Übergangsgeneration), haben $I = 1$:
+
+$$
+E_j(t) = I(t)\, V_j(t), \qquad
+I(t) = \frac{P(t)}{P(t_0)} \cdot \frac{I(t)\, P(t_0)}{P(t)}, \qquad
+V_j(t) = N_j(t)\, \bar r_j(t)
+$$ {#eq-wachstum-produkt}
+
+Die Änderung eines Produkts von Faktoren $x_k$ zerfällt ohne Rest in je einen Anteil pro Faktor, mit dem
+logarithmischen Mittel $L(a, b)$ (Ang 2004, «LMDI-I»):
+
+$$
+E_j(t) - E_j(t_0) = L\bigl(E_j(t), E_j(t_0)\bigr) \sum_k \ln \frac{x_k(t)}{x_k(t_0)}, \qquad
+L(a, b) = \frac{a - b}{\ln a - \ln b}, \quad L(a, a) = a
+$$ {#eq-wachstum-zerlegung}
+
+Die Anteile aller Leistungen, nach Faktor zusammengezählt, ergeben die Ursachen: Teuerung, Rentenanpassung über die
+Teuerung hinaus (der Anteil der Löhne im Mischindex), mehr Altersrenten, höhere Durchschnittsrente, 13. Altersrente und
+Übriges (Hinterlassenen- und Kinderrenten, Hilflosenentschädigung, Durchführung, Zuschlag der Übergangsgeneration).
+Die 13. Altersrente gab es im Basisjahr nicht ($E_j(t_0) = 0$, das logarithmische Mittel ist dort nicht
+definiert); sie zählt als eigene Ursache mit ihrem ganzen Betrag. Was ein Reformhebel (Kapital pro Geburt) zu den
+Ausgaben beiträgt oder von ihnen abzieht, steht unter «Übriges». Die Ursachen ergeben in jedem Jahr genau das
+Wachstum der Ausgaben seit dem Basisjahr; die Webseite zeigt sie im Infofeld des Fonds und unter «Woher?». Die Zahlen
+des Basisfalls und eines geänderten Gewichts der Löhne stehen in [`docs/hebelwirkung.md`](../hebelwirkung.md).
+
+**Wirkung eines anderen Gewichts der Löhne.** Ändert sich nur das Gewicht $w$ im Mischindex, ändern sich $I(t)$ und mit
+ihm alle Leistungen, die der Minimalrente folgen; die Mengen $V_j$ bleiben dieselben. Das gilt auch für die Neurenten:
+Der Aufwertungsfaktor ist der Rentenindex geteilt durch das 1,1fache des mittleren Lohnindexes der Beitragsjahre
+(Art. 51bis Abs. 2 AHVV), und die Rentenformel misst in Vielfachen des Rentenindexes; in Minimalrenten gemessen hängt
+die Neurente darum nicht vom Gewicht ab ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-1)).
+Die Ersparnis eines Jahres ist deshalb der Unterschied der Rentenindizes mal die Ausgaben, die der Minimalrente
+folgen. Der Rentenindex wächst bei einem Gewicht von 25 statt 50 Prozent der Löhne Jahr für Jahr um rund
+$0{,}25\,(g_L - g_p)$ langsamer, mit dem Wachstum $g_L$ des Lohnindexes und $g_p$ der Preise. Der Unterschied summiert
+sich über die Jahre, und weil der Rentenindex das Mittel der Stände ist, wächst das Gewicht der Löhne mit ihrem Stand:
+Die Faustregel unterschätzt die Ersparnis leicht.
+
 ## Altersrenten in der Schweiz {#sec-altersrenten-schweiz}
 
 ### Referenzalter je Jahrgang (AHV 21)
@@ -675,7 +725,8 @@ Zuschlag enthalten, sagt die Statistik nicht (2025 höchstens 1,3 Prozent der Re
 - **Plafonierung der Ehepaarrenten.** Die beiden Renten eines Ehepaares betragen zusammen höchstens 150 Prozent der
   Maximalrente (Art. 35 Abs. 1 AHVG); die Maximalrente ist der doppelte Mindestbetrag (Art. 34 Abs. 3 AHVG). Das
   Modell weist beide Beträge je Jahr aus. Die Plafonierung selbst steckt in den Durchschnittsrenten der Statistik;
-  das Modell rechnet sie nicht je Ehepaar.
+  das Modell rechnet sie nicht je Ehepaar. Einen höheren Plafond rechnet es über die Zahlen des Bundes
+  (@sec-plafonierung).
 
 Die Ausgaben sind die Summe: ordentliche Renten (Alters-, Hinterlassenen-, Kinder- und Zusatzrenten und
 Rentenzuschläge),
@@ -789,6 +840,52 @@ Die Begründung, die Quellen, die verworfenen Alternativen und die Wirkung stehe
 [C-3.4 (Erziehungs- und Betreuungsgutschriften)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-4) und
 [C-3.10 (Gutschriften folgen der Geburtenziffer)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-10)
 (Codestelle: `src/ahv_model/benefits/credits.py`).
+
+## Höchstbetrag der Renten eines Ehepaars (Plafonierung) {#sec-plafonierung}
+
+Die beiden Altersrenten eines Ehepaares betragen zusammen höchstens das $f$-fache der Maximalrente der massgebenden
+Rentenskala, heute 150 Prozent (Art. 35 Abs. 1 AHVG); darüber werden beide Renten im gleichen Verhältnis gekürzt. Jede
+Rente ist höchstens die Maximalrente (Art. 34 Abs. 3), die Summe also höchstens das Doppelte: Ein Plafond von 200 Prozent
+kürzt nichts mehr. Das Modell kennt keine Ehepaare; die Kürzung steckt in den Durchschnittsrenten der Statistik. Einen
+höheren Plafond rechnet es über drei veröffentlichte Grössen
+([Entscheid C-3.11 (Höchstbetrag der Renten eines Ehepaars)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-11)).
+
+**Form.** Der Bundesrat nennt die Kosten eines Plafonds von 160, 170, 180 und 190 Prozent und der Aufhebung für 2030 und
+2035 (Botschaft zur Volksinitiative, 2025, Tabellen 16 und 17). Im Verhältnis zur Aufhebung sind sie in beiden Jahren
+fast gleich (0,36, 0,64, 0,82, 0,94). Mit dem Plafond $f_0$ des Basisjahres folgt der Teil $h$ der Kürzung, den ein
+Plafond $f$ aufhebt, der Formel
+
+$$
+x = \frac{f - f_0}{2 - f_0}, \qquad h = 1 - (1 - x)^{k}
+$$ {#eq-plafond-form}
+
+mit $k$ = 1,94 (Parameter `couple_cap_form`, kleinste Quadrate über die acht Punkte, grösste
+Abweichung 2,1 Prozentpunkte). Mit $k = 2$ lägen die ungekürzten Summen der plafonierten Ehepaare gleichmässig zwischen
+150 und 200 Prozent der Maximalrente.
+
+**Anhebung.** Der Anteil $\pi_s$ der Altersrenten des Geschlechts $s$ in der Schweiz, die als Ehepaarrenten plafoniert
+sind, ist 2025 384’000 plafonierte Ehepaare durch die Altersrenten der Männer und der Frauen (0,4736 und 0,3812). Er folgt
+bis zum letzten Jahr $T$ der Trends der Statistik (2040) seinem Trend $\theta_s$ aus den Jahren 2015 bis 2024 (−0,0030 und
+−0,0002 pro Jahr). Die mittlere Kürzung $d$ einer plafonierten Rente im Verhältnis zur mittleren Altersrente ist so
+gewählt, dass die Aufhebung ab 2030 im Jahr 2030 6,10 Prozent der Ausgaben kostet, wie nach dem Bundesrat ($d$ =
+0,1552, rund 297 Franken bei der Minimalrente von 2023; das BSV nennt für 2023 rund 300 Franken). Die
+Durchschnittsrente jedes Jahrgangs steigt um den Anteil $u_s(t)$:
+
+$$
+u_s(t) = h(t)\,\pi_s(t)\,d, \qquad
+\pi_s(t) = \pi_s(t_0) + \theta_s\,\bigl(\min(t, T) - t_0\bigr), \qquad
+r_s(a, t) \leftarrow \min\bigl(f_{\max}(t),\ r_s(a, t)\,(1 + u_s(t))\bigr)
+$$ {#eq-plafond-anhebung}
+
+Beim geltenden Plafond ist $h = 0$ und $u = 0$: Der Basisfall bleibt bitgleich. Die Renten im Ausland folgen jenen in der
+Schweiz (@sec-altersrenten-ausland), die 13. Altersrente den Altersrenten (@sec-13-altersrente), die übrigen Ausgaben den
+ordentlichen Renten und der Bundesbeitrag den Ausgaben. Mit dem Trend trifft das Modell den Verlauf des Bundesrates von
+2031 bis 2035 im Verhältnis zu den Ausgaben auf 0,01 Prozentpunkte. Der Plafond ist ein Gesetz mit Startjahr und Übergang
+(Parameter `couple_pension_cap_factor`, 150 bis 200 Prozent) und wirkt auf laufende und neue Renten. Einen Plafond unter
+150 Prozent rechnet das Modell nicht. Die Anhebung gilt im Mittel über alle Alter; ein Altersprofil der Ehepaare mit zwei
+Renten ist nicht veröffentlicht. Das Zusammenspiel mit dem Verwitwetenzuschlag, der Einkommensteilung und den
+Gutschriften, die Empfindlichkeit und die Tabellen stehen im Entscheid und in `docs/plafonierung.md` (Codestelle:
+`src/ahv_model/benefits/couple_cap.py`, Herleitung `scripts/plafonierung.py`).
 
 ## Abgleich mit dem BSV {#sec-abgleich-bsv-leistungen}
 

@@ -51,6 +51,11 @@ jede Zahl nach 2040 auf dieser Seite.
   ist nicht verknüpft; der Bund weist die Wirkung weder nach Geschlecht noch als Zeitreihe aus
   ([Entscheid C-3.4](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-4),
   [Entscheid C-3.10](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-10)).
+- **Es kennt keine Ehepaare.** Einen höheren Höchstbetrag der Renten eines Ehepaars (Plafonierung) rechnet es über den
+  Anteil der plafonierten Ehepaarrenten und die mittlere Kürzung, geeicht an der Schätzung des Bundesrates für 2030. Die
+  Anhebung gilt im Mittel über alle Alter; ein Altersprofil der Ehepaare und die Entwicklung der Ehepaare nach 2040 sind
+  nicht veröffentlicht. Eine Erhöhung nur für neue Renten rechnet es nicht
+  ([Entscheid C-3.11](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-11)).
 - **Es rechnet in Jahresschritten mit dem Bestand am 31. Dezember.** Ein Fehler dieser Konvention ist nicht belegt.
   Mit dem Mittel zweier Jahresenden lägen die Beiträge 2040 um 0,25 Prozent höher, und bei den Renten kippte das
   Vorzeichen des Fonds 2130 ([Entscheid C-5.1](entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1),
@@ -193,6 +198,17 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   beziffert. Mit dem Zins von 2,1 Prozent auf der Schuld der IV (10’284 Mio. Franken) gäbe es rund 0,2 Mrd. Franken mehr
   Anlageergebnis je Jahr ([Entscheid D-2.2](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-2),
   [Entscheid D-2.3](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-3)).
+- **Wirkung je Einstellung: Zusammenwirken nicht verteilt.** Die Webseite zeigt jede Einstellung allein und das
+  Zusammenwirken als Rest, verteilt ihn aber nicht auf die Hebel. Beim Fonds und seinem Prozentwert ist der Rest gross
+  (Beispiel dreier Einstellungen: 9 von 349 Punkten 2070); eine Verteilung nach Shapley-Werten brauchte $2^n$ Läufe
+  ([Entscheid L-3.5](entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-5)).
+- **Rückkehr zum amtlichen Pfad nach dem Messwert-Start.** Beginnt die Linie beim Messwert (Schalter der Karte), kehrt
+  sie bis zum Horizont zum Pfad des Szenarios zurück, bei den Einwanderungen von 204’261 (gemessen) auf 180’000 (Szenario).
+  Wie schnell sie zurückkehrt, ist eine Annahme ([Entscheid Q-2.12](entscheidungen/Q-2-parameter.md#q-2-12)).
+- **Reallohn und Wirkung des Mischindexes.** Die Wirkung eines anderen Gewichts der Löhne ist proportional zum realen
+  Lohnwachstum (0,6 Prozent im Modell, 0,9 Prozent in den Annahmen der Botschaft zur 13. AHV-Rente); sie ist eine
+  Annahme des Modells ([Entscheid C-4.6](entscheidungen/C-4-rentenanpassung.md#c-4-6),
+  [Entscheid B-1.3](entscheidungen/B-1-loehne.md#b-1-3)).
 - **Wächter der Lebenserwartung.** Er prüft nur bei vollem Rückgang der Sterblichkeit; ein Wächter, der nicht vom
   Rückgang abhängt, ist nicht gebaut ([Entscheid A-3.8](entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-8)).
 - **Beitragsalter unter 18 Jahren.** Ein tieferes Beitragsalter senkt im Modell die Beiträge, weil das Einkommen der 15-

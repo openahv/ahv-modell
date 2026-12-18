@@ -440,6 +440,34 @@ sources:
     license: "Erlass des Bundes, urheberrechtlich nicht geschützt (Art. 5 Abs. 1 Bst. a URG). Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
     notes: "Beschlossen am 2.10.2026, nach dem Stichtag vom 2.7.2026; in Kraft ab 1.1.2027. Das BSV rechnete in den Finanzperspektiven vom 2.7.2026 schon mit demselben Mindestbetrag (Quelle bsv_fp_2026_exogene_annahmen). SR 831.108."
 
+  bundesrat_mm_rentenanpassung_2027:
+    title: "AHV/IV-Minimalrente steigt um 20 Franken (Medienmitteilung des Bundesrates vom 2. Oktober 2026)"
+    publisher: Bundesrat
+    kind: publication
+    url: https://www.admin.ch/de/newnsb/BqB41FVYi5FB
+    table: "Abschnitt «Kosten der höheren Renten»: Mehrkosten der Anpassung auf den 1. Januar 2027 (+1,59 Prozent): AHV 940 Millionen Franken, davon Bund 190 Millionen (20,2 % der AHV-Ausgaben)"
+    retrieved: 2026-12-18
+    file: data/raw-local/bundesrat_mm_rentenanpassung_2027/medienmitteilung-2026-10-02.html
+    sha256: b591914ae0fe392f352767d31f014ab27bfb0cac5e39faea81e80971413c59d8
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Webseite der Medienmitteilung, Adresse in «url»; als HTML-Datei unter dem Pfad in «file» speichern (die Seite des Bundes ist dynamisch, die Prüfsumme gilt für die am 18.12.2026 abgerufene Fassung)."
+    notes: "Amtlicher Eichwert für die Wirkung der Rentenanpassung: 1 Prozent höhere Renten kosten die AHV 2027 rund 590 Millionen Franken (940 / 1,59). Der Test tests/test_hebelwirkung.py vergleicht ihn mit dem Modell (Entscheid L-3.5)."
+
+  kof_2024_parsimonious_model:
+    title: "A Parsimonious Model of AHV Expenditures (KOF, ETH Zürich, im Auftrag des BSV, Oktober 2024)"
+    publisher: KOF ETH Zürich
+    kind: publication
+    url: https://www.research-collection.ethz.ch/entities/publication/27c0306d-1d8a-4dbe-8223-68c2b167b47e
+    table: "Abschnitt 4 «Forecast Scenarios», S. 30 bis 33 (PDF-Seiten 36 bis 38): Szenarien «Alt. Mixed Index» und «Low Mixed Index», Abbildungen 18 und 19; Abschnitt 2.2 «The Mixed Index: CPI and Wage Inflation»"
+    retrieved: 2026-12-18
+    file: data/raw-local/kof_2024_parsimonious_model/kof-parsimonious-model-ahv-expenditures-2024.pdf
+    sha256: 3d35f9b0e1ed7230c7bd9601792f0c3fc2e353e69dcc59c896e835acb950c043
+    license: "In Copyright - Non-Commercial Use Permitted (Angabe der ETH Research Collection). Keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url», dort «Download» (Bitstream https://www.research-collection.ethz.ch/bitstreams/22b4a0ad-2709-42ea-966e-437684464279/download); unter dem Pfad in «file» speichern. Das BSV führt den Bericht als Expertise auf seiner Seite https://www.bsv.admin.ch/de/finanzen-ahv."
+    notes: "Wissenschaftlicher Gegenwert zur Wirkung des Mischindexes: Mit einer eigenen Prognose des Mischindexes (reales Lohnwachstum 0,5 statt 0,9 Prozent ab 2029) liegen die Ausgaben 2040 «fast 2 Milliarden Franken» tiefer; Begründung: «die Anpassungen an die Lebenshaltungskosten summieren sich über die Zeit». Das Modell rechnet denselben Mechanismus (Entscheid L-3.5)."
+
   bv_2024:
     title: "Bundesverfassung der Schweizerischen Eidgenossenschaft (BV), SR 101, Stand am 3. März 2024"
     publisher: Fedlex
@@ -2530,6 +2558,12 @@ sources:
 
   entscheid_c_3_10:
     title: "Entscheid C-3.10: Gutschriften folgen der Geburtenziffer"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
+
+  entscheid_c_3_11:
+    title: "Entscheid C-3.11: Höchstbetrag der Renten eines Ehepaars"
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md

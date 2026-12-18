@@ -206,7 +206,7 @@ function openTarget() {
 function ownText(id) {
   const entry = annahmen.parameters[id];
   const setting = eigene.values[id];
-  if (setting === undefined) return null;
+  if (setting === undefined || settingNumber(setting) === null) return null; // nur der Schalter «Start beim Messwert»: kein Wert
   const value = formatParameter(entry, settingNumber(setting));
   if (typeof setting === "object" && setting.reform) return t("blatt.reform", { wert: value, jahr: setting.reform.start });
   return entry.slider?.support_year ? `${entry.slider.support_year}: ${value}` : value;

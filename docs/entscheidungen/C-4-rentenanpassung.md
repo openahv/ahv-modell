@@ -360,3 +360,130 @@ Kapitel «Leistungen». Code: `src/ahv_model/benefits/pension_adjustment.py`, Fu
 `test_minimum_pension_adjusted_every_year_follows_the_rounded_target`).
 
 **Festgelegt von:** der KI (Claude).
+
+<a id="c-4-6"></a>
+
+## C-4.6 Wachstum der Ausgaben und Wirkung des Mischindexes
+
+**Frage:** Was enthalten die 100 Prozent des Fonds in Prozent der Ausgaben, und wie gross ist die Wirkung, wenn die
+Löhne im Mischindex weniger zählen?
+
+**Entscheid:** Die 100 Prozent sind alle Ausgaben des Jahres und enthalten darum die Rentenanpassung; die Webseite
+zerlegt das Wachstum seit dem Basisjahr in sechs Ursachen und weist die Wirkung des Gewichts in Milliarden Franken pro
+Jahr aus.
+
+1. «100 Prozent» sind die Ausgaben $E(t)$ desselben Jahres, nicht ein fester Betrag
+   ([Entscheid D-3.1 (Kennzahlen)](D-3-kennzahlen.md#d-3-1)). Das Infofeld nennt das Jahr und den Betrag.
+2. Das Wachstum $E(t) - E(t_0)$ zerfällt ohne Rest in: Teuerung, Rentenanpassung über die Teuerung hinaus (der Anteil
+   der Löhne im Mischindex), mehr Altersrenten, höhere Durchschnittsrente in Minimalrenten, 13. Altersrente und
+   Übriges. Die Rechnung ist eine Zerlegung mit dem logarithmischen Mittel (@eq-wachstum-zerlegung im Kapitel
+   «Leistungen»).
+3. Ein anderes Gewicht der Löhne ändert die Ausgaben nur über die Minimalrente: Alle Leistungen, die ihr folgen, ändern
+   sich im Verhältnis der Rentenindizes. Die Neurenten ändern sich in Minimalrenten gemessen nicht (Begründung unten).
+
+**Begründung:** *Was steckt in den 100 Prozent?* Die Ausgaben des Jahres sind die Summe aller Leistungen. Jede Rente ist
+zwölf Monatsrenten des Bestands in Minimalrenten mal die Minimalrente
+([Entscheid C-5.1 (Renten eines Jahres: Dezember mal zwölf)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1)),
+und die Minimalrente folgt dem Rentenindex. Im Basisfall wachsen die Ausgaben von 2025 bis 2050 um 54,5 Milliarden
+Franken (laufende Preise). Davon sind 32 Prozent die Teuerung, 9 Prozent die Rentenanpassung über die Teuerung hinaus,
+40 Prozent mehr Altersrenten, 14 Prozent die 13. Altersrente und 5 Prozent alles Übrige
+([Wachstum der Ausgaben](../hebelwirkung.md#woraus-das-wachstum-der-ausgaben-besteht)). Die Rentenanpassung zählt also
+zu den 100 Prozent, nicht nur die Zahl der Rentnerinnen und Rentner. Wer das Gewicht der Löhne senkt, senkt auch die
+100 Prozent: Mit 25 Prozent Löhnen ab 2029 ist der Anteil über die Teuerung hinaus 2050 noch 5 statt 9 Prozent.
+
+*Warum nur die Minimalrente.* Der Aufwertungsfaktor der Einkommen ist der Rentenindex geteilt durch das 1,1fache des
+mittleren Lohnindexes der Beitragsjahre (Art. 51bis Abs. 2 AHVV). Die Rentenformel misst in Vielfachen des
+Rentenindexes (Mindest- und Höchstbetrag wachsen mit ihm). Wer stets den Indexlohn verdient, hat in jedem Jahrgang
+dieselbe Rente in Minimalrenten, wie auch immer das Gewicht der Löhne ist; die Neurente hängt nur an den Löhnen im
+Verhältnis zum Lohnindex ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1)).
+Eine zweite Wirkung über die Aufwertung gibt es darum nicht: Das Gewicht zählt in der Aufwertung und im Betrag der
+Rentenformel gleich und hebt sich dort auf.
+
+*Wie gross ist die Wirkung?* Der Rentenindex ist das arithmetische Mittel der Stände von Lohn- und Preisindex
+(Art. 33ter Abs. 2 AHVG). Bei 25 statt 50 Prozent Löhnen wächst er Jahr für Jahr um rund $0{,}25\,(g_L - g_p)$
+langsamer, mit dem Wachstum $g_L$ der Löhne und $g_p$ der Preise; im Basisfall (reales Lohnwachstum 0,6 Prozent) sind das
+rund 0,15 Prozent pro Jahr, und weil der Stand der Löhne den der Preise übersteigt, zählen die Löhne im Mittel etwas
+mehr, als das Gewicht sagt. Das summiert sich: Nach elf Jahren ab 2029 liegt der Rentenindex 2040 um 2,0 Prozent
+tiefer, und die Ausgaben, die der Minimalrente folgen (rund 85 Milliarden Franken), liegen um 1,7 Milliarden Franken
+tiefer (laufende Preise; 1,5 Milliarden zu Preisen von 2025). Die Ersparnis ist 2031 rund 0,3, 2035 rund 0,8, 2040
+rund 1,7, 2050 rund 3,8 und 2070 rund 10,2 Milliarden Franken pro Jahr (zu Preisen von 2025: 0,2, 0,8, 1,5, 3,0 und
+6,6). «Rund eine Milliarde pro Jahr» trifft also die Jahre 2035 bis 2037; später ist es mehr, weil sich die Anpassungen
+aufbauen. Der Bund zahlt 20,2 Prozent der Ausgaben und bekommt darum ein Fünftel der Ersparnis zurück (Einnahmen der AHV
+2040 minus 0,3 Milliarden Franken zu Preisen von 2025): Für den Fonds zählt der Unterschied, 1,2 Milliarden Franken im
+Jahr 2040.
+
+*Der Fonds in Prozent.* Der Fonds sammelt die Ersparnis aller Jahre samt Zins: 2040 liegt er um 6,9 Milliarden Franken
+höher (zu Preisen von 2025), 2070 um 134 Milliarden. In Prozent einer Jahresausgabe sind das 2040 +10,1 Punkte. Davon
+kommen +9,2 vom höheren Bestand und +0,9 von den tieferen Ausgaben im Nenner; die Verstärkung durch den Nenner ist
+klein, der Ausschlag entsteht, weil ein Bestand mit der Zeit anwächst und mit der Ausgabe eines Jahres verglichen wird
+([Fonds in Prozent: Zähler und Nenner](../hebelwirkung.md#der-fonds-in-prozent-zähler-und-nenner)).
+
+*Vergleich mit amtlichen und wissenschaftlichen Zahlen.*
+
+- Die Anpassung auf den 1. Januar 2027 (+1,59 Prozent) kostet die AHV laut Bundesrat 940 Millionen Franken, davon
+  190 Millionen der Bund. Ein Prozent höhere Renten kosten also rund 590 Millionen Franken. Das Modell rechnet für
+  dieselbe Anpassung 943 Millionen Franken, ein Prozent 594 Millionen: Der Eichwert stimmt auf 0,3 Prozent.
+- Die Annahmen des BSV zur Botschaft über die 13. AHV-Rente nehmen ein reales Lohnwachstum von 0,9 Prozent ab 2029 an
+  (Lohnindex nominal 1,9 Prozent, Teuerung 1,0 Prozent). Mit dieser Annahme wäre die Wirkung des Gewichts grösser, nicht
+  kleiner: rund 0,23 statt 0,15 Prozent pro Jahr. Das Modell rechnet mit 0,6 Prozent Reallohn, der Annahme der
+  aktuellen Finanzperspektiven ([Entscheid B-1.3 (Teuerung und Reallohn nach 2040)](B-1-loehne.md#b-1-3)), und liegt damit
+  unter dem Wert, den die Annahmen der Botschaft ergäben.
+- Die Expertise der KOF der ETH Zürich für das BSV (Oktober 2024) rechnet mit einer eigenen Prognose des Mischindexes
+  (reales Lohnwachstum 0,5 statt 0,9 Prozent ab 2029; Gewicht der Löhne unverändert 50 Prozent): Die Ausgaben 2040 liegen
+  «fast 2 Milliarden Franken» tiefer, weil sich die Anpassungen über die Jahre summieren. Derselbe Mechanismus:
+  Der Unterschied von 0,4 Prozentpunkten Reallohn wirkt mit dem halben Gewicht (0,2 Prozent pro Jahr) und ergibt über
+  elf Jahre 2,2 Prozent von rund 91 Milliarden Franken, also rund 2 Milliarden. Die Wirkung ist von derselben
+  Grössenordnung wie die des Modells (1,7 Milliarden Franken bei 0,15 Prozent pro Jahr).
+
+Das Modell überschätzt die Wirkung des Mischindexes also nicht; es verbindet nur die amtlichen Anpassungen mit den
+Annahmen des Modells zu Löhnen und Preisen. Ob die Löhne langfristig real um 0,6 Prozent wachsen, ist eine Annahme
+([Entscheid B-1.3 (Teuerung und Reallohn nach 2040)](B-1-loehne.md#b-1-3)); die Wirkung ist proportional zu ihr.
+
+**Quellen:**
+
+- `bundesrat_mm_rentenanpassung_2027` (Bundesrat, Medienmitteilung vom 2. Oktober 2026), Fundstelle: Abschnitt «Kosten
+  der höheren Renten» (940 Millionen Franken für die AHV, davon 190 Millionen der Bund).
+- `kof_2024_parsimonious_model` (KOF ETH Zürich für das BSV, A Parsimonious Model of AHV Expenditures), Fundstelle:
+  Abschnitt 2.2 und S. 30 bis 33, Szenario «Alt. Mixed Index».
+- `bbl_2024_2747` (Botschaft zur Umsetzung und Finanzierung der 13. AHV-Rente), Fundstelle: Anhang, Tabelle 1, S. 43
+  (Lohnindex nominal und real, Jahresteuerung).
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 33ter Abs. 2 (Rentenindex ist das Mittel), Art. 107 Abs. 3 (Richtgrösse
+  eine Jahresausgabe).
+- `ahvv_2026` (Fedlex, AHVV), Fundstelle: Art. 51bis Abs. 2 (Aufwertungsfaktoren), Art. 51ter Abs. 1bis (Grundlagen des
+  Rentenindexes).
+
+**Verworfene Alternativen:**
+
+- Das Wachstum nur nach Demografie und Rest zerlegen: Die Rentenanpassung ginge im Rest unter, und die Frage, was in den
+  100 Prozent steckt, bliebe offen.
+- Die Zerlegung eine Ursache nach der anderen (zuerst die Preise, dann die Zahl der Renten): Das Ergebnis hinge von der
+  Reihenfolge ab; die logarithmische Zerlegung ist eindeutig und lässt keinen Rest.
+- Die Wirkung des Gewichts nur als Faustregel zeigen: Sie unterschätzt die Ersparnis, weil das Mittel der Stände den
+  Löhnen mit ihrem Stand mehr Gewicht gibt; das Modell rechnet den Index selbst.
+- Eine zweite Wirkung über die Aufwertung der Neurenten: Sie hebt sich in der Rentenformel auf (Begründung oben).
+
+**Wirkung:** keine auf den Basisfall, er rechnet bitgleich; neu sind die Zerlegung des Wachstums und die Anzeige. Die
+Zahlen der Begründung stammen aus [`docs/hebelwirkung.md`](../hebelwirkung.md) (erzeugt von
+`scripts/hebelwirkung.py`): Gewicht der Löhne 25 statt 50 Prozent ab 2029, sofort, Ausgaben −1,7 Milliarden Franken 2040
+und −10,2 Milliarden 2070 (laufende Preise), Fonds 2040 35,8 statt 45,9 Prozent.
+
+**Im Modell:** Parameter `pension_index_wage_weight` (Regler, Reform mit Startjahr nach
+[Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)); Gleichungen @eq-wachstum-produkt
+und @eq-wachstum-zerlegung im Kapitel «Leistungen», Abschnitt «Woraus das Ausgabenwachstum besteht»; Code:
+`src/ahv_model/expenditure_growth.py`, Funktionen `growth_causes` und `logarithmic_mean`;
+`src/ahv_model/web_export.py`, Funktion `growth`; Skript `scripts/hebelwirkung.py`.
+
+**Regler:** ja für das Gewicht (`pension_index_wage_weight`); die Zerlegung ist eine Anzeige und hat keinen Regler.
+
+**Geprüft:** `tests/test_hebelwirkung.py`
+(`test_the_pension_index_follows_the_hand_calculation`, `test_the_rule_of_thumb_of_the_yearly_gap_holds`,
+`test_the_saving_of_the_mixed_index_reproduces_the_hand_calculation`,
+`test_the_mixed_index_saves_about_a_billion_by_the_mid_thirties`,
+`test_the_cost_of_the_adjustment_2027_is_the_figure_of_the_federal_council`,
+`test_the_federal_contribution_takes_a_fifth_of_the_saving_back`,
+`test_the_growth_of_the_expenditure_splits_without_a_rest`, `test_the_hundred_percent_contain_the_pension_adjustment`,
+`test_a_lower_weight_of_wages_shrinks_only_the_part_beyond_prices`,
+`test_the_13th_pension_is_its_own_cause_from_2026`).
+
+**Festgelegt von:** der KI (Claude).
+

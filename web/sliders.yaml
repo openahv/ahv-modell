@@ -41,6 +41,7 @@ groups:
       - full_pension_contribution_years
       - contribution_years_earlier
       - credit_effect_factor
+      - couple_pension_cap_factor
       - birth_capital_amount
       - solidarity_fund_amount
 

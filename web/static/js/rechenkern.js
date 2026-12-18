@@ -13,6 +13,7 @@ export class Rechenkern {
     this.file = null; // { id, resolve } der Szenariodatei, die das Modell gerade schreibt
     this.pace = null; // { id, resolve } der Umrechnung eines Tempos in einen Stützpunkt
     this.fan = null; // { id, resolve } eines Schritts des Fächers
+    this.tasks = new Map(); // id -> resolve der Schritte der Wirkung je Einstellung
   }
 
   // Lädt Laufzeit, Pakete und Modell. Mehrfach aufrufbar; geladen wird einmal.
@@ -30,6 +31,9 @@ export class Rechenkern {
         else if (message.type === "faecher" && this.fan?.id === message.id) {
           this.fan.resolve(message.answer);
           this.fan = null;
+        } else if (message.type === "wirkung") {
+          this.tasks.get(message.id)?.(message.answer);
+          this.tasks.delete(message.id);
         } else if (message.type === "tempo" && this.pace?.id === message.id) {
           this.pace.resolve(message.answer);
           this.pace = null;
@@ -85,6 +89,17 @@ export class Rechenkern {
       this.count += 1;
       this.fan = { id: this.count, resolve };
       this.worker.postMessage({ type: "faecher", id: this.count, step, request });
+    });
+  }
+
+  // Die Wirkung je Einstellung (web_export.effects_json). Mit «step» rechnet das Modell nur einen Lauf und merkt ihn
+  // sich, ohne «step» liefert es das Ergebnis aus den gemerkten Läufen. Die Schritte laufen einzeln, damit der Rechner
+  // dazwischen frei bleibt.
+  wirkung(request) {
+    return new Promise((resolve) => {
+      this.count += 1;
+      this.tasks.set(this.count, resolve);
+      this.worker.postMessage({ type: "wirkung", id: this.count, request });
     });
   }
 

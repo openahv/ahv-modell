@@ -2,11 +2,19 @@
 // der Adresse der Seite steht. Der Rechner schreibt sie, die Seite «Womit das Modell rechnet» liest sie. Diese Datei
 // rechnet nichts.
 
-// Die Zahl des Reglers in einer Einstellung: eine Zahl, ein Stützpunkt oder der Wert einer Reform.
+// Die Zahl des Reglers in einer Einstellung: eine Zahl, ein Stützpunkt oder der Wert einer Reform; null, wenn die
+// Einstellung nur den Schalter «Start beim Messwert» enthält.
 export function settingNumber(setting) {
   if (typeof setting === "number") return setting;
-  return setting.support ?? setting.reform.value;
+  return setting.support ?? setting.reform?.value ?? null;
 }
+
+// Ob eine Einstellung einen Wert des Reglers enthält (und nicht nur den Schalter «Start beim Messwert»).
+export const hasValue = (setting) => setting !== undefined && setting !== null && settingNumber(setting) !== null;
+
+// Der Schalter «Start beim Messwert» einer Entwicklung: true oder false, wenn die Person ihn gestellt hat; sonst undefined.
+// Ohne Angabe beginnt die Linie beim Messwert, wenn ein Stützpunkt bis zum Horizont gesetzt ist (Entscheid Q-2.12, Punkt 6).
+export const startFlag = (setting) => (setting && typeof setting === "object" ? setting.from_measured : undefined);
 
 // Liest eine Einstellung aus der Adresse: eine Zahl oder JSON. Eine Zahl auf einer Entwicklung ist ihr Stützpunkt.
 // Gibt null zurück, wenn sie nicht lesbar ist oder ausserhalb des Reglerbereichs liegt.
@@ -22,9 +30,11 @@ export function readSetting(entry, text) {
   if (typeof setting === "number" && entry.slider.support_year) setting = { support: setting };
   const readable =
     typeof setting === "number" ||
-    (setting !== null && typeof setting === "object" && (typeof setting.support === "number" || typeof setting.reform?.value === "number"));
+    (setting !== null && typeof setting === "object" && (typeof setting.support === "number" || typeof setting.reform?.value === "number" || typeof setting.from_measured === "boolean"));
   if (!readable) return null;
+  if (typeof setting === "object" && "from_measured" in setting && typeof setting.from_measured !== "boolean") return null;
   const value = settingNumber(setting);
+  if (value === null) return setting.support === undefined && !setting.reform && entry.slider.support_year ? setting : null; // nur der Schalter
   const { min, max } = entry.slider;
   return Number.isFinite(value) && value >= min && value <= max ? setting : null;
 }

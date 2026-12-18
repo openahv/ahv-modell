@@ -52,9 +52,11 @@ decisions:
   C-3.2: Ohne Rentenformel je Person
   C-3.4: Erziehungs- und Betreuungsgutschriften
   C-3.10: Gutschriften folgen der Geburtenziffer
+  C-3.11: Höchstbetrag der Renten eines Ehepaars
   C-4.1: Zeitpunkt und Auslöser der Anpassung
   C-4.2: Rentenindex
   C-4.5: Rundung der Minimalrente
+  C-4.6: Wachstum der Ausgaben und Wirkung des Mischindexes
   C-5.1: "Renten eines Jahres: Dezember mal zwölf"
   C-5.3: 13. Altersrente
   C-7.1: Hilflosenentschädigung
@@ -92,6 +94,7 @@ decisions:
   L-2.4: Vergleichsläufe zur Lebenserwartung
   L-3.2: Grösste Hebel
   L-3.4: Unklarheiten und Streitpunkte
+  L-3.5: Wirkung je Einstellung und Zusammenwirken
   L-4.1: Wahrscheinlichkeiten unter den Annahmen des Modells
   Q-3.1: Referenzwerte und Preisbasis
   V-1.5: Frühestes Startjahr der Prüfung an der Vergangenheit
