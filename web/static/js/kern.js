@@ -175,6 +175,7 @@ const LANDMARK_QUANTITY = {
   fund_negative_first: "fund",
   fund_negative_last: "fund",
   pay_as_you_go_negative_first: "pay_as_you_go_result",
+  solidarity_fund_empty_first: "solidarity_fund_fund",
 };
 
 function runCommand(runId, run) {
@@ -300,6 +301,16 @@ function woherLandmark(name, runId, annahmen, run) {
     el("p", {}, t(`marke.${name}.erklaerung`)),
     ...quantityParts(LANDMARK_QUANTITY[name], runId, run, annahmen, year),
   ];
+}
+
+// Was 100 % beim Fonds in einem Jahr heisst: die Ausgaben desselben Jahres (kein fester Betrag). `yearly` ist ein Lauf des
+// Modells; für Jahre vor der Projektion gelten die amtlichen Ist-Werte. Gibt null, wenn das Jahr keine Ausgaben hat.
+export function hundertProzent(year, yearly) {
+  const seen = laeufe.observed;
+  const place = seen.years.indexOf(year);
+  const value = year < laeufe.model.base_year && place >= 0 ? seen.quantities.expenditure.values[place] : yearly?.expenditure?.[year - laeufe.model.base_year];
+  if (value === null || value === undefined) return null;
+  return t("grafik.hundert_prozent", { jahr: year, wert: formatQuantity(value, laeufe.quantities.expenditure.unit, texts) });
 }
 
 // Ein amtlicher Ist-Wert der Jahre vor der Projektion: der Wert, seine Posten mit Quelle und

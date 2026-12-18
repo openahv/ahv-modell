@@ -205,6 +205,7 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .abbildung { background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; padding: 1.1rem 1.2rem 1rem; margin: 1.8rem 0; }
 .abbildung-kopf { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; justify-content: space-between; align-items: flex-start; }
 .abbildung-titel { font: 700 1.15rem/1.3 var(--schrift); margin: 0; max-width: 44rem; }
+.abbildung-kopf > * { min-width: 0; max-width: 100%; }
 .abbildung-nummer { color: var(--tinte-2); font-weight: 400; }
 .abbildung-untertitel { margin: 0.2rem 0 0; color: var(--tinte-2); font-size: 0.95rem; max-width: 44rem; }
 /* min-width: 0, damit ein breites Auswahlfeld die Karte nicht sprengt (ein Flex-Kind schrumpft sonst nicht) */
@@ -295,6 +296,7 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .tipp-farbe.f-tief, .tipp-farbe.f-hoch { border-color: var(--d-spanne-rand); }
 .tipp-wert { font-weight: 700; }
 .tipp-diff { color: var(--tinte-2); }
+.tipp-zusatz { display: block; color: var(--tinte-2); }
 .g-achsentitel { fill: var(--tinte-2); font-size: 12px; font-weight: 600; }
 /* Beobachtete Jahre: dünnere Linie mit einem Punkt je amtlichem Wert. Rückrechnung: gepunktet. */
 .g-linie.g-beobachtet { stroke-width: 1.6; stroke-dasharray: none; }
@@ -308,6 +310,7 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .legende { display: flex; flex-wrap: wrap; gap: 0.3rem 1.3rem; list-style: none; margin: 0.6rem 0 0; padding: 0; font-size: 0.93rem; }
 .legende li { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; }
 .legende svg { flex: none; }
+.legende-band { width: 26px; height: 12px; flex: none; background: var(--d-referenz); opacity: 0.25; }
 .legende-spanne { width: 26px; height: 12px; flex: none; background: var(--d-spanne); border-block: 1.25px solid var(--d-spanne-rand); }
 .legende-herkunft { margin-top: 0.35rem; font-size: 0.9rem; color: var(--tinte-2); }
 .legende-herkunft .legende-titel { font-weight: 600; color: var(--tinte); }
@@ -612,6 +615,9 @@ body[data-page="rechner"] .vorspann { display: none; }
 .legende-eigen { width: 26px; height: 3px; flex: none; background: var(--d-eigen); }
 .karte .schnellwahl { justify-content: flex-start; margin: 0.4rem 0; }
 .karte-steuerung { display: grid; gap: 0.3rem; }
+.karte-einstellungen { display: grid; gap: 0.4rem; margin-top: 0.6rem; border-top: 1px solid var(--linie, #ccc); padding-top: 0.5rem; }
+.karte-einstellungen h4 { margin: 0; font-size: 0.95rem; }
+.karte-einstellung { display: grid; gap: 0.1rem; }
 .karte-tempo-feld { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
 .karte-tempo { width: 6rem; text-align: right; }
 .karte-herkunft { margin-top: 0.5rem; font-size: 0.93rem; }
@@ -749,3 +755,10 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .bedarf-details summary { cursor: pointer; padding-block: 0.4rem; font-size: 0.92rem; }
 .bedarf-feld { display: inline-flex; gap: 0.4rem; align-items: center; margin: 0.2rem 1rem 0.2rem 0; font-size: 0.92rem; }
 .bedarf-feld input { width: 5.5rem; min-height: 2.5rem; font: inherit; }
+
+/* Rechner auf dem Handy: Beispiel-Knöpfe in einer Zeile zum Schieben, kein Untertitel im Kopf (mehr Platz für Ergebnis und Grafik). */
+@media (max-width: 63.99rem) {
+  body[data-page="rechner"] .fragen-knoepfe { flex-wrap: nowrap; overflow-x: auto; gap: 0.4rem; margin: 0.3rem 0; padding-bottom: 0.2rem; }
+  body[data-page="rechner"] .fragen-knoepfe .knopf { min-height: 2.25rem; padding: 0.2rem 0.75rem; font-size: 0.85rem; white-space: nowrap; }
+  body[data-page="rechner"] .marke-zusatz { display: none; }
+}

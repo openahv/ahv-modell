@@ -634,6 +634,8 @@ RULES = [*web_export.INDICATORS, "investment_result"]
 """How an observed value is derived from official items (``woher.regel.<rule>``)."""
 PROBLEM_CODES = [
     "bad_request",
+    "bad_near_year",
+    "no_near",
     "unknown_scenario",
     "unknown_parameter",
     "no_slider",
@@ -652,6 +654,7 @@ LANDMARKS = [
     "fund_negative_first",
     "fund_negative_last",
     "pay_as_you_go_negative_first",
+    "solidarity_fund_empty_first",
 ]
 STATUS_STEPS = ["laufzeit", "pakete", "modell", "prueft", "selbsttest"]
 KINDS = ["official", "assumption", "calibration"]
@@ -919,7 +922,8 @@ def test_the_sliders_on_values_of_the_law_come_after_the_assumptions_with_their_
             assert parameter.kind == ParameterKind.ASSUMPTION or (
                 parameter.horizon is not None and parameter_set.continuation_of(parameter_id)
             ), (group["id"], parameter_id)
-    for parameter_id in law["parameters"]:
+    levers = read_yaml(SLIDERS_FILE).get("settings", {})
+    for parameter_id in [p for p in law["parameters"] if p not in levers]:
         parameter = parameter_set[parameter_id]
         assert parameter.kind == ParameterKind.OFFICIAL and parameter.horizon is None, parameter_id
     hint = catalogue["rechner.gruppe.gesetz.text"]

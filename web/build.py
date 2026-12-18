@@ -436,11 +436,12 @@ def examples(site: Site) -> list[dict[str, Any]]:
     if [example["id"] for example in listed] != list(texts):
         raise BuildError("examples.yaml und beispiele.yaml nennen nicht dieselben Beispiele")
     model = site.data["model"]
-    year = model["last_year_of_bsv_comparison"]
-    place = model["years"].index(year)
     result = []
     for example in listed:
         based_on, values = example["based_on"], example["values"]
+        # Hebel mit später Wirkung nennen ein eigenes Jahr, sonst gilt der Vergleich mit dem BSV.
+        year = example.get("year", model["last_year_of_bsv_comparison"])
+        place = model["years"].index(year)
         settings = web_export.site_settings(values)  # a development: support point (Q-2.12)
         try:
             run = web_export.calculate(based_on, settings)
@@ -1961,6 +1962,13 @@ def check_sliders(data: dict[str, Any], sliders: dict[str, Any]) -> None:
             if parameter_id in seen:
                 raise BuildError(f"sliders.yaml: «{parameter_id}» steht doppelt")
             seen.add(parameter_id)
+    for lever, setting in sliders.get("settings", {}).items():
+        if lever not in seen:
+            raise BuildError(f"sliders.yaml: der Hebel «{lever}» steht in keiner Gruppe")
+        for parameter_id in setting["parameters"]:
+            parameter = data["parameters"].get(parameter_id)
+            if parameter is None or parameter["slider"] is None:
+                raise BuildError(f"sliders.yaml: «{parameter_id}» ist kein Parameter mit Regler")
 
 
 def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:

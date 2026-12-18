@@ -691,6 +691,17 @@ wird mit den Reformmodulen gerechnet.
 Das Ergebnis zeigt die geltende Ordnung ohne Reformen. Ein Fonds, der stark wächst oder tief ins Minus fällt, wäre
 politisch kaum stabil; die Politik würde vorher handeln. Ein negativer Fonds ist im Gesetz nicht vorgesehen: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`); ein negativer Fonds zeigt nur, wie gross die Lücke wäre. Im Modell ist er eine Schuld; auf ihr zahlt der Fonds dieselbe reale Rendite, die er auf dem Vermögen erhält (2 Prozent). Im Basisfall ist der Fonds {{< var finance.negative_fund_years >}} Jahre negativ ({{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}}); der Zins kostet 2090 {{< var finance.debt_interest_2090 >}} und 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe; zum Vergleich bringt das Umlageergebnis 2100 {{< var finance.result_share_2100 >}} Prozent. Was der Zins allein bewirkt, steht im Abschnitt [Annahmen von Modul D](#sec-annahmen-finanzen) (Zeile «Reale Rendite nach 2040»).
 
+**Warum der Fonds nach 2095 wieder steigt.** Im Referenzszenario fällt der Fonds bis zum Tiefpunkt 2096 auf −152,5 Prozent einer
+Jahresausgabe und liegt 2130 wieder bei +27 Prozent. Der Grund ist das Gewicht der Löhne im Mischindex: Die laufenden
+Renten wachsen mit dem Mittel aus Lohn- und Preisentwicklung, die Löhne mit real 0,6 Prozent im Jahr. Der Rentenindex
+fällt so gegenüber dem Lohnindex um rund 0,2 Prozent im Jahr zurück (von 2025 bis 2130 um 21 Prozent), die Beiträge
+folgen den Löhnen, und der Altersquotient steigt nach 2075 kaum noch. Das Umlageergebnis wird ab etwa 2088 positiv und
+tilgt die Schuld. Die Tiefe des Einbruchs hängt am Zins auf der Schuld
+([Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)): Mit einem Zuschlag von
++1 Prozentpunkt liegt der Tiefpunkt bei −237 Prozent (2108), mit +2 Prozentpunkten erholt sich der Fonds bis 2130 nicht.
+Ein Gewicht der Löhne von 25 statt 50 Prozent ab 2030 hebt den Fonds 2070 von −86 auf +36 Prozent. Beides sind
+Annahmen und Rechenfolgen ohne jede Reaktion der Politik, keine Prognose.
+
 ### Mehrwertsteuer gegenüber den AHV-Einkommen {#sec-streit-mwst-trend}
 
 Nach 2040 wächst der Ertrag eines Mehrwertsteuer-Punktes mit den AHV-pflichtigen Einkommen

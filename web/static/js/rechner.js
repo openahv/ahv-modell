@@ -30,10 +30,10 @@ import { formatNumber, formatQuantity } from "./format.js";
 import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { figure, toggle } from "./grafik.js";
 import { createCards } from "./karten.js";
-import { clear, el, formatParameter, laeufe, loadJson, numberButton, parameterSummary, stand, start, t, texts, valueAt } from "./kern.js";
+import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, parameterSummary, stand, start, t, texts, valueAt } from "./kern.js";
 import { createNeedBox } from "./bedarf.js";
 import { Rechenkern } from "./rechenkern.js";
-import { currentRange, flag, initRange, onRange, rangeControl, rangeQuery } from "./zeitraum.js";
+import { currentRange, firstYear, flag, initRange, lastYear, onRange, rangeControl, rangeQuery, setRange, SHORT_RANGE } from "./zeitraum.js";
 
 const SELF_TEST_LIMIT = 1e-9; // grösste erlaubte relative Abweichung von den veröffentlichten Zahlen
 const state = { scenario: "base", values: {}, column: "fund_ratio", result: null, needResult: null, ready: false };
@@ -194,6 +194,13 @@ function landmarkTile(name) {
   return tile(t(`kachel.${name}`), own, official);
 }
 
+function fundEmptyTile() {
+  const year = state.result.landmarks.solidarity_fund_empty_first;
+  const text = year === null ? t("zahl.nie", { jahr: laeufe.model.last_year }) : String(year);
+  const name = "solidarity_fund_empty_first";
+  return el("li", { class: "kachel gross" }, el("p", { class: "kachel-titel" }, t("kachel.solidarity_fund_empty_first")), el("p", { class: "kachel-wert" }, numberButton(text, `m|${name}|eigen`, { run: state.result })));
+}
+
 function quantityPoints(column, year) {
   const point = pointAt(column, year, state.scenario);
   const own = state.result && !point.observed ? pointAt(column, year, "eigen", state.result) : null;
@@ -211,7 +218,12 @@ function quantityTile(column, year) {
 }
 
 function renderTiles() {
-  clear(nodes.tiles).append(landmarkTile("fund_negative_first"), quantityTile("fund_ratio", laeufe.model.last_year_of_bsv_comparison), quantityTile("fund_ratio", currentRange().bis));
+  // Die zweite Kachel folgt dem Ende des Zeitraums; endet er schon 2040, bleibt es bei 2070 statt zweimal 2040.
+  const first = laeufe.model.last_year_of_bsv_comparison;
+  const end = currentRange().bis;
+  clear(nodes.tiles).append(landmarkTile("fund_negative_first"), quantityTile("fund_ratio", first), quantityTile("fund_ratio", end === first ? SHORT_RANGE : end));
+  // Mit dem Solidaritätsfonds eine vierte Kachel: bis wann sein Vermögen die EL zahlt (es gibt keine Ausgangslage dazu).
+  if (state.result && "solidarity_fund_amount" in state.values && settingNumber(state.values.solidarity_fund_amount) > 0) nodes.tiles.append(fundEmptyTile());
 }
 
 // --- Ihre Einstellungen -------------------------------------------------------------------------------
@@ -221,10 +233,30 @@ function chipText(id) {
   const setting = state.values[id];
   const value = formatParameter(entry, settingNumber(setting));
   const year = supportYear(id);
-  if (year) return t("rechner.chip_stuetz", { name: entry.label, jahr: year, wert: value, basis: formatParameter(entry, valueAt(entry.values[state.scenario] ?? entry.values.base, year)) });
+  if (year) {
+    const text = t("rechner.chip_stuetz", { name: entry.label, jahr: year, wert: value, basis: formatParameter(entry, valueAt(entry.values[state.scenario] ?? entry.values.base, year)) });
+    const near = setting && typeof setting === "object" ? setting.near : null;
+    return near ? `${text}; ${t("rechner.chip_nah", { jahr: near.year, wert: formatParameter(entry, near.level) })}` : text;
+  }
   if (typeof setting === "object") return t("rechner.chip_reform", { name: entry.label, wert: value, jahr: setting.reform.start });
   const basis = Array.isArray(entry.values[state.scenario] ?? entry.values.base) ? parameterSummary(entry, state.scenario) : formatParameter(entry, scenarioValue(id));
   return t("rechner.chip_fest", { name: entry.label, wert: value, basis });
+}
+
+// Hebel, deren Wirkung auf die AHV erst nach 2070 beginnt (Auszahlung ab dem Referenzalter des ersten Jahrgangs, 2095).
+const LATE_LEVERS = ["birth_capital_amount", "solidarity_fund_amount"];
+
+// Hebel auf die Ausgaben der AHV: Der Bund zahlt einen festen Anteil der Ausgaben, spart oder zahlt also mit.
+const SPENDING_LEVERS = ["full_pension_contribution_years", "pension_index_wage_weight", "thirteenth_pension_twelfths", "reference_age_men", "reference_age_women"];
+
+function federalHint() {
+  const share = formatParameter(annahmen.parameters.federal_contribution_rate, scenarioValue("federal_contribution_rate"));
+  return el("p", { class: "klein hinweis-bund" }, t("rechner.bund_hinweis", { anteil: share }));
+}
+
+function lateHint() {
+  const show = el("button", { type: "button", class: "link-knopf", onclick: () => setRange(firstYear(), lastYear()) }, t("rechner.spaet_zeigen"));
+  return el("p", { class: "klein hinweis-spaet" }, t("rechner.spaet_hinweis"), " ", show);
 }
 
 function renderSettings() {
@@ -254,7 +286,9 @@ function renderSettings() {
       el("button", { type: "button", class: "knopf-leise", onclick: copyLink }, t("rechner.link_kopieren")),
       state.ready ? el("button", { type: "button", class: "knopf-leise", title: t("rechner.szenariodatei_text"), onclick: saveScenarioFile }, t("rechner.szenariodatei")) : null,
     ),
-    state.ready ? null : el("p", { class: "klein" }, t("rechner.wartet")),
+    state.ready ? [] : el("p", { class: "klein" }, t("rechner.wartet")),
+    LATE_LEVERS.some((id) => id in state.values) ? lateHint() : [],
+    SPENDING_LEVERS.some((id) => id in state.values) && !("federal_contribution_rate" in state.values) ? federalHint() : [],
   );
 }
 
@@ -499,6 +533,7 @@ function buildFigure(host) {
           showsBack() ? backSeries(state.column) : null,
         ].filter(Boolean),
         marks: state.column === "fund_ratio" ? [{ value: 100, label: t("grafik.marke_jahresausgabe") }] : [],
+        addendum: state.column === "fund_ratio" ? (year) => hundertProzent(year, (state.result ?? laeufe.runs[state.scenario]).yearly) : null,
         zones: zones(von, bis),
         reading: readingText(bis),
         summary: t("abb.eigen.zusammenfassung", words()) + pastSummary([state.column]) + bsvSummary([state.column]),
@@ -532,6 +567,7 @@ async function build() {
     annahmen,
     state,
     withoutEffect,
+    settings: regler.settings ?? {},
     scenarioValue,
     change: (id, setting) => change(id, setting),
     ready: () => state.ready,

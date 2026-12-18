@@ -63,6 +63,7 @@ from ahv_model.finance_comparison import (
     short_note_after_bsv_comparison,
 )
 from ahv_model.model import run
+from ahv_model.numerics import ROUNDING_TOLERANCE
 from ahv_model.parameters import (
     BASE,
     OFFICIAL_SCENARIOS,
@@ -359,6 +360,62 @@ QUANTITIES: tuple[Quantity, ...] = (
     Quantity("workers_per_pensioner", "persons_per_pension", ("D-3.1",)),
     Quantity("required_contribution_points", "percentage_points", ("D-3.1",)),
     Quantity("required_vat_points", "percentage_points", ("D-3.1", "D-1.2")),
+    *_with_2025_prices(
+        Quantity(
+            "birth_capital_payments",
+            "chf_million",
+            ("D-5.1", "D-5.2"),
+            ("birth_capital_amount", "birth_capital_start_year", "birth_capital_financed_by_ahv"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "birth_capital_fund",
+            "chf_million",
+            ("D-5.1", "D-5.2", "D-5.3"),
+            ("birth_capital_amount", "birth_capital_start_year", "birth_capital_return_difference"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "birth_capital_relief",
+            "chf_million",
+            ("D-5.3", "D-5.4"),
+            ("birth_capital_amount", "birth_capital_financed_by_ahv"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "el_ahv_total",
+            "chf_million",
+            ("D-6.1", "D-6.2", "D-6.3"),
+            ("el_ahv_take_up_rate", "el_ahv_cost_per_case_start", "el_ahv_real_cost_growth"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "solidarity_fund_payments",
+            "chf_million",
+            ("D-6.4",),
+            ("solidarity_fund_amount", "solidarity_fund_start_year"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "solidarity_fund_fund",
+            "chf_million",
+            ("D-6.4",),
+            ("solidarity_fund_amount", "solidarity_fund_payout_start_year"),
+        )
+    ),
+    *_with_2025_prices(
+        Quantity(
+            "solidarity_fund_payouts",
+            "chf_million",
+            ("D-6.4",),
+            ("solidarity_fund_amount", "solidarity_fund_payout_share"),
+        )
+    ),
     Quantity(
         "minimum_pension",
         "chf_per_month",
@@ -449,6 +506,14 @@ def _last(years: pd.Index) -> int | None:
     return int(years.max()) if len(years) else None
 
 
+def _fund_short_years(covered: pd.Series | None) -> pd.Index:
+    """Years from the first payout on in which the fund pays less than its usual share of the EL."""
+    if covered is None or not (covered > 0).any():
+        return pd.Index([])
+    paying = covered[covered.index >= covered.index[covered > 0][0]]
+    return paying.index[paying < paying.max() * (1.0 - ROUNDING_TOLERANCE)]
+
+
 def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
     """Years read off the yearly table that the website names in words.
 
@@ -457,18 +522,22 @@ def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
     * ``fund_negative_first``, ``fund_negative_last``, ``fund_negative_years``: first and last
       year with a negative fund and the number of such years.
     * ``pay_as_you_go_negative_first``: first year with a negative pay-as-you-go result.
+    * ``solidarity_fund_empty_first``: first year in which the solidarity fund pays a smaller
+      share of the EL to the AHV than before, because it is empty (``None`` without the lever).
 
     ``None`` if no year of the run meets the condition.
     """
     below = yearly.index[yearly["fund_ratio"] < ONE_YEAR_OF_EXPENDITURE]
     negative = yearly.index[yearly["fund"] < 0]
     deficit = yearly.index[yearly["pay_as_you_go_result"] < 0]
+    short = _fund_short_years(yearly.get("solidarity_fund_covered"))
     return {
         "fund_below_one_expenditure_first": _first(below),
         "fund_negative_first": _first(negative),
         "fund_negative_last": _last(negative),
         "fund_negative_years": len(negative),
         "pay_as_you_go_negative_first": _first(deficit),
+        "solidarity_fund_empty_first": _first(short),
     }
 
 
@@ -1278,7 +1347,8 @@ def _is_number(value: object) -> bool:
 
 Setting = float | Mapping[str, Any]
 """One setting of the website: a number, ``{"support": level}`` for a development or
-``{"reform": {"value": …, "start": …, "per_year": …}}`` for a law."""
+``{"reform": {"value": …, "start": …, "per_year": …}}`` for a law. A development may add
+``"near": {"year": …, "level": …}``, a second support point before the horizon."""
 
 
 def slider_problems(
@@ -1317,9 +1387,13 @@ def _setting_problem(
         return {"code": "not_on_site"}
     development = is_development(parameter, parameter_set)
     if isinstance(setting, Mapping):
-        if set(setting) == {"support"}:
+        if set(setting) in ({"support"}, {"support", "near"}):
             if not development:
                 return {"code": "no_support"}
+            if "near" in setting:
+                problem = _near_problem(parameter_set, parameter, setting["near"])
+                if problem is not None:
+                    return problem
             value = setting["support"]
         elif set(setting) == {"reform"} and isinstance(setting["reform"], Mapping):
             reform = setting["reform"]
@@ -1340,6 +1414,30 @@ def _setting_problem(
     low, high = slider.site_range
     if not low <= value <= high:
         return {"code": "outside_range", "value": float(value), "min": low, "max": high}
+    return None
+
+
+def _near_problem(
+    parameter_set: ParameterSet, parameter: Parameter, near: object
+) -> dict[str, Any] | None:
+    """The problem of the near support point of a development, or ``None``.
+
+    The near point sets the level of the own path in a year between the base year and the horizon
+    of the official path (Entscheid Q-2.12); the continuation after the horizon has none.
+    """
+    if not isinstance(near, Mapping) or set(near) != {"year", "level"}:
+        return {"code": "bad_request"}
+    first, last = parameter_set.years.start + 1, (parameter.horizon or 0) - 1
+    year, level = near["year"], near["level"]
+    if parameter.continues is not None or parameter.slider is None:
+        return {"code": "no_near"}
+    if not (_is_number(year) and float(year).is_integer() and first <= year <= last):
+        return {"code": "bad_near_year", "first": first, "last": last}
+    if not _is_number(level):
+        return {"code": "not_a_number"}
+    low, high = parameter.slider.site_range
+    if not low <= level <= high:
+        return {"code": "outside_range", "value": float(level), "min": low, "max": high}
     return None
 
 
@@ -1368,6 +1466,9 @@ def _override(parameter: Parameter, setting: Setting, year: int | None) -> Overr
     if isinstance(setting, Mapping) and "support" in setting:
         assert year is not None
         form: dict[str, Any] = {"support": {year: float(setting["support"])}}
+        if "near" in setting:
+            near = setting["near"]
+            form["support"][int(near["year"])] = float(near["level"])
         decision = SUPPORT_DECISION
     elif isinstance(setting, Mapping):
         reform = setting["reform"]
@@ -1389,6 +1490,17 @@ def _override(parameter: Parameter, setting: Setting, year: int | None) -> Overr
         sources=[SourceRef(id=source_id(decision), at=decision)],
         rationale=text("settings_rationale"),
     )
+
+
+def _as_reform(parameter_set: ParameterSet, parameter_id: str, setting: Setting) -> Setting:
+    """A plain number on a law is a reform from the first projection year.
+
+    The base year keeps the law, so a reform that acts from the start year on is the same for a
+    number and for a reform with that start (Entscheid Q-2.13).
+    """
+    if isinstance(setting, Mapping) or not is_law(parameter_set[parameter_id], parameter_set):
+        return setting
+    return {"reform": {"value": setting, "start": parameter_set.years.start + 1}}
 
 
 def slider_scenario(
@@ -1420,7 +1532,7 @@ def slider_scenario(
     overrides = {
         parameter_id: _override(
             parameter_set[parameter_id],
-            setting,
+            _as_reform(parameter_set, parameter_id, setting),
             support_year(parameter_set[parameter_id], parameter_set),
         )
         for parameter_id, setting in values.items()

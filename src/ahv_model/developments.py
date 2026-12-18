@@ -16,7 +16,9 @@ support points, :math:`d_k = L_k - S(y_k)`:
     D(t) = d_k + (d_{k+1} - d_k)\, g_k\!\left(\frac{t - y_k}{y_{k+1} - y_k}\right),
     \qquad y_k < t \le y_{k+1}
 
-with :math:`y_0` the base year and :math:`d_0 = 0`. The first segment starts at once and slows
+with :math:`y_0` the base year and :math:`d_0 = M - S(y_0)`, where :math:`M` is the last measured
+level (the own path starts where the measurement stands, not where the official path starts; without
+a measurement :math:`d_0 = 0`). The first segment starts at once and slows
 down, :math:`g_0(x) = 1 - (1 - x)^2`, like the distance between the variants of the BFS; every
 later segment starts and ends flat, :math:`g_k(x) = 3x^2 - 2x^3`. Each segment arrives flat at its
 support point: the path has no jump and no kink. If only the continuation has a support point,
@@ -58,11 +60,15 @@ class Supports:
         stays unchanged up to that year. ``None`` otherwise.
     end_range : tuple[float, float]
         Smallest and largest level in the last model year (the range of the continuation).
+    measured : float | None
+        The last measured level, in the base year. The own path starts there, not at the official
+        path (:math:`d_0 = M - S(y_0)`). ``None``: it starts at the official path (:math:`d_0 = 0`).
     """
 
     points: tuple[tuple[int, float], ...]
     official_until: int | None
     end_range: tuple[float, float]
+    measured: float | None = None
 
 
 def ease_out(x: np.ndarray) -> np.ndarray:
@@ -114,10 +120,12 @@ def deviation(reference: np.ndarray, years: np.ndarray, supports: Supports) -> n
     Returns
     -------
     numpy.ndarray
-        :math:`D(t)`, ``[year]``, in the unit of the parameter; 0 in the base year.
+        :math:`D(t)`, ``[year]``, in the unit of the parameter; in the base year :math:`d_0`
+        (0 without a measured level).
     """
     at = {int(year): float(value) for year, value in zip(years, reference, strict=True)}
-    knots = [(int(years[0]), 0.0)]
+    first = 0.0 if supports.measured is None else supports.measured - at[int(years[0])]
+    knots = [(int(years[0]), first)]
     if supports.official_until is not None:
         knots.append((supports.official_until, 0.0))
     knots += [(year, level - at[year]) for year, level in supports.points]
@@ -127,6 +135,7 @@ def deviation(reference: np.ndarray, years: np.ndarray, supports: Supports) -> n
         end = min(max(at[last_year] + knots[-1][1], low), high)
         knots.append((last_year, end - at[last_year]))
     result = np.zeros(len(years))
+    result[0] = first
     for number, ((start, before), (end, after)) in enumerate(pairwise(knots)):
         inside = (years > start) & (years <= end)
         x = (years[inside] - start) / (end - start)

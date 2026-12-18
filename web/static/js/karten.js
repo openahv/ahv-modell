@@ -60,10 +60,17 @@ const unitShort = (entry) => (/^(Anteil|Wahrscheinlichkeit)/.test(entry.unit) ? 
 
 const axis = (entry) => (value) => formatParameter(entry, Number(value.toPrecision(3)));
 
+// Zwei Anteile, die zusammen 100 % ergeben: Der Regler stellt den ersten ein, der zweite ist sein Rest (Mischindex: Löhne und
+// Preise). Beide lassen sich eintippen; der andere passt sich an.
+const COMPLEMENTS = { pension_index_wage_weight: { first: "karte.anteil_loehne", second: "karte.anteil_preise" } };
+
 const zonesOf = (horizon, from, to) => [
   { kind: "beobachtet", from, to: laeufe.model.base_year, label: t("zone.beobachtet.mini") },
   ...(horizon && horizon < to ? [{ kind: "amtlich", from: laeufe.model.base_year + 1, to: horizon, label: t("karte.amtlich") }, { kind: "fortgeschrieben", from: horizon + 1, to, label: t("zone.fortgeschrieben.mini") }] : [{ kind: "amtlich", from: laeufe.model.base_year + 1, to, label: t("karte.amtlich") }]),
 ];
+
+// Ein kurzer Hinweis auf der Karte (Schlüssel im Textkatalog), wo eine Zahl ohne ihn schwer zu lesen ist.
+const CARD_NOTES = { pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight" };
 
 // Die Karten einer Seite. ctx: { annahmen, state, change(id, setting|null), scenarioValue(id), paceSupport(card, perYear),
 // ready(), cardData(id) }.
@@ -81,10 +88,10 @@ export function createCards(ctx) {
   const baseYear = () => laeufe.model.base_year;
 
   // Eine Zahl eintippen oder mit dem Regler einstellen: Regler und Feld sind verbunden.
-  function valueControl(id, entry, onSet, extra = null) {
+  function valueControl(id, entry, onSet, extra = null, idSuffix = "") {
     const { min, max, step } = entry.slider;
     const display = parameterDisplay(entry);
-    const inputId = `regler-${id}`;
+    const inputId = `regler-${id}${idSuffix}`;
     const range = el("input", { type: "range", id: inputId, min, max, step, "aria-label": entry.label });
     const field = el("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": t("rechner.regler_eingabe", { name: entry.label }) });
     const message = el("p", { class: "regler-stand", "aria-live": "polite" });
@@ -280,6 +287,8 @@ export function createCards(ctx) {
       dot.addEventListener("pointerdown", (event) => drag(event, key, y, root));
       root.append(dot);
     }
+    const near = own(id)?.near;
+    if (near && near.year >= win.from && near.year <= win.to) root.append(svg("circle", { class: "karte-punkt eigen", cx: x(near.year), cy: y(near.level), r: 5, role: "img", "aria-label": t("karte.punkt", { name: entry.label, jahr: near.year }) }));
     root.append(legendText(t("karte.legende_entwicklung", { jahr: baseYear(), horizont: horizon })));
     const names = { low: t("karte.tief"), base: t("karte.referenz"), high: t("karte.hoch") };
     const shownValue = (values, year) => values[year - baseYear()] ?? null;
@@ -388,19 +397,23 @@ export function createCards(ctx) {
     const chartBox = el("div", { class: "karte-bild" });
     const picks = el("div", { class: "schnellwahl", role: "group", "aria-label": t("karte.schnellwahl") });
     const classification = el("p", { class: "regler-stand" });
+    const startNote = el("p", { class: "klein karte-start" });
     const noEffect = ctx.withoutEffect.has(id) ? el("p", { class: "regler-hinweis" }, t("rechner.regler_ohne_wirkung", { szenario: t("lauf.base") })) : null;
     const reset = el("button", { type: "button", class: "link-knopf" }, t("rechner.regler_zurueck"));
+    const lever = ctx.settings?.[id] ?? null;
     reset.addEventListener("click", () => {
       ctx.change(id, null);
       if (follow) ctx.change(follow, null);
+      for (const key of lever?.parameters ?? []) ctx.change(key, null);
     });
     const reform = kind === "law" ? reformControls(id, entry, () => setValue(id, Number(primary.node.querySelector("input[type=range]").value))) : null;
 
     function setValue(key, value) {
       const year = supportYear(key);
       if (year) {
-        const same = value === scenarioAt(key, state.scenario, year);
-        ctx.change(key, same ? null : { support: value });
+        const near = key === id && kind === "development" ? (own(id)?.near ?? null) : null;
+        const same = value === scenarioAt(key, state.scenario, year) && !near;
+        ctx.change(key, same ? null : near ? { support: value, near } : { support: value });
       } else if (key === id && reform) {
         const setting = reform.setting(value);
         ctx.change(key, setting === ctx.scenarioValue(key) ? null : setting);
@@ -410,6 +423,88 @@ export function createCards(ctx) {
     }
 
     const primary = valueControl(id, entry, (value) => setValue(id, value), reform?.node);
+    // Hebel (Entscheide D-5.1, D-6.4): der Betrag ist der Regler der Karte, die übrigen Einstellungen stehen darunter.
+    const settingControls = (lever?.parameters ?? []).map((key) => ({
+      key,
+      control: valueControl(key, annahmen.parameters[key], (value) => ctx.change(key, value === ctx.scenarioValue(key) ? null : value), null, `-${id}`),
+    }));
+    const cardNote = CARD_NOTES[id] ? el("p", { class: "klein karte-hinweis" }, t(CARD_NOTES[id])) : null;
+    const settingsBox = lever ? el("div", { class: "karte-einstellungen" }, el("h4", {}, t("karte.einstellungen")), ...settingControls.map(({ key, control }) => el("div", { class: "karte-einstellung" }, el("span", { class: "klein" }, annahmen.parameters[key].label), control.node))) : null;
+    const complement = COMPLEMENTS[id] ?? null;
+    const rest = (value) => Number((1 - value).toPrecision(12));
+    const mixText = (value) => t("karte.mischung", { erster: t(complement.first), zweiter: t(complement.second), a: formatParameter(entry, value), b: formatParameter(entry, rest(value)) });
+    let complementField = null;
+    if (complement) {
+      complementField = el("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": t("karte.anteil_eingabe", { name: t(complement.second) }) });
+      const message = el("p", { class: "regler-stand", "aria-live": "polite" });
+      complementField.addEventListener("change", () => {
+        const value = rest(Number((parseNumber(complementField.value) / 100).toPrecision(12)));
+        if (!Number.isFinite(value) || value < entry.slider.min || value > entry.slider.max) {
+          complementField.setAttribute("aria-invalid", "true");
+          message.textContent = t("problem.outside_range", { parameter: t(complement.second), min: formatParameter(entry, rest(entry.slider.max)), max: formatParameter(entry, rest(entry.slider.min)) });
+          return;
+        }
+        message.textContent = "";
+        complementField.removeAttribute("aria-invalid");
+        setValue(id, value);
+      });
+      primary.node.append(el("div", { class: "regler-zeile" }, el("span", { class: "klein" }, t(complement.second)), " ", el("span", { class: "regler-feld" }, complementField, "%")), message);
+    }
+    // Nahe Stützstelle: ein zweiter Punkt vor dem Horizont, damit sich der Verlauf bis dahin formen lässt (Entscheid Q-2.12).
+    let nearControl = null;
+    if (kind === "development" && entry.horizon) {
+      const display = parameterDisplay(entry);
+      const yearField = el("input", { type: "number", min: baseYear() + 1, max: entry.horizon - 1, step: 1, class: "regler-jahr", "aria-label": t("karte.nah_jahr", { name: entry.label }) });
+      const levelField = el("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": t("karte.nah_wert", { name: entry.label }) });
+      const toggleBox = el("input", { type: "checkbox" });
+      const message = el("p", { class: "regler-stand", "aria-live": "polite" });
+      const inRun = (year) => (state.result ?? laeufe.runs[state.scenario]).cards[id].values[year - baseYear()];
+      const apply = (near) => {
+        const support = own(id) === undefined ? scenarioAt(id, state.scenario, supportYear(id)) : settingNumber(own(id));
+        const same = !near && support === scenarioAt(id, state.scenario, supportYear(id));
+        ctx.change(id, same ? null : near ? { support, near } : { support });
+      };
+      const fromFields = () => {
+        const year = Math.round(Number(yearField.value));
+        const level = Number((parseNumber(levelField.value) / display.factor).toPrecision(12));
+        const { min, max } = entry.slider;
+        if (!Number.isFinite(year) || year <= baseYear() || year >= entry.horizon || !Number.isFinite(level) || level < min || level > max) {
+          message.textContent = t("karte.nah_problem", { von: baseYear() + 1, bis: entry.horizon - 1, min: formatParameter(entry, min), max: formatParameter(entry, max) });
+          return;
+        }
+        message.textContent = "";
+        apply({ year, level });
+      };
+      yearField.addEventListener("change", () => {
+        if (!toggleBox.checked) return;
+        levelField.value = formatParameter(entry, Number(inRun(Math.round(Number(yearField.value))).toPrecision(6)), false);
+        fromFields();
+      });
+      levelField.addEventListener("change", fromFields);
+      toggleBox.addEventListener("change", () => {
+        if (toggleBox.checked) {
+          const year = Math.min(baseYear() + 5, entry.horizon - 1);
+          yearField.value = year;
+          levelField.value = formatParameter(entry, Number(inRun(year).toPrecision(6)), false);
+          fromFields();
+        } else {
+          message.textContent = "";
+          apply(null);
+        }
+      });
+      nearControl = {
+        node: el("div", { class: "regler-nah" }, el("label", { class: "haken" }, toggleBox, el("span", {}, t("karte.nah"))), " ", yearField, " ", levelField, message),
+        show(setting) {
+          const near = setting && typeof setting === "object" ? setting.near : null;
+          toggleBox.checked = Boolean(near);
+          yearField.hidden = levelField.hidden = !near;
+          if (near && document.activeElement !== yearField && document.activeElement !== levelField) {
+            yearField.value = near.year;
+            levelField.value = formatParameter(entry, near.level, false);
+          }
+        },
+      };
+    }
     const secondary = follow ? valueControl(follow, annahmen.parameters[follow], (value) => setValue(follow, value)) : null;
     const longTerm = follow ? el("label", { class: "haken" }, el("input", { type: "checkbox" }), el("span", {}, t("karte.langfrist", { jahr: laeufe.model.last_year }))) : null;
     const tempo = kind === "development" ? el("input", { type: "text", inputmode: "decimal", autocomplete: "off", class: "karte-tempo", "aria-label": t("karte.tempo_eingabe", { name: entry.label }) }) : null;
@@ -512,6 +607,14 @@ export function createCards(ctx) {
     }
 
     function drawPicks() {
+      if (lever) {
+        const choices = [[0, t("karte.hebel_aus")], [lever.suggestion, t("karte.hebel_vorschlag", { wert: formatParameter(entry, lever.suggestion) })]].map(([value, label]) =>
+          el("button", { type: "button", class: "wahl", "aria-pressed": String(shown(id) === value), onclick: () => setValue(id, value) }, label),
+        );
+        picks.replaceChildren(...choices);
+        picks.hidden = false;
+        return;
+      }
       if (!supportYear(id)) {
         picks.hidden = true;
         return;
@@ -528,9 +631,9 @@ export function createCards(ctx) {
     }
 
     function draw(fresh = false) {
-      const changed = own(id) !== undefined || (follow && own(follow) !== undefined);
+      const changed = own(id) !== undefined || (follow && own(follow) !== undefined) || settingControls.some(({ key }) => own(key) !== undefined);
       const year = supportYear(id);
-      const text = year ? `${year}: ${formatParameter(entry, shown(id))}` : formatParameter(entry, shown(id));
+      const text = year ? `${year}: ${formatParameter(entry, shown(id))}` : complement ? mixText(shown(id)) : formatParameter(entry, shown(id));
       const pace = kind === "development" ? paceText(id, currentPace(id)) : null;
       summary.replaceChildren(
         el("span", { class: "karte-name" }, entry.label),
@@ -541,6 +644,8 @@ export function createCards(ctx) {
       card.classList.toggle("geaendert", changed);
       reset.hidden = !changed;
       primary.show(shown(id));
+      for (const { key, control } of settingControls) control.show(shown(key));
+      if (complementField && document.activeElement !== complementField) complementField.value = formatParameter(entry, rest(shown(id)), false);
       if (reform && (fresh || own(id) !== undefined)) reform.show(own(id) ?? null);
       if (secondary && follow) {
         secondary.show(shown(follow));
@@ -552,9 +657,22 @@ export function createCards(ctx) {
         tempo.value = per === null ? "" : formatNumber(per * cardOf(id).pace_display.factor, cardOf(id).pace_display.decimals);
         tempo.disabled = !ctx.ready();
       }
+      nearControl?.show(own(id) ?? null);
+      startNote.textContent = startText();
       drawPicks();
       if (card.open) drawChart();
       classification.textContent = classify();
+    }
+
+    // Der amtliche Pfad beginnt im Basisjahr oft anders als die Messung; der eigene Weg beginnt bei der Messung.
+    function startText() {
+      const past = cardOf(id)?.past;
+      if (!past || kind !== "development") return "";
+      const place = past.years.indexOf(baseYear());
+      const official = scenarioAt(id, "base", baseYear());
+      if (place < 0 || official === past.values[place]) return "";
+      const format = (value) => formatNumber(value, Math.abs(value) < 10 ? 2 : Math.abs(value) < 1000 ? 1 : 0);
+      return t("karte.amtlich_start", { jahr: baseYear(), amtlich: format(official), gemessen: format(past.values[place]) });
     }
 
     // Einordnung: innerhalb oder ausserhalb der Spanne der Szenarien, Vergleich mit dem gemessenen Trend.
@@ -590,9 +708,12 @@ export function createCards(ctx) {
         { class: "karte-inhalt" },
         chartBox,
         picks,
-        el("div", { class: "karte-steuerung" }, primary.node, tempo ? el("label", { class: "karte-tempo-feld" }, el("span", {}, t("karte.tempo")), tempo, el("span", { class: "klein" }, t(`karte.einheit.${cardOf(id).pace_display.unit}`))) : null),
+        el("div", { class: "karte-steuerung" }, primary.node, settingsBox, tempo ? el("label", { class: "karte-tempo-feld" }, el("span", {}, t("karte.tempo")), tempo, el("span", { class: "klein" }, t(`karte.einheit.${cardOf(id).pace_display.unit}`))) : null),
         longTerm,
         secondary?.node ?? null,
+        nearControl?.node ?? null,
+        startNote,
+        cardNote,
         classification,
         noEffect,
         el("div", { class: "regler-werkzeuge" }, reset, " ", el("button", { type: "button", class: "link-knopf", onclick: () => openWoher(`p|${id}`) }, t("grafik.woher"))),

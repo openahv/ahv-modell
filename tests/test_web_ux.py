@@ -631,8 +631,7 @@ def test_the_numbers_on_a_card_are_those_the_model_computes(
     laeufe = read_json(folder / "laeufe.json")
     texts = read_json(folder / "texte.json")
     model = laeufe["model"]
-    year = model["last_year_of_bsv_comparison"]
-    place = model["years"].index(year)
+    default_year = model["last_year_of_bsv_comparison"]
 
     def ratio(value: float) -> str:
         shown = build.format_quantity(value, "percent_of_expenditure", texts)
@@ -647,6 +646,8 @@ def test_the_numbers_on_a_card_are_those_the_model_computes(
     for example in listed:
         run = web_export.calculate(example["based_on"], web_export.site_settings(example["values"]))
         official = laeufe["runs"][example["based_on"]]
+        year = example.get("year", default_year)
+        place = model["years"].index(year)
         value = ratio(run["yearly"]["fund_ratio"][place])
         basis = ratio(official["yearly"]["fund_ratio"][place])
         assert value != basis, f"{example['id']}: the example changes nothing"

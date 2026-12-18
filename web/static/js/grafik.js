@@ -326,6 +326,8 @@ export function lineChart(container, getConfig) {
             );
           }),
       );
+      const addendum = config.addendum?.(year);
+      if (addendum) tip.append(el("span", { class: "tipp-zusatz" }, addendum));
       tip.classList.remove("leer");
     };
 
@@ -520,6 +522,9 @@ export function figure(host, spec) {
     clear(legend).append(...series.map((one) => el("li", {}, legendSwatch(one), one.legend ?? one.label)));
     if (series.filter((one) => one.band).length > 1) {
       legend.append(el("li", {}, el("span", { class: "legende-spanne", "aria-hidden": "true" }), t("grafik.spanne")));
+    }
+    if (series.some((one) => one.half)) {
+      legend.append(el("li", {}, el("span", { class: "legende-band", "aria-hidden": "true" }), t("grafik.band_legende")));
     }
     for (const mark of config.marks ?? []) legend.append(el("li", {}, markSwatch(), mark.label));
     const zones = config.zones ?? [];

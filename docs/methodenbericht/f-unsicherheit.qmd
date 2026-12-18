@@ -92,8 +92,8 @@ Ergebnisse der Sätze, in Klammern das Szenario des BFS, von dem sie ausgehen:
 
 Die Regler der Webseite ändern Zeitpfade ohne Sprung. Der Regler einer **Entwicklung** (Lebenserwartung,
 Geburtenziffer, Ein- und Auswanderung, Löhne, Preise, Rendite) setzt einen Stützpunkt: den Wert $L_k$ am amtlichen
-Horizont oder im Jahr 2130. Die eigene Linie ist der Pfad $S(t)$ plus eine Abweichung $D(t)$, die von 0 im Basisjahr
-$y_0$ durch die Abstände $d_k = L_k - S(y_k)$ geht; der erste Abschnitt beginnt sofort und kommt flach an, jeder
+Horizont oder im Jahr 2130, bei Bedarf auch einen nahen Stützpunkt davor. Die eigene Linie ist der Pfad $S(t)$ plus eine
+Abweichung $D(t)$, die im Basisjahr $y_0$ beim letzten gemessenen Wert $M$ beginnt, $d_0 = M - S(y_0)$, und durch die Abstände $d_k = L_k - S(y_k)$ geht; der erste Abschnitt beginnt sofort und kommt flach an, jeder
 spätere beginnt und endet flach ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](../entscheidungen/Q-2-parameter.md#q-2-12);
 Codestelle `src/ahv_model/developments.py`, Funktion `deviation`):
 

@@ -277,6 +277,15 @@ Umlageergebnis 2100 +3,3 Prozent bringt (Kapitel «Unklarheiten und Streitpunkte
 Die Empfindlichkeit «Rendite ±1 Prozentpunkt» ändert Ertrag und Schuldzins zugleich
 ([Entscheid D-2.4 (Reale Rendite nach 2040)](D-2-fonds-und-anlageergebnis.md#d-2-4)).
 
+**Verlauf nach 2095 und Wirkung des Schuldzinses (Referenzszenario).** Der Fonds fällt bis zum Tiefpunkt 2096 auf −152,5 Prozent
+einer Jahresausgabe und liegt 2130 wieder bei +27 Prozent. Der Wiederanstieg kommt nicht von einer
+Reform: Die laufenden Renten folgen dem Mischindex, der Rentenindex wächst um rund 0,2 Prozent im Jahr langsamer als der
+Lohnindex (das Verhältnis fällt von 2025 bis 2130 um 21 Prozent), die Beiträge folgen den Löhnen, und der Altersquotient
+steigt nach 2075 kaum noch. Das Umlageergebnis wird darum ab etwa 2088 positiv und tilgt die Schuld. Der Schuldzins
+bestimmt, wie tief der Fonds fällt und ob er sich erholt: Mit einem Zuschlag von +1 Prozentpunkt auf den Zins der Schuld
+liegt der Tiefpunkt bei −237 Prozent (2108) und der Stand 2130 bei −162 Prozent; mit +2 Prozentpunkten fällt der Fonds
+bis 2130 weiter auf −566 Prozent. Die Zahlen prüft `tests/test_fund_course.py`.
+
 **Quellen:**
 
 - `ahvg_2026` (AHVG), Art. 107 Abs. 3: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken.

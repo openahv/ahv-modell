@@ -13,17 +13,42 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Feinschliff nach der Gesamtprüfung (Auftrag 105).** Der Rechner zeigt kein «null» mehr unter den Knöpfen, der Grafiktitel bricht
+  auf dem Handy um, die zweite Kachel wiederholt bei «bis 2040» nicht mehr 2040. Kapital pro Geburt und Solidaritätsfonds nennen
+  unter «Ihre Einstellungen», dass sie erst ab 2095 wirken, mit einem Knopf für den ganzen Zeitraum; die Einlagen bei den Geburten
+  sind eine eigene Grösse der Grafik. Vier neue Beispiele (45 Beitragsjahre, Mischindex 25 %, Kapital pro Geburt mit
+  Solidaritätsfonds, weniger Geburten), je mit eigenem Wirkungsjahr. Neu erklärt: warum der Fonds nach 2095 wieder steigt und wie
+  stark der Zins auf der Schuld wirkt (Entscheid D-2.5, Methodenbericht, «Woher?»; `tests/test_fund_course.py`). Neue Spalten
+  `birth_capital_payments_2025_prices` und `solidarity_fund_payments_2025_prices`; der Basisfall rechnet bitgleich.
+
 - **Bandbreite früherer Prognosen.** Die Webseite zeigt um die Linie «Referenz» und um die eigene Einstellung einen
   hellen Schatten: wie weit frühere Prognosen (Modell mit dem damaligen Wissen und BSV, Startjahre 2015 bis 2023)
   bei diesem Horizont daneben lagen, bis 2033. Das ist keine Wahrscheinlichkeit
   ([Entscheid V-5.1](docs/entscheidungen/V-5-bandbreite-frueherer-prognosen.md#v-5-1)). Neu: `ahv_model.bandwidth`,
   `scripts/bandbreite.py`, `validation/prognosen/bandbreite.csv`. Der Basisfall rechnet bitgleich.
 
+- **Korrekturen nach der Rückmeldung eines Fachmanns (Auftrag 104).** Der eigene Weg einer Entwicklung beginnt beim
+  letzten gemessenen Wert (Geburtenziffer 2025: 1,28 statt 1,40) und lässt sich mit einem nahen Stützpunkt formen
+  (Entscheid Q-2.12); das Infofeld nennt zu «Fonds in % der Ausgaben» das Jahr und den Betrag, den 100 % bedeuten, und die
+  Grafik «AHV-Fonds in Mrd. Franken» heisst jetzt so; die Karte des Mischindexes zeigt Löhne und Preise gekoppelt; ein
+  geändertes Gewicht wirkt frühestens ab 2028 und lässt den Rentenindex nicht springen (Entscheid C-4.2). Zwei Ränder der
+  Webseite sind enger (Einwanderungen mindestens 77’500, Auswanderungen 2055 höchstens 170’000). Der Basisfall rechnet
+  bitgleich.
 - **Reformhebel «Beitragsjahre für eine volle Rente» (Entscheid C-3.9).** Zwei Regler mit Startjahr und Übergang: die Zahl der
   Beitragsjahre für eine volle Rente (44 oder mehr, kürzt die Neurenten) und der um Jahre frühere Beginn der
   Beitragspflicht (mehr Beiträge der Jüngsten). Neue Parameter `full_pension_contribution_years`,
   `contribution_years_earlier`, `contribution_count_first_age` und die Annahme `young_income_ratio`. Der Basisfall
   rechnet bitgleich.
+
+- **Reformhebel «Kapital pro Geburt» und «Solidaritätsfonds für EL», Modellteil Ergänzungsleistungen zur AHV.** Zwei
+  Hebel, im Basisfall aus (Basis, Tief und Hoch rechnen bitgleich): ein Kapital pro Geburt, das ab dem Referenzalter
+  eine lebenslange Rente zahlt und AHV-Rente ersetzt ([Entscheide D-5.1 bis D-5.4](docs/entscheidungen/D-5-kapital-pro-geburt.md)),
+  und ein Fonds, der ab 2095 Ergänzungsleistungen zahlt. Neu eine eigene Linie «EL zur AHV (Bund und Kantone)» mit
+  den Zahlen des BSV, ohne Einfluss auf den AHV-Fonds
+  ([Entscheide D-6.1 bis D-6.4](docs/entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md)). Zwei Karten in
+  der Gruppe «Gesetz» und fünf neue Grössen für die Grafik der Webseite; Empfindlichkeit in
+  [docs/hebel-empfindlichkeit.md](docs/hebel-empfindlichkeit.md).
+
 - **Webseite für Laien.** Der Rechner zeigt Grafik, Kennzahlen und die eigenen Einstellungen fest (links, auf dem Handy
   oben) und lädt beim Öffnen im Hintergrund. Annahmen-Karten ersetzen die nackten Regler, mit kleinem Diagramm,
   Schnellwahl, Stützpunkten, Tempo und Einordnung; die wichtigsten Stellschrauben stehen zuoberst. Neu: die Seite

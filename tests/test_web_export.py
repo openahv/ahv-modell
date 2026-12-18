@@ -132,6 +132,7 @@ def test_landmarks_read_the_years_off_the_table() -> None:
         "fund_negative_last": 2030,
         "fund_negative_years": 2,
         "pay_as_you_go_negative_first": 2027,
+        "solidarity_fund_empty_first": None,
     }
 
 
@@ -146,6 +147,7 @@ def test_landmarks_without_such_a_year_are_empty() -> None:
         "fund_negative_last": None,
         "fund_negative_years": 0,
         "pay_as_you_go_negative_first": None,
+        "solidarity_fund_empty_first": None,
     }
 
 
