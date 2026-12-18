@@ -326,7 +326,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [C-3.8](C-3-hoehe-der-altersrenten.md#c-3-8) | Altersfaktor des Bestands | Wie ändert sich die Durchschnittsrente eines Jahrgangs von einem Jahr aufs nächste? | KI (Claude) |
 | [C-3.9](C-3-hoehe-der-altersrenten.md#c-3-9) | Beitragsjahre für eine volle Rente | Wie bildet das Modell einen Hebel ab, der die Beitragsjahre für eine volle Rente von 44 auf 45 setzt? | KI (Claude) |
 | [C-3.10](C-3-hoehe-der-altersrenten.md#c-3-10) | Gutschriften folgen der Geburtenziffer | Ändern sich die Erziehungsgutschriften der künftigen Neurenten, wenn die Geburtenziffer vom Szenario abweicht? | KI (Claude) |
-| [C-3.11](C-3-hoehe-der-altersrenten.md#c-3-11) | Höchstbetrag der Renten eines Ehepaares (Plafonierung) | Wie rechnet das Modell einen höheren Höchstbetrag der beiden Renten eines Ehepaares (Plafonierung, Art. 35 AHVG), obwohl es keine Ehepaare kennt? | KI (Claude) |
+| [C-3.11](C-3-hoehe-der-altersrenten.md#c-3-11) | Höchstbetrag der Renten eines Ehepaars | Wie rechnet das Modell einen höheren Höchstbetrag der beiden Renten eines Ehepaares (Plafonierung, Art. 35 AHVG), obwohl es keine Ehepaare kennt? | KI (Claude) |
 
 ### C-4 [Rentenanpassung](C-4-rentenanpassung.md)
 

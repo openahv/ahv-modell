@@ -77,7 +77,8 @@ def share_undone(cap: np.ndarray, base_cap: float, form: float) -> np.ndarray:
     -------
     numpy.ndarray
         :math:`h(t)` between 0 and 1, ``[year]``; exactly 0 where the cap is that of the base
-        year.
+        year, and in every year if the base year has no cap (:math:`f_0 \ge 2`): then the
+        statistics contain no cut to undo.
 
     Raises
     ------
@@ -92,7 +93,10 @@ def share_undone(cap: np.ndarray, base_cap: float, form: float) -> np.ndarray:
             f"{float(cap.min()):.0%}. Wie viele Ehepaare ein tieferer Plafond kürzen würde, ist "
             "nicht veröffentlicht (Entscheid C-3.11)."
         )
-    raised = np.minimum(1.0, (cap - base_cap) / (PENSIONS_OF_A_COUPLE - base_cap))
+    span = PENSIONS_OF_A_COUPLE - base_cap
+    if span <= 0:  # no cap in the base year: there is no cut to undo
+        return np.zeros(len(cap))
+    raised = np.clip((cap - base_cap) / span, 0.0, 1.0)
     return 1.0 - (1.0 - raised) ** form
 
 
@@ -136,15 +140,17 @@ def couple_cap_lift(parameters: ResolvedParameters) -> np.ndarray:
     Returns
     -------
     numpy.ndarray
-        :math:`u_s(t)` as a share (0.03 is 3 percent), ``[year, sex]``; exactly 0 in every year
-        with the cap of the base year.
+        :math:`u_s(t)` as a share (0.03 is 3 percent), ``[year, sex]``; exactly 0 in the base year
+        and in every year with the cap of the base year.
     """
     undone = share_undone(
         parameters["couple_pension_cap_factor"],
         parameters.at_start("couple_pension_cap_factor"),
         parameters.at_start("couple_cap_form"),
     )
-    return undone[:, None] * capped_share(parameters) * parameters["couple_cap_mean_cut"][:, None]
+    lift = undone[:, None] * capped_share(parameters) * parameters["couple_cap_mean_cut"][:, None]
+    lift[0] = 0.0  # the base year is observed: its pensions contain the law of that year
+    return lift
 
 
 def lifted(level: np.ndarray, lift: np.ndarray, maximum_factor: np.ndarray) -> np.ndarray:

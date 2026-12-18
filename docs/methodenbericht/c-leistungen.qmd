@@ -791,14 +791,14 @@ Die Begründung, die Quellen, die verworfenen Alternativen und die Wirkung stehe
 [C-3.10 (Gutschriften folgen der Geburtenziffer)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-10)
 (Codestelle: `src/ahv_model/benefits/credits.py`).
 
-## Höchstbetrag der Renten eines Ehepaares (Plafonierung) {#sec-plafonierung}
+## Höchstbetrag der Renten eines Ehepaars (Plafonierung) {#sec-plafonierung}
 
 Die beiden Altersrenten eines Ehepaares betragen zusammen höchstens das $f$-fache der Maximalrente der massgebenden
 Rentenskala, heute 150 Prozent (Art. 35 Abs. 1 AHVG); darüber werden beide Renten im gleichen Verhältnis gekürzt. Jede
 Rente ist höchstens die Maximalrente (Art. 34 Abs. 3), die Summe also höchstens das Doppelte: Ein Plafond von 200 Prozent
 kürzt nichts mehr. Das Modell kennt keine Ehepaare; die Kürzung steckt in den Durchschnittsrenten der Statistik. Einen
 höheren Plafond rechnet es über drei veröffentlichte Grössen
-([Entscheid C-3.11 (Höchstbetrag der Renten eines Ehepaares)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-11)).
+([Entscheid C-3.11 (Höchstbetrag der Renten eines Ehepaars)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-11)).
 
 **Form.** Der Bundesrat nennt die Kosten eines Plafonds von 160, 170, 180 und 190 Prozent und der Aufhebung für 2030 und
 2035 (Botschaft zur Volksinitiative, 2025, Tabellen 16 und 17). Im Verhältnis zur Aufhebung sind sie in beiden Jahren

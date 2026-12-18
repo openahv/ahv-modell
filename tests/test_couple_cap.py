@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import itertools
 import json
+from dataclasses import replace
 from functools import cache
 
 import numpy as np
@@ -216,3 +217,35 @@ def test_the_ends_of_the_slider_run_with_other_levers(based_on: str) -> None:
         "reference_age_women": {"reform": {"value": 67.0, "start": 2030, "per_year": 0.25}},
     }
     assert calculate(based_on, values)["yearly"]
+
+
+# ---- edges: exactly 200 percent, every year, the base year ------------------------------------
+
+
+@pytest.mark.parametrize("cap", [1.999, 2.0])
+def test_a_cap_up_to_exactly_twice_the_maximum_pension_from_2026_runs(cap: float) -> None:
+    table = yearly(cap_from(cap, start=2026))
+    for column in ("expenditure", "new_pension_level_men", *LIFT_COLUMNS):
+        assert np.isfinite(table[column]).all()
+    assert (table.loc[2026:, LIFT_COLUMNS] > 0).all().all()
+
+
+def test_the_base_year_is_never_lifted() -> None:
+    table = yearly(cap_from(2.0, start=2026))
+    first = table.index.get_loc(2025)
+    assert np.array_equal(
+        table.to_numpy(dtype=float)[first], yearly().to_numpy(dtype=float)[first], equal_nan=True
+    )
+    assert not table[LIFT_COLUMNS].to_numpy()[first].any()
+
+
+def test_a_cap_of_200_percent_in_every_year_with_the_base_year_changes_nothing() -> None:
+    """The slider end set in every year, the base year included: the base year then has no cap,
+    so there is no cut in the statistics to undo, and nothing is lifted (no division by zero)."""
+    data = inputs()
+    parameters = resolve(data.parameter_set, "base", data.tables)
+    values = {**parameters.values}
+    values["couple_pension_cap_factor"] = np.full(len(parameters.years), 2.0)
+    table = run(replace(parameters, values=values)).yearly
+    assert (table[LIFT_COLUMNS] == 0.0).all().all()
+    assert np.isfinite(table["new_pension_level_men"]).all()

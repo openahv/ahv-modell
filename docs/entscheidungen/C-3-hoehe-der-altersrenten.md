@@ -24,7 +24,7 @@ Jahrgangs mit dem Alter ändert und wie ein höherer Höchstbetrag der Renten ei
 5. Ab 100 Jahren ist der Altersfaktor 1.
 6. Die Plafonierung der Ehepaarrenten steckt in den Durchschnittsrenten der Statistik; die Maximalrente weist das
    Modell aus. Einen höheren Plafond rechnet es seit Version 1.1 über veröffentlichte Grössen
-   ([Entscheid C-3.11 (Höchstbetrag der Renten eines Ehepaares)](C-3-hoehe-der-altersrenten.md#c-3-11)); bis dahin
+   ([Entscheid C-3.11 (Höchstbetrag der Renten eines Ehepaars)](C-3-hoehe-der-altersrenten.md#c-3-11)); bis dahin
    wies es den Plafond nur aus.
 
 **Begründung:** Bei jeder Anpassung wird das massgebende Einkommen jeder laufenden Rente um denselben Prozentsatz
@@ -734,11 +734,11 @@ Warum am Pfad des Szenarios gemessen wird: Die Neurente der Entscheide C-3.5 und
 
 <a id="c-3-11"></a>
 
-## C-3.11 Höchstbetrag der Renten eines Ehepaares (Plafonierung)
+## C-3.11 Höchstbetrag der Renten eines Ehepaars
 
 **Frage:** Wie rechnet das Modell einen höheren Höchstbetrag der beiden Renten eines Ehepaares (Plafonierung, Art. 35 AHVG), obwohl es keine Ehepaare kennt?
 
-**Entscheid:** Über die Grössen, die der Bund veröffentlicht: Ein Plafond $f$ über dem geltenden Recht hebt die Durchschnittsrente jedes Geschlechts um $u_s = h(f)\,\pi_s\,d$. Die Form $h$ kommt aus den Kosten, die der Bundesrat für 160 bis 190 Prozent nennt, der Anteil $\pi_s$ der plafonierten Ehepaarrenten aus der AHV-Statistik, und die mittlere Kürzung $d$ ist so gewählt, dass die Aufhebung im Jahr 2030 im Verhältnis zu den Ausgaben so viel kostet, wie der Bundesrat schätzt.
+**Entscheid:** Über veröffentlichte Grössen: Ein Plafond $f$ über dem geltenden Recht hebt die Durchschnittsrenten um $u_s = h(f)\,\pi_s\,d$, mit der Form $h$ aus den Kosten des Bundesrates, dem Anteil $\pi_s$ aus der AHV-Statistik und der Kürzung $d$, geeicht am Bundesrat.
 
 _Gilt ab Version 1.1._ Bis dahin wies das Modell den Plafond nur aus; ein anderer Wert änderte die Ausgaben nicht ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1), Punkt 6).
 
@@ -822,6 +822,6 @@ Nicht veröffentlicht sind die Verteilung der ungekürzten Summen der beiden Ren
 
 **Regler:** ja, `couple_pension_cap_factor` (150 bis 200 Prozent, Gruppe «Gesetz» auf der Seite «Selbst rechnen», Karte «Höchstbetrag der Renten eines Ehepaars»). Die Annahmen haben Regler im Modell, aber nicht auf der Webseite: Sie ändern im Basisfall nichts.
 
-**Geprüft:** `tests/test_couple_cap.py` (Basisfall bitgleich, Form gegen die Tabellen des Bundesrates, Anteile und Trend aus der Statistik, Eichung 2030 und Verlauf 2031 bis 2035, Gegenprobe mit rund 300 Franken, Wirkung steigt mit dem Plafond und ist bei 150 Prozent genau 0, Bundesbeitrag geht mit, Regler ohne Abbruch über den ganzen Bereich, Abbruch unter 150 Prozent); `uv run ahv check` (Quellen und Fundstellen).
+**Geprüft:** `tests/test_couple_cap.py` (Basisfall bitgleich, Form gegen die Tabellen des Bundesrates, Anteile und Trend aus der Statistik, Eichung 2030 und Verlauf 2031 bis 2035, Gegenprobe mit rund 300 Franken, Wirkung steigt mit dem Plafond und ist bei 150 Prozent genau 0, Bundesbeitrag geht mit, Regler ohne Abbruch über den ganzen Bereich, auch genau 200 Prozent und 200 Prozent in jedem Jahr mit dem Basisjahr, das Basisjahr bleibt unberührt, Abbruch unter 150 Prozent); `uv run ahv check` (Quellen und Fundstellen).
 
 **Festgelegt von:** der KI (Claude).
