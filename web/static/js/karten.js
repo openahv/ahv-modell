@@ -69,6 +69,9 @@ const zonesOf = (horizon, from, to) => [
   ...(horizon && horizon < to ? [{ kind: "amtlich", from: laeufe.model.base_year + 1, to: horizon, label: t("karte.amtlich") }, { kind: "fortgeschrieben", from: horizon + 1, to, label: t("zone.fortgeschrieben.mini") }] : [{ kind: "amtlich", from: laeufe.model.base_year + 1, to, label: t("karte.amtlich") }]),
 ];
 
+// Ein kurzer Hinweis auf der Karte (Schlüssel im Textkatalog), wo eine Zahl ohne ihn schwer zu lesen ist.
+const CARD_NOTES = { pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight" };
+
 // Die Karten einer Seite. ctx: { annahmen, state, change(id, setting|null), scenarioValue(id), paceSupport(card, perYear),
 // ready(), cardData(id) }.
 export function createCards(ctx) {
@@ -425,6 +428,7 @@ export function createCards(ctx) {
       key,
       control: valueControl(key, annahmen.parameters[key], (value) => ctx.change(key, value === ctx.scenarioValue(key) ? null : value), null, `-${id}`),
     }));
+    const cardNote = CARD_NOTES[id] ? el("p", { class: "klein karte-hinweis" }, t(CARD_NOTES[id])) : null;
     const settingsBox = lever ? el("div", { class: "karte-einstellungen" }, el("h4", {}, t("karte.einstellungen")), ...settingControls.map(({ key, control }) => el("div", { class: "karte-einstellung" }, el("span", { class: "klein" }, annahmen.parameters[key].label), control.node))) : null;
     const complement = COMPLEMENTS[id] ?? null;
     const rest = (value) => Number((1 - value).toPrecision(12));
@@ -709,6 +713,7 @@ export function createCards(ctx) {
         secondary?.node ?? null,
         nearControl?.node ?? null,
         startNote,
+        cardNote,
         classification,
         noEffect,
         el("div", { class: "regler-werkzeuge" }, reset, " ", el("button", { type: "button", class: "link-knopf", onclick: () => openWoher(`p|${id}`) }, t("grafik.woher"))),

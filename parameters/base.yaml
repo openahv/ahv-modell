@@ -467,7 +467,11 @@ parameters:
     description: >-
       Der Rentenindex ist das arithmetische Mittel aus dem Lohnindex des Bundesamtes für Statistik und dem
       Landesindex der Konsumentenpreise (Art. 33ter Abs. 2 AHVG). Das Gewicht der Löhne ist damit die Hälfte,
-      jenes der Preise die andere Hälfte. Ein höheres Gewicht der Löhne lässt die Renten schneller steigen.
+      jenes der Preise die andere Hälfte. Ein höheres Gewicht der Löhne lässt die Renten schneller steigen. Der
+      Bundesrat passt die Renten in der Regel alle zwei Jahre an. Bis 2027 gelten die von ihm festgelegten Stände des
+      Rentenindexes (2026 unverändert, 2027 um 1,6 % höher); ab 2028 rechnet das Modell den Index jedes Jahr aus
+      Löhnen und Preisen des Vorjahres. Darum kann der Verlauf um 2027 einen Knick haben; nur die Mindestrente in
+      Franken folgt dem Zweijahresabstand.
     unit: Anteil (0,5 = die Hälfte)
     kind: official
     value: 0.5

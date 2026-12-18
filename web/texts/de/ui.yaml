@@ -427,6 +427,7 @@ rechner.gruppe.bevoelkerung.text: "Geburten und Auswanderung. Das BFS beschreibt
 rechner.gruppe.wirtschaft: "Mehr Regler: Wirtschaft"
 rechner.gruppe.wirtschaft.text: "Preise, Strukturfaktor und Rendite. Das BSV legt sie bis {horizont_bsv} fest, danach rechnet das Modell mit eigenen Annahmen weiter."
 rechner.gruppe.gesetz: "Mehr Regler: Gesetz"
+karte.hinweis.pension_index_wage_weight: "Die Renten werden in der Regel alle zwei Jahre angepasst. Bis 2027 gelten die vom Bundesrat festgelegten Stände des Rentenindexes (2026 unverändert, 2027 um 1,6 % höher); ab 2028 rechnet das Modell den Index selbst, jedes Jahr aus Löhnen und Preisen des Vorjahres. Darum kann der Verlauf um 2027 einen Knick haben."
 karte.einstellungen: "Einstellungen"
 karte.hebel_aus: "Aus"
 karte.hebel_vorschlag: "Vorschlag {wert}"
