@@ -129,6 +129,56 @@ der Rundungsgrenze von {{< var benefits.rounding_limit_2039 >}} Franken und ergi
 Franken; das BSV nennt 1490. Weil auf 5 Franken gerundet wird und das BSV seine Annahmen nur auf ein Zehntelprozent
 veröffentlicht, kann der Vergleich kleine Unterschiede der Regel nicht aufdecken.
 
+## Woraus das Ausgabenwachstum besteht {#sec-ausgabenwachstum}
+
+Der Fonds in Prozent der Ausgaben misst gegen die Ausgaben desselben Jahres: 100 Prozent sind $E(t)$, alle Ausgaben des
+Jahres (Art. 107 Abs. 3 AHVG, [Entscheid D-3.1 (Kennzahlen)](../entscheidungen/D-3-kennzahlen.md#d-3-1)). In $E(t)$
+steckt darum alles, was die Ausgaben wachsen lässt: die Rentenanpassung, die Zahl der Renten, die Höhe der Renten und
+die 13. Altersrente. Das Modell zerlegt das Wachstum seit dem Basisjahr in diese Ursachen
+([Entscheid C-4.6 (Wachstum der Ausgaben und Wirkung des Mischindexes)](../entscheidungen/C-4-rentenanpassung.md#c-4-6);
+Codestelle `src/ahv_model/expenditure_growth.py`, Funktion `growth_causes`).
+
+Jede Rente des Modells ist zwölf Monatsrenten des Bestands im Dezember in Minimalrenten, mal die Minimalrente
+([@eq-rentensumme]). Eine Leistung $j$, die der Minimalrente folgt, ist darum das Produkt aus dem Index der Minimalrente
+$I(t) = m_{\min}(t) / m_{\min}(t_0)$ und einer Menge $V_j(t)$ zur Minimalrente des Basisjahres. Der Index zerfällt in
+den Preisindex $P$ und den Rest, der den Löhnen im Mischindex folgt. Die Menge der Altersrenten ist die Zahl der Renten
+$N_j(t)$ mal die Durchschnittsrente $\bar r_j(t) = V_j(t) / N_j(t)$ in Minimalrenten. Leistungen, die nicht der
+Minimalrente folgen (Rentenzuschlag der Übergangsgeneration), haben $I = 1$:
+
+$$
+E_j(t) = I(t)\, V_j(t), \qquad
+I(t) = \frac{P(t)}{P(t_0)} \cdot \frac{I(t)\, P(t_0)}{P(t)}, \qquad
+V_j(t) = N_j(t)\, \bar r_j(t)
+$$ {#eq-wachstum-produkt}
+
+Die Änderung eines Produkts von Faktoren $x_k$ zerfällt ohne Rest in je einen Anteil pro Faktor, mit dem
+logarithmischen Mittel $L(a, b)$ (Ang 2004, «LMDI-I»):
+
+$$
+E_j(t) - E_j(t_0) = L\bigl(E_j(t), E_j(t_0)\bigr) \sum_k \ln \frac{x_k(t)}{x_k(t_0)}, \qquad
+L(a, b) = \frac{a - b}{\ln a - \ln b}, \quad L(a, a) = a
+$$ {#eq-wachstum-zerlegung}
+
+Die Anteile aller Leistungen, nach Faktor zusammengezählt, ergeben die Ursachen: Teuerung, Rentenanpassung über die
+Teuerung hinaus (der Anteil der Löhne im Mischindex), mehr Altersrenten, höhere Durchschnittsrente, 13. Altersrente und
+Übriges (Hinterlassenen- und Kinderrenten, Hilflosenentschädigung, Durchführung, Zuschlag der Übergangsgeneration).
+Die 13. Altersrente gab es im Basisjahr nicht ($E_j(t_0) = 0$, das logarithmische Mittel ist dort nicht
+definiert); sie zählt als eigene Ursache mit ihrem ganzen Betrag. Was ein Reformhebel (Kapital pro Geburt) zu den
+Ausgaben beiträgt oder von ihnen abzieht, steht unter «Übriges». Die Ursachen ergeben in jedem Jahr genau das
+Wachstum der Ausgaben seit dem Basisjahr; die Webseite zeigt sie im Infofeld des Fonds und unter «Woher?». Die Zahlen
+des Basisfalls und eines geänderten Gewichts der Löhne stehen in [`docs/hebelwirkung.md`](../hebelwirkung.md).
+
+**Wirkung eines anderen Gewichts der Löhne.** Ändert sich nur das Gewicht $w$ im Mischindex, ändern sich $I(t)$ und mit
+ihm alle Leistungen, die der Minimalrente folgen; die Mengen $V_j$ bleiben dieselben. Das gilt auch für die Neurenten:
+Der Aufwertungsfaktor ist der Rentenindex geteilt durch das 1,1fache des mittleren Lohnindexes der Beitragsjahre
+(Art. 51bis Abs. 2 AHVV), und die Rentenformel misst in Vielfachen des Rentenindexes; in Minimalrenten gemessen hängt
+die Neurente darum nicht vom Gewicht ab ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-1)).
+Die Ersparnis eines Jahres ist deshalb der Unterschied der Rentenindizes mal die Ausgaben, die der Minimalrente
+folgen. Der Rentenindex wächst bei einem Gewicht von 25 statt 50 Prozent der Löhne Jahr für Jahr um rund
+$0{,}25\,(g_L - g_p)$ langsamer, mit dem Wachstum $g_L$ des Lohnindexes und $g_p$ der Preise. Der Unterschied summiert
+sich über die Jahre, und weil der Rentenindex das Mittel der Stände ist, wächst das Gewicht der Löhne mit ihrem Stand:
+Die Faustregel unterschätzt die Ersparnis leicht.
+
 ## Altersrenten in der Schweiz {#sec-altersrenten-schweiz}
 
 ### Referenzalter je Jahrgang (AHV 21)

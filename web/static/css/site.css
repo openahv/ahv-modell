@@ -608,6 +608,32 @@ body[data-page="rechner"] .vorspann { display: none; }
 .karte-diagramm { display: block; width: 100%; height: auto; max-width: 30rem; font-family: var(--schrift); touch-action: pan-y; }
 .karte-punkt { fill: var(--d-spanne-rand); stroke: var(--karte); stroke-width: 2; cursor: ns-resize; touch-action: none; }
 .karte-punkt.eigen { fill: var(--d-eigen); }
+.karte-anfang { fill: var(--d-eigen); stroke: var(--karte); stroke-width: 1.5; }
+.karte-start { margin: 0.3rem 0 0.2rem; color: var(--tinte-2); }
+.regler-nah { margin: 0.6rem 0; padding: 0.5rem 0.7rem; border: 1px solid var(--linie); border-radius: 0.4rem; background: var(--grund); }
+.regler-nah h4 { margin: 0 0 0.2rem; font-size: 0.95rem; }
+.regler-nah p { margin: 0.1rem 0 0.4rem; }
+.regler-nah-felder { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; }
+.regler-nah-felder label { display: inline-flex; align-items: center; gap: 0.35rem; }
+.regler-nah-felder input { min-height: 2.25rem; padding: 0.1rem 0.4rem; width: 6.5rem; font: inherit; }
+.regler-nah-felder .regler-jahr { width: 5rem; }
+.karte-wirkung { margin: 0.6rem 0; padding: 0.5rem 0.7rem; border-left: 3px solid var(--d-eigen); background: #f3f7fd; }
+.karte-wirkung h4, .wirkung-inhalt h4 { margin: 0 0 0.2rem; font-size: 0.95rem; }
+.karte-wirkung p { margin: 0.1rem 0 0.3rem; }
+.wirkung-feld { margin: 0 0 0.4rem; }
+.wirkung > summary { cursor: pointer; font-size: 0.9rem; font-weight: 600; padding-block: 0.2rem; }
+.wirkung-inhalt p { margin: 0.2rem 0 0.35rem; }
+.wirkung-wahl { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.3rem 0; }
+.wirkung-wahl select { max-width: 100%; min-height: 2rem; font: inherit; font-size: 0.88rem; }
+.wirkung-tabellenfeld { overflow-x: auto; max-width: 100%; }
+.wirkung-tabelle { border-collapse: collapse; width: 100%; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.wirkung-tabelle th, .wirkung-tabelle td { padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--d-gitter); text-align: right; white-space: nowrap; }
+.wirkung-tabelle thead th { font-weight: 600; color: var(--tinte-2); }
+.wirkung-tabelle tbody th { text-align: left; font-weight: 400; white-space: normal; min-width: 7rem; }
+.wirkung-tabelle.klein { font-size: 0.8rem; }
+.wirkung-einstellung { display: block; color: var(--tinte-2); font-weight: 400; }
+.wirkung-rest th, .wirkung-rest td { font-style: italic; color: var(--tinte-2); }
+.wirkung-summe th, .wirkung-summe td { border-top: 2px solid var(--linie-stark); font-weight: 600; }
 .f-fortsetzung { stroke: #b45309; stroke-dasharray: 5 3; }
 .karte-balken { fill: #8fb0dc; }
 .karte-balken.fort { fill: #e5b07e; }
@@ -762,3 +788,5 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
   body[data-page="rechner"] .fragen-knoepfe .knopf { min-height: 2.25rem; padding: 0.2rem 0.75rem; font-size: 0.85rem; white-space: nowrap; }
   body[data-page="rechner"] .marke-zusatz { display: none; }
 }
+.karte-schalter { margin: 0.5rem 0 0.2rem; font-weight: 600; }
+.karte-wirkung h5 { margin: 0.5rem 0 0.15rem; font-size: 0.88rem; }

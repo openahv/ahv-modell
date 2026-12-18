@@ -269,7 +269,8 @@ def test_the_first_segment_follows_the_variants_of_the_bfs() -> None:
 
 
 def test_only_the_support_point_2130_leaves_the_path_up_to_2055() -> None:
-    """Without a support point at the horizon the official path stays up to it (Q-2.12, point 3)."""
+    """Without a support point at the horizon the official path stays up to it, bit for bit
+    (Q-2.12, point 3); the start at the measured value is a switch of its own (point 6)."""
     base = web_export.calculate("base", {})["cards"][MEN]["values"]
     moved = web_export.calculate("base", {f"{MEN}_after_2055": {"support": 95.0}})["cards"]
     years = web_export.inputs().parameter_set.years.as_array().tolist()

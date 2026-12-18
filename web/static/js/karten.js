@@ -4,9 +4,10 @@
 // Alle Zahlen kommen aus dem Export des Modells (daten/*.json) oder aus einem Lauf im Browser; die Karte zeichnet
 // und stellt ein, sie rechnet keine AHV-Grösse. Das Tempo, das Sie tippen, rechnet das Modell in einen Stützpunkt um.
 
-import { settingNumber } from "./einstellung.js";
+import { hasValue, settingNumber, startFlag } from "./einstellung.js";
 import { formatNumber, parseNumber } from "./format.js";
-import { artBadge, el, formatParameter, laeufe, openWoher, parameterDetails, parameterDisplay, stand, t, valueAt } from "./kern.js";
+import { artBadge, el, formatParameter, laeufe, openWoher, parameterDetails, parameterDisplay, startInfo, stand, t, valueAt } from "./kern.js";
+import { cardTable } from "./wirkung.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const W = 360;
@@ -79,7 +80,11 @@ export function createCards(ctx) {
   const supportYear = (id) => annahmen.parameters[id].slider.support_year;
   const isLaw = (id) => annahmen.parameters[id].slider.reform;
   const cardOf = (id) => annahmen.cards?.[id] ?? null;
-  const own = (id) => state.values[id];
+  // «raw» ist, was die Person eingestellt hat, auch der Schalter «Start beim Messwert» allein; «own» nur, was einen Wert des Reglers hat.
+  const raw = (id) => state.values[id];
+  const own = (id) => (hasValue(raw(id)) ? raw(id) : undefined);
+  // Beginnt die eigene Linie beim Messwert? Ohne Schalter: ja, wenn ein Stützpunkt gesetzt ist (Entscheid Q-2.12, Punkt 6).
+  const startOn = (id) => Boolean(startFlag(raw(id)) ?? hasValue(raw(id)));
   const shown = (id) => (own(id) === undefined ? ctx.scenarioValue(id) : settingNumber(own(id)));
   const scenarioAt = (id, scenario, year) => {
     const entry = annahmen.parameters[id];
@@ -289,6 +294,11 @@ export function createCards(ctx) {
     }
     const near = own(id)?.near;
     if (near && near.year >= win.from && near.year <= win.to) root.append(svg("circle", { class: "karte-punkt eigen", cx: x(near.year), cy: y(near.level), r: 5, role: "img", "aria-label": t("karte.punkt", { name: entry.label, jahr: near.year }) }));
+    // Der Anfang der eigenen Linie: der gemessene Wert des Basisjahres.
+    const begin = state.result ? state.result.cards[id].values.findIndex((value) => value !== null && value !== undefined) : -1;
+    if (raw(id) !== undefined && startOn(id) && begin >= 0 && inWin(baseYear() + begin)) {
+      root.append(svg("circle", { class: "karte-anfang", cx: x(baseYear() + begin), cy: y(state.result.cards[id].values[begin]), r: 3.5, role: "img", "aria-label": t("karte.anfang", { name: entry.label, jahr: baseYear() + begin }) }));
+    }
     root.append(legendText(t("karte.legende_entwicklung", { jahr: baseYear(), horizont: horizon })));
     const names = { low: t("karte.tief"), base: t("karte.referenz"), high: t("karte.hoch") };
     const shownValue = (values, year) => values[year - baseYear()] ?? null;
@@ -398,6 +408,20 @@ export function createCards(ctx) {
     const picks = el("div", { class: "schnellwahl", role: "group", "aria-label": t("karte.schnellwahl") });
     const classification = el("p", { class: "regler-stand" });
     const startNote = el("p", { class: "klein karte-start" });
+    // Der Schalter «Ab dem Messwert beginnen» (Entscheid Q-2.12, Punkt 6): eine eigene Einstellung der Karte, in beide Richtungen.
+    const startBox = el("input", { type: "checkbox" });
+    const startLabel = el("span", {});
+    const startSwitch = el("label", { class: "haken karte-schalter" }, startBox, startLabel);
+    startBox.addEventListener("change", () => {
+      const current = raw(id);
+      if (hasValue(current)) {
+        const next = { ...current };
+        if (startBox.checked) delete next.from_measured;
+        else next.from_measured = false;
+        ctx.change(id, next);
+      } else ctx.change(id, startBox.checked ? { from_measured: true } : null);
+    });
+    const effectBox = el("div", { class: "karte-wirkung", hidden: true });
     const noEffect = ctx.withoutEffect.has(id) ? el("p", { class: "regler-hinweis" }, t("rechner.regler_ohne_wirkung", { szenario: t("lauf.base") })) : null;
     const reset = el("button", { type: "button", class: "link-knopf" }, t("rechner.regler_zurueck"));
     const lever = ctx.settings?.[id] ?? null;
@@ -408,12 +432,23 @@ export function createCards(ctx) {
     });
     const reform = kind === "law" ? reformControls(id, entry, () => setValue(id, Number(primary.node.querySelector("input[type=range]").value))) : null;
 
+    // Der Schalter «Start beim Messwert» bleibt, wenn sich der Stützpunkt ändert: von Hand gestellt, bleibt er, wie er ist.
+    function withStart(key, setting) {
+      const flag = key === id ? startFlag(raw(key)) : undefined;
+      return flag === undefined ? setting : { ...setting, from_measured: flag };
+    }
+
+    // Geht der Wert auf den des Szenarios zurück, bleibt nur ein von Hand eingeschalteter Schalter.
+    function keepStart(key) {
+      return key === id && startFlag(raw(key)) === true ? { from_measured: true } : null;
+    }
+
     function setValue(key, value) {
       const year = supportYear(key);
       if (year) {
         const near = key === id && kind === "development" ? (own(id)?.near ?? null) : null;
         const same = value === scenarioAt(key, state.scenario, year) && !near;
-        ctx.change(key, same ? null : near ? { support: value, near } : { support: value });
+        ctx.change(key, same ? keepStart(key) : withStart(key, near ? { support: value, near } : { support: value }));
       } else if (key === id && reform) {
         const setting = reform.setting(value);
         ctx.change(key, setting === ctx.scenarioValue(key) ? null : setting);
@@ -450,22 +485,24 @@ export function createCards(ctx) {
       });
       primary.node.append(el("div", { class: "regler-zeile" }, el("span", { class: "klein" }, t(complement.second)), " ", el("span", { class: "regler-feld" }, complementField, "%")), message);
     }
-    // Nahe Stützstelle: ein zweiter Punkt vor dem Horizont, damit sich der Verlauf bis dahin formen lässt (Entscheid Q-2.12).
+    // Naher Stützpunkt: ein zweiter Punkt vor dem Horizont, damit sich der Verlauf bis dahin formen lässt (Entscheid Q-2.12).
+    // Jahr und Wert stehen immer sichtbar unter dem Regler; ohne Einstellung zeigen die Felder einen Vorschlag.
     let nearControl = null;
     if (kind === "development" && entry.horizon) {
       const display = parameterDisplay(entry);
       const yearField = el("input", { type: "number", min: baseYear() + 1, max: entry.horizon - 1, step: 1, class: "regler-jahr", "aria-label": t("karte.nah_jahr", { name: entry.label }) });
       const levelField = el("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": t("karte.nah_wert", { name: entry.label }) });
-      const toggleBox = el("input", { type: "checkbox" });
+      const clearButton = el("button", { type: "button", class: "link-knopf", hidden: true }, t("karte.nah_weg"));
       const message = el("p", { class: "regler-stand", "aria-live": "polite" });
+      const defaultYear = Math.min(baseYear() + 5, entry.horizon - 1);
       const inRun = (year) => (state.result ?? laeufe.runs[state.scenario]).cards[id].values[year - baseYear()];
       const apply = (near) => {
         const support = own(id) === undefined ? scenarioAt(id, state.scenario, supportYear(id)) : settingNumber(own(id));
         const same = !near && support === scenarioAt(id, state.scenario, supportYear(id));
-        ctx.change(id, same ? null : near ? { support, near } : { support });
+        ctx.change(id, same ? keepStart(id) : withStart(id, near ? { support, near } : { support }));
       };
       const fromFields = () => {
-        const year = Math.round(Number(yearField.value));
+        const year = Math.round(Number(yearField.value || yearField.placeholder));
         const level = Number((parseNumber(levelField.value) / display.factor).toPrecision(12));
         const { min, max } = entry.slider;
         if (!Number.isFinite(year) || year <= baseYear() || year >= entry.horizon || !Number.isFinite(level) || level < min || level > max) {
@@ -475,32 +512,48 @@ export function createCards(ctx) {
         message.textContent = "";
         apply({ year, level });
       };
+      const suggest = () => {
+        const year = Math.round(Number(yearField.value || yearField.placeholder));
+        if (Number.isFinite(year) && year > baseYear() && year < entry.horizon) levelField.placeholder = formatParameter(entry, Number(inRun(year).toPrecision(6)), false);
+      };
       yearField.addEventListener("change", () => {
-        if (!toggleBox.checked) return;
-        levelField.value = formatParameter(entry, Number(inRun(Math.round(Number(yearField.value))).toPrecision(6)), false);
+        if (own(id)?.near) {
+          // Der Punkt wandert in ein anderes Jahr und bleibt auf der Linie, wie sie dort verläuft.
+          levelField.value = formatParameter(entry, Number(inRun(Math.round(Number(yearField.value))).toPrecision(6)), false);
+          fromFields();
+        } else suggest();
+      });
+      levelField.addEventListener("change", () => {
+        if (levelField.value.trim() === "") return;
         fromFields();
       });
-      levelField.addEventListener("change", fromFields);
-      toggleBox.addEventListener("change", () => {
-        if (toggleBox.checked) {
-          const year = Math.min(baseYear() + 5, entry.horizon - 1);
-          yearField.value = year;
-          levelField.value = formatParameter(entry, Number(inRun(year).toPrecision(6)), false);
-          fromFields();
-        } else {
-          message.textContent = "";
-          apply(null);
-        }
+      clearButton.addEventListener("click", () => {
+        message.textContent = "";
+        apply(null);
       });
       nearControl = {
-        node: el("div", { class: "regler-nah" }, el("label", { class: "haken" }, toggleBox, el("span", {}, t("karte.nah"))), " ", yearField, " ", levelField, message),
+        node: el(
+          "div",
+          { class: "regler-nah" },
+          el("h4", {}, t("karte.nah_titel")),
+          el("p", { class: "klein" }, t("karte.nah_text", { von: baseYear() + 1, bis: entry.horizon - 1 })),
+          el("div", { class: "regler-nah-felder" }, el("label", {}, el("span", { class: "klein" }, t("karte.nah_jahr_name")), " ", yearField), el("label", {}, el("span", { class: "klein" }, t("karte.nah_wert_name")), " ", levelField), clearButton),
+          message,
+        ),
         show(setting) {
           const near = setting && typeof setting === "object" ? setting.near : null;
-          toggleBox.checked = Boolean(near);
-          yearField.hidden = levelField.hidden = !near;
-          if (near && document.activeElement !== yearField && document.activeElement !== levelField) {
-            yearField.value = near.year;
-            levelField.value = formatParameter(entry, near.level, false);
+          clearButton.hidden = !near;
+          const typing = document.activeElement === yearField || document.activeElement === levelField;
+          if (near) {
+            if (!typing) {
+              yearField.value = near.year;
+              levelField.value = formatParameter(entry, near.level, false);
+            }
+          } else if (!typing) {
+            yearField.value = "";
+            levelField.value = "";
+            yearField.placeholder = String(defaultYear);
+            suggest();
           }
         },
       };
@@ -631,7 +684,7 @@ export function createCards(ctx) {
     }
 
     function draw(fresh = false) {
-      const changed = own(id) !== undefined || (follow && own(follow) !== undefined) || settingControls.some(({ key }) => own(key) !== undefined);
+      const changed = raw(id) !== undefined || (follow && own(follow) !== undefined) || settingControls.some(({ key }) => own(key) !== undefined);
       const year = supportYear(id);
       const text = year ? `${year}: ${formatParameter(entry, shown(id))}` : complement ? mixText(shown(id)) : formatParameter(entry, shown(id));
       const pace = kind === "development" ? paceText(id, currentPace(id)) : null;
@@ -658,21 +711,54 @@ export function createCards(ctx) {
         tempo.disabled = !ctx.ready();
       }
       nearControl?.show(own(id) ?? null);
+      showStart();
       startNote.textContent = startText();
+      drawEffect(changed);
       drawPicks();
       if (card.open) drawChart();
       classification.textContent = classify();
     }
 
-    // Der amtliche Pfad beginnt im Basisjahr oft anders als die Messung; der eigene Weg beginnt bei der Messung.
+    // Der Schalter: sichtbar, wo es einen Messwert gibt, der vom Szenario abweicht.
+    function showStart() {
+      const info = kind === "development" ? startInfo(id, annahmen, state.scenario) : null;
+      startSwitch.hidden = !info;
+      if (!info) return;
+      startLabel.textContent = t("karte.start_schalter", { jahr: info.year, gemessen: info.measured, szenario: info.official });
+      startBox.checked = startOn(id);
+    }
+
+    // Der amtliche Pfad beginnt im Basisjahr oft anders als die Messung. Der Schalter sagt, wo die eigene Linie beginnt
+    // (Entscheid Q-2.12, Punkt 6): beim Messwert (die Voreinstellung bei einem Stützpunkt) oder beim Pfad des Szenarios.
     function startText() {
-      const past = cardOf(id)?.past;
-      if (!past || kind !== "development") return "";
-      const place = past.years.indexOf(baseYear());
-      const official = scenarioAt(id, "base", baseYear());
-      if (place < 0 || official === past.values[place]) return "";
-      const format = (value) => formatNumber(value, Math.abs(value) < 10 ? 2 : Math.abs(value) < 1000 ? 1 : 0);
-      return t("karte.amtlich_start", { jahr: baseYear(), amtlich: format(official), gemessen: format(past.values[place]) });
+      const info = kind === "development" ? startInfo(id, annahmen, state.scenario) : null;
+      if (!info) return "";
+      const words = { jahr: info.year, amtlich: info.official, gemessen: info.measured, horizont: entry.horizon, ende: laeufe.model.last_year, szenario: t(`lauf.${state.scenario}`) };
+      const mine = own(id) !== undefined;
+      const near = own(id)?.near;
+      const nearText = near ? t("karte.start_nah", { jahr: near.year, wert: formatParameter(entry, near.level) }) : "";
+      let key;
+      if (raw(id) === undefined && !(follow && own(follow) !== undefined)) key = "karte.start_amtlich";
+      else if (startOn(id)) key = mine ? "karte.start_eigen" : "karte.start_nur_messwert";
+      else key = mine ? "karte.start_ohne" : "karte.start_langfrist";
+      return [t(key, words), nearText].filter(Boolean).join(" ");
+    }
+
+    // Wirkung dieser Einstellung allein (Entscheid L-3.5): das Modell rechnet jeden Hebel einzeln gegen das Ausgangsszenario, den
+    // Schalter «Start beim Messwert» als eigenen Hebel.
+    function drawEffect(changed) {
+      effectBox.hidden = !changed;
+      if (!changed) return;
+      const effects = ctx.effects?.();
+      const lever = ctx.effectOf?.(id) ?? null;
+      const startLever = ctx.effectOf?.(`${id}:measured_start`) ?? null;
+      const note = el("p", { class: "klein" }, t("wirkung.karte_hinweis", { szenario: t(`lauf.${state.scenario}`), preise: t(ctx.effectReal() ? "wirkung.preise_real" : "wirkung.preise_nominal") }));
+      const titled = Boolean(startLever);
+      const part = (title, one) => [titled ? el("h5", {}, title) : "", el("div", { class: "wirkung-tabellenfeld" }, cardTable(effects, one, ctx.effectReal()))];
+      const shown = [lever?.effect ? part(t("wirkung.karte_wert"), lever) : null, startLever?.effect ? part(t("wirkung.karte_start"), startLever) : null].filter(Boolean);
+      const unavailable = (lever && !lever.effect) || (startLever && !startLever.effect);
+      const body = shown.length ? [note, ...shown.flat()] : [el("p", { class: "klein" }, t(unavailable ? "wirkung.karte_keine" : ctx.effectsPending?.() ? "wirkung.gerechnet" : "wirkung.fehler"))];
+      effectBox.replaceChildren(el("h4", {}, t("wirkung.karte_titel")), ...body);
     }
 
     // Einordnung: innerhalb oder ausserhalb der Spanne der Szenarien, Vergleich mit dem gemessenen Trend.
@@ -707,12 +793,14 @@ export function createCards(ctx) {
         "div",
         { class: "karte-inhalt" },
         chartBox,
+        kind === "development" ? startSwitch : null,
+        startNote,
         picks,
         el("div", { class: "karte-steuerung" }, primary.node, settingsBox, tempo ? el("label", { class: "karte-tempo-feld" }, el("span", {}, t("karte.tempo")), tempo, el("span", { class: "klein" }, t(`karte.einheit.${cardOf(id).pace_display.unit}`))) : null),
+        nearControl?.node ?? null,
         longTerm,
         secondary?.node ?? null,
-        nearControl?.node ?? null,
-        startNote,
+        effectBox,
         cardNote,
         classification,
         noEffect,

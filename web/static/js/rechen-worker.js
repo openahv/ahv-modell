@@ -9,6 +9,7 @@ const PACKAGES = ["numpy", "pandas", "pydantic", "ruamel-yaml"];
 let calculateJson = null;
 let scenarioFileJson = null;
 let paceSupportJson = null;
+let effectsJson = null;
 
 const step = (name) => postMessage({ type: "status", step: name });
 
@@ -30,6 +31,7 @@ async function start() {
   calculateJson = pyodide.globals.get("web_export").calculate_json;
   scenarioFileJson = pyodide.globals.get("web_export").scenario_file_json;
   paceSupportJson = pyodide.globals.get("web_export").pace_support_json;
+  effectsJson = pyodide.globals.get("web_export").effects_json;
   postMessage({ type: "bereit" });
 }
 
@@ -42,6 +44,12 @@ self.onmessage = (event) => {
       postMessage({ type: "datei", id: message.id, answer: JSON.parse(scenarioFileJson(JSON.stringify(message.request))) });
     } catch (error) {
       postMessage({ type: "datei", id: message.id, answer: { ok: false, message: String(error.message ?? error) } });
+    }
+  } else if (message.type === "wirkung") {
+    try {
+      postMessage({ type: "wirkung", id: message.id, answer: JSON.parse(effectsJson(JSON.stringify(message.request))) });
+    } catch (error) {
+      postMessage({ type: "wirkung", id: message.id, answer: { ok: false, message: String(error.message ?? error) } });
     }
   } else if (message.type === "tempo") {
     try {
