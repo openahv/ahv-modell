@@ -523,6 +523,9 @@ export function figure(host, spec) {
     if (series.filter((one) => one.band).length > 1) {
       legend.append(el("li", {}, el("span", { class: "legende-spanne", "aria-hidden": "true" }), t("grafik.spanne")));
     }
+    if (series.some((one) => one.half)) {
+      legend.append(el("li", {}, el("span", { class: "legende-band", "aria-hidden": "true" }), t("grafik.band_legende")));
+    }
     for (const mark of config.marks ?? []) legend.append(el("li", {}, markSwatch(), mark.label));
     const zones = config.zones ?? [];
     clear(zoneLegend).append(el("li", { class: "legende-titel" }, t("grafik.herkunft")), ...zones.map((zone) => el("li", {}, zoneSwatch(zone.kind), zone.label)));
