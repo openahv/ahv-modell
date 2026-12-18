@@ -45,9 +45,12 @@ jede Zahl nach 2040 auf dieser Seite.
   Erwerbslose zählen wie Erwerbstätige
   ([Entscheid B-1.1](entscheidungen/B-1-loehne.md#b-1-1),
   [Entscheid B-2.1](entscheidungen/B-2-erwerbstaetige.md#b-2-1)).
-- **Es rechnet die Erziehungs- und Betreuungsgutschriften nicht eigens.** Sie sind im Rentenniveau von 2025 enthalten,
-  mit dem das Modell startet; wie stark sie die Renten erhöhen, weist der Bund nicht aus
-  ([Entscheid C-3.4](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-4)).
+- **Es rechnet die Erziehungs- und Betreuungsgutschriften nicht je Person.** Sie sind im Rentenniveau von 2025 enthalten;
+  das Modell weist sie als Teil der Neurente aus (rund 3 Prozent nach der Spanne des Bundes von 50 bis 100 Franken im
+  Monat) und lässt sie mit der Geburtenziffer und mit dem Regler für ihre Höhe wirken. Die Erwerbstätigkeit der Eltern
+  ist nicht verknüpft; der Bund weist die Wirkung weder nach Geschlecht noch als Zeitreihe aus
+  ([Entscheid C-3.4](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-4),
+  [Entscheid C-3.10](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-10)).
 - **Es rechnet in Jahresschritten mit dem Bestand am 31. Dezember.** Ein Fehler dieser Konvention ist nicht belegt.
   Mit dem Mittel zweier Jahresenden lägen die Beiträge 2040 um 0,25 Prozent höher, und bei den Renten kippte das
   Vorzeichen des Fonds 2130 ([Entscheid C-5.1](entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1),

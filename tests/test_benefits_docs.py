@@ -523,7 +523,7 @@ def test_chart_has_german_titles_and_axes() -> None:
 def test_the_credits_note_has_the_short_wording_of_the_decision() -> None:
     assert CREDITS_NOTE == (
         "Erziehungs- und Betreuungsgutschriften: im Rentenniveau 2025 enthalten, "
-        "nicht eigens gerechnet."
+        "als Teil der Neurente ausgewiesen und an die Geburtenziffer gebunden."
     )
     decision = (paths.DOCS_DIR / "entscheidungen" / "C-3-hoehe-der-altersrenten.md").read_text(
         encoding="utf-8"
@@ -533,8 +533,7 @@ def test_the_credits_note_has_the_short_wording_of_the_decision() -> None:
 
 def test_chapters_carry_the_long_wording_of_the_decision_on_the_credits() -> None:
     """The long wording of decision C-3.4 stands word for word in the chapters on the limits and
-    on the open points; the latter adds what the model leaves out when work and family
-    patterns change."""
+    on the open points; the latter adds what the model does not link: the work of the parents."""
     chapters = paths.DOCS_DIR / "methodenbericht"
     decision = " ".join(
         (paths.DOCS_DIR / "entscheidungen" / "C-3-hoehe-der-altersrenten.md")
@@ -543,13 +542,13 @@ def test_chapters_carry_the_long_wording_of_the_decision_on_the_credits() -> Non
     )
     wording = decision.split("Langform: «")[1].split("»")[0]
     assert wording.startswith("Erziehungs- und Betreuungsgutschriften sind im Rentenniveau von")
-    assert wording.endswith("weist der Bund nicht aus.")
+    assert wording.endswith("weder nach Geschlecht noch als Zeitreihe aus.")
     limits = " ".join((chapters / "grenzen.qmd").read_text("utf-8").split())
     open_points = " ".join((chapters / "unklarheiten.qmd").read_text("utf-8").split())
     assert wording in limits
     assert wording in open_points
-    assert "Ändern sich Erwerbs- und Familienmuster" in open_points
-    assert "das bildet das Modell nicht ab" in open_points
+    assert "Mehr Erwerbsarbeit der Mütter schwächt die Wirkung der Gutschriften" in open_points
+    assert "ohne amtliche Verteilung der Einkommen nicht beziffern" in open_points
 
 
 def test_chart_shows_the_credits_note_once_under_the_legend() -> None:

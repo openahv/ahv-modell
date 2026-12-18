@@ -1634,6 +1634,111 @@ sources:
     retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/de/statistik-ahv. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_min_max_plafonierte_renten_2021 --apply» laden."
     notes: "Analyse des BSV vom Mai 2021 (Rentenregister Dezember 2020). Vollrentenquoten überwiegend als Grafik und Prozentwerte; die Jahreswerte 2011–2019 sind nicht als Zahlen ausgewiesen. Seite beim Herausgeber: https://www.bsv.admin.ch/de/statistik-ahv"
 
+  # ==============================================================================================
+  # Erziehungs- und Betreuungsgutschriften (Entscheide C-3.4 und C-3.10)
+  # Die Berichte des BSV an die Kommission für soziale Sicherheit und Gesundheit des Nationalrates (SGK-N) stehen auf
+  # parlament.ch, nicht auf einer Domain des BSV; der Herausgeber heisst darum «Parlamentsdienste (…)», kein amtlicher
+  # Herausgeber im Sinn von Entscheid Q-1.2. Die Botschaft des Bundesrates liegt als Beilage auf newsd.admin.ch
+  # (Entscheid Q-1.3). Gelesen am 18.12.2026.
+  # ==============================================================================================
+  bsv_sgkn_zivilstand_2025:
+    title: "Bericht des BSV an die SGK-N «Zivilstand in der AHV und zivilstandsunabhängige Altersvorsorge» (Geschäft 24.078, Sitzung vom 10./11. April 2025, Auftrag vom 7. November 2024)"
+    publisher: "Parlamentsdienste (Bericht des BSV an die SGK-N)"
+    kind: publication
+    url: https://www.parlament.ch/centers/documents/de/Bericht%20BSV%20SGK-N%2020.3.25%20Zivilstandsunabh%c3%a4ngige%20Altersvorsorge.pdf
+    table: "S. 4 f., Abschnitt 2.6 «Erziehungs- und Betreuungsgutschriften»: Betrag einer Gutschrift (dreifache minimale jährliche Altersrente, 45 360 Franken 2025), rund 1,9 Millionen Altersrentenbeziehende mit Gutschriften, rund 8400 mit Betreuungsgutschriften, mittlere Erhöhung der Altersrente 50 bis 100 Franken (Erziehungsgutschriften) und 100 bis 150 Franken (Betreuungsgutschriften); S. 3, Abschnitt 2.3: Einkommensteilung bei rund zwei Dritteln (1,7 Millionen) der 2,5 Millionen Altersrentenbeziehenden 2023"
+    retrieved: 2026-12-18
+    file: data/raw-local/bsv_sgkn_zivilstand_2025/bericht-bsv-sgkn-zivilstand-2025-03-20.pdf
+    sha256: 95dc427e836f25e71e61ab6ab5e8acc0ebaae5ee55cfd1cb79f84b720228e4f0
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder die Seite des Geschäfts 24.078 auf https://www.parlament.ch. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_sgkn_zivilstand_2025 --apply» laden."
+    notes: "Die einzige gefundene amtliche Zahl zur Wirkung der Gutschriften auf die Rentenhöhe, als Spanne und ohne Jahr: Der Bericht nennt das Jahr der Auswertung bei den Gutschriften nicht, bei der Einkommensteilung steht «Rentenregister 2023». Nicht nach Geschlecht. Die Botschaft des Bundesrates von 2025 nennt dieselbe Spanne mit 1,7 statt 1,9 Millionen und 8350 statt 8400 (br_botschaft_ehepaarinitiative_2025); der Grund des Unterschieds steht in keinem der beiden Texte."
+
+  br_botschaft_ehepaarinitiative_2025:
+    title: "Botschaft zur Volksinitiative «Ja zu fairen AHV-Renten auch für Ehepaare – Diskriminierung der Ehe endlich abschaffen!» (provisorische Fassung, Geschäft 25.xxx)"
+    publisher: BSV
+    kind: publication
+    url: https://www.newsd.admin.ch/newsd/message/attachments/92196.pdf
+    table: "S. 11 f.: Regeln der Erziehungs- und Betreuungsgutschriften (Betrag 45 360 Franken 2025, Aufteilung bei Ehepaaren, Alter der Kinder, nur eine Gutschrift je Kalenderjahr, keine Wirkung bei Maximalrente); S. 25: Plafonierung und Einkommensteilung der 10. AHV-Revision ohne wesentliche Mehrkosten; S. 45, Abschnitt 4.5.3.6 «Gutschriften»: rund 1,7 Millionen Altersrentenbeziehende mit Gutschriften, rund 8350 mit Betreuungsgutschriften, Erhöhung der Rente im Durchschnitt 50 bis 100 Franken (Erziehungsgutschriften) und 100 bis 150 Franken (Betreuungsgutschriften)"
+    retrieved: 2026-12-18
+    file: data/raw-local/br_botschaft_ehepaarinitiative_2025/botschaft-ehepaarinitiative-2025-03-07.pdf
+    sha256: aaa980917a6270afcf493f8fded79673eab28f6929d90cecb896fe678c95bfd2
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Beilage des BSV (Titelblatt: provisorische Fassung der Botschaft, Geschäft 25.xxx) zur Medienmitteilung des Bundesrates vom 07.03.2025 «Bundesrat lehnt Initiative zur Abschaffung der Rentenplafonierung für Ehepaare ab», https://www.admin.ch/gov/de/start/dokumentation/medienmitteilungen/bundesrat.msg-id-104412.html. Adresse in «url»; unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only br_botschaft_ehepaarinitiative_2025 --apply» laden."
+    notes: "Provisorische Fassung; massgebend ist die Fassung im Bundesblatt auf Fedlex. Sie stützt sich auf die Studie Buchmann, Budliger, Unterhofer, Triolo und Bütler (2024), Forschungsbericht 4/24 des BSV; dessen Text war nicht abrufbar. Zahlen zur Wirkung der Gutschriften nach Geschlecht stehen in diesem Abschnitt nicht."
+
+  bsv_sgkn_rentenzuschlag_2021:
+    title: "Bericht 5 des BSV an die SGK-N «Varianten zur Anpassung des Rentenzuschlags» (Geschäft 20.089 Reform BVG 21, Sitzung vom 24./25. Juni 2021)"
+    publisher: "Parlamentsdienste (Bericht des BSV an die SGK-N)"
+    kind: publication
+    url: https://www.parlament.ch/centers/documents/de/Bericht%20BSV%20Varianten%20zur%20Anpassung%20des%20Rentenzuschlags.pdf
+    table: "S. 3, Abschnitt 2.4 «Statistik»: 2019 bezogen rund 91 000 Personen erstmals eine Altersrente der 1. Säule; bei 400 waren Betreuungsgutschriften angerechnet, bei 69 000 Erziehungsgutschriften"
+    retrieved: 2026-12-18
+    file: data/raw-local/bsv_sgkn_rentenzuschlag_2021/bericht-bsv-sgkn-rentenzuschlag-2021-06.pdf
+    sha256: 3639d04b0298077005dd5631e04dab2d560c7ea2225e126b9d20047fccef9877
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder die Seite des Geschäfts 20.089 auf https://www.parlament.ch. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_sgkn_rentenzuschlag_2021 --apply» laden."
+    notes: "Die einzige gefundene Zahl zu den Neurenten (Jahr 2019): 69 000 von 91 000, also 75,8 Prozent mit Erziehungsgutschriften. Dazu passt der Bestand: Rund 1,9 von 2,5 Millionen Altersrentenbeziehenden haben Gutschriften (bsv_sgkn_zivilstand_2025), 76 Prozent."
+
+  parlament_anfrage_05_1143:
+    title: "Anfrage Hochreutener 05.1143 «Rentenwirksamkeit der Erziehungsgutschriften bei der AHV», Antwort des Bundesrates"
+    publisher: "Parlamentsdienste (Antwort des Bundesrates)"
+    kind: publication
+    url: https://www.parlament.ch/centers/documents/de/cv-05-1143-d.pdf
+    table: "S. 2: Antwort mit den Gründen, aus denen Gutschriften ohne Wirkung bleiben (Maximalrente, Plafonierung, Minimalrente); S. 3: Tabelle «Wirksamkeit von Erziehungsgutschriften bei Altersrentnern», Stand Januar 2005, nach Zivilstand: Anteil der Fälle mit Gutschriften und Anteile ohne, mit teilweiser und mit voller Wirkung"
+    retrieved: 2026-12-18
+    file: data/raw-local/parlament_anfrage_05_1143/anfrage-hochreutener-05-1143.pdf
+    sha256: b442ad6620905cb54d1e1af101e851b9dc8ae533a9c645480991af143d2a8457
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder die Seite des Geschäfts 05.1143 auf https://www.parlament.ch. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only parlament_anfrage_05_1143 --apply» laden."
+    notes: "Die einzige gefundene Auszählung der Wirksamkeit nach Zivilstand, mit den vier jüngsten Jahrgängen der damaligen Rentnergeneration (Männer 1936–1939, Frauen 1938–1941). Von 2005, also vor den heutigen Erwerbsmustern; nur als Erklärung der Gründe verwendet, nicht als Wert."
+
+  bsv_ahv2030_erlaeuternder_bericht_2026:
+    title: "Erläuternder Bericht zur Eröffnung des Vernehmlassungsverfahrens über die Revision des Bundesgesetzes über die Alters- und Hinterlassenenversicherung (AHV 2030), 20. Mai 2026"
+    publisher: Fedlex
+    kind: publication
+    url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/dl/proj/2026/45/cons_1/doc_2/de/pdf-a/fedlex-data-admin-ch-eli-dl-proj-2026-45-cons_1-doc_2-de-pdf-a.pdf
+    table: "S. 54, Abschnitt 3.1.4 «Anpassung der Erziehungs- und Betreuungsgutschriften»: individuelle Anrechnung ohne Einkommensteilung, Betrag je Gutschrift halbiert (22 680 Franken 2026), kostenneutral; S. 78 f., Erläuterungen zu Art. 29sexies und 29septies des Entwurfs"
+    retrieved: 2026-12-18
+    file: data/raw-local/bsv_ahv2030_erlaeuternder_bericht_2026/erlaeuternder-bericht-ahv-2030-2026-05-20.pdf
+    sha256: 7f9638cbc5d629caf99a7a0e44ee3a3db5e914588ab6144bc744502b727e9977
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» (Vernehmlassung 2026/45 auf https://www.fedlex.admin.ch/de/consultation-procedures/ended/2026, Dokument 2). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_ahv2030_erlaeuternder_bericht_2026 --apply» laden."
+    notes: "Ein Vorentwurf, kein geltendes Recht: Das Modell rechnet nach dem geltenden Gesetz. Der Bericht nennt keine Zahl zur heutigen Wirkung der Gutschriften; er nennt nur, dass die Änderung kostenneutral sein soll. Die Vernehmlassung dauerte bis zum 11.9.2026."
+
+  ekf_stellungnahme_ahv2030_2026:
+    title: "Stellungnahme der Eidgenössischen Kommission für Frauenfragen (EKF) zur Vernehmlassung AHV 2030, Bern, 9. September 2026"
+    publisher: "Eidgenössische Kommission für Frauenfragen (EKF)"
+    kind: publication
+    url: https://www.ekf.admin.ch/dam/de/sd-web/k3PbwKTStLCg/2026_SN_AHV2030_de.pdf
+    table: "S. 3, Abschnitt «Erziehungs- und Betreuungsgutschriften»: Die Gutschriften erhöhen die AHV-Renten im Schnitt um 81 Franken, die Frauenrenten um 99 Franken im Monat"
+    retrieved: 2026-12-18
+    file: data/raw-local/ekf_stellungnahme_ahv2030_2026/stellungnahme-ekf-ahv-2030-2026-09-09.pdf
+    sha256: 990223c4f3121fce6272c6829f63ef516dc7c911de8a2823fd0a4e81cdb72f7e
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder die Seite der Kommission auf https://www.ekf.admin.ch. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only ekf_stellungnahme_ahv2030_2026 --apply» laden."
+    notes: "Stellungnahme einer ausserparlamentarischen Kommission des Bundes, kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2 und kein Amt, das Statistik führt. Die Zahlen 81 und 99 Franken nennen keine Quelle und kein Jahr; sie liegen in der Spanne des BSV (50 bis 100 Franken). Nur Vergleichswert, kein Parameter."
+
+  bfs_familien_schweiz_2021:
+    title: "Familien in der Schweiz, Statistischer Bericht 2021 (Reihe «Statistik der Schweiz», Erhebung zu Familien und Generationen 2018)"
+    publisher: BFS
+    kind: publication
+    url: https://www.bfs.admin.ch/bfsstatic/dam/assets/17084546/master
+    table: "S. 21 (PDF-Seite 23), Abschnitt 4.1: Frauen im Alter von 50 bis 59 Jahren: 23 % kinderlos, 15 % mit einem Kind; Männer 26 % und 15 %; S. 24 (PDF-Seite 26), Abschnitt 4.4 «Kinderlosigkeit»: rund ein Viertel der Frauen und Männer von 50 bis 80 Jahren hat keine Kinder"
+    retrieved: 2026-12-18
+    file: data/raw-local/bfs_familien_schweiz_2021/familien-in-der-schweiz-2021.pdf
+    sha256: 6171510b3a1d9d02437701c98f2289419f99cb02dfdb315432516fb065960fe4
+    license: "Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026). Für diese Publikation ist die Nutzungsbedingung nicht einzeln geprüft; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder Seite https://www.bfs.admin.ch/asset/de/17084546. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bfs_familien_schweiz_2021 --apply» laden."
+    notes: "Umfrage (Stichprobe) 2018, nicht die vollständige Zählung; die Anteile haben ein Vertrauensintervall. Für die Elastizität der Gutschriftsjahre (Entscheid C-3.10) ein Anhaltspunkt für den Anteil Kinderloser, kein Messwert der Jahrgänge, die jetzt in Rente gehen."
+
   bsv_rententabellen_2025:
     title: "Rententabellen 2025 AHV/IV – Gültig ab 1. Januar 2025 (Dokument 318.117.011 df 7.24)"
     publisher: BSV
@@ -2300,6 +2405,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/C-2-hinterlassenen-und-kinderrenten.md
 
+  entscheid_c_3_4:
+    title: "Entscheid C-3.4: Erziehungs- und Betreuungsgutschriften"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
+
   entscheid_c_3_5:
     title: "Entscheid C-3.5: Neurente bis 2040"
     publisher: OpenAHV
@@ -2326,6 +2437,12 @@ sources:
 
   entscheid_c_3_9:
     title: "Entscheid C-3.9: Beitragsjahre für eine volle Rente"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
+
+  entscheid_c_3_10:
+    title: "Entscheid C-3.10: Gutschriften folgen der Geburtenziffer"
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md

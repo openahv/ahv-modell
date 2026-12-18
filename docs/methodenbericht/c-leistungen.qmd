@@ -780,6 +780,66 @@ Vereinfachungen stehen im
 [Entscheid C-3.9 (Beitragsjahre für eine volle Rente)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-9)
 (Codestelle: `src/ahv_model/benefits/contribution_years.py`).
 
+## Erziehungs- und Betreuungsgutschriften {#sec-gutschriften}
+
+Die Gutschriften sind fiktive Einkommen: Für jedes Jahr, in dem ein Kind unter 16 Jahren in der Obhut ist (Art. 29sexies
+AHVG) oder ein Angehöriger mit Hilflosenentschädigung betreut wird (Art. 29septies), kommt das Dreifache der minimalen
+jährlichen Altersrente zum Einkommen hinzu (2025: 45’360 Franken). Sie werden mit den Erwerbseinkommen durch die
+Beitragsjahre geteilt und bestimmen so die Rente (Art. 29quater, 30 Abs. 2). Bei Ehepaaren sind sie geteilt; sie wirken
+nur zwischen Minimal- und Maximalrente und nur bis zum Plafond der beiden Renten eines Paares (Art. 34, 35). Das Modell
+rechnet keine Rentenformel je Person ([Entscheid C-3.2 (Ohne Rentenformel je Person)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-2));
+es nimmt die Grösse der Wirkung aus den Zahlen des Bundes.
+
+**Grösse.** Das BSV und der Bundesrat nennen für Personen mit Gutschriften eine mittlere Erhöhung der Altersrente von 50
+bis 100 Franken im Monat; 2019 hatten 69’000 von 91’000 Neurenten Erziehungsgutschriften. Der Teil $g_0$ der Neurente, den
+die Gutschriften geben, ist der Anteil $q$ mal die mittlere Erhöhung $\Delta$, geteilt durch die Minimalrente $m$ des
+Jahres der Statistik (Parameter `credit_effect_new_pension`, Herleitung `scripts/gutschriften.py`):
+
+$$
+g_0 = q\,\frac{\Delta}{m} = \frac{69\,000}{91\,000} \cdot \frac{75}{1225} = 0{,}0464 \text{ Minimalrenten}
+$$ {#eq-gutschriften-groesse}
+
+Das sind rund 3 Prozent der Neurente (1,59 bei den Männern, 1,46 bei den Frauen). Mit 50 und 100 Franken wären es 0,031 und
+0,062 Minimalrenten. Die Zahl gilt für beide Geschlechter, weil der Bund keine nach Geschlecht nennt.
+
+**Wirkung im Modell.** Die Neurente $r^N_s(t)$ der Gleichungen @eq-neurente und @eq-neurente-struktur enthält $g_0$
+schon. Das Modell ändert sie nur um die Änderung der Gutschriften:
+
+$$
+r^N_s(t) \leftarrow r^N_s(t) + g_0\,\bigl(f(t)\,\kappa(t) - 1\bigr), \qquad
+g_s(t) = g_0\, f(t)\, \kappa(t)
+$$ {#eq-gutschriften}
+
+mit der Höhe $f(t)$ der Gutschriften im Verhältnis zum geltenden Recht (Parameter `credit_effect_factor`, 1 heute, 0 bis 2,
+Reform mit Startjahr und Übergang nach [Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](../entscheidungen/Q-2-parameter.md#q-2-13))
+und der Folge $\kappa(t)$ der Geburtenziffer. Ohne Abweichung ist $f\,\kappa = 1$ und die Änderung genau 0, sodass der
+Basisfall und die Szenarien Tief und Hoch bitgleich bleiben. Der Teil $g_s(t)$ steht als Spalte
+`new_pension_credits_men` und `new_pension_credits_women` im Ergebnis. Die Neurente bleibt nach der Änderung unter der
+Maximalrente.
+
+**Folge der Geburtenziffer.** Eine Gutschrift gibt es für jedes Jahr mit einem Kind unter 16 Jahren, nur eine je Jahr. Der
+Jahrgang $c = t - 65$, der im Jahr $t$ in Rente geht, hatte seine Kinder in den Jahren $c + a$ bei einem Alter $a$ der
+Mutter, gewichtet mit dem Profil $w_a$ der Geburten nach Alter. Weicht die Geburtenziffer $\mathrm{TFR}$ von der
+Geburtenziffer $\mathrm{TFR}^{\text{Sz}}$ des Szenarios ab, ändern sich die Jahre mit Gutschrift mit der Elastizität
+$\varepsilon$ (Parameter `credit_fertility_elasticity`, 0,65):
+
+$$
+\kappa(t) = 1 + \varepsilon\,
+  \frac{\sum_a w_a\,\bigl(\mathrm{TFR}(c + a) - \mathrm{TFR}^{\text{Sz}}(c + a)\bigr)}
+       {\sum_a w_a\,\mathrm{TFR}^{\text{Sz}}(c + a)}
+$$ {#eq-gutschriften-geburten}
+
+Die Jahre vor dem Basisjahr sind beobachtet; dort ist die Abweichung 0. Die Elastizität liegt zwischen 0,31 (der Rückgang der
+Kinderzahl trifft nur Mütter mit mehreren Kindern) und 1,0 (er trifft nur die Zahl der Mütter); das Modell nimmt die Mitte.
+Weil die Gutschriften erst bei der Pensionierung wirken, erreichen Geburten ab 2026 die Neurenten von 2042 an, und die
+Hälfte der Wirkung eines dauernden Rückgangs 2058. Die Wirkung bleibt klein: 20 Prozent weniger Geburten senken die Neurente
+langfristig um rund 0,4 Prozent. Die Erwerbstätigkeit der Mütter verknüpft das Modell nicht: Sie schwächt die Wirkung der
+Gutschriften, aber ohne Verteilung der Einkommen lässt sich nicht sagen, wie stark; der Regler $f$ zeigt die Grössenordnung.
+Die Begründung, die Quellen, die verworfenen Alternativen und die Wirkung stehen in den Entscheiden
+[C-3.4 (Erziehungs- und Betreuungsgutschriften)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-4) und
+[C-3.10 (Gutschriften folgen der Geburtenziffer)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-10)
+(Codestelle: `src/ahv_model/benefits/credits.py`).
+
 ## Abgleich mit dem BSV {#sec-abgleich-bsv-leistungen}
 
 Verglichen werden die Ausgaben mit den Finanzperspektiven des BSV vom 2.7.2026 (geltende Ordnung,
@@ -867,7 +927,7 @@ Kein Satz verschobener Annahmen des BSV hält alle Schwellen. Die Rückrechnung 
 | Hilflosenentschädigung nach Fünfjahresklassen; Frauen von 60 bis 64 Jahren bleiben in der Bezugsgruppe | Einzelne Alter weist die Statistik nicht aus | Klasse 60–64: 0,9 Prozent der Hilflosenentschädigungen |
 | Mittlerer Grundzuschlag aus dem Bestand aller Rentnerinnen in der Schweiz (Verteilung auf die drei Stufen für alle Jahrgänge 1961–1969 wie 2025); im Ausland im Verhältnis der Rentensummen | Einkommen der Jahrgänge 1961–1969 nicht publiziert | Tabelle oben (50, 105 und 160 Franken) |
 | Rentenverteilung mit festen Anteilen von Dezember 2022 | Einzige Auszählung nach Rentenskala ([Entscheid C-3.3](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-3)) | wirkt nicht auf die Ausgaben |
-| Erziehungs- und Betreuungsgutschriften nicht eigens gerechnet | Im Rentenniveau 2025 enthalten ([Entscheid C-3.4 (Erziehungs- und Betreuungsgutschriften)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-4); Kapitel [Grenzen](grenzen.qmd)) | nicht beziffert |
+| Erziehungs- und Betreuungsgutschriften nicht je Person, sondern als Teil der Neurente; ohne Verknüpfung mit der Erwerbstätigkeit der Eltern | Die Rentenformel je Person braucht Daten, die es nicht gibt; die Zahlen des Bundes tragen die Grösse als Spanne ([Entscheid C-3.4 (Erziehungs- und Betreuungsgutschriften)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-4); Kapitel [Grenzen](grenzen.qmd)) | Teil der Neurente rund 3 Prozent (Spanne 2 bis 4); halbe Wirkung: Ausgaben langfristig rund 1,5 Prozent tiefer |
 
 **Woher die Grössenordnungen stammen.** Eine Zahl in der Tabelle kommt aus einer Variablen des Berichts, aus der
 AHV-Statistik oder aus einem Lauf, den ein Test nachrechnet (die Ausgaben ohne Altersfaktor:

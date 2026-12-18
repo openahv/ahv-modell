@@ -219,52 +219,74 @@ prüft die Fundstelle jedes Werts.
 
 **Frage:** Wie berücksichtigt das Modell die Erziehungs- und Betreuungsgutschriften?
 
-**Entscheid:** Sie sind im Rentenniveau von 2025 enthalten und werden nicht eigens gerechnet, und jede Auswertung
-nennt das mit festem Wortlaut.
+**Entscheid:** Sie sind im Rentenniveau von 2025 enthalten und werden als Teil der Neurente ausgewiesen (rund 3 Prozent). Im Basisfall ändern sie nichts; ihre Höhe und die Geburtenziffer verschieben sie.
 
-1. Langform: «Erziehungs- und Betreuungsgutschriften sind im Rentenniveau von 2025 enthalten, mit dem das Modell
-   startet. Das Modell rechnet sie nicht eigens; es nimmt an, dass künftige Jahrgänge sie im gleichen Mass erhalten
-   wie die heutigen Rentnerinnen und Rentner. Wie stark sie die Renten erhöhen, weist der Bund nicht aus.»
-2. Die Langform steht im Methodenbericht in den Kapiteln «Grenzen des Modells» und «Unklarheiten und Streitpunkte».
-3. Kurzform: «Erziehungs- und Betreuungsgutschriften: im Rentenniveau 2025 enthalten, nicht eigens gerechnet.»
-4. Die Kurzform steht im Textkatalog (Schlüssel `credits_note` in `src/ahv_model/texts/de.yaml`) und auf jeder Grafik
-   und Folie.
+_Gilt ab Version 1.1._ Bis Version 1.0 hiess der Entscheid: im Rentenniveau enthalten, nicht eigens gerechnet, und der Bund weise ihre Wirkung nicht aus. Der zweite Teil war falsch: Das BSV und der Bundesrat nennen Zahlen, wenn auch nur als Spanne (siehe «Was der Bund veröffentlicht»).
 
-**Begründung:** Die Gutschriften werden bei der Berechnung der Rente dem massgebenden Einkommen zugerechnet (Art.
-29sexies und 29septies AHVG). Das Modell startet mit den tatsächlichen Renten vom Dezember 2025 und schreibt die
-Neurente mit dem Trend der Statistik fort. Die Gutschriften sind darum im Rentenniveau enthalten. Ein Satz wie «ohne
-Berücksichtigung der Gutschriften» wäre sachlich falsch. Das Modell nimmt an, dass künftige Jahrgänge sie im gleichen
-Mass erhalten. Wie stark sie die Renten erhöhen, veröffentlicht der Bund nicht; eine eigene Rechnung bräuchte die
-Rentenformel je Person ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)).
+1. **Grösse.** Der Teil der Neurente (in Minimalrenten), den die Gutschriften geben, ist $g_0 = q\,\Delta / m$ mit dem Anteil $q$ der Neurenten mit Gutschriften (69’000 von 91’000, also 0,758), der mittleren Erhöhung $\Delta$ der Rente bei Personen mit Gutschriften (75 Franken im Monat, die Mitte der Spanne von 50 bis 100) und der Minimalrente $m$ (1’225 Franken): $g_0$ = 0,0464, für beide Geschlechter gleich.
+2. **Basisfall.** Die Neurente der Entscheide [C-3.5](C-3-hoehe-der-altersrenten.md#c-3-5) und [C-3.7](C-3-hoehe-der-altersrenten.md#c-3-7) enthält diesen Teil schon, in ihrem Trend. Das Modell ändert die Neurente nur um $g_0\,(f\,\kappa - 1)$. Ohne Abweichung ist die Änderung genau 0; der Basisfall und die Szenarien Tief und Hoch rechnen bitgleich wie vorher.
+3. **Höhe der Gutschriften.** $f$ ist die Höhe der Gutschriften im Verhältnis zum geltenden Recht (Regler `credit_effect_factor`, 0 bis 2, heute 1). Er wirkt als Gesetzesregler mit Startjahr und Übergang auf die Neurenten ab dem Startjahr; die laufenden Renten bleiben. Der Regler ist auch die Empfindlichkeit «Wirkung der Gutschriften künftig −50 Prozent und +50 Prozent» (Szenariodateien `gutschriften_halbe_hoehe` und `gutschriften_anderthalbfache_hoehe`).
+4. **Geburtenziffer.** $\kappa$ ist die Folge der Geburtenziffer für die Gutschriftsjahre des Jahrgangs, der in diesem Jahr in Rente geht ([Entscheid C-3.10 (Gutschriften folgen der Geburtenziffer)](C-3-hoehe-der-altersrenten.md#c-3-10)). Ohne Abweichung der Geburtenziffer vom Szenario ist $\kappa = 1$.
+5. **Erwerbstätigkeit der Eltern.** Nicht verknüpft. Mehr Erwerbsarbeit der Mütter schwächt die Wirkung der Gutschriften (siehe Begründung); wie stark, lässt sich ohne Verteilung der Einkommen nicht rechnen. Der Regler $f$ zeigt die Grössenordnung.
+6. **Wortlaut.** Langform: «Erziehungs- und Betreuungsgutschriften sind im Rentenniveau von 2025 enthalten, mit dem das Modell startet. Das Modell weist sie als Teil der Neurente aus: rund 3 Prozent, nach einer Spanne des Bundes von 50 bis 100 Franken im Monat bei Personen mit Gutschriften. Im Basisfall bleibt dieser Teil gleich. Er folgt mit Jahrzehnten Verzögerung der Geburtenziffer, wenn sie vom Szenario abweicht, und der Höhe der Gutschriften, wenn der Regler sie ändert. Nicht verknüpft ist die Erwerbstätigkeit der Eltern. Der Bund weist die Wirkung weder nach Geschlecht noch als Zeitreihe aus.»
+7. Die Langform steht im Methodenbericht in den Kapiteln «Grenzen des Modells» und «Unklarheiten und Streitpunkte».
+8. Kurzform: «Erziehungs- und Betreuungsgutschriften: im Rentenniveau 2025 enthalten, als Teil der Neurente ausgewiesen und an die Geburtenziffer gebunden.»
+9. Die Kurzform steht im Textkatalog (Schlüssel `credits_note` in `src/ahv_model/texts/de.yaml`) und auf jeder Grafik und Folie.
 
-Strittig ist die Zukunft. Ändern sich Erwerbs- und Familienmuster, mehr Erwerbsarbeit der Mütter und weniger Kinder,
-ändert sich auch das Gewicht der Gutschriften; das bildet das Modell nicht ab und kann es ohne amtliche Zahl nicht
-beziffern. Das steht als Streitpunkt im Kapitel «Unklarheiten und Streitpunkte» des Methodenberichts
-([Entscheid L-3.4 (Unklarheiten und Streitpunkte)](L-3-sensitivitaet-und-unsicherheit.md#l-3-4)). Der feste Wortlaut
-im Textkatalog sorgt dafür, dass jede Grafik und jede Folie denselben Hinweis trägt und er übersetzbar ist
-([Entscheid G-2.2 (Textkatalog und Übersetzung)](G-2-sprachen-und-texte.md#g-2-2)).
+**Begründung:** Die Gutschriften sind fiktive Einkommen. Sie kommen zu den Erwerbseinkommen hinzu, werden mit ihnen durch die Beitragsjahre geteilt und bestimmen so das massgebende durchschnittliche Jahreseinkommen der Rentenformel (Art. 29quater, Art. 30 Abs. 2 AHVG). Ein Jahr mit Gutschrift zählt zudem als Beitragsjahr (Art. 29ter Abs. 2 Bst. c). Die Regeln im Überblick:
 
-**Quellen:** keine amtliche Quelle beziffert die Wirkung der Gutschriften. Grundlage: `ahvg_2026` (Fedlex, AHVG),
-Fundstelle: Art. 29sexies (Erziehungsgutschriften) und Art. 29septies (Betreuungsgutschriften).
+- **Höhe.** Eine Gutschrift ist die dreifache minimale jährliche Altersrente im Zeitpunkt der Entstehung des Rentenanspruchs, 2025 also 45’360 Franken (Art. 29sexies Abs. 2 und Art. 29septies Abs. 4). Weil sie an der Minimalrente hängt, bleibt ihr Wert in Minimalrenten gleich; das ist die Einheit des Modells ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1)).
+- **Erziehungsgutschrift.** Für jedes Jahr, in dem die elterliche Sorge für ein Kind unter 16 Jahren besteht (Art. 29sexies Abs. 1). Pro Kalenderjahr gibt es nur eine Gutschrift, wie viele Kinder es auch sind, und Eltern mit gemeinsamer Sorge erhalten nicht zwei. Bei Ehepaaren wird sie in den Ehejahren hälftig geteilt (Abs. 3); unverheiratete Eltern vereinbaren die Aufteilung, sonst erhält sie die Mutter.
+- **Betreuungsgutschrift.** Für Verwandte in auf- oder absteigender Linie und Geschwister mit anerkannter Hilflosenentschädigung, die leicht erreichbar sind; jährlich schriftlich anzumelden, nicht zugleich mit einer Erziehungsgutschrift (Art. 29septies Abs. 1, 2, 5).
+- **Grenzen der Wirkung.** Die Gutschrift wirkt nur zwischen der Minimal- und der Maximalrente (Art. 34 Abs. 2 und 3). Die beiden Renten eines Ehepaares sind auf 150 Prozent der Maximalrente plafoniert (Art. 35 Abs. 1).
+
+**Was der Bund veröffentlicht.** Bis Version 1.0 stand hier, der Bund weise die Wirkung nicht aus. Das trifft nur halb zu. Er nennt Zahlen, aber keine Reihe und keine nach Geschlecht:
+
+| Grösse | Wert | Quelle |
+|---|---|---|
+| Altersrentenbeziehende mit Gutschriften | rund 1,9 Millionen von rund 2,5 Millionen (76 Prozent); die Botschaft des Bundesrates nennt 1,7 Millionen | BSV, Bericht an die SGK-N 2025, S. 4; Botschaft 2025, S. 45 |
+| Davon mit Betreuungsgutschriften | rund 8’400 (Bericht) oder 8’350 (Botschaft); 2019 bei 400 von 91’000 Neurenten | dieselben; BSV 2021, S. 3 |
+| Neurenten 2019 mit Erziehungsgutschriften | 69’000 von 91’000 (75,8 Prozent) | BSV, Bericht an die SGK-N 2021, S. 3 |
+| Mittlere Erhöhung der Altersrente | Erziehungsgutschriften 50 bis 100 Franken im Monat, Betreuungsgutschriften 100 bis 150 Franken | BSV, Bericht an die SGK-N 2025, S. 4 f.; Botschaft 2025, S. 45 |
+| Ohne Wirkung, Stand Januar 2005 | Ehepaare mit zwei Renten: 92 Prozent mit Gutschriften, bei 70 Prozent davon ohne Wirkung (Plafonierung), bei 9 Prozent voll wirksam; Verheiratete mit einer Rente: 85 Prozent mit, 53 Prozent voll wirksam | Bundesrat, Antwort auf die Anfrage 05.1143, S. 3 |
+| Stellungnahme einer Bundeskommission 2026 | im Schnitt 81 Franken, bei Frauen 99 Franken im Monat; Quelle und Jahr der Zahl nennt sie nicht | Kommission für Frauenfragen, S. 3 |
+
+Nicht veröffentlicht sind die Wirkung nach Geschlecht, ihre Verteilung, die Wirkung allein auf die Neurenten, eine Zeitreihe und die Kosten insgesamt. Der Bericht an die SGK-N nennt das Jahr der Auswertung bei den Gutschriften nicht; bei der Einkommensteilung steht «Rentenregister 2023». Die zwei Texte des Bundes unterscheiden sich in der Zahl der Betroffenen (1,9 gegen 1,7 Millionen); der Grund steht in keinem von beiden.
+
+**Grösse im Modell.** Eine Rentenformel je Person kann das Modell nicht rechnen ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)). Die Zahlen des Bundes reichen aber für die Grösse: 0,758 mal 75 Franken, geteilt durch 1’225 Franken, ergibt $g_0$ = 0,0464 Minimalrenten, 2,9 Prozent der Neurente der Männer (1,591) und 3,2 Prozent jener der Frauen (1,457). Mit 50 und 100 Franken wären es 0,031 und 0,062. Kreuzprobe über den Bestand: 1,9 Millionen Personen mal 75 Franken mal 12 Monate sind 1,7 Milliarden Franken im Jahr (1,9 mit der 13. Altersrente), das Modell setzt 2,9 Prozent der Altersrentensumme von 49,6 Milliarden Franken an, also 1,4 Milliarden: innerhalb der Spanne von 1,1 bis 2,3 Milliarden. Das ist eine eigene Rechnung, keine Zahl des Bundes. Hergeleitet mit `scripts/gutschriften.py`.
+
+**Warum die Wirkung so klein ist.** Eine Alleinerziehende mit 16 Jahren Erziehungsgutschrift und 44 Beitragsjahren (Rentenformel, Minimalrente 1’260 Franken, Einkommen ohne Gutschriften 30’000 Franken) hat 16 · 45’360 / 44 = 16’495 Franken mehr massgebendes Einkommen: die Rente steigt von 1’582 auf 1’930 Franken, um 348 Franken im Monat (0,74 · 1’260 + 13/600 · 30’000 gegen 1,04 · 1’260 + 8/600 · 46’495). Der Durchschnitt beträgt 50 bis 100 Franken, aus drei Gründen: Bei Ehepaaren sind die Gutschriften geteilt, die Wirkung ist also etwa halb so gross (178 Franken im selben Beispiel). Fast 90 Prozent der Verheirateten mit zwei Renten sind plafoniert (2023, im Mittel rund 300 Franken weniger Rente, BSV 2025, S. 2), und dann bleibt die Gutschrift bis zum Plafond ohne Wirkung; 2005 war sie bei 70 Prozent der Ehepaare mit Gutschriften ganz ohne Wirkung. Und wer schon ohne Gutschriften die Maximalrente erreicht oder bei der Minimalrente bleibt, hat nichts davon.
+
+**Drei Wege in die Zukunft.** Die Kinderzahl verknüpft das Modell mit den Gutschriften ([Entscheid C-3.10](C-3-hoehe-der-altersrenten.md#c-3-10)). Die Erwerbstätigkeit der Mütter verknüpft es nicht: Wer mehr verdient, liegt öfter über dem Knick bei 36 Minimalrenten, wo eine Gutschrift nur mit 8/600 statt 13/600 wirkt (38 Prozent weniger), und öfter an der Maximalrente, wo sie nichts bringt; die Richtung ist klar, die Grösse nicht, weil es keine amtliche Verteilung der Einkommen gibt ([Entscheid B-4.4 (Ohne Einkommensverteilung)](B-4-beitraege.md#b-4-4)). Das Recht kann sich ändern: Der Vorentwurf AHV 2030 vom Mai 2026 will die Gutschriften individuell anrechnen, je Elternteil mit dem halben Betrag, und die Massnahme kostenneutral halten; eine Kommission des Bundes verlangt höhere Gutschriften. Das Modell rechnet das geltende Recht und zeigt die Grössenordnung einer Änderung mit dem Regler.
+
+**Weg A oder B.** Weg A rechnet die Gutschriften ausdrücklich, Weg B lässt sie im Rentenniveau und fügt nur einen Regler hinzu. Die Daten tragen A für die Grösse und den Anteil (Mitte einer amtlichen Spanne, eine amtliche Zahl zu den Neurenten) und für die Geburtenziffer über das Recht (eine Gutschrift je Jahr mit Kind unter 16). Sie tragen A nicht für die Aufteilung nach Geschlecht, für die Neurenten allein, für den Verlauf in der Zeit und für die Erwerbstätigkeit; dort gilt B (Regler, Grenze im Text). Das Modell geht darum den gemischten Weg: eine ausdrückliche Grösse, ein Basisfall, der bitgleich bleibt, und zwei Reglern.
+
+**Quellen:**
+
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 29ter Abs. 2 Bst. c, S. 20; Art. 29quater, S. 20 f.; Art. 29sexies, S. 21 f.; Art. 29septies, S. 22 f.; Art. 30 Abs. 2, S. 23; Art. 34 Abs. 2 und 3 und Art. 35 Abs. 1.
+- `bsv_sgkn_zivilstand_2025` (Bericht des BSV an die SGK-N, 2025), Fundstelle: S. 2 (Plafonierung), S. 4 f., Abschnitt 2.6.
+- `br_botschaft_ehepaarinitiative_2025` (Botschaft des Bundesrates, 7.3.2025), Fundstelle: S. 11 f., S. 25 und S. 45, Abschnitt 4.5.3.6.
+- `bsv_sgkn_rentenzuschlag_2021` (Bericht des BSV an die SGK-N, 2021), Fundstelle: S. 3, Abschnitt 2.4.
+- `parlament_anfrage_05_1143` (Antwort des Bundesrates auf die Anfrage Hochreutener, 2005), Fundstelle: S. 2 f.
+- `bsv_ahv2030_erlaeuternder_bericht_2026` (Erläuternder Bericht zur Vernehmlassung AHV 2030, 2026), Fundstelle: S. 54, Abschnitt 3.1.4.
+- `ekf_stellungnahme_ahv2030_2026` (Stellungnahme der Kommission für Frauenfragen, 2026), Fundstelle: S. 3; Vergleichswert, kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2.
+- `bsv_svs_2026_ahv_renten_entwicklung` (BSV, AHV 5.1), Fundstelle: Blatt «AHV_AVS_5.1», Zelle BZ4 (Minimalrente 2023).
 
 **Verworfene Alternativen:**
 
-- Wortlaut «ohne Berücksichtigung der Erziehungs- und Betreuungsgutschriften»: sachlich falsch, die Startrenten
-  enthalten sie.
-- Eigene Rechnung der Gutschriften: Es fehlen amtliche Daten, und sie bräuchte die Rentenformel je Person.
+- Die Gutschriften weiter nicht eigens ausweisen und nur den Wortlaut ändern: liesse die Frage des Fachmanns, wie stark sie wirken, unbeantwortet, obwohl der Bund eine Spanne nennt.
+- Die Gutschriften je Person aus Beitragsgeschichten rechnen: verlangte die Verteilung der Gutschriftsjahre und der Einkommen, die nicht veröffentlicht ist ([Entscheid C-3.2](C-3-hoehe-der-altersrenten.md#c-3-2)).
+- Die Zahl von 81 und 99 Franken der Kommission für Frauenfragen als Wert nehmen: keine Quelle, kein Jahr; sie liegt in der Spanne des BSV und dient nur als Vergleich.
+- Die Zahl nach Geschlecht aufteilen (Frauen 99 Franken): Das Gewicht der Männer und Frauen in der Zahl 81 ist nicht veröffentlicht; eine Aufteilung wäre erfunden.
+- Die Gutschriften an die Erwerbstätigkeit der Frauen binden: keine amtliche Verteilung der Einkommen, kein Wert für die Wirkung.
 
-**Wirkung:** nicht beziffert, weil keine amtliche Zahl die Wirkung der Gutschriften ausweist. Der Hinweis steht in
-jeder Auswertung.
+**Wirkung:** Basisfall, «BFS tief» und «BFS hoch»: keine, bitgleich (Test `tests/test_credits.py`). Mit dem Regler ([Kernzahlen der Läufe](kernzahlen.md)): Wirken die Gutschriften ab 2027 nur halb so stark (`gutschriften_halbe_hoehe`), liegt die Neurente um 0,023 Minimalrenten (1,5 Prozent) tiefer, die Ausgaben 2040 um 0,88, 2070 um 1,47 und 2130 um 1,40 Prozent; der Fonds liegt 2040 bei 42,2 statt 35,8 Prozent einer Jahresausgabe und 2070 bei −42,4 statt −86,4. Bei anderthalbfacher Wirkung (`gutschriften_anderthalbfache_hoehe`) steigen die Ausgaben um denselben Betrag, und der Fonds liegt 2040 bei 29,5, 2070 bei −129,2 Prozent. Auf 2130 wirkt die Annahme über Jahrzehnte aufsummiert: 221,5 und −161,9 Prozent statt 27,2.
 
-**Im Modell:** kein Parameter. Textkatalog `src/ahv_model/texts/de.yaml`, Schlüssel `credits_note`; Methodenbericht,
-Kapitel «Grenzen des Modells» und «Unklarheiten und Streitpunkte» (Langform).
+**Im Modell:** Parameter `credit_effect_new_pension` (Annahme, `set_by: KI (Claude)`), `credit_effect_factor` (Gesetz, Startjahr und Übergang nach [Entscheid Q-2.13](Q-2-parameter.md#q-2-13)) und `credit_fertility_elasticity` ([Entscheid C-3.10](C-3-hoehe-der-altersrenten.md#c-3-10)). Gleichung `@eq-gutschriften` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/credits.py` (`credit_shift`), angewendet in `pension_levels`; neue Spalten `new_pension_credits_men` und `new_pension_credits_women`. Textkatalog `src/ahv_model/texts/de.yaml`, Schlüssel `credits_note`.
 
-**Regler:** nein: Es gibt keinen Parameter; ein Regler bräuchte Daten zur Wirkung der Gutschriften.
+**Regler:** ja, `credit_effect_factor` (0 bis 2, Gruppe «Gesetz» auf der Seite «Selbst rechnen»). `credit_effect_new_pension` hat einen Regler im Modell (0 bis 0,1), aber nicht auf der Webseite: Er ändert im Basisfall nichts.
 
-**Geprüft:** `tests/test_texts.py` (`test_the_credits_note_has_the_short_wording_of_the_decision`);
-`tests/test_benefits_docs.py` (`test_the_credits_note_has_the_short_wording_of_the_decision`,
-`test_chapters_carry_the_long_wording_of_the_decision_on_the_credits`,
-`test_chart_shows_the_credits_note_once_under_the_legend`).
+**Geprüft:** `tests/test_credits.py` (Grösse aus den Zahlen des Bundes, Handbeispiele der Rentenformel, Basisfall bitgleich, Regler, Reglerränder ohne Abbruch); `tests/test_texts.py` und `tests/test_benefits_docs.py` (Wortlaut, `test_the_credits_note_has_the_short_wording_of_the_decision`, `test_chapters_carry_the_long_wording_of_the_decision_on_the_credits`); `uv run ahv check` (Quellen und Fundstellen).
 
 **Festgelegt von:** der KI (Claude).
 
@@ -664,3 +686,44 @@ Jahresausgabe 2040 und 2070:
 
 **Festgelegt von:** der KI (Claude).
 
+<a id="c-3-10"></a>
+
+## C-3.10 Gutschriften folgen der Geburtenziffer
+
+**Frage:** Ändern sich die Erziehungsgutschriften der künftigen Neurenten, wenn die Geburtenziffer vom Szenario abweicht?
+
+**Entscheid:** Ja, mit Jahrzehnten Verzögerung: Die Gutschriftsjahre eines Jahrgangs folgen mit der Elastizität 0,65 der Kinderzahl, die er hatte, gemessen am Pfad der Geburtenziffer des Szenarios.
+
+1. Ein Jahrgang geht 65 Jahre nach seiner Geburt in Rente und hatte seine Kinder, wenn die Mütter 15 bis 49 Jahre alt waren (Profil der Geburten nach Alter im Basisjahr, Mittel 32,5 Jahre). Die Kinderzahl $F(c)$ des Jahrgangs $c$ ist das mit dem Profil gewichtete Mittel der Geburtenziffer in diesen Jahren.
+2. Die Folge für die Gutschriften ist $\kappa(t) = 1 + \varepsilon\,\sum_a w_a\,(\mathrm{TFR}(c + a) - \mathrm{TFR}^{\text{Sz}}(c + a)) / \sum_a w_a\,\mathrm{TFR}^{\text{Sz}}(c + a)$ mit $c = t - 65$ und der Geburtenziffer $\mathrm{TFR}^{\text{Sz}}$ des Szenarios ohne Abweichung. Die Jahre vor dem Basisjahr sind beobachtet; dort ist die Abweichung 0.
+3. Die Neurente ändert sich um $g_0\,(\kappa - 1)$ ([Entscheid C-3.4 (Erziehungs- und Betreuungsgutschriften)](C-3-hoehe-der-altersrenten.md#c-3-4)).
+4. Ohne Abweichung der Geburtenziffer vom Szenario ist $\kappa$ genau 1: Basisfall, «BFS tief» und «BFS hoch» rechnen wie vorher.
+
+**Begründung:** Eine Erziehungsgutschrift gibt es für jedes Kalenderjahr, in dem ein Kind unter 16 Jahren in der Obhut ist, und nur eine je Jahr, wie viele Kinder es auch sind (Art. 29sexies Abs. 1 AHVG). Eine Frau mit einem Kind hat 16 Jahre mit Gutschrift, jedes weitere Kind fügt nur den Abstand der Geburten an, rund 3 Jahre. Bei 23 Prozent Kinderlosen und 1,49 Kindern je Frau sind es im Mittel $E = (16 - 3)\,(1 - 0{,}23) + 3 \cdot 1{,}49$ = 14,5 Jahre. Weniger Kinder heissen darum nicht im gleichen Mass weniger Gutschriftsjahre: Fehlt das dritte Kind, fehlen drei Jahre; fehlt das erste, 16. Die Elastizität $\varepsilon$ der Gutschriftsjahre auf die Kinderzahl hängt davon ab, wie sich der Rückgang verteilt. Trifft er nur Mütter mit mehreren Kindern, ist sie $\varepsilon_A = 3 \cdot 1{,}49 / 14{,}5$ = 0,31; trifft er nur die Zahl der Mütter (die mittlere Kinderzahl der Mütter bleibt 1,93), ist sie $\varepsilon_B$ = 1,0. Das Modell nimmt die Mitte, 0,65. Die Kinderlosigkeit (23 Prozent der Frauen von 50 bis 59, 2018) stammt aus einer Umfrage des BFS, die Kinderzahl aus dem Mittel der Geburtenziffern 1990 bis 2014; beides sind Anhaltspunkte für die Jahrgänge, die jetzt in Rente gehen, keine Messwerte. Das Ergebnis ist eine Grössenordnung, keine gemessene Grösse.
+
+Die Verzögerung folgt aus dem Recht: Die Gutschriften wirken erst bei der Pensionierung. Weichen die Geburten ab 2026 ab, erreicht das die Neurenten von 2042 an, weil die Kinder der ältesten Mütter (49) zuerst zählen. Die Hälfte der Wirkung eines dauernden Rückgangs ist 2058 erreicht, 95 Prozent 2067.
+
+Warum am Pfad des Szenarios gemessen wird: Die Neurente der Entscheide C-3.5 und C-3.7 folgt dem Trend der Statistik und enthält, was die Kinderzahl der Jahrgänge bis heute bewirkt hat. Das Modell darf diesen Trend nicht ein zweites Mal um die Kinderzahl im Szenario selbst bereinigen: Es änderte den Basisfall und zählte doppelt. Es verfolgt nur, was der Nutzer oder eine Szenariodatei an der Geburtenziffer ändert. Das ist auch die Bedingung, dass der Basisfall bitgleich bleibt.
+
+**Quellen:**
+
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 29sexies Abs. 1, S. 21 f.
+- `bfs_familien_schweiz_2021` (BFS, Familien in der Schweiz, Statistischer Bericht 2021), Fundstelle: S. 21 (PDF-Seite 23), Abschnitt 4.1.
+- `bfs_geburten_geburtenziffer` (BFS, Lebendgeburten nach Alter der Mutter und zusammengefasste Geburtenziffer), Fundstelle: Zeile 25 der Blätter «1960-1989», «1990-2001» und «2002-2020»; Alter der Mutter bei der Geburt aus den Tabellen `fertility_rates`.
+
+**Verworfene Alternativen:**
+
+- Die Gutschriften auch im Szenario selbst der Kinderzahl folgen lassen (gemessen am Jahrgang des Basisjahres, mit den beobachteten Geburtenziffern seit 1981): zählte den Trend der Neurente doppelt und änderte den Basisfall. Wirkung (`uv run python scripts/gutschriften.py --alternative`): Neurente der Männer −0,06 Prozent (2040), −0,14 (2070) und −0,12 (2130), Ausgaben −0,04, −0,11 und −0,12 Prozent; Fonds 2130 bei 40,6 statt 27,2 Prozent einer Jahresausgabe.
+- Die Gutschriften im gleichen Mass wie die Kinderzahl ändern ($\varepsilon$ = 1): übersähe, dass ein Kind mehr oder weniger bei Müttern mit mehreren Kindern nur wenige Jahre ausmacht.
+- Die Gutschriften gar nicht an die Geburten binden ($\varepsilon$ = 0): bliebe falsch in der Richtung. Wer die Geburtenziffer senkt, senkt auch die späteren Gutschriften.
+- Die Jahrgänge der Väter um drei Jahre verschieben: Väter sind bei der Geburt im Mittel älter als Mütter; die Verschiebung ist kleiner als die Unsicherheit der Elastizität und im Modell nicht gerechnet.
+
+**Wirkung:** Bleibt die Geburtenziffer ab 2026 bei 1,28 statt im Referenzszenario auf 1,40 zu steigen (`geburtenrate_alternativ_basis`, [Kernzahlen](kernzahlen.md)), liegt die Neurente der Männer 2070 um 0,17 und 2130 um 0,18 Prozent tiefer als ohne Verknüpfung; die Ausgaben sinken dadurch um 0,09 (2070) und 0,18 Prozent (2130) mehr. Gegen die Wirkung auf die Zahl der Menschen (Ausgaben 2130 −6,6 Prozent) ist das klein; der Fonds 2130 liegt wegen der Verknüpfung bei −209,6 statt −222,4 Prozent einer Jahresausgabe. Lauf: `uv run python scripts/gutschriften.py --link` (mit und ohne Verknüpfung), Test `test_the_link_to_the_births_in_the_scenario_with_a_constant_birth_rate`.
+
+**Im Modell:** Parameter `credit_fertility_elasticity` (Annahme, `set_by: KI (Claude)`); die Geburtenziffer des Szenarios ohne Abweichung steht in `ResolvedParameters.scenario_paths`. Gleichung `@eq-gutschriften-geburten` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/credits.py`, Funktionen `fertility_exposure` und `credit_shift`; Herleitung in `scripts/gutschriften.py`.
+
+**Regler:** ja, `credit_fertility_elasticity` (0 bis 1; nicht auf der Webseite, weil er nur zusammen mit einer abweichenden Geburtenziffer wirkt). Auf der Webseite ändert der Regler der Geburtenziffer die Gutschriften mit.
+
+**Geprüft:** `tests/test_credits.py` (`test_exposure_without_a_deviation_is_exactly_one`, `test_exposure_falls_when_the_births_of_the_cohort_fall_and_not_before`, `test_fewer_births_give_lower_new_pensions_only_after_the_first_affected_cohort`, `test_without_the_link_fewer_births_do_not_change_the_new_pensions`, `test_the_elasticity_is_the_middle_of_the_two_limits_of_the_law`, `test_years_of_credit_by_hand`).
+
+**Festgelegt von:** der KI (Claude).

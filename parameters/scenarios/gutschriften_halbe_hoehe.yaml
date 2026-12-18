@@ -1,0 +1,23 @@
+# Streitpunkt Erziehungs- und Betreuungsgutschriften (Entscheid C-3.4): Die Gutschriften sind ab 2027 nur halb so hoch
+# wie im geltenden Recht (anderthalbfache statt dreifache minimale jährliche Altersrente). Das ist keine Vorlage, sondern
+# die untere Grenze der Empfindlichkeit «Wirkung der Gutschriften auf die Neurenten −50 %». Kein amtliches Szenario.
+
+schema_version: 1
+id: gutschriften_halbe_hoehe
+label: "Streitpunkt: Gutschriften ab 2027 halb so hoch (Wirkung auf die Neurenten −50 %)"
+description: >-
+  Ab 2027 wirken die Erziehungs- und Betreuungsgutschriften auf die Neurenten nur halb so stark wie im geltenden Recht.
+  Die laufenden Renten bleiben.
+based_on: base
+
+overrides:
+  credit_effect_factor:
+    kind: assumption
+    set_by: KI (Claude)
+    path: {2026: 1.0, 2027: 0.5}
+    sources:
+      - {id: entscheid_c_3_4, at: "Entscheid C-3.4"}
+    rationale: >-
+      Die untere Grenze der Empfindlichkeit: Die Wirkung der Gutschriften auf die Neurente sinkt auf die Hälfte, sei es,
+      weil das Recht sie senkt, sei es, weil mehr Erwerbsarbeit der Eltern sie über die Rentenformel, die Maximalrente
+      und die Plafonierung schwächt (Entscheid C-3.4).

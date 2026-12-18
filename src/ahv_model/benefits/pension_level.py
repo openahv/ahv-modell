@@ -78,11 +78,15 @@ class PensionLevels:
     ageing : numpy.ndarray
         :math:`\gamma^{\text{Alt}}_s(a)`, change of the mean pension of a cohort in a year, ``[sex,
         age]`` from the first observed age.
+    credits : numpy.ndarray
+        Part of the new pension that the child-raising and care credits give, in minimum
+        pensions, ``[year, sex]`` (decision C-3.4); a part of ``new``, not added to it.
     """
 
     by_cohort: np.ndarray
     new: np.ndarray
     ageing: np.ndarray
+    credits: np.ndarray
 
 
 def pension_levels(
@@ -90,6 +94,7 @@ def pension_levels(
     pension_start: float,
     n_ages: int,
     reference_age: np.ndarray | None = None,
+    credit_shift: np.ndarray | None = None,
 ) -> PensionLevels:
     """Pension by cohort from the statistics: start level, ageing factors, trend of new pensions.
 
@@ -110,11 +115,16 @@ def pension_levels(
         Reference age by cohort, ``[year, sex, age]``; with it the years for a full pension act on
         the new pensions (:func:`ahv_model.benefits.contribution_years.new_pension_factor`,
         decision C-3.9).
+    credit_shift : numpy.ndarray or None
+        Change of the new pension through the child-raising and care credits, in minimum
+        pensions, ``[year]`` (:func:`ahv_model.benefits.credits.credit_shift`, decision C-3.4).
+        0 in every year leaves the new pension as it is, to the last bit; ``None`` is the same.
 
     Returns
     -------
     PensionLevels
-        Mean pension by cohort, new pensions and ageing factors, in minimum pensions.
+        Mean pension by cohort, new pensions, ageing factors and the part of the new pensions
+        that the credits give, in minimum pensions.
     """
     base_year = int(parameters.years[0])
     counts = parameters.tables["old_age_pensions_switzerland"]
@@ -148,6 +158,13 @@ def pension_levels(
     )
     if reference_age is not None:
         new = new * new_pension_factor(parameters, reference_age, counts.first_age)
+    shift = np.zeros(len(new)) if credit_shift is None else credit_shift
+    new = np.where(
+        shift[:, None] != 0,
+        np.minimum(parameters["maximum_pension_factor"][:, None], new + shift[:, None]),
+        new,
+    )
+    credits = (parameters["credit_effect_new_pension"] + shift)[:, None] * np.ones(new.shape)
     early_mean = (
         start_by_sex(parameters, "old_age_pension_sum_early")
         * THOUSAND
@@ -163,7 +180,7 @@ def pension_levels(
         n_ages,
         parameters["maximum_pension_factor"],
     )
-    return PensionLevels(by_cohort, new, ageing)
+    return PensionLevels(by_cohort, new, ageing, credits)
 
 
 def ageing_pairs(

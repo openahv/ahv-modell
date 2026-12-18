@@ -1964,6 +1964,15 @@ between (ageing factors; Entscheid C-3.8 (Altersfaktor des Bestands)).
 """
 
 
+REFERENCE_PARAMETERS = ("total_fertility_rate",)
+"""Parameters whose path without any deviation the model also reads.
+
+The child-raising and care credits follow the births relative to the scenario: only a deviation
+of the birth rate from the path of the scenario changes them (Entscheid C-3.10 (Gutschriften
+folgen der Geburtenziffer)).
+"""
+
+
 @dataclass(frozen=True)
 class ResolvedParameters:
     """The input of :func:`ahv_model.model.run`: one value per parameter and year, and the tables.
@@ -1996,6 +2005,10 @@ class ResolvedParameters:
         Q-2.12 (Stützpunkte für Entwicklungen)); empty without such a setting.
     references : dict of str to numpy.ndarray
         For each parameter in ``supports``, its path without the setting, one value per year.
+    scenario_paths : dict of str to numpy.ndarray
+        For each parameter in :data:`REFERENCE_PARAMETERS`, the path of the official scenario
+        without any deviation (slider, scenario file or support point), joined with its
+        continuation after the horizon, one value per year.
     """
 
     scenario: str
@@ -2007,6 +2020,7 @@ class ResolvedParameters:
     history: dict[str, dict[int, float]] = field(default_factory=dict)
     supports: dict[str, Supports] = field(default_factory=dict)
     references: dict[str, np.ndarray] = field(default_factory=dict)
+    scenario_paths: dict[str, np.ndarray] = field(default_factory=dict)
 
     @property
     def official_scenario(self) -> str:
@@ -2161,7 +2175,46 @@ def resolve(
         history=history,
         supports=supports,
         references=references,
+        scenario_paths=_scenario_paths(parameter_set, official, years),
     )
+
+
+def _scenario_paths(
+    parameter_set: ParameterSet, official: str, years: np.ndarray
+) -> dict[str, np.ndarray]:
+    """The paths of :data:`REFERENCE_PARAMETERS` in the official scenario, without a deviation.
+
+    An official parameter ends at its horizon; later years take the values of the assumption
+    that continues it, as in :func:`resolve`.
+
+    Parameters
+    ----------
+    parameter_set : ParameterSet
+        The validated parameters.
+    official : str
+        ``base``, ``low`` or ``high``: the official scenario of the run.
+    years : numpy.ndarray
+        The model years.
+
+    Returns
+    -------
+    dict of str to numpy.ndarray
+        One value per year, by parameter; parameters the set does not have are left out.
+    """
+    paths: dict[str, np.ndarray] = {}
+    for parameter_id in REFERENCE_PARAMETERS:
+        parameter = parameter_set.parameters.get(parameter_id)
+        if parameter is None:
+            continue
+        path = evaluate(parameter.spec_for(official), years)
+        if parameter.horizon is not None:
+            continuation = parameter_set.continuation_of(parameter_id)
+            later = years > parameter.horizon
+            path[later] = (
+                evaluate(continuation.spec_for(official), years)[later] if continuation else np.nan
+            )
+        paths[parameter_id] = path
+    return paths
 
 
 def _apply_supports(

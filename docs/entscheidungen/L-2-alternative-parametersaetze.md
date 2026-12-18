@@ -49,8 +49,8 @@ Wirkung steht darum hier, mit dem Wert 1 als Alternative.
 - Alternativen nur im Text beschreiben: nicht vollständig prüfbar, und Zahlen ohne Lauf wären nicht nachvollziehbar.
 
 **Wirkung:** Ohne Wirkung auf die Ergebnisse; der Entscheid legt fest, wie Wirkungen gezeigt werden. Beispiel: Der Satz
-«Geburtenrate alternativ, tief» senkt gegenüber «BFS tief» das Umlageergebnis 2070 und 2130 um 1,2 und 0,5 und den Fonds
-um 23,5 und 360,4 Prozentpunkte der Ausgaben (Kapitel «Unklarheiten und Streitpunkte», Tabelle der Parametersätze,
+«Geburtenrate alternativ, tief» senkt gegenüber «BFS tief» das Umlageergebnis 2070 und 2130 um 1,2 und 0,4 und den Fonds
+um 23,3 und 349,7 Prozentpunkte der Ausgaben (Kapitel «Unklarheiten und Streitpunkte», Tabelle der Parametersätze,
 erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Feld `based_on` jeder Szenariodatei, Feld `no_alternative` der Parameter; Funktionen `alternatives`,
@@ -114,12 +114,15 @@ Annahme ersetzt, gilt die Geburtenziffer in keinem Jahr mehr als amtlich, und di
   eigenen Wert läge.
 - Der Satz als Basis: Die Szenarien des BFS sind die amtliche Grundlage; der Satz zeigt eine Alternative.
 
-**Wirkung:** Mit der Referenz liegt der Fonds 2070 um 36’807 Mio. Franken und 2130 um 1’146’042 Mio. Franken unter dem
-Basisfall (−23,4 und −249,5 Prozentpunkte einer Jahresausgabe;
+**Wirkung:** Mit der Referenz liegt der Fonds 2070 um 35’755 Mio. Franken und 2130 um 1’085’919 Mio. Franken unter dem
+Basisfall (−22,9 und −236,7 Prozentpunkte einer Jahresausgabe;
 [Kernzahlen der Läufe](kernzahlen.md#geburtenrate_alternativ_basis), Datei `geburtenrate_alternativ_basis.yaml`).
-Gegenüber ihrem Szenario senkt die Variante «tief» den Fonds 2130 um 360,4 Prozentpunkte
-([Kernzahlen](kernzahlen.md#geburtenrate_alternativ_tief)) und die Variante «hoch» um 216,4 Prozentpunkte
-([Kernzahlen](kernzahlen.md#geburtenrate_alternativ_hoch)). Die Bevölkerung von 20 bis 64 Jahren liegt mit der Referenz
+Gegenüber ihrem Szenario senkt die Variante «tief» den Fonds 2130 um 349,7 Prozentpunkte
+([Kernzahlen](kernzahlen.md#geburtenrate_alternativ_tief)) und die Variante «hoch» um 202,0 Prozentpunkte
+([Kernzahlen](kernzahlen.md#geburtenrate_alternativ_hoch)). Seit Version 1.1 senken weniger Geburten Jahrzehnte
+später auch die Erziehungsgutschriften der Neurenten
+([Entscheid C-3.10 (Gutschriften folgen der Geburtenziffer)](C-3-hoehe-der-altersrenten.md#c-3-10)); bis Version 1.0
+lag der Fonds 2130 darum noch um 249,5 («tief»: 360,4, «hoch»: 216,4) Prozentpunkte tiefer. Die Bevölkerung von 20 bis 64 Jahren liegt mit der Referenz
 2070 bei 5’851’000 statt 6’032’000 Personen (Kapitel «Unsicherheit», Tabelle der Sätze, erzeugt von
 `uv run ahv build-docs`).
 
@@ -174,8 +177,9 @@ eine Alternative, nicht die Basis.
 - Eine schnellere Erholung, etwa bis 2055: ohne Quelle; beide Vergleichsquellen rechnen mit einem langsamen Anstieg bis
   2100.
 
-**Wirkung:** Der Fonds 2130 liegt um 109’117 Mio. Franken unter dem Basisfall (−22,3 Prozentpunkte einer Jahresausgabe),
-weil die Geburtenziffer bis gegen 2064 unter der Referenz liegt; das Umlageergebnis 2130 liegt dagegen um 12’744 Mio.
+**Wirkung:** Der Fonds 2130 liegt um 89’981 Mio. Franken unter dem Basisfall (−18,4 Prozentpunkte einer Jahresausgabe;
+bis Version 1.0 −22,3, vor der Verknüpfung der Gutschriften mit der Geburtenziffer nach Entscheid C-3.10),
+weil die Geburtenziffer bis gegen 2064 unter der Referenz liegt; das Umlageergebnis 2130 liegt dagegen um 12’411 Mio.
 Franken höher, weil später mehr Menschen im Erwerbsalter sind ([Kernzahlen der Läufe](kernzahlen.md#geburtenrate_erholung),
 Datei `geburtenrate_erholung.yaml`).
 
