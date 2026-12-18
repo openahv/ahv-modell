@@ -1025,6 +1025,12 @@ class Override(BaseModel):
     reform : Reform or None
         A change of a law with start year and transition (Entscheid Q-2.13 (Reformen mit
         Startjahr und Übergang)).
+    from_measured : bool or None
+        Only with ``support``: whether the own path of the development starts at the last measured
+        value (field ``measured`` of the parameter) or at the official path. Without it the path
+        starts at the measured value if a support point lies up to the official horizon, and at
+        the official path if there is only one after it (Entscheid Q-2.12, point 6). ``True``
+        with a support point on the level of the scenario starts at the measured value alone.
     kind : {"official", "assumption", "calibration"} or None
         Kind of the new value. Without it the kind of the parameter. An official value that is
         replaced by one of our own is an ``assumption`` and needs a decision.
@@ -1047,6 +1053,12 @@ class Override(BaseModel):
     reform: Reform | None = Field(
         default=None, description="Reform mit Startjahr und Übergang (Entscheid Q-2.13)."
     )
+    from_measured: bool | None = Field(
+        default=None,
+        description="Nur mit «support»: Beginnt die eigene Linie beim letzten gemessenen Wert "
+        "(Feld «measured») oder beim amtlichen Pfad? Ohne Angabe: beim Messwert, wenn ein "
+        "Stützpunkt bis zum Horizont liegt, sonst beim amtlichen Pfad (Entscheid Q-2.12).",
+    )
     kind: Literal["official", "assumption", "calibration"] | None = Field(
         default=None,
         description="Art des neuen Werts. Ohne Angabe die Art des Parameters. Ein amtlicher Wert, "
@@ -1066,6 +1078,8 @@ class Override(BaseModel):
             raise ValueError("genau eines von «value», «path», «support» oder «reform» angeben")
         if any(ref.covers is not None for ref in self.sources):
             raise ValueError("«for» gilt nur in Parametern; eine Abweichung hat einen Wert")
+        if self.from_measured is not None and self.support is None:
+            raise ValueError("«from_measured» gibt es nur mit «support» (Entscheid Q-2.12)")
         return self
 
     @property
@@ -1378,12 +1392,16 @@ def override_unchanged(
     own_spec = parameter.spec_for(based_on)
     if override.support is not None:
         own = evaluate(own_spec, np.array(sorted(override.support)))
-        return all(
+        on_levels = all(
             level == value
             for level, value in zip(
                 [override.support[year] for year in sorted(override.support)], own, strict=True
             )
         )
+        if on_levels and override.from_measured and parameter.measured is not None:
+            # a start at the measured value changes the path unless it is the official value
+            return bool(evaluate(own_spec, years[:1])[0] == parameter.measured)
+        return on_levels
     if override.reform is not None:
         own = evaluate(own_spec, years)
         reform = override.reform
@@ -2181,9 +2199,11 @@ def _apply_supports(
             for year, level in given.items()
             if level != float(values[parameter.id][years == year][0])
         }
-        if not deviating:
-            continue
         early = any(year <= parameter.horizon for year in deviating)
+        flag = own.from_measured if own is not None else None
+        from_measured = early if flag is None else flag
+        if not deviating and not from_measured:
+            continue
         # with a deviation before the horizon, a point on the official value is a knot (the path
         # comes back to the official one there)
         points = {
@@ -2195,10 +2215,9 @@ def _apply_supports(
             points=tuple(sorted((int(year), float(level)) for year, level in points.items())),
             official_until=None if early else parameter.horizon,
             end_range=(float(continuation.slider.min), float(continuation.slider.max)),
-            # every own setting starts at the last measured value, also one that only sets the
-            # continuation (Entscheid Q-2.12, point 6): the path returns to the official one at
-            # the horizon
-            measured=parameter.measured,
+            # the start at the last measured value: by default only with a support point up to the
+            # horizon, and the switch of the website sets it either way (Entscheid Q-2.12, point 6)
+            measured=parameter.measured if from_measured else None,
         )
         references[parameter.id] = values[parameter.id].copy()
         values[parameter.id] = values[parameter.id] + deviation(

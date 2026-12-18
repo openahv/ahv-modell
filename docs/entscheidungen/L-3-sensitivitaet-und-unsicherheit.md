@@ -283,7 +283,10 @@ Alternativen oder den Grund, «Festgelegt von» hat nur die erlaubten Werte); `t
 Zusammenwirken als Rest, in Milliarden Franken pro Jahr für 2030, 2040, 2050, 2070 und 2100.
 
 1. Ein Hebel ist eine Karte der Webseite. Parameter, die zusammengehören (Stützpunkt am Horizont, Stützpunkt 2130 und
-   naher Stützpunkt einer Entwicklung; Betrag und Startjahr eines Hebels), sind ein Hebel.
+   naher Stützpunkt einer Entwicklung; Betrag und Startjahr eines Hebels), sind ein Hebel. Eine Ausnahme: Der Schalter
+   «Ab dem Messwert beginnen» einer Entwicklung ([Entscheid Q-2.12](Q-2-parameter.md#q-2-12), Punkt 6) ist ein Hebel
+   für sich. Die Karte rechnet allein mit dem Start beim Pfad des Szenarios, der Schalter allein mit dem Start beim
+   Messwert; beide ergeben mit dem Zusammenwirken die Gesamtwirkung.
 2. Die Wirkung $\Delta_k$ eines Hebels ist der Unterschied zwischen dem Lauf mit nur seinen Einstellungen und dem
    Ausgangsszenario; die Gesamtwirkung $\Delta$ ist der Unterschied des Laufs mit allen Einstellungen. Das Zusammenwirken
    ist $Z = \Delta - \sum_k \Delta_k$ (@eq-wirkung-zerlegung im Kapitel «Unsicherheit»). Die Wirkungen und $Z$ ergeben
@@ -298,7 +301,7 @@ Zusammenwirken als Rest, in Milliarden Franken pro Jahr für 2030, 2040, 2050, 2
 **Begründung:** Eine Person mit drei oder fünf Einstellungen sieht eine Linie und kann nicht sagen, welcher Hebel sie
 bewegt. Ein Beispiel: Gewicht der Löhne 25 Prozent ab 2029, Bundesbeitrag 24,8 Prozent ab 2028 und eine Geburtenziffer
 von 1,2 zusammen heben den Fonds 2070 auf 262,8 Prozent (Basisfall: −86,4). Allein bringt der Mischindex +129,5 Punkte,
-der Bundesbeitrag +242 und die Geburtenziffer −31; das Zusammenwirken ist +9. Wer die Linie nur als Ganzes sieht,
+der Bundesbeitrag +242, die Geburtenziffer −20 und ihr Start beim Messwert −11; das Zusammenwirken ist +9. Wer die Linie nur als Ganzes sieht,
 schreibt sie dem falschen Hebel zu.
 
 Es gibt zwei Gründe für ein Zusammenwirken. Erstens hängen Einnahmen an Ausgaben: Der Bund zahlt einen festen Anteil
@@ -338,13 +341,16 @@ Zahlen des Beispiels stammen aus dem Lauf der drei Einstellungen (`tests/test_he
 `test_the_effects_of_the_levers_and_the_rest_add_up_to_the_total`).
 
 **Im Modell:** Gleichung @eq-wirkung-zerlegung im Kapitel «Unsicherheit», Abschnitt «Wirkung je Einstellung»; Code:
-`src/ahv_model/effects.py`, Funktionen `lever_groups` und `lever_effects`; `src/ahv_model/web_export.py`, Funktionen
+`src/ahv_model/effects.py`, Funktionen `lever_groups`, `split_levers` und `lever_effects`; `src/ahv_model/web_export.py`, Funktionen
 `effects`, `effect_steps` und `effects_json`; Webseite: `web/static/js/wirkung.js`, `web/static/js/rechner.js`,
 `web/static/js/karten.js`.
 
 **Regler:** nein; es geht um die Darstellung.
 
 **Geprüft:** `tests/test_hebelwirkung.py` (`test_the_effects_of_the_levers_and_the_rest_add_up_to_the_total`,
+`test_the_start_at_the_measured_value_is_a_lever_of_its_own`,
+`test_the_switch_alone_is_the_whole_effect_of_the_start_at_the_measured_value`,
+`test_the_continuation_alone_has_no_switch_lever_and_the_switch_comes_on_its_own`,
 `test_the_total_is_the_run_with_all_settings_minus_the_reference`, `test_one_lever_has_no_rest`,
 `test_independent_levers_have_a_small_rest_and_dependent_ones_a_visible_one`, `test_levers_are_the_cards_of_the_website`,
 `test_a_lever_the_model_refuses_alone_gives_no_effect_and_no_rest`,

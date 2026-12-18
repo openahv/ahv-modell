@@ -54,7 +54,7 @@ from ahv_model.decisions import (
     load_catalog,
     source_id,
 )
-from ahv_model.effects import EFFECT_COLUMNS, EFFECT_YEARS, Columns, lever_effects, lever_groups
+from ahv_model.effects import EFFECT_COLUMNS, EFFECT_YEARS, Columns, lever_effects, split_levers
 from ahv_model.expenditure_growth import CAUSES, growth_causes
 from ahv_model.finance import indicators
 from ahv_model.finance_comparison import (
@@ -78,6 +78,7 @@ from ahv_model.parameters import (
     Scenario,
     SourceRef,
     Table,
+    evaluate,
     is_development,
     load_parameter_set,
     load_scenario,
@@ -1369,7 +1370,13 @@ def _is_number(value: object) -> bool:
 Setting = float | Mapping[str, Any]
 """One setting of the website: a number, ``{"support": level}`` for a development or
 ``{"reform": {"value": …, "start": …, "per_year": …}}`` for a law. A development may add
-``"near": {"year": …, "level": …}``, a second support point before the horizon."""
+``"near": {"year": …, "level": …}``, a second support point before the horizon, and
+``"from_measured": true|false``, the switch for the start at the last measured value (without it
+the start follows the support points, Entscheid Q-2.12, point 6); ``{"from_measured": true}`` alone
+starts the path at the measured value without any support point."""
+
+DEVELOPMENT_KEYS = frozenset({"support", "near", "from_measured"})
+"""The keys of the setting of a development."""
 
 
 def slider_problems(
@@ -1408,13 +1415,20 @@ def _setting_problem(
         return {"code": "not_on_site"}
     development = is_development(parameter, parameter_set)
     if isinstance(setting, Mapping):
-        if set(setting) in ({"support"}, {"support", "near"}):
-            if not development:
+        keys = set(setting)
+        if keys <= DEVELOPMENT_KEYS and keys & {"support", "from_measured"}:
+            if not development or ("from_measured" in keys and parameter.measured is None):
                 return {"code": "no_support"}
-            if "near" in setting:
+            if "from_measured" in keys and not isinstance(setting["from_measured"], bool):
+                return {"code": "bad_request"}
+            if "near" in keys:
+                if "support" not in keys:
+                    return {"code": "bad_request"}
                 problem = _near_problem(parameter_set, parameter, setting["near"])
                 if problem is not None:
                     return problem
+            if "support" not in keys:
+                return None  # the switch alone
             value = setting["support"]
         elif set(setting) == {"reform"} and isinstance(setting["reform"], Mapping):
             reform = setting["reform"]
@@ -1480,16 +1494,26 @@ def _reform_problem(
     return None
 
 
-def _override(parameter: Parameter, setting: Setting, year: int | None) -> Override:
-    """The deviation of a scenario file for one valid setting of the website."""
+def _override(
+    parameter: Parameter, setting: Setting, year: int | None, scenario_level: float | None = None
+) -> Override:
+    """The deviation of a scenario file for one valid setting of the website.
+
+    ``scenario_level`` is the level of the scenario at the support year: the switch alone is a
+    support point on it that marks the start at the measured value.
+    """
     official = parameter.kind == ParameterKind.OFFICIAL
     kind = ParameterKind.ASSUMPTION.value if official else None
-    if isinstance(setting, Mapping) and "support" in setting:
+    if isinstance(setting, Mapping) and DEVELOPMENT_KEYS & set(setting):
         assert year is not None
-        form: dict[str, Any] = {"support": {year: float(setting["support"])}}
+        level = float(setting["support"]) if "support" in setting else scenario_level
+        assert level is not None
+        form: dict[str, Any] = {"support": {year: level}}
         if "near" in setting:
             near = setting["near"]
             form["support"][int(near["year"])] = float(near["level"])
+        if "from_measured" in setting:
+            form["from_measured"] = bool(setting["from_measured"])
         decision = SUPPORT_DECISION
     elif isinstance(setting, Mapping):
         reform = setting["reform"]
@@ -1524,6 +1548,15 @@ def _as_reform(parameter_set: ParameterSet, parameter_id: str, setting: Setting)
     return {"reform": {"value": setting, "start": parameter_set.years.start + 1}}
 
 
+def _scenario_level(parameter_set: ParameterSet, based_on: str, parameter_id: str) -> float | None:
+    """The level of the scenario at the support year of a development; ``None`` for other values."""
+    parameter = parameter_set[parameter_id]
+    year = support_year(parameter, parameter_set)
+    if year is None:
+        return None
+    return float(evaluate(parameter.spec_for(based_on), np.array([year]))[0])
+
+
 def slider_scenario(
     parameter_set: ParameterSet, based_on: str, values: Mapping[str, Setting]
 ) -> Scenario | None:
@@ -1548,6 +1581,12 @@ def slider_scenario(
     problems = slider_problems(parameter_set, based_on, values)
     if problems:
         raise SliderError(problems)
+    # the switch set to «official start» alone changes nothing
+    values = {
+        parameter_id: setting
+        for parameter_id, setting in values.items()
+        if not (isinstance(setting, Mapping) and dict(setting) == {"from_measured": False})
+    }
     if not values:
         return None
     overrides = {
@@ -1555,6 +1594,7 @@ def slider_scenario(
             parameter_set[parameter_id],
             _as_reform(parameter_set, parameter_id, setting),
             support_year(parameter_set[parameter_id], parameter_set),
+            _scenario_level(parameter_set, based_on, parameter_id),
         )
         for parameter_id, setting in values.items()
     }
@@ -2032,7 +2072,9 @@ def effects(
     if problems:
         raise SliderError(problems)
 
-    return lever_effects(lambda settings: _effect_columns(based_on, settings), values, groups)
+    return lever_effects(
+        lambda settings: _effect_columns(based_on, settings), values, groups, switchable=CARDS
+    )
 
 
 def effect_steps(
@@ -2043,7 +2085,7 @@ def effect_steps(
     The page asks for them one by one (:func:`effects_json` with a ``step``), so the browser stays
     free between two runs, and then once for the result, which finds every run in the cache.
     """
-    return [{}, dict(values), *lever_groups(values, groups).values()]
+    return [{}, dict(values), *split_levers(values, groups, CARDS).values()]
 
 
 def effects_json(request: str) -> str:

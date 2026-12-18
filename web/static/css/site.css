@@ -788,3 +788,5 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
   body[data-page="rechner"] .fragen-knoepfe .knopf { min-height: 2.25rem; padding: 0.2rem 0.75rem; font-size: 0.85rem; white-space: nowrap; }
   body[data-page="rechner"] .marke-zusatz { display: none; }
 }
+.karte-schalter { margin: 0.5rem 0 0.2rem; font-weight: 600; }
+.karte-wirkung h5 { margin: 0.5rem 0 0.15rem; font-size: 0.88rem; }

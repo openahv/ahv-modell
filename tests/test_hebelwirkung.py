@@ -30,6 +30,8 @@ TFR = "total_fertility_rate"
 MIXED_INDEX = {WEIGHT: {"reform": {"value": 0.25, "start": 2029}}}
 """Der Mischindex mit 25 Prozent Löhnen ab 2029, sofort (der Fall der Rückmeldung)."""
 FIRST_YEAR = 2025
+START = f"{TFR}:measured_start"
+"""Der Hebel «Start beim Messwert» der Geburtenziffer (Schalter der Karte)."""
 
 
 @cache
@@ -160,7 +162,7 @@ def test_the_effects_of_the_levers_and_the_rest_add_up_to_the_total() -> None:
     """Zerlegung: Wirkung je Hebel allein plus Zusammenwirken ist die Gesamtwirkung (Entscheid L-3.5)."""
     result = web_export.effects("base", levers())
     assert result["years"] == list(EFFECT_YEARS)
-    assert [lever["id"] for lever in result["levers"]] == [WEIGHT, FEDERAL, TFR]
+    assert [lever["id"] for lever in result["levers"]] == [WEIGHT, FEDERAL, TFR, START]
     assert set(result["total"]) == set(EFFECT_COLUMNS)
     for column in EFFECT_COLUMNS:
         for position in range(len(EFFECT_YEARS)):
@@ -207,6 +209,58 @@ def test_independent_levers_have_a_small_rest_and_dependent_ones_a_visible_one()
     assert revenue < 0  # der höhere Anteil des Bundes greift auf tiefere Ausgaben
 
 
+def test_the_start_at_the_measured_value_is_a_lever_of_its_own() -> None:
+    """Der Messwert-Start eines Stützpunkts ist ein eigener Hebel: Die Karte rechnet mit dem
+    amtlichen Start, der Schalter allein mit dem Start beim Messwert, und beide ergeben mit dem
+    Zusammenwirken die Gesamtwirkung (Entscheid Q-2.12, Punkt 6, und L-3.5)."""
+    result = web_export.effects("base", {TFR: {"support": 1.2}})
+    assert [lever["id"] for lever in result["levers"]] == [TFR, START]
+    card, switch = result["levers"]
+    assert switch["parameters"] == [TFR]
+    alone = web_export.effects("base", {TFR: {"from_measured": True}})
+    assert [lever["id"] for lever in alone["levers"]] == [START]
+    assert switch["effect"] == alone["levers"][0]["effect"]  # genau die Wirkung des Messwert-Starts
+    official_start = web_export.effects("base", {TFR: {"support": 1.2, "from_measured": False}})
+    assert card["effect"] == official_start["levers"][0]["effect"]
+    assert official_start["total"] == official_start["levers"][0]["effect"]
+    for column in EFFECT_COLUMNS:
+        for position in range(len(EFFECT_YEARS)):
+            parts = sum(lever["effect"][column][position] for lever in result["levers"])
+            assert parts + result["together"][column][position] == pytest.approx(
+                result["total"][column][position], abs=1e-6
+            )
+
+
+def test_the_switch_alone_is_the_whole_effect_of_the_start_at_the_measured_value() -> None:
+    result = web_export.effects("base", {TFR: {"from_measured": True}})
+    assert len(result["levers"]) == 1
+    for column in EFFECT_COLUMNS:
+        assert result["levers"][0]["effect"][column] == result["total"][column]
+        assert result["together"][column] == [0.0] * len(EFFECT_YEARS)
+    births = result["total"]["expenditure"]
+    assert births != [0.0] * len(EFFECT_YEARS)  # der Messwert 1,28 liegt unter 1,40
+
+
+def test_the_switch_off_leaves_one_lever() -> None:
+    result = web_export.effects("base", {TFR: {"support": 1.2, "from_measured": False}})
+    assert [lever["id"] for lever in result["levers"]] == [TFR]
+
+
+def test_the_continuation_alone_has_no_switch_lever_and_the_switch_comes_on_its_own() -> None:
+    only = web_export.effects(
+        "base", {f"{TFR}_after_2055": {"support": 1.2}}, {TFR: [TFR, f"{TFR}_after_2055"]}
+    )
+    assert [lever["id"] for lever in only["levers"]] == [TFR]
+    both = web_export.effects(
+        "base",
+        {f"{TFR}_after_2055": {"support": 1.2}, TFR: {"from_measured": True}},
+        {TFR: [TFR, f"{TFR}_after_2055"]},
+    )
+    assert [lever["id"] for lever in both["levers"]] == [TFR, START]
+    assert both["levers"][0]["parameters"] == [f"{TFR}_after_2055"]
+    assert set(both["levers"][1]["effect"]) == set(EFFECT_COLUMNS)
+
+
 def test_levers_are_the_cards_of_the_website() -> None:
     """Parameter, die zusammengehören (Stützpunkt am Horizont und 2130), sind ein Hebel."""
     values = {
@@ -245,19 +299,19 @@ def test_the_browser_asks_step_by_step_and_then_gets_the_result_from_the_cache()
     groups = {TFR: [TFR]}
     web_export._effect_cache.clear()
     steps = web_export.effect_steps(values, groups)
-    assert steps[0] == {} and steps[1] == values and len(steps) == 4
+    assert steps[0] == {} and steps[1] == values and len(steps) == 5
     for number in range(len(steps)):
         request = {"based_on": "base", "values": values, "groups": groups, "step": number}
         answer = json.loads(web_export.effects_json(json.dumps(request)))
-        assert answer == {"ok": True, "steps": 4}
-    assert len(web_export._effect_cache) == 4
+        assert answer == {"ok": True, "steps": 5}
+    assert len(web_export._effect_cache) == 5
     again = json.loads(
         web_export.effects_json(
             json.dumps({"based_on": "base", "values": values, "groups": groups})
         )
     )
     assert again["ok"] is True
-    assert len(web_export._effect_cache) == 4  # kein weiterer Lauf
+    assert len(web_export._effect_cache) == 5  # kein weiterer Lauf
     outside = json.dumps({"based_on": "base", "values": values, "step": 9})
     assert json.loads(web_export.effects_json(outside))["problems"] == [{"code": "bad_request"}]
 

@@ -18,10 +18,11 @@ support points, :math:`d_k = L_k - S(y_k)`:
 
 with :math:`y_0` the base year and :math:`d_0 = M - S(y_0)`, where :math:`M` is the last measured
 level (the own path starts where the measurement stands, not where the official path starts; without
-a measurement :math:`d_0 = 0`). The first segment starts at once and slows
-down, :math:`g_0(x) = 1 - (1 - x)^2`, like the distance between the variants of the BFS; every
-later segment starts and ends flat, :math:`g_k(x) = 3x^2 - 2x^3`. Each segment arrives flat at its
-support point: the path has no jump and no kink. If only the continuation has a support point,
+a measurement :math:`d_0 = 0`). The start at the measured level is a switch of the setting: by
+default on with a support point up to the horizon, off with one after it (Entscheid Q-2.12, point
+6). The first segment starts at once and slows down, :math:`g_0(x) = 1 - (1 - x)^2`, like the
+distance between the variants of the BFS; every later segment starts and ends flat,
+:math:`g_k(x) = 3x^2 - 2x^3`. Each segment arrives flat at its support point: the path has no jump and no kink. If only the continuation has a support point,
 the official path stays up to its horizon (:math:`d = 0` there). After the last support point the
 deviation stays, but the level in the last model year stays inside the range of the
 continuation: :math:`L_{\text{end}} = \min(\max(S(T) + d_{\text{last}}, L_{\min}), L_{\max})`.

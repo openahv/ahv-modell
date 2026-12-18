@@ -13,14 +13,15 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
-- **Wirkung der Hebel nachvollziehbar (Auftrag 106).** (1) Der eigene Weg einer Entwicklung beginnt bei jeder Einstellung
-  beim gemessenen Wert, auch wenn nur der Wert 2130 geändert ist (Entscheid Q-2.12): Die Linie trifft dann am Horizont
-  den Pfad des Szenarios. Folge: Ein Wert allein für 2130 ändert auch die Jahre davor (Einwanderungen 2130 auf 120’000:
-  Fonds 2040 49,5 statt 35,8 Prozent, weil 2025 204’261 gemessen wurden); die Karte sagt es unter dem Diagramm, markiert
-  den Anfang der Linie, und der nahe Stützpunkt (Jahr und Wert) steht jetzt immer sichtbar unter dem Regler.
+- **Wirkung der Hebel nachvollziehbar (Auftrag 106).** (1) Der Start der eigenen Linie beim gemessenen Wert ist ein eigener Schalter «Ab dem Messwert
+  beginnen» auf der Karte jeder Entwicklung (Entscheid Q-2.12): an, sobald der Stützpunkt am Horizont oder ein naher
+  Stützpunkt gesetzt ist, aus bei einem Wert nur für 2130 (dann bleibt der Pfad bis zum Horizont bitgleich der des
+  Szenarios), in beide Richtungen umstellbar, in «Ihre Einstellungen» ein eigener Chip. Die Karte sagt unter dem
+  Diagramm, wo die Linie beginnt, und markiert den Anfang; der nahe Stützpunkt (Jahr und Wert) steht jetzt immer
+  sichtbar unter dem Regler.
   (2) Neu die Wirkung je Einstellung (Entscheid L-3.5): Jede Karte zeigt, was ihre Einstellung allein bewirkt (Ausgaben,
   Einnahmen, Jahresergebnis, Fonds in Prozent für 2030, 2040, 2050, 2070 und 2100), und bei mehreren Einstellungen eine
-  Tabelle mit jedem Hebel allein, dem Zusammenwirken als Rest und der Summe. (3) Neu die Zerlegung des Wachstums der
+  Tabelle mit jedem Hebel allein (auch dem Start beim Messwert), dem Zusammenwirken als Rest und der Summe. (3) Neu die Zerlegung des Wachstums der
   Ausgaben in Teuerung, Rentenanpassung über die Teuerung hinaus, mehr Altersrenten, höhere Durchschnittsrente,
   13. Altersrente und Übriges (Entscheid C-4.6), im Infofeld des Fonds in Prozent und unter «Woher?». Die Wirkung des
   Mischindexes ist nachgerechnet: Handrechnung, Eichwert des Bundesrates (Anpassung 2027: 940 Millionen Franken, Modell

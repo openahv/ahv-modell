@@ -26,12 +26,16 @@ Shapley values or the effect of a lever on top of all others, need many more run
 answer for each order; decision L-3.5).
 
 A lever is one card of the website: the parameters that belong together (the support point at the
-horizon and the one of 2130, the start year and the amount of a lever) are one lever.
+horizon and the one of 2130, the start year and the amount of a lever) are one lever. The start of
+the own path of a development at the last measured value is a lever of its own, the switch
+``<card>:measured_start`` (Entscheid Q-2.12, point 6): without it the effect of the switch would be
+counted for the support point that happens to come with it. The lever of the card runs with the
+official start, the switch alone runs the start at the measured value.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -88,6 +92,61 @@ def lever_groups(
     return levers
 
 
+START_SUFFIX = ":measured_start"
+"""Ending of the name of the lever for the start at the measured value of a development."""
+
+
+def start_on(setting: Any) -> bool:
+    """Whether the setting of a development starts its path at the measured value.
+
+    Explicit with ``"from_measured"``, else when it has a support point (up to the horizon).
+    """
+    if not isinstance(setting, Mapping) or not {"support", "from_measured"} & set(setting):
+        return False
+    return bool(setting.get("from_measured", "support" in setting))
+
+
+def split_levers(
+    values: Values,
+    groups: Mapping[str, Sequence[str]] | None,
+    switchable: Collection[str] = (),
+) -> dict[str, dict[str, Any]]:
+    """The levers of the settings, with the start at the measured value as a lever of its own.
+
+    Parameters
+    ----------
+    values : Mapping[str, Any]
+        The settings, parameter ID -> setting.
+    groups : Mapping[str, Sequence[str]] | None
+        The cards (:func:`lever_groups`).
+    switchable : Collection[str]
+        The parameters that have the switch: the developments with a measured value.
+
+    Returns
+    -------
+    dict[str, dict[str, Any]]
+        Lever -> its settings. A card whose development starts at the measured value runs with
+        ``"from_measured": false`` (the official start), and the switch follows it as the lever
+        ``<parameter>:measured_start`` with the settings ``{parameter: {"from_measured": true}}``.
+    """
+    result: dict[str, dict[str, Any]] = {}
+    for name, settings in lever_groups(values, groups).items():
+        card = dict(settings)
+        switches: dict[str, dict[str, Any]] = {}
+        for parameter, setting in settings.items():
+            if parameter not in switchable or not start_on(setting):
+                continue
+            switches[f"{parameter}{START_SUFFIX}"] = {parameter: {"from_measured": True}}
+            if "support" in setting:
+                card[parameter] = {**setting, "from_measured": False}
+            else:
+                del card[parameter]
+        if card:
+            result[name] = card
+        result.update(switches)
+    return result
+
+
 def _difference(run: Columns, reference: Columns) -> Columns:
     return {column: run[column] - reference[column] for column in run}
 
@@ -101,6 +160,7 @@ def lever_effects(
     values: Values,
     groups: Mapping[str, Sequence[str]] | None = None,
     years: Sequence[int] = EFFECT_YEARS,
+    switchable: Collection[str] = (),
 ) -> dict[str, Any]:
     """The effect of every lever on its own, of all together, and the rest (module docstring).
 
@@ -116,6 +176,8 @@ def lever_effects(
         The levers (:func:`lever_groups`).
     years : Sequence[int]
         The years of the effect.
+    switchable : Collection[str]
+        The parameters that have the switch (:func:`split_levers`).
 
     Returns
     -------
@@ -128,7 +190,7 @@ def lever_effects(
     reference = run_columns({})
     total = _difference(run_columns(values), reference)
     levers = []
-    for name, settings in lever_groups(values, groups).items():
+    for name, settings in split_levers(values, groups, switchable).items():
         try:
             effect: dict[str, list[float]] | None = _listed(
                 _difference(run_columns(settings), reference)

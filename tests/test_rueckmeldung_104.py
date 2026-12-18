@@ -60,16 +60,17 @@ def test_the_own_path_starts_at_the_last_measured_value() -> None:
     assert own[2055 - 2025] == pytest.approx(1.1)
 
 
-def test_the_continuation_alone_starts_at_the_measured_value_and_meets_the_official_path() -> None:
-    """Auftrag 106: Auch wer nur den Wert 2130 ändert, sieht die eigene Linie beim Messwert
-    beginnen; sie trifft den amtlichen Pfad am Horizont (kein Sprung, kein Knick)."""
-    base = web_export.calculate("base", {})["cards"][TFR]["values"]
-    moved = web_export.calculate("base", {f"{TFR}_after_2055": {"support": 1.8}})["cards"][TFR]
+def test_the_continuation_alone_leaves_the_official_stretch_untouched() -> None:
+    """Auftrag 106: Wer nur den Wert 2130 setzt, ändert die Jahre bis zum Horizont nicht, bitgleich
+    (Messwert-Start ist ein eigener Schalter, Entscheid Q-2.12, Punkt 6)."""
+    base = web_export.calculate("base", {})
+    moved = web_export.calculate("base", {f"{TFR}_after_2055": {"support": 1.8}})
     horizon = 2055 - 2025
-    assert base[0] == pytest.approx(1.4)
-    assert moved["values"][0] == pytest.approx(1.28001612416797)
-    assert moved["values"][horizon] == pytest.approx(base[horizon])
-    assert all(a < b for a, b in zip(moved["values"][:horizon], base[:horizon], strict=True))
+    assert (
+        moved["cards"][TFR]["values"][: horizon + 1] == base["cards"][TFR]["values"][: horizon + 1]
+    )
+    for column in ("population_total", "population_20_64", "expenditure", "fund"):
+        assert moved["yearly"][column][: horizon + 1] == base["yearly"][column][: horizon + 1]
 
 
 def test_a_setting_that_equals_the_scenario_leaves_the_official_path_everywhere() -> None:
@@ -79,6 +80,99 @@ def test_a_setting_that_equals_the_scenario_leaves_the_official_path_everywhere(
     same = web_export.calculate("base", {f"{TFR}_after_2055": {"support": level}})
     assert same["cards"][TFR]["values"] == base["cards"][TFR]["values"]
     assert same["yearly"] == base["yearly"]
+
+
+# --- Der Schalter «Ab dem Messwert beginnen» (Auftrag 106) ------------------------------------------
+
+MEASURED = 1.28001612416797
+
+
+def test_the_switch_alone_starts_the_path_at_the_measured_value() -> None:
+    """Nur der Schalter: Die Linie beginnt beim Messwert und kehrt bis 2055 zum amtlichen Pfad
+    zurück; ab 2055 ändert sich nichts."""
+    base = web_export.calculate("base", {})["cards"][TFR]["values"]
+    own = web_export.calculate("base", {TFR: {"from_measured": True}})["cards"][TFR]["values"]
+    horizon = 2055 - 2025
+    assert own[0] == pytest.approx(MEASURED)
+    assert own[horizon] == pytest.approx(base[horizon])
+    assert own[horizon + 1 :] == base[horizon + 1 :]
+    assert all(a < b for a, b in zip(own[:horizon], base[:horizon], strict=True))
+
+
+def test_the_switch_off_alone_changes_nothing() -> None:
+    base = web_export.calculate("base", {})["yearly"]
+    assert web_export.calculate("base", {TFR: {"from_measured": False}})["yearly"] == base
+
+
+def test_a_support_point_starts_at_the_measured_value_unless_the_switch_is_off() -> None:
+    """Der Stützpunkt 2055 setzt den Schalter von selbst an (Fall des Fachmanns); er lässt sich ausschalten."""
+    on = web_export.calculate("base", {TFR: {"support": 1.1}})["cards"][TFR]["values"]
+    explicit = web_export.calculate("base", {TFR: {"support": 1.1, "from_measured": True}})
+    assert explicit["cards"][TFR]["values"] == on
+    off = web_export.calculate("base", {TFR: {"support": 1.1, "from_measured": False}})
+    assert on[0] == pytest.approx(MEASURED)
+    assert off["cards"][TFR]["values"][0] == pytest.approx(1.4)
+    assert off["cards"][TFR]["values"][30] == pytest.approx(1.1)
+    assert all(a != b for a, b in zip(on[1:30], off["cards"][TFR]["values"][1:30], strict=True))
+
+
+def test_the_switch_with_the_continuation_starts_at_the_measured_value() -> None:
+    values = {f"{TFR}_after_2055": {"support": 1.8}, TFR: {"from_measured": True}}
+    own = web_export.calculate("base", values)["cards"][TFR]["values"]
+    assert own[0] == pytest.approx(MEASURED)
+    assert own[-1] == pytest.approx(1.8)
+
+
+def test_the_switch_with_a_near_point_keeps_the_near_point() -> None:
+    setting = {"support": 1.5, "near": {"year": 2030, "level": 1.1}, "from_measured": False}
+    values = web_export.calculate("base", {TFR: setting})["cards"][TFR]["values"]
+    assert values[0] == pytest.approx(1.4)
+    assert values[2030 - 2025] == pytest.approx(1.1)
+
+
+@pytest.mark.parametrize(
+    ("values", "code"),
+    [
+        ({TFR: {"from_measured": "ja"}}, "bad_request"),
+        ({TFR: {"from_measured": 1}}, "bad_request"),
+        ({TFR: {"near": {"year": 2030, "level": 1.1}, "from_measured": True}}, "bad_request"),
+        ({"reference_age_men": {"from_measured": True}}, "no_support"),
+        ({TFR: {"from_measured": True, "reform": {}}}, "bad_request"),
+    ],
+)
+def test_a_bad_switch_is_a_named_problem(values: dict[str, Any], code: str) -> None:
+    problems = web_export.slider_problems(parameter_set(), "base", values)
+    assert [problem["code"] for problem in problems] == [code]
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {TFR: {"from_measured": True}},
+        {TFR: {"support": 1.1, "from_measured": False}},
+        {TFR: {"support": 1.1}, f"{TFR}_after_2055": {"support": 1.6}},
+        {f"{TFR}_after_2055": {"support": 1.6}, TFR: {"from_measured": True}},
+    ],
+)
+def test_the_switch_is_in_the_scenario_file_and_gives_the_same_numbers(
+    values: dict[str, Any], tmp_path: Any
+) -> None:
+    """Die Szenariodatei trägt den Schalter und rechnet im Repo bitgleich nach."""
+    from ahv_model.parameters import load_scenario
+
+    data = web_export.inputs()
+    path = tmp_path / "eigene_einstellungen.yaml"
+    path.write_text(web_export.scenario_file("base", values), encoding="utf-8")
+    scenario = load_scenario(path, data.parameter_set, data.sources)
+    yearly = run(resolve(data.parameter_set, scenario, data.tables)).yearly
+    assert web_export.series(yearly) == web_export.calculate("base", values)["yearly"]
+
+
+def test_a_switch_that_changes_nothing_is_no_deviation() -> None:
+    """Der Schalter ohne Wirkung (Messwert gleich dem Wert des Szenarios) gäbe eine leere Datei."""
+    with pytest.raises(web_export.SliderError) as error:
+        web_export.scenario_file("base", {TFR: {"from_measured": False}})
+    assert [problem["code"] for problem in error.value.problems] == ["no_deviation"]
 
 
 def test_deviation_starts_at_the_measured_level() -> None:

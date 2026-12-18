@@ -25,12 +25,12 @@ import {
   sourceLine,
   zones,
 } from "./abbildungen.js";
-import { readSettings, settingNumber, writeSettings } from "./einstellung.js";
+import { hasValue, readSettings, settingNumber, startFlag, writeSettings } from "./einstellung.js";
 import { formatNumber, formatQuantity } from "./format.js";
 import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { figure, toggle } from "./grafik.js";
 import { createCards } from "./karten.js";
-import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, parameterSummary, root, stand, start, t, texts, valueAt } from "./kern.js";
+import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, parameterSummary, root, stand, start, startInfo, t, texts, valueAt } from "./kern.js";
 import { createNeedBox } from "./bedarf.js";
 import { Rechenkern } from "./rechenkern.js";
 import { CHOICES, effectTable, unitText } from "./wirkung.js";
@@ -258,6 +258,33 @@ function chipText(id) {
   return t("rechner.chip_fest", { name: entry.label, wert: value, basis });
 }
 
+// Der Schalter «Start beim Messwert» einer Entwicklung (Entscheid Q-2.12, Punkt 6): ob die eigene Linie beim Messwert beginnt.
+// Ohne Angabe beginnt sie dort, wenn ein Stützpunkt bis zum Horizont gesetzt ist.
+function startOn(id) {
+  const setting = state.values[id];
+  return Boolean(startFlag(setting) ?? hasValue(setting));
+}
+
+// Der Chip zum Schalter: «Start beim Messwert» (die Voreinstellung bei einem Stützpunkt, oder von Hand eingeschaltet) oder
+// «Start beim Wert des Szenarios» (von Hand ausgeschaltet). null, wo der Schalter nichts zeigen muss.
+function startChip(id) {
+  const setting = state.values[id];
+  const info = setting && typeof setting === "object" ? startInfo(id, annahmen, state.scenario) : null;
+  if (!info) return null;
+  if (startOn(id)) return t("rechner.chip_start", { name: info.name, jahr: info.year, gemessen: info.measured, szenario: info.official });
+  return startFlag(setting) === false ? t("rechner.chip_start_amtlich", { name: info.name, jahr: info.year, gemessen: info.measured, szenario: info.official }) : null;
+}
+
+// Der Schalter ist eine eigene Einstellung: Das Kreuz am Chip stellt ihn zurück, ohne den Wert des Reglers anzufassen.
+function resetStart(id) {
+  const setting = state.values[id];
+  if (!hasValue(setting)) return change(id, null, true);
+  const next = { ...setting };
+  if (startOn(id)) next.from_measured = false;
+  else delete next.from_measured;
+  change(id, next, true);
+}
+
 // Hebel, deren Wirkung auf die AHV erst nach 2070 beginnt (Auszahlung ab dem Referenzalter des ersten Jahrgangs, 2095).
 const LATE_LEVERS = ["birth_capital_amount", "solidarity_fund_amount"];
 
@@ -281,16 +308,20 @@ function renderSettings() {
   const scenario = t(`lauf.${state.scenario}`);
   nodes.settings.append(el("p", { class: "einstellungen-titel" }, ids.length ? t("rechner.deine_einstellungen") : t("rechner.keine_abweichung", { szenario: scenario })));
   if (!ids.length) return;
+  const chips = ids.flatMap((id) => [
+    hasValue(state.values[id]) ? { text: chipText(id), name: annahmen.parameters[id].label, reset: () => change(id, null, true) } : null,
+    startChip(id) ? { text: startChip(id), name: t("rechner.chip_start_name", { name: annahmen.parameters[id].label }), reset: () => resetStart(id) } : null,
+  ]).filter(Boolean);
   nodes.settings.append(
     el(
       "ul",
       { class: "chips" },
-      ids.map((id) =>
+      chips.map((chip) =>
         el(
           "li",
           { class: "chip" },
-          el("span", {}, chipText(id)),
-          el("button", { type: "button", class: "chip-kreuz", "aria-label": t("rechner.chip_zurueck", { name: annahmen.parameters[id].label }), title: t("rechner.regler_zurueck"), onclick: () => change(id, null, true) }, "×"),
+          el("span", {}, chip.text),
+          el("button", { type: "button", class: "chip-kreuz", "aria-label": t("rechner.chip_zurueck", { name: chip.name }), title: t("rechner.regler_zurueck"), onclick: chip.reset }, "×"),
         ),
       ),
     ),
@@ -407,8 +438,10 @@ function effectsDone(effects) {
   for (const card of cards.values()) card.draw();
 }
 
+// Der Hebel «Start beim Messwert» einer Karte heisst «<Parameter>:measured_start» (web_export, effects).
 function leverLabel(lever) {
-  return el("span", {}, lever.parameters.map((id) => chipText(id)).join("; "));
+  if (lever.id.endsWith(":measured_start")) return el("span", {}, startChip(lever.parameters[0]) ?? lever.id);
+  return el("span", {}, lever.parameters.filter((id) => hasValue(state.values[id])).map((id) => chipText(id)).join("; "));
 }
 
 function renderEffects() {

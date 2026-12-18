@@ -304,6 +304,22 @@ function woherLandmark(name, runId, annahmen, run) {
   ];
 }
 
+// Der Anfang der eigenen Linie einer Entwicklung (Entscheid Q-2.12, Punkt 6): das Basisjahr mit dem gemessenen Wert und dem
+// Wert des Szenarios, als Text. null, wo es keinen Messwert gibt oder beide gleich sind.
+export function startInfo(id, annahmen, scenario) {
+  const card = annahmen.cards?.[id];
+  const entry = annahmen.parameters[id];
+  if (!card?.past) return null;
+  const year = laeufe.model.base_year;
+  const place = card.past.years.indexOf(year);
+  if (place < 0) return null;
+  const official = valueAt(entry.values[scenario] ?? entry.values.base, year);
+  const measured = card.past.values[place];
+  if (official === measured) return null;
+  const format = (value) => formatNumber(value, Math.abs(value) < 10 ? 2 : Math.abs(value) < 1000 ? 1 : 0);
+  return { year, measured: format(measured), official: format(official), name: entry.label };
+}
+
 // Was 100 % beim Fonds in einem Jahr heisst: die Ausgaben desselben Jahres (kein fester Betrag). `yearly` ist ein Lauf des
 // Modells; für Jahre vor der Projektion gelten die amtlichen Ist-Werte. Gibt null, wenn das Jahr keine Ausgaben hat.
 // Mit `growth` (die Ursachen des Wachstums der Ausgaben seit dem Basisjahr, Entscheid C-4.6) sagt der Satz auch, woraus

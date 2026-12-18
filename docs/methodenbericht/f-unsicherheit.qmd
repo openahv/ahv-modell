@@ -93,7 +93,8 @@ Ergebnisse der Sätze, in Klammern das Szenario des BFS, von dem sie ausgehen:
 Die Regler der Webseite ändern Zeitpfade ohne Sprung. Der Regler einer **Entwicklung** (Lebenserwartung,
 Geburtenziffer, Ein- und Auswanderung, Löhne, Preise, Rendite) setzt einen Stützpunkt: den Wert $L_k$ am amtlichen
 Horizont oder im Jahr 2130, bei Bedarf auch einen nahen Stützpunkt davor. Die eigene Linie ist der Pfad $S(t)$ plus eine
-Abweichung $D(t)$, die im Basisjahr $y_0$ beim letzten gemessenen Wert $M$ beginnt, $d_0 = M - S(y_0)$, und durch die Abstände $d_k = L_k - S(y_k)$ geht; der erste Abschnitt beginnt sofort und kommt flach an, jeder
+Abweichung $D(t)$, die im Basisjahr $y_0$ beim letzten gemessenen Wert $M$ beginnt (der Schalter «Ab dem Messwert beginnen»
+der Karte; voreingestellt an bei einem Stützpunkt bis zum Horizont, aus bei einem Wert nur für 2130; ohne ihn $d_0 = 0$), $d_0 = M - S(y_0)$, und durch die Abstände $d_k = L_k - S(y_k)$ geht; der erste Abschnitt beginnt sofort und kommt flach an, jeder
 spätere beginnt und endet flach ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](../entscheidungen/Q-2-parameter.md#q-2-12);
 Codestelle `src/ahv_model/developments.py`, Funktion `deviation`):
 
@@ -133,7 +134,9 @@ Wer mehrere Regler verstellt, sieht ein Ergebnis. Die Webseite zeigt zusätzlich
 ([Entscheid L-3.5 (Wirkung je Einstellung und Zusammenwirken)](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-5);
 Codestelle `src/ahv_model/effects.py`, Funktion `lever_effects`, und `src/ahv_model/web_export.py`, Funktion `effects`).
 Ein Hebel ist eine Karte der Webseite; Parameter, die zusammengehören (der Stützpunkt am Horizont, der von 2130 und der
-nahe Stützpunkt; der Betrag und das Startjahr eines Hebels), sind ein Hebel. Das Modell rechnet das Ausgangsszenario
+nahe Stützpunkt; der Betrag und das Startjahr eines Hebels), sind ein Hebel. Der Schalter «Ab dem Messwert beginnen» einer
+Entwicklung ist ein Hebel für sich: Die Karte rechnet mit dem Start beim Pfad des Szenarios, der Schalter allein mit dem Start
+beim Messwert. Das Modell rechnet das Ausgangsszenario
 $R$, jeden Hebel $k$ allein ($S_k$, das Ausgangsszenario mit nur den Einstellungen dieses Hebels) und alle
 Einstellungen zusammen ($S$). Für eine Grösse $y$ im Jahr $t$ gilt:
 

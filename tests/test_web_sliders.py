@@ -268,18 +268,14 @@ def test_the_first_segment_follows_the_variants_of_the_bfs() -> None:
     assert round(float(ease_out(np.array(1 / 30))), 3) == 0.066
 
 
-def test_only_the_support_point_2130_starts_at_the_measured_value_and_meets_the_official_path() -> (
-    None
-):
-    """Every own setting starts at the last measured value; without a support point at the horizon
-    the path is back on the official one there (Q-2.12, points 3 and 6)."""
+def test_only_the_support_point_2130_leaves_the_path_up_to_2055() -> None:
+    """Without a support point at the horizon the official path stays up to it, bit for bit
+    (Q-2.12, point 3); the start at the measured value is a switch of its own (point 6)."""
     base = web_export.calculate("base", {})["cards"][MEN]["values"]
     moved = web_export.calculate("base", {f"{MEN}_after_2055": {"support": 95.0}})["cards"]
     years = web_export.inputs().parameter_set.years.as_array().tolist()
     until = years.index(2055) + 1
-    measured = web_export.inputs().parameter_set[MEN].measured
-    assert moved[MEN]["values"][0] == pytest.approx(measured)
-    assert moved[MEN]["values"][until - 1] == pytest.approx(base[until - 1])
+    assert moved[MEN]["values"][:until] == base[:until]
     assert moved[MEN]["values"][until] > base[until]
 
 
