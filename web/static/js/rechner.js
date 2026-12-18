@@ -248,7 +248,8 @@ function chipText(id) {
   const value = formatParameter(entry, settingNumber(setting));
   const year = supportYear(id);
   if (year) {
-    const text = t("rechner.chip_stuetz", { name: entry.label, jahr: year, wert: value, basis: formatParameter(entry, valueAt(entry.values[state.scenario] ?? entry.values.base, year)) });
+    const basis = formatParameter(entry, valueAt(entry.values[state.scenario] ?? entry.values.base, year));
+    const text = t(value === basis ? "rechner.chip_stuetz_gleich" : "rechner.chip_stuetz", { name: entry.label, jahr: year, wert: value, basis });
     const near = setting && typeof setting === "object" ? setting.near : null;
     return near ? `${text}; ${t("rechner.chip_nah", { jahr: near.year, wert: formatParameter(entry, near.level) })}` : text;
   }
