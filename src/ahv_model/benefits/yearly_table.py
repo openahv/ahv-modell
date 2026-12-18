@@ -45,6 +45,16 @@ YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
         "Davon Erziehungs- und Betreuungsgutschriften in der Neurente der Frauen",
         "Minimalrenten",
     ),
+    "couple_cap_lift_men": (
+        "Anhebung der Altersrenten der Männer durch einen Plafond der Ehepaare über dem geltenden "
+        "Recht (0 beim geltenden Recht)",
+        "Anteil",
+    ),
+    "couple_cap_lift_women": (
+        "Anhebung der Altersrenten der Frauen durch einen Plafond der Ehepaare über dem geltenden "
+        "Recht (0 beim geltenden Recht)",
+        "Anteil",
+    ),
     "mean_pension_switzerland_men": (
         "Durchschnittliche Altersrente in der Schweiz, Männer",
         "Minimalrenten",

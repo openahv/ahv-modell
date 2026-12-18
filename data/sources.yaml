@@ -2419,6 +2419,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
 
+  entscheid_c_3_11:
+    title: "Entscheid C-3.11: Höchstbetrag der Renten eines Ehepaares (Plafonierung)"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
+
   entscheid_c_4_4:
     title: "Entscheid C-4.4: Verzögerung des Rentenindexes"
     publisher: OpenAHV

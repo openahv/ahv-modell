@@ -446,21 +446,209 @@ parameters:
     rationale: Gesetzliche Regel, in allen Fassungen 2015 bis 2026 gleich.
 
   couple_pension_cap_factor:
-    label: Plafonierung der Ehepaarrenten
+    label: Höchstbetrag der Renten eines Ehepaars
     description: >-
-      Die Summe der beiden Altersrenten eines Ehepaares beträgt höchstens 150 Prozent des Höchstbetrags der
-      Altersrente (Art. 35 Abs. 1 AHVG). Liegt die Summe darüber, werden beide Renten gekürzt. Das gilt auch,
-      wenn ein Ehegatte eine Altersrente und der andere eine Rente der Invalidenversicherung bezieht. Im Modell
-      ändert der Wert nur den ausgewiesenen Plafond, nicht die Ausgaben: Die Plafonierung steckt in den
-      Durchschnittsrenten der Statistik.
+      Die beiden Altersrenten eines Ehepaares betragen zusammen höchstens 150 Prozent der Maximalrente (Art. 35 Abs. 1
+      AHVG), 2025 also 3780 Franken im Monat bei zwei vollen Renten. Liegt die Summe darüber, werden beide Renten im
+      gleichen Verhältnis gekürzt (Plafonierung). Das gilt auch, wenn ein Ehegatte eine Rente der
+      Invalidenversicherung bezieht. Ein höherer Wert hebt ab dem Startjahr die gekürzten laufenden und neuen Renten
+      an. Bei 200 Prozent entfällt die Kürzung ganz, weil jede Rente höchstens die Maximalrente ist. Wie viel das
+      kostet, schätzt das Modell aus den Zahlen des Bundesrates (Entscheid C-3.11).
     unit: Vielfaches der Maximalrente
     kind: official
     value: 1.5
     scenarios: {}
-    slider: {min: 1.0, max: 2.0, step: 0.05}
+    slider: {min: 1.5, max: 2.0, step: 0.05}
     sources:
       - {id: ahvg_2026, at: "Art. 35 Abs. 1, S. 29 (150 Prozent des Höchstbetrages der Altersrente)"}
-    rationale: Gesetzliche Regel, in allen Fassungen 2015 bis 2026 gleich.
+      - {id: br_botschaft_ehepaarinitiative_2025, at: "S. 57 f., Abschnitt 4.6, Tabellen 16 bis 18: Kosten und Höchstbetrag eines Plafonds von 160 bis 190 Prozent und der Aufhebung"}
+    rationale: >-
+      Gesetzliche Regel, in allen Fassungen 2015 bis 2026 gleich. Der Regler reicht vom geltenden Recht (150 Prozent)
+      bis zu 200 Prozent, wo keine Rente mehr gekürzt wird; für diesen Bereich nennt der Bundesrat Kosten. Einen
+      tieferen Plafond rechnet das Modell nicht: Wie viele Ehepaare er kürzen würde, ist nicht veröffentlicht
+      (Entscheid C-3.11).
+
+  couple_cap_share_men:
+    label: Anteil der plafonierten Ehepaarrenten an den Altersrenten der Männer
+    description: >-
+      Anteil der Altersrenten der Männer in der Schweiz, die als Rente eines Ehepaares mit zwei Renten plafoniert, also
+      gekürzt sind. Er sagt, wie viele Renten ein höherer Plafond anhebt. Im Basisfall wirkt er nicht (Entscheid
+      C-3.11).
+    unit: Anteil (0,47 = 47 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Im Basisfall ohne Wirkung: Beim geltenden Plafond hebt das Modell keine Rente an. Der Wert legt nur fest, wie
+      sich die Wirkung eines höheren Plafonds auf Männer und Frauen verteilt; ihre Grösse im ersten Jahr ist am
+      Bundesrat geeicht (Entscheid C-3.11).
+    value: 0.4737
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 1.0
+      step: 0.0001
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Herleitung: Er ändert im Basisfall nichts. Auf der Webseite stellen Laien den
+          Höchstbetrag der Renten eines Ehepaars ein; den Wert setzt, wer die Szenariodatei oder den Rechenkern selbst
+          verwendet (Entscheid C-3.11).
+    sources:
+      - {id: bsv_ahv_statistik_2025, at: "S. 8, Rentenhöhe bei verheirateten Ehepaaren mit zwei Renten: 2025 erhielten von 434 000 Ehepaaren in der Schweiz, bei denen beide eine Altersrente beziehen, 384 000 (88 %) eine plafonierte Rente"}
+      - {id: bfs_ahv_t16_rentenart_wohnort_nationalitaet, at: "Blatt «2025», Zeile «Altersrente, Männer», Spalte «In der Schweiz, Total» (810 729)"}
+      - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
+    rationale: >-
+      Hergeleitet mit scripts/plafonierung.py: 384 000 plafonierte Ehepaare durch 810 729 Altersrenten der Männer in
+      der Schweiz im Dezember 2025 ergibt 0,4737. Jedes Ehepaar hat eine Rente eines Mannes und eine einer Frau; die
+      Ehen gleichen Geschlechts (seit Juli 2022) sind darin nicht getrennt ausgewiesen.
+
+  couple_cap_share_women:
+    label: Anteil der plafonierten Ehepaarrenten an den Altersrenten der Frauen
+    description: >-
+      Anteil der Altersrenten der Frauen in der Schweiz, die als Rente eines Ehepaares mit zwei Renten plafoniert, also
+      gekürzt sind (Entscheid C-3.11).
+    unit: Anteil (0,38 = 38 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Im Basisfall ohne Wirkung: Beim geltenden Plafond hebt das Modell keine Rente an. Der Wert legt nur fest, wie
+      sich die Wirkung eines höheren Plafonds auf Männer und Frauen verteilt; ihre Grösse im ersten Jahr ist am
+      Bundesrat geeicht (Entscheid C-3.11).
+    value: 0.3812
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 1.0
+      step: 0.0001
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Herleitung: Er ändert im Basisfall nichts. Auf der Webseite stellen Laien den
+          Höchstbetrag der Renten eines Ehepaars ein (Entscheid C-3.11).
+    sources:
+      - {id: bsv_ahv_statistik_2025, at: "S. 8, Rentenhöhe bei verheirateten Ehepaaren mit zwei Renten: 384 000 plafonierte Ehepaare 2025"}
+      - {id: bfs_ahv_t16_rentenart_wohnort_nationalitaet, at: "Blatt «2025», Zeile «Altersrente, Frauen», Spalte «In der Schweiz, Total» (1 007 429)"}
+      - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
+    rationale: >-
+      Hergeleitet mit scripts/plafonierung.py: 384 000 plafonierte Ehepaare durch 1 007 429 Altersrenten der Frauen in
+      der Schweiz im Dezember 2025 ergibt 0,3812. Der Anteil ist kleiner als bei den Männern, weil Frauen länger leben
+      und öfter verwitwet sind.
+
+  couple_cap_share_trend_men:
+    label: Trend des Anteils der Ehepaarrenten an den Altersrenten der Männer
+    description: >-
+      Veränderung pro Jahr des Anteils der plafonierten Ehepaarrenten an den Altersrenten der Männer bis zum letzten
+      Jahr der Trends aus der AHV-Statistik; danach bleibt der Anteil (Entscheid C-3.11).
+    unit: Anteil pro Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Im Basisfall ohne Wirkung: Beim geltenden Plafond hebt das Modell keine Rente an. Ohne Trend wären die Kosten
+      eines höheren Plafonds ab 2030 höher (Entscheid C-3.11, Empfindlichkeit).
+    value: -0.0040
+    scenarios: {}
+    slider:
+      min: -0.01
+      max: 0.01
+      step: 0.0001
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Herleitung: Er ändert im Basisfall nichts (Entscheid C-3.11).
+    sources:
+      - {id: bfs_ahv_t08_3_rentenhoehe_ehepaare, at: "Blätter «2015» bis «2025», Zeile «Total», Spalte «Mann: AV, Frau: AV» (Ehepaare, beide mit Altersrente, in der Schweiz)"}
+      - {id: bfs_ahv_t16_rentenart_wohnort_nationalitaet, at: "Blätter «2015» bis «2025», Zeile «Altersrente, Männer», Spalte «In der Schweiz, Total»"}
+      - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
+      - {id: entscheid_c_3_6, at: "Entscheid C-3.6"}
+    rationale: >-
+      Hergeleitet mit scripts/plafonierung.py: Steigung der Ausgleichsgeraden durch den Anteil der Ehepaare mit zwei
+      Altersrenten an den Altersrenten der Männer 2015 bis 2025, mal den Anteil der plafonierten Ehepaare 2025.
+
+  couple_cap_share_trend_women:
+    label: Trend des Anteils der Ehepaarrenten an den Altersrenten der Frauen
+    description: >-
+      Veränderung pro Jahr des Anteils der plafonierten Ehepaarrenten an den Altersrenten der Frauen bis zum letzten
+      Jahr der Trends aus der AHV-Statistik; danach bleibt der Anteil (Entscheid C-3.11).
+    unit: Anteil pro Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Im Basisfall ohne Wirkung: Beim geltenden Plafond hebt das Modell keine Rente an (Entscheid C-3.11).
+    value: -0.0007
+    scenarios: {}
+    slider:
+      min: -0.01
+      max: 0.01
+      step: 0.0001
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Herleitung: Er ändert im Basisfall nichts (Entscheid C-3.11).
+    sources:
+      - {id: bfs_ahv_t08_3_rentenhoehe_ehepaare, at: "Blätter «2015» bis «2025», Zeile «Total», Spalte «Mann: AV, Frau: AV» (Ehepaare, beide mit Altersrente, in der Schweiz)"}
+      - {id: bfs_ahv_t16_rentenart_wohnort_nationalitaet, at: "Blätter «2015» bis «2025», Zeile «Altersrente, Frauen», Spalte «In der Schweiz, Total»"}
+      - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
+      - {id: entscheid_c_3_6, at: "Entscheid C-3.6"}
+    rationale: >-
+      Hergeleitet mit scripts/plafonierung.py: Steigung der Ausgleichsgeraden durch den Anteil der Ehepaare mit zwei
+      Altersrenten an den Altersrenten der Frauen 2015 bis 2025, mal den Anteil der plafonierten Ehepaare 2025.
+
+  couple_cap_mean_cut:
+    label: Mittlere Kürzung einer plafonierten Rente
+    description: >-
+      Um wie viel eine plafonierte Rente eines Ehepaares im Mittel gekürzt ist, im Verhältnis zur mittleren
+      Altersrente. Der Wert ist so gewählt, dass die Aufhebung der Plafonierung im Jahr 2030 im Verhältnis zu den
+      Ausgaben so viel kostet, wie der Bundesrat schätzt (Entscheid C-3.11).
+    unit: Anteil der mittleren Altersrente
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Im Basisfall ohne Wirkung: Beim geltenden Plafond hebt das Modell keine Rente an. Am Bundesrat geeicht; die
+      unabhängige Angabe des BSV (rund 300 Franken je plafonierte Rente 2023) dient als Gegenprobe (Entscheid C-3.11).
+    value: 0.16
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.5
+      step: 0.0001
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Eichung: Er ändert im Basisfall nichts (Entscheid C-3.11).
+    sources:
+      - {id: br_botschaft_ehepaarinitiative_2025, at: "S. 64 f., Anhang, Finanzhaushalt der AHV mit und ohne Aufhebung der Plafonierung ab 2030: Ausgaben 2030 62 978 Mio. Franken, Mehrausgaben der Aufhebung 3843 Mio. Franken (Preise 2023)"}
+      - {id: bsv_sgkn_zivilstand_2025, at: "S. 2, Abschnitt 2.1: Die plafonierten Renten wären 2023 ohne Plafonierung im Durchschnitt monatlich rund 300 Franken höher"}
+      - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
+    rationale: >-
+      Hergeleitet mit scripts/plafonierung.py.
+
+  couple_cap_form:
+    label: Form der Kosten eines höheren Plafonds
+    description: >-
+      Exponent k der Formel h = 1 − (1 − x)^k für den Teil der Kürzung, den ein Plafond zwischen 150 und 200 Prozent
+      aufhebt (x = 0 bei 150, 1 bei 200 Prozent). Mit k = 2 liegen die ungekürzten Summen der beiden Renten der
+      plafonierten Ehepaare gleichmässig zwischen 150 und 200 Prozent der Maximalrente (Entscheid C-3.11).
+    unit: ohne Einheit
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Im Basisfall ohne Wirkung. An den Kosten des Bundesrates für 160 bis 190 Prozent angepasst; die Abweichungen
+      stehen in Entscheid C-3.11.
+    value: 2.0
+    scenarios: {}
+    slider:
+      min: 1.0
+      max: 4.0
+      step: 0.01
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Herleitung: Er ändert im Basisfall nichts (Entscheid C-3.11).
+    sources:
+      - {id: br_botschaft_ehepaarinitiative_2025, at: "S. 57, Abschnitt 4.6, Tabellen 16 und 17: Mehrausgaben 2030 und 2035 bei 160, 170, 180, 190 Prozent und bei Aufhebung"}
+      - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
+    rationale: >-
+      Hergeleitet mit scripts/plafonierung.py.
 
   pension_index_wage_weight:
     label: Gewicht der Löhne im Mischindex
