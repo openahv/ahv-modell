@@ -90,7 +90,7 @@ mit Exit-Code 0; seine Ausgabe nennt:
 | Szenariodateien und Sensitivität | Reglerbereiche, Art, Quellen und Entscheide der 41 Dateien unter `parameters/scenarios/` und der Bandbreiten in `parameters/sensitivity.yaml` | alle in Ordnung |
 | Läufe | Jeder Parametersatz läuft einmal durch den Rechenkern (Basis, Tief, Hoch, Szenariodateien, Bandbreiten) | 58 Parametersätze gerechnet |
 | Toleranzen | Prüfschwellen in [`validation/tolerances.yaml`](../validation/tolerances.yaml) mit Entscheid | 10 Toleranzen |
-| Referenzwerte | Dateien unter `validation/reference/` | 12 Dateien, 3’841 Werte |
+| Referenzwerte | Dateien unter `validation/reference/` | 13 Dateien, 4’455 Werte |
 
 Zwei Arten von Hinweisen sind kein Fehler: Originaldateien, deren Nutzungsbedingungen die Weitergabe nicht erlauben
 (unter anderem die Finanzperspektiven des BSV), liegen nicht im Repo; `uv run ahv update-data --only <Quelle> --apply`
