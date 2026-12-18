@@ -12,6 +12,7 @@ export class Rechenkern {
     this.count = 0;
     this.file = null; // { id, resolve } der Szenariodatei, die das Modell gerade schreibt
     this.pace = null; // { id, resolve } der Umrechnung eines Tempos in einen Stützpunkt
+    this.fan = null; // { id, resolve } eines Schritts des Fächers
     this.tasks = new Map(); // id -> resolve der Schritte der Wirkung je Einstellung
   }
 
@@ -27,7 +28,10 @@ export class Rechenkern {
         else if (message.type === "bereit") resolve();
         else if (message.type === "fehler") reject(new Error(message.message));
         else if (message.type === "ergebnis") this.finish(message);
-        else if (message.type === "wirkung") {
+        else if (message.type === "faecher" && this.fan?.id === message.id) {
+          this.fan.resolve(message.answer);
+          this.fan = null;
+        } else if (message.type === "wirkung") {
           this.tasks.get(message.id)?.(message.answer);
           this.tasks.delete(message.id);
         } else if (message.type === "tempo" && this.pace?.id === message.id) {
@@ -75,6 +79,16 @@ export class Rechenkern {
       this.count += 1;
       this.pace = { id: this.count, resolve };
       this.worker.postMessage({ type: "tempo", id: this.count, request: { based_on: basedOn, card, per_year: perYear } });
+    });
+  }
+
+  // Ein Schritt des Fächers einer eigenen Einstellung (web_stochastic): "start" mit Einstellung, Modell und
+  // Zahl der Läufe, "schritt" mit der Zahl der nächsten Läufe, "ergebnis" für die Zusammenfassung.
+  faecher(step, request = {}) {
+    return new Promise((resolve) => {
+      this.count += 1;
+      this.fan = { id: this.count, resolve };
+      this.worker.postMessage({ type: "faecher", id: this.count, step, request });
     });
   }
 

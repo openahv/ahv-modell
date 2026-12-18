@@ -42,6 +42,7 @@ oder die ein Gesetz oder ein Entscheid nennt:
 |---|---|
 | `[[q fund_ratio base 2040]]` | Grösse, Lauf, Jahr; wird ein Knopf mit «Woher?» |
 | `[[m fund_negative_first base]]` | ein Jahr, das der Export aus der Jahrestabelle abliest |
+| `[[w leer 50 base]]`, `[[w unter 50 2040 base]]`, `[[w nie base]]` | Zahl der Monte-Carlo-Simulation (Entscheid L-4.6): Jahr «Fonds leer» beim Perzentil 10, 50 oder 90; Wahrscheinlichkeit eines Fonds unter 0 oder 50 Prozent in einem Jahr; Anteil der Läufe ohne leeren Fonds |
 | `[[p iv_debt_to_ahv base 2025 0]]` | Wert eines Parameters (Szenario, Jahr, Nachkommastellen) |
 | `[[h inflation]]`, `[[h inflation 1]]` | amtlicher Horizont eines Parameters, wahlweise plus Jahre |
 | `[[j base_year]]` | Jahr des Modells (`base_year`, `last_year`, `first_projection_year`, `first_observed_year`, `last_year_of_bsv_comparison`) |

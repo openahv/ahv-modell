@@ -461,6 +461,17 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [L-3.4](L-3-sensitivitaet-und-unsicherheit.md#l-3-4) | Unklarheiten und Streitpunkte | Wo stehen alle Annahmen, offenen Punkte, Streitpunkte und Grenzen des Modells an einer Stelle? | KI (Claude) |
 | [L-3.5](L-3-sensitivitaet-und-unsicherheit.md#l-3-5) | Wirkung je Einstellung und Zusammenwirken | Wie zeigt die Webseite, was jede Einstellung für sich bewirkt, wenn jemand mehrere Regler verstellt? | KI (Claude) |
 
+### L-4 [Stochastische Projektion](L-4-stochastische-projektion.md)
+
+| Kürzel | Titel | Frage | Festgelegt von |
+|---|---|---|---|
+| [L-4.1](L-4-stochastische-projektion.md#l-4-1) | Wahrscheinlichkeiten unter den Annahmen des Modells | Wie kann OpenAHV sagen, wie wahrscheinlich ein Ergebnis ist, obwohl das BFS und das BSV nur Szenarien ohne Wahrscheinlichkeiten veröffentlichen? | KI (Claude) |
+| [L-4.2](L-4-stochastische-projektion.md#l-4-2) | Zufallsgrössen und Prozesse | Welche Annahmen schwanken in der Simulation, und nach welchem Gesetz? | KI (Claude) |
+| [L-4.3](L-4-stochastische-projektion.md#l-4-3) | Schätzung aus den Messreihen | Wie gross, wie beharrlich und wie verbunden sind die Schwankungen, und aus welchen Jahren wird das geschätzt? | KI (Claude) |
+| [L-4.4](L-4-stochastische-projektion.md#l-4-4) | Zahl der Läufe, Startwert und gespeichertes Ergebnis | Wie viele Läufe rechnet die Simulation, wie bleibt sie nachrechenbar, und was wird gespeichert? | KI (Claude) |
+| [L-4.5](L-4-stochastische-projektion.md#l-4-5) | Prüfung des Fächers | Woran wird geprüft, ob der Fächer zu eng oder zu weit ist? | KI (Claude) |
+| [L-4.6](L-4-stochastische-projektion.md#l-4-6) | Darstellung auf der Webseite | Wie zeigt die Webseite den Fächer und die Wahrscheinlichkeiten? | KI (Claude) |
+
 <a id="v-pruefung-an-der-vergangenheit"></a>
 
 ## V Prüfung an der Vergangenheit

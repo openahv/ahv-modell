@@ -13,6 +13,17 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Monte-Carlo-Simulation mit Fächer und Wahrscheinlichkeiten (Auftrag 109, Entscheide L-4.1 bis L-4.6).** Neun Grössen
+  schwanken um den Pfad eines Szenarios: Geburtenziffer, Lebenserwartung, Ein- und Auswanderungen, Reallohn, Teuerung und
+  Rendite als AR(1) bzw. Zufallsweg mit eigenem Mittelwert je Lauf, geschätzt aus gemessenen Reihen, dazu ein Rest für die
+  früheren Fehler des Modells bei den Ausgaben. 1000 Läufe je amtlichem Szenario mit festem Startwert, gespeichert mit
+  Prüfsumme in `validation/prognosen/stochastik.json`; geprüft gegen das Band früherer Prognosen (V-5.1) und an der
+  Vergangenheit. Webseite: Schalter «Unsicherheit (Monte-Carlo)» im Rechner und auf «Szenarien», Kennzahlen «Fonds
+  leer» und Wahrscheinlichkeiten, je «unter den Annahmen des Modells», und ein Fächer für die eigene Einstellung im
+  Browser. Neu: `ahv_model.stochastic`, `ahv_model.web_stochastic`, `scripts/stochastik.py`,
+  `scripts/reference_stochastik.py`, Kapitel «Unsicherheit», Abschnitt «Stochastische Projektion». Der Basisfall und
+  alle bestehenden Läufe rechnen bitgleich.
+
 - **Höchstbetrag der Renten eines Ehepaars (Auftrag 108, Entscheid C-3.11).** Der Plafond der beiden Renten eines Ehepaares
   (Art. 35 AHVG, 150 Prozent der Maximalrente) wirkt jetzt als Reformhebel auf die Ausgaben: Regler von 150 bis 200 Prozent, Gesetz
   mit Startjahr und Übergang, Karte «Höchstbetrag der Renten eines Ehepaars» in der Gruppe «Gesetz». Das Modell kennt keine Ehepaare;

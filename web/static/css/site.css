@@ -272,6 +272,9 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .g-spanne { fill: var(--d-spanne); }
 .g-bandbreite { stroke: none; opacity: 0.18; }
 .g-bandbreite.b-referenz { fill: var(--d-referenz); } .g-bandbreite.b-eigen { fill: var(--d-eigen); }
+/* Fächer der Monte-Carlo-Simulation (faecher.js): 90 %, 80 % und 50 % übereinander, innen am dunkelsten */
+.g-faecher { stroke: none; opacity: 0.14; }
+.g-faecher.b-referenz { fill: var(--d-referenz); } .g-faecher.b-eigen { fill: var(--d-eigen); }
 .g-spanne-rand { fill: none; stroke: var(--d-spanne-rand); stroke-width: 1.25; }
 .g-linie { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .g-marke { fill: none; stroke: var(--tinte-2); stroke-width: 1.25; stroke-dasharray: 5 4; }
@@ -311,6 +314,7 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .legende li { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; }
 .legende svg { flex: none; }
 .legende-band { width: 26px; height: 12px; flex: none; background: var(--d-referenz); opacity: 0.25; }
+.legende-faecher { width: 26px; height: 12px; flex: none; background: linear-gradient(var(--d-referenz) 0 0) center / 100% 40% no-repeat, linear-gradient(var(--d-referenz) 0 0) center / 100% 70% no-repeat, var(--d-referenz); opacity: 0.3; }
 .legende-spanne { width: 26px; height: 12px; flex: none; background: var(--d-spanne); border-block: 1.25px solid var(--d-spanne-rand); }
 .legende-herkunft { margin-top: 0.35rem; font-size: 0.9rem; color: var(--tinte-2); }
 .legende-herkunft .legende-titel { font-weight: 600; color: var(--tinte); }

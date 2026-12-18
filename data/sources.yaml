@@ -2118,6 +2118,121 @@ sources:
     notes: "Nur Vergleichswert, kein Parameter. Gelesen am 06.12.2026: Sterbeintensität ab 108 Jahren konstant, 0,69 pro Jahr in Italien (95 %: 0,62–0,77) und 0,71 in Frankreich (0,66–0,76); Wahrscheinlichkeit, ein weiteres Jahr zu überleben, 0,49 für alle Daten zusammen (0,47–0,50), also jährliche Sterbewahrscheinlichkeit 0,51. Eine Obergrenze der Lebensdauer unter 130 Jahren ist laut den Autoren nicht plausibel. Die Seite des Verlags weist automatische Abrufe ab; gelesen bei Europe PMC. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
 
   # ==============================================================================================
+  # Stochastische Projektionen: Verfahren und Literatur (nur im Text, kein Parameter; Entscheide L-4.1
+  # bis L-4.5). Gelesen am 18.12.2026. Das Modell übernimmt weder Text noch Abbildungen, es nennt nur das
+  # Verfahren mit Fundstelle.
+  # ==============================================================================================
+  ssa_trustees_2025_stochastisch:
+    title: "2025 Annual Report of the Board of Trustees of the Federal Old-Age and Survivors Insurance and Federal Disability Insurance Trust Funds, Anhang VI.E «Stochastic Projections and Uncertainty»"
+    publisher: "Social Security Administration, Board of Trustees (USA)"
+    kind: publication
+    url: https://www.ssa.gov/OACT/TR/2025/VI_E_stoch.html
+    table: "Abschnitt 1 «Background», Abschnitt 2 «Stochastic Methodology», Abschnitt 3 «Stochastic Results»"
+    retrieved: 2026-12-18
+    license: "Werk der US-Bundesverwaltung, nach 17 U.S.C. § 105 ohne Urheberrecht in den USA."
+    notes: "Nur Verfahren, kein Parameter. Gelesen am 18.12.2026: 5000 Läufe; zufällig sind u. a. Geburtenziffer, Veränderung der Sterblichkeit, Einwanderung, Auswanderung, Teuerung, Reallohn, Arbeitslosigkeit und reale Rendite der Fonds; jede Gleichung verbindet das Jahr mit dem Vorjahr und fügt Zufall nach der gemessenen Schwankung hinzu; ohne Zufall ergibt sie das mittlere Szenario; seit dem Bericht 2021 ein eigener Mittelwert je Lauf; Erwerbsquoten bleiben fest; die wahre Unsicherheit könne grösser sein. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
+
+  cbo_2001_unsicherheit:
+    title: "Uncertainty in Social Security's Long-Term Finances: A Stochastic Analysis (Dezember 2001)"
+    publisher: "Congressional Budget Office (CBO, USA)"
+    kind: publication
+    url: https://webarchive.library.unt.edu/eot2008/20090113201730/https://www.cbo.gov/ftpdocs/32xx/doc3235/SocSecUncertainty.pdf
+    table: "Zusammenfassung und Kapitel zur Methode"
+    retrieved: 2026-12-18
+    license: "Werk der US-Bundesverwaltung, nach 17 U.S.C. § 105 ohne Urheberrecht in den USA."
+    notes: "Nur Verfahren, kein Parameter: erste stochastische Analyse der Finanzen der Social Security durch das CBO. Archivierte Fassung der Webseite des CBO. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
+
+  cbo_2015_social_security:
+    title: "CBO's 2015 Long-Term Projections for Social Security: Additional Information (Dezember 2015)"
+    publisher: "Congressional Budget Office (CBO, USA)"
+    kind: publication
+    url: https://www.cbo.gov/sites/default/files/114th-congress-2015-2016/reports/51047-SSUpdate.pdf
+    table: "Abschnitt zur Unsicherheit der Projektionen (Simulationen)"
+    retrieved: 2026-12-18
+    license: "Werk der US-Bundesverwaltung, nach 17 U.S.C. § 105 ohne Urheberrecht in den USA."
+    notes: "Nur Verfahren, kein Parameter: Verteilung der Ergebnisse aus 500 Simulationen des langfristigen Modells des CBO. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
+
+  lee_carter_1992:
+    title: "Lee, Carter (1992): Modeling and Forecasting U.S. Mortality. Journal of the American Statistical Association 87 (419), S. 659–671"
+    publisher: "American Statistical Association (Taylor & Francis)"
+    kind: publication
+    url: https://doi.org/10.1080/01621459.1992.10475265
+    table: "Abschnitte zur Fortschreibung des Zeitindex k(t) als Zufallsweg mit Drift und zu den Prognoseintervallen"
+    retrieved: 2026-12-18
+    license: "Urheberrecht beim Verlag; das Modell übernimmt weder Text noch Abbildungen und nennt nur das Verfahren."
+    notes: "Nur Verfahren, kein Parameter. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
+
+  lee_tuljapurkar_1994:
+    title: "Lee, Tuljapurkar (1994): Stochastic Population Forecasts for the United States: Beyond High, Medium, and Low. Journal of the American Statistical Association 89 (428), S. 1175–1189"
+    publisher: "American Statistical Association (Taylor & Francis)"
+    kind: publication
+    url: https://doi.org/10.1080/01621459.1994.10476857
+    table: "Einleitung (Kritik der Szenarien hoch, mittel, tief) und Modelle für Geburten und Sterblichkeit"
+    retrieved: 2026-12-18
+    license: "Urheberrecht beim Verlag; das Modell übernimmt weder Text noch Abbildungen und nennt nur das Verfahren."
+    notes: "Nur Verfahren, kein Parameter. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
+
+  lee_tuljapurkar_1998:
+    title: "Lee, Tuljapurkar (1998): Uncertain Demographic Futures and Social Security Finances. American Economic Review 88 (2), S. 237–241"
+    publisher: "American Economic Association"
+    kind: publication
+    url: https://www.jstor.org/stable/116926
+    table: "ganzer Beitrag (Wahrscheinlichkeiten für den Fonds der Social Security)"
+    retrieved: 2026-12-18
+    license: "Urheberrecht beim Verlag; das Modell übernimmt weder Text noch Abbildungen und nennt nur das Verfahren."
+    notes: "Nur Verfahren, kein Parameter. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
+
+  booth_tickle_2008:
+    title: "Booth, Tickle (2008): Mortality Modelling and Forecasting: a Review of Methods. Annals of Actuarial Science 3 (1–2), S. 3–43"
+    publisher: "Institute and Faculty of Actuaries (Cambridge University Press)"
+    kind: publication
+    url: https://doi.org/10.1017/S1748499500000440
+    table: "Abschnitt zum Lee-Carter-Modell und seinen Varianten"
+    retrieved: 2026-12-18
+    license: "Urheberrecht beim Verlag; das Modell übernimmt weder Text noch Abbildungen und nennt nur das Verfahren."
+    notes: "Nur Verfahren, kein Parameter. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
+
+  alkema_2011_geburtenziffer:
+    title: "Alkema, Raftery, Gerland, Clark, Pelletier, Buettner, Heilig (2011): Probabilistic Projections of the Total Fertility Rate for All Countries. Demography 48 (3), S. 815–839"
+    publisher: "Population Association of America (Duke University Press)"
+    kind: publication
+    url: https://doi.org/10.1007/s13524-011-0040-5
+    table: "Abschnitt zur Phase III (AR(1) um ein langfristiges Niveau nach dem Rückgang)"
+    retrieved: 2026-12-18
+    license: "Urheberrecht beim Verlag; das Modell übernimmt weder Text noch Abbildungen und nennt nur das Verfahren."
+    notes: "Nur Verfahren, kein Parameter. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
+
+  raftery_2012_bevoelkerung:
+    title: "Raftery, Li, Ševčíková, Gerland, Heilig (2012): Bayesian probabilistic population projections for all countries. Proceedings of the National Academy of Sciences 109 (35), S. 13915–13921"
+    publisher: "National Academy of Sciences (PNAS)"
+    kind: publication
+    url: https://doi.org/10.1073/pnas.1211452109
+    table: "Zusammenfassung (probabilistische Projektionen der UNO)"
+    retrieved: 2026-12-18
+    license: "Urheberrecht beim Verlag; das Modell übernimmt weder Text noch Abbildungen und nennt nur das Verfahren."
+    notes: "Nur Verfahren, kein Parameter. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
+
+  azose_2016_wanderung:
+    title: "Azose, Ševčíková, Raftery (2016): Probabilistic population projections with migration uncertainty. Proceedings of the National Academy of Sciences 113 (23), S. 6460–6465"
+    publisher: "National Academy of Sciences (PNAS)"
+    kind: publication
+    url: https://doi.org/10.1073/pnas.1606119113
+    table: "Abschnitt «Methods» (AR(1) der Wanderungsraten)"
+    retrieved: 2026-12-18
+    license: "Urheberrecht beim Verlag; das Modell übernimmt weder Text noch Abbildungen und nennt nur das Verfahren."
+    notes: "Nur Verfahren, kein Parameter. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
+
+  alho_spencer_2005:
+    title: "Alho, Spencer (2005): Statistical Demography and Forecasting. Springer, New York"
+    publisher: "Springer"
+    kind: publication
+    url: https://doi.org/10.1007/0-387-28392-7
+    table: "Kapitel zu Prognosefehlern und stochastischen Bevölkerungsprognosen"
+    retrieved: 2026-12-18
+    license: "Urheberrecht beim Verlag; das Modell übernimmt weder Text noch Abbildungen und nennt nur das Verfahren."
+    notes: "Nur Verfahren, kein Parameter: Grundlage der europäischen stochastischen Bevölkerungsprognosen (Fehler früherer Prognosen als Mass der Unsicherheit). Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
+
+  # ==============================================================================================
   # Fachpraxis der Modellprüfung: Aufsicht, Standards und Berichte anderer Stellen (nur im Text, kein
   # Parameter; Entscheide Q-1.8, D-4.3, D-4.4, D-4.6 und V-1.1 bis V-1.4). Alle gelesen am 13.12.2026.
   # ==============================================================================================

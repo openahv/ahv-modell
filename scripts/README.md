@@ -33,6 +33,7 @@ statt falsche Zahlen zu schreiben.
 | `reference_bfs_lik.py` | `lik_jahresmittel_2014_2025.csv` | Indexierungstabellen des Landesindexes der Konsumentenpreise, Blatt «Index_y» (`bfs_lik_indexierungstabellen`) |
 | `reference_bsv_2024.py` | `bsv_finanzperspektiven_2024.csv` | PDF der Finanzperspektiven vom 22.5.2024 und 16.9.2024 (`bsv_fp_2024_vernehmlassung`, `bsv_fp_2024_korrektur`, nur lokal) |
 | `reference_bsv_minimalrente.py` | `ahv_minimalrente_2001_2026.csv` | Excel-Datei «AHV 5.1: Entwicklung der Renten» des BSV, Blatt AHV_AVS_5.1, Zeile 4 (`bsv_svs_2026_ahv_renten_entwicklung`, nur lokal) |
+| `reference_stochastik.py` | `stochastik_messreihen.csv` | Messreihen der stochastischen Projektion (Entscheid L-4.3): Geburtenziffer, Lebenserwartung (Periodensterbetafeln 2023), Wanderung, Lohn und Teuerung (T 39), Finanzen der AHV (`bfs_geburten_geburtenziffer`, `bfs_periodensterbetafeln_2023`, `bfs_wanderung_staatsangehoerigkeit`, `bfs_lohnindex_t39`, `bfs_ahv_finanzen`) |
 
 PX-Dateien (PC-Axis, Format der BFS-Würfel) liest `src/ahv_model/px.py`. Die kleinen Hilfen für Excel-Dateien (Datei
 öffnen, Blatt suchen, Zelle als Zahl lesen, Text vergleichbar machen) stehen in `src/ahv_model/excel.py`; was nur zu

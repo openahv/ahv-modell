@@ -25,6 +25,7 @@ import {
 } from "./abbildungen.js";
 import { formatQuantity } from "./format.js";
 import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
+import { fanFacts, fanNote, fanToggle, hasFan, withFan } from "./faecher.js";
 import { figure, toggle } from "./grafik.js";
 import {
   artBadge,
@@ -177,9 +178,11 @@ function buildRunFigure(host) {
   const range = rangeControl(() => contentChoices(run(), run().label));
   const bsv = overlayToggle("bsv", t("grafik.bsv_zeigen"));
   const band = bandToggle(() => nodes.refreshFigure());
+  const fan = fanToggle(() => nodes.refreshFigure());
   nodes.refreshFigure = () => {
     bsv.show(hasBsv(state.column));
     band.show(hasBand(state.column));
+    fan.show(hasFan(state.column));
     range.update();
     frame.refresh();
   };
@@ -187,7 +190,7 @@ function buildRunFigure(host) {
     id: "parametersatz",
     title: () => `${t(`groesse.${state.column}`)}: ${run().label}`,
     subtitle: () => t("abb.parametersatz.untertitel", words()),
-    controls: [bsv.node, band.node],
+    controls: [bsv.node, band.node, fan.node],
     range: range.node,
     build: () => {
       const { von, bis } = currentRange();
@@ -197,7 +200,7 @@ function buildRunFigure(host) {
         unit: laeufe.quantities[state.column].unit,
         series: [
           von < first ? observedSeries(state.column) : null,
-          withBand(modelLine(run().based_on, { id: "base", values: laeufe.runs[run().based_on].yearly[state.column], first, cls: "referenz" }), state.column, laeufe.runs[run().based_on].yearly),
+          withFan(withBand(modelLine(run().based_on, { id: "base", values: laeufe.runs[run().based_on].yearly[state.column], first, cls: "referenz" }), state.column, laeufe.runs[run().based_on].yearly), state.column, run().based_on),
           withBand({ id: "run", label: t("linie.parametersatz"), short: t("szenario.gewaehlt"), tip: t("szenario.gewaehlt"), values: run().yearly[state.column], first, cls: "eigen" }, state.column, run().yearly, "eigen"),
           ...bsvLines(state.column),
         ].filter(Boolean),
@@ -213,8 +216,8 @@ function buildRunFigure(host) {
         { label: t(`linie.${run().based_on}`), column: state.column, runId: run().based_on },
         { label: t("linie.parametersatz"), column: state.column, runId: state.run, run: run() },
         bsvFigure(state.column),
-      ]),
-    notes: () => [...pastNotes([state.column]), ...bsvNotes([state.column], run().based_on), currentRange().bis > first ? bandNote(state.column) : "", fixedNotes(currentRange().bis), sourceLine()].filter(Boolean),
+      ]).concat(fanFacts(run().based_on)),
+    notes: () => [...pastNotes([state.column]), ...bsvNotes([state.column], run().based_on), currentRange().bis > first ? bandNote(state.column) : "", currentRange().bis > first ? fanNote(state.column) : "", fixedNotes(currentRange().bis), sourceLine()].filter(Boolean),
     woher: () => openWoherAt(state.column, state.run, run()),
   });
   onRange(nodes.refreshFigure);

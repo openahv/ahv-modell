@@ -28,6 +28,7 @@ import {
 import { hasValue, readSettings, settingNumber, startFlag, writeSettings } from "./einstellung.js";
 import { formatNumber, formatQuantity } from "./format.js";
 import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
+import { fanFacts, fanNote, fanToggle, hasFan, ownFanControl, withFan, withOwnFan } from "./faecher.js";
 import { figure, toggle } from "./grafik.js";
 import { createCards } from "./karten.js";
 import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, parameterSummary, root, stand, start, startInfo, t, texts, valueAt } from "./kern.js";
@@ -68,6 +69,9 @@ function readAddress() {
   state.values = read.values;
   state.linkVersion = read.version;
 }
+
+// Die Einstellung, für die ein Fächer der Monte-Carlo-Simulation gilt (faecher.js): Ausgangsszenario und Reglerwerte.
+const currentSetting = () => ({ based_on: state.scenario, values: { ...state.values } });
 
 function writeAddress() {
   const hash = writeSettings(state.scenario, state.values, stand.version, rangeQuery);
@@ -632,6 +636,8 @@ function buildFigure(host) {
     bsv.show(hasBsv(state.column));
     back.show(past() && backSeries(state.column) !== null);
     band.show(hasBand(state.column));
+    fan.show(hasFan(state.column));
+    ownFan.show(Boolean(state.result) && hasFan(state.column));
     range.update();
   };
   const refreshFigure = () => {
@@ -645,6 +651,10 @@ function buildFigure(host) {
   const bsv = overlayToggle("bsv", t("grafik.bsv_zeigen"));
   const back = overlayToggle("rueck", t("grafik.rueckrechnung_zeigen"));
   const band = bandToggle(() => refreshFigure());
+  const fan = fanToggle(() => refreshFigure());
+  // Fächer der eigenen Einstellung: rechnet das Modell im Browser auf Knopfdruck (Entscheid L-4.6).
+  const settingKey = () => JSON.stringify(currentSetting());
+  const ownFan = ownFanControl(() => kern, currentSetting, settingKey, () => refreshFigure());
   const showsBack = () => past() && flag("rueck") && backSeries(state.column) !== null;
   nodes.refreshFigure = refreshFigure;
   nodes.refreshChart = () => frame?.refresh();
@@ -653,7 +663,7 @@ function buildFigure(host) {
     id: "eigen",
     title: () => t(`groesse.${state.column}`),
     subtitle: () => t(state.result ? "abb.eigen.untertitel" : "abb.eigen.untertitel_ohne", words()),
-    controls: [columnSelect(refresh), bsv.node, back.node, band.node],
+    controls: [columnSelect(refresh), bsv.node, back.node, band.node, fan.node, ownFan.node],
     range: range.node,
     build: () => {
       const { von, bis } = currentRange();
@@ -666,8 +676,8 @@ function buildFigure(host) {
         yTitle: axisTitle(state.column),
         series: [
           past() ? observedSeries(state.column) : null,
-          withBand(modelLine(state.scenario, { id: state.scenario, values: laeufe.runs[state.scenario].yearly[state.column], first, cls: state.result ? "referenz blass" : "referenz", bars: isGap(state.column) }), state.column, laeufe.runs[state.scenario].yearly),
-          state.result ? withBand({ id: "eigen", label: t("linie.eigen"), short: t("lauf.eigen"), tip: t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen", diffTo: state.scenario }, state.column, state.result.yearly, "eigen") : null,
+          withFan(withBand(modelLine(state.scenario, { id: state.scenario, values: laeufe.runs[state.scenario].yearly[state.column], first, cls: state.result ? "referenz blass" : "referenz", bars: isGap(state.column) }), state.column, laeufe.runs[state.scenario].yearly), state.column, ownFan.own() ? null : state.scenario),
+          state.result ? withOwnFan(withBand({ id: "eigen", label: t("linie.eigen"), short: t("lauf.eigen"), tip: t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen", diffTo: state.scenario }, state.column, state.result.yearly, "eigen"), state.column, settingKey()) : null,
           ...bsvLines(state.column),
           showsBack() ? backSeries(state.column) : null,
         ].filter(Boolean),
@@ -679,11 +689,14 @@ function buildFigure(host) {
       };
     },
     box: continuationBox((id) => el("button", { type: "button", class: "link-knopf", onclick: () => showCard(id) }, t("weiterrechnen.regler"))),
+    keyFigures: () => fanFacts(state.scenario, ownFan.own()),
     notes: () =>
       [
         ...pastNotes([state.column], { priced: state.column.endsWith("_2025_prices"), back: showsBack() }),
         ...bsvNotes([state.column], state.scenario, { priced: state.column.endsWith("_2025_prices") }),
         currentRange().bis > first ? bandNote(state.column) : "",
+        currentRange().bis > first ? fanNote(state.column) : "",
+        state.result && !ownFan.own() && hasFan(state.column) ? t("faecher.nur_szenario") : "",
         fixedNotes(currentRange().bis),
         state.result ? t("grafik.quelle_eigen", { version: stand.version }) : sourceLine(),
       ].filter(Boolean),
