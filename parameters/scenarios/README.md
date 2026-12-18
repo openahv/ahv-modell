@@ -33,6 +33,9 @@ Vorhanden:
 - `geburtenrate_alternativ_tief.yaml`, `geburtenrate_alternativ_basis.yaml` und `geburtenrate_alternativ_hoch.yaml`:
   Geburtenrate alternativ nach Entscheid L-2.2, je mit einem Szenario des BFS: Geburtenziffer ab 2026 fest bei
   1,15 («tief»), 1,28 (Referenz, Ist 2025) und 1,40 («hoch»). Eigene Annahme, kein Szenario des Bundes.
+- `gutschriften_halbe_hoehe.yaml` und `gutschriften_anderthalbfache_hoehe.yaml`: Empfindlichkeit der Erziehungs- und
+  Betreuungsgutschriften nach Entscheid C-3.4: Ihre Wirkung auf die Neurenten ist ab 2027 halb so gross oder anderthalbmal
+  so gross wie im geltenden Recht (`credit_effect_factor` 0,5 und 1,5). Keine Vorlage, nur die Grenzen der Empfindlichkeit.
 - `geburtenrate_erholung.yaml`: Geburtenziffer von 1,28 (2026) linear auf 1,55 im Jahr 2100, danach fest
   (Entscheid L-2.3).
 - `lebenserwartung_gerade.yaml` und `lebenserwartung_uno_eurostat.yaml`: Vergleichsläufe zur Sterblichkeit nach 2075

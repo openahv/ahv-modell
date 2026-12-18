@@ -75,7 +75,7 @@ es im Code schon gibt, sind mit ✓ markiert. Die übrigen sind für die kommend
 | `pensions_scale_44`, `pensions_scale_…` | Vollrenten (Rentenskala 44), Teilrenten nach Rentenskala | ✓ Modul C |
 | `pension_calibration` | Kalibrierungsfaktor der Renten | ✓ Modul C |
 | `paid_in_year`, `yearly_amount`, `mean_of_year_ends` | Renten eines Jahres (zwölf Monatsrenten mal Bestand im Dezember mal Kalibrierungsfaktor), dasselbe ohne Faktor; Mittel der Bestände am Ende des Vorjahres und des Jahres (Rentenzuschlag) | ✓ Modul C |
-| `childcare_credits`, `care_credits` | Erziehungsgutschriften, Betreuungsgutschriften (nicht eigens gerechnet) | – |
+| `credit_effect_new_pension`, `credit_effect_factor`, `credit_fertility_elasticity`, `new_pension_credits` | Erziehungs- und Betreuungsgutschriften: Teil der Neurente in Minimalrenten, Höhe im Verhältnis zum Recht, Elastizität der Gutschriftsjahre auf die Kinderzahl; Teil der Neurente im Ergebnis | ✓ Modul C |
 | `federal_contribution` | Beitrag des Bundes (Anteil an den Ausgaben) | ✓ Modul D |
 | `vat_revenue`, `vat_points_for_ahv`, `vat_yield_per_point` | Mehrwertsteuer (Anteil der AHV); Prozentpunkte, die der AHV zufallen; Ertrag eines Mehrwertsteuer-Prozentpunktes | ✓ Modul D |
 | `vat_first_year_share` | Anteil einer Änderung der Mehrwertsteuer, der im ersten Jahr eingeht (drei Viertel, Abrechnung je Quartal; Annahme) | ✓ Modul D |

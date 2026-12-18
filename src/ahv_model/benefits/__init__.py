@@ -35,6 +35,7 @@ import numpy as np
 import pandas as pd
 
 from ahv_model.benefits.abroad import observed_commuter_share, pensions_abroad
+from ahv_model.benefits.credits import credit_shift
 from ahv_model.benefits.distribution import distribution_columns
 from ahv_model.benefits.drivers import scaled_with
 from ahv_model.benefits.other_expenditure import helplessness_allowances, other_expenditure_start
@@ -165,7 +166,14 @@ def run_benefits(
         start_by_sex(parameters, "old_age_pensions_early"),
         take_up.first_observed_age,
     )
-    levels = pension_levels(parameters, pension[0], population.shape[2], reference_age)
+    entry_age = parameters.tables["old_age_pensions_switzerland"].first_age
+    shift = credit_shift(
+        parameters,
+        demography.inputs.fertility_profile[0],
+        demography.inputs.first_fertile_age,
+        entry_age,
+    )
+    levels = pension_levels(parameters, pension[0], population.shape[2], reference_age, shift)
     stock = recipients * levels.by_cohort  # pension sum in minimum pensions, [year, sex, age]
     stock_switzerland = stock.sum(axis=2)
     count_switzerland = recipients.sum(axis=2)
@@ -244,6 +252,7 @@ def run_benefits(
         columns[f"old_age_pensioners_switzerland_{name}"] = in_switzerland
         columns[f"old_age_pensioners_abroad_{name}"] = abroad.count[:, sex]
         columns[f"new_pension_level_{name}"] = levels.new[:, sex]
+        columns[f"new_pension_credits_{name}"] = levels.credits[:, sex]
         columns[f"mean_pension_switzerland_{name}"] = stock_switzerland[:, sex] / in_switzerland
         with np.errstate(divide="ignore", invalid="ignore"):  # no pensions: the check stops the run
             columns[f"mean_pension_abroad_{name}"] = abroad.stock[:, sex] / abroad.count[:, sex]

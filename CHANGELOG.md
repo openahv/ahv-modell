@@ -13,6 +13,16 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Erziehungs- und Betreuungsgutschriften (Auftrag 107, Entscheide C-3.4 und C-3.10).** Das Modell weist die Gutschriften jetzt
+  als Teil der Neurente aus (0,046 Minimalrenten, rund 3 Prozent; neue Spalten `new_pension_credits_men` und
+  `new_pension_credits_women`) und verknüpft sie mit zwei Reglern: der Höhe der Gutschriften (`credit_effect_factor`, Gesetz
+  mit Startjahr und Übergang, Karte in der Gruppe «Gesetz») und der Geburtenziffer (`credit_fertility_elasticity`: weniger
+  Geburten, Jahrzehnte später weniger Gutschriftsjahre, tiefere Neurenten; erst ab 2042 und gemessen am Pfad des Szenarios).
+  Der Entscheid C-3.4 sagte bis Version 1.0, der Bund weise die Wirkung nicht aus; das stimmte nur halb: BSV und Bundesrat nennen
+  eine Spanne (50 bis 100 Franken im Monat). Neu: `ahv_model.benefits.credits`, `ResolvedParameters.scenario_paths`,
+  `scripts/gutschriften.py`, zwei Szenariodateien (`gutschriften_halbe_hoehe`, `gutschriften_anderthalbfache_hoehe`). Der
+  Basisfall und «tief» und «hoch» rechnen bitgleich.
+
 - **Feinschliff nach der Gesamtprüfung (Auftrag 105).** Der Rechner zeigt kein «null» mehr unter den Knöpfen, der Grafiktitel bricht
   auf dem Handy um, die zweite Kachel wiederholt bei «bis 2040» nicht mehr 2040. Kapital pro Geburt und Solidaritätsfonds nennen
   unter «Ihre Einstellungen», dass sie erst ab 2095 wirken, mit einem Knopf für den ganzen Zeitraum; die Einlagen bei den Geburten
@@ -132,6 +142,10 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Daten
 
+- **Neue Quellen zu den Gutschriften** (Auftrag 107): `bsv_sgkn_zivilstand_2025`, `br_botschaft_ehepaarinitiative_2025`,
+  `bsv_sgkn_rentenzuschlag_2021`, `parlament_anfrage_05_1143`, `bsv_ahv2030_erlaeuternder_bericht_2026`,
+  `ekf_stellungnahme_ahv2030_2026` und `bfs_familien_schweiz_2021`, je mit Prüfsumme, die Originale nur lokal. Drei neue
+  Parameter (`credit_effect_new_pension`, `credit_effect_factor`, `credit_fertility_elasticity`).
 - **Neue Quelle** `bsv_hintergrund_interne_modelle_2024`: Hintergrunddokument des BSV «Interne Modelle zur Projektion
   der Ausgaben der AHV» vom 16.9.2024, nur im Text zitiert, ohne Kopie im Repo. Parameterwerte unverändert.
 - Neue Referenzdatei `validation/reference/bfs_annahmen_1981_2025.csv` (Lebenserwartung bei Geburt, Geburtenziffer,
@@ -153,6 +167,10 @@ Zahlen. Das Beispiel «weniger Geburten» ist durch «länger leben» ersetzt (L
 Mit dem gleitenden Weg wirkt eine tiefere Geburtenziffer bis 2040 kaum, und die Karte zeigte keine Änderung. Der
 Entscheid G-3.7 ändert nur Texte des Entscheidkatalogs, des Methodenberichts und der Webseite. Die Seite «Qualitätssicherung»
 nennt die Zahlen von `uv run ahv check` am neuen Stand (206 Quellen, 183 Entscheide, 12 Referenzdateien).
+
+Auftrag 107: Basisfall, «tief» und «hoch» rechnen bitgleich (`scripts/vergleich_mit_main.py`). Es ändern sich nur die vier
+Szenariodateien mit anderer Geburtenziffer (`geburtenrate_*`): Die Neurente liegt dort ab 2042 um bis zu 0,2 Prozent tiefer,
+die Ausgaben 2130 um bis zu 0,18 Prozent (Entscheid C-3.10).
 
 Der Basisfall bleibt bitgleich. Neu liegt seine Prognose als `validation/prognosen/v1.0.csv` im Archiv (zum Beispiel Fonds
 2040: 30’946 Mio. Franken); die Tabelle der Treffsicherheit ist leer, bis ein Ist-Jahr nach 2025 vorliegt.

@@ -1542,6 +1542,114 @@ parameters:
       die höchste Elastizität einer einzelnen Rente nach der Rentenformel (am Knick; Regler bis dort, Entscheid
       C-3.7).
 
+  credit_effect_new_pension:
+    label: Teil der Neurente, den die Erziehungs- und Betreuungsgutschriften geben
+    description: >-
+      Wie viel der Neurente der 65-Jährigen auf die Erziehungs- und Betreuungsgutschriften zurückgeht, im Mittel
+      über alle Neurenten: der Anteil der Neurenten mit Gutschriften mal ihre mittlere Erhöhung der Rente. 0,046
+      Minimalrenten sind rund 3 Prozent der Neurente (heute 1,46 bis 1,59 Minimalrenten). Im Basisfall steckt dieser
+      Teil schon im Trend der Neurente und ändert nichts; der Wert legt fest, wie viel der Neurente Gutschriften
+      sind und wie stark ein Regler auf sie wirkt (Entscheid C-3.4).
+    unit: Minimalrenten
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Im Basisfall ohne Wirkung auf die Ergebnisse: Die Neurente enthält die Gutschriften schon in ihrem Trend. Der
+      Wert legt nur fest, wie viel der Neurente Gutschriften sind und wie stark die Höhe der Gutschriften und die
+      Geburtenziffer auf sie wirken. Der Bund nennt die mittlere Erhöhung als Spanne von 50 bis 100 Franken im
+      Monat; mit 50 und mit 100 Franken wären es 0,031 und 0,062 Minimalrenten (Entscheid C-3.4).
+    value: 0.0464
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.1
+      step: 0.0001
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Herleitung: Er ändert im Basisfall nichts. Auf der Webseite stellen Laien die Höhe der
+          Gutschriften ein (Regler «Höhe der Erziehungs- und Betreuungsgutschriften»); den Wert setzt, wer die
+          Szenariodatei oder den Rechenkern selbst verwendet (Entscheid C-3.4).
+    sources:
+      - {id: bsv_sgkn_zivilstand_2025, at: "S. 4 f., Abschnitt 2.6 (Erziehungs- und Betreuungsgutschriften): Die Altersrente von Personen mit Erziehungsgutschriften ist im Durchschnitt zwischen 50 und 100 Franken höher als ohne Gutschriften"}
+      - {id: br_botschaft_ehepaarinitiative_2025, at: "S. 45, Abschnitt 4.5.3.6 (Gutschriften): dieselbe Spanne von 50 bis 100 Franken"}
+      - {id: bsv_sgkn_rentenzuschlag_2021, at: "S. 3, Abschnitt 2.4 (Statistik): 2019 bezogen rund 91 000 Personen erstmals eine Altersrente, bei 69 000 waren Erziehungsgutschriften angerechnet"}
+      - {id: bsv_svs_2026_ahv_renten_entwicklung, at: "Blatt «AHV_AVS_5.1», Zelle BZ4 (Minimalrente 2023: 1 225 Franken pro Monat)"}
+      - {id: entscheid_c_3_4, at: "Entscheid C-3.4"}
+    rationale: >-
+      Hergeleitet mit scripts/gutschriften.py: Anteil der Neurenten mit Gutschriften 69 000 / 91 000 = 0,758 (Jahr
+      2019, die einzige Zahl zu den Neurenten) mal die Mitte der Spanne des Bundes, 75 Franken im Monat, geteilt durch
+      die Minimalrente von 1 225 Franken (Rentenregister 2023; 2024 gleich) ergibt 0,0464 Minimalrenten. Die 75 Franken
+      sind der Mittelwert über die Bestandesrenten; für die Neurenten fehlt die Zahl. Die Stellungnahme einer
+      Bundeskommission nennt 81 Franken, ohne Quelle der Zahl (innerhalb der Spanne). Der Bund nennt die Zahl nicht je
+      Geschlecht, darum gilt sie für beide (Entscheid C-3.4).
+
+  credit_effect_factor:
+    label: Höhe der Erziehungs- und Betreuungsgutschriften im Verhältnis zum geltenden Recht
+    description: >-
+      1 heisst: wie heute. Eine Gutschrift entspricht der dreifachen minimalen jährlichen Altersrente (Art. 29sexies
+      Abs. 2 und Art. 29septies Abs. 4 AHVG). 0,5 heisst: halb so hoch, 2: doppelt so hoch. Wirkt auf die Neurenten ab
+      dem Startjahr; die laufenden Renten bleiben. Das Modell nimmt an, die Wirkung auf die Neurente wachse im gleichen
+      Mass. Wo die Maximalrente oder die Plafonierung die Gutschrift schon heute ohne Wirkung lassen, bleiben sie es
+      auch mit höheren Gutschriften teilweise; die Wirkung eines höheren Werts ist darum eher überschätzt, die eines
+      tieferen eher unterschätzt (Entscheid C-3.4).
+    unit: Faktor (1 = geltendes Recht)
+    kind: official
+    value: 1.0
+    scenarios: {}
+    slider: {min: 0.0, max: 2.0, step: 0.05}
+    sources:
+      - {id: ahvg_2026, at: "Art. 29sexies Abs. 2, S. 22 (Erziehungsgutschrift gleich dem Betrag der dreifachen minimalen jährlichen Altersrente); Art. 29septies Abs. 4, S. 23 (Betreuungsgutschrift gleich hoch)"}
+      - {id: br_botschaft_ehepaarinitiative_2025, at: "S. 11 f. (Regeln der Gutschriften) und S. 45, Abschnitt 4.5.3.6: Die Altersrente von Personen mit Erziehungsgutschriften ist im Durchschnitt 50 bis 100 Franken im Monat höher als ohne"}
+      - {id: bsv_sgkn_zivilstand_2025, at: "S. 4 f., Abschnitt 2.6 (Erziehungs- und Betreuungsgutschriften): dieselben Zahlen, mit rund 1,9 Millionen Altersrentenbeziehenden mit Gutschriften"}
+      - {id: entscheid_c_3_4, at: "Entscheid C-3.4"}
+    rationale: >-
+      Gesetzliche Regel: Die Höhe der Gutschrift ist das Dreifache der minimalen jährlichen Altersrente; der Faktor 1 ist
+      dieses Recht. Heute erhöhen die Gutschriften die Altersrente von Personen mit Gutschriften im Mittel um 50 bis 100
+      Franken im Monat (BSV, Bundesrat); das sind rund 3 Prozent der Neurente. Der Regler zeigt die Grössenordnung einer Reform der Gutschriften, keine Vorlage: Der Bundesrat
+      schlägt vor, sie individuell und kostenneutral anzurechnen (Vorentwurf AHV 2030), eine Kommission des Bundes
+      verlangt höhere Gutschriften (Entscheid C-3.4).
+
+  credit_fertility_elasticity:
+    label: Elastizität der Gutschriftsjahre auf die Kinderzahl eines Jahrgangs
+    description: >-
+      Um wie viel Prozent sich die Zahl der Jahre mit Erziehungsgutschrift eines Jahrgangs ändert, wenn sich die
+      Kinderzahl je Frau um 1 Prozent ändert. 0,65 heisst: zehn Prozent weniger Kinder geben rund 6,5 Prozent weniger
+      Gutschriftsjahre und, im Verhältnis des Teils der Neurente, den die Gutschriften geben, entsprechend weniger
+      Rente. Wirkt nur, wenn die Geburtenziffer von jener des Szenarios abweicht, und erst mit den Jahrgängen, deren
+      Kinder in den abweichenden Jahren geboren werden, also nach 2045 (Entscheid C-3.10).
+    unit: Anteil (0,65 = 65 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wirkt nur bei einer Abweichung der Geburtenziffer vom Szenario und im Basisfall nicht. Die Herleitung gibt eine
+      Spanne von 0,31 (der Rückgang der Kinderzahl trifft nur Mütter mit mehreren Kindern) bis 1,0 (er trifft nur die
+      Zahl der Mütter); der Wert ist die Mitte (Entscheid C-3.10).
+    value: 0.65
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 1.0
+      step: 0.01
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Herleitung: Er wirkt nur zusammen mit einer abweichenden Geburtenziffer und erst nach
+          2045. Auf der Webseite ändert der Regler der Geburtenziffer die Gutschriften mit (Entscheid C-3.10); den Wert
+          setzt, wer die Szenariodatei oder den Rechenkern selbst verwendet.
+    sources:
+      - {id: ahvg_2026, at: "Art. 29sexies Abs. 1, S. 21 f. (eine Gutschrift für jedes Jahr, in dem die elterliche Sorge für ein Kind unter 16 Jahren besteht, unabhängig von der Zahl der Kinder)"}
+      - {id: bfs_familien_schweiz_2021, at: "S. 21 (PDF-Seite 23), Abschnitt 4.1: Von den Frauen im Alter von 50 bis 59 Jahren sind 23 % kinderlos und 15 % haben ein Kind (Erhebung 2018)"}
+      - {id: bfs_geburten_geburtenziffer, at: "Blatt «1960-1989» und «1990-2001» und «2002-2020», Zeile 25 (zusammengefasste Geburtenziffer 1990 bis 2014, Mittel 1,49)"}
+      - {id: entscheid_c_3_10, at: "Entscheid C-3.10"}
+    rationale: >-
+      Hergeleitet mit scripts/gutschriften.py: Die Jahre mit Gutschrift einer Frau sind 16 bei einem Kind und etwa 3 mehr
+      je weiteres Kind (Abstand der Geburten, eine Gutschrift je Jahr). Bei 23 Prozent Kinderlosen und 1,49 Kindern je
+      Frau sind es im Mittel 14,5 Jahre. Fällt die Kinderzahl nur bei Müttern mit mehreren Kindern, ist die Elastizität
+      0,31; fällt sie nur über mehr Kinderlose, 1,0. Der Wert 0,65 ist die Mitte. Die BFS-Zahlen zu Kinderlosigkeit und
+      Kinderzahl stammen aus verschiedenen Erhebungen; der Wert ist eine Grössenordnung, keine gemessene Grösse
+      (Entscheid C-3.10).
+
   abroad_pension_ratio_trend_men:
     label: Trend der Renten ins Ausland, Männer (Rentensumme)
     description: >-

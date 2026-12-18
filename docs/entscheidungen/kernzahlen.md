@@ -155,14 +155,14 @@ Geburtenrate alternativ, Referenz (Annahme: 1,28 statt 1,40). Datei `parameters/
 
 | Grösse | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 |
 |---|---:|---:|---:|---:|---:|---:|
-| Fonds, Mio. Franken | 58’806 | 30’878 | −6’287 | −177’956 | −741’505 | −1’013’793 |
-| Differenz zu «Basis» | 1 | −68 | −1’819 | −36’807 | −311’094 | −1’146’042 |
-| Fonds in % der Ausgaben | 89,4 | 35,8 | −5,8 | −109,8 | −267,4 | −222,4 |
-| Differenz zu «Basis» | 0,0 | −0,1 | −1,7 | −23,4 | −116,9 | −249,5 |
-| Umlageergebnis, Mio. Franken | −2’044 | −3’463 | −3’567 | −5’946 | 2’694 | 45’099 |
-| Differenz zu «Basis» | −1 | −12 | −392 | −2’310 | −6’832 | −10’373 |
-| Ausgaben, Mio. Franken | 65’765 | 86’302 | 107’673 | 162’002 | 277’280 | 455’875 |
-| Differenz zu «Basis» | −7 | −62 | −212 | −1’287 | −8’592 | −31’157 |
+| Fonds, Mio. Franken | 58’806 | 30’878 | −6’284 | −176’904 | −726’876 | −953’670 |
+| Differenz zu «Basis» | 1 | −68 | −1’816 | −35’755 | −296’464 | −1’085’919 |
+| Fonds in % der Ausgaben | 89,4 | 35,8 | −5,8 | −109,3 | −262,6 | −209,6 |
+| Differenz zu «Basis» | 0,0 | −0,1 | −1,7 | −22,9 | −112,1 | −236,7 |
+| Umlageergebnis, Mio. Franken | −2’044 | −3’463 | −3’565 | −5’830 | 3’088 | 45’751 |
+| Differenz zu «Basis» | −1 | −12 | −390 | −2’194 | −6’439 | −9’721 |
+| Ausgaben, Mio. Franken | 65’765 | 86’302 | 107’671 | 161’857 | 276’787 | 455’058 |
+| Differenz zu «Basis» | −7 | −62 | −214 | −1’432 | −9’085 | −31’974 |
 
 ### geburtenrate_alternativ_hoch
 
@@ -170,14 +170,14 @@ Geburtenrate alternativ, hoch (Annahme: 1,40 statt 1,55). Datei `parameters/scen
 
 | Grösse | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 |
 |---|---:|---:|---:|---:|---:|---:|
-| Fonds, Mio. Franken | 61’914 | 61’663 | 100’545 | 349’576 | 1’729’715 | 8’227’492 |
-| Differenz zu «Hoch» | −1 | −129 | −2’417 | −51’102 | −504’077 | −2’222’530 |
-| Fonds in % der Ausgaben | 92,9 | 68,5 | 86,5 | 183,0 | 455,7 | 1’176,8 |
-| Differenz zu «Hoch» | 0,0 | −0,1 | −1,9 | −24,9 | −114,6 | −216,4 |
-| Umlageergebnis, Mio. Franken | −1’074 | 172 | 4’193 | 10’946 | 42’754 | 162’240 |
-| Differenz zu «Hoch» | −2 | −23 | −497 | −3’466 | −14’099 | −31’818 |
-| Ausgaben, Mio. Franken | 66’612 | 89’971 | 116’198 | 191’023 | 379’546 | 699’170 |
-| Differenz zu «Hoch» | −9 | −77 | −273 | −1’744 | −12’127 | −50’909 |
+| Fonds, Mio. Franken | 61’914 | 61’663 | 100’550 | 350’856 | 1’749’154 | 8’312’642 |
+| Differenz zu «Hoch» | −1 | −129 | −2’413 | −49’823 | −484’638 | −2’137’380 |
+| Fonds in % der Ausgaben | 92,9 | 68,5 | 86,5 | 183,8 | 461,7 | 1’191,2 |
+| Differenz zu «Hoch» | 0,0 | −0,1 | −1,9 | −24,0 | −108,6 | −202,0 |
+| Umlageergebnis, Mio. Franken | −1’074 | 172 | 4’194 | 11’087 | 43’334 | 163’288 |
+| Differenz zu «Hoch» | −2 | −23 | −495 | −3’325 | −13’519 | −30’770 |
+| Ausgaben, Mio. Franken | 66’612 | 89’971 | 116’196 | 190’847 | 378’819 | 697’857 |
+| Differenz zu «Hoch» | −9 | −77 | −275 | −1’921 | −12’854 | −52’222 |
 
 ### geburtenrate_alternativ_tief
 
@@ -185,14 +185,14 @@ Geburtenrate alternativ, tief (Annahme: 1,15 statt 1,26). Datei `parameters/scen
 
 | Grösse | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 |
 |---|---:|---:|---:|---:|---:|---:|
-| Fonds, Mio. Franken | 55’593 | −634 | −114’423 | −674’962 | −2’790’904 | −7’701’411 |
-| Differenz zu «Tief» | 2 | −25 | −1’497 | −27’151 | −185’020 | −522’007 |
-| Fonds in % der Ausgaben | 85,7 | −0,8 | −115,2 | −499,5 | −1’453,9 | −2’861,5 |
-| Differenz zu «Tief» | 0,0 | 0,0 | −1,7 | −23,5 | −138,7 | −360,4 |
-| Umlageergebnis, Mio. Franken | −3’036 | −7’185 | −11’176 | −19’892 | −21’597 | −11’362 |
-| Differenz zu «Tief» | 0 | −4 | −331 | −1’548 | −2’403 | −702 |
-| Ausgaben, Mio. Franken | 64’832 | 82’554 | 99’317 | 135’127 | 191’954 | 269’141 |
-| Differenz zu «Tief» | −7 | −52 | −173 | −980 | −6’182 | −17’910 |
+| Fonds, Mio. Franken | 55’593 | −634 | −114’421 | −674’070 | −2’779’754 | −7’659’670 |
+| Differenz zu «Tief» | 2 | −25 | −1’495 | −26’259 | −173’870 | −480’266 |
+| Fonds in % der Ausgaben | 85,7 | −0,8 | −115,2 | −499,3 | −1’450,6 | −2’850,8 |
+| Differenz zu «Tief» | 0,0 | 0,0 | −1,7 | −23,3 | −135,4 | −349,7 |
+| Umlageergebnis, Mio. Franken | −3’036 | −7’185 | −11’175 | −19’795 | −21’341 | −11’002 |
+| Differenz zu «Tief» | 0 | −4 | −330 | −1’450 | −2’146 | −342 |
+| Ausgaben, Mio. Franken | 64’832 | 82’554 | 99’316 | 135’005 | 191’633 | 268’689 |
+| Differenz zu «Tief» | −7 | −52 | −174 | −1’102 | −6’504 | −18’362 |
 
 ### geburtenrate_erholung
 
@@ -200,14 +200,44 @@ Geburtenrate mit Erholung (Annahme: 1,28 bis 1,55 im Jahr 2100). Datei `paramete
 
 | Grösse | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 |
 |---|---:|---:|---:|---:|---:|---:|
-| Fonds, Mio. Franken | 58’806 | 30’883 | −6’132 | −168’733 | −576’842 | 23’132 |
-| Differenz zu «Basis» | 1 | −63 | −1’664 | −27’583 | −146’431 | −109’117 |
-| Fonds in % der Ausgaben | 89,4 | 35,8 | −5,7 | −103,8 | −204,8 | 4,8 |
-| Differenz zu «Basis» | 0,0 | −0,1 | −1,6 | −17,4 | −54,2 | −22,3 |
-| Umlageergebnis, Mio. Franken | −2’044 | −3’461 | −3’525 | −5’042 | 9’773 | 68’216 |
-| Differenz zu «Basis» | −1 | −11 | −350 | −1’406 | 247 | 12’744 |
-| Ausgaben, Mio. Franken | 65’765 | 86’311 | 107’722 | 162’483 | 281’671 | 481’074 |
-| Differenz zu «Basis» | −7 | −53 | −163 | −806 | −4’201 | −5’958 |
+| Fonds, Mio. Franken | 58’806 | 30’883 | −6’128 | −167’810 | −567’968 | 42’268 |
+| Differenz zu «Basis» | 1 | −63 | −1’661 | −26’660 | −137’556 | −89’981 |
+| Fonds in % der Ausgaben | 89,4 | 35,8 | −5,7 | −103,4 | −201,7 | 8,8 |
+| Differenz zu «Basis» | 0,0 | −0,1 | −1,5 | −16,9 | −51,2 | −18,4 |
+| Umlageergebnis, Mio. Franken | −2’044 | −3’461 | −3’524 | −4’948 | 9’876 | 67’883 |
+| Differenz zu «Basis» | −1 | −11 | −349 | −1’312 | 350 | 12’411 |
+| Ausgaben, Mio. Franken | 65’765 | 86’311 | 107’720 | 162’365 | 281’542 | 481’491 |
+| Differenz zu «Basis» | −7 | −53 | −164 | −924 | −4’330 | −5’542 |
+
+### gutschriften_anderthalbfache_hoehe
+
+Streitpunkt: Gutschriften ab 2027 anderthalbmal so hoch (Wirkung auf die Neurenten +50 %). Datei `parameters/scenarios/gutschriften_anderthalbfache_hoehe.yaml`, Ausgangsszenario «Basis».
+
+| Grösse | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 |
+|---|---:|---:|---:|---:|---:|---:|
+| Fonds, Mio. Franken | 58’375 | 25’728 | −21’650 | −214’144 | −729’356 | −799’402 |
+| Differenz zu «Basis» | −430 | −5’218 | −17’183 | −72’995 | −298’945 | −931’651 |
+| Fonds in % der Ausgaben | 88,5 | 29,5 | −19,8 | −129,2 | −251,5 | −161,9 |
+| Differenz zu «Basis» | −0,9 | −6,3 | −15,7 | −42,8 | −101,0 | −189,0 |
+| Umlageergebnis, Mio. Franken | −2’206 | −4’059 | −4’282 | −5’551 | 6’256 | 50’039 |
+| Differenz zu «Basis» | −163 | −609 | −1’107 | −1’915 | −3’270 | −5’433 |
+| Ausgaben, Mio. Franken | 65’977 | 87’127 | 109’272 | 165’689 | 289’970 | 493’841 |
+| Differenz zu «Basis» | 205 | 763 | 1’387 | 2’400 | 4’098 | 6’809 |
+
+### gutschriften_halbe_hoehe
+
+Streitpunkt: Gutschriften ab 2027 halb so hoch (Wirkung auf die Neurenten −50 %). Datei `parameters/scenarios/gutschriften_halbe_hoehe.yaml`, Ausgangsszenario «Basis».
+
+| Grösse | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 |
+|---|---:|---:|---:|---:|---:|---:|
+| Fonds, Mio. Franken | 59’234 | 36’164 | 12’715 | −68’155 | −131’466 | 1’063’900 |
+| Differenz zu «Basis» | 430 | 5’218 | 17’183 | 72’995 | 298’945 | 931’651 |
+| Fonds in % der Ausgaben | 90,3 | 42,2 | 11,9 | −42,4 | −46,7 | 221,5 |
+| Differenz zu «Basis» | 0,9 | 6,4 | 16,1 | 44,1 | 103,9 | 194,4 |
+| Umlageergebnis, Mio. Franken | −1’880 | −2’842 | −2’068 | −1’721 | 12’796 | 60’905 |
+| Differenz zu «Basis» | 163 | 609 | 1’107 | 1’915 | 3’270 | 5’433 |
+| Ausgaben, Mio. Franken | 65’567 | 85’601 | 106’497 | 160’889 | 281’774 | 480’224 |
+| Differenz zu «Basis» | −205 | −763 | −1’387 | −2’400 | −4’098 | −6’809 |
 
 ### lebenserwartung_bfs_periodentafeln
 
