@@ -60,10 +60,25 @@ def test_the_own_path_starts_at_the_last_measured_value() -> None:
     assert own[2055 - 2025] == pytest.approx(1.1)
 
 
-def test_the_continuation_alone_leaves_the_official_stretch_untouched() -> None:
+def test_the_continuation_alone_starts_at_the_measured_value_and_meets_the_official_path() -> None:
+    """Auftrag 106: Auch wer nur den Wert 2130 ändert, sieht die eigene Linie beim Messwert
+    beginnen; sie trifft den amtlichen Pfad am Horizont (kein Sprung, kein Knick)."""
     base = web_export.calculate("base", {})["cards"][TFR]["values"]
     moved = web_export.calculate("base", {f"{TFR}_after_2055": {"support": 1.8}})["cards"][TFR]
-    assert moved["values"][: 2055 - 2025 + 1] == base[: 2055 - 2025 + 1]
+    horizon = 2055 - 2025
+    assert base[0] == pytest.approx(1.4)
+    assert moved["values"][0] == pytest.approx(1.28001612416797)
+    assert moved["values"][horizon] == pytest.approx(base[horizon])
+    assert all(a < b for a, b in zip(moved["values"][:horizon], base[:horizon], strict=True))
+
+
+def test_a_setting_that_equals_the_scenario_leaves_the_official_path_everywhere() -> None:
+    """Ein Wert 2130 auf dem Wert des Szenarios ist keine Einstellung: bitgleich wie die Basis."""
+    base = web_export.calculate("base", {})
+    level = base["cards"][TFR]["values"][-1]
+    same = web_export.calculate("base", {f"{TFR}_after_2055": {"support": level}})
+    assert same["cards"][TFR]["values"] == base["cards"][TFR]["values"]
+    assert same["yearly"] == base["yearly"]
 
 
 def test_deviation_starts_at_the_measured_level() -> None:

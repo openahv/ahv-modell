@@ -2195,8 +2195,10 @@ def _apply_supports(
             points=tuple(sorted((int(year), float(level)) for year, level in points.items())),
             official_until=None if early else parameter.horizon,
             end_range=(float(continuation.slider.min), float(continuation.slider.max)),
-            # only a setting of the official stretch changes it; the continuation alone leaves it
-            measured=parameter.measured if early else None,
+            # every own setting starts at the last measured value, also one that only sets the
+            # continuation (Entscheid Q-2.12, point 6): the path returns to the official one at
+            # the horizon
+            measured=parameter.measured,
         )
         references[parameter.id] = values[parameter.id].copy()
         values[parameter.id] = values[parameter.id] + deviation(

@@ -35,7 +35,7 @@ import json
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from functools import cache
+from functools import cache, lru_cache
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -54,6 +54,8 @@ from ahv_model.decisions import (
     load_catalog,
     source_id,
 )
+from ahv_model.effects import EFFECT_COLUMNS, EFFECT_YEARS, Columns, lever_effects
+from ahv_model.expenditure_growth import CAUSES, growth_causes
 from ahv_model.finance import indicators
 from ahv_model.finance_comparison import (
     FINANCE_TOLERANCES,
@@ -496,6 +498,16 @@ def series(yearly: pd.DataFrame) -> dict[str, list[float | None]]:
         {name: [_number(v) for v in values] for name, values in gap_columns(yearly).items()}
     )
     return result
+
+
+def growth(yearly: pd.DataFrame) -> dict[str, list[float | None]]:
+    """The growth of the expenditure since the base year by cause (decision C-4.6).
+
+    ``total`` and one entry per cause of :data:`ahv_model.expenditure_growth.CAUSES`, million
+    francs at current prices per model year; the causes add up to ``total``.
+    """
+    causes = growth_causes(yearly)
+    return {name: [_number(v) for v in causes[name]] for name in ("total", *CAUSES)}
 
 
 def _first(years: pd.Index) -> int | None:
@@ -987,6 +999,7 @@ def run_entry(site_run: SiteRun) -> dict[str, Any]:
         "based_on": site_run.based_on,
         "file": site_run.file,
         "yearly": series(site_run.yearly),
+        "growth": growth(site_run.yearly),
         "landmarks": landmarks(site_run.yearly),
         "periods": periods(site_run.yearly),
         "cards": card_runs(site_run.yearly),
@@ -1774,8 +1787,9 @@ def calculate(
     Returns
     -------
     dict[str, Any]
-        ``based_on``, ``values``, ``yearly`` (:func:`series`), ``landmarks``, ``periods``,
-        ``cards`` (:func:`card_runs`) and ``financing_need`` (:func:`financing_need`).
+        ``based_on``, ``values``, ``yearly`` (:func:`series`), ``growth`` (:func:`growth`),
+        ``landmarks``, ``periods``, ``cards`` (:func:`card_runs`) and ``financing_need``
+        (:func:`financing_need`).
 
     Raises
     ------
@@ -1794,6 +1808,7 @@ def calculate(
         "based_on": based_on,
         "values": dict(values),
         "yearly": series(yearly),
+        "growth": growth(yearly),
         "landmarks": landmarks(yearly),
         "periods": periods(yearly),
         "cards": card_runs(yearly),
@@ -1937,6 +1952,74 @@ def calculate_json(request: str) -> str:
     except (ValueError, AssertionError) as error:
         return to_json({"ok": False, "message": str(error)})
     return to_json({"ok": True, "result": result})
+
+
+@lru_cache(maxsize=96)
+def _effect_columns(based_on: str, values_json: str) -> Columns:
+    """The columns of :data:`ahv_model.effects.EFFECT_COLUMNS` in the effect years of one run.
+
+    Cached for the browser: moving one slider changes one lever, so every other lever keeps its run.
+    """
+    data = inputs()
+    scenario = slider_scenario(data.parameter_set, based_on, json.loads(values_json))
+    yearly = run(resolve(data.parameter_set, scenario or based_on, data.tables)).yearly
+    positions = [int(np.flatnonzero(yearly.index.to_numpy() == year)[0]) for year in EFFECT_YEARS]
+    return {column: yearly[column].to_numpy(dtype=float)[positions] for column in EFFECT_COLUMNS}
+
+
+def effects(
+    based_on: str, values: Mapping[str, Setting], groups: Mapping[str, list[str]] | None = None
+) -> dict[str, Any]:
+    """What each setting does on its own and what the settings do together (decision L-4.1).
+
+    Parameters
+    ----------
+    based_on : str
+        ``"base"``, ``"low"`` or ``"high"``: the scenario the sliders start from.
+    values : Mapping[str, Setting]
+        All settings of the person (:data:`Setting`).
+    groups : Mapping[str, list[str]] | None
+        Lever -> the parameters that belong to it (a card of the website). Every other setting is
+        a lever of its own.
+
+    Returns
+    -------
+    dict[str, Any]
+        The result of :func:`ahv_model.effects.lever_effects`.
+
+    Raises
+    ------
+    SliderError
+        If a value is not a slider of the model or lies outside its range.
+    ValueError, AssertionError
+        If the model stops for the settings together (the levers on their own are not asked to
+        run).
+    """
+    problems = slider_problems(inputs().parameter_set, based_on, values)
+    if problems:
+        raise SliderError(problems)
+
+    def run_columns(settings: Mapping[str, Setting]) -> Columns:
+        return _effect_columns(based_on, json.dumps(settings, sort_keys=True))
+
+    return lever_effects(run_columns, values, groups)
+
+
+def effects_json(request: str) -> str:
+    """:func:`effects` for the browser: ``{"based_on", "values", "groups"}`` in, JSON out."""
+    try:
+        content = json.loads(request)
+        values, groups = content.get("values", {}), content.get("groups")
+        if not isinstance(values, dict) or not (groups is None or isinstance(groups, dict)):
+            raise SliderError([{"code": "bad_request"}])
+        result = effects(str(content.get("based_on", BASE)), values, groups)
+    except (json.JSONDecodeError, AttributeError):
+        return to_json({"ok": False, "problems": [{"code": "bad_request"}]})
+    except SliderError as error:
+        return to_json({"ok": False, "problems": error.problems})
+    except (ValueError, AssertionError) as error:
+        return to_json({"ok": False, "message": str(error)})
+    return to_json({"ok": True, "effects": result})
 
 
 # --------------------------------------------------------------------------------------
