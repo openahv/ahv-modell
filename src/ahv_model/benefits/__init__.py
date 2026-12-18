@@ -16,7 +16,8 @@ The submodules follow the topics of the decisions (``docs/entscheidungen/C-*.md`
 * C-2 Survivors' and children's pensions: :mod:`.survivors`, with the drivers of
   :mod:`.drivers`.
 * C-3 Level of the old-age pensions: :mod:`.pension_level` (mean pension by cohort, new pensions,
-  maximum pension), :mod:`.distribution` (pension scales).
+  maximum pension), :mod:`.distribution` (pension scales), :mod:`.credits` (child-raising and care
+  credits), :mod:`.couple_cap` (cap on the pensions of a married couple).
 * C-4 Pension adjustment: :mod:`.pension_adjustment` (pension index, minimum pension).
 * C-5 Pensions of a year, 13th pension and pension supplement: :mod:`.yearly_amounts`,
   :mod:`.thirteenth`, :mod:`.transition_supplement`.
@@ -35,6 +36,7 @@ import numpy as np
 import pandas as pd
 
 from ahv_model.benefits.abroad import observed_commuter_share, pensions_abroad
+from ahv_model.benefits.couple_cap import couple_cap_lift, lifted
 from ahv_model.benefits.credits import credit_shift
 from ahv_model.benefits.distribution import distribution_columns
 from ahv_model.benefits.drivers import scaled_with
@@ -174,7 +176,10 @@ def run_benefits(
         entry_age,
     )
     levels = pension_levels(parameters, pension[0], population.shape[2], reference_age, shift)
-    stock = recipients * levels.by_cohort  # pension sum in minimum pensions, [year, sex, age]
+    lift = couple_cap_lift(parameters)
+    by_cohort = lifted(levels.by_cohort, lift, parameters["maximum_pension_factor"])
+    new_level = lifted(levels.new, lift, parameters["maximum_pension_factor"])
+    stock = recipients * by_cohort  # pension sum in minimum pensions, [year, sex, age]
     stock_switzerland = stock.sum(axis=2)
     count_switzerland = recipients.sum(axis=2)
 
@@ -251,8 +256,9 @@ def run_benefits(
         in_switzerland = recipients[:, sex].sum(axis=1)
         columns[f"old_age_pensioners_switzerland_{name}"] = in_switzerland
         columns[f"old_age_pensioners_abroad_{name}"] = abroad.count[:, sex]
-        columns[f"new_pension_level_{name}"] = levels.new[:, sex]
+        columns[f"new_pension_level_{name}"] = new_level[:, sex]
         columns[f"new_pension_credits_{name}"] = levels.credits[:, sex]
+        columns[f"couple_cap_lift_{name}"] = lift[:, sex]
         columns[f"mean_pension_switzerland_{name}"] = stock_switzerland[:, sex] / in_switzerland
         with np.errstate(divide="ignore", invalid="ignore"):  # no pensions: the check stops the run
             columns[f"mean_pension_abroad_{name}"] = abroad.stock[:, sex] / abroad.count[:, sex]
@@ -266,7 +272,7 @@ def run_benefits(
         take_up_profile=take_up.profile,
         first_offset=take_up.first_offset,
         pensioners=recipients,
-        pension_level=levels.by_cohort,
+        pension_level=by_cohort,
         ageing_factors=levels.ageing,
         first_observed_age=take_up.first_observed_age,
         yearly=yearly,

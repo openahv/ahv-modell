@@ -13,6 +13,16 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Höchstbetrag der Renten eines Ehepaars (Auftrag 108, Entscheid C-3.11).** Der Plafond der beiden Renten eines Ehepaares
+  (Art. 35 AHVG, 150 Prozent der Maximalrente) wirkt jetzt als Reformhebel auf die Ausgaben: Regler von 150 bis 200 Prozent, Gesetz
+  mit Startjahr und Übergang, Karte «Höchstbetrag der Renten eines Ehepaars» in der Gruppe «Gesetz». Das Modell kennt keine Ehepaare;
+  es hebt die Durchschnittsrenten je Geschlecht um h(f) · π · d. Die Form h kommt aus den Kosten des Bundesrates für 160 bis 190
+  Prozent (Botschaft des Bundesrates zur Volksinitiative, 2025), der Anteil π der plafonierten Ehepaarrenten aus der AHV-Statistik 2025 mit dem
+  Trend 2015 bis 2024, die mittlere Kürzung d ist so gewählt, dass die Aufhebung 2030 wie beim Bundesrat 6,10 Prozent der Ausgaben
+  kostet (Gegenprobe: 297 Franken je plafonierte Rente, BSV «rund 300 Franken»). Neu: `ahv_model.benefits.couple_cap`,
+  `scripts/plafonierung.py`, `docs/plafonierung.md`, Spalten `couple_cap_lift_men` und `couple_cap_lift_women`. Der Basisfall und
+  alle Szenariodateien rechnen bitgleich.
+
 - **Wirkung der Hebel nachvollziehbar (Auftrag 106).** (1) Der Start der eigenen Linie beim gemessenen Wert ist ein eigener Schalter «Ab dem Messwert
   beginnen» auf der Karte jeder Entwicklung (Entscheid Q-2.12): an, sobald der Stützpunkt am Horizont oder ein naher
   Stützpunkt gesetzt ist, aus bei einem Wert nur für 2130 (dann bleibt der Pfad bis zum Horizont bitgleich der des
