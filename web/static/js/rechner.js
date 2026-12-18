@@ -246,6 +246,14 @@ function chipText(id) {
 // Hebel, deren Wirkung auf die AHV erst nach 2070 beginnt (Auszahlung ab dem Referenzalter des ersten Jahrgangs, 2095).
 const LATE_LEVERS = ["birth_capital_amount", "solidarity_fund_amount"];
 
+// Hebel auf die Ausgaben der AHV: Der Bund zahlt einen festen Anteil der Ausgaben, spart oder zahlt also mit.
+const SPENDING_LEVERS = ["full_pension_contribution_years", "pension_index_wage_weight", "thirteenth_pension_twelfths", "reference_age_men", "reference_age_women"];
+
+function federalHint() {
+  const share = formatParameter(annahmen.parameters.federal_contribution_rate, scenarioValue("federal_contribution_rate"));
+  return el("p", { class: "klein hinweis-bund" }, t("rechner.bund_hinweis", { anteil: share }));
+}
+
 function lateHint() {
   const show = el("button", { type: "button", class: "link-knopf", onclick: () => setRange(firstYear(), lastYear()) }, t("rechner.spaet_zeigen"));
   return el("p", { class: "klein hinweis-spaet" }, t("rechner.spaet_hinweis"), " ", show);
@@ -280,6 +288,7 @@ function renderSettings() {
     ),
     state.ready ? [] : el("p", { class: "klein" }, t("rechner.wartet")),
     LATE_LEVERS.some((id) => id in state.values) ? lateHint() : [],
+    SPENDING_LEVERS.some((id) => id in state.values) && !("federal_contribution_rate" in state.values) ? federalHint() : [],
   );
 }
 
