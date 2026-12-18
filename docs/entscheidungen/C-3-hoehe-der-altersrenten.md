@@ -2,8 +2,8 @@
 
 Teil von [C Leistungen](README.md#c-leistungen). Begriffe: [Begriffe und Abkürzungen](README.md#begriffe). Wie hoch die Altersrenten sind: die Einheit (Durchschnittsrente je
 Jahrgang in Minimalrenten), was das Modell bewusst nicht je Person rechnet, die Erziehungs- und
-Betreuungsgutschriften, die Neurente bis und nach 2040, wie Trends gerechnet werden und wie sich die Rente eines
-Jahrgangs mit dem Alter ändert.
+Betreuungsgutschriften, die Neurente bis und nach 2040, wie Trends gerechnet werden, wie sich die Rente eines
+Jahrgangs mit dem Alter ändert und wie ein höherer Höchstbetrag der Renten eines Ehepaares wirkt.
 
 <a id="c-3-1"></a>
 
@@ -22,8 +22,10 @@ Jahrgangs mit dem Alter ändert.
 3. Keine Durchschnittsrente eines Jahrgangs steigt über die Maximalrente von zwei Minimalrenten.
 4. Renten unter 65 Jahren stehen im Verhältnis zur Neurente wie im Dezember 2025 (Männer 0,74, Frauen 0,98).
 5. Ab 100 Jahren ist der Altersfaktor 1.
-6. Die Plafonierung der Ehepaarrenten steckt in den Durchschnittsrenten der Statistik; Maximalrente und Plafond weist
-   das Modell nur aus.
+6. Die Plafonierung der Ehepaarrenten steckt in den Durchschnittsrenten der Statistik; die Maximalrente weist das
+   Modell aus. Einen höheren Plafond rechnet es seit Version 1.1 über veröffentlichte Grössen
+   ([Entscheid C-3.11 (Höchstbetrag der Renten eines Ehepaares)](C-3-hoehe-der-altersrenten.md#c-3-11)); bis dahin
+   wies es den Plafond nur aus.
 
 **Begründung:** Bei jeder Anpassung wird das massgebende Einkommen jeder laufenden Rente um denselben Prozentsatz
 erhöht wie die Minimalrente (Verordnung über die Anpassungen ab 2027, Art. 3 Abs. 2). Eine laufende Rente bleibt
@@ -42,7 +44,8 @@ Abs. 3 AHVG). In den drei Szenarien greift sie für den Bestand nicht; sie verhi
 Rente, die die Neurente schon an die Grenze gebracht hat, darüber hebt. Unter 65 Jahren sind es bei den Männern
 gekürzte Vorbezüge, bei den Frauen 2025 vor allem ungekürzte Renten des Jahrgangs 1961 im Referenzalter. Die
 Plafonierung der Ehepaarrenten auf 150 Prozent der Maximalrente (Art. 35 Abs. 1 AHVG) steckt in den
-Durchschnittsrenten; das Modell rechnet sie nicht je Ehepaar.
+Durchschnittsrenten; das Modell rechnet sie nicht je Ehepaar. Einen höheren Plafond rechnet es über die Zahlen des
+Bundes ([Entscheid C-3.11](C-3-hoehe-der-altersrenten.md#c-3-11)).
 
 **Quellen:**
 
@@ -78,7 +81,8 @@ Gleichung `@eq-rente-jahrgang` im Kapitel «Leistungen». Code: `src/ahv_model/b
 Funktion `check_benefits` (Abbruch, wenn eine Durchschnittsrente über der Maximalrente liegt).
 
 **Regler:** Das Startniveau ist Statistik und hat keinen Regler. Als Reformhebel haben `maximum_pension_factor` (1,75
-bis 3; Gesetz 2) und `couple_pension_cap_factor` (1 bis 2; Gesetz 1,5) einen Regler.
+bis 3; Gesetz 2) und `couple_pension_cap_factor` (1,5 bis 2; Gesetz 1,5; seit Version 1.1 mit Wirkung auf die Ausgaben,
+[Entscheid C-3.11](C-3-hoehe-der-altersrenten.md#c-3-11)) einen Regler.
 
 **Geprüft:** `tests/test_benefits_model.py` (`test_pensions_in_minimum_pensions_do_not_depend_on_real_wage_growth`,
 `test_current_pensions_follow_the_minimum_pension`, `test_current_pensions_in_francs_rise_with_the_minimum_pension`,
@@ -725,5 +729,99 @@ Warum am Pfad des Szenarios gemessen wird: Die Neurente der Entscheide C-3.5 und
 **Regler:** ja, `credit_fertility_elasticity` (0 bis 1; nicht auf der Webseite, weil er nur zusammen mit einer abweichenden Geburtenziffer wirkt). Auf der Webseite ändert der Regler der Geburtenziffer die Gutschriften mit.
 
 **Geprüft:** `tests/test_credits.py` (`test_exposure_without_a_deviation_is_exactly_one`, `test_exposure_falls_when_the_births_of_the_cohort_fall_and_not_before`, `test_fewer_births_give_lower_new_pensions_only_after_the_first_affected_cohort`, `test_without_the_link_fewer_births_do_not_change_the_new_pensions`, `test_the_elasticity_is_the_middle_of_the_two_limits_of_the_law`, `test_years_of_credit_by_hand`).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="c-3-11"></a>
+
+## C-3.11 Höchstbetrag der Renten eines Ehepaares (Plafonierung)
+
+**Frage:** Wie rechnet das Modell einen höheren Höchstbetrag der beiden Renten eines Ehepaares (Plafonierung, Art. 35 AHVG), obwohl es keine Ehepaare kennt?
+
+**Entscheid:** Über die Grössen, die der Bund veröffentlicht: Ein Plafond $f$ über dem geltenden Recht hebt die Durchschnittsrente jedes Geschlechts um $u_s = h(f)\,\pi_s\,d$. Die Form $h$ kommt aus den Kosten, die der Bundesrat für 160 bis 190 Prozent nennt, der Anteil $\pi_s$ der plafonierten Ehepaarrenten aus der AHV-Statistik, und die mittlere Kürzung $d$ ist so gewählt, dass die Aufhebung im Jahr 2030 im Verhältnis zu den Ausgaben so viel kostet, wie der Bundesrat schätzt.
+
+_Gilt ab Version 1.1._ Bis dahin wies das Modell den Plafond nur aus; ein anderer Wert änderte die Ausgaben nicht ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1), Punkt 6).
+
+1. **Auslegung.** Der Plafond ist der Höchstbetrag der Summe der beiden Renten eines Ehepaares in Prozent der Maximalrente der massgebenden Rentenskala (Art. 35 Abs. 1 AHVG): heute 150 Prozent, 2025 also 3’780 Franken im Monat bei zwei Vollrenten. Liegt die Summe darüber, werden beide Renten im gleichen Verhältnis gekürzt. Er gilt, sobald beide eine Rente der AHV oder eine der AHV und eine der IV beziehen. Jede Rente ist höchstens die Maximalrente (Art. 34 Abs. 3), die Summe also höchstens 200 Prozent: Bei 200 Prozent wird keine Rente mehr gekürzt. Der Bundesrat rechnet die Aufhebung ebenso als Plafond von 200 Prozent (Botschaft, Anhang, S. 68, Fussnote 2).
+2. **Regler.** `couple_pension_cap_factor` von 150 bis 200 Prozent in Schritten von 5 Prozentpunkten, als Gesetz mit Startjahr und Übergang ([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)). Er wirkt ab dem Startjahr auf laufende und neue Renten, wie die Initiative und die Kostentabellen 16 und 17 des Bundesrates. Einen Plafond unter 150 Prozent rechnet das Modell nicht und bricht ab ([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11)): Wie viele Ehepaare er kürzen würde, ist nicht veröffentlicht.
+3. **Formel.** Mit dem Plafond $f_0$ des Basisjahres und $x = (f - f_0) / (2 - f_0)$:
+
+   $h = 1 - (1 - x)^{k}, \qquad u_s(t) = h(t)\,\pi_s(t)\,d, \qquad \pi_s(t) = \pi_s(2025) + \theta_s\,\bigl(\min(t, 2040) - 2025\bigr)$
+
+   Die Durchschnittsrente jedes Jahrgangs wird $\min(f_{\max},\ r_s(a, t)\,(1 + u_s(t)))$ (Gleichungen `@eq-plafond-form` und `@eq-plafond-anhebung` im Kapitel «Leistungen»). Die Renten im Ausland folgen jenen in der Schweiz ([Entscheid C-6.1](C-6-renten-im-ausland.md#c-6-1)), die 13. Altersrente den Altersrenten ([Entscheid C-5.3](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-3)), der Bundesbeitrag den Ausgaben ([Entscheid D-1.1 (Bundesbeitrag)](D-1-einnahmen.md#d-1-1)).
+4. **Werte.** $k$ = 1,94 (`couple_cap_form`), $\pi$ = 0,4736 bei den Männern und 0,3812 bei den Frauen (`couple_cap_share_men`, `couple_cap_share_women`), Trend $\theta$ = −0,0030 und −0,0002 pro Jahr bis 2040 (`couple_cap_share_trend_men`, `couple_cap_share_trend_women`), $d$ = 0,1552 (`couple_cap_mean_cut`). Alle sind Annahmen der KI, hergeleitet mit `scripts/plafonierung.py`; die Tabellen stehen in [`docs/plafonierung.md`](../plafonierung.md).
+5. **Eichung.** Der Bundesrat schätzt die Aufhebung ab 2030 im Jahr 2030 auf 3’843 Mio. Franken zu Preisen von 2023 (4’112 Mio. zu laufenden Preisen), bei Ausgaben ohne Aufhebung von 62’978 Mio. Franken: 6,10 Prozent der Ausgaben. Das Modell trifft diesen Anteil (6,10 Prozent, 4’015 Mio. Franken zu laufenden Preisen). Der Betrag liegt 2,4 Prozent unter dem des Bundesrates, weil das Modell nach den neueren Finanzperspektiven für 2030 tiefere Ausgaben rechnet (65’772 statt 67’387 Mio. Franken, Minimalrente 1’305 statt 1’325 Franken).
+6. **Basisfall.** Beim geltenden Plafond ist $x = 0$, also $u = 0$, und die Renten bleiben bis aufs letzte Bit gleich. Basisfall, «BFS tief», «BFS hoch» und alle Szenariodateien rechnen bitgleich wie vorher (`scripts/vergleich_mit_main.py`: 40 von 40 Läufen).
+
+**Begründung:** Das Modell rechnet keine Renten je Person und kennt keine Ehepaare ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)). Die Plafonierung steckt in den Durchschnittsrenten der Statistik, mit denen es startet. Ein höherer Plafond hebt einen Teil der Kürzung auf. Wie gross die Kürzung ist und wie sie sich auf Plafonds zwischen 150 und 200 Prozent verteilt, veröffentlicht der Bund an drei Stellen, und diese drei Stellen tragen die drei Teile der Formel.
+
+**Was der Bund veröffentlicht:**
+
+| Grösse | Wert | Quelle |
+|---|---|---|
+| Ehepaare in der Schweiz mit zwei Altersrenten, Dezember 2025 | 434’000, davon 384’000 (88 Prozent) plafoniert; 56 Prozent genau beim Plafond von 3’780 Franken | AHV-Statistik 2025, S. 8 |
+| Dasselbe nach Tabelle | 435’057 Ehepaare (beide mit Altersrente, beide in der Schweiz), 2015 374’841 | Tabelle T8.3, Blätter 2015 bis 2025 |
+| Altersrenten in der Schweiz, Dezember 2025 | Männer 810’729, Frauen 1’007’429 | Tabelle T16 |
+| Mittlere Kürzung | Die plafonierten Renten wären 2023 ohne Plafonierung im Durchschnitt rund 300 Franken im Monat höher; 89 Prozent der Verheirateten mit zwei Renten sind plafoniert | BSV, Bericht an die SGK-N 2025, S. 2 |
+| Kosten der Plafonierung 2023 (mit 13. Altersrente) | 3,3 Mrd. Franken weniger Ausgaben | Botschaft 2025, S. 13, Tabelle 1; BSV 2025, S. 6 |
+| Kosten eines höheren Plafonds 2030 (Preise 2023) | 160 %: 1’388, 170 %: 2’449, 180 %: 3’154, 190 %: 3’597, Aufhebung: 3’843 Mio. Franken | Botschaft 2025, S. 57, Tabelle 16 |
+| Dasselbe 2035 | 1’560, 2’750, 3’540, 4’030, 4’310 Mio. Franken | Botschaft 2025, S. 57, Tabelle 17 |
+| Aufhebung ab 2030, Jahre 2030 bis 2035 (Preise 2023) | 3’843, 3’990, 4’015, 4’154, 4’170, 4’310 Mio. Franken; Bundesbeitrag 776 bis 870 | Botschaft 2025, Anhang, S. 66 |
+| Ehepaare, die ein höherer Plafond nicht mehr kürzt (2030) | 160 %: 81’000 Ehepaare (19 Prozent der heute plafonierten), 180 %: 275’000 (64 Prozent), 190 %: 335’000 (78 Prozent) | Botschaft 2025, S. 58 |
+| Höchstbetrag und Einkommen (2030, Skala 44) | 150 %: 3’975 Franken (Einkommen des Paares 95’400), 170 %: 4’505, Aufhebung: 5’300 Franken | Botschaft 2025, S. 58, Tabelle 18 |
+| Nur für neue Renten | 2030: 334, 2035: 1’610 Mio. Franken bei der Aufhebung (9 und 37 Prozent der Kosten für alle Renten) | Botschaft 2025, S. 59, Tabellen 19 und 20 |
+| Studie für das BSV (Preise 2019) | Aufhebung: rund 3 Mrd. Franken im ersten Jahr, 2030 rund 3,7, 2040 rund 4,3 Mrd. Franken | BSV 2025, S. 10 |
+
+Nicht veröffentlicht sind die Verteilung der ungekürzten Summen der beiden Renten, die Kürzung nach Geschlecht und Alter und eine Zeitreihe der Kürzung.
+
+**Form der Kosten.** Die Kosten eines Plafonds $f$ sind die Summe von $\min(S, f) - 1{,}5$ über die plafonierten Ehepaare, mit der ungekürzten Summe $S$ in Vielfachen der Maximalrente. Im Verhältnis zur Aufhebung sind es 2030 0,361, 0,637, 0,821 und 0,936 (bei 160 bis 190 Prozent), 2035 fast gleich (0,362, 0,638, 0,821, 0,935). Die Form ist also über die Zeit fest. Die Formel $h = 1 - (1 - x)^{k}$ mit $k$ = 1,94 (kleinste Quadrate über die acht Punkte) gibt 0,351, 0,629, 0,831 und 0,956, höchstens 2,1 Prozentpunkte der Kosten der Aufhebung daneben. $k = 2$ hiesse: Die ungekürzten Summen liegen gleichmässig zwischen 150 und 200 Prozent. Die Ableitung der Formel ist der Anteil der Ehepaare, die ein Plafond $f$ noch kürzt; sie ergibt 81, 42 und 22 Prozent bei 160, 180 und 190 Prozent, der Bundesrat nennt 81, 36 und 22 Prozent. Die Zahlen des Bundesrates passen also auch untereinander.
+
+**Anteil und Trend.** 384’000 plafonierte Ehepaare sind 47,4 Prozent der Altersrenten der Männer und 38,1 Prozent jener der Frauen in der Schweiz. Jedes Ehepaar hat eine Rente eines Mannes und eine einer Frau; die Ehen gleichen Geschlechts (seit Juli 2022) sind nicht getrennt ausgewiesen. Der Anteil der Ehepaare mit zwei Renten an den Altersrenten der Männer ist von 57,4 Prozent (2015) auf 53,7 Prozent (2025) gesunken, jener an den Renten der Frauen ist fast gleich geblieben (43,3 und 43,2 Prozent). Die Männer leben länger, und mehr von ihnen sind verwitwet, geschieden oder ledig. Die Trends kommen wie bei den Renten im Ausland aus der Ausgleichsgeraden, hier durch 2015 bis 2024, weil AHV 21 das Jahr 2025 verzerrt ([Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6)), und laufen bis 2040 wie die übrigen Trends der Statistik. Der Anteil der plafonierten Ehepaare blieb bei 88 bis 89 Prozent (2020, 2023, 2025). **Prüfstein:** Mit diesen Trends trifft das Modell den Verlauf, den der Bundesrat für 2031 bis 2035 rechnet, im Verhältnis zu den Ausgaben auf 0,01 Prozentpunkte (6,07, 6,05, 6,03, 6,01, 5,99 gegen 6,07, 6,05, 6,02, 6,01, 5,99 Prozent). Ohne Trend wäre der Anteil der Kosten konstant und läge 2035 bei 6,1 Prozent.
+
+**Mittlere Kürzung.** $d$ = 0,1552 ist die Kürzung einer plafonierten Rente im Verhältnis zur mittleren Altersrente. Mal die mittlere Altersrente in der Schweiz 2025 (1,563 Minimalrenten) und die Minimalrente von 2023 (1’225 Franken) sind das 297 Franken im Monat. Das BSV nennt für 2023 «rund 300 Franken»: Die Eichung am Bundesrat und die unabhängige Angabe des BSV stimmen überein. Die Kürzung ist für beide Geschlechter gleich gesetzt, weil beide Renten eines Ehepaares im gleichen Verhältnis gekürzt werden und die plafonierten Renten der Männer und Frauen fast gleich hoch sind (beim Plafond 1’907 und 1’873 Franken, Tabelle T8.3 2025). $d$ ist eine Annahme, keine Kalibrierung im Sinn von [Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4), die das Basisjahr an die Rechnung angleicht.
+
+**Warum der Anteil an den Ausgaben und nicht der Betrag.** Die Schätzung des Bundesrates beruht auf seinen damaligen Finanzperspektiven. Das Modell rechnet für 2030 2,4 Prozent tiefere Ausgaben. Mit demselben Anteil an den Ausgaben überträgt das Modell die Schätzung in seine eigene Projektion; mit demselben Betrag läge der Anteil bei 6,25 statt 6,10 Prozent, das Modell würde die Kürzung um 2,4 Prozent überschätzen.
+
+**Neurenten und Bestand.** Der Regler wirkt auf alle Renten ab dem Startjahr, wie die Initiative. Würde der Plafond nur für neue Renten erhöht, kostete die Aufhebung 2030 nach dem Bundesrat 334 und 2035 1’610 Mio. Franken, also 9 und 37 Prozent der Kosten für alle Renten; die Wirkung baute sich mit den neuen Jahrgängen über rund 20 Jahre auf. Diese Variante rechnet das Modell nicht.
+
+**Zusammenspiel mit anderen Regeln.**
+
+- *Verwitwetenzuschlag (Art. 35bis AHVG).* Stirbt ein Ehegatte, endet die Plafonierung, und die Rente des überlebenden Ehegatten steigt um 20 Prozent, höchstens bis zur Maximalrente. Im Modell steckt das im Altersfaktor des Bestands ([Entscheid C-3.8 (Altersfaktor des Bestands)](C-3-hoehe-der-altersrenten.md#c-3-8)). Ohne Plafonierung bliebe nur der Zuschlag; der Übergang beim Tod wäre kleiner. Das Modell hebt alle Renten eines Geschlechts im selben Verhältnis und lässt den Altersfaktor unverändert: Die Anhebung gilt im Mittel über alle Alter, nicht je Alter.
+- *Einkommensteilung (Splitting).* Sie geschieht, sobald beide Ehegatten eine Rente haben (Art. 29quinquies AHVG), und bleibt mit jedem Plafond gleich. Plafoniert werden die Renten nach der Teilung.
+- *Erziehungs- und Betreuungsgutschriften.* Bei Ehepaaren sind sie geteilt, und die Plafonierung lässt sie oft ohne Wirkung (2005 bei 70 Prozent der Ehepaare mit Gutschriften, [Entscheid C-3.4](C-3-hoehe-der-altersrenten.md#c-3-4)). Ein höherer Plafond macht sie wirksamer. Im Modell wirken beide Regler unabhängig: Die Anhebung gilt auch für den Teil der Neurente aus den Gutschriften, aber eine Gutschrift, die heute am Plafond verpufft, wirkt nicht zusätzlich. Die Wechselwirkung ist klein und nicht beziffert.
+- *Ergänzungsleistungen.* Nach dem Bundesrat wären rund 13’000 Ehepaare mit Ergänzungsleistungen betroffen; die Ergänzungsleistungen sänken 2030 um rund 30 Mio. Franken (Botschaft, S. 28). Sie gehören nicht zur Rechnung der AHV; das Modell rechnet sie nicht.
+- *Beitragsbefreiung der nichterwerbstätigen Ehegatten.* Die Initiative will auch sie aufheben (2030 rund 214 Mio. Franken mehr Beiträge). Das ist ein anderer Hebel und nicht Teil dieses Reglers.
+- *IV.* Die Kosten bei der IV (2030 rund 20 Mio. Franken) gehören nicht zur AHV.
+
+**Grenzen und Empfindlichkeit.** Nicht belegbar sind die Entwicklung der Ehepaare nach 2040 (das BFS schreibt den Zivilstand in seinen Szenarien nicht fort) und die Rentenhöhe künftiger Ehefrauen: Mehr Erwerbsarbeit der Frauen hebt die ungekürzten Summen und damit die Kürzung, mehr Ledige und Geschiedene senken die Zahl der Ehepaare. Beides ist bis 2035 im Verlauf des Bundesrates enthalten, den das Modell trifft; danach hält das Modell den Anteil von 2040 fest. Ohne Trend der Anteile (neu geeicht) kostete die Aufhebung 2050 6,59 statt 6,35 Mrd. Franken, der Fonds läge 2070 bei −311,0 statt −304,4 Prozent einer Jahresausgabe. Mit $k = 2$ statt 1,94 kostete ein Plafond von 175 Prozent 2030 3,01 statt 2,97 Mrd. Franken. Die mittlere Kürzung wirkt im Verhältnis: «rund 300 Franken» lässt etwa ±5 Prozent offen, die Kosten ebenso. Die Renten im Ausland hebt das Modell im selben Verhältnis wie jene in der Schweiz; dort sind weniger Ehepaare plafoniert, die Eichung am Gesamtbetrag des Bundesrates gleicht das im Jahr 2030 aus. Ändert ein anderer Regler die Maximalrente, bleibt die Form $h$ gleich.
+
+**Quellen:**
+
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 34 Abs. 3, Art. 35 Abs. 1 (150 Prozent), Art. 35bis (Verwitwetenzuschlag), Art. 29quinquies (Einkommensteilung).
+- `br_botschaft_ehepaarinitiative_2025` (Botschaft des Bundesrates zur Volksinitiative «Ja zu fairen AHV-Renten auch für Ehepaare – Diskriminierung der Ehe endlich abschaffen!», 7.3.2025), Fundstelle: S. 9 (Regel), S. 13, Tabelle 1, S. 26 f., Tabellen 2 und 3, S. 28 (Ergänzungsleistungen), S. 57 bis 59, Abschnitt 4.6, Tabellen 16 bis 20, Anhang S. 64, 66 und 68.
+- `bsv_sgkn_zivilstand_2025` (Bericht des BSV an die SGK-N, 20.3.2025), Fundstelle: S. 2, Abschnitt 2.1; S. 6, Tabelle 3; S. 10, Abschnitt 4.2.3.
+- `bsv_ahv_statistik_2025` (AHV-Statistik 2025), Fundstelle: S. 8, Rentenhöhe bei verheirateten Ehepaaren mit zwei Renten.
+- `bfs_ahv_t08_3_rentenhoehe_ehepaare` (Tabelle T8.3), Fundstelle: Blätter 2015 bis 2025, Zeile «Total», Spalte «Mann: AV, Frau: AV»; Blatt 2025, Zeile 3780 (Durchschnitt der Männer und Frauen).
+- `bfs_ahv_t16_rentenart_wohnort_nationalitaet` (Tabelle T16), Fundstelle: Blätter 2015 bis 2025, Zeilen «Altersrente, Männer» und «Altersrente, Frauen», Spalte «In der Schweiz, Total».
+- `bsv_min_max_plafonierte_renten_2021` (BSV, Minimalrente, Maximalrente und plafonierte Renten, 2021), Fundstelle: S. 7 (88 Prozent der Ehepaare plafoniert, 2020; Rechnung des Plafonds bei Teilrenten).
+- `parlament_anfrage_05_1143` (Antwort des Bundesrates, 2005), Fundstelle: S. 3 (Gutschriften ohne Wirkung bei plafonierten Ehepaaren).
+
+**Verworfene Alternativen:**
+
+- *Ehepaare einzeln rechnen:* verlangte Paare mit beiden Erwerbsbiografien; das Modell rechnet keine Renten je Person ([Entscheid C-3.2](C-3-hoehe-der-altersrenten.md#c-3-2)).
+- *Die Verteilung aus Tabelle T8.3:* Sie zeigt die Summen nach der Kürzung; wer beim Plafond steht, steht dort, wie weit die ungekürzte Summe auch darüber liegt. Die ungekürzte Verteilung ist nicht veröffentlicht.
+- *Die Tabelle des Bundesrates linear verbinden:* träfe die vier Punkte genau, aber Parameter des Modells sind Zahlen oder Zeitreihen, keine Tabellen über dem Plafond; die Formel mit einem Wert weicht höchstens 2,1 Prozentpunkte ab und gibt eine Deutung (fast gleichmässige Verteilung).
+- *Am Betrag des Bundesrates eichen:* überträgt die tieferen Ausgaben des Modells nicht und überschätzt die Kürzung um 2,4 Prozent (siehe oben).
+- *Anteil ohne Trend:* träfe 2030, aber nicht den Verlauf des Bundesrates bis 2035 und nicht die Statistik 2015 bis 2024.
+- *Altersprofil aus der Bevölkerung nach Zivilstand (BFS):* zeigt die Verheirateten, aber nicht, ob der Ehegatte schon eine Rente bezieht; erst dann gilt der Plafond. Ein Altersprofil der Ehepaare mit zwei Renten ist nicht veröffentlicht.
+- *Plafond unter 150 Prozent:* Wie viele heute nicht plafonierte Ehepaare er kürzte, ist nicht veröffentlicht.
+
+**Wirkung:** Basisfall, «BFS tief», «BFS hoch» und alle Szenariodateien: keine, bitgleich. Mit dem Regler, ab 2030 sofort ([`docs/plafonierung.md`](../plafonierung.md)): Ein Plafond von 175 Prozent kostet 2030 2,97, 2040 3,76 und 2050 4,69 Mrd. Franken (zu Preisen von 2025: 2,86, 3,27, 3,70); der Fonds liegt 2040 bei −4,6 statt 35,8 Prozent einer Jahresausgabe, 2070 bei −250,0 statt −86,4, und er ist 2040 statt 2049 leer. Die Aufhebung (200 Prozent) kostet 2030 4,01, 2040 5,08 und 2050 6,35 Mrd. Franken (3,87, 4,43, 5,01 zu Preisen von 2025); Fonds 2040 −18,1 Prozent, 2070 −304,4 Prozent, leer 2039. Der Bund trägt davon 20,2 Prozent von selbst (2030 811 Mio. Franken; der Bundesrat: 776 Mio. zu Preisen von 2023).
+
+**Im Modell:** Parameter `couple_pension_cap_factor` (Gesetz, Startjahr und Übergang), `couple_cap_share_men`, `couple_cap_share_women`, `couple_cap_share_trend_men`, `couple_cap_share_trend_women`, `couple_cap_mean_cut`, `couple_cap_form` (Annahmen, `set_by: KI (Claude)`). Gleichungen `@eq-plafond-form` und `@eq-plafond-anhebung` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/couple_cap.py` (`share_undone`, `capped_share`, `couple_cap_lift`, `lifted`), angewendet in `run_benefits`; neue Spalten `couple_cap_lift_men` und `couple_cap_lift_women`. Herleitung: `scripts/plafonierung.py`.
+
+**Regler:** ja, `couple_pension_cap_factor` (150 bis 200 Prozent, Gruppe «Gesetz» auf der Seite «Selbst rechnen», Karte «Höchstbetrag der Renten eines Ehepaars»). Die Annahmen haben Regler im Modell, aber nicht auf der Webseite: Sie ändern im Basisfall nichts.
+
+**Geprüft:** `tests/test_couple_cap.py` (Basisfall bitgleich, Form gegen die Tabellen des Bundesrates, Anteile und Trend aus der Statistik, Eichung 2030 und Verlauf 2031 bis 2035, Gegenprobe mit rund 300 Franken, Wirkung steigt mit dem Plafond und ist bei 150 Prozent genau 0, Bundesbeitrag geht mit, Regler ohne Abbruch über den ganzen Bereich, Abbruch unter 150 Prozent); `uv run ahv check` (Quellen und Fundstellen).
 
 **Festgelegt von:** der KI (Claude).

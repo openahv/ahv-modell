@@ -41,7 +41,7 @@ With :math:`k = 2` the sums of the two pensions without the cap are spread evenl
 At the cap of the base year :math:`x = 0`, so :math:`u = 0` and the pensions stay as they are, to
 the last bit. Pensions abroad follow those in Switzerland (decision C-6.1), the 13th old-age
 pension follows the old-age pensions (decision C-5.3), and the federal contribution follows the
-expenditure (decision D-1.4); nothing else needs to change.
+expenditure (decision D-1.1); nothing else needs to change.
 """
 
 from __future__ import annotations

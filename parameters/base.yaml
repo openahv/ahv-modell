@@ -454,7 +454,7 @@ parameters:
       Invalidenversicherung bezieht. Ein höherer Wert hebt ab dem Startjahr die gekürzten laufenden und neuen Renten
       an. Bei 200 Prozent entfällt die Kürzung ganz, weil jede Rente höchstens die Maximalrente ist. Wie viel das
       kostet, schätzt das Modell aus den Zahlen des Bundesrates (Entscheid C-3.11).
-    unit: Vielfaches der Maximalrente
+    unit: Anteil der Maximalrente (1,5 = 150 %)
     kind: official
     value: 1.5
     scenarios: {}
@@ -481,7 +481,7 @@ parameters:
       Im Basisfall ohne Wirkung: Beim geltenden Plafond hebt das Modell keine Rente an. Der Wert legt nur fest, wie
       sich die Wirkung eines höheren Plafonds auf Männer und Frauen verteilt; ihre Grösse im ersten Jahr ist am
       Bundesrat geeicht (Entscheid C-3.11).
-    value: 0.4737
+    value: 0.4736
     scenarios: {}
     slider:
       min: 0.0
@@ -499,7 +499,7 @@ parameters:
       - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
     rationale: >-
       Hergeleitet mit scripts/plafonierung.py: 384 000 plafonierte Ehepaare durch 810 729 Altersrenten der Männer in
-      der Schweiz im Dezember 2025 ergibt 0,4737. Jedes Ehepaar hat eine Rente eines Mannes und eine einer Frau; die
+      der Schweiz im Dezember 2025 ergibt 0,4736. Jedes Ehepaar hat eine Rente eines Mannes und eine einer Frau; die
       Ehen gleichen Geschlechts (seit Juli 2022) sind darin nicht getrennt ausgewiesen.
 
   couple_cap_share_women:
@@ -545,7 +545,7 @@ parameters:
     no_alternative: >-
       Im Basisfall ohne Wirkung: Beim geltenden Plafond hebt das Modell keine Rente an. Ohne Trend wären die Kosten
       eines höheren Plafonds ab 2030 höher (Entscheid C-3.11, Empfindlichkeit).
-    value: -0.0040
+    value: -0.0030
     scenarios: {}
     slider:
       min: -0.01
@@ -561,8 +561,12 @@ parameters:
       - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
       - {id: entscheid_c_3_6, at: "Entscheid C-3.6"}
     rationale: >-
-      Hergeleitet mit scripts/plafonierung.py: Steigung der Ausgleichsgeraden durch den Anteil der Ehepaare mit zwei
-      Altersrenten an den Altersrenten der Männer 2015 bis 2025, mal den Anteil der plafonierten Ehepaare 2025.
+      Hergeleitet mit scripts/plafonierung.py: Anteil der Ehepaare mit zwei Altersrenten in der Schweiz an den
+      Altersrenten der Männer in der Schweiz, 2015 374 841 / 653 540 = 0,5736, 2024 430 766 / 791 422 = 0,5443, 2025
+      435 057 / 810 729 = 0,5366. Steigung der Ausgleichsgeraden 2015 bis 2024 −0,00337 pro Jahr (2025 ist durch AHV 21
+      verzerrt, Entscheid C-3.6), mal den Anteil der plafonierten Ehepaare 2025 (384 000 / 434 000 = 0,885) ergibt
+      −0,0030. Mit diesem Trend trifft das Modell den Verlauf der Kosten des Bundesrates 2031 bis 2035 im Verhältnis zu
+      den Ausgaben auf 0,01 Prozentpunkte (Entscheid C-3.11).
 
   couple_cap_share_trend_women:
     label: Trend des Anteils der Ehepaarrenten an den Altersrenten der Frauen
@@ -574,7 +578,7 @@ parameters:
     set_by: KI (Claude)
     no_alternative: >-
       Im Basisfall ohne Wirkung: Beim geltenden Plafond hebt das Modell keine Rente an (Entscheid C-3.11).
-    value: -0.0007
+    value: -0.0002
     scenarios: {}
     slider:
       min: -0.01
@@ -590,8 +594,11 @@ parameters:
       - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
       - {id: entscheid_c_3_6, at: "Entscheid C-3.6"}
     rationale: >-
-      Hergeleitet mit scripts/plafonierung.py: Steigung der Ausgleichsgeraden durch den Anteil der Ehepaare mit zwei
-      Altersrenten an den Altersrenten der Frauen 2015 bis 2025, mal den Anteil der plafonierten Ehepaare 2025.
+      Hergeleitet mit scripts/plafonierung.py: Anteil der Ehepaare mit zwei Altersrenten in der Schweiz an den
+      Altersrenten der Frauen in der Schweiz, 2015 374 841 / 865 038 = 0,4333, 2024 430 766 / 996 384 = 0,4323. Steigung
+      der Ausgleichsgeraden 2015 bis 2024 −0,00023 pro Jahr (2025 durch AHV 21 verzerrt, Entscheid C-3.6), mal den
+      Anteil der plafonierten Ehepaare 2025 (0,885) ergibt −0,0002. Der Anteil der Frauen bleibt fast gleich, jener der
+      Männer sinkt, weil die Männer länger leben und mehr von ihnen verwitwet, geschieden oder ledig sind.
 
   couple_cap_mean_cut:
     label: Mittlere Kürzung einer plafonierten Rente
@@ -605,7 +612,7 @@ parameters:
     no_alternative: >-
       Im Basisfall ohne Wirkung: Beim geltenden Plafond hebt das Modell keine Rente an. Am Bundesrat geeicht; die
       unabhängige Angabe des BSV (rund 300 Franken je plafonierte Rente 2023) dient als Gegenprobe (Entscheid C-3.11).
-    value: 0.16
+    value: 0.1552
     scenarios: {}
     slider:
       min: 0.0
@@ -616,11 +623,18 @@ parameters:
         reason: >-
           Technischer Wert der Eichung: Er ändert im Basisfall nichts (Entscheid C-3.11).
     sources:
-      - {id: br_botschaft_ehepaarinitiative_2025, at: "S. 64 f., Anhang, Finanzhaushalt der AHV mit und ohne Aufhebung der Plafonierung ab 2030: Ausgaben 2030 62 978 Mio. Franken, Mehrausgaben der Aufhebung 3843 Mio. Franken (Preise 2023)"}
+      - {id: br_botschaft_ehepaarinitiative_2025, at: "Anhang, S. 64 (Finanzperspektiven der AHV nach geltender Ordnung: Ausgaben 2030 62 978 Mio. Franken, Preise 2023) und S. 66 (Finanzielle Auswirkungen: Plafonierung 2030 3843 Mio. Franken; Fussnote 2: Die Plafonierung wird ab 2030 aufgehoben)"}
       - {id: bsv_sgkn_zivilstand_2025, at: "S. 2, Abschnitt 2.1: Die plafonierten Renten wären 2023 ohne Plafonierung im Durchschnitt monatlich rund 300 Franken höher"}
       - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
     rationale: >-
-      Hergeleitet mit scripts/plafonierung.py.
+      Hergeleitet mit scripts/plafonierung.py: Der Bundesrat schätzt die Mehrausgaben der Aufhebung im Jahr 2030 auf
+      3843 Mio. Franken bei Ausgaben ohne Aufhebung von 62 978 Mio. Franken (beides zu Preisen von 2023), also 6,10
+      Prozent der Ausgaben. Mit 0,1552 kostet die Aufhebung ab 2030 im Modell ebenfalls 6,10 Prozent der Ausgaben 2030,
+      4015 Mio. Franken zu laufenden Preisen gegen 4112 beim Bundesrat (−2,4 Prozent, weil das Modell nach den neueren
+      Finanzperspektiven tiefere Ausgaben rechnet). Gegenprobe: 0,1552 mal die mittlere Altersrente in der Schweiz
+      2025 (1,563 Minimalrenten) mal die Minimalrente 2023 (1225 Franken) ergibt 297 Franken im Monat; das BSV nennt für
+      2023 «rund 300 Franken». Das ist keine Kalibrierung im Sinn von Entscheid V-1.4 (die das Basisjahr an die Rechnung
+      angleicht), sondern eine Annahme, deren Wert an einer Schätzung des Bundes ausgerichtet ist (Entscheid C-3.11).
 
   couple_cap_form:
     label: Form der Kosten eines höheren Plafonds
@@ -634,7 +648,7 @@ parameters:
     no_alternative: >-
       Im Basisfall ohne Wirkung. An den Kosten des Bundesrates für 160 bis 190 Prozent angepasst; die Abweichungen
       stehen in Entscheid C-3.11.
-    value: 2.0
+    value: 1.94
     scenarios: {}
     slider:
       min: 1.0
@@ -648,7 +662,12 @@ parameters:
       - {id: br_botschaft_ehepaarinitiative_2025, at: "S. 57, Abschnitt 4.6, Tabellen 16 und 17: Mehrausgaben 2030 und 2035 bei 160, 170, 180, 190 Prozent und bei Aufhebung"}
       - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
     rationale: >-
-      Hergeleitet mit scripts/plafonierung.py.
+      Hergeleitet mit scripts/plafonierung.py: Kosten eines Plafonds von 160, 170, 180 und 190 Prozent im Verhältnis zur
+      Aufhebung, 2030 1388, 2449, 3154, 3597 von 3843 Mio. Franken, 2035 1560, 2750, 3540, 4030 von 4310: 0,361, 0,637,
+      0,821, 0,936 und 0,362, 0,638, 0,821, 0,935. Kleinste Quadrate über die acht Punkte ergeben k = 1,94; die Formel
+      gibt 0,351, 0,629, 0,831, 0,956, grösste Abweichung 2,1 Prozentpunkte der Kosten der Aufhebung. Zur Gegenprobe:
+      Der Bundesrat nennt die Anteile der heute plafonierten Ehepaare, die bei 160, 180 und 190 Prozent nicht mehr
+      plafoniert wären (19, 64 und 78 Prozent); die Formel ergibt 1 − (1 − x)^(k − 1) = 19, 58 und 78 Prozent.
 
   pension_index_wage_weight:
     label: Gewicht der Löhne im Mischindex

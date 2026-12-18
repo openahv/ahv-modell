@@ -51,6 +51,11 @@ jede Zahl nach 2040 auf dieser Seite.
   ist nicht verknüpft; der Bund weist die Wirkung weder nach Geschlecht noch als Zeitreihe aus
   ([Entscheid C-3.4](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-4),
   [Entscheid C-3.10](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-10)).
+- **Es kennt keine Ehepaare.** Einen höheren Höchstbetrag der Renten eines Ehepaares (Plafonierung) rechnet es über den
+  Anteil der plafonierten Ehepaarrenten und die mittlere Kürzung, geeicht an der Schätzung des Bundesrates für 2030. Die
+  Anhebung gilt im Mittel über alle Alter; ein Altersprofil der Ehepaare und die Entwicklung der Ehepaare nach 2040 sind
+  nicht veröffentlicht. Eine Erhöhung nur für neue Renten rechnet es nicht
+  ([Entscheid C-3.11](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-11)).
 - **Es rechnet in Jahresschritten mit dem Bestand am 31. Dezember.** Ein Fehler dieser Konvention ist nicht belegt.
   Mit dem Mittel zweier Jahresenden lägen die Beiträge 2040 um 0,25 Prozent höher, und bei den Renten kippte das
   Vorzeichen des Fonds 2130 ([Entscheid C-5.1](entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1),
