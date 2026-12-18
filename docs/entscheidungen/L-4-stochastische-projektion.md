@@ -432,7 +432,7 @@ Umlageergebnis 47 und 67, Einnahmen 67 und 67). Diese zweite Zahl ist keine unab
 denselben Fehlern geschätzt ist; sie zeigt nur, dass die Eichung trifft.
 
 Der Median des Fonds liegt 2030 2,0, 2040 4,4, 2050 6,8 und 2070 5,7 Prozentpunkte unter dem Szenario und 2100 3,0
-darüber; die Toleranz von Regel 5 ist 2030 2,1 und 2050 14 Prozentpunkte. Ein Teil ist Zufall der Simulation, ein Teil
+darüber; die Toleranz von Regel 5 ist 2030 2,2 und 2050 14 Prozentpunkte. Ein Teil ist Zufall der Simulation, ein Teil
 kommt aus Regeln, die nicht symmetrisch wirken: Die Renten folgen der Teuerung mit dem Mischindex und Schwellen
 ([Entscheid C-4.1](C-4-rentenanpassung.md#c-4-1)), und ein Fonds mit schwankender Rendite wächst im Median langsamer
 als mit fester (rund $\sigma^2/2$, 0,1 Prozent im Jahr). «Fonds leer» liegt im Median 2048, im Szenario 2049.
