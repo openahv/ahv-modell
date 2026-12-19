@@ -31,7 +31,14 @@ The Federal Council gave figures for a higher reference age in the message on th
 initiative (BBl 2022 1711, table 5, with AHV 21, million francs at prices of 2022) and, for the
 women of AHV 21, in the message BBl 2019 6305, table 4-2. The report of the BSV of 25 April 2023
 gives the effect on the pay-as-you-go result to 2050. :func:`compare_with_federal_council` puts the
-model next to them.
+model next to them. The tables of 2022 do not know the 13th old-age pension, so the like-for-like
+comparison leaves it out (:func:`effect_without_thirteenth_pension`).
+
+The model gets these figures from the law and from sources, not from a fit: the earliest age of
+early drawing stays at 63 years (Art. 40 AHVG), a pension drawn before the reference age is cut
+for life by 6.8 percent a year (Art. 56bis AHVV) and behaviour follows a rise of the reference age
+by two thirds (Ecoplan, BBl 2022 1711, p. 31). :func:`start_age_shift` says what that does to the
+start of the pension.
 """
 
 from __future__ import annotations
@@ -46,6 +53,7 @@ import numpy as np
 import pandas as pd
 
 from ahv_model import web_export
+from ahv_model.benefits.pensioners import take_up_rate
 from ahv_model.model import Results, run
 from ahv_model.parameters import resolve
 
@@ -132,20 +140,29 @@ def run_settings(settings: Mapping[str, Any], based_on: str = "base") -> Results
 def run_paths(
     men: Mapping[int, float] | None = None,
     women: Mapping[int, float] | None = None,
-    pass_through: float = 1.0,
+    pass_through: float | None = None,
+    minimum_age_shift: float | None = None,
+    reduction_rate: float | None = None,
 ) -> Results:
     """Run the base case with reference ages that change in steps of any size.
 
     The website's regulators move in steps of three months; the initiative moves by two months a
     year. This function takes the reference age of the cohort that turns 65 in a year directly (each
-    entry holds until the next one; the base year keeps 65).
+    entry holds until the next one; the base year keeps 65). The three behaviour parameters keep
+    the value of the base case unless a value is given.
 
     Parameters
     ----------
     men, women : Mapping[int, float] or None
         Year to reference age; ``None`` leaves the law.
-    pass_through : float
+    pass_through : float or None
         The share of the rise that reaches behaviour (parameter ``reference_age_pass_through``).
+    minimum_age_shift : float or None
+        The share of the rise by which the earliest age of early drawing rises (parameter
+        ``early_withdrawal_minimum_age_shift``; 0 is the law, 1 keeps the window as it was).
+    reduction_rate : float or None
+        The cut of an old-age pension for each year of early drawing (parameter
+        ``early_withdrawal_reduction_rate``); 0 switches the cut off.
 
     Returns
     -------
@@ -170,7 +187,13 @@ def run_paths(
         values["reference_age_men"] = path(men)
     if women is not None:
         values["reference_age_women"] = path(women)
-    values["reference_age_pass_through"] = np.full(len(years), float(pass_through))
+    for name, value in (
+        ("reference_age_pass_through", pass_through),
+        ("early_withdrawal_minimum_age_shift", minimum_age_shift),
+        ("early_withdrawal_reduction_rate", reduction_rate),
+    ):
+        if value is not None:
+            values[name] = np.full(len(years), float(value))
     return run(replace(resolved, values=values))
 
 
@@ -197,6 +220,58 @@ def price_ratio_2025_over_2022() -> float:
     path = web_export.inputs().parameter_set["inflation"].path
     assert path is not None
     return float(np.prod([1 + path[year] for year in (2023, 2024, 2025)]))
+
+
+def start_age_shift(
+    results: Results,
+    pass_through: float,
+    minimum_age_shift: float,
+    rise: float = 1.0,
+    current_law: float = 65.0,
+) -> dict[str, float]:
+    r"""By how many years one year of rise moves the mean start of the pension.
+
+    A cohort whose reference age rises by :math:`\Delta` draws on average later by the area between
+    the take-up profile of current law and the profile with the rise (the ages run from 50 to
+    100 years in steps of a hundredth of a year, as long as the cohort lives):
+
+    .. math::
+
+        \int \bigl(\beta_s(a - \bar a^{R}) - \beta_s^{\Delta}(a)\bigr)\, da \Big/ \Delta
+
+    with the behaviour reference age :math:`\bar a^{R} + \lambda\Delta` and the longer window of
+    early drawing (decision C-1.4). It is 1 for a pass-through of 1 and a minimum age that rises
+    with the reference age, and below 1 for the two assumptions that the law and the Federal
+    Council set. The model counts the whole cohort at every age, without deaths.
+
+    Parameters
+    ----------
+    results : Results
+        A run, for the take-up profile of the base year.
+    pass_through, minimum_age_shift : float
+        :math:`\lambda` and :math:`\mu` (parameters ``reference_age_pass_through`` and
+        ``early_withdrawal_minimum_age_shift``).
+    rise : float
+        :math:`\Delta`, the rise of the reference age in years.
+    current_law : float
+        :math:`\bar a^{R}`, the reference age of current law.
+
+    Returns
+    -------
+    dict[str, float]
+        ``men`` and ``women``, years of later start per year of rise.
+    """
+    profile = results.benefits.take_up_profile
+    first_offset = results.benefits.first_offset
+    ages = np.arange(50.0, 100.0, 0.01)
+    shape = (1, profile.shape[0], len(ages))
+    grid = np.broadcast_to(ages, shape)
+    before = take_up_rate(profile, first_offset, grid - current_law)
+    behaviour = current_law + pass_through * rise
+    extension = np.full(shape, (pass_through - minimum_age_shift) * rise)
+    after = take_up_rate(profile, first_offset, grid - behaviour, extension)
+    area = ((before - after)[0] * 0.01).sum(axis=1) / rise
+    return {"men": float(area[0]), "women": float(area[1])}
 
 
 # ---- the parts of the effect -------------------------------------------------------------------
@@ -445,6 +520,42 @@ def effect_in_prices_of_2022(
     return change / float(base["price_index"].loc[year]) / price_ratio_2025_over_2022()
 
 
+def effect_without_thirteenth_pension(
+    base: pd.DataFrame, reform: pd.DataFrame, column: str, year: int
+) -> float:
+    """The change of one column in one year without the 13th old-age pension, prices of 2022.
+
+    The tables of the Federal Council are from 2022, two years before the vote on the 13th
+    old-age pension; the model pays it from 2026. To compare like with like the saving that the
+    13th pension adds is taken out: from the expenditure in full, from the pay-as-you-go result
+    by the part the federal contribution does not carry (the federal contribution is a fixed
+    share of the expenditure). The contributions do not change.
+
+    Parameters
+    ----------
+    base, reform : pandas.DataFrame
+        Yearly tables of the base case and of the run.
+    column : str
+        ``"expenditure"``, ``"contributions"`` or ``"pay_as_you_go_result"``.
+    year : int
+        The year.
+
+    Returns
+    -------
+    float
+        Million francs at prices of 2022.
+    """
+    change = effect_in_prices_of_2022(base, reform, column, year)
+    if column == "contributions":
+        return change
+    thirteenth = effect_in_prices_of_2022(base, reform, "thirteenth_pension", year)
+    if column == "expenditure":
+        return change - thirteenth
+    assert column == "pay_as_you_go_result", column
+    share = float(base["federal_contribution"].loc[year] / base["expenditure"].loc[year])
+    return change + (1 - share) * thirteenth
+
+
 def compare_with_federal_council(
     base: Results, reform: Results, figures: Mapping[int, Mapping[str, float]], years: Sequence[int]
 ) -> list[dict[str, float]]:
@@ -463,7 +574,9 @@ def compare_with_federal_council(
     -------
     list[dict[str, float]]
         One row per year with ``year``, the model and the Federal Council figure of expenditure
-        and contributions and their ratios (model over Federal Council).
+        and contributions and their ratios (model over Federal Council). The expenditure comes
+        twice: as the model pays it and, as ``..._without_13th``, without the 13th old-age
+        pension that the tables of 2022 do not know.
     """
     rows = []
     for year in years:
@@ -473,5 +586,10 @@ def compare_with_federal_council(
             official = figures[year][column]
             row.update({f"model_{column}": model, f"official_{column}": official})
             row[f"ratio_{column}"] = model / official
+        like_for_like = effect_without_thirteenth_pension(
+            base.yearly, reform.yearly, "expenditure", year
+        )
+        row["model_expenditure_without_13th"] = like_for_like
+        row["ratio_expenditure_without_13th"] = like_for_like / figures[year]["expenditure"]
         rows.append(row)
     return rows

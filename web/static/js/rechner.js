@@ -293,7 +293,7 @@ function resetStart(id) {
 const LATE_LEVERS = ["birth_capital_amount", "solidarity_fund_amount"];
 
 // Hebel auf die Ausgaben der AHV: Der Bund zahlt einen festen Anteil der Ausgaben, spart oder zahlt also mit.
-const SPENDING_LEVERS = ["full_pension_contribution_years", "credit_effect_factor", "couple_pension_cap_factor", "pension_index_wage_weight", "thirteenth_pension_twelfths", "reference_age_men", "reference_age_women", "reference_age_pass_through"];
+const SPENDING_LEVERS = ["full_pension_contribution_years", "credit_effect_factor", "couple_pension_cap_factor", "pension_index_wage_weight", "thirteenth_pension_twelfths", "reference_age_men", "reference_age_women", "reference_age_pass_through", "early_withdrawal_minimum_age_shift"];
 
 function federalHint() {
   const share = formatParameter(annahmen.parameters.federal_contribution_rate, scenarioValue("federal_contribution_rate"));

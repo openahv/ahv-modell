@@ -95,6 +95,7 @@ def pension_levels(
     n_ages: int,
     reference_age: np.ndarray | None = None,
     credit_shift: np.ndarray | None = None,
+    early_reduction: np.ndarray | None = None,
 ) -> PensionLevels:
     """Pension by cohort from the statistics: start level, ageing factors, trend of new pensions.
 
@@ -119,6 +120,11 @@ def pension_levels(
         Change of the new pension through the child-raising and care credits, in minimum
         pensions, ``[year]`` (:func:`ahv_model.benefits.credits.credit_shift`, decision C-3.4).
         0 in every year leaves the new pension as it is, to the last bit; ``None`` is the same.
+    early_reduction : numpy.ndarray or None
+        Share by which the pensions of the cohort that reaches the entry age in a year are cut
+        because the cohort draws them before the reference age, ``[year, sex]``
+        (:func:`early_drawing_reduction`, decision C-1.4). 0 leaves the new pension as it is, to
+        the last bit; ``None`` is the same.
 
     Returns
     -------
@@ -165,6 +171,8 @@ def pension_levels(
         new,
     )
     credits = (parameters["credit_effect_new_pension"] + shift)[:, None] * np.ones(new.shape)
+    if early_reduction is not None:
+        new = new * (1.0 - early_reduction)
     early_mean = (
         start_by_sex(parameters, "old_age_pension_sum_early")
         * THOUSAND
@@ -181,6 +189,51 @@ def pension_levels(
         parameters["maximum_pension_factor"],
     )
     return PensionLevels(by_cohort, new, ageing, credits)
+
+
+def early_drawing_reduction(
+    rate: np.ndarray, wedge: np.ndarray, extension: np.ndarray, early_share: np.ndarray
+) -> np.ndarray:
+    r"""Share by which a higher reference age cuts the pensions of a cohort (decision C-1.4).
+
+    The law cuts a pension that is drawn before the reference age by a rate
+    :math:`\rho` for every year (Art. 40a AHVG; Art. 56bis AHVV: 6.8 percent a year, in steps of
+    months) for life. If behaviour follows a rise :math:`\Delta` of the reference age only by
+    :math:`\lambda\Delta`, everybody who draws at the age that behaviour fixes draws
+    :math:`(1 - \lambda)\Delta` years before the reference age. Those who draw early draw earlier
+    still: with current law the window of early drawing is :math:`n^{\text{V}}_0` years and they
+    draw on average half of it before the reference age; the window grows by the extension
+    :math:`e = (\lambda - \mu)\Delta` (:func:`ahv_model.reference_age.early_drawing_extension`), so
+    their mean grows by :math:`e / 2`. With the share :math:`\omega_s` of early drawers among the
+    pensioners the pensions of the cohort are cut by
+
+    .. math::
+
+        \kappa_s(t) = \rho\,\bigl((1 - \lambda)\Delta + \omega_s\, e / 2\bigr)
+
+    on top of the cut that the observed pensions of the base year already contain. The cohort that
+    reaches the entry age in :math:`t` keeps the cut for life: it enters through the new pension.
+
+    Parameters
+    ----------
+    rate : numpy.ndarray
+        :math:`\rho`, cut per year of early drawing as a share, ``[year]``.
+    wedge : numpy.ndarray
+        :math:`(1 - \lambda)\Delta`, years by which behaviour stays below the reference age of
+        the law, for the cohort that reaches the entry age in the year, ``[year, sex]``; 0
+        without a rise.
+    extension : numpy.ndarray
+        :math:`e`, years by which the window of early drawing grows, same shape; 0 without a rise.
+    early_share : numpy.ndarray
+        :math:`\omega_s`, share of early drawers among the pensioners, ``[sex]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`\kappa_s(t)`, share, ``[year, sex]``; exactly 0 without a rise of the reference
+        age.
+    """
+    return rate[:, None] * (wedge + early_share[None, :] * extension / 2.0)
 
 
 def ageing_pairs(

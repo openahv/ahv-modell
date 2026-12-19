@@ -2,9 +2,11 @@
 
 Entscheid C-1.4. Die Tests zeigen: (1) Die Wirkung setzt sich ohne Rest aus fünf Teilen zusammen. (2) Eine
 Handrechnung (ein Jahrgang mal Neurente, zusätzliche Vollzeitstellen mal Einkommen) trifft das Modell. (3) Das Modell
-liegt bei einem ganzen Jahr der Frauen nahe an der Rechnung des Bundes zu AHV 21, bei der Renteninitiative mit der
-Weitergabe 1 deutlich über der Rechnung des Bundes und mit der Weitergabe 0,66 nahe daran. (4) Die Weitergabe
-verändert den Basisfall nicht. (5) Der Knopf «Rentenalter 66» steigt stufenweise.
+trifft mit den Voreinstellungen, die aus Gesetz und Quelle stammen (Vorbezug ab 63, Kürzung 6,8 Prozent je Jahr,
+Weitergabe 0,66), Tabelle 5 der Botschaft zur Renteninitiative bei den Ausgaben auf wenige Prozent, ohne an die Zahlen
+angepasst zu sein, und die Frauen von AHV 21 mit den Annahmen, die das BSV damals traf. (4) Die Weitergabe, das
+Mindestalter des Vorbezugs und die Kürzung verändern den Basisfall nicht. (5) Der Knopf «Rentenalter 66» steigt
+stufenweise.
 """
 
 from __future__ import annotations
@@ -16,8 +18,10 @@ import pandas as pd
 import pytest
 
 from ahv_model import paths, web_export
+from ahv_model.benefits.pension_level import early_drawing_reduction
+from ahv_model.benefits.pensioners import early_share, take_up_rate
 from ahv_model.model import Results
-from ahv_model.reference_age import behavioural_reference_ages
+from ahv_model.reference_age import behavioural_reference_ages, early_drawing_extension
 from ahv_model.reference_age_effect import (
     BSV_AGE_ABOVE_65,
     BSV_RESULT_GAIN,
@@ -29,6 +33,7 @@ from ahv_model.reference_age_effect import (
     compare_with_federal_council,
     cumulative_parts,
     effect_in_prices_of_2022,
+    effect_without_thirteenth_pension,
     expenditure_parts,
     extra_contributions,
     fund_parts,
@@ -37,19 +42,24 @@ from ahv_model.reference_age_effect import (
     run_paths,
     run_settings,
     staged_reform,
+    start_age_shift,
 )
 from ahv_model.yaml_io import read_yaml
 from tests.helpers import load_script
 
 PASS_THROUGH = "reference_age_pass_through"
+MINIMUM_AGE_SHIFT = "early_withdrawal_minimum_age_shift"
+UPPER = {PASS_THROUGH: 1.0, MINIMUM_AGE_SHIFT: 1.0}
+"""Die obere Grenze: alle gehen ein ganzes Jahr später, das Mindestalter des Vorbezugs wandert mit (das Modell vor C-1.4)."""
+UPPER_PATHS = {"pass_through": 1.0, "minimum_age_shift": 1.0}
 FEDERAL_COUNCIL_SHARE = 0.66
 FEDERAL_CONTRIBUTION_RATE = 0.202
 LAW = ("reference_age_men", "reference_age_women")
 
 
 def now() -> Results:
-    """Referenzalter 66 sofort ab 2026 (der frühere Knopf), alle gehen später."""
-    return run_settings({name: staged_reform(66.0, 2026, None) for name in LAW})
+    """Referenzalter 66 sofort ab 2026 (der frühere Knopf), obere Grenze: alle gehen später."""
+    return run_settings({**{name: staged_reform(66.0, 2026, None) for name in LAW}, **UPPER})
 
 
 def base() -> Results:
@@ -63,15 +73,31 @@ def button_settings() -> dict[str, Any]:
     return web_export.site_settings(example["values"])
 
 
+def initiative(**arguments: float) -> dict[int, dict[str, float]]:
+    """Das Modell im Zeitplan der Renteninitiative neben Tabelle 5 der Botschaft, 2030 und 2032."""
+    path = initiative_path()
+    rows = compare_with_federal_council(
+        base(), run_paths(path, path, **arguments), FEDERAL_COUNCIL_INITIATIVE, (2030, 2032)
+    )
+    return {int(row["year"]): row for row in rows}
+
+
+def full_time_equivalents(results: Results, year: int) -> float:
+    yearly = results.yearly
+    return float(
+        yearly["labour_force_fte_men"].loc[year] + yearly["labour_force_fte_women"].loc[year]
+    )
+
+
 # ---- 1. die Zerlegung summiert sich -------------------------------------------------------------
 
 
-@pytest.mark.parametrize("name", ["now", "button", "two_thirds"])
+@pytest.mark.parametrize("name", ["now", "button_upper", "button"])
 def test_the_five_parts_add_up_to_the_effect_on_the_fund_to_the_last_year(name: str) -> None:
     results = {
         "now": now(),
-        "button": run_settings({**button_settings(), PASS_THROUGH: 1.0}),
-        "two_thirds": run_settings(button_settings()),
+        "button_upper": run_settings({**button_settings(), **UPPER}),
+        "button": run_settings(button_settings()),
     }
     gap = check_parts(base().yearly, results[name].yearly)
     assert gap < 1e-9
@@ -187,65 +213,118 @@ def test_the_price_ratio_is_the_one_of_the_yearly_inflation_of_the_federal_stati
     assert price_ratio_2025_over_2022() == pytest.approx(1.021 * 1.011 * 1.002, rel=1e-12)
 
 
+def women_of_ahv_21(
+    pass_through: float | None = None, minimum_age_shift: float | None = None
+) -> Results:
+    """Ein ganzes Jahr der Frauen ab 2026: Referenzalter 66 statt 65."""
+    return run_paths(
+        women={2026: 66.0}, pass_through=pass_through, minimum_age_shift=minimum_age_shift
+    )
+
+
 def test_the_model_meets_the_figure_of_the_federal_council_for_the_women_of_ahv_21() -> None:
-    """Ein ganzes Jahr der Frauen 2030: Bund 1230 Mio. Fr. Das Modell liegt ohne die 13. Altersrente 8 Prozent darüber.
+    """Ein ganzes Jahr der Frauen 2030: Bund 1230 Mio. Fr. ohne 13. Altersrente, die es 2022 nicht gab.
 
-    Toleranz 15 Prozent ohne und 25 Prozent mit der 13. Altersrente, die es 2022 nicht gab (sie macht 8 Prozent der
-    Ausgaben aus); die Jahrgänge und die Renten des Modells sind die von 2026, nicht die der Rechnung von 2022.
+    Das BSV rechnete 2019 für AHV 21 mit einem Vorbezug ab 62 Jahren bei Referenzalter 65 (das Mindestalter blieb) und
+    damit, dass alle später gehen. Mit diesen Annahmen trifft das Modell die Zahl auf 2 Prozent (Toleranz 8), mit dem
+    Mindestalter, das mitwandert, auf 8 Prozent (Toleranz 7).
     """
-    women = run_settings({"reference_age_women": staged_reform(66.0, 2026, None)})
     official = FEDERAL_COUNCIL_AHV21_WOMEN[2030]["expenditure"]
-    expenditure = effect_in_prices_of_2022(base().yearly, women.yearly, "expenditure", 2030)
-    thirteenth = effect_in_prices_of_2022(base().yearly, women.yearly, "thirteenth_pension", 2030)
-    assert expenditure / official == pytest.approx(1.17, abs=0.08)
-    assert (expenditure - thirteenth) / official == pytest.approx(1.08, abs=0.07)
-    assert 1.0 < (expenditure - thirteenth) / official < 1.15
+    b = base().yearly
+
+    def ratio(**arguments: float) -> float:
+        reform = women_of_ahv_21(**arguments).yearly
+        return effect_without_thirteenth_pension(b, reform, "expenditure", 2030) / official
+
+    assert ratio(pass_through=1.0, minimum_age_shift=0.0) == pytest.approx(1.02, abs=0.08)
+    assert ratio(**UPPER_PATHS) == pytest.approx(1.08, abs=0.07)
+    with_13th = effect_in_prices_of_2022(
+        b, women_of_ahv_21(**UPPER_PATHS).yearly, "expenditure", 2030
+    )
+    assert with_13th / official == pytest.approx(1.17, abs=0.08)
 
 
-def test_the_model_with_all_going_later_is_the_upper_limit_of_the_figures_of_the_federal_council() -> (
+def test_the_contributions_of_the_women_of_ahv_21_meet_the_federal_council_with_two_thirds() -> (
     None
 ):
-    path = initiative_path()
-    rows = compare_with_federal_council(
-        base(), run_paths(path, path), FEDERAL_COUNCIL_INITIATIVE, (2030, 2032)
+    """Die Beiträge der Frauen: Bund 204 Mio. Fr. Mit der Weitergabe 0,66 trifft sie das Modell auf 1 Prozent, mit 1 liegt es 42 Prozent darüber."""
+    official = FEDERAL_COUNCIL_AHV21_WOMEN[2030]["contributions"]
+    b = base().yearly
+    default = effect_in_prices_of_2022(b, women_of_ahv_21().yearly, "contributions", 2030)
+    upper = effect_in_prices_of_2022(
+        b, women_of_ahv_21(**UPPER_PATHS).yearly, "contributions", 2030
     )
-    for row in rows:
+    assert default / official == pytest.approx(1.0, abs=0.2)
+    assert upper / official == pytest.approx(1.42, abs=0.2)
+
+
+def test_the_upper_limit_is_far_above_the_figures_of_the_federal_council() -> None:
+    for row in initiative(**UPPER_PATHS).values():
         assert 1.5 < row["ratio_expenditure"] < 2.1, row
+        assert 1.5 < row["ratio_expenditure_without_13th"] < 1.8, row
         assert 1.5 < row["ratio_contributions"] < 2.5, row
 
 
-def test_the_model_with_two_thirds_going_later_meets_the_figures_of_the_federal_council() -> None:
-    """Weitergabe 0,66, der Zeitplan der Botschaft: Ausgaben auf 25 Prozent, Beiträge 2032 auf 25 und 2030 auf 70 Prozent.
+def test_the_defaults_meet_table_5_of_the_federal_council() -> None:
+    """Die Voreinstellungen (Gesetz und Quelle, nichts angepasst): Ausgaben ohne 13. Altersrente auf 10 Prozent.
 
-    Die Beiträge liegen 2030 weiter darüber, weil das Modell die Erwerbsquoten ganzer Jahrgänge ab 55 Jahren schon
-    vor dem Rentenalter verschiebt, der Bund erst im Jahr der Erhöhung.
+    Die Beiträge liegen 2032 auf 25 und 2030 auf 60 Prozent genau, weil das Modell die Erwerbsquoten ganzer Jahrgänge ab 55
+    Jahren schon vor dem Referenzalter verschiebt, der Bund erst im Jahr der Erhöhung (Entscheid B-2.2).
     """
-    path = initiative_path()
-    rows = compare_with_federal_council(
-        base(),
-        run_paths(path, path, FEDERAL_COUNCIL_SHARE),
-        FEDERAL_COUNCIL_INITIATIVE,
-        (2030, 2032),
-    )
-    by_year = {int(row["year"]): row for row in rows}
+    rows = initiative()
     for year in (2030, 2032):
-        assert by_year[year]["ratio_expenditure"] == pytest.approx(1.0, abs=0.25)
-    assert by_year[2032]["ratio_contributions"] == pytest.approx(1.0, abs=0.25)
-    assert by_year[2030]["ratio_contributions"] == pytest.approx(1.0, abs=0.70)
+        assert rows[year]["ratio_expenditure_without_13th"] == pytest.approx(1.0, abs=0.10)
+        assert rows[year]["ratio_expenditure"] < 1.2
+    assert rows[2032]["ratio_contributions"] == pytest.approx(1.0, abs=0.25)
+    assert rows[2030]["ratio_contributions"] == pytest.approx(1.0, abs=0.60)
+
+
+def test_every_step_from_the_old_model_to_the_defaults_comes_from_the_law_or_a_source() -> None:
+    """Vier Schritte: Weitergabe, Vorbezug ab 63 (Mindestalter bleibt), Kürzung. Die Richtung jedes Schritts ist die der Sache."""
+    steps = load_script("rentenalter66").STEPS
+    ratios = [
+        [row["ratio_expenditure_without_13th"] for row in initiative(**arguments).values()]
+        for _, arguments in steps
+    ]
+    old, share, window, cut = ratios
+    assert all(1.55 < value < 1.8 for value in old)
+    assert all(1.0 < value < 1.15 for value in share)
+    assert all(0.9 < value < 1.02 for value in window)
+    assert all(0.97 < value < 1.12 for value in cut)
+    for before, after in zip(old, share, strict=True):
+        assert after < before - 0.4  # die Weitergabe schliesst den grössten Teil der Lücke
+    for before, after in zip(share, window, strict=True):
+        assert after < before  # ein längeres Fenster des Vorbezugs kostet
+    for before, after in zip(window, cut, strict=True):
+        assert after > before  # die Kürzung spart
 
 
 @pytest.mark.parametrize(
-    ("share", "low", "high"), [(1.0, 1.4, 2.1), (FEDERAL_COUNCIL_SHARE, 0.9, 1.35)]
+    ("arguments", "low", "high"),
+    [(UPPER_PATHS, 1.4, 2.0), ({}, 1.0, 1.3), ({"reduction_rate": 0.0}, 0.9, 1.2)],
+    ids=["obere Grenze", "Voreinstellung", "ohne Kürzung"],
 )
 def test_the_pay_as_you_go_result_meets_the_report_of_the_bsv_to_2040(
-    share: float, low: float, high: float
+    arguments: dict[str, float], low: float, high: float
 ) -> None:
-    """Bericht des BSV an die SGK-N: Umlageergebnis mit und ohne Renteninitiative, 2030 bis 2040."""
+    """Bericht des BSV an die SGK-N: Umlageergebnis mit und ohne Renteninitiative, 2030 bis 2040, ohne 13. Altersrente."""
     path = initiative_path(long=True)
-    reform = run_paths(path, path, share)
+    reform = run_paths(path, path, **arguments)
     for year in BSV_AGE_ABOVE_65:
-        model = effect_in_prices_of_2022(base().yearly, reform.yearly, "pay_as_you_go_result", year)
+        model = effect_without_thirteenth_pension(
+            base().yearly, reform.yearly, "pay_as_you_go_result", year
+        )
         assert low < model / BSV_RESULT_GAIN[year] < high, (year, model, BSV_RESULT_GAIN[year])
+
+
+def test_the_extra_workers_of_the_initiative_are_in_the_range_of_ecoplan() -> None:
+    """Ecoplan, Szenario «Zentral» und seine Grenzen: 36 000 bis 90 000 Vollzeitstellen mehr im Jahr 2033."""
+    path = initiative_path()
+    for arguments in ({}, UPPER_PATHS):
+        extra = full_time_equivalents(run_paths(path, path, **arguments), 2033) - (
+            full_time_equivalents(base(), 2033)
+        )
+        assert 36_000 <= extra <= 90_000, (arguments, extra)
 
 
 def test_the_age_path_of_the_report_is_the_one_the_model_runs() -> None:
@@ -256,7 +335,7 @@ def test_the_age_path_of_the_report_is_the_one_the_model_runs() -> None:
         assert reform.benefits.reference_age[position, 0, 65] == pytest.approx(65 + above, abs=1e-9)
 
 
-# ---- 5. die Weitergabe ----------------------------------------------------------------------------
+# ---- 5. das Verhalten, das Fenster des Vorbezugs und die Kürzung ---------------------------------------
 
 
 def test_a_pass_through_of_one_leaves_the_array_of_the_law_exactly() -> None:
@@ -275,45 +354,160 @@ def test_a_pass_through_between_zero_and_one_moves_the_reference_age_by_that_sha
     assert np.allclose(result[:, 0, 0], [65.0, 65.5, 65.66])
 
 
-@pytest.mark.parametrize("share", [0.0, 0.3, 0.66])
-def test_the_base_case_is_the_same_whatever_the_pass_through(share: float) -> None:
-    assert run_settings({PASS_THROUGH: share}).yearly.equals(base().yearly)
+def test_the_window_of_early_drawing_grows_by_the_part_of_the_rise_that_the_minimum_age_does_not_follow() -> (
+    None
+):
+    """Das Gesetz nennt das Mindestalter als Zahl (63): Es bleibt, das Fenster wird länger; ohne Erhöhung ist es 0."""
+    current = np.full((3, 2, 4), 65.0)
+    legal = current + np.array([0.0, 0.5, 1.0])[:, None, None]
+    behaviour = behavioural_reference_ages(legal, current, np.full(3, 0.66))
+    for shift, expected in (
+        (0.0, [0.0, 0.33, 0.66]),
+        (0.66, [0.0, 0.0, 0.0]),
+        (1.0, [0.0, -0.17, -0.34]),
+    ):
+        extension = early_drawing_extension(behaviour, legal, current, np.full(3, shift))
+        assert np.allclose(extension[:, 0, 0], expected), shift
+    lower = early_drawing_extension(current - 1.0, current - 1.5, current, np.zeros(3))
+    assert not lower.any()  # unter dem geltenden Recht rechnet das Modell wie bisher
+
+
+def test_a_longer_window_gives_the_rate_of_early_drawing_where_the_old_window_gives_nothing() -> (
+    None
+):
+    results = base()
+    profile, first = results.benefits.take_up_profile, results.benefits.first_offset
+    early = profile[:, 1]
+    offset = np.broadcast_to(
+        np.array([-4.0, -3.0, -2.0, -1.5, -1.0, -0.5, 0.0, 1.0, 5.0]), (1, 2, 9)
+    )
+    plain = take_up_rate(profile, first, offset)
+    longer = take_up_rate(profile, first, offset, np.full(offset.shape, 1.0))
+    assert np.allclose(plain[0, :, 1], 0.0)  # drei Jahre vor dem Referenzalter: kein Vorbezug
+    assert np.allclose(longer[0, :, 1], early)  # mit dem längeren Fenster schon
+    assert np.allclose(longer[0, :, 2:5], early[:, None])  # im Fenster gilt der Satz des Vorbezugs
+    assert (longer[0, :, 0] == 0.0).all()
+    assert np.array_equal(
+        longer[..., 6:], plain[..., 6:]
+    )  # ab dem Referenzalter ändert sich nichts
+
+
+def test_no_extension_leaves_the_take_up_to_the_last_bit() -> None:
+    results = base()
+    profile, first = results.benefits.take_up_profile, results.benefits.first_offset
+    offset = np.random.default_rng(2).uniform(-5, 10, size=(7, 2, 30))
+    plain = take_up_rate(profile, first, offset)
+    assert np.array_equal(take_up_rate(profile, first, offset, np.zeros(offset.shape)), plain)
+    assert np.array_equal(take_up_rate(profile, first, offset, None), plain)
+
+
+def test_the_cut_of_early_drawing_is_the_rate_times_the_years_before_the_reference_age() -> None:
+    rate = np.array([0.068, 0.068])
+    wedge = np.array([[0.34, 0.34], [0.0, 0.0]])
+    extension = np.array([[0.66, 0.66], [0.0, 0.0]])
+    share = np.array([0.15, 0.20])
+    cut = early_drawing_reduction(rate, wedge, extension, share)
+    assert cut[0] == pytest.approx(0.068 * (0.34 + share * 0.66 / 2), rel=1e-12)
+    assert not cut[1].any()  # ohne Erhöhung des Referenzalters keine zusätzliche Kürzung
+
+
+def test_the_new_pensions_of_a_cohort_with_a_higher_reference_age_are_cut_by_the_rate_times_the_years() -> (
+    None
+):
+    """Referenzalter 66 sofort, Weitergabe 0,66: Wer 2030 neu bezieht, bezieht im Mittel 0,34 Jahre vor dem Referenzalter."""
+    b = base()
+    reform = run_settings({name: staged_reform(66.0, 2026, None) for name in LAW})
+    omega = early_share(b.benefits.take_up_profile, b.benefits.first_offset)
+    cut = 0.068 * (0.34 + omega * 0.66 / 2)
+    for sex, name in enumerate(("men", "women")):
+        column = f"new_pension_level_{name}"
+        ratio = reform.yearly[column].loc[2040] / b.yearly[column].loc[2040]
+        assert ratio == pytest.approx(1 - cut[sex], rel=1e-6)
+    uncut = run_paths({2026: 66.0}, {2026: 66.0}, reduction_rate=0.0).yearly
+    assert (uncut["new_pension_level_men"] == b.yearly["new_pension_level_men"]).all()
+
+
+def test_a_cut_of_zero_and_a_pass_through_of_one_with_a_following_window_cut_nothing() -> None:
+    """Wer genau im Referenzalter bezieht und das Mindestalter mitwandert, wird nicht gekürzt."""
+    upper = now().yearly
+    b = base().yearly
+    assert np.array_equal(upper["new_pension_level_men"], b["new_pension_level_men"])
+
+
+@pytest.mark.parametrize("share", [0.0, 0.3, 1.0])
+@pytest.mark.parametrize("minimum_age_shift", [0.0, 0.5, 1.0])
+def test_the_base_case_is_the_same_whatever_the_pass_through_and_the_minimum_age(
+    share: float, minimum_age_shift: float
+) -> None:
+    settings = {PASS_THROUGH: share, MINIMUM_AGE_SHIFT: minimum_age_shift}
+    assert run_settings(settings).yearly.equals(base().yearly)
+
+
+def test_the_base_case_is_the_same_whatever_the_cut() -> None:
+    assert run_paths(reduction_rate=0.0).yearly.equals(base().yearly)
+    assert run_paths(reduction_rate=0.5).yearly.equals(base().yearly)
 
 
 def test_a_pass_through_of_zero_changes_no_behaviour_only_the_law() -> None:
     """Ohne Weitergabe arbeiten und beziehen alle wie bisher. Nur das Gesetz folgt dem Referenzalter: Die
-    Hinterlassenenrenten dauern länger, und wer bis 66 arbeitet, hat bis dahin keinen Freibetrag (wenige Prozent der
-    Beiträge, die eine Weitergabe von 1 bringt)."""
+    Hinterlassenenrenten dauern länger, wer bis 66 arbeitet, hat bis dahin keinen Freibetrag (wenige Prozent der
+    Beiträge, die eine Weitergabe von 1 bringt), und wer wie bisher mit 65 bezieht, bezieht ein Jahr vor dem
+    Referenzalter und wird gekürzt."""
     zero = run_settings(
         {**{name: staged_reform(66.0, 2026, None) for name in LAW}, PASS_THROUGH: 0.0}
     )
     b, z, full = base().yearly, zero.yearly, now().yearly
-    assert (z["old_age_pensions_switzerland"] == b["old_age_pensions_switzerland"]).all()
+    for column in ("old_age_pensioners_switzerland_men", "old_age_pensioners_switzerland_women"):
+        assert (z[column] == b[column]).all()
+    assert (z["old_age_pensions_switzerland"] < b["old_age_pensions_switzerland"]).loc[2030:].all()
     assert (z["labour_force_fte_men"] == b["labour_force_fte_men"]).all()
     assert (z["survivor_pensions"].loc[2030:] > b["survivor_pensions"].loc[2030:]).all()
     extra = (z["contributions"] - b["contributions"]).loc[2030]
     assert 0 < extra < 0.15 * (full["contributions"] - b["contributions"]).loc[2030]
 
 
-def test_two_thirds_act_between_nothing_and_everything_and_about_two_thirds() -> None:
+def test_two_thirds_act_between_nothing_and_everything_and_more_as_the_cut_builds_up() -> None:
+    """Mit der Weitergabe 0,66 spart das Modell 2030 etwa zwei Drittel der oberen Grenze. Die lebenslange Kürzung gehört
+    zu jedem neuen Jahrgang und baut sich im Bestand auf, darum steigt der Anteil mit den Jahren (2040 rund 90 Prozent)."""
     b = base().yearly
     full = now().yearly
     two_thirds = run_settings(
         {**{name: staged_reform(66.0, 2026, None) for name in LAW}, PASS_THROUGH: 0.66}
     ).yearly
-    for year in (2030, 2040, 2070):
-        part = (b["expenditure"][year] - two_thirds["expenditure"][year]) / (
-            b["expenditure"][year] - full["expenditure"][year]
-        )
-        assert 0.55 < part < 0.75, (year, part)
+    part = {
+        year: (b["expenditure"][year] - two_thirds["expenditure"][year])
+        / (b["expenditure"][year] - full["expenditure"][year])
+        for year in (2030, 2040)
+    }
+    assert 0.5 < part[2030] < 0.8, part
+    assert part[2030] < part[2040] < 1.0, part
 
 
-def test_the_parameter_is_an_assumption_with_the_state_of_the_base_case_and_a_slider() -> None:
-    entry = web_export.inputs().parameter_set[PASS_THROUGH]
-    assert entry.kind == "assumption"
-    assert entry.value == 1.0
-    assert entry.slider is not None
-    assert (entry.slider.min, entry.slider.max) == (0.0, 1.0)
+def test_the_start_of_the_pension_moves_by_less_than_the_reference_age_with_the_defaults() -> None:
+    """Der Rentenbeginn rückt je Jahr Referenzalter um 0,6 Jahre (Ecoplan: Erwerbsaustritt 0,66), bei der oberen Grenze um 1."""
+    default = start_age_shift(base(), 0.66, 0.0)
+    upper = start_age_shift(base(), 1.0, 1.0)
+    assert 0.55 < default["men"] < 0.7
+    assert 0.55 < default["women"] < 0.7
+    assert 0.9 < upper["men"] < 1.05
+    assert 0.9 < upper["women"] < 1.05
+
+
+def test_the_parameters_are_the_assumption_of_ecoplan_and_the_law() -> None:
+    parameters = web_export.inputs().parameter_set
+    share = parameters[PASS_THROUGH]
+    assert share.kind == "assumption"
+    assert share.value == 0.66
+    assert share.slider is not None
+    assert (share.slider.min, share.slider.max) == (0.0, 1.0)
+    minimum = parameters[MINIMUM_AGE_SHIFT]
+    assert minimum.kind == "official"
+    assert minimum.value == 0.0
+    assert minimum.slider is not None
+    cut = parameters["early_withdrawal_reduction_rate"]
+    assert cut.kind == "official"
+    assert cut.value == 0.068
+    assert cut.slider is None
 
 
 # ---- 6. der Knopf --------------------------------------------------------------------------------
@@ -355,6 +549,7 @@ def test_the_button_says_in_its_text_when_it_starts_and_what_it_assumes() -> Non
     ):
         assert placeholder in text
     assert "{wert:reference_age_pass_through}" in text
+    assert "Vorbezug" in text
     assert "ab sofort" not in text
 
 
@@ -367,11 +562,14 @@ def test_the_button_is_slower_than_the_earlier_button_and_still_keeps_the_fund_u
     assert (button["fund"] > 0).all()
 
 
-def test_the_button_is_the_upper_limit_of_the_two_thirds_and_the_card_shows_both() -> None:
+def test_the_button_is_the_default_and_the_card_shows_the_upper_limit_next_to_it() -> None:
     listed = read_yaml(paths.REPO_ROOT / "web" / "examples.yaml")["examples"]
     example = next(entry for entry in listed if entry["id"] == "referenzalter_66")
     assert example["values"][PASS_THROUGH] == FEDERAL_COUNCIL_SHARE
-    assert example["upper"] == {PASS_THROUGH: 1.0}
+    assert (
+        MINIMUM_AGE_SHIFT not in example["values"]
+    )  # das Gesetz: das Mindestalter bleibt bei 63 Jahren
+    assert example["upper"] == UPPER
     assert example["explain"]["year"] == 2040
 
 
@@ -386,6 +584,7 @@ def test_66_at_once_with_45_years_from_2030_is_66_alone() -> None:
     both = run_settings(
         {
             **{name: staged_reform(66.0, 2026, None) for name in LAW},
+            **UPPER,
             "full_pension_contribution_years": staged_reform(45.0, 2030, None),
         }
     )

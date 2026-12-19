@@ -13,7 +13,8 @@ examples:
       {start:reference_age_men} um {schritt:reference_age_men} Monate pro Jahr und liegt ab {erreicht:reference_age_men}
       bei {wert:reference_age_men} Jahren, im Zeitplan der Renteninitiative von 2024. Wie der Bundesrat in seiner
       Botschaft nimmt das Beispiel an, dass {wert:reference_age_pass_through} der Erhöhung im Verhalten ankommen: Nicht
-      alle arbeiten ein Jahr länger und gehen ein Jahr später in Rente.
+      alle arbeiten ein Jahr länger und gehen ein Jahr später in Rente. Der Vorbezug bleibt wie im Gesetz ab 63 Jahren
+      möglich, und wer vor dem neuen Referenzalter bezieht, bekommt die Rente ein Leben lang gekürzt.
   lohnbeitraege:
     title: Was bringen höhere Lohnbeiträge?
     text: >-

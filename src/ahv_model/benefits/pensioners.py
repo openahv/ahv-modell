@@ -48,6 +48,15 @@ rate :math:`\beta_s(0)` in the year of the reference age and the observed rates 
 
     R_s(a, t) = P_s(a, t)\, \beta_s(a, t)
 
+**Window of early drawing with a higher reference age** (decision C-1.4). The law names the earliest
+age of early drawing, 63 years (Art. 40 para. 1 AHVG), not a number of years before the reference
+age. If a reform raises the reference age and behaviour follows by the share :math:`\lambda` of the
+rise :math:`\Delta`, the window of :math:`n^{\text{V}}` years grows by
+:math:`e = (\lambda - \mu)\,\Delta` years (:math:`\mu` is the share of the rise by which the
+earliest age rises; 0 is the law). In the cells with :math:`e \ne 0` the weights above use
+:math:`n^{\text{V}} + e` (:func:`take_up_rate`); with :math:`e = 0` the rate is the same to the
+last bit.
+
 **Rate of early drawing.** Below the age :math:`a^{E}` (``first_observed_age``) the pensions of the
 base year :math:`t_0` are observed only as a total :math:`R^{\text{V}}_s`. :math:`v_s` is set so
 that the profile meets this total. For :math:`d \le 0` the rate is linear in :math:`\beta_s(0)` and
@@ -82,10 +91,20 @@ from __future__ import annotations
 import numpy as np
 
 
-def take_up_rate(profile: np.ndarray, first_offset: int, offset: np.ndarray) -> np.ndarray:
+def take_up_rate(
+    profile: np.ndarray,
+    first_offset: int,
+    offset: np.ndarray,
+    window_extension: np.ndarray | None = None,
+) -> np.ndarray:
     r"""Take-up rate :math:`\beta_s(d)`, linear between the points of the profile.
 
-    Formula in the module docstring (decision C-1.2).
+    Formula in the module docstring (decision C-1.2). With a ``window_extension`` the window of
+    early drawing is longer than the profile's by :math:`e` years (decision C-1.4): in the cells
+    with :math:`e \ne 0` and :math:`d \le 0` the rate is
+    :math:`\beta_s(d) = u^{\beta}(d)\,\beta_s(0) + u^{v}(d)\,v_s` with the weights of
+    :func:`interpolation_weights` for :math:`n^{\text{V}} + e` years; every other cell keeps the
+    interpolated value to the last bit.
 
     Parameters
     ----------
@@ -95,6 +114,10 @@ def take_up_rate(profile: np.ndarray, first_offset: int, offset: np.ndarray) -> 
         :math:`d_0`, the years past the reference age of the first point.
     offset : numpy.ndarray
         :math:`d`, years past the reference age, ``[year, sex, age]``.
+    window_extension : numpy.ndarray or None
+        :math:`e`, years by which the window of early drawing is longer than the profile's,
+        ``[year, sex, age]`` (:func:`ahv_model.reference_age.early_drawing_extension`); ``None``
+        is 0 everywhere.
 
     Returns
     -------
@@ -106,10 +129,21 @@ def take_up_rate(profile: np.ndarray, first_offset: int, offset: np.ndarray) -> 
     rate = np.empty(offset.shape)
     for sex in range(profile.shape[0]):
         rate[:, sex] = np.interp(offset[:, sex], points, profile[sex])
-    return rate
+    if window_extension is None:
+        return rate
+    longer = (window_extension != 0) & (offset <= 0)
+    if not longer.any():
+        return rate
+    early_years = -first_offset - 1
+    first_weight, early_weight = interpolation_weights(offset, early_years + window_extension)
+    early = profile[:, 1][None, :, None]
+    first = profile[:, early_years + 1][None, :, None]
+    return np.where(longer, first_weight * first + early_weight * early, rate)
 
 
-def interpolation_weights(offset: np.ndarray, early_years: int) -> tuple[np.ndarray, np.ndarray]:
+def interpolation_weights(
+    offset: np.ndarray, early_years: float | np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
     r"""Weights of :math:`\beta_s(0)` and :math:`v_s` in the rate for :math:`d \le 0`.
 
     The table in the module docstring in one line each: the weight of :math:`\beta_s(0)` rises from
@@ -125,8 +159,9 @@ def interpolation_weights(offset: np.ndarray, early_years: int) -> tuple[np.ndar
     ----------
     offset : numpy.ndarray
         :math:`d`, years past the reference age, any shape.
-    early_years : int
-        :math:`n^{\text{V}}`, years of early drawing.
+    early_years : float or numpy.ndarray
+        :math:`n^{\text{V}}`, years of early drawing (an array of the shape of ``offset`` for a
+        window that differs by cohort, decision C-1.4).
 
     Returns
     -------
@@ -301,6 +336,29 @@ def take_up_profile(
     """
     before_early = np.zeros_like(first_rate)
     return np.column_stack([before_early, *[early] * early_years, first_rate, later_rates])
+
+
+def early_share(profile: np.ndarray, first_offset: int) -> np.ndarray:
+    r"""Share of early drawers among the pensioners, :math:`\omega_s = v_s / \beta_s(1)`.
+
+    The rate of early drawing :math:`v_s` is the share of a cohort that draws before the
+    reference age; the rate one year past it is the share that has drawn once the reference age
+    has come. Their quotient is the share of the pensioners of a cohort who drew early (decision
+    C-1.4).
+
+    Parameters
+    ----------
+    profile : numpy.ndarray
+        Rates at the points :math:`d = d_0, d_0 + 1, \dots`, share, ``[sex, point]``.
+    first_offset : int
+        :math:`d_0`, the years past the reference age of the first point.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`\omega_s`, share, ``[sex]``.
+    """
+    return profile[:, 1] / profile[:, 1 - first_offset]
 
 
 def pensioners(population: np.ndarray, rate: np.ndarray) -> np.ndarray:

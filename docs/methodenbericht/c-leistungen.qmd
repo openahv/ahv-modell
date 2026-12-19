@@ -185,18 +185,51 @@ Ein höheres Referenzalter hebt das Alter, ab dem ein Jahrgang die Rente ohne K�
 Jahrgänge länger arbeiten. Das Modell trennt das Gesetz vom Verhalten ([Entscheid C-1.4 (Wirkung eines höheren
 Referenzalters und Weitergabe an das Verhalten)](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Das
 Gesetz bestimmt das Referenzalter $a^R_s(t, a)$ je Jahrgang (@eq-referenzalter) und mit ihm die Hinterlassenenrenten,
-die Beitragsjahre und den Freibetrag nach dem Referenzalter. Das Verhalten, also die Erwerbsquoten ab dem Alter $a_0$
-(@eq-referenzalter-erwerb) und die Zahl der Altersrenten (@eq-rentner-ch), folgt dem Referenzalter nur zu dem Anteil
-$\lambda(t)$ der Erhöhung (Parameter `reference_age_pass_through`, Voreinstellung 1):
+die Beitragsjahre, den Freibetrag nach dem Referenzalter und die Kürzung beim Vorbezug. Das Verhalten, also die
+Erwerbsquoten ab dem Alter $a_0$ (@eq-referenzalter-erwerb) und die Zahl der Altersrenten (@eq-rentner-ch), folgt dem
+Referenzalter nur zu dem Anteil $\lambda(t)$ der Erhöhung (Parameter `reference_age_pass_through`, Voreinstellung
+0,66):
 
 $$
 a^{V}_s(t, a) = \bar a^{R}_s(t, a) + \lambda(t)\,\bigl(a^{R}_s(t, a) - \bar a^{R}_s(t, a)\bigr)
 $$ {#eq-weitergabe}
 
 Bei $\lambda = 1$ gehen alle Jahrgänge ein Jahr später in Rente und arbeiten ein Jahr länger, wenn das Referenzalter ein
-Jahr höher liegt; bei $\lambda = 0{,}66$ sind es zwei Drittel eines Jahres. Ohne höheres Referenzalter ist
+Jahr höher liegt; bei $\lambda = 0{,}66$ sind es zwei Drittel eines Jahres, so wie Ecoplan es für das BSV annimmt (das
+Erwerbsaustrittsalter steigt um 0,66 Jahre je Jahr Rentenalter). Ohne höheres Referenzalter ist
 $a^V = \bar a^R$ und $\lambda$ ohne Wirkung (der Basisfall bleibt für jeden Wert gleich; Codestelle
 `src/ahv_model/reference_age.py`, Funktion `behavioural_reference_ages`).
+
+**Vorbezug nach Gesetz.** Das Gesetz nennt das Mindestalter des Vorbezugs als Zahl: ab dem vollendeten 63. Altersjahr
+(Art. 40 Abs. 1 AHVG), nicht als Abstand zum Referenzalter. Mit dem Referenzalter 65 liegt das Fenster des Vorbezugs
+bei $n^V_0 = 2$ Jahren. Hebt das Gesetz das Referenzalter um $\Delta = a^R - \bar a^R$ Jahre, ohne das Mindestalter zu
+ändern, und folgt das Verhalten um $\lambda\Delta$, wächst das Fenster um
+
+$$
+e = (\lambda - \mu)\,\Delta
+$$ {#eq-vorbezug-fenster}
+
+Jahre. Der Parameter $\mu$ (`early_withdrawal_minimum_age_shift`) ist der Anteil der Erhöhung, um den das Mindestalter
+steigt: 0 ist das Gesetz, 1 die zweite Variante der Botschaft zur Renteninitiative (Vorbezug höchstens zwei Jahre vor
+dem Referenzalter). Im Profil der Bezugsquote (@eq-vorbezug-maenner, @eq-vorbezug-frauen) gilt dann im längeren
+Fenster dieselbe Quote $v_s$ des Vorbezugs wie im bisherigen, und das Gewicht von $v_s$ steigt über das Jahr vor dem
+Fenster von 0 auf 1 (Funktionen `take_up_rate` und `interpolation_weights`). Für $e = 0$ bleibt die Rechnung bis auf
+das letzte Bit die alte.
+
+Die Kürzung gilt für jedes Jahr, das die Rente vor dem Referenzalter des Gesetzes bezogen wird, und ein Leben lang
+(Art. 40a AHVG; Art. 56bis AHVV: 6,8 Prozent je Jahr, in Schritten von Monaten, Parameter
+`early_withdrawal_reduction_rate`). Wer im Alter $a^V < a^R$ bezieht, bezieht $(1 - \lambda)\Delta$ Jahre vor dem
+Referenzalter; wer im Fenster des Vorbezugs bezieht, bezieht im Mittel das halbe Fenster früher (gleichmässig verteilt),
+also $e/2$ Jahre mehr als im geltenden Recht. Mit dem Anteil $\omega_s = v_s / \beta_s(1)$ der Vorbezüger an den
+Rentnerinnen und Rentnern eines Jahrgangs sind die Neurenten des Jahrgangs, der in $t$ das Alter 65 erreicht, um
+
+$$
+\kappa_s(t) = \rho\,\bigl((1 - \lambda)\,\Delta + \omega_s\,e / 2\bigr)
+$$ {#eq-kuerzung}
+
+gekürzt, zusätzlich zu der Kürzung, die die beobachteten Renten des Basisjahres schon enthalten (Funktion
+`early_drawing_reduction`). Die Kürzung geht mit der Neurente in den Jahrgang ein und bleibt ihm ein Leben lang. Ohne
+höheres Referenzalter ist $\kappa = 0$.
 
 **Woraus die Wirkung besteht.** Die Wirkung auf den Fonds ist die Summe von fünf Teilen, Jahr für Jahr: die eingesparten
 Renten ($-\Delta A$), die zusätzlichen Beiträge ($\Delta C$), der Bundesbeitrag, der als fester Anteil $\alpha$ der
@@ -215,33 +248,51 @@ den Rest genau zum Unterschied der Fonds zusammenzählen (Codestelle `src/ahv_mo
 Jahrgang der 65-Jährigen mal die Bezugsquote einige Jahre nach dem Referenzalter mal die Neurente in Minimalrenten mal die
 Minimalrente mal 12. Für 2030 sind das $59\,940 \cdot 0{,}986 \cdot 1{,}573 \cdot 1305 \cdot 12$ Franken bei den Männern
 plus $60\,897 \cdot 0{,}983 \cdot 1{,}442 \cdot 1305 \cdot 12$ bei den Frauen, zusammen 2,81 Mrd. Franken; das Modell
-zeigt bei den Altersrenten in der Schweiz 2,71 Mrd. Franken. Weil mit den Ausgaben auch der Jahrgang wächst, bleibt die
-Ersparnis rund 4 bis 5 Prozent der Ausgaben, auch wenn die Bevölkerung altert. Das Defizit des Basisfalls beträgt
-dagegen bis 2070 nur 2 bis 6 Prozent der Ausgaben, weil die Alterung schon darin steckt. Die Beiträge sind die zusätzlichen
-Vollzeitstellen (die Erwerbsquoten der Jahrgänge verschieben sich um ein Jahr, 2030 rund 91 000 Stellen mit den Grenzgängern)
-mal das Einkommen je Stelle (104 600 Franken) mal der Beitragssatz mal die Kalibrierung: 0,82 Mrd. Franken gegen 0,81 im
-Modell.
+zeigt bei den Altersrenten in der Schweiz 2,71 Mrd. Franken (obere Grenze, alle gehen ein Jahr später). Weil mit den
+Ausgaben auch der Jahrgang wächst, bleibt die Ersparnis rund 4 bis 5 Prozent der Ausgaben, auch wenn die Bevölkerung
+altert. Das Defizit des Basisfalls beträgt dagegen bis 2070 nur 2 bis 6 Prozent der Ausgaben, weil die Alterung schon
+darin steckt. Die Beiträge sind die zusätzlichen Vollzeitstellen (die Erwerbsquoten der Jahrgänge verschieben sich um
+ein Jahr, 2030 rund 91 000 Stellen mit den Grenzgängern) mal das Einkommen je Stelle (104 600 Franken) mal der
+Beitragssatz mal die Kalibrierung: 0,82 Mrd. Franken gegen 0,81 im Modell.
 
-**Abgleich mit dem Bundesrat.** Die Botschaft zur Renteninitiative (BBl 2022 1711, Quelle `bbl_2022_1711`; Preise 2022) nennt für 66 Jahre ab 2033
-in Schritten von 2 Monaten pro Jahr, mit AHV 21, im Jahr 2030 minus 882 Mio. Franken Ausgaben und plus 218 Mio. Franken
-Beiträge, im Jahr 2032 minus 1496 und plus 383 Mio. Franken (Tabelle 5). Das Modell auf demselben Zeitplan, in Preisen von
-2022, rechnet mit $\lambda = 1$ minus 1594 und minus 2603 Mio. Franken Ausgaben (1,8 und 1,7 mal der Bund) und mit
-$\lambda = 0{,}66$ minus 1027 und minus 1678 Mio. Franken (1,16 und 1,12 mal). Bei den Frauen von AHV 21 (Referenzalter
-64 auf 65, Bund 2030 minus 1230 Mio. Franken) trifft das Modell mit $\lambda = 1$ auf 8 Prozent (ohne die 13. Altersrente,
-die es 2022 nicht gab) bis 17 Prozent genau. Der Jahrgangsmechanismus stimmt damit; die Zahlen des Bundes für die
-Renteninitiative entsprechen einer Weitergabe von rund zwei Dritteln. Dazu passt die Annahme der Studie von Ecoplan für das
-BSV, auf die sich die Botschaft stützt: Das Erwerbsaustrittsalter steigt um 0,66 Jahre je Jahr Rentenalter. Die Botschaft
-nennt für ihre Zahlen keine Rechenmethode; dass die Differenz an der Weitergabe liegt, ist darum eine begründete Annahme.
-Der Bericht des BSV an die SGK-N vom 25. April 2023 (Quelle `bsv_bericht_renteninitiative_2023`) rechnet das Umlageergebnis bis
-2050: Mit der Initiative ist es 2030 um 0,92, 2035 um 2,3 und 2040 um 3,1 Mrd. Franken höher; das Modell liegt mit
-$\lambda = 0{,}66$ 9 bis 27 Prozent darüber, mit $\lambda = 1$ das 1,6- bis 1,9fache. Alle Zahlen stehen in
+**Abgleich mit dem Bundesrat (Eichung).** Die Botschaft zur Renteninitiative (BBl 2022 1711, Quelle `bbl_2022_1711`;
+Preise 2022) nennt für 66 Jahre ab 2033 in Schritten von 2 Monaten pro Jahr, mit AHV 21, im Jahr 2030 minus 882 Mio. Franken
+Ausgaben und plus 218 Mio. Franken Beiträge, im Jahr 2032 minus 1496 und plus 383 Mio. Franken (Tabelle 5). Die Tabelle
+ist von 2022; die 13. Altersrente, die das Modell ab 2026 zahlt, kennt sie nicht, darum steht der Vergleich ohne sie. Das
+Modell auf demselben Zeitplan, in Preisen von 2022, liegt (Verhältnis Modell zu Bund, 2030 und 2032):
+
+| Schritt | Ausgaben 2030 | Ausgaben 2032 |
+|---|---|---|
+| alle gehen ein Jahr später, das Fenster wandert mit, keine Kürzung (der Stand vor Entscheid C-1.4) | 1,67 | 1,61 |
+| Weitergabe 0,66 (Ecoplan) | 1,07 | 1,03 |
+| dazu das Mindestalter bleibt bei 63 Jahren (Art. 40 AHVG) | 0,97 | 0,96 |
+| dazu die Kürzung von 6,8 Prozent je Jahr (Art. 56bis AHVV): die Voreinstellung | 1,04 | 1,06 |
+
+Jeder Schritt nimmt einen Wert aus dem Gesetz oder aus einer Quelle; kein Wert ist an die Zahlen des Bundes angepasst. Mit der
+13. Altersrente liegt die Voreinstellung bei 1,12 und 1,15. Die Beiträge liegen 2032 beim 1,18fachen und 2030 beim 1,53fachen
+des Bundes, weil das Modell die Erwerbsquoten ganzer Jahrgänge ab 55 Jahren schon vor dem Referenzalter verschiebt (Entscheid
+B-2.2), der Bund erst im Jahr der Erhöhung; die zusätzlichen Vollzeitstellen 2033 (rund 52 600) liegen in der Spanne
+von Ecoplan (36 000 bis 90 000). Bei den Frauen von AHV 21 (Referenzalter 64 auf 65, Bund 2030 minus 1230 Mio. Franken)
+trifft das Modell die Zahl auf 2 Prozent, wenn es annimmt, was das BSV 2019 annahm: das Mindestalter des Vorbezugs bleibt (62
+Jahre in der Vorlage) und alle gehen später; wandert das Mindestalter mit, ist es 8 Prozent. Die Beiträge der Frauen trifft das
+Modell mit der Weitergabe 0,66 auf 1 Prozent. Der Jahrgangsmechanismus stimmt damit; die beiden Zahlen des Bundes entsprechen
+zwei Annahmen zum Verhalten (alle gegen zwei Drittel), und das Modell trifft jede mit der Annahme, die dazu gehört. Der
+Bericht des BSV an die SGK-N vom 25. April 2023 (Quelle `bsv_bericht_renteninitiative_2023`) rechnet das Umlageergebnis bis
+2050: Mit der Initiative ist es 2030 um 0,92, 2035 um 2,3 und 2040 um 3,1 Mrd. Franken höher; das Modell liegt ohne die
+13. Altersrente mit der Voreinstellung 12 bis 18 Prozent darüber (ohne die Kürzung 2 Prozent darunter bis 13 Prozent
+darüber), mit der oberen Grenze das 1,5- bis 1,8fache. Alle Zahlen stehen in
 [`docs/rentenalter-66.md`](../rentenalter-66.md) (erzeugt von `scripts/rentenalter66.py`).
 
-**Grenzen.** Die Weitergabe ist eine Annahme; 1 ist die obere Grenze, 0,66 die Annahme des Bundes. Das Modell kennt weder
-das Frühpensionierungsverhalten im Einzelnen noch Rückwirkungen auf Löhne ([Entscheid L-1.4](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4));
-das Gesetz erlaubt den Vorbezug ab 63 Jahren, das Modell rechnet ihn zwei Jahre vor dem Referenzalter. Kosten, die in
-anderen Sozialversicherungen anfallen (IV, Ergänzungsleistungen, Arbeitslosenversicherung, Sozialhilfe), sind nicht Teil
-der Rechnung der AHV; die Botschaft nennt dafür 2032 für die IV 250 Mio. Franken mehr.
+**Grenzen.** Die Weitergabe ist eine Annahme; 1 ist die obere Grenze, 0,66 die Annahme von Ecoplan. Die Kürzung gilt mit dem
+Satz der Verordnung; die um 40 Prozent tieferen Sätze bei kleinen Einkommen (Art. 40a Abs. 3 AHVG) und bei Frauen der
+Übergangsgeneration (Art. 40c AHVG) hat das Modell nicht, und die Verordnung nennt keinen Satz für mehr als zwei Jahre (das
+Modell setzt die Gerade fort). Die Kürzung wirkt ein Leben lang und ist darum der grösste Einzelposten der langen Frist:
+Der Fonds 2070 liegt beim Knopf mit ihr bei 117 Prozent, ohne sie bei 57 Prozent. Mehr Beitragsjahre und höhere
+Einkommen heben die Neurenten leicht; das Modell rechnet sie nicht ([Entscheid C-3.2 (Ohne Rentenformel je Person)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-2)). Es kennt weder das
+Frühpensionierungsverhalten im Einzelnen noch Rückwirkungen auf Löhne ([Entscheid L-1.4 (Geltende Ordnung ohne Reformen)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
+Kosten, die in anderen Sozialversicherungen anfallen (IV, Ergänzungsleistungen, Arbeitslosenversicherung, Sozialhilfe), sind
+nicht Teil der Rechnung der AHV; die Botschaft nennt dafür 2032 für die IV 250 Mio. Franken mehr, für die EL zur IV 72 Mio.
+Franken mehr und für die EL zur AHV 248 Mio. Franken weniger, die Sozialhilfe nicht beziffert.
 
 ## Altersrenten in der Schweiz {#sec-altersrenten-schweiz}
 

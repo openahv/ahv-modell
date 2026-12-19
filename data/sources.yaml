@@ -2382,7 +2382,7 @@ sources:
     publisher: Fedlex
     kind: publication
     url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/fga/2019/2267/de/pdf-a/fedlex-data-admin-ch-eli-fga-2019-2267-de-pdf-a.pdf
-    table: "BBl 2019 S. 6313 (PDF-S. 9): Erhöhung des Bundesbeitrags durch die STAF von 19,55 auf 20,2 Prozent der Ausgaben; S. 6394 (PDF-S. 90): Erläuterung zu Art. 103"
+    table: "BBl 2019 S. 6313 (PDF-S. 9): Erhöhung des Bundesbeitrags durch die STAF von 19,55 auf 20,2 Prozent der Ausgaben; S. 6394 (PDF-S. 90): Erläuterung zu Art. 103; S. 6356 f.: Tabelle 4-2 (finanzielle Auswirkungen der Anhebung des Referenzalters der Frauen, Preise 2019); S. 6365 f.: Ziff. 4.1.4.4 (Vorbezug ab 62 Jahren in der Vorlage) und Tabelle 4-7 (versicherungstechnische Kürzungssätze)"
     retrieved: 2026-12-03
     file: data/raw/bbl_2019_6305/botschaft-ahv-21-bbl-2019-6305.pdf
     sha256: 8e7dd5c501c66a20aeee0bc3db612fe400aa3fe80827fba0a4ee58b5deb11554
@@ -2406,7 +2406,7 @@ sources:
     publisher: Fedlex
     kind: publication
     url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/fga/2022/1711/de/pdf-a/fedlex-data-admin-ch-eli-fga-2022-1711-de-pdf-a.pdf
-    table: "Seiten der PDF-Datei: S. 20 bis 23, Tabellen 1 und 2 (Rentenalter nach der Übergangsregel, ohne und mit AHV 21); S. 25, Ziff. 4.2.1 «Auswirkungen auf die AHV» (Ausgaben und Lohnbeiträge 2030 und 2032, mit und ohne AHV 21); S. 28 (EL, IV); S. 31, Ziff. 4.2.4 (Szenario «Zentral» von Ecoplan: Erwerbsaustrittsalter steigt um 0,66 Jahre je Jahr Rentenalter; 36 000 bis 90 000 zusätzliche Vollzeitäquivalente im Jahr 2033); S. 47 bis 51, Tabellen 1 bis 5 (Finanzperspektiven der AHV in Mio. Franken zu Preisen von 2022, Tabelle 5: Wirkung der Initiative mit AHV 21 je Jahr)"
+    table: "Seiten der PDF-Datei: S. 20 bis 23, Tabellen 1 und 2 (Rentenalter nach der Übergangsregel, ohne und mit AHV 21); S. 25 f., Ziff. 4.2.1 «Auswirkungen auf die AHV» (Ausgaben und Lohnbeiträge 2030 und 2032, mit und ohne AHV 21) und «Auswirkungen auf den flexiblen Rentenbezug» (Mindestalter des Vorbezugs beibehalten oder an das Rentenalter binden); S. 28 (EL, IV); S. 31, Ziff. 4.2.4 (Szenario «Zentral» von Ecoplan: Erwerbsaustrittsalter steigt um 0,66 Jahre je Jahr Rentenalter; 36 000 bis 90 000 zusätzliche Vollzeitäquivalente im Jahr 2033); S. 47 bis 51, Tabellen 1 bis 5 (Finanzperspektiven der AHV in Mio. Franken zu Preisen von 2022, Tabelle 5: Wirkung der Initiative mit AHV 21 je Jahr)"
     retrieved: 2026-12-19
     file: data/raw/bbl_2022_1711/botschaft-renteninitiative-bbl-2022-1711.pdf
     sha256: 6db5853f5b7a213381a9090d973c9af644fda0f9612afb2c94fd50edd1b4b401

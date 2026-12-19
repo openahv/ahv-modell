@@ -13,25 +13,31 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
-- **Wirkung eines höheren Referenzalters geprüft und mit dem Bundesrat abgeglichen (Auftrag 111, Entscheid C-1.4).** Die
-  Wirkung von Referenzalter 66 auf die AHV ist nachgerechnet: ein Jahrgang weniger im Rentenbestand, jedes Jahr, 2030
+- **Wirkung eines höheren Referenzalters geprüft, mit dem Bundesrat abgeglichen und geeicht (Auftrag 111, Entscheid C-1.4).**
+  Die Wirkung von Referenzalter 66 auf die AHV ist nachgerechnet: ein Jahrgang weniger im Rentenbestand, jedes Jahr, 2030
   3,47 Mrd. Franken (5,3 % der Ausgaben), danach 4,0 bis 4,6 %; das Defizit des Basisfalls ist 2 bis 6 % der Ausgaben, darum
   kehrt ein Jahr den Verlauf um. Die Wirkung zerfällt ohne Rest in eingesparte Renten, Beiträge, tieferen Bundesbeitrag
   (20,2 % der Ersparnis), Mehrwertsteuer und Zinsen; Handrechnung auf 4 bis 9 % (`scripts/rentenalter66.py`,
-  `docs/rentenalter-66.md`). Abgleich mit der Botschaft zur Renteninitiative (BBl 2022 1711, Tabelle 5), dem Bericht des
-  BSV an die SGK-N vom 25. April 2023 und AHV 21: Das Modell liegt bei den Frauen von AHV 21 8 bis 17 % über dem Bund, bei der
-  Renteninitiative mit «alle gehen ein Jahr später» das 1,7- bis 1,8fache, mit der Annahme des Bundes (zwei Drittel gehen
-  später) 12 bis 16 % darüber. Neu: Parameter `reference_age_pass_through` (Weitergabe, Voreinstellung 1, Regler 0 bis 1;
-  Erwerbsquoten und Zahl der Renten folgen dem Referenzalter nur zu diesem Anteil, das Gesetz ganz), Modul
-  `ahv_model.reference_age_effect`. **Der Basisfall und alle bisherigen Läufe rechnen bitgleich.** Neue Quellen
-  `bbl_2022_1711`, `bsv_bericht_renteninitiative_2023`, `bundesrat_erlaeuterungen_renteninitiative_2024`.
+  `docs/rentenalter-66.md`). Das Modell rechnet ein höheres Referenzalter jetzt nach Gesetz und Quelle: der Vorbezug bleibt ab
+  63 Jahren (Art. 40 AHVG), sein Fenster wird länger (bei 66 drei Jahre, Regler `early_withdrawal_minimum_age_shift`), jede
+  Rente vor dem Referenzalter ist ein Leben lang um 6,8 % je Jahr gekürzt (Art. 56bis AHVV, `early_withdrawal_reduction_rate`),
+  und die Erwerbsquoten und die Zahl der Renten folgen dem Referenzalter zu zwei Dritteln (Ecoplan für das BSV,
+  `reference_age_pass_through`, Voreinstellung 0,66). Eichung an Tabelle 5 der Botschaft zur Renteninitiative (BBl 2022 1711), im
+  Zeitplan der Initiative, Ausgaben 2030 und 2032 ohne die 13. Altersrente, die es 2022 nicht gab: Verhältnis Modell zu Bund
+  vorher 1,67 und 1,61, jetzt 1,04 und 1,06, ohne dass ein Wert an die Zahlen angepasst ist (die Frauen von AHV 21 trifft das
+  Modell mit den Annahmen des BSV von 2019 auf 2 %; das Umlageergebnis des Berichts an die SGK-N 12 bis 18 % darüber, die
+  Beiträge 2032 auf das 1,18fache). Neue Quellen `bbl_2022_1711`, `bsv_bericht_renteninitiative_2023`,
+  `bundesrat_erlaeuterungen_renteninitiative_2024`; Modul `ahv_model.reference_age_effect`. **Der Basisfall, Tief, Hoch und alle
+  Szenariodateien rechnen bitgleich** (geprüft gegen `main`); es ändern sich nur Läufe mit einem höheren Referenzalter, die
+  Verschiebung steht im Entscheid (Knopf Fonds 2040 und 2070: 72,3 und 116,7 %; 66 sofort: 111,9 und 178,4 % mit der oberen
+  Grenze, 92,2 und 147,8 % mit den Voreinstellungen).
 
 - **Knopf «Rentenalter 66» stufenweise (Auftrag 111).** Der Knopf wirkte sofort ab 2026 für alle (2026 fiel der ganze
   Männerjahrgang 1961 aus). Er erhöht das Referenzalter jetzt ab 2030 um 3 Monate pro Jahr (66 ab 2033, wie die
-  Renteninitiative und im Schritt von AHV 21) und rechnet mit der Weitergabe 0,66 (Annahme des Bundes); die Karte zeigt die
-  obere Grenze «alle gehen später» und, woraus die Ersparnis im Jahr 2040 besteht. Fonds 2040 und 2070: früher 111,9 und
-  178,4 %, jetzt 69,3 und 63,8 % (mit Weitergabe 1: 87,7 und 146,9 %). Beispiele der Webseite können eine Reform mit Startjahr
-  und Übergang enthalten (`web/examples.yaml`).
+  Renteninitiative und im Schritt von AHV 21) und rechnet mit den Voreinstellungen des Modells; die Karte zeigt die obere
+  Grenze «alle gehen später, das Mindestalter des Vorbezugs steigt mit» und, woraus die Ersparnis im Jahr 2040 besteht. Fonds
+  2040 und 2070: früher 111,9 und 178,4 %, jetzt 72,3 und 116,7 % (obere Grenze: 87,7 und 146,9 %). Beispiele der Webseite
+  können eine Reform mit Startjahr und Übergang enthalten (`web/examples.yaml`).
 
 - **Monte-Carlo-Simulation mit Fächer und Wahrscheinlichkeiten (Auftrag 109, Entscheide L-4.1 bis L-4.6).** Neun Grössen
   schwanken um den Pfad eines Szenarios: Geburtenziffer, Lebenserwartung, Ein- und Auswanderungen, Reallohn, Teuerung und
