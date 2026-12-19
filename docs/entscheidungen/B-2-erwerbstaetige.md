@@ -122,9 +122,11 @@ Jahren +9,1 gegen +10,2, bei 65 Jahren +10,5 gegen +9,4 (Test `test_shift_rule_r
 - Ein Verhaltensmodell des Altersrücktritts: verlangte Daten, die keine amtliche Quelle publiziert.
 
 **Wirkung:** Im Basisfall ohne Wirkung ($\Delta = 0$). Setzt man den Regler des Referenzalters der Frauen ab 2026
-auf 66 Jahre (wirksam ab dem Jahrgang 1964, weil das Gesetz die Jahrgänge 1961 bis 1963 festlegt), gibt es 2026
-11’005 und 2030 35’713 Erwerbspersonen mehr, und die Beiträge 2026 liegen um 0,22 Prozent höher (Lauf im Test `test_reference_age_66_for_women_moves_the_cohorts_from_1964_on`,
-`tests/test_labour_model.py`).
+auf 66 Jahre (wirksam ab dem Jahrgang 1964, weil das Gesetz die Jahrgänge 1961 bis 1963 festlegt) und folgt das Verhalten dem
+Referenzalter ganz (Weitergabe 1), gibt es 2026 11’005 und 2030 35’713 Erwerbspersonen mehr, und die Beiträge 2026 liegen um
+0,22 Prozent höher; mit der Voreinstellung der Weitergabe von 0,66 sind es zwei Drittel davon
+([Entscheid C-1.4 (Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten)](C-1-rentenalter-und-rentenbezug.md#c-1-4))
+(Lauf im Test `test_reference_age_66_for_women_moves_the_cohorts_from_1964_on`, `tests/test_labour_model.py`).
 
 **Im Modell:** Parameter `participation_shift_first_age` (55); Gleichung @eq-referenzalter-erwerb im Kapitel «Erwerb und
 Lohnsumme»; Funktionen `reference_age_shift` und `shift_for_reference_age` in

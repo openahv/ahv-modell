@@ -2382,7 +2382,7 @@ sources:
     publisher: Fedlex
     kind: publication
     url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/fga/2019/2267/de/pdf-a/fedlex-data-admin-ch-eli-fga-2019-2267-de-pdf-a.pdf
-    table: "BBl 2019 S. 6313 (PDF-S. 9): Erhöhung des Bundesbeitrags durch die STAF von 19,55 auf 20,2 Prozent der Ausgaben; S. 6394 (PDF-S. 90): Erläuterung zu Art. 103"
+    table: "BBl 2019 S. 6313 (PDF-S. 9): Erhöhung des Bundesbeitrags durch die STAF von 19,55 auf 20,2 Prozent der Ausgaben; S. 6394 (PDF-S. 90): Erläuterung zu Art. 103; S. 6356 f.: Tabelle 4-2 (finanzielle Auswirkungen der Anhebung des Referenzalters der Frauen, Preise 2019); S. 6365 f.: Ziff. 4.1.4.4 (Vorbezug ab 62 Jahren in der Vorlage) und Tabelle 4-7 (versicherungstechnische Kürzungssätze)"
     retrieved: 2026-12-03
     file: data/raw/bbl_2019_6305/botschaft-ahv-21-bbl-2019-6305.pdf
     sha256: 8e7dd5c501c66a20aeee0bc3db612fe400aa3fe80827fba0a4ee58b5deb11554
@@ -2400,6 +2400,46 @@ sources:
     sha256: 131e3feecb6e7ee5227a23f6279e3bc1a03e95114cd3cfab144e72f14180bacf
     license: "Text des Bundes im Bundesblatt. Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
     notes: "Die Vorlage des Bundesrates (0,7 Prozentpunkte) hat das Parlament auf 0,4 Prozentpunkte geändert; Volk und Stände lehnten sie am 29.11.2026 ab. Die Zahl dient nur als amtliche Grössenordnung für den Ertrag je Mehrwertsteuerpunkt. Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/fga/2024/2747/de"
+
+  bbl_2022_1711:
+    title: "Botschaft zur Volksinitiative «Für eine sichere und nachhaltige Altersvorsorge (Renteninitiative)» vom 13. Juli 2022 (BBl 2022 1711)"
+    publisher: Fedlex
+    kind: publication
+    url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/fga/2022/1711/de/pdf-a/fedlex-data-admin-ch-eli-fga-2022-1711-de-pdf-a.pdf
+    table: "Seiten der PDF-Datei: S. 20 bis 23, Tabellen 1 und 2 (Rentenalter nach der Übergangsregel, ohne und mit AHV 21); S. 25 f., Ziff. 4.2.1 «Auswirkungen auf die AHV» (Ausgaben und Lohnbeiträge 2030 und 2032, mit und ohne AHV 21) und «Auswirkungen auf den flexiblen Rentenbezug» (Mindestalter des Vorbezugs beibehalten oder an das Rentenalter binden); S. 28 (EL, IV); S. 31, Ziff. 4.2.4 (Szenario «Zentral» von Ecoplan: Erwerbsaustrittsalter steigt um 0,66 Jahre je Jahr Rentenalter; 36 000 bis 90 000 zusätzliche Vollzeitäquivalente im Jahr 2033); S. 47 bis 51, Tabellen 1 bis 5 (Finanzperspektiven der AHV in Mio. Franken zu Preisen von 2022, Tabelle 5: Wirkung der Initiative mit AHV 21 je Jahr)"
+    retrieved: 2026-12-19
+    file: data/raw/bbl_2022_1711/botschaft-renteninitiative-bbl-2022-1711.pdf
+    sha256: 6db5853f5b7a213381a9090d973c9af644fda0f9612afb2c94fd50edd1b4b401
+    license: "Text des Bundes im Bundesblatt. Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
+    notes: "Amtlicher Eichwert für die Wirkung eines höheren Referenzalters auf die AHV: Der Bundesrat rechnet für die Renteninitiative (66 Jahre bis 2033, je 2 Monate pro Jahr ab 2028) mit der Reform AHV 21 im Jahr 2030 mit 882 Mio. Franken weniger Ausgaben und 218 Mio. mehr Beiträgen, im Jahr 2032 mit 1496 Mio. und 383 Mio. (Tabelle 5). Die Renteninitiative wurde am 3.3.2024 abgelehnt; die Zahlen dienen nur als amtliche Grössenordnung. Der Text auf S. 25 nennt für «mit AHV 21» das Total mit der Wirkung von AHV 21 (2,11 Mrd. Franken); Tabelle 5 trennt beides. Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/fga/2022/1711/de"
+
+  bsv_bericht_renteninitiative_2023:
+    title: "Auswirkungen einer Annahme der Initiative für eine sichere und nachhaltige Altersvorsorge auf die Finanzen der AHV bis ins Jahr 2050 (Bericht des BSV an die SGK-N vom 25. April 2023, Geschäft 22.054)"
+    publisher: "BSV (Bericht an die SGK-N, veröffentlicht auf parlament.ch)"
+    kind: publication
+    url: https://www.parlament.ch/centers/documents/de/Bericht-1-BSV-vom-25-04-2023-D.pdf
+    table: "S. 4, Tabelle «Finanzperspektiven der AHV: Übersicht»: Umlageergebnis in Mio. Franken zu Preisen von 2022 mit AHV 21 allein und mit AHV 21 und Renteninitiative (Referenzszenario, tiefes und hohes Szenario) für 2028 bis 2050; S. 2 f., Abschnitt 3 (Modell des BSV: keine Einkommensklassen, Frühpensionierung nicht im Detail modelliert, kein Druck auf die Löhne)"
+    retrieved: 2026-12-19
+    file: data/raw-local/bsv_bericht_renteninitiative_2023/bsv-bericht-renteninitiative-finanzen-ahv-2023-04-25.pdf
+    sha256: 044ee5bc847fd32fc031a59d4d480ce8c57783829dd95031529638566f6fae77
+    license: "Bericht der Bundesverwaltung an eine Kommission des Parlaments. Die Bedingungen des Bundes für die Wiedergabe von Dateien auf admin.ch und parlament.ch sind nicht geklärt; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url»; unter dem Pfad in «file» speichern. Die Datei steht auch auf der Seite des Geschäfts 22.054 auf parlament.ch unter den öffentlichen Kommissionsunterlagen (Sitzung der SGK-N vom 26. bis 28. April 2023)."
+    notes: "Amtliche Langfristrechnung des BSV zur Wirkung eines höheren Referenzalters (66 im Jahr 2033, danach etwa 1 Monat pro Jahr): Das Umlageergebnis liegt im Referenzszenario 2030 um 922, 2032 um 1576, 2035 um 2300, 2040 um 3100 und 2050 um 5300 Mio. Franken höher als mit AHV 21 allein (Preise 2022). Das Modell des BSV rechnet kein Frühpensionierungsverhalten im Detail; die Zahlen sind eine Fortschreibung, keine Prognose (S. 2)."
+
+  bundesrat_erlaeuterungen_renteninitiative_2024:
+    title: "Erläuterungen des Bundesrates zur Volksabstimmung vom 3. März 2024: Volksinitiative «Für eine sichere und nachhaltige Altersvorsorge (Renteninitiative)»"
+    publisher: Bundesrat
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/3ulVVyBoZ99F/erlaeuterungen-20240303.pdf
+    table: "S. 7 und S. 24 der Erläuterungen (Abschnitt «Finanzielle Auswirkungen der Initiative»): Ab 2033, wenn das Rentenalter 66 erreicht ist, entlastet die Initiative die Rechnung der AHV jährlich um rund 2 Milliarden Franken; Mehrkosten der IV rund 200 Millionen Franken im Jahr 2033; S. 21 f.: Rentenalter 66 schrittweise von 2028 bis 2033"
+    retrieved: 2026-12-19
+    file: data/raw-local/bundesrat_erlaeuterungen_renteninitiative_2024/erlaeuterungen-renteninitiative-2024-03-03.pdf
+    sha256: 53c7cc72c28f80969ed56d7813ad8c05e505b1817923418d0dfa45368a6bd07e
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url»; unter dem Pfad in «file» speichern (PDF des Bundesrates, Seiten 20 bis 25 der Erläuterungen zur Renteninitiative)."
+    notes: "Die Zahl, die den Stimmberechtigten genannt wurde: Rentenalter 66 entlastet die AHV um rund 2 Milliarden Franken im Jahr (Preise nicht genannt, die Rechnung des BSV steht in Preisen von 2022). Die Renteninitiative wurde am 3.3.2024 abgelehnt."
 
   # ==============================================================================================
   # Entscheide des Katalogs (für Annahmen und Kalibrierungen). Eine Quelle je zitiertem Entscheid:
@@ -2501,6 +2541,12 @@ sources:
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/B-4-beitraege.md
+
+  entscheid_c_1_4:
+    title: "Entscheid C-1.4: Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-1-rentenalter-und-rentenbezug.md
 
   entscheid_c_2_3:
     title: "Entscheid C-2.3: Witwerrenten nach dem Urteil des EGMR"

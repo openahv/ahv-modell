@@ -534,11 +534,23 @@ def test_structural_factor_added_instead_of_multiplied() -> None:
 
 def test_reference_age_66_for_women_moves_the_cohorts_from_1964_on() -> None:
     """Women 66 for the cohorts reaching 65 from 2026 on: the law fixes the transition cohorts
-    1961 to 1963, so the first cohort that moves is 1964; in 2026 the cohorts aged 55 to 62."""
+    1961 to 1963, so the first cohort that moves is 1964; in 2026 the cohorts aged 55 to 62.
+
+    Behaviour follows the law fully (pass-through 1); with the default of 0.66 the numbers are
+    two thirds of these (decision C-1.4)."""
     base = inputs("base")
     reference_age = base["reference_age_women"].copy()
     reference_age[base.years >= 2026] = 66.0
-    later = run(replace(base, values={**base.values, "reference_age_women": reference_age}))
+    later = run(
+        replace(
+            base,
+            values={
+                **base.values,
+                "reference_age_women": reference_age,
+                "reference_age_pass_through": np.ones(len(base.years)),
+            },
+        )
+    )
     yearly = results("base").yearly
     persons = later.yearly["labour_force_men"] + later.yearly["labour_force_women"]
     more = persons - (yearly["labour_force_men"] + yearly["labour_force_women"])

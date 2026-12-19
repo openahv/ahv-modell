@@ -187,10 +187,26 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   beschreibt die Schnittstelle, an die sich Reformen anschliessen lassen; welche Zwischengrössen ein Reformmodul
   verändern darf, ist nicht festgelegt. Einfache Was-wäre-wenn-Läufe erlauben die Regler auf Parametern des Rechts
   ([Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
-- **Vorbezug bei Reglern auf dem Referenzalter.** Das Modell rechnet den Vorbezug zwei Jahre vor dem Referenzalter, das
-  Gesetz nennt feste Alter (63, in der Übergangsgeneration 62). Bei Referenzalter 67 beginnt der Vorbezug im Modell mit 65
-  statt mit 63. Ob er als festes Alter gerechnet wird, ist eine offene Fachfrage für Reformen
-  ([Entscheid C-1.2](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-2)).
+- **Vorbezug und Kürzung bei einem höheren Referenzalter.** Das Mindestalter des Vorbezugs bleibt im Modell bei 63 Jahren, wie
+  im Gesetz (Art. 40 Abs. 1 AHVG); das Fenster wird länger, und wer vor dem Referenzalter bezieht, ist ein Leben lang um 6,8 %
+  je Jahr gekürzt (Art. 56bis AHVV). Das Modell nimmt den Nennsatz: Die um 40 % tieferen Sätze bei kleinen Einkommen (Art. 40a
+  Abs. 3 AHVG) und bei Frauen der Übergangsgeneration (Art. 40c AHVG) hat es nicht, und die Verordnung nennt keinen Satz für
+  mehr als zwei Jahre (das Modell setzt die Gerade fort). Die Kürzung ist darum eher eine obere Grenze, und sie ist der grösste
+  Einzelposten nach 2050: Der Fonds 2070 liegt beim Knopf «Rentenalter 66» mit ihr bei 117 %, ohne sie bei 57 %. Der Regler
+  `early_withdrawal_minimum_age_shift` rechnet die andere Wahl des Gesetzgebers (das Mindestalter steigt mit dem Referenzalter,
+  [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)).
+- **Wie viele bei einem höheren Referenzalter wirklich später gehen.** Mit der Voreinstellung der Weitergabe (0,66) arbeitet
+  und bezieht ein Jahrgang zu zwei Dritteln eines Jahres später, wenn das Referenzalter ein Jahr höher liegt. So rechnet
+  Ecoplan für das BSV (das Erwerbsaustrittsalter steigt um 0,66 Jahre pro Jahr Rentenalter), und mit dem Vorbezug ab 63 Jahren und
+  der Kürzung liegt das Modell bei den Ausgaben der Tabelle 5 der Botschaft zur Renteninitiative um 4 und 6 % über dem Bund
+  (ohne die 13. Altersrente, die es 2022 nicht gab). Für die Frauen von AHV 21 rechnete das BSV mit allen, die später gehen: Mit der
+  Weitergabe 1 trifft das Modell diese Zahl auf 2 %. Die obere Grenze «alle gehen später» (Weitergabe 1, das Mindestalter steigt mit)
+  steht auf der Karte neben der Voreinstellung. Die Beiträge liegen bei der Renteninitiative 2030 beim 1,53fachen und 2032 beim
+  1,18fachen des Bundes, weil das Modell die Erwerbsquoten der Jahrgänge schon vor dem Referenzalter verschiebt. Nicht im Modell
+  und damit nicht in der Entlastung der AHV: Mehrkosten in IV, Ergänzungsleistungen zur IV, Arbeitslosenversicherung und
+  Sozialhilfe (die Botschaft nennt für 2032 IV plus 250 Mio. Franken), ein Druck auf die Löhne durch das grössere Angebot an
+  Arbeit und höhere Neurenten durch mehr Beitragsjahre
+  ([Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)).
 - **Neurente nach 2040.** Sie folgt dem Strukturfaktor mit einer festen Elastizität von 0,2329 bis zur Maximalrente. Eine
   Elastizität, die mit dem Anteil an der Maximalrente sinkt, ist vorgeschlagen und nicht gebaut; das Modell ist hier für
   den Fonds eher vorsichtig ([Entscheid C-3.7](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7)).

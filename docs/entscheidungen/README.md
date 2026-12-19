@@ -297,6 +297,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [C-1.1](C-1-rentenalter-und-rentenbezug.md#c-1-1) | Referenzalter je Jahrgang, einmal für alle Module | Wie bestimmt das Modell das Referenzalter einer Person, und rechnen alle Teile des Modells mit demselben Wert? | KI (Claude) |
 | [C-1.2](C-1-rentenalter-und-rentenbezug.md#c-1-2) | Bezugsquoten nach Alter | Welcher Anteil der Bevölkerung bezieht in welchem Alter eine Altersrente in der Schweiz? | KI (Claude) |
 | [C-1.3](C-1-rentenalter-und-rentenbezug.md#c-1-3) | Basisjahr beobachtet, Regler ab 2026 | Verändern Regler des Referenzalters das Basisjahr 2025? | KI (Claude) |
+| [C-1.4](C-1-rentenalter-und-rentenbezug.md#c-1-4) | Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten | Wie gross ist die Wirkung eines höheren Referenzalters auf die AHV, woraus besteht sie, und stimmt sie mit den Zahlen des Bundesrates überein? | KI (Claude) |
 
 ### C-2 [Hinterlassenen- und Kinderrenten](C-2-hinterlassenen-und-kinderrenten.md)
 

@@ -130,6 +130,11 @@ $$ {#eq-referenzalter-erwerb}
 Die Verschiebung gilt nur für die Alter der Tabelle (bis 84); Alter ab 85 behalten die Quote null. Liegt das
 verschobene Alter über 84, gilt die Quote des Alters 84.
 
+In der Gleichung steht das Referenzalter, dem das Verhalten folgt: $a^V_s = \bar a^R_s + \lambda\,(a^R_s - \bar a^R_s)$ mit der
+Weitergabe $\lambda$ ([@eq-weitergabe] im Kapitel «Leistungen»; Parameter `reference_age_pass_through`, Voreinstellung 0,66,
+[Entscheid C-1.4](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Bei $\lambda = 1$ ist es die Gleichung oben, bei
+$\lambda < 1$ verschiebt sich die Erwerbsquote nur um den Anteil $\lambda$ der Erhöhung.
+
 Im geltenden Recht ist $\Delta a^R = 0$, und die Tabellen gelten unverändert; das gilt auch für die Frauen der
 Übergangsjahrgänge 1960 bis 1963, deren Referenzalter in beiden Arrays gleich ist. Im Basisjahr gilt immer
 $\Delta a^R = 0$, weil 2025 beobachtet ist. Ein Regler für das Referenzalter wirkt darum ab 2026. Die Parameter
@@ -476,6 +481,7 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
 | `contribution_first_age` | Erstes beitragspflichtiges Alter | amtlich (Gesetz) | [B-2.3](../entscheidungen/B-2-erwerbstaetige.md#b-2-3) | @eq-beitragspflicht |
 | `participation_shift_first_age` | Erstes Alter, das sich mit dem Referenzalter verschiebt | Annahme | [B-2.2](../entscheidungen/B-2-erwerbstaetige.md#b-2-2) | @eq-referenzalter-erwerb |
 | `reference_age_men`, `reference_age_women` | Referenzalter der Jahrgänge, die in einem Jahr 65 werden | amtlich (Gesetz) | [C-1.1](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-1) | @eq-referenzalter-erwerb, @eq-freibetrag |
+| `reference_age_pass_through` | Anteil einer Erhöhung des Referenzalters, der im Verhalten ankommt | Annahme | [C-1.4](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4) | @eq-referenzalter-erwerb |
 | `reference_age_base_year`, `reference_age_women_cohort_1960` bis `_1963`, `ahv21_last_cohort_old_reference_age` | Referenzalter des geltenden Rechts je Jahrgang, zu dem die Tabellen und das Basisjahr gehören | amtlich (Gesetz), ohne Regler | [Q-2.10](../entscheidungen/Q-2-parameter.md#q-2-10), [C-1.3](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-3) | @eq-referenzalter-erwerb, @eq-freibetrag |
 | `cross_border_commuters_men`, `_women` | Grenzgänger | amtlich bis 2055 | [B-3.1](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-1) | @eq-erwerbsvolumen |
 | `cross_border_commuters_men_after_2055`, `_women_after_2055` | Grenzgänger nach 2055 | Annahme | [B-3.1](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-1), [L-1.5](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5) | @eq-erwerbsvolumen |

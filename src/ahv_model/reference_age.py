@@ -101,6 +101,93 @@ def _by_cohort(
     return reference_age
 
 
+def behavioural_reference_ages(
+    reference_age: np.ndarray, current_law: np.ndarray, pass_through: np.ndarray
+) -> np.ndarray:
+    r"""The reference age that behaviour follows, :math:`a^{V}_s(t, a)` (decision C-1.4).
+
+    A higher reference age moves the labour force participation of the older ages (module B)
+    and the number of old-age pensions (module C) by the share :math:`\lambda(t)` of the rise
+    only (parameter ``reference_age_pass_through``). The law itself, which fixes the survivors'
+    pensions, the contribution years and the allowance after the reference age, follows the
+    full reference age :math:`a^{R}_s(t, a)`:
+
+    .. math::
+
+        a^{V}_s(t, a) = \bar a^{R}_s(t, a)
+            + \lambda(t)\,\bigl(a^{R}_s(t, a) - \bar a^{R}_s(t, a)\bigr)
+
+    With :math:`\lambda = 1` (the upper limit; the default is 0.66, the assumption of Ecoplan)
+    behaviour follows the reference age exactly, to the last bit, and in the base case
+    (:math:`a^{R} = \bar a^{R}`) every :math:`\lambda` gives the same result.
+
+    Parameters
+    ----------
+    reference_age : numpy.ndarray
+        :math:`a^{R}_s(t, a)` in years, ``[year, sex, age]`` (:func:`reference_ages`).
+    current_law : numpy.ndarray
+        :math:`\bar a^{R}_s(t, a)`, the same under current law, in years, ``[year, sex, age]``
+        (:func:`current_law_reference_ages`).
+    pass_through : numpy.ndarray
+        :math:`\lambda(t)`, share of the rise that reaches behaviour, ``[year]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`a^{V}_s(t, a)` in years, ``[year, sex, age]``; the array ``reference_age``
+        itself where :math:`\lambda = 1`.
+    """
+    share = pass_through[:, None, None]
+    moved = current_law + share * (reference_age - current_law)
+    return np.where(share == 1.0, reference_age, moved)
+
+
+def early_drawing_extension(
+    behaviour: np.ndarray,
+    reference_age: np.ndarray,
+    current_law: np.ndarray,
+    minimum_age_shift: np.ndarray,
+) -> np.ndarray:
+    r"""Years by which the window of early drawing grows past current law (decision C-1.4).
+
+    The law fixes the earliest age of early drawing (Art. 40 para. 1 AHVG: from the completed 63rd
+    year), not a number of years before the reference age. With current law the window runs from
+    that age to the reference age, :math:`n^{\text{V}}_0` years. If the reference age rises by
+    :math:`\Delta = a^{R} - \bar a^{R}` and behaviour follows by :math:`\lambda\,\Delta`
+    (:func:`behavioural_reference_ages`), the window grows by
+
+    .. math::
+
+        e = (\lambda - \mu)\,\Delta
+
+    years if the earliest age rises by the share :math:`\mu` of the rise
+    (parameter ``early_withdrawal_minimum_age_shift``). With :math:`\mu = 0`, the law, the earliest
+    age stays and the window grows; with :math:`\mu = \lambda` it keeps its length. A reference
+    age that is not above current law gives exactly 0.
+
+    Parameters
+    ----------
+    behaviour : numpy.ndarray
+        :math:`a^{V}_s(t, a)`, ``[year, sex, age]`` (:func:`behavioural_reference_ages`).
+    reference_age : numpy.ndarray
+        :math:`a^{R}_s(t, a)`, ``[year, sex, age]`` (:func:`reference_ages`).
+    current_law : numpy.ndarray
+        :math:`\bar a^{R}_s(t, a)`, ``[year, sex, age]`` (:func:`current_law_reference_ages`).
+    minimum_age_shift : numpy.ndarray
+        :math:`\mu(t)`, share of the rise by which the earliest age of early drawing rises,
+        ``[year]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`e`, years, ``[year, sex, age]``; 0 wherever the reference age is not above current
+        law.
+    """
+    rise = reference_age - current_law
+    extension = (behaviour - current_law) - minimum_age_shift[:, None, None] * rise
+    return np.where(rise > 0, extension, 0.0)
+
+
 def reference_age_of_the_year(reference_age: np.ndarray, current_law: float) -> np.ndarray:
     """Reference age of the cohort reaching the age of current law in each year.
 
