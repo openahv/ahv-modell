@@ -101,6 +101,47 @@ def _by_cohort(
     return reference_age
 
 
+def behavioural_reference_ages(
+    reference_age: np.ndarray, current_law: np.ndarray, pass_through: np.ndarray
+) -> np.ndarray:
+    r"""The reference age that behaviour follows, :math:`a^{V}_s(t, a)` (decision C-1.4).
+
+    A higher reference age moves the labour force participation of the older ages (module B)
+    and the number of old-age pensions (module C) by the share :math:`\lambda(t)` of the rise
+    only (parameter ``reference_age_pass_through``). The law itself, which fixes the survivors'
+    pensions, the contribution years and the allowance after the reference age, follows the
+    full reference age :math:`a^{R}_s(t, a)`:
+
+    .. math::
+
+        a^{V}_s(t, a) = \bar a^{R}_s(t, a)
+            + \lambda(t)\,\bigl(a^{R}_s(t, a) - \bar a^{R}_s(t, a)\bigr)
+
+    With :math:`\lambda = 1` (the default) behaviour follows the reference age exactly, to the
+    last bit, and in the base case (:math:`a^{R} = \bar a^{R}`) every :math:`\lambda` gives the
+    same result.
+
+    Parameters
+    ----------
+    reference_age : numpy.ndarray
+        :math:`a^{R}_s(t, a)` in years, ``[year, sex, age]`` (:func:`reference_ages`).
+    current_law : numpy.ndarray
+        :math:`\bar a^{R}_s(t, a)`, the same under current law, in years, ``[year, sex, age]``
+        (:func:`current_law_reference_ages`).
+    pass_through : numpy.ndarray
+        :math:`\lambda(t)`, share of the rise that reaches behaviour, ``[year]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`a^{V}_s(t, a)` in years, ``[year, sex, age]``; the array ``reference_age``
+        itself where :math:`\lambda = 1`.
+    """
+    share = pass_through[:, None, None]
+    moved = current_law + share * (reference_age - current_law)
+    return np.where(share == 1.0, reference_age, moved)
+
+
 def reference_age_of_the_year(reference_age: np.ndarray, current_law: float) -> np.ndarray:
     """Reference age of the cohort reaching the age of current law in each year.
 

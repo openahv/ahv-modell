@@ -803,6 +803,39 @@ parameters:
       Jahrgang fest; welches Kalenderjahr daraus folgt, rechnet `src/ahv_model/reference_age.py` vor den Modulen
       (Entscheid C-1.1).
 
+  reference_age_pass_through:
+    label: Weitergabe einer Erhöhung des Referenzalters an das Verhalten
+    description: >-
+      Anteil einer Erhöhung des Referenzalters, der im Verhalten ankommt. Bei 1 (alle) arbeiten alle Jahrgänge ein
+      Jahr länger und beziehen ihre Rente ein Jahr später, wenn das Referenzalter ein Jahr höher liegt. Bei 0,66
+      sind es zwei Drittel eines Jahres: Ein Teil der Personen hört trotzdem im bisherigen Alter auf zu arbeiten und
+      bezieht die Rente früher. Der Wert gilt für die Erwerbsquoten der Älteren (Modul B) und für die Zahl der
+      Altersrenten (Modul C). Was das Gesetz selbst festlegt, folgt dem Referenzalter ganz: Hinterlassenenrenten,
+      Beitragsjahre und der Freibetrag nach dem Referenzalter. Ohne höheres Referenzalter hat der Wert keine Wirkung.
+    unit: Anteil (1 = alle, 0,66 = zwei Drittel)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wirkt nur, wenn das Referenzalter über dem geltenden Recht liegt (Reform); im Basisfall ohne Wirkung. Die
+      Bandbreite ist der Regler selbst: 1 (alle gehen später) und 0,66 (Annahme des Bundes) rechnet die Seite im
+      Beispiel «Rentenalter 66» nebeneinander.
+    value: 1.0
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 0.01}
+    sources:
+      - {id: entscheid_c_1_4, at: "Entscheid C-1.4"}
+      - {id: bbl_2022_1711, at: "S. 31 der PDF-Datei, Ziff. 4.2.4: Szenario «Zentral» von Ecoplan (2022), das Erwerbsaustrittsalter steigt um 0,66 Jahre je Jahr Rentenalter; S. 25 und S. 51 (Tabelle 5): Wirkung der Renteninitiative auf die AHV"}
+      - {id: bsv_bericht_renteninitiative_2023, at: "S. 4, Tabelle «Finanzperspektiven der AHV: Übersicht»: Umlageergebnis mit und ohne Renteninitiative, 2030 bis 2050"}
+    rationale: >-
+      Der Wert 1 ist die einfachste Regel und liegt bei den Frauen in AHV 21 (Referenzalter 64 auf 65) um 8 bis 17 %
+      über der Rechnung des BSV (Entscheid C-1.4). Für ein allgemeines Referenzalter 66 rechnet der Bundesrat in der
+      Botschaft zur Renteninitiative mit weniger: Das Erwerbsaustrittsalter steigt im Zentralszenario nur um 0,66
+      Jahre je Jahr Rentenalter, und seine Zahlen für die Ausgaben der AHV liegen bei gleichem Zeitplan deutlich unter
+      jenen des Modells mit 1 (das Modell liegt das 1,7- bis 1,8fache darüber). Mit 0,66 liegt das Modell bei den
+      Ausgaben und beim Umlageergebnis nur noch 9 bis 27 % über den Zahlen des Bundes (Entscheid C-1.4). Der Wert 1 ist
+      darum die obere Grenze, 0,66 die Annahme des Bundes. Die Voreinstellung bleibt 1, damit alle bisherigen Läufe
+      gleich bleiben.
+
   reference_age_base_year:
     label: Referenzalter des geltenden Rechts im Basisjahr
     description: >-

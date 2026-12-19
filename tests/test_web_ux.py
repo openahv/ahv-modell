@@ -668,6 +668,44 @@ def test_the_numbers_on_a_card_are_those_the_model_computes(
     assert not problems, "\n".join(problems)
 
 
+def test_the_card_of_the_reference_age_shows_the_upper_limit_and_what_the_saving_is_made_of(
+    pages: dict[str, PageParser], listed: list[dict[str, Any]], built: Built
+) -> None:
+    """Die Karte «Rentenalter 66»: ab wann, die obere Grenze (alle gehen später) und die Zahlen der Ersparnis."""
+    example = next(entry for entry in listed if entry["id"] == "referenzalter_66")
+    texts = read_json(built.dist / "daten" / "texte.json")
+    settings = web_export.site_settings(example["values"])
+    upper = web_export.calculate(
+        example["based_on"], web_export.site_settings({**example["values"], **example["upper"]})
+    )
+    year = example.get(
+        "year",
+        read_json(built.dist / "daten" / "laeufe.json")["model"]["last_year_of_bsv_comparison"],
+    )
+    place = read_json(built.dist / "daten" / "laeufe.json")["model"]["years"].index(year)
+    shown = build.format_quantity(
+        upper["yearly"]["fund_ratio"][place], "percent_of_expenditure", texts
+    )
+    for name in EXAMPLE_PAGES:
+        text = unescape(TAG.sub("", card(pages[name], "referenzalter_66")))
+        assert "ab 2030" in text and "3 Monate" in text and "ab 2033" in text, text
+        assert shown.replace(" ", build.NARROW_SPACE) in text, (name, shown)
+        assert "gegen ein Defizit des Basisfalls von" in text, text
+        assert "Der Bundesbeitrag sinkt um" in text, text
+        assert ".." not in text, text  # no unit ends a sentence twice («Fr..»)
+    assert settings["reference_age_men"] == example["values"]["reference_age_men"]
+
+
+def setting_of(value: Any) -> Any:
+    """A slider setting from the address (a number or JSON, decision Q-2.13) or from the examples file."""
+    if isinstance(value, str):
+        try:
+            return float(value)
+        except ValueError:
+            return json.loads(value)
+    return float(value) if isinstance(value, int | float) else value
+
+
 def test_the_link_of_a_card_sets_the_sliders_of_its_example_and_nothing_else(
     pages: dict[str, PageParser], listed: list[dict[str, Any]]
 ) -> None:
@@ -686,19 +724,21 @@ def test_the_link_of_a_card_sets_the_sliders_of_its_example_and_nothing_else(
                 problems.append(f"{name}: {example['id']}: {hrefs[0]}")
             elif scenario != example["based_on"]:
                 problems.append(f"{name}: {example['id']}: scenario {scenario}")
-            elif {key: float(value) for key, value in values.items()} != {
-                key: float(value) for key, value in example["values"].items()
+            elif {key: setting_of(value) for key, value in values.items()} != {
+                key: setting_of(value) for key, value in example["values"].items()
             }:
                 problems.append(f"{name}: {example['id']}: {values} instead of {example['values']}")
     assert not problems, "\n".join(problems)
 
 
 def test_no_placeholder_of_an_example_is_left_in_a_page(pages: dict[str, PageParser]) -> None:
+    """A placeholder is ``{kind:parameter}`` with no space (the text of a decision may name ``{start: 2025}``)."""
+    placeholder = re.compile(r"\{(wert|basis|start|schritt|erreicht):[a-z0-9_]+\}")
     problems = [
-        f"{name}: «{mark}»"
+        f"{name}: «{found.group(0) if found else build.EXAMPLES_MARK}»"
         for name, page in pages.items()
-        for mark in ("{wert:", "{basis:", build.EXAMPLES_MARK)
-        if mark in page.text
+        for found in [placeholder.search(page.text)]
+        if found or build.EXAMPLES_MARK in page.text
     ]
     assert not problems, "\n".join(problems)
 

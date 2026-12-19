@@ -25,6 +25,9 @@ from ahv_model.sources import load_sources
 from tests.helpers import write_yaml
 
 SLIDERS = ("reference_age_men", "reference_age_women")
+BEHAVIOUR = ("reference_age_pass_through",)
+"""The share of a rise of the reference age that reaches behaviour: an assumption with a slider, no
+law of the base year (decision C-1.4)."""
 EDGES = (60.0, 70.0)
 
 LAW_OF_THE_BASE_YEAR = (
@@ -42,9 +45,10 @@ value describes other data and so moves the base year."""
 
 def test_every_reference_age_parameter_is_a_slider_or_law_of_the_base_year() -> None:
     """The assurance of this file holds for the two sliders of the reference age; every other
-    parameter on the reference age describes the law of the base year."""
+    parameter on the reference age describes the law of the base year, except the share of a rise
+    that reaches behaviour (decision C-1.4)."""
     names = {name for name in base_inputs().values if "reference_age" in name}
-    assert names == set(SLIDERS) | set(LAW_OF_THE_BASE_YEAR)
+    assert names == set(SLIDERS) | set(BEHAVIOUR) | set(LAW_OF_THE_BASE_YEAR)
 
 
 def test_only_the_two_reform_sliders_have_a_slider() -> None:

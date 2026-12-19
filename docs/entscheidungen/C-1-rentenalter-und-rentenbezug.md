@@ -241,3 +241,130 @@ Recht des Basisjahres, weil es eine Tatsache beschreibt.
 `test_impossible_inputs_stop_with_a_message`).
 
 **Festgelegt von:** der KI (Claude). Das Recht des Basisjahres steht im Gesetz.
+
+<a id="c-1-4"></a>
+
+## C-1.4 Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten
+
+**Frage:** Wie gross ist die Wirkung eines höheren Referenzalters auf die AHV, woraus besteht sie, und stimmt sie mit den
+Zahlen des Bundesrates überein?
+
+**Entscheid:** Ein höheres Referenzalter lässt einen Jahrgang im Rentenbestand fehlen und die Jahrgänge länger arbeiten.
+Wie viel davon im Verhalten ankommt, ist die Annahme `reference_age_pass_through` (Voreinstellung 1, Bund 0,66); der Knopf
+«Rentenalter 66» rechnet mit 0,66.
+
+1. **Wirkung.** Ein Jahr mehr lässt in jedem Jahr den jüngsten Jahrgang im Rentenbestand fehlen: bei sofortiger Einführung
+   und Weitergabe 1 im Jahr 2030 3,47 Mrd. Franken (5,3 % der Ausgaben), danach 4,0 bis 4,6 % der Ausgaben bis 2100. Mit den
+   Ausgaben wächst auch der Jahrgang, darum hängt der Anteil kaum am Altersquotienten.
+2. **Fünf Teile.** Die Wirkung auf den Fonds ist die Summe aus den eingesparten Renten, den zusätzlichen Beiträgen, dem
+   tieferen Bundesbeitrag (20,2 % der Ersparnis), der Mehrwertsteuer samt übrigen Einnahmen und den Zinsen auf dem höheren
+   Fonds. Die Teile summieren sich bis 2130 ohne Rest ([Methodenbericht](../methodenbericht/c-leistungen.qmd#sec-wirkung-referenzalter), `@eq-wirkung-fonds`).
+3. **Weitergabe.** Die Erwerbsquoten ab 55 Jahren (Modul B) und die Zahl der Altersrenten (Modul C) folgen dem Referenzalter
+   nur zum Anteil `reference_age_pass_through` der Erhöhung. Was das Gesetz selbst festlegt (Hinterlassenenrenten,
+   Beitragsjahre, Freibetrag nach dem Referenzalter), folgt dem vollen Referenzalter. Die Voreinstellung 1 lässt alle Läufe
+   gleich; ohne höheres Referenzalter wirkt der Wert nicht.
+4. **Knopf.** Das Beispiel «Rentenalter 66» der Webseite erhöht das Referenzalter von Männern und Frauen ab 2030 um je
+   3 Monate pro Jahr (wie bei AHV 21), also auf 66 Jahre ab 2033 (wie bei der Renteninitiative), und rechnet mit der
+   Weitergabe 0,66. Die obere Grenze (alle gehen später, Weitergabe 1) steht auf derselben Karte.
+5. **Mit 45 Beitragsjahren.** Setzt das Referenzalter 66 sofort ein, hat jeder Jahrgang 45 mögliche Beitragsjahre, und die
+   Variante «45 Jahre für die volle Rente» ([C-3.9](C-3-hoehe-der-altersrenten.md#c-3-9)) kürzt nichts. Beim stufenweisen Knopf
+   haben die Jahrgänge 2030 bis 2032 weniger als 45 mögliche Jahre (44,25 bis 44,75) und bekommen 98,3 bis 99,4 % der
+   Neurente; ab 2033 keine Kürzung.
+
+**Begründung:** *Mechanismus.* Mit einem Referenzalter, das ein Jahr höher liegt, beginnt der Bezug der Altersrente der
+Jahrgänge ein Jahr später. Im Rentenbestand fehlt dann in jedem Jahr der jüngste Jahrgang, und mit ihm seine Renten samt
+13. Altersrente. Das ist ein Jahrgang der 65-Jährigen (2030 rund 60 000 Männer und 61 000 Frauen) mal Bezugsquote (98,6 und
+98,3 % einige Jahre nach dem Referenzalter) mal Neurente (1,573 und 1,442 Minimalrenten) mal Minimalrente (1305 Franken
+im Monat) mal 12: 2,81 Mrd. Franken; das Modell zeigt bei den Altersrenten in der Schweiz 2,71 Mrd. Franken. Die Ersparnis ist
+kein Anteil am Defizit, sondern am Rentenbestand: Ein Jahrgang gegen die rund zwanzig Jahrgänge im Bestand ist stabil
+4 bis 5 % der Ausgaben, auch wenn die Bevölkerung altert. Das Defizit des Basisfalls ist dagegen klein, 2 bis 6 % der
+Ausgaben (2030 3,1 %, 2035 5,8 %, 2040 4,0 %, 2070 2,2 %, ab 2088 ein Überschuss), weil die Alterung schon darin steckt. Darum
+kehrt ein Jahr mehr den Verlauf um. 2035, wenn das Basisdefizit am grössten ist, bleibt bei sofortiger Einführung ein kleines
+Defizit (minus 1,1 %).
+
+*Zerlegung* (Referenzalter 66 sofort, Weitergabe 1, Mrd. Franken, laufende Preise). Im Jahr 2030: Renten minus 3,47 (davon
+Altersrenten Schweiz minus 2,71, Ausland minus 0,46, 13. Altersrente minus 0,26, Hinterlassenenrenten plus 0,07), Beiträge
+plus 0,81, Bundesbeitrag minus 0,70, Mehrwertsteuer 0,00, Zinsen plus 0,34. Zusammengezählt bis 2040 (Fonds plus 61,8 Mrd.,
+von 35,8 auf 111,9 % einer Jahresausgabe): eingesparte Renten plus 47,3, Beiträge plus 12,4, Bundesbeitrag minus 9,6, Zinsen
+plus 11,6. Bis 2070 sind von plus 420 Mrd. schon 195 Mrd. Zinsen. Die Mehrwertsteuer wirkt erst ab 2041, weil sie bis
+2040 der Entwicklung des BSV und danach den AHV-Einkommen folgt. Die Zinsen auf dem höheren Fonds und auf der
+kleineren Schuld im Basisfall haben denselben Satz (Entscheid D-2.5, Zuschlag 0).
+
+*Abgleich mit dem Bundesrat.* (a) Die Botschaft zur Renteninitiative (Quelle `bbl_2022_1711`, Tabelle 5, mit AHV 21, Preise
+2022) nennt für Rentenalter 66 in Schritten von 2 Monaten pro Jahr ab 2028 (66 Jahre ab 2033) im Jahr 2030 minus 882 Mio.
+Franken Ausgaben und plus 218 Mio. Beiträge, im Jahr 2032 minus 1496 und plus 383 Mio. Das Modell auf demselben Zeitplan, auf
+Preise von 2022 umgerechnet: Mit Weitergabe 1 minus 1594 und minus 2603 Mio. (1,81 und 1,74 mal der Bund), mit Weitergabe
+0,66 minus 1027 und minus 1678 Mio. (1,16 und 1,12 mal). Die Beiträge liegen mit 0,66 2032 beim 1,18fachen, 2030 beim
+1,53fachen, weil das Modell die Erwerbsquoten ganzer Jahrgänge ab 55 Jahren schon vor dem Rentenalter verschiebt. (b) Für
+ein ganzes Jahr der Frauen (AHV 21, Referenzalter 64 auf 65) nennt der Bund 2030 minus 1230 Mio. Franken (Botschaft AHV 21,
+Tabelle 4-2: 1243 Mio. in Preisen von 2019); das Modell rechnet für ein Jahr der Frauen 1438 Mio. (1,17 mal), ohne 13.
+Altersrente, die es 2022 nicht gab, 1323 Mio. (1,08 mal). Der Jahrgangsmechanismus trifft also die amtliche Zahl auf 8 bis
+17 %. (c) Der Bericht des BSV an die SGK-N vom 25. April 2023 (Quelle `bsv_bericht_renteninitiative_2023`) gibt das
+Umlageergebnis mit und ohne Renteninitiative bis 2050 an; die Differenz ist 2030 0,92, 2032 1,58, 2035 2,3 und 2040 3,1 Mrd.
+Franken. Das Modell liegt mit Weitergabe 0,66 9 bis 27 % darüber, mit Weitergabe 1 beim 1,6- bis 1,9fachen. (d) Die
+Erläuterungen des Bundesrates zur Abstimmung vom 3. März 2024 (Quelle `bundesrat_erlaeuterungen_renteninitiative_2024`)
+nennen für das Rentenalter 66 ab 2033 rund 2 Mrd. Franken Entlastung der AHV pro Jahr; das Modell rechnet auf dem Zeitplan der
+Initiative im Jahr 2033 (Preise 2022) mit Weitergabe 1 mit 3,1 Mrd. Franken weniger Ausgaben, mit Weitergabe 0,66 mit 2,0 Mrd.
+
+*Warum 1 und 0,66.* Die Rechnung des Bundes für die Frauen in AHV 21 entspricht einer Verschiebung aller Jahrgänge (Weitergabe 1);
+die Annahme der Studie von Ecoplan für das BSV zur Renteninitiative (Botschaft, Ziff. 4.2.4, Szenario «Zentral») ist, dass das
+Erwerbsaustrittsalter um 0,66 Jahre pro Jahr Rentenalter steigt, und die AHV-Zahlen der Botschaft zur Initiative entsprechen etwa
+zwei Dritteln der Jahrgangsrechnung. Die Botschaft nennt für diese Zahlen keine Methode; ein Teil der Personen, der nicht bis
+zum neuen Referenzalter arbeiten kann, bezieht die Rente mit Kürzung im bisherigen Alter. Das Modell setzt darum die Spanne offen:
+1 ist die obere Grenze, 0,66 die Annahme des Bundes. Der Knopf zeigt die Annahme des Bundes und daneben die obere Grenze. Die
+Voreinstellung bleibt 1, damit jede bisherige Rechnung, Tabelle und Zahl gleich bleibt (Basisfall bitgleich); wer die Annahme des
+Bundes überall will, stellt 0,66 ein.
+
+**Quellen:**
+
+- `bbl_2022_1711` (Fedlex, Botschaft zur Renteninitiative), Fundstelle: Seiten der PDF-Datei: S. 20 bis 23 (Zeitplan, Tabellen 1
+  und 2), S. 25 (Auswirkungen auf die AHV), S. 28 (EL, IV), S. 31 (Szenario «Zentral» von Ecoplan, 0,66; 36 000 bis 90 000
+  Vollzeitäquivalente im Jahr 2033), S. 47 bis 51 (Tabellen 1 bis 5).
+- `bsv_bericht_renteninitiative_2023` (BSV, Bericht an die SGK-N vom 25. April 2023), Fundstelle: S. 4, Tabelle «Finanzperspektiven
+  der AHV: Übersicht»; S. 2 f. (Modell des BSV).
+- `bundesrat_erlaeuterungen_renteninitiative_2024` (Erläuterungen des Bundesrates zur Abstimmung vom 3. März 2024), Fundstelle: S. 24
+  (rund 2 Mrd. Franken ab 2033, IV rund 200 Mio. Franken).
+- `bbl_2019_6305` (Fedlex, Botschaft zur AHV 21), Fundstelle: Tabelle 4-2 (Anhebung des Referenzalters der Frauen, Preise 2019).
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 21 Abs. 1, S. 15; Art. 40 Abs. 1, S. 31.
+
+**Verworfene Alternativen:**
+
+- Weitergabe 0,66 als Voreinstellung für alle Läufe: Sie änderte jede Rechnung mit einem Regler auf dem Referenzalter, auch jene,
+  die im Entscheidkatalog, in den Kernzahlen und in den Tests stehen; die Wahl bleibt der Freigabe überlassen.
+- Weitergabe nur bei den Erwerbsquoten: erklärte die Ausgaben des Bundes nicht (die Ersparnis an Renten ist nach Abzug des
+  Bundesbeitrags rund drei Viertel der Wirkung auf das Umlageergebnis).
+- Vorbezug und Frühpensionierung im Einzelnen: Das BSV selbst modelliert sie in seinem Modell nicht im Detail, und keine amtliche
+  Quelle gibt die Daten dazu (Bericht des BSV, S. 1).
+- Rückwirkung auf Löhne, Zuwanderung und andere Sozialversicherungen: Das Modell kennt keine Rückwirkungen
+  ([Entscheid L-1.4](L-1-szenarien-und-rechtsstand.md#l-1-4)); die Botschaft nennt Mehrkosten ausserhalb der AHV (2032: IV 250
+  Mio. Franken, EL zur IV 72 Mio.; EL zur AHV minus 248 Mio.; Sozialhilfe nicht beziffert).
+- Sofortige Einführung im Knopf: Sie lässt 2026 den ganzen Männerjahrgang 1961 ohne Rente und zeigt die Wirkung eines Hebels, nicht
+  die einer Reform. AHV 21 und die Renteninitiative führen stufenweise ein.
+
+**Wirkung:** Der Basisfall bleibt bitgleich (35,8 % im Jahr 2040, −86,4 % im Jahr 2070, Fonds leer im Jahr 2049). Referenzalter 66,
+Fonds in % einer Jahresausgabe 2040 und 2070 (Lauf `scripts/rentenalter66.py`, Ergebnis in [`docs/rentenalter-66.md`](../rentenalter-66.md)):
+
+| Lauf | Fonds 2040 | Fonds 2070 | Fonds unter null im Jahr |
+|---|---|---|---|
+| Basisfall | 35,8 | −86,4 | 2049 |
+| Früherer Knopf: 66 sofort ab 2026, Weitergabe 1 | 111,9 | 178,4 | nie |
+| 66 ab 2033 (ab 2030, 3 Monate pro Jahr), Weitergabe 1 | 87,7 | 146,9 | nie |
+| Neuer Knopf: dasselbe, Weitergabe 0,66 | 69,3 | 63,8 | nie |
+
+**Im Modell:** Parameter `reference_age_pass_through` (Annahme, `set_by: KI (Claude)`), `reference_age_men`, `reference_age_women`.
+Gleichungen `@eq-weitergabe` und `@eq-wirkung-fonds` im Kapitel «Leistungen» des Methodenberichts (Abschnitt «Wirkung eines höheren
+Referenzalters»). Code: `src/ahv_model/reference_age.py`, Funktion `behavioural_reference_ages`; `run_labour` und `run_benefits`
+(Argument `behaviour_reference_age`); `src/ahv_model/reference_age_effect.py` (Zerlegung, Handrechnungen, Zahlen des Bundes);
+`scripts/rentenalter66.py`; `web/examples.yaml` (Knopf).
+
+**Regler:** ja, `reference_age_pass_through` (0 bis 1, in Hundertsteln).
+
+**Geprüft:** `tests/test_referenzalter_wirkung.py` (unter anderem `test_the_five_parts_add_up_to_the_effect_on_the_fund_to_the_last_year`,
+`test_one_cohort_times_the_new_pension_meets_the_saving_of_the_old_age_pensions`,
+`test_the_model_meets_the_figure_of_the_federal_council_for_the_women_of_ahv_21`,
+`test_the_model_with_two_thirds_going_later_meets_the_figures_of_the_federal_council`,
+`test_the_base_case_is_the_same_whatever_the_pass_through`,
+`test_the_button_raises_the_reference_age_by_three_months_a_year_from_2030_to_66_in_2033`); Webtest
+`tests/test_web_ux.py` (Karte des Beispiels).
+
+**Festgelegt von:** der KI (Claude). Die Zahlen des Bundes stehen in den amtlichen Quellen.

@@ -179,6 +179,70 @@ $0{,}25\,(g_L - g_p)$ langsamer, mit dem Wachstum $g_L$ des Lohnindexes und $g_p
 sich über die Jahre, und weil der Rentenindex das Mittel der Stände ist, wächst das Gewicht der Löhne mit ihrem Stand:
 Die Faustregel unterschätzt die Ersparnis leicht.
 
+## Wirkung eines höheren Referenzalters {#sec-wirkung-referenzalter}
+
+Ein höheres Referenzalter hebt das Alter, ab dem ein Jahrgang die Rente ohne Kürzung beziehen kann, und es lässt die
+Jahrgänge länger arbeiten. Das Modell trennt das Gesetz vom Verhalten ([Entscheid C-1.4 (Wirkung eines höheren
+Referenzalters und Weitergabe an das Verhalten)](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Das
+Gesetz bestimmt das Referenzalter $a^R_s(t, a)$ je Jahrgang (@eq-referenzalter) und mit ihm die Hinterlassenenrenten,
+die Beitragsjahre und den Freibetrag nach dem Referenzalter. Das Verhalten, also die Erwerbsquoten ab dem Alter $a_0$
+(@eq-referenzalter-erwerb) und die Zahl der Altersrenten (@eq-rentner-ch), folgt dem Referenzalter nur zu dem Anteil
+$\lambda(t)$ der Erhöhung (Parameter `reference_age_pass_through`, Voreinstellung 1):
+
+$$
+a^{V}_s(t, a) = \bar a^{R}_s(t, a) + \lambda(t)\,\bigl(a^{R}_s(t, a) - \bar a^{R}_s(t, a)\bigr)
+$$ {#eq-weitergabe}
+
+Bei $\lambda = 1$ gehen alle Jahrgänge ein Jahr später in Rente und arbeiten ein Jahr länger, wenn das Referenzalter ein
+Jahr höher liegt; bei $\lambda = 0{,}66$ sind es zwei Drittel eines Jahres. Ohne höheres Referenzalter ist
+$a^V = \bar a^R$ und $\lambda$ ohne Wirkung (der Basisfall bleibt für jeden Wert gleich; Codestelle
+`src/ahv_model/reference_age.py`, Funktion `behavioural_reference_ages`).
+
+**Woraus die Wirkung besteht.** Die Wirkung auf den Fonds ist die Summe von fünf Teilen, Jahr für Jahr: die eingesparten
+Renten ($-\Delta A$), die zusätzlichen Beiträge ($\Delta C$), der Bundesbeitrag, der als fester Anteil $\alpha$ der
+Ausgaben mit der Ersparnis fällt ($\alpha\,\Delta A$ mit $\alpha = 0{,}202$), die Mehrwertsteuer samt den übrigen
+Einnahmen ($\Delta E^{\text{MWST}}$) und die Zinsen auf dem höheren Fonds ($\Delta K$). $\Delta$ ist der Lauf mit dem
+höheren Referenzalter minus der Basisfall:
+
+$$
+\Delta F(t) = \sum_{s \le t} \Bigl( -\Delta A(s) + \Delta C(s) + \alpha\,\Delta A(s) + \Delta E^{\text{MWST}}(s) + \Delta K(s) \Bigr)
+$$ {#eq-wirkung-fonds}
+
+Das ist eine Buchhaltungsgleichung, keine Schätzung ([@eq-buchhaltung]); ein Test prüft, dass die Teile sich bis 2130 auf
+den Rest genau zum Unterschied der Fonds zusammenzählen (Codestelle `src/ahv_model/reference_age_effect.py`).
+
+**Handrechnung.** Ein Jahr mehr lässt in jedem Jahr den jüngsten Jahrgang im Rentenbestand fehlen. Die Ersparnis ist der
+Jahrgang der 65-Jährigen mal die Bezugsquote einige Jahre nach dem Referenzalter mal die Neurente in Minimalrenten mal die
+Minimalrente mal 12. Für 2030 sind das $59\,940 \cdot 0{,}986 \cdot 1{,}573 \cdot 1305 \cdot 12$ Franken bei den Männern
+plus $60\,897 \cdot 0{,}983 \cdot 1{,}442 \cdot 1305 \cdot 12$ bei den Frauen, zusammen 2,81 Mrd. Franken; das Modell
+zeigt bei den Altersrenten in der Schweiz 2,71 Mrd. Franken. Weil mit den Ausgaben auch der Jahrgang wächst, bleibt die
+Ersparnis rund 4 bis 5 Prozent der Ausgaben, auch wenn die Bevölkerung altert. Das Defizit des Basisfalls beträgt
+dagegen bis 2070 nur 2 bis 6 Prozent der Ausgaben, weil die Alterung schon darin steckt. Die Beiträge sind die zusätzlichen
+Vollzeitstellen (die Erwerbsquoten der Jahrgänge verschieben sich um ein Jahr, 2030 rund 91 000 Stellen mit den Grenzgängern)
+mal das Einkommen je Stelle (104 600 Franken) mal der Beitragssatz mal die Kalibrierung: 0,82 Mrd. Franken gegen 0,81 im
+Modell.
+
+**Abgleich mit dem Bundesrat.** Die Botschaft zur Renteninitiative (BBl 2022 1711, Quelle `bbl_2022_1711`; Preise 2022) nennt für 66 Jahre ab 2033
+in Schritten von 2 Monaten pro Jahr, mit AHV 21, im Jahr 2030 minus 882 Mio. Franken Ausgaben und plus 218 Mio. Franken
+Beiträge, im Jahr 2032 minus 1496 und plus 383 Mio. Franken (Tabelle 5). Das Modell auf demselben Zeitplan, in Preisen von
+2022, rechnet mit $\lambda = 1$ minus 1594 und minus 2603 Mio. Franken Ausgaben (1,8 und 1,7 mal der Bund) und mit
+$\lambda = 0{,}66$ minus 1027 und minus 1678 Mio. Franken (1,16 und 1,12 mal). Bei den Frauen von AHV 21 (Referenzalter
+64 auf 65, Bund 2030 minus 1230 Mio. Franken) trifft das Modell mit $\lambda = 1$ auf 8 Prozent (ohne die 13. Altersrente,
+die es 2022 nicht gab) bis 17 Prozent genau. Der Jahrgangsmechanismus stimmt damit; die Zahlen des Bundes für die
+Renteninitiative entsprechen einer Weitergabe von rund zwei Dritteln. Dazu passt die Annahme der Studie von Ecoplan für das
+BSV, auf die sich die Botschaft stützt: Das Erwerbsaustrittsalter steigt um 0,66 Jahre je Jahr Rentenalter. Die Botschaft
+nennt für ihre Zahlen keine Rechenmethode; dass die Differenz an der Weitergabe liegt, ist darum eine begründete Annahme.
+Der Bericht des BSV an die SGK-N vom 25. April 2023 (Quelle `bsv_bericht_renteninitiative_2023`) rechnet das Umlageergebnis bis
+2050: Mit der Initiative ist es 2030 um 0,92, 2035 um 2,3 und 2040 um 3,1 Mrd. Franken höher; das Modell liegt mit
+$\lambda = 0{,}66$ 9 bis 27 Prozent darüber, mit $\lambda = 1$ das 1,6- bis 1,9fache. Alle Zahlen stehen in
+[`docs/rentenalter-66.md`](../rentenalter-66.md) (erzeugt von `scripts/rentenalter66.py`).
+
+**Grenzen.** Die Weitergabe ist eine Annahme; 1 ist die obere Grenze, 0,66 die Annahme des Bundes. Das Modell kennt weder
+das Frühpensionierungsverhalten im Einzelnen noch Rückwirkungen auf Löhne ([Entscheid L-1.4](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4));
+das Gesetz erlaubt den Vorbezug ab 63 Jahren, das Modell rechnet ihn zwei Jahre vor dem Referenzalter. Kosten, die in
+anderen Sozialversicherungen anfallen (IV, Ergänzungsleistungen, Arbeitslosenversicherung, Sozialhilfe), sind nicht Teil
+der Rechnung der AHV; die Botschaft nennt dafür 2032 für die IV 250 Mio. Franken mehr.
+
 ## Altersrenten in der Schweiz {#sec-altersrenten-schweiz}
 
 ### Referenzalter je Jahrgang (AHV 21)

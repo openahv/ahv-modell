@@ -9,8 +9,11 @@ examples:
     title: Was bringt ein höheres Referenzalter?
     frage: Rentenalter 66
     text: >-
-      Referenzalter {wert:reference_age_men} statt {basis:reference_age_men} für Frauen und Männer, ab sofort und
-      ohne Übergangsfrist.
+      Referenzalter {wert:reference_age_men} statt {basis:reference_age_men} für Frauen und Männer. Es steigt ab
+      {start:reference_age_men} um {schritt:reference_age_men} Monate pro Jahr und liegt ab {erreicht:reference_age_men}
+      bei {wert:reference_age_men} Jahren, im Zeitplan der Renteninitiative von 2024. Wie der Bundesrat in seiner
+      Botschaft nimmt das Beispiel an, dass {wert:reference_age_pass_through} der Erhöhung im Verhalten ankommen: Nicht
+      alle arbeiten ein Jahr länger und gehen ein Jahr später in Rente.
   lohnbeitraege:
     title: Was bringen höhere Lohnbeiträge?
     text: >-

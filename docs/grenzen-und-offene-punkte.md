@@ -191,6 +191,15 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   Gesetz nennt feste Alter (63, in der Übergangsgeneration 62). Bei Referenzalter 67 beginnt der Vorbezug im Modell mit 65
   statt mit 63. Ob er als festes Alter gerechnet wird, ist eine offene Fachfrage für Reformen
   ([Entscheid C-1.2](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-2)).
+- **Wie viele bei einem höheren Referenzalter wirklich später gehen.** Mit der Voreinstellung der Weitergabe (1) arbeitet
+  jeder Jahrgang ein Jahr länger und bezieht ein Jahr später, wenn das Referenzalter ein Jahr höher liegt. Das trifft die
+  Rechnung des Bundes für die Frauen von AHV 21 (8 bis 17 % darüber), liegt aber 1,7- bis 1,8mal über der Rechnung des
+  Bundes für die Renteninitiative; die Studie von Ecoplan für das BSV nimmt an, dass das Erwerbsaustrittsalter um 0,66 Jahre pro
+  Jahr Rentenalter steigt. Das Modell lässt die Weitergabe offen (Regler `reference_age_pass_through`, der Knopf «Rentenalter
+  66» rechnet mit 0,66). Nicht im Modell und damit nicht in der Entlastung der AHV: Mehrkosten in IV, Ergänzungsleistungen zur
+  IV, Arbeitslosenversicherung und Sozialhilfe, ein Druck auf die Löhne durch das grössere Angebot an Arbeit, und der Vorbezug
+  mit Kürzung für jene, die nicht bis zum neuen Referenzalter arbeiten können
+  ([Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)).
 - **Neurente nach 2040.** Sie folgt dem Strukturfaktor mit einer festen Elastizität von 0,2329 bis zur Maximalrente. Eine
   Elastizität, die mit dem Anteil an der Maximalrente sinkt, ist vorgeschlagen und nicht gebaut; das Modell ist hier für
   den Fonds eher vorsichtig ([Entscheid C-3.7](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7)).

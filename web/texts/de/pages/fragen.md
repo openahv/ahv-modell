@@ -24,7 +24,9 @@ Diese Wahrscheinlichkeiten gelten nur unter den Annahmen des Modells. Reformen, 
 
 ## Was passiert, wenn das Rentenalter steigt?
 
-Das Modell rechnet es durch. Ein Beispiel: Referenzalter 66 statt 65, ab sofort. Die fertige Rechnung steht auf der [Startseite unter «Was wäre, wenn …?»](index.html#was-wäre-wenn-). Im [Rechner](rechner.html) stellen Sie das Alter selbst ein und sehen den Fonds sofort.
+Das Modell rechnet es durch. Ein Jahr mehr bis zur Rente heisst: Im Rentenbestand fehlt jedes Jahr der jüngste Jahrgang, und dieser Jahrgang arbeitet ein Jahr länger und zahlt ein Jahr länger Beiträge. Der Jahrgang wächst mit den Ausgaben, darum bleibt die Ersparnis über die Jahre ein ähnlich grosser Anteil der Ausgaben, auch wenn die Bevölkerung altert. Das Defizit des Basisfalls ist ein ähnlich kleiner Anteil, denn die Alterung steckt schon darin. Darum kann ein einziges Jahr den Fonds vom Absturz in einen stabilen oder steigenden Verlauf drehen, je nachdem, wie viele später gehen.
+
+Wie viele wirklich später gehen, ist eine Annahme. Der Bundesrat rechnete bei der Renteninitiative mit weniger als einem vollen Jahr. Das Beispiel auf der [Startseite unter «Was wäre, wenn …?»](index.html#was-wäre-wenn-) rechnet Referenzalter 66 stufenweise ab 2030 mit dieser Annahme, zeigt daneben die obere Grenze (alle gehen später) und sagt in Milliarden Franken, woraus die Ersparnis besteht. Im [Rechner](rechner.html) stellen Sie das Alter und den Anteil, der im Verhalten ankommt («Weitergabe»), selbst ein. [[d C-1.4]]
 
 ## Was steckt in den 100 % beim Fonds?
 

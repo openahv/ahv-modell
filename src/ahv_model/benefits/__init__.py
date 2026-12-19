@@ -121,6 +121,7 @@ def run_benefits(
     demography: DemographyResults,
     labour: LabourResults,
     reference_age: np.ndarray,
+    behaviour_reference_age: np.ndarray | None = None,
 ) -> BenefitsResults:
     """Compute module C for one scenario.
 
@@ -140,7 +141,12 @@ def run_benefits(
         Results of module B (wage index, price index, commuters, labour volume).
     reference_age : numpy.ndarray
         Reference age of the cohort at each age in years, ``[year, sex, age]``
-        (:func:`ahv_model.reference_age.reference_ages`).
+        (:func:`ahv_model.reference_age.reference_ages`). The law: it fixes the survivors'
+        pensions, the contribution years and the pensions of the birth capital.
+    behaviour_reference_age : numpy.ndarray or None
+        The reference age that the take-up of the old-age pension follows, the share of the rise
+        that reaches behaviour (:func:`ahv_model.reference_age.behavioural_reference_ages`;
+        Entscheid C-1.4). ``None`` is ``reference_age``: every rise reaches behaviour.
 
     Returns
     -------
@@ -160,7 +166,8 @@ def run_benefits(
     )
 
     take_up = take_up_from_statistics(parameters, population[0], reference_age[0])
-    offset = np.arange(population.shape[2]) - reference_age
+    followed = reference_age if behaviour_reference_age is None else behaviour_reference_age
+    offset = np.arange(population.shape[2]) - followed
     recipients = pensioners(population, take_up_rate(take_up.profile, take_up.first_offset, offset))
     recipients[0] = fixed_to_statistics(
         recipients[0],

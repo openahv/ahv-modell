@@ -13,6 +13,26 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Wirkung eines höheren Referenzalters geprüft und mit dem Bundesrat abgeglichen (Auftrag 111, Entscheid C-1.4).** Die
+  Wirkung von Referenzalter 66 auf die AHV ist nachgerechnet: ein Jahrgang weniger im Rentenbestand, jedes Jahr, 2030
+  3,47 Mrd. Franken (5,3 % der Ausgaben), danach 4,0 bis 4,6 %; das Defizit des Basisfalls ist 2 bis 6 % der Ausgaben, darum
+  kehrt ein Jahr den Verlauf um. Die Wirkung zerfällt ohne Rest in eingesparte Renten, Beiträge, tieferen Bundesbeitrag
+  (20,2 % der Ersparnis), Mehrwertsteuer und Zinsen; Handrechnung auf 4 bis 9 % (`scripts/rentenalter66.py`,
+  `docs/rentenalter-66.md`). Abgleich mit der Botschaft zur Renteninitiative (BBl 2022 1711, Tabelle 5), dem Bericht des
+  BSV an die SGK-N vom 25. April 2023 und AHV 21: Das Modell liegt bei den Frauen von AHV 21 8 bis 17 % über dem Bund, bei der
+  Renteninitiative mit «alle gehen ein Jahr später» das 1,7- bis 1,8fache, mit der Annahme des Bundes (zwei Drittel gehen
+  später) 12 bis 16 % darüber. Neu: Parameter `reference_age_pass_through` (Weitergabe, Voreinstellung 1, Regler 0 bis 1;
+  Erwerbsquoten und Zahl der Renten folgen dem Referenzalter nur zu diesem Anteil, das Gesetz ganz), Modul
+  `ahv_model.reference_age_effect`. **Der Basisfall und alle bisherigen Läufe rechnen bitgleich.** Neue Quellen
+  `bbl_2022_1711`, `bsv_bericht_renteninitiative_2023`, `bundesrat_erlaeuterungen_renteninitiative_2024`.
+
+- **Knopf «Rentenalter 66» stufenweise (Auftrag 111).** Der Knopf wirkte sofort ab 2026 für alle (2026 fiel der ganze
+  Männerjahrgang 1961 aus). Er erhöht das Referenzalter jetzt ab 2030 um 3 Monate pro Jahr (66 ab 2033, wie die
+  Renteninitiative und im Schritt von AHV 21) und rechnet mit der Weitergabe 0,66 (Annahme des Bundes); die Karte zeigt die
+  obere Grenze «alle gehen später» und, woraus die Ersparnis im Jahr 2040 besteht. Fonds 2040 und 2070: früher 111,9 und
+  178,4 %, jetzt 69,3 und 63,8 % (mit Weitergabe 1: 87,7 und 146,9 %). Beispiele der Webseite können eine Reform mit Startjahr
+  und Übergang enthalten (`web/examples.yaml`).
+
 - **Monte-Carlo-Simulation mit Fächer und Wahrscheinlichkeiten (Auftrag 109, Entscheide L-4.1 bis L-4.6).** Neun Grössen
   schwanken um den Pfad eines Szenarios: Geburtenziffer, Lebenserwartung, Ein- und Auswanderungen, Reallohn, Teuerung und
   Rendite als AR(1) bzw. Zufallsweg mit eigenem Mittelwert je Lauf, geschätzt aus gemessenen Reihen, dazu ein Rest für die

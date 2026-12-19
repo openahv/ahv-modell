@@ -28,11 +28,13 @@ import functools
 import hashlib
 import html
 import json
+import math
 import re
 import shutil
 import subprocess
 import sys
 import unicodedata
+import urllib.parse
 import zipfile
 from collections import Counter
 from collections.abc import Callable
@@ -45,7 +47,7 @@ from typing import Any
 from latex2mathml.converter import convert as latex_to_mathml
 from markdown_it import MarkdownIt
 
-from ahv_model import paths, web_export, web_sheet
+from ahv_model import paths, reference_age_effect, web_export, web_sheet
 from ahv_model.decisions import PAGE_NAME, PARTS
 from ahv_model.yaml_io import read_yaml
 
@@ -417,7 +419,24 @@ EXAMPLES_MARK = "<!--beispiele-->"
 QUESTIONS_MARK = "<!--fragen-->"
 """Where a page shows the prepared examples (a line of its own in the page text)."""
 
-EXAMPLE_VALUE = re.compile(r"\{(wert|basis):([a-z0-9_]+)\}")
+EXAMPLE_VALUE = re.compile(r"\{(wert|basis|start|schritt|erreicht):([a-z0-9_]+)\}")
+
+
+def setting_number(setting: Any) -> float:
+    """The number of a setting of an example: a reform's value, a support point or the number."""
+    if isinstance(setting, dict):
+        return float(setting["reform"]["value"] if "reform" in setting else setting["support"])
+    return float(setting)
+
+
+def reform_of(setting: Any, parameter_id: str) -> dict[str, Any]:
+    """The reform of a setting; a text asks for its start or step only where there is one."""
+    if not (isinstance(setting, dict) and "reform" in setting):
+        raise BuildError(
+            f"Der Text eines Beispiels nennt Start oder Schritt von {parameter_id}, "
+            "aber der Wert ist keine Reform"
+        )
+    return setting["reform"]
 
 
 def format_parameter(entry: dict[str, Any], value: float) -> str:
@@ -448,8 +467,52 @@ def base_value(site: Site, parameter_id: str, scenario: str) -> str:
     )
 
 
+def reached_year(site: Site, parameter_id: str, based_on: str, setting: Any) -> int:
+    """The first year a reform has reached its value (decision Q-2.13, @eq-reform-uebergang)."""
+    reform = reform_of(setting, parameter_id)
+    entry = site.data["parameters"][parameter_id]
+    values = entry["values"].get(based_on, entry["values"]["base"])
+    own = float(values[1] if isinstance(values, list) else values)
+    if reform.get("per_year") is None:
+        return int(reform["start"])
+    steps = math.ceil(abs(reform["value"] - own) / reform["per_year"] - 1e-9)
+    return int(reform["start"]) + max(steps, 1) - 1
+
+
+def example_effect(
+    site: Site, based_on: str, settings: dict[str, Any], year: int
+) -> dict[str, str]:
+    """What the saving of an example is made of in one year, at prices of 2025, as texts.
+
+    The numbers of the sentence next to a card: pensions saved, contributions, the lower federal
+    contribution, the net effect on the pay-as-you-go result and the deficit of the base case in the
+    same year. Every number comes from a run of the model (decision C-1.4).
+    """
+    base = reference_age_effect.run_settings({}, based_on).yearly
+    reform = reference_age_effect.run_settings(settings, based_on).yearly
+
+    def change(column: str) -> float:
+        return float(reform[column][year] - base[column][year])
+
+    def amount(value: float) -> str:
+        return format_quantity(value, "chf_million", site.texts)
+
+    return {
+        "jahr": str(year),
+        "renten": amount(-change("expenditure_2025_prices")),
+        "beitraege": amount(change("contributions_2025_prices")),
+        "bund": amount(-change("federal_contribution_2025_prices")),
+        "netto": amount(change("pay_as_you_go_result_2025_prices")),
+        "defizit": amount(-float(base["pay_as_you_go_result_2025_prices"][year])),
+    }
+
+
 def examples(site: Site) -> list[dict[str, Any]]:
     """The prepared examples: slider values, texts and what the model computes for them.
+
+    An example may carry a reform with a start year and a step (``{reform: {value, start,
+    per_year}}``), an ``upper`` setting that is run next to it (the upper limit of an assumption)
+    and an ``explain`` year for the sentence that says what the saving is made of.
 
     Raises
     ------
@@ -471,6 +534,12 @@ def examples(site: Site) -> list[dict[str, Any]]:
         settings = web_export.site_settings(values)  # a development: support point (Q-2.12)
         try:
             run = web_export.calculate(based_on, settings)
+            upper = example.get("upper")
+            run_upper = (
+                web_export.calculate(based_on, web_export.site_settings({**values, **upper}))
+                if upper
+                else None
+            )
         except web_export.SliderError as error:
             raise BuildError(f"Beispiel {example['id']}: {error.problems}") from error
         except (ValueError, AssertionError) as error:
@@ -483,24 +552,52 @@ def examples(site: Site) -> list[dict[str, Any]]:
             kind, parameter_id = match.groups()
             if kind == "basis":
                 return base_value(site, parameter_id, based_on)
-            return format_parameter(site.data["parameters"][parameter_id], values[parameter_id])
+            if kind == "start":
+                return str(reform_of(values[parameter_id], parameter_id)["start"])
+            if kind == "schritt":
+                step = reform_of(values[parameter_id], parameter_id)["per_year"]
+                return format_number(step * 12, 0)
+            if kind == "erreicht":
+                return str(reached_year(site, parameter_id, based_on, values[parameter_id]))
+            entry = site.data["parameters"][parameter_id]
+            return format_parameter(entry, setting_number(values[parameter_id]))
+
+        def written(setting: Any) -> str:
+            """A setting in the address: a number as it is, a reform as JSON (decision Q-2.13)."""
+            if isinstance(setting, dict):
+                return urllib.parse.quote(json.dumps(setting, separators=(",", ":")), safe="")
+            return str(setting)
 
         query = "&".join(
             ([] if based_on == web_export.BASE else [f"s={based_on}"])
-            + [f"{key}={value}" for key, value in values.items()]
+            + [f"{key}={written(value)}" for key, value in values.items()]
         )
+        text = EXAMPLE_VALUE.sub(filled, texts[example["id"]]["text"])
+        explain = example.get("explain")
         result.append(
             {
                 "id": example["id"],
                 "title": texts[example["id"]]["title"],
                 "question": texts[example["id"]].get("frage"),
-                "text": EXAMPLE_VALUE.sub(filled, texts[example["id"]]["text"]),
+                "text": text,
                 "address": f"rechner.html#{query}",
                 "year": year,
                 "fund_ratio": run["yearly"]["fund_ratio"][place],
                 "fund_ratio_official": official["yearly"]["fund_ratio"][place],
+                "fund_ratio_upper": None
+                if run_upper is None
+                else run_upper["yearly"]["fund_ratio"][place],
+                "upper_text": None
+                if not upper
+                else {
+                    key: format_parameter(site.data["parameters"][key], setting_number(value))
+                    for key, value in upper.items()
+                },
                 "negative_first": run["landmarks"]["fund_negative_first"],
                 "negative_first_official": official["landmarks"]["fund_negative_first"],
+                "effect": None
+                if not explain
+                else example_effect(site, based_on, settings, int(explain["year"])),
             }
         )
     return result
@@ -540,12 +637,29 @@ def examples_html(site: Site) -> str:
             wert=year_text(example["negative_first"]),
             basis=year_text(example["negative_first_official"]),
         )
+        extra = []
+        if example["fund_ratio_upper"] is not None:
+            upper = texts["beispiel.fonds_oben"].format(
+                jahr=example["year"],
+                wert=ratio(example["fund_ratio_upper"]),
+                **{
+                    key: value.replace(" ", NARROW_SPACE)
+                    for key, value in example["upper_text"].items()
+                },
+            )
+            extra.append(f'<p class="beispiel-wirkung">{html.escape(upper)}</p>')
+        if example["effect"] is not None:
+            explanation = texts["beispiel.erklaerung"].format(**example["effect"])
+            extra.append(
+                f'<p class="beispiel-wirkung beispiel-erklaerung">{html.escape(explanation)}</p>'
+            )
         cards.append(
             f'<li class="kachel beispiel" id="beispiel-{example["id"]}">'
             f"<h3>{html.escape(example['title'])}</h3>"
             f'<p class="kachel-zusatz">{html.escape(example["text"])}</p>'
             f'<p class="beispiel-wirkung">{html.escape(fund)}</p>'
             f'<p class="beispiel-wirkung">{html.escape(negative)}</p>'
+            f"{''.join(extra)}"
             f'<p><a class="knopf-leise" href="{html.escape(example["address"])}">'
             f"{html.escape(texts['beispiel.oeffnen'])}"
             f'<span class="nur-vorlesen">: {html.escape(example["title"])}</span></a></p></li>'

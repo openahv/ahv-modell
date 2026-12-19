@@ -39,6 +39,7 @@ from ahv_model.parameters import (
     resolve,
 )
 from ahv_model.reference_age import (
+    behavioural_reference_ages,
     current_law_reference_ages,
     reference_age_of_the_year,
     reference_ages,
@@ -115,6 +116,9 @@ def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> 
     n_ages = number_of_ages(parameters)
     reference_age = reference_ages(parameters, n_ages)
     current_law = current_law_reference_ages(parameters, n_ages)
+    behaviour = behavioural_reference_ages(
+        reference_age, current_law, parameters["reference_age_pass_through"]
+    )
     demography = run_demography(
         parameters,
         start,
@@ -122,8 +126,8 @@ def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> 
     )
     population = demography.population.population
     age_groups = population_by_age_group(parameters.years, population)
-    labour = run_labour(parameters, population, reference_age, current_law)
-    benefits = run_benefits(parameters, demography, labour, reference_age)
+    labour = run_labour(parameters, population, reference_age, current_law, behaviour)
+    benefits = run_benefits(parameters, demography, labour, reference_age, behaviour)
     yearly = pd.concat([demography.yearly, age_groups, labour.yearly, benefits.yearly], axis=1)
     supplementary = run_supplementary_benefits(parameters, yearly)
     reform = pd.concat(

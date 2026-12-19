@@ -748,12 +748,13 @@ def test_every_slider_end_gives_possible_results(name: str, edge: float) -> None
 def test_reference_ages_with_a_slider_do_not_describe_the_base_year() -> None:
     """Every slider for a reference age is checked against the observed base year. The reference
     ages of the law of the base year (AHV 21) are fixed: they have no slider and are not among the
-    slider ends (decision Q-2.10)."""
+    slider ends (decision Q-2.10). The share of a rise that reaches behaviour (decision C-1.4) is
+    an assumption with a slider; it acts only with a rise of the reference age."""
     parameters = parameter_set().parameters
     names = [name for name in parameters if "reference_age" in name]
-    assert len(names) == 8
+    assert len(names) == 9
     with_slider = [name for name in names if parameters[name].slider is not None]
-    assert with_slider == ["reference_age_men", "reference_age_women"]
+    assert with_slider == ["reference_age_men", "reference_age_women", "reference_age_pass_through"]
     assert not [name for name in with_slider if describes_the_base_year(name)]
     assert not {name for name, _ in slider_edges()} & (set(names) - set(with_slider))
 
