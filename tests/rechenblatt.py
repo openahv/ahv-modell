@@ -396,7 +396,7 @@ class Sheet:
                 if new > minimum[t]:
                     minimum[t], raised = new, YEARS[t]
         # A reform after the last ordinance moves every pension by its share of that amount.
-        moved = (YEARS > last) & (amount != fixed)
+        moved = (last < YEARS) & (amount != fixed)
         self.minimum = np.where(
             moved, np.floor(minimum * amount / fixed / step + 0.5) * step, minimum
         )
