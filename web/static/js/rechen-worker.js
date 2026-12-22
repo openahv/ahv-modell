@@ -26,9 +26,11 @@ async function start({ bytecode }) {
   step("laufzeit");
   const model = load("ahv-modell.zip");
   const known = load("gelesen.pickle").catch(() => null); // was der Bau schon gelesen und geprüft hat (web_start.py)
-  // Das Übersetzte ist gross und nur ein Vorteil, wenn es rechtzeitig da ist: Der Rechner wartet nicht darauf, und bei langsamer
-  // Verbindung (der Browser schätzt sie, höchstens 10 Mbit/s) holt er es nicht.
-  const fast = (navigator.connection?.downlink ?? 10) >= 10;
+  // Das Übersetzte ist gross und nur ein Vorteil, wenn es rechtzeitig da ist: Der Rechner wartet nicht darauf, und im
+  // Sparmodus oder mit 2G und 3G holt er es nicht. (Die Schätzung in Mbit/s taugt nicht dafür: An einer schnellen Leitung
+  // nannte der Browser beim ersten Besuch 1,6.)
+  const { saveData = false, effectiveType = "4g" } = navigator.connection ?? {};
+  const fast = !saveData && effectiveType === "4g";
   const late = new AbortController();
   let translated = null;
   if (bytecode && fast) load("uebersetzt.zip", { priority: "low", signal: late.signal }).then((content) => (translated = content)).catch(() => {});
