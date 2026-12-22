@@ -176,7 +176,8 @@ WITH_PARTNER: dict[str, dict[str, float]] = {
     "reference_age_pass_through": AGE_67,
     "early_withdrawal_minimum_age_shift": AGE_67,
     "participation_shift_first_age": AGE_67,
-    "young_income_ratio": {"contribution_years_earlier": 1.0},
+    "couple_cap_new_pensions_only": {"couple_pension_cap_factor": 2.0},
+    "youth_years_fill_share": {"full_pension_contribution_years": 45.0},
     **{
         f"birth_capital_{name}": BIRTHS
         for name in [

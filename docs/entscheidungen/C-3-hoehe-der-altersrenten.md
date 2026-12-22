@@ -288,6 +288,18 @@ Nicht veröffentlicht sind die Wirkung nach Geschlecht, ihre Verteilung, die Wir
 
 **Wirkung:** Basisfall, «BFS tief» und «BFS hoch»: keine, bitgleich (Test `tests/test_credits.py`). Mit dem Regler ([Kernzahlen der Läufe](kernzahlen.md)): Wirken die Gutschriften ab 2027 nur halb so stark (`gutschriften_halbe_hoehe`), liegt die Neurente um 0,023 Minimalrenten (1,5 Prozent) tiefer, die Ausgaben 2040 um 0,88, 2070 um 1,47 und 2130 um 1,40 Prozent; der Fonds liegt 2040 bei 42,2 statt 35,8 Prozent einer Jahresausgabe und 2070 bei −42,4 statt −86,4. Bei anderthalbfacher Wirkung (`gutschriften_anderthalbfache_hoehe`) steigen die Ausgaben um denselben Betrag, und der Fonds liegt 2040 bei 29,5, 2070 bei −129,2 Prozent. Auf 2130 wirkt die Annahme über Jahrzehnte aufsummiert: 221,5 und −161,9 Prozent statt 27,2.
 
+**Spanne.** Der Bund nennt 50 bis 100 Franken, das Modell nimmt die Mitte. Die Wirkung des Reglers ist darum um ein Drittel unsicher. Halb so hohe Gutschriften ab 2027
+(Test `test_the_range_of_the_federal_administration_moves_the_effect_by_a_third`):
+
+| Mittlere Erhöhung der Rente | Ausgaben 2040 | Ausgaben 2070 | Fonds 2040 | Fonds 2070 |
+|---|---|---|---|---|
+| 50 Franken im Monat | −0,59 % | −0,98 % | 40,1 % | −57,2 % |
+| **75 Franken (Voreinstellung)** | **−0,88 %** | **−1,47 %** | **42,3 %** | **−42,3 %** |
+| 100 Franken | −1,18 % | −1,96 % | 44,4 % | −27,3 % |
+
+Im Basisfall ändert die Spanne nichts, weil die Gutschriften schon im gemessenen Rentenniveau stecken. Eine Zahl nach Geschlecht oder eine neuere Studie
+des Bundes gibt es nicht: Der Jahresbericht 2024 zur Forschung des BSV nennt keine, und eine Suche am 22.12.2026 fand keine.
+
 **Im Modell:** Parameter `credit_effect_new_pension` (Annahme, `set_by: KI (Claude)`), `credit_effect_factor` (Gesetz, Startjahr und Übergang nach [Entscheid Q-2.13](Q-2-parameter.md#q-2-13)) und `credit_fertility_elasticity` ([Entscheid C-3.10](C-3-hoehe-der-altersrenten.md#c-3-10)). Gleichung `@eq-gutschriften` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/credits.py` (`credit_shift`), angewendet in `pension_levels`; neue Spalten `new_pension_credits_men` und `new_pension_credits_women`. Textkatalog `src/ahv_model/texts/de.yaml`, Schlüssel `credits_note`.
 
 **Regler:** ja, `credit_effect_factor` (0 bis 2, Gruppe «Gesetz» auf der Seite «Selbst rechnen»). `credit_effect_new_pension` hat einen Regler im Modell (0 bis 0,1), aber nicht auf der Webseite: Er ändert im Basisfall nichts.
@@ -607,88 +619,120 @@ Tabellen `old_age_pensions_switzerland`, `old_age_pension_sums_switzerland`. Gle
 
 **Frage:** Wie bildet das Modell einen Hebel ab, der die Beitragsjahre für eine volle Rente von 44 auf 45 setzt?
 
-**Entscheid:** Zwei Regler mit Startjahr und Übergang: die Beitragsjahre für eine volle Rente (B, kürzt die Neurenten) und
-der frühere Beginn der Beitragspflicht (A, mehr Beiträge der Jüngsten).
+**Entscheid:** Zwei Regler mit Startjahr und Übergang: 45 Jahre für die volle Rente (B, kürzt Neurenten, ausser wo Jugendjahre das
+fehlende Jahr füllen) und ein früherer Beginn der Zählung (A, bringt nur die Mindestbeiträge der Nichterwerbstätigen).
+
+_Gilt ab Version 1.1; Auslegung am 22.12.2026 berichtigt._ Bis dahin rechnete A mit Beiträgen der 17-Jährigen und B kürzte alle
+Neurenten um 1/45. Beides passte nicht zum Recht: Erwerbstätige zahlen schon ab 18 (Art. 3 AHVG), und Beitragsjahre vor dem 21. Altersjahr
+füllen fehlende Jahre auf (Art. 52b AHVV).
 
 1. **Heutiges Recht.** Beitragsjahre zählen ab dem 1. Januar nach dem 20. Geburtstag bis zum Referenzalter (Art. 29bis
    Abs. 2 AHVG). Die Beitragsdauer ist vollständig, wenn eine Person so viele Beitragsjahre hat wie ihr Jahrgang
    (Art. 29ter Abs. 1); das sind 44 bei Referenzalter 65. Die Teilrente ist der Bruchteil der Vollrente nach den
-   vollen Beitragsjahren im Verhältnis zu jenen des Jahrgangs (Art. 38 Abs. 1 und 2). Erwerbstätige Kinder sind bis
-   zum 31. Dezember des Jahres befreit, in dem sie 17 werden (Art. 3 Abs. 2 Bst. a); Nichterwerbstätige zahlen ab dem
-   1. Januar nach dem 20. Altersjahr (Art. 3 Abs. 1bis).
+   vollen Beitragsjahren im Verhältnis zu jenen des Jahrgangs (Art. 38 Abs. 1 und 2). Beiträge zahlen Erwerbstätige ab dem 1. Januar nach dem
+   17. Geburtstag (Art. 3 Abs. 2 Bst. a), Nichterwerbstätige ab dem 1. Januar nach dem 20. (Art. 3 Abs. 1bis). Die Jahre mit 18 bis 20
+   («Jugendjahre») zählen für die Rente nur, um spätere Lücken zu füllen (Art. 52b Abs. 1 AHVV; Erläuternder Bericht zu AHV 2030, S. 64).
 2. **B «45 Jahre für die volle Rente bei gleichem Rentenalter».** Parameter `full_pension_contribution_years`
-   (Wert 44, Regler 44 bis 46). Wer nur 44 Jahre hat, bekommt 44/45 der Vollrente. Das Modell rechnet keine Beitragsjahre
-   je Person ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)). Es multipliziert die
-   Neurente mit $\varphi = \frac{N_0}{N}\,\frac{\min(n, N)}{\min(n, N_0)}$, mit der Zahl $N$ der Jahre für die volle
-   Rente (heute $N_0 = 44$) und der Höchstzahl $n$ der Jahre des Jahrgangs, die vom Referenzalter abhängt
-   (@eq-beitragsjahre im Kapitel «Leistungen»). Die laufenden Renten bleiben.
-3. **A «Beitragspflicht ein Jahr früher».** Parameter `contribution_years_earlier` (Wert 0, Regler 0 bis 1). Die
-   Altersgruppe unter dem ersten beitragspflichtigen Alter (17 statt 18 am 31. Dezember) zahlt ab dem Startjahr
-   Beiträge: Einkommen je Vollzeitstelle des Modells mal `young_income_ratio` (0,15, Annahme der KI), mal die
-   Vollzeitstellen dieses Alters nach der Erwerbsquote. Zugleich zählt ein Beitragsjahr mehr: Wer lückenlos zahlt, hat
-   45 statt 44 Jahre; der Rentenanspruch bleibt gleich. Das Jahr zählt für eine Neurente erst, wenn der Jahrgang es
-   gezahlt hat, also rund 50 Jahre nach dem Startjahr.
-4. **Zusammenspiel.** Beide Regler sind einzeln und gemeinsam einstellbar; der Basisfall bleibt bitgleich. B mit A
-   hebt die Kürzung auf, sobald die Jahrgänge das zusätzliche Jahr gezahlt haben. Setzt man das Rentenalter mit dem
+   (Wert 44, Regler 44 bis 46). Zwischen 21 und 65 liegen nur 44 Jahre, es fehlt also allen eines. Wer keine anderen Lücken hat und mit 18 bis 20
+   gearbeitet hat, füllt es mit einem Jugendjahr und behält die volle Rente. Alle anderen bekommen 1/45 weniger: 44/45 statt 1, und mit Lücken
+   $n/45$ statt $n/44$. Das Modell rechnet keine Beitragsjahre je Person
+   ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)). Es multipliziert die Neurente mit
+   $\varphi = 1 - (1 - v)(1 - \varphi^{\max})$ und $\varphi^{\max} = \frac{N_0}{N}\,\frac{\min(n, N)}{\min(n, N_0)}$, mit der Zahl $N$ der Jahre für die
+   volle Rente (heute $N_0 = 44$), der Höchstzahl $n$ der Jahre des Jahrgangs und dem Anteil $v$ der Rentensumme, bei dem Jugendjahre das
+   fehlende Jahr füllen (@eq-beitragsjahre im Kapitel «Leistungen»). Die laufenden Renten bleiben.
+3. **Anteil mit Jugendjahren.** Parameter `youth_years_fill_share`, 0,53: Anteil der Vollrenten (80,6 Prozent in der Schweiz, 4,8 Prozent im
+   Ausland, Dezember 2022) mal Anteil der Schweizerinnen und Schweizer, die mit 18, 19 oder 20 Jahren erwerbstätig waren (75,2 Prozent), gewichtet mit den
+   Rentensummen in der Schweiz (86 Prozent) und im Ausland. Der Regler reicht von 0 (Jugendjahre zählen nicht mehr, obere Grenze der Ersparnis)
+   bis 1. Herleitung: `scripts/beitragsjahre.py`.
+4. **A «Beitragsjahre zählen ein Jahr früher».** Parameter `contribution_years_earlier` (Wert 0, Regler 0 bis 1). Die Zählung beginnt am 1. Januar
+   nach dem 19. statt nach dem 20. Geburtstag. Wer arbeitet, zahlt in diesem Jahr schon heute. Neu zahlen nur die Nichterwerbstätigen dieses
+   Alters, und zwar den Mindestbeitrag (435 Franken, `minimum_contribution_non_employed`): Bevölkerung mal eins minus Erwerbsquote. Für alle
+   zählt das zusätzliche Jahr erst, wenn der Jahrgang es gezahlt hat, 45 Jahre nach dem Startjahr.
+5. **Zusammenspiel.** Beide Regler sind einzeln und gemeinsam einstellbar; der Basisfall bleibt bitgleich. B mit A
+   hebt die Kürzung auf, sobald die Jahrgänge das zusätzliche Jahr gezahlt haben (ab 2075 bei Start 2030). Setzt man das Rentenalter mit dem
    bestehenden Regler auf 66, hat ein Jahrgang ohne Lücken 45 Jahre und B kürzt nichts: Das Modell zeigt dann dieselben
    Zahlen wie das Rentenalter 66 allein.
-5. **Neutrale Benennung.** Beide Regler heissen, was sie ändern; wie jeder Hebel zeigen sie Wirkung und Grenzen, keine
+6. **Übergang.** Beide Regler haben ein Startjahr und einen Übergang. Das Beispiel der Webseite hebt die 44 Jahre ab 2030 um drei Monate pro Jahr,
+   ganz ab 2033, im selben Schritt wie AHV 21 das Referenzalter der Frauen. Laufende Renten kürzt es nie.
+7. **Neutrale Benennung.** Beide Regler heissen, was sie ändern; wie jeder Hebel zeigen sie Wirkung und Grenzen, keine
    Wertung.
 
-**Begründung:** Der Hebel kann zwei Dinge heissen. «45 statt 44» ist entweder ein längerer Zeitraum, in dem man zahlt (A),
-oder eine höhere Hürde für die volle Rente bei gleichem Zeitraum (B). A ändert den Anspruch von Lückenlosen nicht und
-bringt Beiträge der Jüngsten, die wenig verdienen; B senkt die Neurenten um bis zu 1/45 oder 2,2 Prozent. Das Modell
-rechnet das mittlere Rentenniveau der Neurenten je Jahr, nicht je Person. Darum greift B über die Höchstzahl der Jahre
-eines Jahrgangs an: Wer lückenlos zahlt, hat so viele Jahre, wie zwischen dem 1. Januar nach dem 20. Geburtstag und dem
-Referenzalter liegen. Mit Referenzalter 66 sind das 45 Jahre. Das Verhältnis $\varphi$ gibt die Wirkung auf diese Person;
-bei allen mit Lücken wirkt der Hebel in gleichem Mass, solange die Anteile der Rentenskalen fest bleiben
-([Entscheid C-3.3 (Verteilung der Altersrenten auf Rentenskalen)](C-3-hoehe-der-altersrenten.md#c-3-3)).
+**Begründung:** Der Hebel kann zwei Dinge heissen. «45 statt 44» ist entweder ein längerer Zeitraum, der zählt (A), oder eine höhere Hürde für die
+volle Rente bei gleichem Zeitraum (B).
+
+*Warum A fast nichts bringt.* Die Beitragspflicht der Erwerbstätigen beginnt schon mit 18. Verschiebt man den Beginn der Zählung um ein Jahr,
+entsteht für sie keine neue Pflicht. 2030 zahlen rund 27 000 Nichterwerbstätige den Mindestbeitrag zusätzlich, das sind 12 Mio. Franken im Jahr oder 0,02 Prozent
+der Ausgaben. Eine Beitragspflicht der 17-Jährigen wäre eine andere Reform; sie gäbe Jugendjahre, nicht das 45. Jahr.
+
+*Warum Jugendjahre zählen.* Die Verordnung füllt mit ihnen jede Lücke, die entsteht, weil die Beitragsdauer «nicht vollständig» ist. Braucht die volle Dauer 45
+Jahre, ist sie bei 44 nicht vollständig, und das Jugendjahr zählt. Eine Reform kann das ändern: Im «Modell Beitragsjahre», das der Bundesrat
+geprüft und verworfen hat, fielen die Jugendjahre weg (Erläuternder Bericht, S. 63 f.). Diesen Fall zeigt der Regler bei 0; er steht als obere Grenze auf der
+Karte des Beispiels.
+
+*Wie gross der Anteil ist.* Übrig sind Jugendjahre nur bei Personen ohne andere Lücken, also bei Vollrenten. Die Erwerbsquote der Schweizerinnen und
+Schweizer mit 18 bis 20 ist seit 1991 stabil: Die höchste der drei Quoten liegt in den neun Zeiträumen des BFS zwischen 71 und 81 Prozent, im Mittel bei 75. Wer in
+einem Jahr arbeitet, zahlt mehr als den Mindestbeitrag, und das Jahr zählt ganz. Drei Unschärfen: Die Quoten beginnen 1991, die Jahrgänge, die ab
+2030 in Rente gehen, waren in den 1980er-Jahren jung (eher höhere Quoten). Wer in mindestens einem der drei Jahre arbeitete, ist häufiger als die höchste
+Quote eines Jahres (der Anteil ist eher zu tief). Und einige Vollrenten haben ihre Jugendjahre schon für Lücken verbraucht (der Anteil ist eher zu hoch).
+
+*Mit Referenzalter 66 und einer Lücke von einem Jahr* hat eine Person 44 von 45 Jahren (97,8 Prozent), heute 43 von 44 (97,7 Prozent). Die Kürzung wird dadurch nicht
+grösser. Bis zum 22.12.2026 stand hier, die Wirkung sei in diesem Fall eher zu klein gerechnet; das war falsch.
 
 Vereinfachungen und offene Punkte:
 
-- B wirkt ab dem Startjahr auf alle Neurenten (die laufenden bleiben), ohne Übergangsregel nach Jahrgang. Eine Reform
-  würde Jahrgänge nahe dem Rentenalter wohl schonen.
-- Mit Referenzalter 66 und B hätten Personen mit einer Lücke von einem Jahr gegenüber heute trotzdem 44/45; das Modell
-  sieht nur den Jahrgang ohne Lücken und zeigt dort keine Kürzung. Die Wirkung bei Rentenalter 66 ist daher eher zu klein.
-- A bildet die Beitragspflicht der Erwerbstätigen ab. Die Beiträge Nichterwerbstätiger ab 19 (Art. 3 Abs. 1bis) sind
-  nicht im Modell, ebenso wenig die Jugendjahre, die Lücken füllen können (Art. 29bis Abs. 5 Bst. b AHVG; das Nähere
-  steht in der Verordnung und ist hier nicht geprüft).
-- `young_income_ratio` ist eine Schätzung (Lehrlingslöhne), die an der Lohnstrukturerhebung zu prüfen ist.
-- Eine Rentenzeit länger oder kürzer ändert die Beitragsjahre nicht; Beitragsjahre mit Erziehungs- und Betreuungsgutschriften
-  (Art. 29ter Abs. 2 Bst. c) zählen wie bisher.
+- **Keine amtliche Schätzung.** Weder die Botschaften noch die Unterlagen zu AHV 2030 nennen einen Betrag für 45 statt 44 Jahre (gesucht am 22.12.2026 im
+  Erläuternden Bericht und auf den Seiten des Bundes). Die Gegenprobe ist darum die Regel selbst: 1/45 weniger für 47 Prozent der neuen Renten sind 1,04
+  Prozent tiefere Neurenten, und die Altersrenten in der Schweiz liegen 2070 um 1,04 Prozent tiefer.
+- Der Anteil $v$ gilt im Modell auch für die Renten im Ausland, weil sie jenen in der Schweiz folgen
+  ([Entscheid C-6.1](C-6-renten-im-ausland.md#c-6-1)); die Gewichte der Herleitung gleichen das aus.
+- Der Mindestbeitrag wächst im Modell mit den Löhnen, nach dem Gesetz folgt er dem Rentenindex (Art. 9bis AHVG). Der Unterschied liegt bei wenigen
+  Millionen Franken.
+- Beitragsjahre mit Erziehungs- und Betreuungsgutschriften (Art. 29ter Abs. 2 Bst. c) zählen wie bisher.
 
 **Quellen:**
 
-- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 3 Abs. 1bis und Abs. 2 Bst. a, S. 4; Art. 29bis Abs. 2 und 5, S. 19;
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 3 Abs. 1bis und Abs. 2 Bst. a, S. 4; Art. 10 Abs. 1, S. 8; Art. 29bis Abs. 2 und 5, S. 19;
   Art. 29ter Abs. 1 und 2, S. 20; Art. 38 Abs. 1 und 2, S. 30.
+- `ahvv_2026` (Fedlex, AHVV), Fundstelle: Art. 52b Abs. 1, S. 38.
+- `bfs_sake_erwerbsquoten_einzelalter` (BFS, SAKE), Fundstelle: Blatt «Erwerbsquoten», Block «Schweizer/innen», Zeilen 18 bis 20 Jahre.
+- `bsv_altersrenten_uebersicht_2024` (BSV), Fundstelle: S. 5, Tabelle T3 (Vollrenten, Rentenskala 44).
+- `bsv_ahv2030_erlaeuternder_bericht_2026` (BSV, Erläuternder Bericht zur Vernehmlassung AHV 2030), Fundstelle: S. 63 f. («Modell Beitragsjahre», Jugendjahre).
 
 **Verworfene Alternativen:**
 
 - Ein Regler «45 Jahre» ohne zwei Varianten: unterschlüge, dass der Hebel Beiträge (A) und Renten (B) betrifft.
+- A als Beitragspflicht der 17-Jährigen (bis 22.12.2026): Sie gibt kein 45. Beitragsjahr, und ihr Ertrag hing an einem geschätzten Lohn (15 Prozent des Mittels).
+  Mit der richtigen Auslegung braucht es diese Schätzung nicht mehr; der Parameter `young_income_ratio` ist weg.
+- B ohne Jugendjahre als Voreinstellung (bis 22.12.2026): widerspricht Art. 52b AHVV und überschätzt die Ersparnis um das Doppelte; bleibt als obere Grenze.
 - Beitragsjahre je Person rechnen: verlangte Daten zur Verteilung der Beitragslücken, die es nicht in dieser Form gibt
   ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)).
 - Die Kürzung auch auf die laufenden Renten: Das Gesetz kürzt keine laufenden Renten.
 
-**Wirkung:** Szenario «BFS Referenz», Start 2030, Wirkung sofort ab dem Startjahr (Lauf über
-`web_export.calculate("base", …)`, Test `tests/test_contribution_years.py`). Fonds leer im Jahr; Fonds in Prozent einer
-Jahresausgabe 2040 und 2070:
+**Wirkung:** Szenario «BFS Referenz», Start 2030 in Schritten von drei Monaten pro Jahr, ganz ab 2033 (`scripts/beitragsjahre.py`). Fonds in Prozent einer
+Jahresausgabe, Beträge in Mio. Franken pro Jahr zu Preisen von 2025:
 
-| Lauf | Fonds leer im Jahr | Fonds 2040 | Fonds 2070 |
-|---|---|---|---|
-| Basisfall | 2049 | 35,8 | −86,4 |
-| A: Beitragspflicht ein Jahr früher | 2050 | 37,0 | −81,7 |
-| B: 45 Jahre für die volle Rente | 2057 | 41,6 | −30,8 |
-| A und B | 2058 | 42,8 | −26,0 |
-| Referenzalter 66 mit oder ohne B | nie | 96,7 | 158,6 |
+| Lauf | Fonds leer im Jahr | Fonds 2040 | Fonds 2070 | Tiefere Ausgaben 2030 / 2040 / 2050 / 2070 | Mehr Beiträge 2040 |
+|---|---|---|---|---|---|
+| Basisfall | 2049 | 35,8 | −86,4 | – | – |
+| A: Beitragsjahre zählen ein Jahr früher | 2049 | 36,0 | −85,6 | 0 | 14 |
+| **B: 45 Jahre für die volle Rente** | **2051** | **37,9** | **−62,3** | **9 / 305 / 623 / 1043** | 0 |
+| B ohne Jugendjahre (obere Grenze) | 2055 | 40,2 | −34,5 | 19 / 649 / 1326 / 2219 | 0 |
+| A und B | 2051 | 38,1 | −61,5 | 9 / 305 / 623 / 1043 | 14 |
+
+Vor der Berichtigung, ab 2030 sofort: A 37,0 und −81,7 Prozent, B 41,6 und −30,8. Mit derselben Einführung jetzt: A 36,0 und −85,6, B 38,5 und −60,6. Das
+Referenzalter 66 ab 2030 sofort gibt mit und ohne B dieselben Zahlen (79,3 und 128,1 Prozent).
 
 **Im Modell:** Parameter `full_pension_contribution_years`, `contribution_years_earlier` (Gesetz, Startjahr und
-Übergang nach [Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)) und
-`young_income_ratio` (Annahme, `set_by: KI (Claude)`). Code: `src/ahv_model/benefits/contribution_years.py`
-(`new_pension_factor`), angewendet in `pension_levels`; `earlier_start_income` in `src/ahv_model/labour/income.py`.
+Übergang nach [Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)), `youth_years_fill_share` (Annahme,
+`set_by: KI (Claude)`) und `minimum_contribution_non_employed` (Gesetz). Code: `src/ahv_model/benefits/contribution_years.py`
+(`new_pension_factor`), angewendet in `pension_levels`; `earlier_count_contributions` in `src/ahv_model/labour/income.py`. Herleitung:
+`scripts/beitragsjahre.py`.
 
-**Regler:** ja, beide Gesetzesregler und `young_income_ratio` (Gruppe «Gesetz» auf der Seite «Selbst rechnen»).
+**Regler:** ja, beide Gesetzesregler in der Gruppe «Gesetz» der Seite «Selbst rechnen», `youth_years_fill_share` unter «Mehr Regler: alle übrigen».
 
-**Geprüft:** `tests/test_contribution_years.py`.
+**Geprüft:** `tests/test_contribution_years.py` (unter anderem `test_only_the_non_employed_pay_and_only_the_minimum_contribution`,
+`test_the_share_with_early_years_is_the_one_of_the_script`,
+`test_variant_b_cuts_the_new_pension_by_a_forty_fifth_for_those_without_early_years`).
 
 **Festgelegt von:** der KI (Claude).
 
@@ -724,7 +768,7 @@ Warum am Pfad des Szenarios gemessen wird: Die Neurente der Entscheide C-3.5 und
 - Die Gutschriften gar nicht an die Geburten binden ($\varepsilon$ = 0): bliebe falsch in der Richtung. Wer die Geburtenziffer senkt, senkt auch die späteren Gutschriften.
 - Die Jahrgänge der Väter um drei Jahre verschieben: Väter sind bei der Geburt im Mittel älter als Mütter; die Verschiebung ist kleiner als die Unsicherheit der Elastizität und im Modell nicht gerechnet.
 
-**Wirkung:** Bleibt die Geburtenziffer ab 2026 bei 1,28 statt im Referenzszenario auf 1,40 zu steigen (`geburtenrate_alternativ_basis`, [Kernzahlen](kernzahlen.md)), liegt die Neurente der Männer 2070 um 0,17 und 2130 um 0,18 Prozent tiefer als ohne Verknüpfung; die Ausgaben sinken dadurch um 0,09 (2070) und 0,18 Prozent (2130) mehr. Gegen die Wirkung auf die Zahl der Menschen (Ausgaben 2130 −6,6 Prozent) ist das klein; der Fonds 2130 liegt wegen der Verknüpfung bei −209,6 statt −222,4 Prozent einer Jahresausgabe. Lauf: `uv run python scripts/gutschriften.py --link` (mit und ohne Verknüpfung), Test `test_the_link_to_the_births_in_the_scenario_with_a_constant_birth_rate`.
+**Wirkung:** Bleibt die Geburtenziffer ab 2026 bei 1,28 statt im Referenzszenario auf 1,40 zu steigen (`geburtenrate_alternativ_basis`, [Kernzahlen](kernzahlen.md)), liegt die Neurente der Männer 2070 um 0,17 und 2130 um 0,18 Prozent tiefer als ohne Verknüpfung; die Ausgaben sinken dadurch um 0,09 (2070) und 0,18 Prozent (2130) mehr. Gegen die Wirkung auf die Zahl der Menschen (Ausgaben 2130 −6,6 Prozent) ist das klein; der Fonds 2130 liegt wegen der Verknüpfung bei −209,6 statt −222,4 Prozent einer Jahresausgabe. Mit den Grenzen der Elastizität, 0,31 und 1,0, wären es −216,3 und −202,7 Prozent; die Wahl der Mitte ist also ohne Belang für die Aussage. Lauf: `uv run python scripts/gutschriften.py --link` (mit und ohne Verknüpfung), Test `test_the_link_to_the_births_in_the_scenario_with_a_constant_birth_rate`.
 
 **Im Modell:** Parameter `credit_fertility_elasticity` (Annahme, `set_by: KI (Claude)`); die Geburtenziffer des Szenarios ohne Abweichung steht in `ResolvedParameters.scenario_paths`. Gleichung `@eq-gutschriften-geburten` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/credits.py`, Funktionen `fertility_exposure` und `credit_shift`; Herleitung in `scripts/gutschriften.py`.
 
@@ -745,7 +789,7 @@ Warum am Pfad des Szenarios gemessen wird: Die Neurente der Entscheide C-3.5 und
 _Gilt ab Version 1.1._ Bis dahin wies das Modell den Plafond nur aus; ein anderer Wert änderte die Ausgaben nicht ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1), Punkt 6).
 
 1. **Auslegung.** Der Plafond ist der Höchstbetrag der Summe der beiden Renten eines Ehepaares in Prozent der Maximalrente der massgebenden Rentenskala (Art. 35 Abs. 1 AHVG): heute 150 Prozent, 2025 also 3’780 Franken im Monat bei zwei Vollrenten. Liegt die Summe darüber, werden beide Renten im gleichen Verhältnis gekürzt. Er gilt, sobald beide eine Rente der AHV oder eine der AHV und eine der IV beziehen. Jede Rente ist höchstens die Maximalrente (Art. 34 Abs. 3), die Summe also höchstens 200 Prozent: Bei 200 Prozent wird keine Rente mehr gekürzt. Der Bundesrat rechnet die Aufhebung ebenso als Plafond von 200 Prozent (Botschaft, Anhang, S. 68, Fussnote 2).
-2. **Regler.** `couple_pension_cap_factor` von 150 bis 200 Prozent in Schritten von 5 Prozentpunkten, als Gesetz mit Startjahr und Übergang ([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)). Er wirkt ab dem Startjahr auf laufende und neue Renten, wie die Initiative und die Kostentabellen 16 und 17 des Bundesrates. Einen Plafond unter 150 Prozent rechnet das Modell nicht und bricht ab ([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11)): Wie viele Ehepaare er kürzen würde, ist nicht veröffentlicht.
+2. **Regler.** `couple_pension_cap_factor` von 150 bis 200 Prozent in Schritten von 5 Prozentpunkten, als Gesetz mit Startjahr und Übergang ([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)). Er wirkt ab dem Startjahr auf laufende und neue Renten, wie die Kostentabellen 16 und 17 des Bundesrates; mit `couple_cap_new_pensions_only` = 1 nur auf neue Renten (Tabellen 19 und 20). Der Initiativtext lässt offen, was gilt. Einen Plafond unter 150 Prozent rechnet das Modell nicht und bricht ab ([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11)): Wie viele Ehepaare er kürzen würde, ist nicht veröffentlicht.
 3. **Formel.** Mit dem Plafond $f_0$ des Basisjahres und $x = (f - f_0) / (2 - f_0)$:
 
    $h = 1 - (1 - x)^{k}, \qquad u_s(t) = h(t)\,\pi_s(t)\,d, \qquad \pi_s(t) = \pi_s(2025) + \theta_s\,\bigl(\min(t, 2040) - 2025\bigr)$
@@ -784,7 +828,14 @@ Nicht veröffentlicht sind die Verteilung der ungekürzten Summen der beiden Ren
 
 **Warum der Anteil an den Ausgaben und nicht der Betrag.** Die Schätzung des Bundesrates beruht auf seinen damaligen Finanzperspektiven. Das Modell rechnet für 2030 2,4 Prozent tiefere Ausgaben. Mit demselben Anteil an den Ausgaben überträgt das Modell die Schätzung in seine eigene Projektion; mit demselben Betrag läge der Anteil bei 6,25 statt 6,10 Prozent, das Modell würde die Kürzung um 2,4 Prozent überschätzen.
 
-**Neurenten und Bestand.** Der Regler wirkt auf alle Renten ab dem Startjahr, wie die Initiative. Würde der Plafond nur für neue Renten erhöht, kostete die Aufhebung 2030 nach dem Bundesrat 334 und 2035 1’610 Mio. Franken, also 9 und 37 Prozent der Kosten für alle Renten; die Wirkung baute sich mit den neuen Jahrgängen über rund 20 Jahre auf. Diese Variante rechnet das Modell nicht.
+**Nur für neue Renten, und das Altersprofil.** Gilt der höhere Plafond nur für Renten, die ab dem Startjahr beginnen, kostet die Aufhebung nach dem Bundesrat 2030 334 und 2035
+1’610 Mio. Franken, also 8,7 und 37,4 Prozent der Kosten für alle Renten. Diese zwei Zahlen sagen etwas, das sonst nicht veröffentlicht ist: wie oft jüngere und ältere
+Rentnerinnen und Rentner plafoniert sind. Hätten alle Alter denselben Anteil, wären es 5,7 und 29,2 Prozent. Die Jüngeren sind also häufiger plafoniert; bei den Älteren
+sind mehr verwitwet, und dann endet die Plafonierung. Das Modell lässt den Anteil darum mit dem Alter sinken, um $\delta$ = 3,1 Prozent je Altersjahr
+(`couple_cap_age_decline`), so gewählt, dass 2035 stimmt. Das Jahr 2030 geht nicht in die Herleitung ein und dient als Prüfstein: 7,7 Prozent im Modell, 8,7 beim
+Bundesrat. Der Rest kommt wohl daher, dass mit der Rente der jüngeren Person auch die laufende Rente des älteren Ehegatten plafoniert wird; das Modell zählt
+nur die neue. Nach rund 35 Jahren kosten beide Wege gleich viel (2060 98 Prozent). Für einen Plafond, der für alle Renten gilt, spielt das Altersprofil keine Rolle: Dort zählt nur der
+mittlere Anteil, und der ist gemessen.
 
 **Zusammenspiel mit anderen Regeln.**
 
@@ -815,15 +866,15 @@ Nicht veröffentlicht sind die Verteilung der ungekürzten Summen der beiden Ren
 - *Die Tabelle des Bundesrates linear verbinden:* träfe die vier Punkte genau, aber Parameter des Modells sind Zahlen oder Zeitreihen, keine Tabellen über dem Plafond; die Formel mit einem Wert weicht höchstens 2,1 Prozentpunkte ab und gibt eine Deutung (fast gleichmässige Verteilung).
 - *Am Betrag des Bundesrates eichen:* überträgt die tieferen Ausgaben des Modells nicht und überschätzt die Kürzung um 2,4 Prozent (siehe oben).
 - *Anteil ohne Trend:* träfe 2030, aber nicht den Verlauf des Bundesrates bis 2035 und nicht die Statistik 2015 bis 2024.
-- *Altersprofil aus der Bevölkerung nach Zivilstand (BFS):* zeigt die Verheirateten, aber nicht, ob der Ehegatte schon eine Rente bezieht; erst dann gilt der Plafond. Ein Altersprofil der Ehepaare mit zwei Renten ist nicht veröffentlicht.
+- *Altersprofil aus der Bevölkerung nach Zivilstand (BFS):* zeigt die Verheirateten, aber nicht, ob der Ehegatte schon eine Rente bezieht; erst dann gilt der Plafond. Ein Altersprofil der Ehepaare mit zwei Renten ist nicht veröffentlicht. Das Modell leitet es aus den Kosten «nur für neue Renten» ab (siehe oben).
 - *Plafond unter 150 Prozent:* Wie viele heute nicht plafonierte Ehepaare er kürzte, ist nicht veröffentlicht.
 
-**Wirkung:** Basisfall, «BFS tief», «BFS hoch» und alle Szenariodateien: keine, bitgleich. Mit dem Regler, ab 2030 sofort ([`docs/plafonierung.md`](../plafonierung.md)): Ein Plafond von 175 Prozent kostet 2030 2,97, 2040 3,76 und 2050 4,69 Mrd. Franken (zu Preisen von 2025: 2,86, 3,27, 3,70); der Fonds liegt 2040 bei −4,6 statt 35,8 Prozent einer Jahresausgabe, 2070 bei −250,0 statt −86,4, und er ist 2040 statt 2049 leer. Die Aufhebung (200 Prozent) kostet 2030 4,01, 2040 5,08 und 2050 6,35 Mrd. Franken (3,87, 4,43, 5,01 zu Preisen von 2025); Fonds 2040 −18,1 Prozent, 2070 −304,4 Prozent, leer 2039. Der Bund trägt davon 20,2 Prozent von selbst (2030 811 Mio. Franken; der Bundesrat: 776 Mio. zu Preisen von 2023).
+**Wirkung:** Basisfall, «BFS tief», «BFS hoch» und alle Szenariodateien: keine, bitgleich. Mit dem Regler, ab 2030 sofort ([`docs/plafonierung.md`](../plafonierung.md)): Ein Plafond von 175 Prozent kostet 2030 2,97, 2040 3,76 und 2050 4,69 Mrd. Franken (zu Preisen von 2025: 2,86, 3,27, 3,70); der Fonds liegt 2040 bei −4,6 statt 35,8 Prozent einer Jahresausgabe, 2070 bei −250,0 statt −86,4, und er ist 2040 statt 2049 leer. Die Aufhebung (200 Prozent) kostet 2030 4,01, 2040 5,08 und 2050 6,35 Mrd. Franken (3,87, 4,43, 5,01 zu Preisen von 2025); Fonds 2040 −18,1 Prozent, 2070 −304,4 Prozent, leer 2039. Nur für neue Renten kostet die Aufhebung 2030 0,31, 2040 2,94 und 2050 5,48 Mrd. Franken; Fonds 2040 15,9 und 2070 −243,6 Prozent, leer 2043. Bei 175 Prozent sind es 0,23, 2,18 und 4,06 Mrd. Franken; Fonds 2040 21,0 und 2070 −204,4 Prozent, leer 2044. Der Bund trägt davon 20,2 Prozent von selbst (2030 811 Mio. Franken; der Bundesrat: 776 Mio. zu Preisen von 2023).
 
-**Im Modell:** Parameter `couple_pension_cap_factor` (Gesetz, Startjahr und Übergang), `couple_cap_share_men`, `couple_cap_share_women`, `couple_cap_share_trend_men`, `couple_cap_share_trend_women`, `couple_cap_mean_cut`, `couple_cap_form` (Annahmen, `set_by: KI (Claude)`). Gleichungen `@eq-plafond-form` und `@eq-plafond-anhebung` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/couple_cap.py` (`share_undone`, `capped_share`, `couple_cap_lift`, `lifted`), angewendet in `run_benefits`; neue Spalten `couple_cap_lift_men` und `couple_cap_lift_women`. Herleitung: `scripts/plafonierung.py`.
+**Im Modell:** Parameter `couple_pension_cap_factor` (Gesetz, Startjahr und Übergang), `couple_cap_share_men`, `couple_cap_share_women`, `couple_cap_share_trend_men`, `couple_cap_share_trend_women`, `couple_cap_mean_cut`, `couple_cap_form`, `couple_cap_new_pensions_only`, `couple_cap_age_decline` (Annahmen, `set_by: KI (Claude)`). Gleichungen `@eq-plafond-form`, `@eq-plafond-anhebung` und `@eq-plafond-neue-renten` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/couple_cap.py` (`share_undone`, `capped_share`, `couple_cap_lift`, `lift_of_new_pensions`, `cap_lift`, `lifted`), angewendet in `run_benefits`; neue Spalten `couple_cap_lift_men` und `couple_cap_lift_women`. Herleitung: `scripts/plafonierung.py`.
 
-**Regler:** ja, `couple_pension_cap_factor` (150 bis 200 Prozent, Gruppe «Gesetz» auf der Seite «Selbst rechnen», Karte «Höchstbetrag der Renten eines Ehepaars»). Die Annahmen haben Regler im Modell, aber nicht auf der Webseite: Sie ändern im Basisfall nichts.
+**Regler:** ja, `couple_pension_cap_factor` (150 bis 200 Prozent, Gruppe «Gesetz» auf der Seite «Selbst rechnen», Karte «Höchstbetrag der Renten eines Ehepaars»), und `couple_cap_new_pensions_only` (Karte «Höherer Plafond nur für neue Renten» unter «Mehr Regler: alle übrigen»). Die übrigen Annahmen haben Regler im Modell, aber nicht auf der Webseite: Sie ändern im Basisfall nichts.
 
-**Geprüft:** `tests/test_couple_cap.py` (Basisfall bitgleich, Form gegen die Tabellen des Bundesrates, Anteile und Trend aus der Statistik, Eichung 2030 und Verlauf 2031 bis 2035, Gegenprobe mit rund 300 Franken, Wirkung steigt mit dem Plafond und ist bei 150 Prozent genau 0, Bundesbeitrag geht mit, Regler ohne Abbruch über den ganzen Bereich, auch genau 200 Prozent und 200 Prozent in jedem Jahr mit dem Basisjahr, das Basisjahr bleibt unberührt, Abbruch unter 150 Prozent); `uv run ahv check` (Quellen und Fundstellen).
+**Geprüft:** `tests/test_couple_cap.py` (Basisfall bitgleich, Form gegen die Tabellen des Bundesrates, Anteile und Trend aus der Statistik, Eichung 2030 und Verlauf 2031 bis 2035, Gegenprobe mit rund 300 Franken, Wirkung steigt mit dem Plafond und ist bei 150 Prozent genau 0, Bundesbeitrag geht mit, Regler ohne Abbruch über den ganzen Bereich, auch genau 200 Prozent und 200 Prozent in jedem Jahr mit dem Basisjahr, das Basisjahr bleibt unberührt, Abbruch unter 150 Prozent, nur neue Renten gegen die Tabellen 19 und 20 des Bundesrates); `uv run ahv check` (Quellen und Fundstellen).
 
 **Festgelegt von:** der KI (Claude).

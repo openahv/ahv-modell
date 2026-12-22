@@ -194,8 +194,8 @@ Ecoplan rechnet für die Renteninitiative mit 36’000 bis 90’000 zusätzliche
 |---|---|---|---|
 | Basisfall | 35,8 | −86,4 | 2049 |
 | Referenzalter 66 (Knopf) | 72,3 | 116,7 | nie |
-| Referenzalter 66 und 45 Beitragsjahre ab 2030 | 73,7 | 120,5 | nie |
-| Nur 45 Beitragsjahre ab 2030 | 41,6 | −30,8 | 2057 |
+| Referenzalter 66 und 45 Beitragsjahre ab 2030 | 72,9 | 118,5 | nie |
+| Nur 45 Beitragsjahre ab 2030 | 38,5 | −60,6 | 2052 |
 
 ## 7. Annahmen im Vergleich (Referenzalter 66 ab 2030)
 
