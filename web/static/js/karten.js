@@ -72,7 +72,7 @@ const zonesOf = (horizon, from, to) => [
 ];
 
 // Ein kurzer Hinweis auf der Karte (Schlüssel im Textkatalog), wo eine Zahl ohne ihn schwer zu lesen ist.
-const CARD_NOTES = { pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight" };
+const CARD_NOTES = { pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight", emigration: "karte.hinweis.emigration" };
 
 // Die Karten, auf denen steht, dass die Obergrenze der Auswanderung greift (Entscheid A-1.9).
 const MIGRATION = new Set(["immigration", "emigration"]);

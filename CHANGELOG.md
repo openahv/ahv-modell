@@ -20,8 +20,8 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
     und der Lauf brach ab. Jetzt wandern je Alter höchstens 2,5-mal so viele Personen aus wie nach den Ziffern des BFS. Die
     Regler der Webseite gehen wieder über den ganzen Bereich: Einwanderungen ab 0 statt ab 77’500, Auswanderungen 2055 bis
     180’000 statt 170’000 und 2130 bis 250’000 statt 225’000. Beide Ränder zugleich rechnen durch. Die Karte sagt, ab wann
-    weniger Menschen auswandern als eingestellt. Neu als Grenze des Modells genannt: Mehr Auswanderung gibt nicht mehr
-    Renten im Ausland, die Ausgaben sind dann langfristig zu tief.
+    weniger Menschen auswandern als eingestellt. Neu als Grenze des Modells genannt, auch auf der
+    Karte: Mehr Auswanderung gibt nicht mehr Renten im Ausland, der Fonds ist dann langfristig zu hoch.
   - *Tempo eintippen (Q-2.14).* Die Umrechnung ging vom amtlichen Wert aus, obwohl die eigene Linie beim Messwert beginnt:
     −0,005 Kinder pro Jahr gaben eine Linie mit −0,001. Jetzt hat die Linie das eingetippte Tempo, auch mit Zwischenwert.
   - *Mischindex (C-4.6).* Gegenrechnung nur aus Zahlen des BSV und der Verordnung 2027, ohne das Modell: 25 statt 50 Prozent
