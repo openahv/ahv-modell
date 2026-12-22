@@ -60,10 +60,14 @@ def test_the_help_of_a_command_comes_from_the_catalogue(
 # --- errors without traceback; ahv check runs every set of parameters --------------------------
 
 SOURCE_OF = {
-    "immigration_after_2055": ("entscheid_a_3_1", "Entscheid A-3.1"),
+    "commuter_pension_lag": ("entscheid_c_6_3", "Entscheid C-6.3"),
     "pension_trend_last_year": ("entscheid_c_3_5", "Entscheid C-3.5"),
 }
 """A decision that each probed assumption cites in ``parameters/base.yaml``."""
+
+RUN_THAT_STOPS = {"pension_trend_last_year": 2025, "commuter_pension_lag": 40}
+"""Two values that are valid alone and stop the run together: it would need the cross-border
+commuters of 1985, and the observed series starts in 1991 (Entscheide Q-2.11 and C-6.4)."""
 
 
 def scenario_file(folder: Path, overrides: dict[str, float]) -> Path:
@@ -102,8 +106,8 @@ def message_of_the_stop(path: Path) -> str:
 def test_a_run_that_stops_prints_its_message_without_traceback(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """No immigration after 2055: the population dies out and the run stops (Entscheid Q-2.11)."""
-    path = scenario_file(tmp_path, {"immigration_after_2055": 0.0})
+    """The run stops with a message that names the problem (Entscheid Q-2.11)."""
+    path = scenario_file(tmp_path, RUN_THAT_STOPS)
     message = message_of_the_stop(path)  # the file itself is valid, the run stops
     assert main(["run", "--scenario", str(path)]) == 1
     assert capsys.readouterr().out == text("cli_error", message=message) + "\n"
@@ -119,7 +123,7 @@ def test_check_reports_a_set_of_parameters_whose_run_stops(tmp_path: Path) -> No
     sources = load_sources(paths.SOURCES_FILE)
     parameter_set = load_parameter_set(paths.BASE_PARAMETERS_FILE, sources)
     tables = load_tables(parameter_set, sources, paths.REPO_ROOT)
-    path = scenario_file(tmp_path, {"immigration_after_2055": 0.0})
+    path = scenario_file(tmp_path, RUN_THAT_STOPS)
     scenario = load_scenario(path, parameter_set, sources)  # the schema accepts the file
     problems = _run_problems(parameter_set, tables, [("probe.yaml", scenario)])
     message = message_of_the_stop(path)
