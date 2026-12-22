@@ -54,14 +54,19 @@ oder die ein Gesetz oder ein Entscheid nennt:
 
 ## Seiten für Laien (Rechner, Blatt, Änderungen)
 
-- **Rechner** (`static/js/rechner.js`, `karten.js`): Grafik, drei Kennzahlen und «Ihre Einstellungen» (Kreuz je Wert,
-  «Alles zurücksetzen», «Link kopieren», Szenariodatei) stehen links fest, nur die Karten scrollen; auf dem
-  Handy stehen sie oben und scrollen mit. Ist ein Topf eingeschaltet (Kapital pro Geburt, Solidaritätsfonds), stehen unter
-  der Grafik des AHV-Fonds seine Grafik, seine Kennzahlen und «Wer zahlt was?» (`static/js/toepfe.js`, Zahlen aus
-  `src/ahv_model/web_pots.py`). Der Rechner lädt beim Öffnen im Hintergrund (Balken), Einstellungen davor bleiben erhalten. Bricht ein Lauf
-  ab, bleibt die letzte gültige Grafik stehen.
-- **Annahmen-Karten:** je Regler eine Karte; zugeklappt eine Zeile (Name, Wert, Tempo, Zeichen), aufgeklappt Diagramm,
-  Schnellwahl (tief, Referenz, hoch, Eigene Annahme), Stützpunkt, Tempo, Einordnung, «Herkunft und Methode». Drei Arten:
+- **Rechner** (`static/js/rechner.js`, `karten.js`): Links steht das Ergebnis fest, in dieser Reihenfolge: Einstellungen
+  (Schild mit Kreuz je Wert), drei Kennzahlen, Grafik, Knöpfe («Alles zurücksetzen», «Link kopieren», Datei), Wirkung je
+  Einstellung, Töpfe und «Wie viel fehlt?». Nur die Karten rechts scrollen mit der Seite. Auf dem Handy bleibt allein die
+  Grafik stehen, solange die Karten durchlaufen; was genauer erklärt, steht dort unter den Karten. Ist ein Topf eingeschaltet
+  (Kapital pro Geburt, Solidaritätsfonds), hat er eine eigene Grafik mit Kennzahlen und «Wer zahlt was?»
+  (`static/js/toepfe.js`, Zahlen aus `src/ahv_model/web_pots.py`). Bricht ein Lauf ab, bleibt die letzte gültige Grafik
+  stehen.
+- **Solange der Rechner lädt:** Werte lassen sich schon einstellen. Das Ergebnis eines fertigen Beispiels steht sofort da:
+  Der Bau hat es mit demselben Modell gerechnet (`daten/beispiel-<id>.json`, genau die Antwort des Modells im Browser). Für
+  jede andere Einstellung steht «…», nie die Zahl ohne Einstellung.
+- **Annahmen-Karten:** je Regler eine Karte; zugeklappt eine Zeile (Name, Wert, Tempo, Zeichen). Aufgeklappt steht zuerst,
+  womit man den Wert ändert (Schnellwahl tief, Referenz, hoch, Eigene Annahme; Regler und Feld), dann Einordnung und
+  Wirkung, dann das Diagramm. Beginn der Linie, Tempo, Zwischenwert und Langfrist stehen unter «Genauer einstellen». Drei Arten:
   Entwicklung (Diagramm mit gemessener Reihe, amtlicher Spanne, Fortsetzung, eigener Linie; Punkt ziehbar), Rate
   (Balken pro Jahr, Mittel), Gesetz (Treppenlinie, Startjahr, Übergang). Die Fortsetzung nach dem Horizont gehört zur
   Karte der amtlichen Reihe («Langfrist selbst einstellen»). Ein getipptes Tempo rechnet das Modell in den Stützpunkt
@@ -82,6 +87,7 @@ web/
 ├── serve.py            lokaler Server (nur 127.0.0.1), sendet dieselbe Sicherheitsregel wie die Seiten
 ├── fetch_pyodide.py    holt die gepinnte Python-Laufzeit, prüft jede Datei gegen ihre SHA-256
 ├── pyodide.json        Fassung, Bezugsadresse und Prüfsummen der Laufzeit
+├── translate_packages.py  übersetzt Pakete und Modell beim Bau, damit der Rechner schneller startet
 ├── site.yaml           Adressen (Repo, Kontakt) und Reihenfolge der Navigation
 ├── sliders.yaml        Auswahl der Regler der Hauptansicht (nur IDs; alles andere kommt aus base.yaml)
 ├── examples.yaml       fertige Beispiele für den Rechner (Ausgangsszenario und Reglerwerte)
@@ -120,12 +126,15 @@ web/
   amtlichen Ist-Werten bis zum letzten Modelljahr. Die Schnellwahl bietet feste Längen ab dem Basisjahr und Zeiträume,
   die der Export aus dem Lauf abliest (`periods()`: bis der Fonds unter null fällt, die Jahre der schnellsten Alterung),
   dazu den Rückblick und den Horizont der Finanzperspektiven des BSV.
+- **Aufbau einer Abbildung** (`static/js/grafik.js`): Sichtbar sind Titel, Zeitraum, Linien, Legende und ein Lesesatz.
+  Vergleichsreihen (BSV, Rückrechnung, Bandbreite, Fächer), Herkunft der Jahre, Werte und Hinweise stehen unter «Mehr zu
+  dieser Grafik».
 - **Herkunft der Jahre** (`static/js/herkunft.js`, Entscheide L-1.5 und Q-2.6): Jede Abbildung zeigt über der Fläche ein
   Band mit vier Herkünften: beobachtet (grau), Annahmen von BFS und BSV (blau, bis zum Horizont des BSV), Bevölkerung vom
   BFS und eigene Annahmen zur Wirtschaft (gestreift, bis zum Horizont des BFS), nur eigene Annahmen (orange). Die Jahre
-  kommen aus `model.horizons`; Legende, Zeiger, «Woher?» und der Lesesatz unter dem Titel nennen dieselben Herkünfte.
+  kommen aus `model.horizons`; Legende, Zeiger, «Woher?» und der Lesesatz unter der Grafik nennen dieselben Herkünfte.
   Die Linien des Modells heissen «Rechnung OpenAHV, Szenario «BFS …»», weil BFS und BSV nur Annahmen liefern. Endet der
-  Zeitraum nach dem ersten Horizont, steht unter der Abbildung die Infobox «Womit das Modell weiterrechnet»
+  Zeitraum nach dem ersten Horizont, steht unter «Mehr zu dieser Grafik» die Infobox «Womit das Modell weiterrechnet»
   (`weiterrechnen.yaml`, `model.continuation` im Export); ihr Link `rechner.html#regler=<id>` öffnet den Regler.
   `herkunft.js` hat keine Abhängigkeit; ein Test führt es in Node aus.
 - **Jahre vor dem Basisjahr:** Die Abbildungen zeigen dort die amtlichen Ist-Werte als eigene Linie mit einem Punkt je
@@ -155,6 +164,12 @@ in `pyodide.json` ändern, `uv run python web/fetch_pyodide.py --pin`, Rechner i
 Der Rechner prüft nach dem Start, dass der Basisfall im Browser die veröffentlichten Zahlen trifft (relative Abweichung
 unter 10⁻⁹). Bit für Bit gleich sind sie nicht immer, weil die Laufzeit andere Fassungen von numpy und pandas enthält
 als `uv.lock`; massgebend sind die Zahlen aus dem Repo.
+
+**Schneller Start:** Die Pakete kommen als Quelltext, und Python übersetzt ihn bei jedem Besuch neu. Darum übersetzt
+`translate_packages.py` Pakete und Modell einmal beim Bau, mit derselben Fassung von Python wie die Laufzeit; `uv` holt sie.
+Die Quelltexte bleiben unverändert und geprüft daneben liegen, das Übersetzte steht in `modell/uebersetzt.zip`. Fehlt `uv`
+oder diese Fassung, baut die Seite ohne diese Datei, der Rechner startet dann langsamer. Der Selbsttest prüft in beiden
+Fällen alle Zahlen. Laufzeit, Pakete und Modell lädt `rechen-worker.js` gleichzeitig.
 
 `static/js/rechenkern.js` ist die einzige Stelle, an der die Seite rechnen lässt. Eine Rechen-API liesse sich dort
 anschliessen, ohne die Seiten zu ändern.

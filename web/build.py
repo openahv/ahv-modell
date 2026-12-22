@@ -47,7 +47,7 @@ from typing import Any
 from latex2mathml.converter import convert as latex_to_mathml
 from markdown_it import MarkdownIt
 
-from ahv_model import paths, reference_age_effect, web_export, web_sheet
+from ahv_model import paths, reference_age_effect, web_export, web_sheet, web_start
 from ahv_model.decisions import PAGE_NAME, PARTS
 from ahv_model.yaml_io import read_yaml
 
@@ -2287,6 +2287,15 @@ def write_model_bundle(dist: Path) -> Path:
     return target
 
 
+def write_prepared(dist: Path) -> None:
+    """What the build has read and checked, so the browser need not do it again (``web_start``)."""
+    files = model_files()
+    yaml_files = [path for path in files if path.suffix == ".yaml"]
+    table_files = [path for path in files if path.suffix == ".csv"]
+    content = web_start.prepared(yaml_files, table_files, web_export.inputs().sources)
+    (dist / "modell" / web_start.FILE_NAME).write_bytes(content)
+
+
 def runtime_checksums() -> dict[str, str]:
     """File name -> SHA-256 of every pinned file of the Python runtime; empty if not fetched.
 
@@ -2584,6 +2593,7 @@ def build(
     site = Site(data=data, texts=texts, config=config, stand=stand, language=language)
     shutil.copytree(STATIC_DIR, dist, dirs_exist_ok=True)
     bundle = write_model_bundle(dist)
+    write_prepared(dist)
     runtime = copy_runtime(dist)
     stand["bytecode"] = runtime and translate_packages(dist)
     write_data(site, dist, runs)

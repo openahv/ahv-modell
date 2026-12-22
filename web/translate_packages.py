@@ -28,6 +28,7 @@ from pathlib import Path
 MODEL_ROOT = "repo"
 """Where the worker of the website unpacks the model (``rechen-worker.js``)."""
 MODEL_FILE = "ahv-modell.zip"
+LIBRARY_FILE = "python_stdlib.zip"
 TARGET_FILE = "uebersetzt.zip"
 UNUSED = (
     "numpy/f2py/",
@@ -39,6 +40,19 @@ UNUSED = (
 )
 """Large parts of the packages the model never loads; left out to keep the download small. If one is
 needed after all, Python translates it in the browser."""
+STANDARD = frozenset(
+    """_compat_pickle _strptime argparse ast bisect calendar concurrent/__init__
+    concurrent/futures/__init__ concurrent/futures/_base concurrent/futures/thread contextvars copy
+    csv ctypes/__init__ ctypes/_endian dataclasses datetime decimal difflib dis fnmatch fractions
+    gettext glob gzip hashlib hmac inspect ipaddress json/__init__ json/decoder json/encoder
+    json/scanner logging/__init__ numbers opcode pickle pkgutil platform pprint queue random secrets
+    shutil statistics string/__init__ struct sysconfig/__init__ tempfile textwrap threading tokenize
+    token traceback typing urllib/__init__ urllib/parse uuid weakref zoneinfo/__init__
+    zoneinfo/_common zoneinfo/_tzpath""".split()  # noqa: SIM905
+)
+"""Modules of the standard library the packages load. They lie in an archive Python cannot be given
+bytecode for, so theirs stands in a folder of its own that the worker puts first
+(``/repo/standard``)."""
 DATE = (2025, 1, 1, 0, 0, 0)
 """A fixed file date: the same content gives the same archive."""
 
@@ -71,10 +85,17 @@ def main(runtime: Path, model: Path) -> int:
         file for wheel in sorted(runtime.glob("*.whl")) for file in python_files(wheel, packages)
     ]
     files += python_files(model / MODEL_FILE, MODEL_ROOT)
+    library = python_files(runtime / LIBRARY_FILE, "") if (runtime / LIBRARY_FILE).is_file() else []
+    standard = [(name, source) for name, source in library if name[1:-3] in STANDARD]
     target = model / TARGET_FILE
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
-        for path, source in files:
-            name, content = translated(path, source)
+        found = [translated(path, source) for path, source in files]
+        # Without the source next to it, Python looks for the bytecode beside, not in __pycache__.
+        found += [
+            (f"{MODEL_ROOT}/standard{name}c", translated(f"lib/standard{name}", source)[1])
+            for name, source in standard
+        ]
+        for name, content in found:
             info = zipfile.ZipInfo(name, date_time=DATE)
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, content)

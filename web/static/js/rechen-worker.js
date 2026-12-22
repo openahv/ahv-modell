@@ -25,6 +25,7 @@ async function load(name) {
 async function start({ bytecode }) {
   step("laufzeit");
   const model = load("ahv-modell.zip");
+  const known = load("gelesen.pickle").catch(() => null); // was der Bau schon gelesen und geprüft hat (web_start.py)
   const compiled = bytecode ? load("uebersetzt.zip").catch(() => null) : null;
   const pyodide = await loadPyodide({ indexURL: new URL("../pyodide/", import.meta.url).href, packages: PACKAGES });
   step("pakete");
@@ -32,11 +33,17 @@ async function start({ bytecode }) {
   pyodide.unpackArchive(await model, "zip", { extractDir: "/repo" });
   const translated = await compiled;
   if (translated) pyodide.unpackArchive(translated, "zip", { extractDir: "/" });
-  await pyodide.runPythonAsync("import numpy, pandas, pydantic, ruamel.yaml\n");
+  await pyodide.runPythonAsync('import sys\nsys.path.insert(0, "/repo/standard")\nimport numpy, pandas, pydantic, ruamel.yaml\n');
   step("modell");
-  await pyodide.runPythonAsync('import sys\nsys.path.insert(0, "/repo/src")\nfrom ahv_model import web_export\n');
+  await pyodide.runPythonAsync('sys.path.insert(0, "/repo/src")\nfrom ahv_model import web_export, web_start\n');
   step("prueft");
-  // inputs() lädt und prüft Quellen, Parameter und Tabellen wie auf einem Rechner (Schema, Prüfsummen).
+  // inputs() lädt und prüft Quellen, Parameter und Tabellen wie auf einem Rechner. Was der Bau schon gelesen und geprüft hat,
+  // gilt nur für eine Datei mit derselben Prüfsumme; jede andere liest und prüft das Modell hier.
+  const read = await known;
+  if (read) {
+    pyodide.FS.writeFile("/repo/gelesen.pickle", new Uint8Array(read));
+    await pyodide.runPythonAsync('from pathlib import Path\nweb_start.use(Path("/repo/gelesen.pickle").read_bytes())\n');
+  }
   await pyodide.runPythonAsync("web_export.inputs()\n");
   calculateJson = pyodide.globals.get("web_export").calculate_json;
   scenarioFileJson = pyodide.globals.get("web_export").scenario_file_json;
