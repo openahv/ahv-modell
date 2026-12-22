@@ -616,10 +616,10 @@ async function calculate() {
   scheduleEffects();
 }
 
-// Die Einstellung hat sich geändert, ihr Ergebnis fehlt noch: Das letzte Ergebnis steht blass da, bis das Modell gerechnet hat.
-// Solange das Modell noch lädt, kann das dauern; dann steht statt einer alten Zahl «…».
+// Ein anderes Szenario oder ein anderer Link: Das alte Ergebnis passt nicht mehr dazu, darum steht «…», bis das neue da ist.
 function showOutdated() {
-  if (!state.ready) state.result = state.needResult = null;
+  state.result = null;
+  state.needResult = null;
   render();
   nodes.column.classList.add("rechnet");
 }
@@ -671,7 +671,7 @@ async function selfTest() {
 // Der Rechner lädt beim Öffnen der Seite im Hintergrund; ein Balken zeigt den Stand. Was bis dahin eingestellt ist,
 // steht in state.values und wird nach dem Start gerechnet. Die Zahl je Schritt ist der gemessene Anteil an der Ladezeit bis zu
 // seinem Beginn; dazwischen läuft der Balken langsam weiter, damit man sieht, dass etwas geschieht.
-const STEPS = { laufzeit: 0, pakete: 0.45, modell: 0.6, prueft: 0.7, selbsttest: 0.88 };
+const STEPS = { laufzeit: 0, pakete: 0.5, modell: 0.62, prueft: 0.69, selbsttest: 0.77 };
 
 function showStep(step) {
   const begin = STEPS[step];
