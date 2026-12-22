@@ -1,5 +1,5 @@
-// Finanzierungsbedarf: «Damit der Fonds Ende 2050 bei 100 % einer Jahresausgabe liegt, braucht es ab 2030 zusätzlich
-// +0,8 Mehrwertsteuer-Punkte (oder +0,6 Lohnprozente).» Die Zahlen rechnet das Modell (web_export.financing_need):
+// Finanzierungsbedarf: «Damit der Fonds Ende 2050 so viel enthält, wie die AHV in einem Jahr ausgibt, braucht es ab 2030 jedes
+// Jahr zusätzlich +0,8 Prozentpunkte Mehrwertsteuer oder +0,6 Prozentpunkte Lohnbeitrag.» Die Zahlen rechnet das Modell (web_export.financing_need):
 // ein Lauf mit einem Punkt mehr, linear hochgerechnet. Diese Datei zeigt sie nur.
 
 import { formatNumber } from "./format.js";
@@ -58,7 +58,7 @@ export function createNeedBox(onChange) {
     field("start", t("bedarf.start"), first, laeufe.model.last_year),
     field("year", t("bedarf.ziel"), first, laeufe.model.last_year),
   );
-  const node = el("div", { class: "bedarf", "aria-live": "polite" }, sentence, el("div", { class: "bedarf-zeile" }, woher), details);
+  const node = el("div", { class: "bedarf", "aria-live": "polite" }, el("h3", {}, t("bedarf.titel")), sentence, el("div", { class: "bedarf-zeile" }, woher), details);
   return {
     node,
     choice: () => ({ ...choice }),
@@ -75,7 +75,7 @@ export function createNeedBox(onChange) {
 export function createScenarioNeed() {
   const line = (need, label) =>
     need.gap
-      ? [`${label}: `, el("strong", {}, t("bedarf.mwst", { zahl: points(need.vat_points) })), ` ${t("bedarf.oder")} `, el("strong", {}, t("bedarf.lohn", { zahl: points(need.contribution_points) })), ")"]
+      ? [`${label}: `, el("strong", {}, t("bedarf.mwst", { zahl: points(need.vat_points) })), ` ${t("bedarf.oder")} `, el("strong", {}, t("bedarf.lohn", { zahl: points(need.contribution_points) }))]
       : [`${label}: `, t("bedarf.keine_luecke_kurz", { jahr: need.year })];
   const rows = laeufe.model.official.map((id) => el("li", {}, line(laeufe.runs[id].financing_need, t(`lauf.${id}`))));
   const first = laeufe.runs[laeufe.model.official[0]].financing_need;

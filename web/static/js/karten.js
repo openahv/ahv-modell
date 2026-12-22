@@ -634,7 +634,7 @@ export function createCards(ctx) {
       }
       const built = kind === "development" ? developmentChart(id, drag) : kind === "rate" ? rateChart(id, drag) : lawChart(id);
       fullRange = built.full ?? null;
-      chartBox.replaceChildren(fullRange ? zoomBar() : "", built.node, built.tip ?? "", built.caption, built.note ? el("p", { class: "klein" }, built.note) : "");
+      chartBox.replaceChildren(built.node, built.tip ?? "", built.caption, built.note ? el("p", { class: "klein" }, built.note) : "", fullRange && kind !== "law" ? zoomBar() : "");
     }
 
     // Zoom auf der Jahresachse: hinein, hinaus, verschieben. Die Daten bleiben der ganze Verlauf; der Ausschnitt ändert nur,
@@ -823,9 +823,22 @@ export function createCards(ctx) {
     );
     details.addEventListener("toggle", () => {
       const body = details.querySelector(".karte-herkunft-inhalt");
-      if (details.open && !body.firstChild) body.append(...parameterDetails(id, annahmen));
+      if (details.open && !body.firstChild) body.append(...parameterDetails(id, annahmen), el("p", { class: "klein karte-stand" }, t("karte.stand", { stand: stand.sources_until, version: stand.version })));
     });
 
+    // Was nur wenige brauchen (Beginn der Linie, Tempo, Zwischenwert, Langfrist), steht zugeklappt; offen, wo es gestellt ist.
+    const finerParts = [
+      kind === "development" ? startSwitch : null,
+      kind === "development" ? startNote : null,
+      tempo ? el("label", { class: "karte-tempo-feld" }, el("span", {}, t("karte.tempo")), tempo, el("span", { class: "klein" }, t(`karte.einheit.${cardOf(id).pace_display.unit}`))) : null,
+      nearControl?.node ?? null,
+      longTerm,
+      secondary?.node ?? null,
+    ].filter(Boolean);
+    const finer = finerParts.length ? el("details", { class: "karte-genauer" }, el("summary", {}, t("karte.genauer")), ...finerParts) : null;
+    const finerInUse = () => startFlag(raw(id)) !== undefined || Boolean(own(id)?.near) || Boolean(follow && own(follow) !== undefined);
+
+    // Wer eine Karte öffnet, will den Wert ändern: Er steht zuerst, darunter was er bewirkt, dann der Verlauf.
     const card = el(
       "details",
       { class: "karte", id: `r-${id}`, dataset: { art: kind } },
@@ -834,23 +847,19 @@ export function createCards(ctx) {
         "div",
         { class: "karte-inhalt" },
         pot?.intro ?? null,
-        chartBox,
-        kind === "development" ? startSwitch : null,
-        startNote,
         picks,
-        el("div", { class: "karte-steuerung" }, primary.node, settingsBox, tempo ? el("label", { class: "karte-tempo-feld" }, el("span", {}, t("karte.tempo")), tempo, el("span", { class: "klein" }, t(`karte.einheit.${cardOf(id).pace_display.unit}`))) : null),
-        nearControl?.node ?? null,
-        longTerm,
-        secondary?.node ?? null,
-        effectBox,
-        cardNote,
-        classification,
+        el("div", { class: "karte-steuerung" }, primary.node, settingsBox),
         noEffect,
+        classification,
+        cardNote,
+        effectBox,
+        chartBox,
+        finer,
         el("div", { class: "regler-werkzeuge" }, reset, " ", el("button", { type: "button", class: "link-knopf", onclick: () => openWoher(`p|${id}`) }, t("grafik.woher"))),
         details,
-        el("p", { class: "klein karte-stand" }, t("karte.stand", { stand: stand.sources_until, version: stand.version })),
       ),
     );
+    if (finer && finerInUse()) finer.open = true;
     if (secondary) secondary.node.hidden = true;
     card.addEventListener("toggle", () => card.open && drawChart());
     return { node: card, draw };

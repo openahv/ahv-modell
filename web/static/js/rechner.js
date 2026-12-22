@@ -45,6 +45,9 @@ const state = { scenario: "base", values: {}, column: "fund_ratio", result: null
 // Die letzte Einstellung, mit der das Modell rechnen konnte, und ihr Ergebnis. Bricht ein Lauf ab, bleiben
 // diese Grafik und diese Werte stehen (Entscheid Q-2.11).
 let lastValid = { scenario: "base", values: {}, result: null, need: null };
+// Fertige Beispiele: Einstellung -> Datei mit ihrem Ergebnis. Der Bau hat sie mit demselben Modell gerechnet; der Rechner zeigt
+// sie, bis das Modell geladen ist.
+const prepared = new Map();
 const cards = new Map(); // Parameter -> Karte { node, draw }
 let annahmen = null;
 let withoutEffect = new Set(); // Regler, die allein verstellt keine Zahl der Seite ändern
@@ -75,6 +78,8 @@ function readAddress() {
 
 // Die Einstellung, für die ein Fächer der Monte-Carlo-Simulation gilt (faecher.js): Ausgangsszenario und Reglerwerte.
 const currentSetting = () => ({ based_on: state.scenario, values: { ...state.values } });
+const settingId = (scenario, values) => JSON.stringify([scenario, Object.entries(values).sort(([a], [b]) => (a < b ? -1 : 1))]);
+const hasSettings = () => Object.keys(state.values).length > 0;
 
 function writeAddress() {
   const hash = writeSettings(state.scenario, state.values, stand.version, rangeQuery);
@@ -206,13 +211,17 @@ function allCardsGroup(featured) {
 
 // --- Kennzahlen -------------------------------------------------------------------------------------
 
-function tile(title, own, official) {
+// Eine Kennzahl: ohne Einstellung der Wert des Szenarios; mit Einstellung ihr Wert und darunter der ohne. Solange es das
+// Ergebnis einer Einstellung noch nicht gibt, steht «…» da und nie der Wert des Szenarios als wäre er das Ergebnis.
+function tile(title, own, official, note = null) {
+  const waiting = own === null && hasSettings();
   return el(
     "li",
     { class: "kachel gross" },
     el("p", { class: "kachel-titel" }, title),
-    el("p", { class: "kachel-wert" }, own ?? official),
-    own ? el("p", { class: "kachel-zusatz" }, `${t("rechner.ausgangslage")}: `, official) : null,
+    waiting ? el("p", { class: "kachel-wert wartet" }, el("span", { "aria-hidden": "true" }, "…"), el("span", { class: "nur-vorlesen" }, t("rechner.kachel_wartet"))) : el("p", { class: "kachel-wert" }, own ?? official),
+    note && !waiting ? el("p", { class: "kachel-zusatz" }, note) : null,
+    own || waiting ? el("p", { class: "kachel-zusatz" }, `${t("rechner.ausgangslage")}: `, official) : null,
   );
 }
 
@@ -236,7 +245,8 @@ function quantityTile(column, year) {
     return point.spec && point.value !== null ? numberButton(shown, point.spec, point.extra) : shown;
   };
   const { point, own } = quantityPoints(column, year);
-  return tile(t(`kachel.${column}`, { jahr: year }), own ? show(own) : null, show(point));
+  const note = t((own ?? point).value < 0 ? "rechner.kachel_unter_null" : "rechner.kachel_einheit");
+  return tile(t(`kachel.${column}`, { jahr: year }), own ? show(own) : null, show(point), note);
 }
 
 function renderTiles() {
@@ -293,6 +303,7 @@ function resetStart(id) {
 
 // Hebel, deren Wirkung auf die AHV erst nach 2070 beginnt (Auszahlung ab dem Referenzalter des ersten Jahrgangs, 2095).
 const LATE_LEVERS = ["birth_capital_amount", "solidarity_fund_amount"];
+const LATE_HINTS = { ahv: "rechner.spaet_hinweis_ahv", bund: "rechner.spaet_hinweis_bund", beide: "rechner.spaet_hinweis_beide" };
 
 // Hebel auf die Ausgaben der AHV: Der Bund zahlt einen festen Anteil der Ausgaben, spart oder zahlt also mit.
 const SPENDING_LEVERS = ["full_pension_contribution_years", "credit_effect_factor", "couple_pension_cap_factor", "pension_index_wage_weight", "thirteenth_pension_twelfths", "reference_age_men", "reference_age_women", "reference_age_pass_through", "early_withdrawal_minimum_age_shift"];
@@ -302,23 +313,34 @@ function federalHint() {
   return el("p", { class: "klein hinweis-bund" }, t("rechner.bund_hinweis", { anteil: share }));
 }
 
+// Wer die Einlagen in die eingeschalteten Töpfe zahlt, steht in der Einstellung selbst, auch bevor das Modell gerechnet hat.
 function lateHint() {
+  const levers = LATE_LEVERS.filter((id) => settingNumber(state.values[id] ?? 0) > 0);
+  if (!levers.length) return [];
+  const value = (id) => (id in state.values ? settingNumber(state.values[id]) : scenarioValue(id));
+  const paidByAhv = levers.filter((id) => value(id.replace(/_amount$/, "_financed_by_ahv")) === 1);
+  const payer = paidByAhv.length === levers.length ? "ahv" : paidByAhv.length ? "beide" : "bund";
   const show = el("button", { type: "button", class: "link-knopf", onclick: () => setRange(firstYear(), lastYear()) }, t("rechner.spaet_zeigen"));
-  return el("p", { class: "klein hinweis-spaet" }, t(state.result?.pots.ahv_payments ? "rechner.spaet_hinweis_ahv" : "rechner.spaet_hinweis"), " ", show);
+  return el("p", { class: "klein hinweis-spaet" }, t(LATE_HINTS[payer]), " ", currentRange().bis < lastYear() ? show : "");
 }
 
-function renderSettings() {
+// Über den Kennzahlen: was eingestellt ist, je Einstellung ein Schild mit Kreuz.
+function renderChips() {
   const ids = Object.keys(state.values);
-  clear(nodes.settings);
-  nodes.settings.classList.toggle("leer", !ids.length);
   const scenario = t(`lauf.${state.scenario}`);
-  nodes.settings.append(el("p", { class: "einstellungen-titel" }, ids.length ? t("rechner.deine_einstellungen") : t("rechner.keine_abweichung", { szenario: scenario })));
-  if (!ids.length) return;
-  const chips = ids.flatMap((id) => [
+  nodes.heading.textContent = t(ids.length ? "rechner.titel_mit" : "rechner.titel_ohne");
+  clear(nodes.chips);
+  if (!ids.length) {
+    nodes.chips.append(el("p", { class: "klein" }, t("rechner.keine_abweichung", { szenario: scenario })));
+    return;
+  }
+  // Eine Einstellung auf dem Wert des Szenarios (sie steht in manchen Links) ändert nichts und bekommt kein Schild.
+  const unchanged = (id) => typeof state.values[id] === "number" && state.values[id] === scenarioValue(id);
+  const chips = (ids.every(unchanged) ? ids : ids.filter((id) => !unchanged(id))).flatMap((id) => [
     hasValue(state.values[id]) ? { text: chipText(id), name: annahmen.parameters[id].label, reset: () => change(id, null, true) } : null,
     startChip(id) ? { text: startChip(id), name: t("rechner.chip_start_name", { name: annahmen.parameters[id].label }), reset: () => resetStart(id) } : null,
   ]).filter(Boolean);
-  nodes.settings.append(
+  nodes.chips.append(
     el(
       "ul",
       { class: "chips" },
@@ -331,6 +353,16 @@ function renderSettings() {
         ),
       ),
     ),
+  );
+}
+
+// Unter der Grafik: was man mit der Einstellung tun kann und was man zu ihr wissen muss.
+function renderSettings() {
+  renderChips();
+  markExample();
+  clear(nodes.settings);
+  if (!hasSettings()) return;
+  nodes.settings.append(
     el(
       "div",
       { class: "einstellungen-knoepfe" },
@@ -338,10 +370,19 @@ function renderSettings() {
       el("button", { type: "button", class: "knopf-leise", onclick: copyLink }, t("rechner.link_kopieren")),
       state.ready ? el("button", { type: "button", class: "knopf-leise", title: t("rechner.szenariodatei_text"), onclick: saveScenarioFile }, t("rechner.szenariodatei")) : null,
     ),
-    state.ready ? [] : el("p", { class: "klein" }, t("rechner.wartet")),
-    LATE_LEVERS.some((id) => id in state.values) ? lateHint() : [],
-    SPENDING_LEVERS.some((id) => id in state.values) && !("federal_contribution_rate" in state.values) ? federalHint() : [],
+    lateHint(),
+    ...(SPENDING_LEVERS.some((id) => id in state.values) && !("federal_contribution_rate" in state.values) ? [federalHint()] : []),
   );
+}
+
+// Der Knopf des Beispiels, dessen Werte gerade eingestellt sind, ist hervorgehoben.
+function markExample() {
+  const now = settingId(state.scenario, state.values);
+  for (const link of document.querySelectorAll(".fragen-knoepfe a")) {
+    const read = readSettings(annahmen, laeufe.model.official, link.hash);
+    if (settingId(read.scenario, read.values) === now) link.setAttribute("aria-current", "true");
+    else link.removeAttribute("aria-current");
+  }
 }
 
 async function copyLink() {
@@ -395,6 +436,7 @@ function renderNeed() {
 }
 
 function render() {
+  nodes.column.classList.remove("rechnet");
   nodes.refreshFigure();
   nodes.pots.update(state.result);
   clear(nodes.potPayments).append(paidByAhv(state.result, currentRange().bis) ?? "");
@@ -514,8 +556,19 @@ function setStatus(kind, text) {
   nodes.statusText.textContent = text;
 }
 
+// Bevor das Modell geladen ist: das Ergebnis eines fertigen Beispiels, sonst keines (die Kennzahlen zeigen «…»).
+async function showPrepared() {
+  const wanted = settingId(state.scenario, state.values);
+  const file = hasSettings() && nodes.need.isDefault() ? prepared.get(wanted) : null;
+  const result = file ? await loadJson(file).catch(() => null) : null;
+  if (state.ready || wanted !== settingId(state.scenario, state.values)) return;
+  state.result = result;
+  state.needResult = result?.financing_need ?? null;
+  render();
+}
+
 async function calculate() {
-  if (!state.ready) return;
+  if (!state.ready) return showPrepared();
   if (!Object.keys(state.values).length && nodes.need.isDefault()) {
     state.result = null;
     state.needResult = null;
@@ -543,9 +596,18 @@ async function calculate() {
     writeAddress();
     showProblem(answer);
   }
-  setStatus("bereit", t("rechner.status_bereit", { ms: formatNumber(answer.ms) }));
+  setStatus("bereit", t("rechner.status_bereit"));
+  nodes.duration.textContent = t("rechner.dauer", { ms: formatNumber(answer.ms) });
   render();
   scheduleEffects();
+}
+
+// Die Einstellung hat sich geändert, ihr Ergebnis fehlt noch: Das letzte Ergebnis steht blass da, bis das Modell gerechnet hat.
+// Solange das Modell noch lädt, kann das dauern; dann steht statt einer alten Zahl «…».
+function showOutdated() {
+  if (!state.ready) state.result = state.needResult = null;
+  render();
+  nodes.column.classList.add("rechnet");
 }
 
 // Setzt oder löscht die Einstellung eines Parameters: Anzeige sofort, Lauf des Modells kurz danach (unter 0,1 s).
@@ -554,6 +616,7 @@ function change(id, setting, redraw = false) {
   else state.values[id] = setting;
   writeAddress();
   invalidateEffects();
+  nodes.column.classList.add("rechnet");
   renderSettings();
   showVersionNote();
   for (const [key, card] of cards) if (redraw || key === id || key === mergedInto(id)) card.draw(redraw);
@@ -569,7 +632,6 @@ function resetAll() {
   for (const card of cards.values()) card.draw(true);
   clearTimeout(timer);
   timer = setTimeout(calculate, 0);
-  if (!state.ready) render();
 }
 
 async function selfTest() {
@@ -593,36 +655,44 @@ async function selfTest() {
 }
 
 // Der Rechner lädt beim Öffnen der Seite im Hintergrund; ein Balken zeigt den Stand. Was bis dahin eingestellt ist,
-// steht in state.values und wird nach dem Start gerechnet.
+// steht in state.values und wird nach dem Start gerechnet. Die Zahl je Schritt ist der gemessene Anteil an der Ladezeit bis zu
+// seinem Beginn; dazwischen läuft der Balken langsam weiter, damit man sieht, dass etwas geschieht.
+const STEPS = { laufzeit: 0, pakete: 0.45, modell: 0.6, prueft: 0.7, selbsttest: 0.88 };
+
+function showStep(step) {
+  const begin = STEPS[step];
+  const end = Math.min(...Object.values(STEPS).filter((value) => value > begin), 1);
+  clearInterval(nodes.progress.timer);
+  nodes.progress.value = begin;
+  nodes.progress.timer = setInterval(() => {
+    nodes.progress.value += (end - nodes.progress.value) * 0.04;
+  }, 200);
+  setStatus("laedt", t(`rechner.status_${step}`));
+}
+
 async function startCalculator() {
   if (starting || state.ready) return;
   starting = true;
   nodes.progress.hidden = false;
-  const steps = ["laufzeit", "pakete", "modell", "prueft", "selbsttest"];
-  const show = (step) => {
-    nodes.progress.value = steps.indexOf(step) + 1;
-    setStatus("laedt", t(`rechner.status_${step}`));
-  };
-  show("laufzeit");
-  kern = new Rechenkern(show);
+  showStep("laufzeit");
+  kern = new Rechenkern(showStep, stand.bytecode);
   try {
     await kern.start();
-    show("selbsttest");
+    showStep("selbsttest");
     const test = await selfTest();
     const digits = test.worst === 0 ? 15 : Math.min(15, Math.floor(-Math.log10(test.worst)));
     const passed = test.worst < SELF_TEST_LIMIT;
     nodes.selfTest.textContent = t(passed ? "rechner.selbsttest_gut" : "rechner.selbsttest_schlecht", { zahl: formatNumber(test.count), stellen: digits });
     if (!passed) throw new Error(nodes.selfTest.textContent);
-    const warm = await kern.rechnen("base", {});
     state.ready = true;
-    setStatus("bereit", t("rechner.status_bereit", { ms: formatNumber(warm.ms) }));
+    setStatus("bereit", t("rechner.status_bereit"));
     await calculate();
-    render();
   } catch (error) {
     console.error(error);
     setStatus("fehler", t("rechner.status_fehler", { grund: error.message }));
     starting = false;
   } finally {
+    clearInterval(nodes.progress.timer);
     nodes.progress.hidden = true;
   }
 }
@@ -633,7 +703,7 @@ function columnSelect(refresh) {
   const keys = Object.keys(laeufe.quantities);
   const gaps = keys.filter(isGap);
   const ordered = [...keys.filter((column) => !isGap(column)).flatMap((column) => (column === "pay_as_you_go_share" ? [column, ...gaps] : [column])), ...(keys.includes("pay_as_you_go_share") ? [] : gaps)];
-  const select = el("select", { "aria-label": t("rechner.grafik") }, ordered.map((column) => el("option", { value: column, selected: column === state.column }, t(`groesse.${column}`))));
+  const select = el("select", { "aria-label": t("rechner.grafik") }, ordered.map((column) => el("option", { value: column, selected: column === state.column }, t(`groesse.${column}`).replace(/ \(.*\)$/, ""))));
   select.addEventListener("change", () => {
     state.column = select.value;
     refresh();
@@ -642,7 +712,7 @@ function columnSelect(refresh) {
 }
 
 const narrow = matchMedia("(max-width: 63.99rem)");
-const COMPACT_HEIGHT = { narrow: 170, wide: 250 };
+const HEIGHT = { narrow: 170, wide: 240 };
 
 function buildFigure(host) {
   const first = laeufe.model.base_year;
@@ -682,23 +752,23 @@ function buildFigure(host) {
   sync();
   frame = figure(host, {
     id: "eigen",
+    compact: true,
     title: () => t(`groesse.${state.column}`),
     subtitle: () => t(state.result ? "abb.eigen.untertitel" : "abb.eigen.untertitel_ohne", words()),
     controls: [columnSelect(refresh), bsv.node, back.node, band.node, fan.node, ownFan.node],
     range: range.node,
     build: () => {
       const { von, bis } = currentRange();
-      const compact = nodes.column.classList.contains("kompakt");
       return {
         from: von,
         to: bis,
-        height: compact ? (narrow.matches ? COMPACT_HEIGHT.narrow : COMPACT_HEIGHT.wide) : undefined,
+        height: narrow.matches ? HEIGHT.narrow : HEIGHT.wide,
         unit: laeufe.quantities[state.column].unit,
         yTitle: axisTitle(state.column),
         series: [
           past() ? observedSeries(state.column) : null,
-          withFan(withBand(modelLine(state.scenario, { id: state.scenario, values: laeufe.runs[state.scenario].yearly[state.column], first, cls: state.result ? "referenz blass" : "referenz", bars: isGap(state.column) }), state.column, laeufe.runs[state.scenario].yearly), state.column, ownFan.own() ? null : state.scenario),
-          state.result ? withOwnFan(withBand({ id: "eigen", label: t("linie.eigen"), short: t("lauf.eigen"), tip: t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen", diffTo: state.scenario }, state.column, state.result.yearly, "eigen"), state.column, settingKey()) : null,
+          withFan(withBand(modelLine(state.scenario, { id: state.scenario, values: laeufe.runs[state.scenario].yearly[state.column], first, legend: state.result ? t("rechner.linie_ohne", { szenario: t(`lauf.${state.scenario}`) }) : undefined, cls: state.result ? "referenz blass" : "referenz", bars: isGap(state.column) }), state.column, laeufe.runs[state.scenario].yearly), state.column, ownFan.own() ? null : state.scenario),
+          state.result ? withOwnFan(withBand({ id: "eigen", label: t("linie.eigen"), legend: t("rechner.linie_mit"), short: t("lauf.eigen"), tip: t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen", diffTo: state.scenario }, state.column, state.result.yearly, "eigen"), state.column, settingKey()) : null,
           ...bsvLines(state.column),
           showsBack() ? backSeries(state.column) : null,
         ].filter(Boolean),
@@ -739,6 +809,10 @@ async function build() {
   annahmen = loaded;
   withoutEffect = new Set(regler.without_effect);
   leverParent = Object.fromEntries(Object.entries(regler.settings ?? {}).flatMap(([lever, definition]) => definition.parameters.map((key) => [key, lever])));
+  for (const example of regler.examples ?? []) {
+    const read = readSettings(annahmen, laeufe.model.official, example.address);
+    prepared.set(settingId(read.scenario, read.values), `beispiel-${example.id}`);
+  }
   initRange();
   readAddress();
 
@@ -765,15 +839,18 @@ async function build() {
   nodes.status = el("div", { class: "rechner-status status-aus" }, el("span", { class: "status-punkt", "aria-hidden": "true" }));
   nodes.statusText = el("span", { role: "status" }, stand.runtime_available ? t("rechner.status_laufzeit") : t("rechner.fehlt"));
   nodes.status.append(nodes.statusText);
-  nodes.progress = el("progress", { class: "fortschritt", max: 5, value: 0, "aria-label": t("seite.laedt") });
+  nodes.progress = el("progress", { class: "fortschritt", max: 1, value: 0, "aria-label": t("seite.laedt") });
   nodes.selfTest = el("p", { class: "klein" });
+  nodes.duration = el("p", { class: "klein" });
+  nodes.heading = el("h2", { class: "ergebnis-titel" });
+  nodes.chips = el("div", { class: "einstellungen", "aria-live": "polite" });
   nodes.tiles = el("ul", { class: "kacheln gross" });
   nodes.need = createNeedBox(() => {
     nodes.need.update(null);
     clearTimeout(timer);
     timer = setTimeout(calculate, 0);
   });
-  nodes.settings = el("div", { class: "einstellungen", "aria-live": "polite" });
+  nodes.settings = el("div", { class: "einstellungen-unten" });
   nodes.effects = el("div", { class: "wirkung-feld", hidden: true });
   nodes.linkNote = el("p", { class: "klein", role: "status" });
   nodes.versionNote = el("p", { class: "klein hinweis-version", hidden: true });
@@ -791,54 +868,48 @@ async function build() {
       state.scenario = value;
       writeAddress();
       invalidateEffects();
-      render();
+      showOutdated();
       clearTimeout(timer);
       timer = setTimeout(calculate, 120);
     },
   );
-  const more = el("button", { type: "button", class: "link-knopf mehr-grafik", "aria-expanded": "false" }, t("rechner.mehr_grafik"));
-  more.addEventListener("click", () => {
-    const open = nodes.column.classList.toggle("kompakt");
-    more.setAttribute("aria-expanded", String(!open));
-    more.textContent = t(open ? "rechner.mehr_grafik" : "rechner.weniger_grafik");
-    frame.refresh();
-  });
-
+  // Links das Ergebnis: Titel mit dem Stand des Modells, Einstellungen, Kennzahlen, Grafik. Was darunter genauer erklärt
+  // (Lücke, Wirkung je Einstellung, Töpfe), steht am Laptop in derselben Spalte, auf dem Handy unter den Karten.
   nodes.column = el(
     "div",
-    { class: "rechner-ergebnis kompakt" },
-    el("h2", { class: "nur-vorlesen" }, t("rechner.titel_ergebnis")),
-    nodes.tiles,
-    nodes.need.node,
-    nodes.settings,
-    nodes.effects,
-    nodes.linkNote,
-    nodes.versionNote,
+    { class: "rechner-ergebnis" },
+    el("div", { class: "rechner-leiste" }, nodes.heading, nodes.status, nodes.progress),
+    nodes.chips,
     nodes.problem,
+    nodes.versionNote,
+    nodes.tiles,
     figureHost,
     nodes.potPayments,
-    more,
-    nodes.pots.node,
+    nodes.settings,
+    nodes.linkNote,
   );
+  const deeper = el("div", { class: "rechner-genauer" }, nodes.effects, nodes.pots.node, nodes.need.node);
   const sliders = el(
     "details",
-    { class: "regler-spalte alle-annahmen", open: matchMedia("(min-width: 64rem)").matches },
+    { class: "regler-spalte alle-annahmen", open: true },
     el("summary", {}, el("h2", {}, t("rechner.alle_annahmen"))),
-    el("div", { class: "filter" }, scenario),
+    el("div", { class: "filter" }, scenario, el("p", { class: "klein" }, t("rechner.ausgang_text"))),
     ...regler.groups.map((group) => cardGroup(group.id, group.parameters, group.id === "wichtig")),
     allCardsGroup(featured),
-    el("details", { class: "fachleute" }, el("summary", {}, t("rechner.fuer_fachleute")), nodes.selfTest, el("p", { class: "klein" }, t("rechner.technik"))),
+    el("details", { class: "fachleute" }, el("summary", {}, t("rechner.fuer_fachleute")), nodes.selfTest, nodes.duration, el("p", { class: "klein" }, t("rechner.technik"))),
   );
-  clear(document.getElementById("rechner")).append(
-    el("div", { class: "rechner-leiste" }, nodes.status, nodes.progress),
-    el("div", { class: "rechner-raster" }, nodes.column, sliders),
-  );
+  const grid = el("div", { class: "rechner-raster" }, nodes.column, sliders);
+  const place = () => (narrow.matches ? grid.after(deeper) : nodes.column.append(deeper));
+  clear(document.getElementById("rechner")).append(grid);
+  place();
+  narrow.addEventListener("change", place);
   buildFigure(figureHost);
   nodes.showChangedSliders();
   renderTiles();
   renderNeed();
   renderSettings();
   showVersionNote();
+  if (hasSettings()) calculate();
   if (wanted) showCard(wanted);
   addEventListener("hashchange", () => {
     readAddress();
@@ -847,9 +918,9 @@ async function build() {
     for (const card of cards.values()) card.draw(true);
     writeAddress();
     invalidateEffects();
+    showOutdated();
     clearTimeout(timer);
     timer = setTimeout(calculate, 0);
-    render();
   });
   if (stand.runtime_available) startCalculator();
 }
