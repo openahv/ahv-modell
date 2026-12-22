@@ -86,7 +86,19 @@ dem erreichten Stand nach. Die Verordnung 2027 schätzt den Lohnindex 2026 auf 2
 Modell rechnet nach den Annahmen des BSV mit 1,0 Prozent. Die Anpassung 2029 holt den Unterschied nach
 ([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](../entscheidungen/C-4-rentenanpassung.md#c-4-3)). Dieselbe
 Regel gilt, wenn die letzte Verordnung vor dem Basisjahr liegt, etwa in der Prüfung an der Vergangenheit (Kapitel
-[Validierung](validierung.qmd#sec-validierung)). Angepasst wird auf den 1. Januar des Jahres $t$, wenn die letzte
+[Validierung](validierung.qmd#sec-validierung)).
+
+**Wechselt das Gewicht** (Reform, frühestens ab $t^{*} + 1$), fährt der Index vom Stand des Vorjahres mit dem Wachstum
+des neuen Gewichts fort, damit er im Jahr des Wechsels nicht springt
+([Entscheid C-4.2 (Rentenindex)](../entscheidungen/C-4-rentenanpassung.md#c-4-2)):
+
+$$
+M(t) = M(t-1)\, \frac{w(t)\, T_L(t) + \bigl(1 - w(t)\bigr)\, T_p(t)}{w(t)\, T_L(t-1) + \bigl(1 - w(t)\bigr)\, T_p(t-1)},
+\qquad T_L(t) = C_L\, \frac{I_L(t - \ell)}{\tilde I_L}, \quad T_p(t) = C_p\, \frac{I_p(t - \ell)}{\tilde I_p}
+$$ {#eq-mischindex-wechsel}
+
+mit $T_L(t^{*}) = C_L$ und $T_p(t^{*}) = C_p$, den Teilständen der Verordnung. Bei festem Gewicht ist das dieselbe Zahl
+wie @eq-mischindex. Angepasst wird auf den 1. Januar des Jahres $t$, wenn die letzte
 Erhöhung mindestens $n = 2$ Jahre zurückliegt oder die Teuerung des Vorjahres über 4 Prozent lag
 ([Entscheid C-4.1 (Zeitpunkt und Auslöser der Anpassung)](../entscheidungen/C-4-rentenanpassung.md#c-4-1)):
 

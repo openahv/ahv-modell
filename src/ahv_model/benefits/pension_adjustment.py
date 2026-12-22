@@ -135,9 +135,11 @@ def pension_index(
 
     The weight :math:`w` is the one of the law up to :math:`t^{*}`; a change (reform of the
     website) acts from the year after :math:`t^{*}` at the earliest. In a year in which :math:`w`
-    changes, the index continues from the level of the year before with the new weight (a factor
-    that scales the formula from then on), so that it does not jump. With a constant weight the
-    factor is 1 and the formula holds as written.
+    changes, the index continues from the level of the year before with the new weight
+    (@eq-mischindex-wechsel: a factor that scales the formula from then on), so that it does not
+    jump. The level of year :math:`t^{*}` rests on the components of the ordinance, so a change in
+    the year after keeps what the index makes up for the estimate of the ordinance (decision
+    C-4.3). With a constant weight the factor is 1 and the formula holds as written.
 
     Parameters
     ----------
@@ -178,10 +180,14 @@ def pension_index(
     # A change of the weight must not make the level jump: from the year of the change the index
     # grows with the new weight from the level of the year before. A constant weight (the law)
     # leaves the scale at 1, so the base case is the formula above, bit for bit.
+    # In year t* the level is that of the components of the ordinance, not of the indices reached:
+    # the index makes up the difference in the year after, whatever the weight (decision C-4.3).
+    wage_level = np.where(np.arange(len(wages)) == last_legal, wage_component, wages)
+    price_level = np.where(np.arange(len(prices)) == last_legal, price_component, prices)
     scale = 1.0
     for year in range(last_legal + 1, len(index)):
         if weight[year] != weight[year - 1]:
-            before = weight[year] * wages[year - 1] + (1 - weight[year]) * prices[year - 1]
+            before = weight[year] * wage_level[year - 1] + (1 - weight[year]) * price_level[year - 1]
             scale = index[year - 1] / before
         index[year] = scale * mixed[year]
     return index

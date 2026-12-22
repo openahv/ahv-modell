@@ -307,10 +307,15 @@ def run_solidarity_fund(
 def mean_old_age_pension(parameters: ResolvedParameters, yearly: pd.DataFrame) -> np.ndarray:
     """Mean old-age pension in Switzerland in francs per year including the 13th pension.
 
+    What the accounts of the AHV hold: twelve months of the December stock times the calibration
+    factor (Entscheid C-5.2). Without the factor the relief at the ceiling would be 0.5 percent
+    larger than the pension the AHV pays (Entscheid D-5.4).
+
     Parameters
     ----------
     parameters : ResolvedParameters
-        Resolved parameters (the 13th pension in twelfths of the yearly pension).
+        Resolved parameters (the 13th pension in twelfths of the yearly pension, the calibration
+        factor of the pensions).
     yearly : pandas.DataFrame
         Yearly table with the mean pension in minimum pensions and the minimum pension per month.
 
@@ -319,7 +324,8 @@ def mean_old_age_pension(parameters: ResolvedParameters, yearly: pd.DataFrame) -
     numpy.ndarray
         Francs per year, ``[year, sex]`` (men, women).
     """
-    months = 12.0 + parameters["thirteenth_pension_twelfths"]
+    calibration = parameters.at_start("pension_calibration")
+    months = calibration * (12.0 + parameters["thirteenth_pension_twelfths"])
     minimum = yearly["minimum_pension"].to_numpy()
     men = yearly["mean_pension_switzerland_men"].to_numpy()
     women = yearly["mean_pension_switzerland_women"].to_numpy()

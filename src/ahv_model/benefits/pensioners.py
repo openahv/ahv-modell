@@ -361,6 +361,42 @@ def early_share(profile: np.ndarray, first_offset: int) -> np.ndarray:
     return profile[:, 1] / profile[:, 1 - first_offset]
 
 
+def share_at_reference_age(
+    profile: np.ndarray, first_offset: int, offset: np.ndarray
+) -> np.ndarray:
+    r"""Share of the pensions of a cell that is drawn at the reference age, not before.
+
+    The rate at :math:`d \le 0` is :math:`u^{\beta}(d)\,\beta_s(0) + u^{v}(d)\,v_s`
+    (:func:`take_up_rate`); its first part draws at the reference age, without a cut (decision
+    C-1.5):
+
+    .. math::
+
+        \phi_s(d) = \frac{u^{\beta}(d)\,\beta_s(0)}
+            {u^{\beta}(d)\,\beta_s(0) + \bigl(1 - u^{\beta}(d)\bigr)\,v_s}
+
+    with :math:`u^{\beta}(d)` between 0 (one year before the reference age and earlier) and 1 (from
+    the reference age on).
+
+    Parameters
+    ----------
+    profile : numpy.ndarray
+        Rates at the points :math:`d = d_0, d_0 + 1, \dots`, share, ``[sex, point]``.
+    first_offset : int
+        :math:`d_0`, the years past the reference age of the first point.
+    offset : numpy.ndarray
+        :math:`d`, years past the reference age, ``[year, sex, age]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`\phi_s`, share, ``[year, sex, age]``.
+    """
+    weight, _ = interpolation_weights(offset, 0.0)
+    at_reference_age = weight * profile[:, -first_offset][None, :, None]
+    return at_reference_age / (at_reference_age + (1 - weight) * profile[:, 1][None, :, None])
+
+
 def pensioners(population: np.ndarray, rate: np.ndarray) -> np.ndarray:
     r"""Old-age pensioners :math:`R_s(a, t) = P_s(a, t)\, \beta_s(a, t)`.
 

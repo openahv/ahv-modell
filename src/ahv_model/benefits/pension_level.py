@@ -96,6 +96,7 @@ def pension_levels(
     reference_age: np.ndarray | None = None,
     credit_shift: np.ndarray | None = None,
     early_reduction: np.ndarray | None = None,
+    uncut_share: np.ndarray | None = None,
 ) -> PensionLevels:
     """Pension by cohort from the statistics: start level, ageing factors, trend of new pensions.
 
@@ -125,6 +126,11 @@ def pension_levels(
         because the cohort draws them before the reference age, ``[year, sex]``
         (:func:`early_drawing_reduction`, decision C-1.4). 0 leaves the new pension as it is, to
         the last bit; ``None`` is the same.
+    uncut_share : numpy.ndarray or None
+        Share of the pensions below the entry age that is drawn at a reference age below that of
+        current law, ``[year, sex, age]``
+        (:func:`ahv_model.benefits.pensioners.share_at_reference_age`, decision C-1.5): these
+        pensions are new pensions without the cut of early drawing. ``None``: there are none.
 
     Returns
     -------
@@ -188,6 +194,12 @@ def pension_levels(
         n_ages,
         parameters["maximum_pension_factor"],
     )
+    if uncut_share is not None:
+        below = slice(None, counts.first_age)
+        mixed = uncut_share[:, :, below] + (1 - uncut_share[:, :, below]) * early_level[:, None]
+        by_cohort[:, :, below] = np.where(
+            uncut_share[:, :, below] > 0, new[:, :, None] * mixed, by_cohort[:, :, below]
+        )
     return PensionLevels(by_cohort, new, ageing, credits)
 
 

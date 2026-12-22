@@ -40,6 +40,7 @@ from ahv_model.parameters import (
 )
 from ahv_model.reference_age import (
     behavioural_reference_ages,
+    claiming_reference_ages,
     current_law_reference_ages,
     early_drawing_extension,
     reference_age_of_the_year,
@@ -125,8 +126,13 @@ def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> 
     behaviour = behavioural_reference_ages(
         reference_age, current_law, parameters["reference_age_pass_through"]
     )
+    earliest_age_shift = parameters["early_withdrawal_minimum_age_shift"]
+    early_years = parameters.at_start("early_withdrawal_years")
+    claiming = claiming_reference_ages(
+        behaviour, reference_age, current_law, earliest_age_shift, early_years
+    )
     window_extension = early_drawing_extension(
-        behaviour, reference_age, current_law, parameters["early_withdrawal_minimum_age_shift"]
+        claiming, reference_age, current_law, earliest_age_shift, early_years
     )
     demography = run_demography(
         parameters,
@@ -137,7 +143,7 @@ def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> 
     age_groups = population_by_age_group(parameters.years, population)
     labour = run_labour(parameters, population, reference_age, current_law, behaviour)
     benefits = run_benefits(
-        parameters, demography, labour, reference_age, behaviour, window_extension
+        parameters, demography, labour, reference_age, claiming, window_extension
     )
     yearly = pd.concat([demography.yearly, age_groups, labour.yearly, benefits.yearly], axis=1)
     supplementary = run_supplementary_benefits(parameters, yearly)
