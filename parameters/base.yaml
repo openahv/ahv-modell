@@ -830,7 +830,8 @@ parameters:
     rationale: >-
       Der Wert stammt aus der Quelle, nicht aus einer Anpassung: Ecoplan rechnet für das BSV im Szenario «Zentral» mit
       einem Anstieg des Erwerbsaustrittsalters um 0,66 Jahre je Jahr Rentenalter (Botschaft zur Renteninitiative,
-      Ziff. 4.2.4). Mit diesem Wert, dem Vorbezug ab 63 Jahren (Art. 40 AHVG) und der Kürzung des Vorbezugs (Art. 56bis
+      Ziff. 4.2.4). Die Quelle misst den Austritt aus dem Erwerb; dass der Bezug der Rente im selben Mass folgt, ist eine
+      Annahme des Modells. Mit diesem Wert, dem Vorbezug ab 63 Jahren (Art. 40 AHVG) und der Kürzung des Vorbezugs (Art. 56bis
       AHVV) liegt das Modell bei den Ausgaben der Tabelle 5 der Botschaft ohne die 13. Altersrente um 4 und 6 Prozent
       über dem Bund (Entscheid C-1.4). Der Wert 1 ist die obere Grenze: Für die Frauen von AHV 21 rechnete das BSV 2019
       mit allen, die später gehen, und das Modell trifft diese Zahl dann auf 2 Prozent. Die Voreinstellung 0,66 gilt
@@ -1162,13 +1163,24 @@ parameters:
     scenarios: {}
     sources:
       - {id: ahvv_2026, at: "Art. 56bis Abs. 1, S. 46 (Kürzungssätze: 6,8 Prozent bei einem Jahr, 13,6 Prozent bei zwei Jahren)"}
-      - {id: ahvg_2026, at: "Art. 40a Abs. 1 und 2, S. 32 (Kürzung um den versicherungsmathematischen Gegenwert; Sätze des Bundesrates)"}
+      - {id: ahvv_2027, at: "Art. 56bis Abs. 1, S. 46 (Fassung ab 1.1.2027: dieselben Sätze)"}
+      - {id: ahvg_2026, at: "Art. 40a Abs. 1 bis 3, S. 32 (Kürzung um den versicherungsmathematischen Gegenwert; Sätze des Bundesrates); Übergangsbestimmung e zur Änderung vom 17.12.2021, S. 84 (Neufestsetzung der Sätze frühestens auf den 1.1.2027)"}
+      - {id: bbl_2019_6305, at: "Tabelle 4-7, S. 6366 (versicherungstechnisch neutrale Sätze: 4,0 Prozent bei einem Jahr, 7,7 bei zwei, 11,1 bei drei)"}
+      - {id: bsv_ahv2030_erlaeuternder_bericht_2026, at: "S. 45 f. (der Bundesrat passt die Sätze nicht vor der Reform AHV 2030 an) und Tabelle 2"}
     rationale: >-
       Gesetzlicher Wert (Verordnung). Das Gesetz lässt die Sätze den Bundesrat nach versicherungsmathematischen
-      Grundsätzen festlegen; die Verordnung nennt sie bis zu zwei Jahren und steigt linear um 0,57 Prozent je Monat.
-      Das Modell setzt die Gerade für Vorbezüge über zwei Jahre fort. Die um 40 Prozent tieferen Sätze bei kleinen
-      Einkommen (Art. 40a Abs. 3 AHVG) und bei Frauen der Übergangsgeneration (Art. 40c AHVG) hat das Modell nicht:
-      Die Kürzung ist dadurch leicht zu hoch gerechnet (Entscheid C-1.4).
+      Grundsätzen festlegen (Art. 40a Abs. 2 AHVG); die Verordnung nennt sie bis zu zwei Jahren und steigt linear um
+      0,57 Prozent je Monat. Das Modell setzt die Gerade für Vorbezüge über zwei Jahre fort. Die Sätze gelten seit der
+      10. AHV-Revision (1997) und sind in der Fassung vom 1.1.2027 dieselben: Das Parlament lässt eine Neufestsetzung
+      frühestens auf den 1.1.2027 zu, und der Bundesrat verzichtet darauf, sie vor der Reform AHV 2030 anzupassen.
+      Die versicherungstechnisch neutralen Sätze der Botschaft zu AHV 21 sind tiefer (4,0 Prozent bei einem Jahr); mit
+      angepassten Sätzen rechnete auch der Bund in Tabelle 5 der Botschaft zur Renteninitiative (Anmerkung 3). Auf lange
+      Sicht rechnet die Voreinstellung darum eher zu günstig für die AHV. Die Rechnung mit 4,0 Prozent, mit 2,4 Prozent
+      und ohne Kürzung steht in der Zahlenseite zum Referenzalter 66 (Entscheid C-1.4). Tiefere Sätze bei kleinen Einkommen gelten heute nur für Frauen der Übergangsgeneration (Art. 40c AHVG,
+      Art. 56quater AHVV, befristet bis 2033). Der allgemeine Abschlag von 40 Prozent bei Einkommen bis zur vierfachen
+      Mindestrente (Art. 40a Abs. 3 AHVG) hängt an der Neufestsetzung der Sätze und ist in der Verordnung nicht
+      umgesetzt; das Modell hat ihn nicht und zählt ihn zu den möglichen Begleitmassnahmen einer Erhöhung des
+      Referenzalters.
 
   early_withdrawals_cohort_men:
     label: Männer eines Jahrgangs mit Vorbezug
@@ -2434,8 +2446,8 @@ parameters:
   fund_real_return:
     label: Reale Rendite des AHV-Fonds
     description: >-
-      Erwartete jährliche Rendite des angelegten Vermögens der AHV nach Abzug der Teuerung. Eine höhere
-      Rendite lässt den Fonds langsamer sinken.
+      Erwartete jährliche Rendite des angelegten Vermögens der AHV nach Abzug der Teuerung. Sie gilt nur, solange
+      der Fonds Vermögen hat. Ist er leer, fällt auf der Schuld ein eigener Zins an (`fund_debt_real_interest`).
     unit: Anteil pro Jahr (0,02 = 2 %)
     kind: official
     horizon: 2040
@@ -2453,32 +2465,28 @@ parameters:
       halben Umlageergebnis, ohne eigenen Zins auf der IV-Schuld; so trifft die Formel seine Tabellen in allen
       drei Szenarien (Entscheid D-2.3). Der amtliche Pfad endet 2040.
 
-  fund_real_return_spread_when_negative:
-    label: Zuschlag auf die reale Rendite bei negativem Fonds
+  fund_debt_real_interest:
+    label: Realer Schuldzins, wenn der AHV-Fonds leer ist
     description: >-
-      Ist das Kapital, das Ertrag bringt (Fonds ohne IV-Schuld plus halbes Umlageergebnis), negativ, ist der Fonds
-      verschuldet und zahlt Zins. Der reale Zins auf dieser Schuld ist die reale Rendite plus dieser Zuschlag. Mit
-      0 kostet die Schuld so viel, wie das Vermögen bringt; mit −0,006 ist der reale Schuldzins 1,4 statt
-      2 Prozent, wie der Realzins der EFV.
-    unit: Anteil pro Jahr (−0,006 = −0,6 Prozentpunkte)
+      Ist das Kapital, das Ertrag bringt (Fonds ohne IV-Schuld plus halbes Umlageergebnis), unter null, ist der Fonds
+      leer und die Lücke läuft als Schuld auf. Auf dieser Schuld fällt jedes Jahr dieser Zins an, nach Abzug der
+      Teuerung. Er ist eine eigene Annahme: Die Rendite des Vermögens ändert ihn nicht.
+    unit: Anteil pro Jahr (0,02 = 2 %)
     kind: assumption
     set_by: KI (Claude)
-    no_alternative: >-
-      Alternativen mit Wirkung (Zuschlag −0,006: Realzins der EFV; −0,02: ohne Realzins) im Kapitel «Unklarheiten
-      und Streitpunkte», Abschnitt zur realen Rendite nach 2040. Die Sensitivität «Rendite ±1 Prozentpunkt»
-      ändert Ertrag und Schuldzins zugleich.
-    value: 0
+    value: 0.02
     scenarios: {}
-    slider: {min: -0.03, max: 0.03, step: 0.001}
+    slider: {min: -0.01, max: 0.05, step: 0.001}
     sources:
       - {id: entscheid_d_2_5, at: "Entscheid D-2.5"}
-      - {id: efv_langfristperspektiven_2024, at: "S. 21, Tabelle 2 (Realzins langfristig 1,4 Prozent)"}
+      - {id: bsv_fp_2026_geltende_ordnung_nominal, at: "Blatt «Szenario tief», Zellen O24 bis O27 (Anlageergebnis 2037 bis 2040 negativ: rund 3 Prozent nominal auf dem negativen Kapital ohne IV-Schuld, also real rund 2 Prozent)"}
       - {id: ec_ageing_report_2024_assumptions, at: "S. 73, Abschnitt 4.1.1 und Tabelle I.4.1 (Realzins 2 Prozent ab 2052)"}
+      - {id: efv_langfristperspektiven_2024, at: "S. 21, Tabelle 2 (Realzins langfristig 1,4 Prozent, als Alternative)"}
     rationale: >-
-      Entscheid D-2.5: Der Fonds ist im Basisfall über Jahrzehnte negativ, der Zins auf der
-      Schuld kostet dann Jahr für Jahr mehrere Prozent einer Jahresausgabe. Die Quellen im Repo nennen
-      verschiedene Realzinsen (EFV 1,4 Prozent, EU und BSV 2 Prozent). Der Basisfall rechnet auch den
-      Schuldzins mit 2 Prozent; der Zuschlag macht die Wirkung des Schuldzinses allein sichtbar.
+      Entscheid D-2.5: Das Gesetz sieht keinen negativen Fonds vor, und das BSV nennt keinen Schuldzins. In seinem
+      Szenario tief wird das Kapital ohne IV-Schuld aber negativ, und seine Tabelle belastet es dort mit real rund 2
+      Prozent. Der Basisfall nimmt denselben Satz, wie die EU ab 2052. Die EFV nimmt für die öffentlichen Haushalte
+      langfristig 1,4 Prozent an.
 
   fund_real_return_after_2040:
     label: Reale Rendite des AHV-Fonds nach 2040
@@ -3692,12 +3700,16 @@ parameters:
     slider: {min: 40.0, max: 65.0, step: 1.0}
     sources:
       - {id: entscheid_b_2_2, at: "Entscheid B-2.2"}
+      - {id: entscheid_c_1_4, at: "Entscheid C-1.4 (Empfindlichkeit der Beiträge gegenüber dem ersten Alter)"}
     rationale: >-
       Beim Übergang der Frauen auf das Referenzalter 65 (2025 bis 2028) stiegen im Würfel des BFS die
       Erwerbsquoten vor allem ab 60 Jahren. Zwischen 30 und 58 Jahren ändert sich die Quote in Köpfen von Alter zu
       Alter um weniger als 1,5 Prozentpunkte (Tabelle 2025–2055, alle Szenarien; Test in
       tests/test_labour_model.py), eine Verschiebung wirkt dort wenig; 55 lässt Spielraum. Im geltenden Recht
-      wirkt der Wert nicht.
+      wirkt der Wert nicht. Bei der Renteninitiative liegen die Beiträge mit 55 im Jahr 2030 beim 1,53fachen und
+      2032 beim 1,18fachen der Tabelle 5 des Bundes, die der Frauen von AHV 21 beim 0,99fachen; ein höheres erstes
+      Alter senkt beide (62: 1,19, 1,00 und 0,84). Keine Zahl trifft beide Zahlen des Bundes, und Ecoplan nennt die
+      über 58-Jährigen; darum bleibt 55 (Entscheid C-1.4, bekannte Grenze).
 
   contribution_calibration:
     label: Kalibrierungsfaktor der Beiträge
@@ -3920,41 +3932,101 @@ parameters:
       den Gegenfall (Entscheid D-5.1).
 
   birth_capital_financed_by_ahv:
-    label: Kapital pro Geburt, Finanzierung durch den AHV-Fonds
+    label: Kapital pro Geburt, wer die Einlagen zahlt
     description: >-
-      0: Der Bund zahlt das Kapital aus dem Bundeshaushalt, ausserhalb der AHV. 1: Der AHV-Fonds zahlt es; die
-      Einlagen sind dann eine Ausgabe der AHV.
-    unit: 0 = Bund, 1 = AHV-Fonds
+      1: Die AHV zahlt die Einlagen; sie sind eine Ausgabe der AHV und belasten den AHV-Fonds. 0: Der Bund zahlt sie aus
+      dem Bundeshaushalt, ausserhalb der AHV.
+    unit: 1 = AHV, 0 = Bund
     kind: assumption
     set_by: KI (Claude)
     no_alternative: Einstellung des Hebels; beide Wege zeigt die Webseite (Entscheid D-5.2).
-    value: 0
+    value: 1
     scenarios: {}
     slider: {min: 0.0, max: 1.0, step: 1.0}
     sources:
       - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
     rationale: >-
-      Vorgabe Bund: Der Hebel soll die AHV entlasten; zahlt sie das Kapital selbst, verschiebt er Lasten nur in der
-      Zeit (Entscheid D-5.2).
+      Vorgabe AHV: So sind die Einlagen dort sichtbar, wo man die Kosten sucht, in den Ausgaben und im Fonds der AHV. Wer
+      sie wirklich zahlt, müsste ein Gesetz sagen (Entscheid D-5.2).
 
-  birth_capital_return_difference:
-    label: Kapital pro Geburt, Rendite gegenüber dem AHV-Fonds
+  birth_capital_in_federal_base:
+    label: Kapital pro Geburt, Bundesbeitrag auf die Einlagen der AHV
     description: >-
-      Unterschied der realen Rendite des Fonds zur realen Rendite des AHV-Fonds. 0: gleiche Rendite wie der
-      AHV-Fonds (2 Prozent real). +0,01: 3 Prozent real.
-    unit: Anteil pro Jahr (0,01 = 1 Prozentpunkt)
+      Gilt nur, wenn die AHV die Einlagen zahlt. 1: Sie zählen zu den jährlichen Ausgaben der Versicherung, der Bund trägt
+      davon 20,2 Prozent. 0: Sie zählen nicht dazu, die AHV trägt sie ganz.
+    unit: 1 = Bund zahlt seinen Anteil, 0 = AHV trägt alles
     kind: assumption
     set_by: KI (Claude)
-    no_alternative: Einstellung des Hebels; die Rendite des AHV-Fonds hat die Regler `fund_real_return` (Entscheid D-5.2).
-    value: 0
+    no_alternative: Einstellung des Hebels; ein Gesetz müsste die Frage regeln (Entscheid D-5.4).
+    value: 1
     scenarios: {}
-    slider: {min: -0.03, max: 0.03, step: 0.001}
+    slider: {min: 0.0, max: 1.0, step: 1.0}
+    sources:
+      - {id: entscheid_d_5_4, at: "Entscheid D-5.4"}
+      - {id: ahvg_2026, at: "Art. 103, S. 69 (20,2 Prozent der jährlichen Ausgaben der Versicherung)"}
+    rationale: >-
+      Art. 103 AHVG nennt die jährlichen Ausgaben der Versicherung ohne Ausnahme. Sind die Einlagen eine Ausgabe der AHV,
+      gilt der Anteil nach dem Wortlaut auch für sie (Entscheid D-5.4).
+
+  birth_capital_nominal_return:
+    label: Kapital pro Geburt, nominale Rendite pro Jahr
+    description: >-
+      Erwartete Rendite des Topfs in laufenden Franken, vor Teuerung und Kosten. Aus ihr, der Teuerung und den Kosten
+      entsteht die reale Rendite: (1 + Rendite) / (1 + Teuerung) minus 1 minus Kosten. Der Topf hat mit der Rendite des
+      AHV-Fonds nichts zu tun.
+    unit: Anteil pro Jahr (0,05 = 5 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Einstellung des Hebels; 5 Prozent ist die Annahme einer Rückmeldung aus der Fachdiskussion. Die Webseite zeigt andere
+      Werte über den Regler, die Empfindlichkeit steht im Entscheid D-5.2.
+    value: 0.05
+    scenarios: {}
+    slider: {min: 0.0, max: 0.08, step: 0.001}
     sources:
       - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
-      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (erwartete reale Rendite von 2 % pro Jahr)"}
+      - {id: pictet_2026_langfristige_performance, at: "S. 3, Tabelle 1 (Schweizer Aktien 1900 bis 2025: nominal 6,8 %, real 4,6 % pro Jahr; Obligationen 3,9 % und 1,8 %, geometrisches Mittel)"}
     rationale: >-
-      Die Rendite ist die des AHV-Fonds im Modell, mit derselben Quelle, und folgt ihr, wenn jemand sie verändert
-      (Entscheid D-5.2).
+      Annahme, kein amtlicher Wert: ein breit angelegter Topf mit 80 bis 90 Prozent Aktien und einem Horizont von 65 Jahren.
+      Schweizer Aktien brachten von 1900 bis 2025 nominal 6,8 Prozent pro Jahr, Obligationen 3,9 Prozent, bei höherer
+      Teuerung als heute. Die Vergangenheit ist keine Garantie (Entscheid D-5.2).
+
+  birth_capital_inflation:
+    label: Kapital pro Geburt, Teuerung in der Rendite
+    description: >-
+      Teuerung, die zur nominalen Rendite gehört. Sie dient nur dazu, aus der nominalen die reale Rendite zu rechnen; die Preise
+      des Modells stellt der Regler «Jahresteuerung» ein.
+    unit: Anteil pro Jahr (0,01 = 1 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; der Wert ist der des BSV für die Zeit ab 2030 (Entscheid D-5.2).
+    value: 0.01
+    scenarios: {}
+    slider: {min: 0.0, max: 0.04, step: 0.001}
+    sources:
+      - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Alle Szenarien», Zeile «Jahresteuerung (Veränderung LIK)», Spalte «2040»"}
+    rationale: >-
+      1 Prozent, wie das BSV ab 2030 und wie das Modell in allen Jahren mit Einlagen. Massgebend ist die reale Rendite: Ändert
+      jemand die Teuerung des Modells, bleibt sie gleich (Entscheid D-5.2).
+
+  birth_capital_cost_rate:
+    label: Kapital pro Geburt, Kosten für Verwaltung und Anlage pro Jahr
+    description: >-
+      Kosten für Verwaltung und Anlage in Prozent des Vermögens, jedes Jahr. Sie gehen von der realen Rendite ab.
+    unit: Anteil pro Jahr (0,003 = 0,3 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; 0,3 Prozent ist die Annahme einer Rückmeldung aus der Fachdiskussion (Entscheid D-5.2).
+    value: 0.003
+    scenarios: {}
+    slider: {min: 0.0, max: 0.02, step: 0.001}
+    sources:
+      - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: oak_bv_2019_vermoegensverwaltungskosten, at: "S. 26, Darstellung 12 (Pensionskassen 2014 bis 2017: rund 0,5 % im kapitalgewichteten Mittel, ein Viertel unter 0,33 bis 0,34 %)"}
+    rationale: >-
+      Annahme: günstiger als die Pensionskassen im Durchschnitt, weil der Topf gross ist und einfach anlegen kann (Entscheid
+      D-5.2).
 
   # ============================================================================================
   # Ergänzungsleistungen (EL) zur AHV: eigene Linie, nicht Teil des AHV-Fonds
@@ -4069,8 +4141,8 @@ parameters:
     label: Solidaritätsfonds für EL, Betrag pro Geburt
     description: >-
       Betrag, der für jedes Kind, das ab dem Startjahr in der Schweiz geboren wird, in einen gemeinsamen, angelegten
-      Fonds fliesst. Der Fonds zahlt ab dem Auszahlungsjahr Ergänzungsleistungen zur AHV, bis er leer ist. 0 heisst:
-      der Hebel ist aus.
+      Fonds fliesst. Der Fonds zahlt ab dem Auszahlungsjahr einen Teil der Ergänzungsleistungen zur AHV. Er gehört keinem
+      Jahrgang. 0 heisst: der Hebel ist aus.
     unit: Franken pro Geburt (Preise des Startjahres)
     kind: assumption
     set_by: KI (Claude)
@@ -4114,10 +4186,28 @@ parameters:
       2095 ist das Jahr, in dem der erste Jahrgang mit Kapital sein Referenzalter erreicht (Jahrgang 2030, Referenzalter
       65). Der Fonds zahlt also von dem Zeitpunkt an, ab dem seine Begünstigten die EL beziehen könnten (Entscheid D-6.4).
 
-  solidarity_fund_payout_share:
-    label: Solidaritätsfonds für EL, Anteil der EL, den der Fonds höchstens zahlt
+  solidarity_fund_lasting_payout:
+    label: Solidaritätsfonds für EL, Art der Auszahlung
     description: >-
-      Anteil der Ergänzungsleistungen zur AHV, den der Fonds in einem Jahr höchstens trägt. 1: alle, bis der Fonds leer ist.
+      1: Dauerhaft. Der Topf zahlt ab dem Auszahlungsjahr so viel, dass sein Vermögen zu festen Preisen gleich bleibt (die reale
+      Rendite und die neuen Einlagen). 0: Der Topf zahlt alle EL zur AHV, bis er leer ist.
+    unit: 1 = dauerhaft, 0 = bis der Topf leer ist
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; beide Wege zeigt die Webseite (Entscheid D-6.4).
+    value: 1
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 1.0}
+    sources:
+      - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
+    rationale: >-
+      Vorgabe dauerhaft: Ein gemeinsamer Topf, der keinem Jahrgang gehört, soll auch spätere Jahrgänge entlasten (Entscheid
+      D-6.4).
+
+  solidarity_fund_payout_share:
+    label: Solidaritätsfonds für EL, Anteil der EL, den der Topf höchstens zahlt
+    description: >-
+      Anteil der Ergänzungsleistungen zur AHV, den der Topf in einem Jahr höchstens trägt. 1: keine Grenze ausser den ganzen EL.
     unit: Anteil (1 = 100 %)
     kind: assumption
     set_by: KI (Claude)
@@ -4127,7 +4217,7 @@ parameters:
     slider: {min: 0.0, max: 1.0, step: 0.05}
     sources:
       - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
-    rationale: Vorgabe «bis er leer ist» (Entscheid D-6.4).
+    rationale: Der Topf kann nie mehr zahlen, als die EL kosten (Entscheid D-6.4).
 
   solidarity_fund_price_indexed:
     label: Solidaritätsfonds für EL, Betrag mit den Preisen fortgeschrieben
@@ -4145,36 +4235,101 @@ parameters:
     rationale: Wie beim Kapital pro Geburt (Entscheid D-5.1).
 
   solidarity_fund_financed_by_ahv:
-    label: Solidaritätsfonds für EL, Finanzierung durch den AHV-Fonds
+    label: Solidaritätsfonds für EL, wer die Einlagen zahlt
     description: >-
-      0: Der Bund zahlt die Einlagen aus dem Bundeshaushalt, ausserhalb der AHV. 1: Der AHV-Fonds zahlt sie; die
-      Einlagen sind dann eine Ausgabe der AHV.
-    unit: 0 = Bund, 1 = AHV-Fonds
+      1: Die AHV zahlt die Einlagen; sie sind eine Ausgabe der AHV und belasten den AHV-Fonds. 0: Der Bund zahlt sie aus
+      dem Bundeshaushalt, ausserhalb der AHV.
+    unit: 1 = AHV, 0 = Bund
     kind: assumption
     set_by: KI (Claude)
-    no_alternative: Einstellung des Hebels; beide Wege zeigt die Webseite (Entscheid D-6.4).
-    value: 0
+    no_alternative: Einstellung des Hebels; beide Wege zeigt die Webseite (Entscheid D-5.2).
+    value: 1
     scenarios: {}
     slider: {min: 0.0, max: 1.0, step: 1.0}
     sources:
-      - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
-    rationale: Wie beim Kapital pro Geburt (Entscheid D-5.2).
+      - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+    rationale: >-
+      Vorgabe AHV: So sind die Einlagen dort sichtbar, wo man die Kosten sucht, in den Ausgaben und im Fonds der AHV. Wer
+      sie wirklich zahlt, müsste ein Gesetz sagen (Entscheid D-5.2).
 
-  solidarity_fund_return_difference:
-    label: Solidaritätsfonds für EL, Rendite gegenüber dem AHV-Fonds
+  solidarity_fund_in_federal_base:
+    label: Solidaritätsfonds für EL, Bundesbeitrag auf die Einlagen der AHV
     description: >-
-      Unterschied der realen Rendite des Fonds zur realen Rendite des AHV-Fonds. 0: gleiche Rendite (2 Prozent real).
-    unit: Anteil pro Jahr (0,01 = 1 Prozentpunkt)
+      Gilt nur, wenn die AHV die Einlagen zahlt. 1: Sie zählen zu den jährlichen Ausgaben der Versicherung, der Bund trägt
+      davon 20,2 Prozent. 0: Sie zählen nicht dazu, die AHV trägt sie ganz.
+    unit: 1 = Bund zahlt seinen Anteil, 0 = AHV trägt alles
     kind: assumption
     set_by: KI (Claude)
-    no_alternative: Einstellung des Hebels; die Rendite des AHV-Fonds hat die Regler `fund_real_return` (Entscheid D-6.4).
-    value: 0
+    no_alternative: Einstellung des Hebels; ein Gesetz müsste die Frage regeln (Entscheid D-5.4).
+    value: 1
     scenarios: {}
-    slider: {min: -0.03, max: 0.03, step: 0.001}
+    slider: {min: 0.0, max: 1.0, step: 1.0}
     sources:
-      - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
-      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (erwartete reale Rendite von 2 % pro Jahr)"}
-    rationale: Wie beim Kapital pro Geburt (Entscheid D-5.2).
+      - {id: entscheid_d_5_4, at: "Entscheid D-5.4"}
+      - {id: ahvg_2026, at: "Art. 103, S. 69 (20,2 Prozent der jährlichen Ausgaben der Versicherung)"}
+    rationale: >-
+      Art. 103 AHVG nennt die jährlichen Ausgaben der Versicherung ohne Ausnahme. Sind die Einlagen eine Ausgabe der AHV,
+      gilt der Anteil nach dem Wortlaut auch für sie (Entscheid D-5.4).
+
+  solidarity_fund_nominal_return:
+    label: Solidaritätsfonds für EL, nominale Rendite pro Jahr
+    description: >-
+      Erwartete Rendite des Topfs in laufenden Franken, vor Teuerung und Kosten. Aus ihr, der Teuerung und den Kosten
+      entsteht die reale Rendite: (1 + Rendite) / (1 + Teuerung) minus 1 minus Kosten. Der Topf hat mit der Rendite des
+      AHV-Fonds nichts zu tun.
+    unit: Anteil pro Jahr (0,05 = 5 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Einstellung des Hebels; 5 Prozent ist die Annahme einer Rückmeldung aus der Fachdiskussion. Die Webseite zeigt andere
+      Werte über den Regler, die Empfindlichkeit steht im Entscheid D-5.2.
+    value: 0.05
+    scenarios: {}
+    slider: {min: 0.0, max: 0.08, step: 0.001}
+    sources:
+      - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: pictet_2026_langfristige_performance, at: "S. 3, Tabelle 1 (Schweizer Aktien 1900 bis 2025: nominal 6,8 %, real 4,6 % pro Jahr; Obligationen 3,9 % und 1,8 %, geometrisches Mittel)"}
+    rationale: >-
+      Annahme, kein amtlicher Wert: ein breit angelegter Topf mit 80 bis 90 Prozent Aktien und einem Horizont von 65 Jahren.
+      Schweizer Aktien brachten von 1900 bis 2025 nominal 6,8 Prozent pro Jahr, Obligationen 3,9 Prozent, bei höherer
+      Teuerung als heute. Die Vergangenheit ist keine Garantie (Entscheid D-5.2).
+
+  solidarity_fund_inflation:
+    label: Solidaritätsfonds für EL, Teuerung in der Rendite
+    description: >-
+      Teuerung, die zur nominalen Rendite gehört. Sie dient nur dazu, aus der nominalen die reale Rendite zu rechnen; die Preise
+      des Modells stellt der Regler «Jahresteuerung» ein.
+    unit: Anteil pro Jahr (0,01 = 1 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; der Wert ist der des BSV für die Zeit ab 2030 (Entscheid D-5.2).
+    value: 0.01
+    scenarios: {}
+    slider: {min: 0.0, max: 0.04, step: 0.001}
+    sources:
+      - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Alle Szenarien», Zeile «Jahresteuerung (Veränderung LIK)», Spalte «2040»"}
+    rationale: >-
+      1 Prozent, wie das BSV ab 2030 und wie das Modell in allen Jahren mit Einlagen. Massgebend ist die reale Rendite: Ändert
+      jemand die Teuerung des Modells, bleibt sie gleich (Entscheid D-5.2).
+
+  solidarity_fund_cost_rate:
+    label: Solidaritätsfonds für EL, Kosten für Verwaltung und Anlage pro Jahr
+    description: >-
+      Kosten für Verwaltung und Anlage in Prozent des Vermögens, jedes Jahr. Sie gehen von der realen Rendite ab.
+    unit: Anteil pro Jahr (0,003 = 0,3 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; 0,3 Prozent ist die Annahme einer Rückmeldung aus der Fachdiskussion (Entscheid D-5.2).
+    value: 0.003
+    scenarios: {}
+    slider: {min: 0.0, max: 0.02, step: 0.001}
+    sources:
+      - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: oak_bv_2019_vermoegensverwaltungskosten, at: "S. 26, Darstellung 12 (Pensionskassen 2014 bis 2017: rund 0,5 % im kapitalgewichteten Mittel, ein Viertel unter 0,33 bis 0,34 %)"}
+    rationale: >-
+      Annahme: günstiger als die Pensionskassen im Durchschnitt, weil der Topf gross ist und einfach anlegen kann (Entscheid
+      D-5.2).
 
 # ==============================================================================================
 # Tabellen nach Alter und Geschlecht (Entscheid Q-2.8)

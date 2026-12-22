@@ -19,7 +19,7 @@ from urllib.parse import parse_qsl
 
 import pytest
 
-from ahv_model import paths, web_export
+from ahv_model import paths, reference_age_effect, web_export
 from ahv_model.decisions import PAGE_NAME, PARTS, Decision
 from ahv_model.decisions import anchor as fixed_anchor
 from ahv_model.yaml_io import read_yaml
@@ -693,6 +693,15 @@ def test_the_card_of_the_reference_age_shows_the_upper_limit_and_what_the_saving
         assert "gegen ein Defizit des Basisfalls von" in text, text
         assert "Der Bundesbeitrag sinkt um" in text, text
         assert ".." not in text, text  # no unit ends a sentence twice («Fr..»)
+        assert "Reicht das?" in text and "Art. 107 Abs. 3 AHVG" in text, text
+        for rate in (None, float(example["enough"]["neutral_rate"]), 0.0):
+            run = reference_age_effect.run_settings(settings, example["based_on"], rate)
+            value = build.format_quantity(
+                float(run.yearly["fund_ratio"][example["enough"]["year"]]),
+                "percent_of_expenditure",
+                texts,
+            )
+            assert value.replace(" ", build.NARROW_SPACE) in text, (name, rate, value)
     assert settings["reference_age_men"] == example["values"]["reference_age_men"]
 
 
@@ -892,15 +901,21 @@ def test_the_texts_of_the_settings_the_link_and_the_order_exist() -> None:
     assert not problems, "\n".join(problems)
 
 
-def test_the_chart_stays_in_view_on_the_computer_and_on_the_phone_and_print_does_not_stick() -> (
-    None
-):
+def test_the_chart_stays_in_view_on_the_computer_and_scrolls_on_the_phone_and_in_print() -> None:
     script = (SCRIPT_DIR / "rechner.js").read_text(encoding="utf-8")
     css = CSS_FILE.read_text(encoding="utf-8")
     # The result column (chart, key figures, settings) is fixed; only the cards scroll (Auftrag 98, Punkt 1).
     assert re.search(r"\.rechner-ergebnis \{ position: sticky; top: [\d.]+rem;", css)
     assert re.search(
         r"@media \(min-width: 64rem\) \{[^@]*\.rechner-ergebnis \{[^}]*max-height: calc\(100vh", css
+    )
+    # On the phone the column is higher than the screen (945 of 812 pixels with one setting); if it stuck to
+    # the top, it would lie over the cards and hide them (Auftrag 112). So the column dissolves there and
+    # only the chart sticks (Auftrag 113).
+    phone = r"@media \(max-width: 63\.99rem\)"
+    assert re.search(phone + r" \{[^@]*\.rechner-ergebnis \{ display: contents; \}", css)
+    assert re.search(
+        phone + r"[^{]*\{\s*\.rechner-ergebnis > \.rechner-grafik \{ position: sticky;", css
     )
     assert re.search(r"@media print \{[^}]*\.rechner-ergebnis \{ position: static;", css)
     assert "rechner-streifen" not in script + css  # the strip is gone: the chart is always in view

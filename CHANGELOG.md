@@ -35,6 +35,42 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   - *Band früherer Prognosen (V-5.1).* Die Webseite sagt jetzt, dass der Fonds ab dem vierten Jahr in 28 von 28 Vergleichen
     höher lag als die Prognose; das Band selbst bleibt gleich.
 
+- **Alle Rückmeldungen der Fachleute auf der Seite nachgespielt (Auftrag 118).** Neu im Rechner: der Satz «Reicht das?» zur
+  eigenen Einstellung, gemessen am Richtwert im Gesetz (Art. 107 Abs. 3 AHVG); eine kurze Erklärung zuoberst auf den Karten
+  zu Beitragsjahren, Gutschriften und zum Höchstbetrag für Ehepaare; im Infofeld des Fonds in Prozent steht der Zuwachs der
+  Ausgaben in Franken und woher er kommt. Neu auf der Seite «Fragen»: wer was zahlt (AHV, Ergänzungsleistungen, zwei Töpfe)
+  und warum die AHV nicht spart, wenn die Ergänzungsleistungen sinken. Keine Zahl des Modells ändert sich.
+- **Rendite und Schuldzins getrennt, Wirkungstabelle neu, Finanzierungsbedarf amtlich geprüft (Auftrag 113, Entscheide
+  D-2.4, D-2.5, D-3.2 und L-3.5).** (1) Der Zins auf einem leeren Fonds ist eine eigene Annahme (`fund_debt_real_interest`,
+  real 2 Prozent, eigene Karte); er ersetzt den Zuschlag `fund_real_return_spread_when_negative`. Vorher verstellte der Regler
+  der Rendite auch den Schuldzins, und eine bessere Rendite senkte den Fonds, sobald er leer war (2,2 statt 2 Prozent: 2100
+  −10,6 Punkte, jetzt +2,3). Eine höhere Rendite senkt den Fonds jetzt in keinem Jahr. (2) Die Karte trennt «pro Jahr»,
+  «zusammengezählt seit …» und den Stand ohne und mit der Einstellung, in der Grösse und für die Jahre der Grafik; die Zinsen
+  des Fonds haben eine eigene Zeile, und die Zeilen gehen auf. Differenzen in Prozentpunkten gibt es nicht mehr. (3) Knöpfe
+  «tief» und «hoch» nur, wo sie sich von der Referenz unterscheiden, und kein Hinweis auf eine Spanne, wo es keine gibt.
+  (4) Ein Mehrwertsteuer-Punkt und ein Lohnprozent bringen 2040 so viel wie im Bericht des Bundesrates zu AHV 2030
+  (Abweichung 0,6 und 0,8 bis 1,1 Prozent), und der Finanzierungsbedarf trifft dessen Variante 3b (Fonds 2040: 97 gegen 96
+  Prozent). (5) Neu erklärt: warum die Linie in Stufen fällt, was ein Fonds unter null heisst, was ein Mehrwertsteuer-Punkt
+  ist. (6) Auf dem Handy bleibt im Rechner nur noch die Grafik stehen; der ganze Ergebnisblock verdeckte die Karten, sobald
+  etwas eingestellt war. Neue Szenariodateien `alternative_schuldzins_minus_1.yaml` und `alternative_schuldzins_plus_1.yaml`.
+  **Basis, Tief, Hoch und alle bisherigen Szenariodateien rechnen bitgleich, ausser `alternative_rendite_minus_1` und
+  `alternative_rendite_plus_1`** (Fonds 2130: 25,2 statt 109,8 und 29,3 statt −158,1 Prozent), die jetzt nur noch die Rendite
+  ändern.
+
+- **Zwei eigene Töpfe: Kapital pro Geburt und Solidaritätsfonds (Auftrag 112, Entscheide D-5.1 bis D-5.4, D-6.1, D-6.2, D-6.4).**
+  Beide Töpfe sind jetzt vom AHV-Fonds getrennt und haben eine eigene Rendite aus drei einzeln einstellbaren Teilen: 5 % nominal,
+  1 % Teuerung, 0,3 % Kosten, real 3,66 % (Parameter `*_nominal_return`, `*_inflation`, `*_cost_rate`; `*_return_difference`
+  entfällt). Der Solidaritätsfonds zahlt in der Vorgabe dauerhaft so viel, dass sein Wert zu festen Preisen gleich bleibt
+  (`solidarity_fund_lasting_payout`); der Weg «alle EL, bis er leer ist» bleibt als Einstellung. Die Einlagen zahlt in der
+  Vorgabe die AHV; sie stehen in ihren Ausgaben, und der Bund trägt davon 20,2 % (Art. 103 AHVG, umschaltbar mit
+  `*_in_federal_base`). Webseite: unter dem AHV-Fonds je eine Grafik für jeden eingeschalteten Topf (Kapital pro Geburt
+  geschichtet nach Geburtsjahren) mit Kennzahlen, die Tabelle «Wer zahlt was?» und Karten, die sagen, dass Bund und Kantone
+  die Ergänzungsleistungen zahlen. Neu: `ahv_model.web_pots`, Spalten `solidarity_fund_relief_federal`,
+  `solidarity_fund_relief_cantons` und `*_payments_outside_federal_base`. Gegenproben: die Rechnung aus der Fachdiskussion
+  (99,6 Mrd. Fr. im Jahr 2095, 3,6 Mrd. pro Jahr), die Rente des Jahrgangs 2030 mit der Lehrbuchformel, die EL gegen die
+  Finanzperspektiven des BSV bis 2030. **Der Basisfall, Tief, Hoch und alle Szenariodateien rechnen bitgleich**; es ändern
+  sich nur Läufe mit einem der beiden Hebel (Verschiebung im Entscheid D-5.2 und in `docs/hebel-empfindlichkeit.md`).
+
 - **Wirkung eines höheren Referenzalters geprüft, mit dem Bundesrat abgeglichen und geeicht (Auftrag 111, Entscheid C-1.4).**
   Die Wirkung von Referenzalter 66 auf die AHV ist nachgerechnet: ein Jahrgang weniger im Rentenbestand, jedes Jahr, 2030
   3,47 Mrd. Franken (5,3 % der Ausgaben), danach 4,0 bis 4,6 %; das Defizit des Basisfalls ist 2 bis 6 % der Ausgaben, darum
@@ -53,6 +89,25 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   Szenariodateien rechnen bitgleich** (geprüft gegen `main`); es ändern sich nur Läufe mit einem höheren Referenzalter, die
   Verschiebung steht im Entscheid (Knopf Fonds 2040 und 2070: 72,3 und 116,7 %; 66 sofort: 111,9 und 178,4 % mit der oberen
   Grenze, 92,2 und 147,8 % mit den Voreinstellungen).
+
+- **Kürzung beim Vorbezug: Rechtsstand 2027 geprüft, Empfindlichkeit ausgewiesen (Auftrag 111, Entscheid C-1.4).** Die Sätze der
+  Verordnung (6,8 % je Jahr, Art. 56bis AHVV) sind in der Fassung von Fedlex vom 1. Januar 2027 unverändert (neue Quelle
+  `ahvv_2027`); das Parlament lässt eine Neufestsetzung frühestens auf diesen Tag zu, der Bundesrat verzichtet darauf, sie vor der
+  Reform AHV 2030 anzupassen (Erläuternder Bericht, S. 45). Die Voreinstellung bleibt 6,8 %, ohne Zeitpfad. Tiefere Sätze bei kleinen
+  Einkommen gelten heute nur für die Frauen der Übergangsgeneration (Art. 40c AHVG); der allgemeine Abschlag von 40 % (Art. 40a Abs. 3
+  AHVG) ist nicht umgesetzt und eine mögliche Begleitmassnahme, kein fehlender Teil. Neu ausgewiesen (`docs/rentenalter-66.md`,
+  Abschnitt 8): Fonds 2070 beim Knopf mit der Kürzung des Gesetzes 116,7 %, mit dem versicherungstechnisch neutralen Satz (4,0 %, BBl
+  2019 6305, Tabelle 4-7) 91,9 %, ohne Kürzung 57,1 %. Die Beiträge der Renteninitiative 2030 und 2032 (1,53 und 1,18 des Bundes) sind
+  eine bekannte Grenze: Ein höheres erstes Alter der Verschiebung senkt sie, senkt aber auch die Beiträge der Frauen von AHV 21 von 0,99
+  auf 0,84 (Abschnitt 9). Richtiggestellt: Der Bund rechnete in Tabelle 5 mit angepassten Kürzungssätzen (Anmerkung 3); mit 4,0 % trifft das
+  Modell sie auf 1 und 2 %. Auf lange Sicht rechnen die 6,8 % darum eher zu günstig für die AHV. Und die 0,66 von Ecoplan messen den Austritt
+  aus dem Erwerb; dass der Bezug der Rente im selben Mass folgt, ist eine Annahme des Modells (Auftrag 114). Neu `run_paths(..., first_shifting_age=...)`. **Alle Läufe ohne höheres Referenzalter und alle Zahlen der
+  Voreinstellung bleiben gleich.**
+
+- **«Nur Rentenalter 66, und die ganze Kurve steigt? Reicht das?» (Auftrag 114, Entscheid C-1.4).** Die Karte «Referenzalter 66» und die Seite
+  «Fragen» beantworten es: Der Gewinn pro Jahr (3 bis 5 % der Ausgaben) ist etwa so gross wie die Lücke ohne Reform (2 bis 6 %), der Fonds bleibt
+  über null, liegt aber bis 2063 unter einer Jahresausgabe (Art. 107 Abs. 3 AHVG), und Mehrkosten in anderen Kassen fehlen. Die Karte zeigt neu die Spanne der
+  Kürzung beim Vorbezug (Fonds 2070: 117, 92 und 57 %).
 
 - **Knopf «Rentenalter 66» stufenweise (Auftrag 111).** Der Knopf wirkte sofort ab 2026 für alle (2026 fiel der ganze
   Männerjahrgang 1961 aus). Er erhöht das Referenzalter jetzt ab 2030 um 3 Monate pro Jahr (66 ab 2033, wie die
@@ -227,6 +282,8 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Daten
 
+- **Neue Quellen zu den zwei Töpfen** (Auftrag 112): `pictet_2026_langfristige_performance`,
+  `oak_bv_2019_vermoegensverwaltungskosten` und `bsv_el_finanzperspektiven_2026`, je mit Prüfsumme, die Originale nur lokal.
 - **Neue Quellen zu den Gutschriften** (Auftrag 107): `bsv_sgkn_zivilstand_2025`, `br_botschaft_ehepaarinitiative_2025`,
   `bsv_sgkn_rentenzuschlag_2021`, `parlament_anfrage_05_1143`, `bsv_ahv2030_erlaeuternder_bericht_2026`,
   `ekf_stellungnahme_ahv2030_2026` und `bfs_familien_schweiz_2021`, je mit Prüfsumme, die Originale nur lokal. Drei neue

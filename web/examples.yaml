@@ -8,7 +8,9 @@
 # «Referenzalter 66»: Es ist eine Reform mit Startjahr und Übergang (`reform: {value, start, per_year}`, Entscheid
 # Q-2.13) und mit der Weitergabe 0,66 (Entscheid C-1.4). `upper` ist eine zweite Rechnung mit anderen Werten, die
 # die Karte daneben zeigt (die obere Grenze der Annahme); `explain` ist das Jahr des Satzes, aus dem die Ersparnis
-# besteht. Bei einer Entwicklung ist der Wert ein Stützpunkt am Horizont oder 2130, der Weg dahin gleitend
+# besteht. `enough` beantwortet «Reicht das?» (tiefster Stand des Fonds, letztes Jahr unter einer Jahresausgabe) und zeigt
+# den Fonds im genannten Jahr mit drei Sätzen der Kürzung beim Vorbezug: dem Gesetz, `neutral_rate` (BBl 2019 6305,
+# Tabelle 4-7) und ohne Kürzung (Entscheid C-1.4). Bei einer Entwicklung ist der Wert ein Stützpunkt am Horizont oder 2130, der Weg dahin gleitend
 # (Entscheid Q-2.12).
 
 examples:
@@ -20,6 +22,7 @@ examples:
       reference_age_pass_through: 0.66
     upper: {reference_age_pass_through: 1.0, early_withdrawal_minimum_age_shift: 1.0}
     explain: {year: 2040}
+    enough: {year: 2070, neutral_rate: 0.04}
   - id: lohnbeitraege
     based_on: base
     values: {contribution_rate_employee: 0.046, contribution_rate_employer: 0.046}

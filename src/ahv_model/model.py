@@ -46,6 +46,7 @@ from ahv_model.reference_age import (
     reference_ages,
 )
 from ahv_model.reforms import apply_to_expenditure, run_birth_capital, run_solidarity_fund
+from ahv_model.reforms.capital import CapitalResult
 from ahv_model.sources import load_sources
 from ahv_model.tables import load_tables
 
@@ -69,6 +70,9 @@ class Results:
     benefits : BenefitsResults
         Module C in full detail (pensioners and pension level by year, sex and age). Module D
         has no detail beyond its columns in ``yearly``.
+    birth_capital : CapitalResult or None
+        The pools of the lever «Kapital pro Geburt» by year of birth; ``None`` if it is off
+        (Entscheid D-5.3 (Rentenumwandlung und Kollektiv)).
     """
 
     scenario: str
@@ -76,6 +80,7 @@ class Results:
     demography: DemographyResults
     labour: LabourResults
     benefits: BenefitsResults
+    birth_capital: CapitalResult | None = None
 
 
 def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> Results:
@@ -136,9 +141,10 @@ def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> 
     )
     yearly = pd.concat([demography.yearly, age_groups, labour.yearly, benefits.yearly], axis=1)
     supplementary = run_supplementary_benefits(parameters, yearly)
+    birth_capital = run_birth_capital(parameters, demography, yearly, reference_age)
     reform = pd.concat(
         [
-            run_birth_capital(parameters, demography, yearly, reference_age),
+            birth_capital.yearly,
             run_solidarity_fund(parameters, demography, yearly, supplementary),
         ],
         axis=1,
@@ -153,6 +159,7 @@ def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> 
         demography=demography,
         labour=labour,
         benefits=benefits,
+        birth_capital=birth_capital.pools,
     )
 
 

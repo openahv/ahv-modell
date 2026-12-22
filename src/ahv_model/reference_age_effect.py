@@ -45,7 +45,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from functools import cache
 from typing import Any
 
@@ -98,6 +98,26 @@ STAGED_PER_YEAR = 0.25
 STAGED_VALUE = 66.0
 """The button «Rentenalter 66» of the website: from 2030, 3 months a year, so 66 years from 2033."""
 
+STAGED_FULL = 2033
+"""First year with the full step of the button (66 years for every cohort that turns 65)."""
+
+NEUTRAL_REDUCTION_RATE = 0.040
+"""The actuarially neutral cut of an old-age pension for one year of early drawing.
+
+4.0 % for one year, 7.7 % for two and 11.1 % for three (BBl 2019 6305, table 4-7; source
+``bbl_2019_6305``). The law of 2022 and of 2027 has 6.8 % (AHVV, art. 56bis para. 1; sources
+``ahvv_2026`` and ``ahvv_2027``). One year of early drawing costs the insurance one yearly pension;
+a cut of 4.0 % for life pays it back on the actuarial basis of 2019, a cut of 6.8 % pays back
+6.8 / 4.0 = 1.7 times as much."""
+
+LOW_INCOME_REDUCTION_RATE = 0.024
+"""The cut for one year of early drawing in the lowest income class of the draft AHV 2030.
+
+Average yearly income up to four times the minimum pension; explanatory report of 20 May 2026,
+table 2, p. 46 (source ``bsv_ahv2030_erlaeuternder_bericht_2026``). It is no law: the draft is a
+proposal, and art. 40a para. 3 AHVG, the rule for small incomes, is not yet in use (the Federal
+Council does not change the rates before that reform, ibid. p. 45)."""
+
 
 # ---- running the model with reference-age paths ------------------------------------------------
 
@@ -113,13 +133,20 @@ def staged_reform(
 
 
 @cache
-def _run_settings(settings_json: str, based_on: str) -> Results:
+def _run_settings(settings_json: str, based_on: str, reduction_rate: float | None) -> Results:
     data = web_export.inputs()
     scenario = web_export.slider_scenario(data.parameter_set, based_on, json.loads(settings_json))
-    return run(resolve(data.parameter_set, scenario or based_on, data.tables))
+    resolved = resolve(data.parameter_set, scenario or based_on, data.tables)
+    if reduction_rate is None:
+        return run(resolved)
+    rates = np.full_like(resolved.values["early_withdrawal_reduction_rate"], reduction_rate)
+    values = {**resolved.values, "early_withdrawal_reduction_rate": rates}
+    return run(replace(resolved, values=values))
 
 
-def run_settings(settings: Mapping[str, Any], based_on: str = "base") -> Results:
+def run_settings(
+    settings: Mapping[str, Any], based_on: str = "base", reduction_rate: float | None = None
+) -> Results:
     """Run the model for settings of the website (parameter ID to setting), cached.
 
     Parameters
@@ -128,13 +155,36 @@ def run_settings(settings: Mapping[str, Any], based_on: str = "base") -> Results
         The settings, as ``web_export.slider_scenario`` takes them; ``{}`` is the base case.
     based_on : str
         ``"base"``, ``"low"`` or ``"high"``.
+    reduction_rate : float or None
+        Another cut of an old-age pension for each year of early drawing than the law has
+        (parameter ``early_withdrawal_reduction_rate``, no slider); 0 switches the cut off.
 
     Returns
     -------
     Results
         The full results of the run.
     """
-    return _run_settings(json.dumps(settings, sort_keys=True), based_on)
+    return _run_settings(json.dumps(settings, sort_keys=True), based_on, reduction_rate)
+
+
+@dataclass(frozen=True)
+class FundFloor:
+    """Is it enough? The fund of a run against zero and against one yearly expenditure."""
+
+    lowest: float
+    """Lowest value of the fund in percent of a yearly expenditure."""
+    lowest_year: int
+    last_year_below: int | None
+    """Last year with a fund below one yearly expenditure (Art. 107 para. 3 AHVG), if any."""
+
+
+def fund_floor(results: Results) -> FundFloor:
+    """The lowest fund of a run and the last year in which it lies below one yearly expenditure."""
+    ratio = results.yearly["fund_ratio"]
+    years = [int(year) for year in ratio.index]
+    below = [year for year in years if ratio[year] < 100]
+    lowest_year = min(years, key=lambda year: float(ratio[year]))
+    return FundFloor(float(ratio[lowest_year]), lowest_year, below[-1] if below else None)
 
 
 def run_paths(
@@ -143,12 +193,13 @@ def run_paths(
     pass_through: float | None = None,
     minimum_age_shift: float | None = None,
     reduction_rate: float | None = None,
+    first_shifting_age: float | None = None,
 ) -> Results:
     """Run the base case with reference ages that change in steps of any size.
 
     The website's regulators move in steps of three months; the initiative moves by two months a
     year. This function takes the reference age of the cohort that turns 65 in a year directly (each
-    entry holds until the next one; the base year keeps 65). The three behaviour parameters keep
+    entry holds until the next one; the base year keeps 65). The four behaviour parameters keep
     the value of the base case unless a value is given.
 
     Parameters
@@ -163,6 +214,9 @@ def run_paths(
     reduction_rate : float or None
         The cut of an old-age pension for each year of early drawing (parameter
         ``early_withdrawal_reduction_rate``); 0 switches the cut off.
+    first_shifting_age : float or None
+        The first age whose participation rate moves with the reference age (parameter
+        ``participation_shift_first_age``). It acts only if the reference age differs from the law.
 
     Returns
     -------
@@ -191,6 +245,7 @@ def run_paths(
         ("reference_age_pass_through", pass_through),
         ("early_withdrawal_minimum_age_shift", minimum_age_shift),
         ("early_withdrawal_reduction_rate", reduction_rate),
+        ("participation_shift_first_age", first_shifting_age),
     ):
         if value is not None:
             values[name] = np.full(len(years), float(value))

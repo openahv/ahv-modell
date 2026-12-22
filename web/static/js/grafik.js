@@ -57,6 +57,8 @@ function yearTicks(from, to, width) {
 
 // config: { from, to, unit, series: [{id, label, short, tip, values, first, cls, thin, band, observed, back, bsv, earlier}],
 //           marks: [{value, label}], zones: [{kind, from, to, label, short, mini, tip}], summary, reading, empty }
+// Reihen mit «layer» (Nummer ab 0) stapelt die Grafik als Flächen, unten die erste; «yearMarks» sind senkrechte Marken in
+// einem Jahr: [{year, label}].
 // reading: Lesesatz unter dem Titel der Abbildung (wer die Linien rechnet, woher die Annahmen kommen).
 // label: Name in Legende und Tabelle; short: am Linienende; tip: beim Zeiger (sonst label).
 export function lineChart(container, getConfig) {
@@ -120,7 +122,7 @@ export function lineChart(container, getConfig) {
 
     const tickLabels = ticks.map((value) => formatAxis(value, config.unit));
     const left = 28 + Math.max(...tickLabels.map((label) => label.length)) * CHAR; // 18 px für den Titel der y-Achse
-    const endLabels = wide ? visible.filter((series) => series.points[series.points.length - 1] !== null) : [];
+    const endLabels = wide ? visible.filter((series) => series.layer === undefined && !series.unnamed && series.points[series.points.length - 1] !== null) : [];
     // Am Linienende steht der kurze Name einer Vergleichsreihe («BSV»); der volle steht in der Legende.
     const endText = (series) => series.short ?? series.label;
     const right = endLabels.length ? 14 + Math.max(...endLabels.map((series) => endText(series).length)) * CHAR : 14;
@@ -238,13 +240,27 @@ export function lineChart(container, getConfig) {
       if (upper.length > 1) root.append(svg("polygon", { class: `g-bandbreite b-${series.bandCls ?? "referenz"}`, points: [...upper, ...lower].join(" ") }));
     }
 
+    // Schichten: Flächen aufeinander, dazwischen ein Spalt in der Farbe des Grunds; der Name steht in der Fläche, wo er Platz hat
+    drawLayers(root, visible.filter((series) => series.layer !== undefined), years, x, y, (config.yearMarks ?? []).map((mark) => mark.year));
+
+    // Marke in einem Jahr (senkrecht, gestrichelt), ihr Name oben neben der Linie
+    for (const mark of config.yearMarks ?? []) {
+      if (mark.year < config.from || mark.year > config.to) continue;
+      const after = x(mark.year) + 6 + mark.label.length * CHAR < width - right;
+      root.append(
+        svg("line", { class: "g-marke-grund", x1: x(mark.year), x2: x(mark.year), y1: top, y2: height - bottom }),
+        svg("line", { class: "g-marke", x1: x(mark.year), x2: x(mark.year), y1: top, y2: height - bottom }),
+        svg("text", { class: "g-text-stark g-marke-text", x: x(mark.year) + (after ? 6 : -6), y: top + 13, "text-anchor": after ? "start" : "end" }, mark.label),
+      );
+    }
+
     // Richtgrössen (gestrichelt)
     for (const mark of config.marks ?? []) {
       root.append(svg("line", { class: "g-marke", x1: left, x2: width - right, y1: y(mark.value), y2: y(mark.value) }));
     }
 
     // Linien
-    for (const series of [...visible].sort((a, b) => Number(Boolean(b.thin)) - Number(Boolean(a.thin)))) {
+    for (const series of visible.filter((one) => one.layer === undefined).sort((a, b) => Number(Boolean(b.thin)) - Number(Boolean(a.thin)))) {
       // Balken statt Linie (Finanzierungslücke): ein Balken je Jahr von null bis zum Wert
       if (series.bars) {
         const barWidth = Math.max(1.5, ((width - left - right) / Math.max(1, years.length)) * 0.72);
@@ -317,7 +333,7 @@ export function lineChart(container, getConfig) {
       line.setAttribute("x1", x(year));
       line.setAttribute("x2", x(year));
       visible.forEach((series, number) => {
-        const value = series.points[position];
+        const value = series.layer === undefined ? series.points[position] : null;
         dots[number].setAttribute("visibility", value === null ? "hidden" : "inherit");
         if (value !== null) {
           dots[number].setAttribute("cx", x(year));
@@ -330,9 +346,9 @@ export function lineChart(container, getConfig) {
       const reference = own ? visible.find((series) => series.id === own.diffTo) : null;
       clear(tip).append(
         el("strong", { class: "tipp-jahr" }, String(year)),
-        zone ? el("span", { class: `tipp-herkunft tipp-herkunft-${zone.kind}`, title: zone.tip }, zone.mini) : null,
+        zone ? el("span", { class: `tipp-herkunft tipp-herkunft-${zone.kind}`, title: zone.tip }, zone.mini) : "",
         ...visible
-          .filter((series) => series.points[position] !== null)
+          .filter((series) => series.points[position] !== null && !(series.layer !== undefined && series.points[position] === 0))
           .map((series) => {
             const value = series.points[position];
             const gap = series === own && reference && reference.points[position] !== null ? value - reference.points[position] : null;
@@ -342,7 +358,7 @@ export function lineChart(container, getConfig) {
               el("span", { class: `tipp-farbe f-${series.cls}` }),
               el("span", { class: "tipp-name" }, series.tip ?? series.label),
               el("span", { class: "tipp-wert" }, formatQuantity(value, config.unit, texts)),
-              gap === null ? null : el("span", { class: "tipp-diff" }, `(${gap > 0 ? "+" : ""}${formatQuantity(gap, config.unit, texts)})`),
+              gap === null ? null : el("span", { class: "tipp-diff" }, `(${gap > 0 ? "+" : ""}${config.unit === "percent_of_expenditure" ? t("grafik.band_punkte", { zahl: formatNumber(gap, 1) }) : formatQuantity(gap, config.unit, texts)})`),
               series.spread?.[position] == null
                 ? null
                 : el("span", { class: "tipp-diff" }, t("grafik.band_tipp", { zahl: series.halfPoints ? t("grafik.band_punkte", { zahl: formatNumber(series.spread[position], 1) }) : formatQuantity(series.spread[position], config.unit, texts) })),
@@ -419,6 +435,37 @@ export function lineChart(container, getConfig) {
   }).observe(container);
   draw();
   return { redraw: draw };
+}
+
+// Gestapelte Flächen (Reihen mit «layer»): jede Schicht liegt auf der Summe der Schichten unter ihr.
+function drawLayers(root, layers, years, x, y, marked) {
+  let base = years.map(() => 0);
+  const spans = layers.map((series) => {
+    const upper = years.map((_, place) => base[place] + (series.points[place] ?? 0));
+    const span = { series, base, upper };
+    if (upper.some((value, place) => value > base[place])) {
+      const top = years.map((year, place) => `${x(year).toFixed(1)},${y(upper[place]).toFixed(1)}`);
+      const low = years.map((year, place) => `${x(year).toFixed(1)},${y(base[place]).toFixed(1)}`).reverse();
+      root.append(svg("polygon", { class: `g-schicht s-${series.layer}`, points: [...top, ...low].join(" ") }));
+    }
+    base = upper;
+    return span;
+  });
+  // Der Name steht dort, wo die Schicht auf der ganzen Breite des Textes am dicksten ist, nie auf einer Jahresmarke und nur,
+  // wenn er hineinpasst.
+  for (const { series, base: lower, upper } of spans) {
+    const half = (series.label.length * BAND_CHAR) / 2 + 2;
+    let best = null;
+    for (const year of years) {
+      if (x(year) - half < x(years[0]) || x(year) + half > x(years[years.length - 1])) continue;
+      if (marked.some((other) => Math.abs(x(other) - x(year)) < half + 3)) continue;
+      const near = years.map((other, place) => (Math.abs(x(other) - x(year)) <= half ? place : -1)).filter((place) => place >= 0);
+      const ceiling = Math.max(...near.map((place) => y(upper[place])));
+      const floor = Math.min(...near.map((place) => y(lower[place])));
+      if (floor - ceiling >= 14 && (best === null || floor - ceiling > best.room)) best = { room: floor - ceiling, at: x(year), middle: (floor + ceiling) / 2 };
+    }
+    if (best) root.append(svg("text", { class: `g-schichttext t-${series.layer}`, x: best.at, y: best.middle + 4, "text-anchor": "middle" }, series.label));
+  }
 }
 
 // Dieselben Zahlen als Tabelle: bei kurzen Zeiträumen jedes Jahr, sonst jedes fünfte und das letzte.
@@ -542,7 +589,9 @@ export function figure(host, spec) {
     reading.textContent = config.reading ?? "";
     reading.hidden = !config.reading;
     const series = shownSeries(config);
-    clear(legend).append(...series.map((one) => el("li", {}, legendSwatch(one), one.legend ?? one.label)));
+    const lines = series.filter((one) => one.layer === undefined);
+    clear(legend).append(...(series.length === 1 && lines[0]?.unnamed ? [] : lines).map((one) => el("li", {}, legendSwatch(one), one.legend ?? one.label)));
+    if (config.layerLegend) legend.append(el("li", {}, el("span", { class: "legende-schichten", "aria-hidden": "true" }), config.layerLegend));
     if (series.filter((one) => one.band).length > 1) {
       legend.append(el("li", {}, el("span", { class: "legende-spanne", "aria-hidden": "true" }), t("grafik.spanne")));
     }

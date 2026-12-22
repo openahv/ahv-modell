@@ -25,8 +25,11 @@ Vorhanden:
 - `alternative_uebrige_fest.yaml`: Alternative nach 2040 (Entscheid D-1.6): Spielbankenabgabe und übrige
   Einnahmen bleiben bis 2130 nominal fest (`other_revenue_income_link_year` = 2131, «nie»).
 - `alternative_rendite_minus_1.yaml` und `alternative_rendite_plus_1.yaml`: Empfindlichkeit der realen Rendite nach
-  2040 um −1 und +1 Prozentpunkt, also 1 und 3 statt 2 Prozent (`fund_real_return_after_2040`). Es gibt keine amtliche
-  Bandbreite (Entscheid D-2.4).
+  2040 um −1 und +1 Prozentpunkt, also 1 und 3 statt 2 Prozent (`fund_real_return_after_2040`). Sie gilt nur, solange
+  der Fonds Vermögen hat. Es gibt keine amtliche Bandbreite (Entscheid D-2.4).
+- `alternative_schuldzins_minus_1.yaml` und `alternative_schuldzins_plus_1.yaml`: Empfindlichkeit des realen Zinses auf
+  einem negativen Fonds um −1 und +1 Prozentpunkt, also 1 und 3 statt 2 Prozent (`fund_debt_real_interest`;
+  Entscheid D-2.5).
 - `alternative_ohne_mwst_ab_2036.yaml`: Wegfall der Mehrwertsteuer nach 2035, weil die Befugnis zur Erhebung in der
   Verfassung bis Ende 2035 befristet ist (`vat_levied_until` = 2035; Entscheid D-1.4). Im ersten Jahr danach geht
   noch das vierte Quartal ein. Der Basisfall nimmt an, dass sie verlängert wird.

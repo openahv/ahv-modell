@@ -102,7 +102,8 @@ bei den Ausgaben.
    korreliert ([Entscheid L-4.3 (Schätzung aus den Messreihen)](L-4-stochastische-projektion.md#l-4-3)).
 5. Rest: $r(t) = \delta \cdot \min(t - 2025, 8)$ mit $\delta \sim N(0, s_r^2)$ je Lauf, als Faktor $e^{r(t)}$ auf
    die Renten (Kalibrierungsfaktor der Renten); nach 2033 bleibt er.
-6. Das Basisjahr bleibt gemessen. Das reale Wachstum der Mehrwertsteuer schwankt mit dem Reallohn.
+6. Das Basisjahr bleibt gemessen. Das reale Wachstum der Mehrwertsteuer schwankt mit dem Reallohn, der Schuldzins eines
+   leeren Fonds mit der Rendite ([Entscheid D-2.5 (Negativer Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-5)).
 7. Weicht die Lebenserwartung ab, ist der Wächter nach 2075 im Lauf aus; es gilt die Sterblichkeit, die das Modell
    rechnet.
 8. Alle anderen Annahmen bleiben auf dem Pfad des Szenarios, auch Strukturfaktor, Erwerbsquoten und Recht.

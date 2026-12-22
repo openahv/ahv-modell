@@ -6,11 +6,13 @@ trifft mit den Voreinstellungen, die aus Gesetz und Quelle stammen (Vorbezug ab 
 Weitergabe 0,66), Tabelle 5 der Botschaft zur Renteninitiative bei den Ausgaben auf wenige Prozent, ohne an die Zahlen
 angepasst zu sein, und die Frauen von AHV 21 mit den Annahmen, die das BSV damals traf. (4) Die Weitergabe, das
 Mindestalter des Vorbezugs und die Kürzung verändern den Basisfall nicht. (5) Der Knopf «Rentenalter 66» steigt
-stufenweise.
+stufenweise. (6) Die Empfindlichkeit gegenüber dem Satz der Kürzung (Gesetz 6,8, neutral 4,0, keine) und gegenüber dem ersten
+Alter der Verschiebung der Erwerbsquoten ist ausgewiesen.
 """
 
 from __future__ import annotations
 
+import itertools
 from typing import Any
 
 import numpy as np
@@ -27,7 +29,10 @@ from ahv_model.reference_age_effect import (
     BSV_RESULT_GAIN,
     FEDERAL_COUNCIL_AHV21_WOMEN,
     FEDERAL_COUNCIL_INITIATIVE,
+    LOW_INCOME_REDUCTION_RATE,
+    NEUTRAL_REDUCTION_RATE,
     PARTS,
+    STAGED_FULL,
     check_parts,
     cohort_saving,
     compare_with_federal_council,
@@ -36,6 +41,7 @@ from ahv_model.reference_age_effect import (
     effect_without_thirteenth_pension,
     expenditure_parts,
     extra_contributions,
+    fund_floor,
     fund_parts,
     initiative_path,
     price_ratio_2025_over_2022,
@@ -606,7 +612,158 @@ def test_the_staged_66_with_45_years_cuts_only_the_new_pensions_of_the_cohorts_i
     assert both["fund_ratio"].loc[2040] - only["fund_ratio"].loc[2040] < 5
 
 
-# ---- 8. das Dokument ----------------------------------------------------------------------------
+# ---- 8. Empfindlichkeit: die Kürzung und das erste Alter der Verschiebung --------------------------
+
+
+def knob(**arguments: float) -> pd.DataFrame:
+    """Der Knopf (66 ab 2033, ab 2030 in Schritten von drei Monaten) mit den Voreinstellungen und den gegebenen Änderungen."""
+    path = load_script("rentenalter66").STAGED_PATH
+    return run_paths(path, path, **arguments).yearly
+
+
+def test_the_staged_path_of_the_sensitivity_is_the_button_of_the_website() -> None:
+    pd.testing.assert_frame_equal(
+        knob(), run_settings(button_settings()).yearly, rtol=1e-12, atol=0
+    )
+
+
+def test_the_rates_of_the_cut_are_the_law_and_the_sources() -> None:
+    """6,8 Prozent: AHVV Art. 56bis Abs. 1, 2022, 2026 und am 1.1.2027 gleich; 4,0 Prozent: BBl 2019 6305, Tabelle 4-7;
+    2,4 Prozent: um 40 Prozent tiefer (Art. 40a Abs. 3 AHVG), die tiefste Einkommensklasse des Vorentwurfs AHV 2030."""
+    cut = web_export.inputs().parameter_set["early_withdrawal_reduction_rate"]
+    assert cut.value is not None
+    assert cut.value == 0.068
+    cited = {ref.id for ref in cut.sources}
+    assert {"ahvv_2026", "ahvv_2027", "ahvg_2026", "bbl_2019_6305"} <= cited
+    assert "bsv_ahv2030_erlaeuternder_bericht_2026" in cited
+    assert NEUTRAL_REDUCTION_RATE == 0.040
+    assert pytest.approx(0.6 * NEUTRAL_REDUCTION_RATE) == LOW_INCOME_REDUCTION_RATE
+    assert cut.value / NEUTRAL_REDUCTION_RATE == pytest.approx(1.7)
+
+
+def test_each_lower_rate_of_the_cut_saves_less_and_the_difference_grows_with_the_years() -> None:
+    """Fonds in Prozent einer Jahresausgabe: Die Kürzung nach Gesetz macht 2040 5, 2070 60 Prozentpunkte aus, rund
+    ein Drittel der ganzen Wirkung des Knopfes (der grösste Einzelposten der langen Frist)."""
+    funds = {
+        "law": knob()["fund_ratio"],
+        "neutral": knob(reduction_rate=NEUTRAL_REDUCTION_RATE)["fund_ratio"],
+        "low": knob(reduction_rate=LOW_INCOME_REDUCTION_RATE)["fund_ratio"],
+        "none": knob(reduction_rate=0.0)["fund_ratio"],
+    }
+    for year in (2040, 2070, 2100):
+        assert (
+            funds["none"][year] < funds["low"][year] < funds["neutral"][year] < funds["law"][year]
+        )
+    spread = {year: funds["law"][year] - funds["none"][year] for year in (2040, 2070, 2100)}
+    assert spread[2040] < 10 < spread[2070] < spread[2100]
+    for rate, expected in (("law", 116.7), ("neutral", 91.9), ("low", 77.9), ("none", 57.1)):
+        assert funds[rate][2070] == pytest.approx(expected, abs=0.6), rate
+    whole = funds["law"][2070] - base().yearly["fund_ratio"][2070]
+    assert 0.25 < spread[2070] / whole < 0.35
+
+
+def test_table_5_does_not_tell_the_rates_of_the_cut_apart() -> None:
+    """Tabelle 5 reicht bis 2032, die Kürzung baut sich erst mit den Jahrgängen auf: Die Ausgaben liegen mit jedem Satz
+    bei 0,9 bis 1,1 des Bundes, ohne die 13. Altersrente."""
+    ratios = [
+        row["ratio_expenditure_without_13th"]
+        for rows in (
+            initiative(),
+            initiative(reduction_rate=NEUTRAL_REDUCTION_RATE),
+            initiative(reduction_rate=LOW_INCOME_REDUCTION_RATE),
+            initiative(reduction_rate=0.0),
+        )
+        for row in rows.values()
+    ]
+    assert min(ratios) > 0.9 and max(ratios) < 1.1
+    assert max(ratios) - min(ratios) < 0.15
+
+
+def test_a_lifelong_cut_saves_more_than_one_year_later_in_the_long_run() -> None:
+    """6,8 Prozent sind das 1,7fache einer Jahresrente (neutral wären 4,0 Prozent). Im Modell: Gehen alle wie bisher mit 65
+    und sind gekürzt, liegen die Altersrenten in der Schweiz 2070 um 6,8 Prozent unter dem Basisfall, gehen alle ein Jahr
+    später (ohne Kürzung), um 4,3 Prozent. 2040 ist es umgekehrt, weil die Kürzung sich erst mit den Jahrgängen aufbaut."""
+    column = "old_age_pensions_switzerland"
+    reference = base().yearly[column]
+    only_cut = 1 - knob(pass_through=0.0, minimum_age_shift=0.0)[column] / reference
+    one_year_later = 1 - knob(pass_through=1.0, minimum_age_shift=1.0)[column] / reference
+    assert only_cut[2070] == pytest.approx(0.068, abs=0.002)
+    assert one_year_later[2070] == pytest.approx(0.043, abs=0.004)
+    assert only_cut[2070] > 1.4 * one_year_later[2070]
+    assert only_cut[2040] < one_year_later[2040]
+
+
+def test_a_later_first_age_leaves_the_base_case_as_it_is() -> None:
+    """Die Verschiebung ist null, solange das Referenzalter dem Recht folgt: Das erste Alter wirkt nur in einer Reform."""
+    for age in (58.0, 62.0, 64.0):
+        assert run_paths(first_shifting_age=age).yearly.equals(base().yearly)
+
+
+def test_no_first_age_of_the_shift_meets_both_figures_of_the_federal_council_for_the_contributions() -> (
+    None
+):
+    """Bekannte Grenze (Entscheid C-1.4): Ein höheres erstes Alter senkt die Beiträge der Renteninitiative (2030 von 1,53 auf
+    1,19, 2032 von 1,18 auf 1,00 des Bundes), aber auch jene der Frauen von AHV 21 (von 0,99 auf 0,84)."""
+    official = FEDERAL_COUNCIL_AHV21_WOMEN[2030]["contributions"]
+    rows = {}
+    for age in (55.0, 58.0, 60.0, 62.0):
+        of_initiative = initiative(first_shifting_age=age)
+        women = effect_in_prices_of_2022(
+            base().yearly,
+            run_paths(women={2026: 66.0}, first_shifting_age=age).yearly,
+            "contributions",
+            2030,
+        )
+        rows[age] = (
+            of_initiative[2030]["ratio_contributions"],
+            of_initiative[2032]["ratio_contributions"],
+            women / official,
+        )
+    assert rows[55.0] == pytest.approx((1.53, 1.18, 0.99), abs=0.02)
+    assert rows[62.0] == pytest.approx((1.19, 1.00, 0.84), abs=0.02)
+    ages = sorted(rows)
+    for earlier, later in itertools.pairwise(ages):
+        assert rows[later][0] < rows[earlier][0]
+        assert rows[later][2] < rows[earlier][2]
+    for initiative_2030, _, women_2030 in rows.values():
+        assert abs(initiative_2030 - 1) > 0.1 or abs(women_2030 - 1) > 0.1
+
+
+def test_is_it_enough_the_fund_stays_above_zero_but_long_below_one_yearly_expenditure() -> None:
+    """«Reicht das?» (Karte und Fragen-Seite): über null in jedem Jahr, aber bis 2063 unter dem Richtwert von Art. 107 Abs. 3
+    AHVG. Mit dem neutralen Satz und ohne Kürzung dauert es länger; der Basisfall fällt unter null."""
+    settings = button_settings()
+    floors = {
+        rate: fund_floor(run_settings(settings, reduction_rate=rate))
+        for rate in (None, NEUTRAL_REDUCTION_RATE, 0.0)
+    }
+    assert all(floor.lowest > 0 for floor in floors.values())
+    assert [floor.last_year_below for floor in floors.values()] == [2063, 2073, 2090]
+    law = floors[None]
+    assert (law.lowest_year, law.lowest) == (2041, pytest.approx(70.2, abs=0.1))
+    assert fund_floor(base()).lowest < 0
+
+
+def test_another_rate_of_the_cut_gives_the_same_run_from_the_settings_and_from_the_path() -> None:
+    pd.testing.assert_frame_equal(
+        run_settings(button_settings(), reduction_rate=NEUTRAL_REDUCTION_RATE).yearly,
+        knob(reduction_rate=NEUTRAL_REDUCTION_RATE),
+        rtol=1e-12,
+        atol=0,
+    )
+    assert run_settings({}, reduction_rate=0.0).yearly.equals(base().yearly)
+
+
+def test_the_yearly_gain_of_the_button_is_about_as_large_as_the_gap_of_the_base_case() -> None:
+    """Warum die Kurve steigt: Gewinn 3 bis 5 Prozent der Ausgaben, Lücke ohne Reform 2 bis 6 Prozent (2033 bis 2070)."""
+    share = base().yearly["pay_as_you_go_share"].loc[STAGED_FULL:2070]
+    gain = run_settings(button_settings()).yearly["pay_as_you_go_share"].loc[STAGED_FULL:2070]
+    gain = gain - share
+    assert 2.5 < gain.min() < gain.max() < 5.5
+    assert 1.5 < (-share).min() < (-share).max() < 6.5
+
+
+# ---- 9. das Dokument ----------------------------------------------------------------------------
 
 
 def test_the_page_of_the_numbers_matches_a_new_run() -> None:

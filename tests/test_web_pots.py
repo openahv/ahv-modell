@@ -1,0 +1,105 @@
+"""Tests of the numbers of the two pots for the calculator (``ahv_model.web_pots``)."""
+
+from __future__ import annotations
+
+import dataclasses
+from itertools import pairwise
+from typing import Any
+
+import numpy as np
+import pytest
+
+from ahv_model import web_export, web_pots
+from ahv_model.model import load_inputs, run
+
+BOTH = {"birth_capital_amount": 30000, "solidarity_fund_amount": 5000}
+
+
+@pytest.fixture(scope="module")
+def result() -> dict[str, Any]:
+    return web_export.calculate("base", BOTH)
+
+
+def test_a_pot_that_is_off_shows_nothing_but_its_return() -> None:
+    pots = web_export.calculate("base", {})["pots"]
+    assert pots["birth_capital"] is None
+    assert pots["solidarity_fund"] is None
+    assert pots["ahv_payments"] is None
+    assert pots["real_return"] == web_export.default_pot_returns()
+    assert pots["real_return"]["birth_capital"] == pytest.approx(0.0366, abs=5e-5)
+
+
+def test_the_layers_add_up_to_the_pot(result: dict[str, Any]) -> None:
+    pot = result["pots"]["birth_capital"]
+    for prices, column in (("nominal", ""), ("real", "_2025_prices")):
+        total = np.sum([layer[prices] for layer in pot["layers"]], axis=0)
+        assert total == pytest.approx(pot["fund"][prices])
+        assert total == pytest.approx(result["yearly"][f"birth_capital_fund{column}"])
+    spans = [(layer["from"], layer["to"]) for layer in pot["layers"]]
+    assert spans[0] == (2030, 2039)
+    assert spans[-1][1] == 2130
+    assert all(after[0] == before[1] + 1 for before, after in pairwise(spans))
+
+
+def test_a_short_rest_joins_the_layer_before_it() -> None:
+    assert web_pots.layer_bounds(5, 26) == [(5, 15), (15, 26)]
+    assert web_pots.layer_bounds(5, 23) == [(5, 15), (15, 23)]
+    assert web_pots.layer_bounds(5, 8) == [(5, 8)]
+
+
+def test_the_key_numbers_of_the_capital_per_birth(result: dict[str, Any]) -> None:
+    pot = result["pots"]["birth_capital"]
+    assert (pot["start_year"], pot["mark_year"], pot["payout_year"]) == (2030, 2095, 2095)
+    assert pot["payment"]["nominal"] == pytest.approx(pot["births"] * 30000 / 1e6)
+    assert pot["paid_by_ahv"] is True
+    # One child: 30 000 francs of 2030 with 64 years of return after the half year of 2030.
+    prices = np.divide(
+        result["yearly"]["birth_capital_payments"][5],
+        result["yearly"]["birth_capital_payments_2025_prices"][5],
+    )
+    nominal = 1.0366039604 * 1.01 - 1
+    assert pot["per_child"]["real"] == pytest.approx(
+        30000 / prices * (1 + nominal / 2) * 1.0366039604**64, rel=1e-6
+    )
+    assert pot["pension_per_month"]["real"] == pytest.approx(1548, abs=5)
+
+
+def test_the_key_numbers_of_the_solidarity_fund(result: dict[str, Any]) -> None:
+    pot = result["pots"]["solidarity_fund"]
+    assert pot["lasting"] is True
+    assert pot["empty_year"] is None
+    assert pot["stock"]["real"] == pytest.approx(110_463, abs=50)
+    assert pot["payout"]["real"] == pytest.approx(
+        pot["from_payments"]["real"] + pot["from_return"]["real"]
+    )
+    assert pot["payout"]["real"] == pytest.approx(pot["federal"]["real"] + pot["cantons"]["real"])
+    assert pot["covered"] == pytest.approx(pot["payout"]["real"] / pot["el"]["real"])
+
+
+def test_the_payments_of_the_ahv_are_part_of_its_expenditure(result: dict[str, Any]) -> None:
+    paid = result["pots"]["ahv_payments"]
+    both = np.add(
+        result["yearly"]["birth_capital_payments"], result["yearly"]["solidarity_fund_payments"]
+    )
+    assert paid["nominal"] == pytest.approx(both)
+    reference = web_export.calculate("base", {})["yearly"]["expenditure"]
+    more = np.subtract(result["yearly"]["expenditure"], reference)
+    assert more[2090 - 2025] == pytest.approx(both[2090 - 2025])
+    federal = {f"{pot}_financed_by_ahv": 0 for pot in web_pots.POTS}
+    assert web_export.calculate("base", {**BOTH, **federal})["pots"]["ahv_payments"] is None
+
+
+def test_a_late_start_marks_the_last_model_year() -> None:
+    """The children of 2070 reach the reference age after 2130: a value per child, no pension yet.
+
+    No slider allows this start year; a scenario file can.
+    """
+    base = load_inputs("base")
+    changes = {"birth_capital_amount": 30000.0, "birth_capital_start_year": 2070.0}
+    values = {name: np.full(len(base.years), value) for name, value in changes.items()}
+    parameters = dataclasses.replace(base, values={**base.values, **values})
+    pot = web_pots.pots(run(parameters), parameters)["birth_capital"]
+    assert pot["payout_year"] is None
+    assert pot["mark_year"] == 2130
+    assert pot["pension_per_month"] is None
+    assert pot["per_child"]["real"] > 0

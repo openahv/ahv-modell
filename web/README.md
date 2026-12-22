@@ -44,6 +44,7 @@ oder die ein Gesetz oder ein Entscheid nennt:
 | `[[m fund_negative_first base]]` | ein Jahr, das der Export aus der Jahrestabelle abliest |
 | `[[w leer 50 base]]`, `[[w unter 50 2040 base]]`, `[[w nie base]]` | Zahl der Monte-Carlo-Simulation (Entscheid L-4.6): Jahr «Fonds leer» beim Perzentil 10, 50 oder 90; Wahrscheinlichkeit eines Fonds unter 0 oder 50 Prozent in einem Jahr; Anteil der Läufe ohne leeren Fonds |
 | `[[e mischindex_viertel 2030 2040]]` | was ein Beispiel aus `examples.yaml` gegenüber seinem Ausgangsszenario pro Jahr an Ausgaben spart, Mittel der Jahre, laufende Preise |
+| `[[b gesetz]]`, `[[b bis]]` | Zahl des Beispiels «Referenzalter 66» («Reicht das?», Entscheid C-1.4): Fonds mit dem Satz des Gesetzes (`gesetz`), mit dem neutralen Satz (`neutral`), ohne Kürzung (`ohne`), das Jahr dazu (`jahr`), tiefster Stand (`tief`, `tief_jahr`), letztes Jahr unter einer Jahresausgabe (`bis`), die Sätze (`satz`, `satz_neutral`), jährlicher Gewinn und Lücke ohne Reform in Prozent der Ausgaben (`gewinn_von`, `gewinn_bis`, `luecke_von`, `luecke_bis`) |
 | `[[p iv_debt_to_ahv base 2025 0]]` | Wert eines Parameters (Szenario, Jahr, Nachkommastellen) |
 | `[[h inflation]]`, `[[h inflation 1]]` | amtlicher Horizont eines Parameters, wahlweise plus Jahre |
 | `[[j base_year]]` | Jahr des Modells (`base_year`, `last_year`, `first_projection_year`, `first_observed_year`, `last_year_of_bsv_comparison`) |
@@ -55,8 +56,10 @@ oder die ein Gesetz oder ein Entscheid nennt:
 ## Seiten für Laien (Rechner, Blatt, Änderungen)
 
 - **Rechner** (`static/js/rechner.js`, `karten.js`): Grafik, drei Kennzahlen und «Ihre Einstellungen» (Kreuz je Wert,
-  «Alles zurücksetzen», «Link kopieren», Szenariodatei) stehen links fest, auf dem Handy oben, kleiner; nur die Karten
-  scrollen. Der Rechner lädt beim Öffnen im Hintergrund (Balken), Einstellungen davor bleiben erhalten. Bricht ein Lauf
+  «Alles zurücksetzen», «Link kopieren», Szenariodatei) stehen links fest, nur die Karten scrollen; auf dem
+  Handy stehen sie oben und scrollen mit. Ist ein Topf eingeschaltet (Kapital pro Geburt, Solidaritätsfonds), stehen unter
+  der Grafik des AHV-Fonds seine Grafik, seine Kennzahlen und «Wer zahlt was?» (`static/js/toepfe.js`, Zahlen aus
+  `src/ahv_model/web_pots.py`). Der Rechner lädt beim Öffnen im Hintergrund (Balken), Einstellungen davor bleiben erhalten. Bricht ein Lauf
   ab, bleibt die letzte gültige Grafik stehen.
 - **Annahmen-Karten:** je Regler eine Karte; zugeklappt eine Zeile (Name, Wert, Tempo, Zeichen), aufgeklappt Diagramm,
   Schnellwahl (tief, Referenz, hoch, Eigene Annahme), Stützpunkt, Tempo, Einordnung, «Herkunft und Methode». Drei Arten:

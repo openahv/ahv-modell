@@ -603,7 +603,10 @@ def perturbed(
     add("real_wage_growth", deviations["real_wage_growth"])
     add("vat_real_growth", deviations["real_wage_growth"])
     add("inflation", deviations["inflation"])
+    # Both sides of the fund move with the same deviation, as before the separation of the two rates
+    # (Entscheid D-2.5): the simulation has no process of its own for the interest on a debt.
     add("fund_real_return", deviations["fund_real_return"])
+    add("fund_debt_real_interest", deviations["fund_real_return"])
     for name in ("immigration", "emigration"):
         values[name] = values[name] * np.exp(np.concatenate([[0.0], deviations[name]]))
     if RESIDUAL in deviations:

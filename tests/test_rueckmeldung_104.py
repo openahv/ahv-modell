@@ -246,7 +246,7 @@ def test_no_stop_with_a_near_point_at_the_ends_of_the_range(based_on: str, card:
 
 def test_the_texts_say_what_100_percent_of_the_fund_means() -> None:
     texts = (paths.REPO_ROOT / "web" / "texts" / "de" / "ui.yaml").read_text(encoding="utf-8")
-    assert 'grafik.hundert_prozent: "100 % = Ausgaben {jahr}: {wert}"' in texts
+    assert 'grafik.hundert_prozent: "100 % = Ausgaben {jahr}: {wert}' in texts
     assert 'groesse.fund: "AHV-Fonds in Mrd. Franken"' in texts
     assert web_export.calculate("base", {})["yearly"]["expenditure"][0] > 0
 

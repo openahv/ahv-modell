@@ -28,15 +28,43 @@ Beim Fonds lagen sie meist zu tief. Der helle Schatten um die Linie zeigt die gr
 
 Schatten und Fächer sind zwei verschiedene Dinge: Der Schatten ist Erfahrung und reicht nur bis 2033. Der Fächer ist eine Rechnung mit Zufall und reicht bis [[j last_year]]. [[d V-5.1]]
 
-## Was passiert, wenn das Rentenalter steigt?
+## Nur Rentenalter 66, und die ganze Kurve steigt? Reicht das?
 
-Das Modell rechnet es durch. Ein Jahr mehr bis zur Rente heisst: Im Rentenbestand fehlt jedes Jahr der jüngste Jahrgang, und dieser Jahrgang arbeitet ein Jahr länger und zahlt ein Jahr länger Beiträge. Der Jahrgang wächst mit den Ausgaben, darum bleibt die Ersparnis über die Jahre ein ähnlich grosser Anteil der Ausgaben, auch wenn die Bevölkerung altert. Das Defizit des Basisfalls ist ein ähnlich kleiner Anteil, denn die Alterung steckt schon darin. Darum kann ein einziges Jahr den Fonds vom Absturz in einen stabilen oder steigenden Verlauf drehen, je nachdem, wie viele später gehen.
+Die Kurve steigt, weil in jedem Jahr ein Jahrgang weniger eine Rente bezieht und viele länger Beiträge zahlen: Das bringt jedes Jahr rund [[b gewinn_von]] bis [[b gewinn_bis]] Prozent der Ausgaben, etwa so viel, wie ohne Reform fehlt ([[b luecke_von]] bis [[b luecke_bis]] Prozent). Ganz reicht es nicht: Der Fonds bleibt zwar über null, liegt aber bis [[b bis]] unter einer Jahresausgabe, dem Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Zudem zahlen andere Kassen mehr, vor allem die Invalidenversicherung (der Bundesrat nannte bei der Renteninitiative rund 250 Mio. Franken für 2032); das rechnet dieses Modell nicht.
 
-Wie viele wirklich später gehen, ist eine Annahme. Der Bundesrat rechnete bei der Renteninitiative mit weniger als einem vollen Jahr. Das Beispiel auf der [Startseite unter «Was wäre, wenn …?»](index.html#was-wäre-wenn-) rechnet Referenzalter 66 stufenweise ab 2030 mit dieser Annahme, zeigt daneben die obere Grenze (alle gehen später) und sagt in Milliarden Franken, woraus die Ersparnis besteht. Wer vor dem neuen Referenzalter bezieht, bekommt die Rente ein Leben lang gekürzt (6,8 Prozent je Jahr), und das Mindestalter für den Vorbezug steht als Zahl im Gesetz (63 Jahre): Es bleibt, das Fenster des Vorbezugs wird länger. Im [Rechner](rechner.html) stellen Sie das Alter, den Anteil, der im Verhalten ankommt («Weitergabe»), und das Mindestalter des Vorbezugs selbst ein. [[d C-1.4]]
+**Was unsicher ist:** Wie viele wirklich später gehen, und wie stark die Rente gekürzt wird, wenn jemand früher geht. Mit dem Satz von heute ([[b satz]] pro Jahr, ein Leben lang) steht der Fonds [[b jahr]] bei [[b gesetz]]. Mit einem Satz, bei dem die AHV weder gewinnt noch verliert ([[b satz_neutral]]), sind es [[b neutral]], ohne Kürzung [[b ohne]]. Der Satz von heute rechnet auf lange Sicht eher zu günstig: Er stammt von 1997, und seither leben die Menschen länger.
+
+Das Beispiel steht auf der [Startseite unter «Was wäre, wenn …?»](index.html#was-wäre-wenn-). Im [Rechner](rechner.html) stellen Sie das Alter, den Anteil, der im Verhalten ankommt («Weitergabe»), und das Mindestalter des Vorbezugs selbst ein. [[d C-1.4]]
+
+## Wer zahlt was: AHV, Ergänzungsleistungen und die zwei Töpfe?
+
+- **AHV:** zahlt die Renten. Ihr Geld kommt aus Lohnbeiträgen, vom Bund und aus der Mehrwertsteuer. Was übrig bleibt oder fehlt, geht in den AHV-Fonds oder kommt aus ihm.
+- **Erziehungs- und Betreuungsgutschriften:** sind kein eigener Topf. Sie erhöhen die Rente von Menschen, die Kinder erziehen oder Angehörige betreuen. Die AHV zahlt sie mit der Rente ([[d C-3.4]]).
+- **Ergänzungsleistungen (EL):** bekommt, wem die Rente nicht zum Leben reicht. Bund und Kantone zahlen sie aus Steuern (Art. 13 ELG), nicht die AHV.
+- **Kapital pro Geburt:** eine Idee zum Ausprobieren, heute kein Gesetz. Ein eigener Topf, getrennt vom AHV-Fonds. Er zahlt jedem Jahrgang ab dem Rentenalter eine Rente, die einen Teil der AHV-Rente ersetzt. Er entlastet darum die AHV.
+- **Solidaritätsfonds:** auch eine Idee zum Ausprobieren. Ein eigener Topf, der allen gehört und später einen Teil der EL zahlt. Er entlastet Bund und Kantone.
+
+Der <a href="rechner.html#birth_capital_amount=30000&amp;solidarity_fund_amount=5000">Rechner mit beiden Töpfen</a> zeigt unter der Grafik des AHV-Fonds, wie viel Geld in welchem Jahr in jedem Topf liegt ([[d D-5.2]], [[d D-6.4]]).
+
+## Spart die AHV, wenn die Ergänzungsleistungen sinken?
+
+Nein. Die EL stehen nicht in der Rechnung der AHV. Sinken sie, sparen Bund und Kantone. Die Verbindung läuft in die andere Richtung: Die AHV-Rente zählt bei den EL als Einkommen (Art. 9 und 11 ELG). Ist die Rente tiefer, sind darum die EL höher ([[d D-6.3]]).
 
 ## Was steckt in den 100 % beim Fonds?
 
 100 % sind alle Ausgaben des jeweiligen Jahres: die Zahl der Renten, die Anpassung der Renten an Preise und Löhne (der Mischindex), die 13. Altersrente und alles Übrige. Wächst die Rente mit den Löhnen, wächst darum auch das, was 100 % bedeutet. Im [Rechner](rechner.html) zeigt «Woher?» bei jedem Wert des Fonds in Prozent, woraus das Wachstum der Ausgaben besteht ([[d C-4.6]]).
+
+## Was bringt ein Mehrwertsteuer-Punkt oder ein Lohnprozent?
+
+Der [Rechner](rechner.html) sagt oben, wie viele Punkte es zusätzlich braucht, damit der Fonds ein Ziel erreicht. Ein Mehrwertsteuer-Punkt heisst dabei: Der Normalsatz steigt um 1 Punkt, die tieferen Sätze steigen im gleichen Verhältnis. Ein Lohnprozent ist 1 Prozentpunkt des Beitragssatzes, je zur Hälfte bei Arbeitnehmenden und Arbeitgebenden. Beide Erträge sind mit den Zahlen des Bundesrates zu AHV 2030 verglichen und stimmen auf rund 1 Prozent ([[d D-3.2]]).
+
+## Warum fällt die Linie des Fonds in Stufen?
+
+Die Renten werden in der Regel alle zwei Jahre angepasst, zum Beispiel 2027 und 2029. In diesen Jahren steigen die Ausgaben deutlich stärker als in den Jahren dazwischen. 2026 kommt die 13. Altersrente dazu. Darum fällt der Fonds 2027 und 2029 stärker und 2028 schwächer. Die Finanzperspektiven des BSV zeigen dieselben Stufen. Im [Rechner](rechner.html) legt der Schalter «Finanzperspektiven des BSV zeigen» die Linie des BSV daneben.
+
+## Was heisst es, wenn der Fonds unter null liegt?
+
+Der Fonds ist dann leer. Die Linie zeigt, wie viel Geld seither fehlt, samt Zins. Es ist kein Geld, sondern eine Lücke, und das Gesetz sieht sie nicht vor: Der Fonds soll in der Regel nicht unter die Ausgaben eines Jahres sinken (Art. 107 Abs. 3 AHVG). Die Politik müsste vorher handeln. Der Zins auf der Lücke ist eine eigene Annahme. Wer im [Rechner](rechner.html) die Rendite des Fonds erhöht, ändert nur, was sein Vermögen einbringt; den Schuldzins stellt eine eigene Karte ein ([[d D-2.5]]).
 
 ## Wie viel bringt ein anderes Gewicht der Löhne im Mischindex?
 

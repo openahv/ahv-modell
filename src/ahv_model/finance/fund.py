@@ -33,13 +33,17 @@ investment and operating result start in the first projection year.
 
 **Negative capital** (@eq-anlageergebnis-negativ; Entscheid D-2.5). When the capital that earns a
 return, :math:`X(t)`, is negative, the fund is in debt and pays interest on it. The real rate on
-that debt is the real return plus a spread :math:`\Delta\rho` (0 in the base case: the debt costs
-as much as the capital earns):
+that debt, :math:`\rho_{-}`, is an assumption of its own (parameter ``fund_debt_real_interest``):
 
 .. math::
 
     K(t) = \rho^{\text{nom}}_{-}(t)\,X(t) \quad (X(t) < 0), \qquad
-    \rho^{\text{nom}}_{-}(t) = \bigl(1 + \rho(t) + \Delta\rho(t)\bigr)\bigl(1 + \pi(t)\bigr) - 1
+    \rho^{\text{nom}}_{-}(t) = \bigl(1 + \rho_{-}(t)\bigr)\bigl(1 + \pi(t)\bigr) - 1
+
+A higher return :math:`\rho` never lowers the fund: :math:`K(t)` does not fall in any year with
+:math:`X(t) \ge 0`, does not change with :math:`X(t) < 0`, and a higher fund at the end of one year
+gives a higher fund at the end of the next, because :math:`F + K(X(F))` rises with :math:`F` as long
+as both nominal rates are above −100 percent (``tests/test_finance.py``).
 
 **Constant prices** (Entscheid Q-3.1). The BSV devalues the capital of the year before by the
 inflation, :math:`F^{\text{real}}(t) = F^{\text{real}}(t-1) / (1 + \pi(t)) + B^{\text{real}}(t)`

@@ -32,6 +32,7 @@ groups:
       - structural_factor_men
       - structural_factor_women
       - fund_real_return
+      - fund_debt_real_interest
   - id: gesetz
     parameters:
       - contribution_rate_employer
@@ -54,14 +55,21 @@ settings:
     parameters:
       - birth_capital_start_year
       - birth_capital_price_indexed
+      - birth_capital_nominal_return
+      - birth_capital_inflation
+      - birth_capital_cost_rate
       - birth_capital_financed_by_ahv
-      - birth_capital_return_difference
+      - birth_capital_in_federal_base
   solidarity_fund_amount:
     suggestion: 5000
     parameters:
       - solidarity_fund_start_year
-      - solidarity_fund_payout_start_year
-      - solidarity_fund_payout_share
       - solidarity_fund_price_indexed
+      - solidarity_fund_nominal_return
+      - solidarity_fund_inflation
+      - solidarity_fund_cost_rate
       - solidarity_fund_financed_by_ahv
-      - solidarity_fund_return_difference
+      - solidarity_fund_in_federal_base
+      - solidarity_fund_payout_start_year
+      - solidarity_fund_lasting_payout
+      - solidarity_fund_payout_share

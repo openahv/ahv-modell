@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 from dataclasses import replace
 from functools import cache
 
@@ -530,6 +531,128 @@ def test_every_run_checks_the_accounts(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 # --------------------------------------------------------------------------------------
+# The value of a point and the financing need against the report on AHV 2030 (Entscheid D-3.2)
+# --------------------------------------------------------------------------------------
+
+PRICES_2024 = 1.002
+"""Prices of 2025 per price of 2024: the inflation of 2025 in the model (parameter ``inflation``)."""
+
+
+def test_a_vat_point_and_a_contribution_point_bring_what_the_bsv_says() -> None:
+    """Report on AHV 2030 of 20.5.2026 (source ``bsv_ahv2030_erlaeuternder_bericht_2026``), p. 104,
+    table 4, year 2040 at prices of 2024: 0.7 and 0.9 points of VAT bring 3010 and 3870 million
+    (4300 per point), 0.3 and 0.2 points of the contribution rate 1730 and 1150 (5767 and 5750).
+    The model stays within 1.5 percent."""
+    yearly = results().yearly
+    rate = 100 * float(inputs()["contribution_rate_employee"][0] * 2)
+    vat = yearly["vat_yield_per_point"] / yearly["price_index"] / PRICES_2024
+    contribution = yearly["contributions_2025_prices"] / rate / PRICES_2024
+    for points, amount in ((0.7, 3010.0), (0.9, 3870.0), (0.4, 1720.0)):
+        assert points * vat.loc[2040] == pytest.approx(amount, rel=0.015)
+    for points, amount in ((0.3, 1730.0), (0.2, 1150.0)):
+        assert points * contribution.loc[2040] == pytest.approx(amount, rel=0.015)
+
+
+def test_a_point_of_the_standard_rate_alone_brings_five_percent_less() -> None:
+    """The bill of 19.6.2026 raised the standard rate by 0.4 points and left the reduced rate
+    (BBl 2026 1757); the BSV puts it at 1470 million in 2030 (Finanzperspektiven 2026, current
+    prices). That is 5 percent less per point than all rates in proportion, as in the model."""
+    reference = load_reference(paths.REFERENCE_DIR / "bsv_finanzperspektiven_2026.csv")
+    row = reference[
+        (reference["quantity"] == "measure_vat_revenue")
+        & (reference["scenario"] == "base")
+        & (reference["price_basis"] == "laufende Preise")
+        & (reference["year"] == 2030)
+    ].iloc[0]
+    per_point = float(row["value"]) / 0.4
+    assert per_point / results().yearly["vat_yield_per_point"].loc[2030] == pytest.approx(
+        0.95, abs=0.005
+    )
+
+
+def test_the_measures_of_variant_3b_lift_the_fund_as_in_the_report_on_ahv_2030() -> None:
+    """The same report: without measures the fund stands at 35 percent of the expenditure in 2040
+    (p. 136), with variant 3b at 96 percent (p. 147; p. 104, table 4): 0.9 points of VAT from 2031
+    on and further contributions of about 600 million a year (p. 145, columns 1 to 7 and 10: 599
+    in 2031; p. 104: 600 in 2040). In the model these 600 million are 0.104 contribution points
+    (5767 million each). It gives 36 and 97 percent, so the financing need follows the BSV."""
+    base = inputs()
+    from_2031 = base.years >= 2031
+    values = dict(base.values)
+    values["vat_ahv_standard_rate_points"] = (
+        values["vat_ahv_standard_rate_points"] + 0.9 * from_2031
+    )
+    for name in ("contribution_rate_employee", "contribution_rate_employer"):
+        values[name] = values[name] + 600.0 / 5767.0 / 200 * from_2031
+    changed = run(replace(base, values=values)).yearly["fund_ratio"].loc[2040]
+    assert results().yearly["fund_ratio"].loc[2040] == pytest.approx(35.0, abs=1.5)
+    assert changed == pytest.approx(96.0, abs=1.5)
+
+
+# --------------------------------------------------------------------------------------
+# Return and interest on a debt are two assumptions (Entscheide D-2.4 and D-2.5)
+# --------------------------------------------------------------------------------------
+
+RETURNS = (-0.02, 0.0, 0.01, 0.02, 0.022, 0.03, 0.06)
+"""Real returns from one end of the slider to the other, in rising order."""
+
+
+def _with(parameters: ResolvedParameters, **changes: float) -> ResolvedParameters:
+    """The parameters with one value in every year."""
+    constant = {name: np.full(len(parameters.years), value) for name, value in changes.items()}
+    return replace(parameters, values={**parameters.values, **constant})
+
+
+@pytest.mark.parametrize("scenario", ["base", "low", "high"])
+def test_a_higher_return_never_lowers_the_fund_in_any_year(scenario: str) -> None:
+    """The question of the feedback: 2.2 instead of 2 percent must not hurt in 2070 or 2100."""
+    parameters = load_inputs(scenario)
+    funds = [run(_with(parameters, fund_real_return=rate)).yearly["fund"] for rate in RETURNS]
+    for lower, higher in itertools.pairwise(funds):
+        assert (higher >= lower).all()
+        assert higher.loc[2030] > lower.loc[2030]
+
+
+def test_the_return_acts_only_on_wealth_and_the_debt_interest_only_on_debt() -> None:
+    """While the fund has wealth, the debt interest changes nothing; in a year with debt, the
+    investment result is the debt interest on the debt, whatever the return."""
+    parameters = load_inputs("base")
+    yearly = run(parameters).yearly
+    capital = (
+        yearly["fund_excl_iv_debt"].shift(1).to_numpy()
+        + yearly["pay_as_you_go_result"].to_numpy() / 2
+    )
+    debt_years = yearly.index[capital < 0]
+    dearer = run(_with(parameters, fund_debt_real_interest=0.03)).yearly
+    pd.testing.assert_series_equal(
+        dearer["fund"].loc[: debt_years[0] - 1], yearly["fund"].loc[: debt_years[0] - 1]
+    )
+    richer = run(_with(parameters, fund_real_return=0.03)).yearly
+    base = richer["fund_excl_iv_debt"].shift(1) + richer["pay_as_you_go_result"] / 2
+    in_debt = base.index[base < 0]
+    nominal = nominal_return(parameters["fund_debt_real_interest"], parameters["inflation"])
+    rate = pd.Series(nominal, index=parameters.years)
+    pd.testing.assert_series_equal(
+        richer["investment_result"].loc[in_debt], (rate * base).loc[in_debt], check_names=False
+    )
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_the_fund_rises_with_the_return_for_any_course_of_the_results(seed: int) -> None:
+    """The same with random yearly results that carry the fund below zero and back."""
+    rng = np.random.default_rng(seed)
+    results = rng.normal(0.0, 4000.0, 60)
+    debt = np.full(60, 10_000.0)
+    interest = np.full(60, 0.03)
+    funds = [
+        carry_fund_forward(20_000.0, debt, results, np.full(60, rate), interest).fund
+        for rate in RETURNS
+    ]
+    for lower, higher in itertools.pairwise(funds):
+        assert (higher >= lower).all()
+
+
+# --------------------------------------------------------------------------------------
 # Alternatives after 2040 and the form of the investment result
 # --------------------------------------------------------------------------------------
 
@@ -537,19 +660,21 @@ ALTERNATIVES_IN_2130 = {
     "alternative_mwst_real_fest.yaml": 125.00,
     "alternative_mwst_trend_2015_2025.yaml": -105.93,
     "alternative_ohne_mwst_ab_2036.yaml": -1446.28,
-    "alternative_rendite_minus_1.yaml": 82.65,
-    "alternative_rendite_plus_1.yaml": -185.22,
+    "alternative_rendite_minus_1.yaml": -1.94,
+    "alternative_rendite_plus_1.yaml": 2.13,
+    "alternative_schuldzins_minus_1.yaml": 89.27,
+    "alternative_schuldzins_plus_1.yaml": -189.34,
     "alternative_uebrige_fest.yaml": -35.53,
 }
 """Fund in 2130 against the base case, in points of a year's expenditure."""
 
 
 def test_alternatives_change_the_fund_after_2040_only() -> None:
-    """Entscheide D-1.4, D-1.5, D-1.6 and D-2.4: the alternatives after 2040 leave 2040 as in the base case;
-    the lapse of the VAT after 2035 lowers the fund in 2040 by 39.3 points of a year's
-    expenditure. In 2130 they move it by the points of :data:`ALTERNATIVES_IN_2130`; a higher
-    return lowers the fund there, because it is negative for decades before (a debt at the same
-    return)."""
+    """Entscheide D-1.4, D-1.5, D-1.6, D-2.4 and D-2.5: the alternatives after 2040 leave 2040 as in
+    the base case; the lapse of the VAT after 2035 lowers the fund in 2040 by 39.3 points of a
+    year's expenditure. In 2130 they move it by the points of :data:`ALTERNATIVES_IN_2130`; the
+    return moves it little, because the fund is negative for decades and the interest on a debt is
+    an assumption of its own."""
     frame = alternatives_after_comparison()
     assert sorted(frame["file"].unique()) == sorted(ALTERNATIVES_IN_2130)
     assert sorted(frame["year"].unique()) == [2040, 2070, 2100, 2130]
