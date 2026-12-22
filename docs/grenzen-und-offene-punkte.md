@@ -106,11 +106,6 @@ jede Zahl nach 2040 auf dieser Seite.
   Auswanderungen des Szenarios, obwohl viele Zugewanderte nach wenigen Jahren wieder gehen. Erst eine Obergrenze
   (2,5-mal die Ziffern des BFS, eine Annahme ohne Messung) hält extreme Einstellungen in einem möglichen Bereich
   ([Entscheid A-1.9](entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-9)).
-- **Mehr Auswanderung gibt im Modell nicht mehr Renten im Ausland.** Wer auswandert, behält seinen Anspruch. Das Modell
-  rechnet die Renten im Ausland aber als Verhältnis zu den Renten in der Schweiz, weil ihr Alter nicht publiziert ist
-  ([Entscheid C-6.1](entscheidungen/C-6-renten-im-ausland.md#c-6-1)). Wer die Auswanderungen stark erhöht, sieht darum
-  langfristig zu tiefe Ausgaben; mit 180’000 statt 120’000 pro Jahr sinken die Renten im Ausland 2070 von 25,5 auf
-  20,3 Milliarden Franken, statt zu steigen.
 - **Extreme Werte in Szenariodateien brechen den Lauf mit einer Meldung ab,** statt eine falsche Zahl zu zeigen: etwa
   eine grosse Verschiebung der Lebenserwartung
   ([Entscheid Q-2.11](entscheidungen/Q-2-parameter.md#q-2-11),
