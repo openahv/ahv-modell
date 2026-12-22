@@ -398,6 +398,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | Kürzel | Titel | Frage | Festgelegt von |
 |---|---|---|---|
 | [D-3.1](D-3-kennzahlen.md#d-3-1) | Kennzahlen | Welche Kennzahlen weist das Modell neben den Beträgen aus, und wie sind sie definiert? | KI (Claude) |
+| [D-3.2](D-3-kennzahlen.md#d-3-2) | Finanzierungsbedarf und Wert eines Punktes | Was heisst ein zusätzlicher Mehrwertsteuer-Punkt oder ein zusätzliches Lohnprozent, und wie rechnet die Webseite daraus den Finanzierungsbedarf? | KI (Claude) |
 
 ### D-4 [Abgleich mit dem BSV](D-4-abgleich-mit-dem-bsv.md)
 

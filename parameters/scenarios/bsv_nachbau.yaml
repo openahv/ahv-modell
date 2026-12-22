@@ -133,3 +133,10 @@ overrides:
     sources:
       - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
     rationale: Wert von 2040 im Nachbau, wie im Basisfall fortgeschrieben.
+
+  fund_debt_real_interest:
+    set_by: KI (Claude)
+    value: 0.0195
+    sources:
+      - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
+    rationale: Wie die Rendite, weil die Formel, die die Tabellen des BSV trifft, ein negatives Kapital mit demselben Satz rechnet.

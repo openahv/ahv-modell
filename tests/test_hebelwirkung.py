@@ -19,7 +19,7 @@ import pandas as pd
 import pytest
 
 from ahv_model import web_export
-from ahv_model.effects import EFFECT_COLUMNS, EFFECT_YEARS, lever_groups
+from ahv_model.effects import EFFECT_COLUMNS, LEVEL, REAL, lever_groups
 from ahv_model.expenditure_growth import CAUSES, growth_causes, logarithmic_mean
 from ahv_model.model import run
 from ahv_model.parameters import resolve
@@ -30,6 +30,7 @@ TFR = "total_fertility_rate"
 MIXED_INDEX = {WEIGHT: {"reform": {"value": 0.25, "start": 2029}}}
 """Der Mischindex mit 25 Prozent Löhnen ab 2029, sofort (der Fall der Rückmeldung)."""
 FIRST_YEAR = 2025
+YEARS = list(range(2025, 2131))
 START = f"{TFR}:measured_start"
 """Der Hebel «Start beim Messwert» der Geburtenziffer (Schalter der Karte)."""
 
@@ -141,8 +142,8 @@ def test_the_cost_of_the_adjustment_2027_is_the_figure_of_the_federal_council() 
 def test_the_federal_contribution_takes_a_fifth_of_the_saving_back() -> None:
     """Der Bund zahlt 20,2 Prozent der Ausgaben: Eine Ersparnis senkt die Einnahmen der AHV um
     denselben Anteil. Für den Fonds zählt der Unterschied (rund 80 Prozent der Ersparnis)."""
-    effect = web_export.effects("base", MIXED_INDEX)["total"]
-    position = EFFECT_YEARS.index(2050)
+    effect = web_export.effects("base", MIXED_INDEX)["total"]["effect"]
+    position = YEARS.index(2050)
     share = effect["revenue_excl_capital_income"][position] / effect["expenditure"][position]
     assert share == pytest.approx(0.202, abs=0.002)
 
@@ -161,27 +162,27 @@ def levers() -> dict[str, Any]:
 def test_the_effects_of_the_levers_and_the_rest_add_up_to_the_total() -> None:
     """Zerlegung: Wirkung je Hebel allein plus Zusammenwirken ist die Gesamtwirkung (Entscheid L-3.5)."""
     result = web_export.effects("base", levers())
-    assert result["years"] == list(EFFECT_YEARS)
+    assert result["years"] == YEARS
     assert [lever["id"] for lever in result["levers"]] == [WEIGHT, FEDERAL, TFR, START]
-    assert set(result["total"]) == set(EFFECT_COLUMNS)
+    assert set(result["total"]["effect"]) == set(EFFECT_COLUMNS)
     for column in EFFECT_COLUMNS:
-        for position in range(len(EFFECT_YEARS)):
+        for position in range(len(YEARS)):
             parts = sum(lever["effect"][column][position] for lever in result["levers"])
             assert parts + result["together"][column][position] == pytest.approx(
-                result["total"][column][position], abs=1e-6
+                result["total"]["effect"][column][position], abs=1e-5
             )
 
 
 def test_the_total_is_the_run_with_all_settings_minus_the_reference() -> None:
     result = web_export.effects("base", levers())
     base, own = table({}), table(levers())
-    position = EFFECT_YEARS.index(2050)
-    assert result["total"]["expenditure"][position] == pytest.approx(
+    position = YEARS.index(2050)
+    assert result["total"]["effect"]["expenditure"][position] == pytest.approx(
         own["expenditure"].loc[2050] - base["expenditure"].loc[2050]
     )
-    assert result["reference"]["fund_ratio"][position] == pytest.approx(
-        base["fund_ratio"].loc[2050]
-    )
+    assert result["quantity"] == "fund_ratio"
+    assert result["reference"]["level"][position] == pytest.approx(base["fund_ratio"].loc[2050])
+    assert result["total"]["level"][position] == pytest.approx(own["fund_ratio"].loc[2050])
 
 
 def test_one_lever_has_no_rest() -> None:
@@ -189,17 +190,17 @@ def test_one_lever_has_no_rest() -> None:
     result = web_export.effects("base", MIXED_INDEX)
     assert len(result["levers"]) == 1
     for column in EFFECT_COLUMNS:
-        assert result["levers"][0]["effect"][column] == result["total"][column]
-        assert result["together"][column] == [0.0] * len(EFFECT_YEARS)
+        assert result["levers"][0]["effect"][column] == result["total"]["effect"][column]
+        assert result["together"][column] == [0.0] * len(YEARS)
 
 
 def test_independent_levers_have_a_small_rest_and_dependent_ones_a_visible_one() -> None:
     """Die Geburtenziffer und der Mischindex wirken fast unabhängig (Rest klein); der Bundesbeitrag
     folgt den Ausgaben und wirkt darum mit dem Mischindex zusammen."""
     result = web_export.effects("base", {**MIXED_INDEX, TFR: {"support": 1.2}})
-    position = EFFECT_YEARS.index(2070)
+    position = YEARS.index(2070)
     rest = result["together"]["expenditure_2025_prices"][position]
-    total = result["total"]["expenditure_2025_prices"][position]
+    total = result["total"]["effect"]["expenditure_2025_prices"][position]
     assert abs(rest) < 0.02 * abs(total)
     both = web_export.effects(
         "base", {**MIXED_INDEX, FEDERAL: {"reform": {"value": 0.248, "start": 2028}}}
@@ -222,12 +223,12 @@ def test_the_start_at_the_measured_value_is_a_lever_of_its_own() -> None:
     assert switch["effect"] == alone["levers"][0]["effect"]  # genau die Wirkung des Messwert-Starts
     official_start = web_export.effects("base", {TFR: {"support": 1.2, "from_measured": False}})
     assert card["effect"] == official_start["levers"][0]["effect"]
-    assert official_start["total"] == official_start["levers"][0]["effect"]
+    assert official_start["total"]["effect"] == official_start["levers"][0]["effect"]
     for column in EFFECT_COLUMNS:
-        for position in range(len(EFFECT_YEARS)):
+        for position in range(len(YEARS)):
             parts = sum(lever["effect"][column][position] for lever in result["levers"])
             assert parts + result["together"][column][position] == pytest.approx(
-                result["total"][column][position], abs=1e-6
+                result["total"]["effect"][column][position], abs=1e-5
             )
 
 
@@ -235,10 +236,10 @@ def test_the_switch_alone_is_the_whole_effect_of_the_start_at_the_measured_value
     result = web_export.effects("base", {TFR: {"from_measured": True}})
     assert len(result["levers"]) == 1
     for column in EFFECT_COLUMNS:
-        assert result["levers"][0]["effect"][column] == result["total"][column]
-        assert result["together"][column] == [0.0] * len(EFFECT_YEARS)
-    births = result["total"]["expenditure"]
-    assert births != [0.0] * len(EFFECT_YEARS)  # der Messwert 1,28 liegt unter 1,40
+        assert result["levers"][0]["effect"][column] == result["total"]["effect"][column]
+        assert result["together"][column] == [0.0] * len(YEARS)
+    births = result["total"]["effect"]["expenditure"]
+    assert births != [0.0] * len(YEARS)  # der Messwert 1,28 liegt unter 1,40
 
 
 def test_the_switch_off_leaves_one_lever() -> None:
@@ -261,6 +262,99 @@ def test_the_continuation_alone_has_no_switch_lever_and_the_switch_comes_on_its_
     assert set(both["levers"][1]["effect"]) == set(EFFECT_COLUMNS)
 
 
+def test_the_lines_of_the_card_add_up_in_both_price_bases() -> None:
+    """Pro Jahr: Einnahmen minus Ausgaben plus Zinsen ist das Ergebnis. Zusammengezählt ergeben die
+    Ergebnisse genau die Änderung des Fonds, zu laufenden Preisen und zu Preisen von 2025."""
+    base = table({})
+    cases: tuple[dict[str, Any], ...] = (
+        MIXED_INDEX,
+        {FEDERAL: {"reform": {"value": 0.26, "start": 2029}}},
+        {"inflation": {"support": 0.02}},
+    )
+    for values in cases:
+        own = table(values)
+        effect = web_export.effects("base", values)["levers"][0]["effect"]
+        for suffix in ("", REAL):
+            lines = {
+                name.removesuffix(REAL): np.array(effect[name])
+                for name in EFFECT_COLUMNS
+                if name.endswith(REAL) == bool(suffix)
+            }
+            before_interest = lines["revenue_excl_capital_income"] - lines["expenditure"]
+            assert lines["result"] == pytest.approx(before_interest + lines["interest"], abs=1e-4)
+            assert lines["sum_before_interest"] == pytest.approx(
+                np.cumsum(before_interest), abs=1e-3
+            )
+            assert lines["sum_interest"] == pytest.approx(np.cumsum(lines["interest"]), abs=1e-3)
+            change = (own[f"fund{suffix}"] - base[f"fund{suffix}"]).to_numpy()
+            assert lines["sum_result"] == pytest.approx(change, abs=1e-3)
+            assert np.cumsum(lines["result"]) == pytest.approx(change, abs=1e-3)
+        investment = (own["investment_result"] - base["investment_result"]).to_numpy()[1:]
+        assert np.array(effect["interest"])[1:] == pytest.approx(investment, abs=1e-4)
+
+
+def test_the_federal_contribution_of_26_percent_explains_itself() -> None:
+    """Das Beispiel der Rückmeldung: 26 Prozent ab 2029. 2030 bringt 3,7 Milliarden, 2029 und 2030
+    zusammen 7,3 (3,63 und 3,67), mit Zinsen 7,5; der Fonds steht bei 101,2 statt 89,4 Prozent."""
+    values = {FEDERAL: {"reform": {"value": 0.26, "start": 2029}}}
+    result = web_export.effects("base", values)
+    lever = result["levers"][0]
+    assert lever["since"] == 2029
+    position = YEARS.index(2030)
+
+    def billions(name: str) -> float:
+        return float(lever["effect"][f"{name}{REAL}"][position]) / 1000
+
+    assert billions("expenditure") == 0.0
+    assert billions("revenue_excl_capital_income") == pytest.approx(3.67, abs=0.01)
+    assert billions("sum_before_interest") == pytest.approx(7.30, abs=0.01)
+    assert billions("sum_result") == pytest.approx(7.48, abs=0.01)
+    assert result["reference"]["level"][position] == pytest.approx(89.4, abs=0.05)
+    assert lever["level"][position] == pytest.approx(101.2, abs=0.05)
+
+
+def test_a_better_return_shows_in_the_interest_and_never_hurts() -> None:
+    """Das zweite Beispiel: Rendite 2,2 statt 2 Prozent bis 2130. Die ganze Wirkung steht in der Zeile
+    der Zinsen, und der Fonds liegt in keinem Jahr tiefer (Entscheid D-2.5)."""
+    values = {
+        "fund_real_return": {"support": 0.022},
+        "fund_real_return_after_2040": {"support": 0.022},
+    }
+    result = web_export.effects("base", values, {"fund_real_return": list(values)})
+    assert [lever["id"] for lever in result["levers"]] == ["fund_real_return"]
+    lever = result["levers"][0]
+    assert lever["since"] == 2026
+    assert lever["effect"]["expenditure"] == [0.0] * len(YEARS)
+    assert lever["effect"]["revenue_excl_capital_income"] == [0.0] * len(YEARS)
+    assert lever["effect"]["sum_result"] == pytest.approx(lever["effect"]["sum_interest"])
+    assert all(value >= 0 for value in lever["effect"]["sum_result"])
+    pairs = zip(lever["level"], result["reference"]["level"], strict=True)
+    assert all(own >= without for own, without in pairs)
+    assert lever["effect"][f"sum_result{REAL}"][YEARS.index(2030)] == pytest.approx(174, abs=2)
+
+
+def test_the_level_is_the_quantity_the_figure_shows() -> None:
+    """Zeigt die Grafik eine andere Grösse, wechselt der Stand mit, auch bei der Finanzierungslücke;
+    eine unbekannte Grösse ist eine Anfrage, die nicht gilt."""
+    own, base = table(MIXED_INDEX), table({})
+    for quantity in ("expenditure_2025_prices", "financing_gap_2025_prices"):
+        result = web_export.effects("base", MIXED_INDEX, None, quantity)
+        assert result["quantity"] == quantity
+        position = YEARS.index(2060)
+        column = "pay_as_you_go_result_2025_prices" if "gap" in quantity else quantity
+        for level, frame in (
+            (result["levers"][0]["level"], own),
+            (result["reference"]["level"], base),
+        ):
+            value = float(frame[column].loc[2060])
+            assert level[position] == pytest.approx(
+                max(0.0, -value) if "gap" in quantity else value
+            )
+    request = {"based_on": "base", "values": MIXED_INDEX, "quantity": "nicht_da"}
+    answer = json.loads(web_export.effects_json(json.dumps(request)))
+    assert answer["problems"] == [{"code": "bad_request"}]
+
+
 def test_levers_are_the_cards_of_the_website() -> None:
     """Parameter, die zusammengehören (Stützpunkt am Horizont und 2130), sind ein Hebel."""
     values = {
@@ -281,15 +375,17 @@ def test_a_lever_the_model_refuses_alone_gives_no_effect_and_no_rest() -> None:
         calls.append(dict(settings))
         if settings == {"a": 1}:
             raise ValueError("passt nicht")
-        size = len(EFFECT_YEARS)
-        return {column: np.full(size, float(len(settings))) for column in EFFECT_COLUMNS}
+        size = len(YEARS)
+        return {column: np.full(size, float(len(settings))) for column in (*EFFECT_COLUMNS, LEVEL)}
 
     from ahv_model.effects import lever_effects
 
-    result = lever_effects(columns, {"a": 1, "b": 2})
+    result = lever_effects(columns, {"a": 1, "b": 2}, YEARS)
     assert [lever["effect"] is None for lever in result["levers"]] == [True, False]
     assert result["together"] is None
-    assert result["total"]["expenditure"] == [2.0] * len(EFFECT_YEARS)
+    assert result["total"]["effect"]["expenditure"] == [2.0] * len(YEARS)
+    assert result["levers"][0]["level"] is None and result["levers"][0]["since"] is None
+    assert result["levers"][1]["since"] == 2025
 
 
 def test_the_browser_asks_step_by_step_and_then_gets_the_result_from_the_cache() -> None:

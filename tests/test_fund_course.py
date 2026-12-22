@@ -14,7 +14,7 @@ from ahv_model import web_export
 from ahv_model.model import run
 from ahv_model.parameters import resolve
 
-SPREAD = "fund_real_return_spread_when_negative"
+DEBT_INTEREST = "fund_debt_real_interest"
 WEIGHT = "pension_index_wage_weight"
 
 
@@ -33,8 +33,8 @@ def test_the_reference_fund_falls_to_minus_152_percent_and_recovers_by_2130() ->
 
 
 def test_a_higher_debt_interest_deepens_the_fall_and_delays_or_stops_the_recovery() -> None:
-    one = fund_ratio({SPREAD: 0.01})
-    two = fund_ratio({SPREAD: 0.02})
+    one = fund_ratio({DEBT_INTEREST: 0.03})
+    two = fund_ratio({DEBT_INTEREST: 0.04})
     assert one.idxmin() == 2108
     assert one.min() == pytest.approx(-237, abs=1.0)
     assert one.loc[2130] == pytest.approx(-162, abs=1.0)

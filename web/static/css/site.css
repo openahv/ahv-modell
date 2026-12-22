@@ -547,6 +547,15 @@ body[data-page="rechner"] .vorspann { font-size: 1rem; margin: 0 0 0.2rem; }
   .rechner-raster { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.5rem; }
   .rechner-ergebnis { max-height: calc(100vh - 3.4rem); overflow-y: auto; }
 }
+/* Auf schmalen Bildschirmen bleibt nur die Grafik stehen: Der ganze Block wäre höher als der Bildschirm und verdeckte die Karten. */
+@media (max-width: 63.99rem) {
+  .rechner-raster { gap: 0.5rem; }
+  .rechner-ergebnis { display: contents; }
+  .rechner-ergebnis > * { margin: 0; min-width: 0; }
+}
+@media (max-width: 63.99rem) and (min-height: 34rem) {
+  .rechner-ergebnis > .rechner-grafik { position: sticky; top: 2.9rem; z-index: 2; background: var(--grund); }
+}
 .rechner-ergebnis .abbildung { margin: 0.4rem 0; padding: 0.6rem 0.8rem; }
 .rechner-ergebnis .abbildung-titel { font-size: 1rem; }
 .kompakt .abbildung-untertitel, .kompakt .abbildung-lesehilfe, .kompakt .abbildung-fuss, .kompakt .legende-herkunft, .kompakt .kennzahlen,
@@ -593,6 +602,7 @@ body[data-page="rechner"] .vorspann { display: none; }
   .kacheln.gross { gap: 0.3rem; }
   .kachel.gross .kachel-wert { font-size: 1.15rem; }
   .kachel.gross .kachel-titel, .kachel.gross .kachel-zusatz { font-size: 0.7rem; }
+  .inhalt li.kachel.gross, .inhalt .kachel.gross p { overflow: visible; }
   .kompakt .legende, .kompakt .mehr-grafik { display: none; }
   .einstellungen-knoepfe .knopf-leise { font-size: 0.8rem; }
   .chips { flex-wrap: nowrap; overflow-x: auto; }
@@ -635,7 +645,9 @@ body[data-page="rechner"] .vorspann { display: none; }
 .wirkung-tabelle thead th { font-weight: 600; color: var(--tinte-2); }
 .wirkung-tabelle tbody th { text-align: left; font-weight: 400; white-space: normal; min-width: 7rem; }
 .wirkung-tabelle.klein { font-size: 0.8rem; }
-.wirkung-einstellung { display: block; color: var(--tinte-2); font-weight: 400; }
+.wirkung-tabelle tbody .wirkung-block th { padding-top: 0.55rem; font-weight: 600; color: var(--tinte-2); border-bottom: 1px solid var(--linie-stark); }
+.wirkung-beispiel { font-size: 0.88rem; }
+@media (max-width: 40rem) { .wirkung-tabelle.klein th, .wirkung-tabelle.klein td { padding-inline: 0.25rem; } .wirkung-tabelle.klein tbody th { min-width: 5.5rem; } }
 .wirkung-rest th, .wirkung-rest td { font-style: italic; color: var(--tinte-2); }
 .wirkung-summe th, .wirkung-summe td { border-top: 2px solid var(--linie-stark); font-weight: 600; }
 .f-fortsetzung { stroke: #b45309; stroke-dasharray: 5 3; }
@@ -643,6 +655,7 @@ body[data-page="rechner"] .vorspann { display: none; }
 .karte-balken.fort { fill: #e5b07e; }
 .karte-legende { font-size: 0.82rem; gap: 0.1rem 0.9rem; margin-top: 0.2rem; }
 .legende-eigen { width: 26px; height: 3px; flex: none; background: var(--d-eigen); }
+.legende-punkt { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--d-eigen); }
 .karte .schnellwahl { justify-content: flex-start; margin: 0.4rem 0; }
 .karte-steuerung { display: grid; gap: 0.3rem; }
 .karte-einstellungen { display: grid; gap: 0.4rem; margin-top: 0.6rem; border-top: 1px solid var(--linie, #ccc); padding-top: 0.5rem; }

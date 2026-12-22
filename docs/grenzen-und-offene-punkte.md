@@ -23,8 +23,8 @@ jede Zahl nach 2040 auf dieser Seite.
   fällt der Fonds 2070 auf −86,4 und 2100 auf −150,6 Prozent einer Jahresausgabe und steigt bis 2130 auf 27,2 Prozent;
   das zeigt die Grösse der Lücke, keine Prognose der Politik
   ([Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4); Zahlen: [Kernzahlen der Läufe](entscheidungen/kernzahlen.md)).
-  Das Gesetz sieht keinen negativen Fonds vor (Art. 107 Abs. 3 AHVG); das Modell rechnet ihn als Schuld zur selben
-  realen Rendite weiter ([Entscheid D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)).
+  Das Gesetz sieht keinen negativen Fonds vor (Art. 107 Abs. 3 AHVG); das Modell rechnet ihn als Schuld mit
+  real 2 Prozent Zins weiter ([Entscheid D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)).
 - **Es kennt keine Rückwirkungen.** Ändert sich ein Beitragssatz, nimmt das Modell nicht an, dass sich Bruttoinlandprodukt,
   Lohnsumme oder Zuwanderung ändern ([Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
 - **Es rechnet keine einzelnen Personen.** Es rechnet mit Durchschnittsrenten je Jahrgang und Geschlecht, nicht mit der
@@ -159,9 +159,10 @@ Einzelne Vergleichsläufe zeigen, wie viel an einer Annahme hängt (Fonds in Pro
 | Lebenserwartung nach 2075 | steigt wie in den Projektionen von UNO und Eurostat | 2130: −154,1 | [L-2.4](entscheidungen/L-2-alternative-parametersaetze.md#l-2-4), [A-3.6](entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6) |
 | Geburtenziffer | bleibt bei 1,28 statt 1,40 | 2070: −109,8; 2130: −222,4 | [L-2.2](entscheidungen/L-2-alternative-parametersaetze.md#l-2-2) |
 | Mehrwertsteuer | fällt ab 2036 weg | 2040: −3,5 | [D-1.4](entscheidungen/D-1-einnahmen.md#d-1-4) |
-| Reale Rendite nach 2040 | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 109,8; −158,1 | [D-2.4](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4), [D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5) |
+| Schuldzins eines negativen Fonds | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 116,4; −162,2 | [D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5) |
+| Reale Rendite nach 2040 | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 25,2; 29,3 | [D-2.4](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4) |
 
-Bei der Rendite kehrt sich die Richtung um, weil ein negativer Fonds als Schuld zur selben Rendite gerechnet wird
+Die Rendite wirkt wenig, weil der Fonds im Basisfall ab 2049 leer ist; danach zählt der Schuldzins, eine eigene Annahme
 ([Entscheid D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Die beiden Kalibrierungsfaktoren (Renten,
 Beiträge) stehen mit ihrer Wirkung auf Umlageergebnis und Fonds im Kapitel
 [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd#sec-alle-annahmen)

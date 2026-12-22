@@ -153,10 +153,21 @@ Fonds verzinst die Ersparnisse; ein Verhältnis wie der Fonds in Prozent einer J
 verteilt $Z$ nicht auf die Hebel, weil es dafür keine eindeutige Regel gibt: Die Aufteilung nach Shapley-Werten braucht
 $2^n$ Läufe, und die Wirkung eines Hebels «zuletzt» hängt von der Reihenfolge ab. $Z$ steht darum als eigene Zeile.
 
-Gezeigt werden die Jahre 2030, 2040, 2050, 2070 und 2100 für die Ausgaben, die Einnahmen ohne Kapitalertrag, das
-Jahresergebnis (Einnahmen minus Ausgaben), den Fonds und den Fonds in Prozent einer Jahresausgabe, in Milliarden Franken
-zu laufenden Preisen oder zu Preisen von 2025, der Fonds in Prozent in Prozentpunkten. Der Fonds sammelt die Wirkungen
-aller Jahre samt Zins; die Wirkung auf ihn ist darum viel grösser als die eines einzelnen Jahres. Im Prozentwert ist
+Die Webseite zeigt drei Dinge getrennt, jedes mit seiner Einheit: die Änderung in einem Jahr, die Änderung zusammengezählt
+seit dem ersten Jahr mit einer Wirkung (beide in Milliarden Franken, zu Preisen von 2025 oder zu laufenden Preisen) und den
+Stand der Grösse, die auch die Grafik zeigt, ohne und mit der Einstellung. Damit die ersten beiden zum Fonds passen, gehören
+seine Zinsen dazu. Sie sind, was den Fonds neben Einnahmen und Ausgaben bewegt:
+
+$$
+Z^{\text{F}}(t) = F(t) - F(t-1) - U(t), \qquad
+\sum_{s \le t} \bigl(\Delta U(s) + \Delta Z^{\text{F}}(s)\bigr) = \Delta F(t)
+$$ {#eq-wirkung-zins}
+
+Zu laufenden Preisen ist $Z^{\text{F}}$ das Anlageergebnis $K$. Zu Preisen von 2025 ist es das Anlageergebnis nach der
+Entwertung des Kapitals durch die Teuerung, wie sie die Tabellen des BSV ausweisen (Kapitel
+[Finanzierung und Fonds](d-finanzen.qmd), «Konstante Preise»), also ungefähr die reale Rendite mal das Vermögen. Der Fonds
+sammelt die Wirkungen aller Jahre samt Zins; die Wirkung auf ihn ist darum viel grösser als die eines einzelnen Jahres.
+Im Prozentwert ist
 der Fonds ausserdem durch die Ausgaben des Jahres geteilt, die sich selbst ändern. Der Gewinn in Punkten
 $\Delta(F/E) = \Delta F / E_R + F_S\,(1 / E_S - 1 / E_R)$ zerfällt in den Teil, der vom Bestand kommt, und den, der von
 den Ausgaben kommt; beim Mischindex mit 25 Prozent Löhnen kommen 2040 rund neun Zehntel vom Bestand
@@ -209,7 +220,7 @@ logarithmische Mittel des Beitragsanteils je Zeitraum neu gebildet wird; die üb
 sich bis auf die Rundung.
 
 Das Ergebnis zeigt die geltende Ordnung ohne Reformen ([Entscheid L-1.4 (Geltende Ordnung ohne Reformen)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)). Ein Fonds, der stark wächst oder tief ins Minus fällt, wäre
-politisch kaum stabil; die Politik würde vorher handeln. Ein negativer Fonds ist im Gesetz nicht vorgesehen: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`); ein negativer Fonds zeigt nur, wie gross die Lücke wäre ([Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Im Modell ist er eine Schuld; auf ihr zahlt der Fonds dieselbe reale Rendite, die er auf dem Vermögen erhält (2 Prozent). Im Basisfall ist der Fonds {{< var finance.negative_fund_years >}} Jahre negativ ({{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}}); der Zins kostet 2090 {{< var finance.debt_interest_2090 >}} und 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe; zum Vergleich bringt das Umlageergebnis 2100 {{< var finance.result_share_2100 >}} Prozent. Was der Zins allein bewirkt, steht im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen) (Zeile «Reale Rendite nach 2040»).
+politisch kaum stabil; die Politik würde vorher handeln. Ein negativer Fonds ist im Gesetz nicht vorgesehen: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`); ein negativer Fonds zeigt nur, wie gross die Lücke wäre ([Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Im Modell ist er eine Schuld; auf ihr fallen real 2 Prozent Zins an, als eigene Annahme, unabhängig von der Rendite des Vermögens. Im Basisfall ist der Fonds {{< var finance.negative_fund_years >}} Jahre negativ ({{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}}); der Zins kostet 2090 {{< var finance.debt_interest_2090 >}} und 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe; zum Vergleich bringt das Umlageergebnis 2100 {{< var finance.result_share_2100 >}} Prozent. Was der Zins allein bewirkt, steht im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen) (Zeile «Schuldzins eines negativen Fonds»).
 
 So halten es auch die Stellen, die ihre Sozialversicherung über Jahrzehnte rechnen ([Entscheid L-1.5 (Annahmen nach den amtlichen Horizonten)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5), [Entscheid A-3.6 (Sterblichkeit nach 2075: feste Rückgangsraten)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6); Quellen mit
 Fundstelle in `data/sources.yaml`):

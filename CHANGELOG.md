@@ -13,6 +13,23 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Rendite und Schuldzins getrennt, Wirkungstabelle neu, Finanzierungsbedarf amtlich geprüft (Auftrag 113, Entscheide
+  D-2.4, D-2.5, D-3.2 und L-3.5).** (1) Der Zins auf einem leeren Fonds ist eine eigene Annahme (`fund_debt_real_interest`,
+  real 2 Prozent, eigene Karte); er ersetzt den Zuschlag `fund_real_return_spread_when_negative`. Vorher verstellte der Regler
+  der Rendite auch den Schuldzins, und eine bessere Rendite senkte den Fonds, sobald er leer war (2,2 statt 2 Prozent: 2100
+  −10,6 Punkte, jetzt +2,3). Eine höhere Rendite senkt den Fonds jetzt in keinem Jahr. (2) Die Karte trennt «pro Jahr»,
+  «zusammengezählt seit …» und den Stand ohne und mit der Einstellung, in der Grösse und für die Jahre der Grafik; die Zinsen
+  des Fonds haben eine eigene Zeile, und die Zeilen gehen auf. Differenzen in Prozentpunkten gibt es nicht mehr. (3) Knöpfe
+  «tief» und «hoch» nur, wo sie sich von der Referenz unterscheiden, und kein Hinweis auf eine Spanne, wo es keine gibt.
+  (4) Ein Mehrwertsteuer-Punkt und ein Lohnprozent bringen 2040 so viel wie im Bericht des Bundesrates zu AHV 2030
+  (Abweichung 0,6 und 0,8 bis 1,1 Prozent), und der Finanzierungsbedarf trifft dessen Variante 3b (Fonds 2040: 97 gegen 96
+  Prozent). (5) Neu erklärt: warum die Linie in Stufen fällt, was ein Fonds unter null heisst, was ein Mehrwertsteuer-Punkt
+  ist. (6) Auf dem Handy bleibt im Rechner nur noch die Grafik stehen; der ganze Ergebnisblock verdeckte die Karten, sobald
+  etwas eingestellt war. Neue Szenariodateien `alternative_schuldzins_minus_1.yaml` und `alternative_schuldzins_plus_1.yaml`.
+  **Basis, Tief, Hoch und alle bisherigen Szenariodateien rechnen bitgleich, ausser `alternative_rendite_minus_1` und
+  `alternative_rendite_plus_1`** (Fonds 2130: 25,2 statt 109,8 und 29,3 statt −158,1 Prozent), die jetzt nur noch die Rendite
+  ändern.
+
 - **Wirkung eines höheren Referenzalters geprüft, mit dem Bundesrat abgeglichen und geeicht (Auftrag 111, Entscheid C-1.4).**
   Die Wirkung von Referenzalter 66 auf die AHV ist nachgerechnet: ein Jahrgang weniger im Rentenbestand, jedes Jahr, 2030
   3,47 Mrd. Franken (5,3 % der Ausgaben), danach 4,0 bis 4,6 %; das Defizit des Basisfalls ist 2 bis 6 % der Ausgaben, darum
