@@ -636,6 +636,58 @@ parameters:
       2023 «rund 300 Franken». Das ist keine Kalibrierung im Sinn von Entscheid V-1.4 (die das Basisjahr an die Rechnung
       angleicht), sondern eine Annahme, deren Wert an einer Schätzung des Bundes ausgerichtet ist (Entscheid C-3.11).
 
+  couple_cap_new_pensions_only:
+    label: Höherer Plafond nur für neue Renten
+    description: >-
+      0: Ein höherer Höchstbetrag gilt ab dem Startjahr für alle Ehepaare, auch wenn die Renten schon laufen. 1: Er gilt
+      nur für Renten, die ab dem Startjahr neu beginnen; die Kosten wachsen dann über Jahrzehnte an. Ohne höheren
+      Plafond hat der Wert keine Wirkung.
+    unit: 0 = alle Renten, 1 = nur neue Renten
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; der Bundesrat nennt Kosten für beide Wege (Entscheid C-3.11).
+    value: 0
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 1.0}
+    sources:
+      - {id: br_botschaft_ehepaarinitiative_2025, at: "S. 57 bis 59, Abschnitt 4.6, Tabellen 16 und 17 (neue und laufende Renten), Tabellen 19 und 20 (nur neue Renten)"}
+      - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
+    rationale: >-
+      Die Initiative lässt offen, ob ein höherer Plafond auch für laufende Renten gilt (Botschaft, Abschnitt zum
+      Initiativtext). Die Voreinstellung «alle Renten» folgt der Hauptschätzung des Bundesrates (Entscheid C-3.11).
+
+  couple_cap_age_decline:
+    label: Rückgang des Anteils plafonierter Renten mit dem Alter
+    description: >-
+      Um diesen Anteil pro Altersjahr sind ältere Rentnerinnen und Rentner seltener plafoniert als jüngere, weil mehr von
+      ihnen verwitwet sind. 0,031 heisst rund 3 Prozent weniger je Altersjahr. Der Wert verteilt den Anteil der
+      plafonierten Renten auf die Alter; das Mittel bleibt gleich. Er wirkt nur, wenn ein höherer Plafond nur für neue
+      Renten gilt.
+    unit: Anteil pro Altersjahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Im Basisfall ohne Wirkung. An einer Zahl des Bundesrates für 2035 ausgerichtet und an jener für 2030 geprüft
+      (Entscheid C-3.11).
+    value: 0.031
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.1
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Herleitung: Er ändert im Basisfall nichts (Entscheid C-3.11).
+    sources:
+      - {id: br_botschaft_ehepaarinitiative_2025, at: "S. 57 und 59, Tabellen 17 und 20: Aufhebung 2035 für alle Renten 4310, nur für neue Renten 1610 Mio. Franken; Tabellen 16 und 19: 2030 3843 und 334 Mio. Franken"}
+      - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
+    rationale: >-
+      Hergeleitet mit scripts/plafonierung.py: So gewählt, dass die Aufhebung nur für neue Renten 2035 denselben Teil der
+      Kosten für alle Renten ausmacht wie beim Bundesrat (1610 von 4310 Mio. Franken, 37,4 Prozent). Ohne Altersprofil
+      wären es 29 Prozent. Prüfstein ist das Jahr 2030, das nicht in die Herleitung eingeht: Bundesrat 8,7 Prozent,
+      Modell 7,7 Prozent, ohne Altersprofil 5,7 Prozent (Entscheid C-3.11).
+
   couple_cap_form:
     label: Form der Kosten eines höheren Plafonds
     description: >-
@@ -3618,8 +3670,9 @@ parameters:
     description: >-
       Zahl der Beitragsjahre, die es für eine volle Altersrente braucht (Rentenskala). Heute 44: Wer vom 1. Januar
       nach dem 20. Geburtstag bis zum Referenzalter 65 jedes Jahr Beiträge zahlt, hat 44 Jahre. Bei 45 Jahren und
-      gleichem Rentenalter bekäme, wer nur 44 Jahre hat, 44/45 der vollen Rente. Mit Referenzalter 66 hat, wer
-      lückenlos zahlt, wieder 45 Jahre und bekommt die volle Rente. Wirkt auf die Neurenten ab dem Startjahr; die
+      gleichem Rentenalter fehlt allen ein Jahr. Wer schon mit 18 bis 20 gearbeitet hat, füllt es mit diesen
+      Jugendjahren; die anderen bekämen 44/45 der vollen Rente. Mit Referenzalter 66 hat, wer lückenlos zahlt, wieder 45
+      Jahre und bekommt die volle Rente. Wirkt auf die Neurenten ab dem Startjahr; die
       laufenden Renten bleiben.
     unit: Beitragsjahre
     kind: official
@@ -3636,13 +3689,14 @@ parameters:
       (Entscheid C-3.9).
 
   contribution_years_earlier:
-    label: Beitragspflicht beginnt so viele Jahre früher
+    label: Beitragsjahre zählen so viele Jahre früher
     description: >-
-      Um wie viele Jahre früher die Beitragspflicht beginnt. 1 heisst: ein Jahr früher als im geltenden Recht, die
-      Erwerbstätigen zahlen ein Jahr früher Beiträge, und es zählt ein Beitragsjahr mehr. Wer lückenlos zahlt, hat
-      dann 45 statt 44 Jahre und bekommt dieselbe volle Rente. Mehr Beiträge der Jungen kommen ab dem Startjahr; ein
-      Beitragsjahr mehr zählt für Neurenten erst, wenn die Jahrgänge es auch gezahlt haben (nach rund 50 Jahren).
-      Bruchteile bilden den Übergang ab: 0,25 heisst: ein Viertel der Jahrgangsgruppe zahlt früher.
+      Um wie viele Jahre früher die Beitragsjahre für die Rente zählen. Heute zählen sie ab dem 1. Januar nach dem 20.
+      Geburtstag. 1 heisst: ab dem 1. Januar nach dem 19. Geburtstag; wer lückenlos zahlt, hat dann 45 statt 44 Jahre.
+      Der AHV bringt das fast nichts: Wer arbeitet, zahlt schon heute ab 18 Beiträge. Neu zahlen nur die
+      Nichterwerbstätigen dieses Jahrgangs, und nur den Mindestbeitrag. Bei den Neurenten zählt das zusätzliche Jahr
+      für alle erst, wenn die Jahrgänge es gezahlt haben, also nach 45 Jahren.
+      Bruchteile bilden den Übergang ab: 0,25 heisst, ein Viertel des Jahrgangs zahlt früher.
     unit: Jahre
     kind: official
     value: 0.0
@@ -3652,31 +3706,55 @@ parameters:
       - {id: ahvg_2026, at: "Art. 3 Abs. 1bis, S. 4 (Nichterwerbstätige ab 1. Januar nach dem 20. Altersjahr); Art. 3 Abs. 2 Bst. a, S. 4 (erwerbstätige Kinder bis 31. Dezember des Jahres, in dem sie 17 werden, befreit); Art. 29bis Abs. 2, S. 19 (Beitragsjahre ab 1. Januar nach Vollendung des 20. Altersjahres)"}
       - {id: entscheid_c_3_9, at: "Entscheid C-3.9"}
     rationale: >-
-      Gesetzliche Regel: kein früherer Beginn (0). Der Wert ist die Grösse einer Reform «Beitragspflicht ein Jahr
-      früher»; das Modell bildet sie über das Einkommen der jüngsten Altersgruppe und die Zahl der Beitragsjahre ab
+      Gesetzliche Regel: kein früherer Beginn (0). Der Wert ist die Grösse einer Reform «Beitragsjahre zählen ein Jahr
+      früher»; das Modell bildet sie über die Mindestbeiträge der Nichterwerbstätigen und die Zahl der Beitragsjahre ab
       (Entscheid C-3.9).
 
-  young_income_ratio:
-    label: Einkommen der Jüngsten im Verhältnis zum Mittel
+  minimum_contribution_non_employed:
+    label: Mindestbeitrag der Nichterwerbstätigen an die AHV
     description: >-
-      Einkommen einer Vollzeitstelle der Altersgruppe, die bei «Beitragspflicht früher» neu Beiträge zahlt (Alter
-      17), im Verhältnis zum Mittel je Vollzeitstelle. 0,15 heisst: 15 Prozent. Wirkt nur, wenn die Beitragspflicht
-      früher beginnt; im Basisfall ohne Wirkung.
-    unit: Anteil (0,15 = 15 %)
+      Was eine nichterwerbstätige Person mindestens im Jahr an die AHV zahlt (ohne IV und EO). Im Modell zahlen ihn die
+      Nichterwerbstätigen, die durch «Beitragsjahre zählen früher» neu beitragspflichtig werden; er wächst mit den
+      Löhnen. Die heutigen Mindestbeiträge stecken schon in den Beiträgen des Basisjahres. Im Basisfall ohne Wirkung.
+    unit: Franken pro Jahr
+    kind: official
+    value: 435.0
+    scenarios: {}
+    sources:
+      - {id: ahvg_2026, at: "Art. 10 Abs. 1, S. 8 (Mindestbeitrag 435 Franken)"}
+      - {id: rentenanpassung_2025, at: "Art. 2 Abs. 2, S. 1 (435 Franken ab 2025)"}
+    rationale: >-
+      Gesetzlicher Wert. Das Gesetz lässt den Bundesrat ihn dem Rentenindex anpassen (Art. 9bis AHVG); 2027 sind es
+      444 Franken. Das Modell lässt ihn mit den Löhnen wachsen, das ist etwas zu schnell und bei dieser Grösse
+      ohne Belang (Entscheid C-3.9).
+
+  youth_years_fill_share:
+    label: Anteil der Renten, bei denen Jugendjahre das fehlende Jahr füllen
+    description: >-
+      Braucht eine volle Rente 45 statt 44 Beitragsjahre, fehlt allen mit 44 Jahren eines. Wer schon mit 18, 19 oder 20
+      gearbeitet hat (etwa in der Lehre), hat dafür Beiträge gezahlt; diese Jugendjahre füllen fehlende Jahre auf. 0,53
+      heisst: Bei 53 Prozent der Rentensumme bleibt die Rente voll. 0 heisst, Jugendjahre zählen nicht mehr: die obere
+      Grenze der Ersparnis. Wirkt nur, wenn eine volle Rente mehr Jahre braucht als heute; im Basisfall ohne Wirkung.
+    unit: Anteil (0,53 = 53 %)
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
-      Wirkt nur bei einem früheren Beginn der Beitragspflicht (Reform); im Basisfall ohne Wirkung. Eine Statistik der
-      Einkommen der 17-Jährigen auf dem Stand des Modells liegt nicht vor; der Wert ist eine grobe Schätzung.
-    value: 0.15
+      Wirkt nur bei mehr Beitragsjahren für die volle Rente (Reform); im Basisfall ohne Wirkung. Die Bandbreite ist der
+      Regler selbst: 0 ist die obere Grenze der Ersparnis, die die Seite im Beispiel «45 Beitragsjahre» zeigt.
+    value: 0.53
     scenarios: {}
     slider: {min: 0.0, max: 1.0, step: 0.01}
     sources:
       - {id: entscheid_c_3_9, at: "Entscheid C-3.9"}
+      - {id: ahvv_2026, at: "Art. 52b Abs. 1, S. 38 (Beitragszeiten vor dem 1. Januar nach Vollendung des 20. Altersjahres füllen spätere Beitragslücken)"}
+      - {id: bfs_sake_erwerbsquoten_einzelalter, at: "Blatt «Erwerbsquoten», Schweizer/innen, 18 bis 20 Jahre, neun Zeiträume 1991–1995 bis 2021–2023"}
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3 (Vollrenten: 80,6 Prozent in der Schweiz, 4,8 Prozent im Ausland, Dezember 2022)"}
     rationale: >-
-      Die Jüngsten sind überwiegend in der Lehre; Lehrlingslöhne liegen bei rund einem Siebtel eines mittleren
-      Jahreseinkommens je Vollzeitstelle. Der Wert ist eine Schätzung und noch an einer amtlichen Zahl (Lohnstrukturerhebung des
-      Bundesamtes für Statistik) zu prüfen; die Beiträge dieser Gruppe sind klein (Entscheid C-3.9).
+      Hergeleitet, nicht geschätzt: Anteil der Vollrenten (80,6 Prozent in der Schweiz, 4,8 Prozent im Ausland) mal
+      Anteil der Schweizerinnen und Schweizer, die mit 18, 19 oder 20 Jahren erwerbstätig waren (75 Prozent, höchste der
+      drei Quoten, Mittel 1991 bis 2023), gewichtet mit der Rentensumme in der Schweiz und im Ausland
+      (`scripts/beitragsjahre.py`). Wer schon Lücken hat, hat seine Jugendjahre dafür verbraucht. Dass die Jungen von
+      1980 so oft arbeiteten wie jene ab 1991, ist eine Annahme (Entscheid C-3.9).
 
   participation_shift_first_age:
     label: Erstes Alter, ab dem sich die Erwerbsquoten mit dem Referenzalter verschieben

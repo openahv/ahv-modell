@@ -53,9 +53,14 @@ jede Zahl nach 2040 auf dieser Seite.
   [Entscheid C-3.10](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-10)).
 - **Es kennt keine Ehepaare.** Einen höheren Höchstbetrag der Renten eines Ehepaars (Plafonierung) rechnet es über den
   Anteil der plafonierten Ehepaarrenten und die mittlere Kürzung, geeicht an der Schätzung des Bundesrates für 2030. Die
-  Anhebung gilt im Mittel über alle Alter; ein Altersprofil der Ehepaare und die Entwicklung der Ehepaare nach 2040 sind
-  nicht veröffentlicht. Eine Erhöhung nur für neue Renten rechnet es nicht
+  Anhebung gilt im Mittel über alle Alter. Für eine Erhöhung nur für neue Renten braucht es ein Altersprofil der Ehepaare; es ist nicht
+  veröffentlicht, das Modell leitet es aus einer Zahl des Bundesrates ab (2035 genau, 2030 7,7 statt 8,7 Prozent). Die Entwicklung der
+  Ehepaare nach 2040 ist nicht veröffentlicht, das Modell hält ihren Anteil fest
   ([Entscheid C-3.11](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-11)).
+- **Es kennt keine Beitragsjahre je Person.** Bei «45 statt 44 Beitragsjahre» nimmt es an, dass bei 53 Prozent der Rentensumme ein Jugendjahr das
+  fehlende Jahr füllt (Vollrenten mal Erwerbsquote mit 18 bis 20 Jahren). Der Fonds 2070 liegt damit bei −62 Prozent, ohne Jugendjahre bei
+  −35, ohne Reform bei −86. Eine amtliche Schätzung zum Vergleich gibt es nicht
+  ([Entscheid C-3.9](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-9)).
 - **Es rechnet in Jahresschritten mit dem Bestand am 31. Dezember.** Ein Fehler dieser Konvention ist nicht belegt.
   Mit dem Mittel zweier Jahresenden lägen die Beiträge 2040 um 0,25 Prozent höher, und bei den Renten kippte das
   Vorzeichen des Fonds 2130 ([Entscheid C-5.1](entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1),

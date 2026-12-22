@@ -705,7 +705,7 @@ def examples_html(site: Site) -> str:
         )
         extra = []
         if example["fund_ratio_upper"] is not None:
-            upper = texts["beispiel.fonds_oben"].format(
+            upper = texts[f"beispiel.fonds_oben.{example['id']}"].format(
                 jahr=example["year"],
                 wert=ratio(example["fund_ratio_upper"]),
                 **{

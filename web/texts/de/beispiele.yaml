@@ -46,8 +46,11 @@ examples:
     title: Was bringen 45 statt 44 Beitragsjahre für eine volle Rente?
     text: >-
       {wert:full_pension_contribution_years} statt {basis:full_pension_contribution_years} Beitragsjahre für eine
-      volle Rente, ab sofort. Wer weniger Jahre hat, bekommt eine entsprechend gekürzte Rente; nur Neurenten sind
-      betroffen. Weil der Bund einen festen Anteil der Ausgaben zahlt, sinkt auch sein Beitrag.
+      volle Rente, ab {start:full_pension_contribution_years} in Schritten von {schritt:full_pension_contribution_years}
+      Monaten, ganz ab {erreicht:full_pension_contribution_years}. Nur neue Renten sind betroffen. Wer schon mit 18 bis
+      20 gearbeitet hat, etwa in der Lehre, füllt das fehlende Jahr mit diesen Jugendjahren und behält die volle Rente;
+      das Modell nimmt an, dass das gut die Hälfte ist. Die anderen bekommen ein Fünfundvierzigstel weniger. Weil der
+      Bund einen festen Anteil der Ausgaben zahlt, sinkt auch sein Beitrag.
   mischindex_viertel:
     title: Was, wenn die Renten weniger stark den Löhnen folgen?
     text: >-

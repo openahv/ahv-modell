@@ -13,6 +13,16 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Beitragsjahre 44 auf 45 richtig ausgelegt (Auftrag 114, Entscheid C-3.9).** «45 Jahre für die volle Rente» kürzt nicht mehr alle Neurenten: Wer keine
+  anderen Lücken hat und mit 18 bis 20 gearbeitet hat, füllt das fehlende Jahr mit einem Jugendjahr (Art. 52b AHVV). Das sind 53 % der Rentensumme (neue Annahme
+  `youth_years_fill_share`, hergeleitet aus der Statistik des BSV und den Erwerbsquoten des BFS, `scripts/beitragsjahre.py`); bei 0 gilt die frühere Rechnung als obere
+  Grenze. «Beitragsjahre zählen ein Jahr früher» bringt nur noch die Mindestbeiträge der Nichterwerbstätigen (rund 12 Mio. Franken im Jahr), weil Erwerbstätige schon ab 18 zahlen; neu
+  `minimum_contribution_non_employed`, der geschätzte Wert `young_income_ratio` ist weg. Verschiebung bei Start 2030 sofort: Fonds 2070 mit 45 Jahren −60,6 statt
+  −30,8 %, mit früherer Zählung −85,6 statt −81,7 %. Das Beispiel der Webseite führt die 45 Jahre ab 2030 in Schritten von drei Monaten ein. Der Basisfall bleibt bitgleich.
+- **Höherer Plafond der Ehepaare nur für neue Renten (Auftrag 114, Entscheid C-3.11).** Neuer Schalter `couple_cap_new_pensions_only`, neues Altersprofil
+  `couple_cap_age_decline` (3,1 % weniger je Altersjahr), am Bundesrat für 2035 ausgerichtet (37,4 % der Kosten für alle Renten) und für 2030 geprüft (7,7 gegen 8,7 %). Alle Läufe ohne den
+  Schalter bleiben bitgleich.
+- **Gutschriften: Spanne ausgewiesen (Auftrag 114, Entscheide C-3.4 und C-3.10).** Mit 50 oder 100 statt 75 Franken ist die Wirkung einer Änderung um ein Drittel kleiner oder grösser.
 - **Wirkung eines höheren Referenzalters geprüft, mit dem Bundesrat abgeglichen und geeicht (Auftrag 111, Entscheid C-1.4).**
   Die Wirkung von Referenzalter 66 auf die AHV ist nachgerechnet: ein Jahrgang weniger im Rentenbestand, jedes Jahr, 2030
   3,47 Mrd. Franken (5,3 % der Ausgaben), danach 4,0 bis 4,6 %; das Defizit des Basisfalls ist 2 bis 6 % der Ausgaben, darum

@@ -283,8 +283,8 @@ kommen zwei Drittel im Verhalten an (Ecoplan); der Vorbezug bleibt ab 63 Jahren 
    auf «Reicht das?» und die Spanne der Kürzung (Fonds 2070 mit dem Satz des Gesetzes, dem neutralen Satz und ohne Kürzung).
 7. **Mit 45 Beitragsjahren.** Setzt das Referenzalter 66 sofort ein, hat jeder Jahrgang 45 mögliche Beitragsjahre, und die
    Variante «45 Jahre für die volle Rente» ([C-3.9](C-3-hoehe-der-altersrenten.md#c-3-9)) kürzt nichts. Beim stufenweisen Knopf
-   haben die Jahrgänge 2030 bis 2032 weniger als 45 mögliche Jahre (44,25 bis 44,75) und bekommen 98,3 bis 99,4 % der
-   Neurente; ab 2033 keine Kürzung.
+   haben die Jahrgänge 2030 bis 2032 weniger als 45 mögliche Jahre (44,25 bis 44,75) und bekommen 99,2 bis 99,7 % der
+   Neurente, weil bei gut der Hälfte Jugendjahre das Fehlende füllen; ab 2033 keine Kürzung.
 
 **Begründung:** *Mechanismus.* Mit einem Referenzalter, das ein Jahr höher liegt, beginnt der Bezug der Altersrente der
 Jahrgänge ein Jahr später. Im Rentenbestand fehlt dann in jedem Jahr der jüngste Jahrgang, und mit ihm seine Renten samt
