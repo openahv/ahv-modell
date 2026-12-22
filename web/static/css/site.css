@@ -615,8 +615,8 @@ body[data-page="rechner"] .vorspann { font-size: 1rem; margin: 0.1rem 0 0; color
   .rechner-grafik .abbildung-mehr { margin-top: 0.1rem; }
   .rechner-grafik .abbildung-steuerung select { font-size: 0.88rem; min-height: 2.25rem; padding-block: 0.1rem; }
   body[data-page="rechner"] h1 { font-size: 1.25rem; }
-  .band .breite { font-size: 0.72rem; line-height: 1.3; }
-  .marke-zusatz { font-size: 0.72rem; }
+  .band .breite { font-size: 0.75rem; line-height: 1.3; }
+  .marke-zusatz { font-size: 0.75rem; }
   .kacheln.gross { gap: 0.3rem; }
   .kachel.gross .kachel-wert { font-size: 1.15rem; }
   .kachel.gross .kachel-titel, .kachel.gross .kachel-zusatz { font-size: 0.75rem; }
