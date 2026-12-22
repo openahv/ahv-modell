@@ -161,7 +161,8 @@ Spalte `pension_index`.
 
 **Regler:** `pension_index_wage_weight` hat einen Regler (0 bis 1; Gesetz 0,5) als Reformhebel; in der Sensitivität
 steht er nicht. Die Teilstände sind Werte der Verordnung; ihre Regler (`pension_index_wage_component` 200 bis 300,
-`pension_index_price_component` 150 bis 300 Punkte) erlauben den Stand einer anderen Verordnung.
+`pension_index_price_component` 150 bis 300 Punkte) erlauben in Szenariodateien den Stand einer anderen Verordnung. Die
+Webseite bietet sie nicht an, weil die fünf Stände zusammengehören ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10), Punkt 7).
 
 **Geprüft:** `tests/test_rueckmeldung_104.py` (`test_the_pension_index_does_not_jump_when_the_weight_changes`,
 `test_a_change_acts_at_the_earliest_from_the_start_year`, `test_a_start_year_before_2028_acts_from_2028`,

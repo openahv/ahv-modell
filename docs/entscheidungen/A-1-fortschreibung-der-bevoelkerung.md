@@ -459,7 +459,8 @@ dem Referenzalter 65 in allen drei Szenarien weniger als 0,05 Jahre neben dem am
 `life_expectancy_at_65_men`, `life_expectancy_at_65_women` (Kontrollpfad).
 
 **Regler:** nein; die Restlebenserwartung ist eine Ausgabe. Die Parameter `life_expectancy_at_65_*` haben einen
-Reglerbereich, sind aber ohne Wirkung, weil sie nur Kontrolle sind.
+Reglerbereich, sind aber ohne Wirkung, weil sie nur Kontrolle sind; die Webseite bietet sie nicht an
+([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10), Punkt 7).
 
 **Geprüft:** `tests/test_demography_model.py`, Tests `test_life_expectancy_formula_gives_the_values_of_the_bfs` und
 `test_remaining_life_expectancy_is_close_to_the_official_path_at_65`; `tests/test_demography_formulas.py`, Tests

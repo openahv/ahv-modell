@@ -82,7 +82,9 @@ Funktion `check_benefits` (Abbruch, wenn eine Durchschnittsrente über der Maxim
 
 **Regler:** Das Startniveau ist Statistik und hat keinen Regler. Als Reformhebel haben `maximum_pension_factor` (1,75
 bis 3; Gesetz 2) und `couple_pension_cap_factor` (1,5 bis 2; Gesetz 1,5; seit Version 1.1 mit Wirkung auf die Ausgaben,
-[Entscheid C-3.11](C-3-hoehe-der-altersrenten.md#c-3-11)) einen Regler.
+[Entscheid C-3.11](C-3-hoehe-der-altersrenten.md#c-3-11)) einen Regler. Die Webseite bietet den Faktor der Maximalrente
+nicht an: Er begrenzt nur Durchschnittsrenten, und ein höherer Faktor änderte keine Zahl, obwohl die Renten in
+Wirklichkeit stiegen ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10), Punkt 7).
 
 **Geprüft:** `tests/test_benefits_model.py` (`test_pensions_in_minimum_pensions_do_not_depend_on_real_wage_growth`,
 `test_current_pensions_follow_the_minimum_pension`, `test_current_pensions_in_francs_rise_with_the_minimum_pension`,
