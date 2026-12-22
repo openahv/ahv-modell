@@ -714,6 +714,7 @@ reicht.leer: "Nein. Der Fonds ist {jahr} leer. Danach fehlt Geld für die Renten
 reicht.knapp: "Nicht ganz. Der Fonds bleibt bis {ende} über null, liegt aber von {von} bis {bis} unter einer Jahresausgabe, dem Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Am tiefsten steht er {tief_jahr} mit {tief}."
 reicht.knapp_mehrmals: "Nicht ganz. Der Fonds bleibt bis {ende} über null, liegt aber mehrmals unter einer Jahresausgabe, dem Richtwert im Gesetz (Art. 107 Abs. 3 AHVG), zuletzt {bis}. Am tiefsten steht er {tief_jahr} mit {tief}."
 reicht.ja: "In dieser Rechnung ja. Der Fonds liegt bis {ende} in jedem Jahr über einer Jahresausgabe, dem Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Am tiefsten steht er {tief_jahr} mit {tief}."
+reicht.bald: "In dieser Rechnung ja, ab {ab}. Danach liegt der Fonds bis {ende} in jedem Jahr über einer Jahresausgabe, dem Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Vorher steht er am tiefsten {tief_jahr} mit {tief}."
 reicht.warum_alter: "Warum die Kurve steigt und was unsicher ist"
 bedarf.keine_luecke_kurz: "Bis {jahr} keine Lücke"
 

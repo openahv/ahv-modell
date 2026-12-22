@@ -7,6 +7,7 @@ import { el, laeufe, t, texts, valueAt } from "./kern.js";
 import { spansBelow } from "./zeitreihen.js";
 
 const GUIDE = 100; // Prozent der Ausgaben eines Jahres
+const SOON = 10; // Jahre: so lange darf es dauern, bis der Fonds den Richtwert erreicht und dann hält
 
 // Die Antwort auf der Seite «Fragen» zu «Nur Rentenalter 66, und die ganze Kurve steigt?».
 const AGE_LEVERS = ["reference_age_men", "reference_age_women"];
@@ -23,7 +24,8 @@ export function enoughSentence(result, values) {
   const text = () => {
     if (empty !== null) return t("reicht.leer", { jahr: empty });
     if (!below.length) return t("reicht.ja", words);
-    const span = { ...words, von: below[0].von, bis: below.at(-1).bis };
+    const span = { ...words, von: below[0].von, bis: below.at(-1).bis, ab: below.at(-1).bis + 1 };
+    if (span.bis < first + SOON) return t("reicht.bald", span);
     return t(below.length > 1 ? "reicht.knapp_mehrmals" : "reicht.knapp", span);
   };
   const age = AGE_LEVERS.some((id) => id in values);
