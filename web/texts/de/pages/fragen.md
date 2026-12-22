@@ -32,6 +32,10 @@ Wie viele wirklich später gehen, ist eine Annahme. Der Bundesrat rechnete bei d
 
 100 % sind alle Ausgaben des jeweiligen Jahres: die Zahl der Renten, die Anpassung der Renten an Preise und Löhne (der Mischindex), die 13. Altersrente und alles Übrige. Wächst die Rente mit den Löhnen, wächst darum auch das, was 100 % bedeutet. Im [Rechner](rechner.html) zeigt «Woher?» bei jedem Wert des Fonds in Prozent, woraus das Wachstum der Ausgaben besteht ([[d C-4.6]]).
 
+## Was bringt ein Mehrwertsteuer-Punkt oder ein Lohnprozent?
+
+Der [Rechner](rechner.html) sagt oben, wie viele Punkte es zusätzlich braucht, damit der Fonds ein Ziel erreicht. Ein Mehrwertsteuer-Punkt heisst dabei: Der Normalsatz steigt um 1 Punkt, die tieferen Sätze steigen im gleichen Verhältnis. Ein Lohnprozent ist 1 Prozentpunkt des Beitragssatzes, je zur Hälfte bei Arbeitnehmenden und Arbeitgebenden. Beide Erträge sind mit den Zahlen des Bundesrates zu AHV 2030 verglichen und stimmen auf rund 1 Prozent ([[d D-3.2]]).
+
 ## Warum fällt die Linie des Fonds in Stufen?
 
 Die Renten werden in der Regel alle zwei Jahre angepasst, zum Beispiel 2027 und 2029. In diesen Jahren steigen die Ausgaben deutlich stärker als in den Jahren dazwischen. 2026 kommt die 13. Altersrente dazu. Darum fällt der Fonds 2027 und 2029 stärker und 2028 schwächer. Die Finanzperspektiven des BSV zeigen dieselben Stufen. Im [Rechner](rechner.html) legt der Schalter «Finanzperspektiven des BSV zeigen» die Linie des BSV daneben.

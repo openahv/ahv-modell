@@ -469,8 +469,8 @@ def _number(value: float) -> float | None:
 
 GAP_QUANTITIES: tuple[Quantity, ...] = (
     Quantity("financing_gap_2025_prices", "chf_million_2025_prices", ("D-4.1", "D-3.1")),
-    Quantity("financing_gap_contribution_points", "percentage_points", ("D-3.1",)),
-    Quantity("financing_gap_vat_points", "percentage_points", ("D-3.1", "D-1.2")),
+    Quantity("financing_gap_contribution_points", "percentage_points", ("D-3.1", "D-3.2")),
+    Quantity("financing_gap_vat_points", "percentage_points", ("D-3.1", "D-3.2", "D-1.2")),
 )
 """The financing gap per year, derived from the yearly table for the website only: the negative
 pay-as-you-go result in million francs at prices of the base year, and the same gap in
