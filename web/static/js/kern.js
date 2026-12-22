@@ -334,7 +334,10 @@ export function hundertProzent(year, yearly, growth = null) {
   if (!growth || position <= 0 || !(growth.total[position] > 0)) return text;
   const step = stepOfYear(position, yearly, growth);
   const share = (...names) => `${formatNumber((names.reduce((sum, name) => sum + growth[name][position], 0) / growth.total[position]) * 100, 0)} %`;
-  return `${text}. ${t("grafik.hundert_zerlegt", { basis: laeufe.model.base_year, anteil_anpassung: share("prices", "beyond_prices"), anteil_lohn: share("beyond_prices"), anteil_zahl: share("pensioners"), anteil_dreizehn: share("thirteenth_pension"), anteil_rest: share("mean_pension", "other") })}${step ? ` ${t(step)}` : ""}`;
+  const words = { basis: laeufe.model.base_year, anteil_anpassung: share("prices", "beyond_prices"), anteil_lohn: share("beyond_prices"), anteil_zahl: share("pensioners"), anteil_dreizehn: share("thirteenth_pension"), anteil_rest: share("mean_pension", "other") };
+  // Ohne Anpassung in einem Jahr bleiben die Renten hinter der Teuerung zurück; ein Teil «davon» unter null sagt dann nichts.
+  const parts = growth.beyond_prices[position] > 0 ? t("grafik.hundert_zerlegt", words) : t("grafik.hundert_zerlegt_ohne", words);
+  return `${text}. ${parts}${step ? `. ${t(step)}` : ""}`;
 }
 
 // Warum die Linie des Fonds in Stufen fällt: Im ersten Jahr der 13. Altersrente und in jedem Jahr, in dem die Renten angepasst
