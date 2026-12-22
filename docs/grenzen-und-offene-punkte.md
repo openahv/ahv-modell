@@ -189,10 +189,12 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   ([Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
 - **Vorbezug und Kürzung bei einem höheren Referenzalter.** Das Mindestalter des Vorbezugs bleibt im Modell bei 63 Jahren, wie
   im Gesetz (Art. 40 Abs. 1 AHVG); das Fenster wird länger, und wer vor dem Referenzalter bezieht, ist ein Leben lang um 6,8 %
-  je Jahr gekürzt (Art. 56bis AHVV). Das Modell nimmt den Nennsatz: Die um 40 % tieferen Sätze bei kleinen Einkommen (Art. 40a
-  Abs. 3 AHVG) und bei Frauen der Übergangsgeneration (Art. 40c AHVG) hat es nicht, und die Verordnung nennt keinen Satz für
-  mehr als zwei Jahre (das Modell setzt die Gerade fort). Die Kürzung ist darum eher eine obere Grenze, und sie ist der grösste
-  Einzelposten nach 2050: Der Fonds 2070 liegt beim Knopf «Rentenalter 66» mit ihr bei 117 %, ohne sie bei 57 %. Der Regler
+  je Jahr gekürzt (Art. 56bis AHVV). Der Satz gilt seit 1997, steht unverändert in der Fassung der Verordnung vom 1.1.2027, und der
+  Bundesrat passt ihn vor der Reform AHV 2030 nicht an; die Verordnung nennt keinen Satz für mehr als zwei Jahre (das Modell setzt die
+  Gerade fort). Tiefere Sätze bei kleinen Einkommen gibt es nur für die Frauen der Übergangsgeneration (Art. 40c AHVG); der allgemeine
+  Abschlag von 40 % (Art. 40a Abs. 3 AHVG) ist nicht umgesetzt und wäre eine Begleitmassnahme, kein fehlender Teil. Die Kürzung ist eher
+  eine obere Grenze, und sie ist der grösste Einzelposten nach 2050: Der Fonds 2070 liegt beim Knopf «Rentenalter 66» mit ihr bei 117 %, mit
+  dem versicherungstechnisch neutralen Satz (4,0 %) bei 92 %, ohne sie bei 57 %. Der Regler
   `early_withdrawal_minimum_age_shift` rechnet die andere Wahl des Gesetzgebers (das Mindestalter steigt mit dem Referenzalter,
   [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)).
 - **Wie viele bei einem höheren Referenzalter wirklich später gehen.** Mit der Voreinstellung der Weitergabe (0,66) arbeitet
@@ -202,7 +204,9 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   (ohne die 13. Altersrente, die es 2022 nicht gab). Für die Frauen von AHV 21 rechnete das BSV mit allen, die später gehen: Mit der
   Weitergabe 1 trifft das Modell diese Zahl auf 2 %. Die obere Grenze «alle gehen später» (Weitergabe 1, das Mindestalter steigt mit)
   steht auf der Karte neben der Voreinstellung. Die Beiträge liegen bei der Renteninitiative 2030 beim 1,53fachen und 2032 beim
-  1,18fachen des Bundes, weil das Modell die Erwerbsquoten der Jahrgänge schon vor dem Referenzalter verschiebt. Nicht im Modell
+  1,18fachen des Bundes, weil das Modell die Erwerbsquoten der Jahrgänge schon vor dem Referenzalter verschiebt. Ein höheres erstes Alter
+  der Verschiebung senkt sie (62: 1,19 und 1,00), aber auch die Beiträge der Frauen von AHV 21 von 0,99 auf 0,84; es bleibt darum bei 55
+  (bekannte Grenze, [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Nicht im Modell
   und damit nicht in der Entlastung der AHV: Mehrkosten in IV, Ergänzungsleistungen zur IV, Arbeitslosenversicherung und
   Sozialhilfe (die Botschaft nennt für 2032 IV plus 250 Mio. Franken), ein Druck auf die Löhne durch das grössere Angebot an
   Arbeit und höhere Neurenten durch mehr Beitragsjahre

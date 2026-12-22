@@ -32,6 +32,20 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   Verschiebung steht im Entscheid (Knopf Fonds 2040 und 2070: 72,3 und 116,7 %; 66 sofort: 111,9 und 178,4 % mit der oberen
   Grenze, 92,2 und 147,8 % mit den Voreinstellungen).
 
+- **Kürzung beim Vorbezug: Rechtsstand 2027 geprüft, Empfindlichkeit ausgewiesen (Auftrag 111, Entscheid C-1.4).** Die Sätze der
+  Verordnung (6,8 % je Jahr, Art. 56bis AHVV) sind in der Fassung von Fedlex vom 1. Januar 2027 unverändert (neue Quelle
+  `ahvv_2027`); das Parlament lässt eine Neufestsetzung frühestens auf diesen Tag zu, der Bundesrat verzichtet darauf, sie vor der
+  Reform AHV 2030 anzupassen (Erläuternder Bericht, S. 45). Die Voreinstellung bleibt 6,8 %, ohne Zeitpfad. Tiefere Sätze bei kleinen
+  Einkommen gelten heute nur für die Frauen der Übergangsgeneration (Art. 40c AHVG); der allgemeine Abschlag von 40 % (Art. 40a Abs. 3
+  AHVG) ist nicht umgesetzt und eine mögliche Begleitmassnahme, kein fehlender Teil. Neu ausgewiesen (`docs/rentenalter-66.md`,
+  Abschnitt 8): Fonds 2070 beim Knopf mit der Kürzung des Gesetzes 116,7 %, mit dem versicherungstechnisch neutralen Satz (4,0 %, BBl
+  2019 6305, Tabelle 4-7) 91,9 %, ohne Kürzung 57,1 %. Die Beiträge der Renteninitiative 2030 und 2032 (1,53 und 1,18 des Bundes) sind
+  eine bekannte Grenze: Ein höheres erstes Alter der Verschiebung senkt sie, senkt aber auch die Beiträge der Frauen von AHV 21 von 0,99
+  auf 0,84 (Abschnitt 9). Richtiggestellt: Der Bund rechnete in Tabelle 5 mit angepassten Kürzungssätzen (Anmerkung 3); mit 4,0 % trifft das
+  Modell sie auf 1 und 2 %. Auf lange Sicht rechnen die 6,8 % darum eher zu günstig für die AHV. Und die 0,66 von Ecoplan messen den Austritt
+  aus dem Erwerb; dass der Bezug der Rente im selben Mass folgt, ist eine Annahme des Modells (Auftrag 114). Neu `run_paths(..., first_shifting_age=...)`. **Alle Läufe ohne höheres Referenzalter und alle Zahlen der
+  Voreinstellung bleiben gleich.**
+
 - **Knopf «Rentenalter 66» stufenweise (Auftrag 111).** Der Knopf wirkte sofort ab 2026 für alle (2026 fiel der ganze
   Männerjahrgang 1961 aus). Er erhöht das Referenzalter jetzt ab 2030 um 3 Monate pro Jahr (66 ab 2033, wie die
   Renteninitiative und im Schritt von AHV 21) und rechnet mit den Voreinstellungen des Modells; die Karte zeigt die obere

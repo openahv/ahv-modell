@@ -98,6 +98,23 @@ STAGED_PER_YEAR = 0.25
 STAGED_VALUE = 66.0
 """The button «Rentenalter 66» of the website: from 2030, 3 months a year, so 66 years from 2033."""
 
+NEUTRAL_REDUCTION_RATE = 0.040
+"""The actuarially neutral cut of an old-age pension for one year of early drawing.
+
+4.0 % for one year, 7.7 % for two and 11.1 % for three (BBl 2019 6305, table 4-7; source
+``bbl_2019_6305``). The law of 2022 and of 2027 has 6.8 % (AHVV, art. 56bis para. 1; sources
+``ahvv_2026`` and ``ahvv_2027``). One year of early drawing costs the insurance one yearly pension;
+a cut of 4.0 % for life pays it back on the actuarial basis of 2019, a cut of 6.8 % pays back
+6.8 / 4.0 = 1.7 times as much."""
+
+LOW_INCOME_REDUCTION_RATE = 0.024
+"""The cut for one year of early drawing in the lowest income class of the draft AHV 2030.
+
+Average yearly income up to four times the minimum pension; explanatory report of 20 May 2026,
+table 2, p. 46 (source ``bsv_ahv2030_erlaeuternder_bericht_2026``). It is no law: the draft is a
+proposal, and art. 40a para. 3 AHVG, the rule for small incomes, is not yet in use (the Federal
+Council does not change the rates before that reform, ibid. p. 45)."""
+
 
 # ---- running the model with reference-age paths ------------------------------------------------
 
@@ -143,12 +160,13 @@ def run_paths(
     pass_through: float | None = None,
     minimum_age_shift: float | None = None,
     reduction_rate: float | None = None,
+    first_shifting_age: float | None = None,
 ) -> Results:
     """Run the base case with reference ages that change in steps of any size.
 
     The website's regulators move in steps of three months; the initiative moves by two months a
     year. This function takes the reference age of the cohort that turns 65 in a year directly (each
-    entry holds until the next one; the base year keeps 65). The three behaviour parameters keep
+    entry holds until the next one; the base year keeps 65). The four behaviour parameters keep
     the value of the base case unless a value is given.
 
     Parameters
@@ -163,6 +181,9 @@ def run_paths(
     reduction_rate : float or None
         The cut of an old-age pension for each year of early drawing (parameter
         ``early_withdrawal_reduction_rate``); 0 switches the cut off.
+    first_shifting_age : float or None
+        The first age whose participation rate moves with the reference age (parameter
+        ``participation_shift_first_age``). It acts only if the reference age differs from the law.
 
     Returns
     -------
@@ -191,6 +212,7 @@ def run_paths(
         ("reference_age_pass_through", pass_through),
         ("early_withdrawal_minimum_age_shift", minimum_age_shift),
         ("early_withdrawal_reduction_rate", reduction_rate),
+        ("participation_shift_first_age", first_shifting_age),
     ):
         if value is not None:
             values[name] = np.full(len(years), float(value))

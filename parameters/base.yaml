@@ -830,7 +830,8 @@ parameters:
     rationale: >-
       Der Wert stammt aus der Quelle, nicht aus einer Anpassung: Ecoplan rechnet für das BSV im Szenario «Zentral» mit
       einem Anstieg des Erwerbsaustrittsalters um 0,66 Jahre je Jahr Rentenalter (Botschaft zur Renteninitiative,
-      Ziff. 4.2.4). Mit diesem Wert, dem Vorbezug ab 63 Jahren (Art. 40 AHVG) und der Kürzung des Vorbezugs (Art. 56bis
+      Ziff. 4.2.4). Die Quelle misst den Austritt aus dem Erwerb; dass der Bezug der Rente im selben Mass folgt, ist eine
+      Annahme des Modells. Mit diesem Wert, dem Vorbezug ab 63 Jahren (Art. 40 AHVG) und der Kürzung des Vorbezugs (Art. 56bis
       AHVV) liegt das Modell bei den Ausgaben der Tabelle 5 der Botschaft ohne die 13. Altersrente um 4 und 6 Prozent
       über dem Bund (Entscheid C-1.4). Der Wert 1 ist die obere Grenze: Für die Frauen von AHV 21 rechnete das BSV 2019
       mit allen, die später gehen, und das Modell trifft diese Zahl dann auf 2 Prozent. Die Voreinstellung 0,66 gilt
@@ -1162,13 +1163,24 @@ parameters:
     scenarios: {}
     sources:
       - {id: ahvv_2026, at: "Art. 56bis Abs. 1, S. 46 (Kürzungssätze: 6,8 Prozent bei einem Jahr, 13,6 Prozent bei zwei Jahren)"}
-      - {id: ahvg_2026, at: "Art. 40a Abs. 1 und 2, S. 32 (Kürzung um den versicherungsmathematischen Gegenwert; Sätze des Bundesrates)"}
+      - {id: ahvv_2027, at: "Art. 56bis Abs. 1, S. 46 (Fassung ab 1.1.2027: dieselben Sätze)"}
+      - {id: ahvg_2026, at: "Art. 40a Abs. 1 bis 3, S. 32 (Kürzung um den versicherungsmathematischen Gegenwert; Sätze des Bundesrates); Übergangsbestimmung e zur Änderung vom 17.12.2021, S. 84 (Neufestsetzung der Sätze frühestens auf den 1.1.2027)"}
+      - {id: bbl_2019_6305, at: "Tabelle 4-7, S. 6366 (versicherungstechnisch neutrale Sätze: 4,0 Prozent bei einem Jahr, 7,7 bei zwei, 11,1 bei drei)"}
+      - {id: bsv_ahv2030_erlaeuternder_bericht_2026, at: "S. 45 f. (der Bundesrat passt die Sätze nicht vor der Reform AHV 2030 an) und Tabelle 2"}
     rationale: >-
       Gesetzlicher Wert (Verordnung). Das Gesetz lässt die Sätze den Bundesrat nach versicherungsmathematischen
-      Grundsätzen festlegen; die Verordnung nennt sie bis zu zwei Jahren und steigt linear um 0,57 Prozent je Monat.
-      Das Modell setzt die Gerade für Vorbezüge über zwei Jahre fort. Die um 40 Prozent tieferen Sätze bei kleinen
-      Einkommen (Art. 40a Abs. 3 AHVG) und bei Frauen der Übergangsgeneration (Art. 40c AHVG) hat das Modell nicht:
-      Die Kürzung ist dadurch leicht zu hoch gerechnet (Entscheid C-1.4).
+      Grundsätzen festlegen (Art. 40a Abs. 2 AHVG); die Verordnung nennt sie bis zu zwei Jahren und steigt linear um
+      0,57 Prozent je Monat. Das Modell setzt die Gerade für Vorbezüge über zwei Jahre fort. Die Sätze gelten seit der
+      10. AHV-Revision (1997) und sind in der Fassung vom 1.1.2027 dieselben: Das Parlament lässt eine Neufestsetzung
+      frühestens auf den 1.1.2027 zu, und der Bundesrat verzichtet darauf, sie vor der Reform AHV 2030 anzupassen.
+      Die versicherungstechnisch neutralen Sätze der Botschaft zu AHV 21 sind tiefer (4,0 Prozent bei einem Jahr); mit
+      angepassten Sätzen rechnete auch der Bund in Tabelle 5 der Botschaft zur Renteninitiative (Anmerkung 3). Auf lange
+      Sicht rechnet die Voreinstellung darum eher zu günstig für die AHV. Die Rechnung mit 4,0 Prozent, mit 2,4 Prozent
+      und ohne Kürzung steht in der Zahlenseite zum Referenzalter 66 (Entscheid C-1.4). Tiefere Sätze bei kleinen Einkommen gelten heute nur für Frauen der Übergangsgeneration (Art. 40c AHVG,
+      Art. 56quater AHVV, befristet bis 2033). Der allgemeine Abschlag von 40 Prozent bei Einkommen bis zur vierfachen
+      Mindestrente (Art. 40a Abs. 3 AHVG) hängt an der Neufestsetzung der Sätze und ist in der Verordnung nicht
+      umgesetzt; das Modell hat ihn nicht und zählt ihn zu den möglichen Begleitmassnahmen einer Erhöhung des
+      Referenzalters.
 
   early_withdrawals_cohort_men:
     label: Männer eines Jahrgangs mit Vorbezug
@@ -3681,12 +3693,16 @@ parameters:
     slider: {min: 40.0, max: 65.0, step: 1.0}
     sources:
       - {id: entscheid_b_2_2, at: "Entscheid B-2.2"}
+      - {id: entscheid_c_1_4, at: "Entscheid C-1.4 (Empfindlichkeit der Beiträge gegenüber dem ersten Alter)"}
     rationale: >-
       Beim Übergang der Frauen auf das Referenzalter 65 (2025 bis 2028) stiegen im Würfel des BFS die
       Erwerbsquoten vor allem ab 60 Jahren. Zwischen 30 und 58 Jahren ändert sich die Quote in Köpfen von Alter zu
       Alter um weniger als 1,5 Prozentpunkte (Tabelle 2025–2055, alle Szenarien; Test in
       tests/test_labour_model.py), eine Verschiebung wirkt dort wenig; 55 lässt Spielraum. Im geltenden Recht
-      wirkt der Wert nicht.
+      wirkt der Wert nicht. Bei der Renteninitiative liegen die Beiträge mit 55 im Jahr 2030 beim 1,53fachen und
+      2032 beim 1,18fachen der Tabelle 5 des Bundes, die der Frauen von AHV 21 beim 0,99fachen; ein höheres erstes
+      Alter senkt beide (62: 1,19, 1,00 und 0,84). Keine Zahl trifft beide Zahlen des Bundes, und Ecoplan nennt die
+      über 58-Jährigen; darum bleibt 55 (Entscheid C-1.4, bekannte Grenze).
 
   contribution_calibration:
     label: Kalibrierungsfaktor der Beiträge
