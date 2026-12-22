@@ -2214,6 +2214,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
         "regler.json": {
             **read_yaml(SLIDERS_FILE),
             "without_effect": data["sliders_without_effect"],
+            "real_returns": web_export.default_pot_returns(),
         },
         "stand.json": site.stand,
         "seite.json": {

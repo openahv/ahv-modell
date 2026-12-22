@@ -83,3 +83,26 @@ export function writeView(hash, range, flags, limits) {
   const text = setFlagsIn(setRangeIn(queryOf(hash), range, limits), flags).toString();
   return text ? `#${text}` : "";
 }
+
+// Die Jahre der Wirkungstabelle aus dem Zeitraum der Grafik: runde Jahre und das letzte, höchstens «most». Das erste Jahr mit einer
+// Wirkung («since») steht vorn, damit sich nachzählen lässt, was sich seither summiert. limits: { first, standard } mit
+// dem ersten Jahr der Projektion und dem Zeitraum, der gilt, wenn die Grafik nur die Vergangenheit zeigt.
+export function tableYears(range, since, limits, most = 5) {
+  const { von, bis: to } = range.bis >= limits.first ? range : limits.standard;
+  const from = Math.max(von, limits.first);
+  const step = [1, 2, 5, 10, 20, 25, 50].find((one) => Math.floor(to / one) - Math.ceil(from / one) < 5) ?? 50;
+  let years = [];
+  for (let year = Math.ceil(from / step) * step; year <= to; year += step) years.push(year);
+  if (years.at(-1) !== to) {
+    if (years.length > 1 && to - years.at(-1) < step / 2) years.pop();
+    years.push(to);
+  }
+  if (since !== null && since !== undefined && since >= from && since <= to) years = [since, ...years.filter((year) => year > since)];
+  while (years.length > most) {
+    // Das Jahr fällt weg, das am wenigsten Lücke lässt; die ersten zwei und das letzte bleiben.
+    let out = 2;
+    for (let i = 3; i < years.length - 1; i += 1) if (years[i + 1] - years[i - 1] <= years[out + 1] - years[out - 1]) out = i;
+    years.splice(out, 1);
+  }
+  return years;
+}

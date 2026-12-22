@@ -272,6 +272,14 @@ export function fixedNotes(to) {
   return notes.join(" ");
 }
 
+// Was ein Fonds unter null heisst, wenn eine Linie des Zeitraums dorthin fällt (Entscheid D-2.5).
+export function belowZeroNote(column, ...runs) {
+  if (!column.startsWith("fund")) return "";
+  const { von, bis } = currentRange();
+  const below = (run) => run?.yearly[column]?.some((value, i) => value !== null && value < 0 && baseYear() + i >= von && baseYear() + i <= bis);
+  return runs.some(below) ? t("grafik.hinweis_unter_null") : "";
+}
+
 // Hinweis zu den Jahren vor dem Basisjahr: was die Linie dort zeigt oder warum sie fehlt.
 // columns: die Grössen der Abbildung; priced: die Abbildung zeigt Beträge zu Preisen von 2025.
 export function pastNotes(columns, { priced = false, back = false } = {}) {
@@ -429,6 +437,7 @@ function scenarioFigure(host, { id, number, column, marks, withPrices, units }) 
         ...bsvNotes([columnNow()], "base", { priced: withPrices && state.prices === "2025" }),
         currentRange().bis > baseYear() ? t("grafik.hinweis_spanne") : "",
         currentRange().bis > baseYear() ? bandNote(columnNow()) : "",
+        belowZeroNote(columnNow(), ...laeufe.model.official.map((id) => laeufe.runs[id])),
         fixedNotes(currentRange().bis),
         sourceLine(),
       ].filter(Boolean),

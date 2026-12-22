@@ -29,7 +29,7 @@ from urllib.parse import unquote
 import pandas as pd
 import pytest
 
-from ahv_model import paths, web_export
+from ahv_model import paths, web_export, web_pots
 from ahv_model.decisions import Decision, load_catalog
 from ahv_model.decisions import anchor as fixed_anchor
 from ahv_model.docs_longterm import lever_variables
@@ -679,6 +679,7 @@ DYNAMIC_PREFIXES = {
     "einheit.",
     "einheit_wahl.",
     "festgelegt.",
+    "grafik.toepfe_preise_",
     "groesse.",
     "lauf.",
     "linie.",
@@ -689,12 +690,48 @@ DYNAMIC_PREFIXES = {
     "rechner.gruppe.",
     "rechner.status_",
     "rohwert.",
+    "toepfe.",
+    "topfkarte.",
+    "topfkarte.gruppe.",
+    "wahl.",
     "weiterrechnen.",
+    "werzahlt.",
+    "werzahlt.kopf_",
     "woher.regel.",
     "woher.zone.",
     "zone.",
 }
 """Keys that the code builds from a name (``t(`groesse.${column}`)``); ``required_keys`` lists them."""
+
+
+def pot_keys() -> set[str]:
+    """The keys of the pots (``toepfe.js``): per pot, per row of «Wer zahlt was?», per setting.
+
+    A setting with the range 0 to 1 in one step has a name for both choices.
+    """
+    pots = web_pots.POTS
+    keys = {f"grafik.toepfe_preise_{prices}" for prices in ("2025", "laufend")}
+    keys |= {
+        f"toepfe.{pot}.{part}"
+        for pot in pots
+        for part in ("titel", "grafik", "text", "lesen", "zusammenfassung")
+    } | {"toepfe.solidarity_fund.text_leer", "toepfe.solidarity_fund.lesen_leer"}
+    parts = ("topf", "zahlt", "geld", "entlastet")
+    keys |= {f"werzahlt.kopf_{part}" for part in parts}
+    keys |= {f"werzahlt.{row}.{part}" for row in ("ahv", "el", *pots) for part in parts}
+    keys |= {f"topfkarte.{pot}.{part}" for pot in pots for part in ("wozu", "wer")}
+    keys |= {
+        f"topfkarte.gruppe.{group}" for group in ("einlage", "rendite", "zahler", "auszahlung")
+    }
+    parameters = web_export.inputs().parameter_set
+    for lever, setting in read_yaml(SLIDERS_FILE)["settings"].items():
+        for parameter_id in setting["parameters"]:
+            keys.add(f"topfkarte.{parameter_id.removeprefix(lever.removesuffix('amount'))}")
+            slider = parameters[parameter_id].slider
+            assert slider is not None
+            if (slider.min, slider.max, slider.step) == (0.0, 1.0, 1.0):
+                keys |= {f"wahl.{parameter_id}.{choice}" for choice in (0, 1)}
+    return keys
 
 
 def required_keys() -> set[str]:
@@ -749,6 +786,7 @@ def required_keys() -> set[str]:
     keys |= {f"linie.{run_id}{part}" for run_id in RUN_IDS[:3] for part in ("", ".kurz")}
     keys |= {f"zone.{zone}{part}" for zone in ZONES for part in ZONE_TEXTS}
     keys |= {f"woher.zone.{zone}" for zone in ZONES[1:]}  # observed years have their own dialog
+    keys |= pot_keys()
     groups = [group["id"] for group in read_yaml(CONTINUATION_FILE)["groups"]]
     keys |= {f"weiterrechnen.{group}{part}" for group in groups for part in ("", ".text")}
     return keys
@@ -1172,6 +1210,7 @@ def test_the_data_files_hold_every_run_and_the_selection_of_sliders(built: Built
     assert read_json(folder / "regler.json") == {
         **read_yaml(SLIDERS_FILE),
         "without_effect": list(web_export.sliders_without_effect()),
+        "real_returns": web_export.default_pot_returns(),
     }
 
 
@@ -1298,6 +1337,52 @@ CHART = {
         {"id": "c", "label": "C", "legend": 'C, "x"', "first": 2018, "values": [0.1, -0.25, 3]},
     ],
 }
+
+
+TABLE_YEARS_SCRIPT = """\
+import { readFileSync } from "node:fs";
+const { tableYears } = await import(process.argv[2]);
+const { limits, cases } = JSON.parse(readFileSync(process.argv[3], "utf8"));
+const answers = cases.map(([von, bis, since, most]) => tableYears({ von, bis }, since, limits, most));
+process.stdout.write(JSON.stringify(answers));
+"""
+
+TABLE_YEARS: tuple[tuple[tuple[int, int, int | None, int], list[int]], ...] = (
+    ((2025, 2070, 2029, 5), [2029, 2030, 2040, 2050, 2070]),  # the reform of the feedback
+    ((2025, 2070, 2029, 4), [2029, 2030, 2050, 2070]),  # on a phone
+    ((2025, 2040, 2029, 5), [2029, 2030, 2035, 2040]),
+    ((2025, 2070, 2026, 5), [2026, 2030, 2040, 2050, 2070]),
+    ((2025, 2070, None, 5), [2030, 2040, 2050, 2060, 2070]),
+    ((2025, 2070, 2095, 5), [2030, 2040, 2050, 2060, 2070]),  # no effect in the period
+    ((1990, 2130, 2095, 5), [2095, 2100, 2120, 2130]),
+    ((2060, 2070, 2029, 5), [2060, 2065, 2070]),
+    ((2015, 2020, 2029, 5), [2029, 2030, 2040, 2050, 2070]),  # only the past: the standard period
+)
+"""Period of the figure, first year with an effect, most columns -> years of the table."""
+
+
+def test_the_years_of_the_effect_follow_the_figure(tmp_path: Path) -> None:
+    """The table of the effect shows the period of the figure, the first year with an effect in
+    front, and ends in the last year of the figure (Entscheid L-3.5, point 6)."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    module, script, cases = (tmp_path / name for name in ("zeitreihen.mjs", "years.mjs", "c.json"))
+    module.write_text((JS_DIR / "zeitreihen.js").read_text(encoding="utf-8"), encoding="utf-8")
+    script.write_text(TABLE_YEARS_SCRIPT, encoding="utf-8")
+    limits = {"first": 2026, "standard": {"von": 2025, "bis": 2070}}
+    content = {"limits": limits, "cases": [case for case, _ in TABLE_YEARS]}
+    cases.write_text(json.dumps(content), encoding="utf-8")
+    done = subprocess.run(
+        [node, str(script), module.as_uri(), str(cases)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == [expected for _, expected in TABLE_YEARS]
 
 
 def test_period_address_and_series_follow_their_rules(tmp_path: Path) -> None:

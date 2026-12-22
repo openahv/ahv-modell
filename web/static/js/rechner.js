@@ -9,6 +9,7 @@ import {
   bsvNotes,
   bsvSummary,
   axisTitle,
+  belowZeroNote,
   contentChoices,
   continuationBox,
   fixedNotes,
@@ -31,14 +32,16 @@ import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { fanFacts, fanNote, fanToggle, hasFan, ownFanControl, withFan, withOwnFan } from "./faecher.js";
 import { figure, toggle } from "./grafik.js";
 import { createCards } from "./karten.js";
-import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, parameterSummary, root, stand, start, startInfo, t, texts, valueAt } from "./kern.js";
+import { choiceText, clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, parameterSummary, root, stand, start, startInfo, t, texts, valueAt } from "./kern.js";
 import { createNeedBox } from "./bedarf.js";
 import { Rechenkern } from "./rechenkern.js";
-import { CHOICES, effectTable, unitText } from "./wirkung.js";
+import { createPots, paidByAhv, paidInYear } from "./toepfe.js";
+import { choiceSelect, describe, effectTable, LEVEL } from "./wirkung.js";
 import { currentRange, firstYear, flag, initRange, lastYear, onRange, rangeControl, rangeQuery, setRange, SHORT_RANGE } from "./zeitraum.js";
+import { tableYears } from "./zeitreihen.js";
 
 const SELF_TEST_LIMIT = 1e-9; // grösste erlaubte relative Abweichung von den veröffentlichten Zahlen
-const state = { scenario: "base", values: {}, column: "fund_ratio", result: null, needResult: null, ready: false, effects: null, effectsFailed: false, effectChoice: "pay_as_you_go_result", effectReal: true, effectsOpen: null };
+const state = { scenario: "base", values: {}, column: "fund_ratio", result: null, needResult: null, ready: false, effects: null, effectsFailed: false, effectChoice: LEVEL, effectReal: true, effectsOpen: null };
 // Die letzte Einstellung, mit der das Modell rechnen konnte, und ihr Ergebnis. Bricht ein Lauf ab, bleiben
 // diese Grafik und diese Werte stehen (Entscheid Q-2.11).
 let lastValid = { scenario: "base", values: {}, result: null, need: null };
@@ -117,6 +120,14 @@ function effectGroups() {
   const groups = {};
   for (const id of Object.keys(state.values)) (groups[groupOf(id)] ??= []).push(id);
   return groups;
+}
+
+// Die reale Rendite eines Topfs rechnet das Modell (vor dem ersten Lauf: der Wert des Basisfalls aus dem Bau); null, solange es
+// eine neue Einstellung noch nicht gerechnet hat.
+function realReturn(pot, defaults) {
+  if (state.result) return state.result.pots.real_return[pot];
+  const changed = ["nominal_return", "inflation", "cost_rate"].some((part) => `${pot}_${part}` in state.values);
+  return changed ? null : defaults[pot];
 }
 
 let cardApi = null;
@@ -212,13 +223,6 @@ function landmarkTile(name) {
   return tile(t(`kachel.${name}`), own, official);
 }
 
-function fundEmptyTile() {
-  const year = state.result.landmarks.solidarity_fund_empty_first;
-  const text = year === null ? t("zahl.nie", { jahr: laeufe.model.last_year }) : String(year);
-  const name = "solidarity_fund_empty_first";
-  return el("li", { class: "kachel gross" }, el("p", { class: "kachel-titel" }, t("kachel.solidarity_fund_empty_first")), el("p", { class: "kachel-wert" }, numberButton(text, `m|${name}|eigen`, { run: state.result })));
-}
-
 function quantityPoints(column, year) {
   const point = pointAt(column, year, state.scenario);
   const own = state.result && !point.observed ? pointAt(column, year, "eigen", state.result) : null;
@@ -240,8 +244,6 @@ function renderTiles() {
   const first = laeufe.model.last_year_of_bsv_comparison;
   const end = currentRange().bis;
   clear(nodes.tiles).append(landmarkTile("fund_negative_first"), quantityTile("fund_ratio", first), quantityTile("fund_ratio", end === first ? SHORT_RANGE : end));
-  // Mit dem Solidaritätsfonds eine vierte Kachel: bis wann sein Vermögen die EL zahlt (es gibt keine Ausgangslage dazu).
-  if (state.result && "solidarity_fund_amount" in state.values && settingNumber(state.values.solidarity_fund_amount) > 0) nodes.tiles.append(fundEmptyTile());
 }
 
 // --- Ihre Einstellungen -------------------------------------------------------------------------------
@@ -249,7 +251,7 @@ function renderTiles() {
 function chipText(id) {
   const entry = annahmen.parameters[id];
   const setting = state.values[id];
-  const value = formatParameter(entry, settingNumber(setting));
+  const value = choiceText(id, settingNumber(setting)) ?? formatParameter(entry, settingNumber(setting));
   const year = supportYear(id);
   if (year) {
     const basis = formatParameter(entry, valueAt(entry.values[state.scenario] ?? entry.values.base, year));
@@ -258,7 +260,7 @@ function chipText(id) {
     return near ? `${text}; ${t("rechner.chip_nah", { jahr: near.year, wert: formatParameter(entry, near.level) })}` : text;
   }
   if (typeof setting === "object") return t("rechner.chip_reform", { name: entry.label, wert: value, jahr: setting.reform.start });
-  const basis = Array.isArray(entry.values[state.scenario] ?? entry.values.base) ? parameterSummary(entry, state.scenario) : formatParameter(entry, scenarioValue(id));
+  const basis = Array.isArray(entry.values[state.scenario] ?? entry.values.base) ? parameterSummary(entry, state.scenario) : (choiceText(id, scenarioValue(id)) ?? formatParameter(entry, scenarioValue(id)));
   return t("rechner.chip_fest", { name: entry.label, wert: value, basis });
 }
 
@@ -302,7 +304,7 @@ function federalHint() {
 
 function lateHint() {
   const show = el("button", { type: "button", class: "link-knopf", onclick: () => setRange(firstYear(), lastYear()) }, t("rechner.spaet_zeigen"));
-  return el("p", { class: "klein hinweis-spaet" }, t("rechner.spaet_hinweis"), " ", show);
+  return el("p", { class: "klein hinweis-spaet" }, t(state.result?.pots.ahv_payments ? "rechner.spaet_hinweis_ahv" : "rechner.spaet_hinweis"), " ", show);
 }
 
 function renderSettings() {
@@ -394,6 +396,8 @@ function renderNeed() {
 
 function render() {
   nodes.refreshFigure();
+  nodes.pots.update(state.result);
+  clear(nodes.potPayments).append(paidByAhv(state.result, currentRange().bis) ?? "");
   renderTiles();
   renderNeed();
   renderSettings();
@@ -421,8 +425,20 @@ function scheduleEffects() {
   effectsTimer = setTimeout(() => runEffects(token), 400);
 }
 
+// Die Grafik zeigt eine andere Grösse: Der Stand «ohne» und «mit» wechselt mit; die Läufe hat das Modell schon.
+function followFigure() {
+  if (!state.effects || state.effects.quantity === state.column) return;
+  effectsToken += 1;
+  runEffects(effectsToken);
+}
+
+// Die Jahre der Wirkungstabellen: der Zeitraum der Grafik, vorn das erste Jahr mit einer Wirkung (zeitreihen.js).
+// Auf dem Handy eine Spalte weniger, damit die Tabelle ohne Schieben passt.
+const phone = matchMedia("(max-width: 40rem)");
+const effectYears = (since) => tableYears(currentRange(), since, { first: laeufe.model.first_projection_year, standard: { von: laeufe.model.base_year, bis: SHORT_RANGE } }, phone.matches ? 4 : 5);
+
 async function runEffects(token) {
-  const request = { based_on: state.scenario, values: { ...state.values }, groups: effectGroups() };
+  const request = { based_on: state.scenario, values: { ...state.values }, groups: effectGroups(), quantity: state.column };
   let steps = 1;
   for (let step = 0; step < steps; step += 1) {
     const answer = await kern.wirkung({ ...request, step });
@@ -458,29 +474,30 @@ function renderEffects() {
   if (!state.effects) {
     body.append(el("p", { class: "klein", role: "status" }, t(state.effectsFailed ? "wirkung.fehler" : "wirkung.gerechnet")));
   } else {
-    const choice = el("select", { "aria-label": t("wirkung.groesse") }, CHOICES.map(([name, key]) => el("option", { value: name, selected: name === state.effectChoice }, t(key))));
+    const stock = state.effectChoice === LEVEL;
+    const choice = choiceSelect(state.effectChoice, (name) => {
+      state.effectChoice = name;
+      renderEffects();
+    });
     const prices = el(
       "select",
-      { "aria-label": t("wirkung.preise"), disabled: state.effectChoice === "fund_ratio" },
+      { "aria-label": t("wirkung.preise") },
       el("option", { value: "real", selected: state.effectReal }, t("wirkung.preise_real")),
       el("option", { value: "nominal", selected: !state.effectReal }, t("wirkung.preise_nominal")),
     );
-    choice.addEventListener("change", () => {
-      state.effectChoice = choice.value;
-      renderEffects();
-    });
     prices.addEventListener("change", () => {
       state.effectReal = prices.value === "real";
       renderEffects();
       for (const card of cards.values()) card.draw();
     });
+    const several = state.effects.levers.length > 1;
     body.append(
-      el("p", { class: "klein" }, t("wirkung.einleitung", { szenario: t(`lauf.${state.scenario}`) })),
-      el("div", { class: "wirkung-wahl" }, choice, prices),
-      el("p", { class: "klein" }, t("wirkung.beschreibung", { einheit: unitText(state.effectChoice, state.effectReal) })),
-      el("div", { class: "wirkung-tabellenfeld" }, effectTable(state.effects, state.effectChoice, state.effectReal, leverLabel)),
-      state.effects.levers.length > 1 && !state.effects.together ? el("p", { class: "klein" }, t("wirkung.ohne_einzel")) : "",
-      el("p", { class: "klein" }, t("wirkung.methode_text"), " ", el("a", { href: `${root}methode/f-unsicherheit.html#sec-wirkung-je-einstellung` }, t("wirkung.methode_link"))),
+      el("p", { class: "klein" }, t(stock ? "wirkung.einleitung_stand" : "wirkung.einleitung", { szenario: t(`lauf.${state.scenario}`) })),
+      el("div", { class: "wirkung-wahl" }, choice, stock ? null : prices),
+      el("p", { class: "klein" }, describe(state.effects, state.effectChoice, state.effectReal)),
+      el("div", { class: "wirkung-tabellenfeld" }, effectTable(state.effects, state.effectChoice, state.effectReal, effectYears(state.effects.total.since), leverLabel, t(`lauf.${state.scenario}`))),
+      several && !stock && !state.effects.together ? el("p", { class: "klein" }, t("wirkung.ohne_einzel")) : "",
+      el("p", { class: "klein" }, several && !stock ? `${t("wirkung.zusammenwirken_text")} ` : "", el("a", { href: `${root}methode/f-unsicherheit.html#sec-wirkung-je-einstellung` }, t("wirkung.methode_link"))),
     );
   }
   const details = el("details", { class: "wirkung", open: state.effectsOpen ?? matchMedia("(min-width: 64rem)").matches }, el("summary", {}, t("wirkung.titel")), body);
@@ -647,6 +664,10 @@ function buildFigure(host) {
   const refresh = () => {
     refreshFigure();
     renderTiles();
+    clear(nodes.potPayments).append(paidByAhv(state.result, currentRange().bis) ?? "");
+    followFigure();
+    renderEffects();
+    for (const card of cards.values()) card.draw();
   };
   const bsv = overlayToggle("bsv", t("grafik.bsv_zeigen"));
   const back = overlayToggle("rueck", t("grafik.rueckrechnung_zeigen"));
@@ -682,7 +703,11 @@ function buildFigure(host) {
           showsBack() ? backSeries(state.column) : null,
         ].filter(Boolean),
         marks: state.column === "fund_ratio" ? [{ value: 100, label: t("grafik.marke_jahresausgabe") }] : [],
-        addendum: state.column === "fund_ratio" ? (year) => hundertProzent(year, (state.result ?? laeufe.runs[state.scenario]).yearly, (state.result ?? laeufe.runs[state.scenario]).growth) : null,
+        addendum: (year) => {
+          const run = state.result ?? laeufe.runs[state.scenario];
+          const parts = [state.column === "fund_ratio" ? hundertProzent(year, run.yearly, run.growth) : null, ["fund_ratio", "expenditure", "expenditure_2025_prices"].includes(state.column) ? paidInYear(state.result, year, state.column === "expenditure_2025_prices") : null];
+          return parts.filter(Boolean).join(" · ") || null;
+        },
         zones: zones(von, bis),
         reading: readingText(bis),
         summary: t("abb.eigen.zusammenfassung", words()) + pastSummary([state.column]) + bsvSummary([state.column]),
@@ -696,6 +721,7 @@ function buildFigure(host) {
         ...bsvNotes([state.column], state.scenario, { priced: state.column.endsWith("_2025_prices") }),
         currentRange().bis > first ? bandNote(state.column) : "",
         currentRange().bis > first ? fanNote(state.column) : "",
+        belowZeroNote(state.column, laeufe.runs[state.scenario], state.result),
         state.result && !ownFan.own() && hasFan(state.column) ? t("faecher.nur_szenario") : "",
         fixedNotes(currentRange().bis),
         state.result ? t("grafik.quelle_eigen", { version: stand.version }) : sourceLine(),
@@ -728,6 +754,8 @@ async function build() {
     effects: () => state.effects,
     effectsPending: () => !state.effects && !state.effectsFailed,
     effectReal: () => state.effectReal,
+    realReturn: (pot) => realReturn(pot, regler.real_returns),
+    effectYears,
     paceSupport: async (card, perYear) => {
       const answer = await kern.tempo(state.scenario, card, perYear);
       return answer.ok ? answer.support : null;
@@ -750,7 +778,9 @@ async function build() {
   nodes.linkNote = el("p", { class: "klein", role: "status" });
   nodes.versionNote = el("p", { class: "klein hinweis-version", hidden: true });
   nodes.problem = el("div", {});
-  const figureHost = el("div", {});
+  nodes.pots = createPots();
+  nodes.potPayments = el("div", { class: "toepfe-ausgabe" });
+  const figureHost = el("div", { class: "rechner-grafik" });
 
   const featured = new Set(regler.groups.flatMap((group) => group.parameters));
   const scenario = toggle(
@@ -786,7 +816,9 @@ async function build() {
     nodes.versionNote,
     nodes.problem,
     figureHost,
+    nodes.potPayments,
     more,
+    nodes.pots.node,
   );
   const sliders = el(
     "details",

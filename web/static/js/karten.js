@@ -6,8 +6,9 @@
 
 import { hasValue, settingNumber, startFlag } from "./einstellung.js";
 import { formatNumber, parseNumber } from "./format.js";
-import { artBadge, el, formatParameter, laeufe, openWoher, parameterDetails, parameterDisplay, startInfo, stand, t, valueAt } from "./kern.js";
-import { cardTable } from "./wirkung.js";
+import { artBadge, choiceText, el, formatParameter, laeufe, openWoher, parameterDetails, parameterDisplay, startInfo, stand, t, valueAt } from "./kern.js";
+import { potCard } from "./toepfe.js";
+import { cardEffect } from "./wirkung.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const W = 360;
@@ -73,6 +74,13 @@ const zonesOf = (horizon, from, to) => [
 // Ein kurzer Hinweis auf der Karte (Schlüssel im Textkatalog), wo eine Zahl ohne ihn schwer zu lesen ist.
 const CARD_NOTES = { pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight" };
 
+// Rendite und Schuldzins (Entscheide D-2.4 und D-2.5): Der Hinweis nennt das Jahr, ab dem der Fonds im Lauf leer ist, also ab
+// wann die eine Annahme aufhört und die andere beginnt; der zweite Schlüssel gilt, wenn er nie leer ist.
+const FUND_NOTES = {
+  fund_real_return: ["karte.hinweis.fund_real_return", "karte.hinweis.fund_real_return_nie"],
+  fund_debt_real_interest: ["karte.hinweis.fund_debt_real_interest", "karte.hinweis.fund_debt_real_interest_nie"],
+};
+
 // Die Karten einer Seite. ctx: { annahmen, state, change(id, setting|null), scenarioValue(id), paceSupport(card, perYear),
 // ready(), cardData(id) }.
 export function createCards(ctx) {
@@ -128,6 +136,16 @@ export function createCards(ctx) {
       },
     };
   }
+
+  // Eine Einstellung mit genau zwei Möglichkeiten (0 oder 1): zwei Knöpfe mit Namen statt eines Reglers.
+  function choiceControl(id, entry, onSet) {
+    const buttons = [1, 0].map((value) => el("button", { type: "button", class: "wahl", onclick: () => onSet(value) }, choiceText(id, value)));
+    return {
+      node: el("div", { class: "schnellwahl", role: "group", "aria-label": entry.label }, buttons),
+      show: (value) => buttons.forEach((button, place) => button.setAttribute("aria-pressed", String(value === 1 - place))),
+    };
+  }
+  const settingControl = (id, entry, onSet, suffix) => (choiceText(id, 0) === null ? valueControl(id, entry, onSet, null, suffix) : choiceControl(id, entry, onSet));
 
   // Startjahr und Übergang einer Reform (Entscheid Q-2.13).
   function reformControls(id, entry, onChange) {
@@ -320,15 +338,22 @@ export function createCards(ctx) {
         return el("span", { class: "tipp-quelle" }, `${t("karte.quelle")}: `, source ? el("a", { href: source.url, rel: "noopener noreferrer" }, `${source.publisher}, ${source.title}`) : card.past.source, place ? `, ${place}` : "");
       },
     });
-    return { node: root, tip, full, caption: legendLine("beobachtet", "amtlich", "fortgeschrieben", true) };
+    return { node: root, tip, full, caption: legendLine(["beobachtet", "amtlich", "fortgeschrieben"], [["legende-spanne", t("karte.spanne")], ["legende-eigen", t("karte.eigene_linie")]]) };
   }
 
   function legendText() {
     return svg("title", {}, t("karte.diagramm"));
   }
 
-  function legendLine(...kinds) {
-    return el("ul", { class: "legende karte-legende" }, kinds.filter((k) => typeof k === "string").map((kind) => el("li", {}, el("span", { class: `zone-zeichen zone-${kind}`, "aria-hidden": "true" }), t(`karte.zone.${kind}`))), el("li", {}, el("span", { class: "legende-spanne", "aria-hidden": "true" }), t("karte.spanne")), el("li", {}, el("span", { class: "legende-eigen", "aria-hidden": "true" }), t("karte.eigene_linie")));
+  // Die Legende nennt nur, was das Diagramm zeigt: Entwicklungen haben eine Spanne und die eigene Linie, Raten nur Balken und
+  // den eigenen Punkt.
+  function legendLine(kinds, drawn) {
+    return el(
+      "ul",
+      { class: "legende karte-legende" },
+      kinds.map((kind) => el("li", {}, el("span", { class: `zone-zeichen zone-${kind}`, "aria-hidden": "true" }), t(`karte.zone.${kind}`))),
+      drawn.map(([cls, text]) => el("li", {}, el("span", { class: cls, "aria-hidden": "true" }), text)),
+    );
   }
 
   // Raten: ein Balken je Jahr, ab dem Horizont die Fortsetzung des Projekts; gestrichelt der Mittelwert der amtlichen Jahre.
@@ -360,10 +385,10 @@ export function createCards(ctx) {
     const at = (name, year) => scenarioAt(horizon && year > horizon && entry.continued_by ? entry.continued_by : id, name, year);
     const tip = addProbe(id, root, x, y, win.from, win.to, {
       value: (year) => (year > baseYear() ? value(year) : null),
-      rows: (year) => (year <= baseYear() ? [] : ["low", "base", "high"].map((name) => ({ name: names[name], value: formatParameter(entry, Number(at(name, year).toPrecision(4))), cls: name === "base" ? "f-referenz" : `f-${name}` }))),
+      rows: (year) => (year <= baseYear() ? [] : ["low", "base", "high"].filter((name) => name === "base" || at(name, year) !== at("base", year)).map((name) => ({ name: names[name], value: formatParameter(entry, Number(at(name, year).toPrecision(4))), cls: name === "base" ? "f-referenz" : `f-${name}` }))),
       observed: () => null,
     });
-    return { node: root, tip, full, caption: legendLine("amtlich", "fortgeschrieben"), note: mean };
+    return { node: root, tip, full, caption: legendLine(["amtlich", "fortgeschrieben"], [id, entry.continued_by].some((key) => key && own(key) !== undefined) ? [["legende-punkt", t("karte.eigener_wert")]] : []), note: mean };
   }
 
   // Gesetze: eine Treppenlinie. Der Wert des Gesetzes gilt, eine Reform ändert ihn ab ihrem Startjahr.
@@ -457,14 +482,17 @@ export function createCards(ctx) {
       }
     }
 
-    const primary = valueControl(id, entry, (value) => setValue(id, value), reform?.node);
+    const primary = choiceText(id, 0) === null ? valueControl(id, entry, (value) => setValue(id, value), reform?.node) : choiceControl(id, entry, (value) => setValue(id, value));
     // Hebel (Entscheide D-5.1, D-6.4): der Betrag ist der Regler der Karte, die übrigen Einstellungen stehen darunter.
     const settingControls = (lever?.parameters ?? []).map((key) => ({
       key,
-      control: valueControl(key, annahmen.parameters[key], (value) => ctx.change(key, value === ctx.scenarioValue(key) ? null : value), null, `-${id}`),
+      control: settingControl(key, annahmen.parameters[key], (value) => ctx.change(key, value === ctx.scenarioValue(key) ? null : value), `-${id}`),
     }));
-    const cardNote = CARD_NOTES[id] ? el("p", { class: "klein karte-hinweis" }, t(CARD_NOTES[id])) : null;
-    const settingsBox = lever ? el("div", { class: "karte-einstellungen" }, el("h4", {}, t("karte.einstellungen")), ...settingControls.map(({ key, control }) => el("div", { class: "karte-einstellung" }, el("span", { class: "klein" }, annahmen.parameters[key].label), control.node))) : null;
+    // Die zwei Töpfe (toepfe.js): Gruppen der Einstellungen, die Rechnung der Rendite und wer was zahlt.
+    const pot = lever ? potCard(id, { annahmen, shown, realReturn: ctx.realReturn }) : null;
+    const cardNote = CARD_NOTES[id] || FUND_NOTES[id] ? el("p", { class: "klein karte-hinweis" }, CARD_NOTES[id] ? t(CARD_NOTES[id]) : "") : null;
+    const settingRow = ({ key, control }) => el("div", { class: "karte-einstellung", dataset: { einstellung: key } }, el("span", { class: "klein" }, pot?.names[key] ?? annahmen.parameters[key].label), control.node);
+    const settingsBox = !lever ? null : pot ? pot.arrange(settingControls, settingRow) : el("div", { class: "karte-einstellungen" }, el("h4", {}, t("karte.einstellungen")), ...settingControls.map(settingRow));
     const complement = COMPLEMENTS[id] ?? null;
     const rest = (value) => Number((1 - value).toPrecision(12));
     const mixText = (value) => t("karte.mischung", { erster: t(complement.first), zweiter: t(complement.second), a: formatParameter(entry, value), b: formatParameter(entry, rest(value)) });
@@ -673,7 +701,9 @@ export function createCards(ctx) {
         return;
       }
       const year = supportYear(id);
-      const choices = [["low", t("karte.tief")], ["base", t("karte.referenz")], ["high", t("karte.hoch")]].map(([name, label]) => {
+      // Tief und hoch nur, wo sie sich von der Referenz unterscheiden: Zwei Knöpfe mit demselben Wert wären keine Wahl.
+      const names = [["low", t("karte.tief")], ["base", t("karte.referenz")], ["high", t("karte.hoch")]].filter(([name]) => name === "base" || scenarioAt(id, name, year) !== scenarioAt(id, "base", year));
+      const choices = names.map(([name, label]) => {
         const value = scenarioAt(id, name, year);
         const pressed = shown(id) === value;
         return el("button", { type: "button", class: "wahl", "aria-pressed": String(pressed), onclick: () => setValue(id, value) }, `${label} ${formatParameter(entry, value)}`);
@@ -698,6 +728,7 @@ export function createCards(ctx) {
       reset.hidden = !changed;
       primary.show(shown(id));
       for (const { key, control } of settingControls) control.show(shown(key));
+      pot?.update();
       if (complementField && document.activeElement !== complementField) complementField.value = formatParameter(entry, rest(shown(id)), false);
       if (reform && (fresh || own(id) !== undefined)) reform.show(own(id) ?? null);
       if (secondary && follow) {
@@ -714,9 +745,16 @@ export function createCards(ctx) {
       showStart();
       startNote.textContent = startText();
       drawEffect(changed);
+      if (FUND_NOTES[id]) cardNote.textContent = fundNote();
       drawPicks();
       if (card.open) drawChart();
       classification.textContent = classify();
+    }
+
+    function fundNote() {
+      const empty = (state.result ?? laeufe.runs[state.scenario]).landmarks.fund_negative_first;
+      const other = annahmen.parameters.fund_debt_real_interest.label;
+      return t(FUND_NOTES[id][empty === null ? 1 : 0], { jahr: empty, ende: laeufe.model.last_year, karte: other });
     }
 
     // Der Schalter: sichtbar, wo es einen Messwert gibt, der vom Szenario abweicht.
@@ -750,11 +788,12 @@ export function createCards(ctx) {
       effectBox.hidden = !changed;
       if (!changed) return;
       const effects = ctx.effects?.();
+      const real = ctx.effectReal();
       const lever = ctx.effectOf?.(id) ?? null;
       const startLever = ctx.effectOf?.(`${id}:measured_start`) ?? null;
-      const note = el("p", { class: "klein" }, t("wirkung.karte_hinweis", { szenario: t(`lauf.${state.scenario}`), preise: t(ctx.effectReal() ? "wirkung.preise_real" : "wirkung.preise_nominal") }));
+      const note = el("p", { class: "klein" }, t("wirkung.karte_hinweis", { szenario: t(`lauf.${state.scenario}`), preise: t(real ? "wirkung.preise_real" : "wirkung.preise_nominal") }));
       const titled = Boolean(startLever);
-      const part = (title, one) => [titled ? el("h5", {}, title) : "", el("div", { class: "wirkung-tabellenfeld" }, cardTable(effects, one, ctx.effectReal()))];
+      const part = (title, one) => [titled ? el("h5", {}, title) : "", ...cardEffect(effects, one, real, ctx.effectYears(one.since))];
       const shown = [lever?.effect ? part(t("wirkung.karte_wert"), lever) : null, startLever?.effect ? part(t("wirkung.karte_start"), startLever) : null].filter(Boolean);
       const unavailable = (lever && !lever.effect) || (startLever && !startLever.effect);
       const body = shown.length ? [note, ...shown.flat()] : [el("p", { class: "klein" }, t(unavailable ? "wirkung.karte_keine" : ctx.effectsPending?.() ? "wirkung.gerechnet" : "wirkung.fehler"))];
@@ -768,7 +807,9 @@ export function createCards(ctx) {
       const low = scenarioAt(id, "low", year);
       const high = scenarioAt(id, "high", year);
       const value = settingNumber(own(id));
-      const parts = [t(value >= Math.min(low, high) && value <= Math.max(low, high) ? "karte.innerhalb" : "karte.ausserhalb", { jahr: year, tief: formatParameter(entry, low), hoch: formatParameter(entry, high) })];
+      // Eine Spanne gibt es nur, wenn die Szenarien verschiedene Werte haben.
+      const range = low === high ? "karte.ohne_spanne" : value >= Math.min(low, high) && value <= Math.max(low, high) ? "karte.innerhalb" : "karte.ausserhalb";
+      const parts = [t(range, { jahr: year, wert: formatParameter(entry, low), tief: formatParameter(entry, low), hoch: formatParameter(entry, high) })];
       const trend = cardOf(id)?.trend;
       if (trend) parts.push(t("karte.trend", { von: trend.from, bis: trend.to, wert: paceText(id, trend.per_year) }));
       return parts.join(" ");
@@ -792,6 +833,7 @@ export function createCards(ctx) {
       el(
         "div",
         { class: "karte-inhalt" },
+        pot?.intro ?? null,
         chartBox,
         kind === "development" ? startSwitch : null,
         startNote,

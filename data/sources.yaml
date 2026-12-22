@@ -1702,7 +1702,7 @@ sources:
     publisher: Fedlex
     kind: publication
     url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/dl/proj/2026/45/cons_1/doc_2/de/pdf-a/fedlex-data-admin-ch-eli-dl-proj-2026-45-cons_1-doc_2-de-pdf-a.pdf
-    table: "S. 54, Abschnitt 3.1.4 «Anpassung der Erziehungs- und Betreuungsgutschriften»: individuelle Anrechnung ohne Einkommensteilung, Betrag je Gutschrift halbiert (22 680 Franken 2026), kostenneutral; S. 78 f., Erläuterungen zu Art. 29sexies und 29septies des Entwurfs; S. 63 f., «Modell Beitragsjahre» (Jugendjahre zwischen 18 und 20 füllen heute spätere Beitragslücken); S. 45 f., Abschnitt 3.1.2.2 «Anreizorientierte Kürzungs- und Erhöhungssätze»: Das Parlament lässt die Neufestsetzung der Sätze frühestens auf den 1. Januar 2027 zu, der Bundesrat verzichtet darauf, sie vor dieser Reform anzupassen (S. 45); Tabelle 2 (Kürzungssätze beim Vorbezug, S. 46): geltendes Recht 6,8 Prozent bei einem Jahr, im Entwurf 2,4 Prozent bei Einkommen bis zur vierfachen Mindestrente (60 480 Franken, Stand 2026), 6,8 Prozent bis zur fünffachen und 7,5 Prozent darüber"
+    table: "S. 54, Abschnitt 3.1.4 «Anpassung der Erziehungs- und Betreuungsgutschriften»: individuelle Anrechnung ohne Einkommensteilung, Betrag je Gutschrift halbiert (22 680 Franken 2026), kostenneutral; S. 78 f., Erläuterungen zu Art. 29sexies und 29septies des Entwurfs; S. 63 f., «Modell Beitragsjahre» (Jugendjahre zwischen 18 und 20 füllen heute spätere Beitragslücken); S. 45 f., Abschnitt 3.1.2.2 «Anreizorientierte Kürzungs- und Erhöhungssätze»: Das Parlament lässt die Neufestsetzung der Sätze frühestens auf den 1. Januar 2027 zu, der Bundesrat verzichtet darauf, sie vor dieser Reform anzupassen (S. 45); Tabelle 2 (Kürzungssätze beim Vorbezug, S. 46): geltendes Recht 6,8 Prozent bei einem Jahr, im Entwurf 2,4 Prozent bei Einkommen bis zur vierfachen Mindestrente (60 480 Franken, Stand 2026), 6,8 Prozent bis zur fünffachen und 7,5 Prozent darüber; S. 104, Tabelle 4 (Ertrag der Finanzierungsmassnahmen 2040, Fonds 2040 je Variante); S. 106 (Sätze der proportionalen MWST-Erhöhung); S. 136 (Finanzperspektiven geltende Ordnung, Stand 19.12.2025); S. 145 (Massnahmen je Jahr); S. 147 (Variante 3b)"
     retrieved: 2026-12-18
     file: data/raw-local/bsv_ahv2030_erlaeuternder_bericht_2026/erlaeuternder-bericht-ahv-2030-2026-05-20.pdf
     sha256: 7f9638cbc5d629caf99a7a0e44ee3a3db5e914588ab6144bc744502b727e9977
@@ -2452,6 +2452,48 @@ sources:
     redistributable: false
     retrieval: "Adresse in «url»; unter dem Pfad in «file» speichern (PDF des Bundesrates, Seiten 20 bis 25 der Erläuterungen zur Renteninitiative)."
     notes: "Die Zahl, die den Stimmberechtigten genannt wurde: Rentenalter 66 entlastet die AHV um rund 2 Milliarden Franken im Jahr (Preise nicht genannt, die Rechnung des BSV steht in Preisen von 2022). Die Renteninitiative wurde am 3.3.2024 abgelehnt."
+
+  bsv_el_finanzperspektiven_2026:
+    title: "Finanzielle Perspektiven der EL (Finanzperspektiven der EL bis 2030, Stand definitive Abrechnung 2025)"
+    publisher: BSV
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/OZHJy7ZbFDeE/Finanzielle%20Perspektiven%20der%20EL.pdf
+    table: "Tabelle 2, S. 2 der Tabellen (EL zur AHV, zu konstanten Preisen von 2025): Existenzsicherung 1 779 (2025), 1 915 (2027), 2 148 (2030); heimbedingte Mehrkosten 1 515, 1 640, 1 760; Total der jährlichen EL 3 293, 3 555, 3 907; EL-Quote 12,2 % (2025) und 12,0 % (2030); in Millionen Franken"
+    retrieved: 2026-12-22
+    file: data/raw-local/bsv_el_finanzperspektiven_2026/finanzielle-perspektiven-el-2026-07-02.pdf
+    sha256: c506a8b9be170c27bd54e7fd7895e5a7ba6d351b8f3e2c6a26a96325adf68827
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/de/finanzen-el; unter dem Pfad in «file» speichern."
+    notes: "Amtliche Vergleichsrechnung für die EL zur AHV bis 2030. Die Krankheits- und Behinderungskosten steigen ab 2028 durch die geplante Gesetzesänderung (Hilfe und Betreuung zu Hause); für den Vergleich mit dem Modell zählen nur die jährlichen EL (Existenzsicherung und heimbedingte Mehrkosten)."
+
+  oak_bv_2019_vermoegensverwaltungskosten:
+    title: "Vermögensverwaltungskosten in der 2. Säule (Studie der c-alm AG im Auftrag der OAK BV)"
+    publisher: OAK BV
+    kind: publication
+    url: https://www.oak-bv.admin.ch/dam/de/sd-web/CUjpidtNbCBl/Studie_Verm%C3%B6gensverwaltungskosten%20in%20der%202.%20S%C3%A4ule%20vom%2025.11.2019.pdf
+    table: "S. 26, Tabelle zu Darstellung 12 (Vermögensverwaltungskosten 2014 bis 2017): kapitalgewichtetes Mittel 0,49 %, 0,51 %, 0,50 % und 0,48 %; ein Viertel der Einrichtungen unter 0,33 bis 0,34 %, 5 % unter 0,15 bis 0,16 %"
+    retrieved: 2026-12-22
+    file: data/raw-local/oak_bv_2019_vermoegensverwaltungskosten/studie-vermoegensverwaltungskosten-2019-11-25.pdf
+    sha256: 005e6afa58b397c60f2bf48a7da9b79b85fb55f6dff8fb3274fb8f07ee540a5d
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder Seite https://www.oak-bv.admin.ch/de/publikationen; unter dem Pfad in «file» speichern."
+    notes: "In der Tabelle der Studie sind die Zeilennamen um eine Zeile verschoben gesetzt; der Text auf derselben Seite nennt das kapitalgewichtete Mittel (rund 50 Basispunkte, leicht sinkend)."
+
+  pictet_2026_langfristige_performance:
+    title: "Die langfristige Performance von Schweizer Aktien und Obligationen (1900–2025), Grafiken und Tabellen, Februar 2026"
+    publisher: Pictet Wealth Management
+    kind: publication
+    url: https://www.pictet.com/content/dam/www/documents/publications/shares-and-bonds-in-switzerland/2026/DE_Performance_Swiss%20Equities-and-Bonds.pdf.coredownload.pdf
+    table: "S. 3, Tabelle 1 (geometrisches Mittel 1900 bis 2025): Aktien nominal 6,8 %, real 4,6 % pro Jahr; Obligationen nominal 3,9 %, real 1,8 %; schlechtestes Jahr der Aktien nominal −34,0 % (2008); Tabelle 2, letzte Zeile: Teuerung 2,1 % pro Jahr"
+    retrieved: 2026-12-22
+    file: data/raw-local/pictet_2026_langfristige_performance/performance-schweizer-aktien-obligationen-1900-2025.pdf
+    sha256: 3f3e95bc579d73f0b12cf2c21eb27d751385f1119b3da6f250f2dbcc3dc8740a
+    license: "© Pictet; keine Erlaubnis zur Weitergabe genannt, darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder Seite https://www.pictet.com/ch/en/corporate-news/long-term-performance-of-swiss-equities-and-bonds; unter dem Pfad in «file» speichern."
+    notes: "Keine amtliche Quelle. Renditen vor Kosten und Steuern; vergangene Renditen sind keine Prognose. Die realen Werte sind mit den Indexständen der Studie nachgerechnet (Aktien real 30 144, Obligationen real 946,6 und Preise 1 317 bei 100 Ende 1899)."
 
   # ==============================================================================================
   # Entscheide des Katalogs (für Annahmen und Kalibrierungen). Eine Quelle je zitiertem Entscheid:

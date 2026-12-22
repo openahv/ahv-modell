@@ -14,7 +14,7 @@ from ahv_model import web_export
 from ahv_model.model import run
 from ahv_model.parameters import resolve
 
-SPREAD = "fund_real_return_spread_when_negative"
+DEBT_INTEREST = "fund_debt_real_interest"
 WEIGHT = "pension_index_wage_weight"
 
 
@@ -33,8 +33,8 @@ def test_the_reference_fund_falls_to_minus_152_percent_and_recovers_by_2130() ->
 
 
 def test_a_higher_debt_interest_deepens_the_fall_and_delays_or_stops_the_recovery() -> None:
-    one = fund_ratio({SPREAD: 0.01})
-    two = fund_ratio({SPREAD: 0.02})
+    one = fund_ratio({DEBT_INTEREST: 0.03})
+    two = fund_ratio({DEBT_INTEREST: 0.04})
     assert one.idxmin() == 2108
     assert one.min() == pytest.approx(-237, abs=1.0)
     assert one.loc[2130] == pytest.approx(-162, abs=1.0)
@@ -49,7 +49,10 @@ def test_a_wage_weight_of_a_quarter_from_2030_lifts_the_fund_in_2070() -> None:
 
 
 def test_the_solidarity_fund_names_the_year_it_stops_paying_the_el() -> None:
-    """The tile «Fonds für die EL leer im Jahr» (2102 at 2 percent, as in docs/hebel-empfindlichkeit.md)."""
+    """Only with a payout until the fund is empty (2113, as in docs/hebel-empfindlichkeit.md)."""
     assert web_export.calculate("base", {})["landmarks"]["solidarity_fund_empty_first"] is None
-    result = web_export.calculate("base", {"solidarity_fund_amount": 5000})
-    assert result["landmarks"]["solidarity_fund_empty_first"] == 2102
+    lasting = web_export.calculate("base", {"solidarity_fund_amount": 5000})
+    assert lasting["landmarks"]["solidarity_fund_empty_first"] is None
+    values = {"solidarity_fund_amount": 5000, "solidarity_fund_lasting_payout": 0}
+    result = web_export.calculate("base", values)
+    assert result["landmarks"]["solidarity_fund_empty_first"] == 2113

@@ -55,8 +55,10 @@ oder die ein Gesetz oder ein Entscheid nennt:
 ## Seiten für Laien (Rechner, Blatt, Änderungen)
 
 - **Rechner** (`static/js/rechner.js`, `karten.js`): Grafik, drei Kennzahlen und «Ihre Einstellungen» (Kreuz je Wert,
-  «Alles zurücksetzen», «Link kopieren», Szenariodatei) stehen links fest, auf dem Handy oben, kleiner; nur die Karten
-  scrollen. Der Rechner lädt beim Öffnen im Hintergrund (Balken), Einstellungen davor bleiben erhalten. Bricht ein Lauf
+  «Alles zurücksetzen», «Link kopieren», Szenariodatei) stehen links fest, nur die Karten scrollen; auf dem
+  Handy stehen sie oben und scrollen mit. Ist ein Topf eingeschaltet (Kapital pro Geburt, Solidaritätsfonds), stehen unter
+  der Grafik des AHV-Fonds seine Grafik, seine Kennzahlen und «Wer zahlt was?» (`static/js/toepfe.js`, Zahlen aus
+  `src/ahv_model/web_pots.py`). Der Rechner lädt beim Öffnen im Hintergrund (Balken), Einstellungen davor bleiben erhalten. Bricht ein Lauf
   ab, bleibt die letzte gültige Grafik stehen.
 - **Annahmen-Karten:** je Regler eine Karte; zugeklappt eine Zeile (Name, Wert, Tempo, Zeichen), aufgeklappt Diagramm,
   Schnellwahl (tief, Referenz, hoch, Eigene Annahme), Stützpunkt, Tempo, Einordnung, «Herkunft und Methode». Drei Arten:

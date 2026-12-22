@@ -60,10 +60,10 @@ examples:
   kapital_pro_geburt:
     title: Was bringen ein Kapital pro Geburt und ein Solidaritätsfonds?
     text: >-
-      Der Bund legt für jedes Kind {wert:birth_capital_amount} Franken an, das ab dem Referenzalter eine Rente
-      zahlt und die AHV-Rente ersetzt, und {wert:solidarity_fund_amount} Franken je Kind in einen Fonds, der später
-      Ergänzungsleistungen zur AHV zahlt. Die Wirkung beginnt erst ab 2095; darum steht hier der Fonds im Jahr 2130.
-      Die Einlagen zahlt der Bund, sie stehen nicht in der Rechnung der AHV.
+      Für jedes Kind fliessen {wert:birth_capital_amount} Franken in einen Topf, der ihm ab dem Referenzalter eine Rente
+      zahlt und einen Teil der AHV-Rente ersetzt, und {wert:solidarity_fund_amount} Franken in einen gemeinsamen Topf,
+      der ab 2095 dauerhaft einen Teil der Ergänzungsleistungen zahlt. Die Einlagen zahlt die AHV: Ihr Fonds sinkt
+      zuerst. Die Entlastung beginnt 2095; darum steht hier der Fonds im Jahr 2130.
   weniger_geburten:
     title: Was, wenn weniger Kinder geboren werden?
     text: >-
