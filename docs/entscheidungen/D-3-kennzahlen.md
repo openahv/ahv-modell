@@ -105,6 +105,11 @@ Auch der Bedarf selbst lässt sich prüfen. Ohne Massnahmen steht der Fonds 2040
 bei 35 Prozent einer Jahresausgabe, im Modell bei 35,8. Variante 3b hebt ihn auf 96 Prozent: 0,9 Punkte Mehrwertsteuer ab
 2031 und weitere Beiträge von rund 600 Mio. Franken pro Jahr. Dieselben Massnahmen im Modell ergeben 97 Prozent.
 
+Das ist der ältere amtliche Stand (BSV, 19.12.2025). In den neusten Finanzperspektiven (2.7.2026, neues Modell des BSV) steht der Fonds
+2040 ohne Massnahmen bei 23 Prozent, das Modell liegt also 13 Prozentpunkte darüber. Woher der Abstand kommt, zeigt die Überleitung
+([Entscheid D-4.4](D-4-abgleich-mit-dem-bsv.md#d-4-4)): Beiträge und Ausgaben weichen jedes Jahr um höchstens rund 1 Prozent ab, aber fast immer in
+dieselbe Richtung. Wer den Bedarf gegen den neusten Stand des BSV rechnen will, braucht darum mehr: rund 13 Prozentpunkte des Fonds 2040 zusätzlich.
+
 Steigt nur der Normalsatz, bringt ein Punkt weniger. Die abgelehnte Vorlage vom 19. Juni 2026 erhöhte den Normalsatz um
 0,4 Punkte und liess den reduzierten Satz; das BSV rechnet dafür 2030 mit 1’470 Mio. Franken, also 3’675 Mio. je Punkt
 statt 3’867 im Modell (−5 Prozent). Mit einer solchen Erhöhung wäre der Bedarf in Punkten rund 5 Prozent höher. Die

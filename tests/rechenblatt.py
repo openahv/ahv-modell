@@ -332,6 +332,13 @@ class Sheet:
             "contribution_rate_employer"
         )
         self.contributions = self.number("contribution_calibration") * self.rate * self.income
+        # Contribution years that count earlier: minimum contributions of the inactive (@eq-beitragsjahre-frueher).
+        age = int(self.number("contribution_count_first_age")) - 1
+        inactive = (self.people[:, age] * (1 - rates["labour_force_participation"][:, age])).sum(
+            axis=0
+        )
+        minimum = self.number("minimum_contribution_non_employed") * self.wage
+        self.contributions += self.path("contribution_years_earlier") * minimum * inactive / 1e6
 
     # -- C benefits ---------------------------------------------------------------------------------------------------
 
@@ -481,7 +488,9 @@ class Sheet:
                 for a in range(66, 111):
                     level[s, a, t] = min(ceiling[t], level[s, a - 1, t - 1] * ageing[a - 1])
         level = (
-            np.minimum(ceiling, level * (1 + self.cap_raise(number))) if self.cap_on() else level
+            np.minimum(ceiling, level * (1 + self.cap_raise(number, level)))
+            if self.cap_on()
+            else level
         )
         self.number_ch, self.level = number, level
         self.stock = number * level
@@ -499,15 +508,58 @@ class Sheet:
         return factors
 
     def changed_new_pension(self, s: int, new: np.ndarray, ceiling: np.ndarray) -> np.ndarray:
-        """Apply the levers on the new pension: reduction for early drawing, contribution years, credits."""
+        """Apply the levers on the new pension: contribution years, credits, cut for early drawing (in this order)."""
         share = self.early_rate_of(s) / self.quota[s][1]
         cut = self.path("early_withdrawal_reduction_rate") * (
             self.age_run[s, 65] - self.age_claim[s, 65] + share * self.window_change[s, 65] / 2
         )
-        credit = self.number("credit_effect_new_pension") * (self.path("credit_effect_factor") - 1)
+        credit = self.number("credit_effect_new_pension") * (
+            self.path("credit_effect_factor") * self.fertility_effect() - 1
+        )
         credit[0] = 0
+        new = new * self.years_factor(s)
         credited = np.minimum(ceiling, new + credit) if credit.any() else new
         return credited * (1 - cut)
+
+    def years_factor(self, s: int) -> np.ndarray:
+        """Return the change of the new pension through the contribution years (@eq-beitragsjahre)."""
+        needed, earlier = (
+            self.path("full_pension_contribution_years"),
+            self.path("contribution_years_earlier"),
+        )
+        first = self.number("contribution_count_first_age")
+        possible = self.age_run[s, 65] - first
+        # The year that counts earlier exists for a cohort once it has paid it: at first - 1 years of age.
+        paid = np.rint(self.age_run[s, 65] - first + 1).astype(int)
+        possible = possible + np.array(
+            [earlier[t - paid[t]] if t >= paid[t] else 0.0 for t in range(N)]
+        )
+        upper = needed[0] / needed * np.minimum(possible, needed) / np.minimum(possible, needed[0])
+        filled = self.path("youth_years_fill_share")
+        return np.where(upper < 1, 1 - (1 - filled) * (1 - upper), upper)
+
+    def fertility_effect(self) -> np.ndarray:
+        """Return how the years with credits follow the fertility rate (@eq-gutschriften-geburten)."""
+        entry = self.file["total_fertility_rate"]
+        own = self.path("total_fertility_rate")
+        kept, self.overrides = self.overrides, {}
+        scenario = self.path("total_fertility_rate")
+        self.overrides = kept
+        if np.array_equal(own, scenario):
+            return np.ones(N)
+        assert entry["horizon"] < LAST
+        profile = self.in_time("demography/fertility_rates", self.scenario, "women", True)[:, 0]
+        effect = np.ones(N)
+        for t, year in enumerate(YEARS):
+            at_birth = np.clip(year - 65 + AGES - FIRST, 0, None)
+            reached = np.minimum(at_birth, N - 1)
+            gap = np.where(year - 65 + AGES >= FIRST, own[reached] - scenario[reached], 0.0)
+            effect[t] += (
+                self.number("credit_fertility_elasticity")
+                * np.sum(profile * gap)
+                / np.sum(profile * scenario[reached])
+            )
+        return effect
 
     def early_rate_of(self, s: int) -> float:
         """Return the share of early withdrawal of a sex."""
@@ -521,18 +573,29 @@ class Sheet:
         """Return whether the ceiling for couples differs from today's law."""
         return bool(np.any(self.path("couple_pension_cap_factor") != 1.5))
 
-    def cap_raise(self, number: np.ndarray) -> np.ndarray:
+    def cap_raise(self, number: np.ndarray, level: np.ndarray) -> np.ndarray:
         """Return by how much a higher ceiling for couples raises the mean pension (@eq-plafond-anhebung)."""
         factor = self.path("couple_pension_cap_factor")
         lifted = 1 - (1 - (factor - 1.5) / 0.5) ** self.number("couple_cap_form")
         after = np.minimum(YEARS, self.number("pension_trend_last_year")) - FIRST
-        raised = np.empty((2, 1, N))
+        raised = np.empty((2, 111, N))
         for s, sex in enumerate(SEXES):
             share = (
                 self.number(f"couple_cap_share_{sex}")
                 + self.number(f"couple_cap_share_trend_{sex}") * after
             )
-            raised[s, 0] = lifted * share * self.number("couple_cap_mean_cut")
+            everybody = lifted * share * self.number("couple_cap_mean_cut")
+            raised[s] = everybody
+            if self.number("couple_cap_new_pensions_only"):  # @eq-plafond-neue-renten
+                stock = number[s] * level[s]
+                drawn = np.maximum(AGES - 65, 0)
+                weight = np.exp(-self.number("couple_cap_age_decline") * drawn)
+                mean = (stock * weight[:, None]).sum(axis=0) / stock.sum(axis=0)
+                for t in range(N):
+                    at_start = np.where(t - drawn > 0, lifted[np.maximum(t - drawn, 0)], 0.0)
+                    raised[s, :, t] = (
+                        at_start * share[t] * self.number("couple_cap_mean_cut") * weight / mean[t]
+                    )
         return raised
 
     def other_benefits(self) -> None:

@@ -147,6 +147,21 @@ LEVERS: dict[str, Settings] = {
     "Renten jedes Jahr angepasst": {"pension_adjustment_interval_years": 1.0},
     "Teuerung über der Schwelle": {"inflation": 0.045, "inflation_after_2040": 0.02},
     "Plafond 200 Prozent": {"couple_pension_cap_factor": reform(1.5, 2.0, 2030)},
+    "Plafond 200 Prozent, nur neue Renten": {
+        "couple_pension_cap_factor": reform(1.5, 2.0, 2030, 0.1),
+        "couple_cap_new_pensions_only": 1.0,
+    },
+    "45 Beitragsjahre ab 2030": {"full_pension_contribution_years": reform(44, 45, 2030, 0.25)},
+    "45 Beitragsjahre ohne Jugendjahre, Referenzalter 64": {
+        "full_pension_contribution_years": reform(44, 45, 2030),
+        "youth_years_fill_share": 0.0,
+        **ages(64),
+    },
+    "Beitragsjahre zählen früher": {"contribution_years_earlier": reform(0, 1, 2030)},
+    "Weniger Geburten": {
+        "total_fertility_rate": {2025: 1.4, 2026: 1.28},
+        "total_fertility_rate_after_2055": 1.28,
+    },
     "Gutschriften halb": {"credit_effect_factor": reform(1.0, 0.5, 2027)},
     "Bundesbeitrag 26 Prozent": {"federal_contribution_rate": reform(0.202, 0.26, 2029)},
     "Mehrwertsteuer plus 1 Punkt": {"vat_ahv_standard_rate_points": reform(1.4, 2.4, 2028)},
@@ -178,10 +193,11 @@ def test_every_lever_alone_is_the_same_in_every_year(name: str) -> None:
 
 
 def test_all_big_levers_together_count_nothing_twice() -> None:
-    """Rentenalter 66, Plafond 200, Gutschriften, Mischindex, beide Töpfe, Bundesbeitrag, Schuldzins zugleich."""
+    """Rentenalter 66, 45 Beitragsjahre, Plafond 200, Gutschriften, Mischindex, beide Töpfe, Bundesbeitrag, Schuldzins zugleich."""
     yearly = assert_same(
         {
             **ages(66, 2030, 0.25),
+            "full_pension_contribution_years": reform(44, 45, 2030),
             "couple_pension_cap_factor": reform(1.5, 2.0, 2030),
             "credit_effect_factor": reform(1.0, 0.5, 2027),
             "pension_index_wage_weight": reform(0.5, 0.25, 2029),
@@ -209,6 +225,13 @@ CHOICES: list[Callable[[random.Random], Settings]] = [
         )
     },
     lambda r: {"couple_pension_cap_factor": reform(1.5, r.choice([1.6, 2.0]), 2030)},
+    lambda r: {"couple_cap_new_pensions_only": 1.0},
+    lambda r: {"full_pension_contribution_years": reform(44, r.choice([45, 46]), 2030)},
+    lambda r: {"contribution_years_earlier": reform(0, 1, 2028)},
+    lambda r: {
+        "total_fertility_rate": {2025: 1.4, 2026: r.choice([1.1, 1.8])},
+        "total_fertility_rate_after_2055": 1.3,
+    },
     lambda r: {"credit_effect_factor": reform(1.0, r.choice([0.0, 1.5]), 2027)},
     lambda r: {"federal_contribution_rate": reform(0.202, r.choice([0.15, 0.26]), 2029)},
     lambda r: {"vat_ahv_standard_rate_points": reform(1.4, r.choice([0.9, 2.4]), 2028)},
