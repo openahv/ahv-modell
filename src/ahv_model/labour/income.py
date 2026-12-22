@@ -60,6 +60,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from ahv_model.numerics import MILLION
+
 
 def nominal_wage_growth(inflation: np.ndarray, real_wage_growth: np.ndarray) -> np.ndarray:
     r"""Growth of nominal wages, :math:`g_L = (1 + \pi)(1 + g_r) - 1` (@eq-lohnwachstum).
@@ -219,62 +221,58 @@ def contributions(
     return calibration * contribution_rate * income.sum(axis=1)
 
 
-def earlier_start_income(
-    income: np.ndarray,
-    volume: np.ndarray,
+def earlier_count_contributions(
     population: np.ndarray,
-    participation_fte: np.ndarray,
+    participation: np.ndarray,
     first_age: int,
-    first_contributing_age: np.ndarray,
+    first_counted_age: np.ndarray,
     earlier: np.ndarray,
-    income_ratio: float,
+    minimum_contribution: float,
+    index: np.ndarray,
 ) -> np.ndarray:
-    r"""Income of the age group that owes contributions a year earlier (decision C-3.9).
+    r"""Contributions of the non-employed who pay a year earlier (decision C-3.9).
 
-    A reform that moves the start of the contribution duty by :math:`e(t)` years (0 to 1; a part
-    is a phase-in) makes the age group one year below the first contributing age :math:`a^B(t)`
-    liable. Its income is not in the measured income of the base year (Entscheid B-2.3), so the
-    model adds it:
+    A reform can let the contribution years for the pension count :math:`e(t)` years earlier (0 to
+    1; a part is a phase-in). Employed persons of that age pay already: their duty starts on
+    1 January after the 17th birthday (Art. 3 para. 2 lit. a AHVG). New payers are only the
+    non-employed of the age group one year below the first age :math:`a^Z(t)` that counts today;
+    they pay the minimum contribution (Art. 3 para. 1bis and Art. 10 para. 1 AHVG):
 
     .. math::
 
-        \Delta L_s(t) = e(t)\, \rho\, \frac{L_s(t)}{V_s(t)}\,
-        P_s(a^B(t) - 1, t)\, \frac{\tilde\varepsilon^{\text{VZÄ}}_s(a^B(t) - 1, t)}{100}
-
-    with the income :math:`L_s/V_s` per FTE of the model and the income ratio :math:`\rho` of
-    this age group to the mean.
+        \Delta C(t) = e(t)\, M\, w(t) \sum_s P_s(a^Z(t) - 1, t)
+        \left(1 - \frac{\tilde\varepsilon_s(a^Z(t) - 1, t)}{100}\right)
 
     Parameters
     ----------
-    income : numpy.ndarray
-        :math:`L_s(t)`, ``[year, sex]``.
-    volume : numpy.ndarray
-        :math:`V_s(t)`, FTE, ``[year, sex]``.
     population : numpy.ndarray
         Persons by ``[year, sex, age]``.
-    participation_fte : numpy.ndarray
-        Participation rates in FTE in percent, ``[year, sex, age]``, ages from ``first_age``.
+    participation : numpy.ndarray
+        :math:`\tilde\varepsilon_s(a, t)`, participation rates in persons in percent,
+        ``[year, sex, age]``, ages from ``first_age``.
     first_age : int
-        First age of ``participation_fte``.
-    first_contributing_age : numpy.ndarray
-        :math:`a^B(t)`, ``[year]``.
+        First age of ``participation``.
+    first_counted_age : numpy.ndarray
+        :math:`a^Z(t)`, age at 31 December of the first year that counts for the pension,
+        ``[year]``.
     earlier : numpy.ndarray
         :math:`e(t)`, ``[year]``.
-    income_ratio : float
-        :math:`\rho`, income of the age group relative to the mean per FTE.
+    minimum_contribution : float
+        :math:`M`, minimum contribution of a non-employed person to the AHV in the base year,
+        francs a year.
+    index : numpy.ndarray
+        :math:`w(t)`, index with which the minimum contribution grows (1 in the base year),
+        ``[year]``.
 
     Returns
     -------
     numpy.ndarray
-        :math:`\Delta L_s(t)` in the unit of ``income``, ``[year, sex]``; zero without a reform.
+        :math:`\Delta C(t)`, Mio. francs, ``[year]``; zero without a reform.
     """
-    extra = np.zeros(income.shape)
-    if not np.any(earlier):
-        return extra
+    extra = np.zeros(len(earlier))
     for year in np.flatnonzero(earlier):
-        age = int(first_contributing_age[year]) - 1
-        if age < first_age:
-            continue
-        fte = population[year, :, age] * participation_fte[year, :, age - first_age] / 100
-        extra[year] = earlier[year] * income_ratio * income[year] / volume[year] * fte
+        age = int(first_counted_age[year]) - 1
+        idle = 1 - participation[year, :, age - first_age] / 100
+        payers = float((population[year, :, age] * np.maximum(idle, 0.0)).sum())
+        extra[year] = earlier[year] * minimum_contribution * index[year] * payers / MILLION
     return extra

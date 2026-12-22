@@ -9,7 +9,11 @@ import pytest
 
 from ahv_model import web_export
 from ahv_model.benefits.contribution_years import years_credited_earlier
-from ahv_model.labour.income import earlier_start_income
+from ahv_model.labour.income import earlier_count_contributions
+from ahv_model.reference_age_effect import run_settings
+from tests.helpers import load_script
+
+SCRIPT = load_script("beitragsjahre")
 
 B_2030 = {"full_pension_contribution_years": {"reform": {"value": 45.0, "start": 2030}}}
 A_2030 = {"contribution_years_earlier": {"reform": {"value": 1.0, "start": 2030}}}
@@ -39,56 +43,102 @@ def variant_b() -> dict[str, Any]:
     return run(B_2030)
 
 
+def new_pension_ratio(values: dict[str, Any], year: int = 2070) -> list[float]:
+    """New pension of men and women with the lever, divided by the one of the base case."""
+    after, before = run_settings(values).yearly, run_settings({}).yearly
+    names = ("new_pension_level_men", "new_pension_level_women")
+    return [float(after[name][year] / before[name][year]) for name in names]
+
+
+def parameter(name: str) -> float:
+    return float(web_export.inputs().parameter_set[name].value or 0.0)
+
+
+# ---- A: the years count a year earlier ----------------------------------------------------------
+
+
 def test_the_credit_of_an_earlier_start_arrives_after_the_working_life() -> None:
-    """A cohort with the reference age 65 was 17 forty-eight years before the reform counts it."""
+    """A cohort with the reference age 65 was 20 forty-five years before the reform counts it."""
     years = np.arange(2025, 2131)
     earlier = np.where(years >= 2030, 1.0, 0.0)
     reference = np.full((len(years), 2), 65.0)
-    credited = years_credited_earlier(earlier, reference, np.full(len(years), 18.0))
-    assert credited[years == 2077].max() == 0.0
-    assert credited[years == 2078].min() == 1.0
+    credited = years_credited_earlier(earlier, reference, np.full(len(years), 21.0))
+    assert credited[years == 2074].max() == 0.0
+    assert credited[years == 2075].min() == 1.0
 
 
-def test_the_income_of_the_youngest_is_zero_without_a_reform_and_positive_with_one() -> None:
+def test_only_the_non_employed_pay_and_only_the_minimum_contribution() -> None:
+    """Employed persons pay from the age of 18 on already (Art. 3 AHVG): by hand, 1000 men and 1000 women of
+    20 years, 70 percent of them in the labour force, 600 pay 435 francs: 0.261 million francs."""
     years, ages = 4, 25
-    income, volume = np.full((years, 2), 100.0), np.full((years, 2), 10.0)
     population = np.full((years, 2, ages), 1000.0)
-    fte_rate = np.full((years, 2, ages - 15), 40.0)
-    first = np.full(years, 18.0)
-    none = earlier_start_income(
-        income, volume, population, fte_rate, 15, first, np.zeros(years), 0.15
+    participation = np.full((years, 2, ages - 15), 70.0)
+    counted = np.full(years, 21.0)
+    index = np.array([1.0, 1.0, 1.0, 2.0])
+    none = earlier_count_contributions(
+        population, participation, 15, counted, np.zeros(years), 435.0, index
     )
     assert not none.any()
-    one = earlier_start_income(
-        income, volume, population, fte_rate, 15, first, np.array([0.0, 0.0, 1.0, 0.5]), 0.15
+    some = earlier_count_contributions(
+        population, participation, 15, counted, np.array([0.0, 0.0, 1.0, 0.5]), 435.0, index
     )
-    # earlier * ratio * income per FTE * persons * rate = 1 * 0.15 * 10 * 1000 * 0.4 = 600
-    assert one[2] == pytest.approx([600.0, 600.0])
-    assert one[3] == pytest.approx([300.0, 300.0])
-    assert not one[:2].any()
+    assert some == pytest.approx([0.0, 0.0, 0.261, 0.261])
 
 
-def test_variant_a_brings_more_contributions_and_leaves_the_expenditure(
+def test_variant_a_brings_almost_nothing_and_leaves_the_expenditure(
     base: dict[str, Any], variant_a: dict[str, Any]
 ) -> None:
     before, after = base["yearly"], variant_a["yearly"]
     assert after["contributions"][:5] == before["contributions"][:5]
-    gain = after["contributions"][INDEX_2040] / before["contributions"][INDEX_2040] - 1
-    assert 0.0005 < gain < 0.005
+    gain = after["contributions"][INDEX_2040] - before["contributions"][INDEX_2040]
+    assert 10 < gain < 25  # million francs a year, at current prices
+    assert gain / before["contributions"][INDEX_2040] < 0.0005
     assert after["expenditure"][INDEX_2070] == before["expenditure"][INDEX_2070]
 
 
-def test_variant_b_lowers_the_new_pensions_by_at_most_one_forty_fifth(
+# ---- B: 45 years for the full pension -----------------------------------------------------------
+
+
+def test_the_share_with_early_years_is_the_one_of_the_script() -> None:
+    """Full pensions (BSV) times labour force participation at 18 to 20 years (BFS)."""
+    parts = SCRIPT.youth_fill_share()
+    assert parts["full_switzerland"] == pytest.approx(0.806, abs=0.001)
+    assert parts["youth_share"] == pytest.approx(0.752, abs=0.001)
+    assert round(parts["share"], 2) == parameter("youth_years_fill_share")
+
+
+def test_the_participation_of_the_young_is_stable_over_thirty_years() -> None:
+    """The reason to use it for cohorts that were young before 1991."""
+    highest = [max(rates.values()) for rates in SCRIPT.youth_rates().values()]
+    assert len(highest) == 9
+    assert min(highest) > 70 and max(highest) < 82
+
+
+def test_variant_b_cuts_the_new_pension_by_a_forty_fifth_for_those_without_early_years(
     base: dict[str, Any], variant_b: dict[str, Any]
 ) -> None:
     before, after = base["yearly"], variant_b["yearly"]
     assert after["expenditure"][:5] == before["expenditure"][:5]
     assert after["contributions"] == before["contributions"]
+    expected = 1 - (1 - parameter("youth_years_fill_share")) / 45
+    assert new_pension_ratio(B_2030) == pytest.approx([expected, expected])
     cut_2040 = 1 - after["expenditure"][INDEX_2040] / before["expenditure"][INDEX_2040]
     cut_2070 = 1 - after["expenditure"][INDEX_2070] / before["expenditure"][INDEX_2070]
-    assert 0.0 < cut_2040 < cut_2070 < 1 / 45
-    assert cut_2070 > 0.015
+    assert 0.0 < cut_2040 < cut_2070 < 1 - expected
     assert variant_b["landmarks"]["fund_negative_first"] > base["landmarks"]["fund_negative_first"]
+
+
+def test_without_early_years_variant_b_saves_the_whole_forty_fifth(
+    base: dict[str, Any], variant_b: dict[str, Any]
+) -> None:
+    """The upper limit of the card: nobody fills the missing year."""
+    upper = run({**B_2030, "youth_years_fill_share": 0.0})["yearly"]
+    assert new_pension_ratio({**B_2030, "youth_years_fill_share": 0.0}) == pytest.approx(
+        [44 / 45, 44 / 45]
+    )
+    assert upper["fund_ratio"][INDEX_2070] > variant_b["yearly"]["fund_ratio"][INDEX_2070] + 20
+    all_filled = run({**B_2030, "youth_years_fill_share": 1.0})["yearly"]
+    assert all_filled["fund_ratio"] == pytest.approx(base["yearly"]["fund_ratio"], rel=1e-12)
 
 
 def test_variant_b_changes_nothing_at_the_reference_age_66() -> None:
@@ -115,7 +165,7 @@ def test_the_whole_range_of_the_levers_gives_a_result(ratio: float) -> None:
             "reform": {"value": 46.0, "start": 2030, "per_year": 0.25}
         },
         "contribution_years_earlier": {"reform": {"value": 1.0, "start": 2030, "per_year": 0.25}},
-        "young_income_ratio": ratio,
+        "youth_years_fill_share": ratio,
     }
     assert run(values)["yearly"]["fund_ratio"]
 

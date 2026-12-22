@@ -673,6 +673,7 @@ DYNAMIC_PREFIXES = {
     "abb.",
     "achse.y.",
     "art.",
+    "beispiel.fonds_oben.",
     "blatt.typ.",
     "kachel.",
     "karte.einheit.",
@@ -757,6 +758,11 @@ def required_keys() -> set[str]:
     keys |= {f"festgelegt.{who}" for who in SET_BY}
     keys |= {f"quelle.art.{kind}" for kind in SOURCE_KINDS}
     keys |= {f"nav.{page}" for page in read_yaml(SITE_FILE)["navigation"]}
+    keys |= {
+        f"beispiel.fonds_oben.{example['id']}"
+        for example in read_yaml(WEB_DIR / "examples.yaml")["examples"]
+        if "upper" in example
+    }
     for figure in FIGURES:
         keys |= {f"abb.{figure}.{part}" for part in ("titel", "untertitel", "zusammenfassung")}
     keys |= {f"achse.{axis}" for axis in AXES}
