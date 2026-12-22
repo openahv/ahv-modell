@@ -26,7 +26,7 @@ import {
   sourceLine,
   zones,
 } from "./abbildungen.js";
-import { hasValue, readSettings, settingNumber, startFlag, writeSettings } from "./einstellung.js";
+import { hasValue, isTarget, readSettings, settingNumber, startFlag, writeSettings } from "./einstellung.js";
 import { formatNumber, formatQuantity } from "./format.js";
 import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { fanFacts, fanNote, fanToggle, hasFan, ownFanControl, withFan, withOwnFan } from "./faecher.js";
@@ -69,8 +69,10 @@ const supportYear = (id) => annahmen.parameters[id].slider.support_year;
 function readAddress() {
   const read = readSettings(annahmen, laeufe.model.official, location.hash);
   state.scenario = read.scenario;
-  state.values = read.values;
+  // Eine Zahl, die der des Szenarios gleicht, ist keine Einstellung (sonst stünde da «66 % statt 66 %»).
+  state.values = Object.fromEntries(Object.entries(read.values).filter(([id, setting]) => setting !== scenarioValue(id)));
   state.linkVersion = read.version;
+  state.linkDropped = read.dropped;
 }
 
 // Die Einstellung, für die ein Fächer der Monte-Carlo-Simulation gilt (faecher.js): Ausgangsszenario und Reglerwerte.
@@ -355,8 +357,13 @@ async function copyLink() {
 }
 
 function showVersionNote() {
-  nodes.versionNote.hidden = !(state.linkVersion && state.linkVersion !== stand.version);
-  nodes.versionNote.textContent = nodes.versionNote.hidden ? "" : t("rechner.link_version", { alt: state.linkVersion, neu: stand.version });
+  const names = (state.linkDropped ?? []).map((id) => annahmen.parameters[id]?.label ?? id);
+  const notes = [
+    names.length ? t("rechner.link_weggelassen", { namen: names.map((name) => `«${name}»`).join(", ") }) : null,
+    state.linkVersion && state.linkVersion !== stand.version ? t("rechner.link_version", { alt: state.linkVersion, neu: stand.version }) : null,
+  ].filter(Boolean);
+  nodes.versionNote.hidden = !notes.length;
+  nodes.versionNote.textContent = notes.join(" ");
 }
 
 function showProblem(answer) {
@@ -841,6 +848,13 @@ async function build() {
   showVersionNote();
   if (wanted) showCard(wanted);
   addEventListener("hashchange", () => {
+    // Ein Ziel auf der Seite (Sprungmarke oder Karte) ändert keine Einstellung; die Adresse nennt sie danach wieder.
+    if (isTarget(location.hash)) {
+      const id = new URLSearchParams(location.hash.slice(1)).get("regler");
+      writeAddress();
+      if (id) showCard(id);
+      return;
+    }
     readAddress();
     scenario.querySelector(`input[value="${state.scenario}"]`).checked = true;
     nodes.showChangedSliders();

@@ -1931,13 +1931,13 @@ def sliders_without_effect() -> tuple[str, ...]:
 
     Every slider of the website is set once to the lower and once to the upper end of its range on
     the website while all other values stay those of the base case, and the model runs
-    (:func:`calculate`; a development takes the value as its support point). A slider is listed
+    (a development takes the value as its support point). A slider is listed
     if both runs give exactly the numbers of the base case: its value acts only together with
     another value, or on an intermediate quantity the website does not show. A run the model stops
     counts as an effect. Nothing is estimated here; the model itself answers.
     """
     parameter_set = inputs().parameter_set
-    unchanged = calculate(BASE, {})["yearly"]
+    unchanged = _numbers({})
     without_effect = []
     for parameter in parameter_set.parameters.values():
         if parameter.slider is None or not parameter.slider.offered_on_site:
@@ -1973,11 +1973,20 @@ def site_settings(values: Mapping[str, float]) -> dict[str, Setting]:
     }
 
 
+def _numbers(values: Mapping[str, Setting]) -> dict[str, list[float | None]]:
+    """The numbers of the website for settings on the base case, with a single run.
+
+    :func:`calculate` adds the financing need, which takes several runs more.
+    """
+    data = inputs()
+    scenario = slider_scenario(data.parameter_set, BASE, values)
+    return series(run(resolve(data.parameter_set, scenario or BASE, data.tables)).yearly)
+
+
 def _same_numbers(parameter: Parameter, value: float, unchanged: dict[str, Any]) -> bool:
     """Whether the base case with one slider on ``value`` gives the numbers of the base case."""
     try:
-        setting = site_setting(parameter, value)
-        return calculate(BASE, {parameter.id: setting})["yearly"] == unchanged
+        return _numbers({parameter.id: site_setting(parameter, value)}) == unchanged
     except (ValueError, AssertionError):
         return False  # the model stops: the value has an effect
 

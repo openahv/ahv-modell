@@ -13,6 +13,17 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Jeder Regler geprüft (Auftrag 119, Entscheide Q-2.10 und C-4.5).** Alle Regler der Webseite sind über ihren ganzen Bereich
+  gerechnet, dazu Startjahr und Übergang jeder Reform, nahe und ferne Stützpunkte und alle 300 Paare der Karten an ihren
+  Rändern. Zwei Fehler sind behoben: (1) Die Reform «Minimalrente» mit Start ab 2028 änderte keine Zahl; jetzt gilt der Betrag
+  zum Stand von 2027 und hebt die Renten ab dem Startjahr um denselben Anteil (1500 statt 1280 Franken ab 2030: 1530 statt
+  1305 Franken). (2) Der Regler «Rentenindex» mit spätem Startjahr hielt alle Renten bis dorthin fest (240 Punkte ab 2045:
+  Fonds 2050 bei 159 statt −4 Prozent). Er und 22 weitere Regler, die nichts oder etwas Falsches zeigten, stehen nicht mehr auf
+  der Webseite (`slider.site.offered: false`, je mit Begründung); in Szenariodateien bleiben sie. Neuer Test
+  `tests/test_every_slider.py`: Jeder Regler hat eine erwartete Richtung, der Wert des Basisfalls ändert nichts, und kein
+  Regler ist ohne Wirkung. Der Bau der Webseite sucht wirkungslose Regler mit einem Lauf je Wert statt mit mehreren.
+  **Basis, Tief, Hoch und alle Szenariodateien rechnen bitgleich.**
+
 - **Rendite und Schuldzins getrennt, Wirkungstabelle neu, Finanzierungsbedarf amtlich geprüft (Auftrag 113, Entscheide
   D-2.4, D-2.5, D-3.2 und L-3.5).** (1) Der Zins auf einem leeren Fonds ist eine eigene Annahme (`fund_debt_real_interest`,
   real 2 Prozent, eigene Karte); er ersetzt den Zuschlag `fund_real_return_spread_when_negative`. Vorher verstellte der Regler

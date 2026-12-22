@@ -1,4 +1,4 @@
-"""Every slider of the website gives a possible result, on the way of the website.
+"""The sliders of the website give possible results, on the way of the website.
 
 Entscheid Q-2.10 (Regler und Reglerbereiche), Q-2.11 (Unstimmige Eingaben brechen den Lauf ab),
 Q-2.12 (Stützpunkte für Entwicklungen), Q-2.13 (Reformen mit Startjahr und Übergang) and A-3.9
@@ -24,7 +24,6 @@ from ahv_model.developments import Supports, deviation, ease_out, reform_path
 from ahv_model.model import run
 from ahv_model.parameters import (
     Override,
-    Parameter,
     Reform,
     Scenario,
     Slider,
@@ -33,29 +32,13 @@ from ahv_model.parameters import (
     resolve,
     scenario_problems,
 )
-
-SHARES = (0.0, 0.25, 0.5, 0.75, 1.0)
-"""Positions in the range of a slider on the website."""
+from ahv_model.yaml_io import read_yaml
 
 MEN, WOMEN = "life_expectancy_at_birth_men", "life_expectancy_at_birth_women"
 
 
 def parameter_set():
     return web_export.inputs().parameter_set
-
-
-def site_sliders() -> list[Parameter]:
-    """The parameters the website offers as a slider."""
-    return [p for p in parameter_set().parameters.values() if p.slider and p.slider.offered_on_site]
-
-
-def at_share(parameter: Parameter, share: float) -> float:
-    """The value of a slider at a share of its range on the website, on a step of the slider."""
-    assert parameter.slider is not None
-    low, high = parameter.slider.site_range
-    step = float(parameter.slider.step)
-    value = low + share * (high - low)
-    return float(min(max(round((value - low) / step) * step + low, low), high))
 
 
 def setting(parameter_id: str, value: float) -> web_export.Setting:
@@ -84,11 +67,20 @@ def assert_possible(based_on: str, values: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-@pytest.mark.parametrize("parameter", site_sliders(), ids=lambda p: p.id)
-def test_every_slider_of_the_website_gives_a_possible_result(parameter: Parameter) -> None:
-    """Each slider alone at 0, 25, 50, 75 and 100 percent of its range on the website."""
-    for share in SHARES:
-        assert_possible("base", {parameter.id: setting(parameter.id, at_share(parameter, share))})
+def cards() -> list[str]:
+    """The sliders with a card of their own on the website."""
+    groups = read_yaml(paths.REPO_ROOT / "web" / "sliders.yaml")["groups"]
+    return [name for group in groups for name in group["parameters"]]
+
+
+@pytest.mark.parametrize("name", cards())
+def test_every_card_gives_a_possible_result_with_the_financing_need(name: str) -> None:
+    """Each card at both ends of its range through the whole calculation of the website, with the
+    search for the financing need. ``tests/test_every_slider.py`` runs every slider over its range
+    without that search."""
+    for value in edges(name):
+        need = assert_possible("base", {name: setting(name, value)})["financing_need"]
+        assert need["gap"] or (need["vat_points"], need["contribution_points"]) == (0, 0)
 
 
 @pytest.mark.parametrize("based_on", ["base", "low", "high"])
@@ -118,21 +110,6 @@ def test_life_expectancy_together_with_the_main_sliders(other: str) -> None:
             name: {"support": edges(name)[0 if life == "min" else 1]} for name in (MEN, WOMEN)
         }
         assert_possible("base", {**values, other: setting(other, value)})
-
-
-def law_sliders() -> list[Parameter]:
-    return [p for p in site_sliders() if web_export.is_law(p, parameter_set())]
-
-
-@pytest.mark.parametrize("parameter", law_sliders(), ids=lambda p: p.id)
-def test_every_reform_with_a_transition_gives_a_possible_result(parameter: Parameter) -> None:
-    """A reform to each end of the range, from 2030 with the smallest transition, and from 2060."""
-    assert parameter.slider is not None
-    for value, (start, per_year) in product(
-        edges(parameter.id), ((2030, float(parameter.slider.step)), (2060, None))
-    ):
-        reform = {"value": value, "start": start, "per_year": per_year}
-        assert_possible("base", {parameter.id: {"reform": reform}})
 
 
 def test_the_reference_age_rises_by_three_months_per_year() -> None:

@@ -100,7 +100,9 @@ Die Verordnung rundet die Minimalrente auf 5 Franken (Art. 3 Abs. 3); das Modell
 Erhöhung, prüft das Modell im Folgejahr neu. Alle Renten und alle Leistungen, die von der Rente abhängen, folgen
 der Minimalrente im selben Verhältnis (Verordnung, Art. 3 Abs. 2 und Art. 5). Der Regler der Minimalrente (Parameter
 `minimum_pension`, die Beträge der AHV-Statistik 2011–2014 und der Verordnungen bis 2027) reicht von {{< var sliders.minimum_pension_min >}} bis
-{{< var sliders.minimum_pension_max >}} Franken.
+{{< var sliders.minimum_pension_max >}} Franken. Der Betrag einer Reform gilt zum Stand der letzten Verordnung: Ab ihrem
+Startjahr ist jede Minimalrente um denselben Anteil höher oder tiefer, $m_{\min}(t)\, m^{R} / m_{\min}(t^{*})$, gerundet auf
+5 Franken.
 
 Zwei Dinge stehen nicht im Gesetz und sind Annahmen:
 

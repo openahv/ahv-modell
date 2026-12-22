@@ -498,7 +498,7 @@ export function parameterDetails(id, annahmen) {
           })
         : t("annahme.kein_regler"),
       " ",
-      entry.slider?.offered ? el("a", { href: `${root}rechner.html#alle` }, t("woher.rechner")) : "",
+      entry.slider?.offered ? el("a", { href: `${root}rechner.html#regler=${encodeURIComponent(id)}`, onclick: (event) => event.target.closest("dialog")?.close() }, t("woher.rechner")) : "",
     ),
   );
   parts.push(el("p", { class: "klein" }, t("annahme.name_im_modell"), " ", el("code", {}, id)));
