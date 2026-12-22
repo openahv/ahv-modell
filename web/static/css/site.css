@@ -856,6 +856,8 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .wer-zahlt th, .wer-zahlt td { text-align: left; vertical-align: top; padding: 0.35rem 0.5rem; border-top: 1px solid var(--linie); }
 .wer-zahlt thead th { border-top: 0; color: var(--tinte-2); font-weight: 600; }
 .topf-einleitung p { margin: 0.2rem 0; font-size: 0.93rem; line-height: 1.45; }
+.karte-heisst { margin: 0.2rem 0 0.7rem; font-size: 0.93rem; line-height: 1.45; }
+.reicht { margin: 0.5rem 0; max-width: 46rem; font-size: 0.97rem; line-height: 1.45; }
 .topf-gruppe { display: grid; gap: 0.35rem; }
 .topf-gruppe + .topf-gruppe { border-top: 1px solid var(--linie); padding-top: 0.5rem; }
 .topf-rechnung { margin: 0.1rem 0 0; padding: 0.35rem 0.6rem; background: #f3f7fc; border-radius: 4px; font-size: 0.9rem; font-variant-numeric: tabular-nums; }

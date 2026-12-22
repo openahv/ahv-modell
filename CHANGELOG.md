@@ -13,6 +13,11 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Alle Rückmeldungen der Fachleute auf der Seite nachgespielt (Auftrag 118).** Neu im Rechner: der Satz «Reicht das?» zur
+  eigenen Einstellung, gemessen am Richtwert im Gesetz (Art. 107 Abs. 3 AHVG); eine kurze Erklärung zuoberst auf den Karten
+  zu Beitragsjahren, Gutschriften und zum Höchstbetrag für Ehepaare; im Infofeld des Fonds in Prozent steht der Zuwachs der
+  Ausgaben in Franken und woher er kommt. Neu auf der Seite «Fragen»: wer was zahlt (AHV, Ergänzungsleistungen, zwei Töpfe)
+  und warum die AHV nicht spart, wenn die Ergänzungsleistungen sinken. Keine Zahl des Modells ändert sich.
 - **Rendite und Schuldzins getrennt, Wirkungstabelle neu, Finanzierungsbedarf amtlich geprüft (Auftrag 113, Entscheide
   D-2.4, D-2.5, D-3.2 und L-3.5).** (1) Der Zins auf einem leeren Fonds ist eine eigene Annahme (`fund_debt_real_interest`,
   real 2 Prozent, eigene Karte); er ersetzt den Zuschlag `fund_real_return_spread_when_negative`. Vorher verstellte der Regler
