@@ -168,7 +168,8 @@ als `uv.lock`; massgebend sind die Zahlen aus dem Repo.
 **Schneller Start:** Die Pakete kommen als Quelltext, und Python übersetzt ihn bei jedem Besuch neu. Darum übersetzt
 `translate_packages.py` Pakete und Modell einmal beim Bau, mit derselben Fassung von Python wie die Laufzeit; `uv` holt sie.
 Die Quelltexte bleiben unverändert und geprüft daneben liegen, das Übersetzte steht in `modell/uebersetzt.zip`. Fehlt `uv`
-oder diese Fassung, baut die Seite ohne diese Datei, der Rechner startet dann langsamer. Der Selbsttest prüft in beiden
+oder diese Fassung, baut die Seite ohne diese Datei, der Rechner startet dann langsamer. Er wartet auch nicht auf sie: Ist sie
+bei langsamer Verbindung noch unterwegs, wenn alles andere da ist, startet er ohne sie. Der Selbsttest prüft in beiden
 Fällen alle Zahlen. Laufzeit, Pakete und Modell lädt `rechen-worker.js` gleichzeitig.
 
 `static/js/rechenkern.js` ist die einzige Stelle, an der die Seite rechnen lässt. Eine Rechen-API liesse sich dort

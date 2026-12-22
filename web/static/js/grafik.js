@@ -592,7 +592,7 @@ export function figure(host, spec) {
     reading.hidden = !config.reading;
     const series = shownSeries(config);
     const lines = series.filter((one) => one.layer === undefined);
-    clear(legend).append(...(series.length === 1 && lines[0]?.unnamed ? [] : lines).map((one) => el("li", { class: "legende-reihe" }, legendSwatch(one), one.legend ?? one.label)));
+    clear(legend).append(...(series.length === 1 && lines[0]?.unnamed ? [] : lines).map((one) => el("li", { class: "legende-reihe" }, legendSwatch(one), one.legendText ?? one.legend ?? one.label)));
     if (config.layerLegend) legend.append(el("li", {}, el("span", { class: "legende-schichten", "aria-hidden": "true" }), config.layerLegend));
     if (series.filter((one) => one.band).length > 1) {
       legend.append(el("li", {}, el("span", { class: "legende-spanne", "aria-hidden": "true" }), t("grafik.spanne")));
