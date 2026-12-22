@@ -99,6 +99,11 @@ export function pathStart(entry) {
   return Math.max(laeufe.model.base_year, entry.path_start ?? laeufe.model.base_year);
 }
 
+// Der Name einer Möglichkeit bei einer Einstellung, die nur 0 oder 1 kennt («AHV», «Bund»); null bei allen anderen.
+export function choiceText(id, value) {
+  return texts[`wahl.${id}.${value}`] ?? null;
+}
+
 // Kurzfassung der Werte eines Parameters in einem Szenario: eine Zahl oder «von … auf …».
 export function parameterSummary(entry, scenario = "base") {
   const values = entry.values[scenario] ?? entry.values.base;

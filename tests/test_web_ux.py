@@ -901,9 +901,7 @@ def test_the_texts_of_the_settings_the_link_and_the_order_exist() -> None:
     assert not problems, "\n".join(problems)
 
 
-def test_the_chart_stays_in_view_on_the_computer_and_on_the_phone_and_print_does_not_stick() -> (
-    None
-):
+def test_the_chart_stays_in_view_on_the_computer_and_scrolls_on_the_phone_and_in_print() -> None:
     script = (SCRIPT_DIR / "rechner.js").read_text(encoding="utf-8")
     css = CSS_FILE.read_text(encoding="utf-8")
     # The result column (chart, key figures, settings) is fixed; only the cards scroll (Auftrag 98, Punkt 1).
@@ -911,6 +909,9 @@ def test_the_chart_stays_in_view_on_the_computer_and_on_the_phone_and_print_does
     assert re.search(
         r"@media \(min-width: 64rem\) \{[^@]*\.rechner-ergebnis \{[^}]*max-height: calc\(100vh", css
     )
+    # On the phone the column is higher than the screen (945 of 812 pixels with one setting); if it stuck to
+    # the top, it would lie over the cards and hide them (Auftrag 112).
+    assert "@media (max-width: 63.99rem) { .rechner-ergebnis { position: static; } }" in css
     assert re.search(r"@media print \{[^}]*\.rechner-ergebnis \{ position: static;", css)
     assert "rechner-streifen" not in script + css  # the strip is gone: the chart is always in view
     assert "showModal" not in script and "trapFocus" not in script

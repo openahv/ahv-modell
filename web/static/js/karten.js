@@ -6,7 +6,8 @@
 
 import { hasValue, settingNumber, startFlag } from "./einstellung.js";
 import { formatNumber, parseNumber } from "./format.js";
-import { artBadge, el, formatParameter, laeufe, openWoher, parameterDetails, parameterDisplay, startInfo, stand, t, valueAt } from "./kern.js";
+import { artBadge, choiceText, el, formatParameter, laeufe, openWoher, parameterDetails, parameterDisplay, startInfo, stand, t, valueAt } from "./kern.js";
+import { potCard } from "./toepfe.js";
 import { cardTable } from "./wirkung.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -128,6 +129,16 @@ export function createCards(ctx) {
       },
     };
   }
+
+  // Eine Einstellung mit genau zwei Möglichkeiten (0 oder 1): zwei Knöpfe mit Namen statt eines Reglers.
+  function choiceControl(id, entry, onSet) {
+    const buttons = [1, 0].map((value) => el("button", { type: "button", class: "wahl", onclick: () => onSet(value) }, choiceText(id, value)));
+    return {
+      node: el("div", { class: "schnellwahl", role: "group", "aria-label": entry.label }, buttons),
+      show: (value) => buttons.forEach((button, place) => button.setAttribute("aria-pressed", String(value === 1 - place))),
+    };
+  }
+  const settingControl = (id, entry, onSet, suffix) => (choiceText(id, 0) === null ? valueControl(id, entry, onSet, null, suffix) : choiceControl(id, entry, onSet));
 
   // Startjahr und Übergang einer Reform (Entscheid Q-2.13).
   function reformControls(id, entry, onChange) {
@@ -457,14 +468,17 @@ export function createCards(ctx) {
       }
     }
 
-    const primary = valueControl(id, entry, (value) => setValue(id, value), reform?.node);
+    const primary = choiceText(id, 0) === null ? valueControl(id, entry, (value) => setValue(id, value), reform?.node) : choiceControl(id, entry, (value) => setValue(id, value));
     // Hebel (Entscheide D-5.1, D-6.4): der Betrag ist der Regler der Karte, die übrigen Einstellungen stehen darunter.
     const settingControls = (lever?.parameters ?? []).map((key) => ({
       key,
-      control: valueControl(key, annahmen.parameters[key], (value) => ctx.change(key, value === ctx.scenarioValue(key) ? null : value), null, `-${id}`),
+      control: settingControl(key, annahmen.parameters[key], (value) => ctx.change(key, value === ctx.scenarioValue(key) ? null : value), `-${id}`),
     }));
+    // Die zwei Töpfe (toepfe.js): Gruppen der Einstellungen, die Rechnung der Rendite und wer was zahlt.
+    const pot = lever ? potCard(id, { annahmen, shown, realReturn: ctx.realReturn }) : null;
     const cardNote = CARD_NOTES[id] ? el("p", { class: "klein karte-hinweis" }, t(CARD_NOTES[id])) : null;
-    const settingsBox = lever ? el("div", { class: "karte-einstellungen" }, el("h4", {}, t("karte.einstellungen")), ...settingControls.map(({ key, control }) => el("div", { class: "karte-einstellung" }, el("span", { class: "klein" }, annahmen.parameters[key].label), control.node))) : null;
+    const settingRow = ({ key, control }) => el("div", { class: "karte-einstellung", dataset: { einstellung: key } }, el("span", { class: "klein" }, pot?.names[key] ?? annahmen.parameters[key].label), control.node);
+    const settingsBox = !lever ? null : pot ? pot.arrange(settingControls, settingRow) : el("div", { class: "karte-einstellungen" }, el("h4", {}, t("karte.einstellungen")), ...settingControls.map(settingRow));
     const complement = COMPLEMENTS[id] ?? null;
     const rest = (value) => Number((1 - value).toPrecision(12));
     const mixText = (value) => t("karte.mischung", { erster: t(complement.first), zweiter: t(complement.second), a: formatParameter(entry, value), b: formatParameter(entry, rest(value)) });
@@ -698,6 +712,7 @@ export function createCards(ctx) {
       reset.hidden = !changed;
       primary.show(shown(id));
       for (const { key, control } of settingControls) control.show(shown(key));
+      pot?.update();
       if (complementField && document.activeElement !== complementField) complementField.value = formatParameter(entry, rest(shown(id)), false);
       if (reform && (fresh || own(id) !== undefined)) reform.show(own(id) ?? null);
       if (secondary && follow) {
@@ -792,6 +807,7 @@ export function createCards(ctx) {
       el(
         "div",
         { class: "karte-inhalt" },
+        pot?.intro ?? null,
         chartBox,
         kind === "development" ? startSwitch : null,
         startNote,

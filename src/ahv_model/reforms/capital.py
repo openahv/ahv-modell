@@ -1,8 +1,20 @@
 r"""Capital per birth: a funded capital for every child that turns into a lifelong pension.
 
 Method report, chapter «Reformmodule», section «Kapital pro Geburt»; Entscheide D-5.1 to D-5.4.
-Everything is computed in francs of the year (nominal) with the nominal return of the fund of the
-AHV plus an own difference (Entscheid D-5.2). Amounts are in million francs.
+Everything is computed in francs of the year (nominal). Amounts are in million francs.
+
+**Return.** The capital has a return of its own, without any link to the fund of the AHV (Entscheid
+D-5.2). Three assumptions give the real return (:func:`own_real_return`, @eq-kap-rendite): the
+expected nominal return :math:`n`, the inflation :math:`i` that belongs to it and the yearly cost
+:math:`k` of administration and investment:
+
+.. math::
+
+    r = \frac{1 + n}{1 + i} - 1 - k
+
+The real return :math:`r` is what the model carries forward; the nominal return of a year is
+:math:`\rho_t = (1 + r)(1 + \pi_t) - 1` with the inflation :math:`\pi_t` of the model, so the
+inflation :math:`i` never competes with the price index of the model.
 
 **Pools.** Every birth cohort :math:`c` and sex :math:`s` is one pool. The pool receives, in the
 year of birth, :math:`F_{c,s} = b_c \, G_s(c)` (amount per birth times the births of the model,
@@ -58,6 +70,15 @@ class CapitalResult:
         Capital at the end of the year.
     relief : numpy.ndarray
         Pensions of the AHV that the pension of the fund replaces.
+    by_cohort : numpy.ndarray
+        Capital at the end of the year by year of birth, ``[year of birth, year]``; the sum over
+        the years of birth is ``fund``.
+    first_pension_year : numpy.ndarray
+        Index of the first year with a pension, ``[year of birth, sex]``; -1 without one within the
+        model years.
+    first_pension : numpy.ndarray
+        Pension of a survivor in that year in francs of the year, ``[year of birth, sex]``; 0
+        without one.
     """
 
     payments: np.ndarray
@@ -65,6 +86,31 @@ class CapitalResult:
     payouts: np.ndarray
     fund: np.ndarray
     relief: np.ndarray
+    by_cohort: np.ndarray
+    first_pension_year: np.ndarray
+    first_pension: np.ndarray
+
+
+def own_real_return(nominal_return: float, inflation: float, cost_rate: float) -> float:
+    r"""Real return of a pot after inflation and cost, :math:`(1 + n) / (1 + i) - 1 - k`.
+
+    @eq-kap-rendite; Entscheid D-5.2. With 5 percent, 1 percent and 0.3 percent: 3.66 percent.
+
+    Parameters
+    ----------
+    nominal_return : float
+        Expected nominal return :math:`n`, share per year.
+    inflation : float
+        Inflation :math:`i` that belongs to the nominal return, share per year.
+    cost_rate : float
+        Yearly cost :math:`k` of administration and investment, share of the capital.
+
+    Returns
+    -------
+    float
+        Real return, share per year.
+    """
+    return (1.0 + nominal_return) / (1.0 + inflation) - 1.0 - cost_rate
 
 
 def extended(values: np.ndarray, extra: int) -> np.ndarray:
@@ -232,7 +278,9 @@ def capital_fund(
     ref_ext = extended(reference_age, extra)
     in_flow = np.zeros(n_years)
     out_flow = np.zeros(n_years)
-    stock = np.zeros(n_years)
+    by_cohort = np.zeros((n_years, n_years))
+    first_year = np.full((n_years, n_sexes), -1)
+    first_pensions = np.zeros((n_years, n_sexes))
     relief = np.zeros(n_years)
     for cohort in range(1, n_years):
         if per_birth[cohort] <= 0:
@@ -246,7 +294,7 @@ def capital_fund(
             capital = value * growth[cohort:total]
             start = _first_pension_year(ref_ext, cohort, sex, total, n_ages)
             if start is None or start >= n_years:
-                _add_stock(stock, capital, cohort, n_years)
+                by_cohort[cohort, cohort:] += capital[: n_years - cohort]
                 continue
             alive = np.zeros(total)
             alive[cohort:] = births[cohort, sex] * survival_of_cohort(q_ext, cohort, sex, n_ages)
@@ -257,11 +305,23 @@ def capital_fund(
             paid[start:] = pension * alive[start:] * prices[start:] / MILLION
             path = (value - np.cumsum(paid * weight)[cohort:]) * growth[cohort:total]
             path[: start - cohort] = capital[: start - cohort]
-            _add_stock(stock, path, cohort, n_years)
+            by_cohort[cohort, cohort:] += path[: n_years - cohort]
+            first_year[cohort, sex] = start
+            first_pensions[cohort, sex] = first_pension
             out_flow += paid[:n_years]
             replaced = np.minimum(pension * prices[:n_years], mean_pension[:, sex])
             relief[start:] += alive[start:n_years] * replaced[start:] / MILLION
-    return _result(in_flow, out_flow, stock, relief, rate[:n_years])
+    stock = by_cohort.sum(axis=0)
+    return CapitalResult(
+        payments=in_flow,
+        yield_=_yield(in_flow, out_flow, stock, rate[:n_years]),
+        payouts=out_flow,
+        fund=stock,
+        relief=relief,
+        by_cohort=by_cohort,
+        first_pension_year=first_year,
+        first_pension=first_pensions,
+    )
 
 
 def extended_prices(price_index: np.ndarray, extra: int) -> np.ndarray:
@@ -281,23 +341,13 @@ def _first_pension_year(
     return None if reached.size == 0 else cohort + int(reached[0])
 
 
-def _add_stock(stock: np.ndarray, path: np.ndarray, cohort: int, n_years: int) -> None:
-    """Add the capital path of a pool to the stock of the model years."""
-    stock[cohort:] += path[: n_years - cohort]
-
-
-def _result(
-    in_flow: np.ndarray,
-    out_flow: np.ndarray,
-    stock: np.ndarray,
-    relief: np.ndarray,
-    rate: np.ndarray,
-) -> CapitalResult:
+def _yield(
+    in_flow: np.ndarray, out_flow: np.ndarray, stock: np.ndarray, rate: np.ndarray
+) -> np.ndarray:
     """Investment result of the year.
 
     The return on the stock of the year before plus half the net flow, the same rule as the fund
     of the AHV (Entscheid D-2.3).
     """
     before = np.concatenate([[0.0], stock[:-1]])
-    yield_ = rate * (before + (in_flow - out_flow) / 2.0)
-    return CapitalResult(in_flow, yield_, out_flow, stock, relief)
+    return rate * (before + (in_flow - out_flow) / 2.0)
