@@ -26,7 +26,7 @@ import {
   sourceLine,
   zones,
 } from "./abbildungen.js";
-import { hasValue, readSettings, settingNumber, startFlag, writeSettings } from "./einstellung.js";
+import { hasValue, isTarget, readSettings, settingNumber, startFlag, writeSettings } from "./einstellung.js";
 import { formatNumber, formatQuantity } from "./format.js";
 import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { fanFacts, fanNote, fanToggle, hasFan, ownFanControl, withFan, withOwnFan } from "./faecher.js";
@@ -73,8 +73,10 @@ const supportYear = (id) => annahmen.parameters[id].slider.support_year;
 function readAddress() {
   const read = readSettings(annahmen, laeufe.model.official, location.hash);
   state.scenario = read.scenario;
-  state.values = read.values;
+  // Eine Zahl, die der des Szenarios gleicht, ist keine Einstellung (sonst stünde da «66 % statt 66 %»).
+  state.values = Object.fromEntries(Object.entries(read.values).filter(([id, setting]) => setting !== scenarioValue(id)));
   state.linkVersion = read.version;
+  state.linkDropped = read.dropped;
 }
 
 // Die Einstellung, für die ein Fächer der Monte-Carlo-Simulation gilt (faecher.js): Ausgangsszenario und Reglerwerte.
@@ -237,9 +239,13 @@ function tile(title, own, official, note = null) {
 
 function landmarkTile(name) {
   const text = (year) => (year === null ? t("zahl.nie", { jahr: laeufe.model.last_year }) : String(year));
-  const official = numberButton(text(laeufe.runs[state.scenario].landmarks[name]), `m|${name}|${state.scenario}`);
-  const own = state.result ? numberButton(text(state.result.landmarks[name]), `m|${name}|eigen`, { run: state.result }) : null;
-  return tile(t(`kachel.${name}`), own, official);
+  // Gross steht nur «nie»; bis wann das gilt, steht darunter (auf dem Handy ist die Kachel schmal).
+  const shown = (state.result ?? laeufe.runs[state.scenario]).landmarks[name];
+  const never = shown === null && (state.result || !hasSettings());
+  const big = never ? t("rechner.kachel_nie") : text(shown);
+  const own = state.result ? numberButton(big, `m|${name}|eigen`, { run: state.result }) : null;
+  const plain = numberButton(hasSettings() ? text(laeufe.runs[state.scenario].landmarks[name]) : big, `m|${name}|${state.scenario}`);
+  return tile(t(`kachel.${name}`), own, plain, never ? t("rechner.kachel_nie_bis", { jahr: laeufe.model.last_year }) : null);
 }
 
 function quantityPoints(column, year) {
@@ -406,8 +412,13 @@ async function copyLink() {
 }
 
 function showVersionNote() {
-  nodes.versionNote.hidden = !(state.linkVersion && state.linkVersion !== stand.version);
-  nodes.versionNote.textContent = nodes.versionNote.hidden ? "" : t("rechner.link_version", { alt: state.linkVersion, neu: stand.version });
+  const names = (state.linkDropped ?? []).map((id) => annahmen.parameters[id]?.label ?? id);
+  const notes = [
+    names.length ? t("rechner.link_weggelassen", { namen: names.map((name) => `«${name}»`).join(", ") }) : null,
+    state.linkVersion && state.linkVersion !== stand.version ? t("rechner.link_version", { alt: state.linkVersion, neu: stand.version }) : null,
+  ].filter(Boolean);
+  nodes.versionNote.hidden = !notes.length;
+  nodes.versionNote.textContent = notes.join(" ");
 }
 
 function showProblem(answer) {
@@ -779,6 +790,8 @@ function buildFigure(host) {
     range: range.node,
     build: () => {
       const { von, bis } = currentRange();
+      // Die Legende nennt den Wert am Ende der Linie: Auf dem Handy steht beim Einstellen nur die Grafik im Bild.
+      const ending = (key, run) => t(key, { jahr: bis, wert: formatQuantity(valueAt(run.yearly[state.column], bis), laeufe.quantities[state.column].unit, texts) });
       return {
         from: von,
         to: bis,
@@ -787,8 +800,8 @@ function buildFigure(host) {
         yTitle: axisTitle(state.column),
         series: [
           past() ? observedSeries(state.column) : null,
-          withFan(withBand(modelLine(state.scenario, { id: state.scenario, values: laeufe.runs[state.scenario].yearly[state.column], first, legend: state.result ? t("rechner.linie_ohne", { szenario: t(`lauf.${state.scenario}`) }) : undefined, cls: state.result ? "referenz blass" : "referenz", bars: isGap(state.column) }), state.column, laeufe.runs[state.scenario].yearly), state.column, ownFan.own() ? null : state.scenario),
-          state.result ? withOwnFan(withBand({ id: "eigen", label: t("linie.eigen"), legend: t("rechner.linie_mit"), short: t("lauf.eigen"), tip: t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen", diffTo: state.scenario }, state.column, state.result.yearly, "eigen"), state.column, settingKey()) : null,
+          withFan(withBand(modelLine(state.scenario, { id: state.scenario, values: laeufe.runs[state.scenario].yearly[state.column], first, legend: state.result ? t("rechner.linie_ohne", { szenario: t(`lauf.${state.scenario}`) }) : undefined, legendText: state.result ? ending("rechner.linie_ohne_ende", laeufe.runs[state.scenario]) : undefined, cls: state.result ? "referenz blass" : "referenz", bars: isGap(state.column) }), state.column, laeufe.runs[state.scenario].yearly), state.column, ownFan.own() ? null : state.scenario),
+          state.result ? withOwnFan(withBand({ id: "eigen", label: t("linie.eigen"), legend: t("rechner.linie_mit"), legendText: ending("rechner.linie_mit_ende", state.result), short: t("lauf.eigen"), tip: t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen", diffTo: state.scenario }, state.column, state.result.yearly, "eigen"), state.column, settingKey()) : null,
           ...bsvLines(state.column),
           showsBack() ? backSeries(state.column) : null,
         ].filter(Boolean),
@@ -949,6 +962,13 @@ async function build() {
   if (wanted) showCard(wanted);
   document.addEventListener("click", stayOnPage);
   addEventListener("hashchange", () => {
+    // Ein Ziel auf der Seite (Sprungmarke oder Karte) ändert keine Einstellung; die Adresse nennt sie danach wieder.
+    if (isTarget(location.hash)) {
+      const id = new URLSearchParams(location.hash.slice(1)).get("regler");
+      writeAddress();
+      if (id) showCard(id);
+      return;
+    }
     readAddress();
     scenario.querySelector(`input[value="${state.scenario}"]`).checked = true;
     nodes.showChangedSliders();

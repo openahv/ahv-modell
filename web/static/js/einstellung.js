@@ -39,18 +39,26 @@ export function readSetting(entry, text) {
   return Number.isFinite(value) && value >= min && value <= max ? setting : null;
 }
 
+// Ein Teil nach «#», der keine Einstellung ist, sondern ein Ziel auf der Seite: eine Sprungmarke («#inhalt», «#alle») oder die
+// Karte eines Reglers («#regler=…»). Wer ihm folgt, behält seine Einstellung.
+export const isTarget = (hash) => /^#(regler=[^&]*|[^=]+)$/.test(hash);
+
 // Alle Einstellungen und das Ausgangsszenario aus dem Teil einer Adresse nach «#». «v» ist die Version des Modells,
-// mit der der Link entstand.
+// mit der der Link entstand. «dropped» nennt die Angaben, die der Rechner weglässt: Regler, die es nicht (mehr) gibt, und
+// Werte, die er nicht lesen kann oder die ausserhalb des Reglerbereichs liegen. Namen von Parametern haben einen
+// Unterstrich, die übrigen Angaben der Adresse (Zeitraum, Vergleichsreihen) nicht.
 export function readSettings(annahmen, scenarios, hash) {
   const query = new URLSearchParams(hash.replace(/^#/, ""));
   const values = {};
+  const dropped = [];
   for (const [id, text] of query) {
     const entry = annahmen.parameters[id];
-    if (!entry?.slider?.offered) continue;
-    const setting = readSetting(entry, text);
+    if (!entry && !id.includes("_")) continue;
+    const setting = entry?.slider?.offered ? readSetting(entry, text) : null;
     if (setting !== null) values[id] = setting;
+    else dropped.push(id);
   }
-  return { scenario: scenarios.includes(query.get("s")) ? query.get("s") : "base", values, version: query.get("v") };
+  return { scenario: scenarios.includes(query.get("s")) ? query.get("s") : "base", values, version: query.get("v"), dropped };
 }
 
 // Der Teil einer Adresse nach «#» für eine Einstellung: Szenario, Version und jeder verstellte Regler.

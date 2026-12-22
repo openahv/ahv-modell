@@ -512,9 +512,17 @@ Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist 
    eingestellten Wert in allen drei Szenarien), Lebenserwartung 2055 mindestens 80,80 Jahre (Männer)
    und 84,95 Jahre (Frauen), die Untergrenze nach
    [Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-5).
-7. Regler, die nur Fachleute brauchen und die ein Stützpunkt ersetzt, bietet die Webseite nicht an
-   (`slider.site.offered: false`), heute die Verschiebungen der Lebenserwartung nach 2055
-   ([Entscheid A-3.4 (Verschiebung der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-4)).
+7. Nicht an bietet die Webseite (`slider.site.offered: false`, mit Begründung am Parameter):
+   - Regler, die nur Fachleute brauchen und die ein anderer Regler ersetzt: die Verschiebungen der Lebenserwartung
+     nach 2055
+     ([Entscheid A-3.4 (Verschiebung der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-4)), die
+     Herleitung des Plafonds und der Gutschriften, die fünf Stände des Rentenindexes der letzten Verordnung;
+   - Regler, die in keiner Kombination eine Zahl der Webseite ändern: die Basis des Rentenindexes, die
+     Lebenserwartung mit 65 Jahren, die Verteilung der Renten auf Skalen und Höhen, die Jahre des Vorbezugs;
+   - den Faktor der Maximalrente: Im Modell ist sie nur eine Obergrenze, ein höherer Faktor änderte nichts, obwohl
+     die Renten in Wirklichkeit stiegen.
+
+   Jeder Regler der Webseite wirkt allein oder zusammen mit einem anderen, und ein Test nennt, in welche Richtung.
 8. Das gilt für jeden Regler allein, für die beiden Stützpunkte jeder Entwicklung zusammen und für die Paare
    Lebenserwartung × Referenzalter und Lebenserwartung × Einwanderung. «Mögliches Ergebnis» heisst: Der Lauf bricht
    nicht ab, kein Bestand der Bevölkerung ist negativ, und die Lebenserwartung 2130 liegt im Bereich nach
@@ -538,9 +546,12 @@ Reformregler `reference_age_men` und `reference_age_women`, die frühestens ab 2
 
 Auf der Webseite verschiebt jede Person die Regler, und eine Fehlermeldung voller Parameternamen hilft ihr nicht. Sie
 soll an jedem Regler sehen, wie sich die Grafik ändert. Darum gibt jeder Regler der Webseite in seinem ganzen Bereich
-ein mögliches Ergebnis. Ein Test rechnet jeden Regler bei 0, 25, 50, 75 und 100 Prozent seines Bereichs auf dem Weg der
-Webseite, dazu die Stützpunkte jeder Entwicklung an beiden Rändern in allen drei Szenarien und die Paare
-Lebenserwartung × Referenzalter und Lebenserwartung × Einwanderung. Wo Annahmen aus dem Ausland einen Bereich
+ein mögliches Ergebnis. Ein Test rechnet jeden Regler am unteren und am oberen Rand, bei 25 und 75 Prozent seines
+Bereichs und beim Wert des Basisfalls. Er verlangt, dass der Wert des Basisfalls nichts ändert und der Fonds sich in die
+erwartete Richtung bewegt. Dazu kommen Startjahr und Übergang jeder Reform, die Stützpunkte jeder Entwicklung an beiden
+Rändern in allen drei Szenarien und alle Paare der Karten an ihren Rändern: Jeder Hebel behält dort seine Richtung,
+welchen Wert der andere auch hat (sechs begründete Ausnahmen, zum Beispiel weniger Druck durch das Lohngewicht, wenn die
+Reallöhne sinken). Wo Annahmen aus dem Ausland einen Bereich
 begründen, folgt er ihnen, etwa den 95-Prozent-Intervallen der UNO für die Lebenserwartung
 ([Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-5)).
 
@@ -585,7 +596,11 @@ Kalibrierungsfaktoren `pension_calibration` und `contribution_calibration` (Regl
 
 **Regler:** Dieser Entscheid legt die Regler fest; er hat selbst keinen.
 
-**Geprüft:** `tests/test_web_sliders.py` (`test_every_slider_of_the_website_gives_a_possible_result`,
+**Geprüft:** `tests/test_every_slider.py` (`test_every_slider_has_an_expected_direction`,
+`test_a_slider_over_its_range`, `test_the_value_of_the_base_case_changes_nothing`,
+`test_a_slider_without_effect_alone_acts_with_its_partner`, `test_near_and_far_support_points_at_the_ends`,
+`test_two_levers_at_their_ends`); `tests/test_web_sliders.py`
+(`test_every_card_gives_a_possible_result_with_the_financing_need`,
 `test_support_points_of_every_development_at_both_ends`, `test_life_expectancy_together_with_the_main_sliders`,
 `test_settings_the_website_does_not_offer_are_refused`, `test_a_range_of_the_website_outside_the_slider_is_refused`);
 `tests/test_benefits_model.py`
@@ -897,9 +912,9 @@ des geltenden Rechts erreicht ([Entscheid C-1.1 (Referenzalter je Jahrgang, einm
 
 **Geprüft:** `tests/test_web_sliders.py` (`test_the_reference_age_rises_by_three_months_per_year`,
 `test_a_reform_at_once_from_the_first_year_equals_the_plain_value`,
-`test_every_reform_with_a_transition_gives_a_possible_result`,
 `test_settings_the_website_does_not_offer_are_refused`,
-`test_a_scenario_file_with_a_form_that_does_not_fit_is_refused`).
+`test_a_scenario_file_with_a_form_that_does_not_fit_is_refused`); `tests/test_every_slider.py`
+(`test_a_reform_acts_from_its_start_year_on`, `test_a_transition_lies_between_the_law_and_the_reform_at_once`).
 
 **Festgelegt von:** der KI (Claude).
 

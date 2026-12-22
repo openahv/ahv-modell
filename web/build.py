@@ -267,7 +267,7 @@ class Site:
         parameters = self.data["parameters"].values()
         return {
             "parameters": len(self.data["parameters"]),
-            "sliders": sum(1 for p in parameters if p["slider"] is not None),
+            "sliders": sum(1 for p in parameters if p["slider"] and p["slider"]["offered"]),
             "official": sum(1 for p in parameters if p["kind"] == "official"),
             "assumptions": sum(1 for p in parameters if p["kind"] != "official"),
             "tables": len(self.data["tables"]),

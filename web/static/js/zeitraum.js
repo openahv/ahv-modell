@@ -3,6 +3,7 @@
 // im Hash der Adresse (von=…&bis=…&bsv=1), damit sie sich teilen lässt. Diese Datei rechnet nichts: Die
 // Jahre kommen aus dem Export des Modells.
 
+import { isTarget } from "./einstellung.js";
 import { clear, el, laeufe, t } from "./kern.js";
 import { readFlags, readRange, setFlagsIn, setRangeIn, validRange, writeView } from "./zeitreihen.js";
 
@@ -54,6 +55,7 @@ export function initRange() {
   Object.assign(range, first.range);
   Object.assign(flags, first.flags);
   addEventListener("hashchange", () => {
+    if (isTarget(location.hash)) return; // eine Sprungmarke ändert den Zeitraum nicht
     const next = fromAddress();
     const same = next.range.von === range.von && next.range.bis === range.bis && Object.keys(flags).every((name) => next.flags[name] === flags[name]);
     if (same) return;

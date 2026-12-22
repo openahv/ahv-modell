@@ -459,7 +459,8 @@ dem Referenzalter 65 in allen drei Szenarien weniger als 0,05 Jahre neben dem am
 `life_expectancy_at_65_men`, `life_expectancy_at_65_women` (Kontrollpfad).
 
 **Regler:** nein; die Restlebenserwartung ist eine Ausgabe. Die Parameter `life_expectancy_at_65_*` haben einen
-Reglerbereich, sind aber ohne Wirkung, weil sie nur Kontrolle sind.
+Reglerbereich, sind aber ohne Wirkung, weil sie nur Kontrolle sind; die Webseite bietet sie nicht an
+([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10), Punkt 7).
 
 **Geprüft:** `tests/test_demography_model.py`, Tests `test_life_expectancy_formula_gives_the_values_of_the_bfs` und
 `test_remaining_life_expectancy_is_close_to_the_official_path_at_65`; `tests/test_demography_formulas.py`, Tests
@@ -531,6 +532,14 @@ dahin gilt die eingestellte Zahl.
 der Referenz ab 2104; die Bevölkerung 2130 ist 3,3 statt 2,7 Millionen. Ohne Einwanderungen ab 2055 rechnet das Modell
 neu bis 2130 durch; die Grenze greift ab 2067. Solche Ergebnisse zeigen, wohin eine extreme Einstellung führt, sie sind
 keine Prognose.
+
+**Was dabei fehlt:** Wer auswandert, nimmt seinen Anspruch auf eine AHV-Rente mit. Das Modell zählt diese Renten nicht
+je Person: Die Renten im Ausland folgen im Verhältnis den Renten in der Schweiz
+([Entscheid C-6.1 (Verhältnis zu den Renten in der Schweiz)](C-6-renten-im-ausland.md#c-6-1)). Mehr Auswanderung senkt
+darum beide, obwohl im Ausland mehr Renten anfielen. Mit 180’000 statt 120’000 Auswanderungen ab 2055 liegen die
+Renten im Ausland 2070 bei 20,3 statt 25,5 Milliarden Franken; in Wirklichkeit lägen sie eher darüber. Die Ausgaben sind
+bei viel Auswanderung also zu tief und der Fonds zu hoch. Ganz ohne Einwanderungen kehrt das bis 2070 sogar die Richtung
+um: Mehr Auswanderung hebt dann den Fonds. Der Basisfall beruht auf den gemessenen Renten im Ausland und ihrem Trend.
 
 **Im Modell:** Parameter `emigration_rate_limit`; Gleichung @eq-auswanderung-grenze im Kapitel «Demografie»; Funktion
 `emigrants_by_age` in `src/ahv_model/demography/projection.py`; `emigration_limited_from` in

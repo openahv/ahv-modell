@@ -162,7 +162,8 @@ Code: `src/ahv_model/benefits/start_values.py`, Funktionen `take_up_from_statist
 **Regler:** Die beobachteten Quoten ab 65 Jahren haben keinen Regler, sie sind Statistik. Regler haben die amtlichen
 Werte `early_withdrawal_years` (1 bis 5 Jahre), `early_withdrawals_cohort_men` (5’000 bis 30’000),
 `early_withdrawals_cohort_women` (0 bis 30’000), `old_age_pensions_early_men` (1’000 bis 20’000 Renten) und
-`old_age_pensions_early_women` (10’000 bis 45’000 Renten).
+`old_age_pensions_early_women` (10’000 bis 45’000 Renten). `early_withdrawal_years` liest das Modell nur im Basisjahr; die
+Webseite bietet den Wert nicht an ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10), Punkt 7).
 
 **Geprüft:** `tests/test_benefits_pensioners.py` (`test_offsets_between_points_are_interpolated_linearly`,
 `test_early_rate_of_men_is_pensions_over_the_persons_of_the_two_early_years`,
