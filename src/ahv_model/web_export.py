@@ -74,6 +74,7 @@ from ahv_model.parameters import (
     ParameterSet,
     Reform,
     ResolvedParameters,
+    ResolvedTable,
     Scenario,
     SourceRef,
     Table,
@@ -83,6 +84,7 @@ from ahv_model.parameters import (
     load_scenario,
     override_unchanged,
     resolve,
+    resolve_table,
 )
 from ahv_model.reference import load_reference
 from ahv_model.reforms import pot_real_return
@@ -465,6 +467,42 @@ def inputs() -> Inputs:
     parameter_set = load_parameter_set(paths.BASE_PARAMETERS_FILE, sources)
     tables = load_tables(parameter_set, sources, paths.REPO_ROOT)
     return Inputs(sources=sources, parameter_set=parameter_set, tables=tables)
+
+
+@cache
+def _tables_of(official: str) -> dict[str, ResolvedTable]:
+    """The tables of an official scenario, read-only.
+
+    No setting of the website changes a table, and turning the files into arrays takes longer than
+    a run of the model; so the browser does it once per scenario.
+    """
+    data = inputs()
+    tables = {
+        table_id: resolve_table(data.parameter_set.tables[table_id], frame, official)
+        for table_id, frame in data.tables.items()
+    }
+    for table in tables.values():
+        table.years.flags.writeable = False
+        table.values.flags.writeable = False
+    return tables
+
+
+def resolved_settings(based_on: str, values: Mapping[str, Setting]) -> ResolvedParameters:
+    """The parameters of the settings of the website, as :func:`resolve` gives them.
+
+    Raises
+    ------
+    SliderError
+        With every problem of :func:`slider_problems`.
+    """
+    parameter_set = inputs().parameter_set
+    scenario = slider_scenario(parameter_set, based_on, values)
+    parameters = resolve(parameter_set, scenario or based_on)
+    tables = _tables_of(parameters.official_scenario)
+    horizons = {table_id: parameter_set.tables[table_id].horizon for table_id in tables}
+    return replace(
+        parameters, tables=dict(tables), official_until={**parameters.official_until, **horizons}
+    )
 
 
 # --------------------------------------------------------------------------------------
@@ -1709,7 +1747,7 @@ def _fund_ratio_in(yearly: pd.DataFrame, year: int) -> float:
 
 
 def _need_values(
-    data: Inputs,
+    base: ResolvedParameters,
     based_on: str,
     values: Mapping[str, Setting],
     start: int,
@@ -1718,13 +1756,9 @@ def _need_values(
     """The settings of the user with ``amounts`` added from ``start`` on; ``None`` if out of range.
 
     A parameter the user has not set gets a reform with this start; one that the user has set gets
-    the amount added to its value, with its own start and transition.
+    the amount added to its value, with its own start and transition. ``base`` holds the parameters
+    of ``values``.
     """
-    base = resolve(
-        data.parameter_set,
-        slider_scenario(data.parameter_set, based_on, values) or based_on,
-        data.tables,
-    )
     position = int(np.flatnonzero(base.years == start)[0])
     changed: dict[str, Setting] = dict(values)
     for parameter_id, amount in amounts.items():
@@ -1738,7 +1772,7 @@ def _need_values(
         else:
             level = float(base.values[parameter_id][position])
             changed[parameter_id] = {"reform": {"value": level + amount, "start": start}}
-    return None if slider_problems(data.parameter_set, based_on, changed) else changed
+    return None if slider_problems(inputs().parameter_set, based_on, changed) else changed
 
 
 NEED_TOLERANCE = 0.01
@@ -1843,20 +1877,14 @@ def financing_need(
         "vat_points": {NEED_VAT: NEED_STEP},
         "contribution_points": {name: NEED_STEP / 200 for name in NEED_CONTRIBUTIONS},
     }
-    base = resolve(
-        data.parameter_set,
-        slider_scenario(data.parameter_set, based_on, values) or based_on,
-        data.tables,
-    )
+    base = resolved_settings(based_on, values)
 
     def ratio_with(amounts: Mapping[str, float], points: float) -> float | None:
         added = {name: points * amount for name, amount in amounts.items()}
-        changed = _need_values(data, based_on, values, start, added)
+        changed = _need_values(base, based_on, values, start, added)
         if changed is None:
             return None
-        scenario = slider_scenario(data.parameter_set, based_on, changed)
-        resolved = resolve(data.parameter_set, scenario or based_on, data.tables)
-        return _fund_ratio_in(run(resolved).yearly, year)
+        return _fund_ratio_in(run(resolved_settings(based_on, changed)).yearly, year)
 
     linear = _same_rate_on_both_sides(base)
     for name, amounts in instruments.items():
@@ -1896,9 +1924,7 @@ def calculate(
         (catalog decision Q-2.11); the message names the problem and, where it can, the
         parameters.
     """
-    data = inputs()
-    scenario = slider_scenario(data.parameter_set, based_on, values)
-    resolved = resolve(data.parameter_set, scenario or based_on, data.tables)
+    resolved = resolved_settings(based_on, values)
     results = run(resolved)
     yearly = results.yearly
     _remember(_key(based_on, values), yearly)
@@ -1920,8 +1946,7 @@ def default_pot_returns() -> dict[str, float]:
 
     The cards of the levers show it before the model has run in the browser.
     """
-    data = inputs()
-    resolved = resolve(data.parameter_set, BASE, data.tables)
+    resolved = resolved_settings(BASE, {})
     return {pot: pot_real_return(resolved, pot) for pot in web_pots.POTS}
 
 
@@ -1978,9 +2003,7 @@ def _numbers(values: Mapping[str, Setting]) -> dict[str, list[float | None]]:
 
     :func:`calculate` adds the financing need, which takes several runs more.
     """
-    data = inputs()
-    scenario = slider_scenario(data.parameter_set, BASE, values)
-    return series(run(resolve(data.parameter_set, scenario or BASE, data.tables)).yearly)
+    return series(run(resolved_settings(BASE, values)).yearly)
 
 
 def _same_numbers(parameter: Parameter, value: float, unchanged: dict[str, Any]) -> bool:
@@ -2021,7 +2044,7 @@ def pace_support(based_on: str, card: str, per_year: float) -> float:
     if card not in CARDS or based_on not in OFFICIAL:
         raise SliderError([{"code": "bad_request"}])
     parameter_set = inputs().parameter_set
-    yearly = run(resolve(parameter_set, based_on, inputs().tables)).yearly[card]
+    yearly = run(resolved_settings(based_on, {})).yearly[card]
     horizon = card_points(parameter_set)[card][1]
     begin = pace(yearly, card_points(parameter_set)[card])[0]["from"]
     return float(yearly[begin]) + per_year * (horizon - begin)
@@ -2111,10 +2134,7 @@ def _effect_run(based_on: str, values: Mapping[str, Setting]) -> pd.DataFrame:
     key = _key(based_on, values)
     if key in _effect_cache:
         return _effect_cache[key]
-    data = inputs()
-    scenario = slider_scenario(data.parameter_set, based_on, values)
-    yearly = run(resolve(data.parameter_set, scenario or based_on, data.tables)).yearly
-    return _remember(key, yearly)
+    return _remember(key, run(resolved_settings(based_on, values)).yearly)
 
 
 def effects(

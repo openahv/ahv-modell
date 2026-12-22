@@ -7,7 +7,7 @@ reason) or :data:`WITH_PARTNER` (acts only together with another slider, which t
 new slider without an entry fails :func:`test_every_slider_has_an_expected_direction`, so whoever
 adds one has to say what it should do.
 
-The settings take the way of the website (:func:`ahv_model.web_export.slider_scenario`); the runs
+The settings take the way of the website (:func:`ahv_model.web_export.resolved_settings`); the runs
 leave out the financing need, which :func:`ahv_model.web_export.calculate` adds with several runs
 more. One run takes about 40 ms, the whole file about two minutes.
 """
@@ -24,7 +24,7 @@ import pytest
 
 from ahv_model import paths, web_export
 from ahv_model.model import run
-from ahv_model.parameters import Parameter, resolve
+from ahv_model.parameters import Parameter
 from ahv_model.yaml_io import read_yaml
 
 SHARES = (0.0, 0.25, 0.75, 1.0)
@@ -258,8 +258,7 @@ def shown(parameter_id: str) -> float:
 
 @cache
 def resolved_base() -> dict[str, np.ndarray]:
-    data = web_export.inputs()
-    return dict(resolve(data.parameter_set, "base", data.tables).values)
+    return dict(web_export.resolved_settings("base", {}).values)
 
 
 COLUMNS = [q.column for q in web_export.QUANTITIES] + ["solidarity_fund_relief_federal"]
@@ -268,9 +267,7 @@ COLUMNS = [q.column for q in web_export.QUANTITIES] + ["solidarity_fund_relief_f
 
 @cache
 def _run(based_on: str, settings: str) -> np.ndarray:
-    data = web_export.inputs()
-    scenario = web_export.slider_scenario(data.parameter_set, based_on, json.loads(settings))
-    results = run(resolve(data.parameter_set, scenario or based_on, data.tables))
+    results = run(web_export.resolved_settings(based_on, json.loads(settings)))
     assert results.demography.population.population.min() >= 0
     return results.yearly[COLUMNS].to_numpy(dtype=float)
 

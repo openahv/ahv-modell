@@ -191,6 +191,30 @@ def test_settings_of_the_website_as_a_scenario_file_give_the_same_numbers(
     assert web_export.series(yearly) == web_export.calculate(based_on, values)["yearly"]
 
 
+@pytest.mark.parametrize("based_on", ["base", "low", "high"])
+@pytest.mark.parametrize("values", [{}, {MEN: {"support": 88.0}, "inflation": {"support": 0.02}}])
+def test_the_tables_kept_per_scenario_are_those_of_the_files(
+    based_on: str, values: dict[str, Any]
+) -> None:
+    """The website turns the tables into arrays once per scenario; the parameters of its settings
+    are the ones :func:`ahv_model.parameters.resolve` gives, and nobody can change the arrays."""
+    data = web_export.inputs()
+    scenario = web_export.slider_scenario(data.parameter_set, based_on, values)
+    expected = resolve(data.parameter_set, scenario or based_on, data.tables)
+    for _ in range(2):  # the second time from the memory
+        kept = web_export.resolved_settings(based_on, values)
+        assert kept.official_until == expected.official_until
+        assert (kept.scenario, kept.based_on) == (expected.scenario, expected.based_on)
+        for name, path in expected.values.items():
+            np.testing.assert_array_equal(kept.values[name], path)
+        assert list(kept.tables) == list(expected.tables)
+        for name, table in expected.tables.items():
+            assert kept.tables[name].first_age == table.first_age
+            np.testing.assert_array_equal(kept.tables[name].years, table.years)
+            np.testing.assert_array_equal(kept.tables[name].values, table.values)
+            assert not kept.tables[name].values.flags.writeable
+
+
 @pytest.mark.parametrize(
     ("values", "code"),
     [

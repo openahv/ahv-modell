@@ -21,7 +21,9 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   Fonds 2050 bei 159 statt −4 Prozent). Er und 22 weitere Regler, die nichts oder etwas Falsches zeigten, stehen nicht mehr auf
   der Webseite (`slider.site.offered: false`, je mit Begründung); in Szenariodateien bleiben sie. Neuer Test
   `tests/test_every_slider.py`: Jeder Regler hat eine erwartete Richtung, der Wert des Basisfalls ändert nichts, und kein
-  Regler ist ohne Wirkung. Der Bau der Webseite sucht wirkungslose Regler mit einem Lauf je Wert statt mit mehreren.
+  Regler ist ohne Wirkung. Jede Bewegung eines Reglers rechnet rund doppelt so schnell (Tabellen einmal je Szenario, Einstellung
+  einmal aufgelöst). Webseite: Sprungmarken und der Link im Feld «Woher?» löschen die eigenen Einstellungen nicht mehr, und ein
+  Link nennt die Werte, die der Rechner weglässt.
   **Basis, Tief, Hoch und alle Szenariodateien rechnen bitgleich.**
 
 - **Alle Rückmeldungen der Fachleute auf der Seite nachgespielt (Auftrag 118).** Neu im Rechner: der Satz «Reicht das?» zur
