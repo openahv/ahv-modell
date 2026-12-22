@@ -336,10 +336,12 @@ er wirkt als Faktor $e^{r(t)}$ auf die Renten:
 
 $$
 r(t) = \delta \cdot \min(t - t_0, H), \qquad \delta \sim N\!\bigl(0, s_r^2\bigr), \qquad
-s_r^2 = \frac{\sum e^2}{\sum h^2}
+s_r^2 = \frac{\sum (e^2 - v)}{\sum h^2}
 $$ {#eq-rest}
 
-über alle Paare aus Startjahr und Jahr mit dem Fehler $e$ der Ausgaben und dem Horizont $h \le H = 8$ (der längste
+über alle Paare aus Startjahr und Jahr mit dem Fehler $e$ der Ausgaben, der Varianz $v$, die Lohn, Teuerung und Rendite
+allein derselben Prognose geben (sie schwanken schon als eigene Grössen und sollen nicht doppelt zählen), und dem
+Horizont $h \le H = 8$ (der längste
 Horizont mit Erfahrung, [Entscheid V-5.1 (Bandbreite früherer Prognosen)](../entscheidungen/V-5-bandbreite-frueherer-prognosen.md#v-5-1)).
 Die Zufallszahlen $\varepsilon(t)$ sind standardnormal, von Jahr zu Jahr unabhängig und zwischen den Grössen mit der
 Matrix $R$ korreliert. Das Basisjahr bleibt gemessen; das reale Wachstum der Mehrwertsteuer schwankt mit dem Reallohn.
@@ -381,9 +383,14 @@ p_h = \hat F(b)^k
 $$ {#eq-vereinbar}
 
 die Wahrscheinlichkeit, dass die grösste von $k$ unabhängigen Abweichungen im Band bleibt. Stimmt der Fächer, ist
-$p_h$ gleichverteilt; der Fächer ist mit dem Band vereinbar, wenn $0{,}025 \le p_h \le 0{,}975$ (zweiseitig 5 Prozent).
-Die Zahlen der Prüfung, der Rückrechnung ab 2015 und der Beitrag jeder Grösse zur Breite des Fächers stehen in
-`validation/prognosen/stochastik.json` und in Entscheid L-4.5.
+$p_h$ gleichverteilt; der Fächer ist mit dem Band vereinbar, wenn $0{,}025 \le p_h \le 0{,}975$ (zweiseitig 5 Prozent,
+vor der Rechnung festgelegt; das Ergebnis mit 10 Prozent steht daneben). Massstab sind die früheren Fehler des Modells
+mit dem Recht von heute; ihnen widerspricht der Fächer in keinem von 21 Vergleichen. Gegen das Band V-5.1, das auch
+Gesetzesänderungen enthält, ist er beim Umlageergebnis und beim Fonds 2033 zu eng. Die Zahlen der Prüfung, der
+Rückrechnung ab 2015, der Beitrag jeder Grösse zur Breite des Fächers und fünf Rechnungen mit anderer Methode (ohne
+Rest, Rest bis 2040 wachsend, unsichere Schätzwerte, kürzere Reihen, Start beim Messwert) stehen in
+`validation/prognosen/stochastik.json` und in Entscheid L-4.5. Die Breite des Fächers hängt 2040 zur Hälfte am Rest, die
+Wahrscheinlichkeiten hängen wenig daran.
 
 ## Die Bandbreite des BSV ist anders gebaut
 

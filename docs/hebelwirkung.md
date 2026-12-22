@@ -28,6 +28,16 @@ Der Rentenindex ist das Mittel der Stände von Lohn- und Preisindex (Art. 33ter 
 | 2071 | 0,9339 | 0,9339 | 11,37 | 11,17 | +0,12 |
 | 2101 | 0,8901 | 0,8901 | 32,59 | 32,41 | +0,06 |
 
+## Gegenrechnung ohne das Modell
+
+Nur amtliche Zahlen: die Ausgaben der Finanzperspektiven des BSV vom 2. Juli 2026 (geltende Ordnung, laufende Preise), seine Annahmen zu Löhnen und Preisen und die Teilstände und Indexstände der Verordnung 2027 (Art. 4). Die Ersparnis ist der Unterschied der beiden Minimalrenten mal die Ausgaben. Ohne Rundung wächst sie gleichmässig; mit der Rundung der Minimalrente auf 5 Franken springt sie in Stufen von 0,2 bis 0,3 Milliarden. Darum liegen Modell und Gegenrechnung in einzelnen Jahren eine Stufe auseinander, im Mittel aber gleich.
+
+| Ersparnis in Mrd. Franken pro Jahr, laufende Preise | 2031 | 2033 | 2035 | 2037 | 2040 | Mittel 2030–2040 |
+|---|---:|---:|---:|---:|---:|---:|
+| Modell | 0,26 | 0,53 | 0,82 | 1,12 | 1,73 | 0,81 |
+| BSV-Zahlen, Minimalrente auf 5 Franken gerundet | 0,26 | 0,54 | 0,83 | 1,41 | 1,44 | 0,82 |
+| BSV-Zahlen, ohne Rundung | 0,32 | 0,57 | 0,85 | 1,14 | 1,46 | 0,80 |
+
 ## Eichwert des Bundesrates
 
 Die Anpassung auf den 1. Januar 2027 (+1,59 %) kostet die AHV laut Bundesrat 940 Millionen Franken (Medienmitteilung vom 2. Oktober 2026). Das Modell rechnet für dieselbe Anpassung 943 Millionen Franken, ein Prozent höhere Renten kosten 2027 594 Millionen Franken.

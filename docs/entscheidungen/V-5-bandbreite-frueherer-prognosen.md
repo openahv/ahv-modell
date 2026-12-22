@@ -24,7 +24,9 @@ frühere Abweichungen; es ist keine Wahrscheinlichkeit.
    und Umlageergebnis in Prozent der Jahresausgabe also in Prozentpunkten). Beträge in Preisen von 2025 nehmen die Fehler
    zu den Preisen der Fassung, alle anderen die zu laufenden Preisen.
 3. Das Band bei h ist die grösste absolute Abweichung aller Paare bei h oder bei einem kürzeren Horizont. Es wird nicht
-   schmaler, wenn der Horizont wächst. Das Band ist symmetrisch (±), auch wo die Fehler früher nur in eine Richtung lagen.
+   schmaler, wenn der Horizont wächst. Das Band ist symmetrisch (±), auch wo die Fehler früher nur in eine Richtung
+   lagen. Dann sagt es die Webseite: Lagen ab dem vierten Jahr mindestens neun von zehn Prognosen zu tief, steht unter der
+   Grafik, wie viele es waren.
 4. Ein Horizont bekommt nur ein Band, wenn Paare von mindestens zwei Startjahren vorliegen; das sind h = 1 bis 8, also
    die Jahre 2026 bis 2033. Für spätere Jahre gibt es kein Band, sondern den Hinweis: «Für spätere Jahre gibt es keine
    Erfahrung mit Prognosen.» Es wird nicht fortgeschrieben.
@@ -44,6 +46,15 @@ Ereignissen dieser Jahre ab (Teuerung 2022, Anlageergebnisse); es kennt keine k�
 darüber nichts. Dass das Band nicht schmaler wird, begründet sich so: Ein Fehler, der nach fünf Jahren schon
 vorkam, gehört auch zum Fehler nach sieben Jahren.
 
+*Die Richtung der Fehler.* Ab dem vierten Jahr stand der Fonds in 28 von 28 Vergleichen (je 14 von Modell und BSV) besser
+da als vorausgesagt, das Umlageergebnis in 27, die Einnahmen in 26 von 28. Bei den Ausgaben lagen die Fehler auf beiden
+Seiten (8 von 28 zu tief). Ein Teil kommt von neuen Gesetzen, die eine Prognose nicht kennen kann, vor allem der STAF.
+Aber auch mit dem Recht von heute gerechnet lag das Modell beim Fonds in 16 von 16 Fällen zu tief: Nach den Prognosen ab
+2015 und 2017 wuchsen die Renten langsamer, nach jenen ab 2019 und 2021 die Einnahmen schneller als angenommen. Das Band
+bleibt trotzdem symmetrisch. Die 28 Vergleiche sind nicht unabhängig, sie stammen aus vier Startjahren mit denselben
+Ist-Jahren; daraus zu schliessen, dass auch die nächste Prognose zu tief liegt, wäre eine Annahme. Verschwiegen werden
+darf es aber nicht: Wer ein Band nach beiden Seiten sieht, hält sonst beide für gleich erprobt.
+
 **Quellen:**
 
 - Die Fassungen des BSV und die Betriebsrechnung von [V-3.1](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1):
@@ -55,6 +66,7 @@ vorkam, gehört auch zum Fehler nach sieben Jahren.
 - 10.–90.-Perzentil: bei höchstens zehn Paaren je Horizont und nicht unabhängigen Läufen nicht verlässlich.
 - Das Band auch für spätere Jahre mit einer Regel fortschreiben (zum Beispiel mit der Wurzel des Horizonts): Das wäre
   eine Annahme, keine Erfahrung.
+- Ein einseitiges Band, nur nach oben: machte aus vier Startjahren eine Regel für die Zukunft.
 - Nur Paare des Modells: Das BSV-Paar derselben Startjahre zeigt, wie weit auch die amtliche Prognose lag.
 
 **Wirkung:** Kein Rechenwert ändert sich; der Basisfall rechnet bitgleich. Das Band für «Referenz» beträgt beim Fonds
@@ -69,6 +81,7 @@ keines. Bei den Ausgaben ±4,5 Prozent 2030 und ±6,8 Prozent 2033 (`validation/
 Prognosen zeigen» der Webseite ist vorgegeben an.
 
 **Geprüft:** `tests/test_bandwidth.py`: Das Band lässt sich aus den Fehlern von Test b nachrechnen, es endet am letzten
-Horizont mit zwei Startjahren, und der Basisfall ist unverändert.
+Horizont mit zwei Startjahren, die Zahl der zu tiefen Prognosen stimmt mit den Fehlern überein, und der Basisfall ist
+unverändert.
 
 **Festgelegt von:** der KI (Claude).

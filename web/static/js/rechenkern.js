@@ -76,11 +76,12 @@ export class Rechenkern {
   }
 
   // Der Stützpunkt, der zu einem Tempo gehört (web_export.pace_support); das Modell rechnet ihn, nicht die Seite.
-  tempo(basedOn, card, perYear) {
+  // setting: die Einstellung der Karte, weil Messwert-Start und Zwischenwert den Anfang der Linie bestimmen.
+  tempo(basedOn, card, perYear, setting = null) {
     return new Promise((resolve) => {
       this.count += 1;
       this.pace = { id: this.count, resolve };
-      this.worker.postMessage({ type: "tempo", id: this.count, request: { based_on: basedOn, card, per_year: perYear } });
+      this.worker.postMessage({ type: "tempo", id: this.count, request: { based_on: basedOn, card, per_year: perYear, setting } });
     });
   }
 

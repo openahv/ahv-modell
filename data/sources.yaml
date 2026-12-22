@@ -2500,6 +2500,12 @@ sources:
   # ID entscheid_<teil>_<n>_<m>, Titel «Entscheid X-n.m: <Titel>», Datei = Seite des Überthemas in
   # docs/entscheidungen/. `uv run ahv check` prüft Titel und Seite gegen den Katalog (Entscheid Q-1.4).
   # ==============================================================================================
+  entscheid_a_1_9:
+    title: "Entscheid A-1.9: Obergrenze der Auswanderung"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/A-1-fortschreibung-der-bevoelkerung.md
+
   entscheid_a_3_1:
     title: "Entscheid A-3.1: Geburten, Wanderung und Geschlechterverhältnis nach 2055"
     publisher: OpenAHV

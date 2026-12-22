@@ -189,6 +189,10 @@ LEVERS: dict[str, Settings] = {
     "Die IV zahlt zurück": {"iv_debt_repayment": 500.0},
     "Reallohn": {"real_wage_growth": 0.012, "real_wage_growth_after_2040": 0.012},
     "Weniger Einwanderung": {"immigration": 130_000.0, "immigration_after_2055": 130_000.0},
+    "Fast keine Einwanderung, die Obergrenze der Auswanderung greift": {
+        "immigration": 0.0,
+        "immigration_after_2055": 0.0,
+    },
     "Kapital pro Geburt": {"birth_capital_amount": 30_000.0},
     "Solidaritätsfonds": {"solidarity_fund_amount": 5_000.0},
     "Solidaritätsfonds, bis er leer ist": {

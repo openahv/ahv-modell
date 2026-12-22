@@ -100,6 +100,31 @@ def test_support_points_of_every_development_at_both_ends(based_on: str, name: s
             assert_possible(based_on, values)
 
 
+def test_the_website_says_from_when_fewer_persons_leave_than_the_setting_asks_for() -> None:
+    """Entscheid A-1.9: the limit of the emigration shows, it does not change a value in silence."""
+    for based_on in ("base", "low", "high"):
+        assert web_export.calculate(based_on, {})["emigration_limited_from"] is None
+    none = {"immigration": {"support": 0.0}, "immigration_after_2055": {"support": 0.0}}
+    result = web_export.calculate("base", none)
+    first = result["emigration_limited_from"]
+    assert 2055 < first < 2130
+    values = result["cards"]["emigration"]["values"]
+    assert values[first - 1 - 2025] == pytest.approx(120000)
+    assert values[first - 2025] < 119999.5
+
+
+@pytest.mark.parametrize("based_on", ["base", "low", "high"])
+def test_low_immigration_and_high_emigration_together_do_not_stop(based_on: str) -> None:
+    """Both at the edge at once stopped the run before the limit of the emigration existed."""
+    values = {
+        "immigration": {"support": edges("immigration")[0]},
+        "immigration_after_2055": {"support": edges("immigration_after_2055")[0]},
+        "emigration": {"support": edges("emigration")[1]},
+        "emigration_after_2055": {"support": edges("emigration_after_2055")[1]},
+    }
+    assert_possible(based_on, values)
+
+
 @pytest.mark.parametrize(
     "other", ["reference_age_men", "reference_age_women", "immigration", "immigration_after_2055"]
 )

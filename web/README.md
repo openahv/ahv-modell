@@ -43,6 +43,7 @@ oder die ein Gesetz oder ein Entscheid nennt:
 | `[[q fund_ratio base 2040]]` | Grösse, Lauf, Jahr; wird ein Knopf mit «Woher?» |
 | `[[m fund_negative_first base]]` | ein Jahr, das der Export aus der Jahrestabelle abliest |
 | `[[w leer 50 base]]`, `[[w unter 50 2040 base]]`, `[[w nie base]]` | Zahl der Monte-Carlo-Simulation (Entscheid L-4.6): Jahr «Fonds leer» beim Perzentil 10, 50 oder 90; Wahrscheinlichkeit eines Fonds unter 0 oder 50 Prozent in einem Jahr; Anteil der Läufe ohne leeren Fonds |
+| `[[e mischindex_viertel 2030 2040]]` | was ein Beispiel aus `examples.yaml` gegenüber seinem Ausgangsszenario pro Jahr an Ausgaben spart, Mittel der Jahre, laufende Preise |
 | `[[b gesetz]]`, `[[b bis]]` | Zahl des Beispiels «Referenzalter 66» («Reicht das?», Entscheid C-1.4): Fonds mit dem Satz des Gesetzes (`gesetz`), mit dem neutralen Satz (`neutral`), ohne Kürzung (`ohne`), das Jahr dazu (`jahr`), tiefster Stand (`tief`, `tief_jahr`), letztes Jahr unter einer Jahresausgabe (`bis`), die Sätze (`satz`, `satz_neutral`), jährlicher Gewinn und Lücke ohne Reform in Prozent der Ausgaben (`gewinn_von`, `gewinn_bis`, `luecke_von`, `luecke_bis`) |
 | `[[p iv_debt_to_ahv base 2025 0]]` | Wert eines Parameters (Szenario, Jahr, Nachkommastellen) |
 | `[[h inflation]]`, `[[h inflation 1]]` | amtlicher Horizont eines Parameters, wahlweise plus Jahre |

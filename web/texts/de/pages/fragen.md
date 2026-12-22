@@ -18,9 +18,15 @@ Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin das heutige Gesetz ohn
 
 ## Wie wahrscheinlich ist es, dass der Fonds leer wird?
 
-Das Modell rechnet jedes Szenario 1000-mal. Jedes Mal schwanken Geburten, Lebenserwartung, Wanderung, Löhne, Teuerung und die Rendite des Fonds zufällig, so stark wie in den gemessenen Jahren; dazu kommen die Fehler, die das Modell früher bei den Ausgaben gemacht hat (Monte-Carlo-Simulation). Um «BFS Referenz» ist der Fonds im Median [[w leer 50 base]] leer; mit 90 Prozent Wahrscheinlichkeit nicht vor [[w leer 10 base]], und in [[w nie base]] der Läufe ist er bis [[j last_year]] nie im Minus. Dass er 2040 unter der Hälfte einer Jahresausgabe liegt, hat die Wahrscheinlichkeit [[w unter 50 2040 base]]; dass er 2050 im Minus ist, [[w unter 0 2050 base]].
+Niemand kennt die künftigen Geburten, Löhne oder Renditen. Darum rechnet das Modell jedes Szenario 1000-mal und lässt sie jedes Mal anders ausfallen, so stark schwankend wie in den gemessenen Jahren; dazu kommen die Fehler, die das Modell früher bei den Ausgaben gemacht hat (Monte-Carlo-Simulation). Mit «BFS Referenz» ist der Fonds in der Hälfte der Läufe spätestens [[w leer 50 base]] leer, in 1 von 10 Läufen schon [[w leer 10 base]]. In [[w nie base]] der Läufe ist er bis [[j last_year]] nie im Minus. 2040 liegt er in [[w unter 50 2040 base]] der Läufe unter der Hälfte einer Jahresausgabe, 2050 ist er in [[w unter 0 2050 base]] der Läufe im Minus.
 
-Diese Wahrscheinlichkeiten gelten nur unter den Annahmen des Modells. Reformen, Gesetzesänderungen und Krisen, die grösser sind als alles Gemessene, sind nicht darin, und für Reformen gibt es keine Wahrscheinlichkeit. Den Fächer zeigt der [Rechner](rechner.html) unter «Mehr zu dieser Grafik» mit dem Kästchen «Unsicherheit (Monte-Carlo)». [[d L-4.1]]
+Diese Zahlen gelten nur unter den Annahmen des Modells. Reformen, Gesetzesänderungen und Krisen, die grösser sind als alles Gemessene, sind nicht darin, und für Reformen gibt es keine Wahrscheinlichkeit. Die wahre Unsicherheit ist darum eher grösser. Den Fächer zeigt der [Rechner](rechner.html) unter «Mehr zu dieser Grafik» mit dem Kästchen «Unsicherheit (Monte-Carlo)». [[d L-4.1]]
+
+## Wie gut waren frühere Prognosen?
+
+Beim Fonds lagen sie meist zu tief. Der helle Schatten um die Linie zeigt die grösste frühere Abweichung von Modell und BSV, gleich weit nach oben und unten. In Wirklichkeit stand der Fonds ab dem vierten Jahr nach jeder Prognose besser da als vorausgesagt. Ein Teil davon kommt von neuen Gesetzen (zum Beispiel STAF, seit 2020), die eine Prognose nicht kennen kann. Zudem wuchsen die Renten nach den Prognosen ab 2015 und 2017 langsamer und die Einnahmen nach jenen ab 2019 und 2021 schneller als gedacht. Das heisst nicht, dass es wieder so kommt.
+
+Schatten und Fächer sind zwei verschiedene Dinge: Der Schatten ist Erfahrung und reicht nur bis 2033. Der Fächer ist eine Rechnung mit Zufall und reicht bis [[j last_year]]. [[d V-5.1]]
 
 ## Nur Rentenalter 66, und die ganze Kurve steigt? Reicht das?
 
@@ -62,7 +68,7 @@ Der Fonds ist dann leer. Die Linie zeigt, wie viel Geld seither fehlt, samt Zins
 
 ## Wie viel bringt ein anderes Gewicht der Löhne im Mischindex?
 
-Das hängt vom Jahr ab: Die Renten wachsen jedes Jahr etwas langsamer, und der Unterschied summiert sich. Im [Rechner](rechner.html) zeigt die Karte des Mischindexes ihre Wirkung allein in Milliarden Franken pro Jahr, und unter «Wirkung Ihrer Einstellungen» steht bei mehreren Einstellungen, was jede allein bewirkt und was das Zusammenwirken ausmacht ([[d L-3.5]]). Die Rechnung und der Vergleich mit Zahlen des Bundesrates und einer Expertise für das BSV stehen in [[d C-4.6]].
+Das hängt vom Jahr ab: Die Renten wachsen jedes Jahr etwas langsamer, und der Unterschied summiert sich. Zählen die Löhne ab sofort nur noch 25 statt 50 Prozent, spart die AHV im Mittel der Jahre 2030 bis 2040 [[e mischindex_viertel 2030 2040]] pro Jahr. Im Jahr 2050 sind es [[e mischindex_viertel 2050 2050]] (laufende Preise). Eine zweite Rechnung nur mit den veröffentlichten Zahlen des BSV kommt bis 2040 auf eine ähnliche Grösse. Im [Rechner](rechner.html) zeigt die Karte des Mischindexes ihre Wirkung allein in Milliarden Franken pro Jahr, und unter «Wirkung Ihrer Einstellungen» steht bei mehreren Einstellungen, was jede allein bewirkt und was das Zusammenwirken ausmacht ([[d L-3.5]]). Die Rechnung und der Vergleich mit Zahlen des Bundesrates und einer Expertise für das BSV stehen in [[d C-4.6]].
 
 ## Kann ich dem Modell trauen?
 

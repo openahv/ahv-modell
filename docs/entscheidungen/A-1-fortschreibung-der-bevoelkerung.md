@@ -274,9 +274,9 @@ er verschöbe die Einwanderungen bei gleichen Auswanderungen, wie es die Bandbre
 
 Eine Folge ist sichtbar: Weil die Auswanderungen ein festes Total des BFS sind, das nach Ziffer mal Bestand
 verteilt wird, wandern bei weniger Kindern rechnerisch mehr Erwachsene aus. Das folgt aus der Regel des BFS und ist
-kein Fehler. Setzt jemand die Einwanderungen über Jahrzehnte weit unter die Auswanderungen, kann ein Bestand negativ
-werden; dann bricht der Lauf mit einer Meldung ab
-([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11)).
+kein Fehler. Setzt jemand die Einwanderungen über Jahrzehnte weit unter die Auswanderungen, schrumpft die Bevölkerung,
+bis die Obergrenze der Auswanderung greift
+([Entscheid A-1.9 (Obergrenze der Auswanderung)](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)).
 
 **Quellen:**
 
@@ -303,15 +303,15 @@ Abschnitt Demografie nach dem Horizont, erzeugt von `uv run ahv build-docs`).
 `src/ahv_model/demography/projection.py`.
 
 **Regler:** ja, `immigration` (0 bis 300’000 Personen pro Jahr) und `emigration` (0 bis 250’000 Personen pro Jahr).
-An zwei Rändern, ohne Einwanderungen und mit 250’000 Auswanderungen pro Jahr, wird der Bestand einzelner Alter vor
-2130 negativ, und der Lauf bricht mit einer Meldung ab, die das Jahr nennt
-([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)).
+An den Rändern greift die Obergrenze der Auswanderung
+([Entscheid A-1.9 (Obergrenze der Auswanderung)](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)); vor Version 1.1 brach
+der Lauf dort ab.
 
 **Geprüft:** `tests/test_demography_formulas.py`, Tests `test_emigrants_are_spread_in_proportion_to_rate_times_population`
 und `test_emigrants_ignore_the_rate_level_and_keep_only_proportions`; `tests/test_demography_model.py`, Test
 `test_migration_totals_are_those_of_the_parameters`; `tests/test_longterm.py`, Test
 `test_a_lower_birth_rate_lowers_the_adults_through_emigration_before_its_children_work`; `tests/test_benefits_model.py`,
-Test `test_every_slider_end_gives_possible_results` (Abbruch an den zwei Rändern).
+Test `test_every_slider_end_gives_possible_results`.
 
 **Festgelegt von:** der KI (Claude).
 
@@ -466,5 +466,95 @@ Reglerbereich, sind aber ohne Wirkung, weil sie nur Kontrolle sind; die Webseite
 `test_remaining_life_expectancy_is_close_to_the_official_path_at_65`; `tests/test_demography_formulas.py`, Tests
 `test_life_expectancy_at_birth_hand_calculation`, `test_life_expectancy_at_a_quarter_age_is_interpolated_linearly`
 und `test_life_expectancy_at_works_with_a_different_age_in_each_year`.
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="a-1-9"></a>
+
+## A-1.9 Obergrenze der Auswanderung
+
+**Frage:** Was rechnet das Modell, wenn eine eigene Einstellung die Bevölkerung so stark schrumpfen lässt, dass die
+feste Zahl der Auswanderungen nicht mehr zu ihr passt?
+
+**Entscheid:** Je Alter und Geschlecht wandern höchstens 2,5-mal so viele Personen aus wie nach den
+Auswanderungsziffern des BFS; darüber sinkt die Zahl der Auswanderungen mit der Bevölkerung.
+
+1. $N^{-}_{\text{eff}}(t) = \min\bigl(N^{-}(t),\ \kappa \sum_{s, a} \nu_s(a, t)\, J_s(a, t)\bigr)$ mit $\kappa = 2{,}5$,
+   den Ziffern $\nu$ des BFS und dem Bestand $J$ am Jahresanfang.
+2. In den Szenarien «Referenz», «tief» und «hoch» greift die Grenze nie; sie rechnen bitgleich wie ohne sie.
+3. Die Webseite sagt auf den Karten der Wanderung, ab welchem Jahr weniger Personen auswandern als eingestellt. Die
+   Jahrestabelle und die Karte zeigen die gerechnete Zahl.
+
+Gilt ab Version 1.1. Vorher galt die feste Zahl immer; bei wenig Einwanderung oder viel Auswanderung brach der Lauf ab,
+und die Webseite bot die Ränder der Regler nicht an.
+
+**Begründung:** Das BFS gibt die Auswanderungen als feste Zahl vor (Referenz 120’000 pro Jahr), passend zur Bevölkerung
+seines Szenarios. Das Verhältnis der festen Zahl zu «Ziffer mal Bestand» ist das Vielfache $N^{-} / \sum \nu J$. In
+der Referenz liegt es zwischen 0,92 und 1,00, in «tief» zwischen 0,98 und 1,15, in «hoch» zwischen 0,77 und 1,01: Die
+Zahl und die Ziffern des BFS sagen dasselbe. Senkt jemand die Einwanderungen stark, schrumpft die Bevölkerung, die Zahl
+der Auswandernden aber nicht. Mit 77’500 Einwanderungen pro Jahr stieg das Vielfache bis 2130 auf 4, mit weniger ohne
+Ende, bis in einem Alter mehr Personen auswanderten, als dort lebten. Das war die Ursache des Abbruchs: nicht die
+Einstellung, sondern eine Zahl, die nicht mit der Bevölkerung sinkt.
+
+Auswandern kann nur, wer da ist; die Auswanderung ist ein Anteil des Bestands. So beschreibt sie auch das BFS mit
+seinen Ziffern. Die Grenze setzt diesen Zusammenhang dort durch, wo die feste Zahl ihn verlässt. Mit ihr wandert in
+keinem Alter mehr als etwa ein Zehntel im Jahr aus (die höchste Ziffer ist knapp 4 Prozent), und kein Bestand kann
+negativ werden.
+
+Warum 2,5? Es gibt keine Messung für eine Schweiz, die stark schrumpft; der Wert ist eine Annahme. Zwei Dinge grenzen
+ihn ein. Nach unten: Seit 1981 wanderten je 1000 Einwohner zwischen 10,5 (2003) und 17,1 (1992) Personen im Jahr aus,
+2025 waren es 14,8. Das höchste gemessene Jahr liegt also beim 1,16-Fachen von 2025; die Grenze soll klar darüber
+liegen, damit sie nichts beschneidet, was schon vorkam. Nach oben: Auf der heutigen Bevölkerung entspricht das
+2,5-Fache rund 250’000 (Ziffern von «tief») bis 300’000 Auswanderungen (Referenz), dem oberen Ende des Reglers. Bis
+dahin gilt die eingestellte Zahl.
+
+**Quellen:**
+
+- `bfs_szenarien_2025_altersklassen` und `bfs_szenarien_2025_ziffern` (BFS), Fundstelle: Auswanderungen Total je
+  Szenario und Auswanderungsziffern nach Alter (Parameter `emigration`, Tabelle `emigration_rates`).
+- `bfs_bilanz_wohnbevoelkerung` (BFS, Bilanz der ständigen Wohnbevölkerung), Fundstelle: Blatt «su-d-01.02.04.05»,
+  Spalten B (Bestand am 1. Januar) und G (Auswanderungen), Zeilen 126 bis 170 (1981 bis 2025).
+
+**Verworfene Alternativen:**
+
+- Die Ränder der Regler einengen (so bis zu dieser Fassung: Einwanderungen ab 77’500, Auswanderungen 2055 bis 170’000):
+  verdeckt die Ursache, und beide Ränder zugleich brachen trotzdem ab.
+- Auswanderungen immer als Ziffer mal Bestand: Die Szenarien des BFS änderten sich, die Zahl des BFS gälte nicht mehr.
+- Nur verhindern, dass ein Alter ins Minus fällt, und den Rest auf andere Alter verteilen: Die Bevölkerung liefe trotzdem
+  leer, nur einige Jahre später.
+- Auswanderung sinkt mit, sobald die Einwanderung sinkt: In Wirklichkeit ist das so, weil viele nach wenigen Jahren
+  wieder gehen. Dafür bräuchte es die Dauer des Aufenthalts, die das Modell nicht kennt. Der Hinweis auf der Karte rät
+  darum, beide Regler einzustellen.
+- Still auf die Grenze setzen: verdeckte, dass eine andere Zahl gerechnet wird
+  ([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11)).
+
+**Wirkung:** Keine auf Basis, «tief» und «hoch» (bitgleich). Mit 77’500 Einwanderungen 2055 und 2130 greift die Grenze in
+der Referenz ab 2104; die Bevölkerung 2130 ist 3,3 statt 2,7 Millionen. Ohne Einwanderungen ab 2055 rechnet das Modell
+neu bis 2130 durch; die Grenze greift ab 2067. Solche Ergebnisse zeigen, wohin eine extreme Einstellung führt, sie sind
+keine Prognose.
+
+**Was dabei fehlt:** Wer auswandert, nimmt seinen Anspruch auf eine AHV-Rente mit. Das Modell zählt diese Renten nicht
+je Person: Die Renten im Ausland folgen im Verhältnis den Renten in der Schweiz
+([Entscheid C-6.1 (Verhältnis zu den Renten in der Schweiz)](C-6-renten-im-ausland.md#c-6-1)). Mehr Auswanderung senkt
+darum beide, obwohl im Ausland mehr Renten anfielen. Mit 180’000 statt 120’000 Auswanderungen ab 2055 liegen die
+Renten im Ausland 2070 bei 20,3 statt 25,5 Milliarden Franken; in Wirklichkeit lägen sie eher darüber. Die Ausgaben sind
+bei viel Auswanderung also zu tief und der Fonds zu hoch. Bis 2102 steht der Fonds mit mehr Auswanderung trotzdem
+schlechter da, ab 2103 besser (2130 bei 461 statt 27 Prozent einer Jahresausgabe). Diese späten Zahlen taugen darum nicht
+als Ergebnis. Der Basisfall beruht auf den gemessenen Renten im Ausland und ihrem Trend. Die Webseite sagt es auf der Karte
+der Auswanderungen.
+
+**Im Modell:** Parameter `emigration_rate_limit`; Gleichung @eq-auswanderung-grenze im Kapitel «Demografie»; Funktion
+`emigrants_by_age` in `src/ahv_model/demography/projection.py`; `emigration_limited_from` in
+`src/ahv_model/web_export.py` und der Hinweis `karte.auswanderung_grenze` in `web/static/js/karten.js`.
+
+**Regler:** ja, `emigration_rate_limit` (1,5 bis 5), nur für Szenariodateien und den Rechenkern; die Webseite bietet ihn
+nicht an.
+
+**Geprüft:** `tests/test_demography_formulas.py`, Test `test_emigrants_never_exceed_the_limit_times_the_rates`;
+`tests/test_demography_model.py`, Tests `test_the_limit_of_the_emigration_never_binds_in_a_scenario_of_the_bfs`,
+`test_the_limit_of_the_emigration_keeps_a_population_at_every_slider_end` und
+`test_migration_at_a_slider_end_that_empties_the_population_stops_without_the_limit`; `tests/test_web_sliders.py`, Tests
+`test_low_immigration_and_high_emigration_together_do_not_stop` und
+`test_the_website_says_from_when_fewer_persons_leave_than_the_setting_asks_for`.
 
 **Festgelegt von:** der KI (Claude).

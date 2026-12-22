@@ -189,6 +189,8 @@ class Site:
             return self.number_button(str(year), f"m|{name}|{run_id}")
         if kind == "w":  # a number of the Monte Carlo simulation (decision L-4.6)
             return self.simulation_number(parts)
+        if kind == "e":  # what a prepared example saves per year (mean of some years)
+            return self.example_saving(parts[0], int(parts[1]), int(parts[2]))
         if kind == "p":  # the value of a parameter in a scenario and a year
             parameter_id, scenario, year = parts[0], parts[1], int(parts[2])
             entry = self.data["parameters"][parameter_id]
@@ -243,6 +245,22 @@ class Site:
         if parts[0] == "nie":
             return f"{format_number(scenario['empty']['never'] * 100, 0)}{NARROW_SPACE}%"
         raise BuildError(f"Unbekannte Zahl der Simulation «{' '.join(parts)}»")
+
+    def example_saving(self, example_id: str, first: int, last: int) -> str:
+        """Mean yearly saving of a prepared example in billion francs at current prices.
+
+        The expenditure of its scenario minus that of the example, computed by the model
+        (:func:`ahv_model.web_export.calculate`), over the years ``first`` to ``last``.
+        """
+        listed = read_yaml(EXAMPLES_FILE)["examples"]
+        example = next(entry for entry in listed if entry["id"] == example_id)
+        based_on = example["based_on"]
+        settings = web_export.site_settings(example["values"])
+        own = web_export.calculate(based_on, settings)["yearly"]["expenditure"]
+        reference = self.data["runs"][based_on]["yearly"]["expenditure"]
+        places = range(self.year_index(first), self.year_index(last) + 1)
+        saving = sum(reference[place] - own[place] for place in places) / len(places)
+        return format_quantity(saving, "chf_million", self.texts).replace(" ", NARROW_SPACE)
 
     def counts(self) -> dict[str, int]:
         """Counts the texts may name."""

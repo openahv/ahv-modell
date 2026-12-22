@@ -2976,9 +2976,9 @@ parameters:
     description: >-
       Zahl der Personen, die in einem Jahr in die ständige Wohnbevölkerung der Schweiz einwandern. Zusammen
       mit den Auswanderungen ergibt sich der Wanderungssaldo (Referenz: 60 000 bis 2031, 45 000 ab 2040). Mehr
-      Einwanderung heisst mehr Erwerbstätige und später mehr Renten. Liegt die Einwanderung über Jahrzehnte weit
-      unter der Auswanderung (etwa 0 gegen 120 000), läuft die Bevölkerung vor 2130 leer; der Lauf bricht dann
-      mit einer Meldung ab (Entscheid Q-2.11).
+      Einwanderung heisst mehr Erwerbstätige und später mehr Renten. Die Auswanderungen ändern sich nicht mit; wer
+      die Einwanderung stark senkt, sollte auch sie senken (im Szenario «tief» sind beide tiefer). Sonst schrumpft
+      die Bevölkerung, bis die Obergrenze der Auswanderung greift (Entscheid A-1.9).
     unit: Personen pro Jahr
     kind: official
     horizon: 2055
@@ -2996,13 +2996,6 @@ parameters:
       min: 0.0
       max: 300000.0
       step: 2500.0
-      site:
-        min: 77500.0
-        reason: >-
-          Mit weniger als 77’500 Einwanderungen pro Jahr wandern bis 2130 in einzelnen Altern mehr Personen aus, als
-          dort leben, und der Lauf bricht ab (Entscheid A-1.5); das gilt für den nahen Stützpunkt, den Stützpunkt 2055
-          und den Stützpunkt 2130 zusammen. Darum beginnt der Bereich der Webseite bei 77’500 (Entscheid Q-2.10).
-          Ohne nahen Stützpunkt wären es 75’000 gewesen.
     sources:
       - id: bfs_szenarien_2025_altersklassen
         at: "Würfel px-x-0104000000_101: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Altersklasse «Altersklasse - Total», Beobachtungseinheit «Einwanderungen», Jahre 2025 bis 2055"
@@ -3021,9 +3014,9 @@ parameters:
     label: Auswanderungen pro Jahr
     description: >-
       Zahl der Personen, die in einem Jahr aus der ständigen Wohnbevölkerung der Schweiz auswandern. Das BFS
-      hält sie in jedem Szenario über die ganze Zeit konstant. Liegt sie über Jahrzehnte weit über der
-      Einwanderung (etwa 250 000 gegen 165 000), läuft die Bevölkerung vor 2130 leer; der Lauf bricht dann mit
-      einer Meldung ab (Entscheid Q-2.11).
+      hält sie in jedem Szenario über die ganze Zeit konstant. Schrumpft die Bevölkerung durch eine eigene
+      Einstellung stark, rechnet das Modell mit weniger Auswanderungen als eingestellt: je Alter höchstens mit einem
+      Vielfachen der Ziffern des BFS (Entscheid A-1.9).
     unit: Personen pro Jahr
     kind: official
     horizon: 2055
@@ -3035,12 +3028,11 @@ parameters:
       max: 250000.0
       step: 2500.0
       site:
-        max: 170000.0
+        max: 180000.0
         reason: >-
-          Mit mehr Auswanderungen leert sich die Bevölkerung einzelner Alter vor 2130, und der Lauf bricht ab
-          (Entscheid A-1.5), am frühesten im Szenario «tief» zusammen mit dem Stützpunkt 2130. Darum endet der
-          Bereich der Webseite hier (Entscheid Q-2.10). Seit der eigene Weg beim letzten gemessenen Wert
-          beginnt (133 829 im Jahr 2025, Entscheid Q-2.12), sind es 170 000 statt 175 000.
+          Bis hier erreicht das Modell den eingestellten Wert 2055 in allen drei Szenarien, auch mit einem gleich
+          hohen Zwischenwert ab 2030. Darüber greift im Szenario «tief» schon vor 2055 die Obergrenze der Auswanderung
+          (Entscheid A-1.9), und die Linie läge unter dem eingestellten Wert (Entscheid Q-2.10).
     sources:
       - id: bfs_szenarien_2025_altersklassen
         at: "Würfel px-x-0104000000_101: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Altersklasse «Altersklasse - Total», Beobachtungseinheit «Auswanderungen», Jahre 2025 bis 2055 (jedes Jahr 120 000)"
@@ -3294,13 +3286,6 @@ parameters:
       min: 0.0
       max: 300000.0
       step: 2500.0
-      site:
-        min: 77500.0
-        reason: >-
-          Mit weniger als 77’500 Einwanderungen pro Jahr wandern bis 2130 in einzelnen Altern mehr Personen aus, als
-          dort leben, und der Lauf bricht ab (Entscheid A-1.5); das gilt für den nahen Stützpunkt, den Stützpunkt 2055
-          und den Stützpunkt 2130 zusammen. Darum beginnt der Bereich der Webseite bei 77’500 (Entscheid Q-2.10).
-          Ohne nahen Stützpunkt wären es 75’000 gewesen.
     sources:
       - {id: entscheid_a_3_1, at: "Entscheid A-3.1", for: [base, low, high]}
     rationale: >-
@@ -3321,17 +3306,43 @@ parameters:
       min: 0.0
       max: 250000.0
       step: 2500.0
-      site:
-        max: 225000.0
-        reason: >-
-          Mit mehr Auswanderungen leert sich die Bevölkerung einzelner Alter vor 2130, und der Lauf bricht ab
-          (Entscheid A-1.5), am frühesten im Szenario «tief» zusammen mit dem Stützpunkt 2130. Darum endet der
-          Bereich der Webseite hier (Entscheid Q-2.10).
     sources:
       - {id: entscheid_a_3_1, at: "Entscheid A-3.1", for: [base, low, high]}
     rationale: >-
       Der Wert des jeweiligen Szenarios bleibt bis 2130, wie in den Würfeljahren 2056 bis 2075 des BFS.
 
+
+  emigration_rate_limit:
+    label: Obergrenze der Auswanderung, Vielfaches der Ziffern des BFS
+    description: >-
+      Wie oft so stark wie in den Ziffern des BFS die Auswanderung je Alter höchstens wird. Ein- und Auswanderungen
+      gibt das BFS als Zahl der Personen vor. Schrumpft die Bevölkerung durch eine eigene Einstellung, trifft dieselbe
+      Zahl immer weniger Menschen; ohne Grenze wandern am Schluss mehr aus, als da sind. In den Szenarien des BFS liegt
+      das Vielfache bis 2130 zwischen 0,77 und 1,15; die Grenze wirkt dort nie.
+    unit: Vielfaches der amtlichen Auswanderungsziffern
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Die Grenze wirkt in keinem Szenario des BFS, also auch nicht in «tief» und «hoch»; sie hält nur extreme eigene
+      Einstellungen der Wanderung in einem möglichen Bereich.
+    value: 2.5
+    scenarios: {}
+    slider:
+      min: 1.5
+      max: 5.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Nur für Fachleute: Die Grenze wirkt erst, wenn die Wanderung weit neben den Szenarien des BFS eingestellt
+          ist (Entscheid A-1.9).
+    sources:
+      - {id: entscheid_a_1_9, at: "Entscheid A-1.9"}
+      - {id: bfs_bilanz_wohnbevoelkerung, at: "Blatt «su-d-01.02.04.05», Spalten B (Bestand am 1. Januar) und G (Auswanderungen), Zeilen 126 bis 170 (1981 bis 2025): 10,5 (2003) bis 17,1 Auswanderungen je 1000 Einwohner, am meisten 1992 (Zeile 137), 14,8 im Jahr 2025 (Zeile 170)"}
+    rationale: >-
+      Seit 1981 wanderten höchstens 17,1 von 1000 Einwohnern im Jahr aus (1992), das 1,16-Fache von 2025. Das
+      2,5-Fache liegt weit darüber und entspricht auf der heutigen Bevölkerung rund 250 000 (Ziffern von «tief») bis
+      300 000 Auswanderungen pro Jahr (Referenz), also dem oberen Ende des Reglers.
   sex_ratio_at_birth_after_2055:
     label: Knaben je Mädchen bei der Geburt nach 2055
     description: >-

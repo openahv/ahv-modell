@@ -225,6 +225,7 @@ class Sheet:
         fertility = self.in_time("demography/fertility_rates", self.scenario, "women", True)
         tfr, boys = self.path("total_fertility_rate"), self.path("sex_ratio_at_birth")
         arrivals, departures = self.path("immigration"), self.path("emigration")
+        limit = self.path("emigration_rate_limit")
         self.deaths = np.zeros((2, 111, N))
         for t in range(1, N):
             old = people[:, :, t - 1]
@@ -234,7 +235,8 @@ class Sheet:
             into = arrivals[t] * immigrants[:, :, t]
             weights = rates[:, :, t] * start
             weights[:, 0] = rates[:, 0, t] * old[:, 0]
-            out = departures[t] * weights / weights.sum()
+            # Not more than a multiple of the official rates leaves (@eq-auswanderung-grenze).
+            out = min(departures[t], limit[t] * weights.sum()) * weights / weights.sum()
             dead = self.q[:, :, t] * (start + (into - out) / 2)
             end = start + into - out - dead
             number = tfr[t] * np.sum(fertility[:, t] * (start[WOMEN] + end[WOMEN]) / 2)

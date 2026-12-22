@@ -741,11 +741,6 @@ def first_row(yearly: pd.DataFrame) -> dict[str, float]:
     return {str(name): float(value) for name, value in zip(yearly.columns, values, strict=True)}
 
 
-REJECTED_BY_THE_POPULATION = {("immigration", 0.0), ("emigration", 250000.0)}
-"""Slider ends at which the population of module A runs empty before 2130; the projection of
-the population stops there with a message that names both parameters of migration."""
-
-
 @pytest.mark.parametrize(("name", "edge"), slider_edges())
 def test_every_slider_end_gives_possible_results(name: str, edge: float) -> None:
     """One parameter at the lowest or highest value of its slider, in every year: no result of
@@ -753,10 +748,6 @@ def test_every_slider_end_gives_possible_results(name: str, edge: float) -> None
     pension. And the base year stays as observed, unless the parameter describes the base year
     itself (a start value, a calibration factor, law in force in 2025)."""
     parameters = with_values(inputs("base"), **{name: edge})
-    if (name, edge) in REJECTED_BY_THE_POPULATION:
-        with pytest.raises(ValueError, match=r"läuft leer.*immigration.*emigration"):
-            run(parameters)
-        return
     benefits = run(parameters).benefits
     assert_possible(benefits.yearly, parameters["maximum_pension_factor"])
     if not describes_the_base_year(name):

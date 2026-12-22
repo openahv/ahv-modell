@@ -25,6 +25,28 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   Q-2.13). (4) *Kapital pro Geburt:* Der Deckel der Entlastung misst die Rente, wie die AHV sie bezahlt (mit dem Kalibrierungsfaktor; Wirkung unter
   0,002 Prozent der Ausgaben). Neu ist ein Regler für die Kürzung beim Vorbezug (`early_withdrawal_reduction_rate`); die Voreinstellung bleibt beim Gesetz, 6,8
   Prozent (Entscheid C-1.4).
+- **Früheres Feedback zu Geburten, Mischindex und Unsicherheit nachgeprüft (Auftrag 115).** Der Basisfall, «tief» und
+  «hoch» rechnen bitgleich. Geändert sind:
+  - *Obergrenze der Auswanderung (neuer Entscheid A-1.9, Parameter `emigration_rate_limit` 2,5).* Die Auswanderungen sind
+    eine feste Zahl; schrumpfte die Bevölkerung durch eine eigene Einstellung, wanderten am Schluss mehr aus, als da waren,
+    und der Lauf brach ab. Jetzt wandern je Alter höchstens 2,5-mal so viele Personen aus wie nach den Ziffern des BFS. Die
+    Regler der Webseite gehen wieder über den ganzen Bereich: Einwanderungen ab 0 statt ab 77’500, Auswanderungen 2055 bis
+    180’000 statt 170’000 und 2130 bis 250’000 statt 225’000. Beide Ränder zugleich rechnen durch. Die Karte sagt, ab wann
+    weniger Menschen auswandern als eingestellt. Neu als Grenze des Modells genannt, auch auf der
+    Karte: Mehr Auswanderung gibt nicht mehr Renten im Ausland, der Fonds ist dann langfristig zu hoch.
+  - *Tempo eintippen (Q-2.14).* Die Umrechnung ging vom amtlichen Wert aus, obwohl die eigene Linie beim Messwert beginnt:
+    −0,005 Kinder pro Jahr gaben eine Linie mit −0,001. Jetzt hat die Linie das eingetippte Tempo, auch mit Zwischenwert.
+  - *Mischindex (C-4.6).* Gegenrechnung nur aus Zahlen des BSV und der Verordnung 2027, ohne das Modell: 25 statt 50 Prozent
+    Löhne ab 2029 sparen im Mittel 2030 bis 2040 0,82 Milliarden Franken pro Jahr (Modell 0,81). Einzelne Jahre schwanken um
+    eine Rundungsstufe der Minimalrente; «rund 1,7 Milliarden 2040» war eine Stufe zu viel (ohne Rundung 1,5).
+  - *Monte-Carlo (L-4.3, L-4.5, L-4.6).* Der Rest zählte Schwankungen von Lohn, Teuerung und Rendite doppelt; berichtigt
+    (0,0059 statt 0,0066 je Jahr) ist der 80-Prozent-Fächer des Fonds 2040 146 statt 158 Prozentpunkte breit, die
+    Wahrscheinlichkeiten verschieben sich um höchstens 2 Punkte. Die Prüfschwelle steht vor der Rechnung fest, beide
+    Schwellen und jeder verfehlte Vergleich stehen im Entscheid. Neu: Prüfung des Rests an ausgelassenen Startjahren und
+    fünf Rechnungen mit anderer Methode (`sensitivity`). Die Webseite nennt Häufigkeiten («in 1 von 10 Läufen») statt
+    Median und Perzentil.
+  - *Band früherer Prognosen (V-5.1).* Die Webseite sagt jetzt, dass der Fonds ab dem vierten Jahr in 28 von 28 Vergleichen
+    höher lag als die Prognose; das Band selbst bleibt gleich.
 - **Jeder Regler geprüft (Auftrag 119, Entscheide Q-2.10 und C-4.5).** Alle Regler der Webseite sind über ihren ganzen Bereich
   gerechnet, dazu Startjahr und Übergang jeder Reform, nahe und ferne Stützpunkte und alle 300 Paare der Karten an ihren
   Rändern. Zwei Fehler sind behoben: (1) Die Reform «Minimalrente» mit Start ab 2028 änderte keine Zahl; jetzt gilt der Betrag
