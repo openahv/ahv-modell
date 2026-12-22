@@ -627,10 +627,6 @@ def test_a_lower_birth_rate_lowers_the_adults_through_emigration_before_its_chil
 # ---------------------------------------------------------------------------------------------
 
 
-EMPTY_POPULATION = "Negativer oder fehlender Bestand|Bevölkerung läuft leer"
-"""The message when the stock of an age turns negative."""
-
-
 def with_sliders(based_on: Coverage, **values: float) -> ResolvedParameters:
     """A scenario as the sliders set it: each value checked and resolved like a scenario file."""
     scenario = Scenario(
@@ -654,26 +650,22 @@ def age_tables() -> dict[str, pd.DataFrame]:
     return load_tables(parameter_set(), load_sources(paths.SOURCES_FILE), paths.REPO_ROOT)
 
 
-@pytest.mark.parametrize(
-    ("scenario", "stops", "runs"),
-    [("base", 30_000, 35_000), ("low", 30_000, 35_000), ("high", 35_000, 40_000)],
-)
-def test_few_immigrants_after_2055_empty_an_age_and_stop_the_run(
-    scenario: Coverage, stops: float, runs: float
-) -> None:
-    """Emigration is a fixed number: far fewer immigrants than emigrants over decades leave an age
-    with a negative stock, and the run stops with a message (chapter «Grenzen»)."""
-    with pytest.raises((AssertionError, ValueError), match=EMPTY_POPULATION):
-        run(with_sliders(scenario, immigration_after_2055=stops))
-    assert run(with_sliders(scenario, immigration_after_2055=runs)).yearly["fund"].notna().all()
+@pytest.mark.parametrize("scenario", ["base", "low", "high"])
+def test_no_immigration_after_2055_runs_with_fewer_emigrations(scenario: Coverage) -> None:
+    """Emigration is a fixed number up to the limit of its rates (decision A-1.9): without
+    immigrants the population shrinks, fewer persons leave than the parameter says, and the run
+    goes on to 2130 (chapter «Grenzen»)."""
+    parameters = with_sliders(scenario, immigration_after_2055=0)
+    yearly = run(parameters).yearly
+    assert yearly["fund"].notna().all()
+    assert yearly["population_total"].min() > 0
+    assert yearly["emigration"].iloc[-1] < parameters["emigration"][-1] / 2
 
 
-def test_the_most_emigrants_after_2055_stop_only_the_low_scenario() -> None:
+@pytest.mark.parametrize("scenario", ["base", "low", "high"])
+def test_the_most_emigrants_after_2055_run_in_every_scenario(scenario: Coverage) -> None:
     top = slider_range("emigration_after_2055")[1]
-    with pytest.raises((AssertionError, ValueError), match=EMPTY_POPULATION):
-        run(with_sliders("low", emigration_after_2055=top))
-    for scenario in ("base", "high"):
-        assert run(with_sliders(scenario, emigration_after_2055=top)).yearly["fund"].notna().all()
+    assert run(with_sliders(scenario, emigration_after_2055=top)).yearly["fund"].notna().all()
 
 
 @pytest.mark.parametrize("name", ["life_expectancy_shift_men", "life_expectancy_shift_women"])

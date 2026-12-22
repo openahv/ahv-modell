@@ -73,6 +73,9 @@ const zonesOf = (horizon, from, to) => [
 // Ein kurzer Hinweis auf der Karte (Schlüssel im Textkatalog), wo eine Zahl ohne ihn schwer zu lesen ist.
 const CARD_NOTES = { pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight" };
 
+// Die Karten, auf denen steht, dass die Obergrenze der Auswanderung greift (Entscheid A-1.9).
+const MIGRATION = new Set(["immigration", "emigration"]);
+
 // Die Karten einer Seite. ctx: { annahmen, state, change(id, setting|null), scenarioValue(id), paceSupport(card, perYear),
 // ready(), cardData(id) }.
 export function createCards(ctx) {
@@ -421,6 +424,8 @@ export function createCards(ctx) {
         ctx.change(id, next);
       } else ctx.change(id, startBox.checked ? { from_measured: true } : null);
     });
+    // Obergrenze der Auswanderung (Entscheid A-1.9): Das Modell sagt, ab wann weniger Personen auswandern als eingestellt.
+    const limitNote = MIGRATION.has(id) ? el("p", { class: "klein karte-hinweis", role: "status", hidden: true }) : null;
     const effectBox = el("div", { class: "karte-wirkung", hidden: true });
     const noEffect = ctx.withoutEffect.has(id) ? el("p", { class: "regler-hinweis" }, t("rechner.regler_ohne_wirkung", { szenario: t("lauf.base") })) : null;
     const reset = el("button", { type: "button", class: "link-knopf" }, t("rechner.regler_zurueck"));
@@ -565,7 +570,7 @@ export function createCards(ctx) {
       const display = cardOf(id).pace_display;
       const per = parseNumber(tempo.value) / display.factor;
       if (!Number.isFinite(per) || !ctx.ready()) return;
-      const support = await ctx.paceSupport(id, per);
+      const support = await ctx.paceSupport(id, per, raw(id) ?? null);
       if (support === null) return;
       const { min, max } = entry.slider;
       setValue(id, Math.min(max, Math.max(min, Number(support.toFixed(2)))));
@@ -713,6 +718,11 @@ export function createCards(ctx) {
       nearControl?.show(own(id) ?? null);
       showStart();
       startNote.textContent = startText();
+      if (limitNote) {
+        const from = changed || own(id) !== undefined ? (state.result?.emigration_limited_from ?? null) : null;
+        limitNote.hidden = from === null;
+        limitNote.textContent = from === null ? "" : t("karte.auswanderung_grenze", { jahr: from, faktor: formatNumber(ctx.scenarioValue("emigration_rate_limit"), 1) });
+      }
       drawEffect(changed);
       drawPicks();
       if (card.open) drawChart();
@@ -795,6 +805,7 @@ export function createCards(ctx) {
         chartBox,
         kind === "development" ? startSwitch : null,
         startNote,
+        limitNote,
         picks,
         el("div", { class: "karte-steuerung" }, primary.node, settingsBox, tempo ? el("label", { class: "karte-tempo-feld" }, el("span", {}, t("karte.tempo")), tempo, el("span", { class: "klein" }, t(`karte.einheit.${cardOf(id).pace_display.unit}`))) : null),
         nearControl?.node ?? null,

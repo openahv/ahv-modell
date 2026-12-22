@@ -2,15 +2,17 @@
 
 Estimates the processes from the measured series, runs the model 1000 times around each official
 scenario (base, low, high) with the fixed seed, checks the fan against the band of earlier
-forecasts and against the past, measures the share of each process in the width of the fan and
+forecasts and against the past, measures the share of each process in the width of the fan and how
+much the fan hangs on the choices of the method (:data:`ahv_model.stochastic.VARIANTS`), and
 writes ``validation/prognosen/stochastik.json`` with its checksum
 ``validation/prognosen/stochastik.json.sha256``. Before, it writes the model's past errors of the
-expenditure under today's law (``validation/prognosen/stochastik_fehler.csv``), from which the
-rest is estimated. Takes about ten minutes.
+expenditure under today's law (``stochastik_fehler.csv``) and the part of their spread that wages,
+prices and the return explain (``stochastik_wirtschaft.csv``), from which the rest is estimated.
+The parts run in four processes; together about four minutes.
 
 Usage::
 
-    uv run python scripts/stochastik.py          # compute and write both files
+    uv run python scripts/stochastik.py          # compute and write the files
     uv run python scripts/stochastik.py --check  # compute and compare, write nothing
 """
 
@@ -21,7 +23,9 @@ import io
 import json
 import re
 import sys
+from concurrent.futures import Future, ProcessPoolExecutor
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -30,6 +34,8 @@ from ahv_model import stochastic
 from ahv_model.model import load_inputs, run
 
 SCENARIOS = ("base", "low", "high")
+WORKERS = 4
+"""Processes at the same time; the numbers do not depend on it."""
 HINDCAST_RUNS = 200
 """Runs per start year of the test against the past: 5 start years, enough to place the actual
 value among the runs to about 3 percentage points."""
@@ -85,80 +91,152 @@ def _rounded_check(check: dict[str, list[dict]]) -> dict[str, list[dict]]:
     }
 
 
-def build(errors: pd.DataFrame) -> dict:
+def _scenario(name: str, model: stochastic.StochasticModel, errors: pd.DataFrame) -> dict:
+    """The large run of a scenario; for the base case with the checks against the past errors."""
+    parameters = load_inputs(name)
+    simulation = stochastic.simulate(parameters, stochastic.RUNS, stochastic.SEED, model)
+    result: dict[str, Any] = {
+        "scenario": stochastic.rounded_summary(stochastic.summary(simulation)),
+        "guard_stops": stochastic.guard_stops(parameters, stochastic.RUNS, stochastic.SEED, model),
+    }
+    if name != "base":
+        return result
+    years = [int(year) for year in parameters.years]
+    reference = run(parameters).yearly
+    bands = {"v_5_1": stochastic.bands_of_v_5_1(), "today": stochastic.band_of_today(errors)}
+    result["band_check"] = {
+        key: _rounded_check(stochastic.band_check(simulation, reference, band, years[0]))
+        for key, band in bands.items()
+    }
+    result["widths_the_check_allows"] = {
+        key: stochastic.widths_the_check_allows(simulation, reference, band, years[0])
+        for key, band in bands.items()
+    }
+    places = [years.index(year) for year in FINGERPRINT_YEARS]
+    result["fingerprint"] = {
+        "scenario": name,
+        "years": list(FINGERPRINT_YEARS),
+        "fund_ratio": stochastic.rounded(
+            simulation.values["fund_ratio"][:FINGERPRINT_RUNS, places].tolist(), 4
+        ),
+    }
+    result["median_gap"] = {
+        str(year): round(
+            float(
+                np.median(simulation.values["fund_ratio"][:, years.index(year)])
+                - reference["fund_ratio"].to_numpy()[years.index(year)]
+            ),
+            2,
+        )
+        for year in stochastic.DRIVER_YEARS
+    }
+    return result
+
+
+def _variant(name: str, model: stochastic.StochasticModel) -> dict:
+    """The fan of the base case with another choice of the method, in a few numbers."""
+    parameters = load_inputs("base")
+    variant = stochastic.VARIANTS[name]
+    simulation = stochastic.simulate(
+        parameters, stochastic.RUNS, stochastic.SEED, model, variant=variant
+    )
+    summary = stochastic.rounded_summary(stochastic.summary(simulation))
+    return {"label": variant.label, **_key_numbers(summary, [int(y) for y in parameters.years])}
+
+
+def _key_numbers(summary: dict, years: list[int]) -> dict:
+    """Percentiles 10, 50 and 90 of the fund and the probabilities the website names."""
+    fan = summary["fan"]["fund_ratio"]
+    rows = [stochastic.PERCENTILES.index(percentile) for percentile in (10, 50, 90)]
+    return {
+        "fund_ratio": {
+            str(year): [fan[row][years.index(year)] for row in rows]
+            for year in stochastic.DRIVER_YEARS
+        },
+        "below_50_in_2040": summary["below"]["50"][years.index(2040)],
+        "below_0_in_2050": summary["below"]["0"][years.index(2050)],
+        "empty": {key: summary["empty"][key] for key in ("never", "percentiles")},
+        "failed": summary["failed"],
+    }
+
+
+def _drivers(name: str, model: stochastic.StochasticModel) -> list[float]:
+    return stochastic.drivers(
+        load_inputs("base"), DRIVER_RUNS, stochastic.SEED, model, names=(name,)
+    )[name]
+
+
+def _hindcast(model: stochastic.StochasticModel, only: tuple[str, ...]) -> dict:
+    return _coverage(stochastic.hindcast_coverage(HINDCAST_RUNS, stochastic.SEED, model, only))
+
+
+def economic_text(errors: pd.DataFrame, pool: ProcessPoolExecutor) -> str:
+    """The spread from wages, prices and return as CSV text, 6 significant digits."""
+    first = stochastic.estimate(errors=errors, economic=stochastic.no_economic_spread(errors))
+    parts = pool.map(
+        stochastic.economic_spread_table,
+        [HINDCAST_RUNS] * len(stochastic.HINDCAST_STARTS),
+        [first] * len(stochastic.HINDCAST_STARTS),
+        [(start,) for start in stochastic.HINDCAST_STARTS],
+    )
+    table = pd.concat(list(parts), ignore_index=True)
+    return table.to_csv(index=False, lineterminator="\n", float_format="%.6g")
+
+
+def build(errors: pd.DataFrame, economic: pd.DataFrame, pool: ProcessPoolExecutor) -> dict:
     """Compute everything the file holds, with the past errors of the model for the rest."""
-    model = stochastic.estimate(errors=errors)
-    result: dict = {
-        "schema_version": 1,
+    model = stochastic.estimate(errors=errors, economic=economic)
+    scenarios: dict[str, Future[dict]] = {
+        name: pool.submit(_scenario, name, model, errors) for name in SCENARIOS
+    }
+    variants = {name: pool.submit(_variant, name, model) for name in stochastic.VARIANTS}
+    widths = {name: pool.submit(_drivers, name, model) for name in stochastic.PROCESSES}
+    selections = {
+        "economic": stochastic.ECONOMIC,
+        "with_rest": (*stochastic.ECONOMIC, stochastic.RESIDUAL),
+    }
+    hindcast = {name: pool.submit(_hindcast, model, only) for name, only in selections.items()}
+    base = scenarios["base"].result()
+    years = [int(year) for year in load_inputs("base").years]
+    out_of_sample = stochastic.residual_out_of_sample(stochastic.residual_pairs(errors, economic))
+    return {
+        "schema_version": 2,
         "seed": stochastic.SEED,
         "runs": stochastic.RUNS,
         "percentiles": list(stochastic.PERCENTILES),
         "processes": _processes(model),
         "correlation": model.correlation.tolist(),
         "correlations": [
-            {"pair": list(pair), "r": round(r, 3), "years": years, "kept": kept}
-            for pair, (r, years, kept) in model.pair_estimates.items()
+            {"pair": list(pair), "r": round(r, 3), "years": count, "kept": kept}
+            for pair, (r, count, kept) in model.pair_estimates.items()
         ],
-        "scenarios": {},
+        "scenarios": {name: part.result()["scenario"] for name, part in scenarios.items()},
+        "base_year": years[0],
+        "years": years,
+        **{
+            key: base[key]
+            for key in ("band_check", "widths_the_check_allows", "fingerprint", "median_gap")
+        },
+        "guard_stops": {name: part.result()["guard_stops"] for name, part in scenarios.items()},
+        "drivers": {
+            "years": list(stochastic.DRIVER_YEARS),
+            "runs": DRIVER_RUNS,
+            "width_80": {
+                name: stochastic.rounded(part.result(), 1) for name, part in widths.items()
+            },
+        },
+        "sensitivity": {
+            "base": {"label": "Vorgabe", **_key_numbers(base["scenario"], years)},
+            **{name: part.result() for name, part in variants.items()},
+        },
+        "rest_out_of_sample": {
+            key: {start: round(slope, 6) for start, slope in value.items()}
+            if isinstance(value, dict)
+            else round(value, 3)
+            for key, value in out_of_sample.items()
+        },
+        "hindcast": {name: part.result() for name, part in hindcast.items()},
     }
-    for name in SCENARIOS:
-        parameters = load_inputs(name)
-        print(f"{name}: {stochastic.RUNS} Läufe …", flush=True)
-        simulation = stochastic.simulate(parameters, stochastic.RUNS, stochastic.SEED, model)
-        result["scenarios"][name] = stochastic.rounded_summary(stochastic.summary(simulation))
-        if name == "base":
-            years = [int(year) for year in parameters.years]
-            result["base_year"], result["years"] = years[0], years
-            reference = run(parameters).yearly
-            result["band_check"] = {
-                name_: _rounded_check(stochastic.band_check(simulation, reference, bands, years[0]))
-                for name_, bands in (
-                    ("v_5_1", stochastic.bands_of_v_5_1()),
-                    ("today", stochastic.band_of_today(errors)),
-                )
-            }
-            places = [years.index(year) for year in FINGERPRINT_YEARS]
-            result["fingerprint"] = {
-                "scenario": name,
-                "years": list(FINGERPRINT_YEARS),
-                "fund_ratio": stochastic.rounded(
-                    simulation.values["fund_ratio"][:FINGERPRINT_RUNS, places].tolist(), 4
-                ),
-            }
-            result["median_gap"] = {
-                str(year): round(
-                    float(
-                        np.median(simulation.values["fund_ratio"][:, years.index(year)])
-                        - reference["fund_ratio"].to_numpy()[years.index(year)]
-                    ),
-                    2,
-                )
-                for year in (2030, 2040, 2050, 2070, 2100)
-            }
-            print("Beitrag je Zufallsgrösse …", flush=True)
-            result["drivers"] = {
-                "years": list(stochastic.DRIVER_YEARS),
-                "runs": DRIVER_RUNS,
-                "width_80": {
-                    key: stochastic.rounded(values, 1)
-                    for key, values in stochastic.drivers(
-                        parameters, DRIVER_RUNS, stochastic.SEED, model
-                    ).items()
-                },
-            }
-    print("Rückrechnung ab 2015 …", flush=True)
-    economic = stochastic.ECONOMIC
-    result["hindcast"] = {
-        "economic": _coverage(
-            stochastic.hindcast_coverage(HINDCAST_RUNS, stochastic.SEED, model, economic)
-        ),
-        "with_rest": _coverage(
-            stochastic.hindcast_coverage(
-                HINDCAST_RUNS, stochastic.SEED, model, (*economic, stochastic.RESIDUAL)
-            )
-        ),
-    }
-    return result
 
 
 def to_text(result: dict) -> str:
@@ -181,28 +259,35 @@ def checksum_line(text: str) -> str:
 
 
 def main(argv: list[str]) -> int:
-    """Write or check the result and its checksum."""
+    """Write or check the result, its checksum and the two files behind the rest."""
     if isinstance(sys.stdout, type(sys.__stdout__)) and hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     check = argv == ["--check"]
     print("Frühere Fehler des Modells (Test b) …", flush=True)
     errors_text = stochastic.errors_csv(stochastic.past_errors_table())
-    errors_file: Path = stochastic.ERRORS_FILE
-    if check and errors_file.read_text(encoding="utf-8") != errors_text:
-        print(f"{errors_file.name} veraltet.")
-        return 1
-    if not check:
-        errors_file.write_text(errors_text, encoding="utf-8", newline="")
-    text = to_text(build(pd.read_csv(io.StringIO(errors_text))))
-    target: Path = stochastic.RESULT_FILE
-    checksum: Path = stochastic.CHECKSUM_FILE
+    errors = pd.read_csv(io.StringIO(errors_text))
+    with ProcessPoolExecutor(WORKERS) as pool:
+        print("Streuung aus Lohn, Teuerung und Rendite …", flush=True)
+        spread_text = economic_text(errors, pool)
+        print(f"Simulationen in {WORKERS} Prozessen …", flush=True)
+        text = to_text(build(errors, pd.read_csv(io.StringIO(spread_text)), pool))
+    files: dict[Path, str] = {
+        stochastic.ERRORS_FILE: errors_text,
+        stochastic.ECONOMIC_FILE: spread_text,
+        stochastic.RESULT_FILE: text,
+        stochastic.CHECKSUM_FILE: checksum_line(text),
+    }
     if check:
-        same = target.is_file() and target.read_text(encoding="utf-8") == text
-        print(f"{target.name} {'aktuell' if same else 'veraltet'}.")
-        return 0 if same else 1
-    target.write_text(text, encoding="utf-8", newline="")
-    checksum.write_text(checksum_line(text), encoding="utf-8", newline="")
-    print(f"{target.name} und {checksum.name} geschrieben.")
+        old = [
+            path.name
+            for path, content in files.items()
+            if not path.is_file() or path.read_text(encoding="utf-8") != content
+        ]
+        print(f"Veraltet: {', '.join(old)}." if old else "Alle Dateien aktuell.")
+        return 1 if old else 0
+    for path, content in files.items():
+        path.write_text(content, encoding="utf-8", newline="")
+        print(f"{path.name} geschrieben.")
     return 0
 
 

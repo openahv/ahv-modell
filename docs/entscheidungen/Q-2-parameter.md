@@ -508,8 +508,8 @@ Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist 
    Reform mit Startjahr und Übergang
    ([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)).
 6. Gibt ein Rand auf der Webseite kein mögliches Ergebnis, ist der Bereich dort enger, mit Begründung im Feld
-   `slider.site` des Parameters. Heute: Einwanderungen mindestens 77’500 pro Jahr (naher Stützpunkt, Stützpunkte 2055 und 2130),
-   Auswanderungen höchstens 170’000 (2055) und 225’000 (2130), Lebenserwartung 2055 mindestens 80,80 Jahre (Männer)
+   `slider.site` des Parameters. Heute: Auswanderungen 2055 höchstens 180’000 pro Jahr (bis dahin erreicht das Modell den
+   eingestellten Wert in allen drei Szenarien), Lebenserwartung 2055 mindestens 80,80 Jahre (Männer)
    und 84,95 Jahre (Frauen), die Untergrenze nach
    [Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-5).
 7. Regler, die nur Fachleute brauchen und die ein Stützpunkt ersetzt, bietet die Webseite nicht an
@@ -519,10 +519,11 @@ Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist 
    Lebenserwartung × Referenzalter und Lebenserwartung × Einwanderung. «Mögliches Ergebnis» heisst: Der Lauf bricht
    nicht ab, kein Bestand der Bevölkerung ist negativ, und die Lebenserwartung 2130 liegt im Bereich nach
    Entscheid A-3.5.
-9. Nicht jede Kombination ist abgedeckt: Einwanderungen am unteren und Auswanderungen am oberen Rand zugleich leeren
-   die Bevölkerung einzelner Alter vor 2130, und der Lauf bricht ab. Dann gilt auf der Webseite
+9. Nicht jede Kombination von Reglern ist geprüft. Bricht ein Lauf ab, gilt auf der Webseite
    [Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11): Die letzte gültige Grafik
-   bleibt stehen.
+   bleibt stehen. Einwanderungen am unteren und Auswanderungen am oberen Rand zugleich rechnen durch, seit die
+   Auswanderung eine Obergrenze hat
+   ([Entscheid A-1.9 (Obergrenze der Auswanderung)](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)).
 
 Gilt ab Version 1.1. Vorher setzte jeder Regler der Webseite einen festen Wert ab 2026, auch bei Entwicklungen, und an
 den Rändern der Wanderung und weit weg vom Pfad der Lebenserwartung brach der Lauf auf der Webseite mit einer Meldung
@@ -543,11 +544,12 @@ Lebenserwartung × Referenzalter und Lebenserwartung × Einwanderung. Wo Annahme
 begründen, folgt er ihnen, etwa den 95-Prozent-Intervallen der UNO für die Lebenserwartung
 ([Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-5)).
 
-Zwei Ränder geben auch mit Stützpunkten kein mögliches Ergebnis, beide bei der Wanderung: Über Jahrzehnte mit wenigen
-Einwanderungen oder sehr vielen Auswanderungen wandern aus einzelnen Altern mehr Personen aus, als dort leben
-([Entscheid A-1.5 (Wanderung brutto statt netto)](A-1-fortschreibung-der-bevoelkerung.md#a-1-5)). Die Webseite bietet
-diese Ränder für jeden Regler allein nicht an; die Grenzen sind gerundete Werte, bei denen der Test in allen drei
-Szenarien und mit beiden Stützpunkten noch ein mögliches Ergebnis findet. Ebenso liegt die Lebenserwartung 2055 auf der
+Bei der Wanderung gab es früher zwei Ränder ohne mögliches Ergebnis: Über Jahrzehnte mit wenigen Einwanderungen oder
+sehr vielen Auswanderungen wanderten aus einzelnen Altern mehr Personen aus, als dort lebten. Die Webseite bot diese
+Ränder nicht an. Die Ursache lag im Modell und ist dort behoben
+([Entscheid A-1.9 (Obergrenze der Auswanderung)](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)); die Regler gehen
+wieder über den ganzen Bereich. Nur der Stützpunkt 2055 der Auswanderungen endet bei 180’000: Darüber greift die
+Obergrenze im Szenario «tief» schon vor 2055, und die Linie läge unter dem eingestellten Wert. Ebenso liegt die Lebenserwartung 2055 auf der
 Webseite nicht unter der Untergrenze nach Entscheid A-3.5, der Untergrenze des 95-Prozent-Intervalls der UNO für
 2055: Tiefer läge schon der Stützpunkt ausserhalb dessen, was die UNO für möglich hält. In Szenariodateien bleibt der
 ganze Bereich offen; was dort nicht zusammenpasst, bricht mit einer Meldung ab
@@ -587,8 +589,7 @@ Kalibrierungsfaktoren `pension_calibration` und `contribution_calibration` (Regl
 `test_support_points_of_every_development_at_both_ends`, `test_life_expectancy_together_with_the_main_sliders`,
 `test_settings_the_website_does_not_offer_are_refused`, `test_a_range_of_the_website_outside_the_slider_is_refused`);
 `tests/test_benefits_model.py`
-(`test_every_slider_end_gives_possible_results` rechnet jeden Regler an beiden Rändern seines ganzen Bereichs und
-erwartet an den zwei Rändern der Wanderung den Abbruch;
+(`test_every_slider_end_gives_possible_results` rechnet jeden Regler an beiden Rändern seines ganzen Bereichs;
 `test_reference_ages_with_a_slider_do_not_describe_the_base_year`); `tests/test_reference_age.py`
 (`test_every_reference_age_parameter_is_a_slider_or_law_of_the_base_year`,
 `test_only_the_two_reform_sliders_have_a_slider`); `tests/test_parameters.py`
@@ -613,7 +614,8 @@ möglich die Parameter nennt, statt still falsch zu rechnen; auf der Webseite bl
    ([Entscheid C-3.8 (Altersfaktor des Bestands)](C-3-hoehe-der-altersrenten.md#c-3-8)), zwei Regler, die zusammen vor
    den Beginn der Reihe der Grenzgänger greifen
    ([Entscheid C-6.4 (Reihe der Grenzgänger ab 1991)](C-6-renten-im-ausland.md#c-6-4)), oder ein Bestand, der negativ
-   wird ([Entscheid A-1.5 (Wanderung brutto statt netto)](A-1-fortschreibung-der-bevoelkerung.md#a-1-5)).
+   wird (nur noch mit einer sehr hohen Obergrenze der Auswanderung,
+   [Entscheid A-1.9](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)).
 3. Buchhaltungsregeln (Fondsfortschreibung, Bevölkerungsbilanz) prüft jeder Lauf.
 4. Auf der Webseite bleiben bei einem Abbruch die letzte gültige Grafik und die letzten gültigen Werte der Regler
    stehen; ein Satz in einfachen Worten sagt, dass die Einstellung kein mögliches Ergebnis gibt, und die Meldung des
@@ -671,8 +673,9 @@ Prüfungen im Lauf: `_check_vat_points` (`src/ahv_model/finance/__init__.py`), `
 `tests/test_ageing_pairs.py` (`test_too_few_pairs_stop_the_model_with_a_message`); `tests/test_benefits_model.py`
 (`test_every_slider_end_gives_possible_results`, `test_impossible_inputs_stop_with_a_message`);
 `tests/test_demography_formulas.py` (`test_projection_stops_in_the_first_year_with_a_negative_stock`);
-`tests/test_demography_model.py` (`test_migration_at_a_slider_end_that_empties_the_population_stops_with_a_message`,
-Einwanderung 0 und Auswanderung 250’000). Das Verhalten der Webseite bei einem Abbruch ist nicht automatisch geprüft.
+`tests/test_demography_model.py`
+(`test_migration_at_a_slider_end_that_empties_the_population_stops_without_the_limit`, Einwanderung 0 und Auswanderung
+250’000 ohne Obergrenze). Das Verhalten der Webseite bei einem Abbruch ist nicht automatisch geprüft.
 
 **Festgelegt von:** der KI (Claude).
 
@@ -825,10 +828,10 @@ Bereichen der Webseite nach Entscheid Q-2.10.
 `test_a_near_support_point_shapes_the_path_up_to_the_horizon`,
 `test_a_bad_near_point_is_a_named_problem`, `test_no_stop_with_a_near_point_at_the_ends_of_the_range`).
 
-**Nachführung nach der Rückmeldung eines Fachmanns (Wirkung auf die Bereiche):** Der Messwert am Anfang und der nahe Stützpunkt verengen zwei Ränder
-der Webseite, weil dort die Bevölkerung einzelner Alter früher leer läuft: Einwanderungen mindestens 77’500 statt
-75’000, Auswanderungen (Stützpunkt 2055) höchstens 170’000 statt 175’000 (Entscheid Q-2.10, Punkt 6). Der Basisfall
-bleibt bitgleich.
+**Nachführung (Bereiche der Wanderung):** Der Messwert am Anfang und der nahe Stützpunkt hatten zwei Ränder der Webseite
+verengt, weil dort die Bevölkerung früher leer lief. Mit der Obergrenze der Auswanderung
+([Entscheid A-1.9 (Obergrenze der Auswanderung)](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)) entfällt der Grund; die
+Einwanderungen gehen wieder ab 0, die Auswanderungen 2055 bis 180’000 und 2130 bis 250’000.
 
 **Festgelegt von:** der KI (Claude).
 
@@ -911,7 +914,10 @@ Vergangenheit geändert?
 Steigung der Ausgleichsgeraden 1996 bis 2025; beides rechnet das Modell und gibt es mit der gemessenen Reihe aus.
 
 1. Tempo: $(x_{y_1} - x_{y_0}) / (y_1 - y_0)$ zwischen Basisjahr, Horizont und 2130, aus der Jahrestabelle des Laufs
-   (bei der Lebenserwartung die gerechnete).
+   (bei der Lebenserwartung die gerechnete). Wer das Tempo eintippt, bekommt den Stützpunkt, mit dem die eigene Linie
+   genau dieses Tempo hat: Sie beginnt beim Messwert oder beim Pfad des Szenarios, je nach Schalter der Karte, und geht
+   durch einen Zwischenwert ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12), Punkte 6
+   und 7).
 2. Trend: $b = \sum_t (t - \bar t)(x_t - \bar x) / \sum_t (t - \bar t)^2$ über alle gemessenen Jahre im Fenster
    (@eq-trend-vergangenheit im Kapitel «Unsicherheit»).
 3. Die gemessenen Reihen 1981 bis 2025 kommen mit Quelle und Zelle aus den Originaldateien des BFS im Repo:
@@ -942,15 +948,18 @@ für einzelne Jahre (2000, 2005, 2010); die Ausgleichsgerade nimmt die gemessene
 - Das ganze Fenster ab 1981: mischt Jahrzehnte mit anderem Tempo in den Trend der Gegenwart.
 - Tempo und Trend im Browser rechnen: Die Seite würde selbst rechnen, und die Zahlen wären nicht im Repo geprüft.
 
-**Wirkung:** keine auf die Kernzahlen; Tempo und Trend sind Ausgaben für die Webseite.
+**Wirkung:** keine auf die Kernzahlen; Tempo und Trend sind Ausgaben für die Webseite. Bis zu dieser Fassung rechnete die
+Eingabe des Tempos immer ab dem Pfad des Szenarios (1,40), obwohl die eigene Linie beim Messwert (1,28) beginnt: Wer
+−0,005 Kinder pro Jahr eintippte, bekam eine Linie mit −0,001. Jetzt ist es −0,005 (Stützpunkt 2055: 1,13 statt 1,25).
 
-**Im Modell:** `past_trend`, `pace`, `cards`, `card_runs`, `CARDS` und `TREND_YEARS` in `src/ahv_model/web_export.py`;
+**Im Modell:** `past_trend`, `pace`, `pace_support`, `cards`, `card_runs`, `CARDS` und `TREND_YEARS` in `src/ahv_model/web_export.py`;
 gemessene Reihen in `validation/reference/bfs_annahmen_1981_2025.csv`, geschrieben von
 `scripts/reference_bfs_annahmen.py`.
 
 **Regler:** nein; Tempo und Trend folgen aus den Stützpunkten und den Messungen.
 
 **Geprüft:** `tests/test_web_sliders.py` (`test_the_trend_of_the_past_is_a_line_through_every_year`,
-`test_every_card_has_its_past_with_source_and_its_trend`); `uv run ahv check` prüft die Referenzdatei.
+`test_every_card_has_its_past_with_source_and_its_trend`); `tests/test_web_sheet.py`
+(`test_the_pace_a_reader_types_is_the_pace_of_the_line`); `uv run ahv check` prüft die Referenzdatei.
 
 **Festgelegt von:** der KI (Claude).

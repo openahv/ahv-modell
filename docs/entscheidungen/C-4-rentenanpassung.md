@@ -402,15 +402,26 @@ Rentenformel gleich und hebt sich dort auf.
 *Wie gross ist die Wirkung?* Der Rentenindex ist das arithmetische Mittel der Stände von Lohn- und Preisindex
 (Art. 33ter Abs. 2 AHVG). Bei 25 statt 50 Prozent Löhnen wächst er Jahr für Jahr um rund $0{,}25\,(g_L - g_p)$
 langsamer, mit dem Wachstum $g_L$ der Löhne und $g_p$ der Preise; im Basisfall (reales Lohnwachstum 0,6 Prozent) sind das
-rund 0,15 Prozent pro Jahr, und weil der Stand der Löhne den der Preise übersteigt, zählen die Löhne im Mittel etwas
-mehr, als das Gewicht sagt. Das summiert sich: Nach elf Jahren ab 2029 liegt der Rentenindex 2040 um 2,0 Prozent
-tiefer, und die Ausgaben, die der Minimalrente folgen (rund 85 Milliarden Franken), liegen um 1,7 Milliarden Franken
-tiefer (laufende Preise; 1,5 Milliarden zu Preisen von 2025). Die Ersparnis ist 2031 rund 0,3, 2035 rund 0,8, 2040
-rund 1,7, 2050 rund 3,8 und 2070 rund 10,2 Milliarden Franken pro Jahr (zu Preisen von 2025: 0,2, 0,8, 1,5, 3,0 und
-6,6). «Rund eine Milliarde pro Jahr» trifft also die Jahre 2035 bis 2037; später ist es mehr, weil sich die Anpassungen
-aufbauen. Der Bund zahlt 20,2 Prozent der Ausgaben und bekommt darum ein Fünftel der Ersparnis zurück (Einnahmen der AHV
-2040 minus 0,3 Milliarden Franken zu Preisen von 2025): Für den Fonds zählt der Unterschied, 1,2 Milliarden Franken im
-Jahr 2040.
+rund 0,15 Prozent pro Jahr. Weil der Stand der Löhne den der Preise übersteigt, zählen die Löhne im Mittel etwas mehr,
+als das Gewicht sagt («mit leichter Übergewichtung der Lohnentwicklung», so der erläuternde Bericht zur AHV 2030). Das summiert sich: Mit einem
+Start 2029 spart die AHV 2031 rund 0,3, 2035 rund 0,8, 2040 rund 1,5, 2050 rund 3,5 und 2070 rund 10 Milliarden
+Franken pro Jahr (laufende Preise). **Im Mittel der Jahre 2030 bis 2040 sind es 0,8 Milliarden pro Jahr; «rund eine
+Milliarde pro Jahr» stimmt für den Zeitraum der amtlichen Finanzperspektiven also in der Grösse.** Später ist es mehr,
+weil sich die Anpassungen aufbauen. Der Bund zahlt 20,2 Prozent der Ausgaben und bekommt darum ein Fünftel der Ersparnis
+zurück (Einnahmen der AHV 2040 minus 0,3 Milliarden Franken zu Preisen von 2025): Für den Fonds zählt der Unterschied.
+
+*Die Stufen der Rundung.* Die Minimalrente springt in Stufen von 5 Franken
+([Entscheid C-4.5 (Rundung der Minimalrente)](C-4-rentenanpassung.md#c-4-5)); eine Stufe sind 0,2 bis 0,3 Milliarden
+Franken pro Jahr. Ein einzelnes Jahr kann darum um eine Stufe daneben liegen: Der Lauf des Modells zeigt 2040 1,73
+Milliarden, ohne Rundung wären es 1,47, und 2050 3,77 statt 3,51. Wer eine Zahl nennt, soll das Mittel über mehrere Jahre
+nennen. Eine frühere Fassung dieses Entscheids nannte für 2040 «rund 1,7» ohne diesen Hinweis; das war eine Stufe zu viel.
+
+*Gegenrechnung ohne das Modell.* Dieselbe Rechnung nur mit amtlichen Zahlen: die Ausgaben der Finanzperspektiven des BSV
+(2040 85,7 Milliarden Franken), seine Annahmen zu Löhnen und Preisen und Art. 4 der Verordnung 2027. Sie ergibt 0,83
+Milliarden im Jahr 2035, 1,44 im Jahr 2040 und im Mittel 2030 bis 2040 0,82 Milliarden pro Jahr (Modell: 0,82, 1,73 und
+0,81), ohne Rundung 0,85, 1,46 und 0,80. Die Minimalrente dieser Rechnung ist 2040 1’490 Franken, genau die des BSV. Mit
+einem Start 2028 statt 2029 sind es im Mittel 0,9 Milliarden. Das Skript braucht dafür kein Ergebnis des Modells
+([Gegenrechnung](../hebelwirkung.md#gegenrechnung-ohne-das-modell)).
 
 *Der Fonds in Prozent.* Der Fonds sammelt die Ersparnis aller Jahre samt Zins: 2040 liegt er um 6,9 Milliarden Franken
 höher (zu Preisen von 2025), 2070 um 134 Milliarden. In Prozent einer Jahresausgabe sind das 2040 +10,1 Punkte. Davon
@@ -420,6 +431,11 @@ klein, der Ausschlag entsteht, weil ein Bestand mit der Zeit anwächst und mit d
 
 *Vergleich mit amtlichen und wissenschaftlichen Zahlen.*
 
+- Eine amtliche Schätzung für ein anderes Gewicht gibt es nicht, soweit gefunden. Der Bundesrat hat für die Reform AHV
+  2030 geprüft, die Renten nur den Preisen folgen zu lassen oder das Verhältnis der beiden Indizes bei Bedarf zu ändern,
+  und beides verworfen: Der Mischindex habe «sich als zweckmässig und effizient erwiesen». Einen Betrag nennt der Bericht
+  nicht. Zum Vergleich rechnet die Gegenrechnung oben auch diesen Fall: Nur die Preise ab 2029 sparten im Mittel 2030
+  bis 2040 1,6 Milliarden Franken pro Jahr.
 - Die Anpassung auf den 1. Januar 2027 (+1,59 Prozent) kostet die AHV laut Bundesrat 940 Millionen Franken, davon
   190 Millionen der Bund. Ein Prozent höhere Renten kosten also rund 590 Millionen Franken. Das Modell rechnet für
   dieselbe Anpassung 943 Millionen Franken, ein Prozent 594 Millionen: Der Eichwert stimmt auf 0,3 Prozent.
@@ -433,11 +449,12 @@ klein, der Ausschlag entsteht, weil ein Bestand mit der Zeit anwächst und mit d
   «fast 2 Milliarden Franken» tiefer, weil sich die Anpassungen über die Jahre summieren. Derselbe Mechanismus:
   Der Unterschied von 0,4 Prozentpunkten Reallohn wirkt mit dem halben Gewicht (0,2 Prozent pro Jahr) und ergibt über
   elf Jahre 2,2 Prozent von rund 91 Milliarden Franken, also rund 2 Milliarden. Die Wirkung ist von derselben
-  Grössenordnung wie die des Modells (1,7 Milliarden Franken bei 0,15 Prozent pro Jahr).
+  Grössenordnung wie die des Modells (1,5 Milliarden Franken bei 0,15 Prozent pro Jahr).
 
-Das Modell überschätzt die Wirkung des Mischindexes also nicht; es verbindet nur die amtlichen Anpassungen mit den
-Annahmen des Modells zu Löhnen und Preisen. Ob die Löhne langfristig real um 0,6 Prozent wachsen, ist eine Annahme
-([Entscheid B-1.3 (Teuerung und Reallohn nach 2040)](B-1-loehne.md#b-1-3)); die Wirkung ist proportional zu ihr.
+Das Modell überschätzt die Wirkung des Mischindexes also nicht; es verbindet die amtlichen Anpassungen mit den
+Annahmen des BSV zu Löhnen und Preisen. Ob die Löhne langfristig real um 0,6 Prozent wachsen, ist eine Annahme
+([Entscheid B-1.3 (Teuerung und Reallohn nach 2040)](B-1-loehne.md#b-1-3)); die Wirkung ist etwa proportional zu ihr:
+Mit 0,9 Prozent ab 2029 wären es im Mittel 2030 bis 2040 1,2, mit 0,4 Prozent 0,5 Milliarden pro Jahr.
 
 **Quellen:**
 
@@ -445,6 +462,13 @@ Annahmen des Modells zu Löhnen und Preisen. Ob die Löhne langfristig real um 0
   der höheren Renten» (940 Millionen Franken für die AHV, davon 190 Millionen der Bund).
 - `kof_2024_parsimonious_model` (KOF ETH Zürich für das BSV, A Parsimonious Model of AHV Expenditures), Fundstelle:
   Abschnitt 2.2 und S. 30 bis 33, Szenario «Alt. Mixed Index».
+- `bsv_ahv2030_erlaeuternder_bericht_2026` (Erläuternder Bericht zur Vernehmlassung AHV 2030, 20. Mai 2026), Fundstelle:
+  S. 17 («mit leichter Übergewichtung der Lohnentwicklung»), S. 27 und 28, Abschnitt «Anpassung der Renten an die
+  Teuerung» (geprüfte und verworfene Änderungen).
+- `bsv_fp_2026_geltende_ordnung_nominal` und `bsv_fp_2026_exogene_annahmen` (BSV, Finanzperspektiven vom 2. Juli 2026),
+  Fundstelle: Ausgaben zu laufenden Preisen 2028 bis 2040; Lohnindex nominal und Jahresteuerung 2026 bis 2029 und Mittel
+  2030–2039 (Gegenrechnung).
+- `rentenanpassung_2027` (Fedlex, Verordnung über Anpassungen ab 2027), Fundstelle: Art. 4 (Teilstände und Indexstände).
 - `bbl_2024_2747` (Botschaft zur Umsetzung und Finanzierung der 13. AHV-Rente), Fundstelle: Anhang, Tabelle 1, S. 43
   (Lohnindex nominal und real, Jahresteuerung).
 - `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 33ter Abs. 2 (Rentenindex ist das Mittel), Art. 107 Abs. 3 (Richtgrösse
@@ -464,8 +488,8 @@ Annahmen des Modells zu Löhnen und Preisen. Ob die Löhne langfristig real um 0
 
 **Wirkung:** keine auf den Basisfall, er rechnet bitgleich; neu sind die Zerlegung des Wachstums und die Anzeige. Die
 Zahlen der Begründung stammen aus [`docs/hebelwirkung.md`](../hebelwirkung.md) (erzeugt von
-`scripts/hebelwirkung.py`): Gewicht der Löhne 25 statt 50 Prozent ab 2029, sofort, Ausgaben −1,7 Milliarden Franken 2040
-und −10,2 Milliarden 2070 (laufende Preise), Fonds 2040 35,8 statt 45,9 Prozent.
+`scripts/hebelwirkung.py`): Gewicht der Löhne 25 statt 50 Prozent ab 2029, sofort, Ausgaben im Mittel 2030 bis 2040
+−0,8 Milliarden Franken pro Jahr, 2070 −10,2 Milliarden (laufende Preise), Fonds 2040 45,9 statt 35,8 Prozent.
 
 **Im Modell:** Parameter `pension_index_wage_weight` (Regler, Reform mit Startjahr nach
 [Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)); Gleichungen @eq-wachstum-produkt
@@ -475,7 +499,8 @@ und @eq-wachstum-zerlegung im Kapitel «Leistungen», Abschnitt «Woraus das Aus
 
 **Regler:** ja für das Gewicht (`pension_index_wage_weight`); die Zerlegung ist eine Anzeige und hat keinen Regler.
 
-**Geprüft:** `tests/test_hebelwirkung.py`
+**Geprüft:** `tests/test_mischindex_gegenrechnung.py` (die Gegenrechnung aus amtlichen Zahlen trifft die Minimalrenten
+des BSV und das Mittel des Modells); `tests/test_hebelwirkung.py`
 (`test_the_pension_index_follows_the_hand_calculation`, `test_the_rule_of_thumb_of_the_yearly_gap_holds`,
 `test_the_saving_of_the_mixed_index_reproduces_the_hand_calculation`,
 `test_the_mixed_index_saves_about_a_billion_by_the_mid_thirties`,

@@ -152,10 +152,11 @@ und @eq-faktor im Kapitel «Demografie»; Funktionen `shares` in `src/ahv_model/
 **Regler:** ja, `total_fertility_rate` (0,8 bis 2,5 Kinder je Frau), `immigration` (0 bis 300’000 Personen pro
 Jahr), `emigration` (0 bis 250’000 Personen pro Jahr), `life_expectancy_at_birth_men` und
 `life_expectancy_at_birth_women` (je 75 bis 95 Jahre). Auf der Webseite setzen sie Stützpunkte
-([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)) mit engeren Bereichen bei der Wanderung
-und der Lebenserwartung ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)). In
-Szenariodateien bricht der Lauf an zwei Rändern der Wanderung mit einer Meldung ab
-([Entscheid A-1.5 (Wanderung brutto statt netto)](A-1-fortschreibung-der-bevoelkerung.md#a-1-5)). Gilt ab Version
+([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)) mit engeren Bereichen bei den
+Auswanderungen 2055 und der Lebenserwartung
+([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)). Bei extremen Werten der Wanderung greift die
+Obergrenze der Auswanderung
+([Entscheid A-1.9 (Obergrenze der Auswanderung)](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)). Gilt ab Version
 1.1; vorher setzten die Regler der Webseite einen festen Wert ab 2026, mit den ganzen Bereichen.
 
 **Geprüft:** `tests/test_demography_formulas.py`, Tests `test_factor_zero_gives_the_first_table`,

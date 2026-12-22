@@ -74,11 +74,16 @@ export function fanFacts(scenario, own = null) {
   if (!state.on || !entry) return [];
   const years = laeufe.model.years;
   const last = laeufe.model.last_year;
-  const year = (value) => (value === null || value === undefined ? t("faecher.nach", { jahr: last }) : String(value));
   const { percentiles, never } = entry.empty;
+  const known = (percentile) => percentiles[percentile] !== null && percentiles[percentile] !== undefined;
+  // «Fonds leer» in Häufigkeiten: 1 von 10, die Hälfte und 9 von 10 Läufen; fehlt ein Jahr, bleiben mehr Läufe im Plus.
+  const empty = !known("10")
+    ? t("faecher.leer_kaum", { jahr: last })
+    : known("50")
+      ? t("faecher.leer", { median: percentiles["50"], von: percentiles["10"] })
+      : t("faecher.leer_selten", { von: percentiles["10"], jahr: last });
   const lines = [
-    t("faecher.leer", { median: year(percentiles["50"]), von: year(percentiles["10"]), bis: year(percentiles["90"]) }) +
-      (never > 0 ? ` ${t("faecher.nie", { anteil: percent(never), jahr: last })}` : ""),
+    [empty, known("90") ? t("faecher.leer_meist", { bis: percentiles["90"] }) : "", never > 0 ? t("faecher.nie", { anteil: percent(never), jahr: last }) : ""].filter(Boolean).join(" "),
     t("faecher.unter50", { jahr: 2040, prozent: percent(entry.below["50"][years.indexOf(2040)]) }),
     t("faecher.unter0", { jahr: 2050, prozent: percent(entry.below["0"][years.indexOf(2050)]) }),
   ];
@@ -96,7 +101,8 @@ export function fanFacts(scenario, own = null) {
 // Der Hinweis unter der Grafik; leer, wenn der Fächer nicht gezeichnet wird.
 export function fanNote(column) {
   if (!state.on || !hasFan(column)) return "";
-  return t("faecher.hinweis", { laeufe: data().runs });
+  const { year, share } = data().rest;
+  return `${t("faecher.hinweis", { laeufe: data().runs })} ${t("faecher.hinweis_grenzen", { anteil: percent(share), jahr: year })}`;
 }
 
 // Knopf «Fächer für meine Einstellung rechnen» mit Fortschritt und Abbruch. engine(): der Rechenkern,

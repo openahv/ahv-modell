@@ -3,8 +3,8 @@
 Runs the base scenario with the weight of wages in the mixed index set to 25 percent from 2029 (the
 setting a reader asked about), compares it with the reference scenario and with a hand calculation,
 and writes the tables to ``docs/hebelwirkung.md``: the saving per year in billion francs (current
-prices and prices of 2025), the hand calculation of the pension index, the cost of the adjustment of
-2027 against the figure of the Federal Council, the split of the gain of the fund ratio into
+prices and prices of 2025), the hand calculation of the pension index, a second calculation from the
+published figures of the BSV alone, without the model, the cost of the adjustment of 2027 against the figure of the Federal Council, the split of the gain of the fund ratio into
 numerator and denominator, and the growth of the expenditure by cause.
 
 Usage: ``uv run python scripts/hebelwirkung.py``
@@ -15,6 +15,7 @@ Usage: ``uv run python scripts/hebelwirkung.py``
 from __future__ import annotations
 
 import json
+import math
 from functools import cache
 
 import pandas as pd
@@ -31,6 +32,108 @@ GROWTH_YEARS = (2030, 2040, 2050, 2070, 2100)
 FEDERAL_COUNCIL_COST_2027 = 940.0
 """Million francs: the cost of the adjustment on 1 January 2027 for the AHV (+1.59 percent), press
 release of the Federal Council of 2 October 2026 (source ``bundesrat_mm_rentenanpassung_2027``)."""
+
+
+BSV_EXPENDITURE_FILE = paths.REFERENCE_DIR / "bsv_finanzperspektiven_2026.csv"
+BSV_ASSUMPTIONS_FILE = paths.REFERENCE_DIR / "bsv_exogene_annahmen_2026.csv"
+OFFICIAL_LAST_YEAR = 2040
+"""Last year of the financial perspectives of the BSV."""
+ORDINANCE_2027 = {"wages": (261.0, 2620.0), "prices": (204.4, 212.8)}
+"""Ordinance on the adjustment from 2027, Art. 4: component of the pension index in points and
+index level it rests on (nominal wages June 1939 = 100, consumer prices September 1977 = 100)."""
+OBSERVED_2025 = {"wages": 2602.0, "prices": 211.6}
+"""Observed yearly means of 2025 on the same bases (BFS, T 39 and LIK)."""
+
+
+def official_growth(quantity: str) -> dict[int, float]:
+    """Growth per year as a share, from the exogenous assumptions of the BSV (reference scenario).
+
+    The BSV names 2026 to 2029 one by one and the mean of 2030 to 2039, which holds in each of
+    these years.
+    """
+    table = pd.read_csv(BSV_ASSUMPTIONS_FILE)
+    table = table[(table["quantity"] == quantity) & (table["scenario"] == "base")]
+    single = table[table["period"].isna()].set_index("year")["value"]
+    mean = float(table[table["period"] == "2030-2039"]["value"].iloc[0])
+    return {
+        year: float(single.loc[year] if year < 2030 else mean) / 100
+        for year in range(2026, OFFICIAL_LAST_YEAR)
+    }
+
+
+def official_minimum_pension(weight: float, start: int, rounded: bool) -> dict[int, float]:
+    """The minimum pension 2027 to 2040 by the law, from official figures alone.
+
+    Pension index: the mean of the levels of wages and prices of the year before (Art. 33ter para. 2
+    AHVG), with ``weight`` for the wages from ``start`` on, continued from the level of the year
+    before. Adjusted every second year, on a multiple of 5 francs if ``rounded``.
+    """
+    levels = {}
+    for name, quantity in (("wages", "nominal_wage_growth"), ("prices", "inflation")):
+        level = {2025: OBSERVED_2025[name]}
+        for year, growth in official_growth(quantity).items():
+            level[year] = level[year - 1] * (1 + growth)
+        points, reference = ORDINANCE_2027[name]
+        levels[name] = {year: points * value / reference for year, value in level.items()}
+
+    def mean(share: float, year: int) -> float:
+        return share * levels["wages"][year - 1] + (1 - share) * levels["prices"][year - 1]
+
+    index = {2027: (261.0 + 204.4) / 2}
+    pension = {2027: 1280.0}
+    for year in range(2028, OFFICIAL_LAST_YEAR + 1):
+        if year < start:
+            index[year] = mean(0.5, year)
+        else:
+            index[year] = index[year - 1] * mean(weight, year) / mean(weight, year - 1)
+        pension[year] = pension[year - 1]
+        if year % 2 == 1:
+            target = 1280.0 * index[year] / index[2027]
+            pension[year] = math.floor(target / 5 + 0.5) * 5.0 if rounded else target
+    return pension
+
+
+def official_saving(rounded: bool = True, weight: float = 0.25, start: int = 2029) -> pd.Series:
+    """What another weight of the wages saves, from official figures alone, in billion francs.
+
+    The expenditure the BSV publishes (law in force, current prices) times the relative
+    difference of the two minimum pensions. No number of the model is in it.
+    """
+    table = pd.read_csv(BSV_EXPENDITURE_FILE)
+    table = table[
+        (table["quantity"] == "expenditure")
+        & (table["scenario"] == "base")
+        & (table["variant"] == "geltende_ordnung")
+        & (table["price_basis"] == "laufende Preise")
+    ].set_index("year")["value"]
+    law = official_minimum_pension(0.5, start, rounded)
+    reform = official_minimum_pension(weight, start, rounded)
+    years = range(2028, OFFICIAL_LAST_YEAR + 1)
+    return pd.Series(
+        {year: float(table.loc[year]) / 1000 * (1 - reform[year] / law[year]) for year in years}
+    )
+
+
+def official_table(base: pd.DataFrame, mixed: pd.DataFrame) -> list[str]:
+    """Model against the calculation from official figures, and the mean of 2030 to 2040."""
+    model = (base["expenditure"] - mixed["expenditure"]) / 1000
+    columns = {
+        "Modell": model,
+        "BSV-Zahlen, Minimalrente auf 5 Franken gerundet": official_saving(),
+        "BSV-Zahlen, ohne Rundung": official_saving(rounded=False),
+    }
+    years = (2031, 2033, 2035, 2037, 2040)
+    lines = [
+        "| Ersparnis in Mrd. Franken pro Jahr, laufende Preise | "
+        + " | ".join(str(year) for year in years)
+        + " | Mittel 2030–2040 |",
+        "|---|" + "---:|" * (len(years) + 1),
+    ]
+    for label, saving in columns.items():
+        cells = [number(float(saving.loc[year]), 2) for year in years]
+        cells.append(number(float(saving.loc[2030:OFFICIAL_LAST_YEAR].mean()), 2))
+        lines.append(f"| {label} | " + " | ".join(cells) + " |")
+    return lines
 
 
 @cache
@@ -190,6 +293,16 @@ def document() -> str:
         "0,2 %).",
         "",
         *hand_table(base, mixed),
+        "",
+        "## Gegenrechnung ohne das Modell",
+        "",
+        "Nur amtliche Zahlen: die Ausgaben der Finanzperspektiven des BSV vom 2. Juli 2026 (geltende Ordnung, laufende "
+        "Preise), seine Annahmen zu Löhnen und Preisen und die Teilstände und Indexstände der Verordnung 2027 (Art. 4). "
+        "Die Ersparnis ist der Unterschied der beiden Minimalrenten mal die Ausgaben. Ohne Rundung wächst sie "
+        "gleichmässig; mit der Rundung der Minimalrente auf 5 Franken springt sie in Stufen von 0,2 bis 0,3 Milliarden. "
+        "Darum liegen Modell und Gegenrechnung in einzelnen Jahren eine Stufe auseinander, im Mittel aber gleich.",
+        "",
+        *official_table(base, mixed),
         "",
         "## Eichwert des Bundesrates",
         "",

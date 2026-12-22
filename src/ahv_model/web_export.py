@@ -165,6 +165,9 @@ CARDS = (
 """The developments the website shows with support points, past and pace: each the official
 parameter, the column of the yearly table and the quantity of the past of the same name."""
 
+FLOW_CARDS = ("immigration", "emigration")
+"""The cards that count persons per year: the yearly table has no value in the base year."""
+
 PACE_DISPLAY: dict[str, dict[str, Any]] = {
     "life_expectancy_at_birth_men": {"factor": 52, "decimals": 1, "unit": "weeks_per_year"},
     "life_expectancy_at_birth_women": {"factor": 52, "decimals": 1, "unit": "weeks_per_year"},
@@ -778,6 +781,19 @@ def card_runs(yearly: pd.DataFrame) -> dict[str, Any]:
         }
         for card, years in points.items()
     }
+
+
+def emigration_limited_from(parameters: ResolvedParameters, yearly: pd.DataFrame) -> int | None:
+    """First year with fewer emigrations than the setting asks for, or ``None``.
+
+    When a setting shrinks the population, the limit of the emigration rates holds the total below
+    the one of the setting (Entscheid A-1.9 (Obergrenze der Auswanderung)). The website then says
+    so on the cards of the migration instead of hiding it.
+    """
+    asked = parameters["emigration"][1:]
+    computed = yearly["emigration"].to_numpy(dtype=float)[1:]
+    limited = asked - computed > 0.5  # half a person: rounding is no limit
+    return int(parameters.years[1:][np.argmax(limited)]) if limited.any() else None
 
 
 def cards() -> dict[str, Any]:
@@ -1838,8 +1854,8 @@ def calculate(
     -------
     dict[str, Any]
         ``based_on``, ``values``, ``yearly`` (:func:`series`), ``growth`` (:func:`growth`),
-        ``landmarks``, ``periods``, ``cards`` (:func:`card_runs`) and ``financing_need``
-        (:func:`financing_need`).
+        ``landmarks``, ``periods``, ``cards`` (:func:`card_runs`), ``emigration_limited_from``
+        (:func:`emigration_limited_from`) and ``financing_need`` (:func:`financing_need`).
 
     Raises
     ------
@@ -1863,6 +1879,7 @@ def calculate(
         "landmarks": landmarks(yearly),
         "periods": periods(yearly),
         "cards": card_runs(yearly),
+        "emigration_limited_from": emigration_limited_from(resolved, yearly),
         "financing_need": financing_need(based_on, values, yearly, **dict(need or {})),
     }
 
@@ -1924,22 +1941,29 @@ def _same_numbers(parameter: Parameter, value: float, unchanged: dict[str, Any])
         return False  # the model stops: the value has an effect
 
 
-def pace_support(based_on: str, card: str, per_year: float) -> float:
+def pace_support(
+    based_on: str, card: str, per_year: float, setting: Mapping[str, Any] | None = None
+) -> float:
     """The support point at the horizon that gives a pace from the base year on.
 
-    The inverse of :func:`pace` for the first segment: the value of the base year plus the
-    pace times the years to the horizon (Entscheid Q-2.14 (Tempo und Trend der Entwicklungen)).
-    The website lets a reader type the pace; the model, not the page, turns it into the support
-    point (Entscheid G-4.6).
+    The inverse of :func:`pace` for the first segment (Entscheid Q-2.14 (Tempo und Trend der
+    Entwicklungen)). The own path starts at the last measured value unless the switch of the card
+    is off, and may pass through a near point (Entscheid Q-2.12, points 6 and 7), so the
+    pace is that of the path with this form. The path is linear in its support point: two paths,
+    with the support point at each end of its range, give the one with the wanted pace. The
+    website lets a reader type the pace; the model, not the page, turns it into the support point
+    (Entscheid G-4.6).
 
     Parameters
     ----------
     based_on : str
-        ``"base"``, ``"low"`` or ``"high"``; the value of the base year is the same in all.
+        ``"base"``, ``"low"`` or ``"high"``.
     card : str
         One of :data:`CARDS`.
     per_year : float
         The pace, in the unit of the series per year.
+    setting : Mapping[str, Any] | None
+        The setting of the card now; its ``near`` and ``from_measured`` stay.
 
     Returns
     -------
@@ -1953,19 +1977,38 @@ def pace_support(based_on: str, card: str, per_year: float) -> float:
     """
     if card not in CARDS or based_on not in OFFICIAL:
         raise SliderError([{"code": "bad_request"}])
-    parameter_set = inputs().parameter_set
-    yearly = run(resolve(parameter_set, based_on, inputs().tables)).yearly[card]
-    horizon = card_points(parameter_set)[card][1]
-    begin = pace(yearly, card_points(parameter_set)[card])[0]["from"]
-    return float(yearly[begin]) + per_year * (horizon - begin)
+    data = inputs()
+    parameter_set = data.parameter_set
+    points = card_points(parameter_set)[card]
+    slider = parameter_set[card].slider
+    assert slider is not None  # every card has one
+    form = {key: value for key, value in (setting or {}).items() if key != "support"}
+
+    def pace_with(support: float) -> float:
+        scenario = slider_scenario(parameter_set, based_on, {card: {**form, "support": support}})
+        resolved = resolve(parameter_set, scenario or based_on, data.tables)
+        path = pd.Series(resolved[card], index=resolved.years)
+        if card in FLOW_CARDS:
+            path.iloc[0] = np.nan  # as in the yearly table: a flow starts after the base year
+        return float(pace(path, points)[0]["per_year"])
+
+    low, high = slider.site_range
+    at_low, at_high = pace_with(low), pace_with(high)
+    return low + (per_year - at_low) / (at_high - at_low) * (high - low)
 
 
 def pace_support_json(request: str) -> str:
-    """:func:`pace_support` for the browser: ``{"based_on", "card", "per_year"}`` in, JSON out."""
+    """:func:`pace_support` for the browser, JSON in and out.
+
+    In: ``{"based_on", "card", "per_year"}`` and optionally ``"setting"``.
+    """
     try:
         content = json.loads(request)
         support = pace_support(
-            str(content["based_on"]), str(content["card"]), float(content["per_year"])
+            str(content["based_on"]),
+            str(content["card"]),
+            float(content["per_year"]),
+            content.get("setting"),
         )
     except (json.JSONDecodeError, KeyError, TypeError, ValueError, SliderError):
         return to_json({"ok": False, "problems": [{"code": "bad_request"}]})

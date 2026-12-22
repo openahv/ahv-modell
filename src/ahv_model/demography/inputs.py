@@ -355,6 +355,7 @@ def demography_inputs(
         immigration_profile=shares(immigration).in_years(years),
         emigration=parameters["emigration"],
         emigration_rate=tables["emigration_rates"].in_years(years),
+        emigration_limit=parameters.at_start("emigration_rate_limit"),
     )
 
 

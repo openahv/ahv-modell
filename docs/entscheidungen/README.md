@@ -218,6 +218,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [A-1.6](A-1-fortschreibung-der-bevoelkerung.md#a-1-6) | Wanderung und Geburten im Lauf des Jahres | Wie lange zählen Zu- und Wegziehende und Neugeborene im Jahr ihres Ereignisses? | KI (Claude) |
 | [A-1.7](A-1-fortschreibung-der-bevoelkerung.md#a-1-7) | Geschlechterverhältnis bei Geburt | Wie teilt das Modell die Geburten auf Knaben und Mädchen auf? | KI (Claude) |
 | [A-1.8](A-1-fortschreibung-der-bevoelkerung.md#a-1-8) | Restlebenserwartung als Periodenwert | Welche Lebenserwartung weist das Modell aus, und wie rechnet es sie? | KI (Claude) |
+| [A-1.9](A-1-fortschreibung-der-bevoelkerung.md#a-1-9) | Obergrenze der Auswanderung | Was rechnet das Modell, wenn eine eigene Einstellung die Bevölkerung so stark schrumpfen lässt, dass die feste Zahl der Auswanderungen nicht mehr zu ihr passt? | KI (Claude) |
 
 ### A-2 [Altersprofile und Steuerung](A-2-altersprofile-und-steuerung.md)
 
@@ -470,7 +471,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [L-4.2](L-4-stochastische-projektion.md#l-4-2) | Zufallsgrössen und Prozesse | Welche Annahmen schwanken in der Simulation, und nach welchem Gesetz? | KI (Claude) |
 | [L-4.3](L-4-stochastische-projektion.md#l-4-3) | Schätzung aus den Messreihen | Wie gross, wie beharrlich und wie verbunden sind die Schwankungen, und aus welchen Jahren wird das geschätzt? | KI (Claude) |
 | [L-4.4](L-4-stochastische-projektion.md#l-4-4) | Zahl der Läufe, Startwert und gespeichertes Ergebnis | Wie viele Läufe rechnet die Simulation, wie bleibt sie nachrechenbar, und was wird gespeichert? | KI (Claude) |
-| [L-4.5](L-4-stochastische-projektion.md#l-4-5) | Prüfung des Fächers | Woran wird geprüft, ob der Fächer zu eng oder zu weit ist? | KI (Claude) |
+| [L-4.5](L-4-stochastische-projektion.md#l-4-5) | Prüfung des Fächers | Woran wird geprüft, ob der Fächer zu eng oder zu weit ist, und wie stark hängt er an der Methode? | KI (Claude) |
 | [L-4.6](L-4-stochastische-projektion.md#l-4-6) | Darstellung auf der Webseite | Wie zeigt die Webseite den Fächer und die Wahrscheinlichkeiten? | KI (Claude) |
 
 <a id="v-pruefung-an-der-vergangenheit"></a>

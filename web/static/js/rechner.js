@@ -728,8 +728,8 @@ async function build() {
     effects: () => state.effects,
     effectsPending: () => !state.effects && !state.effectsFailed,
     effectReal: () => state.effectReal,
-    paceSupport: async (card, perYear) => {
-      const answer = await kern.tempo(state.scenario, card, perYear);
+    paceSupport: async (card, perYear, setting) => {
+      const answer = await kern.tempo(state.scenario, card, perYear, setting);
       return answer.ok ? answer.support : null;
     },
   });
