@@ -19,7 +19,7 @@ from urllib.parse import parse_qsl
 
 import pytest
 
-from ahv_model import paths, web_export
+from ahv_model import paths, reference_age_effect, web_export
 from ahv_model.decisions import PAGE_NAME, PARTS, Decision
 from ahv_model.decisions import anchor as fixed_anchor
 from ahv_model.yaml_io import read_yaml
@@ -693,6 +693,15 @@ def test_the_card_of_the_reference_age_shows_the_upper_limit_and_what_the_saving
         assert "gegen ein Defizit des Basisfalls von" in text, text
         assert "Der Bundesbeitrag sinkt um" in text, text
         assert ".." not in text, text  # no unit ends a sentence twice («Fr..»)
+        assert "Reicht das?" in text and "Art. 107 Abs. 3 AHVG" in text, text
+        for rate in (None, float(example["enough"]["neutral_rate"]), 0.0):
+            run = reference_age_effect.run_settings(settings, example["based_on"], rate)
+            value = build.format_quantity(
+                float(run.yearly["fund_ratio"][example["enough"]["year"]]),
+                "percent_of_expenditure",
+                texts,
+            )
+            assert value.replace(" ", build.NARROW_SPACE) in text, (name, rate, value)
     assert settings["reference_age_men"] == example["values"]["reference_age_men"]
 
 

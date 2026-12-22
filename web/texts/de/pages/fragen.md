@@ -22,11 +22,13 @@ Das Modell rechnet jedes Szenario 1000-mal. Jedes Mal schwanken Geburten, Lebens
 
 Diese Wahrscheinlichkeiten gelten nur unter den Annahmen des Modells. Reformen, Gesetzesänderungen und Krisen, die grösser sind als alles Gemessene, sind nicht darin, und für Reformen gibt es keine Wahrscheinlichkeit. Den Fächer zeigt der [Rechner](rechner.html) mit dem Kästchen «Unsicherheit (Monte-Carlo)». [[d L-4.1]]
 
-## Was passiert, wenn das Rentenalter steigt?
+## Nur Rentenalter 66, und die ganze Kurve steigt? Reicht das?
 
-Das Modell rechnet es durch. Ein Jahr mehr bis zur Rente heisst: Im Rentenbestand fehlt jedes Jahr der jüngste Jahrgang, und dieser Jahrgang arbeitet ein Jahr länger und zahlt ein Jahr länger Beiträge. Der Jahrgang wächst mit den Ausgaben, darum bleibt die Ersparnis über die Jahre ein ähnlich grosser Anteil der Ausgaben, auch wenn die Bevölkerung altert. Das Defizit des Basisfalls ist ein ähnlich kleiner Anteil, denn die Alterung steckt schon darin. Darum kann ein einziges Jahr den Fonds vom Absturz in einen stabilen oder steigenden Verlauf drehen, je nachdem, wie viele später gehen.
+Die Kurve steigt, weil in jedem Jahr ein Jahrgang weniger eine Rente bezieht und viele länger Beiträge zahlen: Das bringt jedes Jahr rund [[b gewinn_von]] bis [[b gewinn_bis]] Prozent der Ausgaben, etwa so viel, wie ohne Reform fehlt ([[b luecke_von]] bis [[b luecke_bis]] Prozent). Ganz reicht es nicht: Der Fonds bleibt zwar über null, liegt aber bis [[b bis]] unter einer Jahresausgabe, dem Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Zudem zahlen andere Kassen mehr, vor allem die Invalidenversicherung (der Bundesrat nannte bei der Renteninitiative rund 250 Mio. Franken für 2032); das rechnet dieses Modell nicht.
 
-Wie viele wirklich später gehen, ist eine Annahme. Der Bundesrat rechnete bei der Renteninitiative mit weniger als einem vollen Jahr. Das Beispiel auf der [Startseite unter «Was wäre, wenn …?»](index.html#was-wäre-wenn-) rechnet Referenzalter 66 stufenweise ab 2030 mit dieser Annahme, zeigt daneben die obere Grenze (alle gehen später) und sagt in Milliarden Franken, woraus die Ersparnis besteht. Wer vor dem neuen Referenzalter bezieht, bekommt die Rente ein Leben lang gekürzt (6,8 Prozent je Jahr), und das Mindestalter für den Vorbezug steht als Zahl im Gesetz (63 Jahre): Es bleibt, das Fenster des Vorbezugs wird länger. Im [Rechner](rechner.html) stellen Sie das Alter, den Anteil, der im Verhalten ankommt («Weitergabe»), und das Mindestalter des Vorbezugs selbst ein. [[d C-1.4]]
+**Was unsicher ist:** Wie viele wirklich später gehen, und wie stark die Rente gekürzt wird, wenn jemand früher geht. Mit dem Satz von heute ([[b satz]] pro Jahr, ein Leben lang) steht der Fonds [[b jahr]] bei [[b gesetz]]. Mit einem Satz, bei dem die AHV weder gewinnt noch verliert ([[b satz_neutral]]), sind es [[b neutral]], ohne Kürzung [[b ohne]]. Der Satz von heute rechnet auf lange Sicht eher zu günstig: Er stammt von 1997, und seither leben die Menschen länger.
+
+Das Beispiel steht auf der [Startseite unter «Was wäre, wenn …?»](index.html#was-wäre-wenn-). Im [Rechner](rechner.html) stellen Sie das Alter, den Anteil, der im Verhalten ankommt («Weitergabe»), und das Mindestalter des Vorbezugs selbst ein. [[d C-1.4]]
 
 ## Was steckt in den 100 % beim Fonds?
 

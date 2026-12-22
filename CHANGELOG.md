@@ -46,6 +46,11 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   aus dem Erwerb; dass der Bezug der Rente im selben Mass folgt, ist eine Annahme des Modells (Auftrag 114). Neu `run_paths(..., first_shifting_age=...)`. **Alle Läufe ohne höheres Referenzalter und alle Zahlen der
   Voreinstellung bleiben gleich.**
 
+- **«Nur Rentenalter 66, und die ganze Kurve steigt? Reicht das?» (Auftrag 114, Entscheid C-1.4).** Die Karte «Referenzalter 66» und die Seite
+  «Fragen» beantworten es: Der Gewinn pro Jahr (3 bis 5 % der Ausgaben) ist etwa so gross wie die Lücke ohne Reform (2 bis 6 %), der Fonds bleibt
+  über null, liegt aber bis 2063 unter einer Jahresausgabe (Art. 107 Abs. 3 AHVG), und Mehrkosten in anderen Kassen fehlen. Die Karte zeigt neu die Spanne der
+  Kürzung beim Vorbezug (Fonds 2070: 117, 92 und 57 %).
+
 - **Knopf «Rentenalter 66» stufenweise (Auftrag 111).** Der Knopf wirkte sofort ab 2026 für alle (2026 fiel der ganze
   Männerjahrgang 1961 aus). Er erhöht das Referenzalter jetzt ab 2030 um 3 Monate pro Jahr (66 ab 2033, wie die
   Renteninitiative und im Schritt von AHV 21) und rechnet mit den Voreinstellungen des Modells; die Karte zeigt die obere

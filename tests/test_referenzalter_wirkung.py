@@ -32,6 +32,7 @@ from ahv_model.reference_age_effect import (
     LOW_INCOME_REDUCTION_RATE,
     NEUTRAL_REDUCTION_RATE,
     PARTS,
+    STAGED_FULL,
     check_parts,
     cohort_saving,
     compare_with_federal_council,
@@ -40,6 +41,7 @@ from ahv_model.reference_age_effect import (
     effect_without_thirteenth_pension,
     expenditure_parts,
     extra_contributions,
+    fund_floor,
     fund_parts,
     initiative_path,
     price_ratio_2025_over_2022,
@@ -725,6 +727,40 @@ def test_no_first_age_of_the_shift_meets_both_figures_of_the_federal_council_for
         assert rows[later][2] < rows[earlier][2]
     for initiative_2030, _, women_2030 in rows.values():
         assert abs(initiative_2030 - 1) > 0.1 or abs(women_2030 - 1) > 0.1
+
+
+def test_is_it_enough_the_fund_stays_above_zero_but_long_below_one_yearly_expenditure() -> None:
+    """«Reicht das?» (Karte und Fragen-Seite): über null in jedem Jahr, aber bis 2063 unter dem Richtwert von Art. 107 Abs. 3
+    AHVG. Mit dem neutralen Satz und ohne Kürzung dauert es länger; der Basisfall fällt unter null."""
+    settings = button_settings()
+    floors = {
+        rate: fund_floor(run_settings(settings, reduction_rate=rate))
+        for rate in (None, NEUTRAL_REDUCTION_RATE, 0.0)
+    }
+    assert all(floor.lowest > 0 for floor in floors.values())
+    assert [floor.last_year_below for floor in floors.values()] == [2063, 2073, 2090]
+    law = floors[None]
+    assert (law.lowest_year, law.lowest) == (2041, pytest.approx(70.2, abs=0.1))
+    assert fund_floor(base()).lowest < 0
+
+
+def test_another_rate_of_the_cut_gives_the_same_run_from_the_settings_and_from_the_path() -> None:
+    pd.testing.assert_frame_equal(
+        run_settings(button_settings(), reduction_rate=NEUTRAL_REDUCTION_RATE).yearly,
+        knob(reduction_rate=NEUTRAL_REDUCTION_RATE),
+        rtol=1e-12,
+        atol=0,
+    )
+    assert run_settings({}, reduction_rate=0.0).yearly.equals(base().yearly)
+
+
+def test_the_yearly_gain_of_the_button_is_about_as_large_as_the_gap_of_the_base_case() -> None:
+    """Warum die Kurve steigt: Gewinn 3 bis 5 Prozent der Ausgaben, Lücke ohne Reform 2 bis 6 Prozent (2033 bis 2070)."""
+    share = base().yearly["pay_as_you_go_share"].loc[STAGED_FULL:2070]
+    gain = run_settings(button_settings()).yearly["pay_as_you_go_share"].loc[STAGED_FULL:2070]
+    gain = gain - share
+    assert 2.5 < gain.min() < gain.max() < 5.5
+    assert 1.5 < (-share).min() < (-share).max() < 6.5
 
 
 # ---- 9. das Dokument ----------------------------------------------------------------------------

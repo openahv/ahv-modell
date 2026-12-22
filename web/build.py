@@ -194,6 +194,10 @@ class Site:
             value = values[self.year_index(year)] if isinstance(values, list) else values
             decimals = int(parts[3]) if len(parts) > 3 else 2
             return self.number_button(format_number(value, decimals), f"p|{parameter_id}")
+        if (
+            kind == "b"
+        ):  # a number of the example «Referenzalter 66» («Reicht das?», decision C-1.4)
+            return html.escape(example_numbers(self)[parts[0]]).replace(" ", NARROW_SPACE)
         if kind == "h":  # the official horizon of a parameter, optionally plus some years
             horizon = self.data["parameters"][parts[0]]["horizon"]
             return str(horizon + (int(parts[1]) if len(parts) > 1 else 0))
@@ -507,12 +511,71 @@ def example_effect(
     }
 
 
+def example_enough(
+    site: Site, based_on: str, settings: dict[str, Any], enough: dict[str, Any]
+) -> dict[str, str]:
+    """«Is it enough?» for an example with a higher reference age, as texts (decision C-1.4).
+
+    The lowest value of the fund and the last year in which it lies below one yearly expenditure
+    (Art. 107 para. 3 AHVG), and the fund in a year with three rates of the cut for early drawing:
+    the law, the actuarially neutral rate and no cut.
+
+    Raises
+    ------
+    BuildError
+        If the sentence of the card would be wrong: the fund falls below zero with one of the three
+        rates, or never lies below one yearly expenditure.
+    """
+    year, neutral = int(enough["year"]), float(enough["neutral_rate"])
+    law = site.data["parameters"]["early_withdrawal_reduction_rate"]["values"]["base"]
+    runs = {
+        name: reference_age_effect.run_settings(settings, based_on, rate)
+        for name, rate in (("gesetz", None), ("neutral", neutral), ("ohne", 0.0))
+    }
+    floors = {name: reference_age_effect.fund_floor(run) for name, run in runs.items()}
+    floor = floors["gesetz"]
+    if min(f.lowest for f in floors.values()) < 0 or floor.last_year_below is None:
+        raise BuildError("Karte «Referenzalter»: Der Satz «Reicht das?» stimmt nicht mehr")
+
+    def ratio(value: float) -> str:
+        return format_quantity(value, "percent_of_expenditure", site.texts)
+
+    # The yearly gain against the yearly gap of the base case, from the first full year to `year`.
+    base = reference_age_effect.run_settings({}, based_on).yearly["pay_as_you_go_share"]
+    share = runs["gesetz"].yearly["pay_as_you_go_share"]
+    span = slice(reference_age_effect.STAGED_FULL, year)
+    gain, gap = (share - base).loc[span], -base.loc[span]
+    if min(gain.min(), gap.min()) <= 0:
+        raise BuildError("Karte «Referenzalter»: Gewinn oder Lücke ist nicht in jedem Jahr positiv")
+    return {
+        "gewinn_von": format_number(float(gain.min()), 0),
+        "gewinn_bis": format_number(float(gain.max()), 0),
+        "luecke_von": format_number(float(gap.min()), 0),
+        "luecke_bis": format_number(float(gap.max()), 0),
+        "jahr": str(year),
+        "bis": str(floor.last_year_below),
+        "tief": ratio(floor.lowest),
+        "tief_jahr": str(floor.lowest_year),
+        "satz": f"{format_number(100 * law, 1)} %",
+        "satz_neutral": f"{format_number(100 * neutral, 1)} %",
+        **{name: ratio(float(run.yearly["fund_ratio"][year])) for name, run in runs.items()},
+    }
+
+
+def example_numbers(site: Site) -> dict[str, str]:
+    """The numbers of «Is it enough?» of the example with a higher reference age, for a page."""
+    example = next(entry for entry in read_yaml(EXAMPLES_FILE)["examples"] if "enough" in entry)
+    settings = web_export.site_settings(example["values"])
+    return example_enough(site, example["based_on"], settings, example["enough"])
+
+
 def examples(site: Site) -> list[dict[str, Any]]:
     """The prepared examples: slider values, texts and what the model computes for them.
 
     An example may carry a reform with a start year and a step (``{reform: {value, start,
     per_year}}``), an ``upper`` setting that is run next to it (the upper limit of an assumption)
-    and an ``explain`` year for the sentence that says what the saving is made of.
+    and an ``explain`` year for the sentence that says what the saving is made of; ``enough`` adds
+    the answer to «Is it enough?».
 
     Raises
     ------
@@ -598,6 +661,9 @@ def examples(site: Site) -> list[dict[str, Any]]:
                 "effect": None
                 if not explain
                 else example_effect(site, based_on, settings, int(explain["year"])),
+                "enough": None
+                if "enough" not in example
+                else example_enough(site, based_on, settings, example["enough"]),
             }
         )
     return result
@@ -653,6 +719,13 @@ def examples_html(site: Site) -> str:
             extra.append(
                 f'<p class="beispiel-wirkung beispiel-erklaerung">{html.escape(explanation)}</p>'
             )
+        if example["enough"] is not None:
+            numbers = {
+                key: value.replace(" ", NARROW_SPACE) for key, value in example["enough"].items()
+            }
+            for key in ("beispiel.reicht", "beispiel.kuerzung"):
+                sentence = html.escape(texts[key].format(**numbers))
+                extra.append(f'<p class="beispiel-wirkung">{sentence}</p>')
         cards.append(
             f'<li class="kachel beispiel" id="beispiel-{example["id"]}">'
             f"<h3>{html.escape(example['title'])}</h3>"

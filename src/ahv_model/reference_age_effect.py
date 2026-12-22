@@ -45,7 +45,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from functools import cache
 from typing import Any
 
@@ -98,6 +98,9 @@ STAGED_PER_YEAR = 0.25
 STAGED_VALUE = 66.0
 """The button «Rentenalter 66» of the website: from 2030, 3 months a year, so 66 years from 2033."""
 
+STAGED_FULL = 2033
+"""First year with the full step of the button (66 years for every cohort that turns 65)."""
+
 NEUTRAL_REDUCTION_RATE = 0.040
 """The actuarially neutral cut of an old-age pension for one year of early drawing.
 
@@ -130,13 +133,20 @@ def staged_reform(
 
 
 @cache
-def _run_settings(settings_json: str, based_on: str) -> Results:
+def _run_settings(settings_json: str, based_on: str, reduction_rate: float | None) -> Results:
     data = web_export.inputs()
     scenario = web_export.slider_scenario(data.parameter_set, based_on, json.loads(settings_json))
-    return run(resolve(data.parameter_set, scenario or based_on, data.tables))
+    resolved = resolve(data.parameter_set, scenario or based_on, data.tables)
+    if reduction_rate is None:
+        return run(resolved)
+    rates = np.full_like(resolved.values["early_withdrawal_reduction_rate"], reduction_rate)
+    values = {**resolved.values, "early_withdrawal_reduction_rate": rates}
+    return run(replace(resolved, values=values))
 
 
-def run_settings(settings: Mapping[str, Any], based_on: str = "base") -> Results:
+def run_settings(
+    settings: Mapping[str, Any], based_on: str = "base", reduction_rate: float | None = None
+) -> Results:
     """Run the model for settings of the website (parameter ID to setting), cached.
 
     Parameters
@@ -145,13 +155,36 @@ def run_settings(settings: Mapping[str, Any], based_on: str = "base") -> Results
         The settings, as ``web_export.slider_scenario`` takes them; ``{}`` is the base case.
     based_on : str
         ``"base"``, ``"low"`` or ``"high"``.
+    reduction_rate : float or None
+        Another cut of an old-age pension for each year of early drawing than the law has
+        (parameter ``early_withdrawal_reduction_rate``, no slider); 0 switches the cut off.
 
     Returns
     -------
     Results
         The full results of the run.
     """
-    return _run_settings(json.dumps(settings, sort_keys=True), based_on)
+    return _run_settings(json.dumps(settings, sort_keys=True), based_on, reduction_rate)
+
+
+@dataclass(frozen=True)
+class FundFloor:
+    """Is it enough? The fund of a run against zero and against one yearly expenditure."""
+
+    lowest: float
+    """Lowest value of the fund in percent of a yearly expenditure."""
+    lowest_year: int
+    last_year_below: int | None
+    """Last year with a fund below one yearly expenditure (Art. 107 para. 3 AHVG), if any."""
+
+
+def fund_floor(results: Results) -> FundFloor:
+    """The lowest fund of a run and the last year in which it lies below one yearly expenditure."""
+    ratio = results.yearly["fund_ratio"]
+    years = [int(year) for year in ratio.index]
+    below = [year for year in years if ratio[year] < 100]
+    lowest_year = min(years, key=lambda year: float(ratio[year]))
+    return FundFloor(float(ratio[lowest_year]), lowest_year, below[-1] if below else None)
 
 
 def run_paths(

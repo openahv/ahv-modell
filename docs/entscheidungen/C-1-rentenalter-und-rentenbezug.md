@@ -279,7 +279,8 @@ kommen zwei Drittel im Verhalten an (Ecoplan); der Vorbezug bleibt ab 63 Jahren 
    Gesetzes bei 117 %, mit dem versicherungstechnisch neutralen Satz von 4,0 % bei 92 %, ohne Kürzung bei 57 % (Tabelle unter «Begründung»).
 6. **Knopf.** Das Beispiel «Rentenalter 66» der Webseite erhöht das Referenzalter von Männern und Frauen ab 2030 um je
    3 Monate pro Jahr (wie bei AHV 21), also auf 66 Jahre ab 2033 (wie bei der Renteninitiative), und rechnet mit diesen
-   Voreinstellungen. Die obere Grenze (alle gehen ein Jahr später, das Mindestalter steigt mit) steht auf derselben Karte.
+   Voreinstellungen. Die obere Grenze (alle gehen ein Jahr später, das Mindestalter steigt mit) steht auf derselben Karte, ebenso die Antwort
+   auf «Reicht das?» und die Spanne der Kürzung (Fonds 2070 mit dem Satz des Gesetzes, dem neutralen Satz und ohne Kürzung).
 7. **Mit 45 Beitragsjahren.** Setzt das Referenzalter 66 sofort ein, hat jeder Jahrgang 45 mögliche Beitragsjahre, und die
    Variante «45 Jahre für die volle Rente» ([C-3.9](C-3-hoehe-der-altersrenten.md#c-3-9)) kürzt nichts. Beim stufenweisen Knopf
    haben die Jahrgänge 2030 bis 2032 weniger als 45 mögliche Jahre (44,25 bis 44,75) und bekommen 98,3 bis 99,4 % der
@@ -405,6 +406,11 @@ Botschaft genau eine Jahresrente zurück, und die gesetzlichen 6,8 % sparen das 
 2070 um 6,8 % unter dem Basisfall, wenn alle wie bisher mit 65 gehen und gekürzt sind, und um 4,3 %, wenn alle ein Jahr später und ohne Kürzung
 gehen.
 
+*Reicht das Referenzalter 66?* Der Knopf verbessert das Umlageergebnis von 2033 bis 2070 jedes Jahr um 3 bis 5 % der Ausgaben; ohne Reform fehlen 2 bis 6 %. Der
+Fonds bleibt darum in jedem Jahr über null. Unter einer Jahresausgabe, dem Richtwert von Art. 107 Abs. 3 AHVG, liegt er trotzdem von 2027 bis 2063 (tiefster
+Stand 70 % im Jahr 2041), mit dem neutralen Satz bis 2073 und ohne Kürzung bis 2090. Mehrkosten in anderen Kassen sind nicht eingerechnet (siehe «Verworfene
+Alternativen», Rückwirkung).
+
 *Rechnet die Voreinstellung auf lange Sicht zu günstig?* Eher ja. Das Gesetz verlangt Sätze «nach versicherungsmathematischen Grundsätzen» und eine Prüfung
 mindestens alle zehn Jahre (Art. 40a Abs. 2 AHVG); nach der Botschaft zu AHV 21 wären das 4,0 % und nicht 6,8 %. Auch der Bund nahm in seinen Rechnungen
 tiefere Sätze an (Tabelle 5, Anmerkung 3; Bericht des BSV vom 25. April 2023, Fussnote 2: «Änderungen der Kürzungssätze nach 2027»). Der Vorentwurf AHV 2030 geht
@@ -482,7 +488,7 @@ Referenzalters»). Code: `src/ahv_model/reference_age.py`, Funktionen `behaviour
 `run_labour` und `run_benefits` (Argumente `behaviour_reference_age` und `window_extension`); `src/ahv_model/reference_age_effect.py`
 (Zerlegung, Handrechnungen, Zahlen des Bundes, Sätze der Empfindlichkeit `NEUTRAL_REDUCTION_RATE` und `LOW_INCOME_REDUCTION_RATE`,
 `run_paths` mit den Argumenten `reduction_rate` und `first_shifting_age`); `scripts/rentenalter66.py` (Abschnitte 8 und 9 der Zahlenseite);
-`web/examples.yaml` (Knopf).
+`web/examples.yaml` (Knopf, `enough`); `fund_floor` und `example_enough` in `web/build.py` (Antwort auf «Reicht das?»).
 
 **Regler:** ja, `reference_age_pass_through` und `early_withdrawal_minimum_age_shift` (je 0 bis 1, in Hundertsteln).
 
@@ -497,7 +503,9 @@ Referenzalters»). Code: `src/ahv_model/reference_age.py`, Funktionen `behaviour
 `test_each_lower_rate_of_the_cut_saves_less_and_the_difference_grows_with_the_years`,
 `test_a_lifelong_cut_saves_more_than_one_year_later_in_the_long_run`,
 `test_a_later_first_age_leaves_the_base_case_as_it_is`,
-`test_no_first_age_of_the_shift_meets_both_figures_of_the_federal_council_for_the_contributions`); Webtest
+`test_no_first_age_of_the_shift_meets_both_figures_of_the_federal_council_for_the_contributions`,
+`test_is_it_enough_the_fund_stays_above_zero_but_long_below_one_yearly_expenditure`,
+`test_the_yearly_gain_of_the_button_is_about_as_large_as_the_gap_of_the_base_case`); Webtest
 `tests/test_web_ux.py` (Karte des Beispiels).
 
 **Festgelegt von:** der KI (Claude). Die Zahlen des Bundes stehen in den amtlichen Quellen.
