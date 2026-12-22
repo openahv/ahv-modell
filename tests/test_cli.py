@@ -65,7 +65,7 @@ SOURCE_OF = {
 }
 """A decision that each probed assumption cites in ``parameters/base.yaml``."""
 
-RUN_THAT_STOPS = {"pension_trend_last_year": 2025, "commuter_pension_lag": 40}
+RUN_THAT_STOPS: dict[str, float] = {"pension_trend_last_year": 2025, "commuter_pension_lag": 40}
 """Two values that are valid alone and stop the run together: it would need the cross-border
 commuters of 1985, and the observed series starts in 1991 (Entscheide Q-2.11 and C-6.4)."""
 
