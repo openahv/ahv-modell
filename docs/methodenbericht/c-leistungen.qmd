@@ -970,11 +970,14 @@ Rentenniveau der Neurenten $r^N_s(t)$:
 
 $$
 n_s(t) = a^R_s(t) - 21 + c_s(t), \qquad
-\varphi^{\max}_s(t) = \frac{N_0}{N(t)}\,\frac{\min(n_s(t),\, N(t))}{\min(n_s(t),\, N_0)}, \qquad
+\varphi^{\max}_s(t) = \begin{cases} \min(n_s(t),\, N(t)) / N(t) & N(t) > N_0 \\ 1 & N(t) \le N_0 \end{cases}, \qquad
 \varphi_s(t) = 1 - (1 - v)\,\bigl(1 - \varphi^{\max}_s(t)\bigr)
 $$ {#eq-beitragsjahre}
 
-mit $N_0 = 44$ im geltenden Recht und den Jahren $c_s(t)$, die Variante A früher zählt. Die neue Rente ist
+mit $N_0 = 44$ im geltenden Recht und den Jahren $c_s(t)$, die Variante A früher zählt. Ohne mehr Jahre als heute ist die
+Beitragsdauer eines Jahrgangs vollständig, wenn jemand so viele Jahre hat wie der Jahrgang (Art. 29ter Abs. 1 AHVG), bei einem
+tieferen Referenzalter also weniger als 44. Verlangt eine Reform dann 45 Jahre, fehlt mehr als eines: bei Referenzalter 64 sind es
+zwei, und wer keine Jugendjahre hat, bekommt 43/45. Die neue Rente ist
 $\varphi_s(t)\, r^N_s(t)$; ohne Reform ist $\varphi = 1$ genau. Der Anteil $v = 0{,}53$ (Parameter `youth_years_fill_share`) ist der Anteil der
 Vollrenten (80,6 Prozent in der Schweiz, 4,8 Prozent im Ausland) mal die Erwerbsquote der Schweizerinnen und Schweizer mit 18 bis 20 Jahren (75
 Prozent, höchste der drei Quoten, Mittel 1991 bis 2023), gewichtet mit den Rentensummen. Mit $v = 0$, wenn Jugendjahre nicht mehr zählen, ist die

@@ -54,6 +54,20 @@ def parameter(name: str) -> float:
     return float(web_export.inputs().parameter_set[name].value or 0.0)
 
 
+def test_a_lower_reference_age_with_45_years_leaves_two_years_missing() -> None:
+    """At 64 a cohort can have 43 years, complete without a reform (Art. 29ter para. 1 AHVG).
+
+    With 45 years for a full pension it lacks two, so who has no early years keeps 43/45 (C-3.9).
+    """
+    lower = {"reform": {"value": 64.0, "start": 2030}}
+    age = {"reference_age_men": lower, "reference_age_women": lower}
+    alone = run_settings(age).yearly
+    both = run_settings({**age, **B_2030}).yearly
+    expected = 1 - (1 - parameter("youth_years_fill_share")) * 2 / 45
+    for name in ("new_pension_level_men", "new_pension_level_women"):
+        assert both[name][2070] / alone[name][2070] == pytest.approx(expected, rel=1e-9), name
+
+
 # ---- A: the years count a year earlier ----------------------------------------------------------
 
 

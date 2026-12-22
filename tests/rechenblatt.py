@@ -548,7 +548,7 @@ class Sheet:
         possible = possible + np.array(
             [earlier[t - paid[t]] if t >= paid[t] else 0.0 for t in range(N)]
         )
-        upper = needed[0] / needed * np.minimum(possible, needed) / np.minimum(possible, needed[0])
+        upper = np.where(needed > needed[0], np.minimum(possible, needed) / needed, 1.0)
         filled = self.path("youth_years_fill_share")
         return np.where(upper < 1, 1 - (1 - filled) * (1 - upper), upper)
 

@@ -14,9 +14,12 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 ### Mechanik
 
 - **Zweitprüfung der Änderungen vom Dezember 2026** (Stand 22. Dezember) mit einem anderen KI-Modell (Claude Sonnet
-  5.6) an sieben Schwerpunkten mit eigenen Nachrechnungen: kein Fehler gefunden, der eine Zahl ändert. Nachgeführt sind
-  der Stand der Prüfung, zwei Sätze auf der Seite «Fragen» und eine neue Grenze bei den Ergänzungsleistungen. **Alle Läufe
-  rechnen bitgleich.**
+  5.6): sieben Schwerpunkte und vier Zusatzstellen mit eigenen Nachrechnungen. **Basis, Tief, Hoch und die Beispiele der
+  Seite rechnen wie vorher.** Behoben ist ein Fehler bei zwei Hebeln zusammen: Mit einem Referenzalter unter 65 und mehr
+  als 44 Beitragsjahren für die volle Rente war die Kürzung nur etwa halb so gross wie richtig (Entscheid C-3.9).
+  Referenzalter 64 und 45 Jahre ab 2030: Fonds 2070 −243,4 statt −268,4 %. Beginnen die 45 Jahre vor 2030, trifft es auch
+  die Frauen der Übergangsjahrgänge (Start 2027: Fonds 2070 −56,6 statt −57,0 %). Dazu nachgeführt: der Stand der Prüfung,
+  zwei Sätze auf der Seite «Fragen» und eine neue Grenze bei den Ergänzungsleistungen.
 - **Kontrolle des Rechenkerns (Auftrag 116).** Ein zweites Rechenblatt, nur nach dem Methodenbericht geschrieben (`tests/rechenblatt.py`), trifft das
   Modell in allen drei Szenarien, in jedem Jahr und bei jedem Hebel auf ein Millionstel und läuft jetzt als Test. **Basis, Tief, Hoch und alle
   Szenariodateien rechnen bitgleich.** Behoben sind vier Fehler bei Hebeln: (1) *Mischindex.* Ein neues Gewicht der Löhne ab 2026, 2027 oder 2028

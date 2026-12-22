@@ -625,6 +625,8 @@ fehlende Jahr füllen) und ein früherer Beginn der Zählung (A, bringt nur die 
 _Gilt ab Version 1.1; Auslegung am 22.12.2026 berichtigt._ Bis dahin rechnete A mit Beiträgen der 17-Jährigen und B kürzte alle
 Neurenten um 1/45. Beides passte nicht zum Recht: Erwerbstätige zahlen schon ab 18 (Art. 3 AHVG), und Beitragsjahre vor dem 21. Altersjahr
 füllen fehlende Jahre auf (Art. 52b AHVV).
+Am 23.12.2026 berichtigt: Mit einem Referenzalter unter 65 und mehr als 44 Jahren für die volle Rente rechnete das Modell die Kürzung zu
+klein, weil es den Jahrgang an 44 Jahren mass, die er nicht haben kann.
 
 1. **Heutiges Recht.** Beitragsjahre zählen ab dem 1. Januar nach dem 20. Geburtstag bis zum Referenzalter (Art. 29bis
    Abs. 2 AHVG). Die Beitragsdauer ist vollständig, wenn eine Person so viele Beitragsjahre hat wie ihr Jahrgang
@@ -637,9 +639,11 @@ füllen fehlende Jahre auf (Art. 52b AHVV).
    gearbeitet hat, füllt es mit einem Jugendjahr und behält die volle Rente. Alle anderen bekommen 1/45 weniger: 44/45 statt 1, und mit Lücken
    $n/45$ statt $n/44$. Das Modell rechnet keine Beitragsjahre je Person
    ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)). Es multipliziert die Neurente mit
-   $\varphi = 1 - (1 - v)(1 - \varphi^{\max})$ und $\varphi^{\max} = \frac{N_0}{N}\,\frac{\min(n, N)}{\min(n, N_0)}$, mit der Zahl $N$ der Jahre für die
+   $\varphi = 1 - (1 - v)(1 - \varphi^{\max})$ und $\varphi^{\max} = \min(n, N) / N$, wenn $N > N_0$, sonst 1, mit der Zahl $N$ der Jahre für die
    volle Rente (heute $N_0 = 44$), der Höchstzahl $n$ der Jahre des Jahrgangs und dem Anteil $v$ der Rentensumme, bei dem Jugendjahre das
-   fehlende Jahr füllen (@eq-beitragsjahre im Kapitel «Leistungen»). Die laufenden Renten bleiben.
+   fehlende Jahr füllen (@eq-beitragsjahre im Kapitel «Leistungen»). Die laufenden Renten bleiben. Bei einem tieferen Referenzalter kann
+   ein Jahrgang weniger als 44 Jahre haben: Ohne Reform ist er damit vollständig (Art. 29ter Abs. 1), bei 45 fehlen ihm mehr als eines,
+   bei Referenzalter 64 zwei (43/45).
 3. **Anteil mit Jugendjahren.** Parameter `youth_years_fill_share`, 0,53: Anteil der Vollrenten (80,6 Prozent in der Schweiz, 4,8 Prozent im
    Ausland, Dezember 2022) mal Anteil der Schweizerinnen und Schweizer, die mit 18, 19 oder 20 Jahren erwerbstätig waren (75,2 Prozent), gewichtet mit den
    Rentensummen in der Schweiz (86 Prozent) und im Ausland. Der Regler reicht von 0 (Jugendjahre zählen nicht mehr, obere Grenze der Ersparnis)
@@ -681,7 +685,7 @@ grösser. Bis zum 22.12.2026 stand hier, die Wirkung sei in diesem Fall eher zu 
 Vereinfachungen und offene Punkte:
 
 - **Keine amtliche Schätzung.** Weder die Botschaften noch die Unterlagen zu AHV 2030 nennen einen Betrag für 45 statt 44 Jahre (gesucht am 22.12.2026 im
-  Erläuternden Bericht und auf den Seiten des Bundes). Die Gegenprobe ist darum die Regel selbst: 1/45 weniger für 47 Prozent der neuen Renten sind 1,04
+  Erläuternden Bericht und auf den Seiten des Bundes). Die Gegenprobe ist darum die Regel selbst: 1/45 weniger auf 47 Prozent der Rentensumme sind 1,04
   Prozent tiefere Neurenten, und die Altersrenten in der Schweiz liegen 2070 um 1,04 Prozent tiefer.
 - Der Anteil $v$ gilt im Modell auch für die Renten im Ausland, weil sie jenen in der Schweiz folgen
   ([Entscheid C-6.1](C-6-renten-im-ausland.md#c-6-1)); die Gewichte der Herleitung gleichen das aus.
@@ -732,7 +736,8 @@ Referenzalter 66 ab 2030 sofort gibt mit und ohne B dieselben Zahlen (79,3 und 1
 
 **Geprüft:** `tests/test_contribution_years.py` (unter anderem `test_only_the_non_employed_pay_and_only_the_minimum_contribution`,
 `test_the_share_with_early_years_is_the_one_of_the_script`,
-`test_variant_b_cuts_the_new_pension_by_a_forty_fifth_for_those_without_early_years`).
+`test_variant_b_cuts_the_new_pension_by_a_forty_fifth_for_those_without_early_years`,
+`test_a_lower_reference_age_with_45_years_leaves_two_years_missing`).
 
 **Festgelegt von:** der KI (Claude).
 
