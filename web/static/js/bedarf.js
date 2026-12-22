@@ -66,6 +66,7 @@ export function createNeedBox(onChange) {
     update(need) {
       current = need;
       sentence.replaceChildren(needSentence(need));
+      node.classList.toggle("ohne-luecke", Boolean(need && !need.gap));
       woher.hidden = !need;
     },
   };

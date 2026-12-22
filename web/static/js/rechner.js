@@ -549,9 +549,8 @@ function renderEffects() {
     });
     const several = state.effects.levers.length > 1;
     body.append(
-      el("p", { class: "klein" }, t(stock ? "wirkung.einleitung_stand" : "wirkung.einleitung", { szenario: t(`lauf.${state.scenario}`) })),
       el("div", { class: "wirkung-wahl" }, choice, stock ? null : prices),
-      el("p", { class: "klein" }, describe(state.effects, state.effectChoice, state.effectReal)),
+      el("p", { class: "klein" }, describe(state.effects, state.effectChoice, state.effectReal), " ", t(stock ? "wirkung.einleitung_stand" : "wirkung.einleitung", { szenario: t(`lauf.${state.scenario}`) })),
       el("div", { class: "wirkung-tabellenfeld" }, effectTable(state.effects, state.effectChoice, state.effectReal, effectYears(state.effects.total.since), leverLabel, t(`lauf.${state.scenario}`))),
       several && !stock && !state.effects.together ? el("p", { class: "klein" }, t("wirkung.ohne_einzel")) : "",
       el("p", { class: "klein" }, several && !stock ? `${t("wirkung.zusammenwirken_text")} ` : "", el("a", { href: `${root}methode/f-unsicherheit.html#sec-wirkung-je-einstellung` }, t("wirkung.methode_link"))),
@@ -925,7 +924,7 @@ async function build() {
     nodes.settings,
     nodes.linkNote,
   );
-  const deeper = el("div", { class: "rechner-genauer" }, nodes.effects, nodes.pots.node, nodes.need.node, nodes.gap);
+  const deeper = el("div", { class: "rechner-genauer" }, nodes.effects, nodes.need.node, nodes.gap, nodes.pots.node);
   const sliders = el(
     "details",
     { class: "regler-spalte alle-annahmen", open: true },
