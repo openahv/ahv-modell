@@ -483,7 +483,7 @@ karte.heisst.couple_pension_cap_factor: "Heute bekommt ein Ehepaar zusammen höc
 karte.einstellungen: "Einstellungen"
 karte.hebel_aus: "Aus"
 karte.hebel_vorschlag: "Vorschlag {wert}"
-rechner.gruppe.gesetz.text: "Was das Gesetz festlegt. Ein anderer Wert ist eine Reform: Sie gilt ab dem Startjahr, sofort oder mit Übergang. Vorgeschlagen ist {jahr}, weil eine Reform Zeit für Parlament und Abstimmung braucht. Sie können das Jahr ändern."
+rechner.gruppe.gesetz.text: "Was das Gesetz festlegt. Ein anderer Wert ist eine Reform: Sie gilt ab dem Startjahr, sofort oder mit Übergang. Ohne andere Angabe gilt sie sofort ab {jahr}, weil eine Reform Zeit für Parlament und Abstimmung braucht. Sie können das Jahr ändern."
 rechner.gruppe.alle: "Mehr Regler: alle übrigen"
 rechner.regler_ohne_wirkung: "Allein verstellt ändert dieser Regler im Szenario «{szenario}» keine Zahl dieser Seite. Er wirkt nur zusammen mit einem anderen Wert oder auf eine Zwischengrösse, die die Seite nicht zeigt."
 rechner.gruppe.alle.text: "Jeder weitere Parameter mit Reglerbereich. Startwerte und Kalibrierungsfaktoren sind gemessen; wer sie ändert, verlässt die Statistik des Basisjahres."
