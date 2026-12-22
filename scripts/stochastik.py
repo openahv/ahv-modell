@@ -8,7 +8,7 @@ writes ``validation/prognosen/stochastik.json`` with its checksum
 ``validation/prognosen/stochastik.json.sha256``. Before, it writes the model's past errors of the
 expenditure under today's law (``stochastik_fehler.csv``) and the part of their spread that wages,
 prices and the return explain (``stochastik_wirtschaft.csv``), from which the rest is estimated.
-The parts run in four processes; together about four minutes.
+The parts run in two processes, so that a laptop does not overheat; together about ten minutes.
 
 Usage::
 
@@ -34,7 +34,7 @@ from ahv_model import stochastic
 from ahv_model.model import load_inputs, run
 
 SCENARIOS = ("base", "low", "high")
-WORKERS = 4
+WORKERS = 2
 """Processes at the same time; the numbers do not depend on it."""
 HINDCAST_RUNS = 200
 """Runs per start year of the test against the past: 5 start years, enough to place the actual
