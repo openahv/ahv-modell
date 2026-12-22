@@ -74,6 +74,14 @@ const zonesOf = (horizon, from, to) => [
 // Ein kurzer Hinweis auf der Karte (Schlüssel im Textkatalog), wo eine Zahl ohne ihn schwer zu lesen ist.
 const CARD_NOTES = { pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight" };
 
+// Was der Regler bedeutet, in zwei, drei Sätzen zuoberst auf der Karte, wo der Name allein nicht reicht.
+const CARD_MEANINGS = {
+  full_pension_contribution_years: "karte.heisst.full_pension_contribution_years",
+  contribution_years_earlier: "karte.heisst.contribution_years_earlier",
+  credit_effect_factor: "karte.heisst.credit_effect_factor",
+  couple_pension_cap_factor: "karte.heisst.couple_pension_cap_factor",
+};
+
 // Rendite und Schuldzins (Entscheide D-2.4 und D-2.5): Der Hinweis nennt das Jahr, ab dem der Fonds im Lauf leer ist, also ab
 // wann die eine Annahme aufhört und die andere beginnt; der zweite Schlüssel gilt, wenn er nie leer ist.
 const FUND_NOTES = {
@@ -366,17 +374,22 @@ export function createCards(ctx) {
     const win = windowFor(id, full);
     const value = (year) => scenarioAt(horizon && year > horizon && entry.continued_by ? entry.continued_by : id, state.scenario, year);
     const values = years.map(value);
-    const every = [...values.filter((_, i) => years[i] >= win.from && years[i] <= win.to), 0, ...[id, entry.continued_by].filter(Boolean).filter((k) => own(k) !== undefined).map((k) => settingNumber(own(k)))];
+    // Der eigene Verlauf: Das Modell gibt je Jahr zurück, womit es gerechnet hat, auch nach dem amtlichen Horizont.
+    const changedHere = [id, entry.continued_by].some((key) => key && own(key) !== undefined);
+    const mine = changedHere ? (state.result?.rates?.[id] ?? null) : null;
+    const every = [...(mine ?? []).slice(win.from - baseYear(), win.to - baseYear() + 1), ...values.filter((_, i) => years[i] >= win.from && years[i] <= win.to), 0, ...[id, entry.continued_by].filter(Boolean).filter((k) => own(k) !== undefined).map((k) => settingNumber(own(k)))];
     const { root, x, y } = frame(win.from, win.to, Math.min(...every), Math.max(...every), zonesOf(horizon, win.from, win.to).slice(1), axis(entry), unitShort(entry));
     years.forEach((year, i) => {
       const top = y(Math.max(values[i], 0));
       root.append(svg("rect", { class: year > horizon ? "karte-balken fort" : "karte-balken", x: x(year) - 1.4, y: top, width: 2.8, height: Math.max(0.5, Math.abs(y(0) - y(values[i]))) }));
     });
     if (entry.mean_to_horizon !== null) root.append(svg("line", { class: "g-marke", x1: x(baseYear() + 1), x2: x(horizon), y1: y(entry.mean_to_horizon), y2: y(entry.mean_to_horizon) }));
+    if (mine) root.append(line(years.map((year) => [year, mine[year - baseYear()]]), x, y, "f-eigen"));
     const dots = [[id, horizon], ...(entry.continued_by && annahmen.parameters[entry.continued_by].slider?.offered ? [[entry.continued_by, last]] : [])];
     for (const [key, year] of dots) {
       if (year < win.from || year > win.to) continue;
-      const dot = svg("circle", { class: `karte-punkt${own(key) === undefined ? "" : " eigen"}`, cx: x(year), cy: y(shown(key)), r: 6, tabindex: 0, role: "slider", "aria-label": t("karte.punkt", { name: entry.label, jahr: year }), "aria-valuenow": shown(key) });
+      const level = mine ? mine[year - baseYear()] : shown(key);
+      const dot = svg("circle", { class: `karte-punkt${mine || own(key) !== undefined ? " eigen" : ""}`, cx: x(year), cy: y(level), r: 6, tabindex: 0, role: "slider", "aria-label": t("karte.punkt", { name: entry.label, jahr: year }), "aria-valuenow": level });
       dot.addEventListener("pointerdown", (event) => drag(event, key, y, root));
       root.append(dot);
     }
@@ -384,11 +397,15 @@ export function createCards(ctx) {
     const names = { low: t("karte.tief"), base: t("karte.referenz"), high: t("karte.hoch") };
     const at = (name, year) => scenarioAt(horizon && year > horizon && entry.continued_by ? entry.continued_by : id, name, year);
     const tip = addProbe(id, root, x, y, win.from, win.to, {
-      value: (year) => (year > baseYear() ? value(year) : null),
-      rows: (year) => (year <= baseYear() ? [] : ["low", "base", "high"].filter((name) => name === "base" || at(name, year) !== at("base", year)).map((name) => ({ name: names[name], value: formatParameter(entry, Number(at(name, year).toPrecision(4))), cls: name === "base" ? "f-referenz" : `f-${name}` }))),
+      value: (year) => (year > baseYear() ? (mine ? mine[year - baseYear()] : value(year)) : null),
+      rows: (year) => {
+        if (year <= baseYear()) return [];
+        const lines = ["low", "base", "high"].filter((name) => name === "base" || at(name, year) !== at("base", year)).map((name) => ({ name: names[name], value: formatParameter(entry, Number(at(name, year).toPrecision(4))), cls: name === "base" ? "f-referenz" : `f-${name}` }));
+        return mine ? [...lines, { name: t("karte.eigene_linie"), value: formatParameter(entry, Number(mine[year - baseYear()].toPrecision(4))), cls: "f-eigen" }] : lines;
+      },
       observed: () => null,
     });
-    return { node: root, tip, full, caption: legendLine(["amtlich", "fortgeschrieben"], [id, entry.continued_by].some((key) => key && own(key) !== undefined) ? [["legende-punkt", t("karte.eigener_wert")]] : []), note: mean };
+    return { node: root, tip, full, caption: legendLine(["amtlich", "fortgeschrieben"], changedHere ? [mine ? ["legende-eigen", t("karte.eigene_linie")] : ["legende-punkt", t("karte.eigener_wert")]] : []), note: mean };
   }
 
   // Gesetze: eine Treppenlinie. Der Wert des Gesetzes gilt, eine Reform ändert ihn ab ihrem Startjahr.
@@ -847,6 +864,7 @@ export function createCards(ctx) {
         "div",
         { class: "karte-inhalt" },
         pot?.intro ?? null,
+        CARD_MEANINGS[id] ? el("p", { class: "karte-heisst" }, t(CARD_MEANINGS[id])) : null,
         picks,
         el("div", { class: "karte-steuerung" }, primary.node, settingsBox),
         noEffect,

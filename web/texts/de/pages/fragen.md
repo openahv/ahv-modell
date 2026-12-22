@@ -30,6 +30,20 @@ Die Kurve steigt, weil in jedem Jahr ein Jahrgang weniger eine Rente bezieht und
 
 Das Beispiel steht auf der [Startseite unter «Was wäre, wenn …?»](index.html#was-wäre-wenn-). Im [Rechner](rechner.html) stellen Sie das Alter, den Anteil, der im Verhalten ankommt («Weitergabe»), und das Mindestalter des Vorbezugs selbst ein. [[d C-1.4]]
 
+## Wer zahlt was: AHV, Ergänzungsleistungen und die zwei Töpfe?
+
+- **AHV:** zahlt die Renten. Ihr Geld kommt aus Lohnbeiträgen, vom Bund und aus der Mehrwertsteuer. Was übrig bleibt oder fehlt, geht in den AHV-Fonds oder kommt aus ihm.
+- **Erziehungs- und Betreuungsgutschriften:** sind kein eigener Topf. Sie erhöhen die Rente von Menschen, die Kinder erziehen oder Angehörige betreuen. Die AHV zahlt sie mit der Rente ([[d C-3.4]]).
+- **Ergänzungsleistungen (EL):** bekommt, wem die Rente nicht zum Leben reicht. Bund und Kantone zahlen sie aus Steuern (Art. 13 ELG), nicht die AHV.
+- **Kapital pro Geburt:** eine Idee zum Ausprobieren, heute kein Gesetz. Ein eigener Topf, getrennt vom AHV-Fonds. Er zahlt jedem Jahrgang ab dem Rentenalter eine Rente, die einen Teil der AHV-Rente ersetzt. Er entlastet darum die AHV.
+- **Solidaritätsfonds:** auch eine Idee zum Ausprobieren. Ein eigener Topf, der allen gehört und später einen Teil der EL zahlt. Er entlastet Bund und Kantone.
+
+Der <a href="rechner.html#birth_capital_amount=30000&amp;solidarity_fund_amount=5000">Rechner mit beiden Töpfen</a> zeigt unter der Grafik des AHV-Fonds, wie viel Geld in welchem Jahr in jedem Topf liegt ([[d D-5.2]], [[d D-6.4]]).
+
+## Spart die AHV, wenn die Ergänzungsleistungen sinken?
+
+Nein. Die EL stehen nicht in der Rechnung der AHV. Sinken sie, sparen Bund und Kantone. Die Verbindung läuft in die andere Richtung: Die AHV-Rente zählt bei den EL als Einkommen (Art. 9 und 11 ELG). Ist die Rente tiefer, sind darum die EL höher ([[d D-6.3]]).
+
 ## Was steckt in den 100 % beim Fonds?
 
 100 % sind alle Ausgaben des jeweiligen Jahres: die Zahl der Renten, die Anpassung der Renten an Preise und Löhne (der Mischindex), die 13. Altersrente und alles Übrige. Wächst die Rente mit den Löhnen, wächst darum auch das, was 100 % bedeutet. Im [Rechner](rechner.html) zeigt «Woher?» bei jedem Wert des Fonds in Prozent, woraus das Wachstum der Ausgaben besteht ([[d C-4.6]]).

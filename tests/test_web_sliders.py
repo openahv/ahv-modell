@@ -376,3 +376,15 @@ def test_check_refuses_settings_of_the_website_in_the_repository(
     monkeypatch.setattr(cli, "_relative", lambda path: path)  # the folder lies outside the repo
     assert cli.main(["check"]) == 1
     assert "website_settings" in capsys.readouterr().out
+
+
+def test_the_card_of_a_rate_gets_the_path_the_model_computes_with() -> None:
+    """The own line of a rate also after the official horizon: the value holds on (decision Q-2.12)."""
+    base = web_export.calculate("base", {})["rates"]
+    own = web_export.calculate("base", {"fund_real_return": {"support": 0.022}})["rates"]
+    assert {"fund_real_return", "inflation", "real_wage_growth"} <= set(base)
+    assert not set(base) & set(web_export.CARDS)
+    horizon = 2040 - 2025
+    assert set(base["fund_real_return"]) == {0.02}
+    assert own["fund_real_return"][horizon:] == [0.022] * (len(own["fund_real_return"]) - horizon)
+    assert own["inflation"] == base["inflation"]

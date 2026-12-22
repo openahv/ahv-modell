@@ -38,6 +38,7 @@ import { Rechenkern } from "./rechenkern.js";
 import { createPots, paidByAhv, paidInYear } from "./toepfe.js";
 import { choiceSelect, describe, effectTable, LEVEL } from "./wirkung.js";
 import { currentRange, firstYear, flag, initRange, lastYear, onRange, rangeControl, rangeQuery, setRange, SHORT_RANGE } from "./zeitraum.js";
+import { enoughSentence, gapSentence } from "./reicht.js";
 import { tableYears } from "./zeitreihen.js";
 
 const SELF_TEST_LIMIT = 1e-9; // grösste erlaubte relative Abweichung von den veröffentlichten Zahlen
@@ -172,12 +173,14 @@ function allCardsGroup(featured) {
   const others = Object.keys(annahmen.parameters).filter((id) => annahmen.parameters[id].slider?.offered && !featured.has(id) && !continued.has(id));
   const list = el("div", {});
   const search = el("input", { type: "search", "aria-label": t("rechner.suche"), placeholder: t("rechner.suche") });
+  const elsewhere = el("p", { class: "gruppen-text", role: "status" });
   const group = el(
     "details",
     { class: "reglergruppe", id: "alle", dataset: { gruppeHat: others.join(" ") } },
     el("summary", {}, `${t("rechner.gruppe.alle")} (${others.length})`),
     el("p", { class: "gruppen-text" }, t("rechner.gruppe.alle.text")),
     el("p", { class: "gruppen-text" }, search),
+    elsewhere,
     list,
   );
   let built = false;
@@ -195,10 +198,17 @@ function allCardsGroup(featured) {
   };
   search.addEventListener("input", () => {
     const wanted = search.value.trim().toLowerCase();
+    const found = (id) => `${annahmen.parameters[id].label} ${id}`.toLowerCase().includes(wanted);
     for (const id of others) {
       const node = document.getElementById(`r-${id}`);
-      if (node) node.hidden = Boolean(wanted) && !`${annahmen.parameters[id].label} ${id}`.toLowerCase().includes(wanted);
+      if (node) node.hidden = Boolean(wanted) && !found(id);
     }
+    // Die Regler der Gruppen oben stehen nicht in dieser Liste: Ein Klick führt hin.
+    const above = wanted ? [...featured].filter(found) : [];
+    clear(elsewhere).append(
+      ...(above.length ? [`${t("rechner.suche_oben")} `, ...above.flatMap((id, i) => [i ? ", " : "", el("button", { type: "button", class: "link-knopf", onclick: () => showCard(id) }, annahmen.parameters[id].label)])] : []),
+      wanted && !above.length && !others.some(found) ? t("rechner.suche_nichts") : "",
+    );
   });
   nodes.showChangedSliders = () => {
     if (location.hash === "#alle" || others.some((id) => id in state.values)) {
@@ -433,6 +443,11 @@ async function saveScenarioFile() {
 function renderNeed() {
   const own = Object.keys(state.values).length > 0 || !nodes.need.isDefault();
   nodes.need.update(own ? state.needResult : laeufe.runs[state.scenario].financing_need);
+  const { start: from, year: to } = nodes.need.choice();
+  // Solange das Modell eine eigene Einstellung noch nicht gerechnet hat, steht hier nichts statt der Zahlen des Szenarios.
+  const run = state.result ?? (Object.keys(state.values).length ? null : laeufe.runs[state.scenario]);
+  clear(nodes.gap).append(run ? (gapSentence(run.yearly, [from, to], state.column, nodes.showColumn) ?? "") : "");
+  clear(nodes.enough).append(enoughSentence(state.result, state.values) ?? "");
 }
 
 function render() {
@@ -707,7 +722,13 @@ function columnSelect(refresh) {
   select.addEventListener("change", () => {
     state.column = select.value;
     refresh();
+    renderNeed();
   });
+  // Von aussen umstellen, zum Beispiel auf die Finanzierungslücke (reicht.js).
+  nodes.showColumn = (column) => {
+    select.value = column;
+    select.dispatchEvent(new Event("change"));
+  };
   return select;
 }
 
@@ -802,6 +823,19 @@ function buildFigure(host) {
   narrow.addEventListener("change", () => frame.refresh());
 }
 
+// Ein Link auf den Rechner mit einer Einstellung («rechner.html#…», auf einem Beispiel oder im Feld «Woher?») öffnete sonst die
+// Seite neu, weil der Server sie unter einer anderen Adresse zeigt («/rechner»), und das Modell lüde noch einmal.
+function stayOnPage(event) {
+  const link = event.target.closest?.('a[href^="rechner.html#"]');
+  if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  link.closest("dialog")?.close();
+  const card = new URLSearchParams(link.hash.slice(1)).get("regler");
+  if (card) return showCard(card);
+  location.hash = link.hash;
+  document.getElementById("rechner").scrollIntoView({ block: "start" });
+}
+
 async function build() {
   const wanted = new URLSearchParams(location.hash.slice(1)).get("regler");
   await start();
@@ -845,6 +879,8 @@ async function build() {
   nodes.heading = el("h2", { class: "ergebnis-titel" });
   nodes.chips = el("div", { class: "einstellungen", "aria-live": "polite" });
   nodes.tiles = el("ul", { class: "kacheln gross" });
+  nodes.enough = el("div", { "aria-live": "polite" });
+  nodes.gap = el("div", {});
   nodes.need = createNeedBox(() => {
     nodes.need.update(null);
     clearTimeout(timer);
@@ -884,11 +920,12 @@ async function build() {
     nodes.versionNote,
     nodes.tiles,
     figureHost,
+    nodes.enough,
     nodes.potPayments,
     nodes.settings,
     nodes.linkNote,
   );
-  const deeper = el("div", { class: "rechner-genauer" }, nodes.effects, nodes.pots.node, nodes.need.node);
+  const deeper = el("div", { class: "rechner-genauer" }, nodes.effects, nodes.pots.node, nodes.need.node, nodes.gap);
   const sliders = el(
     "details",
     { class: "regler-spalte alle-annahmen", open: true },
@@ -911,6 +948,7 @@ async function build() {
   showVersionNote();
   if (hasSettings()) calculate();
   if (wanted) showCard(wanted);
+  document.addEventListener("click", stayOnPage);
   addEventListener("hashchange", () => {
     readAddress();
     scenario.querySelector(`input[value="${state.scenario}"]`).checked = true;
