@@ -14,8 +14,8 @@ let effectsJson = null;
 
 const step = (name) => postMessage({ type: "status", step: name });
 
-async function load(name) {
-  const response = await fetch(new URL(`../modell/${name}`, import.meta.url));
+async function load(name, options = {}) {
+  const response = await fetch(new URL(`../modell/${name}`, import.meta.url), options);
   if (!response.ok) throw new Error(`${name}: ${response.status}`);
   return response.arrayBuffer();
 }
@@ -26,13 +26,18 @@ async function start({ bytecode }) {
   step("laufzeit");
   const model = load("ahv-modell.zip");
   const known = load("gelesen.pickle").catch(() => null); // was der Bau schon gelesen und geprüft hat (web_start.py)
-  const compiled = bytecode ? load("uebersetzt.zip").catch(() => null) : null;
+  // Das Übersetzte ist gross und nur ein Vorteil, wenn es rechtzeitig da ist: Der Rechner wartet nicht darauf, und bei langsamer
+  // Verbindung (der Browser schätzt sie, höchstens 10 Mbit/s) holt er es nicht.
+  const fast = (navigator.connection?.downlink ?? 10) >= 10;
+  const late = new AbortController();
+  let translated = null;
+  if (bytecode && fast) load("uebersetzt.zip", { priority: "low", signal: late.signal }).then((content) => (translated = content)).catch(() => {});
   const pyodide = await loadPyodide({ indexURL: new URL("../pyodide/", import.meta.url).href, packages: PACKAGES });
   step("pakete");
   pyodide.FS.mkdirTree("/repo");
   pyodide.unpackArchive(await model, "zip", { extractDir: "/repo" });
-  const translated = await compiled;
   if (translated) pyodide.unpackArchive(translated, "zip", { extractDir: "/" });
+  else late.abort();
   await pyodide.runPythonAsync('import sys\nsys.path.insert(0, "/repo/standard")\nimport numpy, pandas, pydantic, ruamel.yaml\n');
   step("modell");
   await pyodide.runPythonAsync('sys.path.insert(0, "/repo/src")\nfrom ahv_model import web_export, web_start\n');
