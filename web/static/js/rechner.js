@@ -61,9 +61,9 @@ let effectsToken = 0;
 let leverParent = {}; // Einstellung eines Hebels -> Parameter, dessen Karte der Hebel ist
 const nodes = {};
 
-const scenarioValue = (id) => {
+const scenarioValue = (id, scenario = state.scenario) => {
   const entry = annahmen.parameters[id];
-  const values = entry.values[state.scenario] ?? entry.values.base;
+  const values = entry.values[scenario] ?? entry.values.base;
   return Array.isArray(values) ? valueAt(values, entry.horizon ?? laeufe.model.last_year) : values;
 };
 const supportYear = (id) => annahmen.parameters[id].slider.support_year;
@@ -81,7 +81,8 @@ function readAddress() {
 
 // Die Einstellung, für die ein Fächer der Monte-Carlo-Simulation gilt (faecher.js): Ausgangsszenario und Reglerwerte.
 const currentSetting = () => ({ based_on: state.scenario, values: { ...state.values } });
-const settingId = (scenario, values) => JSON.stringify([scenario, Object.entries(values).sort(([a], [b]) => (a < b ? -1 : 1))]);
+// Eine Einstellung als Text zum Vergleichen; ein Wert, der dem Szenario gleicht, zählt nicht (readAddress lässt ihn auch weg).
+const settingId = (scenario, values) => JSON.stringify([scenario, Object.entries(values).filter(([id, setting]) => setting !== scenarioValue(id, scenario)).sort(([a], [b]) => (a < b ? -1 : 1))]);
 const hasSettings = () => Object.keys(state.values).length > 0;
 
 function writeAddress() {
