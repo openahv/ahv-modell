@@ -878,6 +878,17 @@ def test_the_code_builds_keys_only_from_the_names_this_test_knows(
     assert found == DYNAMIC_PREFIXES
 
 
+def test_the_names_in_the_selection_of_the_figure_differ(catalogue: dict[str, str]) -> None:
+    """The calculator drops the addition in brackets from a name, but not the unit of the gap."""
+    assert "isGap(column) ? t(`groesse.${column}`)" in (JS_DIR / "rechner.js").read_text("utf-8")
+    gaps = {quantity.column for quantity in web_export.GAP_QUANTITIES}
+    names = []
+    for quantity in (*web_export.QUANTITIES, *web_export.GAP_QUANTITIES):
+        name = catalogue[f"groesse.{quantity.column}"]
+        names.append(name if quantity.column in gaps else re.sub(r" \(.*\)$", "", name))
+    assert len(set(names)) == len(names)
+
+
 def test_every_text_of_the_catalogue_is_used(
     scripts: str, build_source: str, catalogue: dict[str, str]
 ) -> None:

@@ -725,11 +725,15 @@ async function startCalculator() {
 
 // --- Aufbau der Seite -------------------------------------------------------------------------
 
+// Der Name einer Grösse in der Auswahl, ohne den Zusatz in Klammern. Bei der Finanzierungslücke bleibt er: Dort steht die
+// Einheit, und ohne sie hiessen drei Einträge gleich.
+const choiceName = (column) => (isGap(column) ? t(`groesse.${column}`) : t(`groesse.${column}`).replace(/ \(.*\)$/, ""));
+
 function columnSelect(refresh) {
   const keys = Object.keys(laeufe.quantities);
   const gaps = keys.filter(isGap);
   const ordered = [...keys.filter((column) => !isGap(column)).flatMap((column) => (column === "pay_as_you_go_share" ? [column, ...gaps] : [column])), ...(keys.includes("pay_as_you_go_share") ? [] : gaps)];
-  const select = el("select", { "aria-label": t("rechner.grafik") }, ordered.map((column) => el("option", { value: column, selected: column === state.column }, t(`groesse.${column}`).replace(/ \(.*\)$/, ""))));
+  const select = el("select", { "aria-label": t("rechner.grafik") }, ordered.map((column) => el("option", { value: column, selected: column === state.column }, choiceName(column))));
   select.addEventListener("change", () => {
     state.column = select.value;
     refresh();

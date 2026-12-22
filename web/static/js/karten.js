@@ -5,7 +5,7 @@
 // und stellt ein, sie rechnet keine AHV-Grösse. Das Tempo, das Sie tippen, rechnet das Modell in einen Stützpunkt um.
 
 import { hasValue, settingNumber, startFlag } from "./einstellung.js";
-import { formatNumber, parseNumber } from "./format.js";
+import { formatNumber, formatSigned, parseNumber } from "./format.js";
 import { artBadge, choiceText, el, formatParameter, laeufe, openWoher, parameterDetails, parameterDisplay, startInfo, stand, t, valueAt } from "./kern.js";
 import { potCard } from "./toepfe.js";
 import { cardEffect } from "./wirkung.js";
@@ -79,6 +79,8 @@ const MIGRATION = new Set(["immigration", "emigration"]);
 
 // Was der Regler bedeutet, in zwei, drei Sätzen zuoberst auf der Karte, wo der Name allein nicht reicht.
 const CARD_MEANINGS = {
+  total_fertility_rate: "karte.heisst.total_fertility_rate",
+  pension_index_wage_weight: "karte.heisst.pension_index_wage_weight",
   full_pension_contribution_years: "karte.heisst.full_pension_contribution_years",
   contribution_years_earlier: "karte.heisst.contribution_years_earlier",
   credit_effect_factor: "karte.heisst.credit_effect_factor",
@@ -188,12 +190,17 @@ export function createCards(ctx) {
     };
   }
 
+  // Gemessener Wert und Wert des Referenzszenarios im Basisjahr, für den Satz zuoberst auf einer Karte.
+  function meaningWords(id) {
+    const info = startInfo(id, annahmen, "base");
+    return info ? { jahr: info.year, gemessen: info.measured, amtlich: info.official, szenario: t("lauf.base") } : {};
+  }
+
   // Tempo einer Entwicklung in der Einheit der Seite (zum Beispiel Wochen pro Jahr), aus dem Lauf des Modells.
   function paceText(id, per) {
     const display = cardOf(id)?.pace_display;
     if (!display || per === null || per === undefined) return null;
-    const value = per * display.factor;
-    return `${value > 0 ? "+" : value < 0 ? "−" : ""}${formatNumber(Math.abs(value), display.decimals)} ${t(`karte.einheit.${display.unit}`)}`;
+    return `${formatSigned(per * display.factor, display.decimals)} ${t(`karte.einheit.${display.unit}`)}`;
   }
 
   function currentPace(id) {
@@ -874,7 +881,7 @@ export function createCards(ctx) {
         "div",
         { class: "karte-inhalt" },
         pot?.intro ?? null,
-        CARD_MEANINGS[id] ? el("p", { class: "karte-heisst" }, t(CARD_MEANINGS[id])) : null,
+        CARD_MEANINGS[id] ? el("p", { class: "karte-heisst" }, t(CARD_MEANINGS[id], meaningWords(id))) : null,
         picks,
         el("div", { class: "karte-steuerung" }, primary.node, settingsBox),
         noEffect,
