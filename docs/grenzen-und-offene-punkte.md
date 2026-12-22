@@ -99,16 +99,25 @@ jede Zahl nach 2040 auf dieser Seite.
   Wahrscheinlichkeiten, aber nur für die Schwankungen, die sie kennt: Reformen, Gesetzesänderungen, Krisen grösser
   als alles Gemessene und Brüche in der Struktur sind nicht darin. Ihre Parameter kommen aus 31 bis 53 gemessenen
   Jahren; die Beharrung der Geburtenziffer kann unterschätzt sein. Nach 2075 wächst der Fächer der Lebenserwartung
-  nicht mehr, und der Rest für frühere Fehler des Modells bleibt nach 2033 stehen; ab etwa 2035 trägt er den grössten
-  Teil der Breite ([Entscheide L-4.1 bis L-4.5](entscheidungen/L-4-stochastische-projektion.md)).
+  nicht mehr, und der Rest für frühere Fehler des Modells bleibt nach 2033 stehen; 2040 macht er die Hälfte der Breite
+  aus, geschätzt aus nur fünf Startjahren. Mit unsicheren Schätzwerten wäre der Fächer 2040 rund 18 Prozent breiter; er
+  ist eher zu eng als zu weit ([Entscheide L-4.1 bis L-4.6](entscheidungen/L-4-stochastische-projektion.md)).
+- **Die Auswanderung folgt der Einwanderung nicht.** Wer nur die Einwanderungen senkt, behält die Zahl der
+  Auswanderungen des Szenarios, obwohl viele Zugewanderte nach wenigen Jahren wieder gehen. Erst eine Obergrenze
+  (2,5-mal die Ziffern des BFS, eine Annahme ohne Messung) hält extreme Einstellungen in einem möglichen Bereich
+  ([Entscheid A-1.9](entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-9)).
+- **Mehr Auswanderung gibt im Modell nicht mehr Renten im Ausland.** Wer auswandert, behält seinen Anspruch. Das Modell
+  rechnet die Renten im Ausland aber als Verhältnis zu den Renten in der Schweiz, weil ihr Alter nicht publiziert ist
+  ([Entscheid C-6.1](entscheidungen/C-6-renten-im-ausland.md#c-6-1)). Wer die Auswanderungen stark erhöht, sieht darum
+  langfristig zu tiefe Ausgaben; mit 180’000 statt 120’000 pro Jahr sinken die Renten im Ausland 2070 von 25,5 auf
+  20,3 Milliarden Franken, statt zu steigen.
 - **Extreme Werte in Szenariodateien brechen den Lauf mit einer Meldung ab,** statt eine falsche Zahl zu zeigen: etwa
-  sehr wenige Einwanderungen nach 2055 oder eine grosse Verschiebung der Lebenserwartung
+  eine grosse Verschiebung der Lebenserwartung
   ([Entscheid Q-2.11](entscheidungen/Q-2-parameter.md#q-2-11),
   [Entscheid A-3.8](entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-8)). Die Regler der Webseite haben dafür
   engere Bereiche und brechen nicht ab ([Entscheid Q-2.10](entscheidungen/Q-2-parameter.md#q-2-10)); geprüft sind
   jeder Regler allein und die Paare Lebenserwartung × Referenzalter und Lebenserwartung × Einwanderung, nicht jede
-  Kombination. Einwanderungen am unteren und Auswanderungen am oberen Rand zugleich können die Bevölkerung einzelner
-  Alter vor 2130 leeren; dann bleibt auf der Webseite die letzte gültige Grafik stehen.
+  Kombination.
 
 ## Prüfziele, die das Modell verfehlt
 

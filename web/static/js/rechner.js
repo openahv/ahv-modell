@@ -881,8 +881,8 @@ async function build() {
     effectReal: () => state.effectReal,
     realReturn: (pot) => realReturn(pot, regler.real_returns),
     effectYears,
-    paceSupport: async (card, perYear) => {
-      const answer = await kern.tempo(state.scenario, card, perYear);
+    paceSupport: async (card, perYear, setting) => {
+      const answer = await kern.tempo(state.scenario, card, perYear, setting);
       return answer.ok ? answer.support : null;
     },
   });

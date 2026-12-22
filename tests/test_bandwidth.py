@@ -37,6 +37,19 @@ def test_the_band_is_the_largest_error_up_to_the_horizon(errors: pd.DataFrame) -
         assert rows["band"].is_monotonic_increasing
 
 
+def test_the_band_counts_the_forecasts_that_were_too_low(errors: pd.DataFrame) -> None:
+    """From the fourth year on the fund stood better than forecast in every pair (V-5.1)."""
+    table = bandwidth_table(errors)
+    pairs = pairs_of_test_b(errors)
+    fund = pairs[(pairs["quantity"] == "fund") & (pairs["price_basis"] == "current")]
+    rows = table[(table["quantity"] == "fund") & (table["price_basis"] == "current")]
+    for row in rows.itertuples(index=False):
+        chosen = fund[fund["horizon"] == row.horizon]
+        assert row.too_low == int((chosen["error"] < 0).sum())
+    later = rows[rows["horizon"] >= 4]
+    assert later["too_low"].sum() == later["pairs"].sum() == 28
+
+
 def test_the_band_ends_at_the_last_horizon_with_enough_start_years(errors: pd.DataFrame) -> None:
     table = bandwidth_table(errors)
     pairs = pairs_of_test_b(errors)

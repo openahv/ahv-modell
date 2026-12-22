@@ -47,7 +47,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Literal
 
 import numpy as np
@@ -70,6 +70,10 @@ CHECKSUM_FILE = RESULT_FILE.with_name(RESULT_FILE.name + ".sha256")
 ERRORS_FILE = paths.REPO_ROOT / "validation" / "prognosen" / "stochastik_fehler.csv"
 """The model's own past errors of the expenditure under today's law, from which the rest is
 estimated (``scripts/stochastik.py``)."""
+
+ECONOMIC_FILE = paths.REPO_ROOT / "validation" / "prognosen" / "stochastik_wirtschaft.csv"
+"""How far wages, prices and the return alone spread the same forecasts of the expenditure; the rest
+is what the past errors show beyond it (``scripts/stochastik.py``, decision L-4.3)."""
 
 RESIDUAL = "pension_level_residual"
 """The rest: what the model's past forecasts missed beyond the processes (decision L-4.2)."""
@@ -256,7 +260,9 @@ def fund_real_returns(series: Mapping[str, pd.Series]) -> pd.Series:
     return pd.Series(real, index=years)
 
 
-def deviations_of_the_past(series: Mapping[str, pd.Series]) -> dict[str, pd.Series]:
+def deviations_of_the_past(
+    series: Mapping[str, pd.Series], periods: Mapping[str, tuple[int, int]] = PERIODS
+) -> dict[str, pd.Series]:
     """The measured deviations from which each process is estimated (:data:`PERIODS`).
 
     ``level``: the series minus its mean over the period (for the random walk the series itself);
@@ -271,7 +277,7 @@ def deviations_of_the_past(series: Mapping[str, pd.Series]) -> dict[str, pd.Seri
     for name, (kind, form) in PROCESSES.items():
         if form == "residual":
             continue
-        first, last = PERIODS[name]
+        first, last = periods[name]
         values = measured[name].loc[first:last]
         if list(values.index) != list(range(first, last + 1)):
             raise ValueError(f"Messreihe {name}: nicht jedes Jahr {first}–{last}")
@@ -362,41 +368,105 @@ def past_errors(path=ERRORS_FILE) -> pd.DataFrame:
     return pd.read_csv(path)
 
 
-def fit_residual(errors: pd.DataFrame) -> tuple[float, int]:
+def economic_spread(path=ECONOMIC_FILE) -> pd.DataFrame:
+    """Spread of the past forecasts from wages, prices and return alone (:data:`ECONOMIC_FILE`)."""
+    return pd.read_csv(path)
+
+
+def residual_pairs(errors: pd.DataFrame, economic: pd.DataFrame) -> pd.DataFrame:
+    """The pairs the rest is estimated from: past error, horizon and economic spread.
+
+    Returns
+    -------
+    pandas.DataFrame
+        ``start_year``, ``horizon`` (up to :data:`RESIDUAL_LAST_HORIZON`), ``error`` of the
+        expenditure (share) and ``economic_sd`` (share), one row per start year and year.
+    """
+    chosen = errors[
+        (errors["quantity"] == "expenditure") & (errors["horizon"] <= RESIDUAL_LAST_HORIZON)
+    ]
+    pairs = chosen.merge(economic, on=["start_year", "horizon"], how="left", validate="one_to_one")
+    if pairs["economic_sd"].isna().any():
+        raise ValueError(f"{ECONOMIC_FILE.name}: nicht für jedes Paar eine Streuung")
+    return pairs[["start_year", "horizon", "error", "economic_sd"]]
+
+
+def fit_residual(pairs: pd.DataFrame) -> tuple[float, int]:
     r"""Spread of the slope of the rest from the model's past errors of the expenditure.
 
-    The past errors grow about in proportion to the horizon, :math:`e \approx \delta\,h`. With
-    :math:`\delta \sim N(0, s^2)` drawn once per run, least squares over all pairs of start year
-    and year with :math:`h \le` :data:`RESIDUAL_LAST_HORIZON` give
+    The past errors grow about in proportion to the horizon. A part of them comes from wages,
+    prices and the return, which the simulation varies on their own; it must not count twice. With
+    :math:`v` the variance these processes alone give the same forecast,
+    :math:`E(e^2) = s^2 h^2 + v`, and least squares over all pairs of start year and year give
 
     .. math::
 
-        s^2 = \frac{\sum e^2}{\sum h^2}.
+        s^2 = \max\Bigl(0,\ \frac{\sum (e^2 - v)}{\sum h^2}\Bigr).
 
     Returns
     -------
     tuple
         :math:`s` (share of the expenditure per year) and the number of pairs.
     """
-    chosen = errors[
-        (errors["quantity"] == "expenditure") & (errors["horizon"] <= RESIDUAL_LAST_HORIZON)
-    ]
-    slope_sd = math.sqrt(
-        float((chosen["error"] ** 2).sum()) / float((chosen["horizon"] ** 2).sum())
-    )
-    return slope_sd, len(chosen)
+    beyond = float((pairs["error"] ** 2 - pairs["economic_sd"] ** 2).sum())
+    return math.sqrt(max(beyond, 0.0) / float((pairs["horizon"] ** 2).sum())), len(pairs)
+
+
+def residual_out_of_sample(pairs: pd.DataFrame) -> dict:
+    r"""Check of the rest on forecasts it was not estimated from (decision L-4.5).
+
+    Each start year is left out once: the rest is estimated from the others, and the errors of the
+    one left out are compared with the spread :math:`\sqrt{s^2 h^2 + v}` it predicts.
+
+    Returns
+    -------
+    dict
+        ``pairs`` and ``start_years`` (numbers), ``slope_sd`` (per start year left out),
+        ``largest_z`` (largest error in units of the predicted spread), ``inside_80`` and
+        ``inside_90`` (share of errors within the predicted 80 and 90 percent range).
+    """
+    slopes, scores = {}, []
+    for start in sorted(pairs["start_year"].unique()):
+        left_out = pairs[pairs["start_year"] == start]
+        slope_sd, _ = fit_residual(pairs[pairs["start_year"] != start])
+        predicted = np.sqrt((slope_sd * left_out["horizon"]) ** 2 + left_out["economic_sd"] ** 2)
+        slopes[str(start)] = slope_sd
+        scores.append(np.abs(left_out["error"] / predicted).to_numpy())
+    z = np.concatenate(scores)
+    return {
+        "pairs": len(z),
+        "start_years": len(slopes),
+        "slope_sd": slopes,
+        "largest_z": float(z.max()),
+        "inside_80": float((z <= 1.2815515655446004).mean()),
+        "inside_90": float((z <= 1.6448536269514722).mean()),
+    }
 
 
 def estimate(
-    series: Mapping[str, pd.Series] | None = None, errors: pd.DataFrame | None = None
+    series: Mapping[str, pd.Series] | None = None,
+    errors: pd.DataFrame | None = None,
+    economic: pd.DataFrame | None = None,
+    periods: Mapping[str, tuple[int, int]] = PERIODS,
 ) -> StochasticModel:
-    """Estimate every process and the correlations from the measured series (decision L-4.3)."""
-    deviations = deviations_of_the_past(series if series is not None else measured_series())
+    """Estimate every process and the correlations from the measured series (decision L-4.3).
+
+    ``errors`` and ``economic`` give the rest (:func:`fit_residual`), by default from the files;
+    ``periods`` replaces :data:`PERIODS` (sensitivity to the choice of the years).
+    """
+    deviations = deviations_of_the_past(
+        series if series is not None else measured_series(), periods
+    )
     processes, shocks = [], {}
     for name, (kind, form) in PROCESSES.items():
         if form == "residual":
-            slope_sd, pairs = fit_residual(errors if errors is not None else past_errors())
-            first, last = PERIODS[name]
+            slope_sd, pairs = fit_residual(
+                residual_pairs(
+                    errors if errors is not None else past_errors(),
+                    economic if economic is not None else economic_spread(),
+                )
+            )
+            first, last = periods[name]
             processes.append(
                 Process(
                     name, kind, 1.0, 0.0, 0.0, slope_sd, pairs, first, last, RESIDUAL_LAST_HORIZON
@@ -404,7 +474,7 @@ def estimate(
             )
             continue
         values = deviations[name]
-        first, last = PERIODS[name]
+        first, last = periods[name]
         steps = len(values) - 1
         if kind == "ar1":
             phi, phi_se, sigma, shocks[name] = fit_ar1(values)
@@ -581,6 +651,119 @@ class Simulation:
     failed: int
 
 
+@dataclass(frozen=True)
+class Variant:
+    r"""Another choice of the method, to see how much the fan hangs on it (decision L-4.5).
+
+    Attributes
+    ----------
+    label : str
+        German name for the result file and the decision.
+    residual : dict
+        Changed fields of the process of the rest.
+    first_year : int or None
+        First measured year of the AR(1) processes; ``None`` keeps :data:`PERIODS`.
+    uncertain : bool
+        Draw persistence and shock size of every process once per run from the uncertainty of
+        their estimate: :math:`\varphi` normal with its standard error, within
+        :data:`PHI_LIMITS`; :math:`\sigma^2` scaled by :math:`\nu / \chi^2_\nu`.
+    from_measured : bool
+        Start births and migration at the last measured level instead of the path of the scenario.
+    """
+
+    label: str
+    residual: dict = field(default_factory=dict)
+    first_year: int | None = None
+    uncertain: bool = False
+    from_measured: bool = False
+
+    def model(self, model: StochasticModel) -> StochasticModel:
+        """The processes of the variant, the same for every run."""
+        if self.first_year is not None:
+            ar1 = [name for name, (kind, _) in PROCESSES.items() if kind == "ar1"]
+            changed = {
+                name: (max(PERIODS[name][0], self.first_year), PERIODS[name][1]) for name in ar1
+            }
+            shorter = estimate(
+                periods={**PERIODS, **changed}, economic=no_economic_spread(past_errors())
+            )
+            rest = next(process for process in model.processes if process.name == RESIDUAL)
+            model = replace(
+                shorter,
+                processes=tuple(
+                    rest if process.name == RESIDUAL else process for process in shorter.processes
+                ),
+            )
+        return replace(
+            model,
+            processes=tuple(
+                replace(process, **self.residual) if process.name == RESIDUAL else process
+                for process in model.processes
+            ),
+        )
+
+    def of_run(self, model: StochasticModel, seed: int, number: int) -> StochasticModel:
+        """The processes of one run, from its own random numbers: the shocks stay the same."""
+        if not self.uncertain:
+            return model
+        rng = np.random.default_rng([seed, number])
+        return replace(
+            model, processes=tuple(_uncertain(process, rng) for process in model.processes)
+        )
+
+    def shifted(
+        self,
+        deviations: dict[str, np.ndarray],
+        model: StochasticModel,
+        parameters: ResolvedParameters,
+    ) -> dict[str, np.ndarray]:
+        """The deviations plus the distance of the last measured level, which fades out."""
+        if not self.from_measured:
+            return deviations
+        from ahv_model.web_export import inputs
+
+        parameter_set = inputs().parameter_set
+        persistence = {process.name: process.phi for process in model.processes}
+        result = dict(deviations)
+        for name in ("total_fertility_rate", "immigration", "emigration"):
+            measured, path = parameter_set[name].measured, float(parameters[name][0])
+            assert measured is not None  # the three have one (decision Q-2.12)
+            log = PROCESSES[name][1] == "log_trend"
+            distance = math.log(measured / path) if log else measured - path
+            steps = np.arange(1, len(deviations[name]) + 1)
+            result[name] = deviations[name] + distance * persistence[name] ** steps
+        return result
+
+
+def _uncertain(process: Process, rng: np.random.Generator) -> Process:
+    """The process with its parameters drawn from the uncertainty of their estimate."""
+    if process.name == RESIDUAL:
+        freedom = len(HINDCAST_STARTS) - 1  # the pairs of one start year are one course of events
+        scale = math.sqrt(freedom / rng.chisquare(freedom))
+        return replace(process, mean_sd=process.mean_sd * scale)
+    if process.kind == "random_walk":
+        freedom = process.observations // RANDOM_WALK_STEP  # steps that do not overlap
+        return replace(process, sigma=process.sigma * math.sqrt(freedom / rng.chisquare(freedom)))
+    freedom = process.observations - 2
+    phi = float(np.clip(process.phi + process.phi_se * rng.standard_normal(), *PHI_LIMITS))
+    return replace(
+        process, phi=phi, sigma=process.sigma * math.sqrt(freedom / rng.chisquare(freedom))
+    )
+
+
+HINDCAST_STARTS = (2015, 2017, 2019, 2021, 2023)
+"""Start years of test b (decision V-3.1), from which the rest is estimated."""
+
+VARIANTS: dict[str, Variant] = {
+    "without_rest": Variant("ohne Rest", residual={"mean_sd": 0.0}),
+    "rest_grows_to_2040": Variant("Rest wächst bis 2040 weiter", residual={"hold_after": 15}),
+    "uncertain_estimates": Variant("Schätzwerte selbst unsicher", uncertain=True),
+    "series_from_2000": Variant("Messreihen erst ab 2000", first_year=2000),
+    "start_at_measured": Variant("Start beim Messwert 2025", from_measured=True),
+}
+"""The choices whose weight the result file shows next to the fan (decision L-4.5)."""
+
+
 def simulate(
     parameters: ResolvedParameters,
     runs: int = RUNS,
@@ -588,6 +771,7 @@ def simulate(
     model: StochasticModel | None = None,
     progress: Callable[[int, int], bool] | None = None,
     only: tuple[str, ...] | None = None,
+    variant: Variant | None = None,
 ) -> Simulation:
     """Run the model ``runs`` times with drawn deviations (decision L-4.4).
 
@@ -606,6 +790,8 @@ def simulate(
         early (the website's «Abbrechen»), with the runs done so far.
     only : tuple of str, optional
         Vary only these processes (:func:`draw`), for the share of each in the width of the fan.
+    variant : Variant, optional
+        Another choice of the method (:data:`VARIANTS`), for the sensitivity of the fan.
 
     Returns
     -------
@@ -613,12 +799,18 @@ def simulate(
         The quantities of every run that the model accepted.
     """
     model = model or estimate()
+    if variant is not None:
+        model = variant.model(model)
     steps = len(parameters.years) - 1
     rows: dict[str, list[np.ndarray]] = {name: [] for name in (*FAN_COLUMNS, "fund", "expenditure")}
     failed = 0
     for done, rng in enumerate(run_generators(seed, runs), start=1):
+        of_run = model if variant is None else variant.of_run(model, seed, done)
+        deviations = draw(of_run, steps, rng, only)
+        if variant is not None:
+            deviations = variant.shifted(deviations, model, parameters)
         try:
-            yearly = run(perturbed(parameters, draw(model, steps, rng, only))).yearly
+            yearly = run(perturbed(parameters, deviations)).yearly
         except ValueError:
             failed += 1
         else:
@@ -723,6 +915,9 @@ COMPATIBLE = (0.025, 0.975)
 independent deviations stays within the band lies in this range (decision L-4.5): if the fan is
 right, that probability is uniformly distributed, so this is a two-sided test at 5 percent."""
 
+STRICTER = (0.05, 0.95)
+"""The same test at 10 percent, shown next to the one at 5 percent (decision L-4.5)."""
+
 
 def band_check(
     simulation: Simulation, reference: pd.DataFrame, bands: Mapping[str, dict], base_year: int
@@ -755,18 +950,16 @@ def band_check(
         Per quantity of ``bands``, one entry per horizon: ``year``, ``horizon``, ``band``
         (half width, points or share), ``start_years`` (:math:`k`), ``fan_90`` (half width of the
         90 percent range of :math:`e`), ``share_within`` (:math:`F(b)`), ``probability``
-        (:math:`F(b)^k`) and ``compatible``.
+        (:math:`F(b)^k`), ``compatible`` (:data:`COMPATIBLE`) and ``compatible_10``
+        (:data:`STRICTER`).
     """
-    years = list(simulation.years)
     result: dict[str, list[dict]] = {}
     for column, entry in bands.items():
-        kind = entry["kind"]
         lines = []
         for horizon, half in enumerate(entry["half"], start=1):
-            place = years.index(base_year + horizon)
-            runs = simulation.values[column][:, place]
-            scenario = float(reference[column].to_numpy()[place])
-            deviation = scenario - runs if kind == "points" else (scenario - runs) / np.abs(runs)
+            deviation = _deviation_of_the_runs(
+                simulation, reference, column, entry["kind"], base_year + horizon
+            )
             within = float(np.mean(np.abs(deviation) <= half))
             k = int(entry["start_years"][horizon - 1])
             low, high = np.percentile(deviation, [5, 95])
@@ -781,9 +974,52 @@ def band_check(
                     "share_within": within,
                     "probability": probability,
                     "compatible": bool(COMPATIBLE[0] <= probability <= COMPATIBLE[1]),
+                    "compatible_10": bool(STRICTER[0] <= probability <= STRICTER[1]),
                 }
             )
         result[column] = lines
+    return result
+
+
+def _deviation_of_the_runs(
+    simulation: Simulation, reference: pd.DataFrame, column: str, kind: str, year: int
+) -> np.ndarray:
+    """Scenario minus run in a year, like a past error: points, or a share of the run's value."""
+    place = list(simulation.years).index(year)
+    runs = simulation.values[column][:, place]
+    scenario = float(reference[column].to_numpy()[place])
+    return scenario - runs if kind == "points" else (scenario - runs) / np.abs(runs)
+
+
+def widths_the_check_allows(
+    simulation: Simulation, reference: pd.DataFrame, bands: Mapping[str, dict], base_year: int
+) -> dict[str, list[float] | None]:
+    r"""How much narrower or wider the fan could be and still pass (decision L-4.5).
+
+    The check says little if a fan of quite another width passes as well. For every quantity it
+    gives the smallest and the largest factor :math:`c` on the deviations of all runs with which
+    every horizon from 2 on stays within :data:`COMPATIBLE`:
+    :math:`\hat F(b / c)^k` instead of :math:`\hat F(b)^k`. ``None`` if no factor passes.
+    """
+    factors = np.round(np.arange(0.2, 5.001, 0.05), 2)
+    result: dict[str, list[float] | None] = {}
+    for column, entry in bands.items():
+        passes = np.ones(len(factors), dtype=bool)
+        for horizon, half in enumerate(entry["half"], start=1):
+            if horizon == 1:
+                continue
+            size = np.sort(
+                np.abs(
+                    _deviation_of_the_runs(
+                        simulation, reference, column, entry["kind"], base_year + horizon
+                    )
+                )
+            )
+            within = np.searchsorted(size, half / factors, side="right") / len(size)
+            probability = within ** int(entry["start_years"][horizon - 1])
+            passes &= (COMPATIBLE[0] <= probability) & (probability <= COMPATIBLE[1])
+        found = factors[passes]
+        result[column] = [float(found[0]), float(found[-1])] if len(found) else None
     return result
 
 
@@ -869,6 +1105,76 @@ def hindcast_coverage(
     }
 
 
+def economic_spread_table(
+    runs: int, model: StochasticModel, starts: tuple[int, ...] = HINDCAST_STARTS, seed: int = SEED
+) -> pd.DataFrame:
+    """How far wages, prices and return alone spread the past forecasts of the expenditure.
+
+    The forecasts are those of :func:`hindcast_coverage`; only the processes of :data:`ECONOMIC`
+    vary. The spread is the part of the past errors the simulation already has (decision L-4.3).
+
+    Returns
+    -------
+    pandas.DataFrame
+        ``start_year``, ``horizon``, ``economic_sd`` (standard deviation of the error of the
+        expenditure at current prices, share).
+    """
+    from ahv_model.hindcast import errors, hindcast_inputs, load_plan, model_forecast
+
+    plan = load_plan()
+    rows = []
+    for plan_run in plan.runs:
+        if plan_run.start_year not in starts:
+            continue
+        parameters = hindcast_inputs(plan_run, plan, "later", last_year=plan.last_actual_year)
+        steps = len(parameters.years) - 1
+        collected: dict[int, list[float]] = {}
+        for rng in run_generators(seed, runs):
+            changed = perturbed(parameters, draw(model, steps, rng, ECONOMIC))
+            table = errors(
+                model_forecast(changed, plan_run.price_basis_year),
+                plan_run.start_year,
+                plan_run.price_basis_year,
+                plan.last_actual_year,
+            )
+            table = table[
+                (table["price_basis"] == "current") & (table["quantity"] == "expenditure")
+            ]
+            for horizon, error in zip(table["horizon"], table["error"], strict=True):
+                collected.setdefault(int(horizon), []).append(float(error))
+        rows += [
+            (plan_run.start_year, horizon, round(float(np.std(values)), 8))
+            for horizon, values in sorted(collected.items())
+            if horizon <= RESIDUAL_LAST_HORIZON
+        ]
+    return pd.DataFrame(rows, columns=["start_year", "horizon", "economic_sd"])
+
+
+def no_economic_spread(errors: pd.DataFrame) -> pd.DataFrame:
+    """A spread of zero for every pair: to estimate the processes before the spread is known."""
+    chosen = errors[errors["horizon"] <= RESIDUAL_LAST_HORIZON]
+    pairs = chosen[["start_year", "horizon"]].drop_duplicates().reset_index(drop=True)
+    return pairs.assign(economic_sd=0.0)
+
+
+def guard_stops(
+    parameters: ResolvedParameters, runs: int, seed: int, model: StochasticModel
+) -> int:
+    """Number of runs the guard of decision A-3.8 would stop (:data:`GUARD`, decision L-4.2)."""
+    from ahv_model.demography.inputs import demography_inputs
+
+    steps = len(parameters.years) - 1
+    stopped = 0
+    for rng in run_generators(seed, runs):
+        changed = perturbed(parameters, draw(model, steps, rng, LIFE_EXPECTANCY))
+        values = {**changed.values, GUARD: parameters.values[GUARD]}
+        try:
+            demography_inputs(replace(changed, values=values), "observed")
+        except ValueError:
+            stopped += 1
+    return stopped
+
+
 DRIVER_YEARS = (2030, 2040, 2050, 2070, 2100)
 """Years in which the share of each process in the width of the fan is shown."""
 
@@ -878,6 +1184,7 @@ def drivers(
     runs: int,
     seed: int = SEED,
     model: StochasticModel | None = None,
+    names: tuple[str, ...] = tuple(PROCESSES),
 ) -> dict[str, list[float]]:
     """Width of the 80 percent fan of the fund (P90 − P10, points) with one process varying alone.
 
@@ -889,7 +1196,7 @@ def drivers(
     model = model or estimate()
     places = [list(parameters.years).index(year) for year in DRIVER_YEARS]
     result = {}
-    for name in PROCESSES:
+    for name in names:
         alone = simulate(parameters, runs, seed, model, only=(name,))
         low, high = np.percentile(alone.values["fund_ratio"][:, places], [10, 90], axis=0)
         result[name] = [float(value) for value in high - low]

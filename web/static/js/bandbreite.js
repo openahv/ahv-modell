@@ -59,7 +59,18 @@ export const expenditureOf = (yearly, column) => yearly[column.endsWith("_2025_p
 export function bandNote(column) {
   const band = laeufe.bandwidth;
   if (!state.on || !hasBand(column)) return "";
-  return t("grafik.band_hinweis", { bis: band.base_year + band.last_horizon, jahre: band.last_horizon });
+  return [t("grafik.band_hinweis", { bis: band.base_year + band.last_horizon, jahre: band.last_horizon }), directionNote(column)].filter(Boolean).join(" ");
+}
+
+// Der Schatten reicht gleich weit nach oben und unten. Lagen die früheren Prognosen ab dem vierten Jahr fast alle zu
+// tief, sagt ein Satz das dazu (Entscheid V-5.1); gezählt hat das Modell (too_low je Horizont).
+const FROM_HORIZON = 4;
+function directionNote(column) {
+  const entry = laeufe.bandwidth.quantities[column];
+  const sum = (list) => list.slice(FROM_HORIZON - 1).reduce((total, value) => total + value, 0);
+  const all = sum(entry.pairs);
+  const low = sum(entry.too_low);
+  return all > 0 && low / all >= 0.9 ? t("grafik.band_zu_tief", { zahl: low, alle: all, ab: FROM_HORIZON }) : "";
 }
 
 // Die Reihe mit dem Schatten, wenn die Grösse eine Bandbreite hat und der Schalter an ist; sonst unverändert.

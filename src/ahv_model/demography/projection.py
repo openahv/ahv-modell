@@ -30,6 +30,17 @@ and age :math:`a` in completed years, :math:`a = 0, \dots, \omega` with the open
    For age 0 the newborns of the year are not known yet at this step; the children aged 0 at
    the end of the year before stand in for them in the weight.
 
+   The rates of an age then are the official rates times one factor :math:`N^{-} / \sum \nu J`,
+   close to 1 in the scenarios of the BFS. A setting that shrinks the population would raise it
+   without end, because the total does not shrink with the persons who can leave. So the factor has
+   an upper limit :math:`\kappa` (@eq-auswanderung-grenze, Entscheid A-1.9 (Obergrenze der
+   Auswanderung)):
+
+   .. math::
+
+       N^{-}_{\text{eff}}(t) = \min\Bigl(N^{-}(t),\;
+           \kappa \sum_{s', a'} \nu_{s'}(a', t)\, J_{s'}(a', t)\Bigr)
+
 4. **Deaths** (@eq-todesfaelle). Persons who arrive or leave count for half the year:
 
    .. math::
@@ -58,7 +69,9 @@ step 6 can use them before the newborns are added.
 
 Steps 4 and 5 together give :math:`P = (1 - q)\,J + (1 - q/2)\,(W^{+} - W^{-})`. With
 :math:`0 \le q \le 1` a stock can only turn negative if the emigrations of an age exceed what
-lives and immigrates there; the projection then stops (:func:`check_no_negative_stock`).
+lives and immigrates there. The limit of step 3 keeps the share that leaves an age at
+:math:`\kappa \nu`, far below 1; should a stock turn negative all the same (a very high limit in
+a scenario file), the projection stops (:func:`check_no_negative_stock`).
 """
 
 from __future__ import annotations
@@ -108,7 +121,11 @@ class DemographyInputs:
     emigration : numpy.ndarray
         :math:`N^{-}`, emigrations in persons per year, ``[year]``.
     emigration_rate : numpy.ndarray
-        Emigration rates :math:`\nu`, ``[year, sex, age]``; only their proportions count.
+        Emigration rates :math:`\nu`, ``[year, sex, age]``; their proportions spread the total,
+        their level counts only for the limit.
+    emigration_limit : float
+        :math:`\kappa`, largest multiple of the emigration rates, without unit (Entscheid A-1.9);
+        infinity for no limit.
     """
 
     years: np.ndarray
@@ -123,6 +140,7 @@ class DemographyInputs:
     immigration_profile: np.ndarray
     emigration: np.ndarray
     emigration_rate: np.ndarray
+    emigration_limit: float = math.inf
 
 
 @dataclass(frozen=True)
@@ -177,9 +195,16 @@ def one_year_older(population: np.ndarray) -> np.ndarray:
 
 
 def emigrants_by_age(
-    total: float, rate: np.ndarray, at_start: np.ndarray, children_aged_0: np.ndarray
+    total: float,
+    rate: np.ndarray,
+    at_start: np.ndarray,
+    children_aged_0: np.ndarray,
+    limit: float = math.inf,
 ) -> np.ndarray:
     r"""Step 3: spread the emigrations of a year over sex and age (@eq-auswanderung).
+
+    With a limit :math:`\kappa` at most :math:`\kappa \sum \nu J` persons leave
+    (@eq-auswanderung-grenze, Entscheid A-1.9 (Obergrenze der Auswanderung)).
 
     Parameters
     ----------
@@ -192,14 +217,19 @@ def emigrants_by_age(
     children_aged_0 : numpy.ndarray
         Children aged 0 at the end of the year before, persons, ``[sex]``. They stand in for the
         newborns of the year in the weight of age 0, which are not known yet.
+    limit : float
+        :math:`\kappa`, largest multiple of the rates, without unit; infinity for no limit.
 
     Returns
     -------
     numpy.ndarray
-        :math:`W^{-}(t)`, emigrations in persons, ``[sex, age]``; they add up to ``total``.
+        :math:`W^{-}(t)`, emigrations in persons, ``[sex, age]``; they add up to ``total``, or to
+        :math:`\kappa \sum \nu J` where that is less.
     """
     weight = rate * at_start
     weight[:, 0] = rate[:, 0] * children_aged_0
+    if total > limit * weight.sum():
+        return limit * weight
     return total * weight / weight.sum()
 
 
@@ -303,7 +333,11 @@ def project_population(inputs: DemographyInputs) -> Population:
         at_start = one_year_older(population[t - 1])
         immigrants[t] = inputs.immigration[t] * inputs.immigration_profile[t]
         emigrants[t] = emigrants_by_age(
-            inputs.emigration[t], inputs.emigration_rate[t], at_start, population[t - 1][:, 0]
+            inputs.emigration[t],
+            inputs.emigration_rate[t],
+            at_start,
+            population[t - 1][:, 0],
+            inputs.emigration_limit,
         )
         _, women_at_end = deaths_and_end_of_year(
             at_start[WOMEN], immigrants[t, WOMEN], emigrants[t, WOMEN], q[WOMEN]
@@ -335,8 +369,10 @@ def check_no_negative_stock(
 ) -> None:
     """Stop the projection when the population runs empty (Entscheid Q-2.11).
 
-    Only emigration can make a stock negative (module docstring): far more emigrations than
-    immigrations over decades empty the population, first at some age. The run stops in the
+    Only emigration can make a stock negative (module docstring). With the limit of the emigration
+    rates (Entscheid A-1.9) no setting of the sliders does; without it, or with a very high one in
+    a scenario file, far more emigrations than immigrations over decades empty the population,
+    first at some age. The run stops in the
     first such year, with the year, sex and age and the two parameters of migration, instead of
     computing on with a negative population.
 

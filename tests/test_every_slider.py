@@ -441,15 +441,17 @@ def cards() -> list[str]:
     return [name for group in groups for name in group["parameters"]]
 
 
-EMPTY = {("immigration", 0), ("emigration", 1)}
-"""Fewest immigrations and most emigrations together empty the population (Q-2.10, point 9)."""
-
 TURNS = {
     ("total_fertility_rate", "birth_capital_amount", 1): "Each birth costs the AHV a payment.",
     ("total_fertility_rate", "solidarity_fund_amount", 1): "Each birth costs the AHV a payment.",
     ("emigration", "real_wage_growth", 0): "Each person adds to a deficit when wages fall.",
     ("emigration", "inflation", 0): "Each person adds to a deficit when prices and wages fall.",
     ("pension_index_wage_weight", "real_wage_growth", 0): "Falling real wages hold pensions down.",
+    (
+        "emigration",
+        "immigration",
+        0,
+    ): "Nobody follows those who leave, and the model pays them no more pensions abroad (A-1.9).",
 }
 """(lever, other lever, its end: 0 lowest, 1 highest) -> why the lever turns its direction."""
 
@@ -460,8 +462,6 @@ def test_two_levers_at_their_ends(one: str, other: str) -> None:
     in its direction whatever end the other one stands on."""
     fund = np.full((2, 2), np.nan)
     for i, j in product((0, 1), (0, 1)):
-        if {(one, i), (other, j)} == EMPTY:
-            continue
         corner = settings({one: ends(one)[i], other: ends(other)[j]})
         fund[i, j] = value(rows(corner), FUND, YEAR)
     for lever, second, effect in (

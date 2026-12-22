@@ -31,6 +31,7 @@ from ahv_model.demography.inputs import (
     sum_oldest_ages,
 )
 from ahv_model.demography.mortality import life_expectancy
+from ahv_model.demography.projection import one_year_older
 from ahv_model.docs_build import build_docs
 from ahv_model.model import load_inputs, run
 from ahv_model.parameters import (
@@ -249,19 +250,73 @@ def test_migration_totals_are_those_of_the_parameters() -> None:
     assert yearly["emigration"].to_numpy()[1:] == pytest.approx(parameters["emigration"][1:])
 
 
-@pytest.mark.parametrize(("name", "edge"), [("immigration", 0.0), ("emigration", 250000.0)])
-def test_migration_at_a_slider_end_that_empties_the_population_stops_with_a_message(
-    name: str, edge: float
-) -> None:
-    """Entscheid Q-2.11: no immigration (or 250'000 emigrations) in every year after the base
-    year empties the population before 2130. The run stops and names both parameters."""
+MIGRATION_ENDS = [("immigration", 0.0), ("emigration", 250000.0)]
+"""Slider ends at which a fixed number of emigrants would outgrow the shrinking population."""
+
+
+def with_migration(name: str, level: float, limit: float | None = None) -> ResolvedParameters:
+    """The base case with one flow at ``level`` in every year after the base year."""
     parameters = inputs("base")
     values = parameters[name].copy()
-    values[1:] = edge
-    changed = replace(parameters, values={**parameters.values, name: values})
+    values[1:] = level
+    changed = {**parameters.values, name: values}
+    if limit is not None:
+        changed["emigration_rate_limit"] = np.full(len(parameters.years), limit)
+    return replace(parameters, values=changed)
+
+
+@pytest.mark.parametrize(("name", "edge"), MIGRATION_ENDS)
+def test_migration_at_a_slider_end_that_empties_the_population_stops_without_the_limit(
+    name: str, edge: float
+) -> None:
+    """Entscheid Q-2.11: without the limit no immigration (or 250'000 emigrations) in every year
+    empties the population before 2130. The run stops and names both parameters."""
     with pytest.raises(ValueError, match="läuft leer") as error:
-        run(changed)
+        run(with_migration(name, edge, limit=np.inf))
     assert "(immigration: " in str(error.value) and "(emigration: " in str(error.value)
+
+
+@pytest.mark.parametrize(("name", "edge"), MIGRATION_ENDS)
+def test_the_limit_of_the_emigration_keeps_a_population_at_every_slider_end(
+    name: str, edge: float
+) -> None:
+    """Entscheid A-1.9: the emigrations are those of the setting until the limit binds; from then on
+    they are 2.5 times the rates of the BFS on the persons who live there, and no stock is negative."""
+    parameters = with_migration(name, edge)
+    result = run(parameters)
+    emigration = result.yearly["emigration"].to_numpy()[1:]
+    asked = parameters["emigration"][1:]
+    bound = asked - emigration > 0.5
+    first = int(np.argmax(bound))
+    assert bound.any()
+    assert emigration[:first] == pytest.approx(asked[:first], rel=1e-12)
+    population = result.demography.population.population
+    assert (population >= 0).all()
+    year = first + 1
+    at_start = one_year_older(population[year - 1])
+    rates = result.demography.inputs.emigration_rate[year]
+    could_leave = (rates[:, 1:] * at_start[:, 1:]).sum() + rates[:, 0] @ population[year - 1][:, 0]
+    assert emigration[first] == pytest.approx(2.5 * could_leave, rel=1e-12)
+
+
+@pytest.mark.parametrize("scenario", SCENARIOS)
+def test_the_limit_of_the_emigration_never_binds_in_a_scenario_of_the_bfs(scenario: str) -> None:
+    """The multiple of the rates stays between 0.77 and 1.16 up to 2130 (Entscheid A-1.9): with
+    and without the limit the population is the same, bit for bit."""
+    parameters = inputs(scenario)
+    free = {**parameters.values, "emigration_rate_limit": np.full(len(parameters.years), np.inf)}
+    assert np.array_equal(
+        run(parameters).demography.population.population,
+        run(replace(parameters, values=free)).demography.population.population,
+    )
+    result = run(parameters).demography
+    multiples = []
+    for t in range(1, len(parameters.years)):
+        before = result.population.population[t - 1]
+        weight = result.inputs.emigration_rate[t] * one_year_older(before)
+        weight[:, 0] = result.inputs.emigration_rate[t][:, 0] * before[:, 0]
+        multiples.append(parameters["emigration"][t] / weight.sum())
+    assert min(multiples) > 0.76 and max(multiples) < 1.16
 
 
 # --------------------------------------------------------------------------------------

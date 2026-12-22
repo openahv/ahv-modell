@@ -21,6 +21,9 @@ from ahv_model.parameters import resolve
 DECISIONS = ("L-4.1", "L-4.2", "L-4.3", "L-4.4", "L-4.5", "L-4.6")
 """The decisions behind the fan; the website links the first as «Methode»."""
 
+REST_YEAR = 2040
+"""The year whose width of the fan the website splits into the past errors and the rest."""
+
 _session: dict[str, Any] = {}
 
 
@@ -36,10 +39,17 @@ def for_site(result: dict | None = None) -> dict:
     -------
     dict
         ``base_year``, ``runs``, ``seed``, ``percentiles``, ``browser_runs``, ``decisions``,
-        ``model`` (``processes`` and ``correlation`` for the browser) and ``scenarios`` (per
-        official scenario: ``fan``, ``below`` and ``empty`` of the stored run).
+        ``model`` (``processes`` and ``correlation`` for the browser), ``rest`` (``year`` and
+        ``share`` of the width of the 80 percent fan of the fund that comes from the past errors
+        of the model, decision L-4.5) and ``scenarios`` (per official scenario: ``fan``, ``below``
+        and ``empty`` of the stored run).
     """
     result = result or read_result()
+
+    def width(variant: str) -> float:
+        low, _, high = result["sensitivity"][variant]["fund_ratio"][str(REST_YEAR)]
+        return high - low
+
     return {
         "base_year": result["base_year"],
         "runs": result["runs"],
@@ -48,6 +58,7 @@ def for_site(result: dict | None = None) -> dict:
         "browser_runs": stochastic.BROWSER_RUNS,
         "decisions": list(DECISIONS),
         "model": {"processes": result["processes"], "correlation": result["correlation"]},
+        "rest": {"year": REST_YEAR, "share": 1 - width("without_rest") / width("base")},
         "scenarios": result["scenarios"],
     }
 
