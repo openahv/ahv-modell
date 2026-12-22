@@ -233,6 +233,12 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   Sozialhilfe (die Botschaft nennt für 2032 IV plus 250 Mio. Franken), ein Druck auf die Löhne durch das grössere Angebot an
   Arbeit und höhere Neurenten durch mehr Beitragsjahre
   ([Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)).
+- **Ergänzungsleistungen bei tieferen Renten.** Die EL folgen im Modell der Zahl der Altersrenten und dem Rentenindex
+  ([Entscheid D-6.2](entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-2)). Senkt ein Hebel die
+  Renten, steigen sie nicht; mit einem tieferen Gewicht der Löhne im Mischindex sinken sie sogar (25 statt 50 Prozent:
+  2050 um 4 Prozent), weil das Modell die Beträge für den Lebensbedarf mit dem Index anpasst, was das Gesetz erlaubt,
+  aber nicht verlangt (Art. 19 ELG). Die Entlastung oder Mehrbelastung von Bund und Kantonen durch eine Rentenreform
+  zeigt das Modell darum nicht. Auf den Fonds der AHV hat das keine Wirkung.
 - **Neurente nach 2040.** Sie folgt dem Strukturfaktor mit einer festen Elastizität von 0,2329 bis zur Maximalrente. Eine
   Elastizität, die mit dem Anteil an der Maximalrente sinkt, ist vorgeschlagen und nicht gebaut; das Modell ist hier für
   den Fonds eher vorsichtig ([Entscheid C-3.7](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7)).

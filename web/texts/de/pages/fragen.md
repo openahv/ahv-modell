@@ -30,7 +30,7 @@ Schatten und Fächer sind zwei verschiedene Dinge: Der Schatten ist Erfahrung un
 
 ## Nur Rentenalter 66, und die ganze Kurve steigt? Reicht das?
 
-Die Kurve steigt, weil in jedem Jahr ein Jahrgang weniger eine Rente bezieht und viele länger Beiträge zahlen: Das bringt jedes Jahr rund [[b gewinn_von]] bis [[b gewinn_bis]] Prozent der Ausgaben, etwa so viel, wie ohne Reform fehlt ([[b luecke_von]] bis [[b luecke_bis]] Prozent). Ganz reicht es nicht: Der Fonds bleibt zwar über null, liegt aber bis [[b bis]] unter einer Jahresausgabe, dem Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Zudem zahlen andere Kassen mehr, vor allem die Invalidenversicherung (der Bundesrat nannte bei der Renteninitiative rund 250 Mio. Franken für 2032); das rechnet dieses Modell nicht.
+Die Kurve steigt, weil in jedem Jahr weniger Menschen eine Rente beziehen und viele länger Beiträge zahlen: Das bringt jedes Jahr rund [[b gewinn_von]] bis [[b gewinn_bis]] Prozent der Ausgaben, etwa so viel, wie ohne Reform fehlt ([[b luecke_von]] bis [[b luecke_bis]] Prozent). Ganz reicht es nicht: Der Fonds bleibt zwar über null, liegt aber bis [[b bis]] unter einer Jahresausgabe, dem Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Zudem zahlen andere Kassen mehr, vor allem die Invalidenversicherung (der Bundesrat nannte bei der Renteninitiative rund 250 Mio. Franken für 2032); das rechnet dieses Modell nicht.
 
 **Was unsicher ist:** Wie viele wirklich später gehen, und wie stark die Rente gekürzt wird, wenn jemand früher geht. Mit dem Satz von heute ([[b satz]] pro Jahr, ein Leben lang) steht der Fonds [[b jahr]] bei [[b gesetz]]. Mit einem Satz, bei dem die AHV weder gewinnt noch verliert ([[b satz_neutral]]), sind es [[b neutral]], ohne Kürzung [[b ohne]]. Der Satz von heute rechnet auf lange Sicht eher zu günstig: Er stammt von 1997, und seither leben die Menschen länger.
 
@@ -48,7 +48,7 @@ Der <a href="rechner.html#birth_capital_amount=30000&amp;solidarity_fund_amount=
 
 ## Spart die AHV, wenn die Ergänzungsleistungen sinken?
 
-Nein. Die EL stehen nicht in der Rechnung der AHV. Sinken sie, sparen Bund und Kantone. Die Verbindung läuft in die andere Richtung: Die AHV-Rente zählt bei den EL als Einkommen (Art. 9 und 11 ELG). Ist die Rente tiefer, sind darum die EL höher ([[d D-6.3]]).
+Nein. Die EL stehen nicht in der Rechnung der AHV. Sinken sie, sparen Bund und Kantone. Die Verbindung läuft in die andere Richtung: Die AHV-Rente zählt bei den EL als Einkommen (Art. 9 und 11 ELG). Ist die Rente einer Person tiefer, sind darum ihre EL höher ([[d D-6.3]]). Diese Verbindung rechnet das Modell nicht: Senkt eine Einstellung die Renten, steigen die EL im Rechner nicht.
 
 ## Was steckt in den 100 % beim Fonds?
 

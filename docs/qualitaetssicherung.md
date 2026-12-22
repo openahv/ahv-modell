@@ -119,7 +119,7 @@ eine falsche Zahl zu zeigen
 
 ## Nachrechnung ohne Code
 
-**Zweites Rechenblatt (Dezember 2026).** Ein anderes KI-Modell hat das ganze Modell ein zweites Mal geschrieben, von der Bevölkerung bis
+**Zweites Rechenblatt (Dezember 2026).** Eine eigene KI-Sitzung hat das ganze Modell ein zweites Mal geschrieben, von der Bevölkerung bis
 zum Fonds, nur nach den Gleichungen des Methodenberichts und bevor es den Code las (`tests/rechenblatt.py`). Das Blatt nimmt nichts aus dem Modell, nur die
 Parameterdatei und die Tabellen. Es trifft die Referenz, «tief» und «hoch» in jedem Jahr bis 2130 und in jedem Posten auf ein Millionstel. Dasselbe
 gilt für jeden Reformhebel allein und für Kombinationen. Der Vergleich läuft als Test bei jeder Änderung (`tests/test_rechenblatt.py`).
@@ -300,6 +300,11 @@ KI-Modelle, nach festen Regeln
 - **Nie dasselbe Modell wie beim Bau.** Jeder Bauschritt wurde von einem anderen Claude-Modell geprüft als dem, das ihn
   gebaut hat: von Claude Sonnet 5.5 mit mehreren unabhängigen Prüfern und einem Skeptiker, der jeden gemeldeten Fehler
   selbst nachrechnet, bei Bauten von Claude Fable 5.2 auch von Claude Opus 5.5.
+- **Änderungen vom Dezember 2026.** Gebaut vor allem mit Claude Opus 5.6 und zuerst von demselben Modell kontrolliert.
+  Claude Sonnet 5.6 hat danach den Stand vom 22. Dezember an sieben Schwerpunkten mit eigenen Nachrechnungen und am
+  Gesetzestext geprüft: die zwei Töpfe, Rendite und Schuldzins, Rentenalter und Kürzung beim Vorbezug, Mischindex,
+  Beitragsjahre, Gutschriften und Plafond, die Obergrenze der Auswanderung und die Streuung der Zufallsrechnung. Nicht
+  Zeile für Zeile geprüft sind der übrige Code und die Webseite.
 - **Dazu `/code-review`**, das Werkzeug von Anthropic, das den Code auf Fehler durchsieht.
 - **Ergebnis:** keine offenen Befunde hoher oder mittlerer Schwere. Was bewusst so belassen wurde, steht mit Grund und
   Entscheid im Register [Geprüft und bewusst so belassen](entscheidungen/gepruefte-punkte.md).

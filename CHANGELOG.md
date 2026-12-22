@@ -13,6 +13,10 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Zweitprüfung der Änderungen vom Dezember 2026** (Stand 22. Dezember) mit einem anderen KI-Modell (Claude Sonnet
+  5.6) an sieben Schwerpunkten mit eigenen Nachrechnungen: kein Fehler gefunden, der eine Zahl ändert. Nachgeführt sind
+  der Stand der Prüfung, zwei Sätze auf der Seite «Fragen» und eine neue Grenze bei den Ergänzungsleistungen. **Alle Läufe
+  rechnen bitgleich.**
 - **Kontrolle des Rechenkerns (Auftrag 116).** Ein zweites Rechenblatt, nur nach dem Methodenbericht geschrieben (`tests/rechenblatt.py`), trifft das
   Modell in allen drei Szenarien, in jedem Jahr und bei jedem Hebel auf ein Millionstel und läuft jetzt als Test. **Basis, Tief, Hoch und alle
   Szenariodateien rechnen bitgleich.** Behoben sind vier Fehler bei Hebeln: (1) *Mischindex.* Ein neues Gewicht der Löhne ab 2026, 2027 oder 2028
