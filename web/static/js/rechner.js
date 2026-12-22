@@ -38,6 +38,7 @@ import { Rechenkern } from "./rechenkern.js";
 import { createPots, paidByAhv, paidInYear } from "./toepfe.js";
 import { choiceSelect, describe, effectTable, LEVEL } from "./wirkung.js";
 import { currentRange, firstYear, flag, initRange, lastYear, onRange, rangeControl, rangeQuery, setRange, SHORT_RANGE } from "./zeitraum.js";
+import { enoughSentence, gapSentence } from "./reicht.js";
 import { tableYears } from "./zeitreihen.js";
 
 const SELF_TEST_LIMIT = 1e-9; // grösste erlaubte relative Abweichung von den veröffentlichten Zahlen
@@ -399,6 +400,10 @@ async function saveScenarioFile() {
 function renderNeed() {
   const own = Object.keys(state.values).length > 0 || !nodes.need.isDefault();
   nodes.need.update(own ? state.needResult : laeufe.runs[state.scenario].financing_need);
+  const { start: from, year: to } = nodes.need.choice();
+  // Solange das Modell eine eigene Einstellung noch nicht gerechnet hat, steht hier nichts statt der Zahlen des Szenarios.
+  const run = state.result ?? (Object.keys(state.values).length ? null : laeufe.runs[state.scenario]);
+  clear(nodes.enough).append(run ? (gapSentence(run.yearly, [from, to], state.column, nodes.showColumn) ?? "") : "", enoughSentence(state.result, state.values) ?? "");
 }
 
 function render() {
@@ -644,7 +649,13 @@ function columnSelect(refresh) {
   select.addEventListener("change", () => {
     state.column = select.value;
     refresh();
+    renderNeed();
   });
+  // Von aussen umstellen, zum Beispiel auf die Finanzierungslücke (reicht.js).
+  nodes.showColumn = (column) => {
+    select.value = column;
+    select.dispatchEvent(new Event("change"));
+  };
   return select;
 }
 
@@ -775,6 +786,7 @@ async function build() {
   nodes.progress = el("progress", { class: "fortschritt", max: 5, value: 0, "aria-label": t("seite.laedt") });
   nodes.selfTest = el("p", { class: "klein" });
   nodes.tiles = el("ul", { class: "kacheln gross" });
+  nodes.enough = el("div", { "aria-live": "polite" });
   nodes.need = createNeedBox(() => {
     nodes.need.update(null);
     clearTimeout(timer);
@@ -817,6 +829,7 @@ async function build() {
     el("h2", { class: "nur-vorlesen" }, t("rechner.titel_ergebnis")),
     nodes.tiles,
     nodes.need.node,
+    nodes.enough,
     nodes.settings,
     nodes.effects,
     nodes.linkNote,

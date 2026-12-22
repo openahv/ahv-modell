@@ -74,6 +74,14 @@ const zonesOf = (horizon, from, to) => [
 // Ein kurzer Hinweis auf der Karte (Schlüssel im Textkatalog), wo eine Zahl ohne ihn schwer zu lesen ist.
 const CARD_NOTES = { pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight" };
 
+// Was der Regler bedeutet, in zwei, drei Sätzen zuoberst auf der Karte, wo der Name allein nicht reicht.
+const CARD_MEANINGS = {
+  full_pension_contribution_years: "karte.heisst.full_pension_contribution_years",
+  contribution_years_earlier: "karte.heisst.contribution_years_earlier",
+  credit_effect_factor: "karte.heisst.credit_effect_factor",
+  couple_pension_cap_factor: "karte.heisst.couple_pension_cap_factor",
+};
+
 // Rendite und Schuldzins (Entscheide D-2.4 und D-2.5): Der Hinweis nennt das Jahr, ab dem der Fonds im Lauf leer ist, also ab
 // wann die eine Annahme aufhört und die andere beginnt; der zweite Schlüssel gilt, wenn er nie leer ist.
 const FUND_NOTES = {
@@ -834,6 +842,7 @@ export function createCards(ctx) {
         "div",
         { class: "karte-inhalt" },
         pot?.intro ?? null,
+        CARD_MEANINGS[id] ? el("p", { class: "karte-heisst" }, t(CARD_MEANINGS[id])) : null,
         chartBox,
         kind === "development" ? startSwitch : null,
         startNote,

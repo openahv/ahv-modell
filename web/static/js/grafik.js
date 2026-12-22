@@ -358,7 +358,7 @@ export function lineChart(container, getConfig) {
               el("span", { class: `tipp-farbe f-${series.cls}` }),
               el("span", { class: "tipp-name" }, series.tip ?? series.label),
               el("span", { class: "tipp-wert" }, formatQuantity(value, config.unit, texts)),
-              gap === null ? null : el("span", { class: "tipp-diff" }, `(${gap > 0 ? "+" : ""}${formatQuantity(gap, config.unit, texts)})`),
+              gap === null ? null : el("span", { class: "tipp-diff" }, `(${gap > 0 ? "+" : ""}${config.unit === "percent_of_expenditure" ? t("grafik.band_punkte", { zahl: formatNumber(gap, 1) }) : formatQuantity(gap, config.unit, texts)})`),
               series.spread?.[position] == null
                 ? null
                 : el("span", { class: "tipp-diff" }, t("grafik.band_tipp", { zahl: series.halfPoints ? t("grafik.band_punkte", { zahl: formatNumber(series.spread[position], 1) }) : formatQuantity(series.spread[position], config.unit, texts) })),
