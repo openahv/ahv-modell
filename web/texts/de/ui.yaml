@@ -462,7 +462,7 @@ karte.hinweis.fund_debt_real_interest_nie: "In dieser Rechnung ist der Fonds bis
 karte.heisst.full_pension_contribution_years: "Heute braucht es 44 Beitragsjahre für eine volle Rente. Bei 45 fehlt allen ein Jahr. Wer schon mit 18 bis 20 gearbeitet hat, füllt es mit diesen Jahren und behält die volle Rente. Die anderen bekommen ein Fünfundvierzigstel weniger. Laufende Renten bleiben gleich."
 karte.heisst.contribution_years_earlier: "Heute zählen die Beitragsjahre ab dem Jahr nach dem 20. Geburtstag. Hier beginnen sie bis zu ein Jahr früher. Der AHV bringt das fast nichts, denn wer arbeitet, zahlt schon heute ab 18 Beiträge."
 karte.heisst.credit_effect_factor: "1 heisst wie heute, 0,5 halb so hoch, 2 doppelt so hoch. Wer Kinder erzieht oder Angehörige betreut, bekommt für die Rente ein zusätzliches Einkommen angerechnet. Diese Gutschriften sind im Modell immer dabei und machen rund 3 Prozent einer neuen Rente aus. Eine Änderung gilt nur für neue Renten."
-karte.heisst.couple_pension_cap_factor: "Heute bekommt ein Ehepaar zusammen höchstens 150 % der Maximalrente. Bei 200 % wird keine Rente mehr gekürzt. Der höhere Betrag gilt für laufende und für neue Renten, ausser Sie stellen «Höherer Plafond nur für neue Renten» ein."
+karte.heisst.couple_pension_cap_factor: "Heute bekommt ein Ehepaar zusammen höchstens 150 % der Maximalrente. Bei 200 % wird keine Rente mehr gekürzt. Der höhere Betrag gilt für laufende und für neue Renten, ausser Sie stellen «Höherer Plafond nur für neue Renten» ein. Diesen Regler finden Sie unter «Mehr Regler: alle übrigen»."
 karte.einstellungen: "Einstellungen"
 karte.hebel_aus: "Aus"
 karte.hebel_vorschlag: "Vorschlag {wert}"
