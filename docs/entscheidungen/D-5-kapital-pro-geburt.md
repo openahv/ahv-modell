@@ -140,7 +140,7 @@ Die Höhe der Rente hängt stark daran, wie lange die Jahrgänge leben. Das Mode
 
 **Entscheid:** Die Rente des Topfs ersetzt AHV-Rente bis zur durchschnittlichen Altersrente. Das senkt die Ausgaben der AHV und den Bundesbeitrag. Zahlt die AHV die Einlagen, zählen sie zu ihren Ausgaben, und der Bund trägt seinen Anteil (umschaltbar).
 
-1. Entlastung $E_t = \sum N_t \min(R P_t, m_{s,t})$ mit der durchschnittlichen Altersrente $m_{s,t}$ (mit 13. Altersrente), nach Geschlecht (Gleichung `@eq-kap-entlastung`).
+1. Entlastung $E_t = \sum N_t \min(R P_t, m_{s,t})$ mit der durchschnittlichen Altersrente $m_{s,t}$ (mit 13. Altersrente und dem Kalibrierungsfaktor der Renten, also so, wie die AHV sie bezahlt), nach Geschlecht (Gleichung `@eq-kap-entlastung`).
 2. Die Entlastung senkt die Ordentlichen Renten und die 13. Altersrente im Verhältnis 12 zu 1; der Rest der Rente des Topfs, über $m_{s,t}$ hinaus, wird ausbezahlt, ersetzt aber keine AHV-Rente.
 3. Der Bundesbeitrag beträgt 20,2 Prozent der jährlichen Ausgaben der Versicherung (Art. 103 AHVG). Er sinkt mit der Entlastung und steigt mit den Einlagen, die die AHV zahlt.
 4. Einstellung «AHV zahlt alles»: Die Einlagen zählen nicht zur Grundlage des Bundesbeitrags.

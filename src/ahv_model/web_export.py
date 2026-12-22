@@ -79,6 +79,7 @@ from ahv_model.parameters import (
     Table,
     evaluate,
     is_development,
+    is_law,
     load_parameter_set,
     load_scenario,
     override_unchanged,
@@ -838,20 +839,6 @@ def support_year(parameter: Parameter, parameter_set: ParameterSet) -> int | Non
     if parameter.continues is not None:
         return parameter_set.years.end
     return parameter.horizon
-
-
-def is_law(parameter: Parameter, parameter_set: ParameterSet) -> bool:
-    """Whether the website offers a reform with start year and transition for a parameter.
-
-    A law: an official value without horizon, not a development and not of the base year
-    (Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)).
-    """
-    return (
-        parameter.kind == ParameterKind.OFFICIAL
-        and parameter.horizon is None
-        and parameter.slider is not None
-        and not is_development(parameter, parameter_set)
-    )
 
 
 def slider_entry(parameter: Parameter, parameter_set: ParameterSet) -> dict[str, Any] | None:

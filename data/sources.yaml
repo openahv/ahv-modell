@@ -2602,6 +2602,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/C-1-rentenalter-und-rentenbezug.md
 
+  entscheid_c_1_5:
+    title: "Entscheid C-1.5: Wirkung eines tieferen Referenzalters"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-1-rentenalter-und-rentenbezug.md
+
   entscheid_c_2_3:
     title: "Entscheid C-2.3: Witwerrenten nach dem Urteil des EGMR"
     publisher: OpenAHV

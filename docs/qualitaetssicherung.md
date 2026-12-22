@@ -21,6 +21,7 @@ Methodenbericht oder einem Befehl, der im Text steht
 | [Stil und Typen](#qs-stil-und-typen) (`ruff`, `pyright`) | ohne Meldung | [G-3.3](entscheidungen/G-3-technik-und-aufbau.md#g-3-3) |
 | [`uv run ahv check`](#qs-ahv-check) | ohne Fehler | [Q-1.5](entscheidungen/Q-1-quellen.md#q-1-5), [Q-1.7](entscheidungen/Q-1-quellen.md#q-1-7) |
 | [Buchhaltung in jedem Lauf](#qs-buchhaltung) | Bilanzen gehen auf, sonst bricht der Lauf ab | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
+| [Zweites Rechenblatt, alle Jahre, Szenarien und Hebel](#qs-nachrechnung) | stimmt mit dem Modell überein (auf ein Millionstel); läuft bei jeder Änderung | [G-3.5](entscheidungen/G-3-technik-und-aufbau.md#g-3-5) |
 | [Nachrechnung des Stichjahres 2030 ohne Code](#qs-nachrechnung) | Abweichungen erklärt; Tabelle dazu nicht im Repo | [G-3.5](entscheidungen/G-3-technik-und-aufbau.md#g-3-5) |
 | [Abgleich mit dem BFS](#qs-bfs) (bis 2055) | **erfüllt** in allen drei Szenarien | [A-4.1](entscheidungen/A-4-abgleich-mit-dem-bfs.md#a-4-1) |
 | [Abgleich mit dem BSV](#qs-bsv) (bis 2040) | **nicht erfüllt**, abgenommen mit ausgewiesener Abweichung | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
@@ -118,10 +119,20 @@ eine falsche Zahl zu zeigen
 
 ## Nachrechnung ohne Code
 
-Ein Stichjahr, 2030, wurde ohne Blick in den Code allein aus dem Methodenbericht, den Parametern und den Daten
-nachgerechnet, in allen Spalten der Module B bis D (Modul A nicht). Das ist die stärkste Prüfung eines Modells, das
-keinen zweiten, unabhängig gebauten Nachbau hat: Sie findet auch Fehler, die im Code und in seiner Beschreibung gleich
-falsch wären ([Entscheid G-3.5 (Zwischengrössen für die Nachrechnung)](entscheidungen/G-3-technik-und-aufbau.md#g-3-5)).
+**Zweites Rechenblatt (Dezember 2026).** Ein anderes KI-Modell hat das ganze Modell ein zweites Mal geschrieben, von der Bevölkerung bis
+zum Fonds, nur nach den Gleichungen des Methodenberichts und bevor es den Code las (`tests/rechenblatt.py`). Das Blatt nimmt nichts aus dem Modell, nur die
+Parameterdatei und die Tabellen. Es trifft die Referenz, «tief» und «hoch» in jedem Jahr bis 2130 und in jedem Posten auf ein Millionstel. Dasselbe
+gilt für jeden Reformhebel allein und für Kombinationen. Der Vergleich läuft als Test bei jeder Änderung (`tests/test_rechenblatt.py`).
+
+Damit ist belegt, dass der Code rechnet, was der Bericht sagt. Ob der Bericht das Richtige sagt, zeigt der Vergleich nicht; dafür
+stehen die amtlichen Abgleiche unten. Das Blatt fand drei Fehler bei Hebeln, keinen im Basisfall: beim Mischindex mit neuem Gewicht ab 2026 bis
+2028 ([C-4.2](entscheidungen/C-4-rentenanpassung.md#c-4-2)), beim tieferen Referenzalter
+([C-1.5](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-5)) und bei festen Werten auf Gesetzen in Szenariodateien
+([Q-2.13](entscheidungen/Q-2-parameter.md#q-2-13)). Alle drei sind behoben.
+
+**Stichjahr 2030.** Zuvor wurde ein Stichjahr, 2030, ohne Blick in den Code allein aus dem Methodenbericht, den Parametern und den Daten
+nachgerechnet, in allen Spalten der Module B bis D (Modul A nicht)
+([Entscheid G-3.5 (Zwischengrössen für die Nachrechnung)](entscheidungen/G-3-technik-und-aufbau.md#g-3-5)).
 
 **Ergebnis** (Methodenbericht, Kapitel [Validierung](methodenbericht/validierung.qmd#sec-validierung), Tabelle der
 Prüfstufen, Stufe 5): Die Abweichungen erklären vier Konventionen, die die Kapitel des Methodenberichts beschreiben (das

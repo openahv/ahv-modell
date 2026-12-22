@@ -110,6 +110,15 @@ NEUTRAL_REDUCTION_RATE = 0.040
 a cut of 4.0 % for life pays it back on the actuarial basis of 2019, a cut of 6.8 % pays back
 6.8 / 4.0 = 1.7 times as much."""
 
+DRAFT_REDUCTION_RATE = 0.051
+"""The mean cut for one year of early drawing in the draft AHV 2030, over the pensions of 2025.
+
+The draft has 2.4, 6.8 and 7.5 % by income (explanatory report of 20 May 2026, table 2, p. 46;
+source ``bsv_ahv2030_erlaeuternder_bericht_2026``). In December 2025, 42.8, 25.8 and 31.4 % of the
+old-age pensions in Switzerland lie in the three classes, up to 60,480 francs, up to 75,600 francs
+and above (AHV statistics, tables T9.1 to T9.3; sources ``bfs_ahv_t09_1_einkommen_maenner``,
+``bfs_ahv_t09_2_einkommen_frauen`` and ``bfs_ahv_t09_3_einkommen_paare``): 5.1 % on average."""
+
 LOW_INCOME_REDUCTION_RATE = 0.024
 """The cut for one year of early drawing in the lowest income class of the draft AHV 2030.
 

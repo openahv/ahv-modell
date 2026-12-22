@@ -1385,6 +1385,32 @@ def is_development(parameter: Parameter, parameter_set: ParameterSet) -> bool:
     return parameter.horizon is not None and parameter_set.continuation_of(parameter.id) is not None
 
 
+def is_law(parameter: Parameter, parameter_set: ParameterSet) -> bool:
+    """Whether a parameter is a law that a reform changes (Entscheid Q-2.13).
+
+    A law: an official value without horizon and with a slider, not a development and not of the
+    base year.
+
+    Parameters
+    ----------
+    parameter : Parameter
+        The parameter.
+    parameter_set : ParameterSet
+        The parameters it belongs to.
+
+    Returns
+    -------
+    bool
+        ``True`` for a law: a new value acts from the year after the base year on.
+    """
+    return (
+        parameter.kind == ParameterKind.OFFICIAL
+        and parameter.horizon is None
+        and parameter.slider is not None
+        and not is_development(parameter, parameter_set)
+    )
+
+
 def override_unchanged(
     parameter: Parameter, override: Override, based_on: str, years: np.ndarray
 ) -> bool:
@@ -2073,10 +2099,10 @@ def resolve(
     continuation it has no value there (``NaN``), so nothing runs on silently
     (Entscheid Q-2.6 (Amtlicher Horizont und Fortsetzung)).
 
-    A deviation with one value (a slider) on a parameter with a time path changes the years
-    after the base year; the base year keeps its value, because it is observed
-    (Entscheid C-1.3 (Basisjahr beobachtet, Regler ab 2026)). A deviation with a time path sets
-    every year it covers.
+    A deviation with one value (a slider) on a parameter with a time path or on a law changes the
+    years after the base year; the base year keeps its value, because it is observed
+    (Entscheid C-1.3 (Basisjahr beobachtet, Regler ab 2026), Entscheid Q-2.13 (Reformen mit
+    Startjahr und Übergang), point 4). A deviation with a time path sets every year it covers.
 
     Parameters
     ----------
@@ -2125,8 +2151,10 @@ def resolve(
             )
         else:
             values[parameter_id] = evaluate(override.spec, years)
-            if override.value is not None and parameter.path is not None:
-                values[parameter_id][0] = own[0]  # a slider on a time path: base year stays
+            if override.value is not None and (
+                parameter.path is not None or is_law(parameter, parameter_set)
+            ):
+                values[parameter_id][0] = own[0]  # a time path or a law: the base year stays
 
     official_until: dict[str, int] = {}
     for parameter in parameter_set.parameters.values():

@@ -9,7 +9,7 @@ Erzeugt von `scripts/hebel_empfindlichkeit.py`; Basisszenario, Einlagen ab 2030,
 | 3 % | 1,68 % | 308,8 | 350 | 2,0 | 9,3 |
 | 4 % | 2,67 % | 455,1 | 742 | 4,3 | 19,6 |
 | 5 % | 3,66 % | 688,2 | 1’548 | 9,0 | 41,0 |
-| 6 % | 4,65 % | 1’063,6 | 3’187 | 16,1 | 84,2 |
+| 6 % | 4,65 % | 1’063,6 | 3’187 | 16,0 | 83,9 |
 
 ## Solidaritätsfonds (5’000 Franken pro Geburt, Auszahlung ab 2095)
 

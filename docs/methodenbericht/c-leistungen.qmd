@@ -206,7 +206,8 @@ $$
 a^{V}_s(t, a) = \bar a^{R}_s(t, a) + \lambda(t)\,\bigl(a^{R}_s(t, a) - \bar a^{R}_s(t, a)\bigr)
 $$ {#eq-weitergabe}
 
-Bei $\lambda = 1$ gehen alle Jahrgänge ein Jahr später in Rente und arbeiten ein Jahr länger, wenn das Referenzalter ein
+Der Anteil gilt für den Bezug der Rente nur bei einer Erhöhung; bei einer Senkung folgt der Bezug ganz
+([unten](#sec-senkung)). Bei $\lambda = 1$ gehen alle Jahrgänge ein Jahr später in Rente und arbeiten ein Jahr länger, wenn das Referenzalter ein
 Jahr höher liegt; bei $\lambda = 0{,}66$ sind es zwei Drittel eines Jahres, so wie Ecoplan es für das BSV annimmt (das
 Erwerbsaustrittsalter steigt um 0,66 Jahre je Jahr Rentenalter). Ohne höheres Referenzalter ist
 $a^V = \bar a^R$ und $\lambda$ ohne Wirkung (der Basisfall bleibt für jeden Wert gleich; Codestelle
@@ -221,7 +222,9 @@ $$
 e = (\lambda - \mu)\,\Delta
 $$ {#eq-vorbezug-fenster}
 
-Jahre. Der Parameter $\mu$ (`early_withdrawal_minimum_age_shift`) ist der Anteil der Erhöhung, um den das Mindestalter
+Jahre, höchstens aber so weit zurück, dass es sich schliesst ($e \ge -n^V_0$). Niemand bezieht vor dem Mindestalter: Folgt das
+Verhalten so wenig, dass $a^V$ unter $\bar a^R - n^V_0 + \mu\Delta$ fiele, beginnt der Bezug mit dem Mindestalter. Der Parameter $\mu$
+(`early_withdrawal_minimum_age_shift`) ist der Anteil der Erhöhung, um den das Mindestalter
 steigt: 0 ist das Gesetz, 1 die zweite Variante der Botschaft zur Renteninitiative (Vorbezug höchstens zwei Jahre vor
 dem Referenzalter). Im Profil der Bezugsquote (@eq-vorbezug-maenner, @eq-vorbezug-frauen) gilt dann im längeren
 Fenster dieselbe Quote $v_s$ des Vorbezugs wie im bisherigen, und das Gewicht von $v_s$ steigt über das Jahr vor dem
@@ -307,13 +310,14 @@ für die Frauen der Übergangsgeneration (Art. 40c AHVG, Art. 56quater AHVV, bef
 Erhöhung auf 66. Der Abschlag von 40 Prozent bei Einkommen bis zur vierfachen Mindestrente (Art. 40a Abs. 3 AHVG) hängt an der
 Neufestsetzung der Sätze, ist in der Verordnung nicht umgesetzt und wäre eine mögliche Begleitmassnahme.
 
-**Empfindlichkeit der Kürzung.** Der Knopf «Rentenalter 66» mit den Voreinstellungen bei vier Sätzen (Fonds in Prozent einer
+**Empfindlichkeit der Kürzung.** Der Knopf «Rentenalter 66» mit den Voreinstellungen bei fünf Sätzen (Fonds in Prozent einer
 Jahresausgabe; Verhältnisse zu Tabelle 5 des Bundes und zum Bericht des BSV, ohne 13. Altersrente):
 
 | Kürzung je Jahr des Vorbezugs | Fonds 2040 | Fonds 2070 | Fonds 2100 | Ausgaben 2030 / 2032 gegen Tabelle 5 | Umlageergebnis 2040 gegen das BSV |
 |---|---|---|---|---|---|
 | Gesetz: 6,8 Prozent (Voreinstellung) | 72,3 | 116,7 | 312,3 | 1,04 / 1,06 | 1,18 |
 | Versicherungstechnisch neutral: 4,0 Prozent | 70,3 | 91,9 | 248,1 | 1,01 / 1,02 | 1,10 |
+| Vorentwurf AHV 2030 im Mittel der Einkommensklassen: 5,1 Prozent | 71,1 | 101,6 | 273,2 | 1,02 / 1,03 | 1,13 |
 | Tiefste Klasse des Vorentwurfs AHV 2030: 2,4 Prozent, für alle | 69,2 | 77,9 | 211,9 | 1,00 / 1,00 | 1,05 |
 | Keine Kürzung | 67,5 | 57,1 | 158,4 | 0,97 / 0,96 | 0,98 |
 
@@ -326,8 +330,9 @@ Kürzung gehen.
 
 Auf lange Sicht rechnet die Voreinstellung eher zu günstig für die AHV. Das Gesetz verlangt Sätze nach versicherungsmathematischen Grundsätzen, das wären nach
 der Botschaft zu AHV 21 4,0 Prozent. Der Bund nahm in Tabelle 5 (Anmerkung 3) und im Bericht des BSV (Fussnote 2) angepasste Sätze an; mit 4,0 Prozent
-liegt das Modell bei den Ausgaben der Tabelle 5 auf 1 und 2 Prozent genau. Der Vorentwurf AHV 2030 sieht je nach Einkommen 2,4, 6,8 oder 7,5 Prozent vor. Der
-Satz der Zukunft ist offen; das Modell bleibt beim geltenden Recht und zeigt die Spanne.
+liegt das Modell bei den Ausgaben der Tabelle 5 auf 1 und 2 Prozent genau. Der Vorentwurf AHV 2030 sieht je nach Einkommen 2,4, 6,8 oder 7,5 Prozent vor, im
+Mittel der Altersrenten von 2025 5,1 Prozent. Der Satz der Zukunft ist offen; das Modell bleibt beim geltenden Recht, zeigt die Spanne und hat für den Satz einen
+Regler (Parameter `early_withdrawal_reduction_rate`).
 
 **Beiträge in den ersten Jahren.** Die Beiträge der Renteninitiative liegen 2030 beim 1,53fachen und 2032 beim 1,18fachen des Bundes,
 weil das Modell die Erwerbsquoten ab dem Alter $a_0 = 55$ schon vor dem Referenzalter verschiebt. Ein höheres erstes Alter senkt sie: Für
@@ -335,6 +340,34 @@ $a_0 = 58$, 60 und 62 sind es 1,47, 1,38 und 1,19 im Jahr 2030 und 1,15, 1,10 un
 Frauen von AHV 21 von 0,99 auf 0,95, 0,91 und 0,84 des Bundes. Keine Wahl trifft beide Zahlen, Ecoplan nennt die über 58-Jährigen, und der
 Basisfall ist für jedes $a_0$ derselbe. Darum bleibt $a_0 = 55$ (Entscheid B-2.2), und der Unterschied ist eine bekannte Grenze der Jahre
 2030 bis 2032.
+
+### Tieferes Referenzalter {#sec-senkung}
+
+Sinkt das Referenzalter ($\Delta < 0$), steht die volle Rente früher zu ([Entscheid C-1.5 (Wirkung eines tieferen
+Referenzalters)](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-5)). Das tiefere Alter gilt erst, wenn das Gesetz in Kraft ist: Bis
+dahin behält jeder Jahrgang das tiefste Referenzalter, das seit dem Basisjahr gegolten hat (Funktion `reference_age_of_cohorts`):
+
+$$
+a^R(t, a) \leftarrow \max\Bigl(a^R(t, a),\ \min_{t_0 < y \le t} a^R(y)\Bigr) \qquad \text{falls } a^R(t, a) < \bar a^R
+$$ {#eq-senkung}
+
+Die Übergangsjahrgänge der Frauen (1961 bis 1963) erhalten das tiefere der beiden Alter, das ihres Jahrgangs und das der Reform. Der
+Bezug folgt dem tieferen Referenzalter ganz, unabhängig von $\lambda$: Wer aufschiebt, erhält dafür einen Zuschlag im selben Gegenwert (Art. 39
+AHVG). Die Erwerbsquoten folgen zum Anteil $\lambda$, wie bei einer Erhöhung. Das Fenster des Vorbezugs ändert sich um $e = (1 - \mu)\Delta$, höchstens bis es
+sich schliesst; @eq-kuerzung gilt mit $\lambda = 1$ und gibt den Neurenten den Teil der Kürzung zurück, der mit dem kürzeren Fenster wegfällt.
+
+Unter 65 Jahren rechnet das Modell mit der Rentenhöhe der Vorbezüge von 2025 ($\varepsilon^{\text{Vor}}_s$, @eq-rente-jahrgang). Wer ab dem tieferen
+Referenzalter bezieht, ist aber nicht gekürzt. Mit $d = a - a^R$, dem Gewicht $u^{\beta}(d)$ und der Quote $v_s$ des Vorbezugs ist darum bei einem tieferen
+Referenzalter
+
+$$
+r_s(a, t) = r^N_s(t)\,\bigl(\phi + (1 - \phi)\,\varepsilon^{\text{Vor}}_s\bigr) \quad (a < 65), \qquad
+\phi = \frac{u^{\beta}(d)\,\beta_s(0)}{u^{\beta}(d)\,\beta_s(0) + \bigl(1 - u^{\beta}(d)\bigr)\,v_s}
+$$ {#eq-senkung-hoehe}
+
+und $\phi = 1$ ab dem Referenzalter (Funktion `share_at_reference_age`). Gegenproben: Referenzalter 64 für die Frauen ab 2030 kostet 2030 ohne die
+13. Altersrente so viel, wie der Bund für den Schritt von 64 auf 65 in AHV 21 als Ersparnis nennt (1230 Mio. Franken zu Preisen von 2022; auf 5
+Prozent), und Referenzalter 64 für alle kostet 2035 so viel, wie 66 bei voller Weitergabe spart (Tests in `tests/test_rechenblatt.py`).
 
 **Grenzen.** Die Weitergabe ist eine Annahme; 1 ist die obere Grenze, 0,66 die Annahme von Ecoplan für den Austritt aus dem Erwerb. Dass der Bezug
 der Rente im selben Mass folgt, nimmt das Modell an. Die Kürzung gilt mit dem
@@ -1135,7 +1168,7 @@ Kein Satz verschobener Annahmen des BSV hält alle Schwellen. Die Rückrechnung 
 | Witwerrenten nach dem Urteil des EGMR (2022) als Zusatzbestand mit festem Zugang und fester Abgangsrate | Das BSV rechnet sie in einem eigenen Modell nach Alter, mit Einzeldaten, die nicht öffentlich sind; die Zahl stieg von 2019 Renten (2022) auf 6437 (2025) ([Entscheid C-2.3](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-3)) | Halbe Abgangsrate: doppelter Bestand im Gleichgewicht (Abschnitt [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-witwer)) |
 | Bezugsquote ohne Deckel bei eins | Einzelne Alter liegen im Dezember 2025 über eins (Frauen mit 93, 95 und 99 Jahren, Männer ab 100 Jahren); Bevölkerung und Rentenstatistik sind nicht deckungsgleich | Ein Deckel senkte die Ausgaben leicht; er träfe nur die wenigen Alter über eins |
 | Wer eine Hinterlassenen- und eine Altersrente beanspruchen kann, erhält die höhere (Art. 24b AHVG); nicht eigens gerechnet | Verwitwete im Rentenalter zählt die Statistik bei den Altersrenten, mit Verwitwetenzuschlag. Die Hinterlassenenrenten des Modells sind darum jene vor dem Referenzalter der hinterbliebenen Person: In der Schweiz ist die Grenze im Treiber dieses Referenzalter; im Ausland folgt der Treiber der Zahl der Altersrenten des anderen Geschlechts, mit der Sterberate ab dieser Grenze | Die Regel bis 2025 steckt in den Startwerten und im Altersfaktor. Seit 2026 zählt beim Vergleich auch die 13. Altersrente mit (Art. 24b Satz 2 AHVG); das steckt in keinem Startwert, die Wirkung ist nicht beziffert ([Unklarheiten](unklarheiten.qmd#sec-offen-modul-c)) |
-| Rentenhöhe im Vorbezug hängt am Alter unter 65 Jahren, nicht am Abstand zum Referenzalter | Die Statistik nach Alter beginnt bei 65 Jahren | Im Basisfall ohne Wirkung. Bei einem höheren Referenzalter erhielten die 65- und 66-Jährigen im Vorbezug die ungekürzte Neurente; die Ausgaben lägen etwas zu hoch |
+| Rentenhöhe im Vorbezug hängt am Alter unter 65 Jahren, nicht am Abstand zum Referenzalter (ausser bei einem tieferen Referenzalter, @eq-senkung-hoehe) | Die Statistik nach Alter beginnt bei 65 Jahren | Im Basisfall ohne Wirkung. Bei einem höheren Referenzalter erhielten die 65- und 66-Jährigen im Vorbezug die ungekürzte Neurente; die Ausgaben lägen etwas zu hoch |
 | Ein höheres Referenzalter gilt für alle Jahrgänge, die 65 nach 2025 erreichen, auch wenn sie 2025 schon vorbeziehen | Das Modell führt Quoten nach Abstand zum Referenzalter, keine einzelnen Personen | Nur wenn das Referenzalter schon 2026 um zwei oder mehr Jahre steigt: Die Männer des Jahrgangs 1962 verlieren 2026 ihre Vorbezüge für ein Jahr, die Ausgaben 2026 sinken entsprechend |
 | Rentenzuschlag ohne Aufrunden auf ganze Franken | Art. 53quater Abs. 4 AHVV; das Modell kennt nur den mittleren Zuschlag | höchstens ein Franken pro Monat und Bezügerin |
 | Hilflosenentschädigung nach Fünfjahresklassen; Frauen von 60 bis 64 Jahren bleiben in der Bezugsgruppe | Einzelne Alter weist die Statistik nicht aus | Klasse 60–64: 0,9 Prozent der Hilflosenentschädigungen |

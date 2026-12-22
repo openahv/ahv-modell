@@ -728,7 +728,13 @@ parameters:
     kind: official
     value: 104.1
     scenarios: {}
-    slider: {min: 100.0, max: 110.0, step: 0.1}
+    slider:
+      min: 100.0
+      max: 110.0
+      step: 0.1
+      site:
+        offered: false
+        reason: Belegt die Basis des Rentenindexes; das Modell rechnet nicht damit.
     sources:
       - {id: ahvv_2026, at: "Art. 51ter Abs. 1bis Bst. a, S. 35 (104,1 Punkte, Sept. 1977 = 100)"}
     rationale: Festwert der Verordnung. Der Regler dient nur der Vollständigkeit.
@@ -743,7 +749,13 @@ parameters:
     kind: official
     value: 1004.0
     scenarios: {}
-    slider: {min: 900.0, max: 1100.0, step: 1.0}
+    slider:
+      min: 900.0
+      max: 1100.0
+      step: 1.0
+      site:
+        offered: false
+        reason: Belegt die Basis des Rentenindexes; das Modell rechnet nicht damit.
     sources:
       - {id: ahvv_2026, at: "Art. 51ter Abs. 1bis Bst. b, S. 35 (1004 Punkte, Juni 1939 = 100)"}
     rationale: Festwert der Verordnung. Der Regler dient nur der Vollständigkeit.
@@ -804,20 +816,21 @@ parameters:
       (Entscheid C-1.1).
 
   reference_age_pass_through:
-    label: Weitergabe einer Erhöhung des Referenzalters an das Verhalten
+    label: Weitergabe eines anderen Referenzalters an das Verhalten
     description: >-
       Anteil einer Erhöhung des Referenzalters, der im Verhalten ankommt. Bei 1 (alle) arbeiten alle Jahrgänge ein
       Jahr länger und beziehen ihre Rente ein Jahr später, wenn das Referenzalter ein Jahr höher liegt. Bei 0,66
       sind es zwei Drittel eines Jahres: Ein Teil der Personen hört trotzdem im bisherigen Alter auf zu arbeiten und
       bezieht die Rente früher, mit der Kürzung des Vorbezugs. Der Wert gilt für die Erwerbsquoten der Älteren
       (Modul B) und für die Zahl der Altersrenten (Modul C). Was das Gesetz selbst festlegt, folgt dem Referenzalter
-      ganz: Hinterlassenenrenten, Beitragsjahre und der Freibetrag nach dem Referenzalter. Ohne höheres Referenzalter
-      hat der Wert keine Wirkung.
+      ganz: Hinterlassenenrenten, Beitragsjahre und der Freibetrag nach dem Referenzalter. Bei einem tieferen
+      Referenzalter gilt der Wert nur für die Erwerbsquoten; die Renten beginnen dann alle früher (Entscheid C-1.5).
+      Im geltenden Recht hat er keine Wirkung.
     unit: Anteil (1 = alle, 0,66 = zwei Drittel)
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
-      Wirkt nur, wenn das Referenzalter über dem geltenden Recht liegt (Reform); im Basisfall ohne Wirkung. Die
+      Wirkt nur bei einem anderen Referenzalter als dem geltenden (Reform); im Basisfall ohne Wirkung. Die
       Bandbreite ist der Regler selbst: 1 (alle gehen später) ist die obere Grenze, die die Seite im Beispiel
       «Rentenalter 66» neben der Voreinstellung zeigt.
     value: 0.66
@@ -835,7 +848,7 @@ parameters:
       AHVV) liegt das Modell bei den Ausgaben der Tabelle 5 der Botschaft ohne die 13. Altersrente um 4 und 6 Prozent
       über dem Bund (Entscheid C-1.4). Der Wert 1 ist die obere Grenze: Für die Frauen von AHV 21 rechnete das BSV 2019
       mit allen, die später gehen, und das Modell trifft diese Zahl dann auf 2 Prozent. Die Voreinstellung 0,66 gilt
-      für jedes höhere Referenzalter; im Basisfall und in jedem Lauf ohne höheres Referenzalter ist sie ohne Wirkung.
+      für jedes andere Referenzalter; im geltenden Recht ist sie ohne Wirkung.
 
   reference_age_base_year:
     label: Referenzalter des geltenden Rechts im Basisjahr
@@ -1121,7 +1134,13 @@ parameters:
     kind: official
     value: 2
     scenarios: {}
-    slider: {min: 1, max: 5, step: 1}
+    slider:
+      min: 1
+      max: 5
+      step: 1
+      site:
+        offered: false
+        reason: Fenster des Vorbezugs im Basisjahr, an der Statistik 2025 gemessen; ein höheres Mindestalter stellt «early_withdrawal_minimum_age_shift» ein.
     sources:
       - {id: ahvg_2026, at: "Art. 40 Abs. 1, S. 31 (Vorbezug ab dem vollendeten 63. Altersjahr)"}
     rationale: >-
@@ -1161,12 +1180,13 @@ parameters:
     kind: official
     value: 0.068
     scenarios: {}
+    slider: {min: 0.0, max: 0.1, step: 0.001}
     sources:
       - {id: ahvv_2026, at: "Art. 56bis Abs. 1, S. 46 (Kürzungssätze: 6,8 Prozent bei einem Jahr, 13,6 Prozent bei zwei Jahren)"}
       - {id: ahvv_2027, at: "Art. 56bis Abs. 1, S. 46 (Fassung ab 1.1.2027: dieselben Sätze)"}
       - {id: ahvg_2026, at: "Art. 40a Abs. 1 bis 3, S. 32 (Kürzung um den versicherungsmathematischen Gegenwert; Sätze des Bundesrates); Übergangsbestimmung e zur Änderung vom 17.12.2021, S. 84 (Neufestsetzung der Sätze frühestens auf den 1.1.2027)"}
       - {id: bbl_2019_6305, at: "Tabelle 4-7, S. 6366 (versicherungstechnisch neutrale Sätze: 4,0 Prozent bei einem Jahr, 7,7 bei zwei, 11,1 bei drei)"}
-      - {id: bsv_ahv2030_erlaeuternder_bericht_2026, at: "S. 45 f. (der Bundesrat passt die Sätze nicht vor der Reform AHV 2030 an) und Tabelle 2"}
+      - {id: bsv_ahv2030_erlaeuternder_bericht_2026, at: "S. 45 f. (der Bundesrat passt die Sätze nicht vor der Reform AHV 2030 an) und Tabelle 2, S. 46 (Vorentwurf: 2,4, 6,8 oder 7,5 Prozent je nach Einkommen)"}
     rationale: >-
       Gesetzlicher Wert (Verordnung). Das Gesetz lässt die Sätze den Bundesrat nach versicherungsmathematischen
       Grundsätzen festlegen (Art. 40a Abs. 2 AHVG); die Verordnung nennt sie bis zu zwei Jahren und steigt linear um
@@ -1174,10 +1194,13 @@ parameters:
       10. AHV-Revision (1997) und sind in der Fassung vom 1.1.2027 dieselben: Das Parlament lässt eine Neufestsetzung
       frühestens auf den 1.1.2027 zu, und der Bundesrat verzichtet darauf, sie vor der Reform AHV 2030 anzupassen.
       Die versicherungstechnisch neutralen Sätze der Botschaft zu AHV 21 sind tiefer (4,0 Prozent bei einem Jahr); mit
-      angepassten Sätzen rechnete auch der Bund in Tabelle 5 der Botschaft zur Renteninitiative (Anmerkung 3). Auf lange
-      Sicht rechnet die Voreinstellung darum eher zu günstig für die AHV. Die Rechnung mit 4,0 Prozent, mit 2,4 Prozent
-      und ohne Kürzung steht in der Zahlenseite zum Referenzalter 66 (Entscheid C-1.4). Tiefere Sätze bei kleinen Einkommen gelten heute nur für Frauen der Übergangsgeneration (Art. 40c AHVG,
-      Art. 56quater AHVV, befristet bis 2033). Der allgemeine Abschlag von 40 Prozent bei Einkommen bis zur vierfachen
+      angepassten Sätzen rechnete auch der Bund in Tabelle 5 der Botschaft zur Renteninitiative (Anmerkung 3). Der
+      Vorentwurf AHV 2030 gibt die versicherungsmathematischen Grundsätze auf; seine drei Sätze ergeben mit den
+      Einkommensklassen der Renten von 2025 im Mittel 5,1 Prozent. Auf lange Sicht rechnet die Voreinstellung darum eher
+      zu günstig für die AHV. Sie bleibt trotzdem beim geltenden Recht, wie jeder andere Wert, den eine Reform nicht
+      ändert; der Regler zeigt die Spanne, und die Rechnung mit 5,1, 4,0 und 2,4 Prozent und ohne Kürzung steht in der
+      Zahlenseite zum Referenzalter 66 (Entscheid C-1.4). Tiefere Sätze bei kleinen Einkommen gelten heute nur für
+      Frauen der Übergangsgeneration (Art. 40c AHVG, Art. 56quater AHVV, befristet bis 2033). Der allgemeine Abschlag von 40 Prozent bei Einkommen bis zur vierfachen
       Mindestrente (Art. 40a Abs. 3 AHVG) hängt an der Neufestsetzung der Sätze und ist in der Verordnung nicht
       umgesetzt; das Modell hat ihn nicht und zählt ihn zu den möglichen Begleitmassnahmen einer Erhöhung des
       Referenzalters.
@@ -2669,7 +2692,13 @@ parameters:
              2038: 23.51, 2039: 23.64, 2040: 23.78, 2041: 23.89, 2042: 24.0, 2043: 24.12,
              2044: 24.24, 2045: 24.36, 2046: 24.46, 2047: 24.57, 2048: 24.68, 2049: 24.79,
              2050: 24.9, 2051: 25.0, 2052: 25.11, 2053: 25.22, 2054: 25.32, 2055: 25.42}
-    slider: {min: 15.0, max: 35.0, step: 0.05}
+    slider:
+      min: 15.0
+      max: 35.0
+      step: 0.05
+      site:
+        offered: false
+        reason: Kontrollpfad ohne Wirkung; die Lebenserwartung bei Geburt steuert die Sterblichkeit.
     sources:
       - id: bfs_szenarien_2025_ziffern
         at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «65 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2025 bis 2055"
@@ -2708,7 +2737,13 @@ parameters:
              2038: 25.51, 2039: 25.61, 2040: 25.71, 2041: 25.8, 2042: 25.91, 2043: 26.01,
              2044: 26.11, 2045: 26.21, 2046: 26.3, 2047: 26.39, 2048: 26.49, 2049: 26.58,
              2050: 26.67, 2051: 26.76, 2052: 26.85, 2053: 26.95, 2054: 27.04, 2055: 27.12}
-    slider: {min: 15.0, max: 35.0, step: 0.05}
+    slider:
+      min: 15.0
+      max: 35.0
+      step: 0.05
+      site:
+        offered: false
+        reason: Kontrollpfad ohne Wirkung; die Lebenserwartung bei Geburt steuert die Sterblichkeit.
     sources:
       - id: bfs_szenarien_2025_ziffern
         at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «65 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2025 bis 2055"
@@ -3683,7 +3718,7 @@ parameters:
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
-      Wirkt nur, wenn das Referenzalter über dem geltenden Recht liegt (Reform); im Basisfall ohne Wirkung.
+      Wirkt nur bei einem anderen Referenzalter als dem geltenden (Reform); im Basisfall ohne Wirkung.
     value: 55.0
     scenarios: {}
     slider: {min: 40.0, max: 65.0, step: 1.0}

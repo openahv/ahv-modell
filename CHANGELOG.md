@@ -13,6 +13,18 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Kontrolle des Rechenkerns (Auftrag 116).** Ein zweites Rechenblatt, nur nach dem Methodenbericht geschrieben (`tests/rechenblatt.py`), trifft das
+  Modell in allen drei Szenarien, in jedem Jahr und bei jedem Hebel auf ein Millionstel und läuft jetzt als Test. **Basis, Tief, Hoch und alle
+  Szenariodateien rechnen bitgleich.** Behoben sind vier Fehler bei Hebeln: (1) *Mischindex.* Ein neues Gewicht der Löhne ab 2026, 2027 oder 2028
+  senkte die Renten zusätzlich um 0,19 Prozent auf Dauer, weil der Index den Unterschied zur Schätzung der letzten Verordnung nicht mehr nachholte
+  (25/75 sofort: Fonds 2070 51,3 statt 57,3 Prozent; ab 2029 unverändert; Entscheid C-4.2). (2) *Tieferes Referenzalter.* Die Weitergabe 0,66 galt
+  auch für den Bezug der Rente, die Renten unter 65 Jahren waren gekürzt, und die Senkung wirkte vor ihrem Startjahr (64 für alle ab 2030: Fonds 2070
+  −292,9 statt −229,9 Prozent; neuer Entscheid C-1.5). (3) *Feste Werte auf Gesetzen in Szenariodateien* änderten auch das beobachtete Basisjahr:
+  Ein Plafond von 200 Prozent blieb ohne Wirkung, ohne Freibetrag sank der Fonds. Jetzt behält 2025 das Gesetz, wie auf der Webseite (Entscheid
+  Q-2.13). (4) *Kapital pro Geburt:* Der Deckel der Entlastung misst die Rente, wie die AHV sie bezahlt (mit dem Kalibrierungsfaktor; Wirkung unter
+  0,002 Prozent der Ausgaben). Neu ist ein Regler für die Kürzung beim Vorbezug (`early_withdrawal_reduction_rate`); die Voreinstellung bleibt beim Gesetz, 6,8
+  Prozent (Entscheid C-1.4). Fünf Regler ohne jede Wirkung bietet die Webseite nicht mehr an.
+
 - **Rendite und Schuldzins getrennt, Wirkungstabelle neu, Finanzierungsbedarf amtlich geprüft (Auftrag 113, Entscheide
   D-2.4, D-2.5, D-3.2 und L-3.5).** (1) Der Zins auf einem leeren Fonds ist eine eigene Annahme (`fund_debt_real_interest`,
   real 2 Prozent, eigene Karte); er ersetzt den Zuschlag `fund_real_return_spread_when_negative`. Vorher verstellte der Regler

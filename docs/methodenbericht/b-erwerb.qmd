@@ -133,7 +133,7 @@ verschobene Alter über 84, gilt die Quote des Alters 84.
 In der Gleichung steht das Referenzalter, dem das Verhalten folgt: $a^V_s = \bar a^R_s + \lambda\,(a^R_s - \bar a^R_s)$ mit der
 Weitergabe $\lambda$ ([@eq-weitergabe] im Kapitel «Leistungen»; Parameter `reference_age_pass_through`, Voreinstellung 0,66,
 [Entscheid C-1.4](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Bei $\lambda = 1$ ist es die Gleichung oben, bei
-$\lambda < 1$ verschiebt sich die Erwerbsquote nur um den Anteil $\lambda$ der Erhöhung.
+$\lambda < 1$ verschiebt sich die Erwerbsquote nur um den Anteil $\lambda$ der Erhöhung oder Senkung.
 
 Im geltenden Recht ist $\Delta a^R = 0$, und die Tabellen gelten unverändert; das gilt auch für die Frauen der
 Übergangsjahrgänge 1960 bis 1963, deren Referenzalter in beiden Arrays gleich ist. Im Basisjahr gilt immer

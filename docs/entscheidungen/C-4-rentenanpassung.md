@@ -121,8 +121,11 @@ Verordnung stützt. Im Basisfall gibt es keinen Knick (Anpassung alle zwei Jahre
 1. Bis 2027 (letzte Verordnung) gilt das Gewicht des Gesetzes; eine Änderung wirkt frühestens ab 2028.
 2. Das Gewicht ist ein Reformhebel mit Startjahr und Übergang ([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)).
 3. Im Jahr, in dem sich das Gewicht ändert, setzt der Index vom Stand des Vorjahres fort, mit dem Wachstum der Formel
-   unter dem neuen Gewicht (ein Faktor, der die Formel von da an skaliert). Ein gleichbleibendes Gewicht, das Gesetz,
-   lässt den Faktor bei 1: Der Basisfall ist die Formel oben, Bit für Bit.
+   unter dem neuen Gewicht (ein Faktor, der die Formel von da an skaliert; `@eq-mischindex-wechsel`). Ein gleichbleibendes
+   Gewicht, das Gesetz, lässt den Faktor bei 1: Der Basisfall ist die Formel oben, Bit für Bit. Beginnt die Änderung im
+   Jahr nach der letzten Verordnung, zählt als Stand des Vorjahres jener der Verordnung (261,0 und 204,4 Punkte): Der Index
+   holt den Unterschied zu ihrer Schätzung nach, wie [Entscheid C-4.3](#c-4-3) es verlangt. Bis Dezember 2026 fehlte
+   das, und jede Änderung ab 2026 bis 2028 senkte die Renten zusätzlich um 0,19 Prozent, auch ein höheres Gewicht der Löhne.
 4. Die Karte der Webseite zeigt Löhne und Preise gekoppelt; die Summe bleibt 100 %.
 
 Der Index folgt dem Gesetz (Mittel der Indexstände), solange das Gewicht gleich bleibt, und er springt bei einer Reform

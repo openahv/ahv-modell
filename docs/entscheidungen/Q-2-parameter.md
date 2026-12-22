@@ -514,7 +514,9 @@ Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist 
    [Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-5).
 7. Regler, die nur Fachleute brauchen und die ein Stützpunkt ersetzt, bietet die Webseite nicht an
    (`slider.site.offered: false`), heute die Verschiebungen der Lebenserwartung nach 2055
-   ([Entscheid A-3.4 (Verschiebung der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-4)).
+   ([Entscheid A-3.4 (Verschiebung der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-4)). Dasselbe gilt für
+   Parameter, die in keinem Lauf etwas bewegen: den Kontrollpfad der Lebenserwartung mit 65 Jahren, die zwei Basiswerte des
+   Rentenindexes und das Fenster des Vorbezugs im Basisjahr.
 8. Das gilt für jeden Regler allein, für die beiden Stützpunkte jeder Entwicklung zusammen und für die Paare
    Lebenserwartung × Referenzalter und Lebenserwartung × Einwanderung. «Mögliches Ergebnis» heisst: Der Lauf bricht
    nicht ab, kein Bestand der Bevölkerung ist negativ, und die Lebenserwartung 2130 liegt im Bereich nach
@@ -851,7 +853,8 @@ Wert des Vorjahres um höchstens einen festen Schritt pro Jahr zum neuen Wert, o
    einer Szenariodatei heisst die Form `reform: {value: …, start: …, per_year: …}`.
 4. Der feste Wert ab dem Jahr nach dem Basisjahr ist der Sonderfall «sofort ab 2026»; die Webseite sendet dafür den
    einzelnen Wert wie vorher. Das Modell liest eine einzelne Zahl auf einem Gesetz als Reform ab dem Jahr nach dem
-   Basisjahr (`_as_reform`): Das Basisjahr behält das Gesetz.
+   Basisjahr: Das Basisjahr behält das Gesetz. Das gilt auf der Webseite (`_as_reform`) und seit der Kontrolle vom Dezember
+   2026 auch in Szenariodateien (`resolve`).
 5. **Mischindex.** Das Gewicht der Löhne `pension_index_wage_weight` ist ein Reformhebel mit Startjahr und
    Übergang. Bis 2027 gelten die Beträge der Verordnung; eine Änderung wirkt darum frühestens ab 2028, auch bei einem
    früheren Startjahr. Ändert sich das Gewicht, setzt der Index vom Stand des Vorjahres mit dem neuen Gewicht fort und

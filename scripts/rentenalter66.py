@@ -25,6 +25,7 @@ from ahv_model.parameters import resolve
 from ahv_model.reference_age_effect import (
     BSV_AGE_ABOVE_65,
     BSV_RESULT_GAIN,
+    DRAFT_REDUCTION_RATE,
     FEDERAL_COUNCIL_AHV21_WOMEN,
     FEDERAL_COUNCIL_INITIATIVE,
     LOW_INCOME_REDUCTION_RATE,
@@ -88,6 +89,10 @@ REDUCTION_CASES = (
     (
         "Versicherungstechnisch neutral: 4,0 % je Jahr (BBl 2019 6305, Tabelle 4-7)",
         NEUTRAL_REDUCTION_RATE,
+    ),
+    (
+        "Vorentwurf AHV 2030 im Mittel der drei Einkommensklassen: 5,1 % je Jahr",
+        DRAFT_REDUCTION_RATE,
     ),
     (
         "Tiefste Einkommensklasse des Vorentwurfs AHV 2030: 2,4 % je Jahr, hier für alle",
@@ -663,7 +668,7 @@ def render() -> str:
 def reduction_section(base: Results) -> list[str]:
     """Section 8: the sensitivity to the rate of the cut, with its legal state and the reason why it saves so much."""
     cases = reduction_runs(base)
-    law, neutral, _, uncut = cases
+    law, neutral, uncut = cases[0], cases[1], cases[-1]
     spread = [value for case in cases for value in case.expenditure.values()]
     low, high = min(spread), max(spread)
     gain = law.fund[2070] - uncut.fund[2070]
@@ -682,11 +687,11 @@ def reduction_section(base: Results) -> list[str]:
     return [
         "## 8. Empfindlichkeit gegenüber der Kürzung beim Vorbezug",
         "",
-        f"Die Kürzung wirkt ein Leben lang und ist der grösste Einzelposten der langen Frist. Das Gesetz setzt sie auf {number(100 * rate, 1)} % je Jahr des Vorbezugs (Art. 56bis Abs. 1 AHVV); die Sätze wurden zuletzt mit der 10. AHV-Revision auf 1997 angepasst und sind in der Fassung der AHVV vom 1. Januar 2027 (Änderung vom 2. Oktober 2026, AS 2026 541) dieselben. Das Parlament lässt eine Neufestsetzung frühestens auf den 1. Januar 2027 zu (Übergangsbestimmung e zur Änderung vom 17. Dezember 2021), und der Bundesrat verzichtet darauf, die Sätze vor der Reform AHV 2030 anzupassen (Erläuternder Bericht vom 20. Mai 2026, S. 45). Die versicherungstechnisch neutralen Sätze der Botschaft zu AHV 21 sind {number(100 * NEUTRAL_REDUCTION_RATE, 1)} % für ein Jahr, 7,7 % für zwei und 11,1 % für drei Jahre (BBl 2019 6305, Tabelle 4-7); das Modell rechnet sie als {number(100 * NEUTRAL_REDUCTION_RATE, 1)} % je Jahr. Die tiefste Einkommensklasse des Vorentwurfs AHV 2030 (Einkommen bis 60’480 Franken) hat {number(100 * LOW_INCOME_REDUCTION_RATE, 1)} % je Jahr (Erläuternder Bericht, S. 46); sie ist kein Recht und steht hier als untere Grenze einer Begleitmassnahme für alle. Die Tabelle rechnet den Knopf mit den Voreinstellungen bei jedem Satz; der Abgleich mit Tabelle 5 und mit dem Bericht des BSV rechnet mit der Renteninitiative und ohne die 13. Altersrente.",
+        f"Die Kürzung wirkt ein Leben lang und ist der grösste Einzelposten der langen Frist. Das Gesetz setzt sie auf {number(100 * rate, 1)} % je Jahr des Vorbezugs (Art. 56bis Abs. 1 AHVV); die Sätze wurden zuletzt mit der 10. AHV-Revision auf 1997 angepasst und sind in der Fassung der AHVV vom 1. Januar 2027 (Änderung vom 2. Oktober 2026, AS 2026 541) dieselben. Das Parlament lässt eine Neufestsetzung frühestens auf den 1. Januar 2027 zu (Übergangsbestimmung e zur Änderung vom 17. Dezember 2021), und der Bundesrat verzichtet darauf, die Sätze vor der Reform AHV 2030 anzupassen (Erläuternder Bericht vom 20. Mai 2026, S. 45). Die versicherungstechnisch neutralen Sätze der Botschaft zu AHV 21 sind {number(100 * NEUTRAL_REDUCTION_RATE, 1)} % für ein Jahr, 7,7 % für zwei und 11,1 % für drei Jahre (BBl 2019 6305, Tabelle 4-7); das Modell rechnet sie als {number(100 * NEUTRAL_REDUCTION_RATE, 1)} % je Jahr. Der Vorentwurf AHV 2030 sieht 2,4, 6,8 oder 7,5 % je nach Einkommen vor; mit den Einkommensklassen der Altersrenten vom Dezember 2025 (42,8, 25,8 und 31,4 %, AHV-Statistik, Tabellen T9.1 bis T9.3) sind es im Mittel {number(100 * DRAFT_REDUCTION_RATE, 1)} %. Seine tiefste Einkommensklasse (Einkommen bis 60’480 Franken) hat {number(100 * LOW_INCOME_REDUCTION_RATE, 1)} % je Jahr (Erläuternder Bericht, S. 46); sie ist kein Recht und steht hier als untere Grenze einer Begleitmassnahme für alle. Die Tabelle rechnet den Knopf mit den Voreinstellungen bei jedem Satz; der Abgleich mit Tabelle 5 und mit dem Bericht des BSV rechnet mit der Renteninitiative und ohne die 13. Altersrente.",
         "",
         *reduction_table(base),
         "",
-        f"Die Kürzung nach Gesetz macht beim Fonds 2070 {number(gain, 1)} Prozentpunkte aus, {number(100 * gain / total, 0)} % der ganzen Wirkung des Knopfes von {number(total, 1)} Prozentpunkten gegenüber dem Basisfall. Bis 2040 sind es nur {number(law.fund[2040] - uncut.fund[2040], 1)} Prozentpunkte, weil die Kürzung mit den Jahrgängen wächst, die sie trifft. Tabelle 5 des Bundes reicht bis 2032 und trennt die Sätze darum kaum: Die Ausgaben liegen bei {number(low, 2)} bis {number(high, 2)} des Bundes, mit jedem der vier Sätze. Der Bund selbst rechnete in Tabelle 5 mit angepassten Sätzen (Anmerkung 3: «Die Kürzungssätze werden angepasst») und das BSV in seinem Bericht mit «Änderungen der Kürzungssätze nach 2027» (Fussnote 2); die Zeile mit dem neutralen Satz ist darum der genauere Vergleich ({number(neutral.expenditure[2030], 2)} und {number(neutral.expenditure[2032], 2)}).",
+        f"Die Kürzung nach Gesetz macht beim Fonds 2070 {number(gain, 1)} Prozentpunkte aus, {number(100 * gain / total, 0)} % der ganzen Wirkung des Knopfes von {number(total, 1)} Prozentpunkten gegenüber dem Basisfall. Bis 2040 sind es nur {number(law.fund[2040] - uncut.fund[2040], 1)} Prozentpunkte, weil die Kürzung mit den Jahrgängen wächst, die sie trifft. Tabelle 5 des Bundes reicht bis 2032 und trennt die Sätze darum kaum: Die Ausgaben liegen bei {number(low, 2)} bis {number(high, 2)} des Bundes, mit jedem der fünf Sätze. Der Bund selbst rechnete in Tabelle 5 mit angepassten Sätzen (Anmerkung 3: «Die Kürzungssätze werden angepasst») und das BSV in seinem Bericht mit «Änderungen der Kürzungssätze nach 2027» (Fussnote 2); die Zeile mit dem neutralen Satz ist darum der genauere Vergleich ({number(neutral.expenditure[2030], 2)} und {number(neutral.expenditure[2032], 2)}).",
         "",
         f"Warum eine lebenslange Kürzung mehr sparen kann als ein Jahr späterer Rentenbeginn: Ein Jahr später spart der AHV eine Jahresrente, eine Kürzung von {number(100 * NEUTRAL_REDUCTION_RATE, 1)} % je Jahr zahlt auf der Grundlage der Botschaft genau eine Jahresrente zurück, und die gesetzlichen {number(100 * rate, 1)} % sparen das {number(rate / NEUTRAL_REDUCTION_RATE, 1)}fache davon (Fonds 2070 mit dem neutralen Satz {number(neutral.fund[2070], 1)} % statt {number(law.fund[2070], 1)} %). Im Modell zeigt es der Vergleich zweier Grenzfälle des Knopfes: Gehen alle wie bisher mit 65 und sind dafür gekürzt, liegen die Altersrenten in der Schweiz 2070 um {number(100 * saved['cut'], 1)} % unter dem Basisfall, gehen alle ein Jahr später und ohne Kürzung (das Mindestalter wandert mit), um {number(100 * saved['later'], 1)} %.",
         "",

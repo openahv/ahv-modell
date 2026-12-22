@@ -187,7 +187,9 @@ def pension_index(
     scale = 1.0
     for year in range(last_legal + 1, len(index)):
         if weight[year] != weight[year - 1]:
-            before = weight[year] * wage_level[year - 1] + (1 - weight[year]) * price_level[year - 1]
+            before = (
+                weight[year] * wage_level[year - 1] + (1 - weight[year]) * price_level[year - 1]
+            )
             scale = index[year - 1] / before
         index[year] = scale * mixed[year]
     return index

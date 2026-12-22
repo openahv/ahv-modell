@@ -23,10 +23,15 @@ from ahv_model import paths, web_export
 from ahv_model.benefits.pension_level import early_drawing_reduction
 from ahv_model.benefits.pensioners import early_share, take_up_rate
 from ahv_model.model import Results
-from ahv_model.reference_age import behavioural_reference_ages, early_drawing_extension
+from ahv_model.reference_age import (
+    behavioural_reference_ages,
+    claiming_reference_ages,
+    early_drawing_extension,
+)
 from ahv_model.reference_age_effect import (
     BSV_AGE_ABOVE_65,
     BSV_RESULT_GAIN,
+    DRAFT_REDUCTION_RATE,
     FEDERAL_COUNCIL_AHV21_WOMEN,
     FEDERAL_COUNCIL_INITIATIVE,
     LOW_INCOME_REDUCTION_RATE,
@@ -372,10 +377,31 @@ def test_the_window_of_early_drawing_grows_by_the_part_of_the_rise_that_the_mini
         (0.66, [0.0, 0.0, 0.0]),
         (1.0, [0.0, -0.17, -0.34]),
     ):
-        extension = early_drawing_extension(behaviour, legal, current, np.full(3, shift))
+        claiming = claiming_reference_ages(behaviour, legal, current, np.full(3, shift), 2.0)
+        assert np.array_equal(claiming, behaviour)  # das Mindestalter bindet nicht
+        extension = early_drawing_extension(claiming, legal, current, np.full(3, shift), 2.0)
         assert np.allclose(extension[:, 0, 0], expected), shift
-    lower = early_drawing_extension(current - 1.0, current - 1.5, current, np.zeros(3))
-    assert not lower.any()  # unter dem geltenden Recht rechnet das Modell wie bisher
+
+
+def test_nobody_claims_before_the_earliest_age_the_law_allows() -> None:
+    """Niemand folgt der Erhöhung um 3 Jahre, das Mindestalter steigt mit (63 auf 66): Der Bezug beginnt mit 66."""
+    current = np.full((1, 2, 4), 65.0)
+    legal, shift = current + 3.0, np.ones(1)
+    behaviour = behavioural_reference_ages(legal, current, np.zeros(1))
+    claiming = claiming_reference_ages(behaviour, legal, current, shift, 2.0)
+    assert np.allclose(claiming, 66.0)
+    assert np.allclose(early_drawing_extension(claiming, legal, current, shift, 2.0), -2.0)
+
+
+def test_a_lower_reference_age_is_claimed_in_full_and_the_window_of_early_drawing_shrinks() -> None:
+    """Entscheid C-1.5: Die volle Rente steht ab dem tieferen Alter zu; das Mindestalter 63 bleibt (Art. 40 AHVG)."""
+    current = np.full((3, 2, 4), 65.0)
+    legal = current - np.array([1.0, 2.0, 5.0])[:, None, None]
+    behaviour = behavioural_reference_ages(legal, current, np.full(3, 0.66))
+    claiming = claiming_reference_ages(behaviour, legal, current, np.zeros(3), 2.0)
+    assert np.array_equal(claiming, legal)
+    extension = early_drawing_extension(claiming, legal, current, np.zeros(3), 2.0)
+    assert np.allclose(extension[:, 0, 0], [-1.0, -2.0, -2.0])  # höchstens geschlossen
 
 
 def test_a_longer_window_gives_the_rate_of_early_drawing_where_the_old_window_gives_nothing() -> (
@@ -513,7 +539,8 @@ def test_the_parameters_are_the_assumption_of_ecoplan_and_the_law() -> None:
     cut = parameters["early_withdrawal_reduction_rate"]
     assert cut.kind == "official"
     assert cut.value == 0.068
-    assert cut.slider is None
+    assert cut.slider is not None  # die grösste Unsicherheit der langen Frist ist einstellbar
+    assert (cut.slider.min, cut.slider.max) == (0.0, 0.1)
 
 
 # ---- 6. der Knopf --------------------------------------------------------------------------------
@@ -639,6 +666,14 @@ def test_the_rates_of_the_cut_are_the_law_and_the_sources() -> None:
     assert NEUTRAL_REDUCTION_RATE == 0.040
     assert pytest.approx(0.6 * NEUTRAL_REDUCTION_RATE) == LOW_INCOME_REDUCTION_RATE
     assert cut.value / NEUTRAL_REDUCTION_RATE == pytest.approx(1.7)
+    # Vorentwurf AHV 2030: drei Sätze, Altersrenten vom Dezember 2025 nach Einkommen (T9.1 Total, T9.2 Total, T9.3 Total)
+    low = (
+        6224 + 13857 + 32967 + 68898 + 9466 + 27163 + 91689 + 165535 + 3587 + 16205 + 88252 + 251375
+    )
+    middle = 88757 + 134366 + 243615
+    high = 59220 + 97391 + 66879 + 72240 + 120963 + 151077
+    mean = (2.4 * low + 6.8 * middle + 7.5 * high) / (low + middle + high)
+    assert pytest.approx(mean / 100, abs=5e-4) == DRAFT_REDUCTION_RATE
 
 
 def test_each_lower_rate_of_the_cut_saves_less_and_the_difference_grows_with_the_years() -> None:

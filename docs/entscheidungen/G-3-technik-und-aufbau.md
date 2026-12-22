@@ -221,6 +221,9 @@ Parametern und Daten in einer Tabellenkalkulation nachgerechnet werden kann.
 1. Die Jahrestabelle (`Results.yearly`) enthält die zusammengefassten Grössen aller Module, die Module A bis C
    zusätzlich ihre Werte nach Jahr, Geschlecht und Alter.
 2. `uv run ahv run --csv <Datei>` schreibt die Jahrestabelle eines Szenarios in eine Datei.
+3. Ein zweites Rechenblatt (`tests/rechenblatt.py`) rechnet das ganze Modell nur nach den Gleichungen des Methodenberichts, ohne etwas
+   aus `src/ahv_model/` zu nehmen; ein Test vergleicht beide in jedem Jahr, Szenario und bei jedem Hebel. Wer eine Formel ändert, ändert
+   zuerst den Methodenbericht und dann das Blatt nach dem Bericht, nie nach dem Code.
 
 **Begründung:** Eine unabhängige Nachrechnung ist die stärkste Prüfung eines Modells, das keine zweite, unabhängig
 gebaute Fassung hat. Sie gelingt aber nur, wenn man nicht nur das Endergebnis vergleichen kann, sondern jeden
@@ -246,7 +249,7 @@ Befehl `uv run ahv run --csv` (`src/ahv_model/cli.py`).
 
 **Regler:** nein, keine Grösse des Modells.
 
-**Geprüft:** `tests/test_demography_model.py` (`test_run_gives_every_intermediate_quantity`). Die Nachrechnung eines
+**Geprüft:** `tests/test_demography_model.py` (`test_run_gives_every_intermediate_quantity`), `tests/test_rechenblatt.py`. Die Nachrechnung eines
 Stichjahres ohne Code steht mit ihrem Ergebnis auf der Seite «Qualitätssicherung», die mit der Veröffentlichung
 dazukommt ([Entscheid G-4.8 (Qualitätssicherung am Endstand)](G-4-pruefung-und-freigabe.md#g-4-8)).
 

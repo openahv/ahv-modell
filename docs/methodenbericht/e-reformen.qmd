@@ -91,7 +91,7 @@ stimmt sie auf ein Promille überein (Test `test_pension_of_the_first_cohort_by_
 des BFS, nach der dieser Jahrgang länger lebt, ist sie für Männer 11 und für Frauen 9 Prozent tiefer.
 
 **Entlastung der AHV.** Die Rente des Fonds ersetzt AHV-Rente bis zur Höhe der durchschnittlichen Altersrente
-$m_{s,t}$ des Geschlechts in der Schweiz (mit 13. Altersrente). Das senkt die Ausgaben der AHV und über das Gesetz den
+$m_{s,t}$ des Geschlechts in der Schweiz, wie die AHV sie bezahlt (mit dem Kalibrierungsfaktor $\kappa_R$ und der vollen 13. Altersrente). Das senkt die Ausgaben der AHV und über das Gesetz den
 Bundesbeitrag (Art. 103 AHVG, Entscheid D-5.4):
 
 $$
