@@ -121,8 +121,7 @@ export function cardEffect(effects, lever, real, years) {
     seit: since,
     summe: amount(numbers("sum_result")[place]),
     zinsen: amount(numbers("sum_interest")[place]),
-    mit: withUnit(own[place]),
-    ohne: withUnit(without[place]),
+    grafik: withUnit(own[place]) === withUnit(without[place]) ? t("wirkung.beispiel_gleich") : t("wirkung.beispiel_grafik", { mit: withUnit(own[place]), ohne: withUnit(without[place]) }),
   });
   const below = effects.quantity.startsWith("fund") && [...without, ...own].some((value) => value !== null && value < 0);
   return [
