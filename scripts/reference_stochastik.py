@@ -18,8 +18,9 @@ writes ``validation/reference/stochastik_messreihen.csv``. Every line names its 
   consumer prices (column H) and of the real wages (column L), all in percent, 1994–2025. Up to
   1993 the BFS measured wages and prices in October, from 1994 on as annual means (footnotes 1
   and 2 of the table); the years before are not measured alike and stay out.
-* ``bfs_ahv_finanzen``: investment result, pay-as-you-go result and capital of the AHV in million
-  francs at current prices, 1948–2025.
+* ``bfs_ahv_finanzen``: investment result, pay-as-you-go result, capital and expenditure of the AHV
+  in million francs at current prices, 1948–2025 (the expenditure is what the earlier versions of
+  the BSV are compared with).
 
 Checks (``LayoutError`` if one fails): titles and headers, the years, every cell a number.
 
@@ -78,6 +79,7 @@ FINANCE_ROWS = {
         "Umlageergebnis der AHV",
     ),
     "Kapital": ("capital", "Kapital der AHV"),
+    "Total Ausgaben": ("expenditure", "Total Ausgaben der AHV"),
 }
 """Label in column A of the finances -> quantity and label."""
 
