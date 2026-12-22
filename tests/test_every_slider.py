@@ -355,15 +355,18 @@ ACTS_LATER = {"transition_supplement_share"}
 
 @pytest.mark.parametrize("name", laws())
 def test_a_reform_acts_from_its_start_year_on(name: str) -> None:
-    """To each end of the range from 2045 on: nothing changes before (a reference age moves the
-    participation of the cohorts it holds for from 55 on, up to ten years earlier; a lower one
-    also their pensions, decision C-1.1), something changes afterwards, and the later the start,
-    the smaller the effect on the fund of 2130."""
+    """To each end of the range from 2045 on: nothing changes before, something changes afterwards,
+    and the later the start, the smaller the effect on the fund of 2130. Only a higher reference
+    age acts earlier, and only on the contributions: the cohorts it holds for work more from 55 on,
+    up to ten years before (decision C-1.1). A lower one starts with its year (decision C-1.5)."""
     base, first = rows({}), parameter_set().years.start
-    before = (2035 if name in REFERENCE_AGES else 2045) - first
+    spent = COLUMNS.index(EXPENDITURE)
     for end in ends(name):
         late = reform(name, end, 2045)
+        earlier = name in REFERENCE_AGES and end > shown(name)
+        before = (2035 if earlier else 2045) - first
         np.testing.assert_allclose(late[:before], base[:before], rtol=1e-12)
+        np.testing.assert_allclose(late[: 2045 - first, spent], base[: 2045 - first, spent])
         if end == shown(name):
             np.testing.assert_array_equal(late, base)
             continue
