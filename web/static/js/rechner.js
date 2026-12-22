@@ -145,7 +145,7 @@ let cardApi = null;
 
 function cardGroup(id, parameterIds, open) {
   const years = {
-    jahr: laeufe.model.first_projection_year,
+    jahr: laeufe.model.reform_start,
     letztes_jahr: laeufe.model.last_year,
     horizont_bfs: annahmen.parameters.total_fertility_rate.horizon,
     horizont_bsv: annahmen.parameters.inflation.horizon,

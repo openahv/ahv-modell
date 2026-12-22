@@ -2740,6 +2740,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/C-6-renten-im-ausland.md
 
+  entscheid_c_6_5:
+    title: "Entscheid C-6.5: Ansprüche der Ausgewanderten"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-6-renten-im-ausland.md
+
   entscheid_d_1_2:
     title: "Entscheid D-1.2: Mehrwertsteuer bis 2040"
     publisher: OpenAHV

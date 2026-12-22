@@ -19,16 +19,16 @@ examples:
     title: Was bringen höhere Lohnbeiträge?
     text: >-
       Je {wert:contribution_rate_employee} statt {basis:contribution_rate_employee} für Arbeitnehmende und
-      Arbeitgebende.
+      Arbeitgebende, ab {start:contribution_rate_employee}.
   mehrwertsteuer:
     title: Was bringt mehr Mehrwertsteuer?
     frage: Mehrwertsteuer +1 Punkt
     text: >-
       {wert:vat_ahv_standard_rate_points} statt {basis:vat_ahv_standard_rate_points} Prozentpunkte des Normalsatzes
-      für die AHV.
+      für die AHV, ab {start:vat_ahv_standard_rate_points}.
   ohne_13_altersrente:
     title: Was kostet die 13. Altersrente?
-    text: Die Rechnung ohne 13. Altersrente, zum Vergleich mit der geltenden Ordnung.
+    text: Die Rechnung, als hätte es die 13. Altersrente nie gegeben, zum Vergleich mit der geltenden Ordnung.
   laenger_leben:
     title: Was, wenn wir länger leben?
     frage: Länger leben
@@ -56,7 +56,7 @@ examples:
     text: >-
       Die Löhne zählen im Mischindex der laufenden Renten nur noch zu {wert:pension_index_wage_weight} statt zu
       {basis:pension_index_wage_weight}, die Preise (Landesindex der Konsumentenpreise) entsprechend mehr. Gilt ab
-      sofort für alle laufenden Renten.
+      {start:pension_index_wage_weight} für alle laufenden Renten.
   kapital_pro_geburt:
     title: Was bringen ein Kapital pro Geburt und ein Solidaritätsfonds?
     text: >-

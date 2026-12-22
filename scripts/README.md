@@ -85,6 +85,11 @@ vergleicht es nur.
 Altersrenten nach Höhe im Dezember 2025 (Tabelle T8 der AHV-Statistik, `bfs_ahv_t08_*`, nur lokal). Es gibt die
 Zahl aus; ein Test vergleicht sie mit dem Parameter.
 
+`anspruch_ausgewanderte.py` leitet her, welchen Anteil der möglichen Beitragsjahre Ausgewanderte als Rentenanspruch
+mitnehmen (Parameter `emigrant_claim_share`, Entscheid C-6.5): aus den Auswanderungen nach Alter seit 1981
+(`bfs_demografische_bilanz_alter`) und den Altersrenten im Ausland (`bfs_ahv_renten_wohnsitz_staatsangehoerigkeit`). Es zeigt auch die
+Gegenprobe für 2015 und die Spanne; ein Test vergleicht die Zahl mit dem Parameter.
+
 ## Startwerte der Rückrechnung
 
 `processed_rueckrechnung.py` liest die Startwerte der fünf Basisjahre der Rückrechnung (2015, 2017, 2019, 2021 und

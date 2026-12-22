@@ -448,15 +448,7 @@ def cards() -> list[str]:
 TURNS = {
     ("total_fertility_rate", "birth_capital_amount", 1): "Each birth costs the AHV a payment.",
     ("total_fertility_rate", "solidarity_fund_amount", 1): "Each birth costs the AHV a payment.",
-    ("emigration", "reference_age_men", 0): "Each person adds to a deficit when men draw at 60.",
-    ("emigration", "real_wage_growth", 0): "Each person adds to a deficit when wages fall.",
-    ("emigration", "inflation", 0): "Each person adds to a deficit when prices and wages fall.",
     ("pension_index_wage_weight", "real_wage_growth", 0): "Falling real wages hold pensions down.",
-    (
-        "emigration",
-        "immigration",
-        0,
-    ): "Nobody follows those who leave, and the model pays them no more pensions abroad (A-1.9).",
 }
 """(lever, other lever, its end: 0 lowest, 1 highest) -> why the lever turns its direction."""
 

@@ -21,7 +21,8 @@ The submodules follow the topics of the decisions (``docs/entscheidungen/C-*.md`
 * C-4 Pension adjustment: :mod:`.pension_adjustment` (pension index, minimum pension).
 * C-5 Pensions of a year, 13th pension and pension supplement: :mod:`.yearly_amounts`,
   :mod:`.thirteenth`, :mod:`.transition_supplement`.
-* C-6 Pensions abroad and cross-border commuters: :mod:`.abroad`.
+* C-6 Pensions abroad and cross-border commuters: :mod:`.abroad`; claims of the emigrants when a
+  setting changes the migration: :mod:`.emigrants`.
 * C-7 Helplessness allowances and other expenditure: :mod:`.other_expenditure`.
 
 :mod:`.yearly_table` names the columns of the results and checks them. :func:`run_benefits` puts
@@ -35,11 +36,21 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from ahv_model.benefits.abroad import observed_commuter_share, pensions_abroad
+from ahv_model.benefits.abroad import (
+    observed_commuter_share,
+    pensions_abroad,
+    volume_share,
+    with_emigrants,
+)
 from ahv_model.benefits.couple_cap import cap_lift, lifted
 from ahv_model.benefits.credits import credit_shift
 from ahv_model.benefits.distribution import distribution_columns
 from ahv_model.benefits.drivers import scaled_with
+from ahv_model.benefits.emigrants import (
+    ScenarioMigration,
+    claim_of_an_emigrant,
+    claims_of_emigrants,
+)
 from ahv_model.benefits.other_expenditure import helplessness_allowances, other_expenditure_start
 from ahv_model.benefits.pension_adjustment import minimum_pension_path
 from ahv_model.benefits.pension_level import (
@@ -134,6 +145,7 @@ def run_benefits(
     reference_age: np.ndarray,
     claiming_reference_age: np.ndarray | None = None,
     window_extension: np.ndarray | None = None,
+    scenario_migration: ScenarioMigration | None = None,
 ) -> BenefitsResults:
     """Compute module C for one scenario.
 
@@ -165,6 +177,11 @@ def run_benefits(
         law fixes the earliest age and not the number of years before the reference age
         (:func:`ahv_model.reference_age.early_drawing_extension`; Entscheid C-1.4),
         ``[year, sex, age]``. ``None`` is 0 everywhere: the window keeps its length.
+    scenario_migration : ScenarioMigration or None
+        Modules A and B with the migration of the official scenario, if a setting changes it: the
+        pensions abroad follow this run, and the additional emigrants add the claims they take
+        with them (:mod:`ahv_model.benefits.emigrants`; Entscheid C-6.5). ``None``: the migration
+        is that of the scenario.
 
     Returns
     -------
@@ -228,7 +245,29 @@ def run_benefits(
     stock_switzerland = stock.sum(axis=2)
     count_switzerland = recipients.sum(axis=2)
 
-    abroad = pensions_abroad(parameters, labour, stock_switzerland, count_switzerland, pension[0])
+    if scenario_migration is None:
+        abroad = pensions_abroad(
+            parameters, labour, stock_switzerland, count_switzerland, pension[0]
+        )
+    else:
+        unchanged = pensioners(scenario_migration.population.population, rate)
+        unchanged[0] = recipients[0]
+        claims = claims_of_emigrants(
+            demography.population.emigrants - scenario_migration.population.emigrants,
+            demography.inputs.death_probability,
+            claim_of_an_emigrant(parameters, population.shape[2]),
+        )
+        abroad = with_emigrants(
+            pensions_abroad(
+                parameters,
+                scenario_migration.labour,
+                (unchanged * by_cohort).sum(axis=2),
+                unchanged.sum(axis=2),
+                pension[0],
+            ),
+            (claims * rate * by_cohort).sum(axis=2),
+            volume_share(parameters, labour),
+        )
     survivors = survivor_and_child_pensions(
         parameters, demography, reference_age, count_switzerland, abroad.count, pension[0]
     )
@@ -282,6 +321,9 @@ def run_benefits(
         "commuter_share": abroad.commuter_share,
         "old_age_pensions_abroad_commuters": paid_in_year(
             calibration, pension, abroad.commuter_supplement
+        ).sum(axis=1),
+        "old_age_pensions_abroad_emigrants": paid_in_year(
+            calibration, pension, abroad.emigrants
         ).sum(axis=1),
         "transition_supplements": supplements,
         "ordinary_pensions": ordinary,

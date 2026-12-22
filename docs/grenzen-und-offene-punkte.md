@@ -68,11 +68,11 @@ jede Zahl nach 2040 auf dieser Seite.
   ([Entscheid D-5.2](entscheidungen/D-5-kapital-pro-geburt.md#d-5-2),
   [Empfindlichkeit der zwei Töpfe](hebel-empfindlichkeit.md)). Auswanderung ist nicht abgebildet; die Entlastung der AHV
   ist darum eher zu hoch ([Entscheid D-5.3](entscheidungen/D-5-kapital-pro-geburt.md#d-5-3)).
-- **Es kennt die Ansprüche der Ausgewanderten nicht.** Wer in der Schweiz gearbeitet hat und auswandert, bekommt später eine Teilrente im
-  Ausland. Das Modell lässt die Renten im Ausland den Renten in der Schweiz folgen. Mit den Zahlen des BFS passt das; stellt jemand mehr
-  Auswanderung ein, sinken die Renten im Ausland aber mit, statt zu steigen. Der Fonds wird dann auf lange Sicht deutlich zu günstig: 50 000
-  Auswanderungen mehr pro Jahr gäben nach einem Überschlag langfristig 6 bis 7 Prozent mehr Ausgaben, die fehlen
-  ([Entscheid C-6.1](entscheidungen/C-6-renten-im-ausland.md#c-6-1)).
+- **Es schätzt die Ansprüche der Ausgewanderten mit einem Mittelwert.** Wer in der Schweiz gearbeitet hat und auswandert, bekommt später eine
+  Teilrente im Ausland. Stellt jemand mehr oder weniger Auswanderung ein, zählt das Modell 38 Prozent der Beitragsjahre, die im Alter der
+  Auswanderung möglich wären. Der Wert folgt aus den Renten im Ausland und den Auswanderungen seit 1981 und gilt für alle Alter
+  gleich. Wie lange Ausgewanderte in der Schweiz waren, ist nicht veröffentlicht; möglich sind 33 bis 50 Prozent. Die Richtung ändert sich dadurch nicht
+  ([Entscheid C-6.5](entscheidungen/C-6-renten-im-ausland.md#c-6-5)).
 - **Es rechnet in Jahresschritten mit dem Bestand am 31. Dezember.** Ein Fehler dieser Konvention ist nicht belegt.
   Mit dem Mittel zweier Jahresenden lägen die Beiträge 2040 um 0,25 Prozent höher, und bei den Renten kippte das
   Vorzeichen des Fonds 2130 ([Entscheid C-5.1](entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1),
