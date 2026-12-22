@@ -39,11 +39,9 @@ groups:
       - thirteenth_pension_twelfths
       - pension_index_wage_weight
       - full_pension_contribution_years
-      - youth_years_fill_share
       - contribution_years_earlier
       - credit_effect_factor
       - couple_pension_cap_factor
-      - couple_cap_new_pensions_only
       - birth_capital_amount
       - solidarity_fund_amount
 

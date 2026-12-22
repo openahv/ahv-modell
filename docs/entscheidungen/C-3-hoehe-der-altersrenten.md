@@ -726,7 +726,7 @@ Referenzalter 66 ab 2030 sofort gibt mit und ohne B dieselben Zahlen (79,3 und 1
 (`new_pension_factor`), angewendet in `pension_levels`; `earlier_count_contributions` in `src/ahv_model/labour/income.py`. Herleitung:
 `scripts/beitragsjahre.py`.
 
-**Regler:** ja, beide Gesetzesregler und `youth_years_fill_share` (Gruppe «Gesetz» auf der Seite «Selbst rechnen»).
+**Regler:** ja, beide Gesetzesregler in der Gruppe «Gesetz» der Seite «Selbst rechnen», `youth_years_fill_share` unter «Mehr Regler: alle übrigen».
 
 **Geprüft:** `tests/test_contribution_years.py` (unter anderem `test_only_the_non_employed_pay_and_only_the_minimum_contribution`,
 `test_the_share_with_early_years_is_the_one_of_the_script`,
@@ -871,7 +871,7 @@ mittlere Anteil, und der ist gemessen.
 
 **Im Modell:** Parameter `couple_pension_cap_factor` (Gesetz, Startjahr und Übergang), `couple_cap_share_men`, `couple_cap_share_women`, `couple_cap_share_trend_men`, `couple_cap_share_trend_women`, `couple_cap_mean_cut`, `couple_cap_form`, `couple_cap_new_pensions_only`, `couple_cap_age_decline` (Annahmen, `set_by: KI (Claude)`). Gleichungen `@eq-plafond-form`, `@eq-plafond-anhebung` und `@eq-plafond-neue-renten` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/couple_cap.py` (`share_undone`, `capped_share`, `couple_cap_lift`, `lift_of_new_pensions`, `cap_lift`, `lifted`), angewendet in `run_benefits`; neue Spalten `couple_cap_lift_men` und `couple_cap_lift_women`. Herleitung: `scripts/plafonierung.py`.
 
-**Regler:** ja, `couple_pension_cap_factor` (150 bis 200 Prozent, Gruppe «Gesetz» auf der Seite «Selbst rechnen», Karte «Höchstbetrag der Renten eines Ehepaars»), und `couple_cap_new_pensions_only` (Karte «Höherer Plafond nur für neue Renten»). Die übrigen Annahmen haben Regler im Modell, aber nicht auf der Webseite: Sie ändern im Basisfall nichts.
+**Regler:** ja, `couple_pension_cap_factor` (150 bis 200 Prozent, Gruppe «Gesetz» auf der Seite «Selbst rechnen», Karte «Höchstbetrag der Renten eines Ehepaars»), und `couple_cap_new_pensions_only` (Karte «Höherer Plafond nur für neue Renten» unter «Mehr Regler: alle übrigen»). Die übrigen Annahmen haben Regler im Modell, aber nicht auf der Webseite: Sie ändern im Basisfall nichts.
 
 **Geprüft:** `tests/test_couple_cap.py` (Basisfall bitgleich, Form gegen die Tabellen des Bundesrates, Anteile und Trend aus der Statistik, Eichung 2030 und Verlauf 2031 bis 2035, Gegenprobe mit rund 300 Franken, Wirkung steigt mit dem Plafond und ist bei 150 Prozent genau 0, Bundesbeitrag geht mit, Regler ohne Abbruch über den ganzen Bereich, auch genau 200 Prozent und 200 Prozent in jedem Jahr mit dem Basisjahr, das Basisjahr bleibt unberührt, Abbruch unter 150 Prozent, nur neue Renten gegen die Tabellen 19 und 20 des Bundesrates); `uv run ahv check` (Quellen und Fundstellen).
 
