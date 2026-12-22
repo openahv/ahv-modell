@@ -56,3 +56,20 @@ def test_the_solidarity_fund_names_the_year_it_stops_paying_the_el() -> None:
     values = {"solidarity_fund_amount": 5000, "solidarity_fund_lasting_payout": 0}
     result = web_export.calculate("base", values)
     assert result["landmarks"]["solidarity_fund_empty_first"] == 2113
+
+
+def test_the_expenditure_grows_faster_in_a_year_with_a_pension_adjustment() -> None:
+    """The figure names the reason of every step of the fund (texts ``grafik.stufe_…``): from 2027
+    on the expenditure grows faster in a year in which the minimum pension rises than in the years
+    without an adjustment next to it. 2026 grows most, by the 13th pension."""
+    data = web_export.inputs()
+    yearly = run(resolve(data.parameter_set, "base", data.tables)).yearly
+    growth = yearly["expenditure"].pct_change()
+    adjusted = yearly["minimum_pension"].diff() > 0
+    assert growth.loc[2026] == growth.loc[2026:].max()
+    assert list(adjusted.index[adjusted])[:3] == [2027, 2029, 2031]
+    for year in range(2027, 2130):
+        if adjusted.loc[year] and not adjusted.loc[year + 1]:
+            assert growth.loc[year] > growth.loc[year + 1], year
+        if not adjusted.loc[year] and adjusted.loc[year + 1]:
+            assert growth.loc[year] < growth.loc[year + 1], year

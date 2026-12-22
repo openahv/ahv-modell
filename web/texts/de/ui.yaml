@@ -810,7 +810,7 @@ woher.wachstum_schluss: "Die Rentenanpassung (Mischindex) ist also in den 100 % 
 woher.wachstum_methode: "So ist es zerlegt"
 grafik.hundert_zerlegt: "Seit {basis} sind die Ausgaben um {zuwachs} gewachsen. Davon kommen {anteil_zahl} von mehr Renten, {anteil_anpassung} von der Rentenanpassung (Mischindex), {anteil_dreizehn} von der 13. Altersrente und {anteil_rest} von höheren Durchschnittsrenten und Übrigem (Genaueres unter «Woher?»)."
 grafik.stufe_dreizehn: "In diesem Jahr kommt die 13. Altersrente dazu; darum steigen die Ausgaben stark."
-grafik.stufe_anpassung: "In diesem Jahr werden die Renten angepasst; darum steigen die Ausgaben stärker als im Jahr davor."
+grafik.stufe_anpassung: "In diesem Jahr werden die Renten angepasst; darum steigen die Ausgaben stärker als in einem Jahr ohne Anpassung."
 grafik.stufe_ohne: "In diesem Jahr gibt es keine Rentenanpassung; darum steigen die Ausgaben schwächer."
 
 # --- Die zwei eigenen Töpfe: Kapital pro Geburt und Solidaritätsfonds (Entscheide D-5.2, D-5.3, D-6.4) ---
