@@ -12,11 +12,16 @@ script: szenarien
 
 Die drei Szenarien des Modells heissen nach dem Bevölkerungsszenario des BFS, das sie einrechnen: «BFS Referenz», «BFS tief» und «BFS hoch» (im Repo Basis, Tief und Hoch; [[d L-1.1]]). Die Namen beschreiben die Grösse der Bevölkerung, nicht die Lage der AHV: «BFS hoch» heisst mehr Geburten, mehr Zuwanderung und eine höhere Lebenserwartung, nicht «günstig für die AHV». Keines der drei ist eine Vorhersage, und keines ist wahrscheinlicher als die anderen.
 
-<!--herkunft-->
-
 <div data-abbildung="fonds"></div>
 
 So weit liegen die Szenarien beim Fonds auseinander: 2040 zwischen [[q fund_ratio low 2040]] und [[q fund_ratio high 2040]] der Ausgaben eines Jahres, 2070 zwischen [[q fund_ratio low 2070]] und [[q fund_ratio high 2070]]. Am stärksten wirkt nach der Sensitivität des heutigen Stands die Lebenserwartung ([[d L-3.2]]).
+
+<details class="mehr">
+<summary>Woher die Zahlen stammen</summary>
+
+<!--herkunft-->
+
+</details>
 
 <details class="mehr">
 <summary>Wie die Szenarien gebaut sind und was sie unterscheidet</summary>
@@ -33,7 +38,7 @@ Die Tabelle zeigt jeden Parameter, dessen Wert sich zwischen den Szenarien unter
 
 ## Wie gross ist die Finanzierungslücke?
 
-Der Fonds allein zeigt nicht, wie viel fehlt. Die Grafik zeigt den Fehlbetrag je Jahr und rechnet ihn in Lohnprozente und Mehrwertsteuer-Punkte um. Darüber steht, was es braucht, damit der Fonds ein Ziel erreicht.
+Der Fonds allein zeigt nicht, wie viel fehlt. Die Grafik zeigt den Fehlbetrag je Jahr und rechnet ihn in Prozentpunkte beim Lohnbeitrag und bei der Mehrwertsteuer um. Darüber steht, was es braucht, damit der Fonds ein Ziel erreicht.
 
 <div data-abbildung="luecke"></div>
 

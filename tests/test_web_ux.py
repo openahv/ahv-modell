@@ -651,12 +651,13 @@ def test_the_numbers_on_a_card_are_those_the_model_computes(
         value = ratio(run["yearly"]["fund_ratio"][place])
         basis = ratio(official["yearly"]["fund_ratio"][place])
         assert value != basis, f"{example['id']}: the example changes nothing"
+        empty = first_year(run["landmarks"]["fund_negative_first"])
+        empty_official = first_year(official["landmarks"]["fund_negative_first"])
+        # Never «2049 statt 2049»: where nothing changes, the card says so.
+        key = "beispiel.unter_null_gleich" if empty == empty_official else "beispiel.unter_null"
         sentences = [
             texts["beispiel.fonds"].format(jahr=year, wert=value, basis=basis),
-            texts["beispiel.unter_null"].format(
-                wert=first_year(run["landmarks"]["fund_negative_first"]),
-                basis=first_year(official["landmarks"]["fund_negative_first"]),
-            ),
+            texts[key].format(wert=empty, basis=empty_official),
         ]
         for name in EXAMPLE_PAGES:
             text = unescape(TAG.sub("", card(pages[name], example["id"])))
@@ -910,13 +911,12 @@ def test_the_chart_stays_in_view_on_the_computer_and_scrolls_on_the_phone_and_in
         r"@media \(min-width: 64rem\) \{[^@]*\.rechner-ergebnis \{[^}]*max-height: calc\(100vh", css
     )
     # On the phone the column is higher than the screen (945 of 812 pixels with one setting); if it stuck to
-    # the top, it would lie over the cards and hide them (Auftrag 112). So the column dissolves there and
-    # only the chart sticks (Auftrag 113).
-    phone = r"@media \(max-width: 63\.99rem\)"
-    assert re.search(phone + r" \{[^@]*\.rechner-ergebnis \{ display: contents; \}", css)
+    # the top, it would lie over the cards and hide them (Auftrag 112). Only the chart stays, and only while
+    # its details are folded.
     assert re.search(
-        phone + r"[^{]*\{\s*\.rechner-ergebnis > \.rechner-grafik \{ position: sticky;", css
+        r"@media \(max-width: 63.99rem\) \{[^@]*\.rechner-ergebnis \{ display: contents; \}", css
     )
+    assert ".rechner-grafik:not(:has(.abbildung-mehr[open])) { position: sticky;" in css
     assert re.search(r"@media print \{[^}]*\.rechner-ergebnis \{ position: static;", css)
     assert "rechner-streifen" not in script + css  # the strip is gone: the chart is always in view
     assert "showModal" not in script and "trapFocus" not in script
@@ -935,6 +935,37 @@ def test_the_calculator_loads_when_the_page_opens_and_keeps_the_values_set_befor
     assert "state.values" not in start.replace("await calculate();", "")
     assert "resetAll" not in start
     assert 'nodes.progress = el("progress"' in script  # a bar shows the state until it is ready
+
+
+def test_before_the_model_has_loaded_the_calculator_shows_no_number_as_the_result_of_a_setting() -> (
+    None
+):
+    """A link with settings: until their result is there, «…» stands in the tiles, not the base case."""
+    script = (SCRIPT_DIR / "rechner.js").read_text(encoding="utf-8")
+    tile = script.split("function tile(")[1].split("\n}\n")[0]
+    assert "own === null && hasSettings()" in tile and "rechner.kachel_wartet" in tile
+    # Who pays into the pots is a setting: the sentence must not wait for a run (it once named the
+    # Confederation while the model was loading and the AHV afterwards).
+    hint = script.split("function lateHint()")[1].split("\n}\n")[0]
+    assert "state.result" not in hint and "_financed_by_ahv" in hint
+
+
+def test_the_result_of_every_example_is_ready_before_the_model_has_loaded(
+    built: Built, listed: list[dict[str, Any]]
+) -> None:
+    """The file of an example holds what the model in the browser would return for its settings."""
+    folder = built.dist / "daten"
+    offered = read_json(folder / "regler.json")["examples"]
+    assert [entry["id"] for entry in offered] == [example["id"] for example in listed]
+    for entry, example in zip(offered, listed, strict=True):
+        settings = web_export.site_settings(example["values"])
+        request = json.dumps({"based_on": example["based_on"], "values": settings})
+        answer = json.loads(web_export.calculate_json(request))
+        assert answer["ok"] and answer["result"] == read_json(
+            folder / f"beispiel-{example['id']}.json"
+        )
+        named = {key for key, _ in parse_qsl(entry["address"]) if key != "s"}
+        assert named == set(example["values"])
 
 
 # --------------------------------------------------------------------------------------
