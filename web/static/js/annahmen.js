@@ -294,7 +294,8 @@ function lawTable() {
   const rows = blatt.law.map((row) => {
     const entry = annahmen.parameters[row.id];
     const mine = ownText(row.id);
-    return el("tr", {}, el("th", { scope: "row" }, el("a", { href: `rechner.html#regler=${encodeURIComponent(row.id)}` }, row.label)), valueCells(entry, row.values), el("td", { class: "klein" }, sourceText(row.source)), showOwn ? el("td", { class: `eigene-spalte${mine ? " unterschied" : ""}` }, mine || "–") : null);
+    const name = entry.slider?.offered ? el("a", { href: `rechner.html#regler=${encodeURIComponent(row.id)}` }, row.label) : row.label;
+    return el("tr", {}, el("th", { scope: "row" }, name), valueCells(entry, row.values), el("td", { class: "klein" }, sourceText(row.source)), showOwn ? el("td", { class: `eigene-spalte${mine ? " unterschied" : ""}` }, mine || "–") : null);
   });
   const head = el("tr", {}, el("th", { scope: "col" }, t("blatt.gesetz")), yearHeads(), el("th", { scope: "col" }, t("blatt.fundstelle")), showOwn ? el("th", { scope: "col", class: "eigene-spalte" }, t("blatt.deine")) : null);
   return el("div", { class: "tabellenrahmen" }, el("table", { class: "blatt-tabelle" }, el("thead", {}, head), el("tbody", {}, rows)));

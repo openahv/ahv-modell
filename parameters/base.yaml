@@ -379,7 +379,8 @@ parameters:
     description: >-
       Mindestbetrag der vollen Altersrente pro Monat (Art. 34 Abs. 5 AHVG). Von ihm hängen alle Renten ab: Die
       Maximalrente ist das Doppelte, Teilrenten sind Bruchteile. Der Bundesrat passt ihn in der Regel alle
-      zwei Jahre an den Mischindex an.
+      zwei Jahre an den Mischindex an. Am Regler gilt der Betrag zum Stand von 2027 (1280 Franken): 1500 Franken
+      heissen 17 Prozent mehr ab dem Startjahr, danach steigt der Betrag wie alle Renten.
     unit: Franken pro Monat (laufende Preise)
     kind: official
     path: {2011: 1160, 2012: 1160, 2013: 1170, 2014: 1170, 2015: 1175, 2018: 1175, 2019: 1185, 2020: 1185,
@@ -415,7 +416,16 @@ parameters:
     path: {2015: 213.6, 2018: 213.6, 2019: 215.5, 2020: 215.5, 2021: 217.3, 2022: 217.3, 2023: 222.7,
            2024: 222.7, 2025: 229.1, 2026: 229.1, 2027: 232.7}
     scenarios: {}
-    slider: {min: 200.0, max: 300.0, step: 0.1}
+    slider:
+      min: 200.0
+      max: 300.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Verordnung 2027: Die fünf Stände des Rentenindexes gehören zusammen, und ein einzelner
+          lässt sich nicht als Reform mit Startjahr ändern. Wie die Renten steigen, stellt der Regler «Gewicht der
+          Löhne im Mischindex» ein, wie hoch sie sind, der Regler «Minimalrente» (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: rentenanpassung_2015, at: "Art. 4 (213,6 Punkte ab 1.1.2015)"}
       - {id: rentenanpassung_2019, at: "Art. 4 (215,5 Punkte ab 1.1.2019)"}
@@ -440,7 +450,16 @@ parameters:
     kind: official
     value: 2.0
     scenarios: {}
-    slider: {min: 1.75, max: 3.0, step: 0.05}
+    slider:
+      min: 1.75
+      max: 3.0
+      step: 0.05
+      site:
+        offered: false
+        reason: >-
+          Im Modell ist die Maximalrente nur eine Obergrenze für Durchschnittsrenten. Ein höherer Faktor änderte im
+          Modell keine Zahl, in Wirklichkeit stiegen aber die Renten; der Regler führte in die Irre (Entscheid Q-2.10,
+          Punkt 7).
     sources:
       - {id: ahvg_2026, at: "Art. 34 Abs. 3, S. 27 (Höchstbetrag = doppelter Mindestbetrag)"}
     rationale: Gesetzliche Regel, in allen Fassungen 2015 bis 2026 gleich.
@@ -780,7 +799,15 @@ parameters:
     kind: official
     value: 104.1
     scenarios: {}
-    slider: {min: 100.0, max: 110.0, step: 0.1}
+    slider:
+      min: 100.0
+      max: 110.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Das Modell rechnet nicht mit diesem Wert; er belegt nur die Basis des Rentenindexes. Ein Regler darauf
+          änderte keine Zahl (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: ahvv_2026, at: "Art. 51ter Abs. 1bis Bst. a, S. 35 (104,1 Punkte, Sept. 1977 = 100)"}
     rationale: Festwert der Verordnung. Der Regler dient nur der Vollständigkeit.
@@ -795,7 +822,15 @@ parameters:
     kind: official
     value: 1004.0
     scenarios: {}
-    slider: {min: 900.0, max: 1100.0, step: 1.0}
+    slider:
+      min: 900.0
+      max: 1100.0
+      step: 1.0
+      site:
+        offered: false
+        reason: >-
+          Das Modell rechnet nicht mit diesem Wert; er belegt nur die Basis des Rentenindexes. Ein Regler darauf
+          änderte keine Zahl (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: ahvv_2026, at: "Art. 51ter Abs. 1bis Bst. b, S. 35 (1004 Punkte, Juni 1939 = 100)"}
     rationale: Festwert der Verordnung. Der Regler dient nur der Vollständigkeit.
@@ -994,7 +1029,16 @@ parameters:
     kind: official
     path: {2025: 254.5, 2026: 254.5, 2027: 261.0}
     scenarios: {}
-    slider: {min: 200.0, max: 300.0, step: 0.1}
+    slider:
+      min: 200.0
+      max: 300.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Verordnung 2027: Die fünf Stände des Rentenindexes gehören zusammen, und ein einzelner
+          lässt sich nicht als Reform mit Startjahr ändern. Wie die Renten steigen, stellt der Regler «Gewicht der
+          Löhne im Mischindex» ein, wie hoch sie sind, der Regler «Minimalrente» (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: rentenanpassung_2025, at: "Art. 4 Bst. b (254,5 Punkte für die Lohnentwicklung, Nominallohnindex 2555 Punkte)"}
       - {id: rentenanpassung_2027, at: "Art. 4 Bst. b (261,0 Punkte für die Lohnentwicklung, Nominallohnindex 2620 Punkte)"}
@@ -1012,7 +1056,16 @@ parameters:
     kind: official
     path: {2025: 203.7, 2026: 203.7, 2027: 204.4}
     scenarios: {}
-    slider: {min: 150.0, max: 300.0, step: 0.1}
+    slider:
+      min: 150.0
+      max: 300.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Verordnung 2027: Die fünf Stände des Rentenindexes gehören zusammen, und ein einzelner
+          lässt sich nicht als Reform mit Startjahr ändern. Wie die Renten steigen, stellt der Regler «Gewicht der
+          Löhne im Mischindex» ein, wie hoch sie sind, der Regler «Minimalrente» (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: rentenanpassung_2025, at: "Art. 4 Bst. a (203,7 Punkte für die Preisentwicklung, Landesindex 212,1 Punkte)"}
       - {id: rentenanpassung_2027, at: "Art. 4 Bst. a (204,4 Punkte für die Preisentwicklung, Landesindex 212,8 Punkte)"}
@@ -1056,7 +1109,16 @@ parameters:
     kind: official
     path: {2025: 2555.0, 2026: 2555.0, 2027: 2620.0}
     scenarios: {}
-    slider: {min: 1000.0, max: 5000.0, step: 1.0}
+    slider:
+      min: 1000.0
+      max: 5000.0
+      step: 1.0
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Verordnung 2027: Die fünf Stände des Rentenindexes gehören zusammen, und ein einzelner
+          lässt sich nicht als Reform mit Startjahr ändern. Wie die Renten steigen, stellt der Regler «Gewicht der
+          Löhne im Mischindex» ein, wie hoch sie sind, der Regler «Minimalrente» (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: rentenanpassung_2025, at: "Art. 4 Bst. b (Nominallohnindex 2555 Punkte, Juni 1939 = 100)"}
       - {id: rentenanpassung_2027, at: "Art. 4 Bst. b (Nominallohnindex 2620 Punkte, Juni 1939 = 100)"}
@@ -1074,7 +1136,16 @@ parameters:
     kind: official
     path: {2025: 212.1, 2026: 212.1, 2027: 212.8}
     scenarios: {}
-    slider: {min: 50.0, max: 400.0, step: 0.1}
+    slider:
+      min: 50.0
+      max: 400.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Verordnung 2027: Die fünf Stände des Rentenindexes gehören zusammen, und ein einzelner
+          lässt sich nicht als Reform mit Startjahr ändern. Wie die Renten steigen, stellt der Regler «Gewicht der
+          Löhne im Mischindex» ein, wie hoch sie sind, der Regler «Minimalrente» (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: rentenanpassung_2025, at: "Art. 4 Bst. a (Landesindex 212,1 Punkte, September 1977 = 100)"}
       - {id: rentenanpassung_2027, at: "Art. 4 Bst. a (Landesindex 212,8 Punkte, September 1977 = 100)"}
@@ -1173,7 +1244,16 @@ parameters:
     kind: official
     value: 2
     scenarios: {}
-    slider: {min: 1, max: 5, step: 1}
+    slider:
+      min: 1
+      max: 5
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Das Modell liest den Wert nur im Basisjahr, das beobachtet ist; ein Regler ab 2026 änderte keine Zahl
+          (Entscheid Q-2.10, Punkt 7). Wie sich der Vorbezug mit dem Referenzalter verschiebt, stellt der Regler
+          «Anteil der Erhöhung des Referenzalters, um den das Mindestalter des Vorbezugs steigt» ein.
     sources:
       - {id: ahvg_2026, at: "Art. 40 Abs. 1, S. 31 (Vorbezug ab dem vollendeten 63. Altersjahr)"}
     rationale: >-
@@ -2152,7 +2232,15 @@ parameters:
     horizon: 2025
     value: 21629
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total 1-15», Spalte «Total»"}
     rationale: >-
@@ -2169,7 +2257,15 @@ parameters:
     horizon: 2025
     value: 59688
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total 16-30», Spalte «Total»"}
     rationale: >-
@@ -2186,7 +2282,15 @@ parameters:
     horizon: 2025
     value: 251995
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total 31-43», Spalte «Total»"}
     rationale: >-
@@ -2203,7 +2307,15 @@ parameters:
     horizon: 2025
     value: 1382788
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total 44», Spalte «Total»"}
     rationale: >-
@@ -2220,7 +2332,15 @@ parameters:
     horizon: 2025
     value: 15343
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total», Spalte «Minimalrente»"}
     rationale: >-
@@ -2237,7 +2357,15 @@ parameters:
     horizon: 2025
     value: 878686
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total», Spalte «Maximalrente»"}
     rationale: >-
@@ -2254,7 +2382,15 @@ parameters:
     horizon: 2025
     value: 495713
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total 1-15», Spalte «Total»"}
     rationale: >-
@@ -2271,7 +2407,15 @@ parameters:
     horizon: 2025
     value: 140875
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total 16-30», Spalte «Total»"}
     rationale: >-
@@ -2288,7 +2432,15 @@ parameters:
     horizon: 2025
     value: 114640
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total 31-43», Spalte «Total»"}
     rationale: >-
@@ -2305,7 +2457,15 @@ parameters:
     horizon: 2025
     value: 37571
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total 44», Spalte «Total»"}
     rationale: >-
@@ -2322,7 +2482,15 @@ parameters:
     horizon: 2025
     value: 87528
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total», Spalte «Minimalrente»"}
     rationale: >-
@@ -2339,7 +2507,15 @@ parameters:
     horizon: 2025
     value: 137874
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total», Spalte «Maximalrente»"}
     rationale: >-
@@ -2721,7 +2897,15 @@ parameters:
              2038: 23.51, 2039: 23.64, 2040: 23.78, 2041: 23.89, 2042: 24.0, 2043: 24.12,
              2044: 24.24, 2045: 24.36, 2046: 24.46, 2047: 24.57, 2048: 24.68, 2049: 24.79,
              2050: 24.9, 2051: 25.0, 2052: 25.11, 2053: 25.22, 2054: 25.32, 2055: 25.42}
-    slider: {min: 15.0, max: 35.0, step: 0.05}
+    slider:
+      min: 15.0
+      max: 35.0
+      step: 0.05
+      site:
+        offered: false
+        reason: >-
+          Kontrollpfad: Das Modell rechnet nicht mit diesem Wert. Die Lebenserwartung stellt der Regler der
+          Lebenserwartung bei Geburt ein (Entscheid Q-2.10, Punkt 7).
     sources:
       - id: bfs_szenarien_2025_ziffern
         at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «65 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2025 bis 2055"
@@ -2760,7 +2944,15 @@ parameters:
              2038: 25.51, 2039: 25.61, 2040: 25.71, 2041: 25.8, 2042: 25.91, 2043: 26.01,
              2044: 26.11, 2045: 26.21, 2046: 26.3, 2047: 26.39, 2048: 26.49, 2049: 26.58,
              2050: 26.67, 2051: 26.76, 2052: 26.85, 2053: 26.95, 2054: 27.04, 2055: 27.12}
-    slider: {min: 15.0, max: 35.0, step: 0.05}
+    slider:
+      min: 15.0
+      max: 35.0
+      step: 0.05
+      site:
+        offered: false
+        reason: >-
+          Kontrollpfad: Das Modell rechnet nicht mit diesem Wert. Die Lebenserwartung stellt der Regler der
+          Lebenserwartung bei Geburt ein (Entscheid Q-2.10, Punkt 7).
     sources:
       - id: bfs_szenarien_2025_ziffern
         at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «65 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2025 bis 2055"
