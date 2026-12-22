@@ -1057,7 +1057,7 @@ Die Begründung, die Quellen, die verworfenen Alternativen und die Wirkung stehe
 (Codestelle: `src/ahv_model/benefits/credits.py`).
 
 **Mehrere Hebel zugleich.** Die Hebel auf der Neurente wirken in fester Reihenfolge: zuerst die Beitragsjahre ($\varphi_s$, @eq-beitragsjahre), dann die
-Gutschriften (@eq-gutschriften), dann die Kürzung beim Vorbezug ($1 - \kappa_s$, @eq-kuerzung) und zuletzt der Höchstbetrag der Ehepaare (@eq-plafond-anhebung)
+Gutschriften (@eq-gutschriften), dann die Kürzung beim Vorbezug ($1 - \kappa_s$, @eq-kuerzung), wobei die Neurente nie über die Maximalrente $f_{\max}$ steigt, und zuletzt der Höchstbetrag der Ehepaare (@eq-plafond-anhebung)
 auf den Renten jedes Jahrgangs. Ein zweites Rechenblatt, das nur nach diesem Bericht geschrieben ist, prüft jede Kombination (`tests/test_rechenblatt.py`).
 
 ## Höchstbetrag der Renten eines Ehepaars (Plafonierung) {#sec-plafonierung}

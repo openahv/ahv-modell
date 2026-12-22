@@ -102,6 +102,12 @@ def ages(value: float, start: int = 2030, step: float | None = None) -> Settings
     return {"reference_age_men": path, "reference_age_women": path}
 
 
+def minimum_pension(value: float, start: int) -> dict[int, float]:
+    """The amounts of the ordinances up to the start year of a reform, then its amount."""
+    law = {year: 1260.0 if year < 2027 else 1280.0 for year in YEARS}
+    return {int(year): value if year >= start else law[year] for year in YEARS}
+
+
 # ---- 1. dieselben Zahlen ------------------------------------------------------------------------------------------
 
 
@@ -138,6 +144,13 @@ LEVERS: dict[str, Settings] = {
     "Referenzalter 64 ab 2030": ages(64),
     "Referenzalter 60 ab 2030": ages(60),
     "Referenzalter 63,5 in Schritten": ages(63.5, 2028, 0.25),
+    "Referenzalter 60, Neurenten an der Maximalrente": {
+        **ages(60),
+        "structural_factor_men": 0.015,
+        "structural_factor_men_after_2040": 0.015,
+    },
+    "Minimalrente 1500 ab 2030": {"minimum_pension": minimum_pension(1500.0, 2030)},
+    "Minimalrente 1200 sofort": {"minimum_pension": minimum_pension(1200.0, 2026)},
     "Kürzung 4 Prozent bei 66": {**ages(66), "early_withdrawal_reduction_rate": 0.04},
     "Mischindex 25/75 ab 2029": {"pension_index_wage_weight": reform(0.5, 0.25, 2029)},
     "Mischindex 25/75 sofort": {"pension_index_wage_weight": reform(0.5, 0.25, 2026)},

@@ -125,7 +125,8 @@ def pension_levels(
         Share by which the pensions of the cohort that reaches the entry age in a year are cut
         because the cohort draws them before the reference age, ``[year, sex]``
         (:func:`early_drawing_reduction`, decision C-1.4). 0 leaves the new pension as it is, to
-        the last bit; ``None`` is the same.
+        the last bit; ``None`` is the same. Below 0 after a fall of the reference age, when fewer
+        draw early than today; the new pension stays below the maximum pension.
     uncut_share : numpy.ndarray or None
         Share of the pensions below the entry age that is drawn at a reference age below that of
         current law, ``[year, sex, age]``
@@ -178,7 +179,9 @@ def pension_levels(
     )
     credits = (parameters["credit_effect_new_pension"] + shift)[:, None] * np.ones(new.shape)
     if early_reduction is not None:
-        new = new * (1.0 - early_reduction)
+        new = np.minimum(
+            parameters["maximum_pension_factor"][:, None], new * (1.0 - early_reduction)
+        )
     early_mean = (
         start_by_sex(parameters, "old_age_pension_sum_early")
         * THOUSAND

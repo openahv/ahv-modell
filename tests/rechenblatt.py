@@ -348,8 +348,8 @@ class Sheet:
             self.path("pension_index_wage_weight"),
             int(self.number("pension_index_lag_years")),
         )
-        path = self.file["minimum_pension"]["path"]
-        last = max(path)
+        last = max(self.file["minimum_pension"]["path"])
+        amount = line(self.raw("minimum_pension"))
         wages = line(self.raw("pension_index_wage_component"))[last - FIRST]
         prices = line(self.raw("pension_index_price_component"))[last - FIRST]
         reference_wage = line(self.raw("pension_index_wage_level"))[last - FIRST] / self.number(
@@ -364,8 +364,16 @@ class Sheet:
             self.path("pension_adjustment_interval_years"),
         )
         threshold = self.path("pension_adjustment_inflation_threshold")
-        minimum = line(path)
-        raised = last
+        minimum = amount.copy()
+        fixed = amount[last - FIRST]
+        raised = max(
+            (
+                year
+                for year in range(FIRST + 1, last + 1)
+                if amount[year - FIRST] > amount[year - 1 - FIRST]
+            ),
+            default=FIRST,
+        )
         self.index = line(self.raw("pension_index"))
         for t in range(last + 1 - FIRST, N):
             # Growth of the mean of the two levels from the year before (@eq-mischindex-wechsel).
@@ -384,10 +392,14 @@ class Sheet:
             self.index[t] = self.index[t - 1] * now / then
             minimum[t] = minimum[t - 1]
             if YEARS[t] - raised >= interval[t] or self.inflation[t - 1] > threshold[t]:
-                new = np.floor(path[last] * self.index[t] / official_index / step + 0.5) * step
+                new = np.floor(fixed * self.index[t] / official_index / step + 0.5) * step
                 if new > minimum[t]:
                     minimum[t], raised = new, YEARS[t]
-        self.minimum = minimum
+        # A reform after the last ordinance moves every pension by its share of that amount.
+        moved = (YEARS > last) & (amount != fixed)
+        self.minimum = np.where(
+            moved, np.floor(minimum * amount / fixed / step + 0.5) * step, minimum
+        )
 
     def take_up(self) -> np.ndarray:
         """Return the share of each age with an old-age pension [sex, age, year] (@eq-quote-beobachtet and following)."""
@@ -519,7 +531,7 @@ class Sheet:
         credit[0] = 0
         new = new * self.years_factor(s)
         credited = np.minimum(ceiling, new + credit) if credit.any() else new
-        return credited * (1 - cut)
+        return np.minimum(ceiling, credited * (1 - cut))
 
     def years_factor(self, s: int) -> np.ndarray:
         """Return the change of the new pension through the contribution years (@eq-beitragsjahre)."""

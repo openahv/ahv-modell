@@ -175,6 +175,7 @@ WITH_PARTNER: dict[str, dict[str, float]] = {
     "vat_first_year_share": {"vat_ahv_standard_rate_points": 2.0},
     "reference_age_pass_through": AGE_67,
     "early_withdrawal_minimum_age_shift": AGE_67,
+    "early_withdrawal_reduction_rate": AGE_67,
     "participation_shift_first_age": AGE_67,
     "couple_cap_new_pensions_only": {"couple_pension_cap_factor": 2.0},
     "youth_years_fill_share": {"full_pension_contribution_years": 45.0},
@@ -447,6 +448,7 @@ EMPTY = {("immigration", 0), ("emigration", 1)}
 TURNS = {
     ("total_fertility_rate", "birth_capital_amount", 1): "Each birth costs the AHV a payment.",
     ("total_fertility_rate", "solidarity_fund_amount", 1): "Each birth costs the AHV a payment.",
+    ("emigration", "reference_age_men", 0): "Each person adds to a deficit when men draw at 60.",
     ("emigration", "real_wage_growth", 0): "Each person adds to a deficit when wages fall.",
     ("emigration", "inflation", 0): "Each person adds to a deficit when prices and wages fall.",
     ("pension_index_wage_weight", "real_wage_growth", 0): "Falling real wages hold pensions down.",

@@ -19,7 +19,8 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   senkte die Renten zusätzlich um 0,19 Prozent auf Dauer, weil der Index den Unterschied zur Schätzung der letzten Verordnung nicht mehr nachholte
   (25/75 sofort: Fonds 2070 51,3 statt 57,3 Prozent; ab 2029 unverändert; Entscheid C-4.2). (2) *Tieferes Referenzalter.* Die Weitergabe 0,66 galt
   auch für den Bezug der Rente, die Renten unter 65 Jahren waren gekürzt, und die Senkung wirkte vor ihrem Startjahr (64 für alle ab 2030: Fonds 2070
-  −292,9 statt −229,9 Prozent; neuer Entscheid C-1.5). (3) *Feste Werte auf Gesetzen in Szenariodateien* änderten auch das beobachtete Basisjahr:
+  −292,9 statt −229,9 Prozent; neuer Entscheid C-1.5). Die mittlere Neurente bleibt dabei höchstens die Maximalrente; vorher brach das Modell bei
+  Rentenalter 60 und stark wachsenden Einkommen ab. (3) *Feste Werte auf Gesetzen in Szenariodateien* änderten auch das beobachtete Basisjahr:
   Ein Plafond von 200 Prozent blieb ohne Wirkung, ohne Freibetrag sank der Fonds. Jetzt behält 2025 das Gesetz, wie auf der Webseite (Entscheid
   Q-2.13). (4) *Kapital pro Geburt:* Der Deckel der Entlastung misst die Rente, wie die AHV sie bezahlt (mit dem Kalibrierungsfaktor; Wirkung unter
   0,002 Prozent der Ausgaben). Neu ist ein Regler für die Kürzung beim Vorbezug (`early_withdrawal_reduction_rate`); die Voreinstellung bleibt beim Gesetz, 6,8
