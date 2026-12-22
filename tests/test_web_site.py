@@ -691,9 +691,11 @@ DYNAMIC_PREFIXES = {
     "rohwert.",
     "toepfe.",
     "topfkarte.",
+    "topfkarte.gruppe.",
     "wahl.",
     "weiterrechnen.",
     "werzahlt.",
+    "werzahlt.kopf_",
     "woher.regel.",
     "woher.zone.",
     "zone.",
@@ -1202,6 +1204,7 @@ def test_the_data_files_hold_every_run_and_the_selection_of_sliders(built: Built
     assert read_json(folder / "regler.json") == {
         **read_yaml(SLIDERS_FILE),
         "without_effect": list(web_export.sliders_without_effect()),
+        "real_returns": web_export.default_pot_returns(),
     }
 
 

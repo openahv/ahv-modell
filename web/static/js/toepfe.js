@@ -109,9 +109,10 @@ function potBox(name) {
       redraw = callback;
     },
     update(next) {
-      result = next;
       node.hidden = !next?.pots[name];
-      if (!node.hidden) draw();
+      if (node.hidden) return; // der letzte Stand bleibt: die verborgene Grafik zeichnet sich beim Ausblenden noch einmal
+      result = next;
+      draw();
     },
   };
 }

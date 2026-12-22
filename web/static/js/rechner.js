@@ -120,6 +120,14 @@ function effectGroups() {
   return groups;
 }
 
+// Die reale Rendite eines Topfs rechnet das Modell (vor dem ersten Lauf: der Wert des Basisfalls aus dem Bau); null, solange es
+// eine neue Einstellung noch nicht gerechnet hat.
+function realReturn(pot, defaults) {
+  if (state.result) return state.result.pots.real_return[pot];
+  const changed = ["nominal_return", "inflation", "cost_rate"].some((part) => `${pot}_${part}` in state.values);
+  return changed ? null : defaults[pot];
+}
+
 let cardApi = null;
 
 // --- Gruppen der Karten ---------------------------------------------------------------------------
@@ -727,8 +735,7 @@ async function build() {
     effects: () => state.effects,
     effectsPending: () => !state.effects && !state.effectsFailed,
     effectReal: () => state.effectReal,
-    // Die reale Rendite eines Topfs rechnet das Modell; null, solange es eine neue Einstellung noch nicht gerechnet hat.
-    realReturn: (pot) => (state.result ? state.result.pots.real_return[pot] : ["nominal_return", "inflation", "cost_rate"].some((part) => `${pot}_${part}` in state.values) ? null : regler.real_returns[pot]),
+    realReturn: (pot) => realReturn(pot, regler.real_returns),
     paceSupport: async (card, perYear) => {
       const answer = await kern.tempo(state.scenario, card, perYear);
       return answer.ok ? answer.support : null;
