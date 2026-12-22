@@ -49,7 +49,10 @@ def test_a_wage_weight_of_a_quarter_from_2030_lifts_the_fund_in_2070() -> None:
 
 
 def test_the_solidarity_fund_names_the_year_it_stops_paying_the_el() -> None:
-    """The tile «Fonds für die EL leer im Jahr» (2102 at 2 percent, as in docs/hebel-empfindlichkeit.md)."""
+    """Only with a payout until the fund is empty (2113, as in docs/hebel-empfindlichkeit.md)."""
     assert web_export.calculate("base", {})["landmarks"]["solidarity_fund_empty_first"] is None
-    result = web_export.calculate("base", {"solidarity_fund_amount": 5000})
-    assert result["landmarks"]["solidarity_fund_empty_first"] == 2102
+    lasting = web_export.calculate("base", {"solidarity_fund_amount": 5000})
+    assert lasting["landmarks"]["solidarity_fund_empty_first"] is None
+    values = {"solidarity_fund_amount": 5000, "solidarity_fund_lasting_payout": 0}
+    result = web_export.calculate("base", values)
+    assert result["landmarks"]["solidarity_fund_empty_first"] == 2113

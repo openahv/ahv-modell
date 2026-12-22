@@ -56,6 +56,13 @@ jede Zahl nach 2040 auf dieser Seite.
   Anhebung gilt im Mittel über alle Alter; ein Altersprofil der Ehepaare und die Entwicklung der Ehepaare nach 2040 sind
   nicht veröffentlicht. Eine Erhöhung nur für neue Renten rechnet es nicht
   ([Entscheid C-3.11](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-11)).
+- **Es rechnet die zwei eigenen Töpfe ohne Schwankungen und ohne Reserve.** Kapital pro Geburt und Solidaritätsfonds
+  bekommen jedes Jahr dieselbe reale Rendite (Vorgabe 3,66 Prozent, eine Annahme aus der Fachdiskussion). Für die
+  Auszahlung bräuchten sie flüssige Mittel, die weniger rentieren, und in einem schlechten Börsenjahr müssten sie mit
+  Verlust verkaufen. Ein Prozentpunkt weniger Rendite senkt das Kapital pro Geburt im Jahr 2095 um einen Drittel
+  ([Entscheid D-5.2](entscheidungen/D-5-kapital-pro-geburt.md#d-5-2),
+  [Empfindlichkeit der zwei Töpfe](hebel-empfindlichkeit.md)). Auswanderung ist nicht abgebildet; die Entlastung der AHV
+  ist darum eher zu hoch ([Entscheid D-5.3](entscheidungen/D-5-kapital-pro-geburt.md#d-5-3)).
 - **Es rechnet in Jahresschritten mit dem Bestand am 31. Dezember.** Ein Fehler dieser Konvention ist nicht belegt.
   Mit dem Mittel zweier Jahresenden lägen die Beiträge 2040 um 0,25 Prozent höher, und bei den Renten kippte das
   Vorzeichen des Fonds 2130 ([Entscheid C-5.1](entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1),

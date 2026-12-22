@@ -14,13 +14,20 @@ puts its effect on the expenditure of the AHV.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 import pandas as pd
 
 from ahv_model.demography import DemographyResults
 from ahv_model.finance.fund import nominal_return
 from ahv_model.parameters import ResolvedParameters
-from ahv_model.reforms.capital import capital_fund, payments_per_birth
+from ahv_model.reforms.capital import (
+    CapitalResult,
+    capital_fund,
+    own_real_return,
+    payments_per_birth,
+)
 from ahv_model.reforms.solidarity import solidarity_fund
 
 YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
@@ -38,6 +45,10 @@ YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     ),
     "birth_capital_payments_federal": (
         "Kapital pro Geburt: Einlagen, die der Bund zahlt (ausserhalb der AHV)",
+        "Mio. Franken",
+    ),
+    "birth_capital_payments_outside_federal_base": (
+        "Kapital pro Geburt: Einlagen der AHV, auf die der Bund keinen Beitrag zahlt",
         "Mio. Franken",
     ),
 }
@@ -63,6 +74,18 @@ SOLIDARITY_COLUMNS: dict[str, tuple[str, str]] = {
         "Solidaritätsfonds: Einlagen, die der Bund zahlt (ausserhalb der AHV)",
         "Mio. Franken",
     ),
+    "solidarity_fund_payments_outside_federal_base": (
+        "Solidaritätsfonds: Einlagen der AHV, auf die der Bund keinen Beitrag zahlt",
+        "Mio. Franken",
+    ),
+    "solidarity_fund_relief_federal": (
+        "Solidaritätsfonds: Entlastung des Bundes bei den Ergänzungsleistungen",
+        "Mio. Franken",
+    ),
+    "solidarity_fund_relief_cantons": (
+        "Solidaritätsfonds: Entlastung der Kantone bei den Ergänzungsleistungen",
+        "Mio. Franken",
+    ),
     "el_ahv_after_fund": (
         "Ergänzungsleistungen zur AHV nach dem Solidaritätsfonds (Bund und Kantone)",
         "Mio. Franken",
@@ -85,6 +108,71 @@ EXPENDITURE_COLUMNS = ("birth_capital_payments_ahv", "solidarity_fund_payments_a
 """Columns that count as an expenditure of the AHV (items of the accounting check)."""
 
 
+@dataclass(frozen=True)
+class BirthCapital:
+    """The lever «Kapital pro Geburt» of one run.
+
+    Attributes
+    ----------
+    yearly : pandas.DataFrame
+        One row per year with the columns of :data:`YEARLY_COLUMNS`; zeros if the lever is off.
+    pools : CapitalResult or None
+        The pools by year of birth (:class:`ahv_model.reforms.capital.CapitalResult`); ``None`` if
+        the lever is off.
+    """
+
+    yearly: pd.DataFrame
+    pools: CapitalResult | None
+
+
+def pot_real_return(parameters: ResolvedParameters, pot: str) -> float:
+    """Real return of a pot from its three own assumptions (Entscheid D-5.2).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters of the scenario.
+    pot : str
+        ``"birth_capital"`` or ``"solidarity_fund"``: the prefix of the parameters.
+
+    Returns
+    -------
+    float
+        Real return after inflation and cost, share per year
+        (:func:`ahv_model.reforms.capital.own_real_return`).
+    """
+    return own_real_return(
+        parameters.at_start(f"{pot}_nominal_return"),
+        parameters.at_start(f"{pot}_inflation"),
+        parameters.at_start(f"{pot}_cost_rate"),
+    )
+
+
+def _pot_nominal_return(parameters: ResolvedParameters, pot: str) -> np.ndarray:
+    """Nominal return of a pot by year: its real return with the inflation of the model."""
+    real = np.full(len(parameters.years), pot_real_return(parameters, pot))
+    return nominal_return(real, parameters["inflation"])
+
+
+def _by_payer(
+    parameters: ResolvedParameters, pot: str, payments: np.ndarray
+) -> dict[str, np.ndarray]:
+    """The payments of a pot by payer, and the part without a federal contribution.
+
+    The AHV pays (an expenditure of the AHV, on which the Confederation pays its share of Art. 103
+    AHVG if the setting says so) or the Confederation pays outside the AHV (Entscheide D-5.2 and
+    D-5.4).
+    """
+    zero = np.zeros(len(payments))
+    from_ahv = parameters.at_start(f"{pot}_financed_by_ahv") > 1 / 2
+    in_base = parameters.at_start(f"{pot}_in_federal_base") > 1 / 2
+    return {
+        f"{pot}_payments_ahv": payments if from_ahv else zero,
+        f"{pot}_payments_federal": zero if from_ahv else payments,
+        f"{pot}_payments_outside_federal_base": payments if from_ahv and not in_base else zero,
+    }
+
+
 def is_on(parameters: ResolvedParameters) -> bool:
     """Whether the lever «Kapital pro Geburt» has an amount."""
     return bool(parameters.at_start("birth_capital_amount") > 0)
@@ -95,7 +183,7 @@ def run_birth_capital(
     demography: DemographyResults,
     yearly: pd.DataFrame,
     reference_age: np.ndarray,
-) -> pd.DataFrame:
+) -> BirthCapital:
     """Compute the lever «Kapital pro Geburt» (formulas in :mod:`ahv_model.reforms.capital`).
 
     Parameters
@@ -111,14 +199,14 @@ def run_birth_capital(
 
     Returns
     -------
-    pandas.DataFrame
-        One row per year with the columns of :data:`YEARLY_COLUMNS`; zeros if the lever is off.
+    BirthCapital
+        The yearly table of the lever and its pools by year of birth.
     """
     years = parameters.years
-    zero = np.zeros(len(years))
     if not is_on(parameters):
+        zero = np.zeros(len(years))
         columns = {name: zero for name in YEARLY_COLUMNS}
-        return pd.DataFrame(columns, index=pd.Index(years, name="year"))
+        return BirthCapital(pd.DataFrame(columns, index=pd.Index(years, name="year")), None)
     price_index = yearly["price_index"].to_numpy()
     per_birth = payments_per_birth(
         years,
@@ -127,31 +215,26 @@ def run_birth_capital(
         price_index,
         parameters.at_start("birth_capital_price_indexed") > 1 / 2,
     )
-    rate = nominal_return(
-        parameters["fund_real_return"] + parameters["birth_capital_return_difference"],
-        parameters["inflation"],
-    )
     result = capital_fund(
         years=years,
         births=demography.population.births,
         death_probability=demography.inputs.death_probability,
         reference_age=reference_age,
-        nominal_return=rate,
+        nominal_return=_pot_nominal_return(parameters, "birth_capital"),
         price_index=price_index,
         per_birth=per_birth,
         mean_pension=mean_old_age_pension(parameters, yearly),
     )
-    from_ahv = parameters.at_start("birth_capital_financed_by_ahv") > 1 / 2
     columns = {
         "birth_capital_payments": result.payments,
         "birth_capital_yield": result.yield_,
         "birth_capital_payouts": result.payouts,
         "birth_capital_fund": result.fund,
         "birth_capital_relief": result.relief,
-        "birth_capital_payments_ahv": result.payments if from_ahv else zero,
-        "birth_capital_payments_federal": zero if from_ahv else result.payments,
+        **_by_payer(parameters, "birth_capital", result.payments),
     }
-    return pd.DataFrame(columns, index=pd.Index(years, name="year"))
+    table = pd.DataFrame(columns, index=pd.Index(years, name="year"))
+    return BirthCapital(table[list(YEARLY_COLUMNS)], result)
 
 
 def run_solidarity_fund(
@@ -192,31 +275,33 @@ def run_solidarity_fund(
             yearly["price_index"].to_numpy(),
             parameters.at_start("solidarity_fund_price_indexed") > 1 / 2,
         )
-        rate = nominal_return(
-            parameters["fund_real_return"] + parameters["solidarity_fund_return_difference"],
-            parameters["inflation"],
-        )
         result = solidarity_fund(
             years=years,
             births=demography.population.births.sum(axis=1),
             per_birth=per_birth,
-            nominal_return=rate,
+            nominal_return=_pot_nominal_return(parameters, "solidarity_fund"),
             payout_start=int(parameters.at_start("solidarity_fund_payout_start_year")),
             payout_share=parameters.at_start("solidarity_fund_payout_share"),
             demand=demand,
+            lasting=parameters.at_start("solidarity_fund_lasting_payout") > 1 / 2,
+            price_index=yearly["price_index"].to_numpy(),
         )
-        from_ahv = parameters.at_start("solidarity_fund_financed_by_ahv") > 1 / 2
+        federal = np.divide(
+            supplementary["el_ahv_federal"].to_numpy(), demand, out=zero.copy(), where=demand > 0
+        )
         columns = {
             "solidarity_fund_payments": result.payments,
             "solidarity_fund_yield": result.yield_,
             "solidarity_fund_payouts": result.payouts,
             "solidarity_fund_fund": result.fund,
             "solidarity_fund_covered": result.covered,
-            "solidarity_fund_payments_ahv": result.payments if from_ahv else zero,
-            "solidarity_fund_payments_federal": zero if from_ahv else result.payments,
+            **_by_payer(parameters, "solidarity_fund", result.payments),
+            "solidarity_fund_relief_federal": result.payouts * federal,
+            "solidarity_fund_relief_cantons": result.payouts * (1.0 - federal),
             "el_ahv_after_fund": demand - result.payouts,
         }
-    return pd.DataFrame(columns, index=pd.Index(years, name="year"))
+    table = pd.DataFrame(columns, index=pd.Index(years, name="year"))
+    return table[list(SOLIDARITY_COLUMNS)]
 
 
 def mean_old_age_pension(parameters: ResolvedParameters, yearly: pd.DataFrame) -> np.ndarray:

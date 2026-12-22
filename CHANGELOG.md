@@ -13,6 +13,20 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Zwei eigene Töpfe: Kapital pro Geburt und Solidaritätsfonds (Auftrag 112, Entscheide D-5.1 bis D-5.4, D-6.1, D-6.2, D-6.4).**
+  Beide Töpfe sind jetzt vom AHV-Fonds getrennt und haben eine eigene Rendite aus drei einzeln einstellbaren Teilen: 5 % nominal,
+  1 % Teuerung, 0,3 % Kosten, real 3,66 % (Parameter `*_nominal_return`, `*_inflation`, `*_cost_rate`; `*_return_difference`
+  entfällt). Der Solidaritätsfonds zahlt in der Vorgabe dauerhaft so viel, dass sein Wert zu festen Preisen gleich bleibt
+  (`solidarity_fund_lasting_payout`); der Weg «alle EL, bis er leer ist» bleibt als Einstellung. Die Einlagen zahlt in der
+  Vorgabe die AHV; sie stehen in ihren Ausgaben, und der Bund trägt davon 20,2 % (Art. 103 AHVG, umschaltbar mit
+  `*_in_federal_base`). Webseite: unter dem AHV-Fonds je eine Grafik für jeden eingeschalteten Topf (Kapital pro Geburt
+  geschichtet nach Geburtsjahren) mit Kennzahlen, die Tabelle «Wer zahlt was?» und Karten, die sagen, dass Bund und Kantone
+  die Ergänzungsleistungen zahlen. Neu: `ahv_model.web_pots`, Spalten `solidarity_fund_relief_federal`,
+  `solidarity_fund_relief_cantons` und `*_payments_outside_federal_base`. Gegenproben: die Rechnung aus der Fachdiskussion
+  (99,6 Mrd. Fr. im Jahr 2095, 3,6 Mrd. pro Jahr), die Rente des Jahrgangs 2030 mit der Lehrbuchformel, die EL gegen die
+  Finanzperspektiven des BSV bis 2030. **Der Basisfall, Tief, Hoch und alle Szenariodateien rechnen bitgleich**; es ändern
+  sich nur Läufe mit einem der beiden Hebel (Verschiebung im Entscheid D-5.2 und in `docs/hebel-empfindlichkeit.md`).
+
 - **Wirkung eines höheren Referenzalters geprüft, mit dem Bundesrat abgeglichen und geeicht (Auftrag 111, Entscheid C-1.4).**
   Die Wirkung von Referenzalter 66 auf die AHV ist nachgerechnet: ein Jahrgang weniger im Rentenbestand, jedes Jahr, 2030
   3,47 Mrd. Franken (5,3 % der Ausgaben), danach 4,0 bis 4,6 %; das Defizit des Basisfalls ist 2 bis 6 % der Ausgaben, darum
@@ -205,6 +219,8 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Daten
 
+- **Neue Quellen zu den zwei Töpfen** (Auftrag 112): `pictet_2026_langfristige_performance`,
+  `oak_bv_2019_vermoegensverwaltungskosten` und `bsv_el_finanzperspektiven_2026`, je mit Prüfsumme, die Originale nur lokal.
 - **Neue Quellen zu den Gutschriften** (Auftrag 107): `bsv_sgkn_zivilstand_2025`, `br_botschaft_ehepaarinitiative_2025`,
   `bsv_sgkn_rentenzuschlag_2021`, `parlament_anfrage_05_1143`, `bsv_ahv2030_erlaeuternder_bericht_2026`,
   `ekf_stellungnahme_ahv2030_2026` und `bfs_familien_schweiz_2021`, je mit Prüfsumme, die Originale nur lokal. Drei neue

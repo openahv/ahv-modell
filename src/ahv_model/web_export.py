@@ -44,7 +44,7 @@ import numpy as np
 import pandas as pd
 from ruamel.yaml import YAML
 
-from ahv_model import paths, web_stochastic
+from ahv_model import paths, web_pots, web_stochastic
 from ahv_model.bandwidth import BAND_FILE, BAND_QUANTITIES, band_for_site, read_band
 from ahv_model.decisions import (
     PARTS,
@@ -65,7 +65,6 @@ from ahv_model.finance_comparison import (
     short_note_after_bsv_comparison,
 )
 from ahv_model.model import run
-from ahv_model.numerics import ROUNDING_TOLERANCE
 from ahv_model.parameters import (
     BASE,
     OFFICIAL_SCENARIOS,
@@ -86,6 +85,7 @@ from ahv_model.parameters import (
     resolve,
 )
 from ahv_model.reference import load_reference
+from ahv_model.reforms import pot_real_return
 from ahv_model.sources import Source, SourceKind, SourceRegistry, load_sources
 from ahv_model.tables import load_tables
 from ahv_model.texts import text
@@ -376,7 +376,12 @@ QUANTITIES: tuple[Quantity, ...] = (
             "birth_capital_fund",
             "chf_million",
             ("D-5.1", "D-5.2", "D-5.3"),
-            ("birth_capital_amount", "birth_capital_start_year", "birth_capital_return_difference"),
+            (
+                "birth_capital_amount",
+                "birth_capital_nominal_return",
+                "birth_capital_inflation",
+                "birth_capital_cost_rate",
+            ),
         )
     ),
     *_with_2025_prices(
@@ -408,7 +413,13 @@ QUANTITIES: tuple[Quantity, ...] = (
             "solidarity_fund_fund",
             "chf_million",
             ("D-6.4",),
-            ("solidarity_fund_amount", "solidarity_fund_payout_start_year"),
+            (
+                "solidarity_fund_amount",
+                "solidarity_fund_nominal_return",
+                "solidarity_fund_inflation",
+                "solidarity_fund_cost_rate",
+                "solidarity_fund_payout_start_year",
+            ),
         )
     ),
     *_with_2025_prices(
@@ -416,7 +427,7 @@ QUANTITIES: tuple[Quantity, ...] = (
             "solidarity_fund_payouts",
             "chf_million",
             ("D-6.4",),
-            ("solidarity_fund_amount", "solidarity_fund_payout_share"),
+            ("solidarity_fund_amount", "solidarity_fund_lasting_payout"),
         )
     ),
     Quantity(
@@ -527,14 +538,6 @@ def _last(years: pd.Index) -> int | None:
     return int(years.max()) if len(years) else None
 
 
-def _fund_short_years(covered: pd.Series | None) -> pd.Index:
-    """Years from the first payout on in which the fund pays less than its usual share of the EL."""
-    if covered is None or not (covered > 0).any():
-        return pd.Index([])
-    paying = covered[covered.index >= covered.index[covered > 0][0]]
-    return paying.index[paying < paying.max() * (1.0 - ROUNDING_TOLERANCE)]
-
-
 def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
     """Years read off the yearly table that the website names in words.
 
@@ -543,22 +546,21 @@ def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
     * ``fund_negative_first``, ``fund_negative_last``, ``fund_negative_years``: first and last
       year with a negative fund and the number of such years.
     * ``pay_as_you_go_negative_first``: first year with a negative pay-as-you-go result.
-    * ``solidarity_fund_empty_first``: first year in which the solidarity fund pays a smaller
-      share of the EL to the AHV than before, because it is empty (``None`` without the lever).
+    * ``solidarity_fund_empty_first``: first year in which the solidarity fund is used up
+      (:func:`ahv_model.web_pots.empty_year`; ``None`` without the lever and with a lasting payout).
 
     ``None`` if no year of the run meets the condition.
     """
     below = yearly.index[yearly["fund_ratio"] < ONE_YEAR_OF_EXPENDITURE]
     negative = yearly.index[yearly["fund"] < 0]
     deficit = yearly.index[yearly["pay_as_you_go_result"] < 0]
-    short = _fund_short_years(yearly.get("solidarity_fund_covered"))
     return {
         "fund_below_one_expenditure_first": _first(below),
         "fund_negative_first": _first(negative),
         "fund_negative_last": _last(negative),
         "fund_negative_years": len(negative),
         "pay_as_you_go_negative_first": _first(deficit),
-        "solidarity_fund_empty_first": _first(short),
+        "solidarity_fund_empty_first": web_pots.empty_year(yearly),
     }
 
 
@@ -1838,8 +1840,8 @@ def calculate(
     -------
     dict[str, Any]
         ``based_on``, ``values``, ``yearly`` (:func:`series`), ``growth`` (:func:`growth`),
-        ``landmarks``, ``periods``, ``cards`` (:func:`card_runs`) and ``financing_need``
-        (:func:`financing_need`).
+        ``landmarks``, ``periods``, ``cards`` (:func:`card_runs`), ``pots``
+        (:func:`ahv_model.web_pots.pots`) and ``financing_need`` (:func:`financing_need`).
 
     Raises
     ------
@@ -1853,7 +1855,8 @@ def calculate(
     data = inputs()
     scenario = slider_scenario(data.parameter_set, based_on, values)
     resolved = resolve(data.parameter_set, scenario or based_on, data.tables)
-    yearly = run(resolved).yearly
+    results = run(resolved)
+    yearly = results.yearly
     _remember(_key(based_on, values), yearly)
     return {
         "based_on": based_on,
@@ -1863,8 +1866,19 @@ def calculate(
         "landmarks": landmarks(yearly),
         "periods": periods(yearly),
         "cards": card_runs(yearly),
+        "pots": web_pots.pots(results, resolved),
         "financing_need": financing_need(based_on, values, yearly, **dict(need or {})),
     }
+
+
+def default_pot_returns() -> dict[str, float]:
+    """The real return of each pot with the values of the base case (Entscheid D-5.2).
+
+    The cards of the levers show it before the model has run in the browser.
+    """
+    data = inputs()
+    resolved = resolve(data.parameter_set, BASE, data.tables)
+    return {pot: pot_real_return(resolved, pot) for pot in web_pots.POTS}
 
 
 @cache

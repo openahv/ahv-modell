@@ -29,7 +29,7 @@ from urllib.parse import unquote
 import pandas as pd
 import pytest
 
-from ahv_model import paths, web_export
+from ahv_model import paths, web_export, web_pots
 from ahv_model.decisions import Decision, load_catalog
 from ahv_model.decisions import anchor as fixed_anchor
 from ahv_model.docs_longterm import lever_variables
@@ -678,6 +678,7 @@ DYNAMIC_PREFIXES = {
     "einheit.",
     "einheit_wahl.",
     "festgelegt.",
+    "grafik.toepfe_preise_",
     "groesse.",
     "lauf.",
     "linie.",
@@ -688,12 +689,46 @@ DYNAMIC_PREFIXES = {
     "rechner.gruppe.",
     "rechner.status_",
     "rohwert.",
+    "toepfe.",
+    "topfkarte.",
+    "wahl.",
     "weiterrechnen.",
+    "werzahlt.",
     "woher.regel.",
     "woher.zone.",
     "zone.",
 }
 """Keys that the code builds from a name (``t(`groesse.${column}`)``); ``required_keys`` lists them."""
+
+
+def pot_keys() -> set[str]:
+    """The keys of the pots (``toepfe.js``): per pot, per row of «Wer zahlt was?», per setting.
+
+    A setting with the range 0 to 1 in one step has a name for both choices.
+    """
+    pots = web_pots.POTS
+    keys = {f"grafik.toepfe_preise_{prices}" for prices in ("2025", "laufend")}
+    keys |= {
+        f"toepfe.{pot}.{part}"
+        for pot in pots
+        for part in ("titel", "grafik", "text", "lesen", "zusammenfassung")
+    } | {"toepfe.solidarity_fund.text_leer", "toepfe.solidarity_fund.lesen_leer"}
+    parts = ("topf", "zahlt", "geld", "entlastet")
+    keys |= {f"werzahlt.kopf_{part}" for part in parts}
+    keys |= {f"werzahlt.{row}.{part}" for row in ("ahv", "el", *pots) for part in parts}
+    keys |= {f"topfkarte.{pot}.{part}" for pot in pots for part in ("wozu", "wer")}
+    keys |= {
+        f"topfkarte.gruppe.{group}" for group in ("einlage", "rendite", "zahler", "auszahlung")
+    }
+    parameters = web_export.inputs().parameter_set
+    for lever, setting in read_yaml(SLIDERS_FILE)["settings"].items():
+        for parameter_id in setting["parameters"]:
+            keys.add(f"topfkarte.{parameter_id.removeprefix(lever.removesuffix('amount'))}")
+            slider = parameters[parameter_id].slider
+            assert slider is not None
+            if (slider.min, slider.max, slider.step) == (0.0, 1.0, 1.0):
+                keys |= {f"wahl.{parameter_id}.{choice}" for choice in (0, 1)}
+    return keys
 
 
 def required_keys() -> set[str]:
@@ -743,6 +778,7 @@ def required_keys() -> set[str]:
     keys |= {f"linie.{run_id}{part}" for run_id in RUN_IDS[:3] for part in ("", ".kurz")}
     keys |= {f"zone.{zone}{part}" for zone in ZONES for part in ZONE_TEXTS}
     keys |= {f"woher.zone.{zone}" for zone in ZONES[1:]}  # observed years have their own dialog
+    keys |= pot_keys()
     groups = [group["id"] for group in read_yaml(CONTINUATION_FILE)["groups"]]
     keys |= {f"weiterrechnen.{group}{part}" for group in groups for part in ("", ".text")}
     return keys

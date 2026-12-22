@@ -1,6 +1,6 @@
 # D-6 Ergänzungsleistungen und Solidaritätsfonds
 
-Teil von [D Finanzen](README.md#d-finanzen). Begriffe: [Begriffe und Abkürzungen](README.md#begriffe). Das Modell rechnet die Ergänzungsleistungen (EL) zur AHV als eigene Linie neben der AHV: Sie zahlen Bund und Kantone, nicht der AHV-Fonds. Der Reformhebel «Solidaritätsfonds für EL» legt dafür ein Kapital pro Geburt an. Diese Seite regelt die Zahlengrundlage der EL, ihre Fortschreibung, die Aufteilung auf Bund und Kantone und den Solidaritätsfonds. Die Formeln stehen im Kapitel «Reformmodule» des Methodenberichts.
+Teil von [D Finanzen](README.md#d-finanzen). Begriffe: [Begriffe und Abkürzungen](README.md#begriffe). Das Modell rechnet die Ergänzungsleistungen (EL) zur AHV als eigene Linie neben der AHV: Sie zahlen Bund und Kantone, nicht der AHV-Fonds. Der Reformhebel «Solidaritätsfonds für EL» legt dafür einen gemeinsamen Topf an, in den pro Geburt ein Betrag fliesst. Diese Seite regelt die Zahlengrundlage der EL, ihre Fortschreibung, die Aufteilung auf Bund und Kantone und den Solidaritätsfonds. Die Formeln stehen im Kapitel «Reformmodule» des Methodenberichts.
 
 <a id="d-6-1"></a>
 
@@ -15,7 +15,7 @@ Teil von [D Finanzen](README.md#d-finanzen). Begriffe: [Begriffe und Abkürzunge
 3. Die EL zur IV zählen nicht; sie hängen nicht an der Zahl der Altersrenten.
 4. Die EL sind kein Teil der Rechnung der AHV und verändern den AHV-Fonds nicht.
 
-**Begründung:** Die amtliche Statistik gibt die Ausgaben je Jahr, die Personen und die Aufteilung nach Art der Leistung; das reicht für eine Rechnung «Fälle mal mittlere EL». Die EL zur Alters- und Hinterlassenenversicherung zusammen sind die Kosten, die aus Sicht der AHV-Bevölkerung anfallen. Die EL stehen ausserhalb der AHV (Art. 13 ELG: Bund und Kantone tragen sie), darum bleibt der Fonds der AHV unberührt; ein Test prüft das. Die Zahlen liegen nur als Excel-Datei des BSV vor, die das BSV nicht zur Weitergabe freigibt: Die Originaldatei liegt lokal, im Repo stehen Verweis und Prüfsumme (Entscheid Q-1).
+**Begründung:** Die amtliche Statistik gibt die Ausgaben je Jahr, die Personen und die Aufteilung nach Art der Leistung; das reicht für eine Rechnung «Fälle mal mittlere EL». Die EL zur Alters- und Hinterlassenenversicherung zusammen sind die Kosten, die aus Sicht der AHV-Bevölkerung anfallen. Die EL sind kein Teil der AHV, auch wenn sie «EL zur AHV» heissen: Sie ergänzen die Rente, wenn sie nicht zum Leben reicht, und Bund und Kantone zahlen sie aus Steuern (Art. 13 ELG). Sinken die EL, sparen Bund und Kantone; die AHV spart dadurch nichts, ihr Fonds bleibt unberührt (ein Test prüft das). Umgekehrt gilt: Sinken die AHV-Renten, steigen die EL. Die Zahlen liegen nur als Excel-Datei des BSV vor, die das BSV nicht zur Weitergabe freigibt: Die Originaldatei liegt lokal, im Repo stehen Verweis und Prüfsumme (Entscheid Q-1).
 
 **Quellen:**
 
@@ -51,13 +51,16 @@ Teil von [D Finanzen](README.md#d-finanzen). Begriffe: [Begriffe und Abkürzunge
 2. Mittlere EL je Fall: $c(t) = c(0)\,I(t)/I(0)\,(1+g)^t$ mit dem Rentenindex (Mischindex) $I$ und dem Wachstum $g$ (Vorgabe 0).
 3. Die EL sind das Produkt: $\mathrm{EL}(t) = Z(t)\,c(t)$.
 
-**Begründung:** Wer nur seine Altersrente hat, bezieht EL, wenn sie zum Leben nicht reicht; mit mehr Altersrenten steigt die Zahl der EL-Fälle. Die Quote lag 2012 bis 2025 zwischen 12,2 und 12,7 Prozent der Rentnerinnen und Rentner (Altersversicherung, Definition des BSV): Der letzte Wert ist eine ruhige Annahme, und sie bleibt als Einstellung veränderbar. Das Modell rechnet die Quote mit seiner eigenen Grundgesamtheit (Altersrenten in der Schweiz im Dezember), damit der Fall 2025 aufgeht; die Quote des BSV (12,28 Prozent) hat eine andere Grundgesamtheit. Die Beträge für den Lebensbedarf kann der Bundesrat bei der Neufestsetzung der Renten anpassen (Art. 19 ELG, Art. 33ter AHVG); der Rentenindex ist darum der gesetzlich verankerte Massstab für den Teil der Existenzsicherung. Heimkosten und Krankheitskosten bestimmen Kantone und Versicherer, ohne amtliche Fortschreibung. Die mittlere EL je Person stieg von 2015 bis 2025 um 12,1 Prozent, der Rentenindex um 7,3 Prozent, also rund 0,4 Prozent pro Jahr schneller. Die Vorgabe 0 folgt dem Gesetz und ist die eher tiefe Rechnung; das zusätzliche Wachstum ist einstellbar. Der Test rechnet die mittlere EL von 2025 mit dem Rentenindex auf 2015, 2018, 2020, 2022 und 2024 zurück und trifft die amtlichen Werte auf 5 Prozent.
+**Begründung:** Wer nur seine Altersrente hat, bezieht EL, wenn sie zum Leben nicht reicht; mit mehr Altersrenten steigt die Zahl der EL-Fälle. Die Quote lag 2012 bis 2025 zwischen 12,2 und 12,7 Prozent der Rentnerinnen und Rentner (Altersversicherung, Definition des BSV): Der letzte Wert ist eine ruhige Annahme, und sie bleibt als Einstellung veränderbar. Das Modell rechnet die Quote mit seiner eigenen Grundgesamtheit (Altersrenten in der Schweiz im Dezember), damit der Fall 2025 aufgeht; die Quote des BSV (12,28 Prozent) hat eine andere Grundgesamtheit. Die Beträge für den Lebensbedarf kann der Bundesrat bei der Neufestsetzung der Renten anpassen (Art. 19 ELG, Art. 33ter AHVG); der Rentenindex ist darum der gesetzlich verankerte Massstab für den Teil der Existenzsicherung. Heimkosten und Krankheitskosten bestimmen Kantone und Versicherer, ohne amtliche Fortschreibung. Die mittlere EL je Person stieg von 2015 bis 2025 um 12,1 Prozent, der Rentenindex um 7,3 Prozent, also rund 0,4 Prozent pro Jahr schneller. Die Vorgabe 0 folgt dem Gesetz und ist die eher tiefe Rechnung; das zusätzliche Wachstum ist einstellbar.
+
+Vergleich mit dem BSV: Dessen Finanzperspektiven der EL vom 2.7.2026 reichen bis 2030 und nennen für die jährlichen EL zur AHV (ohne Krankheitskosten, Preise von 2025) 3’293 Mio. Franken für 2025, 3’555 für 2027 und 3’907 für 2030. Das Modell liegt 2027 um 4 und 2030 um 6 Prozent tiefer (3’421 und 3’681). Das BSV schätzt für die mittlere EL ein Wachstum, das nicht vom Rentenindex kommt, und für die Heimkosten eine eigene Rate aus den letzten zehn Jahren. Über 2030 hinaus publiziert es nichts, darum bleibt die Vorgabe bei 0, und die Empfindlichkeit steht in der Tabelle: Mit 0,4 Prozent zusätzlichem Wachstum pro Jahr kosten die EL 2095 10,6 statt 8,0 Mrd. Franken. Der Test rechnet die mittlere EL von 2025 mit dem Rentenindex auf 2015, 2018, 2020, 2022 und 2024 zurück und trifft die amtlichen Werte auf 5 Prozent.
 
 **Quellen:**
 
 - `bsv_svs_2026_el_finanzen`, `bsv_svs_2026_el_beziehende`: Ausgaben und Personen 2012 bis 2025.
 - `elg_2026`: ELG, Art. 19 (Anpassung der Leistungen).
 - `ahvg_2026`: AHVG, Art. 33ter (Anpassung der Renten an die Lohn- und Preisentwicklung).
+- `bsv_el_finanzperspektiven_2026`: BSV, Tabelle 2 (EL zur AHV bis 2030, Preise von 2025).
 - `bfs_ahv_renten_alter`: Altersrenten in der Schweiz im Dezember 2025.
 
 **Verworfene Alternativen:**
@@ -73,7 +76,7 @@ Teil von [D Finanzen](README.md#d-finanzen). Begriffe: [Begriffe und Abkürzunge
 
 **Regler:** ja: Quote 8 bis 20 Prozent, zusätzliches reales Wachstum −1 bis +3 Prozent pro Jahr.
 
-**Geprüft:** `tests/test_el_solidarity.py` (`test_back_calculation_with_the_pension_index_hits_the_official_years`, `test_el_follow_the_pension_index_and_the_take_up_rate`).
+**Geprüft:** `tests/test_el_solidarity.py` (`test_back_calculation_with_the_pension_index_hits_the_official_years`, `test_el_follow_the_pension_index_and_the_take_up_rate`, `test_el_against_the_financial_perspectives_of_the_bsv`).
 
 **Festgelegt von:** der KI (Claude).
 
@@ -116,32 +119,42 @@ Teil von [D Finanzen](README.md#d-finanzen). Begriffe: [Begriffe und Abkürzunge
 
 **Frage:** Wie rechnet das Modell einen Fonds, der pro Geburt gespeist wird und später Ergänzungsleistungen zur AHV zahlt?
 
-**Entscheid:** Ein gemeinsamer Fonds nimmt ab dem Startjahr (Vorgabe 2030) pro Geburt einen Betrag auf (Vorgabe beim Einschalten 5’000 Franken) und zahlt ab dem Auszahlungsjahr (Vorgabe 2095) die EL zur AHV, bis er leer ist. Er entlastet Bund und Kantone, nicht die AHV.
+**Entscheid:** Ein gemeinsamer Topf nimmt ab 2030 pro Geburt einen Betrag auf (Vorschlag 5’000 Franken). Ab 2095 zahlt er dauerhaft so viel an die EL, dass sein Wert zu festen Preisen gleich bleibt. Er entlastet Bund und Kantone, nicht die AHV.
 
-1. Einlage, Finanzierung (Bund oder AHV-Fonds), Preisanpassung und Rendite wie beim Kapital pro Geburt ([Entscheid D-5.2 (Finanzierung und Anlage)](D-5-kapital-pro-geburt.md#d-5-2)); im Basisfall ist der Fonds aus.
-2. Auszahlung: Anteil der EL zur AHV, höchstens der Fonds (Vorgabe: alle EL), Gleichung `@eq-sol-fonds`; der Fonds wird nie negativ.
-3. Der Fonds zeigt Vermögen, Auszahlungen und den Anteil der EL, den er deckt; die EL nach dem Fonds und der Rest für Bund und Kantone sind eigene Spalten.
-4. Zahlt der AHV-Fonds die Einlagen, sind sie eine Ausgabe der AHV und zählen nicht zur Grundlage des Bundesbeitrags ([Entscheid D-5.4 (Ersatz der AHV-Rente)](D-5-kapital-pro-geburt.md#d-5-4)).
+1. Einlage, Zahler, Rendite und Bundesbeitrag wie beim Kapital pro Geburt, mit eigenen Reglern ([Entscheid D-5.2 (Finanzierung und Anlage)](D-5-kapital-pro-geburt.md#d-5-2), [Entscheid D-5.4 (Ersatz der AHV-Rente)](D-5-kapital-pro-geburt.md#d-5-4)); im Basisfall ist der Topf aus.
+2. Auszahlung «dauerhaft» (Vorgabe): jedes Jahr die reale Rendite und die neuen Einlagen, Gleichung `@eq-sol-dauerhaft`; der Topf schrumpft real nicht und wird nie leer.
+3. Auszahlung «alle EL, bis der Topf leer ist» (Einstellung, vorher Vorgabe): Gleichung `@eq-sol-fonds` ohne Rest im Topf.
+4. In beiden Fällen zahlt der Topf nie mehr als die EL kosten; ein tieferer Höchstanteil ist einstellbar.
+5. Die Entlastung verteilt sich wie die EL: Der Bund spart fünf Achtel des Teils der Existenzsicherung (30,5 Prozent der Auszahlung), die Kantone den Rest ([Entscheid D-6.3](#d-6-3)).
 
-**Begründung:** Die Idee eines gemeinsamen Fonds aus Geburtenbeiträgen, der erst Jahrzehnte später Ergänzungsleistungen zahlt, verlangt keine Rente je Person: Die Leistung ist der Betrag, den die EL kosten, und der Fonds trägt ihn, solange sein Vermögen reicht. Das Auszahlungsjahr 2095 ist das Jahr, in dem der erste Jahrgang das Referenzalter erreicht. Dass der Fonds Bund und Kantone entlastet, folgt aus Art. 13 ELG: Sie tragen die EL, die AHV nicht. Zahlt der AHV-Fonds die Einlagen, kostet das die AHV, ohne dass sie von den EL entlastet wird; das macht die Einstellung sichtbar. Der Fonds deckt die EL zu 100 Prozent bis zum Jahr, in dem er leer wird; danach deckt er nur noch, was die jüngsten Einlagen hergeben.
+Gilt ab Version 1.1; vorher (unveröffentlicht) zahlte der Fonds alle EL, bis er leer war.
+
+**Begründung:** Ein Topf, der allen gehört, soll nicht nur die ersten Jahrgänge entlasten, die ihn leeren, sondern auch die späteren. «Dauerhaft» heisst: Der Topf zahlt nur, was er in einem Jahr dazubekommt, nach Abzug der Teuerung. Das Auszahlungsjahr 2095 ist das Jahr, in dem der erste Jahrgang das Referenzalter erreicht.
+
+Gegenprobe einer Rechnung aus der Fachdiskussion: 78’000 Geburten mal 5’000 Franken sind 0,39 Mrd. Franken pro Jahr. 65 solche Einlagen (2030 bis 2094) mit 3,66 Prozent real geben $0{,}39 \cdot (1{,}0366^{65} - 1) / 0{,}0366 = 99{,}6$ Mrd. Franken. Davon lassen sich 3,66 Prozent, also 3,6 Mrd. Franken pro Jahr, entnehmen, ohne dass der Topf schrumpft. Die Rechnung («rund 100 Mrd., rund 3,5 Mrd. pro Jahr») stimmt. Das Modell gibt 110,5 Mrd. und 4,4 Mrd. pro Jahr. Der Unterschied hat drei Gründe: mehr Geburten nach dem Referenzszenario des BFS (im Mittel 89’200 statt 78’000), Einlagen im Lauf des Jahres statt am Jahresende, und Preise von 2025 statt 2030. Bei der Auszahlung kommen 0,45 Mrd. neue Einlagen dazu, die der Topf ab 2095 ebenfalls ausgeben kann.
+
+Dass der Topf Bund und Kantone entlastet und nicht die AHV, folgt aus Art. 13 ELG: Sie tragen die EL. Zahlt die AHV die Einlagen, kostet das die AHV, ohne dass sie etwas zurückbekommt; die Tabelle «Wer zahlt was?» der Webseite sagt das.
+
+**Grenzen:** Für die Auszahlung braucht der Topf jedes Jahr flüssige Mittel; das Modell rechnet ohne Reserve und ohne Schwankungen ([Entscheid D-5.2](D-5-kapital-pro-geburt.md#d-5-2)). In einem schlechten Börsenjahr würde ein Topf, der seinen Wert halten muss, wenig oder nichts auszahlen. Der Anteil der EL, den er deckt, sinkt mit der Zeit, weil die EL wachsen und der Topf nicht.
 
 **Quellen:**
 
 - `elg_2026`: ELG, Art. 13 (Bund und Kantone tragen die EL).
-- `bsv_fp_2026_lesehilfe`: BSV, Finanzperspektiven 2026, S. 4, Kommentar 11 (Rendite).
+- Rendite, Teuerung und Kosten: wie Entscheid D-5.2.
 
 **Verworfene Alternativen:**
 
-- Feste jährliche Auszahlung: braucht einen Betrag, den das Gesetz nicht nennt.
+- Alle EL zahlen, bis der Topf leer ist (bisherige Vorgabe): leert den Topf 2113 und entlastet nur die ersten 18 Jahre voll; bleibt als Einstellung.
+- Nur die Rendite auszahlen und die neuen Einlagen im Topf lassen: Der Topf wüchse immer weiter, ohne dass jemand etwas davon hat.
+- Feste jährliche Auszahlung in Franken: braucht einen Betrag ohne Begründung und kann den Topf leeren.
 - Auszahlung nur an Personen des Jahrgangs, der eingezahlt hat: verlangt einen Anspruch je Person, den es bei den EL nicht gibt (sie hängen am Bedarf).
-- Fonds ohne Grenze (nie leer): wäre eine Schuld, kein Fonds.
 
-**Wirkung:** Mit 5’000 Franken pro Geburt ab 2030, dem Bund als Zahler und 2 Prozent real beträgt das Vermögen 2094 rund 56,6 Mrd. Franken (Preise von 2025); der Fonds zahlt 2095 bis 2101 alle EL zur AHV (8,0 Mrd. 2095, 8,3 Mrd. 2100 zu Preisen von 2025) und ist 2102 leer; 2130 deckt er noch 4,5 Prozent. Bei 3 Prozent real reicht er bis 2106, bei 4 Prozent bis 2118 (Tabelle in [Empfindlichkeit der Reformhebel](../hebel-empfindlichkeit.md), erzeugt von `scripts/hebel_empfindlichkeit.py`).
+**Wirkung:** Mit 5’000 Franken pro Geburt ab 2030 liegen Ende 2095 110,5 Mrd. Franken im Topf (Preise von 2025). Er zahlt ab dann 4,4 Mrd. pro Jahr, 2095 55 Prozent der EL zur AHV, 2130 noch 43 Prozent. Der Bund spart 1,3 und die Kantone 3,1 Mrd. Franken pro Jahr. Bei 4 Prozent nominaler Rendite sind es 73,6 Mrd. im Topf und 2,4 Mrd. pro Jahr (30 Prozent der EL). Wachsen die EL 0,4 Prozent pro Jahr schneller, deckt der Topf 41 statt 55 Prozent (Tabelle in [Empfindlichkeit der zwei Töpfe](../hebel-empfindlichkeit.md), erzeugt von `scripts/hebel_empfindlichkeit.py`).
 
-**Im Modell:** Parameter `solidarity_fund_amount`, `solidarity_fund_start_year`, `solidarity_fund_payout_start_year`, `solidarity_fund_payout_share`, `solidarity_fund_price_indexed`, `solidarity_fund_financed_by_ahv`, `solidarity_fund_return_difference`; Funktion `solidarity_fund` in `src/ahv_model/reforms/solidarity.py`.
+**Im Modell:** Parameter `solidarity_fund_amount`, `solidarity_fund_start_year`, `solidarity_fund_payout_start_year`, `solidarity_fund_lasting_payout`, `solidarity_fund_payout_share`, `solidarity_fund_price_indexed`, `solidarity_fund_nominal_return`, `solidarity_fund_inflation`, `solidarity_fund_cost_rate`, `solidarity_fund_financed_by_ahv`, `solidarity_fund_in_federal_base`; Gleichungen `@eq-sol-fonds` und `@eq-sol-dauerhaft`; Funktion `solidarity_fund` in `src/ahv_model/reforms/solidarity.py`; Spalten `solidarity_fund_*` der Jahrestabelle.
 
-**Regler:** ja: Betrag 0 bis 50’000 Franken in Stufen von 500, Startjahr, Auszahlungsjahr, Anteil, Preisanpassung, Finanzierung, Rendite.
+**Regler:** ja: Betrag 0 bis 50’000 Franken in Stufen von 500, Startjahr, Auszahlungsjahr, Art der Auszahlung, Höchstanteil, Preisanpassung, Zahler, Bundesbeitrag, Rendite, Teuerung und Kosten.
 
-**Geprüft:** `tests/test_el_solidarity.py` (`test_solidarity_fund_balance_closes_and_never_pays_more_than_the_el`, `test_solidarity_fund_by_hand`, `test_solidarity_fund_runs_empty_and_the_ahv_pays_only_when_it_finances`).
+**Geprüft:** `tests/test_el_solidarity.py` (`test_the_calculation_of_the_expert_feedback`, `test_why_the_model_gives_more_than_the_calculation_by_hand`, `test_a_lasting_payout_keeps_the_fund_at_constant_prices`, `test_a_lasting_payout_never_exceeds_the_share_of_the_el`, `test_a_lasting_payout_with_a_loss_pays_nothing_instead_of_draining_the_fund`, `test_the_fund_relieves_confederation_and_cantons_as_they_pay_the_el`, `test_solidarity_fund_balance_closes_and_never_pays_more_than_the_el`, `test_solidarity_fund_by_hand`, `test_solidarity_fund_runs_empty_and_the_ahv_pays_only_when_it_finances`).
 
 **Festgelegt von:** der KI (Claude).

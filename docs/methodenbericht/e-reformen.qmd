@@ -36,9 +36,9 @@ die Ordentlichen Renten, die 13. Altersrente und die Ausgaben der AHV (Entscheid
 Codestelle: `src/ahv_model/reforms/capital.py` (Entscheide
 [D-5.1](../entscheidungen/D-5-kapital-pro-geburt.md#d-5-1) bis
 [D-5.4](../entscheidungen/D-5-kapital-pro-geburt.md#d-5-4)). Für jedes Kind, das ab dem Startjahr $t_0$ geboren
-wird, fliesst bei der Geburt der Betrag $b_c$ in einen eigenen, angelegten Fonds. Aus dem Kapital eines Jahrgangs
-wird ab dem Referenzalter eine lebenslange Rente, die mit den Preisen steigt und AHV-Rente ersetzt. Jeder Jahrgang
-$c$ und jedes Geschlecht $s$ ist ein Topf.
+wird, fliesst bei der Geburt der Betrag $b_c$ in einen eigenen, angelegten Topf, der vom AHV-Fonds getrennt ist. Aus
+dem Kapital eines Jahrgangs wird ab dem Referenzalter eine lebenslange Rente, die mit den Preisen steigt und AHV-Rente
+ersetzt. Gerechnet wird je Jahrgang $c$ und Geschlecht $s$; der Topf ist die Summe.
 
 **Einlage.** $G_s(c)$ sind die Lebendgeburten des Jahrgangs aus Modul A, $P_t$ ist der Preisindex (2025 = 1), und
 $\iota \in \{0, 1\}$ sagt, ob der Betrag mit den Preisen steigt:
@@ -47,9 +47,18 @@ $$
 F_{c,s} = b_c\,G_s(c), \qquad b_c = \begin{cases} 0 & c < t_0 \\ b_{t_0}\,\bigl(P_c / P_{t_0}\bigr)^{\iota} & c \ge t_0 \end{cases}
 $$ {#eq-kap-einzahlung}
 
-**Kapital.** Die nominale Rendite ist die des AHV-Fonds plus ein Unterschied $\delta$ (Parameter
-`birth_capital_return_difference`): $\rho^{\text{nom}}_t = (1 + \rho_t + \delta)(1 + \pi_t) - 1$. Ströme zählen für das
-halbe Jahr, wie im Fonds der AHV (@eq-anlageergebnis). Mit $A_t$ der Rente des Topfes:
+**Rendite.** Der Topf hat eine eigene Rendite, ohne Bezug zum AHV-Fonds (Entscheid D-5.2). Aus der nominalen Rendite $n$
+(Vorgabe 5 Prozent), der Teuerung $i$ (1 Prozent) und den Kosten für Verwaltung und Anlage $k$ (0,3 Prozent) folgt die
+reale Rendite $r$, mit den Vorgaben 3,66 Prozent:
+
+$$
+r = \frac{1 + n}{1 + i} - 1 - k
+$$ {#eq-kap-rendite}
+
+Das Modell schreibt $r$ mit seiner eigenen Teuerung $\pi_t$ fort, $\rho^{\text{nom}}_t = (1 + r)(1 + \pi_t) - 1$. Die
+Teuerung $i$ dient nur der Umrechnung und widerspricht darum nie dem Preisindex des Modells.
+
+**Kapital.** Ströme zählen für das halbe Jahr, wie im Fonds der AHV (@eq-anlageergebnis). Mit $A_t$ der Rente des Topfes:
 
 $$
 K_t = K_{t-1}\,\bigl(1 + \rho^{\text{nom}}_t\bigr) + (F_t - A_t)\,\Bigl(1 + \tfrac12\,\rho^{\text{nom}}_t\Bigr)
@@ -76,7 +85,10 @@ a_T = \sum_{t \ge T} \frac{N_t}{N_T}\,\frac{P_t}{P_T}\,\frac{1 + \tfrac12\,\rho^
 $$ {#eq-kap-barwert}
 
 Handbeispiel (Test `test_annuity_factor_by_hand`): Drei Jahre Überleben, 2 Prozent, Preise konstant:
-$a = 1{,}01\,(1/1{,}02 + 1/1{,}02^2 + 1/1{,}02^3) = 2{,}9127$ Jahre.
+$a = 1{,}01\,(1/1{,}02 + 1/1{,}02^2 + 1/1{,}02^3) = 2{,}9127$ Jahre. Die Rente des Jahrgangs 2030 ist zusätzlich mit der
+Lehrbuchformel $R = 30\,000\,v^{-65} / \sum_k S(65 + k)\,v^k$ mit $v = 1/1{,}0366$ nachgerechnet; bei gleicher Sterblichkeit
+stimmt sie auf ein Promille überein (Test `test_pension_of_the_first_cohort_by_hand`). Mit der Kohortensterbetafel 2023
+des BFS, nach der dieser Jahrgang länger lebt, ist sie für Männer 11 und für Frauen 9 Prozent tiefer.
 
 **Entlastung der AHV.** Die Rente des Fonds ersetzt AHV-Rente bis zur Höhe der durchschnittlichen Altersrente
 $m_{s,t}$ des Geschlechts in der Schweiz (mit 13. Altersrente). Das senkt die Ausgaben der AHV und über das Gesetz den
@@ -86,9 +98,11 @@ $$
 E_t = \sum_{c,s} N_t\,\min\bigl(R\,P_t,\; m_{s,t}\bigr)
 $$ {#eq-kap-entlastung}
 
-Zahlt der AHV-Fonds die Einlagen (Parameter `birth_capital_financed_by_ahv`), sind sie eine Ausgabe der AHV, aber
-nicht Teil der Grundlage des Bundesbeitrags (Art. 103 AHVG: Anteil an den Ausgaben für Leistungen). Zahlt der Bund,
-bleibt die Rechnung der AHV bis auf die Entlastung unverändert.
+**Wer die Einlagen zahlt.** In der Vorgabe zahlt die AHV (Parameter `birth_capital_financed_by_ahv`): Die Einlagen sind
+eine Ausgabe der AHV. Der Bund trägt davon 20,2 Prozent, weil Art. 103 AHVG den Bundesbeitrag als Anteil der jährlichen
+Ausgaben der Versicherung ohne Ausnahme festlegt; die Einstellung `birth_capital_in_federal_base` nimmt die Einlagen
+aus dieser Grundlage (Entscheid D-5.4). Zahlt der Bund die Einlagen, bleibt die Rechnung der AHV bis auf die Entlastung
+unverändert.
 
 ## Ergänzungsleistungen zur AHV {#sec-el-ahv}
 
@@ -127,16 +141,32 @@ genau fünf Achtel der Existenzsicherung.
 ## Solidaritätsfonds für Ergänzungsleistungen {#sec-solidaritaetsfonds}
 
 Codestelle: `src/ahv_model/reforms/solidarity.py` ([Entscheid
-D-6.4](../entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-4)). Ein gemeinsamer Fonds nimmt ab dem
-Startjahr bei jeder Geburt den Betrag $b_t$ auf (@eq-kap-einzahlung), rentiert wie das Kapital pro Geburt
-(@eq-kap-kapital) und zahlt ab dem Auszahlungsjahr $T$ den Anteil $\phi$ der EL zur AHV, solange sein Vermögen reicht.
-$F_t$ sind die Einlagen, $\rho_t$ die nominale Rendite:
+D-6.4](../entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-4)). Ein gemeinsamer Topf, der keinem
+Jahrgang gehört, nimmt ab dem Startjahr bei jeder Geburt den Betrag $b_t$ auf (@eq-kap-einzahlung) und rentiert nach
+@eq-kap-rendite mit eigenen Werten. Ab dem Auszahlungsjahr $T$ zahlt er EL zur AHV, höchstens den Anteil $\phi$. $F_t$ sind
+die Einlagen, $\rho_t$ die nominale Rendite, und $Z_t$ ist, was im Topf bleiben muss:
 
 $$
 K_t = K_{t-1}\,(1 + \rho_t) + (F_t - A_t)\,\bigl(1 + \tfrac12\,\rho_t\bigr), \quad
-A_t = \min\Bigl(\phi\,\mathrm{EL}_t,\; \frac{K_{t-1}(1 + \rho_t) + F_t(1 + \tfrac12\,\rho_t)}{1 + \tfrac12\,\rho_t}\Bigr)
+A_t = \min\Bigl(\phi\,\mathrm{EL}_t,\; \frac{K_{t-1}(1 + \rho_t) + F_t(1 + \tfrac12\,\rho_t) - Z_t}{1 + \tfrac12\,\rho_t}\Bigr)
 \;\; (t \ge T)
 $$ {#eq-sol-fonds}
 
-Der Deckungsgrad ist $A_t / \mathrm{EL}_t$. Der Fonds entlastet Bund und Kantone; die AHV ist nur betroffen, wenn der
-AHV-Fonds die Einlagen zahlt (Parameter `solidarity_fund_financed_by_ahv`).
+**Dauerhaft (Vorgabe).** Der Topf behält seinen Wert zu festen Preisen, mit dem Preisindex $P_t$:
+
+$$
+Z_t = K_{t-1}\,\frac{P_t}{P_{t-1}} \quad\Rightarrow\quad \frac{K_t}{P_t} = \frac{K_{t-1}}{P_{t-1}}
+$$ {#eq-sol-dauerhaft}
+
+Er zahlt also jedes Jahr die reale Rendite und die neuen Einlagen. **Bis er leer ist** (Parameter
+`solidarity_fund_lasting_payout` gleich 0): $Z_t = 0$; der Topf zahlt den Anteil $\phi$ der EL, solange sein Vermögen
+reicht.
+
+Gegenprobe (Test `test_the_calculation_of_the_expert_feedback`): 78 000 Geburten mal 5 000 Franken, 65 Einlagen am
+Jahresende und 3,66 Prozent real geben $0{,}39\,(1{,}0366^{65} - 1)/0{,}0366 = 99{,}6$ Mrd. Franken im Jahr 2095, davon sind
+3,6 Mrd. pro Jahr dauerhaft entnehmbar. Das Modell kommt mit den Geburten des BFS, Einlagen im Lauf des Jahres und
+Preisen von 2025 auf 110,5 Mrd.
+
+Der Deckungsgrad ist $A_t / \mathrm{EL}_t$. Der Topf entlastet Bund und Kantone im Verhältnis ihrer Anteile an den EL
+(@eq-el-bund). Die AHV spart dadurch nichts; sie ist nur betroffen, wenn sie die Einlagen zahlt (Parameter
+`solidarity_fund_financed_by_ahv`, Vorgabe ja).
