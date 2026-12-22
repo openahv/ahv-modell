@@ -23,7 +23,19 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   Ein Plafond von 200 Prozent blieb ohne Wirkung, ohne Freibetrag sank der Fonds. Jetzt behält 2025 das Gesetz, wie auf der Webseite (Entscheid
   Q-2.13). (4) *Kapital pro Geburt:* Der Deckel der Entlastung misst die Rente, wie die AHV sie bezahlt (mit dem Kalibrierungsfaktor; Wirkung unter
   0,002 Prozent der Ausgaben). Neu ist ein Regler für die Kürzung beim Vorbezug (`early_withdrawal_reduction_rate`); die Voreinstellung bleibt beim Gesetz, 6,8
-  Prozent (Entscheid C-1.4). Fünf Regler ohne jede Wirkung bietet die Webseite nicht mehr an.
+  Prozent (Entscheid C-1.4).
+- **Jeder Regler geprüft (Auftrag 119, Entscheide Q-2.10 und C-4.5).** Alle Regler der Webseite sind über ihren ganzen Bereich
+  gerechnet, dazu Startjahr und Übergang jeder Reform, nahe und ferne Stützpunkte und alle 300 Paare der Karten an ihren
+  Rändern. Zwei Fehler sind behoben: (1) Die Reform «Minimalrente» mit Start ab 2028 änderte keine Zahl; jetzt gilt der Betrag
+  zum Stand von 2027 und hebt die Renten ab dem Startjahr um denselben Anteil (1500 statt 1280 Franken ab 2030: 1530 statt
+  1305 Franken). (2) Der Regler «Rentenindex» mit spätem Startjahr hielt alle Renten bis dorthin fest (240 Punkte ab 2045:
+  Fonds 2050 bei 159 statt −4 Prozent). Er und 22 weitere Regler, die nichts oder etwas Falsches zeigten, stehen nicht mehr auf
+  der Webseite (`slider.site.offered: false`, je mit Begründung); in Szenariodateien bleiben sie. Neuer Test
+  `tests/test_every_slider.py`: Jeder Regler hat eine erwartete Richtung, der Wert des Basisfalls ändert nichts, und kein
+  Regler ist ohne Wirkung. Jede Bewegung eines Reglers rechnet rund doppelt so schnell (Tabellen einmal je Szenario, Einstellung
+  einmal aufgelöst). Webseite: Sprungmarken und der Link im Feld «Woher?» löschen die eigenen Einstellungen nicht mehr, und ein
+  Link nennt die Werte, die der Rechner weglässt.
+  **Basis, Tief, Hoch und alle Szenariodateien rechnen bitgleich.**
 
 - **Webseite: schnellerer Rechner, klarere Bedienung (Auftrag 117, Entscheid G-3.6).** (1) Der Rechner ist auf
   einem Laptop nach rund 9 statt 15 Sekunden bereit: Der Bau übersetzt die Pakete und das Modell vorab (`web/translate_packages.py`) und gibt mit, was er schon gelesen

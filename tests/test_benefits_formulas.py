@@ -145,8 +145,8 @@ def _bsv_assumptions() -> dict[str, np.ndarray]:
     """
     inflation = np.array([0.0, 0.006, 0.006, 0.007, 0.009] + [0.01] * 11)
     real_growth = np.array([0.0, 0.004, 0.005, 0.006, 0.006] + [0.006] * 11)
-    legal = np.zeros(16)
-    legal[:3] = [1260.0, 1260.0, 1280.0]
+    legal = np.full(16, 1280.0)
+    legal[:2] = 1260.0
     return {
         "inflation": inflation,
         "price_index": np.cumprod(1 + inflation),
@@ -268,9 +268,10 @@ def _small_pension(
     interval: float = 2.0,
     step: float = 10.0,
 ) -> np.ndarray:
-    """Minimum pension for a short run: threshold 4 %, ``legal`` padded to the length of ``index``."""
+    """Minimum pension for a short run: threshold 4 %; ``legal`` stays at its last amount, as the
+    paths of the parameter file do."""
     n_years = len(index)
-    legal_pension = np.zeros(n_years)
+    legal_pension = np.full(n_years, legal[-1])
     legal_pension[: len(legal)] = legal
     return minimum_pension(
         legal_pension,
@@ -281,6 +282,26 @@ def _small_pension(
         np.full(n_years, step),
         last_legal,
     )
+
+
+def test_a_reform_of_the_minimum_pension_moves_it_by_its_share_from_the_start_year_on() -> None:
+    """Decision C-4.5, point 3: 1200 instead of the legal 1000 from year 3 on is 20 % more.
+
+    Legal 900, 1000 (t* = year 1), index +5 % a year from there, no early adjustment. Without the
+    reform: 1000 in years 1 and 2, 1000 · 110.25/100 = 1102.5 → 1100 in years 3 and 4 (steps of 10
+    francs, a half rounded up only from 1105), 1000 · 121.55/100 = 1215.5 → 1220 in year 5.
+    With it: 1100 · 1.2 = 1320 in years 3 and 4 and 1220 · 1.2 = 1464 → 1460 in year 5.
+    A lower amount lowers the pension: 1100 · 0.9 = 990 and 1220 · 0.9 = 1098 → 1100.
+    """
+    index = [100.0, 100.0, 105.0, 110.25, 115.7625, 121.550625]
+    inflation = [0.01] * 6
+    law = [900.0, 1000.0]
+    plain = _small_pension(index, inflation, law, last_legal=1)
+    assert plain.tolist() == [900.0, 1000.0, 1000.0, 1100.0, 1100.0, 1220.0]
+    raised = _small_pension(index, inflation, [*law, 1000.0, 1200.0], last_legal=1)
+    assert raised.tolist() == [900.0, 1000.0, 1000.0, 1320.0, 1320.0, 1460.0]
+    lowered = _small_pension(index, inflation, [*law, 1000.0, 900.0], last_legal=1)
+    assert lowered.tolist() == [900.0, 1000.0, 1000.0, 990.0, 990.0, 1100.0]
 
 
 def test_minimum_pension_is_adjusted_early_when_inflation_exceeds_the_threshold() -> None:

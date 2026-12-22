@@ -164,7 +164,8 @@ Spalte `pension_index`.
 
 **Regler:** `pension_index_wage_weight` hat einen Regler (0 bis 1; Gesetz 0,5) als Reformhebel; in der Sensitivität
 steht er nicht. Die Teilstände sind Werte der Verordnung; ihre Regler (`pension_index_wage_component` 200 bis 300,
-`pension_index_price_component` 150 bis 300 Punkte) erlauben den Stand einer anderen Verordnung.
+`pension_index_price_component` 150 bis 300 Punkte) erlauben in Szenariodateien den Stand einer anderen Verordnung. Die
+Webseite bietet sie nicht an, weil die fünf Stände zusammengehören ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10), Punkt 7).
 
 **Geprüft:** `tests/test_rueckmeldung_104.py` (`test_the_pension_index_does_not_jump_when_the_weight_changes`,
 `test_a_change_acts_at_the_earliest_from_the_start_year`, `test_a_start_year_before_2028_acts_from_2028`,
@@ -317,12 +318,22 @@ und ergibt die Rundung keine Erhöhung, prüft das Modell im Folgejahr neu.
 
 1. $m(t) = \max\bigl(m(t-1),\ \operatorname{round}_5(m(t^{*})\, M(t) / M(t^{*}))\bigr)$ in einem Jahr der Anpassung.
 2. Die Hälfte wird aufgerundet.
+3. Nennt eine Reform für ein Jahr nach der letzten Verordnung ($t > t^{*}$) einen anderen Betrag, gilt er zum Stand von
+   $t^{*}$: Ab dem Startjahr ist die angepasste Minimalrente um denselben Anteil höher oder tiefer, wieder auf 5 Franken
+   gerundet. 1’500 statt 1’280 Franken ab 2030 heisst 17 Prozent mehr, 2030 also 1’530 statt 1’305 Franken.
+
+Punkt 3 gilt ab Version 1.1. Vorher las das Modell den Betrag nur bis zur letzten Verordnung, und eine Reform mit Start ab
+2028 änderte keine Zahl.
 
 **Begründung:** Alle Minimalrenten der Verordnungen 2015 bis 2027 sind Vielfache von 5 Franken (1’175, 1’185, 1’195,
 1’225, 1’260 und 1’280 Franken). Das Gesetz erlaubt dem Bundesrat, den Rentenindex auf- oder abzurunden (Art. 33ter
 Abs. 5 AHVG); die Rundung der Minimalrente auf 5 Franken ist seine Praxis. Die Verordnung hält fest, dass die neuen
 Renten nicht niedriger sein dürfen als die bisherigen (Art. 3 Abs. 3). Gäbe die Rundung keine Erhöhung, wartete das
 Modell sonst zwei Jahre; es prüft darum im Folgejahr neu.
+
+Wer eine höhere Minimalrente vorschlägt, nennt den Betrag in Franken von heute. Darum misst das Modell ihn am Betrag der
+letzten Verordnung und lässt ihn mit dem Mischindex wachsen, wie alle Renten. So gibt dieselbe Reform gleich viel mehr
+Rente, ob sie 2027 oder 2040 beginnt.
 
 Der Beleg: Mit Verzögerung und Rundung und den Annahmen des BSV ergibt sich für 2029 ungerundet 1’307,17, gerundet
 1’305 Franken wie beim BSV. Für 2039, gültig auch 2040, ergibt sich ungerundet 1’492,67 Franken. Dieser Betrag liegt
@@ -345,6 +356,8 @@ kleine Unterschiede nicht. Der Test auf 1’495 Franken hält das Ergebnis fest;
 - Ohne Rundung: glatter, aber bis 0,2 Prozent neben den Minimalrenten des BSV; Wirkung unten.
 - Rundung, die auch eine Senkung zulässt: widerspricht der Verordnung.
 - Ohne neue Prüfung im Folgejahr: Eine knapp verfehlte Erhöhung fiele für zwei Jahre aus.
+- Den Betrag einer Reform als Franken ihres Startjahres lesen: 1’300 Franken ab 2045 wären dann eine Kürzung, obwohl der
+  Regler eine Erhöhung zeigt.
 
 **Wirkung:** Ohne Rundung lägen die Ausgaben 2040 um 0,16 Prozent tiefer, 2070 um 0,04 Prozent höher und 2130 um
 0,02 Prozent tiefer; 15 von 15 Jahren lägen innerhalb ±1 Prozent neben dem BSV (Methodenbericht, Kapitel
@@ -360,7 +373,9 @@ Kapitel «Leistungen». Code: `src/ahv_model/benefits/pension_adjustment.py`, Fu
 `test_minimum_pension_follows_the_bsv_assumptions_to_1495_francs_in_2040`,
 `test_minimum_pension_ignores_an_increase_that_rounds_back_to_the_old_amount`,
 `test_minimum_pension_never_falls_when_the_index_falls_or_stands_still`,
-`test_minimum_pension_adjusted_every_year_follows_the_rounded_target`).
+`test_minimum_pension_adjusted_every_year_follows_the_rounded_target`,
+`test_a_reform_of_the_minimum_pension_moves_it_by_its_share_from_the_start_year_on`); `tests/test_every_slider.py`
+(`test_a_minimum_pension_from_2030_on_moves_the_pensions_by_its_share`).
 
 **Festgelegt von:** der KI (Claude).
 

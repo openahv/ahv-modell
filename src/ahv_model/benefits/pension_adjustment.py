@@ -39,6 +39,15 @@ para. 1 AHVV):
 rounded to a multiple of the step (parameter ``minimum_pension_rounding``, 5 francs in the base
 case; the equation writes it for 5 francs) and never lower than before. In a year without
 adjustment :math:`m_{\min}(t) = m_{\min}(t-1)`.
+
+**Reform of the minimum pension** (decision C-4.5, point 3). An amount :math:`m^{R}(t)` other than
+that of the last ordinance after :math:`t^{*}` is an amount at the level of :math:`t^{*}`. From its
+start year on it moves every pension by the same share:
+
+.. math::
+
+    m_{\min}^{\text{Reform}}(t) = \operatorname{round}_{5}\bigl(m_{\min}(t)\,
+        m^{R}(t) / m^{R}(t^{*})\bigr)
 """
 
 from __future__ import annotations
@@ -282,7 +291,8 @@ def minimum_pension(
     Parameters
     ----------
     legal_pension : numpy.ndarray
-        Amounts of the ordinances in francs per month, ``[year]``; used up to :math:`t^{*}`.
+        Amounts of the ordinances in francs per month, ``[year]``, up to :math:`t^{*}`; afterwards
+        the last amount, or the amount of a reform at the level of :math:`t^{*}`.
     index : numpy.ndarray
         Pension index :math:`M(t)`, ``[year]``.
     inflation : numpy.ndarray
@@ -315,4 +325,10 @@ def minimum_pension(
             if adjusted > pension[year - 1]:
                 pension[year] = adjusted
                 last_increase = year
+    # A reform after t* moves the adjusted pension by its share of the last legal amount; without
+    # one the amounts stay as they are, bit for bit.
+    for year in range(last_legal + 1, len(pension)):
+        if legal_pension[year] != legal_pension[last_legal]:
+            reformed = pension[year] * legal_pension[year] / legal_pension[last_legal]
+            pension[year] = round_to_step(reformed, float(rounding_step[year]))
     return pension
