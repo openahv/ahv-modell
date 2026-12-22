@@ -13,8 +13,8 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
-- **Webseite: schnellerer Rechner, klarere Bedienung (Auftrag 117, Entscheid G-3.6).** (1) Der Rechner ist rund dreimal schneller
-  bereit: Der Bau übersetzt die Pakete und das Modell vorab (`web/translate_packages.py`) und gibt mit, was er schon gelesen
+- **Webseite: schnellerer Rechner, klarere Bedienung (Auftrag 117, Entscheid G-3.6).** (1) Der Rechner ist auf
+  einem Laptop nach rund 9 statt 15 Sekunden bereit: Der Bau übersetzt die Pakete und das Modell vorab (`web/translate_packages.py`) und gibt mit, was er schon gelesen
   und geprüft hat (`ahv_model.web_start`, gültig nur für Dateien mit derselben Prüfsumme); Laufzeit, Pakete und Modell laden
   gleichzeitig. (2) Das Ergebnis jedes fertigen Beispiels steht sofort da. Für jede andere Einstellung steht «…», bis das
   Modell gerechnet hat; vorher standen dort die Zahlen ohne Einstellung, und bei den Töpfen nannte ein Satz den Bund statt der

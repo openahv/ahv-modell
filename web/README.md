@@ -179,10 +179,11 @@ Gemessen beim Bau der Seite (Dezember 2026, Pyodide 314.0.8, ein Laptop; Entsche
 | | Python im Repo | Pyodide in Node | Pyodide im Browser |
 |---|---|---|---|
 | Ein Lauf 2025–2130 | 21–26 ms | 72 ms (erster Lauf 154 ms) | 120–250 ms |
-| Start bis zum ersten Lauf | 5 s | rund 22 s | rund 25–30 s, einmal je Besuch |
+| Start bis zum ersten Lauf | 5 s | rund 22 s | 8–10 s, ohne die Vorarbeit des Baus 15–16 s (22.12.2026, je zwei Messungen im Wechsel auf demselben Laptop; unter Last bis dreimal so lang) |
 | Zahlen gegen den Lauf im Repo | – | grösste relative Abweichung 3,8 · 10⁻¹² (Basis, Tief, Hoch; 12’932 Werte je Lauf) | Selbsttest: alle 2’968 Werte auf mindestens 11 Stellen gleich |
 
-Die Laufzeit ist unkomprimiert rund 23 MB gross.
+Die Laufzeit ist unkomprimiert rund 23 MB gross, das Übersetzte dazu 8 MB. Was der Bau schon gelesen und geprüft hat
+(`modell/gelesen.pickle`, `src/ahv_model/web_start.py`), spart am meisten: Dieser Schritt dauert 1 statt 9 Sekunden.
 
 ## Schalter «quellcode_oeffentlich»
 
