@@ -14,21 +14,37 @@ let effectsJson = null;
 
 const step = (name) => postMessage({ type: "status", step: name });
 
-async function start() {
+async function load(name) {
+  const response = await fetch(new URL(`../modell/${name}`, import.meta.url));
+  if (!response.ok) throw new Error(`${name}: ${response.status}`);
+  return response.arrayBuffer();
+}
+
+// Lädt alles gleichzeitig: Laufzeit, Pakete, das Modell und, wenn der Bau sie mitgibt («bytecode»), die übersetzte Fassung
+// der Pakete und des Modells. Ohne sie übersetzt Python im Browser jede Datei bei jedem Besuch neu, mit gleichem Ergebnis.
+async function start({ bytecode }) {
   step("laufzeit");
-  const pyodide = await loadPyodide({ indexURL: new URL("../pyodide/", import.meta.url).href });
+  const model = load("ahv-modell.zip");
+  const known = load("gelesen.pickle").catch(() => null); // was der Bau schon gelesen und geprüft hat (web_start.py)
+  const compiled = bytecode ? load("uebersetzt.zip").catch(() => null) : null;
+  const pyodide = await loadPyodide({ indexURL: new URL("../pyodide/", import.meta.url).href, packages: PACKAGES });
   step("pakete");
-  await pyodide.loadPackage(PACKAGES, { messageCallback: () => {} });
-  step("modell");
-  const response = await fetch(new URL("../modell/ahv-modell.zip", import.meta.url));
-  if (!response.ok) throw new Error(`ahv-modell.zip: ${response.status}`);
   pyodide.FS.mkdirTree("/repo");
-  pyodide.unpackArchive(await response.arrayBuffer(), "zip", { extractDir: "/repo" });
+  pyodide.unpackArchive(await model, "zip", { extractDir: "/repo" });
+  const translated = await compiled;
+  if (translated) pyodide.unpackArchive(translated, "zip", { extractDir: "/" });
+  await pyodide.runPythonAsync('import sys\nsys.path.insert(0, "/repo/standard")\nimport numpy, pandas, pydantic, ruamel.yaml\n');
+  step("modell");
+  await pyodide.runPythonAsync('sys.path.insert(0, "/repo/src")\nfrom ahv_model import web_export, web_start\n');
   step("prueft");
-  // inputs() lädt und prüft Quellen, Parameter und Tabellen wie auf einem Rechner (Schema, Prüfsummen).
-  await pyodide.runPythonAsync(
-    'import sys\nsys.path.insert(0, "/repo/src")\nfrom ahv_model import web_export\nweb_export.inputs()\n',
-  );
+  // inputs() lädt und prüft Quellen, Parameter und Tabellen wie auf einem Rechner. Was der Bau schon gelesen und geprüft hat,
+  // gilt nur für eine Datei mit derselben Prüfsumme; jede andere liest und prüft das Modell hier.
+  const read = await known;
+  if (read) {
+    pyodide.FS.writeFile("/repo/gelesen.pickle", new Uint8Array(read));
+    await pyodide.runPythonAsync('from pathlib import Path\nweb_start.use(Path("/repo/gelesen.pickle").read_bytes())\n');
+  }
+  await pyodide.runPythonAsync("web_export.inputs()\n");
   calculateJson = pyodide.globals.get("web_export").calculate_json;
   scenarioFileJson = pyodide.globals.get("web_export").scenario_file_json;
   paceSupportJson = pyodide.globals.get("web_export").pace_support_json;
@@ -42,7 +58,7 @@ async function start() {
 self.onmessage = (event) => {
   const message = event.data;
   if (message.type === "start") {
-    start().catch((error) => postMessage({ type: "fehler", message: String(error.message ?? error) }));
+    start(message).catch((error) => postMessage({ type: "fehler", message: String(error.message ?? error) }));
   } else if (message.type === "szenariodatei") {
     try {
       postMessage({ type: "datei", id: message.id, answer: JSON.parse(scenarioFileJson(JSON.stringify(message.request))) });

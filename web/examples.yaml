@@ -6,10 +6,10 @@
 # Gesetz setzt einen festen Wert ab dem Jahr nach dem Basisjahr (Entscheid Q-2.13, Übergang sofort): Die Beispiele
 # zeigen, wie stark ein Hebel wirkt, nicht die Wirkung einer ausgearbeiteten Reform. Ausnahme ist das Beispiel
 # «Referenzalter 66»: Es ist eine Reform mit Startjahr und Übergang (`reform: {value, start, per_year}`, Entscheid
-# Q-2.13) und mit der Weitergabe 0,66 (Entscheid C-1.4). `upper` ist eine zweite Rechnung mit anderen Werten, die
+# Q-2.13) und mit der Weitergabe 0,66 (Entscheid C-1.4); ebenso «45 Beitragsjahre» (Entscheid C-3.9). `upper` ist eine zweite Rechnung mit anderen Werten, die
 # die Karte daneben zeigt (die obere Grenze der Annahme); `explain` ist das Jahr des Satzes, aus dem die Ersparnis
-# besteht. `enough` beantwortet «Reicht das?» (tiefster Stand des Fonds, letztes Jahr unter einer Jahresausgabe) und zeigt
-# den Fonds im genannten Jahr mit drei Sätzen der Kürzung beim Vorbezug: dem Gesetz, `neutral_rate` (BBl 2019 6305,
+# besteht. Der Satz zu `upper` steht in ui.yaml unter `beispiel.fonds_oben.<id>`. `enough` beantwortet «Reicht das?»
+# (tiefster Stand des Fonds, letztes Jahr unter einer Jahresausgabe) und zeigt den Fonds im genannten Jahr mit drei Sätzen der Kürzung beim Vorbezug: dem Gesetz, `neutral_rate` (BBl 2019 6305,
 # Tabelle 4-7) und ohne Kürzung (Entscheid C-1.4). Bei einer Entwicklung ist der Wert ein Stützpunkt am Horizont oder 2130, der Weg dahin gleitend
 # (Entscheid Q-2.12).
 
@@ -40,7 +40,9 @@ examples:
     values: {immigration: 120000, immigration_after_2055: 120000}
   - id: beitragsjahre_45
     based_on: base
-    values: {full_pension_contribution_years: 45}
+    values:
+      full_pension_contribution_years: {reform: {value: 45, start: 2030, per_year: 0.25}}
+    upper: {youth_years_fill_share: 0.0}
     year: 2070
   - id: mischindex_viertel
     based_on: base

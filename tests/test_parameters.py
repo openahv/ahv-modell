@@ -1,6 +1,8 @@
 """Parameter schema: what is accepted, what is rejected, how values are resolved."""
 
 import ast
+import sys
+import unicodedata
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +15,7 @@ from ahv_model.parameters import (
     WHOLE_NUMBER_UNITS,
     ParameterError,
     ParameterKind,
+    clean_location,
     evaluate,
     interpolate_path,
     load_parameter_set,
@@ -509,6 +512,26 @@ def test_location_must_be_usable(
     else:
         with pytest.raises(ParameterError, match=r"leer|ungenau"):
             load_parameter_set(path, registry)
+
+
+def test_cleaning_a_location_keeps_what_is_visible_for_every_character() -> None:
+    """The table of characters gives the same as looking at every character of the text by itself."""
+
+    def one_by_one(text: str) -> str:
+        shown = []
+        for character in unicodedata.normalize("NFKC", text):
+            category = unicodedata.category(character)
+            if character in "\t\r\n" or category.startswith("Z"):
+                shown.append(" ")
+            elif not category.startswith(("C", "M")):
+                shown.append(character)
+        return " ".join("".join(shown).split())
+
+    characters = [chr(c) for c in range(sys.maxunicode + 1) if not 0xD800 <= c <= 0xDFFF]
+    # In blocks: a character next to others, so the normalisation joins them as in a real text.
+    for start in range(0, len(characters), 500):
+        text = "a".join(characters[start : start + 500])
+        assert clean_location(text) == one_by_one(text), f"block from character {start}"
 
 
 def test_every_value_needs_its_own_location(tmp_path: Path, registry: SourceRegistry) -> None:

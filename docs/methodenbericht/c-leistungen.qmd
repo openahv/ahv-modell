@@ -913,28 +913,40 @@ aus den Durchschnittsrenten.
 ## Beitragsjahre für eine volle Rente {#sec-beitragsjahre}
 
 Heute braucht eine volle Rente 44 Beitragsjahre: die Jahre vom 1. Januar nach dem 20. Geburtstag bis zum Referenzalter 65.
-Ein Hebel «45 statt 44» kann zwei Dinge heissen. **Variante A** lässt die Beitragspflicht ein Jahr früher beginnen; wer
+Ein Hebel «45 statt 44» kann zwei Dinge heissen. **Variante A** lässt die Zählung ein Jahr früher beginnen; wer
 lückenlos zahlt, hat 45 Jahre und dieselbe volle Rente. **Variante B** setzt die Zahl der Jahre für die volle Rente auf 45
-bei gleichem Rentenalter; wer nur 44 Jahre hat, bekommt 44/45 der Vollrente. Das Modell rechnet keine Beitragsjahre je
+bei gleichem Rentenalter; dann fehlt allen ein Jahr. Wer keine anderen Lücken hat und mit 18 bis 20 schon gearbeitet hat, füllt es mit
+einem dieser Jugendjahre (Art. 52b AHVV) und behält die volle Rente; die anderen bekommen 44/45. Das Modell rechnet keine Beitragsjahre je
 Person. Die Zahl $N$ der Jahre für die volle Rente wirkt darum über die Höchstzahl $n_s(t)$ der Jahre des Jahrgangs, der im
-Jahr $t$ das Referenzalter $a^R_s(t)$ erreicht, und auf das Rentenniveau der Neurenten $r^N_s(t)$:
+Jahr $t$ das Referenzalter $a^R_s(t)$ erreicht, und über den Anteil $v$ der Rentensumme, bei dem Jugendjahre das Fehlende füllen, auf das
+Rentenniveau der Neurenten $r^N_s(t)$:
 
 $$
 n_s(t) = a^R_s(t) - 21 + c_s(t), \qquad
-\varphi_s(t) = \frac{N_0}{N(t)}\,\frac{\min(n_s(t),\, N(t))}{\min(n_s(t),\, N_0)}
+\varphi^{\max}_s(t) = \frac{N_0}{N(t)}\,\frac{\min(n_s(t),\, N(t))}{\min(n_s(t),\, N_0)}, \qquad
+\varphi_s(t) = 1 - (1 - v)\,\bigl(1 - \varphi^{\max}_s(t)\bigr)
 $$ {#eq-beitragsjahre}
 
 mit $N_0 = 44$ im geltenden Recht und den Jahren $c_s(t)$, die Variante A früher zählt. Die neue Rente ist
-$\varphi_s(t)\, r^N_s(t)$; ohne Reform ist $\varphi = 1$ genau. Bei Referenzalter 66 ist $n = 45$: B kürzt dann bei
-lückenlos Zahlenden nichts, und das Modell zeigt dieselben Zahlen wie das Rentenalter 66 allein (die Kürzung für
-Personen mit einer Lücke von einem Jahr ist darin nicht erfasst). Variante A fügt das Einkommen der Altersgruppe unter
-dem ersten beitragspflichtigen Alter (17 Jahre) zum AHV-Einkommen hinzu: Einkommen je Vollzeitstelle mal 15 Prozent
-(Annahme `young_income_ratio`) mal deren Vollzeitstellen; das zusätzliche Beitragsjahr zählt für eine Neurente erst,
-wenn der Jahrgang es gezahlt hat. Beide Hebel haben ein Startjahr und einen Übergang
+$\varphi_s(t)\, r^N_s(t)$; ohne Reform ist $\varphi = 1$ genau. Der Anteil $v = 0{,}53$ (Parameter `youth_years_fill_share`) ist der Anteil der
+Vollrenten (80,6 Prozent in der Schweiz, 4,8 Prozent im Ausland) mal die Erwerbsquote der Schweizerinnen und Schweizer mit 18 bis 20 Jahren (75
+Prozent, höchste der drei Quoten, Mittel 1991 bis 2023), gewichtet mit den Rentensummen. Mit $v = 0$, wenn Jugendjahre nicht mehr zählen, ist die
+Ersparnis gut doppelt so gross: die obere Grenze. Bei Referenzalter 66 ist $n = 45$: B kürzt dann bei
+lückenlos Zahlenden nichts, und das Modell zeigt dieselben Zahlen wie das Rentenalter 66 allein.
+
+Variante A bringt fast nichts, weil Erwerbstätige schon ab 18 Beiträge zahlen. Neu zahlen nur die Nichterwerbstätigen der Altersgruppe, die neu
+zählt ($a^Z - 1 = 20$ Jahre am 31. Dezember), und nur den Mindestbeitrag $M$ (435 Franken, Art. 10 AHVG), der mit dem Lohnindex $w$ wächst:
+
+$$
+\Delta C(t) = e(t)\, M\, w(t) \sum_s P_s(a^Z - 1, t)\,\Bigl(1 - \frac{\tilde\varepsilon_s(a^Z - 1, t)}{100}\Bigr)
+$$ {#eq-beitragsjahre-frueher}
+
+mit den Jahren $e(t)$, die früher zählen, und der Erwerbsquote $\tilde\varepsilon_s$. Das sind 2030 rund 12 Mio. Franken. Das zusätzliche Beitragsjahr
+zählt für eine Neurente erst, wenn der Jahrgang es gezahlt hat, nach 45 Jahren. Beide Hebel haben ein Startjahr und einen Übergang
 ([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](../entscheidungen/Q-2-parameter.md#q-2-13)); die Wirkung und die
 Vereinfachungen stehen im
 [Entscheid C-3.9 (Beitragsjahre für eine volle Rente)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-9)
-(Codestelle: `src/ahv_model/benefits/contribution_years.py`).
+(Codestellen: `src/ahv_model/benefits/contribution_years.py`, `src/ahv_model/labour/income.py`, Herleitung `scripts/beitragsjahre.py`).
 
 ## Erziehungs- und Betreuungsgutschriften {#sec-gutschriften}
 
@@ -956,7 +968,8 @@ g_0 = q\,\frac{\Delta}{m} = \frac{69\,000}{91\,000} \cdot \frac{75}{1225} = 0{,}
 $$ {#eq-gutschriften-groesse}
 
 Das sind rund 3 Prozent der Neurente (1,59 bei den Männern, 1,46 bei den Frauen). Mit 50 und 100 Franken wären es 0,031 und
-0,062 Minimalrenten. Die Zahl gilt für beide Geschlechter, weil der Bund keine nach Geschlecht nennt.
+0,062 Minimalrenten. Die Zahl gilt für beide Geschlechter, weil der Bund keine nach Geschlecht nennt. Mit den Rändern der Spanne ist die
+Wirkung einer Änderung der Gutschriften um ein Drittel kleiner oder grösser.
 
 **Wirkung im Modell.** Die Neurente $r^N_s(t)$ der Gleichungen @eq-neurente und @eq-neurente-struktur enthält $g_0$
 schon. Das Modell ändert sie nur um die Änderung der Gutschriften:
@@ -1037,8 +1050,21 @@ Schweiz (@sec-altersrenten-ausland), die 13. Altersrente den Altersrenten (@sec-
 ordentlichen Renten und der Bundesbeitrag den Ausgaben. Mit dem Trend trifft das Modell den Verlauf des Bundesrates von
 2031 bis 2035 im Verhältnis zu den Ausgaben auf 0,01 Prozentpunkte. Der Plafond ist ein Gesetz mit Startjahr und Übergang
 (Parameter `couple_pension_cap_factor`, 150 bis 200 Prozent) und wirkt auf laufende und neue Renten. Einen Plafond unter
-150 Prozent rechnet das Modell nicht. Die Anhebung gilt im Mittel über alle Alter; ein Altersprofil der Ehepaare mit zwei
-Renten ist nicht veröffentlicht. Das Zusammenspiel mit dem Verwitwetenzuschlag, der Einkommensteilung und den
+150 Prozent rechnet das Modell nicht. Die Anhebung gilt im Mittel über alle Alter.
+
+**Nur für neue Renten.** Mit dem Schalter $\nu = 1$ (Parameter `couple_cap_new_pensions_only`) gilt der höhere Plafond nur für Jahrgänge, die ihre Rente
+ab dem Startjahr beziehen. Der Jahrgang im Alter $a$ hat im Jahr $z = t - \max(a - 65, 0)$ begonnen. Der Anteil der plafonierten Renten sinkt mit
+dem Alter, weil mehr Ältere verwitwet sind; $\sigma_s(b, t)$ ist der Anteil des Alters $b$ an der Rentensumme, das Mittel bleibt $\pi_s(t)$:
+
+$$
+u_s(a, t) = h(z)\,\pi_s(t)\,d\,\frac{e^{-\delta \max(a - 65,\, 0)}}{\sum_b \sigma_s(b, t)\, e^{-\delta \max(b - 65,\, 0)}}
+$$ {#eq-plafond-neue-renten}
+
+Der Rückgang $\delta$ = 0,031 je Altersjahr (Parameter `couple_cap_age_decline`) ist an einer Zahl des Bundesrates ausgerichtet: Die Aufhebung nur für neue
+Renten kostet 2035 37,4 Prozent der Aufhebung für alle Renten (Botschaft, Tabellen 17 und 20). Ohne Altersprofil wären es 29,2 Prozent. Prüfstein ist 2030:
+Bundesrat 8,7, Modell 7,7, ohne Altersprofil 5,7 Prozent.
+
+Das Zusammenspiel mit dem Verwitwetenzuschlag, der Einkommensteilung und den
 Gutschriften, die Empfindlichkeit und die Tabellen stehen im Entscheid und in `docs/plafonierung.md` (Codestelle:
 `src/ahv_model/benefits/couple_cap.py`, Herleitung `scripts/plafonierung.py`).
 

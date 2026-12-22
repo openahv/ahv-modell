@@ -38,6 +38,22 @@ With :math:`k = 2` the sums of the two pensions without the cap are spread evenl
     \pi_s(t) = \pi_s(t_0) + \theta_s\,\bigl(\min(t, T) - t_0\bigr), \qquad
     r_s(a, t) \leftarrow \min\bigl(f_{\max}(t),\ r_s(a, t)\,(1 + u_s(t))\bigr)
 
+**Only for new pensions.** The raise can also reach only the cohorts that draw their pension from
+the start year on (parameter ``couple_cap_new_pensions_only``, share :math:`\nu`, 0 or 1). The
+cohort of age :math:`a` in year :math:`t` drew first in :math:`c = t - \max(a - a_0, 0)` with the
+entry age :math:`a_0`, and gets the raise of that year. Younger pensioners are capped more often
+than older ones, of whom more are widowed. The weight :math:`e^{-\delta (a - a_0)}` (parameter
+``couple_cap_age_decline``) spreads the share :math:`\pi_s(t)` over the ages without changing its
+mean:
+
+.. math::
+
+    u_s(a, t) = \bigl(1 - \nu\bigr) u_s(t) + \nu\, h(c)\,\pi_s(t)\,d\,
+    \frac{e^{-\delta \max(a - a_0, 0)}}{\sum_b \sigma_s(b, t)\, e^{-\delta \max(b - a_0, 0)}}
+
+with the share :math:`\sigma_s(b, t)` of age :math:`b` in the pension sum of the year. As soon as
+every cohort is new, the raise costs what the raise for all pensions costs.
+
 At the cap of the base year :math:`x = 0`, so :math:`u = 0` and the pensions stay as they are, to
 the last bit. Pensions abroad follow those in Switzerland (decision C-6.1), the 13th old-age
 pension follows the old-age pensions (decision C-5.3), and the federal contribution follows the
@@ -45,6 +61,8 @@ expenditure (decision D-1.1); nothing else needs to change.
 """
 
 from __future__ import annotations
+
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -153,6 +171,97 @@ def couple_cap_lift(parameters: ResolvedParameters) -> np.ndarray:
     return lift
 
 
+@dataclass(frozen=True)
+class CapLift:
+    """The rise of the pensions through a higher cap: by cohort, for new pensions, in the mean."""
+
+    by_cohort: np.ndarray
+    """``[year, sex, age]``, or ``[year, sex]`` if every age gets the same rise."""
+    new: np.ndarray
+    """Rise of the new pension, ``[year, sex]``."""
+    mean: np.ndarray
+    """Mean over the pension sum, ``[year, sex]``."""
+
+
+def lift_of_new_pensions(
+    lift: np.ndarray, undone: np.ndarray, stock: np.ndarray, entry_age: int, decline: float
+) -> np.ndarray:
+    r"""Rise of the pensions of each cohort if the higher cap holds only for new pensions.
+
+    Formula in the module docstring (the part with :math:`\nu = 1`).
+
+    Parameters
+    ----------
+    lift : numpy.ndarray
+        :math:`u_s(t)` for all pensions, ``[year, sex]``.
+    undone : numpy.ndarray
+        :math:`h(t)`, ``[year]``.
+    stock : numpy.ndarray
+        Pension sum by age before the raise, ``[year, sex, age]`` from age 0.
+    entry_age : int
+        :math:`a_0`, age at which a cohort enters the statistics.
+    decline : float
+        :math:`\delta`, per year of age.
+
+    Returns
+    -------
+    numpy.ndarray
+        ``[year, sex, age]``; 0 for every cohort that drew before the raise.
+    """
+    n_years, _, n_ages = stock.shape
+    since_entry = np.maximum(np.arange(n_ages) - entry_age, 0)
+    first_drawn = np.arange(n_years)[:, None] - since_entry[None, :]
+    undone_at_entry = np.where(first_drawn >= 0, undone[np.maximum(first_drawn, 0)], 0.0)
+    ratio = np.divide(
+        undone_at_entry,
+        undone[:, None],
+        out=np.zeros((n_years, n_ages)),
+        where=undone[:, None] > 0,
+    )
+    weight = np.exp(-decline * since_entry)
+    total = stock.sum(axis=2)
+    mean_weight = np.divide(
+        (stock * weight).sum(axis=2), total, out=np.ones(total.shape), where=total > 0
+    )
+    return lift[:, :, None] * ratio[:, None, :] * weight / mean_weight[:, :, None]
+
+
+def cap_lift(parameters: ResolvedParameters, stock: np.ndarray, entry_age: int) -> CapLift:
+    """The rise through a higher cap for all pensions or only for new ones (module docstring).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters of :func:`couple_cap_lift`, ``couple_cap_new_pensions_only`` and
+        ``couple_cap_age_decline``.
+    stock : numpy.ndarray
+        Pension sum by age before the raise, in minimum pensions, ``[year, sex, age]``.
+    entry_age : int
+        Age at which a cohort enters the statistics.
+
+    Returns
+    -------
+    CapLift
+        The same rise for every age, to the last bit, unless the raise is limited to new pensions.
+    """
+    lift = couple_cap_lift(parameters)
+    only_new = parameters["couple_cap_new_pensions_only"]
+    if not np.any(only_new) or not np.any(lift):
+        return CapLift(lift, lift, lift)
+    undone = share_undone(
+        parameters["couple_pension_cap_factor"],
+        parameters.at_start("couple_pension_cap_factor"),
+        parameters.at_start("couple_cap_form"),
+    )
+    undone[0] = 0.0
+    decline = float(parameters.at_start("couple_cap_age_decline"))
+    share = only_new[:, None, None]
+    limited = lift_of_new_pensions(lift, undone, stock, entry_age, decline)
+    by_cohort = (1.0 - share) * lift[:, :, None] + share * limited
+    mean = (stock * by_cohort).sum(axis=2) / stock.sum(axis=2)
+    return CapLift(by_cohort, by_cohort[:, :, entry_age], mean)
+
+
 def lifted(level: np.ndarray, lift: np.ndarray, maximum_factor: np.ndarray) -> np.ndarray:
     r"""Mean pensions raised by :math:`u_s(t)`, up to the maximum pension.
 
@@ -161,7 +270,7 @@ def lifted(level: np.ndarray, lift: np.ndarray, maximum_factor: np.ndarray) -> n
     level : numpy.ndarray
         Mean pension in minimum pensions, ``[year, sex]`` or ``[year, sex, age]``.
     lift : numpy.ndarray
-        :math:`u_s(t)`, ``[year, sex]``.
+        :math:`u_s(t)`, ``[year, sex]``, or :math:`u_s(a, t)`, ``[year, sex, age]``.
     maximum_factor : numpy.ndarray
         :math:`f_{\max}(t)`, ``[year]``.
 

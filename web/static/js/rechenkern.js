@@ -3,8 +3,10 @@
 // die Seiten sich ändern: start(), rechnen(basedOn, values) und szenariodatei(basedOn, values) blieben gleich.
 
 export class Rechenkern {
-  constructor(onStatus) {
+  // bytecode: ob der Bau die übersetzte Fassung der Pakete mitgibt (daten/stand.json).
+  constructor(onStatus, bytecode = false) {
     this.onStatus = onStatus;
+    this.bytecode = bytecode;
     this.worker = null;
     this.ready = null;
     this.running = null; // { id, resolve }
@@ -42,7 +44,7 @@ export class Rechenkern {
           this.file = null;
         }
       };
-      this.worker.postMessage({ type: "start" });
+      this.worker.postMessage({ type: "start", bytecode: this.bytecode });
     });
     return this.ready;
   }

@@ -10,15 +10,20 @@ number :math:`N` of years for a full pension therefore acts on the level of the 
 birthday (age :math:`a^{Z}` at the end of the year, parameter ``contribution_count_first_age``)
 to the reference age :math:`a^{R}_s(t)` (Art. 29bis para. 2 AHVG), plus the years :math:`c_s(t)`
 a reform counts earlier. A person with :math:`n` years has the share :math:`\min(n, N) / N` of
-the full pension (Art. 38 para. 2 AHVG). Against current law with :math:`N_0` years:
+the full pension (Art. 38 para. 2 AHVG). Contributions paid before the counted years, from the age
+of 18 to 20 («Jugendjahre»), fill missing years (Art. 52b AHVV). The share :math:`v` of the
+pensions belongs to people without other gaps who have such years: the reform cuts nothing for
+them. Against current law with :math:`N_0` years:
 
 .. math::
 
-    \varphi_s(t) = \frac{N_0}{N(t)}\, \frac{\min(n_s(t), N(t))}{\min(n_s(t), N_0)}
+    \varphi^{\max}_s(t) = \frac{N_0}{N(t)}\, \frac{\min(n_s(t), N(t))}{\min(n_s(t), N_0)},
+    \qquad \varphi_s(t) = 1 - (1 - v)\,\bigl(1 - \varphi^{\max}_s(t)\bigr)
 
 and the new pension is :math:`\varphi_s(t)\, r^{N}_s(t)`. Without a reform :math:`\varphi = 1`
-exactly. The factor reads the person without gaps; gaps move the whole distribution of the
-classes by the same factor, as long as the pension register's shares stay fixed (decision C-3.3).
+exactly; :math:`v = 0` is the upper limit of the cut. Who has gaps loses the same share
+:math:`1 - \varphi^{\max}` as who has none and no early years: :math:`n / N` against
+:math:`n / N_0`.
 """
 
 from __future__ import annotations
@@ -29,13 +34,13 @@ from ahv_model.parameters import ResolvedParameters
 
 
 def years_credited_earlier(
-    earlier: np.ndarray, reference_age: np.ndarray, first_contributing_age: np.ndarray
+    earlier: np.ndarray, reference_age: np.ndarray, first_counted_age: np.ndarray
 ) -> np.ndarray:
     """Years a reform counts earlier, for the cohort that reaches the reference age in a year.
 
-    The cohort that reaches the reference age in year ``t`` was one year below the first
-    contributing age ``a^R - a^B + 1`` years before; it has the earlier years only if the reform
-    applied then. A reform therefore reaches the pensions after about 50 years.
+    The cohort that reaches the reference age in year ``t`` was one year below the first age that
+    counts today ``a^R - a^Z + 1`` years before; everybody has the earlier year only if the reform
+    applied then. A reform therefore reaches the pensions after a whole working life, 45 years.
 
     Parameters
     ----------
@@ -43,8 +48,8 @@ def years_credited_earlier(
         Years counted earlier by calendar year, ``[year]``.
     reference_age : numpy.ndarray
         Reference age of the cohort that reaches it in the year, ``[year, sex]``.
-    first_contributing_age : numpy.ndarray
-        First contributing age, ``[year]``.
+    first_counted_age : numpy.ndarray
+        First age that counts for the pension today, ``[year]``.
 
     Returns
     -------
@@ -53,7 +58,7 @@ def years_credited_earlier(
     """
     credited = np.zeros(reference_age.shape)
     for year in range(len(earlier)):
-        lag = np.rint(reference_age[year] - first_contributing_age[year] + 1).astype(int)
+        lag = np.rint(reference_age[year] - first_counted_age[year] + 1).astype(int)
         for sex, steps in enumerate(lag):
             if year - steps >= 0:
                 credited[year, sex] = earlier[year - steps]
@@ -69,7 +74,7 @@ def new_pension_factor(
     ----------
     parameters : ResolvedParameters
         Resolved parameters: ``full_pension_contribution_years``, ``contribution_years_earlier``,
-        ``contribution_count_first_age`` and ``contribution_first_age``.
+        ``contribution_count_first_age`` and ``youth_years_fill_share``.
     reference_age : numpy.ndarray
         Reference age by cohort, ``[year, sex, age]``.
     entry_age : int
@@ -86,8 +91,10 @@ def new_pension_factor(
     if np.all(required == current) and not np.any(earlier):
         return np.ones((len(required), reference_age.shape[1]))
     reference = reference_age[:, :, entry_age]
-    credited = years_credited_earlier(earlier, reference, parameters["contribution_first_age"])
-    first_counted = parameters["contribution_count_first_age"][:, None]
-    most = reference - first_counted + credited
+    first_counted = parameters["contribution_count_first_age"]
+    credited = years_credited_earlier(earlier, reference, first_counted)
+    most = reference - first_counted[:, None] + credited
     new_years = required[:, None]
-    return (current / new_years) * np.minimum(most, new_years) / np.minimum(most, current)
+    factor = (current / new_years) * np.minimum(most, new_years) / np.minimum(most, current)
+    filled = parameters["youth_years_fill_share"][:, None]
+    return np.where(factor < 1, 1.0 - (1.0 - filled) * (1.0 - factor), factor)

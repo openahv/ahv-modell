@@ -798,6 +798,23 @@ def emigration_limited_from(parameters: ResolvedParameters, yearly: pd.DataFrame
     return int(parameters.years[1:][np.argmax(limited)]) if limited.any() else None
 
 
+def rate_runs(resolved: ResolvedParameters) -> dict[str, list[float]]:
+    """The rates with a support point (wages, prices, return …) as the run uses them, per year.
+
+    A card shows the value of a year; how the line gets there and what holds after the official
+    horizon is the rule of the model (Entscheid Q-2.12), so the values come from the resolved
+    parameters and not from the website.
+    """
+    parameter_set = inputs().parameter_set
+    developments = card_points(parameter_set)
+    rates = [
+        parameter.id
+        for parameter in parameter_set.parameters.values()
+        if parameter.id not in developments and support_year(parameter, parameter_set) is not None
+    ]
+    return {rate: [float(value) for value in np.asarray(resolved[rate])] for rate in rates}
+
+
 def cards() -> dict[str, Any]:
     """The developments with support points for the website: past, trend and support years.
 
@@ -1901,8 +1918,8 @@ def calculate(
     dict[str, Any]
         ``based_on``, ``values``, ``yearly`` (:func:`series`), ``growth`` (:func:`growth`),
         ``landmarks``, ``periods``, ``cards`` (:func:`card_runs`), ``emigration_limited_from``
-        (:func:`emigration_limited_from`), ``pots`` (:func:`ahv_model.web_pots.pots`) and
-        ``financing_need`` (:func:`financing_need`).
+        (:func:`emigration_limited_from`), ``rates`` (:func:`rate_runs`), ``pots``
+        (:func:`ahv_model.web_pots.pots`) and ``financing_need`` (:func:`financing_need`).
 
     Raises
     ------
@@ -1928,6 +1945,7 @@ def calculate(
         "periods": periods(yearly),
         "cards": card_runs(yearly),
         "emigration_limited_from": emigration_limited_from(resolved, yearly),
+        "rates": rate_runs(resolved),
         "pots": web_pots.pots(results, resolved),
         "financing_need": financing_need(based_on, values, yearly, **dict(need or {})),
     }
