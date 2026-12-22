@@ -604,8 +604,9 @@ def test_the_staged_66_with_45_years_cuts_only_the_new_pensions_of_the_cohorts_i
         {**button_settings(), "full_pension_contribution_years": staged_reform(45.0, 2030, None)}
     ).yearly
     for column in ("new_pension_level_men", "new_pension_level_women"):
-        without_early_years = 1 - web_export.inputs().parameter_set["youth_years_fill_share"].value
-        cut = without_early_years * (1 - 44.25 / 45)
+        filled = web_export.inputs().parameter_set["youth_years_fill_share"].value
+        assert filled is not None
+        cut = (1 - float(filled)) * (1 - 44.25 / 45)
         assert both[column].loc[2030] == pytest.approx(only[column].loc[2030] * (1 - cut), rel=1e-3)
         assert both[column].loc[2033] == pytest.approx(only[column].loc[2033], rel=1e-12)
     assert both["expenditure"].loc[2040] < only["expenditure"].loc[2040]
