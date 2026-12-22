@@ -1385,6 +1385,52 @@ def test_the_years_of_the_effect_follow_the_figure(tmp_path: Path) -> None:
     assert json.loads(done.stdout) == [expected for _, expected in TABLE_YEARS]
 
 
+SPANS_SCRIPT = """\
+import { readFileSync } from "node:fs";
+const { spansBelow } = await import(process.argv[2]);
+const cases = JSON.parse(readFileSync(process.argv[3], "utf8"));
+const answers = cases.map(([first, values]) => spansBelow({ first, values }, 100));
+process.stdout.write(JSON.stringify(answers.map((spans) => spans.map(({ von, bis }) => [von, bis]))));
+"""
+
+SPANS: tuple[tuple[tuple[int, list[float | None]], list[list[int]]], ...] = (
+    ((2026, [104.0, 99.5, 97.7, 100.0, 101.0]), [[2027, 2028]]),  # 100 itself is enough
+    ((2026, [99.0, 101.0, 98.0, 97.0]), [[2026, 2026], [2028, 2029]]),
+    ((2026, [120.0, 110.0]), []),
+    ((2026, [99.0, None, 98.0]), [[2026, 2026], [2028, 2028]]),
+)
+"""First year and fund ratios -> periods below one year of expenditure."""
+
+
+def test_the_periods_below_one_year_of_expenditure(tmp_path: Path) -> None:
+    """«Reicht das?» names the years in which the fund lies below the guide value of the law."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    module, script, cases = (tmp_path / name for name in ("zeitreihen.mjs", "spans.mjs", "c.json"))
+    module.write_text((JS_DIR / "zeitreihen.js").read_text(encoding="utf-8"), encoding="utf-8")
+    script.write_text(SPANS_SCRIPT, encoding="utf-8")
+    cases.write_text(json.dumps([case for case, _ in SPANS]), encoding="utf-8")
+    done = subprocess.run(
+        [node, str(script), module.as_uri(), str(cases)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == [expected for _, expected in SPANS]
+
+
+def test_the_answer_to_a_higher_reference_age_exists(built: Built) -> None:
+    """The link of «Reicht das?» leads to a question of the page «Fragen»."""
+    link = re.search(r'"fragen\.html#([^"]+)"', (JS_DIR / "reicht.js").read_text(encoding="utf-8"))
+    assert link is not None
+    page = (built.dist / "fragen.html").read_text(encoding="utf-8")
+    assert f'id="{link[1]}"' in page
+
+
 def test_period_address_and_series_follow_their_rules(tmp_path: Path) -> None:
     """Period from and to the address, values of a series by year, the CSV of a chart."""
     node = shutil.which("node")

@@ -23,6 +23,11 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   `couple_cap_age_decline` (3,1 % weniger je Altersjahr), am Bundesrat für 2035 ausgerichtet (37,4 % der Kosten für alle Renten) und für 2030 geprüft (7,7 gegen 8,7 %). Alle Läufe ohne den
   Schalter bleiben bitgleich.
 - **Gutschriften: Spanne ausgewiesen (Auftrag 114, Entscheide C-3.4 und C-3.10).** Mit 50 oder 100 statt 75 Franken ist die Wirkung einer Änderung um ein Drittel kleiner oder grösser.
+- **Alle Rückmeldungen der Fachleute auf der Seite nachgespielt (Auftrag 118).** Neu im Rechner: der Satz «Reicht das?» zur
+  eigenen Einstellung, gemessen am Richtwert im Gesetz (Art. 107 Abs. 3 AHVG); eine kurze Erklärung zuoberst auf den Karten
+  zu Beitragsjahren, Gutschriften und zum Höchstbetrag für Ehepaare; im Infofeld des Fonds in Prozent steht der Zuwachs der
+  Ausgaben in Franken und woher er kommt. Neu auf der Seite «Fragen»: wer was zahlt (AHV, Ergänzungsleistungen, zwei Töpfe)
+  und warum die AHV nicht spart, wenn die Ergänzungsleistungen sinken. Keine Zahl des Modells ändert sich.
 - **Rendite und Schuldzins getrennt, Wirkungstabelle neu, Finanzierungsbedarf amtlich geprüft (Auftrag 113, Entscheide
   D-2.4, D-2.5, D-3.2 und L-3.5).** (1) Der Zins auf einem leeren Fonds ist eine eigene Annahme (`fund_debt_real_interest`,
   real 2 Prozent, eigene Karte); er ersetzt den Zuschlag `fund_real_return_spread_when_negative`. Vorher verstellte der Regler

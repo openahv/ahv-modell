@@ -8,6 +8,18 @@ export function valueOf(series, year) {
   return place >= 0 && place < series.values.length ? (series.values[place] ?? null) : null;
 }
 
+// Die Zeiträume am Stück, in denen eine Reihe unter einem Wert liegt: [{ von, bis }, …].
+export function spansBelow(series, limit) {
+  const spans = [];
+  series.values.forEach((value, i) => {
+    if (value === null || value >= limit) return;
+    const year = series.first + i;
+    if (spans.at(-1)?.bis === year - 1) spans.at(-1).bis = year;
+    else spans.push({ von: year, bis: year });
+  });
+  return spans;
+}
+
 // Alle Jahre eines Zeitraums, vom ersten bis zum letzten.
 export function yearsOf(config) {
   const years = [];
