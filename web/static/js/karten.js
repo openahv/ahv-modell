@@ -27,7 +27,7 @@ function frame(from, to, low, high, zones, format, yTitle) {
   const x = (year) => PAD.left + ((year - from) / (to - from)) * (W - PAD.left - PAD.right);
   const span = high - low || 1;
   const y = (value) => PAD.top + ((high + span * 0.05 - value) / (span * 1.1)) * (H - PAD.top - PAD.bottom);
-  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "karte-diagramm", role: "img" });
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "karte-diagramm", role: "group" });
   for (const zone of zones) {
     const a = x(Math.max(zone.from, from));
     const b = x(Math.min(zone.to, to));
@@ -216,7 +216,7 @@ export function createCards(ctx) {
     const info = el("div", { class: "grafik-tipp karte-tipp leer", role: "status" }, t("karte.tipp_leer"));
     const cursor = svg("line", { class: "karte-cursor", y1: PAD.top, y2: H - PAD.bottom, visibility: "hidden" });
     const mark = svg("circle", { class: "karte-cursor-punkt", r: 4, visibility: "hidden" });
-    const area = svg("rect", { class: "karte-flaeche", x: PAD.left, y: PAD.top, width: W - PAD.left - PAD.right, height: H - PAD.top - PAD.bottom, tabindex: 0, role: "slider", "aria-label": t("karte.schieber"), "aria-valuemin": from, "aria-valuemax": to });
+    const area = svg("rect", { class: "karte-flaeche", x: PAD.left, y: PAD.top, width: W - PAD.left - PAD.right, height: H - PAD.top - PAD.bottom, tabindex: 0, role: "slider", "aria-label": t("karte.schieber"), "aria-valuemin": from, "aria-valuemax": to, "aria-valuenow": from });
     // Was ausserhalb des gewählten Zeitraums liegt, wird abgeschnitten.
     const clipId = `klemme-${id}`;
     const group = svg("g", { "clip-path": `url(#${clipId})` });
