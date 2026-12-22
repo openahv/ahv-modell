@@ -10,12 +10,12 @@ begriffe: ja
 
 # Wie steht es um die Finanzen der AHV?
 
-<p class="vorspann">Ohne Reform ist der AHV-Fonds [[m fund_negative_first base]] aufgebraucht (BFS-Referenz). Mit «BFS tief» ab [[m fund_negative_first low]], mit «BFS hoch» [[m fund_negative_first high]]. Das ist eine Rechnung, keine Vorhersage.</p>
+<p class="vorspann">Ohne Reform ist der AHV-Fonds [[m fund_negative_first base]] leer. Ist die Bevölkerung kleiner als erwartet («BFS tief»), schon [[m fund_negative_first low]]. Ist sie grösser («BFS hoch»), [[m fund_negative_first high]]. Das ist eine Rechnung, keine Vorhersage.</p>
 
 <ul class="kennzahlen">
-<li><p class="kachel-titel">Unter den Ausgaben eines Jahres ab</p><p class="kachel-wert">[[m fund_below_one_expenditure_first base]]</p></li>
-<li><p class="kachel-titel">Fonds aufgebraucht ab</p><p class="kachel-wert">[[m fund_negative_first base]]</p></li>
-<li><p class="kachel-titel">Fonds 2040, in % der Ausgaben</p><p class="kachel-wert">[[q fund_ratio base 2040]]</p></li>
+<li><p class="kachel-titel">Weniger im Fonds, als die AHV in einem Jahr ausgibt, ab</p><p class="kachel-wert">[[m fund_below_one_expenditure_first base]]</p></li>
+<li><p class="kachel-titel">Fonds leer ab</p><p class="kachel-wert">[[m fund_negative_first base]]</p></li>
+<li><p class="kachel-titel">Im Fonds Ende 2040, in % der Ausgaben eines Jahres</p><p class="kachel-wert">[[q fund_ratio base 2040]]</p></li>
 </ul>
 
 <ul class="wege">
@@ -30,7 +30,6 @@ begriffe: ja
 <div class="auftakt-grafik">
 <h2 class="nur-vorlesen">Der Fonds der AHV in einer Grafik</h2>
 <div data-abbildung="fonds"></div>
-<!--herkunft-->
 </div>
 <div class="hinweis wichtig auftakt-hinweis">
 <h2>Was Sie über diese Zahlen wissen müssen</h2>
@@ -40,16 +39,23 @@ begriffe: ja
 </div>
 </div>
 
+<details class="mehr">
+<summary>Woher die Zahlen stammen</summary>
+
+<!--herkunft-->
+
+</details>
+
 ## Die wichtigsten Zahlen
 
 Alle Zahlen ab [[j first_projection_year]] rechnet OpenAHV. «BFS tief» und «BFS hoch» nennen das Bevölkerungsszenario des BFS, mit dessen Annahmen das Modell rechnet; ohne Zusatz gilt das Referenzszenario. Jede unterstrichene Zahl lässt sich anklicken: Sie zeigt dann ihre Quelle, die Entscheide dahinter und wie man sie nachrechnet.
 
 <ul class="kacheln">
 <li class="kachel"><p class="kachel-titel">Fonds kleiner als die Ausgaben eines Jahres ab</p><p class="kachel-wert">[[m fund_below_one_expenditure_first base]]</p><p class="kachel-zusatz">BFS tief: [[m fund_below_one_expenditure_first low]] · BFS hoch: [[m fund_below_one_expenditure_first high]]</p></li>
-<li class="kachel"><p class="kachel-titel">Fonds aufgebraucht (unter null), erstes bis letztes Jahr</p><p class="kachel-wert">[[m fund_negative_first base]] bis [[m fund_negative_last base]]</p><p class="kachel-zusatz">BFS tief: ab [[m fund_negative_first low]] · BFS hoch: [[m fund_negative_first high]]</p></li>
+<li class="kachel"><p class="kachel-titel">Fonds leer (unter null), erstes bis letztes Jahr</p><p class="kachel-wert">[[m fund_negative_first base]] bis [[m fund_negative_last base]]</p><p class="kachel-zusatz">BFS tief: ab [[m fund_negative_first low]] · BFS hoch: [[m fund_negative_first high]]</p></li>
 <li class="kachel"><p class="kachel-titel">Fonds 2040, in Prozent der Ausgaben eines Jahres</p><p class="kachel-wert">[[q fund_ratio base 2040]]</p><p class="kachel-zusatz">BFS tief: [[q fund_ratio low 2040]] · BFS hoch: [[q fund_ratio high 2040]] · [[j base_year]]: [[q fund_ratio base 2025]]</p></li>
-<li class="kachel"><p class="kachel-titel">Umlageergebnis 2040, in Prozent der Ausgaben</p><p class="kachel-wert">[[q pay_as_you_go_share base 2040]]</p><p class="kachel-zusatz">BFS tief: [[q pay_as_you_go_share low 2040]] · BFS hoch: [[q pay_as_you_go_share high 2040]] · in Franken zu Preisen von 2025: [[q pay_as_you_go_result_2025_prices base 2040]]</p></li>
-<li class="kachel"><p class="kachel-titel">Was 2040 nötig wäre, damit das Umlageergebnis null ist</p><p class="kachel-wert">[[q required_contribution_points base 2040]]</p><p class="kachel-zusatz">zusätzliche Lohnbeiträge (Arbeitnehmende und Arbeitgebende zusammen), oder [[q required_vat_points base 2040]] zusätzliche Mehrwertsteuer, oder um den Betrag des Umlageergebnisses tiefere Ausgaben. Jede Möglichkeit genügt allein.</p></li>
+<li class="kachel"><p class="kachel-titel">Einnahmen minus Ausgaben 2040 (Umlageergebnis), in Prozent der Ausgaben</p><p class="kachel-wert">[[q pay_as_you_go_share base 2040]]</p><p class="kachel-zusatz">BFS tief: [[q pay_as_you_go_share low 2040]] · BFS hoch: [[q pay_as_you_go_share high 2040]] · in Franken zu Preisen von 2025: [[q pay_as_you_go_result_2025_prices base 2040]]</p></li>
+<li class="kachel"><p class="kachel-titel">Was 2040 nötig wäre, damit die Einnahmen für die Ausgaben reichen</p><p class="kachel-wert">[[q required_contribution_points base 2040]]</p><p class="kachel-zusatz">zusätzliche Lohnbeiträge (Arbeitnehmende und Arbeitgebende zusammen), oder [[q required_vat_points base 2040]] zusätzliche Mehrwertsteuer, oder um denselben Betrag tiefere Ausgaben. Eines davon genügt.</p></li>
 <li class="kachel"><p class="kachel-titel">Personen ab 65 je 100 Personen von 20 bis 64 Jahren</p><p class="kachel-wert">[[q old_age_dependency_ratio base 2025]] → [[q old_age_dependency_ratio base 2040]]</p><p class="kachel-zusatz">[[j base_year]] und 2040, BFS Referenz · 2070: [[q old_age_dependency_ratio base 2070]] · Erwerbstätige je Altersrente: [[q workers_per_pensioner base 2025]] ([[j base_year]]), [[q workers_per_pensioner base 2040]] (2040)</p></li>
 </ul>
 
@@ -109,7 +115,7 @@ Niemand weiss, wie viele Kinder geboren werden, wie stark die Zuwanderung ist un
 - **Woher?** Jede Zahl auf dieser Seite zeigt auf Klick ihre Quelle (Herausgeber, Stand, Fundstelle) und die Entscheide dahinter. Der [Entscheidkatalog](entscheide/index.html) begründet in [[n decisions]] Entscheiden, warum das Modell so rechnet, wie es rechnet.
 - **Selbst rechnen.** Im [Rechner](rechner.html) verschieben Sie [[n sliders]] Annahmen. Das Ergebnis rechnet das Modell selbst, in Ihrem Browser; die Seite hat keine eigenen Formeln.
 - **Alle Annahmen.** Die Seite [Annahmen und Quellen](annahmen.html) zeigt jeden der [[n parameters]] Parameter mit Wert, Quelle und Begründung: [[n official]] amtliche Werte und [[n assumptions]] Annahmen des Projekts.
-- **Zeitraum wählen.** Jede Grafik zeigt den Zeitraum, den Sie wählen, von [[j first_observed_year]] bis [[j last_year]]; die Schnellwahl über der Grafik bietet die wichtigsten an. Die Jahre bis [[j base_year]] sind beobachtet: amtliche Werte der Betriebsrechnung der AHV und der Bevölkerungsstatistik. Die Jahre danach rechnet das Modell. Das farbige Band über jeder Grafik zeigt, woher die Annahmen jedes Jahres stammen, und der Zeiger nennt es für jedes Jahr. Mit «Finanzperspektiven des BSV zeigen» steht die amtliche Rechnung des Bundes daneben, mit «Rückrechnung des Modells zeigen» der Lauf des Modells über die beobachteten Jahre. Zeitraum und Schalter stehen in der Adresse der Seite; so lässt sich eine Ansicht weitergeben.
+- **Zeitraum wählen.** Jede Grafik zeigt den Zeitraum, den Sie wählen, von [[j first_observed_year]] bis [[j last_year]]; die Schnellwahl über der Grafik bietet die wichtigsten an. Die Jahre bis [[j base_year]] sind beobachtet: amtliche Werte der Betriebsrechnung der AHV und der Bevölkerungsstatistik. Die Jahre danach rechnet das Modell. Das farbige Band über jeder Grafik zeigt, woher die Annahmen jedes Jahres stammen, und der Zeiger nennt es für jedes Jahr. Unter «Mehr zu dieser Grafik» lässt sich die amtliche Rechnung des Bundes daneben legen («Finanzperspektiven des BSV zeigen») und der Lauf des Modells über die beobachteten Jahre («Rückrechnung des Modells zeigen»). Zeitraum und Schalter stehen in der Adresse der Seite; so lässt sich eine Ansicht weitergeben.
 - **Rohzahlen.** Zu jeder Grafik gibt es die Tabelle und die Zahlen des gewählten Zeitraums als CSV-Datei. Die ganze Jahrestabelle eines Laufs mit allen Zwischengrössen steht unter «Woher?».
   @offen Der Code des Modells ist offen: <a href="[[u repo_url]]" rel="noopener">[[u repo_url]]</a>.
   @zu Der Quellcode wird mit der Veröffentlichung des Repos offengelegt.

@@ -4,6 +4,18 @@
 import { el, loadJson, root } from "./kern.js";
 import { grouped, search } from "./suchlogik.js";
 
+// Ein Link auf eine Stelle in einem zugeklappten Abschnitt klappt ihn auf.
+function openTarget() {
+  const id = location.hash.slice(1);
+  const target = id && !id.includes("=") ? document.getElementById(id) : null; // «=»: Einstellungen, keine Stelle
+  if (!target) return;
+  for (let block = target.closest("details"); block; block = block.parentElement?.closest("details")) block.open = true;
+  target.scrollIntoView();
+}
+
+openTarget();
+addEventListener("hashchange", openTarget);
+
 const LIMIT = 6; // Treffer je Art, bevor «… und weitere» steht
 
 const dialog = document.getElementById("suche");

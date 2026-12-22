@@ -5,11 +5,15 @@ script: rechner
 begriffe: ja
 ---
 
+<div class="rechner-kopf">
+
 # Selbst rechnen
 
-<p class="vorspann">Was möchten Sie wissen? Ein Klick stellt die passende Annahme ein, das Modell rechnet sofort neu.</p>
+<p class="vorspann">Was wäre, wenn …? Klicken Sie auf ein Beispiel oder ändern Sie selbst einen Wert. Sie sehen sofort, wie viel Geld im AHV-Fonds bleibt.</p>
 
 <!--fragen-->
+
+</div>
 
 <div id="rechner"><p>Der Rechner wird geladen …</p></div>
 

@@ -104,6 +104,7 @@ export function fanNote(column) {
 export function ownFanControl(engine, request, key, done) {
   const runs = data()?.browser_runs ?? 200;
   const STEP = 5;
+  const ENOUGH = 50; // darunter wäre jede Wahrscheinlichkeit eine Zufallszahl
   let cancelled = false;
   const status = el("span", { class: "klein faecher-status", "aria-live": "polite" });
   const stop = el("button", { type: "button", class: "link-knopf", hidden: true }, t("faecher.eigen_abbrechen"));
@@ -130,12 +131,14 @@ export function ownFanControl(engine, request, key, done) {
       }
       const result = await engine().faecher("ergebnis");
       if (!result.ok) throw new Error(result.message);
-      if (result.result.runs > 0) {
+      const enough = result.result.runs >= ENOUGH;
+      if (enough) {
         state.own = result.result;
         state.ownKey = wanted;
         state.on = true;
       }
-      status.textContent = cancelled ? t("faecher.eigen_abgebrochen", { laeufe: result.result.runs }) : t("faecher.eigen_fertig", { laeufe: result.result.runs });
+      const words = { laeufe: result.result.runs, mindestens: ENOUGH };
+      status.textContent = !enough ? t("faecher.eigen_zu_wenig", words) : cancelled ? t("faecher.eigen_abgebrochen", words) : t("faecher.eigen_fertig", words);
     } catch (error) {
       status.textContent = t("faecher.eigen_fehler", { meldung: String(error.message ?? error) });
     }

@@ -13,6 +13,18 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Webseite: schnellerer Rechner, klarere Bedienung (Auftrag 117, Entscheid G-3.6).** (1) Der Rechner ist auf
+  einem Laptop nach rund 9 statt 15 Sekunden bereit: Der Bau übersetzt die Pakete und das Modell vorab (`web/translate_packages.py`) und gibt mit, was er schon gelesen
+  und geprüft hat (`ahv_model.web_start`, gültig nur für Dateien mit derselben Prüfsumme); Laufzeit, Pakete und Modell laden
+  gleichzeitig. (2) Das Ergebnis jedes fertigen Beispiels steht sofort da. Für jede andere Einstellung steht «…», bis das
+  Modell gerechnet hat; vorher standen dort die Zahlen ohne Einstellung, und bei den Töpfen nannte ein Satz den Bund statt der
+  AHV. (3) Ein Klick auf ein Beispiel lädt die Seite nicht mehr neu. (4) Rechner: Kennzahlen und Grafik im ersten Bildschirm;
+  auf der Karte zuerst der Regler, dann seine Wirkung, dann der Verlauf; Seltenes unter «Genauer einstellen»; auf dem Handy
+  sind die Karten offen und die Beispiele ganz lesbar. (5) Die Karten von Rendite, Teuerung und Löhnen zeigen die eigene Linie,
+  auch nach 2040 (`calculate` liefert neu `rates`). (6) Alle Grafiken: Vergleichsreihen, Herkunft und Hinweise unter «Mehr zu
+  dieser Grafik». (7) Das Verzeichnis der Entscheide ist zugeklappt (Handy: 3’900 statt 48’200 Pixel hoch). (8) Einfachere
+  Wörter, Beschriftungen für Vorleseprogramme. Alle Läufe rechnen bitgleich.
+
 - **Beitragsjahre 44 auf 45 richtig ausgelegt (Auftrag 114, Entscheid C-3.9).** «45 Jahre für die volle Rente» kürzt nicht mehr alle Neurenten: Wer keine
   anderen Lücken hat und mit 18 bis 20 gearbeitet hat, füllt das fehlende Jahr mit einem Jugendjahr (Art. 52b AHVV). Das sind 53 % der Rentensumme (neue Annahme
   `youth_years_fill_share`, hergeleitet aus der Statistik des BSV und den Erwerbsquoten des BFS, `scripts/beitragsjahre.py`); bei 0 gilt die frühere Rechnung als obere
