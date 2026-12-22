@@ -358,7 +358,7 @@ export function lineChart(container, getConfig) {
               el("span", { class: `tipp-farbe f-${series.cls}` }),
               el("span", { class: "tipp-name" }, series.tip ?? series.label),
               el("span", { class: "tipp-wert" }, formatQuantity(value, config.unit, texts)),
-              gap === null ? null : el("span", { class: "tipp-diff" }, `(${gap > 0 ? "+" : ""}${formatQuantity(gap, config.unit, texts)})`),
+              gap === null ? null : el("span", { class: "tipp-diff" }, `(${gap > 0 ? "+" : ""}${config.unit === "percent_of_expenditure" ? t("grafik.band_punkte", { zahl: formatNumber(gap, 1) }) : formatQuantity(gap, config.unit, texts)})`),
               series.spread?.[position] == null
                 ? null
                 : el("span", { class: "tipp-diff" }, t("grafik.band_tipp", { zahl: series.halfPoints ? t("grafik.band_punkte", { zahl: formatNumber(series.spread[position], 1) }) : formatQuantity(series.spread[position], config.unit, texts) })),
@@ -563,8 +563,10 @@ function zoneSwatch(kind) {
 
 // Rahmen einer Abbildung. spec: { id, number, title, subtitle, controls: [Knoten], range: Knoten,
 //   build(): config, keyFigures: (config) => [Knoten], notes: () => [Text oder Knoten],
-//   woher: () => void, box: { node, update(config) } (Infobox unter den Kennzahlen) }.
-//   Gibt { refresh } zurück.
+//   woher: () => void, box: { node, update(config) } (Infobox unter den Kennzahlen),
+//   compact: true (Rechner: auch Lesesatz und Werkzeuge stehen unter «Mehr zu dieser Grafik») }.
+//   Sichtbar sind Titel, Zeitraum, Linien, Legende und Lesesatz; Vergleichsreihen, Herkunft der Jahre, Kennzahlen und
+//   Hinweise stehen darunter zum Aufklappen. Gibt { refresh } zurück.
 export function figure(host, spec) {
   const titleId = `abb-${spec.id}`;
   const chartBox = el("div", { class: "grafik" });
@@ -574,9 +576,9 @@ export function figure(host, spec) {
   const tableButton = el("button", { type: "button", class: "link-knopf", "aria-expanded": "false" }, t("grafik.als_tabelle"));
   const title = el("h3", { class: "abbildung-titel", id: titleId });
   const subtitle = el("p", { class: "abbildung-untertitel" });
-  // Fester Lesesatz unter dem Titel: wer die Linien rechnet und woher ihre Annahmen kommen.
+  // Fester Lesesatz unter der Grafik: wer die Linien rechnet und woher ihre Annahmen kommen.
   const reading = el("p", { class: "abbildung-lesehilfe" });
-  const notes = el("div", {});
+  const notes = el("div", { class: "abbildung-hinweise" });
   const keyFigures = el("div", { class: "kennzahlen" });
   const named = []; // [Werkzeug, Funktion -> Schlüssel seines Namens]
 
@@ -590,7 +592,7 @@ export function figure(host, spec) {
     reading.hidden = !config.reading;
     const series = shownSeries(config);
     const lines = series.filter((one) => one.layer === undefined);
-    clear(legend).append(...(series.length === 1 && lines[0]?.unnamed ? [] : lines).map((one) => el("li", {}, legendSwatch(one), one.legend ?? one.label)));
+    clear(legend).append(...(series.length === 1 && lines[0]?.unnamed ? [] : lines).map((one) => el("li", { class: "legende-reihe" }, legendSwatch(one), one.legend ?? one.label)));
     if (config.layerLegend) legend.append(el("li", {}, el("span", { class: "legende-schichten", "aria-hidden": "true" }), config.layerLegend));
     if (series.filter((one) => one.band).length > 1) {
       legend.append(el("li", {}, el("span", { class: "legende-spanne", "aria-hidden": "true" }), t("grafik.spanne")));
@@ -635,20 +637,35 @@ export function figure(host, spec) {
   if (woherButton) named.push([woherButton, () => "grafik.woher"]);
   named.push([csvButton, () => "grafik.csv"]);
 
+  // Kästchen für Vergleichsreihen stehen unter «Mehr zu dieser Grafik»; was die Grösse wählt, bleibt beim Titel.
+  const controls = (spec.controls ?? []).filter(Boolean);
+  const isSwitch = (node) => node.classList.contains("haken") || node.classList.contains("faecher-eigen");
+  const switches = controls.filter(isSwitch);
+  const choices = controls.filter((node) => !isSwitch(node));
+  const toolbox = el("div", { class: "abbildung-fuss" }, tools, tableBox);
+  const more = el(
+    "details",
+    { class: "abbildung-mehr" },
+    el("summary", {}, t("grafik.mehr"), switches.length ? el("span", { class: "mehr-zusatz" }, t("grafik.mehr_zusatz")) : null),
+    spec.compact ? reading : null,
+    switches.length ? el("div", { class: "abbildung-schalter" }, switches) : null,
+    zoneLegend,
+    keyFigures,
+    spec.box ? spec.box.node : null,
+    notes,
+    spec.compact ? toolbox : null,
+  );
   clear(host).append(
     el(
       "figure",
       { class: "abbildung", "aria-labelledby": titleId },
-      el("div", { class: "abbildung-kopf" }, el("div", {}, title, subtitle), el("div", { class: "abbildung-steuerung" }, spec.controls ?? [])),
-      reading,
+      el("div", { class: "abbildung-kopf" }, el("div", {}, title, subtitle), choices.length ? el("div", { class: "abbildung-steuerung" }, choices) : null),
       spec.range ?? null,
       chartBox,
       legend,
-      zoneLegend,
-      keyFigures,
-      spec.box ? spec.box.node : null,
-      tableBox,
-      el("div", { class: "abbildung-fuss" }, notes, tools),
+      spec.compact ? null : reading,
+      more,
+      spec.compact ? null : toolbox,
     ),
   );
   refreshFrame();

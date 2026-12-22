@@ -9,6 +9,7 @@ import http.server
 import importlib.util
 import itertools
 import json
+import marshal
 import os
 import random
 import re
@@ -69,6 +70,7 @@ def load_web_module(name: str, file: str) -> ModuleType:
 build = load_web_module("web_build", "build.py")
 serve = load_web_module("web_serve", "serve.py")
 fetch_pyodide = load_web_module("web_fetch_pyodide", "fetch_pyodide.py")
+translate_packages = load_web_module("web_translate_packages", "translate_packages.py")
 
 
 # --------------------------------------------------------------------------------------
@@ -671,6 +673,7 @@ DYNAMIC_PREFIXES = {
     "abb.",
     "achse.y.",
     "art.",
+    "beispiel.fonds_oben.",
     "blatt.typ.",
     "kachel.",
     "karte.einheit.",
@@ -755,6 +758,11 @@ def required_keys() -> set[str]:
     keys |= {f"festgelegt.{who}" for who in SET_BY}
     keys |= {f"quelle.art.{kind}" for kind in SOURCE_KINDS}
     keys |= {f"nav.{page}" for page in read_yaml(SITE_FILE)["navigation"]}
+    keys |= {
+        f"beispiel.fonds_oben.{example['id']}"
+        for example in read_yaml(WEB_DIR / "examples.yaml")["examples"]
+        if "upper" in example
+    }
     for figure in FIGURES:
         keys |= {f"abb.{figure}.{part}" for part in ("titel", "untertitel", "zusammenfassung")}
     keys |= {f"achse.{axis}" for axis in AXES}
@@ -1205,6 +1213,7 @@ def test_the_data_files_hold_every_run_and_the_selection_of_sliders(built: Built
         **read_yaml(SLIDERS_FILE),
         "without_effect": list(web_export.sliders_without_effect()),
         "real_returns": web_export.default_pot_returns(),
+        "examples": read_json(folder / "regler.json")["examples"],  # checked in test_web_ux.py
     }
 
 
@@ -1377,6 +1386,52 @@ def test_the_years_of_the_effect_follow_the_figure(tmp_path: Path) -> None:
     )
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout) == [expected for _, expected in TABLE_YEARS]
+
+
+SPANS_SCRIPT = """\
+import { readFileSync } from "node:fs";
+const { spansBelow } = await import(process.argv[2]);
+const cases = JSON.parse(readFileSync(process.argv[3], "utf8"));
+const answers = cases.map(([first, values]) => spansBelow({ first, values }, 100));
+process.stdout.write(JSON.stringify(answers.map((spans) => spans.map(({ von, bis }) => [von, bis]))));
+"""
+
+SPANS: tuple[tuple[tuple[int, list[float | None]], list[list[int]]], ...] = (
+    ((2026, [104.0, 99.5, 97.7, 100.0, 101.0]), [[2027, 2028]]),  # 100 itself is enough
+    ((2026, [99.0, 101.0, 98.0, 97.0]), [[2026, 2026], [2028, 2029]]),
+    ((2026, [120.0, 110.0]), []),
+    ((2026, [99.0, None, 98.0]), [[2026, 2026], [2028, 2028]]),
+)
+"""First year and fund ratios -> periods below one year of expenditure."""
+
+
+def test_the_periods_below_one_year_of_expenditure(tmp_path: Path) -> None:
+    """«Reicht das?» names the years in which the fund lies below the guide value of the law."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    module, script, cases = (tmp_path / name for name in ("zeitreihen.mjs", "spans.mjs", "c.json"))
+    module.write_text((JS_DIR / "zeitreihen.js").read_text(encoding="utf-8"), encoding="utf-8")
+    script.write_text(SPANS_SCRIPT, encoding="utf-8")
+    cases.write_text(json.dumps([case for case, _ in SPANS]), encoding="utf-8")
+    done = subprocess.run(
+        [node, str(script), module.as_uri(), str(cases)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == [expected for _, expected in SPANS]
+
+
+def test_the_answer_to_a_higher_reference_age_exists(built: Built) -> None:
+    """The link of «Reicht das?» leads to a question of the page «Fragen»."""
+    link = re.search(r'"fragen\.html#([^"]+)"', (JS_DIR / "reicht.js").read_text(encoding="utf-8"))
+    assert link is not None
+    page = (built.dist / "fragen.html").read_text(encoding="utf-8")
+    assert f'id="{link[1]}"' in page
 
 
 def test_period_address_and_series_follow_their_rules(tmp_path: Path) -> None:
@@ -1567,6 +1622,43 @@ def test_the_build_copies_the_runtime_only_with_its_pinned_checksums(
     (vendor / changed).write_bytes(content + b" ")  # still valid JSON for the lock file
     with pytest.raises(build.BuildError, match=re.escape(changed)):
         build.copy_runtime(dist)
+
+
+def test_the_bytecode_lies_next_to_the_unchanged_sources(tmp_path: Path) -> None:
+    """The translated packages: same code, in the place where Python in the browser looks for it."""
+    runtime, model = tmp_path / "pyodide", tmp_path / "modell"
+    runtime.mkdir()
+    model.mkdir()
+    sources = {"a/__init__.py": b"VALUE = 1 + 1\n", "numpy/f2py/x.py": b"1\n", "a/data.txt": b"x"}
+    for archive, files in (
+        (runtime / "a-1.0-py3-none-any.whl", sources),
+        (model / translate_packages.MODEL_FILE, {"src/m.py": b"assert True\n"}),
+    ):
+        with zipfile.ZipFile(archive, "w") as content:
+            for name, source in files.items():
+                content.writestr(name, source)
+    assert translate_packages.main(runtime, model) == 0
+    version = f"{sys.version_info.major}.{sys.version_info.minor}"
+    tag = sys.implementation.cache_tag
+    with zipfile.ZipFile(model / translate_packages.TARGET_FILE) as content:
+        assert content.namelist() == [
+            f"lib/python{version}/site-packages/a/__pycache__/__init__.{tag}.pyc",
+            f"repo/src/__pycache__/m.{tag}.pyc",
+        ]
+        code = content.read(content.namelist()[0])
+    assert code[:4] == importlib.util.MAGIC_NUMBER
+    assert code[4:8] == (1).to_bytes(4, "little"), "marked with the hash of the source, unchecked"
+    assert code[8:16] == importlib.util.source_hash(sources["a/__init__.py"])
+    space: dict[str, object] = {}
+    exec(marshal.loads(code[16:]), space)
+    assert space["VALUE"] == 2
+
+
+def test_without_uv_the_site_is_built_without_the_bytecode(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(build.shutil, "which", lambda name: None)
+    assert build.translate_packages(tmp_path) is False
 
 
 def test_a_number_of_a_year_outside_the_model_stops_the_build(built: Built) -> None:

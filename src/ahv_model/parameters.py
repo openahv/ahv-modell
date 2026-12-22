@@ -300,6 +300,28 @@ class Slider(BaseModel):
         return abs(steps - round(steps)) <= ROUNDING_TOLERANCE * max(1.0, abs(steps))
 
 
+class _VisibleCharacters(dict[int, str | None]):
+    """Translation table of :func:`clean_location`: code point -> itself, a space or ``None``.
+
+    Every character is looked up once and then kept. The tables of the model hold some four million
+    characters of locations; looking up each one took most of the start of the calculator in the
+    browser.
+    """
+
+    def __missing__(self, code: int) -> str | None:
+        character = chr(code)
+        category = unicodedata.category(character)
+        if character in "\t\r\n" or category.startswith("Z"):
+            shown: str | None = " "
+        else:
+            shown = None if category.startswith(("C", "M")) else character
+        self[code] = shown
+        return shown
+
+
+_VISIBLE = _VisibleCharacters()
+
+
 def clean_location(text: str) -> str:
     """Normalise the location of a value in its source.
 
@@ -316,13 +338,7 @@ def clean_location(text: str) -> str:
     str
         The cleaned location; empty if nothing visible is left.
     """
-    normal = unicodedata.normalize("NFKC", text)
-    visible = "".join(
-        " " if unicodedata.category(c).startswith("Z") or c in "\t\r\n" else c
-        for c in normal
-        if not unicodedata.category(c).startswith(("C", "M")) or c in "\t\r\n"
-    )
-    return " ".join(visible.split())
+    return " ".join(unicodedata.normalize("NFKC", text).translate(_VISIBLE).split())
 
 
 class SourceRef(BaseModel):

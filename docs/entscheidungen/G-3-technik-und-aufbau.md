@@ -290,9 +290,12 @@ der Person, die rechnet; nichts wird gesendet. Und es rechnet derselbe Code, den
 Browser 0,12 bis 0,25 Sekunden (Messung), die Regler reagieren also ohne spürbare Wartezeit
 ([Entscheid G-3.4 (Rechenzeit)](G-3-technik-und-aufbau.md#g-3-4)).
 
-Der Preis sind der Start und die letzte Stelle. Der Rechner lädt einmal rund 23 MB und braucht rund 25 Sekunden bis
-zum ersten Ergebnis (Messung); geladen wird erst, wenn jemand den Rechner startet, alle anderen Seiten brauchen das
-nicht. Und Pyodide bringt andere Versionen von Python, numpy und pandas mit als das Repo. Die Zahlen im Browser
+Der Preis sind der Start und die letzte Stelle. Der Rechner lädt einmal rund 31 MB (unkomprimiert) und braucht rund 10
+Sekunden, bis er eigene Einstellungen rechnet (Messung); geladen wird erst auf seiner Seite, alle anderen brauchen das
+nicht. Damit es nicht länger dauert, übersetzt der Bau die Pakete und das Modell vorab und gibt mit, was er schon gelesen
+und geprüft hat. Beides gilt nur für dieselben Dateien, die Quelltexte liegen unverändert daneben, und das Modell läuft wie
+im Repo. Bis der Rechner bereit ist, zeigt er für die fertigen Beispiele das Ergebnis, das der Bau mit demselben Modell
+gerechnet hat, und für alles andere keine Zahl. Und Pyodide bringt andere Versionen von Python, numpy und pandas mit als das Repo. Die Zahlen im Browser
 stimmen darum nicht Bit für Bit mit dem Repo überein: Die grösste gemessene relative Abweichung ist 3,8 · 10⁻¹² (Basis,
 Tief und Hoch, alle Spalten und Jahre). Massgebend sind darum die Zahlen aus dem Repo. Der Rechner vergleicht bei jedem
 Start die Werte des Basisfalls mit den veröffentlichten und rechnet nur, wenn keiner um mehr als 10⁻⁹ relativ abweicht.

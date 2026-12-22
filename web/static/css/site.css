@@ -85,7 +85,7 @@ pre { overflow-x: auto; max-width: 100%; }
 .leiste-zeile { display: flex; align-items: center; gap: 0.75rem; }
 .leiste nav { flex: 1; min-width: 0; }
 /* Eine Zeile: Passt sie nicht, lässt sich die Navigation seitlich schieben (rechts läuft sie weich aus). */
-.nav { display: flex; gap: 0 1.4rem; list-style: none; margin: 0; padding: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.nav { display: flex; gap: 0 1.15rem; list-style: none; margin: 0; padding: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .nav::-webkit-scrollbar { display: none; }
 .nav li { margin: 0; }
 @media (max-width: 64rem) {
@@ -324,6 +324,13 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .tipp-herkunft-gemischt { background: repeating-linear-gradient(135deg, var(--z-amtlich) 0 5px, var(--z-fortgeschrieben) 5px 10px); }
 .tipp-herkunft-fortgeschrieben { background: var(--z-fortgeschrieben); }
 
+/* Unter Linie, Legende und Lesesatz: Vergleichsreihen, Herkunft der Jahre, Kennzahlen und Hinweise zum Aufklappen */
+.abbildung-mehr { margin-top: 0.6rem; }
+.abbildung-mehr > summary { cursor: pointer; color: var(--akzent-dunkel); font-size: 0.93rem; padding: 0.35rem 0; }
+.abbildung-schalter { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; margin: 0.2rem 0 0.4rem; }
+.abbildung-hinweise { font-size: 0.9rem; color: var(--tinte-2); margin-top: 0.6rem; }
+.abbildung-hinweise p { margin: 0 0 0.3rem; max-width: 60rem; }
+
 /* Infobox «Womit das Modell weiterrechnet» unter einer Abbildung */
 .weiterrechnen { margin-top: 0.7rem; border: 1px solid var(--linie); border-left: 4px solid var(--z-fortgeschrieben); border-radius: 4px; background: #fffaf4; padding: 0 0.9rem; font-size: 0.93rem; }
 .weiterrechnen > summary { cursor: pointer; padding: 0.55rem 0; font-weight: 600; }
@@ -358,9 +365,9 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .knopf-leise:hover { border-color: var(--akzent-dunkel); background: var(--amtlich); }
 .knopf:disabled, .knopf-leise:disabled { opacity: 0.55; cursor: not-allowed; }
 .link-knopf { font: inherit; background: none; border: 0; padding: 0; color: var(--akzent-dunkel); text-decoration: underline; cursor: pointer; text-underline-offset: 0.15em; }
-.umschalter { display: inline-flex; border: 1px solid var(--linie-stark); border-radius: 4px; overflow: hidden; }
+.umschalter { display: inline-flex; max-width: 100%; border: 1px solid var(--linie-stark); border-radius: 4px; overflow: hidden; }
 .umschalter legend { float: left; }
-.umschalter-gruppe { border: 0; padding: 0; margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: 0.93rem; }
+.umschalter-gruppe { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; font-size: 0.93rem; }
 .umschalter-gruppe legend { padding: 0; margin-right: 0.5rem; color: var(--tinte-2); float: left; }
 .umschalter label { position: relative; display: block; }
 .umschalter input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
@@ -529,7 +536,7 @@ a.entscheid { white-space: normal; }
   .katalog-nachbarn .weiter { grid-column: 1; }
   .eintrag-wert { text-align: left; }
   /* A long formula between dollar signs cannot wrap: the line scrolls instead of the page. */
-  .inhalt p, .inhalt li { overflow-x: auto; }
+  .inhalt :is(p, li):has(math) { overflow-x: auto; }
 }
 
 @media print {
@@ -537,46 +544,60 @@ a.entscheid { white-space: normal; }
   body { background: #fff; }
 }
 
-/* Rechner: Grafik und Einstellungen stehen fest (links, auf dem Handy oben), die Karten scrollen daneben */
-body[data-page="rechner"] h1 { font-size: 1.5rem; margin: 0 0 0.2rem; }
+/* Rechner: Ergebnis links (am Laptop fest), Karten rechts. Auf dem Handy bleibt nur die Grafik oben stehen, solange die
+   Karten darunter durchlaufen; der ganze Block wäre höher als der Bildschirm und verdeckte sie. */
+body[data-page="rechner"] h1 { font-size: 1.5rem; margin: 0; }
 body[data-page="rechner"] .inhalt { padding-top: 0.8rem; }
-body[data-page="rechner"] .vorspann { font-size: 1rem; margin: 0 0 0.2rem; }
+body[data-page="rechner"] .vorspann { font-size: 1rem; margin: 0.1rem 0 0; color: var(--tinte-2); }
+@media (min-width: 64rem) {
+  .rechner-kopf { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 1.5rem; align-items: center; margin-bottom: 0.8rem; }
+  .rechner-kopf .vorspann { grid-column: 1 / -1; grid-row: 2; }
+  .rechner-kopf .fragen-knoepfe { margin: 0; }
+}
 .rechner-raster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
 .rechner-ergebnis { position: sticky; top: 2.9rem; z-index: 2; background: var(--grund); padding-bottom: 0.4rem; }
 @media (min-width: 64rem) {
   .rechner-raster { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.5rem; }
-  .rechner-ergebnis { max-height: calc(100vh - 3.4rem); overflow-y: auto; }
+  .rechner-ergebnis { max-height: calc(100vh - 3.4rem); overflow-y: auto; padding-right: 0.5rem; }
 }
-/* Auf schmalen Bildschirmen bleibt nur die Grafik stehen: Der ganze Block wäre höher als der Bildschirm und verdeckte die Karten. */
 @media (max-width: 63.99rem) {
   .rechner-raster { gap: 0.5rem; }
   .rechner-ergebnis { display: contents; }
   .rechner-ergebnis > * { margin: 0; min-width: 0; }
+  .rechner-genauer { margin-top: 1.5rem; }
 }
 @media (max-width: 63.99rem) and (min-height: 34rem) {
-  .rechner-ergebnis > .rechner-grafik { position: sticky; top: 2.9rem; z-index: 2; background: var(--grund); }
+  .rechner-ergebnis > .rechner-grafik:not(:has(.abbildung-mehr[open])) { position: sticky; top: 3.4rem; z-index: 2; background: var(--grund); }
 }
+.ergebnis-titel { font-size: 1.2rem; margin: 0; color: var(--tinte); }
+.rechner-ergebnis .rechner-leiste { margin: 0; justify-content: space-between; gap: 0.1rem 1rem; font-size: 0.88rem; color: var(--tinte-2); }
+.rechner-ergebnis .fortschritt { flex: 1 0 100%; max-width: none; }
+.rechnet .kachel-wert, .rechnet .rechner-grafik svg, .rechnet .toepfe, .rechnet .bedarf-satz { opacity: 0.45; }
+.kachel-wert.wartet { color: var(--tinte-2); animation: pulsieren 1s infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .kachel-wert.wartet { animation: none; } }
 .rechner-ergebnis .abbildung { margin: 0.4rem 0; padding: 0.6rem 0.8rem; }
-.rechner-ergebnis .abbildung-titel { font-size: 1rem; }
-.kompakt .abbildung-untertitel, .kompakt .abbildung-lesehilfe, .kompakt .abbildung-fuss, .kompakt .legende-herkunft, .kompakt .kennzahlen,
-.kompakt .haken, .kompakt .weiterrechnen, .kompakt .abbildung-steuerung { display: none; }
-body[data-page="rechner"] .vorspann { display: none; }
-.kompakt .legende { font-size: 0.85rem; margin-top: 0.2rem; }
-.kompakt .abbildung-kopf { gap: 0.2rem; }
-.kompakt .zeitraum { margin: 0.3rem 0 0; }
-.mehr-grafik { font-size: 0.9rem; }
+/* Im Rechner wählt das Auswahlfeld die Grösse und ist zugleich der Titel; der Titel selbst wird nur vorgelesen. */
+.rechner-grafik .abbildung-kopf > div:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.rechner-grafik .abbildung-steuerung, .rechner-grafik .abbildung-steuerung select { width: 100%; }
+.rechner-grafik .abbildung-steuerung select { font-weight: 700; }
+.rechner-grafik .zeitraum { margin: 0.4rem 0 0; }
+.rechner-grafik .zeitraum { gap: 0.3rem 0.5rem; }
+.rechner-grafik .legende { font-size: 0.85rem; margin-top: 0.2rem; }
+.rechner-grafik .grafik-tipp { min-height: 1.9rem; font-size: 0.8rem; padding-block: 0.15rem; margin-top: 0.15rem; }
 .kacheln.gross { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0.3rem 0 0.4rem; padding: 0; list-style: none; }
 .kachel.gross { padding: 0.45rem 0.6rem; }
 .kachel.gross .kachel-titel { font-size: 0.8rem; line-height: 1.25; margin: 0; }
 .kachel.gross .kachel-wert { font-size: 1.55rem; }
-.kachel.gross .kachel-zusatz { font-size: 0.8rem; margin: 0; }
+.kachel.gross .kachel-zusatz { font-size: 0.8rem; line-height: 1.35; margin: 0; }
 .einstellungen { margin: 0 0 0.3rem; }
-.einstellungen-titel { margin: 0 0 0.2rem; font-size: 0.9rem; font-weight: 600; }
-.chips { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; margin: 0 0 0.3rem; padding: 0; }
+.einstellungen p { margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; margin: 0; padding: 0; }
 .chip { display: inline-flex; align-items: center; gap: 0.1rem; margin: 0; background: #e8f0fb; border: 1px solid var(--akzent); border-radius: 999px; padding: 0 0.15rem 0 0.7rem; font-size: 0.85rem; }
-.chip-kreuz { border: 0; background: none; cursor: pointer; font: inherit; font-size: 1.15rem; min-width: 2rem; min-height: 2rem; color: var(--akzent-dunkel); }
+.chip-kreuz { border: 0; background: none; cursor: pointer; font: inherit; font-size: 1.15rem; min-width: 2rem; min-height: 1.8rem; color: var(--akzent-dunkel); }
+.einstellungen-unten { margin: 0.3rem 0; }
+.einstellungen-unten p { margin: 0.4rem 0 0; }
 .einstellungen-knoepfe { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.einstellungen-knoepfe .knopf-leise { min-height: 2rem; padding: 0.1rem 0.6rem; font-size: 0.88rem; }
+.einstellungen-knoepfe .knopf-leise { min-height: 2.25rem; padding: 0.1rem 0.6rem; font-size: 0.88rem; }
 .hinweis-version { background: var(--band-grund); border: 1px solid var(--band-linie); padding: 0.3rem 0.6rem; border-radius: 4px; }
 .g-linie.blass { opacity: 0.4; }
 .regler-spalte { min-width: 0; }
@@ -587,26 +608,18 @@ body[data-page="rechner"] .vorspann { display: none; }
 .mehr > summary { cursor: pointer; font-weight: 600; padding: 0.2rem 0; }
 .zeitraum-eigen > summary { cursor: pointer; font-size: 0.9rem; color: var(--akzent-dunkel); }
 .zeitraum { gap: 0.4rem 0.8rem; justify-content: flex-start; }
-.weitere-zeitraeume { max-width: 14rem; min-height: 2.1rem; padding-block: 0.2rem; font-size: 0.9rem; }
+.weitere-zeitraeume { max-width: 9rem; min-height: 2.1rem; padding-block: 0.2rem; font-size: 0.9rem; }
 @media (max-width: 63.99rem) {
-  .kompakt .zeitraum-eigen, .kompakt .weitere-zeitraeume, .kompakt .abbildung-steuerung { display: none; }
-  .kompakt .abbildung-titel { font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .einstellungen.leer { display: none; }
-  body[data-page="rechner"] .vorspann { display: none; }
+  .rechner-grafik .zeitraum-eigen, .rechner-grafik .weitere-zeitraeume { display: none; }
+  .rechner-grafik .legende:not(.legende-herkunft) li:not(.legende-reihe), .rechner-grafik .mehr-zusatz { display: none; }
+  .rechner-grafik .abbildung-mehr { margin-top: 0.1rem; }
+  .rechner-grafik .abbildung-steuerung select { font-size: 0.88rem; min-height: 2.25rem; padding-block: 0.1rem; }
   body[data-page="rechner"] h1 { font-size: 1.25rem; }
-  .rechner-leiste { margin: 0.1rem 0; font-size: 0.85rem; }
-  .rechner-leiste .fortschritt { height: 0.35rem; }
-  .band .breite { font-size: 0.72rem; line-height: 1.3; }
-  .marke-zusatz { font-size: 0.72rem; }
-  .wahl { min-height: 1.9rem; padding-block: 0.1rem; }
+  .band .breite { font-size: 0.75rem; line-height: 1.3; }
+  .marke-zusatz { font-size: 0.75rem; }
   .kacheln.gross { gap: 0.3rem; }
   .kachel.gross .kachel-wert { font-size: 1.15rem; }
-  .kachel.gross .kachel-titel, .kachel.gross .kachel-zusatz { font-size: 0.7rem; }
-  .inhalt li.kachel.gross, .inhalt .kachel.gross p { overflow: visible; }
-  .kompakt .legende, .kompakt .mehr-grafik { display: none; }
-  .einstellungen-knoepfe .knopf-leise { font-size: 0.8rem; }
-  .chips { flex-wrap: nowrap; overflow-x: auto; }
-  .chip { flex: none; }
+  .kachel.gross .kachel-titel, .kachel.gross .kachel-zusatz { font-size: 0.75rem; }
   .rechner-ergebnis .abbildung { margin-inline: 0; padding: 0.3rem 0.4rem; }
 }
 
@@ -664,7 +677,9 @@ body[data-page="rechner"] .vorspann { display: none; }
 .karte-tempo-feld { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
 .karte-tempo { width: 6rem; text-align: right; }
 .karte-herkunft { margin-top: 0.5rem; font-size: 0.93rem; }
-.karte-herkunft > summary { cursor: pointer; color: var(--akzent-dunkel); }
+.karte-herkunft > summary, .karte-genauer > summary { cursor: pointer; color: var(--akzent-dunkel); padding-block: 0.25rem; }
+.karte-genauer { margin-top: 0.5rem; font-size: 0.93rem; }
+.karte-inhalt > .karte-bild { margin-top: 0.6rem; }
 .karte-stand { margin: 0.4rem 0 0; }
 
 /* Begriffe am Wort */
@@ -697,7 +712,7 @@ abbr.begriff:hover::after, abbr.begriff:focus::after {
 }
 .abschnitt { border-top: 1px solid var(--linie); margin: 0; max-width: 46rem; }
 .abschnitt > summary { cursor: pointer; padding: 0.3rem 0; }
-.abschnitt > summary h2 { display: inline; margin: 0; font-size: 1.3rem; }
+.abschnitt > summary h2 { display: inline; margin: 0; padding: 0; border: 0; font-size: 1.3rem; }
 .technisch { margin: 0.4rem 0; }
 .technisch > summary { cursor: pointer; color: var(--akzent-dunkel); font-size: 0.93rem; padding: 0.3rem 0; }
 
@@ -758,7 +773,6 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .fluss a:hover rect, .fluss a:focus-visible rect { stroke: var(--akzent-dunkel); stroke-width: 2; }
 .fluss text.ki { font-size: 4px; fill: var(--tinte-2); }
 .fluss-bild figcaption { font-size: 0.9rem; color: var(--tinte-2); }
-.kompakt .grafik-tipp { min-height: 1.9rem; font-size: 0.8rem; padding-block: 0.15rem; margin-top: 0.15rem; }
 
 /* Schieber im kleinen Diagramm der Annahmen-Karten */
 .karte-flaeche { fill: transparent; cursor: crosshair; touch-action: pan-y; }
@@ -785,12 +799,21 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .weg-titel:hover { text-decoration: underline; }
 @media (min-width: 64rem) { .auftakt-text .wege { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 40rem) and (max-width: 63.99rem) { .wege { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.fragen-knoepfe { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.6rem 0 1rem; padding: 0; list-style: none; }
+.fragen-knoepfe { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 0.8rem; padding: 0; list-style: none; }
 .fragen-knoepfe li { margin: 0; }
-.fragen-knoepfe .knopf { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; }
+.fragen-knoepfe .knopf {
+  display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.25rem 0.9rem; text-decoration: none;
+  background: var(--karte); color: var(--akzent-dunkel); border-color: var(--akzent); border-radius: 999px;
+}
+.fragen-knoepfe .knopf:hover { background: var(--amtlich); }
+.fragen-knoepfe .knopf[aria-current="true"] { background: var(--akzent); color: #fff; }
 .alle-annahmen > summary { cursor: pointer; padding-block: 0.5rem; }
-.alle-annahmen > summary h2 { display: inline; font-size: 1.15rem; }
+.alle-annahmen > summary h2 { display: inline; font-size: 1.2rem; }
+.alle-annahmen .filter { margin: 0.3rem 0 0.8rem; gap: 0.3rem 1rem; }
+.alle-annahmen .filter .klein { margin: 0; flex-basis: 100%; }
 .bedarf { background: var(--karte); border: 1px solid var(--linie); border-left: 4px solid var(--d-ausgaben); border-radius: 4px; padding: 0.5rem 0.8rem; margin: 0.6rem 0; max-width: 46rem; }
+.bedarf.ohne-luecke { border-left-color: var(--linie-stark); }
+.bedarf h3 { font: 700 1.05rem var(--schrift); margin: 0.1rem 0 0.2rem; }
 .bedarf-satz, .bedarf-kopf { margin: 0 0 0.3rem; font-size: 1rem; line-height: 1.4; }
 .bedarf-liste { margin: 0.2rem 0 0.4rem; padding-left: 1.1rem; }
 .bedarf-liste li { margin: 0.25rem 0; }
@@ -799,10 +822,9 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .bedarf-feld { display: inline-flex; gap: 0.4rem; align-items: center; margin: 0.2rem 1rem 0.2rem 0; font-size: 0.92rem; }
 .bedarf-feld input { width: 5.5rem; min-height: 2.5rem; font: inherit; }
 
-/* Rechner auf dem Handy: Beispiel-Knöpfe in einer Zeile zum Schieben, kein Untertitel im Kopf (mehr Platz für Ergebnis und Grafik). */
+/* Rechner auf dem Handy: kleinere Beispiel-Knöpfe, kein Untertitel im Kopf (mehr Platz für Ergebnis und Grafik). */
 @media (max-width: 63.99rem) {
-  body[data-page="rechner"] .fragen-knoepfe { flex-wrap: nowrap; overflow-x: auto; gap: 0.4rem; margin: 0.3rem 0; padding-bottom: 0.2rem; }
-  body[data-page="rechner"] .fragen-knoepfe .knopf { min-height: 2.25rem; padding: 0.2rem 0.75rem; font-size: 0.85rem; white-space: nowrap; }
+  body[data-page="rechner"] .fragen-knoepfe .knopf { min-height: 2.5rem; padding: 0.2rem 0.75rem; font-size: 0.88rem; }
   body[data-page="rechner"] .marke-zusatz { display: none; }
 }
 .karte-schalter { margin: 0.5rem 0 0.2rem; font-weight: 600; }
@@ -837,7 +859,6 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .topf > summary { cursor: pointer; padding: 0.55rem 0; }
 .topf-name { font-weight: 700; }
 .topf-stand { white-space: nowrap; color: var(--tinte-2); font-variant-numeric: tabular-nums; }
-.kachel > p { overflow: visible; } /* kein Rollbalken in den kleinen Kacheln auf dem Handy */
 .topf-text { margin: 0 0 0.5rem; font-size: 0.93rem; line-height: 1.45; }
 .topf-zahlen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0 0 0.3rem; padding: 0; list-style: none; }
 .topf-zahlen .kachel { padding: 0.45rem 0.6rem; background: var(--grund); }
@@ -845,17 +866,16 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .topf-zahlen .kachel-wert { font-size: 1.35rem; font-weight: 700; }
 @media (max-width: 40rem) { .topf-zahlen .kachel-wert { font-size: 1.1rem; } }
 .topf-zahlen .kachel-zusatz { font-size: 0.8rem; line-height: 1.3; margin: 0.1rem 0 0; }
-.rechner-ergebnis .topf .abbildung { border: 0; margin: 0; padding: 0; }
-.kompakt .topf .abbildung-untertitel, .kompakt .topf .abbildung-lesehilfe, .kompakt .topf .abbildung-fuss { display: block; }
-.kompakt .topf .abbildung-steuerung, .kompakt .topf .legende { display: flex; }
-.kompakt .topf .abbildung-titel { white-space: normal; }
-.kompakt .topf .legende-herkunft { display: none; }
+.topf .abbildung { border: 0; margin: 0; padding: 0; }
+.topf .abbildung-titel { font-size: 1rem; }
 .topf .abbildung-fuss { font-size: 0.85rem; }
 .toepfe-satz { margin: 0.3rem 0 0.4rem; padding: 0.4rem 0.7rem; background: #f3f7fc; border-left: 3px solid var(--d-eigen); font-size: 0.9rem; line-height: 1.4; }
 .wer-zahlt { width: 100%; border-collapse: collapse; font-size: 0.85rem; line-height: 1.35; }
 .wer-zahlt th, .wer-zahlt td { text-align: left; vertical-align: top; padding: 0.35rem 0.5rem; border-top: 1px solid var(--linie); }
 .wer-zahlt thead th { border-top: 0; color: var(--tinte-2); font-weight: 600; }
 .topf-einleitung p { margin: 0.2rem 0; font-size: 0.93rem; line-height: 1.45; }
+.karte-heisst { margin: 0.2rem 0 0.7rem; font-size: 0.93rem; line-height: 1.45; }
+.reicht { margin: 0.5rem 0; max-width: 46rem; font-size: 0.97rem; line-height: 1.45; }
 .topf-gruppe { display: grid; gap: 0.35rem; }
 .topf-gruppe + .topf-gruppe { border-top: 1px solid var(--linie); padding-top: 0.5rem; }
 .topf-rechnung { margin: 0.1rem 0 0; padding: 0.35rem 0.6rem; background: #f3f7fc; border-radius: 4px; font-size: 0.9rem; font-variant-numeric: tabular-nums; }

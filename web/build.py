@@ -47,7 +47,7 @@ from typing import Any
 from latex2mathml.converter import convert as latex_to_mathml
 from markdown_it import MarkdownIt
 
-from ahv_model import paths, reference_age_effect, web_export, web_sheet
+from ahv_model import paths, reference_age_effect, web_export, web_sheet, web_start
 from ahv_model.decisions import PAGE_NAME, PARTS
 from ahv_model.yaml_io import read_yaml
 
@@ -138,6 +138,8 @@ class Site:
     config: dict[str, Any]
     stand: dict[str, Any]
     language: str
+    prepared: list[dict[str, Any]] = field(default_factory=list)
+    """The prepared examples once computed (:func:`examples`): three places of the site use them."""
 
     def decision_link(self, code: str, root: str, short: bool = False) -> str:
         """A link to a decision of the catalog, with the title from the catalog."""
@@ -583,6 +585,8 @@ def examples(site: Site) -> list[dict[str, Any]]:
         If an example names a value the model does not accept as a slider, if the
         model stops its run, or if the texts and the examples do not name the same ones.
     """
+    if site.prepared:
+        return site.prepared
     listed = read_yaml(EXAMPLES_FILE)["examples"]
     texts = read_yaml(TEXTS_DIR / site.language / "beispiele.yaml")["examples"]
     if [example["id"] for example in listed] != list(texts):
@@ -645,6 +649,7 @@ def examples(site: Site) -> list[dict[str, Any]]:
                 "text": text,
                 "address": f"rechner.html#{query}",
                 "year": year,
+                "run": run,
                 "fund_ratio": run["yearly"]["fund_ratio"][place],
                 "fund_ratio_official": official["yearly"]["fund_ratio"][place],
                 "fund_ratio_upper": None
@@ -666,6 +671,7 @@ def examples(site: Site) -> list[dict[str, Any]]:
                 else example_enough(site, based_on, settings, example["enough"]),
             }
         )
+    site.prepared.extend(result)
     return result
 
 
@@ -699,13 +705,14 @@ def examples_html(site: Site) -> str:
             wert=ratio(example["fund_ratio"]),
             basis=ratio(example["fund_ratio_official"]),
         )
-        negative = texts["beispiel.unter_null"].format(
+        same = example["negative_first"] == example["negative_first_official"]
+        negative = texts["beispiel.unter_null_gleich" if same else "beispiel.unter_null"].format(
             wert=year_text(example["negative_first"]),
             basis=year_text(example["negative_first_official"]),
         )
         extra = []
         if example["fund_ratio_upper"] is not None:
-            upper = texts["beispiel.fonds_oben"].format(
+            upper = texts[f"beispiel.fonds_oben.{example['id']}"].format(
                 jahr=example["year"],
                 wert=ratio(example["fund_ratio_upper"]),
                 **{
@@ -726,13 +733,20 @@ def examples_html(site: Site) -> str:
             for key in ("beispiel.reicht", "beispiel.kuerzung"):
                 sentence = html.escape(texts[key].format(**numbers))
                 extra.append(f'<p class="beispiel-wirkung">{sentence}</p>')
+        # What only some readers want to know stands folded, so the cards stay equally short.
+        summary = html.escape(texts["beispiel.genauer"])
+        details = (
+            f'<details class="technisch"><summary>{summary}</summary>{"".join(extra)}</details>'
+            if extra
+            else ""
+        )
         cards.append(
             f'<li class="kachel beispiel" id="beispiel-{example["id"]}">'
             f"<h3>{html.escape(example['title'])}</h3>"
             f'<p class="kachel-zusatz">{html.escape(example["text"])}</p>'
             f'<p class="beispiel-wirkung">{html.escape(fund)}</p>'
             f'<p class="beispiel-wirkung">{html.escape(negative)}</p>'
-            f"{''.join(extra)}"
+            f"{details}"
             f'<p><a class="knopf-leise" href="{html.escape(example["address"])}">'
             f"{html.escape(texts['beispiel.oeffnen'])}"
             f'<span class="nur-vorlesen">: {html.escape(example["title"])}</span></a></p></li>'
@@ -863,16 +877,16 @@ def changes_html(repo_url: str) -> str:
 HEADING_2 = re.compile(r"(<h2\b[^>]*>.*?</h2>)", re.S)
 
 
-def fold_sections(content: str) -> str:
+def fold_sections(content: str, first: bool = True) -> str:
     """Every section of a page (a heading of level 2 with its text) as a closed block.
 
-    The first section stays open; the text before the first heading stays as it is. A link to a
-    heading inside a closed section opens it (``static/js/seite.js``).
+    The first section stays open (unless ``first`` is false); the text before the first heading
+    stays as it is. A link to a place inside a closed section opens it (``static/js/kopf.js``).
     """
     parts = HEADING_2.split(content)
     folded = [parts[0]]
     for position, (heading, text) in enumerate(zip(parts[1::2], parts[2::2], strict=True)):
-        opened = " open" if position == 0 else ""
+        opened = " open" if first and position == 0 else ""
         folded.append(
             f'<details class="abschnitt"{opened}><summary>{heading}</summary>{text}</details>'
         )
@@ -1096,8 +1110,11 @@ def build_catalog(site: Site, dist: Path, report: MethodReport | None = None) ->
             rendered = report.link_references(rendered, here, site.texts, problems)
         if source.name == "README.md":
             # The overview follows the introduction of the index (its first heading and text).
+            # Its sections are folded: the long tables open where a reader wants them.
             head, mark, rest = rendered.partition("<h2")
-            rendered = head + catalog_overview(site, topics) + mark + rest
+            rendered = (
+                head + catalog_overview(site, topics) + fold_sections(mark + rest, first=False)
+            )
         content = document(
             site,
             catalog_path(site, source) if source.name != "README.md" else "",
@@ -2215,6 +2232,10 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
             **read_yaml(SLIDERS_FILE),
             "without_effect": data["sliders_without_effect"],
             "real_returns": web_export.default_pot_returns(),
+            "examples": [
+                {"id": example["id"], "address": example["address"].partition("#")[2]}
+                for example in examples(site)
+            ],
         },
         "stand.json": site.stand,
         "seite.json": {
@@ -2223,6 +2244,10 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
         },
     }
     check_sliders(data, files["regler.json"])
+    # The result of every prepared example, as the model in the browser would return it: the
+    # calculator shows it at once, before the model has loaded.
+    for example in examples(site):
+        files[f"beispiel-{example['id']}.json"] = example["run"]
     for name, content in files.items():
         (folder / name).write_text(to_json(content), encoding="utf-8", newline="\n")
     (folder / "annahmenblatt.csv").write_text(
@@ -2260,6 +2285,15 @@ def write_model_bundle(dist: Path) -> Path:
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, path.read_bytes())
     return target
+
+
+def write_prepared(dist: Path) -> None:
+    """What the build has read and checked, so the browser need not do it again (``web_start``)."""
+    files = model_files()
+    yaml_files = [path for path in files if path.suffix == ".yaml"]
+    table_files = [path for path in files if path.suffix == ".csv"]
+    content = web_start.prepared(yaml_files, table_files, web_export.inputs().sources)
+    (dist / "modell" / web_start.FILE_NAME).write_bytes(content)
 
 
 def runtime_checksums() -> dict[str, str]:
@@ -2314,6 +2348,36 @@ def copy_runtime(dist: Path) -> bool:
             )
         (dist / "pyodide" / path.name).write_bytes(content)
     return bool(files)
+
+
+def translate_packages(dist: Path) -> bool:
+    """Ship the bytecode of the packages and of the model, so the calculator starts faster.
+
+    Bytecode fits one version of Python only, so ``web/translate_packages.py`` runs with the version
+    of the runtime; ``uv`` provides it. Without ``uv`` or without that version the website works
+    the same, only slower to start; the log of the build says so.
+    """
+    uv = shutil.which("uv")
+    if uv is None:
+        return False
+    lock = json.loads((VENDOR_DIR / "pyodide-lock.json").read_text(encoding="utf-8"))
+    version = ".".join(lock["info"]["python"].split(".")[:2])
+    try:
+        subprocess.run(
+            [uv, "python", "install", version], check=True, capture_output=True, timeout=300
+        )
+        find = [uv, "python", "find", "--no-project", version]
+        python = subprocess.run(find, check=True, capture_output=True, text=True, timeout=60)
+        script = [
+            str(WEB_DIR / "translate_packages.py"),
+            str(dist / "pyodide"),
+            str(dist / "modell"),
+        ]
+        subprocess.run([python.stdout.strip(), "-I", *script], check=True, timeout=300)
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"Hinweis: Pakete nicht übersetzt, der Rechner startet langsamer ({error})")
+        return False
+    return (dist / "modell" / "uebersetzt.zip").is_file()
 
 
 def load_texts(language: str, public: bool = True) -> dict[str, str]:
@@ -2528,19 +2592,22 @@ def build(
     stand["changed_note"] = texts["fuss.geaendert"] if stand["changed"] else ""
     site = Site(data=data, texts=texts, config=config, stand=stand, language=language)
     shutil.copytree(STATIC_DIR, dist, dirs_exist_ok=True)
+    bundle = write_model_bundle(dist)
+    write_prepared(dist)
+    runtime = copy_runtime(dist)
+    stand["bytecode"] = runtime and translate_packages(dist)
     write_data(site, dist, runs)
     build_pages(site, dist)
     if report is not None:
         build_method(site, dist, report)
     build_catalog(site, dist, report)
     write_finding_aids(site, dist, report)
-    bundle = write_model_bundle(dist)
     return {
         "dist": dist,
         "pages": len(list(dist.rglob("*.html"))),
         "runs": len(runs),
         "bundle_mb": bundle.stat().st_size / 1e6,
-        "runtime": copy_runtime(dist),
+        "runtime": runtime,
         "stand": site.stand,
         "method": method_summary(report),
     }

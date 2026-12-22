@@ -42,6 +42,27 @@ Kosten in Milliarden Franken pro Jahr (laufend und zu Preisen von 2025), Fonds i
 | 175 % ab 2030 | 2,97 | 3,75 | 4,69 | 2,86 | 3,27 | 3,70 | −4,6 % | −250,0 % | 2040 |
 | 200 % ab 2030 | 4,01 | 5,08 | 6,35 | 3,87 | 4,43 | 5,01 | −18,1 % | −304,4 % | 2039 |
 
+## Nur für neue Renten
+
+Kosten der Aufhebung nur für neue Renten im Verhältnis zur Aufhebung für alle Renten. Das Altersprofil (ältere Rentnerinnen und Rentner sind seltener plafoniert, weil mehr von ihnen verwitwet sind) ist am Jahr 2035 des Bundesrates ausgerichtet (Botschaft 2025, Tabellen 17 und 20); das Jahr 2030 (Tabellen 16 und 19) ist der Prüfstein.
+
+| Jahr | Bundesrat | Modell | Modell ohne Altersprofil |
+|---|---|---|---|
+| 2030 | 8,7 % | 7,7 % | 5,7 % |
+| 2035 | 37,4 % | 37,3 % | 29,2 % |
+| 2040 | – | 58,0 % | 48,0 % |
+| 2050 | – | 86,4 % | 79,3 % |
+| 2060 | – | 98,4 % | 96,8 % |
+
+Wirkung ab 2030; Kosten in Milliarden Franken zu laufenden Preisen, Fonds in Prozent einer Jahresausgabe.
+
+| Einstellung | Kosten 2030 | 2040 | 2050 | Fonds 2040 | Fonds 2070 | Fonds leer im Jahr |
+|---|---|---|---|---|---|---|
+| 175 %, alle Renten | 2,97 | 3,75 | 4,69 | −4,6 % | −250,0 % | 2040 |
+| 175 %, neue Renten | 0,23 | 2,18 | 4,06 | 21,0 % | −204,4 % | 2044 |
+| 200 %, alle Renten | 4,01 | 5,08 | 6,35 | −18,1 % | −304,4 % | 2039 |
+| 200 %, neue Renten | 0,31 | 2,94 | 5,48 | 15,9 % | −243,6 % | 2043 |
+
 ## Empfindlichkeit
 
 Plafond ab 2030 mit anderen Werten der Annahmen; Kosten in Milliarden Franken zu laufenden Preisen. Ohne Trend ist die mittlere Kürzung neu geeicht, damit 2030 wieder 6,10 Prozent der Ausgaben kostet. Die mittlere Kürzung selbst wirkt im Verhältnis: 10 Prozent mehr geben 10 Prozent höhere Kosten.
