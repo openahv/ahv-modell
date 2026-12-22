@@ -92,7 +92,20 @@ ranges:
       - {id: entscheid_l_3_1, at: "Entscheid L-3.1"}
       - {id: entscheid_d_2_4, at: "Entscheid D-2.4"}
       - {id: efv_langfristperspektiven_2024, at: "S. 21, Tabelle 2 (Realzins langfristig 1,4 Prozent)"}
-    rationale: 2 Prozent des BSV ±1 Prozentpunkt; der Realzins der EFV (1,4 Prozent) liegt darin.
+    rationale: >-
+      2 Prozent des BSV ±1 Prozentpunkt. Gilt nur, solange der Fonds Vermögen hat (Entscheid D-2.5); im Referenzszenario
+      ist er ab 2049 leer, darum wirkt sie wenig.
+
+  debt_interest:
+    label: Schuldzins eines negativen Fonds
+    set_by: KI (Claude)
+    low: {fund_debt_real_interest: 0.01}
+    high: {fund_debt_real_interest: 0.03}
+    sources:
+      - {id: entscheid_l_3_1, at: "Entscheid L-3.1"}
+      - {id: entscheid_d_2_5, at: "Entscheid D-2.5"}
+      - {id: efv_langfristperspektiven_2024, at: "S. 21, Tabelle 2 (Realzins langfristig 1,4 Prozent)"}
+    rationale: 2 Prozent des Basisfalls ±1 Prozentpunkt; der Realzins der EFV (1,4 Prozent) liegt darin.
 
   vat_ratio_trend:
     label: Mehrwertsteuer gegenüber den AHV-Einkommen nach 2040 (Trend)

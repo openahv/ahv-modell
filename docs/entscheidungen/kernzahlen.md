@@ -95,10 +95,10 @@ Empfindlichkeit: reale Rendite nach 2040 minus 1 Prozentpunkt. Datei `parameters
 
 | Grösse | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 |
 |---|---:|---:|---:|---:|---:|---:|
-| Fonds, Mio. Franken | 58’805 | 30’946 | −4’918 | −124’831 | −283’507 | 534’761 |
-| Differenz zu «Basis» | 0 | 0 | −451 | 16’318 | 146’904 | 402’512 |
-| Fonds in % der Ausgaben | 89,4 | 35,8 | −4,6 | −76,4 | −99,2 | 109,8 |
-| Differenz zu «Basis» | 0,0 | 0,0 | −0,4 | 10,0 | 51,4 | 82,6 |
+| Fonds, Mio. Franken | 58’805 | 30’946 | −5’233 | −142’537 | −433’799 | 122’816 |
+| Differenz zu «Basis» | 0 | 0 | −765 | −1’388 | −3’388 | −9’433 |
+| Fonds in % der Ausgaben | 89,4 | 35,8 | −4,9 | −87,3 | −151,7 | 25,2 |
+| Differenz zu «Basis» | 0,0 | 0,0 | −0,7 | −0,8 | −1,2 | −1,9 |
 | Umlageergebnis, Mio. Franken | −2’043 | −3’451 | −3’175 | −3’636 | 9’526 | 55’472 |
 | Differenz zu «Basis» | 0 | 0 | 0 | 0 | 0 | 0 |
 | Ausgaben, Mio. Franken | 65’772 | 86’364 | 107’885 | 163’289 | 285’872 | 487’033 |
@@ -110,10 +110,40 @@ Empfindlichkeit: reale Rendite nach 2040 plus 1 Prozentpunkt. Datei `parameters/
 
 | Grösse | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 |
 |---|---:|---:|---:|---:|---:|---:|
-| Fonds, Mio. Franken | 58’805 | 30’946 | −3’906 | −159’478 | −644’874 | −769’811 |
-| Differenz zu «Basis» | 0 | 0 | 562 | −18’329 | −214’463 | −902’060 |
-| Fonds in % der Ausgaben | 89,4 | 35,8 | −3,6 | −97,7 | −225,6 | −158,1 |
-| Differenz zu «Basis» | 0,0 | 0,0 | 0,5 | −11,2 | −75,0 | −185,2 |
+| Fonds, Mio. Franken | 58’805 | 30’946 | −3’649 | −139’664 | −426’785 | 142’606 |
+| Differenz zu «Basis» | 0 | 0 | 819 | 1’485 | 3’626 | 10’357 |
+| Fonds in % der Ausgaben | 89,4 | 35,8 | −3,4 | −85,5 | −149,3 | 29,3 |
+| Differenz zu «Basis» | 0,0 | 0,0 | 0,8 | 0,9 | 1,3 | 2,1 |
+| Umlageergebnis, Mio. Franken | −2’043 | −3’451 | −3’175 | −3’636 | 9’526 | 55’472 |
+| Differenz zu «Basis» | 0 | 0 | 0 | 0 | 0 | 0 |
+| Ausgaben, Mio. Franken | 65’772 | 86’364 | 107’885 | 163’289 | 285’872 | 487’033 |
+| Differenz zu «Basis» | 0 | 0 | 0 | 0 | 0 | 0 |
+
+### alternative_schuldzins_minus_1
+
+Empfindlichkeit: Schuldzins eines negativen Fonds minus 1 Prozentpunkt. Datei `parameters/scenarios/alternative_schuldzins_minus_1.yaml`, Ausgangsszenario «Basis».
+
+| Grösse | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 |
+|---|---:|---:|---:|---:|---:|---:|
+| Fonds, Mio. Franken | 58’805 | 30’946 | −4’183 | −123’735 | −281’517 | 567’022 |
+| Differenz zu «Basis» | 0 | 0 | 285 | 17’414 | 148’895 | 434’773 |
+| Fonds in % der Ausgaben | 89,4 | 35,8 | −3,9 | −75,8 | −98,5 | 116,4 |
+| Differenz zu «Basis» | 0,0 | 0,0 | 0,3 | 10,7 | 52,1 | 89,3 |
+| Umlageergebnis, Mio. Franken | −2’043 | −3’451 | −3’175 | −3’636 | 9’526 | 55’472 |
+| Differenz zu «Basis» | 0 | 0 | 0 | 0 | 0 | 0 |
+| Ausgaben, Mio. Franken | 65’772 | 86’364 | 107’885 | 163’289 | 285’872 | 487’033 |
+| Differenz zu «Basis» | 0 | 0 | 0 | 0 | 0 | 0 |
+
+### alternative_schuldzins_plus_1
+
+Empfindlichkeit: Schuldzins eines negativen Fonds plus 1 Prozentpunkt. Datei `parameters/scenarios/alternative_schuldzins_plus_1.yaml`, Ausgangsszenario «Basis».
+
+| Grösse | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 |
+|---|---:|---:|---:|---:|---:|---:|
+| Fonds, Mio. Franken | 58’805 | 30’946 | −4’758 | −161’355 | −651’015 | −789’901 |
+| Differenz zu «Basis» | 0 | 0 | −290 | −20’206 | −220’604 | −922’150 |
+| Fonds in % der Ausgaben | 89,4 | 35,8 | −4,4 | −98,8 | −227,7 | −162,2 |
+| Differenz zu «Basis» | 0,0 | 0,0 | −0,3 | −12,4 | −77,2 | −189,3 |
 | Umlageergebnis, Mio. Franken | −2’043 | −3’451 | −3’175 | −3’636 | 9’526 | 55’472 |
 | Differenz zu «Basis» | 0 | 0 | 0 | 0 | 0 | 0 |
 | Ausgaben, Mio. Franken | 65’772 | 86’364 | 107’885 | 163’289 | 285’872 | 487’033 |

@@ -172,7 +172,7 @@ $t$ Jahr, $k$ Rentenart.
 | $U(t)$ | Umlageergebnis | D |
 | $K(t)$, $B(t)$ | Anlageergebnis, Betriebsergebnis | D |
 | $\rho(t)$, $\rho^{\text{nom}}(t)$ | Reale und nominale Rendite des Fonds | D |
-| $\Delta\rho(t)$, $\rho^{\text{nom}}_{-}(t)$ | Zuschlag auf die reale Rendite bei negativem Fonds (Basis 0); nominaler Zins auf negativem Kapital | D |
+| $\rho_{-}(t)$, $\rho^{\text{nom}}_{-}(t)$ | Realer und nominaler Zins auf negativem Kapital (Schuldzins, eigene Annahme) | D |
 | $F(t)$ | Fonds am Jahresende | D |
 | $D^{\text{IV}}(t)$, $R^{\text{IV}}(t)$ | Schuld der IV bei der AHV am Ende des Jahres ($D^{\text{IV}}(t) = \max(D^{\text{IV}}(t-1) - R^{\text{IV}}(t), 0)$), Rückzahlung der IV im Jahr (im Basisfall null) | D |
 | $Q$, $\iota$ | Nicht angelegter Teil des Kapitals, Zins auf der Schuld der IV (nur in der alternativen Form des Anlageergebnisses) | D |

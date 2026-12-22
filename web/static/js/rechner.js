@@ -9,6 +9,7 @@ import {
   bsvNotes,
   bsvSummary,
   axisTitle,
+  belowZeroNote,
   contentChoices,
   continuationBox,
   fixedNotes,
@@ -35,11 +36,12 @@ import { choiceText, clear, el, formatParameter, hundertProzent, laeufe, loadJso
 import { createNeedBox } from "./bedarf.js";
 import { Rechenkern } from "./rechenkern.js";
 import { createPots, paidByAhv, paidInYear } from "./toepfe.js";
-import { CHOICES, effectTable, unitText } from "./wirkung.js";
+import { choiceSelect, describe, effectTable, LEVEL } from "./wirkung.js";
 import { currentRange, firstYear, flag, initRange, lastYear, onRange, rangeControl, rangeQuery, setRange, SHORT_RANGE } from "./zeitraum.js";
+import { tableYears } from "./zeitreihen.js";
 
 const SELF_TEST_LIMIT = 1e-9; // grösste erlaubte relative Abweichung von den veröffentlichten Zahlen
-const state = { scenario: "base", values: {}, column: "fund_ratio", result: null, needResult: null, ready: false, effects: null, effectsFailed: false, effectChoice: "pay_as_you_go_result", effectReal: true, effectsOpen: null };
+const state = { scenario: "base", values: {}, column: "fund_ratio", result: null, needResult: null, ready: false, effects: null, effectsFailed: false, effectChoice: LEVEL, effectReal: true, effectsOpen: null };
 // Die letzte Einstellung, mit der das Modell rechnen konnte, und ihr Ergebnis. Bricht ein Lauf ab, bleiben
 // diese Grafik und diese Werte stehen (Entscheid Q-2.11).
 let lastValid = { scenario: "base", values: {}, result: null, need: null };
@@ -423,8 +425,20 @@ function scheduleEffects() {
   effectsTimer = setTimeout(() => runEffects(token), 400);
 }
 
+// Die Grafik zeigt eine andere Grösse: Der Stand «ohne» und «mit» wechselt mit; die Läufe hat das Modell schon.
+function followFigure() {
+  if (!state.effects || state.effects.quantity === state.column) return;
+  effectsToken += 1;
+  runEffects(effectsToken);
+}
+
+// Die Jahre der Wirkungstabellen: der Zeitraum der Grafik, vorn das erste Jahr mit einer Wirkung (zeitreihen.js).
+// Auf dem Handy eine Spalte weniger, damit die Tabelle ohne Schieben passt.
+const phone = matchMedia("(max-width: 40rem)");
+const effectYears = (since) => tableYears(currentRange(), since, { first: laeufe.model.first_projection_year, standard: { von: laeufe.model.base_year, bis: SHORT_RANGE } }, phone.matches ? 4 : 5);
+
 async function runEffects(token) {
-  const request = { based_on: state.scenario, values: { ...state.values }, groups: effectGroups() };
+  const request = { based_on: state.scenario, values: { ...state.values }, groups: effectGroups(), quantity: state.column };
   let steps = 1;
   for (let step = 0; step < steps; step += 1) {
     const answer = await kern.wirkung({ ...request, step });
@@ -460,29 +474,30 @@ function renderEffects() {
   if (!state.effects) {
     body.append(el("p", { class: "klein", role: "status" }, t(state.effectsFailed ? "wirkung.fehler" : "wirkung.gerechnet")));
   } else {
-    const choice = el("select", { "aria-label": t("wirkung.groesse") }, CHOICES.map(([name, key]) => el("option", { value: name, selected: name === state.effectChoice }, t(key))));
+    const stock = state.effectChoice === LEVEL;
+    const choice = choiceSelect(state.effectChoice, (name) => {
+      state.effectChoice = name;
+      renderEffects();
+    });
     const prices = el(
       "select",
-      { "aria-label": t("wirkung.preise"), disabled: state.effectChoice === "fund_ratio" },
+      { "aria-label": t("wirkung.preise") },
       el("option", { value: "real", selected: state.effectReal }, t("wirkung.preise_real")),
       el("option", { value: "nominal", selected: !state.effectReal }, t("wirkung.preise_nominal")),
     );
-    choice.addEventListener("change", () => {
-      state.effectChoice = choice.value;
-      renderEffects();
-    });
     prices.addEventListener("change", () => {
       state.effectReal = prices.value === "real";
       renderEffects();
       for (const card of cards.values()) card.draw();
     });
+    const several = state.effects.levers.length > 1;
     body.append(
-      el("p", { class: "klein" }, t("wirkung.einleitung", { szenario: t(`lauf.${state.scenario}`) })),
-      el("div", { class: "wirkung-wahl" }, choice, prices),
-      el("p", { class: "klein" }, t("wirkung.beschreibung", { einheit: unitText(state.effectChoice, state.effectReal) })),
-      el("div", { class: "wirkung-tabellenfeld" }, effectTable(state.effects, state.effectChoice, state.effectReal, leverLabel)),
-      state.effects.levers.length > 1 && !state.effects.together ? el("p", { class: "klein" }, t("wirkung.ohne_einzel")) : "",
-      el("p", { class: "klein" }, t("wirkung.methode_text"), " ", el("a", { href: `${root}methode/f-unsicherheit.html#sec-wirkung-je-einstellung` }, t("wirkung.methode_link"))),
+      el("p", { class: "klein" }, t(stock ? "wirkung.einleitung_stand" : "wirkung.einleitung", { szenario: t(`lauf.${state.scenario}`) })),
+      el("div", { class: "wirkung-wahl" }, choice, stock ? null : prices),
+      el("p", { class: "klein" }, describe(state.effects, state.effectChoice, state.effectReal)),
+      el("div", { class: "wirkung-tabellenfeld" }, effectTable(state.effects, state.effectChoice, state.effectReal, effectYears(state.effects.total.since), leverLabel, t(`lauf.${state.scenario}`))),
+      several && !stock && !state.effects.together ? el("p", { class: "klein" }, t("wirkung.ohne_einzel")) : "",
+      el("p", { class: "klein" }, several && !stock ? `${t("wirkung.zusammenwirken_text")} ` : "", el("a", { href: `${root}methode/f-unsicherheit.html#sec-wirkung-je-einstellung` }, t("wirkung.methode_link"))),
     );
   }
   const details = el("details", { class: "wirkung", open: state.effectsOpen ?? matchMedia("(min-width: 64rem)").matches }, el("summary", {}, t("wirkung.titel")), body);
@@ -650,6 +665,9 @@ function buildFigure(host) {
     refreshFigure();
     renderTiles();
     clear(nodes.potPayments).append(paidByAhv(state.result, currentRange().bis) ?? "");
+    followFigure();
+    renderEffects();
+    for (const card of cards.values()) card.draw();
   };
   const bsv = overlayToggle("bsv", t("grafik.bsv_zeigen"));
   const back = overlayToggle("rueck", t("grafik.rueckrechnung_zeigen"));
@@ -703,6 +721,7 @@ function buildFigure(host) {
         ...bsvNotes([state.column], state.scenario, { priced: state.column.endsWith("_2025_prices") }),
         currentRange().bis > first ? bandNote(state.column) : "",
         currentRange().bis > first ? fanNote(state.column) : "",
+        belowZeroNote(state.column, laeufe.runs[state.scenario], state.result),
         state.result && !ownFan.own() && hasFan(state.column) ? t("faecher.nur_szenario") : "",
         fixedNotes(currentRange().bis),
         state.result ? t("grafik.quelle_eigen", { version: stand.version }) : sourceLine(),
@@ -736,6 +755,7 @@ async function build() {
     effectsPending: () => !state.effects && !state.effectsFailed,
     effectReal: () => state.effectReal,
     realReturn: (pot) => realReturn(pot, regler.real_returns),
+    effectYears,
     paceSupport: async (card, perYear) => {
       const answer = await kern.tempo(state.scenario, card, perYear);
       return answer.ok ? answer.support : null;
@@ -760,7 +780,7 @@ async function build() {
   nodes.problem = el("div", {});
   nodes.pots = createPots();
   nodes.potPayments = el("div", { class: "toepfe-ausgabe" });
-  const figureHost = el("div", {});
+  const figureHost = el("div", { class: "rechner-grafik" });
 
   const featured = new Set(regler.groups.flatMap((group) => group.parameters));
   const scenario = toggle(

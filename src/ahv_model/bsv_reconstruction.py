@@ -52,6 +52,10 @@ CONTINUATIONS = {
 }
 """The continuations after 2040 take the value of 2040, so they move with it."""
 
+ALONG = {"fund_real_return": ("fund_debt_real_interest",)}
+"""Parameters that move with an assumption: the formula that meets the tables of the BSV computes a
+negative capital with the same rate as a positive one (Entscheide D-2.3 and D-2.5)."""
+
 LARGEST_SHIFT = 0.0005
 """±0.05 percentage points (as a share): inside the rounding of the published assumptions."""
 
@@ -115,7 +119,7 @@ def shifted(parameters: ResolvedParameters, shifts: dict[str, float]) -> Resolve
     values = dict(parameters.values)
     moved = parameters.years >= FIRST_SHIFTED_YEAR
     for name, shift in shifts.items():
-        for target in (name, CONTINUATIONS[name]):
+        for target in (name, CONTINUATIONS[name], *ALONG.get(name, ())):
             values[target] = np.where(moved, values[target] + shift, values[target])
     return replace(parameters, values=values)
 

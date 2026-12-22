@@ -282,7 +282,7 @@ def sensitivity_table() -> pd.DataFrame:
 def test_every_range_is_checked_like_a_scenario_file() -> None:
     sources = load_sources(paths.SOURCES_FILE)
     ranges = range_scenarios(SENSITIVITY_FILE, parameter_set(), sources)
-    assert len(ranges) == 10
+    assert len(ranges) == 11
     for item, low, high in ranges.values():
         assert set(low.overrides) == set(item.low)
         assert set(high.overrides) == set(item.high)
@@ -292,7 +292,7 @@ def test_every_range_is_checked_like_a_scenario_file() -> None:
 def test_ranges_after_the_horizon_have_no_effect_in_2040() -> None:
     table = sensitivity_table()
     after = table[(table.group == "Annahmen nach dem Horizont") & (table.year == 2040)]
-    assert len(after) == 20
+    assert len(after) == 22
     assert after[["effect_low", "effect_high"]].to_numpy() == pytest.approx(0.0, abs=1e-9)
 
 
@@ -325,15 +325,16 @@ def test_the_cross_border_commuters_of_the_bfs_are_a_component_of_their_own() ->
 
 
 @pytest.mark.parametrize("year", [2070, 2100])
-def test_a_higher_return_moves_the_fund_away_from_zero(year: int) -> None:
-    """A negative fund is a debt at the same return: a higher return deepens it."""
+def test_a_higher_return_helps_and_a_higher_debt_interest_hurts_the_fund(year: int) -> None:
+    """Two separate assumptions (Entscheide D-2.4 and D-2.5): the return acts on the wealth, the
+    interest on the debt; the fund is negative in these years, so the interest acts more."""
     table = sensitivity_table()
-    row = table[
-        (table.label == "Reale Rendite des Fonds nach 2040")
-        & (table.year == year)
-        & (table.quantity == "fund_ratio")
-    ].iloc[0]
-    assert np.sign(row.effect_high - row.effect_low) == np.sign(row.base)
+    rows = table[(table.year == year) & (table.quantity == "fund_ratio")].set_index("label")
+    low, high = rows["effect_low"].to_dict(), rows["effect_high"].to_dict()
+    earned, paid = "Reale Rendite des Fonds nach 2040", "Schuldzins eines negativen Fonds"
+    assert low[earned] < 0 < high[earned]
+    assert high[paid] < 0 < low[paid]
+    assert low[paid] > high[earned]
 
 
 def test_sensitivity_base_is_the_reference_scenario() -> None:
@@ -431,7 +432,7 @@ def test_every_additional_set_is_in_the_table_of_additional_sets() -> None:
 def test_ranges_table_lists_every_range_with_its_sources() -> None:
     table = ranges_table()
     rows = [line for line in table.splitlines()[2:] if line.startswith("|")]
-    assert len(rows) == 10
+    assert len(rows) == 11
     assert all("Entscheid L-3.1" in row for row in rows)
 
 

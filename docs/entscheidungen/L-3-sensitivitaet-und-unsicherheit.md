@@ -23,6 +23,7 @@ ihre Werte «tief» und «hoch».
    - Strukturfaktor: 0 bis 0,7 Prozent
    - Teuerung: 0 bis 2 Prozent
    - reale Rendite: 1 bis 3 Prozent
+   - realer Schuldzins eines negativen Fonds: 1 bis 3 Prozent
    - Trend der Mehrwertsteuer: ±0,21 Prozent pro Jahr
    - Elastizität der Neurente: 0 bis 0,513
    - Abstand zwischen Grenzarbeit und Rente: 15 bis 40 Jahre
@@ -45,7 +46,10 @@ es an ihr hängt. Jede Bandbreite hat darum einen belegten Grund:
 - **Strukturfaktor 0 bis 0,7 Prozent:** von keinem Zuschlag bis zum gerundeten Wert 2040 des Szenarios «hoch» des BSV
   (0,708); der Wert «tief» liegt bei 0,044.
 - **Teuerung 0 bis 2 Prozent:** das Zielband der Nationalbank, in dessen Mitte die Annahme liegt.
-- **Reale Rendite 1 bis 3 Prozent:** 2 Prozent des BSV ±1 Prozentpunkt; der Realzins der EFV (1,4 Prozent) liegt darin.
+- **Reale Rendite 1 bis 3 Prozent:** 2 Prozent des BSV ±1 Prozentpunkt.
+- **Schuldzins 1 bis 3 Prozent:** 2 Prozent des Basisfalls ±1 Prozentpunkt; der Realzins der EFV (1,4 Prozent) liegt darin.
+  Bis Version 1.0 waren Rendite und Schuldzins eine Bandbreite
+  ([Entscheid D-2.5 (Negativer Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-5)).
 - Trend der Mehrwertsteuer, Elastizität der Neurente und Abstand der Grenzgänger: Bandbreiten aus ihren Entscheiden
   ([Entscheid D-1.5 (Mehrwertsteuer nach 2040)](D-1-einnahmen.md#d-1-5),
   [Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](C-3-hoehe-der-altersrenten.md#c-3-7),
@@ -83,13 +87,13 @@ Art, `set_by` und Quellen.
   ([L-4 Stochastische Projektion](L-4-stochastische-projektion.md)).
 
 **Wirkung:** 2040 wirken die Annahmen nach dem Horizont nicht. Auf den Fonds 2130 wirken ihre Bandbreiten zwischen
-+82,6 und −185,2 (reale Rendite) und −1’641,0 und +1’299,1 Prozentpunkten einer Jahresausgabe (Strukturfaktor); die
++2,1 und −1,9 (reale Rendite) und −1’641,0 und +1’299,1 Prozentpunkten einer Jahresausgabe (Strukturfaktor); die
 Rangfolge steht in [Entscheid L-3.2 (Grösste Hebel)](L-3-sensitivitaet-und-unsicherheit.md#l-3-2) (Kapitel
 «Unsicherheit», Tabelle der Sensitivität, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Datei `parameters/sensitivity.yaml` (Bandbreiten `fertility`, `mortality_decline`, `migration`,
-`real_wage`, `structural_factor`, `inflation`, `real_return`, `vat_ratio_trend`, `new_pension_elasticity`,
-`commuter_pension_lag`); Parameter `mortality_decline_scale`; Gleichung @eq-tornado im Kapitel «Unsicherheit»;
+`real_wage`, `structural_factor`, `inflation`, `real_return`, `debt_interest`, `vat_ratio_trend`,
+`new_pension_elasticity`, `commuter_pension_lag`); Parameter `mortality_decline_scale`; Gleichung @eq-tornado im Kapitel «Unsicherheit»;
 Funktionen `range_scenarios`, `sensitivity` und `with_one_parameter_of` in `src/ahv_model/scenarios.py`,
 `ranges_table` und `sensitivity_markdown` in `src/ahv_model/docs_longterm.py`.
 
@@ -281,8 +285,8 @@ Alternativen oder den Grund, «Festgelegt von» hat nur die erlaubten Werte); `t
 
 **Frage:** Wie zeigt die Webseite, was jede Einstellung für sich bewirkt, wenn jemand mehrere Regler verstellt?
 
-**Entscheid:** Das Modell rechnet jede Einstellung (jede Karte) allein gegen das Ausgangsszenario und zeigt dazu das
-Zusammenwirken als Rest, in Milliarden Franken pro Jahr für 2030, 2040, 2050, 2070 und 2100.
+**Entscheid:** Das Modell rechnet jede Einstellung (jede Karte) allein gegen das Ausgangsszenario und zeigt getrennt, was
+sich in einem Jahr ändert, was sich seit dem Start zusammenzählt und wo der Fonds ohne und mit der Einstellung steht.
 
 1. Ein Hebel ist eine Karte der Webseite. Parameter, die zusammengehören (Stützpunkt am Horizont, Stützpunkt 2130 und
    naher Stützpunkt einer Entwicklung; Betrag und Startjahr eines Hebels), sind ein Hebel. Eine Ausnahme: Der Schalter
@@ -294,11 +298,23 @@ Zusammenwirken als Rest, in Milliarden Franken pro Jahr für 2030, 2040, 2050, 2
    ist $Z = \Delta - \sum_k \Delta_k$ (@eq-wirkung-zerlegung im Kapitel «Unsicherheit»). Die Wirkungen und $Z$ ergeben
    die Gesamtwirkung ohne Rest.
 3. Das Modell verteilt $Z$ nicht auf die Hebel; es steht als eigene Zeile.
-4. Gezeigt werden Ausgaben, Einnahmen ohne Kapitalertrag, Jahresergebnis, Fonds und Fonds in Prozent einer
-   Jahresausgabe (in Prozentpunkten), zu Preisen von 2025 oder zu laufenden Preisen. Jede Karte mit einer Einstellung
-   zeigt die Wirkung ihrer Einstellung allein.
+4. Jede Karte zeigt drei Blöcke mit eigener Überschrift und Einheit:
+   - pro Jahr (Mrd. Franken): Ausgaben, Einnahmen ohne Kapitalertrag, Zinsen des Fonds, Ergebnis des Jahres (Einnahmen
+     minus Ausgaben plus Zinsen);
+   - zusammengezählt seit dem ersten Jahr mit einer Wirkung (Mrd. Franken): Einnahmen minus Ausgaben, Zinsen, Änderung des
+     Fonds;
+   - den Stand der Grösse, die auch die Grafik zeigt, ohne und mit der Einstellung. Eine Differenz in Prozentpunkten gibt es
+     nicht mehr.
+
+   Die Tabelle aller Einstellungen zeigt eine dieser Zahlen je Hebel, voreingestellt den Stand.
 5. Rechnet das Modell einen Hebel allein nicht (die Werte passen nur zusammen), hat er keine Zahl, und das
    Zusammenwirken entfällt mit Hinweis.
+6. Die Jahre folgen dem Zeitraum der Grafik: höchstens fünf, auf dem Handy vier, mit dem ersten Jahr mit einer Wirkung vorn.
+7. Zu Preisen von 2025 zählen die Zinsen nach Abzug der Teuerung, so wie das BSV sein Kapital entwertet. Nur so ergeben die
+   zusammengezählten Zeilen die Änderung des Fonds (@eq-wirkung-zins).
+
+_Punkte 4, 6 und 7 gelten ab Version 1.1._ Vorher zeigte die Tabelle Ausgaben, Einnahmen, Umlageergebnis und den Fonds als
+Differenz in Prozentpunkten, für feste Jahre.
 
 **Begründung:** Eine Person mit drei oder fünf Einstellungen sieht eine Linie und kann nicht sagen, welcher Hebel sie
 bewegt. Ein Beispiel: Gewicht der Löhne 25 Prozent ab 2029, Bundesbeitrag 24,8 Prozent ab 2028 und eine Geburtenziffer
@@ -313,6 +329,14 @@ und der Prozentwert ein Verhältnis zweier Grössen, die sich beide ändern: Er 
 Bei Beträgen eines Jahres ist $Z$ klein (der Mischindex und die Geburtenziffer 2070: unter 2 Prozent der Gesamtwirkung der
 Ausgaben), beim Fonds und seinem Prozentwert gross.
 
+*Pro Jahr und zusammengezählt.* Eine Fachperson las die frühere Tabelle falsch, aus drei guten Gründen. Beim Bundesbeitrag
+von 26 Prozent ab 2029 stand 2030 +3,7 Milliarden; sie erwartete 7,4, zwei Jahre zusammen. Beides stimmt, die Tabelle sagte
+nicht, was sie zeigt. Der Fonds stieg 2100 um «+626,2» Prozentpunkte, während die Grafik daneben einen Stand in Prozent zeigt;
+gelesen wurden 626 Milliarden. Und bei einer Rendite von 2,2 statt 2 Prozent standen Ausgaben, Einnahmen und Ergebnis auf
+0,00, der Fonds änderte sich trotzdem, weil die Zeile mit den Zinsen fehlte. Jetzt steht 2030 +3,7 pro Jahr und +7,3
+zusammen seit 2029 (3,63 und 3,67), mit Zinsen +7,5, und der Fonds steht bei 101,2 statt 89,4 Prozent. Bei der Rendite steht
+alles in der Zeile der Zinsen.
+
 Die Verteilung von $Z$ auf die Hebel hat keine eindeutige Lösung. Shapley-Werte teilen $Z$ gerecht auf, brauchen aber
 $2^n$ Läufe (mit acht Hebeln 256 Läufe zu je rund 0,4 Sekunden im Browser). Die Wirkung eines Hebels «zuletzt» (alle
 anderen sind schon gesetzt) hängt von der Reihenfolge ab. Die eigene Zeile ist ehrlich und rechnet mit $n + 2$ Läufen;
@@ -322,8 +346,8 @@ jeder Lauf bleibt gemerkt, ein verschobener Regler kostet einen Lauf.
 die Ausgaben um 1 Milliarde pro Jahr senkt, gibt dem Fonds nach zehn Jahren rund 10 Milliarden samt Zins; das sind bei
 Ausgaben von 85 Milliarden etwa 12 Prozentpunkte, nicht einer. Dass auch der Nenner sinkt, verstärkt das nur wenig:
 Beim Mischindex mit 25 Prozent Löhnen kommen 2040 von 10,1 Punkten +9,2 vom Bestand und +0,9 von den Ausgaben
-([Fonds in Prozent: Zähler und Nenner](../hebelwirkung.md#der-fonds-in-prozent-zähler-und-nenner)). Die Webseite sagt
-das beim Fonds in Prozent in Worten; die Tabelle zeigt neben ihm den Fonds in Milliarden Franken.
+([Fonds in Prozent: Zähler und Nenner](../hebelwirkung.md#der-fonds-in-prozent-zähler-und-nenner)). Die Webseite
+zeigt darum den Stand ohne und mit der Einstellung und daneben die Änderung in Milliarden Franken.
 
 **Quellen:** keine amtliche Quelle; es ist eine Darstellung der Läufe des Modells. Die Gegenprobe der Zahlen steht im
 [Entscheid C-4.6 (Wachstum der Ausgaben und Wirkung des Mischindexes)](C-4-rentenanpassung.md#c-4-6).
@@ -335,6 +359,8 @@ das beim Fonds in Prozent in Worten; die Tabelle zeigt neben ihm den Fonds in Mi
 - Jeden Hebel «zuletzt» (auf allen anderen) rechnen: hängt von der Reihenfolge ab und gibt Zahlen, die nicht zur
   Gesamtwirkung addieren.
 - Den Rest weglassen und die Wirkungen proportional hochrechnen: verbirgt, wo sich Hebel beeinflussen.
+- Den Fonds als Differenz in Prozentpunkten zeigen: passt nicht zur Grafik daneben und wird als Milliarden gelesen.
+- Die Zinsen zu Preisen von 2025 ohne Abzug der Teuerung: Die Zeilen ergäben zusammengezählt nicht die Änderung des Fonds.
 - Die Wirkung mit der Faustregel (Änderung des Gewichts mal Reallohnwachstum) schätzen: unterschätzt (siehe C-4.6) und
   gilt nur für den Mischindex.
 
@@ -342,8 +368,8 @@ das beim Fonds in Prozent in Worten; die Tabelle zeigt neben ihm den Fonds in Mi
 Zahlen des Beispiels stammen aus dem Lauf der drei Einstellungen (`tests/test_hebelwirkung.py`,
 `test_the_effects_of_the_levers_and_the_rest_add_up_to_the_total`).
 
-**Im Modell:** Gleichung @eq-wirkung-zerlegung im Kapitel «Unsicherheit», Abschnitt «Wirkung je Einstellung»; Code:
-`src/ahv_model/effects.py`, Funktionen `lever_groups`, `split_levers` und `lever_effects`; `src/ahv_model/web_export.py`, Funktionen
+**Im Modell:** Gleichungen @eq-wirkung-zerlegung und @eq-wirkung-zins im Kapitel «Unsicherheit», Abschnitt «Wirkung je
+Einstellung»; Code: `src/ahv_model/effects.py`, Funktionen `account_columns`, `lever_groups`, `split_levers` und `lever_effects`; `src/ahv_model/web_export.py`, Funktionen
 `effects`, `effect_steps` und `effects_json`; Webseite: `web/static/js/wirkung.js`, `web/static/js/rechner.js`,
 `web/static/js/karten.js`.
 
@@ -357,7 +383,10 @@ Zahlen des Beispiels stammen aus dem Lauf der drei Einstellungen (`tests/test_he
 `test_independent_levers_have_a_small_rest_and_dependent_ones_a_visible_one`, `test_levers_are_the_cards_of_the_website`,
 `test_a_lever_the_model_refuses_alone_gives_no_effect_and_no_rest`,
 `test_the_fund_ratio_gains_more_than_the_fund_alone_because_the_denominator_falls`,
-`test_the_saving_of_one_year_is_not_the_gain_of_the_fund`).
+`test_the_saving_of_one_year_is_not_the_gain_of_the_fund`,
+`test_the_lines_of_the_card_add_up_in_both_price_bases`, `test_the_federal_contribution_of_26_percent_explains_itself`,
+`test_a_better_return_shows_in_the_interest_and_never_hurts`); `tests/test_web_site.py`
+(`test_the_years_of_the_effect_follow_the_figure`).
 
 **Festgelegt von:** der KI (Claude).
 

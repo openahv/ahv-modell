@@ -1333,6 +1333,52 @@ CHART = {
 }
 
 
+TABLE_YEARS_SCRIPT = """\
+import { readFileSync } from "node:fs";
+const { tableYears } = await import(process.argv[2]);
+const { limits, cases } = JSON.parse(readFileSync(process.argv[3], "utf8"));
+const answers = cases.map(([von, bis, since, most]) => tableYears({ von, bis }, since, limits, most));
+process.stdout.write(JSON.stringify(answers));
+"""
+
+TABLE_YEARS: tuple[tuple[tuple[int, int, int | None, int], list[int]], ...] = (
+    ((2025, 2070, 2029, 5), [2029, 2030, 2040, 2050, 2070]),  # the reform of the feedback
+    ((2025, 2070, 2029, 4), [2029, 2030, 2050, 2070]),  # on a phone
+    ((2025, 2040, 2029, 5), [2029, 2030, 2035, 2040]),
+    ((2025, 2070, 2026, 5), [2026, 2030, 2040, 2050, 2070]),
+    ((2025, 2070, None, 5), [2030, 2040, 2050, 2060, 2070]),
+    ((2025, 2070, 2095, 5), [2030, 2040, 2050, 2060, 2070]),  # no effect in the period
+    ((1990, 2130, 2095, 5), [2095, 2100, 2120, 2130]),
+    ((2060, 2070, 2029, 5), [2060, 2065, 2070]),
+    ((2015, 2020, 2029, 5), [2029, 2030, 2040, 2050, 2070]),  # only the past: the standard period
+)
+"""Period of the figure, first year with an effect, most columns -> years of the table."""
+
+
+def test_the_years_of_the_effect_follow_the_figure(tmp_path: Path) -> None:
+    """The table of the effect shows the period of the figure, the first year with an effect in
+    front, and ends in the last year of the figure (Entscheid L-3.5, point 6)."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    module, script, cases = (tmp_path / name for name in ("zeitreihen.mjs", "years.mjs", "c.json"))
+    module.write_text((JS_DIR / "zeitreihen.js").read_text(encoding="utf-8"), encoding="utf-8")
+    script.write_text(TABLE_YEARS_SCRIPT, encoding="utf-8")
+    limits = {"first": 2026, "standard": {"von": 2025, "bis": 2070}}
+    content = {"limits": limits, "cases": [case for case, _ in TABLE_YEARS]}
+    cases.write_text(json.dumps(content), encoding="utf-8")
+    done = subprocess.run(
+        [node, str(script), module.as_uri(), str(cases)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=120,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == [expected for _, expected in TABLE_YEARS]
+
+
 def test_period_address_and_series_follow_their_rules(tmp_path: Path) -> None:
     """Period from and to the address, values of a series by year, the CSV of a chart."""
     node = shutil.which("node")

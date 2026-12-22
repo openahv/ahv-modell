@@ -3,6 +3,7 @@
 
 import {
   SHORT_RANGE,
+  belowZeroNote,
   bsvFigure,
   bsvLines,
   bsvNotes,
@@ -217,7 +218,7 @@ function buildRunFigure(host) {
         { label: t("linie.parametersatz"), column: state.column, runId: state.run, run: run() },
         bsvFigure(state.column),
       ]).concat(fanFacts(run().based_on)),
-    notes: () => [...pastNotes([state.column]), ...bsvNotes([state.column], run().based_on), currentRange().bis > first ? bandNote(state.column) : "", currentRange().bis > first ? fanNote(state.column) : "", fixedNotes(currentRange().bis), sourceLine()].filter(Boolean),
+    notes: () => [...pastNotes([state.column]), ...bsvNotes([state.column], run().based_on), currentRange().bis > first ? bandNote(state.column) : "", currentRange().bis > first ? fanNote(state.column) : "", belowZeroNote(state.column, run()), fixedNotes(currentRange().bis), sourceLine()].filter(Boolean),
     woher: () => openWoherAt(state.column, state.run, run()),
   });
   onRange(nodes.refreshFigure);

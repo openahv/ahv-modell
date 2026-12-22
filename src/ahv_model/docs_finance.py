@@ -134,8 +134,8 @@ FINANCE_PARAMETERS = (
     "iv_debt_to_ahv",
     "iv_debt_repayment",
     "fund_real_return",
-    "fund_real_return_spread_when_negative",
     "fund_real_return_after_2040",
+    "fund_debt_real_interest",
 )
 """Parameters of module D, in the order of the table of assumptions."""
 
@@ -2236,9 +2236,9 @@ def _contribution_factor_rolling_variables(base: pd.DataFrame) -> dict[str, str]
     return values
 
 
-NEGATIVE_FUND_SPREADS = {"efv": -0.006, "none": -0.02}
-"""Spreads on the real return of a negative fund the chapter shows, share per year: the real rate
-of the EFV (1.4 instead of 2 percent) and no real rate at all (Entscheid D-2.5)."""
+NEGATIVE_FUND_RATES = {"efv": 0.014, "none": 0.0}
+"""Real rates on a negative fund the chapter shows, share per year: the real rate of the EFV (1.4
+instead of 2 percent) and no real rate at all (Entscheid D-2.5)."""
 
 
 def _negative_fund_variables(
@@ -2249,8 +2249,8 @@ def _negative_fund_variables(
     The years with a negative fund, the investment result of 2090 and 2100 in percent of the
     expenditure (the interest the fund pays on its debt, @eq-anlageergebnis-negativ), the
     pay-as-you-go result 2100 in percent of the expenditure, and the fund in percent of the
-    expenditure in 2070, 2100 and 2130 in the base case and with the spreads of
-    :data:`NEGATIVE_FUND_SPREADS` (one run each).
+    expenditure in 2070, 2100 and 2130 in the base case and with the rates of
+    :data:`NEGATIVE_FUND_RATES` (one run each).
     """
     negative = yearly.index[yearly["fund"] < 0]
     share = yearly["investment_result"] / yearly["expenditure"] * 100
@@ -2265,9 +2265,9 @@ def _negative_fund_variables(
             1,
         ),
     }
-    for key, spread in NEGATIVE_FUND_SPREADS.items():
-        spreads = {"fund_real_return_spread_when_negative": np.full(len(parameters.years), spread)}
-        other = run(replace(parameters, values={**parameters.values, **spreads})).yearly
+    for key, rate in NEGATIVE_FUND_RATES.items():
+        rates = {"fund_debt_real_interest": np.full(len(parameters.years), rate)}
+        other = run(replace(parameters, values={**parameters.values, **rates})).yearly
         for year in (2070, 2100, 2130):
             values[f"negative_fund_{key}_{year}"] = format_signed(
                 float(other["fund_ratio"].loc[year]), 0

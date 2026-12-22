@@ -811,6 +811,26 @@ def test_the_financing_need_scales_in_a_straight_line_with_a_second_step() -> No
     assert changes[1] == pytest.approx(2 * changes[0], rel=1e-9)
 
 
+def test_the_financing_need_hits_the_target_with_two_rates_for_wealth_and_debt() -> None:
+    """With a return above the debt interest the fund is no straight line in the points any more
+    (Entscheid D-2.5): the search still ends on the target, a straight scaling would not."""
+    values = {"fund_real_return": {"support": 0.04}, "fund_debt_real_interest": 0.01}
+    result = calculate("base", values, {"start": 2045, "year": 2070})["financing_need"]
+    assert result["gap"] is True
+    data = web_export.inputs()
+    for name, step in (("vat_points", 1.0), ("contribution_points", 1 / 200)):
+        names = (web_export.NEED_VAT,) if name == "vat_points" else web_export.NEED_CONTRIBUTIONS
+        ratios = []
+        for points in (result[name], 1.0):
+            added = {n: points * step for n in names}
+            changed = web_export._need_values(data, "base", values, 2045, added)  # pyright: ignore[reportPrivateUsage]
+            assert changed is not None
+            ratios.append(_fund_ratio("base", changed, 2070))
+        assert ratios[0] == pytest.approx(100.0, abs=web_export.NEED_TOLERANCE)
+        straight = (100.0 - result["fund_ratio"]) / (ratios[1] - result["fund_ratio"])
+        assert abs(straight - result[name]) > 0.01
+
+
 def test_without_a_gap_the_financing_need_says_so() -> None:
     data = web_export.inputs()
     yearly = run(resolve(data.parameter_set, "high", data.tables)).yearly

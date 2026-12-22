@@ -32,6 +32,7 @@ groups:
       - structural_factor_men
       - structural_factor_women
       - fund_real_return
+      - fund_debt_real_interest
   - id: gesetz
     parameters:
       - contribution_rate_employer

@@ -211,8 +211,9 @@ Bandbreite der Sensitivität von 1 bis 3 Prozent enthält den Wert der EFV
 ([Entscheid L-3.1 (Bandbreiten der Sensitivität)](L-3-sensitivitaet-und-unsicherheit.md#l-3-1)). Eine amtliche
 Bandbreite gibt es nicht; ±1 Prozentpunkt ist darum eine Empfindlichkeit, kein Szenario.
 
-Weil der Fonds im Basisfall 2049–2127 negativ ist, wirkt die Rendite dann als Schuldzins: Eine höhere Rendite senkt den
-Fonds in diesen Jahren ([Entscheid D-2.5 (Negativer Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-5)).
+Die Rendite gilt nur für Vermögen. Ist der Fonds leer, fällt auf der aufgelaufenen Lücke ein eigener Zins an, den die
+Rendite nicht ändert ([Entscheid D-2.5 (Negativer Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-5)). Eine höhere Rendite
+senkt den Fonds darum in keinem Jahr.
 
 **Quellen:**
 
@@ -229,12 +230,12 @@ Fonds in diesen Jahren ([Entscheid D-2.5 (Negativer Fonds)](D-2-fonds-und-anlage
 - Ein Zeitpfad der Rendite oder Schwankungen wie an den Märkten: Es gibt keine Grundlage für einen Pfad; das Modell
   rechnet in jedem Jahr dieselbe Rendite.
 
-**Wirkung:** Bis 2040 keine. Mit einem Prozentpunkt weniger läge der Fonds 2070 bei −124’831 statt −141’149 Mio.
-Franken und 2130 bei 534’761 statt 132’249 Mio. Franken (109,8 statt 27,2 Prozent einer Jahresausgabe)
-([Kernzahlen der Läufe](kernzahlen.md#alternative_rendite_minus_1)); mit einem Prozentpunkt mehr bei −159’478 und
-−769’811 Mio. Franken (−158,1 Prozent einer Jahresausgabe 2130)
-([Kernzahlen der Läufe](kernzahlen.md#alternative_rendite_plus_1)). Das Umlageergebnis ändert sich nicht. Die tiefere
-Rendite verbessert den Fonds, weil er über Jahrzehnte negativ ist und weniger Zins zahlt.
+**Wirkung:** Bis 2040 keine, danach klein, weil der Fonds im Basisfall ab 2049 leer ist. Mit einem Prozentpunkt mehr
+läge er 2070 bei −85,5 statt −86,4 und 2130 bei 29,3 statt 27,2 Prozent einer Jahresausgabe
+([Kernzahlen der Läufe](kernzahlen.md#alternative_rendite_plus_1)), mit einem Prozentpunkt weniger 2130 bei 25,2 Prozent
+([Kernzahlen der Läufe](kernzahlen.md#alternative_rendite_minus_1)). Das Umlageergebnis ändert sich nicht. Bis Version
+1.0 galt die Rendite auch als Schuldzins; dieselben Läufe ergaben 2130 −158,1 und 109,8 Prozent, eine höhere Rendite
+schadete also. Das kam vom Schuldzins, dessen Wirkung jetzt der Entscheid D-2.5 zeigt.
 
 **Im Modell:** Parameter `fund_real_return_after_2040` (2 Prozent); Szenariodateien `alternative_rendite_minus_1.yaml`
 und `alternative_rendite_plus_1.yaml` (je `fund_real_return_after_2040`); Bandbreite `real_return` in
@@ -242,7 +243,8 @@ und `alternative_rendite_plus_1.yaml` (je `fund_real_return_after_2040`); Bandbr
 
 **Regler:** ja, `fund_real_return_after_2040` von −2 bis +6 Prozent pro Jahr.
 
-**Geprüft:** `tests/test_finance.py` (`test_alternatives_change_the_fund_after_2040_only`); die Kernzahlen der Läufe hält
+**Geprüft:** `tests/test_finance.py` (`test_alternatives_change_the_fund_after_2040_only`,
+`test_a_higher_return_never_lowers_the_fund_in_any_year`); die Kernzahlen der Läufe hält
 `tests/test_kernzahlen.py` aktuell.
 
 **Festgelegt von:** der KI (Claude).
@@ -253,13 +255,18 @@ und `alternative_rendite_plus_1.yaml` (je `fund_real_return_after_2040`); Bandbr
 
 **Frage:** Was rechnet das Modell, wenn der Fonds negativ wird?
 
-**Entscheid:** Das Modell rechnet weiter und behandelt einen negativen Fonds als Schuld, auf der es im Basisfall
-dieselbe reale Rendite zahlt, die das Vermögen bringt, und ein Zuschlag auf diese Rendite mit Basis 0 zeigt die Wirkung
-des Schuldzinses allein.
+**Entscheid:** Das Modell rechnet weiter und behandelt einen negativen Fonds als Schuld, auf der real 2 Prozent Zins
+anfallen, als eigene Annahme mit eigenem Regler, unabhängig von der Rendite des Vermögens.
 
 1. Ist das verzinste Kapital $X(t) = F(t-1) - D^{\text{IV}}(t-1) + \tfrac12 U(t)$ negativ, gilt der Zins
-   $\rho^{\text{nom}}_{-}(t) = \bigl(1 + \rho(t) + \Delta\rho(t)\bigr)\bigl(1 + \pi(t)\bigr) - 1$.
+   $\rho^{\text{nom}}_{-}(t) = \bigl(1 + \rho_{-}(t)\bigr)\bigl(1 + \pi(t)\bigr) - 1$ mit dem realen Schuldzins $\rho_{-}$.
 2. Ein negativer Fonds zeigt nur, wie gross die Lücke der geltenden Ordnung ohne Reformen wäre.
+3. Eine höhere Rendite des Vermögens senkt den Fonds in keinem Jahr.
+
+_Gilt ab Version 1.1._ Bis Version 1.0 war der Schuldzins die Rendite des Vermögens plus ein Zuschlag mit Basis 0
+(Parameter `fund_real_return_spread_when_negative`). Im Basisfall ergeben beide Fassungen dieselben Zahlen, bis aufs letzte
+Bit. Wer die Rendite verstellte, verstellte aber auch den Schuldzins; mit 2,2 statt 2 Prozent lag der Fonds darum 2070 und
+2100 tiefer als ohne die bessere Rendite.
 
 **Begründung:** Das Gesetz sieht einen negativen Fonds nicht vor: Der Fonds darf in der Regel nicht unter den Betrag
 einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG). Vorher würde die Politik handeln. Das Modell zeigt aber die geltende
@@ -268,28 +275,37 @@ Würde es beim Erreichen von null abbrechen oder den Fonds bei null festhalten, 
 Reform schliessen müsste. Darum rechnet es weiter, und der negative Stand ist die aufgelaufene Lücke.
 
 Eine Lücke, die Jahr für Jahr finanziert werden muss, kostet Zins. Ohne Zins wäre sie zu klein. Welcher Zins gilt, ist
-offen: Das BSV rechnet bis 2040 mit 2 Prozent Rendite, die EU mit 2 Prozent Realzins ab 2052, die EFV mit 1,4 Prozent.
-Der Basisfall nimmt denselben Satz wie auf dem Vermögen, also eine Zahl für den Fonds, ob positiv oder negativ, und
-keine zweite eigene Annahme. Der Zuschlag $\Delta\rho$ macht sichtbar, was ein anderer Schuldzins bewirkt: −0,6
-Prozentpunkte entsprechen dem Realzins der EFV, −2 Prozentpunkte einer Schuld ohne Realzins. Im Basisfall ist der Fonds
-79 Jahre negativ (2049–2127); der Zins kostet 2090 4,5 und 2100 4,6 Prozent einer Jahresausgabe, während das
-Umlageergebnis 2100 +3,3 Prozent bringt (Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Zerlegung und Wertung»).
-Die Empfindlichkeit «Rendite ±1 Prozentpunkt» ändert Ertrag und Schuldzins zugleich
-([Entscheid D-2.4 (Reale Rendite nach 2040)](D-2-fonds-und-anlageergebnis.md#d-2-4)).
+offen; das BSV nennt keinen. Seine Tabellen zeigen ihn aber: Im Szenario tief wird das Kapital ohne IV-Schuld 2037
+negativ, und das Anlageergebnis ist von da an negativ, 2039 −800 und 2040 −1’100 Mio. Franken auf einem negativen Kapital
+von 26,2 und 37,2 Mrd. Franken. Das sind 3,1 und 3,0 Prozent nominal, also real rund 2 Prozent bei 1 Prozent Teuerung.
+Diesen Satz nimmt der Basisfall; auch die EU rechnet ab 2052 mit 2 Prozent Realzins, die EFV langfristig mit 1,4 Prozent.
+
+Rendite und Schuldzins sind zwei verschiedene Dinge. Die Rendite sagt, was Aktien, Obligationen und Immobilien des Fonds
+einbringen. Der Schuldzins sagt, was es kostet, Geld zu leihen. Bringen die Anlagen mehr, wird das Leihen nicht teurer.
+Ein gemeinsamer Satz liess eine bessere Rendite in den Jahren mit Lücke schaden; das ist in der Sache falsch und auf der
+Webseite nicht zu verstehen. Mit zwei Sätzen gilt: Das Anlageergebnis steigt mit der Rendite, solange Vermögen da ist, und bleibt
+sonst gleich; ein höherer Stand Ende eines Jahres gibt einen höheren Stand Ende des nächsten. Darum liegt der Fonds mit
+einer höheren Rendite in jedem Jahr mindestens gleich hoch.
+
+Im Basisfall ist der Fonds 79 Jahre negativ (2049–2127); der Zins kostet 2090 4,5 und 2100 4,6 Prozent einer
+Jahresausgabe, während das Umlageergebnis 2100 +3,3 Prozent bringt (Kapitel «Unklarheiten und Streitpunkte», Abschnitt
+«Zerlegung und Wertung»). In der Monte-Carlo-Simulation schwanken beide Sätze gemeinsam mit der gezogenen Abweichung der
+Rendite ([Entscheid L-4.2 (Zufallsgrössen und Prozesse)](L-4-stochastische-projektion.md#l-4-2)); einen eigenen Verlauf des Schuldzinses
+gibt es dort nicht.
 
 **Verlauf nach 2095 und Wirkung des Schuldzinses (Referenzszenario).** Der Fonds fällt bis zum Tiefpunkt 2096 auf −152,5 Prozent
 einer Jahresausgabe und liegt 2130 wieder bei +27 Prozent. Der Wiederanstieg kommt nicht von einer
 Reform: Die laufenden Renten folgen dem Mischindex, der Rentenindex wächst um rund 0,2 Prozent im Jahr langsamer als der
 Lohnindex (das Verhältnis fällt von 2025 bis 2130 um 21 Prozent), die Beiträge folgen den Löhnen, und der Altersquotient
 steigt nach 2075 kaum noch. Das Umlageergebnis wird darum ab etwa 2088 positiv und tilgt die Schuld. Der Schuldzins
-bestimmt, wie tief der Fonds fällt und ob er sich erholt: Mit einem Zuschlag von +1 Prozentpunkt auf den Zins der Schuld
-liegt der Tiefpunkt bei −237 Prozent (2108) und der Stand 2130 bei −162 Prozent; mit +2 Prozentpunkten fällt der Fonds
-bis 2130 weiter auf −566 Prozent. Die Zahlen prüft `tests/test_fund_course.py`.
+bestimmt, wie tief der Fonds fällt und ob er sich erholt: Mit 3 statt 2 Prozent Schuldzins liegt der Tiefpunkt bei −237
+Prozent (2108) und der Stand 2130 bei −162 Prozent; mit 4 Prozent fällt der Fonds bis 2130 weiter auf −566 Prozent. Die Zahlen prüft `tests/test_fund_course.py`.
 
 **Quellen:**
 
 - `ahvg_2026` (AHVG), Art. 107 Abs. 3: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken.
-- `bsv_fp_2026_lesehilfe` (BSV, Lesehilfe AHV-Tabelle), S. 4, Kommentar 11: reale Rendite 2 Prozent.
+- `bsv_fp_2026_geltende_ordnung_nominal` (BSV, Finanzperspektiven zu laufenden Preisen), Blatt «Szenario tief», Zellen
+  O24 bis O27: Anlageergebnis 2037 bis 2040 auf negativem Kapital.
 - `efv_langfristperspektiven_2024` (EFV, Langfristperspektiven 2024), S. 21, Tabelle 2: Realzins langfristig 1,4
   Prozent.
 - `ec_ageing_report_2024_assumptions` (Europäische Kommission, Ageing Report 2024), S. 73, Abschnitt 4.1.1 und Tabelle
@@ -297,22 +313,31 @@ bis 2130 weiter auf −566 Prozent. Die Zahlen prüft `tests/test_fund_course.py
 
 **Verworfene Alternativen:**
 
-- Ein eigener Realzins auf der Schuld im Basisfall, zum Beispiel 1,4 Prozent: Die Rendite des BSV bleibt die Annahme des
-  Basisfalls; ein zweiter Satz wäre eine weitere eigene Annahme; er steht als Alternative.
+- Derselbe Satz wie auf dem Vermögen, mit einem Zuschlag (die Fassung bis Version 1.0): Eine bessere Rendite schadet dann,
+  sobald der Fonds leer ist.
+- Der Realzins der EFV (1,4 Prozent) im Basisfall: Das BSV belastet ein negatives Kapital mit rund 2 Prozent; der Wert der
+  EFV steht als Alternative.
 - Den Fonds bei null festhalten oder den Lauf abbrechen: verdeckte die Grösse der Lücke der geltenden Ordnung.
-- Eine Schuld ohne Zins: unterschätzte die Lücke; die Wirkung zeigt der Zuschlag von −2 Prozentpunkten.
+- Eine Schuld ohne Zins: unterschätzte die Lücke; die Wirkung zeigt der Schuldzins 0.
 
-**Wirkung:** Mit dem Realzins der EFV auf der Schuld (Zuschlag −0,6 Prozentpunkte) läge der Fonds 2070, 2100 und 2130
-bei −80, −117 und +88 statt −86, −151 und +27 Prozent einer Jahresausgabe, ohne Realzins (−2 Prozentpunkte) bei −67,
-−63 und +165 Prozent. Das Umlageergebnis ändert sich nicht (Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Annahmen
-von Modul D», und Tabelle «Alle Annahmen»; gerechnet von `uv run ahv build-docs`).
+**Wirkung:** Mit dem Realzins der EFV auf der Schuld (1,4 Prozent) läge der Fonds 2070, 2100 und 2130 bei −80, −117 und
++88 statt −86, −151 und +27 Prozent einer Jahresausgabe, ohne Realzins (0 Prozent) bei −67, −63 und +165 Prozent (Kapitel
+«Unklarheiten und Streitpunkte», Abschnitt «Annahmen von Modul D»; gerechnet von `uv run ahv build-docs`). Mit einem
+Prozentpunkt weniger liegt er 2130 bei 116,4, mit einem Prozentpunkt mehr bei −162,2 Prozent
+([Kernzahlen der Läufe](kernzahlen.md#alternative_schuldzins_minus_1)). Das Umlageergebnis ändert sich nicht.
 
-**Im Modell:** Parameter `fund_real_return_spread_when_negative` (0). Gleichung `@eq-anlageergebnis-negativ` im Kapitel
-«Finanzierung und Fonds». Code `src/ahv_model/finance/fund.py`, Funktion `investment_result` (Argument `debt_rate`).
+**Im Modell:** Parameter `fund_debt_real_interest` (2 Prozent); Szenariodateien `alternative_schuldzins_minus_1.yaml` und
+`alternative_schuldzins_plus_1.yaml`; Bandbreite `debt_interest` in `parameters/sensitivity.yaml` (1 bis 3 Prozent).
+Gleichung `@eq-anlageergebnis-negativ` im Kapitel «Finanzierung und Fonds». Code `src/ahv_model/finance/fund.py`, Funktion
+`investment_result` (Argument `debt_rate`).
 
-**Regler:** ja, `fund_real_return_spread_when_negative` von −3 bis +3 Prozentpunkten.
+**Regler:** ja, `fund_debt_real_interest` von −1 bis +5 Prozent pro Jahr. Die Karte der Rendite und die des Schuldzinses
+nennen das Jahr, ab dem der Fonds in der gezeigten Rechnung leer ist.
 
-**Geprüft:** `tests/test_rules_across_modules.py` (`test_a_lower_rate_on_the_debt_lifts_a_negative_fund_only`: ein
-tieferer Schuldzins hebt nur einen negativen Fonds); `tests/test_finance.py` (`test_investment_result_is_one_formula`).
+**Geprüft:** `tests/test_finance.py` (`test_a_higher_return_never_lowers_the_fund_in_any_year`: Renditen von −2 bis +6
+Prozent in allen drei Szenarien; `test_the_return_acts_only_on_wealth_and_the_debt_interest_only_on_debt`;
+`test_the_fund_rises_with_the_return_for_any_course_of_the_results`; `test_investment_result_is_one_formula`);
+`tests/test_rules_across_modules.py` (`test_a_lower_rate_on_the_debt_lifts_a_negative_fund_only`);
+`tests/test_fund_course.py`.
 
 **Festgelegt von:** der KI (Claude). Die Grenze von einer Jahresausgabe steht in Art. 107 Abs. 3 AHVG.

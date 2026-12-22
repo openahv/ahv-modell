@@ -2446,8 +2446,8 @@ parameters:
   fund_real_return:
     label: Reale Rendite des AHV-Fonds
     description: >-
-      Erwartete jährliche Rendite des angelegten Vermögens der AHV nach Abzug der Teuerung. Eine höhere
-      Rendite lässt den Fonds langsamer sinken.
+      Erwartete jährliche Rendite des angelegten Vermögens der AHV nach Abzug der Teuerung. Sie gilt nur, solange
+      der Fonds Vermögen hat. Ist er leer, fällt auf der Schuld ein eigener Zins an (`fund_debt_real_interest`).
     unit: Anteil pro Jahr (0,02 = 2 %)
     kind: official
     horizon: 2040
@@ -2465,32 +2465,28 @@ parameters:
       halben Umlageergebnis, ohne eigenen Zins auf der IV-Schuld; so trifft die Formel seine Tabellen in allen
       drei Szenarien (Entscheid D-2.3). Der amtliche Pfad endet 2040.
 
-  fund_real_return_spread_when_negative:
-    label: Zuschlag auf die reale Rendite bei negativem Fonds
+  fund_debt_real_interest:
+    label: Realer Schuldzins, wenn der AHV-Fonds leer ist
     description: >-
-      Ist das Kapital, das Ertrag bringt (Fonds ohne IV-Schuld plus halbes Umlageergebnis), negativ, ist der Fonds
-      verschuldet und zahlt Zins. Der reale Zins auf dieser Schuld ist die reale Rendite plus dieser Zuschlag. Mit
-      0 kostet die Schuld so viel, wie das Vermögen bringt; mit −0,006 ist der reale Schuldzins 1,4 statt
-      2 Prozent, wie der Realzins der EFV.
-    unit: Anteil pro Jahr (−0,006 = −0,6 Prozentpunkte)
+      Ist das Kapital, das Ertrag bringt (Fonds ohne IV-Schuld plus halbes Umlageergebnis), unter null, ist der Fonds
+      leer und die Lücke läuft als Schuld auf. Auf dieser Schuld fällt jedes Jahr dieser Zins an, nach Abzug der
+      Teuerung. Er ist eine eigene Annahme: Die Rendite des Vermögens ändert ihn nicht.
+    unit: Anteil pro Jahr (0,02 = 2 %)
     kind: assumption
     set_by: KI (Claude)
-    no_alternative: >-
-      Alternativen mit Wirkung (Zuschlag −0,006: Realzins der EFV; −0,02: ohne Realzins) im Kapitel «Unklarheiten
-      und Streitpunkte», Abschnitt zur realen Rendite nach 2040. Die Sensitivität «Rendite ±1 Prozentpunkt»
-      ändert Ertrag und Schuldzins zugleich.
-    value: 0
+    value: 0.02
     scenarios: {}
-    slider: {min: -0.03, max: 0.03, step: 0.001}
+    slider: {min: -0.01, max: 0.05, step: 0.001}
     sources:
       - {id: entscheid_d_2_5, at: "Entscheid D-2.5"}
-      - {id: efv_langfristperspektiven_2024, at: "S. 21, Tabelle 2 (Realzins langfristig 1,4 Prozent)"}
+      - {id: bsv_fp_2026_geltende_ordnung_nominal, at: "Blatt «Szenario tief», Zellen O24 bis O27 (Anlageergebnis 2037 bis 2040 negativ: rund 3 Prozent nominal auf dem negativen Kapital ohne IV-Schuld, also real rund 2 Prozent)"}
       - {id: ec_ageing_report_2024_assumptions, at: "S. 73, Abschnitt 4.1.1 und Tabelle I.4.1 (Realzins 2 Prozent ab 2052)"}
+      - {id: efv_langfristperspektiven_2024, at: "S. 21, Tabelle 2 (Realzins langfristig 1,4 Prozent, als Alternative)"}
     rationale: >-
-      Entscheid D-2.5: Der Fonds ist im Basisfall über Jahrzehnte negativ, der Zins auf der
-      Schuld kostet dann Jahr für Jahr mehrere Prozent einer Jahresausgabe. Die Quellen im Repo nennen
-      verschiedene Realzinsen (EFV 1,4 Prozent, EU und BSV 2 Prozent). Der Basisfall rechnet auch den
-      Schuldzins mit 2 Prozent; der Zuschlag macht die Wirkung des Schuldzinses allein sichtbar.
+      Entscheid D-2.5: Das Gesetz sieht keinen negativen Fonds vor, und das BSV nennt keinen Schuldzins. In seinem
+      Szenario tief wird das Kapital ohne IV-Schuld aber negativ, und seine Tabelle belastet es dort mit real rund 2
+      Prozent. Der Basisfall nimmt denselben Satz, wie die EU ab 2052. Die EFV nimmt für die öffentlichen Haushalte
+      langfristig 1,4 Prozent an.
 
   fund_real_return_after_2040:
     label: Reale Rendite des AHV-Fonds nach 2040

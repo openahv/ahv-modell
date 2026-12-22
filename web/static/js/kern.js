@@ -337,8 +337,16 @@ export function hundertProzent(year, yearly, growth = null) {
   const text = t("grafik.hundert_prozent", { jahr: year, wert: formatQuantity(value, laeufe.quantities.expenditure.unit, texts) });
   const position = year - laeufe.model.base_year;
   if (!growth || position <= 0 || !(growth.total[position] > 0)) return text;
+  const step = stepOfYear(position, yearly, growth);
   const share = (...names) => `${formatNumber((names.reduce((sum, name) => sum + growth[name][position], 0) / growth.total[position]) * 100, 0)} %`;
-  return `${text}. ${t("grafik.hundert_zerlegt", { basis: laeufe.model.base_year, anteil_anpassung: share("prices", "beyond_prices"), anteil_lohn: share("beyond_prices"), anteil_zahl: share("pensioners"), anteil_dreizehn: share("thirteenth_pension"), anteil_rest: share("mean_pension", "other") })}`;
+  return `${text}. ${t("grafik.hundert_zerlegt", { basis: laeufe.model.base_year, anteil_anpassung: share("prices", "beyond_prices"), anteil_lohn: share("beyond_prices"), anteil_zahl: share("pensioners"), anteil_dreizehn: share("thirteenth_pension"), anteil_rest: share("mean_pension", "other") })}${step ? ` ${t(step)}` : ""}`;
+}
+
+// Warum die Linie des Fonds in Stufen fällt: Im ersten Jahr der 13. Altersrente und in jedem Jahr, in dem die Renten angepasst
+// werden (die Minimalrente ändert sich), wachsen die Ausgaben stärker als in den Jahren dazwischen.
+function stepOfYear(position, yearly, growth) {
+  if (growth.thirteenth_pension[position] > 0 && !(growth.thirteenth_pension[position - 1] > 0)) return "grafik.stufe_dreizehn";
+  return yearly.minimum_pension[position] > yearly.minimum_pension[position - 1] ? "grafik.stufe_anpassung" : "grafik.stufe_ohne";
 }
 
 // Die Ursachen des Wachstums der Ausgaben in einem Jahr: Teile für «Woher?» (Entscheid C-4.6).

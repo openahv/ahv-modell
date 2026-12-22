@@ -171,10 +171,7 @@ def run_finance(parameters: ResolvedParameters, yearly: pd.DataFrame) -> pd.Data
     amounts["pay_as_you_go_result"] = revenue - expenditure
 
     rate = nominal_return(parameters["fund_real_return"], parameters["inflation"])
-    debt_rate = nominal_return(
-        parameters["fund_real_return"] + parameters["fund_real_return_spread_when_negative"],
-        parameters["inflation"],
-    )
+    debt_rate = nominal_return(parameters["fund_debt_real_interest"], parameters["inflation"])
     iv_debt = iv_debt_path(parameters.at_start("iv_debt_to_ahv"), parameters["iv_debt_repayment"])
     account = carry_fund_forward(
         parameters.at_start("fund_start"),

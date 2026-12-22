@@ -334,7 +334,7 @@ einen eigenen Parametersatz. Auswanderungen und Grenzgänger nach 2055 lassen si
 **Wirkung:** 2040 wirken die Annahmen nach dem Horizont nicht. Auf den Fonds 2130 wirken ihre Bandbreiten in
 Prozentpunkten einer Jahresausgabe: Strukturfaktor −1’641,0 und +1’299,1, Reallohn −1’124,0 und +806,9, Rückgang der
 Sterblichkeit +526,2 und −407,6, Einwanderungen −238,2 und +197,8, Geburtenziffer −224,6 und +180,7, Teuerung −200,8
-und +199,3, reale Rendite +82,6 und −185,2 (Kapitel «Unsicherheit», Tabelle der Sensitivität, erzeugt von
+und +199,3, Schuldzins eines negativen Fonds +89,3 und −189,3, reale Rendite −1,9 und +2,1 (Kapitel «Unsicherheit», Tabelle der Sensitivität, erzeugt von
 `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `total_fertility_rate_after_2055`, `immigration_after_2055`, `emigration_after_2055`,
