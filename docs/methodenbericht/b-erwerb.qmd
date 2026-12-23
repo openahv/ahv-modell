@@ -16,8 +16,9 @@ Strukturfaktor, «der … zu den projizierten Beschäftigungs- und Lohnentwicklu
 Finanzperspektiven, Kommentar 5; Quelle `bsv_fp_2026_lesehilfe`). Der Strukturfaktor ist ein jährlicher Zuschlag für
 das, was der Lohnindex nicht misst: dass sich ändert, wer arbeitet und in welchen Stellen (Abschnitt
 [Löhne und Strukturfaktor](#sec-loehne)). Alle Eingaben sind amtlich, ausser den
-Fortsetzungen nach dem amtlichen Horizont, drei kleinen Annahmen (Anteil der Männer am Einkommen,
-Kurzaufenthalter und erstes Alter der Verschiebung der Erwerbsquoten) und einem einzigen Kalibrierungsfaktor
+Fortsetzungen nach dem amtlichen Horizont, sechs Annahmen (Anteil der Männer am Einkommen, Kurzaufenthalter, Wachstum der
+Vollzeitstellen im Basisjahr, Einkommen nach dem Referenzalter, erstes Alter und Weitergabe bei der Verschiebung der
+Erwerbsquoten) und einem einzigen Kalibrierungsfaktor
 (Abschnitt [Annahmen](#sec-erwerb-annahmen)).
 
 ## Bezeichnungen
@@ -90,13 +91,13 @@ $$
 $$ {#eq-beitragspflicht}
 
 Die Einkommen der Jüngeren stecken nicht im gemessenen Einkommen 2025, und ihr Anteil an den VZÄ der
-Wohnbevölkerung sinkt von 2,42 Prozent (2025) auf 2,16 Prozent (2040). Mitgezählt lägen die Beiträge 2040 um 0,25
+Wohnbevölkerung sinkt von 2,42 Prozent (2025) auf 2,16 Prozent (2040). In allen Jahren mitgezählt, lägen die Beiträge 2040 um 0,25
 Prozent und 2070 und 2130 um 0,20 Prozent tiefer (`tests/test_labour_model.py`;
 [Entscheid B-2.3 (Erstes beitragspflichtiges Alter)](../entscheidungen/B-2-erwerbstaetige.md#b-2-3)). Die
 Erwerbsbevölkerung, die das Modell mit dem BFS vergleicht, zählt weiter
-alle Alter ab 15. Der Parameter beschreibt, wer im gemessenen Einkommen 2025 steckt. Eine Reform, die Jüngere
-beitragspflichtig macht, bildet ein Regler allein nicht ab, weil ihr Einkommen im Startwert fehlt; sie braucht ein
-eigenes Reformmodul.
+alle Alter ab 15. Der Parameter beschreibt, wer im gemessenen Einkommen 2025 steckt. Eine Reform bildet er nicht ab: Ändert er sich
+erst ab einem Startjahr, zählt jede junge Vollzeitstelle mit dem mittleren Einkommen, obwohl Junge viel weniger verdienen. Die
+Wirkung ist dann viel zu gross. Eine solche Reform braucht ein eigenes Reformmodul.
 
 ### Höheres Referenzalter {#sec-referenzalter-erwerb}
 
@@ -524,7 +525,7 @@ Szenarien von 2025 bis 2055 auf 0,2 Prozent (gemessen höchstens 0,15 Prozent; `
 
 ## Annahmen von Modul B {#sec-erwerb-annahmen}
 
-Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte stehen im Kapitel
+Jede Annahme der Tabelle ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte stehen im Kapitel
 [Parameter](parameter.qmd). Amtlich heisst: Wert einer amtlichen Quelle bis zu ihrem Horizont.
 
 | Parameter | Bedeutung | Art | Entscheid | Wirkt in |
@@ -538,6 +539,7 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
 | `cross_border_commuters_men`, `_women` | Grenzgänger | amtlich bis 2055 | [B-3.1](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-1) | @eq-erwerbsvolumen |
 | `cross_border_commuters_men_after_2055`, `_women_after_2055` | Grenzgänger nach 2055 | Annahme | [B-3.1](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-1), [L-1.5](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5) | @eq-erwerbsvolumen |
 | `short_term_residents_men`, `_women` | Kurzaufenthalter | Annahme (Stand 2025) | [B-3.2](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-2) | @eq-erwerbsvolumen |
+| `labour_volume_growth_start_men`, `_women` | Wachstum der Vollzeitstellen im Basisjahr | Annahme (zwei amtliche Statistiken sagen Verschiedenes) | [C-5.8](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8) | @eq-volumen-vorjahr |
 | `inflation`, `inflation_after_2040` | Teuerung | amtlich bis 2040, danach Annahme | [B-1.3](../entscheidungen/B-1-loehne.md#b-1-3) | @eq-lohnwachstum |
 | `real_wage_growth`, `real_wage_growth_after_2040` | Reales Lohnwachstum | amtlich bis 2040, danach Annahme | [B-1.1](../entscheidungen/B-1-loehne.md#b-1-1), [B-1.3](../entscheidungen/B-1-loehne.md#b-1-3) | @eq-lohnwachstum |
 | `structural_factor_men`, `_women` und `…_after_2040` | Strukturfaktor | amtlich bis 2040, danach Annahme | [B-1.2](../entscheidungen/B-1-loehne.md#b-1-2), [B-1.4](../entscheidungen/B-1-loehne.md#b-1-4) | @eq-lohnsumme |
@@ -592,7 +594,7 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
   Arbeitgeber, und man kann verzichten (Art. 6quater Abs. 2, 3 und 5 AHVV). Die erste Vereinfachung unterschätzt den
   Freibetrag (10 Prozent haben mehrere Stellen), die zweite überschätzt ihn. Die Verteilung der Einkommen dieser
   Personen folgt aus zwei Werten (@eq-freibetrag-mittel). 2025 gleicht $\kappa_C$ das Niveau aus. Grenzgänger und Kurzaufenthalter nach dem Referenzalter erhalten im Modell keinen Freibetrag. Ende 2025 waren
-  4 448 Grenzgänger 65 oder älter, ihr Freibetrag macht rund 0,02 Prozent der Einkommen aus. Der Anteil des Jahres ab dem Referenzalter ist linear genähert, und der Freibetrag beginnt schon
+  4 448 Grenzgänger 65 oder älter, ihr Freibetrag macht rund 0,01 Prozent der Einkommen aus. Der Anteil des Jahres ab dem Referenzalter ist linear genähert, und der Freibetrag beginnt schon
   im Monat, in dem das Referenzalter erreicht wird; beides zusammen ändert die Beiträge um höchstens 0,0062 Prozent
   (`tests/test_labour_model.py`; [Entscheid B-4.2 (Freibetrag nach dem Referenzalter)](../entscheidungen/B-4-beitraege.md#b-4-2)).
 - **Nichterwerbstätige** zahlen nach Vermögen und Renteneinkommen. Ihr beitragsäquivalentes Einkommen wächst im

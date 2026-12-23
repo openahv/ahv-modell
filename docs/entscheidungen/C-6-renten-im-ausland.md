@@ -351,7 +351,8 @@ Anteil von 1991, dem ersten Jahr der Reihe). Die Auswanderungen nach Alter kennt
 
 Zwei Gegenproben, die in den Wert nicht eingehen: Das Jahr 2015 gibt dasselbe $\lambda$. Und im Basisfall betragen die Renten im Ausland 2100
 23,6 Prozent jener in der Schweiz (aus dem Trend 2015 bis 2025); die Ansprüche aller Ausgewanderten seit 2026 geben
-14,3 Prozent, die Grenzgänger 10,3 Prozent, zusammen 24,6 Prozent.
+14,3 Prozent, die Grenzgänger 10,3 Prozent, zusammen 24,6 Prozent. Die Ansprüche zählen dabei wie im Modell, je Alter und Geschlecht mit
+der Bezugsquote und der Rente in der Schweiz. Das Skript rechnet beide Gegenproben (Funktionen `derivation` und `cross_check`).
 
 Zusätzliche Einwanderung erhöht die Renten im Ausland nicht von selbst. Wer kommt und bleibt, bezieht seine Rente in der Schweiz; wer wieder geht,
 zählt als Auswanderung. Weil die Zahl der Auswanderungen fest ist
@@ -429,7 +430,7 @@ nimmt 30 Beitragsjahre weg, wer mit 70 geht, keines. Das steht als eigener Poste
 
 1. Eine mittlere Rente in der Schweiz steht für 41,8 Beitragsjahre. Mit einem anderen Referenzalter zählen die Jahre bis dorthin: Bei 66
    sind es 42,8, und wer mit 35 geht, nimmt 31 davon weg. Es gilt das Referenzalter des Jahrgangs.
-2. Verglichen wird mit einem Lauf, in dem alle wandern wie im Szenario, bei gleichen Geburten und gleicher Sterblichkeit.
+2. Verglichen wird mit einem Lauf, in dem alle wandern wie im Szenario, bei gleicher Geburtenziffer und gleicher Sterblichkeit.
    Seine Auswanderung folgt den Ziffern des Szenarios, nicht einer festen Zahl.
 3. Die Regel gilt für jede Einstellung, die Wanderung, Geburtenziffer oder Lebenserwartung ändert.
 4. Modul A bleibt, wie es ist: Bei anderer Geburtenziffer wandern gleich viele Personen aus, wie beim BFS.

@@ -28,7 +28,7 @@ Methodenbericht oder einem Befehl, der im Text steht
 | [Vergleich mit zwei externen Modellen](#qs-externe-modelle) (Ausgaben bis 2040) | mit denselben Annahmen je 2,3 % unter OpenAHV, keine Schwelle festgelegt | [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
 | [Rückrechnung 2016 bis 2025](#qs-rueckrechnung) | Ausgaben in 10 von 10 Jahren innerhalb, Einnahmen in 7 von 10 | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
 | [Prüfung an der Vergangenheit](#qs-vergangenheit) | b2 und c2 erfüllt, b3 knapp erfüllt, **b1 verfehlt** | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
-| [Prüfung durch KI-Modelle](#qs-ki-pruefung) | gefundene Fehler behoben, Annahmen und Grenzen mit Wirkung genannt; Zweitprüfung der neuen Regeln durch ein anderes Modell nicht abgeschlossen | [G-4.2](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2) |
+| [Prüfung durch KI-Modelle](#qs-ki-pruefung) | gefundene Fehler behoben, Annahmen und Grenzen mit Wirkung genannt. Ein anderes Modell hat die zehn wichtigsten neuen Regeln geprüft, nicht den übrigen Code, die Rückrechnung und die Webseite | [G-4.2](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2) |
 | Prüfung durch Fachleute | **steht aus** | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
 
 ## Automatische Prüfungen
@@ -55,8 +55,8 @@ Rechnen im Browser nicht geholt ist (`web/fetch_pyodide.py`). Sie liegen unter [
 - **Daten und Texte:** Quellen, Parameter, Tabellen, Referenzwerte und der Textkatalog.
 - **Zahlen im Bericht:** Die Seite der [Kernzahlen der Läufe](entscheidungen/kernzahlen.md) muss mit einem neuen Lauf
   übereinstimmen (`tests/test_kernzahlen.py`); Zahlen, die kein Parameter steuert und die darum von Hand im Bericht
-  stehen, hält ein Test gegen einen Lauf fest (`tests/test_report_numbers_by_hand.py`,
-  `tests/test_validation_numbers.py`, `tests/test_benefits_docs.py`;
+  oder in den Entscheiden stehen, hält meist ein Test gegen einen Lauf fest (`tests/test_report_numbers_by_hand.py`,
+  `tests/test_typed_results.py`, `tests/test_validation_numbers.py`, `tests/test_benefits_docs.py`;
   [Entscheid G-4.6 (Jede Zahl aus einem Lauf)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-6)).
 - **Die Urteile der Prüfung an der Vergangenheit:** `tests/test_hindcast_report.py` hält die Kennzahlen des Laufs nach
   Plan fest, damit eine Änderung der Mechanik kein Urteil still ändert
@@ -135,8 +135,10 @@ stehen die amtlichen Abgleiche unten. Das Blatt fand drei Fehler bei Hebeln, kei
 **Seit den Regeln vom 23. Dezember 2026 ist das Blatt weniger unabhängig.** Die Jahresbeträge aus zwei Jahresenden, den Zins der IV, den Vorbezug der
 Frauen, die Kinderrenten, den Höchstbetrag der Ehepaare und die Beitragsjahre hat dieselbe Sitzung im Bericht, im Code und im Blatt geschrieben. Ein
 Denkfehler steckt dann in allen dreien, und der Vergleich zeigt ihn nicht. Zwei andere KI-Sitzungen haben diese Regeln darum mit eigenen Rechnungen
-geprüft. Sie fanden mehrere solche Fehler, die inzwischen behoben sind. Besser wäre, wenn eine fremde Sitzung diese Teile des Blatts einmal neu schriebe. Das
-steht noch aus.
+geprüft. Sie fanden mehrere solche Fehler, die inzwischen behoben sind. Eine weitere Sitzung desselben KI-Modells hat danach alle
+Gleichungen der Kapitel A bis D noch einmal mit eigenem Code geschrieben, nach dem Text des Berichts und jedes Kapitel für sich. Basis, Tief und
+Hoch und die Hebel auf Renten, Rentenalter, Wanderung und Geburten stimmen in jedem Posten auf höchstens 0,04 Prozent. Dieser Code liegt nicht im
+Repo.
 
 **Stichjahr 2030.** Zuvor wurde ein Stichjahr, 2030, ohne Blick in den Code allein aus dem Methodenbericht, den Parametern und den Daten
 nachgerechnet, in allen Spalten der Module B bis D (Modul A nicht)
@@ -336,10 +338,14 @@ KI-Modelle, nach festen Regeln
   Claude Opus 5.6, und dasselbe Modell hat die Korrekturen gebaut. Nach der eigenen Regel des Projekts genügt das nicht. Claude Sonnet
   5.6 hat darum die zehn wichtigsten neuen Regeln mit eigenen Rechnungen geprüft: Jahresbeträge, Rentenindex und Minimalrente, Neurenten
   der Männer, Kinderrenten, Bezug und Kürzung, Freibetrag, Fonds, Wanderung, Zufallsrechnung und die geänderten Gleichungen. Im Basisfall
-  fand es keinen Rechenfehler. Beim höheren Referenzalter fand es einen, den alle früheren Prüfungen übersehen hatten: Wer mit 65 Jahren
-  vorbezog, bekam fast die ungekürzte Rente. Er ist behoben, und Sonnet hat die Korrektur nachgerechnet
-  ([Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Nicht von einem anderen Modell geprüft sind der übrige
+  fand es keinen Rechenfehler. Bei einem anderen Referenzalter fand es mehrere. Den grössten hatten alle früheren Prüfungen übersehen:
+  Wer bei Referenzalter 66 mit 65 Jahren vorbezog, bekam fast die ungekürzte Rente. Alle sind behoben, und Sonnet hat jede Korrektur
+  nachgerechnet ([Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Nicht von einem anderen Modell geprüft sind der übrige
   Code, die Rückrechnung und die Webseite.
+- **Alle Zahlen in den Texten.** Am 23. Dezember 2026 hat eine weitere Sitzung von Claude Opus 5.6 die Zahlen in 60 Dateien einzeln geprüft: in
+  den Entscheiden mit dem Register, im Methodenbericht, im README und auf den Seiten in `docs/`. Von 9’103 Zahlen waren 8’745 richtig und
+  86 falsch. 272 liessen sich nicht prüfen, weil die Quelle nicht im Repo liegt oder der Lauf sich nicht nachstellen lässt. Die falschen sind
+  berichtigt. Fast alle waren letzte Stellen oder stammten aus einem früheren Stand, keine ändert den Basisfall.
 - **Dazu `/code-review`**, das Werkzeug von Anthropic, das den Code auf Fehler durchsieht.
 - **Ergebnis:** Eindeutige Fehler der Rechnung sind behoben. Annahmen und Grenzen stehen mit ihrer Wirkung in den Kapiteln
   [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd) und [Grenzen](methodenbericht/grenzen.qmd). Was bewusst so belassen wurde,

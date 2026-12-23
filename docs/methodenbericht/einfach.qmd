@@ -31,7 +31,7 @@ Die Startwerte des Modells stammen aus amtlichen Quellen: Bevölkerung und Szena
 Renten, Beiträge und Rechnung der AHV vom Bundesamt für Sozialversicherungen (BSV), Gesetze aus der amtlichen
 Sammlung. Jede Zahl nennt ihre Quelle und die genaue Fundstelle, zum Beispiel die Zelle einer Tabelle. Wo es keine
 amtliche Zahl gibt, steht eine **Annahme**; zwei Faktoren (Kalibrierung) passen das Modell an die Rechnung des
-Startjahres an. Jede Annahme sagt, wer sie festgelegt hat und warum, und lässt sich mit
+Startjahres an. Jede Annahme sagt, wer sie festgelegt hat und warum. Die meisten lassen sich mit
 einem Regler ändern. Das Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd) listet alle Annahmen mit
 Alternativen auf.
 

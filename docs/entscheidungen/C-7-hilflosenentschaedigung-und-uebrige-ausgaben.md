@@ -57,7 +57,8 @@ liegt dort über der Rechnung (Kapitel «Validierung»).
 Prozent tiefer; 15 von 15 Jahren lägen innerhalb ±1 Prozent neben dem BSV (Methodenbericht, Kapitel «Leistungen»,
 Tabelle der Alternativen; gerechnet von `uv run ahv build-docs`).
 
-**Im Modell:** Parameter `helplessness_allowance_start`; Tabelle `helplessness_allowance_sums`. Methodenbericht,
+**Im Modell:** Parameter `helplessness_allowance_start` und `helplessness_onset_shift` (Beginn der Pflege, im Basisfall 0,
+[Entscheid L-3.6](L-3-sensitivitaet-und-unsicherheit.md#l-3-6)); Tabelle `helplessness_allowance_sums`. Methodenbericht,
 Kapitel «Leistungen», Abschnitt «Weitere Leistungen» (Gleichung `@eq-hilflosenentschaedigung`). Code:
 `src/ahv_model/benefits/other_expenditure.py`, Funktion `helplessness_allowances`; `src/ahv_model/age_groups.py`,
 Funktion `population_by_age_class`; `src/ahv_model/benefits/drivers.py`, Funktion `scaled_with`.

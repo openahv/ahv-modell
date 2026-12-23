@@ -14,6 +14,7 @@ from ahv_model import paths
 from ahv_model.benefits import pension_level
 from ahv_model.demography import MEN, WOMEN
 from ahv_model.model import load_inputs, run
+from tests.helpers import load_script
 
 CHAPTERS = ("c-leistungen.qmd", "unklarheiten.qmd")
 YEARS = (2030, 2040, 2070, 2130)
@@ -108,9 +109,18 @@ def test_the_growth_of_the_child_pensions_is_that_of_the_table() -> None:
 
 
 def test_the_pensions_abroad_in_2100_are_those_of_the_cross_check() -> None:
-    """Entscheid C-6.5 compares them with the claims of all emigrants since 2026."""
-    yearly = run(load_inputs("base")).yearly
-    ratio = yearly["old_age_pensions_abroad"] / yearly["old_age_pensions_switzerland"]
-    share = f"2100 {100 * ratio[2100]:.1f} Prozent jener in der Schweiz".replace(".", ",")
-    assert share in _on_one_line("c-leistungen.qmd")
-    assert share in _on_one_line("C-6-renten-im-ausland.md", "entscheidungen")
+    """Entscheid C-6.5 compares them with the claims of all emigrants since 2026 and the commuters."""
+    abroad, claims, commuters = load_script("anspruch_ausgewanderte").cross_check()
+    shares = (abroad, claims, commuters, claims + commuters)
+    numbers = [f"{share:.1f}".replace(".", ",") for share in shares]
+    chapter = (
+        "2100 {} Prozent jener in der Schweiz; die Ansprüche aller Ausgewanderten seit 2026 ({} Prozent) und "
+        "der Anteil der Grenzgänger ({} Prozent) ergeben zusammen {} Prozent"
+    )
+    decision = (
+        "2100 {} Prozent jener in der Schweiz (aus dem Trend 2015 bis 2025); die Ansprüche aller "
+        "Ausgewanderten seit 2026 geben {} Prozent, die Grenzgänger {} Prozent, zusammen {} Prozent."
+    )
+    assert chapter.format(*numbers) in _on_one_line("c-leistungen.qmd")
+    page = _on_one_line("C-6-renten-im-ausland.md", "entscheidungen")
+    assert decision.format(*numbers) in page

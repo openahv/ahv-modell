@@ -520,13 +520,20 @@ Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist 
      ([Entscheid A-3.4 (Verschiebung der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-4)), die
      Herleitung des Plafonds und der Gutschriften, die festen Werte und Stände, an denen der Rentenindex hängt
      ([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](C-4-rentenanpassung.md#c-4-3));
-   - Werte der Statistik oder der Rechnung im Basisjahr, die kein Gesetz ändert, und Annahmen ohne amtliche Quelle, die keine Stellgrösse einer Reform sind, zum
-     Beispiel die Witwen in der Rentenstatistik oder die Geburten nach Alter des Vaters;
+   - einzelne Werte der Statistik im Basisjahr, die kein Gesetz ändert, und Annahmen ohne amtliche Quelle, die keine Stellgrösse einer Reform sind, zum
+     Beispiel die Witwen in der Rentenstatistik, das Wachstum der Vollzeitstellen oder die Geburten nach Alter des Vaters. Die Startwerte der
+     Rechnung, etwa Fonds, Ausgaben und Einkommen von 2025, stehen dagegen unter «Mehr Regler: alle übrigen», ausser jenen der
+     Altersrenten unter 65 Jahren;
+   - Regeln des Gesetzes für die Frauen von 1961 bis 1969, die schon gelten;
+   - Werte, für die sie eine unsichere Annahme mit zwei belegten Werten anbietet, zum Beispiel den Beginn der Pflege und den Zins der IV
+     ([Entscheid L-3.6 (Unsichere Annahmen mit einem zweiten Wert)](L-3-sensitivitaet-und-unsicherheit.md#l-3-6));
    - Schalter, mit denen Fachleute das Modell mit und ohne eine Regel vergleichen;
    - Regler, die in keiner Kombination eine Zahl der Webseite ändern: die
      Lebenserwartung mit 65 Jahren, die Verteilung der Renten auf Skalen und Höhen, die Jahre des Vorbezugs;
    - den Faktor der Maximalrente: Im Modell ist sie nur eine Obergrenze, ein höherer Faktor änderte nichts, obwohl
-     die Renten in Wirklichkeit stiegen.
+     die Renten in Wirklichkeit stiegen;
+   - das erste beitragspflichtige Alter: Das Modell zählt jede junge Vollzeitstelle mit dem mittleren Einkommen. Ein anderes
+     Alter ab einem Startjahr wirkt darum viel zu stark ([Entscheid B-2.3 (Erstes beitragspflichtiges Alter)](B-2-erwerbstaetige.md#b-2-3)).
 
    Jeder Regler der Webseite wirkt allein oder zusammen mit einem anderen, und ein Test nennt, in welche Richtung.
 8. Das gilt für jeden Regler allein, für die beiden Stützpunkte jeder Entwicklung zusammen und für die Paare

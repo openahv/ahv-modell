@@ -246,7 +246,7 @@ Mio. Franken tiefer, der Fonds liegt 2040 um 0,6 und 2070 um 1,8 Prozentpunkte e
 `src/ahv_model/benefits/pension_adjustment.py`, Funktionen `index_reference` und `minimum_pension_path`.
 
 **Regler:** Die Parameter haben Regler, weil sie amtliche Stände sind; sie sind keine Annahme. Die Webseite bietet
-die drei festen Stände des Rechts nicht an, wohl aber den Lohn- und den Preisindex des Basisjahres.
+sie nicht an.
 
 **Geprüft:** `tests/test_benefits_formulas.py` (`test_pension_index_measures_from_the_fixed_levels_of_the_law`,
 `test_the_way_of_the_ordinance_2027_by_hand`,
@@ -401,9 +401,9 @@ Löhne im Mischindex weniger zählen?
 zerlegt das Wachstum seit dem Basisjahr in sechs Ursachen und weist die Wirkung des Gewichts in Milliarden Franken pro
 Jahr aus.
 
-1. «100 Prozent» sind die Ausgaben $E(t)$ desselben Jahres, nicht ein fester Betrag
+1. «100 Prozent» sind die Ausgaben $A(t)$ desselben Jahres, nicht ein fester Betrag
    ([Entscheid D-3.1 (Kennzahlen)](D-3-kennzahlen.md#d-3-1)). Das Infofeld nennt das Jahr und den Betrag.
-2. Das Wachstum $E(t) - E(t_0)$ zerfällt ohne Rest in: Teuerung, Rentenanpassung über die Teuerung hinaus (der Anteil
+2. Das Wachstum $A(t) - A(t_0)$ zerfällt ohne Rest in: Teuerung, Rentenanpassung über die Teuerung hinaus (der Anteil
    der Löhne im Mischindex), mehr Altersrenten, höhere Durchschnittsrente in Minimalrenten, 13. Altersrente und
    Übriges. Die Rechnung ist eine Zerlegung mit dem logarithmischen Mittel (@eq-wachstum-zerlegung im Kapitel
    «Leistungen»). Zahlt jemand auf der Webseite in einen Topf ein, sind die Einlagen und ihre Entlastung eine eigene

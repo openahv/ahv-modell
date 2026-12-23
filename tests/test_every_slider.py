@@ -96,8 +96,6 @@ DOWN = [
     "couple_pension_cap_factor",
     "pension_index_wage_weight",
     "thirteenth_pension_twelfths",
-    "wage_index_level_start",
-    "price_index_level_start",
     "transition_supplement_share",
     "transition_supplement_mean",
     "transition_supplement_contribution_ratio",
@@ -146,7 +144,6 @@ DOWN = [
     "pensioner_allowance",
     "short_term_residents_men",
     "short_term_residents_women",
-    "contribution_first_age",
     "birth_capital_amount",
     "solidarity_fund_amount",
 ]

@@ -8,7 +8,8 @@ seinem Departement, dem Eidgenössischen Departement des Innern (EDI), von der E
 der Eidgenössischen Steuerverwaltung (ESTV), dem Staatssekretariat für Migration (SEM), dem Staatssekretariat für
 Wirtschaft (SECO), der Zentralen Ausgleichsstelle (ZAS), von compenswiss (Ausgleichsfonds AHV/IV/EO) und für
 Gesetzestexte von Fedlex, der Publikationsplattform des Bundesrechts. Zugelassen sind alle diese Herausgeber;
-zurzeit stammen die Daten von BFS, BSV, EDI, EFV, compenswiss und Fedlex. Internationale Quellen (Vereinte Nationen,
+zurzeit stammen die Daten von BFS, BSV, EDI, EFV, compenswiss und Fedlex, dazu ein zweiter Wert zu den Vollzeitstellen vom SECO
+([Entscheid L-3.6 (Unsichere Annahmen mit einem zweiten Wert)](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-6)). Internationale Quellen (Vereinte Nationen,
 Eurostat, Rentenbehörden anderer Länder) und Fachartikel dienen nur zum Vergleich und für Bandbreiten; sie tragen nie
 einen amtlichen Wert des Modells ([Entscheid Q-1.1 (Amtliche Quellen als Grundlage)](../entscheidungen/Q-1-quellen.md#q-1-1) und [Entscheid Q-1.8 (Vergleichszahlen aus dem Ausland und der Forschung)](../entscheidungen/Q-1-quellen.md#q-1-8)).
 

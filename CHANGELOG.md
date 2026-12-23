@@ -18,8 +18,12 @@ unverändert. Ihre Zahlen stammen vom Stand vor der Schlussprüfung, wo nichts a
 ### Schlussprüfung (Auftrag 125)
 
 Das ganze Modell ist noch einmal nachgerechnet. Eindeutige Fehler, fehlendes geltendes Recht und zu grobe Methoden sind behoben.
-Annahmen bleiben, wie sie sind, und stehen mit ihrer Wirkung im Kapitel «Unklarheiten und Streitpunkte». Jede neue Regel lässt
-sich mit einem Parameter ausschalten. Sind alle aus, rechnet das Modell wie vorher.
+Annahmen bleiben, wie sie sind, und stehen mit ihrer Wirkung im Kapitel «Unklarheiten und Streitpunkte». Jede neue Regel des
+Basisfalls lässt sich über ihre Parameter ausschalten. Sind alle aus und gelten die alten Werte, rechnet das Modell Basis, Tief und
+Hoch auf jeder Stelle wie vorher, ebenso die meisten Reformen. Sechs Berichtigungen haben keinen Schalter. Sie wirken nur bei
+eigenen Einstellungen: Regeln nur für neue Renten (C-3.11), Gutschriften zusammen mit einem höheren Höchstbetrag der Ehepaare
+(C-3.13), eine andere Minimalrente ab 2026 oder 2027 (C-4.5), ein anderer Strukturfaktor vor 2041 (C-3.7), das Mindestalter des
+Vorbezugs bei einem tieferen Referenzalter (C-1.5) und eine andere Wanderung zusammen mit einem anderen Referenzalter (C-6.5).
 
 | Fonds in Prozent einer Jahresausgabe | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 | Geld aufgebraucht |
 |---|---:|---:|---:|---:|---:|---:|---|
@@ -92,6 +96,15 @@ breit. In der Hälfte der Läufe ist das Geld spätestens 2045 aufgebraucht, in 
 **Webseite.** Der Finanzierungsbedarf nennt richtig, um wie viel die Ausgaben sinken müssten: Mit ihnen sinkt auch der Bundesbeitrag
 (D-3.2). Jede Beispielkarte zeigt 2040 und 2070 und sagt es, wenn die Wirkung dreht. Die Weitergabe des Referenzalters hat zwei
 Regler. «Woher?» zeigt die Töpfe eigens. Die Seite «Grenzen» nennt Gesetze und Vorlagen, die das Modell noch nicht rechnet.
+
+**Regler, die die Webseite nicht mehr anbietet.** Es sind noch 139 statt 142. Die drei Parameter bleiben im Modell, Szenariodateien können sie
+weiter setzen.
+
+- *Erstes beitragspflichtiges Alter.* Der Regler wirkte viel zu stark, weil das Modell Lernenden und jungen Erwerbstätigen den mittleren Lohn
+  einer Vollzeitstelle gibt. 15 statt 18 Jahre ab 2030 hoben den Fonds 2040 um 16,7 und 2070 um 70,0 Punkte. Der Text sagte das Gegenteil
+  (B-2.3).
+- *Lohnindex des Basisjahres.* Er ist ein gemessener Stand, an dem der Rentenindex hängt, und keine Stellgrösse einer Reform (C-4.3, Q-2.10).
+- *Preisindex des Basisjahres.* Für ihn gilt dasselbe (C-4.3, Q-2.10).
 
 **Texte.** Berichtigt sind Aussagen, die nicht stimmten: Die Beiträge der Selbstständigen und das Alter der Renten im Ausland sind
 veröffentlicht. Die Untersuchung im Auftrag des EDI fand 2024 beim BSV keinen Rechenfehler. Der Bau des Berichts prüft neu, ob das Wort

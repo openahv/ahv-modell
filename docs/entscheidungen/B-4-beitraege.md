@@ -127,7 +127,7 @@ Verordnung ändert, und mit steigenden Löhnen wird er relativ kleiner.
 Zwei Vereinfachungen sind ausgewiesen: Jede erwerbstätige Person nach dem Referenzalter hat nur einen Arbeitgeber (der
 Freibetrag gilt je Arbeitgeber, Art. 6quater Abs. 1 AHVV) und verzichtet nicht auf den Freibetrag (Abs. 2, 3 und 5).
 Grenzgänger und Kurzaufenthalter nach dem Referenzalter erhalten keinen Freibetrag. Es sind wenige: Ende 2025 waren 4’448
-Grenzgänger 65 oder älter (Grenzgängerstatistik des BFS), ihr Freibetrag macht rund 0,02 Prozent der Einkommen aus.
+Grenzgänger 65 oder älter (Grenzgängerstatistik des BFS), ihr Freibetrag macht rund 0,01 Prozent der Einkommen aus.
 Die genaue Form über die Geburtstage des Jahres und der Beginn im Folgemonat ändern die Beiträge in allen drei
 Szenarien bis 2130 um weniger als ein Hundertstelprozent; darum gilt die einfache Form.
 

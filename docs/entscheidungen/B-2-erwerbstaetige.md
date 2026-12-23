@@ -70,7 +70,7 @@ Vollzeitäquivalenten in allen drei Szenarien von 2025 bis 2055 auf 0,2 Prozent,
 (Lauf im Test `test_labour_force_of_the_bfs_is_reproduced`, `tests/test_labour_model.py`). Von 2025 bis 2040 trägt die
 Veränderung der Erwerbsquoten und Pensen 2,90 Prozent zum Wachstum der Beiträge bei (Kapitel «Erwerb und Lohnsumme»,
 Zerlegung des Wachstums, erzeugt von `uv run ahv build-docs`). Mit den Quoten des Würfels bis 2075 läge der Fonds 2070 um 2,0 («tief»: 5,6, «hoch»: 1,6) und 2100
-um 15,7 («tief»: 43,6, «hoch»: 10,9) Prozentpunkte einer Jahresausgabe tiefer.
+um 15,7 («tief»: 43,6, «hoch»: 10,8) Prozentpunkte einer Jahresausgabe tiefer.
 
 **Im Modell:** Tabellen `labour_force_participation` und `labour_force_participation_fte` (Felder `horizon`,
 `after_horizon`, `set_by`); Gleichung @eq-erwerbspersonen im Kapitel «Erwerb und Lohnsumme»; Funktion `labour_force`
@@ -178,8 +178,10 @@ starten ([Entscheid B-4.1 (Beiträge aus den AHV-pflichtigen Einkommen)](B-4-bei
 mit, wüchse das Erwerbsvolumen zu langsam, weil ihr Anteil an den Vollzeitäquivalenten von 2,42 Prozent (2025) auf
 2,16 Prozent (2040) sinkt. Der Vergleich mit dem BFS braucht dagegen dieselbe Abgrenzung wie das BFS, ab 15 Jahren.
 
-Der Wert beschreibt, wer im gemessenen Einkommen 2025 steckt. Eine Reform, die Jüngere beitragspflichtig macht,
-bildet ein Regler allein nicht ab, weil ihr Einkommen im Startwert fehlt; sie braucht ein eigenes Reformmodul
+Der Wert beschreibt, wer im gemessenen Einkommen 2025 steckt. Eine Reform, die Jüngere beitragspflichtig macht oder den Beginn
+hinausschiebt, bildet er nicht ab. Ändert er sich erst ab einem Startjahr, zählt das Modell jede junge Vollzeitstelle mit dem
+mittleren Einkommen, 2030 über 100’000 Franken. Junge verdienen viel weniger, darum ist die Wirkung in beide Richtungen viel zu
+gross. Eine solche Reform braucht ein eigenes Reformmodul mit den Löhnen der Jungen
 ([Entscheid L-1.4 (Geltende Ordnung ohne Reformen)](L-1-szenarien-und-rechtsstand.md#l-1-4)).
 
 **Quellen:**
@@ -194,19 +196,23 @@ bildet ein Regler allein nicht ab, weil ihr Einkommen im Startwert fehlt; sie br
 - Ein festes Alter im Treiber der Hinterlassenenrenten, unabhängig von Modul B: Ein Regler auf dem ersten
   Beitragsalter wirkte dann nicht überall gleich.
 
-**Wirkung:** Zählte das Modell alle Alter ab 15, lägen die Beiträge 2040 um 0,25 Prozent und 2070 und 2130 um
+**Wirkung:** Zählte das Modell in allen Jahren alle Alter ab 15, lägen die Beiträge 2040 um 0,25 Prozent und 2070 und 2130 um
 0,20 Prozent tiefer (Lauf im Test `test_children_below_the_first_contributing_age_are_left_out`,
-`tests/test_labour_model.py`).
+`tests/test_labour_model.py`). Gälte das Alter 15 erst ab 2030, stiegen die Beiträge 2040 um 2,0 Prozent, und der Fonds läge 2040 um
+16,7 und 2070 um 70,0 Punkte einer Jahresausgabe höher. Mit 20 Jahren ab 2030 läge er 2040 um 16,9 und 2070 um 69,2 Punkte tiefer.
+Diese zwei Läufe zeigen keine Reform, sie überzeichnen ihre Wirkung stark (Begründung oben).
 
 **Im Modell:** Parameter `contribution_first_age` (amtlich, 18); Gleichung @eq-beitragspflicht im Kapitel «Erwerb und
 Lohnsumme»; Funktion `contributing_only` in `src/ahv_model/labour/participation.py`.
 
-**Regler:** ja, `contribution_first_age` (15 bis 25 Jahre); er wirkt je Jahr in Modul B und im Treiber der
-Hinterlassenenrenten.
+**Regler:** ja, technisch und nur für Szenariodateien: `contribution_first_age` (15 bis 25 Jahre). Er wirkt je Jahr in Modul B und
+im Treiber der Hinterlassenenrenten. Die Webseite bietet ihn nicht mehr an ([Entscheid Q-2.10 (Regler und
+Reglerbereiche)](Q-2-parameter.md#q-2-10), Punkt 7). Für eine richtige Rechnung bräuchte es die Löhne der Lernenden und der jungen
+Erwerbstätigen, denn das Modell gibt ihnen sonst den mittleren Lohn einer Vollzeitstelle.
 
 **Geprüft:** `tests/test_labour_model.py`, Test `test_children_below_the_first_contributing_age_are_left_out`;
 `tests/test_labour_formulas.py`, Tests `test_contributing_only_sets_the_rates_below_the_first_contributing_age_to_zero`
 und `test_contributing_labour_force_counts_the_ages_from_a_b_only`; `tests/test_rules_across_modules.py`, Test
-`test_the_first_age_of_the_deaths_may_change_by_year`.
+`test_the_first_age_of_the_deaths_may_change_by_year`; `tests/test_typed_results.py` (Läufe mit 15 und 20 Jahren ab 2030).
 
 **Festgelegt von:** der KI (Claude). Die Regel selbst steht in Art. 3 Abs. 2 Bst. a AHVG.

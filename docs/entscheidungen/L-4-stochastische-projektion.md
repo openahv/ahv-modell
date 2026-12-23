@@ -159,7 +159,7 @@ Rendite des Fonds. Für jede gibt es im Repo eine gemessene Reihe von mindestens
   Prognosen vor. Darum werden die zwei Reste zusammen gezogen. Was Löhne, Preise und Rentenbeträge an den früheren
   Fehlern erklären, ist herausgerechnet, damit es nicht doppelt zählt
   ([Entscheid L-4.3](L-4-stochastische-projektion.md#l-4-3)). Die europäischen stochastischen Bevölkerungsprognosen messen
-  die Unsicherheit genau so an den Fehlern früherer Prognosen (Alho und Spencer 2005). Die Fehler wuchsen etwa im
+  die Unsicherheit ebenfalls an den Fehlern früherer Prognosen (Alho und Spencer 2005). Die Fehler wuchsen etwa im
   Verhältnis zum Horizont, wie eine falsche Steigung, nicht wie ein Zufallsweg; darum ist jeder Rest eine zufällige
   Steigung je Lauf. Wie lange er wächst, sagen die Fehler selbst: Bei den Ausgaben waren sie nach mehr als acht Jahren
   nicht grösser als nach acht, bei den Beiträgen wuchsen sie weiter. Grenze: Der Rest der Beiträge ändert die Renten nicht.
@@ -668,7 +668,7 @@ die Läufe bei den Messwerten und kehren mit der geschätzten Beharrung zum Pfad
 Punkt höher (mehr Einwanderung) und 2100 70 Punkte tiefer (weniger Geburten). Die Vorgabe bleibt beim Szenario, weil der
 Fächer zeigen soll, wie unsicher dieses Szenario ist.
 
-Der Median des Fonds liegt 2030 0,9 und 2040 0,8 Prozentpunkte unter dem Szenario und 2050 4,2, 2070 9,3 und 2100 37,3
+Der Median des Fonds liegt 2030 0,9 und 2040 0,8 Prozentpunkte unter dem Szenario und 2050 4,2, 2070 9,3 und 2100 37,2
 Prozentpunkte darüber (Standardfehler aus den Paaren 0,2, 0,7, 1,3, 3,7 und 12,9). Ein Teil ist Zufall der Simulation, ein Teil kommt aus
 Regeln, die nicht symmetrisch wirken:
 Die Renten folgen der Teuerung mit dem Mischindex und Schwellen ([Entscheid C-4.1](C-4-rentenanpassung.md#c-4-1)), und
