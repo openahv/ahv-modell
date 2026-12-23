@@ -1,7 +1,8 @@
 r"""Pension adjustment: pension index (mixed index) and minimum pension (decisions C-4.1 to C-4.5).
 
 Method report, chapter «Leistungen», section «Rentenanpassung (Mischindex)» (`@sec-mischindex`,
-equations `@eq-mischindex` and `@eq-minimalrente`). :math:`t_0` is the base year.
+equations `@eq-mischindex`, `@eq-minimalrente` and `@eq-minimalrente-reform`). :math:`t_0` is the
+base year.
 
 **Pension index** (Art. 33ter para. 2 AHVG; decision C-4.2): the arithmetic mean of a wage and a
 price component. The law fixes where both components stand at 100 points (Art. 51ter para. 1bis
@@ -41,14 +42,15 @@ rounded to a multiple of the step (parameter ``minimum_pension_rounding``, 5 fra
 case; the equation writes it for 5 francs) and never lower than before. In a year without
 adjustment :math:`m_{\min}(t) = m_{\min}(t-1)`.
 
-**Reform of the minimum pension** (decision C-4.5, point 3). An amount :math:`m^{R}(t)` other than
-that of the last ordinance after :math:`t^{*}` is an amount at the level of :math:`t^{*}`. From its
-start year on it moves every pension by the same share:
+**Reform of the minimum pension** (decision C-4.5, point 3). :math:`m_{\min}(t)` always follows the
+ordinances and then the formula above. The amount :math:`m^{R}(t)` of a reform is an amount at the
+level of :math:`t^{*}`. From its start year on it moves every pension by the same share, whether it
+starts before, in or after :math:`t^{*}`:
 
 .. math::
 
-    m_{\min}^{\text{Reform}}(t) = \operatorname{round}_{5}\bigl(m_{\min}(t)\,
-        m^{R}(t) / m^{R}(t^{*})\bigr)
+    m_{\min}^{R}(t) = \operatorname{round}_{5}\Bigl(m_{\min}(t)\,
+        \frac{m^{R}(t)}{m_{\min}(t^{*})}\Bigr)
 """
 
 from __future__ import annotations
@@ -105,8 +107,9 @@ def minimum_pension_path(
         wage_reference,
         price_reference,
     )
+    ordinances = amounts_of_the_ordinances(parameters)
     pension = minimum_pension(
-        parameters["minimum_pension"],
+        ordinances,
         index,
         parameters["inflation"],
         parameters["pension_adjustment_interval_years"],
@@ -115,8 +118,39 @@ def minimum_pension_path(
         last_legal,
         parameters.at_start("minimum_pension_at_100_points"),
     )
+    pension = reformed_minimum_pension(
+        pension,
+        parameters["minimum_pension"],
+        ordinances,
+        parameters["minimum_pension_rounding"],
+        last_legal,
+    )
     legal = np.arange(len(pension)) <= last_legal
     return np.where(legal, parameters["pension_index"], index), pension
+
+
+def amounts_of_the_ordinances(parameters: ResolvedParameters) -> np.ndarray:
+    """The minimum pension the ordinances name, without a reform (decision C-4.5, point 3).
+
+    A slider or a scenario file that sets the minimum pension replaces its path from the start year
+    on, also the amounts already decided. The reform counts from those. A run with ordinances of its
+    own, that is with another pension index (the test against the past), names their amounts itself.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with ``scenario_paths``.
+
+    Returns
+    -------
+    numpy.ndarray
+        Francs per month, ``[year]``; the last amount stays after :math:`t^{*}`.
+    """
+    paths = parameters.scenario_paths
+    own_ordinances = "pension_index" not in paths or not np.array_equal(
+        paths["pension_index"], parameters["pension_index"]
+    )
+    return parameters["minimum_pension"] if own_ordinances else paths["minimum_pension"]
 
 
 def pension_index(
@@ -296,8 +330,7 @@ def minimum_pension(
     Parameters
     ----------
     legal_pension : numpy.ndarray
-        Amounts of the ordinances in francs per month, ``[year]``, up to :math:`t^{*}`; afterwards
-        the last amount, or the amount of a reform at the level of :math:`t^{*}`.
+        Amounts of the ordinances in francs per month, ``[year]``; read up to :math:`t^{*}`.
     index : numpy.ndarray
         Pension index :math:`M(t)`, ``[year]``.
     inflation : numpy.ndarray
@@ -332,10 +365,44 @@ def minimum_pension(
             if adjusted > pension[year - 1]:
                 pension[year] = adjusted
                 last_increase = year
-    # A reform after t* moves the adjusted pension by its share of the last legal amount; without
-    # one the amounts stay as they are, bit for bit.
-    for year in range(last_legal + 1, len(pension)):
-        if legal_pension[year] != legal_pension[last_legal]:
-            reformed = pension[year] * legal_pension[year] / legal_pension[last_legal]
-            pension[year] = round_to_step(reformed, float(rounding_step[year]))
     return pension
+
+
+def reformed_minimum_pension(
+    pension: np.ndarray,
+    amounts: np.ndarray,
+    ordinances: np.ndarray,
+    rounding_step: np.ndarray,
+    last_legal: int,
+) -> np.ndarray:
+    r"""Minimum pension :math:`m_{\min}^{R}(t)` with a reform (decision C-4.5, point 3).
+
+    Formula in the module docstring. An amount equal to that of the ordinance of its year is no
+    reform: these years stay as they are, bit for bit.
+
+    Parameters
+    ----------
+    pension : numpy.ndarray
+        :math:`m_{\min}(t)` without the reform (:func:`minimum_pension`), francs per month,
+        ``[year]``.
+    amounts : numpy.ndarray
+        The amounts of the run in francs per month, ``[year]``: those of the ordinances, from the
+        start year of a reform on :math:`m^{R}(t)`.
+    ordinances : numpy.ndarray
+        :math:`m_{\min}(t)` up to :math:`t^{*}` (:func:`amounts_of_the_ordinances`), ``[year]``.
+    rounding_step : numpy.ndarray
+        The rounding step in francs, ``[year]``.
+    last_legal : int
+        Position of :math:`t^{*}` in the model years.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`m_{\min}^{R}(t)`, francs per month, ``[year]``.
+    """
+    in_force = ordinances[np.minimum(np.arange(len(pension)), last_legal)]
+    result = pension.copy()
+    for year in np.flatnonzero(amounts != in_force):
+        moved = pension[year] * amounts[year] / ordinances[last_legal]
+        result[year] = round_to_step(moved, float(rounding_step[year]))
+    return result

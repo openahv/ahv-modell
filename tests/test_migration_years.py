@@ -55,9 +55,10 @@ def test_only_a_deviation_of_the_population_needs_a_second_population(
     monkeypatch: pytest.MonkeyPatch, scenario: str
 ) -> None:
     """The model projects the population once in the scenarios of the BFS, and also if only the
-    structural factor is another one. The paths of the structural factor came among those of the
-    scenario in December 2026, without a value in the base year: the comparison took every run for a
-    deviation, projected two more populations and left rounding of 1e-13 in the pensions."""
+    structural factor or the minimum pension is another one: module A reads neither. The paths of the
+    structural factor came among those of the scenario in December 2026, without a value in the base
+    year: the comparison took every run for a deviation, projected two more populations and left
+    rounding of 1e-13 in the pensions."""
     projected: list[int] = []
 
     def counted(inputs: demography.DemographyInputs) -> demography.Population:
@@ -67,13 +68,15 @@ def test_only_a_deviation_of_the_population_needs_a_second_population(
     project = demography.project_population
     monkeypatch.setattr(demography, "project_population", counted)
     parameters = inputs(scenario)
+    after_the_start = np.where(parameters.years > parameters.years[0], 1.1, 1.0)
+    unread = ["structural_factor_men", "structural_factor_women", "minimum_pension"]
     counts = {}
-    for name in ("", "structural_factor_men", "structural_factor_women", "emigration"):
-        change = {name: parameters[name] * 1.1} if name else {}
+    for name in ("", *unread, "emigration"):
+        change = {name: parameters[name] * after_the_start} if name else {}
         projected.clear()
         run(replace(parameters, values={**parameters.values, **change}))
         counts[name] = len(projected)
-    assert counts[""] == counts["structural_factor_men"] == counts["structural_factor_women"] == 1
+    assert [counts[name] for name in ("", *unread)] == [1, 1, 1, 1]
     assert counts["emigration"] == 3  # the run, the scenario and the comparison
 
 

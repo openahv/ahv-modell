@@ -167,6 +167,7 @@ LEVERS: dict[str, Settings] = {
         "structural_factor_men_after_2040": 0.015,
     },
     "Minimalrente 1500 ab 2030": {"minimum_pension": minimum_pension(1500.0, 2030)},
+    "Minimalrente 1500 ab 2027": {"minimum_pension": minimum_pension(1500.0, 2027)},
     "Minimalrente 1200 sofort": {"minimum_pension": minimum_pension(1200.0, 2026)},
     "Kürzung 4 Prozent bei 66": {**ages(66), "early_withdrawal_reduction_rate": 0.04},
     "Kürzung 4 Prozent ab 2030": {"early_withdrawal_reduction_rate": reform(0.068, 0.04, 2030)},

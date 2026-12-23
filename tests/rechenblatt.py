@@ -422,13 +422,14 @@ class Sheet:
         return francs / self.file["minimum_pension"]["path"][2024]
 
     def pension_index(self) -> None:
-        """Minimum pension per year (@eq-mischindex, @eq-minimalrente)."""
+        """Minimum pension per year (@eq-mischindex, @eq-minimalrente, @eq-minimalrente-reform)."""
         weight, lag = (
             self.path("pension_index_wage_weight"),
             int(self.number("pension_index_lag_years")),
         )
         last = max(self.file["minimum_pension"]["path"])
-        amount = line(self.raw("minimum_pension"))
+        decided = line(self.file["minimum_pension"]["path"])  # the amounts of the ordinances
+        amount = line(self.raw("minimum_pension"))  # those of a reform from its start year on
         # Points of the two components: 100 where the law puts them (1004 and 104.1 points).
         wage_points = (
             100
@@ -448,13 +449,12 @@ class Sheet:
             self.path("pension_adjustment_interval_years"),
         )
         threshold = self.path("pension_adjustment_inflation_threshold")
-        minimum = amount.copy()
-        fixed = amount[last - FIRST]
+        minimum = decided.copy()
         raised = max(
             (
                 year
                 for year in range(FIRST + 1, last + 1)
-                if amount[year - FIRST] > amount[year - 1 - FIRST]
+                if decided[year - FIRST] > decided[year - 1 - FIRST]
             ),
             default=FIRST,
         )
@@ -476,11 +476,10 @@ class Sheet:
                 new = np.floor(per_point * self.index[t] / step + 0.5) * step
                 if new > minimum[t]:
                     minimum[t], raised = new, YEARS[t]
-        # A reform after the last ordinance moves every pension by its share of that amount.
-        moved = (last < YEARS) & (amount != fixed)
-        self.minimum = np.where(
-            moved, np.floor(minimum * amount / fixed / step + 0.5) * step, minimum
-        )
+        # A reform moves every pension from its start year on, by its share of the amount of the last
+        # ordinance (@eq-minimalrente-reform).
+        reformed = minimum * amount / decided[last - FIRST]
+        self.minimum = np.where(amount != decided, np.floor(reformed / step + 0.5) * step, minimum)
 
     def counted(self, amounts: bool) -> dict[tuple[str, str, int], dict[int, float]]:
         """Return the statistics by age without the widows counted among the women (@eq-witwen-statistik)."""

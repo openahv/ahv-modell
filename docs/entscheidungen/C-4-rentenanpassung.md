@@ -319,9 +319,11 @@ und ergibt die Rundung keine Erhöhung, prüft das Modell im Folgejahr neu.
 
 1. $m(t) = \max\bigl(m(t-1),\ \operatorname{round}_5(5{,}50\, M(t))\bigr)$ in einem Jahr der Anpassung, mit dem Rentenindex $M(t)$ in Punkten.
 2. Die Hälfte wird aufgerundet.
-3. Nennt eine Reform für ein Jahr nach der letzten Verordnung ($t > t^{*}$) einen anderen Betrag, gilt er zum Stand von
-   $t^{*}$: Ab dem Startjahr ist die angepasste Minimalrente um denselben Anteil höher oder tiefer, wieder auf 5 Franken
-   gerundet. 1’500 statt 1’280 Franken ab 2030 heisst 17 Prozent mehr, 2030 also 1’530 statt 1’305 Franken.
+3. Nennt eine Reform einen anderen Betrag, gilt er zum Stand der letzten Verordnung ($t^{*}$, 2027), gleich in welchem Jahr
+   sie beginnt. Die Minimalrente ohne Reform folgt weiter den Verordnungen und danach Punkt 1. Ab dem Startjahr ist sie um
+   denselben Anteil höher oder tiefer, wieder auf 5 Franken gerundet. 1’500 statt 1’280 Franken heisst 17 Prozent mehr: Mit
+   Start 2026 sind es 2026 1’475 statt 1’260 Franken und 2027 1’500 statt 1’280 Franken, mit jedem Start bis 2030 sind es
+   2030 1’530 statt 1’305 Franken. Ein Übergang in Schritten beginnt beim Betrag der letzten Verordnung.
 
 Punkt 3 gilt ab Version 1.1. Vorher las das Modell den Betrag nur bis zur letzten Verordnung, und eine Reform mit Start ab
 2028 änderte keine Zahl.
@@ -334,7 +336,7 @@ Modell sonst zwei Jahre; es prüft darum im Folgejahr neu.
 
 Wer eine höhere Minimalrente vorschlägt, nennt den Betrag in Franken von heute. Darum misst das Modell ihn am Betrag der
 letzten Verordnung und lässt ihn mit dem Mischindex wachsen, wie alle Renten. So gibt dieselbe Reform gleich viel mehr
-Rente, ob sie 2027 oder 2040 beginnt.
+Rente, ob sie 2026, 2027 oder 2040 beginnt.
 
 Der Beleg: Mit Verzögerung und Rundung und den Annahmen des BSV ergibt sich für 2029 ungerundet 1’306,94, gerundet
 1’305 Franken wie beim BSV. Für 2039, gültig auch 2040, ergibt sich ungerundet 1’492,41, gerundet 1’490 Franken, ebenfalls wie
@@ -359,14 +361,17 @@ kleine Unterschiede nicht. Der Test auf 1’490 Franken hält das Ergebnis fest;
 - Ohne neue Prüfung im Folgejahr: Eine knapp verfehlte Erhöhung fiele für zwei Jahre aus.
 - Den Betrag einer Reform als Franken ihres Startjahres lesen: 1’300 Franken ab 2045 wären dann eine Kürzung, obwohl der
   Regler eine Erhöhung zeigt.
+- Den Betrag einer Reform mit Start 2026 oder 2027 wie den Betrag einer Verordnung lesen: Die Anpassungen danach folgen
+  dem Rentenindex des Gesetzes und holten die Erhöhung ein. 1’500 Franken ab 2027 gäben 2070 noch 2’270 statt 2’240
+  Franken, mit der gewählten Regel 2’625 Franken.
 
 **Wirkung:** Ohne Rundung lägen die Ausgaben 2040 um 0,16 Prozent höher, 2070 um 0,02 Prozent höher und 2130 um
 0,04 Prozent tiefer; 15 von 15 Jahren lägen innerhalb ±1 Prozent neben dem BSV (Methodenbericht, Kapitel
 «Leistungen», Tabelle der Alternativen; gerechnet von `uv run ahv build-docs`).
 
-**Im Modell:** Parameter `minimum_pension_rounding` (Annahme, `set_by: KI (Claude)`). Gleichung `@eq-minimalrente` im
-Kapitel «Leistungen». Code: `src/ahv_model/benefits/pension_adjustment.py`, Funktionen `round_to_step` und
-`minimum_pension`.
+**Im Modell:** Parameter `minimum_pension_rounding` (Annahme, `set_by: KI (Claude)`). Gleichungen `@eq-minimalrente` und
+`@eq-minimalrente-reform` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/pension_adjustment.py`, Funktionen
+`round_to_step`, `minimum_pension` und `reformed_minimum_pension`.
 
 **Regler:** ja, `minimum_pension_rounding` (0,05 bis 10 Franken).
 
@@ -376,7 +381,10 @@ Kapitel «Leistungen». Code: `src/ahv_model/benefits/pension_adjustment.py`, Fu
 `test_minimum_pension_never_falls_when_the_index_falls_or_stands_still`,
 `test_minimum_pension_adjusted_every_year_follows_the_rounded_target`,
 `test_a_reform_of_the_minimum_pension_moves_it_by_its_share_from_the_start_year_on`); `tests/test_every_slider.py`
-(`test_a_minimum_pension_from_2030_on_moves_the_pensions_by_its_share`).
+(`test_a_minimum_pension_from_2030_on_moves_the_pensions_by_its_share`,
+`test_another_minimum_pension_gives_the_same_share_whatever_its_start_year`,
+`test_a_year_earlier_or_later_changes_the_effect_of_a_reform_only_a_little`); `tests/test_rechenblatt.py`
+(«Minimalrente 1500 ab 2027», «Minimalrente 1200 sofort»).
 
 **Festgelegt von:** der KI (Claude).
 
