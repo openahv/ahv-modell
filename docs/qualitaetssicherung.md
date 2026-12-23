@@ -331,8 +331,13 @@ KI-Modelle, nach festen Regeln
   Zeile für Zeile geprüft sind der übrige Code und die Webseite.
 - **Schlussprüfung vom 23. Dezember 2026.** Prüfer gingen das ganze Modell Gebiet um Gebiet mit eigenen Rechnungen durch. Gegenprüfer
   versuchten, ihre Befunde zu widerlegen, und zwei weitere Prüfer nahmen die Korrekturen auseinander. Alle waren frische Sitzungen von
-  Claude Opus 5.6, und dasselbe Modell hat die Korrekturen gebaut. Nach der eigenen Regel des Projekts genügt das nicht. Ein anderes
-  KI-Modell prüft die neuen Regeln darum noch einmal. Diese Zweitprüfung ist noch nicht abgeschlossen.
+  Claude Opus 5.6, und dasselbe Modell hat die Korrekturen gebaut. Nach der eigenen Regel des Projekts genügt das nicht. Claude Sonnet
+  5.6 hat darum die zehn wichtigsten neuen Regeln mit eigenen Rechnungen geprüft: Jahresbeträge, Rentenindex und Minimalrente, Neurenten
+  der Männer, Kinderrenten, Bezug und Kürzung, Freibetrag, Fonds, Wanderung, Zufallsrechnung und die geänderten Gleichungen. Im Basisfall
+  fand es keinen Rechenfehler. Beim höheren Referenzalter fand es einen, den alle früheren Prüfungen übersehen hatten: Wer mit 65 Jahren
+  vorbezog, bekam fast die ungekürzte Rente. Er ist behoben, und Sonnet hat die Korrektur nachgerechnet
+  ([Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Nicht von einem anderen Modell geprüft sind der übrige
+  Code, die Rückrechnung und die Webseite.
 - **Dazu `/code-review`**, das Werkzeug von Anthropic, das den Code auf Fehler durchsieht.
 - **Ergebnis:** Eindeutige Fehler der Rechnung sind behoben. Annahmen und Grenzen stehen mit ihrer Wirkung in den Kapiteln
   [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd) und [Grenzen](methodenbericht/grenzen.qmd). Was bewusst so belassen wurde,
@@ -340,8 +345,8 @@ KI-Modelle, nach festen Regeln
 - **Wie das im Einzelnen ablief:** Je Bauschritt nennt die Seite [Entstehung](entstehung/README.md), welches Modell
   gebaut und welches geprüft hat.
 
-Das ist keine unabhängige Prüfung im strengen Sinn: Bau und Prüfung stammen vom selben Hersteller, bei der Schlussprüfung sogar vom
-selben Modell. Unabhängig ist erst
+Das ist keine unabhängige Prüfung im strengen Sinn: Bau und Prüfung stammen vom selben Hersteller, bei der Schlussprüfung zuerst
+sogar vom selben Modell. Unabhängig ist erst
 die Prüfung durch Fachleute
 ([Register, Punkte G1 und G2](entscheidungen/gepruefte-punkte.md)).
 
