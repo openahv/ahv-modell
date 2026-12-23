@@ -28,7 +28,6 @@ from concurrent.futures import Future, ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
 from ahv_model import forecast_errors, stochastic
@@ -123,28 +122,39 @@ def _scenario(name: str, model: stochastic.StochasticModel, errors: pd.DataFrame
             simulation.values["fund_ratio"][:FINGERPRINT_RUNS, places].tolist(), 4
         ),
     }
-    result["median_gap"] = {
-        str(year): round(
-            float(
-                np.median(simulation.values["fund_ratio"][:, years.index(year)])
-                - reference["fund_ratio"].to_numpy()[years.index(year)]
-            ),
-            2,
-        )
+    gaps = {
+        str(year): stochastic.median_gap(simulation, reference, year)
         for year in stochastic.DRIVER_YEARS
     }
+    result["median_gap"] = {year: round(gap, 2) for year, (gap, _) in gaps.items()}
+    result["median_gap_se"] = {year: round(error, 2) for year, (_, error) in gaps.items()}
     return result
 
 
-def _variant(name: str, model: stochastic.StochasticModel) -> dict:
-    """The fan of the base case with another choice of the method, in a few numbers."""
+def _variant(name: str, model: stochastic.StochasticModel, errors: pd.DataFrame) -> dict:
+    """The fan of the base case with another choice of the method, in a few numbers.
+
+    A variant estimated from what was known at the end of a year is also checked against the errors
+    of the forecasts made after it: these numbers did not help to build it (decision L-4.5).
+    """
     parameters = load_inputs("base")
     variant = stochastic.VARIANTS[name]
     simulation = stochastic.simulate(
         parameters, stochastic.RUNS, stochastic.SEED, model, variant=variant
     )
     summary = stochastic.rounded_summary(stochastic.summary(simulation))
-    return {"label": variant.label, **_key_numbers(summary, [int(y) for y in parameters.years])}
+    years = [int(year) for year in parameters.years]
+    result = {"label": variant.label, **_key_numbers(summary, years)}
+    if variant.known_in is not None:
+        result["band_check"] = _rounded_check(
+            stochastic.band_check(
+                simulation,
+                run(parameters).yearly,
+                stochastic.band_of_today(errors),
+                years[0],
+            )
+        )
+    return result
 
 
 def _key_numbers(summary: dict, years: list[int]) -> dict:
@@ -193,7 +203,7 @@ def build(errors: pd.DataFrame, rest: pd.DataFrame, pool: ProcessPoolExecutor) -
     scenarios: dict[str, Future[dict]] = {
         name: pool.submit(_scenario, name, model, errors) for name in SCENARIOS
     }
-    variants = {name: pool.submit(_variant, name, model) for name in stochastic.VARIANTS}
+    variants = {name: pool.submit(_variant, name, model, errors) for name in stochastic.VARIANTS}
     widths = {name: pool.submit(_drivers, name, model) for name in stochastic.PROCESSES}
     selections = {
         "economic": stochastic.ECONOMIC,
@@ -219,7 +229,13 @@ def build(errors: pd.DataFrame, rest: pd.DataFrame, pool: ProcessPoolExecutor) -
         "years": years,
         **{
             key: base[key]
-            for key in ("band_check", "widths_the_check_allows", "fingerprint", "median_gap")
+            for key in (
+                "band_check",
+                "widths_the_check_allows",
+                "fingerprint",
+                "median_gap",
+                "median_gap_se",
+            )
         },
         "guard_stops": {name: part.result()["guard_stops"] for name, part in scenarios.items()},
         "drivers": {
