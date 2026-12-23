@@ -19,10 +19,14 @@ def inputs() -> ResolvedParameters:
     return load_inputs("base")
 
 
-def with_rate(rate: float, start: int) -> ResolvedParameters:
+def from_year(start: int, **settings: float) -> ResolvedParameters:
     base = inputs()
-    path = np.where(base.years >= start, rate, base["early_withdrawal_reduction_rate"])
-    return replace(base, values={**base.values, "early_withdrawal_reduction_rate": path})
+    changed = {name: np.where(base.years >= start, v, base[name]) for name, v in settings.items()}
+    return replace(base, values={**base.values, **changed})
+
+
+def with_rate(rate: float, start: int) -> ResolvedParameters:
+    return from_year(start, early_withdrawal_reduction_rate=rate)
 
 
 def cut(parameters: ResolvedParameters, wedge: float, extension: float) -> pd.DataFrame:
@@ -61,12 +65,59 @@ def test_another_rate_reaches_the_early_drawing_there_is() -> None:
     assert back["women"].loc[2035:].to_numpy() == pytest.approx(-0.028 * 2 * 0.9 * 0.06)
 
 
+def test_a_closed_window_leaves_nothing_to_cut() -> None:
+    """At the reference age 63 nobody draws early: the cut of the base year comes back at its old
+    rate, 0.068 · 2 years · 0.9 · 0.07, whatever the new rate is."""
+    for rate in (0.0, 0.04, 0.1):
+        closed = cut(with_rate(rate, 2030), wedge=0.0, extension=-2.0)
+        assert closed["men"].to_numpy() == pytest.approx(-0.068 * 2 * 0.9 * 0.07), rate
+
+
+def test_the_rate_changes_nothing_once_nobody_draws_early() -> None:
+    """Reference age 63 for both from 2030 on together with another rate from 2030 on: the same
+    expenditure with 0, 4, 6.8 and 10 percent. With 64 a lower rate costs in no year less."""
+
+    def expenditure(age: float, rate: float) -> np.ndarray:
+        ages = dict.fromkeys(("reference_age_men", "reference_age_women"), age)
+        settings = from_year(2030, early_withdrawal_reduction_rate=rate, **ages)
+        return run(settings).yearly["expenditure"].to_numpy()
+
+    law = expenditure(63.0, 0.068)
+    for rate in (0.0, 0.04, 0.1):
+        assert expenditure(63.0, rate) == pytest.approx(law, rel=1e-12), rate
+    assert (expenditure(64.0, 0.04) >= expenditure(64.0, 0.068) - 1e-6).all()
+
+
+def test_the_pension_drawn_early_follows_the_rate_of_its_start() -> None:
+    """Four percent from 2030 on: who draws at 63 in 2030 has 0.92 / 0.864 of the old pension, who is
+    64 then began before and gets it from 2031 on. The women born from 1961 to 1969 keep theirs."""
+    before = run(inputs()).benefits.pension_level
+    after = run(with_rate(0.04, 2030)).benefits.pension_level
+    year = {t: t - 2025 for t in (2029, 2030, 2031, 2033)}
+    men, women, more = 0, 1, 0.92 / 0.864
+    assert after[year[2029], men, 63] == before[year[2029], men, 63]
+    assert after[year[2030], men, 63] / before[year[2030], men, 63] == pytest.approx(more)
+    assert after[year[2030], men, 64] == before[year[2030], men, 64]
+    # The new pension of 2031 itself holds less of the cut (@eq-kuerzung), so the quotient is higher.
+    new = after[year[2031], men, 65] / before[year[2031], men, 65]
+    assert after[year[2031], men, 64] / before[year[2031], men, 64] == pytest.approx(more * new)
+    assert after[year[2031], women, 63] == before[year[2031], women, 63]
+    assert after[year[2033], women, 63] / before[year[2033], women, 63] == pytest.approx(more)
+
+
 def test_lower_rates_cost_what_the_federal_government_expects() -> None:
-    """Reform AHV 2030 with lower rates from 2031 on, 4.3 percent on average: 8, 19, 29, 40, 50, 60,
-    70, 80 and 90 million francs in 2032 to 2040 (explanatory report of 20 May 2026, p. 139). The
-    model knows only the early drawing in Switzerland and stays up to a third below."""
-    before = run(inputs()).yearly["expenditure_2025_prices"]
-    after = run(with_rate(0.043, 2031)).yearly["expenditure_2025_prices"]
-    more = (after - before).loc[2031:2040]
+    """Reform AHV 2030 with lower rates from 2031 on, 4.3 percent on average: 3, 8, 19, 29, 40, 50, 60,
+    70, 80 and 90 million francs in 2031 to 2040, 449 together (explanatory report of 20 May 2026,
+    p. 139). Counted like the BSV, December for the whole year, the model gives 446."""
+    december = {"amounts_from_two_year_ends": np.zeros, "pension_calibration": np.ones}
+
+    def expenditure(parameters: ResolvedParameters) -> pd.Series:
+        years = len(parameters.years)
+        counted = {name: value(years) for name, value in december.items()}
+        changed = replace(parameters, values={**parameters.values, **counted})
+        return run(changed).yearly["expenditure_2025_prices"]
+
+    more = (expenditure(with_rate(0.043, 2031)) - expenditure(inputs())).loc[2031:2040]
     assert more.is_monotonic_increasing
-    assert 55 < more[2040] < 90
+    assert more[2040] == pytest.approx(90, abs=15)
+    assert more.sum() == pytest.approx(449, rel=0.05)

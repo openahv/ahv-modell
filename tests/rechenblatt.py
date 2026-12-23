@@ -538,8 +538,11 @@ class Sheet:
             self.transition, self.path("early_withdrawal_rate_transition"), self.early_rate
         )
         d = AGES[:, None] - self.age_claim[WOMEN]
+        # Another reference age changes the window; for the transition cohorts it closes at the age of 62 only.
+        moved = self.path("early_withdrawal_minimum_age_shift") * (self.age_run[WOMEN] - law)
+        window = np.maximum(window + self.age_claim[WOMEN] - law - moved, 0)
         at_reference = np.clip(d + 1, 0, 1)
-        before = np.clip(d + window + self.window_change[WOMEN] + 1, 0, 1) - at_reference
+        before = np.clip(d + window + 1, 0, 1) - at_reference
         people = self.people[WOMEN, :65, 0]
         drawn = quota[0] * np.sum(people * at_reference[:65, 0])
         number, _ = self.early_women()
@@ -547,7 +550,7 @@ class Sheet:
         share = at_reference * quota[0] + before * rate
         result[WOMEN] = np.where(d <= 0, share, result[WOMEN])
         reached = np.clip(d, 0, 1)  # on 1 January the same women are one year younger
-        early = np.clip(d + window + self.window_change[WOMEN], 0, 1) - reached
+        early = np.clip(d + window, 0, 1) - reached
         self.first_day_quota[WOMEN] = np.where(
             d <= 1, reached * quota[0] + early * rate, self.first_day_quota[WOMEN]
         )
@@ -661,13 +664,17 @@ class Sheet:
             ageing = self.ageing(counted, summed, sex)
             # Below 65: cut as early drawing in 2025, except what is due at a lower reference age (@eq-senkung-hoehe).
             uncut = np.where(self.age_run[s, :65] < self.age_law[s, :65], self.uncut[s, :65], 0)
-            level[s, :65] = new * (uncut + (1 - uncut) * early_level)
+            level[s, :65] = new * (
+                uncut + (1 - uncut) * early_level * self.at_the_rate_of_the_start()
+            )
             first_year = np.ones(N)
             if s == WOMEN and self.number("women_take_up_rule"):  # @eq-hoehe-vorbezug-frauen
+                height = np.full((111, N), early_level_men)
+                height[:65] *= self.at_the_rate_of_the_start()
                 height = np.where(
                     self.transition & (self.number("early_withdrawal_transition_start") <= YEARS),
                     self.number("early_pension_level_transition"),
-                    early_level_men,
+                    height,
                 )
                 drawn = self.drawn_at_reference_age
                 in_new = early_sum * 1000 / minimum_start / new[0]
@@ -692,6 +699,20 @@ class Sheet:
         self.first_day = self.on_first_day(number, plain, raised)
         self.stock = number * level
         self.stock_ch = self.stock.sum(axis=1)
+
+    def at_the_rate_of_the_start(self) -> np.ndarray:
+        """Return how another rate changes a pension drawn early, ages below 65 [age, year] (@eq-hoehe-vorbezug-satz)."""
+        rate, window = (
+            self.path("early_withdrawal_reduction_rate"),
+            int(self.number("early_withdrawal_years")),
+        )
+        result = np.ones((65, N))
+        if self.number("early_cut_by_years_drawn"):
+            for a in range(65):
+                for t in range(N):
+                    began = max(t - max(a - (65 - window), 0), 0)
+                    result[a, t] = (1 - rate[began] * window) / (1 - rate[0] * window)
+        return result
 
     def later_cut(self, ageing: np.ndarray) -> np.ndarray:
         """Return the factor [age, year] by which the cuts of the husbands come later (@eq-plafond-verschiebung)."""
@@ -722,9 +743,7 @@ class Sheet:
         shift = self.path("couple_cut_follows_wife") * (begins - 64)
 
         # What a higher ceiling undoes cannot come later: for new pensions only from their first year on.
-        lifted = 1 - (1 - (self.path("couple_pension_cap_factor") - 1.5) / 0.5) ** self.number(
-            "couple_cap_form"
-        )
+        lifted = self.cut_undone()
         only_new = self.number("couple_cap_new_pensions_only")
 
         def kept(age: float) -> float:
@@ -772,14 +791,15 @@ class Sheet:
             last = self.number("early_withdrawal_transition_last_cohort")
             before = np.where(last + 65 >= YEARS, rate[0], before)
         everybody = self.age_run[s, 65] - self.age_claim[s, 65]
-        cut = rate * (everybody + share * self.window_change[s, 65])
-        cut += share * window * (before - rate[0])
-        way = np.minimum((self.path("couple_pension_cap_factor") - 1.5) / 0.5, 1)
-        size = (  # @eq-gutschriften-plafond
-            self.number("credit_effect_new_pension") + self.number("credit_effect_capped") * way
+        cut = rate * everybody
+        cut += share * (before * (window + self.window_change[s, 65]) - rate[0] * window)
+        undone = self.cut_undone()  # @eq-gutschriften-plafond
+        size = (
+            self.number("credit_effect_new_pension") + self.number("credit_effect_capped") * undone
         )
         credit = size * (self.path("credit_effect_factor") * self.fertility_effect() - 1)
         credit[0] = 0
+        credit /= 1 + undone * self.capped_share(s) * self.number("couple_cap_mean_cut")
         new = new * self.years_factor(s)
         credited = np.minimum(ceiling, new + credit) if credit.any() else new
         return np.minimum(ceiling, credited * (1 - cut))
@@ -869,17 +889,23 @@ class Sheet:
         """Return whether the ceiling for couples differs from today's law."""
         return bool(np.any(self.path("couple_pension_cap_factor") != 1.5))
 
+    def cut_undone(self) -> np.ndarray:
+        """Return the part of the cut through the ceiling for couples that a higher one undoes (@eq-plafond-form)."""
+        x = (self.path("couple_pension_cap_factor") - 1.5) / 0.5
+        return 1 - (1 - x) ** self.number("couple_cap_form")
+
+    def capped_share(self, s: int) -> np.ndarray:
+        """Return the share of the pensions of a sex that are cut by the ceiling for couples."""
+        after = np.minimum(YEARS, self.number("pension_trend_last_year")) - FIRST
+        start = self.number(f"couple_cap_share_{SEXES[s]}")
+        return start + self.number(f"couple_cap_share_trend_{SEXES[s]}") * after
+
     def cap_raise(self, number: np.ndarray, level: np.ndarray) -> np.ndarray:
         """Return by how much a higher ceiling for couples raises the mean pension (@eq-plafond-anhebung)."""
-        factor = self.path("couple_pension_cap_factor")
-        lifted = 1 - (1 - (factor - 1.5) / 0.5) ** self.number("couple_cap_form")
-        after = np.minimum(YEARS, self.number("pension_trend_last_year")) - FIRST
+        lifted = self.cut_undone()
         raised = np.empty((2, 111, N))
-        for s, sex in enumerate(SEXES):
-            share = (
-                self.number(f"couple_cap_share_{sex}")
-                + self.number(f"couple_cap_share_trend_{sex}") * after
-            )
+        for s in (MEN, WOMEN):
+            share = self.capped_share(s)
             everybody = lifted * share * self.number("couple_cap_mean_cut")
             raised[s] = everybody
             if self.number("couple_cap_new_pensions_only"):  # @eq-plafond-neue-renten

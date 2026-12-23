@@ -13,6 +13,7 @@ Alter der Verschiebung der Erwerbsquoten ist ausgewiesen.
 from __future__ import annotations
 
 import itertools
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -22,7 +23,7 @@ import pytest
 from ahv_model import paths, web_export
 from ahv_model.benefits.pension_level import early_drawing_reduction
 from ahv_model.benefits.pensioners import early_share, take_up_rate
-from ahv_model.model import Results
+from ahv_model.model import Results, load_inputs
 from ahv_model.reference_age import (
     behavioural_reference_ages,
     claiming_reference_ages,
@@ -54,6 +55,7 @@ from ahv_model.reference_age_effect import (
     run_settings,
     staged_reform,
     start_age_shift,
+    with_rate_of_the_reform,
 )
 from ahv_model.yaml_io import read_yaml
 from tests.helpers import load_script
@@ -483,9 +485,24 @@ def test_the_base_case_is_the_same_whatever_the_pass_through_and_the_minimum_age
     assert run_settings(settings).yearly.equals(base().yearly)
 
 
-def test_the_base_case_is_the_same_whatever_the_cut() -> None:
-    assert run_paths(reduction_rate=0.0).yearly.equals(base().yearly)
-    assert run_paths(reduction_rate=0.5).yearly.equals(base().yearly)
+def test_the_rate_of_the_cut_costs_also_without_a_higher_reference_age() -> None:
+    """Der Satz trifft jeden neuen Vorbezug (Entscheid C-1.7). Ohne höheres Referenzalter gilt er ab 2026: Ganz ohne
+    Kürzung fehlen dem Fonds 2070 rund 17 Prozent einer Jahresausgabe. Der Satz des Gesetzes ändert nichts."""
+    fund = run_paths(reduction_rate=0.0).yearly["fund_ratio"] - base().yearly["fund_ratio"]
+    assert fund.loc[2025] == 0
+    assert (fund.loc[2026:] < 0).all()
+    assert fund.loc[2070] == pytest.approx(-17, abs=3)
+    assert run_paths(reduction_rate=0.068).yearly.equals(base().yearly)
+
+
+def test_another_rate_starts_with_the_reform() -> None:
+    """Der Satz gilt ab dem ersten Jahr mit einem anderen Referenzalter, davor gilt das Gesetz."""
+    law = load_inputs("base")
+    for first in (2026, 2028, 2030):
+        ages = np.where(law.years >= first, 65.5, 65.0)
+        later = replace(law, values={**law.values, "reference_age_women": ages})
+        rate = with_rate_of_the_reform(later, 0.04)["early_withdrawal_reduction_rate"]
+        assert rate.tolist() == np.where(law.years >= first, 0.04, 0.068).tolist(), first
 
 
 def test_a_pass_through_of_zero_changes_no_behaviour_only_the_law() -> None:
@@ -799,7 +816,12 @@ def test_another_rate_of_the_cut_gives_the_same_run_from_the_settings_and_from_t
         rtol=1e-12,
         atol=0,
     )
-    assert run_settings({}, reduction_rate=0.0).yearly.equals(base().yearly)
+    pd.testing.assert_frame_equal(
+        run_settings({}, reduction_rate=0.0).yearly,
+        run_paths(reduction_rate=0.0).yearly,
+        rtol=1e-12,
+        atol=0,
+    )
 
 
 def test_the_yearly_gain_of_the_button_is_about_as_large_as_the_gap_of_the_base_case() -> None:

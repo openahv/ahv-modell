@@ -945,10 +945,10 @@ höheres Referenzalter spart etwas weniger.
 **Frage:** Was ändert ein höherer Plafond für Ehepaare an der Wirkung der Gutschriften und an der späteren Kürzung der Ehemänner?
 
 **Entscheid:** Ohne Plafond geben die Gutschriften der Neurente 0,031 Minimalrenten mehr als heute. Dazwischen wächst ihre
-Wirkung in gerader Linie. Die spätere Kürzung der Ehemänner wird im gleichen Mass kleiner, wie ein höherer Plafond die
-Kürzung aufhebt.
+Wirkung wie die Kosten des Plafonds. Die spätere Kürzung der Ehemänner wird im gleichen Mass kleiner.
 
-1. Der Teil der Gutschriften ist 0,0464 Minimalrenten beim Plafond von 150 Prozent und 0,0774 bei 200 Prozent.
+1. Der Teil der Gutschriften ist 0,0464 Minimalrenten beim Plafond von 150 Prozent, 0,0693 bei 175 und 0,0774 bei 200 Prozent.
+   So viel fällt nach der Anhebung durch den Plafond weg, wenn die Gutschriften wegfallen.
 2. Der Faktor der späteren Kürzung ([Entscheid C-3.12 (Spätere Kürzung der
    Ehemänner)](C-3-hoehe-der-altersrenten.md#c-3-12)) gilt hoch eins minus den aufgehobenen Teil.
 3. Jeder Hebel allein und der Basisfall ändern sich durch Punkt 1 nicht.
@@ -956,9 +956,13 @@ Kürzung aufhebt.
 **Begründung:** Von 434’000 Ehepaaren mit zwei Altersrenten sind 384’000 plafoniert. Bei ihnen ändern Gutschriften nichts,
 weil beide Renten zusammen schon am Höchstbetrag stehen. Der Bundesrat sagt dasselbe: 92 Prozent der Paare haben
 Gutschriften, bei 70 Prozent davon ohne Wirkung. Fällt der Plafond weg, wirken die Gutschriften auch bei ihnen. Schafft man
-sie gleichzeitig ab, spart die AHV darum mehr als bisher gerechnet. Zwischen 150 und 200 Prozent folgt die Wirkung dem
-Anteil der Paare, die nicht mehr plafoniert sind. Eine gerade Linie weicht von der Rechnung mit der Rentenformel höchstens
-9 Prozent ab.
+sie gleichzeitig ab, spart die AHV darum mehr als bisher gerechnet.
+
+Zwischen 150 und 200 Prozent folgt die Wirkung dem Anteil der Paare, die nicht mehr plafoniert sind. Eine Rechnung mit der
+Rentenformel und den Einkommen der Ehepaare gibt bei 160, 170, 180 und 190 Prozent 25, 53, 77 und 93 Prozent der ganzen
+Wirkung. Die Kosten des Plafonds, die der Bundesrat nennt, liegen bei 36, 64, 82 und 94 Prozent. Die Formel dafür (`@eq-plafond-form`)
+weicht für die Gutschriften höchstens 10 Prozentpunkte ab, eine gerade Linie 17. Mit einer geraden Linie hätte zudem ein
+Plafond von 200 statt 195 Prozent den Fonds erhöht, sobald die Gutschriften wegfallen. Das kann nicht sein.
 
 Die spätere Kürzung der Ehemänner ist zum grössten Teil der Plafond, der erst mit der Rente der Frau beginnt. Gibt es
 keinen Plafond mehr, kommt auch nichts später.
@@ -968,11 +972,16 @@ keinen Plafond mehr, kommt auch nichts später.
 - `bsv_ahv_statistik_2025` (AHV-Statistik 2025), S. 8: 384’000 von 434’000 Ehepaaren plafoniert.
 - `ahvg_2026` (AHVG), Art. 29sexies Abs. 3, Art. 34 und Art. 35.
 - Antwort des Bundesrates auf die Anfrage 05.1143, S. 3 (92 und 70 Prozent), noch ins Quellenverzeichnis aufzunehmen.
+- `bfs_ahv_t09_3_einkommen_paare` (BFS, AHV-Statistik, Tabelle T9.3), Dezember 2025: massgebende Einkommen der Ehepaare für die
+  Rechnung mit der Rentenformel.
+- `br_botschaft_ehepaarinitiative_2025` (Botschaft des Bundesrates zur Volksinitiative, 2025), S. 57, Tabellen 16 und 17.
 
 **Verworfene Alternativen:**
 
 - Die Wirkung der Gutschriften unabhängig vom Plafond: rechnet die gemeinsame Wirkung beider Hebel zu klein.
-- Die Form der Kosten des Plafonds (`couple_cap_form`) auch für die Gutschriften: weicht doppelt so stark ab.
+- Eine gerade Linie zwischen 150 und 200 Prozent: weicht stärker von der Rentenformel ab und gibt nahe bei 200 Prozent ein
+  falsches Vorzeichen.
+- Den Wegfall der Gutschriften vor der Anhebung durch den Plafond abziehen: Der Plafond höbe ihn noch einmal an.
 
 **Wirkung:** Nur wenn der Plafond höher ist als heute und zugleich die Gutschriften oder das Bezugsalter der Frauen
 anders sind.

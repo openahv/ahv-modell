@@ -199,7 +199,7 @@ def early_drawing_extension(
     reference_age: np.ndarray,
     current_law: np.ndarray,
     minimum_age_shift: np.ndarray,
-    early_years: float,
+    early_years: float | np.ndarray,
 ) -> np.ndarray:
     r"""Years by which the window of early drawing grows past current law (decision C-1.4).
 
@@ -230,8 +230,9 @@ def early_drawing_extension(
     minimum_age_shift : numpy.ndarray
         :math:`\mu(t)`, share of the rise by which the earliest age of early drawing rises,
         ``[year]``.
-    early_years : float
-        :math:`n^{\text{V}}_0`, years of early drawing under current law.
+    early_years : float or numpy.ndarray
+        :math:`n^{\text{V}}_0`, years of early drawing under current law; an array of the shape of
+        ``claiming`` for a window that differs by cohort (decision C-1.6).
 
     Returns
     -------

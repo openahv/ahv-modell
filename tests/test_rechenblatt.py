@@ -153,6 +153,7 @@ LEVERS: dict[str, Settings] = {
         "child_pension_age_limit": reform(25, 18, 2030),
     },
     "Referenzalter 64 ab 2030": ages(64),
+    "Referenzalter 62 ab 2030": ages(62),
     "Referenzalter 60 ab 2030": ages(60),
     "Referenzalter 63,5 in Schritten": ages(63.5, 2028, 0.25),
     "Referenzalter 60, Neurenten an der Maximalrente": {
@@ -163,6 +164,11 @@ LEVERS: dict[str, Settings] = {
     "Minimalrente 1500 ab 2030": {"minimum_pension": minimum_pension(1500.0, 2030)},
     "Minimalrente 1200 sofort": {"minimum_pension": minimum_pension(1200.0, 2026)},
     "Kürzung 4 Prozent bei 66": {**ages(66), "early_withdrawal_reduction_rate": 0.04},
+    "Kürzung 4 Prozent ab 2030": {"early_withdrawal_reduction_rate": reform(0.068, 0.04, 2030)},
+    "Keine Kürzung ab 2032, Referenzalter 64": {
+        "early_withdrawal_reduction_rate": reform(0.068, 0.0, 2032),
+        **ages(64),
+    },
     "Mischindex 25/75 ab 2029": {"pension_index_wage_weight": reform(0.5, 0.25, 2029)},
     "Mischindex 25/75 sofort": {"pension_index_wage_weight": reform(0.5, 0.25, 2026)},
     "Mischindex nur Löhne, in Schritten": {
@@ -174,6 +180,15 @@ LEVERS: dict[str, Settings] = {
     "Plafond 200 Prozent, nur neue Renten": {
         "couple_pension_cap_factor": reform(1.5, 2.0, 2030, 0.1),
         "couple_cap_new_pensions_only": 1.0,
+    },
+    "Plafond 175 Prozent, keine Gutschriften": {
+        "couple_pension_cap_factor": reform(1.5, 1.75, 2030),
+        "credit_effect_factor": reform(1.0, 0.0, 2030),
+    },
+    "Plafond 200 Prozent nur für neue Renten, keine Gutschriften": {
+        "couple_pension_cap_factor": reform(1.5, 2.0, 2030),
+        "couple_cap_new_pensions_only": 1.0,
+        "credit_effect_factor": reform(1.0, 0.0, 2030),
     },
     "Plafond 180 Prozent, halbe Gutschriften, Referenzalter 66": {
         "couple_pension_cap_factor": reform(1.5, 1.8, 2030),
@@ -267,8 +282,13 @@ def test_all_big_levers_together_count_nothing_twice() -> None:
 
 CHOICES: list[Callable[[random.Random], Settings]] = [
     lambda r: ages(
-        r.choice([60, 64, 66, 68]), r.choice([2026, 2030, 2035]), r.choice([None, 0.25])
+        r.choice([60, 62, 64, 66, 68]), r.choice([2026, 2030, 2035]), r.choice([None, 0.25])
     ),
+    lambda r: {
+        "early_withdrawal_reduction_rate": reform(
+            0.068, r.choice([0.0, 0.04, 0.1]), r.choice([2027, 2031])
+        )
+    },
     lambda r: {"reference_age_pass_through": r.choice([0.0, 0.3, 1.0])},
     lambda r: {"reference_age_pass_through_labour": r.choice([0.0, 0.5, 1.0])},
     lambda r: {"early_withdrawal_minimum_age_shift": r.choice([0.5, 1.0])},

@@ -45,7 +45,7 @@ from ahv_model.benefits.abroad import (
     with_emigrants,
 )
 from ahv_model.benefits.children import PensionerCounts
-from ahv_model.benefits.couple_cap import cap_lift, lifted
+from ahv_model.benefits.couple_cap import cap_lift, couple_cap_lift, lifted
 from ahv_model.benefits.credits import credit_shift
 from ahv_model.benefits.distribution import distribution_columns
 from ahv_model.benefits.drivers import scaled_with
@@ -87,6 +87,7 @@ from ahv_model.benefits.thirteenth import (
 from ahv_model.benefits.transition_supplement import transition_supplements
 from ahv_model.benefits.women_take_up import (
     early_drawing_of_women,
+    window_change,
     with_early_drawing_of_women,
     without_widows,
 )
@@ -234,7 +235,10 @@ def run_benefits(
         mean_start.early[MEN] / mean_start.new[MEN],
         take_up.first_observed_age,
     )
-    rate = take_up_rate(take_up.profile, take_up.first_offset, offset, window_extension, early)
+    window = window_change(
+        parameters, early, window_extension, followed, reference_age, current_law
+    )
+    rate = take_up_rate(take_up.profile, take_up.first_offset, offset, window, early)
     recipients = pensioners(population, rate)
     recipients[0] = fixed_to_statistics(
         recipients[0],
@@ -270,10 +274,17 @@ def run_benefits(
         else None
     )
     levels = pension_levels(
-        parameters, pension[0], population.shape[2], reference_age, shift, reduction, uncut
+        parameters,
+        pension[0],
+        population.shape[2],
+        reference_age,
+        shift,
+        reduction,
+        uncut,
+        couple_cap_lift(parameters),
     )
     levels = with_early_drawing_of_women(
-        parameters, levels, early, first_rate_women, offset, window_extension, entry_age
+        parameters, levels, early, first_rate_women, offset, window, entry_age
     )
     levels = with_later_couple_cut(parameters, levels, followed[:, WOMEN], entry_age)
     lift = cap_lift(parameters, recipients * levels.by_cohort, entry_age)
@@ -352,9 +363,7 @@ def run_benefits(
             recipients[:-1] * raised,
             population,
             rate,
-            take_up_rate(
-                take_up.profile, take_up.first_offset, offset - 1, window_extension, early
-            ),
+            take_up_rate(take_up.profile, take_up.first_offset, offset - 1, window, early),
             by_cohort,
             followed,
         )

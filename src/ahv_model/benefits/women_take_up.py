@@ -39,6 +39,10 @@ pensions counted below :math:`a^{E}`:
     v(t_0) = \frac{R^{\text{V}}_w - \beta_w(0) \sum_{a < a^{E}} P_w\,u^{\beta}}
         {\sum_{a < a^{E}} P_w\,u^{v}}
 
+With another reference age the window grows or shrinks by :math:`e` like that of the others
+(decision C-1.4). It closes after :math:`n_c` years, not after :math:`n^{\text{V}}`: nobody draws
+before the age of 62 (:func:`window_change`).
+
 **Level below the entry age.** Who has reached the reference age draws a new pension without a cut,
 who draws early a smaller one. With the part :math:`\phi = u^{\beta} \beta_w(0) / \beta_w(d)` of the
 pensions of a cell:
@@ -48,7 +52,8 @@ pensions of a cell:
     r_w(a, t) = r^{N}_w(t)\,\bigl(\phi + (1 - \phi)\,\varepsilon_c\bigr)
 
 with :math:`\varepsilon_c = \varepsilon_{\text{Ü}}` in the transition cohorts from 2025 on and the
-men's level :math:`\varepsilon_m` in the others (the same cuts by law); in the base year the one
+men's level :math:`\varepsilon_m(a, t)` in the others (the same cuts by law, also with another rate:
+:func:`ahv_model.benefits.pension_level.change_of_early_level`); in the base year the one
 that meets the sum below :math:`a^{E}`. From :math:`a^{E}` on the pensions of the transition
 cohorts differ from those of the cohorts before by the factor :math:`z_{\text{Ü}}`: more of them
 draw early, with smaller cuts.
@@ -60,11 +65,12 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-from ahv_model.benefits.pension_level import PensionLevels
+from ahv_model.benefits.pension_level import PensionLevels, change_of_early_level
 from ahv_model.benefits.pensioners import interpolation_weights
 from ahv_model.demography import WOMEN
 from ahv_model.numerics import THOUSAND
 from ahv_model.parameters import ResolvedParameters
+from ahv_model.reference_age import early_drawing_extension
 
 
 def rule_applies(parameters: ResolvedParameters) -> bool:
@@ -209,8 +215,10 @@ def early_drawing_of_women(
         parameters.at_start("early_withdrawal_rate_women"),
     )
     in_force = parameters.years[:, None] >= parameters.at_start("early_withdrawal_transition_start")
+    level = np.full(transition.shape, level_men)
+    level[:, :entry_age] *= change_of_early_level(parameters, entry_age)
     level = np.where(
-        transition & in_force, parameters.at_start("early_pension_level_transition"), level_men
+        transition & in_force, parameters.at_start("early_pension_level_transition"), level
     )
     # The base year is observed: one rate and one level that meet the number and the sum below 65.
     at_first, at_early = interpolation_weights(ages - current_law[0, WOMEN], years[0])
@@ -239,6 +247,48 @@ def early_drawing_of_women(
         return full
 
     return EarlyDrawing(cells, for_women(years), for_women(rate), for_women(level), transition)
+
+
+def window_change(
+    parameters: ResolvedParameters,
+    early: EarlyDrawing | None,
+    extension: np.ndarray | None,
+    claiming: np.ndarray,
+    reference_age: np.ndarray,
+    current_law: np.ndarray,
+) -> np.ndarray | None:
+    r"""Years by which another reference age changes the window of early drawing.
+
+    :math:`e` of decision C-1.4 for everybody but the women of the transition cohorts: their window
+    of :math:`n_c` years closes after :math:`n_c` years, at the age of 62 (Art. 40c AHVG).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with ``early_withdrawal_minimum_age_shift``.
+    early : EarlyDrawing or None
+        :func:`early_drawing_of_women`.
+    extension : numpy.ndarray or None
+        :func:`ahv_model.reference_age.early_drawing_extension` for the window of
+        :math:`n^{\text{V}}` years, ``[year, sex, age]``; ``None`` without another reference age.
+    claiming, reference_age, current_law : numpy.ndarray
+        Reference age that the take-up follows, that of the run and that of current law, same shape.
+
+    Returns
+    -------
+    numpy.ndarray or None
+        :math:`e` in years, same shape; ``extension`` itself without the rule.
+    """
+    if early is None or extension is None:
+        return extension
+    own = early_drawing_extension(
+        claiming,
+        reference_age,
+        current_law,
+        parameters["early_withdrawal_minimum_age_shift"],
+        early.years,
+    )
+    return np.where(early.cells, own, extension)
 
 
 def with_early_drawing_of_women(

@@ -14,11 +14,12 @@ supplement, end of the cap for couples; decision C-3.8):
     \quad (a \ge a^{E}),
 
     r_s(a^{E}, t) = r^{N}_s(t), \qquad
-    r_s(a, t) = \varepsilon^{\text{Vor}}_s\, r^{N}_s(t) \quad (a < a^{E})
+    r_s(a, t) = \varepsilon^{\text{Vor}}_s(a, t)\, r^{N}_s(t) \quad (a < a^{E})
 
 with the entry age :math:`a^{E}` (first age of the statistics, 65 years), the level of new
 pensions :math:`r^{N}_s(t)`, the ageing factor :math:`\gamma^{\text{Alt}}_s(a)`, the relative level
-:math:`\varepsilon^{\text{Vor}}_s` of pensions drawn before the entry age and the maximum pension
+:math:`\varepsilon^{\text{Vor}}_s` of pensions drawn before the entry age (that of the base year,
+as long as the rate of the cut stays; :func:`change_of_early_level`) and the maximum pension
 :math:`f_{\max}` in minimum pensions: no cohort's mean pension rises above it (Art. 34 para. 3
 AHVG). The base year stays as observed.
 
@@ -109,6 +110,7 @@ def pension_levels(
     credit_shift: np.ndarray | None = None,
     early_reduction: np.ndarray | None = None,
     uncut_share: np.ndarray | None = None,
+    cap_lift: np.ndarray | None = None,
 ) -> PensionLevels:
     """Pension by cohort from the statistics: start level, ageing factors, trend of new pensions.
 
@@ -144,6 +146,10 @@ def pension_levels(
         current law, ``[year, sex, age]``
         (:func:`ahv_model.benefits.pensioners.share_at_reference_age`, decision C-1.5): these
         pensions are new pensions without the cut of early drawing. ``None``: there are none.
+    cap_lift : numpy.ndarray or None
+        :math:`u_s(t)`, rise of the pensions through a higher cap for couples, ``[year, sex]``
+        (:func:`ahv_model.benefits.couple_cap.couple_cap_lift`). It is not added here, only taken
+        out of ``credit_shift``, which counts after the rise (decision C-3.13). ``None`` is 0.
 
     Returns
     -------
@@ -185,9 +191,10 @@ def pension_levels(
     if reference_age is not None:
         new = new * new_pension_factor(parameters, reference_age, counts.first_age)
     shift = np.zeros(len(new)) if credit_shift is None else credit_shift
+    before_the_rise = shift[:, None] / (1.0 + (0.0 if cap_lift is None else cap_lift))
     new = np.where(
         shift[:, None] != 0,
-        np.minimum(parameters["maximum_pension_factor"][:, None], new + shift[:, None]),
+        np.minimum(parameters["maximum_pension_factor"][:, None], new + before_the_rise),
         new,
     )
     credits = (credit_size(parameters) + shift)[:, None] * np.ones(new.shape)
@@ -196,7 +203,8 @@ def pension_levels(
         raised = np.minimum(parameters["maximum_pension_factor"][:, None], cut)
         new = np.where(early_reduction < 0, raised, cut)
     observed = pension_statistics_start(parameters)
-    early_level = observed.early / pension_start / start_level[:, 0]
+    early_level = (observed.early / pension_start / start_level[:, 0])[None, :, None]
+    early_level = early_level * change_of_early_level(parameters, counts.first_age)[:, None, :]
     by_cohort = pension_by_cohort(
         start_level,
         new,
@@ -208,7 +216,7 @@ def pension_levels(
     )
     if uncut_share is not None:
         below = slice(None, counts.first_age)
-        mixed = uncut_share[:, :, below] + (1 - uncut_share[:, :, below]) * early_level[:, None]
+        mixed = uncut_share[:, :, below] + (1 - uncut_share[:, :, below]) * early_level
         by_cohort[:, :, below] = np.where(
             uncut_share[:, :, below] > 0, new[:, :, None] * mixed, by_cohort[:, :, below]
         )
@@ -265,12 +273,14 @@ def cut_for_years_drawn(
 
     .. math::
 
-        \kappa_s(t) = \rho(t)\,\bigl((1 - \lambda)\Delta + \gamma\,\omega_s\, e\bigr)
-            + \gamma\,\omega_s\, n^{\text{V}}_0\,\bigl(\tilde\rho_s(t) - \rho(t_0)\bigr)
+        \kappa_s(t) = \rho(t)\,(1 - \lambda)\Delta + \gamma\,\omega_s\,\bigl(
+            \tilde\rho_s(t)\,(n^{\text{V}}_0 + e) - \rho(t_0)\,n^{\text{V}}_0\bigr)
 
     A new rate holds for new early drawing only: :math:`\tilde\rho_s(t) = \rho(t - 1)`, because the
     cohort that reaches the entry age in :math:`t` drew before. Women of the transition cohorts have
-    rates of their own (Art. 40c AHVG), for them :math:`\tilde\rho_w = \rho(t_0)`.
+    rates of their own (Art. 40c AHVG), for them :math:`\tilde\rho_w = \rho(t_0)`. Once a lower
+    reference age has closed the window (:math:`e = -n^{\text{V}}_0`), nobody draws early and the
+    rate changes nothing.
 
     Parameters
     ----------
@@ -298,7 +308,46 @@ def cut_for_years_drawn(
     before = np.repeat(np.concatenate([rate[:1], rate[:-1]])[:, None], len(early_share), axis=1)
     last = parameters.at_start("early_withdrawal_transition_last_cohort")
     before[parameters.years - entry_age <= last, WOMEN] = rate[0]
-    return rate[:, None] * (wedge + drawn * extension) + drawn * years * (before - rate[0])
+    return rate[:, None] * wedge + before * drawn * extension + drawn * years * (before - rate[0])
+
+
+def change_of_early_level(parameters: ResolvedParameters, entry_age: int) -> np.ndarray:
+    r"""How another rate of the cut changes the pensions drawn early themselves (decision C-1.7).
+
+    A pension drawn early is cut from its first day on. Below the entry age the model pays
+    :math:`\varepsilon` of a new pension, with the cut of the base year for the whole window of
+    :math:`n^{\text{V}}_0` years. With another rate
+
+    .. math::
+
+        \varepsilon(a, t) = \varepsilon\,
+            \frac{1 - \rho(t_B)\,n^{\text{V}}_0}{1 - \rho(t_0)\,n^{\text{V}}_0}, \qquad
+        t_B = \max\bigl(t - \max(a - (a^{E} - n^{\text{V}}_0),\,0),\ t_0\bigr)
+
+    with the year :math:`t_B` in which the early drawing began. Who began before the change keeps
+    the old rate.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with the rate :math:`\rho(t)`, the years :math:`n^{\text{V}}_0` and the
+        switch ``early_cut_by_years_drawn``.
+    entry_age : int
+        :math:`a^{E}`, age at which a cohort enters the statistics by age.
+
+    Returns
+    -------
+    numpy.ndarray
+        Factor on :math:`\varepsilon`, ``[year, age]`` for the ages below the entry age; exactly 1
+        with the rate of the base year.
+    """
+    rate = parameters["early_withdrawal_reduction_rate"]
+    if not parameters.at_start("early_cut_by_years_drawn"):
+        return np.ones((len(rate), entry_age))
+    years = parameters.at_start("early_withdrawal_years")
+    drawn_for = np.maximum(np.arange(entry_age) - int(entry_age - years), 0)
+    began = np.maximum(np.arange(len(rate))[:, None] - drawn_for, 0)
+    return (1 - rate[began] * years) / (1 - rate[0] * years)
 
 
 def early_drawing_reduction(
@@ -560,7 +609,7 @@ def pension_by_cohort(
     ageing : numpy.ndarray
         :math:`\gamma^{\text{Alt}}_s(a)`, ``[sex, age]``, same ages as ``start_level``.
     early_level : numpy.ndarray
-        :math:`\varepsilon^{\text{Vor}}_s`, ``[sex]``.
+        :math:`\varepsilon^{\text{Vor}}_s(a, t)`, ``[year, sex, age]`` below the entry age.
     entry_age : int
         :math:`a^{E}`, in years.
     n_ages : int
@@ -586,7 +635,7 @@ def pension_by_cohort(
         aged = level[year - 1, :, entry_age:-1] * factors[:, :-1]
         level[year, :, entry_age + 1 :] = np.minimum(aged, maximum_factor[year])
         level[year, :, entry_age] = new_level[year]
-    level[:, :, :entry_age] = (early_level * new_level)[:, :, None]
+    level[:, :, :entry_age] = early_level * new_level[:, :, None]
     return level
 
 
