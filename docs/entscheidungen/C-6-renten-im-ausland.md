@@ -429,7 +429,7 @@ nimmt 30 Beitragsjahre weg, wer mit 70 geht, keines. Das steht als eigener Poste
 
 1. Eine mittlere Rente in der Schweiz steht für 41,8 Beitragsjahre. Mit einem anderen Referenzalter zählen die Jahre bis dorthin: Bei 66
    sind es 42,8, und wer mit 35 geht, nimmt 31 davon weg. Es gilt das Referenzalter des Jahrgangs.
-2. Verglichen wird mit einem Lauf, in dem alle wandern wie im Szenario, bei gleichen Geburten und gleicher Sterblichkeit.
+2. Verglichen wird mit einem Lauf, in dem alle wandern wie im Szenario, bei gleicher Geburtenziffer und gleicher Sterblichkeit.
    Seine Auswanderung folgt den Ziffern des Szenarios, nicht einer festen Zahl.
 3. Die Regel gilt für jede Einstellung, die Wanderung, Geburtenziffer oder Lebenserwartung ändert.
 4. Modul A bleibt, wie es ist: Bei anderer Geburtenziffer wandern gleich viele Personen aus, wie beim BFS.
