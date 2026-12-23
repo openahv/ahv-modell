@@ -159,3 +159,30 @@ def test_a_late_start_marks_the_last_model_year() -> None:
     assert (pot["mark_year"], pot["years_invested"]) == (2130, 60)
     assert pot["pension_per_month"] is None
     assert pot["per_child"]["real"] > 0
+
+
+# --------------------------------------------------------------------------------------
+# From which return on the pots pay off for the AHV fund
+# --------------------------------------------------------------------------------------
+
+
+def test_below_the_break_even_return_the_fund_ends_lower_with_the_pots() -> None:
+    """The card of the start page names this return: with a tenth of a point more the fund stands
+    higher in the last year, with a tenth less lower. The default lies above it."""
+    pots = {"birth_capital_amount": 30000, "solidarity_fund_amount": 5000}
+    threshold = web_export.pot_break_even_return("base", pots)
+    assert 0.03 < threshold < web_export.default_pot_returns()["birth_capital"]
+    without = web_export.calculate("base", {})["yearly"]["fund_ratio"][-1]
+    # real = (1 + nominal) / (1 + inflation) - 1 - costs, solved for the nominal return
+    resolved = web_export.resolved_settings("base", {})
+    inflation = resolved.at_start("birth_capital_inflation")
+    costs = resolved.at_start("birth_capital_cost_rate")
+    ends = []
+    for step in (-0.001, 0.001):
+        nominal = (1 + threshold + step + costs) * (1 + inflation) - 1
+        returns = {
+            "birth_capital_nominal_return": nominal,
+            "solidarity_fund_nominal_return": nominal,
+        }
+        ends.append(web_export.calculate("base", {**pots, **returns})["yearly"]["fund_ratio"][-1])
+    assert ends[0] < without < ends[1]

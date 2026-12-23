@@ -520,7 +520,14 @@ EXAMPLES_MARK = "<!--beispiele-->"
 QUESTIONS_MARK = "<!--fragen-->"
 """Where a page shows the prepared examples (a line of its own in the page text)."""
 
-EXAMPLE_VALUE = re.compile(r"\{(wert|basis|start|schritt|erreicht):([a-z0-9_]+)\}")
+EXAMPLE_VALUE = re.compile(r"\{(wert|basis|start|schritt|erreicht|rendite|schwelle):([a-z0-9_]+)\}")
+
+EXAMPLE_LATE_YEAR = 2070
+"""The second year of every card; the first is the last year the BSV computes. All cards show the
+same two years, so no card shows the best or the worst year of its lever."""
+
+TURN_POINTS = 1.0
+"""Points of one yearly expenditure from which an effect counts when its sign is compared."""
 
 
 def setting_number(setting: Any) -> float:
@@ -578,6 +585,24 @@ def reached_year(site: Site, parameter_id: str, based_on: str, setting: Any) -> 
         return int(reform["start"])
     steps = math.ceil(abs(reform["value"] - own) / reform["per_year"] - 1e-9)
     return int(reform["start"]) + max(steps, 1) - 1
+
+
+def turning_year(own: list[float], official: list[float], years: list[int]) -> int | None:
+    """The last year in which an effect on the fund has the opposite sign of its end, or ``None``.
+
+    Effects smaller than :data:`TURN_POINTS` have no sign. A lever that first costs and pays off
+    late has such a year; without it a card with two years would leave out how the story ends.
+    """
+    effects = [a - b for a, b in zip(own, official, strict=True)]
+    end = effects[-1]
+    if abs(end) < TURN_POINTS:
+        return None
+    opposite = [
+        year
+        for year, effect in zip(years, effects, strict=True)
+        if abs(effect) >= TURN_POINTS and (effect > 0) != (end > 0)
+    ]
+    return opposite[-1] if opposite else None
 
 
 def example_effect(
@@ -683,6 +708,39 @@ def used_up_words(site: Site, landmarks: dict[str, int | None]) -> str:
     )
 
 
+def fund_words(
+    site: Site, shown: list[int], run: dict[str, Any], official: dict[str, Any] | None = None
+) -> dict[str, str]:
+    """The fund of a run, and of its scenario, in the two years of a card, for its sentences."""
+    words = {}
+    for name, year in zip(("", "_spaet"), shown, strict=True):
+        place = site.year_index(year)
+        words[f"jahr{name}"] = str(year)
+        for key, source in (("wert", run), ("basis", official)):
+            if source is not None:
+                value = source["yearly"]["fund_ratio"][place]
+                label = format_quantity(value, "percent_of_expenditure", site.texts)
+                words[f"{key}{name}"] = label.replace(" ", NARROW_SPACE)
+    return words
+
+
+def turn_sentence(site: Site, run: dict[str, Any], official: dict[str, Any]) -> str | None:
+    """What becomes of an effect on the fund that changes its sign after the years of the card."""
+    years = site.data["model"]["years"]
+    own, reference = run["yearly"]["fund_ratio"], official["yearly"]["fund_ratio"]
+    turn = turning_year(own, reference, years)
+    if turn is None:
+        return None
+    key = "beispiel.dreht_hoeher" if own[-1] > reference[-1] else "beispiel.dreht_tiefer"
+    ends = fund_words(site, [years[-1]] * 2, run, official)
+    return site.texts[key].format(
+        jahr=turn,
+        folgejahr=turn + 1,
+        ende=years[-1],
+        **{name: ends[name] for name in ("wert", "basis")},
+    )
+
+
 def examples(site: Site) -> list[dict[str, Any]]:
     """The prepared examples: slider values, texts and what the model computes for them.
 
@@ -707,9 +765,7 @@ def examples(site: Site) -> list[dict[str, Any]]:
     result = []
     for example in listed:
         based_on, values = example["based_on"], example["values"]
-        # Hebel mit später Wirkung nennen ein eigenes Jahr, sonst gilt der Vergleich mit dem BSV.
-        year = example.get("year", model["last_year_of_bsv_comparison"])
-        place = model["years"].index(year)
+        shown = [model["last_year_of_bsv_comparison"], EXAMPLE_LATE_YEAR]
         settings = web_export.site_settings(values)  # a development: support point (Q-2.12)
         try:
             run = web_export.calculate(based_on, settings)
@@ -738,6 +794,12 @@ def examples(site: Site) -> list[dict[str, Any]]:
                 return format_number(step * 12, 0)
             if kind == "erreicht":
                 return str(reached_year(site, parameter_id, based_on, values[parameter_id]))
+            if kind == "rendite":  # of a pot, real, after its costs
+                share = web_export.default_pot_returns()[parameter_id]
+                return f"{format_number(100 * share, 2)}{NARROW_SPACE}%"
+            if kind == "schwelle":  # the return of the pots from which on the fund gains in the end
+                share = web_export.pot_break_even_return(based_on, web_export.site_settings(values))
+                return f"{format_number(100 * share, 1)}{NARROW_SPACE}%"
             entry = site.data["parameters"][parameter_id]
             return format_parameter(entry, setting_number(values[parameter_id]))
 
@@ -760,13 +822,10 @@ def examples(site: Site) -> list[dict[str, Any]]:
                 "question": texts[example["id"]].get("frage"),
                 "text": text,
                 "address": f"rechner.html#{query}",
-                "year": year,
                 "run": run,
-                "fund_ratio": run["yearly"]["fund_ratio"][place],
-                "fund_ratio_official": official["yearly"]["fund_ratio"][place],
-                "fund_ratio_upper": None
-                if run_upper is None
-                else run_upper["yearly"]["fund_ratio"][place],
+                "fund": fund_words(site, shown, run, official),
+                "fund_upper": None if run_upper is None else fund_words(site, shown, run_upper),
+                "turn": turn_sentence(site, run, official),
                 "upper_text": None
                 if not upper
                 else {
@@ -801,26 +860,19 @@ def questions_html(site: Site) -> str:
 def examples_html(site: Site) -> str:
     """The prepared examples as cards: what is set, what the model computes, a link to try it."""
     texts = site.texts
-
-    def ratio(value: float) -> str:
-        return format_quantity(value, "percent_of_expenditure", texts).replace(" ", NARROW_SPACE)
-
     cards = []
     for example in examples(site):
-        fund = texts["beispiel.fonds"].format(
-            jahr=example["year"],
-            wert=ratio(example["fund_ratio"]),
-            basis=ratio(example["fund_ratio_official"]),
-        )
+        fund = texts["beispiel.fonds"].format(**example["fund"])
+        if example["turn"]:
+            fund = f"{fund} {example['turn']}"
         same = example["used_up"] == example["used_up_official"]
         used_up = texts["beispiel.aufgebraucht_gleich" if same else "beispiel.aufgebraucht"].format(
             wert=example["used_up"], basis=example["used_up_official"]
         )
         extra = []
-        if example["fund_ratio_upper"] is not None:
+        if example["fund_upper"] is not None:
             upper = texts[f"beispiel.fonds_oben.{example['id']}"].format(
-                jahr=example["year"],
-                wert=ratio(example["fund_ratio_upper"]),
+                **example["fund_upper"],
                 **{
                     key: value.replace(" ", NARROW_SPACE)
                     for key, value in example["upper_text"].items()

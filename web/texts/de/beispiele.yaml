@@ -2,7 +2,8 @@
 # prüft, dass jede Kennung hier und dort vorkommt.
 #
 # Keine Zahl von Hand: {wert:<parameter>} setzt der Bau durch den Reglerwert des Beispiels, {basis:<parameter>}
-# durch den Wert (oder die Spanne der Werte) im Ausgangsszenario. Die Wirkung rechnet das Modell.
+# durch den Wert (oder die Spanne der Werte) im Ausgangsszenario. {rendite:<topf>} ist die reale Rendite eines Topfs,
+# {schwelle:<topf>} jene, ab der der Fonds am Ende der Rechnung höher steht. Die Wirkung rechnet das Modell.
 
 examples:
   referenzalter_66:
@@ -63,11 +64,14 @@ examples:
     text: >-
       Für jedes Kind fliessen {wert:birth_capital_amount} Franken in einen Topf, der ihm ab dem Referenzalter eine Rente
       zahlt und einen Teil der AHV-Rente ersetzt, und {wert:solidarity_fund_amount} Franken in einen gemeinsamen Topf,
-      der ab 2095 dauerhaft einen Teil der Ergänzungsleistungen zahlt. Die Einlagen zahlt die AHV: Ihr Fonds sinkt
-      zuerst. Die Entlastung beginnt 2095; darum steht hier der Fonds im Jahr 2130.
+      der ab 2095 dauerhaft einen Teil der Ergänzungsleistungen zahlt. Die Einlagen zahlt die AHV, der Bund trägt davon
+      {basis:federal_contribution_rate}. Die Entlastung beginnt erst 2095, bis dahin macht der AHV-Fonds zusätzliche
+      Schulden. Ob sich das bis 2130 ausgleicht, hängt an der Rendite der Töpfe. Gerechnet ist mit
+      {rendite:birth_capital} pro Jahr nach Teuerung und Kosten. Unter rund {schwelle:birth_capital} steht der Fonds
+      auch 2130 tiefer.
   weniger_geburten:
     title: Was, wenn weniger Kinder geboren werden?
     text: >-
       Die zusammengefasste Geburtenziffer sinkt gleitend auf {wert:total_fertility_rate} im Jahr 2055 und bleibt
       dort, statt {basis:total_fertility_rate} im Referenzszenario des BFS. Geburten wirken erst nach rund 20 Jahren
-      auf die Beiträge; darum steht hier der Fonds im Jahr 2070.
+      auf die Beiträge, darum ändert sich bis 2040 fast nichts.
