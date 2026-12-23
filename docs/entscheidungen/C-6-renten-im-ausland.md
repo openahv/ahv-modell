@@ -318,7 +318,7 @@ nach Geschlecht und Jahrgang und zählt sie zu den Renten im Ausland, die es mit
    [Entscheid C-6.2 (Zuschlag für Grenzgänger ab 2041)](C-6-renten-im-ausland.md#c-6-2) folgen der Bevölkerung mit den
    Ein- und Auswanderungen des Szenarios. Alle anderen Einstellungen gelten auch dort.
 2. Anspruch einer Person, die mit dem Alter $a$ geht: $\varphi(a) = \lambda \min(\max(a - 21, 0), 44) / 44$ einer vollen
-   Laufbahn, mit $\lambda$ = 0,38.
+   Laufbahn, mit $\lambda$ = 0,38. Mit einem anderen Referenzalter ist eine volle Laufbahn so viel länger oder kürzer, bei 66 sind es 45 Jahre.
 3. Gezählt wird der Unterschied zu den Auswanderungen des Szenarios, je Alter und Geschlecht. Gehen weniger, fehlen
    ihre Ansprüche.
 4. Die Ansprüche sterben mit der Sterblichkeit der Schweiz und werden zur Rente wie jene ihres Jahrgangs in der Schweiz:
@@ -427,13 +427,15 @@ Renten im Ausland gibt.
 **Entscheid:** Die Renten ändern sich um die Beitragsjahre, die zusätzlich oder weniger bezahlt werden. Wer mit 35 geht,
 nimmt 30 Beitragsjahre weg, wer mit 70 geht, keines. Das steht als eigener Posten in den Altersrenten.
 
-1. Eine mittlere Rente in der Schweiz steht für 41,8 Beitragsjahre.
+1. Eine mittlere Rente in der Schweiz steht für 41,8 Beitragsjahre. Mit einem anderen Referenzalter zählen die Jahre bis dorthin: Bei 66
+   sind es 42,8, und wer mit 35 geht, nimmt 31 davon weg. Es gilt das Referenzalter des Jahrgangs.
 2. Verglichen wird mit einem Lauf, in dem alle wandern wie im Szenario, bei gleichen Geburten und gleicher Sterblichkeit.
    Seine Auswanderung folgt den Ziffern des Szenarios, nicht einer festen Zahl.
 3. Die Regel gilt für jede Einstellung, die Wanderung, Geburtenziffer oder Lebenserwartung ändert.
 4. Modul A bleibt, wie es ist: Bei anderer Geburtenziffer wandern gleich viele Personen aus, wie beim BFS.
 
-_Gilt ab Version 1.1._ Vorher zählte jede zusätzlich gewanderte Person mit einer ganzen mittleren Rente.
+_Gilt ab Version 1.1._ Vorher zählte jede zusätzlich gewanderte Person mit einer ganzen mittleren Rente. Am 23. Dezember 2026 ist
+Punkt 1 ergänzt: Bis dahin zählte das Modell die Jahre auch mit einem anderen Referenzalter nur bis 65.
 
 **Begründung:** Ohne diese Regel fällt in der Schweiz eine ganze mittlere Rente weg, wenn jemand geht, und im Ausland kommen
 38 Prozent der möglichen Beitragsjahre zurück ([Entscheid C-6.5](C-6-renten-im-ausland.md#c-6-5)). Diese 38 Prozent beschreiben alle
@@ -475,6 +477,9 @@ nützt ihm mehr als ohne diese Regel. Eine tiefere Geburtenziffer schadet etwas 
 | 200’000 Einwanderungen ab 2055 | 56,7 (52,6) | 151,3 (82,5) |
 | Geburtenziffer bleibt bei 1,28 | 29,4 (29,6) | −140,6 (−133,6) |
 
+Die Jahre bis zum Referenzalter statt bis 65 zu zählen, ändert nur Läufe, in denen beides anders ist, die Wanderung und das Referenzalter. Mit
+Referenzalter 66 ab 2026 und 120’000 Einwanderungen ab 2055 liegt der Fonds 2070 darum um 0,9 Punkte höher, 2040 fast gleich.
+
 **Im Modell:** Parameter `resident_contribution_years` und Schalter `migration_by_contribution_years`. Gleichungen
 `@eq-beitragsjahre-anteil`, `@eq-beitragsjahre-wanderung` und `@eq-vergleichslauf` im Kapitel «Leistungen». Code
 `src/ahv_model/benefits/emigrants.py` und `src/ahv_model/demography/__init__.py`, Funktion `population_for_comparison`.
@@ -482,6 +487,7 @@ Spalte `old_age_pensions_migration`.
 
 **Regler:** nein; Ein- und Auswanderung und Geburtenziffer haben eigene Regler.
 
-**Geprüft:** `tests/test_migration_years.py`.
+**Geprüft:** `tests/test_migration_years.py`, `tests/test_contribution_years.py`
+(`test_a_migrant_misses_the_years_up_to_the_reference_age_of_the_cohort`) und zwei Hebel in `tests/test_rechenblatt.py`.
 
 **Festgelegt von:** der KI (Claude).

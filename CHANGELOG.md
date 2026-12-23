@@ -65,7 +65,8 @@ sich mit einem Parameter ausschalten. Sind alle aus, rechnet das Modell wie vorh
   2030 weg, steht der Fonds 2070 bei −253,7 statt −263,8 Prozent (C-3.11). Fallen zugleich die Gutschriften weg, spart das mehr, weil
   sie ohne Höchstbetrag mehr wert wären: 2070 −215,4 statt −261,8 Prozent (C-3.13).
 - *Wanderung.* Wer mehr oder weniger wandert als im Szenario, ändert die Renten um die Beitragsjahre, die dazukommen oder wegfallen.
-  180 000 Auswanderungen ab 2055 geben 2070 −460,7 statt −348,8 Prozent, 200 000 Einwanderungen 151,3 statt 82,5 (C-6.6).
+  180 000 Auswanderungen ab 2055 geben 2070 −460,7 statt −348,8 Prozent, 200 000 Einwanderungen 151,3 statt 82,5. Mit einem anderen
+  Referenzalter zählen die Jahre bis dorthin (C-6.6).
 - *Strukturfaktor.* Wer ihn vor 2041 verstellt, ändert neu auch die Neurenten (C-3.7).
 - *Minimalrente.* Beginnt eine Reform 2026 oder 2027, wirkt sie jetzt dauerhaft, wie bei jedem späteren Beginn (C-4.5).
 - *Erstes Jahr.* Ein höheres Referenzalter und eine Regel nur für neue Renten zählen im ersten Jahr halb, weil sie sich über das Jahr

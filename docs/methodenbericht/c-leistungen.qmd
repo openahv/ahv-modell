@@ -916,10 +916,12 @@ Auswanderungen, bestehen die Renten im Ausland aus zwei Teilen
 2. Die Ansprüche der Personen, die mehr (oder weniger) auswandern als im Szenario, $\Delta W^{-}_s = W^{-}_s - W^{-\text{,Sz}}_s$.
 
 Wer im Jahr mit dem erreichten Alter $a$ geht, nimmt einen Anspruch mit, gemessen an einer vollen Laufbahn von $N_0 = 44$
-Beitragsjahren, die ab dem Alter $a^{\text{Z}} = 21$ zählen (Art. 29bis und 38 AHVG):
+Beitragsjahren, die ab dem Alter $a^{\text{Z}} = 21$ zählen (Art. 29bis und 38 AHVG). Mit einem anderen Referenzalter zahlt ein Jahrgang
+$\Delta_s = a^R_s - \bar a^R_s$ Jahre länger ein, und seine volle Laufbahn ist so viel länger. Es zählt das Referenzalter in dem Jahr, in dem der
+Jahrgang 65 wird (Funktion `years_more_to_contribute`):
 
 $$
-\varphi(a) = \lambda\,\frac{\min\bigl(\max(a - a^{\text{Z}}, 0),\, N_0\bigr)}{N_0}
+\varphi_s(a, t) = \lambda\,\frac{\min\bigl(\max(a - a^{\text{Z}}, 0),\, N_0 + \Delta_s\bigr)}{N_0 + \Delta_s}
 $$ {#eq-anspruch-ausgewanderte}
 
 $\lambda$ = 0,38 (`emigrant_claim_share`) ist der Anteil der möglichen Beitragsjahre, der später als Rente im Ausland
@@ -929,7 +931,7 @@ sobald der Jahrgang sie bezieht, mit der Bezugsquote $\beta_s$ und der mittleren
 
 $$
 \begin{aligned}
-B_s(a, t) &= \bigl(1 - q_s(a, t)\bigr)\, B_s(a - 1, t - 1) + \Bigl(1 - \tfrac{1}{2}\, q_s(a, t)\Bigr)\, \varphi(a)\, \Delta W^{-}_s(a, t) \\
+B_s(a, t) &= \bigl(1 - q_s(a, t)\bigr)\, B_s(a - 1, t - 1) + \Bigl(1 - \tfrac{1}{2}\, q_s(a, t)\Bigr)\, \varphi_s(a, t)\, \Delta W^{-}_s(a, t) \\
 Z^{\text{A}}_s(t) &= Z^{\text{A,Sz}}_s(t) + \sum_a B_s(a, t)\, \beta_s(a, t)\, r_s(a, t), \qquad
 N^{\text{A}}_s(t) = N^{\text{A,Sz}}_s(t)\, \frac{Z^{\text{A}}_s(t)}{Z^{\text{A,Sz}}_s(t)}
 \end{aligned}
@@ -944,10 +946,11 @@ Gewanderten)](../entscheidungen/C-6-renten-im-ausland.md#c-6-6); Codestelle: `sr
 $\lambda$ beschreibt alle Ausgewanderten seit 1961, viele davon waren nur kurz hier. Eine Einstellung ändert etwas anderes:
 Wer mit dem Alter $a$ geht, zahlt ab dann nicht mehr ein, wer kommt, zahlt ab dann ein. Nur diese $65 - a$ Jahre dürfen die
 Renten ändern. Hinter einer mittleren Rente stehen $\bar J$ = 41,8 Beitragsjahre (Parameter
-`resident_contribution_years`). Beim Alter $a$ ist davon der Teil
+`resident_contribution_years`). Mit einem anderen Referenzalter ändern sich beide Zahlen um $\Delta_s$: Bei 66 fehlen dem, der mit 35 geht,
+31 von 42,8 Jahren. Beim Alter $a$ ist von einer mittleren Rente der Teil
 
 $$
-\ell(a) = 1 - \frac{\min\bigl(\max(65 - a, 0),\, N_0\bigr)}{\bar J}
+\ell_s(a, t) = 1 - \frac{\min\bigl(\max(65 + \Delta_s - a, 0),\, N_0 + \Delta_s\bigr)}{\bar J + \Delta_s}
 $$ {#eq-beitragsjahre-anteil}
 
 schon beisammen. In der Schweiz fällt mit jeder Person, die geht, im Modell eine ganze mittlere Rente weg, und mit jeder,
@@ -956,7 +959,7 @@ $\Delta W^{+}_s$:
 
 $$
 \begin{aligned}
-K_s(a, t) &= \bigl(1 - q_s(a, t)\bigr)\, K_s(a - 1, t - 1) + \Bigl(1 - \tfrac{1}{2}\, q_s(a, t)\Bigr)\, \ell(a)\,
+K_s(a, t) &= \bigl(1 - q_s(a, t)\bigr)\, K_s(a - 1, t - 1) + \Bigl(1 - \tfrac{1}{2}\, q_s(a, t)\Bigr)\, \ell_s(a, t)\,
   \bigl(\Delta W^{-}_s(a, t) - \Delta W^{+}_s(a, t)\bigr) \\
 \Delta Z^{\text{J}}_s(t) &= \sum_a \bigl(K_s(a, t) - B_s(a, t)\bigr)\, \beta_s(a, t)\, r_s(a, t)
 \end{aligned}

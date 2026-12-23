@@ -253,6 +253,16 @@ LEVERS: dict[str, Settings] = {
         "immigration_after_2055": 0.0,
     },
     "Mehr Auswanderung": {"emigration": 180_000.0, "emigration_after_2055": 180_000.0},
+    "Weniger Einwanderung, Referenzalter 66": {
+        "immigration": 120_000.0,
+        "immigration_after_2055": 120_000.0,
+        **ages(66),
+    },
+    "Mehr Auswanderung, Referenzalter 64": {
+        "emigration": 180_000.0,
+        "emigration_after_2055": 180_000.0,
+        **ages(64),
+    },
     "Keine Auswanderung": {"emigration": 0.0, "emigration_after_2055": 0.0},
     "Mehr Kommen und Gehen, Referenzalter 66": {
         "emigration": 180_000.0,

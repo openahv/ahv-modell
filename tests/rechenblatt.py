@@ -1118,11 +1118,13 @@ class Sheet:
         rates = Sheet(self.scenario).times_the_rates
         return Sheet(self.scenario, rates, **kept)
 
+    def years_longer(self, s: int, t: int) -> np.ndarray:
+        """Return by how many years another reference age makes the working life of each cohort longer, by its age in year t."""
+        at_65 = np.array([min(max(t + 65 - int(a), 0), N - 1) for a in AGES])
+        return self.age_run[s, 65, at_65] - self.age_law[s, 65, at_65]
+
     def years_of_migrants(self, scenario: Sheet) -> np.ndarray:
         """Return the contribution years of who migrates in addition, in mean pensions (@eq-beitragsjahre-wanderung)."""
-        full = self.number("full_pension_contribution_years")
-        left = np.minimum(np.maximum(65 - AGES, 0), full)
-        paid = 1 - left / self.number("resident_contribution_years")
         more = (self.emigrants - scenario.emigrants) - (self.immigrants - scenario.immigrants)
         result = np.zeros((2, N))
         for s in (MEN, WOMEN):
@@ -1131,6 +1133,10 @@ class Sheet:
                 older = np.r_[0.0, stock[:-1]]
                 older[110] += stock[110]
                 died = self.q[s, :, t]
+                longer = self.years_longer(s, t)
+                full = self.number("full_pension_contribution_years") + longer
+                missing = np.minimum(np.maximum(65 + longer - AGES, 0), full)
+                paid = 1 - missing / (self.number("resident_contribution_years") + longer)
                 stock = older * (1 - died) + paid * more[s, :, t] * (1 - died / 2)
                 result[s, t] = np.sum(stock * self.quotas[s, :, t] * self.level[s, :, t])
         return result
@@ -1191,9 +1197,7 @@ class Sheet:
 
     def claims_abroad(self, scenario: Sheet) -> np.ndarray:
         """Return the pensions of the additional emigrants in minimum pensions (@eq-renten-ausgewanderte), [sex, year]."""
-        full = self.number("full_pension_contribution_years")
-        years = np.minimum(np.maximum(AGES - self.number("contribution_count_first_age"), 0), full)
-        claim = self.number("emigrant_claim_share") * years / full  # @eq-anspruch-ausgewanderte
+        years = np.maximum(AGES - self.number("contribution_count_first_age"), 0)
         more = self.emigrants - scenario.emigrants
         result = np.zeros((2, N))
         for s in (MEN, WOMEN):
@@ -1201,6 +1205,9 @@ class Sheet:
             for t in range(1, N):
                 older = np.r_[0.0, stock[:-1]]
                 older[110] += stock[110]
+                full = self.number("full_pension_contribution_years") + self.years_longer(s, t)
+                claim = np.minimum(years, full) / full  # @eq-anspruch-ausgewanderte
+                claim = self.number("emigrant_claim_share") * claim
                 stock = older * (1 - self.q[s, :, t]) + claim * more[s, :, t] * (
                     1 - self.q[s, :, t] / 2
                 )

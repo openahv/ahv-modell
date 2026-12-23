@@ -63,6 +63,7 @@ from ahv_model.benefits.emigrants import (
     claim_of_an_emigrant,
     claims_of_emigrants,
     share_paid_at,
+    years_more_to_contribute,
 )
 from ahv_model.benefits.later_couple_cut import with_later_couple_cut
 from ahv_model.benefits.new_pensions import (
@@ -394,10 +395,11 @@ def run_benefits(
     else:
         unchanged = pensioners(scenario_migration.population.population, rate)
         unchanged[0] = recipients[0]
+        more_years = years_more_to_contribute(reference_age, current_law, entry_age)
         claims = claims_of_emigrants(
             demography.population.emigrants - scenario_migration.population.emigrants,
             demography.inputs.death_probability,
-            claim_of_an_emigrant(parameters, population.shape[2]),
+            claim_of_an_emigrant(parameters, population.shape[2], more_years),
         )
         abroad = with_emigrants(
             pensions_abroad(
@@ -415,7 +417,7 @@ def run_benefits(
             paid_years = claims_of_emigrants(
                 (migrants.emigrants - usual.emigrants) - (migrants.immigrants - usual.immigrants),
                 demography.inputs.death_probability,
-                share_paid_at(parameters, population.shape[2], entry_age),
+                share_paid_at(parameters, population.shape[2], entry_age, more_years),
             )
             contribution_years = ((paid_years - claims) * rate * by_cohort).sum(axis=2)
     under_current_law = count_switzerland

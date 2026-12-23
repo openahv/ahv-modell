@@ -10,8 +10,14 @@ import pytest
 
 from ahv_model import web_export
 from ahv_model.benefits.contribution_years import new_pension_factor, years_credited_earlier
+from ahv_model.benefits.emigrants import (
+    claim_of_an_emigrant,
+    share_paid_at,
+    years_more_to_contribute,
+)
 from ahv_model.labour.income import earlier_count_contributions
 from ahv_model.model import load_inputs
+from ahv_model.reference_age import reference_age_of_cohorts
 from ahv_model.reference_age_effect import run_settings
 from tests.helpers import load_script
 
@@ -205,3 +211,30 @@ def test_the_base_case_has_no_change_of_the_levers(base: dict[str, Any]) -> None
     same = run({"full_pension_contribution_years": 44.0, "contribution_years_earlier": 0.0})
     assert same["yearly"] == base["yearly"]
     assert same["landmarks"] == base["landmarks"]
+
+
+def test_a_migrant_misses_the_years_up_to_the_reference_age_of_the_cohort() -> None:
+    """Who leaves at 35 misses 30 of the 41.8 years behind a mean pension, with the reference age 66
+    31 of 42.8 and with 64 29 of 40.8 (Entscheid C-6.6). A full career is 44 years today and 45 with
+    66. Until 23 December 2026 the model counted up to 65 in every run."""
+    parameters = load_inputs("base")
+    for more, missing in ((0, 30 / 41.8), (1, 31 / 42.8), (-1, 29 / 40.8)):
+        kept = share_paid_at(parameters, 111, 65, more)
+        assert 1 - kept[35] == pytest.approx(missing), more
+        assert kept[64 + more] < 1 == kept[65 + more], more
+    share = parameters.at_start("emigrant_claim_share")
+    assert claim_of_an_emigrant(parameters, 111)[35] == pytest.approx(share * 14 / 44)
+    assert claim_of_an_emigrant(parameters, 111, 1.0)[35] == pytest.approx(share * 14 / 45)
+
+
+@pytest.mark.parametrize("age", [64, 66])
+def test_a_cohort_has_its_longer_career_in_every_year(age: int) -> None:
+    """Another reference age from 2030 on: Born in 1964 one is 65 in 2029 and keeps 65, born in 1965
+    not. Who moves in 2026, before the law is in force, already counts the years of the new law."""
+    years = load_inputs("base").years
+    law = reference_age_of_cohorts(np.where(years >= 2030, float(age), 65.0), 111, 65.0)
+    more = years_more_to_contribute(law[:, None, :], np.full_like(law, 65.0)[:, None, :], 65)[:, 0]
+    for year in (2026, 2029, 2040):
+        assert more[year - 2025, year - 1964] == 0, year
+        assert more[year - 2025, year - 1965] == age - 65, year
+        assert more[year - 2025, 35] == age - 65, year
