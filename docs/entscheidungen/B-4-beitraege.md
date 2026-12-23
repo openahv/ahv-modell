@@ -188,7 +188,7 @@ alten Rechnungslegung 0,997126. Daraus folgt wohl, dass das BSV das Einkommen 20
 
 Der gebuchte Betrag bleibt der richtige Start, denn die Abgrenzung ordnet die Beiträge dem Jahr zu, in dem die Löhne verdient wurden, und das BSV startet beim selben Betrag. Die
 Abgrenzung ist aber eine Schätzung, und sie sank, obwohl die Löhne stiegen. Wäre sie mit den Löhnen gewachsen, lägen die Beiträge aller Jahre rund 0,3 Prozent höher, der Fonds 2040
-um 2,9 und 2070 um 10,3 Prozentpunkte einer Jahresausgabe. Diese Unsicherheit zeigt nur nach oben. Mehr dazu im Kapitel
+um 3,0 und 2070 um 10,7 Prozentpunkte einer Jahresausgabe. Diese Unsicherheit zeigt nur nach oben. Mehr dazu im Kapitel
 [«Unklarheiten und Streitpunkte»](../methodenbericht/unklarheiten.qmd#sec-kappa-c). Die Prüfschwelle für
 Kalibrierungsfaktoren an der Vergangenheit ist für diesen Faktor formal verletzt, weil das Verhältnis mit dem
 Einkommenspfad der Rückrechnung schwankt; die Schwelle bleibt

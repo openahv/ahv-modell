@@ -319,7 +319,7 @@ Differenz in Prozentpunkten, für feste Jahre.
 **Begründung:** Eine Person mit drei oder fünf Einstellungen sieht eine Linie und kann nicht sagen, welcher Hebel sie
 bewegt. Ein Beispiel: Gewicht der Löhne 25 Prozent ab 2029, Bundesbeitrag 24,8 Prozent ab 2028 und eine Geburtenziffer
 von 1,2 zusammen heben den Fonds 2070 auf 220,1 Prozent (Basisfall: −111,8). Allein bringt der Mischindex +126,9 Punkte,
-der Bundesbeitrag +238, die Geburtenziffer −25 und ihr Start beim Messwert −13; das Zusammenwirken ist +5. Wer die Linie nur als Ganzes sieht,
+der Bundesbeitrag +238, die Geburtenziffer −25 und ihr Start beim Messwert −14; das Zusammenwirken ist +5. Wer die Linie nur als Ganzes sieht,
 schreibt sie dem falschen Hebel zu.
 
 Es gibt zwei Gründe für ein Zusammenwirken. Erstens hängen Einnahmen an Ausgaben: Der Bund zahlt einen festen Anteil
