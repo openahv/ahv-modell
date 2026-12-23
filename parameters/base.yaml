@@ -5186,13 +5186,13 @@ parameters:
     kind: calibration
     set_by: KI (Claude)
     no_alternative: Gemessener Anteil des Basisjahres, im Basisfall ohne Wirkung (Entscheid L-3.6).
-    value: 0.053678
+    value: 0.053677
     scenarios: {}
     sources:
       - {id: compenswiss_geschaeftsbericht_2025, at: "S. 72, Erfolgsrechnung der AHV, Zeile «Persönliche Beiträge» (2025: 2 110 244 581 Franken)"}
       - {id: bfs_ahv_finanzen, at: "Blatt «2020-2025», Zelle G9 (Beiträge Versicherte und Arbeitgebende 2025: 39 313,41354794 Mio. Franken)"}
       - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
-    rationale: 2 110,244581 / 39 313,41354794 = 0,053678.
+    rationale: 2 110,244581 / 39 313,41354794 = 0,053677.
 
   personal_contribution_link_year:
     label: Ab diesem Jahr wachsen die persönlichen Beiträge mit den Einkommen

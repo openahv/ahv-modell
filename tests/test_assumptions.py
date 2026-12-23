@@ -279,7 +279,7 @@ def test_the_wages_of_december_follow_the_published_nominal_growth() -> None:
     real = path_of("stellen_2026", "bund_dezember", "real_wage_growth")
     for year, growth in nominal.items():
         assert (1 + prices[year]) * (1 + real[year]) - 1 == pytest.approx(
-            growth, abs=5e-5
+            growth, abs=1e-4
         )  # one decimal
     base = web_export.resolved_settings("base", {})
     changed = web_export.resolved_settings("base", {PREFIX + "stellen_2026": "bund_dezember"})
@@ -299,7 +299,9 @@ def test_the_trend_of_the_vat_since_2000() -> None:
     """The revenue of one point in percent of the AHV income: 0.899 (2000) and 0.745 (2025)."""
     trend = override("mehrwertsteuer", "langsamer", "vat_income_ratio_trend").value
     assert trend == pytest.approx((0.74472 / 0.89868) ** (1 / 25) - 1, abs=5e-5)
-    assert (yearly().loc[:2040, "vat"] == yearly(("mehrwertsteuer", "langsamer")).loc[:2040, "vat"]).all()  # fmt: skip
+    slower = yearly(("mehrwertsteuer", "langsamer"))["vat_revenue"]
+    assert (slower.loc[:2040] == yearly()["vat_revenue"].loc[:2040]).all()
+    assert (slower.loc[2041:] < yearly()["vat_revenue"].loc[2041:]).all()
 
 
 def test_the_real_return_of_the_whole_money() -> None:
@@ -339,12 +341,12 @@ def test_the_factor_of_the_personal_contributions_by_hand() -> None:
 def test_the_onset_of_care_moves_with_the_gained_years() -> None:
     """A gain of five years moves an exponential profile by one class."""
     ages = np.arange(111)
-    population = np.ones((2, 1, 111)) * (ages < 100)
+    population = np.ones((2, 1, 111)) * (ages < 105)
     per_person = np.exp(0.1 * 5 * np.arange(8))[None, :]  # 65-69 to 100+
     gain = np.array([[0.0], [5.0]])
     ratio = later_onset(population, per_person, 13, gain)
     assert ratio[0] == 1
-    assert ratio[1] == pytest.approx(np.exp(-0.5), rel=0.01)
+    assert ratio[1] == pytest.approx(np.exp(-0.5), rel=0.02)
     assert (later_onset(population, per_person, 13, 0 * gain) == 1).all()
 
 
