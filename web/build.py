@@ -40,6 +40,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from decimal import ROUND_HALF_UP, Decimal
+from functools import cache
 from importlib import metadata
 from pathlib import Path
 from typing import Any
@@ -217,6 +218,8 @@ class Site:
             return str(missed[0])
         if kind == "w":  # a number of the Monte Carlo simulation (decision L-4.6)
             return self.simulation_number(parts)
+        if kind == "t":  # the real return from which on the pots of an example pay off
+            return f"{format_number(100 * pot_threshold(parts[0]), 1)}{NARROW_SPACE}%"
         if kind == "e":  # what a prepared example saves per year (mean of some years)
             return self.example_saving(parts[0], int(parts[1]), int(parts[2]))
         if kind == "p":  # the value of a parameter in a scenario and a year
@@ -587,6 +590,18 @@ def reached_year(site: Site, parameter_id: str, based_on: str, setting: Any) -> 
     return int(reform["start"]) + max(steps, 1) - 1
 
 
+@cache
+def pot_threshold(example_id: str) -> float:
+    """The real return of the pots of an example from which on the AHV fund ends higher (D-5.2).
+
+    Two places of the site name it, the card and the figure of the pot; the runs are done once.
+    """
+    listed = read_yaml(EXAMPLES_FILE)["examples"]
+    example = next(entry for entry in listed if entry["id"] == example_id)
+    settings = web_export.site_settings(example["values"])
+    return web_export.pot_break_even_return(example["based_on"], settings)
+
+
 def turning_year(own: list[float], official: list[float], years: list[int]) -> int | None:
     """The last year in which an effect on the fund has the opposite sign of its end, or ``None``.
 
@@ -782,7 +797,10 @@ def examples(site: Site) -> list[dict[str, Any]]:
         official = site.data["runs"][based_on]
 
         def filled(
-            match: re.Match[str], values: dict[str, Any] = values, based_on: str = based_on
+            match: re.Match[str],
+            values: dict[str, Any] = values,
+            based_on: str = based_on,
+            example_id: str = example["id"],
         ) -> str:
             kind, parameter_id = match.groups()
             if kind == "basis":
@@ -798,8 +816,7 @@ def examples(site: Site) -> list[dict[str, Any]]:
                 share = web_export.default_pot_returns()[parameter_id]
                 return f"{format_number(100 * share, 2)}{NARROW_SPACE}%"
             if kind == "schwelle":  # the return of the pots from which on the fund gains in the end
-                share = web_export.pot_break_even_return(based_on, web_export.site_settings(values))
-                return f"{format_number(100 * share, 1)}{NARROW_SPACE}%"
+                return f"{format_number(100 * pot_threshold(example_id), 1)}{NARROW_SPACE}%"
             entry = site.data["parameters"][parameter_id]
             return format_parameter(entry, setting_number(values[parameter_id]))
 

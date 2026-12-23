@@ -113,7 +113,7 @@ function potBox(name) {
         subtitle: () => t("toepfe.untertitel", { preise: priceText(), von: laeufe.model.base_year, bis: laeufe.model.last_year }),
         controls: [priceToggle(state, () => redraw())],
         build,
-        notes: () => [t("toepfe.rendite", { wert: `${formatNumber(result.pots.real_return[name] * 100, 2)} %` })],
+        notes: () => [t("toepfe.rendite", { wert: `${formatNumber(result.pots.real_return[name] * 100, 2)} %` }), ...(name === "birth_capital" ? [t("toepfe.schwelle")] : [])],
         woher: () => openWoher(`q|${name}_fund${state.prices === "2025" ? "_2025_prices" : ""}|eigen|${pot().mark_year}`, { run: result }),
       });
   }
@@ -190,7 +190,11 @@ export function paidByAhv(result, until) {
   const start = laeufe.model.base_year + paid.findIndex((value) => value > 0);
   const year = Math.max(start, until);
   const show = (value) => formatQuantity(value, "chf_million_2025_prices", texts);
-  return el("p", { class: "toepfe-satz" }, t("toepfe.ausgabe_satz", { jahr: year, start, ausgaben: show(valueAt(result.yearly.expenditure_2025_prices, year)), einlagen: show(valueAt(paid, year)) }));
+  // Der Anteil des Bundes steht dabei, wenn er für alle Einlagen der AHV derselbe ist; sonst nennt ihn nur jeder Topf für sich.
+  const shares = new Set(POTS.map((name) => result.pots[name]).filter((pot) => pot?.payer === "ahv").map((pot) => pot.federal_share));
+  const [share] = shares;
+  const federal = shares.size === 1 && share > 0 ? ` ${t("toepfe.ausgabe_bund", { anteil: `${formatNumber(share * 100, 1)} %` })}` : "";
+  return el("p", { class: "toepfe-satz" }, `${t("toepfe.ausgabe_satz", { jahr: year, start, ausgaben: show(valueAt(result.yearly.expenditure_2025_prices, year)), einlagen: show(valueAt(paid, year)) })}${federal}`);
 }
 
 // Der Zusatz im Infofeld der Grafik in einem Jahr mit Einlagen.
@@ -240,7 +244,7 @@ export function potCard(id, { annahmen, shown, realReturn }) {
   const jump = el("button", { type: "button", class: "knopf-leise topf-zeigen", hidden: true, onclick: () => showPot(name) }, t("topfkarte.zeigen"));
   return {
     names: Object.fromEntries(GROUPS.flatMap(([, parts]) => parts).map((part) => [key(part), t(`topfkarte.${part}`)])),
-    intro: el("div", { class: "topf-einleitung" }, el("p", {}, t(`topfkarte.${name}.wozu`)), el("p", {}, t(`topfkarte.${name}.wer`)), jump),
+    intro: el("div", { class: "topf-einleitung" }, el("p", {}, t(`topfkarte.${name}.wozu`)), el("p", {}, t(`topfkarte.${name}.wer`)), name === "birth_capital" ? el("p", { class: "klein" }, t("topfkarte.birth_capital.grenze")) : null, jump),
     arrange(controls, row) {
       const byKey = Object.fromEntries(controls.map((control) => [control.key, control]));
       const groups = GROUPS.map(([group, parts]) => {

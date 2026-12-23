@@ -242,6 +242,80 @@ def test_the_cut_leaves_out_what_the_confederation_does_not_pay_on() -> None:
 
 
 # --------------------------------------------------------------------------------------
+# What a slider does
+# --------------------------------------------------------------------------------------
+
+
+def with_reference_age(age: float, **settings: Any) -> pd.DataFrame:
+    reform = {"reform": {"value": age, "start": 2030}}
+    return yearly(reference_age_men=reform, reference_age_women=reform, **settings)
+
+
+def test_the_cards_say_what_the_two_pass_throughs_do(base: pd.DataFrame) -> None:
+    """The claim and the work have a slider each (decision C-1.4): by default all claim a year later
+    and work half a year longer. A higher pass-through of the claim saves more; a lower reference
+    age lets all pensions begin earlier, whatever the slider says (decision C-1.5)."""
+    values = web_export.resolved_settings("base", {})
+    assert values.at_start("reference_age_pass_through") == 1.0
+    assert values.at_start("reference_age_pass_through_labour") == 0.5
+    texts = interface()
+    note = texts["karte.hinweis.reference_age"]
+    assert "beziehen in der Vorgabe alle ihre Rente ein Jahr später" in note
+    assert "im Mittel nur ein halbes Jahr" in note
+    assert f"«{texts['rechner.gruppe.alle']}»" in note
+    spent = {
+        share: with_reference_age(66, reference_age_pass_through=share)["expenditure"][2040]
+        for share in (0.5, 1.0)
+    }
+    assert spent[1.0] < spent[0.5] < base["expenditure"][2040]
+    lower = [
+        with_reference_age(64, reference_age_pass_through=share)["expenditure"][2040]
+        for share in (0.0, 1.0)
+    ]
+    assert lower[0] == lower[1] > base["expenditure"][2040]
+    claim = texts["karte.heisst.reference_age_pass_through"]
+    assert "Sinkt das Referenzalter, beginnen alle Renten früher, auch wenn hier weniger" in claim
+
+
+def test_the_structural_factor_raises_the_contributions_and_a_part_of_the_new_pensions(
+    base: pd.DataFrame,
+) -> None:
+    """A higher factor before 2040 moved the contributions only, until the check of December 2026:
+    now the new pensions follow with their elasticity (decision C-3.7), so the expenditure rises by
+    less than that part of the contributions."""
+    higher = yearly(
+        structural_factor_men={"support": 0.005}, structural_factor_women={"support": 0.008}
+    )
+    elasticity = web_export.resolved_settings("base", {}).at_start(
+        "new_pension_structure_elasticity"
+    )
+    for year in (2040, 2070, 2130):
+        more = {
+            name: higher[name][year] / base[name][year] - 1
+            for name in ("contributions", "expenditure")
+        }
+        assert 0 < more["expenditure"] < elasticity * more["contributions"], year
+    text = interface()["karte.heisst.structural_factor"]
+    assert "Ein höherer Wert hebt die Beiträge. Er hebt auch die neuen Renten, aber nur" in text
+
+
+def test_the_pots_need_a_higher_return_if_the_debt_costs_more() -> None:
+    """The gain of the pots is made on credit (08-G2): the return from which on the fund ends higher
+    rises with the interest on its debt. The text names the amounts of the card."""
+    examples = read_yaml(paths.REPO_ROOT / "web" / "examples.yaml")["examples"]
+    pots = next(entry for entry in examples if entry["id"] == "kapital_pro_geburt")["values"]
+    assert pots == {"birth_capital_amount": 30000, "solidarity_fund_amount": 5000}
+    text = interface()["toepfe.schwelle"]
+    assert "30’000 Franken in diesen Topf und 5’000 Franken in den Solidaritätsfonds" in text
+    assert "müssen die Töpfe noch mehr bringen" in text
+    interest = web_export.resolved_settings("base", {})["fund_debt_real_interest"][25]
+    dearer = web_export.pot_break_even_return(
+        "base", {**pots, "fund_debt_real_interest": float(interest) + 0.01}
+    )
+    assert dearer > web_export.pot_break_even_return("base", pots)
+
+
+# --------------------------------------------------------------------------------------
 # Chance
 # --------------------------------------------------------------------------------------
 
