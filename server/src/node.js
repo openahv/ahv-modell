@@ -3,12 +3,10 @@
 //   npm run dev                          http://localhost:8140, Stufe 3, mit Beispielen
 //   npm run dev -- --port 8129           eigener Port, wenn mehrere Sitzungen arbeiten
 //   npm run dev -- --stufe 2             nur, was in Stufe 2 offen ist
-//   npm run dev -- --neu                 Datenbank leeren und Beispiele neu einspielen
-//   npm run dev -- --leer --neu          ohne Beispiele
+//   npm run dev -- --neu                 Datenbank leeren und Beispiele neu einspielen, mit --leer ohne Beispiele
+//   npm run vorschau                     dieselbe Seite, aber es antwortet der nachgestellte Server im Browser
 //
 // http://localhost:8140/lokal zeigt, wer man sein kann, die versandten Mails und die Aufgaben, die sonst von selbst laufen. Diese Seite gibt es nur hier.
-//
-// Ist die Seite mit OPENAHV_PLATTFORM=vorschau gebaut, antwortet der nachgestellte Server im Browser. Dann braucht es diesen hier nur für die Dateien.
 
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
@@ -160,5 +158,13 @@ createServer(async (incoming, outgoing) => {
     outgoing.end(String(error?.stack ?? error));
   }
 }).listen(port, "127.0.0.1", () => {
-  console.log(`OpenAHV mit Plattform, Stufe ${options.stufe}: http://${host}/\nJemand sein, Mails und Aufgaben: http://${host}/lokal`);
+  const start = findFile(options.seite, "/");
+  const mode = start === null ? "fehlt" : (/ data-plattform="(\w+)"/.exec(readFileSync(start, "utf8"))?.[1] ?? "aus");
+  const hints = {
+    an: `Jemand sein, Mails lesen, Aufgaben starten: http://${host}/lokal`,
+    vorschau: "Hier antwortet der nachgestellte Server im Browser. Wer man ist, wählt man in der Leiste ganz oben.",
+    aus: "Die Seite ist ohne Plattform gebaut. Mit «npm run dev» kommt sie hinein.",
+    fehlt: "Es gibt noch keine gebaute Seite. Zuerst im Hauptordner: uv run python web/build.py",
+  };
+  console.log(`OpenAHV, Stufe ${options.stufe}: http://${host}/\n${hints[mode]}`);
 });

@@ -8,29 +8,24 @@ Heute ist alles ausgeschaltet. In `web/site.yaml` steht `plattform: aus`, und da
 ## Starten
 
 ```bash
-cd server
-npm ci
-npm run dev                    # http://localhost:8140, mit erfundenen Personen und Vorschlägen
-npm run dev -- --port 8129     # eigener Port, --stufe 2 für eine frühere Stufe, --neu für eine frische Datenbank
+uv sync --frozen && uv run python web/build.py     # einmal: die ganze Webseite nach web/dist
+cd server && npm ci
+npm run dev                                        # http://localhost:8140, die Seite fragt diesen Server
+npm run vorschau                                   # dieselbe Seite, ein nachgestellter Server im Browser antwortet
 ```
 
-Unter `http://localhost:8140/lokal` steht, wer man mit einem Klick sein kann, welche Mails hinausgegangen wären und welche Aufgaben sonst von
-selbst laufen. Diese Seite gibt es nur auf dem Laptop. Die Webseite selbst baut `uv run python web/build.py`.
+Beide Befehle nehmen `-- --port 8129 --stufe 2` an. Mit `--neu` beginnt die Datenbank von vorn. Alle Personen und Vorschläge sind erfunden.
 
-## Drei Zustände der Seite
-
-| `OPENAHV_PLATTFORM=…` | Was man sieht                                                        | Wer antwortet                                                               |
-| --------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `aus`                 | die Webseite ohne Plattform                                          | niemand                                                                     |
-| `vorschau`            | alle Seiten mit erfundenen Personen, oben eine Leiste zum Umschalten | der nachgestellte Server im Browser (`web/static/js/plattform/attrappe.js`) |
-| `an`                  | alle Seiten                                                          | dieser Server, auf dem Laptop mit denselben erfundenen Personen             |
-
-```bash
-OPENAHV_PLATTFORM=vorschau OPENAHV_STUFE=3 uv run python web/plattform.py     # nur die Plattform in web/dist, zwei Sekunden
-uv run python web/plattform_beispiele.py                                      # nach einer Änderung am Modell: Zahlen der Beispiele neu rechnen
-```
+- **Mit `npm run dev`** steht unter `http://localhost:8140/lokal`, wer man mit einem Klick sein kann, welche Mails hinausgegangen wären und
+  welche Aufgaben sonst von selbst laufen. Diese Seite gibt es nur auf dem Laptop.
+- **Mit `npm run vorschau`** wählt man in der Leiste ganz oben, als wer man die Seite ansieht und welche Störung gerade gespielt wird. Der Code
+  ist immer 123456. Die Seite `/muster` zeigt alle gemeinsamen Teile der Oberfläche.
 
 Beide Server lassen dieselben Personen durch und lehnen dieselben Eingaben ab. Rechte und Formen kommen bei beiden aus `schnittstelle.yaml`.
+
+Wer nur an der Oberfläche arbeitet, bringt eine Änderung mit `OPENAHV_PLATTFORM=vorschau OPENAHV_STUFE=3 uv run python web/plattform.py` in
+die laufende Seite, das dauert zwei Sekunden. Nach einer Änderung am Modell rechnet `uv run python web/plattform_beispiele.py` die Zahlen der
+Beispiele neu.
 
 ## Prüfen
 
