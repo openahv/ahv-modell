@@ -46,6 +46,38 @@ jobs:
       - name: Tests (pytest)
         run: uv run pytest
 
+  server:
+    name: Server der Plattform
+    # Eigener Lauf, weil der Server (server/) in Node läuft und nichts von Python braucht. Ohne ihn läuft die Webseite weiter.
+    # --ignore-scripts: Beim Installieren führt kein fremdes Paket etwas aus.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Abhängigkeiten installieren
+        run: npm ci --ignore-scripts
+      - name: Bekannte Lücken in den Paketen
+        run: npm audit --audit-level=high
+      - name: Form und Fehler im Code (biome)
+        run: npm run pruefen
+      - name: Tests in Node mit SQLite
+        run: npm test
+      - name: Jede Regel der Datenbank ist geprüft
+        run: npm run test:gegenprobe
+      - name: Dieselben Fälle im Motor von D1
+        run: npm run test:d1
+      - name: Der ganze Server in der Laufzeit von Cloudflare
+        run: npm run test:workerd
+
   schutz:
     name: Änderungen an Schutz und CI
     # Entscheid G-5.1 (Schutz des Hauptzweigs), Teilregel 6: Änderungen an .claude/ (Schutz des Hauptzweigs) und

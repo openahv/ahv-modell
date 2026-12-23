@@ -1,0 +1,156 @@
+// Der einzige Weg zum Server. Jeder Baustein ruft call() auf, keiner fetch().
+//
+//   const profile = await call("GET", "/profile");
+//   await call("PUT", `/notes/${id}`, note);
+//   for await (const event of stream("/chat", question)) …
+//
+// Was schiefgeht, kommt als ApiError mit einem Wort aus der Schnittstelle (`error.code`), nie als etwas anderes. Antwortet kein Server oder etwas,
+// das nicht der Server ist, heisst es «offline». Den Satz dazu gibt errorText() in bausteine.js.
+//
+// Zwei Dinge erledigt call() selbst: Verlangt der Server den zweiten Faktor nochmals, fragt es die Person und sendet danach dieselbe Anfrage. Verlangt
+// er eine Rechenaufgabe, löst der Browser sie.
+//
+// In der Vorschau (plattform: vorschau) antwortet attrappe.js. Dann geht nichts ins Netz.
+
+const PREFIX = "/api/v1";
+const PATIENCE = 15_000; // Millisekunden
+
+export class ApiError extends Error {
+  /**
+   * @param {string} code Wort aus der Schnittstelle oder «offline»
+   * @param {{ status?: number, field?: string | null, retryAfter?: number | null, task?: string | null, current?: object | null }} [more]
+   *   field: welches Feld bei «invalid». retryAfter: Sekunden. current: der Stand auf dem Server bei «conflict»
+   */
+  constructor(code, { status = 0, field = null, retryAfter = null, task = null, current = null } = {}) {
+    super(code);
+    this.name = "ApiError";
+    Object.assign(this, { code, status, field, retryAfter, task, current });
+  }
+}
+
+/** Antwortet der nachgestellte Server? */
+export const isPreview = () => globalThis.document?.body?.dataset.plattform === "vorschau";
+
+function errorFrom(status, body) {
+  const error = body?.error;
+  if (typeof error?.code === "string")
+    return new ApiError(error.code, { status, field: error.field, retryAfter: error.retry_after, task: error.task });
+  // Zwei Geräte: Statt eines Fehlers kommt der Stand, der gerade gilt.
+  if (status === 409 && body) return new ApiError("conflict", { status, current: body });
+  return new ApiError("offline", { status });
+}
+
+async function askPreview(method, path, body) {
+  const { answer } = await import("./attrappe.js");
+  const { status, body: content } = await answer(method, path, body);
+  if (status >= 400) throw errorFrom(status, content);
+  return content;
+}
+
+function request(method, path, body, signal) {
+  return fetch(PREFIX + path, {
+    method,
+    signal,
+    credentials: "same-origin",
+    cache: "no-store",
+    redirect: "error",
+    headers: {
+      Accept: "application/json",
+      ...(method === "GET" ? {} : { "X-OpenAHV": "1" }),
+      ...(body === null ? {} : { "Content-Type": "application/json" }),
+    },
+    body: body === null ? undefined : JSON.stringify(body),
+  });
+}
+
+async function askServer(method, path, body, { signal, patience }) {
+  const limit = AbortSignal.timeout(patience);
+  let response;
+  let content = null;
+  try {
+    response = await request(method, path, body, signal ? AbortSignal.any([signal, limit]) : limit);
+    // Steht der Server nicht, antwortet vielleicht die Startseite mit Status 200. Das ist keine Antwort.
+    const isJson = (response.headers.get("Content-Type") ?? "").startsWith("application/json");
+    if (response.status !== 204) content = isJson ? await response.json() : undefined;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new ApiError("offline");
+  }
+  if (content === undefined) throw new ApiError("offline", { status: response.status });
+  if (!response.ok) throw errorFrom(response.status, content);
+  return content;
+}
+
+// Holt nach, was der Server verlangt. Gibt den neuen Inhalt der Anfrage zurück oder null, wenn es nichts zu tun gibt.
+async function satisfy(error, body) {
+  if (error.code === "fresh_factor_needed") {
+    const { freshFactor } = await import("./konten/frisch.js");
+    return (await freshFactor()) ? { body } : null;
+  }
+  if (error.code === "task_needed" && error.task && body) {
+    const { solvePuzzle } = await import("./raetsel.js");
+    return { body: { ...body, task: await solvePuzzle(error.task) } };
+  }
+  return null;
+}
+
+/**
+ * Ruft die Schnittstelle auf.
+ * @param {"GET" | "POST" | "PUT" | "PATCH" | "DELETE"} method
+ * @param {string} path Adresse ohne /api/v1, zum Beispiel «/documents?kind=proposal». Teile aus Eingaben mit encodeURIComponent() schützen
+ * @param {object | null} [body]
+ * @param {{ signal?: AbortSignal, patience?: number }} [more] patience: Millisekunden bis «offline»
+ * @returns {Promise<any>} gelesenes JSON, oder null, wenn die Antwort keinen Inhalt hat
+ */
+export async function call(method, path, body = null, { signal = null, patience = PATIENCE } = {}) {
+  const ask = isPreview() ? askPreview : askServer;
+  try {
+    return await ask(method, path, body, { signal, patience });
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    if (error.code === "not_signed_in") (await import("./sitzung.js")).forgetSignIn();
+    const more = await satisfy(error, body);
+    if (!more) throw error;
+    return ask(method, path, more.body, { signal, patience });
+  }
+}
+
+/**
+ * Wie call(), aber die Antwort kommt Stück für Stück. Nur für die KI.
+ * @returns {AsyncGenerator<object>} ein Ereignis nach dem anderen, Form ChatEvent. Bricht die Verbindung ab, endet es mit ApiError «offline»
+ */
+export async function* stream(path, body, { signal = null, patience = PATIENCE } = {}) {
+  if (isPreview()) {
+    const { answer } = await import("./attrappe.js");
+    const { status, body: content, events } = await answer("POST", path, body);
+    if (status >= 400) throw errorFrom(status, content);
+    yield* events;
+    return;
+  }
+  // Die Geduld gilt nur bis zum Anfang der Antwort. Danach schreibt die KI so lange, wie sie braucht.
+  const start = new AbortController();
+  const timer = setTimeout(() => start.abort(), patience);
+  let response;
+  try {
+    response = await request("POST", path, body, signal ? AbortSignal.any([signal, start.signal]) : start.signal);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new ApiError("offline");
+  } finally {
+    clearTimeout(timer);
+  }
+  const type = response.headers.get("Content-Type") ?? "";
+  if (type.startsWith("application/json")) throw errorFrom(response.status, await response.json());
+  if (!response.ok || !type.startsWith("text/event-stream")) throw new ApiError("offline", { status: response.status });
+  let rest = "";
+  try {
+    for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
+      const parts = (rest + chunk).split("\n\n");
+      rest = parts.pop();
+      for (const part of parts) if (part.startsWith("data: ")) yield JSON.parse(part.slice(6));
+    }
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new ApiError("offline");
+  }
+}

@@ -1,0 +1,2847 @@
+openapi: 3.1.0
+info:
+  title: OpenAHV Plattform, Schnittstelle
+  version: 0.5.0
+  summary: Was die Seite den Server fragen darf und was er antwortet.
+  description: |
+    Diese Datei ist die Quelle. Der Server leitet Rechte, Formen, Grenzen und Schalter direkt daraus ab
+    (npm run erzeugen schreibt src/rahmen/aufrufe.js). Was hier nicht steht, gibt es nicht.
+
+    Regeln für alle Aufrufe
+    - Gleiche Adresse wie die Seite, nur JSON. Die Sitzung ist ein Cookie, das erst beim Anmelden entsteht.
+    - Jede ändernde Anfrage trägt «X-OpenAHV: 1» und die eigene Herkunft (Origin), sonst 403.
+    - Unbekannte Felder geben 422, nie stilles Weglassen. Felder wie role, status oder confirmed gibt es in keiner Anfrage.
+    - Fehler haben immer dieselbe Form (Schema Error). Dort steht auch, welches Wort welchen Status hat.
+    - Seiten für Menschen (/vorschlag/…, /person/…, /grafik/…, /folien/…) gehören nicht hierher. Der Server setzt dort
+      nur Titel, Beschreibung und Vorschaubild in den gebauten Rahmen.
+
+    Angaben, die der Server auswertet
+    - x-part: Ordner unter server/src/, der den Aufruf beantwortet
+    - x-right: visitor (alle), first_step (Mail bestätigt, Faktor fehlt noch), member (angemeldet), verified (bestätigte
+      Person), team, service (der kleine Rechner für die Sicherung, mit eigenem Schlüssel, der sonst nichts darf)
+    - x-fresh: Der zweite Faktor wurde in den letzten 10 Minuten gezeigt, sonst 403 fresh_factor_needed. Einzige Ausnahme:
+      Hat ein Konto noch gar keinen Faktor (erster Schritt beim Eröffnen oder nach «Gerät verloren»), entfällt die Prüfung
+      bei den Aufrufen mit x-right first_step. Sonst käme niemand je zum ersten.
+    - x-when-blocked: Diese Aufrufe gehen auch mit einem gesperrten Konto. Alle anderen mit x-right member, verified oder
+      team geben 403 blocked.
+    - x-own: Nur eigene Dinge. Fremdes gibt dieselbe Antwort wie «gibt es nicht» (404).
+    - x-stage: ab welcher Stufe der Aufruf für alle mit diesem Recht offen ist. Vorher antwortet er mit 404. Stufe 1 ist
+      ohne Konten, Stufe 2 der Test mit Eingeladenen, Stufe 3 offen für alle.
+    - x-public-from: In den Stufen davor braucht es ein Konto, danach nicht mehr. So sehen im kleinen Test nur die
+      Eingeladenen die Vorschläge.
+    - x-limit: Name einer Grenze aus x-limits, danach 429 mit retry_after
+    - x-switch: Notbremse, die diesen Aufruf anhält (503 paused). «sign_in» hält zusätzlich alles an, was ein Konto braucht.
+    - x-when-paused: geht auch, wenn das Team die ganze Plattform angehalten hat. Sonst könnte es sie nicht mehr einschalten.
+    - x-max-bytes: grösste Anfrage in Bytes, falls es nicht die üblichen 32 768 sind, danach 413 too_large
+  license:
+    name: AGPL-3.0-or-later
+    identifier: AGPL-3.0-or-later
+servers:
+  - url: /api/v1
+# Startwerte. Gezählt wird mit einem täglich neuen Prüfwert, nie mit der IP-Adresse.
+# «per» sagt, was gezählt wird. «then: puzzle» verlangt danach eine Rechenaufgabe, sonst ist Schluss.
+# «counted_by: part» heisst: Der Baustein zählt selbst, weil nur Fehlversuche zählen oder weil erst er die Adresse kennt.
+x-limits:
+  all:
+    text: 300 Anfragen je Anschluss und Minute. Das prüft die eingebaute Bremse, bevor jemand die Datenbank fragt.
+    counted_by: runtime
+    rules: [{ per: connection, max: 300, seconds: 60 }]
+  sign_in:
+    text: 20 falsche Passwörter je Konto und 20 je Anschluss in 10 Minuten, danach nur noch mit dem Code per Mail. Der Passkey wird nie gesperrt.
+    counted_by: part
+    rules: [{ per: address, max: 20, seconds: 600 }, { per: connection, max: 20, seconds: 600 }]
+  code:
+    text: 5 Versuche je Code, jeder Code gilt 10 Minuten.
+    counted_by: part
+    rules: [{ per: code, max: 5, seconds: 600 }]
+  mail:
+    text: 3 Mails je Adresse und Stunde, 10 je Anschluss und Stunde, 80 am Tag für alle zusammen, denn das Postfach schafft 100.
+    counted_by: part
+    rules: [{ per: address, max: 3, seconds: 3600 }, { per: connection, max: 10, seconds: 3600 }, { per: all, max: 80, seconds: 86400 }]
+  verify:
+    text: 5 begonnene Nachweise je Konto und Tag.
+    rules: [{ per: member, max: 5, seconds: 86400 }]
+  submit:
+    text: 10 Fassungen je Konto und Tag.
+    rules: [{ per: member, max: 10, seconds: 86400 }]
+  link:
+    text: 30 Abrufe geheimer Links je Anschluss in 10 Minuten.
+    rules: [{ per: connection, max: 30, seconds: 600 }]
+  ticket:
+    text: 5 je Anschluss und Stunde, danach verlangt jede eine Rechenaufgabe, nach 50 ist Schluss.
+    rules: [{ per: connection, max: 5, seconds: 3600, then: puzzle }, { per: connection, max: 50, seconds: 3600 }]
+  ticket_read:
+    text: 60 Abrufe je Anschluss in 10 Minuten.
+    rules: [{ per: connection, max: 60, seconds: 600 }]
+  question:
+    text: Die KI hält an, bevor die Gratismenge des Anbieters aufgebraucht ist, dazu gilt die Tagesmenge aus der Verwaltung für alle zusammen, höchstens 120. Nach 5 Prozent je Browser eine Rechenaufgabe, nach 25 je Anschluss ist Schluss.
+    counted_by: part
+    rules: [{ per: all, max: 120, seconds: 86400 }]
+  invite:
+    text: 20 je Woche.
+    counted_by: part
+    rules: [{ per: all, max: 20, seconds: 604800 }]
+security:
+  - session: []
+  - {}
+tags:
+  - { name: Anmeldung, description: "Konto, Sitzung, Bestätigung" }
+  - { name: Dokumente, description: "Vorschlag, eigene Grafik, Folien" }
+  - { name: Notizen, description: "Notizen und Merkliste" }
+  - { name: Öffentlich, description: "Lesen ohne Konto" }
+  - { name: Chat, description: "KI" }
+  - { name: Meldungen, description: "Rückmeldung und Meldung" }
+  - { name: Verwaltung, description: "Team" }
+paths:
+  # --- Anmeldung -----------------------------------------------------------------------------------------------------
+  /session:
+    get:
+      operationId: getSession
+      tags: [Anmeldung]
+      summary: "Wer ist angemeldet? Ohne Sitzung kommt «signed_in: false», nie ein Fehler. Die Seite fragt nur, wenn sie sich auf diesem Gerät ein Anmelden gemerkt hat."
+      x-part: konten
+      x-right: visitor
+      x-stage: 1
+      x-when-paused: true
+      responses:
+        "200": { description: "Sitzung", content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
+        "503": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: signIn
+      tags: [Anmeldung]
+      summary: "Anmelden mit Mail und Passwort. Danach ist die Sitzung nur eine Vorstufe, bis der zweite Faktor kommt. «mail_code» öffnet den Weg nach zu vielen Versuchen wieder."
+      x-part: konten
+      x-right: visitor
+      x-stage: 1
+      x-limit: sign_in
+      x-switch: sign_in
+      x-when-paused: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password, own_device]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, maxLength: 256 }
+                own_device: { type: boolean }
+                mail_code: { type: string, pattern: "^[0-9]{6}$" }
+      responses:
+        "200": { description: "Vorstufe", content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: signOut
+      tags: [Anmeldung]
+      summary: "Abmelden, mit «everywhere=1» auf allen Geräten."
+      x-part: konten
+      x-right: first_step
+      x-stage: 1
+      x-when-blocked: true
+      x-when-paused: true
+      parameters:
+        - { name: everywhere, in: query, schema: { type: integer, enum: [0, 1] } }
+      responses:
+        "204": { description: "Abgemeldet" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /session/second-factor:
+    post:
+      operationId: confirmSecondFactor
+      tags: [Anmeldung]
+      summary: "Sechsstelliger Code aus der App."
+      x-part: konten
+      x-right: first_step
+      x-stage: 1
+      x-when-blocked: true
+      x-limit: code
+      x-when-paused: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [code], properties: { code: { type: string, pattern: "^[0-9]{6}$" } } }
+      responses:
+        "200": { description: "Angemeldet", content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /session/passkey/start:
+    post:
+      operationId: startPasskeySignIn
+      tags: [Anmeldung]
+      summary: "Anmelden mit Passkey beginnen."
+      x-part: konten
+      x-right: visitor
+      x-stage: 1
+      x-limit: all
+      x-switch: sign_in
+      x-when-paused: true
+      responses:
+        "200": { description: "Aufgabe für das Gerät", content: { application/json: { schema: { type: object } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /session/passkey:
+    post:
+      operationId: passkeySignIn
+      tags: [Anmeldung]
+      summary: "Anmelden mit Passkey. Zählt als Passwort und zweiter Faktor zusammen und wird nie gesperrt."
+      x-part: konten
+      x-right: visitor
+      x-stage: 1
+      x-switch: sign_in
+      x-when-paused: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [response, own_device]
+              properties: { response: { type: object, description: "Antwort des Geräts nach WebAuthn" }, own_device: { type: boolean } }
+      responses:
+        "200": { description: "Angemeldet", content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /session/code:
+    post:
+      operationId: requestMailCode
+      tags: [Anmeldung]
+      summary: "Sechsstelligen Code per Mail anfordern, nach zu vielen Versuchen oder wenn das Gerät verloren ist. Antwortet immer gleich."
+      x-part: konten
+      x-right: visitor
+      x-stage: 1
+      x-limit: mail
+      x-switch: sign_in
+      x-when-paused: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, purpose]
+              properties: { email: { type: string, format: email, maxLength: 254 }, purpose: { type: string, enum: [unlock, recovery] } }
+      responses:
+        "202": { description: "Angenommen" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /session/recovery:
+    post:
+      operationId: recoverAccount
+      tags: [Anmeldung]
+      summary: "Gerät verloren: Code aus der Mail und ein Ersatzcode zusammen. Alle anderen Sitzungen enden, danach muss sofort ein neuer Faktor eingerichtet werden."
+      x-part: konten
+      x-right: visitor
+      x-stage: 1
+      x-limit: code
+      x-switch: sign_in
+      x-when-paused: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, mail_code, recovery_code]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                mail_code: { type: string, pattern: "^[0-9]{6}$" }
+                recovery_code: { type: string, maxLength: 20 }
+      responses:
+        "200": { description: "Vorstufe", content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /session/refresh:
+    post:
+      operationId: refreshFactor
+      tags: [Anmeldung]
+      summary: "Faktor nochmals zeigen, vor heiklen Schritten. Gilt 10 Minuten."
+      x-part: konten
+      x-right: member
+      x-stage: 1
+      x-when-blocked: true
+      x-limit: code
+      x-when-paused: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                code: { type: string, pattern: "^[0-9]{6}$" }
+                response: { type: object, description: "Antwort des Geräts nach WebAuthn" }
+      responses:
+        "200": { description: "Frisch", content: { application/json: { schema: { type: object, properties: { fresh_until: { type: string } } } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /account:
+    post:
+      operationId: createAccount
+      tags: [Anmeldung]
+      summary: "Konto beginnen. Bis Stufe 3 nur mit Einladung. Antwortet immer gleich, auch wenn es die Mail schon gibt. Ohne Einwilligung nimmt der Server nichts an. Angelegt wird das Konto erst mit dem richtigen Code."
+      x-part: konten
+      x-right: visitor
+      x-stage: 1
+      x-limit: mail
+      x-switch: registration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, consent]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                consent:
+                  type: object
+                  additionalProperties: false
+                  required: [text_version]
+                  properties: { text_version: { type: string, maxLength: 20 } }
+                invitation: { type: string, maxLength: 80 }
+                task: { type: string, maxLength: 1500 }
+      responses:
+        "202":
+          description: "Mail mit Code ist unterwegs"
+          content: { application/json: { schema: { type: object, required: [registration], properties: { registration: { type: string } } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: changeAccount
+      tags: [Anmeldung]
+      summary: "Mail oder Passwort setzen und ändern. Eine neue Mail gilt erst nach ihrem Code, die alte Adresse bekommt eine Nachricht. Beim ersten Einrichten genügt die Vorstufe."
+      x-part: konten
+      x-right: first_step
+      x-fresh: true
+      x-stage: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                email_code: { type: string, pattern: "^[0-9]{6}$" }
+                password: { type: string, minLength: 8, maxLength: 256 }
+      responses:
+        "200": { description: "Geändert", content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteAccount
+      tags: [Anmeldung]
+      summary: "Konto mit allen Inhalten sofort löschen, auch den Text der eigenen Meldungen. Öffentliche Adressen zeigen danach nur noch «gelöscht»."
+      x-part: konten
+      x-right: member
+      x-fresh: true
+      x-stage: 1
+      x-when-blocked: true
+      responses:
+        "204": { description: "Gelöscht" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /account/confirm:
+    post:
+      operationId: confirmEmail
+      tags: [Anmeldung]
+      summary: "Code aus der Mail eingeben. Setzt das Cookie als Vorstufe, bis ein Faktor eingerichtet ist."
+      x-part: konten
+      x-right: visitor
+      x-stage: 1
+      x-limit: code
+      x-switch: registration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [registration, code]
+              properties: { registration: { type: string, maxLength: 80 }, code: { type: string, pattern: "^[0-9]{6}$" } }
+      responses:
+        "200": { description: "Vorstufe", content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /account/export:
+    get:
+      operationId: exportAccount
+      tags: [Anmeldung]
+      summary: "Alle eigenen Daten als eine JSON-Datei."
+      x-part: konten
+      x-right: member
+      x-fresh: true
+      x-stage: 1
+      x-when-blocked: true
+      responses:
+        "200": { description: "Datei", content: { application/json: { schema: { type: object } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /account/factors:
+    get:
+      operationId: listFactors
+      tags: [Anmeldung]
+      summary: "Passkeys mit Name und Datum, App ja oder nein, Zahl der übrigen Ersatzcodes."
+      x-part: konten
+      x-right: member
+      x-stage: 1
+      responses:
+        "200": { description: "Liste", content: { application/json: { schema: { $ref: "#/components/schemas/Factors" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /account/factors/passkey/start:
+    post:
+      operationId: startPasskey
+      tags: [Anmeldung]
+      summary: "Passkey hinzufügen, beginnen."
+      x-part: konten
+      x-right: first_step
+      x-fresh: true
+      x-stage: 1
+      responses:
+        "200": { description: "Aufgabe für das Gerät", content: { application/json: { schema: { type: object } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /account/factors/passkey:
+    post:
+      operationId: addPasskey
+      tags: [Anmeldung]
+      summary: "Passkey hinzufügen, abschliessen."
+      x-part: konten
+      x-right: first_step
+      x-fresh: true
+      x-stage: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, response]
+              properties: { name: { type: string, maxLength: 60 }, response: { type: object, description: "Antwort des Geräts nach WebAuthn" } }
+      responses:
+        "201": { description: "Hinzugefügt", content: { application/json: { schema: { $ref: "#/components/schemas/Factors" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /account/factors/totp/start:
+    post:
+      operationId: startTotp
+      tags: [Anmeldung]
+      summary: "App einrichten, beginnen."
+      x-part: konten
+      x-right: first_step
+      x-fresh: true
+      x-stage: 1
+      responses:
+        "200":
+          description: "Bild und Zeichenfolge für die App"
+          content: { application/json: { schema: { type: object, properties: { secret: { type: string }, uri: { type: string } } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /account/factors/totp:
+    post:
+      operationId: addTotp
+      tags: [Anmeldung]
+      summary: "App einrichten. Gilt erst nach dem ersten richtigen Code."
+      x-part: konten
+      x-right: first_step
+      x-fresh: true
+      x-stage: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [code], properties: { code: { type: string, pattern: "^[0-9]{6}$" } } }
+      responses:
+        "201": { description: "Hinzugefügt", content: { application/json: { schema: { $ref: "#/components/schemas/Factors" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /account/factors/recovery:
+    post:
+      operationId: renewRecoveryCodes
+      tags: [Anmeldung]
+      summary: "Zehn neue Ersatzcodes, nur einmal sichtbar."
+      x-part: konten
+      x-right: first_step
+      x-fresh: true
+      x-stage: 1
+      responses:
+        "201":
+          description: "Codes"
+          content:
+            application/json:
+              schema: { type: object, properties: { codes: { type: array, minItems: 10, maxItems: 10, items: { type: string } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /account/factors/{id}:
+    delete:
+      operationId: removeFactor
+      tags: [Anmeldung]
+      summary: "Faktor entfernen. Der letzte lässt sich nicht entfernen."
+      x-part: konten
+      x-right: member
+      x-fresh: true
+      x-own: true
+      x-stage: 1
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200": { description: "Entfernt", content: { application/json: { schema: { $ref: "#/components/schemas/Factors" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /account/sessions:
+    get:
+      operationId: listSessions
+      tags: [Anmeldung]
+      summary: "Angemeldete Geräte."
+      x-part: konten
+      x-right: member
+      x-stage: 1
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      properties: { id: { type: string }, device: { type: string }, since: { type: string }, current: { type: boolean } }
+                  next: { type: [string, "null"] }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /account/sessions/{id}:
+    delete:
+      operationId: endSession
+      tags: [Anmeldung]
+      summary: "Ein Gerät abmelden."
+      x-part: konten
+      x-right: member
+      x-own: true
+      x-stage: 1
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "204": { description: "Abgemeldet" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /account/events:
+    get:
+      operationId: listSecurityEvents
+      tags: [Anmeldung]
+      summary: "Was mit dem eigenen Konto geschah, 12 Monate zurück."
+      x-part: konten
+      x-right: member
+      x-stage: 1
+      x-when-blocked: true
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items: { type: object, properties: { kind: { type: string }, at: { type: string }, device: { type: [string, "null"] } } }
+                  next: { type: [string, "null"] }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /consents:
+    get:
+      operationId: listConsents
+      tags: [Anmeldung]
+      summary: "Eigene Einwilligungen mit Datum und Wortlaut."
+      x-part: konten
+      x-right: member
+      x-stage: 1
+      x-when-blocked: true
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Consent" } }
+                  next: { type: [string, "null"] }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /consents/{purpose}:
+    delete:
+      operationId: withdrawConsent
+      tags: [Anmeldung]
+      summary: "Einwilligung zurückziehen. «publish» löscht alle Fassungen, mit «document» nur die dieses Vorschlags, die Arbeitsfassung bleibt privat. «account» löscht das Konto."
+      x-part: konten
+      x-right: member
+      x-fresh: true
+      x-stage: 1
+      x-when-blocked: true
+      parameters:
+        - { $ref: "#/components/parameters/purpose" }
+        - { name: document, in: query, schema: { type: string } }
+      responses:
+        "204": { description: "Zurückgezogen" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /password/forgot:
+    post:
+      operationId: forgotPassword
+      tags: [Anmeldung]
+      summary: "Mail mit Link zum Zurücksetzen. Antwortet immer gleich."
+      x-part: konten
+      x-right: visitor
+      x-stage: 1
+      x-limit: mail
+      x-switch: sign_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties: { email: { type: string, format: email, maxLength: 254 } }
+      responses:
+        "202": { description: "Angenommen" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /password/reset:
+    post:
+      operationId: resetPassword
+      tags: [Anmeldung]
+      summary: "Neues Passwort setzen. Beendet alle Sitzungen. Der zweite Faktor bleibt nötig."
+      x-part: konten
+      x-right: visitor
+      x-stage: 1
+      x-switch: sign_in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, password]
+              properties: { token: { type: string, maxLength: 80 }, password: { type: string, minLength: 8, maxLength: 256 } }
+      responses:
+        "204": { description: "Gesetzt" }
+        "403": { $ref: "#/components/responses/Error" }
+        "410": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /account/notices:
+    put:
+      operationId: seeNotices
+      tags: [Anmeldung]
+      summary: "Hinweise aus der Sitzung als gesehen merken."
+      x-part: konten
+      x-right: member
+      x-stage: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [seen]
+              properties:
+                seen:
+                  type: array
+                  maxItems: 50
+                  items: { type: object, required: [kind], properties: { kind: { type: string }, code: { type: string } } }
+      responses:
+        "204": { description: "Gemerkt" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [Anmeldung]
+      summary: "Das eigene Profil."
+      x-part: konten
+      x-right: member
+      x-stage: 1
+      responses:
+        "200": { description: "Profil", content: { application/json: { schema: { $ref: "#/components/schemas/Profile" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: saveProfile
+      tags: [Anmeldung]
+      summary: "Profil speichern. Neuer Name, neue Tätigkeit und neues «spricht für» warten auf das Team, bis dahin gilt das Alte. Interessen und eigene Worte erscheinen sofort. Jede Änderung wird ein Fall für das Team."
+      x-part: konten
+      x-right: member
+      x-stage: 1
+      x-max-bytes: 64000
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ProfileEdit" } } } }
+      responses:
+        "200": { description: "Gespeichert", content: { application/json: { schema: { $ref: "#/components/schemas/Profile" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /verifications:
+    get:
+      operationId: listVerifications
+      tags: [Anmeldung]
+      summary: "Eigene Bestätigungen und mögliche Wege."
+      x-part: konten
+      x-right: member
+      x-stage: 2
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Verification" } }
+                  methods: { type: array, items: { type: string } }
+                  answer_by: { type: [string, "null"], description: "bis wann das Team antwortet" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: startVerification
+      tags: [Anmeldung]
+      summary: "Einen Weg beginnen. Die Antwort sagt den nächsten Handgriff."
+      x-part: konten
+      x-right: member
+      x-stage: 2
+      x-limit: verify
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [method]
+              properties:
+                method: { type: string, enum: [org_email, back_link, call] }
+                place: { type: string, enum: [org_page, own_site, linkedin, orcid, other] }
+                address: { type: string, maxLength: 500 }
+      responses:
+        "201": { description: "Begonnen", content: { application/json: { schema: { $ref: "#/components/schemas/Verification" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /verifications/{id}/complete:
+    post:
+      operationId: completeVerification
+      tags: [Anmeldung]
+      summary: "Nachweis abschliessen (Code aus der Mail oder «Der Link ist gesetzt») und dem Team vorlegen. Bestätigt wird immer von einem Menschen."
+      x-part: konten
+      x-right: member
+      x-own: true
+      x-stage: 2
+      x-limit: code
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { type: object, additionalProperties: false, properties: { code: { type: string, pattern: "^[0-9]{6}$" } } } }
+      responses:
+        "200": { description: "Stand", content: { application/json: { schema: { $ref: "#/components/schemas/Verification" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  # --- Dokumente -----------------------------------------------------------------------------------------------------
+  /documents:
+    get:
+      operationId: listDocuments
+      tags: [Dokumente]
+      summary: "Eigene Dokumente, neuste zuerst."
+      x-part: dokumente
+      x-right: member
+      x-own: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/cursor" }
+        - { name: kind, in: query, schema: { $ref: "#/components/schemas/Kind" } }
+        - { name: trash, in: query, schema: { type: integer, enum: [0, 1] } }
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/DocumentCard" } }
+                  next: { type: [string, "null"] }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createDocument
+      tags: [Dokumente]
+      summary: "Neues Dokument, auch als Übernahme einer Variante aus dem Browser. Die Kennung kommt aus dem Browser. Zweimal senden gibt dasselbe Dokument."
+      x-part: dokumente
+      x-right: member
+      x-own: true
+      x-stage: 2
+      x-max-bytes: 450000
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, kind, title, draft]
+              properties:
+                id: { type: string, minLength: 20, maxLength: 40 }
+                kind: { $ref: "#/components/schemas/Kind" }
+                title: { type: string, maxLength: 160 }
+                draft: { $ref: "#/components/schemas/Content" }
+      responses:
+        "201": { description: "Angelegt", content: { application/json: { schema: { $ref: "#/components/schemas/Document" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /documents/{id}:
+    get:
+      operationId: getDocument
+      tags: [Dokumente]
+      summary: "Ein eigenes Dokument mit Arbeitsfassung und allen Fassungen."
+      x-part: dokumente
+      x-right: member
+      x-own: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200": { description: "Dokument", content: { application/json: { schema: { $ref: "#/components/schemas/Document" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: saveDocument
+      tags: [Dokumente]
+      summary: "Arbeitsfassung speichern. «revision» ist die Nummer, auf der die Änderung beruht."
+      x-part: dokumente
+      x-right: member
+      x-own: true
+      x-stage: 2
+      x-max-bytes: 450000
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title, draft, revision]
+              properties: { title: { type: string, maxLength: 160 }, draft: { $ref: "#/components/schemas/Content" }, revision: { type: integer } }
+      responses:
+        "200":
+          description: "Gespeichert"
+          content: { application/json: { schema: { type: object, properties: { revision: { type: integer }, updated_at: { type: string } } } } }
+        "409":
+          description: "Ein anderes Gerät war schneller. Die Antwort enthält den aktuellen Stand"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Document" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: trashDocument
+      tags: [Dokumente]
+      summary: "In den Papierkorb. Alle Fassungen und der geheime Link sind sofort endgültig weg, nur die Arbeitsfassung bleibt noch 30 Tage."
+      x-part: dokumente
+      x-right: member
+      x-own: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "204": { description: "Im Papierkorb" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /documents/{id}/restore:
+    post:
+      operationId: restoreDocument
+      tags: [Dokumente]
+      summary: "Aus dem Papierkorb holen. Es ist danach wieder privat."
+      x-part: dokumente
+      x-right: member
+      x-own: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200": { description: "Wieder da", content: { application/json: { schema: { $ref: "#/components/schemas/Document" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /documents/{id}/snapshots:
+    get:
+      operationId: listSnapshots
+      tags: [Dokumente]
+      summary: "Verlauf, höchstens 40 Stände, ohne Inhalt."
+      x-part: dokumente
+      x-right: member
+      x-own: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items: { type: object, properties: { revision: { type: integer }, name: { type: string }, created_at: { type: string } } }
+                  next: { type: [string, "null"] }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /documents/{id}/snapshots/{revision}:
+    get:
+      operationId: getSnapshot
+      tags: [Dokumente]
+      summary: "Ein früherer Stand mit Inhalt."
+      x-part: dokumente
+      x-right: member
+      x-own: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/revision" }
+      responses:
+        "200": { description: "Stand", content: { application/json: { schema: { $ref: "#/components/schemas/Content" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: nameSnapshot
+      tags: [Dokumente]
+      summary: "Einem Stand einen Namen geben. Benannte bleiben."
+      x-part: dokumente
+      x-right: member
+      x-own: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/revision" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [name], properties: { name: { type: string, maxLength: 80 } } }
+      responses:
+        "204": { description: "Benannt" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /documents/{id}/share:
+    put:
+      operationId: setShare
+      tags: [Dokumente]
+      summary: "Geheimen Link zur Arbeitsfassung einschalten, erneuern oder ausschalten."
+      x-part: oeffentlich
+      x-right: verified
+      x-own: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [on], properties: { on: { type: boolean }, renew: { type: boolean } } }
+      responses:
+        "200":
+          description: "Stand des Links"
+          content: { application/json: { schema: { type: object, properties: { share_token: { type: [string, "null"] } } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /documents/{id}/editions:
+    post:
+      operationId: submitEdition
+      tags: [Dokumente]
+      summary: "Arbeitsfassung einreichen. Die Zahlen schickt der Browser nie mit. Unterscheidet sie sich nur im Text von der Fassung, die gerade öffentlich ist, erscheint sie sofort. Sonst wartet sie, ebenso nach einem Ablehnen und bei einer offenen dringenden Meldung. Verlangt Einwilligung, Lizenz und beantwortete Interessen. «on_behalf» heisst: im Namen der Organisation, die das für diese Person bestätigt hat."
+      x-part: oeffentlich
+      x-right: verified
+      x-own: true
+      x-stage: 2
+      x-limit: submit
+      x-switch: publishing
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [revision, summary, on_behalf, consent, license]
+              properties:
+                revision: { type: integer }
+                summary: { type: string, maxLength: 400 }
+                change_note: { type: string, maxLength: 400 }
+                on_behalf: { type: boolean }
+                consent:
+                  type: object
+                  additionalProperties: false
+                  required: [text_version]
+                  properties: { text_version: { type: string, maxLength: 20 } }
+                license: { type: string, const: CC-BY-4.0 }
+      responses:
+        "201":
+          description: "Fassung, Zustand «waiting» oder «public»"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Edition" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /documents/{id}/editions/{number}/withdraw:
+    post:
+      operationId: withdrawEdition
+      tags: [Dokumente]
+      summary: "Eine wartende Fassung zurücknehmen oder den veröffentlichten Vorschlag zurückziehen. Das zweite gilt immer für alle erschienenen Fassungen und lässt sich nicht rückgängig machen."
+      x-part: oeffentlich
+      x-right: member
+      x-own: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/number" }
+      responses:
+        "200": { description: "Zurückgezogen", content: { application/json: { schema: { $ref: "#/components/schemas/Edition" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  # --- Notizen -------------------------------------------------------------------------------------------------------
+  /notes:
+    get:
+      operationId: listNotes
+      tags: [Notizen]
+      summary: "Eigene Notizen, alle oder zu einem Dokument. Mit «since» nur Geändertes, dann auch die Kennungen gelöschter."
+      x-part: notizen
+      x-right: member
+      x-own: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/cursor" }
+        - { name: document, in: query, schema: { type: string } }
+        - { name: since, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Note" } }
+                  next: { type: [string, "null"] }
+                  deleted: { type: array, items: { type: string } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /notes/{id}:
+    put:
+      operationId: saveNote
+      tags: [Notizen]
+      summary: "Notiz anlegen (revision 0) oder ändern. Die Kennung kommt aus dem Browser."
+      x-part: notizen
+      x-right: member
+      x-own: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Note" } } } }
+      responses:
+        "200": { description: "Gespeichert", content: { application/json: { schema: { $ref: "#/components/schemas/Note" } } } }
+        "409":
+          description: "Ein anderes Gerät war schneller. Die Antwort enthält den aktuellen Stand"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Note" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteNote
+      tags: [Notizen]
+      summary: "Notiz löschen."
+      x-part: notizen
+      x-right: member
+      x-own: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "204": { description: "Gelöscht" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /shelf:
+    get:
+      operationId: getShelf
+      tags: [Notizen]
+      summary: "Merkliste."
+      x-part: grafiken
+      x-right: member
+      x-own: true
+      x-stage: 2
+      responses:
+        "200":
+          description: "Ganze Liste, höchstens 200"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties: { items: { type: array, maxItems: 200, items: { type: string, maxLength: 120 } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    put:
+      operationId: saveShelf
+      tags: [Notizen]
+      summary: "Merkliste ersetzen, in der gewünschten Reihenfolge."
+      x-part: grafiken
+      x-right: member
+      x-own: true
+      x-stage: 2
+      x-max-bytes: 64000
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [items]
+              properties: { items: { type: array, maxItems: 200, items: { type: string, maxLength: 120 } } }
+      responses:
+        "204": { description: "Gespeichert" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  # --- Öffentlich ----------------------------------------------------------------------------------------------------
+  /public/documents:
+    get:
+      operationId: listPublished
+      tags: [Öffentlich]
+      summary: "Veröffentlichtes einer Art in der Reihenfolge des Loses. Ein Platz je Person, und wer für dieselbe Organisation spricht, teilt sich einen. Weitere stehen in «more»."
+      x-part: oeffentlich
+      x-right: visitor
+      x-stage: 2
+      x-public-from: 3
+      parameters:
+        - { $ref: "#/components/parameters/cursor" }
+        - { name: kind, in: query, required: true, schema: { $ref: "#/components/schemas/Kind" } }
+        - { name: lot, in: query, schema: { type: integer, minimum: 1, maximum: 9999 } }
+        - { name: lever, in: query, schema: { type: string } }
+        - { name: path, in: query, schema: { type: string } }
+        - { name: speaks_for, in: query, schema: { type: string } }
+        - { name: since, in: query, schema: { type: string } }
+        - { name: search, in: query, schema: { type: string, maxLength: 80, description: "sucht in Titel, Zusammenfassung und Name" } }
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/PublicCard" } }
+                  next: { type: [string, "null"] }
+                  lot: { type: integer }
+                  reference: { $ref: "#/components/schemas/Card" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /public/documents/{code}:
+    get:
+      operationId: getPublished
+      tags: [Öffentlich]
+      summary: "Die neuste öffentliche Fassung oder mit «edition» eine bestimmte. Eine gelöschte Nummer gibt 410, auch wenn es eine neuere Fassung gibt. Was in welchem Zustand sichtbar ist, steht in server/README.md, Lebenslauf."
+      x-part: oeffentlich
+      x-right: visitor
+      x-stage: 2
+      x-public-from: 3
+      parameters:
+        - { $ref: "#/components/parameters/code" }
+        - { name: edition, in: query, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: "Fassung, bei «withdrawn» und «hidden» nur das Erlaubte"
+          content: { application/json: { schema: { $ref: "#/components/schemas/PublicDocument" } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "410":
+          description: "Gelöscht. Nur Kennung, Art und Datum"
+          content:
+            application/json:
+              schema: { type: object, properties: { code: { type: string }, kind: { $ref: "#/components/schemas/Kind" }, gone_on: { type: string } } }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /public/shared:
+    post:
+      operationId: getShared
+      tags: [Öffentlich]
+      summary: "Arbeitsfassung mit geheimem Link. Der Token kommt im Inhalt, nie in der Adresse. Das geht auch im kleinen Test ohne Konto, weil die Person den Link selbst weitergibt."
+      x-part: oeffentlich
+      x-right: visitor
+      x-stage: 2
+      x-limit: link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [token], properties: { token: { type: string, maxLength: 80 } } }
+      responses:
+        "200": { description: "Arbeitsfassung", content: { application/json: { schema: { $ref: "#/components/schemas/PublicDocument" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /public/people/{handle}:
+    get:
+      operationId: getPerson
+      tags: [Öffentlich]
+      summary: "Öffentliches Profil mit Bestätigung, Interessen und Veröffentlichtem. Mit der Kennung aus dem «Link zurück» kommt dasselbe Profil, sobald man es sieht. Vorher 404 wie bei einer Adresse, die es nicht gibt."
+      x-part: oeffentlich
+      x-right: visitor
+      x-stage: 2
+      x-public-from: 3
+      parameters:
+        - { $ref: "#/components/parameters/handle" }
+      responses:
+        "200": { description: "Profil", content: { application/json: { schema: { $ref: "#/components/schemas/PublicPerson" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /public/outcomes:
+    get:
+      operationId: listOutcomes
+      tags: [Öffentlich]
+      summary: "«Was wurde daraus?» Erledigtes und Bekanntes ohne Namen."
+      x-part: meldungen
+      x-right: visitor
+      x-stage: 1
+      parameters:
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Outcome" } }
+                  next: { type: [string, "null"] }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  # --- Chat ----------------------------------------------------------------------------------------------------------
+  /chat/status:
+    get:
+      operationId: getChatStatus
+      tags: [Chat]
+      summary: "Ist die KI bereit, wie viele Fragen bleiben heute, wann geht es weiter?"
+      x-part: chat
+      x-right: visitor
+      x-stage: 1
+      responses:
+        "200": { description: "Stand", content: { application/json: { schema: { $ref: "#/components/schemas/ChatStatus" } } } }
+        "503": { $ref: "#/components/responses/Error" }
+  /chat/plan:
+    post:
+      operationId: planChat
+      tags: [Chat]
+      summary: "Erster Aufruf: Frage einordnen und Suchwörter nennen. Der Text der Frage steht danach nirgends. Mit AHV-Nummer, Telefonnummer oder Mailadresse nimmt der Server sie nicht an."
+      x-part: chat
+      x-right: visitor
+      x-stage: 1
+      x-limit: question
+      x-switch: chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [question]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 500 }
+                previous_questions: { type: array, maxItems: 3, items: { type: string, maxLength: 500 } }
+                page: { type: string, maxLength: 200 }
+                day_pass: { type: string, maxLength: 200 }
+                task: { type: string, maxLength: 1500 }
+      responses:
+        "200": { description: "Einordnung", content: { application/json: { schema: { $ref: "#/components/schemas/ChatPlan" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /chat:
+    post:
+      operationId: askChat
+      tags: [Chat]
+      summary: "Zweiter Aufruf: antworten. Der Browser schickt nur Kennungen der Stellen, den Text liest der Server aus den eigenen Dateien. Frühere Antworten und Modellzahlen nimmt er nicht an."
+      x-part: chat
+      x-right: visitor
+      x-stage: 1
+      x-limit: question
+      x-switch: chat
+      x-max-bytes: 64000
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [question, permit, knowledge, places]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 500 }
+                previous_questions: { type: array, maxItems: 3, items: { type: string, maxLength: 500 } }
+                page: { type: string, maxLength: 200 }
+                permit: { type: string, maxLength: 400 }
+                day_pass: { type: string, maxLength: 200 }
+                knowledge: { type: string, description: "Commit der Wissensbasis, sonst 409" }
+                places: { type: array, minItems: 1, maxItems: 10, items: { type: string, maxLength: 120 } }
+                settings: { anyOf: [{ $ref: "#/components/schemas/Settings" }, { type: "null" }] }
+      responses:
+        "200":
+          description: "Strom von Ereignissen, eines je Zeile"
+          content: { text/event-stream: { schema: { $ref: "#/components/schemas/ChatEvent" } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  # --- Meldungen -----------------------------------------------------------------------------------------------------
+  /tickets:
+    get:
+      operationId: listTickets
+      tags: [Meldungen]
+      summary: "Eigene Rückmeldungen und Meldungen."
+      x-part: meldungen
+      x-right: member
+      x-own: true
+      x-stage: 1
+      x-when-blocked: true
+      parameters:
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties: { items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Ticket" } }, next: { type: [string, "null"] } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createTicket
+      tags: [Meldungen]
+      summary: "Rückmeldung oder Meldung senden, mit und ohne Konto. «context» enthält genau das, was die Person vor dem Senden gesehen hat. Mit demselben «client_key» entsteht nichts doppelt."
+      x-part: meldungen
+      x-right: visitor
+      x-stage: 1
+      x-limit: ticket
+      x-switch: tickets
+      x-max-bytes: 120000
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/TicketNew" } } } }
+      responses:
+        "201":
+          description: "Angenommen, mit Kennung und geheimem Schlüssel für die Antwort"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, secret, due_at]
+                properties: { code: { type: string }, secret: { type: string }, due_at: { type: string } }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /tickets/states:
+    post:
+      operationId: readTicketStates
+      tags: [Meldungen]
+      summary: "Stand mehrerer Meldungen auf einmal, für «Meine Meldungen» ohne Konto."
+      x-part: meldungen
+      x-right: visitor
+      x-stage: 1
+      x-limit: ticket_read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  maxItems: 50
+                  items: { type: object, required: [code, secret], properties: { code: { type: string }, secret: { type: string } } }
+      responses:
+        "200":
+          description: "Stände"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items: { type: object, properties: { code: { type: string }, state: { type: string }, new_answer: { type: boolean } } }
+                  next: { type: [string, "null"] }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /tickets/{code}/read:
+    post:
+      operationId: readTicket
+      tags: [Meldungen]
+      summary: "Verlauf lesen, mit Schlüssel im Inhalt oder als angemeldete Person."
+      x-part: meldungen
+      x-right: visitor
+      x-own: true
+      x-stage: 1
+      x-limit: ticket_read
+      parameters:
+        - { $ref: "#/components/parameters/code" }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { type: object, additionalProperties: false, properties: { secret: { type: string, maxLength: 80 } } } }
+      responses:
+        "200": { description: "Verlauf", content: { application/json: { schema: { $ref: "#/components/schemas/Ticket" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /tickets/{code}/messages:
+    post:
+      operationId: answerTicket
+      tags: [Meldungen]
+      summary: "Eine Nachricht anhängen."
+      x-part: meldungen
+      x-right: visitor
+      x-own: true
+      x-stage: 1
+      x-limit: ticket
+      x-switch: tickets
+      parameters:
+        - { $ref: "#/components/parameters/code" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [body]
+              properties: { secret: { type: string, maxLength: 80 }, body: { type: string, minLength: 1, maxLength: 4000 } }
+      responses:
+        "201": { description: "Angehängt", content: { application/json: { schema: { $ref: "#/components/schemas/Ticket" } } } }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /tickets/{code}/email:
+    post:
+      operationId: confirmTicketEmail
+      tags: [Meldungen]
+      summary: "Mail zur Meldung mit einem Code bestätigen. Voraussetzung für das vorläufige Verbergen."
+      x-part: meldungen
+      x-right: visitor
+      x-own: true
+      x-stage: 1
+      x-limit: code
+      x-switch: tickets
+      parameters:
+        - { $ref: "#/components/parameters/code" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [secret, code]
+              properties: { secret: { type: string, maxLength: 80 }, code: { type: string, pattern: "^[0-9]{6}$" } }
+      responses:
+        "204": { description: "Bestätigt" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /tickets/{code}/withdraw:
+    post:
+      operationId: withdrawTicket
+      tags: [Meldungen]
+      summary: "Die eigene Meldung zurückziehen und löschen. Rechtsfälle bleiben bis zum Löschtag."
+      x-part: meldungen
+      x-right: visitor
+      x-own: true
+      x-stage: 1
+      parameters:
+        - { $ref: "#/components/parameters/code" }
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { type: object, additionalProperties: false, properties: { secret: { type: string, maxLength: 80 } } } }
+      responses:
+        "204": { description: "Gelöscht" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  # --- Verwaltung ----------------------------------------------------------------------------------------------------
+  /admin/inbox:
+    get:
+      operationId: getInbox
+      tags: [Verwaltung]
+      summary: "Alles, was wartet, als eine Liste von Fällen in der Reihenfolge der Fristen, mit geschätzten Minuten."
+      x-part: verwaltung
+      x-right: team
+      x-stage: 1
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Case" } }
+                  next: { type: [string, "null"] }
+                  minutes: { type: integer }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/verifications/{id}:
+    get:
+      operationId: getVerificationCase
+      tags: [Verwaltung]
+      summary: "Ein Fall «Person bestätigen» mit den fertigen Prüfungen."
+      x-part: verwaltung
+      x-right: team
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200": { description: "Fall", content: { application/json: { schema: { $ref: "#/components/schemas/Case" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: decideVerification
+      tags: [Verwaltung]
+      summary: "Person bestätigen oder ablehnen. Nie die eigene."
+      x-part: verwaltung
+      x-right: team
+      x-fresh: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Decision" } } } }
+      responses:
+        "204": { description: "Entschieden" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/editions/{code}/{number}:
+    get:
+      operationId: getEditionCase
+      tags: [Verwaltung]
+      summary: "Eine eingereichte oder gemeldete Fassung mit Vergleich zur letzten. Sonst sieht das Team keine fremden Inhalte."
+      x-part: verwaltung
+      x-right: team
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/code" }
+        - { $ref: "#/components/parameters/number" }
+      responses:
+        "200": { description: "Fall", content: { application/json: { schema: { $ref: "#/components/schemas/Case" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: decideEdition
+      tags: [Verwaltung]
+      summary: "Freigeben, ablehnen, verbergen, wieder zeigen oder Stellungnahme einsetzen. Freigeben geht erst, wenn das Ergebnis abgelegt ist. Nie die eigene."
+      x-part: verwaltung
+      x-right: team
+      x-fresh: true
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/code" }
+        - { $ref: "#/components/parameters/number" }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Decision" } } } }
+      responses:
+        "204": { description: "Entschieden" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/compute:
+    get:
+      operationId: getComputeQueue
+      tags: [Verwaltung]
+      summary: "Öffentliche und wartende Fassungen, zu denen mit diesem Stand des Modells noch kein Ergebnis liegt. Mit allem, was der Browser zum Rechnen braucht, ohne Titel und Text."
+      x-part: ergebnisse
+      x-right: team
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/cursor" }
+        - { name: commit, in: query, required: true, schema: { type: string, pattern: "^[0-9a-f]{40}$" } }
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      properties:
+                        code: { type: string }
+                        number: { type: integer }
+                        kind: { $ref: "#/components/schemas/Kind" }
+                        basis: { type: string }
+                        input:
+                          type: object
+                          description: "Einstellung, Ziel, Aufteilung in Massnahmen und alle Platzhalter des Textes, bei Grafiken und Folien die Reihen"
+                  next: { type: [string, "null"] }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/results/{code}/{number}:
+    put:
+      operationId: saveResult
+      tags: [Verwaltung]
+      summary: "Das Ergebnis ablegen, das der Browser der Person im Team gerechnet hat. Der Server nimmt es nur mit dem Commit der ausgelieferten Seite, nur in dieser Form, nur mit richtiger Eichung und nie zu eigenen Fassungen. Ein vorhandenes Ergebnis ersetzt er nur als Berichtigung mit Grund."
+      x-part: ergebnisse
+      x-right: team
+      x-fresh: true
+      x-stage: 2
+      x-max-bytes: 450000
+      parameters:
+        - { $ref: "#/components/parameters/code" }
+        - { $ref: "#/components/parameters/number" }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/ResultNew" } } } }
+      responses:
+        "204": { description: "Abgelegt" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/people:
+    get:
+      operationId: findPeople
+      tags: [Verwaltung]
+      summary: "Person suchen, nach Name oder Adresse des Profils. Nie nach Mail."
+      x-part: verwaltung
+      x-right: team
+      x-stage: 1
+      x-when-paused: true
+      parameters:
+        - { $ref: "#/components/parameters/cursor" }
+        - { name: query, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 80 } }
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/AdminPerson" } }
+                  next: { type: [string, "null"] }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/people/{id}:
+    get:
+      operationId: getPersonCase
+      tags: [Verwaltung]
+      summary: "Eine Person mit den Angaben, die warten, neben den bisherigen, und mit dem, was öffentlich ist."
+      x-part: verwaltung
+      x-right: team
+      x-stage: 1
+      x-when-paused: true
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "200": { description: "Fall", content: { application/json: { schema: { $ref: "#/components/schemas/Case" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: decidePerson
+      tags: [Verwaltung]
+      summary: "Neue Angaben übernehmen oder ablehnen, Profil verbergen oder wieder zeigen, Bestätigung entziehen, Konto sperren oder öffnen, alle Sitzungen beenden, Faktoren nach neuer Bestätigung zurücksetzen. Nie bei sich selbst."
+      x-part: verwaltung
+      x-right: team
+      x-fresh: true
+      x-stage: 1
+      x-when-paused: true
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Decision" } } } }
+      responses:
+        "204": { description: "Entschieden" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/invitations:
+    get:
+      operationId: listInvitations
+      tags: [Verwaltung]
+      summary: "Offene und eingelöste Einladungen der letzten 60 Tage. Die Adresse steht nur bei offenen."
+      x-part: konten
+      x-right: team
+      x-stage: 2
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        organisation: { type: string }
+                        email: { type: [string, "null"] }
+                        created_at: { type: string }
+                        expires_at: { type: string }
+                        used_at: { type: [string, "null"] }
+                  next: { type: [string, "null"] }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: invite
+      tags: [Verwaltung]
+      summary: "Fachperson an ihre öffentliche Adresse einladen."
+      x-part: konten
+      x-right: team
+      x-fresh: true
+      x-stage: 2
+      x-limit: invite
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, organisation]
+              properties: { email: { type: string, format: email, maxLength: 254 }, organisation: { type: string, maxLength: 120 } }
+      responses:
+        "201":
+          description: "Eingeladen"
+          content: { application/json: { schema: { type: object, properties: { id: { type: string }, expires_at: { type: string } } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/invitations/{id}:
+    delete:
+      operationId: cancelInvitation
+      tags: [Verwaltung]
+      summary: "Einladung zurücknehmen."
+      x-part: konten
+      x-right: team
+      x-stage: 2
+      parameters:
+        - { $ref: "#/components/parameters/id" }
+      responses:
+        "204": { description: "Zurückgenommen" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/tickets/{code}:
+    get:
+      operationId: getTicketCase
+      tags: [Verwaltung]
+      summary: "Eine Meldung mit Verlauf, Beleg und gleichen Meldungen. Kontaktangaben zeigt sie erst auf Wunsch, und das steht im Protokoll."
+      x-part: verwaltung
+      x-right: team
+      x-stage: 1
+      parameters:
+        - { $ref: "#/components/parameters/code" }
+        - { name: contact, in: query, schema: { type: integer, enum: [0, 1] } }
+      responses:
+        "200": { description: "Fall", content: { application/json: { schema: { $ref: "#/components/schemas/Case" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    post:
+      operationId: handleTicket
+      tags: [Verwaltung]
+      summary: "Antworten, zurückfragen, abschliessen, «Was wurde daraus?» schreiben. Über einen Einspruch entscheidet eine andere Person."
+      x-part: verwaltung
+      x-right: team
+      x-stage: 1
+      parameters:
+        - { $ref: "#/components/parameters/code" }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/TicketDecision" } } } }
+      responses:
+        "200": { description: "Stand", content: { application/json: { schema: { $ref: "#/components/schemas/Ticket" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/tickets/{code}/issue:
+    post:
+      operationId: linkIssue
+      tags: [Verwaltung]
+      summary: "Eintrag auf GitHub vermerken, den ein Mensch dort angelegt hat."
+      x-part: verwaltung
+      x-right: team
+      x-stage: 1
+      parameters:
+        - { $ref: "#/components/parameters/code" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [number], properties: { number: { type: integer, minimum: 1 } } }
+      responses:
+        "204": { description: "Vermerkt" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/status:
+    get:
+      operationId: getStatus
+      tags: [Verwaltung]
+      summary: "Schalter, Einstellungen, letzte nächtliche Läufe und wie viel vom Kontingent verbraucht ist."
+      x-part: verwaltung
+      x-right: team
+      x-stage: 1
+      x-when-paused: true
+      responses:
+        "200": { description: "Stand", content: { application/json: { schema: { $ref: "#/components/schemas/Status" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/switches/{name}:
+    put:
+      operationId: setSwitch
+      tags: [Verwaltung]
+      summary: "Notbremse umlegen. «sign_in» lässt sich hier nur schliessen. Öffnen kann ihn ein Befehl auf dem Server, weil dann auch das Team draussen ist."
+      x-part: verwaltung
+      x-right: team
+      x-fresh: true
+      x-stage: 1
+      x-when-paused: true
+      parameters:
+        - { $ref: "#/components/parameters/switch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [on, reason]
+              properties: { on: { type: boolean }, reason: { type: string, maxLength: 400 } }
+      responses:
+        "204": { description: "Umgelegt" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/settings/{name}:
+    put:
+      operationId: setSetting
+      tags: [Verwaltung]
+      summary: "Ferien, Dienst, Vertretung, neue Personen pro Woche, Tagesmenge und Anbieter der KI. Als Anbieter nimmt der Server nur ein gemessenes und erlaubtes Modell."
+      x-part: verwaltung
+      x-right: team
+      x-stage: 1
+      parameters:
+        - { $ref: "#/components/parameters/setting" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [value], properties: { value: { type: string, maxLength: 120 } } }
+      responses:
+        "204": { description: "Gesetzt" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /admin/log:
+    get:
+      operationId: getAuditLog
+      tags: [Verwaltung]
+      summary: "Protokoll aller Handlungen des Teams."
+      x-part: verwaltung
+      x-right: team
+      x-stage: 1
+      x-when-paused: true
+      parameters:
+        - { $ref: "#/components/parameters/cursor" }
+      responses:
+        "200":
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      properties:
+                        at: { type: string }
+                        actor: { type: string }
+                        action: { type: string }
+                        object: { type: string }
+                        reason: { type: string }
+                  next: { type: [string, "null"] }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /operations/backup:
+    post:
+      operationId: reportBackup
+      tags: [Verwaltung]
+      summary: "Der kleine Rechner meldet, dass die Kopie geholt und zur Probe eingespielt ist. Fehlt die Meldung 36 Stunden, bekommt das Team eine Mail."
+      x-part: konten
+      x-right: service
+      x-stage: 1
+      x-when-paused: true
+      security: [{ service: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [finished_at, rows]
+              properties:
+                finished_at: { type: string }
+                rows: { type: object, description: "Zahl der Zeilen je Tabelle, nie Inhalte", additionalProperties: { type: integer } }
+      responses:
+        "204": { description: "Vermerkt" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: __Host-openahv }
+    service: { type: http, scheme: bearer, description: "nur für POST /operations/backup. Der Schlüssel darf sonst nichts" }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: string, maxLength: 60 } }
+    code: { name: code, in: path, required: true, schema: { type: string, pattern: "^[2-9A-HJKMNP-TV-Z]{6}$" } }
+    number: { name: number, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    revision: { name: revision, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    handle:
+      name: handle
+      in: path
+      required: true
+      description: "Adresse des Profils, oder die Kennung aus dem «Link zurück»"
+      schema: { type: string, pattern: "^([a-z][a-z0-9-]{2,39}|[2-9A-HJKMNP-TV-Z]{6})$" }
+    purpose: { name: purpose, in: path, required: true, schema: { type: string, enum: [account, publish] } }
+    switch: { name: name, in: path, required: true, schema: { type: string, enum: [platform, sign_in, registration, publishing, chat, tickets] } }
+    setting:
+      name: name
+      in: path
+      required: true
+      schema: { type: string, enum: [away_until, on_duty, deputy, new_publishers_per_week, chat_per_day, chat_provider] }
+    cursor: { name: cursor, in: query, schema: { type: string, maxLength: 200 } }
+  responses:
+    Error: { description: Fehler, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      additionalProperties: false
+      x-status:
+        not_signed_in: 401
+        factor_missing: 401
+        sign_in_failed: 401
+        code_wrong: 401
+        code_expired: 401
+        fresh_factor_needed: 403
+        not_verified: 403
+        not_allowed: 403
+        blocked: 403
+        wrong_origin: 403
+        not_found: 404
+        conflict: 409
+        outdated: 409
+        result_missing: 409
+        gone: 410
+        too_large: 413
+        invalid: 422
+        consent_missing: 422
+        interests_missing: 422
+        invitation_needed: 422
+        too_many: 429
+        task_needed: 429
+        paused: 503
+        unavailable: 503
+      properties:
+        error:
+          type: object
+          required: [code]
+          properties:
+            code:
+              type: string
+              enum:
+                - not_signed_in
+                - factor_missing
+                - fresh_factor_needed
+                - not_verified
+                - not_allowed
+                - not_found
+                - gone
+                - conflict
+                - outdated
+                - invalid
+                - consent_missing
+                - interests_missing
+                - invitation_needed
+                - blocked
+                - sign_in_failed
+                - code_wrong
+                - code_expired
+                - too_many
+                - task_needed
+                - too_large
+                - result_missing
+                - paused
+                - unavailable
+                - wrong_origin
+            field: { type: [string, "null"], description: "welches Feld bei «invalid»" }
+            retry_after: { type: [integer, "null"], description: "Sekunden bei too_many, paused und unavailable" }
+            task: { type: [string, "null"], description: "Rechenaufgabe für den Browser bei task_needed (ALTCHA)" }
+    Kind: { type: string, enum: [proposal, chart, deck] }
+
+    # --- Konto ---------------------------------------------------------------------------------------------
+    Session:
+      type: object
+      required: [signed_in]
+      properties:
+        signed_in: { type: boolean }
+        stage:
+          type: string
+          enum: [none, first_step, full]
+          description: "first_step: Der zweite Faktor fehlt noch. Dann darf die Sitzung nichts lesen"
+        needs: { type: array, items: { type: string, enum: [second_factor, set_up_factor, consent] } }
+        ends_at: { type: [string, "null"] }
+        member:
+          type: object
+          properties:
+            id: { type: string }
+            name: { type: string }
+            handle: { type: [string, "null"] }
+            role: { type: string, enum: [member, team] }
+            verified: { type: boolean }
+            can:
+              type: array
+              description: "Was die Person darf. Die Oberfläche fragt nur diese Liste und entscheidet nie selbst."
+              items: { type: string, enum: [save, share, publish, moderate] }
+            notices:
+              type: array
+              description: "Hinweise nach dem Anmelden, zum Beispiel «Ihr Vorschlag ergibt neu …»"
+              items:
+                type: object
+                properties: { kind: { type: string, enum: [new_model, edition_decided, ticket_answered, verification_ends] }, code: { type: string } }
+    Factors:
+      type: object
+      properties:
+        passkeys: { type: array, items: { type: object, properties: { id: { type: string }, name: { type: string }, added_on: { type: string } } } }
+        app: { type: boolean }
+        recovery_codes_left: { type: integer, minimum: 0, maximum: 10 }
+        password: { type: boolean, description: "Gibt es ein Passwort? Mit Passkey braucht es keines" }
+    Consent:
+      type: object
+      properties:
+        purpose: { type: string, enum: [account, publish] }
+        document: { type: [string, "null"] }
+        text_version: { type: string }
+        given_at: { type: string }
+    Interest:
+      type: object
+      additionalProperties: false
+      required: [group, role]
+      description: "Gruppen und Wortlaut stehen auf der Seite /regeln. Eine leere Liste heisst «keine», null heisst «noch nicht beantwortet»."
+      properties:
+        group: { type: string, enum: [job, board, federal_expert, interest_group, federal_commission, party, candidacy, funding] }
+        organisation: { type: string, maxLength: 120 }
+        role: { type: string, maxLength: 120 }
+        paid: { type: boolean }
+        until: { type: [string, "null"], description: "Jahr, falls beendet. Drei Jahre zurück" }
+    ProfileEdit:
+      type: object
+      additionalProperties: false
+      required: [display_name, revision]
+      properties:
+        display_name: { type: string, minLength: 2, maxLength: 80, description: "nur lateinische Schrift" }
+        headline: { type: string, maxLength: 120, description: "Tätigkeit in einer Zeile. Trägt auf der Seite immer «eigene Angabe»" }
+        about: { type: string, maxLength: 1200 }
+        website: { type: [string, "null"], pattern: "^https://", maxLength: 300 }
+        speaks_for: { type: string, maxLength: 120, description: "leer = in eigenem Namen. Steht erst da, wenn die Organisation es bestätigt" }
+        interests: { type: [array, "null"], maxItems: 30, items: { $ref: "#/components/schemas/Interest" } }
+        visible: { type: boolean }
+        revision: { type: integer }
+    Profile:
+      type: object
+      description: "Das eigene Profil. Name, Tätigkeit und «spricht für» sind die Werte, die andere sehen. Neue Werte stehen in «pending», bis das Team sie angesehen hat."
+      required: [display_name, revision]
+      properties:
+        handle: { type: [string, "null"], description: "Adresse des Profils. Bildet der Server aus dem bestätigten Namen, niemand wählt sie" }
+        display_name: { type: string }
+        headline: { type: string }
+        speaks_for: { type: string }
+        pending:
+          type: [object, "null"]
+          properties:
+            display_name: { type: string }
+            headline: { type: string }
+            speaks_for: { type: string }
+            since: { type: string }
+            answer_by: { type: string }
+        about: { type: string }
+        website: { type: [string, "null"] }
+        interests: { type: [array, "null"], items: { $ref: "#/components/schemas/Interest" } }
+        visible: { type: boolean }
+        revision: { type: integer }
+    Verification:
+      type: object
+      properties:
+        id: { type: string }
+        method: { type: string, enum: [org_email, back_link, call, vouch, signature, edu_id, e_id] }
+        place: { type: [string, "null"], enum: [org_page, own_site, linkedin, orcid, other, null] }
+        strength: { type: string, enum: [strong, weak] }
+        status: { type: string, enum: [pending, confirmed, rejected, expired, revoked] }
+        public_label: { type: string, description: "«Person bestätigt über die Mail-Adresse …, März 2027»" }
+        next:
+          type: [object, "null"]
+          description: "nächster Handgriff"
+          properties: { do: { type: string, enum: [enter_code, set_link, wait_for_call, wait_for_team] }, text: { type: string } }
+        expires_at: { type: [string, "null"] }
+
+    # --- Dokumente ----------------------------------------------------------------------------------
+    Settings:
+      type: object
+      description: "Eine Einstellung des Rechners, genau wie in speicher.js und einstellung.js."
+      required: [scenario, values]
+      additionalProperties: false
+      properties:
+        scenario: { type: string, enum: [base, low, high] }
+        values: { type: object }
+    Content:
+      type: object
+      description: |
+        Inhalt eines Dokuments. «format» ist die Nummer des Aufbaus, damit alte Inhalte lesbar bleiben.
+        - proposal: Felder settings, model, summary, goal, steps, evidence, side_effects, objections, assumptions, open, turning_point
+        - chart, deck: Reihen, Zeitraum, Form, Marken und Text, bei Folien je Folie eine Vorlage
+        Kein Aufbau hat ein Feld für eine Zahl des Modells. In Sätzen stehen Platzhalter, die Seite setzt den Wert ein.
+      required: [format]
+      properties: { format: { type: integer, minimum: 1 } }
+    Card:
+      type: object
+      description: "Die wenigen Zahlen der Karte. Fehlt ein Wert, steht null, nie 0."
+      properties:
+        fund_months:
+          type: object
+          description: "Monate, für die das Geld reicht"
+          properties: { "2050": { type: [number, "null"] }, "2070": { type: [number, "null"] } }
+        fund_low_high:
+          type: object
+          description: "dasselbe im tiefen und hohen Szenario"
+          properties: { "2050": { type: array, items: { type: [number, "null"] } }, "2070": { type: array, items: { type: [number, "null"] } } }
+        pension_2050: { type: [number, "null"], description: "mittlere Rente in heutigen Franken im Monat, Unterschied zum geltenden Recht" }
+        who_pays: { $ref: "#/components/schemas/WhoPaysPeriods" }
+        starts: { type: [integer, "null"], description: "erstes Jahr, in dem sich etwas ändert" }
+        latest_start:
+          type: [integer, "null"]
+          description: "Jahr, in dem die letzte Massnahme beginnt. Liegt es nach 2070, sagt die Karte das ausdrücklich"
+        legal_path: { type: array, description: "was es dafür braucht, aus web/recht/", items: { type: string } }
+        measures: { type: array, items: { type: string }, description: "Regler, die geändert sind" }
+        model: { $ref: "#/components/schemas/Model" }
+    WhoPays:
+      type: object
+      description: "Wer trägt wie viel mehr als mit geltendem Recht? Milliarden Franken pro Jahr, Durchschnitt über den genannten Zeitraum, Preise von 2025. Minus heisst entlastet. Überall dieselben fünf Gruppen. Zusammen mit other ergeben sie die Änderung des Umlageergebnisses."
+      required: [employees, employers, federal, consumption, pensioners, other]
+      additionalProperties: false
+      properties:
+        employees: { type: number, description: Arbeitnehmende }
+        employers: { type: number, description: Arbeitgeber }
+        federal: { type: number, description: Bund }
+        consumption: { type: number, description: "Konsum, also die Mehrwertsteuer" }
+        pensioners: { type: number, description: "Pensionierte, alles was die AHV weniger auszahlt" }
+        other: { type: number, description: "Spielbanken und Regress, wird nur gezeigt, wenn es auffällt" }
+    WhoPaysPeriods:
+      type: object
+      description: "Dieselbe Frage für zwei Zeiträume. Sie stehen immer nebeneinander, mit dem Zeitraum daneben und demselben Massstab. Sonst sähe eine Last, die erst nach 2050 beginnt, wie null aus."
+      required: ["2030_2050", "2051_2070"]
+      additionalProperties: false
+      properties:
+        "2030_2050": { $ref: "#/components/schemas/WhoPays" }
+        "2051_2070": { $ref: "#/components/schemas/WhoPays" }
+    Model:
+      type: object
+      required: [version, commit, data_as_of]
+      properties: { version: { type: string }, commit: { type: string }, data_as_of: { type: string } }
+    Result:
+      type: object
+      description: "Ergebnis eines Vorschlags. Reihen im Format des Rechners, gekürzt auf das, was die Seite zeigt."
+      required: [model, runs, effects, who_pays, pension, computed_at]
+      properties:
+        model: { $ref: "#/components/schemas/Model" }
+        runs:
+          type: object
+          description: "base, low, high und, wenn die Person eigene Annahmen hat, own"
+          additionalProperties: { $ref: "#/components/schemas/Run" }
+        without:
+          type: object
+          description: "dieselben Läufe mit geltendem Recht, damit die Seite keine zweite Datei laden muss"
+          additionalProperties: { $ref: "#/components/schemas/Run" }
+        effects:
+          type: array
+          description: "jede Massnahme für sich, dazu ein Eintrag «together» für das Zusammenwirken"
+          items:
+            type: object
+            properties:
+              step: { type: string }
+              by_year: { type: object, description: "Änderung des Fonds Ende 2050 und Ende 2070, in Prozentpunkten einer Jahresausgabe" }
+              who_pays: { $ref: "#/components/schemas/WhoPaysPeriods" }
+              legal:
+                type: object
+                description: "Weg ins Recht aus web/recht/huerden.yaml"
+                properties:
+                  path: { type: string, enum: [ordinance, law, constitution, unclear] }
+                  articles: { type: array, items: { type: string } }
+        who_pays: { $ref: "#/components/schemas/WhoPaysPeriods" }
+        pension: { type: object, description: "mittlere Altersrente im Monat je Jahr, Preise von 2025, mit und ohne den Vorschlag" }
+        placeholders:
+          type: object
+          description: "Wert jedes Platzhalters, der im Text vorkommt, zum Beispiel «need vat_points m1 2050». So füllt die Seite Sätze, ohne den Rechner zu laden"
+          additionalProperties: { type: [number, integer, "null"] }
+        turning_points: { type: object, description: "«Und wenn es anders kommt?» Fonds im Zieljahr je andere Annahme" }
+        computed_at: { type: string }
+    Run:
+      type: object
+      properties:
+        years: { type: object, properties: { from: { type: integer }, to: { type: integer } } }
+        yearly: { type: object, additionalProperties: { type: array, items: { type: [number, "null"] } } }
+        landmarks: { type: object, additionalProperties: { type: [integer, "null"] } }
+    ChartValues:
+      type: object
+      description: "Stand einer Grafik oder von Folien: die gezeigten Werte je Reihe beim Freigeben. Ändert das BFS später eine Zahl, bleibt die Fassung, wie sie war."
+      required: [model, series, computed_at]
+      properties:
+        model: { $ref: "#/components/schemas/Model" }
+        series:
+          type: object
+          additionalProperties:
+            type: object
+            properties: { x: { type: array, items: { type: number } }, y: { type: array, items: { type: [number, "null"] } }, unit: { type: string } }
+        computed_at: { type: string }
+    ResultNew:
+      type: object
+      additionalProperties: false
+      required: [commit, basis, calibration, card, result]
+      properties:
+        commit: { type: string, pattern: "^[0-9a-f]{40}$" }
+        calibration:
+          type: array
+          items: { type: number }
+          description: "Ergebnis der Eichläufe, die der Browser vorher rechnet. Die richtigen Werte liefert der Bau mit. Weicht einer relativ um mehr als 1e-9 ab, nimmt der Server nichts an"
+        correction:
+          type: string
+          maxLength: 400
+          description: "Grund, nur beim Ersetzen einer falschen Zahl. Steht im Protokoll, das Datum steht auf der Seite"
+        basis: { type: string, description: "Prüfwert der Fassung, zu der gerechnet wurde. Passt er nicht, gibt es 409", pattern: "^[0-9a-f]{64}$" }
+        card: { $ref: "#/components/schemas/Card" }
+        result: { anyOf: [{ $ref: "#/components/schemas/Result" }, { $ref: "#/components/schemas/ChartValues" }] }
+    DocumentCard:
+      type: object
+      properties:
+        id: { type: string }
+        code: { type: string }
+        kind: { $ref: "#/components/schemas/Kind" }
+        title: { type: string }
+        status:
+          type: string
+          enum: [private, link, waiting, rejected, public, hidden, withdrawn]
+          description: "abgeleitet an einer einzigen Stelle im Server"
+        public_edition: { type: [integer, "null"] }
+        changed_since_edition: { type: boolean }
+        updated_at: { type: string }
+        deleted_at: { type: [string, "null"] }
+    Document:
+      allOf:
+        - { $ref: "#/components/schemas/DocumentCard" }
+        - type: object
+          properties:
+            draft: { $ref: "#/components/schemas/Content" }
+            revision: { type: integer }
+            share_token: { type: [string, "null"] }
+            editions: { type: array, items: { $ref: "#/components/schemas/Edition" } }
+            next_edition:
+              type: object
+              description: "was beim Einreichen geschähe, damit die Person es vorher weiss"
+              properties:
+                waits: { type: boolean }
+                because: { type: array, items: { type: string, enum: [new, title, person, numbers, after_decision, open_report] } }
+                answer_by: { type: [string, "null"] }
+    Edition:
+      type: object
+      properties:
+        number: { type: integer }
+        state:
+          type: string
+          enum: [waiting, public, rejected, withdrawn, hidden]
+          description: "leitet der Server aus edition.state und edition.withdrawn_at ab"
+        title: { type: string }
+        summary: { type: string }
+        change_note: { type: string }
+        submitted_at: { type: string }
+        published_at: { type: [string, "null"] }
+        ended_at: { type: [string, "null"], description: "abgelehnt, verborgen oder zurückgezogen am" }
+        answer_by: { type: [string, "null"], description: "bis wann das Team antwortet, höchstens vier Tage oder nach den Ferien" }
+        reason_code: { type: [string, "null"] }
+        reason: { type: [string, "null"] }
+        can_object_until: { type: [string, "null"], description: "Einspruch geht sechs Monate lang" }
+        card:
+          description: "Zahlen der Karte mit dem Modell, mit dem die Fassung freigegeben wurde"
+          anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }]
+        card_now:
+          description: "dieselben Zahlen mit dem heutigen Modell, nur falls es sich geändert hat. Daraus macht der Arbeitsplatz «Ihr Vorschlag ergibt neu … statt …»"
+          anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }]
+    Note:
+      type: object
+      additionalProperties: false
+      required: [anchor, body, model, revision]
+      properties:
+        id: { type: string, minLength: 20, maxLength: 40 }
+        document: { type: [string, "null"] }
+        anchor: { type: string, maxLength: 200 }
+        anchor_detail: { type: [object, "null"] }
+        anchor_label: { type: string, maxLength: 200 }
+        body: { type: string, minLength: 1, maxLength: 4000 }
+        seen: { type: [object, "null"], description: "was damals dastand. Bleibt privat und fehlt in jeder Fassung" }
+        model: { type: object, required: [version, commit], properties: { version: { type: string }, commit: { type: string } } }
+        revision: { type: integer, description: "0 = neu" }
+        updated_at: { type: string }
+
+    # --- Öffentlich ----------------------------------------------------------------------------------------------
+    PublicAuthor:
+      type: object
+      properties:
+        name: { type: string }
+        handle: { type: string }
+        headline: { type: string, description: "Tätigkeit, immer mit «eigene Angabe»" }
+        speaks_for:
+          type: string
+          description: "leer = in eigenem Namen. Sonst die Organisation, die bestätigt hat, dass diese Person für sie spricht. Zum einzelnen Vorschlag hat sie nichts bestätigt"
+        verification: { type: string, description: "der Satz mit Weg und Monat, nie «geprüfter Experte»" }
+        verified_until: { type: [string, "null"], description: "nur nach Ablauf gesetzt: «bestätigt bis …»" }
+    PublicCard:
+      type: object
+      properties:
+        code: { type: string }
+        kind: { $ref: "#/components/schemas/Kind" }
+        title: { type: string }
+        summary: { type: string }
+        edition: { type: integer }
+        published_at: { type: string }
+        author: { $ref: "#/components/schemas/PublicAuthor" }
+        card: { anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }] }
+        more:
+          type: array
+          description: "weitere Vorschläge derselben Person oder Organisation"
+          items: { type: object, properties: { code: { type: string }, title: { type: string } } }
+    PublicDocument:
+      type: object
+      required: [code, kind, state]
+      properties:
+        code: { type: string }
+        kind: { $ref: "#/components/schemas/Kind" }
+        state: { type: string, enum: [public, withdrawn, hidden, shared_draft] }
+        state_since: { type: [string, "null"] }
+        rule: { type: [string, "null"], description: "nur bei «hidden» und erst nach dem Entscheid. Nie mit Titel oder Name" }
+        edition: { type: [integer, "null"] }
+        newest: { type: [integer, "null"], description: "Nummer der neusten Fassung, falls diese hier älter ist" }
+        title: { type: string }
+        summary: { type: string }
+        author: { $ref: "#/components/schemas/PublicAuthor" }
+        interests: { type: array, items: { $ref: "#/components/schemas/Interest" } }
+        content: { $ref: "#/components/schemas/Content" }
+        result:
+          description: "Ergebnis mit dem Modell, mit dem die Fassung freigegeben wurde"
+          anyOf: [{ $ref: "#/components/schemas/Result" }, { $ref: "#/components/schemas/ChartValues" }, { type: "null" }]
+        result_now:
+          description: "dasselbe mit dem heutigen Modell, falls es sich geändert hat"
+          anyOf: [{ $ref: "#/components/schemas/Result" }, { $ref: "#/components/schemas/ChartValues" }, { type: "null" }]
+        corrected_at: { type: [string, "null"], description: "eine falsche Zahl wurde ersetzt am" }
+        statement:
+          type: [object, "null"]
+          description: "steht unter dem Vorschlag, auch nach einer neuen Fassung"
+          properties: { text: { type: string, maxLength: 600 }, by: { type: string } }
+        license: { type: string }
+        published_at: { type: [string, "null"] }
+        editions:
+          type: array
+          items:
+            type: object
+            properties: { number: { type: integer }, state: { type: string }, published_at: { type: string }, change_note: { type: string } }
+    PublicPerson:
+      type: object
+      properties:
+        state: { type: string, enum: [public, hidden], description: "bei «hidden» fehlt alles andere" }
+        author: { $ref: "#/components/schemas/PublicAuthor" }
+        about: { type: string }
+        website: { type: [string, "null"] }
+        interests: { type: array, items: { $ref: "#/components/schemas/Interest" } }
+        documents: { type: array, items: { $ref: "#/components/schemas/PublicCard" } }
+
+    # --- KI ---------------------------------------------------------------------------------------------------------
+    ChatStatus:
+      type: object
+      properties:
+        available: { type: boolean }
+        remaining: { type: [integer, "null"], description: "Fragen, die heute für alle bleiben" }
+        resets_at: { type: [string, "null"] }
+        provider: { type: string, enum: [cloudflare, infomaniak, none] }
+        model: { type: string, description: "das Modell, das die nächste Frage beantwortet" }
+        stage: { type: string, enum: [smart, small, search], description: "das kluge Modell, danach das kleine, danach nur noch die Suche" }
+        day_pass:
+          type: string
+          description: "zufällige Nummer für einen Tag, vom Server unterschrieben. Der Browser hält sie nur im offenen Fenster und schickt sie mit jeder Frage. So gilt die Grenze je Browser ohne Cookie"
+    ChatPlan:
+      type: object
+      properties:
+        case: { type: string, enum: [question, politics, personal, legal, off_topic, attack, proposal] }
+        terms: { type: array, maxItems: 8, items: { type: string } }
+        language: { type: string, enum: [de, fr, it, en] }
+        permit: { type: string, description: "unterschrieben, 5 Minuten gültig, erlaubt genau einen Aufruf von /chat" }
+    ChatEvent:
+      description: "Ein Ereignis je Zeile. Der Prüfer im Browser gibt jeden Satz einzeln frei."
+      oneOf:
+        - type: object
+          required: [type, text, places]
+          properties:
+            type: { const: sentence }
+            text: { type: string, description: "darf Marken enthalten: {fund_ratio@2040} oder {fund_ratio@2040|low}" }
+            places: { type: array, items: { type: integer } }
+        - type: object
+          required: [type, scenario, values]
+          properties:
+            type: { const: run }
+            scenario: { type: string, enum: [base, low, high] }
+            values: { type: object, description: "je Regler value und from oder until, höchstens zwei Ereignisse je Antwort" }
+        - type: object
+          required: [type, ids]
+          properties:
+            type: { const: options }
+            ids: { type: array, items: { type: string }, description: "vorbereitete Varianten, wenn die Person keinen Wert nennt" }
+        - { type: object, required: [type], properties: { type: { const: unknown } } }
+        - type: object
+          required: [type, provider, model]
+          properties: { type: { const: done }, provider: { type: string }, model: { type: string } }
+
+    # --- Meldungen und Verwaltung --------------------------------------------------------------------------------------
+    TicketKind:
+      type: string
+      enum:
+        - feedback
+        - wrong_number
+        - wrong_answer
+        - broken
+        - barrier
+        - insult
+        - threat
+        - private_data
+        - identity
+        - rule
+        - unlawful
+        - data_request
+        - security
+        - appeal
+    TicketNew:
+      type: object
+      additionalProperties: false
+      required: [client_key, kind, body, context]
+      properties:
+        client_key: { type: string, minLength: 20, maxLength: 40 }
+        kind: { $ref: "#/components/schemas/TicketKind" }
+        subject:
+          type: string
+          maxLength: 200
+          description: "«seite:rechner», «vorschlag:K7M2QX/2», «person:beispiel-a». Nie ein geheimer Link. Bei Personen merkt sich der Server nur die zufällige Kennung"
+        share_token:
+          type: string
+          maxLength: 80
+          description: "nur bei «entwurf:…»: der geheime Link, den die Person offen hat. Ohne gültigen Link kopiert der Server nichts, die Antwort ist dieselbe"
+        body: { type: string, minLength: 1, maxLength: 4000 }
+        context: { type: object, description: "page, spot, setting, model_version, device, chat. Was die Person entfernt hat, fehlt" }
+        wants_reply: { type: boolean }
+        reporter_name: { type: [string, "null"], maxLength: 80 }
+        reply_email: { type: [string, "null"], format: email, maxLength: 254 }
+        task: { type: string, maxLength: 1500, description: "Lösung der Rechenaufgabe, falls verlangt" }
+    Ticket:
+      type: object
+      properties:
+        code: { type: string }
+        kind: { $ref: "#/components/schemas/TicketKind" }
+        subject: { type: string }
+        body: { type: [string, "null"] }
+        context: { type: object }
+        state: { type: string, enum: [new, in_progress, waiting, closed] }
+        due_at: { type: string }
+        result: { type: [string, "null"], enum: [fixed, explained, as_intended, hidden, kept, no_action, null] }
+        outcome: { type: string }
+        created_at: { type: string }
+        messages:
+          type: array
+          items:
+            type: object
+            properties: { author: { type: string, enum: [sender, team] }, body: { type: string }, created_at: { type: string } }
+    Outcome:
+      type: object
+      properties:
+        code: { type: string }
+        spot: { type: string }
+        outcome: { type: string }
+        result: { type: string, enum: [known, fixed, explained, as_intended] }
+        month: { type: string }
+        version: { type: [string, "null"] }
+        decision: { type: [string, "null"], description: "Nummer des Entscheids im Repo" }
+    Case:
+      type: object
+      description: "Ein Fall im Eingang. Gleiche Meldungen sind ein Fall."
+      properties:
+        kind:
+          type: string
+          enum: [verification, profile, edition, text_check, ticket]
+          description: "profile: neuer Name, neue Tätigkeit oder neues «spricht für». text_check: nur Text war neu, in einer Fassung oder im Profil"
+        ref: { type: string }
+        title: { type: string }
+        urgency: { type: string, enum: [now, soon, normal, low] }
+        due_at: { type: string }
+        minutes: { type: integer }
+        count: { type: integer }
+        open_with: { type: [string, "null"], description: "Wer den Fall gerade offen hat" }
+        checks:
+          type: array
+          description: "was die Seite schon geprüft hat"
+          items: { type: object, properties: { label: { type: string }, ok: { type: [boolean, "null"] }, detail: { type: string } } }
+        details: { type: object }
+    Decision:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [approve, reject, hide, show, statement, text_ok, confirm, revoke, block, unblock, end_sessions, reset_factors]
+          description: "revoke entzieht die Bestätigung einer Person. Alles Öffentliche von ihr ist danach zu"
+        rule: { type: [string, "null"], description: "Kennung der Regel aus /regeln, Pflicht bei reject und hide" }
+        reason: { type: string, maxLength: 1000, description: "Satz an die Person" }
+        fields:
+          type: array
+          items: { type: string, enum: [display_name, headline, speaks_for] }
+          description: "bei neuen Angaben zur Person: welche übernommen oder abgelehnt werden"
+        statement: { type: object, properties: { text: { type: string, maxLength: 600 }, by: { type: string, maxLength: 120 } } }
+        organisation:
+          type: object
+          description: "beim Bestätigen über die Mail einer Organisation"
+          properties:
+            name: { type: string, maxLength: 120 }
+            audience: { type: string, enum: [staff, students, alumni, mixed] }
+            staff_page: { type: string }
+    TicketDecision:
+      type: object
+      additionalProperties: false
+      required: [do]
+      properties:
+        do: { type: string, enum: [take, answer, ask, close, merge] }
+        message: { type: string, maxLength: 4000 }
+        result: { type: string, enum: [fixed, explained, as_intended, hidden, kept, no_action] }
+        outcome: { type: string, maxLength: 600 }
+        outcome_public: { type: boolean }
+        fixed_version: { type: string, maxLength: 20 }
+        into: { type: string, description: "Kennung des Falls, zu dem diese Meldung gehört" }
+    AdminPerson:
+      type: object
+      description: "Ohne Mail. Entwürfe und Notizen sieht das Team nie."
+      properties:
+        id: { type: string }
+        name: { type: string }
+        handle: { type: string }
+        status: { type: string, enum: [active, blocked] }
+        verification: { type: [string, "null"] }
+        documents_public: { type: integer }
+        cases: { type: integer }
+    Status:
+      type: object
+      properties:
+        switches: { type: object, additionalProperties: { type: boolean } }
+        settings: { type: object, additionalProperties: { type: string } }
+        jobs:
+          type: array
+          items:
+            type: object
+            properties: { name: { type: string }, last_ok_at: { type: [string, "null"] }, last_error_at: { type: [string, "null"] } }
+        limits:
+          type: array
+          description: "Kontingente mit Anteil. Ab 80 Prozent geht eine Mail an den Dienst"
+          items: { type: object, properties: { name: { type: string }, used: { type: number }, of: { type: number } } }
+        waiting_results: { type: integer, description: "Fassungen, die mit dem neuen Modell noch nicht gerechnet sind" }
