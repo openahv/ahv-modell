@@ -19,9 +19,10 @@ provisions), so :math:`d` is not always a whole number.
 
 Two simplifications. The entitlement begins on the first day of the month after the reference age
 (Art. 21 para. 2 AHVG); the model works in years and interpolates linearly, which puts the weight of
-the rate :math:`\beta_s(0)` up to :math:`|d| / 11` too high for :math:`-1 < d < 0`. And women of the
-transition cohorts may draw early from the age of 62 (Art. 40c AHVG); the model gives them the same
-years of early drawing as everybody else.
+the rate :math:`\beta_s(0)` up to :math:`|d| / 11` too high for :math:`-1 < d < 0`. And the profile
+below holds for the ordinary years of early drawing; women of the transition cohorts may draw early
+from the age of 62 (Art. 40c AHVG) and have a window and a rate of their own
+(:mod:`ahv_model.benefits.women_take_up`; decision C-1.6).
 
 **Profile.** The rate is given at the whole numbers :math:`d = d_0, d_0 + 1, \dots` and linear in
 between; below the first point it is the first value, above the last point the last one:

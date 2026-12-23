@@ -609,13 +609,20 @@ def knowledge_of_2026(plan: Plan) -> list[Entry]:
 def implied_real_return(plan_run: PlanRun, plan: Plan) -> float | None:
     r"""The real return the fund of a BSV version implies, mean up to the last actual year.
 
-    The formula of the investment result of the model, which matches the tables of the BSV
-    (Entscheid D-2.3), solved for the rate:
-    :math:`K(t) = F(t) - F(t-1) - U(t) = \rho^{\text{nom}}(t)\,(F(t-1) - D(t-1) + \tfrac12 U(t))`,
-    real :math:`\rho(t) = (1 + \rho^{\text{nom}}(t)) / (1 + \pi(t)) - 1`. Fund :math:`F` and
-    pay-as-you-go result :math:`U` of the version at current prices
-    (:func:`ahv_model.hindcast.bsv_forecast`), inflation :math:`\pi` of the version, the debt of
-    the IV :math:`D` of the run (the versions do not give it). ``None`` without a fund.
+    The formula of the investment result of the model (@eq-anlageergebnis; Entscheide D-2.3 and
+    D-2.6), which matches the tables of the BSV, solved for the rate:
+
+    .. math::
+
+        \rho^{\text{nom}}(t) = \frac{K(t) + c(t)\,(F - D) - \iota(t)\,D}
+            {F - D - Q + \tfrac12 U(t)}, \qquad K(t) = F(t) - F(t-1) - U(t)
+
+    with the fund :math:`F`, the debt of the IV :math:`D` and the money tied up :math:`Q` at the
+    end of the year before, and :math:`\rho(t) = (1 + \rho^{\text{nom}}(t)) / (1 + \pi(t)) - 1`.
+    Fund and pay-as-you-go result :math:`U` are those of the version at current prices
+    (:func:`ahv_model.hindcast.bsv_forecast`), the inflation :math:`\pi` too. The versions give
+    neither :math:`D`, :math:`Q`, the interest of the IV :math:`\iota` nor the costs :math:`c`: they
+    come from the run. ``None`` without a fund.
     """
     forecast = bsv_forecast(plan_run)
     if forecast is None or forecast["current"]["fund"].isna().all():
@@ -627,14 +634,21 @@ def implied_real_return(plan_run: PlanRun, plan: Plan) -> float | None:
     ]
     prices = rows.set_index("year")["value"].astype(float) / 100
     parameters = hindcast_inputs(plan_run, plan, "later", last_year=plan.last_actual_year)
-    debt = run(parameters, "actual").yearly["iv_debt"]
+    yearly = run(parameters, "actual").yearly
+    debt, tied_up = yearly["iv_debt"], yearly["fund_excl_iv_debt"] - yearly["fund_invested"]
+    interest, costs = (
+        pd.Series(parameters[name], index=parameters.years)
+        for name in ("iv_debt_interest", "fund_cost_rate")
+    )
     rates = []
     for year in (int(y) for y in current.index):
         if year - 1 not in current.index or year > plan.last_actual_year:
             continue
         fund, before = current.loc[year, "fund"], current.loc[year - 1, "fund"]
         result = current.loc[year, "pay_as_you_go_result"]
-        nominal = (fund - before - result) / (before - debt[year - 1] + result / 2)
+        own = before - debt[year - 1]
+        earned = fund - before - result + costs[year] * own - interest[year] * debt[year - 1]
+        nominal = earned / (own - tied_up[year - 1] + result / 2)
         inflation = float(prices[prices.index <= year].iloc[-1])
         rates.append((1 + nominal) / (1 + inflation) - 1)
     return float(np.mean(rates))

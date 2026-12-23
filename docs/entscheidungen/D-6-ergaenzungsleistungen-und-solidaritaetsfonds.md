@@ -13,7 +13,9 @@ Teil von [D Finanzen](README.md#d-finanzen). Begriffe: [Begriffe und Abkürzunge
 1. Ausgaben 2025: 3’639,7 Mio. Franken (Altersversicherung 3’590,9, Hinterlassenenversicherung 48,8), davon Existenzsicherung 1’778,6, heimbedingte Mehrkosten 1’514,7, Krankheits- und Behinderungskosten 346,4.
 2. Personen mit EL zur AHV 2025: 235’102 (231’853 zur Altersversicherung, 3’249 zur Hinterlassenenversicherung). Die mittlere EL je Person und Jahr ist 15’481 Franken.
 3. Die EL zur IV zählen nicht; sie hängen nicht an der Zahl der Altersrenten.
-4. Die EL sind kein Teil der Rechnung der AHV und verändern den AHV-Fonds nicht.
+4. Die Personen zählen Ende Jahr, die Beträge folgen der mittleren Zahl der Altersrenten des Jahres, wie die Renten
+   ([Entscheid C-5.8](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)).
+5. Die EL sind kein Teil der Rechnung der AHV und verändern den AHV-Fonds nicht.
 
 **Begründung:** Die amtliche Statistik gibt die Ausgaben je Jahr, die Personen und die Aufteilung nach Art der Leistung; das reicht für eine Rechnung «Fälle mal mittlere EL». Die EL zur Alters- und Hinterlassenenversicherung zusammen sind die Kosten, die aus Sicht der AHV-Bevölkerung anfallen. Die EL sind kein Teil der AHV, auch wenn sie «EL zur AHV» heissen: Sie ergänzen die Rente, wenn sie nicht zum Leben reicht, und Bund und Kantone zahlen sie aus Steuern (Art. 13 ELG). Sinken die EL, sparen Bund und Kantone; die AHV spart dadurch nichts, ihr Fonds bleibt unberührt (ein Test prüft das). Umgekehrt gilt: Sinken die AHV-Renten, steigen die EL. Die Zahlen liegen nur als Excel-Datei des BSV vor, die das BSV nicht zur Weitergabe freigibt: Die Originaldatei liegt lokal, im Repo stehen Verweis und Prüfsumme (Entscheid Q-1).
 

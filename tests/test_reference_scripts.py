@@ -22,12 +22,13 @@ FINANZ = load_script("reference_bsv_finanzperspektiven")
 EXOGEN = load_script("reference_bsv_exogene_annahmen")
 EINKOMMEN = load_script("reference_bsv_ahv_einkommen")
 EARLIER = load_script("reference_bsv_fruehere_fassungen")
+IV_DEBT = load_script("reference_bsv_iv_schuld")
 REGISTRY = load_sources(paths.SOURCES_FILE)
 MAIN, MEASURES = "Finanzierung 13 rente", "Massnahmen Fin 13 rente"
 BOTH = pytest.mark.parametrize(
     "module",
-    [FINANZ, EXOGEN, EINKOMMEN, EARLIER],
-    ids=["finanzperspektiven", "exogene", "einkommen", "fruehere_fassungen"],
+    [FINANZ, EXOGEN, EINKOMMEN, EARLIER, IV_DEBT],
+    ids=["finanzperspektiven", "exogene", "einkommen", "fruehere_fassungen", "iv_schuld"],
 )
 
 

@@ -405,7 +405,7 @@ oder 78 Prozent Beiträge, die noch nicht eingegangen oder abgerechnet sind. Nac
 Millionen, 13,5 Prozent der Beiträge des Jahres. Eine höhere Ausgabe ändert daran nichts, auch nicht die 13. Altersrente ab 2026. Ein Vergleich mit
 den Tabellen des BSV passt dazu: Mit den Beiträgen liegt der Kapitalertrag 2027 bis 2035 im Mittel 10 Millionen Franken im Jahr unter dem
 BSV, mit den Ausgaben 29. Dagegen spricht, dass der Betrag 2025 um 2 Prozent sank (von 5’440 Millionen), während die Beiträge
-um 1,3 Prozent stiegen.
+in gleicher Rechnungslegung um 1,3 Prozent stiegen.
 
 Die Kosten der Fondsverwaltung stehen seit der Rechnung 2025 im Ergebnis der
 Kapitalanlagen, 41,7 Millionen Franken.
@@ -418,9 +418,13 @@ Alle drei Werte stehen in den Jahresrechnungen von compenswiss. Keiner ist an de
 - `compenswiss_geschaeftsbericht_2025` (compenswiss, Geschäftsbericht 2025), S. 32: Eigenmittel der AHV; S. 70: Bilanz der AHV
   (Beitragsforderungen 2’854 abzüglich Rückstellung 181, transitorische Beiträge 1’876, Beiträge an die ALV 643, Total
   Versicherungstätigkeit 6’635 Millionen Franken); S. 73: Darlehenszinsen der IV und Kosten der Fondsverwaltung.
+- `bsv_svs_2026_ahv_finanzen` (BSV, Finanzen der AHV), Blatt «AHV_AVS_2.2», Zellen CC4 und CD4: Beiträge 2024 in der neuen
+  Rechnungslegung (38’797 Millionen Franken) und 2025 (39’313).
 - `compenswiss_geschaeftsbericht_2023` (compenswiss, Geschäftsbericht 2023), S. 44: Darlehenszinsen 2022 und 2023; S. 37,
   Erläuterung 13: Kosten der Fondsverwaltung in den Verwaltungskosten.
 - `bsv_svs_2026_iv_finanzen` (BSV), Blatt «IV_AI_2.2», Zeile «Schuldzinsen»: 2016 und 2017 1 Prozent der Schuld.
+- `bsv_hintergrund_iv_integrationsreform_2026` (BSV, Hintergrunddokument vom 6. November 2026), S. 2: Zins gegenwärtig 2,1
+  Prozent; S. 6: Annahme 1 Prozent ab 2027.
 - `bsv_fp_2026_lesehilfe` (BSV, Lesehilfe AHV-Tabelle), S. 4, Kommentar 11: Der Kapitalertrag enthält die Rendite der
   IV-Schuld, Satz 2,1 Prozent.
 

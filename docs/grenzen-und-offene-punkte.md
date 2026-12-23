@@ -74,10 +74,10 @@ jede Zahl nach 2040 auf dieser Seite.
   Auswanderung möglich wären. Der Wert folgt aus den Renten im Ausland und den Auswanderungen seit 1981 und gilt für alle Alter
   gleich. Wie lange Ausgewanderte in der Schweiz waren, ist nicht veröffentlicht; möglich sind 33 bis 50 Prozent. Die Richtung ändert sich dadurch nicht
   ([Entscheid C-6.5](entscheidungen/C-6-renten-im-ausland.md#c-6-5)).
-- **Es rechnet in Jahresschritten mit dem Bestand am 31. Dezember.** Ein Fehler dieser Konvention ist nicht belegt.
-  Mit dem Mittel zweier Jahresenden lägen die Beiträge 2040 um 0,25 Prozent höher, und bei den Renten kippte das
-  Vorzeichen des Fonds 2130 ([Entscheid C-5.1](entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1),
-  Kapitel [Unklarheiten](methodenbericht/unklarheiten.qmd#sec-streit-jahresmittel)).
+- **Es rechnet in Jahresschritten.** Was über das Jahr fliesst, Renten und Beiträge, folgt dem Mittel aus dem Bestand am 1. Januar und
+  jenem im Dezember. Wie stark die Zahl der Vollzeitstellen 2025 wuchs, sagen zwei amtliche Statistiken verschieden. Mit der anderen
+  stünde der Fonds 2040 um 4,5 Prozentpunkte einer Jahresausgabe höher
+  ([Entscheid C-5.8](entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)).
 - **Es hat nach den amtlichen Horizonten eigene Annahmen.** Das BSV rechnet bis 2040, das BFS bis 2055. Danach gelten
   markierte Annahmen des Projekts: Mehrwertsteuer, Spielbankenabgabe und übrige Einnahmen wachsen mit den
   AHV-pflichtigen Einkommen, der Strukturfaktor bleibt konstant, die Mehrwertsteuer gilt als verlängert, und die Schuld
@@ -219,20 +219,16 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   Bundesrat passt ihn vor der Reform AHV 2030 nicht an; die Verordnung nennt keinen Satz für mehr als zwei Jahre (das Modell setzt die
   Gerade fort). Tiefere Sätze bei kleinen Einkommen gibt es nur für die Frauen der Übergangsgeneration (Art. 40c AHVG); der allgemeine
   Abschlag von 40 % (Art. 40a Abs. 3 AHVG) ist nicht umgesetzt und wäre eine Begleitmassnahme, kein fehlender Teil. Die Kürzung ist eher
-  eine obere Grenze, und sie ist der grösste Einzelposten nach 2050: Der Fonds 2070 liegt beim Knopf «Rentenalter 66» mit ihr bei 117 %, mit
-  dem versicherungstechnisch neutralen Satz (4,0 %) bei 92 %, ohne sie bei 57 %. Der Regler
+  eine obere Grenze: Der Fonds 2070 liegt beim Knopf «Rentenalter 66» mit ihr bei 78 %, mit
+  dem versicherungstechnisch neutralen Satz (4,0 %) bei 67 %, ohne sie bei 52 %. Der Regler
   `early_withdrawal_minimum_age_shift` rechnet die andere Wahl des Gesetzgebers (das Mindestalter steigt mit dem Referenzalter,
   [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)).
-- **Wie viele bei einem höheren Referenzalter wirklich später gehen.** Mit der Voreinstellung der Weitergabe (0,66) arbeitet
-  und bezieht ein Jahrgang zu zwei Dritteln eines Jahres später, wenn das Referenzalter ein Jahr höher liegt. So rechnet
-  Ecoplan für das BSV (das Erwerbsaustrittsalter steigt um 0,66 Jahre pro Jahr Rentenalter), und mit dem Vorbezug ab 63 Jahren und
-  der Kürzung liegt das Modell bei den Ausgaben der Tabelle 5 der Botschaft zur Renteninitiative um 4 und 6 % über dem Bund
-  (ohne die 13. Altersrente, die es 2022 nicht gab). Für die Frauen von AHV 21 rechnete das BSV mit allen, die später gehen: Mit der
-  Weitergabe 1 trifft das Modell diese Zahl auf 2 %. Die obere Grenze «alle gehen später» (Weitergabe 1, das Mindestalter steigt mit)
-  steht auf der Karte neben der Voreinstellung. Die Beiträge liegen bei der Renteninitiative 2030 beim 1,53fachen und 2032 beim
-  1,18fachen des Bundes, weil das Modell die Erwerbsquoten der Jahrgänge schon vor dem Referenzalter verschiebt. Ein höheres erstes Alter
-  der Verschiebung senkt sie (62: 1,19 und 1,00), aber auch die Beiträge der Frauen von AHV 21 von 0,99 auf 0,84; es bleibt darum bei 55
-  (bekannte Grenze, [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Nicht im Modell
+- **Wie viele bei einem höheren Referenzalter wirklich später gehen.** Mit der Voreinstellung bezieht ein Jahrgang die Rente ein ganzes Jahr später und
+  arbeitet ein halbes Jahr länger, wenn das Referenzalter ein Jahr höher liegt. So rechnet das BSV seit Mai 2026, und die Statistik des Vorbezugs passt dazu. Gegen die
+  Reihe des BSV für ein Jahr mehr ab 2030 trifft das Modell die Ersparnis von 2030 bis 2040 auf 2 % und die zusätzlichen Beiträge auf 1 %. Im ersten Jahr sind die
+  Beiträge 28 % höher, weil das Modell die Erwerbsquoten der Jahrgänge schon vor dem Referenzalter verschiebt
+  (bekannte Grenze, [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Beobachtet ist in der Schweiz nur die Erhöhung für die
+  Frauen von 62 auf 64 Jahre. Ob Männer und Frauen heute gleich reagieren, weiss niemand. Der Bund nahm 2022 für beides noch zwei Drittel an. Nicht im Modell
   und damit nicht in der Entlastung der AHV: Mehrkosten in IV, Ergänzungsleistungen zur IV, Arbeitslosenversicherung und
   Sozialhilfe (die Botschaft nennt für 2032 IV plus 250 Mio. Franken), ein Druck auf die Löhne durch das grössere Angebot an
   Arbeit und höhere Neurenten durch mehr Beitragsjahre
@@ -269,7 +265,7 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
 - **Witwerrenten nach dem Urteil des EGMR.** Der Zugang passt nicht zum Bestand vor dem Urteil; ihn mit den Zahlen 2026
   und 2027 zu prüfen, ist offen ([Entscheid C-2.3](entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-3)).
 - **Weitere kleine Vereinfachungen** mit Grössenordnung in den Kapiteln [Grenzen](methodenbericht/grenzen.qmd#sec-grenzen)
-  und [Leistungen](methodenbericht/c-leistungen.qmd): der Vorbezug der Übergangsgeneration, Bezugsquoten der Ältesten
+  und [Leistungen](methodenbericht/c-leistungen.qmd): Bezugsquoten der Ältesten
   über 100 Prozent und die Monatsregel von Art. 21 Abs. 2 AHVG
   ([Entscheid C-1.2](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-2)), die höhere von Hinterlassenen- und
   Altersrente nach Art. 24b AHVG ([Entscheid C-5.3](entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-3)).

@@ -10,10 +10,10 @@ and the 13th old-age pension. This module splits the change since the base year
 :math:`E(t) - E(t_0)` into these causes. It reads only the yearly table of a run and adds no
 assumption.
 
-**Identity behind the split.** Every pension of the model is twelve monthly pensions of the stock
-in December in minimum pensions (decisions C-5.1 and C-5.2), so the amount of a benefit :math:`j`
-that follows the minimum pension :math:`m_{\min}` is the product of the index of the minimum
-pension and a volume at the minimum pension of the base year:
+**Identity behind the split.** Every pension of the model is twelve monthly pensions of the mean
+stock of the year in minimum pensions (decisions C-5.2 and C-5.8), so the amount of a benefit
+:math:`j` that follows the minimum pension :math:`m_{\min}` is the product of the index of the
+minimum pension and a volume at the minimum pension of the base year:
 
 .. math::
 
@@ -21,10 +21,11 @@ pension and a volume at the minimum pension of the base year:
     I(t) = \underbrace{\frac{P(t)}{P(t_0)}}_{\text{prices}}\cdot
     \underbrace{\frac{I(t)\, P(t_0)}{P(t)}}_{\text{beyond prices}}
 
-with the consumer price index :math:`P`. The volume of the old-age pensions is the number of
-pensions :math:`N_j(t)` times the mean pension in minimum pensions :math:`\bar r_j(t) =
-V_j(t) / N_j(t)`. The benefits that do not follow the minimum pension (the transition supplements)
-have :math:`I = 1`.
+with the consumer price index :math:`P`. The volume of the old-age pensions is the mean number of
+pensions of the year :math:`\bar N_j(t)` times the mean pension in minimum pensions
+:math:`\bar r_j(t) = V_j(t) / \bar N_j(t)`. The number has to follow the same rule as the amount:
+with the number of December the growth over the year would count as a higher mean pension. The
+benefits that do not follow the minimum pension (the transition supplements) have :math:`I = 1`.
 
 **Exact split.** A change of a product of factors splits into one share per factor with the
 logarithmic mean :math:`L(a, b) = (a - b) / (\ln a - \ln b)` (LMDI-I, Ang 2004):
@@ -60,15 +61,15 @@ INDEXED = tuple(column for column in BASE_COLUMNS if column != "transition_suppl
 
 COUNTS = {
     "old_age_pensions_switzerland": (
-        "old_age_pensioners_switzerland_men",
-        "old_age_pensioners_switzerland_women",
+        "old_age_pensioners_mean_switzerland_men",
+        "old_age_pensioners_mean_switzerland_women",
     ),
     "old_age_pensions_abroad": (
-        "old_age_pensioners_abroad_men",
-        "old_age_pensioners_abroad_women",
+        "old_age_pensioners_mean_abroad_men",
+        "old_age_pensioners_mean_abroad_women",
     ),
 }
-"""Old-age pensions -> the columns with the number of pensions in December."""
+"""Old-age pensions -> the columns with the mean number of pensions of the year."""
 
 CAUSES = (
     "prices",

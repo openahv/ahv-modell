@@ -122,8 +122,9 @@ def behavioural_reference_ages(
         a^{V}_s(t, a) = \bar a^{R}_s(t, a)
             + \lambda(t)\,\bigl(a^{R}_s(t, a) - \bar a^{R}_s(t, a)\bigr)
 
-    With :math:`\lambda = 1` (the upper limit; the default is 0.66, the assumption of Ecoplan)
-    behaviour follows the reference age exactly, to the last bit, and in the base case
+    With :math:`\lambda = 1` (the default for the claim; for the work it is 0.5, both as the BSV
+    counts since May 2026) behaviour follows the reference age exactly, to the last bit, and in the
+    base case
     (:math:`a^{R} = \bar a^{R}`) every :math:`\lambda` gives the same result.
 
     Parameters

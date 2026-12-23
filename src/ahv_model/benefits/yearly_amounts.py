@@ -70,10 +70,13 @@ class PensionsBeforeStart:
     others : numpy.ndarray
         Pensions of the survivors and the children, ``[group]`` in the order of
         :data:`ahv_model.benefits.survivors.GROUPS`.
+    old_age_count : numpy.ndarray
+        Number of old-age pensions, ``[group]`` as in ``old_age``.
     """
 
     old_age: np.ndarray
     others: np.ndarray
+    old_age_count: np.ndarray
 
 
 def pensions_before_start(parameters: ResolvedParameters) -> PensionsBeforeStart:
@@ -82,8 +85,8 @@ def pensions_before_start(parameters: ResolvedParameters) -> PensionsBeforeStart
     Parameters
     ----------
     parameters : ResolvedParameters
-        Resolved parameters with the table ``pension_sums_by_type`` and the minimum pension of the
-        years before the base year.
+        Resolved parameters with the tables ``pension_sums_by_type`` and ``old_age_pension_counts``
+        and the minimum pension of the years before the base year.
 
     Returns
     -------
@@ -106,6 +109,7 @@ def pensions_before_start(parameters: ResolvedParameters) -> PensionsBeforeStart
                 stock["spouses"].sum(),
             ]
         ),
+        old_age_count=parameters.tables["old_age_pension_counts"].at_year(year).T.ravel(),
     )
 
 

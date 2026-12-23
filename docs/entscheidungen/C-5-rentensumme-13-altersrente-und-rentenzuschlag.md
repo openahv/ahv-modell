@@ -515,8 +515,8 @@ die Beiträge im Mittel 0,69 Prozent daneben mit der BESTA und 0,75 Prozent mit 
 Jahresunterschiede zufällig, ist der Abstand in 1600 von 2048 Fällen mindestens so gross. Für «klar» wären höchstens 204 erlaubt.
 Offen zu sagen ist: Wer die Regel wählte, kannte die Wirkung der ETS auf den Fonds schon. Blind war nur der Prüfer.
 
-Für die ETS spricht, dass das Modell sie schon für Grenzgänger und Kurzaufenthalter nimmt. Ihr Wachstum von 2015 bis 2025 (0,88 Prozent im Jahr)
-und der Strukturfaktor (0,41) geben zusammen die 1,30 Prozent, um welche die AHV-Einkommen stärker wuchsen als der Lohnindex. In den
+Für die ETS spricht, dass das Modell sie schon für Grenzgänger und Kurzaufenthalter nimmt. Ihr Wachstum von 2015 bis 2025 (0,89 Prozent im Jahr)
+und der Strukturfaktor (0,41) geben zusammen 1,30 Prozent. Um 1,32 Prozent im Jahr wuchsen die AHV-Einkommen stärker als der Lohnindex. In den
 Jahren 2023 bis 2025 liegt sie jedes Mal näher an den Beiträgen. Dagegen spricht: Die BESTA fragt die Betriebe nach Stellen im Sinn der AHV und trifft
 die Schwankungen von Jahr zu Jahr etwas besser. In der Rückrechnung liegt sie im ersten Jahr nach dem Start näher (0,21 gegen
 0,41 Prozent im Mittel von fünf Startjahren). Und 2025 war ein schwaches Jahr. Holt die Beschäftigung das auf, ist der Basisfall

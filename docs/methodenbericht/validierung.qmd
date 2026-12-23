@@ -212,15 +212,12 @@ amtlichen Quelle je Jahr in den Parametern und Szenariodateien der Rückrechnung
    Jahrgang 1961 (25 Prozent, ab April 2025 mit 64 Jahren und 3 Monaten, Art. 34bis AHVG) liegt damit im Jahr 2026, und
    ein Lauf, der 2025 endet, sieht ihn nicht. Es sind rund 5 Mio. Franken oder 0,01 Prozent der Ausgaben. Den Anteil
    als Zeitpfad in der Rückrechnung zu führen, ist nicht umgesetzt.
-2. **Referenzalter der Frauen 1961–1963 und Vorbezug mit 62.** Die Treppe der AHV 21 (64¼, 64½, 64¾ Jahre) gilt im
+2. **Referenzalter der Frauen 1961–1963.** Die Treppe der AHV 21 (64¼, 64½, 64¾ Jahre) gilt im
    Modell in jedem Kalenderjahr; nach dem Gesetz gilt sie erst ab 1.1.2024 (vorher 64 Jahre für alle Frauen). 2023
    fehlen darum rund 860 Altersrenten in der Schweiz und 320 im Ausland, rund 20 Mio. Franken oder 0,04 Prozent der
-   Ausgaben. 2024 wirkt eine Vereinfachung von Modul C: Frauen der Übergangsgeneration können ab 62 vorbeziehen
-   (Übergangsbestimmungen der AHV 21, ab 2025 Art. 40c AHVG); das Modell gibt ihnen dieselben Vorbezugsjahre wie
-   allen. Das sind 2024 rund 1 770 und 660 Renten, rund 42 Mio. Franken oder 0,08 Prozent der Ausgaben. Die
-   Vereinfachung wirkt auch in der Projektion bis 2033 (nicht beziffert). Beide Korrekturen (das Referenzalter der
-   Frauen 1961–1963 erst ab 2024, der Vorbezug mit 62) sind nicht umgesetzt; eine Änderung an Modul B oder C
-   braucht zuerst einen eigenen Entscheid.
+   Ausgaben. Die Korrektur (das Referenzalter der Frauen 1961–1963 erst ab 2024) ist nicht umgesetzt; eine Änderung an Modul B
+   oder C braucht zuerst einen eigenen Entscheid. Den Vorbezug der Übergangsgeneration ab 62 Jahren rechnet das Modell seit
+   [Entscheid C-1.6](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-6) mit.
 3. **Freibetrag von 16 800 Franken** (auf dem Erwerbseinkommen nach dem Referenzalter, pro Jahr). Belegt für 2019 (Botschaft AHV 21, BBl 2019 S. 6369) und für 2026
    (AHVV). Für die übrigen Jahre fehlen die früheren Fassungen der AHVV; der Parameter nennt es. Sie zu beschaffen und
    den Freibetrag je Jahr zu setzen, ist nicht umgesetzt.

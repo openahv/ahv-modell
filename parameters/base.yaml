@@ -1271,10 +1271,9 @@ parameters:
     rationale: >-
       Steht nicht im Gesetz. Der Lohnstand der Verordnung 2025 (2555) ist der Jahresindex 2024 des BFS, jener
       der Verordnung 2027 (2620) der Index 2025 mal geschätzte 0,7 Prozent. Mit einem Jahr Verzögerung ergibt
-      sich die Minimalrente des BSV für 2029 (1305 Franken, auf 5 Franken gerundet; Test); für 2040 ergeben sich
-      1495 statt der 1490 Franken des BSV, weil der ungerundete Betrag knapp über der Rundungsgrenze liegt und die
-      Annahmen des BSV nur auf ein Zehntelprozent bekannt sind (Entscheid C-4.5). Ohne Verzögerung: Kapitel
-      «Leistungen», Mischindex.
+      sich die Minimalrente des BSV für 2029 (1305 Franken, auf 5 Franken gerundet; Test) und für 2040 (1490 Franken).
+      Der ungerundete Betrag für 2040 liegt nur 0,09 Franken unter der Rundungsgrenze (Entscheid C-4.5). Ohne
+      Verzögerung: Kapitel «Leistungen», Mischindex.
 
   pension_index_wage_level:
     label: Rentenindex, Stand des Lohnindexes der Verordnung
@@ -1434,8 +1433,8 @@ parameters:
     sources:
       - {id: ahvg_2026, at: "Art. 40 Abs. 1, S. 31 (Vorbezug ab dem vollendeten 63. Altersjahr)"}
     rationale: >-
-      Gesetzlicher Wert. Frauen der Übergangsgeneration können schon ab 62 Jahren vorbeziehen (Art. 40c AHVG);
-      das Modell rechnet auch für sie mit zwei Jahren (Vereinfachung, Methodenbericht).
+      Gesetzlicher Wert. Frauen der Übergangsgeneration können schon ab 62 Jahren vorbeziehen (Art. 40c AHVG). Für sie
+      hat das Modell ein eigenes Fenster und eine eigene Quote (Entscheid C-1.6).
 
   early_cut_by_years_drawn:
     label: Kürzung beim Vorbezug nach bezogenen Jahren
@@ -1692,9 +1691,9 @@ parameters:
       - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Geschlecht «Frau» und «Mann», Alter «65 Jahre», «66 Jahre» und «Alter - Total», Dezember 2013 bis 2025; Anmerkung des Würfels: Die Altersrentenbezüger ab 65 enthalten auch Witwenrentenbezüger im Rentenalter"}
     rationale: >-
       Der Jahrgang 1961 hat bis Ende 2025 10 083 Vorbezüge, der Jahrgang 1960 hatte 7102 (BSV, CHSS vom 26.5.2026,
-      Grafik 1). Mit dem Verlauf nach Alter der Jahrgänge bis 1960 sind das im Mittel der drei Jahre ab 62 rund 10
-      Prozent. Im Dezember 2025 folgen aus der Statistik 8,0 Prozent, dort zählt erst ein Viertel der 64-Jährigen.
-      Ab 2028 zählen alle. Die kleineren Kürzungen gelten seit dem 1.1.2025, bis 2024 zeigt die Statistik keinen
+      Grafik 1). Bezogen auf rund 73 000 versicherte Frauen des Jahrgangs 1961 sind das 13,8 Prozent mit 64 Jahren. Mit 62
+      und 63 Jahren sind es nach der Statistik vom Dezember 2025 8,0 Prozent. Das gibt im Mittel der drei Jahre rund 10
+      Prozent. Ende 2025 zählt erst ein Viertel der 64-Jährigen, ab 2028 zählen alle. Die kleineren Kürzungen gelten seit dem 1.1.2025, bis 2024 zeigt die Statistik keinen
       Unterschied zu den übrigen Jahrgängen (Dezember 2023 5,4, Dezember 2024 5,7 Prozent; Entscheid C-1.6).
 
   early_pension_level_transition:
@@ -2255,7 +2254,15 @@ parameters:
     horizon: 2025
     value: 7306
     scenarios: {}
-    slider: {min: 1000, max: 20000, step: 1}
+    slider:
+      min: 1000
+      max: 20000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Startwert der Statistik: Zahl und Summe der Renten unter 65 Jahren gehören zusammen. Auch die Höhe einer
+          vorbezogenen Rente der Frauen folgt aus ihnen (Entscheid C-1.6).
     sources:
       - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Anzahl Renten», Jahr «2025» (810 729)"}
       - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «Alter - Total», Beobachtungseinheit «Anzahl Renten», Jahr «2025» (803 423, nur ab 65 Jahren)"}
@@ -2293,7 +2300,15 @@ parameters:
     horizon: 2025
     value: 10896.019
     scenarios: {}
-    slider: {min: 0.0, max: 100000.0, step: 0.001}
+    slider:
+      min: 0.0
+      max: 100000.0
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Startwert der Statistik: Zahl und Summe der Renten unter 65 Jahren gehören zusammen. Auch die Höhe einer
+          vorbezogenen Rente der Frauen folgt aus ihnen (Entscheid C-1.6).
     sources:
       - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025» (1 588 758,418)"}
       - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «Alter - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025» (1 577 862,399)"}
@@ -3657,7 +3672,7 @@ parameters:
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
-      Folgt aus der Bilanz Ende 2025. Als Anteil der Ausgaben (0,0997) stünde der Fonds 2040 0,4 und 2070 1,3
+      Folgt aus der Bilanz Ende 2025. Als Anteil der Ausgaben (0,0997) stünde der Fonds 2040 0,4 und 2070 1,4
       Prozentpunkte einer Jahresausgabe tiefer (Entscheid D-2.6).
     value: 0.135228
     scenarios: {}
@@ -6301,6 +6316,25 @@ tables:
     rationale: >-
       Die Renten eines Jahres rechnet das Modell aus dem Mittel zweier Dezember. Für das Basisjahr braucht es den
       Dezember des Vorjahres (Entscheid C-5.8).
+
+  old_age_pension_counts:
+    label: Zahl der Altersrenten in der Schweiz und im Ausland nach Geschlecht, Dezember 2014 bis 2025
+    description: >-
+      Zahl der Altersrenten im Dezember nach Geschlecht der Person, die sie erhält. Die Spalte «age» nennt den Wohnort, nicht
+      ein Alter: 0 Schweiz, 1 Ausland.
+    unit: Renten
+    kind: official
+    file: data/processed/benefits/old_age_pension_counts.csv
+    scenarios: [actual]
+    years: [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [men, women]
+    ages: {first: 0, last: 1}
+    bounds: {min: 0.0, max: 2000000.0}
+    horizon: 2025
+    sources: [bfs_ahv_renten_wohnsitz_staatsangehoerigkeit]
+    rationale: >-
+      Das Modell nennt für jedes Jahr auch die mittlere Zahl der Altersrenten. Für das Basisjahr braucht es den Dezember des
+      Vorjahres (Entscheid C-5.8).
 
   cross_border_commuters_observed:
     label: Ausländische Grenzgänger, Jahresmittel 1991 bis 2025

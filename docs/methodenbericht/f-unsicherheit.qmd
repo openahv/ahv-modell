@@ -376,14 +376,22 @@ $$ {#eq-zufallsweg}
 mit $F$ dem ersten Jahr mit festen Rückgangsraten der Sterblichkeit (2076). Bis 2055 verschiebt $x_k$ den Pfad der
 Lebenserwartung selbst, danach trägt die Verschiebung der Lebenserwartung den Rest (@eq-verschiebung-lebenserwartung).
 Zwei Reste $r(t)$ nehmen auf, was frühere Prognosen bei den Ausgaben und bei den Beiträgen verfehlt haben; sie wirken als
-Faktor $e^{r(t)}$ auf die Renten und auf die Beiträge und sind voneinander unabhängig:
+Faktor $e^{r(t)}$ auf die Renten und auf die Beiträge:
 
 $$
 r(t) = \delta \cdot \min(t - t_0, H), \qquad \delta \sim N\!\bigl(0, s_r^2\bigr), \qquad
 s_r^2 = \frac{\sum_{h \le H} e^2}{\sum_{h \le H} h^2}
 $$ {#eq-rest}
 
-über alle Paare aus zehn Startjahren von 2004 bis 2023 und Zieljahren im Abstand $h$. Der Fehler $e$ ist jener, der bleibt,
+über alle Paare aus zehn Startjahren von 2004 bis 2023 und Zieljahren im Abstand $h$. Die zwei Steigungen werden zusammen
+gezogen, weil zu hohe Ausgaben und zu tiefe Beiträge früher in denselben Prognosen vorkamen:
+
+$$
+\delta_1 = s_1 z_1, \qquad \delta_2 = s_2\bigl(\rho\,z_1 + \sqrt{1 - \rho^2}\,z_2\bigr), \qquad
+\rho = \frac{\sum e_1 e_2}{\sqrt{\sum e_1^2 \sum e_2^2}}
+$$ {#eq-reste-zusammen}
+
+mit $z_1, z_2$ standardnormal und $\rho$ = −0,69 aus den 66 gemeinsamen Paaren bis $h = 8$, um null gemessen wie $s_r$. Der Fehler $e$ ist jener, der bleibt,
 wenn in der alten Prognose die eingetretenen Löhne, Preise und Rentenbeträge stehen; Lohn und Teuerung schwanken schon als
 eigene Grössen und sollen nicht doppelt zählen. Ab 2015 sind es Prognosen des Modells mit dem Wissen von damals und dem Recht
 von heute. Davor sind es Fassungen des BSV, bei denen die Ausgaben mit dem Verhältnis der eingetretenen zur angenommenen
@@ -401,8 +409,8 @@ Matrix $R$ korreliert. Das Basisjahr bleibt gemessen; das reale Wachstum der Meh
 
 **Schätzung** ([Entscheid L-4.3 (Schätzung aus den Messreihen)](../entscheidungen/L-4-stochastische-projektion.md#l-4-3)).
 $\varphi_k$ und $\sigma_k$ kommen aus Kleinst-Quadraten auf den Messreihen in
-`validation/reference/stochastik_messreihen.csv` (Geburtenziffer 1980–2025, Lebenserwartung 1970–2022, Wanderung
-1981–2025, Lohn, Teuerung und Rendite 1994–2025), $\varphi_k$ zwischen 0 und 0,99. Beim Zufallsweg misst $\sigma_k$
+`validation/reference/stochastik_messreihen.csv` und `iv_schuld_1993_2025.csv` (Geburtenziffer 1980–2025, Lebenserwartung
+1970–2022, Wanderung 1981–2025, Lohn, Teuerung und Rendite 1994–2025), $\varphi_k$ zwischen 0 und 0,99. Beim Zufallsweg misst $\sigma_k$
 die Streuung über fünf Jahre, damit Schocks, die sich umkehren (ein Grippe- oder Pandemiejahr), nicht als dauernd
 zählen:
 
@@ -410,9 +418,16 @@ $$
 \sigma_k^2 = \frac{1}{5}\,\overline{\bigl(x(t+5) - x(t) - 5\,\bar d\bigr)^2}.
 $$ {#eq-zufallsweg-sigma}
 
-Die reale Rendite eines gemessenen Jahres ist $\bigl(1 + E(t)/(K(t-1) + U(t)/2)\bigr)/(1 + \pi(t)) - 1$ mit
-Anlageergebnis $E$, Kapital $K$, Umlageergebnis $U$ und Teuerung $\pi$, auf derselben Basis wie im Modell
-(@eq-anlageergebnis). $R$ hat nur Einträge für Paare mit bekanntem Mechanismus, deren Korrelation nach Fisher auf dem
+Die reale Rendite eines gemessenen Jahres zählt nur das angelegte Geld, wie im Modell (@eq-anlageergebnis):
+
+$$
+\frac{1 + \bigl(E(t) - Z^{\text{IV}}(t)\bigr)/X(t)}{1 + \pi(t)} - 1, \qquad
+X(t) = K(t-1) - D^{\text{IV}}(t-1) - q\,C(t-1) + \tfrac12 U(t)
+$$ {#eq-rendite-gemessen}
+
+mit Anlageergebnis $E$, Zins der IV $Z^{\text{IV}}$, Kapital $K$, Schuld der IV $D^{\text{IV}}$, Geld im laufenden Betrieb
+$q\,C$, Umlageergebnis $U$ und Teuerung $\pi$. Sie schwankt um 6,4 Prozent im Jahr. Am ganzen Kapital gemessen wären es nur 4,4, weil das
+Darlehen an die IV und das Geld im Betrieb nicht mit den Märkten schwanken. $R$ hat nur Einträge für Paare mit bekanntem Mechanismus, deren Korrelation nach Fisher auf dem
 5-Prozent-Niveau gesichert ist ($|\operatorname{artanh}(r)|\,\sqrt{n-3} > 1{,}96$).
 
 **Auswertung** ([Entscheid L-4.4 (Zahl der Läufe, Startwert und gespeichertes Ergebnis)](../entscheidungen/L-4-stochastische-projektion.md#l-4-4)).
@@ -426,7 +441,8 @@ $$
 \hat P\bigl(F(t) < c\bigr) = \frac{1}{N} \sum_{i=1}^{N} \mathbf 1\bigl[F_i(t) < c\bigr], \qquad c \in \{0, 50\}
 $$ {#eq-wahrscheinlichkeit}
 
-mit $F_i(t)$ dem Fonds in Prozent der Ausgaben; ihr Standardfehler ist höchstens $\sqrt{0{,}25/N}$, 1,6 Prozentpunkte.
+mit $F_i(t)$ dem Fonds in Prozent der Ausgaben. Bei einseitigen Aussagen wie «unter 50 Prozent» ist ihr Standardfehler höchstens
+$\sqrt{0{,}25/N}$, also 1,6 Prozentpunkte. Weil die Läufe in Paaren kommen, ist er kleiner und wird aus den Mitteln der Paare gerechnet.
 
 **Prüfung** ([Entscheid L-4.5 (Prüfung des Fächers)](../entscheidungen/L-4-stochastische-projektion.md#l-4-5)). Je
 Horizont $h$ ist die Abweichung eines Laufs $e = X^{\text{Szenario}} - X^{\text{Lauf}}$ wie ein früherer Fehler
@@ -440,11 +456,14 @@ $$ {#eq-vereinbar}
 die Wahrscheinlichkeit, dass die grösste von $k$ unabhängigen Abweichungen im Band bleibt. Stimmt der Fächer, ist
 $p_h$ gleichverteilt; der Fächer ist mit dem Band vereinbar, wenn $0{,}025 \le p_h \le 0{,}975$ (zweiseitig 5 Prozent,
 vor der Rechnung festgelegt; das Ergebnis mit 10 Prozent steht daneben). Massstab sind die früheren Fehler des Modells
-mit dem Recht von heute; ihnen widerspricht der Fächer in keinem von 21 Vergleichen. Gegen das Band V-5.1, das auch
-Gesetzesänderungen enthält, hält er beim Fonds in jedem Jahr; beim Umlageergebnis ist er 2032 zu eng. Die Zahlen der Prüfung, der
-Rückrechnung ab 2015, der Beitrag jeder Grösse zur Breite des Fächers und sechs Rechnungen mit anderer Methode (ohne
-Reste, Reste nur bis 2033 wachsend, Reste nur aus dem Modell, unsichere Schätzwerte, kürzere Reihen, Start beim Messwert)
-stehen in `validation/prognosen/stochastik.json` und in Entscheid L-4.5. Die Breite des Fächers hängt 2040 zu 68 Prozent an
+mit dem Recht von heute. Ihnen widerspricht der Fächer in keinem von 21 Vergleichen. Auch das Band V-5.1, das
+Gesetzesänderungen enthält, hält er in jedem Jahr. **Diese Prüfung ist nicht unabhängig:** Aus denselben fünf Prognosen des Modells sind
+auch die zwei Reste zum Teil geschätzt, und die 21 Vergleiche zählen nur etwa wie zwei. Eine strengere Probe nimmt nur, was Ende 2015
+bekannt war. Auch dieser Fächer hält alle 21 Vergleiche, einer liegt genau auf der Grenze. An den früheren Fehlern gemessen liegt der
+Fächer nahe am breiten Rand, mit unsicheren Schätzwerten wäre er 2040 um weitere 20 Prozent breiter. Die Zahlen der Prüfung, der
+Rückrechnung ab 2015, der Beitrag jeder Grösse zur Breite des Fächers und sieben Rechnungen mit anderer Methode (ohne
+Reste, Reste nur bis 2033 wachsend, Reste nur aus dem Modell, unsichere Schätzwerte, kürzere Reihen, Start beim Messwert, fester
+Schuldzins) stehen in `validation/prognosen/stochastik.json` und in Entscheid L-4.5. Die Breite des Fächers hängt 2040 zu 69 Prozent an
 den Resten.
 
 ## Die Bandbreite des BSV ist anders gebaut

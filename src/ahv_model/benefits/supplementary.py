@@ -18,7 +18,13 @@ real growth :math:`g` (@eq-el-kosten):
 .. math::
 
     c(t) = c(0) \, \frac{I(t)}{I(0)} \, (1 + g)^{t}, \qquad
-    \mathrm{EL}(t) = Z(t) \, c(t)
+    \mathrm{EL}(t) = Z(t) \, c(t) \, \frac{\bar Z^{\text{AHV}}(t) / Z^{\text{AHV}}(t)}
+    {\bar Z^{\text{AHV}}(0) / Z^{\text{AHV}}(0)}
+
+The cases are counted in December, the EL flow over the year: they follow the mean number of
+pensions of the year :math:`\bar Z^{\text{AHV}}`, like the pensions (decision C-5.8). The mean EL
+is the amount of a year per person at its end, as the statistics give it, so the base year stays on
+the accounts.
 
 **Federal and cantonal share.** The Confederation pays five eighths of the part for the cost of
 living (Art. 13 Abs. 1 ELG), the cantons the rest, with the share :math:`\sigma` of that part
@@ -81,8 +87,8 @@ def run_supplementary_benefits(
     parameters : ResolvedParameters
         Resolved parameters: take-up rate, mean EL of the base year, real growth, shares.
     yearly : pandas.DataFrame
-        The yearly table of modules A to C: old-age pensions in Switzerland (men and women),
-        pension index, price index.
+        The yearly table of modules A to C: old-age pensions in Switzerland (men and women) in
+        December and on average over the year, pension index, price index.
 
     Returns
     -------
@@ -90,16 +96,17 @@ def run_supplementary_benefits(
         One row per year (index ``year``) with the columns of :data:`YEARLY_COLUMNS`.
     """
     years = parameters.years
-    pensions = (
-        yearly["old_age_pensioners_switzerland_men"].to_numpy()
-        + yearly["old_age_pensioners_switzerland_women"].to_numpy()
+    pensions, over_the_year = (
+        yearly[f"{column}_men"].to_numpy() + yearly[f"{column}_women"].to_numpy()
+        for column in ("old_age_pensioners_switzerland", "old_age_pensioners_mean_switzerland")
     )
     cases = pensions * parameters["el_ahv_take_up_rate"]
+    of_the_year = over_the_year / pensions
     index = yearly["pension_index"].to_numpy()
     growth = np.cumprod(1.0 + parameters["el_ahv_real_cost_growth"])
     growth = growth / growth[0]
     cost = parameters.at_start("el_ahv_cost_per_case_start") * index / index[0] * growth
-    total = cases * cost / MILLION
+    total = cases * cost * of_the_year / of_the_year[0] / MILLION
     federal = federal_share_of_el(parameters) * total
     columns = {
         "el_ahv_cases": cases,

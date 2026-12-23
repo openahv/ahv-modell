@@ -17,6 +17,9 @@ from ahv_model.labour import SEX_NAMES
 PLACE_LABELS = {"switzerland": "in der Schweiz", "abroad": "im Ausland"}
 """German labels of the places of residence of the pensioners."""
 
+SEX_LABELS = {"men": "Männer", "women": "Frauen"}
+"""German labels of the sexes."""
+
 YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     "pension_index": (
         "Rentenindex (Mischindex): Stand der Verordnung, danach vom Modell fortgeschrieben",
@@ -35,6 +38,14 @@ YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     ),
     "old_age_pensioners_abroad_men": ("Altersrenten im Ausland im Dezember, Männer", "Renten"),
     "old_age_pensioners_abroad_women": ("Altersrenten im Ausland im Dezember, Frauen", "Renten"),
+    **{
+        f"old_age_pensioners_mean_{place}_{sex}": (
+            f"Altersrenten {where} im Mittel des Jahres, {SEX_LABELS[sex]}",
+            "Renten",
+        )
+        for place, where in PLACE_LABELS.items()
+        for sex in SEX_NAMES
+    },
     "new_pension_level_men": ("Neurente der Männer in der Schweiz", "Minimalrenten"),
     "new_pension_level_women": ("Neurente der Frauen in der Schweiz", "Minimalrenten"),
     "new_pension_credits_men": (

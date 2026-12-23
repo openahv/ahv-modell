@@ -1,12 +1,13 @@
 """Effect of a higher reference age and the figures of the Federal Council (decision C-1.4).
 
 Runs the base case, the button «Rentenalter 66» of the website (from 2030, 3 months a year, 66 years from
-2033) with the defaults of the model and with the upper limit (everybody goes a full year later and the
-earliest age of early drawing rises with the reference age), the earlier button (66 years at once from
+2033) with the defaults of the model and with the upper limit (everybody also works a full year longer and
+the earliest age of early drawing rises with the reference age), the earlier button (66 years at once from
 2026) and the path of the pension initiative, and writes ``docs/rentenalter-66.md``: the figures year by
-year, the split of the effect into its parts, the hand calculations, the calibration step by step against
-the figures of the Federal Council (message on the pension initiative, BBl 2022 1711, message on AHV 21,
-BBl 2019 6305, and the report of the BSV of 25 April 2023) and the check against the range of Ecoplan.
+year, the split of the effect into its parts, the hand calculations, the comparison with the series of the
+BSV of May 2026 and with the older figures of the Federal Council (message on the pension initiative, BBl
+2022 1711, message on AHV 21, BBl 2019 6305, and the report of the BSV of 25 April 2023) and the check
+against the range of Ecoplan.
 
 Usage: ``uv run python scripts/rentenalter66.py``
 """
@@ -36,6 +37,7 @@ from ahv_model.reference_age_effect import (
     check_parts,
     cohort_saving,
     compare_with_federal_council,
+    compare_with_the_bsv,
     cumulative_parts,
     effect_in_prices_of_2022,
     effect_without_thirteenth_pension,
@@ -58,33 +60,42 @@ PASS_THROUGH = "reference_age_pass_through"
 PASS_THROUGH_LABOUR = "reference_age_pass_through_labour"
 MINIMUM_AGE_SHIFT = "early_withdrawal_minimum_age_shift"
 UPPER = {PASS_THROUGH: 1.0, PASS_THROUGH_LABOUR: 1.0, MINIMUM_AGE_SHIFT: 1.0}
-"""The upper limit: everybody goes a full year later and the earliest age of early drawing rises with the reference age (the model before decision C-1.4)."""
-FEDERAL_COUNCIL_SHARE = 0.66
-"""Ecoplan 2022 (BBl 2022 1711, p. 31): the age of leaving the labour force rises by 0.66 years per year of reference age."""
+"""The upper limit: everybody claims and works a full year later and the earliest age of early drawing rises with the reference age."""
+UPPER_PATHS = {"pass_through": 1.0, "pass_through_labour": 1.0, "minimum_age_shift": 1.0}
+"""The same as the arguments of :func:`run_paths`."""
+FEDERAL_COUNCIL_2022 = {"pass_through": 0.66, "pass_through_labour": 0.66}
+"""Ecoplan 2022 (BBl 2022 1711, p. 31): the age of leaving the labour force rises by 0.66 years per year of reference age. Table 5 of the message fits the same share for the claim."""
 ECOPLAN_RANGE = (36_000, 90_000)
 """Additional full-time equivalents in 2033 in the scenarios of Ecoplan (BBl 2022 1711, p. 31)."""
 STAGED_PATH = {2026: 65.0, 2030: 65.25, 2031: 65.5, 2032: 65.75, 2033: 66.0}
 """The reference age of the button by year, for men and women (3 months a year from 2030)."""
 
+STEP_OF_THE_BSV = {2026: 65.0, 2030: 66.0}
+"""The reference age of the example of the BSV of May 2026: 66 years at once from 2030."""
+
 STEPS = (
     (
-        "Alle gehen ein ganzes Jahr später, das Fenster des Vorbezugs wandert mit, keine Kürzung (der Stand vor Entscheid C-1.4)",
-        {"pass_through": 1.0, "minimum_age_shift": 1.0, "reduction_rate": 0.0},
+        "Alle gehen ein ganzes Jahr später, das Fenster des Vorbezugs wandert mit, keine Kürzung",
+        {**UPPER_PATHS, "reduction_rate": 0.0},
     ),
     (
-        "Weitergabe 0,66 (Ecoplan), das Fenster wandert mit dem Verhalten, keine Kürzung",
-        {"pass_through": 0.66, "minimum_age_shift": 0.66, "reduction_rate": 0.0},
+        "Weitergabe 0,66 bei Bezug und Erwerb (Annahme des Bundes von 2022), das Fenster wandert mit dem Verhalten, keine Kürzung",
+        {**FEDERAL_COUNCIL_2022, "minimum_age_shift": 0.66, "reduction_rate": 0.0},
     ),
     (
         "Dazu das Mindestalter des Vorbezugs bleibt bei 63 Jahren (Art. 40 AHVG), keine Kürzung",
-        {"pass_through": 0.66, "minimum_age_shift": 0.0, "reduction_rate": 0.0},
+        {**FEDERAL_COUNCIL_2022, "minimum_age_shift": 0.0, "reduction_rate": 0.0},
     ),
     (
-        "Dazu die Kürzung von 6,8 % je Jahr (Art. 56bis AHVV): die Voreinstellung des Modells",
+        "Dazu die Kürzung von 6,8 % je Jahr (Art. 56bis AHVV)",
+        {**FEDERAL_COUNCIL_2022},
+    ),
+    (
+        "Voreinstellung des Modells: Weitergabe 1 beim Bezug und 0,5 beim Erwerb (BSV, Mai 2026), Mindestalter 63, Kürzung 6,8 %",
         {},
     ),
 )
-"""The steps from the old model to the defaults, as the arguments of :func:`run_paths`."""
+"""The steps from the simplest run to the assumptions of 2022 and to the defaults, as the arguments of :func:`run_paths`."""
 
 REDUCTION_CASES = (
     ("Gesetz: 6,8 % je Jahr (Art. 56bis Abs. 1 AHVV), die Voreinstellung", None),
@@ -264,8 +275,33 @@ def hand_tables(base: Results, now: Results) -> list[str]:
     return rows
 
 
+def bsv_table(base: Results) -> list[str]:
+    """Rows: 66 years at once from 2030, the model with the defaults and with the shares of 2022 against the BSV."""
+    path = STEP_OF_THE_BSV
+    default, of_2022 = (
+        compare_with_the_bsv(base, run_paths(path, path, count_of_the_bsv=True, **arguments))
+        for arguments in ({}, FEDERAL_COUNCIL_2022)
+    )
+    rows = [
+        "| Jahr | BSV: eingespart, netto (Mio. Fr.) | Modell | Verhältnis | BSV: zusätzliche Beiträge (Mio. Fr.) | Modell | Verhältnis | Mit der Annahme von 2022 (0,66 und 0,66): Ersparnis / Beiträge, Verhältnis |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+
+    def row(label: str, a: pd.Series, b: pd.Series) -> str:
+        return (
+            f"| {label} | {number(a['bsv_saving'], 0)} | {number(a['model_saving'], 0)} | {number(a['model_saving'] / a['bsv_saving'], 2)} "
+            f"| {number(a['bsv_contributions'], 0)} | {number(a['model_contributions'], 0)} | {number(a['model_contributions'] / a['bsv_contributions'], 2)} "
+            f"| {number(b['model_saving'] / b['bsv_saving'], 2)} / {number(b['model_contributions'] / b['bsv_contributions'], 2)} |"
+        )
+
+    for year in default.index:
+        rows.append(row(str(year), default.loc[year], of_2022.loc[year]))
+    rows.append(row("**2030 bis 2040**", default.sum(), of_2022.sum()))
+    return rows
+
+
 def calibration_table(base: Results) -> list[str]:
-    """Rows: the model next to table 5 of the Federal Council, step by step from the old model to the defaults."""
+    """Rows: the model next to table 5 of the Federal Council, step by step to its assumptions, then the defaults."""
     path = initiative_path()
     head = (
         "| Lauf | Ausgaben 2030 (Mio. Fr.) | Verhältnis | Ausgaben 2032 (Mio. Fr.) | Verhältnis "
@@ -280,7 +316,7 @@ def calibration_table(base: Results) -> list[str]:
     ]
     with_13th = []
     for label, arguments in STEPS:
-        reform = run_paths(path, path, **arguments)
+        reform = run_paths(path, path, count_of_the_bsv=True, **arguments)
         by_year = {
             int(row["year"]): row
             for row in compare_with_federal_council(
@@ -295,10 +331,10 @@ def calibration_table(base: Results) -> list[str]:
             f"| {number(a['model_contributions'], 0, True)} | {number(a['ratio_contributions'], 2)} "
             f"| {number(b['model_contributions'], 0, True)} | {number(b['ratio_contributions'], 2)} |"
         )
-    first, last = with_13th[0][1], with_13th[-1][1]
+    of_2022 = with_13th[-2][1]
     rows += [
         "",
-        f"Die Ausgaben des Modells sind ohne die 13. Altersrente gerechnet (die Tabelle des Bundes ist von 2022, die 13. Altersrente zahlt das Modell ab 2026). Mit ihr liegt die Voreinstellung bei {number(last[2030]['ratio_expenditure'], 2)} (2030) und {number(last[2032]['ratio_expenditure'], 2)} (2032), der Stand vor dem Entscheid bei {number(first[2030]['ratio_expenditure'], 2)} und {number(first[2032]['ratio_expenditure'], 2)}.",
+        f"Die Ausgaben des Modells sind ohne die 13. Altersrente gerechnet (die Tabelle des Bundes ist von 2022, die 13. Altersrente zahlt das Modell ab 2026). Mit ihr liegt der Lauf mit den Annahmen des Bundes und der Kürzung bei {number(of_2022[2030]['ratio_expenditure'], 2)} (2030) und {number(of_2022[2032]['ratio_expenditure'], 2)} (2032).",
     ]
     return rows
 
@@ -313,17 +349,21 @@ def ahv21_table(base: Results) -> list[str]:
     ]
     cases = (
         (
-            "Alle gehen später, das Mindestalter des Vorbezugs wandert mit",
-            {"pass_through": 1.0, "minimum_age_shift": 1.0},
+            "Alle gehen später und arbeiten länger, das Mindestalter des Vorbezugs wandert mit",
+            UPPER_PATHS,
         ),
         (
-            "Alle gehen später, das Mindestalter bleibt bei 63 Jahren (Gesetz)",
-            {"pass_through": 1.0, "minimum_age_shift": 0.0},
+            "Alle gehen später und arbeiten länger, das Mindestalter bleibt bei 63 Jahren (Gesetz)",
+            {**UPPER_PATHS, "minimum_age_shift": 0.0},
         ),
-        ("Weitergabe 0,66, das Mindestalter bleibt (Voreinstellung)", {}),
+        ("Weitergabe 0,66 bei Bezug und Erwerb, das Mindestalter bleibt", FEDERAL_COUNCIL_2022),
+        (
+            "Weitergabe 1 beim Bezug und 0,5 beim Erwerb, das Mindestalter bleibt (Voreinstellung)",
+            {},
+        ),
     )
     for label, arguments in cases:
-        reform = run_paths(women={2026: 66.0}, **arguments)
+        reform = run_paths(women={2026: 66.0}, count_of_the_bsv=True, **arguments)
         expenditure = effect_without_thirteenth_pension(
             base.yearly, reform.yearly, "expenditure", 2030
         )
@@ -339,12 +379,15 @@ def pay_as_you_go_table(base: Results) -> list[str]:
     """Rows: the pay-as-you-go result of the report of the BSV against the model, without the 13th old-age pension."""
     long_path = initiative_path(long=True)
     cases = {
-        "upper": run_paths(long_path, long_path, pass_through=1.0, minimum_age_shift=1.0),
-        "default": run_paths(long_path, long_path),
-        "uncut": run_paths(long_path, long_path, reduction_rate=0.0),
+        name: run_paths(long_path, long_path, count_of_the_bsv=True, **arguments)
+        for name, arguments in (
+            ("of_2022", FEDERAL_COUNCIL_2022),
+            ("neutral", {**FEDERAL_COUNCIL_2022, "reduction_rate": NEUTRAL_REDUCTION_RATE}),
+            ("default", {}),
+        )
     }
     rows = [
-        "| Jahr | Referenzalter | BSV: Umlageergebnis höher um (Mio. Fr.) | Modell, obere Grenze (Mio. Fr.) | Verhältnis | Modell, Voreinstellung (Mio. Fr.) | Verhältnis | Modell, Voreinstellung ohne Kürzung (Mio. Fr.) | Verhältnis |",
+        "| Jahr | Referenzalter | BSV: Umlageergebnis höher um (Mio. Fr.) | Modell mit der Annahme von 2022 (Mio. Fr.) | Verhältnis | Dasselbe mit der neutralen Kürzung von 4,0 % (Mio. Fr.) | Verhältnis | Modell, Voreinstellung (Mio. Fr.) | Verhältnis |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
     for year, gain in BSV_RESULT_GAIN.items():
@@ -358,9 +401,9 @@ def pay_as_you_go_table(base: Results) -> list[str]:
         }
         rows.append(
             f"| {year} | {number(65 + BSV_AGE_ABOVE_65[year], 2)} | {number(gain, 0, True)} "
-            f"| {number(model['upper'], 0, True)} | {number(model['upper'] / gain, 2)} "
-            f"| {number(model['default'], 0, True)} | {number(model['default'] / gain, 2)} "
-            f"| {number(model['uncut'], 0, True)} | {number(model['uncut'] / gain, 2)} |"
+            f"| {number(model['of_2022'], 0, True)} | {number(model['of_2022'] / gain, 2)} "
+            f"| {number(model['neutral'], 0, True)} | {number(model['neutral'] / gain, 2)} "
+            f"| {number(model['default'], 0, True)} | {number(model['default'] / gain, 2)} |"
         )
     return rows
 
@@ -387,26 +430,30 @@ class ReductionCase:
     """Fund in percent of a yearly expenditure of the button, by year."""
     fund_stays_positive: bool
     expenditure: dict[int, float]
-    """Expenditure of the initiative without the 13th pension against table 5, by year (ratio)."""
+    """Expenditure of the initiative with the shares of 2022, without the 13th pension, against table 5, by year (ratio)."""
     result: dict[int, float]
-    """Pay-as-you-go result of the initiative without the 13th pension against the report of the BSV, by year (ratio)."""
+    """Pay-as-you-go result of the same run against the report of the BSV, by year (ratio)."""
 
 
 def reduction_runs(base: Results) -> list[ReductionCase]:
-    """The button and the initiative at each rate of :data:`REDUCTION_CASES`: the figures of the sensitivity."""
+    """The button and the initiative at each rate of :data:`REDUCTION_CASES`: the figures of the sensitivity.
+
+    ``base`` counts as the BSV does; the button runs with the count of the model.
+    """
     path = initiative_path()
     long_path = initiative_path(long=True)
+    of_2022 = {**FEDERAL_COUNCIL_2022, "count_of_the_bsv": True}
     cases = []
     for label, rate in REDUCTION_CASES:
         button = run_paths(STAGED_PATH, STAGED_PATH, reduction_rate=rate).yearly
-        initiative = run_paths(path, path, reduction_rate=rate)
+        initiative = run_paths(path, path, reduction_rate=rate, **of_2022)
         by_year = {
             int(row["year"]): row
             for row in compare_with_federal_council(
                 base, initiative, FEDERAL_COUNCIL_INITIATIVE, (2030, 2032)
             )
         }
-        long_run = run_paths(long_path, long_path, reduction_rate=rate)
+        long_run = run_paths(long_path, long_path, reduction_rate=rate, **of_2022)
         cases.append(
             ReductionCase(
                 label=label,
@@ -429,9 +476,9 @@ def reduction_runs(base: Results) -> list[ReductionCase]:
 
 
 def reduction_table(base: Results) -> list[str]:
-    """Rows: the button with the defaults at four rates of the cut, against the figures of the Federal Council."""
+    """Rows: the button with the defaults at each rate of the cut, and the run of 2022 against the figures of the Federal Council."""
     rows = [
-        "| Kürzung je Jahr des Vorbezugs | Fonds 2040 (%) | Fonds 2070 (%) | Fonds 2100 (%) | Ausgaben 2030 / 2032 gegen Tabelle 5 | Umlageergebnis 2030 / 2032 / 2035 / 2040 gegen den Bericht des BSV |",
+        "| Kürzung je Jahr des Vorbezugs | Fonds 2040 (%) | Fonds 2070 (%) | Fonds 2100 (%) | Mit der Annahme von 2022: Ausgaben 2030 / 2032 gegen Tabelle 5 | Umlageergebnis 2030 / 2032 / 2035 / 2040 gegen den Bericht des BSV von 2023 |",
         "|---|---|---|---|---|---|",
     ]
     for case in reduction_runs(base):
@@ -444,27 +491,44 @@ def reduction_table(base: Results) -> list[str]:
 
 
 def first_age_rows(base: Results) -> list[dict[str, float]]:
-    """The contributions at four first ages of the shift of the participation rates.
+    """The contributions at four first ages of the shift of the participation rates, with the count of the BSV.
 
-    For each age of :data:`FIRST_AGES`: the contributions of the pension initiative in 2030 and 2032
-    and of the women of AHV 21 in 2030 against the Federal Council, and the additional full-time
-    equivalents of the initiative in 2033.
+    For each age of :data:`FIRST_AGES`: the contributions of the step of the BSV of 2026 in its
+    first year and over 2030 to 2040 (defaults), those of the pension initiative in 2030 and 2032 and
+    of the women of AHV 21 in 2030 against the Federal Council (shares of 2022), and the additional
+    full-time equivalents of the initiative in 2033.
     """
     path = initiative_path()
     women = FEDERAL_COUNCIL_AHV21_WOMEN[2030]["contributions"]
+    of_2022 = {**FEDERAL_COUNCIL_2022, "count_of_the_bsv": True}
     rows = []
     for age, _ in FIRST_AGES:
-        initiative = run_paths(path, path, first_shifting_age=float(age))
+        step = compare_with_the_bsv(
+            base,
+            run_paths(
+                STEP_OF_THE_BSV,
+                STEP_OF_THE_BSV,
+                first_shifting_age=float(age),
+                count_of_the_bsv=True,
+            ),
+        )
+        initiative = run_paths(path, path, first_shifting_age=float(age), **of_2022)
         by_year = {
             int(row["year"]): row
             for row in compare_with_federal_council(
                 base, initiative, FEDERAL_COUNCIL_INITIATIVE, (2030, 2032)
             )
         }
-        of_women = run_paths(women={2026: 66.0}, first_shifting_age=float(age))
+        of_women = run_paths(women={2026: 66.0}, first_shifting_age=float(age), **of_2022)
         rows.append(
             {
                 "age": float(age),
+                "step_2030": float(
+                    step["model_contributions"][2030] / step["bsv_contributions"][2030]
+                ),
+                "step_all": float(
+                    step["model_contributions"].sum() / step["bsv_contributions"].sum()
+                ),
                 "initiative_2030": float(by_year[2030]["ratio_contributions"]),
                 "initiative_2032": float(by_year[2032]["ratio_contributions"]),
                 "women_2030": effect_in_prices_of_2022(
@@ -480,12 +544,12 @@ def first_age_rows(base: Results) -> list[dict[str, float]]:
 def first_age_table(base: Results) -> list[str]:
     """Rows: the contributions against the Federal Council at four first ages of the shift."""
     rows = [
-        "| Erstes Alter der Verschiebung | Beiträge Renteninitiative 2030 (Verhältnis zum Bund) | Beiträge Renteninitiative 2032 | Beiträge der Frauen von AHV 21 im Jahr 2030 | Zusätzliche Vollzeitstellen 2033 (Ecoplan: 36’000 bis 90’000) |",
-        "|---|---|---|---|---|",
+        "| Erstes Alter der Verschiebung | Ein Jahr mehr ab 2030 gegen das BSV: Beiträge 2030 | Beiträge 2030 bis 2040 | Beiträge Renteninitiative 2030 (Annahme und Zahl des Bundes von 2022) | Beiträge Renteninitiative 2032 | Beiträge der Frauen von AHV 21 im Jahr 2030 | Zusätzliche Vollzeitstellen 2033 (Ecoplan: 36’000 bis 90’000) |",
+        "|---|---|---|---|---|---|---|",
     ]
     for (_, label), row in zip(FIRST_AGES, first_age_rows(base), strict=True):
         rows.append(
-            f"| {label} | {number(row['initiative_2030'], 2)} | {number(row['initiative_2032'], 2)} "
+            f"| {label} | {number(row['step_2030'], 2)} | {number(row['step_all'], 2)} | {number(row['initiative_2030'], 2)} | {number(row['initiative_2032'], 2)} "
             f"| {number(row['women_2030'], 2)} | +{number(row['extra_fte_2033'], 0)} |"
         )
     return rows
@@ -496,12 +560,23 @@ def behaviour_table(base: Results) -> list[str]:
     path = initiative_path()
     cases = (
         (
-            "Obere Grenze (alle später, das Mindestalter wandert mit)",
-            {"pass_through": 1.0, "minimum_age_shift": 1.0},
+            "Obere Grenze (alle beziehen und arbeiten ein Jahr später, das Mindestalter wandert mit)",
+            UPPER_PATHS,
             1.0,
             1.0,
         ),
-        ("Voreinstellung (Weitergabe 0,66, das Mindestalter bleibt)", {}, 0.66, 0.0),
+        (
+            "Annahme des Bundes von 2022 (0,66 bei Bezug und Erwerb, das Mindestalter bleibt)",
+            FEDERAL_COUNCIL_2022,
+            0.66,
+            0.0,
+        ),
+        (
+            "Voreinstellung (1 beim Bezug, 0,5 beim Erwerb, das Mindestalter bleibt)",
+            {},
+            1.0,
+            0.0,
+        ),
     )
     rows = [
         f"| Annahmen des Modells | Zusätzliche Vollzeitstellen 2033 (Ecoplan: {number(ECOPLAN_RANGE[0], 0)} bis {number(ECOPLAN_RANGE[1], 0)}) | Der Rentenbeginn rückt je Jahr Referenzalter um (Männer / Frauen) |",
@@ -519,29 +594,41 @@ def behaviour_table(base: Results) -> list[str]:
 
 def federal_council_tables() -> list[str]:
     """Rows: the model next to the Federal Council, at prices of 2022."""
-    base = run_settings({})
+    base = run_paths(count_of_the_bsv=True)
     rows = [
+        "Der Bundesrat und das BSV zählen den Rentenbestand vom Dezember für das ganze Jahr, das Modell nimmt das Mittel zweier Jahresenden (Entscheid C-5.8). Im ersten Jahr einer Erhöhung zeigt es darum rund die Hälfte. In diesem Abschnitt zählt das Modell wie der Bund, sonst verglichen die Tabellen zwei Zählweisen.",
+        "",
+        "### 5.1 Ein Jahr mehr ab 2030 nach dem BSV (Mai 2026)",
+        "",
+        "Das BSV rechnet im Hintergrunddokument vom 20. Mai 2026 ein Beispiel: Referenzalter 66 statt 65 für Männer und Frauen, sofort ab 2030, ohne Ausgleich für die ersten Jahrgänge. Es nimmt an, dass sich der Bezug der Rente ganz verschiebt und der Erwerb zur Hälfte. Diese zwei Werte sind die Voreinstellung des Modells. Die Beträge sind zu Preisen von 2025, die Ersparnis nach Abzug des tieferen Bundesbeitrags. Das BSV veröffentlicht die Reihen nur als Grafik (G.2 und G.4), abgelesen auf rund 2 Mio. Franken genau.",
+        "",
+        *bsv_table(base),
+        "",
+        "Das BSV nennt seine Reihe illustrativ und eine grobe Obergrenze, weil eine Erhöhung ohne Ausgleich kaum durchsetzbar sei.",
+        "",
+        "### 5.2 Tabelle 5 der Botschaft zur Renteninitiative (2022)",
+        "",
         f"Die Preise der Tabellen des Bundes sind jene von 2022, die konstanten Preise des Modells jene von 2025 (Faktor {number(price_ratio_2025_over_2022(), 4)}); das Modell ist hier auf Preise von 2022 umgerechnet. Zeitplan wie in der Botschaft (BBl 2022 1711, Tabelle 2, mit AHV 21): beide Geschlechter 65 Jahre und 2 Monate im Jahr 2028, dann 2 Monate mehr pro Jahr, 66 Jahre ab 2033.",
         "",
-        "### 5.1 Eichung an Tabelle 5 der Botschaft zur Renteninitiative",
-        "",
-        "Jeder Schritt nimmt einen Wert aus dem Gesetz oder aus einer Quelle dazu; keiner ist an die Zahlen des Bundes angepasst. Verhältnis ist Modell durch Bundesrat.",
+        "Der Bund nahm 2022 an, dass zwei Drittel der Erhöhung im Verhalten ankommen. Mit dieser Annahme trifft das Modell seine Ausgaben. Jeder Schritt nimmt einen Wert aus dem Gesetz oder aus einer Quelle dazu, keiner ist an die Zahlen des Bundes angepasst. Mit der neuen Voreinstellung spart es mehr, weil das BSV seit 2026 anders rechnet. Verhältnis ist Modell durch Bundesrat.",
         "",
         *calibration_table(base),
         "",
-        "### 5.2 Gegenprobe mit den Frauen von AHV 21",
+        "### 5.3 Gegenprobe mit den Frauen von AHV 21",
         "",
-        "Ein ganzes Jahr der Frauen im Jahr 2030 (Referenzalter 64 auf 65; Bund: BBl 2022 1711, Tabelle 5, Spalten «Referenzalter»; Modell: Referenzalter der Frauen 66 statt 65, ein ganzes Jahr). Das BSV rechnete 2019 mit einem Vorbezug ab 62 Jahren bei Referenzalter 65, das Mindestalter blieb also stehen.",
+        "Ein ganzes Jahr der Frauen im Jahr 2030 (Referenzalter 64 auf 65; Bund: BBl 2022 1711, Tabelle 5, Spalten «Referenzalter»; Modell: Referenzalter der Frauen 66 statt 65, ein ganzes Jahr). Das BSV rechnete 2019 mit allen, die später gehen und länger arbeiten, und bucht den leichteren Vorbezug in einer eigenen Spalte. Zu vergleichen ist darum die erste Zeile.",
         "",
         *ahv21_table(base),
         "",
-        "### 5.3 Umlageergebnis nach dem Bericht des BSV",
+        "Im Modell werden die Renten der Ehemänner später gekürzt, wenn die Frauen später beziehen (Entscheid C-3.12). Ob die Zahl des Bundes das enthält, ist offen. Sie prüft diesen Punkt darum nicht.",
         "",
-        "Das Umlageergebnis nach dem Bericht des BSV an die SGK-N vom 25. April 2023 (Preise 2022, Referenzszenario): Unterschied zwischen dem Ergebnis mit der Renteninitiative und mit AHV 21 allein. Zeitplan: 66 Jahre im Jahr 2033, dann gerade bis 67 Jahre im Jahr 2043. Das Modell ohne 13. Altersrente.",
+        "### 5.4 Umlageergebnis nach dem Bericht des BSV von 2023",
+        "",
+        "Das Umlageergebnis nach dem Bericht des BSV an die SGK-N vom 25. April 2023 (Preise 2022, Referenzszenario): Unterschied zwischen dem Ergebnis mit der Renteninitiative und mit AHV 21 allein. Zeitplan: 66 Jahre im Jahr 2033, dann gerade bis 67 Jahre im Jahr 2043. Das Modell ohne 13. Altersrente. Der Bericht rechnet mit der Annahme von 2022 und mit angepassten Kürzungssätzen.",
         "",
         *pay_as_you_go_table(base),
         "",
-        "### 5.4 Verhalten",
+        "### 5.5 Verhalten",
         "",
         "Ecoplan rechnet für die Renteninitiative mit 36’000 bis 90’000 zusätzlichen Vollzeitstellen im Jahr 2033 (BBl 2022 1711, S. 31).",
         "",
@@ -585,23 +672,21 @@ def render() -> str:
     lines = [
         "# Wirkung des Referenzalters 66 und Abgleich mit dem Bundesrat",
         "",
-        f"Erzeugt von `scripts/rentenalter66.py`; Basisszenario «BFS Referenz». Beträge in Mrd. Franken zu laufenden Preisen, wenn nichts anderes steht; «Fonds in %» in Prozent einer Jahresausgabe. Die Zahlen des Entscheids [C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4) stammen aus diesen Tabellen. Der Knopf «Rentenalter 66» der Webseite setzt das Referenzalter von Männern und Frauen ab {STAGED_START} um je {number(STAGED_PER_YEAR * 12, 0)} Monate pro Jahr hoch, also auf 66 Jahre ab {STAGED_START + 3}, und rechnet mit den Voreinstellungen des Modells: Weitergabe {number(FEDERAL_COUNCIL_SHARE, 2)} (Annahme des Bundes), das Mindestalter des Vorbezugs bleibt bei 63 Jahren (Art. 40 AHVG), die Kürzung beträgt 6,8 % je Jahr (Art. 56bis AHVV). Die «obere Grenze» nimmt an, dass alle ein ganzes Jahr später gehen und dass das Mindestalter des Vorbezugs mit dem Referenzalter steigt; so rechnete das Modell vor Entscheid C-1.4.",
+        f"Erzeugt von `scripts/rentenalter66.py`; Basisszenario «BFS Referenz». Beträge in Mrd. Franken zu laufenden Preisen, wenn nichts anderes steht; «Fonds in %» in Prozent einer Jahresausgabe. Die Zahlen des Entscheids [C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4) stammen aus diesen Tabellen. Der Knopf «Rentenalter 66» der Webseite setzt das Referenzalter von Männern und Frauen ab {STAGED_START} um je {number(STAGED_PER_YEAR * 12, 0)} Monate pro Jahr hoch, also auf 66 Jahre ab {STAGED_START + 3}, und rechnet mit den Voreinstellungen des Modells: Alle beziehen die Rente um so viel später (Weitergabe 1) und arbeiten halb so viel länger (Weitergabe 0,5), wie das BSV seit Mai 2026 rechnet. Das Mindestalter des Vorbezugs bleibt bei 63 Jahren (Art. 40 AHVG), die Kürzung beträgt 6,8 % je Jahr (Art. 56bis AHVV). Die «obere Grenze» nimmt an, dass alle auch ein ganzes Jahr länger arbeiten und dass das Mindestalter des Vorbezugs mit dem Referenzalter steigt.",
         "",
         "## 1. Die Läufe nebeneinander",
         "",
         *overview_table("Basisfall", r["base"]),
         "",
         *overview_table(
-            "Referenzalter 66 sofort ab 2026 (früherer Knopf), obere Grenze: alle gehen später",
+            "Referenzalter 66 sofort ab 2026 (früherer Knopf), obere Grenze",
             r["now"],
         ),
         "",
-        *overview_table(
-            f"Knopf: 66 ab {STAGED_START + 3}, obere Grenze: alle gehen später", r["button_upper"]
-        ),
+        *overview_table(f"Knopf: 66 ab {STAGED_START + 3}, obere Grenze", r["button_upper"]),
         "",
         *overview_table(
-            f"Knopf mit den Voreinstellungen: Weitergabe {number(100 * FEDERAL_COUNCIL_SHARE, 0)} %, Mindestalter 63, Kürzung",
+            "Knopf mit den Voreinstellungen: Weitergabe 1 beim Bezug und 0,5 beim Erwerb, Mindestalter 63, Kürzung",
             r["button"],
         ),
         "",
@@ -631,7 +716,7 @@ def render() -> str:
         "",
         *hand_tables(r["base"], r["now"]),
         "",
-        "## 5. Abgleich mit dem Bundesrat",
+        "## 5. Abgleich mit dem Bund",
         "",
         *federal_council_tables(),
         "",
@@ -647,12 +732,22 @@ def render() -> str:
     staged = run_paths(STAGED_PATH, STAGED_PATH)
     cases = (
         ("Basisfall", base),
-        ("Obere Grenze: alle später, das Mindestalter wandert mit", button_upper),
         (
-            "Alle später, das Mindestalter bleibt bei 63 Jahren",
-            run_paths(STAGED_PATH, STAGED_PATH, pass_through=1.0).yearly,
+            "Obere Grenze: alle beziehen und arbeiten ein Jahr später, das Mindestalter wandert mit",
+            button_upper,
         ),
-        ("Voreinstellung: Weitergabe 0,66, Mindestalter 63, Kürzung", staged.yearly),
+        (
+            "Alle beziehen und arbeiten ein Jahr später, das Mindestalter bleibt bei 63 Jahren",
+            run_paths(STAGED_PATH, STAGED_PATH, pass_through_labour=1.0).yearly,
+        ),
+        (
+            "Voreinstellung: Weitergabe 1 beim Bezug und 0,5 beim Erwerb, Mindestalter 63, Kürzung",
+            staged.yearly,
+        ),
+        (
+            "Annahme des Bundes von 2022: Weitergabe 0,66 bei Bezug und Erwerb, Mindestalter 63, Kürzung",
+            run_paths(STAGED_PATH, STAGED_PATH, **FEDERAL_COUNCIL_2022).yearly,
+        ),
         (
             "Voreinstellung ohne Kürzung",
             run_paths(STAGED_PATH, STAGED_PATH, reduction_rate=0.0).yearly,
@@ -666,22 +761,28 @@ def render() -> str:
             f"| {name} | {number(y['fund_ratio'][2040], 1)} | {number(y['fund_ratio'][2070], 1)} | {number(y['pay_as_you_go_share'][2040], 1, True)} | {used_up[0] if used_up else 'nie'} |"
         )
     lines.append("")
-    lines += reduction_section(r["base"])
-    lines += first_age_section(r["base"])
+    counted = run_paths(count_of_the_bsv=True)
+    lines += reduction_section(r["base"], counted)
+    lines += first_age_section(counted)
     return "\n".join(lines)
 
 
-def reduction_section(base: Results) -> list[str]:
-    """Section 8: the sensitivity to the rate of the cut, with its legal state and the reason why it saves so much."""
-    cases = reduction_runs(base)
+def reduction_section(base: Results, counted: Results) -> list[str]:
+    """Section 8: the sensitivity to the rate of the cut, with its legal state and the reason why it saves so much.
+
+    ``counted`` is the base case with the count of the BSV, for the comparison with its figures.
+    """
+    cases = reduction_runs(counted)
     law, neutral, uncut = cases[0], cases[1], cases[-1]
     spread = [value for case in cases for value in case.expenditure.values()]
     low, high = min(spread), max(spread)
     gain = law.fund[2070] - uncut.fund[2070]
     total = law.fund[2070] - float(base.yearly["fund_ratio"][2070])
     rate = legal_reduction_rate()
-    only_cut = run_paths(STAGED_PATH, STAGED_PATH, pass_through=0.0, minimum_age_shift=0.0)
-    one_year_later = run_paths(STAGED_PATH, STAGED_PATH, pass_through=1.0, minimum_age_shift=1.0)
+    only_cut = run_paths(
+        STAGED_PATH, STAGED_PATH, pass_through=0.0, pass_through_labour=0.0, minimum_age_shift=0.0
+    )
+    one_year_later = run_paths(STAGED_PATH, STAGED_PATH, **UPPER_PATHS)
     saved = {
         name: 1
         - float(
@@ -693,9 +794,9 @@ def reduction_section(base: Results) -> list[str]:
     return [
         "## 8. Empfindlichkeit gegenüber der Kürzung beim Vorbezug",
         "",
-        f"Die Kürzung wirkt ein Leben lang und ist der grösste Einzelposten der langen Frist. Das Gesetz setzt sie auf {number(100 * rate, 1)} % je Jahr des Vorbezugs (Art. 56bis Abs. 1 AHVV); die Sätze wurden zuletzt mit der 10. AHV-Revision auf 1997 angepasst und sind in der Fassung der AHVV vom 1. Januar 2027 (Änderung vom 2. Oktober 2026, AS 2026 541) dieselben. Das Parlament lässt eine Neufestsetzung frühestens auf den 1. Januar 2027 zu (Übergangsbestimmung e zur Änderung vom 17. Dezember 2021), und der Bundesrat verzichtet darauf, die Sätze vor der Reform AHV 2030 anzupassen (Erläuternder Bericht vom 20. Mai 2026, S. 45). Die versicherungstechnisch neutralen Sätze der Botschaft zu AHV 21 sind {number(100 * NEUTRAL_REDUCTION_RATE, 1)} % für ein Jahr, 7,7 % für zwei und 11,1 % für drei Jahre (BBl 2019 6305, Tabelle 4-7); das Modell rechnet sie als {number(100 * NEUTRAL_REDUCTION_RATE, 1)} % je Jahr. Der Vorentwurf AHV 2030 sieht 2,4, 6,8 oder 7,5 % je nach Einkommen vor; mit den Einkommensklassen der Altersrenten vom Dezember 2025 (42,8, 25,8 und 31,4 %, AHV-Statistik, Tabellen T9.1 bis T9.3) sind es im Mittel {number(100 * DRAFT_REDUCTION_RATE, 1)} %. Seine tiefste Einkommensklasse (Einkommen bis 60’480 Franken) hat {number(100 * LOW_INCOME_REDUCTION_RATE, 1)} % je Jahr (Erläuternder Bericht, S. 46); sie ist kein Recht und steht hier als untere Grenze einer Begleitmassnahme für alle. Die Tabelle rechnet den Knopf mit den Voreinstellungen bei jedem Satz; der Abgleich mit Tabelle 5 und mit dem Bericht des BSV rechnet mit der Renteninitiative und ohne die 13. Altersrente.",
+        f"Die Kürzung wirkt ein Leben lang. Mit der Voreinstellung trifft sie, wer wie heute vorbezieht, im längeren Fenster ab 63 Jahren aber für drei statt zwei Jahre. Kommt nur ein Teil der Erhöhung beim Bezug an, zählt sie viel stärker. Das Gesetz setzt sie auf {number(100 * rate, 1)} % je Jahr des Vorbezugs (Art. 56bis Abs. 1 AHVV); die Sätze wurden zuletzt mit der 10. AHV-Revision auf 1997 angepasst und sind in der Fassung der AHVV vom 1. Januar 2027 (Änderung vom 2. Oktober 2026, AS 2026 541) dieselben. Das Parlament lässt eine Neufestsetzung frühestens auf den 1. Januar 2027 zu (Übergangsbestimmung e zur Änderung vom 17. Dezember 2021), und der Bundesrat verzichtet darauf, die Sätze vor der Reform AHV 2030 anzupassen (Erläuternder Bericht vom 20. Mai 2026, S. 45). Die versicherungstechnisch neutralen Sätze der Botschaft zu AHV 21 sind {number(100 * NEUTRAL_REDUCTION_RATE, 1)} % für ein Jahr, 7,7 % für zwei und 11,1 % für drei Jahre (BBl 2019 6305, Tabelle 4-7); das Modell rechnet sie als {number(100 * NEUTRAL_REDUCTION_RATE, 1)} % je Jahr. Der Vorentwurf AHV 2030 sieht 2,4, 6,8 oder 7,5 % je nach Einkommen vor; mit den Einkommensklassen der Altersrenten vom Dezember 2025 (42,8, 25,8 und 31,4 %, AHV-Statistik, Tabellen T9.1 bis T9.3) sind es im Mittel {number(100 * DRAFT_REDUCTION_RATE, 1)} %. Seine tiefste Einkommensklasse (Einkommen bis 60’480 Franken) hat {number(100 * LOW_INCOME_REDUCTION_RATE, 1)} % je Jahr (Erläuternder Bericht, S. 46); sie ist kein Recht und steht hier als untere Grenze einer Begleitmassnahme für alle. Die Tabelle rechnet den Knopf mit den Voreinstellungen bei jedem Satz; der Abgleich mit Tabelle 5 und mit dem Bericht des BSV rechnet mit der Renteninitiative, der Annahme des Bundes von 2022 und ohne die 13. Altersrente.",
         "",
-        *reduction_table(base),
+        *reduction_table(counted),
         "",
         f"Die Kürzung nach Gesetz macht beim Fonds 2070 {number(gain, 1)} Prozentpunkte aus, {number(100 * gain / total, 0)} % der ganzen Wirkung des Knopfes von {number(total, 1)} Prozentpunkten gegenüber dem Basisfall. Bis 2040 sind es nur {number(law.fund[2040] - uncut.fund[2040], 1)} Prozentpunkte, weil die Kürzung mit den Jahrgängen wächst, die sie trifft. Tabelle 5 des Bundes reicht bis 2032 und trennt die Sätze darum kaum: Die Ausgaben liegen bei {number(low, 2)} bis {number(high, 2)} des Bundes, mit jedem der fünf Sätze. Der Bund selbst rechnete in Tabelle 5 mit angepassten Sätzen (Anmerkung 3: «Die Kürzungssätze werden angepasst») und das BSV in seinem Bericht mit «Änderungen der Kürzungssätze nach 2027» (Fussnote 2); die Zeile mit dem neutralen Satz ist darum der genauere Vergleich ({number(neutral.expenditure[2030], 2)} und {number(neutral.expenditure[2032], 2)}).",
         "",
@@ -712,11 +813,11 @@ def first_age_section(base: Results) -> list[str]:
     return [
         "## 9. Empfindlichkeit gegenüber dem ersten Alter der Verschiebung der Erwerbsquoten",
         "",
-        "Die Erwerbsquoten verschieben sich ab dem Alter `participation_shift_first_age` mit dem Referenzalter (Voreinstellung 55, Entscheid B-2.2). Die Beiträge der Renteninitiative liegen in den Jahren 2030 und 2032 über Tabelle 5 des Bundes: Das Modell lässt die Jahrgänge schon vor dem Referenzalter länger arbeiten. Ein höheres erstes Alter senkt diese Beiträge, senkt aber auch die Beiträge der Frauen von AHV 21 unter den Wert des Bundes. Der Basisfall ist für jedes erste Alter derselbe, weil die Verschiebung null ist, solange das Referenzalter dem Recht folgt (Test `test_a_later_first_age_leaves_the_base_case_as_it_is`).",
+        "Die Erwerbsquoten verschieben sich ab dem Alter `participation_shift_first_age` mit dem Referenzalter (Voreinstellung 55, Entscheid B-2.2). In der Reihe des BSV von 2026 trifft das Modell mit 55 die Beiträge der Jahre 2030 bis 2040 zusammen und liegt nur im ersten Jahr darüber: Es lässt die Jahrgänge schon vor dem Referenzalter länger arbeiten. Dasselbe zeigt der Vergleich mit den Zahlen des Bundes von 2022, gerechnet mit seiner Annahme von damals (Weitergabe 0,66). Ein höheres erstes Alter senkt die Beiträge des ersten Jahres, aber auch jene aller Jahre zusammen. Der Basisfall ist für jedes erste Alter derselbe, weil die Verschiebung null ist, solange das Referenzalter dem Recht folgt (Test `test_a_later_first_age_leaves_the_base_case_as_it_is`).",
         "",
         *first_age_table(base),
         "",
-        f"Das erste Alter {number(first['age'], 0)} trifft die Beiträge der Frauen von AHV 21 ({number(first['women_2030'], 2)}), das erste Alter {number(last['age'], 0)} jene der Renteninitiative im Jahr 2032 ({number(last['initiative_2032'], 2)}); bei {number(last['age'], 0)} liegen aber die Beiträge der Frauen bei {number(last['women_2030'], 2)} und jene der Renteninitiative im Jahr 2030 immer noch bei {number(last['initiative_2030'], 2)}. Keine Zeile trifft beide Zahlen des Bundes, und die zusätzlichen Vollzeitstellen liegen {'in jeder Zeile' if in_range else 'nicht in jeder Zeile'} in der Spanne von Ecoplan. Der Unterschied im Zeitpunkt der Beiträge bleibt darum eine bekannte Grenze (Entscheid C-1.4).",
+        f"Das erste Alter {number(first['age'], 0)} trifft die Reihe des BSV über alle Jahre ({number(first['step_all'], 2)}) und die Beiträge der Frauen von AHV 21 ({number(first['women_2030'], 2)}). Mit {number(last['age'], 0)} Jahren liegt das erste Jahr näher ({number(last['step_2030'], 2)} statt {number(first['step_2030'], 2)}), dafür fehlen {number(100 * (1 - last['step_all']), 0)} % der Beiträge aller Jahre. Die zusätzlichen Vollzeitstellen liegen {'in jeder Zeile' if in_range else 'nicht in jeder Zeile'} in der Spanne von Ecoplan. Der Unterschied im ersten Jahr bleibt eine bekannte Grenze (Entscheid C-1.4).",
         "",
     ]
 
