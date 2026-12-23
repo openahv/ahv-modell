@@ -2,7 +2,7 @@
 // Karten, die Varianten (varianten.js) und die Seite «Vorstellen» für ihre Listen. Alle Werte kommen aus dem Export des Modells
 // oder aus der Einstellung; hier wird nichts gerechnet.
 
-import { alternativeOf, assumptionOf, hasValue, isAssumption, pointsOf, stagesOf, startFlag } from "./einstellung.js";
+import { alternativeOf, assumptionOf, hasValue, isAssumption, pointsOf, settingId, stagesOf, startFlag } from "./einstellung.js";
 import { choiceText, formatParameter, laeufe, parameterSummary, startInfo, t, valueAt } from "./kern.js";
 
 // Der Name einer Einstellung: die Beschriftung des Reglers oder, bei einer unsicheren Annahme, ihr Titel.
@@ -19,6 +19,9 @@ export function scenarioNumber(annahmen, id, scenario) {
   const values = entry.values[scenario] ?? entry.values.base;
   return Array.isArray(values) ? valueAt(values, entry.horizon ?? laeufe.model.last_year) : values;
 }
+
+// Derselbe Text für dieselbe Einstellung (einstellung.js); was dem Wert des Szenarios gleicht, zählt nicht.
+export const idOfSetting = (annahmen, scenario, values) => settingId(scenario, values, (id) => scenarioNumber(annahmen, id, scenario));
 
 const officialAt = (entry, scenario, year) => valueAt(entry.values[scenario] ?? entry.values.base, year);
 

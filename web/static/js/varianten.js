@@ -65,7 +65,7 @@ function factsOf(result, one) {
 }
 
 // ctx: { annahmen, state, load(scenario, values), clear(), kern(): Rechenkern oder null, changed(): die Grafik neu zeichnen,
-// read(hash): { scenario, values } aus der Adresse eines Beispiels }
+// read(hash): { scenario, values } aus der Adresse eines Beispiels, prepared(scenario, values): das vorgerechnete Ergebnis oder null }
 export function createSolutions(ctx) {
   const { annahmen, state } = ctx;
   const results = new Map(); // Schlüssel -> Ergebnis des Laufs
@@ -98,7 +98,7 @@ export function createSolutions(ctx) {
   const isSame = (one) => one && sameAs(state.scenario, state.values)?.id === one.id;
   const current = () => solution(active);
 
-  // --- Ergebnisse: zuerst aus dem Speicher, sonst rechnet das Modell sie nacheinander ----------------------------
+  // --- Ergebnisse: aus dem Speicher oder vorgerechnet, sonst rechnet das Modell sie nacheinander -----------------
 
   async function fill() {
     if (working) return;
@@ -107,7 +107,7 @@ export function createSolutions(ctx) {
     const asked = new Set(); // ohne Modell und ohne gespeichertes Ergebnis: später noch einmal
     for (let one = missing(); one && !asked.has(keyOf(one)); one = missing()) {
       const key = keyOf(one);
-      let result = await readResult(key);
+      let result = (await readResult(key)) ?? (await ctx.prepared(one.scenario, one.values));
       if (!result && ctx.kern()) {
         const answer = await ctx.kern().nebenbei(one.scenario, one.values);
         if (answer.ok) {

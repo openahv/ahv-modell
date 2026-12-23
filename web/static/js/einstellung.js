@@ -169,6 +169,15 @@ export function readSettings(annahmen, scenarios, hash) {
   return { scenario, values, version: query.get("v"), dropped };
 }
 
+// Derselbe Text für dieselbe Einstellung, gleich wie sie geschrieben ist: in fester Reihenfolge und ohne leere Angaben («per_year: null» heisst
+// dasselbe wie keine Angabe). official(id): der Wert des Szenarios; was ihm gleicht, ist keine Einstellung.
+const inOrder = (entries) => entries.sort(([a], [b]) => (a < b ? -1 : 1));
+function plain(value) {
+  if (Array.isArray(value)) return value.map(plain);
+  return isObject(value) ? Object.fromEntries(inOrder(Object.entries(value).filter(([, part]) => part !== null)).map(([name, part]) => [name, plain(part)])) : value;
+}
+export const settingId = (scenario, values, official = () => undefined) => JSON.stringify([scenario, inOrder(Object.entries(values).filter(([id, setting]) => setting !== official(id))).map(([id, setting]) => [id, plain(setting)])]);
+
 // Der Teil einer Adresse nach «#» für eine Einstellung: Szenario, Version und jeder verstellte Regler. «annahmen» gibt die
 // Vorgabe der Weitergabe an den Erwerb, wenn nur jene des Bezugs verstellt ist.
 export function writeSettings(annahmen, scenario, values, version, extra = null) {

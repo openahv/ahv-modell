@@ -98,6 +98,10 @@ KI-Modell (G-4.2) und eine durch Fachleute (G-4.8) ersetzt das nicht.
   - *Unsichere Annahmen umstellen.* Ein Abschnitt im Rechner zeigt zu jeder unsicheren Annahme (Entscheid L-3.6) die Frage, alle belegten Werte mit dem Fonds
     2040 und 2070, den Grund, die Quellen und wer es klären könnte. Ein Klick rechnet mit dem anderen Wert, auch zusammen mit einer Reform. Jede
     Annahme steht in der Suche und hat einen eigenen Link (`rechner.html#u-<kennung>`).
+  - *Das Ergebnis eines Links steht sofort da.* Für jede unsichere Annahme und die Links aus `web/links.yaml` rechnet der Bau das Ergebnis voraus.
+    Rechner und «Vorstellen» zeigen es, bis das Modell geladen ist (Entscheid G-3.6, Punkt 8).
+  - *Kein altes Ergebnis als fertiges.* Wer etwas ändert, während das Modell noch rechnet, sah kurz das Ergebnis der vorigen Einstellung mit dem
+    Status «bereit». Jetzt bleibt «rechnet» stehen, auch beim Finanzierungsbedarf, beim Szenario und nach dem Zurücksetzen (Punkt 9).
   - *Töpfe direkt unter dem AHV-Fonds.* Ist das Kapital pro Geburt oder der Solidaritätsfonds eingeschaltet, folgt seine Grafik gleich nach jener des
     AHV-Fonds, darunter die Kennzahlen (Rückmeldung einer Fachperson).
   - *Meine Varianten.* Einstellungen lassen sich unter einem Namen speichern, vergleichen, kopieren und als Link oder Datei weitergeben. Sie liegen nur im

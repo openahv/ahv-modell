@@ -37,7 +37,7 @@ import unicodedata
 import urllib.parse
 import zipfile
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from decimal import ROUND_HALF_UP, Decimal
 from functools import cache
@@ -56,6 +56,7 @@ from ahv_model import (
     web_sheet,
     web_start,
 )
+from ahv_model.assumptions import PREFIX
 from ahv_model.decisions import PAGE_NAME, PARTS
 from ahv_model.finance import indicators
 from ahv_model.parameters import Override
@@ -71,6 +72,7 @@ SITE_FILE = WEB_DIR / "site.yaml"
 SLIDERS_FILE = WEB_DIR / "sliders.yaml"
 DECISIONS_FILE = WEB_DIR / "decisions.yaml"
 EXAMPLES_FILE = WEB_DIR / "examples.yaml"
+LINKS_FILE = WEB_DIR / "links.yaml"
 CONTINUATION_FILE = WEB_DIR / "weiterrechnen.yaml"
 PIN_FILE = WEB_DIR / "pyodide.json"
 CATALOG_DIR = paths.REPO_ROOT / "docs" / "entscheidungen"
@@ -771,6 +773,98 @@ def turn_sentence(site: Site, run: dict[str, Any], official: dict[str, Any]) -> 
     )
 
 
+def address_of(based_on: str, values: Mapping[str, Any]) -> str:
+    """Scenario and settings as the part of an address after «rechner.html#».
+
+    A number or the name of an assumption stands as it is, everything else as JSON (decision
+    Q-2.13).
+    """
+
+    def written(setting: Any) -> str:
+        if isinstance(setting, dict):
+            return urllib.parse.quote(json.dumps(setting, separators=(",", ":")), safe="")
+        return str(setting)
+
+    scenario = [] if based_on == web_export.BASE else [f"s={based_on}"]
+    return "&".join(scenario + [f"{key}={written(value)}" for key, value in values.items()])
+
+
+NO_SETTING = frozenset({"v", "regler", "von", "bis", "bsv", "rueck"})
+"""What an address may name besides settings and the scenario: its version, the open card, the
+period and the comparison series of the charts."""
+
+
+def settings_of(address: str) -> tuple[str, dict[str, Any]]:
+    """Scenario and settings that an address of the calculator names (the part after «#»)."""
+    based_on, values = web_export.BASE, {}
+    for key, text in urllib.parse.parse_qsl(address, strict_parsing=True):
+        if key == "s":
+            based_on = text
+        elif key not in NO_SETTING:
+            try:
+                values[key] = json.loads(text)
+            except json.JSONDecodeError:
+                values[key] = text  # an uncertain assumption: the name of its value
+    return based_on, web_export.site_settings(values)
+
+
+def linked_settings() -> list[tuple[str, dict[str, Any]]]:
+    """Scenario and settings of every link whose result the build computes in advance.
+
+    Every uncertain assumption with each of its values, the runs with several of them together
+    (decision L-3.6) and the links of ``links.yaml``. The prepared examples have their own files
+    (:func:`examples`).
+    """
+    content = web_export.inputs().assumptions
+    assumptions: list[dict[str, Any]] = [
+        {PREFIX + key: name}
+        for key, assumption in content.assumptions.items()
+        for name in assumption.alternatives
+    ]
+    assumptions += [dict(content.settings(name)) for name in content.together]
+    listed = [settings_of(link) for link in read_yaml(LINKS_FILE)["links"]]
+    return [(web_export.BASE, values) for values in assumptions] + listed
+
+
+def prepared_links(wanted: Iterable[tuple[str, dict[str, Any]]]) -> list[dict[str, Any]]:
+    """The results of settings that links open, computed before anyone opens them.
+
+    The browser loads the model for a while; until then the calculator shows these results
+    (decision G-3.6, point 8).
+
+    Parameters
+    ----------
+    wanted : Iterable[tuple[str, dict[str, Any]]]
+        Scenario and settings (:func:`linked_settings`).
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        ``address`` (after «#»), ``file`` (name in ``daten/`` without its ending) and ``run``
+        (:func:`ahv_model.web_export.calculate`), each setting once.
+
+    Raises
+    ------
+    BuildError
+        If a link names something the model does not take, or the model stops its run.
+    """
+    entries: dict[str, dict[str, Any]] = {}
+    for based_on, values in wanted:
+        address = address_of(based_on, values)
+        # the same setting gets the same file in every build, whatever its place in the list
+        name = hashlib.sha256(json.dumps([based_on, values], sort_keys=True).encode()).hexdigest()
+        if name in entries:
+            continue
+        try:
+            result = web_export.calculate(based_on, values)
+        except web_export.SliderError as error:
+            raise BuildError(f"links.yaml: {address}: {error.problems}") from error
+        except (ValueError, AssertionError) as error:
+            raise BuildError(f"links.yaml: {address}: Das Modell bricht ab: {error}") from error
+        entries[name] = {"address": address, "file": f"vorab-{name[:12]}", "run": result}
+    return list(entries.values())
+
+
 def examples(site: Site) -> list[dict[str, Any]]:
     """The prepared examples: slider values, texts and what the model computes for them.
 
@@ -835,16 +929,6 @@ def examples(site: Site) -> list[dict[str, Any]]:
             entry = site.data["parameters"][parameter_id]
             return format_parameter(entry, setting_number(values[parameter_id]))
 
-        def written(setting: Any) -> str:
-            """A setting in the address: a number as it is, a reform as JSON (decision Q-2.13)."""
-            if isinstance(setting, dict):
-                return urllib.parse.quote(json.dumps(setting, separators=(",", ":")), safe="")
-            return str(setting)
-
-        query = "&".join(
-            ([] if based_on == web_export.BASE else [f"s={based_on}"])
-            + [f"{key}={written(value)}" for key, value in values.items()]
-        )
         text = EXAMPLE_VALUE.sub(filled, texts[example["id"]]["text"])
         explain = example.get("explain")
         result.append(
@@ -853,7 +937,7 @@ def examples(site: Site) -> list[dict[str, Any]]:
                 "title": texts[example["id"]]["title"],
                 "question": texts[example["id"]].get("frage"),
                 "text": text,
-                "address": f"rechner.html#{query}",
+                "address": f"rechner.html#{address_of(based_on, values)}",
                 "run": run,
                 "fund": fund_words(site, shown, run, official),
                 "fund_upper": None if run_upper is None else fund_words(site, shown, run_upper),
@@ -2489,6 +2573,16 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
     sheet = web_sheet.assumption_sheet(data, parameter_sections(data["parameters"]))
     official = {name: run for name, run in data["runs"].items() if name in OFFICIAL}
     others = {name: run for name, run in data["runs"].items() if name not in OFFICIAL}
+    # Results as the model in the browser would return them: the website shows them at once, before
+    # the model has loaded.
+    ready = [
+        {
+            "address": example["address"].partition("#")[2],
+            "file": f"beispiel-{example['id']}",
+            "run": example["run"],
+        }
+        for example in examples(site)
+    ] + prepared_links(linked_settings())
     files = {
         "laeufe.json": {
             "schema_version": data["schema_version"],
@@ -2524,6 +2618,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
                 {"id": example["id"], "address": example["address"].partition("#")[2]}
                 for example in examples(site)
             ],
+            "prepared": [{"address": one["address"], "file": one["file"]} for one in ready],
         },
         "stand.json": site.stand,
         "unsicher.json": uncertain_assumptions(site),
@@ -2533,10 +2628,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
         },
     }
     check_sliders(data, files["regler.json"])
-    # The result of every prepared example, as the model in the browser would return it: the
-    # calculator shows it at once, before the model has loaded.
-    for example in examples(site):
-        files[f"beispiel-{example['id']}.json"] = example["run"]
+    files |= {f"{one['file']}.json": one["run"] for one in ready}
     for name, content in files.items():
         (folder / name).write_text(to_json(content), encoding="utf-8", newline="\n")
     (folder / "annahmenblatt.csv").write_text(

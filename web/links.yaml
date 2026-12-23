@@ -1,0 +1,31 @@
+# Einstellungen, deren Ergebnis der Bau der Seite vorrechnet. Wer einen Link darauf öffnet, sieht das Ergebnis sofort und nicht erst,
+# wenn der Browser das Modell geladen hat. Der Bau rechnet mit demselben Modell; ein Test vergleicht jedes Ergebnis mit dem, was der Rechner
+# für den Link rechnet (tests/test_web_vorab.py).
+#
+# Wer einen Link in Unterlagen verwendet, trägt ihn hier ein: der Teil der Adresse nach «rechner.html#», so wie ihn «Link kopieren» gibt oder
+# lesbar wie unten. Die Version (`v=`), die geöffnete Karte (`regler=`) und der Zeitraum (`von=`, `bis=`) dürfen stehen bleiben, sie ändern das
+# Ergebnis nicht. Ein Link auf «Vorstellen» braucht je Variante eine Zeile. Ein Name, den das Modell nicht kennt, stoppt den Bau.
+#
+# Von selbst dabei sind die Beispiele des Rechners (examples.yaml), jede unsichere Annahme mit jedem Wert und die zwei Läufe mit allen
+# vorsichtigen und allen günstigen zusammen (parameters/assumptions.yaml, Entscheid L-3.6).
+
+links:
+  # Töpfe
+  - birth_capital_amount=30000
+  - birth_capital_amount=30000&birth_capital_payout_shift=5
+  - solidarity_fund_amount=5000
+  - solidarity_fund_amount=5000&solidarity_fund_payout_after_years=75
+  - birth_capital_amount=30000&solidarity_fund_amount=5000
+  - birth_capital_amount=30000&solidarity_fund_amount=5000&birth_capital_financed_by_ahv=2&solidarity_fund_financed_by_ahv=2
+  # Gesetz
+  - 'reference_age_men={"reform":{"value":66,"start":2030,"per_year":0.25}}&reference_age_women={"reform":{"value":66,"start":2030,"per_year":0.25}}'
+  - 'full_pension_contribution_years={"reform":{"value":45,"start":2030,"per_year":0.25}}'
+  - 'pension_index_wage_weight={"reform":{"value":0.25,"start":2030}}'
+  - 'federal_contribution_rate={"reform":{"value":0.26,"start":2029}}'
+  - 'credit_effect_factor={"reform":{"value":0.5,"start":2027}}'
+  - 'couple_pension_cap_factor={"reform":{"value":2,"start":2030}}'
+  - 'couple_pension_cap_factor={"reform":{"value":2,"start":2030}}&couple_cap_new_pensions_only=1'
+  # Bevölkerung und Wirtschaft
+  - total_fertility_rate=1.28
+  - 'total_fertility_rate={"support":1.5,"near":{"year":2035,"level":1.3}}'
+  - fund_real_return=0.022

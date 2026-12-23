@@ -70,9 +70,13 @@ stärksten», «hält die Schwelle», «steigt danach wieder»), prüft `tests/t
   (Kapital pro Geburt, Solidaritätsfonds), kommt zuerst seine Grafik, dann Kennzahlen und «Wer zahlt was?»
   (`static/js/toepfe.js`, Zahlen aus `src/ahv_model/web_pots.py`). Bricht ein Lauf ab, bleibt die letzte gültige Grafik
   stehen.
-- **Solange der Rechner lädt:** Werte lassen sich schon einstellen. Das Ergebnis eines fertigen Beispiels steht sofort da:
-  Der Bau hat es mit demselben Modell gerechnet (`daten/beispiel-<id>.json`, genau die Antwort des Modells im Browser). Für
-  jede andere Einstellung steht «…», nie die Zahl ohne Einstellung.
+- **Solange der Rechner lädt:** Werte lassen sich schon einstellen. Für die fertigen Beispiele, jede unsichere Annahme mit jedem Wert und die
+  Links aus `links.yaml` steht das Ergebnis sofort da (`vorab.js`): Der Bau hat es mit demselben Modell gerechnet (`daten/beispiel-<id>.json`
+  und `daten/vorab-<kennung>.json`, genau die Antwort des Modells im Browser). Für jede andere Einstellung steht «…», nie die Zahl ohne
+  Einstellung. **Wer einen Link in ein Dokument setzt, trägt ihn in `links.yaml` ein.** Ein Eintrag kostet den Bau etwa eine halbe Sekunde.
+- **Welche Antwort gilt** (`lauf.js`, Entscheid G-3.6, Punkt 9): Ein Lauf, der schon rechnet, lässt sich nicht abbrechen. Seine Antwort kommt nur
+  auf den Bildschirm, wenn sie zur Einstellung gehört, die dann dasteht (Szenario, Regler und Zieljahr des Finanzierungsbedarfs). Sonst bleibt
+  «rechnet» stehen, bis der Lauf der neuen Einstellung fertig ist. Nur beim Ziehen darf die Grafik ein Stück hinter dem Regler herlaufen.
 - **Annahmen-Karten** (`karten.js`, `prognose.js`): je Regler eine Karte; zugeklappt eine Zeile (Name, Wert, Tempo, Zeichen).
   Aufgeklappt steht rechts neben der Grafik des Fonds eine kleine Prognose dieser einen Grösse: Messwerte, die Szenarien von BFS
   oder BSV und die eigene Linie, darunter jeder Punkt oder jede Stufe genau (Jahr, Wert, Übergang), dann «So rechnen andere» mit
@@ -120,6 +124,7 @@ web/
 ├── site.yaml           Adressen (Repo, Kontakt) und Reihenfolge der Navigation
 ├── sliders.yaml        Auswahl der Regler der Hauptansicht (nur IDs; alles andere kommt aus base.yaml)
 ├── examples.yaml       fertige Beispiele für den Rechner (Ausgangsszenario und Reglerwerte)
+├── links.yaml          Links, deren Ergebnis der Bau vorrechnet (so steht es sofort da, wenn jemand sie öffnet)
 ├── weiterrechnen.yaml  Auswahl der Infobox «Womit das Modell weiterrechnet» (nur IDs; Werte aus base.yaml)
 ├── decisions.yaml      von Hand genannte Kürzel mit dem Titel des gemeinten Entscheids
 ├── templates/frame.html  Rahmen jeder Seite

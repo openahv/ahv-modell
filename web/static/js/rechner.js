@@ -27,7 +27,7 @@ import {
   sourceLine,
   zones,
 } from "./abbildungen.js";
-import { assumptionShort, describeSettings, scenarioNumber, settingGroups, settingName, settingText, startsAtMeasured, startText } from "./beschreibung.js";
+import { assumptionShort, describeSettings, idOfSetting, scenarioNumber, settingGroups, settingName, settingText, startsAtMeasured, startText } from "./beschreibung.js";
 import { hasValue, isAssumption, isTarget, readSettings, settingNumber, unfitting, writeSettings } from "./einstellung.js";
 import { formatNumber, formatQuantity } from "./format.js";
 import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
@@ -41,6 +41,7 @@ import { colourClass, createSolutions } from "./varianten.js";
 import { Rechenkern } from "./rechenkern.js";
 import { createPots, paidByAhv, paidInYear } from "./toepfe.js";
 import { assumptionBehind, createUncertain, droppedTitles, overlapNotes } from "./unsicher.js";
+import { createPrepared } from "./vorab.js";
 import { choiceSelect, describe, effectTable, LEVEL } from "./wirkung.js";
 import { currentRange, firstYear, flag, initRange, lastYear, onRange, rangeControl, rangeQuery, setRange, SHORT_RANGE } from "./zeitraum.js";
 import { enoughSentence, gapSentence } from "./reicht.js";
@@ -49,9 +50,7 @@ import { tableYears } from "./zeitreihen.js";
 const SELF_TEST_LIMIT = 1e-9; // grösste erlaubte relative Abweichung von den veröffentlichten Zahlen
 // result ist der letzte Lauf auf dem Bildschirm, resultOf seine Einstellung (settingId); needResult der Finanzierungsbedarf dazu.
 const state = { scenario: "base", values: {}, column: "fund_ratio", result: null, resultOf: null, needResult: null, ready: false, effects: null, effectsFailed: false, effectChoice: LEVEL, effectReal: true, effectsOpen: null };
-// Fertige Beispiele: Einstellung -> Datei mit ihrem Ergebnis. Der Bau hat sie mit demselben Modell gerechnet; der Rechner zeigt
-// sie, bis das Modell geladen ist.
-const prepared = new Map();
+let preparedResult = async () => null; // das vorgerechnete Ergebnis zu einer Einstellung (vorab.js)
 const cards = new Map(); // Parameter -> Karte { node, draw }
 let annahmen = null;
 let withoutEffect = new Set(); // Regler, die allein verstellt keine Zahl der Seite ändern
@@ -80,7 +79,7 @@ function readAddress() {
 // Die Einstellung, für die ein Fächer der Monte-Carlo-Simulation gilt (faecher.js): Ausgangsszenario und Reglerwerte.
 const currentSetting = () => ({ based_on: state.scenario, values: { ...state.values } });
 // Eine Einstellung als Text zum Vergleichen; ein Wert, der dem Szenario gleicht, zählt nicht (readAddress lässt ihn auch weg).
-const settingId = (scenario, values) => JSON.stringify([scenario, Object.entries(values).filter(([id, setting]) => setting !== scenarioValue(id, scenario)).sort(([a], [b]) => (a < b ? -1 : 1))]);
+const settingId = (scenario, values) => idOfSetting(annahmen, scenario, values);
 const hasSettings = () => Object.keys(state.values).length > 0;
 // Welche Antwort des Modells noch gilt, und die letzte Einstellung, mit der es rechnen konnte (lauf.js).
 const runs = createRuns({ core: () => kern, now: () => ({ scenario: state.scenario, values: state.values, need: nodes.need.choice() }), idOf: settingId });
@@ -581,15 +580,14 @@ function setBusy() {
   if (state.ready) setStatus("rechnet", t("rechner.status_rechnet"));
 }
 
-// Bevor das Modell geladen ist: das Ergebnis eines fertigen Beispiels, sonst keines (die Kennzahlen zeigen «…»).
+// Bevor das Modell geladen ist: das vorgerechnete Ergebnis, wenn es eines gibt, sonst keines (die Kennzahlen zeigen «…»).
 async function showPrepared() {
   const wanted = settingId(state.scenario, state.values);
-  const file = hasSettings() && nodes.need.isDefault() ? prepared.get(wanted) : null;
-  const result = file ? await loadJson(file).catch(() => null) : null;
+  const result = hasSettings() ? await preparedResult(state.scenario, state.values) : null;
   if (state.ready || wanted !== settingId(state.scenario, state.values)) return;
   state.result = result;
   state.resultOf = wanted;
-  state.needResult = result?.financing_need ?? null;
+  state.needResult = nodes.need.isDefault() ? (result?.financing_need ?? null) : null;
   render();
 }
 
@@ -943,10 +941,7 @@ async function build() {
   annahmen = { ...loaded, uncertain };
   withoutEffect = new Set(regler.without_effect);
   levers = regler.settings ?? {};
-  for (const example of regler.examples ?? []) {
-    const read = readSettings(annahmen, laeufe.model.official, example.address);
-    prepared.set(settingId(read.scenario, read.values), `beispiel-${example.id}`);
-  }
+  preparedResult = createPrepared({ annahmen, scenarios: laeufe.model.official, listed: regler.prepared, idOf: settingId, load: loadJson });
   initRange();
   readAddress();
 
@@ -1001,6 +996,7 @@ async function build() {
     annahmen,
     state,
     kern: () => (state.ready ? kern : null),
+    prepared: (scenario, values) => preparedResult(scenario, values),
     read: (hash) => readSettings(annahmen, laeufe.model.official, hash),
     load: loadSetting,
     clear: resetAll,

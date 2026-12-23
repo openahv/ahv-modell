@@ -282,6 +282,10 @@ zu jeder Zahl Quelle und Entscheid und rechnet eigene Einstellungen im Browser m
    letzte Stand und die Ergebnisse ihrer Läufe liegen nur im Speicher des Browsers (`localStorage`, `IndexedDB`); weitergeben
    lassen sie sich als Link oder als Datei. Aus fremden Links und Dateien nimmt die Seite nur Werte, die ihre Regler zulassen. Die
    Seite «Vorstellen» ordnet und beschreibt, was das Modell rechnet, ohne Wertung und ohne eigene Formel.
+8. Für die fertigen Beispiele, jede unsichere Annahme mit jedem Wert und ausgewählte Links (`web/links.yaml`) rechnet der Bau das
+   Ergebnis voraus, mit demselben Kern. Der Rechner und die Seite «Vorstellen» zeigen es, bis das Modell geladen ist.
+9. Ein Ergebnis steht nur dann als fertig da, wenn es zur Einstellung gehört, die gerade zu sehen ist. Kommt eine Antwort zu einer
+   früheren Einstellung an, lässt die Seite sie weg und rechnet weiter.
 
 **Begründung:** Die Webseite soll jede Annahme per Regler veränderbar machen und dabei nachvollziehbar bleiben. Das
 gelingt nur, wenn sie keine eigenen Formeln hat: Jede Zahl, die sie zeigt, muss aus dem geprüften Kern kommen und auf
@@ -301,8 +305,9 @@ Der Preis sind der Start und die letzte Stelle. Der Rechner lädt einmal rund 31
 Sekunden, bis er eigene Einstellungen rechnet (Messung); geladen wird erst auf seiner Seite, alle anderen brauchen das
 nicht. Damit es nicht länger dauert, übersetzt der Bau die Pakete und das Modell vorab und gibt mit, was er schon gelesen
 und geprüft hat. Beides gilt nur für dieselben Dateien, die Quelltexte liegen unverändert daneben, und das Modell läuft wie
-im Repo. Bis der Rechner bereit ist, zeigt er für die fertigen Beispiele das Ergebnis, das der Bau mit demselben Modell
-gerechnet hat, und für alles andere keine Zahl. Und Pyodide bringt andere Versionen von Python, numpy und pandas mit als das Repo. Die Zahlen im Browser
+im Repo. Bis der Rechner bereit ist, zeigt er für die vorgerechneten Einstellungen (Punkt 8) das Ergebnis, das der Bau mit demselben
+Modell gerechnet hat, und für alles andere keine Zahl. Wer aus einem Dokument auf einen Link klickt, soll nicht zuerst auf das Laden
+warten; ein Test vergleicht jedes vorgerechnete Ergebnis mit dem, was der Rechner für den Link rechnet. Und Pyodide bringt andere Versionen von Python, numpy und pandas mit als das Repo. Die Zahlen im Browser
 stimmen darum nicht Bit für Bit mit dem Repo überein: Die grösste gemessene relative Abweichung ist 3,8 · 10⁻¹² (Basis,
 Tief und Hoch, alle Spalten und Jahre). Massgebend sind darum die Zahlen aus dem Repo. Der Rechner vergleicht bei jedem
 Start die Werte des Basisfalls mit den veröffentlichten und rechnet nur, wenn keiner um mehr als 10⁻⁹ relativ abweicht.

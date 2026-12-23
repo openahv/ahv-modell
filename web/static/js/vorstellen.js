@@ -5,7 +5,7 @@
 
 import { axisTitle, usedUpMarks, zones } from "./abbildungen.js";
 import { saveImage } from "./bild.js";
-import { cardOf, describeSettings, settingGroups, settingName } from "./beschreibung.js";
+import { cardOf, describeSettings, idOfSetting, settingGroups, settingName } from "./beschreibung.js";
 import { isAssumption, stagesOf, unfitting, writeSettings } from "./einstellung.js";
 import { formatDate, formatNumber, formatQuantity, formatSigned } from "./format.js";
 import { lineChart } from "./grafik.js";
@@ -16,6 +16,7 @@ import { Rechenkern } from "./rechenkern.js";
 import { calm } from "./ruhe.js";
 import { overlapNotes, switchedOn } from "./unsicher.js";
 import { COLOURS, changeSolution, changeTalk, onSolutions, readResult, readShare, resultKey, shareHash, solutions, takeSolutions, talk, writeResult } from "./speicher.js";
+import { createPrepared } from "./vorab.js";
 import { fundYears } from "./zeitreihen.js";
 
 const ENDS = [2040, 2050, 2070, 2130]; // Endjahre zur Wahl
@@ -590,6 +591,8 @@ async function effectOf(one) {
   return answer.ok ? answer.effects : null;
 }
 
+let preparedResult = async () => null; // das vorgerechnete Ergebnis zu einer Einstellung (vorab.js)
+
 // Gibt zurück, wenn nichts mehr fehlt; wer drucken will, wartet darauf.
 let filled = Promise.resolve();
 function fill() {
@@ -603,6 +606,7 @@ async function compute() {
     const { one, scenario, effect } = task;
     const key = effect ? resultKey(stand, one.scenario, one.values, "wirkung") : keyOf(one, scenario);
     let answer = await readResult(key);
+    if (!answer && !effect) answer = await preparedResult(scenario, one.values);
     if (!answer) {
       const running = await model();
       if (!running) break;
@@ -744,6 +748,7 @@ async function build() {
   const [loaded, regler, uncertain] = await Promise.all([loadJson("annahmen"), loadJson("regler"), loadJson("unsicher")]);
   annahmen = { ...loaded, uncertain };
   levers = regler.settings ?? {};
+  preparedResult = createPrepared({ annahmen, scenarios: laeufe.model.official, listed: regler.prepared, idOf: (scenario, values) => idOfSetting(annahmen, scenario, values), load: loadJson });
   state.foreign = await readShare(location.hash, annahmen);
   if (!state.foreign) {
     state.hidden = new Set(talk().hidden ?? []);
