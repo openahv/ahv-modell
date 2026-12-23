@@ -70,7 +70,7 @@ Vollzeitäquivalenten in allen drei Szenarien von 2025 bis 2055 auf 0,2 Prozent,
 (Lauf im Test `test_labour_force_of_the_bfs_is_reproduced`, `tests/test_labour_model.py`). Von 2025 bis 2040 trägt die
 Veränderung der Erwerbsquoten und Pensen 2,90 Prozent zum Wachstum der Beiträge bei (Kapitel «Erwerb und Lohnsumme»,
 Zerlegung des Wachstums, erzeugt von `uv run ahv build-docs`). Mit den Quoten des Würfels bis 2075 läge der Fonds 2070 um 2,0 («tief»: 5,6, «hoch»: 1,6) und 2100
-um 15,7 («tief»: 43,6, «hoch»: 10,9) Prozentpunkte einer Jahresausgabe tiefer.
+um 15,7 («tief»: 43,6, «hoch»: 10,8) Prozentpunkte einer Jahresausgabe tiefer.
 
 **Im Modell:** Tabellen `labour_force_participation` und `labour_force_participation_fte` (Felder `horizon`,
 `after_horizon`, `set_by`); Gleichung @eq-erwerbspersonen im Kapitel «Erwerb und Lohnsumme»; Funktion `labour_force`
