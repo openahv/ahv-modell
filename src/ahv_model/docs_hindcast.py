@@ -17,7 +17,9 @@ base case stands beside it and changes no verdict (Entscheid V-3.12).
 from __future__ import annotations
 
 import math
+from collections.abc import Hashable
 from dataclasses import dataclass, replace
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -522,7 +524,7 @@ def unjudged_statistics_table(data: HindcastData) -> str:
 
     The same table as :func:`statistics_table` at the prices of the version, for the horizons of
     :func:`unjudged_horizons`. Shown in the chapter «Unklarheiten und Streitpunkte», section
-    «Prüfung an der Vergangenheit: Schwellen b1 und b3 verfehlt»
+    «Prüfung an der Vergangenheit: Schwelle b1 verfehlt»
     (``docs/_generated/hindcast-statistics-unjudged.md``).
 
     Parameters
@@ -665,11 +667,33 @@ def decomposition_table(parts: pd.DataFrame, price_basis: str, year: int) -> str
     return _table(header, rows, 2) + "\n\n" + note + "\n"
 
 
+def explained_horizons(result: ThresholdResult) -> list[dict[Hashable, Any]]:
+    """The horizons of b3 that the chapter explains: the missed ones or, if all hold, the tightest.
+
+    Parameters
+    ----------
+    result : ThresholdResult
+        The verdict on b3 with one row per horizon.
+
+    Returns
+    -------
+    list of dict
+        The rows of every horizon outside its limit; without one, the row of the horizon closest
+        to its limit.
+    """
+    rows = result.rows
+    missed = rows[~rows["within"]]
+    if missed.empty:
+        missed = rows.loc[[(rows["limit"] - rows["model"]).idxmin()]]
+    return missed.to_dict(orient="records")
+
+
 def missed_cells(results: list[ThresholdResult]) -> dict[tuple[int, int], list[str]]:
     """The errors behind every missed threshold: (start year, target year) -> threshold ids.
 
     ``every_error``: each error outside its limit. ``mean_absolute_by_horizon``: each error of a
-    horizon whose mean misses the limit, for the start years of that mean. They are the columns
+    horizon whose mean misses the limit, for the start years of that mean; if all horizons hold,
+    those of the horizon closest to its limit (:func:`explained_horizons`). They are the columns
     of :func:`decomposition_cells_table`, which decomposes each on its own (Entscheid V-3.13).
 
     Parameters
@@ -695,7 +719,7 @@ def missed_cells(results: list[ThresholdResult]) -> dict[tuple[int, int], list[s
         else:
             pairs = [
                 (int(start), int(start) + int(line["horizon"]))
-                for line in rows[~rows["within"]].to_dict(orient="records")
+                for line in explained_horizons(result)
                 for start in str(line["start_years"]).split(", ")
             ]
         for pair in pairs:
@@ -1320,7 +1344,10 @@ def _verdict_variables(results: list[ThresholdResult]) -> dict[str, str]:
 
 
 def _cell_variables(data: HindcastData) -> dict[str, str]:
-    """The parts of the errors behind b3 at each missed horizon, means over its start years.
+    """The parts of the errors behind b3, means over the start years of a horizon.
+
+    The horizons are the missed ones or, if all hold, the one closest to its limit
+    (:func:`explained_horizons`).
 
     ``b3_h<h>_gap``: model minus BSV (mean absolute errors, @eq-b3), percentage points.
     ``b3_h<h>_own_<part>``: mean of the parts the BSV had to estimate in its own way too: the
@@ -1338,7 +1365,7 @@ def _cell_variables(data: HindcastData) -> dict[str, str]:
         if result.threshold.statistic != "mean_absolute_by_horizon":
             continue
         key = result.threshold.id
-        for line in result.rows[~result.rows["within"]].to_dict(orient="records"):
+        for line in explained_horizons(result):
             horizon = int(line["horizon"])
             starts = [int(s) for s in str(line["start_years"]).split(", ")]
             prefix = f"{key}_h{horizon}"

@@ -11,7 +11,7 @@ entries:
     unit: count
     how: "b1 im Lauf nach Plan"
   - id: rule_b3_missed
-    value: 1
+    value: 0
     unit: count
     how: "b3 im Lauf nach Plan: verfehlte Horizonte"
   - id: lag_0_b1_outside
@@ -19,7 +19,7 @@ entries:
     unit: count
     how: "Lauf nach Plan, Rentenindex ohne Verzögerung (alle Startjahre): b1 ausserhalb"
   - id: lag_0_b1_largest
-    value: 0.096498
+    value: 0.097548
     unit: share
     how: "Lauf nach Plan, Rentenindex ohne Verzögerung (alle Startjahre): b1 grösster"
   - id: lag_0_b3_missed
@@ -27,11 +27,11 @@ entries:
     unit: count
     how: "Lauf nach Plan, Rentenindex ohne Verzögerung (alle Startjahre): b3 verfehlt"
   - id: lag_0_b3_h5_model
-    value: 0.043959
+    value: 0.042160
     unit: share
     how: "Lauf nach Plan, Rentenindex ohne Verzögerung (alle Startjahre): b3, Horizont 5, mittlerer Betrag des Fehlers des Modells"
   - id: lag_0_b3_h10_model
-    value: 0.101625
+    value: 0.098854
     unit: share
     how: "Lauf nach Plan, Rentenindex ohne Verzögerung (alle Startjahre): b3, Horizont 10, mittlerer Betrag des Fehlers des Modells"
   - id: lag_2_b1_outside
@@ -39,7 +39,7 @@ entries:
     unit: count
     how: "Lauf nach Plan, Rentenindex mit zwei Jahren Verzögerung (alle Startjahre): b1 ausserhalb"
   - id: lag_2_b1_largest
-    value: 0.066977
+    value: 0.067998
     unit: share
     how: "Lauf nach Plan, Rentenindex mit zwei Jahren Verzögerung (alle Startjahre): b1 grösster"
   - id: lag_2_b3_missed
@@ -47,19 +47,19 @@ entries:
     unit: count
     how: "Lauf nach Plan, Rentenindex mit zwei Jahren Verzögerung (alle Startjahre): b3 verfehlt"
   - id: lag_2_b3_h5_model
-    value: 0.032455
+    value: 0.030677
     unit: share
     how: "Lauf nach Plan, Rentenindex mit zwei Jahren Verzögerung (alle Startjahre): b3, Horizont 5, mittlerer Betrag des Fehlers des Modells"
   - id: lag_2_b3_h10_model
-    value: 0.071966
+    value: 0.069269
     unit: share
     how: "Lauf nach Plan, Rentenindex mit zwei Jahren Verzögerung (alle Startjahre): b3, Horizont 10, mittlerer Betrag des Fehlers des Modells"
   - id: rounding_1_b1_outside
-    value: 8
+    value: 7
     unit: count
     how: "Lauf nach Plan, Minimalrente auf 1 Franken gerundet (alle Startjahre): b1 ausserhalb"
   - id: rounding_1_b1_largest
-    value: 0.082159
+    value: 0.083195
     unit: share
     how: "Lauf nach Plan, Minimalrente auf 1 Franken gerundet (alle Startjahre): b1 grösster"
   - id: rounding_1_b3_missed
@@ -67,31 +67,31 @@ entries:
     unit: count
     how: "Lauf nach Plan, Minimalrente auf 1 Franken gerundet (alle Startjahre): b3 verfehlt"
   - id: rounding_1_b3_h5_model
-    value: 0.033284
+    value: 0.031505
     unit: share
     how: "Lauf nach Plan, Minimalrente auf 1 Franken gerundet (alle Startjahre): b3, Horizont 5, mittlerer Betrag des Fehlers des Modells"
   - id: rounding_1_b3_h10_model
-    value: 0.087219
+    value: 0.084484
     unit: share
     how: "Lauf nach Plan, Minimalrente auf 1 Franken gerundet (alle Startjahre): b3, Horizont 10, mittlerer Betrag des Fehlers des Modells"
   - id: calibration_pension_2015
-    value: 0.994675
+    value: 1.003351
     unit: factor
     how: "Kalibrierungsfaktor der Renten, gemessen im Jahr 2015 wie der des Basisfalls 2025"
   - id: calibration_pension_2017
-    value: 0.994905
+    value: 1.003326
     unit: factor
     how: "Kalibrierungsfaktor der Renten, gemessen im Jahr 2017 wie der des Basisfalls 2025"
   - id: calibration_pension_2019
-    value: 0.996064
+    value: 1.004717
     unit: factor
     how: "Kalibrierungsfaktor der Renten, gemessen im Jahr 2019 wie der des Basisfalls 2025"
   - id: calibration_pension_2021
-    value: 0.995231
+    value: 1.003193
     unit: factor
     how: "Kalibrierungsfaktor der Renten, gemessen im Jahr 2021 wie der des Basisfalls 2025"
   - id: calibration_pension_2023
-    value: 0.995738
+    value: 1.004933
     unit: factor
     how: "Kalibrierungsfaktor der Renten, gemessen im Jahr 2023 wie der des Basisfalls 2025"
   - id: calibration_contribution_2015
@@ -115,11 +115,11 @@ entries:
     unit: factor
     how: "Kalibrierungsfaktor der Beiträge, gemessen im Jahr 2023 wie der des Basisfalls"
   - id: calibration_pension_least
-    value: 0.994675
+    value: 1.003193
     unit: factor
     how: "kleinster Faktor"
   - id: calibration_pension_most
-    value: 0.996064
+    value: 1.004933
     unit: factor
     how: "grösster Faktor"
   - id: calibration_contribution_least
@@ -131,7 +131,7 @@ entries:
     unit: factor
     how: "grösster Faktor"
   - id: calibration_pension_2025
-    value: 0.994611
+    value: 1.003481
     unit: factor
     how: "Faktor der Renten, Basisfall"
   - id: calibration_contribution_2025
@@ -139,7 +139,7 @@ entries:
     unit: factor
     how: "Faktor der Beiträge, Basisfall"
   - id: calibration_pension_gap
-    value: 0.001453
+    value: 0.001452
     unit: share
     how: "grösster Abstand der Faktoren der Renten der Startjahre zu dem von 2025"
   - id: calibration_contribution_gap
@@ -151,167 +151,167 @@ entries:
     unit: count
     how: "b1 mit den Faktoren des Startjahres"
   - id: start_factors_b2_largest
-    value: -0.019852
+    value: -0.018864
     unit: share
     how: "b2 mit den Faktoren des Startjahres"
   - id: start_factors_b3_h5_model
-    value: 0.037342
+    value: 0.035261
     unit: share
     how: "b3, Horizont 5, mittlerer Betrag des Fehlers des Modells mit den Faktoren des Startjahres"
   - id: no_factors_b1_outside
-    value: 9
+    value: 6
     unit: count
     how: "b1 ohne Kalibrierungsfaktoren"
   - id: no_factors_b2_largest
-    value: 0.019966
+    value: 0.020578
     unit: share
     how: "b2 ohne Kalibrierungsfaktoren"
   - id: no_factors_b3_h5_model
-    value: 0.042199
+    value: 0.031434
     unit: share
     how: "b3, Horizont 5, mittlerer Betrag des Fehlers des Modells ohne Kalibrierungsfaktoren"
   - id: drift_2025_factor_least
-    value: -0.007219
+    value: -0.005947
     unit: share
     how: "Renten der Rückrechnung ab 2015 gegen die Rechnung, mit dem Faktor von 2025: tiefster Wert"
   - id: drift_2025_factor_most
-    value: -0.002938
+    value: -0.000221
     unit: share
     how: "Renten der Rückrechnung ab 2015 gegen die Rechnung, mit dem Faktor von 2025: höchster Wert"
   - id: drift_start_factor_least
-    value: -0.007154
+    value: -0.006076
     unit: share
     how: "Renten der Rückrechnung ab 2015 gegen die Rechnung, mit dem Faktor des Startjahres: tiefster Wert"
   - id: drift_start_factor_most
-    value: -0.002874
+    value: -0.000350
     unit: share
     how: "Renten der Rückrechnung ab 2015 gegen die Rechnung, mit dem Faktor des Startjahres: höchster Wert"
   - id: lever_new_pension_trend_2030
-    value: -0.002217
+    value: -0.002081
     unit: share
     how: "Test c, Ausgaben 2030: mit «Trend der Neurenten» gegen ohne, minus 1"
   - id: lever_new_pension_trend_2035
-    value: -0.005514
+    value: -0.005330
     unit: share
     how: "Test c, Ausgaben 2035: mit «Trend der Neurenten» gegen ohne, minus 1"
   - id: lever_new_pension_trend_2040
-    value: -0.009658
+    value: -0.009450
     unit: share
     how: "Test c, Ausgaben 2040: mit «Trend der Neurenten» gegen ohne, minus 1"
   - id: lever_abroad_sum_trend_2030
-    value: 0.006170
+    value: 0.005717
     unit: share
     how: "Test c, Ausgaben 2030: mit «Trend der Rentensumme im Ausland» gegen ohne, minus 1"
   - id: lever_abroad_sum_trend_2035
-    value: 0.010613
+    value: 0.010189
     unit: share
     how: "Test c, Ausgaben 2035: mit «Trend der Rentensumme im Ausland» gegen ohne, minus 1"
   - id: lever_abroad_sum_trend_2040
-    value: 0.015035
+    value: 0.014636
     unit: share
     how: "Test c, Ausgaben 2040: mit «Trend der Rentensumme im Ausland» gegen ohne, minus 1"
   - id: lever_abroad_count_trend_2030
-    value: -0.000249
+    value: -0.000230
     unit: share
     how: "Test c, Ausgaben 2030: mit «Trend der Zahl der Renten im Ausland» gegen ohne, minus 1"
   - id: lever_abroad_count_trend_2035
-    value: -0.000423
+    value: -0.000404
     unit: share
     how: "Test c, Ausgaben 2035: mit «Trend der Zahl der Renten im Ausland» gegen ohne, minus 1"
   - id: lever_abroad_count_trend_2040
-    value: -0.000608
+    value: -0.000587
     unit: share
     how: "Test c, Ausgaben 2040: mit «Trend der Zahl der Renten im Ausland» gegen ohne, minus 1"
   - id: lever_ageing_2030
-    value: 0.008565
+    value: 0.010136
     unit: share
     how: "Test c, Ausgaben 2030: mit «Altersfaktoren der Renten des Bestands» gegen ohne, minus 1"
   - id: lever_ageing_2035
-    value: 0.011091
+    value: 0.012899
     unit: share
     how: "Test c, Ausgaben 2035: mit «Altersfaktoren der Renten des Bestands» gegen ohne, minus 1"
   - id: lever_ageing_2040
-    value: 0.013064
+    value: 0.014785
     unit: share
     how: "Test c, Ausgaben 2040: mit «Altersfaktoren der Renten des Bestands» gegen ohne, minus 1"
   - id: lever_widowers_2030
-    value: 0.001048
+    value: 0.001000
     unit: share
     how: "Test c, Ausgaben 2030: mit «Witwerrenten nach dem Urteil des EGMR» gegen ohne, minus 1"
   - id: lever_widowers_2035
-    value: 0.001271
+    value: 0.001254
     unit: share
     how: "Test c, Ausgaben 2035: mit «Witwerrenten nach dem Urteil des EGMR» gegen ohne, minus 1"
   - id: lever_widowers_2040
-    value: 0.001349
+    value: 0.001343
     unit: share
     how: "Test c, Ausgaben 2040: mit «Witwerrenten nach dem Urteil des EGMR» gegen ohne, minus 1"
   - id: lever_supplements_2030
-    value: 0.003057
+    value: 0.003238
     unit: share
     how: "Test c, Ausgaben 2030: mit «Rentenzuschläge der Übergangsgeneration (AHV 21)» gegen ohne, minus 1"
   - id: lever_supplements_2035
-    value: 0.005306
+    value: 0.005193
     unit: share
     how: "Test c, Ausgaben 2035: mit «Rentenzuschläge der Übergangsgeneration (AHV 21)» gegen ohne, minus 1"
   - id: lever_supplements_2040
-    value: 0.004596
+    value: 0.004469
     unit: share
     how: "Test c, Ausgaben 2040: mit «Rentenzuschläge der Übergangsgeneration (AHV 21)» gegen ohne, minus 1"
   - id: lever_structure_2030
-    value: 0.000000
+    value: -0.000231
     unit: share
-    how: "Test c, Ausgaben 2030: mit «Neurente mit Strukturfaktor mal Elastizität (erst nach 2040)» gegen ohne, minus 1"
+    how: "Test c, Ausgaben 2030: mit «Neurente mit Strukturfaktor mal Elastizität (bis 2040 nur die Abweichung vom Szenario)» gegen ohne, minus 1"
   - id: lever_structure_2035
-    value: 0.000000
+    value: -0.000782
     unit: share
-    how: "Test c, Ausgaben 2035: mit «Neurente mit Strukturfaktor mal Elastizität (erst nach 2040)» gegen ohne, minus 1"
+    how: "Test c, Ausgaben 2035: mit «Neurente mit Strukturfaktor mal Elastizität (bis 2040 nur die Abweichung vom Szenario)» gegen ohne, minus 1"
   - id: lever_structure_2040
-    value: 0.000000
+    value: -0.001576
     unit: share
-    how: "Test c, Ausgaben 2040: mit «Neurente mit Strukturfaktor mal Elastizität (erst nach 2040)» gegen ohne, minus 1"
+    how: "Test c, Ausgaben 2040: mit «Neurente mit Strukturfaktor mal Elastizität (bis 2040 nur die Abweichung vom Szenario)» gegen ohne, minus 1"
   - id: lever_spouse_decline_2030
-    value: -0.000170
+    value: -0.000162
     unit: share
     how: "Test c, Ausgaben 2030: mit «Rückgang der Zusatzrenten für Ehepartner» gegen ohne, minus 1"
   - id: lever_spouse_decline_2035
-    value: -0.000209
+    value: -0.000206
     unit: share
     how: "Test c, Ausgaben 2035: mit «Rückgang der Zusatzrenten für Ehepartner» gegen ohne, minus 1"
   - id: lever_spouse_decline_2040
-    value: -0.000226
+    value: -0.000225
     unit: share
     how: "Test c, Ausgaben 2040: mit «Rückgang der Zusatzrenten für Ehepartner» gegen ohne, minus 1"
   - id: lever_thirteenth_2030
-    value: 0.077398
+    value: 0.077308
     unit: share
     how: "Test c, Ausgaben 2030: mit «13. Altersrente (Gesetz)» gegen ohne, minus 1"
   - id: lever_thirteenth_2035
-    value: 0.077450
+    value: 0.077364
     unit: share
     how: "Test c, Ausgaben 2035: mit «13. Altersrente (Gesetz)» gegen ohne, minus 1"
   - id: lever_thirteenth_2040
-    value: 0.077566
+    value: 0.077507
     unit: share
     how: "Test c, Ausgaben 2040: mit «13. Altersrente (Gesetz)» gegen ohne, minus 1"
   - id: lever_calibration_2030
-    value: -0.005252
+    value: 0.003391
     unit: share
     how: "Test c, Ausgaben 2030: mit «Kalibrierungsfaktor der Renten (nur Niveau)» gegen ohne, minus 1"
   - id: lever_calibration_2035
-    value: -0.005237
+    value: 0.003382
     unit: share
     how: "Test c, Ausgaben 2035: mit «Kalibrierungsfaktor der Renten (nur Niveau)» gegen ohne, minus 1"
   - id: lever_calibration_2040
-    value: -0.005236
+    value: 0.003381
     unit: share
     how: "Test c, Ausgaben 2040: mit «Kalibrierungsfaktor der Renten (nur Niveau)» gegen ohne, minus 1"
   - id: per_pensioner_growth_with_levers
-    value: 0.000744
+    value: 0.001407
     unit: share
     how: "Test c: Wachstum pro Jahr 2030–2040 der Ausgaben je Altersrentner in Minimalrenten"
   - id: per_pensioner_growth_without_levers
-    value: -0.001093
+    value: -0.000429
     unit: share
     how: "dasselbe ohne Trends, Altersfaktoren, Witwerrenten nach dem Urteil und Zuschläge"
   - id: share_men_expenditure
@@ -319,17 +319,17 @@ entries:
     unit: share
     how: "Anteil der Männer am AHV-Einkommen 10 Prozent höher, Recht (ii): Ausgaben"
   - id: share_men_revenue
-    value: 0.002642
+    value: 0.002989
     unit: share
     how: "Anteil der Männer am AHV-Einkommen 10 Prozent höher, Recht (ii): Einnahmen"
   - id: share_men_fund
-    value: 0.016729
+    value: 0.019725
     unit: share
     how: "Anteil der Männer am AHV-Einkommen 10 Prozent höher, Recht (ii): Fonds"
   - id: early_withdrawals_expenditure
-    value: 0.000092
+    value: 0.000267
     unit: share
-    how: "Frauen mit Vorbezug 10 Prozent mehr (Verhältnis zu den Männern), Recht (ii): Ausgaben"
+    how: "Vorbezugsquote der Frauen 10 Prozent höher, Recht (ii): Ausgaben"
   - id: spouse_decline_2015
     value: 0.046754
     unit: share
@@ -351,39 +351,39 @@ entries:
     unit: share
     how: "Rückgang der Zusatzrenten für Ehepartner, gemessen 2013–2023"
   - id: spouse_expenditure
-    value: 0.000321
+    value: 0.000317
     unit: share
     how: "Rückgang der Zusatzrenten bis zum Startjahr gemessen, Recht (ii): Ausgaben"
   - id: real_return_2015
-    value: 0.020011
+    value: 0.020755
     unit: share
     how: "reale Rendite aus Fonds, Umlageergebnis und Teuerung der Fassung zum Start 2015, Mittel der Jahre bis 2025, mit der Schuld der IV aus dem Lauf"
   - id: real_return_2017
-    value: 0.017418
+    value: 0.018434
     unit: share
     how: "reale Rendite aus Fonds, Umlageergebnis und Teuerung der Fassung zum Start 2017, Mittel der Jahre bis 2025, mit der Schuld der IV aus dem Lauf"
   - id: real_return_2019
-    value: 0.024489
+    value: 0.025050
     unit: share
     how: "reale Rendite aus Fonds, Umlageergebnis und Teuerung der Fassung zum Start 2019, Mittel der Jahre bis 2025, mit der Schuld der IV aus dem Lauf"
   - id: real_return_2021
-    value: 0.018234
+    value: 0.017616
     unit: share
     how: "reale Rendite aus Fonds, Umlageergebnis und Teuerung der Fassung zum Start 2021, Mittel der Jahre bis 2025, mit der Schuld der IV aus dem Lauf"
   - id: real_return_least
-    value: 0.017418
+    value: 0.017616
     unit: share
     how: "kleinste dieser Renditen"
   - id: real_return_most
-    value: 0.024489
+    value: 0.025050
     unit: share
     how: "grösste dieser Renditen"
   - id: real_return_fund_most
-    value: 0.021024
+    value: 0.020879
     unit: share
     how: "Fehler des Fonds 2025 mit der Rendite der Fassung statt 2 Prozent, grösste Änderung über die Startjahre (Prozentpunkte der Ist-Ausgaben)"
   - id: last_year_supplements
-    value: 0.000092
+    value: 0.000120
     unit: share
     how: "Ausgaben 2025 im um ein Jahr längeren Lauf gegen den Lauf des Plans, grösster Unterschied (Starts 2019, 2021, 2023)"
   - id: last_year_prolonged
@@ -399,23 +399,23 @@ entries:
     unit: count
     how: "K5, Kalibrierungsfaktor der Beiträge, rollierende Läufe ohne Faktor: Zahl der Verhältnisse"
   - id: k5_contribution_within
-    value: 9
+    value: 6
     unit: count
     how: "K5, Kalibrierungsfaktor der Beiträge, rollierende Läufe ohne Faktor: Verhältnisse innerhalb ±0,5 Prozentpunkte um den Faktor"
   - id: k5_contribution_least
-    value: 0.978961
+    value: 0.975031
     unit: factor
     how: "K5, Kalibrierungsfaktor der Beiträge, rollierende Läufe ohne Faktor: kleinstes"
   - id: k5_contribution_most
-    value: 1.039224
+    value: 1.038812
     unit: factor
     how: "K5, Kalibrierungsfaktor der Beiträge, rollierende Läufe ohne Faktor: grösstes"
   - id: k5_contribution_slope
-    value: 0.002503
+    value: 0.003078
     unit: share
     how: "K5, Kalibrierungsfaktor der Beiträge, rollierende Läufe ohne Faktor: Steigung je Jahr Horizont, eigenes Niveau je Lauf"
   - id: k5_contribution_slope_error
-    value: 0.001092
+    value: 0.001148
     unit: share
     how: "K5, Kalibrierungsfaktor der Beiträge, rollierende Läufe ohne Faktor: Standardfehler der Steigung"
   - id: k5_pension_points
@@ -427,19 +427,19 @@ entries:
     unit: count
     how: "K5, Kalibrierungsfaktor der Renten, rollierende Läufe ohne Faktor: Verhältnisse innerhalb ±0,5 Prozentpunkte um den Faktor"
   - id: k5_pension_least
-    value: 0.991841
+    value: 0.998225
     unit: factor
     how: "K5, Kalibrierungsfaktor der Renten, rollierende Läufe ohne Faktor: kleinstes"
   - id: k5_pension_most
-    value: 1.001843
+    value: 1.009485
     unit: factor
     how: "K5, Kalibrierungsfaktor der Renten, rollierende Läufe ohne Faktor: grösstes"
   - id: k5_pension_slope
-    value: -0.000303
+    value: -0.000474
     unit: share
     how: "K5, Kalibrierungsfaktor der Renten, rollierende Läufe ohne Faktor: Steigung je Jahr Horizont, eigenes Niveau je Lauf"
   - id: k5_pension_slope_error
-    value: 0.000080
+    value: 0.000105
     unit: share
     how: "K5, Kalibrierungsfaktor der Renten, rollierende Läufe ohne Faktor: Standardfehler der Steigung"
   - id: k5_contribution_observed_gap
@@ -459,15 +459,15 @@ entries:
     unit: count
     how: "Lauf nach Plan, ohne Strukturfaktor in den Läufen ab 2019, 2021: b2 ausserhalb"
   - id: structure_none_b2_largest
-    value: -0.028225
+    value: -0.021770
     unit: share
     how: "Lauf nach Plan, ohne Strukturfaktor in den Läufen ab 2019, 2021: b2 grösster"
   - id: structure_none_b3_missed
-    value: 1
+    value: 0
     unit: count
     how: "Lauf nach Plan, ohne Strukturfaktor in den Läufen ab 2019, 2021: b3 verfehlt"
   - id: structure_none_b3_h5_model
-    value: 0.036722
+    value: 0.034935
     unit: share
     how: "Lauf nach Plan, ohne Strukturfaktor in den Läufen ab 2019, 2021: b3, Horizont 5, mittlerer Betrag des Fehlers des Modells"
   - id: structure_base_b1_outside
@@ -479,14 +479,14 @@ entries:
     unit: count
     how: "Lauf nach Plan, Strukturfaktoren des Basisfalls in den Läufen ab 2019, 2021: b2 ausserhalb"
   - id: structure_base_b2_largest
-    value: -0.021155
+    value: -0.020081
     unit: share
     how: "Lauf nach Plan, Strukturfaktoren des Basisfalls in den Läufen ab 2019, 2021: b2 grösster"
   - id: structure_base_b3_missed
-    value: 1
+    value: 0
     unit: count
     how: "Lauf nach Plan, Strukturfaktoren des Basisfalls in den Läufen ab 2019, 2021: b3 verfehlt"
   - id: structure_base_b3_h5_model
-    value: 0.036722
+    value: 0.034935
     unit: share
     how: "Lauf nach Plan, Strukturfaktoren des Basisfalls in den Läufen ab 2019, 2021: b3, Horizont 5, mittlerer Betrag des Fehlers des Modells"

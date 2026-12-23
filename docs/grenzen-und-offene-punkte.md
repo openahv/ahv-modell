@@ -134,22 +134,20 @@ verlangt eine Überleitung, kein Nachjustieren
 
 | Ziel | Schwelle oder Regel | Erreicht | Entscheid |
 |---|---|---|---|
-| Fonds gegenüber dem BSV, 2026 bis 2040 | ±5 % einer Jahresausgabe je Jahr | in 6 von 15 Jahren innerhalb; 2040 liegt er +14,3 % einer Jahresausgabe über dem BSV | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
-| Umlageergebnis gegenüber dem BSV | ±1 % einer Jahresausgabe je Jahr | in 9 von 15 Jahren innerhalb; grösste Abweichung +1,36 % (2032) | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1) |
-| Beiträge gegenüber dem BSV (Preise von 2025) | ±1 % je Jahr | in 8 von 15 Jahren innerhalb; grösste Abweichung +1,35 % (2040) | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1) |
-| BSV-Nachbau mit den um ±0,05 Prozentpunkte verschobenen Annahmen des BSV | alle Schwellen gegen das BSV | keine der 729 Kombinationen hält alle; im besten Versuch liegt der Fonds beim 1,3-Fachen seiner Schwelle | [D-4.5](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-5) |
-| Rückrechnung 2016 bis 2025: Einnahmen ohne Kapitalertrag | ±1 % je Jahr | in 6 von 10 Jahren innerhalb; 2021 bis 2024 zwischen −1,20 und −2,07 % | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
-| Prüfung an der Vergangenheit, **b1** (Ausgaben) | bis Horizont 5 ±2 %, bei Horizont 10 ±4 % | 7 von 22 Fehlern ausserhalb; grösster +6,70 % (Start 2015, Jahr 2025) | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
-| Prüfung an der Vergangenheit, **b3** (nicht schlechter als das BSV) | Fehler höchstens 1 Prozentpunkt über dem des BSV | beim Horizont 5: Modell 3,67 %, BSV 2,55 %, Grenze 3,55 % | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
+| Fonds gegenüber dem BSV, 2026 bis 2040 | ±5 % einer Jahresausgabe je Jahr | in 8 von 15 Jahren innerhalb; 2040 liegt er +8,2 % einer Jahresausgabe über dem BSV | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
+| Beiträge gegenüber dem BSV (Preise von 2025) | ±1 % je Jahr | in 14 von 15 Jahren innerhalb; grösste Abweichung +1,10 % (2040) | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1) |
+| Rückrechnung 2016 bis 2025: Einnahmen ohne Kapitalertrag | ±1 % je Jahr | in 7 von 10 Jahren innerhalb; 2022 bis 2024 zwischen −1,32 und −1,84 % | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
+| Prüfung an der Vergangenheit, **b1** (Ausgaben) | bis Horizont 5 ±2 %, bei Horizont 10 ±4 % | 7 von 22 Fehlern ausserhalb; grösster +6,80 % (Start 2015, Jahr 2025) | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
+| Prüfung an der Vergangenheit, **b3** (nicht schlechter als das BSV) | Fehler höchstens 1 Prozentpunkt über dem des BSV | knapp gehalten; beim Horizont 5: Modell 3,49 %, BSV 2,55 %, Grenze 3,55 % | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
 | Kalibrierungsfaktor der Beiträge in der Rückrechnung | ohne Trend und ohne Sprung (mindestens 90 % der Verhältnisse innerhalb ±0,5 Prozentpunkte, Steigung höchstens 0,05 Prozentpunkte je Jahr) | verletzt: Das Verhältnis schwankt zwischen 0,984 und 1,026, Steigung +0,33 Prozentpunkte je Jahr, Stufe +2,9 Prozentpunkte 2021 | [V-1.4](entscheidungen/V-1-grundsaetze.md#v-1-4), [B-4.3](entscheidungen/B-4-beitraege.md#b-4-3) |
 | Drift der Hinterlassenen-, Kinder- und Zusatzrenten in der Rückrechnung | Treiber standen vor dem Test fest, nicht nachjustiert | Die Steigungen der Kinder-, Zusatz- und Witwenrenten liegen deutlich über ihrem Fehler; die Drift sitzt vor allem bei den Witwen im Ausland | [C-2.9](entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-9) |
 
-Bei der Prüfung an der Vergangenheit sind von drei Schwellen zwei verfehlt (b1 und b3); b2 und der Test zum Fehler des
+Bei der Prüfung an der Vergangenheit ist von drei Schwellen eine verfehlt (b1), eine hält nur knapp (b3); b2 und der Test zum Fehler des
 BSV von 2024 (c2) sind erfüllt. Die Ausgaben hätte das Modell nach mehreren Jahren meist zu hoch geschätzt, vor allem
 weil die damaligen Bevölkerungsszenarien mehr Menschen im Rentenalter erwarteten, als es heute gibt
 ([Entscheid V-3.4](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-4)). Die Rückrechnung zeigt keine Drift
 der Ausgaben ([Entscheid V-2.5](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-5)). Das Urteil zu b3 hängt
-an Regeln: Mit den Trends des Basisfalls wäre es erfüllt. Das Urteil zu b1 hält in jeder geprüften Variante
+an Regeln: Bis Version 1.0 war es verfehlt, und mit Rundung der Minimalrente auf 1 Franken wäre es das noch. Das Urteil zu b1 hält in jeder geprüften Variante
 ([Entscheid V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12); Kapitel
 [Unklarheiten](methodenbericht/unklarheiten.qmd#sec-streit-vergangenheit)).
 
