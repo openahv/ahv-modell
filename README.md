@@ -27,7 +27,7 @@ einen Entscheid mit Begründung, und jede Formel steht im Methodenbericht.
   Prüfung früherer Prognosen mit dem Wissen ihrer Zeit, mit den verfehlten Prüfschwellen in Zahlen.
 - **Alles offenlegen.** Jedes Ergebnis enthält alle Zwischengrössen, sodass sich ein Stichjahr von Hand nachrechnen
   lässt. Der Methodenbericht entsteht aus dem Modell: Seine Tabellen und Zahlen kommen aus einem Lauf; wo eine Zahl
-  von Hand im Text steht, prüft ein Test sie gegen einen Lauf
+  von Hand im Text steht, prüft sie meist ein Test gegen einen Lauf
   ([Entscheid G-4.6 (Jede Zahl aus einem Lauf)](docs/entscheidungen/G-4-pruefung-und-freigabe.md#g-4-6)).
 
 Was das Modell nicht kann und welche Annahmen am stärksten wirken, steht im Methodenbericht in den Kapiteln «Grenzen»
