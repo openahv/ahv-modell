@@ -18,8 +18,12 @@ unverändert. Ihre Zahlen stammen vom Stand vor der Schlussprüfung, wo nichts a
 ### Schlussprüfung (Auftrag 125)
 
 Das ganze Modell ist noch einmal nachgerechnet. Eindeutige Fehler, fehlendes geltendes Recht und zu grobe Methoden sind behoben.
-Annahmen bleiben, wie sie sind, und stehen mit ihrer Wirkung im Kapitel «Unklarheiten und Streitpunkte». Jede neue Regel lässt
-sich mit einem Parameter ausschalten. Sind alle aus, rechnet das Modell wie vorher.
+Annahmen bleiben, wie sie sind, und stehen mit ihrer Wirkung im Kapitel «Unklarheiten und Streitpunkte». Jede neue Regel des
+Basisfalls lässt sich über ihre Parameter ausschalten. Sind alle aus und gelten die alten Werte, rechnet das Modell Basis, Tief und
+Hoch auf jeder Stelle wie vorher, ebenso die meisten Reformen. Sechs Berichtigungen haben keinen Schalter. Sie wirken nur bei
+eigenen Einstellungen: Regeln nur für neue Renten (C-3.11), Gutschriften zusammen mit einem höheren Höchstbetrag der Ehepaare
+(C-3.13), eine andere Minimalrente ab 2026 oder 2027 (C-4.5), ein anderer Strukturfaktor vor 2041 (C-3.7), das Mindestalter des
+Vorbezugs bei einem tieferen Referenzalter (C-1.5) und eine andere Wanderung zusammen mit einem anderen Referenzalter (C-6.5).
 
 | Fonds in Prozent einer Jahresausgabe | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 | Geld aufgebraucht |
 |---|---:|---:|---:|---:|---:|---:|---|
