@@ -54,6 +54,7 @@ settings:
     suggestion: 30000
     parameters:
       - birth_capital_start_year
+      - birth_capital_payout_shift
       - birth_capital_price_indexed
       - birth_capital_nominal_return
       - birth_capital_inflation
@@ -70,6 +71,6 @@ settings:
       - solidarity_fund_cost_rate
       - solidarity_fund_financed_by_ahv
       - solidarity_fund_in_federal_base
-      - solidarity_fund_payout_start_year
+      - solidarity_fund_payout_after_years
       - solidarity_fund_lasting_payout
       - solidarity_fund_payout_share

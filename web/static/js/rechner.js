@@ -319,9 +319,9 @@ function resetStart(id) {
   change(id, next, true);
 }
 
-// Hebel, deren Wirkung auf die AHV erst nach 2070 beginnt (Auszahlung ab dem Referenzalter des ersten Jahrgangs, 2095).
+// Hebel, deren Wirkung auf die AHV erst nach 2070 beginnt (Auszahlung in der Vorgabe ab dem Referenzalter des ersten Jahrgangs, 2095).
 const LATE_LEVERS = ["birth_capital_amount", "solidarity_fund_amount"];
-const LATE_HINTS = { ahv: "rechner.spaet_hinweis_ahv", bund: "rechner.spaet_hinweis_bund", beide: "rechner.spaet_hinweis_beide" };
+const LATE_HINTS = { ahv: "rechner.spaet_hinweis_ahv", bund: "rechner.spaet_hinweis_bund", el: "rechner.spaet_hinweis_el", beide: "rechner.spaet_hinweis_beide" };
 
 // Hebel auf die Ausgaben der AHV: Der Bund zahlt einen festen Anteil der Ausgaben, spart oder zahlt also mit.
 const SPENDING_LEVERS = ["full_pension_contribution_years", "credit_effect_factor", "couple_pension_cap_factor", "pension_index_wage_weight", "thirteenth_pension_twelfths", "reference_age_men", "reference_age_women", "reference_age_pass_through", "early_withdrawal_minimum_age_shift"];
@@ -336,8 +336,9 @@ function lateHint() {
   const levers = LATE_LEVERS.filter((id) => settingNumber(state.values[id] ?? 0) > 0);
   if (!levers.length) return [];
   const value = (id) => (id in state.values ? settingNumber(state.values[id]) : scenarioValue(id));
-  const paidByAhv = levers.filter((id) => value(id.replace(/_amount$/, "_financed_by_ahv")) === 1);
-  const payer = paidByAhv.length === levers.length ? "ahv" : paidByAhv.length ? "beide" : "bund";
+  const payers = levers.map((id) => value(id.replace(/_amount$/, "_financed_by_ahv"))); // 1 AHV, 0 Bund, 2 Bund und Kantone
+  const paidByAhv = payers.filter((payer) => payer === 1).length;
+  const payer = paidByAhv === levers.length ? "ahv" : paidByAhv ? "beide" : payers.includes(2) ? "el" : "bund";
   const show = el("button", { type: "button", class: "link-knopf", onclick: () => setRange(firstYear(), lastYear()) }, t("rechner.spaet_zeigen"));
   return el("p", { class: "klein hinweis-spaet" }, t(LATE_HINTS[payer]), " ", currentRange().bis < lastYear() ? show : "");
 }

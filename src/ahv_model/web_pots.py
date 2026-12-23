@@ -19,13 +19,16 @@ import pandas as pd
 from ahv_model.model import Results
 from ahv_model.numerics import MILLION, ROUNDING_TOLERANCE
 from ahv_model.parameters import ResolvedParameters
-from ahv_model.reforms import EXPENDITURE_COLUMNS, pot_real_return
+from ahv_model.reforms import AHV, EXPENDITURE_COLUMNS, FEDERAL, LIKE_EL, pot_real_return
 
 COHORTS_PER_LAYER = 10
 """Years of birth in one layer of the chart of the pot «Kapital pro Geburt»."""
 
 POTS = ("birth_capital", "solidarity_fund")
 """The two pots; the name is the prefix of their parameters and columns."""
+
+PAYERS = {FEDERAL: "bund", AHV: "ahv", LIKE_EL: "el"}
+"""Value of ``<pot>_financed_by_ahv`` -> name of the payer in the text catalogue."""
 
 
 def _both(value: float, price: float) -> dict[str, float]:
@@ -61,10 +64,40 @@ def _start(results: Results, parameters: ResolvedParameters, pot: str) -> int | 
     return int(paid[0]) if on else None
 
 
+def _payer(
+    results: Results, parameters: ResolvedParameters, pot: str, start: int
+) -> dict[str, Any]:
+    """Who pays the payments, and what each one bears of those of the first year.
+
+    ``payer`` is ``"ahv"``, ``"bund"`` or ``"el"`` (Confederation and cantons as with the EL). If
+    the AHV pays, the Confederation bears its share of the expenditure of the AHV (Art. 103 AHVG,
+    Entscheid D-5.4) and the fund of the AHV the rest. The three parts add up to the payments of the
+    year, in million francs at current prices; ``federal_share`` is the part of the Confederation.
+    """
+    row = results.yearly.iloc[start]
+    from_ahv = row[f"{pot}_payments_ahv"]
+    through_ahv = parameters["federal_contribution_rate"][start] * (
+        from_ahv - row[f"{pot}_payments_outside_federal_base"]
+    )
+    federal = row[f"{pot}_payments_federal"] + through_ahv
+    return {
+        "payer": PAYERS[round(parameters.at_start(f"{pot}_financed_by_ahv"))],
+        "borne": {
+            "ahv": float(from_ahv - through_ahv),
+            "federal": float(federal),
+            "cantons": float(row[f"{pot}_payments_cantons"]),
+        },
+        "federal_share": float(federal / row[f"{pot}_payments"]),
+    }
+
+
 def _common(
     results: Results, parameters: ResolvedParameters, pot: str, start: int, mark: int
 ) -> dict[str, Any]:
-    """What both pots show: births, payments and the stock in the marked year."""
+    """What both pots show: births, payments, who bears them, and the stock in the marked year.
+
+    ``years_invested`` is the time from the first payment to the marked year.
+    """
     yearly = results.yearly
     years = yearly.index.to_numpy()
     prices = yearly["price_index"].to_numpy()
@@ -79,7 +112,8 @@ def _common(
         "stock": _both(yearly[f"{pot}_fund"].iloc[mark], prices[mark]),
         "paid_in": {"nominal": float(payments[: mark + 1].sum()), "real": float(paid_in)},
         "fund": _course(yearly[f"{pot}_fund"].to_numpy(), prices),
-        "paid_by_ahv": bool(yearly[f"{pot}_payments_ahv"].iloc[start] > 0),
+        "years_invested": mark - start,
+        **_payer(results, parameters, pot, start),
     }
 
 
@@ -100,7 +134,10 @@ def birth_capital(results: Results, parameters: ResolvedParameters) -> dict[str,
     ``payout_year`` is the first year with a pension (``None`` if it lies after the model years);
     the marked year is that year, else the last one. ``per_child`` is the capital per child of the
     first year of birth just before its first pension, ``pension_per_month`` the first pension of a
-    survivor. ``layers`` split the stock by year of birth, ten years each; they add up to the stock.
+    survivor. ``payout_age`` is the age of the first year of birth in the payout year (``None``
+    without a payout), ``payout_shift`` its distance from the reference age and ``relief_year`` the
+    first year in which the pension replaces a pension of the AHV (Entscheid
+    D-5.3). ``layers`` split the stock by year of birth, ten years each; they add up to the stock.
     """
     start = _start(results, parameters, "birth_capital")
     pools = results.birth_capital
@@ -112,6 +149,7 @@ def birth_capital(results: Results, parameters: ResolvedParameters) -> dict[str,
     births = results.demography.population.births[start]
     begins = pools.first_pension_year[start]
     payout = int(begins.min()) if np.all(begins >= 0) else None
+    relieved = pools.first_relief_year[start]
     mark = payout if payout is not None else len(years) - 1
     before = mark - 1 if payout is not None else mark
     layers = [
@@ -133,6 +171,9 @@ def birth_capital(results: Results, parameters: ResolvedParameters) -> dict[str,
     return {
         **_common(results, parameters, "birth_capital", start, mark),
         "payout_year": None if payout is None else int(years[payout]),
+        "payout_age": None if payout is None else payout - start,
+        "payout_shift": parameters.at_start("birth_capital_payout_shift"),
+        "relief_year": int(years[relieved.min()]) if np.all(relieved >= 0) else None,
         "per_child": _both(per_child, prices[before]),
         "pension_per_month": pension,
         "layers": layers,

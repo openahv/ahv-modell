@@ -21,6 +21,21 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   `fund_debt_interest_first`, das erste Jahr mit Schuldzins. Der Rechner sagt darum nicht mehr «nie leer», wo das Modell Schuldzins
   rechnet. Die Regel gilt auch für die Monte-Carlo-Simulation; ihre gespeicherten Jahre stimmen damit erst nach dem nächsten Lauf von
   `scripts/stochastik.py`.
+- **Kapital pro Geburt: Die Dauer der Anlage ist einstellbar (Entscheid D-5.3, neuer Parameter `birth_capital_payout_shift`).**
+  Der Topf kann seine Rente bis 10 Jahre vor oder nach dem Referenzalter zu zahlen beginnen. Die Vorgabe 0 folgt dem
+  Referenzalter wie bisher, auch bei 66. **Basis, Tief, Hoch und alle Läufe mit der Vorgabe rechnen bitgleich.** Vor dem
+  Referenzalter kommt die Rente zusätzlich, danach ersetzt sie AHV-Rente; beginnt sie später, zahlt die AHV bis dahin die ganze
+  Rente. Aus 30’000 Franken werden pro Kind 246’561 (Auszahlung ab 60), 295’113 (ab 65) und 353’226 Franken (ab 70, Preise von
+  2025), der AHV-Fonds steht 2130 bei 54,5, 229,8 und 193,6 Prozent. Grafik, Marke, Kennzahlen, die Tabelle «Wer zahlt was?» und
+  ein Satz auf der Karte folgen der Einstellung. Neue Tabelle in `docs/hebel-empfindlichkeit.md`.
+- **Zwei Töpfe: wer zahlt, wie lange, und die Gutschriften (Entscheide D-5.2 und D-6.4).** **Alle Läufe mit den Vorgaben rechnen
+  bitgleich.** (1) Die Einlagen können neu auch Bund und Kantone zahlen, im Verhältnis der Ergänzungsleistungen (Bund 30,5,
+  Kantone 69,5 Prozent, Art. 13 ELG): Wert 2 von `birth_capital_financed_by_ahv` und `solidarity_fund_financed_by_ahv`, neue
+  Spalten `*_payments_cantons`. Für den AHV-Fonds wirkt das wie «Bund zahlt». Karte und Grafik nennen bei jeder Wahl, wer wie viel
+  trägt. (2) Der Solidaritätsfonds zahlt eine einstellbare Zahl von Jahren nach der ersten Einlage aus (Vorgabe 65, also 2095):
+  `solidarity_fund_payout_after_years` ersetzt `solidarity_fund_payout_start_year`. Beginnen die Einlagen später, geht die
+  Auszahlung mit. Alte Links mit einem Auszahlungsjahr geben weiter dieses Jahr. (3) Die Tabelle «Wer zahlt was?» nennt die
+  Erziehungs- und Betreuungsgutschriften: kein eigener Topf, sie stecken in der AHV-Rente.
 - **Zweitprüfung der Änderungen vom Dezember 2026** (Stand 22. Dezember) mit einem anderen KI-Modell (Claude Sonnet
   5.6): sieben Schwerpunkte und vier Zusatzstellen mit eigenen Nachrechnungen. **Basis, Tief, Hoch und die Beispiele der
   Seite rechnen wie vorher.** Behoben ist ein Fehler bei zwei Hebeln zusammen: Mit einem Referenzalter unter 65 und mehr

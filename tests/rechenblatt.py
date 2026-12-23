@@ -822,7 +822,7 @@ class Sheet:
                 amount = amount * self.price / self.price[start - FIRST]
             deposit = amount * self.births.sum(axis=0) / 1e6
             self.deposits[name] = deposit
-            if self.number(f"{name}_financed_by_ahv"):
+            if self.number(f"{name}_financed_by_ahv") == 1:  # 0 and 2: outside the AHV
                 self.expenditure = self.expenditure + deposit
                 if not self.number(f"{name}_in_federal_base"):
                     self.outside_federal_base = self.outside_federal_base + deposit
@@ -843,6 +843,7 @@ class Sheet:
         price = np.r_[self.price, self.price[-1] * np.cumprod(1 + inflation[N:])]
         nominal = (1 + real) * (1 + inflation) - 1
         start = int(self.number("birth_capital_start_year"))
+        shift = int(self.number("birth_capital_payout_shift"))
         self.capital = np.zeros(N)
         self.pot_pension = np.zeros(N)
         mean = np.zeros((2, N))
@@ -863,7 +864,8 @@ class Sheet:
                     alive *= 1 - self.q[s, min(year - cohort, 110), min(year, LAST) - FIRST]
                     alive_by_year[year] = alive
                 ages = line(self.raw(f"reference_age_{sex}"), np.array([min(cohort + 65, LAST)]))
-                first = int(np.ceil(cohort + ages[0]))
+                retired = int(np.ceil(cohort + ages[0]))
+                first = retired + shift  # the pot may pay before or after the reference age
                 capital = amount * born * (1 + nominal[cohort - FIRST] / 2)
                 self.capital[cohort - FIRST] += capital / 1e6
                 for year in range(cohort + 1, first):
@@ -882,9 +884,10 @@ class Sheet:
                     capital = capital * (1 + nominal[i]) - paid * (1 + nominal[i] / 2)
                     self.capital[i] += capital / 1e6
                     self.pot_pension[i] += paid / 1e6
-                    self.relief[i] += (
-                        alive_by_year[year] * min(pension * price[i], mean[s, i]) / 1e6
-                    )
+                    if year >= retired:
+                        self.relief[i] += (
+                            alive_by_year[year] * min(pension * price[i], mean[s, i]) / 1e6
+                        )
         self.expenditure = self.expenditure - self.relief
 
     def solidarity_fund(self) -> None:
@@ -895,7 +898,8 @@ class Sheet:
         self.supplementary = cases * per_case / 1e6
         nominal = (1 + self.real_return("solidarity_fund")) * (1 + self.inflation) - 1
         deposit = self.deposits["solidarity_fund"]
-        first = self.number("solidarity_fund_payout_start_year")
+        first = self.number("solidarity_fund_start_year")
+        first += self.number("solidarity_fund_payout_after_years")
         self.pot, self.pot_payout = np.zeros(N), np.zeros(N)
         for t in range(1, N):
             half = 1 + nominal[t] / 2

@@ -150,12 +150,13 @@ export function createCards(ctx) {
     };
   }
 
-  // Eine Einstellung mit genau zwei Möglichkeiten (0 oder 1): zwei Knöpfe mit Namen statt eines Reglers.
+  // Eine Einstellung mit zwei oder drei Möglichkeiten (0, 1 und 2): Knöpfe mit Namen statt eines Reglers.
   function choiceControl(id, entry, onSet) {
-    const buttons = [1, 0].map((value) => el("button", { type: "button", class: "wahl", onclick: () => onSet(value) }, choiceText(id, value)));
+    const choices = [1, 0, 2].filter((value) => choiceText(id, value) !== null);
+    const buttons = choices.map((value) => el("button", { type: "button", class: "wahl", onclick: () => onSet(value) }, choiceText(id, value)));
     return {
       node: el("div", { class: "schnellwahl", role: "group", "aria-label": entry.label }, buttons),
-      show: (value) => buttons.forEach((button, place) => button.setAttribute("aria-pressed", String(value === 1 - place))),
+      show: (value) => buttons.forEach((button, place) => button.setAttribute("aria-pressed", String(value === choices[place]))),
     };
   }
   const settingControl = (id, entry, onSet, suffix) => (choiceText(id, 0) === null ? valueControl(id, entry, onSet, null, suffix) : choiceControl(id, entry, onSet));

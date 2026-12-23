@@ -4225,6 +4225,28 @@ parameters:
       Vorgabe 2030: Ein Gesetz braucht Jahre bis zum Inkrafttreten; der Aufbau beginnt nicht vor dem
       Beschluss (Entscheid D-5.1).
 
+  birth_capital_payout_shift:
+    label: Kapital pro Geburt, Beginn der Auszahlung vor oder nach dem Referenzalter
+    description: >-
+      Wie viele Jahre vor (minus) oder nach (plus) dem Referenzalter der Topf seine Rente zu zahlen beginnt. Das legt fest,
+      wie lange das Geld angelegt ist: beim Referenzalter 65 sind es mit 0 Jahren 65, mit minus 5 Jahren 60 und mit plus
+      5 Jahren 70. Ein anderes Referenzalter verschiebt den Beginn mit. Vor dem Referenzalter kommt die Rente des Topfs
+      zusätzlich, sie ersetzt noch keine AHV-Rente. Beginnt sie danach, zahlt die AHV bis dahin die ganze Rente.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; die Vorgabe folgt dem Referenzalter, andere Werte zeigt die Webseite (Entscheid D-5.3).
+    value: 0
+    scenarios: {}
+    slider: {min: -10.0, max: 10.0, step: 1.0}
+    sources:
+      - {id: entscheid_d_5_3, at: "Entscheid D-5.3"}
+      - {id: ahvg_2026, at: "Art. 39 Abs. 1, S. 31 (Aufschub um höchstens fünf Jahre); Art. 40 Abs. 1, S. 31 (Vorbezug ab dem vollendeten 63. Altersjahr)"}
+    rationale: >-
+      Vorgabe 0: Die Rente des Topfs soll AHV-Rente ersetzen und beginnt darum mit ihr. Der Bereich reicht beim Referenzalter
+      65 von 55 bis 75 Jahren und ist damit weiter als der Rentenbezug der AHV (63 bis 70 Jahre, Art. 39 und 40 AHVG), damit
+      man die Wirkung der Dauer sieht (Entscheid D-5.3).
+
   birth_capital_price_indexed:
     label: Kapital pro Geburt, Betrag mit den Preisen fortgeschrieben
     description: >-
@@ -4247,16 +4269,18 @@ parameters:
     label: Kapital pro Geburt, wer die Einlagen zahlt
     description: >-
       1: Die AHV zahlt die Einlagen; sie sind eine Ausgabe der AHV und belasten den AHV-Fonds. 0: Der Bund zahlt sie aus
-      dem Bundeshaushalt, ausserhalb der AHV.
-    unit: 1 = AHV, 0 = Bund
+      dem Bundeshaushalt, ausserhalb der AHV. 2: Bund und Kantone zahlen sie zusammen, ausserhalb der AHV und im gleichen
+      Verhältnis wie die Ergänzungsleistungen (Entscheid D-6.3).
+    unit: 1 = AHV, 0 = Bund, 2 = Bund und Kantone wie bei den EL
     kind: assumption
     set_by: KI (Claude)
-    no_alternative: Einstellung des Hebels; beide Wege zeigt die Webseite (Entscheid D-5.2).
+    no_alternative: Einstellung des Hebels; alle drei Wege zeigt die Webseite (Entscheid D-5.2).
     value: 1
     scenarios: {}
-    slider: {min: 0.0, max: 1.0, step: 1.0}
+    slider: {min: 0.0, max: 2.0, step: 1.0}
     sources:
       - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: elg_2026, at: "Art. 13 Abs. 1 und 2, S. 13 (wie Bund und Kantone die Ergänzungsleistungen tragen)"}
     rationale: >-
       Vorgabe AHV: So sind die Einlagen dort sichtbar, wo man die Kosten sucht, in den Ausgaben und im Fonds der AHV. Wer
       sie wirklich zahlt, müsste ein Gesetz sagen (Entscheid D-5.2).
@@ -4482,21 +4506,25 @@ parameters:
       - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
     rationale: Wie beim Kapital pro Geburt (Entscheid D-6.4).
 
-  solidarity_fund_payout_start_year:
-    label: Solidaritätsfonds für EL, erstes Auszahlungsjahr
-    description: Erstes Jahr, in dem der Fonds Ergänzungsleistungen zur AHV zahlt. Vorgabe 2095.
-    unit: Jahr
+  solidarity_fund_payout_after_years:
+    label: Solidaritätsfonds für EL, Jahre von der ersten Einlage bis zur Auszahlung
+    description: >-
+      Wie viele Jahre nach der ersten Einlage der Fonds Ergänzungsleistungen zur AHV zu zahlen beginnt. Vorgabe 65: Mit der
+      ersten Einlage 2030 ist das 2095. Ein anderes erstes Einlagejahr verschiebt die Auszahlung mit, ein anderes
+      Referenzalter nicht.
+    unit: Jahre
     kind: assumption
     set_by: KI (Claude)
     no_alternative: Einstellung des Hebels; ohne eigenen Sachwert (Entscheid D-6.4).
-    value: 2095
+    value: 65
     scenarios: {}
-    slider: {min: 2030.0, max: 2130.0, step: 1.0}
+    slider: {min: 0.0, max: 104.0, step: 1.0}
     sources:
       - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
     rationale: >-
-      2095 ist das Jahr, in dem der erste Jahrgang mit Kapital sein Referenzalter erreicht (Jahrgang 2030, Referenzalter
-      65). Der Fonds zahlt also von dem Zeitpunkt an, ab dem seine Begünstigten die EL beziehen könnten (Entscheid D-6.4).
+      65 Jahre wie beim Kapital pro Geburt mit Referenzalter 65: So lange wächst der Topf in der Rechnung aus der
+      Fachdiskussion. Der Topf gehört keinem Jahrgang, darum ist die Dauer fest und folgt nicht dem Referenzalter. Der Bereich
+      reicht vom ersten möglichen Einlagejahr (2026) bis zum letzten Jahr des Modells (2130) (Entscheid D-6.4).
 
   solidarity_fund_lasting_payout:
     label: Solidaritätsfonds für EL, Art der Auszahlung
@@ -4550,16 +4578,18 @@ parameters:
     label: Solidaritätsfonds für EL, wer die Einlagen zahlt
     description: >-
       1: Die AHV zahlt die Einlagen; sie sind eine Ausgabe der AHV und belasten den AHV-Fonds. 0: Der Bund zahlt sie aus
-      dem Bundeshaushalt, ausserhalb der AHV.
-    unit: 1 = AHV, 0 = Bund
+      dem Bundeshaushalt, ausserhalb der AHV. 2: Bund und Kantone zahlen sie zusammen, ausserhalb der AHV und im gleichen
+      Verhältnis wie die Ergänzungsleistungen (Entscheid D-6.3).
+    unit: 1 = AHV, 0 = Bund, 2 = Bund und Kantone wie bei den EL
     kind: assumption
     set_by: KI (Claude)
-    no_alternative: Einstellung des Hebels; beide Wege zeigt die Webseite (Entscheid D-5.2).
+    no_alternative: Einstellung des Hebels; alle drei Wege zeigt die Webseite (Entscheid D-5.2).
     value: 1
     scenarios: {}
-    slider: {min: 0.0, max: 1.0, step: 1.0}
+    slider: {min: 0.0, max: 2.0, step: 1.0}
     sources:
       - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: elg_2026, at: "Art. 13 Abs. 1 und 2, S. 13 (wie Bund und Kantone die Ergänzungsleistungen tragen)"}
     rationale: >-
       Vorgabe AHV: So sind die Einlagen dort sichtbar, wo man die Kosten sucht, in den Ausgaben und im Fonds der AHV. Wer
       sie wirklich zahlt, müsste ein Gesetz sagen (Entscheid D-5.2).

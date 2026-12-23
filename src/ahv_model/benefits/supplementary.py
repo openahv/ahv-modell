@@ -51,6 +51,26 @@ YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
 """Columns of the yearly table of the EL to the AHV: German label and unit."""
 
 
+def federal_share_of_el(parameters: ResolvedParameters) -> float:
+    r"""Share of the EL to the AHV that the Confederation pays, :math:`\tfrac{5}{8} \, \sigma`.
+
+    The cantons pay the rest (Art. 13 ELG, @eq-el-bund, Entscheid D-6.3).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters: federal share of the subsistence part and the share of that part.
+
+    Returns
+    -------
+    float
+        Share of the total, between 0 and 1.
+    """
+    return parameters.at_start("el_ahv_federal_share") * parameters.at_start(
+        "el_ahv_subsistence_share"
+    )
+
+
 def run_supplementary_benefits(
     parameters: ResolvedParameters, yearly: pd.DataFrame
 ) -> pd.DataFrame:
@@ -80,11 +100,7 @@ def run_supplementary_benefits(
     growth = growth / growth[0]
     cost = parameters.at_start("el_ahv_cost_per_case_start") * index / index[0] * growth
     total = cases * cost / MILLION
-    federal = (
-        parameters.at_start("el_ahv_federal_share")
-        * parameters.at_start("el_ahv_subsistence_share")
-        * total
-    )
+    federal = federal_share_of_el(parameters) * total
     columns = {
         "el_ahv_cases": cases,
         "el_ahv_cost_per_case": cost,

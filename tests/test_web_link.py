@@ -38,9 +38,11 @@ def read(tmp_path: Path, hashes: list[str]) -> list[dict[str, Any]]:
     if node is None:
         pytest.skip("node is not installed")
     data = web_export.inputs().parameter_set
-    parameters = {
+    parameters: dict[str, Any] = {
         key: {"slider": web_export.slider_entry(p, data)} for key, p in data.parameters.items()
     }
+    first_payment = "solidarity_fund_start_year"
+    parameters[first_payment]["values"] = {"base": data[first_payment].value}
     script, content = tmp_path / "read.mjs", tmp_path / "input.json"
     logic = tmp_path / "einstellung.mjs"  # node takes the ending as the sign of a module
     shutil.copyfile(LOGIC, logic)
@@ -82,6 +84,26 @@ def test_a_link_names_the_settings_the_calculator_leaves_out(tmp_path: Path) -> 
         "birth_capital_return_difference",
         "reference_age_men",
     ]
+
+
+def test_an_old_link_with_a_fixed_payout_year_of_the_solidarity_fund_still_holds(
+    tmp_path: Path,
+) -> None:
+    """Links from before the duration name the year of the payout: the same year comes out of the
+    first payment, in the link or 2030, plus the years until the payout (Entscheid D-6.4)."""
+    old, years = "solidarity_fund_payout_start_year", "solidarity_fund_payout_after_years"
+    start = "solidarity_fund_start_year"
+    hashes = [f"#{old}=2080", f"#{old}=2095&{start}=2045", f"#{start}=2060&{old}=2050"]
+    answers = read(tmp_path, [*hashes, f"#{start}=2026&{old}=2130", f"#{old}=abc", f"#{old}=2200"])
+    assert [answer["values"] for answer in answers] == [
+        {years: 50},
+        {years: 50, start: 2045},
+        {years: 0, start: 2060},  # paid from the first payment on, as before
+        {years: 104, start: 2026},
+        {},
+        {},
+    ]
+    assert [answer["dropped"] for answer in answers] == [[], [], [], [], [old], [old]]
 
 
 def test_a_link_gives_back_the_settings_it_was_written_from(tmp_path: Path) -> None:

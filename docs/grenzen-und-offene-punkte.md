@@ -67,7 +67,8 @@ jede Zahl nach 2040 auf dieser Seite.
   Verlust verkaufen. Ein Prozentpunkt weniger Rendite senkt das Kapital pro Geburt im Jahr 2095 um einen Drittel
   ([Entscheid D-5.2](entscheidungen/D-5-kapital-pro-geburt.md#d-5-2),
   [Empfindlichkeit der zwei Töpfe](hebel-empfindlichkeit.md)). Auswanderung ist nicht abgebildet; die Entlastung der AHV
-  ist darum eher zu hoch ([Entscheid D-5.3](entscheidungen/D-5-kapital-pro-geburt.md#d-5-3)).
+  ist darum eher zu hoch ([Entscheid D-5.3](entscheidungen/D-5-kapital-pro-geburt.md#d-5-3)). Zahlt das Kapital pro
+  Geburt vor dem Referenzalter aus, zählt die Rente bis dahin als zusätzlich, auch bei Personen, die ihre AHV-Rente vorbeziehen.
 - **Es schätzt die Ansprüche der Ausgewanderten mit einem Mittelwert.** Wer in der Schweiz gearbeitet hat und auswandert, bekommt später eine
   Teilrente im Ausland. Stellt jemand mehr oder weniger Auswanderung ein, zählt das Modell 38 Prozent der Beitragsjahre, die im Alter der
   Auswanderung möglich wären. Der Wert folgt aus den Renten im Ausland und den Auswanderungen seit 1981 und gilt für alle Alter

@@ -421,7 +421,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 |---|---|---|---|
 | [D-5.1](D-5-kapital-pro-geburt.md#d-5-1) | Hebel und Auslegung | Was heisst «Kapital pro Geburt», und mit welchen Vorgaben rechnet das Modell, wenn jemand den Hebel einschaltet? | KI (Claude) |
 | [D-5.2](D-5-kapital-pro-geburt.md#d-5-2) | Finanzierung und Anlage | Wer zahlt das Kapital, und welche Rendite erzielt es? | KI (Claude) |
-| [D-5.3](D-5-kapital-pro-geburt.md#d-5-3) | Rentenumwandlung und Kollektiv | Wie wird aus dem Kapital eine lebenslange Rente, und was geschieht mit dem Kapital von Verstorbenen und Ausgewanderten? | KI (Claude) |
+| [D-5.3](D-5-kapital-pro-geburt.md#d-5-3) | Rentenumwandlung und Kollektiv | Wie und ab wann wird aus dem Kapital eine lebenslange Rente, und was geschieht mit dem Kapital von Verstorbenen und Ausgewanderten? | KI (Claude) |
 | [D-5.4](D-5-kapital-pro-geburt.md#d-5-4) | Ersatz der AHV-Rente | Wie wirkt die Rente des Fonds auf die Ausgaben der AHV und auf den Bundesbeitrag? | KI (Claude) |
 
 ### D-6 [Ergänzungsleistungen und Solidaritätsfonds](D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md)
