@@ -107,7 +107,7 @@ einer bei den Renten und einer bei den Beiträgen.
    Renten ($H = 8$, bis 2033) und, unabhängig davon gezogen, auf die Beiträge ($H = 12$, bis 2037), je über den
    Kalibrierungsfaktor. Danach bleibt der Rest stehen.
 6. Das Basisjahr bleibt gemessen. Das reale Wachstum der Mehrwertsteuer schwankt mit dem Reallohn, der Schuldzins eines
-   leeren Fonds mit der Rendite ([Entscheid D-2.5 (Negativer Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-5)).
+   aufgebrauchten Fonds mit der Rendite ([Entscheid D-2.5 (Negativer Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-5)).
 7. Weicht die Lebenserwartung ab, ist der Wächter nach 2075 im Lauf aus; es gilt die Sterblichkeit, die das Modell
    rechnet.
 8. Alle anderen Annahmen bleiben auf dem Pfad des Szenarios, auch Strukturfaktor, Erwerbsquoten und Recht.

@@ -24,7 +24,9 @@ Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin das heutige Gesetz ohn
 
 ## Wie wahrscheinlich ist es, dass der Fonds leer wird?
 
-Niemand kennt die künftigen Geburten, Löhne oder Renditen. Darum rechnet das Modell jedes Szenario 1000-mal und lässt sie jedes Mal anders ausfallen, so stark schwankend wie in den gemessenen Jahren; dazu kommt, wie weit frühere Prognosen bei Ausgaben und Beiträgen daneben lagen (Monte-Carlo-Simulation). Mit «BFS Referenz» ist das Geld im Fonds in der Hälfte der Läufe spätestens [[w leer 50 base]] aufgebraucht, in 1 von 10 Läufen schon [[w leer 10 base]]. Bis 2050 ist es in [[w bis 2050 base]] der Läufe so weit. In [[w nie base]] der Läufe reicht es bis [[j last_year]]. 2040 liegt der Fonds in [[w unter 50 2040 base]] der Läufe unter der Hälfte einer Jahresausgabe.
+Niemand kennt die künftigen Geburten, Löhne oder Renditen. Darum rechnet das Modell jedes Szenario 1000-mal und lässt sie jedes Mal anders ausfallen, so stark schwankend wie in den gemessenen Jahren; dazu kommt, wie weit frühere Prognosen bei Ausgaben und Beiträgen daneben lagen (Monte-Carlo-Simulation). Bis 2050 ist das Geld im Fonds in [[w bis 2050 base]] der Läufe aufgebraucht, mit «BFS tief» in [[w bis 2050 low]] und mit «BFS hoch» in [[w bis 2050 high]]. Mit der Referenz ist es in 1 von 10 Läufen schon [[w leer 10 base]] so weit, und in [[w nie base]] reicht das Geld bis [[j last_year]]. Das Darlehen an die Invalidenversicherung zählt dabei nicht als Geld.
+
+Dass es mit der Referenz etwa die Hälfte ist, kommt davon, dass die Läufe um dieses Szenario liegen. Neu zeigt der Zufall, wie weit es daneben liegen kann.
 
 Diese Zahlen gelten nur unter den Annahmen des Modells. Reformen, Gesetzesänderungen und Krisen, die grösser sind als alles Gemessene, sind nicht darin, und für Reformen gibt es keine Wahrscheinlichkeit. Die wahre Unsicherheit ist darum eher grösser. Den Fächer zeigt der [Rechner](rechner.html) unter «Mehr zu dieser Grafik» mit dem Kästchen «Unsicherheit (Monte-Carlo)». [[d L-4.1]]
 
