@@ -86,6 +86,14 @@ KI-Modell (G-4.2) und eine durch Fachleute (G-4.8) ersetzt das nicht.
 
 ### Mechanik
 
+- **Unsichere Annahmen mit einem zweiten Wert (Auftrag 127, Entscheid L-3.6).** **Basis, Tief, Hoch und alle Läufe rechnen
+  bitgleich.** Zu zwölf Annahmen führt das Modell einen zweiten belegten Wert, zum Beispiel zur Höhe der neuen Renten, zu den Löhnen
+  nach 2040, zu Geburten und Zuwanderung oder zum Beginn der Pflege im Alter. Er ist eine Einstellung wie ein Regler
+  (`assumption.<kennung>`), lässt sich mit jeder Reform verbinden und steht mit Belegen in `parameters/assumptions.yaml`. Zwei
+  Gesamtläufe zeigen alle vorsichtigen und alle günstigen Werte zugleich. Neu im Export: `daten/unsicher.json`. Neue Parameter ohne
+  Wirkung im Basisfall: `personal_contribution_share`, `personal_contribution_link_year`, `personal_contribution_growth`,
+  `labour_volume_deviation` und `helplessness_onset_shift`. Eine Szenariodatei darf einen amtlichen Pfad neu auch vorübergehend
+  ändern, ohne die Fortsetzung danach zu nennen, wenn er am Horizont wieder den amtlichen Wert hat.
 - **«Aufgebraucht» heisst überall dasselbe (Auftrag 126, Entscheid D-2.1).** **Basis, Tief, Hoch und alle Läufe rechnen bitgleich.**
   Bisher hiess der Fonds «leer», sobald er mit dem Darlehen an die Invalidenversicherung (IV) unter null lag. Mit diesem Darlehen kann
   die AHV aber keine Renten zahlen. Jetzt nennt die Seite das Jahr, an dessen Ende der Fonds ohne das Darlehen unter null liegt: im

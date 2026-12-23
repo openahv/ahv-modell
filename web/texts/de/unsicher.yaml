@@ -1,0 +1,159 @@
+# Texte zu den unsicheren Annahmen (Entscheid L-3.6). Werte, Quellen und Gesamtläufe stehen in
+# parameters/assumptions.yaml; der Bau prüft, dass jede Kennung hier und dort vorkommt.
+#
+# {basis:<parameter>} setzt der Bau durch den Wert im Basisfall, {wert:<parameter>} durch den Wert der Alternative.
+# Fonds und Jahre nennt kein Text: Sie kommen aus dem Lauf (daten/unsicher.json). Andere Zahlen sind gemessen oder
+# aus einer Quelle; ihre Fundstelle steht in parameters/assumptions.yaml oder in data/sources.yaml.
+#
+# Anfragen an Behörden nie als laufend darstellen: «klaeren» sagt, wer es klären könnte.
+
+annahmen:
+  neue_renten:
+    titel: Höhe der neuen Renten
+    frage: Wie entwickelt sich die Höhe der neuen Renten?
+    modell: Sie sinken bis 2040 so weiter wie in fünf Jahren bis 2024 (Männer) und bis 2025 (Frauen).
+    andere:
+      lang: Sie sinken langsamer, wie im Mittel seit 2001.
+      kurz: Sie sinken schneller, wie seit 2022.
+    warum: >-
+      Gemessen am Mindestbetrag sind die neuen Renten in jedem dieser Zeiträume gesunken, aber verschieden schnell. Seit
+      2024 kann man auch nur einen Teil der Rente beziehen. Ob das die Statistik verändert, weiss man noch nicht.
+    klaeren: Das BSV
+  selbststaendige:
+    titel: Beiträge der Selbstständigen
+    frage: Wachsen die Beiträge der Selbstständigen und Nichterwerbstätigen mit den Löhnen?
+    modell: Ja, sie wachsen gleich schnell wie alle Beiträge.
+    andere:
+      eigener_weg: >-
+        Nein. Bis 2040 bleiben die Beiträge der Selbstständigen in Franken gleich hoch, jene der Nichterwerbstätigen
+        wachsen um 3 Prozent im Jahr.
+    warum: >-
+      2016 zahlten sie der AHV 2,18 Milliarden Franken, 2025 waren es 2,11. Das BSV lässt die Beiträge in seiner Rechnung
+      im Wesentlichen mit der Lohnsumme wachsen. Ob das zu viel ist, hängt daran, wie es das Wachstum der Löhne gemessen
+      hat.
+    klaeren: Das BSV
+  strukturfaktor:
+    titel: Löhne nach 2040
+    frage: Um wie viel schneller als der Lohnindex steigen die Löhne nach 2040, weil es mehr gut bezahlte Stellen gibt?
+    modell: Um {basis:structural_factor_men_after_2040} im Jahr.
+    andere:
+      tiefer: Um {wert:structural_factor_men_after_2040} im Jahr.
+    warum: >-
+      Das BSV nennt 0,4 Prozent im Mittel der letzten zwei Jahrzehnte, aus einer eigenen Schätzung. Misst man so, wie das
+      Modell rechnet, sind es je nach Zeitraum 0,2 bis 0,45 Prozent. Das SECO erwartet nach 2040 weniger Wachstum der
+      Wirtschaft, das passt eher zu 0,3 Prozent.
+    klaeren: Das BSV
+  bevoelkerung:
+    titel: Geburten und Zuwanderung
+    frage: Wie viele Kinder kommen zur Welt, und wie viele Menschen wandern ein?
+    modell: Wie im mittleren Szenario des BFS von 2025. So rechnet auch das BSV.
+    andere:
+      eurostat: >-
+        Wie in der Vorausschätzung von Eurostat von 2026: am Anfang weniger Kinder, dafür bis 2065 meist mehr
+        Zuwanderung.
+    warum: >-
+      Das BFS nahm 2025 an, dass eine Frau im Schnitt 1,40 Kinder bekommt. Gemessen sind es 1,28. Dafür sind mehr Menschen
+      eingewandert als angenommen. Das eine senkt den Fonds, das andere hebt ihn.
+    klaeren: Das BFS mit seinen nächsten Szenarien
+  mehrwertsteuer:
+    titel: Ertrag der Mehrwertsteuer
+    frage: Wächst die Mehrwertsteuer nach 2040 gleich schnell wie die Einkommen?
+    modell: Ja.
+    andere:
+      langsamer: Nein. Verglichen mit den Einkommen bringt ein Prozentpunkt jedes Jahr 0,75 Prozent weniger.
+    warum: >-
+      So viel langsamer wuchs der Ertrag seit dem Jahr 2000. Die Steuerverwaltung und das BSV schätzen ihn trotzdem mit
+      dem Wachstum der Wirtschaft, weil das bisher am besten passte.
+    klaeren: Die Eidgenössische Steuerverwaltung
+  stellen_2026:
+    titel: Stellen und Löhne bis 2028
+    frage: Wie viele Stellen kommen bis 2028 dazu, und wie steigen die Löhne?
+    modell: Die Stellen folgen dem mittleren Szenario des BFS, die Löhne den Eckwerten des Bundes vom Juni 2026.
+    andere:
+      bund_dezember: >-
+        Wie in der Prognose des Bundes vom Dezember 2026: mehr Stellen, tiefere Löhne. Die zusätzlichen Stellen bleiben.
+      bund_dezember_voruebergehend: Gleiche Prognose, aber 2031 gibt es wieder so viele Stellen wie im Modell.
+      bsv: Wie das BSV, mit 0,8 Prozent mehr Stellen im Jahr 2026 und 0,6 Prozent im Jahr 2027.
+    warum: >-
+      Zwei Statistiken des BFS zeigen für die ersten neun Monate 2026 verschiedene Zahlen, nämlich 0,3 und 1,5 Prozent mehr
+      Vollzeitstellen. Auch der Bund hat seine Prognose in diesem Jahr zweimal geändert.
+    klaeren: Das BFS mit den Zahlen für das ganze Jahr 2026
+  stellen_2025:
+    titel: Stellen im Jahr 2025
+    frage: Wie stark wuchs die Zahl der Stellen im Jahr 2025?
+    modell: Um 0,2 Prozent bei den Männern und 0,1 Prozent bei den Frauen, nach der Erwerbstätigenstatistik.
+    andere:
+      betriebe: Um 1,0 und 1,1 Prozent, nach der Beschäftigungsstatistik der Betriebe.
+    warum: >-
+      Beide Statistiken kommen vom BFS. Ein Test an den Beiträgen früherer Jahre zeigt nicht klar, welche besser passt. Das
+      Modell nimmt jene, die es auch an anderen Stellen verwendet.
+    klaeren: Das BFS
+  pflege:
+    titel: Beginn der Pflege im Alter
+    frage: Beginnt die Pflege im Alter später, wenn wir länger leben?
+    modell: Nein, sie beginnt immer im gleichen Alter.
+    andere:
+      halb: Ja, sie verschiebt sich um die Hälfte der gewonnenen Jahre.
+      ganz: Ja, sie verschiebt sich um alle gewonnenen Jahre.
+    warum: >-
+      Es geht um die Hilflosenentschädigung der AHV. Im Mittel der Jahre 2013 bis 2023 passt die Hälfte am besten zur
+      Statistik, vor der Pandemie weniger, danach mehr. Seit 2024 gelten andere Regeln, darum lässt sich der Verlauf
+      schlechter messen.
+    klaeren: Fachleute für Gesundheit im Alter
+  schuldzins:
+    titel: Zins auf Schulden der AHV
+    frage: Was kostet es, wenn kein Geld mehr angelegt ist und die AHV Geld leihen müsste?
+    modell: "{basis:fund_debt_real_interest} Zins über der Teuerung."
+    andere:
+      bund: "{wert:fund_debt_real_interest} Zins über der Teuerung, wie für Schulden des Bundes."
+    warum: >-
+      Das Gesetz sieht einen AHV-Fonds unter null nicht vor und nennt darum keinen Zins. Bei der Invalidenversicherung
+      rechnet das BSV auch unter null mit 2 Prozent. Der Arbeitslosenversicherung leiht der Bund Geld zu
+      Marktbedingungen, das wäre billiger.
+    klaeren: Das BSV
+  zins_der_iv:
+    titel: Zins der Invalidenversicherung
+    frage: Welchen Zins zahlt die Invalidenversicherung auf ihrer Schuld bei der AHV?
+    modell: "{basis:iv_debt_interest}, das gilt heute."
+    andere:
+      ein_prozent: 1 Prozent ab 2027.
+    warum: >-
+      Den Zins legt compenswiss fest. 2023 waren es 0,5 Prozent, seit 2024 sind es 2,1. Das BSV rechnet für die Reform der
+      Invalidenversicherung ab 2027 mit 1 Prozent. Beschlossen ist das nicht.
+    klaeren: compenswiss
+  rendite:
+    titel: Ertrag des angelegten Geldes
+    frage: Was bringt das angelegte Geld der AHV?
+    modell: "{basis:fund_real_return} über der Teuerung, wie beim BSV."
+    andere:
+      tiefer: "{wert:fund_real_return} über der Teuerung."
+    warum: >-
+      Das BSV nimmt das Mittel der Jahre 1995 bis 2023. compenswiss schätzt für den grössten Teil des Geldes 2,7 Prozent,
+      nach unserer Lesart mit der Teuerung. Mit dem flüssigen Geld gibt das rund 1,5 Prozent über der Teuerung.
+    klaeren: compenswiss
+  spielbanken:
+    titel: Abgabe der Spielbanken
+    frage: Wächst die Abgabe der Spielbanken nach 2040 mit den Einkommen?
+    modell: Ja.
+    andere:
+      fest: Nein, sie bleibt in Franken gleich hoch.
+    warum: >-
+      2025 brachte die Abgabe etwa so viel wie 2005. Zwischen 2015 und 2025 ist sie aber gestiegen, auch weil Spielbanken
+      seit 2019 im Internet spielen lassen dürfen.
+    klaeren: Die Eidgenössische Spielbankenkommission
+
+ueberschneidung:
+  beitraege_je_stelle: >-
+    Diese zwei Annahmen beschreiben zum Teil dieselbe Lücke. Zusammen wirken sie schwächer, als die Rechnung zeigt.
+  stellen: >-
+    Diese zwei Annahmen beschreiben zum Teil dieselben Stellen. Zusammen wirken sie schwächer, als die Rechnung zeigt.
+
+zusammen:
+  vorsichtig:
+    titel: Alle vorsichtigen
+    text: >-
+      Ein Lauf mit allen anderen Annahmen, die den Fonds senken. Es ist keine Prognose, denn kaum alle treffen zugleich zu.
+  guenstig:
+    titel: Alle günstigen
+    text: >-
+      Ein Lauf mit allen anderen Annahmen, die den Fonds heben. Es ist keine Prognose, denn kaum alle treffen zugleich zu.

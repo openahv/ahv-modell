@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from ahv_model import paths
+from ahv_model import paths, web_export
 from ahv_model.cli import PAST_INPUTS, RUN_ERRORS, _run_problems, main, start_population
 from ahv_model.compare import compare_results, markdown
 from ahv_model.data_update import UpdateResult
@@ -140,7 +140,8 @@ def test_check_runs_base_low_high_every_scenario_file_and_every_range(
         load_parameter_set(paths.BASE_PARAMETERS_FILE, load_sources(paths.SOURCES_FILE)),
         load_sources(paths.SOURCES_FILE),
     )
-    count = 3 + len(files) + 2 * len(ranges)
+    alternatives = web_export.inputs().assumptions.scenarios()
+    count = 3 + len(files) + 2 * len(ranges) + len(alternatives)
     assert text("check_runs_ok", count=count) in capsys.readouterr().out
 
 

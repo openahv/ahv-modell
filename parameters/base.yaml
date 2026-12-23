@@ -3483,6 +3483,32 @@ parameters:
       - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle CD29 (Zeile «Hilflosenentschädigungen», Jahr 2025)"}
     rationale: Definitive Rechnung 2025.
 
+  helplessness_onset_shift:
+    label: Pflege im Alter beginnt später, wenn wir länger leben
+    description: >-
+      Teil der gewonnenen Lebenszeit, um den sich der Beginn der Hilflosigkeit im Alter verschiebt. 0 heisst: Sie
+      beginnt immer im gleichen Alter. 1 heisst: Jedes gewonnene Lebensjahr ist ein Jahr ohne Hilflosenentschädigung.
+    unit: Anteil der gewonnenen Lebenszeit (0,5 = die Hälfte)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Der zweite Wert steht in parameters/assumptions.yaml, Annahme «Pflege»; die Wirkung nennt der Entscheid L-3.6.
+    value: 0.0
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 1.0
+      step: 0.05
+      site:
+        offered: false
+        reason: >-
+          Die Webseite bietet dafür die unsichere Annahme «Pflege» mit zwei belegten Werten an (Entscheid L-3.6).
+    sources:
+      - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+    rationale: >-
+      Der Basisfall hält den Betrag je Person in jeder Altersklasse fest (Entscheid C-7.1). Das ist der vorsichtige
+      Rand; den zweiten Wert zeigt die unsichere Annahme «Pflege» (Entscheid L-3.6).
+
   pension_calibration:
     label: Kalibrierungsfaktor der Renten
     description: >-
@@ -5155,6 +5181,101 @@ parameters:
       zählt nach dem Inlandkonzept, also mit den Grenzgängern. Für die Rückrechnung steht in jeder Datei
       rueckrechnung_*.yaml der Wert ihres Startjahrs. Warum diese Statistik und nicht die Beschäftigungsstatistik:
       Entscheid C-5.8.
+
+  personal_contribution_share:
+    label: Anteil der persönlichen Beiträge an allen Beiträgen
+    description: >-
+      Teil der Beiträge, den Selbstständige und Nichterwerbstätige selber abrechnen (in der Jahresrechnung
+      «Persönliche Beiträge»). Er zählt nur, wenn diese Beiträge nicht mit den Einkommen wachsen.
+    unit: Anteil (0,0537 = 5,37 %)
+    kind: official
+    horizon: 2025
+    value: 0.053677
+    scenarios: {}
+    sources:
+      - {id: compenswiss_geschaeftsbericht_2025, at: "S. 72, Erfolgsrechnung der AHV, Zeile «Persönliche Beiträge» (2025: 2 110 244 581 Franken)"}
+      - {id: bfs_ahv_finanzen, at: "Blatt «2020-2025», Zelle G9 (Beiträge Versicherte und Arbeitgebende 2025: 39 313,41354794 Mio. Franken)"}
+      - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+    rationale: 2 110,244581 / 39 313,41354794 = 0,053677.
+
+  personal_contribution_link_year:
+    label: Ab diesem Jahr wachsen die persönlichen Beiträge mit den Einkommen
+    description: >-
+      Erstes Jahr, in dem die Beiträge der Selbstständigen und Nichterwerbstätigen gleich schnell wachsen wie die
+      AHV-pflichtigen Einkommen. Vorher wachsen sie mit einem eigenen Satz. 2000 heisst: in jedem Modelljahr mit den
+      Einkommen, auch in der Rückrechnung; so rechnet der Basisfall.
+    unit: Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Der zweite Wert steht in parameters/assumptions.yaml, Annahme «Selbstständige»; die Wirkung nennt der Entscheid L-3.6.
+    value: 2000
+    scenarios: {}
+    slider:
+      min: 2000
+      max: 2131
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Die Webseite bietet dafür die unsichere Annahme «Selbstständige» mit zwei belegten Werten an (Entscheid L-3.6).
+    sources:
+      - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+    rationale: >-
+      Das BSV lässt in seinen Finanzperspektiven alle Beiträge gleich wachsen. Die Rechnungen von compenswiss zeigen
+      seit 2016 etwas anderes; den zweiten Wert zeigt die unsichere Annahme «Selbstständige» (Entscheid L-3.6).
+
+  personal_contribution_growth:
+    label: Wachstum der persönlichen Beiträge, solange sie nicht mit den Einkommen wachsen
+    description: >-
+      So stark wachsen die Beiträge der Selbstständigen und Nichterwerbstätigen pro Jahr, mit der Teuerung gerechnet.
+      Der Wert zählt nur in den Jahren, bevor sie mit den Einkommen wachsen, im Basisfall also nie.
+    unit: Anteil pro Jahr, nominal (0,0082 = 0,82 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Der zweite Wert steht in parameters/assumptions.yaml, Annahme «Selbstständige»; die Wirkung nennt der Entscheid L-3.6.
+    value: 0.0
+    scenarios: {}
+    slider:
+      min: -0.03
+      max: 0.05
+      step: 0.0001
+      site:
+        offered: false
+        reason: >-
+          Die Webseite bietet dafür die unsichere Annahme «Selbstständige» mit zwei belegten Werten an (Entscheid L-3.6).
+    sources:
+      - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+      - {id: compenswiss_geschaeftsbericht_2025, at: "S. 72, Erfolgsrechnung der AHV, Zeile «Persönliche Beiträge», 2024 und 2025"}
+    rationale: >-
+      Im Basisfall ohne Wirkung. 0 heisst: Die Beiträge bleiben in Franken gleich hoch.
+
+  labour_volume_deviation:
+    label: Vollzeitstellen im Verhältnis zum Pfad des Modells
+    description: >-
+      Um diesen Anteil liegt die Zahl der Vollzeitstellen eines Jahres über dem Pfad, den das Modell aus der
+      Bevölkerung und den Erwerbsquoten rechnet. 0 im Basisfall.
+    unit: Anteil (0,01 = 1 % mehr Vollzeitstellen)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Der zweite Wert steht in parameters/assumptions.yaml, Annahme «Stellen und Löhne»; die Wirkung nennt der Entscheid L-3.6.
+    value: 0.0
+    scenarios: {}
+    slider:
+      min: -0.1
+      max: 0.1
+      step: 0.00001
+      site:
+        offered: false
+        reason: >-
+          Die Webseite bietet dafür die unsichere Annahme «Stellen und Löhne» mit zwei belegten Werten an (Entscheid L-3.6).
+    sources:
+      - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+    rationale: >-
+      Der Basisfall folgt den Szenarien des BFS. Mit diesem Wert lassen sich Prognosen für die nächsten Jahre
+      einsetzen, die mehr oder weniger Stellen erwarten (Entscheid L-3.6).
 
   contribution_calibration:
     label: Kalibrierungsfaktor der Beiträge

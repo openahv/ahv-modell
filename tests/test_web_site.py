@@ -731,6 +731,9 @@ PROBLEM_CODES = [
     "no_reform",
     "bad_start",
     "bad_per_year",
+    "unknown_assumption",
+    "unknown_alternative",
+    "assumption_base_only",
     "no_deviation",
 ]
 LANDMARKS = [
@@ -953,7 +956,10 @@ def test_the_keys_built_from_a_name_follow_the_model(built: Built) -> None:
     for run in laeufe["runs"].values():
         counts = {"fund_negative_years", "fund_used_up_years"}
         assert set(run["landmarks"]) - counts == set(LANDMARKS)
-    source = (paths.REPO_ROOT / "src" / "ahv_model" / "web_export.py").read_text(encoding="utf-8")
+    package = paths.REPO_ROOT / "src" / "ahv_model"
+    source = "".join(
+        (package / name).read_text(encoding="utf-8") for name in ("web_export.py", "assumptions.py")
+    )
     codes = set(re.findall(r'"code": "(\w+)"', source))
     assert codes <= set(PROBLEM_CODES)
     assert laeufe["model"]["official"] == RUN_IDS[:3]
@@ -1346,6 +1352,23 @@ def test_the_data_files_hold_every_run_and_the_selection_of_sliders(built: Built
         "real_returns": web_export.default_pot_returns(),
         "examples": read_json(folder / "regler.json")["examples"],  # checked in test_web_ux.py
     }
+
+
+def test_the_uncertain_assumptions_come_with_texts_and_settings_the_model_takes(
+    built: Built,
+) -> None:
+    """Entscheid L-3.6; the numbers themselves are checked in tests/test_assumptions.py."""
+    content = read_json(built.dist / "daten" / "unsicher.json")
+    listed = web_export.inputs()
+    assert {entry["id"] for entry in content["assumptions"]} == set(listed.assumptions.assumptions)
+    alternatives = [a for entry in content["assumptions"] for a in entry["alternatives"]]
+    for item in (*alternatives, *content["together"]):
+        assert not web_export.slider_problems(listed.parameter_set, "base", item["values"])
+    for entry in content["assumptions"]:
+        for key in ("title", "question", "base_text", "why", "who"):
+            assert entry[key] and "{" not in entry[key]
+        assert entry["overlap"] is None or content["overlaps"][entry["overlap"]]
+    assert all(a["text"] and "{" not in a["text"] for a in (*alternatives, *content["together"]))
 
 
 def test_the_data_files_hold_the_observed_years_and_the_back_calculation(built: Built) -> None:

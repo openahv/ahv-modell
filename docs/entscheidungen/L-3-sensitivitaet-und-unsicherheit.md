@@ -390,3 +390,112 @@ Einstellung»; Code: `src/ahv_model/effects.py`, Funktionen `account_columns`, `
 
 **Festgelegt von:** der KI (Claude).
 
+<a id="l-3-6"></a>
+
+## L-3.6 Unsichere Annahmen mit einem zweiten Wert
+
+**Frage:** Wie zeigt das Modell grosse Annahmen, für die es einen zweiten belegten Wert gibt?
+
+**Entscheid:** Der Basisfall bleibt. Zu jeder grossen unsicheren Annahme führt das Modell den am besten belegten anderen
+Wert und rechnet ihn auf Wunsch, allein, mit jeder Reform zusammen und in zwei Gesamtläufen.
+
+1. Eine Annahme kommt dazu, wenn beide Werte einen Beleg mit Fundstelle haben. Werte, Belege und der Monat, seit dem die
+   Frage offen ist, stehen in `parameters/assumptions.yaml`; die Regeln sind jene einer Szenariodatei.
+2. Eine Alternative ist eine Einstellung wie jeder Regler (`assumption.<kennung>`). Sie gilt darum auch für die Wirkung je
+   Einstellung, die Szenariodatei und den Link. Stellt jemand einen Regler derselben Annahme selbst ein, gilt der Regler.
+3. Werte, die am Referenzszenario des BFS gemessen sind (`base_only`), gibt es nur im Szenario Basis.
+4. Die Auswahl ist neutral: Sie zeigt auch Alternativen, die den Fonds heben. Gibt es Belege in beide Richtungen, stehen
+   beide.
+5. Wirkungen zählt niemand zusammen. Wo zwei Annahmen zum Teil dieselbe Lücke beschreiben (`overlap`), steht ein Hinweis.
+6. Die Gesamtläufe «vorsichtig» und «günstig» sind je ein eigener Lauf mit allen Alternativen, die den Fonds 2070 senken
+   oder heben, und mit nur einer Annahme aus jeder Überschneidung.
+7. Ab 5 Prozentpunkten einer Jahresausgabe im Jahr 2070 bekommt eine Annahme eine eigene Karte, kleinere stehen zusammen.
+
+**Begründung:** Eine Prüfung aller Teile des Modells im Dezember 2026 fand Stellen, an denen gute Quellen Verschiedenes
+sagen. Wer nur einen Wert sieht, hält die Rechnung für genauer, als sie ist. Wer dagegen den Basisfall je nach Quelle
+wechselt, verliert den Vergleich mit dem BSV. Darum bleibt der Basisfall, und der andere Wert ist einen Klick entfernt.
+
+*Persönliche Beiträge.* Selbstständige und Nichterwerbstätige rechnen ihre Beiträge selbst ab. Das waren 2016 2184 und
+2025 2110 Millionen Franken. In den Zahlen der Ausgleichskassen sinken jene der Selbstständigen von 2021 bis 2025 um 0,9
+Prozent pro Jahr, jene der Nichterwerbstätigen wachsen um 3,0 Prozent. Der zweite Wert hält die ersten bis 2040 in Franken
+fest und lässt die anderen um 3 Prozent wachsen, zusammen 0,82 Prozent pro Jahr (@eq-persoenliche-beitraege).
+
+*Stellen.* Prognosen nennen das Wachstum im Mittel eines Jahres. Im Basisfall wächst das Mittel 2026 nur um 0,60 Prozent,
+weil die Beschäftigung im Lauf des Jahres 2025 kaum zunahm ([Entscheid C-5.8 (Jahresbeträge aus zwei
+Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)). Der Abstand zum Pfad des Modells ist
+das Verhältnis der beiden Jahresmittel (@eq-stellen-abstand). Die Prognose des Bundes vom Dezember 2026 hebt die Stellen und
+senkt die Löhne; nur beides zusammen ist richtig. Ob die zusätzlichen Stellen bleiben, sagt niemand, darum stehen beide
+Fälle da.
+
+*Pflege im Alter.* Der Basisfall hält den Betrag der Hilflosenentschädigung je Person und Altersklasse fest ([Entscheid
+C-7.1 (Hilflosenentschädigung)](C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md#c-7-1)). Verschiebt sich der Beginn
+mit der Lebenserwartung, kostet eine Person von 80 Jahren später so viel wie heute eine jüngere (@eq-pflege-beginn). Die
+Beträge der Jahre 2013 bis 2023 passen im Mittel am besten zur halben Verschiebung.
+
+*Übrige Annahmen.* Sie brauchen keine neue Formel; die Begründung jedes Werts steht in `parameters/assumptions.yaml`.
+
+**Quellen:**
+
+- `compenswiss_jahresbericht_2017`, S. 26, und `compenswiss_geschaeftsbericht_2025`, S. 72: persönliche Beiträge der AHV
+  2016, 2017, 2024 und 2025.
+- `bsv_ahv_iv_eo_beitraege_2025`, Blatt «2021 - 2025»: Anteile der Selbstständigen und der Nichterwerbstätigen.
+- `seco_konjunkturprognose_2026_12`, Zeile «Vollzeitäquivalente Beschäftigung», und `efv_eckwerte_2026_12`, Zeilen
+  «Konsumentenpreise (LIK)» und «Lohnwachstum (SLI)».
+- `bsv_fp_2026_exogene_annahmen`, S. 1, Zeile «Veränderung Erwerbsbevölkerung in VZÄ».
+- `bfs_ahv_hilflosenentschaedigung_alter`: Summe der Leistungen nach Altersklasse.
+- Alle weiteren mit Fundstelle in `parameters/assumptions.yaml`.
+
+**Verworfene Alternativen:**
+
+- Die Annahmen nur in einem Bericht nennen: Niemand kann nachrechnen, was sie mit einer Reform zusammen bewirken.
+- Je Annahme eine Szenariodatei: lässt sich auf der Webseite nicht mit Reglern und Reformen verbinden.
+- Den Basisfall auf den jeweils neusten Wert stellen: Die Annahmen des BSV vom Juli 2026 gehören zusammen, und die Prognosen
+  des Bundes änderten sich 2026 zweimal.
+- Eine Spanne aus der Summe der Wirkungen: zählt Überschneidungen doppelt und ist keine Rechnung des Modells.
+- Die Prognose der Stellen auf den Bestand am Jahresende anwenden: Der Bestand wächst 2026 im Basisfall um 1,03 Prozent, das
+  Jahresmittel um 0,60; die Prognose gilt für das Mittel.
+- Den Gewinn an Lebenszeit beim Referenzalter messen: Er sinkt, wenn das Referenzalter steigt, obwohl niemand kürzer lebt.
+
+**Wirkung:** keine auf den Basisfall, er rechnet bitgleich. Fonds in Prozent der Ausgaben eines Jahres, in Klammern der
+Unterschied zum Basisfall in Prozentpunkten, und das Jahr, in dem das Geld im Fonds aufgebraucht ist
+(`scripts/unsichere_annahmen.py`):
+
+<!-- Tabelle aus scripts/unsichere_annahmen.py -->
+
+| Annahme | Zweiter Wert | 2030 | 2040 | 2050 | 2070 | Aufgebraucht |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Basisfall |  | 87,2 | 29,8 | −15,2 | −111,8 | 2045 |
+| `neue_renten` | `lang` | 87,0 (−0,2) | 27,2 (−2,6) | −24,1 (−8,9) | −144,1 (−32,3) | 2043 |
+| `neue_renten` | `kurz` | 87,6 (+0,4) | 35,0 (+5,2) | 3,1 (+18,3) | −44,6 (+67,2) | 2048 |
+| `strukturfaktor` | `tiefer` | 87,2 (0,0) | 29,8 (0,0) | −19,7 (−4,5) | −150,6 (−38,8) | 2044 |
+| `selbststaendige` | `eigener_weg` | 86,4 (−0,8) | 22,7 (−7,1) | −31,7 (−16,5) | −150,4 (−38,5) | 2042 |
+| `stellen_2026` | `bund_dezember` | 89,2 (+2,0) | 38,6 (+8,8) | 1,1 (+16,3) | −77,2 (+34,6) | 2048 |
+| `stellen_2026` | `bund_dezember_voruebergehend` | 88,5 (+1,2) | 30,3 (+0,6) | −15,4 (−0,3) | −113,7 (−1,8) | 2045 |
+| `stellen_2026` | `bsv` | 86,8 (−0,4) | 27,8 (−1,9) | −18,8 (−3,6) | −119,4 (−7,5) | 2044 |
+| `mehrwertsteuer` | `langsamer` | 87,2 (0,0) | 29,8 (0,0) | −18,6 (−3,4) | −141,3 (−29,5) | 2044 |
+| `bevoelkerung` | `eurostat` | 87,4 (+0,2) | 31,2 (+1,5) | −8,0 (+7,2) | −88,8 (+23,0) | 2045 |
+| `stellen_2025` | `betriebe` | 88,7 (+1,5) | 34,3 (+4,5) | −7,2 (+8,0) | −95,7 (+16,1) | 2046 |
+| `schuldzins` | `bund` | 87,2 (0,0) | 29,8 (0,0) | −14,4 (+0,8) | −101,3 (+10,5) | 2045 |
+| `pflege` | `halb` | 87,3 (+0,1) | 30,4 (+0,6) | −13,7 (+1,5) | −107,0 (+4,8) | 2045 |
+| `pflege` | `ganz` | 87,5 (+0,2) | 31,0 (+1,2) | −12,2 (+3,0) | −102,7 (+9,1) | 2045 |
+| `zins_der_iv` | `ein_prozent` | 86,5 (−0,7) | 27,5 (−2,2) | −18,8 (−3,6) | −118,0 (−6,1) | 2044 |
+| `rendite` | `tiefer` | 85,5 (−1,7) | 26,4 (−3,4) | −18,8 (−3,6) | −116,2 (−4,3) | 2044 |
+| `spielbanken` | `fest` | 87,2 (0,0) | 29,8 (0,0) | −15,7 (−0,5) | −115,8 (−4,0) | 2044 |
+| mehrere zugleich | `vorsichtig` | 84,2 (−3,1) | 19,9 (−9,9) | −42,9 (−27,7) | −232,2 (−120,4) | 2042 |
+| mehrere zugleich | `guenstig` | 90,0 (+2,8) | 46,6 (+16,9) | 30,3 (+45,5) | 24,3 (+136,1) | nie |
+
+**Im Modell:** `parameters/assumptions.yaml`; neue Parameter `personal_contribution_share`, `personal_contribution_link_year`,
+`personal_contribution_growth`, `labour_volume_deviation` und `helplessness_onset_shift`; Gleichungen
+@eq-persoenliche-beitraege, @eq-stellen-abstand und @eq-pflege-beginn im Kapitel «Unsicherheit», Abschnitt «Unsichere
+Annahmen»; Code: `src/ahv_model/assumptions.py` (`load_assumptions`, `overrides_of`), `src/ahv_model/web_assumptions.py`,
+`src/ahv_model/labour/income.py` (`personal_contribution_factor`), `src/ahv_model/benefits/other_expenditure.py`
+(`later_onset`). Texte: `web/texts/de/unsicher.yaml`; Export: `daten/unsicher.json`.
+
+**Regler:** ja, als Wahl zwischen dem Wert des Basisfalls und dem zweiten Wert. Die neuen Parameter haben keinen eigenen
+Regler auf der Webseite; in Szenariodateien sind sie frei.
+
+**Geprüft:** `tests/test_assumptions.py` (Werte aus den Quellen nachgerechnet, Basisfall unverändert, jede Alternative wirkt,
+Gesamtläufe ohne Doppelzählung, Tabelle oben gleich dem Lauf). Drei Rechenwege mit einer unabhängigen Rechnung ausserhalb des
+Modells verglichen (persönliche Beiträge, Pflege, Beschäftigung 2025), Abweichung höchstens 0,2 Punkte im Jahr 2070.
+
+**Festgelegt von:** der KI (Claude).
