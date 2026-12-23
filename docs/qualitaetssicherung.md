@@ -321,9 +321,11 @@ KI-Modelle, nach festen Regeln
 ([Entscheid G-4.2 (Wahl der KI-Modelle für Bau und Prüfung)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2),
 [Entscheid G-4.4 (Gegenprüfung beim Bau)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-4)):
 
-- **Nie dasselbe Modell wie beim Bau.** Jeder Bauschritt bis Version 1.0 wurde von einem anderen Claude-Modell geprüft als dem, das ihn
-  gebaut hat: von Claude Sonnet 5.5 mit mehreren unabhängigen Prüfern und einem Skeptiker, der jeden gemeldeten Fehler
-  selbst nachrechnet, bei Bauten von Claude Fable 5.2 auch von Claude Opus 5.5.
+- **Ein anderes Modell als beim Bau.** Die Rechnung jedes Bauschritts bis Version 1.0 prüfte ein anderes Claude-Modell als jenes, das sie
+  gebaut hat: Claude Sonnet 5.5 mit mehreren unabhängigen Prüfern und einem Skeptiker, der jeden gemeldeten Fehler
+  selbst nachrechnet, bei Bauten von Claude Fable 5.2 auch Claude Opus 5.5. Routinearbeit von Claude Sonnet prüfte in vier Bauschritten
+  Sonnet selbst, Claude Opus 5.5 sah danach den Endstand durch. Die späteren Teile der Webseite hatte bei Version 1.0 noch kein anderes
+  Modell geprüft.
 - **Änderungen vom Dezember 2026.** Gebaut vor allem mit Claude Opus 5.6 und zuerst von demselben Modell kontrolliert.
   Claude Sonnet 5.6 hat danach den Stand vom 22. Dezember an sieben Schwerpunkten mit eigenen Nachrechnungen und am
   Gesetzestext geprüft: die zwei Töpfe, Rendite und Schuldzins, Rentenalter und Kürzung beim Vorbezug, Mischindex,

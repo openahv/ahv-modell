@@ -84,8 +84,7 @@ Sonnet genügt.
 Für die Prüfung gilt: Ein zweites Modell findet andere Fehler als das Modell, das gebaut hat. Prüft dasselbe Modell,
 übersieht es leicht dieselben Fehler, die es beim Bau gemacht hat, weil es gleich denkt. Darum prüft nie das Modell,
 das gebaut hat. Dass Fable nie prüft, ist eine Vorgabe des Projekts: Fable soll bauen, nicht prüfen. Sie hat eine
-nützliche Folge: Weil Fable die Mechanik baut, liegt jede Prüfung bei einem Modell, das an der Mechanik nicht selbst
-gebaut hat. Sonnet mit Ultracode setzt mehrere Prüfer mit getrennten Prüfpunkten ein und lässt einen Skeptiker jeden gemeldeten Fehler
+nützliche Folge: Was Fable baut, prüft immer ein Modell, das daran nicht selbst gebaut hat. Sonnet mit Ultracode setzt mehrere Prüfer mit getrennten Prüfpunkten ein und lässt einen Skeptiker jeden gemeldeten Fehler
 nachprüfen; so werden auch Fehlalarme ausgesiebt.
 
 **Quellen:** keine amtliche Quelle; Grundlage ist die Wahl der KI-Modelle des Projekts. Dass ein anderes Modell prüft als
@@ -106,7 +105,9 @@ Bauschritt sagt eine Zeile unter `docs/entstehung/`, welches Modell gebaut und w
 **Regler:** nein, keine Grösse des Modells.
 
 **Geprüft:** kein Test. Der Mensch, der freigibt, achtet darauf, dass ein anderes Modell geprüft hat als gebaut
-([Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1)).
+([Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1)). Bis Version 1.0 wich der Bau in zwei Punkten von der
+Aufteilung ab: Erwerb und Beiträge, Finanzen, Langfrist und die Prüfung an der Vergangenheit hat Opus gebaut und Sonnet geprüft. Routinearbeit
+von Sonnet prüfte in vier Bauschritten Sonnet selbst, Opus sah danach den Endstand durch ([So ist OpenAHV entstanden](../entstehung/README.md)).
 
 **Festgelegt von:** dem Projekt OpenAHV.
 
