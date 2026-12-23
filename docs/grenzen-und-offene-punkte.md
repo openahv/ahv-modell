@@ -283,8 +283,9 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   [Entscheid B-1.3](entscheidungen/B-1-loehne.md#b-1-3)).
 - **Wächter der Lebenserwartung.** Er prüft nur bei vollem Rückgang der Sterblichkeit; ein Wächter, der nicht vom
   Rückgang abhängt, ist nicht gebaut ([Entscheid A-3.8](entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-8)).
-- **Beitragsalter unter 18 Jahren.** Ein tieferes Beitragsalter senkt im Modell die Beiträge, weil das Einkommen der 15-
-  bis 17-Jährigen im Startwert 2025 fehlt; eine Reform für Jüngere braucht ein eigenes Modul
+- **Anderes Beitragsalter.** Eine Reform, die Jüngere beitragspflichtig macht oder den Beginn hinausschiebt, braucht ein eigenes
+  Modul. Das Modell zählt jede junge Vollzeitstelle mit dem mittleren Einkommen, Junge verdienen aber viel weniger. Mit 15 statt 18
+  Jahren ab 2030 stiegen die Beiträge 2040 um 2,0 Prozent, viel zu stark
   ([Entscheid B-2.3](entscheidungen/B-2-erwerbstaetige.md#b-2-3)).
 - **Witwerrenten nach dem Urteil des EGMR.** Der Zugang passt nicht zum Bestand vor dem Urteil; ihn mit den Zahlen 2026
   und 2027 zu prüfen, ist offen ([Entscheid C-2.3](entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-3)).

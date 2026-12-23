@@ -4993,12 +4993,11 @@ parameters:
     description: >-
       Alter am 31. Dezember, ab dem Erwerbstätige AHV-Beiträge zahlen. Jüngere zählen in der Erwerbsbevölkerung,
       aber nicht im Erwerbsvolumen, mit dem die AHV-pflichtigen Einkommen wachsen. Der Wert muss zum gemessenen
-      Einkommen 2025 passen, in dem die Jüngeren fehlen. Verstellt man ihn in Modul B (15 statt 18), zählen die
-      jungen Erwerbstätigen im Erwerbsvolumen mit; die Beiträge liegen 2040 dann um 0,25 Prozent tiefer, weil ihr
-      Anteil sinkt. Modul C verwendet ihn als untere Altersgrenze der Todesfälle, die Hinterlassenen- und
-      Waisenrenten auslösen. Eine
-      Reform, die Jüngere beitragspflichtig macht, bildet er allein nicht ab, weil ihr Einkommen im Startwert
-      fehlt.
+      Einkommen 2025 passen, in dem die Jüngeren fehlen. Gälten in allen Jahren 15 statt 18 Jahre, lägen die
+      Beiträge 2040 um 0,25 Prozent tiefer, weil der Anteil der Jungen sinkt. Eine Reform bildet der Wert nicht ab:
+      Ändert er sich erst ab einem Startjahr, zählt jede junge Vollzeitstelle mit dem mittleren Einkommen, obwohl
+      Junge viel weniger verdienen. Die Beiträge steigen oder fallen dann viel zu stark (Entscheid B-2.3). Modul C
+      verwendet ihn als untere Altersgrenze der Todesfälle, die Hinterlassenen- und Waisenrenten auslösen.
     unit: Jahre (Alter am 31. Dezember)
     kind: official
     value: 18.0

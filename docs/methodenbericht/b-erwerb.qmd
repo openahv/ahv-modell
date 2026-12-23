@@ -91,13 +91,13 @@ $$
 $$ {#eq-beitragspflicht}
 
 Die Einkommen der Jüngeren stecken nicht im gemessenen Einkommen 2025, und ihr Anteil an den VZÄ der
-Wohnbevölkerung sinkt von 2,42 Prozent (2025) auf 2,16 Prozent (2040). Mitgezählt lägen die Beiträge 2040 um 0,25
+Wohnbevölkerung sinkt von 2,42 Prozent (2025) auf 2,16 Prozent (2040). In allen Jahren mitgezählt, lägen die Beiträge 2040 um 0,25
 Prozent und 2070 und 2130 um 0,20 Prozent tiefer (`tests/test_labour_model.py`;
 [Entscheid B-2.3 (Erstes beitragspflichtiges Alter)](../entscheidungen/B-2-erwerbstaetige.md#b-2-3)). Die
 Erwerbsbevölkerung, die das Modell mit dem BFS vergleicht, zählt weiter
-alle Alter ab 15. Der Parameter beschreibt, wer im gemessenen Einkommen 2025 steckt. Eine Reform, die Jüngere
-beitragspflichtig macht, bildet ein Regler allein nicht ab, weil ihr Einkommen im Startwert fehlt; sie braucht ein
-eigenes Reformmodul.
+alle Alter ab 15. Der Parameter beschreibt, wer im gemessenen Einkommen 2025 steckt. Eine Reform bildet er nicht ab: Ändert er sich
+erst ab einem Startjahr, zählt jede junge Vollzeitstelle mit dem mittleren Einkommen, obwohl Junge viel weniger verdienen. Die
+Wirkung ist dann viel zu gross. Eine solche Reform braucht ein eigenes Reformmodul.
 
 ### Höheres Referenzalter {#sec-referenzalter-erwerb}
 

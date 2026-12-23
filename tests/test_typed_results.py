@@ -67,6 +67,7 @@ def reference_age(age: float) -> tuple[Change, ...]:
 PAID, SPENT = "contributions", "expenditure"
 FULL_ALLOWANCE = ("pensioner_income_below_allowance_share", 0.0, 2025)
 HIGHER_ALLOWANCE = ("pensioner_allowance", 1.5 * 0.0168, 2030)
+PAY_FROM_15, PAY_FROM_20 = (("contribution_first_age", age, 2030) for age in (15.0, 20.0))
 CUT_4, NO_CUT = (("early_withdrawal_reduction_rate", rate, 2030) for rate in (0.04, 0.0))
 OLD_CHILDREN = ("child_pension_growth_by_births", 0.0, 2025)
 OLD_REACTION = ("child_pensions_by_parents_age", 0.0, 2025)
@@ -221,6 +222,16 @@ CASES = [
         "B-2",
         "der Fonds 2070 um {0:1} («tief»: {2:1}, «hoch»: {4:1}) und 2100 um {1:1} («tief»: {3:1}, «hoch»: {5:1})",
         participation_until_2075,
+    ),
+    (
+        "B-2",
+        "stiegen die Beiträge 2040 um {:1} Prozent, und der Fonds läge 2040 um {:1} und 2070 um {:1} Punkte einer "
+        "Jahresausgabe höher. Mit 20 Jahren ab 2030 läge er 2040 um {:1} und 2070 um {:1} Punkte tiefer.",
+        lambda: [
+            -percent_below(yearly(PAY_FROM_15), yearly(), 2040, of=PAID)[0],
+            *above(yearly(PAY_FROM_15), yearly(), 2040, 2070),
+            *above(yearly(), yearly(PAY_FROM_20), 2040, 2070),
+        ],
     ),
     (
         "B-4",
