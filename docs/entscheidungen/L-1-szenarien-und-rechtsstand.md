@@ -185,7 +185,7 @@ nach `parameters/scenarios/`.
 
 **Regler:** nein für die Regel; `minimum_pension` hat einen Regler (1’100 bis 2’000 Franken im Monat).
 
-**Geprüft:** `tests/test_benefits_formulas.py`, Test `test_minimum_pension_follows_the_bsv_assumptions_to_1495_francs_in_2040`;
+**Geprüft:** `tests/test_benefits_formulas.py`, Test `test_minimum_pension_follows_the_bsv_assumptions_to_1490_francs_in_2040`;
 `uv run ahv check` prüft, dass jeder Wert der Basis eine amtliche Quelle hat.
 
 **Festgelegt von:** der KI (Claude).

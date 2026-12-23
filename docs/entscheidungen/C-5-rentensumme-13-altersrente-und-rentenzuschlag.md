@@ -63,8 +63,8 @@ Regler ([Entscheid C-5.2 (Kalibrierungsfaktor der Renten)](C-5-rentensumme-13-al
 `test_yearly_amount_by_group_uses_the_minimum_pension_of_each_year`); `tests/test_validation_numbers.py`
 (`test_december_table_reads_the_ratios_in_the_two_accountings`, `test_the_pensions_booked_against_the_stock_of_december`);
 `tests/test_drift.py` (`test_the_pensions_of_the_accounts_are_net_of_the_claims`);
-`tests/test_rules_across_modules.py` (`test_the_mean_of_two_decembers_keeps_the_base_year_and_its_factor`: der Lauf
-mit dem Mittel zweier Dezember lässt das Basisjahr und seinen Faktor unverändert).
+`tests/test_two_year_ends.py` (`test_december_times_twelve_keeps_2025_as_booked_and_its_factor_follows_by_hand`: Auch wenn man den
+Dezember mal zwölf zählt, bleibt 2025 wie gebucht, und der Faktor dazu folgt von Hand).
 
 **Festgelegt von:** der KI (Claude).
 
@@ -140,7 +140,7 @@ gerechnet von `uv run ahv build-docs`).
 **Geprüft:** `tests/test_benefits_model.py` (`test_calibration_factor_is_close_to_one`,
 `test_expenditure_2025_meets_the_accounts_item_by_item`); `tests/test_benefits_docs.py`
 (`test_the_model_reproduces_the_total_of_the_accounts_2025`,
-`test_without_the_calibration_factor_the_expenditure_is_higher_in_every_year`); `tests/test_parameters.py`
+`test_without_the_calibration_factor_the_expenditure_is_lower_in_every_year`); `tests/test_parameters.py`
 (`test_constant_calibration_factors_that_no_scenario_file_changes`); `tests/test_drift.py`
 (`test_twenty_seven_of_thirty_ratios_lie_within_half_a_point_of_the_factor`,
 `test_the_pensions_of_the_accounts_are_net_of_the_claims`).

@@ -151,7 +151,7 @@ Beitragssatz, damit der Fonds Ende 2050 bei 100 Prozent liegt; ab 2031 mit Ziel 
 **Geprüft:** `tests/test_finance.py` (`test_a_vat_point_and_a_contribution_point_bring_what_the_bsv_says`,
 `test_a_point_of_the_standard_rate_alone_brings_five_percent_less`,
 `test_the_measures_of_variant_3b_lift_the_fund_as_in_the_report_on_ahv_2030`); `tests/test_web_export.py`
-(`test_the_financing_need_brings_the_fund_to_the_target_in_a_run_of_the_model`,
-`test_the_financing_need_hits_the_target_with_two_rates_for_wealth_and_debt`).
+(`test_the_financing_need_hits_the_target_in_a_run_of_its_own`,
+`test_the_fund_is_a_straight_line_in_the_points_only_while_it_has_money`).
 
 **Festgelegt von:** der KI (Claude).

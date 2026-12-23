@@ -638,7 +638,7 @@ und 318 Mio. Ohne Rentenanpassung sind das 16, 11 und 6 Prozent mehr als 2025. D
 der alte Treiber lag bei 10, 17 und 20 Prozent. Für das Modell spricht die Statistik: Von 2015 bis 2025 stieg die Zahl der Kinderrenten von Vätern
 in der Schweiz um 50 Prozent, und 95 Prozent der Kinder, die 2035 zählen, sind schon geboren. Das BSV beschreibt nicht, wie es
 rechnet. Offen ist auch, ob seine Zahl die Renten im Ausland enthält. Zählt sie nur die Schweiz, passt sie ab 2033 zum Modell.
-Diese Frage geht ans BSV. Zwischen dem alten Treiber und der neuen Zählung liegen beim Fonds 2040 rund 0,8 und 2070 rund 2,7
+Diese Frage geht ans BSV. Zwischen dem alten Treiber und der neuen Zählung liegen beim Fonds 2040 rund 0,8 und 2070 rund 2,6
 Prozentpunkte einer Jahresausgabe.
 
 **Quellen:**
