@@ -117,28 +117,18 @@ paths:
       x-switch: sign_in
       x-when-paused: true
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [email, password, own_device],
-                      properties:
-                        {
-                          email: { type: string, format: email, maxLength: 254 },
-                          password: { type: string, maxLength: 256 },
-                          own_device: { type: boolean },
-                          mail_code: { type: string, pattern: "^[0-9]{6}$" },
-                        },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password, own_device]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, maxLength: 256 }
+                own_device: { type: boolean }
+                mail_code: { type: string, pattern: "^[0-9]{6}$" }
       responses:
         "200": { description: "Vorstufe", content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
         "401": { $ref: "#/components/responses/Error" }
@@ -176,17 +166,10 @@ paths:
       x-limit: code
       x-when-paused: true
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    { type: object, additionalProperties: false, required: [code], properties: { code: { type: string, pattern: "^[0-9]{6}$" } } },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [code], properties: { code: { type: string, pattern: "^[0-9]{6}$" } } }
       responses:
         "200": { description: "Angemeldet", content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
         "401": { $ref: "#/components/responses/Error" }
@@ -222,22 +205,14 @@ paths:
       x-switch: sign_in
       x-when-paused: true
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [response, own_device],
-                      properties: { response: { type: object, description: "Antwort des Geräts nach WebAuthn" }, own_device: { type: boolean } },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [response, own_device]
+              properties: { response: { type: object, description: "Antwort des Geräts nach WebAuthn" }, own_device: { type: boolean } }
       responses:
         "200": { description: "Angemeldet", content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
         "401": { $ref: "#/components/responses/Error" }
@@ -257,22 +232,14 @@ paths:
       x-switch: sign_in
       x-when-paused: true
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [email, purpose],
-                      properties: { email: { type: string, format: email, maxLength: 254 }, purpose: { type: string, enum: [unlock, recovery] } },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, purpose]
+              properties: { email: { type: string, format: email, maxLength: 254 }, purpose: { type: string, enum: [unlock, recovery] } }
       responses:
         "202": { description: "Angenommen" }
         "403": { $ref: "#/components/responses/Error" }
@@ -292,27 +259,17 @@ paths:
       x-switch: sign_in
       x-when-paused: true
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [email, mail_code, recovery_code],
-                      properties:
-                        {
-                          email: { type: string, format: email, maxLength: 254 },
-                          mail_code: { type: string, pattern: "^[0-9]{6}$" },
-                          recovery_code: { type: string, maxLength: 20 },
-                        },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, mail_code, recovery_code]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                mail_code: { type: string, pattern: "^[0-9]{6}$" }
+                recovery_code: { type: string, maxLength: 20 }
       responses:
         "200": { description: "Vorstufe", content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
         "401": { $ref: "#/components/responses/Error" }
@@ -333,25 +290,15 @@ paths:
       x-limit: code
       x-when-paused: true
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      properties:
-                        {
-                          code: { type: string, pattern: "^[0-9]{6}$" },
-                          response: { type: object, description: "Antwort des Geräts nach WebAuthn" },
-                        },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                code: { type: string, pattern: "^[0-9]{6}$" }
+                response: { type: object, description: "Antwort des Geräts nach WebAuthn" }
       responses:
         "200": { description: "Frisch", content: { application/json: { schema: { type: object, properties: { fresh_until: { type: string } } } } } }
         "401": { $ref: "#/components/responses/Error" }
@@ -371,40 +318,26 @@ paths:
       x-limit: mail
       x-switch: registration
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [email, consent],
-                      properties:
-                        {
-                          email: { type: string, format: email, maxLength: 254 },
-                          consent:
-                            {
-                              type: object,
-                              additionalProperties: false,
-                              required: [text_version],
-                              properties: { text_version: { type: string, maxLength: 20 } },
-                            },
-                          invitation: { type: string, maxLength: 80 },
-                          task: { type: string, maxLength: 1500 },
-                        },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, consent]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                consent:
+                  type: object
+                  additionalProperties: false
+                  required: [text_version]
+                  properties: { text_version: { type: string, maxLength: 20 } }
+                invitation: { type: string, maxLength: 80 }
+                task: { type: string, maxLength: 1500 }
       responses:
         "202":
-          {
-            description: "Mail mit Code ist unterwegs",
-            content: { application/json: { schema: { type: object, required: [registration], properties: { registration: { type: string } } } } },
-          }
+          description: "Mail mit Code ist unterwegs"
+          content: { application/json: { schema: { type: object, required: [registration], properties: { registration: { type: string } } } } }
         "403": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
@@ -419,26 +352,16 @@ paths:
       x-fresh: true
       x-stage: 1
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      properties:
-                        {
-                          email: { type: string, format: email, maxLength: 254 },
-                          email_code: { type: string, pattern: "^[0-9]{6}$" },
-                          password: { type: string, minLength: 8, maxLength: 256 },
-                        },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                email_code: { type: string, pattern: "^[0-9]{6}$" }
+                password: { type: string, minLength: 8, maxLength: 256 }
       responses:
         "200": { description: "Geändert", content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
         "401": { $ref: "#/components/responses/Error" }
@@ -471,22 +394,14 @@ paths:
       x-limit: code
       x-switch: registration
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [registration, code],
-                      properties: { registration: { type: string, maxLength: 80 }, code: { type: string, pattern: "^[0-9]{6}$" } },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [registration, code]
+              properties: { registration: { type: string, maxLength: 80 }, code: { type: string, pattern: "^[0-9]{6}$" } }
       responses:
         "200": { description: "Vorstufe", content: { application/json: { schema: { $ref: "#/components/schemas/Session" } } } }
         "401": { $ref: "#/components/responses/Error" }
@@ -547,23 +462,14 @@ paths:
       x-fresh: true
       x-stage: 1
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [name, response],
-                      properties:
-                        { name: { type: string, maxLength: 60 }, response: { type: object, description: "Antwort des Geräts nach WebAuthn" } },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, response]
+              properties: { name: { type: string, maxLength: 60 }, response: { type: object, description: "Antwort des Geräts nach WebAuthn" } }
       responses:
         "201": { description: "Hinzugefügt", content: { application/json: { schema: { $ref: "#/components/schemas/Factors" } } } }
         "401": { $ref: "#/components/responses/Error" }
@@ -582,10 +488,8 @@ paths:
       x-stage: 1
       responses:
         "200":
-          {
-            description: "Bild und Zeichenfolge für die App",
-            content: { application/json: { schema: { type: object, properties: { secret: { type: string }, uri: { type: string } } } } },
-          }
+          description: "Bild und Zeichenfolge für die App"
+          content: { application/json: { schema: { type: object, properties: { secret: { type: string }, uri: { type: string } } } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -599,17 +503,10 @@ paths:
       x-fresh: true
       x-stage: 1
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    { type: object, additionalProperties: false, required: [code], properties: { code: { type: string, pattern: "^[0-9]{6}$" } } },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [code], properties: { code: { type: string, pattern: "^[0-9]{6}$" } } }
       responses:
         "201": { description: "Hinzugefügt", content: { application/json: { schema: { $ref: "#/components/schemas/Factors" } } } }
         "401": { $ref: "#/components/responses/Error" }
@@ -628,14 +525,10 @@ paths:
       x-stage: 1
       responses:
         "201":
-          {
-            description: "Codes",
-            content:
-              {
-                application/json:
-                  { schema: { type: object, properties: { codes: { type: array, minItems: 10, maxItems: 10, items: { type: string } } } } },
-              },
-          }
+          description: "Codes"
+          content:
+            application/json:
+              schema: { type: object, properties: { codes: { type: array, minItems: 10, maxItems: 10, items: { type: string } } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -669,35 +562,20 @@ paths:
       x-stage: 1
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          {
-                            items:
-                              {
-                                type: array,
-                                maxItems: 50,
-                                items:
-                                  {
-                                    type: object,
-                                    properties:
-                                      { id: { type: string }, device: { type: string }, since: { type: string }, current: { type: boolean } },
-                                  },
-                              },
-                            next: { type: [string, "null"] },
-                          },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      properties: { id: { type: string }, device: { type: string }, since: { type: string }, current: { type: boolean } }
+                  next: { type: [string, "null"] }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -730,31 +608,18 @@ paths:
       x-when-blocked: true
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          {
-                            items:
-                              {
-                                type: array,
-                                maxItems: 50,
-                                items:
-                                  { type: object, properties: { kind: { type: string }, at: { type: string }, device: { type: [string, "null"] } } },
-                              },
-                            next: { type: [string, "null"] },
-                          },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items: { type: object, properties: { kind: { type: string }, at: { type: string }, device: { type: [string, "null"] } } }
+                  next: { type: [string, "null"] }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -769,22 +634,15 @@ paths:
       x-when-blocked: true
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          { items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Consent" } }, next: { type: [string, "null"] } },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Consent" } }
+                  next: { type: [string, "null"] }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -819,22 +677,14 @@ paths:
       x-limit: mail
       x-switch: sign_in
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [email],
-                      properties: { email: { type: string, format: email, maxLength: 254 } },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties: { email: { type: string, format: email, maxLength: 254 } }
       responses:
         "202": { description: "Angenommen" }
         "403": { $ref: "#/components/responses/Error" }
@@ -852,22 +702,14 @@ paths:
       x-stage: 1
       x-switch: sign_in
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [token, password],
-                      properties: { token: { type: string, maxLength: 80 }, password: { type: string, minLength: 8, maxLength: 256 } },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, password]
+              properties: { token: { type: string, maxLength: 80 }, password: { type: string, minLength: 8, maxLength: 256 } }
       responses:
         "204": { description: "Gesetzt" }
         "403": { $ref: "#/components/responses/Error" }
@@ -884,30 +726,18 @@ paths:
       x-right: member
       x-stage: 1
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [seen],
-                      properties:
-                        {
-                          seen:
-                            {
-                              type: array,
-                              maxItems: 50,
-                              items: { type: object, required: [kind], properties: { kind: { type: string }, code: { type: string } } },
-                            },
-                        },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [seen]
+              properties:
+                seen:
+                  type: array
+                  maxItems: 50
+                  items: { type: object, required: [kind], properties: { kind: { type: string }, code: { type: string } } }
       responses:
         "204": { description: "Gemerkt" }
         "401": { $ref: "#/components/responses/Error" }
@@ -955,25 +785,15 @@ paths:
       x-stage: 2
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        properties:
-                          {
-                            items: { type: array, items: { $ref: "#/components/schemas/Verification" } },
-                            methods: { type: array, items: { type: string } },
-                            answer_by: { type: [string, "null"], description: "bis wann das Team antwortet" },
-                          },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Verification" } }
+                  methods: { type: array, items: { type: string } }
+                  answer_by: { type: [string, "null"], description: "bis wann das Team antwortet" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -986,27 +806,17 @@ paths:
       x-stage: 2
       x-limit: verify
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [method],
-                      properties:
-                        {
-                          method: { type: string, enum: [org_email, back_link, call] },
-                          place: { type: string, enum: [org_page, own_site, linkedin, orcid, other] },
-                          address: { type: string, maxLength: 500 },
-                        },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [method]
+              properties:
+                method: { type: string, enum: [org_email, back_link, call] }
+                place: { type: string, enum: [org_page, own_site, linkedin, orcid, other] }
+                address: { type: string, maxLength: 500 }
       responses:
         "201": { description: "Begonnen", content: { application/json: { schema: { $ref: "#/components/schemas/Verification" } } } }
         "401": { $ref: "#/components/responses/Error" }
@@ -1028,14 +838,9 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/id" }
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                { schema: { type: object, additionalProperties: false, properties: { code: { type: string, pattern: "^[0-9]{6}$" } } } },
-            },
-        }
+        required: true
+        content:
+          application/json: { schema: { type: object, additionalProperties: false, properties: { code: { type: string, pattern: "^[0-9]{6}$" } } } }
       responses:
         "200": { description: "Stand", content: { application/json: { schema: { $ref: "#/components/schemas/Verification" } } } }
         "401": { $ref: "#/components/responses/Error" }
@@ -1061,25 +866,15 @@ paths:
         - { name: trash, in: query, schema: { type: integer, enum: [0, 1] } }
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          {
-                            items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/DocumentCard" } },
-                            next: { type: [string, "null"] },
-                          },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/DocumentCard" } }
+                  next: { type: [string, "null"] }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
@@ -1094,28 +889,18 @@ paths:
       x-stage: 2
       x-max-bytes: 450000
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [id, kind, title, draft],
-                      properties:
-                        {
-                          id: { type: string, minLength: 20, maxLength: 40 },
-                          kind: { $ref: "#/components/schemas/Kind" },
-                          title: { type: string, maxLength: 160 },
-                          draft: { $ref: "#/components/schemas/Content" },
-                        },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [id, kind, title, draft]
+              properties:
+                id: { type: string, minLength: 20, maxLength: 40 }
+                kind: { $ref: "#/components/schemas/Kind" }
+                title: { type: string, maxLength: 160 }
+                draft: { $ref: "#/components/schemas/Content" }
       responses:
         "201": { description: "Angelegt", content: { application/json: { schema: { $ref: "#/components/schemas/Document" } } } }
         "401": { $ref: "#/components/responses/Error" }
@@ -1154,34 +939,21 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/id" }
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [title, draft, revision],
-                      properties:
-                        { title: { type: string, maxLength: 160 }, draft: { $ref: "#/components/schemas/Content" }, revision: { type: integer } },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title, draft, revision]
+              properties: { title: { type: string, maxLength: 160 }, draft: { $ref: "#/components/schemas/Content" }, revision: { type: integer } }
       responses:
         "200":
-          {
-            description: "Gespeichert",
-            content: { application/json: { schema: { type: object, properties: { revision: { type: integer }, updated_at: { type: string } } } } },
-          }
+          description: "Gespeichert"
+          content: { application/json: { schema: { type: object, properties: { revision: { type: integer }, updated_at: { type: string } } } } }
         "409":
-          {
-            description: "Ein anderes Gerät war schneller. Die Antwort enthält den aktuellen Stand",
-            content: { application/json: { schema: { $ref: "#/components/schemas/Document" } } },
-          }
+          description: "Ein anderes Gerät war schneller. Die Antwort enthält den aktuellen Stand"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Document" } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
@@ -1236,31 +1008,18 @@ paths:
         - { $ref: "#/components/parameters/id" }
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          {
-                            items:
-                              {
-                                type: array,
-                                maxItems: 50,
-                                items:
-                                  { type: object, properties: { revision: { type: integer }, name: { type: string }, created_at: { type: string } } },
-                              },
-                            next: { type: [string, "null"] },
-                          },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items: { type: object, properties: { revision: { type: integer }, name: { type: string }, created_at: { type: string } } }
+                  next: { type: [string, "null"] }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
@@ -1297,14 +1056,10 @@ paths:
         - { $ref: "#/components/parameters/id" }
         - { $ref: "#/components/parameters/revision" }
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                { schema: { type: object, additionalProperties: false, required: [name], properties: { name: { type: string, maxLength: 80 } } } },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [name], properties: { name: { type: string, maxLength: 80 } } }
       responses:
         "204": { description: "Benannt" }
         "401": { $ref: "#/components/responses/Error" }
@@ -1325,23 +1080,14 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/id" }
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    { type: object, additionalProperties: false, required: [on], properties: { on: { type: boolean }, renew: { type: boolean } } },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [on], properties: { on: { type: boolean }, renew: { type: boolean } } }
       responses:
         "200":
-          {
-            description: "Stand des Links",
-            content: { application/json: { schema: { type: object, properties: { share_token: { type: [string, "null"] } } } } },
-          }
+          description: "Stand des Links"
+          content: { application/json: { schema: { type: object, properties: { share_token: { type: [string, "null"] } } } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
@@ -1362,42 +1108,28 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/id" }
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [revision, summary, on_behalf, consent, license],
-                      properties:
-                        {
-                          revision: { type: integer },
-                          summary: { type: string, maxLength: 400 },
-                          change_note: { type: string, maxLength: 400 },
-                          on_behalf: { type: boolean },
-                          consent:
-                            {
-                              type: object,
-                              additionalProperties: false,
-                              required: [text_version],
-                              properties: { text_version: { type: string, maxLength: 20 } },
-                            },
-                          license: { type: string, const: CC-BY-4.0 },
-                        },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [revision, summary, on_behalf, consent, license]
+              properties:
+                revision: { type: integer }
+                summary: { type: string, maxLength: 400 }
+                change_note: { type: string, maxLength: 400 }
+                on_behalf: { type: boolean }
+                consent:
+                  type: object
+                  additionalProperties: false
+                  required: [text_version]
+                  properties: { text_version: { type: string, maxLength: 20 } }
+                license: { type: string, const: CC-BY-4.0 }
       responses:
         "201":
-          {
-            description: "Fassung, Zustand «waiting» oder «public»",
-            content: { application/json: { schema: { $ref: "#/components/schemas/Edition" } } },
-          }
+          description: "Fassung, Zustand «waiting» oder «public»"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Edition" } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
@@ -1442,26 +1174,16 @@ paths:
         - { name: since, in: query, schema: { type: string } }
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          {
-                            items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Note" } },
-                            next: { type: [string, "null"] },
-                            deleted: { type: array, items: { type: string } },
-                          },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Note" } }
+                  next: { type: [string, "null"] }
+                  deleted: { type: array, items: { type: string } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
@@ -1481,10 +1203,8 @@ paths:
       responses:
         "200": { description: "Gespeichert", content: { application/json: { schema: { $ref: "#/components/schemas/Note" } } } }
         "409":
-          {
-            description: "Ein anderes Gerät war schneller. Die Antwort enthält den aktuellen Stand",
-            content: { application/json: { schema: { $ref: "#/components/schemas/Note" } } },
-          }
+          description: "Ein anderes Gerät war schneller. Die Antwort enthält den aktuellen Stand"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Note" } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
@@ -1519,21 +1239,13 @@ paths:
       x-stage: 2
       responses:
         "200":
-          {
-            description: "Ganze Liste, höchstens 200",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties: { items: { type: array, maxItems: 200, items: { type: string, maxLength: 120 } } },
-                      },
-                  },
-              },
-          }
+          description: "Ganze Liste, höchstens 200"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties: { items: { type: array, maxItems: 200, items: { type: string, maxLength: 120 } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -1547,22 +1259,14 @@ paths:
       x-stage: 2
       x-max-bytes: 64000
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [items],
-                      properties: { items: { type: array, maxItems: 200, items: { type: string, maxLength: 120 } } },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [items]
+              properties: { items: { type: array, maxItems: 200, items: { type: string, maxLength: 120 } } }
       responses:
         "204": { description: "Gespeichert" }
         "401": { $ref: "#/components/responses/Error" }
@@ -1591,27 +1295,17 @@ paths:
         - { name: search, in: query, schema: { type: string, maxLength: 80, description: "sucht in Titel, Zusammenfassung und Name" } }
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          {
-                            items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/PublicCard" } },
-                            next: { type: [string, "null"] },
-                            lot: { type: integer },
-                            reference: { $ref: "#/components/schemas/Card" },
-                          },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/PublicCard" } }
+                  next: { type: [string, "null"] }
+                  lot: { type: integer }
+                  reference: { $ref: "#/components/schemas/Card" }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
@@ -1630,27 +1324,15 @@ paths:
         - { name: edition, in: query, schema: { type: integer, minimum: 1 } }
       responses:
         "200":
-          {
-            description: "Fassung, bei «withdrawn» und «hidden» nur das Erlaubte",
-            content: { application/json: { schema: { $ref: "#/components/schemas/PublicDocument" } } },
-          }
+          description: "Fassung, bei «withdrawn» und «hidden» nur das Erlaubte"
+          content: { application/json: { schema: { $ref: "#/components/schemas/PublicDocument" } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "410":
-          {
-            description: "Gelöscht. Nur Kennung, Art und Datum",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        properties: { code: { type: string }, kind: { $ref: "#/components/schemas/Kind" }, gone_on: { type: string } },
-                      },
-                  },
-              },
-          }
+          description: "Gelöscht. Nur Kennung, Art und Datum"
+          content:
+            application/json:
+              schema: { type: object, properties: { code: { type: string }, kind: { $ref: "#/components/schemas/Kind" }, gone_on: { type: string } } }
         "404": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -1664,14 +1346,10 @@ paths:
       x-stage: 2
       x-limit: link
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                { schema: { type: object, additionalProperties: false, required: [token], properties: { token: { type: string, maxLength: 80 } } } },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [token], properties: { token: { type: string, maxLength: 80 } } }
       responses:
         "200": { description: "Arbeitsfassung", content: { application/json: { schema: { $ref: "#/components/schemas/PublicDocument" } } } }
         "403": { $ref: "#/components/responses/Error" }
@@ -1709,22 +1387,15 @@ paths:
         - { $ref: "#/components/parameters/cursor" }
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          { items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Outcome" } }, next: { type: [string, "null"] } },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Outcome" } }
+                  next: { type: [string, "null"] }
         "422": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
   # --- Chat ----------------------------------------------------------------------------------------------------------
@@ -1750,29 +1421,19 @@ paths:
       x-limit: question
       x-switch: chat
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [question],
-                      properties:
-                        {
-                          question: { type: string, minLength: 1, maxLength: 500 },
-                          previous_questions: { type: array, maxItems: 3, items: { type: string, maxLength: 500 } },
-                          page: { type: string, maxLength: 200 },
-                          day_pass: { type: string, maxLength: 200 },
-                          task: { type: string, maxLength: 1500 },
-                        },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [question]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 500 }
+                previous_questions: { type: array, maxItems: 3, items: { type: string, maxLength: 500 } }
+                page: { type: string, maxLength: 200 }
+                day_pass: { type: string, maxLength: 200 }
+                task: { type: string, maxLength: 1500 }
       responses:
         "200": { description: "Einordnung", content: { application/json: { schema: { $ref: "#/components/schemas/ChatPlan" } } } }
         "403": { $ref: "#/components/responses/Error" }
@@ -1792,38 +1453,26 @@ paths:
       x-switch: chat
       x-max-bytes: 64000
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [question, permit, knowledge, places],
-                      properties:
-                        {
-                          question: { type: string, minLength: 1, maxLength: 500 },
-                          previous_questions: { type: array, maxItems: 3, items: { type: string, maxLength: 500 } },
-                          page: { type: string, maxLength: 200 },
-                          permit: { type: string, maxLength: 400 },
-                          day_pass: { type: string, maxLength: 200 },
-                          knowledge: { type: string, description: "Commit der Wissensbasis, sonst 409" },
-                          places: { type: array, minItems: 1, maxItems: 10, items: { type: string, maxLength: 120 } },
-                          settings: { anyOf: [{ $ref: "#/components/schemas/Settings" }, { type: "null" }] },
-                        },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [question, permit, knowledge, places]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 500 }
+                previous_questions: { type: array, maxItems: 3, items: { type: string, maxLength: 500 } }
+                page: { type: string, maxLength: 200 }
+                permit: { type: string, maxLength: 400 }
+                day_pass: { type: string, maxLength: 200 }
+                knowledge: { type: string, description: "Commit der Wissensbasis, sonst 409" }
+                places: { type: array, minItems: 1, maxItems: 10, items: { type: string, maxLength: 120 } }
+                settings: { anyOf: [{ $ref: "#/components/schemas/Settings" }, { type: "null" }] }
       responses:
         "200":
-          {
-            description: "Strom von Ereignissen, eines je Zeile",
-            content: { text/event-stream: { schema: { $ref: "#/components/schemas/ChatEvent" } } },
-          }
+          description: "Strom von Ereignissen, eines je Zeile"
+          content: { text/event-stream: { schema: { $ref: "#/components/schemas/ChatEvent" } } }
         "403": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
@@ -1845,22 +1494,13 @@ paths:
         - { $ref: "#/components/parameters/cursor" }
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          { items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Ticket" } }, next: { type: [string, "null"] } },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties: { items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Ticket" } }, next: { type: [string, "null"] } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
@@ -1878,21 +1518,13 @@ paths:
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/TicketNew" } } } }
       responses:
         "201":
-          {
-            description: "Angenommen, mit Kennung und geheimem Schlüssel für die Antwort",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [code, secret, due_at],
-                        properties: { code: { type: string }, secret: { type: string }, due_at: { type: string } },
-                      },
-                  },
-              },
-          }
+          description: "Angenommen, mit Kennung und geheimem Schlüssel für die Antwort"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, secret, due_at]
+                properties: { code: { type: string }, secret: { type: string }, due_at: { type: string } }
         "403": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
@@ -1908,57 +1540,32 @@ paths:
       x-stage: 1
       x-limit: ticket_read
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [items],
-                      properties:
-                        {
-                          items:
-                            {
-                              type: array,
-                              maxItems: 50,
-                              items: { type: object, required: [code, secret], properties: { code: { type: string }, secret: { type: string } } },
-                            },
-                        },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  maxItems: 50
+                  items: { type: object, required: [code, secret], properties: { code: { type: string }, secret: { type: string } } }
       responses:
         "200":
-          {
-            description: "Stände",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          {
-                            items:
-                              {
-                                type: array,
-                                maxItems: 50,
-                                items:
-                                  { type: object, properties: { code: { type: string }, state: { type: string }, new_answer: { type: boolean } } },
-                              },
-                            next: { type: [string, "null"] },
-                          },
-                      },
-                  },
-              },
-          }
+          description: "Stände"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items: { type: object, properties: { code: { type: string }, state: { type: string }, new_answer: { type: boolean } } }
+                  next: { type: [string, "null"] }
         "403": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
@@ -1977,11 +1584,9 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/code" }
       requestBody:
-        {
-          required: true,
-          content:
-            { application/json: { schema: { type: object, additionalProperties: false, properties: { secret: { type: string, maxLength: 80 } } } } },
-        }
+        required: true
+        content:
+          application/json: { schema: { type: object, additionalProperties: false, properties: { secret: { type: string, maxLength: 80 } } } }
       responses:
         "200": { description: "Verlauf", content: { application/json: { schema: { $ref: "#/components/schemas/Ticket" } } } }
         "403": { $ref: "#/components/responses/Error" }
@@ -2004,22 +1609,14 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/code" }
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [body],
-                      properties: { secret: { type: string, maxLength: 80 }, body: { type: string, minLength: 1, maxLength: 4000 } },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [body]
+              properties: { secret: { type: string, maxLength: 80 }, body: { type: string, minLength: 1, maxLength: 4000 } }
       responses:
         "201": { description: "Angehängt", content: { application/json: { schema: { $ref: "#/components/schemas/Ticket" } } } }
         "403": { $ref: "#/components/responses/Error" }
@@ -2043,22 +1640,14 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/code" }
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [secret, code],
-                      properties: { secret: { type: string, maxLength: 80 }, code: { type: string, pattern: "^[0-9]{6}$" } },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [secret, code]
+              properties: { secret: { type: string, maxLength: 80 }, code: { type: string, pattern: "^[0-9]{6}$" } }
       responses:
         "204": { description: "Bestätigt" }
         "401": { $ref: "#/components/responses/Error" }
@@ -2080,11 +1669,9 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/code" }
       requestBody:
-        {
-          required: true,
-          content:
-            { application/json: { schema: { type: object, additionalProperties: false, properties: { secret: { type: string, maxLength: 80 } } } } },
-        }
+        required: true
+        content:
+          application/json: { schema: { type: object, additionalProperties: false, properties: { secret: { type: string, maxLength: 80 } } } }
       responses:
         "204": { description: "Gelöscht" }
         "403": { $ref: "#/components/responses/Error" }
@@ -2104,26 +1691,16 @@ paths:
       x-stage: 1
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          {
-                            items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Case" } },
-                            next: { type: [string, "null"] },
-                            minutes: { type: integer },
-                          },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Case" } }
+                  next: { type: [string, "null"] }
+                  minutes: { type: integer }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -2216,45 +1793,27 @@ paths:
         - { name: commit, in: query, required: true, schema: { type: string, pattern: "^[0-9a-f]{40}$" } }
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          {
-                            items:
-                              {
-                                type: array,
-                                maxItems: 50,
-                                items:
-                                  {
-                                    type: object,
-                                    properties:
-                                      {
-                                        code: { type: string },
-                                        number: { type: integer },
-                                        kind: { $ref: "#/components/schemas/Kind" },
-                                        basis: { type: string },
-                                        input:
-                                          {
-                                            type: object,
-                                            description: "Einstellung, Ziel, Aufteilung in Massnahmen und alle Platzhalter des Textes, bei Grafiken und Folien die Reihen",
-                                          },
-                                      },
-                                  },
-                              },
-                            next: { type: [string, "null"] },
-                          },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      properties:
+                        code: { type: string }
+                        number: { type: integer }
+                        kind: { $ref: "#/components/schemas/Kind" }
+                        basis: { type: string }
+                        input:
+                          type: object
+                          description: "Einstellung, Ziel, Aufteilung in Massnahmen und alle Platzhalter des Textes, bei Grafiken und Folien die Reihen"
+                  next: { type: [string, "null"] }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
@@ -2297,25 +1856,15 @@ paths:
         - { name: query, in: query, required: true, schema: { type: string, minLength: 2, maxLength: 80 } }
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          {
-                            items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/AdminPerson" } },
-                            next: { type: [string, "null"] },
-                          },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/AdminPerson" } }
+                  next: { type: [string, "null"] }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
@@ -2369,42 +1918,26 @@ paths:
       x-stage: 2
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          {
-                            items:
-                              {
-                                type: array,
-                                maxItems: 50,
-                                items:
-                                  {
-                                    type: object,
-                                    properties:
-                                      {
-                                        id: { type: string },
-                                        organisation: { type: string },
-                                        email: { type: [string, "null"] },
-                                        created_at: { type: string },
-                                        expires_at: { type: string },
-                                        used_at: { type: [string, "null"] },
-                                      },
-                                  },
-                              },
-                            next: { type: [string, "null"] },
-                          },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        organisation: { type: string }
+                        email: { type: [string, "null"] }
+                        created_at: { type: string }
+                        expires_at: { type: string }
+                        used_at: { type: [string, "null"] }
+                  next: { type: [string, "null"] }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "503": { $ref: "#/components/responses/Error" }
@@ -2418,28 +1951,18 @@ paths:
       x-stage: 2
       x-limit: invite
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [email, organisation],
-                      properties: { email: { type: string, format: email, maxLength: 254 }, organisation: { type: string, maxLength: 120 } },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, organisation]
+              properties: { email: { type: string, format: email, maxLength: 254 }, organisation: { type: string, maxLength: 120 } }
       responses:
         "201":
-          {
-            description: "Eingeladen",
-            content: { application/json: { schema: { type: object, properties: { id: { type: string }, expires_at: { type: string } } } } },
-          }
+          description: "Eingeladen"
+          content: { application/json: { schema: { type: object, properties: { id: { type: string }, expires_at: { type: string } } } } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
@@ -2512,14 +2035,10 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/code" }
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                { schema: { type: object, additionalProperties: false, required: [number], properties: { number: { type: integer, minimum: 1 } } } },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [number], properties: { number: { type: integer, minimum: 1 } } }
       responses:
         "204": { description: "Vermerkt" }
         "401": { $ref: "#/components/responses/Error" }
@@ -2555,22 +2074,14 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/switch" }
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [on, reason],
-                      properties: { on: { type: boolean }, reason: { type: string, maxLength: 400 } },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [on, reason]
+              properties: { on: { type: boolean }, reason: { type: string, maxLength: 400 } }
       responses:
         "204": { description: "Umgelegt" }
         "401": { $ref: "#/components/responses/Error" }
@@ -2590,14 +2101,10 @@ paths:
       parameters:
         - { $ref: "#/components/parameters/setting" }
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                { schema: { type: object, additionalProperties: false, required: [value], properties: { value: { type: string, maxLength: 120 } } } },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, required: [value], properties: { value: { type: string, maxLength: 120 } } }
       responses:
         "204": { description: "Gesetzt" }
         "401": { $ref: "#/components/responses/Error" }
@@ -2619,41 +2126,25 @@ paths:
         - { $ref: "#/components/parameters/cursor" }
       responses:
         "200":
-          {
-            description: "Liste",
-            content:
-              {
-                application/json:
-                  {
-                    schema:
-                      {
-                        type: object,
-                        required: [items],
-                        properties:
-                          {
-                            items:
-                              {
-                                type: array,
-                                maxItems: 50,
-                                items:
-                                  {
-                                    type: object,
-                                    properties:
-                                      {
-                                        at: { type: string },
-                                        actor: { type: string },
-                                        action: { type: string },
-                                        object: { type: string },
-                                        reason: { type: string },
-                                      },
-                                  },
-                              },
-                            next: { type: [string, "null"] },
-                          },
-                      },
-                  },
-              },
-          }
+          description: "Liste"
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      properties:
+                        at: { type: string }
+                        actor: { type: string }
+                        action: { type: string }
+                        object: { type: string }
+                        reason: { type: string }
+                  next: { type: [string, "null"] }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
@@ -2669,26 +2160,16 @@ paths:
       x-when-paused: true
       security: [{ service: [] }]
       requestBody:
-        {
-          required: true,
-          content:
-            {
-              application/json:
-                {
-                  schema:
-                    {
-                      type: object,
-                      additionalProperties: false,
-                      required: [finished_at, rows],
-                      properties:
-                        {
-                          finished_at: { type: string },
-                          rows: { type: object, description: "Zahl der Zeilen je Tabelle, nie Inhalte", additionalProperties: { type: integer } },
-                        },
-                    },
-                },
-            },
-        }
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [finished_at, rows]
+              properties:
+                finished_at: { type: string }
+                rows: { type: object, description: "Zahl der Zeilen je Tabelle, nie Inhalte", additionalProperties: { type: integer } }
       responses:
         "204": { description: "Vermerkt" }
         "401": { $ref: "#/components/responses/Error" }
@@ -2707,22 +2188,18 @@ components:
     number: { name: number, in: path, required: true, schema: { type: integer, minimum: 1 } }
     revision: { name: revision, in: path, required: true, schema: { type: integer, minimum: 1 } }
     handle:
-      {
-        name: handle,
-        in: path,
-        required: true,
-        description: "Adresse des Profils, oder die Kennung aus dem «Link zurück»",
-        schema: { type: string, pattern: "^([a-z][a-z0-9-]{2,39}|[2-9A-HJKMNP-TV-Z]{6})$" },
-      }
+      name: handle
+      in: path
+      required: true
+      description: "Adresse des Profils, oder die Kennung aus dem «Link zurück»"
+      schema: { type: string, pattern: "^([a-z][a-z0-9-]{2,39}|[2-9A-HJKMNP-TV-Z]{6})$" }
     purpose: { name: purpose, in: path, required: true, schema: { type: string, enum: [account, publish] } }
     switch: { name: name, in: path, required: true, schema: { type: string, enum: [platform, sign_in, registration, publishing, chat, tickets] } }
     setting:
-      {
-        name: name,
-        in: path,
-        required: true,
-        schema: { type: string, enum: [away_until, on_duty, deputy, new_publishers_per_week, chat_per_day, chat_provider] },
-      }
+      name: name
+      in: path
+      required: true
+      schema: { type: string, enum: [away_until, on_duty, deputy, new_publishers_per_week, chat_per_day, chat_provider] }
     cursor: { name: cursor, in: query, schema: { type: string, maxLength: 200 } }
   responses:
     Error: { description: Fehler, content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } }
@@ -2732,32 +2209,30 @@ components:
       required: [error]
       additionalProperties: false
       x-status:
-        {
-          not_signed_in: 401,
-          factor_missing: 401,
-          sign_in_failed: 401,
-          code_wrong: 401,
-          code_expired: 401,
-          fresh_factor_needed: 403,
-          not_verified: 403,
-          not_allowed: 403,
-          blocked: 403,
-          wrong_origin: 403,
-          not_found: 404,
-          conflict: 409,
-          outdated: 409,
-          result_missing: 409,
-          gone: 410,
-          too_large: 413,
-          invalid: 422,
-          consent_missing: 422,
-          interests_missing: 422,
-          invitation_needed: 422,
-          too_many: 429,
-          task_needed: 429,
-          paused: 503,
-          unavailable: 503,
-        }
+        not_signed_in: 401
+        factor_missing: 401
+        sign_in_failed: 401
+        code_wrong: 401
+        code_expired: 401
+        fresh_factor_needed: 403
+        not_verified: 403
+        not_allowed: 403
+        blocked: 403
+        wrong_origin: 403
+        not_found: 404
+        conflict: 409
+        outdated: 409
+        result_missing: 409
+        gone: 410
+        too_large: 413
+        invalid: 422
+        consent_missing: 422
+        interests_missing: 422
+        invitation_needed: 422
+        too_many: 429
+        task_needed: 429
+        paused: 503
+        unavailable: 503
       properties:
         error:
           type: object
@@ -2766,32 +2241,30 @@ components:
             code:
               type: string
               enum:
-                [
-                  not_signed_in,
-                  factor_missing,
-                  fresh_factor_needed,
-                  not_verified,
-                  not_allowed,
-                  not_found,
-                  gone,
-                  conflict,
-                  outdated,
-                  invalid,
-                  consent_missing,
-                  interests_missing,
-                  invitation_needed,
-                  blocked,
-                  sign_in_failed,
-                  code_wrong,
-                  code_expired,
-                  too_many,
-                  task_needed,
-                  too_large,
-                  result_missing,
-                  paused,
-                  unavailable,
-                  wrong_origin,
-                ]
+                - not_signed_in
+                - factor_missing
+                - fresh_factor_needed
+                - not_verified
+                - not_allowed
+                - not_found
+                - gone
+                - conflict
+                - outdated
+                - invalid
+                - consent_missing
+                - interests_missing
+                - invitation_needed
+                - blocked
+                - sign_in_failed
+                - code_wrong
+                - code_expired
+                - too_many
+                - task_needed
+                - too_large
+                - result_missing
+                - paused
+                - unavailable
+                - wrong_origin
             field: { type: [string, "null"], description: "welches Feld bei «invalid»" }
             retry_after: { type: [integer, "null"], description: "Sekunden bei too_many, paused und unavailable" }
             task: { type: [string, "null"], description: "Rechenaufgabe für den Browser bei task_needed (ALTCHA)" }
@@ -2804,11 +2277,9 @@ components:
       properties:
         signed_in: { type: boolean }
         stage:
-          {
-            type: string,
-            enum: [none, first_step, full],
-            description: "first_step: Der zweite Faktor fehlt noch. Dann darf die Sitzung nichts lesen",
-          }
+          type: string
+          enum: [none, first_step, full]
+          description: "first_step: Der zweite Faktor fehlt noch. Dann darf die Sitzung nichts lesen"
         needs: { type: array, items: { type: string, enum: [second_factor, set_up_factor, consent] } }
         ends_at: { type: [string, "null"] }
         member:
@@ -2820,22 +2291,15 @@ components:
             role: { type: string, enum: [member, team] }
             verified: { type: boolean }
             can:
-              {
-                type: array,
-                description: "Was die Person darf. Die Oberfläche fragt nur diese Liste und entscheidet nie selbst.",
-                items: { type: string, enum: [save, share, publish, moderate] },
-              }
+              type: array
+              description: "Was die Person darf. Die Oberfläche fragt nur diese Liste und entscheidet nie selbst."
+              items: { type: string, enum: [save, share, publish, moderate] }
             notices:
-              {
-                type: array,
-                description: "Hinweise nach dem Anmelden, zum Beispiel «Ihr Vorschlag ergibt neu …»",
-                items:
-                  {
-                    type: object,
-                    properties:
-                      { kind: { type: string, enum: [new_model, edition_decided, ticket_answered, verification_ends] }, code: { type: string } },
-                  },
-              }
+              type: array
+              description: "Hinweise nach dem Anmelden, zum Beispiel «Ihr Vorschlag ergibt neu …»"
+              items:
+                type: object
+                properties: { kind: { type: string, enum: [new_model, edition_decided, ticket_answered, verification_ends] }, code: { type: string } }
     Factors:
       type: object
       properties:
@@ -2884,17 +2348,13 @@ components:
         headline: { type: string }
         speaks_for: { type: string }
         pending:
-          {
-            type: [object, "null"],
-            properties:
-              {
-                display_name: { type: string },
-                headline: { type: string },
-                speaks_for: { type: string },
-                since: { type: string },
-                answer_by: { type: string },
-              },
-          }
+          type: [object, "null"]
+          properties:
+            display_name: { type: string }
+            headline: { type: string }
+            speaks_for: { type: string }
+            since: { type: string }
+            answer_by: { type: string }
         about: { type: string }
         website: { type: [string, "null"] }
         interests: { type: [array, "null"], items: { $ref: "#/components/schemas/Interest" } }
@@ -2910,11 +2370,9 @@ components:
         status: { type: string, enum: [pending, confirmed, rejected, expired, revoked] }
         public_label: { type: string, description: "«Person bestätigt über die Mail-Adresse …, März 2027»" }
         next:
-          {
-            type: [object, "null"],
-            description: "nächster Handgriff",
-            properties: { do: { type: string, enum: [enter_code, set_link, wait_for_call, wait_for_team] }, text: { type: string } },
-          }
+          type: [object, "null"]
+          description: "nächster Handgriff"
+          properties: { do: { type: string, enum: [enter_code, set_link, wait_for_call, wait_for_team] }, text: { type: string } }
         expires_at: { type: [string, "null"] }
 
     # --- Dokumente ----------------------------------------------------------------------------------
@@ -2940,22 +2398,19 @@ components:
       description: "Die wenigen Zahlen der Karte. Fehlt ein Wert, steht null, nie 0."
       properties:
         fund_months:
-          {
-            type: object,
-            description: "Monate, für die das Geld reicht",
-            properties: { "2040": { type: [number, "null"] }, "2070": { type: [number, "null"] } },
-          }
+          type: object
+          description: "Monate, für die das Geld reicht"
+          properties: { "2050": { type: [number, "null"] }, "2070": { type: [number, "null"] } }
         fund_low_high:
-          {
-            type: object,
-            description: "dasselbe im tiefen und hohen Szenario",
-            properties: { "2040": { type: array, items: { type: [number, "null"] } }, "2070": { type: array, items: { type: [number, "null"] } } },
-          }
+          type: object
+          description: "dasselbe im tiefen und hohen Szenario"
+          properties: { "2050": { type: array, items: { type: [number, "null"] } }, "2070": { type: array, items: { type: [number, "null"] } } }
         pension_2050: { type: [number, "null"], description: "mittlere Rente in heutigen Franken im Monat, Unterschied zum geltenden Recht" }
         who_pays: { $ref: "#/components/schemas/WhoPaysPeriods" }
         starts: { type: [integer, "null"], description: "erstes Jahr, in dem sich etwas ändert" }
         latest_start:
-          { type: [integer, "null"], description: "Jahr, in dem die letzte Massnahme beginnt. Liegt es nach 2070, sagt die Karte das ausdrücklich" }
+          type: [integer, "null"]
+          description: "Jahr, in dem die letzte Massnahme beginnt. Liegt es nach 2070, sagt die Karte das ausdrücklich"
         legal_path: { type: array, description: "was es dafür braucht, aus web/recht/", items: { type: string } }
         measures: { type: array, items: { type: string }, description: "Regler, die geändert sind" }
         model: { $ref: "#/components/schemas/Model" }
@@ -2990,50 +2445,34 @@ components:
       properties:
         model: { $ref: "#/components/schemas/Model" }
         runs:
-          {
-            type: object,
-            description: "base, low, high und, wenn die Person eigene Annahmen hat, own",
-            additionalProperties: { $ref: "#/components/schemas/Run" },
-          }
+          type: object
+          description: "base, low, high und, wenn die Person eigene Annahmen hat, own"
+          additionalProperties: { $ref: "#/components/schemas/Run" }
         without:
-          {
-            type: object,
-            description: "dieselben Läufe mit geltendem Recht, damit die Seite keine zweite Datei laden muss",
-            additionalProperties: { $ref: "#/components/schemas/Run" },
-          }
+          type: object
+          description: "dieselben Läufe mit geltendem Recht, damit die Seite keine zweite Datei laden muss"
+          additionalProperties: { $ref: "#/components/schemas/Run" }
         effects:
-          {
-            type: array,
-            description: "jede Massnahme für sich, dazu ein Eintrag «together» für das Zusammenwirken",
-            items:
-              {
-                type: object,
+          type: array
+          description: "jede Massnahme für sich, dazu ein Eintrag «together» für das Zusammenwirken"
+          items:
+            type: object
+            properties:
+              step: { type: string }
+              by_year: { type: object, description: "Änderung des Fonds Ende 2050 und Ende 2070, in Prozentpunkten einer Jahresausgabe" }
+              who_pays: { $ref: "#/components/schemas/WhoPaysPeriods" }
+              legal:
+                type: object
+                description: "Weg ins Recht aus web/recht/huerden.yaml"
                 properties:
-                  {
-                    step: { type: string },
-                    by_year: { type: object },
-                    who_pays: { $ref: "#/components/schemas/WhoPaysPeriods" },
-                    legal:
-                      {
-                        type: object,
-                        description: "Weg ins Recht aus web/recht/huerden.yaml",
-                        properties:
-                          {
-                            path: { type: string, enum: [ordinance, law, constitution, unclear] },
-                            articles: { type: array, items: { type: string } },
-                          },
-                      },
-                  },
-              },
-          }
+                  path: { type: string, enum: [ordinance, law, constitution, unclear] }
+                  articles: { type: array, items: { type: string } }
         who_pays: { $ref: "#/components/schemas/WhoPaysPeriods" }
         pension: { type: object, description: "mittlere Altersrente im Monat je Jahr, Preise von 2025, mit und ohne den Vorschlag" }
         placeholders:
-          {
-            type: object,
-            description: "Wert jedes Platzhalters, der im Text vorkommt, zum Beispiel «need vat_points m1 2050». So füllt die Seite Sätze, ohne den Rechner zu laden",
-            additionalProperties: { type: [number, integer, "null"] },
-          }
+          type: object
+          description: "Wert jedes Platzhalters, der im Text vorkommt, zum Beispiel «need vat_points m1 2050». So füllt die Seite Sätze, ohne den Rechner zu laden"
+          additionalProperties: { type: [number, integer, "null"] }
         turning_points: { type: object, description: "«Und wenn es anders kommt?» Fonds im Zieljahr je andere Annahme" }
         computed_at: { type: string }
     Run:
@@ -3049,15 +2488,10 @@ components:
       properties:
         model: { $ref: "#/components/schemas/Model" }
         series:
-          {
-            type: object,
-            additionalProperties:
-              {
-                type: object,
-                properties:
-                  { x: { type: array, items: { type: number } }, y: { type: array, items: { type: [number, "null"] } }, unit: { type: string } },
-              },
-          }
+          type: object
+          additionalProperties:
+            type: object
+            properties: { x: { type: array, items: { type: number } }, y: { type: array, items: { type: [number, "null"] } }, unit: { type: string } }
         computed_at: { type: string }
     ResultNew:
       type: object
@@ -3066,17 +2500,13 @@ components:
       properties:
         commit: { type: string, pattern: "^[0-9a-f]{40}$" }
         calibration:
-          {
-            type: array,
-            items: { type: number },
-            description: "Ergebnis der Eichläufe, die der Browser vorher rechnet. Die richtigen Werte liefert der Bau mit. Weicht einer relativ um mehr als 1e-9 ab, nimmt der Server nichts an",
-          }
+          type: array
+          items: { type: number }
+          description: "Ergebnis der Eichläufe, die der Browser vorher rechnet. Die richtigen Werte liefert der Bau mit. Weicht einer relativ um mehr als 1e-9 ab, nimmt der Server nichts an"
         correction:
-          {
-            type: string,
-            maxLength: 400,
-            description: "Grund, nur beim Ersetzen einer falschen Zahl. Steht im Protokoll, das Datum steht auf der Seite",
-          }
+          type: string
+          maxLength: 400
+          description: "Grund, nur beim Ersetzen einer falschen Zahl. Steht im Protokoll, das Datum steht auf der Seite"
         basis: { type: string, description: "Prüfwert der Fassung, zu der gerechnet wurde. Passt er nicht, gibt es 409", pattern: "^[0-9a-f]{64}$" }
         card: { $ref: "#/components/schemas/Card" }
         result: { anyOf: [{ $ref: "#/components/schemas/Result" }, { $ref: "#/components/schemas/ChartValues" }] }
@@ -3088,11 +2518,9 @@ components:
         kind: { $ref: "#/components/schemas/Kind" }
         title: { type: string }
         status:
-          {
-            type: string,
-            enum: [private, link, waiting, rejected, public, hidden, withdrawn],
-            description: "abgeleitet an einer einzigen Stelle im Server",
-          }
+          type: string
+          enum: [private, link, waiting, rejected, public, hidden, withdrawn]
+          description: "abgeleitet an einer einzigen Stelle im Server"
         public_edition: { type: [integer, "null"] }
         changed_since_edition: { type: boolean }
         updated_at: { type: string }
@@ -3107,26 +2535,20 @@ components:
             share_token: { type: [string, "null"] }
             editions: { type: array, items: { $ref: "#/components/schemas/Edition" } }
             next_edition:
-              {
-                type: object,
-                description: "was beim Einreichen geschähe, damit die Person es vorher weiss",
-                properties:
-                  {
-                    waits: { type: boolean },
-                    because: { type: array, items: { type: string, enum: [new, title, person, numbers, after_decision, open_report] } },
-                    answer_by: { type: [string, "null"] },
-                  },
-              }
+              type: object
+              description: "was beim Einreichen geschähe, damit die Person es vorher weiss"
+              properties:
+                waits: { type: boolean }
+                because: { type: array, items: { type: string, enum: [new, title, person, numbers, after_decision, open_report] } }
+                answer_by: { type: [string, "null"] }
     Edition:
       type: object
       properties:
         number: { type: integer }
         state:
-          {
-            type: string,
-            enum: [waiting, public, rejected, withdrawn, hidden],
-            description: "leitet der Server aus edition.state und edition.withdrawn_at ab",
-          }
+          type: string
+          enum: [waiting, public, rejected, withdrawn, hidden]
+          description: "leitet der Server aus edition.state und edition.withdrawn_at ab"
         title: { type: string }
         summary: { type: string }
         change_note: { type: string }
@@ -3138,15 +2560,11 @@ components:
         reason: { type: [string, "null"] }
         can_object_until: { type: [string, "null"], description: "Einspruch geht sechs Monate lang" }
         card:
-          {
-            description: "Zahlen der Karte mit dem Modell, mit dem die Fassung freigegeben wurde",
-            anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }],
-          }
+          description: "Zahlen der Karte mit dem Modell, mit dem die Fassung freigegeben wurde"
+          anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }]
         card_now:
-          {
-            description: "dieselben Zahlen mit dem heutigen Modell, nur falls es sich geändert hat. Daraus macht der Arbeitsplatz «Ihr Vorschlag ergibt neu … statt …»",
-            anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }],
-          }
+          description: "dieselben Zahlen mit dem heutigen Modell, nur falls es sich geändert hat. Daraus macht der Arbeitsplatz «Ihr Vorschlag ergibt neu … statt …»"
+          anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }]
     Note:
       type: object
       additionalProperties: false
@@ -3171,10 +2589,8 @@ components:
         handle: { type: string }
         headline: { type: string, description: "Tätigkeit, immer mit «eigene Angabe»" }
         speaks_for:
-          {
-            type: string,
-            description: "leer = in eigenem Namen. Sonst die Organisation, die bestätigt hat, dass diese Person für sie spricht. Zum einzelnen Vorschlag hat sie nichts bestätigt",
-          }
+          type: string
+          description: "leer = in eigenem Namen. Sonst die Organisation, die bestätigt hat, dass diese Person für sie spricht. Zum einzelnen Vorschlag hat sie nichts bestätigt"
         verification: { type: string, description: "der Satz mit Weg und Monat, nie «geprüfter Experte»" }
         verified_until: { type: [string, "null"], description: "nur nach Ablauf gesetzt: «bestätigt bis …»" }
     PublicCard:
@@ -3189,11 +2605,9 @@ components:
         author: { $ref: "#/components/schemas/PublicAuthor" }
         card: { anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }] }
         more:
-          {
-            type: array,
-            description: "weitere Vorschläge derselben Person oder Organisation",
-            items: { type: object, properties: { code: { type: string }, title: { type: string } } },
-          }
+          type: array
+          description: "weitere Vorschläge derselben Person oder Organisation"
+          items: { type: object, properties: { code: { type: string }, title: { type: string } } }
     PublicDocument:
       type: object
       required: [code, kind, state]
@@ -3211,33 +2625,23 @@ components:
         interests: { type: array, items: { $ref: "#/components/schemas/Interest" } }
         content: { $ref: "#/components/schemas/Content" }
         result:
-          {
-            description: "Ergebnis mit dem Modell, mit dem die Fassung freigegeben wurde",
-            anyOf: [{ $ref: "#/components/schemas/Result" }, { $ref: "#/components/schemas/ChartValues" }, { type: "null" }],
-          }
+          description: "Ergebnis mit dem Modell, mit dem die Fassung freigegeben wurde"
+          anyOf: [{ $ref: "#/components/schemas/Result" }, { $ref: "#/components/schemas/ChartValues" }, { type: "null" }]
         result_now:
-          {
-            description: "dasselbe mit dem heutigen Modell, falls es sich geändert hat",
-            anyOf: [{ $ref: "#/components/schemas/Result" }, { $ref: "#/components/schemas/ChartValues" }, { type: "null" }],
-          }
+          description: "dasselbe mit dem heutigen Modell, falls es sich geändert hat"
+          anyOf: [{ $ref: "#/components/schemas/Result" }, { $ref: "#/components/schemas/ChartValues" }, { type: "null" }]
         corrected_at: { type: [string, "null"], description: "eine falsche Zahl wurde ersetzt am" }
         statement:
-          {
-            type: [object, "null"],
-            description: "steht unter dem Vorschlag, auch nach einer neuen Fassung",
-            properties: { text: { type: string, maxLength: 600 }, by: { type: string } },
-          }
+          type: [object, "null"]
+          description: "steht unter dem Vorschlag, auch nach einer neuen Fassung"
+          properties: { text: { type: string, maxLength: 600 }, by: { type: string } }
         license: { type: string }
         published_at: { type: [string, "null"] }
         editions:
-          {
-            type: array,
-            items:
-              {
-                type: object,
-                properties: { number: { type: integer }, state: { type: string }, published_at: { type: string }, change_note: { type: string } },
-              },
-          }
+          type: array
+          items:
+            type: object
+            properties: { number: { type: integer }, state: { type: string }, published_at: { type: string }, change_note: { type: string } }
     PublicPerson:
       type: object
       properties:
@@ -3259,10 +2663,8 @@ components:
         model: { type: string, description: "das Modell, das die nächste Frage beantwortet" }
         stage: { type: string, enum: [smart, small, search], description: "das kluge Modell, danach das kleine, danach nur noch die Suche" }
         day_pass:
-          {
-            type: string,
-            description: "zufällige Nummer für einen Tag, vom Server unterschrieben. Der Browser hält sie nur im offenen Fenster und schickt sie mit jeder Frage. So gilt die Grenze je Browser ohne Cookie",
-          }
+          type: string
+          description: "zufällige Nummer für einen Tag, vom Server unterschrieben. Der Browser hält sie nur im offenen Fenster und schickt sie mit jeder Frage. So gilt die Grenze je Browser ohne Cookie"
     ChatPlan:
       type: object
       properties:
@@ -3273,64 +2675,46 @@ components:
     ChatEvent:
       description: "Ein Ereignis je Zeile. Der Prüfer im Browser gibt jeden Satz einzeln frei."
       oneOf:
-        - {
-            type: object,
-            required: [type, text, places],
-            properties:
-              {
-                type: { const: sentence },
-                text: { type: string, description: "darf Marken enthalten: {fund_ratio@2040} oder {fund_ratio@2040|low}" },
-                places: { type: array, items: { type: integer } },
-              },
-          }
-        - {
-            type: object,
-            required: [type, scenario, values],
-            properties:
-              {
-                type: { const: run },
-                scenario: { type: string, enum: [base, low, high] },
-                values: { type: object, description: "je Regler value und from oder until, höchstens zwei Ereignisse je Antwort" },
-              },
-          }
-        - {
-            type: object,
-            required: [type, ids],
-            properties:
-              {
-                type: { const: options },
-                ids: { type: array, items: { type: string }, description: "vorbereitete Varianten, wenn die Person keinen Wert nennt" },
-              },
-          }
+        - type: object
+          required: [type, text, places]
+          properties:
+            type: { const: sentence }
+            text: { type: string, description: "darf Marken enthalten: {fund_ratio@2040} oder {fund_ratio@2040|low}" }
+            places: { type: array, items: { type: integer } }
+        - type: object
+          required: [type, scenario, values]
+          properties:
+            type: { const: run }
+            scenario: { type: string, enum: [base, low, high] }
+            values: { type: object, description: "je Regler value und from oder until, höchstens zwei Ereignisse je Antwort" }
+        - type: object
+          required: [type, ids]
+          properties:
+            type: { const: options }
+            ids: { type: array, items: { type: string }, description: "vorbereitete Varianten, wenn die Person keinen Wert nennt" }
         - { type: object, required: [type], properties: { type: { const: unknown } } }
-        - {
-            type: object,
-            required: [type, provider, model],
-            properties: { type: { const: done }, provider: { type: string }, model: { type: string } },
-          }
+        - type: object
+          required: [type, provider, model]
+          properties: { type: { const: done }, provider: { type: string }, model: { type: string } }
 
     # --- Meldungen und Verwaltung --------------------------------------------------------------------------------------
     TicketKind:
-      {
-        type: string,
-        enum:
-          [
-            feedback,
-            wrong_number,
-            wrong_answer,
-            broken,
-            barrier,
-            insult,
-            threat,
-            private_data,
-            identity,
-            rule,
-            unlawful,
-            data_request,
-            security,
-            appeal,
-          ],
-      }
+      type: string
+      enum:
+        - feedback
+        - wrong_number
+        - wrong_answer
+        - broken
+        - barrier
+        - insult
+        - threat
+        - private_data
+        - identity
+        - rule
+        - unlawful
+        - data_request
+        - security
+        - appeal
     TicketNew:
       type: object
       additionalProperties: false
@@ -3339,17 +2723,13 @@ components:
         client_key: { type: string, minLength: 20, maxLength: 40 }
         kind: { $ref: "#/components/schemas/TicketKind" }
         subject:
-          {
-            type: string,
-            maxLength: 200,
-            description: "«seite:rechner», «vorschlag:K7M2QX/2», «person:beispiel-a». Nie ein geheimer Link. Bei Personen merkt sich der Server nur die zufällige Kennung",
-          }
+          type: string
+          maxLength: 200
+          description: "«seite:rechner», «vorschlag:K7M2QX/2», «person:beispiel-a». Nie ein geheimer Link. Bei Personen merkt sich der Server nur die zufällige Kennung"
         share_token:
-          {
-            type: string,
-            maxLength: 80,
-            description: "nur bei «entwurf:…»: der geheime Link, den die Person offen hat. Ohne gültigen Link kopiert der Server nichts, die Antwort ist dieselbe",
-          }
+          type: string
+          maxLength: 80
+          description: "nur bei «entwurf:…»: der geheime Link, den die Person offen hat. Ohne gültigen Link kopiert der Server nichts, die Antwort ist dieselbe"
         body: { type: string, minLength: 1, maxLength: 4000 }
         context: { type: object, description: "page, spot, setting, model_version, device, chat. Was die Person entfernt hat, fehlt" }
         wants_reply: { type: boolean }
@@ -3370,11 +2750,10 @@ components:
         outcome: { type: string }
         created_at: { type: string }
         messages:
-          {
-            type: array,
-            items:
-              { type: object, properties: { author: { type: string, enum: [sender, team] }, body: { type: string }, created_at: { type: string } } },
-          }
+          type: array
+          items:
+            type: object
+            properties: { author: { type: string, enum: [sender, team] }, body: { type: string }, created_at: { type: string } }
     Outcome:
       type: object
       properties:
@@ -3390,11 +2769,9 @@ components:
       description: "Ein Fall im Eingang. Gleiche Meldungen sind ein Fall."
       properties:
         kind:
-          {
-            type: string,
-            enum: [verification, profile, edition, text_check, ticket],
-            description: "profile: neuer Name, neue Tätigkeit oder neues «spricht für». text_check: nur Text war neu, in einer Fassung oder im Profil",
-          }
+          type: string
+          enum: [verification, profile, edition, text_check, ticket]
+          description: "profile: neuer Name, neue Tätigkeit oder neues «spricht für». text_check: nur Text war neu, in einer Fassung oder im Profil"
         ref: { type: string }
         title: { type: string }
         urgency: { type: string, enum: [now, soon, normal, low] }
@@ -3403,11 +2780,9 @@ components:
         count: { type: integer }
         open_with: { type: [string, "null"], description: "Wer den Fall gerade offen hat" }
         checks:
-          {
-            type: array,
-            description: "was die Seite schon geprüft hat",
-            items: { type: object, properties: { label: { type: string }, ok: { type: [boolean, "null"] }, detail: { type: string } } },
-          }
+          type: array
+          description: "was die Seite schon geprüft hat"
+          items: { type: object, properties: { label: { type: string }, ok: { type: [boolean, "null"] }, detail: { type: string } } }
         details: { type: object }
     Decision:
       type: object
@@ -3415,31 +2790,23 @@ components:
       required: [decision]
       properties:
         decision:
-          {
-            type: string,
-            enum: [approve, reject, hide, show, statement, text_ok, confirm, revoke, block, unblock, end_sessions, reset_factors],
-            description: "revoke entzieht die Bestätigung einer Person. Alles Öffentliche von ihr ist danach zu",
-          }
+          type: string
+          enum: [approve, reject, hide, show, statement, text_ok, confirm, revoke, block, unblock, end_sessions, reset_factors]
+          description: "revoke entzieht die Bestätigung einer Person. Alles Öffentliche von ihr ist danach zu"
         rule: { type: [string, "null"], description: "Kennung der Regel aus /regeln, Pflicht bei reject und hide" }
         reason: { type: string, maxLength: 1000, description: "Satz an die Person" }
         fields:
-          {
-            type: array,
-            items: { type: string, enum: [display_name, headline, speaks_for] },
-            description: "bei neuen Angaben zur Person: welche übernommen oder abgelehnt werden",
-          }
+          type: array
+          items: { type: string, enum: [display_name, headline, speaks_for] }
+          description: "bei neuen Angaben zur Person: welche übernommen oder abgelehnt werden"
         statement: { type: object, properties: { text: { type: string, maxLength: 600 }, by: { type: string, maxLength: 120 } } }
         organisation:
-          {
-            type: object,
-            description: "beim Bestätigen über die Mail einer Organisation",
-            properties:
-              {
-                name: { type: string, maxLength: 120 },
-                audience: { type: string, enum: [staff, students, alumni, mixed] },
-                staff_page: { type: string },
-              },
-          }
+          type: object
+          description: "beim Bestätigen über die Mail einer Organisation"
+          properties:
+            name: { type: string, maxLength: 120 }
+            audience: { type: string, enum: [staff, students, alumni, mixed] }
+            staff_page: { type: string }
     TicketDecision:
       type: object
       additionalProperties: false
@@ -3469,18 +2836,12 @@ components:
         switches: { type: object, additionalProperties: { type: boolean } }
         settings: { type: object, additionalProperties: { type: string } }
         jobs:
-          {
-            type: array,
-            items:
-              {
-                type: object,
-                properties: { name: { type: string }, last_ok_at: { type: [string, "null"] }, last_error_at: { type: [string, "null"] } },
-              },
-          }
+          type: array
+          items:
+            type: object
+            properties: { name: { type: string }, last_ok_at: { type: [string, "null"] }, last_error_at: { type: [string, "null"] } }
         limits:
-          {
-            type: array,
-            description: "Kontingente mit Anteil. Ab 80 Prozent geht eine Mail an den Dienst",
-            items: { type: object, properties: { name: { type: string }, used: { type: number }, of: { type: number } } },
-          }
+          type: array
+          description: "Kontingente mit Anteil. Ab 80 Prozent geht eine Mail an den Dienst"
+          items: { type: object, properties: { name: { type: string }, used: { type: number }, of: { type: number } } }
         waiting_results: { type: integer, description: "Fassungen, die mit dem neuen Modell noch nicht gerechnet sind" }
