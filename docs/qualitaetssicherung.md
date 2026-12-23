@@ -83,15 +83,15 @@ mit Exit-Code 0; seine Ausgabe nennt:
 
 | Teil | Was geprüft wird | Ergebnis |
 |---|---|---|
-| Quellen | Herausgeber, Adresse, Abrufdatum und Nutzungsbedingungen jedes Eintrags in [`data/sources.yaml`](../data/sources.yaml) | 206 Einträge |
-| Originaldateien und Prüfsummen | Jede Originaldatei ist vorhanden, und ihre SHA-256-Prüfsumme stimmt | 173 Quellen mit Datei |
-| Entscheidkatalog | Jedes Kürzel in Quellen, Parametern, Szenariodateien und Toleranzen steht im Katalog | 212 Entscheide |
-| Parameter | Jeder Wert in [`parameters/base.yaml`](../parameters/base.yaml) nennt Quelle mit Fundstelle oder Entscheid und, bei Annahmen, wer sie festgelegt hat | 147 Parameter |
-| Tabellen | Altersprofile und Zeitreihen unter `data/processed/`, in `parameters/base.yaml` mit Quelle erklärt | 14 Dateien, 19’643 Werte |
-| Szenariodateien und Sensitivität | Reglerbereiche, Art, Quellen und Entscheide der 41 Dateien unter `parameters/scenarios/` und der Bandbreiten in `parameters/sensitivity.yaml` | alle in Ordnung |
-| Läufe | Jeder Parametersatz läuft einmal durch den Rechenkern (Basis, Tief, Hoch, Szenariodateien, Bandbreiten) | 58 Parametersätze gerechnet |
+| Quellen | Herausgeber, Adresse, Abrufdatum und Nutzungsbedingungen jedes Eintrags in [`data/sources.yaml`](../data/sources.yaml) | 288 Einträge |
+| Originaldateien und Prüfsummen | Jede Originaldatei ist vorhanden, und ihre SHA-256-Prüfsumme stimmt | 241 Quellen mit Datei |
+| Entscheidkatalog | Jedes Kürzel in Quellen, Parametern, Szenariodateien und Toleranzen steht im Katalog | 221 Entscheide |
+| Parameter | Jeder Wert in [`parameters/base.yaml`](../parameters/base.yaml) nennt Quelle mit Fundstelle oder Entscheid und, bei Annahmen, wer sie festgelegt hat | 233 Parameter |
+| Tabellen | Altersprofile und Zeitreihen unter `data/processed/`, in `parameters/base.yaml` mit Quelle erklärt | 19 Dateien, 22’962 Werte |
+| Szenariodateien und Sensitivität | Reglerbereiche, Art, Quellen und Entscheide der 45 Dateien unter `parameters/scenarios/` und der Bandbreiten in `parameters/sensitivity.yaml` | alle in Ordnung |
+| Läufe | Jeder Parametersatz läuft einmal durch den Rechenkern (Basis, Tief, Hoch, Szenariodateien, Bandbreiten) | 65 Parametersätze gerechnet |
 | Toleranzen | Prüfschwellen in [`validation/tolerances.yaml`](../validation/tolerances.yaml) mit Entscheid | 10 Toleranzen |
-| Referenzwerte | Dateien unter `validation/reference/` | 13 Dateien, 4’455 Werte |
+| Referenzwerte | Dateien unter `validation/reference/` | 15 Dateien, 5’137 Werte |
 
 Zwei Arten von Hinweisen sind kein Fehler: Originaldateien, deren Nutzungsbedingungen die Weitergabe nicht erlauben
 (unter anderem die Finanzperspektiven des BSV), liegen nicht im Repo; `uv run ahv update-data --only <Quelle> --apply`
