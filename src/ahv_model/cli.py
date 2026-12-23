@@ -138,11 +138,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "calendar":
         return _calendar(args.due)
     if args.command == "build-docs":
-        from ahv_model.docs_build import build_docs
-
-        written = build_docs(args.out)
-        print(text("build_docs_written", count=len(written), folder=args.out))
-        return 0
+        return _build_docs(args.out)
     if args.command == "slides":
         return _slides(
             args.scenario, args.out or OUT_DIR / f"folien-{Path(args.scenario).stem}.pptx"
@@ -379,6 +375,20 @@ def _slides(scenario: str, out: Path) -> int:
     return 0
 
 
+def _build_docs(out: Path) -> int:
+    """Write the generated parts of the method report; 1 if a sentence does not fit its number."""
+    from ahv_model.docs_build import build_docs
+    from ahv_model.docs_claims import ClaimError
+
+    try:
+        written = build_docs(out)
+    except ClaimError as error:
+        print(text("cli_error", message=error))
+        return 1
+    print(text("build_docs_written", count=len(written), folder=out))
+    return 0
+
+
 def _pdf(out: Path) -> int:
     """Make a PDF of the chapter «Unklarheiten und Streitpunkte» with Quarto and Typst.
 
@@ -392,9 +402,14 @@ def _pdf(out: Path) -> int:
         print(text("cli_error", message=text("pdf_no_quarto")))
         return 1
     from ahv_model.docs_build import build_docs
+    from ahv_model.docs_claims import ClaimError
     from ahv_model.docs_decisions import github_links
 
-    build_docs()
+    try:
+        build_docs()
+    except ClaimError as error:
+        print(text("cli_error", message=error))
+        return 1
     chapter = paths.DOCS_DIR / "methodenbericht" / "unklarheiten.qmd"
     try:
         document = PDF_HEADER + _resolve_shortcodes(chapter.read_text(encoding="utf-8"))

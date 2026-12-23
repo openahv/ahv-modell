@@ -18,24 +18,32 @@ jede Zahl nach 2040 auf dieser Seite.
 
 ## Was das Modell nicht kann
 
-- **Es rechnet keine Reformen und keine Reaktion der Politik.** Die Ergebnisse zeigen die geltende Ordnung. Ein Fonds,
+- **Der Basisfall rechnet keine Reformen und keine Reaktion der Politik.** Er zeigt die geltende Ordnung. Ein Fonds,
   der stark wächst oder tief ins Minus fällt, wäre politisch kaum stabil; die Politik würde vorher handeln. Im Basisfall
-  fällt der Fonds 2070 auf −86,4 und 2100 auf −150,6 Prozent einer Jahresausgabe und steigt bis 2130 auf 27,2 Prozent;
+  fällt der Fonds 2070 auf −111,8 und 2100 auf −213,8 Prozent einer Jahresausgabe und liegt 2130 bei −98,7 Prozent;
   das zeigt die Grösse der Lücke, keine Prognose der Politik
   ([Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4); Zahlen: [Kernzahlen der Läufe](entscheidungen/kernzahlen.md)).
   Das Gesetz sieht keinen negativen Fonds vor (Art. 107 Abs. 3 AHVG); das Modell rechnet ihn als Schuld mit
   real 2 Prozent Zins weiter ([Entscheid D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)).
+- **Hängige Vorlagen und neue Gesetze stecken nicht im Basisfall.** Dazu gehören die Reform der Hinterlassenenrenten
+  (Geschäft 24.078), AHV 2030, der Sondersatz für Beherbergung bis Ende 2031 und die Individualbesteuerung. Sie bewegen den
+  Fonds in beide Richtungen. Stand und Wirkung stehen im Kapitel
+  [Unklarheiten](methodenbericht/unklarheiten.qmd#sec-haengige-vorlagen)
+  ([Entscheid L-1.2](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-2)).
 - **Es kennt keine Rückwirkungen.** Ändert sich ein Beitragssatz, nimmt das Modell nicht an, dass sich Bruttoinlandprodukt,
   Lohnsumme oder Zuwanderung ändern ([Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
 - **Es rechnet keine einzelnen Personen.** Es rechnet mit Durchschnittsrenten je Jahrgang und Geschlecht, nicht mit der
   Rentenformel je Person; dafür bräuchte es die Beitragsgeschichte jeder Person, und diese Daten sind nicht öffentlich.
-  Die Zuwanderung wirkt darum auf die Zahl der Renten, nicht auf ihre Höhe
+  Die Zuwanderung des Szenarios wirkt darum auf die Zahl der Renten, nicht auf ihre Höhe. Wer mehr oder weniger Wanderung
+  einstellt als das Szenario, ändert die Renten um die Beitragsjahre, die dazukommen oder wegfallen
   ([Entscheid C-3.2](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-2),
-  [Entscheid C-3.5](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-5)).
+  [Entscheid C-3.5](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-5),
+  [Entscheid C-6.6](entscheidungen/C-6-renten-im-ausland.md#c-6-6)).
 - **Es hat keine Einkommensverteilung.** Alle Vollzeitstellen verdienen gleich viel, und Reformen, die nach Einkommen
   unterscheiden, brauchen eigene Daten; eine aktuelle amtliche Verteilung der AHV-Einkommen gibt es nicht
   ([Entscheid B-4.4](entscheidungen/B-4-beitraege.md#b-4-4)). Die Beiträge der Selbstständigen und der Nichterwerbstätigen
-  haben keinen eigenen Term; ihr Anteil steckt im Kalibrierungsfaktor
+  (2025 5,4 Prozent aller Beiträge) haben keinen eigenen Term; ihre tieferen Sätze stecken im Kalibrierungsfaktor. Seit 2013
+  stehen sie fast still. Blieben sie es, läge der Fonds 2040 um 7,2 und 2070 um 38,7 Prozentpunkte tiefer
   ([Entscheid B-4.1](entscheidungen/B-4-beitraege.md#b-4-1),
   [Entscheid B-4.3](entscheidungen/B-4-beitraege.md#b-4-3)).
 - **Es trennt die Bevölkerung nicht nach Staatsangehörigkeit,** wie es das BFS tut. Die Abweichung vom BFS liegt bis 2055
@@ -54,12 +62,12 @@ jede Zahl nach 2040 auf dieser Seite.
 - **Es kennt keine Ehepaare.** Einen höheren Höchstbetrag der Renten eines Ehepaars (Plafonierung) rechnet es über den
   Anteil der plafonierten Ehepaarrenten und die mittlere Kürzung, geeicht an der Schätzung des Bundesrates für 2030. Die
   Anhebung gilt im Mittel über alle Alter. Für eine Erhöhung nur für neue Renten braucht es ein Altersprofil der Ehepaare; es ist nicht
-  veröffentlicht, das Modell leitet es aus einer Zahl des Bundesrates ab (2035 genau, 2030 7,7 statt 8,7 Prozent). Die Entwicklung der
+  veröffentlicht. Das Modell wählt es nach der Reihe des BSV vom Dezember 2026 und liegt, gleich gezählt, 2030 bis 2040 im Mittel 4 Prozent daneben. Die Entwicklung der
   Ehepaare nach 2040 ist nicht veröffentlicht, das Modell hält ihren Anteil fest
   ([Entscheid C-3.11](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-11)).
 - **Es kennt keine Beitragsjahre je Person.** Bei «45 statt 44 Beitragsjahre» nimmt es an, dass bei 53 Prozent der Rentensumme ein Jugendjahr das
-  fehlende Jahr füllt (Vollrenten mal Erwerbsquote mit 18 bis 20 Jahren). Der Fonds 2070 liegt damit bei −62 Prozent, ohne Jugendjahre bei
-  −35, ohne Reform bei −86. Eine amtliche Schätzung zum Vergleich gibt es nicht
+  fehlende Jahr füllt (Vollrenten mal Erwerbsquote mit 18 bis 20 Jahren). Der Fonds 2070 liegt damit bei −88 Prozent, ohne Jugendjahre bei
+  −61, ohne Reform bei −112. Eine amtliche Schätzung zum Vergleich gibt es nicht
   ([Entscheid C-3.9](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-9)).
 - **Es rechnet die zwei eigenen Töpfe ohne Schwankungen und ohne Reserve.** Kapital pro Geburt und Solidaritätsfonds
   bekommen jedes Jahr dieselbe reale Rendite (Vorgabe 3,66 Prozent, eine Annahme aus der Fachdiskussion). Für die
@@ -70,10 +78,11 @@ jede Zahl nach 2040 auf dieser Seite.
   ist darum eher zu hoch ([Entscheid D-5.3](entscheidungen/D-5-kapital-pro-geburt.md#d-5-3)). Zahlt das Kapital pro
   Geburt vor dem Referenzalter aus, zählt die Rente bis dahin als zusätzlich, auch bei Personen, die ihre AHV-Rente vorbeziehen.
 - **Es schätzt die Ansprüche der Ausgewanderten mit einem Mittelwert.** Wer in der Schweiz gearbeitet hat und auswandert, bekommt später eine
-  Teilrente im Ausland. Stellt jemand mehr oder weniger Auswanderung ein, zählt das Modell 38 Prozent der Beitragsjahre, die im Alter der
-  Auswanderung möglich wären. Der Wert folgt aus den Renten im Ausland und den Auswanderungen seit 1981 und gilt für alle Alter
-  gleich. Wie lange Ausgewanderte in der Schweiz waren, ist nicht veröffentlicht; möglich sind 33 bis 50 Prozent. Die Richtung ändert sich dadurch nicht
-  ([Entscheid C-6.5](entscheidungen/C-6-renten-im-ausland.md#c-6-5)).
+  Teilrente im Ausland. Stellt jemand mehr oder weniger Auswanderung ein, zählen die Beitragsjahre, die in der Schweiz wegfallen oder
+  dazukommen, mit einem mittleren Einkommen. Im Ausland ausbezahlt werden 38 Prozent der Jahre, die im Alter der Auswanderung möglich
+  wären. Der Wert folgt aus den Renten im Ausland und den Auswanderungen seit 1981 und gilt für alle Alter gleich. Wie lange
+  Ausgewanderte in der Schweiz waren, ist nicht veröffentlicht; möglich sind 29 bis 50 Prozent. Auf den Fonds wirkt das kaum
+  ([Entscheid C-6.5](entscheidungen/C-6-renten-im-ausland.md#c-6-5), [Entscheid C-6.6](entscheidungen/C-6-renten-im-ausland.md#c-6-6)).
 - **Es rechnet in Jahresschritten.** Was über das Jahr fliesst, Renten und Beiträge, folgt dem Mittel aus dem Bestand am 1. Januar und
   jenem im Dezember. Wie stark die Zahl der Vollzeitstellen 2025 wuchs, sagen zwei amtliche Statistiken verschieden. Mit der anderen
   stünde der Fonds 2040 um 4,5 Prozentpunkte einer Jahresausgabe höher
@@ -106,10 +115,10 @@ jede Zahl nach 2040 auf dieser Seite.
   als alles Gemessene und Brüche in der Struktur sind nicht darin. Ihre Parameter kommen aus 31 bis 53 gemessenen
   Jahren; die Beharrung der Geburtenziffer kann unterschätzt sein. Nach 2075 wächst der Fächer der Lebenserwartung
   nicht mehr, und die Reste für die Fehler früherer Prognosen bleiben stehen, jener der Renten nach 2033, jener der
-  Beiträge nach 2037. Zusammen machen sie 2040 68 Prozent der Breite aus, geschätzt aus zehn Startjahren von 2004 bis 2023,
+  Beiträge nach 2037. Zusammen machen sie 2040 69 Prozent der Breite aus, geschätzt aus zehn Startjahren von 2004 bis 2023,
   die sich überlappen. Am Rest der Beiträge hängt viel an einer einzigen alten Prognose, jener von 2005; ohne sie wäre er
-  um ein Drittel kleiner. Mehr Beiträge geben in diesem Rest später nicht mehr Renten; weit in der Zukunft ist der Fächer
-  darum eher zu breit. Mit unsicheren Schätzwerten wäre der Fächer 2040 rund 9 Prozent breiter
+  knapp ein Drittel kleiner. Mehr Beiträge geben in diesem Rest später nicht mehr Renten; weit in der Zukunft ist der Fächer
+  darum eher zu breit. Mit unsicheren Schätzwerten wäre der Fächer 2040 rund 20 Prozent breiter
   ([Entscheide L-4.1 bis L-4.6](entscheidungen/L-4-stochastische-projektion.md)).
 - **Die Auswanderung folgt der Einwanderung nicht.** Wer nur die Einwanderungen senkt, behält die Zahl der
   Auswanderungen des Szenarios, obwohl viele Zugewanderte nach wenigen Jahren wieder gehen. Erst eine Obergrenze
@@ -139,11 +148,11 @@ verlangt eine Überleitung, kein Nachjustieren
 | Rückrechnung 2016 bis 2025: Einnahmen ohne Kapitalertrag | ±1 % je Jahr | in 7 von 10 Jahren innerhalb; 2022 bis 2024 zwischen −1,32 und −1,84 % | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
 | Prüfung an der Vergangenheit, **b1** (Ausgaben) | bis Horizont 5 ±2 %, bei Horizont 10 ±4 % | 7 von 22 Fehlern ausserhalb; grösster +6,80 % (Start 2015, Jahr 2025) | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
 | Prüfung an der Vergangenheit, **b3** (nicht schlechter als das BSV) | Fehler höchstens 1 Prozentpunkt über dem des BSV | knapp gehalten; beim Horizont 5: Modell 3,49 %, BSV 2,55 %, Grenze 3,55 % | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
-| Kalibrierungsfaktor der Beiträge in der Rückrechnung | ohne Trend und ohne Sprung (mindestens 90 % der Verhältnisse innerhalb ±0,5 Prozentpunkte, Steigung höchstens 0,05 Prozentpunkte je Jahr) | verletzt: Das Verhältnis schwankt zwischen 0,984 und 1,026, Steigung +0,33 Prozentpunkte je Jahr, Stufe +2,9 Prozentpunkte 2021 | [V-1.4](entscheidungen/V-1-grundsaetze.md#v-1-4), [B-4.3](entscheidungen/B-4-beitraege.md#b-4-3) |
+| Kalibrierungsfaktor der Beiträge in der Rückrechnung | ohne Trend und ohne Sprung (mindestens 90 % der Verhältnisse innerhalb ±0,5 Prozentpunkte, Steigung höchstens 0,05 Prozentpunkte je Jahr) | verletzt: Das Verhältnis schwankt zwischen 0,981 und 1,023, Steigung +0,37 Prozentpunkte je Jahr, Stufe +3,1 Prozentpunkte 2021 | [V-1.4](entscheidungen/V-1-grundsaetze.md#v-1-4), [B-4.3](entscheidungen/B-4-beitraege.md#b-4-3) |
 | Drift der Hinterlassenen-, Kinder- und Zusatzrenten in der Rückrechnung | Treiber standen vor dem Test fest, nicht nachjustiert | Die Steigungen der Kinder-, Zusatz- und Witwenrenten liegen deutlich über ihrem Fehler; die Drift sitzt vor allem bei den Witwen im Ausland | [C-2.9](entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-9) |
 
-Bei der Prüfung an der Vergangenheit ist von drei Schwellen eine verfehlt (b1), eine hält nur knapp (b3); b2 und der Test zum Fehler des
-BSV von 2024 (c2) sind erfüllt. Die Ausgaben hätte das Modell nach mehreren Jahren meist zu hoch geschätzt, vor allem
+Bei der Prüfung an der Vergangenheit ist von drei Schwellen eine verfehlt (b1), eine hält nur knapp (b3); b2 und der Test zur
+Korrektur von 2024 (c2) sind erfüllt. Die Ausgaben hätte das Modell nach mehreren Jahren meist zu hoch geschätzt, vor allem
 weil die damaligen Bevölkerungsszenarien mehr Menschen im Rentenalter erwarteten, als es heute gibt
 ([Entscheid V-3.4](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-4)). Die Rückrechnung zeigt keine Drift
 der Ausgaben ([Entscheid V-2.5](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-5)). Das Urteil zu b3 hängt
@@ -166,26 +175,29 @@ Sensitivität (Kapitel [Unsicherheit](methodenbericht/f-unsicherheit.qmd#sec-sen
 [Entscheid L-3.1](entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-1)). Am stärksten wirken auf den Fonds 2130
 (in Prozentpunkten einer Jahresausgabe, mit dem tiefen und dem hohen Wert):
 
-1. die **Lebenserwartung** der Szenarien «tief» und «hoch» des BFS: +1’746,3 und −1’285,8; eine amtliche Komponente
-   und keine Annahme des Projekts;
-2. der **Strukturfaktor nach 2040**: −1’641,0 und +1’299,1; unter den eigenen Annahmen des Projekts der grösste Hebel
+1. der **Strukturfaktor nach 2040**: −1’627,8 und +1’265,7; eine eigene Annahme des Projekts
    ([Entscheid B-1.4](entscheidungen/B-1-loehne.md#b-1-4));
-3. das **reale Lohnwachstum nach 2040**: −1’124,0 und +806,9.
+2. die **Lebenserwartung** der Szenarien «tief» und «hoch» des BFS: +1’600,7 und −1’228,1; eine amtliche Komponente
+   und keine Annahme des Projekts;
+3. die **Einwanderungen** der Szenarien «tief» und «hoch» des BFS: −1’758,0 und +1’043,8; ebenfalls amtlich.
+
+Die drei liegen nahe beieinander. Unter den eigenen Annahmen folgt nach dem Strukturfaktor das **reale Lohnwachstum nach
+2040** mit −1’133,2 und +804,2.
 
 Einzelne Vergleichsläufe zeigen, wie viel an einer Annahme hängt (Fonds in Prozent einer Jahresausgabe; Basisfall: 2040
-35,8, 2070 −86,4, 2130 27,2; Quelle: [Kernzahlen der Läufe](entscheidungen/kernzahlen.md)):
+29,8, 2070 −111,8, 2130 −98,7; Quelle: [Kernzahlen der Läufe](entscheidungen/kernzahlen.md)):
 
 | Annahme | Vergleichslauf | Fonds | Entscheid |
 |---|---|---|---|
-| Strukturfaktor nach 2040 | läuft bis 2070 aus | 2130: −1’120,6 | [B-1.4](entscheidungen/B-1-loehne.md#b-1-4), [L-2.1](entscheidungen/L-2-alternative-parametersaetze.md#l-2-1) |
-| Neurente nach 2040 | folgt dem Strukturfaktor nicht | 2130: 351,2 | [C-3.7](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7), [L-2.1](entscheidungen/L-2-alternative-parametersaetze.md#l-2-1) |
-| Lebenserwartung nach 2075 | steigt wie in den Projektionen von UNO und Eurostat | 2130: −154,1 | [L-2.4](entscheidungen/L-2-alternative-parametersaetze.md#l-2-4), [A-3.6](entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6) |
-| Geburtenziffer | bleibt bei 1,28 statt 1,40 | 2070: −109,8; 2130: −222,4 | [L-2.2](entscheidungen/L-2-alternative-parametersaetze.md#l-2-2) |
-| Mehrwertsteuer | fällt ab 2036 weg | 2040: −3,5 | [D-1.4](entscheidungen/D-1-einnahmen.md#d-1-4) |
-| Schuldzins eines negativen Fonds | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 116,4; −162,2 | [D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5) |
-| Reale Rendite nach 2040 | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 25,2; 29,3 | [D-2.4](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4) |
+| Strukturfaktor nach 2040 | läuft bis 2070 aus | 2130: −1’238,6 | [B-1.4](entscheidungen/B-1-loehne.md#b-1-4), [L-2.1](entscheidungen/L-2-alternative-parametersaetze.md#l-2-1) |
+| Neurente nach 2040 | folgt dem Strukturfaktor nicht | 2130: 213,1 | [C-3.7](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7), [L-2.1](entscheidungen/L-2-alternative-parametersaetze.md#l-2-1) |
+| Lebenserwartung nach 2075 | steigt wie in den Projektionen von UNO und Eurostat | 2130: −264,7 | [L-2.4](entscheidungen/L-2-alternative-parametersaetze.md#l-2-4), [A-3.6](entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6) |
+| Geburtenziffer | bleibt bei 1,28 statt 1,40 | 2070: −140,6; 2130: −447,6 | [L-2.2](entscheidungen/L-2-alternative-parametersaetze.md#l-2-2) |
+| Mehrwertsteuer | fällt ab 2036 weg | 2040: −9,4 | [D-1.4](entscheidungen/D-1-einnahmen.md#d-1-4) |
+| Schuldzins eines negativen Fonds | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 39,8; −396,2 | [D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5) |
+| Reale Rendite nach 2040 | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: −98,8; −98,5 | [D-2.4](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4) |
 
-Die Rendite wirkt wenig, weil das Geld im Fonds im Basisfall ab 2047 aufgebraucht ist; danach zählt der Schuldzins, eine eigene Annahme
+Die Rendite wirkt wenig, weil im Basisfall ab 2043 kein Geld mehr angelegt ist. Danach zählt der Schuldzins, eine eigene Annahme
 ([Entscheid D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Die beiden Kalibrierungsfaktoren (Renten,
 Beiträge) stehen mit ihrer Wirkung auf Umlageergebnis und Fonds im Kapitel
 [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd#sec-alle-annahmen)
@@ -199,17 +211,27 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
 
 ### Im Modell
 
+- **Was der Strukturfaktor misst.** Das BSV sagt nicht genau, ob sein Strukturfaktor das Wachstum der Grenzgänger, die
+  steigende Erwerbsbeteiligung der Frauen und die stehenden Beiträge der Selbstständigen schon enthält. Grenzgänger und
+  Frauen zählt das Modell auch im Erwerbsvolumen. Je nach Lesart läge der Fonds 2040 um 7 bis 9 und 2070 um 39 bis 73 Prozentpunkte tiefer. Es
+  sind Erklärungen für dieselbe Lücke, zusammenzählen darf man sie nicht
+  ([Entscheid B-1.2](entscheidungen/B-1-loehne.md#b-1-2), Kapitel [Unklarheiten](methodenbericht/unklarheiten.qmd#sec-streit-strukturfaktor)).
+- **Neuberechnung der Rente nach dem Referenzalter.** Seit 2024 kann, wer weiterarbeitet, seine Rente einmal neu berechnen
+  lassen (Art. 29bis Abs. 3 und 4 AHVG). Das Modell rechnet das nicht, weil sich in der Statistik nichts Messbares zeigt. Kämen
+  jedes Jahr 3 Mio. Franken dazu, läge der Fonds 2040 um 0,5 und 2070 um 3,2 Prozentpunkte tiefer
+  ([Entscheid C-3.8](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-8)).
 - **Hinterlassene im Ausland bei Reglern auf dem Referenzalter.** Für das Ausland kennt das Modell nur die Zahl der
-  Altersrenten, deren Alter nicht publiziert ist. Der Treiber der Witwen- und Witwerrenten im Ausland folgt darum dem
+  Altersrenten. Nach Alter stehen sie in einem Auszug des Rentenregisters, dessen Weitergabe nicht geklärt ist, darum nutzt es ihn
+  nicht. Der Treiber der Witwen- und Witwerrenten im Ausland folgt darum dem
   Referenzalter der verstorbenen Person und nicht dem der hinterbliebenen. Im Basisfall wirkt das nicht. Mit dem
-  Referenzalter der Männer 67 ab 2030 sänken die Witwenrenten 2032 um 142 Mio. Franken (−6,5 Prozent) und 2040 um 147 Mio.
-  Franken (−5,8 Prozent), allein über den Teil im Ausland. Ein Treiber über die Bevölkerung ab der Grenze der
+  Referenzalter der Männer 67 ab 2030 sänken die Witwenrenten 2032 um 133 Mio. Franken (−6,1 Prozent) und 2040 um 138 Mio.
+  Franken (−5,5 Prozent), allein über den Teil im Ausland. Ein Treiber über die Bevölkerung ab der Grenze der
   hinterbliebenen Person kommt mit den Reformmodulen
   ([Entscheid C-2.4](entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-4),
   [Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
-- **Reformmodule.** Das Modell enthält kein Reformmodul. Das Kapitel [Reformmodule](methodenbericht/e-reformen.qmd#sec-reformen)
-  beschreibt die Schnittstelle, an die sich Reformen anschliessen lassen; welche Zwischengrössen ein Reformmodul
-  verändern darf, ist nicht festgelegt. Einfache Was-wäre-wenn-Läufe erlauben die Regler auf Parametern des Rechts
+- **Reformmodule.** Zwei sind gebaut, das Kapital pro Geburt und der Solidaritätsfonds. Im Basisfall sind beide aus (Kapitel
+  [Reformmodule](methodenbericht/e-reformen.qmd#sec-reformen)). Andere Reformen rechnen die Regler auf Parametern des Rechts.
+  Welche Zwischengrössen ein Reformmodul verändern darf, ist nicht festgelegt
   ([Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
 - **Vorbezug und Kürzung bei einem höheren Referenzalter.** Das Mindestalter des Vorbezugs bleibt im Modell bei 63 Jahren, wie
   im Gesetz (Art. 40 Abs. 1 AHVG); das Fenster wird länger, und wer vor dem Referenzalter bezieht, ist ein Leben lang um 6,8 %
@@ -223,12 +245,12 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)).
 - **Wie viele bei einem höheren Referenzalter wirklich später gehen.** Mit der Voreinstellung bezieht ein Jahrgang die Rente ein ganzes Jahr später und
   arbeitet ein halbes Jahr länger, wenn das Referenzalter ein Jahr höher liegt. So rechnet das BSV seit Mai 2026, und die Statistik des Vorbezugs passt dazu. Gegen die
-  Reihe des BSV für ein Jahr mehr ab 2030 trifft das Modell die Ersparnis von 2030 bis 2040 auf 2 % und die zusätzlichen Beiträge auf 1 %. Im ersten Jahr sind die
+  Reihe des BSV für ein Jahr mehr ab 2030 trifft das Modell die Ersparnis von 2030 bis 2040 zusammen auf 2 % und die zusätzlichen Beiträge auf weniger als 1 %. Im ersten Jahr sind die
   Beiträge 28 % höher, weil das Modell die Erwerbsquoten der Jahrgänge schon vor dem Referenzalter verschiebt
   (bekannte Grenze, [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Beobachtet ist in der Schweiz nur die Erhöhung für die
   Frauen von 62 auf 64 Jahre. Ob Männer und Frauen heute gleich reagieren, weiss niemand. Der Bund nahm 2022 für beides noch zwei Drittel an. Nicht im Modell
   und damit nicht in der Entlastung der AHV: Mehrkosten in IV, Ergänzungsleistungen zur IV, Arbeitslosenversicherung und
-  Sozialhilfe (die Botschaft nennt für 2032 IV plus 250 Mio. Franken), ein Druck auf die Löhne durch das grössere Angebot an
+  Sozialhilfe (die IV allein zahlt nach dem BSV netto rund 350 Mio. Franken im Jahr mehr), ein Druck auf die Löhne durch das grössere Angebot an
   Arbeit und höhere Neurenten durch mehr Beitragsjahre
   ([Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)).
 - **Ergänzungsleistungen bei tieferen Renten.** Die EL folgen im Modell der Zahl der Altersrenten und dem Rentenindex
@@ -240,13 +262,14 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
 - **Neurente nach 2040.** Sie folgt dem Strukturfaktor mit einer festen Elastizität von 0,2329 bis zur Maximalrente. Eine
   Elastizität, die mit dem Anteil an der Maximalrente sinkt, ist vorgeschlagen und nicht gebaut; das Modell ist hier für
   den Fonds eher vorsichtig ([Entscheid C-3.7](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7)).
-- **Zins auf der Schuld der IV und Rendite auf dem ganzen Fonds.** Beide sind kein Parameter, ihre Wirkung ist nicht
-  beziffert. Mit dem Zins von 2,1 Prozent auf der Schuld der IV (10’284 Mio. Franken) gäbe es rund 0,2 Mrd. Franken mehr
-  Anlageergebnis je Jahr ([Entscheid D-2.2](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-2),
-  [Entscheid D-2.3](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-3)).
+- **Schuld der IV nach 2040.** Seit Version 1.1 trägt sie im Modell den Zins, den die IV zahlt (2,1 Prozent). Ob die IV sie je
+  zurückzahlt und welcher Zins später gilt, weiss niemand. Zahlte sie bis 2040 alles zurück, läge der Fonds 2070 um 3,7
+  Prozentpunkte höher, mit 1 Prozent Zins ab 2027 um 6,1 tiefer
+  ([Entscheid D-2.2](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-2),
+  [Entscheid D-2.6](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-6)).
 - **Wirkung je Einstellung: Zusammenwirken nicht verteilt.** Die Webseite zeigt jede Einstellung allein und das
-  Zusammenwirken als Rest, verteilt ihn aber nicht auf die Hebel. Beim Fonds und seinem Prozentwert ist der Rest gross
-  (Beispiel dreier Einstellungen: 9 von 349 Punkten 2070); eine Verteilung nach Shapley-Werten brauchte $2^n$ Läufe
+  Zusammenwirken als Rest, verteilt ihn aber nicht auf die Hebel. Beim Fonds und seinem Prozentwert ist der Rest
+  gross; eine Verteilung nach Shapley-Werten brauchte $2^n$ Läufe
   ([Entscheid L-3.5](entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-5)).
 - **Rückkehr zum amtlichen Pfad nach dem Messwert-Start.** Beginnt die Linie beim Messwert (Schalter der Karte), kehrt
   sie bis zum Horizont zum Pfad des Szenarios zurück, bei den Einwanderungen von 204’261 (gemessen) auf 180’000 (Szenario).
@@ -264,8 +287,7 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   und 2027 zu prüfen, ist offen ([Entscheid C-2.3](entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-3)).
 - **Weitere kleine Vereinfachungen** mit Grössenordnung in den Kapiteln [Grenzen](methodenbericht/grenzen.qmd#sec-grenzen)
   und [Leistungen](methodenbericht/c-leistungen.qmd): Bezugsquoten der Ältesten
-  über 100 Prozent und die Monatsregel von Art. 21 Abs. 2 AHVG
-  ([Entscheid C-1.2](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-2)), die höhere von Hinterlassenen- und
+  über 100 Prozent ([Entscheid C-1.2](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-2)), die höhere von Hinterlassenen- und
   Altersrente nach Art. 24b AHVG ([Entscheid C-5.3](entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-3)).
 
 ### In der Prüfung
@@ -273,10 +295,11 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
 - **Die Prüfung durch Fachleute steht aus.** Sie ist die letzte Stufe der Prüfung und läuft am veröffentlichten Repo
   ([Entscheid G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8),
   [Entscheid G-1.6](entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-6)). Bauen und Prüfen mit Modellen
-  desselben Herstellers ist keine unabhängige Prüfung im strengen Sinn
+  desselben Herstellers ist keine unabhängige Prüfung im strengen Sinn. Die Schlussprüfung vom Dezember 2026 hat sogar dasselbe
+  Modell gemacht, das die Korrekturen gebaut hat
   ([Entscheid G-4.2](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2)).
-- **Eine Vorlage zur Nachrechnung eines Stichjahres fehlt noch.** Die Nachrechnung von Hand für 2030 ist gemacht; eine
-  Vorlage für Fachleute (mit dem Referenzalter je Jahrgang wie im Modell) folgt als offener Punkt
+- **Eine Vorlage zur Nachrechnung eines Stichjahres fehlt noch.** Die Nachrechnung von Hand für 2030 ist für Version 1.0
+  gemacht, noch nicht mit den Regeln ab Version 1.1; eine Vorlage für Fachleute (mit dem Referenzalter je Jahrgang wie im Modell) folgt als offener Punkt
   ([Entscheid G-3.5](entscheidungen/G-3-technik-und-aufbau.md#g-3-5),
   [Entscheid G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8)).
 - **Der Beleg, dass der Prüfplan vor dem ersten Lauf feststand,** ist bisher der Plan selbst
@@ -287,9 +310,8 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   Rückrechnung liesse sich ab dem Basisjahr 2011 ohne neue Mechanik ergänzen, mit einem Parameter für einmalige Buchungen
   ins Kapital (Nationalbankgold 2007, Startkapital des IV-Fonds 2011); das wäre eine eigene Prüfung mit eigenem Plan
   ([Entscheid V-1.5](entscheidungen/V-1-grundsaetze.md#v-1-5)).
-- **Reste der Rückrechnung sind nicht gebaut:** der Rentenzuschlag 2025, das Referenzalter der Frauen 1961 bis 1963 erst
-  ab 2024, der Vorbezug mit 62 und der Freibetrag je Jahr. Die Wirkung liegt je zwischen 0,01 und 0,08 Prozent der
-  Ausgaben ([Entscheid V-2.1](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-1)).
+- **Reste der Rückrechnung sind nicht gebaut:** der Rentenzuschlag 2025 (0,01 Prozent der Ausgaben) und der Freibetrag je
+  Jahr ([Entscheid V-2.1](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-1)).
 - **Einige Zahlen im Bericht stammen aus Nebenrechnungen ohne Skript im Repo.** Sie sind als solche gekennzeichnet und
   ändern kein Ergebnis; Ziel bleibt jede Zahl aus einem nachvollziehbaren Lauf
   ([Entscheid G-4.6](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-6)).
@@ -306,10 +328,9 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
 
 ### In der Dokumentation
 
-- **Für einzelne Formeln fehlt die Gleichung im Methodenbericht:** im Kapitel Leistungen die Herleitung der
-  Bezugsquoten, im Kapitel Validierung die Auswertungen der Prüfung an der Vergangenheit
-  ([Entscheid C-1.2](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-2),
-  [Entscheid V-3.13](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-13),
+- **Für einzelne Formeln fehlt die Gleichung im Methodenbericht:** im Kapitel Validierung die Auswertungen der Prüfung an der
+  Vergangenheit
+  ([Entscheid V-3.13](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-13),
   [Entscheid G-4.7](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-7)).
 - **Das Glossar der Zeichen ist nicht vollständig.** Einzelne Zeichen haben im Methodenbericht mehrere Bedeutungen, und
   die Symboltabelle passt für das Kapitel Leistungen nicht mehr
@@ -322,7 +343,6 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
 ### Weiterentwicklung
 
 Version 1.0 ist kein Schlusspunkt. Neue Daten kommen jedes Jahr
-([Entscheid Q-1.9](entscheidungen/Q-1-quellen.md#q-1-9)); als offene Punkte der Weiterentwicklung nennt der Entscheid
-neben den Reformmodulen ein Startkapital. Jede Änderung kommt als geprüfter Pull Request mit Eintrag in
+([Entscheid Q-1.9](entscheidungen/Q-1-quellen.md#q-1-9)), und weitere Reformen kommen dazu. Jede Änderung kommt als geprüfter Pull Request mit Eintrag in
 [`CHANGELOG.md`](../CHANGELOG.md), und Beiträge und Prüfungen von Fachleuten sind ausdrücklich erwünscht
 ([Entscheid G-1.8](entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-8), [Mitarbeit](../CONTRIBUTING.md)).

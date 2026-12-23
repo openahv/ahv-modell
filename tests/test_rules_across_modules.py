@@ -3,9 +3,8 @@
 Each test holds one rule: the shift of the life expectancy after 2055 and its guard (catalog
 decisions A-3.4, A-3.5, A-3.8), the drivers of the survivors' pensions (C-2.1, C-2.2, C-2.5,
 B-2.3), the cohorts of the pension supplement (C-5.4), the rate on a negative fund (D-2.5), the
-calibration factors in scenario files (Q-2.10, V-1.4), the links of the PDF of a chapter, the
-pensions of a year with the mean of two Decembers (C-5.1) and the back calculation with a
-calibration factor at 1 (B-4.3).
+calibration factors in scenario files (Q-2.10, V-1.4), the links of the PDF of a chapter and the
+back calculation with a calibration factor at 1 (B-4.3).
 """
 
 from __future__ import annotations
@@ -258,28 +257,6 @@ def test_a_number_at_the_start_of_a_line_does_not_start_a_list() -> None:
     assert filled == (
         "lag 1992 bis\n  2006\\. Der Anteil\n  (1999\\) fällt\n  4,38. Mitten im Satz 2006. bleibt"
     )
-
-
-# ---------------------------------------------------------------------------------------------
-# The pensions of a year with the mean of two Decembers (alternative of C-5.1)
-# ---------------------------------------------------------------------------------------------
-
-
-def test_the_mean_of_two_decembers_keeps_the_base_year_and_its_factor() -> None:
-    """The alternative run keeps 2025 as booked; f · ½(1 + B24/B25) is the calibration factor."""
-    from ahv_model.back_calculation import december_pension_sums, minimum_pension_history
-    from ahv_model.docs_finance import december_mean_alternative, december_mean_factor
-
-    parameters, yearly = base(), base_yearly()
-    alternative = december_mean_alternative(parameters, yearly)
-    assert alternative.loc[2025, "expenditure"] == pytest.approx(yearly.loc[2025, "expenditure"])
-    kappa = parameters.at_start("pension_calibration")
-    sums = december_pension_sums()["ordinary_pensions"]
-    minimum = minimum_pension_history(range(2024, 2026))
-    ratio = (sums[2024] / minimum[2024]) / (sums[2025] / minimum[2025])
-    assert december_mean_factor(kappa) * (1 + ratio) / 2 == pytest.approx(kappa, rel=1e-12)
-    with pytest.raises(ValueError, match="Der Pfad beginnt"):
-        minimum_pension_history(range(2005, 2012))
 
 
 # ---------------------------------------------------------------------------------------------

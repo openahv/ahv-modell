@@ -26,7 +26,7 @@ Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin das heutige Gesetz ohn
 
 Niemand kennt die künftigen Geburten, Löhne oder Renditen. Darum rechnet das Modell jedes Szenario 1000-mal und lässt sie jedes Mal anders ausfallen, so stark schwankend wie in den gemessenen Jahren; dazu kommt, wie weit frühere Prognosen bei Ausgaben und Beiträgen daneben lagen (Monte-Carlo-Simulation). Bis 2050 ist das Geld im Fonds mit der Referenz in [[w zehntel bis 2050 base]] von 10 Läufen aufgebraucht, mit «BFS tief» in [[w zehntel bis 2050 low]] und mit «BFS hoch» in [[w zehntel bis 2050 high]] von 10. Mit der Referenz ist es in 1 von 10 Läufen schon [[w leer 10 base]] so weit. In [[w zehntel nie base]] von 10 Läufen reicht das Geld bis [[j last_year]]. Das Darlehen an die Invalidenversicherung zählt dabei nicht als Geld.
 
-Die Läufe liegen nach Bauart um das gewählte Szenario. Dass es mit der Referenz in gut der Hälfte der Läufe bis 2050 so weit kommt, beweist darum nichts. Neu zeigt der Zufall, wie weit es daneben liegen kann. Mit der Erfahrung verglichen ist das nur für die Referenz, denn alle früheren Prognosen nahmen ein mittleres Szenario. Darum stehen hier runde Zahlen.
+Die Läufe liegen nach Bauart um das gewählte Szenario. Dass es mit der Referenz in gut der Hälfte der Läufe bis 2050 so weit kommt, beweist darum nichts. Was der Zufall zusätzlich zeigt: wie weit es daneben liegen kann. Mit der Erfahrung verglichen ist das nur für die Referenz, denn alle früheren Prognosen nahmen ein mittleres Szenario. Darum stehen hier runde Zahlen.
 
 Diese Zahlen gelten nur unter den Annahmen des Modells. Reformen, Gesetzesänderungen und Krisen, die grösser sind als alles Gemessene, sind nicht darin, und für Reformen gibt es keine Wahrscheinlichkeit. Die wahre Unsicherheit ist darum eher grösser. Den Fächer zeigt der [Rechner](rechner.html) unter «Mehr zu dieser Grafik» mit dem Kästchen «Unsicherheit (Monte-Carlo)». [[d L-4.1]]
 
@@ -123,7 +123,12 @@ Es gibt zwei Tests.
 - **Rückrechnung.** Das Modell rechnet die Jahre 2016 bis [[j base_year]] nach und vergleicht mit den Betriebsrechnungen der AHV ([[d V-2.1]]). <a href="index.html#von=[[j first_observed_year]]&amp;bis=[[j base_year]]&amp;rueck=1&amp;bild=umlage">Rückrechnung und beobachtete Werte als Grafik</a>
 - **Prognose mit dem Wissen von damals.** Das Modell rechnet ab 2015, 2017, 2019, 2021 und 2023 so, als wäre es damals gebaut worden. Dann vergleicht es mit dem, was eingetreten ist, und mit dem Fehler des BSV ([[d V-3.1]]). Die Schwellen standen vor dem ersten Lauf fest.
 
-Das Ergebnis, ohne Beschönigung: Die Einnahmen ohne Kapitalertrag trifft das Modell innerhalb der Schwelle. Auch die Schwelle für den Vergleich mit dem BSV hält es, bei Prognosen über fünf Jahre aber nur knapp. Bei den Ausgaben hält es die Schwelle nicht ein. Es überschätzt sie mehrheitlich; das BSV tut es mit denselben Annahmen auch. Kein Test hat die Formeln oder Werte des Basisfalls verändert. [Der ganze Test im Methodenbericht](methode/validierung.html#sec-vergangenheit) · [Wo das Modell Ziele verfehlt](grenzen.html#bsv)
+Das Ergebnis, ohne Beschönigung und für jeden Test einzeln:
+
+- **Rückrechnung.** Die Ausgaben halten ihre Schwelle in allen zehn Jahren, die Einnahmen ohne Kapitalertrag in sieben. Für 2022 bis 2024 rechnet das Modell die Einnahmen zu tief: Die Einkommen, auf denen AHV-Beiträge liegen, wuchsen 2021 und 2022 deutlich stärker, als das Modell es rechnet ([[d V-2.3]]).
+- **Prognose mit dem Wissen von damals.** Von drei Schwellen hält das Modell zwei. Die Einnahmen ohne Kapitalertrag trifft es innerhalb der Schwelle. Auch die Schwelle für den Vergleich mit dem BSV hält es, bei Prognosen über fünf Jahre aber nur knapp. Bei den Ausgaben hält es die Schwelle nicht ein. Es überschätzt sie mehrheitlich; das BSV tut es mit denselben Annahmen auch.
+
+Kein Test hat die Formeln oder Werte des Basisfalls verändert. [Der ganze Test im Methodenbericht](methode/validierung.html#sec-vergangenheit) · [Wo das Modell Ziele verfehlt](grenzen.html#bsv)
 
 ## Woher stammen die Zahlen?
 

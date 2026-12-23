@@ -217,6 +217,7 @@ und ohne Schwelle.
    und 2130.
 2. Eine Änderung, die Zahlen verschieben soll, nennt im Pull Request die Kernzahlen vorher und nachher.
 3. Eine Änderung, die Zahlen nicht verschieben soll, zeigt, dass alle Szenarien bitgleich bleiben.
+4. Werte, die nur auf einer Seite stehen, zählt die Zusammenfassung eigens und nennt ihre Grösse zuoberst.
 
 **Begründung:** Wer eine Änderung freigibt, muss wissen, was sie an den Ergebnissen ändert. Eine Formel kann richtig
 aussehen und trotzdem den Fonds 2070 um Milliarden verschieben. Der Vergleich mit dem Hauptzweig zeigt das bei jedem
@@ -247,7 +248,7 @@ eines Stands), `src/ahv_model/compare.py` mit dem Befehl `uv run ahv compare`; `
 (`test_compare_adds_the_note_for_years_after_the_comparison`) ruft `uv run ahv compare` mit zwei gleichen Ständen auf
 und prüft nur, dass der Befehl läuft und den Hinweis zu Jahren nach dem Abgleich mit dem BSV genau dann ausgibt, wenn
 solche Jahre vorkommen. `tests/test_cli.py` prüft die Differenzen und die Tabelle
-(`test_compare_puts_moved_values_first_and_marks_a_missing_value`) und die Meldungen bei einer fehlenden Datei, bei
+(`test_compare_names_the_values_of_one_side_first_and_then_those_that_moved`) und die Meldungen bei einer fehlenden Datei, bei
 fehlenden Spalten und bei Werten, die keine Zahlen sind (`test_compare_reports_…`). Den bitgleichen Vergleich
 (Teilregel 3) rechnet `scripts/vergleich_mit_main.py` von Hand gegen einen Checkout des Hauptzweigs.
 
@@ -267,13 +268,17 @@ aneinander, und wo es keinen Lauf gibt, steht die Wirkung in Worten.
    `scripts/kernzahlen_entscheide.py` schreibt, oder auf eine Grösse, die der Methodenbericht aus einem Lauf zeigt.
 3. Eine Zahl, die kein Lauf rechnen kann, steht mit einem Test, der sie gegen einen Lauf prüft.
 4. Methodenbericht, Folien und Grafiken versprechen nichts für später.
+5. Steht neben einer eingesetzten Zahl ein Wort wie «darunter» oder «am meisten», hält eine Datei fest, was die Zahl
+   dafür erfüllen muss. Stimmt es nicht mehr, bricht der Bau des Berichts ab.
 
 **Begründung:** Eine abgetippte Zahl veraltet bei der nächsten Änderung einer Annahme, und niemand merkt es. In einem
 Modell, das jedes Jahr neue Daten bekommt und dessen Annahmen jeder per Regler ändern kann, wäre das bald bei vielen
 Zahlen der Fall. Darum kommt jede Zahl aus einer Variablen: Der Bau des Berichts rechnet sie neu, und ein Skript
 schreibt die Seite der Kernzahlen neu; ein Test vergleicht sie mit einem neuen Lauf. Wo eine Zahl im Text
 stehen muss, die kein Parameter steuert (etwa eine Wirkung, für die ein Teil des Modells abgeschaltet wird), hält ein
-Test sie fest. Gibt es keinen Lauf, beschreibt der Text die Richtung und die betroffenen Grössen in Worten, statt eine
+Test sie fest. Eine eingesetzte Zahl allein genügt aber nicht: Wechselt sie das Vorzeichen, sagt der Satz daneben das
+Gegenteil. So geschah es im Dezember 2026 an mehr als zehn Stellen, seither prüft der Bau auch das Wort. Gibt es keinen
+Lauf, beschreibt der Text die Richtung und die betroffenen Grössen in Worten, statt eine
 geschätzte Zahl zu nennen. Versprechen wie «folgt später» veralten ebenso und stehen darum nicht im Bericht; offene
 Punkte stehen auf der Seite «Grenzen und offene Punkte».
 
@@ -288,13 +293,14 @@ Modell kommen.
 **Wirkung:** keine auf die Kernzahlen; sie hält jede zitierte Zahl aktuell.
 
 **Im Modell:** `src/ahv_model/docs_build.py` (Befehl `uv run ahv build-docs`, Datei `docs/_variables.yml`),
+`src/ahv_model/docs_claims.py` mit `docs/methodenbericht/zahl_und_wort.yaml` (Punkt 5),
 `scripts/kernzahlen_entscheide.py` (mit `--check`), Seite `docs/entscheidungen/kernzahlen.md`.
 
 **Regler:** nein, keine Grösse des Modells.
 
 **Geprüft:** `tests/test_kernzahlen.py` (die Seite der Kernzahlen stimmt mit einem neuen Lauf überein),
 `tests/test_report_numbers_by_hand.py` (Zahlen, die kein Parameter steuert), `tests/test_validation_numbers.py` und
-`tests/test_benefits_docs.py` (Variablen des Berichts).
+`tests/test_benefits_docs.py` (Variablen des Berichts), `tests/test_docs_claims.py` (Wort und Zahl).
 
 **Festgelegt von:** dem Projekt OpenAHV.
 

@@ -38,7 +38,7 @@ veröffentlicht.
 teilweise. Verschiebt man vier Annahmen des BSV um je −0,02 Prozentpunkte, innerhalb ihrer Rundung, hält das Modell alle
 Schwellen; der Fonds braucht dann das {{< var finance.reconstruction_fund_current >}}-Fache seiner Schwelle zu laufenden Preisen
 (das {{< var finance.reconstruction_fund_2025 >}}-Fache zu Preisen von 2025). Die Rückrechnung hält bei den Ausgaben in 10 von 10 Jahren, bei den Einnahmen ohne
-Kapitalertrag in 7 von 10; sie verfehlt 2022–2024 wegen der Beiträge, deren Lücke sich 2021 und 2022 öffnet (die
+Kapitalertrag in {{< var validation.revenue_within >}} von {{< var validation.revenue_years >}}; sie verfehlt {{< var validation.revenue_outside_years >}} wegen der Beiträge, deren Lücke sich 2021 und 2022 öffnet (die
 Ursache ist nicht belegt; 2024 spielt auch die Mehrwertsteuer mit). Die Prüfungen, die Entscheid D-4.6
 nennt (die Prüfung c1 am Code, die rollierende Rückrechnung, die Nachrechnung des Stichjahres 2030 ohne Code), fanden
 keinen Fehler der Mechanik; die Prüfung durch externe Fachleute steht aus. Darum ist das Modell mit
@@ -47,7 +47,8 @@ offen ausgewiesener Abweichung abgenommen
 festgelegt von der KI (Claude)); die Projektion nach 2040 und die weiteren Prüfungen bauen darauf auf. Die
 Prüfschwellen bleiben unverändert, nichts wird nachjustiert. **Der
 Fonds liegt 2040 rund {{< var longterm.fund_gap_bsv_2040 >}} Prozent einer Jahresausgabe über dem BSV** (Schwelle: 5 Prozent), vor allem wegen Annahmen
-des BSV, die seine eigenen Beiträge nicht ergeben, und wegen Ausgaben, die keine Annahme erklärt. Die Ursachen je Jahr
+des BSV, die seine eigenen Beiträge nicht ergeben ({{< var finance.cause_contributions_bsv_2040_signed >}} Punkte), und wegen des Erwerbsvolumens
+({{< var finance.cause_contributions_volume_2040_signed >}} Punkte). Die Ursachen je Jahr
 stehen in der Überleitung im Kapitel [Finanzierung und Fonds](d-finanzen.qmd#sec-abgleich-bsv-finanzen) und im
 Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-abnahme). Jede Auswertung der Beiträge,
 Leistungen und Finanzen nach 2040 trägt den Hinweis auf diese Abweichung (`ahv run`, Vergleich mit main,
@@ -108,7 +109,7 @@ festgelegt hat (Abschnitt «Annahmen der Rückrechnung» im Kapitel
 Rückerstattungsforderungen als eigenen negativen Posten (2016–2024 zwischen −414 und −597 Mio. Franken pro Jahr), die
 neue (seit 2025) verrechnet sie mit den ordentlichen Renten. Der Kalibrierungsfaktor der Renten ist an der neuen
 Fassung gemessen, ebenso der Startwert 2015 der Rückrechnung. Darum zählen die Forderungen in beiden Fassungen zu den
-Renten. Verglichen mit der Brutto-Zeile läge die Abweichung der Rückrechnung 2016–2023 um 0,93 bis 1,18 Prozentpunkte
+Renten. Verglichen mit der Brutto-Zeile läge die Abweichung der Rückrechnung 2016–2023 um 0,92 bis 1,18 Prozentpunkte
 weiter daneben, und der
 Bruch 2024 erschiene als −1,16 statt als +0,03 Prozent: ein Artefakt der Rechnungslegung, kein Fehler von Modul C.
 
@@ -123,18 +124,17 @@ den übrigen Ausgaben und trägt sie fort: 2025 liegen die übrigen Ausgaben des
 Rechnung, nahe bei den Fondskosten von 41,7 Mio. Franken (compenswiss, Geschäftsbericht 2025, S. 73). Für diesen Posten
 sind 2024 und 2025 mit 2016–2023 nicht vergleichbar.
 
-**Gesamtausgaben 2025 ({{< var validation.back_expenditure_2025_signed >}} Prozent) liegen näher an der Rechnung als der Rentenpfad ({{< var validation.back_pensions_2025_signed >}} Prozent).** Die Renten der Rückrechnung
-liegen 2025 um {{< var validation.back_pensions_2025_mio >}} Mio. Franken unter der Rechnung. Die Hilflosenentschädigung (+{{< var validation.back_allowances_2025_mio >}} Mio.) und die
-übrigen Ausgaben (+{{< var validation.back_other_2025_mio >}} Mio.), beide aus den Startwerten 2015, gleichen das zum Teil aus: Die Gesamtausgaben
-liegen {{< var validation.back_expenditure_2025_mio >}} Mio. Franken unter der Rechnung. Das Ergebnis der Gesamtausgaben 2025 ist darum nur zum Teil ein Beleg
-für den Rentenpfad. Die Abweichung der Renten allein erreicht {{< var validation.back_pensions_largest_year >}} mit −{{< var validation.back_pensions_largest >}} Prozentpunkten der Ausgaben ihren grössten Wert, 2021–2023
-gleicht die Hilflosenentschädigung (bis +{{< var validation.back_allowances_offset_most >}} Prozentpunkte) sie teilweise aus. Die Summe liegt in allen Jahren
-innerhalb der Schwelle von ±1 Prozent.
+**2025 liegen die Renten ({{< var validation.back_pensions_2025_signed >}} Prozent) näher an der Rechnung als die Gesamtausgaben ({{< var validation.back_expenditure_2025_signed >}} Prozent).** Die Renten der Rückrechnung
+liegen 2025 um {{< var validation.back_pensions_2025_mio >}} Mio. Franken unter der Rechnung. Die Hilflosenentschädigung liegt um {{< var validation.back_allowances_2025_mio >}} und die
+übrigen Ausgaben liegen um {{< var validation.back_other_2025_mio >}} Mio. Franken darüber, beide fortgeschrieben aus den Startwerten 2015. Die Gesamtausgaben
+liegen darum {{< var validation.back_expenditure_2025_mio >}} Mio. Franken über der Rechnung. Am weitesten daneben liegen die Renten {{< var validation.back_pensions_largest_year >}}, mit {{< var validation.back_pensions_largest_signed >}} Prozentpunkten
+der Ausgaben. 2021–2023 gleicht die Hilflosenentschädigung (bis {{< var validation.back_allowances_offset_most_signed >}} Prozentpunkte) die Lücke der Renten zum Teil aus.
+Die Summe liegt in allen Jahren innerhalb der Schwelle von ±1 Prozent.
 
-**Der Sprung des AHV-pflichtigen Einkommens 2021.** Die Einnahmen ohne Kapitalertrag liegen 2021–2024 mit {{< var validation.revenue_deviation_2021_signed >}}, {{< var validation.revenue_deviation_2022_signed >}},
-{{< var validation.revenue_deviation_2023_signed >}} und {{< var validation.revenue_deviation_2024_signed >}} Prozent ausserhalb der Schwelle; in 6 von 10 Jahren liegen sie innerhalb. Das geht allein auf die
-Beiträge zurück (−1,93, −3,04, −2,01 und −2,05 Prozent; Modell minus Rechnung −678, −1 103, −752 und −794 Mio.
-Franken). Ohne diese Lücke lägen die Einnahmen bei {{< var validation.revenue_without_gap_2021_signed >}}, {{< var validation.revenue_without_gap_2022_signed >}}, {{< var validation.revenue_without_gap_2023_signed >}} und {{< var validation.revenue_without_gap_2024_signed >}} Prozent. Das Verhältnis der Beiträge
+**Der Sprung des AHV-pflichtigen Einkommens 2021.** Die Einnahmen ohne Kapitalertrag liegen in {{< var validation.revenue_within >}} von {{< var validation.revenue_years >}} Jahren innerhalb der Schwelle.
+Ausserhalb liegen {{< var validation.revenue_outside_years >}}, mit {{< var validation.revenue_deviation_2022_signed >}}, {{< var validation.revenue_deviation_2023_signed >}} und {{< var validation.revenue_deviation_2024_signed >}} Prozent. 2021 sind es {{< var validation.revenue_deviation_2021_signed >}} Prozent. Das geht allein auf die
+Beiträge zurück. Sie liegen 2021–2024 um {{< var validation.contributions_gap_francs_2021 >}}, {{< var validation.contributions_gap_francs_2022 >}}, {{< var validation.contributions_gap_francs_2023 >}} und {{< var validation.contributions_gap_francs_2024 >}} Mio. Franken unter der Rechnung
+({{< var validation.contributions_deviation_2021_signed >}}, {{< var validation.contributions_deviation_2022_signed >}}, {{< var validation.contributions_deviation_2023_signed >}} und {{< var validation.contributions_deviation_2024_signed >}} Prozent). Ohne diese Lücke lägen die Einnahmen 2021–2024 bei {{< var validation.revenue_without_gap_2021_signed >}}, {{< var validation.revenue_without_gap_2022_signed >}}, {{< var validation.revenue_without_gap_2023_signed >}} und {{< var validation.revenue_without_gap_2024_signed >}} Prozent. Das Verhältnis der Beiträge
 zu 8,4 beziehungsweise 8,7 Prozent des Einkommens ist bis 2023 konstant (±0,03 Prozentpunkte); das Muster stammt aus
 dem Einkommenspfad: Das Einkommen der Rechnung wächst 2021 um {{< var validation.income_growth_2021_accounts >}} Prozent, das des Modells mit festem Strukturfaktor um
 {{< var validation.income_growth_2021_model >}} Prozent.
@@ -176,16 +176,16 @@ Keine Formel ist nach diesen Ergebnissen gewählt. Codestelle: `src/ahv_model/ba
 {{< generated back-calculation-rolling.md >}}
 
 **Beiträge: Der Horizont zeigt den Kalender.** Die Tabelle «Fehler nach Prognosehorizont» liest sich für die Beiträge
-wie ein Abdriften (−0,33 Prozent nach 1, −0,96 nach 3, −2,13 nach 5 Jahren). Sie zeigt aber die Stufe 2021 im Kalender:
-Bei Horizont 1 überquert sie kein Lauf, bei Horizont 3 einer von vier (2019 bis 2022, −3,54 Prozent; die anderen
-im Mittel −0,10), bei Horizont 5 zwei von drei, bei Horizont 10 der einzige; hinter jedem Wert stehen nur 1 bis 5
+wie ein Abdriften ({{< var validation.rolling_contributions_1_signed >}} Prozent nach 1, {{< var validation.rolling_contributions_3_signed >}} nach 3, {{< var validation.rolling_contributions_5_signed >}} nach 5 Jahren). Sie zeigt aber die Stufe 2021 im Kalender:
+Bei Horizont 1 überquert sie kein Lauf, bei Horizont 3 einer von vier ({{< var validation.rolling_contributions_3_crossing_start >}} bis 2022, {{< var validation.rolling_contributions_3_crossing_signed >}} Prozent; die anderen
+im Mittel {{< var validation.rolling_contributions_3_others_signed >}}), bei Horizont 5 zwei von drei, bei Horizont 10 der einzige; hinter jedem Wert stehen nur 1 bis 5
 Läufe. Nach Zieljahr (Mittel über
-die Basisjahre) lauten die Fehler der Beiträge 2016 +0,44, 2017 +1,09, 2018 +0,18, 2019 −0,32, 2020 −0,14, 2021 −2,51,
-2022 −3,04, 2023 −2,01, 2024 −1,69 und 2025 +0,20 Prozent. Der Test auf Drift ist das Mittel der jährlichen
-Wachstumsfehler (Modell minus Rechnung): +0,002 Prozentpunkte pro Jahr bei einem Standardfehler von 0,38 (zehn
+die Basisjahre) lauten die Fehler der Beiträge 2016 {{< var validation.rolling_contributions_in_2016_signed >}}, 2017 {{< var validation.rolling_contributions_in_2017_signed >}}, 2018 {{< var validation.rolling_contributions_in_2018_signed >}}, 2019 {{< var validation.rolling_contributions_in_2019_signed >}}, 2020 {{< var validation.rolling_contributions_in_2020_signed >}}, 2021 {{< var validation.rolling_contributions_in_2021_signed >}},
+2022 {{< var validation.rolling_contributions_in_2022_signed >}}, 2023 {{< var validation.rolling_contributions_in_2023_signed >}}, 2024 {{< var validation.rolling_contributions_in_2024_signed >}} und 2025 {{< var validation.rolling_contributions_in_2025_signed >}} Prozent. Der Test auf Drift ist das Mittel der jährlichen
+Wachstumsfehler (Modell minus Rechnung): {{< var validation.contribution_drift_signed >}} Prozentpunkte pro Jahr bei einem Standardfehler von {{< var validation.contribution_drift_error >}} (zehn
 Jahre; Funktion `contribution_drift`, mit Test). Ein Drift unter ±0,4
-Prozentpunkten pro Jahr bleibt bei zehn Jahren unsichtbar. Die Lücke der Projektion gegenüber dem BSV (+1,35 Prozent
-der Beiträge 2040, nach 15 Jahren bei gleichem Start 2025, also 0,09 Prozentpunkte pro Jahr) wäre ein solcher Drift:
+Prozentpunkten pro Jahr bleibt bei zehn Jahren unsichtbar. Die Lücke der Projektion gegenüber dem BSV ({{< var labour.bsv_deviation_last >}}
+der Beiträge 2040, nach 15 Jahren bei gleichem Start 2025, also {{< var labour.bsv_deviation_yearly >}} Prozentpunkte pro Jahr) wäre ein solcher Drift:
 Die Rückrechnung kann ihn weder belegen noch ausschliessen. Die Ausgaben driften
 nicht ab: Ihr mittlerer Fehler liegt nach 1, 3 und 5 Jahren nahe null (Tabelle oben).
 
@@ -206,22 +206,16 @@ Zieljahr zeigt auch die ungeraden Zieljahre.
 Die gesetzlichen Werte der Jahre 2015–2025 (Beitragssätze 8,4 und 8,7 Prozent, Anteil des Bundes 19,55 und 20,2
 Prozent, Mehrwertsteuerpunkte 1,0 und 1,4 samt Demografieanteil 0,83 und 1,0, Minimalrente und Rentenindex nach
 Verordnung, 13. Altersrente ab 2026, Referenzalter nach Jahrgang, Anteile des Rentenzuschlags) stehen mit ihrer
-amtlichen Quelle je Jahr in den Parametern und Szenariodateien der Rückrechnung. Vier Vereinfachungen bleiben:
+amtlichen Quelle je Jahr in den Parametern und Szenariodateien der Rückrechnung. Drei Vereinfachungen bleiben:
 
 1. **Rentenzuschlag der Übergangsgeneration 2025 fehlt.** Der Anteil folgt dem Jahr, in dem der Jahrgang 65 wird. Der
    Jahrgang 1961 (25 Prozent, ab April 2025 mit 64 Jahren und 3 Monaten, Art. 34bis AHVG) liegt damit im Jahr 2026, und
-   ein Lauf, der 2025 endet, sieht ihn nicht. Es sind rund 5 Mio. Franken oder 0,01 Prozent der Ausgaben. Den Anteil
+   ein Lauf, der 2025 endet, sieht ihn nicht. Es sind rund 6 Mio. Franken oder 0,01 Prozent der Ausgaben. Den Anteil
    als Zeitpfad in der Rückrechnung zu führen, ist nicht umgesetzt.
-2. **Referenzalter der Frauen 1961–1963.** Die Treppe der AHV 21 (64¼, 64½, 64¾ Jahre) gilt im
-   Modell in jedem Kalenderjahr; nach dem Gesetz gilt sie erst ab 1.1.2024 (vorher 64 Jahre für alle Frauen). 2023
-   fehlen darum rund 860 Altersrenten in der Schweiz und 320 im Ausland, rund 20 Mio. Franken oder 0,04 Prozent der
-   Ausgaben. Die Korrektur (das Referenzalter der Frauen 1961–1963 erst ab 2024) ist nicht umgesetzt; eine Änderung an Modul B
-   oder C braucht zuerst einen eigenen Entscheid. Den Vorbezug der Übergangsgeneration ab 62 Jahren rechnet das Modell seit
-   [Entscheid C-1.6](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-6) mit.
-3. **Freibetrag von 16 800 Franken** (auf dem Erwerbseinkommen nach dem Referenzalter, pro Jahr). Belegt für 2019 (Botschaft AHV 21, BBl 2019 S. 6369) und für 2026
+2. **Freibetrag von 16 800 Franken** (auf dem Erwerbseinkommen nach dem Referenzalter, pro Jahr). Belegt für 2019 (Botschaft AHV 21, BBl 2019 S. 6369) und für 2026
    (AHVV). Für die übrigen Jahre fehlen die früheren Fassungen der AHVV; der Parameter nennt es. Sie zu beschaffen und
    den Freibetrag je Jahr zu setzen, ist nicht umgesetzt.
-4. **Mehrwertsteuer in der Rückrechnung ab 2015.** 2024 liegt das Modell mit {{< var validation.vat_model_2024 >}} Mio. Franken um {{< var validation.vat_deviation_2024 >}} Prozent über
+3. **Mehrwertsteuer in der Rückrechnung ab 2015.** 2024 liegt das Modell mit {{< var validation.vat_model_2024 >}} Mio. Franken um {{< var validation.vat_deviation_2024 >}} Prozent über
    der Rechnung ({{< var validation.vat_accounts_2024 >}} Mio. Franken), 2023 um {{< var validation.vat_deviation_2023 >}} und 2025 um {{< var validation.vat_deviation_2025_one >}} Prozent. Die Mehrwertsteuer der AHV stieg 2023 auf
    2024 um {{< var validation.vat_accounts_growth_2024 >}} Prozent. Die Erhöhung der Punkte von 1,0 auf 1,4 geht im ersten Jahr nur mit drei Vierteln ein, weil die
    Steuer je Quartal abgerechnet und innert 60 Tagen bezahlt wird
@@ -233,7 +227,7 @@ amtlichen Quelle je Jahr in den Parametern und Szenariodateien der Rückrechnung
    darüber). Zur Rechnung dieses Laufs passte ein Anteil um {{< var validation.vat_share_matching_from_2023 >}} (im Lauf ab 2015 um {{< var validation.vat_share_matching_from_2015 >}}); einen von beiden zu setzen wäre
    eine Eichung an der Rechnung. Der Anteil bleibt bei 0,75 aus der Abrechnung je Quartal, der Rest ist offen. Die Einnahmen ohne Kapitalertrag liegen 2024
    mit {{< var validation.revenue_deviation_2024_signed >}} Prozent ausserhalb von ±1 Prozent, weil die Mehrwertsteuer mit {{< var validation.vat_model_2024 >}} gegen {{< var validation.vat_accounts_2024 >}} Mio. Franken über der Rechnung
-   die Lücke der Beiträge (−794 Mio. Franken) nur zum Teil ausgleicht; 2025 liegen sie mit {{< var validation.revenue_deviation_2025_signed >}} Prozent innerhalb. Zur Annahme für die Zeit nach 2040:
+   die Lücke der Beiträge ({{< var validation.contributions_gap_francs_2024_signed >}} Mio. Franken) nur zum Teil ausgleicht; 2025 liegen sie mit {{< var validation.revenue_deviation_2025_signed >}} Prozent innerhalb. Zur Annahme für die Zeit nach 2040:
    [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-mwst-bip).
 
 ## Kalibrierungsfaktoren {#sec-kalibrierung}
@@ -265,12 +259,13 @@ prüft die Summe je Faktor; die Posten darunter stehen hier zur Information. Die
 den Steigungen je Posten und zum Drift der Beiträge rechnen Funktionen in `src/ahv_model/back_calculation.py`, mit Tests: `calibration_ratios` und `check_calibration`,
 `drift_by_pension_item` und `contribution_drift`. Die Ergebnisse je Faktor und je Posten:
 
-- **Kalibrierungsfaktor der Renten, Summe.** Mit den Renten netto ist das Verhältnis Rechnung zu Dezembersumme mal
-  zwölf 2015 0,99468 und 2025 0,99471, dazwischen 0,9947 bis 0,9965; der Faktor 0,994611 liegt darunter. In den fünf
+- **Kalibrierungsfaktor der Renten, Summe.** Mit den Renten netto liegt das Verhältnis der Rechnung zum Mittel zweier
+  Dezember mal zwölf 2016–2024 zwischen {{< var finance.ratio_mean_min >}} und {{< var finance.ratio_mean_max >}} und 2025 bei
+  {{< var finance.ratio_mean_2025 >}}. Der Faktor {{< var benefits.calibration >}} liegt in dieser Spanne. In den fünf
   rollierenden Läufen liegen {{< var drift.calibration_within >}} von {{< var drift.calibration_total >}} Verhältnissen
   innerhalb ±0,5 Punkte um den Faktor. Die Steigung beträgt {{< var drift.calibration_slope >}} ±
   {{< var drift.calibration_error >}} Punkte je Horizontjahr (Regression auf den Horizont mit eigenem Niveau je
-  Basisjahr; so auch die Steigungen unten). Der Faktor der Renten hält damit Teilregel 5.
+  Basisjahr; so auch die Steigungen unten). Der Faktor der Renten hält damit Teilregel 5, beide Grenzen aber nur knapp.
 - **Kalibrierungsfaktor der Renten, je Posten.** Der Faktor skaliert alle Renten gemeinsam. Ohne Faktor
   wächst das Verhältnis Modell zu Statistik je Jahr Horizont so:
 
@@ -307,8 +302,8 @@ den Steigungen je Posten und zum Drift der Beiträge rechnen Funktionen in `src/
   - Geldmässig sind Waisen-, Kinder- und Zusatzrenten klein, je unter einem Prozent der Ausgaben 2025. Die ordentlichen
     Renten zusammen driften kaum (letzte Zeile der Tabelle).
 - **Kalibrierungsfaktor der Beiträge.** Teilregel 5 ist verletzt: In der Rückrechnung 2015–2025 schwankt das
-  Verhältnis Rechnung zu Modell ohne Faktor zwischen 0,984 und 1,026 (Steigung +0,33 Prozentpunkte pro Jahr, Stufe
-  +2,9 Prozentpunkte 2021). In den rollierenden Läufen liegen
+  Verhältnis Rechnung zu Modell ohne Faktor zwischen {{< var validation.contribution_gap_least >}} und {{< var validation.contribution_gap_most >}} (Steigung {{< var validation.contribution_gap_slope_signed >}} Prozentpunkte pro Jahr, Stufe
+  2021 um {{< var validation.contribution_gap_step >}} Prozentpunkte nach oben). In den rollierenden Läufen liegen
   {{< var hindcast.side_k5_contribution_within >}} von {{< var hindcast.side_k5_contribution_points >}} Verhältnissen
   innerhalb der Spanne, die Steigung beträgt {{< var hindcast.side_k5_contribution_slope >}} Prozentpunkte je Jahr
   Horizont. Das Verhältnis zur beobachteten Grundlage, Beiträge zu Satz mal beobachtetem Einkommen, liegt in der alten
@@ -322,7 +317,7 @@ den Steigungen je Posten und zum Drift der Beiträge rechnen Funktionen in `src/
   zwischen 1,167 und 1,200 (alte Rechnungslegung Mittel 1,188, Streuung 0,010, 2015: 1,2004), ohne gesicherten Trend (Steigung −0,00135
   je Jahr, t = −1,08). Der Wert 1,169 ist jener der neuen Rechnungslegung (2024: 1,1673, 2025: 1,1689). Der Betrag je
   Person der Klassen ab 80 Jahren liegt 2021–2023 um bis zu 14 Prozent unter dem Wert 2015; die Hilflosenentschädigung
-  des Modells liegt darum in der Rückrechnung 2021–2023 über der Rechnung (Beitrag bis +0,11 Prozentpunkte der
+  des Modells liegt darum in der Rückrechnung 2021–2023 über der Rechnung (Beitrag bis {{< var validation.back_allowances_offset_most_signed >}} Prozentpunkte der
   Ausgaben).
 - **Startwert der übrigen Ausgaben.** Quote zu den ordentlichen Renten wie oben: 2015–2023 kein Trend (Steigung
   −0,0012 Prozentpunkte pro Jahr, t = −0,31), Bruch 2024 durch die Kosten der Fondsverwaltung. Der Posten ist erst ab
@@ -905,7 +900,7 @@ grösser sein, und das Band kennt keine künftigen Gesetze. Die Zahlen stehen in
 
 | Horizont | Jahr | Paare (Startjahre) | Ausgaben | Einnahmen ohne Kapitalertrag | Umlageergebnis (in % der Ausgaben) | Fonds (in % der Ausgaben) |
 |---|---|---|---|---|---|---|
-| 1 | 2026 | 10 (5) | ±0,4 % | ±1,7 % | ±2,1 | ±11,3 |
-| 3 | 2028 | 8 (4) | ±1,6 % | ±5,5 % | ±5,6 | ±11,3 |
-| 5 | 2030 | 6 (3) | ±4,5 % | ±8,2 % | ±9,4 | ±19,0 |
-| 8 | 2033 | 4 (2) | ±6,8 % | ±8,6 % | ±13,6 | ±58,5 |
+| 1 | 2026 | 10 (5) | ±0,3 % | ±1,4 % | ±1,4 | ±11,3 |
+| 3 | 2028 | 8 (4) | ±1,5 % | ±4,9 % | ±5,0 | ±11,3 |
+| 5 | 2030 | 6 (3) | ±4,3 % | ±8,0 % | ±9,1 | ±19,0 |
+| 8 | 2033 | 4 (2) | ±6,5 % | ±8,4 % | ±13,2 | ±56,9 |

@@ -105,14 +105,26 @@ def markdown(comparison: pd.DataFrame) -> str:
     Returns
     -------
     str
-        A heading, the number of values that moved and the table, rows with a change first.
+        A heading, the number of values that moved among those of both sides, the number of
+        values that only one side has with their quantities, and the table: values of one side
+        first, then those that moved.
     """
+    one_side = comparison["main"].isna() != comparison["pull_request"].isna()
     changed = comparison["difference"].abs() > 0
-    ordered = pd.concat([comparison[changed], comparison[~changed]])
+    ordered = pd.concat(
+        [comparison[one_side], comparison[changed], comparison[~one_side & ~changed]]
+    )
     lines = [
         "## " + text("compare_title"),
         "",
-        text("compare_changed", changed=int(changed.sum()), total=len(comparison)),
+        text("compare_changed", changed=int(changed.sum()), total=int((~one_side).sum())),
+    ]
+    if one_side.any():
+        quantities = dict.fromkeys(str(name) for name in comparison.loc[one_side, "quantity"])
+        names = [LABELS.get(name, name) for name in quantities]
+        count = int(one_side.sum())
+        lines += ["", text("compare_one_side", count=count, quantities=", ".join(names))]
+    lines += [
         "",
         text("compare_header"),
         "|---|---|---:|---:|---:|---:|---:|",

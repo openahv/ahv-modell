@@ -10,7 +10,7 @@ Projektion unter [L-4 Stochastische Projektion](../entscheidungen/L-4-stochastis
 
 **Werte nach 2040** ([Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-7)): Der Abgleich mit dem BSV ist nicht erfüllt; das Modell ist mit ausgewiesener
 Abweichung abgenommen. 2040 liegt der Fonds rund {{< var longterm.fund_gap_bsv_2040 >}} Prozent einer Jahresausgabe über dem BSV, vor allem aus Annahmen
-des BSV, die seine Beiträge nicht ergeben, und aus Ausgaben, die keine Annahme erklärt (Kapitel
+des BSV, die seine Beiträge nicht ergeben, und aus dem Erwerbsvolumen (Kapitel
 [Finanzierung und Fonds](d-finanzen.qmd#sec-abgleich-bsv-finanzen)). Das gilt für jede Zahl nach 2040 in diesem
 Kapitel.
 
@@ -269,7 +269,7 @@ logarithmische Mittel des Beitragsanteils je Zeitraum neu gebildet wird; die üb
 sich bis auf die Rundung.
 
 Das Ergebnis zeigt die geltende Ordnung ohne Reformen ([Entscheid L-1.4 (Geltende Ordnung ohne Reformen)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)). Ein Fonds, der stark wächst oder tief ins Minus fällt, wäre
-politisch kaum stabil; die Politik würde vorher handeln. Ein negativer Fonds ist im Gesetz nicht vorgesehen: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`); ein negativer Fonds zeigt nur, wie gross die Lücke wäre ([Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Im Modell ist er eine Schuld; auf ihr fallen real 2 Prozent Zins an, als eigene Annahme, unabhängig von der Rendite des Vermögens. Im Basisfall ist das Geld im Fonds {{< var finance.used_up_first >}} aufgebraucht; mit der Forderung an die IV ist er {{< var finance.negative_fund_years >}} Jahre negativ ({{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}}); der Zins kostet 2090 {{< var finance.debt_interest_2090 >}} und 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe; zum Vergleich bringt das Umlageergebnis 2100 {{< var finance.result_share_2100 >}} Prozent. Was der Zins allein bewirkt, steht im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen) (Zeile «Schuldzins eines negativen Fonds»).
+politisch kaum stabil; die Politik würde vorher handeln. Ein negativer Fonds ist im Gesetz nicht vorgesehen: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`); ein negativer Fonds zeigt nur, wie gross die Lücke wäre ([Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Im Modell ist er eine Schuld; auf ihr fallen real 2 Prozent Zins an, als eigene Annahme, unabhängig von der Rendite des Vermögens. Im Basisfall ist ab {{< var finance.debt_interest_first >}} kein Geld mehr angelegt, und rund um {{< var finance.used_up_first >}} ist das Geld im Fonds aufgebraucht. Mit der Forderung an die IV ist er {{< var finance.negative_fund_years >}} Jahre negativ ({{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}}). Der Zins kostet 2090 {{< var finance.debt_interest_2090 >}} und 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe; zum Vergleich bringt das Umlageergebnis 2100 {{< var finance.result_share_2100 >}} Prozent. Was der Zins allein bewirkt, steht im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen) (Zeile «Schuldzins eines negativen Fonds»).
 
 So halten es auch die Stellen, die ihre Sozialversicherung über Jahrzehnte rechnen ([Entscheid L-1.5 (Annahmen nach den amtlichen Horizonten)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5), [Entscheid A-3.6 (Sterblichkeit nach 2075: feste Rückgangsraten)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6); Quellen mit
 Fundstelle in `data/sources.yaml`):
@@ -343,8 +343,8 @@ Wahrscheinlichkeiten rechnet die stochastische Projektion (@sec-stochastik).
 
 **Zweijährige Rentenanpassung.** Die Renten werden in der Regel alle zwei Jahre angepasst (Art. 33ter Abs. 1 AHVG); im Modell steigen sie in den ungeraden Jahren ([Entscheid C-4.1 (Zeitpunkt und Auslöser der Anpassung)](../entscheidungen/C-4-rentenanpassung.md#c-4-1)), und alle Jahre der
 Tabellen (2040, 2070, 2100, 2130) sind gerade: Sie liegen in der günstigen Phase vor der Anpassung. Das Umlageergebnis
-eines solchen Jahres liegt in der Referenz {{< var longterm.adjustment_phase_least >}} bis
-{{< var longterm.adjustment_phase_most >}} Prozentpunkte der Ausgaben über dem Mittel mit den Nachbarjahren
+eines solchen Jahres liegt in der Referenz rund {{< var longterm.adjustment_phase_most >}} Prozentpunkte der Ausgaben über dem
+Mittel mit den Nachbarjahren
 ($U(t) - \tfrac14\,(U(t-1) + 2\,U(t) + U(t+1))$, 2040, 2070 und 2100; Codestelle:
 `src/ahv_model/docs_longterm.py`, Funktion `adjustment_phase`). Unterschiede zwischen Läufen im selben Jahr
 (Sensitivität, Sätze, Zerlegung) berührt das kaum.

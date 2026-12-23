@@ -34,11 +34,10 @@ from ahv_model.back_calculation import (
     back_calculation_inputs,
     casino_levy_left_out,
     compare_back_calculation,
+    contribution_drift,
     contribution_ratios,
-    december_pension_sums,
     december_ratios,
     error_by_horizon,
-    minimum_pension_history,
     observed_structural_factor,
     residuals_without_calibration,
     rolling_back_calculation,
@@ -62,6 +61,7 @@ from ahv_model.docs_build import (
     tolerance_limit_cell,
     variables_block,
 )
+from ahv_model.docs_claims import size_and_sign
 from ahv_model.finance import YEARLY_COLUMNS as FINANCE_COLUMNS
 from ahv_model.finance import indicators
 from ahv_model.finance.drivers import drivers_of_result
@@ -81,8 +81,10 @@ from ahv_model.finance_comparison import (
     short_note_after_bsv_comparison,
     vat_variant_check,
 )
+from ahv_model.formatting import year_ranges
 from ahv_model.model import load_inputs, run
 from ahv_model.parameters import ParameterSet, ResolvedParameters, ValueSpec
+from ahv_model.reference_age_effect import COUNT_OF_THE_BSV
 from ahv_model.sources import SourceRegistry
 from ahv_model.texts import text
 from ahv_model.validation import (
@@ -94,6 +96,7 @@ from ahv_model.validation import (
     compare_expenditure_with_bsv,
     load_tolerances,
 )
+from ahv_model.web_export import landmarks
 
 CHECK = "✓"
 """Mark after a value that lies within its tolerance."""
@@ -1686,9 +1689,10 @@ def _number(share: float, decimals: int = 2, signed: bool = False) -> str:
 def validation_variables(data: ValidationData, finance: FinanceData) -> str:
     """Numbers of the validation for the text of the method report (YAML text, key ``validation``).
 
-    A number of percent carries no unit and no ``+`` sign unless the key says so (``_signed``):
-    the text says «Prozent». ``…_first`` and ``…_last`` are the first and the last year of the
-    comparison with the BSV.
+    A number of percent carries no unit: the text says «Prozent». A number whose sentence says the
+    direction («darunter») stands without its sign, and once more with it (``_signed``) for the
+    claim beside the sentence (:mod:`ahv_model.docs_claims`). ``…_first`` and ``…_last`` are the
+    first and the last year of the comparison with the BSV.
 
     Parameters
     ----------
@@ -1709,14 +1713,17 @@ def validation_variables(data: ValidationData, finance: FinanceData) -> str:
     values.update(_vat_variables(data, finance.back_calculation))
     values.update(_income_variables(data))
     values.update(_back_calculation_variables(finance.back_calculation))
+    values.update(_rolling_contribution_variables(finance.rolling))
     return variables_block("validation", values)
 
 
 def _expenditure_variables(data: ValidationData) -> dict[str, str]:
     """Expenditure against the BSV with both starts, and the effect of the factor of pensions.
 
-    Deviations in percent of the BSV; the effect of the calibration factor of the pensions
-    ``κ_R`` in percent of the expenditure (Entscheid C-5.2).
+    Deviations in percent of the BSV: the lowest, the highest and the largest in either direction
+    with their years, and the years in which the expenditure grows less than that of the BSV; the
+    effect of the calibration factor of the pensions ``κ_R`` in percent of the expenditure
+    (Entscheid C-5.2).
     """
     bfs, observed = data.expenditure, data.expenditure_observed
 
@@ -1725,29 +1732,40 @@ def _expenditure_variables(data: ValidationData) -> dict[str, str]:
         position = int(deviation.argmax() if largest else deviation.argmin())
         return float(deviation[position]), int(comparison["year"].to_numpy()[position])
 
+    def farthest(comparison: pd.DataFrame) -> tuple[float, int]:
+        return max(worst(comparison, False), worst(comparison, True), key=lambda item: abs(item[0]))
+
     bfs_min, bfs_min_year = worst(bfs, False)
+    bfs_far, bfs_far_year = farthest(bfs)
+    observed_far, observed_far_year = farthest(observed)
     observed_min, observed_min_year = worst(observed, False)
     observed_max, observed_max_year = worst(observed, True)
     by_year = bfs.set_index("year")["deviation"]
     start_effect = observed.set_index("year")["deviation"] - by_year
+    growth = bfs.set_index("year")[["model", "reference"]].pct_change().iloc[1:]
+    slower = growth.index[growth["model"] < growth["reference"]]
     return {
         "expenditure_years": str(len(bfs)),
         "expenditure_bfs_within": str(int(bfs["within"].sum())),
-        "expenditure_bfs_min": _number(bfs_min),
-        "expenditure_bfs_min_abs": _number(abs(bfs_min)),
-        "expenditure_bfs_min_year": str(bfs_min_year),
-        "expenditure_bfs_first": _number(abs(float(by_year.iloc[0]))),
-        "expenditure_bfs_last": _number(abs(float(by_year.iloc[-1]))),
+        **size_and_sign("expenditure_bfs_least", bfs_min * 100),
+        "expenditure_bfs_least_year": str(bfs_min_year),
+        "expenditure_bfs_largest_signed": _number(bfs_far, signed=True),
+        "expenditure_bfs_largest_year": str(bfs_far_year),
+        "expenditure_slower_years": year_ranges(int(year) for year in slower),
+        **size_and_sign("expenditure_bfs_first", float(by_year.iloc[0]) * 100),
+        **size_and_sign("expenditure_bfs_last", float(by_year.iloc[-1]) * 100),
         "expenditure_observed_within": str(int(observed["within"].sum())),
         "expenditure_observed_min": _number(observed_min),
         "expenditure_observed_min_year": str(observed_min_year),
         "expenditure_observed_max_signed": _number(observed_max, signed=True),
         "expenditure_observed_max_year": str(observed_max_year),
+        "expenditure_observed_largest_signed": _number(observed_far, signed=True),
+        "expenditure_observed_largest_year": str(observed_far_year),
         "expenditure_start_effect_first": _number(float(start_effect.iloc[0])),
         "expenditure_start_effect_last": _number(float(start_effect.iloc[-1])),
-        "kappa_pensions_effect_least": _number(abs(float(data.kappa_effect.max()))),
-        "kappa_pensions_effect_most": _number(abs(float(data.kappa_effect.min()))),
-        "without_kappa_pensions_2025": _number(data.without_kappa_2025),
+        **size_and_sign("kappa_pensions_effect_least", float(data.kappa_effect.min()) * 100),
+        **size_and_sign("kappa_pensions_effect_most", float(data.kappa_effect.max()) * 100),
+        **size_and_sign("without_kappa_pensions_2025", data.without_kappa_2025 * 100),
     }
 
 
@@ -1757,7 +1775,8 @@ def _calibration_variables(data: ValidationData) -> dict[str, str]:
     The permanent part is the mean ratio :math:`r(t)` of the old accounting, the rest the factor
     divided by it; ratios without unit, their differences in percentage points. Also the step of
     the ratio of the contributions of the accounts to the model without factors between
-    2016–2020 and 2021–2024.
+    2016–2020 and 2021–2024, its range and the slope of its least-squares line in percentage
+    points per year.
     """
     ratios = data.contribution_ratios
     old, new_2024 = ratios["old"].dropna(), float(ratios["new"].loc[2024])
@@ -1782,6 +1801,11 @@ def _calibration_variables(data: ValidationData) -> dict[str, str]:
         "contribution_gap_late": format_number(float(gap.loc[2021:2024].mean()), 3),
         "contribution_gap_step": format_number(
             float(gap.loc[2021:2024].mean() - gap.loc[2016:2020].mean()) * 100, 1
+        ),
+        "contribution_gap_least": format_number(float(gap.min()), 3),
+        "contribution_gap_most": format_number(float(gap.max()), 3),
+        "contribution_gap_slope_signed": format_signed(
+            float(np.polyfit(np.arange(len(gap)), gap.to_numpy(), 1)[0]) * 100, 2
         ),
     }
 
@@ -1815,7 +1839,7 @@ def _vat_variables(data: ValidationData, back_calculation: pd.DataFrame) -> dict
         "vat_income_growth_2023": growth("income", 2023),
         "vat_share_least": format_number(float(ratio.min()) * 100, 3),
         "vat_share_most": format_number(float(ratio.max()) * 100, 3),
-        "vat_share_fall": _number(abs(float(ratio.loc[2025] / ratio.loc[2015] - 1)), 1),
+        **size_and_sign("vat_share_change", float(ratio.loc[2025] / ratio.loc[2015] - 1) * 100, 1),
         "vat_yield_2024_full": format_number(full_yield),
         "vat_share_2024_full": format_number(full_yield / income_2024 * 100, 3),
         "vat_points_2024": format_number(float(table["points"].loc[2024]), 1),
@@ -1834,7 +1858,7 @@ def _vat_variables(data: ValidationData, back_calculation: pd.DataFrame) -> dict
         "vat_deviation_2024_full": _number(two_four["from_2015_full"], 1),
         "vat_below_2023": _number(float(vat["deviation"].loc[2023]) - two_four["from_2015"], 1),
         "vat_below_2025": _number(float(vat["deviation"].loc[2025]) - two_four["from_2015"], 1),
-        "vat_deviation_2024_from_2023": _number(abs(two_four["from_2023"]), 1),
+        **size_and_sign("vat_deviation_2024_from_2023", two_four["from_2023"] * 100, 1),
         "vat_deviation_2024_from_2023_full": _number(two_four["from_2023_full"], 1),
         "vat_share_matching_from_2023": format_number(two_four["share_from_2023"], 2),
         "vat_share_matching_from_2015": format_number(two_four["share_from_2015"], 2),
@@ -1871,9 +1895,10 @@ def _back_calculation_variables(back_calculation: pd.DataFrame) -> dict[str, str
 
     The deviation of the revenue without capital income 2021–2025, without the gap of the
     contributions (2021–2024) and 2023 without the one-off amount of the casino levy in the
-    accounts (Entscheid V-2.2), in percent; the deviation of the expenditure 2025 by item, in
-    percent and Mio. francs, and the largest deviation of the pensions (and the offset of the
-    helplessness allowances) in percentage points of the expenditure of the accounts. Runs the
+    accounts (Entscheid V-2.2), in percent; the years within and outside ±1 percent; the gap of the
+    contributions 2021–2024 in percent and Mio. francs; the deviation of the expenditure 2025 by
+    item, in percent and Mio. francs, and the largest deviation of the pensions (and the offset of
+    the helplessness allowances) in percentage points of the expenditure of the accounts. Runs the
     back-calculation once more (:func:`ahv_model.model.run`).
 
     Parameters
@@ -1898,7 +1923,15 @@ def _back_calculation_variables(back_calculation: pd.DataFrame) -> dict[str, str
         )
         for year in range(2021, 2026)
     }
+    inside = revenue["within"].astype(bool)
+    values["revenue_within"] = str(int(inside.sum()))
+    values["revenue_years"] = str(len(revenue))
+    values["revenue_outside_years"] = year_ranges(int(year) for year in revenue.index[~inside])
     for year in range(2021, 2025):
+        values[f"contributions_deviation_{year}_signed"] = _number(
+            float(contributions["deviation"].loc[year]), 2, signed=True
+        )
+        values.update(size_and_sign(f"contributions_gap_francs_{year}", float(gap.loc[year]), 0))
         without_gap = (revenue["model"].loc[year] - gap.loc[year]) / revenue["actual"].loc[year]
         values[f"revenue_without_gap_{year}_signed"] = _number(
             float(without_gap - 1), 2, signed=True
@@ -1922,18 +1955,68 @@ def _back_calculation_variables(back_calculation: pd.DataFrame) -> dict[str, str
             "back_pensions_2025_signed": _number(
                 float(pensions[2025] / actual["ordinary_pensions"][2025]), 2, signed=True
             ),
-            "back_pensions_2025_mio": format_number(abs(float(pensions[2025])), 1),
-            "back_allowances_2025_mio": format_number(abs(float(allowances[2025])), 1),
-            "back_other_2025_mio": format_number(abs(float(other[2025])), 1),
+            **size_and_sign("back_pensions_2025_mio", float(pensions[2025]), 1),
+            **size_and_sign("back_allowances_2025_mio", float(allowances[2025]), 1),
+            **size_and_sign("back_other_2025_mio", float(other[2025]), 1),
             "back_expenditure_2025_signed": _number(
                 float(expenditure[2025] / spent[2025]), 2, signed=True
             ),
-            "back_expenditure_2025_mio": format_number(abs(float(expenditure[2025])), 1),
-            "back_pensions_largest": _number(abs(float(pensions[largest] / spent[largest]))),
+            **size_and_sign("back_expenditure_2025_mio", float(expenditure[2025]), 1),
+            "back_pensions_largest_signed": _number(
+                float(pensions[largest] / spent[largest]), 2, signed=True
+            ),
             "back_pensions_largest_year": str(largest),
-            "back_allowances_offset_most": _number(float((allowances / spent).max())),
+            "back_allowances_offset_most_signed": _number(
+                float((allowances / spent).loc[2021:2023].max()), 2, signed=True
+            ),
         }
     )
+    return values
+
+
+STEP_OF_THE_INCOME = 2021
+"""The year in which the AHV income of the accounts jumps (Entscheid V-2.4)."""
+
+
+def _rolling_contribution_variables(rolling: pd.DataFrame) -> dict[str, str]:
+    """The errors of the contributions in the rolling back-calculation, by horizon and by year.
+
+    In percent, with sign: the mean over the runs after 1, 3 and 5 years; after 3 years the run that
+    crosses the step of the income 2021 and the mean of the others; the mean over the runs by target
+    year; and the drift test of the run from 2015 (:func:`contribution_drift`) in percentage points
+    per year (Entscheid V-2.5).
+
+    Parameters
+    ----------
+    rolling : pandas.DataFrame
+        Result of :func:`ahv_model.back_calculation.rolling_back_calculation`.
+
+    Returns
+    -------
+    dict[str, str]
+        Key of ``docs/_variables.yml`` -> formatted number.
+    """
+    rows = rolling[rolling["quantity"] == "contributions"]
+    values = {}
+    for horizon in (1, 3, 5):
+        mean = float(rows.loc[rows["horizon"] == horizon, "deviation"].mean())
+        values[f"rolling_contributions_{horizon}_signed"] = _number(mean, 2, signed=True)
+    three = rows[rows["horizon"] == 3]
+    crosses = (three["start_year"] < STEP_OF_THE_INCOME) & (three["year"] >= STEP_OF_THE_INCOME)
+    crossing = three[crosses]
+    values["rolling_contributions_3_crossing_start"] = str(int(crossing["start_year"].iloc[0]))
+    values["rolling_contributions_3_crossing_count"] = str(len(crossing))
+    values["rolling_contributions_3_crossing_signed"] = _number(
+        float(crossing["deviation"].mean()), 2, signed=True
+    )
+    values["rolling_contributions_3_others_signed"] = _number(
+        float(three.loc[~crosses, "deviation"].mean()), 2, signed=True
+    )
+    for year, error in rows.groupby("year")["deviation"].mean().items():
+        values[f"rolling_contributions_in_{year}_signed"] = _number(float(error), 2, signed=True)
+    drift = contribution_drift(back_calculation_inputs())
+    values["contribution_drift_signed"] = format_signed(drift.mean, 3)
+    values["contribution_drift_error"] = format_number(drift.standard_error, 2)
     return values
 
 
@@ -1946,12 +2029,12 @@ def finance_variables(parameters: ResolvedParameters, data: FinanceData) -> str:
     """Numbers of module D and of the comparison with the BSV for the text of the report.
 
     A number of percent carries no unit: the text says «Prozent». Numbers that can take either
-    sign (differences, deviations, slopes, results) carry ``+`` or ``−``; the format of each key
-    stands in the code. The fund is the fund of the base case in
-    percent of the expenditure of the year, unless the key says «bfs» (start with the population
-    of the BFS scenario, the start of the comparison with the BSV) or names million francs
-    (``december_mean_fund_2130_alt`` and ``_base``). The side calculations are not part of the
-    model; each docstring says what they compute.
+    sign (differences, deviations, slopes, results) carry ``+`` or ``−``, or stand once without the
+    sign and once with it (:func:`ahv_model.docs_claims.size_and_sign`); the format of each key
+    stands in the code. The fund is the fund of the base case in percent of the expenditure of the
+    year, unless the key says «bfs» (start with the population of the BFS scenario, the start of
+    the comparison with the BSV). The side calculations are not part of the model; each docstring
+    says what they compute.
 
     Parameters
     ----------
@@ -1972,7 +2055,7 @@ def finance_variables(parameters: ResolvedParameters, data: FinanceData) -> str:
     values.update(_fund_variables(data))
     values.update(_alternative_variables(data))
     values.update(_reconstruction_variables(data))
-    values.update(_december_mean_variables(parameters, data.yearly))
+    values.update(_december_variables(parameters, data.yearly))
     values.update(_december_ratio_variables())
     values.update(_contribution_factor_rolling_variables(data.rolling))
     values.update(_negative_fund_variables(parameters, data.yearly))
@@ -2003,23 +2086,33 @@ def _base_year_variables(yearly: pd.DataFrame) -> dict[str, str]:
 
 
 def _investment_variables(data: FinanceData) -> dict[str, str]:
-    """The fund 2040 when the formula of the investment result runs on the numbers of the BSV.
+    """The formula of the investment result on the numbers of the BSV (Entscheid D-2.3).
 
-    Per scenario, million francs, signed (Entscheid D-2.3): the fund of the BSV carried forward
-    with its pay-as-you-go results and the formula of the model, minus its own fund.
+    Per scenario, million francs: the fund 2040 of the BSV carried forward with its pay-as-you-go
+    results and the formula of the model, minus its own fund (signed), and the largest rest of the
+    formula in a year 2026–2035; for the base case also the largest rest of the form with two
+    values fitted to the tables of the BSV.
     """
+    fitted = data.investment_fits["base"]["largest_rest_alternative"]
     return {
-        f"investment_fund_2040_{scenario}": format_signed(gap, 0)
-        for scenario, gap in data.investment_fund_gaps.items()
+        **{
+            f"investment_fund_2040_{scenario}": format_signed(gap, 0)
+            for scenario, gap in data.investment_fund_gaps.items()
+        },
+        **{
+            f"investment_rest_{scenario}": format_number(fit["largest_rest_model"], 1)
+            for scenario, fit in data.investment_fits.items()
+        },
+        "investment_rest_fitted_base": format_number(fitted, 1),
     }
 
 
 def _fund_variables(data: FinanceData) -> dict[str, str]:
     """The fund 2040 in the base case and against the BSV, with both starts.
 
-    Also the fund 2130 of the base case, the counts of :func:`_threshold_counts` and the
-    expenditure that no assumption explains in 2040 (Entscheid D-4.4), in percentage points of
-    the expenditure of the BSV.
+    Also the fund 2130 of the base case, the counts of :func:`_threshold_counts` and the causes of
+    the gap of the fund in 2040 (Entscheid D-4.4), in percentage points of the expenditure of the
+    BSV.
     """
     ratio = data.yearly["fund_ratio"]
     bfs = _of_quantity(data.bsv, "fund", BSV_CURRENT_PRICES)
@@ -2032,9 +2125,10 @@ def _fund_variables(data: FinanceData) -> dict[str, str]:
         "fund_within_bfs": str(int(bfs["within"].sum())),
         "fund_within_observed": str(int(observed["within"].sum())),
         **_threshold_counts(data),
-        "cause_unexplained_2040_signed": format_signed(
-            float(data.causes["expenditure_other"].loc[2040]), 2
-        ),
+        **{
+            f"cause_{cause}_2040_signed": format_signed(float(data.causes[cause].loc[2040]), 2)
+            for cause in CAUSES
+        },
     }
 
 
@@ -2073,21 +2167,13 @@ def _reconstruction_variables(data: FinanceData) -> dict[str, str]:
     }
 
 
-def december_mean_alternative(parameters: ResolvedParameters, yearly: pd.DataFrame) -> pd.DataFrame:
-    r"""The base case with the mean of two Decembers instead of the stock of December.
+def december_alternative(parameters: ResolvedParameters) -> pd.DataFrame:
+    """The base case with the stock of December for the whole year, as the BSV counts.
 
-    A run of the model in which the calibration factor of the pensions becomes a path after the
-    base year (the base year keeps :math:`\kappa_R`):
-
-    .. math::
-
-        \kappa'_R(t) = f \cdot \tfrac12 \Bigl(1 + \frac{B(t-1)}{B(t)}\Bigr)
-
-    with the stock :math:`B` of the base case (ordinary pensions divided by the minimum pension
-    of the year) and the factor :math:`f` that the mean of the two Decembers 2024 and 2025 needs
-    to meet the accounts 2025 (:func:`december_mean_factor`). Pensions, 13th pension and the
-    other expenditure follow the factor; the helplessness allowances do not. Both ways stand
-    with their effect in the report (Entscheid C-5.1, point 3; chapter «Unklarheiten und
+    A run of the model with :data:`ahv_model.reference_age_effect.COUNT_OF_THE_BSV`: pensions and
+    labour volume of a year follow the end of the year instead of the mean of two year ends, and
+    the calibration factor of the pensions is the one that meets the accounts 2025 with this rule.
+    Both rules stand with their effect in the report (Entscheid C-5.8; chapter «Unklarheiten und
     Streitpunkte», section «Streitpunkt: Renten eines Jahres aus dem Dezemberbestand oder dem
     Jahresmittel»).
 
@@ -2095,88 +2181,38 @@ def december_mean_alternative(parameters: ResolvedParameters, yearly: pd.DataFra
     ----------
     parameters : ResolvedParameters
         Resolved parameters of the base case.
-    yearly : pandas.DataFrame
-        The yearly table of the base case with the observed start (columns
-        ``ordinary_pensions``, Mio. francs, and ``minimum_pension``, francs per month).
 
     Returns
     -------
     pandas.DataFrame
         The yearly table of the alternative run, observed start.
     """
-    kappa = parameters.at_start("pension_calibration")
-    factor = december_mean_factor(kappa)
-    stock = (yearly["ordinary_pensions"] / yearly["minimum_pension"]).to_numpy()
-    path = np.full(len(stock), kappa)
-    path[1:] = factor * (1 + stock[:-1] / stock[1:]) / 2
-    values = {**parameters.values, "pension_calibration": path}
-    return run(replace(parameters, values=values)).yearly
+    count = {name: np.full(len(parameters.years), v) for name, v in COUNT_OF_THE_BSV.items()}
+    return run(replace(parameters, values={**parameters.values, **count})).yearly
 
 
-def december_mean_factor(kappa: float) -> float:
-    r"""The factor of the mean of two Decembers, :math:`f = \kappa_R / ((1 + B_{24}/B_{25})/2)`.
+def _december_variables(parameters: ResolvedParameters, yearly: pd.DataFrame) -> dict[str, str]:
+    """Effect of the stock of December for the whole year (:func:`december_alternative`).
 
-    :math:`B` is the December stock of the ordinary pensions in minimum pensions of its year
-    (statistics and minimum pension of 2024 and 2025). With :math:`f` the mean of the two
-    Decembers meets the accounts 2025, as :math:`\kappa_R` does with the stock of December
-    (Entscheid C-5.1).
-
-    Parameters
-    ----------
-    kappa : float
-        :math:`\kappa_R`, the calibration factor of the pensions, without unit (Entscheid
-        C-5.2).
-
-    Returns
-    -------
-    float
-        :math:`f`, without unit.
+    Against the base case: the expenditure in percent and the fund in points of the expenditure in
+    2040, 2070 and 2130, the last of the first years in which the expenditure is higher and the
+    largest of these differences with its year; the calibration factor of the alternative; and the
+    real growth of the stock of pensions of the base case in percent (Entscheid C-5.8).
     """
-    minimum = minimum_pension_history(range(2024, 2026))
-    sums = december_pension_sums()["ordinary_pensions"]
-    ratio_2024 = (sums[2024] / minimum[2024]) / (sums[2025] / minimum[2025])
-    return kappa / ((1 + ratio_2024) / 2)
-
-
-def _december_mean_variables(
-    parameters: ResolvedParameters, yearly: pd.DataFrame
-) -> dict[str, str]:
-    """Effect of the mean of two Decembers (:func:`december_mean_alternative`; Entscheid C-5.1).
-
-    Expenditure in percent, pay-as-you-go result and fund in points of the expenditure, the fund
-    2130 of both runs in Mio. francs, the factor :math:`f`, and the real growth of the stock of
-    pensions of the base case in percent.
-    """
-    alternative = december_mean_alternative(parameters, yearly)
-    effect = (alternative["expenditure"] / yearly["expenditure"] - 1).loc[2026:] * 100
-    lower = effect[effect < 0]
-
-    def points(column: str, year: int) -> str:
-        share = alternative[column] / alternative["expenditure"] - (
-            yearly[column] / yearly["expenditure"]
-        )
-        return format_signed(float(share.loc[year]) * 100, 1)
-
-    values = {
-        "december_mean_lower_first": str(int(lower.index.min())),
-        "december_mean_lower_last": str(int(lower.index.max())),
-        "december_mean_least": format_number(abs(float(effect.min())), 1),
-        "december_mean_least_year": str(int(effect.idxmin())),
-        "december_mean_2040": format_number(float(effect.loc[2040]), 1),
-        "december_mean_2070": format_number(float(effect.loc[2070]), 1),
-        "december_mean_2130": format_number(float(effect.loc[2130]), 1),
-        "december_mean_most": format_number(float(effect.max()), 1),
-        "december_mean_most_year": str(int(effect.idxmax())),
-        "december_mean_fund_2130_alt": format_number(float(alternative["fund"].loc[2130])),
-        "december_mean_fund_2130_base": format_signed(float(yearly["fund"].loc[2130]), 0),
-        "december_mean_factor": format_number(
-            december_mean_factor(parameters.at_start("pension_calibration")), 4
-        ),
-    }
+    alternative = december_alternative(parameters)
+    expenditure = ((alternative["expenditure"] / yearly["expenditure"] - 1) * 100).loc[2026:]
+    fund = alternative["fund_ratio"] - yearly["fund_ratio"]
     growth = (yearly["ordinary_pensions"] / yearly["minimum_pension"]).pct_change() * 100
+    values = {
+        "december_factor": format_number(COUNT_OF_THE_BSV["pension_calibration"], 6),
+        "december_higher_last": str(int(expenditure[expenditure > 0].index.max())),
+        "december_expenditure_most_signed": format_signed(float(expenditure.max()), 1),
+        "december_expenditure_most_year": str(int(expenditure.index[int(expenditure.argmax())])),
+    }
     for year in (2040, 2070, 2130):
-        values[f"december_mean_result_{year}"] = points("pay_as_you_go_result", year)
-        values[f"december_mean_fund_{year}"] = points("fund", year)
+        change = float(expenditure.loc[year])
+        values.update(size_and_sign(f"december_expenditure_{year}", change, 1))
+        values.update(size_and_sign(f"december_fund_{year}", float(fund.loc[year]), 1))
         values[f"stock_growth_{year}"] = format_number(float(growth.loc[year]), 2)
     return values
 
@@ -2214,12 +2250,12 @@ def _contribution_factor_rolling_variables(base: pd.DataFrame) -> dict[str, str]
     """The rolling back-calculation with the calibration factor of the contributions and at 1.
 
     Errors of the contributions over all runs and years (mean, mean absolute, largest absolute,
-    in percent), the number of runs and of errors, the number of runs in which the factor 1
-    meets the contributions better on average, and the number of errors of the revenue without
-    capital income outside ±1 percent, the threshold of the back-calculation (Entscheid B-4.3:
-    the factor stays although the value 1 meets more runs). ``base`` is the rolling
-    back-calculation of the base case (:func:`ahv_model.back_calculation.rolling_back_calculation`);
-    the run at 1 is computed here.
+    in percent), the number of runs and of errors, the number of runs in which the factor 1 and in
+    which the factor of the base case meets the contributions better on average, and the number of
+    errors of the revenue without capital income outside ±1 percent, the threshold of the
+    back-calculation (Entscheid B-4.3: the past does not decide between the two). ``base`` is the
+    rolling back-calculation of the base case
+    (:func:`ahv_model.back_calculation.rolling_back_calculation`); the run at 1 is computed here.
     """
     values: dict[str, str] = {}
     better: dict[str, pd.Series] = {}
@@ -2242,12 +2278,19 @@ def _contribution_factor_rolling_variables(base: pd.DataFrame) -> dict[str, str]
     values["rolling_contributions_one_better_runs"] = str(
         int((better["one"] < better["base"]).sum())
     )
+    values["rolling_contributions_base_better_runs"] = str(
+        int((better["base"] < better["one"]).sum())
+    )
     return values
 
 
-NEGATIVE_FUND_RATES = {"efv": 0.014, "none": 0.0}
-"""Real rates on a negative fund the chapter shows, share per year: the real rate of the EFV (1.4
-instead of 2 percent) and no real rate at all (Entscheid D-2.5)."""
+NEGATIVE_FUND_RATES = {"efv": 0.014, "none": 0.0, "three": 0.03, "four": 0.04}
+"""Real rates on a debt of the fund the chapter shows, share per year: the real rate of the EFV
+(1.4 instead of 2 percent), no real rate at all, and 3 and 4 percent (Entscheid D-2.5)."""
+
+LOWER_WAGE_WEIGHT = 0.25
+"""Weight of the wages in the pension index of the run that shows what it does to the fund, from
+2030 on (0.5 by law, Entscheid C-4.2)."""
 
 
 def _negative_fund_variables(
@@ -2255,16 +2298,51 @@ def _negative_fund_variables(
 ) -> dict[str, str]:
     """The negative fund of the base case and what the interest on it alone does (Entscheid D-2.5).
 
-    The years that end without money in the fund (Entscheid D-2.1), the years with a negative fund,
-    the investment result of 2090 and 2100 in percent of the expenditure (the interest the fund pays
-    on its debt, @eq-anlageergebnis-negativ), the pay-as-you-go result 2100 in percent of the
-    expenditure, and the fund in percent of the expenditure in 2070, 2100 and 2130 in the base case
-    and with the rates of :data:`NEGATIVE_FUND_RATES` (one run each).
+    The first year with interest on a debt instead of a return, the years that end without money in
+    the fund (Entscheid D-2.1), the years with a negative fund, the investment result of 2090 and
+    2100 in percent of the expenditure (the interest the fund pays on its debt,
+    @eq-anlageergebnis-negativ), the pay-as-you-go result 2100 in percent of the expenditure and the
+    first year from which it stays positive, the lowest fund with its year, and the fund in percent
+    of the expenditure in 2070, 2100 and 2130 in the base case and with the rates of
+    :data:`NEGATIVE_FUND_RATES` (one run each, with their lowest fund). For the section «Zerlegung
+    und Wertung» also how far the pension index falls behind the wage index from 2025 to 2130, in
+    percent, the fund 2070 with :data:`LOWER_WAGE_WEIGHT`, and the fund 2130 without the structural
+    factor and with pensions that follow the wages in full, both from 2041 on.
     """
     used_up = yearly.index[indicators.used_up(yearly[indicators.USED_UP_COLUMN].to_numpy())]
     negative = yearly.index[yearly["fund"] < 0]
     share = yearly["investment_result"] / yearly["expenditure"] * 100
+    deficit = yearly.index[yearly["pay_as_you_go_result"] <= 0]
+    behind = (yearly["pension_index"] / yearly["wage_index"]).iloc[[0, -1]].to_numpy()
+    span = len(yearly) - 1
+
+    def fund_with(first: int, value: float, *names: str) -> pd.Series:
+        """Fund in percent of the expenditure with parameters on a value from a year on."""
+        changed = {
+            name: np.where(parameters.years >= first, value, parameters.values[name])
+            for name in names
+        }
+        other = replace(parameters, values={**parameters.values, **changed})
+        return run(other).yearly["fund_ratio"]
+
+    weight = "pension_index_wage_weight"
+    structure = ("structural_factor_men", "structural_factor_women")
     values = {
+        "debt_interest_first": str(landmarks(yearly)["fund_debt_interest_first"]),
+        "fund_lowest": format_signed(float(yearly["fund_ratio"].min()), 0),
+        "fund_lowest_year": str(int(yearly.index[int(yearly["fund_ratio"].argmin())])),
+        "result_positive_from": str(int(deficit.max()) + 1),
+        **size_and_sign("index_behind_wages_2130", float(behind[1] / behind[0] - 1) * 100, 0),
+        **size_and_sign(
+            "index_behind_wages_yearly", float((behind[1] / behind[0]) ** (1 / span) - 1) * 100, 1
+        ),
+        "wage_weight_25_fund_2070": format_signed(
+            float(fund_with(2030, LOWER_WAGE_WEIGHT, weight).loc[2070]), 0
+        ),
+        "wages_only_fund_2130": format_signed(float(fund_with(2041, 1.0, weight).loc[2130]), 0),
+        "no_structure_fund_2130": format_signed(
+            float(fund_with(2041, 0.0, *structure).loc[2130]), 0
+        ),
         "used_up_first": str(int(used_up.min())),
         "used_up_last": str(int(used_up.max())),
         "used_up_years": str(len(used_up)),
@@ -2285,6 +2363,10 @@ def _negative_fund_variables(
             values[f"negative_fund_{key}_{year}"] = format_signed(
                 float(other["fund_ratio"].loc[year]), 0
             )
+        values[f"negative_fund_{key}_lowest"] = format_signed(float(other["fund_ratio"].min()), 0)
+        values[f"negative_fund_{key}_lowest_year"] = str(
+            int(other.index[int(other["fund_ratio"].argmin())])
+        )
     for year in (2070, 2100, 2130):
         values[f"negative_fund_base_{year}"] = format_signed(
             float(yearly["fund_ratio"].loc[year]), 0

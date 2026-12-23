@@ -95,6 +95,25 @@ def test_the_key_numbers_of_the_solidarity_fund(result: dict[str, Any]) -> None:
 
 
 @pytest.mark.parametrize(
+    ("lasting", "after", "expected"), [(1, 30, None), (1, 0, None), (0, 0, None), (0, 1, 2031)]
+)
+def test_only_a_fund_that_held_capital_is_used_up(
+    lasting: int, after: int, expected: int | None
+) -> None:
+    """A lasting payout never uses the fund up (Entscheid D-6.4). With a payout from the first
+    payment on the fund only passes the payments of the year on and never holds capital; it was
+    reported as used up in 2030 before."""
+    settings = {
+        "solidarity_fund_amount": 5000,
+        "solidarity_fund_lasting_payout": lasting,
+        "solidarity_fund_payout_after_years": after,
+    }
+    result = web_export.calculate("base", settings)
+    assert result["landmarks"]["solidarity_fund_empty_first"] == expected
+    assert result["pots"]["solidarity_fund"]["empty_year"] == expected
+
+
+@pytest.mark.parametrize(
     ("payer", "in_base", "name", "shares"),
     [
         (1, 1, "ahv", (0.798, 0.202, 0.0)),

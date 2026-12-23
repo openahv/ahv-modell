@@ -163,7 +163,9 @@ def key_results(folder: Path, name: str, rows: list[tuple[str, str, int, float]]
     return path
 
 
-def test_compare_puts_moved_values_first_and_marks_a_missing_value() -> None:
+def test_compare_names_the_values_of_one_side_first_and_then_those_that_moved() -> None:
+    """A quantity that is new, renamed or lost has no difference. Counted as «not moved» it would
+    stand at the end of the table under «0 values moved»."""
     before = pd.DataFrame(
         [("base", "fund", 2030, 1000.0), ("base", "fund", 2031, -1234.5)],
         columns=["scenario", "quantity", "year", "value"],
@@ -175,11 +177,23 @@ def test_compare_puts_moved_values_first_and_marks_a_missing_value() -> None:
     after.loc[2] = ("base", "expenditure", 2030, 50.0)  # only the pull request has it
     table = markdown(compare_results(before, after)).splitlines()
     rows = [line for line in table if line.startswith("| " + text("scenario_short_base"))]
-    assert text("compare_changed", changed=1, total=3) in table
-    assert "2031" in rows[0]  # the value that moved comes first
-    assert rows[0].endswith(f"| {format_number(0.5, 1)} | {format_percent(0.5 / 1234.5, 3)} |")
-    only_in_pull_request = next(row for row in rows if text("compare_expenditure") in row)
-    assert only_in_pull_request.endswith("| – |")  # no value on main, no relative change
+    assert text("compare_changed", changed=1, total=2) in table  # of the two that both sides have
+    expenditure = text("compare_expenditure")
+    assert text("compare_one_side", count=1, quantities=expenditure) in table
+    assert expenditure in rows[0]
+    assert rows[0].endswith("| – |")  # no value on main, no relative change
+    assert "2031" in rows[1]  # then the value that moved
+    assert rows[1].endswith(f"| {format_number(0.5, 1)} | {format_percent(0.5 / 1234.5, 3)} |")
+    assert "2030" in rows[2]
+
+
+def test_compare_says_nothing_about_one_side_when_both_have_every_value() -> None:
+    same = pd.DataFrame(
+        [("base", "fund", 2030, 1000.0)], columns=["scenario", "quantity", "year", "value"]
+    )
+    table = markdown(compare_results(same, same))
+    assert text("compare_changed", changed=0, total=1) in table
+    assert text("compare_one_side", count=0, quantities="").split(":", maxsplit=1)[0] not in table
 
 
 def test_compare_reports_a_missing_file(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

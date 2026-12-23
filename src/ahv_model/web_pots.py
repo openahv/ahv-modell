@@ -45,15 +45,16 @@ def empty_year(yearly: pd.DataFrame) -> int | None:
     """First year in which the solidarity fund is used up, or ``None``.
 
     The year in which the fund pays its last capital: from then on it pays only what the payments of
-    the year give (never with a lasting payout, Entscheid D-6.4).
+    the year give. A lasting payout never uses the fund up (Entscheid D-6.4). A fund that pays out
+    from its first payment on never holds capital, so there is nothing to use up.
     """
     if "solidarity_fund_payouts" not in yearly:
         return None
-    paying = yearly["solidarity_fund_payouts"] > 0
-    empty = yearly.index[
-        paying
-        & (yearly["solidarity_fund_fund"] <= ROUNDING_TOLERANCE * yearly["solidarity_fund_payouts"])
-    ]
+    payouts = yearly["solidarity_fund_payouts"]
+    has_capital = yearly["solidarity_fund_fund"] > ROUNDING_TOLERANCE * payouts
+    if not has_capital.any():
+        return None
+    empty = yearly.index[(payouts > 0) & ~has_capital]
     return int(empty.min()) if len(empty) else None
 
 

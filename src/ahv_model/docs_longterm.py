@@ -43,6 +43,7 @@ from ahv_model.docs_build import (
     source_cell,
     variables_block,
 )
+from ahv_model.docs_claims import size_and_sign
 from ahv_model.finance.drivers import drivers_of_share
 from ahv_model.finance_comparison import (
     cumulated_fund_gap,
@@ -467,16 +468,16 @@ def fertility_set_variables(base: Results) -> dict[str, str]:
     other = run(load_inputs(paths.SCENARIOS_DIR / f"{FERTILITY_SET}.yaml"))
     last = last_year_of_bsv_comparison()
 
-    def change(column: str) -> str:
+    def change(column: str) -> float:
         ratio = _value(other.yearly, last, column) / _value(base.yearly, last, column)
-        return format_signed(100 * (ratio - 1), 2)
+        return 100 * (ratio - 1)
 
     lower = other.demography.population.population < base.demography.population.population
     leaving = base.demography.population.emigrants > 0
     every_age = (lower | ~leaving).all(axis=(1, 2)) & leaving.any(axis=(1, 2))
     return {
-        "fertility_population_20_64": change("population_20_64"),
-        "fertility_contributions": change("contributions_2025_prices"),
+        **size_and_sign("fertility_population_20_64", change("population_20_64")),
+        **size_and_sign("fertility_contributions", change("contributions_2025_prices")),
         "fertility_every_age_lower_from": str(int(base.yearly.index[int(every_age.argmax())])),
         "fertility_comparison_year": str(last),
     }
@@ -892,7 +893,8 @@ def lever_variables(table: pd.DataFrame, year: int) -> dict[str, str]:
     -------
     dict of str to str
         ``lever_first`` to ``lever_third`` and ``lever_assumption`` (labels of the assumptions),
-        ``lever_year``.
+        ``lever_first_span`` to ``lever_third_span`` (distance between the two effects, percentage
+        points of the expenditure), ``lever_year``.
     """
     rows = table[(table["quantity"] == "fund_ratio") & (table["year"] == year)]
     span = (rows["effect_high"] - rows["effect_low"]).abs()
@@ -902,6 +904,8 @@ def lever_variables(table: pd.DataFrame, year: int) -> dict[str, str]:
         f"lever_{place}": str(ranked["label"].iloc[index])
         for index, place in enumerate(("first", "second", "third"))
     }
+    for index, place in enumerate(("first", "second", "third")):
+        values[f"lever_{place}_span"] = format_number(float(ranked["span"].iloc[index]))
     values["lever_assumption"] = str(own["label"].iloc[0])
     values["lever_year"] = str(year)
     return values

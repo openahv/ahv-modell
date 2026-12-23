@@ -6,7 +6,7 @@ Rentenzuschlag der Übergangsgeneration (AHV 21) rechnet.
 
 <a id="c-5-1"></a>
 
-## C-5.1 Renten eines Jahres: Dezember mal zwölf
+## C-5.1 Renten eines Jahres aus den Beständen im Dezember
 
 **Frage:** Wie wird aus dem Rentenbestand im Dezember die Rentensumme eines ganzen Jahres?
 
@@ -122,7 +122,7 @@ gemessen hinge der Faktor am Wachstum des Bestands im Jahr 2025
 - Faktor brutto der Rückerstattungen: misst an der alten Rechnungslegung; der Sprung 2024 kommt allein von der
   Verrechnung.
 - Faktor auf dem Bestand vom Dezember (bis Version 1.0):
-  [Entscheid C-5.1 (Renten eines Jahres: Dezember mal zwölf)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1).
+  [Entscheid C-5.1 (Renten eines Jahres aus den Beständen im Dezember)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1).
 
 **Wirkung:** Ohne Faktor lägen die Ausgaben 2040, 2070 und 2130 um je 0,34 Prozent tiefer, und 15 von 15 Jahren
 lägen innerhalb ±1 Prozent neben dem BSV (Methodenbericht, Kapitel «Leistungen», Tabelle der Alternativen). Das

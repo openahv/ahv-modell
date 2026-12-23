@@ -11,10 +11,19 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 import pytest
 
-from ahv_model import back_calculation, hindcast, paths, stochastic, web_export, web_stochastic
+from ahv_model import (
+    back_calculation,
+    bsv_reconstruction,
+    hindcast,
+    paths,
+    stochastic,
+    web_export,
+    web_stochastic,
+)
 from ahv_model.docs_longterm import lever_variables
 from ahv_model.model import load_inputs, run
 from ahv_model.scenarios import sensitivity
@@ -121,10 +130,39 @@ def test_the_limits_page_names_the_missed_thresholds_against_the_bsv() -> None:
         assert sentence in limits, sentence
 
 
+def test_the_gap_to_the_bsv_fits_into_the_rounding_of_its_assumptions() -> None:
+    """Four assumptions of the BSV, each 0.02 percentage points lower from 2026 on, and the model
+    holds every threshold, that of the fund too (decision D-4.5). The BSV publishes them rounded to
+    0.1 points, so the shift lies within the rounding."""
+    published = load_inputs("base")
+    lower = load_inputs(paths.SCENARIOS_DIR / "bsv_nachbau.yaml")
+    projected = published.years > published.years[0]
+    moved = {
+        name: (lower[name] - published[name])[projected]
+        for name in published.values
+        if not np.array_equal(lower[name], published[name], equal_nan=True)
+    }
+    assert {name.removesuffix("_after_2040") for name in moved} == {
+        "inflation",
+        "real_wage_growth",
+        "structural_factor_men",
+        "structural_factor_women",
+    }
+    for change in moved.values():
+        assert change == pytest.approx(-0.0002, abs=1e-12)
+    assert bsv_reconstruction.attempt(lower, {}).holds
+    assert not bsv_reconstruction.attempt(published, {}).holds
+    assert (
+        "Liegen vier davon um je 0,02 Prozentpunkte tiefer, hält das Modell alle Schwellen, auch "
+        "jene für den Fonds" in page("grenzen")
+    )
+
+
 def test_the_pages_name_the_verdicts_of_the_test_on_the_past() -> None:
     """Of the three thresholds of the forecasts with the knowledge of then (decision V-3.12), the
     expenditure misses its own, the revenue holds, and the comparison with the BSV holds narrowly:
-    at a horizon of five years the error comes within a quarter of a point of the limit."""
+    at a horizon of five years the error comes within a quarter of a point of the limit. The answer
+    and the box of the start page say which of the two tests they mean."""
     plan = hindcast.load_plan()
     table = hindcast.errors_of_test_b(plan)
     results = {
@@ -138,24 +176,29 @@ def test_the_pages_name_the_verdicts_of_the_test_on_the_past() -> None:
     rows = results["b3"].rows.set_index("horizon")[["limit", "model"]].astype(float)
     limit, model = rows.loc[5].to_numpy(dtype=float)
     assert 0 < limit - model < 0.0025
-    questions, limits, start = page("fragen"), page("grenzen"), page("index")
+    limits = page("grenzen")
     assert "sind zwei erfüllt und eine verfehlt" in limits
     assert "Verfehlt ist jene für die Ausgaben." in limits
-    assert "bei Prognosen über fünf Jahre aber nur knapp" in questions
-    assert "Bei den Ausgaben hält es die Schwelle nicht ein." in questions
-    assert "Im Vergleich mit den Prognosen des BSV hält es sie knapp." in start
-    assert "Bei den Ausgaben verfehlt es sie" in start
+    answer = "- **Prognose mit dem Wissen von damals.** Von drei Schwellen hält das Modell zwei. "
+    (result,) = (line for line in page("fragen").splitlines() if line.startswith(answer))
+    assert "bei Prognosen über fünf Jahre aber nur knapp" in result
+    assert "Bei den Ausgaben hält es die Schwelle nicht ein." in result
+    (box,) = (line for line in page("index").splitlines() if line.startswith("- **Vergangenheit."))
+    assert "Hier steht der schwierigere von zwei Tests: Das Modell rechnet ab 2015 so, als" in box
+    assert "Im Vergleich mit den Prognosen des BSV hält es sie knapp." in box
+    assert "Bei den Ausgaben verfehlt es sie" in box
 
 
-def test_the_limits_page_names_the_missed_years_of_the_back_calculation() -> None:
-    """With the observed inputs the expenditure holds in every year (decision V-2.3). The revenue
-    lies below the limit in 2022 to 2024, after two years in which the income of the insured grew
-    much faster than the model computes."""
+def test_the_pages_name_the_missed_years_of_the_back_calculation() -> None:
+    """With the observed inputs the expenditure holds in all ten years (decision V-2.3) and the
+    revenue in seven: it lies below the limit in 2022 to 2024, after two years in which the income
+    of the insured grew much faster than the model computes."""
     parameters = back_calculation.back_calculation_inputs()
     table = back_calculation.compare_back_calculation(parameters)
     held = table[table["quantity"] == "expenditure"]
-    assert held["within"].astype(bool).all()
+    assert held["within"].astype(bool).all() and len(held) == 10
     revenue = table[table["quantity"] == "revenue_excl_capital_income"]
+    assert revenue["within"].astype(bool).sum() == 7 and len(revenue) == 10
     missed = revenue[~revenue["within"].astype(bool)]
     assert list(missed["year"]) == [2022, 2023, 2024] and (missed["deviation"] < 0).all()
     growth = back_calculation.ahv_income_growth(parameters)
@@ -164,6 +207,11 @@ def test_the_limits_page_names_the_missed_years_of_the_back_calculation() -> Non
     assert (
         "liegen 2022 bis 2024 darunter, weil das AHV-pflichtige Einkommen 2021 und 2022 deutlich "
         "stärker wuchs" in page("grenzen")
+    )
+    assert (
+        "- **Rückrechnung.** Die Ausgaben halten ihre Schwelle in allen zehn Jahren, die Einnahmen "
+        "ohne Kapitalertrag in sieben. Für 2022 bis 2024 rechnet das Modell die Einnahmen zu tief"
+        in page("fragen")
     )
 
 

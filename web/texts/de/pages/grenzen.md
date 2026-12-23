@@ -38,6 +38,8 @@ Die amtlichen Finanzperspektiven der AHV rechnet das Bundesamt für Sozialversic
 
 In einfachen Worten: OpenAHV rechnet für [[j last_year_of_bsv_comparison]] einen höheren Fonds als das BSV. Die Lücke entsteht nicht in einem einzelnen Jahr: Kleine Unterschiede bei Beiträgen und Ausgaben kommen Jahr für Jahr dazu, und auf dem Unterschied läuft der Zins.
 
+Der Abstand kann an der Rundung liegen. Das BSV veröffentlicht seine Annahmen auf 0,1 Prozentpunkte gerundet. Liegen vier davon um je 0,02 Prozentpunkte tiefer, hält das Modell alle Schwellen, auch jene für den Fonds ([[d D-4.5]]): die Teuerung, das Lohnwachstum über der Teuerung und die zwei Strukturfaktoren für Männer und Frauen (sie sagen, wie viel schneller die Einkommen je Vollzeitstelle wachsen als der Lohnindex). Bewiesen ist das nicht, denn die ungerundeten Annahmen sind nicht veröffentlicht.
+
 Beide Linien sehen Sie nebeneinander in der Abbildung des Fonds: <a href="index.html#von=[[j base_year]]&amp;bis=[[j last_year_of_bsv_comparison]]&amp;bsv=1&amp;bild=fonds">Fonds des Modells und Finanzperspektiven des BSV, [[j base_year]] bis [[j last_year_of_bsv_comparison]]</a>.
 
 Der Hinweis des Modells dazu im Wortlaut, mit der Lücke und ihren Ursachen aus dem Lauf:

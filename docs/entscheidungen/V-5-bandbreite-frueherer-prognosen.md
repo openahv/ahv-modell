@@ -76,8 +76,8 @@ darf es aber nicht: Wer ein Band nach beiden Seiten sieht, hält sonst beide fü
 - Nur Paare des Modells: Das BSV-Paar derselben Startjahre zeigt, wie weit auch die amtliche Prognose lag.
 
 **Wirkung:** Kein Rechenwert ändert sich; der Basisfall rechnet bitgleich. Das Band für «Referenz» beträgt beim Fonds
-±19,0 Prozentpunkte der Jahresausgabe im Jahr 2030 (h = 5), ±58,5 Prozentpunkte 2033 (h = 8); 2035 und 2040 gibt es
-keines. Bei den Ausgaben ±4,5 Prozent 2030 und ±6,8 Prozent 2033 (`validation/prognosen/bandbreite.csv`).
+±19,0 Prozentpunkte der Jahresausgabe im Jahr 2030 (h = 5), ±56,9 Prozentpunkte 2033 (h = 8); 2035 und 2040 gibt es
+keines. Bei den Ausgaben ±4,3 Prozent 2030 und ±6,5 Prozent 2033 (`validation/prognosen/bandbreite.csv`).
 
 **Im Modell:** `src/ahv_model/bandwidth.py` (Funktionen `bandwidth_table`, `band_for_site`), Skript
 `scripts/bandbreite.py` (schreibt und prüft `validation/prognosen/bandbreite.csv`), Export `web_export.site_data`

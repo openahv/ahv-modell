@@ -183,7 +183,7 @@ Der Commit bringt 35 neue Dateien; `data/sources.yaml`, `parameters/base.yaml` u
 
 **C-5 Rentensumme, 13. Altersrente und Rentenzuschlag**
 
-- [Entscheid C-5.1 (Renten eines Jahres: Dezember mal zwölf)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1)
+- [Entscheid C-5.1 (Renten eines Jahres aus den Beständen im Dezember)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1)
 - [Entscheid C-5.2 (Kalibrierungsfaktor der Renten)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-2)
 - [Entscheid C-5.3 (13. Altersrente)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-3)
 - [Entscheid C-5.4 (Anspruch auf den Rentenzuschlag: Vorbezug und Jahrgänge)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-4)

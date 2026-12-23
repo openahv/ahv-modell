@@ -10,7 +10,7 @@ script: seite
 
 **Kurz:** Die Prüfung an der Vergangenheit beginnt 2015; das ist eine Wahl, keine Grenze ([[d V-1.5]]). Die Rückrechnung mit den beobachteten Zahlen ginge mit dem heutigen Rechenweg ab dem Basisjahr 2011, mit kleinen Ergänzungen ab 2005. Weiter zurück als 2003 geht es nicht, weil die Altersrenten nach Alter erst ab Dezember 2001 lückenlos vorliegen und bis Ende 2000 noch Ehepaarrenten liefen. Die Prognose mit dem Wissen von damals geht ab 2014: Ältere Bevölkerungsszenarien des BFS gibt es nicht nach einzelnen Altersjahren.
 
-«Datei ab» heisst: maschinenlesbar (Excel, CSV, Datenwürfel). «PDF ab» heisst: nur gedruckt oder als PDF, zum Abtippen. Die ausführliche Tabelle mit Fundstellen und Brüchen steht im Repo unter <a href="[[u repo_url]]/blob/main/validation/reference/eingaben-pruefung-vergangenheit.md" rel="noopener">validation/reference</a>; jede Quelle mit Stand, Prüfsumme und Nutzungsbedingungen steht im [Quellenverzeichnis](annahmen.html#quellen). Ausländische Quellen (UNO, Eurostat, Rentenbehörden anderer Länder) dienen nur zum Vergleich und für die Bandbreiten der Regler; sie fehlen hier.
+«Datei ab» heisst: maschinenlesbar (Excel, CSV, Datenwürfel). «PDF ab» heisst: nur gedruckt oder als PDF, zum Abtippen. «Auch am Ende des Vorjahres» steht dort, wo das Modell einen Jahresbetrag aus zwei Jahresenden rechnet ([[d C-5.8]]). Die ausführliche Tabelle mit Fundstellen und Brüchen steht im Repo unter <a href="[[u repo_url]]/blob/main/validation/reference/eingaben-pruefung-vergangenheit.md" rel="noopener">validation/reference</a>; jede Quelle mit Stand, Prüfsumme und Nutzungsbedingungen steht im [Quellenverzeichnis](annahmen.html#quellen). Ausländische Quellen (UNO, Eurostat, Rentenbehörden anderer Länder) dienen nur zum Vergleich und für die Bandbreiten der Regler; sie fehlen hier.
 
 <details class="reglergruppe">
 <summary>Finanzen der AHV: Startwerte und Vergleich</summary>
@@ -31,7 +31,7 @@ script: seite
 | Was das Modell braucht | Statistik (Herausgeber) | Datei ab | Original |
 |---|---|---|---|
 | Renten nach Rentenart, Wohnsitz und Geschlecht | Renten nach Rentenart und Wohnsitzstaat (BSV) | 1948 (1970–1974 fehlen; bis 2000 Stichmonat März oder Januar) | <a href="https://www.bsv.admin.ch/de/statistik-ahv" rel="noopener">BSV</a> |
-| dasselbe nach Staatsangehörigkeit | Würfel px-x-1305000000_101 (BFS, Daten des BSV) | 2001 | <a href="https://statistik.admin.ch/de/asset/36569357" rel="noopener">BFS</a> |
+| dasselbe nach Staatsangehörigkeit, auch am Ende des Vorjahres | Würfel px-x-1305000000_101 (BFS, Daten des BSV) | 2001 | <a href="https://statistik.admin.ch/de/asset/36569357" rel="noopener">BFS</a> |
 | Altersrenten in der Schweiz nach Alter (ab 65) | Würfel px-x-1305000000_103 (BFS, Daten des BSV) | Dezember 2001; einzelne Jahre ab 1994 nur als PDF | <a href="https://statistik.admin.ch/de/asset/36569354" rel="noopener">BFS</a> |
 | Hilflosenentschädigung nach Altersklasse | Würfel px-x-1305000000_202 (BFS, Daten des BSV) | 2009; 2004 und 2008 nur als PDF | <a href="https://statistik.admin.ch/de/asset/36569359" rel="noopener">BFS</a> |
 | Altersrenten nach Rentenhöhe und nach massgebendem Einkommen | AHV-Statistik, Tabellen T8 und T9 (BFS, Daten des BSV) | 2009 | <a href="https://statistik.admin.ch/de/asset/36530139" rel="noopener">BFS</a> |
@@ -46,9 +46,11 @@ script: seite
 
 | Was das Modell braucht | Statistik (Herausgeber) | Datei ab | Original |
 |---|---|---|---|
-| Bevölkerung nach Alter und Geschlecht | Ständige Wohnbevölkerung, Würfel px-x-0102030000_101 (BFS) | 1860; Wechsel der Zählung 2010/2011 | <a href="https://statistik.admin.ch/de/asset/36733990" rel="noopener">BFS</a> |
+| Bevölkerung nach Alter und Geschlecht, auch am Ende des Vorjahres | Ständige Wohnbevölkerung, Würfel px-x-0102030000_101 (BFS) | 1860; Wechsel der Zählung 2010/2011 | <a href="https://statistik.admin.ch/de/asset/36733990" rel="noopener">BFS</a> |
+| Geburten nach Alter der Mutter und des Vaters, 24 Jahre zurück (für die Kinderrenten) | Lebendgeburten nach Altersklasse der Mutter und nach Alter des Vaters (BFS) | Mutter 1960; Vater 2007, von 1979 bis 2006 nur eheliche Geburten | <a href="https://statistik.admin.ch/de/asset/36837554" rel="noopener">BFS Mutter</a>, <a href="https://statistik.admin.ch/de/asset/36631204" rel="noopener">BFS Vater</a> |
 | Lebenserwartung bei Geburt | Lebenserwartung (BFS) | jährlich ab 2014, davor alle fünf Jahre ab 1981 | <a href="https://statistik.admin.ch/de/asset/36837725" rel="noopener">BFS</a> |
 | Erwerbsquoten nach Alter | Arbeitskräfteerhebung SAKE (BFS) | Mittel 1991–1995, in Vollzeitäquivalenten ab 1996–2000 | <a href="https://www.bfs.admin.ch/asset/de/je-d-03.02.01.07.01.01" rel="noopener">BFS</a> |
+| Vollzeitstellen nach Geschlecht, für die Arbeit am Ende des Vorjahres | Erwerbstätigenstatistik in Vollzeitäquivalenten, nach Quartal (BFS) | 1. Quartal 2010 | <a href="https://www.bfs.admin.ch/asset/de/ts-x-03.02.01.02a" rel="noopener">BFS</a> |
 | Grenzgänger und Kurzaufenthalter | Erwerbstätigenstatistik (BFS) | 1991 | <a href="https://www.bfs.admin.ch/asset/de/je-d-03.02.01.06" rel="noopener">BFS</a> |
 | Grenzgänger der Zukunft | Szenarien der ausländischen Grenzgänger 2025–2055 (BFS) | Jahrgang 2025 | <a href="https://www.bfs.admin.ch/asset/de/px-x-0301000000_104" rel="noopener">BFS</a> |
 | Bevölkerung, Geburten, Sterblichkeit, Wanderung der Zukunft | Szenarien 2025–2055 (BFS) | Jahrgang 2025 | <a href="https://statistik.admin.ch/de/asset/34687216" rel="noopener">BFS</a> |

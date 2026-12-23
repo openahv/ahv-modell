@@ -1439,9 +1439,6 @@ Das Modell liegt zwischen {{< var benefits.bsv_deviation_min >}} ({{< var benefi
 {{< var benefits.bsv_deviation_max >}} ({{< var benefits.bsv_deviation_max_year >}}) neben dem BSV, in
 {{< var benefits.bsv_within >}} von {{< var benefits.bsv_years >}} Jahren innerhalb der Schwelle.
 
-Mit dem Bestand des BFS-Szenarios liegen {{< var validation.expenditure_bfs_within >}} von {{< var validation.expenditure_years >}} Jahren innerhalb der Schwelle; ausserhalb liegt {{< var validation.expenditure_bfs_min_year >}} mit {{< var validation.expenditure_bfs_min >}}
-Prozent.
-
 **Lauf mit dem beobachteten Bestand.** Startet das Modell mit dem beobachteten Bestand der Bevölkerung Ende 2025,
 liegen {{< var validation.expenditure_observed_within >}} von {{< var validation.expenditure_years >}} Jahren innerhalb der Schwelle. Die Abweichung reicht dann von {{< var validation.expenditure_observed_min >}} Prozent ({{< var validation.expenditure_observed_min_year >}}) bis {{< var validation.expenditure_observed_max_signed >}} Prozent
 ({{< var validation.expenditure_observed_max_year >}}). Der beobachtete Bestand liegt über jenem des BFS-Szenarios (Kapitel [A Demografie](a-demografie.qmd)), darum
@@ -1459,7 +1456,8 @@ Die 13. Altersrente ist ein Zwölftel der Altersrenten. Ihre Abweichung je Jahr 
 der Altersrenten insgesamt, keine eigene Abweichung. Eine eigene Schwelle hat sie nicht: Die Prüfschwelle gilt für
 die Ausgaben ([Entscheid D-4.1](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1)).
 
-Das Muster: Das Modell liegt in den meisten Jahren unter dem BSV, am meisten {{< var benefits.bsv_deviation_min_year >}} ({{< var benefits.bsv_deviation_min >}}), und am Ende knapp darüber ({{< var benefits.bsv_deviation_max >}}, {{< var benefits.bsv_deviation_max_year >}}). Genau dieses Muster beschreibt das BSV für den Wechsel von seinem Basismodell zum neuen Gesamtmodell: Das
+Das Muster: Das Modell liegt in den meisten Jahren unter dem BSV, am weitesten {{< var benefits.bsv_deviation_min_year >}} ({{< var benefits.bsv_deviation_min >}}), und am Ende darüber ({{< var benefits.bsv_deviation_max >}}, {{< var benefits.bsv_deviation_max_year >}}). Am Ende macht die Rechenweise viel aus: Das BSV zählt den Dezember mal zwölf. So
+gezählt lägen die Ausgaben des Modells 2040 um {{< var finance.december_expenditure_2040 >}} Prozent tiefer (Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-jahresmittel)). Dieses Muster beschreibt das BSV für den Wechsel von seinem Basismodell zum neuen Gesamtmodell: Das
 neue Modell erhöhe die Ausgaben der ersten Jahre und dämpfe sie gegen 2040, unter anderem weil es die Renten ins
 Ausland umfassender abbilde (`bsv_fp_2026_veraenderungsanalyse`, S. 3 und 4). OpenAHV rechnet die Renten näher an
 der Bauweise des Basismodells. Was das Modell bewusst nicht abbildet und die Ausgaben 2026 bis 2034 erhöhen würde:
@@ -1472,8 +1470,8 @@ anderen Annahme innerhalb der Schwelle läge:
 
 {{< generated benefits-alternatives.md >}}
 
-Dass {{< var validation.expenditure_bfs_within >}} von {{< var validation.expenditure_years >}} Jahren innerhalb der Schwelle liegen, hängt also an einzelnen Annahmen, am stärksten am Trend der Renten
-ins Ausland (Tabelle: Jahre innerhalb der Schwelle je Alternative). Keine Annahme ist am BSV ausgerichtet: Jede
+Dass {{< var validation.expenditure_bfs_within >}} von {{< var validation.expenditure_years >}} Jahren innerhalb der Schwelle liegen, hängt also an einzelnen Annahmen, am stärksten an der Verzögerung
+des Rentenindexes, dann an den Trends der Neurenten und der Renten ins Ausland (Tabelle: Jahre innerhalb der Schwelle je Alternative). Keine Annahme ist am BSV ausgerichtet: Jede
 hat ihre eigene Begründung aus der Statistik oder dem Gesetz (Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-leistungen)).
 
 Den BSV-Nachbau für das ganze Modell zeigt das Kapitel [Finanzierung und Fonds](d-finanzen.qmd#sec-abgleich-bsv-finanzen):
