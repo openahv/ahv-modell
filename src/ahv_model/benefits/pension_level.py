@@ -53,6 +53,7 @@ pension (Art. 35 para. 1 AHVG: 150 percent):
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import NamedTuple
 
 import numpy as np
 
@@ -182,12 +183,8 @@ def pension_levels(
         cut = new * (1.0 - early_reduction)
         raised = np.minimum(parameters["maximum_pension_factor"][:, None], cut)
         new = np.where(early_reduction < 0, raised, cut)
-    early_mean = (
-        start_by_sex(parameters, "old_age_pension_sum_early")
-        * THOUSAND
-        / start_by_sex(parameters, "old_age_pensions_early")
-    )
-    early_level = early_mean / pension_start / start_level[:, 0]
+    observed = pension_statistics_start(parameters)
+    early_level = observed.early / pension_start / start_level[:, 0]
     by_cohort = pension_by_cohort(
         start_level,
         new,
@@ -204,6 +201,36 @@ def pension_levels(
             uncut_share[:, :, below] > 0, new[:, :, None] * mixed, by_cohort[:, :, below]
         )
     return PensionLevels(by_cohort, new, ageing, credits)
+
+
+class StartPensions(NamedTuple):
+    """Mean pensions in December of the base year by sex, francs per month."""
+
+    new: np.ndarray
+    """At the entry age of the statistics."""
+    early: np.ndarray
+    """Below it."""
+
+
+def pension_statistics_start(parameters: ResolvedParameters) -> StartPensions:
+    """Mean pension at the entry age and below it in the base year (decision C-3.1).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with the pension statistics.
+
+    Returns
+    -------
+    StartPensions
+        Francs per month, ``[sex]``.
+    """
+    year = int(parameters.years[0])
+    counts = parameters.tables["old_age_pensions_switzerland"].at_year(year)[:, 0]
+    sums = parameters.tables["old_age_pension_sums_switzerland"].at_year(year)[:, 0]
+    early_counts = start_by_sex(parameters, "old_age_pensions_early")
+    early_sums = start_by_sex(parameters, "old_age_pension_sum_early")
+    return StartPensions(sums * THOUSAND / counts, early_sums * THOUSAND / early_counts)
 
 
 def early_drawing_reduction(

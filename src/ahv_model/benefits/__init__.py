@@ -12,7 +12,8 @@ The submodules follow the topics of the decisions (``docs/entscheidungen/C-*.md`
 
 * C-1 Reference age and take-up: :mod:`ahv_model.reference_age` (reference age by cohort, one
   array for all modules), :mod:`.start_values` (take-up rates and start values of the base year),
-  :mod:`.pensioners` (profile of the take-up rate, pensioners).
+  :mod:`.pensioners` (profile of the take-up rate, pensioners), :mod:`.women_take_up` (widows in
+  the statistics, early drawing of the women of the transition cohorts).
 * C-2 Survivors' and children's pensions: :mod:`.survivors`, with the drivers of
   :mod:`.drivers`.
 * C-3 Level of the old-age pensions: :mod:`.pension_level` (mean pension by cohort, new pensions,
@@ -52,7 +53,7 @@ from ahv_model.benefits.emigrants import (
     claim_of_an_emigrant,
     claims_of_emigrants,
 )
-from ahv_model.benefits.later_couple_cut import WOMEN, with_later_couple_cut
+from ahv_model.benefits.later_couple_cut import with_later_couple_cut
 from ahv_model.benefits.other_expenditure import helplessness_allowances, other_expenditure_start
 from ahv_model.benefits.pension_adjustment import minimum_pension_path
 from ahv_model.benefits.pension_level import (
@@ -60,6 +61,7 @@ from ahv_model.benefits.pension_level import (
     early_drawing_reduction,
     maximum_pension,
     pension_levels,
+    pension_statistics_start,
 )
 from ahv_model.benefits.pensioners import (
     early_share,
@@ -80,9 +82,14 @@ from ahv_model.benefits.thirteenth import (
     with_pensions_abroad,
 )
 from ahv_model.benefits.transition_supplement import transition_supplements
+from ahv_model.benefits.women_take_up import (
+    early_drawing_of_women,
+    with_early_drawing_of_women,
+    without_widows,
+)
 from ahv_model.benefits.yearly_amounts import paid_in_year
 from ahv_model.benefits.yearly_table import YEARLY_COLUMNS, check_benefits
-from ahv_model.demography import DemographyResults
+from ahv_model.demography import MEN, WOMEN, DemographyResults
 from ahv_model.labour import SEX_NAMES, LabourResults
 from ahv_model.numerics import MILLION
 from ahv_model.parameters import ResolvedParameters
@@ -202,10 +209,23 @@ def run_benefits(
         parameters, labour.yearly["wage_index"].to_numpy(), price_index
     )
 
+    parameters = without_widows(parameters)
     take_up = take_up_from_statistics(parameters, population[0], reference_age[0])
     followed = reference_age if claiming_reference_age is None else claiming_reference_age
     offset = np.arange(population.shape[2]) - followed
-    rate = take_up_rate(take_up.profile, take_up.first_offset, offset, window_extension)
+    current_law = current_law_reference_ages(parameters, population.shape[2])
+    first_rate_women = float(take_up.profile[WOMEN, -take_up.first_offset])
+    mean_start = pension_statistics_start(parameters)
+    early = early_drawing_of_women(
+        parameters,
+        current_law,
+        population[0, WOMEN],
+        first_rate_women,
+        mean_start.new[WOMEN],
+        mean_start.early[MEN] / mean_start.new[MEN],
+        take_up.first_observed_age,
+    )
+    rate = take_up_rate(take_up.profile, take_up.first_offset, offset, window_extension, early)
     recipients = pensioners(population, rate)
     recipients[0] = fixed_to_statistics(
         recipients[0],
@@ -230,7 +250,7 @@ def run_benefits(
             early_share(take_up.profile, take_up.first_offset),
         )
     # After a fall of the reference age the pensions due below the entry age are not cut.
-    lowered = reference_age < current_law_reference_ages(parameters, population.shape[2])
+    lowered = reference_age < current_law
     uncut = (
         np.where(lowered, share_at_reference_age(take_up.profile, take_up.first_offset, offset), 0)
         if lowered.any()
@@ -238,6 +258,9 @@ def run_benefits(
     )
     levels = pension_levels(
         parameters, pension[0], population.shape[2], reference_age, shift, reduction, uncut
+    )
+    levels = with_early_drawing_of_women(
+        parameters, levels, early, first_rate_women, offset, window_extension, entry_age
     )
     levels = with_later_couple_cut(parameters, levels, followed[:, WOMEN], entry_age)
     lift = cap_lift(parameters, recipients * levels.by_cohort, entry_age)

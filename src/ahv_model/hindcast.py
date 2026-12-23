@@ -178,7 +178,7 @@ TRANSITION_COHORTS = (
 before it)."""
 LAST_OLD_COHORT = "reference_age_women_cohort_1960"
 """The reference age of the last cohort of women before the transition of AHV 21."""
-YEAR_PARAMETERS = ("widower_ruling_first_year",)
+YEAR_PARAMETERS = ("widower_ruling_first_year", "early_withdrawal_transition_start")
 """Parameters whose value is a year: under the law of then it lies after the run."""
 
 ENTRY_AGE = 65

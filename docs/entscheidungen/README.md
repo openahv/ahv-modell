@@ -300,6 +300,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [C-1.3](C-1-rentenalter-und-rentenbezug.md#c-1-3) | Basisjahr beobachtet, Regler ab 2026 | Verändern Regler des Referenzalters das Basisjahr 2025? | KI (Claude) |
 | [C-1.4](C-1-rentenalter-und-rentenbezug.md#c-1-4) | Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten | Wie gross ist die Wirkung eines höheren Referenzalters auf die AHV, woraus besteht sie, und stimmt sie mit den Zahlen des Bundesrates überein? | KI (Claude) |
 | [C-1.5](C-1-rentenalter-und-rentenbezug.md#c-1-5) | Wirkung eines tieferen Referenzalters | Was kostet es, wenn das Referenzalter sinkt, zum Beispiel auf 64 Jahre? | KI (Claude) |
+| [C-1.6](C-1-rentenalter-und-rentenbezug.md#c-1-6) | Witwen in der Rentenstatistik und erleichterter Vorbezug | Wie viele Frauen beziehen vor und im Jahr des Referenzalters eine Altersrente, wenn die Statistik nach Alter auch Witwen zählt und die Jahrgänge 1961 bis 1969 leichter vorbeziehen können? | KI (Claude) |
 
 ### C-2 [Hinterlassenen- und Kinderrenten](C-2-hinterlassenen-und-kinderrenten.md)
 

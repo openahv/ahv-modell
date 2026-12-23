@@ -51,9 +51,8 @@ from dataclasses import replace
 import numpy as np
 
 from ahv_model.benefits.pension_level import PensionLevels
+from ahv_model.demography import MEN
 from ahv_model.parameters import ResolvedParameters
-
-MEN, WOMEN = 0, 1
 
 
 def age_women_draw_from(claiming_age: np.ndarray) -> np.ndarray:

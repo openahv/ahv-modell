@@ -1469,6 +1469,303 @@ parameters:
       umgesetzt; das Modell hat ihn nicht und zählt ihn zu den möglichen Begleitmassnahmen einer Erhöhung des
       Referenzalters.
 
+  women_take_up_rule:
+    label: Bezug der Frauen nach Entscheid C-1.6
+    description: >-
+      Schaltet die Regel ein, die Witwen aus der Rentenstatistik nimmt, die Bezugsquote im Jahr des Referenzalters
+      von den Männern ableitet und den erleichterten Vorbezug der Jahrgänge 1961 bis 1969 rechnet. 1 heisst ein, 0
+      heisst wie vorher. Der Schalter dient dem Vergleich.
+    unit: 1 = ein, 0 = aus
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Schalter für den Vergleich, kein Wert.
+    value: 1
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Schalter für den Vergleich mit und ohne die Regel, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+    rationale: >-
+      Die Regel folgt der Statistik und dem Gesetz (Entscheid C-1.6).
+
+  widows_in_old_age_statistics:
+    label: Witwen in der Statistik der Altersrenten nach Alter
+    description: >-
+      So viele Frauen ab 65 Jahren in der Schweiz beziehen im Dezember 2025 eine Witwenrente statt einer
+      Altersrente. Die Statistik nach Alter zählt sie bei den Altersrenten mit, die Statistik nach Rentenart
+      nicht. Ihre Renten bleiben im Modell bei den Witwenrenten.
+    unit: Personen
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Mit 11 500 oder 12 500 ändert sich der Fonds 2040 um höchstens 0,5 und 2070 um höchstens 1,6 Prozentpunkte.
+    value: 11700
+    scenarios: {}
+    slider:
+      min: 0
+      max: 20000
+      step: 100
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rententypen «Altersrente» und «Witwer/Witwe», Dezember 2013 bis 2025"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Geschlecht «Frau» und «Mann», Alter «65 Jahre», «66 Jahre» und «Alter - Total», Dezember 2013 bis 2025; Anmerkung des Würfels: Die Altersrentenbezüger ab 65 enthalten auch Witwenrentenbezüger im Rentenalter"}
+      - {id: bfs_staendige_wohnbevoelkerung_alter, at: "Würfel px-x-0102030000_101: Frauen von 62 bis 65 und Männer von 65 und 66 Jahren, 31. Dezember 2013 bis 2025"}
+    rationale: >-
+      Differenz der zwei Statistiken, dazu die Bezugsquote der Männer und der Vorbezug: Das ergibt 10 700 Witwen
+      ab 65 Jahren für 2023 und eine Gerade 2015 bis 2023, die um 525 Personen im Jahr steigt, Ende 2025 also 11
+      700. Der Bundesrat nennt für Dezember 2023 11 518 Witwen ab dem Referenzalter, damals 64 Jahre (BBl 2024
+      2768, Tabelle 1-1; Entscheid C-1.6).
+
+  widows_in_old_age_statistics_growth:
+    label: Zunahme der Witwen in der Statistik der Altersrenten nach Alter
+    description: >-
+      Um so viele Frauen ab 65 Jahren mit Witwenrente zählt die Statistik nach Alter jedes Jahr mehr mit. Der Wert
+      dient nur dazu, die Altersfaktoren von 2021 bis 2024 ohne diese Witwen zu messen.
+    unit: Personen pro Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Folgt aus der Reihe 2015 bis 2023; ohne die Zunahme ändert sich der Fonds 2070 um 1,9 Prozentpunkte.
+    value: 525
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1000
+      step: 5
+      site:
+        offered: false
+        reason: Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rententyp «Altersrente», Dezember 2015 bis 2023"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Geschlecht «Frau» und «Mann», Dezember 2015 bis 2023"}
+    rationale: Steigung der Ausgleichsgeraden durch die Reihe 2015 bis 2023 (Entscheid C-1.6).
+
+  widows_in_old_age_statistics_mean:
+    label: Mittlere Rente dieser Witwen
+    description: >-
+      Durchschnittliche Witwenrente im Dezember 2025 der Frauen, welche die Statistik nach Alter bei den
+      Altersrenten mitzählt. Annahme: gleich hoch wie bei allen Witwen in der Schweiz.
+    unit: Franken pro Monat
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Eine um 100 Franken höhere Rente ändert den Fonds 2070 um 1,8 Prozentpunkte.
+    value: 1668.3
+    scenarios: {}
+    slider:
+      min: 1000.0
+      max: 2520.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rententypen «Altersrente» und «Witwer/Witwe», Dezember 2013 bis 2025"}
+    rationale: >-
+      76 843 Tausend Franken auf 46 061 Witwenrenten in der Schweiz sind 1668 Franken (Entscheid C-1.6).
+
+  early_withdrawal_rate_women:
+    label: Vorbezugsquote der Frauen
+    description: >-
+      Anteil der Frauen, die in den zwei Jahren vor dem Referenzalter eine vorbezogene Altersrente beziehen, im
+      Mittel beider Jahre. Er gilt für die Jahrgänge vor 1961 und ab 1970.
+    unit: Anteil der Frauen (0,056 = 5,6 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Bei den Männern sind es im Dezember 2025 6,4 Prozent. Mit 5,5 oder 7 Prozent ändert sich der Fonds 2070 um
+      höchstens 1,6 Prozentpunkte.
+    value: 0.056
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.3
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rententypen «Altersrente» und «Witwer/Witwe», Dezember 2013 bis 2025"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Geschlecht «Frau» und «Mann», Alter «65 Jahre», «66 Jahre» und «Alter - Total», Dezember 2013 bis 2025; Anmerkung des Würfels: Die Altersrentenbezüger ab 65 enthalten auch Witwenrentenbezüger im Rentenalter"}
+      - {id: bfs_staendige_wohnbevoelkerung_alter, at: "Würfel px-x-0102030000_101: Frauen von 62 bis 65 und Männer von 65 und 66 Jahren, 31. Dezember 2013 bis 2025"}
+    rationale: >-
+      Dezember 2023: 44 714 Altersrenten unter 65 Jahren als Differenz der Statistiken plus 11 518 Witwen ab 64
+      Jahren minus 92,0 Prozent der 54 111 Frauen von 64 Jahren, geteilt durch 114 641 Frauen von 62 und 63
+      Jahren, sind 0,0563 (Entscheid C-1.6).
+
+  early_withdrawal_rate_transition:
+    label: Vorbezugsquote der Übergangsgeneration
+    description: >-
+      Anteil der Frauen der Jahrgänge 1961 bis 1969, die vor dem Referenzalter eine vorbezogene Altersrente
+      beziehen, im Mittel der Jahre ab 62. Für sie gelten kleinere Kürzungen (Art. 40c AHVG), darum beziehen mehr
+      von ihnen vor.
+    unit: Anteil der Frauen (0,1 = 10 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Der Vorbezug der Jahrgänge 1962 bis 1969 ist noch nicht beobachtet. Mit 8,4 oder 13 Prozent ab 2028 ändert
+      sich der Fonds 2030 um 0,4 bis 0,8 und 2070 um höchstens 1,2 Prozentpunkte.
+    path: {2024: 0.056, 2025: 0.08, 2028: 0.1}
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.4
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bsv_ahv_statistik_2025, at: "S. 11, Text unter Grafik G13 (rund 7 100 Frauen des Jahrgangs 1960 mit Vorbezug)"}
+      - {id: ahvg_2026, at: "Art. 40c, S. 32 (Vorbezug ab dem vollendeten 62. Altersjahr, Kürzungssätze)"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rententypen «Altersrente» und «Witwer/Witwe», Dezember 2013 bis 2025"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Geschlecht «Frau» und «Mann», Alter «65 Jahre», «66 Jahre» und «Alter - Total», Dezember 2013 bis 2025; Anmerkung des Würfels: Die Altersrentenbezüger ab 65 enthalten auch Witwenrentenbezüger im Rentenalter"}
+    rationale: >-
+      Der Jahrgang 1961 hat bis Ende 2025 10 083 Vorbezüge, der Jahrgang 1960 hatte 7102 (BSV, CHSS vom 26.5.2026,
+      Grafik 1). Mit dem Verlauf nach Alter der Jahrgänge bis 1960 sind das im Mittel der drei Jahre ab 62 rund 10
+      Prozent. Im Dezember 2025 folgen aus der Statistik 8,0 Prozent, dort zählt erst ein Viertel der 64-Jährigen.
+      Ab 2028 zählen alle. Die kleineren Kürzungen gelten seit dem 1.1.2025, bis 2024 zeigt die Statistik keinen
+      Unterschied zu den übrigen Jahrgängen (Dezember 2023 5,4, Dezember 2024 5,7 Prozent; Entscheid C-1.6).
+
+  early_pension_level_transition:
+    label: Vorbezogene Rente der Übergangsgeneration im Verhältnis zur Neurente
+    description: >-
+      Durchschnittliche vorbezogene Rente der Frauen der Jahrgänge 1961 bis 1969, geteilt durch die Neurente im
+      Referenzalter. Bei den übrigen Jahrgängen gilt das Verhältnis der Männer (0,74), weil die Kürzung dieselbe
+      ist.
+    unit: Anteil der Neurente (0,81 = 81 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Aus den Kürzungssätzen des Gesetzes folgen rund 0,80. Mit 0,9 ändert sich der Fonds 2070 um 0,5
+      Prozentpunkte.
+    value: 0.814
+    scenarios: {}
+    slider:
+      min: 0.5
+      max: 1.0
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rententypen «Altersrente» und «Witwer/Witwe», Dezember 2013 bis 2025"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Geschlecht «Frau» und «Mann», Alter «65 Jahre», «66 Jahre» und «Alter - Total», Dezember 2013 bis 2025; Anmerkung des Würfels: Die Altersrentenbezüger ab 65 enthalten auch Witwenrentenbezüger im Rentenalter"}
+    rationale: >-
+      Rentensumme der Frauen unter 65 Jahren im Dezember 2025 minus die Renten im Referenzalter, geteilt durch die
+      Vorbezüge (Entscheid C-1.6).
+
+  transition_new_pension_factor:
+    label: Neurente der Übergangsgeneration im Verhältnis zu früher
+    description: >-
+      Um diesen Faktor liegt die mittlere Rente eines Jahrgangs von 1961 bis 1969 ab 65 Jahren über jener der
+      Jahrgänge davor: Es beziehen mehr Frauen vor, aber mit kleinerer Kürzung.
+    unit: Faktor
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Mit 1 oder 1,0035 ändert sich der Fonds 2070 um höchstens einen Prozentpunkt.
+    value: 1.002
+    scenarios: {}
+    slider:
+      min: 0.98
+      max: 1.02
+      step: 0.0001
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: ahvg_2026, at: "Art. 40c, S. 32 (Kürzung 0, 2,5 oder 3,5 Prozent bei einem, 2, 4,5 oder 6,5 bei zwei, 3, 6,5 oder 10,5 bei drei Jahren, je nach Einkommen)"}
+      - {id: ahvv_2026, at: "Art. 56bis Abs. 1, S. 46 (6,8 Prozent bei einem Jahr, 13,6 Prozent bei zwei Jahren)"}
+    rationale: >-
+      Mittlerer Abzug eines Jahrgangs 0,57 statt 0,77 Prozent der Neurente, mit den drei Einkommensstufen von
+      Entscheid C-5.6 (Entscheid C-1.6).
+
+  early_withdrawal_transition_first_age:
+    label: Frühestes Bezugsalter der Übergangsgeneration
+    description: >-
+      Frauen der Übergangsgeneration können ihre Altersrente ab diesem Alter vorbeziehen, die übrigen Versicherten
+      ab 63 Jahren.
+    unit: Jahre
+    kind: official
+    value: 62.0
+    scenarios: {}
+    slider:
+      min: 60.0
+      max: 65.0
+      step: 1.0
+      site:
+        offered: false
+        reason: >-
+          Gesetz für die Jahrgänge 1961 bis 1969; der Vorbezug dieser Frauen läuft, bevor eine Reform greift.
+    sources:
+      - {id: ahvg_2026, at: "Art. 40c, S. 32 (ab dem vollendeten 62. Altersjahr)"}
+    rationale: >-
+      Gesetzlicher Wert.
+
+  early_withdrawal_transition_start:
+    label: Beginn der kleineren Kürzungen für die Übergangsgeneration
+    description: >-
+      Ab diesem Jahr gelten die kleineren Kürzungssätze für die vorbezogene Rente der Übergangsgeneration.
+    unit: Jahr
+    kind: official
+    value: 2025
+    scenarios: {}
+    slider:
+      min: 2024
+      max: 2030
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Gesetz für die Jahrgänge 1961 bis 1969, schon in Kraft.
+    sources:
+      - {id: ahvg_2026, at: "Art. 40c, S. 32, und Fussnote 514, S. 84 (in Kraft vom 1. Januar 2025 bis 31. Dezember 2032)"}
+    rationale: >-
+      Gesetzlicher Wert.
+
+  early_withdrawal_transition_last_cohort:
+    label: Letzter Jahrgang der Übergangsgeneration
+    description: >-
+      Letzter Jahrgang der Frauen, für den die tieferen Kürzungssätze beim Vorbezug gelten.
+    unit: Jahrgang
+    kind: official
+    value: 1969
+    scenarios: {}
+    slider:
+      min: 1960
+      max: 1980
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Gesetz für die Jahrgänge 1961 bis 1969, keine Stellgrösse einer Reform.
+    sources:
+      - {id: ahvg_2026, at: "Übergangsbestimmungen zur Änderung vom 17. Dezember 2021 (AHV 21), S. 84, und Art. 34bis Abs. 2, S. 28 (Jahrgänge 1961 bis 1969)"}
+    rationale: >-
+      Gesetzlicher Wert.
+
   early_withdrawals_cohort_men:
     label: Männer eines Jahrgangs mit Vorbezug
     description: >-

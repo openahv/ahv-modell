@@ -42,6 +42,8 @@ Jedes Zeichen hat im ganzen Bericht nur eine Bedeutung (Glossar, Abschnitt [Symb
 | $\gamma^{\text{Alt}}_s(a)$, $\varepsilon^{\text{Vor}}_s$, $f_{\max}$ | Altersfaktor; Durchschnittsrente vor 65 Jahren im Verhältnis zur Neurente; Maximalrente in Minimalrenten (2) |
 | $u(a)$, $\ell(a)$, $Q(a)$, $a_1$ | Männer: Anstieg der Durchschnittsrente ohne neue Kürzungen, neue Kürzungen eines Altersjahres, Teil der Rente, der bis zum Alter $a$ bleibt, erstes Alter ohne neue Kürzungen (80) |
 | $A_w(t)$, $s(t)$, $\varphi$, $\ell_0$, $\kappa$, $u_0$ | Alter, ab dem die Frauen Ende Jahr beziehen; Verschiebung der Kürzung in Jahren; Anteil der Verschiebung (1); Kürzung je Altersjahr vor 65, ihre Abnahme je jüngeres Altersjahr, Anstieg ohne Kürzungen mit 65 |
+| $W$, $g^{W}$, $r^{W}$ | Witwen ab 65 Jahren, welche die Statistik nach Alter bei den Altersrenten mitzählt (Dezember 2025); ihre Zunahme pro Jahr; ihre mittlere Rente |
+| $v_{\text{N}}$, $v_{\text{Ü}}$, $n_c$, $\varepsilon_c$, $\phi$, $z_{\text{Ü}}$ | Frauen: Vorbezugsquote der gewöhnlichen Jahrgänge und der Übergangsgeneration 1961 bis 1969; Jahre des Vorbezugs eines Jahrgangs; vorbezogene Rente im Verhältnis zur Neurente; Teil der Renten einer Zelle im Referenzalter; Neurente der Übergangsgeneration im Verhältnis zu früher |
 | $\tau^{\text{N}}_s$, $\theta^{\text{Ausl}}_s$ | Trend der Neurente; Trend des Verhältnisses der Renten im Ausland zu jenen in der Schweiz (je pro Jahr) |
 | $\sigma^{\text{Str}}_s(t)$, $\eta^{\text{N}}$ | Strukturfaktor der Einkommen (Modul B); Elastizität der Neurente auf die Einkommen |
 | $Z(t)$, $Z^{\text{CH}}_s(t)$, $Z^{\text{A}}_s(t)$, $Z_s(a, t)$ | Rentenbestand im Dezember in Minimalrenten (Zahl mal Durchschnittsrente): alle, in der Schweiz, im Ausland, in der Schweiz nach Alter |
@@ -514,9 +516,52 @@ $$ {#eq-vorbezug-maenner}
 - **Männer:** $\beta_m(0)$ = 91,2 Prozent ist beobachtet (65-Jährige, @eq-quote-beobachtet).
   @eq-vorbezug-maenner, nach $v_m$ aufgelöst, ergibt mit den 7306 Renten die Vorbezugsquote $v_m$ = 6,4 Prozent der
   63- und 64-Jährigen.
-- **Frauen:** Ihr Jahr des Referenzalters liegt unter 65 Jahren. Ihre Vorbezugsquote folgt jener der Männer im
-  Verhältnis der Personen eines Jahrgangs, die vorbeziehen (7100 Frauen, 8600 Männer; AHV-Statistik 2025, Quelle
-  `bsv_ahv_statistik_2025`), und die 38 112 Renten bestimmen dann die Quote im Jahr des Referenzalters:
+- **Frauen** ([Entscheid C-1.6 (Witwen in der Rentenstatistik und erleichterter
+  Vorbezug)](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-6); Codestelle
+  `src/ahv_model/benefits/women_take_up.py`). Ihr Jahr des Referenzalters liegt unter 65 Jahren. Die Statistik nach
+  Alter zählt ab 65 Jahren auch Frauen mit einer Witwenrente im Rentenalter mit (Anmerkung des Würfels), die Statistik
+  nach Rentenart nicht. Das Modell nimmt diese $W$ = 11 700 Witwen mit $r^{W}$ = 1668 Franken in jedem Alter im gleichen
+  Verhältnis heraus. Die Differenz der Statistiken steigt um dieselbe Zahl:
+
+$$
+R_w(a) = R^{\text{obs}}_w(a)\,\Bigl(1 - \frac{W}{\sum_{b \ge 65} R^{\text{obs}}_w(b)}\Bigr), \qquad
+R^{\text{V}}_w = 38\,112 + W = 49\,812
+$$ {#eq-witwen-statistik}
+
+  und ebenso die Rentensummen. In den Dezembern 2021 bis 2024, aus denen die Altersfaktoren stammen, sind es
+  $W(y) = W - g^{W}\,(2025 - y)$ mit $g^{W}$ = 525 im Jahr, und ihre Rente folgt der Minimalrente. Die Renten dieser Witwen
+  stehen weiter bei den Witwenrenten. Vom Jahr des Referenzalters zum Jahr danach steigt die Quote wie bei den Männern:
+
+$$
+\beta_w(0) = \beta_w(1)\, \frac{\beta_m(0)}{\beta_m(1)}
+$$ {#eq-quote-frauen}
+
+  Das ergibt 90,6 Prozent. Frauen der Übergangsgeneration (Jahrgänge 1961 bis 1969) können ab 62 Jahren vorbeziehen
+  (Art. 40c AHVG), ihr Fenster hat $n_c = \bar a^{R}_w(c) - 62$ Jahre, bei den übrigen sind es $n_c = n^{\text{V}} = 2$. Die
+  Vorbezugsquote ist $v_{\text{N}}$ = 5,6 Prozent bei den übrigen Jahrgängen. In der Übergangsgeneration steigt
+  $v_{\text{Ü}}(t)$, seit die kleineren Kürzungen gelten (1. Januar 2025): 8,0 Prozent Ende 2025, wenn erst ein Teil der
+  64-Jährigen vor dem Referenzalter steht, und 10 Prozent ab 2028, wenn alle zählen:
+
+$$
+\beta_w(d) = u^{\beta}(d)\,\beta_w(0) + u^{v}(d;\, n_c)\, v_c \quad (d \le 0), \qquad
+v(t_0) = \frac{R^{\text{V}}_w - \beta_w(0) \sum_{a < 65} P_w(a, t_0)\, u^{\beta}(d)}{\sum_{a < 65} P_w(a, t_0)\, u^{v}(d;\, n_c)}
+$$ {#eq-vorbezug-uebergang}
+
+  Im Basisjahr gilt für alle die Quote $v(t_0)$, die die Statistik trifft (8,0 Prozent). Unter 65 Jahren beziehen die
+  einen im Referenzalter die ungekürzte Neurente, die anderen eine vorbezogene Rente. Mit dem Teil
+  $\phi = u^{\beta}(d)\,\beta_w(0) / \beta_w(d)$ im Referenzalter gilt
+
+$$
+r_w(a, t) = r^{N}_w(t)\,\bigl(\phi + (1 - \phi)\,\varepsilon_c\bigr) \quad (a < 65), \qquad
+r_w(a, t) \leftarrow z_{\text{Ü}}\, r_w(a, t) \quad (a \ge 65,\ \text{Übergangsgeneration, ab } t_0 + 1)
+$$ {#eq-hoehe-vorbezug-frauen}
+
+  mit $\varepsilon_c = \varepsilon_{\text{Ü}}$ = 0,81 in der Übergangsgeneration (ab 2025) und $\varepsilon^{\text{Vor}}_m$ = 0,74 wie bei den
+  Männern in den übrigen Jahrgängen, weil die Kürzung dieselbe ist. Im Basisjahr trifft $\varepsilon(t_0)$ die Rentensumme
+  unter 65 Jahren. $z_{\text{Ü}}$ = 1,002: In diesen Jahrgängen beziehen mehr Frauen vor, aber mit kleinerer Kürzung.
+- **Regel ohne diese Trennung** (Schalter `women_take_up_rule` = 0, nur für den Vergleich): Die Vorbezugsquote folgt jener
+  der Männer im Verhältnis der Personen eines Jahrgangs, die vorbeziehen (7100 Frauen, 8600 Männer; AHV-Statistik 2025,
+  Quelle `bsv_ahv_statistik_2025`), und die 38 112 Renten bestimmen dann die Quote im Jahr des Referenzalters:
 
   $$
   v_w = v_m \cdot \frac{7100}{8600}, \qquad
@@ -524,13 +569,12 @@ $$ {#eq-vorbezug-maenner}
     {\sum_{a < 65} P_w(a, t_0)\, u^{\beta}(d)}
   $$ {#eq-vorbezug-frauen}
 
-  Das ergibt $v_w$ = 5,3 Prozent und $\beta_w(0)$ = 78,0 Prozent. Frauen beziehen im Jahr des Referenzalters also seltener schon
-  eine Rente als Männer; das zeigt auch die Statistik der Vorjahre (Dezember 2023: höchstens 82,6 Prozent der
-  64-Jährigen).
+  Das ergibt $v_w$ = 5,3 Prozent und $\beta_w(0)$ = 78,0 Prozent. Die 78 Prozent sind die Folge der doppelt gezählten Witwen.
 
 Mit dem Referenzalter verschiebt sich die Quote der Frauen: Die Zahl der Frauen unter 65 Jahren mit einer Rente
-sinkt von 38 112 (2025) auf rund 6600 ab 2028, weil das Referenzalter der Frauen über die Jahrgänge 1961
-bis 1964 um ein Jahr steigt; über diese Übergangsjahre beginnt so ein ganzer Jahrgang an Renten später.
+sinkt von 49 812 (2025) auf rund 19 000 im Jahr 2028 und auf rund 6500 ab 2034, weil das Referenzalter der Frauen über die
+Jahrgänge 1961 bis 1964 um ein Jahr steigt und der erleichterte Vorbezug mit dem Jahrgang 1969 endet; über diese
+Übergangsjahre beginnt so ein ganzer Jahrgang an Renten später.
 
 ## Rentenhöhe {#sec-rentenhoehe}
 
