@@ -6,10 +6,10 @@ Erzeugt von `scripts/hebel_empfindlichkeit.py`; Basisszenario, Einlagen ab 2030,
 
 | Rendite nominal | real | Topf Ende 2095 (Mrd. Fr.) | Rente des Jahrgangs 2030 ab 2095 (Fr. pro Monat) | Ersetzte AHV-Renten 2100 (Mrd. Fr.) | 2130 (Mrd. Fr.) |
 | --- | --- | --- | --- | --- | --- |
-| 3 % | 1,68 % | 308,8 | 350 | 2,0 | 9,3 |
-| 4 % | 2,67 % | 455,1 | 742 | 4,3 | 19,6 |
-| 5 % | 3,66 % | 688,2 | 1’548 | 9,0 | 41,0 |
-| 6 % | 4,65 % | 1’063,6 | 3’187 | 16,0 | 83,9 |
+| 3 % | 1,68 % | 308,8 | 350 | 1,9 | 9,2 |
+| 4 % | 2,67 % | 455,1 | 742 | 3,9 | 19,5 |
+| 5 % | 3,66 % | 688,2 | 1’548 | 8,2 | 40,9 |
+| 6 % | 4,65 % | 1’063,6 | 3’187 | 14,8 | 84,0 |
 
 ## Kapital pro Geburt: wie lange das Geld angelegt ist
 
@@ -17,20 +17,20 @@ Referenzalter 65, Rendite wie in der Vorgabe, die AHV zahlt die Einlagen; ohne S
 
 | Auszahlung ab Alter | Jahrgang 2030: ab | Wert pro Kind davor (Fr.) | Rente daraus (Fr. pro Monat) | Topf Ende dieses Jahres (Mrd. Fr.) | Entlastung der AHV ab | Ersetzte AHV-Renten 2130 (Mrd. Fr.) | AHV-Fonds 2130 (%) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 55 | 2085 | 205’996 | 890 | 458,0 | 2095 | 23,8 | −54,2 |
-| 60 | 2090 | 246’561 | 1’160 | 562,8 | 2095 | 30,9 | 54,5 |
-| 65 | 2095 | 295’113 | 1’548 | 688,2 | 2095 | 41,0 | 229,8 |
-| 70 | 2100 | 353’226 | 2’132 | 838,3 | 2100 | 45,6 | 193,6 |
-| 75 | 2105 | 422’782 | 3’074 | 1’017,8 | 2105 | 50,6 | 125,0 |
+| 55 | 2085 | 205’996 | 890 | 458,0 | 2095 | 23,7 | −205,5 |
+| 60 | 2090 | 246’561 | 1’160 | 562,8 | 2095 | 30,8 | −108,1 |
+| 65 | 2095 | 295’113 | 1’548 | 688,2 | 2095 | 40,9 | 48,8 |
+| 70 | 2100 | 353’226 | 2’132 | 838,3 | 2100 | 46,5 | 32,7 |
+| 75 | 2105 | 422’782 | 3’074 | 1’017,8 | 2105 | 51,8 | −37,7 |
 
 ## Solidaritätsfonds (5’000 Franken pro Geburt, Auszahlung ab 2095)
 
 | Rendite nominal | real | Topf Ende 2095 (Mrd. Fr.) | dauerhafte Auszahlung pro Jahr (Mrd. Fr.) | Anteil der EL zur AHV 2095 (%) | leer im Jahr, wenn er alle EL zahlt |
 | --- | --- | --- | --- | --- | --- |
 | 3 % | 1,68 % | 50,2 | 1,3 | 16 | 2101 |
-| 4 % | 2,67 % | 73,6 | 2,4 | 30 | 2105 |
+| 4 % | 2,67 % | 73,6 | 2,4 | 29 | 2105 |
 | 5 % | 3,66 % | 110,5 | 4,4 | 55 | 2113 |
-| 6 % | 4,65 % | 169,5 | 8,0 | 100 | nach 2130 |
+| 6 % | 4,65 % | 169,5 | 8,1 | 100 | nach 2130 |
 
 ## Solidaritätsfonds: wie lange das Geld angelegt ist
 
@@ -56,16 +56,16 @@ Erste Einlage 2030, dauerhafte Auszahlung, Rendite wie in der Vorgabe.
 
 | Zahler | AHV-Fonds 2040 (%) | AHV-Fonds 2070 (%) | AHV-Fonds 2100 (%) | AHV-Fonds 2130 (%) | Ausgabe der AHV 2030 (Mrd. Fr.) | Es tragen: AHV-Fonds (Mrd. Fr.) | Bund (Mrd. Fr.) | Kantone (Mrd. Fr.) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ohne Töpfe | 35,8 | −86,4 | −150,6 | 27,2 | 0,00 | 0,00 | 0,00 | 0,00 |
-| AHV, Bund zahlt 20,2 % mit (Vorgabe) | −1,8 | −221,7 | −420,6 | 146,9 | 2,88 | 2,30 | 0,58 | 0,00 |
-| AHV allein | −11,0 | −256,5 | −492,4 | 1,5 | 2,88 | 2,88 | 0,00 | 0,00 |
-| Bund | 35,8 | −86,4 | −140,5 | 739,0 | 0,00 | 0,00 | 2,88 | 0,00 |
-| Bund und Kantone wie bei den EL | 35,8 | −86,4 | −140,5 | 739,0 | 0,00 | 0,00 | 0,88 | 2,00 |
+| ohne Töpfe | 29,8 | −111,8 | −213,8 | −98,7 | 0,00 | 0,00 | 0,00 | 0,00 |
+| AHV, Bund zahlt 20,2 % mit (Vorgabe) | −7,5 | −245,4 | −484,6 | −32,6 | 2,88 | 2,30 | 0,58 | 0,00 |
+| AHV allein | −16,6 | −280,0 | −555,5 | −176,6 | 2,88 | 2,88 | 0,00 | 0,00 |
+| Bund | 29,8 | −111,8 | −209,9 | 545,5 | 0,00 | 0,00 | 2,88 | 0,00 |
+| Bund und Kantone wie bei den EL | 29,8 | −111,8 | −209,9 | 545,5 | 0,00 | 0,00 | 0,88 | 2,00 |
 
 ## Wenn die EL schneller wachsen als die Renten
 
 | Zusätzliches Wachstum der EL je Person und Jahr | EL 2030 (Mrd. Fr.) | EL 2095 (Mrd. Fr.) | Anteil, den der Solidaritätsfonds 2095 zahlt (%) |
 | --- | --- | --- | --- |
-| 0,0 % | 4,1 | 8,0 | 55 |
-| 0,4 % | 4,1 | 10,6 | 41 |
-| 1,0 % | 4,3 | 16,1 | 27 |
+| 0,0 % | 4,1 | 8,1 | 55 |
+| 0,4 % | 4,2 | 10,6 | 41 |
+| 1,0 % | 4,3 | 16,2 | 27 |

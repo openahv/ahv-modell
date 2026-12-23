@@ -136,8 +136,8 @@ Die Ersparnis ist ein Jahrgang von 65-Jährigen mal Bezugsquote mal Neurente mal
 
 | Jahr | Zusätzliche Vollzeitstellen (Handrechnung) | Einkommen je Vollzeitstelle (Fr.) | Beitragssatz | Kalibrierung | Handrechnung (Mio. Fr.) | Modell: Beiträge (Mio. Fr.) | Abweichung |
 |---|---|---|---|---|---|---|---|
-| 2030 | 90’791 | 104’071 | 8,7 % | 0,9950 | 818 | 767 | +6,6 % |
-| 2040 | 99’684 | 126’734 | 8,7 % | 0,9950 | 1’094 | 999 | +9,4 % |
+| 2030 | 90’791 | 104’445 | 8,7 % | 0,9950 | 821 | 767 | +7,0 % |
+| 2040 | 99’684 | 127’062 | 8,7 % | 0,9950 | 1’096 | 999 | +9,7 % |
 
 ## 5. Abgleich mit dem Bund
 
