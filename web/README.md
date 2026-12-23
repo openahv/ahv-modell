@@ -87,6 +87,8 @@ stärksten», «hält die Schwelle», «steigt danach wieder»), prüft `tests/t
   (`assumption.<kennung>`, Wert ist ihr Name), steht also im Link, in Varianten und in der Wirkung je Einstellung. Die Zahlen auf den Knöpfen
   gelten für die Annahme allein; mit Reformen zusammen rechnet das Modell. Was nur zum Szenario Basis passt, fällt mit «tief» und «hoch» weg.
   `rechner.html#unsicher` öffnet den Abschnitt, `rechner.html#u-<kennung>` die Karte einer Annahme (so verweist auch die Suche darauf).
+  Bis der Rechner steht, trägt der Platzhalter der Seite die Marke `unsicher`, damit der Link auch ohne JavaScript ein Ziel hat.
+  `rechner.html#assumption.<kennung>=<wert>` schaltet um. Was ein Link nennt und der Rechner nicht kennt, steht im Hinweis über dem Ergebnis.
 - **Meine Varianten** (`varianten.js`, Speicher in `speicher.js`): Einstellungen unter einem Namen speichern, vergleichen, kopieren, als
   Link (`vorstellen.html#varianten=…`, gepackt) oder Datei weitergeben. Sie liegen nur im Browser: Varianten, letzter Stand und
   Texte in `localStorage` (`openahv.varianten`), Ergebnisse der Läufe in `IndexedDB` (`openahv`), je Version und Commit des Modells.

@@ -15,7 +15,7 @@ begriffe: ja
 
 </div>
 
-<div id="rechner"><p>Der Rechner wird geladen …</p></div>
+<div id="rechner"><p id="unsicher">Der Rechner wird geladen …</p></div>
 
 <details class="abschnitt">
 <summary><h2>Beispiele zum Ausprobieren</h2></summary>
