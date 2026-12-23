@@ -668,7 +668,7 @@ Fehler in `validation/prognosen/stochastik_fehler.csv` (Massstab) und `validatio
 **Frage:** Wie zeigt die Webseite den Fächer und die Wahrscheinlichkeiten?
 
 **Entscheid:** Ein Schalter «Unsicherheit (Monte-Carlo)» im Rechner und auf «Szenarien» zeigt den Fächer um das
-Szenario, abgestuft nach Perzentilen, und wann das Geld im Fonds aufgebraucht ist; jede Wahrscheinlichkeit steht mit
+Szenario, abgestuft nach Perzentilen, und wann der Fonds aufgebraucht ist; jede Wahrscheinlichkeit steht mit
 «unter den Annahmen des Modells» und Verweis auf die Methode.
 
 1. Der Schalter ist vorgegeben aus. Der Fächer liegt um die Linie des Szenarios («BFS Referenz», «BFS tief», «BFS
