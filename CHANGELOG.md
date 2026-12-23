@@ -102,6 +102,9 @@ KI-Modell (G-4.2) und eine durch Fachleute (G-4.8) ersetzt das nicht.
     Rechner und «Vorstellen» zeigen es, bis das Modell geladen ist (Entscheid G-3.6, Punkt 8).
   - *Kein altes Ergebnis als fertiges.* Wer etwas ändert, während das Modell noch rechnet, sah kurz das Ergebnis der vorigen Einstellung mit dem
     Status «bereit». Jetzt bleibt «rechnet» stehen, auch beim Finanzierungsbedarf, beim Szenario und nach dem Zurücksetzen (Punkt 9).
+  - *Punkte mit dem Finger ziehen.* Auf dem Handy brach das Ziehen im Diagramm nach zwei Schritten ab, weil der Browser die Seite schob, und in Safari
+    rutschte das Diagramm unter dem Finger weg. Beides ist behoben. Ein Punkt lässt sich auch knapp daneben anfassen, und nach dem Ziehen
+    gehen die Pfeiltasten zum Feinstellen.
   - *Töpfe direkt unter dem AHV-Fonds.* Ist das Kapital pro Geburt oder der Solidaritätsfonds eingeschaltet, folgt seine Grafik gleich nach jener des
     AHV-Fonds, darunter die Kennzahlen (Rückmeldung einer Fachperson).
   - *Meine Varianten.* Einstellungen lassen sich unter einem Namen speichern, vergleichen, kopieren und als Link oder Datei weitergeben. Sie liegen nur im

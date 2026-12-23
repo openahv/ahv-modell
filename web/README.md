@@ -84,6 +84,11 @@ stärksten», «hält die Schwelle», «steigt danach wieder»), prüft `tests/t
   gezeichnet; ein Gesetz hat beliebig viele Stufen (Entscheide Q-2.12 und Q-2.13). Die Fortsetzung nach dem Horizont gehört zur
   Karte der amtlichen Reihe. Ein getipptes Tempo rechnet das Modell in den Stützpunkt um (`web_export.pace_support`). Welche
   Karten oben stehen, wählt `sliders.yaml`.
+- **Ziehen im Diagramm** (`ziehen.js`, `prognose.js`): mit Maus oder Finger. Jeder Schritt zeichnet das Diagramm neu, und auf dem Handy gelten
+  dabei drei Regeln, jede an einem Browser gemessen. (1) Das Ende einer Berührung meldet der Browser nur dem Punkt, den der Finger berührt hat. Dessen
+  Bild bleibt darum unsichtbar in der Seite, bis er loslässt. (2) Chrome beachtet `touch-action` bei einem Punkt in einem SVG nicht und schiebt die
+  Seite, darum das `preventDefault` bei `touchstart`. (3) Oberhalb kommen beim ersten Schritt Zeilen dazu. Nicht jeder Browser gleicht das aus,
+  darum hält `inPlace` in `rechner.js` das Diagramm an seinem Platz.
 - **Mitrechnen beim Ziehen:** Solange ein Punkt oder Regler bewegt wird, rechnet das Modell nur den Lauf selbst (`need: false`, rund
   80 Millisekunden) und die Linie des Fonds geht mit; den Finanzierungsbedarf und die Wirkung je Einstellung rechnet es beim Loslassen.
 - **Unsichere Annahmen** (`unsicher.js`, Daten `daten/unsicher.json`, Entscheid L-3.6): je Annahme die Frage, der Wert des Modells und die anderen

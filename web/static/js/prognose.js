@@ -9,6 +9,7 @@ import { decimalsOf, formatNumber, formatSigned, parseNumber } from "./format.js
 import { ticksFor } from "./grafik.js";
 import { clear, el, formatParameter, laeufe, parameterDisplay, t, valueAt } from "./kern.js";
 import { currentRange } from "./zeitraum.js";
+import { dragFrom, nearest, reachOf } from "./ziehen.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const PAD = { left: 54, right: 16, top: 24, bottom: 24 };
@@ -191,9 +192,11 @@ export function createForecast(ctx, id) {
   let window_ = null; // eigener Ausschnitt; ohne ihn gilt der Standard
   let probe = null; // gewähltes Jahr
   let frozen = null; // Achse während des Ziehens, damit sie nicht springt
+  let held = null; // das Bild, in dem Finger oder Maus gerade etwas halten
   let drawing = null; // gezeichnete Linie: Jahr -> Wert
   let drawMode = false;
   let focusHandle = null; // Griff, der nach dem Neuzeichnen den Fokus behält
+  let redrawing = false; // das Bild wird gerade ersetzt; ein Griff verliert den Fokus dann nur scheinbar
 
   const fullWindow = () => ({ from: past ? Math.min(past.years[0], base) : base, to: last });
   function standardWindow() {
@@ -350,7 +353,7 @@ export function createForecast(ctx, id) {
       showYear(probe);
     };
     area.addEventListener("pointermove", (event) => !drawing && select(yearAt(toChart(event)[0])));
-    area.addEventListener("pointerdown", (event) => (drawMode ? startDrawing(event, { toChart, yearAt, levelAt, domain: [low, high] }) : select(yearAt(toChart(event)[0]))));
+    area.addEventListener("pointerdown", (event) => (drawMode ? startDrawing(event, root, { toChart, yearAt, levelAt, domain: [low, high] }) : select(yearAt(toChart(event)[0]))));
     area.addEventListener("dblclick", (event) => {
       if (law || drawMode || ctx.readonly) return;
       const [px, py] = toChart(event);
@@ -381,11 +384,24 @@ export function createForecast(ctx, id) {
     });
 
     const labels = []; // wo schon ein Wert steht
-    if (!drawMode) list.forEach((item, place) => drawHandle(root, item, place, { x, y, win, width, height, toChart, yearAt, levelAt, domain: [low, high], list, labels }));
+    const handles = []; // die Punkte zum Anfassen: { at: [x, y], grab(event) }
+    if (!drawMode) list.forEach((item, place) => drawHandle(root, item, place, { x, y, win, width, height, toChart, yearAt, levelAt, domain: [low, high], list, labels, handles }));
+    const near = (event, pointerType) => nearest(handles, toChart(event), reachOf(pointerType));
+    root.addEventListener("pointerdown", (event) => event.button === 0 && near(event, event.pointerType)?.grab(event));
+    // Fasst ein Finger einen Punkt an, darf der Browser nicht zugleich die Seite schieben: Er bräche das Ziehen sonst nach dem zweiten Schritt ab.
+    // «touch-action» genügt dafür nicht, Chrome beachtet es bei einem Punkt in einem SVG nicht.
+    root.addEventListener("touchstart", (event) => event.touches.length === 1 && near(event.touches[0], "touch") && event.preventDefault(), { passive: false });
     if (!law && !drawMode && scenariosDiffer()) labelScenarios(plot, x, y, win, width, labels);
-    box.replaceChildren(root);
+    // Was ein Finger tut, meldet der Browser nur dem Punkt, den er berührt hat. Darum bleibt dessen Bild unsichtbar stehen, bis er loslässt:
+    // Nähme man es aus der Seite, wäre das Ziehen auf dem Handy nach dem ersten Schritt zu Ende.
+    redrawing = true;
+    for (const old of [...box.children]) if (old !== held) old.remove();
+    held?.classList.add("gehalten");
+    held?.setAttribute("aria-hidden", "true");
+    box.prepend(root);
     if (probe !== null && probe >= win.from && probe <= win.to) select(probe);
     if (focusHandle !== null) box.querySelector(`[data-griff="${focusHandle}"]`)?.focus({ preventScroll: true });
+    redrawing = false;
     drawZoom(win);
   }
 
@@ -406,9 +422,21 @@ export function createForecast(ctx, id) {
     }
   }
 
+  // Etwas im Bild wird gezogen: Bild und Achse bleiben stehen, bis der Zeiger loslässt.
+  function hold(event, root, domain, move, done) {
+    event.preventDefault();
+    held = root;
+    frozen = domain;
+    dragFrom(event, move, () => {
+      held = null;
+      frozen = null;
+      done();
+    });
+  }
+
   // Ein Griff: ein Punkt der Linie oder eine Stufe. Ziehen ändert den Wert und, wo es frei ist, das Jahr.
   function drawHandle(root, item, place, scale) {
-    const { x, y, win, width, height, toChart, yearAt, levelAt, domain, list, labels } = scale;
+    const { x, y, win, width, height, toChart, yearAt, levelAt, domain, list, labels, handles } = scale;
     if (item.year < win.from || item.year > win.to) return;
     const text = law ? t("einstellung.stufe", { wert: show(entry, item.level), jahr: item.year }) : show(entry, item.level);
     if (ctx.readonly && !item.own) return;
@@ -428,39 +456,33 @@ export function createForecast(ctx, id) {
       root.append(node);
       return;
     }
-    node.addEventListener("pointerdown", (event) => {
-      event.preventDefault();
+    const spot = [x(item.year), y(item.level)];
+    const grab = (event) => {
       node.setPointerCapture?.(event.pointerId);
-      frozen = domain;
       focusHandle = place;
       probe = item.year;
-      const [startX] = toChart(event);
+      const [startX, startY] = toChart(event);
+      const beside = [startX - spot[0], startY - spot[1]]; // Der Punkt behält seinen Abstand zum Finger, statt zu ihm zu springen.
       const [from, to] = yearLimits(list, place);
       let sideways = false;
       const move = (at) => {
         const [px, py] = toChart(at);
         sideways ||= Math.abs(px - startX) > DEAD_ZONE;
-        const year = sideways && !item.fixed && to >= from ? clamp(Math.round(yearAt(px)), from, to) : undefined;
+        const year = sideways && !item.fixed && to >= from ? clamp(Math.round(yearAt(px - beside[0])), from, to) : undefined;
         probe = year ?? probe;
-        setItem(place, { year, level: snap(item, levelAt(py)) }, true);
+        setItem(place, { year, level: snap(item, levelAt(py - beside[1])) }, true);
       };
-      const stop = () => {
-        removeEventListener("pointermove", move);
-        removeEventListener("pointerup", stop);
-        removeEventListener("pointercancel", stop);
-        frozen = null;
+      hold(event, root, domain, move, () => {
         ctx.settle?.();
         draw();
-      };
-      addEventListener("pointermove", move);
-      addEventListener("pointerup", stop);
-      addEventListener("pointercancel", stop);
-    });
+      });
+    };
+    handles.push({ at: spot, grab });
     node.addEventListener("focus", () => {
       focusHandle = place;
     });
     node.addEventListener("blur", () => {
-      if (box.contains(node)) focusHandle = null;
+      if (!redrawing) focusHandle = null;
     });
     node.addEventListener("keydown", (event) => {
       const { step } = sliderOf(item);
@@ -486,9 +508,7 @@ export function createForecast(ctx, id) {
   }
 
   // Eine Linie von Hand zeichnen: Beim Loslassen werden daraus Punkte alle fünf Jahre bis zum Ende der amtlichen Reihe, danach alle 25.
-  function startDrawing(event, { toChart, yearAt, levelAt, domain }) {
-    event.preventDefault();
-    frozen = domain;
+  function startDrawing(event, root, { toChart, yearAt, levelAt, domain }) {
     drawing = new Map();
     let before = null;
     const collect = (at) => {
@@ -501,23 +521,16 @@ export function createForecast(ctx, id) {
       before = { year, level };
       drawChart();
     };
-    collect(event);
-    const stop = () => {
-      removeEventListener("pointermove", collect);
-      removeEventListener("pointerup", stop);
-      removeEventListener("pointercancel", stop);
+    hold(event, root, domain, collect, () => {
       const line = drawing;
       drawing = null;
-      frozen = null;
       drawMode = false;
       message.textContent = "";
       drawButton?.setAttribute("aria-pressed", "false");
       if (line.size > 1) takeDrawing(line);
       else draw();
-    };
-    addEventListener("pointermove", collect);
-    addEventListener("pointerup", stop);
-    addEventListener("pointercancel", stop);
+    });
+    collect(event);
   }
 
   function takeDrawing(line) {

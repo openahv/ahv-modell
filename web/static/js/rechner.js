@@ -591,6 +591,16 @@ async function showPrepared() {
   render();
 }
 
+// Das Diagramm, an dem gerade gezogen wird, bleibt auf dem Bildschirm stehen. Oberhalb kommen Schilder und Sätze dazu oder fallen weg. Nicht
+// jeder Browser gleicht das aus: Das Diagramm rutschte sonst unter dem Finger weg, und der Wert spränge mit.
+let pulled = null;
+function inPlace(work) {
+  const before = pulled?.getBoundingClientRect().top;
+  work();
+  const slipped = pulled ? pulled.getBoundingClientRect().top - before : 0;
+  if (slipped) scrollBy({ top: slipped, behavior: "instant" });
+}
+
 // Ein Regler oder ein Punkt ist noch in Bewegung: Das Modell rechnet nur den Lauf selbst, so schnell es kann, und das Ergebnis geht mit.
 // Finanzierungsbedarf und Wirkung je Einstellung folgen beim Loslassen (settle).
 async function follow() {
@@ -599,8 +609,10 @@ async function follow() {
   if (!answer) return;
   state.result = answer.result;
   state.resultOf = answer.id;
-  fade(nodes.need.node);
-  renderRun();
+  inPlace(() => {
+    fade(nodes.need.node);
+    renderRun();
+  });
 }
 
 // Der volle Lauf der Einstellung, die gerade dasteht.
@@ -673,14 +685,18 @@ function change(id, setting, redraw = false, live = false) {
   if (setting === null) delete state.values[id];
   else state.values[id] = setting;
   if (live) {
-    if (!runs.moving()) setBusy();
-    runs.move();
-    clearTimeout(timer);
-    // Solange das Modell lädt, geht noch nichts mit: Dann gehört das ganze Ergebnis zur vorigen Einstellung.
-    fade(nodes.need.node, ...(state.ready ? [] : [nodes.column, nodes.deeper]));
-    for (const [key, card] of cards) if (key === id || key === mergedInto(id)) card.draw();
-    renderChips();
-    if (state.effects) invalidateEffects();
+    const card = cards.get(mergedInto(id))?.node;
+    pulled = card?.querySelector(".prognose-bild") ?? card ?? null;
+    inPlace(() => {
+      if (!runs.moving()) setBusy();
+      runs.move();
+      clearTimeout(timer);
+      // Solange das Modell lädt, geht noch nichts mit: Dann gehört das ganze Ergebnis zur vorigen Einstellung.
+      fade(nodes.need.node, ...(state.ready ? [] : [nodes.column, nodes.deeper]));
+      for (const [key, card] of cards) if (key === id || key === mergedInto(id)) card.draw();
+      renderChips();
+      if (state.effects) invalidateEffects();
+    });
     return follow();
   }
   apply((key) => redraw || key === id || key === mergedInto(id) || key === "unsicher", redraw);
@@ -708,12 +724,15 @@ function apply(touched, redraw) {
 // Der Regler steht still: Adresse schreiben, Finanzierungsbedarf und Wirkung nachrechnen.
 function settle() {
   if (!runs.moving()) return;
-  settled();
-  // Zeigt das Ergebnis noch einen früheren Punkt der Bewegung, ist es blass, bis der volle Lauf da ist.
-  if (state.resultOf !== settingId(state.scenario, state.values)) fade(nodes.column, nodes.deeper);
-  renderSettings();
-  saved.draw();
-  showVersionNote();
+  inPlace(() => {
+    settled();
+    // Zeigt das Ergebnis noch einen früheren Punkt der Bewegung, ist es blass, bis der volle Lauf da ist.
+    if (state.resultOf !== settingId(state.scenario, state.values)) fade(nodes.column, nodes.deeper);
+    renderSettings();
+    saved.draw();
+    showVersionNote();
+  });
+  pulled = null;
 }
 
 // Holt eine gespeicherte Variante oder den letzten Stand in den Rechner.

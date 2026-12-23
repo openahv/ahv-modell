@@ -921,9 +921,11 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .prognose-grafik { margin: 0.5rem 0 0.3rem; }
 .prognose-kopf { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.2rem 0.8rem; margin-bottom: 0.25rem; }
 .prognose-einheit { margin: 0; font-size: 0.85rem; color: var(--tinte-2); }
-.prognose-bild { min-height: 13.75rem; }
+.prognose-bild { position: relative; min-height: 13.75rem; }
 .prognose-diagramm { display: block; font-family: var(--schrift); touch-action: pan-y; }
 .prognose-diagramm.zeichnen, .prognose-diagramm.zeichnen .karte-flaeche { cursor: crosshair; touch-action: none; }
+/* Das Bild, in dem der Finger einen Punkt hält, während darüber schon das neue steht (prognose.js) */
+.prognose-diagramm.gehalten { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; }
 .prognose-diagramm .p-gemessen { stroke: var(--d-spanne-rand); stroke-width: 1.25; }
 .prognose-diagramm .p-vergangen { stroke: var(--d-spanne-rand); stroke-width: 2; }
 .prognose-diagramm .p-rand { stroke: var(--d-spanne-rand); stroke-width: 1.25; }
