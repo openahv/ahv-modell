@@ -58,6 +58,7 @@ import pandas as pd
 
 from ahv_model import paths
 from ahv_model.demography.mortality import shift_weight
+from ahv_model.finance import indicators
 from ahv_model.model import run
 from ahv_model.parameters import ResolvedParameters
 
@@ -167,6 +168,12 @@ FAN_COLUMNS = (
 )
 """Quantities of the fan: fund and pay-as-you-go result in percent of the expenditure, and the
 pay-as-you-go result and the expenditure in million francs at prices of the base year."""
+
+USED_UP_COLUMN = "fund_excl_iv_debt"
+"""The quantity that is below zero once the money of the fund is used up (decision D-2.1)."""
+
+RUN_COLUMNS = (*FAN_COLUMNS, "fund", USED_UP_COLUMN, "expenditure")
+"""The columns of the yearly table a simulation keeps of every run, here and in the browser."""
 
 
 # --------------------------------------------------------------------------------------
@@ -754,7 +761,7 @@ class Simulation:
     years : numpy.ndarray
         The model years.
     values : dict of str to numpy.ndarray
-        For each column of :data:`FAN_COLUMNS` and ``fund``: ``[run, year]``.
+        For each column of :data:`RUN_COLUMNS`: ``[run, year]``.
     failed : int
         Runs the model refused (decision Q-2.11); they are not in ``values``.
     """
@@ -922,7 +929,7 @@ def simulate(
     if variant is not None:
         model = variant.model(model)
     steps = len(parameters.years) - 1
-    rows: dict[str, list[np.ndarray]] = {name: [] for name in (*FAN_COLUMNS, "fund", "expenditure")}
+    rows: dict[str, list[np.ndarray]] = {name: [] for name in RUN_COLUMNS}
     failed = 0
     for done, rng in enumerate(run_generators(seed, runs), start=1):
         of_run = model if variant is None else variant.of_run(model, seed, done)
@@ -951,14 +958,18 @@ def simulate(
 
 
 def empty_years(simulation: Simulation) -> np.ndarray:
-    """First year with a negative fund in each run («Fonds leer»); ``NaN`` if it never is."""
-    negative = simulation.values["fund"] < 0
-    first = np.where(negative.any(axis=1), simulation.years[np.argmax(negative, axis=1)], np.nan)
+    """First year without money in the fund in each run («aufgebraucht»); ``NaN`` if never.
+
+    The rule of the website and the report (:func:`ahv_model.finance.indicators.used_up`,
+    decision D-2.1): the loan to the IV does not count.
+    """
+    used_up = indicators.used_up(simulation.values[USED_UP_COLUMN])
+    first = np.where(used_up.any(axis=1), simulation.years[np.argmax(used_up, axis=1)], np.nan)
     return first.astype(float)
 
 
 def summary(simulation: Simulation) -> dict:
-    """Percentiles per year, the distribution of «Fonds leer» and the probabilities per year.
+    """Percentiles per year, the years the fund is used up and the probabilities per year.
 
     Returns
     -------
@@ -966,9 +977,10 @@ def summary(simulation: Simulation) -> dict:
         ``runs``, ``failed``, ``percentiles`` (:data:`PERCENTILES`), ``fan`` (per column of
         :data:`FAN_COLUMNS`: one list per percentile, one value per year), ``below`` (per value of
         :data:`THRESHOLDS`: share of runs with the fund in percent of the expenditure below it,
-        per year), ``empty`` (``never``: share of runs without a negative fund up to the last
-        year; ``percentiles``: the years of «Fonds leer» at the percentiles 10, 50 and 90 among
-        all runs, ``None`` where more runs stay positive; ``by_year``: share of runs empty first in
+        per year), ``empty`` (``column``: the quantity below zero that counts as «aufgebraucht»,
+        :data:`USED_UP_COLUMN`; ``never``: share of runs whose money lasts up to the last year;
+        ``percentiles``: the years the money is used up at the percentiles 10, 50 and 90 among
+        all runs, ``None`` where it lasts in more runs; ``by_year``: share of runs used up first in
         each year).
     """
     runs = len(simulation.values["fund"])
@@ -992,6 +1004,7 @@ def summary(simulation: Simulation) -> dict:
             f"{threshold:g}": (ratio < threshold).mean(axis=0).tolist() for threshold in THRESHOLDS
         },
         "empty": {
+            "column": USED_UP_COLUMN,
             "never": float(np.isnan(first).mean()),
             "percentiles": {f"{p}": year_at(p / 100) for p in (10, 50, 90)},
             "by_year": [float((first == year).mean()) for year in simulation.years],
@@ -1398,6 +1411,7 @@ def rounded_summary(summary_: dict) -> dict:
         "fan": {name: rounded(values, DIGITS[name]) for name, values in summary_["fan"].items()},
         "below": {name: rounded(values, 3) for name, values in summary_["below"].items()},
         "empty": {
+            "column": summary_["empty"]["column"],
             "never": round(summary_["empty"]["never"], 3),
             "percentiles": summary_["empty"]["percentiles"],
             "by_year": rounded(summary_["empty"]["by_year"], 3),

@@ -13,6 +13,14 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **«Aufgebraucht» heisst überall dasselbe (Auftrag 126, Entscheid D-2.1).** **Basis, Tief, Hoch und alle Läufe rechnen bitgleich.**
+  Bisher hiess der Fonds «leer», sobald er mit dem Darlehen an die Invalidenversicherung (IV) unter null lag. Mit diesem Darlehen kann
+  die AHV aber keine Renten zahlen. Jetzt nennt die Seite das Jahr, an dessen Ende der Fonds ohne das Darlehen unter null liegt: im
+  Basisfall 2047 statt 2049, mit «BFS tief» 2039 statt 2040. Prozentzahlen und Linien zählen das Darlehen weiter mit, wie das BSV; eine
+  Marke in der Grafik zeigt das Jahr. Neu im Export: `fund_used_up_first`, `fund_used_up_last`, `fund_used_up_years` und
+  `fund_debt_interest_first`, das erste Jahr mit Schuldzins. Der Rechner sagt darum nicht mehr «nie leer», wo das Modell Schuldzins
+  rechnet. Die Regel gilt auch für die Monte-Carlo-Simulation; ihre gespeicherten Jahre stimmen damit erst nach dem nächsten Lauf von
+  `scripts/stochastik.py`.
 - **Zweitprüfung der Änderungen vom Dezember 2026** (Stand 22. Dezember) mit einem anderen KI-Modell (Claude Sonnet
   5.6): sieben Schwerpunkte und vier Zusatzstellen mit eigenen Nachrechnungen. **Basis, Tief, Hoch und die Beispiele der
   Seite rechnen wie vorher.** Behoben ist ein Fehler bei zwei Hebeln zusammen: Mit einem Referenzalter unter 65 und mehr
@@ -43,13 +51,13 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   - *Prüfung.* Schwelle und Vergleiche sind unverändert. Der Fächer hält alle 21 Vergleiche mit dem Recht von heute, beim Fonds
     neu auch das Band früherer Prognosen in jedem Jahr (2033 0,91 statt 0,98, Grenze 0,975).
   - *Wirkung.* Der 80-Prozent-Fächer des Fonds 2040 ist 227 statt 146 Prozentpunkte breit. 2040 liegt der Fonds in 57 statt 62
-    Prozent der Läufe unter der Hälfte einer Jahresausgabe, 2050 in 51 statt 54 Prozent im Minus; in 40 statt 29 Prozent ist er
-    bis 2130 nie leer.
+    Prozent der Läufe unter der Hälfte einer Jahresausgabe, 2050 in 51 statt 54 Prozent im Minus; in 40 statt 29 Prozent liegt er
+    bis 2130 nie unter null (mit dem Darlehen an die IV gezählt).
   - *Ziehung (L-4.4).* Die Läufe kommen in Paaren mit umgekehrten Vorzeichen; der Zufall der Ziehung verschiebt die Mitte des
     Fächers kaum mehr.
 - **Beispiel «Weniger Zuwanderung» berichtigt.** Die Linie begann beim Messwert von 2025 (204’261 Einwanderungen), der über dem Pfad des BFS
   (180’000) liegt; bis 2030 kamen darum mehr Menschen als im Referenzszenario, und der Fonds stand 2040 besser da (36,9 statt 35,8 Prozent).
-  Das Beispiel beginnt jetzt beim Pfad des BFS: Fonds 2040 22,5 Prozent (mit den Ansprüchen der Ausgewanderten nach C-6.5), leer ab 2044. Der Regler selbst ist unverändert (Entscheid Q-2.12).
+  Das Beispiel beginnt jetzt beim Pfad des BFS: Fonds 2040 22,5 Prozent (mit den Ansprüchen der Ausgewanderten nach C-6.5), Geld aufgebraucht ab 2042. Der Regler selbst ist unverändert (Entscheid Q-2.12).
 - **Kontrolle des Rechenkerns (Auftrag 116).** Ein zweites Rechenblatt, nur nach dem Methodenbericht geschrieben (`tests/rechenblatt.py`), trifft das
   Modell in allen drei Szenarien, in jedem Jahr und bei jedem Hebel auf ein Millionstel und läuft jetzt als Test. **Basis, Tief, Hoch und alle
   Szenariodateien rechnen bitgleich.** Behoben sind vier Fehler bei Hebeln: (1) *Mischindex.* Ein neues Gewicht der Löhne ab 2026, 2027 oder 2028

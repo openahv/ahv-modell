@@ -10,6 +10,7 @@ import {
   bsvSummary,
   axisTitle,
   belowZeroNote,
+  usedUpMarks,
   contentChoices,
   continuationBox,
   fixedNotes,
@@ -270,7 +271,7 @@ function renderTiles() {
   // Die zweite Kachel folgt dem Ende des Zeitraums; endet er schon 2040, bleibt es bei 2070 statt zweimal 2040.
   const first = laeufe.model.last_year_of_bsv_comparison;
   const end = currentRange().bis;
-  clear(nodes.tiles).append(landmarkTile("fund_negative_first"), quantityTile("fund_ratio", first), quantityTile("fund_ratio", end === first ? SHORT_RANGE : end));
+  clear(nodes.tiles).append(landmarkTile("fund_used_up_first"), quantityTile("fund_ratio", first), quantityTile("fund_ratio", end === first ? SHORT_RANGE : end));
 }
 
 // --- Ihre Einstellungen -------------------------------------------------------------------------------
@@ -816,6 +817,7 @@ function buildFigure(host) {
           const parts = [state.column === "fund_ratio" ? hundertProzent(year, run.yearly, run.growth) : null, ["fund_ratio", "expenditure", "expenditure_2025_prices"].includes(state.column) ? paidInYear(state.result, year, state.column === "expenditure_2025_prices") : null];
           return parts.filter(Boolean).join(" · ") || null;
         },
+        yearMarks: usedUpMarks(state.column, state.result ?? laeufe.runs[state.scenario]),
         zones: zones(von, bis),
         reading: readingText(bis),
         summary: t("abb.eigen.zusammenfassung", words()) + pastSummary([state.column]) + bsvSummary([state.column]),

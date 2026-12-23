@@ -139,7 +139,7 @@ def test_variant_b_cuts_the_new_pension_by_a_forty_fifth_for_those_without_early
     cut_2040 = 1 - after["expenditure"][INDEX_2040] / before["expenditure"][INDEX_2040]
     cut_2070 = 1 - after["expenditure"][INDEX_2070] / before["expenditure"][INDEX_2070]
     assert 0.0 < cut_2040 < cut_2070 < 1 - expected
-    assert variant_b["landmarks"]["fund_negative_first"] > base["landmarks"]["fund_negative_first"]
+    assert variant_b["landmarks"]["fund_used_up_first"] > base["landmarks"]["fund_used_up_first"]
 
 
 def test_without_early_years_variant_b_saves_the_whole_forty_fifth(

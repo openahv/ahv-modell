@@ -87,8 +87,8 @@ const CARD_MEANINGS = {
   couple_pension_cap_factor: "karte.heisst.couple_pension_cap_factor",
 };
 
-// Rendite und Schuldzins (Entscheide D-2.4 und D-2.5): Der Hinweis nennt das Jahr, ab dem der Fonds im Lauf leer ist, also ab
-// wann die eine Annahme aufhört und die andere beginnt; der zweite Schlüssel gilt, wenn er nie leer ist.
+// Rendite und Schuldzins (Entscheide D-2.4 und D-2.5): Der Hinweis nennt das erste Jahr, in dem das Modell Schuldzins statt
+// Rendite rechnet, also ab wann die eine Annahme aufhört und die andere beginnt; der zweite Schlüssel gilt, wenn es keines gibt.
 const FUND_NOTES = {
   fund_real_return: ["karte.hinweis.fund_real_return", "karte.hinweis.fund_real_return_nie"],
   fund_debt_real_interest: ["karte.hinweis.fund_debt_real_interest", "karte.hinweis.fund_debt_real_interest_nie"],
@@ -787,9 +787,9 @@ export function createCards(ctx) {
     }
 
     function fundNote() {
-      const empty = (state.result ?? laeufe.runs[state.scenario]).landmarks.fund_negative_first;
+      const first = (state.result ?? laeufe.runs[state.scenario]).landmarks.fund_debt_interest_first;
       const other = annahmen.parameters.fund_debt_real_interest.label;
-      return t(FUND_NOTES[id][empty === null ? 1 : 0], { jahr: empty, ende: laeufe.model.last_year, karte: other });
+      return t(FUND_NOTES[id][first === null ? 1 : 0], { jahr: first, ende: laeufe.model.last_year, karte: other });
     }
 
     // Der Schalter: sichtbar, wo es einen Messwert gibt, der vom Szenario abweicht.

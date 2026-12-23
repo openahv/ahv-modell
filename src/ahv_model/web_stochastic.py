@@ -76,7 +76,7 @@ def fan_start(based_on: str, values: dict, model: dict, runs: int) -> int:
         parameters=parameters,
         model=stochastic.model_from_result(model),
         generators=stochastic.run_generators(stochastic.SEED, runs),
-        rows={name: [] for name in (*stochastic.FAN_COLUMNS, "fund", "expenditure")},
+        rows={name: [] for name in stochastic.RUN_COLUMNS},
         failed=0,
         done=0,
     )

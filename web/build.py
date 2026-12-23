@@ -49,6 +49,7 @@ from markdown_it import MarkdownIt
 
 from ahv_model import paths, reference_age_effect, web_export, web_sheet, web_start
 from ahv_model.decisions import PAGE_NAME, PARTS
+from ahv_model.finance import indicators
 from ahv_model.yaml_io import read_yaml
 
 WEB_DIR = Path(__file__).resolve().parent
@@ -187,6 +188,8 @@ class Site:
                     self.texts["zahl.nie"].replace("{jahr}", str(model["last_year"]))
                 )
             return self.number_button(str(year), f"m|{name}|{run_id}")
+        if kind == "a":  # what the word «aufgebraucht» leaves out and what goes on (decision D-2.1)
+            return self.used_up_number(parts)
         if kind == "w":  # a number of the Monte Carlo simulation (decision L-4.6)
             return self.simulation_number(parts)
         if kind == "e":  # what a prepared example saves per year (mean of some years)
@@ -222,14 +225,48 @@ class Site:
             return html.escape(str(self.config[parts[0]]))
         raise BuildError(f"Unbekanntes Zeichen «[[{kind} {argument}]]»")
 
+    def used_up_number(self, parts: list[str]) -> str:
+        """A number next to the year the money of the fund is used up (decision D-2.1).
+
+        ``ohne_darlehen <run> <year>``: the fund without the loan to the IV in percent of the
+        expenditure, the second column of the BSV; ``darlehen <run> <year>``: the loan itself;
+        ``gedeckt <run>``: how much of the expenditure the running revenue covers in the first
+        year that ends without money. Plain text, no button: they are derived from two quantities,
+        and «Woher?» shows one.
+        """
+        name, run_id = parts[0], parts[1]
+        run = self.data["runs"][run_id]
+        yearly = run["yearly"]
+        if name == "gedeckt":
+            first = run["landmarks"]["fund_used_up_first"]
+            if first is None:
+                raise BuildError(f"Lauf «{run_id}»: Das Geld im Fonds ist nie aufgebraucht")
+            covered = 100 + yearly["pay_as_you_go_share"][self.year_index(first)]
+            return f"{format_number(covered, 0)}{NARROW_SPACE}%"
+        place = self.year_index(int(parts[2]))
+        money = yearly["fund_excl_iv_debt"][place]
+        if name == "darlehen":
+            label = format_quantity(yearly["fund"][place] - money, "chf_million", self.texts)
+        elif name == "ohne_darlehen":
+            ratio = float(indicators.fund_ratio(money, yearly["expenditure"][place]))
+            label = format_quantity(ratio, "percent_of_expenditure", self.texts)
+        else:
+            raise BuildError(f"Unbekannte Zahl zum Fonds «{' '.join(parts)}»")
+        return html.escape(label).replace(" ", NARROW_SPACE)
+
     def simulation_number(self, parts: list[str]) -> str:
         """A number of the stored Monte Carlo simulation of an official scenario.
 
-        ``leer <percentile> <run>``: the year of «Fonds leer» at the percentile 10, 50 or 90;
-        ``unter <percent> <year> <run>``: the probability of a fund below 0 or 50 percent of the
-        expenditure in a year; ``nie <run>``: the share of runs whose fund is never negative.
+        ``leer <percentile> <run>``: the year the money of the fund is used up at the percentile
+        10, 50 or 90; ``bis <year> <run>``: the share of runs in which that happens by a year;
+        ``nie <run>``: the share of runs in which it never does; ``unter <percent> <year> <run>``:
+        the probability of a fund, with the loan to the IV, below 0 or 50 percent of the
+        expenditure in a year.
         """
         scenario = self.data["stochastic"]["scenarios"][parts[-1]]
+        if parts[0] == "bis":
+            share = sum(scenario["empty"]["by_year"][: self.year_index(int(parts[1])) + 1])
+            return f"{format_number(share * 100, 0)}{NARROW_SPACE}%"
         if parts[0] == "leer":
             year = scenario["empty"]["percentiles"][parts[1]]
             if year is None:
@@ -679,8 +716,8 @@ def examples(site: Site) -> list[dict[str, Any]]:
                     key: format_parameter(site.data["parameters"][key], setting_number(value))
                     for key, value in upper.items()
                 },
-                "negative_first": run["landmarks"]["fund_negative_first"],
-                "negative_first_official": official["landmarks"]["fund_negative_first"],
+                "used_up_first": run["landmarks"]["fund_used_up_first"],
+                "used_up_first_official": official["landmarks"]["fund_used_up_first"],
                 "effect": None
                 if not explain
                 else example_effect(site, based_on, settings, int(explain["year"])),
@@ -723,10 +760,10 @@ def examples_html(site: Site) -> str:
             wert=ratio(example["fund_ratio"]),
             basis=ratio(example["fund_ratio_official"]),
         )
-        same = example["negative_first"] == example["negative_first_official"]
-        negative = texts["beispiel.unter_null_gleich" if same else "beispiel.unter_null"].format(
-            wert=year_text(example["negative_first"]),
-            basis=year_text(example["negative_first_official"]),
+        same = example["used_up_first"] == example["used_up_first_official"]
+        used_up = texts["beispiel.aufgebraucht_gleich" if same else "beispiel.aufgebraucht"].format(
+            wert=year_text(example["used_up_first"]),
+            basis=year_text(example["used_up_first_official"]),
         )
         extra = []
         if example["fund_ratio_upper"] is not None:
@@ -763,7 +800,7 @@ def examples_html(site: Site) -> str:
             f"<h3>{html.escape(example['title'])}</h3>"
             f'<p class="kachel-zusatz">{html.escape(example["text"])}</p>'
             f'<p class="beispiel-wirkung">{html.escape(fund)}</p>'
-            f'<p class="beispiel-wirkung">{html.escape(negative)}</p>'
+            f'<p class="beispiel-wirkung">{html.escape(used_up)}</p>'
             f"{details}"
             f'<p><a class="knopf-leise" href="{html.escape(example["address"])}">'
             f"{html.escape(texts['beispiel.oeffnen'])}"

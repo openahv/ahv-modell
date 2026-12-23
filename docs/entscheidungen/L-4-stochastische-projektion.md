@@ -107,7 +107,7 @@ einer bei den Renten und einer bei den Beiträgen.
    Renten ($H = 8$, bis 2033) und, unabhängig davon gezogen, auf die Beiträge ($H = 12$, bis 2037), je über den
    Kalibrierungsfaktor. Danach bleibt der Rest stehen.
 6. Das Basisjahr bleibt gemessen. Das reale Wachstum der Mehrwertsteuer schwankt mit dem Reallohn, der Schuldzins eines
-   leeren Fonds mit der Rendite ([Entscheid D-2.5 (Negativer Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-5)).
+   aufgebrauchten Fonds mit der Rendite ([Entscheid D-2.5 (Negativer Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-5)).
 7. Weicht die Lebenserwartung ab, ist der Wächter nach 2075 im Lauf aus; es gilt die Sterblichkeit, die das Modell
    rechnet.
 8. Alle anderen Annahmen bleiben auf dem Pfad des Szenarios, auch Strukturfaktor, Erwerbsquoten und Recht.
@@ -439,9 +439,11 @@ nur eine kleine Stichprobe nach.
 
 1. Gespeichert werden je Jahr die Perzentile 5, 10, 25, 50, 75, 90 und 95 für den Fonds und das Umlageergebnis in
    Prozent der Ausgaben, das Umlageergebnis und die Ausgaben in Millionen Franken zu Preisen von 2025.
-2. «Fonds leer» ist das erste Jahr mit negativem Fonds; gespeichert werden der Anteil der Läufe je Jahr, die
-   Perzentile 10, 50 und 90 und der Anteil der Läufe ohne leeren Fonds bis 2130.
-3. Je Jahr die Wahrscheinlichkeit, dass der Fonds unter 0 und unter 50 Prozent der Ausgaben liegt.
+2. «Aufgebraucht» ist das Geld im ersten Jahr, an dessen Ende der Fonds ohne die Forderung an die IV unter null liegt
+   ([Entscheid D-2.1 (Fonds und Schuld der IV)](D-2-fonds-und-anlageergebnis.md#d-2-1)); gespeichert werden der Anteil der
+   Läufe je Jahr, die Perzentile 10, 50 und 90, der Anteil der Läufe, in denen das Geld bis 2130 reicht, und der Name der
+   gemessenen Grösse (`column`).
+3. Je Jahr die Wahrscheinlichkeit, dass der Fonds mit der Forderung unter 0 und unter 50 Prozent der Ausgaben liegt.
 4. Ein Fingerabdruck: der Fonds der ersten Läufe in einigen Jahren, damit ein Test die Läufe nachrechnen kann.
 5. Der Startwert ist 20261218.
 
@@ -452,7 +454,7 @@ Sekunden, 1000 Läufe je Szenario also rund eine Minute; das ist für jede Prüf
 einmal gerechnet und geprüft im Repo. Ein eigener Strom je Paar (abgeleitet aus dem Startwert) macht Lauf $i$ gleich,
 wie viele Läufe man auch rechnet; so kann ein Test die ersten Läufe nachrechnen und mit dem Fingerabdruck vergleichen.
 Die Paare mit umgekehrten Vorzeichen (antithetische Ziehung) halten die Mitte des Fächers ruhig: Zu jeder guten Ziehung
-gibt es die gleich grosse schlechte. Ohne sie lag das mittlere Jahr mit leerem Fonds bei 200 Läufen je nach Startwert
+gibt es die gleich grosse schlechte. Ohne sie lag das mittlere Jahr, in dem der Fonds mit der Forderung an die IV unter null fällt, bei 200 Läufen je nach Startwert
 zwischen 2048 und 2059, mit ihnen zwischen 2049 und 2050. Die Paare gelten seit dem zweiten Rest
 ([Entscheid L-4.3](L-4-stochastische-projektion.md#l-4-3)); vorher hatte jeder Lauf einen eigenen Strom.
 Die Prüfsumme zeigt, dass niemand die Datei von Hand geändert hat.
@@ -613,7 +615,7 @@ Der Median des Fonds liegt 2030 0,6 Prozentpunkte unter dem Szenario und 2040 0,
 Prozentpunkte darüber. Ein Teil ist Zufall der Simulation, ein Teil kommt aus Regeln, die nicht symmetrisch wirken:
 Die Renten folgen der Teuerung mit dem Mischindex und Schwellen ([Entscheid C-4.1](C-4-rentenanpassung.md#c-4-1)), und
 ein Fonds mit schwankender Rendite wächst im Median langsamer als mit fester (rund $\sigma^2/2$, 0,1 Prozent im Jahr).
-«Fonds leer» liegt im Median 2050, im Szenario 2049.
+Der Fonds mit der Forderung an die IV fällt im Median 2050 unter null, im Szenario 2049.
 
 **Quellen:**
 
@@ -629,7 +631,7 @@ ein Fonds mit schwankender Rendite wächst im Median langsamer als mit fester (r
 - Den Fächer so weit machen, dass er auch das Band V-5.1 trifft: Er trüge dann Gesetzesänderungen in sich, die L-4.1
   ausschliesst.
 
-**Wirkung:** Keine auf den Basisfall. Ergebnis für «BFS Referenz» (1000 Läufe): Fonds leer im Median 2050, in 1 von 10
+**Wirkung:** Keine auf den Basisfall. Ergebnis für «BFS Referenz» (1000 Läufe): Der Fonds mit der Forderung an die IV fällt im Median 2050 unter null, in 1 von 10
 Läufen schon 2036; in 40 Prozent der Läufe ist der Fonds bis 2130 nie negativ. Wahrscheinlichkeit, dass der Fonds 2040
 unter 50 Prozent einer Jahresausgabe liegt: 57 Prozent; dass er 2050 unter 0 liegt: 51 Prozent. Mit den zwei Resten
 ([Entscheid L-4.3](L-4-stochastische-projektion.md#l-4-3)) ist der 80-Prozent-Fächer des Fonds 2040 227 statt 146
@@ -640,7 +642,7 @@ der Reallohn 47, die Einwanderungen 46, die Rendite 33, die Teuerung 21, die Aus
 der Frauen 12 (`drivers` in der Datei). Seit [Entscheid C-6.5 (Ansprüche der
 Ausgewanderten)](C-6-renten-im-ausland.md#c-6-5) zählen auch die Ansprüche der Ausgewanderten: Schwankende Wanderung
 bewegt den Fonds etwas stärker (vorher Einwanderungen 43, Auswanderungen 9 Prozentpunkte). Mit «BFS tief» ist der
-Fonds im Median 2040 leer (in 1 von 10 Läufen 2035, in 11 Prozent bis 2130 nie), mit «BFS hoch» in 65 Prozent der
+Fonds im Median 2040 unter null (in 1 von 10 Läufen 2035, in 11 Prozent bis 2130 nie), mit «BFS hoch» in 65 Prozent der
 Läufe bis 2130 nie.
 
 **Im Modell:** `band_check`, `widths_the_check_allows`, `bands_of_v_5_1`, `band_of_today`, `hindcast_coverage`,
@@ -666,7 +668,7 @@ Fehler in `validation/prognosen/stochastik_fehler.csv` (Massstab) und `validatio
 **Frage:** Wie zeigt die Webseite den Fächer und die Wahrscheinlichkeiten?
 
 **Entscheid:** Ein Schalter «Unsicherheit (Monte-Carlo)» im Rechner und auf «Szenarien» zeigt den Fächer um das
-Szenario, abgestuft nach Perzentilen, und Kennzahlen zu «Fonds leer»; jede Wahrscheinlichkeit steht mit
+Szenario, abgestuft nach Perzentilen, und wann der Fonds aufgebraucht ist; jede Wahrscheinlichkeit steht mit
 «unter den Annahmen des Modells» und Verweis auf die Methode.
 
 1. Der Schalter ist vorgegeben aus. Der Fächer liegt um die Linie des Szenarios («BFS Referenz», «BFS tief», «BFS
@@ -674,9 +676,9 @@ Szenario, abgestuft nach Perzentilen, und Kennzahlen zu «Fonds leer»; jede Wah
    (Perzentile 5 bis 95), 80 Prozent (10 bis 90) und die Hälfte (25 bis 75).
 2. Es gibt ihn für den Fonds und das Umlageergebnis in Prozent der Ausgaben und für das Umlageergebnis und die
    Ausgaben in Franken zu Preisen von 2025.
-3. Unter der Grafik stehen Häufigkeiten statt Fachwörter: in wie vielen Läufen der Fonds wann leer ist («in der Hälfte
-   der Läufe spätestens …, in 1 von 10 Läufen schon …»), 2040 unter der Hälfte einer Jahresausgabe und 2050 im Minus
-   liegt, je mit «(unter den Annahmen des Modells, Methode)». Ein Satz sagt, wie viel der Breite von den Fehlern
+3. Unter der Grafik stehen Häufigkeiten statt Fachwörter: in wie vielen Läufen das Geld im Fonds wann aufgebraucht ist («in
+   der Hälfte der Läufe spätestens …, in 1 von 10 Läufen schon …», bis 2050) und 2040 weniger als die Hälfte einer
+   Jahresausgabe darin liegt, je mit «(unter den Annahmen des Modells, Methode)». Ein Satz sagt, wie viel der Breite von den Fehlern
    früherer Prognosen kommt und dass die wahre Unsicherheit eher grösser ist.
 4. Eigene Einstellung: Der Knopf «Fächer für meine Einstellung rechnen» rechnet 200 Läufe im Browser, in Schritten,
    mit Fortschritt und «Abbrechen»; abgebrochen zeigt er die bis dahin gerechneten Läufe. Der Fächer gilt nur für die

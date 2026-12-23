@@ -220,7 +220,7 @@ logarithmische Mittel des Beitragsanteils je Zeitraum neu gebildet wird; die üb
 sich bis auf die Rundung.
 
 Das Ergebnis zeigt die geltende Ordnung ohne Reformen ([Entscheid L-1.4 (Geltende Ordnung ohne Reformen)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)). Ein Fonds, der stark wächst oder tief ins Minus fällt, wäre
-politisch kaum stabil; die Politik würde vorher handeln. Ein negativer Fonds ist im Gesetz nicht vorgesehen: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`); ein negativer Fonds zeigt nur, wie gross die Lücke wäre ([Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Im Modell ist er eine Schuld; auf ihr fallen real 2 Prozent Zins an, als eigene Annahme, unabhängig von der Rendite des Vermögens. Im Basisfall ist der Fonds {{< var finance.negative_fund_years >}} Jahre negativ ({{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}}); der Zins kostet 2090 {{< var finance.debt_interest_2090 >}} und 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe; zum Vergleich bringt das Umlageergebnis 2100 {{< var finance.result_share_2100 >}} Prozent. Was der Zins allein bewirkt, steht im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen) (Zeile «Schuldzins eines negativen Fonds»).
+politisch kaum stabil; die Politik würde vorher handeln. Ein negativer Fonds ist im Gesetz nicht vorgesehen: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`); ein negativer Fonds zeigt nur, wie gross die Lücke wäre ([Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Im Modell ist er eine Schuld; auf ihr fallen real 2 Prozent Zins an, als eigene Annahme, unabhängig von der Rendite des Vermögens. Im Basisfall ist das Geld im Fonds {{< var finance.used_up_first >}} aufgebraucht; mit der Forderung an die IV ist er {{< var finance.negative_fund_years >}} Jahre negativ ({{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}}); der Zins kostet 2090 {{< var finance.debt_interest_2090 >}} und 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe; zum Vergleich bringt das Umlageergebnis 2100 {{< var finance.result_share_2100 >}} Prozent. Was der Zins allein bewirkt, steht im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen) (Zeile «Schuldzins eines negativen Fonds»).
 
 So halten es auch die Stellen, die ihre Sozialversicherung über Jahrzehnte rechnen ([Entscheid L-1.5 (Annahmen nach den amtlichen Horizonten)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5), [Entscheid A-3.6 (Sterblichkeit nach 2075: feste Rückgangsraten)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6); Quellen mit
 Fundstelle in `data/sources.yaml`):
@@ -374,7 +374,8 @@ Anlageergebnis $E$, Kapital $K$, Umlageergebnis $U$ und Teuerung $\pi$, auf ders
 **Auswertung** ([Entscheid L-4.4 (Zahl der Läufe, Startwert und gespeichertes Ergebnis)](../entscheidungen/L-4-stochastische-projektion.md#l-4-4)).
 1000 Läufe je Szenario mit festem Startwert, je zwei Läufe ein eigener Strom von Zufallszahlen, im zweiten mit umgekehrten
 Vorzeichen. Je Jahr die Perzentile 5,
-10, 25, 50, 75, 90 und 95; «Fonds leer» ist das erste Jahr mit negativem Fonds, $J_i$ im Lauf $i$; die
+10, 25, 50, 75, 90 und 95; aufgebraucht ist das Geld im ersten Jahr, an dessen Ende der Fonds ohne die
+Forderung an die IV unter null liegt, $J_i$ im Lauf $i$ ([Entscheid D-2.1](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-1)); die
 Wahrscheinlichkeit eines tiefen Fonds im Jahr $t$ ist
 
 $$

@@ -272,12 +272,19 @@ export function fixedNotes(to) {
   return notes.join(" ");
 }
 
+// Die Marke in dem Jahr, an dessen Ende das Geld im Fonds aufgebraucht ist (Entscheid D-2.1). Die Linie zählt das Darlehen
+// an die Invalidenversicherung mit, wie das BSV, und fällt darum erst später unter null.
+export function usedUpMarks(column, run) {
+  const year = column.startsWith("fund") ? (run?.landmarks.fund_used_up_first ?? null) : null;
+  return year === null ? [] : [{ year, label: t("grafik.marke_aufgebraucht", { jahr: year }) }];
+}
+
 // Was ein Fonds unter null heisst, wenn eine Linie des Zeitraums dorthin fällt (Entscheid D-2.5).
 export function belowZeroNote(column, ...runs) {
   if (!column.startsWith("fund")) return "";
   const { von, bis } = currentRange();
   const below = (run) => run?.yearly[column]?.some((value, i) => value !== null && value < 0 && baseYear() + i >= von && baseYear() + i <= bis);
-  return runs.some(below) ? t("grafik.hinweis_unter_null") : "";
+  return runs.some(below) ? t(column.startsWith("fund_excl_iv_debt") ? "grafik.hinweis_unter_null_ohne" : "grafik.hinweis_unter_null") : "";
 }
 
 // Hinweis zu den Jahren vor dem Basisjahr: was die Linie dort zeigt oder warum sie fehlt.
@@ -322,7 +329,7 @@ export function contentChoices(run, runName) {
       bis: model.last_year_of_bsv_comparison,
     },
   ];
-  const until = run.periods.until_fund_negative;
+  const until = run.periods.until_fund_used_up;
   if (until) {
     choices.push({ id: "fonds-leer", label: t("zeitraum.fonds_leer", { bis: until.to }), name: t("zeitraum.fonds_leer_name", { von: until.from, bis: until.to, lauf: runName }), von: until.from, bis: until.to });
   }
@@ -423,6 +430,7 @@ function scenarioFigure(host, { id, number, column, marks, withPrices, units }) 
         yTitle: axisTitle(columnNow()),
         series: [past() ? observedSeries(columnNow()) : null, ...scenarioSeries(columnNow()), ...bsvLines(columnNow()), showsBack() ? backSeries(columnNow()) : null].filter(Boolean),
         marks: marks ?? [],
+        yearMarks: usedUpMarks(columnNow(), laeufe.runs.base),
         addendum: columnNow() === "fund_ratio" ? (year) => hundertProzent(year, laeufe.runs.base.yearly, laeufe.runs.base.growth) : null,
         zones: zones(von, bis),
         reading: readingText(bis),

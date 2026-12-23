@@ -500,9 +500,23 @@ def test_the_start_page_shows_the_fund_ratio_of_2040_and_the_first_year_below_ze
     shown_by_key = dict(pages["index.html"].numbers)
     assert shown_by_key["q|fund_ratio|base|2040"] == shown(ratio, unit, texts)
     assert shown_by_key["q|fund_ratio|base|2040"].endswith(f"{NBSP}%")
-    year = base["landmarks"]["fund_negative_first"]
-    assert year is not None
-    assert shown_by_key["m|fund_negative_first|base"] == str(year)
+    used_up = base["landmarks"]["fund_used_up_first"]
+    negative = base["landmarks"]["fund_negative_first"]
+    assert used_up is not None and negative is not None and used_up < negative
+    assert shown_by_key["m|fund_used_up_first|base"] == str(used_up)
+    assert shown_by_key["m|fund_negative_first|base"] == str(negative)
+
+    # Next to it: the fund without the loan to the IV and what the running revenue still covers.
+    def percent(value: float, decimals: int) -> str:
+        return f"{build.format_number(value, decimals)}{build.NARROW_SPACE}%"
+
+    yearly, base_year = base["yearly"], laeufe["model"]["base_year"]
+    money = yearly["fund_excl_iv_debt"][2040 - base_year]
+    without_loan = percent(100 * money / yearly["expenditure"][2040 - base_year], 1)
+    covered = percent(100 + yearly["pay_as_you_go_share"][used_up - base_year], 0)
+    text = re.sub(r"<[^>]+>", "", (built.dist / "index.html").read_text(encoding="utf-8"))
+    assert f"ohne das Darlehen an die IV {without_loan}" in text
+    assert f"decken auch dann {covered} der Ausgaben" in text
 
 
 # --------------------------------------------------------------------------------------
@@ -653,6 +667,9 @@ PROBLEM_CODES = [
 ]
 LANDMARKS = [
     "fund_below_one_expenditure_first",
+    "fund_used_up_first",
+    "fund_used_up_last",
+    "fund_debt_interest_first",
     "fund_negative_first",
     "fund_negative_last",
     "pay_as_you_go_negative_first",
@@ -770,7 +787,7 @@ def required_keys() -> set[str]:
         "achse.y.fund_ratio",
         "achse.y.pay_as_you_go_share",
     }
-    keys |= {"kachel.fund_negative_first", "kachel.fund_ratio"}
+    keys |= {"kachel.fund_used_up_first", "kachel.fund_ratio"}
     keys |= {f"karte.zone.{zone}" for zone in ("beobachtet", "amtlich", "fortgeschrieben")}
     keys |= {f"karte.einheit.{unit['unit']}" for unit in web_export.PACE_DISPLAY.values()}
     keys |= {
@@ -851,7 +868,8 @@ def test_the_keys_built_from_a_name_follow_the_model(built: Built) -> None:
     assert {kind.value for kind in SourceKind} - {"decision"} == set(SOURCE_KINDS)
     laeufe = read_json(built.dist / "daten" / "laeufe.json")
     for run in laeufe["runs"].values():
-        assert set(run["landmarks"]) - {"fund_negative_years"} == set(LANDMARKS)
+        counts = {"fund_negative_years", "fund_used_up_years"}
+        assert set(run["landmarks"]) - counts == set(LANDMARKS)
     source = (paths.REPO_ROOT / "src" / "ahv_model" / "web_export.py").read_text(encoding="utf-8")
     codes = set(re.findall(r'"code": "(\w+)"', source))
     assert codes <= set(PROBLEM_CODES)
@@ -1237,7 +1255,7 @@ def test_the_data_files_hold_the_observed_years_and_the_back_calculation(built: 
     assert back == json.loads(web_export.to_json(web_export.back_calculation()))
     assert observed["years"][-1] == laeufe["model"]["base_year"] == back["years"][-1]
     for run in laeufe["runs"].values():
-        assert set(run["periods"]) == {"until_fund_negative", "fastest_ageing"}
+        assert set(run["periods"]) == {"until_fund_used_up", "fastest_ageing"}
     table = pd.read_csv(folder / "beobachtet.csv", keep_default_na=False)
     assert len(table) == len(observed["quantities"]) * len(observed["years"])
     for column, entry in observed["quantities"].items():

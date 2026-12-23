@@ -41,8 +41,9 @@ oder die ein Gesetz oder ein Entscheid nennt:
 | Zeichen | Bedeutung |
 |---|---|
 | `[[q fund_ratio base 2040]]` | Grösse, Lauf, Jahr; wird ein Knopf mit «Woher?» |
-| `[[m fund_negative_first base]]` | ein Jahr, das der Export aus der Jahrestabelle abliest |
-| `[[w leer 50 base]]`, `[[w unter 50 2040 base]]`, `[[w nie base]]` | Zahl der Monte-Carlo-Simulation (Entscheid L-4.6): Jahr «Fonds leer» beim Perzentil 10, 50 oder 90; Wahrscheinlichkeit eines Fonds unter 0 oder 50 Prozent in einem Jahr; Anteil der Läufe ohne leeren Fonds |
+| `[[m fund_used_up_first base]]` | ein Jahr, das der Export aus der Jahrestabelle abliest |
+| `[[a ohne_darlehen base 2040]]`, `[[a darlehen base 2040]]`, `[[a gedeckt base]]` | Zahl neben «aufgebraucht» (Entscheid D-2.1): Fonds ohne das Darlehen an die IV in Prozent der Ausgaben; das Darlehen; Anteil der Ausgaben, den die laufenden Einnahmen im ersten Jahr ohne Geld decken |
+| `[[w leer 50 base]]`, `[[w bis 2050 base]]`, `[[w nie base]]`, `[[w unter 50 2040 base]]` | Zahl der Monte-Carlo-Simulation (Entscheid L-4.6): Jahr, in dem das Geld im Fonds aufgebraucht ist, beim Perzentil 10, 50 oder 90; Anteil der Läufe, in denen es bis zu einem Jahr aufgebraucht ist; Anteil der Läufe, in denen es nie so weit kommt; Wahrscheinlichkeit eines Fonds unter 0 oder 50 Prozent in einem Jahr (mit dem Darlehen an die IV) |
 | `[[e mischindex_viertel 2030 2040]]` | was ein Beispiel aus `examples.yaml` gegenüber seinem Ausgangsszenario pro Jahr an Ausgaben spart, Mittel der Jahre, laufende Preise |
 | `[[b gesetz]]`, `[[b bis]]` | Zahl des Beispiels «Referenzalter 66» («Reicht das?», Entscheid C-1.4): Fonds mit dem Satz des Gesetzes (`gesetz`), mit dem neutralen Satz (`neutral`), ohne Kürzung (`ohne`), das Jahr dazu (`jahr`), tiefster Stand (`tief`, `tief_jahr`), letztes Jahr unter einer Jahresausgabe (`bis`), die Sätze (`satz`, `satz_neutral`), jährlicher Gewinn und Lücke ohne Reform in Prozent der Ausgaben (`gewinn_von`, `gewinn_bis`, `luecke_von`, `luecke_bis`) |
 | `[[p iv_debt_to_ahv base 2025 0]]` | Wert eines Parameters (Szenario, Jahr, Nachkommastellen) |

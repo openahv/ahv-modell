@@ -86,7 +86,7 @@ es im Code schon gibt, sind mit ✓ markiert. Die übrigen sind für die kommend
 | `vat_real_growth`, `vat_real_growth_after_2040` | Reales Wachstum der Mehrwertsteuer (amtlich bis 2040); danach Annahme, die nur wirkt, solange die Mehrwertsteuer nicht mit den AHV-pflichtigen Einkommen wächst | ✓ Modul D |
 | `vat_income_ratio_trend` | Trend des Ertrags eines Mehrwertsteuer-Punktes gegenüber den AHV-pflichtigen Einkommen nach 2040 (Annahme, im Basisfall null) | ✓ Modul D |
 | `casino_levy`, `other_revenue` | Spielbankenabgabe; Regress und übrige Erträge | ✓ Modul D |
-| `iv_debt`, `fund_excl_iv_debt` | Schuld der IV bei der AHV; Fonds ohne die Schuld der IV | ✓ Modul D |
+| `iv_debt`, `fund_excl_iv_debt` | Schuld der IV bei der AHV; Fonds ohne die Schuld der IV. Liegt er am Ende eines Jahres unter null, ist das Geld im Fonds aufgebraucht (Entscheid D-2.1) | ✓ Modul D |
 | `iv_debt_to_ahv`, `iv_debt_repayment` | Schuld der IV bei der AHV im Basisjahr (amtlich); Rückzahlung der IV an die AHV in einem Jahr (Annahme, im Basisfall null) | ✓ Modul D |
 | `…_2025_prices` | Betrag zu Preisen von 2025: der Betrag geteilt durch den Preisindex (2025 = 1) | ✓ Modul B, C, D |
 | `required_contribution_points`, `required_vat_points` | Nötige zusätzliche Lohnprozente und Mehrwertsteuerprozente für ein ausgeglichenes Umlageergebnis (positiv, wenn Geld fehlt) | ✓ Modul D |

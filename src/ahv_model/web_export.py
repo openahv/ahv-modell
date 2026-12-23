@@ -57,6 +57,7 @@ from ahv_model.decisions import (
 from ahv_model.effects import LEVEL, Columns, account_columns, lever_effects, split_levers
 from ahv_model.expenditure_growth import CAUSES, growth_causes
 from ahv_model.finance import indicators
+from ahv_model.finance.fund import interest_bearing_capital
 from ahv_model.finance_comparison import (
     FINANCE_TOLERANCES,
     REVENUE_PARTS,
@@ -585,8 +586,16 @@ def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
 
     * ``fund_below_one_expenditure_first``: first year in which the fund is smaller than the
       expenditure of the year (``fund_ratio`` below 100 percent).
+    * ``fund_used_up_first``, ``fund_used_up_last``, ``fund_used_up_years``: first and last year
+      that ends without money in the fund, the loan to the IV left out
+      (:func:`ahv_model.finance.indicators.used_up`, decision D-2.1), and the number of such years.
+      This is what the website calls «aufgebraucht».
+    * ``fund_debt_interest_first``: first year in which the model charges interest on a debt of the
+      fund instead of paying a return (:func:`ahv_model.finance.fund.interest_bearing_capital`,
+      decision D-2.5).
     * ``fund_negative_first``, ``fund_negative_last``, ``fund_negative_years``: first and last
-      year with a negative fund and the number of such years.
+      year with a negative fund, the loan to the IV included, and the number of such years: where
+      the line of the chart lies below zero.
     * ``pay_as_you_go_negative_first``: first year with a negative pay-as-you-go result.
     * ``solidarity_fund_empty_first``: first year in which the solidarity fund is used up
       (:func:`ahv_model.web_pots.empty_year`; ``None`` without the lever and with a lasting payout).
@@ -594,10 +603,20 @@ def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
     ``None`` if no year of the run meets the condition.
     """
     below = yearly.index[yearly["fund_ratio"] < ONE_YEAR_OF_EXPENDITURE]
+    used_up = yearly.index[indicators.used_up(yearly["fund_excl_iv_debt"].to_numpy())]
+    invested = interest_bearing_capital(
+        yearly["fund"].shift(1).to_numpy(),
+        yearly["iv_debt"].shift(1).to_numpy(),
+        yearly["pay_as_you_go_result"].to_numpy(),
+    )
     negative = yearly.index[yearly["fund"] < 0]
     deficit = yearly.index[yearly["pay_as_you_go_result"] < 0]
     return {
         "fund_below_one_expenditure_first": _first(below),
+        "fund_used_up_first": _first(used_up),
+        "fund_used_up_last": _last(used_up),
+        "fund_used_up_years": len(used_up),
+        "fund_debt_interest_first": _first(yearly.index[invested < 0]),
         "fund_negative_first": _first(negative),
         "fund_negative_last": _last(negative),
         "fund_negative_years": len(negative),
@@ -609,15 +628,15 @@ def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
 def periods(yearly: pd.DataFrame) -> dict[str, dict[str, int] | None]:
     """Periods read off the yearly table that the charts offer as quick choices.
 
-    * ``until_fund_negative``: from the first year of the run to the first year with a negative
-      fund. ``None`` if the fund never falls below zero.
+    * ``until_fund_used_up``: from the first year of the run to the first year that ends without
+      money in the fund (:func:`landmarks`). ``None`` if there is no such year.
     * ``fastest_ageing``: the years in which the old-age dependency ratio rises fastest. A rise is
       the step from one year to the next. The period holds the year with the largest rise and the
       years before and after it, without a gap, whose rise is at least :data:`STRONG_RISE` of the
       largest; it begins with the year before the first of these rises.
     """
     years = [int(year) for year in yearly.index]
-    negative = yearly.index[yearly["fund"] < 0]
+    used_up = yearly.index[indicators.used_up(yearly["fund_excl_iv_debt"].to_numpy())]
     ratio = [float(value) for value in yearly["old_age_dependency_ratio"]]
     rise = {year: ratio[place] - ratio[place - 1] for place, year in enumerate(years) if place}
     largest = max(rise.values())
@@ -631,8 +650,8 @@ def periods(yearly: pd.DataFrame) -> dict[str, dict[str, int] | None]:
     while strong(last + 1):
         last += 1
     return {
-        "until_fund_negative": (
-            {"from": years[0], "to": int(negative.min())} if len(negative) else None
+        "until_fund_used_up": (
+            {"from": years[0], "to": int(used_up.min())} if len(used_up) else None
         ),
         "fastest_ageing": {"from": first - 1, "to": last},
     }

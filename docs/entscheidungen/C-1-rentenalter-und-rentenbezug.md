@@ -477,13 +477,13 @@ Kürzung) ist die grösste Unsicherheit dieses Entscheids; in keinem der fünf F
 - Sofortige Einführung im Knopf: Sie lässt 2026 den ganzen Männerjahrgang 1961 ohne Rente und zeigt die Wirkung eines Hebels, nicht
   die einer Reform. AHV 21 und die Renteninitiative führen stufenweise ein.
 
-**Wirkung:** Der Basisfall bleibt bitgleich (35,8 % im Jahr 2040, −86,4 % im Jahr 2070, Fonds leer im Jahr 2049), ebenso Tief, Hoch und
+**Wirkung:** Der Basisfall bleibt bitgleich (35,8 % im Jahr 2040, −86,4 % im Jahr 2070, Geld im Fonds aufgebraucht im Jahr 2047), ebenso Tief, Hoch und
 jedes Szenario ohne höheres Referenzalter. Referenzalter 66, Fonds in % einer Jahresausgabe 2040 und 2070 (Lauf `scripts/rentenalter66.py`, Ergebnis in
 [`docs/rentenalter-66.md`](../rentenalter-66.md)):
 
-| Lauf | Fonds 2040 | Fonds 2070 | Fonds unter null im Jahr |
+| Lauf | Fonds 2040 | Fonds 2070 | Geld aufgebraucht im Jahr |
 |---|---|---|---|
-| Basisfall | 35,8 | −86,4 | 2049 |
+| Basisfall | 35,8 | −86,4 | 2047 |
 | 66 sofort ab 2026, obere Grenze (der frühere Knopf) | 111,9 | 178,4 | nie |
 | 66 ab 2033 (ab 2030), obere Grenze | 87,7 | 146,9 | nie |
 | 66 ab 2033 (ab 2030), alle später, Mindestalter 63 | 85,4 | 141,5 | nie |

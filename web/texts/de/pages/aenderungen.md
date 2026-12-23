@@ -15,7 +15,7 @@ Jede Version nennt ihre Änderungen getrennt nach **Daten** (neue Quellen oder W
 
 <ul class="kacheln">
 <li class="kachel"><p class="kachel-titel">Fonds 2040 in Prozent einer Jahresausgabe</p><p class="kachel-wert">[[q fund_ratio base 2040]]</p></li>
-<li class="kachel"><p class="kachel-titel">Fonds unter null ab</p><p class="kachel-wert">[[m fund_negative_first base]]</p></li>
+<li class="kachel"><p class="kachel-titel">Geld im AHV-Fonds aufgebraucht ab</p><p class="kachel-wert">[[m fund_used_up_first base]]</p></li>
 <li class="kachel"><p class="kachel-titel">Fonds 2070 in Prozent einer Jahresausgabe</p><p class="kachel-wert">[[q fund_ratio base 2070]]</p></li>
 </ul>
 

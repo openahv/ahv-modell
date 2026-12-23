@@ -15,6 +15,14 @@ der Fonds negativ wird.
 in der Spalte «Kapital» ausweisen, mit der Forderung gegenüber der Invalidenversicherung, und deren Schuld wird daneben
 getrennt geführt.
 
+1. Prozentzahlen, Grafiken und der Vergleich mit dem Richtwert des Gesetzes nehmen den Fonds mit der Forderung.
+2. «Aufgebraucht» heisst überall: Der Fonds ohne die Forderung liegt am Ende des Jahres unter null.
+3. Wo das Jahr steht, ab dem das Geld aufgebraucht ist, sagt die Webseite auch, wann die Linie mit der Forderung unter
+   null fällt.
+
+_Punkte 2 und 3 gelten ab Version 1.1._ Vorher (unveröffentlicht) hiess der Fonds «leer», sobald er mit der Forderung
+unter null lag. Das nannte im Basisfall ein um zwei Jahre späteres Jahr.
+
 **Begründung:** Die Betriebsrechnung und die Finanzperspektiven des BSV weisen als Hauptgrösse das «Kapital» der AHV
 aus. Darin steckt das Darlehen der AHV an die Invalidenversicherung, Ende 2025 10’284,2 Mio. Franken bei einem Kapital
 von 60’359,5 Mio. Franken. Mit derselben Abgrenzung lässt sich das Modell direkt mit der Rechnung 2025 und mit den
@@ -28,14 +36,35 @@ als eigene Grösse, damit die Rendite nur auf dem angelegten Teil anfällt
 Fonds $F(t)$ und der Fonds ohne Schuld der IV $F(t) - D^{\text{IV}}(t)$. IV und EO haben eigene Fonds mit eigenen
 Rechnungen; sie gehören nicht dazu.
 
+Für das Wort «aufgebraucht» zählt, womit man Renten zahlen kann. Das BSV schreibt, die Schuld der IV lasse sich kurz-
+und mittelfristig nicht zu Geld machen, darum sei für die Höhe des Fonds die Spalte ohne IV-Schuld zu nehmen. Je
+unwahrscheinlicher die Rückzahlung, desto weniger tauge die Spalte «Kapital». Zurück fliesst nur, was die IV über 50
+Prozent einer Jahresausgabe hinaus hat (Art. 22 Abs. 1 Ausgleichsfondsgesetz). Ende 2025 waren es 33 Prozent, und das BSV
+rechnet bis 2040 in allen drei Szenarien der IV mit einer Rückzahlung von null. Der Bundesrat hielt 2024 fest, dass das
+Darlehen nicht für Leistungen verwendet werden kann. Das Modell selbst rechnet auf der Lücke Schuldzins, sobald kein
+Geld mehr angelegt ist ([Entscheid D-2.5 (Negativer Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-5)).
+
+Auch der Fonds ohne Forderung ist nicht ganz verfügbar: Ende 2025 steckten 5’316 Mio. Franken im laufenden Betrieb, vor
+allem Beiträge, die noch nicht eingegangen waren. Angelegt waren 44’759 Mio. Franken. Knapp wird es darum schon einige
+Jahre vor dem genannten Jahr. Ein Ende der Renten bedeutet es nicht: Die laufenden Einnahmen decken weiter den grössten
+Teil der Ausgaben.
+
 **Quellen:**
 
 - `bfs_ahv_finanzen` (BFS, Finanzen der AHV 1948–2025), Blatt «2020-2025», Zelle G29: Kapital 2025.
 - `bsv_svs_2026_ahv_finanzen` (BSV, Finanzen der AHV), Blatt «AHV_AVS_2.2», Zelle CD51: Kapital 2025.
 - `compenswiss_geschaeftsbericht_2025` (compenswiss, Geschäftsbericht 2025), S. 70, Bilanz der AHV, Zeile «Darlehen
-  gegenüber IV».
+  gegenüber IV»; S. 32, Eigenmittel: Anlagen, Vermögen im Betrieb und Darlehen der AHV Ende 2025.
 - `bsv_svs_2026_iv_finanzen` (BSV, Finanzen der IV), Blatt «IV_AI_2.2», Zeile 69 «IV-Schulden bei AHV», Zellen BI69 bis
   BR69: 2017 bis 2025 unverändert.
+- `bsv_fp_2026_lesehilfe` (BSV, Lesehilfe AHV-Tabelle), S. 4, Kommentar 13: Spalte ohne IV-Schuld für die Höhe des
+  Fonds; S. 5, Kommentar 14: Der Richtwert von Art. 107 Abs. 3 AHVG bezieht sich auf die Spalte «Kapital».
+- `bsv_fp_2026_iv_geltende_ordnung` (BSV, Finanzperspektiven der IV), alle drei Szenarien, Spalten «Flüssige Mittel und
+  Anlagen» und «Jährliche Schuldenrückzahlung», 2025 bis 2040.
+- `ausgleichsfondsgesetz_2019` (Ausgleichsfondsgesetz), Art. 3 Abs. 5 und 6, Art. 22 Abs. 1: Liquidität, keine
+  Querfinanzierung, Rückzahlung der IV.
+- `bbl_2024_2747` (Botschaft zur 13. Altersrente), S. 9: Darlehen an die IV und offene Beiträge stehen nicht für
+  Leistungen bereit.
 - `bsv_fp_2026_geltende_ordnung_nominal` (BSV, Finanzperspektiven zu laufenden Preisen), Blatt «Referenzszenario»,
   Spalten «Kapital» und «Kapital ohne IV-Schuld».
 
@@ -43,6 +72,10 @@ Rechnungen; sie gehören nicht dazu.
 
 - Nur das Kapital ohne die Forderung gegenüber der IV als Fonds: Rechnung und Hauptspalte des BSV weisen das Kapital
   mit der Forderung aus; Startwert und Abgleich bräuchten eine eigene Umrechnung.
+- «Leer» erst, wenn auch die Forderung aufgezehrt ist: Diese Abgrenzung hat die Hauptspalte des BSV. Sie zählt aber ein
+  Darlehen als Geld, dessen Rückzahlung weder das BSV noch das Modell annimmt.
+- «Aufgebraucht» schon, wenn kein Geld mehr angelegt ist: genauer für die Zahlungsfähigkeit. Es bräuchte aber eine
+  eigene Annahme, wie sich das Geld im Betrieb entwickelt, und das BSV weist diese Grösse für die AHV nicht aus.
 - Die Fonds von AHV, IV und EO zusammen: IV und EO haben eigene Einnahmen, Ausgaben und Annahmen, die das Modell nicht
   rechnet.
 
@@ -52,7 +85,8 @@ Schuld der IV nominal fest ([Entscheid D-2.2 (Schuld der IV)](D-2-fonds-und-anla
 Schuld liegt darum in jedem Jahr 10’284,2 Mio. Franken tiefer.
 
 **Im Modell:** Parameter `fund_start` und `iv_debt_to_ahv`. Gleichungen `@eq-fonds` und `@eq-iv-schuld` im Kapitel
-«Finanzierung und Fonds». Code `src/ahv_model/finance/fund.py`, Funktionen `carry_fund_forward` und `iv_debt_path`.
+«Finanzierung und Fonds». Code `src/ahv_model/finance/fund.py`, Funktionen `carry_fund_forward` und `iv_debt_path`; die
+Regel für «aufgebraucht» steht einmal in `src/ahv_model/finance/indicators.py`, Funktion `used_up`.
 
 **Regler:** ja, als Startwerte: `fund_start` (40’000 bis 80’000 Mio. Franken) und `iv_debt_to_ahv` (0 bis 15’000 Mio.
 Franken); im Basisfall gelten die Werte der Rechnung 2025.
@@ -60,7 +94,8 @@ Franken); im Basisfall gelten die Werte der Rechnung 2025.
 **Geprüft:** `tests/test_finance.py` (`test_fund_identity_holds_in_every_year_and_scenario`,
 `test_accounts_hold_with_independent_sums`); `tests/test_reference_finanzen.py`
 (`test_bfs_and_bsv_files_agree_on_the_shared_quantities`); `tests/test_back_calculation.py`
-(`test_gap_of_the_fund_at_the_end_of_2025`).
+(`test_gap_of_the_fund_at_the_end_of_2025`); `tests/test_fund_used_up.py`: ein Jahr mit Schuldzins ohne «aufgebraucht»
+gibt es nicht, und kein Text der Seite nennt den Fonds «leer».
 
 **Festgelegt von:** der KI (Claude). Die Werte 2025 stammen aus der Rechnung und der Bilanz.
 
@@ -211,7 +246,7 @@ Bandbreite der Sensitivität von 1 bis 3 Prozent enthält den Wert der EFV
 ([Entscheid L-3.1 (Bandbreiten der Sensitivität)](L-3-sensitivitaet-und-unsicherheit.md#l-3-1)). Eine amtliche
 Bandbreite gibt es nicht; ±1 Prozentpunkt ist darum eine Empfindlichkeit, kein Szenario.
 
-Die Rendite gilt nur für Vermögen. Ist der Fonds leer, fällt auf der aufgelaufenen Lücke ein eigener Zins an, den die
+Die Rendite gilt nur für Vermögen. Ist das Geld im Fonds aufgebraucht, fällt auf der aufgelaufenen Lücke ein eigener Zins an, den die
 Rendite nicht ändert ([Entscheid D-2.5 (Negativer Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-5)). Eine höhere Rendite
 senkt den Fonds darum in keinem Jahr.
 
@@ -230,7 +265,7 @@ senkt den Fonds darum in keinem Jahr.
 - Ein Zeitpfad der Rendite oder Schwankungen wie an den Märkten: Es gibt keine Grundlage für einen Pfad; das Modell
   rechnet in jedem Jahr dieselbe Rendite.
 
-**Wirkung:** Bis 2040 keine, danach klein, weil der Fonds im Basisfall ab 2049 leer ist. Mit einem Prozentpunkt mehr
+**Wirkung:** Bis 2040 keine, danach klein, weil das Geld im Fonds im Basisfall ab 2047 aufgebraucht ist. Mit einem Prozentpunkt mehr
 läge er 2070 bei −85,5 statt −86,4 und 2130 bei 29,3 statt 27,2 Prozent einer Jahresausgabe
 ([Kernzahlen der Läufe](kernzahlen.md#alternative_rendite_plus_1)), mit einem Prozentpunkt weniger 2130 bei 25,2 Prozent
 ([Kernzahlen der Läufe](kernzahlen.md#alternative_rendite_minus_1)). Das Umlageergebnis ändert sich nicht. Bis Version
@@ -287,7 +322,7 @@ Webseite nicht zu verstehen. Mit zwei Sätzen gilt: Das Anlageergebnis steigt mi
 sonst gleich; ein höherer Stand Ende eines Jahres gibt einen höheren Stand Ende des nächsten. Darum liegt der Fonds mit
 einer höheren Rendite in jedem Jahr mindestens gleich hoch.
 
-Im Basisfall ist der Fonds 79 Jahre negativ (2049–2127); der Zins kostet 2090 4,5 und 2100 4,6 Prozent einer
+Im Basisfall ist das Geld im Fonds 81 Jahre aufgebraucht (2047–2127), mit der Forderung an die IV liegt er 79 Jahre unter null (2049–2127); der Zins kostet 2090 4,5 und 2100 4,6 Prozent einer
 Jahresausgabe, während das Umlageergebnis 2100 +3,3 Prozent bringt (Kapitel «Unklarheiten und Streitpunkte», Abschnitt
 «Zerlegung und Wertung»). In der Monte-Carlo-Simulation schwanken beide Sätze gemeinsam mit der gezogenen Abweichung der
 Rendite ([Entscheid L-4.2 (Zufallsgrössen und Prozesse)](L-4-stochastische-projektion.md#l-4-2)); einen eigenen Verlauf des Schuldzinses
@@ -314,7 +349,7 @@ Prozent (2108) und der Stand 2130 bei −162 Prozent; mit 4 Prozent fällt der F
 **Verworfene Alternativen:**
 
 - Derselbe Satz wie auf dem Vermögen, mit einem Zuschlag (die Fassung bis Version 1.0): Eine bessere Rendite schadet dann,
-  sobald der Fonds leer ist.
+  sobald das Geld im Fonds aufgebraucht ist.
 - Der Realzins der EFV (1,4 Prozent) im Basisfall: Das BSV belastet ein negatives Kapital mit rund 2 Prozent; der Wert der
   EFV steht als Alternative.
 - Den Fonds bei null festhalten oder den Lauf abbrechen: verdeckte die Grösse der Lücke der geltenden Ordnung.
@@ -332,7 +367,8 @@ Gleichung `@eq-anlageergebnis-negativ` im Kapitel «Finanzierung und Fonds». Co
 `investment_result` (Argument `debt_rate`).
 
 **Regler:** ja, `fund_debt_real_interest` von −1 bis +5 Prozent pro Jahr. Die Karte der Rendite und die des Schuldzinses
-nennen das Jahr, ab dem der Fonds in der gezeigten Rechnung leer ist.
+nennen das erste Jahr, in dem das Modell in der gezeigten Rechnung Schuldzins statt Rendite rechnet (Marke
+`fund_debt_interest_first`).
 
 **Geprüft:** `tests/test_finance.py` (`test_a_higher_return_never_lowers_the_fund_in_any_year`: Renditen von −2 bis +6
 Prozent in allen drei Szenarien; `test_the_return_acts_only_on_wealth_and_the_debt_interest_only_on_debt`;

@@ -51,6 +51,27 @@ def fund_ratio(fund: np.ndarray, expenditure: np.ndarray) -> np.ndarray:
     return 100 * fund / expenditure
 
 
+def used_up(fund_excl_iv_debt: np.ndarray) -> np.ndarray:
+    r"""Whether the money of the fund is used up, :math:`F(t) - D^{\text{IV}}(t) < 0`.
+
+    The one rule behind «aufgebraucht» on the website, in the simulation and in the report
+    (Entscheid D-2.1): the fund without the loan to the IV, which pays no pensions. The fund with
+    the loan falls below zero later. Percentages of the fund keep the loan, as the BSV does.
+
+    Parameters
+    ----------
+    fund_excl_iv_debt : numpy.ndarray
+        :math:`F(t) - D^{\text{IV}}(t)`, fund without the debt of the IV at the end of the year,
+        million francs, any shape.
+
+    Returns
+    -------
+    numpy.ndarray
+        ``True`` in a year that ends without money, same shape.
+    """
+    return fund_excl_iv_debt < 0
+
+
 def pay_as_you_go_share(pay_as_you_go_result: np.ndarray, expenditure: np.ndarray) -> np.ndarray:
     r"""Pay-as-you-go result in percent of the expenditure, :math:`100\, U(t) / A(t)`.
 

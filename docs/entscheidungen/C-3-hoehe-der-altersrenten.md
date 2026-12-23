@@ -715,13 +715,13 @@ Vereinfachungen und offene Punkte:
 **Wirkung:** Szenario «BFS Referenz», Start 2030 in Schritten von drei Monaten pro Jahr, ganz ab 2033 (`scripts/beitragsjahre.py`). Fonds in Prozent einer
 Jahresausgabe, Beträge in Mio. Franken pro Jahr zu Preisen von 2025:
 
-| Lauf | Fonds leer im Jahr | Fonds 2040 | Fonds 2070 | Tiefere Ausgaben 2030 / 2040 / 2050 / 2070 | Mehr Beiträge 2040 |
+| Lauf | Geld aufgebraucht im Jahr | Fonds 2040 | Fonds 2070 | Tiefere Ausgaben 2030 / 2040 / 2050 / 2070 | Mehr Beiträge 2040 |
 |---|---|---|---|---|---|
-| Basisfall | 2049 | 35,8 | −86,4 | – | – |
-| A: Beitragsjahre zählen ein Jahr früher | 2049 | 36,0 | −85,6 | 0 | 14 |
-| **B: 45 Jahre für die volle Rente** | **2051** | **37,9** | **−62,3** | **9 / 305 / 623 / 1043** | 0 |
-| B ohne Jugendjahre (obere Grenze) | 2055 | 40,2 | −34,5 | 19 / 649 / 1326 / 2219 | 0 |
-| A und B | 2051 | 38,1 | −61,5 | 9 / 305 / 623 / 1043 | 14 |
+| Basisfall | 2047 | 35,8 | −86,4 | – | – |
+| A: Beitragsjahre zählen ein Jahr früher | 2047 | 36,0 | −85,6 | 0 | 14 |
+| **B: 45 Jahre für die volle Rente** | **2048** | **37,9** | **−62,3** | **9 / 305 / 623 / 1043** | 0 |
+| B ohne Jugendjahre (obere Grenze) | 2051 | 40,2 | −34,5 | 19 / 649 / 1326 / 2219 | 0 |
+| A und B | 2048 | 38,1 | −61,5 | 9 / 305 / 623 / 1043 | 14 |
 
 Vor der Berichtigung, ab 2030 sofort: A 37,0 und −81,7 Prozent, B 41,6 und −30,8. Mit derselben Einführung jetzt: A 36,0 und −85,6, B 38,5 und −60,6. Das
 Referenzalter 66 ab 2030 sofort gibt mit und ohne B dieselben Zahlen (79,3 und 128,1 Prozent).
@@ -874,7 +874,7 @@ mittlere Anteil, und der ist gemessen.
 - *Altersprofil aus der Bevölkerung nach Zivilstand (BFS):* zeigt die Verheirateten, aber nicht, ob der Ehegatte schon eine Rente bezieht; erst dann gilt der Plafond. Ein Altersprofil der Ehepaare mit zwei Renten ist nicht veröffentlicht. Das Modell leitet es aus den Kosten «nur für neue Renten» ab (siehe oben).
 - *Plafond unter 150 Prozent:* Wie viele heute nicht plafonierte Ehepaare er kürzte, ist nicht veröffentlicht.
 
-**Wirkung:** Basisfall, «BFS tief», «BFS hoch» und alle Szenariodateien: keine, bitgleich. Mit dem Regler, ab 2030 sofort ([`docs/plafonierung.md`](../plafonierung.md)): Ein Plafond von 175 Prozent kostet 2030 2,97, 2040 3,76 und 2050 4,69 Mrd. Franken (zu Preisen von 2025: 2,86, 3,27, 3,70); der Fonds liegt 2040 bei −4,6 statt 35,8 Prozent einer Jahresausgabe, 2070 bei −250,0 statt −86,4, und er ist 2040 statt 2049 leer. Die Aufhebung (200 Prozent) kostet 2030 4,01, 2040 5,08 und 2050 6,35 Mrd. Franken (3,87, 4,43, 5,01 zu Preisen von 2025); Fonds 2040 −18,1 Prozent, 2070 −304,4 Prozent, leer 2039. Nur für neue Renten kostet die Aufhebung 2030 0,31, 2040 2,94 und 2050 5,48 Mrd. Franken; Fonds 2040 15,9 und 2070 −243,6 Prozent, leer 2043. Bei 175 Prozent sind es 0,23, 2,18 und 4,06 Mrd. Franken; Fonds 2040 21,0 und 2070 −204,4 Prozent, leer 2044. Der Bund trägt davon 20,2 Prozent von selbst (2030 811 Mio. Franken; der Bundesrat: 776 Mio. zu Preisen von 2023).
+**Wirkung:** Basisfall, «BFS tief», «BFS hoch» und alle Szenariodateien: keine, bitgleich. Mit dem Regler, ab 2030 sofort ([`docs/plafonierung.md`](../plafonierung.md)): Ein Plafond von 175 Prozent kostet 2030 2,97, 2040 3,76 und 2050 4,69 Mrd. Franken (zu Preisen von 2025: 2,86, 3,27, 3,70); der Fonds liegt 2040 bei −4,6 statt 35,8 Prozent einer Jahresausgabe, 2070 bei −250,0 statt −86,4, und sein Geld ist 2038 statt 2047 aufgebraucht. Die Aufhebung (200 Prozent) kostet 2030 4,01, 2040 5,08 und 2050 6,35 Mrd. Franken (3,87, 4,43, 5,01 zu Preisen von 2025); Fonds 2040 −18,1 Prozent, 2070 −304,4 Prozent, aufgebraucht 2037. Nur für neue Renten kostet die Aufhebung 2030 0,31, 2040 2,94 und 2050 5,48 Mrd. Franken; Fonds 2040 15,9 und 2070 −243,6 Prozent, aufgebraucht 2041. Bei 175 Prozent sind es 0,23, 2,18 und 4,06 Mrd. Franken; Fonds 2040 21,0 und 2070 −204,4 Prozent, aufgebraucht 2042. Der Bund trägt davon 20,2 Prozent von selbst (2030 811 Mio. Franken; der Bundesrat: 776 Mio. zu Preisen von 2023).
 
 **Im Modell:** Parameter `couple_pension_cap_factor` (Gesetz, Startjahr und Übergang), `couple_cap_share_men`, `couple_cap_share_women`, `couple_cap_share_trend_men`, `couple_cap_share_trend_women`, `couple_cap_mean_cut`, `couple_cap_form`, `couple_cap_new_pensions_only`, `couple_cap_age_decline` (Annahmen, `set_by: KI (Claude)`). Gleichungen `@eq-plafond-form`, `@eq-plafond-anhebung` und `@eq-plafond-neue-renten` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/couple_cap.py` (`share_undone`, `capped_share`, `couple_cap_lift`, `lift_of_new_pensions`, `cap_lift`, `lifted`), angewendet in `run_benefits`; neue Spalten `couple_cap_lift_men` und `couple_cap_lift_women`. Herleitung: `scripts/plafonierung.py`.
 
