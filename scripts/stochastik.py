@@ -5,9 +5,10 @@ scenario (base, low, high) with the fixed seed, checks the fan against the band 
 forecasts and against the past, measures the share of each process in the width of the fan and how
 much the fan hangs on the choices of the method (:data:`ahv_model.stochastic.VARIANTS`), and
 writes ``validation/prognosen/stochastik.json`` with its checksum
-``validation/prognosen/stochastik.json.sha256``. Before, it writes the model's past errors of the
-expenditure under today's law (``stochastik_fehler.csv``) and the part of their spread that wages,
-prices and the return explain (``stochastik_wirtschaft.csv``), from which the rest is estimated.
+``validation/prognosen/stochastik.json.sha256``. Before, it writes the model's past errors under
+today's law (``stochastik_fehler.csv``), against which the fan is checked, and the errors of the
+earlier forecasts of the BSV and the model with the actual wages, prices and pension amounts
+(``stochastik_rest.csv``), from which the two rests are estimated.
 The parts run in two processes, so that a laptop does not overheat; together about ten minutes.
 
 Usage::
@@ -27,10 +28,9 @@ from concurrent.futures import Future, ProcessPoolExecutor
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import pandas as pd
 
-from ahv_model import stochastic
+from ahv_model import forecast_errors, stochastic
 from ahv_model.model import load_inputs, run
 
 SCENARIOS = ("base", "low", "high")
@@ -41,6 +41,8 @@ HINDCAST_RUNS = 200
 value among the runs to about 3 percentage points."""
 DRIVER_RUNS = 200
 """Runs per process for its share in the width of the fan."""
+POPULATION_SPREAD_YEAR = 2033
+"""Horizon 8, up to which both rests grow."""
 FINGERPRINT_RUNS = 5
 FINGERPRINT_YEARS = (2030, 2040, 2050)
 
@@ -120,28 +122,39 @@ def _scenario(name: str, model: stochastic.StochasticModel, errors: pd.DataFrame
             simulation.values["fund_ratio"][:FINGERPRINT_RUNS, places].tolist(), 4
         ),
     }
-    result["median_gap"] = {
-        str(year): round(
-            float(
-                np.median(simulation.values["fund_ratio"][:, years.index(year)])
-                - reference["fund_ratio"].to_numpy()[years.index(year)]
-            ),
-            2,
-        )
+    gaps = {
+        str(year): stochastic.median_gap(simulation, reference, year)
         for year in stochastic.DRIVER_YEARS
     }
+    result["median_gap"] = {year: round(gap, 2) for year, (gap, _) in gaps.items()}
+    result["median_gap_se"] = {year: round(error, 2) for year, (_, error) in gaps.items()}
     return result
 
 
-def _variant(name: str, model: stochastic.StochasticModel) -> dict:
-    """The fan of the base case with another choice of the method, in a few numbers."""
+def _variant(name: str, model: stochastic.StochasticModel, errors: pd.DataFrame) -> dict:
+    """The fan of the base case with another choice of the method, in a few numbers.
+
+    A variant estimated from what was known at the end of a year is also checked against the errors
+    of the forecasts made after it: these numbers did not help to build it (decision L-4.5).
+    """
     parameters = load_inputs("base")
     variant = stochastic.VARIANTS[name]
     simulation = stochastic.simulate(
         parameters, stochastic.RUNS, stochastic.SEED, model, variant=variant
     )
     summary = stochastic.rounded_summary(stochastic.summary(simulation))
-    return {"label": variant.label, **_key_numbers(summary, [int(y) for y in parameters.years])}
+    years = [int(year) for year in parameters.years]
+    result = {"label": variant.label, **_key_numbers(summary, years)}
+    if variant.known_in is not None:
+        result["band_check"] = _rounded_check(
+            stochastic.band_check(
+                simulation,
+                run(parameters).yearly,
+                stochastic.band_of_today(errors),
+                years[0],
+            )
+        )
+    return result
 
 
 def _key_numbers(summary: dict, years: list[int]) -> dict:
@@ -170,37 +183,38 @@ def _hindcast(model: stochastic.StochasticModel, only: tuple[str, ...]) -> dict:
     return _coverage(stochastic.hindcast_coverage(HINDCAST_RUNS, stochastic.SEED, model, only))
 
 
-def economic_text(errors: pd.DataFrame, pool: ProcessPoolExecutor) -> str:
-    """The spread from wages, prices and return as CSV text, 6 significant digits."""
-    first = stochastic.estimate(errors=errors, economic=stochastic.no_economic_spread(errors))
-    parts = pool.map(
-        stochastic.economic_spread_table,
-        [HINDCAST_RUNS] * len(stochastic.HINDCAST_STARTS),
-        [first] * len(stochastic.HINDCAST_STARTS),
-        [(start,) for start in stochastic.HINDCAST_STARTS],
+def _rounded(value: Any, digits: int) -> Any:
+    """Nested dictionaries and lists with every number that is no count rounded."""
+    if isinstance(value, dict):
+        return {key: _rounded(item, digits) for key, item in value.items()}
+    return round(value, digits) if isinstance(value, float) else value
+
+
+def _population_spread(model: stochastic.StochasticModel) -> dict:
+    spread = stochastic.population_spread(
+        load_inputs("base"), DRIVER_RUNS, stochastic.SEED, model, POPULATION_SPREAD_YEAR
     )
-    table = pd.concat(list(parts), ignore_index=True)
-    return table.to_csv(index=False, lineterminator="\n", float_format="%.6g")
+    return {"year": POPULATION_SPREAD_YEAR, "runs": DRIVER_RUNS, **_rounded(spread, 4)}
 
 
-def build(errors: pd.DataFrame, economic: pd.DataFrame, pool: ProcessPoolExecutor) -> dict:
-    """Compute everything the file holds, with the past errors of the model for the rest."""
-    model = stochastic.estimate(errors=errors, economic=economic)
+def build(errors: pd.DataFrame, rest: pd.DataFrame, pool: ProcessPoolExecutor) -> dict:
+    """Compute everything the file holds, with the errors of earlier forecasts for the rests."""
+    model = stochastic.estimate(rest=rest)
     scenarios: dict[str, Future[dict]] = {
         name: pool.submit(_scenario, name, model, errors) for name in SCENARIOS
     }
-    variants = {name: pool.submit(_variant, name, model) for name in stochastic.VARIANTS}
+    variants = {name: pool.submit(_variant, name, model, errors) for name in stochastic.VARIANTS}
     widths = {name: pool.submit(_drivers, name, model) for name in stochastic.PROCESSES}
     selections = {
         "economic": stochastic.ECONOMIC,
-        "with_rest": (*stochastic.ECONOMIC, stochastic.RESIDUAL),
+        "with_rest": (*stochastic.ECONOMIC, *stochastic.RESIDUALS),
     }
     hindcast = {name: pool.submit(_hindcast, model, only) for name, only in selections.items()}
     base = scenarios["base"].result()
     years = [int(year) for year in load_inputs("base").years]
-    out_of_sample = stochastic.residual_out_of_sample(stochastic.residual_pairs(errors, economic))
+    spread = pool.submit(_population_spread, model)
     return {
-        "schema_version": 2,
+        "schema_version": 3,
         "seed": stochastic.SEED,
         "runs": stochastic.RUNS,
         "percentiles": list(stochastic.PERCENTILES),
@@ -215,7 +229,13 @@ def build(errors: pd.DataFrame, economic: pd.DataFrame, pool: ProcessPoolExecuto
         "years": years,
         **{
             key: base[key]
-            for key in ("band_check", "widths_the_check_allows", "fingerprint", "median_gap")
+            for key in (
+                "band_check",
+                "widths_the_check_allows",
+                "fingerprint",
+                "median_gap",
+                "median_gap_se",
+            )
         },
         "guard_stops": {name: part.result()["guard_stops"] for name, part in scenarios.items()},
         "drivers": {
@@ -229,12 +249,8 @@ def build(errors: pd.DataFrame, economic: pd.DataFrame, pool: ProcessPoolExecuto
             "base": {"label": "Vorgabe", **_key_numbers(base["scenario"], years)},
             **{name: part.result() for name, part in variants.items()},
         },
-        "rest_out_of_sample": {
-            key: {start: round(slope, 6) for start, slope in value.items()}
-            if isinstance(value, dict)
-            else round(value, 3)
-            for key, value in out_of_sample.items()
-        },
+        "rest": _rounded(stochastic.rest_report(rest), 5),
+        "population_spread": spread.result(),
         "hindcast": {name: part.result() for name, part in hindcast.items()},
     }
 
@@ -259,21 +275,23 @@ def checksum_line(text: str) -> str:
 
 
 def main(argv: list[str]) -> int:
-    """Write or check the result, its checksum and the two files behind the rest."""
+    """Write or check the result, its checksum and the two files of past errors."""
     if isinstance(sys.stdout, type(sys.__stdout__)) and hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     check = argv == ["--check"]
     print("Frühere Fehler des Modells (Test b) …", flush=True)
     errors_text = stochastic.errors_csv(stochastic.past_errors_table())
-    errors = pd.read_csv(io.StringIO(errors_text))
+    print("Fehler früherer Prognosen ohne Lohn und Teuerung …", flush=True)
+    rest_text = stochastic.errors_csv(forecast_errors.forecast_errors_table())
+    if not check:  # the variants read the file of the errors in their own process
+        stochastic.REST_FILE.write_text(rest_text, encoding="utf-8", newline="")
     with ProcessPoolExecutor(WORKERS) as pool:
-        print("Streuung aus Lohn, Teuerung und Rendite …", flush=True)
-        spread_text = economic_text(errors, pool)
         print(f"Simulationen in {WORKERS} Prozessen …", flush=True)
-        text = to_text(build(errors, pd.read_csv(io.StringIO(spread_text)), pool))
+        tables = [pd.read_csv(io.StringIO(text)) for text in (errors_text, rest_text)]
+        text = to_text(build(tables[0], tables[1], pool))
     files: dict[Path, str] = {
         stochastic.ERRORS_FILE: errors_text,
-        stochastic.ECONOMIC_FILE: spread_text,
+        stochastic.REST_FILE: rest_text,
         stochastic.RESULT_FILE: text,
         stochastic.CHECKSUM_FILE: checksum_line(text),
     }

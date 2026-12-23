@@ -1,10 +1,10 @@
-# Alternative der Ausgaben (Entscheid C-3.5): Neurenten wachsen bis 2040 um 0,1 Prozent pro Jahr schneller (−0,0020
+# Alternative der Ausgaben (Entscheid C-3.5): Neurenten wachsen bis 2040 um 0,1 Prozent pro Jahr schneller (−0,0018
 # und −0,0015). Kein amtliches Szenario; die Wirkung auf die Ausgaben steht im Kapitel «Leistungen», Tabelle der
 # Alternativen der Ausgaben.
 
 schema_version: 1
 id: ausgaben_05_neurente_plus_0_1_prozent
-label: "Neurenten wachsen bis 2040 um 0,1 Prozent pro Jahr schneller (−0,0020 und −0,0015)"
+label: "Neurenten wachsen bis 2040 um 0,1 Prozent pro Jahr schneller (−0,0018 und −0,0015)"
 description: >-
   Die Neurente wächst bis 2040 jedes Jahr um 0,1 Prozent schneller als im Basisfall.
 based_on: base
@@ -12,11 +12,11 @@ based_on: base
 overrides:
   new_pension_trend_men:
     set_by: KI (Claude)
-    value: -0.0020
+    value: -0.0018
     sources:
       - {id: entscheid_c_3_5, at: "Entscheid C-3.5"}
     rationale: >-
-      Trend des Basisfalls −0,0036 plus 0,1 Prozent der Neurente 2025 von 1,5912 Minimalrenten (0,0016), gerundet
+      Trend des Basisfalls −0,0034 plus 0,1 Prozent der Neurente 2025 von 1,5912 Minimalrenten (0,0016), gerundet
       auf vier Stellen.
   new_pension_trend_women:
     set_by: KI (Claude)

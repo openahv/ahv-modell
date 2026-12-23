@@ -1,6 +1,6 @@
 # Wirkung des Referenzalters 66 und Abgleich mit dem Bundesrat
 
-Erzeugt von `scripts/rentenalter66.py`; Basisszenario «BFS Referenz». Beträge in Mrd. Franken zu laufenden Preisen, wenn nichts anderes steht; «Fonds in %» in Prozent einer Jahresausgabe. Die Zahlen des Entscheids [C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4) stammen aus diesen Tabellen. Der Knopf «Rentenalter 66» der Webseite setzt das Referenzalter von Männern und Frauen ab 2030 um je 3 Monate pro Jahr hoch, also auf 66 Jahre ab 2033, und rechnet mit den Voreinstellungen des Modells: Weitergabe 0,66 (Annahme des Bundes), das Mindestalter des Vorbezugs bleibt bei 63 Jahren (Art. 40 AHVG), die Kürzung beträgt 6,8 % je Jahr (Art. 56bis AHVV). Die «obere Grenze» nimmt an, dass alle ein ganzes Jahr später gehen und dass das Mindestalter des Vorbezugs mit dem Referenzalter steigt; so rechnete das Modell vor Entscheid C-1.4.
+Erzeugt von `scripts/rentenalter66.py`; Basisszenario «BFS Referenz». Beträge in Mrd. Franken zu laufenden Preisen, wenn nichts anderes steht; «Fonds in %» in Prozent einer Jahresausgabe. Die Zahlen des Entscheids [C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4) stammen aus diesen Tabellen. Der Knopf «Rentenalter 66» der Webseite setzt das Referenzalter von Männern und Frauen ab 2030 um je 3 Monate pro Jahr hoch, also auf 66 Jahre ab 2033, und rechnet mit den Voreinstellungen des Modells: Alle beziehen die Rente um so viel später (Weitergabe 1) und arbeiten halb so viel länger (Weitergabe 0,5), wie das BSV seit Mai 2026 rechnet. Das Mindestalter des Vorbezugs bleibt bei 63 Jahren (Art. 40 AHVG), die Kürzung beträgt 6,8 % je Jahr (Art. 56bis AHVV). Die «obere Grenze» nimmt an, dass alle auch ein ganzes Jahr länger arbeiten und dass das Mindestalter des Vorbezugs mit dem Referenzalter steigt.
 
 ## 1. Die Läufe nebeneinander
 
@@ -8,49 +8,49 @@ Erzeugt von `scripts/rentenalter66.py`; Basisszenario «BFS Referenz». Beträge
 
 | Jahr | Ausgaben | Einnahmen ohne Kapitalertrag | Umlageergebnis | Umlageergebnis in % der Ausgaben | Fonds in % einer Jahresausgabe |
 |---|---|---|---|---|---|
-| 2026 | 58,4 | 57,3 | −1,14 | −2,0 | 103,6 |
-| 2030 | 65,8 | 63,7 | −2,04 | −3,1 | 89,4 |
-| 2035 | 77,9 | 73,3 | −4,55 | −5,8 | 60,4 |
-| 2040 | 86,4 | 82,9 | −3,45 | −4,0 | 35,8 |
-| 2050 | 107,9 | 104,7 | −3,18 | −2,9 | −4,1 |
-| 2070 | 163,3 | 159,7 | −3,64 | −2,2 | −86,4 |
-| 2100 | 285,9 | 295,4 | +9,53 | +3,3 | −150,6 |
+| 2026 | 58,5 | 57,1 | −1,37 | −2,3 | 103,2 |
+| 2030 | 65,9 | 63,6 | −2,31 | −3,5 | 87,2 |
+| 2035 | 78,1 | 73,2 | −4,82 | −6,2 | 56,4 |
+| 2040 | 86,5 | 82,8 | −3,67 | −4,2 | 29,8 |
+| 2050 | 108,1 | 104,6 | −3,43 | −3,2 | −15,2 |
+| 2070 | 164,2 | 159,6 | −4,52 | −2,8 | −111,8 |
+| 2100 | 287,7 | 295,3 | +7,59 | +2,6 | −213,8 |
 
-**Referenzalter 66 sofort ab 2026 (früherer Knopf), obere Grenze: alle gehen später**
-
-| Jahr | Ausgaben | Einnahmen ohne Kapitalertrag | Umlageergebnis | Umlageergebnis in % der Ausgaben | Fonds in % einer Jahresausgabe |
-|---|---|---|---|---|---|
-| 2026 | 56,8 | 57,4 | +0,59 | +1,0 | 109,6 |
-| 2030 | 62,3 | 63,8 | +1,54 | +2,5 | 116,1 |
-| 2035 | 74,3 | 73,5 | −0,81 | −1,1 | 111,3 |
-| 2040 | 82,8 | 83,2 | +0,36 | +0,4 | 111,9 |
-| 2050 | 103,2 | 105,2 | +1,95 | +1,9 | 127,1 |
-| 2070 | 156,5 | 160,5 | +3,97 | +2,5 | 178,4 |
-| 2100 | 274,5 | 297,3 | +22,82 | +8,3 | 394,1 |
-
-**Knopf: 66 ab 2033, obere Grenze: alle gehen später**
+**Referenzalter 66 sofort ab 2026 (früherer Knopf), obere Grenze**
 
 | Jahr | Ausgaben | Einnahmen ohne Kapitalertrag | Umlageergebnis | Umlageergebnis in % der Ausgaben | Fonds in % einer Jahresausgabe |
 |---|---|---|---|---|---|
-| 2026 | 58,4 | 57,3 | −1,06 | −1,8 | 103,8 |
-| 2030 | 64,9 | 63,9 | −0,98 | −1,5 | 93,5 |
-| 2035 | 74,4 | 73,5 | −0,89 | −1,2 | 88,2 |
-| 2040 | 82,8 | 83,2 | +0,35 | +0,4 | 87,7 |
-| 2050 | 103,2 | 105,2 | +1,94 | +1,9 | 101,0 |
-| 2070 | 156,5 | 160,5 | +3,96 | +2,5 | 146,9 |
-| 2100 | 274,5 | 297,3 | +22,82 | +8,3 | 350,3 |
+| 2026 | 57,6 | 57,2 | −0,42 | −0,7 | 106,4 |
+| 2030 | 62,6 | 63,7 | +1,16 | +1,9 | 111,4 |
+| 2035 | 74,6 | 73,4 | −1,15 | −1,5 | 103,8 |
+| 2040 | 83,0 | 83,1 | +0,09 | +0,1 | 101,5 |
+| 2050 | 103,5 | 105,1 | +1,60 | +1,5 | 109,2 |
+| 2070 | 157,5 | 160,5 | +2,96 | +1,9 | 139,3 |
+| 2100 | 276,5 | 297,3 | +20,73 | +7,5 | 300,8 |
 
-**Knopf mit den Voreinstellungen: Weitergabe 66 %, Mindestalter 63, Kürzung**
+**Knopf: 66 ab 2033, obere Grenze**
 
 | Jahr | Ausgaben | Einnahmen ohne Kapitalertrag | Umlageergebnis | Umlageergebnis in % der Ausgaben | Fonds in % einer Jahresausgabe |
 |---|---|---|---|---|---|
-| 2026 | 58,4 | 57,3 | −1,09 | −1,9 | 103,7 |
-| 2030 | 65,3 | 63,9 | −1,40 | −2,1 | 91,7 |
-| 2035 | 75,4 | 73,4 | −1,99 | −2,6 | 78,6 |
-| 2040 | 83,5 | 83,0 | −0,46 | −0,5 | 72,3 |
-| 2050 | 103,3 | 104,7 | +1,45 | +1,4 | 77,4 |
-| 2070 | 155,5 | 159,6 | +4,07 | +2,6 | 116,7 |
-| 2100 | 272,4 | 295,5 | +23,07 | +8,5 | 312,3 |
+| 2026 | 58,5 | 57,1 | −1,32 | −2,3 | 103,2 |
+| 2030 | 65,4 | 63,8 | −1,54 | −2,4 | 90,3 |
+| 2035 | 74,7 | 73,4 | −1,25 | −1,7 | 81,1 |
+| 2040 | 83,0 | 83,1 | +0,07 | +0,1 | 77,8 |
+| 2050 | 103,5 | 105,1 | +1,61 | +1,6 | 83,7 |
+| 2070 | 157,6 | 160,5 | +2,96 | +1,9 | 109,2 |
+| 2100 | 276,5 | 297,3 | +20,74 | +7,5 | 260,1 |
+
+**Knopf mit den Voreinstellungen: Weitergabe 1 beim Bezug und 0,5 beim Erwerb, Mindestalter 63, Kürzung**
+
+| Jahr | Ausgaben | Einnahmen ohne Kapitalertrag | Umlageergebnis | Umlageergebnis in % der Ausgaben | Fonds in % einer Jahresausgabe |
+|---|---|---|---|---|---|
+| 2026 | 58,5 | 57,1 | −1,34 | −2,3 | 103,2 |
+| 2030 | 65,6 | 63,7 | −1,84 | −2,8 | 88,9 |
+| 2035 | 74,8 | 73,0 | −1,77 | −2,4 | 76,5 |
+| 2040 | 83,1 | 82,6 | −0,45 | −0,5 | 69,7 |
+| 2050 | 103,5 | 104,4 | +0,95 | +0,9 | 68,6 |
+| 2070 | 157,4 | 159,4 | +2,00 | +1,3 | 78,1 |
+| 2100 | 276,3 | 295,2 | +18,85 | +6,8 | 194,9 |
 
 ## 2. Wie sich ein Jahr Referenzalter zusammensetzt
 
@@ -62,31 +62,31 @@ Im Jahr (Mrd. Franken, laufende Preise):
 
 | Jahr | Renten gespart | Beiträge | Bundesbeitrag | Mehrwertsteuer und übrige | Zinsen | Summe |
 |---|---|---|---|---|---|---|
-| 2030 | +3,47 | +0,81 | −0,70 | 0,00 | +0,34 | +3,92 |
-| 2040 | +3,51 | +1,01 | −0,71 | 0,00 | +1,75 | +5,57 |
-| 2050 | +4,65 | +1,40 | −0,94 | +0,02 | +3,90 | +9,02 |
-| 2070 | +6,76 | +2,18 | −1,37 | +0,03 | +12,21 | +19,81 |
-| 2100 | +11,38 | +4,15 | −2,30 | +0,06 | +44,14 | +57,43 |
+| 2030 | +3,39 | +0,77 | −0,68 | 0,00 | +0,29 | +3,77 |
+| 2040 | +3,46 | +1,00 | −0,70 | 0,00 | +1,61 | +5,37 |
+| 2050 | +4,54 | +1,39 | −0,92 | +0,01 | +3,63 | +8,65 |
+| 2070 | +6,63 | +2,17 | −1,34 | +0,03 | +11,52 | +19,01 |
+| 2100 | +11,21 | +4,14 | −2,26 | +0,06 | +41,53 | +54,67 |
 
 Von 2026 bis zum Jahr zusammengezählt, das ist die Wirkung auf den Fonds (Mrd. Franken):
 
 | Jahr | Renten gespart | Beiträge | Bundesbeitrag | Mehrwertsteuer und übrige | Zinsen | Fonds |
 |---|---|---|---|---|---|---|
-| 2030 | +11,9 | +3,2 | −2,4 | 0,0 | +0,8 | +13,5 |
-| 2040 | +47,3 | +12,4 | −9,6 | 0,0 | +11,6 | +61,8 |
-| 2050 | +88,8 | +24,6 | −17,9 | +0,1 | +40,1 | +135,7 |
-| 2070 | +205,7 | +60,7 | −41,6 | +0,6 | +194,9 | +420,4 |
-| 2100 | +479,6 | +154,0 | −96,9 | +1,9 | +973,5 | +1’512,2 |
+| 2030 | +10,9 | +2,8 | −2,2 | 0,0 | +0,7 | +12,1 |
+| 2040 | +45,4 | +11,9 | −9,2 | 0,0 | +10,5 | +58,6 |
+| 2050 | +86,0 | +23,9 | −17,4 | +0,1 | +36,8 | +129,4 |
+| 2070 | +200,8 | +59,9 | −40,6 | +0,6 | +182,3 | +403,0 |
+| 2100 | +470,3 | +152,9 | −95,0 | +2,0 | +916,7 | +1’446,9 |
 
 Die eingesparten Renten nach Posten (Mrd. Franken, laufende Preise):
 
 | Jahr | Altersrenten Schweiz | Altersrenten Ausland | 13. Altersrente | Hinterlassenen- und Kinderrenten | Rentenzuschlag | Hilflosenentschädigung | Übrige Ausgaben | Ausgaben zusammen |
 |---|---|---|---|---|---|---|---|---|
-| 2030 | −2,71 | −0,46 | −0,26 | +0,07 | −0,07 | 0,00 | −0,03 | −3,47 |
-| 2040 | −2,78 | −0,50 | −0,27 | +0,06 | 0,00 | 0,00 | −0,03 | −3,51 |
-| 2050 | −3,61 | −0,72 | −0,36 | +0,08 | 0,00 | 0,00 | −0,04 | −4,65 |
-| 2070 | −5,01 | −1,26 | −0,52 | +0,09 | 0,00 | 0,00 | −0,06 | −6,76 |
-| 2100 | −8,20 | −2,30 | −0,87 | +0,09 | 0,00 | 0,00 | −0,10 | −11,38 |
+| 2030 | −2,59 | −0,44 | −0,25 | 0,00 | −0,07 | 0,00 | −0,03 | −3,39 |
+| 2040 | −2,67 | −0,48 | −0,26 | −0,02 | 0,00 | 0,00 | −0,03 | −3,46 |
+| 2050 | −3,45 | −0,68 | −0,34 | −0,03 | 0,00 | 0,00 | −0,04 | −4,54 |
+| 2070 | −4,80 | −1,20 | −0,50 | −0,08 | 0,00 | 0,00 | −0,06 | −6,63 |
+| 2100 | −7,87 | −2,22 | −0,84 | −0,18 | 0,00 | 0,00 | −0,10 | −11,21 |
 
 **Knopf (66 ab 2033) mit den Voreinstellungen**
 
@@ -94,36 +94,36 @@ Im Jahr (Mrd. Franken, laufende Preise):
 
 | Jahr | Renten gespart | Beiträge | Bundesbeitrag | Mehrwertsteuer und übrige | Zinsen | Summe |
 |---|---|---|---|---|---|---|
-| 2030 | +0,47 | +0,26 | −0,10 | 0,00 | +0,02 | +0,66 |
-| 2040 | +2,91 | +0,67 | −0,59 | 0,00 | +0,82 | +3,81 |
-| 2050 | +4,60 | +0,95 | −0,93 | +0,01 | +2,41 | +7,03 |
-| 2070 | +7,80 | +1,46 | −1,58 | +0,02 | +9,35 | +17,05 |
-| 2100 | +13,46 | +2,76 | −2,72 | +0,04 | +37,36 | +50,91 |
+| 2030 | +0,37 | +0,17 | −0,08 | 0,00 | +0,01 | +0,48 |
+| 2040 | +3,39 | +0,51 | −0,68 | 0,00 | +0,87 | +4,08 |
+| 2050 | +4,57 | +0,72 | −0,92 | +0,01 | +2,44 | +6,82 |
+| 2070 | +6,76 | +1,11 | −1,37 | +0,02 | +8,79 | +15,32 |
+| 2100 | +11,43 | +2,10 | −2,31 | +0,03 | +33,22 | +44,48 |
 
 Von 2026 bis zum Jahr zusammengezählt, das ist die Wirkung auf den Fonds (Mrd. Franken):
 
 | Jahr | Renten gespart | Beiträge | Bundesbeitrag | Mehrwertsteuer und übrige | Zinsen | Fonds |
 |---|---|---|---|---|---|---|
-| 2030 | +0,5 | +0,7 | −0,1 | 0,0 | 0,0 | +1,1 |
-| 2040 | +23,8 | +6,4 | −4,8 | 0,0 | +3,9 | +29,4 |
-| 2050 | +62,2 | +14,6 | −12,6 | +0,1 | +20,0 | +84,4 |
-| 2070 | +190,5 | +39,0 | −38,5 | +0,4 | +131,3 | +322,7 |
-| 2100 | +510,1 | +101,4 | −103,0 | +1,3 | +771,5 | +1’281,3 |
+| 2030 | +0,4 | +0,4 | −0,1 | 0,0 | 0,0 | +0,7 |
+| 2040 | +29,4 | +4,6 | −5,9 | 0,0 | +4,1 | +32,2 |
+| 2050 | +69,8 | +10,9 | −14,1 | 0,0 | +20,7 | +87,4 |
+| 2070 | +186,4 | +29,4 | −37,6 | +0,3 | +128,0 | +306,5 |
+| 2100 | +460,9 | +76,9 | −93,1 | +1,1 | +707,9 | +1’153,8 |
 
 ## 3. Defizit des Basisfalls und Ersparnis eines Jahrgangs
 
 | Jahr | Defizit des Basisfalls (Umlageergebnis, % der Ausgaben) | Ersparnis eines Jahrgangs (% der Ausgaben, 66 sofort) | Verhältnis Ersparnis zu Defizit |
 |---|---|---|---|
-| 2026 | −2,0 | 2,7 | 1,4 |
-| 2030 | −3,1 | 5,3 | 1,7 |
-| 2035 | −5,8 | 4,6 | 0,8 |
-| 2040 | −4,0 | 4,1 | 1,0 |
-| 2045 | −4,2 | 4,3 | 1,0 |
-| 2050 | −2,9 | 4,3 | 1,5 |
-| 2060 | −3,1 | 4,3 | 1,4 |
-| 2070 | −2,2 | 4,1 | 1,9 |
-| 2080 | −1,2 | 4,2 | 3,4 |
-| 2100 | +3,3 | 4,0 |  |
+| 2026 | −2,3 | 1,5 | 0,7 |
+| 2030 | −3,5 | 5,1 | 1,5 |
+| 2035 | −6,2 | 4,5 | 0,7 |
+| 2040 | −4,2 | 4,0 | 0,9 |
+| 2045 | −4,6 | 4,1 | 0,9 |
+| 2050 | −3,2 | 4,2 | 1,3 |
+| 2060 | −3,6 | 4,2 | 1,2 |
+| 2070 | −2,8 | 4,0 | 1,5 |
+| 2080 | −1,8 | 4,1 | 2,3 |
+| 2100 | +2,6 | 3,9 |  |
 
 ## 4. Handrechnung
 
@@ -131,107 +131,136 @@ Die Ersparnis ist ein Jahrgang von 65-Jährigen mal Bezugsquote mal Neurente mal
 
 | Jahr | Männer mit 65 | Frauen mit 65 | Bezugsquote Männer / Frauen nach 5 Jahren | Neurente Männer / Frauen (Minimalrenten) | Minimalrente (Fr. im Monat) | Handrechnung (Mio. Fr.) | Modell: Altersrenten Schweiz (Mio. Fr.) | Abweichung |
 |---|---|---|---|---|---|---|---|---|
-| 2030 | 59’940 | 60’897 | 98,6 % / 98,3 % | 1,573 / 1,442 | 1’305 | 2’808 | 2’711 | +3,6 % |
-| 2040 | 52’993 | 54’908 | 98,6 % / 98,3 % | 1,537 / 1,412 | 1’495 | 2’808 | 2’777 | +1,1 % |
+| 2030 | 59’940 | 60’897 | 98,6 % / 97,1 % | 1,589 / 1,446 | 1’305 | 2’810 | 2’594 | +8,3 % |
+| 2040 | 52’993 | 54’908 | 98,6 % / 97,1 % | 1,555 / 1,414 | 1’490 | 2’800 | 2’673 | +4,8 % |
 
 | Jahr | Zusätzliche Vollzeitstellen (Handrechnung) | Einkommen je Vollzeitstelle (Fr.) | Beitragssatz | Kalibrierung | Handrechnung (Mio. Fr.) | Modell: Beiträge (Mio. Fr.) | Abweichung |
 |---|---|---|---|---|---|---|---|
-| 2030 | 90’791 | 104’643 | 8,7 % | 0,9950 | 822 | 810 | +1,5 % |
-| 2040 | 99’684 | 127’309 | 8,7 % | 0,9950 | 1’099 | 1’008 | +9,0 % |
+| 2030 | 90’791 | 104’445 | 8,7 % | 0,9950 | 821 | 767 | +7,0 % |
+| 2040 | 99’684 | 127’062 | 8,7 % | 0,9950 | 1’096 | 999 | +9,7 % |
 
-## 5. Abgleich mit dem Bundesrat
+## 5. Abgleich mit dem Bund
+
+Der Bundesrat und das BSV zählen den Rentenbestand vom Dezember für das ganze Jahr, das Modell nimmt das Mittel zweier Jahresenden (Entscheid C-5.8). Im ersten Jahr einer Erhöhung zeigt es darum rund die Hälfte. In diesem Abschnitt zählt das Modell wie der Bund, sonst verglichen die Tabellen zwei Zählweisen.
+
+### 5.1 Ein Jahr mehr ab 2030 nach dem BSV (Mai 2026)
+
+Das BSV rechnet im Hintergrunddokument vom 20. Mai 2026 ein Beispiel: Referenzalter 66 statt 65 für Männer und Frauen, sofort ab 2030, ohne Ausgleich für die ersten Jahrgänge. Es nimmt an, dass sich der Bezug der Rente ganz verschiebt und der Erwerb zur Hälfte. Diese zwei Werte sind die Voreinstellung des Modells. Die Beträge sind zu Preisen von 2025, die Ersparnis nach Abzug des tieferen Bundesbeitrags. Das BSV veröffentlicht die Reihen nur als Grafik (G.2 und G.4), abgelesen auf rund 2 Mio. Franken genau.
+
+| Jahr | BSV: eingespart, netto (Mio. Fr.) | Modell | Verhältnis | BSV: zusätzliche Beiträge (Mio. Fr.) | Modell | Verhältnis | Mit der Annahme von 2022 (0,66 und 0,66): Ersparnis / Beiträge, Verhältnis |
+|---|---|---|---|---|---|---|---|
+| 2030 | 2’339 | 2’246 | 0,96 | 248 | 318 | 1,28 | 0,64 / 1,66 |
+| 2031 | 2’687 | 2’407 | 0,90 | 369 | 385 | 1,04 | 0,62 / 1,34 |
+| 2032 | 2’608 | 2’373 | 0,91 | 395 | 405 | 1,02 | 0,65 / 1,32 |
+| 2033 | 2’508 | 2’403 | 0,96 | 417 | 412 | 0,99 | 0,71 / 1,28 |
+| 2034 | 2’357 | 2’358 | 1,00 | 428 | 417 | 0,97 | 0,77 / 1,26 |
+| 2035 | 2’453 | 2’433 | 0,99 | 436 | 421 | 0,96 | 0,78 / 1,25 |
+| 2036 | 2’395 | 2’399 | 1,00 | 449 | 426 | 0,95 | 0,81 / 1,23 |
+| 2037 | 2’378 | 2’405 | 1,01 | 452 | 431 | 0,95 | 0,85 / 1,23 |
+| 2038 | 2’298 | 2’334 | 1,02 | 454 | 435 | 0,96 | 0,88 / 1,24 |
+| 2039 | 2’321 | 2’387 | 1,03 | 459 | 441 | 0,96 | 0,91 / 1,24 |
+| 2040 | 2’266 | 2’341 | 1,03 | 452 | 448 | 0,99 | 0,94 / 1,28 |
+| **2030 bis 2040** | 26’610 | 26’084 | 0,98 | 4’559 | 4’539 | 1,00 | 0,77 / 1,29 |
+
+Das BSV nennt seine Reihe illustrativ und eine grobe Obergrenze, weil eine Erhöhung ohne Ausgleich kaum durchsetzbar sei.
+
+### 5.2 Tabelle 5 der Botschaft zur Renteninitiative (2022)
 
 Die Preise der Tabellen des Bundes sind jene von 2022, die konstanten Preise des Modells jene von 2025 (Faktor 1,0343); das Modell ist hier auf Preise von 2022 umgerechnet. Zeitplan wie in der Botschaft (BBl 2022 1711, Tabelle 2, mit AHV 21): beide Geschlechter 65 Jahre und 2 Monate im Jahr 2028, dann 2 Monate mehr pro Jahr, 66 Jahre ab 2033.
 
-### 5.1 Eichung an Tabelle 5 der Botschaft zur Renteninitiative
-
-Jeder Schritt nimmt einen Wert aus dem Gesetz oder aus einer Quelle dazu; keiner ist an die Zahlen des Bundes angepasst. Verhältnis ist Modell durch Bundesrat.
+Der Bund nahm 2022 an, dass zwei Drittel der Erhöhung im Verhalten ankommen. Mit dieser Annahme trifft das Modell seine Ausgaben. Jeder Schritt nimmt einen Wert aus dem Gesetz oder aus einer Quelle dazu, keiner ist an die Zahlen des Bundes angepasst. Mit der neuen Voreinstellung spart es mehr, weil das BSV seit 2026 anders rechnet. Verhältnis ist Modell durch Bundesrat.
 
 | Lauf | Ausgaben 2030 (Mio. Fr.) | Verhältnis | Ausgaben 2032 (Mio. Fr.) | Verhältnis | Beiträge 2030 (Mio. Fr.) | Verhältnis | Beiträge 2032 (Mio. Fr.) | Verhältnis |
 |---|---|---|---|---|---|---|---|---|
 | **Bundesrat, Tabelle 5** | −882 | | −1’496 | | +218 | | +383 | |
-| Alle gehen ein ganzes Jahr später, das Fenster des Vorbezugs wandert mit, keine Kürzung (der Stand vor Entscheid C-1.4) | −1’473 | 1,67 | −2’405 | 1,61 | +487 | 2,24 | +665 | 1,74 |
-| Weitergabe 0,66 (Ecoplan), das Fenster wandert mit dem Verhalten, keine Kürzung | −947 | 1,07 | −1’546 | 1,03 | +333 | 1,53 | +453 | 1,18 |
-| Dazu das Mindestalter des Vorbezugs bleibt bei 63 Jahren (Art. 40 AHVG), keine Kürzung | −858 | 0,97 | −1’441 | 0,96 | +333 | 1,53 | +453 | 1,18 |
-| Dazu die Kürzung von 6,8 % je Jahr (Art. 56bis AHVV): die Voreinstellung des Modells | −914 | 1,04 | −1’584 | 1,06 | +333 | 1,53 | +453 | 1,18 |
+| Alle gehen ein ganzes Jahr später, das Fenster des Vorbezugs wandert mit, keine Kürzung | −1’466 | 1,66 | −2’202 | 1,47 | +476 | 2,18 | +654 | 1,71 |
+| Weitergabe 0,66 bei Bezug und Erwerb (Annahme des Bundes von 2022), das Fenster wandert mit dem Verhalten, keine Kürzung | −938 | 1,06 | −1’408 | 0,94 | +322 | 1,47 | +440 | 1,15 |
+| Dazu das Mindestalter des Vorbezugs bleibt bei 63 Jahren (Art. 40 AHVG), keine Kürzung | −806 | 0,91 | −1’351 | 0,90 | +322 | 1,47 | +440 | 1,15 |
+| Dazu die Kürzung von 6,8 % je Jahr (Art. 56bis AHVV) | −914 | 1,04 | −1’568 | 1,05 | +322 | 1,47 | +440 | 1,15 |
+| Voreinstellung des Modells: Weitergabe 1 beim Bezug und 0,5 beim Erwerb (BSV, Mai 2026), Mindestalter 63, Kürzung 6,8 % | −1’315 | 1,49 | −2’190 | 1,46 | +249 | 1,14 | +340 | 0,89 |
 
-Die Ausgaben des Modells sind ohne die 13. Altersrente gerechnet (die Tabelle des Bundes ist von 2022, die 13. Altersrente zahlt das Modell ab 2026). Mit ihr liegt die Voreinstellung bei 1,12 (2030) und 1,15 (2032), der Stand vor dem Entscheid bei 1,81 und 1,74.
+Die Ausgaben des Modells sind ohne die 13. Altersrente gerechnet (die Tabelle des Bundes ist von 2022, die 13. Altersrente zahlt das Modell ab 2026). Mit ihr liegt der Lauf mit den Annahmen des Bundes und der Kürzung bei 1,12 (2030) und 1,13 (2032).
 
-### 5.2 Gegenprobe mit den Frauen von AHV 21
+### 5.3 Gegenprobe mit den Frauen von AHV 21
 
-Ein ganzes Jahr der Frauen im Jahr 2030 (Referenzalter 64 auf 65; Bund: BBl 2022 1711, Tabelle 5, Spalten «Referenzalter»; Modell: Referenzalter der Frauen 66 statt 65, ein ganzes Jahr). Das BSV rechnete 2019 mit einem Vorbezug ab 62 Jahren bei Referenzalter 65, das Mindestalter blieb also stehen.
+Ein ganzes Jahr der Frauen im Jahr 2030 (Referenzalter 64 auf 65; Bund: BBl 2022 1711, Tabelle 5, Spalten «Referenzalter»; Modell: Referenzalter der Frauen 66 statt 65, ein ganzes Jahr). Das BSV rechnete 2019 mit allen, die später gehen und länger arbeiten, und bucht den leichteren Vorbezug in einer eigenen Spalte. Zu vergleichen ist darum die erste Zeile.
 
 | Annahmen des Modells | Ausgaben ohne 13. Altersrente (Mio. Fr.) | Verhältnis | Beiträge (Mio. Fr.) | Verhältnis |
 |---|---|---|---|---|
 | **Bundesrat (BBl 2022 1711, Tabelle 5)** | −1’230 | | +204 | |
-| Alle gehen später, das Mindestalter des Vorbezugs wandert mit | −1’323 | 1,08 | +290 | 1,42 |
-| Alle gehen später, das Mindestalter bleibt bei 63 Jahren (Gesetz) | −1’250 | 1,02 | +290 | 1,42 |
-| Weitergabe 0,66, das Mindestalter bleibt (Voreinstellung) | −823 | 0,67 | +201 | 0,99 |
+| Alle gehen später und arbeiten länger, das Mindestalter des Vorbezugs wandert mit | −1’152 | 0,94 | +281 | 1,38 |
+| Alle gehen später und arbeiten länger, das Mindestalter bleibt bei 63 Jahren (Gesetz) | −1’036 | 0,84 | +281 | 1,38 |
+| Weitergabe 0,66 bei Bezug und Erwerb, das Mindestalter bleibt | −694 | 0,56 | +191 | 0,94 |
+| Weitergabe 1 beim Bezug und 0,5 beim Erwerb, das Mindestalter bleibt (Voreinstellung) | −1’036 | 0,84 | +149 | 0,73 |
 
-### 5.3 Umlageergebnis nach dem Bericht des BSV
+Im Modell werden die Renten der Ehemänner später gekürzt, wenn die Frauen später beziehen (Entscheid C-3.12). Ob die Zahl des Bundes das enthält, ist offen. Sie prüft diesen Punkt darum nicht.
 
-Das Umlageergebnis nach dem Bericht des BSV an die SGK-N vom 25. April 2023 (Preise 2022, Referenzszenario): Unterschied zwischen dem Ergebnis mit der Renteninitiative und mit AHV 21 allein. Zeitplan: 66 Jahre im Jahr 2033, dann gerade bis 67 Jahre im Jahr 2043. Das Modell ohne 13. Altersrente.
+### 5.4 Umlageergebnis nach dem Bericht des BSV von 2023
 
-| Jahr | Referenzalter | BSV: Umlageergebnis höher um (Mio. Fr.) | Modell, obere Grenze (Mio. Fr.) | Verhältnis | Modell, Voreinstellung (Mio. Fr.) | Verhältnis | Modell, Voreinstellung ohne Kürzung (Mio. Fr.) | Verhältnis |
+Das Umlageergebnis nach dem Bericht des BSV an die SGK-N vom 25. April 2023 (Preise 2022, Referenzszenario): Unterschied zwischen dem Ergebnis mit der Renteninitiative und mit AHV 21 allein. Zeitplan: 66 Jahre im Jahr 2033, dann gerade bis 67 Jahre im Jahr 2043. Das Modell ohne 13. Altersrente. Der Bericht rechnet mit der Annahme von 2022 und mit angepassten Kürzungssätzen.
+
+| Jahr | Referenzalter | BSV: Umlageergebnis höher um (Mio. Fr.) | Modell mit der Annahme von 2022 (Mio. Fr.) | Verhältnis | Dasselbe mit der neutralen Kürzung von 4,0 % (Mio. Fr.) | Verhältnis | Modell, Voreinstellung (Mio. Fr.) | Verhältnis |
 |---|---|---|---|---|---|---|---|---|
-| 2030 | 65,50 | +922 | +1’683 | 1,83 | +1’082 | 1,17 | +1’038 | 1,13 |
-| 2032 | 65,83 | +1’576 | +2’630 | 1,67 | +1’762 | 1,12 | +1’648 | 1,05 |
-| 2035 | 66,20 | +2’300 | +3’461 | 1,50 | +2’614 | 1,14 | +2’341 | 1,02 |
-| 2040 | 66,70 | +3’100 | +4’821 | 1,56 | +3’651 | 1,18 | +3’033 | 0,98 |
+| 2030 | 65,50 | +922 | +1’071 | 1,16 | +1’035 | 1,12 | +1’313 | 1,42 |
+| 2032 | 65,83 | +1’576 | +1’737 | 1,10 | +1’665 | 1,06 | +2’123 | 1,35 |
+| 2035 | 66,20 | +2’300 | +2’599 | 1,13 | +2’445 | 1,06 | +2’861 | 1,24 |
+| 2040 | 66,70 | +3’100 | +3’643 | 1,18 | +3’312 | 1,07 | +3’991 | 1,29 |
 
-### 5.4 Verhalten
+### 5.5 Verhalten
 
 Ecoplan rechnet für die Renteninitiative mit 36’000 bis 90’000 zusätzlichen Vollzeitstellen im Jahr 2033 (BBl 2022 1711, S. 31).
 
 | Annahmen des Modells | Zusätzliche Vollzeitstellen 2033 (Ecoplan: 36’000 bis 90’000) | Der Rentenbeginn rückt je Jahr Referenzalter um (Männer / Frauen) |
 |---|---|---|
-| Obere Grenze (alle später, das Mindestalter wandert mit) | +79’692 | 0,97 / 1,00 Jahre |
-| Voreinstellung (Weitergabe 0,66, das Mindestalter bleibt) | +52’597 | 0,61 / 0,63 Jahre |
+| Obere Grenze (alle beziehen und arbeiten ein Jahr später, das Mindestalter wandert mit) | +79’692 | 0,97 / 0,99 Jahre |
+| Annahme des Bundes von 2022 (0,66 bei Bezug und Erwerb, das Mindestalter bleibt) | +52’597 | 0,61 / 0,62 Jahre |
+| Voreinstellung (1 beim Bezug, 0,5 beim Erwerb, das Mindestalter bleibt) | +39’846 | 0,91 / 0,94 Jahre |
 
 ## 6. Zusammen mit 45 Beitragsjahren für die volle Rente
 
-| Lauf | Fonds 2040 (%) | Fonds 2070 (%) | Fonds unter null im Jahr |
+| Lauf | Fonds 2040 (%) | Fonds 2070 (%) | Geld aufgebraucht im Jahr |
 |---|---|---|---|
-| Basisfall | 35,8 | −86,4 | 2049 |
-| Referenzalter 66 (Knopf) | 72,3 | 116,7 | nie |
-| Referenzalter 66 und 45 Beitragsjahre ab 2030 | 72,9 | 118,5 | nie |
-| Nur 45 Beitragsjahre ab 2030 | 38,5 | −60,6 | 2052 |
+| Basisfall | 29,8 | −111,8 | 2045 |
+| Referenzalter 66 (Knopf) | 69,7 | 78,1 | nie |
+| Referenzalter 66 und 45 Beitragsjahre ab 2030 | 70,4 | 79,8 | nie |
+| Nur 45 Beitragsjahre ab 2030 | 32,3 | −86,5 | 2046 |
 
 ## 7. Annahmen im Vergleich (Referenzalter 66 ab 2030)
 
-| Annahmen | Fonds 2040 (%) | Fonds 2070 (%) | Umlageergebnis 2040 (% der Ausgaben) | Fonds unter null im Jahr |
+| Annahmen | Fonds 2040 (%) | Fonds 2070 (%) | Umlageergebnis 2040 (% der Ausgaben) | Geld aufgebraucht im Jahr |
 |---|---|---|---|---|
-| Basisfall | 35,8 | −86,4 | −4,0 | 2049 |
-| Obere Grenze: alle später, das Mindestalter wandert mit | 87,7 | 146,9 | +0,4 | nie |
-| Alle später, das Mindestalter bleibt bei 63 Jahren | 85,4 | 141,5 | +0,3 | nie |
-| Voreinstellung: Weitergabe 0,66, Mindestalter 63, Kürzung | 72,3 | 116,7 | −0,5 | nie |
-| Voreinstellung ohne Kürzung | 67,5 | 57,1 | −1,3 | nie |
+| Basisfall | 29,8 | −111,8 | −4,2 | 2045 |
+| Obere Grenze: alle beziehen und arbeiten ein Jahr später, das Mindestalter wandert mit | 77,8 | 109,2 | +0,1 | nie |
+| Alle beziehen und arbeiten ein Jahr später, das Mindestalter bleibt bei 63 Jahren | 75,7 | 108,3 | 0,0 | nie |
+| Voreinstellung: Weitergabe 1 beim Bezug und 0,5 beim Erwerb, Mindestalter 63, Kürzung | 69,7 | 78,1 | −0,5 | nie |
+| Annahme des Bundes von 2022: Weitergabe 0,66 bei Bezug und Erwerb, Mindestalter 63, Kürzung | 63,7 | 85,6 | −0,8 | nie |
+| Voreinstellung ohne Kürzung | 67,8 | 51,9 | −0,8 | nie |
 
 ## 8. Empfindlichkeit gegenüber der Kürzung beim Vorbezug
 
-Die Kürzung wirkt ein Leben lang und ist der grösste Einzelposten der langen Frist. Das Gesetz setzt sie auf 6,8 % je Jahr des Vorbezugs (Art. 56bis Abs. 1 AHVV); die Sätze wurden zuletzt mit der 10. AHV-Revision auf 1997 angepasst und sind in der Fassung der AHVV vom 1. Januar 2027 (Änderung vom 2. Oktober 2026, AS 2026 541) dieselben. Das Parlament lässt eine Neufestsetzung frühestens auf den 1. Januar 2027 zu (Übergangsbestimmung e zur Änderung vom 17. Dezember 2021), und der Bundesrat verzichtet darauf, die Sätze vor der Reform AHV 2030 anzupassen (Erläuternder Bericht vom 20. Mai 2026, S. 45). Die versicherungstechnisch neutralen Sätze der Botschaft zu AHV 21 sind 4,0 % für ein Jahr, 7,7 % für zwei und 11,1 % für drei Jahre (BBl 2019 6305, Tabelle 4-7); das Modell rechnet sie als 4,0 % je Jahr. Der Vorentwurf AHV 2030 sieht 2,4, 6,8 oder 7,5 % je nach Einkommen vor; mit den Einkommensklassen der Altersrenten vom Dezember 2025 (42,8, 25,8 und 31,4 %, AHV-Statistik, Tabellen T9.1 bis T9.3) sind es im Mittel 5,1 %. Seine tiefste Einkommensklasse (Einkommen bis 60’480 Franken) hat 2,4 % je Jahr (Erläuternder Bericht, S. 46); sie ist kein Recht und steht hier als untere Grenze einer Begleitmassnahme für alle. Die Tabelle rechnet den Knopf mit den Voreinstellungen bei jedem Satz; der Abgleich mit Tabelle 5 und mit dem Bericht des BSV rechnet mit der Renteninitiative und ohne die 13. Altersrente.
+Die Kürzung wirkt ein Leben lang. Mit der Voreinstellung trifft sie, wer wie heute vorbezieht, im längeren Fenster ab 63 Jahren aber für drei statt zwei Jahre. Kommt nur ein Teil der Erhöhung beim Bezug an, zählt sie viel stärker. Das Gesetz setzt sie auf 6,8 % je Jahr des Vorbezugs (Art. 56bis Abs. 1 AHVV); die Sätze wurden zuletzt mit der 10. AHV-Revision auf 1997 angepasst und sind in der Fassung der AHVV vom 1. Januar 2027 (Änderung vom 2. Oktober 2026, AS 2026 541) dieselben. Das Parlament lässt eine Neufestsetzung frühestens auf den 1. Januar 2027 zu (Übergangsbestimmung e zur Änderung vom 17. Dezember 2021), und der Bundesrat verzichtet darauf, die Sätze vor der Reform AHV 2030 anzupassen (Erläuternder Bericht vom 20. Mai 2026, S. 45). Die versicherungstechnisch neutralen Sätze der Botschaft zu AHV 21 sind 4,0 % für ein Jahr, 7,7 % für zwei und 11,1 % für drei Jahre (BBl 2019 6305, Tabelle 4-7); das Modell rechnet sie als 4,0 % je Jahr. Der Vorentwurf AHV 2030 sieht 2,4, 6,8 oder 7,5 % je nach Einkommen vor; mit den Einkommensklassen der Altersrenten vom Dezember 2025 (42,8, 25,8 und 31,4 %, AHV-Statistik, Tabellen T9.1 bis T9.3) sind es im Mittel 5,1 %. Seine tiefste Einkommensklasse (Einkommen bis 60’480 Franken) hat 2,4 % je Jahr (Erläuternder Bericht, S. 46); sie ist kein Recht und steht hier als untere Grenze einer Begleitmassnahme für alle. Die Tabelle rechnet den Knopf mit den Voreinstellungen bei jedem Satz; der Abgleich mit Tabelle 5 und mit dem Bericht des BSV rechnet mit der Renteninitiative, der Annahme des Bundes von 2022 und ohne die 13. Altersrente.
 
-| Kürzung je Jahr des Vorbezugs | Fonds 2040 (%) | Fonds 2070 (%) | Fonds 2100 (%) | Ausgaben 2030 / 2032 gegen Tabelle 5 | Umlageergebnis 2030 / 2032 / 2035 / 2040 gegen den Bericht des BSV |
+| Kürzung je Jahr des Vorbezugs | Fonds 2040 (%) | Fonds 2070 (%) | Fonds 2100 (%) | Mit der Annahme von 2022: Ausgaben 2030 / 2032 gegen Tabelle 5 | Umlageergebnis 2030 / 2032 / 2035 / 2040 gegen den Bericht des BSV von 2023 |
 |---|---|---|---|---|---|
-| Gesetz: 6,8 % je Jahr (Art. 56bis Abs. 1 AHVV), die Voreinstellung | 72,3 | 116,7 | 312,3 | 1,04 / 1,06 | 1,17 / 1,12 / 1,14 / 1,18 |
-| Versicherungstechnisch neutral: 4,0 % je Jahr (BBl 2019 6305, Tabelle 4-7) | 70,3 | 91,9 | 248,1 | 1,01 / 1,02 | 1,15 / 1,09 / 1,09 / 1,10 |
-| Vorentwurf AHV 2030 im Mittel der drei Einkommensklassen: 5,1 % je Jahr | 71,1 | 101,6 | 273,2 | 1,02 / 1,03 | 1,16 / 1,10 / 1,11 / 1,13 |
-| Tiefste Einkommensklasse des Vorentwurfs AHV 2030: 2,4 % je Jahr, hier für alle | 69,2 | 77,9 | 211,9 | 1,00 / 1,00 | 1,14 / 1,07 / 1,06 / 1,05 |
-| Keine Kürzung | 67,5 | 57,1 | 158,4 | 0,97 / 0,96 | 1,13 / 1,05 / 1,02 / 0,98 |
+| Gesetz: 6,8 % je Jahr (Art. 56bis Abs. 1 AHVV), die Voreinstellung | 69,7 | 78,1 | 194,9 | 1,04 / 1,05 | 1,16 / 1,10 / 1,13 / 1,18 |
+| Versicherungstechnisch neutral: 4,0 % je Jahr (BBl 2019 6305, Tabelle 4-7) | 68,9 | 67,3 | 166,7 | 0,99 / 0,99 | 1,12 / 1,06 / 1,06 / 1,07 |
+| Vorentwurf AHV 2030 im Mittel der drei Einkommensklassen: 5,1 % je Jahr | 69,3 | 71,5 | 177,8 | 1,01 / 1,01 | 1,14 / 1,07 / 1,09 / 1,11 |
+| Tiefste Einkommensklasse des Vorentwurfs AHV 2030: 2,4 % je Jahr, hier für alle | 68,5 | 61,1 | 150,7 | 0,96 / 0,95 | 1,10 / 1,03 / 1,02 / 1,01 |
+| Keine Kürzung | 67,8 | 51,9 | 126,8 | 0,91 / 0,90 | 1,07 / 0,99 / 0,97 / 0,92 |
 
-Die Kürzung nach Gesetz macht beim Fonds 2070 59,6 Prozentpunkte aus, 29 % der ganzen Wirkung des Knopfes von 203,2 Prozentpunkten gegenüber dem Basisfall. Bis 2040 sind es nur 4,7 Prozentpunkte, weil die Kürzung mit den Jahrgängen wächst, die sie trifft. Tabelle 5 des Bundes reicht bis 2032 und trennt die Sätze darum kaum: Die Ausgaben liegen bei 0,96 bis 1,06 des Bundes, mit jedem der fünf Sätze. Der Bund selbst rechnete in Tabelle 5 mit angepassten Sätzen (Anmerkung 3: «Die Kürzungssätze werden angepasst») und das BSV in seinem Bericht mit «Änderungen der Kürzungssätze nach 2027» (Fussnote 2); die Zeile mit dem neutralen Satz ist darum der genauere Vergleich (1,01 und 1,02).
+Die Kürzung nach Gesetz macht beim Fonds 2070 26,2 Prozentpunkte aus, 14 % der ganzen Wirkung des Knopfes von 189,9 Prozentpunkten gegenüber dem Basisfall. Bis 2040 sind es nur 1,9 Prozentpunkte, weil die Kürzung mit den Jahrgängen wächst, die sie trifft. Tabelle 5 des Bundes reicht bis 2032 und trennt die Sätze darum kaum: Die Ausgaben liegen bei 0,90 bis 1,05 des Bundes, mit jedem der fünf Sätze. Der Bund selbst rechnete in Tabelle 5 mit angepassten Sätzen (Anmerkung 3: «Die Kürzungssätze werden angepasst») und das BSV in seinem Bericht mit «Änderungen der Kürzungssätze nach 2027» (Fussnote 2); die Zeile mit dem neutralen Satz ist darum der genauere Vergleich (0,99 und 0,99).
 
-Warum eine lebenslange Kürzung mehr sparen kann als ein Jahr späterer Rentenbeginn: Ein Jahr später spart der AHV eine Jahresrente, eine Kürzung von 4,0 % je Jahr zahlt auf der Grundlage der Botschaft genau eine Jahresrente zurück, und die gesetzlichen 6,8 % sparen das 1,7fache davon (Fonds 2070 mit dem neutralen Satz 91,9 % statt 116,7 %). Im Modell zeigt es der Vergleich zweier Grenzfälle des Knopfes: Gehen alle wie bisher mit 65 und sind dafür gekürzt, liegen die Altersrenten in der Schweiz 2070 um 6,8 % unter dem Basisfall, gehen alle ein Jahr später und ohne Kürzung (das Mindestalter wandert mit), um 4,3 %.
+Warum eine lebenslange Kürzung mehr sparen kann als ein Jahr späterer Rentenbeginn: Ein Jahr später spart der AHV eine Jahresrente, eine Kürzung von 4,0 % je Jahr zahlt auf der Grundlage der Botschaft genau eine Jahresrente zurück, und die gesetzlichen 6,8 % sparen das 1,7fache davon (Fonds 2070 mit dem neutralen Satz 67,3 % statt 78,1 %). Im Modell zeigt es der Vergleich zweier Grenzfälle des Knopfes: Gehen alle wie bisher mit 65 und sind dafür gekürzt, liegen die Altersrenten in der Schweiz 2070 um 6,8 % unter dem Basisfall, gehen alle ein Jahr später und ohne Kürzung (das Mindestalter wandert mit), um 4,1 %.
 
 ## 9. Empfindlichkeit gegenüber dem ersten Alter der Verschiebung der Erwerbsquoten
 
-Die Erwerbsquoten verschieben sich ab dem Alter `participation_shift_first_age` mit dem Referenzalter (Voreinstellung 55, Entscheid B-2.2). Die Beiträge der Renteninitiative liegen in den Jahren 2030 und 2032 über Tabelle 5 des Bundes: Das Modell lässt die Jahrgänge schon vor dem Referenzalter länger arbeiten. Ein höheres erstes Alter senkt diese Beiträge, senkt aber auch die Beiträge der Frauen von AHV 21 unter den Wert des Bundes. Der Basisfall ist für jedes erste Alter derselbe, weil die Verschiebung null ist, solange das Referenzalter dem Recht folgt (Test `test_a_later_first_age_leaves_the_base_case_as_it_is`).
+Die Erwerbsquoten verschieben sich ab dem Alter `participation_shift_first_age` mit dem Referenzalter (Voreinstellung 55, Entscheid B-2.2). In der Reihe des BSV von 2026 trifft das Modell mit 55 die Beiträge der Jahre 2030 bis 2040 zusammen und liegt nur im ersten Jahr darüber: Es lässt die Jahrgänge schon vor dem Referenzalter länger arbeiten. Dasselbe zeigt der Vergleich mit den Zahlen des Bundes von 2022, gerechnet mit seiner Annahme von damals (Weitergabe 0,66). Ein höheres erstes Alter senkt die Beiträge des ersten Jahres, aber auch jene aller Jahre zusammen. Der Basisfall ist für jedes erste Alter derselbe, weil die Verschiebung null ist, solange das Referenzalter dem Recht folgt (Test `test_a_later_first_age_leaves_the_base_case_as_it_is`).
 
-| Erstes Alter der Verschiebung | Beiträge Renteninitiative 2030 (Verhältnis zum Bund) | Beiträge Renteninitiative 2032 | Beiträge der Frauen von AHV 21 im Jahr 2030 | Zusätzliche Vollzeitstellen 2033 (Ecoplan: 36’000 bis 90’000) |
-|---|---|---|---|---|
-| 55 (Voreinstellung, Entscheid B-2.2) | 1,53 | 1,18 | 0,99 | +52’597 |
-| 58 (Ecoplan nennt die über 58-Jährigen) | 1,47 | 1,15 | 0,95 | +51’032 |
-| 60 | 1,38 | 1,10 | 0,91 | +48’769 |
-| 62 | 1,19 | 1,00 | 0,84 | +44’593 |
+| Erstes Alter der Verschiebung | Ein Jahr mehr ab 2030 gegen das BSV: Beiträge 2030 | Beiträge 2030 bis 2040 | Beiträge Renteninitiative 2030 (Annahme und Zahl des Bundes von 2022) | Beiträge Renteninitiative 2032 | Beiträge der Frauen von AHV 21 im Jahr 2030 | Zusätzliche Vollzeitstellen 2033 (Ecoplan: 36’000 bis 90’000) |
+|---|---|---|---|---|---|---|
+| 55 (Voreinstellung, Entscheid B-2.2) | 1,28 | 1,00 | 1,47 | 1,15 | 0,94 | +52’597 |
+| 58 (Ecoplan nennt die über 58-Jährigen) | 1,24 | 0,97 | 1,41 | 1,12 | 0,91 | +51’032 |
+| 60 | 1,18 | 0,93 | 1,32 | 1,06 | 0,86 | +48’769 |
+| 62 | 1,05 | 0,86 | 1,14 | 0,96 | 0,79 | +44’593 |
 
-Das erste Alter 55 trifft die Beiträge der Frauen von AHV 21 (0,99), das erste Alter 62 jene der Renteninitiative im Jahr 2032 (1,00); bei 62 liegen aber die Beiträge der Frauen bei 0,84 und jene der Renteninitiative im Jahr 2030 immer noch bei 1,19. Keine Zeile trifft beide Zahlen des Bundes, und die zusätzlichen Vollzeitstellen liegen in jeder Zeile in der Spanne von Ecoplan. Der Unterschied im Zeitpunkt der Beiträge bleibt darum eine bekannte Grenze (Entscheid C-1.4).
+Das erste Alter 55 trifft die Reihe des BSV über alle Jahre (1,00) und die Beiträge der Frauen von AHV 21 (0,94). Mit 62 Jahren liegt das erste Jahr näher (1,05 statt 1,28), dafür fehlen 14 % der Beiträge aller Jahre. Die zusätzlichen Vollzeitstellen liegen in jeder Zeile in der Spanne von Ecoplan. Der Unterschied im ersten Jahr bleibt eine bekannte Grenze (Entscheid C-1.4).

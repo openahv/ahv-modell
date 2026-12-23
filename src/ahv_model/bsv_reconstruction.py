@@ -10,18 +10,18 @@ the direction in which a threshold moves. A combination holds if every threshold
 holds (Entscheid D-4.1): expenditure, revenue without capital income, pay-as-you-go result and
 fund at current prices and at prices of 2025, and the contributions at prices of 2025.
 
-If a combination holds, Entscheid D-4.5 picks among those that hold the one with the smallest
-largest shift, then the one with the smallest sum of the absolute shifts, and refines it on a grid
-of 0.01 points. Neither is built: :func:`search` stops with an error instead of reporting a coarse
-result. No combination holds today, so there is no
-reconstruction; the report and the scenario file ``bsv_nachbau.yaml`` show the best attempt, the
-combination whose largest use of a threshold is smallest (Entscheid D-4.6).
+If a combination holds, a finer grid of 0.01 points follows (:func:`finer_search`). Among those
+that hold, Entscheid D-4.5 picks the one with the smallest largest shift, then the smallest sum of
+the absolute shifts, then the smallest use of a threshold. It is the scenario file
+``bsv_nachbau.yaml``. If none holds, there is no reconstruction, and the report and the file show
+the best attempt, the combination whose largest use of a threshold is smallest (Entscheid D-4.6).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
-from itertools import product
+from functools import cached_property
+from itertools import groupby, product
 
 import numpy as np
 import pandas as pd
@@ -29,7 +29,6 @@ import pandas as pd
 from ahv_model.finance_comparison import finance_deviations
 from ahv_model.model import run
 from ahv_model.parameters import ResolvedParameters
-from ahv_model.texts import text
 from ahv_model.validation import BSV_PRICE_BASIS, START_FOR_BSV, contribution_deviations
 
 SHIFTED = (
@@ -41,6 +40,10 @@ SHIFTED = (
     "fund_real_return",
 )
 """Published assumptions of the BSV that are inputs of the model (names of the parameters)."""
+
+ROUNDED = SHIFTED[:2]
+"""The assumptions that move the minimum pension. Its rounding to 5 francs makes steps, so the finer
+search runs the model for every pair of their shifts; in the others the model is almost linear."""
 
 CONTINUATIONS = {
     "inflation": "inflation_after_2040",
@@ -62,6 +65,9 @@ LARGEST_SHIFT = 0.0005
 STEPS = (-LARGEST_SHIFT, 0.0, LARGEST_SHIFT)
 """The shifts of one assumption on the grid, as shares."""
 
+FINE_STEP = 0.0001
+"""0.01 percentage points: the step of the finer grid."""
+
 FIRST_SHIFTED_YEAR = 2026
 """The assumptions of the BSV apply from 2026; earlier values are measured."""
 
@@ -77,18 +83,28 @@ class Attempt:
     ----------
     shifts : dict[str, float]
         Shift per assumption of :data:`SHIFTED`, as a share (0.0005 = 0.05 percentage points).
-    usage : pandas.Series
-        Largest deviation of 2026–2040 divided by its limit, indexed by quantity and price
-        basis; at most 1 means within the threshold in every year.
+    by_year : pandas.Series
+        The deviations of 2026–2040 divided by their limits, with their sign, indexed by
+        quantity, price basis and year; between −1 and 1 means within the threshold.
     """
 
     shifts: dict[str, float]
-    usage: pd.Series
+    by_year: pd.Series
+
+    @cached_property
+    def usage(self) -> pd.Series:
+        """Largest absolute use of 2026–2040, indexed by quantity and price basis."""
+        return self.by_year.abs().groupby(level=["quantity", "price_basis"]).max()
+
+    @property
+    def largest_use(self) -> float:
+        """The largest use of any threshold."""
+        return float(self.usage.max())
 
     @property
     def holds(self) -> bool:
         """Whether every threshold holds in every year."""
-        return bool((self.usage <= 1).all())
+        return self.largest_use <= 1
 
     @property
     def largest_shift(self) -> float:
@@ -99,6 +115,23 @@ class Attempt:
     def sum_of_shifts(self) -> float:
         """The sum of the absolute shifts, as a share."""
         return sum(abs(shift) for shift in self.shifts.values())
+
+
+@dataclass(frozen=True)
+class Reconstruction:
+    """The result of :func:`search`.
+
+    Attributes
+    ----------
+    attempts : list[Attempt]
+        Every attempt of the grid of 0.05 percentage points (729 runs).
+    chosen : Attempt or None
+        The BSV reconstruction: the choice of Entscheid D-4.5 on the grid of 0.01 percentage
+        points; None if no attempt holds.
+    """
+
+    attempts: list[Attempt]
+    chosen: Attempt | None
 
 
 def shifted(parameters: ResolvedParameters, shifts: dict[str, float]) -> ResolvedParameters:
@@ -143,18 +176,14 @@ def attempt(parameters: ResolvedParameters, shifts: dict[str, float]) -> Attempt
     Attempt
         The shifts and the use of each threshold.
     """
-    moved = shifted(parameters, shifts)
-    yearly = run(moved, START_FOR_BSV).yearly
+    yearly = run(shifted(parameters, shifts), START_FOR_BSV).yearly
     finances = finance_deviations(yearly, parameters.official_scenario)
-    largest = (
-        finances.assign(usage=finances["deviation"].abs() / finances["limit"])
-        .groupby(["quantity", "price_basis"])["usage"]
-        .max()
+    quantity, basis = CONTRIBUTIONS
+    contributions = contribution_deviations(yearly, parameters.official_scenario, "base").assign(
+        quantity=quantity, price_basis=basis
     )
-    contributions = contribution_deviations(yearly, parameters.official_scenario, "base")
-    usage = contributions["deviation"].abs() / contributions["limit"]
-    largest[CONTRIBUTIONS] = float(usage.max())
-    return Attempt(shifts=shifts, usage=largest)
+    rows = pd.concat([finances, contributions]).set_index(["quantity", "price_basis", "year"])
+    return Attempt(shifts=shifts, by_year=rows["deviation"] / rows["limit"])
 
 
 def grid(parameters: ResolvedParameters) -> list[Attempt]:
@@ -191,11 +220,81 @@ def best_attempt(attempts: list[Attempt]) -> Attempt:
     Attempt
         The best attempt.
     """
-    return min(attempts, key=lambda a: (float(a.usage.max()), a.sum_of_shifts))
+    return min(attempts, key=lambda a: (a.largest_use, a.sum_of_shifts))
 
 
-def search(parameters: ResolvedParameters) -> list[Attempt]:
-    """Run the full grid and stop if a combination holds (Entscheid D-4.5, point 4).
+def finer_search(parameters: ResolvedParameters, attempts: list[Attempt]) -> Attempt:
+    r"""The BSV reconstruction on the grid of 0.01 percentage points (Entscheid D-4.5, point 4).
+
+    From the smallest largest shift (0.01 points) upwards, every combination is a candidate whose
+    predicted use of the thresholds is at most 1 plus the largest error of the prediction. Real
+    runs decide, from the smallest sum of the shifts upwards. The prediction starts from a real
+    run for the shifts of inflation and real wages alone (:data:`ROUNDED`) and adds the other four
+    with fixed slopes, for every threshold and year:
+
+    .. math::
+
+        \hat u(s) = u(s_1, s_2, 0, 0, 0, 0) + \sum_{i=3}^{6} b_i\, s_i, \qquad
+        b_i = \frac{\sum_k s_{ik}\, u_k}{\sum_k s_{ik}^2}
+
+    with the sums over the attempts :math:`k` of the coarse grid, on which its error is measured.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters of the base case.
+    attempts : list[Attempt]
+        Every attempt of the grid of 0.05 percentage points; at least one of them holds.
+
+    Returns
+    -------
+    Attempt
+        Of the combinations that hold, the one with the smallest largest shift, then the smallest
+        sum of the shifts, then the smallest largest use of a threshold.
+    """
+    steps = np.array([[a.shifts[name] for name in SHIFTED] for a in attempts]) / FINE_STEP
+    uses = np.array([a.by_year.to_numpy() for a in attempts])
+    others = steps[:, len(ROUNDED) :]
+    slopes = others.T @ uses / (others**2).sum(axis=0)[:, None]
+    centres = {
+        tuple(np.rint(step[: len(ROUNDED)])): use
+        for step, use, other in zip(steps, uses, others, strict=True)
+        if not other.any()
+    }
+    predicted = np.array([centres[tuple(np.rint(step[: len(ROUNDED)]))] for step in steps])
+    predicted += others @ slopes
+    error = np.abs(np.abs(predicted).max(axis=1) - np.abs(uses).max(axis=1)).max()
+
+    def run_with(combination: tuple[int, ...]) -> Attempt:
+        shifts = {n: step * FINE_STEP for n, step in zip(SHIFTED, combination, strict=True)}
+        return attempt(parameters, shifts)
+
+    unshifted = (0,) * others.shape[1]
+    for bound in range(1, round(LARGEST_SHIFT / FINE_STEP) + 1):
+        one = range(-bound, bound + 1)
+        rest = np.array(list(product(one, repeat=others.shape[1])))
+        moves = rest @ slopes
+        candidates = []
+        for pair in product(one, repeat=len(ROUNDED)):
+            if pair not in centres:
+                centres[pair] = run_with((*pair, *unshifted)).by_year.to_numpy()
+            near = np.abs(centres[pair] + moves).max(axis=1) <= 1 + error
+            candidates += [(*pair, *(int(step) for step in row)) for row in rest[near]]
+        candidates = [c for c in candidates if max(map(abs, c)) == bound]
+        for _, group in groupby(sorted(candidates, key=_sum), key=_sum):
+            holding = [a for a in map(run_with, group) if a.holds]
+            if holding:
+                return min(holding, key=lambda a: a.largest_use)
+    raise AssertionError("the finer grid contains the coarse one, on which an attempt holds")
+
+
+def _sum(combination: tuple[int, ...]) -> int:
+    """The sum of the absolute shifts of a combination, in steps."""
+    return sum(map(abs, combination))
+
+
+def search(parameters: ResolvedParameters) -> Reconstruction:
+    """Run the full grid and, if a combination holds, the finer search (Entscheid D-4.5).
 
     Parameters
     ----------
@@ -204,16 +303,9 @@ def search(parameters: ResolvedParameters) -> list[Attempt]:
 
     Returns
     -------
-    list[Attempt]
-        Every attempt of the grid, for the report; none of them holds.
-
-    Raises
-    ------
-    NotImplementedError
-        If a combination holds: the finer grid of 0.01 percentage points and the choice among
-        the combinations that hold are then needed and not built.
+    Reconstruction
+        Every attempt of the grid, for the report, and the BSV reconstruction, if there is one.
     """
     attempts = grid(parameters)
-    if any(a.holds for a in attempts):
-        raise NotImplementedError(text("reconstruction_finer_grid_needed"))
-    return attempts
+    holds = any(a.holds for a in attempts)
+    return Reconstruction(attempts, finer_search(parameters, attempts) if holds else None)

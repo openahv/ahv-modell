@@ -35,6 +35,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from ahv_model import paths
 from ahv_model.decisions import Decision
 from ahv_model.demography import StartPopulation
+from ahv_model.labour import fte_of_the_year
 from ahv_model.model import run
 from ahv_model.parameters import ParameterError, ResolvedParameters
 from ahv_model.reference import load_reference
@@ -487,8 +488,8 @@ def compare_fte_growth_with_bsv(parameters: ResolvedParameters) -> pd.DataFrame:
     The BSV names the change of the labour force in FTE for 2026 to 2029, as a mean for 2030 to
     2039 and for 2040, in percent with one decimal. The model gives the growth of its labour
     volume (contributing residents, cross-border commuters and short-term residents) and of the
-    resident labour force of all ages alone, as the BFS counts it; for 2030 to 2039 the mean of
-    the yearly growth rates.
+    resident labour force of all ages alone; for 2030 to 2039 the mean of the yearly growth rates.
+    Both are the mean of the year, as the contributions count (Entscheid C-5.8).
 
     Parameters
     ----------
@@ -503,8 +504,9 @@ def compare_fte_growth_with_bsv(parameters: ResolvedParameters) -> pd.DataFrame:
         (volume minus reference, percentage points).
     """
     yearly = run(parameters, START_FOR_BSV).yearly
-    volume = yearly["labour_volume_men"] + yearly["labour_volume_women"]
-    resident = yearly["labour_force_fte_men"] + yearly["labour_force_fte_women"]
+    volume = yearly["labour_volume_of_year_men"] + yearly["labour_volume_of_year_women"]
+    at_the_end = yearly[["labour_force_fte_men", "labour_force_fte_women"]].to_numpy()
+    resident = pd.Series(fte_of_the_year(parameters, at_the_end).sum(axis=1), index=yearly.index)
     assumptions = load_reference(BSV_ASSUMPTIONS_FILE)
     lines = assumptions[
         (assumptions["quantity"] == "labour_force_fte_growth")
@@ -546,7 +548,7 @@ def explain_contribution_gap_with_bsv(
 
     * start :math:`1 + d_0 = C(t_0) / C^{\mathrm{BSV}}(t_0)`;
     * labour volume :math:`1 + d_V(t) = \dfrac{V(t) / V(t_0)}{\prod_{u \le t} (1 + v(u))}`, the
-      labour volume of the model against the assumption of the BSV;
+      labour volume of the model (mean of the year) against the assumption of the BSV;
     * the BSV itself :math:`1 + d_B(t) = \dfrac{C^{\mathrm{BSV}}(t_0) \prod_{u \le t} (1 + v(u))
       (1 + g_r(u))(1 + \theta^{\text{L}}\sigma^{\text{Str}}_m(u) + (1 - \theta^{\text{L}})
       \sigma^{\text{Str}}_f(u))}{C^{\mathrm{BSV}}(t)}`, its own assumptions against its
@@ -583,7 +585,7 @@ def explain_contribution_gap_with_bsv(
     structural = _weighted_structural_factor(
         assumptions, parameters.at_start("ahv_income_share_men")
     ).to_dict()
-    volume = (yearly["labour_volume_men"] + yearly["labour_volume_women"]).to_dict()
+    volume = (yearly["labour_volume_of_year_men"] + yearly["labour_volume_of_year_women"]).to_dict()
     fte_path = own_path = 1.0
     rows = []
     for year in projected:

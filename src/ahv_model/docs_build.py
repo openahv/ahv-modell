@@ -2199,7 +2199,8 @@ def minimum_pension_variables(
     without_lag = with_value("pension_index_lag_years", 0)["minimum_pension"]
     step = float(parameters.at_start("minimum_pension_rounding"))
     pension = yearly["minimum_pension"]
-    limit = float(pension.loc[2039]) - step / 2
+    in_2039, rounded = float(unrounded.loc[2039]), float(pension.loc[2039])
+    limit = rounded + (step / 2 if in_2039 > rounded else -step / 2)  # the nearest one
     comparison = compare_minimum_pension_with_bsv(parameters)
     mean = comparison[comparison["period"].str.contains("-")].iloc[0]
     return {
@@ -2211,7 +2212,7 @@ def minimum_pension_variables(
         "rounded_2035": format_number(float(pension.loc[2035])),
         "rounded_2039": format_number(float(pension.loc[2039])),
         "rounding_limit_2039": format_number(limit, 1),
-        "above_limit_2039": format_number(float(unrounded.loc[2039]) - limit, 2),
+        "from_limit_2039": format_number(abs(in_2039 - limit), 2),
         "without_lag_2029": format_number(float(without_lag.loc[2029])),
         "without_lag_2040": format_number(float(without_lag.loc[2040])),
         "bsv_mean_gap": format_signed(float(mean["model"] - mean["reference"]), 1),
@@ -2603,7 +2604,7 @@ def build_docs(
         out_dir / "finance-fund-gap.md": finance_fund_gap_table(
             finance.fund_gap, finance.tolerances["fund"].limit
         ),
-        out_dir / "finance-reconstruction.md": finance_reconstruction_table(finance.attempts),
+        out_dir / "finance-reconstruction.md": finance_reconstruction_table(finance.reconstruction),
         out_dir / "finance-drivers.md": finance_drivers_table(
             finance.drivers, finance.yearly, DRIVER_YEARS
         ),

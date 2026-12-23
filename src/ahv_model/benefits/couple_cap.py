@@ -66,56 +66,44 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ahv_model.benefits.drivers import share_undone
 from ahv_model.benefits.pension_level import trend_then_constant
 from ahv_model.labour import by_sex
 from ahv_model.parameters import ResolvedParameters
 
-PENSIONS_OF_A_COUPLE = 2
-"""A couple has two pensions, each at most the maximum pension: their sum is at most twice it."""
 
+def share_undone_by_cohort(
+    parameters: ResolvedParameters, entry_age: int, n_ages: int
+) -> np.ndarray:
+    r"""Part of the cut through the cap that is undone for each cohort, ``[year, age]``.
 
-def share_undone(cap: np.ndarray, base_cap: float, form: float) -> np.ndarray:
-    r"""Part :math:`h` of the cut through the cap that a cap :math:`f` undoes.
-
-    Formula in the module docstring: :math:`h = 1 - (1 - x)^k` with
-    :math:`x = (f - f_0) / (2 - f_0)`. A cap at or above twice the maximum pension undoes the whole
-    cut.
+    :math:`h(t)` for all pensions and :math:`h(c)` for the cohort that drew first in the year
+    :math:`c`, if the higher cap holds only for new pensions (formula in the module docstring).
 
     Parameters
     ----------
-    cap : numpy.ndarray
-        :math:`f(t)`, cap as a multiple of the maximum pension (1.5 is 150 percent), ``[year]``.
-    base_cap : float
-        :math:`f_0`, the cap of the base year (current law).
-    form : float
-        :math:`k`, the form of the costs between :math:`f_0` and 2 (parameter
-        ``couple_cap_form``).
+    parameters : ResolvedParameters
+        Resolved parameters: the cap, ``couple_cap_form`` and ``couple_cap_new_pensions_only``.
+    entry_age : int
+        :math:`a_0`, age at which a cohort enters the statistics.
+    n_ages : int
+        Number of ages, from age 0.
 
     Returns
     -------
     numpy.ndarray
-        :math:`h(t)` between 0 and 1, ``[year]``; exactly 0 where the cap is that of the base
-        year, and in every year if the base year has no cap (:math:`f_0 \ge 2`): then the
-        statistics contain no cut to undo.
-
-    Raises
-    ------
-    ValueError
-        If the cap lies below that of the base year: how many couples a lower cap would cut is not
-        published, so the model does not compute it (decision C-3.11).
+        Between 0 and 1; exactly 0 with the cap of the base year.
     """
-    if np.any(cap < base_cap):
-        raise ValueError(
-            "Modul C: Höchstbetrag der Renten eines Ehepaars: Einen Plafond unter dem geltenden "
-            f"Recht ({base_cap:.0%} der Maximalrente) rechnet das Modell nicht, gefunden "
-            f"{float(cap.min()):.0%}. Wie viele Ehepaare ein tieferer Plafond kürzen würde, ist "
-            "nicht veröffentlicht (Entscheid C-3.11)."
-        )
-    span = PENSIONS_OF_A_COUPLE - base_cap
-    if span <= 0:  # no cap in the base year: there is no cut to undo
-        return np.zeros(len(cap))
-    raised = np.clip((cap - base_cap) / span, 0.0, 1.0)
-    return 1.0 - (1.0 - raised) ** form
+    undone = share_undone(
+        parameters["couple_pension_cap_factor"],
+        parameters.at_start("couple_pension_cap_factor"),
+        parameters.at_start("couple_cap_form"),
+    )
+    undone[0] = 0.0
+    first_drawn = np.arange(len(undone))[:, None] - np.maximum(np.arange(n_ages) - entry_age, 0)
+    at_entry = np.where(first_drawn >= 0, undone[np.maximum(first_drawn, 0)], 0.0)
+    only_new = parameters["couple_cap_new_pensions_only"][:, None]
+    return (1.0 - only_new) * undone[:, None] + only_new * at_entry
 
 
 def capped_share(parameters: ResolvedParameters) -> np.ndarray:
@@ -181,6 +169,10 @@ class CapLift:
     """Rise of the new pension, ``[year, sex]``."""
     mean: np.ndarray
     """Mean over the pension sum, ``[year, sex]``."""
+    on_1_january: np.ndarray
+    """Rise under the rule of the year for the pensions of the December before, ``[year - 1, sex]``
+    or ``[year - 1, sex, age in December]``. A raise for new pensions only leaves them as they are
+    (Entscheid C-5.8)."""
 
 
 def lift_of_new_pensions(
@@ -247,7 +239,7 @@ def cap_lift(parameters: ResolvedParameters, stock: np.ndarray, entry_age: int) 
     lift = couple_cap_lift(parameters)
     only_new = parameters["couple_cap_new_pensions_only"]
     if not np.any(only_new) or not np.any(lift):
-        return CapLift(lift, lift, lift)
+        return CapLift(lift, lift, lift, lift[1:])
     undone = share_undone(
         parameters["couple_pension_cap_factor"],
         parameters.at_start("couple_pension_cap_factor"),
@@ -259,7 +251,8 @@ def cap_lift(parameters: ResolvedParameters, stock: np.ndarray, entry_age: int) 
     limited = lift_of_new_pensions(lift, undone, stock, entry_age, decline)
     by_cohort = (1.0 - share) * lift[:, :, None] + share * limited
     mean = (stock * by_cohort).sum(axis=2) / stock.sum(axis=2)
-    return CapLift(by_cohort, by_cohort[:, :, entry_age], mean)
+    on_1_january = (1.0 - share[1:]) * lift[1:, :, None] + share[1:] * limited[:-1]
+    return CapLift(by_cohort, by_cohort[:, :, entry_age], mean, on_1_january)
 
 
 def lifted(level: np.ndarray, lift: np.ndarray, maximum_factor: np.ndarray) -> np.ndarray:

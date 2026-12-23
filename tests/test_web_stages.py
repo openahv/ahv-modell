@@ -232,6 +232,31 @@ def statistics() -> dict[str, Any]:
     return web_statistics.statistics(web_export.inputs().parameter_set)
 
 
+def test_every_setting_on_its_own_names_its_own_years() -> None:
+    """The card says when the money is used up with this setting alone (decision D-2.1)."""
+    values: dict[str, Any] = {
+        "vat_ahv_standard_rate_points": 1.6,
+        "assumption.strukturfaktor": "tiefer",
+    }
+    result = web_export.effects("base", values)
+    assert (
+        result["reference"]["landmarks"]
+        == web_export.calculate("base", {}, need=False)["landmarks"]
+    )
+    for lever in result["levers"]:
+        alone = {lever["id"]: values[lever["id"]]}
+        expected = web_export.calculate("base", alone, need=False)["landmarks"]
+        assert lever["landmarks"] == expected
+    first = [lever["landmarks"]["fund_used_up_first"] for lever in result["levers"]]
+    assert len(set(first)) == 2  # the two settings move the year in different directions
+
+
+def test_the_laws_of_a_run_know_the_uncertain_assumptions() -> None:
+    law = {"reference_age_men": {"reform": {"value": 66, "start": 2030, "per_year": None}}}
+    result = web_export.calculate("base", {"assumption.pflege": "ganz", **law}, need=False)
+    assert list(result["laws"]) == ["reference_age_men"]
+
+
 def test_the_past_of_a_rate_is_the_published_series_as_a_share(statistics: dict[str, Any]) -> None:
     series = stochastic.measured_series()
     for name in web_statistics.MEASURED_RATES:

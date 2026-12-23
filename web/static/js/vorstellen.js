@@ -1,9 +1,9 @@
 // Seite «Vorstellen»: macht aus den gespeicherten Varianten eine Datengeschichte. Jede Aussage ist ein Abschnitt mit einer Grafik; im
 // Vortrag wird jeder Abschnitt eine Folie. Die Varianten kommen aus dem Speicher des Browsers oder aus einem Link; die Zahlen rechnet
 // das Modell (gespeicherte Läufe zuerst, was fehlt, im Browser). Diese Datei ordnet, zeichnet und schreibt Sätze aus den Zahlen
-// der Läufe; sie rechnet keine AHV-Grösse und wertet nicht: Reihenfolgen folgen dem Jahr, in dem der Fonds leer ist.
+// der Läufe; sie rechnet keine AHV-Grösse und wertet nicht: Reihenfolgen folgen dem Jahr, bis zu dem das Geld reicht.
 
-import { axisTitle, zones } from "./abbildungen.js";
+import { axisTitle, usedUpMarks, zones } from "./abbildungen.js";
 import { saveImage } from "./bild.js";
 import { cardOf, describeSettings, settingGroups } from "./beschreibung.js";
 import { stagesOf, writeSettings } from "./einstellung.js";
@@ -15,6 +15,7 @@ import { createForecast } from "./prognose.js";
 import { Rechenkern } from "./rechenkern.js";
 import { calm } from "./ruhe.js";
 import { COLOURS, changeSolution, changeTalk, onSolutions, readResult, readShare, resultKey, shareHash, solutions, takeSolutions, talk, writeResult } from "./speicher.js";
+import { fundYears } from "./zeitreihen.js";
 
 const ENDS = [2040, 2050, 2070, 2130]; // Endjahre zur Wahl
 const NAME = 26; // Zeichen eines Namens am Linienende
@@ -50,7 +51,8 @@ const resultOf = (one, scenario = one.scenario) => (Object.keys(one.values).leng
 const plainOf = (one) => laeufe.runs[one.scenario];
 const ratio = (value) => formatQuantity(value, "percent_of_expenditure", texts);
 const ready = () => chosen().filter((one) => resultOf(one));
-const emptyYear = (run) => run.landmarks.fund_negative_first;
+// Reicht das Geld im Fonds bis zum Ende des gezeigten Zeitraums? Nur, wenn bis dahin auch immer Geld angelegt ist (Entscheid D-2.1).
+const lasts = (run) => (fundYears(run).gone ?? Infinity) > state.until;
 
 function svg(tag, attributes = {}, ...children) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -63,22 +65,26 @@ function svg(tag, attributes = {}, ...children) {
 
 // Was eine Variante mit dem Fonds macht, als Titel ihres Kapitels.
 function headline(one) {
-  const [own, plain] = [emptyYear(resultOf(one)), emptyYear(plainOf(one))];
-  const words = { name: one.name, jahr: own, basis: plain, ende: laeufe.model.last_year, dauer: own !== null && plain !== null ? Math.abs(own - plain) : null };
-  if (own === null) return t(plain === null ? "vortrag.titel_beide_nie" : "vortrag.titel_nie", words);
-  if (plain === null) return t("vortrag.titel_neu", words);
-  if (own === plain) return t("vortrag.titel_gleich", words);
-  return t(own > plain ? (words.dauer === 1 ? "vortrag.titel_laenger_eins" : "vortrag.titel_laenger") : words.dauer === 1 ? "vortrag.titel_kuerzer_eins" : "vortrag.titel_kuerzer", words);
+  const [own, plain] = [fundYears(resultOf(one)), fundYears(plainOf(one))];
+  const never = t(plain.gone === null ? "rechner.kachel_nie" : "rechner.kachel_nie_ganz");
+  const words = { name: one.name, jahr: own.empty, ab: own.idle, nie: never, ende: laeufe.model.last_year, dauer: Math.abs(own.empty - plain.empty) };
+  if (own.gone === null) return t(plain.gone === null ? "vortrag.titel_beide_nie" : "vortrag.titel_nie", words);
+  if (own.empty === null) return t("vortrag.titel_nie_ganz", words);
+  if (plain.empty === null) return t("vortrag.titel_neu", words);
+  if (own.empty === plain.empty) return t("vortrag.titel_gleich", words);
+  return t(own.empty > plain.empty ? (words.dauer === 1 ? "vortrag.titel_spaeter_eins" : "vortrag.titel_spaeter") : words.dauer === 1 ? "vortrag.titel_frueher_eins" : "vortrag.titel_frueher", words);
 }
 
-// Der Stand am Ende des Zeitraums und der tiefste Stand.
+// Gleich nach dem Titel: ab wann schon nichts mehr angelegt ist, dann der Stand am Ende des Zeitraums und der tiefste Stand.
 function standText(one) {
   const own = resultOf(one).yearly.fund_ratio;
   const plain = plainOf(one).yearly.fund_ratio;
   const span = own.slice(1, place() + 1);
   const lowest = span.reduce((best, value, i) => (value < span[best] ? i : best), 0);
   const words = { jahr: state.until, wert: ratio(own[place()]), basis: ratio(plain[place()]), tief_jahr: base() + 1 + lowest, tief: ratio(span[lowest]) };
-  return `${t("vortrag.stand", words)}${span[lowest] >= 0 && lowest < span.length - 1 ? ` ${t("vortrag.tiefster", words)}` : ""}`;
+  const { empty, idle } = fundYears(resultOf(one));
+  const early = empty !== null && idle !== null ? `${t("vortrag.schon_ab", { ab: idle })} ` : "";
+  return `${early}${t("vortrag.stand", words)}${span[lowest] >= 0 && lowest < span.length - 1 ? ` ${t("vortrag.tiefster", words)}` : ""}`;
 }
 
 // Kleine Zahlen stehen im Titel als Wort («Zwei von vier Varianten»), am Anfang gross geschrieben.
@@ -87,10 +93,7 @@ const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const listed = (names) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ${t("vortrag.und")} ${names.at(-1)}`);
 const quoted = (list) => listed(list.map((one) => `«${one.name}»`));
-const holds = (one) => {
-  const year = emptyYear(resultOf(one));
-  return year === null || year > state.until;
-};
+const holds = (one) => lasts(resultOf(one));
 
 function overviewTitle(list) {
   const good = list.filter(holds).length;
@@ -103,12 +106,13 @@ const suggestedTitle = (list) => (list.length === 1 ? list[0].name : capital(t("
 function suggestedLead(list) {
   const done = list.filter((one) => resultOf(one));
   const good = done.filter(holds);
-  const bad = done.filter((one) => !holds(one)).sort((a, b) => emptyYear(resultOf(b)) - emptyYear(resultOf(a)));
-  const plain = emptyYear(laeufe.runs.base);
+  const end = (one) => fundYears(resultOf(one));
+  const bad = done.filter((one) => !holds(one)).sort((a, b) => end(b).gone - end(a).gone);
+  const plain = fundYears(laeufe.runs.base);
   return [
-    plain === null ? "" : t("vortrag.lead_ohne", { jahr: plain }),
+    plain.empty === null ? "" : t(plain.idle === null ? "vortrag.lead_ohne" : "vortrag.lead_ohne_ab", { jahr: plain.empty, ab: plain.idle }),
     good.length ? t("vortrag.lead_gut", { namen: quoted(good), jahr: state.until }) : "",
-    ...bad.slice(0, 3).map((one) => t("vortrag.lead_leer", { name: one.name, jahr: emptyYear(resultOf(one)) })),
+    ...bad.slice(0, 3).map((one) => t(end(one).empty === null ? "vortrag.lead_ab" : "vortrag.lead_aufgebraucht", { name: one.name, jahr: end(one).empty, ab: end(one).idle })),
   ].filter(Boolean).join(" ");
 }
 
@@ -245,17 +249,18 @@ function startSection() {
   const run = laeufe.runs.base;
   const names = { base: "referenz", low: "tief", high: "hoch" };
   const ageing = run.yearly.old_age_dependency_ratio;
-  const words = { jahr: emptyYear(run), ende: laeufe.model.last_year, heute: base(), bis: state.until, alt: formatNumber(ageing[0], 0), alt_bis: formatNumber(ageing[place()], 0), defizit: run.landmarks.pay_as_you_go_negative_first };
-  const title = () => t(words.jahr === null ? "vortrag.lage_nie" : "vortrag.lage_titel", words);
+  const { empty, idle, gone } = fundYears(run);
+  const words = { jahr: empty, ab: idle, ende: laeufe.model.last_year, heute: base(), bis: state.until, alt: formatNumber(ageing[0], 0), alt_bis: formatNumber(ageing[place()], 0), defizit: run.landmarks.pay_as_you_go_negative_first };
+  const title = () => t(empty !== null ? "vortrag.lage_titel" : gone === null ? "vortrag.lage_nie" : "vortrag.lage_nie_ganz", words);
   const chart = chartBox(
-    () => fundConfig(["high", "base", "low"].map((scenario) => ({ id: scenario, label: t(`lauf.${scenario}`), short: t(`lauf.${scenario}`), values: laeufe.runs[scenario].yearly.fund_ratio, first: base(), cls: names[scenario] })), 400),
+    () => fundConfig(["high", "base", "low"].map((scenario) => ({ id: scenario, label: t(`lauf.${scenario}`), short: t(`lauf.${scenario}`), values: laeufe.runs[scenario].yearly.fund_ratio, first: base(), cls: names[scenario] })), 400, { yearMarks: usedUpMarks("fund_ratio", run) }),
     title,
   );
   const node = section(
     "",
     el("p", { class: "vortrag-vorzeile" }, t("vortrag.lage")),
     el("h2", {}, title()),
-    el("div", { class: "vortrag-spalten" }, el("div", {}, el("p", { class: "vortrag-text" }, t("vortrag.lage_alter", words)), words.defizit === null ? null : el("p", { class: "vortrag-text" }, t("vortrag.lage_defizit", words)), el("p", { class: "vortrag-text" }, t("vortrag.lage_szenarien"))), chart.node),
+    el("div", { class: "vortrag-spalten" }, el("div", {}, idle === null ? null : el("p", { class: "vortrag-text" }, t("vortrag.lage_ab", words)), el("p", { class: "vortrag-text" }, t("vortrag.lage_alter", words)), words.defizit === null ? null : el("p", { class: "vortrag-text" }, t("vortrag.lage_defizit", words)), el("p", { class: "vortrag-text" }, t("vortrag.lage_szenarien"))), chart.node),
   );
   return { ...chart, node };
 }
@@ -273,27 +278,35 @@ function overviewSection(list) {
   return { ...chart, node };
 }
 
-// Wie lange das Geld reicht: ein Balken je Variante vom Basisjahr bis zum Jahr, in dem der Fonds leer ist.
+// Wie lange das Geld reicht: ein Balken je Variante vom Basisjahr bis zum Jahr, in dem es aufgebraucht ist. Der helle Teil beginnt,
+// wo schon nichts mehr angelegt ist.
 function reachSection(list) {
   const done = list.filter((one) => resultOf(one));
   if (done.length < 2) return null;
   const last = laeufe.model.last_year;
-  const rows = [...[...new Set(done.map((one) => one.scenario))].map((scenario) => ({ name: scenario === "base" ? t("vortrag.ohne") : t("vortrag.ohne_szenario", { szenario: t(`lauf.${scenario}`) }), year: emptyYear(laeufe.runs[scenario]), cls: "ohne" })), ...done.map((one) => ({ name: one.name, year: emptyYear(resultOf(one)), cls: colourClass(one) }))].sort((a, b) => (b.year ?? Infinity) - (a.year ?? Infinity));
-  const never = done.filter((one) => emptyYear(resultOf(one)) === null);
-  const longest = rows.find((row) => row.year !== null && row.cls !== "ohne");
-  const title = never.length ? t(never.length === 1 ? "vortrag.reichweite_eine" : "vortrag.reichweite_nie", { zahl: word(never.length), name: never[0].name, ende: last }) : t("vortrag.reichweite_laengste", { name: longest.name, jahr: longest.year });
+  const rows = [...[...new Set(done.map((one) => one.scenario))].map((scenario) => ({ name: scenario === "base" ? t("vortrag.ohne") : t("vortrag.ohne_szenario", { szenario: t(`lauf.${scenario}`) }), ...fundYears(laeufe.runs[scenario]), cls: "ohne" })), ...done.map((one) => ({ name: one.name, ...fundYears(resultOf(one)), cls: colourClass(one) }))].sort((a, b) => (b.empty ?? Infinity) - (a.empty ?? Infinity) || (b.gone ?? Infinity) - (a.gone ?? Infinity));
+  const never = done.filter((one) => fundYears(resultOf(one)).gone === null);
+  const longest = rows.find((row) => row.gone !== null && row.cls !== "ohne");
+  const title = never.length ? t(never.length === 1 ? "vortrag.reichweite_eine" : "vortrag.reichweite_nie", { zahl: word(never.length), name: never[0].name, ende: last }) : t(longest.empty === null ? "vortrag.titel_nie_ganz" : "vortrag.reichweite_laengste", { name: longest.name, jahr: longest.empty, ab: longest.idle, ende: last });
   const at = (year) => ((year - base()) / (last - base())) * 100;
   const bar = (row) => {
     const stick = el("span", { class: `reich-stab ${row.cls}` });
-    stick.style.width = `${row.year === null ? 100 : at(row.year)}%`;
-    return el("li", {}, el("span", { class: "reich-name" }, row.name), el("span", { class: "reich-bahn" }, stick, el("span", { class: "reich-jahr" }, row.year === null ? t("vortrag.nie") : String(row.year))));
+    const end = at(row.empty ?? last);
+    stick.style.width = `${end}%`;
+    if (row.idle !== null) {
+      const pale = el("span", { class: "reich-hell" });
+      pale.style.width = `${(1 - at(row.idle) / end) * 100}%`;
+      stick.append(pale);
+    }
+    const label = row.empty !== null ? String(row.empty) : t(row.gone === null ? "rechner.kachel_nie" : "rechner.kachel_nie_ganz");
+    return el("li", {}, el("span", { class: "reich-name" }, row.name), el("span", { class: "reich-bahn" }, stick, el("span", { class: "reich-jahr" }, label)));
   };
   const marks = (cls, text) => el("div", { class: cls, "aria-hidden": "true" }, [base(), 2050, 2075, 2100, last].map((year) => {
     const mark = el("span", {}, text ? year : "");
     mark.style.left = `${at(year)}%`;
     return mark;
   }));
-  return { node: section("", el("h2", {}, title), el("p", { class: "vortrag-text" }, t("vortrag.reichweite_text", { von: base() })), el("div", { class: "reich" }, marks("reich-gitter", false), el("ol", { class: "reichweite" }, rows.map(bar))), marks("reich-achse", true)), draw() {} };
+  return { node: section("", el("h2", {}, title), el("p", { class: "vortrag-text" }, t("vortrag.reichweite_text", { von: base() }), rows.some((row) => row.idle !== null) ? ` ${t("vortrag.reichweite_hell")}` : ""), el("div", { class: "reich" }, marks("reich-gitter", false), el("ol", { class: "reichweite" }, rows.map(bar))), marks("reich-achse", true)), draw() {} };
 }
 
 // Das Kapitel einer Variante: die Aussage, die Kurve gegen den Weg ohne Änderung, was eingestellt ist und die Erklärung der Person.
@@ -303,7 +316,7 @@ function solutionSection(one, number, count) {
   }
   const reforms = [...new Set(Object.entries(one.values).filter(([id]) => annahmen.parameters[id]?.slider?.reform).flatMap(([, setting]) => stagesOf(setting, laeufe.model.first_projection_year).map((stage) => stage.start)))].sort((a, b) => a - b);
   const chart = chartBox(
-    () => fundConfig([...plainSeries([one], { band: true }), ownSeries(one, { band: true })], 400, { yearMarks: reforms.slice(0, 1).map((year) => ({ year, label: t("vortrag.ab", { jahr: year }) })) }),
+    () => fundConfig([...plainSeries([one], { band: true }), ownSeries(one, { band: true })], 400, { yearMarks: [...reforms.slice(0, 1).map((year) => ({ year, label: t("vortrag.ab", { jahr: year }) })), ...usedUpMarks("fund_ratio", resultOf(one)).map((mark) => ({ ...mark, row: reforms.length ? 1 : 0 }))] }),
     () => headline(one),
   );
   const settings = describeSettings(annahmen, one.values, one.scenario).filter((line) => !line.start);
@@ -315,7 +328,7 @@ function solutionSection(one, number, count) {
     el(
       "div",
       { class: "vortrag-spalten" },
-      el("div", {}, el("p", { class: "vortrag-text" }, standText(one)), state.foreign && !one.note ? null : note, el("h3", {}, t("vortrag.eingestellt")), el("ul", { class: "vortrag-liste" }, settings.map((line) => el("li", {}, line.text)), one.scenario === "base" ? null : el("li", {}, t("vortrag.szenario", { szenario: t(`lauf.${one.scenario}`) }))), el("p", { class: "nur-bildschirm" }, el("a", { href: `${root}rechner.html#${writeSettings(one.scenario, one.values, stand.version)}` }, t("vortrag.oeffnen")))),
+      el("div", {}, el("p", { class: "vortrag-text" }, standText(one)), state.foreign && !one.note ? null : note, el("h3", {}, t("vortrag.eingestellt")), el("ul", { class: "vortrag-liste" }, settings.map((line) => el("li", {}, line.text)), one.scenario === "base" ? null : el("li", {}, t("vortrag.szenario", { szenario: t(`lauf.${one.scenario}`) }))), el("p", { class: "nur-bildschirm" }, el("a", { href: `${root}rechner.html#${writeSettings(annahmen, one.scenario, one.values, stand.version)}` }, t("vortrag.oeffnen")))),
       chart.node,
     ),
   );
@@ -401,7 +414,7 @@ function rangeSection(list) {
   if (!complete.length) return { node: section("", el("h2", {}, t("vortrag.anders_titel")), el("p", { class: "vortrag-text" }, t("vortrag.wird_gerechnet"))), draw() {} };
   const host = el("div", { class: "vortrag-grafik" });
   const rows = [{ name: t("vortrag.ohne"), cls: "ohne", run: (scenario) => laeufe.runs[scenario] }, ...complete.map((one) => ({ name: one.name, cls: colourClass(one), run: (scenario) => resultOf(one, scenario) }))].map((row) => ({ ...row, values: Object.fromEntries(scenarios.map((scenario) => [scenario, row.run(scenario).yearly.fund_ratio[place()]])) }));
-  const robust = rows.slice(1).filter((row) => row.values.low >= 0);
+  const robust = rows.slice(1).filter((row) => lasts(row.run("low")));
   const title = () => capital(t(robust.length === rows.length - 1 ? "vortrag.anders_alle" : robust.length === 0 ? "vortrag.anders_keine" : robust.length === 1 ? "vortrag.anders_eine" : "vortrag.anders_einige", { zahl: word(robust.length), jahr: state.until, name: robust[0]?.name }));
   function draw() {
     const width = Math.max(300, Math.round(host.clientWidth / zoom()));
@@ -417,8 +430,8 @@ function rangeSection(list) {
     const x = (value) => left + ((value - low) / (high - low)) * (width - left - right);
     const height = top + rows.length * line + 26;
     const drawing = svg("svg", { viewBox: `0 0 ${width} ${height}`, width: width * zoom(), height: height * zoom(), role: "img", "aria-label": rows.map((row) => `${row.name}: ${scenarios.map((scenario) => `${t(`lauf.${scenario}`)} ${ratio(row.values[scenario])}`).join(", ")}`).join("; ") });
-    // «leer» steht links seiner Linie, «eine Jahresausgabe» rechts: So stossen die beiden nie zusammen.
-    for (const [value, label, side] of [[0, t("vortrag.leer"), -1], [100, t(wide ? "vortrag.jahresausgabe" : "vortrag.jahresausgabe_kurz"), 1]]) drawing.append(svg("line", { class: value ? "g-marke" : "g-null", x1: x(value), x2: x(value), y1: 4, y2: height - 22 }), svg("text", { class: "g-text", x: x(value) + side * 5, y: 14, "text-anchor": side < 0 ? "end" : "start" }, label));
+    // «null» steht links seiner Linie, «eine Jahresausgabe» rechts: So stossen die beiden nie zusammen.
+    for (const [value, label, side] of [[0, t("vortrag.null"), -1], [100, t(wide ? "vortrag.jahresausgabe" : "vortrag.jahresausgabe_kurz"), 1]]) drawing.append(svg("line", { class: value ? "g-marke" : "g-null", x1: x(value), x2: x(value), y1: 4, y2: height - 22 }), svg("text", { class: "g-text", x: x(value) + side * 5, y: 14, "text-anchor": side < 0 ? "end" : "start" }, label));
     rows.forEach((row, i) => {
       const y = top + i * line + (wide ? line / 2 : line / 2 + 10);
       const cls = row.cls === "ohne" ? "referenz" : row.cls;
@@ -453,9 +466,10 @@ function tableSection(list) {
     const span = level.slice(1);
     const lowest = span.reduce((best, value, i) => (value < span[best] ? i : best), 0);
     const at = (column, year) => run.yearly[column][year - base()];
-    return el("tr", { class: cls }, el("th", { scope: "row" }, el("span", { class: "vortrag-farbe", "aria-hidden": "true" }), name), el("td", {}, emptyYear(run) === null ? t("zahl.nie", { jahr: last }) : String(emptyYear(run))), ...years.map((year) => el("td", {}, ratio(at("fund_ratio", year)))), el("td", {}, `${ratio(span[lowest])} (${base() + 1 + lowest})`), el("td", {}, formatQuantity(at("fund_2025_prices", state.until), "chf_million_2025_prices", texts)), el("td", {}, formatQuantity(at("pay_as_you_go_result_2025_prices", state.until), "chf_million_2025_prices", texts, true)));
+    const { empty, idle, gone } = fundYears(run);
+    return el("tr", { class: cls }, el("th", { scope: "row" }, el("span", { class: "vortrag-farbe", "aria-hidden": "true" }), name), el("td", {}, empty !== null ? String(empty) : gone === null ? t("zahl.nie", { jahr: last }) : t("rechner.kachel_nie_ganz")), el("td", {}, idle === null ? "–" : String(idle)), ...years.map((year) => el("td", {}, ratio(at("fund_ratio", year)))), el("td", {}, `${ratio(span[lowest])} (${base() + 1 + lowest})`), el("td", {}, formatQuantity(at("fund_2025_prices", state.until), "chf_million_2025_prices", texts)), el("td", {}, formatQuantity(at("pay_as_you_go_result_2025_prices", state.until), "chf_million_2025_prices", texts, true)));
   };
-  const head = [t("vortrag.spalte_variante"), t("kachel.fund_negative_first"), ...years.map((year) => t("vortrag.spalte_fonds", { jahr: year })), t("vortrag.spalte_tief"), t("vortrag.spalte_franken", { jahr: state.until }), t("vortrag.spalte_ergebnis", { jahr: state.until })];
+  const head = [t("vortrag.spalte_variante"), t("kachel.fund_used_up_first"), t("vortrag.spalte_angelegt"), ...years.map((year) => t("vortrag.spalte_fonds", { jahr: year })), t("vortrag.spalte_tief"), t("vortrag.spalte_franken", { jahr: state.until }), t("vortrag.spalte_ergebnis", { jahr: state.until })];
   const table = el(
     "table",
     { class: "vortrag-tabelle" },

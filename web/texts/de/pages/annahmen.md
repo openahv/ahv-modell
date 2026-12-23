@@ -26,6 +26,8 @@ Jeder Wert hat eine Art ([[d Q-2.1]]): **gemessen** (Startwerte aus der Statisti
 
 <p class="klein">Gemessen bis [[j base_year]] (Punkte), danach der Weg des Modells im Referenzszenario. Blau unterlegt gilt die amtliche Annahme, orange die eigene Fortsetzung des Modells. Ein Klick auf den Namen öffnet die Karte im Rechner.</p>
 
+<p class="klein">Löhne und Preise bis [[h inflation]] sind jene, mit denen das BSV seine Finanzperspektiven vom 2. Juli 2026 gerechnet hat. Der Bund passt solche Prognosen mehrmals im Jahr an. Im Dezember 2026 erwartete er tiefere Löhne, aber mehr Stellen. Das Modell bleibt beim Stand des BSV, damit sich die zwei Rechnungen vergleichen lassen.</p>
+
 <div id="blatt-wichtig"></div>
 
 <h2 class="blatt-teil" id="teil-2">2 Das Gesetz, mit dem gerechnet wird</h2>

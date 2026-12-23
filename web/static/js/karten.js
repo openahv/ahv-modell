@@ -12,13 +12,19 @@ import { createForecast } from "./prognose.js";
 import { potCard } from "./toepfe.js";
 import { cardEffect } from "./wirkung.js";
 import { currentRange } from "./zeitraum.js";
+import { fundYears } from "./zeitreihen.js";
 
 // Zwei Anteile, die zusammen 100 % ergeben: Der Regler stellt den ersten ein, der zweite ist sein Rest (Mischindex: Löhne und
 // Preise). Beide lassen sich eintippen; der andere passt sich an.
 const COMPLEMENTS = { pension_index_wage_weight: { first: "karte.anteil_loehne", second: "karte.anteil_preise" } };
 
 // Ein kurzer Hinweis auf der Karte (Schlüssel im Textkatalog), wo eine Zahl ohne ihn schwer zu lesen ist.
-const CARD_NOTES = { pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight", emigration: "karte.hinweis.emigration" };
+const CARD_NOTES = {
+  pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight",
+  emigration: "karte.hinweis.emigration",
+  reference_age_men: "karte.hinweis.reference_age",
+  reference_age_women: "karte.hinweis.reference_age",
+};
 
 // Die Karten, auf denen steht, dass die Obergrenze der Auswanderung greift (Entscheid A-1.9).
 const MIGRATION = new Set(["immigration", "emigration"]);
@@ -31,10 +37,14 @@ const CARD_MEANINGS = {
   contribution_years_earlier: "karte.heisst.contribution_years_earlier",
   credit_effect_factor: "karte.heisst.credit_effect_factor",
   couple_pension_cap_factor: "karte.heisst.couple_pension_cap_factor",
+  structural_factor_men: "karte.heisst.structural_factor",
+  structural_factor_women: "karte.heisst.structural_factor",
+  reference_age_pass_through: "karte.heisst.reference_age_pass_through",
+  reference_age_pass_through_labour: "karte.heisst.reference_age_pass_through_labour",
 };
 
-// Rendite und Schuldzins (Entscheide D-2.4 und D-2.5): Der Hinweis nennt das Jahr, ab dem der Fonds im Lauf leer ist, also ab
-// wann die eine Annahme aufhört und die andere beginnt; der zweite Schlüssel gilt, wenn er nie leer ist.
+// Rendite und Schuldzins (Entscheide D-2.4 und D-2.5): Der Hinweis nennt das erste Jahr, in dem das Modell Schuldzins statt
+// Rendite rechnet, also ab wann die eine Annahme aufhört und die andere beginnt; der zweite Schlüssel gilt, wenn es keines gibt.
 const FUND_NOTES = {
   fund_real_return: ["karte.hinweis.fund_real_return", "karte.hinweis.fund_real_return_nie"],
   fund_debt_real_interest: ["karte.hinweis.fund_debt_real_interest", "karte.hinweis.fund_debt_real_interest_nie"],
@@ -94,12 +104,13 @@ export function createCards(ctx) {
     };
   }
 
-  // Eine Einstellung mit genau zwei Möglichkeiten (0 oder 1): zwei Knöpfe mit Namen statt eines Reglers.
+  // Eine Einstellung mit zwei oder drei Möglichkeiten (0, 1 und 2): Knöpfe mit Namen statt eines Reglers.
   function choiceControl(id, entry, onSet) {
-    const buttons = [1, 0].map((value) => el("button", { type: "button", class: "wahl", onclick: () => onSet(value) }, choiceText(id, value)));
+    const choices = [1, 0, 2].filter((value) => choiceText(id, value) !== null);
+    const buttons = choices.map((value) => el("button", { type: "button", class: "wahl", onclick: () => onSet(value) }, choiceText(id, value)));
     return {
       node: el("div", { class: "schnellwahl", role: "group", "aria-label": entry.label }, buttons),
-      show: (value) => buttons.forEach((button, place) => button.setAttribute("aria-pressed", String(value === 1 - place))),
+      show: (value) => buttons.forEach((button, place) => button.setAttribute("aria-pressed", String(value === choices[place]))),
     };
   }
   const settingControl = (id, entry, onSet, suffix) => (choiceText(id, 0) === null ? valueControl(id, entry, onSet, null, suffix) : choiceControl(id, entry, onSet));
@@ -238,9 +249,9 @@ export function createCards(ctx) {
     }
 
     function fundNote() {
-      const empty = (state.result ?? laeufe.runs[state.scenario]).landmarks.fund_negative_first;
+      const first = (state.result ?? laeufe.runs[state.scenario]).landmarks.fund_debt_interest_first;
       const other = annahmen.parameters.fund_debt_real_interest.label;
-      return t(FUND_NOTES[id][empty === null ? 1 : 0], { jahr: empty, ende: laeufe.model.last_year, karte: other });
+      return t(FUND_NOTES[id][first === null ? 1 : 0], { jahr: first, ende: laeufe.model.last_year, karte: other });
     }
 
     // Der Schalter: sichtbar, wo es einen Messwert gibt, der vom Szenario abweicht.
@@ -354,14 +365,15 @@ export function createCards(ctx) {
     return { node: card, draw };
   }
 
-  // Ab wann der Fonds mit dieser Einstellung allein leer ist, gegenüber dem Ausgangsszenario. Die Jahre stehen in den Läufen.
+  // Wann das Geld im Fonds mit dieser Einstellung allein aufgebraucht ist, gegenüber dem Ausgangsszenario. Die Jahre kommen vom Modell.
   function emptyText(effects, lever) {
-    if (effects.quantity !== "fund_ratio") return "";
-    const empty = (level) => effects.years.find((year, place) => level[place] !== null && level[place] < 0) ?? null;
-    const [mine, reference] = [empty(lever.level), empty(effects.reference.level)];
-    const words = { jahr: mine, basis: reference, ende: laeufe.model.last_year };
-    if (mine === reference) return t(mine === null ? "wirkung.leer_beide_nie" : "wirkung.leer_gleich", words);
-    return t(mine === null ? "wirkung.leer_nie" : reference === null ? "wirkung.leer_neu" : "wirkung.leer_statt", words);
+    if (!effects.quantity.startsWith("fund") || !lever.landmarks) return "";
+    const [own, plain] = [fundYears(lever), fundYears(effects.reference)];
+    const words = { jahr: own.empty, basis: plain.empty, ende: laeufe.model.last_year, ab: own.idle };
+    const idle = own.idle === null ? "" : ` ${t("wirkung.nichts_angelegt", words)}`;
+    if (own.empty === null) return own.idle !== null ? t("wirkung.aufgebraucht_nie_ganz", words) : t(plain.gone === null ? "wirkung.aufgebraucht_beide_nie" : plain.empty === null ? "wirkung.aufgebraucht_nie" : "wirkung.aufgebraucht_nie_statt", words);
+    if (own.empty === plain.empty) return `${t("wirkung.aufgebraucht_gleich", words)}${idle}`;
+    return `${t(plain.empty === null ? "wirkung.aufgebraucht_neu" : "wirkung.aufgebraucht_statt", words)}${idle}`;
   }
 
   // Wo die Grösse der Grafik am Ende des gezeigten Zeitraums steht, mit dieser Einstellung allein und ohne sie.

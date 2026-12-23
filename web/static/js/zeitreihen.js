@@ -8,6 +8,15 @@ export function valueOf(series, year) {
   return place >= 0 && place < series.values.length ? (series.values[place] ?? null) : null;
 }
 
+// Wie lange das Geld im Fonds eines Laufs reicht (Entscheid D-2.1). empty: das Jahr, an dessen Ende es aufgebraucht ist. idle: das Jahr,
+// ab dem schon nichts mehr angelegt ist, wenn es früher kommt oder das Geld nie ganz aufgebraucht ist. gone: das erste der beiden; ist
+// es null, reicht das Geld bis zum Ende der Rechnung. Nur dann sagt die Seite «nie» und «reicht».
+export function fundYears(run) {
+  const { fund_used_up_first: empty, fund_debt_interest_first: borrowing } = run.landmarks;
+  const idle = borrowing !== null && (empty === null || borrowing < empty) ? borrowing : null;
+  return { empty, idle, gone: idle ?? empty };
+}
+
 // Die Zeiträume am Stück, in denen eine Reihe unter einem Wert liegt: [{ von, bis }, …].
 export function spansBelow(series, limit) {
   const spans = [];

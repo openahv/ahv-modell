@@ -109,29 +109,29 @@ overrides:
     sources:
       - {id: rentenanpassung_2015, at: "Art. 4 Bst. a (Landesindex 99,5 Punkte, Dezember 2010 = 100)"}
     rationale: >-
-      Verordnung 15, die bis Ende des Startjahres 2017 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
-      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+      Verordnung 15, die bis Ende des Startjahres 2017 zuletzt beschlossen war. Der Wert belegt den Teilstand; die
+      Anpassungen danach messen ab dem festen Stand des Gesetzes (Art. 51ter Abs. 1bis AHVV; Entscheid C-4.3).
 
   pension_index_wage_level:
     path: {2017: 2361, 2025: 2361}
     sources:
       - {id: rentenanpassung_2015, at: "Art. 4 Bst. b (Nominallohnindex 2361 Punkte, Juni 1939 = 100)"}
     rationale: >-
-      Verordnung 15, die bis Ende des Startjahres 2017 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
-      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+      Verordnung 15, die bis Ende des Startjahres 2017 zuletzt beschlossen war. Der Wert belegt den Teilstand; die
+      Anpassungen danach messen ab dem festen Stand des Gesetzes (Art. 51ter Abs. 1bis AHVV; Entscheid C-4.3).
 
   price_index_level_start:
-    value: 98.0
+    value: 196.8
     sources:
-      - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zelle J108 (Jahresdurchschnitt 2017, Dezember 2010 = 100: 98,0)"}
+      - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zelle E108 (Jahresdurchschnitt 2017, September 1977 = 100: 196,8)"}
     rationale: >-
-      Beobachteter Stand des Startjahres 2017 auf der Basis der Verordnung 15; mit ihm rechnet das Modell den Stand
-      der Verordnung in seinen Index um (Startjahr = 1).
+      Beobachteter Stand des Startjahres 2017 auf der Indexbasis von Art. 51ter Abs. 1bis AHVV; mit ihm rechnet das
+      Modell den Stand bei 100 Punkten des Rentenindexes in seinen Index um (Startjahr = 1).
 
   wage_index_level_start:
     value: 2395
     sources:
       - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zelle B21 (Nominallohnindex Total, 2017: 2395)"}
     rationale: >-
-      Beobachteter Stand des Startjahres 2017 auf der Basis der Verordnung 15; mit ihm rechnet das Modell den Stand
-      der Verordnung in seinen Index um (Startjahr = 1).
+      Beobachteter Stand des Startjahres 2017 auf der Indexbasis von Art. 51ter Abs. 1bis AHVV; mit ihm rechnet das
+      Modell den Stand bei 100 Punkten des Rentenindexes in seinen Index um (Startjahr = 1).

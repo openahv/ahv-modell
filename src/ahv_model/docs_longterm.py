@@ -28,6 +28,7 @@ from ahv_model.back_calculation import (
     check_calibration,
     december_pension_sums,
     drift_by_pension_item,
+    pension_sums_of_the_year,
     rolling_pensions,
 )
 from ahv_model.benefits import observed_commuter_share
@@ -91,6 +92,7 @@ ADDITIONAL_SETS = (
     "alternative_mwst_trend_2015_2025",
     "lebenserwartung_bfs_periodentafeln",
     "sterblichkeit_plateau_0_5",
+    "iv_zins_1_ab_2027",
 )
 """Additional parameter sets in ``parameters/scenarios/`` shown in the chapter «Unsicherheit», in
 display order (Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»))."""
@@ -933,7 +935,8 @@ def pension_drift_parts() -> tuple[str, str]:
         text, key ``drift``) of :func:`ahv_model.back_calculation.check_calibration`.
     """
     rolling = rolling_pensions()
-    drift = drift_by_pension_item(rolling, december_pension_sums())
+    years = range(int(rolling["year"].min()), int(rolling["year"].max()) + 1)
+    drift = drift_by_pension_item(rolling, pension_sums_of_the_year(december_pension_sums(), years))
     lines = [
         text("drift_header"),
         "|---|---:|---:|",

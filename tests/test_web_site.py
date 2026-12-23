@@ -33,9 +33,9 @@ import pytest
 from ahv_model import paths, web_export, web_pots
 from ahv_model.decisions import Decision, load_catalog
 from ahv_model.decisions import anchor as fixed_anchor
-from ahv_model.docs_longterm import lever_variables
+from ahv_model.effects import FLOWS, SUMS
+from ahv_model.expenditure_growth import CAUSES
 from ahv_model.parameters import ParameterKind, ParameterSet, SetBy
-from ahv_model.scenarios import sensitivity
 from ahv_model.sources import SourceKind
 from ahv_model.yaml_io import read_yaml
 
@@ -471,23 +471,6 @@ def test_the_numbers_in_the_texts_are_the_numbers_of_the_model(
     assert not problems, "\n".join(problems)
 
 
-def test_the_largest_levers_the_texts_name_are_those_of_the_sensitivity(built: Built) -> None:
-    """The texts name the largest lever and the largest among the own assumptions in words.
-
-    The ranking is computed, not written (decision L-3.2): the names must be those the model
-    derives from its sensitivity for the fund in the last year, as the report does.
-    """
-    last_year = read_json(built.dist / "daten" / "laeufe.json")["model"]["last_year"]
-    levers = lever_variables(sensitivity([last_year]), last_year)
-    assert levers["lever_first"].startswith("Lebenserwartung (BFS tief / hoch)")
-    assert levers["lever_assumption"].startswith("Strukturfaktor nach")
-    folder = TEXTS_FILE.parent / "pages"
-    limits = (folder / "grenzen.md").read_text(encoding="utf-8")
-    scenarios = (folder / "szenarien.md").read_text(encoding="utf-8")
-    claim = "nach der Sensitivität des heutigen Stands"
-    assert limits.lower().count(claim.lower()) == 2 and scenarios.count(claim) == 1
-
-
 def test_the_start_page_shows_the_fund_ratio_of_2040_and_the_first_year_below_zero(
     built: Built, pages: dict[str, PageParser]
 ) -> None:
@@ -500,9 +483,106 @@ def test_the_start_page_shows_the_fund_ratio_of_2040_and_the_first_year_below_ze
     shown_by_key = dict(pages["index.html"].numbers)
     assert shown_by_key["q|fund_ratio|base|2040"] == shown(ratio, unit, texts)
     assert shown_by_key["q|fund_ratio|base|2040"].endswith(f"{NBSP}%")
-    year = base["landmarks"]["fund_negative_first"]
-    assert year is not None
-    assert shown_by_key["m|fund_negative_first|base"] == str(year)
+    used_up = base["landmarks"]["fund_used_up_first"]
+    negative = base["landmarks"]["fund_negative_first"]
+    assert used_up is not None and negative is not None and used_up < negative
+    assert shown_by_key["m|fund_used_up_first|base"] == str(used_up)
+    assert shown_by_key["m|fund_negative_first|base"] == str(negative)
+
+    # Next to it: the fund without the loan to the IV and what the running revenue still covers.
+    def percent(value: float, decimals: int) -> str:
+        return f"{build.format_number(value, decimals)}{build.NARROW_SPACE}%"
+
+    yearly, base_year = base["yearly"], laeufe["model"]["base_year"]
+    money = yearly["fund_excl_iv_debt"][2040 - base_year]
+    without_loan = percent(100 * money / yearly["expenditure"][2040 - base_year], 1)
+    covered = percent(100 + yearly["pay_as_you_go_share"][used_up - base_year], 0)
+    text = re.sub(r"<[^>]+>", "", (built.dist / "index.html").read_text(encoding="utf-8"))
+    assert f"ohne das Darlehen an die IV {without_loan}" in text
+    assert f"decken auch dann {covered} der Ausgaben" in text
+
+
+def rendering_site(built: Built) -> Any:
+    """A :class:`build.Site` from the files of the build, to fill single tokens."""
+    folder = built.dist / "daten"
+    laeufe = read_json(folder / "laeufe.json")
+    data = {
+        **laeufe,
+        **read_json(folder / "annahmen.json"),
+        "runs": {**laeufe["runs"], **read_json(folder / "szenariodateien.json")["runs"]},
+    }
+    texts = read_json(folder / "texte.json")
+    return build.Site(data=data, texts=texts, config={}, stand={}, language="de")
+
+
+def test_the_lowest_fund_the_texts_name_is_the_lowest_of_the_run(built: Built) -> None:
+    site = rendering_site(built)
+    run, years = site.data["runs"]["base"], site.data["model"]["years"]
+    ratio = run["yearly"]["fund_ratio"]
+    lowest = min(ratio[1:])
+    assert site.token("a", "tief_jahr base", "") == str(years[ratio.index(lowest)])
+    assert site.token("a", "tief base", "") == (
+        f"{build.format_number(lowest, 1)}{build.NARROW_SPACE}%"
+    )
+
+
+def test_a_share_among_the_parameters_can_stand_in_percent(built: Built) -> None:
+    site = rendering_site(built)
+    shown_value = re.sub(
+        r"<[^>]+>", "", site.token("p", "federal_contribution_rate base 2040 1%", "")
+    )
+    assert shown_value == f"20,2{build.NARROW_SPACE}%"
+    plain = re.sub(r"<[^>]+>", "", site.token("p", "federal_contribution_rate base 2040 3", ""))
+    assert plain == "0,202"
+
+
+def test_a_threshold_that_holds_in_every_year_stops_a_sentence_on_its_first_missed_year(
+    built: Built,
+) -> None:
+    site = rendering_site(built)
+    assert site.token("v", "fund", "") == str(site.data["bsv"]["missed"]["fund"][0])
+    with pytest.raises(build.BuildError, match="expenditure"):
+        site.token("v", "expenditure", "")
+
+
+@pytest.mark.parametrize(
+    ("share", "words"),
+    [
+        (0.736, "rund 7"),
+        (0.547, "5 bis 6"),
+        (0.381, "rund 4"),
+        (0.356, "3 bis 4"),
+        (0.123, "rund 1"),
+        (0.06, "rund 1"),
+        (0.0, "weniger als 1"),
+        (0.94, "rund 9"),
+        (1.0, "mehr als 9"),
+    ],
+)
+def test_a_share_of_the_runs_in_tenths(share: float, words: str) -> None:
+    assert build.tenths(share, read_yaml(TEXTS_FILE)) == words
+
+
+def test_the_simulation_gives_its_shares_in_percent_and_in_tenths(built: Built) -> None:
+    site = rendering_site(built)
+    empty = site.data["stochastic"]["scenarios"]["low"]["empty"]
+    until = sum(empty["by_year"][: 2050 - site.data["model"]["base_year"] + 1])
+    assert site.token("w", "bis 2050 low", "").startswith(build.format_number(100 * until))
+    assert site.token("w", "zehntel bis 2050 low", "") == build.tenths(until, site.texts)
+    assert site.token("w", "zehntel nie low", "") == build.tenths(empty["never"], site.texts)
+
+
+def test_the_texts_of_the_interface_hold_numbers_and_no_token(built: Built) -> None:
+    """A token of ``ui.yaml`` reaches the scripts as plain words: they set it as text."""
+    source = read_yaml(TEXTS_FILE)
+    filled = read_json(built.dist / "daten" / "texte.json")
+    with_tokens = [key for key, text in source.items() if build.TOKEN.search(text)]
+    assert "marke.fund_negative_first.erklaerung" in with_tokens
+    for key in with_tokens:
+        assert not build.TOKEN.search(filled[key]) and "<" not in filled[key], key
+    run = read_json(built.dist / "daten" / "laeufe.json")["runs"]["base"]
+    lowest = build.format_number(min(run["yearly"]["fund_ratio"][1:]), 1)
+    assert lowest in filled["marke.fund_negative_first.erklaerung"]
 
 
 # --------------------------------------------------------------------------------------
@@ -554,6 +634,7 @@ process.stdout.write(JSON.stringify({
   numbers: cases.numbers.map(([value, decimals]) => format.formatNumber(value, decimals)),
   quantities: cases.quantities.map(
     ([value, unit]) => format.formatQuantity(value, unit, cases.texts)),
+  tenths: cases.tenths.map((share) => format.formatTenths(share, cases.texts)),
   unitFormats: format.UNIT_FORMATS,
 }));
 """
@@ -596,10 +677,10 @@ def test_the_notation_of_the_build_and_of_the_browser_are_the_same(tmp_path: Pat
         for unit in build.UNIT_FORMATS
         for value in (None, 0, 12.345, -7.5, 0.04321, 1234567.8, -0.0004)
     ]
+    shares = [step / 1000 for step in range(1001)]
     cases = tmp_path / "cases.json"
-    cases.write_text(
-        json.dumps({"numbers": numbers, "quantities": quantities, "texts": texts}), encoding="utf-8"
-    )
+    content = {"numbers": numbers, "quantities": quantities, "tenths": shares, "texts": texts}
+    cases.write_text(json.dumps(content), encoding="utf-8")
     done = subprocess.run(
         [node, str(script), module.as_uri(), str(cases)],
         capture_output=True,
@@ -624,6 +705,7 @@ def test_the_notation_of_the_build_and_of_the_browser_are_the_same(tmp_path: Pat
     ]
     assert not different, different[:10]
     assert {unit: list(fmt) for unit, fmt in build.UNIT_FORMATS.items()} == answer["unitFormats"]
+    assert [build.tenths(share, texts) for share in shares] == answer["tenths"]
 
 
 # --------------------------------------------------------------------------------------
@@ -650,10 +732,16 @@ PROBLEM_CODES = [
     "bad_start",
     "bad_per_year",
     "bad_stages",
+    "unknown_assumption",
+    "unknown_alternative",
+    "assumption_base_only",
     "no_deviation",
 ]
 LANDMARKS = [
     "fund_below_one_expenditure_first",
+    "fund_used_up_first",
+    "fund_used_up_last",
+    "fund_debt_interest_first",
     "fund_negative_first",
     "fund_negative_last",
     "pay_as_you_go_negative_first",
@@ -693,7 +781,11 @@ DYNAMIC_PREFIXES = {
     "rechner.status_",
     "rohwert.",
     "toepfe.",
+    "toepfe.birth_capital.text",
+    "toepfe.traeger_",
+    "toepfe.zahler_",
     "topfkarte.",
+    "topfkarte.dauer",
     "topfkarte.gruppe.",
     "vortrag.teil.",
     "wahl.",
@@ -718,7 +810,7 @@ def talk_parts() -> list[str]:
 def pot_keys() -> set[str]:
     """The keys of the pots (``toepfe.js``): per pot, per row of «Wer zahlt was?», per setting.
 
-    A setting with the range 0 to 1 in one step has a name for both choices.
+    A setting with the range 0 to 1 or 0 to 2 in steps of one has a name for every choice.
     """
     pots = web_pots.POTS
     keys = {f"grafik.toepfe_preise_{prices}" for prices in ("2025", "laufend")}
@@ -726,13 +818,23 @@ def pot_keys() -> set[str]:
         f"toepfe.{pot}.{part}"
         for pot in pots
         for part in ("titel", "grafik", "text", "lesen", "zusammenfassung")
-    } | {"toepfe.solidarity_fund.text_leer", "toepfe.solidarity_fund.lesen_leer"}
+    } | {f"toepfe.solidarity_fund.lesen_{state}" for state in ("leer", "offen")}
+    keys |= {f"toepfe.zahler_{payer}" for payer in web_pots.PAYERS.values()}
+    keys |= {f"toepfe.traeger_{payer}" for payer in (*web_pots.PAYERS.values(), "ahv_allein")}
+    keys |= {
+        f"{key}{timing}"
+        for key in ("toepfe.birth_capital.text", "topfkarte.dauer")
+        for timing in ("", "_frueh", "_spaet")
+    }
     parts = ("topf", "zahlt", "geld", "entlastet")
     keys |= {f"werzahlt.kopf_{part}" for part in parts}
-    keys |= {f"werzahlt.{row}.{part}" for row in ("ahv", "el", *pots) for part in parts}
+    keys |= {
+        f"werzahlt.{row}.{part}" for row in ("ahv", "gutschriften", "el", *pots) for part in parts
+    }
     keys |= {f"topfkarte.{pot}.{part}" for pot in pots for part in ("wozu", "wer")}
     keys |= {
-        f"topfkarte.gruppe.{group}" for group in ("einlage", "rendite", "zahler", "auszahlung")
+        f"topfkarte.gruppe.{group}"
+        for group in ("einlage", "dauer", "rendite", "zahler", "auszahlung")
     }
     parameters = web_export.inputs().parameter_set
     for lever, setting in read_yaml(SLIDERS_FILE)["settings"].items():
@@ -740,8 +842,9 @@ def pot_keys() -> set[str]:
             keys.add(f"topfkarte.{parameter_id.removeprefix(lever.removesuffix('amount'))}")
             slider = parameters[parameter_id].slider
             assert slider is not None
-            if (slider.min, slider.max, slider.step) == (0.0, 1.0, 1.0):
-                keys |= {f"wahl.{parameter_id}.{choice}" for choice in (0, 1)}
+            if slider.min == 0.0 and slider.step == 1.0 and slider.max <= 2.0:
+                choices = range(int(slider.max) + 1)
+                keys |= {f"wahl.{parameter_id}.{choice}" for choice in choices}
     return keys
 
 
@@ -779,7 +882,8 @@ def required_keys() -> set[str]:
         "achse.y.fund_ratio",
         "achse.y.pay_as_you_go_share",
     }
-    keys |= {"kachel.fund_negative_first", "kachel.fund_ratio"}
+    keys |= {"kachel.fund_used_up_first", "kachel.fund_ratio"}
+    keys |= {f"karte.zone.{zone}" for zone in ("beobachtet", "amtlich", "fortgeschrieben")}
     keys |= {f"vortrag.teil.{part}" for part in talk_parts()}
     keys |= {f"karte.einheit.{unit['unit']}" for unit in web_export.PACE_DISPLAY.values()}
     keys |= {
@@ -860,8 +964,12 @@ def test_the_keys_built_from_a_name_follow_the_model(built: Built) -> None:
     assert {kind.value for kind in SourceKind} - {"decision"} == set(SOURCE_KINDS)
     laeufe = read_json(built.dist / "daten" / "laeufe.json")
     for run in laeufe["runs"].values():
-        assert set(run["landmarks"]) - {"fund_negative_years"} == set(LANDMARKS)
-    source = (paths.REPO_ROOT / "src" / "ahv_model" / "web_export.py").read_text(encoding="utf-8")
+        counts = {"fund_negative_years", "fund_used_up_years"}
+        assert set(run["landmarks"]) - counts == set(LANDMARKS)
+    package = paths.REPO_ROOT / "src" / "ahv_model"
+    source = "".join(
+        (package / name).read_text(encoding="utf-8") for name in ("web_export.py", "assumptions.py")
+    )
     codes = set(re.findall(r'"code": "(\w+)"', source))
     assert codes <= set(PROBLEM_CODES)
     assert laeufe["model"]["official"] == RUN_IDS[:3]
@@ -885,6 +993,25 @@ def test_the_code_builds_keys_only_from_the_names_this_test_knows(
     )
     found = {prefix for prefix in found if "." in prefix and prefix.split(".")[0] in groups}
     assert found == DYNAMIC_PREFIXES
+
+
+def rows_of(script: str, name: str) -> list[str]:
+    """The first entries of a list of pairs in a script: ``const NAME = [["a", …], ["b", …]]``."""
+    block = re.search(rf"const {name} = \[(.*?)\n\];", script, re.S)
+    assert block is not None, name
+    return re.findall(r"\[(\"\w+\"|[A-Z]+),", block.group(1))
+
+
+def test_the_page_has_a_line_for_every_cause_of_the_growth_and_every_part_of_the_fund() -> None:
+    """The lines add up to the total only if none is missing: the payments into the pots stood
+    under the survivors' pensions (08-G1), a different start value in no line (06-10)."""
+    causes = rows_of((JS_DIR / "kern.js").read_text(encoding="utf-8"), "GROWTH_CAUSES")
+    assert [name.strip('"') for name in causes] == [*CAUSES, "pots"]
+    effects = (JS_DIR / "wirkung.js").read_text(encoding="utf-8")
+    assert 'const START = "sum_start";' in effects
+    parts = [name.strip('"') for name in rows_of(effects, "ADDED_UP")]
+    assert ["sum_start" if name == "START" else name for name in parts] == list(SUMS)
+    assert [name.strip('"') for name in rows_of(effects, "PER_YEAR")] == list(FLOWS)
 
 
 def test_the_names_in_the_selection_of_the_figure_differ(catalogue: dict[str, str]) -> None:
@@ -1237,6 +1364,23 @@ def test_the_data_files_hold_every_run_and_the_selection_of_sliders(built: Built
     }
 
 
+def test_the_uncertain_assumptions_come_with_texts_and_settings_the_model_takes(
+    built: Built,
+) -> None:
+    """Entscheid L-3.6; the numbers themselves are checked in tests/test_assumptions.py."""
+    content = read_json(built.dist / "daten" / "unsicher.json")
+    listed = web_export.inputs()
+    assert {entry["id"] for entry in content["assumptions"]} == set(listed.assumptions.assumptions)
+    alternatives = [a for entry in content["assumptions"] for a in entry["alternatives"]]
+    for item in (*alternatives, *content["together"]):
+        assert not web_export.slider_problems(listed.parameter_set, "base", item["values"])
+    for entry in content["assumptions"]:
+        for key in ("title", "question", "base_text", "why", "who"):
+            assert entry[key] and "{" not in entry[key]
+        assert entry["overlap"] is None or content["overlaps"][entry["overlap"]]
+    assert all(a["text"] and "{" not in a["text"] for a in (*alternatives, *content["together"]))
+
+
 def test_the_data_files_hold_the_observed_years_and_the_back_calculation(built: Built) -> None:
     """The charts of the past read ``laeufe.json``; the same values stand in two CSV files."""
     folder = built.dist / "daten"
@@ -1246,7 +1390,7 @@ def test_the_data_files_hold_the_observed_years_and_the_back_calculation(built: 
     assert back == json.loads(web_export.to_json(web_export.back_calculation()))
     assert observed["years"][-1] == laeufe["model"]["base_year"] == back["years"][-1]
     for run in laeufe["runs"].values():
-        assert set(run["periods"]) == {"until_fund_negative", "fastest_ageing"}
+        assert set(run["periods"]) == {"until_fund_used_up", "fastest_ageing"}
     table = pd.read_csv(folder / "beobachtet.csv", keep_default_na=False)
     assert len(table) == len(observed["quantities"]) * len(observed["years"])
     for column, entry in observed["quantities"].items():

@@ -11,9 +11,9 @@ Prüfung an der Vergangenheit ([Validierung](methodenbericht/validierung.qmd)) s
 [In einfachen Worten](methodenbericht/einfach.qmd). Reformen gehören nicht zu diesem Stand; das Kapitel
 [Reformen](methodenbericht/e-reformen.qmd) beschreibt die Schnittstelle, an die sie sich anschliessen lassen.
 
-**Der Abgleich mit dem BSV ist nicht erfüllt:** Auch wenn das Modell die Annahmen des BSV nachbildet (BSV-Nachbau),
-hält keine Kombination alle vorab festgelegten Prüfschwellen, und die Einnahmen der Rückrechnung liegen in einigen
-Jahren ausserhalb der Schwelle (Kapitel [Validierung](methodenbericht/validierung.qmd)). Das Modell wird mit dieser
+**Der Abgleich mit dem BSV ist nicht erfüllt:** Fonds und Beiträge liegen in einigen Jahren ausserhalb der vorab festgelegten
+Prüfschwellen, ebenso die Einnahmen der Rückrechnung (Kapitel [Validierung](methodenbericht/validierung.qmd)). Verschiebt man
+vier Annahmen des BSV innerhalb ihrer Rundung (BSV-Nachbau), hält das Modell alle Schwellen gegen das BSV. Es wird mit dieser
 offen ausgewiesenen Abweichung verwendet; die Schwellen sind nicht gelockert
 ([Entscheid D-4.6 (Abnahme mit ausgewiesener Abweichung)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6)).
 Der Fonds liegt 2040 rund {{< var longterm.fund_gap_bsv_2040 >}} Prozent einer Jahresausgabe über dem BSV. In der

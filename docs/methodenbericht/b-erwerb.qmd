@@ -35,12 +35,13 @@ Kurzaufenthalter und erstes Alter der Verschiebung der Erwerbsquoten) und einem 
 | $a^B$, $\hat P^{\text{erw}}_s(t)$, $\hat P^{\text{VZÄ}}_s(t)$ | Erstes beitragspflichtiges Alter (am 31. Dezember), beitragspflichtige Erwerbspersonen in Köpfen und in VZÄ |
 | $P^{\text{GG}}_s(t)$, $P^{\text{KA}}_s(t)$ | Ausländische Grenzgänger, erwerbstätige Kurzaufenthalter |
 | $\varphi_s(t)$ | VZÄ je Erwerbsperson |
-| $V_s(t)$ | Erwerbsvolumen in VZÄ |
+| $V_s(t)$, $g^{V}_s$, $n^{\text{VZ}}_s(t, k)$ | Erwerbsvolumen in VZÄ; Wachstum der Vollzeitstellen im Basisjahr; Vollzeitstellen im Quartal $k$ des Jahres $t$ |
 | $\pi$, $g_r$, $g_L$ | Teuerung, reales Lohnwachstum, Nominallohnwachstum |
 | $I_L$, $I_p$, $I_{S,s}$ | Lohnindex, Preisindex, Strukturindex ($t_0$: 1) |
 | $\sigma^{\text{Str}}_s$ | Strukturfaktor des BSV |
 | $L_s(t)$, $L(t)$, $\theta^{\text{L}}_s$ | AHV-pflichtige Einkommen nach Geschlecht und total, Anteil des Geschlechts 2025 |
 | $F^{\text{frei}}(t)$, $P^R_s(t)$, $\rho^{\text{J}}$ | Freibetrag nach dem Referenzalter, Erwerbstätige nach dem Referenzalter in vollen Jahren Freibetrag, Anteil des Jahres ab dem Referenzalter des Jahrgangs |
+| $\bar F_s(t)$, $\mu_Y$, $p$, $s_Y$, $m_Y$ | freies Einkommen je Person nach dem Referenzalter; Mittel dieser Einkommen und Anteil unter dem Freibetrag im Basisjahr; Streuung und Lage der Lognormalverteilung |
 | $\tau(t)$, $\kappa_C$, $C(t)$ | Beitragssatz (Arbeitnehmende und Arbeitgebende), Kalibrierungsfaktor, Beiträge |
 
 Beträge sind in Mio. Franken zu laufenden Preisen. Für den Vergleich mit dem BSV rechnet das Modell sie in Preise
@@ -89,7 +90,7 @@ $$
 $$ {#eq-beitragspflicht}
 
 Die Einkommen der Jüngeren stecken nicht im gemessenen Einkommen 2025, und ihr Anteil an den VZÄ der
-Wohnbevölkerung sinkt von 2,42 Prozent (2025) auf 2,16 Prozent (2040). Mitgezählt lägen die Beiträge 2040 um 0,28
+Wohnbevölkerung sinkt von 2,42 Prozent (2025) auf 2,16 Prozent (2040). Mitgezählt lägen die Beiträge 2040 um 0,25
 Prozent und 2070 und 2130 um 0,20 Prozent tiefer (`tests/test_labour_model.py`;
 [Entscheid B-2.3 (Erstes beitragspflichtiges Alter)](../entscheidungen/B-2-erwerbstaetige.md#b-2-3)). Die
 Erwerbsbevölkerung, die das Modell mit dem BFS vergleicht, zählt weiter
@@ -130,10 +131,10 @@ $$ {#eq-referenzalter-erwerb}
 Die Verschiebung gilt nur für die Alter der Tabelle (bis 84); Alter ab 85 behalten die Quote null. Liegt das
 verschobene Alter über 84, gilt die Quote des Alters 84.
 
-In der Gleichung steht das Referenzalter, dem das Verhalten folgt: $a^V_s = \bar a^R_s + \lambda\,(a^R_s - \bar a^R_s)$ mit der
-Weitergabe $\lambda$ ([@eq-weitergabe] im Kapitel «Leistungen»; Parameter `reference_age_pass_through`, Voreinstellung 0,66,
-[Entscheid C-1.4](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Bei $\lambda = 1$ ist es die Gleichung oben, bei
-$\lambda < 1$ verschiebt sich die Erwerbsquote nur um den Anteil $\lambda$ der Erhöhung oder Senkung.
+In der Gleichung steht das Referenzalter, dem das Verhalten folgt: $a^V_s = \bar a^R_s + \lambda^{\text{E}}\,(a^R_s - \bar a^R_s)$ mit der
+Weitergabe $\lambda^{\text{E}}$ ([@eq-weitergabe] im Kapitel «Leistungen»; Parameter `reference_age_pass_through_labour`, Voreinstellung 0,5,
+[Entscheid C-1.4](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Bei $\lambda^{\text{E}} = 1$ ist es die Gleichung oben, bei
+$\lambda^{\text{E}} < 1$ verschiebt sich die Erwerbsquote nur um den Anteil $\lambda^{\text{E}}$ der Erhöhung oder Senkung.
 
 Im geltenden Recht ist $\Delta a^R = 0$, und die Tabellen gelten unverändert; das gilt auch für die Frauen der
 Übergangsjahrgänge 1960 bis 1963, deren Referenzalter in beiden Arrays gleich ist. Im Basisjahr gilt immer
@@ -216,8 +217,8 @@ Codestelle: `src/ahv_model/labour/income.py`, Funktionen `gross_income_start` (S
 `ahv_income`.
 
 $$
-L_s(t) = \bigl(\theta^{\text{L}}_s\,L(t_0) + F^{\text{frei}}(t_0)\,P^R_s(t_0)\bigr)\,\frac{V_s(t)}{V_s(t_0)}\,I_L(t)\,I_{S,s}(t)
-    - F^{\text{frei}}(t)\,P^R_s(t), \qquad L(t) = \sum_s L_s(t)
+L_s(t) = \bigl(\theta^{\text{L}}_s\,L(t_0) + \bar F_s(t_0)\,P^R_s(t_0)\bigr)\,\frac{\bar V_s(t)}{\bar V_s(t_0)}\,I_L(t)\,I_{S,s}(t)
+    - \bar F_s(t)\,P^R_s(t), \qquad L(t) = \sum_s L_s(t)
 $$ {#eq-lohnsumme}
 
 $L(t_0)$ ist das AHV-pflichtige Einkommen 2025 der Sozialversicherungsstatistik ({{< var labour.ahv_income_2025 >}}
@@ -225,16 +226,37 @@ Mio. Franken; Quelle `bsv_svs_2026_rahmendaten`, Zelle CD11). Laut Fussnote 4 di
 Einkommen der Arbeitnehmenden und der Selbstständigerwerbenden, das beitragsäquivalente Einkommen der
 Nichterwerbstätigen und die Kurzarbeits- und Schlechtwetterentschädigung. $\theta^{\text{L}}_s$ ist der Anteil der Männer
 (64 Prozent) und der Frauen (36 Prozent) an diesen Einkommen 2023, dem letzten Jahr mit Beitragsdaten
-(AHV-Statistik 2025, S. 6). Damit erhalten die Strukturfaktoren ihr Gewicht. Der Term mit $F^{\text{frei}}$ ist der Freibetrag
-der Erwerbstätigen nach dem Referenzalter (nächster Abschnitt): Das gemessene Einkommen 2025 ist schon nach dem
-Freibetrag; vor dem Freibetrag wächst es mit Erwerbsvolumen, Löhnen und Strukturfaktor, und der Freibetrag des Jahres
-geht davon ab.
+(AHV-Statistik 2025, S. 6). Damit erhalten die Strukturfaktoren ihr Gewicht. Der Term mit $\bar F_s$ ist das Einkommen der
+Erwerbstätigen nach dem Referenzalter, auf dem sie keine Beiträge zahlen (nächster Abschnitt): Das gemessene Einkommen
+2025 ist schon nach dem Freibetrag; vor dem Freibetrag wächst es mit Erwerbsvolumen, Löhnen und Strukturfaktor, und der
+freie Teil des Jahres geht davon ab.
 
-Die Gleichung nimmt Bestände am 31. Dezember (Bevölkerung, Erwerbsquoten, Grenzgänger), die Einkommen fliessen über
-das ganze Jahr. Mit dem Mittel zweier Jahresenden als Erwerbsvolumen eines Jahres lägen die Beiträge 2030 um 0,15
-Prozent, 2040 um 0,25 Prozent und 2055 um 0,44 Prozent höher (für 2025 mit dem Wachstum von 2026 gerechnet, weil
-das Modell Ende 2025 beginnt; `tests/test_labour_model.py`). Das betrifft die Leistungen in Modul C genauso;
-beide Module rechnen darum mit dem Bestand am 31. Dezember (offene Frage 2 am Ende des Kapitels).
+Bevölkerung, Erwerbsquoten und Grenzgänger sind Bestände am 31. Dezember, die Einkommen fliessen über das ganze Jahr. Das
+Erwerbsvolumen $\bar V$ ist darum das Mittel zweier Jahresenden ([@eq-jahresmittel]; [Entscheid C-5.8 (Jahresbeträge aus
+zwei Jahresenden)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)), wie die Renten in Modul C. Am
+1. Januar gelten die Regeln des neuen Jahres: sein Beginn der Beitragspflicht und sein Referenzalter, wo es tiefer ist. Die
+Erwerbstätigen nach dem Referenzalter $P^R$ brauchen kein Mittel, denn ihr Anteil des Jahres ([@eq-freibetrag]) zählt schon
+das ganze Jahr.
+
+Wie gross das Erwerbsvolumen am Anfang des Basisjahres war, steht in keiner Statistik in der Abgrenzung des Modells. Gemessen ist aber,
+wie stark die Zahl der Vollzeitstellen im Basisjahr wuchs. Damit rechnet das Modell zurück (Funktion `labour_before_start`):
+
+$$
+V_s(t_0 - 1) = \frac{V_s(t_0)}{1 + g^{V}_s}, \qquad
+g^{V}_s = \frac{n^{\text{VZ}}_s(t_0, 4) + n^{\text{VZ}}_s(t_0 + 1, 1)}{n^{\text{VZ}}_s(t_0 - 1, 4) + n^{\text{VZ}}_s(t_0, 1)} - 1
+$$ {#eq-volumen-vorjahr}
+
+$n^{\text{VZ}}_s(t, k)$ ist die Zahl der Vollzeitstellen im Quartal $k$ des Jahres $t$ nach der Erwerbstätigenstatistik des BFS (Quelle
+`bfs_ets_erwerbstaetige_vzae`). Sie zählt alle, die in der Schweiz arbeiten, also auch Grenzgänger und Kurzaufenthalter. Ein
+Quartalswert ist ein Mittel über drei Monate, darum steht das Mittel aus dem vierten und dem folgenden ersten Quartal für das Ende des
+Jahres. 2025 wuchs die Zahl der Vollzeitstellen so um 0,19 Prozent bei den Männern und um 0,11 Prozent bei den Frauen (Parameter
+`labour_volume_growth_start_men` und `labour_volume_growth_start_women`, gerechnet von `scripts/erwerbsvolumen_vorjahr.py`). Jede
+Rückrechnung nimmt die Werte ihres eigenen Startjahrs.
+
+Eine zweite amtliche Statistik, die Beschäftigungsstatistik (BESTA, Quelle `bfs_besta_vollzeitstellen_geschlecht`), nennt für 2025 1,00 und
+1,11 Prozent. Der Vergleich beider mit den Beiträgen seit 2012 gibt keinen klaren Sieger. Es gilt die Reihe, die das Modell auch
+für Grenzgänger und Kurzaufenthalter nimmt. Mit der anderen läge der Fonds 2040 um 4,5 und 2070 um 16 Prozentpunkte einer
+Jahresausgabe höher.
 
 ### Freibetrag nach dem Referenzalter {#sec-freibetrag}
 
@@ -255,11 +277,35 @@ Wer im Jahr 65 wird ($d = 0$), hat im Mittel ein halbes Jahr Freibetrag; mit dem
 $d = -0{,}25$ ist es ein Viertel. Für die Frauen der Jahrgänge 1960 bis 1963 gilt das Referenzalter ihres Jahrgangs
 (64 bis 64¾ Jahre), nicht jenes des Kalenderjahres: 2025 zählen zum Beispiel die 65-jährigen Frauen (Jahrgang 1960) mit
 einem ganzen Jahr Freibetrag und die 64-jährigen (Jahrgang 1961) mit einem Viertel. Zwei Verfeinerungen lässt das
-Modell weg, weil sie die Beiträge in allen drei Szenarien bis 2130 um höchstens 0,0099 Prozent ändern
+Modell weg, weil sie die Beiträge in allen drei Szenarien bis 2130 um höchstens 0,0062 Prozent ändern
 (`tests/test_labour_model.py`): den genauen Mittelwert über die Geburtstage des Jahres (stückweise quadratisch statt
 linear) und den Beginn des Freibetrags erst im Monat nach dem Erreichen des Referenzalters (Art. 6quater Abs. 1
-AHVV). 2025 macht der Freibetrag 0,70 Prozent der Einkommen vor dem Freibetrag aus (rund 3,2 Mrd. Franken). Er bleibt
-nominal, bis die Verordnung ihn ändert; mit steigenden Löhnen wird er darum relativ kleiner.
+AHVV). Der Freibetrag bleibt nominal, bis die Verordnung ihn ändert; mit steigenden Löhnen wird er darum relativ kleiner.
+
+**Einkommen unter dem Freibetrag** ([Entscheid B-4.5 (Einkommen unter dem Freibetrag nach dem
+Referenzalter)](../entscheidungen/B-4-beitraege.md#b-4-5); Codestelle: `src/ahv_model/labour/income.py`, Funktion
+`exempt_income_per_person`). Frei ist höchstens das eigene Einkommen. 62 Prozent der Erwerbseinkommen nach dem
+Referenzalter liegen unter dem Freibetrag (Bericht des Bundesrates vom 16.12.2022, S. 19), das Mittel ist rund 30 000
+Franken (Annahme). Das Modell nimmt für diese Einkommen $Y$ eine Lognormalverteilung mit dem Mittel $\mu_Y$ und dem Anteil
+$p$ unter dem Freibetrag $F_0$ von 16 800 Franken, für den er gemessen ist. Ändert jemand den Freibetrag, bleiben die
+Einkommen gleich. Sie wachsen mit den Löhnen und dem Strukturfaktor,
+$g_s(t) = I_L(t)\,I_{S,s}(t)$. Frei ist je Person das Mittel
+
+$$
+\bar F_s(t) = \mathrm{E}\bigl[\min(Y g_s(t),\, F^{\text{frei}}(t))\bigr]
+= g_s(t)\,\mu_Y\,\Phi(k - s_Y) + F^{\text{frei}}(t)\,\bigl(1 - \Phi(k)\bigr), \qquad
+k = \frac{\ln\bigl(F^{\text{frei}}(t) / g_s(t)\bigr) - m_Y}{s_Y}
+$$ {#eq-freibetrag-mittel}
+
+mit der Verteilungsfunktion $\Phi$ der Standardnormalverteilung und
+
+$$
+z = \Phi^{-1}(p), \qquad s_Y = z + \sqrt{z^2 + 2 \ln(\mu_Y / F_0)}, \qquad
+m_Y = \ln F_0 - z\, s_Y .
+$$ {#eq-freibetrag-verteilung}
+
+Mit $p$ = 0,62 und $\mu_Y$ = 30 000 Franken sind $s_Y$ = 1,425 und der Median 10 871 Franken. 2025 sind im Mittel 10 329
+Franken je Person frei statt 16 800, zusammen 0,43 Prozent der Einkommen vor dem Freibetrag (rund 2,0 Mrd. Franken).
 
 ## Beiträge {#sec-beitraege}
 
@@ -311,7 +357,7 @@ Beleg, dass 2025 ein Sprung des Verhältnisses innerhalb derselben Rechnungslegu
 Auf die Beiträge des Modells wirkt das nicht, weil $\kappa_C\,L(t_0)$ immer die Beiträge 2025 ergibt. Die nötigen
 Lohnprozente in Modul D hängen ebenfalls nicht am Einkommen: $-U / (\kappa_C\,L)$ ist $-U / (C / \tau)$. Setzt man das
 Einkommen 2025 so, dass $\kappa_C$ dem Verhältnis von 2024 entspräche (1,0004), und passt $\kappa_C$ so an, dass die
-Beiträge 2025 gleich bleiben, ändern sich die Beiträge 2026 bis 2040 um höchstens 0,0004 Prozent
+Beiträge 2025 gleich bleiben, ändern sich die Beiträge 2026 bis 2040 um höchstens 0,0002 Prozent
 (`tests/test_labour_model.py`).
 
 **Stufe 2021 in der Rückrechnung.** Die Rückrechnung ab 2015 rechnet mit demselben Kern und der Bevölkerung jedes
@@ -331,7 +377,7 @@ Das BSV nennt Teuerung, reales Lohnwachstum und Strukturfaktor bis 2040, das BFS
 und Frauen gleich: das mit 64 zu 36 gewichtete Mittel ihrer Werte von 2040 (Referenz 0,408 Prozent, «tief» 0,044,
 «hoch» 0,708). So bleibt der Zuschlag auf die ganze Lohnsumme ungefähr wie 2040 (die Gewichte sind die Anteile an
 den Einkommen 2023; 2040 ist der Anteil der Frauen höher). Getrennt fortgeschrieben, verdienten Frauen
-je Vollzeitstelle ab 2093 mehr als Männer (2130 um 11,8 Prozent), und im Szenario «tief» sänke der Faktor der Männer
+je Vollzeitstelle ab 2094 mehr als Männer (2130 um 11,7 Prozent), und im Szenario «tief» sänke der Faktor der Männer
 90 Jahre lang. Mit dem gemeinsamen Wert bleibt das Einkommen je Vollzeitstelle der Frauen ab 2040 bei 85 Prozent
 jenes der Männer (`tests/test_labour_model.py`; [Entscheid B-1.4 (Strukturfaktor nach 2040)](../entscheidungen/B-1-loehne.md#b-1-4)). Jede Fortsetzung ist ein eigener
 Parameter der Art «Annahme» mit Regler ([Entscheid B-1.3 (Teuerung und Reallohn nach 2040)](../entscheidungen/B-1-loehne.md#b-1-3); allgemein
@@ -360,13 +406,12 @@ und «hoch» des BSV sind anders gebaut als die des Modells und haben keine Tole
 
 {{< generated labour-contributions.md >}}
 
-Das Modell liegt in jedem Jahr über dem BSV, im ersten Jahr um {{< var labour.bsv_deviation_first >}}, am
-meisten {{< var labour.bsv_deviation_max_year >}} mit {{< var labour.bsv_deviation_max >}}. In
-{{< var labour.bsv_within >}} von {{< var labour.bsv_years >}} Jahren liegt es innerhalb von ±1 Prozent, in den
-übrigen ({{< var labour.bsv_outside >}}) darüber. Mit dem beobachteten Bestand liegt es 2026 um +0,27 Prozent und 2040
-um +1,38 Prozent über dem BSV; 7 von 15 Jahren liegen innerhalb von ±1 Prozent, die übrigen (2033 bis 2040) darüber.
-Der beobachtete Bestand liegt über dem des BFS-Referenzszenarios (Kapitel [A Demografie](a-demografie.qmd)); das gibt
-je nach Jahr 0,007 bis 0,035 Prozentpunkte der Abweichung (`tests/test_labour_model.py`).
+Im ersten Jahr beträgt die Abweichung {{< var labour.bsv_deviation_first >}}, danach liegt das Modell in jedem Jahr über dem
+BSV, am meisten {{< var labour.bsv_deviation_max_year >}} mit {{< var labour.bsv_deviation_max >}}. In
+{{< var labour.bsv_within >}} von {{< var labour.bsv_years >}} Jahren liegt es innerhalb von ±1 Prozent, ausserhalb liegt nur
+{{< var labour.bsv_outside >}}. Mit dem beobachteten Bestand sind es 2026 −0,15 Prozent und 2040 +1,13 Prozent. Auch dann liegt
+nur 2040 ausserhalb. Der beobachtete Bestand liegt über dem des BFS-Referenzszenarios (Kapitel [A Demografie](a-demografie.qmd));
+das gibt je nach Jahr 0,003 bis 0,035 Prozentpunkte der Abweichung (`tests/test_labour_model.py`).
 
 ### Woher die Abweichung kommt (Ursache beim BSV nicht publiziert) {#sec-abweichung-bsv}
 
@@ -378,14 +423,16 @@ Pfad seit 2025 verschieben kann.
 
 {{< generated labour-bsv-gap.md >}}
 
-- **Erwerbsvolumen gegen die VZÄ-Annahme des BSV.** 2026 und 2027 wächst das Erwerbsvolumen des Modells 0,2 und 0,4
-  Prozentpunkte schneller, als das BSV annimmt (Tabelle «Wachstum der Vollzeitäquivalente» weiter unten). Das liegt nicht an der Mechanik des Modells: Schon
-  die Erwerbsbevölkerung der Wohnbevölkerung ab 15 Jahren in VZÄ, mit den Erwerbsquoten des BFS, wächst 2026 und
-  2027 um 0,92 und 0,90 Prozent (Spalte «Modell: nur Wohnbevölkerung»); das BSV nimmt 0,8 und 0,6 Prozent an. Kumuliert liegt das
-  Erwerbsvolumen 2030 um 0,76 Prozent über dem Pfad des BSV, 2040 noch um 0,27 Prozent (`tests/test_labour_model.py`). Von 2029 an wächst es fast
-  so schnell wie beim BSV, aber nur mit den Grenzgängern: Die Wohnbevölkerung allein wüchse 2030–2039 um 0,53 Prozent
-  pro Jahr, mit den Grenzgängern sind es 0,65, beim BSV 0,7. Das spricht dafür, dass das BSV die Grenzgänger ab
-  2029 in seiner Erwerbsbevölkerung mitzählt. Publiziert ist das nicht, und die Lücke 2026–2028 erklärt es nicht.
+- **Erwerbsvolumen gegen die VZÄ-Annahme des BSV.** Das Volumen zählt hier wie in den Beiträgen als Mittel des Jahres. 2026 wächst
+  es um 0,59 Prozent, das BSV nimmt 0,8 Prozent an. 2027 sind es 1,01 gegen 0,6 Prozent (Tabelle «Wachstum der
+  Vollzeitäquivalente» weiter unten). Der schwache Start kommt aus der Statistik: 2025 kamen kaum Vollzeitstellen dazu
+  ([@eq-volumen-vorjahr]). Das stärkere Wachstum danach liegt nicht an der Mechanik des Modells. Schon die Erwerbsbevölkerung der
+  Wohnbevölkerung ab 15 Jahren in VZÄ, mit den Erwerbsquoten des BFS, wächst 2027 um 0,91 Prozent (Spalte «Modell: nur
+  Wohnbevölkerung»). Kumuliert liegt das Erwerbsvolumen 2030 um 0,47 Prozent über dem Pfad des BSV, 2040 noch um 0,09 Prozent
+  (`tests/test_labour_model.py`). Von 2030 an wächst es fast so schnell wie beim BSV, aber nur mit den Grenzgängern: Die
+  Wohnbevölkerung allein wüchse 2030–2039 um 0,54 Prozent pro Jahr, mit den Grenzgängern sind es 0,66, beim BSV 0,7. Das
+  spricht dafür, dass das BSV die Grenzgänger in seiner Erwerbsbevölkerung mitzählt. Publiziert ist das nicht, und die Lücke
+  2027 erklärt es nicht.
 - **Eigene Annahmen des BSV gegen seine Beiträge.** Schreibt man die Beiträge 2025 des BSV mit seinen eigenen
   Annahmen fort (Erwerbsbevölkerung in VZÄ, reales Lohnwachstum, Strukturfaktor mit den Anteilen 64 zu 36
   gewichtet), liegt man 2040 um 1,21 Prozent über den Beiträgen, die es ausweist. Das ist nicht allein der
@@ -394,8 +441,8 @@ Pfad seit 2025 verschieben kann.
   schätzt es intern je Alterskategorie (`bsv_hintergrund_referenzalter_2026`, S. 7).
 - **Rest.** Bei gleichen Annahmen rechnet das Modell je Geschlecht. Das Erwerbsvolumen der Frauen wächst schneller
   als jenes der Männer, und im Modell zählt es mit dem Anteil der Frauen am Einkommen (36 Prozent), nicht an den VZÄ
-  (41 Prozent). Das senkt die Beiträge 2040 um 0,29 Prozent; der Strukturfaktor je Geschlecht hebt sie um 0,09
-  Prozent und der Freibetrag um 0,07 Prozent. Zusammen ergibt das den Rest von −0,13 Prozent
+  (41 Prozent). Das senkt die Beiträge 2040 um 0,28 Prozent; der Strukturfaktor je Geschlecht hebt sie um 0,08
+  Prozent, der Freibetrag ändert 2040 fast nichts. Zusammen ergibt das den Rest von −0,20 Prozent
   (`tests/test_labour_model.py`).
 - **Nicht dahinter:** Ein Faktor je Jahr, der die Beiträge auf die Werte des BSV zwingt, würde den Abgleich wertlos
   machen ([Entscheid D-4.3 (Basisfall mit den veröffentlichten Annahmen)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-3)). Das Modell hat nur den einen, festen Faktor $\kappa_C$ aus dem
@@ -408,19 +455,18 @@ wenn alle übrigen Posten wie beim BSV lägen (Codestelle: Funktion `contributio
 
 {{< generated labour-bsv-consequences.md >}}
 
-Je Jahr bleibt die Abweichung unter 1 Prozent der Ausgaben, der Toleranz des Umlageergebnisses (höchstens 0,86
-Prozent im Jahr 2040). Aufsummiert übersteigt sie ab 2036 die Toleranz des Fonds von 5 Prozent einer Jahresausgabe
-(2040: 8,3 Prozent, ohne Zins). Mit dem beobachteten Bestand sind es höchstens 0,88 Prozent je Jahr, die Toleranz des
-Fonds ist ab 2035 überschritten, und 2040 sind es 8,5 Prozent.
+Je Jahr bleibt die Abweichung unter 1 Prozent der Ausgaben, der Toleranz des Umlageergebnisses (höchstens 0,69
+Prozent im Jahr 2040). Aufsummiert übersteigt sie ab 2039 die Toleranz des Fonds von 5 Prozent einer Jahresausgabe
+(2040: 5,8 Prozent, ohne Zins). Mit dem beobachteten Bestand sind es höchstens 0,71 Prozent je Jahr, die Toleranz des
+Fonds ist ebenfalls ab 2039 überschritten, und 2040 sind es 6,0 Prozent.
 
 **Prüfschwelle und BSV-Nachbau ([Entscheid D-4.5 (BSV-Nachbau)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-5)).** ±1 Prozent ist eine Prüfschwelle. Die Überleitung oben erklärt
-die Abweichung je Jahr. Verschiebt man die sechs Annahmen des BSV, die das Modell als Eingabe nutzt (Teuerung, reales
-Lohnwachstum, Strukturfaktor der Männer und der Frauen, reales Wachstum der Mehrwertsteuer, reale Rendite), um je −0,05
-Prozentpunkte pro Jahr, innerhalb ihrer Rundung, liegen die Beiträge 2026–2040 zwischen −0,21 und +0,47 Prozent neben
-dem BSV, in allen 15 Jahren innerhalb von ±1 Prozent. Ihr Teil am Fonds ist 2040 −2,52 Prozent einer Jahresausgabe
+die Abweichung je Jahr. Verschiebt man Teuerung, reales Lohnwachstum und die Strukturfaktoren der Männer und der Frauen um je −0,02
+Prozentpunkte pro Jahr, innerhalb der Rundung des BSV, liegen die Beiträge 2026–2040 zwischen −0,19 und +0,49 Prozent neben
+dem BSV, in allen 15 Jahren innerhalb von ±1 Prozent. Ihr Teil am Fonds ist 2040 +1,52 Prozent einer Jahresausgabe
 (`tests/test_labour_model.py`).
-Dieser BSV-Nachbau läuft als eigenes Szenario (`parameters/scenarios/bsv_nachbau.yaml`); er hält die Schwellen des
-ganzen Modells nicht (Kapitel [D Finanzen](d-finanzen.qmd)). Der Basisfall bleibt bei den veröffentlichten Annahmen.
+Dieser BSV-Nachbau läuft als eigenes Szenario (`parameters/scenarios/bsv_nachbau.yaml`) und hält alle Schwellen des
+ganzen Modells (Kapitel [D Finanzen](d-finanzen.qmd)). Der Basisfall bleibt bei den veröffentlichten Annahmen.
 Mehr im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-strukturfaktor).
 
 **Wachstum der Vollzeitäquivalente.** Das BSV nennt die Veränderung der Erwerbsbevölkerung in VZÄ als Annahme
@@ -434,8 +480,8 @@ In den Szenarien «tief» und «hoch» zeigt sich dasselbe Muster wie im Referen
 gerundet. Die Lohnsumme, die daraus folgt (Ausgaben geteilt durch diesen Prozentwert), ist darum nur auf rund
 ±0,4 Prozent genau. 2025 entspricht sie den Beiträgen geteilt durch den Beitragssatz; das Modell vergleicht darum
 $C(t) / \tau(t)$ (Codestelle: `src/ahv_model/validation.py`, Funktion `compare_wage_bill_with_bsv`). Sie liegt 2026–2039
-zwischen −0,29 und +0,96 Prozent neben jener des BSV und 2040 bei +1,36 Prozent (Start mit dem Bestand des BFS;
-mit dem beobachteten Bestand −0,28, +1,00 und +1,39 Prozent). Weil der Beitragssatz gleich bleibt,
+zwischen −0,70 und +0,71 Prozent neben jener des BSV und 2040 bei +1,11 Prozent (Start mit dem Bestand des BFS;
+mit dem beobachteten Bestand −0,69, +0,75 und +1,14 Prozent). Weil der Beitragssatz gleich bleibt,
 ist das im Wesentlichen dieselbe Abweichung wie bei den Beiträgen, nur gegen eine gröbere Reihe. Die Grösse zeigt
 vor allem, wie gut die Reihen des BSV zueinander passen: Seine Lohnsumme liegt in mehreren Jahren um bis zu 0,65
 Prozent über seinen Beiträgen geteilt durch 8,7 Prozent, mehr als die Rundung erklärt. Wie das BSV seine Lohnsumme
@@ -448,7 +494,8 @@ abgrenzt, ist nicht publiziert.
 Codestelle: `src/ahv_model/labour/decomposition.py`, Funktion `contribution_growth_factors`. Die Beiträge eines
 Jahres geteilt durch jene von 2025 sind ein Produkt von Faktoren, einer je Treiber. Jeder Treiber wird auf die
 vorherigen gerechnet (Reihenfolge der Tabelle); das Produkt ergibt genau das Wachstum der Beiträge. Die
-Bevölkerung ist das beitragspflichtige Erwerbsvolumen der Wohnbevölkerung mit den Erwerbsquoten von 2025;
+Bevölkerung ist das beitragspflichtige Erwerbsvolumen der Wohnbevölkerung mit den Erwerbsquoten von 2025, wie in den
+Beiträgen als Mittel des Jahres;
 Erwerbsquote und Pensen sind die Veränderung der Quoten in VZÄ; der Strukturfaktor läuft nach 2040 mit dem
 gemeinsamen Wert weiter ([Entscheid B-1.4 (Strukturfaktor nach 2040)](../entscheidungen/B-1-loehne.md#b-1-4)). Der Freibetrag ist, was nach den übrigen Faktoren bleibt; ohne
 Freibetrag ist er genau 1. Beides prüft `tests/test_labour_model.py`. Die letzte Zeile ist das Wachstum der
@@ -481,7 +528,7 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
 | `contribution_first_age` | Erstes beitragspflichtiges Alter | amtlich (Gesetz) | [B-2.3](../entscheidungen/B-2-erwerbstaetige.md#b-2-3) | @eq-beitragspflicht |
 | `participation_shift_first_age` | Erstes Alter, das sich mit dem Referenzalter verschiebt | Annahme | [B-2.2](../entscheidungen/B-2-erwerbstaetige.md#b-2-2) | @eq-referenzalter-erwerb |
 | `reference_age_men`, `reference_age_women` | Referenzalter der Jahrgänge, die in einem Jahr 65 werden | amtlich (Gesetz) | [C-1.1](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-1) | @eq-referenzalter-erwerb, @eq-freibetrag |
-| `reference_age_pass_through` | Anteil einer Erhöhung des Referenzalters, der im Verhalten ankommt | Annahme | [C-1.4](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4) | @eq-referenzalter-erwerb |
+| `reference_age_pass_through_labour` | Anteil einer Erhöhung des Referenzalters, um den die Personen länger arbeiten | Annahme | [C-1.4](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4) | @eq-referenzalter-erwerb |
 | `reference_age_base_year`, `reference_age_women_cohort_1960` bis `_1963`, `ahv21_last_cohort_old_reference_age` | Referenzalter des geltenden Rechts je Jahrgang, zu dem die Tabellen und das Basisjahr gehören | amtlich (Gesetz), ohne Regler | [Q-2.10](../entscheidungen/Q-2-parameter.md#q-2-10), [C-1.3](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-3) | @eq-referenzalter-erwerb, @eq-freibetrag |
 | `cross_border_commuters_men`, `_women` | Grenzgänger | amtlich bis 2055 | [B-3.1](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-1) | @eq-erwerbsvolumen |
 | `cross_border_commuters_men_after_2055`, `_women_after_2055` | Grenzgänger nach 2055 | Annahme | [B-3.1](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-1), [L-1.5](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5) | @eq-erwerbsvolumen |
@@ -492,6 +539,7 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
 | `ahv_income_start` | AHV-pflichtige Einkommen 2025 | amtlich | [B-4.1](../entscheidungen/B-4-beitraege.md#b-4-1) | @eq-lohnsumme |
 | `ahv_income_share_men` | Anteil der Männer an diesen Einkommen | Annahme (Wert 2023 gilt 2025) | [B-1.2](../entscheidungen/B-1-loehne.md#b-1-2) | @eq-lohnsumme |
 | `pensioner_allowance` | Freibetrag nach dem Referenzalter | amtlich (Verordnung) | [B-4.2](../entscheidungen/B-4-beitraege.md#b-4-2) | @eq-freibetrag |
+| `pensioner_income_below_allowance_share`, `pensioner_income_threshold`, `pensioner_income_mean` | Einkommen nach dem Referenzalter: Anteil unter dem Freibetrag, dieser Freibetrag, Mittel | Annahme | [B-4.5](../entscheidungen/B-4-beitraege.md#b-4-5) | @eq-freibetrag-mittel |
 | `contribution_rate_employee`, `contribution_rate_employer` | Beitragssatz | amtlich (Gesetz) | [B-4.1](../entscheidungen/B-4-beitraege.md#b-4-1) | @eq-beitraege |
 | `contribution_calibration` | Kalibrierungsfaktor $\kappa_C$ | Kalibrierung | [B-4.3](../entscheidungen/B-4-beitraege.md#b-4-3), [V-1.4](../entscheidungen/V-1-grundsaetze.md#v-1-4) | @eq-kalibrierung |
 
@@ -500,7 +548,7 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
 - **Grenzgänger und Kurzaufenthalter verdienen gleich viel und arbeiten gleich viele VZÄ je Person** wie die
   beitragspflichtigen Erwerbspersonen der Wohnbevölkerung desselben Geschlechts. Eine amtliche Quelle für ihre
   Löhne je VZÄ ist im Quellenverzeichnis nicht erfasst. Verdienten die Grenzgänger je
-  VZÄ 10 Prozent weniger, lägen die Beiträge 2040 um 0,15 Prozent und 2055 um 0,29 Prozent tiefer
+  VZÄ 10 Prozent weniger, lägen die Beiträge 2040 um 0,15 Prozent und 2055 um 0,28 Prozent tiefer
   (`tests/test_labour_model.py`). Ihre Altersstruktur braucht das Modell nicht. Bliebe die Zahl der Grenzgänger auf
   dem Stand von 2025, lägen die Beiträge 2040 um 2,2 Prozent tiefer (ebenda; [Entscheid B-3.1 (Grenzgängerinnen und Grenzgänger)](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-1)).
 - **Gleicher Lohn je VZÄ in jedem Alter.** Alle VZÄ eines Geschlechts verdienen im Modell gleich viel. Verschiebt
@@ -532,13 +580,12 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
 - **Erwerbslose zählen wie Erwerbstätige.** Die Erwerbsquote umfasst beide; Arbeitslosentaggelder sind ebenfalls
   AHV-pflichtig, aber tiefer als der frühere Lohn. Konjunkturzyklen bildet das Modell nicht ab.
 - **Freibetrag nach dem Referenzalter, vereinfacht.** Das Modell nimmt an, dass jede erwerbstätige Person nach
-  dem Referenzalter mindestens den Freibetrag verdient, nur einen Arbeitgeber hat und nicht auf den Freibetrag
-  verzichtet. Nach Gesetz ist der Freibetrag höchstens das Einkommen selbst, er gilt je Arbeitgeber, und man kann
-  verzichten (Art. 6quater Abs. 2, 3 und 5 AHVV). Die erste und die letzte Vereinfachung überschätzen den Freibetrag,
-  die zweite unterschätzt ihn; Daten zu den Einkommen dieser Personen fehlen. 2025 gleicht $\kappa_C$ das Niveau
-  aus. Grenzgänger und Kurzaufenthalter nach dem Referenzalter erhalten im Modell keinen Freibetrag (ihr Alter ist
+  dem Referenzalter nur einen Arbeitgeber hat und nicht auf den Freibetrag verzichtet. Nach Gesetz gilt er je
+  Arbeitgeber, und man kann verzichten (Art. 6quater Abs. 2, 3 und 5 AHVV). Die erste Vereinfachung unterschätzt den
+  Freibetrag (10 Prozent haben mehrere Stellen), die zweite überschätzt ihn. Die Verteilung der Einkommen dieser
+  Personen folgt aus zwei Werten (@eq-freibetrag-mittel). 2025 gleicht $\kappa_C$ das Niveau aus. Grenzgänger und Kurzaufenthalter nach dem Referenzalter erhalten im Modell keinen Freibetrag (ihr Alter ist
   nicht bekannt). Der Anteil des Jahres ab dem Referenzalter ist linear genähert, und der Freibetrag beginnt schon
-  im Monat, in dem das Referenzalter erreicht wird; beides zusammen ändert die Beiträge um höchstens 0,0099 Prozent
+  im Monat, in dem das Referenzalter erreicht wird; beides zusammen ändert die Beiträge um höchstens 0,0062 Prozent
   (`tests/test_labour_model.py`; [Entscheid B-4.2 (Freibetrag nach dem Referenzalter)](../entscheidungen/B-4-beitraege.md#b-4-2)).
 - **Nichterwerbstätige** zahlen nach Vermögen und Renteneinkommen. Ihr beitragsäquivalentes Einkommen wächst im
   Modell wie die Löhne und das Erwerbsvolumen ([Entscheid B-4.1 (Beiträge aus den AHV-pflichtigen Einkommen)](../entscheidungen/B-4-beitraege.md#b-4-1)).
@@ -557,12 +604,11 @@ Ohne amtliche Quelle wird die Verteilung nicht verwendet ([Entscheid B-4.4 (Ohne
    2025 im Verhältnis zum AHV-pflichtigen Einkommen 0,2 Prozent tiefer liegen als im Mittel der Jahre 2015 bis 2024
    (Teil {{< var validation.ratio_rest >}} von $\kappa_C$). Wie das Modell damit umgeht, steht im
    Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-kappa-c).
-2. Bestände am Jahresende oder Mittel zweier Jahresenden für Grössen, die über das Jahr fliessen (Einkommen hier,
-   Renten in Modul C)? Modul C rechnet mit dem Bestand im Dezember; die Daten 2016–2025 trennen die zwei Wege dort
-   nicht ([Entscheid C-5.1 (Renten eines Jahres: Dezember mal zwölf)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1)). Für Modul B ist das nicht eigens geprüft; in der rollierenden
-   Rückrechnung wächst der mittlere Fehler der Beiträge mit dem Horizont (−0,33, −0,96 und −2,13 Prozent nach 1, 3
-   und 5 Jahren), bildet aber die Stufe 2021 im Kalender ab; ein Drift ist nicht nachweisbar (Kapitel
-   [Validierung](validierung.qmd)).
+2. Welche der zwei amtlichen Statistiken trifft das Wachstum der Vollzeitstellen im Basisjahr? Die Erwerbstätigenstatistik nennt für 2025
+   0,19 und 0,11 Prozent, die Beschäftigungsstatistik 1,00 und 1,11 Prozent (Abschnitt
+   [AHV-pflichtige Einkommen](#sec-ahv-einkommen)). An den Beiträgen der letzten Jahre lässt sich das nicht klar entscheiden
+   ([Entscheid C-5.8 (Jahresbeträge aus zwei
+   Jahresenden)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)).
 3. Ob das BSV die Grenzgänger in seiner «Erwerbsbevölkerung in VZÄ» mitzählt, ist nicht veröffentlicht; das
    Modell zählt sie im Erwerbsvolumen (Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd)).
 :::

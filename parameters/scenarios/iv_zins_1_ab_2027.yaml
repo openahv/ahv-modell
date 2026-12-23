@@ -1,0 +1,23 @@
+# Empfindlichkeit (Entscheid D-2.6): Zins auf der Schuld der IV ab 2027 1 statt 2,1 Prozent, wie ihn das BSV für die
+# Reform der IV annimmt. Beschlossen ist er nicht. Kein amtliches Szenario.
+
+schema_version: 1
+id: iv_zins_1_ab_2027
+label: "Empfindlichkeit: Zins auf der Schuld der IV ab 2027 1 Prozent"
+description: >-
+  Die IV zahlt der AHV auf ihrer Schuld ab 2027 1 statt 2,1 Prozent Zins. Das Bundesamt für Sozialversicherungen nimmt
+  diese Senkung im Hintergrunddokument zur Reform der IV vom 6.11.2026 an. Der Verwaltungsrat von compenswiss hat sie
+  nicht beschlossen.
+based_on: base
+
+overrides:
+  iv_debt_interest:
+    set_by: KI (Claude)
+    path: {2025: 0.021, 2026: 0.021, 2027: 0.01}
+    sources:
+      - {id: entscheid_d_2_6, at: "Entscheid D-2.6"}
+      - {id: bsv_hintergrund_iv_integrationsreform_2026, at: "S. 6, Zeile «Schuldzins ab 2027 (Annahme 1%)»"}
+      - {id: ausgleichsfondsgesetz_2019, at: "Art. 22 Abs. 3 (der Verwaltungsrat legt den Zinssatz zu Marktbedingungen fest)"}
+    rationale: >-
+      Annahme des BSV für die Reform der IV (Hintergrunddokument vom 6.11.2026, S. 6), ohne Beschluss, darum nicht im
+      Basisfall (Entscheid D-2.6).

@@ -59,13 +59,13 @@ base case assumes that the VAT, whose levy the constitution limits to the end of
 BSV does. The alternatives after 2040 (VAT, other revenue, return) and the effect of a lapse of the VAT are runs of
 scenario files. A back-calculation from 2015 with the same code and the same two calibration factors checks the model
 against the operating accounts: expenditure stays within ±1 % in all ten years 2016–2025, revenue excluding investment
-income in six of ten (2021–2024 lie outside, because the income subject to AHV contributions jumps in 2021 by more than
-the model allows). The errors by forecast horizon are not forecast errors: the back-calculation uses inputs that are
+income in seven of ten (2022–2024 lie outside, because the income subject to AHV contributions grows in 2021 and 2022 by more
+than the model allows). The errors by forecast horizon are not forecast errors: the back-calculation uses inputs that are
 estimated on the test period itself.
 
-**The comparison with the BSV is not fulfilled.** Condition (a) is met. Condition (b) is not: none of the 729
-combinations of the six assumptions of the BSV shifted by −0.05, 0 or +0.05 percentage points keeps all thresholds, and
-in the best attempt the fund lies at {{< var finance.reconstruction_fund_current >}} times its threshold at current
+**The comparison with the BSV is not fulfilled.** Conditions (a) and (b) are met: with inflation, real wages and both
+structural factors lower by 0.02 percentage points each, inside the rounding of the BSV, the model keeps all thresholds,
+and the fund uses {{< var finance.reconstruction_fund_current >}} times its threshold at current
 prices ({{< var finance.reconstruction_fund_2025 >}} times at prices of 2025). Condition
 (c) is met only in part. Checks of the calibration factors, of the interfaces between the modules, of the years 2030
 and 2070 recomputed without the code and the rolling back-calculation found no error of the mechanics that explains
@@ -91,10 +91,11 @@ each forecast year. Expenditure (b1, every error up to horizon 5 within ±2 %, h
 {{< var hindcast.b1_largest_year >}}); horizons 6 to 9 have no threshold, the largest error there is
 {{< var hindcast.b1_unjudged_largest >}} %. Revenue excluding investment income (b2, ±3 % up to horizon 5): met,
 largest error {{< var hindcast.b2_largest >}} %; at current prices it would be missed. Mean absolute error of the
-expenditure at most one percentage point above the BSV's (b3): missed narrowly at horizon
-{{< var hindcast.b3_missed >}}. These verdicts are those of the run defined in advance; with the rule of the pension
+expenditure at most one percentage point above the BSV's (b3): met narrowly, with {{< var hindcast.b3_h5_model >}} % against a limit of
+{{< var hindcast.b3_h5_limit >}} % at horizon 5 (missed until version 1.0, before the corrections of December 2026, none of which was
+chosen on this test). These verdicts are those of the run defined in advance; with the rule of the pension
 index that the projection uses (decision [C-4.3](../entscheidungen/C-4-rentenanpassung.md#c-4-3)), b1 has
-{{< var hindcast.base_rule_b1_outside >}} errors outside and b3 is missed at horizon {{< var hindcast.base_rule_b3_missed >}}; the
+{{< var hindcast.base_rule_b1_outside >}} errors outside and b3 is met too; the
 verdicts stand (decision [V-3.12](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)). Test c (the BSV's error of 2024 with the knowledge of
 mid-2024): the model reaches {{< var hindcast.c_expenditure_2040 >}} million francs of expenditure in 2040, below both
 the BSV's version of 22 May 2024 and its correction of 16 September 2024, and closer to the correction. The test is

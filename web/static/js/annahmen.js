@@ -226,8 +226,12 @@ const yearHeads = () => blatt.years.map((year) => el("th", { scope: "col", class
 
 function sourceText(source) {
   if (!source.publisher) return "";
-  return [source.publisher, source.at, source.retrieved ? `${t("quelle.abgerufen")} ${formatDate(source.retrieved)}` : null].filter(Boolean).join(", ");
+  const text = [source.publisher, source.at, source.retrieved ? `${t("quelle.abgerufen")} ${formatDate(source.retrieved)}` : null].filter(Boolean).join(", ");
+  return source.then ? `${text}. ${t("blatt.quelle_ab", { jahr: source.then.from, quelle: sourceText(source.then) })}` : text;
 }
+
+// Der Herausgeber allein: bei einer gemessenen Reihe mit amtlicher Fortsetzung beide.
+const publisherText = (source) => (source.then ? `${source.publisher}, ${t("blatt.quelle_ab", { jahr: source.then.from, quelle: source.then.publisher })}` : (source.publisher ?? ""));
 
 // Kleines Diagramm einer Annahme: gemessen (Punkte), Weg bis zum Horizont, danach die Fortsetzung des Modells.
 function spark(row) {
@@ -285,7 +289,7 @@ function keyTable() {
       valueCells(entry, row.values),
       el("td", {}, paceCell(row)),
       el("td", {}, t(`blatt.typ.${row.type}`)),
-      el("td", { class: "klein" }, row.source.publisher ?? "", " ", decisionLinks(row.decisions)),
+      el("td", { class: "klein" }, publisherText(row.source), " ", decisionLinks(row.decisions)),
       showOwn ? el("td", { class: `eigene-spalte${mine ? " unterschied" : ""}` }, mine || "–") : null,
     );
   });

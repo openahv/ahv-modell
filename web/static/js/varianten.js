@@ -9,6 +9,7 @@ import { clear, el, formatParameter, laeufe, root, stand, t, texts, valueAt } fr
 import { calm } from "./ruhe.js";
 import { addSolution, changeSolution, copySolution, draft, fileOf, forgetEverything, moveSolution, onSolutions, readFile, readResult, removeSolution, resultKey, sameAs, settingKey, shareHash, showSolution, solution, solutions, storageWorks, takeSolutions, writeDraft, writeResult } from "./speicher.js";
 import { SHORT_RANGE } from "./zeitraum.js";
+import { fundYears } from "./zeitreihen.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const ACTIVE = "openahv.aktiv"; // welche Variante offen ist, bleibt beim Neuladen des Tabs erhalten
@@ -51,9 +52,16 @@ export function sparkline(result, one, width = 86, height = 38) {
   return svg;
 }
 
-export function emptyYearText(result) {
-  const year = result.landmarks.fund_negative_first;
-  return year === null ? t("variante.nie_leer") : t("variante.leer", { jahr: year });
+// Die Kernzahlen einer Karte: vorne, wann das Geld im Fonds aufgebraucht ist, darunter der Stand 2070. Ab wann schon nichts mehr
+// angelegt ist, steht in einer eigenen Zeile (Entscheid D-2.1).
+function factsOf(result, one) {
+  const { empty, idle, gone } = fundYears(result);
+  const head = empty !== null ? t("variante.aufgebraucht", { jahr: empty }) : t(gone === null ? "variante.nie_aufgebraucht" : "variante.nie_ganz");
+  const level = formatQuantity(valueAt(result.yearly.fund_ratio, SHORT_RANGE), "percent_of_expenditure", texts);
+  return [
+    el("span", { class: "variante-bild" }, sparkline(result, one), el("span", { class: `variante-zahlen${empty === null && gone !== null ? " frei" : ""}` }, el("strong", {}, head), el("span", {}, t("variante.stand", { jahr: SHORT_RANGE, wert: level })))),
+    idle === null ? null : el("span", { class: "variante-angelegt" }, t("variante.nichts_angelegt", { ab: idle })),
+  ];
 }
 
 // ctx: { annahmen, state, load(scenario, values), clear(), kern(): Rechenkern oder null, changed(): die Grafik neu zeichnen,
@@ -307,9 +315,7 @@ export function createSolutions(ctx) {
   function entry(one, place, all) {
     const result = resultOf(one);
     const isOpen = active === one.id;
-    const facts = result
-      ? [sparkline(result, one), el("span", { class: "variante-zahlen" }, el("strong", {}, emptyYearText(result)), el("span", {}, t("variante.stand", { jahr: SHORT_RANGE, wert: formatQuantity(valueAt(result.yearly.fund_ratio, SHORT_RANGE), "percent_of_expenditure", texts) })))]
-      : [el("span", { class: "variante-zahlen" }, el("span", {}, t(failed.has(keyOf(one)) ? "variante.geht_nicht" : "variante.rechnet")))];
+    const facts = result ? factsOf(result, one) : [el("span", { class: "variante-bild" }, el("span", { class: "variante-zahlen" }, el("span", {}, t(failed.has(keyOf(one)) ? "variante.geht_nicht" : "variante.rechnet"))))];
     const box = el("input", { type: "checkbox", checked: one.shown, dataset: { fokus: `${one.id}-haken` } });
     box.addEventListener("change", () => {
       showSolution(one.id, box.checked);
@@ -320,7 +326,7 @@ export function createSolutions(ctx) {
       { class: `variante ${colourClass(one)}${isOpen ? " offen" : ""}` },
       renaming === one.id
         ? nameField(one)
-        : el("button", { type: "button", class: "variante-oeffnen", dataset: { fokus: `${one.id}-oeffnen` }, "aria-current": isOpen ? "true" : null, title: [one.name, ...describeSettings(annahmen, one.values, one.scenario).map(({ text }) => text)].join("\n"), onclick: () => open(one) }, el("span", { class: "variante-name" }, one.name), el("span", { class: "variante-bild" }, facts)),
+        : el("button", { type: "button", class: "variante-oeffnen", dataset: { fokus: `${one.id}-oeffnen` }, "aria-current": isOpen ? "true" : null, title: [one.name, ...describeSettings(annahmen, one.values, one.scenario).map(({ text }) => text)].join("\n"), onclick: () => open(one) }, el("span", { class: "variante-name" }, one.name), facts),
       el("div", { class: "variante-fuss" }, el("label", { class: "haken" }, box, el("span", {}, t("variante.in_grafik"))), menu(one, place, all)),
     );
   }

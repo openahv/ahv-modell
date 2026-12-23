@@ -283,27 +283,29 @@ def test_cross_border_commuters_equal_the_cube_in_every_year(scenario: str, sex:
 
 def test_comparison_with_the_bsv_keeps_the_documented_numbers() -> None:
     """Reference scenario, started with the population of the BFS scenario like the BSV
-    (Entscheid D-4.2): +0.26 % in 2026, at most +1.35 % (2040); outside ±1 % from 2034 on.
+    (Entscheid D-4.2): −0.15 % in 2026, at most +1.10 % (2040), the only year outside ±1 %.
 
-    With the observed population next to it: +0.27 %, at most +1.38 %, outside from 2033 on.
+    With the observed population next to it: −0.15 %, at most +1.13 %, outside in 2040 as well.
+    The contributions of a year follow the mean of the labour volume at both ends of the year
+    (Entscheid C-5.8); with the volume of December the model was outside from 2034 on.
     """
     comparison = compare_contributions_with_bsv(inputs("base"))
     assert list(comparison["year"]) == list(range(2026, 2041))
     deviation = comparison.set_index("year")["deviation"]
-    assert deviation[2026] == pytest.approx(0.0026, abs=0.00005)
-    assert deviation.max() == pytest.approx(0.01347, abs=0.00005)
+    assert deviation[2026] == pytest.approx(-0.00151, abs=0.00005)
+    assert deviation.max() == pytest.approx(0.01096, abs=0.00005)
     assert int(comparison["year"].to_numpy()[comparison["deviation"].to_numpy().argmax()]) == 2040
     outside = {int(year) for year in comparison.loc[~comparison["within"], "year"]}
-    assert outside == set(range(2034, 2041))
-    assert (deviation > 0).all()
+    assert outside == {2040}
+    assert (deviation.loc[2027:] > 0).all()
     observed = compare_contributions_with_bsv(inputs("base"), "observed")
-    assert observed["deviation"].to_numpy()[0] == pytest.approx(0.00266, abs=0.00005)
-    assert observed["deviation"].max() == pytest.approx(0.01376, abs=0.00005)
+    assert observed["deviation"].to_numpy()[0] == pytest.approx(-0.00147, abs=0.00005)
+    assert observed["deviation"].max() == pytest.approx(0.01127, abs=0.00005)
     outside_observed = {int(year) for year in observed.loc[~observed["within"], "year"]}
-    assert outside_observed == set(range(2033, 2041))
+    assert outside_observed == {2040}
 
 
-@pytest.mark.parametrize(("scenario", "largest"), [("low", 0.00663), ("high", 0.01045)])
+@pytest.mark.parametrize(("scenario", "largest"), [("low", 0.00555), ("high", 0.0064)])
 def test_low_and_high_keep_the_documented_numbers(scenario: str, largest: float) -> None:
     """No tolerance applies (Entscheid D-4.1); the table reports the deviations."""
     comparison = compare_contributions_with_bsv(inputs(scenario))
@@ -355,37 +357,38 @@ def test_own_assumptions_of_the_bsv_use_the_mean_of_2030_to_2039(
 def test_parts_of_the_deviation_from_the_bsv_multiply_to_the_deviation() -> None:
     """Method report, table «Woher die Abweichung kommt» (Entscheid D-4.4).
 
-    2040: deviation +1.35 % = labour volume +0.27 %, the BSV itself +1.21 %, rest −0.13 %;
-    labour volume 2027 +0.62 %, 2030 +0.76 %. The rest is the weighting by sex (−0.29 %: the
+    2040: deviation +1.10 % = labour volume +0.09 %, the BSV itself +1.21 %, rest −0.20 %;
+    labour volume 2027 +0.21 %, 2030 +0.47 %. The volume is the mean of the year, as the
+    contributions count it (Entscheid C-5.8). The rest is the weighting by sex (−0.28 %: the
     volume of the women grows faster, and in the model it weighs with their share of the income,
-    36 %, not of the FTE), times the structural factor by sex (+0.09 %) and the allowance
-    (+0.07 %).
+    36 %, not of the FTE), times the structural factor by sex (+0.08 %); the allowance adds
+    nothing in 2040 (−0.001 %).
     """
     gap = explain_contribution_gap_with_bsv(inputs("base")).set_index("year")
     product = (1 + gap["start"]) * (1 + gap["volume"]) * (1 + gap["bsv"]) * (1 + gap["rest"])
     np.testing.assert_allclose(product - 1, gap["deviation"], rtol=0, atol=1e-12)
-    assert gap.loc[2040, "deviation"] == pytest.approx(0.01347, abs=0.00005)
-    assert gap.loc[2040, "volume"] == pytest.approx(0.00271, abs=0.00005)
-    assert gap.loc[2040, "rest"] == pytest.approx(-0.00133, abs=0.00005)
-    assert gap.loc[2027, "volume"] == pytest.approx(0.00624, abs=0.00005)
-    assert gap.loc[2030, "volume"] == pytest.approx(0.0076, abs=0.00005)
+    assert gap.loc[2040, "deviation"] == pytest.approx(0.01096, abs=0.00005)
+    assert gap.loc[2040, "volume"] == pytest.approx(0.00089, abs=0.00005)
+    assert gap.loc[2040, "rest"] == pytest.approx(-0.00199, abs=0.00005)
+    assert gap.loc[2027, "volume"] == pytest.approx(0.00206, abs=0.00005)
+    assert gap.loc[2030, "volume"] == pytest.approx(0.00473, abs=0.00005)
     assert abs(float(gap["start"].to_numpy()[0])) < 0.00002
     run_base = results("base", "bfs_scenario")
     yearly = run_base.yearly
-    volume = yearly[["labour_volume_men", "labour_volume_women"]].to_numpy()
+    volume = yearly[["labour_volume_of_year_men", "labour_volume_of_year_women"]].to_numpy()
     weight = run_base.labour.gross_income_start / run_base.labour.gross_income_start.sum()
     by_income = (weight * volume / volume[0]).sum(axis=1)
     by_fte = volume.sum(axis=1) / volume[0].sum()
     k = list(yearly.index).index(2040)
     weighting = by_income[k] / by_fte[k] - 1
-    assert weighting == pytest.approx(-0.00286, abs=0.00001)
+    assert weighting == pytest.approx(-0.002818, abs=0.00001)
     allowance = contribution_growth_factors(
         inputs("base"), run_base.demography.population.population, run_base.labour
     )["allowance"]
-    assert float(allowance[2040]) - 1 == pytest.approx(0.0007, abs=0.00005)
+    assert float(allowance[2040]) - 1 == pytest.approx(-0.000012, abs=0.000005)
     rest = float(gap["rest"][2040])
     by_sex = (1 + rest) / ((1 + weighting) * float(allowance[2040])) - 1
-    assert by_sex == pytest.approx(0.0009, abs=0.00005)
+    assert by_sex == pytest.approx(0.00084, abs=0.00005)
     assert volume[0, 1] / volume[0].sum() == pytest.approx(0.41, abs=0.005)
     assert gap.loc[2035, "rounding"] == pytest.approx(1.0005**10 - 1, abs=1e-12)
 
@@ -393,25 +396,25 @@ def test_parts_of_the_deviation_from_the_bsv_multiply_to_the_deviation() -> None
 def test_consequences_of_the_contributions_for_result_and_fund() -> None:
     """Method report, «Folgen für Umlageergebnis und Fonds» (Entscheid D-4.1).
 
-    Current prices, started with the population of the BFS scenario: +105 Mio. francs in 2026,
-    +734 Mio. in 2040 = 0.86 % of the expenditure of the BSV (limit of the pay-as-you-go result:
-    1 %). Summed without interest: from 2036 on more than 5 % of a year's expenditure (limit of the
-    fund), 2040 8.3 %. With the observed population: +107 and +751 Mio. francs, 0.88 %, from 2035
-    on, 2040 8.5 %.
+    Current prices, started with the population of the BFS scenario: −60 Mio. francs in 2026,
+    +590 Mio. in 2040 = 0.69 % of the expenditure of the BSV (limit of the pay-as-you-go result:
+    1 %). Summed without interest: from 2039 on more than 5 % of a year's expenditure (limit of the
+    fund), 2040 5.8 %. With the observed population: −59 and +608 Mio. francs, 0.71 %, from 2039
+    on, 2040 6.0 %.
     """
     consequences = contribution_gap_consequences(inputs("base")).set_index("year")
-    assert consequences.loc[2026, "difference"] == pytest.approx(105, abs=1)
-    assert consequences.loc[2040, "difference"] == pytest.approx(734, abs=1)
-    assert consequences["share"].max() == pytest.approx(0.0086, abs=0.00005)
+    assert consequences.loc[2026, "difference"] == pytest.approx(-60, abs=1)
+    assert consequences.loc[2040, "difference"] == pytest.approx(590, abs=1)
+    assert consequences["share"].max() == pytest.approx(0.0069, abs=0.00005)
     assert (consequences["share"] < consequences["limit_result"]).all()
     above = consequences.index[consequences["cumulated_share"] > consequences["limit_fund"]]
-    assert int(above.min()) == 2036
-    assert consequences.loc[2040, "cumulated_share"] == pytest.approx(0.0827, abs=0.0005)
+    assert int(above.min()) == 2039
+    assert consequences.loc[2040, "cumulated_share"] == pytest.approx(0.0583, abs=0.0005)
     observed = contribution_gap_consequences(inputs("base"), "observed").set_index("year")
-    assert observed.loc[2026, "difference"] == pytest.approx(107, abs=1)
-    assert observed.loc[2040, "difference"] == pytest.approx(751, abs=1)
-    assert observed["share"].max() == pytest.approx(0.0088, abs=0.00005)
-    assert observed.loc[2040, "cumulated_share"] == pytest.approx(0.0847, abs=0.0005)
+    assert observed.loc[2026, "difference"] == pytest.approx(-59, abs=1)
+    assert observed.loc[2040, "difference"] == pytest.approx(608, abs=1)
+    assert observed["share"].max() == pytest.approx(0.0071, abs=0.00005)
+    assert observed.loc[2040, "cumulated_share"] == pytest.approx(0.0602, abs=0.0005)
 
 
 # --------------------------------------------------------------------------------------
@@ -450,7 +453,7 @@ def test_children_below_the_first_contributing_age_are_left_out() -> None:
     """Art. 3 para. 2 let. a AHVG (Entscheid B-2.3).
 
     The ages 15 to 17 are 2.42 % of the resident FTE in 2025 and 2.16 % in 2040. Counting them,
-    as with a first contributing age of 15, the contributions would be lower: by 0.28 % in 2040
+    as with a first contributing age of 15, the contributions would be lower: by 0.25 % in 2040
     and 0.20 % in 2070 and 2130 (reference scenario).
     """
     yearly = results("base").yearly
@@ -464,7 +467,7 @@ def test_children_below_the_first_contributing_age_are_left_out() -> None:
     base = inputs("base")
     from_15 = {"contribution_first_age": np.full_like(base["contribution_first_age"], 15.0)}
     ratio = yearly["contributions"] / _contributions_with(from_15) - 1
-    assert ratio[2040] == pytest.approx(0.0028, abs=0.00005)
+    assert ratio[2040] == pytest.approx(0.0025, abs=0.00005)
     assert ratio[2070] == pytest.approx(0.0020, abs=0.00005)
     assert ratio[2130] == pytest.approx(0.0020, abs=0.00005)
 
@@ -480,7 +483,7 @@ def test_without_short_term_residents_contributions_are_a_little_higher() -> Non
 
 
 def test_commuters_earning_ten_percent_less_lower_the_contributions() -> None:
-    """Chapter «Erwerb und Lohnsumme», simplifications: −0.15 % in 2040, −0.29 % in 2055.
+    """Chapter «Erwerb und Lohnsumme», simplifications: −0.15 % in 2040, −0.28 % in 2055.
 
     With the same wage per FTE for everybody, 10 % less wage for the commuters is the same as
     10 % fewer commuters.
@@ -492,23 +495,31 @@ def test_commuters_earning_ten_percent_less_lower_the_contributions() -> None:
     }
     ratio = _contributions_with(fewer) / results("base").yearly["contributions"] - 1
     assert ratio[2040] == pytest.approx(-0.0015, abs=0.00005)
-    assert ratio[2055] == pytest.approx(-0.0029, abs=0.00005)
+    assert ratio[2055] == pytest.approx(-0.0028, abs=0.00005)
 
 
-def test_mean_of_two_year_ends_would_raise_the_contributions() -> None:
-    """Chapter «Erwerb und Lohnsumme»: +0.15 % in 2030, +0.25 % in 2040, +0.44 % in 2055.
+def test_mean_of_two_year_ends_lowers_the_first_contributions() -> None:
+    """Entscheid C-5.8: −0.41 % in 2026, −0.18 % in 2040, +0.01 % in 2055 against the December.
 
-    Labour volume of a year as the mean of two year ends; for 2025 the growth of 2026 stands in
-    for the growth of 2025 (the model starts at the end of 2025).
+    The contributions follow the mean of the labour volume at both ends of the year. Until the
+    final check they followed the volume of December, and this test measured what the mean would
+    change with the growth of 2026 in the place of the unknown growth of 2025 (+0.25 % in 2040).
+    The growth of 2025 is measured now and small (0.19 % men, 0.11 % women), the one of 2026 is
+    not (1.0 %): of a strong first year the mean counts only half.
     """
     yearly = results("base").yearly
+    of_december = {"amounts_from_two_year_ends": np.zeros(len(yearly))}
+    ratio = yearly["contributions"] / _contributions_with(of_december) - 1
+    assert ratio[2025] == pytest.approx(0, abs=1e-9)
+    assert ratio[2026] == pytest.approx(-0.0041, abs=0.00005)
+    assert ratio[2040] == pytest.approx(-0.0018, abs=0.00005)
+    assert ratio[2055] == pytest.approx(0.0001, abs=0.00005)
     volume = (yearly["labour_volume_men"] + yearly["labour_volume_women"]).to_numpy()
-    before_start = volume[0] / (volume[1] / volume[0])
-    mean = np.concatenate([[(before_start + volume[0]) / 2], (volume[:-1] + volume[1:]) / 2])
-    ratio = pd.Series((mean / mean[0]) / (volume / volume[0]) - 1, index=yearly.index)
-    assert ratio[2030] == pytest.approx(0.00145, abs=0.00001)
-    assert ratio[2040] == pytest.approx(0.0025, abs=0.00005)
-    assert ratio[2055] == pytest.approx(0.0044, abs=0.00005)
+    of_the_year = (
+        yearly["labour_volume_of_year_men"] + yearly["labour_volume_of_year_women"]
+    ).to_numpy()
+    np.testing.assert_allclose(of_the_year[1:], (volume[:-1] + volume[1:]) / 2, rtol=1e-12)
+    assert volume[1] / volume[0] - 1 == pytest.approx(0.0103, abs=0.00005)
 
 
 def test_structural_factor_added_instead_of_multiplied() -> None:
@@ -520,7 +531,7 @@ def test_structural_factor_added_instead_of_multiplied() -> None:
     base = inputs("base")
     run_base = results("base")
     yearly = run_base.yearly
-    volume = yearly[["labour_volume_men", "labour_volume_women"]].to_numpy()
+    volume = yearly[["labour_volume_of_year_men", "labour_volume_of_year_women"]].to_numpy()
     growth = volume[1:] / volume[:-1]
     wages = 1 + yearly["nominal_wage_growth"].to_numpy()[1:, None]
     sigma = np.stack([base["structural_factor_men"], base["structural_factor_women"]], axis=1)[1:]
@@ -537,7 +548,8 @@ def test_reference_age_66_for_women_moves_the_cohorts_from_1964_on() -> None:
     1961 to 1963, so the first cohort that moves is 1964; in 2026 the cohorts aged 55 to 62.
 
     Behaviour follows the law fully (pass-through 1); with the default of 0.66 the numbers are
-    two thirds of these (decision C-1.4)."""
+    half of these (decision C-1.4). The persons are those of December; the contributions of 2026
+    follow the mean of the year (decision C-5.8), so they show half of the step."""
     base = inputs("base")
     reference_age = base["reference_age_women"].copy()
     reference_age[base.years >= 2026] = 66.0
@@ -547,7 +559,7 @@ def test_reference_age_66_for_women_moves_the_cohorts_from_1964_on() -> None:
             values={
                 **base.values,
                 "reference_age_women": reference_age,
-                "reference_age_pass_through": np.ones(len(base.years)),
+                "reference_age_pass_through_labour": np.ones(len(base.years)),
             },
         )
     )
@@ -556,7 +568,7 @@ def test_reference_age_66_for_women_moves_the_cohorts_from_1964_on() -> None:
     more = persons - (yearly["labour_force_men"] + yearly["labour_force_women"])
     assert more[2026] == pytest.approx(11005, abs=1)
     ratio = later.yearly["contributions"] / yearly["contributions"] - 1
-    assert ratio[2026] == pytest.approx(0.0022, abs=0.00005)
+    assert ratio[2026] == pytest.approx(0.0011, abs=0.00005)
     assert more[2030] == pytest.approx(35713, abs=1)
 
 
@@ -620,17 +632,17 @@ def test_ages_from_85_with_the_rate_of_age_84(scenario: str, largest: float) -> 
 def test_reconstruction_of_the_bsv_keeps_the_contributions_within_one_percent() -> None:
     """Chapter «Erwerb und Lohnsumme», threshold and reconstruction of the BSV (Entscheid D-4.5).
 
-    The six assumptions moved by −0.05 percentage points: contributions 2026–2040 between −0.21
-    and +0.47 percent of the BSV, all within ±1 percent; their part of the fund in 2040 is
-    −2.52 percent of a year's expenditure.
+    Inflation, real wages and both structural factors moved by −0.02 percentage points:
+    contributions 2026–2040 between −0.19 and +0.49 percent of the BSV, all within ±1 percent;
+    their part of the fund in 2040 is +1.52 percent of a year's expenditure.
     """
     scenario = load_inputs(paths.REPO_ROOT / "parameters" / "scenarios" / "bsv_nachbau.yaml")
     comparison = compare_contributions_with_bsv(scenario)
-    assert comparison["deviation"].min() == pytest.approx(-0.0021, abs=0.00005)
-    assert comparison["deviation"].max() == pytest.approx(0.0047, abs=0.00005)
+    assert comparison["deviation"].min() == pytest.approx(-0.0019, abs=0.00005)
+    assert comparison["deviation"].max() == pytest.approx(0.0049, abs=0.00005)
     assert comparison["within"].all()
     consequences = contribution_gap_consequences(scenario).set_index("year")
-    assert consequences.loc[2040, "cumulated_share"] == pytest.approx(-0.0252, abs=0.00005)
+    assert consequences.loc[2040, "cumulated_share"] == pytest.approx(0.0152, abs=0.00005)
 
 
 def test_nominal_wage_growth_against_the_rounded_value_of_the_bsv() -> None:
@@ -663,11 +675,11 @@ def test_other_income_2025_with_adjusted_calibration_leaves_the_contributions() 
     }
     ratio = _contributions_with(other) / results("base").yearly["contributions"] - 1
     assert ratio[2025] == pytest.approx(0, abs=1e-12)
-    assert ratio.loc[2026:2040].abs().max() == pytest.approx(0.0000039, abs=0.0000001)
+    assert ratio.loc[2026:2040].abs().max() == pytest.approx(0.0000024, abs=0.0000001)
 
 
 def test_observed_population_adds_a_little_to_the_deviation_from_the_bsv() -> None:
-    """Chapter «Erwerb und Lohnsumme», comparison with the BSV: 0.007 to 0.035 percentage points.
+    """Chapter «Erwerb und Lohnsumme», comparison with the BSV: 0.003 to 0.035 percentage points.
 
     The deviation with the observed population minus the one with the population of the BFS
     scenario, 2026–2040.
@@ -675,7 +687,7 @@ def test_observed_population_adds_a_little_to_the_deviation_from_the_bsv() -> No
     bfs = compare_contributions_with_bsv(inputs("base")).set_index("year")["deviation"]
     observed = compare_contributions_with_bsv(inputs("base"), "observed")
     difference = observed.set_index("year")["deviation"] - bfs
-    assert difference.min() == pytest.approx(0.0000661, abs=0.000001)
+    assert difference.min() == pytest.approx(0.0000331, abs=0.000001)
     assert difference.max() == pytest.approx(0.00035, abs=0.000005)
 
 
@@ -684,30 +696,30 @@ def test_structural_factors_after_2040_by_sex_would_let_women_overtake_men() -> 
 
     AHV income per FTE of women relative to men. With the common value after 2040 it stays at
     85 percent; with the values of 2040 continued by sex (men 0.3 %, women 0.6 %) women earn
-    more from 2093 on, in 2130 11.8 percent more with the observed population at the start and
-    11.9 percent more with the population of the BFS scenario.
+    more from 2094 on, in 2130 11.7 percent more with the observed population at the start; with
+    the population of the BFS scenario from 2093 on, in 2130 11.8 percent more.
     """
 
     def women_to_men(yearly: pd.DataFrame) -> pd.Series:
-        women = yearly["ahv_income_women"] / yearly["labour_volume_women"]
-        return women / (yearly["ahv_income_men"] / yearly["labour_volume_men"])
+        women = yearly["ahv_income_women"] / yearly["labour_volume_of_year_women"]
+        return women / (yearly["ahv_income_men"] / yearly["labour_volume_of_year_men"])
 
     common = women_to_men(results("base").yearly)
-    assert common.loc[2040:].min() == pytest.approx(0.854, abs=0.0005)
-    assert common.loc[2040:].max() == pytest.approx(0.854, abs=0.0005)
+    assert common.loc[2040:].min() == pytest.approx(0.853, abs=0.0005)
+    assert common.loc[2040:].max() == pytest.approx(0.853, abs=0.0005)
     base = inputs("base")
     by_sex = {}
     for sex in SEXES:
         path = base[f"structural_factor_{sex}"].copy()
         path[base.years > 2040] = path[base.years == 2040][0]
         by_sex[f"structural_factor_{sex}"] = path
-    starts: tuple[tuple[StartPopulation, float], ...] = (
-        ("observed", 0.118),
-        ("bfs_scenario", 0.119),
+    starts: tuple[tuple[StartPopulation, int, float], ...] = (
+        ("observed", 2094, 0.117),
+        ("bfs_scenario", 2093, 0.118),
     )
-    for start, in_2130 in starts:
+    for start, first_year, in_2130 in starts:
         separate = women_to_men(run(replace(base, values={**base.values, **by_sex}), start).yearly)
-        assert int(separate.index[(separate > 1).to_numpy()].min()) == 2093
+        assert int(separate.index[(separate > 1).to_numpy()].min()) == first_year
         assert separate[2130] - 1 == pytest.approx(in_2130, abs=0.0005)
 
 
@@ -797,7 +809,7 @@ def test_simple_share_of_the_year_changes_the_contributions_by_less_than_a_hundr
 
     The exact average over the birthdays of the year, (1 + d)² / 2 below and
     1/2 + d − d² / 2 above the reference age, taken at d − 1/24 for the start in the month
-    after, changes the contributions by at most 0.0099 % in every scenario up to 2130.
+    after, changes the contributions by at most 0.0062 % in every scenario up to 2130.
     """
 
     def exact(
@@ -816,16 +828,19 @@ def test_simple_share_of_the_year_changes_the_contributions_by_less_than_a_hundr
         simple = results(scenario).yearly["contributions"]
         largest = max(largest, float((refined / simple - 1).abs().max()))
     assert largest < 0.0001
-    assert largest == pytest.approx(0.000099, abs=0.000001)
+    assert largest == pytest.approx(0.000062, abs=0.000001)
 
 
 def test_allowance_of_working_pensioners_in_2025() -> None:
-    """The allowance takes 0.70 percent of the income before it in 2025 (about 3.2 bn francs)."""
+    """The allowance takes 0.43 percent of the income before it in 2025 (about 2.0 bn francs).
+
+    62 percent of these incomes are below the allowance and are free only up to their own amount
+    (Entscheid B-4.5); with the full allowance for everybody it was 0.70 percent."""
     yearly = results("base").yearly
     exempt = float(yearly["pensioner_allowance_total"].to_numpy()[0])
     income = float(yearly["ahv_income"].to_numpy()[0])
-    assert exempt / (income + exempt) == pytest.approx(0.0070, abs=0.00005)
-    assert exempt == pytest.approx(3205, abs=1)
+    assert exempt / (income + exempt) == pytest.approx(0.0043, abs=0.00005)
+    assert exempt == pytest.approx(1970, abs=1)
 
 
 def test_commuters_growing_like_residents_give_the_contributions_without_them() -> None:
@@ -874,39 +889,42 @@ def test_contributions_2025_do_not_depend_on_the_number_of_commuters() -> None:
 def test_wage_bill_against_the_one_implied_by_the_bsv() -> None:
     """Contributions / rate against expenditure / «Ausgaben in % der AHV-Lohnsumme» (no tolerance).
 
-    Started with the population of the BFS scenario: 2026 −0.29 %, 2040 +1.36 %; the share of the
-    BSV has one decimal (about ±0.4 percent). With the observed population: −0.28 % and +1.39 %.
+    Started with the population of the BFS scenario: 2026 −0.70 %, 2040 +1.11 %; the share of the
+    BSV has one decimal (about ±0.4 percent). With the observed population: −0.69 % and +1.14 %.
     """
     comparison = compare_wage_bill_with_bsv(inputs("base")).set_index("year")
     assert list(comparison.index) == list(range(2026, 2041))
-    assert comparison.loc[2026, "deviation"] == pytest.approx(-0.0029, abs=0.00005)
-    assert comparison.loc[2040, "deviation"] == pytest.approx(0.0136, abs=0.00005)
+    assert comparison.loc[2026, "deviation"] == pytest.approx(-0.0070, abs=0.00005)
+    assert comparison.loc[2040, "deviation"] == pytest.approx(0.0111, abs=0.00005)
     assert (comparison["rounding"] > 0.0037).all() and (comparison["rounding"] < 0.0043).all()
 
 
 def test_fte_growth_against_the_assumption_of_the_bsv() -> None:
-    """With commuters the labour volume grows like the BSV assumes, except in 2026 and 2027.
+    """With commuters the labour volume grows about like the BSV assumes, except in 2026 and 2027.
 
-    2027: model 1.00 %, BSV 0.6 % (+0.40 percentage points). Residents of all ages alone 0.92 %
-    in 2026 and 0.90 % in 2027. 2030–2039: model 0.65 %, residents alone 0.53 %, BSV 0.7 %.
+    Both as the mean of the year, as the contributions count (Entscheid C-5.8). 2026: model
+    0.59 %, BSV 0.8 %; 2027: 1.01 % against 0.6 %, together 1.61 against 1.40 %. Residents of all
+    ages alone 0.54 % in 2026 and 0.91 % in 2027. 2030–2039: model 0.66 %, residents alone 0.54 %,
+    BSV 0.7 %.
     """
     comparison = compare_fte_growth_with_bsv(inputs("base")).set_index("period")
-    assert comparison.loc["2027", "difference"] == pytest.approx(0.40, abs=0.005)
-    assert comparison.loc["2026", "resident"] == pytest.approx(0.0092, abs=0.00005)
-    assert comparison.loc["2027", "resident"] == pytest.approx(0.0090, abs=0.00005)
-    assert comparison.loc["2030-2039", "volume"] == pytest.approx(0.0065, abs=0.00005)
-    assert comparison.loc["2030-2039", "resident"] == pytest.approx(0.0053, abs=0.00005)
-    assert (comparison.loc[["2028", "2029", "2030-2039", "2040"], "difference"].abs() < 0.1).all()
+    assert comparison.loc["2026", "difference"] == pytest.approx(-0.21, abs=0.005)
+    assert comparison.loc["2027", "difference"] == pytest.approx(0.41, abs=0.005)
+    assert comparison.loc["2026", "resident"] == pytest.approx(0.0054, abs=0.00005)
+    assert comparison.loc["2027", "resident"] == pytest.approx(0.0091, abs=0.00005)
+    assert comparison.loc["2030-2039", "volume"] == pytest.approx(0.0066, abs=0.00005)
+    assert comparison.loc["2030-2039", "resident"] == pytest.approx(0.0054, abs=0.00005)
+    assert (comparison.loc[["2028", "2029", "2030-2039", "2040"], "difference"].abs() < 0.16).all()
 
 
 def test_growth_factors_multiply_to_the_growth_of_the_contributions() -> None:
-    """Decomposition 2025 → 2040: contributions +47.9 %; population +6.1 %, structure +6.4 %.
+    """Decomposition 2025 → 2040: contributions +47.6 %; population +6.1 %, structure +6.4 %.
 
     Method report: population, participation and commuters together about 11 percent, structural
     factor and real wages 6.4 and 9.1 percent.
 
     The product equals the growth of the contributions by construction (the allowance factor is what
-    remains); the pinned factors are what can fail. Allowance: +0.067 % in 2040, +0.58 % in 2130.
+    remains); the pinned factors are what can fail. Allowance: −0.002 % in 2040, +0.32 % in 2130.
     """
     run_base = results("base")
     factors = contribution_growth_factors(
@@ -915,16 +933,16 @@ def test_growth_factors_multiply_to_the_growth_of_the_contributions() -> None:
     paid = run_base.yearly["contributions"]
     np.testing.assert_allclose(factors.prod(axis=1), paid / paid.iloc[0], rtol=1e-12)
     in_2040 = factors.to_dict(orient="index")[2040]
-    assert in_2040["population"] == pytest.approx(1.0614, abs=0.00005)
-    assert in_2040["participation"] == pytest.approx(1.0296, abs=0.00005)
-    assert in_2040["non_residents"] == pytest.approx(1.0161, abs=0.00005)
+    assert in_2040["population"] == pytest.approx(1.0607, abs=0.00005)
+    assert in_2040["participation"] == pytest.approx(1.0290, abs=0.00005)
+    assert in_2040["non_residents"] == pytest.approx(1.0156, abs=0.00005)
     assert in_2040["structure"] == pytest.approx(1.0639, abs=0.00005)
     assert in_2040["real_wages"] == pytest.approx(1.0906, abs=0.00005)
     labour_force_together = in_2040["population"] * in_2040["participation"]
-    assert labour_force_together * in_2040["non_residents"] == pytest.approx(1.110, abs=0.0005)
-    assert float(np.prod(list(in_2040.values()))) == pytest.approx(1.4792, abs=0.00005)
-    assert in_2040["allowance"] == pytest.approx(1.000665, abs=0.000001)
-    assert factors.loc[2130, "allowance"] == pytest.approx(1.00584, abs=0.00001)
+    assert labour_force_together * in_2040["non_residents"] == pytest.approx(1.1085, abs=0.0005)
+    assert float(np.prod(list(in_2040.values()))) == pytest.approx(1.4755, abs=0.00005)
+    assert in_2040["allowance"] == pytest.approx(0.999981, abs=0.000001)
+    assert factors.loc[2130, "allowance"] == pytest.approx(1.00318, abs=0.00001)
     assert (factors["rate"] == 1).all()
 
 

@@ -20,10 +20,12 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from collections.abc import Mapping
 from typing import Any
 
 from ahv_model import paths
+from ahv_model.parameters import BASE
 from ahv_model.reference import load_reference
 
 SAMPLE_YEARS = (2025, 2030, 2040, 2055, 2070, 2100, 2130)
@@ -90,6 +92,9 @@ publishes its rates with one decimal."""
 
 TECHNICAL = "technical"
 
+SOURCE_COLUMNS = {"publisher": "publisher", "at": "location", "retrieved": "retrieved"}
+"""Part of a source -> its column in the CSV file; two sources stand there with a semicolon."""
+
 
 def value_in(entry: Mapping[str, Any], scenario: str, year: int, base_year: int) -> float | None:
     """The value of a parameter in a scenario and a year (one number or one per model year)."""
@@ -134,18 +139,57 @@ def kind_of(entry: Mapping[str, Any], base_year: int) -> str:
     return "law" if slider is not None and slider["reform"] else "official"
 
 
-def source_line(entry: Mapping[str, Any], sources: Mapping[str, Any]) -> dict[str, Any]:
-    """Publisher, location and date of retrieval of the first source of a value."""
-    if not entry["sources"]:
-        return {"publisher": None, "at": None, "retrieved": None, "title": None}
-    reference = entry["sources"][0]
-    source = sources[reference["id"]]
-    return {
-        "publisher": source["publisher"],
-        "at": reference["at"],
-        "retrieved": source["retrieved"],
-        "title": source["title"],
-    }
+def states(location: str | None, value: float) -> bool:
+    """Whether a location names a number, written as the sources write it: «4,35», «1260»."""
+    number = re.escape(f"{round(value, 6):.10g}".replace(".", ","))
+    return re.search(rf"(?<![\d,.]){number}(?![\d]|,\d)", location or "") is not None
+
+
+def shown_sources(entry: Mapping[str, Any], base_year: int) -> list[Mapping[str, Any]]:
+    """The sources of the values the sheet shows, which begin in the base year.
+
+    The first source, except where the path of a parameter begins earlier, for the
+    back-calculation: there the sources go by year, and the first one is for a value of the past
+    («4,2 Prozent, gültig 2015 bis 2019» beside 4,35 percent). Then it is the last source that
+    states the value of the base year; if none does, the newest one of an official value and the
+    first one of an assumption. A measured series with an official continuation has two sources,
+    of the measurement and of the continuation.
+    """
+    references = [ref for ref in entry["sources"] if BASE in ref["for"]] or entry["sources"]
+    start = entry["path_start"]
+    if start is None or start >= base_year:
+        return references[:1]
+    if entry["horizon"] is not None and entry["horizon"] > base_year:
+        return [references[0], references[-1]]
+    value = value_in(entry, BASE, base_year, base_year)
+    shown = None if value is None else value * (100 if entry["unit"].startswith("Anteil") else 1)
+    stating = [ref for ref in references if shown is not None and states(ref["at"], shown)]
+    if stating:
+        return stating[-1:]
+    return references[-1:] if entry["kind"] == "official" else references[:1]
+
+
+def source_line(
+    entry: Mapping[str, Any], sources: Mapping[str, Any], base_year: int
+) -> dict[str, Any]:
+    """Publisher, location and date of retrieval of the source of a value (:func:`shown_sources`).
+
+    ``then`` holds the same for the official continuation of a measured series, with ``from``, its
+    first year; else ``None``.
+    """
+    lines = [
+        {
+            "publisher": sources[reference["id"]]["publisher"],
+            "at": reference["at"],
+            "retrieved": sources[reference["id"]]["retrieved"],
+            "title": sources[reference["id"]]["title"],
+        }
+        for reference in shown_sources(entry, base_year)
+    ]
+    if not lines:
+        return {"publisher": None, "at": None, "retrieved": None, "title": None, "then": None}
+    then = {**lines[1], "from": base_year + 1} if len(lines) > 1 else None
+    return {**lines[0], "then": then}
 
 
 def sample(values: list[float | None], years: list[int]) -> dict[str, float | None]:
@@ -180,7 +224,7 @@ def key_rows(data: Mapping[str, Any]) -> list[dict[str, Any]]:
             "horizon": entry["horizon"],
             "pace": data["runs"]["base"]["cards"][parameter_id]["pace"] if card else None,
             "past": card["past"] if card else None,
-            "source": source_line(entry, data["sources"]),
+            "source": source_line(entry, data["sources"], years[0]),
             "decisions": entry["decisions"],
         }
         rows.append(row)
@@ -196,7 +240,7 @@ def law_rows(data: Mapping[str, Any]) -> list[dict[str, Any]]:
             "label": data["parameters"][parameter_id]["label"],
             "unit": data["parameters"][parameter_id]["unit"],
             "values": sample(course(data["parameters"], parameter_id, "base", years), years),
-            "source": source_line(data["parameters"][parameter_id], data["sources"]),
+            "source": source_line(data["parameters"][parameter_id], data["sources"], years[0]),
             "decisions": data["parameters"][parameter_id]["decisions"],
         }
         for parameter_id in LAWS
@@ -251,7 +295,7 @@ def all_rows(data: Mapping[str, Any], sections: list[dict[str, Any]]) -> list[di
                         if slider and slider["offered"]
                         else None
                     ),
-                    "source": source_line(entry, data["sources"]),
+                    "source": source_line(entry, data["sources"], base_year),
                     "decisions": entry["decisions"],
                 }
             )
@@ -341,15 +385,13 @@ def sheet_csv(sheet: Mapping[str, Any]) -> str:
             "high",
             "slider_min",
             "slider_max",
-            "publisher",
-            "location",
-            "retrieved",
+            *SOURCE_COLUMNS.values(),
             "decisions",
         ]
     )
     for row in sheet["all"]:
         slider = row["slider"] or {"min": "", "max": ""}
-        source = row["source"]
+        both = [line for line in (row["source"], row["source"]["then"]) if line is not None]
         writer.writerow(
             [
                 row["id"],
@@ -366,9 +408,7 @@ def sheet_csv(sheet: Mapping[str, Any]) -> str:
                 repr(row["high"]) if row["high"] is not None else "",
                 slider["min"],
                 slider["max"],
-                source["publisher"] or "",
-                source["at"] or "",
-                source["retrieved"] or "",
+                *["; ".join(line[key] or "" for line in both) for key in SOURCE_COLUMNS],
                 " ".join(row["decisions"]),
             ]
         )

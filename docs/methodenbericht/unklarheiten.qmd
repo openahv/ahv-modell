@@ -40,18 +40,19 @@ den veröffentlichten Zahlen
 
 ### Abgleich mit dem BSV: nicht erfüllt, abgenommen mit ausgewiesener Abweichung {#sec-abnahme}
 
-**Der Abgleich mit dem BSV ist nicht erfüllt.** (a) ist erfüllt, (b) nicht, (c) nur teilweise:
+**Der Abgleich mit dem BSV ist nicht erfüllt.** (a) und (b) sind erfüllt, (c) nur teilweise:
 
 - **(a) erfüllt.** Die Überleitung des Fonds zerlegt die Lücke je Jahr nach Teilen und nach Ursachen und weist einen
   Rest aus (Kapitel [Finanzierung und Fonds](d-finanzen.qmd#sec-abgleich-bsv-finanzen)).
-- **(b) nicht erfüllt.** Keine der 729 Kombinationen, die die sechs Annahmen des BSV, die das Modell als Eingabe
-  nutzt, um −0,05, 0 oder +0,05 Prozentpunkte verschieben, hält alle Schwellen. Im besten Versuch liegt der Fonds beim
-  {{< var finance.reconstruction_fund_current >}}-Fachen seiner Schwelle zu laufenden Preisen und beim
-  {{< var finance.reconstruction_fund_2025 >}}-Fachen zu Preisen von 2025 (Datei
-  `parameters/scenarios/bsv_nachbau.yaml`, Suche im Kapitel D).
+- **(b) erfüllt.** Verschiebt man Teuerung, reales Lohnwachstum und beide Strukturfaktoren um je −0,02 Prozentpunkte, innerhalb der
+  Rundung des BSV, hält das Modell alle Schwellen. Der Fonds braucht dann das
+  {{< var finance.reconstruction_fund_current >}}-Fache seiner Schwelle zu laufenden Preisen und das
+  {{< var finance.reconstruction_fund_2025 >}}-Fache zu Preisen von 2025 (Datei
+  `parameters/scenarios/bsv_nachbau.yaml`, Suche im Kapitel D). Das beweist nicht, dass die wahren Annahmen des BSV so liegen. Es
+  zeigt, dass die Abweichung nicht grösser ist, als die Rundung zulässt.
 - **(c) teilweise erfüllt.** Die Ausgaben der Rückrechnung liegen in 10 von 10 Jahren innerhalb ±1 Prozent. Die
-  Einnahmen ohne Kapitalertrag liegen 2021, 2022, 2023 und 2024 ausserhalb, allein wegen der Beiträge: Das
-  AHV-pflichtige Einkommen wächst 2021 stärker, als das Modell es mit festem Strukturfaktor rechnet
+  Einnahmen ohne Kapitalertrag liegen 2022, 2023 und 2024 ausserhalb, allein wegen der Beiträge: Das
+  AHV-pflichtige Einkommen wächst 2021 und 2022 stärker, als das Modell es mit festem Strukturfaktor rechnet
   (Kapitel [Validierung](validierung.qmd#sec-rueckrechnung)). 2024 gleicht die Mehrwertsteuer die Lücke der Beiträge
   nicht aus: Sie liegt im Lauf ab 2015 {{< var validation.vat_deviation_2024 >}} Prozent über der Rechnung, weil eine
   Änderung der Mehrwertsteuer im ersten Jahr nur zu drei Vierteln eingeht (ganz eingehend wären es
@@ -156,10 +157,9 @@ BSV, die das Modell als Eingabe nutzt (Teuerung, reales Lohnwachstum, Strukturfa
 reales Wachstum der Mehrwertsteuer, reale Rendite), je fest um −0,05, 0 oder +0,05 Prozentpunkte, auch nach 2040
 ([Entscheid D-4.5 (BSV-Nachbau)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-5)). Gerechnet sind alle 729
 Kombinationen.
-Gewählt wäre die Kombination mit der kleinsten grössten Verschiebung, die alle Schwellen 2026–2040 hält. **Es gibt
-keinen solchen Satz.** Die Datei `parameters/scenarios/bsv_nachbau.yaml` zeigt darum den besten Versuch (alle sechs um
-−0,05 Prozentpunkte). Er hält die Schwellen der Beiträge, der Einnahmen und des Umlageergebnisses, verfehlt aber jene
-der Ausgaben zu laufenden Preisen und des Fonds; die Suche steht im Kapitel
+{{< var finance.reconstruction_holding >}} davon halten alle Schwellen 2026–2040. Gewählt ist auf dem Raster von 0,01 Prozentpunkten die Kombination mit der
+kleinsten grössten Verschiebung: **Teuerung, Reallohn und beide Strukturfaktoren je −0,02 Prozentpunkte.** Sie steht in der Datei
+`parameters/scenarios/bsv_nachbau.yaml`, die Suche im Kapitel
 [Finanzierung und Fonds](d-finanzen.qmd#sec-abgleich-bsv-finanzen). Die Annahme des BSV zu den Vollzeitäquivalenten
 ist keine Eingabe des Modells, das seine Vollzeitäquivalente aus den Szenarien des BFS nimmt
 ([Entscheid B-2.1 (Erwerbsquoten aus den Szenarien des BFS)](../entscheidungen/B-2-erwerbstaetige.md#b-2-1));
@@ -208,7 +208,7 @@ Zahlen stammen aus einer Nebenrechnung, die nicht als Skript im Repo liegt
 hier (die Regel nimmt für Auswandernde die mittlere Beitragsdauer
 ihres Jahrgangs), und für 1971 bis 1980 publiziert das BFS nur den Wanderungssaldo.
 
-**Basis.** Die Neurente je Geschlecht folgt der mittleren jährlichen Veränderung der letzten fünf Jahre bis 2040.
+**Basis.** Die Neurente je Geschlecht folgt der mittleren jährlichen Veränderung über fünf Jahre bis 2040.
 Danach folgt sie dem Strukturfaktor mit der Elastizität $\eta^{\text{N}}$, höchstens bis zur Maximalrente
 ([Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7);
 Abschnitt [Strukturfaktor und Renten nach 2040](#sec-streit-strukturfaktor-2040)). Die Zuwanderung wirkt auf die Zahl
@@ -223,8 +223,8 @@ verworfene Alternative «Quoten nach Nationalität»); die Wirkung ist nicht bez
 **Wie die Trends gerechnet sind.** Die linearen Trends von Modul C sind Ausgleichsgeraden (kleinste Quadrate über
 alle Jahre des Zeitraums). Eine Ausnahme ist die Neurente in der Schweiz: Dort gilt die Rechnung des
 BSV-Basismodells, das die Trends seiner Durchschnittsrenten in ersten Differenzen schätzt (Mittel der jährlichen
-Veränderungen, Quelle `bsv_basismodell_2025_methodenbeschrieb`, S. 13, Gleichung 2.3). Das ergibt −0,0036
-(Männer) und −0,0030 (Frauen) Minimalrenten pro Jahr; die Ausgleichsgerade 2020–2025 ergäbe −0,0039 und −0,0028.
+Veränderungen, Quelle `bsv_basismodell_2025_methodenbeschrieb`, S. 13, Gleichung 2.3). Das ergibt −0,0034
+(Männer, 2019 bis 2024) und −0,0030 (Frauen, 2020 bis 2025) Minimalrenten pro Jahr; die Ausgleichsgerade ergäbe für beide −0,0028.
 Das BSV schreibt damit die Durchschnittsrente des ganzen Bestands fort und wählt vier bis sechs Jahre nach einer
 Kreuzvalidierung; das Modell wendet dieselbe Rechnung auf die Neurente der 65-Jährigen und fünf Jahre an, weil die
 Neurente im Modell die Grösse ist, die der Durchschnittsrente des BSV am nächsten kommt
@@ -237,8 +237,10 @@ Ausgaben ab 2040 um 0,12 Prozent höher. Warum das Modell seine Zeiträume vorhe
 der Vergangenheit zu wählen, und warum es einen eigenen Rechenweg hat, statt den Code des BSV zu übernehmen, steht in
 [Entscheid G-3.7 (Eigener Rechenweg statt Code des BSV)](../entscheidungen/G-3-technik-und-aufbau.md#g-3-7).
 
-Die Trendbasis darf keine Wirkung von AHV 21 enthalten, die das Modell selbst rechnet. Bei der Neurente ist das
-erfüllt (die 65-jährigen Frauen von 2025 haben Jahrgang 1960). Bei den Renten ins Ausland senkt AHV 21 im Jahr 2025
+Die Trendbasis darf keine Wirkung von AHV 21 enthalten, die das Modell selbst rechnet. Bei der Neurente der Frauen ist das
+erfüllt (die 65-jährigen Frauen von 2025 haben Jahrgang 1960). Bei den Männern hebt AHV 21 den Wert 2025, weil ihre Ehefrauen später
+beziehen und die Kürzung der Paare später kommt; ihr Trend endet darum 2024. Mit dem Jahr 2025 wären es −0,0036, und der Fonds läge 2070
+rund 2 Prozentpunkte einer Jahresausgabe höher. Bei den Renten ins Ausland senkt AHV 21 im Jahr 2025
 den Bestand der Frauen in der Schweiz und im Ausland; die Steigung der Frauen kommt darum aus den Jahren 2015 bis
 2024, der beobachtete Wert 2025 ist der Startwert. Mit dem Jahr 2025 wäre die Steigung der Rentensumme gerundet
 dieselbe (0,0002) und jene der Zahl −0,0033 statt −0,0032; die Ausgaben ändern sich nicht. Bei den Männern geht die
@@ -334,14 +336,14 @@ und [Entscheid C-3.8 (Altersfaktor des Bestands)](../entscheidungen/C-3-hoehe-de
 
 | Annahme | Gewählt | Alternative | Wo |
 |---|---|---|---|
-| Verzögerung des Rentenindexes | ein Jahr (Indexstände des Vorjahres), aus den Verordnungen 2025 und 2027 abgeleitet; ergibt für 2029 die Minimalrente des BSV (ungerundet {{< var benefits.unrounded_2029 >}}, gerundet 1305 Franken), für 2040 {{< var benefits.rounded_2039 >}} statt 1490 Franken (ungerundet {{< var benefits.unrounded_2039 >}}, {{< var benefits.above_limit_2039 >}} Franken über der Rundungsgrenze) | ohne Verzögerung: {{< var benefits.without_lag_2029 >}} und {{< var benefits.without_lag_2040 >}} Franken | Kapitel [Leistungen](c-leistungen.qmd#sec-mischindex), Parameter `pension_index_lag_years`; [Entscheid C-4.4 (Verzögerung des Rentenindexes)](../entscheidungen/C-4-rentenanpassung.md#c-4-4) |
+| Verzögerung des Rentenindexes | ein Jahr (Indexstände des Vorjahres), aus den Verordnungen 2025 und 2027 abgeleitet; ergibt für 2029 die Minimalrente des BSV (ungerundet {{< var benefits.unrounded_2029 >}}, gerundet 1305 Franken), für 2040 {{< var benefits.rounded_2039 >}} Franken wie beim BSV (ungerundet {{< var benefits.unrounded_2039 >}}, {{< var benefits.from_limit_2039 >}} Franken neben der Rundungsgrenze) | ohne Verzögerung: {{< var benefits.without_lag_2029 >}} und {{< var benefits.without_lag_2040 >}} Franken | Kapitel [Leistungen](c-leistungen.qmd#sec-mischindex), Parameter `pension_index_lag_years`; [Entscheid C-4.4 (Verzögerung des Rentenindexes)](../entscheidungen/C-4-rentenanpassung.md#c-4-4) |
 | Bezug des Rentenindexes | die Indexstände, die Art. 4 der letzten Verordnung nennt (Lohnindex 2620, Landesindex 212,8), umgerechnet mit den beobachteten Ständen 2025; das ist Gesetz (Art. 33ter Abs. 2 AHVG), keine Annahme (Entscheid [C-4.3](../entscheidungen/C-4-rentenanpassung.md#c-4-3)) | eigener Lohn- und Preisindex des Modells 2026: verliert die Unterschätzung der Verordnung dauernd, Minimalrente ab 2035 um 5 Franken tiefer | Kapitel [Leistungen](c-leistungen.qmd#sec-mischindex), Parameter `pension_index_wage_level`, `pension_index_price_level` |
 | Rundung der Minimalrente | auf 5 Franken (Praxis der Verordnungen) | ohne Rundung: glatter, bis ±0,2 Prozent neben dem BSV | Parameter `minimum_pension_rounding`; [Entscheid C-4.5 (Rundung der Minimalrente)](../entscheidungen/C-4-rentenanpassung.md#c-4-5) |
 | Renten ins Ausland | Verhältnis zu den Renten in der Schweiz (Rentensumme und Zahl), Ausgleichsgerade seit 2015 (Frauen ohne 2025) bis 2040, dann fest; ab 2041 kommt der Anstieg des Anteils der Grenzgänger dazu (Entscheid [C-6.2](../entscheidungen/C-6-renten-im-ausland.md#c-6-2)) | Rentensumme, oder Rentensumme und Zahl, im festen Verhältnis von 2025 (Tabelle der Alternativen oben); eigener Zu- und Abgang (nicht prüfbar, Alter nicht publiziert); andere Verzögerung der Grenzgänger: Abschnitt [Grenzgänger](#sec-streit-grenzgaenger) | Kapitel [Leistungen](c-leistungen.qmd#sec-altersrenten-ausland) |
 | Hilflosenentschädigung | gebuchter Betrag 2025, wächst mit der Bevölkerung nach Altersklasse (Beträge je Person aus der Statistik) und der Minimalrente | festes Verhältnis zu den Altersrenten in der Schweiz (so das Gesamtmodell des BSV, `bss_expertise_atlas_2026`, S. 18) | Kapitel [Leistungen](c-leistungen.qmd#sec-weitere-leistungen) |
-| Vorbezug der Übergangsgeneration | wie frühere Jahrgänge | höhere Vorbezugsquote wegen der tieferen Kürzungssätze (Art. 40c AHVG) | Kapitel [Leistungen](c-leistungen.qmd#sec-abweichung-bsv-leistungen) |
+| Vorbezug der Übergangsgeneration | eigene Quote ab 62 Jahren, 8 Prozent Ende 2025 und 10 Prozent ab 2028 (Art. 40c AHVG), aus dem Jahrgang 1961 hergeleitet | 8,4 oder 13 Prozent ab 2028: Fonds 2030 um 0,4 bis 0,8 und 2070 um höchstens 1,2 Prozentpunkte einer Jahresausgabe anders | Parameter `early_withdrawal_rate_transition`; [Entscheid C-1.6](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-6) |
 | Mittlerer Grundzuschlag der Übergangsgeneration | 116 Franken (Stufen des Gesetzes, gewichtet mit dem Bestand der Rentnerinnen 2025; die Verteilung gilt für alle Jahrgänge 1961–1969) | 50 bis 160 Franken. Spätere Jahrgänge haben im Mittel höhere Einkommen: Mit 10 Prozentpunkten mehr in der untersten statt der obersten Stufe sind es 105 Franken, im Höchstjahr {{< var supplement.peak_year >}} rund {{< var supplement.mean_105_peak >}} Mio. Franken oder {{< var supplement.mean_105_share >}} Prozent der Ausgaben weniger | Kapitel [Leistungen](c-leistungen.qmd#sec-rentenzuschlag), Parameter `transition_supplement_mean` |
-| Rentenzuschlag: Wer vorbezieht, erhält keinen | 12,95 Prozent der Frauen eines Jahrgangs beziehen vor (7100 von 54 815 Frauen des Jahrgangs 1960); die Jahrgänge 1961–1969 gleich häufig | Mit den tieferen Kürzungssätzen der Übergangsgeneration (Art. 40c AHVG) könnten es mehr sein. Bezöge niemand vor, wären die Zuschläge {{< var supplement.no_early_higher >}} Prozent höher | Parameter `transition_supplement_early_share` |
+| Rentenzuschlag: Wer vorbezieht, erhält keinen | 13,8 Prozent der Frauen eines Jahrgangs beziehen vor (10 083 von rund 73 000 versicherten Frauen des Jahrgangs 1961); die Jahrgänge 1962–1969 gleich häufig | Die Jahrgänge ab 1962 sind noch nicht beobachtet. Bezöge niemand vor, wären die Zuschläge {{< var supplement.no_early_higher >}} Prozent höher | Parameter `transition_supplement_early_share` |
 | Rentenzuschlag: Kürzung bei unvollständiger Beitragsdauer | mittleres Beitragsverhältnis 0,95, aus den Rentenskalen aller Altersrenten in der Schweiz (Dezember 2022, Klassenmitten) | 1 (keine Kürzung): Zuschläge {{< var supplement.no_cut_higher >}} Prozent höher, im Höchstjahr {{< var supplement.peak_year >}} rund {{< var supplement.no_cut_peak >}} Mio. Franken. Nach Geschlecht und Jahrgang ist die Rentenskala nicht publiziert | Parameter `transition_supplement_contribution_ratio` |
 | Rentenzuschlag: Jahrgang 1969 | zählt mit 25 Prozent mit, wie die Tabelle in Art. 34bis Abs. 2 AHVG ihn nennt | nur Jahrgänge 1961–1968: Zuschläge ab 2036 um bis zu {{< var supplement.cohort_1969_lost >}} Mio. Franken pro Jahr tiefer ({{< var supplement.cohort_1969_share >}} Prozent der Ausgaben) | Kapitel [Leistungen](c-leistungen.qmd#sec-rentenzuschlag) |
 | Hinterlassenen-, Kinder- und Zusatzrenten | Je Teil ein Treiber aus Gesetz und Demografie (Todesfälle bis unter das Referenzalter der hinterbliebenen Person, bei den Waisen bis unter 65 Jahre, Parameter `orphan_driver_age_limit`; Altersrenten, Anteil der Personen unter 25 Jahren), vor dem Test festgelegt; Witwerrenten mit einem Zusatzbestand nach dem Urteil des EGMR (Entscheide [C-2.1](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-1) bis [C-2.9](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-9)) | Die Drift je Posten in der Rückrechnung steht im Kapitel [Validierung](validierung.qmd#sec-k5-je-posten); die Streitpunkte in den Abschnitten [Witwerrenten](#sec-streit-witwer) und [Treiber](#sec-offen-modul-c) | Kapitel [Leistungen](c-leistungen.qmd#sec-weitere-leistungen) |
@@ -361,13 +363,13 @@ veröffentlicht, ergeben sie 2040 rund 1,21 Prozent mehr Beiträge, als das BSV 
 veröffentlicht.
 
 **Wie das Modell damit umgeht.** Die Überleitung des Fonds führt dafür eine eigene Zeile, «nicht veröffentlichte
-Bauweise oder Annahmen des BSV» (Tabelle oben). 2040 macht sie +4,99 Prozent einer Jahresausgabe der Lücke des Fonds
-aus; die Zeile steigt von +0,05 (2026) über +0,67 (2030) und +2,07 (2035) auf +4,99 (2040). Das Modell nimmt die
+Bauweise oder Annahmen des BSV» (Tabelle oben). 2040 macht sie +4,96 Prozent einer Jahresausgabe der Lücke des Fonds
+aus; die Zeile steigt von +0,05 (2026) über +0,67 (2030) und +2,07 (2035) auf +4,96 (2040). Das Modell nimmt die
 veröffentlichten Annahmen und biegt keine Formel nach dem BSV
 ([Entscheid D-4.3 (Basisfall mit den veröffentlichten Annahmen)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-3)).
 
-**Alternative.** Der BSV-Nachbau verschiebt die Annahmen innerhalb der Rundung; er hält die Schwelle der Beiträge,
-schliesst die Lücke des Fonds aber nicht (Abschnitt [Strukturfaktor](#sec-streit-strukturfaktor)).
+**Alternative.** Der BSV-Nachbau verschiebt die Annahmen innerhalb der Rundung und hält damit alle Schwellen
+(Abschnitt [Strukturfaktor](#sec-streit-strukturfaktor)).
 
 ## Streitpunkt: Buckel der Ausgaben, von keiner Annahme erklärt {#sec-streit-bsv-ausgaben}
 
@@ -426,8 +428,8 @@ Alternativen nach 2040 steht im Abschnitt [Alternativen nach 2040](#sec-alternat
 | Schuld der IV | Im Basisfall nominal fest bei 10 284,2 Mio. Franken (amtlich 2025, seit Ende 2017 unverändert; das BSV hält sie bis 2040 nominal fest), ohne eigenen Zins, auch nach 2040: Rückzahlung `iv_debt_repayment` = 0. Festgelegt von der KI (Claude): Entscheid [D-2.2](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-2) | Zins von 2,1 Prozent nach der Lesehilfe des BSV: rund 0,2 Mrd. Franken mehr Anlageergebnis pro Jahr (2,1 Prozent von 10 284 Mio. Franken). Rückzahlung durch die IV: einstellbar (0 bis 2 000 Mio. Franken pro Jahr), sie lässt den Fonds gleich und macht aus dem Darlehen angelegtes Kapital. Keine amtliche Zahl dazu; Wirkung nicht beziffert | Parameter `iv_debt_to_ahv`, `iv_debt_repayment` |
 | Mehrwertsteuer nach 2040 | Der Ertrag eines Prozentpunktes wächst ab 2041 mit den AHV-pflichtigen Einkommen; bis 2040 mit dem realen Wachstum des BSV und der Teuerung. Festgelegt von der KI (Claude): Entscheid [D-1.5](../entscheidungen/D-1-einnahmen.md#d-1-5) | Reales Wachstum 1,4 Prozent fest (der Wert des BSV für 2040) plus Teuerung (Datei `alternative_mwst_real_fest.yaml`): Die Mehrwertsteuer wüchse über Jahrzehnte schneller als die Wirtschaft im Modell. Die Wirkung auf den Fonds steht in der Tabelle im Abschnitt [Alternativen nach 2040](#sec-alternativen-nach-2040). Die Daten 2015–2025 sprechen dafür, die Annahme zu prüfen (Abschnitt [unten](#sec-mwst-bip)) | Parameter `vat_income_link_year`, `vat_real_growth_after_2040`, `vat_real_growth` |
 | Übrige Einnahmen (Spielbankenabgabe, Regress) | Bis 2040 nominal fest auf dem Wert 2025 (356,4 Mio. Franken), wie das BSV ab 2027; ab 2041 mit den AHV-pflichtigen Einkommen. Festgelegt von der KI (Claude): Entscheid [D-1.6](../entscheidungen/D-1-einnahmen.md#d-1-6) | Das BSV weist 2027–2035 372 Mio. Franken aus, 16 Mio. mehr als das Modell, und 2036–2040 400 Mio., auf 100 Mio. gerundet (Tabellen des BSV); der Unterschied steht in der Überleitung. Nach 2040 nominal fest (Datei `alternative_uebrige_fest.yaml`) wäre real fast null, obwohl die Spielbankenabgabe 2015–2025 nominal um rund 2,7 Prozent pro Jahr wuchs (271,6 auf 353,2 Mio. Franken); die Wirkung auf den Fonds steht in der Tabelle im Abschnitt [Alternativen nach 2040](#sec-alternativen-nach-2040) | Parameter `casino_levy_start`, `other_revenue_start`, `other_revenue_income_link_year` |
-| Reale Rendite nach 2040 | 2 Prozent pro Jahr, wie die langfristige Annahme des BSV bis 2040 (`bsv_fp_2026_lesehilfe`, Kommentar 11: mittlere reale Rendite 1995–2023). Festgelegt von der KI (Claude): Entscheid [D-2.4](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4) | Keine amtliche Zahl und keine amtliche Bandbreite nach 2040; ±1 Prozentpunkt ist eine Empfindlichkeit (Entscheid [D-2.4](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4); Dateien `alternative_rendite_minus_1.yaml` und `alternative_rendite_plus_1.yaml`); die Wirkung auf den Fonds steht in der Tabelle im Abschnitt [Alternativen nach 2040](#sec-alternativen-nach-2040). Der Regler reicht von −2 bis +6 Prozent. Dieselbe Rendite in jedem Jahr: Schwankungen der Märkte sind nicht abgebildet. Sie gilt nur, solange der Fonds Vermögen hat; ab {{< var finance.negative_fund_first >}} ist er im Basisfall leer, darum wirkt sie danach kaum | Parameter `fund_real_return_after_2040` |
-| Schuldzins eines negativen Fonds | Real 2 Prozent pro Jahr, als eigene Annahme, unabhängig von der Rendite des Vermögens. So belastet das BSV das negative Kapital in seinem Szenario tief 2037–2040 (`bsv_fp_2026_geltende_ordnung_nominal`, Blatt «Szenario tief», Zellen O24 bis O27: rund 3 Prozent nominal). Festgelegt von der KI (Claude): Entscheid [D-2.5](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5) | Der Fonds ist {{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}} negativ; der Zins kostet 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe. Die Quellen nennen verschiedene Realzinsen: 1,4 Prozent die EFV (`efv_langfristperspektiven_2024`), 2 Prozent die EU ab 2052 (`ec_ageing_report_2024_assumptions`, S. 73, Tabelle I.4.1). Mit dem Realzins der EFV läge der Fonds 2070, 2100 und 2130 bei {{< var finance.negative_fund_efv_2070 >}}, {{< var finance.negative_fund_efv_2100 >}} und {{< var finance.negative_fund_efv_2130 >}} statt {{< var finance.negative_fund_base_2070 >}}, {{< var finance.negative_fund_base_2100 >}} und {{< var finance.negative_fund_base_2130 >}} Prozent einer Jahresausgabe, ohne Realzins bei {{< var finance.negative_fund_none_2070 >}}, {{< var finance.negative_fund_none_2100 >}} und {{< var finance.negative_fund_none_2130 >}}. ±1 Prozentpunkt steht in der Tabelle im Abschnitt [Alternativen nach 2040](#sec-alternativen-nach-2040) (Dateien `alternative_schuldzins_minus_1.yaml` und `alternative_schuldzins_plus_1.yaml`) | Parameter `fund_debt_real_interest` |
+| Reale Rendite nach 2040 | 2 Prozent pro Jahr, wie die langfristige Annahme des BSV bis 2040 (`bsv_fp_2026_lesehilfe`, Kommentar 11: mittlere reale Rendite 1995–2023). Festgelegt von der KI (Claude): Entscheid [D-2.4](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4) | Keine amtliche Zahl und keine amtliche Bandbreite nach 2040; ±1 Prozentpunkt ist eine Empfindlichkeit (Entscheid [D-2.4](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4); Dateien `alternative_rendite_minus_1.yaml` und `alternative_rendite_plus_1.yaml`); die Wirkung auf den Fonds steht in der Tabelle im Abschnitt [Alternativen nach 2040](#sec-alternativen-nach-2040). Der Regler reicht von −2 bis +6 Prozent. Dieselbe Rendite in jedem Jahr: Schwankungen der Märkte sind nicht abgebildet. Sie gilt nur, solange der Fonds Vermögen hat; ab {{< var finance.used_up_first >}} ist es im Basisfall aufgebraucht, darum wirkt sie danach kaum | Parameter `fund_real_return_after_2040` |
+| Schuldzins eines negativen Fonds | Real 2 Prozent pro Jahr, als eigene Annahme, unabhängig von der Rendite des Vermögens. So belastet das BSV das negative Kapital in seinem Szenario tief 2037–2040 (`bsv_fp_2026_geltende_ordnung_nominal`, Blatt «Szenario tief», Zellen O24 bis O27: rund 3 Prozent nominal). Festgelegt von der KI (Claude): Entscheid [D-2.5](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5) | Das Geld im Fonds ist {{< var finance.used_up_first >}}–{{< var finance.used_up_last >}} aufgebraucht; der Zins kostet 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe. Die Quellen nennen verschiedene Realzinsen: 1,4 Prozent die EFV (`efv_langfristperspektiven_2024`), 2 Prozent die EU ab 2052 (`ec_ageing_report_2024_assumptions`, S. 73, Tabelle I.4.1). Mit dem Realzins der EFV läge der Fonds 2070, 2100 und 2130 bei {{< var finance.negative_fund_efv_2070 >}}, {{< var finance.negative_fund_efv_2100 >}} und {{< var finance.negative_fund_efv_2130 >}} statt {{< var finance.negative_fund_base_2070 >}}, {{< var finance.negative_fund_base_2100 >}} und {{< var finance.negative_fund_base_2130 >}} Prozent einer Jahresausgabe, ohne Realzins bei {{< var finance.negative_fund_none_2070 >}}, {{< var finance.negative_fund_none_2100 >}} und {{< var finance.negative_fund_none_2130 >}}. ±1 Prozentpunkt steht in der Tabelle im Abschnitt [Alternativen nach 2040](#sec-alternativen-nach-2040) (Dateien `alternative_schuldzins_minus_1.yaml` und `alternative_schuldzins_plus_1.yaml`) | Parameter `fund_debt_real_interest` |
 | Befristung der Mehrwertsteuer bis Ende 2035 | Das Modell nimmt an, dass die Befugnis zur Erhebung verlängert wird (`vat_levied_until` = 2130), wie bisher jedes Mal und wie das BSV in seinen Tabellen bis 2040. Art. 196 Ziff. 14 Abs. 1 BV befristet sie bis Ende 2035. Festgelegt von der KI (Claude): Entscheid [D-1.4](../entscheidungen/D-1-einnahmen.md#d-1-4) | Wegfall ab 2036 (Datei `alternative_ohne_mwst_ab_2036.yaml`, `vat_levied_until` = 2035; 2036 geht noch das vierte Quartal 2035 ein): Fonds 2040 {{< var finance.vat_lapse_fund_2040 >}} statt {{< var finance.fund_ratio_2040 >}} Prozent einer Jahresausgabe ({{< var finance.vat_lapse_difference_2040 >}} Punkte); die Werte nach 2040 stehen in der Tabelle im Abschnitt [Alternativen nach 2040](#sec-alternativen-nach-2040). Ein negativer Wert heisst: Der Fonds wäre aufgebraucht; das Modell rechnet mit dem negativen Stand weiter. Am 29.11.2026 haben Volk und Stände die Zusatzfinanzierung der AHV durch eine höhere Mehrwertsteuer abgelehnt (`edi_abstimmung_2026_11_29`); die Basis rechnet die 13. Altersrente ohne eigene Finanzierung (Entscheid [L-1.2](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-2)), und das entspricht nach der Abstimmung dem Recht | Parameter `vat_levied_until` |
 | Sondersatz der Mehrwertsteuer für Beherbergung | Das Modell nimmt das Wachstum der Mehrwertsteuer vom BSV und folgt ihm damit auch hier: Das BSV nimmt an, der Sondersatz laufe Ende 2027 aus (`bsv_fp_2026_lesehilfe`, Kommentar 6). Festgelegt von der KI (Claude): Entscheid [L-1.3](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-3) (die Basis bleibt beim Rechtsstand des BSV) und Entscheid [D-1.4](../entscheidungen/D-1-einnahmen.md#d-1-4) | Das Parlament hat am 2.10.2026 beschlossen, den Sondersatz bis Ende 2031 zu verlängern (BBl 2026 2723, `bbl_2026_2723`). Die Referendumsfrist läuft bis 21.1.2027, die Änderung ist nicht in Kraft. Ihre Wirkung auf den Ertrag der AHV ist amtlich nicht beziffert; das Modell hat keinen Parameter dafür | Parameter `vat_real_growth`; Entscheid [L-1.3](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-3) |
 | Anteil einer Änderung der Mehrwertsteuer, der im ersten Jahr eingeht | 0,75, weil die Steuer je Quartal abgerechnet und innert 60 Tagen bezahlt wird (Art. 35 Abs. 1 und Art. 86 Abs. 1 MWSTG, `mwstg_2025`); nicht am BSV geeicht. Festgelegt von der KI (Claude): Entscheid [D-1.3](../entscheidungen/D-1-einnahmen.md#d-1-3) | Die Variante «Finanzierung der 13. Altersrente» des BSV ergibt im ersten Jahr 79 Prozent; diesen Wert zu übernehmen wäre eine Eichung am BSV. Halbjährliche Abrechnung nach Saldosteuersätzen, monatliche und jährliche Abrechnung auf Antrag (Art. 35 Abs. 1 und 1bis, Art. 35a MWSTG) verschieben den Anteil etwas; ihr Anteil ist nicht bekannt. Der Regler reicht von 0,5 bis 1. In der Projektion 2026–2040 ändern sich die Punkte nicht, der Anteil wirkt dort nicht; in der Rückrechnung 2024 liegt die Mehrwertsteuer damit {{< var validation.vat_deviation_2024 >}} statt {{< var validation.vat_deviation_2024_full >}} Prozent über der Rechnung | Parameter `vat_first_year_share`; Kapitel [D](d-finanzen.qmd#sec-abgleich-bsv-finanzen) |
@@ -676,9 +678,10 @@ wachsen ohne Obergrenze. Unter den eigenen Annahmen ohne amtliche Grundlage wirk
   eher vorsichtig (Kapitel [Grenzen](grenzen.qmd)).
 - **Gewichte des Mittels:** Der Wert nach 2040 mittelt Männer und Frauen mit ihren Anteilen an den Einkommen 2023 (64
   und 36 Prozent). Mit den Anteilen 2040 läge er leicht höher (rund 0,415 statt 0,408 Prozent).
-- **Hinterlassenen- und Kinderrenten** folgen im Modell der Minimalrente, nicht der Neurente. Nach dem Gesetz hängen
-  sie an der Rente der verstorbenen oder rentenberechtigten Person (Art. 35^ter^, 36 und 37 AHVG); mit der Neurente
-  lägen die Ausgaben 2130 höchstens wenige Zehntelprozent höher.
+- **Hinterlassenenrenten** folgen im Modell der Minimalrente, nicht der Neurente. Nach dem Gesetz hängen
+  sie an der Rente der verstorbenen Person (Art. 36 und 37 AHVG); mit der Neurente
+  lägen die Ausgaben 2130 höchstens wenige Zehntelprozent höher. Die Kinderrenten folgen der Neurente der Männer (Art. 35^ter^ AHVG,
+  [Entscheid C-2.10](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10)).
 
 ### Zerlegung und Wertung {#sec-streit-zerlegung}
 
@@ -693,7 +696,7 @@ Ertrag wirkt nur über den Fonds. Das Gewicht der Löhne im Rentenindex ist Gese
 wird mit den Reformmodulen gerechnet.
 
 Das Ergebnis zeigt die geltende Ordnung ohne Reformen. Ein Fonds, der stark wächst oder tief ins Minus fällt, wäre
-politisch kaum stabil; die Politik würde vorher handeln. Ein negativer Fonds ist im Gesetz nicht vorgesehen: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`); ein negativer Fonds zeigt nur, wie gross die Lücke wäre. Im Modell ist er eine Schuld; auf ihr fallen real 2 Prozent Zins an, als eigene Annahme, unabhängig von der Rendite des Vermögens. Im Basisfall ist der Fonds {{< var finance.negative_fund_years >}} Jahre negativ ({{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}}); der Zins kostet 2090 {{< var finance.debt_interest_2090 >}} und 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe; zum Vergleich bringt das Umlageergebnis 2100 {{< var finance.result_share_2100 >}} Prozent. Was der Zins allein bewirkt, steht im Abschnitt [Annahmen von Modul D](#sec-annahmen-finanzen) (Zeile «Schuldzins eines negativen Fonds»).
+politisch kaum stabil; die Politik würde vorher handeln. Ein negativer Fonds ist im Gesetz nicht vorgesehen: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`); ein negativer Fonds zeigt nur, wie gross die Lücke wäre. Im Modell ist er eine Schuld; auf ihr fallen real 2 Prozent Zins an, als eigene Annahme, unabhängig von der Rendite des Vermögens. Im Basisfall ist das Geld im Fonds {{< var finance.used_up_first >}} aufgebraucht; mit der Forderung an die IV ist er {{< var finance.negative_fund_years >}} Jahre negativ ({{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}}); der Zins kostet 2090 {{< var finance.debt_interest_2090 >}} und 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe; zum Vergleich bringt das Umlageergebnis 2100 {{< var finance.result_share_2100 >}} Prozent. Was der Zins allein bewirkt, steht im Abschnitt [Annahmen von Modul D](#sec-annahmen-finanzen) (Zeile «Schuldzins eines negativen Fonds»).
 
 **Warum der Fonds nach 2095 wieder steigt.** Im Referenzszenario fällt der Fonds bis zum Tiefpunkt 2096 auf −152,5 Prozent einer
 Jahresausgabe und liegt 2130 wieder bei +27 Prozent. Der Grund ist das Gewicht der Löhne im Mischindex: Die laufenden
@@ -809,6 +812,25 @@ Fünftel bis die Hälfte von $z$, und ein Teil der Zugänge 2023–2025 wäre ei
 der Zusatzbestand im Modell zu gross. Die Wirkung auf die Ausgaben ist klein (Regler von $z$). Die Zugänge 2026 und 2027
 werden es zeigen.
 
+### Wachstum der Kinderrenten {#sec-streit-kinderrenten}
+
+**Was strittig ist.** Das Modell zählt die Kinder mit Anspruch aus den Geburten nach Alter der Eltern
+([Entscheid C-2.10 (Kinderrenten nach dem Alter von Eltern und Kindern)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10)).
+Die einzige amtliche Reihe spricht gegen dieses Wachstum. Das BSV nennt in den Finanzperspektiven zur Anpassung der
+Hinterlassenenrenten (Quelle `bsv_fp_24078_2026`, Spalte 7), was die Aufhebung neuer Kinderrenten ab 2030 spart. Geteilt durch den Anteil der
+neuen Renten folgt daraus die ganze Summe (Mio. Franken, Preise 2025):
+
+| Jahr | Ersparnis nach BSV | Ganze Summe daraus | Gegen 2025, ohne Rentenanpassung | Modell | Alter Treiber (Entscheid C-2.6) |
+|---|---|---|---|---|---|
+| 2030 | 79 | 337 | +16 Prozent | +21 Prozent | +10 Prozent |
+| 2035 | 264 | 333 | +11 Prozent | +35 Prozent | +17 Prozent |
+| 2040 | 300 | 318 | +6 Prozent | +32 Prozent | +20 Prozent |
+
+**Für das Modell** spricht die Statistik. Von 2015 bis 2025 stieg die Zahl der Kinderrenten von Vätern in der Schweiz um 50 Prozent, und 95
+Prozent der Kinder, die 2035 zählen, sind schon geboren. **Offen** ist, ob die Reihe des BSV die Renten im Ausland enthält. Das BSV beschreibt die
+Rechnung nicht. Zählt sie nur die Schweiz, passt sie ab 2033 zum Modell. Diese Frage geht ans BSV. **Wirkung:** Zwischen dem alten Treiber und der
+Zählung liegen beim Fonds 2040 rund 0,8 und 2070 rund 2,7 Prozentpunkte einer Jahresausgabe.
+
 ### Treiber der Hinterlassenen-, Kinder- und Zusatzrenten {#sec-offen-modul-c}
 
 **Gewählt.** Die Treiber sind vor dem Test festgelegt
@@ -847,10 +869,10 @@ Bevölkerung ab der Grenze statt über die Zahl der Altersrenten ist ein offener
 (bei Anspruch auf Witwen- und Altersrente wird die höhere ausbezahlt) steckt nur über die Grenze im Treiber; seit 2026
 zählt bei diesem Vergleich auch die 13. Altersrente und gegebenenfalls der Rentenzuschlag mit (Art. 24b Satz 2 AHVG).
 Diese Änderung steckt weder im Bestand vom Dezember 2025 noch in den Altersfaktoren aus 2021 bis 2024; ihre Wirkung
-ist nicht beziffert. Die Hinterlassenen- und Kinderrenten folgen nach 2040 der Minimalrente, nicht der Neurente
+ist nicht beziffert. Die Hinterlassenenrenten folgen nach 2040 der Minimalrente, nicht der Neurente
 (Abschnitt [Strukturfaktor und Renten nach 2040](#sec-streit-strukturfaktor-2040)).
 
-## Prüfung an der Vergangenheit: Schwellen b1 und b3 verfehlt {#sec-streit-vergangenheit}
+## Prüfung an der Vergangenheit: Schwelle b1 verfehlt {#sec-streit-vergangenheit}
 
 Die Prüfung an der Vergangenheit (Kapitel [Validierung](validierung.qmd#sec-vergangenheit);
 [Entscheid V-3.1 (Startjahre und Fassungen des BSV)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1))
@@ -862,7 +884,7 @@ unterlaufen wäre. Der **Horizont** ist der Abstand eines Jahres zum Startjahr (
 Horizont 10). Gerechnet wird mit zwei **Rechtsständen**: dem Recht, das damals galt, und dem später beschlossenen
 Recht (STAF, AHV 21, Urteil des EGMR zu den Witwerrenten), das die Ist-Werte enthalten. b1 prüft die Ausgaben, b2 die
 Einnahmen ohne Kapitalertrag, beide gegen das Ist, b3 den Fehler der Ausgaben gegen jenen des BSV. Die Prüfung verfehlt
-zwei der drei vorab festgelegten Schwellen
+eine der drei vorab festgelegten Schwellen, eine zweite hält sie nur knapp
 ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).
 Überschreitungen sind kein Abbruch
 ([Entscheid V-1.2 (Folge einer Überschreitung)](../entscheidungen/V-1-grundsaetze.md#v-1-2)); sie verlangen eine
@@ -884,13 +906,13 @@ zwei der drei vorab festgelegten Schwellen
   Lauf festgelegt waren.
 - **b2, Einnahmen ohne Kapitalertrag:** erfüllt, {{< var hindcast.b2_outside >}} von {{< var hindcast.b2_count >}}
   Fehlern ausserhalb, grösster {{< var hindcast.b2_largest >}} Prozent.
-- **b3, nicht schlechter als das BSV:** beim Horizont 5 knapp verfehlt. Beim Horizont {{< var hindcast.b3_missed >}} liegt der
+- **b3, nicht schlechter als das BSV:** erfüllt, beim Horizont 5 nur knapp. Dort liegt der
   mittlere Betrag des Fehlers beim Modell bei {{< var hindcast.b3_h5_model >}} Prozent, die Grenze (BSV
-  {{< var hindcast.b3_h5_bsv >}} Prozent plus 1 Prozentpunkt) bei {{< var hindcast.b3_h5_limit >}} Prozent. Bei den
-  Horizonten {{< var hindcast.b3_kept >}} hält das Modell b3. Mit den Trends des Basisfalls (Wissen von 2026,
-  Variante) läge der Fehler beim Horizont 5 bei {{< var hindcast.b3_trends2026_h5_model >}} Prozent, und b3 wäre
-  erfüllt; b1 bliebe verfehlt ({{< var hindcast.b1_trends2026_outside >}} statt {{< var hindcast.b1_outside >}}
-  Fehler ausserhalb).
+  {{< var hindcast.b3_h5_bsv >}} Prozent plus 1 Prozentpunkt) bei {{< var hindcast.b3_h5_limit >}} Prozent. Bis Version 1.0 war b3
+  hier mit 3,67 Prozent verfehlt; gedreht haben das Urteil Korrekturen aus Gesetz, Betriebsrechnung und Statistik, die nicht an
+  diesem Test gewählt sind. Mit den Trends des Basisfalls (Wissen von 2026,
+  Variante) läge der Fehler beim Horizont 5 bei {{< var hindcast.b3_trends2026_h5_model >}} Prozent; b1 bliebe verfehlt
+  ({{< var hindcast.b1_trends2026_outside >}} statt {{< var hindcast.b1_outside >}} Fehler ausserhalb).
 - **Annahmen der Eingaben von damals** (festgelegt von der KI (Claude)): Wo eine Fassung des BSV
   keinen Strukturwandel nennt (2020 und 2022), gilt für Männer und Frauen 0,3 Prozent
   ([Entscheid V-3.9 (Strukturfaktor der Fassung)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-9);
@@ -900,7 +922,7 @@ zwei der drei vorab festgelegten Schwellen
   {{< var hindcast.side_structure_none_b1_outside >}} Fehler ausserhalb, mit den Strukturfaktoren des Basisfalls
   {{< var hindcast.side_structure_base_b1_outside >}}; b2 bleibt erfüllt (grösster Fehler
   {{< var hindcast.side_structure_none_b2_largest >}} beziehungsweise
-  {{< var hindcast.side_structure_base_b2_largest >}} Prozent), b3 beim Horizont 5 verfehlt
+  {{< var hindcast.side_structure_base_b2_largest >}} Prozent), b3 beim Horizont 5 ebenso
   (in beiden Fällen {{< var hindcast.side_structure_none_b3_h5_model >}} Prozent). Der Strukturfaktor wirkt hier über
   die Einnahmen; die Ausgaben bis 2025 trifft er kaum (Nebenrechnung, `validation/vergangenheit_nebenrechnungen.yaml`).
 - **Annahmen von Test c:** Für Test c
@@ -924,7 +946,7 @@ Fehler bei den Horizonten ohne Schwelle, Preise des Jahrgangs; die Horizonte mit
 {{< generated hindcast-statistics-unjudged.md >}}
 
 **Überleitung** (Zerlegung im Kapitel Validierung: für das Jahr {{< var hindcast.last_year >}} und für jeden Fehler
-hinter einer verfehlten Schwelle einzeln; die Zahlen unten gelten für die Ausgaben {{< var hindcast.last_year >}}, in
+hinter einer verfehlten oder knappen Schwelle einzeln; die Zahlen unten gelten für die Ausgaben {{< var hindcast.last_year >}}, in
 den anderen Jahren wechseln die Teile):
 
 1. **Bevölkerung.** Die Szenarien des BFS von 2015 und 2020 erwarteten {{< var hindcast.last_year >}}
@@ -938,7 +960,7 @@ den anderen Jahren wechseln die Teile):
    2019 tragen sie {{< var hindcast.dec_2019_wages >}} Prozentpunkte bei (nach der Teuerung ersetzt).
 4. **Trends** der Neurenten und der Renten im Ausland, gemessen bis zum Startjahr: beim Start 2015
    {{< var hindcast.dec_2015_trends >}} Prozentpunkte, vor allem weil die Rentensumme im Ausland im Verhältnis zur
-   Schweiz bis 2015 schneller wuchs als danach. Beim Horizont 5 entscheiden die Trends über b3 (oben).
+   Schweiz bis 2015 schneller wuchs als danach. Auch beim Horizont 5 machen die Trends viel aus (b3, oben).
 5. **Minimalrente:** Die Regel des Modells senkt die Ausgaben {{< var hindcast.last_year >}} in den Läufen ab 2017,
    2019, 2021 und 2023 (um {{< var hindcast.dec_2017_minimum_pension_abs >}},
    {{< var hindcast.dec_2019_minimum_pension_abs >}}, {{< var hindcast.dec_2021_minimum_pension_abs >}} und
@@ -951,16 +973,16 @@ den anderen Jahren wechseln die Teile):
    er steht daneben und ändert kein Urteil
    ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).
    Mit ihm lägen in b1 {{< var hindcast.base_rule_b1_outside >}} statt
-   {{< var hindcast.b1_outside >}} Fehler ausserhalb, und b3 wäre bei den Horizonten «{{< var hindcast.base_rule_b3_missed >}}»
-   verfehlt; die Regel der Minimalrente erklärt die verfehlten Schwellen also nicht (Kapitel Validierung, Abschnitt
+   {{< var hindcast.b1_outside >}} Fehler ausserhalb, und b3 hielte ebenfalls; die Regel der Minimalrente erklärt die verfehlte
+   Schwelle b1 also nicht (Kapitel Validierung, Abschnitt
    «Ergebnisse zur Mechanik»). Im Lauf nach Plan hebt die Regel beim Start 2015 die Minimalrente 2018 um 5 Franken,
    weil der Zielwert knapp über der Rundungsgrenze liegt (im Lauf mit den Eingaben von damals); mit der Regel des
    Basisfalls trifft sie dort die Verordnung. Die Regel steht auf
    zwei Annahmen, der Verzögerung des Rentenindexes um ein Jahr und der Rundung auf 5 Franken; ohne Verzögerung lägen
    {{< var hindcast.side_lag_0_b1_outside >}} Fehler ausserhalb von b1, mit Rundung auf 1 Franken lägen dort
-   {{< var hindcast.side_rounding_1_b1_outside >}} Fehler. b3 wäre mit zwei Jahren Verzögerung bei
-   {{< var hindcast.side_lag_2_b3_missed >}} Horizonten verfehlt, ohne Verzögerung bei
-   {{< var hindcast.side_lag_0_b3_missed >}}; das Urteil zu b3 hängt also auch an dieser Regel.
+   {{< var hindcast.side_rounding_1_b1_outside >}} Fehler. b3 wäre ohne Verzögerung bei
+   {{< var hindcast.side_lag_0_b3_missed >}} Horizonten verfehlt, mit Rundung auf 1 Franken bei
+   {{< var hindcast.side_rounding_1_b3_missed >}}; das Urteil zu b3 hängt also auch an dieser Regel.
 6. **Rückrechnung (Test a):** Mit allen Eingaben Ist bleibt {{< var hindcast.last_year >}} höchstens
    {{< var hindcast.dec_back_calculation_most >}} Prozentpunkte Fehler, über alle Jahre und Startjahre höchstens
    {{< var hindcast.dec_back_calculation_all_expenditure_abs >}}. Die Mechanik trifft die Ausgaben, wenn die Eingaben
@@ -972,8 +994,8 @@ den anderen Jahren wechseln die Teile):
    und der Rest von Test a tragen im Mittel der drei Startjahre {{< var hindcast.b3_h5_own_sum >}} Prozentpunkte bei,
    bei einem Abstand zum BSV von {{< var hindcast.b3_h5_gap >}} Prozentpunkten; je Startjahr passen sie verschieden gut.
 
-**Offen.** Die Zerlegung misst gegen das Ist, nicht gegen das BSV. Vom Abstand zum BSV beim Horizont
-{{< var hindcast.b3_missed >}} erklären die Trends einen Teil (mit den Trends des Basisfalls sinkt der Fehler von
+**Offen.** Die Zerlegung misst gegen das Ist, nicht gegen das BSV. Vom Abstand zum BSV beim Horizont 5
+erklären die Trends einen Teil (mit den Trends des Basisfalls sinkt der Fehler von
 {{< var hindcast.b3_h5_model >}} auf {{< var hindcast.b3_trends2026_h5_model >}} Prozent, das BSV liegt bei
 {{< var hindcast.b3_h5_bsv >}} Prozent); den Rest zerlegt der Test nicht, weil von den Fassungen des BSV im Repo nur
 die Summen liegen. Der Test hat wenige Startjahre mit überlappenden Fenstern, den Horizont 10 nur einmal; die Fehler sind nicht
@@ -985,7 +1007,7 @@ Die Wirtschaftsannahmen sind die des BSV, der Test misst also vor allem Demograf
 | Unklarheit | Wie das Modell damit umgeht | Wo |
 |---|---|---|
 | Rest des Kalibrierungsfaktors der Beiträge ({{< var validation.ratio_rest >}}): 2025 liegen die Beiträge 0,5 Prozent unter 8,7 Prozent der AHV-pflichtigen Einkommen, davon 0,3 Prozent dauerhaft und 0,19 Prozent nur 2025; ob das Einkommen 2025 definitiv ist, ist nicht bekannt | Der Faktor wird im Startjahr gemessen und bleibt gleich; auf das Wachstum der Beiträge wirkt er nicht. Herleitung und Wirkung anderer Werte: Abschnitt [oben](#sec-kappa-c). Die nötigen Lohnprozente (Modul D) hängen nicht davon ab, welches Einkommen 2025 gilt | Kapitel [Erwerb](b-erwerb.qmd), Kalibrierung; Parameter `contribution_calibration` |
-| Zählt das BSV die Grenzgänger in seiner Erwerbsbevölkerung in VZÄ mit? | Das Modell zählt sie im Erwerbsvolumen. 2030–2039 wächst es damit um 0,65 Prozent pro Jahr (BSV: 0,7), ohne sie um 0,53 | Kapitel [Erwerb](b-erwerb.qmd#sec-abweichung-bsv) |
+| Zählt das BSV die Grenzgänger in seiner Erwerbsbevölkerung in VZÄ mit? | Das Modell zählt sie im Erwerbsvolumen. 2030–2039 wächst es damit um 0,66 Prozent pro Jahr (BSV: 0,7), ohne sie um 0,54 | Kapitel [Erwerb](b-erwerb.qmd#sec-abweichung-bsv) |
 | Beiträge der Selbstständigen und der Nichterwerbstätigen sind nicht getrennt veröffentlicht | Alle Beiträge wachsen mit den AHV-pflichtigen Einkommen; der Kalibrierungsfaktor deckt ihren Anteil im Startjahr | Parameter `contribution_calibration` |
 | Abgrenzung der «AHV-Lohnsumme» des BSV | Verglichen wird nur, was aus seinen Tabellen folgt (Ausgaben in Prozent der Lohnsumme, auf ±0,4 Prozent genau), ohne Toleranz | Kapitel [Erwerb](b-erwerb.qmd#sec-abgleich-bsv) |
 | Bestände am 31. Dezember für Grössen, die über das Jahr fliessen (Einkommen, Renten) | Beitragsrechnung und Renten nehmen den Bestand am Jahresende. Bei den Renten: Die Daten 2016–2025 trennen Dezemberbestand und Jahresmittel nicht; ein Fehler ist nicht belegt, darum bleibt der Dezemberbestand (Entscheid [C-5.1](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1)); Wirkung des Jahresmittels im Abschnitt [Renten eines Jahres](#sec-streit-jahresmittel). Bei den Beiträgen lägen sie mit dem Mittel zweier Jahresenden 2030 um 0,15, 2040 um 0,25 und 2055 um 0,44 Prozent höher; ob Modul B so bleibt, ist offen. Der Rentenzuschlag der Übergangsgeneration rechnet als Einziges in Modul C mit dem Mittel zweier Jahresenden; mit dem Dezemberbestand läge er 2030 um 37,3 Mio. Franken (0,057 Prozent der Ausgaben) höher | Kapitel [Erwerb](b-erwerb.qmd), [Leistungen](c-leistungen.qmd), [Grenzen](grenzen.qmd) |

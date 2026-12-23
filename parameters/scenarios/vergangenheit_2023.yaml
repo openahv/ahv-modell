@@ -111,29 +111,29 @@ overrides:
     sources:
       - {id: rentenanpassung_2023, at: "Art. 4 Bst. a (Landesindex 205,0 Punkte, September 1977 = 100)"}
     rationale: >-
-      Verordnung 23, die bis Ende des Startjahres 2023 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
-      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+      Verordnung 23, die bis Ende des Startjahres 2023 zuletzt beschlossen war. Der Wert belegt den Teilstand; die
+      Anpassungen danach messen ab dem festen Stand des Gesetzes (Art. 51ter Abs. 1bis AHVV; Entscheid C-4.3).
 
   pension_index_wage_level:
     path: {2023: 2495, 2040: 2495}
     sources:
       - {id: rentenanpassung_2023, at: "Art. 4 Bst. b (Nominallohnindex 2495 Punkte, Juni 1939 = 100)"}
     rationale: >-
-      Verordnung 23, die bis Ende des Startjahres 2023 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
-      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+      Verordnung 23, die bis Ende des Startjahres 2023 zuletzt beschlossen war. Der Wert belegt den Teilstand; die
+      Anpassungen danach messen ab dem festen Stand des Gesetzes (Art. 51ter Abs. 1bis AHVV; Entscheid C-4.3).
 
   price_index_level_start:
     value: 209.1
     sources:
       - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zelle E114 (Jahresdurchschnitt 2023, September 1977 = 100: 209,1)"}
     rationale: >-
-      Beobachteter Stand des Startjahres 2023 auf der Basis der Verordnung 23; mit ihm rechnet das Modell den Stand
-      der Verordnung in seinen Index um (Startjahr = 1).
+      Beobachteter Stand des Startjahres 2023 auf der Indexbasis von Art. 51ter Abs. 1bis AHVV; mit ihm rechnet das
+      Modell den Stand bei 100 Punkten des Rentenindexes in seinen Index um (Startjahr = 1).
 
   wage_index_level_start:
     value: 2510
     sources:
       - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zelle B27 (Nominallohnindex Total, 2023: 2510)"}
     rationale: >-
-      Beobachteter Stand des Startjahres 2023 auf der Basis der Verordnung 23; mit ihm rechnet das Modell den Stand
-      der Verordnung in seinen Index um (Startjahr = 1).
+      Beobachteter Stand des Startjahres 2023 auf der Indexbasis von Art. 51ter Abs. 1bis AHVV; mit ihm rechnet das
+      Modell den Stand bei 100 Punkten des Rentenindexes in seinen Index um (Startjahr = 1).

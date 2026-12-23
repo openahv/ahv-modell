@@ -10,6 +10,7 @@ import {
   bsvSummary,
   axisTitle,
   belowZeroNote,
+  usedUpMarks,
   contentChoices,
   continuationBox,
   fixedNotes,
@@ -86,7 +87,7 @@ const settingId = (scenario, values) => JSON.stringify([scenario, Object.entries
 const hasSettings = () => Object.keys(state.values).length > 0;
 
 function writeAddress() {
-  const hash = writeSettings(state.scenario, state.values, stand.version, rangeQuery);
+  const hash = writeSettings(annahmen, state.scenario, state.values, stand.version, rangeQuery);
   history.replaceState(null, "", hash ? `#${hash}` : location.pathname + location.search);
 }
 
@@ -234,10 +235,13 @@ function landmarkTile(name) {
   // Gross steht nur «nie»; bis wann das gilt, steht darunter (auf dem Handy ist die Kachel schmal).
   const shown = (state.result ?? laeufe.runs[state.scenario]).landmarks[name];
   const never = shown === null && (state.result || !hasSettings());
-  const big = never ? t("rechner.kachel_nie") : text(shown);
+  // «Nie» gilt nur, solange auch Geld angelegt ist (Entscheid D-2.1). Sonst steht das Jahr, ab dem nichts mehr angelegt ist.
+  const borrowing = name === "fund_used_up_first" ? (state.result ?? laeufe.runs[state.scenario]).landmarks.fund_debt_interest_first : null;
+  const big = never ? t(borrowing === null ? "rechner.kachel_nie" : "rechner.kachel_nie_ganz") : text(shown);
   const own = state.result ? numberButton(big, `m|${name}|eigen`, { run: state.result }) : null;
   const plain = numberButton(hasSettings() ? text(laeufe.runs[state.scenario].landmarks[name]) : big, `m|${name}|${state.scenario}`);
-  return tile(t(`kachel.${name}`), own, plain, never ? t("rechner.kachel_nie_bis", { jahr: laeufe.model.last_year }) : null);
+  const note = borrowing !== null ? t("rechner.kachel_nichts_angelegt", { jahr: borrowing }) : never ? t("rechner.kachel_nie_bis", { jahr: laeufe.model.last_year }) : null;
+  return tile(t(`kachel.${name}`), own, plain, note);
 }
 
 function quantityPoints(column, year) {
@@ -261,7 +265,7 @@ function renderTiles() {
   // Die zweite Kachel folgt dem Ende des Zeitraums; endet er schon 2040, bleibt es bei 2070 statt zweimal 2040.
   const first = laeufe.model.last_year_of_bsv_comparison;
   const end = currentRange().bis;
-  clear(nodes.tiles).append(landmarkTile("fund_negative_first"), quantityTile("fund_ratio", first), quantityTile("fund_ratio", end === first ? SHORT_RANGE : end));
+  clear(nodes.tiles).append(landmarkTile("fund_used_up_first"), quantityTile("fund_ratio", first), quantityTile("fund_ratio", end === first ? SHORT_RANGE : end));
 }
 
 // --- Ihre Einstellungen -------------------------------------------------------------------------------
@@ -281,12 +285,18 @@ function resetStart(id) {
   change(id, next, true);
 }
 
-// Hebel, deren Wirkung auf die AHV erst nach 2070 beginnt (Auszahlung ab dem Referenzalter des ersten Jahrgangs, 2095).
+// Hebel, deren Wirkung auf die AHV erst nach 2070 beginnt (Auszahlung in der Vorgabe ab dem Referenzalter des ersten Jahrgangs, 2095).
 const LATE_LEVERS = ["birth_capital_amount", "solidarity_fund_amount"];
-const LATE_HINTS = { ahv: "rechner.spaet_hinweis_ahv", bund: "rechner.spaet_hinweis_bund", beide: "rechner.spaet_hinweis_beide" };
+const LATE_HINTS = { ahv: "rechner.spaet_hinweis_ahv", bund: "rechner.spaet_hinweis_bund", el: "rechner.spaet_hinweis_el", beide: "rechner.spaet_hinweis_beide" };
 
 // Hebel auf die Ausgaben der AHV: Der Bund zahlt einen festen Anteil der Ausgaben, spart oder zahlt also mit.
 const SPENDING_LEVERS = ["full_pension_contribution_years", "credit_effect_factor", "couple_pension_cap_factor", "pension_index_wage_weight", "thirteenth_pension_twelfths", "reference_age_men", "reference_age_women", "reference_age_pass_through", "early_withdrawal_minimum_age_shift"];
+
+// Zahlt die AHV die Einlagen in einen Topf und zählt das Gesetz sie zu ihren Ausgaben, trägt der Bund auch davon seinen Anteil.
+const federalPaysPots = () => {
+  const value = (id) => (id in state.values ? settingNumber(state.values[id]) : scenarioValue(id));
+  return LATE_LEVERS.some((id) => value(id) > 0 && value(id.replace(/_amount$/, "_financed_by_ahv")) === 1 && value(id.replace(/_amount$/, "_in_federal_base")) === 1);
+};
 
 function federalHint() {
   const share = formatParameter(annahmen.parameters.federal_contribution_rate, scenarioValue("federal_contribution_rate"));
@@ -298,8 +308,9 @@ function lateHint() {
   const levers = LATE_LEVERS.filter((id) => settingNumber(state.values[id] ?? 0) > 0);
   if (!levers.length) return [];
   const value = (id) => (id in state.values ? settingNumber(state.values[id]) : scenarioValue(id));
-  const paidByAhv = levers.filter((id) => value(id.replace(/_amount$/, "_financed_by_ahv")) === 1);
-  const payer = paidByAhv.length === levers.length ? "ahv" : paidByAhv.length ? "beide" : "bund";
+  const payers = levers.map((id) => value(id.replace(/_amount$/, "_financed_by_ahv"))); // 1 AHV, 0 Bund, 2 Bund und Kantone
+  const paidByAhv = payers.filter((payer) => payer === 1).length;
+  const payer = paidByAhv === levers.length ? "ahv" : paidByAhv ? "beide" : payers.includes(2) ? "el" : "bund";
   const show = el("button", { type: "button", class: "link-knopf", onclick: () => setRange(firstYear(), lastYear()) }, t("rechner.spaet_zeigen"));
   return el("p", { class: "klein hinweis-spaet" }, t(LATE_HINTS[payer]), " ", currentRange().bis < lastYear() ? show : "");
 }
@@ -351,7 +362,7 @@ function renderSettings() {
       state.ready ? el("button", { type: "button", class: "knopf-leise", title: t("rechner.szenariodatei_text"), onclick: saveScenarioFile }, t("rechner.szenariodatei")) : null,
     ),
     lateHint(),
-    ...(SPENDING_LEVERS.some((id) => id in state.values) && !("federal_contribution_rate" in state.values) ? [federalHint()] : []),
+    ...((SPENDING_LEVERS.some((id) => id in state.values) || federalPaysPots()) && !("federal_contribution_rate" in state.values) ? [federalHint()] : []),
   );
 }
 
@@ -837,6 +848,7 @@ function buildFigure(host) {
           const parts = [state.column === "fund_ratio" ? hundertProzent(year, run.yearly, run.growth) : null, ["fund_ratio", "expenditure", "expenditure_2025_prices"].includes(state.column) ? paidInYear(state.result, year, state.column === "expenditure_2025_prices") : null];
           return parts.filter(Boolean).join(" · ") || null;
         },
+        yearMarks: usedUpMarks(state.column, state.result ?? laeufe.runs[state.scenario]),
         zones: zones(von, bis),
         reading: readingText(bis),
         summary: t("abb.eigen.zusammenfassung", words()) + pastSummary([state.column]) + bsvSummary([state.column]),

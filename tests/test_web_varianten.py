@@ -14,7 +14,7 @@ import pytest
 from ahv_model import paths, web_export
 
 JS_DIR = paths.REPO_ROOT / "web" / "static" / "js"
-MODULES = ("einstellung.js", "ruhe.js", "speicher.js")
+MODULES = ("einstellung.js", "ruhe.js", "speicher.js", "zeitreihen.js")
 
 STUBS = """
 import { readFileSync } from "node:fs";
@@ -265,6 +265,25 @@ show({
   numbers: show_.map((setting) => e.settingNumber(setting)),
 });
 """
+
+
+def test_the_money_lasts_only_while_it_is_invested(tmp_path: Path) -> None:
+    """Two years (decision D-2.1): used up, and before that nothing invested any more."""
+    answer = run_script(
+        tmp_path,
+        """
+const { fundYears } = await import("./zeitreihen.js");
+const cases = [[2045, 2043], [2045, 2045], [2045, 2046], [null, 2060], [null, null]];
+show(cases.map(([used, borrowing]) => fundYears({ landmarks: { fund_used_up_first: used, fund_debt_interest_first: borrowing } })));
+""",
+    )
+    assert answer == [
+        {"empty": 2045, "idle": 2043, "gone": 2043},
+        {"empty": 2045, "idle": None, "gone": 2045},  # not earlier: nothing to add
+        {"empty": 2045, "idle": None, "gone": 2045},
+        {"empty": None, "idle": 2060, "gone": 2060},  # never used up, but not «never»
+        {"empty": None, "idle": None, "gone": None},
+    ]
 
 
 def test_the_model_takes_the_points_and_stages_the_card_writes(tmp_path: Path) -> None:

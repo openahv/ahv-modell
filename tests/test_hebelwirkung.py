@@ -270,6 +270,7 @@ def test_the_lines_of_the_card_add_up_in_both_price_bases() -> None:
         MIXED_INDEX,
         {FEDERAL: {"reform": {"value": 0.26, "start": 2029}}},
         {"inflation": {"support": 0.02}},
+        {"fund_start": 55000.0},
     )
     for values in cases:
         own = table(values)
@@ -288,7 +289,9 @@ def test_the_lines_of_the_card_add_up_in_both_price_bases() -> None:
             assert lines["sum_interest"] == pytest.approx(np.cumsum(lines["interest"]), abs=1e-3)
             change = (own[f"fund{suffix}"] - base[f"fund{suffix}"]).to_numpy()
             assert lines["sum_result"] == pytest.approx(change, abs=1e-3)
-            assert np.cumsum(lines["result"]) == pytest.approx(change, abs=1e-3)
+            assert lines["sum_start"] == pytest.approx(change[0], abs=1e-3)
+            after_the_start = change - change[0]
+            assert np.cumsum(lines["result"]) == pytest.approx(after_the_start, abs=1e-3)
         investment = (own["investment_result"] - base["investment_result"]).to_numpy()[1:]
         assert np.array(effect["interest"])[1:] == pytest.approx(investment, abs=1e-4)
 
@@ -482,6 +485,26 @@ def test_the_growth_of_the_expenditure_splits_without_a_rest() -> None:
         total = frame["expenditure"].to_numpy() - frame["expenditure"].iloc[0]
         assert causes["total"] == pytest.approx(total)
         assert sum(causes[name] for name in CAUSES) == pytest.approx(total, abs=1e-6)
+        assert not causes["pots"].any()
+
+
+def test_the_payments_into_the_pots_are_a_cause_of_their_own() -> None:
+    """Töpfe eingeschaltet: Einlagen minus Entlastung stehen unter «pots». Solange die Töpfe nur Einlagen haben (bis 2090),
+    bleiben die übrigen Ursachen genau die ohne Töpfe, danach entlasten sie auch die 13. Altersrente. Der Export für die
+    Seite führt den Posten als eigene Zeile, nicht unter «other»."""
+    pots = {"birth_capital_amount": 25000.0, "solidarity_fund_amount": 500.0}
+    with_pots, without = table(pots), table({})
+    causes, plain = growth_causes(with_pots), growth_causes(without)
+    until = YEARS.index(2090)
+    for name in CAUSES:
+        assert causes[name][:until] == pytest.approx(plain[name][:until], abs=1e-6), name
+    added = (with_pots["expenditure"] - without["expenditure"]).to_numpy()
+    assert causes["pots"][:until] == pytest.approx(added[:until], abs=1e-3)
+    assert causes["pots"][YEARS.index(2030)] > 1000
+    assert sum(causes[n] for n in (*CAUSES, "pots")) == pytest.approx(causes["total"], abs=1e-6)
+    shown = web_export.growth(with_pots)
+    assert shown["other"] == pytest.approx(causes["other"], abs=1e-2)
+    assert shown["pots"] == pytest.approx(causes["pots"], abs=1e-2)
 
 
 def test_the_hundred_percent_contain_the_pension_adjustment() -> None:
@@ -536,7 +559,7 @@ def test_the_logarithmic_mean_lies_between_its_arguments() -> None:
 def test_the_export_has_the_growth_of_every_run() -> None:
     result = web_export.calculate("base", {})
     growth = result["growth"]
-    assert set(growth) == {"total", *CAUSES}
+    assert set(growth) == {"total", *CAUSES, "pots"}
     assert len(growth["total"]) == len(result["yearly"]["expenditure"])
     assert growth["total"][0] == 0.0
     runs = web_export.run_entry(web_export.site_runs()[0])

@@ -63,14 +63,14 @@ bestanden» wäre ein starker Hinweis auf einen Fehler.
 - Die Trends des Basisfalls im Hauptlauf: Wissen von später
   ([Entscheid V-3.7 (Trends nur mit Daten bis zum Startjahr)](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-7)).
 
-**Wirkung:** c2 ist erfüllt: Die Ausgaben 2040 liegen bei 74’321 Mio. Franken (Preise 2023), das reale Wachstum
-2033–2040 bei 1,40 Prozent pro Jahr; die Fassungen lagen bei 82’650 Mio. Franken und 2,11 Prozent (22.5.2024) und
+**Wirkung:** c2 ist erfüllt: Die Ausgaben 2040 liegen bei 74’784 Mio. Franken (Preise 2023), das reale Wachstum
+2033–2040 bei 1,43 Prozent pro Jahr; die Fassungen lagen bei 82’650 Mio. Franken und 2,11 Prozent (22.5.2024) und
 76’900 Mio. Franken und 1,59 Prozent (16.9.2024). Die Varianten liegen ebenfalls näher an der berichtigten Fassung:
-13. Altersrente nach der Mechanik des Modells 74’239 Mio. Franken, Lohnindex und Teuerung der Fassung vom 16.9.2024
-76’053 Mio. Franken (1,63 Prozent), Trends des Basisfalls 73’803 Mio. Franken. Mit allen Hebeln wachsen die Ausgaben je
-Altersrente 2030–2040 um 0,074 Prozent pro Jahr, ohne Trends, Altersfaktoren, Witwerrenten nach dem Urteil und
-Zuschläge um −0,11 Prozent; eine Drift wie die 0,85 Prozent des BSV hat das Modell nicht. In der Rückrechnung liegt die
-mittlere Altersrente der 65-Jährigen bei den Männern −0,25 bis +0,03 Prozent, bei den Frauen −0,90 bis −0,30 Prozent
+13. Altersrente nach der Mechanik des Modells 74’702 Mio. Franken, Lohnindex und Teuerung der Fassung vom 16.9.2024
+76’527 Mio. Franken (1,67 Prozent), Trends des Basisfalls 74’309 Mio. Franken. Mit allen Hebeln wachsen die Ausgaben je
+Altersrente 2030–2040 um 0,15 Prozent pro Jahr, ohne Trends, Altersfaktoren, Witwerrenten nach dem Urteil und
+Zuschläge um −0,03 Prozent; eine Drift wie die 0,85 Prozent des BSV hat das Modell nicht. In der Rückrechnung liegt die
+mittlere Altersrente der 65-Jährigen bei den Männern −0,20 bis +0,13 Prozent, bei den Frauen −0,84 bis −0,20 Prozent
 neben der Statistik, ohne Anstieg über den Horizont (Kapitel «Validierung», Abschnitt «Test c»; gerechnet von
 `uv run ahv build-docs` und `scripts/vergangenheit_nebenrechnungen.py`).
 

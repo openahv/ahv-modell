@@ -14,7 +14,7 @@ from ahv_model.benefits.abroad import (
     mean_age,
     share_with_history,
 )
-from ahv_model.benefits.pension_level import following_the_structure
+from ahv_model.benefits.pension_level import deviation_of_the_structure, following_the_structure
 from ahv_model.benefits.survivors import (
     death_rate_from,
     deaths_between,
@@ -178,9 +178,40 @@ def test_new_pension_grows_with_eta_times_the_structural_factor_up_to_the_maximu
     years = np.array([2025, 2026, 2027, 2028, 2029])
     level = np.full((5, 2), 1.8)
     grown = following_the_structure(
-        level, np.full(5, 0.5), np.full((5, 2), 0.1), np.full(5, 2.0), years, 2026
+        level, np.full(5, 0.5), np.full((5, 2), 0.1), np.zeros((5, 2)), np.full(5, 2.0), years, 2026
     )
     assert grown[:, 0] == pytest.approx([1.8, 1.8, 1.89, 1.9845, 2.0])
+
+
+def test_a_deviation_of_the_structural_factor_moves_the_new_pension_before_the_trend_ends() -> None:
+    """T = 2027, η = 0.5, men 0.02 above the scenario in 2026 and 2027: 1.5 → 1.5 · 1.01 = 1.515 →
+    1.5 · 1.01² = 1.53015; after T the level grows with the whole factor, here 0. Women stay."""
+    years = np.array([2025, 2026, 2027, 2028])
+    apart = np.array([[0.02, 0.0]] * 4)
+    grown = following_the_structure(
+        np.full((4, 2), 1.5), np.full(4, 0.5), np.zeros((4, 2)), apart, np.full(4, 2.0), years, 2027
+    )
+    assert grown[:, 0] == pytest.approx([1.5, 1.515, 1.53015, 1.53015])
+    assert grown[:, 1] == pytest.approx([1.5] * 4)
+
+
+def test_a_higher_structural_factor_until_2040_raises_the_pensions_too() -> None:
+    """0.2 points more in 2026 to 2040 lift the new pension of 2040 by (1 + η · 0.002)^15 − 1, not
+    only the contributions; the three official scenarios have no deviation."""
+    for scenario in ("base", "low", "high"):
+        assert not deviation_of_the_structure(load_inputs(scenario)).any(), scenario
+    base = load_inputs("base")
+    more = np.where((base.years > 2025) & (base.years <= 2040), 0.002, 0.0)
+    higher = {
+        name: base[name] + more for name in ("structural_factor_men", "structural_factor_women")
+    }
+    before, after = run(base).yearly, run(replace(base, values={**base.values, **higher})).yearly
+    factor = (1 + base.at_start("new_pension_structure_elasticity") * 0.002) ** 15
+    for sex in ("men", "women"):
+        column = after[f"new_pension_level_{sex}"] / before[f"new_pension_level_{sex}"]
+        assert column[2040] == pytest.approx(factor, rel=1e-9), sex
+    assert after["contributions"][2040] > before["contributions"][2040]
+    assert after["expenditure"][2040] > before["expenditure"][2040]
 
 
 def test_elasticity_of_the_parameter_is_that_of_the_pension_formula() -> None:

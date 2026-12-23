@@ -121,29 +121,29 @@ overrides:
     sources:
       - {id: rentenanpassung_2019, at: "Art. 4 Bst. a (Landesindex 198,8 Punkte, September 1977 = 100)"}
     rationale: >-
-      Verordnung 19, die bis Ende des Startjahres 2019 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
-      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+      Verordnung 19, die bis Ende des Startjahres 2019 zuletzt beschlossen war. Der Wert belegt den Teilstand; die
+      Anpassungen danach messen ab dem festen Stand des Gesetzes (Art. 51ter Abs. 1bis AHVV; Entscheid C-4.3).
 
   pension_index_wage_level:
     path: {2019: 2410, 2025: 2410}
     sources:
       - {id: rentenanpassung_2019, at: "Art. 4 Bst. b (Nominallohnindex 2410 Punkte, Juni 1939 = 100)"}
     rationale: >-
-      Verordnung 19, die bis Ende des Startjahres 2019 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
-      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+      Verordnung 19, die bis Ende des Startjahres 2019 zuletzt beschlossen war. Der Wert belegt den Teilstand; die
+      Anpassungen danach messen ab dem festen Stand des Gesetzes (Art. 51ter Abs. 1bis AHVV; Entscheid C-4.3).
 
   price_index_level_start:
     value: 199.4
     sources:
       - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zelle E110 (Jahresdurchschnitt 2019, September 1977 = 100: 199,4)"}
     rationale: >-
-      Beobachteter Stand des Startjahres 2019 auf der Basis der Verordnung 19; mit ihm rechnet das Modell den Stand
-      der Verordnung in seinen Index um (Startjahr = 1).
+      Beobachteter Stand des Startjahres 2019 auf der Indexbasis von Art. 51ter Abs. 1bis AHVV; mit ihm rechnet das
+      Modell den Stand bei 100 Punkten des Rentenindexes in seinen Index um (Startjahr = 1).
 
   wage_index_level_start:
     value: 2429
     sources:
       - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zelle B23 (Nominallohnindex Total, 2019: 2429)"}
     rationale: >-
-      Beobachteter Stand des Startjahres 2019 auf der Basis der Verordnung 19; mit ihm rechnet das Modell den Stand
-      der Verordnung in seinen Index um (Startjahr = 1).
+      Beobachteter Stand des Startjahres 2019 auf der Indexbasis von Art. 51ter Abs. 1bis AHVV; mit ihm rechnet das
+      Modell den Stand bei 100 Punkten des Rentenindexes in seinen Index um (Startjahr = 1).

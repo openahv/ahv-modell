@@ -26,9 +26,10 @@ the AHV (Entscheid D-2.3):
 
     K_t = K_{t-1} (1 + \rho_t) + (F_t - A_t) (1 + \rho_t / 2)
 
-**Pension.** From the year :math:`T` in which the cohort reaches the reference age, the pool pays
+**Pension.** From the year :math:`T` in which the cohort reaches the payout age, the pool pays
 every survivor the same pension :math:`R\,P_t` that rises with the price index :math:`P_t`
-(@eq-kap-rente). The survivors are :math:`N_t = G_s(c) \prod_{j} (1 - q_s(j, c + j))`: the births
+(@eq-kap-rente). The payout age is the reference age plus a shift in years, 0 by default
+(@eq-kap-beginn). The survivors are :math:`N_t = G_s(c) \prod_{j} (1 - q_s(j, c + j))`: the births
 that the model has, reduced by the death probabilities of module A, without migration
 (Entscheid D-5.3). The pension :math:`R` is the one that uses up the capital exactly (the capital
 stays in the pool of the cohort, so the deceased finance the survivors):
@@ -41,8 +42,12 @@ stays in the pool of the cohort, so the deceased finance the survivors):
 The sum :math:`\sum_t N_t P_t w_t / N_T P_T` is the annuity factor (Rentenbarwert, @eq-kap-barwert);
 it uses the survival probabilities and returns of the model, extended beyond the last model year
 with the values of that year. The pension replaces the pension of the AHV up to its amount
-(Entscheid D-5.4): the relief is :math:`N_t \min(R P_t, m_t)`, with :math:`m_t` the mean old-age
-pension of the sex (@eq-kap-entlastung).
+(Entscheid D-5.4): the relief is :math:`\bar N_t \min(R P_t, m_t)`, with :math:`m_t` the mean
+old-age pension of the sex (@eq-kap-entlastung). :math:`\bar N_t` counts the pensions that the AHV
+would pay like module C: the mean of the pensions at both ends of the year, half a year in the year
+:math:`T^{ref}` in which the cohort reaches the reference age (Entscheid C-5.8). A pension of the
+pool before that year replaces nothing, because the AHV pays none yet; if the pool pays later, the
+AHV pays its full pension until then.
 """
 
 from __future__ import annotations
@@ -51,7 +56,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ahv_model.numerics import MILLION
+from ahv_model.numerics import MILLION, mean_of_year_ends
 
 
 @dataclass(frozen=True)
@@ -79,6 +84,10 @@ class CapitalResult:
     first_pension : numpy.ndarray
         Pension of a survivor in that year in francs of the year, ``[year of birth, sex]``; 0
         without one.
+    first_relief_year : numpy.ndarray
+        Index of the first year in which the pension replaces a pension of the AHV, ``[year of
+        birth, sex]``: the later one of the first pension and the reference age; -1 without one
+        within the model years.
     """
 
     payments: np.ndarray
@@ -89,6 +98,7 @@ class CapitalResult:
     by_cohort: np.ndarray
     first_pension_year: np.ndarray
     first_pension: np.ndarray
+    first_relief_year: np.ndarray
 
 
 def own_real_return(nominal_return: float, inflation: float, cost_rate: float) -> float:
@@ -238,6 +248,8 @@ def capital_fund(
     price_index: np.ndarray,
     per_birth: np.ndarray,
     mean_pension: np.ndarray,
+    payout_shift: float = 0.0,
+    from_two_year_ends: bool = False,
 ) -> CapitalResult:
     r"""Capital pools of all birth cohorts and sexes (module docstring).
 
@@ -260,6 +272,12 @@ def capital_fund(
     mean_pension : numpy.ndarray
         Mean old-age pension in Switzerland in francs per year, ``[year, sex]``; the pension of the
         fund replaces the pension of the AHV up to this amount.
+    payout_shift : float
+        Years between the reference age and the first pension of the fund (Entscheid D-5.3):
+        negative before, positive after the reference age, 0 with it.
+    from_two_year_ends : bool
+        Whether the pensions that the AHV saves are the mean of the two year ends (Entscheid
+        C-5.8) or those at the end of the year.
 
     Returns
     -------
@@ -268,7 +286,7 @@ def capital_fund(
     """
     n_years, n_sexes = len(years), births.shape[1]
     n_ages = death_probability.shape[2]
-    extra = n_ages  # nobody lives longer than the number of ages after reaching the reference age
+    extra = n_ages  # nobody lives longer than the number of ages after the first pension
     total = n_years + extra
     rate = extended(np.nan_to_num(nominal_return), extra)
     prices = extended_prices(price_index, extra)
@@ -281,6 +299,7 @@ def capital_fund(
     by_cohort = np.zeros((n_years, n_years))
     first_year = np.full((n_years, n_sexes), -1)
     first_pensions = np.zeros((n_years, n_sexes))
+    first_relief = np.full((n_years, n_sexes), -1)
     relief = np.zeros(n_years)
     for cohort in range(1, n_years):
         if per_birth[cohort] <= 0:
@@ -292,7 +311,7 @@ def capital_fund(
             in_flow[cohort] += deposit
             value = deposit * weight[cohort]  # deflated capital, V = K / growth
             capital = value * growth[cohort:total]
-            start = _first_pension_year(ref_ext, cohort, sex, total, n_ages)
+            start = _year_of_age(ref_ext, cohort, sex, total, payout_shift)
             if start is None or start >= n_years:
                 by_cohort[cohort, cohort:] += capital[: n_years - cohort]
                 continue
@@ -309,8 +328,16 @@ def capital_fund(
             first_year[cohort, sex] = start
             first_pensions[cohort, sex] = first_pension
             out_flow += paid[:n_years]
+            retired = _year_of_age(ref_ext, cohort, sex, total, 0.0)
+            if retired is None or retired >= n_years:
+                continue  # a pension of the pool alone, before the AHV pays one
+            begin = max(start, retired)
+            first_relief[cohort, sex] = begin
             replaced = np.minimum(pension * prices[:n_years], mean_pension[:, sex])
-            relief[start:] += alive[start:n_years] * replaced[start:] / MILLION
+            drawing = alive[retired:n_years]  # the pensions the AHV would pay to the cohort
+            if from_two_year_ends:
+                drawing = mean_of_year_ends(drawing)
+            relief[begin:] += (drawing * replaced[retired:])[begin - retired :] / MILLION
     stock = by_cohort.sum(axis=0)
     return CapitalResult(
         payments=in_flow,
@@ -321,6 +348,7 @@ def capital_fund(
         by_cohort=by_cohort,
         first_pension_year=first_year,
         first_pension=first_pensions,
+        first_relief_year=first_relief,
     )
 
 
@@ -331,13 +359,16 @@ def extended_prices(price_index: np.ndarray, extra: int) -> np.ndarray:
     return np.concatenate([price_index, tail])
 
 
-def _first_pension_year(
-    reference_age: np.ndarray, cohort: int, sex: int, total: int, n_ages: int
+def _year_of_age(
+    reference_age: np.ndarray, cohort: int, sex: int, total: int, shift: float
 ) -> int | None:
-    """Index of the first year in which the cohort has reached its reference age, or ``None``."""
+    """Index of the first year in which the cohort has reached its reference age plus ``shift``.
+
+    ``None`` if it does not reach that age in the extended years (@eq-kap-beginn).
+    """
     ages = np.arange(total - cohort)
-    limit = reference_age[cohort + ages, sex, np.minimum(ages, n_ages - 1)]
-    reached = np.flatnonzero(ages >= limit)
+    limit = reference_age[cohort + ages, sex, np.minimum(ages, reference_age.shape[2] - 1)]
+    reached = np.flatnonzero(ages >= limit + shift)
     return None if reached.size == 0 else cohort + int(reached[0])
 
 

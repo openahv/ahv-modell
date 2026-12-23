@@ -26,7 +26,7 @@ Methodenbericht oder einem Befehl, der im Text steht
 | [Abgleich mit dem BFS](#qs-bfs) (bis 2055) | **erfüllt** in allen drei Szenarien | [A-4.1](entscheidungen/A-4-abgleich-mit-dem-bfs.md#a-4-1) |
 | [Abgleich mit dem BSV](#qs-bsv) (bis 2040) | **nicht erfüllt**, abgenommen mit ausgewiesener Abweichung | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
 | [Rückrechnung 2016 bis 2025](#qs-rueckrechnung) | Ausgaben in 10 von 10 Jahren innerhalb, Einnahmen in 6 von 10 | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
-| [Prüfung an der Vergangenheit](#qs-vergangenheit) | b2 und c2 erfüllt, **b1 und b3 verfehlt** | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
+| [Prüfung an der Vergangenheit](#qs-vergangenheit) | b2 und c2 erfüllt, b3 knapp erfüllt, **b1 verfehlt** | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
 | [Prüfung durch andere KI-Modelle](#qs-ki-pruefung) | keine offenen Befunde hoher oder mittlerer Schwere | [G-4.2](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2) |
 | Prüfung durch Fachleute | **steht aus** | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
 
@@ -85,7 +85,7 @@ mit Exit-Code 0; seine Ausgabe nennt:
 |---|---|---|
 | Quellen | Herausgeber, Adresse, Abrufdatum und Nutzungsbedingungen jedes Eintrags in [`data/sources.yaml`](../data/sources.yaml) | 206 Einträge |
 | Originaldateien und Prüfsummen | Jede Originaldatei ist vorhanden, und ihre SHA-256-Prüfsumme stimmt | 173 Quellen mit Datei |
-| Entscheidkatalog | Jedes Kürzel in Quellen, Parametern, Szenariodateien und Toleranzen steht im Katalog | 187 Entscheide |
+| Entscheidkatalog | Jedes Kürzel in Quellen, Parametern, Szenariodateien und Toleranzen steht im Katalog | 212 Entscheide |
 | Parameter | Jeder Wert in [`parameters/base.yaml`](../parameters/base.yaml) nennt Quelle mit Fundstelle oder Entscheid und, bei Annahmen, wer sie festgelegt hat | 147 Parameter |
 | Tabellen | Altersprofile und Zeitreihen unter `data/processed/`, in `parameters/base.yaml` mit Quelle erklärt | 14 Dateien, 19’643 Werte |
 | Szenariodateien und Sensitivität | Reglerbereiche, Art, Quellen und Entscheide der 41 Dateien unter `parameters/scenarios/` und der Bandbreiten in `parameters/sensitivity.yaml` | alle in Ordnung |
@@ -119,7 +119,7 @@ eine falsche Zahl zu zeigen
 
 ## Nachrechnung ohne Code
 
-**Zweites Rechenblatt (Dezember 2026).** Ein anderes KI-Modell hat das ganze Modell ein zweites Mal geschrieben, von der Bevölkerung bis
+**Zweites Rechenblatt (Dezember 2026).** Eine eigene KI-Sitzung hat das ganze Modell ein zweites Mal geschrieben, von der Bevölkerung bis
 zum Fonds, nur nach den Gleichungen des Methodenberichts und bevor es den Code las (`tests/rechenblatt.py`). Das Blatt nimmt nichts aus dem Modell, nur die
 Parameterdatei und die Tabellen. Es trifft die Referenz, «tief» und «hoch» in jedem Jahr bis 2130 und in jedem Posten auf ein Millionstel. Dasselbe
 gilt für jeden Reformhebel allein und für Kombinationen. Der Vergleich läuft als Test bei jeder Änderung (`tests/test_rechenblatt.py`).
@@ -189,11 +189,11 @@ Die Prüfschwellen sind vorab festgelegt, sie sind keine Abnahmegrenzen und werd
 
 | Grösse | Schwelle je Jahr | Jahre innerhalb (von 15) | Grösste Abweichung |
 |---|---|---|---|
-| Ausgaben | ±1 % | 15 | −0,95 % (2032) |
-| Einnahmen ohne Kapitalertrag | ±1 % | 14 | +1,05 % (2040) |
-| Umlageergebnis | ±1 % einer Jahresausgabe | 9 | +1,36 % einer Jahresausgabe (2032) |
-| Fonds | ±5 % einer Jahresausgabe | 6 | +14,26 % einer Jahresausgabe (2040) |
-| Beiträge (Preise von 2025) | ±1 % | 8 | +1,35 % (2040) |
+| Ausgaben | ±1 % | 15 | +0,69 % (2040) |
+| Einnahmen ohne Kapitalertrag | ±1 % | 15 | +0,90 % (2040) |
+| Umlageergebnis | ±1 % einer Jahresausgabe | 15 | +0,95 % einer Jahresausgabe (2033) |
+| Fonds | ±5 % einer Jahresausgabe | 8 | +8,15 % einer Jahresausgabe (2040) |
+| Beiträge (Preise von 2025) | ±1 % | 14 | +1,10 % (2040) |
 
 Quelle: [Entscheid D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), Wirkung; Tabellen je Jahr in den Kapiteln
 [Validierung](methodenbericht/validierung.qmd#sec-abgleich-bsv-validierung),
@@ -206,18 +206,18 @@ Quelle: [Entscheid D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), Wir
 
 - **(a) erfüllt.** Eine Überleitung zerlegt die Lücke des Fonds je Jahr nach Teilen und Ursachen und weist den Rest aus
   ([Entscheid D-4.4 (Überleitung je Jahr)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-4)).
-- **(b) nicht erfüllt.** Ein BSV-Nachbau, der die Annahmen des BSV um −0,05, 0 oder +0,05 Prozentpunkte verschiebt,
-  hält in keiner der 729 Kombinationen alle Schwellen; im besten Versuch liegt der Fonds beim 1,3-Fachen seiner Schwelle
+- **(b) erfüllt.** Ein BSV-Nachbau mit Teuerung, Reallohn und beiden Strukturfaktoren je 0,02 Prozentpunkte tiefer, innerhalb der
+  Rundung des BSV, hält alle Schwellen, den Fonds knapp
   ([Entscheid D-4.5 (BSV-Nachbau)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-5)).
 - **(c) teilweise erfüllt.** Die Rückrechnung hält ±1 % bei den Ausgaben in 10 von 10 Jahren, bei den Einnahmen ohne
-  Kapitalertrag in 6 von 10 (siehe unten).
+  Kapitalertrag in 7 von 10 (siehe unten).
 
-Der Fonds liegt 2040 um +14,3 % einer Jahresausgabe über dem BSV (Schwelle ±5 %). Die Überleitung zerlegt diese Lücke
+Der Fonds liegt 2040 um +8,2 % einer Jahresausgabe über dem BSV (Schwelle ±5 %). Die Überleitung zerlegt diese Lücke
 (Prozent einer Jahresausgabe; Befehl `uv run ahv run`, Hinweis unter der Tabelle): Beiträge, nicht veröffentlichte
-Bauweise oder Annahmen des BSV +5,0; Erwerbsvolumen des Modells gegen die Vollzeitäquivalente des BSV +4,7; Ausgaben,
-von keiner Annahme erklärt, +3,5; Zins auf der Lücke, Rest des Anlageergebnisses und Rundung des BSV +3,0; Beiträge,
-Start 2025 und Rechnung je Geschlecht, −1,4; Bundesbeitrag −0,9; 13. Altersrente +0,8; Mehrwertsteuer und übrige
-Einnahmen −0,4. Mit dem gezählten statt dem BFS-Bestand läge die Lücke bei +12,77 %.
+Bauweise oder Annahmen des BSV +5,0; Erwerbsvolumen des Modells gegen die Vollzeitäquivalente des BSV +2,4; Zins auf der
+Lücke, Rest des Anlageergebnisses und Rundung des BSV +1,7; Ausgaben, von keiner Annahme erklärt, +0,8; 13. Altersrente
++0,6; Beiträge, Start 2025 und Rechnung je Geschlecht, −1,6; Bundesbeitrag −0,3; Mehrwertsteuer und übrige
+Einnahmen −0,4. Mit dem gezählten statt dem BFS-Bestand läge die Lücke bei +6,68 %.
 
 Das Modell ist trotzdem mit offen ausgewiesener Abweichung abgenommen: Die Prüfungen, die im Repo nachvollziehbar sind,
 finden keinen Fehler der Mechanik, und die Rückrechnung gegen das Ist zählt mehr als der Vergleich mit einer anderen
@@ -265,20 +265,22 @@ Die Ergebnisse rechnet `uv run ahv vergangenheit` (Tabelle «Ergebnis je Schwell
 
 | Schwelle | Wortlaut | Erreicht | Urteil |
 |---|---|---|---|
-| **b1** | Ausgaben in Preisen des Jahrgangs, mit dem später beschlossenen Recht: Fehler bis Horizont 5 höchstens ±2 %, bei Horizont 10 höchstens ±4 % | 22 Fehler, **7 ausserhalb**; der grösste ist +6,70 % (Start 2015, Jahr 2025, Horizont 10, Schwelle dort ±4 %) | **verfehlt** |
-| b2 | Einnahmen ohne Kapitalertrag, mit dem später beschlossenen Recht: Fehler bis Horizont 5 höchstens ±3 % | 21 Fehler, 0 ausserhalb; der grösste ist −2,12 % (Start 2017, Jahr 2021) | erfüllt |
-| **b3** | Nicht schlechter als das BSV: mittlerer absoluter Fehler der Ausgaben je Horizont höchstens 1 Prozentpunkt über dem des BSV mit demselben Startjahr | Horizont 1: Modell 0,31 %, BSV 0,09 %, Grenze 1,09 % (ja); Horizont 3: 2,23 %, 2,14 %, 3,14 % (ja); **Horizont 5: Modell 3,67 %, BSV 2,55 %, Grenze 3,55 % (nein, um 0,12 Prozentpunkte)**; Horizont 10: 7,20 %, 6,90 %, 7,90 % (ja) | **verfehlt** |
-| c2 | Test c («Wäre uns der Fehler des BSV von 2024 passiert?»): Ausgaben 2040 näher an 76’900 als an 82’650 Mio. Franken, reales Wachstum 2033 bis 2040 näher an 1,6 als an 2,1 % pro Jahr | Ausgaben 2040: 74’321 Mio. Franken; reales Wachstum 1,40 % pro Jahr | erfüllt |
+| **b1** | Ausgaben in Preisen des Jahrgangs, mit dem später beschlossenen Recht: Fehler bis Horizont 5 höchstens ±2 %, bei Horizont 10 höchstens ±4 % | 22 Fehler, **7 ausserhalb**; der grösste ist +6,80 % (Start 2015, Jahr 2025, Horizont 10, Schwelle dort ±4 %) | **verfehlt** |
+| b2 | Einnahmen ohne Kapitalertrag, mit dem später beschlossenen Recht: Fehler bis Horizont 5 höchstens ±3 % | 21 Fehler, 0 ausserhalb; der grösste ist −2,01 % (Start 2017, Jahr 2021) | erfüllt |
+| b3 | Nicht schlechter als das BSV: mittlerer absoluter Fehler der Ausgaben je Horizont höchstens 1 Prozentpunkt über dem des BSV mit demselben Startjahr | Horizont 1: Modell 0,24 %, BSV 0,09 %, Grenze 1,09 % (ja); Horizont 3: 2,18 %, 2,14 %, 3,14 % (ja); **Horizont 5: Modell 3,49 %, BSV 2,55 %, Grenze 3,55 % (ja, um 0,06 Prozentpunkte)**; Horizont 10: 6,93 %, 6,90 %, 7,90 % (ja) | knapp erfüllt |
+| c2 | Test c («Wäre uns der Fehler des BSV von 2024 passiert?»): Ausgaben 2040 näher an 76’900 als an 82’650 Mio. Franken, reales Wachstum 2033 bis 2040 näher an 1,6 als an 2,1 % pro Jahr | Ausgaben 2040: 74’784 Mio. Franken; reales Wachstum 1,43 % pro Jahr | erfüllt |
 
-Zwei von drei vorab festgelegten Schwellen sind verfehlt, b1 und b3; sie wurden nicht angepasst. Die Urteile fallen im
+Eine von drei vorab festgelegten Schwellen ist verfehlt, b1. b3 hält beim Horizont 5 nur knapp. Bis Version 1.0 war sie dort verfehlt
+(3,67 %). Gedreht haben das Urteil die Korrekturen der Schlussprüfung vom Dezember 2026, von denen keine an diesem Test gewählt ist.
+Die Schwellen wurden nicht angepasst. Die Urteile fallen im
 Lauf nach dem Plan; Läufe mit anderen Eingaben oder anderer Mechanik stehen daneben und ändern kein Urteil
 ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)):
 
 - **b1 ist in jeder Variante verfehlt:** nach Plan 7 von 22 Fehlern ausserhalb, mit der Regel der Minimalrente des
-  Basisfalls 5 (grösster +7,54 %), mit den Trends des Basisfalls 6 (grösster +5,25 %) und ohne Kalibrierungsfaktoren 9.
-- **b3 hängt an Regeln:** Mit den Trends des Basisfalls wäre b3 erfüllt (Horizont 5: 3,15 % gegen die Grenze 3,55 %);
-  mit der Regel der Minimalrente des Basisfalls wäre statt des Horizonts 5 der Horizont 10 verfehlt (8,04 % gegen
-  7,90 %). Die Regel der Minimalrente erklärt die verfehlten Schwellen also nicht.
+  Basisfalls 5 (grösster +7,64 %), mit den Trends des Basisfalls 6 (grösster +5,44 %) und ohne Kalibrierungsfaktoren 6.
+- **b3 hängt an Regeln:** Mit den Trends des Basisfalls läge der Horizont 5 bei 3,02 % (Grenze 3,55 %). Mit der Regel der Minimalrente
+  des Basisfalls hielte b3 ebenfalls, am knappsten beim Horizont 10 (7,77 % gegen 7,90 %). Ohne Verzögerung des Rentenindexes oder mit
+  Rundung auf 1 Franken wäre b3 verfehlt. Die Regel der Minimalrente erklärt die verfehlte Schwelle b1 also nicht.
 - **Warum die Ausgaben zu hoch ausfallen:** Das Modell hätte die Ausgaben nach mehreren Jahren meist zu hoch geschätzt,
   vor allem weil die damaligen Bevölkerungsszenarien mehr Menschen im Rentenalter erwarteten, als es heute gibt; das
   BSV rechnete mit denselben Szenarien. Die Zerlegung des Fehlers steht im Kapitel
@@ -300,6 +302,11 @@ KI-Modelle, nach festen Regeln
 - **Nie dasselbe Modell wie beim Bau.** Jeder Bauschritt wurde von einem anderen Claude-Modell geprüft als dem, das ihn
   gebaut hat: von Claude Sonnet 5.5 mit mehreren unabhängigen Prüfern und einem Skeptiker, der jeden gemeldeten Fehler
   selbst nachrechnet, bei Bauten von Claude Fable 5.2 auch von Claude Opus 5.5.
+- **Änderungen vom Dezember 2026.** Gebaut vor allem mit Claude Opus 5.6 und zuerst von demselben Modell kontrolliert.
+  Claude Sonnet 5.6 hat danach den Stand vom 22. Dezember an sieben Schwerpunkten mit eigenen Nachrechnungen und am
+  Gesetzestext geprüft: die zwei Töpfe, Rendite und Schuldzins, Rentenalter und Kürzung beim Vorbezug, Mischindex,
+  Beitragsjahre, Gutschriften und Plafond, die Obergrenze der Auswanderung und die Streuung der Zufallsrechnung. Nicht
+  Zeile für Zeile geprüft sind der übrige Code und die Webseite.
 - **Dazu `/code-review`**, das Werkzeug von Anthropic, das den Code auf Fehler durchsieht.
 - **Ergebnis:** keine offenen Befunde hoher oder mittlerer Schwere. Was bewusst so belassen wurde, steht mit Grund und
   Entscheid im Register [Geprüft und bewusst so belassen](entscheidungen/gepruefte-punkte.md).

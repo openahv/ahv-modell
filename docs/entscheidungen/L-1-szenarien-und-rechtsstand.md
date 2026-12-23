@@ -53,10 +53,10 @@ Abgleichs ([Entscheid D-4.1 (Prüfschwellen gegen die Finanzperspektiven)](D-4-a
 - Alle Wirtschaftsannahmen je Szenario variieren: eine Kombination ohne Quelle, deren Teile sich nicht mehr trennen
   liessen.
 
-**Wirkung:** Der Fonds liegt 2040 bei 35,8 (Basis), −0,7 (Tief) und 68,6 Prozent (Hoch) einer Jahresausgabe, 2130 bei
-27,2, −2’501,1 und 1’393,2 Prozent ([Kernzahlen der Läufe](kernzahlen.md)).
+**Wirkung:** Der Fonds liegt 2040 bei 29,8 (Basis), −6,8 (Tief) und 62,5 Prozent (Hoch) einer Jahresausgabe, 2130 bei
+−98,7, −2’654,8 und 1’247,3 Prozent ([Kernzahlen der Läufe](kernzahlen.md)).
 Die Komponenten der Bevölkerung wirken gegenläufig: Ihre Werte «hoch» ändern den Fonds 2130 durch die Lebenserwartung
-um −1’285,8, durch die Einwanderungen um +370,5 und durch die Geburtenziffer um +268,3 Prozentpunkte (Kapitel
+um −1’228,1, durch die Einwanderungen um +1’043,8 und durch die Geburtenziffer um +374,3 Prozentpunkte (Kapitel
 «Unsicherheit», Tabelle der Sensitivität, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Feld `scenarios` jedes Parameters (Werte für Tief und Hoch,
@@ -151,9 +151,9 @@ Stand Dezember 2026 gibt es drei Fälle:
 - Die Minimalrente von 1’280 Franken ab 2027 (Verordnung vom 2.10.2026) entspricht der Annahme des BSV und steht mit
   der Verordnung als Quelle in der Basis.
 - Das Parlament hat am 2.10.2026 den Sondersatz der Mehrwertsteuer für Beherbergung bis Ende 2031 verlängert; das BSV
-  rechnete mit dem Auslaufen Ende 2027. Die Verlängerung eines tieferen Satzes brächte der AHV 2028 bis 2031 etwas
-  weniger Mehrwertsteuer. Die Referendumsfrist läuft bis 21.1.2027, und die Wirkung auf den Ertrag der AHV ist amtlich nicht
-  beziffert; ein Satz «Recht heute» ist darum noch nicht angelegt.
+  rechnete mit dem Auslaufen Ende 2027. Der Bund schätzt die Mindereinnahmen auf rund 300 Mio. Franken im Jahr (für 2028, 3,8 statt 8,1
+  Prozent). Der AHV fehlen davon 0,8 von 4,3 Punkten (1,4 Punkte im Normalsatz, 0,6 im Sondersatz), also rund 56 Mio. Franken im Jahr. Eine
+  amtliche Zahl für die AHV gibt es nicht. Die Referendumsfrist läuft bis 21.1.2027, darum ist ein Satz «Recht heute» noch nicht angelegt.
 - Volk und Stände haben am 29.11.2026 die Zusatzfinanzierung abgelehnt. Das bestätigt die geltende Ordnung, wie das BSV
   sie rechnet; die Basis ändert sich nicht.
 
@@ -164,7 +164,8 @@ Stand Dezember 2026 gibt es drei Fälle:
 - `bsv_fp_2026_exogene_annahmen` (BSV, Exogene Annahmen 2026), Fundstelle: S. 1, Block «Alle Szenarien», Zeile
   «Minimalrente in CHF, laufende Preise», Spalte 2027 (1’280).
 - `bbl_2026_2723` (Änderung des MWSTG, Sondersatz für Beherbergungsleistungen), Fundstelle: S. 1, Art. 25 Abs. 4
-  zweiter Satz (bis 31. Dezember 2031).
+  zweiter Satz (bis 31. Dezember 2031). `bbl_2026_1140` (Botschaft dazu), Fundstelle: S. 13 (rund 300 Mio. Franken im Jahr).
+- `mwst_anhebung_ahv_1999` und `mwst_anhebung_ahv_2020` (Mehrwertsteuersätze für die AHV) sowie `bv_2024`, Art. 130 Abs. 3ter: Punkte der AHV je Satz.
 - `bsv_fp_2026_lesehilfe` (BSV, Lesehilfe), Fundstelle: S. 3–5, Kommentar 6 (Auslaufen des Sondersatzes Ende 2027).
 - `edi_abstimmung_2026_11_29` (EDI, Mitteilung vom 29.11.2026), Fundstelle: erster Absatz.
 
@@ -172,10 +173,11 @@ Stand Dezember 2026 gibt es drei Fälle:
 
 - Jeden neuen Beschluss in die Basis übernehmen: Der Vergleich mit dem BSV mässe dann Unterschiede im Recht.
 - Spätere Beschlüsse übergehen: Die Ergebnisse veralteten, ohne dass es jemand sieht.
-- Die Wirkung der Verlängerung für Beherbergung selbst schätzen: eine eigene Zahl ohne amtliche Quelle.
+- Den Satz «Recht heute» für die Beherbergung schon jetzt anlegen: Die Referendumsfrist läuft noch.
 
 **Wirkung:** Keine auf den Basisfall: Die Minimalrente 2027 ist jene des BSV, die übrigen Fälle ändern die Basis
-nicht. Die Verlängerung für Beherbergung ist nicht beziffert und nicht gebaut.
+nicht. Die Verlängerung für Beherbergung ist nicht gebaut. Eigene Rechnung: 56 Mio. Franken weniger im Jahr von 2028 bis 2031 senken den Fonds 2040 und
+2070 um rund 0,4 Punkte einer Jahresausgabe.
 
 **Im Modell:** Parameter `minimum_pension` (Zeitpfad mit dem Wert 2027 und der Verordnung als Quelle); in
 `data/sources.yaml` die Belege zu Ereignissen von 2026, auf denen kein Parameter beruht; ein Satz «Recht heute» käme
@@ -245,10 +247,10 @@ der hinterbliebenen Person entsteht mit den Reformmodulen.
 - Hebel des Gesetzes als Annahmen in der Sensitivität: Das Gewicht der Löhne im Rentenindex ist Gesetz; eine Änderung
   ist eine Reform.
 
-**Wirkung:** Im Basisfall fällt der Fonds 2070 auf −86,4 und 2100 auf −150,6 Prozent einer Jahresausgabe und steigt
-bis 2130 auf 27,2 Prozent ([Kernzahlen der Läufe](kernzahlen.md)); das zeigt
+**Wirkung:** Im Basisfall fällt der Fonds 2070 auf −111,8 und 2100 auf −213,8 Prozent einer Jahresausgabe und steigt
+bis 2130 auf −98,7 Prozent ([Kernzahlen der Läufe](kernzahlen.md)); das zeigt
 die Grösse der Lücke, keine Prognose der Politik. Mit dem Referenzalter der Männer 67 ab 2030 sänken die Witwenrenten
-2032 um 142 Mio. Franken (−6,5 Prozent) und 2040 um 147 Mio. Franken (−5,8 Prozent), allein über den Teil im Ausland
+2032 um 133 Mio. Franken (−6,1 Prozent) und 2040 um 138 Mio. Franken (−5,5 Prozent), allein über den Teil im Ausland
 (Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Treiber der Hinterlassenen-, Kinder- und Zusatzrenten», erzeugt
 von `uv run ahv build-docs`).
 
@@ -332,9 +334,9 @@ einen eigenen Parametersatz. Auswanderungen und Grenzgänger nach 2055 lassen si
 - Die Projektion am Horizont enden lassen: Die Frage, die das Modell beantworten soll, reicht bis 2130.
 
 **Wirkung:** 2040 wirken die Annahmen nach dem Horizont nicht. Auf den Fonds 2130 wirken ihre Bandbreiten in
-Prozentpunkten einer Jahresausgabe: Strukturfaktor −1’641,0 und +1’299,1, Reallohn −1’124,0 und +806,9, Rückgang der
-Sterblichkeit +526,2 und −407,6, Einwanderungen −238,2 und +197,8, Geburtenziffer −224,6 und +180,7, Teuerung −200,8
-und +199,3, Schuldzins eines negativen Fonds +89,3 und −189,3, reale Rendite −1,9 und +2,1 (Kapitel «Unsicherheit», Tabelle der Sensitivität, erzeugt von
+Prozentpunkten einer Jahresausgabe: Strukturfaktor −1’627,8 und +1’265,7, Reallohn −1’133,2 und +804,2, Rückgang der
+Sterblichkeit +486,3 und −382,4, Einwanderungen −403,0 und +353,6, Geburtenziffer −278,7 und +225,6, Teuerung −173,3
+und +176,1, Schuldzins eines negativen Fonds +138,5 und −297,6, reale Rendite −0,2 und +0,2 (Kapitel «Unsicherheit», Tabelle der Sensitivität, erzeugt von
 `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `total_fertility_rate_after_2055`, `immigration_after_2055`, `emigration_after_2055`,

@@ -54,7 +54,7 @@ UP = [
     "reference_age_men",
     "reference_age_women",
     "pension_index_lag_years",
-    "early_withdrawals_cohort_women",
+    "early_withdrawal_reduction_rate",
     "transition_supplement_early_share",
     "old_age_pensions_early_men",
     "spouse_supplement_decline",
@@ -72,7 +72,6 @@ UP = [
     "total_fertility_rate_after_2055",
     "immigration_after_2055",
     "mortality_plateau",
-    "inflation",
     "real_wage_growth",
     "structural_factor_men",
     "structural_factor_women",
@@ -100,14 +99,11 @@ DOWN = [
     "thirteenth_pension_twelfths",
     "wage_index_level_start",
     "price_index_level_start",
-    "early_withdrawals_cohort_men",
     "transition_supplement_share",
     "transition_supplement_mean",
     "transition_supplement_contribution_ratio",
     "child_pension_age_limit",
-    "old_age_pensions_early_women",
     "old_age_pension_sum_early_men",
-    "old_age_pension_sum_early_women",
     "old_age_pensions_abroad_men",
     "old_age_pensions_abroad_women",
     "old_age_pension_sum_abroad_men",
@@ -164,6 +160,7 @@ MIXED = {
     "minimum_pension_rounding": "A coarser step rounds some adjustments up and others down.",
     "orphan_driver_age_limit": "Moves the group the orphans' pensions follow, by a few million.",
     "commuter_pension_lag": "Moves the pensions of the commuters in time.",
+    "inflation": "Above 4 percent the law adjusts the pensions every year instead of every second.",
 }
 """Sliders whose effect turns inside the range, with the reason."""
 
@@ -174,8 +171,8 @@ WITH_PARTNER: dict[str, dict[str, float]] = {
     "vat_real_growth_after_2040": {"vat_income_link_year": 2131.0},
     "vat_first_year_share": {"vat_ahv_standard_rate_points": 2.0},
     "reference_age_pass_through": AGE_67,
+    "reference_age_pass_through_labour": AGE_67,
     "early_withdrawal_minimum_age_shift": AGE_67,
-    "early_withdrawal_reduction_rate": AGE_67,
     "participation_shift_first_age": AGE_67,
     "couple_cap_new_pensions_only": {"couple_pension_cap_factor": 2.0},
     "youth_years_fill_share": {"full_pension_contribution_years": 45.0},
@@ -183,6 +180,7 @@ WITH_PARTNER: dict[str, dict[str, float]] = {
         f"birth_capital_{name}": BIRTHS
         for name in [
             "start_year",
+            "payout_shift",
             "price_indexed",
             "financed_by_ahv",
             "in_federal_base",
@@ -195,7 +193,7 @@ WITH_PARTNER: dict[str, dict[str, float]] = {
         f"solidarity_fund_{name}": SOLIDARITY
         for name in [
             "start_year",
-            "payout_start_year",
+            "payout_after_years",
             "lasting_payout",
             "price_indexed",
             "financed_by_ahv",
@@ -263,8 +261,13 @@ def resolved_base() -> dict[str, np.ndarray]:
     return dict(web_export.resolved_settings("base", {}).values)
 
 
-COLUMNS = [q.column for q in web_export.QUANTITIES] + ["solidarity_fund_relief_federal"]
-"""The quantities of the website, and the part of the relief that the card of the fund shows."""
+COLUMNS = [q.column for q in web_export.QUANTITIES] + [
+    "solidarity_fund_relief_federal",
+    "birth_capital_payments_cantons",
+    "solidarity_fund_payments_cantons",
+]
+"""The quantities of the website, and what the cards of the two pots show besides: the part of the
+relief and the payments by payer."""
 
 
 @cache
@@ -293,7 +296,8 @@ def value(table: np.ndarray, column: str, year: int) -> float:
 
 
 def direction(parameter_id: str) -> int:
-    return 1 if parameter_id in UP else -1
+    """From one end of the range to the other; inflation turns inside its range only."""
+    return 1 if parameter_id in (*UP, "inflation") else -1
 
 
 def test_every_slider_has_an_expected_direction() -> None:
@@ -448,15 +452,7 @@ def cards() -> list[str]:
 TURNS = {
     ("total_fertility_rate", "birth_capital_amount", 1): "Each birth costs the AHV a payment.",
     ("total_fertility_rate", "solidarity_fund_amount", 1): "Each birth costs the AHV a payment.",
-    ("emigration", "reference_age_men", 0): "Each person adds to a deficit when men draw at 60.",
-    ("emigration", "real_wage_growth", 0): "Each person adds to a deficit when wages fall.",
-    ("emigration", "inflation", 0): "Each person adds to a deficit when prices and wages fall.",
     ("pension_index_wage_weight", "real_wage_growth", 0): "Falling real wages hold pensions down.",
-    (
-        "emigration",
-        "immigration",
-        0,
-    ): "Nobody follows those who leave, and the model pays them no more pensions abroad (A-1.9).",
 }
 """(lever, other lever, its end: 0 lowest, 1 highest) -> why the lever turns its direction."""
 

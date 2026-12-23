@@ -87,7 +87,7 @@ Art, `set_by` und Quellen.
   ([L-4 Stochastische Projektion](L-4-stochastische-projektion.md)).
 
 **Wirkung:** 2040 wirken die Annahmen nach dem Horizont nicht. Auf den Fonds 2130 wirken ihre Bandbreiten zwischen
-+2,1 und −1,9 (reale Rendite) und −1’641,0 und +1’299,1 Prozentpunkten einer Jahresausgabe (Strukturfaktor); die
++0,2 und −0,2 (reale Rendite) und −1’627,8 und +1’265,7 Prozentpunkten einer Jahresausgabe (Strukturfaktor); die
 Rangfolge steht in [Entscheid L-3.2 (Grösste Hebel)](L-3-sensitivitaet-und-unsicherheit.md#l-3-2) (Kapitel
 «Unsicherheit», Tabelle der Sensitivität, erzeugt von `uv run ahv build-docs`).
 
@@ -119,8 +119,8 @@ Fonds 2130, und der Text nennt den grössten Hebel insgesamt und den grössten u
 
 1. Der Text nennt die Hebel nur über Variablen, die `uv run ahv build-docs` aus der Tabelle der Sensitivität rechnet.
 2. Ein Beispiel aus dem heutigen Lauf (Variablen `longterm.lever_first` und `longterm.lever_assumption` in
-   `docs/_variables.yml`): Am stärksten wirkt die Lebenserwartung der Szenarien des BFS, unter den eigenen Annahmen
-   nach dem Horizont der Strukturfaktor nach 2040. Massgebend ist die Rechnung, nicht dieses Beispiel.
+   `docs/_variables.yml`): Am stärksten wirkt der Strukturfaktor nach 2040, eine eigene Annahme. Von den Komponenten der
+   Szenarien des BFS wirkt die Lebenserwartung am stärksten. Massgebend ist die Rechnung, nicht dieses Beispiel.
 
 **Begründung:** Eine Rangfolge von Hand veraltete mit jeder Änderung einer Annahme. Aus derselben Tabelle gerechnet,
 die der Bericht zeigt, stimmt sie immer
@@ -128,10 +128,10 @@ die der Bericht zeigt, stimmt sie immer
 Wirkungen über 90 Jahre und unterscheidet die Hebel darum am deutlichsten; das Umlageergebnis 2100 zeigt der Tornado
 daneben.
 
-Zwei Superlative stehen getrennt, weil sie Verschiedenes sagen. Im heutigen Lauf ist der grösste Hebel die
-Lebenserwartung der Szenarien «tief» und «hoch» des BFS, eine amtliche Komponente ab 2026 und keine eigene Annahme.
-Unter den eigenen Annahmen nach dem Horizont wirkt dort der Strukturfaktor nach 2040 am stärksten
-([Entscheid B-1.4 (Strukturfaktor nach 2040)](B-1-loehne.md#b-1-4)); bei ihm zählt die eigene Wahl am meisten. Ändert
+Zwei Superlative stehen getrennt, weil sie Verschiedenes sagen können. Im heutigen Lauf fallen sie zusammen: Der grösste Hebel ist der
+Strukturfaktor nach 2040, eine eigene Annahme
+([Entscheid B-1.4 (Strukturfaktor nach 2040)](B-1-loehne.md#b-1-4)). Bei ihm zählt die eigene Wahl am meisten. Bis Version 1.0 lag die
+Lebenserwartung der Szenarien «tief» und «hoch» des BFS vorn, eine amtliche Komponente ab 2026. Sie folgt jetzt knapp dahinter. Ändert
 sich eine Annahme, nennt der Text über die Variablen den neuen Hebel. Die Lebenserwartung der Referenz liegt 2100
 unter jener von UNO und Eurostat, und die Periodensterbetafeln 2023 des BFS steigen nach 2055 schneller; für die AHV
 ist die Referenz damit eher günstig
@@ -143,12 +143,12 @@ ist die Referenz damit eher günstig
 **Verworfene Alternativen:**
 
 - Eine Rangfolge von Hand im Text: veraltete still mit jeder Änderung.
-- Nur ein Superlativ: verdeckte, dass der grösste Hebel amtlich ist und nicht aus einer eigenen Annahme kommt.
+- Nur ein Superlativ: verdeckte, ob der grösste Hebel amtlich ist oder aus einer eigenen Annahme kommt.
 - Rangfolge nach dem Umlageergebnis eines Jahres: sammelt weniger Wirkung als der Fonds; der Tornado zeigt es trotzdem.
 
-**Wirkung:** Im heutigen Lauf wirkt auf den Fonds 2130 die Lebenserwartung (BFS tief und hoch) mit +1’746,3 und
-−1’285,8, der Strukturfaktor nach 2040 mit −1’641,0 und +1’299,1 und das reale Lohnwachstum nach 2040 mit −1’124,0
-und +806,9 Prozentpunkten einer Jahresausgabe; das sind die drei breitesten Spannweiten (Kapitel «Unsicherheit»,
+**Wirkung:** Im heutigen Lauf wirkt auf den Fonds 2130 der Strukturfaktor nach 2040 mit −1’627,8 und +1’265,7, die
+Lebenserwartung (BFS tief und hoch) mit +1’600,7 und −1’228,1 und die Einwanderungen (BFS tief und hoch) mit −1’758,0
+und +1’043,8 Prozentpunkten einer Jahresausgabe; das sind die drei breitesten Spannweiten (Kapitel «Unsicherheit»,
 Tabelle der Sensitivität, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Funktion `lever_variables` in `src/ahv_model/docs_longterm.py`; Variablen `longterm.lever_first`,
@@ -194,9 +194,9 @@ geltenden Ordnung ohne Reformen
 - Eine Zerlegung, die die Treiber nacheinander einsetzt: Das Ergebnis hinge an der Reihenfolge.
 - Eine Zerlegung des Fonds: mischte Zins und Zinseszins in jeden Treiber.
 
-**Wirkung:** Von 2040 bis 2130 steigt das Umlageergebnis im Referenzszenario von −4,0 auf 11,4 Prozent der Ausgaben
-(+15,4 Prozentpunkte). Die Demografie senkt es um 24,4 Prozentpunkte, der Strukturfaktor hebt es um 27,5, der
-Mischindex um 14,4, die Mehrwertsteuer um 1,6; Rentenhöhe, Hinterlassene und übrige Ausgaben senken es um 3,7 (Kapitel
+**Wirkung:** Von 2040 bis 2130 steigt das Umlageergebnis im Referenzszenario von −4,2 auf 10,6 Prozent der Ausgaben
+(+14,9 Prozentpunkte). Die Demografie senkt es um 24,3 Prozentpunkte, der Strukturfaktor hebt es um 27,3, der
+Mischindex um 14,0, Mehrwertsteuer und übrige Einnahmen um 1,7; Rentenhöhe, Hinterlassene und übrige Ausgaben senken es um 3,8 (Kapitel
 «Unsicherheit», Zerlegung des Umlageergebnisses, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Funktion `drivers_of_share` in `src/ahv_model/finance/drivers.py`, Tabelle `share_drivers_table` in
@@ -247,8 +247,8 @@ Beiträge ([Entscheid B-4.3 (Kalibrierungsfaktor der Beiträge)](B-4-beitraege.m
 Horizont mit ihren Vergleichsläufen
 ([Entscheid L-2.4 (Vergleichsläufe zur Lebenserwartung)](L-2-alternative-parametersaetze.md#l-2-4)); Renten,
 Mehrwertsteuer und Grenzgänger nach 2040 mit der Zerlegung des Umlageergebnisses
-([Entscheid L-3.3 (Zerlegung des Umlageergebnisses)](L-3-sensitivitaet-und-unsicherheit.md#l-3-3)); die verfehlten
-Schwellen der Prüfung an der Vergangenheit
+([Entscheid L-3.3 (Zerlegung des Umlageergebnisses)](L-3-sensitivitaet-und-unsicherheit.md#l-3-3)); die verfehlte
+Schwelle der Prüfung an der Vergangenheit
 ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)); und eine
 Tabelle weiterer Unklarheiten, etwa die Beiträge der Selbstständigen und Nichterwerbstätigen
 ([Entscheid B-4.1 (Beiträge aus den AHV-pflichtigen Einkommen)](B-4-beitraege.md#b-4-1)).
@@ -302,7 +302,7 @@ sich in einem Jahr ändert, was sich seit dem Start zusammenzählt und wo der Fo
    - pro Jahr (Mrd. Franken): Ausgaben, Einnahmen ohne Kapitalertrag, Zinsen des Fonds, Ergebnis des Jahres (Einnahmen
      minus Ausgaben plus Zinsen);
    - zusammengezählt seit dem ersten Jahr mit einer Wirkung (Mrd. Franken): Einnahmen minus Ausgaben, Zinsen, Änderung des
-     Fonds;
+     Fonds, dazu eine Zeile «Anderer Startwert», wenn die Einstellung den Fonds im Basisjahr ändert;
    - den Stand der Grösse, die auch die Grafik zeigt, ohne und mit der Einstellung. Eine Differenz in Prozentpunkten gibt es
      nicht mehr.
 
@@ -318,8 +318,8 @@ Differenz in Prozentpunkten, für feste Jahre.
 
 **Begründung:** Eine Person mit drei oder fünf Einstellungen sieht eine Linie und kann nicht sagen, welcher Hebel sie
 bewegt. Ein Beispiel: Gewicht der Löhne 25 Prozent ab 2029, Bundesbeitrag 24,8 Prozent ab 2028 und eine Geburtenziffer
-von 1,2 zusammen heben den Fonds 2070 auf 262,8 Prozent (Basisfall: −86,4). Allein bringt der Mischindex +129,5 Punkte,
-der Bundesbeitrag +242, die Geburtenziffer −20 und ihr Start beim Messwert −11; das Zusammenwirken ist +9. Wer die Linie nur als Ganzes sieht,
+von 1,2 zusammen heben den Fonds 2070 auf 220,1 Prozent (Basisfall: −111,8). Allein bringt der Mischindex +126,9 Punkte,
+der Bundesbeitrag +238, die Geburtenziffer −25 und ihr Start beim Messwert −13; das Zusammenwirken ist +5. Wer die Linie nur als Ganzes sieht,
 schreibt sie dem falschen Hebel zu.
 
 Es gibt zwei Gründe für ein Zusammenwirken. Erstens hängen Einnahmen an Ausgaben: Der Bund zahlt einen festen Anteil
@@ -334,7 +334,7 @@ von 26 Prozent ab 2029 stand 2030 +3,7 Milliarden; sie erwartete 7,4, zwei Jahre
 nicht, was sie zeigt. Der Fonds stieg 2100 um «+626,2» Prozentpunkte, während die Grafik daneben einen Stand in Prozent zeigt;
 gelesen wurden 626 Milliarden. Und bei einer Rendite von 2,2 statt 2 Prozent standen Ausgaben, Einnahmen und Ergebnis auf
 0,00, der Fonds änderte sich trotzdem, weil die Zeile mit den Zinsen fehlte. Jetzt steht 2030 +3,7 pro Jahr und +7,3
-zusammen seit 2029 (3,63 und 3,67), mit Zinsen +7,5, und der Fonds steht bei 101,2 statt 89,4 Prozent. Bei der Rendite steht
+zusammen seit 2029 (3,63 und 3,68), mit Zinsen +7,5, und der Fonds steht bei 99,0 statt 87,2 Prozent. Bei der Rendite steht
 alles in der Zeile der Zinsen.
 
 Die Verteilung von $Z$ auf die Hebel hat keine eindeutige Lösung. Shapley-Werte teilen $Z$ gerecht auf, brauchen aber
@@ -345,7 +345,7 @@ jeder Lauf bleibt gemerkt, ein verschobener Regler kostet einen Lauf.
 *Der Fonds in Prozent.* Der Prozentwert ist der Bestand dividiert durch die Ausgaben desselben Jahres. Ein Hebel, der
 die Ausgaben um 1 Milliarde pro Jahr senkt, gibt dem Fonds nach zehn Jahren rund 10 Milliarden samt Zins; das sind bei
 Ausgaben von 85 Milliarden etwa 12 Prozentpunkte, nicht einer. Dass auch der Nenner sinkt, verstärkt das nur wenig:
-Beim Mischindex mit 25 Prozent Löhnen kommen 2040 von 10,1 Punkten +9,2 vom Bestand und +0,9 von den Ausgaben
+Beim Mischindex mit 25 Prozent Löhnen kommen 2040 von 9,8 Punkten +9,2 vom Bestand und +0,7 von den Ausgaben
 ([Fonds in Prozent: Zähler und Nenner](../hebelwirkung.md#der-fonds-in-prozent-zähler-und-nenner)). Die Webseite
 zeigt darum den Stand ohne und mit der Einstellung und daneben die Änderung in Milliarden Franken.
 
@@ -390,3 +390,112 @@ Einstellung»; Code: `src/ahv_model/effects.py`, Funktionen `account_columns`, `
 
 **Festgelegt von:** der KI (Claude).
 
+<a id="l-3-6"></a>
+
+## L-3.6 Unsichere Annahmen mit einem zweiten Wert
+
+**Frage:** Wie zeigt das Modell grosse Annahmen, für die es einen zweiten belegten Wert gibt?
+
+**Entscheid:** Der Basisfall bleibt. Zu jeder grossen unsicheren Annahme führt das Modell den am besten belegten anderen
+Wert und rechnet ihn auf Wunsch, allein, mit jeder Reform zusammen und in zwei Gesamtläufen.
+
+1. Eine Annahme kommt dazu, wenn beide Werte einen Beleg mit Fundstelle haben. Werte, Belege und der Monat, seit dem die
+   Frage offen ist, stehen in `parameters/assumptions.yaml`; die Regeln sind jene einer Szenariodatei.
+2. Eine Alternative ist eine Einstellung wie jeder Regler (`assumption.<kennung>`). Sie gilt darum auch für die Wirkung je
+   Einstellung, die Szenariodatei und den Link. Stellt jemand einen Regler derselben Annahme selbst ein, gilt der Regler.
+3. Werte, die am Referenzszenario des BFS gemessen sind (`base_only`), gibt es nur im Szenario Basis.
+4. Die Auswahl ist neutral: Sie zeigt auch Alternativen, die den Fonds heben. Gibt es Belege in beide Richtungen, stehen
+   beide.
+5. Wirkungen zählt niemand zusammen. Wo zwei Annahmen zum Teil dieselbe Lücke beschreiben (`overlap`), steht ein Hinweis.
+6. Die Gesamtläufe «vorsichtig» und «günstig» sind je ein eigener Lauf mit allen Alternativen, die den Fonds 2070 senken
+   oder heben, und mit nur einer Annahme aus jeder Überschneidung.
+7. Ab 5 Prozentpunkten einer Jahresausgabe im Jahr 2070 bekommt eine Annahme eine eigene Karte, kleinere stehen zusammen.
+
+**Begründung:** Eine Prüfung aller Teile des Modells im Dezember 2026 fand Stellen, an denen gute Quellen Verschiedenes
+sagen. Wer nur einen Wert sieht, hält die Rechnung für genauer, als sie ist. Wer dagegen den Basisfall je nach Quelle
+wechselt, verliert den Vergleich mit dem BSV. Darum bleibt der Basisfall, und der andere Wert ist einen Klick entfernt.
+
+*Persönliche Beiträge.* Selbstständige und Nichterwerbstätige rechnen ihre Beiträge selbst ab. Das waren 2016 2184 und
+2025 2110 Millionen Franken. In den Zahlen der Ausgleichskassen sinken jene der Selbstständigen von 2021 bis 2025 um 0,9
+Prozent pro Jahr, jene der Nichterwerbstätigen wachsen um 3,0 Prozent. Der zweite Wert hält die ersten bis 2040 in Franken
+fest und lässt die anderen um 3 Prozent wachsen, zusammen 0,82 Prozent pro Jahr (@eq-persoenliche-beitraege).
+
+*Stellen.* Prognosen nennen das Wachstum im Mittel eines Jahres. Im Basisfall wächst das Mittel 2026 nur um 0,60 Prozent,
+weil die Beschäftigung im Lauf des Jahres 2025 kaum zunahm ([Entscheid C-5.8 (Jahresbeträge aus zwei
+Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)). Der Abstand zum Pfad des Modells ist
+das Verhältnis der beiden Jahresmittel (@eq-stellen-abstand). Die Prognose des Bundes vom Dezember 2026 hebt die Stellen und
+senkt die Löhne; nur beides zusammen ist richtig. Ob die zusätzlichen Stellen bleiben, sagt niemand, darum stehen beide
+Fälle da.
+
+*Pflege im Alter.* Der Basisfall hält den Betrag der Hilflosenentschädigung je Person und Altersklasse fest ([Entscheid
+C-7.1 (Hilflosenentschädigung)](C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md#c-7-1)). Verschiebt sich der Beginn
+mit der Lebenserwartung, kostet eine Person von 80 Jahren später so viel wie heute eine jüngere (@eq-pflege-beginn). Die
+Beträge der Jahre 2013 bis 2023 passen im Mittel am besten zur halben Verschiebung.
+
+*Übrige Annahmen.* Sie brauchen keine neue Formel; die Begründung jedes Werts steht in `parameters/assumptions.yaml`.
+
+**Quellen:**
+
+- `compenswiss_jahresbericht_2017`, S. 26, und `compenswiss_geschaeftsbericht_2025`, S. 72: persönliche Beiträge der AHV
+  2016, 2017, 2024 und 2025.
+- `bsv_ahv_iv_eo_beitraege_2025`, Blatt «2021 - 2025»: Anteile der Selbstständigen und der Nichterwerbstätigen.
+- `seco_konjunkturprognose_2026_12`, Zeile «Vollzeitäquivalente Beschäftigung», und `efv_eckwerte_2026_12`, Zeilen
+  «Konsumentenpreise (LIK)» und «Lohnwachstum (SLI)».
+- `bsv_fp_2026_exogene_annahmen`, S. 1, Zeile «Veränderung Erwerbsbevölkerung in VZÄ».
+- `bfs_ahv_hilflosenentschaedigung_alter`: Summe der Leistungen nach Altersklasse.
+- Alle weiteren mit Fundstelle in `parameters/assumptions.yaml`.
+
+**Verworfene Alternativen:**
+
+- Die Annahmen nur in einem Bericht nennen: Niemand kann nachrechnen, was sie mit einer Reform zusammen bewirken.
+- Je Annahme eine Szenariodatei: lässt sich auf der Webseite nicht mit Reglern und Reformen verbinden.
+- Den Basisfall auf den jeweils neusten Wert stellen: Die Annahmen des BSV vom Juli 2026 gehören zusammen, und die Prognosen
+  des Bundes änderten sich 2026 zweimal.
+- Eine Spanne aus der Summe der Wirkungen: zählt Überschneidungen doppelt und ist keine Rechnung des Modells.
+- Die Prognose der Stellen auf den Bestand am Jahresende anwenden: Der Bestand wächst 2026 im Basisfall um 1,03 Prozent, das
+  Jahresmittel um 0,60; die Prognose gilt für das Mittel.
+- Den Gewinn an Lebenszeit beim Referenzalter messen: Er sinkt, wenn das Referenzalter steigt, obwohl niemand kürzer lebt.
+
+**Wirkung:** keine auf den Basisfall, er rechnet bitgleich. Fonds in Prozent der Ausgaben eines Jahres, in Klammern der
+Unterschied zum Basisfall in Prozentpunkten, und das Jahr, in dem das Geld im Fonds aufgebraucht ist
+(`scripts/unsichere_annahmen.py`):
+
+<!-- Tabelle aus scripts/unsichere_annahmen.py -->
+
+| Annahme | Zweiter Wert | 2030 | 2040 | 2050 | 2070 | Aufgebraucht |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Basisfall |  | 87,2 | 29,8 | −15,2 | −111,8 | 2045 |
+| `neue_renten` | `lang` | 87,0 (−0,2) | 27,2 (−2,6) | −24,1 (−8,9) | −144,1 (−32,3) | 2043 |
+| `neue_renten` | `kurz` | 87,6 (+0,4) | 35,0 (+5,2) | 3,1 (+18,3) | −44,6 (+67,2) | 2048 |
+| `strukturfaktor` | `tiefer` | 87,2 (0,0) | 29,8 (0,0) | −19,7 (−4,5) | −150,6 (−38,8) | 2044 |
+| `selbststaendige` | `eigener_weg` | 86,4 (−0,8) | 22,7 (−7,1) | −31,7 (−16,5) | −150,4 (−38,5) | 2042 |
+| `stellen_2026` | `bund_dezember` | 89,2 (+2,0) | 38,6 (+8,8) | 1,1 (+16,3) | −77,2 (+34,6) | 2048 |
+| `stellen_2026` | `bund_dezember_voruebergehend` | 88,5 (+1,2) | 30,3 (+0,6) | −15,4 (−0,3) | −113,7 (−1,8) | 2045 |
+| `stellen_2026` | `bsv` | 86,8 (−0,4) | 27,8 (−1,9) | −18,8 (−3,6) | −119,4 (−7,5) | 2044 |
+| `mehrwertsteuer` | `langsamer` | 87,2 (0,0) | 29,8 (0,0) | −18,6 (−3,4) | −141,3 (−29,5) | 2044 |
+| `bevoelkerung` | `eurostat` | 87,4 (+0,2) | 31,2 (+1,5) | −8,0 (+7,2) | −88,8 (+23,0) | 2045 |
+| `stellen_2025` | `betriebe` | 88,7 (+1,5) | 34,3 (+4,5) | −7,2 (+8,0) | −95,7 (+16,1) | 2046 |
+| `schuldzins` | `bund` | 87,2 (0,0) | 29,8 (0,0) | −14,4 (+0,8) | −101,3 (+10,5) | 2045 |
+| `pflege` | `halb` | 87,3 (+0,1) | 30,4 (+0,6) | −13,7 (+1,5) | −107,0 (+4,8) | 2045 |
+| `pflege` | `ganz` | 87,5 (+0,2) | 31,0 (+1,2) | −12,2 (+3,0) | −102,7 (+9,1) | 2045 |
+| `zins_der_iv` | `ein_prozent` | 86,5 (−0,7) | 27,5 (−2,2) | −18,8 (−3,6) | −118,0 (−6,1) | 2044 |
+| `rendite` | `tiefer` | 85,5 (−1,7) | 26,4 (−3,4) | −18,8 (−3,6) | −116,2 (−4,3) | 2044 |
+| `spielbanken` | `fest` | 87,2 (0,0) | 29,8 (0,0) | −15,7 (−0,5) | −115,8 (−4,0) | 2044 |
+| mehrere zugleich | `vorsichtig` | 84,2 (−3,1) | 19,9 (−9,9) | −42,9 (−27,7) | −232,2 (−120,4) | 2042 |
+| mehrere zugleich | `guenstig` | 90,0 (+2,8) | 46,6 (+16,9) | 30,3 (+45,5) | 24,3 (+136,1) | nie |
+
+**Im Modell:** `parameters/assumptions.yaml`; neue Parameter `personal_contribution_share`, `personal_contribution_link_year`,
+`personal_contribution_growth`, `labour_volume_deviation` und `helplessness_onset_shift`; Gleichungen
+@eq-persoenliche-beitraege, @eq-stellen-abstand und @eq-pflege-beginn im Kapitel «Unsicherheit», Abschnitt «Unsichere
+Annahmen»; Code: `src/ahv_model/assumptions.py` (`load_assumptions`, `overrides_of`), `src/ahv_model/web_assumptions.py`,
+`src/ahv_model/labour/income.py` (`personal_contribution_factor`), `src/ahv_model/benefits/other_expenditure.py`
+(`later_onset`). Texte: `web/texts/de/unsicher.yaml`; Export: `daten/unsicher.json`.
+
+**Regler:** ja, als Wahl zwischen dem Wert des Basisfalls und dem zweiten Wert. Die neuen Parameter haben keinen eigenen
+Regler auf der Webseite; in Szenariodateien sind sie frei.
+
+**Geprüft:** `tests/test_assumptions.py` (Werte aus den Quellen nachgerechnet, Basisfall unverändert, jede Alternative wirkt,
+Gesamtläufe ohne Doppelzählung, Tabelle oben gleich dem Lauf). Drei Rechenwege mit einer unabhängigen Rechnung ausserhalb des
+Modells verglichen (persönliche Beiträge, Pflege, Beschäftigung 2025), Abweichung höchstens 0,2 Punkte im Jahr 2070.
+
+**Festgelegt von:** der KI (Claude).

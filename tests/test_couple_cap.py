@@ -285,15 +285,18 @@ def test_the_age_profile_gives_the_youngest_cohort_more_than_the_mean() -> None:
     assert young_first[0] == pytest.approx(0.05 / mean)
 
 
-def test_the_age_profile_is_the_one_of_the_script_and_meets_the_federal_council() -> None:
-    """Fitted to 2035 (1610 of 4310 million francs); 2030 (334 of 3843) is not used: the test."""
-    assert SCRIPT.calibrated_decline() == parameter("couple_cap_age_decline")
-    share, flat = SCRIPT.new_only_share(), SCRIPT.new_only_share(0.0)
-    council = {2030: 334 / 3843, 2035: 1610 / 4310}
-    assert share[2035] == pytest.approx(council[2035], abs=0.003)
-    assert share[2030] == pytest.approx(council[2030], abs=0.012)
-    assert abs(flat[2030] - council[2030]) > 2 * abs(share[2030] - council[2030])
-    assert flat[2035] < 0.31
+def test_the_age_profile_is_the_one_of_the_script_and_meets_the_bsv() -> None:
+    """Fitted to the series of the BSV of 9 December 2026, 2030 to 2040 (234 to 2290 million francs),
+    counted like the BSV: every year within 8 percent. The older profile of 0.031 misses 2030 by a
+    third. The model itself pays the new pensions of a year for half of it on average."""
+    decline = parameter("couple_cap_age_decline")
+    assert SCRIPT.calibrated_decline() == decline
+    as_the_bsv = SCRIPT.new_only_as_the_bsv_counts(decline)
+    for year, value in SCRIPT.NEW_ONLY_2026.items():
+        assert as_the_bsv[year] == pytest.approx(value, rel=0.08), year
+    assert SCRIPT.distance_to_the_bsv(0.031) > 4 * SCRIPT.distance_to_the_bsv(0.005)
+    own = cost(only_new(2.0), "expenditure_2025_prices")
+    assert own[2030] / as_the_bsv[2030] == pytest.approx(0.5, abs=0.03)
 
 
 def test_the_cost_of_new_pensions_only_grows_to_the_cost_for_all_pensions() -> None:

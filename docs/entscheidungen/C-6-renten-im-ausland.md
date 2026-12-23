@@ -1,8 +1,9 @@
 # C-6 Renten im Ausland
 
 Teil von [C Leistungen](README.md#c-leistungen). Begriffe: [Begriffe und Abkürzungen](README.md#begriffe). Altersrenten an Personen mit Wohnsitz im Ausland: Sie fehlen in der
-Bevölkerung des BFS, und ihr Alter ist nicht publiziert. Das Modell schreibt sie im Verhältnis zu den Renten in der
-Schweiz fort und verknüpft sie nach 2040 mit den Grenzgängerinnen und Grenzgängern, die heute Beiträge zahlen.
+Bevölkerung des BFS, und der Würfel nach Alter zählt nur die Renten in der Schweiz. Das Modell schreibt sie im Verhältnis zu den Renten in der
+Schweiz fort und verknüpft sie nach 2040 mit den Grenzgängerinnen und Grenzgängern, die heute Beiträge zahlen. Ändert
+eine Einstellung die Wanderung, nehmen die zusätzlich Ausgewanderten ihre Ansprüche mit.
 
 <a id="c-6-1"></a>
 
@@ -20,10 +21,14 @@ Schweiz, mit dem Trend der Jahre ab 2015 bis 2040, danach bleibt das Verhältnis
    ([Entscheid C-6.2 (Zuschlag für Grenzgänger ab 2041)](C-6-renten-im-ausland.md#c-6-2)).
 4. Die Zahl der Renten im Ausland treibt die Hinterlassenen- und Kinderrenten im Ausland und ergibt die ausgewiesene
    Durchschnittsrente.
+5. Ändert eine Einstellung die Ein- oder Auswanderungen, gilt das Verhältnis für die Bevölkerung mit der Wanderung des
+   Szenarios; die übrigen Ausgewanderten zählen einzeln
+   ([Entscheid C-6.5 (Ansprüche der Ausgewanderten)](C-6-renten-im-ausland.md#c-6-5)).
 
-**Begründung:** Personen mit Wohnsitz im Ausland fehlen in der Bevölkerung des BFS, und das Alter der Beziehenden ist
-nicht publiziert; einen Würfel (eine Datentabelle des BFS) nach Alter gibt es nur für den Wohnsitz Schweiz. Ein eigener
-Zu- und Abgang liesse sich darum nicht prüfen. Im Verhältnis zu den Renten in der Schweiz folgen sie deren Bevölkerung, Referenzalter und
+**Begründung:** Personen mit Wohnsitz im Ausland fehlen in der Bevölkerung des BFS, und einen Würfel (eine Datentabelle des BFS) nach
+Alter gibt es nur für den Wohnsitz Schweiz. Nach Einzelalter stehen auch die Renten im Ausland in einem Auszug des Rentenregisters, den das BSV dem Code
+seines Basismodells beilegt. Das Modell nutzt diese Daten nicht, weil ihre Weitergabe nicht geklärt ist, und rechnet darum keinen eigenen Zu- und
+Abgang nach Alter. Im Verhältnis zu den Renten in der Schweiz folgen sie deren Bevölkerung, Referenzalter und
 Minimalrente. Das Verhältnis ist aber nicht fest: Bei den Männern stieg das Verhältnis der Rentensummen seit zehn
 Jahren, von 0,1751 (2015) auf 0,1944 (2025). Ein festes Verhältnis schnitte diesen Anstieg ab. Die Zahl der Renten
 im Ausland wächst langsamer als in der Schweiz, ihre Höhe schneller. Das BSV schreibt, sein neues Modell rechne kurz-
@@ -44,22 +49,22 @@ diese Wirkung selbst rechnet; der beobachtete Wert 2025 ist der Startwert.
   Rentensummen, unter anderem durch die umfassendere Abbildung der Renten ins Ausland).
 - `bfs_ahv_renten_alter` (BFS, AHV-Renten in der Schweiz nach Alter), Fundstelle: Hinweis im Quellenverzeichnis (kein
   Würfel nach Alter für Renten im Ausland).
+- `bsv_basismodell_2025_code` (BSV, Code zum Basismodell), Fundstelle: Ordner data/input. Nur als Verweis, ohne Zahl daraus.
 
 **Verworfene Alternativen:**
 
 - Festes Verhältnis von 2025, für die Rentensumme oder für Rentensumme und Zahl: schnitte die Entwicklung der letzten
   zehn Jahre ab; Wirkung unten.
-- Eigener Zu- und Abgang nach Alter: Das Alter ist nicht publiziert, die Rechnung wäre nicht prüfbar.
+- Eigener Zu- und Abgang nach Alter: Er stützte sich auf Daten, die das Repo nicht weitergeben darf (siehe Begründung).
 - Beitragsdauer der Personen im Ausland aus ihren Jahren in der Schweiz: Teil der Regel über die Aufenthaltsjahre, die
   die vorab festgelegte Rückrechnung verfehlt hat
   ([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5)).
 - Trend ohne Ende: nicht haltbar.
 
-**Wirkung:** Mit der Rentensumme im festen Verhältnis lägen die Ausgaben 2040, 2070 und 2130 um 1,13, 1,12 und 1,13
-Prozent tiefer, und nur 6 von 15 Jahren lägen innerhalb ±1 Prozent neben dem BSV; mit Rentensumme und Zahl im festen
-Verhältnis um 0,95, 0,93 und 0,97 Prozent tiefer, 7 von 15 Jahren. Wie viele Jahre innerhalb der Schwelle liegen,
-hängt am stärksten an dieser Annahme (Methodenbericht, Kapitel «Leistungen», Tabelle der Alternativen; gerechnet von
-`uv run ahv build-docs`). Die Wirkung eines anderen Endjahrs steht in
+**Wirkung:** Mit der Rentensumme im festen Verhältnis lägen die Ausgaben 2040, 2070 und 2130 um 1,09, 1,12 und 1,13
+Prozent tiefer, und 12 von 15 Jahren lägen innerhalb ±1 Prozent neben dem BSV; mit Rentensumme und Zahl im festen
+Verhältnis um 0,92, 0,94 und 0,97 Prozent tiefer, 13 von 15 Jahren (Methodenbericht, Kapitel «Leistungen», Tabelle der
+Alternativen; gerechnet von `uv run ahv build-docs`). Die Wirkung eines anderen Endjahrs steht in
 [Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5).
 
 **Im Modell:** Parameter `abroad_pension_ratio_trend_men`, `abroad_pension_ratio_trend_women`,
@@ -136,7 +141,7 @@ Streitpunkte» ([Entscheid L-3.4 (Unklarheiten und Streitpunkte)](L-3-sensitivit
 - Keine Verknüpfung, Renten im Ausland nur über den Trend: übersähe den Anstieg der Grenzgänger im Szenario des BFS,
   den auch das BSV verwendet.
 
-**Wirkung:** Der Zuschlag macht im Referenzszenario 2070 3,1, 2080 3,7 und 2100 4,1 Prozent der Ausgaben aus
+**Wirkung:** Der Zuschlag macht im Referenzszenario 2070 3,0, 2080 3,6 und 2100 4,1 Prozent der Ausgaben aus
 (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Renten im Ausland und Grenzgänger»; gerechnet von
 `uv run ahv build-docs`). Die Wirkung des Abstands $L$ steht in
 [Entscheid C-6.3 (Abstand zwischen Grenzarbeit und Rente)](C-6-renten-im-ausland.md#c-6-3).
@@ -179,8 +184,8 @@ Basisjahr, auf ganze Jahre gerundet, heute 34 Jahre, mit einem Regler von 15 bis
 Beitrag entsteht im Mittel beim Alter der Erwerbstätigen, die Rente wird im Mittel beim Alter der Rentnerinnen und
 Rentner gezahlt; die Differenz ist der Abstand. Die Regel ist festgelegt, bevor ihr Ergebnis bekannt ist, damit $L$
 nicht nach seiner Wirkung gewählt wird. Genauer wären amtliche Alter: das mittlere Alter der Altersrenten im Ausland
-und jenes der Grenzgängerinnen und Grenzgänger. Die Renten im Ausland nach Alter stehen aber in keiner Quelle des
-Repos. Die Grenzgängerstatistik nach Altersklassen hat die Nutzungsbedingung «OPEN-BY-ASK»; ihre Originaldatei darf
+und jenes der Grenzgängerinnen und Grenzgänger. Die Renten im Ausland nach Alter stehen aber in keiner Quelle, die das
+Repo weitergeben darf ([Entscheid C-6.1](C-6-renten-im-ausland.md#c-6-1)). Die Grenzgängerstatistik nach Altersklassen hat die Nutzungsbedingung «OPEN-BY-ASK»; ihre Originaldatei darf
 nicht weitergegeben werden und liegt darum nicht im Repo, und eine Rechnung daraus liesse sich im Repo nicht
 nachprüfen. Darum gilt die Ersatzrechnung aus den Daten des Modells im Basisjahr: 75,65 − 42,01 = 33,64, gerundet 34
 Jahre (`scripts/abstand_grenzgaenger.py`). Eine grobe Faltung von Beitragskarriere und Rentendauer kam auf einen
@@ -212,11 +217,11 @@ $L$ = 40 und dem letzten Trendjahr 2040 greift die Regel auf das Jahr 2000, das 
 - Regler nur bis 35 Jahre: [Entscheid C-6.4 (Reihe der Grenzgänger ab 1991)](C-6-renten-im-ausland.md#c-6-4).
 - Abschneiden statt Runden: verschöbe $L$ systematisch nach unten.
 
-**Wirkung:** Im Referenzszenario, in Prozent der Ausgaben: mit $L$ = 15 ein Umlageergebnis 2070 und 2130 von −1,2 und
-13,9 und ein Fonds von −63 und 255, mit $L$ = 40 −2,4 und 10,7 und ein Fonds von −86 und −10, gegen −2,2 und 11,4 und
-einen Fonds von −86 und 27 im Basisfall (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte», Tabelle der
+**Wirkung:** Im Referenzszenario, in Prozent der Ausgaben: mit $L$ = 15 ein Umlageergebnis 2070 und 2130 von −1,8 und
+13,2 und ein Fonds von −90 und 123, mit $L$ = 40 −2,9 und 10,0 und ein Fonds von −111 und −135, gegen −2,8 und 10,6 und
+einen Fonds von −112 und −99 im Basisfall (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte», Tabelle der
 Varianten im Abschnitt «Renten im Ausland und Grenzgänger»). In der Sensitivität ändert $L$ = 15 den Fonds 2130 um
-+228,3 und $L$ = 40 um −37,3 Prozentpunkte einer Jahresausgabe (Tabelle «Wirkung der Alternativen»; beides gerechnet
++221,6 und $L$ = 40 um −35,8 Prozentpunkte einer Jahresausgabe (Tabelle «Wirkung der Alternativen»; beides gerechnet
 von `uv run ahv build-docs`). Der Zuschlag wächst mit $L$ nicht gleichmässig, weil der Anteil nicht jedes Jahr gleich
 stark stieg.
 
@@ -279,7 +284,7 @@ weiter klein.
 - Vor 1991 einen Randwert festhalten: still falsch; der Lauf bricht stattdessen ab.
 
 **Wirkung:** Für $L$ bis 35 Jahre und $T$ = 2040 keine. Mit $L$ = 40 liest der Zuschlag die beobachteten Jahre bis
-2000 zurück; der Fonds 2130 liegt dann bei −10 statt 27 Prozent der Ausgaben (Methodenbericht, Kapitel «Unklarheiten
+2000 zurück; der Fonds 2130 liegt dann bei −135 statt −99 Prozent der Ausgaben (Methodenbericht, Kapitel «Unklarheiten
 und Streitpunkte», Tabelle der Varianten im Abschnitt «Renten im Ausland und Grenzgänger»; gerechnet von
 `uv run ahv build-docs`).
 
@@ -293,5 +298,180 @@ und Streitpunkte», Tabelle der Varianten im Abschnitt «Renten im Ausland und G
 `test_a_slider_pair_that_reaches_before_the_series_stops_the_run`); `tests/test_longterm.py`
 (`test_every_value_of_the_lag_slider_reads_the_observed_series`,
 `test_the_series_from_1991_leaves_every_result_of_a_lag_up_to_35_as_it_was`).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="c-6-5"></a>
+
+## C-6.5 Ansprüche der Ausgewanderten
+
+**Frage:** Was geschieht mit den Renten im Ausland, wenn eine eigene Einstellung die Aus- oder Einwanderung ändert?
+
+**Entscheid:** Wer zusätzlich auswandert, nimmt seinen Anspruch auf die AHV-Rente mit; das Modell führt diese Ansprüche
+nach Geschlecht und Jahrgang und zählt sie zu den Renten im Ausland, die es mit der Wanderung des Szenarios gäbe.
+
+1. Die Renten nach [Entscheid C-6.1 (Verhältnis zu den Renten in der Schweiz)](C-6-renten-im-ausland.md#c-6-1) und
+   [Entscheid C-6.2 (Zuschlag für Grenzgänger ab 2041)](C-6-renten-im-ausland.md#c-6-2) folgen der Bevölkerung mit den
+   Ein- und Auswanderungen des Szenarios. Alle anderen Einstellungen gelten auch dort.
+2. Anspruch einer Person, die mit dem Alter $a$ geht: $\varphi(a) = \lambda \min(\max(a - 21, 0), 44) / 44$ einer vollen
+   Laufbahn, mit $\lambda$ = 0,38.
+3. Gezählt wird der Unterschied zu den Auswanderungen des Szenarios, je Alter und Geschlecht. Gehen weniger, fehlen
+   ihre Ansprüche.
+4. Die Ansprüche sterben mit der Sterblichkeit der Schweiz und werden zur Rente wie jene ihres Jahrgangs in der Schweiz:
+   gleiches Referenzalter, gleiche Rentenhöhe, 13. Altersrente. Eine Reform wirkt darum auch auf sie.
+5. Die Zahl der Renten im Ausland steigt im gleichen Verhältnis wie ihre Summe.
+6. In den Szenarien «Referenz», «tief» und «hoch» gibt es keinen Unterschied; sie rechnen bitgleich wie ohne diese
+   Regel.
+
+Gilt ab Version 1.1. Vorher folgten die Renten im Ausland immer den Renten in der Schweiz: Mehr Auswanderung senkte sie,
+statt sie zu erhöhen.
+
+**Begründung:** Der Anspruch bleibt nach dem Wegzug bestehen, bei Ausländern aber nur mit einem Abkommen. Ohne Abkommen gibt es keine Rente im
+Ausland, die AHV zahlt die Beiträge auf Antrag zurück (Art. 18 Abs. 2 und 3 AHVG). Die Rente hängt von den Beitragsjahren und vom Einkommen ab (Art. 29bis und
+29quater AHVG), und fehlende Jahre kürzen sie (Art. 38 AHVG). Die Regel von C-6.1 passt zu den Zahlen des BFS, weil das Verhältnis an
+den Renten im Ausland gemessen ist. Bei einer anderen Auswanderung stimmt sie nicht: Dieselben Personen fehlen später in
+der Schweiz und sind im Ausland mehr.
+
+Eine Person mit dem Alter $a$ hat höchstens $a - 21$ Beitragsjahre, weil die Zählung am 1. Januar nach dem 20. Geburtstag beginnt
+(Art. 29bis AHVG). Wie viele davon Ausgewanderte wirklich haben, ist nicht veröffentlicht. $\lambda$ fasst zusammen, was sie verringert: kurze
+Aufenthalte, Rückkehr in die Schweiz, zurückbezahlte Beiträge und Staaten ohne Abkommen. Der Wert folgt aus amtlichen Zahlen
+mit einer Regel, die vor der Wirkung auf den Fonds feststand (`scripts/anspruch_ausgewanderte.py`):
+
+| Dezember | Renten im Ausland, umgerechnet auf Schweizer Durchschnittsrenten | davon Grenzgänger | mögliche Beitragsjahre der Ausgewanderten ab 65, in vollen Laufbahnen | $\lambda$ |
+|---|---|---|---|---|
+| 2025 | 291 600 | 82 900 | 551 500 | 0,38 |
+| 2015 | 226 800 | 69 200 | 412 800 | 0,38 |
+
+Die Grenzgänger zählen wie in C-6.2: ihr Anteil am Erwerbsvolumen 34 Jahre früher mal die Renten in der Schweiz (für 2015 der
+Anteil von 1991, dem ersten Jahr der Reihe). Die Auswanderungen nach Alter kennt das BFS ab 1981; davor gilt das Mittel der Jahre 1981 bis 1985.
+
+Zwei Gegenproben, die in den Wert nicht eingehen: Das Jahr 2015 gibt dasselbe $\lambda$. Und im Basisfall betragen die Renten im Ausland 2100
+23,5 Prozent jener in der Schweiz (aus dem Trend 2015 bis 2025); die Ansprüche aller Ausgewanderten seit 2026 geben
+14,3 Prozent, die Grenzgänger 10,3 Prozent, zusammen 24,6 Prozent.
+
+Zusätzliche Einwanderung erhöht die Renten im Ausland nicht von selbst. Wer kommt und bleibt, bezieht seine Rente in der Schweiz; wer wieder geht,
+zählt als Auswanderung. Weil die Zahl der Auswanderungen fest ist
+([Entscheid A-1.5 (Wanderung brutto statt netto)](A-1-fortschreibung-der-bevoelkerung.md#a-1-5)), gehört zu mehr
+Zuwanderung meist auch eine höhere Auswanderung. Die Karte sagt es.
+
+Grenzen: $\lambda$ gilt für alle Alter gleich; bei jungen Ausgewanderten ist er eher zu hoch, bei Pensionierten eher zu tief. Er enthält auch
+Renten von Saisonniers und Kurzaufenthaltern, die nie zur ständigen Wohnbevölkerung zählten und darum nicht in den Auswanderungen stehen. Zieht man sie ab wie die
+Grenzgänger, ist $\lambda$ 0,29. Das ist eher die untere Grenze, weil viele von ihnen später die Niederlassung bekamen. Die
+Sterblichkeit im Ausland gilt wie in der Schweiz. Das Modell unterscheidet nicht nach Staatsangehörigkeit. Wie viele Beitragsjahre den
+zusätzlich Gewanderten insgesamt fehlen oder bleiben, regelt seit Version 1.1
+[Entscheid C-6.6](C-6-renten-im-ausland.md#c-6-6). $\lambda$ sagt nur noch, welcher Teil davon im Ausland ausbezahlt wird.
+
+**Quellen:**
+
+- `bfs_demografische_bilanz_alter` (BFS, Demografische Bilanz nach Alter), Fundstelle: Würfel px-x-0102020000_103,
+  Auswanderung, Todesfall und Bestand nach Geschlecht und Alter, 1981 bis 2025.
+- `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit` (BFS, AHV-Renten nach Rententyp und Wohnsitz), Fundstelle: Würfel
+  px-x-1305000000_101, Altersrente, Wohnsitzstaat «Ausland» und «Schweiz», Anzahl und Rentensumme, Dezember 2015 und 2025.
+- `bfs_ets_erwerbstaetige_aufenthaltsstatus` (BFS, Erwerbstätige nach Aufenthaltsstatus), Fundstelle: Blatt
+  «Jahreswerte», Grenzgänger und Erwerbstätige 1991 und 2025.
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 29bis (Beitragsjahre), Art. 29quater (Einkommen), Art. 38 (Teilrente), Art. 18 Abs. 2
+  und 3 (Ausländer ohne Abkommen, Rückvergütung).
+
+**Verworfene Alternativen:**
+
+- Renten im Ausland immer im Verhältnis zu jenen in der Schweiz (bis Version 1.0): Mehr Auswanderung senkte sie und liess den Fonds auf
+  lange Sicht steigen.
+- Alle Renten im Ausland aus einem Kohortenmodell, auch im Basisfall: Der Bestand am Anfang stützte sich auf Daten, die das Repo nicht
+  weitergeben darf (C-6.1). Der Basisfall verlöre die Messung.
+- Volle mögliche Beitragsjahre ($\lambda$ = 1): gäbe für 2025 mehr als doppelt so viele Renten im Ausland wie gezählt.
+- Beitragsjahre nach der Dauer des Aufenthalts: Die Verlaufsdaten des BFS dazu sind Einzeldaten und nicht offen.
+- Getrennt nach Staatsangehörigkeit: Das Modell kennt sie in der Bevölkerung nicht.
+- Ohne Abzug der Grenzgänger: Sie haben nie in der Schweiz gewohnt und stehen nicht in den Auswanderungen; $\lambda$ wäre mit 0,53 zu hoch.
+
+**Wirkung:** Keine auf Basis, «tief» und «hoch» (bitgleich). Mit anderen Auswanderungen ab 2055 (Fonds in Prozent der
+Ausgaben, zusammen mit [Entscheid C-6.6](C-6-renten-im-ausland.md#c-6-6)):
+
+| Auswanderungen pro Jahr | Fonds 2040 | Fonds 2070 | Fonds 2100 | Fonds 2130 | Renten im Ausland 2070, Mrd. Franken |
+|---|---|---|---|---|---|
+| 60’000 | 38,5 | 147,6 | 496,4 | 1’129,4 | 19,6 |
+| 120’000 (Referenz) | 29,8 | −111,8 | −213,8 | −98,7 | 25,6 |
+| 180’000 | 4,2 | −460,7 | −1’324,4 | −2’506,4 | 32,2 |
+
+Mehr Auswanderung verschlechtert den Fonds in jedem Jahr. Der Grund: Die Beiträge der Ausgewanderten fehlen sofort, ihre Renten
+fallen nur zum Teil weg. Mit 180’000 Auswanderungen sinken die Beiträge 2130 um 39,7 Prozent, die Ausgaben um 28,3 Prozent. Am Wert von
+$\lambda$ hängt wenig: Mit 0,29 steht der Fonds 2070 bei 180’000 Auswanderungen bei −459, mit 0,5 (oberes Ende) bei −463 Prozent.
+So späte Zahlen zeigen, wohin eine Einstellung führt, sie sind keine Prognose.
+
+**Im Modell:** Parameter `emigrant_claim_share` (Annahme, `set_by: KI (Claude)`,
+[Entscheid Q-2.9 (Herkunft und Markierung der Annahmen)](Q-2-parameter.md#q-2-9)). Gleichungen
+@eq-anspruch-ausgewanderte und @eq-renten-ausgewanderte im Kapitel «Leistungen». Code:
+`src/ahv_model/benefits/emigrants.py`; `src/ahv_model/benefits/abroad.py`, Funktion `with_emigrants`;
+`src/ahv_model/demography/__init__.py`, Funktion `population_with_scenario_migration`; Skript
+`scripts/anspruch_ausgewanderte.py`. Jahrestabelle, Spalte `old_age_pensions_abroad_emigrants`. Hinweis
+`karte.hinweis.emigration` auf der Karte der Auswanderungen.
+
+**Regler:** `emigrant_claim_share` (0,2 bis 0,5), nur für Szenariodateien und den Rechenkern; die Webseite bietet ihn
+nicht an, weil er im Basisfall nichts ändert. Über 0,5 fehlten in «tief» ohne jede Auswanderung mehr Ansprüche, als es
+Renten im Ausland gibt.
+
+**Geprüft:** `tests/test_emigrants.py` (Handbeispiele der zwei Gleichungen, Wert und Gegenproben von $\lambda$, Richtung mit 60’000, 120’000 und
+180’000 Auswanderungen, Ränder); `tests/test_rechenblatt.py` (zweites Rechenblatt mit mehr, ohne und mit weniger Wanderung).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="c-6-6"></a>
+
+## C-6.6 Beitragsjahre der zusätzlich Gewanderten
+
+**Frage:** Um wie viel ändern sich die Renten, wenn mehr oder weniger Personen ein- oder auswandern als im Szenario?
+
+**Entscheid:** Die Renten ändern sich um die Beitragsjahre, die zusätzlich oder weniger bezahlt werden. Wer mit 35 geht,
+nimmt 30 Beitragsjahre weg, wer mit 70 geht, keines. Das steht als eigener Posten in den Altersrenten.
+
+1. Eine mittlere Rente in der Schweiz steht für 41,8 Beitragsjahre.
+2. Verglichen wird mit einem Lauf, in dem alle wandern wie im Szenario, bei gleichen Geburten und gleicher Sterblichkeit.
+   Seine Auswanderung folgt den Ziffern des Szenarios, nicht einer festen Zahl.
+3. Die Regel gilt für jede Einstellung, die Wanderung, Geburtenziffer oder Lebenserwartung ändert.
+4. Modul A bleibt, wie es ist: Bei anderer Geburtenziffer wandern gleich viele Personen aus, wie beim BFS.
+
+**Begründung:** Die bisherige Regel nahm in der Schweiz eine ganze mittlere Rente weg, wenn jemand geht, und gab im Ausland
+38 Prozent der möglichen Beitragsjahre zurück. Diese 38 Prozent beschreiben alle Ausgewanderten seit 1961, viele davon
+waren nur kurz hier. Beides zusammen passt nicht: Mit 35 Jahren fielen 0,81 statt 0,68 einer Laufbahn weg. Wer erst mit 70
+wegzieht, verlor 62 Prozent der Rente, obwohl kein Beitragsjahr fehlt. Die Beiträge vor dem Wegzug sind in beiden Welten
+gleich, wegfallen können nur die Jahre danach. Genau diese Jahre streicht auch das Modul der Beiträge. Bei der Einwanderung
+ist es umgekehrt: Wer mit 35 kommt, bringt 30 Beitragsjahre und nicht eine ganze mittlere Laufbahn.
+
+Bei weniger Geburten bleiben die 120’000 Auswanderungen des Szenarios stehen. Weil es weniger Kinder gibt, gehen mehr
+Erwachsene. So rechnet auch das BFS in seinen Varianten. Diese Erwachsenen nahmen im Modell bisher gar nichts mit.
+
+Eine Zählung der gelebten Beitragsjahre aus den zwei Bevölkerungen, ohne diese Formel, gibt dieselben Zahlen, bis etwa 2090.
+Danach zählt das Modell zusätzlich hier Geborene als Durchschnittsrente statt mit vollen 44 Beitragsjahren. Die Altersrenten 2130
+sind bei der Geburtenziffer 1,0 darum rund 2,5 Prozentpunkte zu hoch.
+
+**Quellen:**
+
+- `bfs_szenarien_2025_einzelalter` (BFS, Würfel px-x-0104000000_102), Auswanderungen nach Alter in den Varianten.
+- `bsv_altersrenten_uebersicht_2024` (BSV), Tabelle T3: 80,6 Prozent Vollrenten, daraus 0,95 der vollen Beitragsdauer.
+- `ahvg_2026` (AHVG), Art. 29bis und Art. 38.
+
+**Verworfene Alternativen:**
+
+- Die Beitragsjahre bei den Renten im Ausland buchen: Bei wenig Auswanderung würden diese negativ.
+- Die Zahl der Auswanderungen bei weniger Geburten senken: weicht von den Varianten des BFS ab.
+- Nur die Auswanderung berichtigen: Bewegen sich Ein- und Auswanderung gemeinsam, hoben sich die Fehler bisher zum Teil auf.
+
+**Wirkung:** «Referenz», «tief» und «hoch» bleiben gleich. Mehr Auswanderung schadet dem Fonds stärker und mehr Einwanderung
+nützt ihm mehr als vorher gerechnet. Eine tiefere Geburtenziffer schadet etwas stärker. Fonds in Prozent der Ausgaben, in Klammern ohne diese Regel
+(`migration_by_contribution_years` = 0):
+
+| Einstellung | Fonds 2040 | Fonds 2070 |
+|---|---|---|
+| 180’000 Auswanderungen ab 2055 | 4,2 (11,7) | −460,7 (−348,8) |
+| 200’000 Einwanderungen ab 2055 | 56,7 (52,6) | 151,3 (82,5) |
+| Geburtenziffer bleibt bei 1,28 | 29,4 (29,6) | −140,6 (−133,6) |
+
+**Im Modell:** Parameter `resident_contribution_years` und Schalter `migration_by_contribution_years`. Gleichungen
+`@eq-beitragsjahre-anteil`, `@eq-beitragsjahre-wanderung` und `@eq-vergleichslauf` im Kapitel «Leistungen». Code
+`src/ahv_model/benefits/emigrants.py` und `src/ahv_model/demography/__init__.py`, Funktion `population_for_comparison`.
+Spalte `old_age_pensions_migration`.
+
+**Regler:** nein; Ein- und Auswanderung und Geburtenziffer haben eigene Regler.
+
+**Geprüft:** `tests/test_migration_years.py`.
 
 **Festgelegt von:** der KI (Claude).

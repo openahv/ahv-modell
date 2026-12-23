@@ -84,6 +84,20 @@ sources:
   # Seite: https://www.bsv.admin.ch/de/finanzen-ahv (gelesen am 03.12.2026)
   # Stand aller Tabellen: definitive Abrechnung 2025, Eckwerte vom 18.06.2026.
   # ==============================================================================================
+  bsv_fp_24078_2026:
+    title: "Finanzperspektiven der AHV mit Anpassung Hinterlassenenrenten, zu konstanten Preisen (24.078 Änderung AHVG, Stand 09.12.2026)"
+    publisher: BSV
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/b7Pz6LS0GjVO/Finanzperspektiven_AHV_mit_Anpassung_Hinterlassenenrenten_d.pdf
+    table: "Blatt 6 der Datei: «Finanzielle Auswirkungen der Massnahmen gemäss Beschluss des Nationalrates vom 24. September 2025», Spalte (6) «Rentenplafond Aufhebung»"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_24078_2026/finanzperspektiven-ahv-hinterlassenenrenten-2026-12-09.pdf
+    sha256: 4c75324aa4ac3477ae8271624050d5dfcf72363c900378f1f3696276577b6673
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Eintrag «Finanzperspektiven der AHV mit Anpassung Hinterlassenenrenten, zu konstanten Preisen» (PDF, 7 Seiten). Unter dem Pfad in «file» speichern."
+    notes: "Kosten der Reform der Hinterlassenenrenten bis 2040, mit der Aufhebung des Plafonds für neue Renten ab 2030."
+
   bsv_fp_2026_geltende_ordnung:
     title: "Finanzperspektiven der AHV gemäss geltender Ordnung: Finanzperspektiven der AHV bis 2040, zu konstanten Preisen (Excel)"
     publisher: BSV
@@ -121,6 +135,25 @@ sources:
     redistributable: false
     retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Abschnitt «Finanzperspektiven der AHV gemäss geltender Ordnung», Eintrag «Finanzperspektiven der AHV bis 2040, zu laufenden Preisen» (XLSX, 2. Juli 2026). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2026_geltende_ordnung_nominal --apply» laden."
     notes: "Publiziert am 02.07.2026. Beträge in Millionen Franken zu laufenden Preisen. Ab 2036 auf 100 Millionen gerundet."
+
+  bsv_fp_2026_iv_geltende_ordnung:
+    title: "Finanzperspektiven der IV gemäss geltender Ordnung: Finanzperspektiven der IV bis 2040, zu konstanten Preisen (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/345qdRAwFq2V/Finanzperspektiven%20der%20IV%20gem%C3%A4ss%20geltender%20Ordnung.xlsx
+    table: "Blätter «Referenzszenario», «tiefes Szenario», «hohes Szenario»: Zeile 8 Spaltenköpfe, darunter die Jahre 2025–2040; Spalten «Flüssige Mittel und Anlagen» und «Jährliche Schuldenrückzahlung»"
+    retrieved: 2026-12-23
+    calendar:
+      rhythm: jährlich
+      next: "2027-07"
+      evidence: "Das BSV nennt in der Agenda seiner Seite zur finanziellen Lage der IV für Juli 2027 die Publikation «Finanzperspektiven der IV 2027»."
+      evidence_url: https://www.bsv.admin.ch/de/finanzen-iv
+    file: data/raw-local/bsv_fp_2026_iv_geltende_ordnung/finanzperspektiven-iv-geltende-ordnung.xlsx
+    sha256: fb921614a3c69cd82e45797f5978e23b5a4b28e642e08ec0ba44d68dfcc8bf68
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-iv, Abschnitt «Finanzperspektiven der IV gemäss geltender Ordnung», Eintrag «Finanzperspektiven der IV bis 2040, zu konstanten Preisen» (XLSX, 2. Juli 2026). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2026_iv_geltende_ordnung --apply» laden."
+    notes: "Publiziert am 02.07.2026. Beträge in Millionen Franken zu konstanten Preisen des Jahres 2025. Nur für die Frage, ob die IV ihre Schuld bei der AHV zurückzahlt (Entscheid D-2.1): Rückzahlung in allen drei Szenarien und allen Jahren 0; flüssige Mittel und Anlagen Ende 2025 33,3 Prozent der Ausgaben, unter null ab 2031 (tief 2030, hoch 2034)."
 
   bsv_fp_2026_geltende_ordnung_pdf:
     title: "Finanzperspektiven der AHV gemäss geltender Ordnung: Finanzperspektiven der AHV bis 2040, zu konstanten Preisen (PDF mit Grafiken)"
@@ -440,6 +473,20 @@ sources:
     license: "Erlass des Bundes, urheberrechtlich nicht geschützt (Art. 5 Abs. 1 Bst. a URG). Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
     notes: "Beschlossen am 2.10.2026, nach dem Stichtag vom 2.7.2026; in Kraft ab 1.1.2027. Das BSV rechnete in den Finanzperspektiven vom 2.7.2026 schon mit demselben Mindestbetrag (Quelle bsv_fp_2026_exogene_annahmen). SR 831.108."
 
+  bundesrat_bericht_erwerbstaetigkeit_2022:
+    title: "Förderung der Erwerbstätigkeit nach Erreichen des Regelrentenalters (Bericht des Bundesrates vom 16. Dezember 2022 in Erfüllung des Postulates 19.3172)"
+    publisher: Bundesrat
+    kind: publication
+    url: https://www.parlament.ch/centers/eparl/curia/2019/20193172/Bericht%20BR%20D.pdf
+    table: "S. 14 (26 Prozent der Personen im Rentenaufschubsalter sind erwerbstätig); S. 19 und S. 29 (62 Prozent der Erwerbseinkommen nach dem ordentlichen Rentenalter liegen unter dem Freibetrag von 16 800 Franken)"
+    retrieved: 2026-12-23
+    file: data/raw-local/bundesrat_bericht_erwerbstaetigkeit_2022/bericht-br-19-3172.pdf
+    sha256: b82a453c0149dc816c07971269cfaa351a834d201e471aaf99c813feefc7a869
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» (Geschäft 19.3172 des Parlaments); unter dem Pfad in «file» speichern (PDF, 40 Seiten)."
+    notes: "Die Zahlen stammen aus der Studie «Wer geht wann in Rente? Ausgestaltung und Determinanten des Rentenübergangs» (BSV, Forschungsbericht 5/22.1) mit verknüpften Registerdaten."
+
   bundesrat_mm_rentenanpassung_2027:
     title: "AHV/IV-Minimalrente steigt um 20 Franken (Medienmitteilung des Bundesrates vom 2. Oktober 2026)"
     publisher: Bundesrat
@@ -453,6 +500,20 @@ sources:
     redistributable: false
     retrieval: "Webseite der Medienmitteilung, Adresse in «url»; als HTML-Datei unter dem Pfad in «file» speichern (die Seite des Bundes ist dynamisch, die Prüfsumme gilt für die am 18.12.2026 abgerufene Fassung)."
     notes: "Amtlicher Eichwert für die Wirkung der Rentenanpassung: 1 Prozent höhere Renten kosten die AHV 2027 rund 590 Millionen Franken (940 / 1,59). Der Test tests/test_hebelwirkung.py vergleicht ihn mit dem Modell (Entscheid L-3.5)."
+
+  edi_erlaeuterungen_rentenanpassung_2027:
+    title: "Verordnung über Anpassungen an die Lohn- und Preisentwicklung bei der AHV/IV/EO ab dem Jahr 2027: Erläuterungen (2. Oktober 2026)"
+    publisher: "EDI (Erläuterungen zur Verordnung des Bundesrates, veröffentlicht auf news.admin.ch)"
+    kind: publication
+    url: https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/10/01/7542b3de-c18f-4791-a318-7f820cf6aa96.pdf
+    table: "S. 3 (Zählung im Fuss 3/4), Erläuterung zu Art. 4: Nominallohnindex 2025 2602 und 2026 geschätzt 2628 Punkte (+1,0 Prozent), Landesindex 211,6 und 212,9 Punkte (+0,6 Prozent); dem Rentenindex 100 entspricht eine Minimalrente von 550 Franken; der neue Betrag ist auf 5 Franken gerundet"
+    retrieved: 2026-12-23
+    file: data/raw-local/edi_erlaeuterungen_rentenanpassung_2027/erlaeuterungen-verordnung-27.pdf
+    sha256: bc5bfc97d566a741ee2fe26901510428cd76072a7ec56e39465c862c5e8d455f
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» (PDF, 30 Seiten), Beilage zur Medienmitteilung des Bundesrates vom 2.10.2026 (Quelle bundesrat_mm_rentenanpassung_2027). Unter dem Pfad in «file» speichern."
+    notes: "Beschreibt den Rechenweg des Bundesrates bei der Rentenanpassung: Lohn- und Preisindex in Komponenten umrechnen, Mittel bilden, 5,50 Franken je Punkt, auf 5 Franken runden (Entscheid C-4.3). Kein amtlicher Wert des Modells beruht darauf, die Werte stehen in Gesetz und Verordnung."
 
   kof_2024_parsimonious_model:
     title: "A Parsimonious Model of AHV Expenditures (KOF, ETH Zürich, im Auftrag des BSV, Oktober 2024)"
@@ -566,6 +627,18 @@ sources:
     sha256: 45c0da426f4a965737e03ffc4361bd2fee09a266a88ef8187fc1c71b9a400a94
     license: "Text des Bundes im Bundesblatt. Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
     notes: "Vom Parlament am 2.10.2026 beschlossen, nach dem Stichtag vom 2.7.2026; die Referendumsfrist läuft, die Änderung ist noch nicht in Kraft. Das BSV rechnete in den Finanzperspektiven mit dem Auslaufen des Sondersatzes Ende 2027 (Lesehilfe, Kommentar 6). Kein Parameter der Basis beruht darauf (Entscheid L-1.3). Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/fga/2026/2723/de"
+
+  bbl_2026_1140:
+    title: "Botschaft zur Änderung des Mehrwertsteuergesetzes (Sondersatz für Beherbergungsleistungen) vom 15. April 2026 (BBl 2026 1140)"
+    publisher: Fedlex
+    kind: publication
+    url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/fga/2026/1140/de/pdf-a/fedlex-data-admin-ch-eli-fga-2026-1140-de-pdf-a.pdf
+    table: "S. 13, Ziffer 6.2: Mindereinnahmen von rund 300 Millionen Franken im Jahr (Schätzung für 2028, Normalsatz 8,1 Prozent), im ersten Jahr zu rund 70 Prozent"
+    retrieved: 2026-12-23
+    file: data/raw/bbl_2026_1140/botschaft-sondersatz-beherbergung-bbl-2026-1140.pdf
+    sha256: feba01a645380a8562cd5e115cb2502982e72107a68d5aadff65c3c8e6004f09
+    license: "Text des Bundes im Bundesblatt. Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
+    notes: "Botschaft zu BBl 2026 2723. Der Bundesrat schlug eine Verlängerung bis Ende 2035 vor, das Parlament beschloss Ende 2031. Beleg für die Wirkung auf die AHV (Entscheid L-1.3) und Gegenprobe zum ersten Jahr einer Änderung der Mehrwertsteuer (Entscheid D-1.3). Kein Parameter beruht darauf. Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/fga/2026/1140/de"
 
   edi_abstimmung_2026_11_29:
     title: "Volk und Stände lehnen AHV-Zusatzfinanzierung ab (Mitteilung vom 29. November 2026)"
@@ -755,6 +828,119 @@ sources:
   # Abrechnungsjahr (erste Zeile) steht zu laufenden Preisen. Das Datum auf der Archivseite ist das Datum des
   # Hochladens; die Fassung nennt ihr Datum in einer Zelle des Blattes.
   # ==============================================================================================
+  # Fassungen vor 2016: nur für die Schätzung des Rests in der stochastischen Projektion (Entscheid L-4.3).
+  bsv_fp_2008:
+    title: "Finanzperspektiven der AHV 2008 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/hZge80pWVgqx/Finanzperspektiven%20der%20AHV%202008.xlsx
+    table: "Blatt «g.O» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 13 bis 31 die Jahre 2007–2025, Spalte B (Ausgaben, geltende Ordnung); Annahmen über die wirtschaftliche Entwicklung in A34:D36"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2008/finanzperspektiven-ahv-2008.xlsx
+    sha256: 5ac9ea3740d78793edba977e8cc13d0a3df1da72436dc99b48734e4cfa7929ef
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2008 --apply» laden."
+    notes: "Fassung BSV vom 13.6.2008 (Zelle M38), Abrechnung 2007, Szenario A-00-2005 (A3), zu Preisen von 2008 (M5). Annahmen: Nominallohn und Preis; der Strukturwandel ist nicht getrennt ausgewiesen."
+
+  bsv_fp_2009:
+    title: "Finanzperspektiven der AHV 2009 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/uWvDxVqDrpW7/Finanzperspektiven%20der%20AHV%202009.xlsx
+    table: "Blatt «g.O mittleres Szenario» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 14 bis 31 die Jahre 2008–2025, Spalte B (Ausgaben); Annahmen über die wirtschaftliche Entwicklung in A34:E37"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2009/finanzperspektiven-ahv-2009.xlsx
+    sha256: c0d54777beb526177c3dd44f336ebc504b34a0f3130e85232dfb4042032f8191
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2009 --apply» laden."
+    notes: "Fassung BSV vom 17.6.2009 (Zelle L38), Abrechnung 2008, Szenario A-00-2005 (A3), zu Preisen von 2009 (L5)."
+
+  bsv_fp_2010:
+    title: "Finanzperspektiven der AHV 2010 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/kM0qPTZPrHUh/Finanzperspektiven%20der%20AHV%202010.xlsx
+    table: "Blatt «g.O mittleres Szenario» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 14 bis 35 die Jahre 2009–2030, Spalte B (Ausgaben); Annahmen über die wirtschaftliche Entwicklung in A39:E42"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2010/finanzperspektiven-ahv-2010.xlsx
+    sha256: 049183dae306530f350ff10338431a93c67cb45b355272bf9879eb48853d8797
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2010 --apply» laden."
+    notes: "Fassung BSV vom 30.3.2010 (Zelle M43), Abrechnung 2009, Szenario A-00-2005 (A3), zu Preisen von 2010 (M5)."
+
+  bsv_fp_2011:
+    title: "Finanzperspektiven der AHV 2011 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/EpKenW1VIAro/Finanzperspektiven%20der%20AHV%202011.xlsx
+    table: "Blatt «AHV_g.O A-17-2010_Str03» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 14 bis 34 die Jahre 2010–2030, Spalte B (Ausgaben); Annahmen über die wirtschaftliche Entwicklung in A39:G42"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2011/finanzperspektiven-ahv-2011.xlsx
+    sha256: 3d2ae41ab7de628226d0da054f94930720c67021277e66c5ab0d6666b99d7704
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2011 --apply» laden."
+    notes: "Fassung BSV vom 4.5.2011 (Zelle O43), Szenario «mittel» (O1), Abrechnung 2010, Szenario A-17-2010 (A38), zu Preisen von 2011 (O5)."
+
+  bsv_fp_2012:
+    title: "Finanzperspektiven der AHV 2012 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/S1XYkImONzx7/Finanzperspektiven%20der%20AHV%202012.xlsx
+    table: "Blatt «AHV_g.O A-17-2010_Str03» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 14 bis 33 die Jahre 2011–2030, Spalte B (Ausgaben); Annahmen über die wirtschaftliche Entwicklung in A38:G41"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2012/finanzperspektiven-ahv-2012.xlsx
+    sha256: 7b73a0399cc7a031db75a9adc4bfd2c92b94d8626cc74363e9090a97169f86bd
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2012 --apply» laden."
+    notes: "Fassung BSV vom 13.4.2012 (Zelle O42), Szenario «mittel» (O1), Abrechnung 2011, Szenario A-17-2010 (A37), zu Preisen von 2012 (O5)."
+
+  bsv_fp_2013:
+    title: "Finanzperspektiven der AHV 2013 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/uo-wJN7h2xuV/Finanzperspektiven%20der%20AHV%202013.xlsx
+    table: "Blatt «AHV_g.O A-17-2010_Str03» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 14 bis 32 die Jahre 2012–2030, Spalte B (Ausgaben); Annahmen über die wirtschaftliche Entwicklung in A36:G39"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2013/finanzperspektiven-ahv-2013.xlsx
+    sha256: 8f7f5a622425c226eb69ff43f2ddb3e366a7c00f3b5f79538f2e54a020557833
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2013 --apply» laden."
+    notes: "Fassung BSV vom 30.4.2013 (Zelle O40), Szenario «mittel» (O1), Abrechnung 2012, Szenario A-17-2010 (A34), zu Preisen von 2013 (O5)."
+
+  bsv_fp_2014:
+    title: "Finanzperspektiven der AHV 2014 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/ymmdGzzDmsW5/Finanzperspektiven%20der%20AHV%202014.xlsx
+    table: "Blatt «AHV_gO_Abr13_A17_d» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 14 bis 31 die Jahre 2013–2030, Spalte B (Ausgaben, geltende Ordnung); Annahmen über die wirtschaftliche Entwicklung in A46:I49"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2014/finanzperspektiven-ahv-2014.xlsx
+    sha256: 552f44f3f96b71df01a40ffeec249297e6bde63145332b33e33cc1429f54c3d5
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2014 --apply» laden."
+    notes: "Fassung BSV vom 6.5.2014, Version 1 (Zelle O50), Abrechnung 2013, Szenario A-17-2010 (A44), zu Preisen von 2014 (O4). Zeile 13 trägt das Jahr 2011 und wird nicht gelesen."
+
+  bsv_fp_2015:
+    title: "Finanzperspektiven der AHV 2015 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/MUTjwUUC2Afb/Finanzperspektiven%20der%20AHV%202015.xlsx
+    table: "Blatt «AHV_Abr14_gO_Sz2015_d» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 11 bis 27 die Jahre 2014–2030, Spalte B (Ausgaben, geltende Ordnung); Annahmen über die wirtschaftliche Entwicklung in A36:J39"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2015/finanzperspektiven-ahv-2015.xlsx
+    sha256: 56684e51571622fc894230acbc41d6125e6fdd86793c6a2b17eac3370fa0931e
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2015 --apply» laden."
+    notes: "Fassung BSV vom 22.06.2015, Version 2 (Zelle U40), Abrechnung 2014, Szenario A-00-2015 (A34), zu Preisen von 2015 (U3)."
+
   bsv_fp_2016:
     title: "Finanzperspektiven der AHV 2016 (Excel)"
     publisher: BSV
@@ -931,6 +1117,30 @@ sources:
     sha256: a4960259dee6e1a3111602a4189e2223111ede9c57b0d894ac87bc838a0a8569
     license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
     notes: "Demografische Bilanz nach Alter: Bestand und Bewegung nach Einzelalter, Geschlecht und Schweiz/Ausland; für die Rückrechnung 2015–2025. ESPOP bis 2010, STATPOP ab 2011. Asset 36735055. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/36735055"
+
+  bfs_geburten_alter_vater:
+    title: "Lebendgeburten nach Alter des Vaters, 2007-2025"
+    publisher: BFS
+    kind: dataset
+    url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/36631204/master
+    table: "Blatt «su-d-01.04.01.01»: je Jahr eine Spalte, Zeilen «15» bis «59» und «≥60»"
+    retrieved: 2026-12-23
+    file: data/raw/bfs_geburten_alter_vater/su-d-01.04.01.01.xlsx
+    sha256: 986f2746f63fd2d364535824d581ec1d64cc91cbd2cb5ce0db7714906ac3ed86
+    license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS, Katalogeintrag des Assets, gelesen am 23.12.2026). Quelle: Bundesamt für Statistik."
+    notes: "Statistik der natürlichen Bevölkerungsbewegung (BEVNAT). Publiziert am 18.06.2026. BFS-Nummer su-d-01.04.01.01, Asset 36631204. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/36631204"
+
+  bfs_eheliche_geburten_alter_vater:
+    title: "Eheliche Lebendgeburten nach Alter des Vaters, 1979-2018"
+    publisher: BFS
+    kind: dataset
+    url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/8926346/master
+    table: "Blatt «su-d-01.04.01.01.28»: je Jahr eine Spalte, Zeilen «15» bis «59» und «≥60»"
+    retrieved: 2026-12-23
+    file: data/raw/bfs_eheliche_geburten_alter_vater/su-d-01.04.01.01.28.xlsx
+    sha256: 64eb8e009e6c3bea029447e3f84869c289540508a7a78711ed78a5461f3cf8ad
+    license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS, Katalogeintrag des Assets, gelesen am 23.12.2026). Quelle: Bundesamt für Statistik."
+    notes: "Statistik der natürlichen Bevölkerungsbewegung (BEVNAT). Publiziert am 27.06.2019, letzte Ausgabe. BFS-Nummer su-d-01.04.01.01.28, Asset 8926346. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/8926346"
 
   bfs_geburten_geburtenziffer:
     title: "Lebendgeburten nach Alter der Mutter und zusammengefasste Geburtenziffer, 1960-2025"
@@ -1172,6 +1382,20 @@ sources:
     sha256: 96a4296caf1578c670222bfec108bdf72840e8208309d189ef0e37f4de461f41
     license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
     notes: "Erwerbstätigenstatistik (ETS), Inlandkonzept: Erwerbstätige und Vollzeitäquivalente nach Geschlecht und Nationalität, Quartals- und Jahresdurchschnitte. Das Inlandkonzept schliesst Grenzgängerinnen und Grenzgänger ein, die SAKE nicht. Die Bedeutung von UM_1 und UM_2 steht nicht in der Datei, sondern in der Variablenbeschreibung des BFS. BFS-Nummer ts-x-03.02.01.02a, Asset 36890740, Ausgabe vom 12.11.2026. Seite beim Herausgeber: https://www.bfs.admin.ch/asset/de/ts-x-03.02.01.02a"
+
+  bfs_besta_vollzeitstellen_geschlecht:
+    title: "Beschäftigungsstatistik (BESTA): Vollzeitäquivalente im 2. und 3. Sektor nach Geschlecht, Quartalswerte"
+    publisher: BFS
+    kind: dataset
+    url: https://disseminate.stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/B-S.8.1+2.Q?dimensionAtObservation=AllDimensions&format=csvfile
+    table: "SDMX-CSV des Datenflusses DF_BESTA_EMPL1, Auszug für den 2. und 3. Sektor zusammen (NOGA «B-S») und Vollzeitäquivalente (OCCUPATION_RATE «8»): Spalten SEX (1 Männer, 2 Frauen), FREQ (Q = Quartal), TIME_PERIOD (1991-Q3 bis 2026-Q3), OBS_VALUE, OBS_STATUS"
+    retrieved: 2026-12-23
+    file: data/raw-local/bfs_besta_vollzeitstellen_geschlecht/DF_BESTA_EMPL1_total_vzae.csv
+    sha256: da5ea7f93e7057a940fde2eb0a9a1b34d1ac18bff2437ed2fba6998d1e865b32
+    license: "Die Nutzungsbedingung dieses Datensatzes ist noch nicht geprüft (Stand 23.12.2026). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Bis zur Prüfung keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» (einfacher Abruf, liefert CSV). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bfs_besta_vollzeitstellen_geschlecht --apply» laden."
+    notes: "Beschäftigungsstatistik: Stichprobe von rund 18 000 Unternehmen, Beschäftigte nach dem Begriff der AHV, Rahmen aus der STATENT. Ohne Landwirtschaft und ohne private Haushalte. Dient der Alternative zum Wachstum des Erwerbsvolumens im Basisjahr (Entscheid C-5.8). Keine feste Fassung: Die Adresse bleibt, der Inhalt ändert jedes Quartal und bei Revisionen."
 
   bfs_ets_erwerbstaetige_alter:
     title: "Erwerbstätige (Inlandkonzept) nach Geschlecht, Nationalität und Alter. Durchschnittliche Quartals- und Jahreswerte"
@@ -1805,6 +2029,20 @@ sources:
     retrieval: "Adresse in «url» oder Seite https://sozialversicherungen.admin.ch/de/d/6462. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_vollrenten_skala_44_2027 --apply» laden."
     notes: "Auszug aus den Rententabellen, gültig ab 1.1.2027 (Dokument 318.117.1 df 8.26). Die Adresse mit «version=14» zeigt auf genau diese Fassung. Seite beim Herausgeber: https://sozialversicherungen.admin.ch/de/d/6462"
 
+  bsv_hintergrund_iv_integrationsreform_2026:
+    title: "Hintergrunddokument: IV: Die Massnahmen der Integrationsreform (Datum 6. November 2026)"
+    publisher: BSV
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/iMPYXkIODjoo/20261104%20HGD%20Massnahmen%20Integrationsreform.pdf
+    table: "S. 2 (Zins auf der Schuld der IV beim AHV-Fonds gegenwärtig 2,1 Prozent, zu Marktbedingungen); S. 6 (Zeile «Schuldzins ab 2027 (Annahme 1%)»)"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_hintergrund_iv_integrationsreform_2026/massnahmen-integrationsreform.pdf
+    sha256: be42702c5bd16c8358d01186919e9109c9bbb14db0330d538c76fb6b97ebbf4c
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» (PDF, 7 Seiten). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_hintergrund_iv_integrationsreform_2026 --apply» laden."
+    notes: "Hintergrunddokument zur Vernehmlassung der Integrationsreform der IV. Die Annahme von 1 Prozent ist nicht beschlossen; sie steht nur in der Szenariodatei iv_zins_1_ab_2027.yaml."
+
   bsv_hintergrund_referenzalter_2026:
     title: "Hintergrunddokument: Methodik zur Berechnung der finanziellen Auswirkungen einer Referenzaltererhöhung auf die Finanzen der AHV"
     publisher: BSV
@@ -1832,6 +2070,62 @@ sources:
     redistributable: false
     retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/de/abstimmung-13-ahv-rente. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_hintergrund_mwst_2026 --apply» laden."
     notes: "Hintergrunddokument des BSV vom 5.10.2026 zur Volksabstimmung vom 29.11.2026: Geschichte der Finanzierung der Sozialversicherungen über die Mehrwertsteuer. Beträge gerundet. Seite beim Herausgeber: https://www.bsv.admin.ch/de/abstimmung-13-ahv-rente"
+
+  bsv_chss_flexibler_rentenbezug_2026:
+    title: "AHV 21: Wer nutzt den flexiblen Rentenbezug? (Soziale Sicherheit CHSS, 26. Mai 2026)"
+    publisher: "BSV (Zeitschrift «Soziale Sicherheit» CHSS)"
+    kind: publication
+    url: https://sozialesicherheit.ch/de/ahv-21-wer-nutzt-den-flexiblen-rentenbezug/
+    table: "Grafik 1: Vorbezüge nach Jahrgang und Geschlecht (Frauen: Jahrgang 1959 6440, 1960 7102, 1961 10 083); Text vor Grafik 1: 67 600 versicherte Frauen des Jahrgangs 1959"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_chss_flexibler_rentenbezug_2026/ahv-21-flexibler-rentenbezug.html
+    sha256: 83e1082db74d0413e9330c13fe505d33a20629e4f32083a0c6465703c5ca7535
+    license: "Copyright Bundesamt für Sozialversicherungen (BSV). Laut Impressum der Zeitschrift (gelesen am 23.12.2026) stehen die Artikel für nicht kommerzielle Zwecke frei zur Verfügung, mit Angabe der Originalveröffentlichung. Weil das Repo auch kommerzielle Nutzung erlaubt, keine Weitergabe der Datei."
+    redistributable: false
+    retrieval: "Adresse in «url» (Webseite); als HTML-Datei unter dem Pfad in «file» speichern. Die Seite zeigt auch neuere Beiträge an, ihre Prüfsumme gilt darum nur für die am 23.12.2026 abgerufene Fassung."
+    notes: "Beobachteter Vorbezug des Jahrgangs 1961, des ersten mit den kleineren Kürzungen (Entscheide C-1.6 und C-5.4). Die Zahlen der Grafik 1 stehen in der eingebetteten Datei https://datawrapper.dwcdn.net/4TvTL/9/dataset.csv und enthalten die Personen im Ausland. Kein amtlicher Wert des Modells beruht darauf, die Adresse liegt nicht auf bsv.admin.ch."
+
+  bsv_ahv_beitraege_2021_2025:
+    title: "Durchführung der AHV, Detailtabelle 3: AHV/IV/EO-Beiträge, 2021 bis 2025 (Stand 15. Juli 2026)"
+    publisher: BSV
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/WqTYBt2NeJSV/AK-3_d.xlsx
+    table: "Blatt «2025», Zeile 7 «Total alle Kassen»: Beiträge der Selbstständigen und Nichterwerbstätigen an AHV, IV und EO 2595,7 Mio. Franken (E7), davon Selbstständige 76,5 Prozent (F7) und Nichterwerbstätige 23,5 Prozent (G7); Blätter 2021 bis 2024 ebenso"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_ahv_beitraege_2021_2025/ak-3.xlsx
+    sha256: 4f999620eb94c46e28396ec115d36a463385c55930d9e44d0e56095a2a4a9e01
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/durchfuehrung-ahv, Abschnitt 3, Eintrag «Detailtabelle 3» (XLSX). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_ahv_beitraege_2021_2025 --apply» laden."
+    notes: "Die Aufteilung ist eine Rechnung des BSV aus Meldungen der Ausgleichskassen, die Betriebsrechnung bucht beide Gruppen zusammen (compenswiss, «Persönliche Beiträge», AHV 2025 2110 Mio. Franken). Kein Parameter beruht darauf (Entscheid B-4.1)."
+
+  bsv_hintergrund_demografieszenarien_2025:
+    title: "Hintergrunddokument: Demografieszenarien 2025-2055 des BFS und Finanzperspektiven der AHV und IV (20. August 2025)"
+    publisher: BSV
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/i6IjNmdaFJ7s/Vergleich%20BFS-Demografieszenarien%202015%202020%202025_DE.pdf
+    table: "S. 1, Kapitel 2: Für die Zahl der Erwerbstätigen nimmt das BSV die Erwerbsbevölkerung der Inländer in Vollzeitäquivalenten und die Zahl der Grenzgängerinnen und Grenzgänger mit ihren Wachstumsraten aus den Szenarien des BFS"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_hintergrund_demografieszenarien_2025/vergleich-demografieszenarien.pdf
+    sha256: b30f3033dd820e5c933587d558eed6fec441ca15acf3bc3dc19902f39cd46a5c
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/methodische-grundlagen oder Adresse in «url» (PDF, 4 Seiten). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_hintergrund_demografieszenarien_2025 --apply» laden."
+    notes: "Beschreibt die Beitragsrechnung der Finanzperspektiven 2025, vor dem Gesamtmodell ATLAS. Belegt, dass das BSV die Grenzgänger bei den Beiträgen mitzählt (Entscheid B-3.1)."
+
+  bsv_hintergrund_lohnbeitrag_mwst_2026:
+    title: "Hintergrunddokument: Änderung der Lohnbeitragssätze und der Mehrwertsteuer zugunsten der Sozialversicherungen (20. Mai 2026)"
+    publisher: BSV
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/IQEdTzwjJKId/Hintergrunddok_Erh%C3%B6hung_lohn_mwst_DE.pdf
+    table: "S. 2 (Lohnsumme mal Beitragssatz, ohne Verhaltenseffekte; Strukturfaktor als geometrisches Mittel der seit 2003 beobachteten Differenz zwischen dem Durchschnittslohn je Geschlecht und dem Lohnindex, rund 0,2 Prozent bei den Männern und 0,6 Prozent bei den Frauen) und S. 3 (im ersten Jahr einer Erhöhung der Mehrwertsteuer fallen rund 79 Prozent der Mehreinnahmen an)"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_hintergrund_lohnbeitrag_mwst_2026/hintergrunddokument-lohnbeitrag-mwst.pdf
+    sha256: be4ba787baa2926e885c753bae54e6d621d6e71658dae578b4659b84099ae7c7
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/methodische-grundlagen oder Adresse in «url» (PDF, 6 Seiten). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_hintergrund_lohnbeitrag_mwst_2026 --apply» laden."
+    notes: "Methode des BSV für die Wirkung höherer Lohnbeiträge und einer höheren Mehrwertsteuer (Entscheide B-1.2 und D-1.3). Beschreibt den Strukturfaktor in Worten, nicht, ob er addiert oder multipliziert wird."
 
   # ==============================================================================================
   # compenswiss (Ausgleichsfonds AHV/IV/EO): Jahresrechnungen
@@ -1933,6 +2227,152 @@ sources:
     retrieved: 2026-12-06
     license: "Eurostat: Weiterverwendung mit Quellenangabe erlaubt (Copyright-Hinweis von Eurostat)."
     notes: "Nur Vergleichswert für den Anteil ab 100 Jahren (Entscheid A-3.7), kein Parameter. Gelesen am 06.12.2026: ab 100 Jahren 13 861 (2055) und 76 380 (2100), total 10 360 241 (2055) und 10 583 453 (2100); Stand des Datensatzes 11.06.2026. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
+
+  # ==============================================================================================
+  # Zweite Werte der unsicheren Annahmen (Entscheid L-3.6)
+  # Alle am 23.12.2026 am Original gelesen.
+  # ==============================================================================================
+  bsv_fp_2026_iv_geltende_ordnung_nominal:
+    title: "Finanzperspektiven der IV gemäss geltender Ordnung: Finanzperspektiven der IV bis 2040, zu laufenden Preisen (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/9houYni3-YFL/Finanzperspektiven%20der%20IV%20gem%C3%A4ss%20geltender%20Ordnung%20NOM.xlsx
+    table: "Blätter «Referenzszenario», «tiefes Szenario», «hohes Szenario»: Zeile 8 Spaltenköpfe, darunter die Jahre 2025–2040; Spalten «Anlageergebnis ohne Zinsaufwand» und «Flüssige Mittel und Anlagen»"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2026_iv_geltende_ordnung_nominal/finanzperspektiven-iv-geltende-ordnung-nominal.xlsx
+    sha256: bb0dbdbe5b5272ff9809e0d254195a34e38f4e7999427cec287cd0f885205db5
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/de/finanzen-iv, Abschnitt «Finanzperspektiven der IV gemäss geltender Ordnung». Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2026_iv_geltende_ordnung_nominal --apply» laden."
+    notes: "Publiziert am 02.07.2026. Beträge in Millionen Franken zu laufenden Preisen. Das BSV rechnet auch auf negativem Kapital mit seiner Rendite: Im Referenzszenario ist das Anlageergebnis ab 2031 negativ (2031 −4, 2035 −145, 2040 rund −400 Millionen Franken). Beleg für den Schuldzins des Basisfalls (Entscheide D-2.5 und L-3.6)."
+
+  bsv_iv_integrationsreform_2026:
+    title: "Hintergrunddokument «IV: Die Massnahmen der Integrationsreform» (4. November 2026)"
+    publisher: BSV
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/iMPYXkIODjoo/20261104%20HGD%20Massnahmen%20Integrationsreform.pdf
+    table: "S. 6, Tabelle «Finanzielle Auswirkungen der Integrationsreform und der zusätzlichen Massnahmen auf die IV»"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_iv_integrationsreform_2026/hintergrunddokument-integrationsreform-iv.pdf
+    sha256: be42702c5bd16c8358d01186919e9109c9bbb14db0330d538c76fb6b97ebbf4c
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/de/finanzen-iv. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_iv_integrationsreform_2026 --apply» laden."
+    notes: "Gelesen am 23.12.2026: «Einsparung aus voraussichtlicher Zinssenkung, Schuldzins ab 2027 (Annahme 1%)» (S. 6), getrennt von den Massnahmen der Reform. Ein Beschluss des Verwaltungsrats von compenswiss steht nicht im Dokument."
+
+  bsv_ahv_iv_eo_beitraege_2025:
+    title: "AHV/IV/EO-Beiträge 2025 (Statistik der Ausgleichskassen, Tabelle 3)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/WqTYBt2NeJSV/AK-3_d.xlsx
+    table: "Blatt «2021 - 2025»: je Jahr Total der persönlichen Beiträge, Anteil der Selbständigerwerbenden, Anteil der Nichterwerbstätigen, verbuchte Lohnbeiträge"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_ahv_iv_eo_beitraege_2025/ak-3-ahv-iv-eo-beitraege.xlsx
+    sha256: 4f999620eb94c46e28396ec115d36a463385c55930d9e44d0e56095a2a4a9e01
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/de/durchfuehrung-ahv. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_ahv_iv_eo_beitraege_2025 --apply» laden."
+    notes: "Beiträge an AHV, IV und EO zusammen, in Franken. Persönliche Beiträge 2 600 204 966 (2021) und 2 595 668 915 (2025); Anteil der Selbständigerwerbenden 0,7918 (2021) und 0,7650 (2025), der Nichterwerbstätigen 0,2082 und 0,2350. Daraus gerechnet: Selbständigerwerbende −0,9 Prozent pro Jahr, Nichterwerbstätige +3,0 Prozent pro Jahr (2021 bis 2025)."
+
+  compenswiss_jahresbericht_2017:
+    title: "Jahresbericht AHV IV EO 2017"
+    publisher: compenswiss
+    kind: publication
+    url: https://www.compenswiss.ch/doc.cfm?grp_name=avsLibFileListing&doc_name=Jahresbericht%20AHV%20IV%20EO%202017%2Epdf
+    table: "S. 26 (im PDF S. 28): Betriebsrechnung der AHV 2017 und 2016"
+    retrieved: 2026-12-23
+    file: data/raw-local/compenswiss_jahresbericht_2017/compenswiss-Jahresbericht-AHV-IV-EO-2017.pdf
+    sha256: de954a1b9333513da6fd694a5d3e098104bedb93e70e3ce1f28bba8588ec35e9
+    license: "© compenswiss. Auf compenswiss.ch steht keine Regel zur Weiterverwendung (Seite «Rechtliche Grundlagen», gelesen am 03.12.2026), im Bericht kein Nutzungsvermerk; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder Seite https://www.compenswiss.ch/de/informationen/geschaeftsberichte?page_no=2017. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only compenswiss_jahresbericht_2017 --apply» laden."
+    notes: "Gelesen am 23.12.2026: Persönliche Beiträge der AHV 2 184 241 110 Franken (2016) und 2 160 763 232 Franken (2017)."
+
+  seco_konjunkturprognose_2026_12:
+    title: "Konjunkturprognose Schweiz, Anhang zur Medienmitteilung des SECO vom 17.12.2026"
+    publisher: SECO
+    kind: publication
+    url: https://www.seco.admin.ch/dam/de/sd-web/QbLOvkAAh9mZ/2026-4-prognose-konjunktur-schweiz-SECO.pdf
+    table: "Tabelle «Konjunkturprognose Schweiz», Block «Arbeitsmarkt und Preise»: Vollzeitäquivalente Beschäftigung und Landesindex der Konsumentenpreise, 2025 bis 2028"
+    retrieved: 2026-12-23
+    file: data/raw-local/seco_konjunkturprognose_2026_12/2026-4-prognose-konjunktur-schweiz-SECO.pdf
+    sha256: 2df9ffe0d63e5d04db035cbd681fdc044bf70596f0670ceffd88422eaa867bc4
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder Seite https://www.seco.admin.ch/konjunkturprognosen. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only seco_konjunkturprognose_2026_12 --apply» laden."
+    notes: "Gelesen am 23.12.2026: Vollzeitäquivalente Beschäftigung, Veränderung gegenüber dem Vorjahr 1,1 Prozent (2025), 1,5 (2026), 1,2 (2027) und 1,0 (2028); im September 1,7 (2026) und 1,3 (2027)."
+
+  efv_eckwerte_2026_12:
+    title: "Volkswirtschaftliche Eckwerte für die Finanzplanung, Stand 18.12.2026"
+    publisher: EFV
+    kind: publication
+    url: https://www.efv.admin.ch/dam/de/sd-web/uajdjnR0nUyQ/2026-12-Eckwerte.pdf
+    table: "Tabelle, Zeilen «Konsumentenpreise (LIK)» und «Lohnwachstum (SLI)», Spalten «Dez» 2026 bis 2030 und 2031"
+    retrieved: 2026-12-23
+    file: data/raw-local/efv_eckwerte_2026_12/2026-12-Eckwerte.pdf
+    sha256: 02bf34491621476ec106eacb78de401d1074c5337c1d45de795f36865f5a58d3
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder Seite https://www.efv.admin.ch/de/volkswirtschaftliche-eckwerte-finanzplanung (sie zeigt immer nur die neuste Fassung). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only efv_eckwerte_2026_12 --apply» laden."
+    notes: "Gelesen am 23.12.2026: Konsumentenpreise 0,7, 0,8, 0,5, 0,7, 0,9 und 1,0 Prozent, Lohnindex nominal 0,7, 1,0, 1,3, 1,4, 1,5 und 1,6 Prozent (2026 bis 2031). 2026 bis 2028 aus der Prognose der Expertengruppe des Bundes vom 17.12.2026."
+
+  bfe_rahmendaten_2026:
+    title: "Energieperspektiven 2060: Exkurs Rahmendaten"
+    publisher: BFE
+    kind: publication
+    url: https://pubdb.bfe.admin.ch/de/publication/download/12773
+    table: "Kapitel 3 «Bruttoinlandprodukt (BIP)», im PDF S. 8: Wachstum des BIP nach dem SECO"
+    retrieved: 2026-12-23
+    file: data/raw-local/bfe_rahmendaten_2026/bfe-exkurs-rahmendaten.pdf
+    sha256: 0dda9dc338958cebd13b04979b1584e71e0ea601de16eb4ab45544bcf88171d9
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder Publikationsdatenbank des BFE, Nummer 12773. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bfe_rahmendaten_2026 --apply» laden."
+    notes: "Gelesen am 23.12.2026: Langfristszenario des SECO, reales Wachstum des BIP pro Jahr 1,86 Prozent (2025 bis 2030), 1,47 (2031 bis 2040), 1,25 (2041 bis 2050) und 1,03 (2051 bis 2060); Arbeitsproduktivität 1,12 Prozent pro Jahr ab 2034. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2, nur Beleg für den zweiten Wert einer Annahme."
+
+  estv_bsv_mehrwertsteuer_2025:
+    title: "Entwicklung Mehrwertsteuereinnahmen: Bericht der ESTV und des BSV für die Sitzung der SGK-S vom 27. Januar 2025 (Geschäft 24.073)"
+    publisher: "Parlamentsdienste (Bericht der ESTV und des BSV)"
+    kind: publication
+    url: https://www.parlament.ch/centers/documents/de/Bericht%2520ESTV%2520und%2520BSV%252010.01.25%2520Entwicklung%2520Mehrwertsteuereinnahmen.pdf
+    table: "Ziffer 3.1 «Grundmethode» und Hinweis am Schluss von Ziffer 5"
+    retrieved: 2026-12-23
+    file: data/raw-local/estv_bsv_mehrwertsteuer_2025/bericht-estv-bsv-mehrwertsteuereinnahmen.pdf
+    sha256: 2429761484ea1a5a741f31149476e1311b3c49cc7c262c0f15ea8463f4b9ab7a
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» oder die Seite des Geschäfts 24.073 auf https://www.parlament.ch. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only estv_bsv_mehrwertsteuer_2025 --apply» laden."
+    notes: "Gelesen am 23.12.2026: Das BIP hat sich «in der Vergangenheit als bester Indikator für die Einnahmenschätzung erwiesen» (Ziffer 3.1). Bis 2024 liess das BSV die Mehrwertsteuer 2029 bis 2040 parallel zur Lohnsumme wachsen, ab 2025 rechnet es mit dem nominalen BIP nach dem SECO (Hinweis bei Ziffer 5)."
+
+  avig_2026:
+    title: "Bundesgesetz über die obligatorische Arbeitslosenversicherung und die Insolvenzentschädigung (AVIG), SR 837.0, Stand am 1. Januar 2026"
+    publisher: Fedlex
+    kind: law
+    url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/cc/1982/2184_2184_2184/20260101/de/pdf-a/fedlex-data-admin-ch-eli-cc-1982-2184_2184_2184-20260101-de-pdf-a.pdf
+    table: "Art. 90b, S. 60 (Jährlicher Rechnungsausgleich: Tresoreriedarlehen des Bundes zu Marktbedingungen)"
+    retrieved: 2026-12-23
+    license: "Erlass des Bundes, urheberrechtlich nicht geschützt (Art. 5 Abs. 1 Bst. a URG)."
+    notes: "Nur als Vergleich: Was eine andere Sozialversicherung zahlt, wenn ihre Mittel nicht reichen (Entscheid L-3.6). Kein Parameterwert. Im Browser: https://www.fedlex.admin.ch/eli/cc/1982/2184_2184_2184/20260101/de"
+
+  eurostat_europop_2025_wanderung:
+    title: "Eurostat, Bevölkerungsvorausschätzungen EUROPOP2025: Annahmen zur Nettomigration nach Alter, Geschlecht und Art der Projektion (proj_25nanmig)"
+    publisher: Eurostat
+    kind: publication
+    url: https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/proj_25nanmig?format=JSON&geo=CH&projection=BSL&sex=T&age=TOTAL
+    table: "Datensatz proj_25nanmig, Schweiz (geo=CH), Basis (projection=BSL), beide Geschlechter, Alter «TOTAL», Jahre 2025 bis 2100"
+    retrieved: 2026-12-23
+    license: "Eurostat: Weiterverwendung mit Quellenangabe erlaubt (Copyright-Hinweis von Eurostat)."
+    notes: "Zweiter Wert der unsicheren Annahme «Bevölkerung» (Entscheid L-3.6). Gelesen am 23.12.2026, Personen pro Jahr: 67 059 (2025), 58 688 (2030), 55 283 (2035), 53 598 (2040), 51 122 (2045), 49 815 (2050), 49 048 (2055), 46 922 (2060), 45 127 (2065), 43 401 (2070), 40 967 (2080), 37 653 (2090), 34 510 (2100); Stand des Datensatzes 11.06.2026. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
+
+  eurostat_europop_2025_geburtenziffer_pfad:
+    title: "Eurostat, Bevölkerungsvorausschätzungen EUROPOP2025: Annahmen zu den Fruchtbarkeitsziffern nach Alter und Art der Projektion (proj_25naasfr), ganzer Pfad"
+    publisher: Eurostat
+    kind: publication
+    url: https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/proj_25naasfr?format=JSON&geo=CH&projection=BSL&age=TOTAL
+    table: "Datensatz proj_25naasfr, Schweiz (geo=CH), Basis (projection=BSL), Alter «TOTAL» (zusammengefasste Geburtenziffer), Jahre 2025 bis 2100"
+    retrieved: 2026-12-23
+    license: "Eurostat: Weiterverwendung mit Quellenangabe erlaubt (Copyright-Hinweis von Eurostat)."
+    notes: "Zweiter Wert der unsicheren Annahme «Bevölkerung» (Entscheid L-3.6). Gelesen am 23.12.2026: 1,2746 (2025), 1,2318 (2026), 1,3147 (2030), 1,3998 (2035), 1,4103 (2040), 1,4207 (2045), 1,4311 (2050), 1,4416 (2055), 1,4520 (2060), 1,4729 (2070), 1,4938 (2080), 1,5147 (2090), 1,5355 (2100); Stand des Datensatzes 20.05.2026. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
 
   # ==============================================================================================
   # Vergleichszahlen anderer Stellen und der Forschung (nur im Text, kein Parameter; Entscheid Q-1.8)
@@ -2092,7 +2532,7 @@ sources:
     publisher: EFV
     kind: publication
     url: https://www.efv.admin.ch/dam/de/sd-web/gDoHRDnIXySm/EFV-WP30-2026-Geburtenraten-und-Finanzpolitik.pdf
-    table: "S. 41, Abschnitt 6.2 «Massnahmen zur Anpassung an niedrige Geburtenraten?», erster Satz; S. 11, Abschnitt 2.1 (Geburtenrate 2024 und 2025)"
+    table: "S. 41, Abschnitt 6.2 «Massnahmen zur Anpassung an niedrige Geburtenraten?», erster Satz; S. 11, Abschnitt 2.1 (Geburtenrate 2024 und 2025); S. 12 (Aufschub der Geburten, Kinderzahl des Jahrgangs 1988: 1,54)"
     retrieved: 2026-12-06
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 13.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; das Modell nennt nur einzelne Zahlen mit Fundstelle und legt keine Datei ab."
     notes: "Gelesen am 06.12.2026: Höhere Geburtenraten in entwickelten Ländern erscheinen «auf absehbare Zeit als eher unwahrscheinlich» (S. 41); die Aussage gilt für entwickelte Länder, nicht eigens für die Schweiz. Geburtenrate der Schweiz 1,29 (2024) und 1,28 (2025, provisorisch; S. 11). Das Papier gibt laut Disclaimer nicht notwendigerweise die Position des Amtes wieder. Seite beim Herausgeber: https://www.efv.admin.ch/de/langfristige-herausforderungen-finanzpolitik"
@@ -2151,6 +2591,16 @@ sources:
     retrieved: 2026-12-18
     license: "Werk der US-Bundesverwaltung, nach 17 U.S.C. § 105 ohne Urheberrecht in den USA."
     notes: "Nur Verfahren, kein Parameter: Verteilung der Ergebnisse aus 500 Simulationen des langfristigen Modells des CBO. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2."
+
+  lalive_magesan_staubli_2020:
+    title: "Lalive, Magesan, Staubli (2020): The Impact of Social Security on Pension Claiming and Retirement: Active vs. Passive Decisions. IZA Discussion Paper 13537"
+    publisher: "IZA Institute of Labor Economics"
+    kind: publication
+    url: https://docs.iza.org/dp13537.pdf
+    table: "S. 3, 15 und 16, Tabelle 4: Wirkung der Erhöhung des Rentenalters der Frauen von 62 auf 64 Jahre in der Schweiz auf das Alter beim Bezug der Rente (Teil A) und beim Austritt aus dem Erwerb (Teil C)"
+    retrieved: 2026-12-23
+    license: "Urheberrecht bei den Verfassern; das Modell übernimmt weder Text noch Abbildungen und nennt nur einzelne Ergebnisse."
+    notes: "Beleg für zwei Annahmen über das Verhalten, kein Parameter daraus. Kein amtlicher Herausgeber im Sinn von Entscheid Q-1.2. Das BSV stützt sich in bsv_hintergrund_referenzalter_2026 (S. 2, Fussnote 2) auf die Fassung von 2023: How Social Security Reform Affects Retirement and Pension Claiming, American Economic Journal: Economic Policy 15(3), S. 115 bis 150."
 
   lee_carter_1992:
     title: "Lee, Carter (1992): Modeling and Forecasting U.S. Mortality. Journal of the American Statistical Association 87 (419), S. 659–671"
@@ -2389,6 +2839,18 @@ sources:
     license: "Erlass des Bundes, urheberrechtlich nicht geschützt (Art. 5 Abs. 1 Bst. a URG). Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
     notes: "Massgebender Wortlaut der STAF; der Teil zum AHVG ist seit 1.1.2020 in Kraft. Die STAF beziffert die Erhöhung des Bundesbeitrags nicht; die Zahl 20,2 Prozent nennen die Botschaft zur AHV 21 (Quelle bbl_2019_6305) und die Lesehilfe des BSV. Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/oc/2019/447/de"
 
+  bbl_2006_1957:
+    title: "Botschaft vom 21. Dezember 2005 zur 11. AHV-Revision (Neufassung), erste Botschaft (BBl 2006 1957)"
+    publisher: Fedlex
+    kind: publication
+    url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/fga/2006/191/de/pdf-a/fedlex-data-admin-ch-eli-fga-2006-191-de-pdf-a.pdf
+    table: "BBl 2006 S. 2041 (PDF-S. 85), Anhangtabelle 1: AHV-Finanzhaushalt geltende Ordnung, Abrechnung 2004, Basisszenario, zu Preisen von 2005, Ausgaben 2004–2020; S. 1975: Annahmen über Lohn und Preis im Basisszenario (Ziff. 2.2.1)"
+    retrieved: 2026-12-23
+    file: data/raw/bbl_2006_1957/botschaft-11-ahv-revision-neufassung-bbl-2006-1957.pdf
+    sha256: f422b0c08903150d8050cf72d24ca5013065108a8bf27d2ab01216da0455a0df
+    license: "Text des Bundes im Bundesblatt. Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
+    notes: "Die Tabelle ist vom BSV (Fusszeile «BSV / 4.11.2005») und rechnet mit dem Szenario Trend A-00-2000 des BFS. Nur für die Schätzung des Rests in der stochastischen Projektion (Entscheid L-4.3). Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/fga/2006/191/de"
+
   bbl_2019_6305:
     title: "Botschaft zur Stabilisierung der AHV (AHV 21) vom 28. August 2019 (BBl 2019 6305)"
     publisher: Fedlex
@@ -2412,6 +2874,18 @@ sources:
     sha256: 131e3feecb6e7ee5227a23f6279e3bc1a03e95114cd3cfab144e72f14180bacf
     license: "Text des Bundes im Bundesblatt. Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
     notes: "Die Vorlage des Bundesrates (0,7 Prozentpunkte) hat das Parlament auf 0,4 Prozentpunkte geändert; Volk und Stände lehnten sie am 29.11.2026 ab. Die Zahl dient nur als amtliche Grössenordnung für den Ertrag je Mehrwertsteuerpunkt. Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/fga/2024/2747/de"
+
+  bbl_2024_2768:
+    title: "Botschaft zur Änderung des Bundesgesetzes über die Alters- und Hinterlassenenversicherung (Anpassung der Hinterlassenenrenten) vom 23. Oktober 2024 (BBl 2024 2768)"
+    publisher: Fedlex
+    kind: publication
+    url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/fga/2024/2768/de/pdf-a/fedlex-data-admin-ch-eli-fga-2024-2768-de-pdf-a.pdf
+    table: "S. 8, Tabelle 1-1: Bezügerinnen und Bezüger einer Witwen- oder Witwerrente nach Alter, Geschlecht und Wohnort, Dezember 2023 (Frauen im Rentenalter in der Schweiz 11 518, im Ausland 115 806)"
+    retrieved: 2026-12-23
+    file: data/raw/bbl_2024_2768/botschaft-hinterlassenenrenten-bbl-2024-2768.pdf
+    sha256: 7ea3edee715e053eeb7abafaf6cb97eb84b84eedb4241b2895b55fffbec0e721
+    license: "Text des Bundes im Bundesblatt. Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
+    notes: "Amtlicher Gegenwert für die Witwen, die der Würfel der Altersrenten nach Alter mitzählt (Entscheid C-1.6). Im Dezember 2023 galt für Frauen noch das Referenzalter 64. Die Vorlage selbst (Geschäft 24.078) ist nicht in Kraft und nicht im Modell. Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/fga/2024/2768/de"
 
   bbl_2022_1711:
     title: "Botschaft zur Volksinitiative «Für eine sichere und nachhaltige Altersvorsorge (Renteninitiative)» vom 13. Juli 2022 (BBl 2022 1711)"
@@ -2602,6 +3076,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/B-4-beitraege.md
 
+  entscheid_b_4_5:
+    title: "Entscheid B-4.5: Einkommen unter dem Freibetrag nach dem Referenzalter"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/B-4-beitraege.md
+
   entscheid_c_1_4:
     title: "Entscheid C-1.4: Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten"
     publisher: OpenAHV
@@ -2613,6 +3093,24 @@ sources:
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/C-1-rentenalter-und-rentenbezug.md
+
+  entscheid_c_1_6:
+    title: "Entscheid C-1.6: Witwen in der Rentenstatistik und erleichterter Vorbezug"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-1-rentenalter-und-rentenbezug.md
+
+  entscheid_c_1_7:
+    title: "Entscheid C-1.7: Kürzung beim Vorbezug nach bezogenen Jahren"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-1-rentenalter-und-rentenbezug.md
+
+  entscheid_c_2_10:
+    title: "Entscheid C-2.10: Kinderrenten nach dem Alter von Eltern und Kindern"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-2-hinterlassenen-und-kinderrenten.md
 
   entscheid_c_2_3:
     title: "Entscheid C-2.3: Witwerrenten nach dem Urteil des EGMR"
@@ -2631,6 +3129,12 @@ sources:
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/C-2-hinterlassenen-und-kinderrenten.md
+
+  entscheid_c_3_13:
+    title: "Entscheid C-3.13: Plafond der Ehepaare zusammen mit Gutschriften und Referenzalter"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
 
   entscheid_c_3_4:
     title: "Entscheid C-3.4: Erziehungs- und Betreuungsgutschriften"
@@ -2680,6 +3184,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
 
+  entscheid_c_3_12:
+    title: "Entscheid C-3.12: Spätere Kürzung der Ehemänner"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
+
   entscheid_c_4_4:
     title: "Entscheid C-4.4: Verzögerung des Rentenindexes"
     publisher: OpenAHV
@@ -2722,6 +3232,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md
 
+  entscheid_c_5_8:
+    title: "Entscheid C-5.8: Jahresbeträge aus zwei Jahresenden"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md
+
   entscheid_c_6_1:
     title: "Entscheid C-6.1: Verhältnis zu den Renten in der Schweiz"
     publisher: OpenAHV
@@ -2736,6 +3252,18 @@ sources:
 
   entscheid_c_6_3:
     title: "Entscheid C-6.3: Abstand zwischen Grenzarbeit und Rente"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-6-renten-im-ausland.md
+
+  entscheid_c_6_5:
+    title: "Entscheid C-6.5: Ansprüche der Ausgewanderten"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-6-renten-im-ausland.md
+
+  entscheid_c_6_6:
+    title: "Entscheid C-6.6: Beitragsjahre der zusätzlich Gewanderten"
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/C-6-renten-im-ausland.md
@@ -2784,6 +3312,12 @@ sources:
 
   entscheid_d_2_5:
     title: "Entscheid D-2.5: Negativer Fonds"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-2-fonds-und-anlageergebnis.md
+
+  entscheid_d_2_6:
+    title: "Entscheid D-2.6: Zins der IV, gebundenes Geld und Kosten des Fonds"
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/D-2-fonds-und-anlageergebnis.md
@@ -2865,6 +3399,12 @@ sources:
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/L-2-alternative-parametersaetze.md
+
+  entscheid_l_3_6:
+    title: "Entscheid L-3.6: Unsichere Annahmen mit einem zweiten Wert"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/L-3-sensitivitaet-und-unsicherheit.md
 
   entscheid_l_3_1:
     title: "Entscheid L-3.1: Bandbreiten der Sensitivität"

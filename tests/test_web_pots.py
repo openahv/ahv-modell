@@ -51,7 +51,7 @@ def test_the_key_numbers_of_the_capital_per_birth(result: dict[str, Any]) -> Non
     pot = result["pots"]["birth_capital"]
     assert (pot["start_year"], pot["mark_year"], pot["payout_year"]) == (2030, 2095, 2095)
     assert pot["payment"]["nominal"] == pytest.approx(pot["births"] * 30000 / 1e6)
-    assert pot["paid_by_ahv"] is True
+    assert pot["payer"] == "ahv"
     # One child: 30 000 francs of 2030 with 64 years of return after the half year of 2030.
     prices = np.divide(
         result["yearly"]["birth_capital_payments"][5],
@@ -64,6 +64,24 @@ def test_the_key_numbers_of_the_capital_per_birth(result: dict[str, Any]) -> Non
     assert pot["pension_per_month"]["real"] == pytest.approx(1548, abs=5)
 
 
+@pytest.mark.parametrize(
+    ("changes", "age", "payout", "relief"),
+    [
+        ({}, 65, 2095, 2095),
+        ({"birth_capital_payout_shift": -5}, 60, 2090, 2095),
+        ({"birth_capital_payout_shift": 5}, 70, 2100, 2100),
+        ({"reference_age_men": 66, "reference_age_women": 66}, 66, 2096, 2096),
+    ],
+)
+def test_the_marked_year_follows_the_duration_of_the_investment(
+    changes: dict[str, float], age: int, payout: int, relief: int
+) -> None:
+    pot = web_export.calculate("base", {**BOTH, **changes})["pots"]["birth_capital"]
+    assert (pot["payout_age"], pot["years_invested"]) == (age, age)
+    assert (pot["mark_year"], pot["payout_year"], pot["relief_year"]) == (payout, payout, relief)
+    assert pot["payout_shift"] == changes.get("birth_capital_payout_shift", 0)
+
+
 def test_the_key_numbers_of_the_solidarity_fund(result: dict[str, Any]) -> None:
     pot = result["pots"]["solidarity_fund"]
     assert pot["lasting"] is True
@@ -74,6 +92,44 @@ def test_the_key_numbers_of_the_solidarity_fund(result: dict[str, Any]) -> None:
     )
     assert pot["payout"]["real"] == pytest.approx(pot["federal"]["real"] + pot["cantons"]["real"])
     assert pot["covered"] == pytest.approx(pot["payout"]["real"] / pot["el"]["real"])
+
+
+@pytest.mark.parametrize(
+    ("payer", "in_base", "name", "shares"),
+    [
+        (1, 1, "ahv", (0.798, 0.202, 0.0)),
+        (1, 0, "ahv", (1.0, 0.0, 0.0)),
+        (0, 1, "bund", (0.0, 1.0, 0.0)),
+        (2, 1, "el", (0.0, 0.3054, 0.6946)),
+    ],
+)
+def test_who_bears_the_payments_of_the_first_year(
+    payer: int, in_base: int, name: str, shares: tuple[float, float, float]
+) -> None:
+    """20.2 percent (Art. 103 AHVG) or 5/8 of 48.9 percent (Art. 13 ELG) for the Confederation."""
+    settings = {
+        f"{pot}_{setting}": value
+        for pot in web_pots.POTS
+        for setting, value in (("financed_by_ahv", payer), ("in_federal_base", in_base))
+    }
+    result = web_export.calculate("base", {**BOTH, **settings})
+    for pot in web_pots.POTS:
+        shown = result["pots"][pot]
+        borne = [shown["borne"][part] for part in ("ahv", "federal", "cantons")]
+        assert shown["payer"] == name
+        assert sum(borne) == pytest.approx(shown["payment"]["nominal"])
+        assert np.divide(borne, sum(borne)) == pytest.approx(shares, abs=1e-4)
+        assert shown["federal_share"] == pytest.approx(shares[1], abs=1e-4)
+
+
+def test_what_the_page_shows_as_borne_by_the_fund_is_what_the_fund_loses() -> None:
+    """The part of the fund against two runs: the result of the AHV in 2030 without and with the
+    payments differs by exactly this part."""
+    off = web_export.calculate("base", {})["yearly"]
+    on = web_export.calculate("base", BOTH)
+    column, year = "pay_as_you_go_result", 2030 - 2025
+    lost = off[column][year] - on["yearly"][column][year]
+    assert lost == pytest.approx(sum(on["pots"][pot]["borne"]["ahv"] for pot in web_pots.POTS))
 
 
 def test_the_payments_of_the_ahv_are_part_of_its_expenditure(result: dict[str, Any]) -> None:
@@ -99,7 +155,34 @@ def test_a_late_start_marks_the_last_model_year() -> None:
     values = {name: np.full(len(base.years), value) for name, value in changes.items()}
     parameters = dataclasses.replace(base, values={**base.values, **values})
     pot = web_pots.pots(run(parameters), parameters)["birth_capital"]
-    assert pot["payout_year"] is None
-    assert pot["mark_year"] == 2130
+    assert (pot["payout_year"], pot["payout_age"], pot["relief_year"]) == (None, None, None)
+    assert (pot["mark_year"], pot["years_invested"]) == (2130, 60)
     assert pot["pension_per_month"] is None
     assert pot["per_child"]["real"] > 0
+
+
+# --------------------------------------------------------------------------------------
+# From which return on the pots pay off for the AHV fund
+# --------------------------------------------------------------------------------------
+
+
+def test_below_the_break_even_return_the_fund_ends_lower_with_the_pots() -> None:
+    """The card of the start page names this return: with a tenth of a point more the fund stands
+    higher in the last year, with a tenth less lower. The default lies above it."""
+    pots = {"birth_capital_amount": 30000, "solidarity_fund_amount": 5000}
+    threshold = web_export.pot_break_even_return("base", pots)
+    assert 0.03 < threshold < web_export.default_pot_returns()["birth_capital"]
+    without = web_export.calculate("base", {})["yearly"]["fund_ratio"][-1]
+    # real = (1 + nominal) / (1 + inflation) - 1 - costs, solved for the nominal return
+    resolved = web_export.resolved_settings("base", {})
+    inflation = resolved.at_start("birth_capital_inflation")
+    costs = resolved.at_start("birth_capital_cost_rate")
+    ends = []
+    for step in (-0.001, 0.001):
+        nominal = (1 + threshold + step + costs) * (1 + inflation) - 1
+        returns = {
+            "birth_capital_nominal_return": nominal,
+            "solidarity_fund_nominal_return": nominal,
+        }
+        ends.append(web_export.calculate("base", {**pots, **returns})["yearly"]["fund_ratio"][-1])
+    assert ends[0] < without < ends[1]

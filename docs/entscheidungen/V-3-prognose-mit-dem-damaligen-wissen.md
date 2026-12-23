@@ -312,10 +312,10 @@ Rundung wie im Basisfall ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)
 - Die Läufe ohne Verzögerung oder mit Rundung auf 1 Franken rechnen: widerspräche der Praxis vor den Startjahren; die
   Werte stehen nur als Nebenrechnung.
 
-**Wirkung:** Ohne Verzögerung lägen 10 statt 7 Fehler ausserhalb der Schwelle b1 (grösster +9,65 Prozent), mit zwei
-Jahren Verzögerung 6, mit Rundung auf 1 Franken 8. Das Urteil zu b1 bleibt in allen Fällen «verfehlt». b3 wäre ohne
+**Wirkung:** Ohne Verzögerung lägen 10 statt 7 Fehler ausserhalb der Schwelle b1 (grösster +9,75 Prozent), mit zwei
+Jahren Verzögerung 6, mit Rundung auf 1 Franken 7. Das Urteil zu b1 bleibt in allen Fällen «verfehlt». b3 wäre ohne
 Verzögerung bei zwei Horizonten verfehlt, mit zwei Jahren Verzögerung bei keinem und mit Rundung auf 1 Franken bei
-einem, dem Horizont 10 statt 5; das Urteil zu b3 ist gegen diese Regel nicht robust (Skript
+einem, dem Horizont 10; das Urteil zu b3 ist gegen diese Regel nicht robust (Skript
 `scripts/vergangenheit_nebenrechnungen.py`, Ergebnisse in `validation/vergangenheit_nebenrechnungen.yaml`; Kapitel
 «Validierung», Abschnitt «Ergebnisse zur Mechanik»).
 
@@ -340,7 +340,7 @@ Wissen geschätzt?
 **Entscheid:** Nach derselben Regel wie im Basisfall, aber nur mit Daten bis zum Startjahr, und die Trends des
 Basisfalls laufen als Variante.
 
-1. Neurente: mittlere Veränderung der letzten fünf Jahre bis zum Startjahr; Renten im Ausland: Ausgleichsgerade der
+1. Neurente: mittlere Veränderung der letzten fünf Jahre bis zum Startjahr (bei den Männern höchstens bis 2024); Renten im Ausland: Ausgleichsgerade der
    elf Jahre bis zum Startjahr ([Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6)).
 2. Fehlen Daten vor dem Startjahr, gälte der Trend des Basisfalls, mit Eintrag in der Liste «Wissen von 2026»; die
    Daten reichen bis 2001, kein Trend fällt zurück.
@@ -360,9 +360,9 @@ das steht unter den Grenzen. Die Variante mit den Trends des Basisfalls zeigt, w
 
 - Die Trends des Basisfalls im Hauptlauf: beruhen auf Daten bis 2025.
 
-**Wirkung:** Gemessen nur bis 2015 erhöhen die Trends den Fehler der Ausgaben 2025 beim Start 2015 um 1,36
-Prozentpunkte; beim Horizont 5 tragen sie im Mittel +0,52 Prozentpunkte bei. Mit den Trends des Basisfalls läge der
-mittlere Fehler beim Horizont 5 bei 3,15 statt 3,67 Prozent, und b3 wäre erfüllt; b1 bliebe verfehlt, mit 6 statt 7
+**Wirkung:** Gemessen nur bis 2015 erhöhen die Trends den Fehler der Ausgaben 2025 beim Start 2015 um 1,28
+Prozentpunkte; beim Horizont 5 tragen sie im Mittel +0,46 Prozentpunkte bei. Mit den Trends des Basisfalls läge der
+mittlere Fehler beim Horizont 5 bei 3,02 statt 3,49 Prozent, b3 hielte mit mehr Platz; b1 bliebe verfehlt, mit 6 statt 7
 Fehlern ausserhalb (Kapitel «Validierung», Abschnitt «Schwellen und Ergebnis»; gerechnet von `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `new_pension_trend_men`, `new_pension_trend_women`, `abroad_pension_ratio_trend_men`,
@@ -451,7 +451,7 @@ der der Fassung vom 16.9.2024. Er liegt nach dem Stichtag und steht darum als Au
 
 **Wirkung:** In Worten: Die Urteile bleiben gleich. Mit beiden verworfenen Alternativen in den Läufen ab 2019 und
 2021 (kein Strukturfaktor, Strukturfaktoren des Basisfalls) liegen bei b1 wie im Lauf nach Plan 7 von 22 Fehlern
-ausserhalb, b2 bleibt erfüllt, b3 bleibt beim Horizont 5 verfehlt; der Strukturfaktor wirkt über die Einnahmen
+ausserhalb, b2 bleibt erfüllt, b3 bleibt beim Horizont 5 knapp erfüllt; der Strukturfaktor wirkt über die Einnahmen
 (Skript `scripts/vergangenheit_nebenrechnungen.py`, Ergebnisse in `validation/vergangenheit_nebenrechnungen.yaml`;
 Kapitel «Unklarheiten und Streitpunkte»). Die Wirkung im Lauf steckt in der Gruppe «Löhne» der Zerlegung
 ([Entscheid V-3.13 (Zerlegung des Fehlers)](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-13)).
@@ -495,8 +495,8 @@ und welcher aus dem Wechsel der Rechnungslegung.
   veröffentlichte Annahme; er steht als Nebenrechnung.
 - Eine Schwelle für den Fonds: beurteilte Schwankungen der Märkte.
 
-**Wirkung:** Aus den Fassungen abgeleitet, lägen die Renditen zwischen 1,74 und 2,45 Prozent, für die Fassung 2016 bei
-2,00 Prozent. Mit diesen Sätzen statt 2 Prozent änderte sich der Fehler des Fonds 2025 um höchstens 2,10 Prozentpunkte
+**Wirkung:** Aus den Fassungen abgeleitet, lägen die Renditen zwischen 1,76 und 2,50 Prozent, für die Fassung 2016 bei
+2,08 Prozent. Mit diesen Sätzen statt 2 Prozent änderte sich der Fehler des Fonds 2025 um höchstens 2,09 Prozentpunkte
 der Ausgaben (Skript `scripts/vergangenheit_nebenrechnungen.py`; Kapitel «Validierung», Abschnitt «Grenzen»).
 
 **Im Modell:** Parameter `fund_real_return` (2 Prozent); Plan `validation/vergangenheit.yaml`, Eingabe `fund_return`
@@ -546,9 +546,9 @@ Konsumentenpreise), Blatt «Index_y», Jahresdurchschnitte.
 - Das Urteil zu laufenden Preisen: rechnete die Teuerung 2022 und 2023, die weder das Modell noch das BSV annahmen, in
   den Fehler; drei Fassungen gibt es zudem nur in Preisen des Jahrgangs.
 
-**Wirkung:** Zu laufenden Preisen, nur zur Information, lägen bei b1 4 von 22 und bei b2 5 von 21 Fehlern ausserhalb
-(grösster −6,51 Prozent, Start 2019, Jahr 2024), und b3 wäre beim Horizont 5 verfehlt. Bei den Horizonten 6 bis 9 liegt
-der grösste Fehler der Ausgaben bei +10,33 Prozent (Start 2015, Jahr 2024), ohne Schwelle (Kapitel «Validierung»;
+**Wirkung:** Zu laufenden Preisen, nur zur Information, lägen bei b1 4 von 22 und bei b2 4 von 21 Fehlern ausserhalb
+(grösster −6,29 Prozent, Start 2019, Jahr 2024). b3 hielte auch dort, beim Horizont 5 knapp (2,78 gegen 2,81 Prozent). Bei den
+Horizonten 6 bis 9 liegt der grösste Fehler der Ausgaben bei +10,14 Prozent (Start 2015, Jahr 2024), ohne Schwelle (Kapitel «Validierung»;
 gerechnet von `uv run ahv build-docs`).
 
 **Im Modell:** `validation/vergangenheit.yaml`, Abschnitt `test_b.thresholds`. Code `src/ahv_model/hindcast.py`,
@@ -575,7 +575,8 @@ Mechanik stehen daneben und ändern kein Urteil.
    Regel des Basisfalls, die ab den Indexständen der letzten Verordnung misst
    ([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](C-4-rentenanpassung.md#c-4-3)), steht daneben.
 2. Ein Test hält die Kennzahlen des Laufs nach Plan fest, damit eine Änderung der Mechanik kein Urteil still ändert.
-3. Urteile: b1 verfehlt, b2 erfüllt, b3 beim Horizont 5 verfehlt.
+3. Ändert sich das Modell, urteilt derselbe Plan mit dem geänderten Modell neu. Das frühere Urteil steht daneben.
+4. Urteile: b1 verfehlt, b2 erfüllt, b3 beim Horizont 5 knapp erfüllt. Bis Version 1.0 war b3 dort verfehlt.
 
 **Begründung:** Eine Schwelle hat nur Wert, wenn das Urteil nicht von Entscheiden abhängt, die nach dem Blick auf das
 Ergebnis fallen ([Entscheid V-1.1 (Prüfschwellen vorab festgelegt)](V-1-grundsaetze.md#v-1-1)). Zeigt eine Prüfung einen
@@ -584,10 +585,15 @@ Fehler der Mechanik, wird er durch einen eigenen Entscheid behoben
 behobenen Mechanik wird gezeigt. Das Urteil bleibt aber beim Lauf, wie der Plan ihn festlegt. Sonst könnte man jede
 Regel so lange ändern, bis eine Schwelle hält.
 
+*b3 hat das Urteil gewechselt.* In Version 1.0 lag der mittlere Fehler beim Horizont 5 bei 3,67 Prozent, über der Grenze von 3,55.
+Die Korrekturen der Schlussprüfung vom Dezember 2026 senken ihn auf 3,49 Prozent. Sie kamen, nachdem das erste Urteil bekannt war.
+Keine ist an diesem Test gewählt: Sie folgen aus Gesetz, Betriebsrechnung und Statistik, und jede hat ihren eigenen Entscheid. Trotzdem
+ist das neue Urteil schwach, denn der Abstand zur Grenze ist kleiner als die Wirkung einzelner Regeln.
+
 Die Läufe daneben zeigen, wie robust ein Urteil ist. b1 ist in jeder Variante verfehlt: nach Plan 7, mit der Regel der
-Minimalrente des Basisfalls 5, mit den Trends des Basisfalls 6 und ohne Kalibrierungsfaktoren 9 von 22 Fehlern
-ausserhalb. b3 hängt an Regeln: Mit den Trends des Basisfalls wäre es erfüllt, mit der Regel der Minimalrente des
-Basisfalls wäre statt des Horizonts 5 der Horizont 10 verfehlt
+Minimalrente des Basisfalls 5, mit den Trends des Basisfalls 6 und ohne Kalibrierungsfaktoren 6 von 22 Fehlern
+ausserhalb. b3 hängt an Regeln: Mit den Trends und mit der Regel der Minimalrente des Basisfalls hält es ebenfalls, ohne
+Verzögerung des Rentenindexes oder mit Rundung auf 1 Franken nicht
 ([Entscheid V-3.6 (Aus Verordnungen abgeleitete Regeln)](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-6)). Das steht
 offen im Bericht; das Urteil ändert es nicht.
 
@@ -606,20 +612,21 @@ liest und der Test die Ergebnisse des Laufs nach Plan festhält.
 - Das Urteil dem Lauf mit der Regel des Basisfalls überlassen: fällte das Urteil nach einem Lauf, dessen Mechanik nicht
   die des Plans ist.
 - Plan oder Schwellen nach einem Lauf anpassen: machte die Schwellen wertlos.
-- Das Urteil mit den Trends des Basisfalls fällen (b3 erfüllt): enthielte Wissen von später.
+- Das Urteil mit den Trends des Basisfalls fällen (b3 klarer erfüllt): enthielte Wissen von später.
+- Beim Urteil von Version 1.0 bleiben: beschriebe ein Modell, das es nicht mehr gibt. Der Bericht nennt darum beide.
 
-**Wirkung:** Lauf nach Plan, in Preisen des Jahrgangs: b1 verfehlt, 7 von 22 Fehlern ausserhalb, grösster +6,70 Prozent
-(Start 2015, Jahr 2025); b2 erfüllt, 0 von 21 ausserhalb, grösster −2,12 Prozent; b3 beim Horizont 5 verfehlt (Modell
-3,67 Prozent, BSV 2,55 Prozent, Grenze 3,55 Prozent), bei den Horizonten 1, 3 und 10 eingehalten. Daneben, mit der Regel
-der Minimalrente des Basisfalls: b1 5 von 22 ausserhalb (grösster +7,54 Prozent), b3 beim Horizont 10 verfehlt (8,04
-gegen 7,90 Prozent); in Test c Ausgaben 2040 von 75’311 statt 74’321 Mio. Franken, c2 bleibt erfüllt (Kapitel
+**Wirkung:** Lauf nach Plan, in Preisen des Jahrgangs: b1 verfehlt, 7 von 22 Fehlern ausserhalb, grösster +6,80 Prozent
+(Start 2015, Jahr 2025); b2 erfüllt, 0 von 21 ausserhalb, grösster −2,01 Prozent; b3 erfüllt, beim Horizont 5 knapp (Modell
+3,49 Prozent, BSV 2,55 Prozent, Grenze 3,55 Prozent). Daneben, mit der Regel
+der Minimalrente des Basisfalls: b1 5 von 22 ausserhalb (grösster +7,64 Prozent), b3 erfüllt, beim Horizont 10 knapp (7,77
+gegen 7,90 Prozent); in Test c Ausgaben 2040 von 75’780 statt 74’784 Mio. Franken, c2 bleibt erfüllt (Kapitel
 «Validierung», Abschnitte «Schwellen und Ergebnis» und «Ergebnisse zur Mechanik»; gerechnet von `uv run ahv build-docs`).
 
 **Im Modell:** Code `src/ahv_model/hindcast.py`: Das Feld `index_from` des Testplans (`Plan`) wählt die Regel der
 Minimalrente, `start_year` im Lauf nach Plan, `last_ordinance` im Lauf mit der Regel des Basisfalls; die Funktionen
 `check_threshold`, `decomposition` und `run_test_c` rechnen beide Läufe. Kapitel «Validierung», Abschnitte «Schwellen und
 Ergebnis» und «Ergebnisse zur Mechanik»; Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Prüfung an der
-Vergangenheit: Schwellen b1 und b3 verfehlt» ([Entscheid L-3.4 (Unklarheiten und Streitpunkte)](L-3-sensitivitaet-und-unsicherheit.md#l-3-4)).
+Vergangenheit: Schwelle b1 verfehlt» ([Entscheid L-3.4 (Unklarheiten und Streitpunkte)](L-3-sensitivitaet-und-unsicherheit.md#l-3-4)).
 
 **Regler:** nein.
 
@@ -643,7 +650,8 @@ allen Ist-Eingaben.
    Strukturfaktor und den Treiber der Mehrwertsteuer.
 2. Jede Gruppe wird zur Kontrolle der Reihenfolge auch einzeln ersetzt.
 3. Die Teile summieren sich zum Fehler des Laufs; Massstab ist das Ist, nicht das BSV.
-4. Jeder Fehler hinter einer verfehlten Schwelle wird einzeln zerlegt.
+4. Jeder Fehler hinter einer verfehlten Schwelle wird einzeln zerlegt. Hält b3 bei allen Horizonten, stehen dort die Fehler des
+   Horizonts, der der Grenze am nächsten liegt.
 
 **Begründung:** Wer nacheinander je eine Gruppe von Eingaben durch das Ist ersetzt, erhält Teile, die sich genau zum
 Fehler addieren: Jeder Teil ist der Beitrag einer Eingabe von damals. Die Reihenfolge ändert die Teile; darum steht
@@ -663,13 +671,13 @@ und [Entscheid V-2.1 (Rückrechnung mit Ist-Eingaben)](V-2-rueckrechnung-2015-bi
 - Gegen das BSV statt gegen das Ist zerlegen: Von den Fassungen liegen nur Summen vor.
 - Nur jede Gruppe einzeln ersetzen: Die Teile addierten sich nicht zum Fehler.
 
-**Wirkung:** Beim Start 2015 setzt sich der Fehler der Ausgaben 2025 im Recht von damals, dem Rechtsstand (i), von +7,20
-Prozent so zusammen (Prozentpunkte): Gesetz +0,50, Bevölkerung +4,66, Teuerung −0,64, Löhne +1,20, Minimalrente +0,40,
-Trends +1,36, Rückrechnung −0,29. Ohne den Teil «Gesetz», also im später beschlossenen Recht, dem Rechtsstand (ii),
-bleiben +6,70 Prozent (Handrechnung: 7,20 − 0,50); das ist der grösste Fehler, an dem die Schwelle b1 gemessen wird
+**Wirkung:** Beim Start 2015 setzt sich der Fehler der Ausgaben 2025 im Recht von damals, dem Rechtsstand (i), von +6,93
+Prozent so zusammen (Prozentpunkte): Gesetz +0,13, Bevölkerung +4,48, Teuerung −0,64, Löhne +1,21, Minimalrente +0,40,
+Trends +1,28, Rückrechnung +0,07. Ohne den Teil «Gesetz», also im später beschlossenen Recht, dem Rechtsstand (ii),
+bleiben +6,80 Prozent (Handrechnung: 6,93 − 0,13); das ist der grösste Fehler, an dem die Schwelle b1 gemessen wird
 ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)). Mit allen
-Ist-Eingaben bleibt 2025 höchstens 0,37 Prozentpunkte Fehler der Ausgaben, über alle Jahre und Startjahre höchstens
-0,74; die Mechanik trifft die Ausgaben, wenn die Eingaben stimmen. Bei den Einnahmen bleiben bis 2,90 Prozentpunkte, der
+Ist-Eingaben bleibt 2025 und über alle Jahre und Startjahre höchstens 0,68 Prozentpunkte Fehler der Ausgaben; die Mechanik
+trifft die Ausgaben, wenn die Eingaben stimmen. Bei den Einnahmen bleiben bis 2,85 Prozentpunkte, der
 Sprung des AHV-pflichtigen Einkommens 2021 (Kapitel «Validierung», Abschnitt «Zerlegung des Fehlers»; gerechnet von `uv
 run ahv build-docs`).
 

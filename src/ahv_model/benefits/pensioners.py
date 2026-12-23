@@ -19,9 +19,10 @@ provisions), so :math:`d` is not always a whole number.
 
 Two simplifications. The entitlement begins on the first day of the month after the reference age
 (Art. 21 para. 2 AHVG); the model works in years and interpolates linearly, which puts the weight of
-the rate :math:`\beta_s(0)` up to :math:`|d| / 11` too high for :math:`-1 < d < 0`. And women of the
-transition cohorts may draw early from the age of 62 (Art. 40c AHVG); the model gives them the same
-years of early drawing as everybody else.
+the rate :math:`\beta_s(0)` up to :math:`|d| / 11` too high for :math:`-1 < d < 0`. And the profile
+below holds for the ordinary years of early drawing; women of the transition cohorts may draw early
+from the age of 62 (Art. 40c AHVG) and have a window and a rate of their own
+(:mod:`ahv_model.benefits.women_take_up`; decision C-1.6).
 
 **Profile.** The rate is given at the whole numbers :math:`d = d_0, d_0 + 1, \dots` and linear in
 between; below the first point it is the first value, above the last point the last one:
@@ -88,7 +89,12 @@ All ages below :math:`a^{E}` must have :math:`d \le 0`, that is a reference age 
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
+
+if TYPE_CHECKING:
+    from ahv_model.benefits.women_take_up import EarlyDrawing
 
 
 def take_up_rate(
@@ -96,6 +102,7 @@ def take_up_rate(
     first_offset: int,
     offset: np.ndarray,
     window_extension: np.ndarray | None = None,
+    early: EarlyDrawing | None = None,
 ) -> np.ndarray:
     r"""Take-up rate :math:`\beta_s(d)`, linear between the points of the profile.
 
@@ -118,6 +125,10 @@ def take_up_rate(
         :math:`e`, years by which the window of early drawing is longer than the profile's,
         ``[year, sex, age]`` (:func:`ahv_model.reference_age.early_drawing_extension`); ``None``
         is 0 everywhere.
+    early : EarlyDrawing or None
+        Window and rate of early drawing by cell, for the women (decision C-1.6;
+        :func:`ahv_model.benefits.women_take_up.early_drawing_of_women`); ``None``: the profile
+        holds everywhere.
 
     Returns
     -------
@@ -129,16 +140,23 @@ def take_up_rate(
     rate = np.empty(offset.shape)
     for sex in range(profile.shape[0]):
         rate[:, sex] = np.interp(offset[:, sex], points, profile[sex])
+    if early is not None:
+        extension = 0.0 if window_extension is None else window_extension
+        at_first, at_early = interpolation_weights(offset, early.years + extension)
+        by_cell = at_first * profile[:, -first_offset][None, :, None] + at_early * early.rate
+        rate = np.where(early.cells & (offset <= 0), by_cell, rate)
     if window_extension is None:
         return rate
     longer = (window_extension != 0) & (offset <= 0)
+    if early is not None:
+        longer &= ~early.cells
     if not longer.any():
         return rate
     early_years = -first_offset - 1
     first_weight, early_weight = interpolation_weights(offset, early_years + window_extension)
-    early = profile[:, 1][None, :, None]
+    drawn_early = profile[:, 1][None, :, None]
     first = profile[:, early_years + 1][None, :, None]
-    return np.where(longer, first_weight * first + early_weight * early, rate)
+    return np.where(longer, first_weight * first + early_weight * drawn_early, rate)
 
 
 def interpolation_weights(

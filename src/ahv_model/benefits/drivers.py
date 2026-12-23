@@ -86,3 +86,54 @@ def population_between(
     first = first[:, None, None] if first.ndim == 1 else first
     weight = np.where(ages >= first, np.clip(upper - ages, 0, 1), 0)
     return (population * weight).sum(axis=2)
+
+
+PENSIONS_OF_A_COUPLE = 2
+"""A couple has two pensions, each at most the maximum pension: their sum is at most twice it."""
+
+
+def share_undone(cap: np.ndarray, base_cap: float, form: float) -> np.ndarray:
+    r"""Part :math:`h` of the cut through the cap on a couple's pensions that a higher cap undoes.
+
+    Each pension is at most the maximum pension, so a cap of twice the maximum pension cuts
+    nothing. With the part :math:`x` of the way there from the cap :math:`f_0` of the base year
+    (decision C-3.11; the credits follow the same form, decision C-3.13):
+
+    .. math::
+
+        x(t) = \frac{f(t) - f_0}{2 - f_0}, \qquad h(t) = 1 - \bigl(1 - x(t)\bigr)^{k}
+
+    Parameters
+    ----------
+    cap : numpy.ndarray
+        :math:`f(t)`, cap as a multiple of the maximum pension (1.5 is 150 percent), ``[year]``.
+    base_cap : float
+        :math:`f_0`, the cap of the base year (current law).
+    form : float
+        :math:`k`, the form of the costs between :math:`f_0` and 2 (parameter
+        ``couple_cap_form``).
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`h(t)` between 0 and 1, ``[year]``; exactly 0 where the cap is that of the base
+        year, and in every year if the base year has no cap (:math:`f_0 \ge 2`): then the
+        statistics contain no cut to undo.
+
+    Raises
+    ------
+    ValueError
+        If the cap lies below that of the base year: how many couples a lower cap would cut is not
+        published, so the model does not compute it (decision C-3.11).
+    """
+    if np.any(cap < base_cap):
+        raise ValueError(
+            "Modul C: Höchstbetrag der Renten eines Ehepaars: Einen Plafond unter dem geltenden "
+            f"Recht ({base_cap:.0%} der Maximalrente) rechnet das Modell nicht, gefunden "
+            f"{float(cap.min()):.0%}. Wie viele Ehepaare ein tieferer Plafond kürzen würde, ist "
+            "nicht veröffentlicht (Entscheid C-3.11)."
+        )
+    if base_cap >= PENSIONS_OF_A_COUPLE:  # no cap in the base year: there is no cut to undo
+        return np.zeros(len(cap))
+    way = np.clip((cap - base_cap) / (PENSIONS_OF_A_COUPLE - base_cap), 0.0, 1.0)
+    return 1.0 - (1.0 - way) ** form

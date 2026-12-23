@@ -37,9 +37,10 @@ import unicodedata
 import urllib.parse
 import zipfile
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from decimal import ROUND_HALF_UP, Decimal
+from functools import cache
 from importlib import metadata
 from pathlib import Path
 from typing import Any
@@ -47,8 +48,17 @@ from typing import Any
 from latex2mathml.converter import convert as latex_to_mathml
 from markdown_it import MarkdownIt
 
-from ahv_model import paths, reference_age_effect, web_export, web_sheet, web_start
+from ahv_model import (
+    paths,
+    reference_age_effect,
+    web_assumptions,
+    web_export,
+    web_sheet,
+    web_start,
+)
 from ahv_model.decisions import PAGE_NAME, PARTS
+from ahv_model.finance import indicators
+from ahv_model.parameters import Override
 from ahv_model.yaml_io import read_yaml
 
 WEB_DIR = Path(__file__).resolve().parent
@@ -121,6 +131,25 @@ def format_quantity(value: float | None, unit: str, texts: dict[str, str]) -> st
     return texts[f"einheit.{unit}"].replace("{zahl}", format_number(value * factor, decimals))
 
 
+def tenths(share: float, texts: dict[str, str]) -> str:
+    """A share of the runs in tenths, as a reader says it: «rund 7» or «5 bis 6».
+
+    The simulation is no measurement: earlier forecasts say nothing about the width of the fan
+    around «tief» and «hoch», so a text gives no single percent (decision L-4.5). A share further
+    than 0.4 tenths from the next whole tenth names both neighbours. ``formatTenths``
+    in ``static/js/format.js`` writes the same for the fan of the calculator.
+    """
+    exact = 10 * share
+    if exact < 0.6:
+        return texts["faecher.zehntel_wenig"]
+    if exact > 9.4:
+        return texts["faecher.zehntel_fast"]
+    nearest, below = math.floor(exact + 0.5), math.floor(exact)
+    if abs(exact - nearest) <= 0.4:
+        return texts["faecher.zehntel_rund"].format(zahl=nearest)
+    return texts["faecher.zehntel_zwischen"].format(von=below, bis=below + 1)
+
+
 # --------------------------------------------------------------------------------------
 # Texts with tokens
 # --------------------------------------------------------------------------------------
@@ -181,14 +210,29 @@ class Site:
             return self.number_button(label, f"q|{column}|{run_id}|{year}")
         if kind == "m":  # a landmark year of a run
             name, run_id = parts
-            year = self.data["runs"][run_id]["landmarks"][name]
+            marks = self.data["runs"][run_id]["landmarks"]
+            year = marks[name]
+            if year is None and name.startswith("fund_used_up") and not money_lasts(marks):
+                raise BuildError(
+                    f"Lauf «{run_id}»: «nie aufgebraucht» gilt nur, solange Geld angelegt ist "
+                    "(Entscheid D-2.1)"
+                )
             if year is None:
                 return html.escape(
                     self.texts["zahl.nie"].replace("{jahr}", str(model["last_year"]))
                 )
             return self.number_button(str(year), f"m|{name}|{run_id}")
+        if kind == "a":  # what the word «aufgebraucht» leaves out and what goes on (decision D-2.1)
+            return self.used_up_number(parts)
+        if kind == "v":  # first year in which a quantity misses its threshold against the BSV
+            missed = self.data["bsv"]["missed"][parts[0]]
+            if not missed:
+                raise BuildError(f"«{parts[0]}» hält seine Schwelle gegen das BSV in jedem Jahr")
+            return str(missed[0])
         if kind == "w":  # a number of the Monte Carlo simulation (decision L-4.6)
             return self.simulation_number(parts)
+        if kind == "t":  # the real return from which on the pots of an example pay off
+            return f"{format_number(100 * pot_threshold(parts[0]), 1)}{NARROW_SPACE}%"
         if kind == "e":  # what a prepared example saves per year (mean of some years)
             return self.example_saving(parts[0], int(parts[1]), int(parts[2]))
         if kind == "p":  # the value of a parameter in a scenario and a year
@@ -196,8 +240,12 @@ class Site:
             entry = self.data["parameters"][parameter_id]
             values = entry["values"].get(scenario, entry["values"]["base"])
             value = values[self.year_index(year)] if isinstance(values, list) else values
-            decimals = int(parts[3]) if len(parts) > 3 else 2
-            return self.number_button(format_number(value, decimals), f"p|{parameter_id}")
+            decimals = parts[3] if len(parts) > 3 else "2"
+            if decimals.endswith("%"):  # a share, written in percent
+                label = f"{format_number(100 * value, int(decimals[:-1]))}{NARROW_SPACE}%"
+            else:
+                label = format_number(value, int(decimals))
+            return self.number_button(label, f"p|{parameter_id}")
         if (
             kind == "b"
         ):  # a number of the example «Referenzalter 66» («Reicht das?», decision C-1.4)
@@ -222,14 +270,63 @@ class Site:
             return html.escape(str(self.config[parts[0]]))
         raise BuildError(f"Unbekanntes Zeichen «[[{kind} {argument}]]»")
 
+    def used_up_number(self, parts: list[str]) -> str:
+        """A number next to the year the money of the fund is used up (decision D-2.1).
+
+        ``ohne_darlehen <run> <year>``: the fund without the loan to the IV in percent of the
+        expenditure, the second column of the BSV; ``darlehen <run> <year>``: the loan itself;
+        ``gedeckt <run>``: how much of the expenditure the running revenue covers in the first
+        year that ends without money; ``tief <run>`` and ``tief_jahr <run>``: the lowest fund of
+        the projection, with the loan, in percent of the expenditure, and its year. Plain text, no
+        button: they are derived from two quantities or many years, and «Woher?» shows one number.
+        """
+        name, run_id = parts[0], parts[1]
+        run = self.data["runs"][run_id]
+        yearly = run["yearly"]
+        if name in ("tief", "tief_jahr"):
+            ratio = yearly["fund_ratio"]
+            place = min(range(1, len(ratio)), key=lambda index: ratio[index])
+            if name == "tief_jahr":
+                return str(self.data["model"]["years"][place])
+            label = format_quantity(ratio[place], "percent_of_expenditure", self.texts)
+            return html.escape(label).replace(" ", NARROW_SPACE)
+        if name == "gedeckt":
+            first = run["landmarks"]["fund_used_up_first"]
+            if first is None:
+                raise BuildError(f"Lauf «{run_id}»: Das Geld im Fonds ist nie aufgebraucht")
+            covered = 100 + yearly["pay_as_you_go_share"][self.year_index(first)]
+            return f"{format_number(covered, 0)}{NARROW_SPACE}%"
+        place = self.year_index(int(parts[2]))
+        money = yearly["fund_excl_iv_debt"][place]
+        if name == "darlehen":
+            label = format_quantity(yearly["fund"][place] - money, "chf_million", self.texts)
+        elif name == "ohne_darlehen":
+            ratio = float(indicators.fund_ratio(money, yearly["expenditure"][place]))
+            label = format_quantity(ratio, "percent_of_expenditure", self.texts)
+        else:
+            raise BuildError(f"Unbekannte Zahl zum Fonds «{' '.join(parts)}»")
+        return html.escape(label).replace(" ", NARROW_SPACE)
+
     def simulation_number(self, parts: list[str]) -> str:
         """A number of the stored Monte Carlo simulation of an official scenario.
 
-        ``leer <percentile> <run>``: the year of «Fonds leer» at the percentile 10, 50 or 90;
-        ``unter <percent> <year> <run>``: the probability of a fund below 0 or 50 percent of the
-        expenditure in a year; ``nie <run>``: the share of runs whose fund is never negative.
+        ``leer <percentile> <run>``: the year the money of the fund is used up at the percentile
+        10, 50 or 90; ``bis <year> <run>``: the share of runs in which that happens by a year;
+        ``nie <run>``: the share of runs in which money stays invested to the end;
+        ``unter <percent> <year> <run>``: the probability of a fund, with the loan to the IV, below
+        0 or 50 percent of the expenditure in a year. ``zehntel`` in front of ``bis`` or ``nie``
+        gives the share in tenths of the runs, «rund 7» or «5 bis 6» (:func:`tenths`).
         """
+        in_tenths = parts[0] == "zehntel"
+        parts = parts[1:] if in_tenths else parts
         scenario = self.data["stochastic"]["scenarios"][parts[-1]]
+        if parts[0] in ("bis", "nie"):
+            until = self.year_index(int(parts[1])) + 1 if parts[0] == "bis" else 0
+            empty = scenario["empty"]
+            share = sum(empty["by_year"][:until]) if until else empty["never"]
+            if in_tenths:
+                return tenths(share, self.texts)
+            return f"{format_number(100 * share)}{NARROW_SPACE}%"
         if parts[0] == "leer":
             year = scenario["empty"]["percentiles"][parts[1]]
             if year is None:
@@ -242,8 +339,6 @@ class Site:
         if parts[0] == "unter":
             share = scenario["below"][parts[1]][self.year_index(int(parts[2]))]
             return f"{format_number(share * 100, 0)}{NARROW_SPACE}%"
-        if parts[0] == "nie":
-            return f"{format_number(scenario['empty']['never'] * 100, 0)}{NARROW_SPACE}%"
         raise BuildError(f"Unbekannte Zahl der Simulation «{' '.join(parts)}»")
 
     def example_saving(self, example_id: str, first: int, last: int) -> str:
@@ -443,7 +538,14 @@ EXAMPLES_MARK = "<!--beispiele-->"
 QUESTIONS_MARK = "<!--fragen-->"
 """Where a page shows the prepared examples (a line of its own in the page text)."""
 
-EXAMPLE_VALUE = re.compile(r"\{(wert|basis|start|schritt|erreicht):([a-z0-9_]+)\}")
+EXAMPLE_VALUE = re.compile(r"\{(wert|basis|start|schritt|erreicht|rendite|schwelle):([a-z0-9_]+)\}")
+
+EXAMPLE_LATE_YEAR = 2070
+"""The second year of every card; the first is the last year the BSV computes. All cards show the
+same two years, so no card shows the best or the worst year of its lever."""
+
+TURN_POINTS = 1.0
+"""Points of one yearly expenditure from which an effect counts when its sign is compared."""
 
 
 def setting_number(setting: Any) -> float:
@@ -501,6 +603,36 @@ def reached_year(site: Site, parameter_id: str, based_on: str, setting: Any) -> 
         return int(reform["start"])
     steps = math.ceil(abs(reform["value"] - own) / reform["per_year"] - 1e-9)
     return int(reform["start"]) + max(steps, 1) - 1
+
+
+@cache
+def pot_threshold(example_id: str) -> float:
+    """The real return of the pots of an example from which on the AHV fund ends higher (D-5.2).
+
+    Two places of the site name it, the card and the figure of the pot; the runs are done once.
+    """
+    listed = read_yaml(EXAMPLES_FILE)["examples"]
+    example = next(entry for entry in listed if entry["id"] == example_id)
+    settings = web_export.site_settings(example["values"])
+    return web_export.pot_break_even_return(example["based_on"], settings)
+
+
+def turning_year(own: list[float], official: list[float], years: list[int]) -> int | None:
+    """The last year in which an effect on the fund has the opposite sign of its end, or ``None``.
+
+    Effects smaller than :data:`TURN_POINTS` have no sign. A lever that first costs and pays off
+    late has such a year; without it a card with two years would leave out how the story ends.
+    """
+    effects = [a - b for a, b in zip(own, official, strict=True)]
+    end = effects[-1]
+    if abs(end) < TURN_POINTS:
+        return None
+    opposite = [
+        year
+        for year, effect in zip(years, effects, strict=True)
+        if abs(effect) >= TURN_POINTS and (effect > 0) != (end > 0)
+    ]
+    return opposite[-1] if opposite else None
 
 
 def example_effect(
@@ -589,6 +721,56 @@ def example_numbers(site: Site) -> dict[str, str]:
     return example_enough(site, example["based_on"], settings, example["enough"])
 
 
+def money_lasts(landmarks: dict[str, int | None]) -> bool:
+    """Whether a run has money invested up to its last year: only then a page says «nie»."""
+    return landmarks["fund_debt_interest_first"] is None
+
+
+def used_up_words(site: Site, landmarks: dict[str, int | None]) -> str:
+    """The year the money of the fund is used up, or the words for a run without one (D-2.1)."""
+    year = landmarks["fund_used_up_first"]
+    if year is not None:
+        return str(year)
+    if money_lasts(landmarks):
+        return site.texts["zahl.nie"].replace("{jahr}", str(site.data["model"]["last_year"]))
+    return site.texts["zahl.nichts_angelegt"].replace(
+        "{jahr}", str(landmarks["fund_debt_interest_first"])
+    )
+
+
+def fund_words(
+    site: Site, shown: list[int], run: dict[str, Any], official: dict[str, Any] | None = None
+) -> dict[str, str]:
+    """The fund of a run, and of its scenario, in the two years of a card, for its sentences."""
+    words = {}
+    for name, year in zip(("", "_spaet"), shown, strict=True):
+        place = site.year_index(year)
+        words[f"jahr{name}"] = str(year)
+        for key, source in (("wert", run), ("basis", official)):
+            if source is not None:
+                value = source["yearly"]["fund_ratio"][place]
+                label = format_quantity(value, "percent_of_expenditure", site.texts)
+                words[f"{key}{name}"] = label.replace(" ", NARROW_SPACE)
+    return words
+
+
+def turn_sentence(site: Site, run: dict[str, Any], official: dict[str, Any]) -> str | None:
+    """What becomes of an effect on the fund that changes its sign after the years of the card."""
+    years = site.data["model"]["years"]
+    own, reference = run["yearly"]["fund_ratio"], official["yearly"]["fund_ratio"]
+    turn = turning_year(own, reference, years)
+    if turn is None:
+        return None
+    key = "beispiel.dreht_hoeher" if own[-1] > reference[-1] else "beispiel.dreht_tiefer"
+    ends = fund_words(site, [years[-1]] * 2, run, official)
+    return site.texts[key].format(
+        jahr=turn,
+        folgejahr=turn + 1,
+        ende=years[-1],
+        **{name: ends[name] for name in ("wert", "basis")},
+    )
+
+
 def examples(site: Site) -> list[dict[str, Any]]:
     """The prepared examples: slider values, texts and what the model computes for them.
 
@@ -613,9 +795,7 @@ def examples(site: Site) -> list[dict[str, Any]]:
     result = []
     for example in listed:
         based_on, values = example["based_on"], example["values"]
-        # Hebel mit später Wirkung nennen ein eigenes Jahr, sonst gilt der Vergleich mit dem BSV.
-        year = example.get("year", model["last_year_of_bsv_comparison"])
-        place = model["years"].index(year)
+        shown = [model["last_year_of_bsv_comparison"], EXAMPLE_LATE_YEAR]
         settings = web_export.site_settings(values)  # a development: support point (Q-2.12)
         try:
             run = web_export.calculate(based_on, settings)
@@ -632,7 +812,10 @@ def examples(site: Site) -> list[dict[str, Any]]:
         official = site.data["runs"][based_on]
 
         def filled(
-            match: re.Match[str], values: dict[str, Any] = values, based_on: str = based_on
+            match: re.Match[str],
+            values: dict[str, Any] = values,
+            based_on: str = based_on,
+            example_id: str = example["id"],
         ) -> str:
             kind, parameter_id = match.groups()
             if kind == "basis":
@@ -644,6 +827,11 @@ def examples(site: Site) -> list[dict[str, Any]]:
                 return format_number(step * 12, 0)
             if kind == "erreicht":
                 return str(reached_year(site, parameter_id, based_on, values[parameter_id]))
+            if kind == "rendite":  # of a pot, real, after its costs
+                share = web_export.default_pot_returns()[parameter_id]
+                return f"{format_number(100 * share, 2)}{NARROW_SPACE}%"
+            if kind == "schwelle":  # the return of the pots from which on the fund gains in the end
+                return f"{format_number(100 * pot_threshold(example_id), 1)}{NARROW_SPACE}%"
             entry = site.data["parameters"][parameter_id]
             return format_parameter(entry, setting_number(values[parameter_id]))
 
@@ -666,21 +854,18 @@ def examples(site: Site) -> list[dict[str, Any]]:
                 "question": texts[example["id"]].get("frage"),
                 "text": text,
                 "address": f"rechner.html#{query}",
-                "year": year,
                 "run": run,
-                "fund_ratio": run["yearly"]["fund_ratio"][place],
-                "fund_ratio_official": official["yearly"]["fund_ratio"][place],
-                "fund_ratio_upper": None
-                if run_upper is None
-                else run_upper["yearly"]["fund_ratio"][place],
+                "fund": fund_words(site, shown, run, official),
+                "fund_upper": None if run_upper is None else fund_words(site, shown, run_upper),
+                "turn": turn_sentence(site, run, official),
                 "upper_text": None
                 if not upper
                 else {
                     key: format_parameter(site.data["parameters"][key], setting_number(value))
                     for key, value in upper.items()
                 },
-                "negative_first": run["landmarks"]["fund_negative_first"],
-                "negative_first_official": official["landmarks"]["fund_negative_first"],
+                "used_up": used_up_words(site, run["landmarks"]),
+                "used_up_official": used_up_words(site, official["landmarks"]),
                 "effect": None
                 if not explain
                 else example_effect(site, based_on, settings, int(explain["year"])),
@@ -691,6 +876,78 @@ def examples(site: Site) -> list[dict[str, Any]]:
         )
     site.prepared.extend(result)
     return result
+
+
+def uncertain_assumptions(site: Site) -> dict[str, Any]:
+    """The uncertain assumptions with their texts and the numbers of their runs (decision L-3.6).
+
+    Raises
+    ------
+    BuildError
+        If the texts and ``parameters/assumptions.yaml`` do not name the same ones.
+    """
+    content = web_assumptions.for_site()
+    file = read_yaml(TEXTS_DIR / site.language / "unsicher.yaml")
+    listed = web_export.inputs().assumptions
+    overlaps = {a.overlap for a in listed.assumptions.values() if a.overlap}
+    for names, written in (
+        (set(listed.assumptions), set(file["annahmen"])),
+        (overlaps, set(file["ueberschneidung"])),
+        (set(listed.together), set(file["zusammen"])),
+        *(
+            (set(assumption.alternatives), set(file["annahmen"].get(key, {}).get("andere", ())))
+            for key, assumption in listed.assumptions.items()
+        ),
+    ):
+        if names != written:
+            raise BuildError(f"unsicher.yaml: Kennungen passen nicht: {sorted(names ^ written)}")
+
+    def filled(template: str, overrides: Mapping[str, Override] | None = None) -> str:
+        def number(match: re.Match[str]) -> str:
+            kind, parameter_id = match.groups()
+            if kind == "basis":
+                return base_value(site, parameter_id, web_export.BASE)
+            value = overrides[parameter_id].value if kind == "wert" and overrides else None
+            if value is None:
+                raise BuildError(f"unsicher.yaml: «{match.group(0)}» hat keinen Wert")
+            return format_parameter(site.data["parameters"][parameter_id], float(value))
+
+        return EXAMPLE_VALUE.sub(number, template)
+
+    def with_texts(entry: dict[str, Any]) -> dict[str, Any]:
+        texts, overrides = file["annahmen"][entry["id"]], listed.assumptions[entry["id"]]
+        return {
+            **entry,
+            "title": texts["titel"],
+            "question": texts["frage"],
+            "base_text": filled(texts["modell"]),
+            "why": texts["warum"],
+            "who": texts["klaeren"],
+            "alternatives": [
+                {
+                    **alternative,
+                    "text": filled(
+                        texts["andere"][alternative["id"]],
+                        overrides.alternatives[alternative["id"]],
+                    ),
+                }
+                for alternative in entry["alternatives"]
+            ],
+        }
+
+    return {
+        **content,
+        "assumptions": [with_texts(entry) for entry in content["assumptions"]],
+        "overlaps": file["ueberschneidung"],
+        "together": [
+            {
+                **entry,
+                "title": file["zusammen"][entry["id"]]["titel"],
+                "text": file["zusammen"][entry["id"]]["text"],
+            }
+            for entry in content["together"]
+        ],
+    }
 
 
 def questions_html(site: Site) -> str:
@@ -707,32 +964,19 @@ def questions_html(site: Site) -> str:
 def examples_html(site: Site) -> str:
     """The prepared examples as cards: what is set, what the model computes, a link to try it."""
     texts = site.texts
-
-    def year_text(year: int | None) -> str:
-        if year is None:
-            return texts["zahl.nie"].replace("{jahr}", str(site.data["model"]["last_year"]))
-        return str(year)
-
-    def ratio(value: float) -> str:
-        return format_quantity(value, "percent_of_expenditure", texts).replace(" ", NARROW_SPACE)
-
     cards = []
     for example in examples(site):
-        fund = texts["beispiel.fonds"].format(
-            jahr=example["year"],
-            wert=ratio(example["fund_ratio"]),
-            basis=ratio(example["fund_ratio_official"]),
-        )
-        same = example["negative_first"] == example["negative_first_official"]
-        negative = texts["beispiel.unter_null_gleich" if same else "beispiel.unter_null"].format(
-            wert=year_text(example["negative_first"]),
-            basis=year_text(example["negative_first_official"]),
+        fund = texts["beispiel.fonds"].format(**example["fund"])
+        if example["turn"]:
+            fund = f"{fund} {example['turn']}"
+        same = example["used_up"] == example["used_up_official"]
+        used_up = texts["beispiel.aufgebraucht_gleich" if same else "beispiel.aufgebraucht"].format(
+            wert=example["used_up"], basis=example["used_up_official"]
         )
         extra = []
-        if example["fund_ratio_upper"] is not None:
+        if example["fund_upper"] is not None:
             upper = texts[f"beispiel.fonds_oben.{example['id']}"].format(
-                jahr=example["year"],
-                wert=ratio(example["fund_ratio_upper"]),
+                **example["fund_upper"],
                 **{
                     key: value.replace(" ", NARROW_SPACE)
                     for key, value in example["upper_text"].items()
@@ -763,7 +1007,7 @@ def examples_html(site: Site) -> str:
             f"<h3>{html.escape(example['title'])}</h3>"
             f'<p class="kachel-zusatz">{html.escape(example["text"])}</p>'
             f'<p class="beispiel-wirkung">{html.escape(fund)}</p>'
-            f'<p class="beispiel-wirkung">{html.escape(negative)}</p>'
+            f'<p class="beispiel-wirkung">{html.escape(used_up)}</p>'
             f"{details}"
             f'<p><a class="knopf-leise" href="{html.escape(example["address"])}">'
             f"{html.escape(texts['beispiel.oeffnen'])}"
@@ -2264,6 +2508,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
             ],
         },
         "stand.json": site.stand,
+        "unsicher.json": uncertain_assumptions(site),
         "seite.json": {
             **{key: value for key, value in site.config.items() if key.endswith("_url")},
             "quellcode_oeffentlich": site.config["quellcode_oeffentlich"],
@@ -2290,7 +2535,7 @@ def model_files() -> list[Path]:
     data = web_export.inputs()
     package = paths.REPO_ROOT / "src" / "ahv_model"
     files = [p for p in sorted(package.rglob("*")) if p.suffix in (".py", ".yaml")]
-    files += [paths.BASE_PARAMETERS_FILE, paths.SOURCES_FILE]
+    files += [paths.BASE_PARAMETERS_FILE, paths.ASSUMPTIONS_FILE, paths.SOURCES_FILE]
     files += [paths.REPO_ROOT / table.file for table in data.parameter_set.tables.values()]
     return files
 
@@ -2404,6 +2649,19 @@ def translate_packages(dist: Path) -> bool:
         print(f"Hinweis: Pakete nicht übersetzt, der Rechner startet langsamer ({error})")
         return False
     return (dist / "modell" / "uebersetzt.zip").is_file()
+
+
+def filled_texts(site: Site) -> dict[str, str]:
+    """The texts of the catalogue that hold tokens, with their numbers as plain text.
+
+    The scripts show these texts as they are, so a token of ``ui.yaml`` becomes words and no
+    button. Its number comes from the same runs as those of the pages.
+    """
+    return {
+        key: html.unescape(TAG.sub("", site.fill(value, root="")))
+        for key, value in site.texts.items()
+        if TOKEN.search(value)
+    }
 
 
 def load_texts(language: str, public: bool = True) -> dict[str, str]:
@@ -2619,6 +2877,7 @@ def build(
     # Built from files of the model that differ from the commit: the foot of every page says so.
     stand["changed_note"] = texts["fuss.geaendert"] if stand["changed"] else ""
     site = Site(data=data, texts=texts, config=config, stand=stand, language=language)
+    texts.update(filled_texts(site))
     shutil.copytree(STATIC_DIR, dist, dirs_exist_ok=True)
     bundle = write_model_bundle(dist)
     write_prepared(dist)

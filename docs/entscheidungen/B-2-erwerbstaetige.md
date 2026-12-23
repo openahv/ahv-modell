@@ -123,13 +123,13 @@ Jahren +9,1 gegen +10,2, bei 65 Jahren +10,5 gegen +9,4 (Test `test_shift_rule_r
 
 **Wirkung:** Im Basisfall ohne Wirkung ($\Delta = 0$). Setzt man den Regler des Referenzalters der Frauen ab 2026
 auf 66 Jahre (wirksam ab dem Jahrgang 1964, weil das Gesetz die Jahrgänge 1961 bis 1963 festlegt) und folgt das Verhalten dem
-Referenzalter ganz (Weitergabe 1), gibt es 2026 11’005 und 2030 35’713 Erwerbspersonen mehr, und die Beiträge 2026 liegen um
-0,22 Prozent höher; mit der Voreinstellung der Weitergabe von 0,66 sind es zwei Drittel davon
+Referenzalter ganz (Weitergabe 1), gibt es 2026 11’005 und 2030 35’713 Erwerbspersonen mehr, und die Beiträge 2030 liegen um
+0,63 Prozent höher; mit der Voreinstellung der Weitergabe von 0,5 ist es rund die Hälfte davon
 ([Entscheid C-1.4 (Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten)](C-1-rentenalter-und-rentenbezug.md#c-1-4))
 (Lauf im Test `test_reference_age_66_for_women_moves_the_cohorts_from_1964_on`, `tests/test_labour_model.py`).
-Das erste Alter 55 ist eine Annahme mit Spielraum, die den Zeitpunkt der Beiträge bestimmt: Bei der Renteninitiative liegen die Beiträge
-2030 und 2032 mit 55 beim 1,53fachen und 1,18fachen der Tabelle 5 des Bundes, mit 62 beim 1,19fachen und 1,00fachen; die Beiträge der Frauen
-von AHV 21 sinken dabei von 0,99 auf 0,84 des Bundes. Keine Wahl trifft beide Zahlen, und der Basisfall bleibt für jedes Alter gleich
+Das erste Alter 55 ist eine Annahme mit Spielraum, die den Zeitpunkt der Beiträge bestimmt: Rechnet das BSV mit einem Jahr mehr ab 2030, liegen die zusätzlichen
+Beiträge des Modells mit 55 im ersten Jahr beim 1,28fachen und von 2030 bis 2040 zusammen gleich hoch. Mit 62 sind es 1,05 im ersten Jahr und 0,86 über alle
+Jahre. Der Basisfall bleibt für jedes Alter gleich
 ([Entscheid C-1.4](C-1-rentenalter-und-rentenbezug.md#c-1-4), Tabelle der Empfindlichkeit).
 
 **Im Modell:** Parameter `participation_shift_first_age` (55); Gleichung @eq-referenzalter-erwerb im Kapitel «Erwerb und
@@ -185,7 +185,7 @@ bildet ein Regler allein nicht ab, weil ihr Einkommen im Startwert fehlt; sie br
 - Ein festes Alter im Treiber der Hinterlassenenrenten, unabhängig von Modul B: Ein Regler auf dem ersten
   Beitragsalter wirkte dann nicht überall gleich.
 
-**Wirkung:** Zählte das Modell alle Alter ab 15, lägen die Beiträge 2040 um 0,28 Prozent und 2070 und 2130 um
+**Wirkung:** Zählte das Modell alle Alter ab 15, lägen die Beiträge 2040 um 0,25 Prozent und 2070 und 2130 um
 0,20 Prozent tiefer (Lauf im Test `test_children_below_the_first_contributing_age_are_left_out`,
 `tests/test_labour_model.py`).
 

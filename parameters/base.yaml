@@ -487,6 +487,135 @@ parameters:
       tieferen Plafond rechnet das Modell nicht: Wie viele Ehepaare er kürzen würde, ist nicht veröffentlicht
       (Entscheid C-3.11).
 
+  couple_cut_follows_wife:
+    label: Kürzung der Ehemänner folgt dem Rentenalter der Frauen
+    description: >-
+      Die Renten eines Ehepaares werden erst plafoniert und die Einkommen erst geteilt, wenn beide eine Rente beziehen.
+      Beziehen die Frauen später, kommt die Kürzung der Ehemänner um so viel später. 1 heisst: ganz, wie das Gesetz es
+      vorsieht; 0 heisst: Die Kürzung bliebe im alten Alter.
+    unit: Anteil (1 = ganz)
+    kind: official
+    value: 1.0
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 1.0
+      step: 1.0
+      site:
+        offered: false
+        reason: Regel des Gesetzes; der Wert 0 dient nur dem Vergleich mit und ohne diese Regel.
+    sources:
+      - {id: ahvg_2026, at: "Art. 35 Abs. 1 Bst. a, S. 29 (Kürzung, wenn beide Ehegatten Anspruch auf eine Altersrente haben); Art. 29quinquies Abs. 3 Bst. a, S. 21 (Teilung der Einkommen, wenn beide das Referenzalter erreicht haben)"}
+    rationale: Gesetzliche Regel (Entscheid C-3.12).
+
+  couple_cut_men_before_entry:
+    label: Neue Kürzungen der Ehemänner je Altersjahr vor 65
+    description: >-
+      Um so viel sänke die mittlere Rente eines Jahrgangs Männer in den Altersjahren 63 und 64, weil Frauen von
+      gleichem Alter ihre Rente beziehen, als Frauen sie noch mit 64 Jahren bezogen. Die Statistik der Renten zeigt
+      dieses Alter nicht, weil Männer dort noch keine Rente beziehen.
+    unit: Anteil der mittleren Rente je Altersjahr (0,0125 = 1,25 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Folgt aus der Statistik der Renten ab 65 und dem Altersunterschied der Paare. Mit 0,9 oder 1,5 statt 1,25 Prozent
+      ändert sich der Fonds 2070 um weniger als einen Prozentpunkt.
+    value: 0.0125
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.03
+      step: 0.0005
+      site:
+        offered: false
+        reason: Hilfswert für die Verschiebung der Kürzung, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_3_12, at: "Entscheid C-3.12"}
+      - {id: bfs_familien_schweiz_2021, at: "S. 16, Grafik 3.2 (Altersunterschied bei Paaren 2018: gleich alt, plus oder minus ein Jahr, 28,5 Prozent; Mann 2 bis 3 Jahre älter 21,5, 4 bis 5 Jahre 14,5 Prozent; Frau 2 bis 3 Jahre älter 6,2, 4 bis 5 Jahre 3,2 Prozent)"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103, Männer 65 bis 69 Jahre, Dezember 2021 bis 2024"}
+    rationale: >-
+      Zwischen 65 und 69 Jahren sinkt die Rente der Männer um 4,9 Prozent; in diesen Jahren erreichen die Frauen von 37
+      Prozent der Paare das Rentenalter, also 0,13 Prozent je Prozent der Paare. Mit 9,5 Prozent der Paare je Jahr
+      Altersunterschied um null (28,5 durch 3) sind es 1,25 Prozent (Entscheid C-3.12).
+
+  couple_cut_men_ratio_younger:
+    label: Abnahme der neuen Kürzungen der Ehemänner je jüngeres Altersjahr
+    description: >-
+      Unter 63 Jahren gibt es weniger Männer mit einer älteren Frau im Rentenalter. Je Altersjahr sind die neuen
+      Kürzungen um diesen Faktor kleiner. Er wirkt nur, wenn die Frauen deutlich später beziehen als die Männer.
+    unit: Faktor je Altersjahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Folgt aus dem Altersunterschied der Paare; im Basisfall ohne Wirkung.
+    value: 0.64
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 1.0
+      step: 0.01
+      site:
+        offered: false
+        reason: Hilfswert für die Verschiebung der Kürzung, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_3_12, at: "Entscheid C-3.12"}
+      - {id: bfs_familien_schweiz_2021, at: "S. 16, Grafik 3.2 (Frau 2 bis 3 Jahre älter 6,2 Prozent der Paare, 4 bis 5 Jahre 3,2, 6 bis 9 Jahre 2,2 Prozent)"}
+    rationale: >-
+      Je Jahr Altersunterschied sind es 9,5 Prozent der Paare (gleich alt), 3,1 (Frau 2 bis 3 Jahre älter), 1,6 (4 bis 5)
+      und 0,55 (6 bis 9 Jahre älter): von 63 bis 59 Jahren im Mittel 0,64 je Altersjahr (Entscheid C-3.12).
+
+  widowed_rise_men_at_entry:
+    label: Anstieg der Männerrenten mit 65 ohne neue Kürzungen
+    description: >-
+      Um so viel stiege die mittlere Rente eines Jahrgangs Männer zwischen 65 und 66 Jahren ohne neue Kürzungen, weil
+      Verwitwete einen Zuschlag erhalten (Art. 35bis AHVG) und der Plafond wegfällt. Mit 80 Jahren steht dieser
+      Anstieg in der Statistik, weil es dort kaum noch neue Kürzungen gibt.
+    unit: Anteil der mittleren Rente je Altersjahr (0,0005 = 0,05 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Klein und gut eingegrenzt: Mit 0 oder 0,15 Prozent ändert sich der Fonds 2070 um höchstens 0,6 Prozentpunkte.
+    value: 0.0005
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.003
+      step: 0.0001
+      site:
+        offered: false
+        reason: Hilfswert für die Verschiebung der Kürzung, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_3_12, at: "Entscheid C-3.12"}
+      - {id: ahvg_2026, at: "Art. 35bis, S. 29 (Zuschlag von 20 Prozent für verwitwete Bezügerinnen und Bezüger von Altersrenten)"}
+    rationale: >-
+      Von den Frauen, die mit Männern von 65 Jahren verheiratet sind, sterben im Jahr rund 0,35 Prozent. Mit zwei
+      Dritteln verheirateten Männern und einer um rund ein Fünftel höheren Rente nach dem Tod der Frau sind es 0,05
+      Prozent (Entscheid C-3.12).
+
+  couple_cut_men_last_age:
+    label: Alter ohne neue Kürzungen der Ehemänner
+    description: >-
+      Ab diesem Alter beziehen fast alle Ehefrauen eine Rente; die Rente eines Jahrgangs Männer ändert sich nur noch
+      durch Verwitwung.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Mit 80 Jahren stagniert der gemessene Anstieg bei rund 0,28 Prozent im Jahr.
+    value: 80.0
+    scenarios: {}
+    slider:
+      min: 70.0
+      max: 90.0
+      step: 1.0
+      site:
+        offered: false
+        reason: Hilfswert für die Verschiebung der Kürzung, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_3_12, at: "Entscheid C-3.12"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103, Männer 65 bis 82 Jahre, Dezember 2021 bis 2024"}
+    rationale: >-
+      Die mittlere Rente eines Jahrgangs Männer sinkt bis 74 Jahre und steigt danach, mit 79 und 80 Jahren um 0,27 bis
+      0,29 Prozent im Jahr (Entscheid C-3.12).
+
   couple_cap_share_men:
     label: Anteil der plafonierten Ehepaarrenten an den Altersrenten der Männer
     description: >-
@@ -631,7 +760,7 @@ parameters:
     no_alternative: >-
       Im Basisfall ohne Wirkung: Beim geltenden Plafond hebt das Modell keine Rente an. Am Bundesrat geeicht; die
       unabhängige Angabe des BSV (rund 300 Franken je plafonierte Rente 2023) dient als Gegenprobe (Entscheid C-3.11).
-    value: 0.1552
+    value: 0.1572
     scenarios: {}
     slider:
       min: 0.0
@@ -648,10 +777,10 @@ parameters:
     rationale: >-
       Hergeleitet mit scripts/plafonierung.py: Der Bundesrat schätzt die Mehrausgaben der Aufhebung im Jahr 2030 auf
       3843 Mio. Franken bei Ausgaben ohne Aufhebung von 62 978 Mio. Franken (beides zu Preisen von 2023), also 6,10
-      Prozent der Ausgaben. Mit 0,1552 kostet die Aufhebung ab 2030 im Modell ebenfalls 6,10 Prozent der Ausgaben 2030,
-      4015 Mio. Franken zu laufenden Preisen gegen 4112 beim Bundesrat (−2,4 Prozent, weil das Modell nach den neueren
-      Finanzperspektiven tiefere Ausgaben rechnet). Gegenprobe: 0,1552 mal die mittlere Altersrente in der Schweiz
-      2025 (1,563 Minimalrenten) mal die Minimalrente 2023 (1225 Franken) ergibt 297 Franken im Monat; das BSV nennt für
+      Prozent der Ausgaben. Mit 0,1572 kostet die Aufhebung ab 2030 im Modell ebenfalls 6,10 Prozent der Ausgaben 2030,
+      4025 Mio. Franken zu laufenden Preisen gegen 4112 beim Bundesrat (−2,1 Prozent, weil das Modell nach den neueren
+      Finanzperspektiven tiefere Ausgaben rechnet). Gegenprobe: 0,1572 mal die mittlere Altersrente in der Schweiz
+      2025 (1,563 Minimalrenten) mal die Minimalrente 2023 (1225 Franken) ergibt 301 Franken im Monat; das BSV nennt für
       2023 «rund 300 Franken». Das ist keine Kalibrierung im Sinn von Entscheid V-1.4 (die das Basisjahr an die Rechnung
       angleicht), sondern eine Annahme, deren Wert an einer Schätzung des Bundes ausgerichtet ist (Entscheid C-3.11).
 
@@ -679,16 +808,16 @@ parameters:
     label: Rückgang des Anteils plafonierter Renten mit dem Alter
     description: >-
       Um diesen Anteil pro Altersjahr sind ältere Rentnerinnen und Rentner seltener plafoniert als jüngere, weil mehr von
-      ihnen verwitwet sind. 0,031 heisst rund 3 Prozent weniger je Altersjahr. Der Wert verteilt den Anteil der
+      ihnen verwitwet sind. 0,005 heisst ein halbes Prozent weniger je Altersjahr. Der Wert verteilt den Anteil der
       plafonierten Renten auf die Alter; das Mittel bleibt gleich. Er wirkt nur, wenn ein höherer Plafond nur für neue
       Renten gilt.
     unit: Anteil pro Altersjahr
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
-      Im Basisfall ohne Wirkung. An einer Zahl des Bundesrates für 2035 ausgerichtet und an jener für 2030 geprüft
-      (Entscheid C-3.11).
-    value: 0.031
+      Im Basisfall ohne Wirkung. An der Reihe des BSV vom 9.12.2026 für 2030 bis 2040 ausgerichtet. Mit 0 oder 0,01
+      weicht das Modell von dieser Reihe im Mittel um 7 und 6 statt um 5 Prozent ab.
+    value: 0.005
     scenarios: {}
     slider:
       min: 0.0
@@ -699,13 +828,14 @@ parameters:
         reason: >-
           Technischer Wert der Herleitung: Er ändert im Basisfall nichts (Entscheid C-3.11).
     sources:
-      - {id: br_botschaft_ehepaarinitiative_2025, at: "S. 57 und 59, Tabellen 17 und 20: Aufhebung 2035 für alle Renten 4310, nur für neue Renten 1610 Mio. Franken; Tabellen 16 und 19: 2030 3843 und 334 Mio. Franken"}
+      - {id: bsv_fp_24078_2026, at: "S. 5 der Zählung im Fuss (Blatt 6 der Datei), Spalte (6) «Rentenplafond Aufhebung»: 234, 422, 615, 833, 1025, 1260, 1460, 1690, 1880, 2110 und 2290 Mio. Franken 2030 bis 2040"}
       - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
     rationale: >-
-      Hergeleitet mit scripts/plafonierung.py: So gewählt, dass die Aufhebung nur für neue Renten 2035 denselben Teil der
-      Kosten für alle Renten ausmacht wie beim Bundesrat (1610 von 4310 Mio. Franken, 37,4 Prozent). Ohne Altersprofil
-      wären es 29 Prozent. Prüfstein ist das Jahr 2030, das nicht in die Herleitung eingeht: Bundesrat 8,7 Prozent,
-      Modell 7,7 Prozent, ohne Altersprofil 5,7 Prozent (Entscheid C-3.11).
+      Hergeleitet mit scripts/plafonierung.py: So gewählt, dass die Aufhebung nur für neue Renten ab 2030 über die elf Jahre
+      2030 bis 2040 im Mittel am nächsten bei der Reihe des BSV vom 9.12.2026 liegt, auf 0,005 gerundet. Verglichen wird mit
+      der Zählweise des BSV, dem Bestand vom Dezember für das ganze Jahr (Entscheid C-5.8). Die Botschaft vom
+      März 2025 nannte für 2035 1610 statt 1260 Mio. Franken, daraus folgte früher 0,031. Das BSV hat die Zahl seither zweimal
+      tiefer angesetzt.
 
   couple_cap_form:
     label: Form der Kosten eines höheren Plafonds
@@ -789,12 +919,36 @@ parameters:
       - {id: ahvg_2026, at: "Art. 33ter Abs. 4, S. 26 (Anstieg des Landesindexes um mehr als 4 Prozent innerhalb eines Jahres)"}
     rationale: Gesetzliche Regel.
 
+  minimum_pension_at_100_points:
+    label: Minimalrente bei 100 Punkten des Rentenindexes
+    description: >-
+      Mindestbetrag der vollen Altersrente pro Monat, der 100 Punkten des Rentenindexes entspricht. Mit ihm wird aus
+      dem Rentenindex die Minimalrente: 550 Franken mal Index durch 100, gerundet auf 5 Franken. So ergeben 232,7
+      Punkte 1279,85 und gerundet 1280 Franken.
+    unit: Franken pro Monat
+    kind: official
+    value: 550.0
+    scenarios: {}
+    slider:
+      min: 500.0
+      max: 600.0
+      step: 0.05
+      site:
+        offered: false
+        reason: >-
+          Fester Wert des Gesetzes, an dem der Rentenindex hängt. Wie hoch die Renten sind, stellt der Regler
+          «Minimalrente» ein, wie sie steigen, der Regler «Gewicht der Löhne im Mischindex» (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: ahvg_2026, at: "Schlussbestimmungen der Änderung vom 24. Juni 1977 (9. AHV-Revision), Bst. a Abs. 1 und 2, S. 76 (Rentenindex und seine Komponenten auf 100 Punkte gesetzt, Mindestbetrag 550 Franken)"}
+    rationale: >-
+      Fester Anker des Gesetzes. Jede Minimalrente der Verordnungen seit 2015 ist 5,50 Franken mal Rentenindex, gerundet
+      auf 5 Franken (2015 213,6 Punkte und 1175 Franken, 2025 229,1 und 1260, 2027 232,7 und 1280; Entscheid C-4.3).
+
   pension_index_base_price_index:
     label: Preisindex bei 100 Punkten des Rentenindexes
     description: >-
       Stand des Landesindexes der Konsumentenpreise (September 1977 = 100), der 100 Punkten des Rentenindexes
-      entspricht (Art. 51ter Abs. 1bis Bst. a AHVV). Der Wert belegt die Basis des Rentenindexes. Das Modell
-      braucht ihn nicht: Es rechnet ab den Teilständen der letzten Verordnung.
+      entspricht (Art. 51ter Abs. 1bis Bst. a AHVV). Ab diesem Stand misst das Modell die Teuerung im Rentenindex.
     unit: Indexpunkte (September 1977 = 100)
     kind: official
     value: 104.1
@@ -806,18 +960,17 @@ parameters:
       site:
         offered: false
         reason: >-
-          Das Modell rechnet nicht mit diesem Wert; er belegt nur die Basis des Rentenindexes. Ein Regler darauf
-          änderte keine Zahl (Entscheid Q-2.10, Punkt 7).
+          Fester Wert der Verordnung, an dem der Rentenindex hängt; er lässt sich nicht als Reform mit Startjahr ändern.
+          Wie die Renten steigen, stellt der Regler «Gewicht der Löhne im Mischindex» ein (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: ahvv_2026, at: "Art. 51ter Abs. 1bis Bst. a, S. 35 (104,1 Punkte, Sept. 1977 = 100)"}
-    rationale: Festwert der Verordnung. Der Regler dient nur der Vollständigkeit.
+    rationale: Festwert der Verordnung (Entscheid C-4.3).
 
   pension_index_base_wage_index:
     label: Lohnindex bei 100 Punkten des Rentenindexes
     description: >-
       Stand des Nominallohnindexes (Juni 1939 = 100), der 100 Punkten des Rentenindexes entspricht (Art. 51ter
-      Abs. 1bis Bst. b AHVV). Der Wert belegt die Basis des Rentenindexes. Das Modell braucht ihn nicht: Es
-      rechnet ab den Teilständen der letzten Verordnung.
+      Abs. 1bis Bst. b AHVV). Ab diesem Stand misst das Modell die Löhne im Rentenindex.
     unit: Indexpunkte (Juni 1939 = 100)
     kind: official
     value: 1004.0
@@ -829,11 +982,11 @@ parameters:
       site:
         offered: false
         reason: >-
-          Das Modell rechnet nicht mit diesem Wert; er belegt nur die Basis des Rentenindexes. Ein Regler darauf
-          änderte keine Zahl (Entscheid Q-2.10, Punkt 7).
+          Fester Wert der Verordnung, an dem der Rentenindex hängt; er lässt sich nicht als Reform mit Startjahr ändern.
+          Wie die Renten steigen, stellt der Regler «Gewicht der Löhne im Mischindex» ein (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: ahvv_2026, at: "Art. 51ter Abs. 1bis Bst. b, S. 35 (1004 Punkte, Juni 1939 = 100)"}
-    rationale: Festwert der Verordnung. Der Regler dient nur der Vollständigkeit.
+    rationale: Festwert der Verordnung (Entscheid C-4.3).
 
   thirteenth_pension_twelfths:
     label: 13. Altersrente (Zwölftel der Jahresrente)
@@ -891,39 +1044,64 @@ parameters:
       (Entscheid C-1.1).
 
   reference_age_pass_through:
-    label: Weitergabe eines anderen Referenzalters an das Verhalten
+    label: Weitergabe eines anderen Referenzalters an den Bezug der Rente
     description: >-
-      Anteil einer Erhöhung des Referenzalters, der im Verhalten ankommt. Bei 1 (alle) arbeiten alle Jahrgänge ein
-      Jahr länger und beziehen ihre Rente ein Jahr später, wenn das Referenzalter ein Jahr höher liegt. Bei 0,66
-      sind es zwei Drittel eines Jahres: Ein Teil der Personen hört trotzdem im bisherigen Alter auf zu arbeiten und
-      bezieht die Rente früher, mit der Kürzung des Vorbezugs. Der Wert gilt für die Erwerbsquoten der Älteren
-      (Modul B) und für die Zahl der Altersrenten (Modul C). Was das Gesetz selbst festlegt, folgt dem Referenzalter
-      ganz: Hinterlassenenrenten, Beitragsjahre und der Freibetrag nach dem Referenzalter. Bei einem tieferen
-      Referenzalter gilt der Wert nur für die Erwerbsquoten; die Renten beginnen dann alle früher (Entscheid C-1.5).
-      Im geltenden Recht hat er keine Wirkung.
-    unit: Anteil (1 = alle, 0,66 = zwei Drittel)
+      Anteil einer Erhöhung des Referenzalters, um den die Personen ihre Rente später beziehen. Bei 1 (alle) beziehen
+      alle Jahrgänge ein Jahr später, wenn das Referenzalter ein Jahr höher liegt. Bei 0,66 sind es zwei Drittel eines
+      Jahres: Ein Teil bezieht die Rente früher, mit der Kürzung des Vorbezugs. Der Wert gilt für die Zahl der
+      Altersrenten (Modul C); für die Erwerbsquoten der Älteren gibt es einen eigenen Wert
+      (reference_age_pass_through_labour). Was das Gesetz selbst festlegt, folgt dem Referenzalter
+      ganz: Hinterlassenenrenten, Kinderrenten, Beitragsjahre und der Freibetrag nach dem Referenzalter. Bei einem tieferen
+      Referenzalter beginnen die Renten alle früher (Entscheid C-1.5). Im geltenden Recht hat er keine Wirkung.
+    unit: Anteil (1 = alle, 0,5 = die Hälfte)
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
       Wirkt nur bei einem anderen Referenzalter als dem geltenden (Reform); im Basisfall ohne Wirkung. Die
-      Bandbreite ist der Regler selbst: 1 (alle gehen später) ist die obere Grenze, die die Seite im Beispiel
-      «Rentenalter 66» neben der Voreinstellung zeigt.
-    value: 0.66
+      Bandbreite ist der Regler selbst. Belegt sind Werte von rund 0,8 bis 1.
+    value: 1.0
     scenarios: {}
     slider: {min: 0.0, max: 1.0, step: 0.01}
     sources:
       - {id: entscheid_c_1_4, at: "Entscheid C-1.4"}
-      - {id: bbl_2022_1711, at: "S. 31 der PDF-Datei, Ziff. 4.2.4: Szenario «Zentral» von Ecoplan (2022), das Erwerbsaustrittsalter steigt um 0,66 Jahre je Jahr Rentenalter; S. 25 und S. 51 (Tabelle 5): Wirkung der Renteninitiative auf die AHV"}
-      - {id: bsv_bericht_renteninitiative_2023, at: "S. 4, Tabelle «Finanzperspektiven der AHV: Übersicht»: Umlageergebnis mit und ohne Renteninitiative, 2030 bis 2050"}
+      - {id: bsv_hintergrund_referenzalter_2026, at: "S. 2: Der Zeitpunkt des Rentenbezugs verschiebt sich nahezu eins zu eins mit dem Referenzalter"}
+      - {id: bsv_ahv_statistik_2025, at: "S. 10 und 11, Grafik G13: Vorbezug nach Jahrgang und Geschlecht"}
+      - {id: lalive_magesan_staubli_2020, at: "S. 3 und 16, Tabelle 4, Teil A"}
     rationale: >-
-      Der Wert stammt aus der Quelle, nicht aus einer Anpassung: Ecoplan rechnet für das BSV im Szenario «Zentral» mit
-      einem Anstieg des Erwerbsaustrittsalters um 0,66 Jahre je Jahr Rentenalter (Botschaft zur Renteninitiative,
-      Ziff. 4.2.4). Die Quelle misst den Austritt aus dem Erwerb; dass der Bezug der Rente im selben Mass folgt, ist eine
-      Annahme des Modells. Mit diesem Wert, dem Vorbezug ab 63 Jahren (Art. 40 AHVG) und der Kürzung des Vorbezugs (Art. 56bis
-      AHVV) liegt das Modell bei den Ausgaben der Tabelle 5 der Botschaft ohne die 13. Altersrente um 4 und 6 Prozent
-      über dem Bund (Entscheid C-1.4). Der Wert 1 ist die obere Grenze: Für die Frauen von AHV 21 rechnete das BSV 2019
-      mit allen, die später gehen, und das Modell trifft diese Zahl dann auf 2 Prozent. Die Voreinstellung 0,66 gilt
-      für jedes andere Referenzalter; im geltenden Recht ist sie ohne Wirkung.
+      Das BSV rechnet seit Mai 2026 damit, dass sich der Bezug nahezu eins zu eins mit dem Referenzalter verschiebt. Die
+      Statistik passt dazu: Mit der normalen Kürzung von 6,8 Prozent beziehen in jedem Jahrgang nur rund 10 Prozent vor,
+      Frauen mit dem Referenzalter 64 so selten wie Männer mit 65. Der Vorbezug hängt also am Preis und am Abstand zum
+      Referenzalter, nicht am Alter. Mit diesem Wert und 0,5 beim Erwerb trifft das Modell die Reihe des BSV für ein Jahr
+      mehr ab 2030 auf 2 Prozent (Summe 2030 bis 2040, Entscheid C-1.4). Bis Version 1.0 galten 0,66 für Bezug und Erwerb, die Annahme
+      des Bundes von 2022. Eine tiefere Weitergabe passt, wenn der Vorbezug billiger wird: Als die Frauen nur 3,4 Prozent
+      Kürzung zahlten, bezog rund ein Viertel vor.
+
+  reference_age_pass_through_labour:
+    label: Weitergabe eines anderen Referenzalters an den Erwerb
+    description: >-
+      Anteil einer Erhöhung des Referenzalters, um den die Personen länger arbeiten. Bei 0,5 arbeiten sie im Mittel ein halbes
+      Jahr länger, wenn das Referenzalter ein Jahr höher liegt, bei einem tieferen Referenzalter entsprechend
+      weniger lang. Der Wert gilt für die Erwerbsquoten der Älteren (Modul B). Im geltenden Recht hat er keine
+      Wirkung.
+    unit: Anteil (1 = alle, 0,5 = die Hälfte)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wirkt nur bei einem anderen Referenzalter als dem geltenden (Reform); im Basisfall ohne Wirkung. Die Bandbreite
+      ist der Regler selbst. Belegt sind Werte von rund 0,4 bis 0,66.
+    value: 0.5
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 0.01}
+    sources:
+      - {id: entscheid_c_1_4, at: "Entscheid C-1.4"}
+      - {id: bsv_hintergrund_referenzalter_2026, at: "S. 7: Anteil der Personen, die ihr Erwerbsleben mit dem Referenzalter verschieben, 50 Prozent"}
+      - {id: bbl_2022_1711, at: "S. 31 der PDF-Datei, Ziff. 4.2.4: Szenario «Zentral» von Ecoplan (2022), das Erwerbsaustrittsalter steigt um 0,66 Jahre je Jahr Rentenalter"}
+      - {id: lalive_magesan_staubli_2020, at: "S. 3 und 16, Tabelle 4, Teil C"}
+    rationale: >-
+      Das BSV rechnet seit Mai 2026 mit der Hälfte (Hintergrunddokument vom 20. Mai 2026). Die Pensionskasse erlaubt es vielen, vor
+      dem Referenzalter aufzuhören, ohne die AHV-Rente vorzubeziehen. Die Studie dahinter misst 5 bis 8 Monate späteren
+      Austritt je Jahr Referenzalter und keinen, wenn nur die Kürzung steigt. Der Bund rechnete 2022 noch mit 0,66. Mit 0,5
+      trifft das Modell die zusätzlichen Beiträge in der Reihe des BSV (Summe 2030 bis 2040) auf 1 Prozent (Entscheid C-1.4).
 
   reference_age_base_year:
     label: Referenzalter des geltenden Rechts im Basisjahr
@@ -1024,8 +1202,8 @@ parameters:
     label: Rentenindex, Teilstand der Löhne
     description: >-
       Punkte des Rentenindexes für die Lohnentwicklung. Der Rentenindex ist das Mittel aus diesem Teilstand und
-      jenem der Preise (Art. 33ter Abs. 2 AHVG). Vom letzten Wert aus schreibt das Modell den Teilstand mit dem
-      Lohnindex fort.
+      jenem der Preise (Art. 33ter Abs. 2 AHVG). Er gilt bis zum letzten Jahr mit einer Verordnung; danach rechnet das
+      Modell den Teilstand aus dem Lohnindex und seinem Stand bei 100 Punkten.
     unit: Punkte
     kind: official
     path: {2025: 254.5, 2026: 254.5, 2027: 261.0}
@@ -1044,15 +1222,14 @@ parameters:
       - {id: rentenanpassung_2025, at: "Art. 4 Bst. b (254,5 Punkte für die Lohnentwicklung, Nominallohnindex 2555 Punkte)"}
       - {id: rentenanpassung_2027, at: "Art. 4 Bst. b (261,0 Punkte für die Lohnentwicklung, Nominallohnindex 2620 Punkte)"}
     rationale: >-
-      Stände der Verordnungen. 2620 Punkte entsprechen dem Jahresindex 2025 des BFS (2602) mal geschätzte
-      0,7 Prozent: Der Bundesrat nimmt den Stand des Vorjahres (Entscheid C-4.4). Die nächste Anpassung
-      misst ab diesem Stand (Parameter «Rentenindex, Stand des Lohnindexes der Verordnung»; Entscheid C-4.3).
+      Stände der Verordnungen. Der Bundesrat nimmt den Stand des Vorjahres (Entscheid C-4.4). Die nächste Anpassung
+      misst nicht ab diesem Stand, sondern ab dem festen Stand des Gesetzes (Entscheid C-4.3).
 
   pension_index_price_component:
     label: Rentenindex, Teilstand der Preise
     description: >-
-      Punkte des Rentenindexes für die Preisentwicklung. Vom letzten Wert aus schreibt das Modell den Teilstand
-      mit dem Preisindex fort.
+      Punkte des Rentenindexes für die Preisentwicklung. Er gilt bis zum letzten Jahr mit einer Verordnung; danach
+      rechnet das Modell den Teilstand aus dem Preisindex und seinem Stand bei 100 Punkten.
     unit: Punkte
     kind: official
     path: {2025: 203.7, 2026: 203.7, 2027: 204.4}
@@ -1094,18 +1271,16 @@ parameters:
     rationale: >-
       Steht nicht im Gesetz. Der Lohnstand der Verordnung 2025 (2555) ist der Jahresindex 2024 des BFS, jener
       der Verordnung 2027 (2620) der Index 2025 mal geschätzte 0,7 Prozent. Mit einem Jahr Verzögerung ergibt
-      sich die Minimalrente des BSV für 2029 (1305 Franken, auf 5 Franken gerundet; Test); für 2040 ergeben sich
-      1495 statt der 1490 Franken des BSV, weil der ungerundete Betrag knapp über der Rundungsgrenze liegt und die
-      Annahmen des BSV nur auf ein Zehntelprozent bekannt sind (Entscheid C-4.5). Ohne Verzögerung: Kapitel
-      «Leistungen», Mischindex.
+      sich die Minimalrente des BSV für 2029 (1305 Franken, auf 5 Franken gerundet; Test) und für 2040 (1490 Franken).
+      Der ungerundete Betrag für 2040 liegt nur 0,09 Franken unter der Rundungsgrenze (Entscheid C-4.5). Ohne
+      Verzögerung: Kapitel «Leistungen», Mischindex.
 
   pension_index_wage_level:
     label: Rentenindex, Stand des Lohnindexes der Verordnung
     description: >-
       Stand des Nominallohnindexes (Juni 1939 = 100), auf den sich der Teilstand der Löhne der Verordnung stützt
-      (Art. 4). Die nächste Anpassung misst die Lohnentwicklung ab diesem Stand: Der Rentenindex ist ein
-      Verhältnis von Indexständen (Art. 33ter Abs. 2 AHVG, Art. 51ter Abs. 1bis AHVV). Schätzt die Verordnung
-      den Stand zu tief oder zu hoch, holt die nächste Anpassung den Unterschied nach.
+      (Art. 4). Der Wert belegt den Teilstand. Das Modell braucht ihn nicht: Es rechnet ab dem festen Stand des
+      Gesetzes (Parameter «Lohnindex bei 100 Punkten des Rentenindexes»; Entscheid C-4.3).
     unit: Punkte (Juni 1939 = 100)
     kind: official
     path: {2025: 2555.0, 2026: 2555.0, 2027: 2620.0}
@@ -1131,8 +1306,8 @@ parameters:
     label: Rentenindex, Stand des Preisindexes der Verordnung
     description: >-
       Stand des Landesindexes der Konsumentenpreise, auf den sich der Teilstand der Preise der Verordnung stützt
-      (Art. 4), auf der Indexbasis, die die Verordnung nennt (seit 2019 September 1977 = 100). Die nächste
-      Anpassung misst die Teuerung ab diesem Stand, wie beim Stand des Lohnindexes der Verordnung.
+      (Art. 4), auf der Indexbasis, die die Verordnung nennt (seit 2019 September 1977 = 100). Der Wert belegt den
+      Teilstand. Das Modell braucht ihn nicht, wie beim Stand des Lohnindexes der Verordnung.
     unit: Punkte (Basis der Verordnung)
     kind: official
     path: {2025: 212.1, 2026: 212.1, 2027: 212.8}
@@ -1158,8 +1333,8 @@ parameters:
     label: Lohnindex des Basisjahres
     description: >-
       Jahresindex der Nominallöhne des BFS im Basisjahr (Juni 1939 = 100). Mit ihm rechnet das Modell den Stand
-      des Lohnindexes der letzten Verordnung in seinen eigenen Lohnindex um (Basisjahr = 1): Bezug des
-      Rentenindexes = Stand der Verordnung / Stand des Basisjahres.
+      des Lohnindexes bei 100 Punkten des Rentenindexes in seinen eigenen Lohnindex um (Basisjahr = 1): Bezug des
+      Rentenindexes = Stand bei 100 Punkten / Stand des Basisjahres.
     unit: Punkte (Juni 1939 = 100)
     kind: official
     horizon: 2025
@@ -1173,10 +1348,10 @@ parameters:
   price_index_level_start:
     label: Preisindex des Basisjahres
     description: >-
-      Jahresmittel des Landesindexes der Konsumentenpreise im Basisjahr, auf der Indexbasis der letzten
-      Verordnung (September 1977 = 100). Mit ihm rechnet das Modell den Stand des Preisindexes der letzten
-      Verordnung in seinen eigenen Preisindex um (Basisjahr = 1), wie beim Lohnindex des Basisjahres.
-    unit: Punkte (Basis der Verordnung)
+      Jahresmittel des Landesindexes der Konsumentenpreise im Basisjahr (September 1977 = 100). Mit ihm rechnet das
+      Modell den Stand des Preisindexes bei 100 Punkten des Rentenindexes in seinen eigenen Preisindex um
+      (Basisjahr = 1), wie beim Lohnindex des Basisjahres.
+    unit: Punkte (September 1977 = 100)
     kind: official
     horizon: 2025
     value: 211.6
@@ -1184,7 +1359,7 @@ parameters:
     slider: {min: 50.0, max: 400.0, step: 0.1}
     sources:
       - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zelle E116 (Jahresdurchschnitt 2025, September 1977 = 100: 211,6)"}
-    rationale: Beobachteter Wert des Basisjahres auf der Indexbasis der Verordnung 2027.
+    rationale: Beobachteter Wert des Basisjahres auf der Indexbasis von Art. 51ter Abs. 1bis AHVV.
 
   minimum_pension_rounding:
     label: Rundung der Minimalrente
@@ -1258,8 +1433,35 @@ parameters:
     sources:
       - {id: ahvg_2026, at: "Art. 40 Abs. 1, S. 31 (Vorbezug ab dem vollendeten 63. Altersjahr)"}
     rationale: >-
-      Gesetzlicher Wert. Frauen der Übergangsgeneration können schon ab 62 Jahren vorbeziehen (Art. 40c AHVG);
-      das Modell rechnet auch für sie mit zwei Jahren (Vereinfachung, Methodenbericht).
+      Gesetzlicher Wert. Frauen der Übergangsgeneration können schon ab 62 Jahren vorbeziehen (Art. 40c AHVG). Für sie
+      hat das Modell ein eigenes Fenster und eine eigene Quote (Entscheid C-1.6).
+
+  early_cut_by_years_drawn:
+    label: Kürzung beim Vorbezug nach bezogenen Jahren
+    description: >-
+      Mit 1 rechnet das Modell die Kürzung als Satz mal alle Jahre, die ein Jahrgang vor dem Referenzalter
+      bezieht, auch wenn sich nur der Satz ändert. Ein neuer Satz ändert auch die vorbezogene Rente selbst. Mit 0
+      zählt es wie vorher vom längeren Fenster nur die Hälfte und wendet einen neuen Satz nicht auf den Vorbezug
+      an, den es ohnehin gibt. Ohne Reform ändert der Schalter nichts.
+    unit: 1 = ein, 0 = aus
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Schalter für den Vergleich, kein Wert.
+    value: 1
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Schalter für den Vergleich mit und ohne die Regel, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_1_7, at: "Entscheid C-1.7"}
+    rationale: >-
+      Das Gesetz kürzt linear je Jahr und verlangt einheitliche Sätze (Art. 40a AHVG; Entscheid C-1.7).
 
   early_withdrawal_minimum_age_shift:
     label: Anteil der Erhöhung des Referenzalters, um den das Mindestalter des Vorbezugs steigt
@@ -1319,6 +1521,303 @@ parameters:
       umgesetzt; das Modell hat ihn nicht und zählt ihn zu den möglichen Begleitmassnahmen einer Erhöhung des
       Referenzalters.
 
+  women_take_up_rule:
+    label: Bezug der Frauen nach Entscheid C-1.6
+    description: >-
+      Schaltet die Regel ein, die Witwen aus der Rentenstatistik nimmt, die Bezugsquote im Jahr des Referenzalters
+      von den Männern ableitet und den erleichterten Vorbezug der Jahrgänge 1961 bis 1969 rechnet. 1 heisst ein, 0
+      heisst wie vorher. Der Schalter dient dem Vergleich.
+    unit: 1 = ein, 0 = aus
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Schalter für den Vergleich, kein Wert.
+    value: 1
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Schalter für den Vergleich mit und ohne die Regel, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+    rationale: >-
+      Die Regel folgt der Statistik und dem Gesetz (Entscheid C-1.6).
+
+  widows_in_old_age_statistics:
+    label: Witwen in der Statistik der Altersrenten nach Alter
+    description: >-
+      So viele Frauen ab 65 Jahren in der Schweiz beziehen im Dezember 2025 eine Witwenrente statt einer
+      Altersrente. Die Statistik nach Alter zählt sie bei den Altersrenten mit, die Statistik nach Rentenart
+      nicht. Ihre Renten bleiben im Modell bei den Witwenrenten.
+    unit: Personen
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Mit 11 500 oder 12 500 ändert sich der Fonds 2040 um höchstens 0,5 und 2070 um höchstens 1,6 Prozentpunkte.
+    value: 11700
+    scenarios: {}
+    slider:
+      min: 5000
+      max: 15000
+      step: 100
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rententypen «Altersrente» und «Witwer/Witwe», Dezember 2013 bis 2025"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Geschlecht «Frau» und «Mann», Alter «65 Jahre», «66 Jahre» und «Alter - Total», Dezember 2013 bis 2025; Anmerkung des Würfels: Die Altersrentenbezüger ab 65 enthalten auch Witwenrentenbezüger im Rentenalter"}
+      - {id: bfs_staendige_wohnbevoelkerung_alter, at: "Würfel px-x-0102030000_101: Frauen von 62 bis 65 und Männer von 65 und 66 Jahren, 31. Dezember 2013 bis 2025"}
+    rationale: >-
+      Differenz der zwei Statistiken, dazu die Bezugsquote der Männer und der Vorbezug: Das ergibt 10 700 Witwen
+      ab 65 Jahren für 2023 und eine Gerade 2015 bis 2023, die um 525 Personen im Jahr steigt, Ende 2025 also 11
+      700. Der Bundesrat nennt für Dezember 2023 11 518 Witwen ab dem Referenzalter, damals 64 Jahre (BBl 2024
+      2768, Tabelle 1-1; Entscheid C-1.6).
+
+  widows_in_old_age_statistics_growth:
+    label: Zunahme der Witwen in der Statistik der Altersrenten nach Alter
+    description: >-
+      Um so viele Frauen ab 65 Jahren mit Witwenrente zählt die Statistik nach Alter jedes Jahr mehr mit. Der Wert
+      dient nur dazu, die Altersfaktoren von 2021 bis 2024 ohne diese Witwen zu messen.
+    unit: Personen pro Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Folgt aus der Reihe 2015 bis 2023; ohne die Zunahme ändert sich der Fonds 2070 um 1,9 Prozentpunkte.
+    value: 525
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1000
+      step: 5
+      site:
+        offered: false
+        reason: Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rententyp «Altersrente», Dezember 2015 bis 2023"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Geschlecht «Frau» und «Mann», Dezember 2015 bis 2023"}
+    rationale: Steigung der Ausgleichsgeraden durch die Reihe 2015 bis 2023 (Entscheid C-1.6).
+
+  widows_in_old_age_statistics_mean:
+    label: Mittlere Rente dieser Witwen
+    description: >-
+      Durchschnittliche Witwenrente im Dezember 2025 der Frauen, welche die Statistik nach Alter bei den
+      Altersrenten mitzählt. Annahme: gleich hoch wie bei allen Witwen in der Schweiz.
+    unit: Franken pro Monat
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Eine um 100 Franken höhere Rente ändert den Fonds 2070 um 1,8 Prozentpunkte.
+    value: 1668.3
+    scenarios: {}
+    slider:
+      min: 1200.0
+      max: 1900.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rententypen «Altersrente» und «Witwer/Witwe», Dezember 2013 bis 2025"}
+    rationale: >-
+      76 843 Tausend Franken auf 46 061 Witwenrenten in der Schweiz sind 1668 Franken (Entscheid C-1.6).
+
+  early_withdrawal_rate_women:
+    label: Vorbezugsquote der Frauen
+    description: >-
+      Anteil der Frauen, die in den zwei Jahren vor dem Referenzalter eine vorbezogene Altersrente beziehen, im
+      Mittel beider Jahre. Er gilt für die Jahrgänge vor 1961 und ab 1970.
+    unit: Anteil der Frauen (0,056 = 5,6 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Bei den Männern sind es im Dezember 2025 6,4 Prozent. Mit 5,5 oder 7 Prozent ändert sich der Fonds 2070 um
+      höchstens 1,6 Prozentpunkte.
+    value: 0.056
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.3
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rententypen «Altersrente» und «Witwer/Witwe», Dezember 2013 bis 2025"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Geschlecht «Frau» und «Mann», Alter «65 Jahre», «66 Jahre» und «Alter - Total», Dezember 2013 bis 2025; Anmerkung des Würfels: Die Altersrentenbezüger ab 65 enthalten auch Witwenrentenbezüger im Rentenalter"}
+      - {id: bfs_staendige_wohnbevoelkerung_alter, at: "Würfel px-x-0102030000_101: Frauen von 62 bis 65 und Männer von 65 und 66 Jahren, 31. Dezember 2013 bis 2025"}
+    rationale: >-
+      Dezember 2023: 44 714 Altersrenten unter 65 Jahren als Differenz der Statistiken plus 11 518 Witwen ab 64
+      Jahren minus 92,0 Prozent der 54 111 Frauen von 64 Jahren, geteilt durch 114 641 Frauen von 62 und 63
+      Jahren, sind 0,0563 (Entscheid C-1.6).
+
+  early_withdrawal_rate_transition:
+    label: Vorbezugsquote der Übergangsgeneration
+    description: >-
+      Anteil der Frauen der Jahrgänge 1961 bis 1969, die vor dem Referenzalter eine vorbezogene Altersrente
+      beziehen, im Mittel der Jahre ab 62. Für sie gelten kleinere Kürzungen (Art. 40c AHVG), darum beziehen mehr
+      von ihnen vor.
+    unit: Anteil der Frauen (0,1 = 10 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Der Vorbezug der Jahrgänge 1962 bis 1969 ist noch nicht beobachtet. Mit 8,4 oder 13 Prozent ab 2028 ändert
+      sich der Fonds 2030 um 0,4 bis 0,8 und 2070 um höchstens 1,2 Prozentpunkte.
+    path: {2024: 0.056, 2025: 0.08, 2028: 0.1}
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.4
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bsv_ahv_statistik_2025, at: "S. 11, Text unter Grafik G13 (rund 7 100 Frauen des Jahrgangs 1960 mit Vorbezug)"}
+      - {id: ahvg_2026, at: "Art. 40c, S. 32 (Vorbezug ab dem vollendeten 62. Altersjahr, Kürzungssätze)"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rententypen «Altersrente» und «Witwer/Witwe», Dezember 2013 bis 2025"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Geschlecht «Frau» und «Mann», Alter «65 Jahre», «66 Jahre» und «Alter - Total», Dezember 2013 bis 2025; Anmerkung des Würfels: Die Altersrentenbezüger ab 65 enthalten auch Witwenrentenbezüger im Rentenalter"}
+    rationale: >-
+      Der Jahrgang 1961 hat bis Ende 2025 10 083 Vorbezüge, der Jahrgang 1960 hatte 7102 (BSV, CHSS vom 26.5.2026,
+      Grafik 1). Bezogen auf rund 73 000 versicherte Frauen des Jahrgangs 1961 sind das 13,8 Prozent mit 64 Jahren. Mit 62
+      und 63 Jahren sind es nach der Statistik vom Dezember 2025 8,0 Prozent. Das gibt im Mittel der drei Jahre rund 10
+      Prozent. Ende 2025 zählt erst ein Viertel der 64-Jährigen, ab 2028 zählen alle. Die kleineren Kürzungen gelten seit dem 1.1.2025, bis 2024 zeigt die Statistik keinen
+      Unterschied zu den übrigen Jahrgängen (Dezember 2023 5,4, Dezember 2024 5,7 Prozent; Entscheid C-1.6).
+
+  early_pension_level_transition:
+    label: Vorbezogene Rente der Übergangsgeneration im Verhältnis zur Neurente
+    description: >-
+      Durchschnittliche vorbezogene Rente der Frauen der Jahrgänge 1961 bis 1969, geteilt durch die Neurente im
+      Referenzalter. Bei den übrigen Jahrgängen gilt das Verhältnis der Männer (0,74), weil die Kürzung dieselbe
+      ist.
+    unit: Anteil der Neurente (0,81 = 81 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Aus den Kürzungssätzen des Gesetzes folgen rund 0,80. Mit 0,9 ändert sich der Fonds 2070 um 0,5
+      Prozentpunkte.
+    value: 0.814
+    scenarios: {}
+    slider:
+      min: 0.5
+      max: 1.0
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rententypen «Altersrente» und «Witwer/Witwe», Dezember 2013 bis 2025"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Geschlecht «Frau» und «Mann», Alter «65 Jahre», «66 Jahre» und «Alter - Total», Dezember 2013 bis 2025; Anmerkung des Würfels: Die Altersrentenbezüger ab 65 enthalten auch Witwenrentenbezüger im Rentenalter"}
+    rationale: >-
+      Rentensumme der Frauen unter 65 Jahren im Dezember 2025 minus die Renten im Referenzalter, geteilt durch die
+      Vorbezüge (Entscheid C-1.6).
+
+  transition_new_pension_factor:
+    label: Neurente der Übergangsgeneration im Verhältnis zu früher
+    description: >-
+      Um diesen Faktor liegt die mittlere Rente eines Jahrgangs von 1961 bis 1969 ab 65 Jahren über jener der
+      Jahrgänge davor: Es beziehen mehr Frauen vor, aber mit kleinerer Kürzung.
+    unit: Faktor
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Mit 1 oder 1,0035 ändert sich der Fonds 2070 um höchstens einen Prozentpunkt.
+    value: 1.002
+    scenarios: {}
+    slider:
+      min: 0.98
+      max: 1.02
+      step: 0.0001
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: ahvg_2026, at: "Art. 40c, S. 32 (Kürzung 0, 2,5 oder 3,5 Prozent bei einem, 2, 4,5 oder 6,5 bei zwei, 3, 6,5 oder 10,5 bei drei Jahren, je nach Einkommen)"}
+      - {id: ahvv_2026, at: "Art. 56bis Abs. 1, S. 46 (6,8 Prozent bei einem Jahr, 13,6 Prozent bei zwei Jahren)"}
+    rationale: >-
+      Mittlerer Abzug eines Jahrgangs 0,57 statt 0,77 Prozent der Neurente, mit den drei Einkommensstufen von
+      Entscheid C-5.6 (Entscheid C-1.6).
+
+  early_withdrawal_transition_first_age:
+    label: Frühestes Bezugsalter der Übergangsgeneration
+    description: >-
+      Frauen der Übergangsgeneration können ihre Altersrente ab diesem Alter vorbeziehen, die übrigen Versicherten
+      ab 63 Jahren.
+    unit: Jahre
+    kind: official
+    value: 62.0
+    scenarios: {}
+    slider:
+      min: 60.0
+      max: 64.0
+      step: 1.0
+      site:
+        offered: false
+        reason: >-
+          Gesetz für die Jahrgänge 1961 bis 1969; der Vorbezug dieser Frauen läuft, bevor eine Reform greift.
+    sources:
+      - {id: ahvg_2026, at: "Art. 40c, S. 32 (ab dem vollendeten 62. Altersjahr)"}
+    rationale: >-
+      Gesetzlicher Wert.
+
+  early_withdrawal_transition_start:
+    label: Beginn der kleineren Kürzungen für die Übergangsgeneration
+    description: >-
+      Ab diesem Jahr gelten die kleineren Kürzungssätze für die vorbezogene Rente der Übergangsgeneration.
+    unit: Jahr
+    kind: official
+    value: 2025
+    scenarios: {}
+    slider:
+      min: 2024
+      max: 2030
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Gesetz für die Jahrgänge 1961 bis 1969, schon in Kraft.
+    sources:
+      - {id: ahvg_2026, at: "Art. 40c, S. 32, und Fussnote 514, S. 84 (in Kraft vom 1. Januar 2025 bis 31. Dezember 2032)"}
+    rationale: >-
+      Gesetzlicher Wert.
+
+  early_withdrawal_transition_last_cohort:
+    label: Letzter Jahrgang der Übergangsgeneration
+    description: >-
+      Letzter Jahrgang der Frauen, für den die tieferen Kürzungssätze beim Vorbezug gelten.
+    unit: Jahrgang
+    kind: official
+    value: 1969
+    scenarios: {}
+    slider:
+      min: 1960
+      max: 1980
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Gesetz für die Jahrgänge 1961 bis 1969, keine Stellgrösse einer Reform.
+    sources:
+      - {id: ahvg_2026, at: "Übergangsbestimmungen zur Änderung vom 17. Dezember 2021 (AHV 21), S. 84, und Art. 34bis Abs. 2, S. 28 (Jahrgänge 1961 bis 1969)"}
+    rationale: >-
+      Gesetzlicher Wert.
+
   early_withdrawals_cohort_men:
     label: Männer eines Jahrgangs mit Vorbezug
     description: >-
@@ -1329,7 +1828,15 @@ parameters:
     horizon: 2025
     value: 8600
     scenarios: {}
-    slider: {min: 5000, max: 30000, step: 100}
+    slider:
+      min: 5000
+      max: 30000
+      step: 100
+      site:
+        offered: false
+        reason: >-
+          Seit Entscheid C-1.6 ohne Wirkung: Die Quote des Vorbezugs der Frauen ist ein eigener Wert und folgt nicht mehr
+          dem Verhältnis der zwei Zahlen.
     sources:
       - {id: bsv_ahv_statistik_2025, at: "Abschnitt «Vorbezug der AHV-Rente», Text unter Grafik G13 (rund 8 600 Männer im aktuellsten Jahrgang)"}
     rationale: Jahrgang 1959, letzter vollständig beobachteter Jahrgang der Männer (AHV-Statistik 2025).
@@ -1343,7 +1850,15 @@ parameters:
     horizon: 2025
     value: 7100
     scenarios: {}
-    slider: {min: 0, max: 30000, step: 100}
+    slider:
+      min: 0
+      max: 30000
+      step: 100
+      site:
+        offered: false
+        reason: >-
+          Seit Entscheid C-1.6 ohne Wirkung: Die Quote des Vorbezugs der Frauen ist ein eigener Wert und folgt nicht mehr
+          dem Verhältnis der zwei Zahlen.
     sources:
       - {id: bsv_ahv_statistik_2025, at: "Abschnitt «Vorbezug der AHV-Rente», Text unter Grafik G13 (rund 7 100 Frauen im aktuellsten Jahrgang)"}
     rationale: Jahrgang 1960, letzter vollständig beobachteter Jahrgang der Frauen (AHV-Statistik 2025).
@@ -1400,25 +1915,26 @@ parameters:
     description: >-
       Anteil der Frauen eines Jahrgangs der Übergangsgeneration, die ihre Altersrente vorbeziehen. Sie erhalten
       keinen Rentenzuschlag (Art. 34bis Abs. 1 AHVG), aber tiefere Kürzungssätze beim Vorbezug.
-    unit: Anteil der Frauen eines Jahrgangs (0,13 = 13 %)
+    unit: Anteil der Frauen eines Jahrgangs (0,14 = 14 %)
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
-      Beobachtet am Jahrgang 1960; der Zuschlag läuft mit der Übergangsgeneration aus. Eine Nebenrechnung mit mehr
-      Vorbezug steht im Kapitel «Grenzen».
-    value: 0.1295
+      Beobachtet am Jahrgang 1961, dem ersten der Übergangsgeneration; der Zuschlag läuft mit ihr aus. Eine
+      Nebenrechnung mit mehr Vorbezug steht im Kapitel «Grenzen».
+    value: 0.138
     scenarios: {}
     slider: {min: 0.0, max: 0.5, step: 0.0005}
     sources:
       - {id: entscheid_c_5_4, at: "Entscheid C-5.4"}
-      - {id: bsv_ahv_statistik_2025, at: "Abschnitt «Vorbezug der AHV-Rente», Text unter Grafik G13 (rund 7 100 Frauen im aktuellsten Jahrgang)"}
-      - {id: bfs_staendige_wohnbevoelkerung_alter, at: "Würfel px-x-0102030000_101: Jahr «2025», Geschlecht «Frau», Alter «65 Jahre» (54 815)"}
+      - {id: bfs_staendige_wohnbevoelkerung_alter, at: "Würfel px-x-0102030000_101: Jahr «2025», Geschlecht «Frau», Alter «64 Jahre» (57 121) und «66 Jahre» (52 942)"}
       - {id: ahvg_2026, at: "Art. 34bis Abs. 1, S. 27–28 (Zuschlag nur ohne Vorbezug)"}
     rationale: >-
-      Vom Jahrgang 1960, dem letzten vollständig beobachteten, haben rund 7100 Frauen vorbezogen; Ende 2025
-      zählte er in der Schweiz 54 815 Frauen. 7100 / 54 815 = 0,1295. Annahme: Die Jahrgänge 1961 bis 1969
-      beziehen gleich häufig vor. Der Anteil im Bestand der 63- und 64-Jährigen im Dezember (5,3 Prozent) ist
-      kleiner, weil viele nur wenige Monate vorbeziehen; er misst darum nicht, wer keinen Zuschlag erhält.
+      Vom Jahrgang 1961, dem ersten mit den kleineren Kürzungen, haben bis Ende 2025 10 083 Frauen vorbezogen (BSV,
+      CHSS vom 26.5.2026, Grafik 1). Diese Zahl enthält das Ausland. Dazu gehören darum alle versicherten Frauen des
+      Jahrgangs: Der Jahrgang 1959 hat 67 600 (dort im Text), mal 57 121 / 52 942 für die Grösse der beiden Jahrgänge
+      in der Schweiz sind es rund 73 000. 10 083 / 73 000 = 0,138. Annahme: Die Jahrgänge 1962 bis 1969 beziehen gleich häufig vor. Der
+      Anteil im Bestand im Dezember ist kleiner, weil viele nur wenige Monate vorbeziehen; er misst darum nicht,
+      wer keinen Zuschlag erhält.
 
   transition_supplement_contribution_ratio:
     label: Mittleres Beitragsverhältnis beim Rentenzuschlag
@@ -1447,6 +1963,240 @@ parameters:
       der Jahrgänge 1961 bis 1969 verteilen sich wie der ganze Bestand. Das Aufrunden auf ganze Franken
       (Abs. 4) rechnet das Modell nicht. Im Ausland folgt der Zuschlag dem Verhältnis der Rentensummen und
       enthält so die dort kürzere Beitragsdauer.
+
+  child_pension_growth_by_births:
+    label: Kinderrenten in der Schweiz wachsen nach den Geburten
+    description: >-
+      Mit 1 wachsen die Kinderrenten in der Schweiz mit der Zahl der Kinder mit Anspruch, gezählt aus den Geburten
+      nach Alter der Eltern. Mit 0 wachsen sie wie vorher mit den Altersrenten und dem Anteil der Personen unter
+      25 Jahren. Der Schalter dient dem Vergleich.
+    unit: 1 = ein, 0 = aus
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Schalter für den Vergleich, kein Wert.
+    value: 1
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Schalter für den Vergleich mit und ohne die Regel, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+    rationale: >-
+      Die Zählung trifft die Kinderrenten von 2015 bis 2025, der alte Treiber nicht (Entscheid C-2.10).
+
+  child_pension_follows_new_pension:
+    label: Rente je Kind folgt der Neurente der Männer
+    description: >-
+      Mit 1 ändert sich die Kinderrente je Kind wie die Neurente der Männer, gemessen in Minimalrenten. Mit 0
+      bleibt sie in Minimalrenten auf dem Stand von 2025. Es zählt die Neurente nach Beitragsjahren und Einkommen,
+      vor der Kürzung beim Vorbezug und vor dem Plafond der Ehepaare.
+    unit: 1 = ein, 0 = aus
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Mit 0 liegt der Fonds 2070 rund 0,4 Prozentpunkte einer Jahresausgabe tiefer.
+    value: 1
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Schalter für den Vergleich mit und ohne die Regel, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+      - {id: ahvg_2026, at: "Art. 35ter Abs. 1 (40 Prozent der Altersrente, die dem massgebenden durchschnittlichen Jahreseinkommen entspricht)"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Zusatzrenten für Kinder, Wohnsitz Schweiz, Anzahl Renten und Rentensumme, 2015, 2020 und 2025"}
+    rationale: >-
+      Die Kinderrente ist nach Gesetz ein Anteil der Altersrente des Elternteils. Neun von zehn Kinderrenten
+      gehören Vätern. In der Schweiz sank die mittlere Kinderrente von 0,635 (2015) über 0,618 (2020) auf 0,607
+      Minimalrenten (2025), also schneller, als die Neurente der Männer bis 2040 im Modell sinkt (3 Prozent).
+
+  child_pensions_by_parents_age:
+    label: Kinderrenten reagieren nach dem Alter von Eltern und Kindern
+    description: >-
+      Mit 1 wirken ein anderes Referenzalter und eine andere Altersgrenze auf die Kinder, die dann keinen oder neu
+      einen Anspruch haben. Mit 0 wirken sie wie vorher über die Zahl der Altersrenten und den Anteil der Personen
+      unter der Grenze. Ohne Reform ändert der Schalter nichts.
+    unit: 1 = ein, 0 = aus
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Schalter für den Vergleich, kein Wert.
+    value: 1
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Schalter für den Vergleich mit und ohne die Regel, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+    rationale: >-
+      Kinder von Personen im Rentenalter sind viel älter als die Bevölkerung unter 25 Jahren, und die meisten
+      verlieren den Anspruch in den ersten Jahren nach dem Referenzalter der Eltern (Entscheid C-2.10).
+
+  child_pension_education_age:
+    label: Alter, ab dem Kinderrenten eine Ausbildung verlangen
+    description: >-
+      Bis zu diesem Alter läuft eine Kinderrente ohne weitere Bedingung, danach nur in Ausbildung.
+    unit: Jahre
+    kind: official
+    value: 18
+    scenarios: {}
+    slider:
+      min: 16
+      max: 20
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Gesetz; die Altersgrenze der Kinderrenten hat einen eigenen Regler.
+    sources:
+      - {id: ahvg_2026, at: "Art. 25 Abs. 4 und 5, S. 18 (bis zur Vollendung des 18. Altersjahres, in Ausbildung länger)"}
+    rationale: >-
+      Gesetzlicher Wert.
+
+  education_share_at_18:
+    label: Anteil der 18-Jährigen in Ausbildung
+    description: >-
+      So viele Kinder von Personen mit Altersrente sind mit 18 Jahren noch in Ausbildung und haben Anspruch auf
+      eine Kinderrente.
+    unit: Anteil (0,8 = 80 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Der Anteil hebt sich im Wachstum fast auf: Mit 0,7 oder 0,9 ändert sich der Fonds 2070 um höchstens 0,2
+      Prozentpunkte.
+    value: 0.8
+    scenarios: {}
+    slider:
+      min: 0.5
+      max: 1.0
+      step: 0.01
+      site:
+        offered: false
+        reason: >-
+          Annahme ohne amtliche Quelle, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+    rationale: >-
+      Annahme ohne amtliche Quelle. Zusammen mit der Abnahme je Altersjahr trifft die Zählung die Kinderrenten der
+      Väter seit 2015 auf 7 Prozent (Entscheid C-2.10). Am Wert hängt vor allem die Wirkung einer tieferen
+      Altersgrenze.
+
+  education_share_decline:
+    label: Abnahme des Anteils in Ausbildung je Altersjahr
+    description: >-
+      Um diesen Anteil sinkt der Anteil der Kinder in Ausbildung von einem Altersjahr zum nächsten, ab 18 Jahren.
+    unit: Anteil pro Altersjahr (0,16 = 16 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Mit 0,10 oder 0,22 ändert sich der Fonds 2070 um höchstens 0,4 Prozentpunkte.
+    value: 0.16
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.5
+      step: 0.01
+      site:
+        offered: false
+        reason: >-
+          Annahme ohne amtliche Quelle, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+    rationale: >-
+      Annahme ohne amtliche Quelle. Mit 20 Jahren sind so 56 Prozent und mit 24 Jahren 28 Prozent in Ausbildung
+      (Entscheid C-2.10).
+
+  births_all_per_married_birth:
+    label: Alle Geburten je eheliche Geburt, Väter ab 41 Jahren
+    description: >-
+      Vor 2007 zählt die Statistik nach Alter des Vaters nur eheliche Geburten. Dieser Faktor rechnet sie auf alle
+      Geburten hoch.
+    unit: Faktor
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Mit 1,15 oder 1,27 ändert sich der Fonds 2070 um 0,4 Prozentpunkte.
+    value: 1.21
+    scenarios: {}
+    slider:
+      min: 1.0
+      max: 2.0
+      step: 0.01
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+      - {id: bfs_geburten_alter_vater, at: "Zeilen «41» bis «≥60», Spalten «2007» bis «2009»"}
+      - {id: bfs_eheliche_geburten_alter_vater, at: "Zeilen «41» bis «≥60», Spalten «2007» bis «2009»"}
+    rationale: >-
+      Verhältnis der beiden Tabellen in den ersten drei gemeinsamen Jahren 2007 bis 2009: 1,2138.
+
+  births_of_fathers_married_last_year:
+    label: Letztes Jahr mit nur ehelichen Geburten nach Alter des Vaters
+    description: >-
+      Bis zu diesem Jahr nennt die Statistik nach Alter des Vaters nur eheliche Geburten, danach alle.
+    unit: Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Angabe zur Statistik, kein Schätzwert.
+    value: 2006
+    scenarios: {}
+    slider:
+      min: 1990
+      max: 2025
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+      - {id: bfs_geburten_alter_vater, at: "Titel: Lebendgeburten nach Alter des Vaters, 2007-2025"}
+    rationale: >-
+      Die Tabelle aller Geburten nach Alter des Vaters beginnt 2007.
+
+  births_of_fathers_mean_years:
+    label: Jahre im Mittel der Geburtenziffern der Väter
+    description: >-
+      Für künftige Geburten verteilt das Modell die Kinder nach den mittleren Geburtenziffern der Väter in so
+      vielen Jahren bis zum Basisjahr.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Mittelung gegen Zufallsschwankungen; künftige Geburten älterer Väter zählen erst ab etwa 2035 spürbar.
+    value: 5
+    scenarios: {}
+    slider:
+      min: 1
+      max: 10
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+    rationale: >-
+      Einzelne Jahre schwanken bei älteren Vätern, fünf Jahre glätten das (Entscheid C-2.10).
 
   child_pension_age_limit:
     label: Altersgrenze der Kinderrenten
@@ -1504,7 +2254,15 @@ parameters:
     horizon: 2025
     value: 7306
     scenarios: {}
-    slider: {min: 1000, max: 20000, step: 1}
+    slider:
+      min: 1000
+      max: 20000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Startwert der Statistik: Zahl und Summe der Renten unter 65 Jahren gehören zusammen. Auch die Höhe einer
+          vorbezogenen Rente der Frauen folgt aus ihnen (Entscheid C-1.6).
     sources:
       - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Anzahl Renten», Jahr «2025» (810 729)"}
       - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «Alter - Total», Beobachtungseinheit «Anzahl Renten», Jahr «2025» (803 423, nur ab 65 Jahren)"}
@@ -1520,7 +2278,15 @@ parameters:
     horizon: 2025
     value: 38112
     scenarios: {}
-    slider: {min: 10000, max: 45000, step: 1}
+    slider:
+      min: 38000
+      max: 45000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Startwert der Statistik: Zahl und Summe der Renten unter 65 Jahren gehören zusammen. Einzeln verschoben ergeben sie
+          bald keine mögliche Rente der Frauen im Vorbezug (Entscheid C-1.6).
     sources:
       - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Anzahl Renten», Jahr «2025» (1 007 429)"}
       - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «Alter - Total», Beobachtungseinheit «Anzahl Renten», Jahr «2025» (969 317, nur ab 65 Jahren)"}
@@ -1534,7 +2300,15 @@ parameters:
     horizon: 2025
     value: 10896.019
     scenarios: {}
-    slider: {min: 0.0, max: 100000.0, step: 0.001}
+    slider:
+      min: 0.0
+      max: 100000.0
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Startwert der Statistik: Zahl und Summe der Renten unter 65 Jahren gehören zusammen. Auch die Höhe einer
+          vorbezogenen Rente der Frauen folgt aus ihnen (Entscheid C-1.6).
     sources:
       - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025» (1 588 758,418)"}
       - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «Alter - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025» (1 577 862,399)"}
@@ -1548,7 +2322,15 @@ parameters:
     horizon: 2025
     value: 68277.027
     scenarios: {}
-    slider: {min: 0.0, max: 200000.0, step: 0.001}
+    slider:
+      min: 60000.0
+      max: 70000.0
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Startwert der Statistik: Zahl und Summe der Renten unter 65 Jahren gehören zusammen. Einzeln verschoben ergeben sie
+          bald keine mögliche Rente der Frauen im Vorbezug (Entscheid C-1.6).
     sources:
       - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025» (1 991 457,060)"}
       - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «Alter - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025» (1 923 180,033)"}
@@ -1890,6 +2672,98 @@ parameters:
       Mittelwerte stehen im Kapitel «Unklarheiten und Streitpunkte»). Das bestätigt die Spanne 33 bis 36, die eine Faltung von Beitragskarriere und Rentendauer
       ergab.
 
+  migration_by_contribution_years:
+    label: Renten folgen den Beitragsjahren der zusätzlich Gewanderten
+    description: >-
+      Mit 1 ändern sich die Renten um die Beitragsjahre, die Personen mehr oder weniger einzahlen, wenn eine
+      Einstellung die Wanderung, die Geburten oder die Lebenserwartung gegenüber dem Szenario ändert. Mit 0 zählt
+      das Modell wie vorher Köpfe. Ohne Abweichung vom Szenario ändert der Schalter nichts.
+    unit: 1 = ein, 0 = aus
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Schalter für den Vergleich, kein Wert.
+    value: 1
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Schalter für den Vergleich mit und ohne die Regel, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_6_6, at: "Entscheid C-6.6"}
+    rationale: >-
+      Wer geht, zahlt ab dann nicht mehr ein, wer kommt, zahlt ab dann ein. Nur diese Jahre dürfen die Renten
+      ändern (Entscheid C-6.6).
+
+  resident_contribution_years:
+    label: Mittlere Beitragsjahre hinter einer Altersrente in der Schweiz
+    description: >-
+      So viele Beitragsjahre hat eine Person mit Altersrente in der Schweiz im Mittel. Damit rechnet das Modell
+      um, wie viele Durchschnittsrenten die Beitragsjahre der zusätzlich Gewanderten wert sind.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wirkt nur bei geänderter Wanderung, Geburtenziffer oder Lebenserwartung. Mit 40,8 statt 41,8 Jahren ändert sich
+      der Fonds 2070 bei 180 000 Auswanderungen um einen Prozentpunkt.
+    value: 41.8
+    scenarios: {}
+    slider:
+      min: 35.0
+      max: 44.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_6_6, at: "Entscheid C-6.6"}
+      - {id: bsv_altersrenten_uebersicht_2024, at: "Tabelle T3 (Altersrenten nach Rentenskala, Dezember 2022: 80,6 Prozent Vollrenten)"}
+    rationale: >-
+      0,95 der vollen Beitragsdauer von 44 Jahren: 80,6 Prozent Vollrenten, die Teilrenten mit den Mitten der
+      Klassen (8, 23 und 37 von 44 Jahren), wie beim Rentenzuschlag (Entscheid C-5.7).
+
+  emigrant_claim_share:
+    label: Mitgenommener Anteil der möglichen Beitragsjahre
+    description: >-
+      Wer auswandert, behält den Anspruch auf die AHV-Rente. Dieser Wert sagt, welcher Anteil der Beitragsjahre, die
+      jemand bei seinem Alter höchstens haben könnte, später als Rente im Ausland ausbezahlt wird. Er liegt unter 1, weil
+      viele nur kurz in der Schweiz waren, einige zurückkehren und Beiträge auch zurückbezahlt werden können. Er wirkt nur, wenn eine
+      eigene Einstellung die Wanderung des Szenarios ändert (Entscheid C-6.5).
+    unit: Anteil
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Im Basisfall, in «tief» und in «hoch» ohne Wirkung: Dort wandern so viele Personen aus wie im Szenario des BFS. Die Wirkung
+      der Spanne 0,33 bis 0,5 bei geänderter Auswanderung steht im Entscheid C-6.5.
+    value: 0.38
+    scenarios: {}
+    slider:
+      min: 0.2
+      max: 0.5
+      step: 0.01
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Herleitung: Er ändert im Basisfall nichts. Auf der Webseite stellen Laien die Ein- und
+          Auswanderungen ein; den Wert setzt, wer die Szenariodatei oder den Rechenkern selbst verwendet (Entscheid
+          C-6.5).
+    sources:
+      - {id: entscheid_c_6_5, at: "Entscheid C-6.5"}
+      - {id: bfs_demografische_bilanz_alter, at: "Würfel px-x-0102020000_103: Auswanderung, Todesfall, Bestand am 1. Januar und am 31. Dezember, Staatsangehörigkeit Total, Mann und Frau, Alter 0 bis 99 und mehr, 1981 bis 2025"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Anzahl Renten und Rentensumme, Altersrente, Wohnsitzstaat «Schweiz» und «Ausland», Mann und Frau, Dezember 2025 (Gegenprobe Dezember 2015)"}
+      - {id: bfs_ets_erwerbstaetige_aufenthaltsstatus, at: "Blatt «Jahreswerte», Grenzgänger und Erwerbstätige 1991 (Anteil der Grenzgänger, Entscheid C-6.2)"}
+      - {id: ahvg_2026, at: "Art. 29bis (Beitragsjahre) und Art. 38 (Teilrente)"}
+    rationale: >-
+      Regel, vor der Wirkung auf den Fonds festgelegt (Entscheid C-6.5): Renten im Ausland ohne jene der Grenzgänger,
+      umgerechnet auf Schweizer Durchschnittsrenten, geteilt durch die möglichen Beitragsjahre der Ausgewanderten seit 1961, die 65 oder älter
+      sind (Skript scripts/anspruch_ausgewanderte.py; ein Test hält den Wert gleich dem Ergebnis). Dezember 2015 gibt
+      denselben Wert.
+
   # ============================================================================================
   # Modul C: Höhe der Neurenten (Entscheid C-3.5)
   # ============================================================================================
@@ -1906,21 +2780,21 @@ parameters:
     no_alternative: >-
       Trend der Statistik bis 2040 wie das Basismodell des BSV. Wirkung ohne Trend: Tabelle der Alternativen der
       Ausgaben im Kapitel «Unklarheiten und Streitpunkte».
-    value: -0.0036
+    value: -0.0034
     scenarios: {}
     slider: {min: -0.01, max: 0.01, step: 0.0001}
     sources:
       - {id: entscheid_c_3_5, at: "Entscheid C-3.5"}
       - {id: entscheid_c_3_6, at: "Entscheid C-3.6"}
-      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «65 Jahre», Beobachtungseinheit «Renten-Mittelwert in Franken», Jahre «2020» und «2025»"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «65 Jahre», Beobachtungseinheit «Renten-Mittelwert in Franken», Jahre «2019» und «2024»"}
       - {id: bsv_basismodell_2025_methodenbeschrieb, at: "S. 13, Gleichung (2.3): Trend der Durchschnittsrente in Minimalrenten, geschätzt in ersten Differenzen"}
     rationale: >-
-      Mittlere jährliche Veränderung der letzten fünf Jahre: 2020 1,6091 Minimalrenten (1906,73 Franken bei
-      1185 Franken Minimalrente), 2025 1,5912; (1,5912 − 1,6091) / 5 = −0,0036. So rechnet das Basismodell
-      des BSV den Trend seiner Durchschnittsrenten: als Mittel der jährlichen Veränderungen, damit die
-      Fortschreibung am letzten beobachteten Wert ansetzt. Die Ausgleichsgerade über die sechs Jahre ergäbe
-      −0,0039 (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte»). Die 65-jährigen Frauen von 2025
-      haben Jahrgang 1960; AHV 21 wirkt auf diese Reihe nicht.
+      Mittlere jährliche Veränderung der fünf Jahre bis 2024: 2019 1,6139 Minimalrenten (1912,43 Franken bei
+      1185 Franken Minimalrente), 2024 1,5971; (1,5971 − 1,6139) / 5 = −0,0034. So rechnet das Basismodell
+      des BSV den Trend seiner Durchschnittsrenten: als Mittel der jährlichen Veränderungen. Das Jahr 2025 zählt
+      nicht mit: AHV 21 verschiebt den Bezug der Ehefrauen, darum werden die Renten der Männer später gekürzt, und
+      das rechnet das Modell selbst (Entscheide C-3.6 und C-3.12). Der beobachtete Wert 2025 ist der Startwert. Mit
+      dem Jahr 2025 wären es −0,0036, mit der Ausgleichsgeraden 2019 bis 2024 −0,0028.
 
   new_pension_trend_women:
     label: Trend der Neurente der Frauen
@@ -2015,6 +2889,37 @@ parameters:
       sind der Mittelwert über die Bestandesrenten; für die Neurenten fehlt die Zahl. Die Stellungnahme einer
       Bundeskommission nennt 81 Franken, ohne Quelle der Zahl (innerhalb der Spanne). Der Bund nennt die Zahl nicht je
       Geschlecht, darum gilt sie für beide (Entscheid C-3.4).
+
+  credit_effect_capped:
+    label: Gutschriften, die der Plafond der Ehepaare heute aufhebt
+    description: >-
+      Um so viel gäben die Erziehungs- und Betreuungsgutschriften der Neurente zusätzlich, wenn es keinen Plafond
+      für Ehepaare gäbe, im Mittel über alle Neurenten. Unter dem Plafond ändern sie bei vielen Paaren nichts,
+      weil die zwei Renten zusammen schon beim Höchstbetrag stehen. Der Wert wirkt nur, wenn der Plafond höher und
+      die Gutschriften anders sind als heute.
+    unit: Minimalrenten
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wirkt nur mit zwei Hebeln zugleich. Mit 0,026 oder 0,036 ändert sich ihre gemeinsame Wirkung auf den Fonds
+      2070 um rund ein Sechstel.
+    value: 0.031
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.1
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Herleitung: Er wirkt nur, wenn zwei Regler zugleich gestellt sind.
+    sources:
+      - {id: entscheid_c_3_13, at: "Entscheid C-3.13"}
+      - {id: bsv_ahv_statistik_2025, at: "S. 8 (384 000 von 434 000 Ehepaaren mit zwei Altersrenten sind plafoniert)"}
+    rationale: >-
+      Rechnung mit der Rentenformel für Paare mit und ohne Gutschriften, mit den Einkommen der AHV-Statistik:
+      0,031 Minimalrenten. Mit gleichmässig verteilten Paarsummen zwischen 150 und 200 Prozent sind es 0,033 bis
+      0,039 (Entscheid C-3.13).
 
   credit_effect_factor:
     label: Höhe der Erziehungs- und Betreuungsgutschriften im Verhältnis zum geltenden Recht
@@ -2576,42 +3481,92 @@ parameters:
       - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle CD29 (Zeile «Hilflosenentschädigungen», Jahr 2025)"}
     rationale: Definitive Rechnung 2025.
 
+  helplessness_onset_shift:
+    label: Pflege im Alter beginnt später, wenn wir länger leben
+    description: >-
+      Teil der gewonnenen Lebenszeit, um den sich der Beginn der Hilflosigkeit im Alter verschiebt. 0 heisst: Sie
+      beginnt immer im gleichen Alter. 1 heisst: Jedes gewonnene Lebensjahr ist ein Jahr ohne Hilflosenentschädigung.
+    unit: Anteil der gewonnenen Lebenszeit (0,5 = die Hälfte)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Der zweite Wert steht in parameters/assumptions.yaml, Annahme «Pflege»; die Wirkung nennt der Entscheid L-3.6.
+    value: 0.0
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 1.0
+      step: 0.05
+      site:
+        offered: false
+        reason: >-
+          Die Webseite bietet dafür die unsichere Annahme «Pflege» mit zwei belegten Werten an (Entscheid L-3.6).
+    sources:
+      - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+    rationale: >-
+      Der Basisfall hält den Betrag je Person in jeder Altersklasse fest (Entscheid C-7.1). Das ist der vorsichtige
+      Rand; den zweiten Wert zeigt die unsichere Annahme «Pflege» (Entscheid L-3.6).
+
   pension_calibration:
     label: Kalibrierungsfaktor der Renten
     description: >-
       Verhältnis der ordentlichen Renten laut Betriebsrechnung 2025 zu den Renten, die das Modell aus der
-      AHV-Statistik rechnet (zwölf Monatsrenten mal den Bestand vom Dezember 2025, ohne die Rentenzuschläge
-      der Übergangsgeneration). Er gleicht den Unterschied zwischen der Statistik eines Monats und der Rechnung
-      eines ganzen Jahres aus und bleibt in allen Jahren gleich. Vorbehalt: Er enthält den Unterschied zwischen
-      dem Dezemberbestand und dem Mittel des Jahres beim Wachstum des Bestands der Jahre 2015 bis 2025 (real rund
-      1,6 bis 2,1 Prozent pro Jahr). Wächst der Bestand später langsamer, kann er die Ausgaben nach 2040 um einige
-      Zehntelprozent unterschätzen (Kapitel «Unklarheiten und Streitpunkte», Renten eines Jahres).
+      AHV-Statistik rechnet (zwölf Monatsrenten mal das Mittel der Bestände vom Dezember 2024 und 2025, ohne die
+      Rentenzuschläge der Übergangsgeneration). Er gleicht den Unterschied zwischen Statistik und Rechnung aus und
+      bleibt in allen Jahren gleich.
     unit: ohne Einheit
     kind: calibration
     set_by: KI (Claude)
     no_alternative: >-
-      Eichung im Basisjahr 2025 an der Betriebsrechnung, zeitlich fest. Alternativen mit Wirkung: Wert 1 (ohne
-      Faktor) in «Alle Annahmen»; das Mittel zweier Dezember im Kapitel «Unklarheiten und Streitpunkte». Drift in
-      der Rückrechnung: Kapitel «Validierung».
-    value: 0.994611
+      Eichung im Basisjahr 2025 an der Betriebsrechnung, zeitlich fest. Alternative mit Wirkung: Wert 1 (ohne
+      Faktor) in «Alle Annahmen». Drift in der Rückrechnung: Kapitel «Validierung».
+    value: 1.003481
     scenarios: {}
-    slider: {min: 0.985, max: 1.005, step: 0.000001}
+    slider: {min: 0.985, max: 1.015, step: 0.000001}
     sources:
       - {id: entscheid_c_5_2, at: "Entscheid C-5.2"}
-      - {id: entscheid_c_5_1, at: "Entscheid C-5.1"}
+      - {id: entscheid_c_5_8, at: "Entscheid C-5.8"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rentensumme in tausend Franken nach Rententyp, Dezember 2024 und 2025"}
       - {id: entscheid_v_1_4, at: "Entscheid V-1.4"}
       - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle CD26 (Ordentliche Renten 2025)"}
     rationale: >-
       Einziger Kalibrierungsfaktor von Modul C, zeitlich fest (Entscheide C-5.2 und V-1.4). Das Modell rechnet
-      aus der AHV-Statistik 52 369,29 Mio. Franken Renten für 2025 (Bestand vom Dezember mal zwölf Monatsrenten)
-      und 5,01 Mio. Franken Rentenzuschläge, die es eigens rechnet; gebucht sind 52 092,06 Mio. Franken
-      ordentliche Renten. (52 092,06 − 5,01) / 52 369,29 = 0,994611. Ohne den Abzug der Rentenzuschläge
-      ist das Verhältnis der gebuchten Renten zum Dezemberbestand mal zwölf 52 092,06 / 52 369,29 = 0,9947.
-      Netto der Rückerstattungen lag es 2016–2024 bei 0,9947 bis 0,9965, beim Mittel zweier Dezember (Vorjahr auf
-      die Minimalrente gehoben) bei 1,0032 bis 1,0051; die Daten trennen die zwei Wege nicht (Entscheide C-5.1
-      und C-5.2). Woraus der Unterschied zwischen
-      Statistik und Rechnung besteht, weist keine Quelle aus; denkbar sind Zu- und Abgänge im Lauf des
-      Jahres, Nachzahlungen, Rückforderungen und Abgrenzungen der Rechnungslegung.
+      aus der AHV-Statistik 51 905,39 Mio. Franken Renten für 2025 (Mittel der Bestände vom Dezember 2024 und 2025,
+      gemessen in Minimalrenten, mal zwölf Monatsrenten) und 6,01 Mio. Franken Rentenzuschläge, die es eigens
+      rechnet; gebucht sind 52 092,06 Mio. Franken ordentliche Renten. (52 092,06 − 6,01) / 51 905,39 = 1,003481.
+      Mit dem Dezember allein wären es 0,994592, und der Faktor hinge am Wachstum des Bestands im Jahr 2025
+      (Entscheid C-5.8). Woraus der Rest besteht, weist keine Quelle aus; denkbar sind Nachzahlungen,
+      Rückforderungen und Abgrenzungen der Rechnungslegung.
+
+  amounts_from_two_year_ends:
+    label: Jahresbeträge aus dem Mittel zweier Jahresenden
+    description: >-
+      Mit 1 rechnet das Modell alles, was über das Jahr fliesst (Renten, Einkommen, Freibeträge,
+      Hilflosenentschädigung), mit dem Mittel der Bestände am Ende des Vorjahres und am Ende des Jahres. Mit 0
+      gilt der Bestand vom 31. Dezember für das ganze Jahr, wie vorher. Der Kalibrierungsfaktor der Renten gehört
+      zu diesem Wert: 1,003481 mit 1 und 0,994592 mit 0.
+    unit: 1 = ein, 0 = aus
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Schalter für den Vergleich, kein Wert.
+    value: 1
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Schalter für den Vergleich mit und ohne die Regel, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_5_8, at: "Entscheid C-5.8"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rentensumme in tausend Franken nach Rententyp, Dezember 2001 bis 2025"}
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zeilen «Ordentliche Renten» und «Rückerstattungsforderungen, netto», 2005 bis 2025"}
+    rationale: >-
+      Renten und Löhne fliessen über das ganze Jahr. Die Betriebsrechnung ab 2005 folgt dem Mittel zweier Dezember
+      und nicht dem Dezember mal zwölf (Entscheid C-5.8).
 
   # ============================================================================================
   # AHV-Fonds (Rechnung 2025 und Annahmen des BSV)
@@ -2676,6 +3631,96 @@ parameters:
       Die Schuld ist seit Ende 2017 unverändert, und das BSV hält sie bis 2040 nominal fest; nach 2040 gilt
       dasselbe (Entscheid D-2.2). Der Parameter macht diese Annahme sichtbar und einstellbar.
 
+  iv_debt_interest:
+    label: Zins auf der Schuld der IV
+    description: >-
+      Zins, den die IV der AHV auf ihrer Schuld zahlt. Den Satz legt der Verwaltungsrat von compenswiss zu
+      Marktbedingungen fest (Art. 22 Abs. 3 Ausgleichsfondsgesetz). Eigene Annahme: Der geltende Satz bleibt, bis ein
+      neuer beschlossen ist.
+    unit: Anteil pro Jahr (0,021 = 2,1 %)
+    kind: assumption
+    set_by: KI (Claude)
+    path: {2016: 0.01, 2017: 0.01, 2018: 0.005, 2023: 0.005, 2024: 0.021}
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.05
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Den Satz legt der Verwaltungsrat von compenswiss fest. Die Wirkung eines tieferen Satzes zeigt die
+          Szenariodatei iv_zins_1_ab_2027.yaml.
+    sources:
+      - {id: entscheid_d_2_6, at: "Entscheid D-2.6"}
+      - {id: ausgleichsfondsgesetz_2019, at: "Art. 22 Abs. 3 (Zinssatz zu Marktbedingungen, seit dem 1.1.2018)"}
+      - {id: bsv_svs_2026_iv_finanzen, at: "Blatt «IV_AI_2.2», Zeilen «Schuldzinsen» und «IV-Schulden bei AHV», 2015 bis 2024 (2016 122,29, 2017 114,06, 2018 bis 2023 je 51,42 Mio. Franken)"}
+      - {id: compenswiss_geschaeftsbericht_2023, at: "S. 44, Erfolgsrechnung der AHV, Zeile «Darlehenszinsen IV» (2022 und 2023 je 51 421 021 Franken)"}
+      - {id: compenswiss_geschaeftsbericht_2025, at: "S. 73, Erfolgsrechnung der AHV, Zeile «Darlehenszinsen IV» (2024 und 2025 je 215 968 289 Franken)"}
+      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (Sollzinssatz der IV-Schuld seit dem 1. Januar 2024 2,1 Prozent)"}
+    rationale: >-
+      215,97 Mio. Franken auf 10 284,20 Mio. Franken sind 2,1 Prozent, 51,42 Mio. Franken 0,5 Prozent. 2016 und 2017
+      war es 1 Prozent der Schuld am Ende des Vorjahres. Das BSV rechnet in
+      den Finanzperspektiven vom 2.7.2026 mit 2,1 Prozent. Für die Reform der IV nimmt es ab 2027 1 Prozent an; ein
+      Beschluss dazu liegt nicht vor (Entscheid D-2.6).
+
+  fund_tied_up_contribution_share:
+    label: Gebundenes Geld der Versicherung in Prozent der Beiträge
+    description: >-
+      Teil des Kapitals der AHV, der weder angelegt noch an die IV ausgeliehen ist: Beiträge, die noch nicht eingegangen
+      sind, andere Forderungen und flüssige Mittel für den Betrieb, abzüglich der Verpflichtungen. Er bringt keine
+      Rendite. Eigene Annahme: Er wächst mit den Beiträgen.
+    unit: Anteil der Beiträge des abgeschlossenen Jahres (0,135 = 13,5 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Folgt aus der Bilanz Ende 2025. Als Anteil der Ausgaben (0,0997) stünde der Fonds 2040 0,4 und 2070 1,4
+      Prozentpunkte einer Jahresausgabe tiefer (Entscheid D-2.6).
+    value: 0.135228
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.3
+      step: 0.000001
+      site:
+        offered: false
+        reason: Wert der Bilanz, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_d_2_6, at: "Entscheid D-2.6"}
+      - {id: compenswiss_geschaeftsbericht_2025, at: "S. 32, Eigenmittel der AHV, Zeile «Nettoversicherungsvermögen am 31.12.2025» (5 316 259 802 Franken); S. 70, Bilanz der AHV, Versicherungstätigkeit"}
+      - {id: bfs_ahv_finanzen, at: "Blatt «2020-2025», Zelle G9 (Beiträge Versicherte und Arbeitgebende 2025: 39 313,41354794 Mio. Franken)"}
+    rationale: >-
+      5316,26 / 39 313,41 = 0,135228. 78 Prozent der Guthaben hinter diesem Betrag sind Beiträge, die noch nicht
+      eingegangen oder abgerechnet sind. Sie wachsen mit den Beiträgen und nicht, weil ab 2026 eine 13. Altersrente ausbezahlt
+      wird. Das BSV rechnet in seinen Tabellen ebenfalls mit einem Teil, der nicht angelegt ist (Entscheid D-2.6).
+
+  fund_cost_rate:
+    label: Kosten der Fondsverwaltung
+    description: >-
+      Kosten für die Verwaltung des Fonds in Prozent des Kapitals ohne die Schuld der IV am Ende des Vorjahres. Seit der
+      Rechnung 2025 stehen sie im Ergebnis der Kapitalanlagen und nicht mehr in den Ausgaben. Ein Fonds ohne Vermögen
+      hat keine solchen Kosten. Bis 2024 ist der Wert null, weil die Kosten in den Ausgaben enthalten sind.
+    unit: Anteil pro Jahr (0,0009 = 0,09 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Folgt aus der Rechnung 2025; die Rechnung 2024 gibt 0,11 Prozent.
+    path: {2024: 0.0, 2025: 0.0009}
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.005
+      step: 0.0001
+      site:
+        offered: false
+        reason: Wert der Rechnung, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_d_2_6, at: "Entscheid D-2.6"}
+      - {id: compenswiss_geschaeftsbericht_2025, at: "S. 73, Zeile «Kosten Fondsverwaltung» (41 692 035 Franken 2025, 42 778 801 Franken 2024); S. 32 (Nettoanlage- und Nettoversicherungsvermögen zum 1.1.2025: 40 190 und 5440 Mio. Franken)"}
+      - {id: compenswiss_geschaeftsbericht_2023, at: "S. 37, Erläuterung 13 (die Verwaltungskosten der AHV enthalten bis 2024 einen Anteil an den Kosten der Fondsverwaltung)"}
+    rationale: >-
+      41,69 Mio. Franken auf 45 630 Mio. Franken Kapital ohne die Schuld der IV zu Beginn des Jahres 2025 sind 0,091
+      Prozent (Entscheid D-2.6). In der Rückrechnung zählten sie sonst doppelt.
+
   fund_real_return:
     label: Reale Rendite des AHV-Fonds
     description: >-
@@ -2694,15 +3739,14 @@ parameters:
       mit der durchschnittlichen realen Rendite von 1995 bis 2023. Sie ist die langfristige Annahme, kein
       Jahreswert der Tabellen: In den Tabellen zu laufenden Preisen (Referenzszenario) beträgt das
       Anlageergebnis 2026 bis 2034 nur 2,2 bis 2,4 Prozent des Kapitals am Ende des Vorjahres, 2040 noch
-      1,3 Prozent. Das BSV rechnet die Rendite auf dem Kapital ohne IV-Schuld am Ende des Vorjahres plus dem
-      halben Umlageergebnis, ohne eigenen Zins auf der IV-Schuld; so trifft die Formel seine Tabellen in allen
-      drei Szenarien (Entscheid D-2.3). Der amtliche Pfad endet 2040.
+      1,3 Prozent. Die Rendite fällt auf das angelegte Kapital plus das halbe Umlageergebnis (Entscheid D-2.3); auf der
+      IV-Schuld fällt ein eigener Zins an (Entscheid D-2.6). Der amtliche Pfad endet 2040.
 
   fund_debt_real_interest:
-    label: Realer Schuldzins, wenn der AHV-Fonds leer ist
+    label: Realer Schuldzins, wenn das Geld im AHV-Fonds aufgebraucht ist
     description: >-
-      Ist das Kapital, das Ertrag bringt (Fonds ohne IV-Schuld plus halbes Umlageergebnis), unter null, ist der Fonds
-      leer und die Lücke läuft als Schuld auf. Auf dieser Schuld fällt jedes Jahr dieser Zins an, nach Abzug der
+      Ist das Kapital, das Ertrag bringt (Fonds ohne IV-Schuld plus halbes Umlageergebnis), unter null, ist das Geld
+      aufgebraucht und die Lücke läuft als Schuld auf. Auf dieser Schuld fällt jedes Jahr dieser Zins an, nach Abzug der
       Teuerung. Er ist eine eigene Annahme: Die Rendite des Vermögens ändert ihn nicht.
     unit: Anteil pro Jahr (0,02 = 2 %)
     kind: assumption
@@ -3696,7 +4740,7 @@ parameters:
       Einkommen 2023 (0,64 · 0,3 + 0,36 · 0,6 = 0,408 Prozent; «tief» 0,044, «hoch» 0,708). So bleibt der
       Zuschlag auf die ganze Lohnsumme ungefähr wie 2040 (mit den Anteilen von 2040 wären es 0,415 Prozent), aber
       die Einkommen je Vollzeitstelle der Frauen überholen jene der Männer nicht. Mit getrennten Werten lägen sie ab
-      2093 höher, 2130 um 11,8 Prozent, und im Szenario «tief» sänke der Faktor der Männer 90 Jahre lang (Entscheid
+      2094 höher, 2130 um 11,7 Prozent, und im Szenario «tief» sänke der Faktor der Männer 90 Jahre lang (Entscheid
       B-1.4). Langfristig ist der Strukturfaktor ein grosser Hebel; die Sensitivität zeigt ihn.
 
   structural_factor_women_after_2040:
@@ -3722,7 +4766,7 @@ parameters:
       Einkommen 2023 (0,64 · 0,3 + 0,36 · 0,6 = 0,408 Prozent; «tief» 0,044, «hoch» 0,708). So bleibt der
       Zuschlag auf die ganze Lohnsumme ungefähr wie 2040 (mit den Anteilen von 2040 wären es 0,415 Prozent), aber
       die Einkommen je Vollzeitstelle der Frauen überholen jene der Männer nicht. Mit getrennten Werten lägen sie ab
-      2093 höher, 2130 um 11,8 Prozent, und im Szenario «tief» sänke der Faktor der Männer 90 Jahre lang (Entscheid
+      2094 höher, 2130 um 11,7 Prozent, und im Szenario «tief» sänke der Faktor der Männer 90 Jahre lang (Entscheid
       B-1.4). Langfristig ist der Strukturfaktor ein grosser Hebel; die Sensitivität zeigt ihn.
 
   ahv_income_start:
@@ -3769,6 +4813,89 @@ parameters:
     rationale: >-
       Amtlicher Wert für 2023, das letzte Jahr mit Beitragsdaten, auf ganze Prozent gerundet. Dass er auch 2025
       gilt, ist eine Annahme; der Anteil ändert sich langsam.
+
+  pensioner_income_below_allowance_share:
+    label: Anteil der Einkommen unter dem Freibetrag nach dem Referenzalter
+    description: >-
+      So viele Erwerbseinkommen nach dem Referenzalter liegen unter dem Freibetrag von 16 800 Franken. Wer weniger
+      verdient, zahlt gar keine Beiträge, und ein höherer Freibetrag ändert bei ihm nichts. Mit 0 verdienen alle
+      mindestens den Freibetrag, so rechnete das Modell vorher.
+    unit: Anteil der Einkommen (0,62 = 62 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Mit 55 oder 70 Prozent ändert sich der Fonds 2070 um höchstens 0,5 Prozentpunkte.
+    value: 0.62
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.95
+      step: 0.01
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7). Der Freibetrag selbst
+          hat einen Regler.
+    sources:
+      - {id: entscheid_b_4_5, at: "Entscheid B-4.5"}
+      - {id: bundesrat_bericht_erwerbstaetigkeit_2022, at: "S. 19 und S. 29 (62 Prozent der Erwerbseinkommen nach dem ordentlichen Rentenalter liegen unter dem Freibetrag von 16 800 Franken)"}
+    rationale: >-
+      Der Bundesrat nennt den Anteil aus einer Studie mit verknüpften Registerdaten. Annahme: Er gilt auch im
+      Basisjahr 2025 und für Männer und Frauen gleich.
+
+  pensioner_income_threshold:
+    label: Freibetrag, zu dem der Anteil der Einkommen darunter gehört
+    description: >-
+      Der Anteil von 62 Prozent gilt für den Freibetrag von 16 800 Franken. Ändert jemand den Freibetrag, bleiben
+      die Einkommen gleich, und das Modell rechnet aus, wie viele neu darunter liegen.
+    unit: Mio. Franken pro Person und Jahr (0,0168 = 16 800 Franken)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Gehört zum gemessenen Anteil von 62 Prozent.
+    value: 0.0168
+    scenarios: {}
+    slider:
+      min: 0.0144
+      max: 0.0174
+      step: 0.0006
+      site:
+        offered: false
+        reason: >-
+          Bezug einer Statistik, keine Stellgrösse einer Reform. Der Freibetrag selbst hat einen Regler.
+    sources:
+      - {id: entscheid_b_4_5, at: "Entscheid B-4.5"}
+      - {id: ahvv_2026, at: "Art. 6quater Abs. 1, S. 8 (Freibetrag von 16 800 Franken im Jahr)"}
+    rationale: >-
+      Der Freibetrag ist seit der Studie, aus der die 62 Prozent stammen, gleich geblieben (Entscheid B-4.5).
+
+  pensioner_income_mean:
+    label: Mittleres Erwerbseinkommen nach dem Referenzalter
+    description: >-
+      Durchschnittliches Erwerbseinkommen einer Person, die nach dem Referenzalter arbeitet, im Basisjahr.
+      Zusammen mit dem Anteil unter dem Freibetrag legt es die Verteilung dieser Einkommen fest.
+    unit: Mio. Franken pro Person und Jahr (0,03 = 30 000 Franken)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Fast ohne Wirkung: Mit 25 000 oder 40 000 Franken ändert sich der Fonds 2070 um weniger als 0,1 Prozentpunkte.
+    value: 0.03
+    scenarios: {}
+    slider:
+      min: 0.018
+      max: 0.08
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7). Der Freibetrag selbst
+          hat einen Regler.
+    sources:
+      - {id: entscheid_b_4_5, at: "Entscheid B-4.5"}
+      - {id: bundesrat_bericht_erwerbstaetigkeit_2022, at: "S. 14 (26 Prozent der Personen im Rentenaufschubsalter sind erwerbstätig)"}
+    rationale: >-
+      Rund 0,4 Vollzeitstellen je Person (Erwerbsquoten des BFS von 66 bis 70 Jahren) mal rund 75 000 Franken je Stelle,
+      weniger als im Mittel aller Alter (Entscheid B-4.5).
 
   pensioner_allowance:
     label: Freibetrag der Erwerbstätigen nach dem Referenzalter
@@ -3838,7 +4965,7 @@ parameters:
       Alter am 31. Dezember, ab dem Erwerbstätige AHV-Beiträge zahlen. Jüngere zählen in der Erwerbsbevölkerung,
       aber nicht im Erwerbsvolumen, mit dem die AHV-pflichtigen Einkommen wachsen. Der Wert muss zum gemessenen
       Einkommen 2025 passen, in dem die Jüngeren fehlen. Verstellt man ihn in Modul B (15 statt 18), zählen die
-      jungen Erwerbstätigen im Erwerbsvolumen mit; die Beiträge liegen 2040 dann um 0,28 Prozent tiefer, weil ihr
+      jungen Erwerbstätigen im Erwerbsvolumen mit; die Beiträge liegen 2040 dann um 0,25 Prozent tiefer, weil ihr
       Anteil sinkt. Modul C verwendet ihn als untere Altersgrenze der Todesfälle, die Hinterlassenen- und
       Waisenrenten auslösen. Eine
       Reform, die Jüngere beitragspflichtig macht, bildet er allein nicht ab, weil ihr Einkommen im Startwert
@@ -3985,6 +5112,168 @@ parameters:
       2032 beim 1,18fachen der Tabelle 5 des Bundes, die der Frauen von AHV 21 beim 0,99fachen; ein höheres erstes
       Alter senkt beide (62: 1,19, 1,00 und 0,84). Keine Zahl trifft beide Zahlen des Bundes, und Ecoplan nennt die
       über 58-Jährigen; darum bleibt 55 (Entscheid C-1.4, bekannte Grenze).
+
+  labour_volume_growth_start_men:
+    label: Wachstum der Vollzeitstellen im Basisjahr, Männer
+    description: >-
+      So stark wuchs die Zahl der Vollzeitstellen der Männer in der Schweiz vom Ende des Vorjahres bis zum Ende
+      des Basisjahres. Damit rechnet das Modell das Erwerbsvolumen auf den Anfang des Basisjahres zurück, denn die
+      Beiträge eines Jahres folgen dem Mittel beider Jahresenden.
+    unit: Anteil im Basisjahr (0,002 = 0,2 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Zwei amtliche Statistiken sagen Verschiedenes. Mit der Beschäftigungsstatistik steht der Fonds 2040 rund 4,5
+      und 2070 rund 16 Prozentpunkte einer Jahresausgabe höher (Entscheid C-5.8).
+    value: 0.001945
+    scenarios: {}
+    slider:
+      min: -0.03
+      max: 0.05
+      step: 0.000001
+      site:
+        offered: false
+        reason: >-
+          Gemessener Wert des Basisjahres, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: bfs_ets_erwerbstaetige_vzae, at: "INDICATORS_HRCHY «P», GENDER_DE «Männer», UNIT_MES «UM_2», FREQ «Q», PERIOD «2024-Q4», «2025-Q1», «2025-Q4» und «2026-Q1»"}
+      - {id: bfs_besta_vollzeitstellen_geschlecht, at: "NOGA «B-S», OCCUPATION_RATE «8», SEX «1», TIME_PERIOD «2024-Q4», «2025-Q1», «2025-Q4» und «2026-Q1» (die andere Statistik: 0,9996 Prozent)"}
+      - {id: entscheid_c_5_8, at: "Entscheid C-5.8"}
+    rationale: >-
+      Erwerbstätigenstatistik, Jahresende gleich Mittel aus viertem und folgendem erstem Quartal: (2 680 419 + 2
+      656 472) / (2 692 508 + 2 634 023) − 1 = 0,001945 (Skript scripts/erwerbsvolumen_vorjahr.py). Die Statistik
+      zählt nach dem Inlandkonzept, also mit den Grenzgängern. Für die Rückrechnung steht in jeder Datei
+      rueckrechnung_*.yaml der Wert ihres Startjahrs. Warum diese Statistik und nicht die Beschäftigungsstatistik:
+      Entscheid C-5.8.
+
+  labour_volume_growth_start_women:
+    label: Wachstum der Vollzeitstellen im Basisjahr, Frauen
+    description: >-
+      So stark wuchs die Zahl der Vollzeitstellen der Frauen in der Schweiz vom Ende des Vorjahres bis zum Ende
+      des Basisjahres. Damit rechnet das Modell das Erwerbsvolumen auf den Anfang des Basisjahres zurück, denn die
+      Beiträge eines Jahres folgen dem Mittel beider Jahresenden.
+    unit: Anteil im Basisjahr (0,002 = 0,2 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Zwei amtliche Statistiken sagen Verschiedenes. Mit der Beschäftigungsstatistik steht der Fonds 2040 rund 4,5
+      und 2070 rund 16 Prozentpunkte einer Jahresausgabe höher (Entscheid C-5.8).
+    value: 0.001086
+    scenarios: {}
+    slider:
+      min: -0.03
+      max: 0.05
+      step: 0.000001
+      site:
+        offered: false
+        reason: >-
+          Gemessener Wert des Basisjahres, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: bfs_ets_erwerbstaetige_vzae, at: "INDICATORS_HRCHY «P», GENDER_DE «Frauen», UNIT_MES «UM_2», FREQ «Q», PERIOD «2024-Q4», «2025-Q1», «2025-Q4» und «2026-Q1»"}
+      - {id: bfs_besta_vollzeitstellen_geschlecht, at: "NOGA «B-S», OCCUPATION_RATE «8», SEX «2», TIME_PERIOD «2024-Q4», «2025-Q1», «2025-Q4» und «2026-Q1» (die andere Statistik: 1,1113 Prozent)"}
+      - {id: entscheid_c_5_8, at: "Entscheid C-5.8"}
+    rationale: >-
+      Erwerbstätigenstatistik, Jahresende gleich Mittel aus viertem und folgendem erstem Quartal: (1 796 435 + 1
+      796 584) / (1 782 825 + 1 806 298) − 1 = 0,001086 (Skript scripts/erwerbsvolumen_vorjahr.py). Die Statistik
+      zählt nach dem Inlandkonzept, also mit den Grenzgängern. Für die Rückrechnung steht in jeder Datei
+      rueckrechnung_*.yaml der Wert ihres Startjahrs. Warum diese Statistik und nicht die Beschäftigungsstatistik:
+      Entscheid C-5.8.
+
+  personal_contribution_share:
+    label: Anteil der persönlichen Beiträge an allen Beiträgen
+    description: >-
+      Teil der Beiträge, den Selbstständige und Nichterwerbstätige selber abrechnen (in der Jahresrechnung
+      «Persönliche Beiträge»). Er zählt nur, wenn diese Beiträge nicht mit den Einkommen wachsen.
+    unit: Anteil (0,0537 = 5,37 %)
+    kind: calibration
+    set_by: KI (Claude)
+    no_alternative: Gemessener Anteil des Basisjahres, im Basisfall ohne Wirkung (Entscheid L-3.6).
+    value: 0.053677
+    scenarios: {}
+    sources:
+      - {id: compenswiss_geschaeftsbericht_2025, at: "S. 72, Erfolgsrechnung der AHV, Zeile «Persönliche Beiträge» (2025: 2 110 244 581 Franken)"}
+      - {id: bfs_ahv_finanzen, at: "Blatt «2020-2025», Zelle G9 (Beiträge Versicherte und Arbeitgebende 2025: 39 313,41354794 Mio. Franken)"}
+      - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+    rationale: 2 110,244581 / 39 313,41354794 = 0,053677.
+
+  personal_contribution_link_year:
+    label: Ab diesem Jahr wachsen die persönlichen Beiträge mit den Einkommen
+    description: >-
+      Erstes Jahr, in dem die Beiträge der Selbstständigen und Nichterwerbstätigen gleich schnell wachsen wie die
+      AHV-pflichtigen Einkommen. Vorher wachsen sie mit einem eigenen Satz. 2026 heisst: von Anfang an mit den
+      Einkommen, so rechnet der Basisfall.
+    unit: Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Der zweite Wert steht in parameters/assumptions.yaml, Annahme «Selbstständige»; die Wirkung nennt der Entscheid L-3.6.
+    value: 2026
+    scenarios: {}
+    slider:
+      min: 2026
+      max: 2131
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Die Webseite bietet dafür die unsichere Annahme «Selbstständige» mit zwei belegten Werten an (Entscheid L-3.6).
+    sources:
+      - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+    rationale: >-
+      Das BSV lässt in seinen Finanzperspektiven alle Beiträge gleich wachsen. Die Rechnungen von compenswiss zeigen
+      seit 2016 etwas anderes; den zweiten Wert zeigt die unsichere Annahme «Selbstständige» (Entscheid L-3.6).
+
+  personal_contribution_growth:
+    label: Wachstum der persönlichen Beiträge, solange sie nicht mit den Einkommen wachsen
+    description: >-
+      So stark wachsen die Beiträge der Selbstständigen und Nichterwerbstätigen pro Jahr, mit der Teuerung gerechnet.
+      Der Wert zählt nur in den Jahren, bevor sie mit den Einkommen wachsen, im Basisfall also nie.
+    unit: Anteil pro Jahr, nominal (0,0082 = 0,82 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Der zweite Wert steht in parameters/assumptions.yaml, Annahme «Selbstständige»; die Wirkung nennt der Entscheid L-3.6.
+    value: 0.0
+    scenarios: {}
+    slider:
+      min: -0.03
+      max: 0.05
+      step: 0.0001
+      site:
+        offered: false
+        reason: >-
+          Die Webseite bietet dafür die unsichere Annahme «Selbstständige» mit zwei belegten Werten an (Entscheid L-3.6).
+    sources:
+      - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+      - {id: compenswiss_geschaeftsbericht_2025, at: "S. 72, Erfolgsrechnung der AHV, Zeile «Persönliche Beiträge», 2024 und 2025"}
+    rationale: >-
+      Im Basisfall ohne Wirkung. 0 heisst: Die Beiträge bleiben in Franken gleich hoch.
+
+  labour_volume_deviation:
+    label: Vollzeitstellen im Verhältnis zum Pfad des Modells
+    description: >-
+      Um diesen Anteil liegt die Zahl der Vollzeitstellen eines Jahres über dem Pfad, den das Modell aus der
+      Bevölkerung und den Erwerbsquoten rechnet. 0 im Basisfall.
+    unit: Anteil (0,01 = 1 % mehr Vollzeitstellen)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Der zweite Wert steht in parameters/assumptions.yaml, Annahme «Stellen und Löhne»; die Wirkung nennt der Entscheid L-3.6.
+    value: 0.0
+    scenarios: {}
+    slider:
+      min: -0.1
+      max: 0.1
+      step: 0.00001
+      site:
+        offered: false
+        reason: >-
+          Die Webseite bietet dafür die unsichere Annahme «Stellen und Löhne» mit zwei belegten Werten an (Entscheid L-3.6).
+    sources:
+      - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+    rationale: >-
+      Der Basisfall folgt den Szenarien des BFS. Mit diesem Wert lassen sich Prognosen für die nächsten Jahre
+      einsetzen, die mehr oder weniger Stellen erwarten (Entscheid L-3.6).
 
   contribution_calibration:
     label: Kalibrierungsfaktor der Beiträge
@@ -4188,6 +5477,28 @@ parameters:
       Vorgabe 2030: Ein Gesetz braucht Jahre bis zum Inkrafttreten; der Aufbau beginnt nicht vor dem
       Beschluss (Entscheid D-5.1).
 
+  birth_capital_payout_shift:
+    label: Kapital pro Geburt, Beginn der Auszahlung vor oder nach dem Referenzalter
+    description: >-
+      Wie viele Jahre vor (minus) oder nach (plus) dem Referenzalter der Topf seine Rente zu zahlen beginnt. Das legt fest,
+      wie lange das Geld angelegt ist: beim Referenzalter 65 sind es mit 0 Jahren 65, mit minus 5 Jahren 60 und mit plus
+      5 Jahren 70. Ein anderes Referenzalter verschiebt den Beginn mit. Vor dem Referenzalter kommt die Rente des Topfs
+      zusätzlich, sie ersetzt noch keine AHV-Rente. Beginnt sie danach, zahlt die AHV bis dahin die ganze Rente.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; die Vorgabe folgt dem Referenzalter, andere Werte zeigt die Webseite (Entscheid D-5.3).
+    value: 0
+    scenarios: {}
+    slider: {min: -10.0, max: 10.0, step: 1.0}
+    sources:
+      - {id: entscheid_d_5_3, at: "Entscheid D-5.3"}
+      - {id: ahvg_2026, at: "Art. 39 Abs. 1, S. 31 (Aufschub um höchstens fünf Jahre); Art. 40 Abs. 1, S. 31 (Vorbezug ab dem vollendeten 63. Altersjahr)"}
+    rationale: >-
+      Vorgabe 0: Die Rente des Topfs soll AHV-Rente ersetzen und beginnt darum mit ihr. Der Bereich reicht beim Referenzalter
+      65 von 55 bis 75 Jahren und ist damit weiter als der Rentenbezug der AHV (63 bis 70 Jahre, Art. 39 und 40 AHVG), damit
+      man die Wirkung der Dauer sieht (Entscheid D-5.3).
+
   birth_capital_price_indexed:
     label: Kapital pro Geburt, Betrag mit den Preisen fortgeschrieben
     description: >-
@@ -4210,16 +5521,18 @@ parameters:
     label: Kapital pro Geburt, wer die Einlagen zahlt
     description: >-
       1: Die AHV zahlt die Einlagen; sie sind eine Ausgabe der AHV und belasten den AHV-Fonds. 0: Der Bund zahlt sie aus
-      dem Bundeshaushalt, ausserhalb der AHV.
-    unit: 1 = AHV, 0 = Bund
+      dem Bundeshaushalt, ausserhalb der AHV. 2: Bund und Kantone zahlen sie zusammen, ausserhalb der AHV und im gleichen
+      Verhältnis wie die Ergänzungsleistungen (Entscheid D-6.3).
+    unit: 1 = AHV, 0 = Bund, 2 = Bund und Kantone wie bei den EL
     kind: assumption
     set_by: KI (Claude)
-    no_alternative: Einstellung des Hebels; beide Wege zeigt die Webseite (Entscheid D-5.2).
+    no_alternative: Einstellung des Hebels; alle drei Wege zeigt die Webseite (Entscheid D-5.2).
     value: 1
     scenarios: {}
-    slider: {min: 0.0, max: 1.0, step: 1.0}
+    slider: {min: 0.0, max: 2.0, step: 1.0}
     sources:
       - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: elg_2026, at: "Art. 13 Abs. 1 und 2, S. 13 (wie Bund und Kantone die Ergänzungsleistungen tragen)"}
     rationale: >-
       Vorgabe AHV: So sind die Einlagen dort sichtbar, wo man die Kosten sucht, in den Ausgaben und im Fonds der AHV. Wer
       sie wirklich zahlt, müsste ein Gesetz sagen (Entscheid D-5.2).
@@ -4445,21 +5758,25 @@ parameters:
       - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
     rationale: Wie beim Kapital pro Geburt (Entscheid D-6.4).
 
-  solidarity_fund_payout_start_year:
-    label: Solidaritätsfonds für EL, erstes Auszahlungsjahr
-    description: Erstes Jahr, in dem der Fonds Ergänzungsleistungen zur AHV zahlt. Vorgabe 2095.
-    unit: Jahr
+  solidarity_fund_payout_after_years:
+    label: Solidaritätsfonds für EL, Jahre von der ersten Einlage bis zur Auszahlung
+    description: >-
+      Wie viele Jahre nach der ersten Einlage der Fonds Ergänzungsleistungen zur AHV zu zahlen beginnt. Vorgabe 65: Mit der
+      ersten Einlage 2030 ist das 2095. Ein anderes erstes Einlagejahr verschiebt die Auszahlung mit, ein anderes
+      Referenzalter nicht.
+    unit: Jahre
     kind: assumption
     set_by: KI (Claude)
     no_alternative: Einstellung des Hebels; ohne eigenen Sachwert (Entscheid D-6.4).
-    value: 2095
+    value: 65
     scenarios: {}
-    slider: {min: 2030.0, max: 2130.0, step: 1.0}
+    slider: {min: 0.0, max: 104.0, step: 1.0}
     sources:
       - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
     rationale: >-
-      2095 ist das Jahr, in dem der erste Jahrgang mit Kapital sein Referenzalter erreicht (Jahrgang 2030, Referenzalter
-      65). Der Fonds zahlt also von dem Zeitpunkt an, ab dem seine Begünstigten die EL beziehen könnten (Entscheid D-6.4).
+      65 Jahre wie beim Kapital pro Geburt mit Referenzalter 65: So lange wächst der Topf in der Rechnung aus der
+      Fachdiskussion. Der Topf gehört keinem Jahrgang, darum ist die Dauer fest und folgt nicht dem Referenzalter. Der Bereich
+      reicht vom ersten möglichen Einlagejahr (2026) bis zum letzten Jahr des Modells (2130) (Entscheid D-6.4).
 
   solidarity_fund_lasting_payout:
     label: Solidaritätsfonds für EL, Art der Auszahlung
@@ -4513,16 +5830,18 @@ parameters:
     label: Solidaritätsfonds für EL, wer die Einlagen zahlt
     description: >-
       1: Die AHV zahlt die Einlagen; sie sind eine Ausgabe der AHV und belasten den AHV-Fonds. 0: Der Bund zahlt sie aus
-      dem Bundeshaushalt, ausserhalb der AHV.
-    unit: 1 = AHV, 0 = Bund
+      dem Bundeshaushalt, ausserhalb der AHV. 2: Bund und Kantone zahlen sie zusammen, ausserhalb der AHV und im gleichen
+      Verhältnis wie die Ergänzungsleistungen (Entscheid D-6.3).
+    unit: 1 = AHV, 0 = Bund, 2 = Bund und Kantone wie bei den EL
     kind: assumption
     set_by: KI (Claude)
-    no_alternative: Einstellung des Hebels; beide Wege zeigt die Webseite (Entscheid D-5.2).
+    no_alternative: Einstellung des Hebels; alle drei Wege zeigt die Webseite (Entscheid D-5.2).
     value: 1
     scenarios: {}
-    slider: {min: 0.0, max: 1.0, step: 1.0}
+    slider: {min: 0.0, max: 2.0, step: 1.0}
     sources:
       - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: elg_2026, at: "Art. 13 Abs. 1 und 2, S. 13 (wie Bund und Kantone die Ergänzungsleistungen tragen)"}
     rationale: >-
       Vorgabe AHV: So sind die Einlagen dort sichtbar, wo man die Kosten sucht, in den Ausgaben und im Fonds der AHV. Wer
       sie wirklich zahlt, müsste ein Gesetz sagen (Entscheid D-5.2).
@@ -4652,6 +5971,27 @@ tables:
       Klasse teilt das Modell nach der Verteilung im Referenzszenario des BFS auf die Alter 99 bis 110 und mehr
       auf (Entscheid A-1.4). Die Jahre 2015 bis 2024 stehen im selben Würfel; die Rückrechnung nimmt
       die Ist-Bevölkerung jedes Jahres (Entscheid V-2.1).
+
+  population_before_start:
+    label: Ständige Wohnbevölkerung am Ende des Jahres vor jedem Basisjahr (beobachtet)
+    description: >-
+      Bestand am 31.12. der Jahre 2014, 2016, 2018, 2020, 2022 und 2024 nach Geschlecht und Alter. Die Beträge des
+      Basisjahres brauchen die Bestände an beiden Enden des Jahres. 2024 gehört zur Projektion ab 2025, die übrigen
+      zu den Rückrechnungen ab 2015, 2017, 2019, 2021 und 2023. Das Alter 99 steht für «99 Jahre und mehr».
+    unit: Personen
+    kind: official
+    file: data/processed/demography/population_before_start.csv
+    scenarios: [actual]
+    years: [2014, 2016, 2018, 2020, 2022, 2024]
+    sexes: [men, women]
+    ages: {first: 0, last: 99}
+    bounds: {min: 0.0, max: 200000.0}
+    horizon: 2024
+    sources: [bfs_staendige_wohnbevoelkerung_alter]
+    rationale: >-
+      Definitive Ergebnisse der Statistik der Bevölkerung und der Haushalte (STATPOP). Eine eigene Tabelle, weil
+      die Prognosen mit alten Szenarien des BFS die Tabelle «population_observed» austauschen, den Stand vor dem
+      Start aber nicht (Entscheid C-5.8).
 
   population_scenarios:
     label: Ständige Wohnbevölkerung Ende 2025 in den Szenarien des BFS
@@ -4902,6 +6242,45 @@ tables:
       angepasst; darum lassen sich die Franken dieser Jahrespaare direkt vergleichen. Die Jahre 2011 bis 2020
       stehen im selben Würfel; sie ändern die Werte der Projektion nicht.
 
+  births_by_age_of_father:
+    label: Lebendgeburten nach Alter des Vaters, 1991 bis 2025
+    description: >-
+      Lebendgeburten nach Alter des Vaters in vollendeten Jahren (15 bis 59, 60 steht für «60 und mehr»). Bis 2006 nur
+      eheliche Geburten, ab 2007 alle. Daraus zählt das Modell die Kinder, deren Vater im Rentenalter ist
+      (Entscheid C-2.10).
+    unit: Geburten
+    kind: official
+    file: data/processed/benefits/births_by_age_of_father.csv
+    scenarios: [actual]
+    years: [1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [men]
+    ages: {first: 15, last: 60}
+    bounds: {min: 0.0, max: 10000.0}
+    horizon: 2025
+    sources: [bfs_geburten_alter_vater, bfs_eheliche_geburten_alter_vater]
+    rationale: >-
+      Statistik der natürlichen Bevölkerungsbewegung (BEVNAT) des BFS. Geburten ohne Angabe zum Vater fehlen. 2024 und
+      2025 sind vorläufig, weil ein Teil der Väter ihr Kind erst nach der Geburt anerkennt.
+
+  births_by_age_of_mother:
+    label: Lebendgeburten nach Altersklasse der Mutter, 1991 bis 2025
+    description: >-
+      Lebendgeburten nach Altersklasse der Mutter. Die Spalte «age» nennt die Klasse: untere Altersgrenze geteilt durch
+      fünf. 3 steht für «Unter 20 Jahre», 8 für 40 bis 44 und 9 für «45 Jahre und mehr». In einer Klasse verteilt das
+      Modell die Geburten wie im Basisjahr (Entscheid C-2.10).
+    unit: Geburten
+    kind: official
+    file: data/processed/benefits/births_by_age_of_mother.csv
+    scenarios: [actual]
+    years: [1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [women]
+    ages: {first: 3, last: 9}
+    bounds: {min: 0.0, max: 60000.0}
+    horizon: 2025
+    sources: [bfs_geburten_geburtenziffer]
+    rationale: >-
+      Statistik der natürlichen Bevölkerungsbewegung (BEVNAT) des BFS.
+
   helplessness_allowance_sums:
     label: Hilflosenentschädigungen der AHV nach Altersklasse und Geschlecht, Dezember 2015 bis 2025
     description: >-
@@ -4924,6 +6303,46 @@ tables:
       AHV-Statistik des BSV, publiziert vom BFS. Mit dem Alter steigt der Anteil der Personen mit
       Hilflosenentschädigung stark; darum folgt sie der Bevölkerung nach Altersklassen und nicht der Summe der
       Altersrenten (Entscheid C-7.1). Einzelne Alter weist die Statistik nicht aus.
+
+  pension_sums_by_type:
+    label: Rentensummen der AHV nach Rententyp und Geschlecht, Dezember 2014 bis 2025
+    description: >-
+      Summe der Monatsrenten im Dezember nach Rententyp und Geschlecht der Person, die sie erhält. Die Spalte «age»
+      nennt den Typ, nicht ein Alter: 0 Altersrente in der Schweiz, 1 Altersrente im Ausland, 2 Witwen- und
+      Witwerrente, 3 bis 5 Waisenrente (Vater, Mutter, doppelt), 6 und 7 Kinderrente (Vater, Mutter), 8 Zusatzrente
+      für Ehepartner. 2 bis 8 zählen die Schweiz und das Ausland zusammen.
+    unit: tausend Franken pro Monat
+    kind: official
+    file: data/processed/benefits/pension_sums_by_type.csv
+    scenarios: [actual]
+    years: [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [men, women]
+    ages: {first: 0, last: 8}
+    bounds: {min: 0.0, max: 5000000.0}
+    horizon: 2025
+    sources: [bfs_ahv_renten_wohnsitz_staatsangehoerigkeit]
+    rationale: >-
+      Die Renten eines Jahres rechnet das Modell aus dem Mittel zweier Dezember. Für das Basisjahr braucht es den
+      Dezember des Vorjahres (Entscheid C-5.8).
+
+  old_age_pension_counts:
+    label: Zahl der Altersrenten in der Schweiz und im Ausland nach Geschlecht, Dezember 2014 bis 2025
+    description: >-
+      Zahl der Altersrenten im Dezember nach Geschlecht der Person, die sie erhält. Die Spalte «age» nennt den Wohnort, nicht
+      ein Alter: 0 Schweiz, 1 Ausland.
+    unit: Renten
+    kind: official
+    file: data/processed/benefits/old_age_pension_counts.csv
+    scenarios: [actual]
+    years: [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [men, women]
+    ages: {first: 0, last: 1}
+    bounds: {min: 0.0, max: 2000000.0}
+    horizon: 2025
+    sources: [bfs_ahv_renten_wohnsitz_staatsangehoerigkeit]
+    rationale: >-
+      Das Modell nennt für jedes Jahr auch die mittlere Zahl der Altersrenten. Für das Basisjahr braucht es den Dezember des
+      Vorjahres (Entscheid C-5.8).
 
   cross_border_commuters_observed:
     label: Ausländische Grenzgänger, Jahresmittel 1991 bis 2025

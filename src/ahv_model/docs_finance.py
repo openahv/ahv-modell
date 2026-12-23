@@ -48,7 +48,7 @@ from ahv_model.back_calculation import (
     without_calibration,
 )
 from ahv_model.benefits import other_expenditure_start
-from ahv_model.bsv_reconstruction import CONTRIBUTIONS, Attempt, best_attempt, search
+from ahv_model.bsv_reconstruction import CONTRIBUTIONS, Reconstruction, best_attempt, search
 from ahv_model.docs_build import (
     SCENARIO_LABELS,
     escape_cell,
@@ -63,6 +63,7 @@ from ahv_model.docs_build import (
     variables_block,
 )
 from ahv_model.finance import YEARLY_COLUMNS as FINANCE_COLUMNS
+from ahv_model.finance import indicators
 from ahv_model.finance.drivers import drivers_of_result
 from ahv_model.finance_comparison import (
     CAUSES,
@@ -213,9 +214,9 @@ class FinanceData:
         The parts of the gap of the fund, summed since 2026, in percent of the expenditure of
         the BSV, by year (:func:`ahv_model.finance_comparison.cumulated_fund_gap`; Entscheid
         D-4.4).
-    attempts : list[Attempt]
-        Every attempt of the BSV reconstruction (the full grid, 729 runs; Entscheid D-4.5);
-        none holds every threshold, else :func:`ahv_model.bsv_reconstruction.search` stops.
+    reconstruction : Reconstruction
+        Every attempt of the full grid (729 runs) and the BSV reconstruction, if a combination
+        holds every threshold (:func:`ahv_model.bsv_reconstruction.search`; Entscheid D-4.5).
     drivers : pandas.Series
         Drivers of the pay-as-you-go result between the years of :data:`DRIVER_YEARS`, Mio.
         francs at prices of 2025 (:func:`ahv_model.finance.drivers.drivers_of_result`).
@@ -258,7 +259,7 @@ class FinanceData:
     bsv: pd.DataFrame
     bsv_observed: pd.DataFrame
     fund_gap: pd.DataFrame
-    attempts: list[Attempt]
+    reconstruction: Reconstruction
     drivers: pd.Series
     back_calculation: pd.DataFrame
     accounting_break: pd.Series
@@ -296,7 +297,7 @@ def compute_finance_data(parameters: ResolvedParameters, yearly: pd.DataFrame) -
         bsv=compare_finances_with_bsv(parameters, START_FOR_BSV),
         bsv_observed=compare_finances_with_bsv(parameters, "observed"),
         fund_gap=cumulated_fund_gap(explain_fund_gap_with_bsv(parameters)),
-        attempts=search(parameters),
+        reconstruction=search(parameters),
         drivers=drivers_of_result(yearly, *DRIVER_YEARS),
         back_calculation=compare_back_calculation(back_calculation),
         accounting_break=accounting_break(),
@@ -651,23 +652,25 @@ ASSUMPTION_LABELS = {
 """The six shifted assumptions (:data:`ahv_model.bsv_reconstruction.SHIFTED`): short label."""
 
 
-def finance_reconstruction_table(attempts: list[Attempt]) -> str:
-    """Markdown table of the search for the BSV reconstruction on the full grid (Entscheid D-4.5).
+def finance_reconstruction_table(reconstruction: Reconstruction) -> str:
+    """Markdown table of the search for the BSV reconstruction (Entscheid D-4.5).
 
     Parameters
     ----------
-    attempts : list[Attempt]
-        Every attempt of :func:`ahv_model.bsv_reconstruction.search` (729 runs).
+    reconstruction : Reconstruction
+        The result of :func:`ahv_model.bsv_reconstruction.search`.
 
     Returns
     -------
     str
         Markdown table for ``finance-reconstruction.md`` (chapter «Finanzierung und Fonds»,
-        section «Abgleich mit dem BSV», «BSV-Nachbau»): the :data:`RECONSTRUCTION_ROWS`
-        attempts with the smallest largest use of a threshold (ties: smallest sum of the
-        shifts), each with the shift of every assumption in percentage points and the use of
-        every threshold (largest deviation of 2026–2040 divided by the threshold, bold above 1).
+        section «Abgleich mit dem BSV», «BSV-Nachbau»): the reconstruction, if there is one, and the
+        :data:`RECONSTRUCTION_ROWS` attempts of the full grid with the smallest largest use of a
+        threshold (ties: smallest sum of the shifts), each with the shift of every assumption in
+        percentage points and the use of every threshold (largest deviation of 2026–2040 divided
+        by the threshold, bold above 1).
     """
+    attempts, chosen = reconstruction.attempts, reconstruction.chosen
     columns = [(name, basis) for name in FINANCE_TOLERANCES for basis in PRICE_BASES]
     columns.append(CONTRIBUTIONS)
     header = [
@@ -678,18 +681,17 @@ def finance_reconstruction_table(attempts: list[Attempt]) -> str:
         ),
         text("reconstruction_contributions_column"),
     ]
-    ranked = sorted(attempts, key=lambda a: (float(a.usage.max()), a.sum_of_shifts))
+    ranked = sorted(attempts, key=lambda a: (a.largest_use, a.sum_of_shifts))
     rows = []
-    for attempt in ranked[:RECONSTRUCTION_ROWS]:
+    for attempt in ([chosen] if chosen else []) + ranked[:RECONSTRUCTION_ROWS]:
         cells = [format_signed(attempt.shifts[name] * 100, 2) for name in ASSUMPTION_LABELS]
         for column in columns:
             usage = float(attempt.usage[column])
             shown = format_number(usage, 3)
             cells.append(f"**{shown}**" if usage > 1 else shown)
         rows.append(cells)
-    holding = sum(attempt.holds for attempt in attempts)
-    if holding:
-        verdict = text("reconstruction_holds", count=holding)
+    if chosen:
+        verdict = text("reconstruction_holds", count=sum(attempt.holds for attempt in attempts))
     else:
         verdict = text("reconstruction_holds_none")
     note = text("reconstruction_note", runs=len(attempts), rows=RECONSTRUCTION_ROWS) + " " + verdict
@@ -969,7 +971,12 @@ def validation_bsv_summary(data: FinanceData, contributions: pd.DataFrame) -> st
         2,
     )
     note = text("validation_summary_note")
-    reconstruction = text("reconstruction_none")  # search() stops if a combination holds
+    chosen = data.reconstruction.chosen
+    reconstruction = (
+        text("reconstruction_found", shift=format_number(chosen.largest_shift * 100, 2))
+        if chosen
+        else text("reconstruction_none")
+    )
     back = data.back_calculation
     first, last = int(back["year"].min()), int(back["year"].max())
     parts = [
@@ -2049,18 +2056,20 @@ def _alternative_variables(data: FinanceData) -> dict[str, str]:
 
 
 def _reconstruction_variables(data: FinanceData) -> dict[str, str]:
-    """The use of the threshold of the fund in the best attempt of the BSV reconstruction.
+    """How many combinations hold and how far the BSV reconstruction uses the threshold of the fund.
 
-    The best attempt has the smallest largest use of a threshold, as in
-    :func:`finance_reconstruction_table`; the use is the largest deviation divided by the
-    threshold (Entscheid D-4.5).
+    Without a reconstruction it is the best attempt of the full grid, the one with the smallest
+    largest use of a threshold; the use is the largest deviation divided by the threshold
+    (Entscheid D-4.5).
     """
-    best = best_attempt(data.attempts)
+    attempts = data.reconstruction.attempts
+    shown = data.reconstruction.chosen or best_attempt(attempts)
     return {
+        "reconstruction_holding": str(sum(a.holds for a in attempts)),
         "reconstruction_fund_current": format_number(
-            float(best.usage[("fund", BSV_CURRENT_PRICES)]), 1
+            float(shown.usage[("fund", BSV_CURRENT_PRICES)]), 2
         ),
-        "reconstruction_fund_2025": format_number(float(best.usage[("fund", BSV_PRICE_BASIS)]), 1),
+        "reconstruction_fund_2025": format_number(float(shown.usage[("fund", BSV_PRICE_BASIS)]), 2),
     }
 
 
@@ -2246,15 +2255,19 @@ def _negative_fund_variables(
 ) -> dict[str, str]:
     """The negative fund of the base case and what the interest on it alone does (Entscheid D-2.5).
 
-    The years with a negative fund, the investment result of 2090 and 2100 in percent of the
-    expenditure (the interest the fund pays on its debt, @eq-anlageergebnis-negativ), the
-    pay-as-you-go result 2100 in percent of the expenditure, and the fund in percent of the
-    expenditure in 2070, 2100 and 2130 in the base case and with the rates of
-    :data:`NEGATIVE_FUND_RATES` (one run each).
+    The years that end without money in the fund (Entscheid D-2.1), the years with a negative fund,
+    the investment result of 2090 and 2100 in percent of the expenditure (the interest the fund pays
+    on its debt, @eq-anlageergebnis-negativ), the pay-as-you-go result 2100 in percent of the
+    expenditure, and the fund in percent of the expenditure in 2070, 2100 and 2130 in the base case
+    and with the rates of :data:`NEGATIVE_FUND_RATES` (one run each).
     """
+    used_up = yearly.index[indicators.used_up(yearly[indicators.USED_UP_COLUMN].to_numpy())]
     negative = yearly.index[yearly["fund"] < 0]
     share = yearly["investment_result"] / yearly["expenditure"] * 100
     values = {
+        "used_up_first": str(int(used_up.min())),
+        "used_up_last": str(int(used_up.max())),
+        "used_up_years": str(len(used_up)),
         "negative_fund_first": str(int(negative.min())),
         "negative_fund_last": str(int(negative.max())),
         "negative_fund_years": str(len(negative)),

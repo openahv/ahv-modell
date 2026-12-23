@@ -1,28 +1,25 @@
-# BSV-Nachbau (Entscheid D-4.5): bester Versuch, kein amtliches Szenario.
+# BSV-Nachbau (Entscheid D-4.5): kein amtliches Szenario.
 #
-# Die sechs veröffentlichten Annahmen des BSV, die das Modell als Eingabe nutzt (Teuerung, reales Lohnwachstum,
-# Strukturfaktor der Männer und der Frauen, reales Wachstum der Mehrwertsteuer, reale Rendite), sind ab 2026 je um
-# einen festen Betrag verschoben. Das BSV veröffentlicht sie auf 0,1 Prozentpunkte gerundet; jede Verschiebung bis
-# ±0,05 Prozentpunkte liegt innerhalb dieser Rundung. Die Suche rechnet das volle Raster −0,05, 0 und +0,05 je
-# Annahme (729 Läufe); hielte eine Kombination, wählte die Regel von Entscheid D-4.5.
+# Die Suche verschiebt die sechs veröffentlichten Annahmen des BSV, die das Modell als Eingabe nutzt (Teuerung,
+# reales Lohnwachstum, Strukturfaktor der Männer und der Frauen, reales Wachstum der Mehrwertsteuer, reale Rendite),
+# ab 2026 je um einen festen Betrag. Das BSV veröffentlicht sie auf 0,1 Prozentpunkte gerundet; jede Verschiebung bis
+# ±0,05 Prozentpunkte liegt innerhalb dieser Rundung. Zuerst rechnet sie das volle Raster −0,05, 0 und +0,05 je
+# Annahme (729 Läufe), dann ein Raster von 0,01 Prozentpunkten.
 #
-# **Keine Kombination hält alle Schwellen 2026–2040** (Ergebnis im Kapitel «Finanzierung und Fonds», Suche in
-# src/ahv_model/bsv_reconstruction.py, Test tests/test_bsv_reconstruction.py). Bedingung (b) von Entscheid D-4.6 ist
-# darum nicht erfüllt. Die Datei zeigt den besten Versuch: die Kombination, deren grösste Auslastung einer Schwelle
-# am kleinsten ist (alle sechs Annahmen −0,05; die Tabelle im Kapitel «Finanzierung und Fonds» zeigt, welche Schwellen
-# er verfehlt).
+# **Die kleinste Verschiebung, die alle Schwellen 2026–2040 hält, ist −0,02 Prozentpunkte** bei Teuerung, Reallohn und
+# beiden Strukturfaktoren; Mehrwertsteuer und Rendite bleiben (Suche in src/ahv_model/bsv_reconstruction.py, Test
+# tests/test_bsv_reconstruction.py). Bedingung (b) von Entscheid D-4.6 ist damit erfüllt.
 #
 # Die Fortsetzungen nach 2040 übernehmen den Wert von 2040 und sind darum gleich verschoben. Der Basisfall bleibt bei
 # den veröffentlichten Werten (Entscheid D-4.3).
 
 schema_version: 1
 id: bsv_nachbau
-label: BSV-Nachbau (bester Versuch, hält die Schwellen nicht)
+label: BSV-Nachbau (hält alle Schwellen gegen das BSV)
 description: >-
-  Teuerung, reales Lohnwachstum, beide Strukturfaktoren, reales Wachstum der Mehrwertsteuer und reale Rendite je
-  −0,05 Prozentpunkte pro Jahr ab 2026, innerhalb der Rundung des BSV. Bringt den Fonds so nah an das BSV, wie es die
-  Regel erlaubt, hält aber dessen Schwelle nicht. Aus dem Ergebnis des BSV zurückgerechnet, darum nicht der
-  Basisfall.
+  Teuerung, reales Lohnwachstum und beide Strukturfaktoren je −0,02 Prozentpunkte pro Jahr ab 2026, innerhalb der
+  Rundung des BSV. Die kleinste Verschiebung, mit der das Modell alle Schwellen gegen das BSV von 2026 bis 2040 hält.
+  Aus dem Ergebnis des BSV zurückgerechnet, darum nicht der Basisfall.
 based_on: base
 
 overrides:
@@ -30,17 +27,17 @@ overrides:
     kind: assumption
     set_by: KI (Claude)
     path: {2015: -0.011, 2016: -0.004, 2017: 0.005, 2018: 0.009, 2019: 0.004, 2020: -0.007, 2021: 0.006,
-           2022: 0.028, 2023: 0.021, 2024: 0.011, 2025: 0.002, 2026: 0.0055, 2027: 0.0055, 2028: 0.0065,
-           2029: 0.0085, 2030: 0.0095, 2040: 0.0095}
+           2022: 0.028, 2023: 0.021, 2024: 0.011, 2025: 0.002, 2026: 0.0058, 2027: 0.0058, 2028: 0.0068,
+           2029: 0.0088, 2030: 0.0098, 2040: 0.0098}
     sources:
       - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
       - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Alle Szenarien», Zeile «Jahresteuerung (Veränderung LIK)», Spalten «2026» bis «2040»"}
       - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zellen M106 bis M116 (Jahresteuerung in Prozent, 2015 bis 2025)"}
-    rationale: Bis 2025 die gemessenen Werte des BFS, ab 2026 die Annahme des BSV minus 0,05 Prozentpunkte.
+    rationale: Bis 2025 die gemessenen Werte des BFS, ab 2026 die Annahme des BSV minus 0,02 Prozentpunkte.
 
   inflation_after_2040:
     set_by: KI (Claude)
-    value: 0.0095
+    value: 0.0098
     sources:
       - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
     rationale: Wert von 2040 im Nachbau, wie im Basisfall fortgeschrieben.
@@ -49,17 +46,17 @@ overrides:
     kind: assumption
     set_by: KI (Claude)
     path: {2015: 0.015, 2016: 0.011, 2017: -0.001, 2018: -0.004, 2019: 0.005, 2020: 0.015, 2021: -0.008,
-           2022: -0.019, 2023: -0.004, 2024: 0.007, 2025: 0.016, 2026: 0.0035, 2027: 0.0045, 2028: 0.0055,
-           2029: 0.0055, 2030: 0.0055, 2040: 0.0055}
+           2022: -0.019, 2023: -0.004, 2024: 0.007, 2025: 0.016, 2026: 0.0038, 2027: 0.0048, 2028: 0.0058,
+           2029: 0.0058, 2030: 0.0058, 2040: 0.0058}
     sources:
       - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
       - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Alle Szenarien», Zeile «Veränderung Lohnindex real», Spalten «2026» bis «2040»"}
       - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zellen L19 bis L29 (Reallöhne Total, Veränderung gegenüber dem Vorjahr in Prozent, 2015 bis 2025)"}
-    rationale: Bis 2025 die gemessenen Werte des BFS, ab 2026 die Annahme des BSV minus 0,05 Prozentpunkte.
+    rationale: Bis 2025 die gemessenen Werte des BFS, ab 2026 die Annahme des BSV minus 0,02 Prozentpunkte.
 
   real_wage_growth_after_2040:
     set_by: KI (Claude)
-    value: 0.0055
+    value: 0.0058
     sources:
       - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
     rationale: Wert von 2040 im Nachbau, wie im Basisfall fortgeschrieben.
@@ -67,76 +64,35 @@ overrides:
   structural_factor_men:
     kind: assumption
     set_by: KI (Claude)
-    path: {2026: 0.0025, 2040: 0.0025}
+    path: {2026: 0.0028, 2040: 0.0028}
     sources:
       - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
       - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Referenzszenario», Zeile «Strukturfaktor Männer», Spalten «2026» bis «2040»"}
-    rationale: Annahme des BSV (0,3 Prozent) minus 0,05 Prozentpunkte.
+    rationale: Annahme des BSV (0,3 Prozent) minus 0,02 Prozentpunkte.
 
   structural_factor_men_after_2040:
     set_by: KI (Claude)
-    value: 0.00358
+    value: 0.00388
     sources:
       - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
       - {id: entscheid_b_1_4, at: "Entscheid B-1.4"}
     rationale: >-
       Gewichtetes Mittel von 2040 wie im Basisfall (Entscheid B-1.4), aus den verschobenen Werten: beide
-      Strukturfaktoren um 0,05 Prozentpunkte tiefer, also auch das Mittel.
+      Strukturfaktoren um 0,02 Prozentpunkte tiefer, also auch das Mittel.
 
   structural_factor_women:
     kind: assumption
     set_by: KI (Claude)
-    path: {2026: 0.0055, 2040: 0.0055}
+    path: {2026: 0.0058, 2040: 0.0058}
     sources:
       - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
       - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Referenzszenario», Zeile «Strukturfaktor Frauen», Spalten «2026» bis «2040»"}
-    rationale: Annahme des BSV (0,6 Prozent) minus 0,05 Prozentpunkte.
+    rationale: Annahme des BSV (0,6 Prozent) minus 0,02 Prozentpunkte.
 
   structural_factor_women_after_2040:
     set_by: KI (Claude)
-    value: 0.00358
+    value: 0.00388
     sources:
       - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
       - {id: entscheid_b_1_4, at: "Entscheid B-1.4"}
     rationale: Wie bei den Männern.
-
-  vat_real_growth:
-    kind: assumption
-    set_by: KI (Claude)
-    path: {2026: 0.0155, 2027: 0.0145, 2028: 0.0245, 2029: 0.0225, 2030: 0.0175, 2031: 0.0165, 2032: 0.0165,
-           2033: 0.0155, 2034: 0.0155, 2035: 0.0145, 2036: 0.0145, 2037: 0.0145, 2038: 0.0135, 2039: 0.0135,
-           2040: 0.0135}
-    sources:
-      - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
-      - {id: bsv_fp_2026_geltende_ordnung, at: "Blatt «Referenzszenario», Zellen G13 bis G27 (Vorjahresveränderungsraten der MWST in Prozent, konstante Preise, 2026 bis 2040)"}
-    rationale: Ab 2026 die Annahme des BSV minus 0,05 Prozentpunkte.
-
-  vat_real_growth_after_2040:
-    set_by: KI (Claude)
-    value: 0.0135
-    sources:
-      - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
-    rationale: Wert von 2040 im Nachbau, wie die übrigen Fortsetzungen; wirkt nur ohne Bindung an die AHV-Einkommen.
-
-  fund_real_return:
-    kind: assumption
-    set_by: KI (Claude)
-    path: {2026: 0.0195, 2040: 0.0195}
-    sources:
-      - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
-      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (erwartete reale Rendite von 2 % pro Jahr)"}
-    rationale: Annahme des BSV (2 Prozent) minus 0,05 Prozentpunkte.
-
-  fund_real_return_after_2040:
-    set_by: KI (Claude)
-    value: 0.0195
-    sources:
-      - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
-    rationale: Wert von 2040 im Nachbau, wie im Basisfall fortgeschrieben.
-
-  fund_debt_real_interest:
-    set_by: KI (Claude)
-    value: 0.0195
-    sources:
-      - {id: entscheid_d_4_5, at: "Entscheid D-4.5"}
-    rationale: Wie die Rendite, weil die Formel, die die Tabellen des BSV trifft, ein negatives Kapital mit demselben Satz rechnet.

@@ -1,12 +1,14 @@
 # Fertige Beispiele für den Rechner («Was wäre, wenn …?»). Jedes Beispiel nennt nur das Ausgangsszenario und die
-# Werte der Regler (und optional `year`, das Jahr der Wirkung auf den Fonds; Vorgabe 2040). Titel und Text stehen je Sprache in texts/<sprache>/beispiele.yaml.
+# Werte der Regler. Titel und Text stehen je Sprache in texts/<sprache>/beispiele.yaml. Jede Karte zeigt den Fonds in
+# denselben zwei Jahren, 2040 und 2070 (EXAMPLE_LATE_YEAR in web/build.py). Dreht die Wirkung danach ihr Vorzeichen, setzt
+# der Bau den Satz dazu, der es sagt.
 #
 # Der Bau der Seite prüft jeden Wert gegen den Reglerbereich des Parameters und rechnet die Wirkung mit dem Modell
-# selbst (web_export.calculate); die Zahlen auf den Karten sind darum nie von Hand getippt. Ein Regler auf einem
-# Gesetz setzt einen festen Wert ab dem Jahr nach dem Basisjahr (Entscheid Q-2.13, Übergang sofort): Die Beispiele
-# zeigen, wie stark ein Hebel wirkt, nicht die Wirkung einer ausgearbeiteten Reform. Ausnahme ist das Beispiel
-# «Referenzalter 66»: Es ist eine Reform mit Startjahr und Übergang (`reform: {value, start, per_year}`, Entscheid
-# Q-2.13) und mit der Weitergabe 0,66 (Entscheid C-1.4); ebenso «45 Beitragsjahre» (Entscheid C-3.9). `upper` ist eine zweite Rechnung mit anderen Werten, die
+# selbst (web_export.calculate); die Zahlen auf den Karten sind darum nie von Hand getippt. Eine Reform beginnt 2030,
+# wie der Rechner sie vorschlägt (`reform: {value, start}`, Entscheid Q-2.13, Punkt 6), ohne `per_year` sofort: Die
+# Beispiele zeigen, wie stark ein Hebel wirkt, nicht die Wirkung einer ausgearbeiteten Reform. «Referenzalter 66»
+# (Weitergabe 1 beim Bezug und 0,5 beim Erwerb, Entscheid C-1.4) und «45 Beitragsjahre» (Entscheid C-3.9) kommen in Schritten. «Ohne 13.
+# Altersrente» ist keine Reform, sondern der Vergleich mit einer AHV, die es ohne sie gäbe: Der Wert gilt ab 2026. `upper` ist eine zweite Rechnung mit anderen Werten, die
 # die Karte daneben zeigt (die obere Grenze der Annahme); `explain` ist das Jahr des Satzes, aus dem die Ersparnis
 # besteht. Der Satz zu `upper` steht in ui.yaml unter `beispiel.fonds_oben.<id>`. `enough` beantwortet «Reicht das?»
 # (tiefster Stand des Fonds, letztes Jahr unter einer Jahresausgabe) und zeigt den Fonds im genannten Jahr mit drei Sätzen der Kürzung beim Vorbezug: dem Gesetz, `neutral_rate` (BBl 2019 6305,
@@ -19,16 +21,20 @@ examples:
     values:
       reference_age_men: {reform: {value: 66, start: 2030, per_year: 0.25}}
       reference_age_women: {reform: {value: 66, start: 2030, per_year: 0.25}}
-      reference_age_pass_through: 0.66
-    upper: {reference_age_pass_through: 1.0, early_withdrawal_minimum_age_shift: 1.0}
+      reference_age_pass_through: 1.0
+      reference_age_pass_through_labour: 0.5
+    upper: {reference_age_pass_through_labour: 1.0, early_withdrawal_minimum_age_shift: 1.0}
     explain: {year: 2040}
     enough: {year: 2070, neutral_rate: 0.04}
   - id: lohnbeitraege
     based_on: base
-    values: {contribution_rate_employee: 0.046, contribution_rate_employer: 0.046}
+    values:
+      contribution_rate_employee: {reform: {value: 0.046, start: 2030}}
+      contribution_rate_employer: {reform: {value: 0.046, start: 2030}}
   - id: mehrwertsteuer
     based_on: base
-    values: {vat_ahv_standard_rate_points: 2.4}
+    values:
+      vat_ahv_standard_rate_points: {reform: {value: 2.4, start: 2030}}
   - id: ohne_13_altersrente
     based_on: base
     values: {thirteenth_pension_twelfths: 0}
@@ -47,16 +53,13 @@ examples:
     values:
       full_pension_contribution_years: {reform: {value: 45, start: 2030, per_year: 0.25}}
     upper: {youth_years_fill_share: 0.0}
-    year: 2070
   - id: mischindex_viertel
     based_on: base
-    values: {pension_index_wage_weight: 0.25}
-    year: 2070
+    values:
+      pension_index_wage_weight: {reform: {value: 0.25, start: 2030}}
   - id: kapital_pro_geburt
     based_on: base
     values: {birth_capital_amount: 30000, solidarity_fund_amount: 5000}
-    year: 2130
   - id: weniger_geburten
     based_on: base
     values: {total_fertility_rate: 1.2}
-    year: 2070

@@ -67,16 +67,17 @@ jede Zahl nach 2040 auf dieser Seite.
   Verlust verkaufen. Ein Prozentpunkt weniger Rendite senkt das Kapital pro Geburt im Jahr 2095 um einen Drittel
   ([Entscheid D-5.2](entscheidungen/D-5-kapital-pro-geburt.md#d-5-2),
   [Empfindlichkeit der zwei Töpfe](hebel-empfindlichkeit.md)). Auswanderung ist nicht abgebildet; die Entlastung der AHV
-  ist darum eher zu hoch ([Entscheid D-5.3](entscheidungen/D-5-kapital-pro-geburt.md#d-5-3)).
-- **Es kennt die Ansprüche der Ausgewanderten nicht.** Wer in der Schweiz gearbeitet hat und auswandert, bekommt später eine Teilrente im
-  Ausland. Das Modell lässt die Renten im Ausland den Renten in der Schweiz folgen. Mit den Zahlen des BFS passt das; stellt jemand mehr
-  Auswanderung ein, sinken die Renten im Ausland aber mit, statt zu steigen. Der Fonds wird dann auf lange Sicht deutlich zu günstig: 50 000
-  Auswanderungen mehr pro Jahr gäben nach einem Überschlag langfristig 6 bis 7 Prozent mehr Ausgaben, die fehlen
-  ([Entscheid C-6.1](entscheidungen/C-6-renten-im-ausland.md#c-6-1)).
-- **Es rechnet in Jahresschritten mit dem Bestand am 31. Dezember.** Ein Fehler dieser Konvention ist nicht belegt.
-  Mit dem Mittel zweier Jahresenden lägen die Beiträge 2040 um 0,25 Prozent höher, und bei den Renten kippte das
-  Vorzeichen des Fonds 2130 ([Entscheid C-5.1](entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1),
-  Kapitel [Unklarheiten](methodenbericht/unklarheiten.qmd#sec-streit-jahresmittel)).
+  ist darum eher zu hoch ([Entscheid D-5.3](entscheidungen/D-5-kapital-pro-geburt.md#d-5-3)). Zahlt das Kapital pro
+  Geburt vor dem Referenzalter aus, zählt die Rente bis dahin als zusätzlich, auch bei Personen, die ihre AHV-Rente vorbeziehen.
+- **Es schätzt die Ansprüche der Ausgewanderten mit einem Mittelwert.** Wer in der Schweiz gearbeitet hat und auswandert, bekommt später eine
+  Teilrente im Ausland. Stellt jemand mehr oder weniger Auswanderung ein, zählt das Modell 38 Prozent der Beitragsjahre, die im Alter der
+  Auswanderung möglich wären. Der Wert folgt aus den Renten im Ausland und den Auswanderungen seit 1981 und gilt für alle Alter
+  gleich. Wie lange Ausgewanderte in der Schweiz waren, ist nicht veröffentlicht; möglich sind 33 bis 50 Prozent. Die Richtung ändert sich dadurch nicht
+  ([Entscheid C-6.5](entscheidungen/C-6-renten-im-ausland.md#c-6-5)).
+- **Es rechnet in Jahresschritten.** Was über das Jahr fliesst, Renten und Beiträge, folgt dem Mittel aus dem Bestand am 1. Januar und
+  jenem im Dezember. Wie stark die Zahl der Vollzeitstellen 2025 wuchs, sagen zwei amtliche Statistiken verschieden. Mit der anderen
+  stünde der Fonds 2040 um 4,5 Prozentpunkte einer Jahresausgabe höher
+  ([Entscheid C-5.8](entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)).
 - **Es hat nach den amtlichen Horizonten eigene Annahmen.** Das BSV rechnet bis 2040, das BFS bis 2055. Danach gelten
   markierte Annahmen des Projekts: Mehrwertsteuer, Spielbankenabgabe und übrige Einnahmen wachsen mit den
   AHV-pflichtigen Einkommen, der Strukturfaktor bleibt konstant, die Mehrwertsteuer gilt als verlängert, und die Schuld
@@ -104,9 +105,12 @@ jede Zahl nach 2040 auf dieser Seite.
   Wahrscheinlichkeiten, aber nur für die Schwankungen, die sie kennt: Reformen, Gesetzesänderungen, Krisen grösser
   als alles Gemessene und Brüche in der Struktur sind nicht darin. Ihre Parameter kommen aus 31 bis 53 gemessenen
   Jahren; die Beharrung der Geburtenziffer kann unterschätzt sein. Nach 2075 wächst der Fächer der Lebenserwartung
-  nicht mehr, und der Rest für frühere Fehler des Modells bleibt nach 2033 stehen; 2040 macht er die Hälfte der Breite
-  aus, geschätzt aus nur fünf Startjahren. Mit unsicheren Schätzwerten wäre der Fächer 2040 rund 18 Prozent breiter; er
-  ist eher zu eng als zu weit ([Entscheide L-4.1 bis L-4.6](entscheidungen/L-4-stochastische-projektion.md)).
+  nicht mehr, und die Reste für die Fehler früherer Prognosen bleiben stehen, jener der Renten nach 2033, jener der
+  Beiträge nach 2037. Zusammen machen sie 2040 68 Prozent der Breite aus, geschätzt aus zehn Startjahren von 2004 bis 2023,
+  die sich überlappen. Am Rest der Beiträge hängt viel an einer einzigen alten Prognose, jener von 2005; ohne sie wäre er
+  um ein Drittel kleiner. Mehr Beiträge geben in diesem Rest später nicht mehr Renten; weit in der Zukunft ist der Fächer
+  darum eher zu breit. Mit unsicheren Schätzwerten wäre der Fächer 2040 rund 9 Prozent breiter
+  ([Entscheide L-4.1 bis L-4.6](entscheidungen/L-4-stochastische-projektion.md)).
 - **Die Auswanderung folgt der Einwanderung nicht.** Wer nur die Einwanderungen senkt, behält die Zahl der
   Auswanderungen des Szenarios, obwohl viele Zugewanderte nach wenigen Jahren wieder gehen. Erst eine Obergrenze
   (2,5-mal die Ziffern des BFS, eine Annahme ohne Messung) hält extreme Einstellungen in einem möglichen Bereich
@@ -130,22 +134,20 @@ verlangt eine Überleitung, kein Nachjustieren
 
 | Ziel | Schwelle oder Regel | Erreicht | Entscheid |
 |---|---|---|---|
-| Fonds gegenüber dem BSV, 2026 bis 2040 | ±5 % einer Jahresausgabe je Jahr | in 6 von 15 Jahren innerhalb; 2040 liegt er +14,3 % einer Jahresausgabe über dem BSV | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
-| Umlageergebnis gegenüber dem BSV | ±1 % einer Jahresausgabe je Jahr | in 9 von 15 Jahren innerhalb; grösste Abweichung +1,36 % (2032) | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1) |
-| Beiträge gegenüber dem BSV (Preise von 2025) | ±1 % je Jahr | in 8 von 15 Jahren innerhalb; grösste Abweichung +1,35 % (2040) | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1) |
-| BSV-Nachbau mit den um ±0,05 Prozentpunkte verschobenen Annahmen des BSV | alle Schwellen gegen das BSV | keine der 729 Kombinationen hält alle; im besten Versuch liegt der Fonds beim 1,3-Fachen seiner Schwelle | [D-4.5](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-5) |
-| Rückrechnung 2016 bis 2025: Einnahmen ohne Kapitalertrag | ±1 % je Jahr | in 6 von 10 Jahren innerhalb; 2021 bis 2024 zwischen −1,20 und −2,07 % | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
-| Prüfung an der Vergangenheit, **b1** (Ausgaben) | bis Horizont 5 ±2 %, bei Horizont 10 ±4 % | 7 von 22 Fehlern ausserhalb; grösster +6,70 % (Start 2015, Jahr 2025) | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
-| Prüfung an der Vergangenheit, **b3** (nicht schlechter als das BSV) | Fehler höchstens 1 Prozentpunkt über dem des BSV | beim Horizont 5: Modell 3,67 %, BSV 2,55 %, Grenze 3,55 % | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
+| Fonds gegenüber dem BSV, 2026 bis 2040 | ±5 % einer Jahresausgabe je Jahr | in 8 von 15 Jahren innerhalb; 2040 liegt er +8,2 % einer Jahresausgabe über dem BSV | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
+| Beiträge gegenüber dem BSV (Preise von 2025) | ±1 % je Jahr | in 14 von 15 Jahren innerhalb; grösste Abweichung +1,10 % (2040) | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1) |
+| Rückrechnung 2016 bis 2025: Einnahmen ohne Kapitalertrag | ±1 % je Jahr | in 7 von 10 Jahren innerhalb; 2022 bis 2024 zwischen −1,32 und −1,84 % | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
+| Prüfung an der Vergangenheit, **b1** (Ausgaben) | bis Horizont 5 ±2 %, bei Horizont 10 ±4 % | 7 von 22 Fehlern ausserhalb; grösster +6,80 % (Start 2015, Jahr 2025) | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
+| Prüfung an der Vergangenheit, **b3** (nicht schlechter als das BSV) | Fehler höchstens 1 Prozentpunkt über dem des BSV | knapp gehalten; beim Horizont 5: Modell 3,49 %, BSV 2,55 %, Grenze 3,55 % | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
 | Kalibrierungsfaktor der Beiträge in der Rückrechnung | ohne Trend und ohne Sprung (mindestens 90 % der Verhältnisse innerhalb ±0,5 Prozentpunkte, Steigung höchstens 0,05 Prozentpunkte je Jahr) | verletzt: Das Verhältnis schwankt zwischen 0,984 und 1,026, Steigung +0,33 Prozentpunkte je Jahr, Stufe +2,9 Prozentpunkte 2021 | [V-1.4](entscheidungen/V-1-grundsaetze.md#v-1-4), [B-4.3](entscheidungen/B-4-beitraege.md#b-4-3) |
 | Drift der Hinterlassenen-, Kinder- und Zusatzrenten in der Rückrechnung | Treiber standen vor dem Test fest, nicht nachjustiert | Die Steigungen der Kinder-, Zusatz- und Witwenrenten liegen deutlich über ihrem Fehler; die Drift sitzt vor allem bei den Witwen im Ausland | [C-2.9](entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-9) |
 
-Bei der Prüfung an der Vergangenheit sind von drei Schwellen zwei verfehlt (b1 und b3); b2 und der Test zum Fehler des
+Bei der Prüfung an der Vergangenheit ist von drei Schwellen eine verfehlt (b1), eine hält nur knapp (b3); b2 und der Test zum Fehler des
 BSV von 2024 (c2) sind erfüllt. Die Ausgaben hätte das Modell nach mehreren Jahren meist zu hoch geschätzt, vor allem
 weil die damaligen Bevölkerungsszenarien mehr Menschen im Rentenalter erwarteten, als es heute gibt
 ([Entscheid V-3.4](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-4)). Die Rückrechnung zeigt keine Drift
 der Ausgaben ([Entscheid V-2.5](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-5)). Das Urteil zu b3 hängt
-an Regeln: Mit den Trends des Basisfalls wäre es erfüllt. Das Urteil zu b1 hält in jeder geprüften Variante
+an Regeln: Bis Version 1.0 war es verfehlt, und mit Rundung der Minimalrente auf 1 Franken wäre es das noch. Das Urteil zu b1 hält in jeder geprüften Variante
 ([Entscheid V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12); Kapitel
 [Unklarheiten](methodenbericht/unklarheiten.qmd#sec-streit-vergangenheit)).
 
@@ -183,7 +185,7 @@ Einzelne Vergleichsläufe zeigen, wie viel an einer Annahme hängt (Fonds in Pro
 | Schuldzins eines negativen Fonds | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 116,4; −162,2 | [D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5) |
 | Reale Rendite nach 2040 | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 25,2; 29,3 | [D-2.4](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4) |
 
-Die Rendite wirkt wenig, weil der Fonds im Basisfall ab 2049 leer ist; danach zählt der Schuldzins, eine eigene Annahme
+Die Rendite wirkt wenig, weil das Geld im Fonds im Basisfall ab 2047 aufgebraucht ist; danach zählt der Schuldzins, eine eigene Annahme
 ([Entscheid D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Die beiden Kalibrierungsfaktoren (Renten,
 Beiträge) stehen mit ihrer Wirkung auf Umlageergebnis und Fonds im Kapitel
 [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd#sec-alle-annahmen)
@@ -215,24 +217,26 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   Bundesrat passt ihn vor der Reform AHV 2030 nicht an; die Verordnung nennt keinen Satz für mehr als zwei Jahre (das Modell setzt die
   Gerade fort). Tiefere Sätze bei kleinen Einkommen gibt es nur für die Frauen der Übergangsgeneration (Art. 40c AHVG); der allgemeine
   Abschlag von 40 % (Art. 40a Abs. 3 AHVG) ist nicht umgesetzt und wäre eine Begleitmassnahme, kein fehlender Teil. Die Kürzung ist eher
-  eine obere Grenze, und sie ist der grösste Einzelposten nach 2050: Der Fonds 2070 liegt beim Knopf «Rentenalter 66» mit ihr bei 117 %, mit
-  dem versicherungstechnisch neutralen Satz (4,0 %) bei 92 %, ohne sie bei 57 %. Der Regler
+  eine obere Grenze: Der Fonds 2070 liegt beim Knopf «Rentenalter 66» mit ihr bei 78 %, mit
+  dem versicherungstechnisch neutralen Satz (4,0 %) bei 67 %, ohne sie bei 52 %. Der Regler
   `early_withdrawal_minimum_age_shift` rechnet die andere Wahl des Gesetzgebers (das Mindestalter steigt mit dem Referenzalter,
   [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)).
-- **Wie viele bei einem höheren Referenzalter wirklich später gehen.** Mit der Voreinstellung der Weitergabe (0,66) arbeitet
-  und bezieht ein Jahrgang zu zwei Dritteln eines Jahres später, wenn das Referenzalter ein Jahr höher liegt. So rechnet
-  Ecoplan für das BSV (das Erwerbsaustrittsalter steigt um 0,66 Jahre pro Jahr Rentenalter), und mit dem Vorbezug ab 63 Jahren und
-  der Kürzung liegt das Modell bei den Ausgaben der Tabelle 5 der Botschaft zur Renteninitiative um 4 und 6 % über dem Bund
-  (ohne die 13. Altersrente, die es 2022 nicht gab). Für die Frauen von AHV 21 rechnete das BSV mit allen, die später gehen: Mit der
-  Weitergabe 1 trifft das Modell diese Zahl auf 2 %. Die obere Grenze «alle gehen später» (Weitergabe 1, das Mindestalter steigt mit)
-  steht auf der Karte neben der Voreinstellung. Die Beiträge liegen bei der Renteninitiative 2030 beim 1,53fachen und 2032 beim
-  1,18fachen des Bundes, weil das Modell die Erwerbsquoten der Jahrgänge schon vor dem Referenzalter verschiebt. Ein höheres erstes Alter
-  der Verschiebung senkt sie (62: 1,19 und 1,00), aber auch die Beiträge der Frauen von AHV 21 von 0,99 auf 0,84; es bleibt darum bei 55
-  (bekannte Grenze, [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Nicht im Modell
+- **Wie viele bei einem höheren Referenzalter wirklich später gehen.** Mit der Voreinstellung bezieht ein Jahrgang die Rente ein ganzes Jahr später und
+  arbeitet ein halbes Jahr länger, wenn das Referenzalter ein Jahr höher liegt. So rechnet das BSV seit Mai 2026, und die Statistik des Vorbezugs passt dazu. Gegen die
+  Reihe des BSV für ein Jahr mehr ab 2030 trifft das Modell die Ersparnis von 2030 bis 2040 auf 2 % und die zusätzlichen Beiträge auf 1 %. Im ersten Jahr sind die
+  Beiträge 28 % höher, weil das Modell die Erwerbsquoten der Jahrgänge schon vor dem Referenzalter verschiebt
+  (bekannte Grenze, [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Beobachtet ist in der Schweiz nur die Erhöhung für die
+  Frauen von 62 auf 64 Jahre. Ob Männer und Frauen heute gleich reagieren, weiss niemand. Der Bund nahm 2022 für beides noch zwei Drittel an. Nicht im Modell
   und damit nicht in der Entlastung der AHV: Mehrkosten in IV, Ergänzungsleistungen zur IV, Arbeitslosenversicherung und
   Sozialhilfe (die Botschaft nennt für 2032 IV plus 250 Mio. Franken), ein Druck auf die Löhne durch das grössere Angebot an
   Arbeit und höhere Neurenten durch mehr Beitragsjahre
   ([Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)).
+- **Ergänzungsleistungen bei tieferen Renten.** Die EL folgen im Modell der Zahl der Altersrenten und dem Rentenindex
+  ([Entscheid D-6.2](entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-2)). Senkt ein Hebel die
+  Renten, steigen sie nicht; mit einem tieferen Gewicht der Löhne im Mischindex sinken sie sogar (25 statt 50 Prozent:
+  2050 um 4 Prozent), weil das Modell die Beträge für den Lebensbedarf mit dem Index anpasst, was das Gesetz erlaubt,
+  aber nicht verlangt (Art. 19 ELG). Die Entlastung oder Mehrbelastung von Bund und Kantonen durch eine Rentenreform
+  zeigt das Modell darum nicht. Auf den Fonds der AHV hat das keine Wirkung.
 - **Neurente nach 2040.** Sie folgt dem Strukturfaktor mit einer festen Elastizität von 0,2329 bis zur Maximalrente. Eine
   Elastizität, die mit dem Anteil an der Maximalrente sinkt, ist vorgeschlagen und nicht gebaut; das Modell ist hier für
   den Fonds eher vorsichtig ([Entscheid C-3.7](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7)).
@@ -259,7 +263,7 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
 - **Witwerrenten nach dem Urteil des EGMR.** Der Zugang passt nicht zum Bestand vor dem Urteil; ihn mit den Zahlen 2026
   und 2027 zu prüfen, ist offen ([Entscheid C-2.3](entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-3)).
 - **Weitere kleine Vereinfachungen** mit Grössenordnung in den Kapiteln [Grenzen](methodenbericht/grenzen.qmd#sec-grenzen)
-  und [Leistungen](methodenbericht/c-leistungen.qmd): der Vorbezug der Übergangsgeneration, Bezugsquoten der Ältesten
+  und [Leistungen](methodenbericht/c-leistungen.qmd): Bezugsquoten der Ältesten
   über 100 Prozent und die Monatsregel von Art. 21 Abs. 2 AHVG
   ([Entscheid C-1.2](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-2)), die höhere von Hinterlassenen- und
   Altersrente nach Art. 24b AHVG ([Entscheid C-5.3](entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-3)).

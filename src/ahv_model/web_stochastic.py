@@ -42,7 +42,9 @@ def for_site(result: dict | None = None) -> dict:
         ``model`` (``processes`` and ``correlation`` for the browser), ``rest`` (``year`` and
         ``share`` of the width of the 80 percent fan of the fund that comes from the past errors
         of the model, decision L-4.5) and ``scenarios`` (per official scenario: ``fan``, ``below``
-        and ``empty`` of the stored run).
+        and ``empty`` of the stored run; ``empty`` also holds ``nothing_invested``, the years from
+        which on nothing is invested any more, and ``never`` counts only runs in which that never
+        happens either, decision D-2.1).
     """
     result = result or read_result()
 
@@ -76,7 +78,7 @@ def fan_start(based_on: str, values: dict, model: dict, runs: int) -> int:
         parameters=parameters,
         model=stochastic.model_from_result(model),
         generators=stochastic.run_generators(stochastic.SEED, runs),
-        rows={name: [] for name in (*stochastic.FAN_COLUMNS, "fund", "expenditure")},
+        rows={name: [] for name in stochastic.RUN_COLUMNS},
         failed=0,
         done=0,
     )

@@ -1,10 +1,10 @@
 // Fächer der Monte-Carlo-Simulation (Entscheide L-4.1 bis L-4.6): abgestufte Flächen um die Linie eines
-// Szenarios, dazu «Fonds leer» und Wahrscheinlichkeiten. Alle gelten nur unter den Annahmen des Modells.
+// Szenarios, dazu, wann das Geld im Fonds aufgebraucht ist, und Wahrscheinlichkeiten. Alle gelten nur unter den Annahmen des Modells.
 // Hier wird nichts gerechnet ausser der Auswahl der Perzentile aus dem Export (laeufe.stochastic); den
 // Fächer einer eigenen Einstellung rechnet das Modell selbst im Browser (web_stochastic), Schritt für Schritt.
 
-import { el, laeufe, root, t } from "./kern.js";
-import { formatNumber } from "./format.js";
+import { el, laeufe, root, t, texts } from "./kern.js";
+import { formatNumber, formatTenths } from "./format.js";
 
 // Schalter für alle Abbildungen der Seite; vorgegeben aus. Er hängt nicht an der Adresse.
 const state = { on: false, own: null, ownKey: null };
@@ -68,24 +68,25 @@ export function withOwnFan(series, column, key) {
 
 const percent = (share) => `${formatNumber(share * 100, 0)} %`;
 
-// Kennzahlen unter der Abbildung: «Fonds leer» und zwei Wahrscheinlichkeiten, je mit dem Zusatz.
+// Kennzahlen unter der Abbildung: wann das Geld im Fonds aufgebraucht ist, und zwei Wahrscheinlichkeiten, je mit dem Zusatz.
 export function fanFacts(scenario, own = null) {
   const entry = own ?? data()?.scenarios?.[scenario];
   if (!state.on || !entry) return [];
   const years = laeufe.model.years;
   const last = laeufe.model.last_year;
-  const { percentiles, never } = entry.empty;
+  const { percentiles, never, by_year: byYear } = entry.empty;
+  const usedUpBy = (year) => byYear.slice(0, years.indexOf(year) + 1).reduce((sum, share) => sum + share, 0);
   const known = (percentile) => percentiles[percentile] !== null && percentiles[percentile] !== undefined;
-  // «Fonds leer» in Häufigkeiten: 1 von 10, die Hälfte und 9 von 10 Läufen; fehlt ein Jahr, bleiben mehr Läufe im Plus.
+  // In Häufigkeiten: 1 von 10, die Hälfte und 9 von 10 Läufen; fehlt ein Jahr, reicht das Geld in mehr Läufen.
   const empty = !known("10")
     ? t("faecher.leer_kaum", { jahr: last })
     : known("50")
       ? t("faecher.leer", { median: percentiles["50"], von: percentiles["10"] })
       : t("faecher.leer_selten", { von: percentiles["10"], jahr: last });
   const lines = [
-    [empty, known("90") ? t("faecher.leer_meist", { bis: percentiles["90"] }) : "", never > 0 ? t("faecher.nie", { anteil: percent(never), jahr: last }) : ""].filter(Boolean).join(" "),
-    t("faecher.unter50", { jahr: 2040, prozent: percent(entry.below["50"][years.indexOf(2040)]) }),
-    t("faecher.unter0", { jahr: 2050, prozent: percent(entry.below["0"][years.indexOf(2050)]) }),
+    [empty, known("90") ? t("faecher.leer_meist", { bis: percentiles["90"] }) : "", never > 0 ? t("faecher.nie", { anteil: formatTenths(never, texts), jahr: last }) : ""].filter(Boolean).join(" "),
+    t("faecher.unter50", { jahr: 2040, anteil: formatTenths(entry.below["50"][years.indexOf(2040)], texts) }),
+    t("faecher.aufgebraucht_bis", { jahr: 2050, anteil: formatTenths(usedUpBy(2050), texts) }),
   ];
   const label = own ? t("faecher.titel_eigen", { laeufe: own.runs }) : t("faecher.titel", { laeufe: entry.runs, szenario: t(`lauf.${scenario}`) });
   return [

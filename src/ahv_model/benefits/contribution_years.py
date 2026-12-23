@@ -13,17 +13,19 @@ a reform counts earlier. A person with :math:`n` years has the share :math:`\min
 the full pension (Art. 38 para. 2 AHVG). Contributions paid before the counted years, from the age
 of 18 to 20 («Jugendjahre»), fill missing years (Art. 52b AHVV). The share :math:`v` of the
 pensions belongs to people without other gaps who have such years: the reform cuts nothing for
-them. Against current law with :math:`N_0` years:
+them. Up to :math:`N_0` years, those of current law, the duration of a cohort is complete with the
+years it can have (Art. 29ter para. 1 AHVG), with a lower reference age fewer than :math:`N_0`;
+only a requirement above :math:`N_0` leaves years missing:
 
 .. math::
 
-    \varphi^{\max}_s(t) = \frac{N_0}{N(t)}\, \frac{\min(n_s(t), N(t))}{\min(n_s(t), N_0)},
+    \varphi^{\max}_s(t) = \begin{cases} \min(n_s(t), N(t)) / N(t) & N(t) > N_0 \\
+    1 & N(t) \le N_0 \end{cases},
     \qquad \varphi_s(t) = 1 - (1 - v)\,\bigl(1 - \varphi^{\max}_s(t)\bigr)
 
 and the new pension is :math:`\varphi_s(t)\, r^{N}_s(t)`. Without a reform :math:`\varphi = 1`
 exactly; :math:`v = 0` is the upper limit of the cut. Who has gaps loses the same share
-:math:`1 - \varphi^{\max}` as who has none and no early years: :math:`n / N` against
-:math:`n / N_0`.
+:math:`1 - \varphi^{\max}` as who has none and no early years.
 """
 
 from __future__ import annotations
@@ -95,6 +97,6 @@ def new_pension_factor(
     credited = years_credited_earlier(earlier, reference, first_counted)
     most = reference - first_counted[:, None] + credited
     new_years = required[:, None]
-    factor = (current / new_years) * np.minimum(most, new_years) / np.minimum(most, current)
+    factor = np.where(new_years > current, np.minimum(most, new_years) / new_years, 1.0)
     filled = parameters["youth_years_fill_share"][:, None]
     return np.where(factor < 1, 1.0 - (1.0 - filled) * (1.0 - factor), factor)

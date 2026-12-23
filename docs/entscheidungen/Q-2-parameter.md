@@ -900,7 +900,7 @@ Wert des Vorjahres um höchstens einen festen Schritt pro Jahr zum neuen Wert, o
    gekoppelt, «Löhne 25 % · Preise (LIK) 75 %»: Man tippt einen der beiden, der andere passt sich an, die Summe
    bleibt 100 %.
 6. **Vorschlag für das Startjahr.** Der Rechner schlägt für jede neue Reform 2030 vor, sofort (`REFORM_START` in
-   `src/ahv_model/web_export.py`); der Finanzierungsbedarf beginnt im selben Jahr. Das Jahr
+   `src/ahv_model/web_export.py`); die Beispiele der Startseite und der Finanzierungsbedarf beginnen im selben Jahr. Das Jahr
    steht ausgeschrieben im Link. Eine einzelne Zahl in einem Link heisst weiter «sofort ab 2026» (Punkt 4), alte Links rechnen
    darum gleich wie bisher.
 7. **Mehrere Stufen.** Eine Reform kann mehrere Stufen haben, jede mit eigenem Wert, Startjahr und Übergang, zum Beispiel

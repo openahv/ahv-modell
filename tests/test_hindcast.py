@@ -13,6 +13,7 @@ import pandas as pd
 import pytest
 
 from ahv_model import hindcast, paths
+from ahv_model.benefits.pension_level import deviation_of_the_structure
 from ahv_model.demography.inputs import observed_population, oldest_age
 from ahv_model.hindcast import (
     FIXED_AT_START,
@@ -42,7 +43,13 @@ from ahv_model.hindcast import (
     trends_until,
 )
 from ahv_model.model import load_inputs, run
-from ahv_model.parameters import ModelYears, ParameterError, ResolvedParameters, Scenario
+from ahv_model.parameters import (
+    PROJECTED_ONLY,
+    ModelYears,
+    ParameterError,
+    ResolvedParameters,
+    Scenario,
+)
 from ahv_model.px import PxTable
 from ahv_model.reference import load_reference
 
@@ -291,7 +298,8 @@ def test_trends_by_the_rule_of_the_base_case_reproduce_the_base_case() -> None:
     """Measured up to 2025, the rule gives the trends of ``parameters/base.yaml`` (Entscheid C-3.6).
 
     The trend of the number of women abroad leaves 2025 out in the base case, because AHV 21 lowers
-    that stock; up to 2023 no start year of the test is touched by it.
+    that stock; up to 2023 no start year of the test is touched by it. The new pension of the men
+    stops in 2024: their wives draw later in 2025 (Entscheid C-3.12). (1.5971 - 1.6139) / 5.
     """
     base = load_inputs("base")
     trends = trends_until(2025)
@@ -299,6 +307,8 @@ def test_trends_by_the_rule_of_the_base_case_reproduce_the_base_case() -> None:
         if name == "abroad_pension_count_ratio_trend_women":
             continue
         assert trends[name] == pytest.approx(base.at_start(name)), name
+    assert trends["new_pension_trend_men"] == pytest.approx(-0.0034)
+    assert trends["new_pension_trend_men"] == trends_until(2024)["new_pension_trend_men"]
 
 
 def test_every_start_year_has_all_six_trends_from_its_own_data(plan: Plan) -> None:
@@ -367,6 +377,49 @@ def test_start_year_of_test_c_runs_to_2040_with_the_law_of_2024(plan: Plan) -> N
     assert int(parameters.years[-1]) == 2040
     assert parameters.tables["population_observed"].years[-1] == 2040
     assert set(parameters["minimum_pension"][:2]) == {1225.0}
+
+
+def test_the_structural_change_of_the_time_is_the_scenario_of_the_run(plan: Plan) -> None:
+    """New pensions follow the structural factor before 2040 only where it leaves the scenario
+    (Entscheid C-3.7). In a run with the knowledge of the time the scenario is what the version of
+    the BSV assumed, 0.3 percent for men and women in 2024. The path of the base case is knowledge
+    of 2026 and has 0.6 percent for the women: measured against it, the expenditure of test c in
+    2040 would be 0.16 percent lower."""
+    parameters = hindcast_inputs(plan_run_of_test_c(plan), plan, "later")
+    assert (deviation_of_the_structure(parameters) == 0).all()
+    base = load_inputs("base")
+    until_2025 = parameters.years <= 2025
+    of_2026 = {
+        name: np.where(until_2025, np.nan, base.scenario_paths[name][base.years == 2026][0])
+        for name in PROJECTED_ONLY
+    }
+    assert set(of_2026["structural_factor_women"][~until_2025]) == {0.006}
+    against = replace(parameters, scenario_paths={**parameters.scenario_paths, **of_2026})
+    own, other = (
+        run(inputs, "actual").yearly["expenditure"].to_dict()[2040]
+        for inputs in (parameters, against)
+    )
+    assert other / own - 1 == pytest.approx(-0.0016, abs=0.00005)
+
+
+def test_the_scenario_of_the_time_changes_no_run_that_ends_in_2025(plan: Plan) -> None:
+    """Test b, the band of earlier forecasts and the rests of the simulation end with the last
+    actual year. The BSV names the structural factor from 2026 on, so the runs stay the same bit
+    for bit. Base, low, high and the back-calculation keep the path of their official scenario."""
+    for plan_run in plan.runs:
+        parameters = hindcast_inputs(plan_run, plan, "later", last_year=plan.last_actual_year)
+        back = load_inputs(scenario_file("rueckrechnung", plan_run.start_year))
+        assert all(np.isnan(back.scenario_paths[name]).all() for name in PROJECTED_ONLY)
+        before = replace(parameters, scenario_paths=back.scenario_paths)
+        pd.testing.assert_frame_equal(
+            run(parameters, "actual").yearly, run(before, "actual").yearly, check_exact=True
+        )
+    for scenario in ("base", "low", "high"):
+        official = load_inputs(scenario)
+        for name in PROJECTED_ONLY:
+            path = official.scenario_paths[name]
+            assert np.isnan(path[0])
+            np.testing.assert_array_equal(path[1:], official[name][1:])
 
 
 OBSERVED_TABLES = (

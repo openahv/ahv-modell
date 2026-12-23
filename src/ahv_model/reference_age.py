@@ -109,9 +109,11 @@ def behavioural_reference_ages(
     r"""The reference age that behaviour follows, :math:`a^{V}_s(t, a)` (decision C-1.4).
 
     Another reference age moves the labour force participation of the older ages (module B)
-    by the share :math:`\lambda(t)` of the change only (parameter ``reference_age_pass_through``);
-    a rise moves the number of old-age pensions (module C) by the same share
-    (:func:`claiming_reference_ages`). The law itself, which fixes the survivors'
+    by the share :math:`\lambda^{\text{E}}(t)` of the change only (parameter
+    ``reference_age_pass_through_labour``); a rise moves the number of old-age pensions (module C)
+    by the share :math:`\lambda(t)` (parameter ``reference_age_pass_through``,
+    :func:`claiming_reference_ages`). The function gives both, each with its share. The law
+    itself, which fixes the survivors'
     pensions, the contribution years and the allowance after the reference age, follows the
     full reference age :math:`a^{R}_s(t, a)`:
 
@@ -120,8 +122,9 @@ def behavioural_reference_ages(
         a^{V}_s(t, a) = \bar a^{R}_s(t, a)
             + \lambda(t)\,\bigl(a^{R}_s(t, a) - \bar a^{R}_s(t, a)\bigr)
 
-    With :math:`\lambda = 1` (the upper limit; the default is 0.66, the assumption of Ecoplan)
-    behaviour follows the reference age exactly, to the last bit, and in the base case
+    With :math:`\lambda = 1` (the default for the claim; for the work it is 0.5, both as the BSV
+    counts since May 2026) behaviour follows the reference age exactly, to the last bit, and in the
+    base case
     (:math:`a^{R} = \bar a^{R}`) every :math:`\lambda` gives the same result.
 
     Parameters
@@ -197,7 +200,7 @@ def early_drawing_extension(
     reference_age: np.ndarray,
     current_law: np.ndarray,
     minimum_age_shift: np.ndarray,
-    early_years: float,
+    early_years: float | np.ndarray,
 ) -> np.ndarray:
     r"""Years by which the window of early drawing grows past current law (decision C-1.4).
 
@@ -228,8 +231,9 @@ def early_drawing_extension(
     minimum_age_shift : numpy.ndarray
         :math:`\mu(t)`, share of the rise by which the earliest age of early drawing rises,
         ``[year]``.
-    early_years : float
-        :math:`n^{\text{V}}_0`, years of early drawing under current law.
+    early_years : float or numpy.ndarray
+        :math:`n^{\text{V}}_0`, years of early drawing under current law; an array of the shape of
+        ``claiming`` for a window that differs by cohort (decision C-1.6).
 
     Returns
     -------

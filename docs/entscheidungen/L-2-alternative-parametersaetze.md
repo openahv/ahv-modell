@@ -49,8 +49,8 @@ Wirkung steht darum hier, mit dem Wert 1 als Alternative.
 - Alternativen nur im Text beschreiben: nicht vollständig prüfbar, und Zahlen ohne Lauf wären nicht nachvollziehbar.
 
 **Wirkung:** Ohne Wirkung auf die Ergebnisse; der Entscheid legt fest, wie Wirkungen gezeigt werden. Beispiel: Der Satz
-«Geburtenrate alternativ, tief» senkt gegenüber «BFS tief» das Umlageergebnis 2070 und 2130 um 1,2 und 0,4 und den Fonds
-um 23,3 und 349,7 Prozentpunkte der Ausgaben (Kapitel «Unklarheiten und Streitpunkte», Tabelle der Parametersätze,
+«Geburtenrate alternativ, tief» senkt gegenüber «BFS tief» das Umlageergebnis 2070 und 2130 um 1,5 und 2,1 und den Fonds
+um 26,7 und 419,4 Prozentpunkte der Ausgaben (Kapitel «Unklarheiten und Streitpunkte», Tabelle der Parametersätze,
 erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Feld `based_on` jeder Szenariodatei, Feld `no_alternative` der Parameter; Funktionen `alternatives`,
@@ -81,7 +81,8 @@ Referenz, 1,15 mit «tief» und 1,40 mit «hoch».
 
 **Begründung:** Die Geburtenziffer der Schweiz ist seit zehn Jahren gesunken und lag 2025 bei 1,28. Die Referenz des BFS
 nimmt 1,40 bis 1,42 an, das Szenario «hoch» 1,53 bis 1,57, das Szenario «tief» 1,25 bis 1,28. Ein Arbeitspapier der EFV
-hält höhere Geburtenraten in entwickelten Ländern für eher unwahrscheinlich. Andere Stellen haben ihre Annahmen zuletzt
+hält höhere Geburtenraten in entwickelten Ländern für eher unwahrscheinlich. Es sagt aber auch, dass die Geburtenziffer die Kinderzahl
+unterschätzt, solange Geburten in ein höheres Alter verschoben werden. Frauen mit Jahrgang 1988 bekommen nach dieser Schätzung im Mittel 1,54 Kinder. Andere Stellen haben ihre Annahmen zuletzt
 gesenkt: Kanada auf 1,35 (vorher 1,54), die USA auf 1,75 (vorher 1,90); Grossbritannien rechnet mit 1,42. Der Satz zeigt
 darum, was es heisst, wenn die beobachtete Geburtenziffer bleibt. Mit der Referenz ist das 1,28, der Ist-Wert. Mit
 «tief» ist es 1,15, der Wert der Variante «tiefere Fertilität» von Eurostat für die Schweiz 2055. Mit «hoch» ist es
@@ -97,7 +98,7 @@ Annahme ersetzt, gilt die Geburtenziffer in keinem Jahr mehr als amtlich, und di
 - `bfs_geburten_geburtenziffer` (BFS, Lebendgeburten und zusammengefasste Geburtenziffer 1960–2025), Fundstelle:
   Blatt «2020-2025», Zelle G25 (2025: 1,28).
 - `efv_wp30_geburtenraten_2026` (EFV, Working Paper Nr. 30 zu niedrigen Geburtenraten), Fundstelle: S. 41,
-  Abschnitt 6.2, erster Satz.
+  Abschnitt 6.2, erster Satz; S. 12 (Aufschub der Geburten, Jahrgang 1988).
 - `cpp_actuarial_report_32` (Office of the Chief Actuary Kanada), Fundstelle: S. 19, Tabelle 1, Zeile «Total fertility
   rate».
 - `ssa_demographic_assumptions_2026` (Social Security Administration), Fundstelle: «Demography, Page 4», Zeile
@@ -114,15 +115,15 @@ Annahme ersetzt, gilt die Geburtenziffer in keinem Jahr mehr als amtlich, und di
   eigenen Wert läge.
 - Der Satz als Basis: Die Szenarien des BFS sind die amtliche Grundlage; der Satz zeigt eine Alternative.
 
-**Wirkung:** Mit der Referenz liegt der Fonds 2070 um 35’755 Mio. Franken und 2130 um 1’085’919 Mio. Franken unter dem
-Basisfall (−22,9 und −236,7 Prozentpunkte einer Jahresausgabe;
+**Wirkung:** Mit der Referenz liegt der Fonds 2070 um 46’765 Mio. Franken und 2130 um 1’615’734 Mio. Franken unter dem
+Basisfall (−28,8 und −349,0 Prozentpunkte einer Jahresausgabe;
 [Kernzahlen der Läufe](kernzahlen.md#geburtenrate_alternativ_basis), Datei `geburtenrate_alternativ_basis.yaml`).
-Gegenüber ihrem Szenario senkt die Variante «tief» den Fonds 2130 um 349,7 Prozentpunkte
-([Kernzahlen](kernzahlen.md#geburtenrate_alternativ_tief)) und die Variante «hoch» um 202,0 Prozentpunkte
-([Kernzahlen](kernzahlen.md#geburtenrate_alternativ_hoch)). Seit Version 1.1 senken weniger Geburten Jahrzehnte
+Gegenüber ihrem Szenario senkt die Variante «tief» den Fonds 2130 um 419,4 Prozentpunkte
+([Kernzahlen](kernzahlen.md#geburtenrate_alternativ_tief)) und die Variante «hoch» um 333,6 Prozentpunkte
+([Kernzahlen](kernzahlen.md#geburtenrate_alternativ_hoch)). Weniger Geburten senken Jahrzehnte
 später auch die Erziehungsgutschriften der Neurenten
-([Entscheid C-3.10 (Gutschriften folgen der Geburtenziffer)](C-3-hoehe-der-altersrenten.md#c-3-10)); bis Version 1.0
-lag der Fonds 2130 darum noch um 249,5 («tief»: 360,4, «hoch»: 216,4) Prozentpunkte tiefer. Die Bevölkerung von 20 bis 64 Jahren liegt mit der Referenz
+([Entscheid C-3.10 (Gutschriften folgen der Geburtenziffer)](C-3-hoehe-der-altersrenten.md#c-3-10)) und die Kinderrenten
+([Entscheid C-2.10](C-2-hinterlassenen-und-kinderrenten.md#c-2-10)). Die Bevölkerung von 20 bis 64 Jahren liegt mit der Referenz
 2070 bei 5’851’000 statt 6’032’000 Personen (Kapitel «Unsicherheit», Tabelle der Sätze, erzeugt von
 `uv run ahv build-docs`).
 
@@ -177,9 +178,8 @@ eine Alternative, nicht die Basis.
 - Eine schnellere Erholung, etwa bis 2055: ohne Quelle; beide Vergleichsquellen rechnen mit einem langsamen Anstieg bis
   2100.
 
-**Wirkung:** Der Fonds 2130 liegt um 89’981 Mio. Franken unter dem Basisfall (−18,4 Prozentpunkte einer Jahresausgabe;
-bis Version 1.0 −22,3, vor der Verknüpfung der Gutschriften mit der Geburtenziffer nach Entscheid C-3.10),
-weil die Geburtenziffer bis gegen 2064 unter der Referenz liegt; das Umlageergebnis 2130 liegt dagegen um 12’411 Mio.
+**Wirkung:** Der Fonds 2130 liegt um 266’550 Mio. Franken unter dem Basisfall (−56,5 Prozentpunkte einer Jahresausgabe),
+weil die Geburtenziffer bis gegen 2064 unter der Referenz liegt; das Umlageergebnis 2130 liegt dagegen um 13’031 Mio.
 Franken höher, weil später mehr Menschen im Erwerbsalter sind ([Kernzahlen der Läufe](kernzahlen.md#geburtenrate_erholung),
 Datei `geburtenrate_erholung.yaml`).
 
@@ -242,10 +242,10 @@ steigen nach 2055 schneller. Für die AHV ist die Referenz damit eher günstig; 
 - Eine der Alternativen als Basis: Die Raten der Tafeln des BFS bleiben die Grundlage; die Alternativen sind Vergleich.
 - Die Periodensterbetafeln nur erwähnen, ohne Lauf: Ihre Wirkung wäre nicht beziffert.
 
-**Wirkung:** Gegenüber dem Basisfall liegt der Fonds 2130 mit der Geraden um 93’029 Mio. Franken tiefer (−19,2
-Prozentpunkte einer Jahresausgabe), mit dem Zuwachs wie UNO und Eurostat um 944’301 Mio. Franken (−181,3), mit dem
-Zuwachs der Periodensterbetafeln um 1’540’490 Mio. Franken (−297,0); mit der Untergrenze 0,5 liegt er um 4’099 Mio.
-Franken höher (+0,8) ([Kernzahlen der Läufe](kernzahlen.md#lebenserwartung_gerade),
+**Wirkung:** Gegenüber dem Basisfall liegt der Fonds 2130 mit der Geraden um 91’066 Mio. Franken tiefer (−17,7
+Prozentpunkte einer Jahresausgabe), mit dem Zuwachs wie UNO und Eurostat um 917’636 Mio. Franken (−166,1), mit dem
+Zuwachs der Periodensterbetafeln um 1’501’746 Mio. Franken (−280,0); mit der Untergrenze 0,5 liegt er um 4’438 Mio.
+Franken höher (+0,9) ([Kernzahlen der Läufe](kernzahlen.md#lebenserwartung_gerade),
 [UNO und Eurostat](kernzahlen.md#lebenserwartung_uno_eurostat),
 [Periodensterbetafeln](kernzahlen.md#lebenserwartung_bfs_periodentafeln),
 [Untergrenze 0,5](kernzahlen.md#sterblichkeit_plateau_0_5)). Die Lebenserwartung bei Geburt 2130 liegt in diesen Läufen

@@ -54,6 +54,20 @@ def parameter(name: str) -> float:
     return float(web_export.inputs().parameter_set[name].value or 0.0)
 
 
+def test_a_lower_reference_age_with_45_years_leaves_two_years_missing() -> None:
+    """At 64 a cohort can have 43 years, complete without a reform (Art. 29ter para. 1 AHVG).
+
+    With 45 years for a full pension it lacks two, so who has no early years keeps 43/45 (C-3.9).
+    """
+    lower = {"reform": {"value": 64.0, "start": 2030}}
+    age = {"reference_age_men": lower, "reference_age_women": lower}
+    alone = run_settings(age).yearly
+    both = run_settings({**age, **B_2030}).yearly
+    expected = 1 - (1 - parameter("youth_years_fill_share")) * 2 / 45
+    for name in ("new_pension_level_men", "new_pension_level_women"):
+        assert both[name][2070] / alone[name][2070] == pytest.approx(expected, rel=1e-9), name
+
+
 # ---- A: the years count a year earlier ----------------------------------------------------------
 
 
@@ -125,7 +139,7 @@ def test_variant_b_cuts_the_new_pension_by_a_forty_fifth_for_those_without_early
     cut_2040 = 1 - after["expenditure"][INDEX_2040] / before["expenditure"][INDEX_2040]
     cut_2070 = 1 - after["expenditure"][INDEX_2070] / before["expenditure"][INDEX_2070]
     assert 0.0 < cut_2040 < cut_2070 < 1 - expected
-    assert variant_b["landmarks"]["fund_negative_first"] > base["landmarks"]["fund_negative_first"]
+    assert variant_b["landmarks"]["fund_used_up_first"] > base["landmarks"]["fund_used_up_first"]
 
 
 def test_without_early_years_variant_b_saves_the_whole_forty_fifth(

@@ -30,10 +30,12 @@ statt falsche Zahlen zu schreiben.
 | `reference_bsv_ahv_finanzen_detail.py` | `ahv_betriebsrechnung_detail_2015_2025.csv` | Excel-Datei «AHV 2: Finanzen im Detail» des BSV, Blatt AHV_AVS_2.2 (`bsv_svs_2026_ahv_finanzen`, nur lokal) |
 | `reference_bsv_ahv_einkommen.py` | `ahv_einkommen_2014_2025.csv` | Excel-Datei «VW 3: Gesamtwirtschaftliche Rahmendaten» des BSV, Blatt VW_EC_3, Zeile 11 (`bsv_svs_2026_rahmendaten`, nur lokal) |
 | `reference_bsv_jahrgaenge.py` | `bsv_finanzperspektiven_jahrgaenge.csv` | Excel-Dateien der Finanzperspektiven 2016, 2018, 2020 und 2022 des BSV (`bsv_fp_2016` bis `bsv_fp_2022_nominal`, nur lokal) |
+| `reference_bsv_fruehere_fassungen.py` | `bsv_finanzperspektiven_fruehere.csv` | Botschaft vom 21.12.2005 (`bbl_2006_1957`, PDF) und Excel-Dateien der Finanzperspektiven 2008 bis 2015 des BSV (`bsv_fp_2008` bis `bsv_fp_2015`, nur lokal); für die Reste der stochastischen Projektion (Entscheid L-4.3) |
 | `reference_bfs_lik.py` | `lik_jahresmittel_2014_2025.csv` | Indexierungstabellen des Landesindexes der Konsumentenpreise, Blatt «Index_y» (`bfs_lik_indexierungstabellen`) |
 | `reference_bsv_2024.py` | `bsv_finanzperspektiven_2024.csv` | PDF der Finanzperspektiven vom 22.5.2024 und 16.9.2024 (`bsv_fp_2024_vernehmlassung`, `bsv_fp_2024_korrektur`, nur lokal) |
 | `reference_bsv_minimalrente.py` | `ahv_minimalrente_2001_2026.csv` | Excel-Datei «AHV 5.1: Entwicklung der Renten» des BSV, Blatt AHV_AVS_5.1, Zeile 4 (`bsv_svs_2026_ahv_renten_entwicklung`, nur lokal) |
 | `reference_stochastik.py` | `stochastik_messreihen.csv` | Messreihen der stochastischen Projektion (Entscheid L-4.3): Geburtenziffer, Lebenserwartung (Periodensterbetafeln 2023), Wanderung, Lohn und Teuerung (T 39), Finanzen der AHV (`bfs_geburten_geburtenziffer`, `bfs_periodensterbetafeln_2023`, `bfs_wanderung_staatsangehoerigkeit`, `bfs_lohnindex_t39`, `bfs_ahv_finanzen`) |
+| `reference_bsv_iv_schuld.py` | `iv_schuld_1993_2025.csv` | Schuld der IV bei der AHV und Zins darauf 1993–2025, damit die Rendite nur auf dem angelegten Geld gemessen wird (Entscheid L-4.3). Original nur lokal (`data/raw-local/`) |
 
 PX-Dateien (PC-Axis, Format der BFS-Würfel) liest `src/ahv_model/px.py`. Die kleinen Hilfen für Excel-Dateien (Datei
 öffnen, Blatt suchen, Zelle als Zahl lesen, Text vergleichbar machen) stehen in `src/ahv_model/excel.py`; was nur zu
@@ -68,8 +70,10 @@ Rentensumme ist ein Monatswert in tausend Franken; die Zellwerte bleiben unverä
 der Gleitkommazahl, die der Würfel enthält. Es prüft, dass die Alter das Total des Würfels ergeben. Die dritte
 Tabelle `helplessness_allowance_sums` (Würfel `bfs_ahv_hilflosenentschaedigung_alter`) hält die Summe der
 Hilflosenentschädigungen im Dezember der Jahre 2015 bis 2025 (alle Grade) nach Geschlecht und Altersklasse, und die Spalte `age` nennt
-die Klasse (untere Altersgrenze geteilt durch fünf: 12 = 60 bis 64 Jahre, 20 = 100 Jahre und mehr). Mit `--check`
-vergleicht es nur.
+die Klasse (untere Altersgrenze geteilt durch fünf: 12 = 60 bis 64 Jahre, 20 = 100 Jahre und mehr). Die Tabellen
+`pension_sums_by_type` und `old_age_pension_counts` (Würfel `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit`) halten die Rentensumme je
+Rententyp und die Zahl der Altersrenten in der Schweiz und im Ausland im Dezember 2014 bis 2025. Das Modell braucht sie für den Stand vor dem
+Basisjahr (Entscheid C-5.8), die Spalte `age` nennt den Rententyp. Mit `--check` vergleicht es nur.
 
 `processed_grenzgaenger.py` schreibt zwei Tabellen von Modul C nach `data/processed/benefits/`: Grenzgänger und
 Erwerbstätige (Inlandkonzept) nach Geschlecht, Jahresmittel 1991 bis 2025 in tausend Personen, aus dem Blatt
@@ -84,6 +88,16 @@ vergleicht es nur.
 `new_pension_structure_elasticity`, Entscheid C-3.7): aus der Rentenformel (Art. 34 AHVG) und den
 Altersrenten nach Höhe im Dezember 2025 (Tabelle T8 der AHV-Statistik, `bfs_ahv_t08_*`, nur lokal). Es gibt die
 Zahl aus; ein Test vergleicht sie mit dem Parameter.
+
+`anspruch_ausgewanderte.py` leitet her, welchen Anteil der möglichen Beitragsjahre Ausgewanderte als Rentenanspruch
+mitnehmen (Parameter `emigrant_claim_share`, Entscheid C-6.5): aus den Auswanderungen nach Alter seit 1981
+(`bfs_demografische_bilanz_alter`) und den Altersrenten im Ausland (`bfs_ahv_renten_wohnsitz_staatsangehoerigkeit`). Es zeigt auch die
+Gegenprobe für 2015 und die Spanne; ein Test vergleicht die Zahl mit dem Parameter.
+
+`erwerbsvolumen_vorjahr.py` rechnet das Wachstum der Vollzeitstellen im Lauf des Startjahrs nach Geschlecht (Parameter
+`labour_volume_growth_start_men` und `..._women`, Entscheid C-5.8) aus der Erwerbstätigenstatistik (`bfs_ets_erwerbstaetige_vzae`) und zum
+Vergleich aus der Beschäftigungsstatistik (`bfs_besta_vollzeitstellen_geschlecht`), für 2025 und die fünf Startjahre der Rückrechnung. Es
+gibt die Zahlen aus; ein Test vergleicht sie mit den Parametern.
 
 ## Startwerte der Rückrechnung
 

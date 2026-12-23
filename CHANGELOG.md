@@ -25,9 +25,74 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   - *Meine Varianten.* Einstellungen lassen sich unter einem Namen speichern, vergleichen, kopieren und als Link oder Datei weitergeben. Sie liegen nur im
     Browser.
   - *Neue Seite «Vorstellen».* Sie macht aus den gespeicherten Varianten eine Geschichte mit Grafiken, zum Vorführen, Drucken und Teilen.
+- **Unsichere Annahmen mit einem zweiten Wert (Auftrag 127, Entscheid L-3.6).** **Basis, Tief, Hoch und alle Läufe rechnen
+  bitgleich.** Zu zwölf Annahmen führt das Modell einen zweiten belegten Wert, zum Beispiel zur Höhe der neuen Renten, zu den Löhnen
+  nach 2040, zu Geburten und Zuwanderung oder zum Beginn der Pflege im Alter. Er ist eine Einstellung wie ein Regler
+  (`assumption.<kennung>`), lässt sich mit jeder Reform verbinden und steht mit Belegen in `parameters/assumptions.yaml`. Zwei
+  Gesamtläufe zeigen alle vorsichtigen und alle günstigen Werte zugleich. Neu im Export: `daten/unsicher.json`. Neue Parameter ohne
+  Wirkung im Basisfall: `personal_contribution_share`, `personal_contribution_link_year`, `personal_contribution_growth`,
+  `labour_volume_deviation` und `helplessness_onset_shift`. Eine Szenariodatei darf einen amtlichen Pfad neu auch vorübergehend
+  ändern, ohne die Fortsetzung danach zu nennen, wenn er am Horizont wieder den amtlichen Wert hat.
+- **«Aufgebraucht» heisst überall dasselbe (Auftrag 126, Entscheid D-2.1).** **Basis, Tief, Hoch und alle Läufe rechnen bitgleich.**
+  Bisher hiess der Fonds «leer», sobald er mit dem Darlehen an die Invalidenversicherung (IV) unter null lag. Mit diesem Darlehen kann
+  die AHV aber keine Renten zahlen. Jetzt nennt die Seite das Jahr, an dessen Ende der Fonds ohne das Darlehen unter null liegt: im
+  Basisfall 2047 statt 2049, mit «BFS tief» 2039 statt 2040. Prozentzahlen und Linien zählen das Darlehen weiter mit, wie das BSV; eine
+  Marke in der Grafik zeigt das Jahr. Neu im Export: `fund_used_up_first`, `fund_used_up_last`, `fund_used_up_years` und
+  `fund_debt_interest_first`, das erste Jahr mit Schuldzins. Der Rechner sagt darum nicht mehr «nie leer», wo das Modell Schuldzins
+  rechnet. Die Regel gilt auch für die Monte-Carlo-Simulation; ihre gespeicherten Jahre stimmen damit erst nach dem nächsten Lauf von
+  `scripts/stochastik.py`.
+- **Kapital pro Geburt: Die Dauer der Anlage ist einstellbar (Entscheid D-5.3, neuer Parameter `birth_capital_payout_shift`).**
+  Der Topf kann seine Rente bis 10 Jahre vor oder nach dem Referenzalter zu zahlen beginnen. Die Vorgabe 0 folgt dem
+  Referenzalter wie bisher, auch bei 66. **Basis, Tief, Hoch und alle Läufe mit der Vorgabe rechnen bitgleich.** Vor dem
+  Referenzalter kommt die Rente zusätzlich, danach ersetzt sie AHV-Rente; beginnt sie später, zahlt die AHV bis dahin die ganze
+  Rente. Aus 30’000 Franken werden pro Kind 246’561 (Auszahlung ab 60), 295’113 (ab 65) und 353’226 Franken (ab 70, Preise von
+  2025), der AHV-Fonds steht 2130 bei 54,5, 229,8 und 193,6 Prozent. Grafik, Marke, Kennzahlen, die Tabelle «Wer zahlt was?» und
+  ein Satz auf der Karte folgen der Einstellung. Neue Tabelle in `docs/hebel-empfindlichkeit.md`.
+- **Zwei Töpfe: wer zahlt, wie lange, und die Gutschriften (Entscheide D-5.2 und D-6.4).** **Alle Läufe mit den Vorgaben rechnen
+  bitgleich.** (1) Die Einlagen können neu auch Bund und Kantone zahlen, im Verhältnis der Ergänzungsleistungen (Bund 30,5,
+  Kantone 69,5 Prozent, Art. 13 ELG): Wert 2 von `birth_capital_financed_by_ahv` und `solidarity_fund_financed_by_ahv`, neue
+  Spalten `*_payments_cantons`. Für den AHV-Fonds wirkt das wie «Bund zahlt». Karte und Grafik nennen bei jeder Wahl, wer wie viel
+  trägt. (2) Der Solidaritätsfonds zahlt eine einstellbare Zahl von Jahren nach der ersten Einlage aus (Vorgabe 65, also 2095):
+  `solidarity_fund_payout_after_years` ersetzt `solidarity_fund_payout_start_year`. Beginnen die Einlagen später, geht die
+  Auszahlung mit. Alte Links mit einem Auszahlungsjahr geben weiter dieses Jahr. (3) Die Tabelle «Wer zahlt was?» nennt die
+  Erziehungs- und Betreuungsgutschriften: kein eigener Topf, sie stecken in der AHV-Rente.
+- **Zweitprüfung der Änderungen vom Dezember 2026** (Stand 22. Dezember) mit einem anderen KI-Modell (Claude Sonnet
+  5.6): sieben Schwerpunkte und vier Zusatzstellen mit eigenen Nachrechnungen. **Basis, Tief, Hoch und die Beispiele der
+  Seite rechnen wie vorher.** Behoben ist ein Fehler bei zwei Hebeln zusammen: Mit einem Referenzalter unter 65 und mehr
+  als 44 Beitragsjahren für die volle Rente war die Kürzung nur etwa halb so gross wie richtig (Entscheid C-3.9).
+  Referenzalter 64 und 45 Jahre ab 2030: Fonds 2070 −243,4 statt −268,4 %. Beginnen die 45 Jahre vor 2030, trifft es auch
+  die Frauen der Übergangsjahrgänge (Start 2027: Fonds 2070 −56,6 statt −57,0 %). Dazu nachgeführt: der Stand der Prüfung,
+  zwei Sätze auf der Seite «Fragen» und eine neue Grenze bei den Ergänzungsleistungen.
+- **Ausgewanderte nehmen ihren Rentenanspruch mit (Auftrag 122, neuer Entscheid C-6.5, Parameter `emigrant_claim_share` 0,38).** **Basis, Tief und
+  Hoch rechnen bitgleich.** Ändert eine Einstellung die Ein- oder Auswanderungen, folgen die Renten im Ausland der Bevölkerung mit der
+  Wanderung des Szenarios, und die zusätzlich Ausgewanderten bringen ihre Ansprüche nach Jahrgang dazu. Vorher senkte mehr Auswanderung
+  die Renten im Ausland. Der Anteil 0,38 der möglichen Beitragsjahre folgt aus amtlichen Zahlen des BFS (`scripts/anspruch_ausgewanderte.py`).
+  Fonds 2130 mit 60’000, 120’000 und 180’000 Auswanderungen: 666, 27 und −1422 Prozent der Ausgaben (vorher −85, 27 und 461). Betroffen sind alle
+  Läufe mit eigener Wanderung, auch die Komponenten der Szenarien in der Sensitivität und die Monte-Carlo-Simulation. Neue Spalte
+  `old_age_pensions_abroad_emigrants` der Jahrestabelle.
+- **Reformen beginnen im Rechner 2030 statt 2026 (Auftrag 122, Entscheid Q-2.13, Punkt 6).** Das ist nur der Vorschlag, das Jahr bleibt frei. Alte Links
+  rechnen gleich wie bisher: Eine einzelne Zahl im Link heisst weiter «sofort ab 2026». Die Beispiele «Lohnbeiträge», «Mehrwertsteuer» und
+  «Mischindex» beginnen ebenfalls 2030.
+- **Monte-Carlo: zwei Reste aus zehn statt fünf Startjahren (Auftrag 124, Entscheide L-4.2 bis L-4.6).** Der Basisfall, «tief»
+  und «hoch» rechnen bitgleich.
+  - *Quellen.* Neun ältere Prognosen des BSV: die Tabelle der Botschaft vom 21.12.2005 (Abrechnung 2004) und die Fassungen 2008
+    bis 2015 der Finanzperspektiven. Neu: `validation/reference/bsv_finanzperspektiven_fruehere.csv`,
+    `scripts/reference_bsv_fruehere_fassungen.py`, `ahv_model.forecast_errors`, `validation/prognosen/stochastik_rest.csv`;
+    `stochastik_wirtschaft.csv` fällt weg.
+  - *Schätzung.* Es zählt der Fehler, der bleibt, wenn man in die alte Prognose die eingetretenen Löhne, Preise und
+    Rentenbeträge einsetzt. Der Rest der Renten sinkt dadurch von 0,0059 auf 0,0039 je Jahr. Neu ist ein Rest der Beiträge
+    (0,0093 je Jahr, wächst bis 2037): Dort lagen die früheren Prognosen gut doppelt so weit daneben, und der Fächer kannte
+    diesen Fehler nicht.
+  - *Prüfung.* Schwelle und Vergleiche sind unverändert. Der Fächer hält alle 21 Vergleiche mit dem Recht von heute, beim Fonds
+    neu auch das Band früherer Prognosen in jedem Jahr (2033 0,91 statt 0,98, Grenze 0,975).
+  - *Wirkung.* Der 80-Prozent-Fächer des Fonds 2040 ist 227 statt 146 Prozentpunkte breit. 2040 liegt der Fonds in 57 statt 62
+    Prozent der Läufe unter der Hälfte einer Jahresausgabe, 2050 in 51 statt 54 Prozent im Minus; in 40 statt 29 Prozent liegt er
+    bis 2130 nie unter null (mit dem Darlehen an die IV gezählt).
+  - *Ziehung (L-4.4).* Die Läufe kommen in Paaren mit umgekehrten Vorzeichen; der Zufall der Ziehung verschiebt die Mitte des
+    Fächers kaum mehr.
 - **Beispiel «Weniger Zuwanderung» berichtigt.** Die Linie begann beim Messwert von 2025 (204’261 Einwanderungen), der über dem Pfad des BFS
   (180’000) liegt; bis 2030 kamen darum mehr Menschen als im Referenzszenario, und der Fonds stand 2040 besser da (36,9 statt 35,8 Prozent).
-  Das Beispiel beginnt jetzt beim Pfad des BFS: Fonds 2040 23,1 Prozent, leer ab 2044. Der Regler selbst ist unverändert (Entscheid Q-2.12).
+  Das Beispiel beginnt jetzt beim Pfad des BFS: Fonds 2040 22,5 Prozent (mit den Ansprüchen der Ausgewanderten nach C-6.5), Geld aufgebraucht ab 2042. Der Regler selbst ist unverändert (Entscheid Q-2.12).
 - **Kontrolle des Rechenkerns (Auftrag 116).** Ein zweites Rechenblatt, nur nach dem Methodenbericht geschrieben (`tests/rechenblatt.py`), trifft das
   Modell in allen drei Szenarien, in jedem Jahr und bei jedem Hebel auf ein Millionstel und läuft jetzt als Test. **Basis, Tief, Hoch und alle
   Szenariodateien rechnen bitgleich.** Behoben sind vier Fehler bei Hebeln: (1) *Mischindex.* Ein neues Gewicht der Löhne ab 2026, 2027 oder 2028
@@ -48,7 +113,8 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
     Regler der Webseite gehen wieder über den ganzen Bereich: Einwanderungen ab 0 statt ab 77’500, Auswanderungen 2055 bis
     180’000 statt 170’000 und 2130 bis 250’000 statt 225’000. Beide Ränder zugleich rechnen durch. Die Karte sagt, ab wann
     weniger Menschen auswandern als eingestellt. Neu als Grenze des Modells genannt, auch auf der
-    Karte: Mehr Auswanderung gibt nicht mehr Renten im Ausland, der Fonds ist dann langfristig zu hoch.
+    Karte: Mehr Auswanderung gibt nicht mehr Renten im Ausland, der Fonds ist dann langfristig zu hoch (behoben mit
+    Entscheid C-6.5, siehe oben).
   - *Tempo eintippen (Q-2.14).* Die Umrechnung ging vom amtlichen Wert aus, obwohl die eigene Linie beim Messwert beginnt:
     −0,005 Kinder pro Jahr gaben eine Linie mit −0,001. Jetzt hat die Linie das eingetippte Tempo, auch mit Zwischenwert.
   - *Mischindex (C-4.6).* Gegenrechnung nur aus Zahlen des BSV und der Verordnung 2027, ohne das Modell: 25 statt 50 Prozent

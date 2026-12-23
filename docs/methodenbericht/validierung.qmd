@@ -34,12 +34,12 @@ der Rundung der Annahmen des BSV alle Schwellen 2026–2040 einhält und (c) die
 Jahr bei Ausgaben und Einnahmen ohne Kapitalertrag hält. Auch Abweichungen innerhalb der Schwellen werden
 veröffentlicht.
 
-**Stand: nicht erfüllt, abgenommen mit ausgewiesener Abweichung.** Bedingung (a) ist erfüllt, (b) nicht, (c) nur
-teilweise. Keine der 729 Kombinationen, die die Annahmen des BSV um −0,05, 0 oder +0,05 Prozentpunkte verschieben,
-hält alle Schwellen; im besten Versuch liegt der Fonds beim {{< var finance.reconstruction_fund_current >}}-Fachen seiner Schwelle zu laufenden Preisen
-({{< var finance.reconstruction_fund_2025 >}}-Fachen zu Preisen von 2025). Die Rückrechnung hält bei den Ausgaben in 10 von 10 Jahren, bei den Einnahmen ohne
-Kapitalertrag in 6 von 10; sie verfehlt 2021–2024 wegen der Beiträge, deren Lücke sich als Stufe 2021 zeigt (die
-Ursache der Stufe ist nicht belegt; 2024 spielt auch die Mehrwertsteuer mit). Die Prüfungen, die Entscheid D-4.6
+**Stand: nicht erfüllt, abgenommen mit ausgewiesener Abweichung.** Bedingungen (a) und (b) sind erfüllt, (c) nur
+teilweise. Verschiebt man vier Annahmen des BSV um je −0,02 Prozentpunkte, innerhalb ihrer Rundung, hält das Modell alle
+Schwellen; der Fonds braucht dann das {{< var finance.reconstruction_fund_current >}}-Fache seiner Schwelle zu laufenden Preisen
+(das {{< var finance.reconstruction_fund_2025 >}}-Fache zu Preisen von 2025). Die Rückrechnung hält bei den Ausgaben in 10 von 10 Jahren, bei den Einnahmen ohne
+Kapitalertrag in 7 von 10; sie verfehlt 2022–2024 wegen der Beiträge, deren Lücke sich 2021 und 2022 öffnet (die
+Ursache ist nicht belegt; 2024 spielt auch die Mehrwertsteuer mit). Die Prüfungen, die Entscheid D-4.6
 nennt (die Prüfung c1 am Code, die rollierende Rückrechnung, die Nachrechnung des Stichjahres 2030 ohne Code), fanden
 keinen Fehler der Mechanik; die Prüfung durch externe Fachleute steht aus. Darum ist das Modell mit
 offen ausgewiesener Abweichung abgenommen
@@ -212,15 +212,12 @@ amtlichen Quelle je Jahr in den Parametern und Szenariodateien der Rückrechnung
    Jahrgang 1961 (25 Prozent, ab April 2025 mit 64 Jahren und 3 Monaten, Art. 34bis AHVG) liegt damit im Jahr 2026, und
    ein Lauf, der 2025 endet, sieht ihn nicht. Es sind rund 5 Mio. Franken oder 0,01 Prozent der Ausgaben. Den Anteil
    als Zeitpfad in der Rückrechnung zu führen, ist nicht umgesetzt.
-2. **Referenzalter der Frauen 1961–1963 und Vorbezug mit 62.** Die Treppe der AHV 21 (64¼, 64½, 64¾ Jahre) gilt im
+2. **Referenzalter der Frauen 1961–1963.** Die Treppe der AHV 21 (64¼, 64½, 64¾ Jahre) gilt im
    Modell in jedem Kalenderjahr; nach dem Gesetz gilt sie erst ab 1.1.2024 (vorher 64 Jahre für alle Frauen). 2023
    fehlen darum rund 860 Altersrenten in der Schweiz und 320 im Ausland, rund 20 Mio. Franken oder 0,04 Prozent der
-   Ausgaben. 2024 wirkt eine Vereinfachung von Modul C: Frauen der Übergangsgeneration können ab 62 vorbeziehen
-   (Übergangsbestimmungen der AHV 21, ab 2025 Art. 40c AHVG); das Modell gibt ihnen dieselben Vorbezugsjahre wie
-   allen. Das sind 2024 rund 1 770 und 660 Renten, rund 42 Mio. Franken oder 0,08 Prozent der Ausgaben. Die
-   Vereinfachung wirkt auch in der Projektion bis 2033 (nicht beziffert). Beide Korrekturen (das Referenzalter der
-   Frauen 1961–1963 erst ab 2024, der Vorbezug mit 62) sind nicht umgesetzt; eine Änderung an Modul B oder C
-   braucht zuerst einen eigenen Entscheid.
+   Ausgaben. Die Korrektur (das Referenzalter der Frauen 1961–1963 erst ab 2024) ist nicht umgesetzt; eine Änderung an Modul B
+   oder C braucht zuerst einen eigenen Entscheid. Den Vorbezug der Übergangsgeneration ab 62 Jahren rechnet das Modell seit
+   [Entscheid C-1.6](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-6) mit.
 3. **Freibetrag von 16 800 Franken** (auf dem Erwerbseinkommen nach dem Referenzalter, pro Jahr). Belegt für 2019 (Botschaft AHV 21, BBl 2019 S. 6369) und für 2026
    (AHVV). Für die übrigen Jahre fehlen die früheren Fassungen der AHVV; der Parameter nennt es. Sie zu beschaffen und
    den Freibetrag je Jahr zu setzen, ist nicht umgesetzt.
@@ -299,8 +296,10 @@ den Steigungen je Posten und zum Drift der Beiträge rechnen Funktionen in `src/
     Ihr Bestand wuchs 2015–2025 viel stärker als ihr Treiber (Altersrenten der Männer im Ausland mal Sterberate),
     wohl wegen der früheren Gastarbeiter (Kapitel [Leistungen](c-leistungen.qmd#sec-grenzen-hinterlassene)). Die
     Witwen in der Schweiz folgen ihrem Treiber. In Franken ist dieser Teil der grösste Posten der Drift.
-  - *Kinderrenten* wachsen in der Statistik stärker als der Treiber: Je 100 Altersrenten gab es 2015 1,10 und 2025 1,35
-    Kinderrenten; der Anteil der Kinder an der Bevölkerung erklärt das nicht.
+  - *Kinderrenten:* Je 100 Altersrenten gab es 2015 1,10 und 2025 1,35 Kinderrenten; der Anteil der Kinder an der
+    Bevölkerung erklärt das nicht, die spätere Vaterschaft schon. Seit [Entscheid
+    C-2.10](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10) zählt das Modell in der Schweiz die Kinder aus den
+    Geburten nach Alter der Eltern, im Ausland bleibt der alte Treiber.
   - *Zusatzrenten für Ehepartner* sinken in der Statistik schneller als die Zahl der Fälle, weil die Höhe je Fall in
     Minimalrenten sinkt; das Modell nimmt die Zahl. Deren Abgangsrate ist am Zeitraum 2015–2025 selbst gemessen
     ([Entscheid C-2.7 (Zusatzrenten für Ehepartner)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-7));
@@ -505,10 +504,11 @@ Kalibrierungsfaktoren: Ohne Faktoren lägen {{< var hindcast.side_no_factors_b1_
 Faktoren des Startjahres {{< var hindcast.side_start_factors_b1_outside >}}, und an der Regel der Minimalrente
 (Abschnitt [Ergebnisse zur Mechanik](#sec-vergangenheit-mechanik)). b1 bleibt in jedem dieser Fälle verfehlt.
 
-b3 ist knapp verfehlt: Beim Horizont {{< var hindcast.b3_missed >}} liegt der mittlere Betrag des Fehlers im Recht von
+**b3 ist knapp erfüllt.** Beim Horizont 5 liegt der mittlere Betrag des Fehlers im Recht von
 damals beim Modell bei {{< var hindcast.b3_h5_model >}} Prozent, die Grenze (BSV {{< var hindcast.b3_h5_bsv >}}
-Prozent plus 1 Prozentpunkt) bei {{< var hindcast.b3_h5_limit >}} Prozent; bei den Horizonten
-{{< var hindcast.b3_kept >}} hält das Modell b3. Beim Horizont 5 liegt das Modell im Mittel
+Prozent plus 1 Prozentpunkt) bei {{< var hindcast.b3_h5_limit >}} Prozent; bei den anderen Horizonten ist mehr Platz. Bis Version 1.0
+war b3 hier mit 3,67 Prozent verfehlt. Gedreht haben das Urteil die Korrekturen der Schlussprüfung vom Dezember 2026. Sie folgen aus Gesetz,
+Betriebsrechnung und Statistik, keine ist an diesem Test gewählt. So knapp sagt das Urteil wenig: Beim Horizont 5 liegt das Modell im Mittel
 {{< var hindcast.b3_h5_gap >}} Prozentpunkte über dem BSV. Drei Teile seines Fehlers hat das Modell auf eigene Weise
 geschätzt; im Mittel der drei Startjahre tragen sie bei: die Minimalrente nach der Regel
 {{< var hindcast.b3_h5_own_minimum_pension >}}, die Trends bis zum Startjahr {{< var hindcast.b3_h5_own_trends >}}
@@ -519,20 +519,20 @@ und «Teile, die das Modell selbst schätzt» in der Zerlegung je Fehler unten).
 zerlegt der Test nicht: Von den Fassungen liegen im Repo nur die Summen vor. Die Überleitung steht in der Zerlegung
 unten und im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-vergangenheit).
 
-**Das Urteil b3 hängt an den Trends.** Mit den Trends des Basisfalls (Wissen von 2026, Variante) wäre b3 erfüllt: Beim
-Horizont 5 läge der mittlere Betrag des Fehlers bei {{< var hindcast.b3_trends2026_h5_model >}} statt
-{{< var hindcast.b3_h5_model >}} Prozent, unter der Grenze von {{< var hindcast.b3_trends2026_h5_limit >}} Prozent. b1
+**Die Trends machen bei b3 viel aus.** Mit den Trends des Basisfalls (Wissen von 2026, Variante) läge der mittlere Betrag des Fehlers beim
+Horizont 5 bei {{< var hindcast.b3_trends2026_h5_model >}} statt {{< var hindcast.b3_h5_model >}} Prozent, weiter unter der Grenze von
+{{< var hindcast.b3_trends2026_h5_limit >}} Prozent. b1
 bliebe verfehlt, mit {{< var hindcast.b1_trends2026_outside >}} statt {{< var hindcast.b1_outside >}} Fehlern
 ausserhalb. Gemessen bis 2015, 2017 und 2019 stiegen vor allem die Renten im Ausland im Verhältnis zu jenen in der Schweiz
 schneller als später (Tabelle der Trends). Die Regel, nur Daten bis zum Startjahr zu nehmen, ist vorab festgelegt;
 die Variante zeigt, wie viel das spätere Wissen ausmacht.
 
-Zu laufenden Preisen fiele das Urteil anders aus; die Tabelle zeigt es unter den Schwellen des Plans, nur zur
+Zu laufenden Preisen fiele das Urteil zu b2 anders aus; die Tabelle zeigt es unter den Schwellen des Plans, nur zur
 Information. Dort liegen bei b1 {{< var hindcast.b1_current_outside >}} von {{< var hindcast.b1_current_count >}} und
 bei b2 {{< var hindcast.b2_current_outside >}} von {{< var hindcast.b2_current_count >}} Fehlern ausserhalb (grösster
 {{< var hindcast.b2_current_largest >}} Prozent, Start {{< var hindcast.b2_current_largest_start >}}, Jahr
-{{< var hindcast.b2_current_largest_year >}}), b3 ist wieder beim Horizont {{< var hindcast.b3_current_missed >}}
-verfehlt. Der Grund ist die Teuerung 2022 und 2023: Zu laufenden Preisen fehlt sie in den Annahmen von Modell und
+{{< var hindcast.b2_current_largest_year >}}), b3 hält auch dort (Horizont 5: {{< var hindcast.b3_current_h5_model >}} gegen die Grenze von
+{{< var hindcast.b3_current_h5_limit >}} Prozent). Der Grund ist die Teuerung 2022 und 2023: Zu laufenden Preisen fehlt sie in den Annahmen von Modell und
 BSV; in Preisen des Jahrgangs rechnet der Landesindex sie beim Ist heraus.
 
 ### Fehler nach Horizont, neben dem BSV {#sec-vergangenheit-horizont}
@@ -578,8 +578,8 @@ Fassungen die Teuerung von 2022 und 2023 nicht kannten:
 {{< generated hindcast-decomposition-current.md >}}
 
 Die Teile wechseln von Jahr zu Jahr; das Jahr {{< var hindcast.last_year >}} allein erklärt die verfehlten Schwellen
-nicht. Darum zerlegt die folgende Tabelle jeden Fehler hinter einer verfehlten Schwelle einzeln: jeden Fehler
-ausserhalb von b1 (Recht (ii)) und jeden Fehler des Horizonts, bei dem b3 verfehlt ist (Recht (i)):
+nicht. Darum zerlegt die folgende Tabelle jeden Fehler ausserhalb von b1 einzeln (Recht (ii)), dazu jeden Fehler des
+Horizonts, der bei b3 der Grenze am nächsten liegt (Recht (i)):
 
 {{< generated hindcast-decomposition-cells.md >}}
 
@@ -679,9 +679,10 @@ Teile heben oder senken die Ausgaben über die Zeit, jeder aus Gesetz oder Daten
   ([Entscheid C-3.5 (Neurente bis 2040)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-5)). In Test c, gemessen
   bis 2023, sinkt sie bei
   beiden Geschlechtern (Männer {{< var hindcast.c_trend_new_men >}}, Frauen {{< var hindcast.c_trend_new_women >}}
-  Minimalrenten pro Jahr). Erst nach 2040 wächst sie mit dem Strukturfaktor (Elastizität aus Art. 34 AHVG,
-  [Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7));
-  das wirkt in Test c nicht, er endet 2040.
+  Minimalrenten pro Jahr). Mit dem Strukturfaktor wächst sie erst nach 2040 (Elastizität aus Art. 34 AHVG,
+  [Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7)).
+  Vorher bewegt sie nur eine Abweichung vom Szenario, und das Szenario eines Laufs mit dem Wissen von damals ist die Annahme
+  der damaligen Fassung. In Test c wirkt das darum nicht, er endet 2040.
 - Die Renten ins Ausland folgen im Verhältnis zu jenen in der Schweiz einem gemessenen Trend (Gerade über die elf
   Jahre bis zum Basisjahr, bis 2040 ohne Dämpfung), ihre Summe nach oben, ihre Zahl leicht nach unten. Dieser Trend
   ist von derselben Art wie die Aufschläge des BSV, ein linear fortgeschriebener Trend über 17 Jahre; er ist aber aus
@@ -772,12 +773,12 @@ Urteile des Laufs nach Plan und des Laufs mit der Regel des Basisfalls:
 
 Mit der Regel des Basisfalls liegen {{< var hindcast.base_rule_b1_outside >}} statt {{< var hindcast.b1_outside >}}
 Fehler ausserhalb von b1; der grösste ist {{< var hindcast.base_rule_b1_largest >}} statt
-{{< var hindcast.b1_largest >}} Prozent, b1 bleibt verfehlt. Bei b3 liegt der Horizont 5 mit
-{{< var hindcast.base_rule_b3_h5_model >}} statt {{< var hindcast.b3_h5_model >}} Prozent gegen die Grenze von
-{{< var hindcast.base_rule_b3_h5_limit >}} Prozent; verfehlt sind mit dieser Regel die Horizonte
-«{{< var hindcast.base_rule_b3_missed >}}» (Urteil b3: {{< var hindcast.base_rule_b3_held >}}). In Test c liegen die
+{{< var hindcast.b1_largest >}} Prozent, b1 bleibt verfehlt. b3 hält auch mit dieser Regel: Der Horizont 5 liegt mit
+{{< var hindcast.base_rule_b3_h5_model >}} statt {{< var hindcast.b3_h5_model >}} Prozent unter der Grenze von
+{{< var hindcast.base_rule_b3_h5_limit >}} Prozent, am knappsten ist der Horizont 10
+({{< var hindcast.base_rule_b3_h10_model >}} gegen {{< var hindcast.base_rule_b3_h10_limit >}} Prozent). In Test c liegen die
 Ausgaben 2040 bei {{< var hindcast.base_rule_c_expenditure_2040 >}} statt {{< var hindcast.c_expenditure_2040 >}} Mio.
-Franken, c2 bleibt erfüllt. Die Regel der Minimalrente erklärt die verfehlten Schwellen des Plans (in Preisen des
+Franken, c2 bleibt erfüllt. Die Regel der Minimalrente erklärt die verfehlte Schwelle b1 (in Preisen des
 Jahrgangs) also nicht; die Urteile gelten für den Lauf nach Plan. Zu laufenden Preisen, nur zur Information, lautet das
 Urteil zu b3 mit der Regel des Basisfalls «{{< var hindcast.base_rule_b3_current_held >}}» (Lauf nach Plan:
 «{{< var hindcast.b3_current_held >}}»; Horizont 5: {{< var hindcast.base_rule_b3_current_h5_model >}} gegen Grenze
@@ -805,7 +806,7 @@ Verzögerung {{< var hindcast.side_lag_2_b3_missed >}} und mit Rundung auf 1 Fra
 {{< var hindcast.side_rounding_1_b3_missed >}} Horizonte (im Lauf nach Plan {{< var hindcast.side_rule_b3_missed >}}; beim
 Horizont 5 {{< var hindcast.side_lag_0_b3_h5_model_abs >}}, {{< var hindcast.side_lag_2_b3_h5_model_abs >}} und
 {{< var hindcast.side_rounding_1_b3_h5_model_abs >}} Prozent gegen die Grenze von {{< var hindcast.b3_h5_limit >}}
-Prozent). Mit Rundung auf 1 Franken hält b3 also beim Horizont 5, verfehlt ist dafür der Horizont 10
+Prozent). Mit Rundung auf 1 Franken hält b3 beim Horizont 5, verfehlt ist dafür der Horizont 10
 ({{< var hindcast.side_rounding_1_b3_h10_model_abs >}} Prozent gegen die Grenze von {{< var hindcast.b3_h10_limit >}}
 Prozent). Das Urteil
 zu b3 ist also nicht robust gegen die Regel der Minimalrente; es steht, wie vorab festgelegt, für den Lauf nach Plan mit
@@ -843,8 +844,8 @@ Verzögerung und Rundung wie im Basisfall
   {{< var hindcast.side_calibration_contribution_most >}} statt {{< var hindcast.side_calibration_contribution_2025 >}}.
   Das Wissen von 2026 im Faktor macht also höchstens {{< var hindcast.side_calibration_pension_gap_abs >}}
   Prozentpunkte bei den Renten und {{< var hindcast.side_calibration_contribution_gap_abs >}} bei den Beiträgen aus.
-  Mit den Faktoren des Startjahres blieben b2 erfüllt (grösster Fehler
-  {{< var hindcast.side_start_factors_b2_largest >}} Prozent) und b3 beim Horizont 5 verfehlt
+  Mit den Faktoren des Startjahres blieben b2 (grösster Fehler
+  {{< var hindcast.side_start_factors_b2_largest >}} Prozent) und b3 beim Horizont 5 erfüllt, b3 noch knapper
   ({{< var hindcast.side_start_factors_b3_h5_model_abs >}} Prozent). Dass die Renten in der Rückrechnung ab 2015 um
   {{< var hindcast.side_drift_2025_factor_most_abs >}} bis {{< var hindcast.side_drift_2025_factor_least_abs >}}
   Prozent unter der Rechnung liegen, liegt nicht am Faktor: Mit dem des Startjahres wären es fast gleich viel
@@ -868,8 +869,9 @@ Ergänzung steht hier):
   Lauf das Einkommen des Startjahres auf Männer und Frauen auf. Um 10 Prozent höher geändert er die Ausgaben nicht,
   die Fehler der Einnahmen um höchstens {{< var hindcast.side_share_men_revenue_abs >}} und die des Fonds um höchstens
   {{< var hindcast.side_share_men_fund_abs >}} Prozentpunkte; kein Urteil kippt.
-- Die Zahl der Vorbezüge je Jahrgang (AHV-Statistik 2025) fehlt in der Liste; sie wirkt in jedem Lauf. Mit 10 Prozent
-  mehr Frauen mit Vorbezug ändert sich der Fehler der Ausgaben um höchstens
+- Die Vorbezugsquote der Frauen
+  ([Entscheid C-1.6](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-6)) fehlt in der Liste; sie wirkt in jedem Lauf. Um
+  10 Prozent höher ändert sie den Fehler der Ausgaben um höchstens
   {{< var hindcast.side_early_withdrawals_expenditure_abs >}} Prozentpunkte.
 - Die BFS-Jahrgänge haben Einzelalter bis 120 Jahre; die Ältesten werden nicht aufgeteilt, wie der Plan schreibt,
   sondern in die offene Altersklasse summiert (Modul A prüft die Form der Tabelle). Die Aufteilung über 99 Jahre wirkt

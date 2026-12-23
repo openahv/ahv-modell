@@ -83,7 +83,8 @@ reforms:
     label: AHV 21, in Kraft seit 1.1.2024 (Volksabstimmung 25.9.2022)
     sources: [as_2023_92, bv_2024]
     parameters: [vat_ahv_standard_rate_points, reference_age_women_cohort_1961, reference_age_women_cohort_1962,
-                 reference_age_women_cohort_1963, transition_supplement_share]
+                 reference_age_women_cohort_1963, transition_supplement_share,
+                 early_withdrawal_rate_transition, early_withdrawal_transition_start]
   - id: egmr_widowers
     label: Witwerrenten nach dem Urteil des EGMR (Herbst 2022; Zugang ab 2023)
     sources: [bsv_basismodell_2025_methodenbeschrieb]

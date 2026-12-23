@@ -58,7 +58,7 @@ function yearTicks(from, to, width) {
 // config: { from, to, unit, series: [{id, label, short, tip, values, first, cls, thin, band, observed, back, bsv, earlier}],
 //           marks: [{value, label}], zones: [{kind, from, to, label, short, mini, tip}], summary, reading, empty }
 // Reihen mit «layer» (Nummer ab 0) stapelt die Grafik als Flächen, unten die erste; «yearMarks» sind senkrechte Marken in
-// einem Jahr: [{year, label}].
+// einem Jahr: [{year, label, row}]; row setzt den Namen eine Zeile tiefer, wenn zwei Marken nahe beieinander stehen.
 // reading: Lesesatz unter dem Titel der Abbildung (wer die Linien rechnet, woher die Annahmen kommen).
 // label: Name in Legende und Tabelle; short: am Linienende; tip: beim Zeiger (sonst label). legendValue: ein Wert hinter dem Namen
 // in der Legende, der auf dem Handy wegfällt.
@@ -255,7 +255,7 @@ export function lineChart(container, getConfig) {
       root.append(
         svg("line", { class: "g-marke-grund", x1: x(mark.year), x2: x(mark.year), y1: top, y2: height - bottom }),
         svg("line", { class: "g-marke", x1: x(mark.year), x2: x(mark.year), y1: top, y2: height - bottom }),
-        svg("text", { class: "g-text-stark g-marke-text", x: x(mark.year) + (after ? 6 : -6), y: top + 13, "text-anchor": after ? "start" : "end" }, mark.label),
+        svg("text", { class: "g-text-stark g-marke-text", x: x(mark.year) + (after ? 6 : -6), y: top + 13 + 17 * (mark.row ?? 0), "text-anchor": after ? "start" : "end" }, mark.label),
       );
     }
 
