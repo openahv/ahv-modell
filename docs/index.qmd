@@ -1,8 +1,8 @@
 # Vorwort {.unnumbered}
 
 ::: {.callout-important title="Bisher nur von KI geprüft"}
-Das Modell wurde mit Claude (KI von Anthropic) gebaut und von anderen Claude-Modellen, mit Tests und mit einer
-Nachrechnung eines Stichjahres ohne Blick in den Code geprüft. **Eine Prüfung durch Fachleute steht aus.** Der Bericht umfasst die Module A bis D
+Das Modell wurde mit Claude (KI von Anthropic) gebaut und von Claude-Modellen in eigenen Sitzungen, mit Tests und mit einem
+zweiten Rechenblatt geprüft. **Eine Prüfung durch Fachleute steht aus.** Der Bericht umfasst die Module A bis D
 ([Demografie](methodenbericht/a-demografie.qmd), [Erwerb und Lohnsumme](methodenbericht/b-erwerb.qmd),
 [Leistungen](methodenbericht/c-leistungen.qmd), [Finanzierung und Fonds](methodenbericht/d-finanzen.qmd)), die
 Projektion bis 2130 mit Sensitivität ([Unsicherheit](methodenbericht/f-unsicherheit.qmd)), die Rückrechnung und die

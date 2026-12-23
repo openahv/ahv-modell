@@ -1,7 +1,7 @@
 # Qualitätssicherung
 
 > **Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.** OpenAHV ist mit der KI Claude gebaut. Alle
-> Prüfungen am Endstand stammen von anderen KI-Modellen, von Tests und von Nachrechnungen. Fachleute für die AHV, für
+> Prüfungen am Endstand stammen von KI-Modellen, von Tests und von Nachrechnungen. Fachleute für die AHV, für
 > Demografie oder für Finanzperspektiven haben das Modell noch nicht geprüft. Sie sind ausdrücklich eingeladen, es zu
 > tun: Wie Fragen, Einwände und Prüfungen ins Modell kommen, steht in [Mitarbeit](../CONTRIBUTING.md)
 > ([Entscheid G-4.8 (Qualitätssicherung am Endstand)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8),
@@ -17,17 +17,17 @@ Methodenbericht oder einem Befehl, der im Text steht
 
 | Prüfung | Ergebnis | Entscheid |
 |---|---|---|
-| [Tests](#qs-tests) (`uv run pytest`) | 3’189 Tests des Modells und 218 der Webseite bestanden, 52 übersprungen, keiner fehlgeschlagen | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
+| [Tests](#qs-tests) (`uv run pytest`) | rund 5’300 Tests, davon rund 500 der Webseite: alle bestanden, gut 50 übersprungen | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
 | [Stil und Typen](#qs-stil-und-typen) (`ruff`, `pyright`) | ohne Meldung | [G-3.3](entscheidungen/G-3-technik-und-aufbau.md#g-3-3) |
 | [`uv run ahv check`](#qs-ahv-check) | ohne Fehler | [Q-1.5](entscheidungen/Q-1-quellen.md#q-1-5), [Q-1.7](entscheidungen/Q-1-quellen.md#q-1-7) |
 | [Buchhaltung in jedem Lauf](#qs-buchhaltung) | Bilanzen gehen auf, sonst bricht der Lauf ab | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
 | [Zweites Rechenblatt, alle Jahre, Szenarien und Hebel](#qs-nachrechnung) | stimmt mit dem Modell überein (auf ein Millionstel); läuft bei jeder Änderung | [G-3.5](entscheidungen/G-3-technik-und-aufbau.md#g-3-5) |
-| [Nachrechnung des Stichjahres 2030 ohne Code](#qs-nachrechnung) | Abweichungen erklärt; Tabelle dazu nicht im Repo | [G-3.5](entscheidungen/G-3-technik-und-aufbau.md#g-3-5) |
+| [Nachrechnung des Stichjahres 2030 ohne Code](#qs-nachrechnung) | Stand Version 1.0: Abweichungen erklärt; Tabelle dazu nicht im Repo | [G-3.5](entscheidungen/G-3-technik-und-aufbau.md#g-3-5) |
 | [Abgleich mit dem BFS](#qs-bfs) (bis 2055) | **erfüllt** in allen drei Szenarien | [A-4.1](entscheidungen/A-4-abgleich-mit-dem-bfs.md#a-4-1) |
 | [Abgleich mit dem BSV](#qs-bsv) (bis 2040) | **nicht erfüllt**, abgenommen mit ausgewiesener Abweichung | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
 | [Rückrechnung 2016 bis 2025](#qs-rueckrechnung) | Ausgaben in 10 von 10 Jahren innerhalb, Einnahmen in 7 von 10 | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
 | [Prüfung an der Vergangenheit](#qs-vergangenheit) | b2 und c2 erfüllt, b3 knapp erfüllt, **b1 verfehlt** | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
-| [Prüfung durch andere KI-Modelle](#qs-ki-pruefung) | keine offenen Befunde hoher oder mittlerer Schwere | [G-4.2](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2) |
+| [Prüfung durch KI-Modelle](#qs-ki-pruefung) | gefundene Fehler behoben, Annahmen und Grenzen mit Wirkung genannt; Zweitprüfung der neuen Regeln durch ein anderes Modell nicht abgeschlossen | [G-4.2](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2) |
 | Prüfung durch Fachleute | **steht aus** | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
 
 ## Automatische Prüfungen
@@ -41,8 +41,8 @@ Jeder Schritt dieses Abschnitts läuft bei jeder Änderung in der CI (`.github/w
 
 ### Tests
 
-`uv run pytest` führt die Tests aus: 3’189 Tests des Modells und 218 der Webseite bestehen, keiner schlägt fehl;
-52 sind übersprungen, fast alle, weil eine Originaldatei ohne Erlaubnis zur Weitergabe nur lokal liegt
+`uv run pytest` führt die Tests aus, rund 5’300, davon rund 500 der Webseite (Stand Dezember 2026). Alle bestehen.
+Gut 50 sind übersprungen, fast alle, weil eine Originaldatei ohne Erlaubnis zur Weitergabe nur lokal liegt
 (`data/raw-local/`), einer, weil er nur unter Linux und macOS läuft, und einer, solange die Laufzeit für das
 Rechnen im Browser nicht geholt ist (`web/fetch_pyodide.py`). Sie liegen unter [`tests/`](../tests/) und prüfen:
 
@@ -138,7 +138,8 @@ steht noch aus.
 
 **Stichjahr 2030.** Zuvor wurde ein Stichjahr, 2030, ohne Blick in den Code allein aus dem Methodenbericht, den Parametern und den Daten
 nachgerechnet, in allen Spalten der Module B bis D (Modul A nicht)
-([Entscheid G-3.5 (Zwischengrössen für die Nachrechnung)](entscheidungen/G-3-technik-und-aufbau.md#g-3-5)).
+([Entscheid G-3.5 (Zwischengrössen für die Nachrechnung)](entscheidungen/G-3-technik-und-aufbau.md#g-3-5)). Diese Nachrechnung gilt dem Stand
+von Version 1.0. Mit den Regeln ab Version 1.1 ist sie nicht wiederholt, dort prüft das zweite Rechenblatt.
 
 **Ergebnis** (Methodenbericht, Kapitel [Validierung](methodenbericht/validierung.qmd#sec-validierung), Tabelle der
 Prüfstufen, Stufe 5): Die Abweichungen erklären vier Konventionen, die die Kapitel des Methodenberichts beschreiben (das
@@ -298,14 +299,14 @@ Lauf nach dem Plan; Läufe mit anderen Eingaben oder anderer Mechanik stehen dan
 
 <a id="qs-ki-pruefung"></a>
 
-## Prüfung durch andere KI-Modelle
+## Prüfung durch KI-Modelle
 
-OpenAHV ist mit der KI Claude gebaut, und Fachleute haben das Modell noch nicht geprüft. Darum prüfen andere
+OpenAHV ist mit der KI Claude gebaut, und Fachleute haben das Modell noch nicht geprüft. Darum prüfen
 KI-Modelle, nach festen Regeln
 ([Entscheid G-4.2 (Wahl der KI-Modelle für Bau und Prüfung)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2),
 [Entscheid G-4.4 (Gegenprüfung beim Bau)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-4)):
 
-- **Nie dasselbe Modell wie beim Bau.** Jeder Bauschritt wurde von einem anderen Claude-Modell geprüft als dem, das ihn
+- **Nie dasselbe Modell wie beim Bau.** Jeder Bauschritt bis Version 1.0 wurde von einem anderen Claude-Modell geprüft als dem, das ihn
   gebaut hat: von Claude Sonnet 5.5 mit mehreren unabhängigen Prüfern und einem Skeptiker, der jeden gemeldeten Fehler
   selbst nachrechnet, bei Bauten von Claude Fable 5.2 auch von Claude Opus 5.5.
 - **Änderungen vom Dezember 2026.** Gebaut vor allem mit Claude Opus 5.6 und zuerst von demselben Modell kontrolliert.
@@ -313,13 +314,19 @@ KI-Modelle, nach festen Regeln
   Gesetzestext geprüft: die zwei Töpfe, Rendite und Schuldzins, Rentenalter und Kürzung beim Vorbezug, Mischindex,
   Beitragsjahre, Gutschriften und Plafond, die Obergrenze der Auswanderung und die Streuung der Zufallsrechnung. Nicht
   Zeile für Zeile geprüft sind der übrige Code und die Webseite.
+- **Schlussprüfung vom 23. Dezember 2026.** Prüfer gingen das ganze Modell Gebiet um Gebiet mit eigenen Rechnungen durch. Gegenprüfer
+  versuchten, ihre Befunde zu widerlegen, und zwei weitere Prüfer nahmen die Korrekturen auseinander. Alle waren frische Sitzungen von
+  Claude Opus 5.6, und dasselbe Modell hat die Korrekturen gebaut. Nach der eigenen Regel des Projekts genügt das nicht. Ein anderes
+  KI-Modell prüft die neuen Regeln darum noch einmal. Diese Zweitprüfung ist noch nicht abgeschlossen.
 - **Dazu `/code-review`**, das Werkzeug von Anthropic, das den Code auf Fehler durchsieht.
-- **Ergebnis:** keine offenen Befunde hoher oder mittlerer Schwere. Was bewusst so belassen wurde, steht mit Grund und
-  Entscheid im Register [Geprüft und bewusst so belassen](entscheidungen/gepruefte-punkte.md).
+- **Ergebnis:** Eindeutige Fehler der Rechnung sind behoben. Annahmen und Grenzen stehen mit ihrer Wirkung in den Kapiteln
+  [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd) und [Grenzen](methodenbericht/grenzen.qmd). Was bewusst so belassen wurde,
+  steht mit Grund und Entscheid im Register [Geprüft und bewusst so belassen](entscheidungen/gepruefte-punkte.md).
 - **Wie das im Einzelnen ablief:** Je Bauschritt nennt die Seite [Entstehung](entstehung/README.md), welches Modell
   gebaut und welches geprüft hat.
 
-Das ist keine unabhängige Prüfung im strengen Sinn: Bau und Prüfung stammen vom selben Hersteller. Unabhängig ist erst
+Das ist keine unabhängige Prüfung im strengen Sinn: Bau und Prüfung stammen vom selben Hersteller, bei der Schlussprüfung sogar vom
+selben Modell. Unabhängig ist erst
 die Prüfung durch Fachleute
 ([Register, Punkte G1 und G2](entscheidungen/gepruefte-punkte.md)).
 

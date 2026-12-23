@@ -3517,8 +3517,9 @@ parameters:
   amounts_from_two_year_ends:
     label: Jahresbeträge aus dem Mittel zweier Jahresenden
     description: >-
-      Mit 1 rechnet das Modell alles, was über das Jahr fliesst (Renten, Einkommen, Freibeträge,
-      Hilflosenentschädigung), mit dem Mittel der Bestände am Ende des Vorjahres und am Ende des Jahres. Mit 0
+      Mit 1 rechnet das Modell alles, was über das Jahr fliesst (Renten, Einkommen, Hilflosenentschädigung), mit dem
+      Mittel der Bestände am Ende des Vorjahres und am Ende des Jahres. Der Freibetrag nach dem Referenzalter braucht
+      kein Mittel, er zählt schon nach dem Anteil des Jahres. Mit 0
       gilt der Bestand vom 31. Dezember für das ganze Jahr, wie vorher. Der Kalibrierungsfaktor der Renten gehört
       zu diesem Wert: 1,003481 mit 1 und 0,994592 mit 0.
     unit: 1 = ein, 0 = aus

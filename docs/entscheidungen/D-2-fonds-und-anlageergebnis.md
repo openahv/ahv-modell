@@ -516,8 +516,8 @@ Alle drei Werte stehen in den Jahresrechnungen von compenswiss. Keiner ist an de
   daneben.
 
 **Wirkung:** Alle drei Teile zusammen ändern den Fonds im Basisfall 2030 um +0,1, 2040 um −0,1, 2050 um −0,7 und 2070 um
-−3,2 Punkte einer Jahresausgabe. Einzeln sind sie grösser: Der Zins der IV gibt 2040 +4,6 und 2070 +12,3 Punkte, das
-gebundene Geld −4,0 und −14,4, die Kosten −0,8 und −1,0 (Läufe mit den Parametern auf null). Nach 2040 überwiegt das gebundene
+−3,2 Punkte einer Jahresausgabe. Einzeln sind sie grösser: Der Zins der IV gibt 2040 +4,6 und 2070 +12,2 Punkte, das
+gebundene Geld −4,0 und −14,4, die Kosten −0,8 und −1,1 (Läufe mit den Parametern auf null). Nach 2040 überwiegt das gebundene
 Geld, weil es mit den Beiträgen wächst und die Schuld der IV nicht. Zahlt die IV ab 2027 nur 1 Prozent, wie das BSV für seine
 Reform annimmt, liegt der Fonds 2040 2,2 und 2070 6,1 Punkte tiefer
 ([Kernzahlen der Läufe](kernzahlen.md#iv_zins_1_ab_2027)).
