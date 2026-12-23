@@ -7,6 +7,7 @@ Vorzeichen, Neutralität und Stetigkeit der Hebel.
 import ast
 import random
 from collections.abc import Callable
+from dataclasses import replace
 from functools import cache
 from pathlib import Path
 
@@ -16,8 +17,14 @@ import pytest
 
 import tests.rechenblatt as sheet_module
 from ahv_model import web_export
-from ahv_model.model import run
+from ahv_model.model import load_inputs, run
 from ahv_model.parameters import Override, Scenario, SourceRef, resolve
+from ahv_model.reference_age_effect import (
+    COUNT_OF_THE_BSV,
+    FEDERAL_COUNCIL_AHV21_WOMEN,
+    effect_without_thirteenth_pension,
+    price_ratio_2025_over_2022,
+)
 from tests.rechenblatt import LAST, YEARS, Sheet, Value, reform
 
 Settings = dict[str, Value]
@@ -134,24 +141,51 @@ LEVERS: dict[str, Settings] = {
     "Referenzalter 67 sofort, alle folgen, Mindestalter wandert mit": {
         **ages(67, 2026),
         "reference_age_pass_through": 1.0,
+        "reference_age_pass_through_labour": 1.0,
         "early_withdrawal_minimum_age_shift": 1.0,
     },
     "Referenzalter 70, niemand folgt, Mindestalter wandert mit": {
         **ages(70),
         "reference_age_pass_through": 0.0,
+        "reference_age_pass_through_labour": 0.0,
         "early_withdrawal_minimum_age_shift": 1.0,
     },
+    "Referenzalter 66, alle beziehen später, Erwerb zur Hälfte": {
+        **ages(66, 2030, 0.25),
+        "reference_age_pass_through": 1.0,
+        "reference_age_pass_through_labour": 0.5,
+    },
+    "Kinderrenten bis 18, Referenzalter 66": {
+        **ages(66),
+        "child_pension_age_limit": reform(25, 18, 2030),
+    },
     "Referenzalter 64 ab 2030": ages(64),
+    "Referenzalter 62 ab 2030": ages(62),
     "Referenzalter 60 ab 2030": ages(60),
     "Referenzalter 63,5 in Schritten": ages(63.5, 2028, 0.25),
+    "Referenzalter 67, Bezug und Mindestalter folgen zur Hälfte": {
+        **ages(67),
+        "reference_age_pass_through": 0.5,
+        "early_withdrawal_minimum_age_shift": 0.5,
+    },
+    "Referenzalter 66 ab 2027, Kürzung 4 Prozent ab 2030": {
+        **ages(66, 2027),
+        "early_withdrawal_reduction_rate": reform(0.068, 0.04, 2030),
+    },
     "Referenzalter 60, Neurenten an der Maximalrente": {
         **ages(60),
         "structural_factor_men": 0.015,
         "structural_factor_men_after_2040": 0.015,
     },
     "Minimalrente 1500 ab 2030": {"minimum_pension": minimum_pension(1500.0, 2030)},
+    "Minimalrente 1500 ab 2027": {"minimum_pension": minimum_pension(1500.0, 2027)},
     "Minimalrente 1200 sofort": {"minimum_pension": minimum_pension(1200.0, 2026)},
     "Kürzung 4 Prozent bei 66": {**ages(66), "early_withdrawal_reduction_rate": 0.04},
+    "Kürzung 4 Prozent ab 2030": {"early_withdrawal_reduction_rate": reform(0.068, 0.04, 2030)},
+    "Keine Kürzung ab 2032, Referenzalter 64": {
+        "early_withdrawal_reduction_rate": reform(0.068, 0.0, 2032),
+        **ages(64),
+    },
     "Mischindex 25/75 ab 2029": {"pension_index_wage_weight": reform(0.5, 0.25, 2029)},
     "Mischindex 25/75 sofort": {"pension_index_wage_weight": reform(0.5, 0.25, 2026)},
     "Mischindex nur Löhne, in Schritten": {
@@ -164,6 +198,21 @@ LEVERS: dict[str, Settings] = {
         "couple_pension_cap_factor": reform(1.5, 2.0, 2030, 0.1),
         "couple_cap_new_pensions_only": 1.0,
     },
+    "Plafond 175 Prozent, keine Gutschriften": {
+        "couple_pension_cap_factor": reform(1.5, 1.75, 2030),
+        "credit_effect_factor": reform(1.0, 0.0, 2030),
+    },
+    "Plafond 200 Prozent nur für neue Renten, keine Gutschriften": {
+        "couple_pension_cap_factor": reform(1.5, 2.0, 2030),
+        "couple_cap_new_pensions_only": 1.0,
+        "credit_effect_factor": reform(1.0, 0.0, 2030),
+    },
+    "Plafond 180 Prozent, halbe Gutschriften, Referenzalter 66": {
+        "couple_pension_cap_factor": reform(1.5, 1.8, 2030),
+        "credit_effect_factor": reform(1.0, 0.5, 2030),
+        **ages(66),
+    },
+    "Beitragspflicht ab 21 Jahren ab 2030": {"contribution_first_age": reform(18, 21, 2030)},
     "45 Beitragsjahre ab 2030": {"full_pension_contribution_years": reform(44, 45, 2030, 0.25)},
     "45 Beitragsjahre ohne Jugendjahre, Referenzalter 64": {
         "full_pension_contribution_years": reform(44, 45, 2030),
@@ -176,6 +225,16 @@ LEVERS: dict[str, Settings] = {
         "total_fertility_rate_after_2055": 1.28,
     },
     "Gutschriften halb": {"credit_effect_factor": reform(1.0, 0.5, 2027)},
+    "Plafond nur für neue Renten ab 2030, Referenzalter 66 ab 2028": {
+        **ages(66, 2028),
+        "couple_pension_cap_factor": reform(1.5, 2.0, 2030),
+        "couple_cap_new_pensions_only": 1.0,
+    },
+    "45 Beitragsjahre und halbe Gutschriften ab 2030, Referenzalter 64 ab 2028": {
+        **ages(64, 2028),
+        "full_pension_contribution_years": reform(44, 45, 2030),
+        "credit_effect_factor": reform(1.0, 0.5, 2030),
+    },
     "Bundesbeitrag 26 Prozent": {"federal_contribution_rate": reform(0.202, 0.26, 2029)},
     "Mehrwertsteuer plus 1 Punkt": {"vat_ahv_standard_rate_points": reform(1.4, 2.4, 2028)},
     "Ohne Mehrwertsteuer ab 2036": {"vat_levied_until": 2035.0},
@@ -193,12 +252,41 @@ LEVERS: dict[str, Settings] = {
         "immigration": 0.0,
         "immigration_after_2055": 0.0,
     },
+    "Mehr Auswanderung": {"emigration": 180_000.0, "emigration_after_2055": 180_000.0},
+    "Weniger Einwanderung, Referenzalter 66": {
+        "immigration": 120_000.0,
+        "immigration_after_2055": 120_000.0,
+        **ages(66),
+    },
+    "Mehr Auswanderung, Referenzalter 64": {
+        "emigration": 180_000.0,
+        "emigration_after_2055": 180_000.0,
+        **ages(64),
+    },
+    "Keine Auswanderung": {"emigration": 0.0, "emigration_after_2055": 0.0},
+    "Mehr Kommen und Gehen, Referenzalter 66": {
+        "emigration": 180_000.0,
+        "emigration_after_2055": 180_000.0,
+        "immigration": 225_000.0,
+        "immigration_after_2055": 225_000.0,
+        "emigrant_claim_share": 0.5,
+        **ages(66),
+    },
     "Kapital pro Geburt": {"birth_capital_amount": 30_000.0},
+    "Kapital pro Geburt, Auszahlung ab 60": {
+        "birth_capital_amount": 30_000.0,
+        "birth_capital_payout_shift": -5.0,
+    },
+    "Kapital pro Geburt, Auszahlung ab 71 bei Referenzalter 66": {
+        "birth_capital_amount": 30_000.0,
+        "birth_capital_payout_shift": 5.0,
+        **ages(66),
+    },
     "Solidaritätsfonds": {"solidarity_fund_amount": 5_000.0},
     "Solidaritätsfonds, bis er leer ist": {
         "solidarity_fund_amount": 20_000.0,
         "solidarity_fund_lasting_payout": 0.0,
-        "solidarity_fund_payout_start_year": 2060.0,
+        "solidarity_fund_payout_after_years": 30.0,
         "solidarity_fund_in_federal_base": 0.0,
     },
 }
@@ -232,9 +320,15 @@ def test_all_big_levers_together_count_nothing_twice() -> None:
 
 CHOICES: list[Callable[[random.Random], Settings]] = [
     lambda r: ages(
-        r.choice([60, 64, 66, 68]), r.choice([2026, 2030, 2035]), r.choice([None, 0.25])
+        r.choice([60, 62, 64, 66, 68]), r.choice([2026, 2030, 2035]), r.choice([None, 0.25])
     ),
+    lambda r: {
+        "early_withdrawal_reduction_rate": reform(
+            0.068, r.choice([0.0, 0.04, 0.1]), r.choice([2027, 2031])
+        )
+    },
     lambda r: {"reference_age_pass_through": r.choice([0.0, 0.3, 1.0])},
+    lambda r: {"reference_age_pass_through_labour": r.choice([0.0, 0.5, 1.0])},
     lambda r: {"early_withdrawal_minimum_age_shift": r.choice([0.5, 1.0])},
     lambda r: {
         "pension_index_wage_weight": reform(
@@ -245,6 +339,7 @@ CHOICES: list[Callable[[random.Random], Settings]] = [
     lambda r: {"couple_cap_new_pensions_only": 1.0},
     lambda r: {"full_pension_contribution_years": reform(44, r.choice([45, 46]), 2030)},
     lambda r: {"contribution_years_earlier": reform(0, 1, 2028)},
+    lambda r: {"contribution_first_age": reform(18, r.choice([16, 21]), r.choice([2027, 2033]))},
     lambda r: {
         "total_fertility_rate": {2025: 1.4, 2026: r.choice([1.1, 1.8])},
         "total_fertility_rate_after_2055": 1.3,
@@ -255,13 +350,15 @@ CHOICES: list[Callable[[random.Random], Settings]] = [
     lambda r: {"fund_debt_real_interest": r.choice([0.0, 0.04])},
     lambda r: {
         "birth_capital_amount": r.choice([10_000.0, 80_000.0]),
-        "birth_capital_financed_by_ahv": r.choice([0.0, 1.0]),
+        "birth_capital_financed_by_ahv": r.choice([0.0, 1.0, 2.0]),
         "birth_capital_in_federal_base": r.choice([0.0, 1.0]),
         "birth_capital_price_indexed": r.choice([0.0, 1.0]),
+        "birth_capital_payout_shift": r.choice([-10.0, -5.0, 0.0, 5.0, 10.0]),
     },
     lambda r: {
         "solidarity_fund_amount": r.choice([5_000.0, 20_000.0]),
-        "solidarity_fund_financed_by_ahv": r.choice([0.0, 1.0]),
+        "solidarity_fund_financed_by_ahv": r.choice([0.0, 1.0, 2.0]),
+        "solidarity_fund_start_year": r.choice([2030.0, 2045.0]),
         "solidarity_fund_lasting_payout": r.choice([0.0, 1.0]),
     },
     lambda r: {"inflation": r.choice([0.0, 0.045]), "inflation_after_2040": r.choice([0.0, 0.02])},
@@ -270,6 +367,10 @@ CHOICES: list[Callable[[random.Random], Settings]] = [
     lambda r: {
         "immigration": 220_000.0,
         "immigration_after_2055": r.choice([120_000.0, 220_000.0]),
+    },
+    lambda r: {
+        "emigration": r.choice([60_000.0, 180_000.0]),
+        "emigration_after_2055": r.choice([60_000.0, 180_000.0]),
     },
 ]
 
@@ -354,8 +455,8 @@ def test_a_lower_reference_age_acts_from_its_start_year_on(age: float) -> None:
 
 
 def test_the_pass_through_moves_only_the_labour_force_when_the_reference_age_falls() -> None:
-    all_follow = model({**ages(64), "reference_age_pass_through": 1.0})
-    some_follow = model({**ages(64), "reference_age_pass_through": 0.66})
+    all_follow = model({**ages(64), "reference_age_pass_through_labour": 1.0})
+    some_follow = model({**ages(64), "reference_age_pass_through_labour": 0.66})
     # Bis 2063: Der Zuschlag für die Grenzgänger folgt ihrem Anteil am Erwerbsvolumen 34 Jahre später.
     pd.testing.assert_series_equal(
         all_follow["expenditure"].loc[:2063], some_follow["expenditure"].loc[:2063]
@@ -363,31 +464,63 @@ def test_the_pass_through_moves_only_the_labour_force_when_the_reference_age_fal
     assert (all_follow["contributions"].loc[2030:] < some_follow["contributions"].loc[2030:]).all()
 
 
+def test_claiming_and_working_have_a_share_of_their_own() -> None:
+    """Zwei Weitergaben: Der Bezug bewegt nur die Ausgaben, der Erwerb nur die Beiträge (bis 2055, danach folgt der
+    Zuschlag für die Grenzgänger dem Erwerb). Verglichen mit 0,66 für beides, der Annahme des Bundes von 2022: Beziehen
+    alle später, sinken die Ausgaben zuerst. Ab etwa 2047 sind sie höher, weil weniger Renten lebenslang gekürzt sind."""
+    claiming, working = "reference_age_pass_through", "reference_age_pass_through_labour"
+    of_2022: Settings = {**ages(66), claiming: 0.66, working: 0.66}
+    both = model(of_2022)
+    claim = model({**of_2022, claiming: 1.0})
+    work = model({**of_2022, working: 1.0})
+    pd.testing.assert_series_equal(both["contributions"], claim["contributions"])
+    change = claim["expenditure"] - both["expenditure"]
+    assert (change.loc[2030:2045] < 0).all()
+    assert (change.loc[2050:] > 0).all()
+    pd.testing.assert_series_equal(both["expenditure"].loc[:2055], work["expenditure"].loc[:2055])
+    assert (work["contributions"].loc[2030:] > both["contributions"].loc[2030:]).all()
+
+
 def test_a_year_less_costs_about_what_a_year_more_saves() -> None:
-    """Gegenprobe ohne eigene Zahl: 64 kostet 2035 so viel, wie 66 spart, wenn alle folgen (auf 5 Prozent)."""
-    cost = (model(ages(64))["expenditure"] - base()["expenditure"]).loc[2035]
-    saving = (
-        base()["expenditure"]
-        - model({**ages(66), "reference_age_pass_through": 1.0})["expenditure"]
-    ).loc[2035]
+    """Gegenprobe ohne eigene Zahl: 64 kostet 2035 so viel, wie 66 spart, wenn alle folgen (auf 5 Prozent). Das Fenster des
+    Vorbezugs bleibt dafür in beiden Richtungen zwei Jahre lang. Mit dem Mindestalter 63 des Gesetzes würde es bei 64
+    kürzer und bei 66 länger."""
+    same_window: Settings = {"early_withdrawal_minimum_age_shift": 1.0}
+    cost = (model({**ages(64), **same_window})["expenditure"] - base()["expenditure"]).loc[2035]
+    saving = (base()["expenditure"] - model({**ages(66), **same_window})["expenditure"]).loc[2035]
     assert cost == pytest.approx(saving, rel=0.05)
 
 
 def test_women_back_to_64_cost_what_the_step_to_65_saved() -> None:
     """Gegenprobe amtlich: AHV 21 (Frauen 64 auf 65) spart 2030 1230 Mio. Franken zu Preisen von 2022.
 
-    Botschaft zur Renteninitiative, BBl 2022 1711, Tabelle 5. Ohne die 13. Altersrente, die es 2022 nicht gab.
+    Botschaft zur Renteninitiative, BBl 2022 1711, Tabelle 5. Gezählt wie der Bund: der Dezember für das ganze Jahr, ohne die
+    13. Altersrente, die es 2022 nicht gab, und ohne den leichteren Vorbezug der Jahrgänge 1961 bis 1969, der beim Bund in einer eigenen
+    Spalte steht. Das Modell kommt auf 1127 Mio. Beim Bund wandert das Fenster des Vorbezugs mit, im Modell bleibt das Mindestalter
+    bei 63 Jahren (Entscheid C-1.5). Darum kommen hier von Hand dazu: Vorbezüge mit 62, gekürzt für zwei Jahre, und das zweite
+    Jahr Kürzung mit 63. Zusammen sind es 1177 Mio. Bis zum 23. Dezember 2026 wanderte das Fenster in dieser Probe im Modell
+    mit, und 10 Prozent der Frauen bezogen dabei schon mit 61 vor, was das Gesetz nicht erlaubt (damals 1185 Mio.).
     """
-    yearly, reference = model({"reference_age_women": reform(65, 64, 2030)}), base()
-    cost = (
-        yearly["expenditure"]
-        - yearly["thirteenth_pension"]
-        - reference["expenditure"]
-        + reference["thirteenth_pension"]
-    )
-    consumer_prices_2022_to_2025 = 1.021 * 1.011 * 1.002
-    real = cost.loc[2030] / reference["price_index"].loc[2030] / consumer_prices_2022_to_2025
-    assert real == pytest.approx(1230, rel=0.05)
+    settings = {**COUNT_OF_THE_BSV, "early_withdrawal_transition_last_cohort": 1960.0}
+    inputs = load_inputs("base")
+    fixed = {name: np.full(len(inputs.years), value) for name, value in settings.items()}
+    lower = np.where(inputs.years >= 2030, 64.0, inputs["reference_age_women"])
+    before = run(replace(inputs, values={**inputs.values, **fixed}))
+    after = run(replace(inputs, values={**inputs.values, **fixed, "reference_age_women": lower}))
+    saved_by_ahv_21 = -FEDERAL_COUNCIL_AHV21_WOMEN[2030]["expenditure"]
+    assert saved_by_ahv_21 == 1230
+    cost = effect_without_thirteenth_pension(before.yearly, after.yearly, "expenditure", 2030)
+    assert cost == pytest.approx(1127, abs=2)
+    women = after.demography.population.population[2030 - 2025, 1]
+    two_years = Sheet().men_drawing_early()  # gekürzt für zwei Jahre, gemessen an der Neurente
+    one_year = two_years / (1 - 2 * 0.068) * (1 - 0.068)
+    drawn = women[62] * two_years + women[63] * (two_years - one_year)
+    of_the_year = after.yearly.loc[2030]
+    pension = of_the_year["new_pension_level_women"] * of_the_year["minimum_pension"] * 12 / 1e6
+    more = inputs.at_start("early_withdrawal_rate_women") * drawn * pension
+    more /= float(before.yearly["price_index"].loc[2030]) * price_ratio_2025_over_2022()
+    assert 40 < more < 55
+    assert cost + more == pytest.approx(saved_by_ahv_21, rel=0.05)
 
 
 def test_last_year_is_the_horizon_of_the_sheet() -> None:

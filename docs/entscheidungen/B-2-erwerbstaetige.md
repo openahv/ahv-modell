@@ -36,9 +36,13 @@ nur eine Klasse; das Modell setzt dort die Quote null, eine kleine, ausgewiesene
 Nach 2055 bleiben die Quoten nach Alter wie 2055
 ([Entscheid L-1.5 (Annahmen nach den amtlichen Horizonten)](L-1-szenarien-und-rechtsstand.md#l-1-5)). Der Würfel
 nennt zwar Quoten bis 2075, das BFS erläutert die Jahre nach 2055 aber nicht, wie bei den Altersprofilen der
-Bevölkerung ([Entscheid A-3.2 (Altersprofile nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-2)); die Quoten
-einzelner Alter ändern sich dort teils noch um mehrere Prozentpunkte. Eine Alternative, in der Ältere länger arbeiten,
+Bevölkerung ([Entscheid A-3.2 (Altersprofile nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-2)). Von 2055 bis 2070 fallen dort die Quoten von 40 bis 54 Jahren
+um rund einen Prozentpunkt, im Szenario «tief» um rund zweieinhalb. Jene von 60 bis 64 steigen in der Referenz leicht. Eine Alternative, in der Ältere länger arbeiten,
 wenn die Lebenserwartung steigt, ist offen und nicht gebaut.
+
+Ein neues Gesetz kennt das Szenario nicht. Das Volk hat am 8. März 2026 die Individualbesteuerung angenommen, in Kraft spätestens 2032. Die Steuerverwaltung
+erwartet dadurch 10’000 bis 44’000 Vollzeitstellen mehr, vor allem bei Verheirateten. Nach eigener Rechnung brächte das der AHV rund 80 bis 370 Mio. Franken
+Beiträge im Jahr. Das Szenario des BFS ist vom April 2025. Auch die Finanzperspektiven des BSV erwähnen das Gesetz nicht. Darum steht es nicht im Basisfall.
 
 **Quellen:**
 
@@ -47,6 +51,8 @@ wenn die Lebenserwartung steigt, ist offen und nicht gebaut.
   15 bis 84, Stützjahre 2025 bis 2055 (Tabellen `labour_force_participation`, `labour_force_participation_fte`).
 - `bfs_sake_erwerbsquoten_einzelalter` (BFS, Erwerbsquoten nach Geschlecht und Alter), Fundstelle: Mittel der Jahre
   2015–2017, 2018–2020 und 2021–2023 (Stützjahre 2016, 2019 und 2022 für die Rückrechnung).
+- `efd_individualbesteuerung_2026` (EFD, Seite zur Volksabstimmung vom 8.3.2026), Fundstelle: erster Absatz (angenommen); Fragen und Antworten (in Kraft
+  spätestens 2032, 10’000 bis 44’000 Vollzeitstellen mehr).
 
 **Verworfene Alternativen:**
 
@@ -54,14 +60,17 @@ wenn die Lebenserwartung steigt, ist offen und nicht gebaut.
   abbilden.
 - Nur die Stützjahre 2025, 2040 und 2055: verfehlt den Übergang der Frauen ins Referenzalter 65 in den Jahren 2025 bis
   2028.
+- Erwerbsquoten des Würfels auch nach 2055: Das BFS erläutert sie nicht. Die Beiträge 2070 lägen in der Referenz 0,3 und im Szenario «tief» 1,0 Prozent
+  tiefer (siehe Wirkung).
 - Erwerbsquoten nach 2055, die mit der Lebenserwartung steigen: eine eigene Verhaltensannahme ohne amtliche Quelle;
   offen, nicht gebaut.
 
 **Wirkung:** Mit dem Bestand des BFS trifft das Modell die Erwerbsbevölkerung des BFS in Köpfen und
 Vollzeitäquivalenten in allen drei Szenarien von 2025 bis 2055 auf 0,2 Prozent, gemessen höchstens rund 0,15 Prozent
 (Lauf im Test `test_labour_force_of_the_bfs_is_reproduced`, `tests/test_labour_model.py`). Von 2025 bis 2040 trägt die
-Veränderung der Erwerbsquoten und Pensen 2,96 Prozent zum Wachstum der Beiträge bei (Kapitel «Erwerb und Lohnsumme»,
-Zerlegung des Wachstums, erzeugt von `uv run ahv build-docs`).
+Veränderung der Erwerbsquoten und Pensen 2,90 Prozent zum Wachstum der Beiträge bei (Kapitel «Erwerb und Lohnsumme»,
+Zerlegung des Wachstums, erzeugt von `uv run ahv build-docs`). Mit den Quoten des Würfels bis 2075 läge der Fonds 2070 um 2,0 («tief»: 5,6, «hoch»: 1,6) und 2100
+um 15,7 («tief»: 43,6, «hoch»: 10,9) Prozentpunkte einer Jahresausgabe tiefer.
 
 **Im Modell:** Tabellen `labour_force_participation` und `labour_force_participation_fte` (Felder `horizon`,
 `after_horizon`, `set_by`); Gleichung @eq-erwerbspersonen im Kapitel «Erwerb und Lohnsumme»; Funktion `labour_force`
@@ -123,13 +132,13 @@ Jahren +9,1 gegen +10,2, bei 65 Jahren +10,5 gegen +9,4 (Test `test_shift_rule_r
 
 **Wirkung:** Im Basisfall ohne Wirkung ($\Delta = 0$). Setzt man den Regler des Referenzalters der Frauen ab 2026
 auf 66 Jahre (wirksam ab dem Jahrgang 1964, weil das Gesetz die Jahrgänge 1961 bis 1963 festlegt) und folgt das Verhalten dem
-Referenzalter ganz (Weitergabe 1), gibt es 2026 11’005 und 2030 35’713 Erwerbspersonen mehr, und die Beiträge 2026 liegen um
-0,22 Prozent höher; mit der Voreinstellung der Weitergabe von 0,66 sind es zwei Drittel davon
+Referenzalter ganz (Weitergabe 1), gibt es 2026 11’005 und 2030 35’713 Erwerbspersonen mehr, und die Beiträge 2030 liegen um
+0,63 Prozent höher; mit der Voreinstellung der Weitergabe von 0,5 ist es rund die Hälfte davon
 ([Entscheid C-1.4 (Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten)](C-1-rentenalter-und-rentenbezug.md#c-1-4))
 (Lauf im Test `test_reference_age_66_for_women_moves_the_cohorts_from_1964_on`, `tests/test_labour_model.py`).
-Das erste Alter 55 ist eine Annahme mit Spielraum, die den Zeitpunkt der Beiträge bestimmt: Bei der Renteninitiative liegen die Beiträge
-2030 und 2032 mit 55 beim 1,53fachen und 1,18fachen der Tabelle 5 des Bundes, mit 62 beim 1,19fachen und 1,00fachen; die Beiträge der Frauen
-von AHV 21 sinken dabei von 0,99 auf 0,84 des Bundes. Keine Wahl trifft beide Zahlen, und der Basisfall bleibt für jedes Alter gleich
+Das erste Alter 55 ist eine Annahme mit Spielraum, die den Zeitpunkt der Beiträge bestimmt: Rechnet das BSV mit einem Jahr mehr ab 2030, liegen die zusätzlichen
+Beiträge des Modells mit 55 im ersten Jahr beim 1,28fachen und von 2030 bis 2040 zusammen gleich hoch. Mit 62 sind es 1,05 im ersten Jahr und 0,86 über alle
+Jahre. Der Basisfall bleibt für jedes Alter gleich
 ([Entscheid C-1.4](C-1-rentenalter-und-rentenbezug.md#c-1-4), Tabelle der Empfindlichkeit).
 
 **Im Modell:** Parameter `participation_shift_first_age` (55); Gleichung @eq-referenzalter-erwerb im Kapitel «Erwerb und
@@ -185,7 +194,7 @@ bildet ein Regler allein nicht ab, weil ihr Einkommen im Startwert fehlt; sie br
 - Ein festes Alter im Treiber der Hinterlassenenrenten, unabhängig von Modul B: Ein Regler auf dem ersten
   Beitragsalter wirkte dann nicht überall gleich.
 
-**Wirkung:** Zählte das Modell alle Alter ab 15, lägen die Beiträge 2040 um 0,28 Prozent und 2070 und 2130 um
+**Wirkung:** Zählte das Modell alle Alter ab 15, lägen die Beiträge 2040 um 0,25 Prozent und 2070 und 2130 um
 0,20 Prozent tiefer (Lauf im Test `test_children_below_the_first_contributing_age_are_left_out`,
 `tests/test_labour_model.py`).
 

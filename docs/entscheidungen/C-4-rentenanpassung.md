@@ -1,7 +1,7 @@
 # C-4 Rentenanpassung
 
 Teil von [C Leistungen](README.md#c-leistungen). Begriffe: [Begriffe und Abkürzungen](README.md#begriffe). Wie die Minimalrente und mit ihr alle Renten an Löhne und Preise
-angepasst werden: Zeitpunkt und Auslöser, Aufbau des Mischindexes, der Stand, ab dem er nach der letzten Verordnung
+angepasst werden: Zeitpunkt und Auslöser, Aufbau des Mischindexes, der feste Stand, ab dem er
 misst, seine Verzögerung und die Rundung. Bis 2027 gelten die Beträge der Verordnungen, danach rechnet das Modell
 die Anpassung selbst.
 
@@ -54,10 +54,8 @@ das Modell die Anpassung selbst; der Zyklus von zwei Jahren beginnt mit der letz
 - Minimalrente 2027 aus der eigenen Regel statt aus der Verordnung: Der Betrag steht fest.
 
 **Wirkung:** Mit dieser Regel und den Annahmen des BSV zu Teuerung und Löhnen trifft das Modell dessen Minimalrenten:
-2026 1’260, 2027 und 2028 1’280, 2029 1’305 Franken; für 2030 bis 2039 im Mittel 1’397 gegen 1’396 Franken, 2040
-1’495 gegen 1’490 Franken (Methodenbericht, Kapitel «Leistungen», Tabelle der Minimalrenten; gerechnet von
-`uv run ahv build-docs`). Den Unterschied 2040 erklärt
-[Entscheid C-4.5 (Rundung der Minimalrente)](C-4-rentenanpassung.md#c-4-5).
+2026 1’260, 2027 und 2028 1’280, 2029 1’305 und 2040 1’490 Franken. Für 2030 bis 2039 sind es im Mittel 1’396,5 gegen 1’396
+Franken (Methodenbericht, Kapitel «Leistungen», Tabelle der Minimalrenten; gerechnet von `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `minimum_pension` (Beträge 2011 bis 2027), `pension_index` (Indexstände 2015 bis 2027),
 `pension_adjustment_interval_years`, `pension_adjustment_inflation_threshold`; Teuerung aus dem Erwerb. Gleichung
@@ -85,24 +83,23 @@ das Modell die Anpassung selbst; der Zyklus von zwei Jahren beginnt mit der letz
 **Frage:** Wie ist der Rentenindex aufgebaut, mit dem das Modell die Renten nach der letzten Verordnung anpasst?
 
 **Entscheid:** Der Rentenindex ist das Mittel aus einem Lohn- und einem Preisteilstand mit dem gesetzlichen Gewicht
-von je einem Halb, ausgehend von den Teilständen der letzten Verordnung und fortgeschrieben mit Lohn- und Preisindex.
+von je einem Halb. Beide Teilstände messen den Lohn- und den Preisindex an den festen Ständen des Rechts für 100 Punkte.
 
-1. $M(t) = w\, C_L\, I_L(t - \ell) / \tilde I_L + (1 - w)\, C_p\, I_p(t - \ell) / \tilde I_p$ mit $w = 1/2$.
-2. Teilstände der Verordnung über die Anpassungen ab 2027: 261,0 Punkte für die Löhne und 204,4 für die Preise; ihr
-   Mittel ist der Rentenindex von 232,7 Punkten.
-3. Der Bezug $\tilde I$ folgt
+1. $M(t) = 100\,\bigl(w\, I_L(t - \ell) / \tilde I_L + (1 - w)\, I_p(t - \ell) / \tilde I_p\bigr)$ mit $w = 1/2$.
+2. Bis zur letzten Verordnung gilt deren Index. Die Verordnung über die Anpassungen ab 2027 nennt 261,0 Punkte für die Löhne
+   und 204,4 für die Preise, im Mittel 232,7 Punkte.
+3. Der Bezug $\tilde I$, der Stand bei 100 Punkten, folgt
    [Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](C-4-rentenanpassung.md#c-4-3), die
    Verzögerung $\ell$
    [Entscheid C-4.4 (Verzögerung des Rentenindexes)](C-4-rentenanpassung.md#c-4-4).
 4. Das Gewicht der Löhne ist Gesetz. Eine Änderung ist eine Reform, keine Bandbreite der Sensitivität.
 
 **Begründung:** Das Gesetz definiert den Rentenindex als «das arithmetische Mittel» des Lohnindexes des BFS und des
-Landesindexes der Konsumentenpreise (Art. 33ter Abs. 2 AHVG). Jede Verordnung nennt die beiden Teilstände und die
-Indexstände, auf die sie sich stützen (Art. 4): Die Verordnung ab 2027 setzt 204,4 Punkte für die Preise und 261,0
-Punkte für die Löhne, im Mittel 232,7 Punkte; ihm entspricht die Minimalrente von 1’280 Franken. Von dort schreibt das
-Modell jeden Teilstand mit seinem Index fort: den Lohnteilstand mit dem Nominallohnindex des Erwerbs, den Preisteil
-mit dem Preisindex. Die Minimalrente des Jahres $t$ ist dann die Minimalrente der letzten Verordnung mal $M(t)$
-geteilt durch deren Index.
+Landesindexes der Konsumentenpreise (Art. 33ter Abs. 2 AHVG). Die Verordnung nennt die Stände der beiden Indizes, die 100 Punkten
+entsprechen: 1’004 Punkte beim Lohnindex und 104,1 Punkte beim Landesindex (Art. 51ter Abs. 1bis AHVV). Das Modell teilt
+den Nominallohnindex und den Preisindex des Erwerbs durch diese Stände und nimmt das Mittel. Die Minimalrente des Jahres $t$ ist
+dann 5,50 Franken mal $M(t)$, gerundet auf 5 Franken. So rechnet auch der Bundesrat, und so ergeben 232,7 Punkte die 1’280 Franken
+der Verordnung ab 2027.
 
 Das Gewicht ist keine Annahme: Das Gesetz legt es fest, und der Bundesrat kann nur eine Änderung beantragen, je nach
 finanzieller Lage (Art. 33ter Abs. 3 AHVG). Eine Bandbreite auf dem Gewicht nach 2040 zeigte vor allem einen Sprung im
@@ -124,7 +121,7 @@ Verordnung stützt. Im Basisfall gibt es keinen Knick (Anpassung alle zwei Jahre
    unter dem neuen Gewicht (ein Faktor, der die Formel von da an skaliert; `@eq-mischindex-wechsel`). Ein gleichbleibendes
    Gewicht, das Gesetz, lässt den Faktor bei 1: Der Basisfall ist die Formel oben, Bit für Bit. Beginnt die Änderung im
    Jahr nach der letzten Verordnung, zählt als Stand des Vorjahres jener der Verordnung (261,0 und 204,4 Punkte): Der Index
-   holt den Unterschied zu ihrer Schätzung nach, wie [Entscheid C-4.3](#c-4-3) es verlangt. Bis Dezember 2026 fehlte
+   holt den Unterschied zu ihrem gerundeten Stand nach, wie [Entscheid C-4.3](#c-4-3) es verlangt. Bis Dezember 2026 fehlte
    das, und jede Änderung ab 2026 bis 2028 senkte die Renten zusätzlich um 0,19 Prozent, auch ein höheres Gewicht der Löhne.
 4. Die Karte der Webseite zeigt Löhne und Preise gekoppelt; die Summe bleibt 100 %.
 
@@ -152,13 +149,13 @@ nicht. Die verworfene Alternative «verketteter Index im Basisfall» bleibt verw
 **Wirkung:** in Worten und aus dem Lauf des Basisfalls: Der Index steigt mit dem Mittel aus Lohn- und Preisentwicklung,
 also langsamer als die Löhne. Das ist ein eigener Treiber des Umlageergebnisses in der Zerlegung 2040 bis 2130
 ([Entscheid L-3.3 (Zerlegung des Umlageergebnisses)](L-3-sensitivitaet-und-unsicherheit.md#l-3-3)). 2028 steht der
-Index bei 235,193 Punkten, die Minimalrente bleibt bei 1’280 Franken, weil 2028 keine Anpassung fällig ist
+Index bei 235,181 Punkten, die Minimalrente bleibt bei 1’280 Franken, weil 2028 keine Anpassung fällig ist
 (Methodenbericht, Kapitel «Leistungen», Abschnitt «Rentenanpassung (Mischindex)»; gerechnet von
 `uv run ahv build-docs`).
 
-**Im Modell:** Parameter `pension_index`, `pension_index_wage_weight`, `pension_index_wage_component`,
-`pension_index_price_component`, `pension_index_base_price_index`, `pension_index_base_wage_index` (die beiden letzten
-belegen die Basis; das Modell braucht sie nicht). Gleichung `@eq-mischindex` im Kapitel «Leistungen». Code:
+**Im Modell:** Parameter `pension_index_wage_weight`, `pension_index_base_wage_index` und `pension_index_base_price_index`; bis
+zur letzten Verordnung `pension_index`, `pension_index_wage_component` und `pension_index_price_component`. Gleichung
+`@eq-mischindex` im Kapitel «Leistungen». Code:
 `src/ahv_model/benefits/pension_adjustment.py`, Funktionen `pension_index` und `minimum_pension_path`. Jahrestabelle,
 Spalte `pension_index`.
 
@@ -184,27 +181,31 @@ Webseite bietet sie nicht an, weil die fünf Stände zusammengehören ([Entschei
 
 **Frage:** Ab welchem Stand von Lohn- und Preisindex misst das Modell die Anpassungen nach der letzten Verordnung?
 
-**Entscheid:** Ab den Indexständen, die Art. 4 der letzten Verordnung nennt, umgerechnet mit den beobachteten Ständen
-des Basisjahres auf derselben Indexbasis, und dieselbe Regel gilt in der Prüfung an der Vergangenheit.
+**Entscheid:** Ab den festen Ständen des Rechts, nicht ab der letzten Verordnung: 100 Punkte des Rentenindexes sind 1’004 Punkte
+Lohnindex, 104,1 Punkte Landesindex und 550 Franken Minimalrente. Das gilt auch in der Prüfung an der Vergangenheit.
 
-1. $\tilde I = I(t_0) \cdot I^{\text{VO}} / I^{\text{obs}}(t_0)$; Lohn- und Preisindex des Modells sind im
-   Basisjahr 1.
-2. Verordnung ab 2027: Nominallohnindex 2’620 Punkte (Juni 1939 = 100), Landesindex 212,8 Punkte (September 1977 =
-   100).
-3. Beobachtet 2025: Nominallohnindex 2’602 Punkte, Jahresmittel des Landesindexes 211,6 Punkte.
+1. $\tilde I = I(t_0) \cdot I^{100} / I^{\text{obs}}(t_0)$ mit dem Stand $I^{100}$ bei 100 Punkten; Lohn- und Preisindex des Modells
+   sind im Basisjahr 1.
+2. Die Minimalrente ist 5,50 Franken mal Rentenindex in Punkten, gerundet nach
+   [Entscheid C-4.5 (Rundung der Minimalrente)](C-4-rentenanpassung.md#c-4-5).
+3. Beobachtet 2025: Nominallohnindex 2’602 Punkte (Juni 1939 = 100), Jahresmittel des Landesindexes 211,6 Punkte (September
+   1977 = 100).
 
-**Begründung:** Der Rentenindex ist ein Verhältnis von Indexständen (Art. 33ter Abs. 2 AHVG, Art. 51ter Abs. 1bis
-AHVV). Jede Verordnung nennt in Art. 4 die Stände, auf die sich ihre Teilstände stützen: beim Landesindex 212,1
-Punkte in der Verordnung ab 2025 und 212,8 Punkte in jener ab 2027. Die nächste Anpassung misst ab diesem Stand.
-Schätzt eine Verordnung einen Stand zu tief oder zu hoch, holt die nächste Anpassung den Unterschied nach. Die
-Verordnung ab 2027 schätzt den Lohnindex 2026 auf 2’620 Punkte, 0,7 Prozent über dem Jahresindex 2025 des BFS
-(2’602). Das Modell rechnet nach den Annahmen des BSV mit 1,0 Prozent Lohnwachstum 2026
-([Entscheid D-4.3 (Basisfall mit den veröffentlichten Annahmen)](D-4-abgleich-mit-dem-bsv.md#d-4-3)). Die Anpassung
-2029 holt den Unterschied darum nach. Würde das Modell ab seinem eigenen Lohnindex 2026 messen, ginge die
-Unterschätzung der Verordnung dauernd verloren; das entspräche nicht dem Gesetz.
+_Gilt ab Version 2.0._ Vorher mass das Modell ab den Ständen der letzten Verordnung, also 2’620 und 212,8 Punkten für 1’280 Franken.
 
-Um den Stand der Verordnung in den Index des Modells zu übertragen, braucht es den beobachteten Stand des
-Basisjahres auf derselben Basis: 2’620 / 2’602 beim Lohnindex und 212,8 / 211,6 beim Landesindex. Dieselbe Regel gilt,
+**Begründung:** Der Anfang des Rentenindexes steht im Recht. Die 9. AHV-Revision setzte ihn und seine beiden Teile auf 100 Punkte und
+die Minimalrente auf 550 Franken. Die Verordnung nennt die Stände der beiden Indizes dazu (Art. 51ter Abs. 1bis AHVV). Die
+Erläuterungen zur Verordnung ab 2027 beschreiben denselben Weg: Die beiden Indizes werden in Punkte umgerechnet, 100 Punkte sind 550
+Franken, und der Betrag wird auf 5 Franken gerundet. Alle Minimalrenten der Verordnungen seit 2015 passen dazu.
+
+Die Stände in Art. 4 der Verordnung ab 2027 sind keine Schätzung. Der Bundesrat rechnete für 2026 wie das Modell mit 1,0 Prozent
+Lohnwachstum und 0,6 Prozent Teuerung, also mit 2’628 und 212,9 Punkten. Das ergibt 233,13 Punkte und 1’282,24 Franken, gerundet
+1’280. Die Verordnung nennt danach die Stände, die zu 1’280 Franken gehören, also 2’620 und 212,8 Punkte. Die Anpassung 2029 holt
+diese Rundung nach, weil sie wieder ab dem festen Anfang misst. Wer ab dem gerundeten Betrag weiterrechnet, schleppt die Rundung für
+immer mit.
+
+Um die festen Stände in den Index des Modells zu übertragen, braucht es den beobachteten Stand des
+Basisjahres auf derselben Basis: 1’004 / 2’602 beim Lohnindex und 104,1 / 211,6 beim Landesindex. Dieselbe Regel gilt,
 wenn die letzte Verordnung vor dem Basisjahr liegt, also in der Prüfung an der Vergangenheit
 ([Entscheid V-3.5 (Minimalrente nach den bekannten Verordnungen)](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-5));
 die Urteile zu deren Schwellen fällt dort aber der Lauf nach dem vorab festgelegten Plan, der Lauf mit dieser Regel
@@ -212,52 +213,51 @@ steht daneben ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](V-3-progn
 
 **Quellen:**
 
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Schlussbestimmungen der Änderung vom 24. Juni 1977 (9. AHV-Revision), Bst. a Abs. 1
+  und 2, S. 76 (100 Punkte, 550 Franken); Art. 33ter Abs. 2, S. 26.
+- `ahvv_2026` (Fedlex, AHVV), Fundstelle: Art. 51ter Abs. 1bis Bst. a und b, S. 35 (104,1 und 1’004 Punkte).
+- `edi_erlaeuterungen_rentenanpassung_2027` (EDI, Erläuterungen zur Verordnung ab 2027), Fundstelle: S. 3 zu Art. 4 (Rechenweg, Schätzung
+  2’628 und 212,9 Punkte für 2026).
 - `rentenanpassung_2027` (Fedlex, Verordnung über Anpassungen ab 2027), Fundstelle: Art. 4 Bst. a (Landesindex 212,8
   Punkte, September 1977 = 100) und Bst. b (Nominallohnindex 2’620 Punkte, Juni 1939 = 100).
-- `rentenanpassung_2025` (Fedlex, Verordnung über Anpassungen ab 2025), Fundstelle: Art. 4 Bst. a (Landesindex 212,1
-  Punkte) und Bst. b (Nominallohnindex 2’555 Punkte).
 - `bfs_lohnindex_t39` (BFS, Nominallöhne, Konsumentenpreise und Reallöhne, T 39), Fundstelle: Blatt «2010-2025»,
   Zelle B29 (Nominallohnindex 2025: 2’602).
 - `bfs_lik_indexierungstabellen` (BFS, LIK auf allen Indexbasen), Fundstelle: Blatt «Index_y», Zelle E116
   (Jahresdurchschnitt 2025, September 1977 = 100: 211,6).
-- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 33ter Abs. 2; `ahvv_2026` (Fedlex, AHVV), Fundstelle: Art. 51ter
-  Abs. 1bis.
 
 **Verworfene Alternativen:**
 
-- Eigener Lohn- und Preisindex des Modells im Jahr vor der Anpassung als Bezug: verliert die Schätzung der Verordnung
-  dauernd und entspricht nicht dem Gesetz.
-- Schätzung der Verordnung für 2026 auch für Beiträge und Renten übernehmen: widerspräche dem Basisfall mit den
-  veröffentlichten Annahmen des BSV.
-- In der Prüfung an der Vergangenheit das gemessene Wachstum der Jahresmittel als Bezug: Fachlich richtig ist der
-  Indexstand, den die Verordnung nennt.
+- Stände der letzten Verordnung als Bezug (bis Version 1.0): trägt die Rundung des letzten Betrags für immer mit. 2039 läge
+  der Betrag ungerundet bei 1’492,67 statt 1’492,41 Franken, knapp über statt unter der Rundungsgrenze von 1’492,50.
+- Eigener Lohn- und Preisindex des Modells im Jahr vor der Anpassung als Bezug: verliert die Rundung der Verordnung
+  dauernd und entspricht nicht dem Recht.
+- In der Prüfung an der Vergangenheit das gemessene Wachstum der Jahresmittel als Bezug: Fachlich richtig sind die festen
+  Stände des Rechts.
 
-**Wirkung:** Mit dieser Regel ergibt der Basisfall 2035 eine Minimalrente von 1’415 Franken (ungerundet 1’414,79) und
-2039 und 2040 von 1’495 Franken (ungerundet 1’492,67) (Methodenbericht, Kapitel «Leistungen», Abschnitt
-«Rentenanpassung (Mischindex)»; [Kernzahlen der Läufe](kernzahlen.md), Basisfall). Mit dem eigenen Index des Modells
-als Bezug läge die Minimalrente tiefer, weil die Anpassung 2029 den Unterschied zur Schätzung der Verordnung nicht
-nachholte. Der Methodenbericht nennt dafür ab 2035 eine Rundungsstufe (5 Franken) weniger (Kapitel «Unklarheiten und
-Streitpunkte», Abschnitt «Weitere Annahmen von Modul C»); diese Zahl hat keinen Lauf im Repo und ist darum nicht
-nachprüfbar.
+**Wirkung:** Mit dieser Regel ergibt der Basisfall 2035 eine Minimalrente von 1’415 Franken (ungerundet 1’414,55) und
+2039 und 2040 von 1’490 Franken (ungerundet 1’492,41), wie beim BSV (Methodenbericht, Kapitel «Leistungen», Abschnitt
+«Rentenanpassung (Mischindex)»; [Kernzahlen der Läufe](kernzahlen.md), Basisfall). Mit den Ständen der Verordnung als Bezug
+läge die Minimalrente in zehn Jahren bis 2130 eine Stufe von 5 Franken höher, zuerst 2039 und 2040. Die Ausgaben 2040 sind mit der neuen Regel um 289
+Mio. Franken tiefer, der Fonds liegt 2040 um 0,6 und 2070 um 1,8 Prozentpunkte einer Jahresausgabe höher.
 
-**Im Modell:** Parameter `pension_index_wage_level`, `pension_index_price_level`, `wage_index_level_start`,
-`price_index_level_start`. Gleichung `@eq-mischindex` im Kapitel «Leistungen». Code:
-`src/ahv_model/benefits/pension_adjustment.py`, Funktionen `ordinance_reference` und `minimum_pension_path`.
+**Im Modell:** Parameter `minimum_pension_at_100_points`, `pension_index_base_wage_index`, `pension_index_base_price_index`,
+`wage_index_level_start` und `price_index_level_start`. Die Stände der Verordnung (`pension_index_wage_level`,
+`pension_index_price_level`) stehen nur noch als Beleg. Gleichung `@eq-mischindex` im Kapitel «Leistungen». Code:
+`src/ahv_model/benefits/pension_adjustment.py`, Funktionen `index_reference` und `minimum_pension_path`.
 
-**Regler:** Die vier Parameter haben Regler mit weitem Bereich, weil sie amtliche Stände sind, die mit jeder
-Verordnung und jedem Basisjahr wechseln; sie sind keine Annahme.
+**Regler:** Die Parameter haben Regler, weil sie amtliche Stände sind; sie sind keine Annahme. Die Webseite bietet
+die drei festen Stände des Rechts nicht an, wohl aber den Lohn- und den Preisindex des Basisjahres.
 
-**Geprüft:** `tests/test_benefits_formulas.py` (`test_pension_index_measures_from_the_levels_of_the_ordinance`,
-`test_ordinance_reference_expresses_the_level_of_the_ordinance_in_the_model`,
-`test_before_the_base_year_the_level_of_the_ordinance_stands_in`,
-`test_minimum_pension_follows_the_bsv_assumptions_to_1495_francs_in_2040`); `tests/test_pension_index_levels.py`
+**Geprüft:** `tests/test_benefits_formulas.py` (`test_pension_index_measures_from_the_fixed_levels_of_the_law`,
+`test_the_way_of_the_ordinance_2027_by_hand`,
+`test_before_the_base_year_the_components_of_the_ordinance_stand_in`,
+`test_minimum_pension_follows_the_bsv_assumptions_to_1490_francs_in_2040`); `tests/test_pension_index_levels.py`
 (`test_every_file_of_the_past_brings_the_levels_of_its_ordinance` und
 `test_the_levels_belong_to_the_same_ordinance_as_the_components`: jede Datei der Prüfung an der Vergangenheit bringt
-die Indexstände ihrer Verordnung mit; `test_the_base_case_measures_from_the_levels_of_the_ordinance_2027`: der
-Basisfall misst ab den Ständen der Verordnung ab 2027).
+die Indexstände ihrer Verordnung mit; `test_the_base_case_measures_from_the_fixed_levels_of_the_law`: der
+Basisfall misst ab den festen Ständen des Rechts).
 
-**Festgelegt von:** der KI (Claude). Die Regel folgt aus Art. 33ter Abs. 2 AHVG; die Stände stehen in den
-Verordnungen.
+**Festgelegt von:** der KI (Claude). Die festen Stände stehen in Gesetz und Verordnung.
 
 <a id="c-4-4"></a>
 
@@ -268,20 +268,22 @@ Verordnungen.
 **Entscheid:** Der Rentenindex auf den 1. Januar eines Jahres nimmt die Stände von Lohn- und Preisindex des Vorjahres,
 also mit einem Jahr Verzögerung.
 
-1. Die Verzögerung bleibt auch mit dem Bezug auf die Indexstände der Verordnung
+1. Die Verzögerung bleibt auch mit dem Bezug auf die festen Stände des Rechts
    ([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](C-4-rentenanpassung.md#c-4-3)).
 
 **Begründung:** Das Gesetz sagt nicht, welches Jahr zählt; die Verordnungen zeigen es. Der Lohnstand der Verordnung ab
-2025 (2’555 Punkte) ist der Jahresindex 2024 des BFS, jener der Verordnung ab 2027 (2’620 Punkte) der Index 2025
-(2’602) mal geschätzte 0,7 Prozent. Der Bundesrat setzt den Index im Herbst für den nächsten 1. Januar fest; bekannt
+2025 (2’555 Punkte) ist der Jahresindex 2024 des BFS, für die Verordnung ab 2027 schätzte der Bundesrat den Index 2026 (2’628
+Punkte, 1,0 Prozent über dem Index 2025). Der Bundesrat setzt den Index im Herbst für den nächsten 1. Januar fest; bekannt
 ist dann der Stand des laufenden Jahres, teils geschätzt. Im Modell heisst das: Die Anpassung auf den 1.1.2029 nimmt
 die Stände von 2028. Mit dieser Verzögerung und der Rundung ergibt sich die Minimalrente des BSV für 2029 (1’305
 Franken). Ohne Verzögerung stiegen die Renten früher, und das Modell verfehlte die Minimalrenten des BSV.
 
 **Quellen:**
 
-- `rentenanpassung_2025` und `rentenanpassung_2027` (Fedlex, Verordnungen über Anpassungen), Fundstelle: je Art. 4
-  Bst. b (Nominallohnindex 2’555 und 2’620 Punkte).
+- `rentenanpassung_2025` (Fedlex, Verordnung über Anpassungen ab 2025), Fundstelle: Art. 4 Bst. b (Nominallohnindex 2’555
+  Punkte).
+- `edi_erlaeuterungen_rentenanpassung_2027` (EDI, Erläuterungen zur Verordnung ab 2027), Fundstelle: S. 3 zu Art. 4 (Nominallohnindex
+  2026 geschätzt 2’628 Punkte).
 - `bfs_lohnindex_t39` (BFS, T 39), Fundstelle: Blatt «2010-2025», Zeilen 2024 und 2025, Nominallohnindex Total (2’555
   und 2’602 Punkte, 1939 = 100).
 
@@ -290,8 +292,8 @@ Franken). Ohne Verzögerung stiegen die Renten früher, und das Modell verfehlte
 - Ohne Verzögerung: widerspricht den Verordnungen und trifft die Minimalrenten des BSV nicht; Wirkung unten.
 - Zwei Jahre Verzögerung: Keine Verordnung stützt sie.
 
-**Wirkung:** Ohne Verzögerung läge die Minimalrente 2029 bei 1’325 und 2040 bei 1’515 Franken statt 1’305 und 1’495;
-die Ausgaben lägen 2040 um 1,33 Prozent, 2070 um 1,34 und 2130 um 1,45 Prozent höher, und nur 11 von 15 Jahren
+**Wirkung:** Ohne Verzögerung läge die Minimalrente 2029 bei 1’325 und 2040 bei 1’515 Franken statt 1’305 und 1’490;
+die Ausgaben lägen 2040 um 1,67 Prozent, 2070 um 1,34 und 2130 um 1,36 Prozent höher, und nur 6 von 15 Jahren
 lägen innerhalb ±1 Prozent neben dem BSV (Methodenbericht, Kapitel «Leistungen», Abschnitt «Rentenanpassung
 (Mischindex)» und Tabelle der Alternativen; gerechnet von `uv run ahv build-docs`).
 
@@ -316,13 +318,16 @@ Kapitel «Leistungen». Code: `src/ahv_model/benefits/pension_adjustment.py`, Fu
 **Entscheid:** Die angepasste Minimalrente wird auf 5 Franken gerundet und sinkt nie unter den Betrag des Vorjahres,
 und ergibt die Rundung keine Erhöhung, prüft das Modell im Folgejahr neu.
 
-1. $m(t) = \max\bigl(m(t-1),\ \operatorname{round}_5(m(t^{*})\, M(t) / M(t^{*}))\bigr)$ in einem Jahr der Anpassung.
+1. $m(t) = \max\bigl(m(t-1),\ \operatorname{round}_5(5{,}50\, M(t))\bigr)$ in einem Jahr der Anpassung, mit dem Rentenindex $M(t)$ in Punkten.
 2. Die Hälfte wird aufgerundet.
-3. Nennt eine Reform für ein Jahr nach der letzten Verordnung ($t > t^{*}$) einen anderen Betrag, gilt er zum Stand von
-   $t^{*}$: Ab dem Startjahr ist die angepasste Minimalrente um denselben Anteil höher oder tiefer, wieder auf 5 Franken
-   gerundet. 1’500 statt 1’280 Franken ab 2030 heisst 17 Prozent mehr, 2030 also 1’530 statt 1’305 Franken.
+3. Nennt eine Reform einen anderen Betrag, gilt er zum Stand der letzten Verordnung ($t^{*}$, 2027), gleich in welchem Jahr
+   sie beginnt. Die Minimalrente ohne Reform folgt weiter den Verordnungen und danach Punkt 1. Ab dem Startjahr ist sie um
+   denselben Anteil höher oder tiefer, wieder auf 5 Franken gerundet. 1’500 statt 1’280 Franken heisst 17 Prozent mehr: Mit
+   Start 2026 sind es 2026 1’475 statt 1’260 Franken und 2027 1’500 statt 1’280 Franken, mit jedem Start bis 2030 sind es
+   2030 1’530 statt 1’305 Franken. Ein Übergang in Schritten beginnt beim Betrag der letzten Verordnung. Der Betrag, der in einem
+   Jahr schon gilt (1’260 Franken im Jahr 2026), ändert dieses Jahr nicht.
 
-Punkt 3 gilt ab Version 1.1. Vorher las das Modell den Betrag nur bis zur letzten Verordnung, und eine Reform mit Start ab
+Punkt 3 gilt ab Version 2.0. Vorher las das Modell den Betrag nur bis zur letzten Verordnung, und eine Reform mit Start ab
 2028 änderte keine Zahl.
 
 **Begründung:** Alle Minimalrenten der Verordnungen 2015 bis 2027 sind Vielfache von 5 Franken (1’175, 1’185, 1’195,
@@ -333,13 +338,13 @@ Modell sonst zwei Jahre; es prüft darum im Folgejahr neu.
 
 Wer eine höhere Minimalrente vorschlägt, nennt den Betrag in Franken von heute. Darum misst das Modell ihn am Betrag der
 letzten Verordnung und lässt ihn mit dem Mischindex wachsen, wie alle Renten. So gibt dieselbe Reform gleich viel mehr
-Rente, ob sie 2027 oder 2040 beginnt.
+Rente, ob sie 2026, 2027 oder 2040 beginnt.
 
-Der Beleg: Mit Verzögerung und Rundung und den Annahmen des BSV ergibt sich für 2029 ungerundet 1’307,17, gerundet
-1’305 Franken wie beim BSV. Für 2039, gültig auch 2040, ergibt sich ungerundet 1’492,67 Franken. Dieser Betrag liegt
-nur 0,17 Franken über der Rundungsgrenze von 1’492,5 Franken und ergibt 1’495 Franken; das BSV nennt 1’490. Weil auf
+Der Beleg: Mit Verzögerung und Rundung und den Annahmen des BSV ergibt sich für 2029 ungerundet 1’306,94, gerundet
+1’305 Franken wie beim BSV. Für 2039, gültig auch 2040, ergibt sich ungerundet 1’492,41, gerundet 1’490 Franken, ebenfalls wie
+beim BSV. Dieser Betrag liegt nur 0,09 Franken unter der Rundungsgrenze von 1’492,5 Franken. Weil auf
 5 Franken gerundet wird und das BSV seine Annahmen nur auf ein Zehntelprozent veröffentlicht, trennt der Vergleich so
-kleine Unterschiede nicht. Der Test auf 1’495 Franken hält das Ergebnis fest; er ist keine Prüfschwelle.
+kleine Unterschiede nicht. Der Test auf 1’490 Franken hält das Ergebnis fest; er ist keine Prüfschwelle.
 
 **Quellen:**
 
@@ -358,24 +363,30 @@ kleine Unterschiede nicht. Der Test auf 1’495 Franken hält das Ergebnis fest;
 - Ohne neue Prüfung im Folgejahr: Eine knapp verfehlte Erhöhung fiele für zwei Jahre aus.
 - Den Betrag einer Reform als Franken ihres Startjahres lesen: 1’300 Franken ab 2045 wären dann eine Kürzung, obwohl der
   Regler eine Erhöhung zeigt.
+- Den Betrag einer Reform mit Start 2026 oder 2027 wie den Betrag einer Verordnung lesen: Die Anpassungen danach folgen
+  dem Rentenindex des Gesetzes und holten die Erhöhung ein. 1’500 Franken ab 2027 gäben 2070 noch 2’270 statt 2’240
+  Franken, mit der gewählten Regel 2’625 Franken.
 
-**Wirkung:** Ohne Rundung lägen die Ausgaben 2040 um 0,16 Prozent tiefer, 2070 um 0,04 Prozent höher und 2130 um
-0,02 Prozent tiefer; 15 von 15 Jahren lägen innerhalb ±1 Prozent neben dem BSV (Methodenbericht, Kapitel
+**Wirkung:** Ohne Rundung lägen die Ausgaben 2040 um 0,16 Prozent höher, 2070 um 0,02 Prozent höher und 2130 um
+0,04 Prozent tiefer; 15 von 15 Jahren lägen innerhalb ±1 Prozent neben dem BSV (Methodenbericht, Kapitel
 «Leistungen», Tabelle der Alternativen; gerechnet von `uv run ahv build-docs`).
 
-**Im Modell:** Parameter `minimum_pension_rounding` (Annahme, `set_by: KI (Claude)`). Gleichung `@eq-minimalrente` im
-Kapitel «Leistungen». Code: `src/ahv_model/benefits/pension_adjustment.py`, Funktionen `round_to_step` und
-`minimum_pension`.
+**Im Modell:** Parameter `minimum_pension_rounding` (Annahme, `set_by: KI (Claude)`). Gleichungen `@eq-minimalrente` und
+`@eq-minimalrente-reform` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/pension_adjustment.py`, Funktionen
+`round_to_step`, `minimum_pension` und `reformed_minimum_pension`.
 
 **Regler:** ja, `minimum_pension_rounding` (0,05 bis 10 Franken).
 
 **Geprüft:** `tests/test_benefits_formulas.py` (`test_round_to_step_goes_to_the_nearest_multiple_and_rounds_a_half_up`,
-`test_minimum_pension_follows_the_bsv_assumptions_to_1495_francs_in_2040`,
+`test_minimum_pension_follows_the_bsv_assumptions_to_1490_francs_in_2040`,
 `test_minimum_pension_ignores_an_increase_that_rounds_back_to_the_old_amount`,
 `test_minimum_pension_never_falls_when_the_index_falls_or_stands_still`,
 `test_minimum_pension_adjusted_every_year_follows_the_rounded_target`,
 `test_a_reform_of_the_minimum_pension_moves_it_by_its_share_from_the_start_year_on`); `tests/test_every_slider.py`
-(`test_a_minimum_pension_from_2030_on_moves_the_pensions_by_its_share`).
+(`test_a_minimum_pension_from_2030_on_moves_the_pensions_by_its_share`,
+`test_another_minimum_pension_gives_the_same_share_whatever_its_start_year`,
+`test_a_year_earlier_or_later_changes_the_effect_of_a_reform_only_a_little`); `tests/test_rechenblatt.py`
+(«Minimalrente 1500 ab 2027», «Minimalrente 1200 sofort»).
 
 **Festgelegt von:** der KI (Claude).
 
@@ -395,14 +406,15 @@ Jahr aus.
 2. Das Wachstum $E(t) - E(t_0)$ zerfällt ohne Rest in: Teuerung, Rentenanpassung über die Teuerung hinaus (der Anteil
    der Löhne im Mischindex), mehr Altersrenten, höhere Durchschnittsrente in Minimalrenten, 13. Altersrente und
    Übriges. Die Rechnung ist eine Zerlegung mit dem logarithmischen Mittel (@eq-wachstum-zerlegung im Kapitel
-   «Leistungen»).
+   «Leistungen»). Zahlt jemand auf der Webseite in einen Topf ein, sind die Einlagen und ihre Entlastung eine eigene
+   Ursache.
 3. Ein anderes Gewicht der Löhne ändert die Ausgaben nur über die Minimalrente: Alle Leistungen, die ihr folgen, ändern
    sich im Verhältnis der Rentenindizes. Die Neurenten ändern sich in Minimalrenten gemessen nicht (Begründung unten).
 
 **Begründung:** *Was steckt in den 100 Prozent?* Die Ausgaben des Jahres sind die Summe aller Leistungen. Jede Rente ist
-zwölf Monatsrenten des Bestands in Minimalrenten mal die Minimalrente
-([Entscheid C-5.1 (Renten eines Jahres: Dezember mal zwölf)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1)),
-und die Minimalrente folgt dem Rentenindex. Im Basisfall wachsen die Ausgaben von 2025 bis 2050 um 54,5 Milliarden
+zwölf Monatsrenten des mittleren Bestands in Minimalrenten mal die Minimalrente
+([Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)),
+und die Minimalrente folgt dem Rentenindex. Auch die Zahl der Altersrenten ist hier das Mittel des Jahres. Im Basisfall wachsen die Ausgaben von 2025 bis 2050 um 54,7 Milliarden
 Franken (laufende Preise). Davon sind 32 Prozent die Teuerung, 9 Prozent die Rentenanpassung über die Teuerung hinaus,
 40 Prozent mehr Altersrenten, 14 Prozent die 13. Altersrente und 5 Prozent alles Übrige
 ([Wachstum der Ausgaben](../hebelwirkung.md#woraus-das-wachstum-der-ausgaben-besteht)). Die Rentenanpassung zählt also
@@ -422,28 +434,27 @@ Rentenformel gleich und hebt sich dort auf.
 langsamer, mit dem Wachstum $g_L$ der Löhne und $g_p$ der Preise; im Basisfall (reales Lohnwachstum 0,6 Prozent) sind das
 rund 0,15 Prozent pro Jahr. Weil der Stand der Löhne den der Preise übersteigt, zählen die Löhne im Mittel etwas mehr,
 als das Gewicht sagt («mit leichter Übergewichtung der Lohnentwicklung», so der erläuternde Bericht zur AHV 2030). Das summiert sich: Mit einem
-Start 2029 spart die AHV 2031 rund 0,3, 2035 rund 0,8, 2040 rund 1,5, 2050 rund 3,5 und 2070 rund 10 Milliarden
-Franken pro Jahr (laufende Preise). **Im Mittel der Jahre 2030 bis 2040 sind es 0,8 Milliarden pro Jahr; «rund eine
-Milliarde pro Jahr» stimmt für den Zeitraum der amtlichen Finanzperspektiven also in der Grösse.** Später ist es mehr,
+Start 2029 spart die AHV 2031 rund 0,3, 2035 rund 0,8, 2040 rund 1,4, 2050 rund 3,5 und 2070 rund 10 Milliarden
+Franken pro Jahr (laufende Preise). **Im Mittel der Jahre 2030 bis 2040, dem Zeitraum der amtlichen Finanzperspektiven,
+sind es 0,8 Milliarden pro Jahr, also knapp eine Milliarde.** Später ist es mehr,
 weil sich die Anpassungen aufbauen. Der Bund zahlt 20,2 Prozent der Ausgaben und bekommt darum ein Fünftel der Ersparnis
 zurück (Einnahmen der AHV 2040 minus 0,3 Milliarden Franken zu Preisen von 2025): Für den Fonds zählt der Unterschied.
 
 *Die Stufen der Rundung.* Die Minimalrente springt in Stufen von 5 Franken
 ([Entscheid C-4.5 (Rundung der Minimalrente)](C-4-rentenanpassung.md#c-4-5)); eine Stufe sind 0,2 bis 0,3 Milliarden
-Franken pro Jahr. Ein einzelnes Jahr kann darum um eine Stufe daneben liegen: Der Lauf des Modells zeigt 2040 1,73
-Milliarden, ohne Rundung wären es 1,47, und 2050 3,77 statt 3,51. Wer eine Zahl nennt, soll das Mittel über mehrere Jahre
-nennen. Eine frühere Fassung dieses Entscheids nannte für 2040 «rund 1,7» ohne diesen Hinweis; das war eine Stufe zu viel.
+Franken pro Jahr. Ein einzelnes Jahr kann darum um eine Stufe daneben liegen: Der Lauf des Modells zeigt 2041 2,04
+Milliarden, ohne Rundung wären es 1,81. Wer eine Zahl nennt, soll das Mittel über mehrere Jahre nennen.
 
 *Gegenrechnung ohne das Modell.* Dieselbe Rechnung nur mit amtlichen Zahlen: die Ausgaben der Finanzperspektiven des BSV
 (2040 85,7 Milliarden Franken), seine Annahmen zu Löhnen und Preisen und Art. 4 der Verordnung 2027. Sie ergibt 0,83
-Milliarden im Jahr 2035, 1,44 im Jahr 2040 und im Mittel 2030 bis 2040 0,82 Milliarden pro Jahr (Modell: 0,82, 1,73 und
-0,81), ohne Rundung 0,85, 1,46 und 0,80. Die Minimalrente dieser Rechnung ist 2040 1’490 Franken, genau die des BSV. Mit
+Milliarden im Jahr 2035, 1,44 im Jahr 2040 und im Mittel 2030 bis 2040 0,82 Milliarden pro Jahr (Modell: 0,82, 1,44 und
+0,81), ohne Rundung 0,85, 1,46 und 0,80. Die Minimalrente dieser Rechnung ist 2040 1’490 Franken, wie beim BSV und im Modell. Mit
 einem Start 2028 statt 2029 sind es im Mittel 0,9 Milliarden. Das Skript braucht dafür kein Ergebnis des Modells
 ([Gegenrechnung](../hebelwirkung.md#gegenrechnung-ohne-das-modell)).
 
 *Der Fonds in Prozent.* Der Fonds sammelt die Ersparnis aller Jahre samt Zins: 2040 liegt er um 6,9 Milliarden Franken
-höher (zu Preisen von 2025), 2070 um 134 Milliarden. In Prozent einer Jahresausgabe sind das 2040 +10,1 Punkte. Davon
-kommen +9,2 vom höheren Bestand und +0,9 von den tieferen Ausgaben im Nenner; die Verstärkung durch den Nenner ist
+höher (zu Preisen von 2025), 2070 um 134 Milliarden. In Prozent einer Jahresausgabe sind das 2040 +9,8 Punkte. Davon
+kommen +9,2 vom höheren Bestand und +0,7 von den tieferen Ausgaben im Nenner; die Verstärkung durch den Nenner ist
 klein, der Ausschlag entsteht, weil ein Bestand mit der Zeit anwächst und mit der Ausgabe eines Jahres verglichen wird
 ([Fonds in Prozent: Zähler und Nenner](../hebelwirkung.md#der-fonds-in-prozent-zähler-und-nenner)).
 
@@ -456,7 +467,7 @@ klein, der Ausschlag entsteht, weil ein Bestand mit der Zeit anwächst und mit d
   bis 2040 1,6 Milliarden Franken pro Jahr.
 - Die Anpassung auf den 1. Januar 2027 (+1,59 Prozent) kostet die AHV laut Bundesrat 940 Millionen Franken, davon
   190 Millionen der Bund. Ein Prozent höhere Renten kosten also rund 590 Millionen Franken. Das Modell rechnet für
-  dieselbe Anpassung 943 Millionen Franken, ein Prozent 594 Millionen: Der Eichwert stimmt auf 0,3 Prozent.
+  dieselbe Anpassung 945 Millionen Franken, ein Prozent 596 Millionen: Der Eichwert stimmt auf 0,6 Prozent.
 - Die Annahmen des BSV zur Botschaft über die 13. AHV-Rente nehmen ein reales Lohnwachstum von 0,9 Prozent ab 2029 an
   (Lohnindex nominal 1,9 Prozent, Teuerung 1,0 Prozent). Mit dieser Annahme wäre die Wirkung des Gewichts grösser, nicht
   kleiner: rund 0,23 statt 0,15 Prozent pro Jahr. Das Modell rechnet mit 0,6 Prozent Reallohn, der Annahme der
@@ -467,7 +478,7 @@ klein, der Ausschlag entsteht, weil ein Bestand mit der Zeit anwächst und mit d
   «fast 2 Milliarden Franken» tiefer, weil sich die Anpassungen über die Jahre summieren. Derselbe Mechanismus:
   Der Unterschied von 0,4 Prozentpunkten Reallohn wirkt mit dem halben Gewicht (0,2 Prozent pro Jahr) und ergibt über
   elf Jahre 2,2 Prozent von rund 91 Milliarden Franken, also rund 2 Milliarden. Die Wirkung ist von derselben
-  Grössenordnung wie die des Modells (1,5 Milliarden Franken bei 0,15 Prozent pro Jahr).
+  Grössenordnung wie die des Modells (1,4 Milliarden Franken bei 0,15 Prozent pro Jahr).
 
 Das Modell überschätzt die Wirkung des Mischindexes also nicht; es verbindet die amtlichen Anpassungen mit den
 Annahmen des BSV zu Löhnen und Preisen. Ob die Löhne langfristig real um 0,6 Prozent wachsen, ist eine Annahme
@@ -507,7 +518,7 @@ Mit 0,9 Prozent ab 2029 wären es im Mittel 2030 bis 2040 1,2, mit 0,4 Prozent 0
 **Wirkung:** keine auf den Basisfall, er rechnet bitgleich; neu sind die Zerlegung des Wachstums und die Anzeige. Die
 Zahlen der Begründung stammen aus [`docs/hebelwirkung.md`](../hebelwirkung.md) (erzeugt von
 `scripts/hebelwirkung.py`): Gewicht der Löhne 25 statt 50 Prozent ab 2029, sofort, Ausgaben im Mittel 2030 bis 2040
-−0,8 Milliarden Franken pro Jahr, 2070 −10,2 Milliarden (laufende Preise), Fonds 2040 45,9 statt 35,8 Prozent.
+−0,8 Milliarden Franken pro Jahr, 2070 −10,3 Milliarden (laufende Preise), Fonds 2040 39,6 statt 29,8 Prozent.
 
 **Im Modell:** Parameter `pension_index_wage_weight` (Regler, Reform mit Startjahr nach
 [Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)); Gleichungen @eq-wachstum-produkt

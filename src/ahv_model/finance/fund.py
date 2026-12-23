@@ -10,8 +10,10 @@ prices.
 
     \rho^{\text{nom}}(t) = \bigl(1 + \rho(t)\bigr)\bigl(1 + \pi(t)\bigr) - 1
 
-    K(t) = \rho^{\text{nom}}(t)\,X(t), \qquad
-    X(t) = F(t-1) - D^{\text{IV}}(t-1) + \tfrac12\, U(t)
+    K(t) = \rho^{\text{nom}}(t)\,X(t)
+        - c\,\max\bigl(F(t-1) - D^{\text{IV}}(t-1),\, 0\bigr) + \iota(t)\,D^{\text{IV}}(t-1)
+
+    X(t) = F(t-1) - D^{\text{IV}}(t-1) - q\,C(t-1) + \tfrac12\, U(t)
 
     B(t) = U(t) + K(t)
 
@@ -19,17 +21,22 @@ prices.
 
     D^{\text{IV}}(t) = \max\bigl(D^{\text{IV}}(t-1) - R^{\text{IV}}(t),\ 0\bigr)
 
-:math:`E` revenue without capital income, :math:`A` expenditure, :math:`U` pay-as-you-go result,
+:math:`E` revenue without capital income, :math:`A` expenditure, :math:`C` contributions,
+:math:`U` pay-as-you-go result,
 :math:`\rho` real return, :math:`\pi` inflation, :math:`K` investment result, :math:`B` operating
 result, :math:`F` fund at the end of the year (capital of the AHV including the loan to the IV;
 Entscheid D-2.1), :math:`D^{\text{IV}}` debt of the IV to the AHV at the end of the year and
-:math:`R^{\text{IV}}` what the IV repays in the year. The debt earns nothing of its own; the
-return accrues on the capital without it, and on half the pay-as-you-go result of the year,
-because revenue and expenditure flow over the year. So the BSV computes its tables
-(Entscheid D-2.3); it keeps the debt at its nominal value (:math:`R^{\text{IV}} = 0`;
-Entscheid D-2.2). A repayment turns a loan into invested capital: it leaves the fund unchanged
-and raises the capital that earns a return. The base year holds the fund of the accounts;
-investment and operating result start in the first projection year.
+:math:`R^{\text{IV}}` what the IV repays in the year. The IV pays interest on its debt at the rate
+:math:`\iota` (Art. 22 para. 3 of the law on the compensation funds). The return accrues on the
+capital without the debt and without the money the insurance ties up for its operations (mostly
+contributions still to come in; the share :math:`q` of the contributions of the year just ended),
+and on half the
+pay-as-you-go result of the year, because revenue and expenditure flow over the year. Managing the
+invested capital costs the share :math:`c` of the capital without the debt (Entscheid D-2.6). The
+BSV keeps the debt at its nominal value (:math:`R^{\text{IV}} = 0`; Entscheid D-2.2). A repayment
+turns a loan into invested capital: it leaves the fund unchanged and raises the capital that earns a
+return. The base year holds the fund of the accounts; investment and operating result start in the
+first projection year.
 
 **Negative capital** (@eq-anlageergebnis-negativ; Entscheid D-2.5). When the capital that earns a
 return, :math:`X(t)`, is negative, the fund is in debt and pays interest on it. The real rate on
@@ -37,13 +44,14 @@ that debt, :math:`\rho_{-}`, is an assumption of its own (parameter ``fund_debt_
 
 .. math::
 
-    K(t) = \rho^{\text{nom}}_{-}(t)\,X(t) \quad (X(t) < 0), \qquad
+    \rho^{\text{nom}}_{-}(t)\,X(t) \text{ instead of } \rho^{\text{nom}}(t)\,X(t)
+    \quad (X(t) < 0), \qquad
     \rho^{\text{nom}}_{-}(t) = \bigl(1 + \rho_{-}(t)\bigr)\bigl(1 + \pi(t)\bigr) - 1
 
 A higher return :math:`\rho` never lowers the fund: :math:`K(t)` does not fall in any year with
 :math:`X(t) \ge 0`, does not change with :math:`X(t) < 0`, and a higher fund at the end of one year
 gives a higher fund at the end of the next, because :math:`F + K(X(F))` rises with :math:`F` as long
-as both nominal rates are above −100 percent (``tests/test_finance.py``).
+as both nominal rates minus the costs are above −100 percent (``tests/test_finance.py``).
 
 **Constant prices** (Entscheid Q-3.1). The BSV devalues the capital of the year before by the
 inflation, :math:`F^{\text{real}}(t) = F^{\text{real}}(t-1) / (1 + \pi(t)) + B^{\text{real}}(t)`
@@ -81,19 +89,65 @@ def nominal_return(real_return: np.ndarray, inflation: np.ndarray) -> np.ndarray
     return (1 + real_return) * (1 + inflation) - 1
 
 
+def interest_bearing_capital(
+    fund_before: np.ndarray | float,
+    debt_before: np.ndarray | float,
+    pay_as_you_go_result: np.ndarray | float,
+    tied_up: np.ndarray | float = 0.0,
+) -> np.ndarray | float:
+    r"""Capital that earns the return.
+
+    .. math::
+
+        X(t) = F(t-1) - D^{\text{IV}}(t-1) - q\,C(t-1) + \tfrac12 U(t)
+
+    The money invested at the end of the year before plus half of the pay-as-you-go result. Below
+    zero nothing is invested any more and the year pays interest on the debt instead
+    (@eq-anlageergebnis-negativ; Entscheide D-2.5 and D-2.6). The website reads the first such year
+    off it.
+
+    Parameters
+    ----------
+    fund_before : numpy.ndarray or float
+        :math:`F(t-1)`, fund at the end of the year before, million francs.
+    debt_before : numpy.ndarray or float
+        :math:`D^{\text{IV}}(t-1)`, debt of the IV at the end of the year before, million francs.
+    pay_as_you_go_result : numpy.ndarray or float
+        :math:`U(t)`, million francs.
+    tied_up : numpy.ndarray or float, optional
+        :math:`q\,C(t-1)`, money the insurance ties up and does not invest at the end of the
+        year before, million francs.
+
+    Returns
+    -------
+    numpy.ndarray or float
+        :math:`X(t)`, million francs, same shape as the inputs.
+    """
+    return fund_before - debt_before - tied_up + pay_as_you_go_result / 2
+
+
 def investment_result(
     return_rate: np.ndarray | float,
     fund_before: np.ndarray | float,
     debt_before: np.ndarray | float,
     pay_as_you_go_result: np.ndarray | float,
     debt_rate: np.ndarray | float | None = None,
+    *,
+    tied_up: np.ndarray | float = 0.0,
+    cost_rate: np.ndarray | float = 0.0,
+    loan_rate: np.ndarray | float = 0.0,
 ) -> np.ndarray | float:
-    r"""Investment result, :math:`K(t) = \rho^{\text{nom}}(t)\,X(t)` (@eq-anlageergebnis).
+    r"""Investment result (@eq-anlageergebnis).
 
-    :math:`X(t) = F(t-1) - D^{\text{IV}}(t-1) + \tfrac12 U(t)`; on a negative :math:`X(t)` the
-    rate :math:`\rho^{\text{nom}}_{-}(t)` (@eq-anlageergebnis-negativ). The one formula of the
-    investment result: the fund of the model and the reconciliation with the tables of the BSV
-    both use it (Entscheid D-2.3, Entscheid D-2.5).
+    .. math::
+
+        K(t) = \rho^{\text{nom}}(t)\,X(t)
+            - c\,\max\bigl(F(t-1) - D^{\text{IV}}(t-1),\, 0\bigr) + \iota(t)\,D^{\text{IV}}(t-1)
+
+    with :math:`X(t) = F(t-1) - D^{\text{IV}}(t-1) - q\,C(t-1) + \tfrac12 U(t)`; on a negative
+    :math:`X(t)` the rate :math:`\rho^{\text{nom}}_{-}(t)` (@eq-anlageergebnis-negativ). The one
+    formula of the investment result: the fund of the model and the reconciliation with the tables
+    of the BSV both use it (Entscheide D-2.3, D-2.5 and D-2.6).
 
     Parameters
     ----------
@@ -109,16 +163,23 @@ def investment_result(
     debt_rate : numpy.ndarray or float, optional
         :math:`\rho^{\text{nom}}_{-}(t)`, the rate on a negative capital, share per year; by
         default ``return_rate``.
+    tied_up : numpy.ndarray or float, optional
+        :math:`q\,C(t-1)`, money the insurance ties up and does not invest at the end of the
+        year before, million francs.
+    cost_rate : numpy.ndarray or float, optional
+        :math:`c`, costs of managing the invested capital, share of it per year.
+    loan_rate : numpy.ndarray or float, optional
+        :math:`\iota(t)`, interest the IV pays on its debt, share per year.
 
     Returns
     -------
     numpy.ndarray or float
         :math:`K(t)`, million francs, same shape as the inputs.
     """
-    capital = fund_before - debt_before + pay_as_you_go_result / 2
-    if debt_rate is None:
-        return return_rate * capital
-    return np.where(capital < 0, debt_rate * capital, return_rate * capital)
+    capital = interest_bearing_capital(fund_before, debt_before, pay_as_you_go_result, tied_up)
+    rate = return_rate if debt_rate is None else np.where(capital < 0, debt_rate, return_rate)
+    costs = cost_rate * np.maximum(fund_before - debt_before, 0)
+    return rate * capital - costs + loan_rate * debt_before
 
 
 def iv_debt_path(debt_start: float, repayment: np.ndarray) -> np.ndarray:
@@ -171,10 +232,14 @@ def carry_fund_forward(
     pay_as_you_go_result: np.ndarray,
     return_rate: np.ndarray,
     debt_rate: np.ndarray | None = None,
+    *,
+    tied_up: np.ndarray | None = None,
+    cost_rate: np.ndarray | None = None,
+    loan_rate: np.ndarray | None = None,
 ) -> FundAccount:
     r"""Investment result, operating result and fund, year by year (@eq-fonds).
 
-    Formulas in the module docstring; Entscheid D-2.1, Entscheid D-2.3.
+    Formulas in the module docstring; Entscheide D-2.1, D-2.3 and D-2.6.
 
     Parameters
     ----------
@@ -190,6 +255,9 @@ def carry_fund_forward(
     debt_rate : numpy.ndarray, optional
         :math:`\rho^{\text{nom}}_{-}(t)` on a negative capital, share per year, ``[year]``; by
         default ``return_rate``.
+    tied_up, cost_rate, loan_rate : numpy.ndarray, optional
+        :math:`q\,C(t-1)`, :math:`c` and :math:`\iota(t)` of :func:`investment_result`, ``[year]``;
+        by default zero.
 
     Returns
     -------
@@ -197,6 +265,10 @@ def carry_fund_forward(
         Investment result, operating result and fund, million francs.
     """
     n = len(pay_as_you_go_result)
+    none = np.zeros(n)
+    tied_up = none if tied_up is None else tied_up
+    cost_rate = none if cost_rate is None else cost_rate
+    loan_rate = none if loan_rate is None else loan_rate
     investment = np.full(n, np.nan)
     fund = np.empty(n)
     fund[0] = fund_start
@@ -208,6 +280,9 @@ def carry_fund_forward(
                 iv_debt[i - 1],
                 pay_as_you_go_result[i],
                 None if debt_rate is None else debt_rate[i],
+                tied_up=tied_up[i],
+                cost_rate=cost_rate[i],
+                loan_rate=loan_rate[i],
             )
         )
         fund[i] = fund[i - 1] + pay_as_you_go_result[i] + investment[i]

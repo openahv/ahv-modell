@@ -72,7 +72,12 @@ const zonesOf = (horizon, from, to) => [
 ];
 
 // Ein kurzer Hinweis auf der Karte (Schlüssel im Textkatalog), wo eine Zahl ohne ihn schwer zu lesen ist.
-const CARD_NOTES = { pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight", emigration: "karte.hinweis.emigration" };
+const CARD_NOTES = {
+  pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight",
+  emigration: "karte.hinweis.emigration",
+  reference_age_men: "karte.hinweis.reference_age",
+  reference_age_women: "karte.hinweis.reference_age",
+};
 
 // Die Karten, auf denen steht, dass die Obergrenze der Auswanderung greift (Entscheid A-1.9).
 const MIGRATION = new Set(["immigration", "emigration"]);
@@ -85,10 +90,14 @@ const CARD_MEANINGS = {
   contribution_years_earlier: "karte.heisst.contribution_years_earlier",
   credit_effect_factor: "karte.heisst.credit_effect_factor",
   couple_pension_cap_factor: "karte.heisst.couple_pension_cap_factor",
+  structural_factor_men: "karte.heisst.structural_factor",
+  structural_factor_women: "karte.heisst.structural_factor",
+  reference_age_pass_through: "karte.heisst.reference_age_pass_through",
+  reference_age_pass_through_labour: "karte.heisst.reference_age_pass_through_labour",
 };
 
-// Rendite und Schuldzins (Entscheide D-2.4 und D-2.5): Der Hinweis nennt das Jahr, ab dem der Fonds im Lauf leer ist, also ab
-// wann die eine Annahme aufhört und die andere beginnt; der zweite Schlüssel gilt, wenn er nie leer ist.
+// Rendite und Schuldzins (Entscheide D-2.4 und D-2.5): Der Hinweis nennt das erste Jahr, in dem das Modell Schuldzins statt
+// Rendite rechnet, also ab wann die eine Annahme aufhört und die andere beginnt; der zweite Schlüssel gilt, wenn es keines gibt.
 const FUND_NOTES = {
   fund_real_return: ["karte.hinweis.fund_real_return", "karte.hinweis.fund_real_return_nie"],
   fund_debt_real_interest: ["karte.hinweis.fund_debt_real_interest", "karte.hinweis.fund_debt_real_interest_nie"],
@@ -150,19 +159,22 @@ export function createCards(ctx) {
     };
   }
 
-  // Eine Einstellung mit genau zwei Möglichkeiten (0 oder 1): zwei Knöpfe mit Namen statt eines Reglers.
+  // Eine Einstellung mit zwei oder drei Möglichkeiten (0, 1 und 2): Knöpfe mit Namen statt eines Reglers.
   function choiceControl(id, entry, onSet) {
-    const buttons = [1, 0].map((value) => el("button", { type: "button", class: "wahl", onclick: () => onSet(value) }, choiceText(id, value)));
+    const choices = [1, 0, 2].filter((value) => choiceText(id, value) !== null);
+    const buttons = choices.map((value) => el("button", { type: "button", class: "wahl", onclick: () => onSet(value) }, choiceText(id, value)));
     return {
       node: el("div", { class: "schnellwahl", role: "group", "aria-label": entry.label }, buttons),
-      show: (value) => buttons.forEach((button, place) => button.setAttribute("aria-pressed", String(value === 1 - place))),
+      show: (value) => buttons.forEach((button, place) => button.setAttribute("aria-pressed", String(value === choices[place]))),
     };
   }
   const settingControl = (id, entry, onSet, suffix) => (choiceText(id, 0) === null ? valueControl(id, entry, onSet, null, suffix) : choiceControl(id, entry, onSet));
 
-  // Startjahr und Übergang einer Reform (Entscheid Q-2.13).
+  // Startjahr und Übergang einer Reform (Entscheid Q-2.13). Vorgeschlagen ist reform_start; eine blosse Zahl in einem Link heisst weiter
+  // «sofort ab dem ersten gerechneten Jahr», damit alte Links gleich rechnen.
   function reformControls(id, entry, onChange) {
     const first = laeufe.model.first_projection_year;
+    const proposed = laeufe.model.reform_start;
     const step = entry.slider.step;
     const steps = [null, step, 2 * step, 4 * step];
     const label = (perYear) => {
@@ -170,7 +182,7 @@ export function createCards(ctx) {
       if (entry.unit === "Jahre") return t("rechner.reform_monate", { zahl: formatNumber(perYear * 12) });
       return t("rechner.reform_pro_jahr", { wert: formatParameter(entry, perYear) });
     };
-    const start = el("input", { type: "number", min: first, max: laeufe.model.last_year, step: 1, value: first, class: "regler-jahr", "aria-label": t("rechner.reform_start", { name: entry.label }) });
+    const start = el("input", { type: "number", min: first, max: laeufe.model.last_year, step: 1, value: proposed, class: "regler-jahr", "aria-label": t("rechner.reform_start", { name: entry.label }) });
     const transition = el("select", { "aria-label": t("rechner.reform_uebergang", { name: entry.label }) }, steps.map((perYear, position) => el("option", { value: String(position) }, label(perYear))));
     start.addEventListener("change", onChange);
     transition.addEventListener("change", onChange);
@@ -178,13 +190,13 @@ export function createCards(ctx) {
       node: el("div", { class: "regler-reform" }, el("span", {}, t("rechner.reform_ab")), " ", start, " ", transition),
       label,
       setting(value) {
-        const year = Math.min(Math.max(Math.round(Number(start.value)) || first, first), laeufe.model.last_year);
+        const year = Math.min(Math.max(Math.round(Number(start.value)) || proposed, first), laeufe.model.last_year);
         const perYear = steps[Number(transition.value)];
         return year === first && perYear === null ? value : { reform: { value, start: year, per_year: perYear } };
       },
       show(setting) {
         const reform = setting && typeof setting === "object" ? setting.reform : null;
-        start.value = reform ? reform.start : first;
+        start.value = reform ? reform.start : setting === null ? proposed : first;
         transition.value = String(Math.max(0, steps.indexOf(reform ? reform.per_year : null)));
       },
     };
@@ -504,8 +516,7 @@ export function createCards(ctx) {
         const same = value === scenarioAt(key, state.scenario, year) && !near;
         ctx.change(key, same ? keepStart(key) : withStart(key, near ? { support: value, near } : { support: value }));
       } else if (key === id && reform) {
-        const setting = reform.setting(value);
-        ctx.change(key, setting === ctx.scenarioValue(key) ? null : setting);
+        ctx.change(key, value === ctx.scenarioValue(key) ? null : reform.setting(value));
       } else {
         ctx.change(key, value === ctx.scenarioValue(key) ? null : value);
       }
@@ -786,9 +797,9 @@ export function createCards(ctx) {
     }
 
     function fundNote() {
-      const empty = (state.result ?? laeufe.runs[state.scenario]).landmarks.fund_negative_first;
+      const first = (state.result ?? laeufe.runs[state.scenario]).landmarks.fund_debt_interest_first;
       const other = annahmen.parameters.fund_debt_real_interest.label;
-      return t(FUND_NOTES[id][empty === null ? 1 : 0], { jahr: empty, ende: laeufe.model.last_year, karte: other });
+      return t(FUND_NOTES[id][first === null ? 1 : 0], { jahr: first, ende: laeufe.model.last_year, karte: other });
     }
 
     // Der Schalter: sichtbar, wo es einen Messwert gibt, der vom Szenario abweicht.

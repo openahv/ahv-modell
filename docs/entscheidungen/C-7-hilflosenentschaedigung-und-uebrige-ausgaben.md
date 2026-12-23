@@ -14,7 +14,9 @@ starten mit ihrem gebuchten Betrag 2025; das sind Startwerte aus der Rechnung, k
 der Bevölkerung nach Altersklasse und Geschlecht, gewichtet mit dem Betrag je Person der AHV-Statistik.
 
 1. Betrag$(t)$ = Betrag 2025 · $m_{\min}(t) / m_{\min}(2025)$ · $\sum_{k,s}$ (Dezembersumme 2025 · Bevölkerung$(t)$ /
-   Bevölkerung 2025) / $\sum_{k,s}$ Dezembersumme 2025, je Fünfjahresklasse $k$ ab 60 Jahren und Geschlecht $s$.
+   Bevölkerung 2025) / $\sum_{k,s}$ Dezembersumme 2025, je Fünfjahresklasse $k$ ab 60 Jahren und Geschlecht $s$. Die Bevölkerung
+   ist das Mittel der beiden Jahresenden
+   ([Entscheid C-5.8](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)).
 2. Der Betrag je Person der Bevölkerung, in Minimalrenten gemessen, bleibt in jeder Klasse auf dem Stand vom
    Dezember 2025.
 3. Der Startwert ist der gebuchte Betrag (732 Mio. Franken), kein Kalibrierungsfaktor.
@@ -46,13 +48,13 @@ liegt dort über der Rechnung (Kapitel «Validierung»).
 
 **Verworfene Alternativen:**
 
-- Festes Verhältnis zu den Altersrenten in der Schweiz, wie das Gesamtmodell des BSV: unterschätzt das Wachstum der
-  Hochaltrigen; Wirkung unten.
+- Festes Verhältnis zu den Altersrenten, wie das Gesamtmodell des BSV: unterschätzt das Wachstum der Hochaltrigen. Die
+  Wirkung unten rechnet mit den Altersrenten in der Schweiz, das BSV nimmt die ganze Altersrentensumme.
 - Kalibrierungsfaktor auf die Statistik statt Startwert aus der Rechnung: höchstens ein Faktor je Modul.
 - Einzelne Alter: Die Statistik weist nur Fünfjahresklassen aus.
 
-**Wirkung:** Im festen Verhältnis zu den Altersrenten lägen die Ausgaben 2040 um 0,22, 2070 um 0,48 und 2130 um 0,69
-Prozent tiefer; 14 von 15 Jahren lägen innerhalb ±1 Prozent neben dem BSV (Methodenbericht, Kapitel «Leistungen»,
+**Wirkung:** Im festen Verhältnis zu den Altersrenten lägen die Ausgaben 2040 um 0,22, 2070 um 0,49 und 2130 um 0,70
+Prozent tiefer; 15 von 15 Jahren lägen innerhalb ±1 Prozent neben dem BSV (Methodenbericht, Kapitel «Leistungen»,
 Tabelle der Alternativen; gerechnet von `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `helplessness_allowance_start`; Tabelle `helplessness_allowance_sums`. Methodenbericht,

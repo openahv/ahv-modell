@@ -10,9 +10,10 @@ import pytest
 
 from ahv_model import paths
 from ahv_model.benefits import YEARLY_COLUMNS as BENEFIT_COLUMNS
-from ahv_model.bsv_reconstruction import CONTRIBUTIONS, SHIFTED, Attempt
+from ahv_model.bsv_reconstruction import CONTRIBUTIONS, SHIFTED, Attempt, Reconstruction
 from ahv_model.cli import NO_VALUE, format_table, main
 from ahv_model.docs_build import build_docs, data_status_table, format_number
+from ahv_model.docs_claims import CLAIMS_FILE, SIGNED
 from ahv_model.docs_finance import description_sentence, finance_reconstruction_table
 from ahv_model.finance_comparison import (
     FINANCE_TOLERANCES,
@@ -94,8 +95,8 @@ def test_build_docs_writes_tables_chart_and_numbers(tmp_path: Path) -> None:
         '  vat_deviation_2024: "4,1"',
         '  vat_share_matching_from_2023: "0,86"',
         '  vat_yield_growth_2025: "21,7"',
-        '  structural_observed_most: "2,88"',
-        '  mean_105_peak: "39"',
+        '  structural_observed_most: "2,86"',
+        '  mean_105_peak: "38"',
         '  minimum_pension_min: "1’100"',
     ):
         assert line in numbers, line
@@ -126,7 +127,7 @@ def test_build_docs_writes_tables_chart_and_numbers(tmp_path: Path) -> None:
     ]
     assert growth[2] == "Anteil pro Jahr (0,016 = 1,6 %)"
     # column «Regler»: range and step in full, «–» without slider and for the tables
-    assert by_label["Kalibrierungsfaktor der Renten"][3] == "0,985 bis 1,005 (Schritt 0,000001)"
+    assert by_label["Kalibrierungsfaktor der Renten"][3] == "0,985 bis 1,015 (Schritt 0,000001)"
     assert all("e-" not in cells[3] for cells in rows)
     # the path of the life expectancy steers up to 2075, afterwards it is a check (A-3.3)
     men = by_label["Lebenserwartung der Männer bei Geburt nach 2055"]
@@ -156,7 +157,7 @@ def test_build_docs_writes_tables_chart_and_numbers(tmp_path: Path) -> None:
     assert f"| {without} | `bsv_fp_2026_exogene_annahmen` | 0,0 · 0,0 · 0,0 |" in effects
     files = (tmp_path / "_generated" / "scenario-files.md").read_text(encoding="utf-8")
     assert (
-        "| Basis (veröffentlichte Annahmen) | +0,26 % bis +1,35 % | 8 von 15 | +8,27 % |" in files
+        "| Basis (veröffentlichte Annahmen) | −0,15 % bis +1,10 % | 14 von 15 | +5,83 % |" in files
     )
     # a set that starts from «hoch» is compared with «hoch» (Entscheid L-2.1)
     high = [
@@ -228,21 +229,21 @@ def _check_validation_tables(folder: Path, names: set[str]) -> None:
     assert growth["Einkommen laut Rechnung, Wachstum in Prozent"][1:] == [
         "1,5", "0,9", "1,8", "2,5", "1,4", "3,0", "3,2", "3,2", "3,3", "1,9",
     ]  # fmt: skip
-    assert growth["Einkommen im Modell, Wachstum in Prozent"][1] == "2,1"
+    assert growth["Einkommen im Modell, Wachstum in Prozent"][1] == "2,3"
     assert growth["Einkommen im Modell, Wachstum in Prozent"][6] == "0,5"  # 2021
     vat = rows("vat-yield.md")
     assert vat["Ertrag eines Punktes (Mio. Franken)"][1] == "2’778"  # 2015
     assert vat["Ertrag eines Punktes (Mio. Franken)"][-1] == "3’382"  # 2025
     assert vat["In Prozent des AHV-pflichtigen Einkommens"][1:3] == ["0,765", "0,754"]
     kappa = rows("calibration-alternatives.md")
-    assert kappa["0,994952 (Basis)"][1:3] == ["+0,26 % bis +1,35 %", "7 von 15 (ab 2034)"]
+    assert kappa["0,994952 (Basis)"][1:3] == ["−0,15 % bis +1,10 %", "1 von 15 (ab 2040)"]
     base_fund = compare_finances_with_bsv(load_inputs("base"))
     base_fund = base_fund[
         (base_fund["quantity"] == "fund") & (base_fund["price_basis"] == BSV_CURRENT_PRICES)
     ]
     expected = format_number(float(base_fund.set_index("year")["deviation"].loc[2040]) * 100, 1)
     assert kappa["0,994952 (Basis)"][3] == expected
-    assert kappa["1 (kein Faktor)"][2] == "14 von 15 (ab 2027)"
+    assert kappa["1 (kein Faktor)"][2] == "12 von 15 (ab 2029)"
     december = rows("december-ratio.md")
     # net of the repayment claims, as the calibration factor is measured (Entscheid C-5.1)
     assert december["Dezemberbestand mal zwölf"][1:3] == ["0,9947 bis 0,9965", "0,0018"]
@@ -275,15 +276,15 @@ def _check_finance_files(folder: Path, names: set[str]) -> None:
         for row in _table_rows((folder / "back-calculation-rolling.md").read_text(encoding="utf-8"))
         if len(row) > 1  # the separator line has no spaces between its cells
     }
-    assert rolling[("Beiträge", "5 Jahre")][2:] == ["3", "−2,13 %", "2,42 %", "−4,26 % (2017)"]
-    assert rolling[("Ausgaben", "1 Jahr")][2:] == ["5", "−0,08 %", "0,15 %", "−0,37 % (2015)"]
+    assert rolling[("Beiträge", "5 Jahre")][2:] == ["3", "−2,01 %", "2,66 %", "−4,22 % (2017)"]
+    assert rolling[("Ausgaben", "1 Jahr")][2:] == ["5", "−0,02 %", "0,10 %", "−0,22 % (2015)"]
     causes = {
         row[0]: row
         for row in _table_rows((folder / "finance-fund-gap-causes.md").read_text(encoding="utf-8"))
     }
-    assert causes["2040"][1:3] == ["+4,72", "+4,99"]  # volume, building or assumptions of the BSV
-    assert causes["2040"][9:] == ["**+14,26**", "−1,48", "+12,77"]  # gap, start, observed start
-    assert causes["2026"][9] == "**+0,25**"
+    assert causes["2040"][1:3] == ["+2,44", "+4,96"]  # volume, building or assumptions of the BSV
+    assert causes["2040"][9:] == ["**+8,15**", "−1,47", "+6,68"]  # gap, start, observed start
+    assert causes["2026"][9] == "**−0,09**"
     texts = {name: (folder / name).read_text(encoding="utf-8") for name in FINANCE_FILES}
     for name, text in texts.items():
         rows = _table_rows(text)
@@ -314,11 +315,19 @@ def _check_finance_files(folder: Path, names: set[str]) -> None:
 
 
 def _unused_variables(numbers: str, groups: tuple[str, ...]) -> list[str]:
-    """The variables of the groups in the generated file that no chapter of the report uses."""
+    """The variables of the groups in the generated file that no chapter of the report uses, and no
+    condition on the words beside a number (``zahl_und_wort.yaml``). A number and the same number
+    with its sign count as one."""
     texts = "\n".join(
         file.read_text(encoding="utf-8")
         for file in [*sorted(paths.DOCS_DIR.rglob("*.qmd")), paths.REPO_ROOT / "README.md"]
     )
+    conditions = CLAIMS_FILE.read_text(encoding="utf-8")
+
+    def used(name: str) -> bool:
+        whole = rf"{re.escape(name)}(?![A-Za-z0-9_])"
+        return bool(re.search(rf"var\s+{whole}", texts) or re.search(rf"\b{whole}", conditions))
+
     unused = []
     group = ""
     for line in numbers.splitlines():
@@ -326,8 +335,10 @@ def _unused_variables(numbers: str, groups: tuple[str, ...]) -> list[str]:
             group = line.rstrip(":")
         elif group in groups and line.strip():
             key = line.split(":")[0].strip()
-            if not re.search(rf"var\s+{group}\.{key}(?![A-Za-z0-9_])", texts):
-                unused.append(f"{group}.{key}")
+            name = f"{group}.{key}"
+            twin = name.removesuffix(SIGNED) if name.endswith(SIGNED) else name + SIGNED
+            if not used(name) and not used(twin):
+                unused.append(name)
     return unused
 
 
@@ -337,12 +348,25 @@ def test_description_sentence_keeps_mio_franken_together() -> None:
     assert description_sentence(text, last=True) == "Der Rest folgt."
 
 
+def _attempt(shift: float, fund: float) -> Attempt:
+    """An attempt that lowers inflation and uses half of every threshold but that of the fund."""
+    uses = {(name, basis, 2040): 0.5 for name in FINANCE_TOLERANCES for basis in PRICE_BASES}
+    uses |= {(*CONTRIBUTIONS, 2040): 0.5, ("fund", BSV_CURRENT_PRICES, 2040): fund}
+    by_year = pd.Series(uses).rename_axis(["quantity", "price_basis", "year"])
+    return Attempt({name: 0.0 for name in SHIFTED} | {"inflation": shift}, by_year)
+
+
+def test_reconstruction_table_starts_with_the_reconstruction() -> None:
+    held, chosen = _attempt(-0.0005, 0.75), _attempt(-0.0002, 0.99)
+    text = finance_reconstruction_table(Reconstruction([held], chosen))
+    rows = _table_rows(text)
+    assert [row[0] for row in rows[2:]] == ["−0,02", "−0,05"]
+    assert "0,990" in rows[2]
+    assert "1 Kombinationen halten alle Schwellen" in text and "ist erfüllt" in text
+
+
 def test_reconstruction_table_marks_a_threshold_that_is_exceeded() -> None:
-    usage = pd.Series({(name, basis): 0.5 for name in FINANCE_TOLERANCES for basis in PRICE_BASES})
-    usage[("fund", BSV_CURRENT_PRICES)] = 1.25
-    usage[CONTRIBUTIONS] = 0.5
-    shifts = {name: 0.0 for name in SHIFTED} | {"inflation": -0.0005}
-    text = finance_reconstruction_table([Attempt(shifts=shifts, usage=usage)])
+    text = finance_reconstruction_table(Reconstruction([_attempt(-0.0005, 1.25)], None))
     rows = _table_rows(text)
     assert rows[2][0] == "−0,05"  # percentage points
     assert rows[2][1:6] == ["0,00"] * 5

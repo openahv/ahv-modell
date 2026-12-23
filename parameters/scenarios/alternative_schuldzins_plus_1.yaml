@@ -1,12 +1,12 @@
-# Empfindlichkeit (Entscheid D-2.5): realer Zins auf einem negativen Fonds ein Prozentpunkt höher als die 2 Prozent
-# des Basisfalls. Eine amtliche Bandbreite gibt es nicht. Kein amtliches Szenario.
+# Empfindlichkeit (Entscheid D-2.5): realer Schuldzins ein Prozentpunkt höher als die 2 Prozent des Basisfalls. Er
+# gilt, sobald im Fonds kein Geld mehr angelegt ist. Eine amtliche Bandbreite gibt es nicht. Kein amtliches Szenario.
 
 schema_version: 1
 id: alternative_schuldzins_plus_1
-label: "Empfindlichkeit: Schuldzins eines negativen Fonds plus 1 Prozentpunkt"
+label: "Empfindlichkeit: Schuldzins plus 1 Prozentpunkt"
 description: >-
-  Ist der AHV-Fonds leer, kostet die aufgelaufene Lücke real 3 statt 2 Prozent Zins pro Jahr. Die Rendite des
-  Vermögens bleibt bei 2 Prozent.
+  Sobald im AHV-Fonds kein Geld mehr angelegt ist, kostet die Lücke real 3 statt 2 Prozent Zins pro Jahr. Die
+  Rendite der Anlagen bleibt bei 2 Prozent.
 based_on: base
 
 overrides:

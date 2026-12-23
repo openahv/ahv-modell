@@ -19,19 +19,27 @@ from ahv_model import paths
 from ahv_model.model import Results, load_inputs, run
 from ahv_model.parameters import ResolvedParameters
 from ahv_model.reforms import pot_real_return
-from ahv_model.web_pots import empty_year
+from ahv_model.web_pots import POTS, birth_capital, empty_year, pots
 
 OUTPUT = paths.REPO_ROOT / "docs" / "hebel-empfindlichkeit.md"
 NOMINAL_RETURNS = (0.03, 0.04, 0.05, 0.06)
 """Nominal returns of the table; inflation 1 percent and cost 0.3 percent stay as they are."""
 FEEDBACK_BIRTHS = 78_000
 """Births per year in the calculation of the expert feedback."""
+PAYOUT_SHIFTS = (-10, -5, 0, 5, 10)
+"""Years between the reference age and the first pension of the pot «Kapital pro Geburt»."""
+PAYOUT_AFTER_YEARS = (45, 55, 65, 75)
+"""Years between the first payment and the first payout of the solidarity fund."""
 CAPITAL = {"birth_capital_amount": 30000.0}
 SOLIDARITY = {"solidarity_fund_amount": 5000.0}
 PAYERS: dict[str, dict[str, float]] = {
     "AHV, Bund zahlt 20,2 % mit (Vorgabe)": {},
     "AHV allein": {"birth_capital_in_federal_base": 0.0, "solidarity_fund_in_federal_base": 0.0},
     "Bund": {"birth_capital_financed_by_ahv": 0.0, "solidarity_fund_financed_by_ahv": 0.0},
+    "Bund und Kantone wie bei den EL": {
+        "birth_capital_financed_by_ahv": 2.0,
+        "solidarity_fund_financed_by_ahv": 2.0,
+    },
 }
 """Who pays the deposits: label -> settings."""
 
@@ -115,24 +123,65 @@ def return_rows(base: ResolvedParameters) -> tuple[list[list[str]], list[list[st
     return capital, solidarity
 
 
-def payer_rows(base: ResolvedParameters) -> list[list[str]]:
-    """One row per way to pay the deposits, for both pots together."""
-    rows = [["ohne Töpfe", ratios(run(base).yearly), "0,0", "0,0"]]
-    for label, settings in PAYERS.items():
-        yearly = run(with_values(base, **CAPITAL, **SOLIDARITY, **settings)).yearly
-        outside = "birth_capital_payments_ahv", "solidarity_fund_payments_ahv"
-        paid = sum(float(yearly.loc[2030, name]) for name in outside)
-        price = float(yearly.loc[2030, "price_index"])
-        reference = float(run(base).yearly.loc[2030, "federal_contribution"])
-        federal = float(yearly.loc[2030, "federal_contribution"]) - reference
+def duration_rows(base: ResolvedParameters) -> list[list[str]]:
+    """One row per duration of the investment of the pot «Kapital pro Geburt» alone."""
+    rows = []
+    for shift in PAYOUT_SHIFTS:
+        parameters = with_values(base, **CAPITAL, birth_capital_payout_shift=shift)
+        results = run(parameters)
+        yearly = results.yearly
+        pot = birth_capital(results, parameters)
+        assert pot is not None
         rows.append(
             [
-                label,
-                ratios(yearly),
-                number(paid / price / 1000, 2),
-                number((paid - federal) / price / 1000, 2),
+                str(pot["payout_age"]),
+                str(pot["payout_year"]),
+                number(pot["per_child"]["real"], 0),
+                number(pot["pension_per_month"]["real"], 0),
+                billions(yearly, "birth_capital_fund", int(pot["payout_year"])),
+                str(pot["relief_year"]),
+                billions(yearly, "birth_capital_relief", 2130),
+                number(float(yearly.loc[2130, "fund_ratio"])),
             ]
         )
+    return rows
+
+
+def solidarity_duration_rows(base: ResolvedParameters) -> list[list[str]]:
+    """One row per number of years from the first payment to the payout of the solidarity fund."""
+    rows = []
+    for years in PAYOUT_AFTER_YEARS:
+        parameters = with_values(base, **SOLIDARITY, solidarity_fund_payout_after_years=years)
+        yearly = run(parameters).yearly
+        payout = int(parameters.at_start("solidarity_fund_start_year")) + years
+        rows.append(
+            [
+                str(years),
+                str(payout),
+                billions(yearly, "solidarity_fund_fund", payout),
+                billions(yearly, "solidarity_fund_payouts", payout),
+                number(100 * float(yearly.loc[payout, "solidarity_fund_covered"]), 0),
+            ]
+        )
+    return rows
+
+
+def payer_rows(base: ResolvedParameters) -> list[list[str]]:
+    """One row per way to pay the deposits, for both pots together."""
+    rows = [["ohne Töpfe", ratios(run(base).yearly), "0,00", "0,00", "0,00", "0,00"]]
+    for label, settings in PAYERS.items():
+        parameters = with_values(base, **CAPITAL, **SOLIDARITY, **settings)
+        results = run(parameters)
+        yearly = results.yearly
+        price = float(yearly.loc[2030, "price_index"])
+        outside = "birth_capital_payments_ahv", "solidarity_fund_payments_ahv"
+        paid = sum(float(yearly.loc[2030, name]) for name in outside)
+        both = pots(results, parameters)
+        borne = [
+            sum(both[pot]["borne"][part] for pot in POTS) for part in ("ahv", "federal", "cantons")
+        ]
+        amounts = (number(value / price / 1000, 2) for value in (paid, *borne))
+        rows.append([label, ratios(yearly), *amounts])
     return rows
 
 
@@ -206,6 +255,26 @@ def main() -> None:
                 capital,
             ),
             "",
+            "## Kapital pro Geburt: wie lange das Geld angelegt ist",
+            "",
+            "Referenzalter 65, Rendite wie in der Vorgabe, die AHV zahlt die Einlagen; ohne "
+            "Solidaritätsfonds. Beginnt die Auszahlung mit 65 Jahren, war das Geld 65 Jahre "
+            "angelegt.",
+            "",
+            *table(
+                [
+                    "Auszahlung ab Alter",
+                    "Jahrgang 2030: ab",
+                    "Wert pro Kind davor (Fr.)",
+                    "Rente daraus (Fr. pro Monat)",
+                    "Topf Ende dieses Jahres (Mrd. Fr.)",
+                    "Entlastung der AHV ab",
+                    "Ersetzte AHV-Renten 2130 (Mrd. Fr.)",
+                    "AHV-Fonds 2130 (%)",
+                ],
+                duration_rows(base),
+            ),
+            "",
             "## Solidaritätsfonds (5’000 Franken pro Geburt, Auszahlung ab 2095)",
             "",
             *table(
@@ -220,6 +289,21 @@ def main() -> None:
                 solidarity,
             ),
             "",
+            "## Solidaritätsfonds: wie lange das Geld angelegt ist",
+            "",
+            "Erste Einlage 2030, dauerhafte Auszahlung, Rendite wie in der Vorgabe.",
+            "",
+            *table(
+                [
+                    "Jahre bis zur Auszahlung",
+                    "Auszahlung ab",
+                    "Topf Ende dieses Jahres (Mrd. Fr.)",
+                    "dauerhafte Auszahlung pro Jahr (Mrd. Fr.)",
+                    "Anteil der EL zur AHV in diesem Jahr (%)",
+                ],
+                solidarity_duration_rows(base),
+            ),
+            "",
             "## Gegenprobe: 100 oder 110 Milliarden Franken im Jahr 2095",
             "",
             *table(["Schritt", "Topf Ende 2094 (Mrd. Fr.)"], feedback_rows(base)),
@@ -231,7 +315,9 @@ def main() -> None:
                     "Zahler",
                     *(f"AHV-Fonds {year} (%)" for year in (2040, 2070, 2100, 2130)),
                     "Ausgabe der AHV 2030 (Mrd. Fr.)",
-                    "davon trägt der AHV-Fonds (Mrd. Fr.)",
+                    "Es tragen: AHV-Fonds (Mrd. Fr.)",
+                    "Bund (Mrd. Fr.)",
+                    "Kantone (Mrd. Fr.)",
                 ],
                 payer_rows(base),
             ),

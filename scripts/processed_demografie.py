@@ -1,6 +1,6 @@
 """Write the tables of module A (demography) from the cubes of the BFS.
 
-Seven files in ``data/processed/demography/``. Every line is one cell of an original file,
+Eight files in ``data/processed/demography/``. Every line is one cell of an original file,
 unchanged, with its source and location (Entscheid Q-2.8 (Altersprofile als Tabellen)). Nothing
 is normalised, summed or scaled here; that is done by the formulas of
 ``src/ahv_model/demography/``.
@@ -11,6 +11,8 @@ File                           Content                                      Sour
 ``population_observed.csv``    population at 31.12. of 2015 to 2025, ages   ``bfs_staendige_
                                0 to 98 and «99 und mehr» (written as age    wohnbevoelkerung_alter``
                                99)
+``population_before_         population at 31.12. of the year before each  ``bfs_staendige_
+start.csv``                    start year (2014, 2016, ..., 2024)           wohnbevoelkerung_alter``
 ``population_scenarios.csv``   population at 31.12.2025 in the three        ``bfs_szenarien_2025_
                                scenarios, ages 0 to 120                     einzelalter``
 ``population_oldest_ages.csv`` population at 31.12.2025 in the reference    ``bfs_szenarien_2025_
@@ -31,7 +33,9 @@ and 2055.
 The observed population holds every year from 2015 to 2025. 2025 is the start of the projection;
 the years before are the observed population of every year for the back-calculation with base year
 2015 (Entscheid V-2.1 (Rückrechnung mit Ist-Eingaben)). A model run reads only the row of its own
-base year.
+base year. The year before a base year lies in a file of its own: the amounts of the base year need
+the stocks at both ends of the year (Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)), and the
+forecasts from old scenarios of the BFS replace the other file but not this one.
 
 Checks (a ``LayoutError`` instead of wrong numbers): every number is finite and not negative,
 probabilities and rates are at most 1, populations are whole numbers, and the observed
@@ -39,7 +43,7 @@ population by age adds up to the total of the cube (in every year).
 
 Usage::
 
-    uv run python scripts/processed_demografie.py          # write the seven files
+    uv run python scripts/processed_demografie.py          # write the eight files
     uv run python scripts/processed_demografie.py --check  # only compare
 """
 
@@ -69,6 +73,7 @@ CUBES = {
 
 START_YEAR = 2025
 OBSERVED_YEARS = tuple(range(2015, START_YEAR + 1))  # 2015 to 2025: back-calculation and start
+YEARS_BEFORE_START = (2014, 2016, 2018, 2020, 2022, 2024)  # one year before each base year
 SUPPORT_YEARS = (2025, 2040, 2055)
 MORTALITY_YEARS = (2025, 2055)
 SCENARIOS = {  # scenario of the file -> value of «Szenario-Variante»
@@ -81,6 +86,7 @@ SEXES = {"men": ("Mann", "Männer"), "women": ("Frau", "Frauen")}  # sex -> (cub
 OLDEST_OBSERVED = 99  # the class «99 Jahre und mehr» of the observed population
 EXPECTED_VALUES = {
     "population_observed": len(OBSERVED_YEARS) * 2 * 100,
+    "population_before_start": len(YEARS_BEFORE_START) * 2 * 100,
     "population_scenarios": 3 * 2 * 121,
     "population_oldest_ages": 2 * 22,
     "mortality_rates": 2 * 2 * 111,
@@ -250,7 +256,9 @@ def scenario_rows(
     return pd.DataFrame(rows)
 
 
-def build_population_observed(registry: SourceRegistry, repo_root: Path) -> pd.DataFrame:
+def build_population_observed(
+    registry: SourceRegistry, repo_root: Path, years: tuple[int, ...] = OBSERVED_YEARS
+) -> pd.DataFrame:
     """Observed permanent resident population at 31.12. of 2015 to 2025 by sex and age.
 
     Parameters
@@ -259,6 +267,8 @@ def build_population_observed(registry: SourceRegistry, repo_root: Path) -> pd.D
         Sources of ``data/sources.yaml``.
     repo_root : pathlib.Path
         Root of the repository; the original files lie below it.
+    years : tuple of int
+        The years, by default 2015 to 2025.
 
     Returns
     -------
@@ -274,7 +284,7 @@ def build_population_observed(registry: SourceRegistry, repo_root: Path) -> pd.D
     """
     table = cube(raw_file(registry, OBSERVED, repo_root))
     rows: list[dict[str, object]] = []
-    for year in OBSERVED_YEARS:
+    for year in years:
         for sex, (cube_sex, sex_label) in SEXES.items():
             cell = {"Jahr": str(year), "Geschlecht": cube_sex}
             by_age = 0.0
@@ -307,6 +317,11 @@ def build_population_observed(registry: SourceRegistry, repo_root: Path) -> pd.D
                     f"{by_age:.0f} ist nicht das Total {total:.0f}"
                 )
     return pd.DataFrame(rows)
+
+
+def build_population_before_start(registry: SourceRegistry, repo_root: Path) -> pd.DataFrame:
+    """The observed population at 31.12. of the year before each base year (Entscheid C-5.8)."""
+    return build_population_observed(registry, repo_root, YEARS_BEFORE_START)
 
 
 def build_population_scenarios(registry: SourceRegistry, repo_root: Path) -> pd.DataFrame:
@@ -500,6 +515,7 @@ def build_emigration_rates(registry: SourceRegistry, repo_root: Path) -> pd.Data
 Build = Callable[[SourceRegistry, Path], pd.DataFrame]
 TABLES: dict[str, Build] = {
     "population_observed": build_population_observed,
+    "population_before_start": build_population_before_start,
     "population_scenarios": build_population_scenarios,
     "population_oldest_ages": build_population_oldest_ages,
     "mortality_rates": build_mortality_rates,
@@ -534,7 +550,7 @@ def with_count_check(name: str) -> Build:
 
 
 def main() -> int:
-    """Write or check all seven files.
+    """Write or check all eight files.
 
     Returns
     -------

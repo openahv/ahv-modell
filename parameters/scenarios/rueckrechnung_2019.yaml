@@ -117,6 +117,23 @@ overrides:
       Jahren; die Frauen der Jahrgänge bis 1960 hatten das Referenzalter 64 (Parameter «reference_age_women_cohort_1960»),
       darum enthält die Zahl auch ihre Renten bei Erreichen des Referenzalters.
 
+  widows_in_old_age_statistics:
+    set_by: KI (Claude)
+    value: 8600
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Geschlecht «Frau» und «Mann», Dezember 2015 bis 2023, mit Anmerkung"}
+    rationale: >-
+      Punkt der Ausgleichsgeraden 2015 bis 2023 für 2019, auf 100 gerundet, hergeleitet wie im Basisfall für 2025.
+
+  widows_in_old_age_statistics_mean:
+    set_by: KI (Claude)
+    value: 1598.5
+    sources:
+      - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Witwer/Witwe», Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rentensumme durch Anzahl Renten, Jahr «2019»"}
+    rationale: Durchschnitt aller Witwenrenten in der Schweiz 2019, wie im Basisfall für 2025.
+
   old_age_pension_sum_early_men:
     value: 10961.872
     sources:
@@ -247,6 +264,27 @@ overrides:
       - {id: entscheid_b_3_2, at: "Entscheid B-3.2"}
       - {id: entscheid_v_2_1, at: "Entscheid V-2.1"}
     rationale: Wie bei den Männern; 2019 bis 2025 sank die Zahl von 13 610 auf 12 881.
+
+  labour_volume_growth_start_men:
+    kind: assumption
+    set_by: KI (Claude)
+    value: 0.004629
+    sources:
+      - {id: bfs_ets_erwerbstaetige_vzae, at: "INDICATORS_HRCHY «P», GENDER_DE «Männer», UNIT_MES «UM_2», FREQ «Q», PERIOD «2018-Q4», «2019-Q1», «2019-Q4» und «2020-Q1»"}
+      - {id: entscheid_c_5_8, at: "Entscheid C-5.8"}
+    rationale: >-
+      Wachstum der Vollzeitstellen im Startjahr 2019 nach der Erwerbstätigenstatistik, gerechnet wie im Basisfall für
+      2025 (Skript scripts/erwerbsvolumen_vorjahr.py).
+
+  labour_volume_growth_start_women:
+    kind: assumption
+    set_by: KI (Claude)
+    value: 0.017555
+    sources:
+      - {id: bfs_ets_erwerbstaetige_vzae, at: "INDICATORS_HRCHY «P», GENDER_DE «Frauen», UNIT_MES «UM_2», FREQ «Q», PERIOD «2018-Q4», «2019-Q1», «2019-Q4» und «2020-Q1»"}
+      - {id: entscheid_c_5_8, at: "Entscheid C-5.8"}
+    rationale: >-
+      Wie bei den Männern.
 
   cross_border_commuters_men:
     kind: assumption

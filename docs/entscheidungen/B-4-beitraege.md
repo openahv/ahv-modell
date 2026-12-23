@@ -17,8 +17,10 @@ Einkommen 2025 des BSV, das Selbstständige und Nichterwerbstätige schon enthä
 1. $C(t) = \kappa_C\,\tau(t)\,L(t)$ mit $L$ = AHV-pflichtige Einkommen und $\tau$ = Satz der Arbeitnehmenden plus jener
    der Arbeitgebenden (8,7 Prozent).
 2. Die Einkommen wachsen je Geschlecht mit Erwerbsvolumen, Lohnindex und Strukturfaktor; der Freibetrag nach dem
-   Referenzalter geht davon ab.
-3. Einen eigenen Term für Selbstständige und Nichterwerbstätige gibt es nicht.
+   Referenzalter geht davon ab. Das Erwerbsvolumen eines Jahres ist das Mittel zweier Jahresenden
+   ([Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)).
+3. Einen eigenen Term für Selbstständige und Nichterwerbstätige gibt es im Basisfall nicht. Eine unsichere Annahme schaltet ihn ein
+   ([Entscheid L-3.6 (Unsichere Annahmen mit einem zweiten Wert)](L-3-sensitivitaet-und-unsicherheit.md#l-3-6)).
 
 **Begründung:** Die AHV erhebt ihre Beiträge als festen Prozentsatz des massgebenden Einkommens, ohne Obergrenze
 (Art. 5 und 13 AHVG). Die Summe der Beiträge folgt darum direkt aus der Summe der Einkommen; eine Verteilung braucht
@@ -32,18 +34,20 @@ Nichterwerbstätigen und die Kurzarbeits- und Schlechtwetterentschädigungen. Vo
 ([Entscheid B-1.2 (Strukturfaktor je Geschlecht bis 2040)](B-1-loehne.md#b-1-2)).
 
 Selbstständige zahlen höchstens 8,1 Prozent und auf tiefen Einkommen weniger (Art. 8 AHVG), Nichterwerbstätige einen
-Betrag nach Vermögen und Renteneinkommen (Art. 10 AHVG). Wie viel diese Gruppen an Beiträgen zahlen, ist nicht getrennt
-veröffentlicht, weder in der AHV-Statistik 2025 noch in der Sozialversicherungsstatistik 2026. Ein eigener Term
-hätte darum keinen Startwert. Ihre tieferen Sätze und ihr Anteil im Startjahr stecken im Kalibrierungsfaktor
+Betrag nach Vermögen und Renteneinkommen (Art. 10 AHVG). Was sie zahlen, ist veröffentlicht: 2025 zusammen 2’110 Mio. Franken, 5,4 Prozent der
+Beiträge an die AHV. Nach den Meldungen der Ausgleichskassen kommen davon gut drei Viertel von den Selbstständigen (rund 1,6 Milliarden) und knapp ein Viertel von den
+Nichterwerbstätigen (rund 0,5 Milliarden Franken). Einen eigenen Term hat der Basisfall trotzdem nicht: Das BSV wendet den Strukturfaktor auf alle Beiträge an, und
+offen ist, woran es ihn misst. Wie die Beiträge der zwei Gruppen weiter wachsen, nennt keine Projektion. Bleiben jene der Selbstständigen bis 2040 in Franken
+gleich und wachsen jene der Nichterwerbstätigen um 3 Prozent pro Jahr, liegt der Fonds 2040 um 7,1 und 2070 um 38,5 Prozentpunkte einer Jahresausgabe tiefer
+(Entscheid L-3.6). Ihre tieferen Sätze und ihr Anteil im Startjahr stecken im Kalibrierungsfaktor
 ([Entscheid B-4.3 (Kalibrierungsfaktor der Beiträge)](B-4-beitraege.md#b-4-3)); danach wachsen ihre Einkommen wie die
-Löhne. Verschiebt sich ihr Anteil, verschiebt sich auch der richtige Faktor; die Grösse ist ohne Daten nicht
-bestimmbar. Das ist ein Streitpunkt im Kapitel
-[«Unklarheiten und Streitpunkte»](../methodenbericht/unklarheiten.qmd#sec-weitere-unklarheiten). Einen Parameter für
-den Satz der Selbstständigen führt das Modell darum nicht; ein eigener Term bräuchte ihn zusammen mit einem Startwert.
+Löhne. Verschiebt sich ihr Anteil, verschiebt sich auch der richtige Faktor, um 0,07 Prozent, wenn der Anteil der Selbstständigen an den Einkommen um einen
+Prozentpunkt steigt. Das ist ein Streitpunkt im Kapitel
+[«Unklarheiten und Streitpunkte»](../methodenbericht/unklarheiten.qmd#sec-weitere-unklarheiten).
 
 Die Einkommen fliessen über das ganze Jahr, die Bestände der Bevölkerung und der Erwerbsquoten zählen am
-31. Dezember. Das Modell nimmt wie bei den Renten den Bestand am Jahresende; ob für die Beiträge das Mittel zweier
-Jahresenden besser passte, ist offen und im selben Kapitel ausgewiesen.
+31. Dezember. Bis Version 1.0 nahm das Modell für Renten und Beiträge den Bestand am Jahresende. Seit Version 2.0
+gilt für beide das Mittel zweier Jahresenden.
 
 **Quellen:**
 
@@ -51,22 +55,27 @@ Jahresenden besser passte, ist offen und im selben Kapitel ausgewiesen.
   «VW_EC_3», Zelle CD11 (AHV-pflichtiges Einkommen 2025) mit Fussnote 4 (Abgrenzung).
 - `ahvg_2026` (AHVG, Stand 1.1.2026), Fundstelle: Art. 5 Abs. 1 (4,35 Prozent der Arbeitnehmenden), Art. 13 (gleich
   viel der Arbeitgebenden), Art. 8 Abs. 1 (Selbstständige), Art. 10 (Nichterwerbstätige).
+- `compenswiss_geschaeftsbericht_2025` (compenswiss, Geschäftsbericht 2025), Fundstelle: S. 72, Zeile «Persönliche Beiträge» (AHV 2025
+  2’110,2 Mio. Franken).
+- `bsv_ahv_beitraege_2021_2025` (BSV, Durchführung der AHV, Tabelle 3), Fundstelle: Blatt «2025», Zelle F7 und G7 (Selbstständige 76,5
+  Prozent, Nichterwerbstätige 23,5 Prozent der persönlichen Beiträge an AHV, IV und EO).
 
 **Verworfene Alternativen:**
 
-- Ein eigener Term für Selbstständige und Nichterwerbstätige: Ihre Beiträge sind nicht getrennt veröffentlicht; der
-  Term hätte keinen Startwert.
+- Ein eigener Term für Selbstständige und Nichterwerbstätige im Basisfall: Startwerte gibt es, aber keine Projektion des Wachstums. Das BSV wendet seinen
+  Strukturfaktor auf alle Beiträge an (siehe Begründung).
 - Start bei der Lohnsumme der Arbeitnehmenden allein: Die Selbstständigen und Nichterwerbstätigen fehlten im
   Wachstum.
-- Mittel zweier Jahresenden als Erwerbsvolumen eines Jahres: nicht geprüft besser, und die Renten rechnen mit dem
-  Bestand am Jahresende; bleibt als ausgewiesene Alternative.
+- Erwerbsvolumen am 31. Dezember (bis Version 1.0): Der Lohn fliesst über das ganze Jahr. Die Beiträge der letzten Jahre trennen die
+  zwei Wege nicht, bei den Renten entscheidet die Rechnung klar für das Mittel, und beide gehören zusammen.
 
 **Wirkung:** Die Beiträge 2025 treffen die Betriebsrechnung (39’313 Mio. Franken) auf 0,01 Mio. Franken. Von 2025 bis
-2040 wachsen sie nominal um 47,92 Prozent; die Faktoren, die sich dazu multiplizieren, sind Teuerung 14,72,
-Reallohn 9,06, Strukturfaktor 6,39, Bevölkerung 6,14, Erwerbsquoten und Pensen 2,96, Grenzgänger und
-Kurzaufenthalter 1,61 und Freibetrag 0,07 Prozent (Kapitel «Erwerb und Lohnsumme», Zerlegung des Wachstums, erzeugt von
-`uv run ahv build-docs`). Mit dem Mittel zweier Jahresenden lägen die Beiträge 2030 um 0,15, 2040 um 0,25 und 2055 um 0,44 Prozent höher (Lauf im Test
-`test_mean_of_two_year_ends_would_raise_the_contributions`, `tests/test_labour_model.py`).
+2040 wachsen sie nominal um 47,55 Prozent; die Faktoren, die sich dazu multiplizieren, sind Teuerung 14,72,
+Reallohn 9,06, Strukturfaktor 6,39, Bevölkerung 6,07, Erwerbsquoten und Pensen 2,90, Grenzgänger und
+Kurzaufenthalter 1,56 und Freibetrag 0,00 Prozent (Kapitel «Erwerb und Lohnsumme», Zerlegung des Wachstums, erzeugt von
+`uv run ahv build-docs`). Gegen das Erwerbsvolumen am 31. Dezember liegen die Beiträge 2026 um 0,41 und 2040 um 0,18 Prozent tiefer und
+2055 um 0,01 Prozent höher (Lauf im Test `test_mean_of_two_year_ends_lowers_the_first_contributions`,
+`tests/test_labour_model.py`).
 
 **Im Modell:** Parameter `ahv_income_start`, `contribution_rate_employee`, `contribution_rate_employer`,
 `contribution_calibration`; Gleichungen @eq-lohnsumme und
@@ -82,7 +91,7 @@ Kurzaufenthalter 1,61 und Freibetrag 0,07 Prozent (Kapitel «Erwerb und Lohnsumm
 `test_contributions_use_the_calibration_and_rate_of_each_year`. Gegen das BSV gilt ±1 Prozent je Jahr zu Preisen von
 2025 als Prüfschwelle, keine Abnahmegrenze
 ([Entscheid D-4.1 (Prüfschwellen gegen die Finanzperspektiven)](D-4-abgleich-mit-dem-bsv.md#d-4-1)): Die Beiträge
-liegen 2026 bis 2040 um +0,26 bis +1,35 Prozent über dem BSV, in 8 von 15 Jahren innerhalb der Schwelle (Kapitel
+liegen 2026 bis 2040 um −0,15 bis +1,10 Prozent neben dem BSV, in 14 von 15 Jahren innerhalb der Schwelle (Kapitel
 «Erwerb und Lohnsumme», Abgleich mit dem BSV, erzeugt von `uv run ahv build-docs`); die Überleitung je Jahr steht in
 [Entscheid D-4.4 (Überleitung je Jahr)](D-4-abgleich-mit-dem-bsv.md#d-4-4).
 
@@ -103,6 +112,8 @@ von den Einkommen ab, im Jahr des Referenzalters anteilig, und der Freibetrag bl
    31. Dezember minus Referenzalter des Jahrgangs.
 2. Das gemessene Einkommen 2025 ist schon nach dem Freibetrag; vor dem Freibetrag wächst es wie die übrigen
    Einkommen, und der Freibetrag des Jahres geht davon ab.
+3. Frei ist je Person höchstens das eigene Einkommen
+   ([Entscheid B-4.5 (Einkommen unter dem Freibetrag nach dem Referenzalter)](B-4-beitraege.md#b-4-5)).
 
 **Begründung:** Wer nach dem Referenzalter erwerbstätig ist, zahlt Beiträge nur auf dem Einkommen über dem Freibetrag;
 im Jahr, in dem das Referenzalter erreicht wird, gilt er anteilig (Art. 4 Abs. 2 Bst. b AHVG, Art. 6quater AHVV). Wer
@@ -113,10 +124,10 @@ Mittel ein halbes Jahr Freibetrag. Für die Frauen der Jahrgänge 1960 bis 1963 
 (64 bis 64¾ Jahre). Der Freibetrag ist ein fester Betrag in Franken; das Modell lässt ihn nominal, weil ihn nur die
 Verordnung ändert, und mit steigenden Löhnen wird er relativ kleiner.
 
-Drei Vereinfachungen sind ausgewiesen: Jede erwerbstätige Person nach dem Referenzalter verdient mindestens den
-Freibetrag, hat nur einen Arbeitgeber (der Freibetrag gilt je Arbeitgeber, Art. 6quater Abs. 1 AHVV) und verzichtet
-nicht auf den Freibetrag (Abs. 2, 3 und 5).
-Grenzgänger und Kurzaufenthalter nach dem Referenzalter erhalten keinen Freibetrag, weil ihr Alter nicht bekannt ist.
+Zwei Vereinfachungen sind ausgewiesen: Jede erwerbstätige Person nach dem Referenzalter hat nur einen Arbeitgeber (der
+Freibetrag gilt je Arbeitgeber, Art. 6quater Abs. 1 AHVV) und verzichtet nicht auf den Freibetrag (Abs. 2, 3 und 5).
+Grenzgänger und Kurzaufenthalter nach dem Referenzalter erhalten keinen Freibetrag. Es sind wenige: Ende 2025 waren 4’448
+Grenzgänger 65 oder älter (Grenzgängerstatistik des BFS), ihr Freibetrag macht rund 0,02 Prozent der Einkommen aus.
 Die genaue Form über die Geburtstage des Jahres und der Beginn im Folgemonat ändern die Beiträge in allen drei
 Szenarien bis 2130 um weniger als ein Hundertstelprozent; darum gilt die einfache Form.
 
@@ -133,9 +144,9 @@ Szenarien bis 2130 um weniger als ein Hundertstelprozent; darum gilt die einfach
 - Freibetrag mit den Löhnen indexiert: widerspricht der Verordnung, die einen festen Betrag nennt.
 - Referenzalter des Kalenderjahres statt des Jahrgangs: verfehlt die Übergangsjahrgänge der Frauen.
 
-**Wirkung:** 2025 macht der Freibetrag 0,70 Prozent der Einkommen vor dem Freibetrag aus, rund 3’205 Mio. Franken
+**Wirkung:** 2025 macht der Freibetrag 0,43 Prozent der Einkommen vor dem Freibetrag aus, rund 1’970 Mio. Franken
 (Lauf im Test `test_allowance_of_working_pensioners_in_2025`, `tests/test_labour_model.py`). Weil er nominal bleibt,
-trägt er von 2025 bis 2130 +0,58 Prozent zum Wachstum der Beiträge bei (Kapitel «Erwerb und Lohnsumme», Zerlegung des
+trägt er von 2025 bis 2130 +0,32 Prozent zum Wachstum der Beiträge bei (Kapitel «Erwerb und Lohnsumme», Zerlegung des
 Wachstums, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `pensioner_allowance` (amtlich); Gleichungen @eq-freibetrag und @eq-lohnsumme im Kapitel
@@ -162,7 +173,7 @@ Wachstums, erzeugt von `uv run ahv build-docs`).
 geteilt durch 8,7 Prozent der AHV-pflichtigen Einkommen 2025.
 
 1. Der Faktor gilt in allen Jahren und Szenarien gleich; in Szenariodateien hat er einen Wert, keinen Zeitpfad.
-2. Warum er unter 1 liegt, ist nur zum Teil geklärt und als Streitpunkt ausgewiesen.
+2. Er liegt unter 1, weil Selbstständige weniger zahlen und die neue Rechnungslegung zwei Posten abzieht, die im Einkommen 2025 fehlen.
 
 **Begründung:** Die Formel der Beiträge setzt alle Einkommen mit dem vollen Satz an. Die Betriebsrechnung bucht aber
 weniger: Die Selbstständigen zahlen tiefere Sätze, die Nichterwerbstätigen nach eigener Regel, und Rechnung und
@@ -173,11 +184,14 @@ fest, nie am Verlauf einer fremden Projektion ([Entscheid V-1.4 (Kalibrierungsfa
 Beiträge wirkt er nicht, und die nötigen Lohnprozente hängen nicht davon ab, welches Einkommen 2025 gilt.
 
 Der Abstand zu 1 hat zwei Teile. Ein dauerhafter Teil von 0,99688: So hoch lag das Verhältnis der Beiträge zum vollen
-Satz der Einkommen im Mittel 2015 bis 2024 in der alten Rechnungslegung, von Jahr zu Jahr fast gleich. Und ein Rest von
-0,99807, der nur 2025 vorkommt: Von 2024 auf 2025 wuchs das Einkommen um 1,9 Prozent, die Beiträge um 1,3 Prozent. Der
-Rest liegt wahrscheinlich im Einkommen 2025, dessen Gleichlauf mit den Beiträgen bricht; ein Wechsel der
-Rechnungslegung oder ein tatsächlich schwaches Wachstum der Beiträge bleiben möglich, und ob das Einkommen 2025
-definitiv ist, sagt die Datei nicht. Dieser Teil ist ungeklärt und steht als Streitpunkt im Kapitel
+Satz der Einkommen im Mittel 2015 bis 2024 in der alten Rechnungslegung, von Jahr zu Jahr fast gleich. Er kommt zum grössten Teil vom tieferen Satz der
+Selbstständigen. Und ein Rest von 0,99807, der nur 2025 vorkommt. Ihn erklären zwei Buchungen der neuen Rechnungslegung: Die Abgrenzung für Löhne, die noch nicht
+abgerechnet sind, sank 2025 um 78,6 Mio. Franken, und die Rückstellung für Beitragsverluste kostete 7,2 Mio. Ohne beide ist das Verhältnis 2025 0,997125, 2024 war es in der
+alten Rechnungslegung 0,997126. Daraus folgt wohl, dass das BSV das Einkommen 2025 aus den Beiträgen ohne diese Posten hochgerechnet hat. Das BSV sagt es nicht.
+
+Der gebuchte Betrag bleibt der richtige Start, denn die Abgrenzung ordnet die Beiträge dem Jahr zu, in dem die Löhne verdient wurden, und das BSV startet beim selben Betrag. Die
+Abgrenzung ist aber eine Schätzung, und sie sank, obwohl die Löhne stiegen. Wäre sie mit den Löhnen gewachsen, lägen die Beiträge aller Jahre rund 0,3 Prozent höher, der Fonds 2040
+um 3,0 und 2070 um 10,7 Prozentpunkte einer Jahresausgabe. Diese Unsicherheit zeigt nur nach oben. Mehr dazu im Kapitel
 [«Unklarheiten und Streitpunkte»](../methodenbericht/unklarheiten.qmd#sec-kappa-c). Die Prüfschwelle für
 Kalibrierungsfaktoren an der Vergangenheit ist für diesen Faktor formal verletzt, weil das Verhältnis mit dem
 Einkommenspfad der Rückrechnung schwankt; die Schwelle bleibt
@@ -191,6 +205,8 @@ Einkommenspfad der Rückrechnung schwankt; die Schwelle bleibt
   (AHV-pflichtiges Einkommen 2025) und Zeile 11 (Einkommen 2015 bis 2024).
 - `bsv_svs_2026_ahv_finanzen` (BSV, Finanzen der AHV), Fundstelle: Blatt «AHV_AVS_2.2», Zeile 4 (Beiträge 2015 bis
   2025).
+- `compenswiss_geschaeftsbericht_2025` (compenswiss, Geschäftsbericht 2025), Fundstelle: S. 70 (Abgrenzung der Beiträge Ende 2024 1’954,3 und Ende
+  2025 1’875,7 Mio. Franken), S. 72 (Rückstellungen für Beitragsverluste 2025 −7,2 Mio.) und S. 62 (Schätzung nach der Chain-Ladder-Methode).
 
 **Verworfene Alternativen:**
 
@@ -202,13 +218,13 @@ Einkommenspfad der Rückrechnung schwankt; die Schwelle bleibt
 - Das Verhältnis 2024 in der neuen Rechnungslegung (knapp über 1): ein gemischtes Verhältnis aus zwei
   Rechnungslegungen, kein Beleg für 2025.
 
-**Wirkung:** Mit dem Wert 1 lägen die Beiträge 2026 bis 2040 um +0,77 bis +1,86 Prozent über dem BSV, 14 von 15 Jahren
-ausserhalb von ±1 Prozent, und der Fonds 2040 läge 19,6 statt 14,3 Prozent einer Jahresausgabe über dem BSV; mit dem
-dauerhaften Teil 0,99688 wären es 16,3 Prozent (Kapitel «Unklarheiten und Streitpunkte», Tabelle des
+**Wirkung:** Mit dem Wert 1 lägen die Beiträge 2026 bis 2040 um +0,36 bis +1,61 Prozent über dem BSV, 12 von 15 Jahren
+ausserhalb von ±1 Prozent, und der Fonds 2040 läge 13,4 statt 8,1 Prozent einer Jahresausgabe über dem BSV; mit dem
+dauerhaften Teil 0,99688 wären es 10,2 Prozent (Kapitel «Unklarheiten und Streitpunkte», Tabelle des
 Kalibrierungsfaktors, erzeugt von `uv run ahv build-docs`). Gegenüber dem Basisfall hebt der Wert 1 das Umlageergebnis
-2040, 2070 und 2130 um 0,3, 0,3 und 0,4 und den Fonds um 5,3, 18,9 und 70,7 Prozentpunkte der Ausgaben (dasselbe
+2040, 2070 und 2130 um 0,3, 0,3 und 0,4 und den Fonds um 5,2, 18,6 und 69,7 Prozentpunkte der Ausgaben (dasselbe
 Kapitel, Tabelle «Wirkung der Alternativen»). In den fünf rollierenden Rückrechnungen liegen die Beiträge mit dem
-Faktor im Mittel −1,14 Prozent neben der Rechnung, mit dem Wert 1 −0,64 Prozent; in 3 der 5 Läufe trifft der Wert 1
+Faktor im Mittel −1,04 Prozent neben der Rechnung, mit dem Wert 1 −0,54 Prozent; in 2 der 5 Läufe trifft der Wert 1
 besser (dasselbe Kapitel).
 
 **Im Modell:** Parameter `contribution_calibration` (Kalibrierung); Gleichung @eq-kalibrierung im Kapitel «Erwerb und
@@ -242,7 +258,9 @@ Einkommen unterscheiden. Die Renten rechnet das Modell je Jahrgang in Minimalren
 Eine amtliche Verteilung der AHV-pflichtigen Einkommen ist zuletzt für das Jahr 1999 erschienen und seither nicht
 mehr; aktuell gibt es nur die Summe und die Rentnerinnen und Rentner nach massgebendem Einkommen. Ohne amtliche Quelle verwendet das Modell keine Werte
 ([Entscheid Q-1.1 (Amtliche Quellen als Grundlage)](Q-1-quellen.md#q-1-1)). Die Folge ist eine ausgewiesene
-Vereinfachung: Alle Vollzeitstellen eines Geschlechts verdienen gleich viel, in jedem Alter. Verschiebt sich das
+Vereinfachung: Alle Vollzeitstellen eines Geschlechts verdienen gleich viel, in jedem Alter. Nur für den Freibetrag nach dem
+Referenzalter rechnet das Modell mit einer Verteilung aus zwei Werten
+([Entscheid B-4.5](B-4-beitraege.md#b-4-5)). Verschiebt sich das
 Erwerbsvolumen zu Altern mit höheren oder tieferen Löhnen, fängt das nur der Strukturfaktor auf.
 
 **Quellen:** keine aktuelle amtliche Quelle; die letzte Verteilung betrifft das Jahr 1999 und ist nicht im
@@ -264,5 +282,55 @@ jedem Alter» im Kapitel «Erwerb und Lohnsumme».
 
 **Geprüft:** nicht anwendbar; die Proportionalität prüfen die Tests der Beitragsformel in
 `tests/test_labour_formulas.py` (`test_contributions_are_calibration_times_rate_times_income_of_both_sexes`).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="b-4-5"></a>
+
+## B-4.5 Einkommen unter dem Freibetrag nach dem Referenzalter
+
+**Frage:** Wie rechnet das Modell mit Personen, die nach dem Referenzalter weniger als den Freibetrag verdienen?
+
+**Entscheid:** Je erwerbstätige Person nach dem Referenzalter ist höchstens das eigene Einkommen frei: das Mittel von
+Einkommen oder Freibetrag, je nachdem, was kleiner ist, mit einer Verteilung aus zwei Werten.
+
+1. 62 Prozent der Einkommen liegen unter dem Freibetrag von 16’800 Franken, das Mittel aller ist rund 30’000 Franken.
+2. Die Einkommen folgen einer Lognormalverteilung und wachsen mit den Löhnen und dem Strukturfaktor.
+
+_Gilt ab Version 2.0._ Vorher zog das Modell jeder Person den ganzen Freibetrag ab.
+
+**Begründung:** Nach Gesetz ist der Freibetrag höchstens das Einkommen selbst. Zieht man jeder Person 16’800
+Franken ab, als verdienten alle mindestens so viel, hat das zwei Folgen. Ein höherer Freibetrag wirkt rund
+zweieinhalbmal so stark wie beim Bund. Und weil der Freibetrag in Franken fest ist, gewinnt das Modell mit steigenden
+Löhnen auch bei jenen Beiträge, die gar nie über dem Freibetrag liegen.
+
+Das Niveau 2025 ändert sich nicht, denn das gemessene Einkommen ist schon nach dem Freibetrag. Das Wachstum ändert sich:
+Bei 62 Prozent wächst der freie Teil mit dem Lohn mit. Die Lognormalverteilung ist die übliche einfache Form für
+Einkommen und braucht nur die zwei Werte. Der Anteil steht beim Bundesrat, das Mittel ist eine Annahme.
+
+**Quellen:**
+
+- `bundesrat_bericht_erwerbstaetigkeit_2022` (Bericht des Bundesrates vom 16.12.2022 zum Postulat 19.3172), S. 19 und 29:
+  62 Prozent unter dem Freibetrag. S. 14: 26 Prozent arbeiten nach dem Referenzalter weiter.
+- `ahvv_2026` (AHVV), Art. 6quater: Freibetrag von 16’800 Franken im Jahr.
+
+**Verworfene Alternativen:**
+
+- Den Freibetrag nur bei 38 Prozent der Personen abziehen: trifft den Regler fast gleich gut, aber nicht das Wachstum
+  der Einkommen über die Grenze.
+- Den ganzen Freibetrag bei allen abziehen (bis Version 1.0): widerspricht der Quelle.
+
+**Wirkung:** Gegen die frühere Rechnung liegen die Beiträge 2040 um 0,07, 2070 um 0,20 und 2130 um 0,27 Prozent tiefer. Der Fonds
+liegt 2040 um 0,2, 2070 um 3,8 und 2130 um 24,5 Punkte einer Jahresausgabe tiefer. Ein um die Hälfte höherer Freibetrag kostet 2030
+57 statt 166 und 2070 122 statt 217 Mio. Franken im Jahr.
+
+**Im Modell:** Parameter `pensioner_income_below_allowance_share` und `pensioner_income_mean`. Gleichung
+@eq-freibetrag-mittel im Kapitel «Erwerb und Lohnsumme». Funktion `exempt_income_per_person` in
+`src/ahv_model/labour/income.py`.
+
+**Regler:** nein; Werte der Statistik. Der Freibetrag hat einen Regler
+([Entscheid B-4.2 (Freibetrag nach dem Referenzalter)](B-4-beitraege.md#b-4-2)).
+
+**Geprüft:** `tests/test_pensioner_income.py`.
 
 **Festgelegt von:** der KI (Claude).

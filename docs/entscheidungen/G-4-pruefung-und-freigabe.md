@@ -84,12 +84,11 @@ Sonnet genügt.
 Für die Prüfung gilt: Ein zweites Modell findet andere Fehler als das Modell, das gebaut hat. Prüft dasselbe Modell,
 übersieht es leicht dieselben Fehler, die es beim Bau gemacht hat, weil es gleich denkt. Darum prüft nie das Modell,
 das gebaut hat. Dass Fable nie prüft, ist eine Vorgabe des Projekts: Fable soll bauen, nicht prüfen. Sie hat eine
-nützliche Folge: Weil Fable die Mechanik baut, liegt jede Prüfung bei einem Modell, das an der Mechanik nicht selbst
-gebaut hat. Sonnet mit Ultracode setzt mehrere Prüfer mit getrennten Prüfpunkten ein und lässt einen Skeptiker jeden gemeldeten Fehler
+nützliche Folge: Was Fable baut, prüft immer ein Modell, das daran nicht selbst gebaut hat. Sonnet mit Ultracode setzt mehrere Prüfer mit getrennten Prüfpunkten ein und lässt einen Skeptiker jeden gemeldeten Fehler
 nachprüfen; so werden auch Fehlalarme ausgesiebt.
 
-**Quellen:** keine amtliche Quelle; Grundlage ist die Wahl der KI-Modelle des Projekts, festgehalten in
-`CLAUDE.md` (Abschnitt «Modellwahl»).
+**Quellen:** keine amtliche Quelle; Grundlage ist die Wahl der KI-Modelle des Projekts. Dass ein anderes Modell prüft als
+baut, steht auch in `CLAUDE.md` (Abschnitt «Regeln»).
 
 **Verworfene Alternativen:**
 
@@ -99,14 +98,16 @@ nachprüfen; so werden auch Fehlalarme ausgesiebt.
 
 **Wirkung:** keine auf die Kernzahlen.
 
-**Im Modell:** kein Parameter. Regel in `CLAUDE.md` (Abschnitt «Modellwahl»); die Angaben im Pull Request regelt
-[Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1); mit der Veröffentlichung je
-Bauschritt eine Zeile unter `docs/entstehung/`, welches Modell gebaut und welches geprüft hat.
+**Im Modell:** kein Parameter. Grundregel in `CLAUDE.md` (Abschnitt «Regeln»); die Angaben im Pull Request regelt
+[Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1); je
+Bauschritt sagt eine Zeile unter `docs/entstehung/`, welches Modell gebaut und welches geprüft hat.
 
 **Regler:** nein, keine Grösse des Modells.
 
 **Geprüft:** kein Test. Der Mensch, der freigibt, achtet darauf, dass ein anderes Modell geprüft hat als gebaut
-([Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1)).
+([Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1)). Bis Version 1.0 wich der Bau in zwei Punkten von der
+Aufteilung ab: Erwerb und Beiträge, Finanzen, Langfrist und die Prüfung an der Vergangenheit hat Opus gebaut und Sonnet geprüft. Routinearbeit
+von Sonnet prüfte in vier Bauschritten Sonnet selbst, Opus sah danach den Endstand durch ([So ist OpenAHV entstanden](../entstehung/README.md)).
 
 **Festgelegt von:** dem Projekt OpenAHV.
 
@@ -142,7 +143,7 @@ Endstand; so ist er eine Anleitung, mit der man den Block heute nachbauen könnt
 
 **Wirkung:** keine auf die Kernzahlen.
 
-**Im Modell:** Seiten unter `docs/entstehung/`, je eine pro Bauschritt, die mit der Veröffentlichung dazukommen
+**Im Modell:** Seiten unter `docs/entstehung/`, je eine pro Bauschritt
 ([Entscheid G-1.5 (Inhalt und Geschichte des öffentlichen Repos)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-5)).
 
 **Regler:** nein, keine Grösse des Modells.
@@ -177,9 +178,7 @@ Mehrere Agenten, die einander widerlegen, finden solche Fehler zuverlässiger. F
 Stresstest gezielt nach Annahmen und Reglerwerten, die zu unsinnigen Ergebnissen führen. Überall sonst wären die
 Kosten von Ultracode nicht gerechtfertigt.
 
-**Quellen:** keine amtliche Quelle; Grundlage ist der Projektentscheid. Die Regel für Quellen, Referenzwerte und den
-Abgleich mit dem BSV steht auch in `CLAUDE.md`
-(Abschnitt «Modellwahl»).
+**Quellen:** keine amtliche Quelle; Grundlage ist der Projektentscheid.
 
 **Verworfene Alternativen:**
 
@@ -190,9 +189,9 @@ Abgleich mit dem BSV steht auch in `CLAUDE.md`
 
 **Wirkung:** keine auf die Kernzahlen.
 
-**Im Modell:** kein Parameter. Regel in `CLAUDE.md`; `.claude/settings.json` begrenzt Workflows (Abläufe, in denen
+**Im Modell:** kein Parameter. `.claude/settings.json` begrenzt Workflows (Abläufe, in denen
 mehrere Agenten zusammenarbeiten) auf mittlere Grösse
-(`workflowSizeGuideline: medium`); mit der Veröffentlichung nennen die Entstehungsseiten je Bauschritt, womit gebaut
+(`workflowSizeGuideline: medium`); die Entstehungsseiten nennen je Bauschritt, womit gebaut
 und geprüft wurde.
 
 **Regler:** nein, keine Grösse des Modells.
@@ -217,6 +216,7 @@ und ohne Schwelle.
    und 2130.
 2. Eine Änderung, die Zahlen verschieben soll, nennt im Pull Request die Kernzahlen vorher und nachher.
 3. Eine Änderung, die Zahlen nicht verschieben soll, zeigt, dass alle Szenarien bitgleich bleiben.
+4. Werte, die nur auf einer Seite stehen, zählt die Zusammenfassung eigens und nennt ihre Grösse zuoberst.
 
 **Begründung:** Wer eine Änderung freigibt, muss wissen, was sie an den Ergebnissen ändert. Eine Formel kann richtig
 aussehen und trotzdem den Fonds 2070 um Milliarden verschieben. Der Vergleich mit dem Hauptzweig zeigt das bei jedem
@@ -247,7 +247,7 @@ eines Stands), `src/ahv_model/compare.py` mit dem Befehl `uv run ahv compare`; `
 (`test_compare_adds_the_note_for_years_after_the_comparison`) ruft `uv run ahv compare` mit zwei gleichen Ständen auf
 und prüft nur, dass der Befehl läuft und den Hinweis zu Jahren nach dem Abgleich mit dem BSV genau dann ausgibt, wenn
 solche Jahre vorkommen. `tests/test_cli.py` prüft die Differenzen und die Tabelle
-(`test_compare_puts_moved_values_first_and_marks_a_missing_value`) und die Meldungen bei einer fehlenden Datei, bei
+(`test_compare_names_the_values_of_one_side_first_and_then_those_that_moved`) und die Meldungen bei einer fehlenden Datei, bei
 fehlenden Spalten und bei Werten, die keine Zahlen sind (`test_compare_reports_…`). Den bitgleichen Vergleich
 (Teilregel 3) rechnet `scripts/vergleich_mit_main.py` von Hand gegen einen Checkout des Hauptzweigs.
 
@@ -267,13 +267,17 @@ aneinander, und wo es keinen Lauf gibt, steht die Wirkung in Worten.
    `scripts/kernzahlen_entscheide.py` schreibt, oder auf eine Grösse, die der Methodenbericht aus einem Lauf zeigt.
 3. Eine Zahl, die kein Lauf rechnen kann, steht mit einem Test, der sie gegen einen Lauf prüft.
 4. Methodenbericht, Folien und Grafiken versprechen nichts für später.
+5. Steht neben einer eingesetzten Zahl ein Wort wie «darunter» oder «am meisten», hält eine Datei fest, was die Zahl
+   dafür erfüllen muss. Stimmt es nicht mehr, bricht der Bau des Berichts ab.
 
 **Begründung:** Eine abgetippte Zahl veraltet bei der nächsten Änderung einer Annahme, und niemand merkt es. In einem
 Modell, das jedes Jahr neue Daten bekommt und dessen Annahmen jeder per Regler ändern kann, wäre das bald bei vielen
 Zahlen der Fall. Darum kommt jede Zahl aus einer Variablen: Der Bau des Berichts rechnet sie neu, und ein Skript
 schreibt die Seite der Kernzahlen neu; ein Test vergleicht sie mit einem neuen Lauf. Wo eine Zahl im Text
 stehen muss, die kein Parameter steuert (etwa eine Wirkung, für die ein Teil des Modells abgeschaltet wird), hält ein
-Test sie fest. Gibt es keinen Lauf, beschreibt der Text die Richtung und die betroffenen Grössen in Worten, statt eine
+Test sie fest. Eine eingesetzte Zahl allein genügt aber nicht: Wechselt sie das Vorzeichen, sagt der Satz daneben das
+Gegenteil. So geschah es im Dezember 2026 an mehr als zehn Stellen, seither prüft der Bau auch das Wort. Gibt es keinen
+Lauf, beschreibt der Text die Richtung und die betroffenen Grössen in Worten, statt eine
 geschätzte Zahl zu nennen. Versprechen wie «folgt später» veralten ebenso und stehen darum nicht im Bericht; offene
 Punkte stehen auf der Seite «Grenzen und offene Punkte».
 
@@ -288,13 +292,14 @@ Modell kommen.
 **Wirkung:** keine auf die Kernzahlen; sie hält jede zitierte Zahl aktuell.
 
 **Im Modell:** `src/ahv_model/docs_build.py` (Befehl `uv run ahv build-docs`, Datei `docs/_variables.yml`),
+`src/ahv_model/docs_claims.py` mit `docs/methodenbericht/zahl_und_wort.yaml` (Punkt 5),
 `scripts/kernzahlen_entscheide.py` (mit `--check`), Seite `docs/entscheidungen/kernzahlen.md`.
 
 **Regler:** nein, keine Grösse des Modells.
 
 **Geprüft:** `tests/test_kernzahlen.py` (die Seite der Kernzahlen stimmt mit einem neuen Lauf überein),
 `tests/test_report_numbers_by_hand.py` (Zahlen, die kein Parameter steuert), `tests/test_validation_numbers.py` und
-`tests/test_benefits_docs.py` (Variablen des Berichts).
+`tests/test_benefits_docs.py` (Variablen des Berichts), `tests/test_docs_claims.py` (Wort und Zahl).
 
 **Festgelegt von:** dem Projekt OpenAHV.
 
@@ -339,8 +344,8 @@ und nicht in der Geschichte der Commits.
 **Wirkung:** keine auf die Kernzahlen.
 
 **Im Modell:** `docs/entscheidungen/` (Seiten je Überthema, Index `README.md`, Register `gepruefte-punkte.md`);
-`src/ahv_model/decisions.py` liest den Katalog. Die Seiten unter `docs/entstehung/` und die Wissenskarte in
-`CLAUDE.md` kommen mit der Veröffentlichung dazu.
+`src/ahv_model/decisions.py` liest den Katalog. Dazu die Seiten unter `docs/entstehung/` und die Wissenskarte in
+`CLAUDE.md`.
 
 **Regler:** nein, keine Grösse des Modells.
 
@@ -397,7 +402,7 @@ Methodenberichts).
 
 **Wirkung:** keine auf die Kernzahlen; die Seite zeigt, wie belastbar sie sind.
 
-**Im Modell:** Seite «Qualitätssicherung», die mit der Veröffentlichung dazukommt; Kapitel «Validierung» und
+**Im Modell:** Seite [«Qualitätssicherung»](../qualitaetssicherung.md); Kapitel «Validierung» und
 «Unklarheiten und Streitpunkte» des
 Methodenberichts; Prüfungen im Lauf: `check_population` (`src/ahv_model/demography/projection.py`), `check_accounts`
 (`src/ahv_model/finance/fund.py`).

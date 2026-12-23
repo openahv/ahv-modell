@@ -41,12 +41,26 @@ births. Its completed fertility is :math:`F(c) = \sum_a w_a\,\mathrm{TFR}(c + a)
              {\sum_a w_a\,\mathrm{TFR}^{\text{Sz}}(c + a)}
 
 Years before the base year are observed and the same in every run: there the deviation is 0.
+
+**With a higher cap for couples.** Of a capped couple the credits change nothing, because both
+pensions together stay at the cap. A higher cap lets them count. The size of the credits rises
+with the part :math:`h(t)` of the cut through the cap that the higher cap undoes
+(:func:`ahv_model.benefits.drivers.share_undone`; decision C-3.13):
+
+.. math::
+
+    g_0(t) = g_0 + g_1\,h(t)
+
+Without a change of the credits this changes nothing: the rise of the pensions through the cap
+already contains today's credits. The size counts after this rise :math:`u_s(t)`. The change goes
+into the new pension before the cap raises it, so it is divided by :math:`1 + u_s(t)` there.
 """
 
 from __future__ import annotations
 
 import numpy as np
 
+from ahv_model.benefits.drivers import share_undone
 from ahv_model.parameters import ResolvedParameters
 
 
@@ -101,10 +115,37 @@ def fertility_exposure(
     return np.maximum(0.0, 1.0 + elasticity * shift / scale)
 
 
+def credit_size(parameters: ResolvedParameters) -> np.ndarray:
+    r"""Part of the new pension from today's credits, :math:`g_0(t)` (@eq-gutschriften-plafond).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters: ``credit_effect_new_pension``, ``credit_effect_capped``,
+        ``couple_pension_cap_factor`` and ``couple_cap_form``.
+
+    Returns
+    -------
+    numpy.ndarray
+        Minimum pensions, ``[year]``.
+    """
+    undone = share_undone(
+        parameters["couple_pension_cap_factor"],
+        parameters.at_start("couple_pension_cap_factor"),
+        parameters.at_start("couple_cap_form"),
+    )
+    undone[0] = 0.0  # the base year is observed
+    return parameters["credit_effect_new_pension"] + parameters["credit_effect_capped"] * undone
+
+
 def credit_shift(
-    parameters: ResolvedParameters, profile: np.ndarray, first_age: int, entry_age: int
+    parameters: ResolvedParameters,
+    profile: np.ndarray,
+    first_age: int,
+    entry_age: int,
+    position: np.ndarray | None = None,
 ) -> np.ndarray:
-    r"""Change of the new pension through the credits, :math:`g_0\,(f\,\kappa - 1)`.
+    r"""Change of the new pension through the credits, :math:`g_0(t)\,(f\,\kappa - 1)`.
 
     Formula in the module docstring. The base year is observed: its shift is 0. Without a
     deviation of the height of the credits and of the birth rate it is 0 in every year, so the new
@@ -113,7 +154,7 @@ def credit_shift(
     Parameters
     ----------
     parameters : ResolvedParameters
-        Resolved parameters: ``credit_effect_new_pension``, ``credit_effect_factor``,
+        Resolved parameters of :func:`credit_size`, ``credit_effect_factor``,
         ``credit_fertility_elasticity``, ``total_fertility_rate`` and its path in the scenario.
     profile : numpy.ndarray
         Share of the births by age of the mother in the base year, ``[age]`` from ``first_age``.
@@ -121,11 +162,16 @@ def credit_shift(
         First age of ``profile``.
     entry_age : int
         Age at which a cohort enters the pension statistics (65 years).
+    position : numpy.ndarray or None
+        Position of the year whose credits hold for the cohort, ``[year, sex]``: the year in which
+        it begins (:mod:`ahv_model.benefits.new_pensions`). ``None``: the year in which it reaches
+        the entry age.
 
     Returns
     -------
     numpy.ndarray
-        Change of the new pension in minimum pensions, ``[year]``; the same for both sexes.
+        Change of the new pension in minimum pensions, ``[year]``, the same for both sexes, or
+        ``[year, sex]`` with a ``position``.
     """
     rate = parameters["total_fertility_rate"]
     exposure = fertility_exposure(
@@ -136,8 +182,9 @@ def credit_shift(
         entry_age,
         parameters.at_start("credit_fertility_elasticity"),
     )
-    shift = parameters["credit_effect_new_pension"] * (
-        parameters["credit_effect_factor"] * exposure - 1.0
-    )
+    size, height = credit_size(parameters), parameters["credit_effect_factor"]
+    if position is not None:
+        size, height, exposure = size[position], height[position], exposure[:, None]
+    shift = size * (height * exposure - 1.0)
     shift[0] = 0.0
     return shift

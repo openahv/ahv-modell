@@ -23,10 +23,12 @@ from ahv_model.labour.income import (
     ahv_income,
     contributions,
     earlier_count_contributions,
+    exempt_income_per_person,
     gross_income_start,
     index_from_growth,
     labour_volume,
     nominal_wage_growth,
+    personal_contribution_factor,
 )
 from ahv_model.labour.participation import (
     contributing_only,
@@ -35,7 +37,9 @@ from ahv_model.labour.participation import (
     shift_for_reference_age,
     working_pensioners,
 )
+from ahv_model.numerics import mean_of_year_ends
 from ahv_model.parameters import ResolvedParameters
+from ahv_model.year_before import ages_on_1_january, from_two_year_ends
 
 SEX_NAMES = ("men", "women")
 """Order of the sexes in the arrays, as in module A."""
@@ -80,6 +84,8 @@ YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     "short_term_residents_women": ("Erwerbstätige Kurzaufenthalterinnen", "Personen"),
     "labour_volume_men": ("Erwerbsvolumen der Männer", "VZÄ"),
     "labour_volume_women": ("Erwerbsvolumen der Frauen", "VZÄ"),
+    "labour_volume_of_year_men": ("Erwerbsvolumen der Männer, Mittel des Jahres", "VZÄ"),
+    "labour_volume_of_year_women": ("Erwerbsvolumen der Frauen, Mittel des Jahres", "VZÄ"),
     "working_pensioners_men": (
         "Erwerbstätige Männer nach dem Referenzalter",
         "volle Jahre Freibetrag",
@@ -209,13 +215,51 @@ def run_labour(
     commuters = by_sex(parameters, "cross_border_commuters")
     short_term = by_sex(parameters, "short_term_residents")
     volume = labour_volume(contributing, contributing_fte, commuters + short_term)
+    # The share of the year above the reference age is in it: it counts the whole year.
     pensioners = working_pensioners(population, participation, first_age, reference_age)
-    allowance = parameters["pensioner_allowance"]
+    volume_of_year = volume
+    if from_two_year_ends(parameters):  # Entscheid C-5.8
+        # On 1 January: the people of the December before under the rules of the year, that is its
+        # duty to contribute and its reference age where that is lower.
+        rates, rates_fte = participation[:-1], participation_fte[:-1]
+        if np.any(ages_on_1_january(followed) != followed[:-1]):
+            shift_then = ages_on_1_january(followed) - current_law_reference_age[:-1]
+            rates, rates_fte = (
+                shift_for_reference_age(
+                    parameters.tables[name].in_years(years[:-1]),
+                    first_age,
+                    shift_then,
+                    shift_first_age,
+                )
+                for name in ("labour_force_participation", "labour_force_participation_fte")
+            )
+        heads, fte_paying = (
+            labour_force(
+                population[:-1],
+                contributing_only(rate, first_age, first_contributing_age[1:]),
+                first_age,
+            )
+            for rate in (rates, rates_fte)
+        )
+        volume_on_1_january = labour_volume(heads, fte_paying, (commuters + short_term)[:-1])
+        volume_of_year = mean_of_year_ends(
+            volume, labour_before_start(parameters, volume[0]), volume_on_1_january
+        )
+    # @eq-stellen-abstand: 1 in the base case (Entscheid L-3.6)
+    more_jobs = 1 + parameters["labour_volume_deviation"][:, None]
+    volume, volume_of_year = volume * more_jobs, volume_of_year * more_jobs
 
     wage_growth = nominal_wage_growth(parameters["inflation"], parameters["real_wage_growth"])
     wage_index = index_from_growth(wage_growth)
     price_index = index_from_growth(parameters["inflation"])
     structural_index = index_from_growth(by_sex(parameters, "structural_factor"))
+    allowance = exempt_income_per_person(
+        parameters["pensioner_allowance"],
+        wage_index[:, None] * structural_index,
+        parameters.at_start("pensioner_income_mean"),
+        parameters.at_start("pensioner_income_below_allowance_share"),
+        parameters.at_start("pensioner_income_threshold"),
+    )
     share_men = parameters.at_start("ahv_income_share_men")
     gross_start = gross_income_start(
         parameters.at_start("ahv_income_start"),
@@ -223,9 +267,18 @@ def run_labour(
         allowance,
         pensioners,
     )
-    income = ahv_income(gross_start, volume, wage_index, structural_index, allowance, pensioners)
+    income = ahv_income(
+        gross_start, volume_of_year, wage_index, structural_index, allowance, pensioners
+    )
     rate = parameters["contribution_rate_employee"] + parameters["contribution_rate_employer"]
     paid = contributions(parameters["contribution_calibration"], rate, income)
+    paid = paid * personal_contribution_factor(
+        parameters.at_start("personal_contribution_share"),
+        parameters["personal_contribution_growth"],
+        parameters.at_start("personal_contribution_link_year"),
+        years,
+        income.sum(axis=1),
+    )
     paid = paid + earlier_count_contributions(
         population,
         participation,
@@ -242,7 +295,7 @@ def run_labour(
         "nominal_wage_growth": wage_growth,
         "price_index": price_index,
         "wage_index": wage_index,
-        "pensioner_allowance_total": allowance * pensioners.sum(axis=1),
+        "pensioner_allowance_total": (allowance * pensioners).sum(axis=1),
         "ahv_income": income.sum(axis=1),
         "contribution_rate": rate,
         "contributions": paid,
@@ -256,6 +309,7 @@ def run_labour(
         columns[f"cross_border_commuters_{name}"] = commuters[:, sex]
         columns[f"short_term_residents_{name}"] = short_term[:, sex]
         columns[f"labour_volume_{name}"] = volume[:, sex]
+        columns[f"labour_volume_of_year_{name}"] = volume_of_year[:, sex]
         columns[f"working_pensioners_{name}"] = pensioners[:, sex]
         columns[f"structural_index_{name}"] = structural_index[:, sex]
         columns[f"ahv_income_{name}"] = income[:, sex]
@@ -271,6 +325,56 @@ def run_labour(
         yearly=yearly,
         official_until=last_official_year(parameters),
     )
+
+
+def labour_before_start(parameters: ResolvedParameters, volume_start: np.ndarray) -> np.ndarray:
+    r"""Labour volume at the end of the year before the base year.
+
+    It goes back with the growth :math:`g^{V}_s` that the employment statistics of the BFS
+    measured over the base year, full-time jobs from one end of the year to the other
+    (@eq-volumen-vorjahr; Entscheid C-5.8):
+
+    .. math::
+
+        V_s(t_0 - 1) = \frac{V_s(t_0)}{1 + g^{V}_s}
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with ``labour_volume_growth_start_men`` and
+        ``labour_volume_growth_start_women``.
+    volume_start : numpy.ndarray
+        :math:`V_s(t_0)`, labour volume at the end of the base year, FTE, ``[sex]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`V_s(t_0 - 1)` in FTE, ``[sex]``.
+    """
+    return volume_start / (1 + by_sex(parameters, "labour_volume_growth_start")[0])
+
+
+def fte_of_the_year(parameters: ResolvedParameters, at_the_end: np.ndarray) -> np.ndarray:
+    """Full-time equivalents of a year as the contributions count them (Entscheid C-5.8).
+
+    The mean of both ends of the year for a labour force that the volume is made of. The end of the
+    year before the base year goes back like the volume (:func:`labour_before_start`).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters of the run.
+    at_the_end : numpy.ndarray
+        Full-time equivalents at 31 December, ``[year, sex]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        The mean of each year in FTE, ``[year, sex]``; without the rule the value at its end.
+    """
+    if not from_two_year_ends(parameters):
+        return at_the_end
+    return mean_of_year_ends(at_the_end, labour_before_start(parameters, at_the_end[0]))
 
 
 def last_official_year(parameters: ResolvedParameters) -> int:

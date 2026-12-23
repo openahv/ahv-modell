@@ -27,6 +27,7 @@ from ahv_model.back_calculation import (
     casino_levy_left_out,
     compare_back_calculation,
     error_by_horizon,
+    minimum_pension_history,
     observed_structural_factor,
     residuals_without_calibration,
     rolling_back_calculation,
@@ -213,14 +214,14 @@ def test_comparison_has_every_item_in_every_year_2016_to_2025() -> None:
     ("quantity", "year", "deviation"),
     [
         # model over accounts minus one
-        ("expenditure", 2016, -0.003744507),
-        ("expenditure", 2021, -0.003890688),
-        ("expenditure", 2024, -0.001107280),
-        ("expenditure", 2025, -0.002661009),
-        ("revenue_excl_capital_income", 2016, 0.003122252),
-        ("revenue_excl_capital_income", 2021, -0.012022022),
-        ("revenue_excl_capital_income", 2024, -0.013316152),
-        ("revenue_excl_capital_income", 2025, 0.002576644),
+        ("expenditure", 2016, -0.002211206),
+        ("expenditure", 2021, -0.002096862),
+        ("expenditure", 2024, -0.000349636),
+        ("expenditure", 2025, 0.000952043),
+        ("revenue_excl_capital_income", 2016, 0.004957208),
+        ("revenue_excl_capital_income", 2021, -0.007727523),
+        ("revenue_excl_capital_income", 2024, -0.013194734),
+        ("revenue_excl_capital_income", 2025, 0.004399875),
     ],
 )
 def test_deviation_of_the_back_calculation(quantity: str, year: int, deviation: float) -> None:
@@ -262,11 +263,14 @@ def test_expenditure_is_within_the_tolerance_in_every_year() -> None:
     assert len(lines) == 10
 
 
-def test_revenue_misses_the_tolerance_in_2021_to_2024() -> None:
+def test_revenue_misses_the_tolerance_in_2022_to_2024() -> None:
+    """The step of the AHV income in 2021 is not in the inputs, so the contributions stay below the
+    accounts (Entscheid V-2.4). Until version 1.0 the revenue missed the tolerance in 2021 too
+    (−1.20 percent); with the mean of two year ends it is −0.77 there (Entscheid C-5.8)."""
     lines = _comparison()
     lines = lines[lines["quantity"] == "revenue_excl_capital_income"]
     missed = lines.loc[~lines["within"].astype(bool), "year"]
-    assert list(missed) == [2021, 2022, 2023, 2024]
+    assert list(missed) == [2022, 2023, 2024]
 
 
 @pytest.mark.parametrize(
@@ -347,18 +351,18 @@ def test_horizons_of_the_error_statistics() -> None:
 @pytest.mark.parametrize(
     ("quantity", "horizon", "mean", "largest", "largest_start"),
     [
-        ("expenditure", 1, -0.000777560, -0.003744507, 2015),
-        ("expenditure", 3, -0.000375120, -0.005992644, 2015),
-        ("expenditure", 5, 0.000104457, -0.005806446, 2015),
-        ("expenditure", 10, -0.002661009, -0.002661009, 2015),
-        ("revenue_excl_capital_income", 1, -0.002785290, -0.010155272, 2021),
-        ("revenue_excl_capital_income", 3, -0.006678939, -0.024080650, 2019),
-        ("revenue_excl_capital_income", 5, -0.014270398, -0.028550571, 2017),
-        ("revenue_excl_capital_income", 10, 0.002576644, 0.002576644, 2015),
-        ("contributions", 1, -0.003290997, -0.013016388, 2021),
-        ("contributions", 3, -0.009626351, -0.035375049, 2019),
-        ("contributions", 5, -0.021258130, -0.042600893, 2017),
-        ("contributions", 10, -0.001512931, -0.001512931, 2015),
+        ("expenditure", 1, -0.000240313, -0.002211206, 2015),
+        ("expenditure", 3, 0.000476122, 0.004493980, 2019),
+        ("expenditure", 5, 0.000933050, 0.005736819, 2019),
+        ("expenditure", 10, 0.000952043, 0.000952043, 2015),
+        ("revenue_excl_capital_income", 1, -0.001145747, -0.006056579, 2021),
+        ("revenue_excl_capital_income", 3, -0.004745515, -0.023430743, 2019),
+        ("revenue_excl_capital_income", 5, -0.013257751, -0.028031766, 2017),
+        ("revenue_excl_capital_income", 10, 0.004399875, 0.004399875, 2015),
+        ("contributions", 1, -0.001212216, -0.007585014, 2021),
+        ("contributions", 3, -0.007212946, -0.034759724, 2019),
+        ("contributions", 5, -0.020111015, -0.042221112, 2017),
+        ("contributions", 10, 0.000055942, 0.000055942, 2015),
     ],
 )
 def test_error_by_horizon(
@@ -400,16 +404,16 @@ def test_contribution_error_by_target_year_over_the_base_years() -> None:
     contributions = rolling[rolling["quantity"] == "contributions"]
     by_year = contributions.groupby("year")["deviation"].mean()
     expected = {  # mean over the runs that reach the year, model over accounts minus one
-        2016: 0.004406940,
-        2017: 0.010853724,
-        2018: 0.001773999,
-        2019: -0.003183446,
-        2020: -0.001431220,
-        2021: -0.025063437,
-        2022: -0.030354538,
-        2023: -0.020063207,
-        2024: -0.016933608,
-        2025: 0.001988952,
+        2016: 0.006476967,
+        2017: 0.014078577,
+        2018: 0.004201727,
+        2019: -0.000843460,
+        2020: 0.002238124,
+        2021: -0.021225639,
+        2022: -0.028059449,
+        2023: -0.024317465,
+        2024: -0.017595449,
+        2025: 0.002925365,
     }
     for year, value in expected.items():
         assert by_year[year] == pytest.approx(value, abs=PIN)
@@ -478,39 +482,39 @@ def test_rest_line_of_the_rounding_of_the_bsv_by_year() -> None:
 def test_parts_of_2040() -> None:
     row = _parts().loc[2040].to_dict()
     # million francs, model minus BSV (expenditure with the sign it has in the fund)
-    assert row["contributions"] == pytest.approx(734.075446742, abs=PIN)
-    assert row["federal_contribution"] == pytest.approx(112.661832093, abs=PIN)
+    assert row["contributions"] == pytest.approx(590.151289125, abs=PIN)
+    assert row["federal_contribution"] == pytest.approx(130.625933019, abs=PIN)
     assert row["vat_revenue"] == pytest.approx(-39.474633247, abs=PIN)
     assert row["other_revenue"] == pytest.approx(-43.617821340, abs=PIN)
-    assert row["expenditure"] == pytest.approx(-501.296198480, abs=PIN)
-    assert row["interest_on_gap"] == pytest.approx(354.657656474, abs=PIN)
-    assert row["investment_rest"] == pytest.approx(37.207031197, abs=PIN)
+    assert row["expenditure"] == pytest.approx(-590.227391183, abs=PIN)
+    assert row["interest_on_gap"] == pytest.approx(197.176757255, abs=PIN)
+    assert row["investment_rest"] == pytest.approx(12.763511001, abs=PIN)
     assert row["bsv_rounding"] == pytest.approx(0.0, abs=PIN)
-    assert row["fund_gap"] == pytest.approx(12216.670009620, abs=PIN)
+    assert row["fund_gap"] == pytest.approx(6982.984447461, abs=PIN)
     assert row["bsv_expenditure"] == pytest.approx(85700.0, abs=PIN)
 
 
 def test_cumulated_gap_in_percent_of_the_expenditure_of_2040() -> None:
     row = cumulated_fund_gap(_parts()).loc[2040].to_dict()
     # the lines summed since 2026, in percent of the expenditure of the BSV in 2040 (85 700)
-    assert row["contributions"] == pytest.approx(8.265094925, abs=PIN)
-    assert row["federal_contribution"] == pytest.approx(-0.930349938, abs=PIN)
+    assert row["contributions"] == pytest.approx(5.825446772, abs=PIN)
+    assert row["federal_contribution"] == pytest.approx(-0.342637089, abs=PIN)
     assert row["vat_revenue"] == pytest.approx(0.016993851, abs=PIN)
     assert row["other_revenue"] == pytest.approx(-0.426216243, abs=PIN)
-    assert row["expenditure"] == pytest.approx(4.306005853, abs=PIN)
-    assert row["interest_on_gap"] == pytest.approx(2.774266488, abs=PIN)
-    assert row["investment_rest"] == pytest.approx(-0.023061449, abs=PIN)
+    assert row["expenditure"] == pytest.approx(1.396536304, abs=PIN)
+    assert row["interest_on_gap"] == pytest.approx(1.515579124, abs=PIN)
+    assert row["investment_rest"] == pytest.approx(-0.109953552, abs=PIN)
     # the rest line of the rounding of the BSV, summed over 2026–2040
     assert row["bsv_rounding"] == pytest.approx(0.271878646 + 0.000545395, abs=PIN)
-    # the gap of the fund in 2040: +14,26 percent of a year's expenditure
-    assert row["fund_gap"] == pytest.approx(14.255157537, abs=PIN)
+    # the gap of the fund in 2040: +8,15 percent of a year's expenditure
+    assert row["fund_gap"] == pytest.approx(8.148173218, abs=PIN)
 
 
 def test_cumulated_gap_of_2026() -> None:
     row = cumulated_fund_gap(_parts()).loc[2026].to_dict()
     # (-2 + 0,46741193) of 58 478 million
     assert row["bsv_rounding"] == pytest.approx(-0.003420090 + 0.000799295, abs=PIN)
-    assert row["fund_gap"] == pytest.approx(0.249339119, abs=PIN)  # 145,81 of 58 478 million
+    assert row["fund_gap"] == pytest.approx(-0.092807531, abs=PIN)  # -54,27 of 58 478 million
 
 
 def test_cumulated_lines_add_up_to_the_gap() -> None:
@@ -568,60 +572,61 @@ def test_causes_agree_with_the_lines_of_the_cumulated_gap() -> None:
 
 def test_causes_of_2040() -> None:
     row = _causes().loc[2040].to_dict()
-    # percent of the expenditure of the BSV in 2040, summed since 2026
-    assert row["contributions_volume"] == pytest.approx(4.719771670, abs=PIN)
-    assert row["contributions_bsv"] == pytest.approx(4.986052401, abs=PIN)
-    assert row["contributions_other"] == pytest.approx(-1.440729146, abs=PIN)
-    assert row["thirteenth_pension"] == pytest.approx(0.789007248, abs=PIN)
-    assert row["expenditure_other"] == pytest.approx(3.516998605, abs=PIN)
-    assert row["federal_contribution"] == pytest.approx(-0.930349938, abs=PIN)
+    # percent of the expenditure of the BSV in 2040, summed since 2026; the labour volume counts as
+    # the mean of the year, like the contributions (Entscheid C-5.8)
+    assert row["contributions_volume"] == pytest.approx(2.436072101, abs=PIN)
+    assert row["contributions_bsv"] == pytest.approx(4.964580547, abs=PIN)
+    assert row["contributions_other"] == pytest.approx(-1.575205876, abs=PIN)
+    assert row["thirteenth_pension"] == pytest.approx(0.642745615, abs=PIN)
+    assert row["expenditure_other"] == pytest.approx(0.753790689, abs=PIN)
+    assert row["federal_contribution"] == pytest.approx(-0.342637089, abs=PIN)
     assert row["vat_and_other"] == pytest.approx(-0.409222392, abs=PIN)
-    assert row["interest_and_rest"] == pytest.approx(3.023629090, abs=PIN)
-    assert row["fund_gap"] == pytest.approx(14.255157537, abs=PIN)
+    assert row["interest_and_rest"] == pytest.approx(1.678049623, abs=PIN)
+    assert row["fund_gap"] == pytest.approx(8.148173218, abs=PIN)
 
 
 def test_causes_with_the_observed_start() -> None:
     """With the observed population as start the causes add up to the gap too; the gap in 2040
-    is 12.77 percent of the expenditure of the BSV, 1.48 points less than with the start of the
+    is 6.68 percent of the expenditure of the BSV, 1.47 points less than with the start of the
     BFS scenario (the column «Startbestand» of the table)."""
     observed = explain_fund_gap_by_cause(_inputs(), "observed")
     summed = observed[list(CAUSES)].sum(axis=1)
     assert summed.to_numpy() == pytest.approx(observed["fund_gap"].to_numpy(), abs=1e-9)
     gap = float(observed["fund_gap"].to_dict()[2040])
-    assert gap == pytest.approx(12.773, abs=5e-4)
-    assert gap - float(_causes()["fund_gap"].to_dict()[2040]) == pytest.approx(-1.482, abs=5e-4)
+    assert gap == pytest.approx(6.676, abs=5e-4)
+    assert gap - float(_causes()["fund_gap"].to_dict()[2040]) == pytest.approx(-1.473, abs=5e-4)
 
 
 RESIDUALS = {
     2016: {
-        "contributions": 0.9503,
-        "ordinary_pensions": 0.1563,
-        "expenditure": 0.1524,
-        "federal_contribution": 0.1524,
+        "contributions": 1.1583,
+        "ordinary_pensions": -0.5713,
+        "expenditure": -0.5590,
+        "federal_contribution": -0.5590,
         "vat_revenue": 1.2360,
-        "investment_result": -1.6447,
+        "investment_result": -1.5059,
     },
     2025: {
-        "contributions": 0.3553,
-        "ordinary_pensions": 0.1473,
-        "expenditure": 0.2610,
-        "federal_contribution": 0.2610,
+        "contributions": 0.5130,
+        "ordinary_pensions": -0.3689,
+        "expenditure": -0.2435,
+        "federal_contribution": -0.2435,
         "vat_revenue": 6.5504,
-        "investment_result": -3.0355,
+        "investment_result": -2.6992,
     },
     2026: {
-        "contributions": 0.7696,
-        "expenditure": 0.3585,
-        "federal_contribution": 0.3632,
+        "contributions": 0.3572,
+        "expenditure": -0.3716,
+        "federal_contribution": -0.3669,
         "vat_revenue": -0.0440,
-        "investment_result": -0.0502,
+        "investment_result": 0.0073,
     },
     2040: {
-        "contributions": 1.7927,
-        "expenditure": 1.1145,
-        "federal_contribution": 1.1812,
+        "contributions": 1.5407,
+        "expenditure": 0.3493,
+        "federal_contribution": 0.4154,
         "vat_revenue": -0.5639,
-        "investment_result": 0.4212,
+        "investment_result": 0.5063,
     },
 }
 """Deviations without the calibration factors, in percent: the back-calculation from 2015
@@ -641,15 +646,15 @@ def test_residuals_without_calibration() -> None:
 
 def test_causes_of_2026() -> None:
     row = _causes().loc[2026].to_dict()
-    assert row["contributions_volume"] == pytest.approx(0.155676415, abs=PIN)
-    assert row["contributions_bsv"] == pytest.approx(0.054224579, abs=PIN)
-    assert row["contributions_other"] == pytest.approx(-0.030719531, abs=PIN)
-    assert row["thirteenth_pension"] == pytest.approx(0.017430311, abs=PIN)
-    assert row["expenditure_other"] == pytest.approx(0.152993326, abs=PIN)
-    assert row["federal_contribution"] == pytest.approx(-0.033474790, abs=PIN)
+    assert row["contributions_volume"] == pytest.approx(-0.139374754, abs=PIN)
+    assert row["contributions_bsv"] == pytest.approx(0.053407310, abs=PIN)
+    assert row["contributions_other"] == pytest.approx(-0.016614192, abs=PIN)
+    assert row["thirteenth_pension"] == pytest.approx(0.008482726, abs=PIN)
+    assert row["expenditure_other"] == pytest.approx(0.024026996, abs=PIN)
+    assert row["federal_contribution"] == pytest.approx(-0.005616179, abs=PIN)
     assert row["vat_and_other"] == pytest.approx(-0.014959890, abs=PIN)
-    assert row["interest_and_rest"] == pytest.approx(-0.051831300, abs=PIN)
-    assert row["fund_gap"] == pytest.approx(0.249339119, abs=PIN)
+    assert row["interest_and_rest"] == pytest.approx(-0.002159549, abs=PIN)
+    assert row["fund_gap"] == pytest.approx(-0.092807531, abs=PIN)
 
 
 def test_the_gap_of_2040_is_the_one_the_tolerance_is_measured_on() -> None:
@@ -659,21 +664,29 @@ def test_the_gap_of_2040_is_the_one_the_tolerance_is_measured_on() -> None:
 
 def test_observed_structural_factor_is_close_to_the_model_on_average() -> None:
     """Diagnosis (Entscheid V-2.4): the AHV income of the statistics, deflated by wage index
-    and labour volume. 2016–2025 on average 0.418 % per year observed, 0.397 % in the model; single
-    years scatter (2021 +2.88 %, the step of the AHV income; 2025 −0.96 %)."""
+    and labour volume, the volume as the mean of the year. 2016–2025 on average 0.399 % per year
+    observed, 0.393 % in the model; single years scatter (2021 +2.86 %, the step of the AHV income;
+    2025 −1.13 %)."""
     table = observed_structural_factor(_inputs_back_calculation())
     assert list(table.index) == list(range(2016, 2026))
-    observed = [-0.195, -0.247, 0.665, 0.894, 0.234, 2.881, 1.500, -0.682, 0.092, -0.965]
-    model = [0.423, 0.392, 0.395, 0.400, 0.401, 0.393, 0.407, 0.375, 0.384, 0.398]
+    observed = [-0.432, -0.346, 0.619, 0.896, 0.066, 2.856, 1.759, -0.005, -0.296, -1.126]
+    model = [0.391, 0.404, 0.392, 0.396, 0.399, 0.394, 0.400, 0.381, 0.381, 0.396]
     assert (table["observed"] * 100).to_numpy() == pytest.approx(observed, abs=5e-4)
     assert (table["model"] * 100).to_numpy() == pytest.approx(model, abs=5e-4)
-    assert float(table["observed"].mean()) == pytest.approx(0.00418, abs=5e-6)
-    assert float(table["model"].mean()) == pytest.approx(0.00397, abs=5e-6)
+    assert float(table["observed"].mean()) == pytest.approx(0.00399, abs=5e-6)
+    assert float(table["model"].mean()) == pytest.approx(0.00393, abs=5e-6)
 
 
 @cache
 def _inputs_back_calculation() -> ResolvedParameters:
     return back_calculation_inputs()
+
+
+def test_a_year_before_the_first_minimum_pension_of_the_path_stops() -> None:
+    """The path begins in 2011 and would give its first value for 2005."""
+    assert minimum_pension_history(range(2024, 2026)).to_dict() == {2024: 1225.0, 2025: 1260.0}
+    with pytest.raises(ValueError, match="Der Pfad beginnt 2011, gefragt ist 2005"):
+        minimum_pension_history(range(2005, 2012))
 
 
 def test_one_off_casino_levy_2023_is_left_out_of_the_start_only() -> None:

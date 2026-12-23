@@ -12,4 +12,6 @@ Every chart, report and test calls the same entry point :func:`ahv_model.model.r
 G-3.1 (Ein Rechenkern)).
 """
 
-__version__ = "0.1.0.dev0"
+__version__ = "2.0.0"
+"""Version of the model, the same as in ``pyproject.toml`` (``tests/test_forecast_archive.py``
+compares them). A fixed line, because the browser runs the package without that file."""

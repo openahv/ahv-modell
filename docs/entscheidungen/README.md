@@ -286,6 +286,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [B-4.2](B-4-beitraege.md#b-4-2) | Freibetrag nach dem Referenzalter | Wie berücksichtigt das Modell, dass erwerbstätige Rentnerinnen und Rentner nur auf einem Teil ihres Einkommens Beiträge zahlen? | KI (Claude) |
 | [B-4.3](B-4-beitraege.md#b-4-3) | Kalibrierungsfaktor der Beiträge | Wie trifft das Modell die gebuchten Beiträge im Startjahr? | KI (Claude) |
 | [B-4.4](B-4-beitraege.md#b-4-4) | Ohne Einkommensverteilung | Rechnet das Modell mit einer Verteilung der AHV-pflichtigen Einkommen, etwa nach Perzentilen? | KI (Claude) |
+| [B-4.5](B-4-beitraege.md#b-4-5) | Einkommen unter dem Freibetrag nach dem Referenzalter | Wie rechnet das Modell mit Personen, die nach dem Referenzalter weniger als den Freibetrag verdienen? | KI (Claude) |
 
 <a id="c-leistungen"></a>
 
@@ -300,6 +301,8 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [C-1.3](C-1-rentenalter-und-rentenbezug.md#c-1-3) | Basisjahr beobachtet, Regler ab 2026 | Verändern Regler des Referenzalters das Basisjahr 2025? | KI (Claude) |
 | [C-1.4](C-1-rentenalter-und-rentenbezug.md#c-1-4) | Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten | Wie gross ist die Wirkung eines höheren Referenzalters auf die AHV, woraus besteht sie, und stimmt sie mit den Zahlen des Bundesrates überein? | KI (Claude) |
 | [C-1.5](C-1-rentenalter-und-rentenbezug.md#c-1-5) | Wirkung eines tieferen Referenzalters | Was kostet es, wenn das Referenzalter sinkt, zum Beispiel auf 64 Jahre? | KI (Claude) |
+| [C-1.6](C-1-rentenalter-und-rentenbezug.md#c-1-6) | Witwen in der Rentenstatistik und erleichterter Vorbezug | Wie viele Frauen beziehen vor und im Jahr des Referenzalters eine Altersrente, wenn die Statistik nach Alter auch Witwen zählt und die Jahrgänge 1961 bis 1969 leichter vorbeziehen können? | KI (Claude) |
+| [C-1.7](C-1-rentenalter-und-rentenbezug.md#c-1-7) | Kürzung beim Vorbezug nach bezogenen Jahren | Um wie viel sinken die Renten eines Jahrgangs, wenn sich das Referenzalter oder der Kürzungssatz beim Vorbezug ändert? | KI (Claude) |
 
 ### C-2 [Hinterlassenen- und Kinderrenten](C-2-hinterlassenen-und-kinderrenten.md)
 
@@ -314,6 +317,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [C-2.7](C-2-hinterlassenen-und-kinderrenten.md#c-2-7) | Zusatzrenten für Ehepartner | Was geschieht mit den Zusatzrenten für Ehepartner? | KI (Claude) |
 | [C-2.8](C-2-hinterlassenen-und-kinderrenten.md#c-2-8) | Todesfälle im Treiber | Wie misst das Modell die Todesfälle, an denen die Treiber der Hinterlassenenrenten hängen? | KI (Claude) |
 | [C-2.9](C-2-hinterlassenen-und-kinderrenten.md#c-2-9) | Drift der Hinterlassenen- und Kinderrenten | Was gilt, wenn die Rückrechnung zeigt, dass ein Posten der Hinterlassenen- oder Kinderrenten von seinem Treiber abweicht? | KI (Claude) |
+| [C-2.10](C-2-hinterlassenen-und-kinderrenten.md#c-2-10) | Kinderrenten nach dem Alter von Eltern und Kindern | Wie viele Kinder von Altersrentnerinnen und Altersrentnern haben künftig Anspruch auf eine Kinderrente, auch bei einem anderen Referenzalter? | KI (Claude) |
 
 ### C-3 [Höhe der Altersrenten](C-3-hoehe-der-altersrenten.md)
 
@@ -330,6 +334,8 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [C-3.9](C-3-hoehe-der-altersrenten.md#c-3-9) | Beitragsjahre für eine volle Rente | Wie bildet das Modell einen Hebel ab, der die Beitragsjahre für eine volle Rente von 44 auf 45 setzt? | KI (Claude) |
 | [C-3.10](C-3-hoehe-der-altersrenten.md#c-3-10) | Gutschriften folgen der Geburtenziffer | Ändern sich die Erziehungsgutschriften der künftigen Neurenten, wenn die Geburtenziffer vom Szenario abweicht? | KI (Claude) |
 | [C-3.11](C-3-hoehe-der-altersrenten.md#c-3-11) | Höchstbetrag der Renten eines Ehepaars | Wie rechnet das Modell einen höheren Höchstbetrag der beiden Renten eines Ehepaares (Plafonierung, Art. 35 AHVG), obwohl es keine Ehepaare kennt? | KI (Claude) |
+| [C-3.12](C-3-hoehe-der-altersrenten.md#c-3-12) | Spätere Kürzung der Ehemänner | Ab wann senkt die Rente der Frau die Rente des Ehemanns, wenn Frauen ihre Rente später beziehen? | KI (Claude) |
+| [C-3.13](C-3-hoehe-der-altersrenten.md#c-3-13) | Plafond der Ehepaare zusammen mit Gutschriften und Referenzalter | Was ändert ein höherer Plafond für Ehepaare an der Wirkung der Gutschriften und an der späteren Kürzung der Ehemänner? | KI (Claude) |
 
 ### C-4 [Rentenanpassung](C-4-rentenanpassung.md)
 
@@ -346,13 +352,14 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 
 | Kürzel | Titel | Frage | Festgelegt von |
 |---|---|---|---|
-| [C-5.1](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1) | Renten eines Jahres: Dezember mal zwölf | Wie wird aus dem Rentenbestand im Dezember die Rentensumme eines ganzen Jahres? | KI (Claude) |
+| [C-5.1](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1) | Renten eines Jahres aus den Beständen im Dezember | Wie wird aus dem Rentenbestand im Dezember die Rentensumme eines ganzen Jahres? | KI (Claude) |
 | [C-5.2](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-2) | Kalibrierungsfaktor der Renten | Wie trifft das Modell die gebuchten ordentlichen Renten im Startjahr? | KI (Claude) |
 | [C-5.3](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-3) | 13. Altersrente | Wie rechnet das Modell die 13. Altersrente? | KI (Claude) |
 | [C-5.4](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-4) | Anspruch auf den Rentenzuschlag: Vorbezug und Jahrgänge | Welche Frauen erhalten den Rentenzuschlag der Übergangsgeneration, und welchem Jahr ordnet das Modell jeden Jahrgang zu? | KI (Claude) |
 | [C-5.5](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-5) | Rentenzuschlag: Bemessung und Anpassung | Wie behandelt das Modell den Rentenzuschlag der Übergangsgeneration bei Anpassung, Bemessung und Zahlung? | KI (Claude) |
 | [C-5.6](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-6) | Mittlerer Grundzuschlag | Wie hoch ist der Grundzuschlag des Rentenzuschlags im Mittel? | KI (Claude) |
 | [C-5.7](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-7) | Kürzung des Rentenzuschlags bei unvollständiger Beitragsdauer | Wie kürzt das Modell den Rentenzuschlag bei unvollständiger Beitragsdauer? | KI (Claude) |
+| [C-5.8](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8) | Jahresbeträge aus zwei Jahresenden | Mit welchem Bestand rechnet das Modell Beträge, die über ein ganzes Jahr fliessen? | KI (Claude) |
 
 ### C-6 [Renten im Ausland](C-6-renten-im-ausland.md)
 
@@ -362,6 +369,8 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [C-6.2](C-6-renten-im-ausland.md#c-6-2) | Zuschlag für Grenzgänger ab 2041 | Wie wirken die Grenzgängerinnen und Grenzgänger, die heute Beiträge zahlen, auf die Renten im Ausland? | KI (Claude) |
 | [C-6.3](C-6-renten-im-ausland.md#c-6-3) | Abstand zwischen Grenzarbeit und Rente | Wie viele Jahre liegen im Mittel zwischen einem Beitrag und der Rente, die daraus im Ausland gezahlt wird ($L$)? | KI (Claude) |
 | [C-6.4](C-6-renten-im-ausland.md#c-6-4) | Reihe der Grenzgänger ab 1991 | Ab welchem Jahr reicht die beobachtete Reihe der Grenzgänger, und was gilt, wenn eine Einstellung davor greift? | KI (Claude) |
+| [C-6.5](C-6-renten-im-ausland.md#c-6-5) | Ansprüche der Ausgewanderten | Was geschieht mit den Renten im Ausland, wenn eine eigene Einstellung die Aus- oder Einwanderung ändert? | KI (Claude) |
+| [C-6.6](C-6-renten-im-ausland.md#c-6-6) | Beitragsjahre der zusätzlich Gewanderten | Um wie viel ändern sich die Renten, wenn mehr oder weniger Personen ein- oder auswandern als im Szenario? | KI (Claude) |
 
 ### C-7 [Hilflosenentschädigung und übrige Ausgaben](C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md)
 
@@ -394,6 +403,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [D-2.3](D-2-fonds-und-anlageergebnis.md#d-2-3) | Anlageergebnis | Wie rechnet das Modell das Anlageergebnis des Fonds? | KI (Claude) |
 | [D-2.4](D-2-fonds-und-anlageergebnis.md#d-2-4) | Reale Rendite nach 2040 | Welche reale Rendite erzielt der Fonds nach 2040, wenn das Bundesamt für Sozialversicherungen (BSV) keine Annahme mehr nennt? | KI (Claude) |
 | [D-2.5](D-2-fonds-und-anlageergebnis.md#d-2-5) | Negativer Fonds | Was rechnet das Modell, wenn der Fonds negativ wird? | KI (Claude) |
+| [D-2.6](D-2-fonds-und-anlageergebnis.md#d-2-6) | Zins der IV, gebundenes Geld und Kosten des Fonds | Welcher Teil des Kapitals bringt eine Rendite, welchen Zins zahlt die IV auf ihrer Schuld, und was kostet die Verwaltung des Fonds? | KI (Claude) |
 
 ### D-3 [Kennzahlen](D-3-kennzahlen.md)
 
@@ -420,7 +430,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 |---|---|---|---|
 | [D-5.1](D-5-kapital-pro-geburt.md#d-5-1) | Hebel und Auslegung | Was heisst «Kapital pro Geburt», und mit welchen Vorgaben rechnet das Modell, wenn jemand den Hebel einschaltet? | KI (Claude) |
 | [D-5.2](D-5-kapital-pro-geburt.md#d-5-2) | Finanzierung und Anlage | Wer zahlt das Kapital, und welche Rendite erzielt es? | KI (Claude) |
-| [D-5.3](D-5-kapital-pro-geburt.md#d-5-3) | Rentenumwandlung und Kollektiv | Wie wird aus dem Kapital eine lebenslange Rente, und was geschieht mit dem Kapital von Verstorbenen und Ausgewanderten? | KI (Claude) |
+| [D-5.3](D-5-kapital-pro-geburt.md#d-5-3) | Rentenumwandlung und Kollektiv | Wie und ab wann wird aus dem Kapital eine lebenslange Rente, und was geschieht mit dem Kapital von Verstorbenen und Ausgewanderten? | KI (Claude) |
 | [D-5.4](D-5-kapital-pro-geburt.md#d-5-4) | Ersatz der AHV-Rente | Wie wirkt die Rente des Fonds auf die Ausgaben der AHV und auf den Bundesbeitrag? | KI (Claude) |
 
 ### D-6 [Ergänzungsleistungen und Solidaritätsfonds](D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md)
@@ -464,6 +474,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [L-3.3](L-3-sensitivitaet-und-unsicherheit.md#l-3-3) | Zerlegung des Umlageergebnisses | Woraus entsteht die Veränderung des Umlageergebnisses von 2040 bis 2130? | KI (Claude) |
 | [L-3.4](L-3-sensitivitaet-und-unsicherheit.md#l-3-4) | Unklarheiten und Streitpunkte | Wo stehen alle Annahmen, offenen Punkte, Streitpunkte und Grenzen des Modells an einer Stelle? | KI (Claude) |
 | [L-3.5](L-3-sensitivitaet-und-unsicherheit.md#l-3-5) | Wirkung je Einstellung und Zusammenwirken | Wie zeigt die Webseite, was jede Einstellung für sich bewirkt, wenn jemand mehrere Regler verstellt? | KI (Claude) |
+| [L-3.6](L-3-sensitivitaet-und-unsicherheit.md#l-3-6) | Unsichere Annahmen mit einem zweiten Wert | Wie zeigt das Modell grosse Annahmen, für die es einen zweiten belegten Wert gibt? | KI (Claude) |
 
 ### L-4 [Stochastische Projektion](L-4-stochastische-projektion.md)
 
@@ -519,11 +530,11 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [V-3.12](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) | Urteile zu den Schwellen b1 bis b3 | Welcher Lauf entscheidet über das Urteil zu einer Schwelle der Prüfung an der Vergangenheit? | KI (Claude) |
 | [V-3.13](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-13) | Zerlegung des Fehlers | Wie wird der Fehler einer Prognose mit dem damaligen Wissen erklärt? | KI (Claude) |
 
-### V-4 [Der Fehler von 2024](V-4-der-fehler-von-2024.md)
+### V-4 [Die Korrektur von 2024](V-4-die-korrektur-von-2024.md)
 
 | Kürzel | Titel | Frage | Festgelegt von |
 |---|---|---|---|
-| [V-4.1](V-4-der-fehler-von-2024.md#v-4-1) | Test zum Fehler von 2024 | Wäre dem Modell der Fehler der Finanzperspektiven vom 22.5.2024 passiert? | KI (Claude) |
+| [V-4.1](V-4-die-korrektur-von-2024.md#v-4-1) | Test zur Korrektur von 2024 | Hätte das Modell die Ausgaben 2024 auch so hoch projiziert wie die Finanzperspektiven vom 22.5.2024? | KI (Claude) |
 
 ### V-5 [Bandbreite früherer Prognosen](V-5-bandbreite-frueherer-prognosen.md)
 

@@ -35,7 +35,10 @@ price bases, because the interest is what the fund moves by beyond the revenue a
 .. math::
 
     Z^{\text{F}}(t) = F(t) - F(t-1) - U(t), \qquad
-    \sum_{s \le t} \bigl(\Delta U(s) + \Delta Z^{\text{F}}(s)\bigr) = \Delta F(t)
+    \Delta F(t_0) + \sum_{t_0 < s \le t} \bigl(\Delta U(s) + \Delta Z^{\text{F}}(s)\bigr)
+    = \Delta F(t)
+
+:math:`\Delta F(t_0)` is zero unless a setting changes the start value of the fund itself.
 
 At current prices :math:`Z^{\text{F}}` is the investment result :math:`K`. At prices of the base
 year it is the investment result after the loss of purchasing power of the fund,
@@ -62,9 +65,10 @@ FLOWS = ("expenditure", "revenue_excl_capital_income", "interest", "result")
 """What moves the fund in one year: expenditure, revenue without capital income, the interest of the
 fund and the result with it (revenue minus expenditure plus interest)."""
 
-SUMS = ("sum_before_interest", "sum_interest", "sum_result")
-"""The same added up from the first projection year on: revenue minus expenditure, the interest and
-both together, which is the change of the fund since the base year."""
+SUMS = ("sum_start", "sum_before_interest", "sum_interest", "sum_result")
+"""What the fund consists of: the fund of the base year, then revenue minus expenditure and the
+interest, both added up from the first projection year on, and all together, which is the fund. The
+difference of two runs is the change of the fund, with a different start value too."""
 
 REAL = "_2025_prices"
 """Suffix of the columns at prices of the base year."""
@@ -97,8 +101,8 @@ def account_columns(yearly: pd.DataFrame) -> Columns:
     Returns
     -------
     dict[str, numpy.ndarray]
-        One value per year, million francs. The base year is measured and the same in every run:
-        its interest and its sums are zero.
+        One value per year, million francs. The base year is measured: its interest and the sums
+        of the years after it are zero.
     """
     columns: Columns = {}
     for suffix in ("", REAL):
@@ -115,9 +119,10 @@ def account_columns(yearly: pd.DataFrame) -> Columns:
             "revenue_excl_capital_income": revenue,
             "interest": interest,
             "result": before_interest + interest,
+            "sum_start": np.full(len(fund), fund[0]),
             "sum_before_interest": sum_before_interest,
             "sum_interest": np.cumsum(interest),
-            "sum_result": fund - fund[0],
+            "sum_result": fund,
         }
         columns.update({f"{name}{suffix}": value for name, value in values.items()})
     return columns

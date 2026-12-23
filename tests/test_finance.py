@@ -11,6 +11,9 @@ import pandas as pd
 import pytest
 
 from ahv_model import model, paths
+from ahv_model.back_calculation import BACK_CALCULATION_FILE
+from ahv_model.docs_finance import FINANCE_PARAMETERS
+from ahv_model.finance import run_finance
 from ahv_model.finance.drivers import drivers_of_result
 from ahv_model.finance.fund import (
     EXPENDITURE_ITEMS,
@@ -47,6 +50,7 @@ from ahv_model.parameters import (
 from ahv_model.reference import load_reference
 from ahv_model.scenarios import KEY_QUANTITIES, key_quantities
 from ahv_model.sources import load_sources
+from ahv_model.validation import BSV_CURRENT_PRICES, bsv_table
 
 
 @cache
@@ -122,6 +126,41 @@ def test_investment_result_on_the_capital_without_iv_debt_and_half_the_result() 
     assert account.investment_result[1] == pytest.approx(1470.0, abs=1e-9)
     assert account.fund[1] == pytest.approx(59470.0, abs=1e-9)
     assert account.operating_result[1] == pytest.approx(-530.0, abs=1e-9)
+
+
+def test_the_debt_of_the_iv_bears_interest_and_the_money_tied_up_bears_none() -> None:
+    """Entscheid D-2.6: F = 60 000, D = 10 000, 5000 tied up, U = −2000, ρ_nom = 3 %, c = 0.1 %,
+    ι = 2 %: K = 0.03 · (50 000 − 5000 − 1000) − 0.001 · 50 000 + 0.02 · 10 000 = 1320 − 50 + 200.
+    A fund without wealth has no costs: F = 8000: 0.04 · (−2000 − 5000 − 1000) + 200 = −120."""
+    terms = {"tied_up": 5000.0, "cost_rate": 0.001, "loan_rate": 0.02}
+    rich = investment_result(0.03, 60000.0, 10000.0, -2000.0, 0.04, **terms)
+    assert rich == pytest.approx(1470.0)
+    poor = investment_result(0.03, 8000.0, 10000.0, -2000.0, 0.04, **terms)
+    assert poor == pytest.approx(-120.0)
+
+
+def test_the_money_tied_up_follows_the_contributions() -> None:
+    """Entscheid D-2.6: 5316.26 Mio. francs at the end of 2025, 13.5228 % of the contributions of
+    the year. The 13th pension of 2026 does not move it."""
+    yearly = results().yearly
+    tied_up = yearly["fund_excl_iv_debt"] - yearly["fund_invested"]
+    assert tied_up[2025] == pytest.approx(5316.26, abs=0.05)
+    np.testing.assert_allclose(tied_up, 0.135228 * yearly["contributions"], rtol=1e-9)
+    assert tied_up[2026] / tied_up[2025] < 1.03 < yearly["expenditure"][2026] / 53_334.92
+
+
+def test_interest_of_the_iv_and_costs_of_the_fund_before_the_base_year() -> None:
+    """The IV paid 1 % in 2016 and 2017 and 0.5 % until 2023; the costs of the fund were part of
+    the expenditure until 2024 (Entscheid D-2.6)."""
+    parameters = load_inputs(BACK_CALCULATION_FILE)
+    interest = pd.Series(parameters["iv_debt_interest"], index=parameters.years)
+    assert interest[2016] * 12_229.422 == pytest.approx(122.294, abs=0.001)
+    assert interest[2017] * 11_406.234 == pytest.approx(114.062, abs=0.001)
+    assert interest[2018] * 10_284.204 == pytest.approx(51.421, abs=0.001)
+    assert interest[2024] * 10_284.204 == pytest.approx(215.968, abs=0.001)
+    costs = pd.Series(parameters["fund_cost_rate"], index=parameters.years)
+    assert (costs.loc[:2024] == 0).all()
+    assert costs[2025] == 0.0009
 
 
 def test_nominal_return_is_real_return_and_inflation() -> None:
@@ -220,7 +259,8 @@ def test_fund_identity_holds_in_every_year_and_scenario() -> None:
     for scenario in ("base", "low", "high"):
         yearly = run(load_inputs(scenario)).yearly
         change = yearly["fund"].diff().iloc[1:]
-        np.testing.assert_allclose(change, yearly["operating_result"].iloc[1:], rtol=1e-12)
+        result = yearly["operating_result"].iloc[1:]
+        np.testing.assert_allclose(change, result, rtol=1e-12, atol=1e-9)  # a year may be near 0
 
 
 def test_prices_of_2025_divide_by_the_price_index() -> None:
@@ -233,7 +273,7 @@ def test_prices_of_2025_divide_by_the_price_index() -> None:
 @pytest.mark.parametrize("scenario", ["base", "low", "high"])
 def test_formula_of_the_investment_result_on_the_numbers_of_the_bsv(scenario: str) -> None:
     """Entscheid D-2.3: on the tables of the BSV (current prices) the formula misses its
-    investment result by up to 40 Mio. francs per year in 2026–2035, in all three scenarios.
+    investment result by up to 21 Mio. francs per year in 2026–2035, in all three scenarios.
     That is more than the rounding to 1 Mio.: the formula holds approximately, not exactly."""
     parameters = load_inputs(scenario)
     reference = load_reference(paths.REFERENCE_DIR / "bsv_finanzperspektiven_2026.csv")
@@ -255,14 +295,17 @@ def test_formula_of_the_investment_result_on_the_numbers_of_the_bsv(scenario: st
             table["fund"].shift(1)[years].to_numpy(),
             debt,
             table["pay_as_you_go_result"][years].to_numpy(),
+            tied_up=0.135228 * table["contributions"].shift(1)[years].to_numpy(),
+            cost_rate=0.0009,
+            loan_rate=0.021,
         ),
         index=years,
     )
     gap = formula - table["investment_result"][years]
-    assert gap.abs().max() < 40
+    assert gap.abs().max() < 21
 
 
-@pytest.mark.parametrize(("scenario", "expected"), [("base", -129), ("low", -503), ("high", 54)])
+@pytest.mark.parametrize(("scenario", "expected"), [("base", -181), ("low", -221), ("high", -408)])
 def test_formula_carried_over_the_results_of_the_bsv_misses_its_fund_2040_slightly(
     scenario: str, expected: float
 ) -> None:
@@ -308,6 +351,24 @@ def test_indicators_follow_their_formulas() -> None:
         for sex in ("men", "women")
     )
     np.testing.assert_allclose(yearly["workers_per_pensioner"], workers / pensions, rtol=1e-12)
+    # «Was 2040 nötig wäre» on the start page: the contribution points that close the gap
+    calibration = inputs().at_start("contribution_calibration")
+    np.testing.assert_allclose(
+        yearly["required_contribution_points"],
+        -100 * yearly["pay_as_you_go_result"] / (calibration * yearly["ahv_income"]),
+        rtol=1e-12,
+    )
+    # Art. 35 AHVG: the two pensions of a couple are at most 150 percent of the maximum pension
+    np.testing.assert_allclose(
+        yearly["couple_pension_cap"], 1.5 * yearly["maximum_pension"], rtol=1e-12
+    )
+    # the mean of all old-age pensions weighs men and women, in Switzerland and abroad, by number
+    sums = sum(
+        yearly[f"mean_pension_{place}_{sex}"] * yearly[f"old_age_pensioners_{place}_{sex}"]
+        for place in ("switzerland", "abroad")
+        for sex in ("men", "women")
+    )
+    np.testing.assert_allclose(yearly["mean_old_age_pension"], sums / pensions, rtol=1e-12)
 
 
 def test_pay_as_you_go_share_by_hand() -> None:
@@ -348,10 +409,10 @@ def test_drivers_split_the_expenditure_with_the_mean_of_the_two_years() -> None:
         {
             "price_index": [1.0, 1.25],
             "expenditure": [100.0, 144.0 * 1.25],
-            "old_age_pensioners_switzerland_men": [10.0, 12.0],
-            "old_age_pensioners_switzerland_women": [0.0, 0.0],
-            "old_age_pensioners_abroad_men": [0.0, 0.0],
-            "old_age_pensioners_abroad_women": [0.0, 0.0],
+            "old_age_pensioners_mean_switzerland_men": [10.0, 12.0],
+            "old_age_pensioners_mean_switzerland_women": [0.0, 0.0],
+            "old_age_pensioners_mean_abroad_men": [0.0, 0.0],
+            "old_age_pensioners_mean_abroad_women": [0.0, 0.0],
             "contributions": [0.0, 0.0],
             "federal_contribution": [0.0, 0.0],
             "vat_revenue": [0.0, 0.0],
@@ -571,11 +632,15 @@ def test_a_point_of_the_standard_rate_alone_brings_five_percent_less() -> None:
 
 
 def test_the_measures_of_variant_3b_lift_the_fund_as_in_the_report_on_ahv_2030() -> None:
-    """The same report: without measures the fund stands at 35 percent of the expenditure in 2040
-    (p. 136), with variant 3b at 96 percent (p. 147; p. 104, table 4): 0.9 points of VAT from 2031
-    on and further contributions of about 600 million a year (p. 145, columns 1 to 7 and 10: 599
-    in 2031; p. 104: 600 in 2040). In the model these 600 million are 0.104 contribution points
-    (5767 million each). It gives 36 and 97 percent, so the financing need follows the BSV."""
+    """The same report: variant 3b lifts the fund in 2040 from 35 (p. 136) to 96 percent of the
+    expenditure (p. 147; p. 104, table 4), by 61 points: 0.9 points of VAT from 2031 on and further
+    contributions of about 600 million a year (p. 145, columns 1 to 7 and 10: 599 in 2031; p. 104:
+    600 in 2040). In the model these 600 million are 0.104 contribution points (5767 million each).
+    They lift its fund by 60.5 points, so the financing need follows the BSV.
+
+    The level is another question (Entscheid D-3.2). The report stands on the financial perspectives
+    of 2025; those of 2.7.2026 put the fund without measures at 23 percent. The model gives 29.8,
+    between the two; until the final check of December 2026 it was 35.8 and matched the report."""
     base = inputs()
     from_2031 = base.years >= 2031
     values = dict(base.values)
@@ -584,9 +649,13 @@ def test_the_measures_of_variant_3b_lift_the_fund_as_in_the_report_on_ahv_2030()
     )
     for name in ("contribution_rate_employee", "contribution_rate_employer"):
         values[name] = values[name] + 600.0 / 5767.0 / 200 * from_2031
-    changed = run(replace(base, values=values)).yearly["fund_ratio"].loc[2040]
-    assert results().yearly["fund_ratio"].loc[2040] == pytest.approx(35.0, abs=1.5)
-    assert changed == pytest.approx(96.0, abs=1.5)
+    changed = run(replace(base, values=values)).yearly["fund_ratio"].to_dict()[2040]
+    level = results().yearly["fund_ratio"].to_dict()[2040]
+    assert changed - level == pytest.approx(96.0 - 35.0, abs=1.5)
+    newest = bsv_table("fund", "base", BSV_CURRENT_PRICES).to_dict()[2040]
+    newest /= bsv_table("expenditure", "base", BSV_CURRENT_PRICES).to_dict()[2040]
+    assert 100 * newest == pytest.approx(23.3, abs=0.05)
+    assert level == pytest.approx(29.75, abs=0.05)
 
 
 # --------------------------------------------------------------------------------------
@@ -614,26 +683,36 @@ def test_a_higher_return_never_lowers_the_fund_in_any_year(scenario: str) -> Non
 
 
 def test_the_return_acts_only_on_wealth_and_the_debt_interest_only_on_debt() -> None:
-    """While the fund has wealth, the debt interest changes nothing; in a year with debt, the
-    investment result is the debt interest on the debt, whatever the return."""
+    """While the fund has money invested, the debt interest changes nothing; in a year without, the
+    investment result is the debt interest on what is missing, whatever the return, plus what the
+    IV pays on its debt to the AHV, minus the costs of the fund (Entscheid D-2.6).
+
+    The money tied up in the running business is not invested (Entscheid D-2.6). It used to count
+    here as wealth; since the final check of December 2026 the debt interest starts when the
+    invested money is used up, in 2043 instead of 2044."""
     parameters = load_inputs("base")
     yearly = run(parameters).yearly
     capital = (
-        yearly["fund_excl_iv_debt"].shift(1).to_numpy()
-        + yearly["pay_as_you_go_result"].to_numpy() / 2
+        yearly["fund_invested"].shift(1).to_numpy() + yearly["pay_as_you_go_result"].to_numpy() / 2
     )
     debt_years = yearly.index[capital < 0]
+    assert debt_years[0] == 2043
     dearer = run(_with(parameters, fund_debt_real_interest=0.03)).yearly
     pd.testing.assert_series_equal(
         dearer["fund"].loc[: debt_years[0] - 1], yearly["fund"].loc[: debt_years[0] - 1]
     )
     richer = run(_with(parameters, fund_real_return=0.03)).yearly
-    base = richer["fund_excl_iv_debt"].shift(1) + richer["pay_as_you_go_result"] / 2
+    base = richer["fund_invested"].shift(1) + richer["pay_as_you_go_result"] / 2
     in_debt = base.index[base < 0]
     nominal = nominal_return(parameters["fund_debt_real_interest"], parameters["inflation"])
     rate = pd.Series(nominal, index=parameters.years)
+    own = richer["fund_excl_iv_debt"].shift(1)
+    from_the_iv = parameters["iv_debt_interest"] * (richer["fund"].shift(1) - own)
+    costs = parameters["fund_cost_rate"] * own.clip(lower=0)
     pd.testing.assert_series_equal(
-        richer["investment_result"].loc[in_debt], (rate * base).loc[in_debt], check_names=False
+        richer["investment_result"].loc[in_debt],
+        (rate * base + from_the_iv - costs).loc[in_debt],
+        check_names=False,
     )
 
 
@@ -657,24 +736,24 @@ def test_the_fund_rises_with_the_return_for_any_course_of_the_results(seed: int)
 # --------------------------------------------------------------------------------------
 
 ALTERNATIVES_IN_2130 = {
-    "alternative_mwst_real_fest.yaml": 125.00,
-    "alternative_mwst_trend_2015_2025.yaml": -105.93,
-    "alternative_ohne_mwst_ab_2036.yaml": -1446.28,
-    "alternative_rendite_minus_1.yaml": -1.94,
-    "alternative_rendite_plus_1.yaml": 2.13,
-    "alternative_schuldzins_minus_1.yaml": 89.27,
-    "alternative_schuldzins_plus_1.yaml": -189.34,
-    "alternative_uebrige_fest.yaml": -35.53,
+    "alternative_mwst_real_fest.yaml": 123.36,
+    "alternative_mwst_trend_2015_2025.yaml": -105.30,
+    "alternative_ohne_mwst_ab_2036.yaml": -1437.57,
+    "alternative_rendite_minus_1.yaml": -0.19,
+    "alternative_rendite_plus_1.yaml": 0.19,
+    "alternative_schuldzins_minus_1.yaml": 138.49,
+    "alternative_schuldzins_plus_1.yaml": -297.58,
+    "alternative_uebrige_fest.yaml": -35.34,
 }
 """Fund in 2130 against the base case, in points of a year's expenditure."""
 
 
 def test_alternatives_change_the_fund_after_2040_only() -> None:
     """Entscheide D-1.4, D-1.5, D-1.6, D-2.4 and D-2.5: the alternatives after 2040 leave 2040 as in
-    the base case; the lapse of the VAT after 2035 lowers the fund in 2040 by 39.3 points of a
+    the base case; the lapse of the VAT after 2035 lowers the fund in 2040 by 39.2 points of a
     year's expenditure. In 2130 they move it by the points of :data:`ALTERNATIVES_IN_2130`; the
-    return moves it little, because the fund is negative for decades and the interest on a debt is
-    an assumption of its own."""
+    return after 2040 hardly moves it, because from 2043 on nothing is invested any more and the
+    interest on a debt is an assumption of its own. That interest weighs all the more."""
     frame = alternatives_after_comparison()
     assert sorted(frame["file"].unique()) == sorted(ALTERNATIVES_IN_2130)
     assert sorted(frame["year"].unique()) == [2040, 2070, 2100, 2130]
@@ -682,16 +761,16 @@ def test_alternatives_change_the_fund_after_2040_only() -> None:
     for file, in_2130 in ALTERNATIVES_IN_2130.items():
         lapse = file == "alternative_ohne_mwst_ab_2036.yaml"
         in_2040 = float(difference[(file, 2040)])
-        assert in_2040 == (pytest.approx(-39.29, abs=0.01) if lapse else 0.0), file
+        assert in_2040 == (pytest.approx(-39.19, abs=0.01) if lapse else 0.0), file
         assert float(difference[(file, 2130)]) == pytest.approx(in_2130, abs=0.01), file
 
 
 @pytest.mark.parametrize(
     ("scenario", "rest_model", "rest_alternative", "not_invested", "debt_interest"),
     [
-        ("base", 39.77, 7.74, 9006.1, 0.0266),
-        ("low", 39.65, 5.68, 6461.5, 0.0200),
-        ("high", 39.26, 16.58, 11554.8, 0.0331),
+        ("base", 11.79, 7.74, 9006.1, 0.0266),
+        ("low", 9.18, 5.68, 6461.5, 0.0200),
+        ("high", 20.79, 16.58, 11554.8, 0.0331),
     ],
 )
 def test_investment_form_with_two_fitted_parameters(
@@ -701,11 +780,36 @@ def test_investment_form_with_two_fitted_parameters(
     not_invested: float,
     debt_interest: float,
 ) -> None:
-    """The formula of the model misses the investment result of the BSV 2026–2035 by up to
-    40 million francs a year; a part of the capital not invested and an interest on the debt
-    of the IV, both fitted to the BSV, leave 6 to 17 million (shown, not used)."""
+    """The formula of the model misses the investment result of the BSV 2026–2035 by 9 to 21
+    million francs a year; a part of the capital not invested and an interest on the debt of the
+    IV, both fitted to the BSV, leave 6 to 17 million (shown, not used). Until the final check of
+    December 2026 the formula knew neither the money tied up nor this interest and missed it by up
+    to 40 million; both now come from the accounts, not from a fit (Entscheid D-2.6)."""
     fit = investment_formula_alternative(load_inputs(scenario))
     assert fit["largest_rest_model"] == pytest.approx(rest_model, abs=0.01)
     assert fit["largest_rest_alternative"] == pytest.approx(rest_alternative, abs=0.01)
     assert fit["not_invested"] == pytest.approx(not_invested, abs=0.1)
     assert fit["debt_interest"] == pytest.approx(debt_interest, abs=1e-4)
+
+
+class Read(dict[str, np.ndarray]):
+    """Values of the parameters that remember which of them were read."""
+
+    def __init__(self, values: dict[str, np.ndarray]) -> None:
+        super().__init__(values)
+        self.names: set[str] = set()
+
+    def __getitem__(self, name: str) -> np.ndarray:
+        self.names.add(name)
+        return super().__getitem__(name)
+
+
+def test_the_table_of_assumptions_holds_every_parameter_module_d_reads() -> None:
+    """Interest of the IV, money tied up and costs of the fund came with decision D-2.6 and were
+    missing in the table of the chapter «Finanzierung und Fonds»."""
+    parameters = load_inputs("base")
+    values = Read(parameters.values)
+    run_finance(replace(parameters, values=values), run(parameters).yearly)
+    of_other_modules = {"inflation", "contribution_calibration"}
+    assert {"iv_debt_interest", "fund_cost_rate"} <= values.names  # the scan sees what is read
+    assert values.names - of_other_modules <= set(FINANCE_PARAMETERS)

@@ -54,6 +54,7 @@ AMOUNTS: dict[str, str] = {
     "operating_result": "Betriebsergebnis",
     "fund": "Fonds (Kapital der AHV, Stand Ende Jahr)",
     "fund_excl_iv_debt": "Fonds ohne Schuld der IV",
+    "fund_invested": "Angelegtes Geld des Fonds",
 }
 """Amounts of module D: German label. Each one also at prices of 2025 (``<name>_2025_prices``).
 Contributions and expenditure are columns of modules B and C."""
@@ -173,17 +174,22 @@ def run_finance(parameters: ResolvedParameters, yearly: pd.DataFrame) -> pd.Data
     rate = nominal_return(parameters["fund_real_return"], parameters["inflation"])
     debt_rate = nominal_return(parameters["fund_debt_real_interest"], parameters["inflation"])
     iv_debt = iv_debt_path(parameters.at_start("iv_debt_to_ahv"), parameters["iv_debt_repayment"])
+    tied_up = parameters["fund_tied_up_contribution_share"] * yearly["contributions"].to_numpy()
     account = carry_fund_forward(
         parameters.at_start("fund_start"),
         iv_debt,
         amounts["pay_as_you_go_result"],
         rate,
         debt_rate,
+        tied_up=np.r_[tied_up[0], tied_up[:-1]],
+        cost_rate=parameters["fund_cost_rate"],
+        loan_rate=parameters["iv_debt_interest"],
     )
     amounts["investment_result"] = account.investment_result
     amounts["operating_result"] = account.operating_result
     amounts["fund"] = account.fund
     amounts["fund_excl_iv_debt"] = account.fund - iv_debt
+    amounts["fund_invested"] = account.fund - iv_debt - tied_up
 
     price_index = yearly["price_index"].to_numpy()
     columns: dict[str, np.ndarray] = {

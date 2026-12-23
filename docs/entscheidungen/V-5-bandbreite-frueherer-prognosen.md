@@ -17,8 +17,10 @@ frühere Abweichungen; es ist keine Wahrscheinlichkeit.
 
 1. Die Paare sind die Prognosen des Modells mit dem Wissen und dem Recht von damals und die Finanzperspektiven des BSV
    der Startjahre 2015, 2017, 2019, 2021 und 2023, je gegen die Betriebsrechnung bis 2025 (Test b,
-   [Entscheid V-3.1](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1)). Weitere Paare gibt es im Repo nicht; das
-   Prognosen-Archiv (`validation/prognosen/`) hat noch kein eingetretenes Jahr.
+   [Entscheid V-3.1](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1)). Das Prognosen-Archiv
+   (`validation/prognosen/`) hat noch kein eingetretenes Jahr. Ältere Fassungen des BSV (Abrechnungen 2004 bis 2014) liegen
+   seit Version 2.0 im Repo, aber nur mit Ausgaben und Beiträgen und nur für die Monte-Carlo-Simulation
+   ([Entscheid L-4.3](L-4-stochastische-projektion.md#l-4-3)); im Band stehen sie nicht.
 2. Der Horizont h ist das Zieljahr minus das Startjahr (1, 2, … Jahre). Die Abweichung ist bei Ausgaben und Einnahmen
    ein Anteil des eingetretenen Werts, beim Umlageergebnis und beim Fonds ein Anteil der eingetretenen Ausgaben (Fonds
    und Umlageergebnis in Prozent der Jahresausgabe also in Prozentpunkten). Beträge in Preisen von 2025 nehmen die Fehler
@@ -67,11 +69,15 @@ darf es aber nicht: Wer ein Band nach beiden Seiten sieht, hält sonst beide fü
 - Das Band auch für spätere Jahre mit einer Regel fortschreiben (zum Beispiel mit der Wurzel des Horizonts): Das wäre
   eine Annahme, keine Erfahrung.
 - Ein einseitiges Band, nur nach oben: machte aus vier Startjahren eine Regel für die Zukunft.
+- Die Fassungen des BSV vor 2016 dazunehmen: Ihre Fehler bestehen zum grössten Teil aus der Teuerung, die sie zu hoch
+  annahmen (1,5 bis 2 Prozent, eingetreten ist fast keine), dazu kommen Buchungen von damals (Nationalbankgold 2007, 5
+  Milliarden Franken an die IV 2011). Das Band zeigte dann vor allem diese zwei Dinge. Es reichte dafür länger als bis
+  2033; ob das den Preis wert ist, bleibt offen.
 - Nur Paare des Modells: Das BSV-Paar derselben Startjahre zeigt, wie weit auch die amtliche Prognose lag.
 
 **Wirkung:** Kein Rechenwert ändert sich; der Basisfall rechnet bitgleich. Das Band für «Referenz» beträgt beim Fonds
-±19,0 Prozentpunkte der Jahresausgabe im Jahr 2030 (h = 5), ±58,5 Prozentpunkte 2033 (h = 8); 2035 und 2040 gibt es
-keines. Bei den Ausgaben ±4,5 Prozent 2030 und ±6,8 Prozent 2033 (`validation/prognosen/bandbreite.csv`).
+±19,0 Prozentpunkte der Jahresausgabe im Jahr 2030 (h = 5), ±56,9 Prozentpunkte 2033 (h = 8); 2035 und 2040 gibt es
+keines. Bei den Ausgaben ±4,3 Prozent 2030 und ±6,5 Prozent 2033 (`validation/prognosen/bandbreite.csv`).
 
 **Im Modell:** `src/ahv_model/bandwidth.py` (Funktionen `bandwidth_table`, `band_for_site`), Skript
 `scripts/bandbreite.py` (schreibt und prüft `validation/prognosen/bandbreite.csv`), Export `web_export.site_data`

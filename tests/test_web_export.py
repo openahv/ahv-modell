@@ -3,6 +3,9 @@ source or a decision, and the sliders accept exactly what the model accepts."""
 
 import json
 import math
+from collections.abc import Mapping
+from dataclasses import replace
+from itertools import pairwise
 from typing import Any
 
 import pandas as pd
@@ -122,12 +125,21 @@ def test_landmarks_read_the_years_off_the_table() -> None:
         {
             "fund_ratio": [120.0, 100.0, 99.9, 40.0, -5.0, -1.0, 3.0],
             "fund": [60.0, 55.0, 54.0, 20.0, -3.0, -1.0, 2.0],
+            "iv_debt": [21.0] * 7,
+            "fund_excl_iv_debt": [39.0, 34.0, 33.0, -1.0, -24.0, -22.0, -19.0],
+            # 32 are tied up in the running business; what earns a return is the money invested a
+            # year before plus half the result: -, 7, 1, -0.5, -33.5, -54, -51.5
+            "fund_invested": [7.0, 2.0, 1.0, -33.0, -56.0, -54.0, -51.0],
             "pay_as_you_go_result": [1.0, 0.0, -2.0, -3.0, -1.0, 4.0, 5.0],
         },
         index=range(2025, 2032),
     )
     assert landmarks(yearly) == {
         "fund_below_one_expenditure_first": 2027,
+        "fund_used_up_first": 2028,
+        "fund_used_up_last": 2031,
+        "fund_used_up_years": 4,
+        "fund_debt_interest_first": 2028,
         "fund_negative_first": 2029,
         "fund_negative_last": 2030,
         "fund_negative_years": 2,
@@ -138,11 +150,22 @@ def test_landmarks_read_the_years_off_the_table() -> None:
 
 def test_landmarks_without_such_a_year_are_empty() -> None:
     yearly = pd.DataFrame(
-        {"fund_ratio": [120.0, 130.0], "fund": [60.0, 70.0], "pay_as_you_go_result": [1.0, 2.0]},
+        {
+            "fund_ratio": [120.0, 130.0],
+            "fund": [60.0, 70.0],
+            "iv_debt": [10.0, 10.0],
+            "fund_excl_iv_debt": [50.0, 60.0],
+            "fund_invested": [40.0, 50.0],
+            "pay_as_you_go_result": [1.0, 2.0],
+        },
         index=[2025, 2026],
     )
     assert landmarks(yearly) == {
         "fund_below_one_expenditure_first": None,
+        "fund_used_up_first": None,
+        "fund_used_up_last": None,
+        "fund_used_up_years": 0,
+        "fund_debt_interest_first": None,
         "fund_negative_first": None,
         "fund_negative_last": None,
         "fund_negative_years": 0,
@@ -606,21 +629,21 @@ def test_the_back_calculation_is_the_run_of_the_model_from_its_own_base_year(
 def test_periods_read_the_years_off_the_table() -> None:
     yearly = pd.DataFrame(
         {
-            "fund": [50.0, 20.0, 5.0, -1.0, -8.0, -20.0, -30.0],
+            "fund_excl_iv_debt": [50.0, 20.0, 5.0, -1.0, -8.0, -20.0, -30.0],
             # rises: 0.2, 0.5, 1.0, 0.6, 0.4, 0.1 -> at least half of the largest: 2022 to 2024
             "old_age_dependency_ratio": [30.0, 30.2, 30.7, 31.7, 32.3, 32.7, 32.8],
         },
         index=range(2020, 2027),
     )
     assert web_export.periods(yearly) == {
-        "until_fund_negative": {"from": 2020, "to": 2023},
+        "until_fund_used_up": {"from": 2020, "to": 2023},
         "fastest_ageing": {"from": 2021, "to": 2024},
     }
-    yearly["fund"] = 1.0  # never below zero
+    yearly["fund_excl_iv_debt"] = 1.0  # never below zero
     yearly["old_age_dependency_ratio"] = [30.0, 31.0, 31.1, 31.2, 31.3, 32.2, 32.3]
     # the largest rise is the first; a later strong rise after a gap does not belong to it
     assert web_export.periods(yearly) == {
-        "until_fund_negative": None,
+        "until_fund_used_up": None,
         "fastest_ageing": {"from": 2020, "to": 2021},
     }
 
@@ -628,14 +651,14 @@ def test_periods_read_the_years_off_the_table() -> None:
 def test_the_periods_of_the_runs_fit_their_landmarks(exported: dict[str, Any]) -> None:
     model = exported["model"]
     for name, entry in exported["runs"].items():
-        until = entry["periods"]["until_fund_negative"]
-        first_negative = entry["landmarks"]["fund_negative_first"]
-        assert (until is None) == (first_negative is None), name
+        until = entry["periods"]["until_fund_used_up"]
+        used_up = entry["landmarks"]["fund_used_up_first"]
+        assert (until is None) == (used_up is None), name
         if until is not None:
-            assert until == {"from": model["base_year"], "to": first_negative}, name
+            assert until == {"from": model["base_year"], "to": used_up}, name
         ageing = entry["periods"]["fastest_ageing"]
         assert model["base_year"] <= ageing["from"] < ageing["to"] <= model["last_year"], name
-    assert exported["runs"]["high"]["periods"]["until_fund_negative"] is None
+    assert exported["runs"]["high"]["periods"]["until_fund_used_up"] is None
     assert calculate("base", {})["periods"] == exported["runs"]["base"]["periods"]
 
 
@@ -779,57 +802,61 @@ def _fund_ratio(based_on: str, settings: dict[str, Any], year: int) -> float:
     return float(calculate(based_on, settings)["yearly"]["fund_ratio"][year - 2025])
 
 
-def test_the_financing_need_brings_the_fund_to_the_target_in_a_run_of_the_model() -> None:
-    """The scaling from one step is exact: the run with the needed points ends on the target."""
-    result = calculate("base", {})["financing_need"]
-    assert result["gap"] is True
-    year, start = result["year"], result["start"]
-    for name, amounts in (
-        ("vat_points", {web_export.NEED_VAT: result["vat_points"]}),
-        (
-            "contribution_points",
-            {n: result["contribution_points"] / 200 for n in web_export.NEED_CONTRIBUTIONS},
-        ),
-    ):
-        parameters = web_export.resolved_settings("base", {})
-        changed = web_export._need_values(parameters, "base", {}, start, amounts)  # pyright: ignore[reportPrivateUsage]
-        assert changed is not None, name
-        assert _fund_ratio("base", changed, year) == pytest.approx(result["target"], abs=1e-6)
+def _reached(
+    based_on: str, values: Mapping[str, Any], instrument: str, points: float, start: int, year: int
+) -> float:
+    """The fund with the points as a payment of its own from the start on, on top of the settings."""
+    base = web_export.resolved_settings(based_on, values)
+    step = {
+        "vat_points": {web_export.NEED_VAT: 1.0},
+        "contribution_points": dict.fromkeys(web_export.NEED_CONTRIBUTIONS, 1 / 200),
+    }[instrument]
+    paths = {n: base[n] + points * each * (base.years >= start) for n, each in step.items()}
+    return float(run(replace(base, values={**base.values, **paths})).yearly["fund_ratio"][year])
 
 
-def test_the_financing_need_scales_in_a_straight_line_with_a_second_step() -> None:
-    """A step of one point changes the fund ratio by twice the change of half a point."""
-    parameters = web_export.resolved_settings("base", {})
-    base = calculate("base", {})
-    year, start = 2050, 2030
-    ratio = base["yearly"]["fund_ratio"][year - 2025]
-    changes = []
-    for step in (0.5, 1.0):  # the slider of VAT ends at three points
-        amounts = {web_export.NEED_VAT: step}
-        changed = web_export._need_values(parameters, "base", {}, start, amounts)  # pyright: ignore[reportPrivateUsage]
-        assert changed is not None
-        changes.append(_fund_ratio("base", changed, year) - ratio)
-    assert changes[1] == pytest.approx(2 * changes[0], rel=1e-9)
+def _raise(value: float, start: int, per_year: float | None = None) -> dict[str, Any]:
+    transition = {} if per_year is None else {"per_year": per_year}
+    return {"reform": {"value": value, "start": start, **transition}}
 
 
-def test_the_financing_need_hits_the_target_with_two_rates_for_wealth_and_debt() -> None:
-    """With a return above the debt interest the fund is no straight line in the points any more
-    (Entscheid D-2.5): the search still ends on the target, a straight scaling would not."""
-    values = {"fund_real_return": {"support": 0.04}, "fund_debt_real_interest": 0.01}
-    result = calculate("base", values, {"start": 2045, "year": 2070})["financing_need"]
-    assert result["gap"] is True
-    parameters = web_export.resolved_settings("base", values)
-    for name, step in (("vat_points", 1.0), ("contribution_points", 1 / 200)):
-        names = (web_export.NEED_VAT,) if name == "vat_points" else web_export.NEED_CONTRIBUTIONS
-        ratios = []
-        for points in (result[name], 1.0):
-            added = {n: points * step for n in names}
-            changed = web_export._need_values(parameters, "base", values, 2045, added)  # pyright: ignore[reportPrivateUsage]
-            assert changed is not None
-            ratios.append(_fund_ratio("base", changed, 2070))
-        assert ratios[0] == pytest.approx(100.0, abs=web_export.NEED_TOLERANCE)
-        straight = (100.0 - result["fund_ratio"]) / (ratios[1] - result["fund_ratio"])
-        assert abs(straight - result[name]) > 0.01
+DEBT, VAT = "fund_debt_real_interest", web_export.NEED_VAT
+WAGES = {name: _raise(0.045, 2040) for name in web_export.NEED_CONTRIBUTIONS}
+
+
+@pytest.mark.parametrize(
+    ("based_on", "values", "start", "year"),
+    [
+        pytest.param("base", {}, 2030, 2050, id="without a setting"),
+        pytest.param("low", {}, 2030, 2070, id="beyond the end of the slider"),
+        pytest.param("low", {DEBT: 0.05}, 2030, 2070, id="debt at 5 percent"),
+        pytest.param("low", {DEBT: 0.0}, 2030, 2100, id="debt at 0 percent"),
+        pytest.param("low", {"fund_real_return": {"support": 0.015}}, 2030, 2050, id="low return"),
+        pytest.param("base", {VAT: _raise(1.8, 2040)}, 2030, 2050, id="own VAT from 2040 on"),
+        pytest.param("base", {VAT: _raise(1.8, 2030, 0.1)}, 2030, 2050, id="own VAT in steps"),
+        pytest.param("base", {VAT: 1.8}, 2030, 2050, id="own VAT as a number"),
+        pytest.param("base", WAGES, 2030, 2050, id="own contribution from 2040 on"),
+    ],
+)
+def test_the_financing_need_hits_the_target_in_a_run_of_its_own(
+    based_on: str, values: dict[str, Any], start: int, year: int
+) -> None:
+    """The points shown, paid from the start shown on top of the settings, end on 100 percent."""
+    need = calculate(based_on, values, {"start": start, "year": year})["financing_need"]
+    assert need["gap"] is True
+    for instrument in ("vat_points", "contribution_points"):
+        reached = _reached(based_on, values, instrument, need[instrument], start, year)
+        assert reached == pytest.approx(100.0, abs=web_export.NEED_TOLERANCE), instrument
+
+
+def test_the_fund_is_a_straight_line_in_the_points_only_while_it_has_money() -> None:
+    """Without help the fund of the base case is empty before 2050, and an empty fund has no costs
+    of management. The first half point therefore moves it a little more than the next two, which
+    move it by the same amount. A single run and a rule of three would miss the target."""
+    ratios = [_reached("base", {}, "vat_points", points, 2030, 2050) for points in (0, 0.5, 1, 1.5)]
+    steps = [after - before for before, after in pairwise(ratios)]
+    assert steps[1] == pytest.approx(steps[2], rel=1e-9)
+    assert 1e-4 < steps[0] / steps[1] - 1 < 1e-3
 
 
 def test_without_a_gap_the_financing_need_says_so() -> None:
@@ -855,9 +882,13 @@ def test_the_financing_need_refuses_a_start_after_the_target_year() -> None:
 
 
 def test_the_gap_columns_hold_the_negative_result_and_the_points() -> None:
+    """The cut of the expenditure is the gap over one minus the share of the Confederation, which
+    pays 20.2 percent of the expenditure and so pays less when it falls (Art. 103 AHVG)."""
     yearly = calculate("base", {})["yearly"]
     gap = yearly["financing_gap_2025_prices"]
     result = yearly["pay_as_you_go_result_2025_prices"]
+    cut = yearly["financing_gap_expenditure_cut_2025_prices"]
     assert all(g == pytest.approx(max(0.0, -r)) for g, r in zip(gap, result, strict=True))
+    assert cut == pytest.approx([g / (1 - 0.202) for g in gap])
     assert all(v >= 0 for v in yearly["financing_gap_vat_points"])
     assert all(v >= 0 for v in yearly["financing_gap_contribution_points"])

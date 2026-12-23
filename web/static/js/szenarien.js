@@ -4,6 +4,7 @@
 import {
   SHORT_RANGE,
   belowZeroNote,
+  usedUpMarks,
   bsvFigure,
   bsvLines,
   bsvNotes,
@@ -206,6 +207,7 @@ function buildRunFigure(host) {
           ...bsvLines(state.column),
         ].filter(Boolean),
         marks: [{ value: 100, label: t("grafik.marke_jahresausgabe") }],
+        yearMarks: usedUpMarks(state.column, run()),
         zones: zones(von, bis),
         reading: readingText(bis),
         summary: t("abb.eigen.zusammenfassung", words()) + pastSummary([state.column]) + bsvSummary([state.column]),

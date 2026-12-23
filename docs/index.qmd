@@ -1,19 +1,20 @@
 # Vorwort {.unnumbered}
 
 ::: {.callout-important title="Bisher nur von KI geprüft"}
-Das Modell wurde mit Claude (KI von Anthropic) gebaut und von anderen Claude-Modellen, mit Tests und mit einer
-Nachrechnung eines Stichjahres ohne Blick in den Code geprüft. **Eine Prüfung durch Fachleute steht aus.** Der Bericht umfasst die Module A bis D
+Das Modell wurde mit Claude (KI von Anthropic) gebaut und von Claude-Modellen in eigenen Sitzungen, mit Tests und mit einem
+zweiten Rechenblatt geprüft. **Eine Prüfung durch Fachleute steht aus.** Der Bericht umfasst die Module A bis D
 ([Demografie](methodenbericht/a-demografie.qmd), [Erwerb und Lohnsumme](methodenbericht/b-erwerb.qmd),
 [Leistungen](methodenbericht/c-leistungen.qmd), [Finanzierung und Fonds](methodenbericht/d-finanzen.qmd)), die
 Projektion bis 2130 mit Sensitivität ([Unsicherheit](methodenbericht/f-unsicherheit.qmd)), die Rückrechnung und die
 Prüfung an der Vergangenheit ([Validierung](methodenbericht/validierung.qmd)) sowie die Kapitel
 [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd), [Grenzen](methodenbericht/grenzen.qmd) und
-[In einfachen Worten](methodenbericht/einfach.qmd). Reformen gehören nicht zu diesem Stand; das Kapitel
-[Reformen](methodenbericht/e-reformen.qmd) beschreibt die Schnittstelle, an die sie sich anschliessen lassen.
+[In einfachen Worten](methodenbericht/einfach.qmd). Die Ergebnisse zeigen das geltende Recht ohne Reformen. Einzelne Reformen lassen
+sich mit Reglern und Szenariodateien rechnen, das Kapitel [Reformen](methodenbericht/e-reformen.qmd) beschreibt die Schnittstelle und zwei
+angelegte Töpfe.
 
-**Der Abgleich mit dem BSV ist nicht erfüllt:** Auch wenn das Modell die Annahmen des BSV nachbildet (BSV-Nachbau),
-hält keine Kombination alle vorab festgelegten Prüfschwellen, und die Einnahmen der Rückrechnung liegen in einigen
-Jahren ausserhalb der Schwelle (Kapitel [Validierung](methodenbericht/validierung.qmd)). Das Modell wird mit dieser
+**Der Abgleich mit dem BSV ist nicht erfüllt:** Fonds und Beiträge liegen in einigen Jahren ausserhalb der vorab festgelegten
+Prüfschwellen, ebenso die Einnahmen der Rückrechnung (Kapitel [Validierung](methodenbericht/validierung.qmd)). Verschiebt man
+vier Annahmen des BSV innerhalb ihrer Rundung (BSV-Nachbau), hält das Modell alle Schwellen gegen das BSV. Es wird mit dieser
 offen ausgewiesenen Abweichung verwendet; die Schwellen sind nicht gelockert
 ([Entscheid D-4.6 (Abnahme mit ausgewiesener Abweichung)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6)).
 Der Fonds liegt 2040 rund {{< var longterm.fund_gap_bsv_2040 >}} Prozent einer Jahresausgabe über dem BSV. In der

@@ -45,6 +45,13 @@ import pandas as pd
 from ruamel.yaml import YAML
 
 from ahv_model import paths, web_pots, web_stochastic
+from ahv_model.assumptions import (
+    AssumptionSet,
+    is_assumption,
+    load_assumptions,
+    overrides_of,
+    problem_of,
+)
 from ahv_model.bandwidth import BAND_FILE, BAND_QUANTITIES, band_for_site, read_band
 from ahv_model.decisions import (
     PARTS,
@@ -56,7 +63,8 @@ from ahv_model.decisions import (
 )
 from ahv_model.effects import LEVEL, Columns, account_columns, lever_effects, split_levers
 from ahv_model.expenditure_growth import CAUSES, growth_causes
-from ahv_model.finance import indicators
+from ahv_model.finance import OUTSIDE_FEDERAL_BASE, indicators
+from ahv_model.finance.fund import interest_bearing_capital
 from ahv_model.finance_comparison import (
     FINANCE_TOLERANCES,
     REVENUE_PARTS,
@@ -296,6 +304,14 @@ QUANTITIES: tuple[Quantity, ...] = (
     *_with_2025_prices(
         Quantity("fund_excl_iv_debt", "chf_million", ("D-2.1", "D-2.2"), ("iv_debt_to_ahv",))
     ),
+    *_with_2025_prices(
+        Quantity(
+            "fund_invested",
+            "chf_million",
+            ("D-2.1", "D-2.6"),
+            ("iv_debt_to_ahv", "fund_tied_up_contribution_share"),
+        )
+    ),
     Quantity("pay_as_you_go_share", "percent_of_expenditure", ("D-3.1", "D-4.1")),
     *_with_2025_prices(Quantity("pay_as_you_go_result", "chf_million", ("D-4.1", "D-3.1"))),
     *_with_2025_prices(
@@ -384,6 +400,7 @@ QUANTITIES: tuple[Quantity, ...] = (
             ("D-5.1", "D-5.2", "D-5.3"),
             (
                 "birth_capital_amount",
+                "birth_capital_payout_shift",
                 "birth_capital_nominal_return",
                 "birth_capital_inflation",
                 "birth_capital_cost_rate",
@@ -395,7 +412,11 @@ QUANTITIES: tuple[Quantity, ...] = (
             "birth_capital_relief",
             "chf_million",
             ("D-5.3", "D-5.4"),
-            ("birth_capital_amount", "birth_capital_financed_by_ahv"),
+            (
+                "birth_capital_amount",
+                "birth_capital_payout_shift",
+                "birth_capital_financed_by_ahv",
+            ),
         )
     ),
     *_with_2025_prices(
@@ -424,7 +445,7 @@ QUANTITIES: tuple[Quantity, ...] = (
                 "solidarity_fund_nominal_return",
                 "solidarity_fund_inflation",
                 "solidarity_fund_cost_rate",
-                "solidarity_fund_payout_start_year",
+                "solidarity_fund_payout_after_years",
             ),
         )
     ),
@@ -462,15 +483,17 @@ class Inputs:
     sources: SourceRegistry
     parameter_set: ParameterSet
     tables: Mapping[str, pd.DataFrame]
+    assumptions: AssumptionSet
 
 
 @cache
 def inputs() -> Inputs:
-    """Load and check the sources, ``parameters/base.yaml`` and its tables (takes seconds)."""
+    """Load and check the sources, the parameters with their tables and the assumptions (slow)."""
     sources = load_sources(paths.SOURCES_FILE)
     parameter_set = load_parameter_set(paths.BASE_PARAMETERS_FILE, sources)
     tables = load_tables(parameter_set, sources, paths.REPO_ROOT)
-    return Inputs(sources=sources, parameter_set=parameter_set, tables=tables)
+    assumptions = load_assumptions(paths.ASSUMPTIONS_FILE, parameter_set, sources)
+    return Inputs(sources, parameter_set, tables, assumptions)
 
 
 @cache
@@ -524,18 +547,34 @@ GAP_QUANTITIES: tuple[Quantity, ...] = (
     Quantity("financing_gap_2025_prices", "chf_million_2025_prices", ("D-4.1", "D-3.1")),
     Quantity("financing_gap_contribution_points", "percentage_points", ("D-3.1", "D-3.2")),
     Quantity("financing_gap_vat_points", "percentage_points", ("D-3.1", "D-3.2", "D-1.2")),
+    Quantity(
+        "financing_gap_expenditure_cut_2025_prices",
+        "chf_million_2025_prices",
+        ("D-3.1", "D-1.1"),
+        ("federal_contribution_rate",),
+    ),
 )
 """The financing gap per year, derived from the yearly table for the website only: the negative
 pay-as-you-go result in million francs at prices of the base year, and the same gap in
-contribution points and in VAT points. Zero in a year without a gap; no new calculation."""
+contribution points, in VAT points and as lower expenditure. Zero in a year without a gap; no new
+calculation."""
 
 
 def gap_columns(yearly: pd.DataFrame) -> dict[str, np.ndarray]:
-    """The columns of :data:`GAP_QUANTITIES` from the columns of the model, ``[year]``."""
+    r"""The columns of :data:`GAP_QUANTITIES` from the columns of the model, ``[year]``.
+
+    Lower expenditure closes a gap only in part, because the Confederation pays the share
+    :math:`b` of the expenditure (Art. 103 AHVG) and then pays less, too. A cut of :math:`-U/(1-b)`
+    balances the pay-as-you-go result :math:`U`. The share is read off the run: the contribution of
+    the Confederation over the expenditure it is paid on.
+    """
+    gap = np.maximum(0.0, -yearly["pay_as_you_go_result_2025_prices"].to_numpy(dtype=float))
+    outside = yearly[list(OUTSIDE_FEDERAL_BASE)].to_numpy(dtype=float).sum(axis=1)
+    paid_on = yearly["expenditure"].to_numpy(dtype=float) - outside
+    federal_share = yearly["federal_contribution"].to_numpy(dtype=float) / paid_on
     return {
-        "financing_gap_2025_prices": np.maximum(
-            0.0, -yearly["pay_as_you_go_result_2025_prices"].to_numpy(dtype=float)
-        ),
+        "financing_gap_2025_prices": gap,
+        "financing_gap_expenditure_cut_2025_prices": gap / (1 - federal_share),
         "financing_gap_contribution_points": np.maximum(
             0.0, yearly["required_contribution_points"].to_numpy(dtype=float)
         ),
@@ -562,13 +601,15 @@ and shares, and the files stay small."""
 def growth(yearly: pd.DataFrame) -> dict[str, list[float]]:
     """The growth of the expenditure since the base year by cause (decision C-4.6).
 
-    ``total`` and one entry per cause of :data:`ahv_model.expenditure_growth.CAUSES`, million
-    francs at current prices per model year; the causes add up to ``total``.
+    ``total`` and one entry per cause of :data:`ahv_model.expenditure_growth.CAUSES` and ``pots``,
+    the payments into the pots minus the pensions they replace; million francs at current prices
+    per model year. The causes and ``pots`` add up to ``total``. The page shows the line of the
+    pots where it is not zero.
     """
     causes = growth_causes(yearly)
     return {
         name: [round(float(v), GROWTH_DECIMALS) for v in causes[name]]
-        for name in ("total", *CAUSES)
+        for name in ("total", *CAUSES, "pots")
     }
 
 
@@ -585,8 +626,17 @@ def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
 
     * ``fund_below_one_expenditure_first``: first year in which the fund is smaller than the
       expenditure of the year (``fund_ratio`` below 100 percent).
+    * ``fund_used_up_first``, ``fund_used_up_last``, ``fund_used_up_years``: first and last year
+      that ends without money in the fund, the loan to the IV left out
+      (:func:`ahv_model.finance.indicators.used_up`, decision D-2.1), and the number of such years.
+      This is what the website calls «aufgebraucht».
+    * ``fund_debt_interest_first``: first year in which nothing is invested any more and the AHV
+      would have to borrow: the model charges interest on a debt instead of paying a return
+      (:func:`ahv_model.finance.fund.interest_bearing_capital`, decision D-2.5). Never later than
+      ``fund_used_up_first`` plus one year; only a run without this year has money that lasts.
     * ``fund_negative_first``, ``fund_negative_last``, ``fund_negative_years``: first and last
-      year with a negative fund and the number of such years.
+      year with a negative fund, the loan to the IV included, and the number of such years: where
+      the line of the chart lies below zero.
     * ``pay_as_you_go_negative_first``: first year with a negative pay-as-you-go result.
     * ``solidarity_fund_empty_first``: first year in which the solidarity fund is used up
       (:func:`ahv_model.web_pots.empty_year`; ``None`` without the lever and with a lasting payout).
@@ -594,10 +644,22 @@ def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
     ``None`` if no year of the run meets the condition.
     """
     below = yearly.index[yearly["fund_ratio"] < ONE_YEAR_OF_EXPENDITURE]
+    used_up = yearly.index[indicators.used_up(yearly[indicators.USED_UP_COLUMN].to_numpy())]
+    tied_up = yearly["fund_excl_iv_debt"] - yearly[indicators.INVESTED_COLUMN]
+    bearing = interest_bearing_capital(
+        yearly["fund"].shift(1).to_numpy(),
+        yearly["iv_debt"].shift(1).to_numpy(),
+        yearly["pay_as_you_go_result"].to_numpy(),
+        tied_up.shift(1).to_numpy(),
+    )
     negative = yearly.index[yearly["fund"] < 0]
     deficit = yearly.index[yearly["pay_as_you_go_result"] < 0]
     return {
         "fund_below_one_expenditure_first": _first(below),
+        "fund_used_up_first": _first(used_up),
+        "fund_used_up_last": _last(used_up),
+        "fund_used_up_years": len(used_up),
+        "fund_debt_interest_first": _first(yearly.index[bearing < 0]),
         "fund_negative_first": _first(negative),
         "fund_negative_last": _last(negative),
         "fund_negative_years": len(negative),
@@ -609,15 +671,15 @@ def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
 def periods(yearly: pd.DataFrame) -> dict[str, dict[str, int] | None]:
     """Periods read off the yearly table that the charts offer as quick choices.
 
-    * ``until_fund_negative``: from the first year of the run to the first year with a negative
-      fund. ``None`` if the fund never falls below zero.
+    * ``until_fund_used_up``: from the first year of the run to the first year that ends without
+      money in the fund (:func:`landmarks`). ``None`` if there is no such year.
     * ``fastest_ageing``: the years in which the old-age dependency ratio rises fastest. A rise is
       the step from one year to the next. The period holds the year with the largest rise and the
       years before and after it, without a gap, whose rise is at least :data:`STRONG_RISE` of the
       largest; it begins with the year before the first of these rises.
     """
     years = [int(year) for year in yearly.index]
-    negative = yearly.index[yearly["fund"] < 0]
+    used_up = yearly.index[indicators.used_up(yearly[indicators.USED_UP_COLUMN].to_numpy())]
     ratio = [float(value) for value in yearly["old_age_dependency_ratio"]]
     rise = {year: ratio[place] - ratio[place - 1] for place, year in enumerate(years) if place}
     largest = max(rise.values())
@@ -631,8 +693,8 @@ def periods(yearly: pd.DataFrame) -> dict[str, dict[str, int] | None]:
     while strong(last + 1):
         last += 1
     return {
-        "until_fund_negative": (
-            {"from": years[0], "to": int(negative.min())} if len(negative) else None
+        "until_fund_used_up": (
+            {"from": years[0], "to": int(used_up.min())} if len(used_up) else None
         ),
         "fastest_ageing": {"from": first - 1, "to": last},
     }
@@ -1289,6 +1351,29 @@ def _bsv_vintage(lines: pd.DataFrame) -> dict[str, Any]:
     return {"years": years, "quantities": columns}
 
 
+def missed_thresholds() -> dict[str, list[int]]:
+    """The years in which the base case misses a threshold against the BSV (decision D-4.1).
+
+    One entry per quantity with a threshold, empty if it holds in every year. The population
+    starts as in the scenario of the BFS, as the thresholds demand (decision D-4.2); a year counts
+    as missed if one of the two price bases misses.
+    """
+    # Imported here: only the build of the website compares with the BSV, not the browser.
+    from ahv_model.finance_comparison import compare_finances_with_bsv
+    from ahv_model.validation import compare_contributions_with_bsv
+
+    data = inputs()
+    base = resolve(data.parameter_set, BASE, data.tables)
+    table = pd.concat([compare_finances_with_bsv(base), compare_contributions_with_bsv(base)])
+    missed = table[~table["within"].astype(bool)]
+    return {
+        str(quantity): sorted(
+            {int(year) for year in missed["year"][missed["quantity"] == quantity]}
+        )
+        for quantity in dict.fromkeys(table["quantity"])
+    }
+
+
 def bsv_projections() -> dict[str, Any]:
     """The financial perspectives of the BSV as published, for the charts.
 
@@ -1310,7 +1395,8 @@ def bsv_projections() -> dict[str, Any]:
     dict[str, Any]
         ``years`` and ``scenarios`` (scenario -> column of the model -> ``values``, ``parts``,
         ``rule``, ``decisions`` as in :func:`observed`) of the current perspectives, ``earlier``
-        (version -> ``years`` and ``quantities``) and ``not_comparable`` (the other versions).
+        (version -> ``years`` and ``quantities``), ``not_comparable`` (the other versions) and
+        ``missed`` (:func:`missed_thresholds`).
     """
     # Imported here: only the build of the website reads the earlier versions, not the browser.
     from ahv_model import hindcast
@@ -1331,6 +1417,7 @@ def bsv_projections() -> dict[str, Any]:
             for vintage in shown
         },
         "not_comparable": sorted(set(amounts["vintage"]) - set(shown)),
+        "missed": missed_thresholds(),
     }
 
 
@@ -1415,7 +1502,8 @@ class SliderError(ValueError):
     ----------
     problems : list[dict[str, Any]]
         One entry per problem with a ``code`` (``bad_request``, ``unknown_scenario``,
-        ``unknown_parameter``, ``no_slider``, ``not_a_number``, ``outside_range``) and the
+        ``unknown_parameter``, ``no_slider``, ``not_a_number``, ``outside_range``,
+        ``unknown_assumption``) and the
         values the website needs to say it in words.
     """
 
@@ -1429,9 +1517,11 @@ def _is_number(value: object) -> bool:
     return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
 
 
-Setting = float | Mapping[str, Any]
-"""One setting of the website: a number, ``{"support": level}`` for a development or
-``{"reform": {"value": …, "start": …, "per_year": …}}`` for a law. A development may add
+Setting = float | str | Mapping[str, Any]
+"""One setting of the website: a number, ``{"support": level}`` for a development,
+``{"reform": {"value": …, "start": …, "per_year": …}}`` for a law or, under the key
+``assumption.<id>``, the name of the alternative of an uncertain assumption
+(:mod:`ahv_model.assumptions`, Entscheid L-3.6). A development may add
 ``"near": {"year": …, "level": …}``, a second support point before the horizon, and
 ``"from_measured": true|false``, the switch for the start at the last measured value (without it
 the start follows the support points, Entscheid Q-2.12, point 6); ``{"from_measured": true}`` alone
@@ -1457,10 +1547,12 @@ def slider_problems(
     if based_on not in OFFICIAL:
         problems.append({"code": "unknown_scenario", "scenario": based_on})
     for parameter_id, setting in values.items():
-        if parameter_id not in parameter_set.parameters:
-            problems.append({"code": "unknown_parameter", "parameter": parameter_id})
-            continue
-        problem = _setting_problem(parameter_set, parameter_set[parameter_id], setting)
+        if is_assumption(parameter_id):
+            problem = problem_of(inputs().assumptions, based_on, parameter_id, setting)
+        elif parameter_id not in parameter_set.parameters:
+            problem = {"code": "unknown_parameter"}
+        else:
+            problem = _setting_problem(parameter_set, parameter_set[parameter_id], setting)
         if problem is not None:
             problems.append({**problem, "parameter": parameter_id})
     return problems
@@ -1506,7 +1598,7 @@ def _setting_problem(
         return {"code": "support_needed"}
     else:
         value = setting
-    if not _is_number(value):
+    if isinstance(value, str) or not _is_number(value):
         return {"code": "not_a_number"}
     low, high = slider.site_range
     if not low <= value <= high:
@@ -1628,7 +1720,8 @@ def slider_scenario(
     (Entscheid Q-2.10 (Regler und Reglerbereiche), point 5); a development takes a support point
     in its year (:func:`support_year`), a law a reform. A value that replaces an official one is
     an assumption of the person who set the slider, so the parameter is official in no year of
-    this run.
+    this run. An uncertain assumption brings the deviations of its alternative; a slider the person
+    has set on one of its parameters wins (Entscheid L-3.6).
 
     Returns
     -------
@@ -1651,7 +1744,8 @@ def slider_scenario(
     }
     if not values:
         return None
-    overrides = {
+    overrides = overrides_of(inputs().assumptions, values)
+    overrides |= {
         parameter_id: _override(
             parameter_set[parameter_id],
             _as_reform(parameter_set, parameter_id, setting),
@@ -1659,6 +1753,7 @@ def slider_scenario(
             _scenario_level(parameter_set, based_on, parameter_id),
         )
         for parameter_id, setting in values.items()
+        if not is_assumption(parameter_id)
     }
     return Scenario(
         schema_version=1,
@@ -1747,7 +1842,12 @@ def scenario_file_json(request: str) -> str:
     return to_json({"ok": True, "file": file, "name": f"{SETTINGS_FILE_ID}.yaml"})
 
 
-NEED_START = 2030
+REFORM_START = 2030
+"""Start year the website proposes for a reform of a law, a realistic one after parliament and vote
+(Entscheid Q-2.13, point 6). A plain number on a law in a link still means «at once from the year
+after the base year», so links from before this default compute as they did."""
+
+NEED_START = REFORM_START
 NEED_YEAR = 2050
 NEED_TARGET_PERCENT = 100.0
 """Defaults of the financing need: from 2030 on, the fund at the end of 2050 at 100 percent of one
@@ -1766,33 +1866,17 @@ def _fund_ratio_in(yearly: pd.DataFrame, year: int) -> float:
     return float(yearly["fund_ratio"].to_numpy(dtype=float)[position])
 
 
-def _need_values(
-    base: ResolvedParameters,
-    based_on: str,
-    values: Mapping[str, Setting],
-    start: int,
-    amounts: Mapping[str, float],
-) -> dict[str, Setting] | None:
-    """The settings of the user with ``amounts`` added from ``start`` on; ``None`` if out of range.
+def _with_points(
+    base: ResolvedParameters, amounts: Mapping[str, float], start: int
+) -> ResolvedParameters:
+    """The parameters of the user with constant amounts on top of them from ``start`` on.
 
-    A parameter the user has not set gets a reform with this start; one that the user has set gets
-    the amount added to its value, with its own start and transition. ``base`` holds the parameters
-    of ``values``.
+    The amount is a payment of its own: a reform the user has set keeps its value, its start and
+    its transition, and the range of a slider does not apply, because nobody sets this value.
     """
-    position = int(np.flatnonzero(base.years == start)[0])
-    changed: dict[str, Setting] = dict(values)
-    for parameter_id, amount in amounts.items():
-        setting = values.get(parameter_id)
-        if isinstance(setting, Mapping) and "reform" in setting:
-            reform = dict(setting["reform"])
-            reform["value"] = float(reform["value"]) + amount
-            changed[parameter_id] = {"reform": reform}
-        elif setting is not None and not isinstance(setting, Mapping):
-            changed[parameter_id] = float(setting) + amount
-        else:
-            level = float(base.values[parameter_id][position])
-            changed[parameter_id] = {"reform": {"value": level + amount, "start": start}}
-    return None if slider_problems(inputs().parameter_set, based_on, changed) else changed
+    from_start = base.years >= start
+    paths = {name: base.values[name] + amount * from_start for name, amount in amounts.items()}
+    return replace(base, values={**base.values, **paths})
 
 
 NEED_TOLERANCE = 0.01
@@ -1802,53 +1886,32 @@ NEED_RUNS = 8
 """The most runs of the search for the points of one instrument (two or three are the rule)."""
 
 
-def _same_rate_on_both_sides(parameters: ResolvedParameters) -> bool:
-    """Whether a debt costs what the wealth earns, so the fund is linear in a payment."""
-    earned = parameters["fund_real_return"]
-    return bool(np.array_equal(earned[1:], parameters["fund_debt_real_interest"][1:]))
+def _need_points(ratio_with: Callable[[float], float], ratio: float, target: float) -> float | None:
+    """The points that bring the fund to the target; a run confirms the value, else ``None``.
 
-
-def _need_points(
-    ratio_with: Callable[[float], float | None], ratio: float, target: float, linear: bool
-) -> float | None:
-    """The points that bring the fund to the target, from a run with one point more.
-
-    The extra revenue goes into the fund one for one. With one rate for wealth and debt the ratio
-    changes in a straight line with the points, and one run gives the result (the test
-    ``tests/test_web_export.py`` runs a second step and checks this). With two rates (Entscheid
-    D-2.5) the line has a kink where the fund turns positive earlier; the secant through the last
-    two runs then closes in on the target.
+    The extra revenue goes into the fund one for one. The ratio is nearly a straight line in the
+    points. It has a kink wherever a year turns from debt to wealth: two rates may apply there
+    (Entscheid D-2.5), and the costs of managing the fund arise on wealth only (Entscheid D-2.6).
+    The secant through the last two runs closes in on the target.
 
     Parameters
     ----------
-    ratio_with : Callable[[float], float | None]
-        The fund in the target year with these points added, in percent of one year's expenditure;
-        ``None`` if a slider does not reach that far.
+    ratio_with : Callable[[float], float]
+        The fund in the target year with these points added, in percent of one year's expenditure.
     ratio, target : float
         The fund without the points and the target, in percent of one year's expenditure.
-    linear : bool
-        Whether one run is enough.
     """
-    step, other = next(
-        ((x, y) for x in (NEED_STEP, -NEED_STEP) if (y := ratio_with(x)) is not None), (0.0, None)
-    )
-    if other is None:
-        return None
-    slope = (other - ratio) / step
-    if slope <= 0:
-        return None
-    points = (target - ratio) / slope
-    if linear:
-        return points
-    before, before_ratio = step, other
+    before, before_ratio, points = 0.0, ratio, NEED_STEP
     for _ in range(NEED_RUNS):
         reached = ratio_with(points)
-        if reached is None or abs(reached - target) < NEED_TOLERANCE or reached == before_ratio:
-            break
+        if abs(reached - target) < NEED_TOLERANCE:
+            return points
         slope = (reached - before_ratio) / (points - before)
+        if slope <= 0:
+            return None
         before, before_ratio = points, reached
         points += (target - reached) / slope
-    return points
+    return None
 
 
 def financing_need(
@@ -1863,17 +1926,17 @@ def financing_need(
 
     From ``start`` on, VAT or the contribution rate is raised by a constant amount so that the fund
     stands at ``target`` percent of one year's expenditure at the end of ``year``. Each instrument
-    alone suffices. The model runs with one point more and scales the result, or searches on if
-    wealth and debt of the fund have different rates (:func:`_need_points`). Nothing in the model
-    changes. A VAT point is one point of the standard rate with the lower rates raised in
-    proportion, as in the tables of the BSV (Entscheid D-3.2).
+    alone suffices. The amount comes on top of what the user has set, whose own start and
+    transition stay (:func:`_with_points`), and a run confirms it (:func:`_need_points`). Nothing
+    in the model changes. A VAT point is one point of the standard rate with the lower rates raised
+    in proportion, as in the tables of the BSV (Entscheid D-3.2).
 
     Returns
     -------
     dict[str, Any]
         ``start``, ``year``, ``target`` (as asked), ``fund_ratio`` (in ``year``, as set),
         ``gap`` (``False`` if the fund reaches the target without help), ``vat_points`` and
-        ``contribution_points`` (zero without a gap; ``None`` if no step stays in range), and
+        ``contribution_points`` (zero without a gap; ``None`` if no amount reaches the target), and
         ``on_top_of``, the instruments the user has set already (the amount is added to them).
     """
     data = inputs()
@@ -1899,16 +1962,12 @@ def financing_need(
     }
     base = resolved_settings(based_on, values)
 
-    def ratio_with(amounts: Mapping[str, float], points: float) -> float | None:
+    def ratio_with(amounts: Mapping[str, float], points: float) -> float:
         added = {name: points * amount for name, amount in amounts.items()}
-        changed = _need_values(base, based_on, values, start, added)
-        if changed is None:
-            return None
-        return _fund_ratio_in(run(resolved_settings(based_on, changed)).yearly, year)
+        return _fund_ratio_in(run(_with_points(base, added, start)).yearly, year)
 
-    linear = _same_rate_on_both_sides(base)
     for name, amounts in instruments.items():
-        result[name] = _need_points(partial(ratio_with, amounts), ratio, target, linear)
+        result[name] = _need_points(partial(ratio_with, amounts), ratio, target)
     return result
 
 
@@ -1971,6 +2030,37 @@ def default_pot_returns() -> dict[str, float]:
     """
     resolved = resolved_settings(BASE, {})
     return {pot: pot_real_return(resolved, pot) for pot in web_pots.POTS}
+
+
+BREAK_EVEN_STEP = 1e-4
+"""How exactly :func:`pot_break_even_return` finds the nominal return (a hundredth of a point)."""
+
+
+def pot_break_even_return(based_on: str, values: Mapping[str, Setting]) -> float:
+    """The real return of the pots from which on the AHV fund stands higher in the last year.
+
+    Both pots earn the same nominal return. Below the value found, a fund with the payments and the
+    relief of the pots in ``values`` ends the model years lower than without them, in percent of one
+    year's expenditure; the return of the pots decides between the two (decision D-5.2). Found by
+    halving the range of the slider, so it takes about ten runs.
+    """
+    names = [f"{pot}_nominal_return" for pot in web_pots.POTS]
+
+    def end(settings: Mapping[str, Setting]) -> tuple[ResolvedParameters, float]:
+        resolved = resolved_settings(based_on, settings)
+        return resolved, float(run(resolved).yearly["fund_ratio"].iloc[-1])
+
+    without = end({name: v for name, v in values.items() if not name.startswith(web_pots.POTS)})[1]
+    slider = inputs().parameter_set[names[0]].slider
+    if slider is None:
+        raise ValueError(names[0])
+    low, high = slider.min, slider.max
+    resolved = resolved_settings(based_on, {})
+    while high - low > BREAK_EVEN_STEP:
+        middle = (low + high) / 2
+        resolved, ratio = end({**values, **dict.fromkeys(names, middle)})
+        low, high = (middle, high) if ratio < without else (low, middle)
+    return pot_real_return(resolved, web_pots.POTS[0])
 
 
 @cache
@@ -2161,7 +2251,7 @@ def _key(based_on: str, values: Mapping[str, Setting]) -> tuple[str, str]:
 def _kept_columns() -> list[str]:
     """The columns of a run that the effects need: the quantities and the gap points."""
     names = [*(q.column for q in QUANTITIES), "required_contribution_points", "required_vat_points"]
-    return list(dict.fromkeys(names))
+    return list(dict.fromkeys([*names, *OUTSIDE_FEDERAL_BASE]))
 
 
 def _remember(key: tuple[str, str], yearly: pd.DataFrame) -> pd.DataFrame:

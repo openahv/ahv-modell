@@ -1,0 +1,368 @@
+# Unsichere Annahmen mit einem zweiten Wert (Entscheid L-3.6).
+#
+# Der Basisfall steht in base.yaml. Hier steht zu jeder grossen unsicheren Annahme, was ein anderer belegter Wert wäre.
+# Die Webseite schaltet eine Alternative als Einstellung ein: `assumption.<kennung>: <alternative>`. Eine Alternative
+# ist nichts anderes als eine Handvoll Abweichungen, wie sie in einer Szenariodatei stehen (gleiches Schema, gleiche
+# Regeln: Werte im Bereich des Reglers, Quelle mit Fundstelle, Begründung, `set_by`).
+#
+# Hier steht keine Wirkung auf den Fonds: Sie kommt aus dem Lauf (daten/unsicher.json der Webseite). Die Texte für Laien
+# stehen in web/texts/de/unsicher.yaml.
+#
+#   decision:     Entscheid, der den Wert des Basisfalls begründet
+#   open_since:   seit wann die Frage offen ist (JJJJ-MM)
+#   base_only:    true, wenn die Werte nur zum Szenario Basis passen (sie sind am Referenzszenario des BFS gemessen)
+#   base_sources: Beleg für den Wert des Basisfalls; der Beleg des zweiten Werts steht bei der Alternative
+#   overlap:      Annahmen mit demselben Namen beschreiben zum Teil dieselbe Lücke; ihre Wirkungen zählt niemand zusammen
+#   alternatives: Kennung → Abweichungen je Parameter
+#
+# together: zwei Gesamtläufe, je höchstens eine Alternative pro Annahme und eine Annahme pro `overlap`.
+
+schema_version: 1
+
+assumptions:
+  neue_renten:
+    decision: C-3.5
+    open_since: 2026-12
+    base_sources:
+      - {id: bsv_basismodell_2025_methodenbeschrieb, at: "S. 13, Gleichung (2.3): Trend der Durchschnittsrente in Minimalrenten"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103, Alter «65 Jahre», «Renten-Mittelwert in Franken»: Männer 2019 und 2024, Frauen 2020 und 2025"}
+    alternatives:
+      lang:
+        new_pension_trend_men:
+          set_by: KI (Claude)
+          value: -0.0017
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «65 Jahre», Beobachtungseinheit «Renten-Mittelwert in Franken», Jahre «2001» und «2025»"}
+          rationale: Mittlere jährliche Veränderung 2001 bis 2025, gemessen in Minimalrenten, statt 2019 bis 2024.
+        new_pension_trend_women:
+          set_by: KI (Claude)
+          value: -0.0016
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: bfs_ahv_renten_alter, at: "Gleiche Auswahl, Geschlecht «Frau», Jahre «2001» und «2025»"}
+          rationale: Mittlere jährliche Veränderung 2001 bis 2025, gemessen in Minimalrenten, statt 2020 bis 2025.
+      kurz:
+        new_pension_trend_men:
+          set_by: KI (Claude)
+          value: -0.0073
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103, Auswahl wie bei «lang», Geschlecht «Mann», Jahre «2022» und «2025»"}
+          rationale: Mittlere jährliche Veränderung 2022 bis 2025, gemessen in Minimalrenten.
+        new_pension_trend_women:
+          set_by: KI (Claude)
+          value: -0.0053
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: bfs_ahv_renten_alter, at: "Gleiche Auswahl, Geschlecht «Frau», Jahre «2022» und «2025»"}
+          rationale: Mittlere jährliche Veränderung 2022 bis 2025, gemessen in Minimalrenten.
+
+  selbststaendige:
+    decision: B-4.1
+    open_since: 2026-12
+    overlap: beitraege_je_stelle
+    base_sources:
+      - {id: bsv_hintergrund_referenzalter_2026, at: "S. 10 (Beiträge im Wesentlichen proportional zur Lohnsumme)"}
+    alternatives:
+      eigener_weg:
+        personal_contribution_link_year:
+          set_by: KI (Claude)
+          value: 2041
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: compenswiss_jahresbericht_2017, at: "S. 26, Zeile «Persönliche Beiträge» (2016: 2184,2, 2017: 2160,8 Mio. Franken)"}
+            - {id: compenswiss_geschaeftsbericht_2025, at: "S. 72, Zeile «Persönliche Beiträge» (2024: 2148,1, 2025: 2110,2 Mio. Franken)"}
+          rationale: >-
+            Von 2016 bis 2025 sind diese Beiträge in Franken nicht gewachsen. Bis 2040, so weit wie die Annahmen des
+            BSV reichen, geht es so weiter; danach wachsen sie mit den Einkommen.
+        personal_contribution_growth:
+          set_by: KI (Claude)
+          value: 0.0082
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: bsv_ahv_beitraege_2021_2025, at: "Blatt «2021 - 2025»: Total und Anteile 2021 und 2025"}
+          rationale: >-
+            76,5 Prozent dieser Beiträge zahlen Selbstständige, sie bleiben in Franken gleich hoch (2021 bis 2025 −0,9
+            Prozent pro Jahr); 23,5 Prozent zahlen Nichterwerbstätige, sie wachsen um 3 Prozent pro Jahr. Zusammen
+            (0,765 + 0,235 · 1,03^15)^(1/15) − 1 = 0,82 Prozent pro Jahr von 2025 bis 2040.
+
+  strukturfaktor:
+    decision: B-1.4
+    open_since: 2026-12
+    overlap: beitraege_je_stelle
+    base_sources:
+      - {id: bsv_hintergrund_referenzalter_2026, at: "S. 10 (0,4 Prozent im Mittel der letzten zwei Jahrzehnte, interne Schätzung des BSV)"}
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Block «Referenzszenario», Zeilen «Strukturfaktor Männer» und «Strukturfaktor Frauen», Spalte «2040»"}
+    alternatives:
+      tiefer:
+        structural_factor_men_after_2040: &strukturfaktor
+          set_by: KI (Claude)
+          value: 0.003
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: bfe_rahmendaten_2026, at: "Kapitel 3, im PDF S. 8 (reales BIP nach dem SECO: 1,47, dann 1,25 und 1,03 Prozent pro Jahr)"}
+            - {id: efv_lohnwachstum_2024, at: "S. 6, Tabelle 2 (1995 bis 2019: 0,3 Prozent)"}
+          rationale: >-
+            0,3 statt 0,408 Prozent pro Jahr ab 2041. Das Langfristszenario des SECO lässt die Wirtschaft nach 2040
+            langsamer wachsen; gemessen sind je nach Zeitraum 0,2 bis 0,45 Prozent.
+        structural_factor_women_after_2040: *strukturfaktor
+
+  bevoelkerung:
+    decision: L-1.1
+    open_since: 2026-12
+    base_only: true
+    base_sources:
+      - {id: bfs_szenarien_2025_ziffern, at: "Würfel px-x-0104000000_103, Referenzszenario A-00-2025, zusammengefasste Geburtenziffer"}
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Block «Referenzszenario», Zeile «Wanderungssaldo (Anzahl Personen)»"}
+    alternatives:
+      eurostat:
+        total_fertility_rate:
+          kind: assumption
+          set_by: KI (Claude)
+          path: {2025: 1.27, 2026: 1.23, 2030: 1.31, 2035: 1.4, 2040: 1.41, 2045: 1.42, 2050: 1.43, 2055: 1.44}
+          sources: &geburten
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: eurostat_europop_2025_geburtenziffer_pfad, at: "proj_25naasfr, Schweiz, Basis (BSL), Alter «TOTAL», Jahre 2025 bis 2100, auf zwei Dezimalen"}
+          rationale: >-
+            Vorausschätzung von Eurostat vom Mai 2026. Sie beginnt beim tiefen gemessenen Stand und erreicht 2035 den
+            Pfad des BFS.
+        total_fertility_rate_after_2055:
+          set_by: KI (Claude)
+          path: {2056: 1.44, 2070: 1.47, 2080: 1.49, 2090: 1.51, 2100: 1.54}
+          sources: *geburten
+          rationale: Vorausschätzung von Eurostat bis 2100, danach unverändert.
+        immigration:
+          kind: assumption
+          set_by: KI (Claude)
+          path: {2025: 187100, 2026: 183500, 2030: 178700, 2035: 175300, 2040: 173600, 2045: 171100, 2050: 169800,
+                 2055: 169000}
+          sources: &wanderung
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: eurostat_europop_2025_wanderung, at: "proj_25nanmig, Schweiz, Basis (BSL), beide Geschlechter, Alter «TOTAL», Jahre 2025 bis 2100"}
+          rationale: >-
+            Wanderungssaldo von Eurostat plus die 120 000 Auswanderungen des Referenzszenarios, auf hundert Personen.
+            Der Saldo sinkt langsamer als beim BFS bis 2040 und danach weiter.
+        immigration_after_2055:
+          set_by: KI (Claude)
+          path: {2056: 168700, 2060: 166900, 2070: 163400, 2080: 161000, 2090: 157700, 2100: 154500}
+          sources: *wanderung
+          rationale: Wanderungssaldo von Eurostat bis 2100 plus 120 000 Auswanderungen, danach unverändert.
+
+  mehrwertsteuer:
+    decision: D-1.5
+    open_since: 2026-12
+    base_sources:
+      - {id: estv_bsv_mehrwertsteuer_2025, at: "Ziffer 3.1 und Hinweis am Schluss von Ziffer 5"}
+    alternatives:
+      langsamer:
+        vat_income_ratio_trend:
+          set_by: KI (Claude)
+          value: -0.0075
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zeile 11 «Mehrwertsteuer», 2000 bis 2025"}
+            - {id: bsv_svs_2026_rahmendaten, at: "Blatt «VW_EC_3», Zeile 11 «AHV-pflichtiges Einkommen», 2000 bis 2025"}
+          rationale: >-
+            Ein Prozentpunkt der AHV (0,83 Punkte bis 2019, 1,0 bis 2023, 1,3 im Jahr 2024, 1,4 im Jahr 2025) brachte
+            2000 0,899 und 2025 0,745 Prozent der AHV-pflichtigen Einkommen: −0,75 Prozent pro Jahr, zwischen den
+            Endpunkten wie im Trend aller Jahre. Der Wert wirkt ab 2041, wenn die Mehrwertsteuer im Modell mit den
+            Einkommen wächst.
+
+  stellen_2026:
+    decision: D-4.4
+    open_since: 2026-12
+    base_only: true
+    overlap: stellen
+    base_sources:
+      - {id: bfs_szenarien_2025_erwerbsbevoelkerung, at: "Referenzszenario A-00-2025, Erwerbsbevölkerung in Vollzeitäquivalenten"}
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Block «Alle Szenarien», Zeilen «Veränderung Lohnindex nominal» und «Jahresteuerung (Veränderung LIK)»"}
+    alternatives:
+      bund_dezember:
+        labour_volume_deviation:
+          set_by: KI (Claude)
+          path: {2025: 0.0, 2026: 0.00898, 2027: 0.01081, 2028: 0.01087}
+          sources: &stellen_seco
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: seco_konjunkturprognose_2026_12, at: "Anhang, Zeile «Vollzeitäquivalente Beschäftigung»: 1,5, 1,2 und 1,0 Prozent (2026, 2027, 2028)"}
+          rationale: >-
+            Vollzeitstellen im Jahresmittel nach der Prognose des SECO, geteilt durch das Wachstum im Basisfall (0,60,
+            1,02 und 0,99 Prozent). Die zusätzlichen Stellen bleiben danach bestehen.
+        inflation: &teuerung_dezember
+          kind: assumption
+          set_by: KI (Claude)
+          path: {2025: 0.002, 2026: 0.007, 2027: 0.008, 2028: 0.005, 2029: 0.007, 2030: 0.009, 2031: 0.01, 2040: 0.01}
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: efv_eckwerte_2026_12, at: "Zeile «Konsumentenpreise (LIK)», Spalten «Dez» 2026 bis 2031"}
+          rationale: Eckwerte des Bundes vom 18.12.2026 statt vom 18.6.2026. Ab 2031 wie im Basisfall.
+        real_wage_growth: &loehne_dezember
+          kind: assumption
+          set_by: KI (Claude)
+          path: {2025: 0.016, 2026: 0.0, 2027: 0.002, 2028: 0.008, 2029: 0.007, 2030: 0.006, 2040: 0.006}
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: efv_eckwerte_2026_12, at: "Zeilen «Lohnwachstum (SLI)» (nominal) und «Konsumentenpreise (LIK)», Spalten «Dez» 2026 bis 2031"}
+          rationale: >-
+            Lohnindex nominal 0,7, 1,0, 1,3, 1,4 und 1,5 Prozent (2026 bis 2030) nach Abzug der Teuerung. Ab 2030 wie im
+            Basisfall.
+      bund_dezember_voruebergehend:
+        labour_volume_deviation:
+          set_by: KI (Claude)
+          path: {2025: 0.0, 2026: 0.00898, 2027: 0.01081, 2028: 0.01087, 2031: 0.0}
+          sources: *stellen_seco
+          rationale: Wie «bund_dezember», aber bis 2031 ist die Zahl der Stellen wieder auf dem Pfad des BFS.
+        inflation: *teuerung_dezember
+        real_wage_growth: *loehne_dezember
+      bsv:
+        labour_volume_deviation:
+          set_by: KI (Claude)
+          path: {2025: 0.0, 2026: 0.00202, 2027: -0.00212}
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Block «Referenzszenario», Zeile «Veränderung Erwerbsbevölkerung in VZÄ», Spalten «2026» und «2027» (0,8 und 0,6 Prozent)"}
+          rationale: >-
+            Vollzeitstellen 2026 und 2027 wie in den Finanzperspektiven des BSV, geteilt durch das Wachstum im
+            Basisfall (0,60 und 1,02 Prozent). Der Unterschied bleibt danach bestehen. Löhne und Teuerung sind im
+            Basisfall schon jene des BSV.
+
+  stellen_2025:
+    decision: C-5.8
+    open_since: 2026-12
+    overlap: stellen
+    base_sources:
+      - {id: bfs_ets_erwerbstaetige_vzae, at: "Männer und Frauen, Quartale «2024-Q4», «2025-Q1», «2025-Q4» und «2026-Q1»"}
+    alternatives:
+      betriebe:
+        labour_volume_growth_start_men:
+          kind: assumption
+          set_by: KI (Claude)
+          value: 0.009996
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: bfs_besta_vollzeitstellen_geschlecht, at: "Geschlecht «1» (Männer), Mittel aus viertem und folgendem erstem Quartal, Ende 2024 bis Ende 2025"}
+          rationale: Beschäftigungsstatistik der Betriebe statt Erwerbstätigenstatistik (Entscheid C-5.8).
+        labour_volume_growth_start_women:
+          kind: assumption
+          set_by: KI (Claude)
+          value: 0.011113
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: bfs_besta_vollzeitstellen_geschlecht, at: "Geschlecht «2» (Frauen), Mittel aus viertem und folgendem erstem Quartal, Ende 2024 bis Ende 2025"}
+          rationale: Beschäftigungsstatistik der Betriebe statt Erwerbstätigenstatistik (Entscheid C-5.8).
+
+  pflege:
+    decision: C-7.1
+    open_since: 2026-12
+    base_sources:
+      - {id: bfs_ahv_hilflosenentschaedigung_alter, at: "Würfel px-x-1305000000_202: Summe der Leistungen nach Geschlecht und Altersklasse, 2015 und 2019"}
+    alternatives:
+      halb:
+        helplessness_onset_shift:
+          set_by: KI (Claude)
+          value: 0.5
+          sources: &hilflosigkeit
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: bfs_ahv_hilflosenentschaedigung_alter, at: "Würfel px-x-1305000000_202: Summe der Leistungen nach Geschlecht und Altersklasse, 2013 bis 2023"}
+          rationale: >-
+            Mit der Hälfte der gewonnenen Lebenszeit trifft das Modell die Beträge der Jahre 2013 bis 2023 im Mittel am
+            besten.
+      ganz:
+        helplessness_onset_shift:
+          set_by: KI (Claude)
+          value: 1.0
+          sources: *hilflosigkeit
+          rationale: >-
+            Jedes gewonnene Lebensjahr ist ein Jahr ohne Pflege. So trifft das Modell die Beträge von 2023 am besten,
+            die von 2019 nicht.
+
+  schuldzins:
+    decision: D-2.5
+    open_since: 2026-12
+    base_sources:
+      - {id: bsv_fp_2026_iv_geltende_ordnung_nominal, at: "Blatt «Referenzszenario», Spalten «Anlageergebnis ohne Zinsaufwand» und «Flüssige Mittel und Anlagen», 2031 bis 2040"}
+      - {id: bsv_fp_2026_geltende_ordnung_nominal, at: "Blatt «Szenario tief», Zellen O24 bis O27"}
+    alternatives:
+      bund:
+        fund_debt_real_interest:
+          set_by: KI (Claude)
+          value: 0.014
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: efv_langfristperspektiven_2024, at: "S. 21, Tabelle 2 (Realzins langfristig 1,4 Prozent)"}
+            - {id: avig_2026, at: "Art. 90b, S. 60 (Darlehen des Bundes an die Arbeitslosenversicherung zu Marktbedingungen)"}
+          rationale: >-
+            Realzins für Schulden der öffentlichen Hand nach der EFV. Zu solchen Bedingungen leiht der Bund der
+            Arbeitslosenversicherung Geld, wenn ihre Mittel nicht reichen.
+
+  zins_der_iv:
+    decision: D-2.6
+    open_since: 2026-12
+    base_sources:
+      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (Sollzinssatz seit dem 1. Januar 2024 2,1 %)"}
+      - {id: compenswiss_geschaeftsbericht_2025, at: "S. 73, Zeile «Darlehenszinsen IV»"}
+    alternatives:
+      ein_prozent:
+        iv_debt_interest:
+          set_by: KI (Claude)
+          path: {2025: 0.021, 2026: 0.021, 2027: 0.01}
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: bsv_hintergrund_iv_integrationsreform_2026, at: "S. 6, Tabelle, Zeile «Schuldzins ab 2027 (Annahme 1%)»"}
+            - {id: ausgleichsfondsgesetz_2019, at: "Art. 22 Abs. 3 (der Verwaltungsrat legt den Zinssatz zu Marktbedingungen fest)"}
+          rationale: Annahme des BSV für die Reform der Invalidenversicherung. Beschlossen ist sie nicht (Entscheid D-2.6).
+
+  rendite:
+    decision: D-2.4
+    open_since: 2026-12
+    base_sources:
+      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (erwartete reale Rendite von 2 % pro Jahr)"}
+    alternatives:
+      tiefer:
+        fund_real_return:
+          kind: assumption
+          set_by: KI (Claude)
+          value: 0.015
+          sources: &rendite
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: compenswiss_geschaeftsbericht_2025, at: "S. 21 (Marktportfolio: geschätztes durchschnittliches Renditepotenzial 2,7 Prozent) und S. 23 (Tresorerie: Anteil und Rendite 2025)"}
+          rationale: >-
+            Rund 91 Prozent des Geldes zu 2,7 Prozent und 9 Prozent flüssig zu 0,46 Prozent geben 2,5 Prozent, nach
+            Abzug von 1 Prozent Teuerung real 1,5. Der Bericht sagt nicht, ob die 2,7 Prozent mit oder ohne Teuerung
+            gelten; mit Teuerung ist unsere Lesart.
+        fund_real_return_after_2040:
+          set_by: KI (Claude)
+          value: 0.015
+          sources: *rendite
+          rationale: Gleicher Wert nach 2040.
+
+  spielbanken:
+    decision: D-1.6
+    open_since: 2026-12
+    base_sources:
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zeile 12 «Spielbankenabgabe» (2015: 271,6, 2025: 353,2 Mio. Franken)"}
+    alternatives:
+      fest:
+        other_revenue_income_link_year:
+          set_by: KI (Claude)
+          value: 2131
+          sources:
+            - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
+            - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zeile 12 «Spielbankenabgabe» (2005: 356,6, 2025: 353,2 Mio. Franken)"}
+          rationale: Die Abgabe war 2025 in Franken so hoch wie 2005. Sie bleibt auch nach 2040 gleich hoch.
+
+together:
+  vorsichtig:
+    neue_renten: lang
+    strukturfaktor: tiefer
+    mehrwertsteuer: langsamer
+    stellen_2026: bsv
+    zins_der_iv: ein_prozent
+    rendite: tiefer
+    spielbanken: fest
+  guenstig:
+    neue_renten: kurz
+    bevoelkerung: eurostat
+    stellen_2026: bund_dezember
+    pflege: ganz
+    schuldzins: bund

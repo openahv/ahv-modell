@@ -5,10 +5,10 @@ Method report, chapter «Leistungen», section «13. Altersrente» (`@sec-13-alt
 
 Who is entitled to an old-age pension in December receives a 13th pension: one twelfth of the
 old-age pension drawn in the calendar year (Art. 34ter paras. 1 and 2 AHVG). By law a new pension
-counts with its months; the model takes the old-age pensions of a year from the stock in December,
-calibrated to the accounts of the base year (decisions C-5.1 and C-5.2), and only deducts the
-missing months of the deceased. The entitlement to a pension ends with the month of death, so who
-dies in December is still entitled; who dies between January and November receives no 13th
+counts with its months. The model takes the old-age pensions of a year from the mean of the stocks
+on 1 January and in December (decision C-5.8), which holds the months of the new pensions, and
+deducts the months of the deceased. The entitlement to a pension ends with the month of death, so
+who dies in December is still entitled; who dies between January and November receives no 13th
 pension (dispatch on the 13th pension, BBl 2024 2747, section 5.1.1). The pension supplement of
 the transition cohorts is no part of the old-age pension and does not count (same dispatch,
 section 4.1.4).

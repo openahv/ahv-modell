@@ -56,7 +56,7 @@ zwischen Tief, Basis und Hoch aus den Annahmen.
 **Wirkung:** Der Lauf mit dem beobachteten Bestand liegt im Basisfall 2030 um 0,19 Prozent und 2040 um 0,27 Prozent
 über der Bevölkerung des Referenzszenarios des BFS, bei den 20- bis 64-Jährigen 2030 um 0,47 Prozent (Kapitel
 «Demografie», Abschnitt Abgleich mit dem BFS, Tabelle zum Lauf mit dem beobachteten Bestand, erzeugt von
-`uv run ahv build-docs`). Die Abweichung der Ausgaben vom BSV liegt damit 2026 um 0,03 und 2040 um 0,19 Prozentpunkte
+`uv run ahv build-docs`). Die Abweichung der Ausgaben vom BSV liegt damit 2026 um 0,02 und 2040 um 0,19 Prozentpunkte
 höher als mit dem Bestand des BFS (Kapitel «Leistungen», Abschnitt Abgleich mit dem BSV, Lauf mit dem beobachteten
 Bestand, ebenfalls von `uv run ahv build-docs`).
 
@@ -294,7 +294,7 @@ bis die Obergrenze der Auswanderung greift
 - Auswanderungen als feste Zahl je Alter: Sie folgten nicht dem Bestand, aus dem sie kommen.
 
 **Wirkung:** Im Satz «Geburtenrate alternativ, Referenz» liegen 2040 die Bevölkerung von 20 bis 64 Jahren um
-0,12 Prozent und die Beiträge um 0,11 Prozent unter der Referenz, obwohl die zusätzlich fehlenden Kinder dann noch
+0,12 Prozent und die Beiträge um 0,10 Prozent unter der Referenz, obwohl die zusätzlich fehlenden Kinder dann noch
 nicht arbeiten: Das feste Total der Auswanderungen trifft mehr Erwachsene (Kapitel «Unklarheiten und Streitpunkte»,
 Abschnitt Demografie nach dem Horizont, erzeugt von `uv run ahv build-docs`).
 
@@ -304,7 +304,7 @@ Abschnitt Demografie nach dem Horizont, erzeugt von `uv run ahv build-docs`).
 
 **Regler:** ja, `immigration` (0 bis 300’000 Personen pro Jahr) und `emigration` (0 bis 250’000 Personen pro Jahr).
 An den Rändern greift die Obergrenze der Auswanderung
-([Entscheid A-1.9 (Obergrenze der Auswanderung)](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)); vor Version 1.1 brach
+([Entscheid A-1.9 (Obergrenze der Auswanderung)](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)); vor Version 2.0 brach
 der Lauf dort ab.
 
 **Geprüft:** `tests/test_demography_formulas.py`, Tests `test_emigrants_are_spread_in_proportion_to_rate_times_population`
@@ -428,8 +428,8 @@ wird.
 **Begründung:** BFS und BSV publizieren die Lebenserwartung als Periodenwert: wie lange Menschen im Mittel noch
 lebten, wenn die Sterblichkeit des Jahres für immer gälte. Nur dieser Wert lässt sich mit den amtlichen Zahlen
 vergleichen. Die Formel des BFS gibt aus den Sterbewahrscheinlichkeiten des Würfels dessen Lebenserwartung auf
-0,01 Jahre genau wieder. Ein Kohortenwert hinge an Annahmen über die Sterblichkeit bis weit nach 2130 und hätte keine
-amtliche Vergleichszahl.
+0,01 Jahre genau wieder. Ein Kohortenwert hinge an Annahmen über die Sterblichkeit bis weit nach 2130. Amtlich gibt es ihn nur in den
+Kohortensterbetafeln des BFS von 2023, und die passen nicht zum neueren Szenario von 2025.
 
 Die Restlebenserwartung misst das Modell ab dem Referenzalter des Jahrgangs, der im Jahr 65 wird, also ab dem Alter,
 in dem die Altersrente beginnt ([Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle Module)](C-1-rentenalter-und-rentenbezug.md#c-1-1)).
@@ -485,7 +485,7 @@ Auswanderungsziffern des BFS; darüber sinkt die Zahl der Auswanderungen mit der
 3. Die Webseite sagt auf den Karten der Wanderung, ab welchem Jahr weniger Personen auswandern als eingestellt. Die
    Jahrestabelle und die Karte zeigen die gerechnete Zahl.
 
-Gilt ab Version 1.1. Vorher galt die feste Zahl immer; bei wenig Einwanderung oder viel Auswanderung brach der Lauf ab,
+Gilt ab Version 2.0. Vorher galt die feste Zahl immer; bei wenig Einwanderung oder viel Auswanderung brach der Lauf ab,
 und die Webseite bot die Ränder der Regler nicht an.
 
 **Begründung:** Das BFS gibt die Auswanderungen als feste Zahl vor (Referenz 120’000 pro Jahr), passend zur Bevölkerung
@@ -533,15 +533,12 @@ der Referenz ab 2104; die Bevölkerung 2130 ist 3,3 statt 2,7 Millionen. Ohne Ei
 neu bis 2130 durch; die Grenze greift ab 2067. Solche Ergebnisse zeigen, wohin eine extreme Einstellung führt, sie sind
 keine Prognose.
 
-**Was dabei fehlt:** Wer auswandert, nimmt seinen Anspruch auf eine AHV-Rente mit. Das Modell zählt diese Renten nicht
-je Person: Die Renten im Ausland folgen im Verhältnis den Renten in der Schweiz
-([Entscheid C-6.1 (Verhältnis zu den Renten in der Schweiz)](C-6-renten-im-ausland.md#c-6-1)). Mehr Auswanderung senkt
-darum beide, obwohl im Ausland mehr Renten anfielen. Mit 180’000 statt 120’000 Auswanderungen ab 2055 liegen die
-Renten im Ausland 2070 bei 20,3 statt 25,5 Milliarden Franken; in Wirklichkeit lägen sie eher darüber. Die Ausgaben sind
-bei viel Auswanderung also zu tief und der Fonds zu hoch. Bis 2102 steht der Fonds mit mehr Auswanderung trotzdem
-schlechter da, ab 2103 besser (2130 bei 461 statt 27 Prozent einer Jahresausgabe). Diese späten Zahlen taugen darum nicht
-als Ergebnis. Der Basisfall beruht auf den gemessenen Renten im Ausland und ihrem Trend. Die Webseite sagt es auf der Karte
-der Auswanderungen.
+**Renten der Ausgewanderten:** Wer auswandert, nimmt seinen Anspruch auf eine AHV-Rente mit. Das Modell zählt diese Renten
+dazu ([Entscheid C-6.5 (Ansprüche der Ausgewanderten)](C-6-renten-im-ausland.md#c-6-5)). Greift die Obergrenze, zählen nur die
+Auswanderungen, die das Modell wirklich rechnet. Mit 180’000 statt 120’000 Auswanderungen ab 2055 liegen die Renten im Ausland
+2070 bei 32,2 statt 25,6 Milliarden Franken, und der Fonds steht in jedem Jahr schlechter da (2130 bei −2’506 statt −99
+Prozent einer Jahresausgabe). Vorher folgten die Renten im Ausland den Renten in der Schweiz und sanken
+mit. Mehr Auswanderung verbesserte den Fonds dann, was nicht sein kann.
 
 **Im Modell:** Parameter `emigration_rate_limit`; Gleichung @eq-auswanderung-grenze im Kapitel «Demografie»; Funktion
 `emigrants_by_age` in `src/ahv_model/demography/projection.py`; `emigration_limited_from` in

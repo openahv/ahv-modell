@@ -28,6 +28,7 @@ from ahv_model.back_calculation import (
     check_calibration,
     december_pension_sums,
     drift_by_pension_item,
+    pension_sums_of_the_year,
     rolling_pensions,
 )
 from ahv_model.benefits import observed_commuter_share
@@ -42,6 +43,7 @@ from ahv_model.docs_build import (
     source_cell,
     variables_block,
 )
+from ahv_model.docs_claims import size_and_sign
 from ahv_model.finance.drivers import drivers_of_share
 from ahv_model.finance_comparison import (
     cumulated_fund_gap,
@@ -91,9 +93,14 @@ ADDITIONAL_SETS = (
     "alternative_mwst_trend_2015_2025",
     "lebenserwartung_bfs_periodentafeln",
     "sterblichkeit_plateau_0_5",
+    "iv_zins_1_ab_2027",
 )
 """Additional parameter sets in ``parameters/scenarios/`` shown in the chapter «Unsicherheit», in
-display order (Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»))."""
+display order (Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»)). The set
+:data:`SET_OF_EVERY_SCENARIO` has one file per scenario."""
+
+SET_OF_EVERY_SCENARIO = "geburtenrate_alternativ_"
+"""Beginning of the names of the files that are one set, once for each scenario of the BFS."""
 
 SENSITIVITY_YEARS = (2040, 2070, 2100, 2130)
 """Years of the sensitivity table (display window)."""
@@ -465,16 +472,16 @@ def fertility_set_variables(base: Results) -> dict[str, str]:
     other = run(load_inputs(paths.SCENARIOS_DIR / f"{FERTILITY_SET}.yaml"))
     last = last_year_of_bsv_comparison()
 
-    def change(column: str) -> str:
+    def change(column: str) -> float:
         ratio = _value(other.yearly, last, column) / _value(base.yearly, last, column)
-        return format_signed(100 * (ratio - 1), 2)
+        return 100 * (ratio - 1)
 
     lower = other.demography.population.population < base.demography.population.population
     leaving = base.demography.population.emigrants > 0
     every_age = (lower | ~leaving).all(axis=(1, 2)) & leaving.any(axis=(1, 2))
     return {
-        "fertility_population_20_64": change("population_20_64"),
-        "fertility_contributions": change("contributions_2025_prices"),
+        **size_and_sign("fertility_population_20_64", change("population_20_64")),
+        **size_and_sign("fertility_contributions", change("contributions_2025_prices")),
         "fertility_every_age_lower_from": str(int(base.yearly.index[int(every_age.argmax())])),
         "fertility_comparison_year": str(last),
     }
@@ -506,7 +513,10 @@ def longterm_variables(
     """
     gap = cumulated_fund_gap(explain_fund_gap_with_bsv(base))
     last = last_year_of_bsv_comparison()
+    of_one_set = sum(name.startswith(SET_OF_EVERY_SCENARIO) for name in ADDITIONAL_SETS)
     values: dict[str, str] = {
+        "additional_files": str(len(ADDITIONAL_SETS)),
+        "additional_sets": str(len(ADDITIONAL_SETS) - of_one_set + 1),
         "fund_gap_bsv_2040": format_number(_value(gap, last, "fund_gap"), 1),
         "plateau_effect_2040_millionths": format_number(plateau_effect_until(base, last), 1),
         "eta": format_number(base.at_start("new_pension_structure_elasticity"), 2),
@@ -890,7 +900,8 @@ def lever_variables(table: pd.DataFrame, year: int) -> dict[str, str]:
     -------
     dict of str to str
         ``lever_first`` to ``lever_third`` and ``lever_assumption`` (labels of the assumptions),
-        ``lever_year``.
+        ``lever_first_span`` to ``lever_third_span`` (distance between the two effects, percentage
+        points of the expenditure), ``lever_year``.
     """
     rows = table[(table["quantity"] == "fund_ratio") & (table["year"] == year)]
     span = (rows["effect_high"] - rows["effect_low"]).abs()
@@ -900,6 +911,8 @@ def lever_variables(table: pd.DataFrame, year: int) -> dict[str, str]:
         f"lever_{place}": str(ranked["label"].iloc[index])
         for index, place in enumerate(("first", "second", "third"))
     }
+    for index, place in enumerate(("first", "second", "third")):
+        values[f"lever_{place}_span"] = format_number(float(ranked["span"].iloc[index]))
     values["lever_assumption"] = str(own["label"].iloc[0])
     values["lever_year"] = str(year)
     return values
@@ -933,7 +946,8 @@ def pension_drift_parts() -> tuple[str, str]:
         text, key ``drift``) of :func:`ahv_model.back_calculation.check_calibration`.
     """
     rolling = rolling_pensions()
-    drift = drift_by_pension_item(rolling, december_pension_sums())
+    years = range(int(rolling["year"].min()), int(rolling["year"].max()) + 1)
+    drift = drift_by_pension_item(rolling, pension_sums_of_the_year(december_pension_sums(), years))
     lines = [
         text("drift_header"),
         "|---|---:|---:|",

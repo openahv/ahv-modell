@@ -77,7 +77,6 @@ VARIABLE_KEYS = [
     "supplement_max_year",
     "full_pension_share_switzerland",
     "survivor_child_share_2025",
-    "booked_to_december_2025",
     "pension_index_2028",
     "minimum_pension_2028",
     "unrounded_2029",
@@ -86,7 +85,7 @@ VARIABLE_KEYS = [
     "rounded_2035",
     "rounded_2039",
     "rounding_limit_2039",
-    "above_limit_2039",
+    "from_limit_2039",
     "without_lag_2029",
     "without_lag_2040",
     "bsv_mean_gap",
@@ -265,12 +264,14 @@ def test_minimum_pension_table_lists_the_years_and_the_period_of_the_bsv() -> No
     assert [row[0] for row in rows][:5] == ["2026", "2027", "2028", "2029", "2040"]
     period = next(row for row in rows if row[0] == "2030–2039 (Mittel)")
     line = comparison[comparison["period"] == "2030-2039"].iloc[0]
-    assert period[1] == format_number(float(line["model"]))  # the mean is a whole number: 1397
+    assert period[1] == format_number(float(line["model"]), 1)  # the mean of ten years: 1396.5
     assert period[2] == format_number(float(line["reference"]))
     assert period[3].startswith("+")
     year = next(row for row in rows if row[0] == "2040")
     assert year[1] == format_number(value(yearly(), "minimum_pension", 2040))
-    assert year[3] == "+5"  # one rounding step above the BSV (decision C-4.3)
+    # As the BSV, since the index is measured from the fixed start in the law (decision C-4.3);
+    # from the stand of the last ordinance it was one rounding step above.
+    assert year[3] == "0"
 
 
 def test_accounts_table_compares_the_items_of_2025_with_the_accounts() -> None:
@@ -311,9 +312,15 @@ def test_accounts_table_compares_the_items_of_2025_with_the_accounts() -> None:
 
 
 def test_the_model_reproduces_the_total_of_the_accounts_2025() -> None:
+    """Up to the rounding of the calibration factor to six decimals (decision C-5.2): half of its
+    last digit is 0.026 million of the 52 092 million francs of ordinary pensions."""
     accounts = load_reference(ACCOUNTS_FILE)
     total = rows_of(benefits_accounts_table(yearly(), accounts))[-1]
-    assert total[3] in {"0,00", "−0,01", "+0,01"}
+    assert total[3] == "+0,02"
+    booked = accounts[(accounts["year"] == 2025) & (accounts["accounting"] == "ab 2025")]
+    amounts = booked.set_index("quantity")["value"]
+    rounding = 0.5e-6 * float(amounts["ordinary_pensions"])
+    assert abs(value(yearly(), "expenditure", 2025) - float(amounts["expenditure"])) < rounding
 
 
 def test_alternatives_table_shows_the_deviation_for_each_alternative() -> None:
@@ -385,12 +392,14 @@ def test_alternatives_count_the_years_within_the_threshold_like_the_comparison()
     assert within[text] < within[BASE_CASE]
 
 
-def test_without_the_calibration_factor_the_expenditure_is_higher_in_every_year() -> None:
+def test_without_the_calibration_factor_the_expenditure_is_lower_in_every_year() -> None:
+    """The factor is 1.003481: the accounts book a little more than the mean of two year ends says.
+    Measured on the December it was 0.9946 and held the growth of the year (decision C-5.2)."""
     years = list(range(2025, 2131))
     frame = expenditure_alternatives(inputs("base"), years).set_index("alternative")
     deviation = frame.loc["Ohne Kalibrierungsfaktor", years].to_numpy(dtype=float)
-    assert (deviation > 0).all()
-    assert (deviation < 0.01).all()  # the factor is about 0.995
+    assert (deviation < 0).all()
+    assert (deviation > -0.0035).all()
 
 
 def test_helplessness_row_follows_the_formula_of_the_text() -> None:
@@ -417,8 +426,11 @@ def test_alternatives_move_the_expenditure_in_the_expected_direction() -> None:
         < 0
     )
     assert deviation_of("Mittlerer Grundzuschlag 160 Franken", 2040) > 0
-    # a trend that ends in 2055 instead of 2040 leaves the first years alone
-    assert deviation_of("Trends bis 2055 statt bis 2040", 2040) == pytest.approx(0, abs=1e-12)
+    # a trend that ends in 2055 instead of 2040 leaves the first years alone; its label says that the
+    # same year also starts the structural factor of the new pensions and the commuters
+    longer = "Trends bis 2055 statt bis 2040, Strukturfaktor und Grenzgänger erst ab 2056"
+    assert deviation_of(longer, 2040) == pytest.approx(0, abs=1e-12)
+    assert deviation_of(longer, 2070) == pytest.approx(-0.0461, abs=5e-4)
     # fixed new pensions cost more than the base trend; fixed pensions abroad cost less
     assert deviation_of("Neurenten ab 2025 fest (kein Trend)", 2040) > 0
     assert (
@@ -613,21 +625,12 @@ def test_variables_give_the_shares_of_the_pensions() -> None:
     assert values["survivor_child_share_2025"] == format_number(share * 100, 1)
 
 
-def test_variable_of_the_booked_pensions_follows_the_formula_of_the_text() -> None:
-    table = yearly()
-    ordinary = value(table, "ordinary_pensions", 2025)
-    in_december = ordinary - value(table, "transition_supplements", 2025)
-    factor = inputs("base").at_start("pension_calibration") * ordinary / in_december
-    assert variables()["booked_to_december_2025"] == format_number(factor, 4)
-
-
 def test_variables_use_the_swiss_format() -> None:
     values = variables()
     assert "," in values["calibration"] and len(values["calibration"].split(",")[1]) == 6
     assert values["bsv_deviation_min"][0] in "+−" and values["bsv_deviation_min"].endswith(" %")
     for name in ("no_entitlement_2026", "survivor_child_share_2025"):
         assert "%" not in values[name] and len(values[name].split(",")[1]) == 1
-    assert len(values["booked_to_december_2025"].split(",")[1]) == 4
     assert "’" in values["thirteenth_2026"]
 
 

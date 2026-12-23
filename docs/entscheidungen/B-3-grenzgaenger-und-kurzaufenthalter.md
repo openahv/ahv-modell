@@ -26,16 +26,19 @@ Ausland. Eine amtliche Prognose liegt also vor; ein eigener Trend oder ein feste
 neben einer amtlichen Zahl. Nach 2055 hält das Modell die Zahl fest
 ([Entscheid L-1.5 (Annahmen nach den amtlichen Horizonten)](L-1-szenarien-und-rechtsstand.md#l-1-5)).
 
-Für ihre Löhne und Pensen fehlt eine amtliche Quelle im Quellenverzeichnis. Das Modell gibt ihnen darum die
-Vollzeitäquivalente je Person und das Einkommen je Vollzeitstelle der beitragspflichtigen Erwerbspersonen der
-Wohnbevölkerung desselben Geschlechts. Ihre Altersstruktur braucht das Modell dafür nicht. Weil ihr Einkommen 2025
+Das Modell gibt ihnen die Vollzeitäquivalente je Person und das Einkommen je Vollzeitstelle der beitragspflichtigen Erwerbspersonen der
+Wohnbevölkerung desselben Geschlechts. In Wirklichkeit verdienen sie etwas weniger. Nach der Volkswirtschaftlichen Gesamtrechnung erhielten sie und die Kurzaufenthalter 2025 je Person 81’200
+Franken Arbeitnehmerentgelt, die übrigen Erwerbstätigen 94’300, also 16 Prozent mehr als sie. Die Vereinfachung bleibt, weil eine zweite sie fast aufhebt: Das Modell
+gibt auch allen Altern denselben Lohn, obwohl Ältere mehr verdienen und ihr Anteil steigt. Beides zusammen ändert den Fonds 2040 um −0,5 und 2070 um +3,6 Prozentpunkte. Ihre Altersstruktur braucht das Modell dafür nicht. Weil ihr Einkommen 2025
 im gemessenen AHV-pflichtigen Einkommen steckt, zählt nur ihr Wachstum: Wachsen sie gleich schnell wie die
-Wohnbevölkerung, ändern sie die Beiträge nicht.
+Wohnbevölkerung, ändern sie die Beiträge nicht. Das Modell startet mit dem Szenario des BFS (417’592 Ende 2025), nicht mit der Messung (408’396,
+provisorisch). Mit der Messung läge der Fonds 2040 um 0,2 und 2070 um 0,5 Prozentpunkte tiefer. Mehr zählt das Wachstum: 2025 waren es 1,2 Prozent mehr
+Grenzgänger, das Szenario nimmt für 2026 2,5 Prozent an.
 
-Strittig ist, ob das BSV die Grenzgänger in seiner Annahme zur Erwerbsbevölkerung in Vollzeitäquivalenten mitzählt;
-es ist nicht veröffentlicht. Für 2029 bis 2040 spricht das Wachstum dafür: Mit den Grenzgängern wächst das
-Erwerbsvolumen des Modells fast so schnell wie die Annahme des BSV, ohne sie deutlich langsamer. Das Modell zählt sie
-im Erwerbsvolumen
+Auch das BSV zählt die Grenzgänger bei den Beiträgen mit und nimmt dafür dieselben Szenarien. Das schreibt es im August 2025, und der erläuternde Bericht zu AHV 2030
+bestätigt es. Dazu passt das Wachstum von 2030 bis 2040: Mit den Grenzgängern wächst das
+Erwerbsvolumen des Modells fast so schnell wie die Annahme des BSV, ohne sie deutlich langsamer. Offen bleibt, ob die Grenzgänger auch in den Vollzeitstellen stecken, aus denen
+das BSV den Strukturfaktor schätzt ([Entscheid B-1.2 (Strukturfaktor je Geschlecht bis 2040)](B-1-loehne.md#b-1-2))
 (Kapitel [«Unklarheiten und Streitpunkte»](../methodenbericht/unklarheiten.qmd#sec-weitere-unklarheiten)).
 
 **Quellen:**
@@ -45,6 +48,12 @@ im Erwerbsvolumen
   `cross_border_commuters_men`, `cross_border_commuters_women`).
 - `bsv_hintergrund_referenzalter_2026` (BSV, Methodik einer Referenzaltererhöhung), Fundstelle: S. 5, Fussnote 3 (das
   BSV nimmt diese Szenarien für die Renten im Ausland).
+- `bsv_hintergrund_demografieszenarien_2025` (BSV, Demografieszenarien und Finanzperspektiven, 20.8.2025), Fundstelle: S. 1 (Grenzgänger bei der
+  Schätzung der Erwerbstätigen), und `bsv_ahv2030_erlaeuternder_bericht_2026` (Erläuternder Bericht zu AHV 2030), S. 14 (rund 2500 Arbeitskräfte mehr im Jahr
+  stützen die Beiträge).
+- `bfs_bip_einkommensarten` (BFS, Volkswirtschaftliche Gesamtrechnung), Zeilen «D1» und «D1p», 2025: Arbeitnehmerentgelt, davon 36’115 Mio. Franken an die
+  übrige Welt.
+- `bfs_grenzgaengerstatistik` (BFS, Grenzgängerstatistik), 4. Quartal 2024 und 2025: beobachteter Bestand.
 
 **Verworfene Alternativen:**
 
@@ -55,10 +64,10 @@ im Erwerbsvolumen
 **Wirkung:** Im Referenzszenario sind es 417’592 Grenzgängerinnen und Grenzgänger 2025, 550’524 im Jahr 2040 und
 657’305 im Jahr 2055 (Kapitel «Erwerb und Lohnsumme», erzeugt von `uv run ahv build-docs`). Bliebe ihre Zahl auf dem
 Stand von 2025, lägen die Beiträge 2040 um 2,2 Prozent tiefer; verdienten sie je Vollzeitstelle 10 Prozent weniger, um
-0,15 Prozent (2040) und 0,29 Prozent (2055) (Läufe in den Tests
+0,15 Prozent (2040) und 0,28 Prozent (2055) (Läufe in den Tests
 `test_constant_cross_border_commuters_lower_the_contributions` und
 `test_commuters_earning_ten_percent_less_lower_the_contributions`, `tests/test_labour_model.py`). Ihre Werte «tief» und
-«hoch» des BFS ändern den Fonds 2130 um −163,0 und +194,1 Prozentpunkte einer Jahresausgabe (Kapitel «Unsicherheit»,
+«hoch» des BFS ändern den Fonds 2130 um −161,7 und +192,0 Prozentpunkte einer Jahresausgabe (Kapitel «Unsicherheit»,
 Tabelle der Sensitivität).
 
 **Im Modell:** Parameter `cross_border_commuters_men`, `cross_border_commuters_women` (amtlich bis 2055),
@@ -110,7 +119,7 @@ während die übrigen Bestände am 31. Dezember zählen. Bei einer festen Zahl w
 **Wirkung:** Ganz ohne Kurzaufenthalter lägen die Beiträge 2040 um 0,07 Prozent und 2130 um 0,14 Prozent höher, weil
 eine feste Zahl das Wachstum des Erwerbsvolumens leicht dämpft (Lauf im Test
 `test_without_short_term_residents_contributions_are_a_little_higher`, `tests/test_labour_model.py`). Von 2025 bis 2040
-tragen Grenzgänger und Kurzaufenthalter zusammen 1,61 Prozent zum Wachstum der Beiträge bei (Kapitel «Erwerb und
+tragen Grenzgänger und Kurzaufenthalter zusammen 1,56 Prozent zum Wachstum der Beiträge bei (Kapitel «Erwerb und
 Lohnsumme», Zerlegung des Wachstums, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `short_term_residents_men`, `short_term_residents_women` (Annahme); Gleichung

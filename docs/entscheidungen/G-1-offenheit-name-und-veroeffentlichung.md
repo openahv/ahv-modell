@@ -44,7 +44,7 @@ Repo begründet sind. Veränderte Fassungen sind ausdrücklich erlaubt, nur eben
 
 **Regler:** nein, keine Grösse des Modells.
 
-**Geprüft:** kein Test. Die Prüfliste vor der Veröffentlichung
+**Geprüft:** kein Test. Die Prüfliste zur Veröffentlichung
 ([Entscheid G-1.6 (Zeitpunkt der Veröffentlichung)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-6), Teilregel 4)
 verlangt eine vollständige `CITATION.cff` und ein README für Aussenstehende; den Namensschutz nennt das README im
 Abschnitt «Name».
@@ -60,13 +60,13 @@ Abschnitt «Name».
 **Entscheid:** Der Code steht unter der AGPL-3.0-or-later, Dokumentation, Grafiken und aufbereitete Daten unter
 CC BY 4.0, und Rohdaten behalten die Bedingungen ihrer Quelle.
 
-1. `LICENSE` enthält die Lizenz des Codes, `LICENSE-docs` die Lizenz für `docs/`, die Grafiken und `data/processed/`.
+1. `LICENSE` enthält die Lizenz des Codes, `LICENSE-docs` die Lizenz für `docs/`, die Grafiken, `data/processed/`, `parameters/` und
+   `web/texts/`. Was wozu gehört, steht im ersten Absatz von `LICENSE-docs` und im README.
 2. Jede Quelle in `data/sources.yaml` nennt ihre Nutzungsbedingungen im Pflichtfeld `license`.
 3. Die aufbereiteten Parameter in `parameters/` stehen unter CC BY 4.0, wie die aufbereiteten Daten.
 4. Die Webseite folgt derselben Teilung: Ihr Code (`web/`, `src/ahv_model/web_export.py`) steht unter der
    AGPL-3.0-or-later wie der übrige Code, ihre Texte (`web/texts/`) unter CC BY 4.0 wie die Dokumentation.
-5. `LICENSE` und `LICENSE-docs` nennen `parameters/`, `web/` und die Referenzwerte in `validation/` noch nicht. Die
-   Dateien nachzuführen und die Lizenz von `validation/` festzulegen, steht auf der Prüfliste vor der Veröffentlichung
+5. Offen ist die Lizenz der Referenzwerte und Prognosen in `validation/`. Das Projekt muss sie noch festlegen
    ([Entscheid G-1.6 (Zeitpunkt der Veröffentlichung)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-6), Teilregel 4).
 
 **Begründung:** OpenAHV soll prüfbar bleiben, auch in veränderter Form. Die AGPL verlangt von allen, die eine
@@ -102,8 +102,8 @@ des Bundes) oder `bfs_szenarien_2025_altersklassen` (BFS, «Freie Nutzung. Quell
 **Regler:** nein, keine Grösse des Modells.
 
 **Geprüft:** `uv run ahv check` weist eine Quelle der Arten Datensatz, Publikation oder Gesetz ohne Feld `license` ab
-(`Source._check_fields_required_by_kind`, Tests in `tests/test_sources.py`). Die Lizenzdateien prüft die Prüfliste
-vor der Veröffentlichung
+(`Source._check_fields_required_by_kind`, Tests in `tests/test_sources.py`). Die Lizenzdateien stehen auf der Prüfliste
+zur Veröffentlichung
 ([Entscheid G-1.6 (Zeitpunkt der Veröffentlichung)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-6), Teilregel 4).
 
 **Festgelegt von:** dem Projekt OpenAHV.
@@ -144,7 +144,7 @@ Mitarbeit), `CONTRIBUTING.md`.
 
 **Regler:** nein, keine Grösse des Modells.
 
-**Geprüft:** kein Test. Die Prüfliste vor der Veröffentlichung
+**Geprüft:** kein Test. Die Prüfliste zur Veröffentlichung
 ([Entscheid G-1.6 (Zeitpunkt der Veröffentlichung)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-6), Teilregel 4)
 verlangt eine Suche nach Personennamen im ganzen Repo.
 
@@ -192,7 +192,7 @@ Projektteam.
 
 **Regler:** nein, keine Grösse des Modells.
 
-**Geprüft:** Die Prüfliste vor der Veröffentlichung
+**Geprüft:** Die Prüfliste zur Veröffentlichung
 ([Entscheid G-1.6 (Zeitpunkt der Veröffentlichung)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-6), Teilregel 4)
 sucht im ganzen Repo nach vertraulichen Inhalten und Personennamen und listet alle Autor- und Committer-Adressen der
 Commits auf. Jede Prüfung eines Pull Requests achtet auf dieselbe Regel.
@@ -205,8 +205,8 @@ Commits auf. Jede Prüfung eines Pull Requests achtet auf dieselbe Regel.
 
 **Frage:** Was zeigt das öffentliche Repo, und wie ist seine Geschichte aufgebaut?
 
-**Entscheid:** Das Repo zeigt den geprüften Endstand in acht Commits, je einer pro Bauschritt mit dem fertigen Stand,
-und einem neunten mit der Webseite, mit echtem Datum und dem Projektkonto mit noreply-Adresse als Autor.
+**Entscheid:** Am Anfang der Geschichte steht der geprüfte Grundstand in neun Commits, acht Bauschritten und der Webseite, mit
+echtem Datum und dem Projektkonto mit noreply-Adresse als Autor, und jede spätere Änderung kommt als Pull Request dazu.
 
 1. Die acht Bauschritte: Fundament; Quellen und Referenzwerte; Demografie; Erwerb und Beiträge; Leistungen; Finanzen,
    Abgleich mit dem BSV und Rückrechnung; Langfrist, Szenarien, Sensitivität, Grafiken und Berichte; Prüfung an der
@@ -217,6 +217,7 @@ und einem neunten mit der Webseite, mit echtem Datum und dem Projektkonto mit no
 3. Jeder Stand war vor seinem Commit mehrfach geprüft, mit anderen KI-Modellen, Tests und Nachrechnung. Darum zeigt
    die Geschichte wenige, grosse Schritte statt hunderter kleiner.
 4. Unter `docs/entstehung/` erklärt je eine Seite pro Bauschritt Ziel, Quellen, Entscheide und Prüfung.
+5. Nach dem Grundstand zeigt die Geschichte jede Änderung einzeln. Was sie ändert, steht in `CHANGELOG.md`.
 
 **Begründung:** Wer das Modell prüft, will sehen, was gebaut wurde, mit welchen Quellen und aus welchen Gründen. Eine
 Geschichte entlang der Bauschritte zeigt genau das: Mit jedem Commit kommt ein Modul dazu, und die gemeinsamen Dateien
@@ -243,14 +244,14 @@ noreply-Adresse, damit keine private Adresse in der Geschichte steht
 **Wirkung:** keine auf die Kernzahlen. Der Stand nach dem neunten Commit ist inhaltlich gleich wie der geprüfte
 Endstand.
 
-**Im Modell:** kein Parameter. `CHANGELOG.md`; mit der Veröffentlichung kommen die Geschichte aus neun Commits (acht Bauschritte und die Webseite), der
-Tag der Version 1.0 und die Seiten unter `docs/entstehung/` dazu.
+**Im Modell:** kein Parameter. Die ersten neun Commits des Hauptzweigs (acht Bauschritte und die Webseite), der
+Tag der Version 1.0, die Seiten unter `docs/entstehung/` und `CHANGELOG.md`.
 
 **Regler:** nein, keine Grösse des Modells.
 
-**Geprüft:** Vor der Veröffentlichung muss ein Vergleich zeigen, dass der Stand nach dem neunten Commit dieselben
-Dateien und für alle Szenarien dieselben Ergebnisse von `run()` hat wie der geprüfte Endstand. Jeder Commit muss die
-Tests und `uv run ahv check` für sich bestehen. Die Autor- und Committer-Adressen prüft die Prüfliste vor der
+**Geprüft:** Verlangt ist ein Vergleich, der zeigt, dass der Stand nach dem neunten Commit dieselben
+Dateien und für alle Szenarien dieselben Ergebnisse von `run()` hat wie der geprüfte Endstand. Jeder dieser Commits muss die
+Tests und `uv run ahv check` für sich bestehen. Die Autor- und Committer-Adressen stehen auf der Prüfliste zur
 Veröffentlichung
 ([Entscheid G-1.6 (Zeitpunkt der Veröffentlichung)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-6), Teilregel 4).
 
@@ -265,18 +266,18 @@ Veröffentlichung
 **Entscheid:** Das Repo wird öffentlich, wenn Version 1.0 geprüft vorliegt und das Projekt die Veröffentlichung
 freigibt, mit dem Hinweis «bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus».
 
-1. Bis dahin bleibt das Repo privat.
+1. Bis dahin war das Repo privat. Heute ist es öffentlich, jeder Stand auf GitHub ist sofort sichtbar.
 2. Der Hinweis steht auf der Seite «Qualitätssicherung», im README und auf der Webseite.
 3. Mit der Veröffentlichung sperrt der Branch-Schutz von GitHub (eine Regel, die GitHub selbst durchsetzt) den
    Hauptzweig ([Entscheid G-5.1 (Schutz des Hauptzweigs)](G-5-schutz-des-hauptzweigs.md#g-5-1)), und Version 1.0
    bekommt eine DOI, eine dauerhafte Kennung zum Zitieren
    ([Entscheid G-1.7 (Zitierbarkeit)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-7)).
-4. Vor der Freigabe arbeitet das Projekt die Prüfliste vor der Veröffentlichung ab:
+4. Zur Veröffentlichung gehört diese Prüfliste. Offen sind daraus noch die Lizenz von `validation/`, die DOI und einzelne Quellen, deren
+   Bedingungen niemand geprüft hat:
    - Nutzungsbedingungen jeder Datenquelle geprüft, auch der Einträge mit «Bedingungen nicht geprüft» in
      `data/sources.yaml`, und die Quellenangabe so, wie jeder Herausgeber sie verlangt (BFS, BSV, ESTV, Eurostat,
      UNO und alle übrigen).
-   - Lizenzdateien vollständig, auch für `parameters/` und `validation/`, die `LICENSE` und `LICENSE-docs` heute nicht
-     nennen ([Entscheid G-1.2 (Lizenzen)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-2)).
+   - Lizenzdateien vollständig, auch für `parameters/`, `web/` und `validation/` ([Entscheid G-1.2 (Lizenzen)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-2)).
    - `CITATION.cff` vollständig (Titel, Autorin, Version, Lizenz).
    - README für Aussenstehende, mit den Abschnitten «Name» und «Zitierweise» und einem Hinweis für Beiträge und für
      Sicherheitsmeldungen.
@@ -307,13 +308,13 @@ Stichjahres vor der Veröffentlichung, Prüfung durch Fachleute ab Version 1.0).
 
 **Wirkung:** keine auf die Kernzahlen.
 
-**Im Modell:** kein Parameter. Sichtbarkeit des Repos auf GitHub; den Hinweis bekommen mit der Veröffentlichung
-`README.md`, die Seite «Qualitätssicherung» und die Webseite.
+**Im Modell:** kein Parameter. Sichtbarkeit des Repos auf GitHub; der Hinweis steht im
+`README.md`, auf der Seite «Qualitätssicherung» und auf der Webseite.
 
 **Regler:** nein, keine Grösse des Modells.
 
-**Geprüft:** Die Prüfliste (Teilregel 4) wird vor der Freigabe Punkt für Punkt abgearbeitet; dafür gibt es keinen
-Test. Dass vor jedem Entscheid sein Anker steht und jeder Verweis auf einen Anker auflöst, prüft
+**Geprüft:** Für die Prüfliste (Teilregel 4) gibt es keinen
+Test, ein Mensch arbeitet sie Punkt für Punkt ab. Dass vor jedem Entscheid sein Anker steht und jeder Verweis auf einen Anker auflöst, prüft
 `tests/test_decision_catalog.py`.
 
 **Festgelegt von:** dem Projekt OpenAHV.
@@ -353,9 +354,9 @@ nennt das Zitat auch den Datenstand
 
 **Regler:** nein, keine Grösse des Modells.
 
-**Geprüft:** kein Test. Die Prüfliste vor der Veröffentlichung
+**Geprüft:** kein Test. Die Prüfliste zur Veröffentlichung
 ([Entscheid G-1.6 (Zeitpunkt der Veröffentlichung)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-6), Teilregel 4)
-verlangt eine vollständige `CITATION.cff`; die DOI kommt mit der Veröffentlichung.
+verlangt eine vollständige `CITATION.cff`. Eine DOI ist noch nicht angelegt.
 
 **Festgelegt von:** dem Projekt OpenAHV.
 
@@ -377,8 +378,8 @@ Beiträge und Prüfungen von Fachleuten sind ausdrücklich erwünscht.
 5. Fragen und Einwände kommen als Issue, am besten mit Quelle und Fundstelle (`CONTRIBUTING.md`).
 
 **Begründung:** Version 1.0 ist kein Schlusspunkt. Neue Daten kommen jedes Jahr
-([Entscheid Q-1.9 (Jährliche Aktualisierung der Daten)](Q-1-quellen.md#q-1-9)), Reformmodule und ein Startkapital
-sind offene Punkte, und Fachleute werden Fehler finden. Jede dieser Änderungen soll so sichtbar sein wie der Bau
+([Entscheid Q-1.9 (Jährliche Aktualisierung der Daten)](Q-1-quellen.md#q-1-9)), weitere Reformen kommen dazu, und
+Fachleute werden Fehler finden. Jede dieser Änderungen soll so sichtbar sein wie der Bau
 selbst: als Pull Request mit Prüfung und Freigabe
 ([Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1)) und mit der Verschiebung der
 Kernzahlen ([Entscheid G-4.5 (Verschiebung der Ergebnisse in jedem Pull Request)](G-4-pruefung-und-freigabe.md#g-4-5)).

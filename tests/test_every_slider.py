@@ -54,9 +54,8 @@ UP = [
     "reference_age_men",
     "reference_age_women",
     "pension_index_lag_years",
-    "early_withdrawals_cohort_women",
+    "early_withdrawal_reduction_rate",
     "transition_supplement_early_share",
-    "old_age_pensions_early_men",
     "spouse_supplement_decline",
     "widower_ruling_exit_rate",
     "widower_ruling_first_year",
@@ -72,7 +71,6 @@ UP = [
     "total_fertility_rate_after_2055",
     "immigration_after_2055",
     "mortality_plateau",
-    "inflation",
     "real_wage_growth",
     "structural_factor_men",
     "structural_factor_women",
@@ -100,14 +98,10 @@ DOWN = [
     "thirteenth_pension_twelfths",
     "wage_index_level_start",
     "price_index_level_start",
-    "early_withdrawals_cohort_men",
     "transition_supplement_share",
     "transition_supplement_mean",
     "transition_supplement_contribution_ratio",
     "child_pension_age_limit",
-    "old_age_pensions_early_women",
-    "old_age_pension_sum_early_men",
-    "old_age_pension_sum_early_women",
     "old_age_pensions_abroad_men",
     "old_age_pensions_abroad_women",
     "old_age_pension_sum_abroad_men",
@@ -164,6 +158,7 @@ MIXED = {
     "minimum_pension_rounding": "A coarser step rounds some adjustments up and others down.",
     "orphan_driver_age_limit": "Moves the group the orphans' pensions follow, by a few million.",
     "commuter_pension_lag": "Moves the pensions of the commuters in time.",
+    "inflation": "Above 4 percent the law adjusts the pensions every year instead of every second.",
 }
 """Sliders whose effect turns inside the range, with the reason."""
 
@@ -174,8 +169,8 @@ WITH_PARTNER: dict[str, dict[str, float]] = {
     "vat_real_growth_after_2040": {"vat_income_link_year": 2131.0},
     "vat_first_year_share": {"vat_ahv_standard_rate_points": 2.0},
     "reference_age_pass_through": AGE_67,
+    "reference_age_pass_through_labour": AGE_67,
     "early_withdrawal_minimum_age_shift": AGE_67,
-    "early_withdrawal_reduction_rate": AGE_67,
     "participation_shift_first_age": AGE_67,
     "couple_cap_new_pensions_only": {"couple_pension_cap_factor": 2.0},
     "youth_years_fill_share": {"full_pension_contribution_years": 45.0},
@@ -183,6 +178,7 @@ WITH_PARTNER: dict[str, dict[str, float]] = {
         f"birth_capital_{name}": BIRTHS
         for name in [
             "start_year",
+            "payout_shift",
             "price_indexed",
             "financed_by_ahv",
             "in_federal_base",
@@ -195,7 +191,7 @@ WITH_PARTNER: dict[str, dict[str, float]] = {
         f"solidarity_fund_{name}": SOLIDARITY
         for name in [
             "start_year",
-            "payout_start_year",
+            "payout_after_years",
             "lasting_payout",
             "price_indexed",
             "financed_by_ahv",
@@ -214,9 +210,10 @@ WITH_PARTNER: dict[str, dict[str, float]] = {
 }
 """Sliders that leave the fund as it is when moved alone -> the settings with which they act."""
 
-DATED = ("minimum_pension", "transition_supplement_share")
+DATED = ("transition_supplement_share",)
 """Laws whose path changes after 2026. The website shows the last value; as a reform from 2026 on
-it holds earlier than the law."""
+it holds earlier than the law. The minimum pension changes in 2027 too, but the amount of its slider
+counts at the level of 2027, so the shown value changes nothing (decision C-4.5)."""
 
 
 def parameter_set():
@@ -263,8 +260,13 @@ def resolved_base() -> dict[str, np.ndarray]:
     return dict(web_export.resolved_settings("base", {}).values)
 
 
-COLUMNS = [q.column for q in web_export.QUANTITIES] + ["solidarity_fund_relief_federal"]
-"""The quantities of the website, and the part of the relief that the card of the fund shows."""
+COLUMNS = [q.column for q in web_export.QUANTITIES] + [
+    "solidarity_fund_relief_federal",
+    "birth_capital_payments_cantons",
+    "solidarity_fund_payments_cantons",
+]
+"""The quantities of the website, and what the cards of the two pots show besides: the part of the
+relief and the payments by payer."""
 
 
 @cache
@@ -293,7 +295,8 @@ def value(table: np.ndarray, column: str, year: int) -> float:
 
 
 def direction(parameter_id: str) -> int:
-    return 1 if parameter_id in UP else -1
+    """From one end of the range to the other; inflation turns inside its range only."""
+    return 1 if parameter_id in (*UP, "inflation") else -1
 
 
 def test_every_slider_has_an_expected_direction() -> None:
@@ -408,6 +411,77 @@ def test_a_minimum_pension_from_2030_on_moves_the_pensions_by_its_share() -> Non
         assert value(late, column, year) == pytest.approx(value(early, column, year), abs=5.0)
 
 
+def test_another_minimum_pension_gives_the_same_share_whatever_its_start_year() -> None:
+    """The amount of the slider counts at the level of the last ordinance, 1280 francs from 2027 on
+    (decision C-4.5). 1500 francs are 17 percent more: from 2026 on 1260 · 1500/1280 = 1476.6 → 1475
+    francs, in 2027 1500 and in 2070 2625 instead of 2240, whether the reform starts in 2026 or in
+    2030. 1280 francs change nothing. The higher the amount, the lower the fund, for every start.
+    For a while in December 2026 a start in 2026 or 2027 moved only the amounts up to 2027, and the
+    adjustments after it followed the law again: 1500 francs ended at 2270 in 2070, and so did 1200.
+    """
+    column, base, starts = "minimum_pension", rows({}), (2026, 2027, 2028, 2030)
+    law = {year: value(base, column, year) for year in (2026, 2027, 2070)}
+    assert law == {2026: 1260.0, 2027: 1280.0, 2070: 2240.0}
+    for amount, in_2026, in_2070 in ((1500.0, 1475.0, 2625.0), (1200.0, 1180.0, 2100.0)):
+        from_2026, *later = (reform(column, amount, start) for start in starts)
+        assert value(from_2026, column, 2026) == in_2026
+        assert value(from_2026, column, 2027) == amount
+        for start, table in zip(starts[1:], later, strict=True):
+            place = COLUMNS.index(column)
+            after = start - parameter_set().years.start
+            np.testing.assert_array_equal(table[after:, place], from_2026[after:, place])
+            np.testing.assert_array_equal(table[:after, place], base[:after, place])
+        assert {value(table, column, 2070) for table in (from_2026, *later)} == {in_2070}
+    for start in starts:
+        np.testing.assert_array_equal(reform(column, 1280.0, start), base)
+        tables = [reform(column, amount, start) for amount in (1100, 1200, 1280, 1400, 1500, 2000)]
+        for year in (2040, 2070):
+            falls = np.diff([value(table, FUND, year) for table in tables]) < 0
+            assert falls.all(), (start, year)
+
+
+def test_a_transition_of_the_minimum_pension_starts_from_the_last_ordinance() -> None:
+    """In steps of 5 francs a year from 2026 or 2027 on, the amount goes from 1280 francs and not
+    from the 1260 of the year before: a rise never lies below the law, a cut never above it."""
+    column = "minimum_pension"
+    base = rows({})[:, COLUMNS.index(column)]
+    for start in (2026, 2027, 2028):
+        up, down = (
+            reform(column, end, start, 5.0)[:, COLUMNS.index(column)] for end in ends(column)[::-1]
+        )
+        assert (up >= base).all() and (down <= base).all()
+        assert up[start - parameter_set().years.start] > base[start - parameter_set().years.start]
+
+
+def effects_by_start_year(name: str, end: float) -> np.ndarray:
+    """Effect of a reform on the fund of 2040 and 2070 in percentage points of a year's expenditure,
+    with a start in 2026 to 2030, ``[start, year]``."""
+
+    def fund(table: np.ndarray) -> np.ndarray:
+        return np.array([value(table, "fund_ratio", year) for year in (2040, 2070)])
+
+    return np.array(
+        [fund(reform(name, end, start)) - fund(rows({})) for start in range(2026, 2031)]
+    )
+
+
+@pytest.mark.parametrize("name", laws())
+def test_a_year_earlier_or_later_changes_the_effect_of_a_reform_only_a_little(name: str) -> None:
+    """A reform that starts a year earlier or later does nearly the same: from one start year to the
+    next, 2026 to 2030, its effect on the fund of 2040 and 2070 never turns and changes by a quarter
+    of the largest effect at most. Effects under one percentage point are not looked at. A law whose
+    path the model mixes up with that of the reform shows here at once, as the minimum pension did
+    for a while in December 2026: 1100 francs moved the fund of 2070 by 13 points with a start in
+    2027 and by 656 with a start in 2028."""
+    for end in ends(name):
+        for effects in effects_by_start_year(name, end).T:
+            largest = np.abs(effects).max()
+            if largest < 1:
+                continue
+            assert effects.min() >= 0 or effects.max() <= 0, (end, effects.round(1).tolist())
+            assert np.abs(np.diff(effects)).max() <= largest / 4, (end, effects.round(1).tolist())
+
+
 # --------------------------------------------------------------------------------------
 # Near and far support points, pairs of levers
 # --------------------------------------------------------------------------------------
@@ -448,15 +522,7 @@ def cards() -> list[str]:
 TURNS = {
     ("total_fertility_rate", "birth_capital_amount", 1): "Each birth costs the AHV a payment.",
     ("total_fertility_rate", "solidarity_fund_amount", 1): "Each birth costs the AHV a payment.",
-    ("emigration", "reference_age_men", 0): "Each person adds to a deficit when men draw at 60.",
-    ("emigration", "real_wage_growth", 0): "Each person adds to a deficit when wages fall.",
-    ("emigration", "inflation", 0): "Each person adds to a deficit when prices and wages fall.",
     ("pension_index_wage_weight", "real_wage_growth", 0): "Falling real wages hold pensions down.",
-    (
-        "emigration",
-        "immigration",
-        0,
-    ): "Nobody follows those who leave, and the model pays them no more pensions abroad (A-1.9).",
 }
 """(lever, other lever, its end: 0 lowest, 1 highest) -> why the lever turns its direction."""
 

@@ -1,9 +1,11 @@
-"""The pension index rests on the index levels of the last ordinance.
+"""The pension index rests on the fixed index levels of the law.
 
-Catalog decision C-4.3: the next adjustment measures wages and prices from the levels Art. 4 of
-the last ordinance names, not from the model's own index of that year. The observed levels of the base
+Catalog decision C-4.3: the next adjustment measures wages and prices from the levels at 100
+points of the pension index (Art. 51ter para. 1bis AHVV: 1004 points of the wage index, 104.1 of
+the price index), not from the model's own index of the base year. The observed levels of the base
 year express them in the model's index
-(:func:`ahv_model.benefits.pension_level.ordinance_reference`).
+(:func:`ahv_model.benefits.pension_adjustment.index_reference`). The levels of the ordinances
+belong to the test against the past.
 """
 
 from __future__ import annotations
@@ -53,18 +55,16 @@ def test_the_levels_belong_to_the_same_ordinance_as_the_components(scenario: str
         assert last_change(parameters[level]) == last, level
 
 
-def test_the_base_case_measures_from_the_levels_of_the_ordinance_2027() -> None:
-    """M(2029) = 0.5 · 261.0 · I_L(2028) / (2620/2602) + 0.5 · 204.4 · I_p(2028) / (212.8/211.6),
-    with the model's own indices of 2028 (2025 = 1)."""
+def test_the_base_case_measures_from_the_fixed_levels_of_the_law() -> None:
+    """M(2029) = 0.5 · 100 · I_L(2028) · 2602/1004 + 0.5 · 100 · I_p(2028) · 211.6/104.1, with the
+    model's own indices of 2028 (2025 = 1)."""
     parameters = load_inputs("base")
     inflation = parameters["inflation"]
     prices = index_from_growth(inflation)
     wages = index_from_growth(nominal_wage_growth(inflation, parameters["real_wage_growth"]))
     index, _ = minimum_pension_path(parameters, wages, prices)
     at = int(np.flatnonzero(parameters.years == 2029)[0])
-    expected = 0.5 * 261.0 * wages[at - 1] / (2620 / 2602) + 0.5 * 204.4 * prices[at - 1] / (
-        212.8 / 211.6
-    )
+    expected = 50 * wages[at - 1] * 2602 / 1004 + 50 * prices[at - 1] * 211.6 / 104.1
     assert index[at] == pytest.approx(expected, rel=1e-12)
 
 
@@ -84,10 +84,10 @@ def test_rule_meets_the_ordinances() -> None:
 
 
 def test_the_run_of_the_plan_takes_the_index_of_the_start_year() -> None:
-    """Each observed level of the start year has its level of the ordinance as counterpart."""
+    """Each level at 100 points has its observed level and its component of the ordinance."""
     parameters = load_inputs("base")
-    for observed, ordinance in START_LEVELS.items():
-        assert observed in parameters.values and ordinance in parameters.values
+    for base_level, (observed, component) in START_LEVELS.items():
+        assert {base_level, observed, component} <= set(parameters.values)
 
 
 @pytest.mark.parametrize(

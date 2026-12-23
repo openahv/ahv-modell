@@ -13,7 +13,8 @@ deaths and migration. Method report, chapter «Demografie»; decisions in group 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import math
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -32,9 +33,12 @@ from ahv_model.demography.projection import (
     DemographyInputs,
     Population,
     check_population,
+    emigrants_by_age,
+    one_year_older,
     project_population,
 )
-from ahv_model.parameters import ResolvedParameters
+from ahv_model.numerics import ROUNDING_PERSONS
+from ahv_model.parameters import POPULATION_PARAMETERS, ResolvedParameters
 
 YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     "population_total": ("Ständige Wohnbevölkerung am 31. Dezember", "Personen"),
@@ -179,6 +183,171 @@ def actual_population(parameters: ResolvedParameters) -> Population:
         immigrants=empty,
         emigrants=empty,
     )
+
+
+def emigration_multiple(inputs: DemographyInputs, result: Population) -> np.ndarray:
+    r"""Emigrations as a multiple of rates times persons, :math:`k(t)` (@eq-vergleichslauf).
+
+    Parameters
+    ----------
+    inputs : DemographyInputs
+        What the projection used.
+    result : Population
+        The projection.
+
+    Returns
+    -------
+    numpy.ndarray
+        Without unit, ``[year]``; 1 in the base year.
+    """
+    multiple = np.ones(len(inputs.years))
+    for t in range(1, len(multiple)):
+        before = result.population[t - 1]
+        at_rates = emigrants_by_age(
+            math.inf, inputs.emigration_rate[t], one_year_older(before), before[:, 0], 1.0
+        )
+        multiple[t] = result.emigrants[t].sum() / at_rates.sum()
+    return multiple
+
+
+def official_inputs(parameters: ResolvedParameters, inputs: DemographyInputs) -> DemographyInputs:
+    """The inputs of module A in the official scenario, with the start population of the run.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with ``scenario_paths``. Tables that a scenario file replaces stay.
+    inputs : DemographyInputs
+        Inputs of the run.
+
+    Returns
+    -------
+    DemographyInputs
+        The same without any deviation of a parameter.
+    """
+    values = {**parameters.values, **parameters.scenario_paths}
+    official = replace(parameters, values=values, supports={}, references={})
+    return replace(
+        demography_inputs(official, "observed"), start_population=inputs.start_population
+    )
+
+
+def population_for_comparison(
+    parameters: ResolvedParameters, demography: DemographyResults
+) -> Population | None:
+    r"""The population of the run if everybody migrated as in the official scenario (C-6.6).
+
+    Same births and same mortality as the run, immigrations of the scenario, and emigrations by the
+    rates of the scenario: :math:`k(t)` times rate times persons, with the :math:`k(t)` of the
+    official scenario (:func:`emigration_multiple`). A fixed number would not do: with fewer births
+    the same number means that more adults leave, and they take fewer contribution years with them.
+
+    Only the paths of :data:`ahv_model.parameters.POPULATION_PARAMETERS` count as a deviation.
+    Module A never reads the others, so another structural factor or minimum pension needs no
+    second population.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with ``scenario_paths``.
+    demography : DemographyResults
+        The projection of the run.
+
+    Returns
+    -------
+    Population or None
+        ``None`` if module A runs without a deviation from the scenario, or if the run takes the
+        observed population and has no migration of its own.
+    """
+    inputs = demography.inputs
+    same = all(
+        np.array_equal(path, parameters[name], equal_nan=True)
+        for name, path in parameters.scenario_paths.items()
+        if name in POPULATION_PARAMETERS
+    )
+    if same or np.isnan(demography.population.emigrants[1:]).all():
+        return None
+    official = official_inputs(parameters, inputs)
+    multiple = emigration_multiple(official, project_population(official))
+    comparison = project_population(
+        replace(
+            inputs,
+            immigration=official.immigration,
+            emigration=np.full(len(multiple), math.inf),
+            emigration_rate=inputs.emigration_rate * multiple[:, None, None],
+            emigration_limit=1.0,
+        )
+    )
+    return without_rounding_noise(comparison, demography.population)
+
+
+def without_rounding_noise(comparison: Population, result: Population) -> Population:
+    """The comparison with the values of the run wherever both agree to a millionth of a person.
+
+    The run sets the number of emigrants, the comparison computes it from rates. In years without a
+    deviation the two differ in the last digits only, and these must not count as migrants: a
+    setting that acts from 2056 on leaves the years before as they are, bit for bit (Entscheid
+    Q-2.12 (Stützpunkte für Entwicklungen)).
+
+    Parameters
+    ----------
+    comparison : Population
+        The population to compare with.
+    result : Population
+        The population of the run.
+
+    Returns
+    -------
+    Population
+        ``comparison`` without differences below :data:`ahv_model.numerics.ROUNDING_PERSONS`.
+    """
+
+    def cleaned(own: np.ndarray, of_the_run: np.ndarray) -> np.ndarray:
+        return np.where(np.abs(own - of_the_run) <= ROUNDING_PERSONS, of_the_run, own)
+
+    return replace(
+        comparison,
+        population=cleaned(comparison.population, result.population),
+        births=cleaned(comparison.births, result.births),
+        deaths=cleaned(comparison.deaths, result.deaths),
+        immigrants=cleaned(comparison.immigrants, result.immigrants),
+        emigrants=cleaned(comparison.emigrants, result.emigrants),
+    )
+
+
+def population_with_scenario_migration(
+    parameters: ResolvedParameters, demography: DemographyResults
+) -> Population | None:
+    """The population if immigrations and emigrations followed the official scenario.
+
+    Every other setting stays (fertility, mortality, limit of the emigration rates). The
+    difference of the emigrations tells who takes a claim abroad because of the setting
+    (Entscheid C-6.5 (Ansprüche der Ausgewanderten)). The rule without decision C-6.6, for
+    comparison only (parameter ``migration_by_contribution_years`` = 0).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with ``scenario_paths``.
+    demography : DemographyResults
+        The projection of the run.
+
+    Returns
+    -------
+    Population or None
+        ``None`` if the migration is that of the scenario, or if the run takes the observed
+        population and has no migration of its own.
+    """
+    inputs = demography.inputs
+    scenario = parameters.scenario_paths
+    immigration = scenario.get("immigration", inputs.immigration)
+    emigration = scenario.get("emigration", inputs.emigration)
+    same = np.array_equal(immigration, inputs.immigration, equal_nan=True) and np.array_equal(
+        emigration, inputs.emigration, equal_nan=True
+    )
+    if same or np.isnan(demography.population.emigrants[1:]).all():
+        return None
+    return project_population(replace(inputs, immigration=immigration, emigration=emigration))
 
 
 def yearly_table(

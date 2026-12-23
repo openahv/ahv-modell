@@ -54,8 +54,8 @@ zeigen die Bandbreiten der Sensitivität und die Sätze zur Geburtenziffer
 - Einwanderungen als fester Anteil der Bevölkerung: eine eigene Regel ohne Quelle.
 
 **Wirkung:** Gegenüber dem Referenzszenario ändert die Bandbreite der Geburtenziffer nach 2055 (1,2 bis 1,6) den Fonds
-2130 um −224,6 und +180,7 Prozentpunkte einer Jahresausgabe, die Bandbreite der Einwanderungen nach 2055
-(±15’000) um −238,2 und +197,8 Prozentpunkte; 2040 wirken beide nicht (Kapitel «Unsicherheit», Tabelle der
+2130 um −278,7 und +225,6 Prozentpunkte einer Jahresausgabe, die Bandbreite der Einwanderungen nach 2055
+(±15’000) um −403,0 und +353,6 Prozentpunkte; 2040 wirken beide nicht (Kapitel «Unsicherheit», Tabelle der
 Sensitivität, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `total_fertility_rate_after_2055`, `immigration_after_2055`, `emigration_after_2055`,
@@ -169,7 +169,7 @@ Pfad nach 2075 ist nur noch Prüfgrösse.
 **Wirkung:** Mit den festen Rückgangsraten nach 2075 erreicht die Lebenserwartung bei Geburt 2130 in der Referenz
 89,8 Jahre (Männer) und 92,3 Jahre (Frauen), im Szenario «tief» 83,4 und 87,7, im Szenario «hoch» 95,8 und 97,0
 (Kapitel «Demografie», Tabelle der Ältesten, erzeugt von `uv run ahv build-docs`). Steuerte die Gerade bis 2130, läge
-der Fonds 2130 um 93’029 Mio. Franken tiefer ([Kernzahlen der Läufe](kernzahlen.md#lebenserwartung_gerade), Datei
+der Fonds 2130 um 91’066 Mio. Franken tiefer ([Kernzahlen der Läufe](kernzahlen.md#lebenserwartung_gerade), Datei
 `lebenserwartung_gerade.yaml`).
 
 **Im Modell:** Parameter `life_expectancy_at_birth_men_after_2055` und `life_expectancy_at_birth_women_after_2055`
@@ -229,8 +229,8 @@ die Quellen in [Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nac
 
 **Wirkung:** Setzt man die Verschiebung auf den Abstand der Szenarien «tief» und «hoch» des BFS zur Basis im Jahr
 2075, ändert
-sich der Fonds 2130 bei den Männern um +446,9 Prozentpunkte einer Jahresausgabe (−3,98 Jahre) und −417,0
-Prozentpunkte (+4,03 Jahre), bei den Frauen um +358,7 (−2,87 Jahre) und −354,4 Prozentpunkte (+3,08 Jahre); 2040
+sich der Fonds 2130 bei den Männern um +429,6 Prozentpunkte einer Jahresausgabe (−3,98 Jahre) und −403,4
+Prozentpunkte (+4,03 Jahre), bei den Frauen um +343,0 (−2,87 Jahre) und −341,1 Prozentpunkte (+3,08 Jahre); 2040
 wirkt sie nicht (Kapitel «Unklarheiten und Streitpunkte», Tabelle «Wirkung der Alternativen», erzeugt von
 `uv run ahv build-docs`).
 
@@ -243,7 +243,7 @@ Herkunft in [Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-d
 der Webseite stellen die Stützpunkte 2055 und 2130 den ganzen Pfad ein
 ([Entscheid A-3.9 (Lebenserwartung mit Stützpunkten)](A-3-nach-dem-amtlichen-horizont.md#a-3-9)); die Verschiebung
 bietet sie nicht an, weil eine grosse positive Verschiebung im Szenario «hoch» am Wächter abbricht. Gilt ab Version
-1.1; vorher war die Verschiebung auch ein Regler der Webseite.
+2.0; vorher war die Verschiebung auch ein Regler der Webseite.
 
 **Geprüft:** `tests/test_rules_across_modules.py`, Tests
 `test_a_shift_moves_the_life_expectancy_by_the_same_years_after_2075` (2 Jahre Verschiebung: 2075 genau 2 Jahre
@@ -365,10 +365,10 @@ Sterblichkeit ohne Grund.
   nach Alter wechselte 2075 von jenem des Modells zu jenem des Würfels; die Lebenserwartung 2130 läge nur wenig anders.
 - Das Fenster ab 2056 statt ab 2055: änderte den Basisfall, obwohl er keinen Fehler hat.
 
-**Wirkung:** Der Regler des Rückgangs ändert den Fonds 2130 bei null um +526,2 und bei doppeltem Rückgang um −407,6
-Prozentpunkte einer Jahresausgabe, das Umlageergebnis 2130 um +12,0 und −9,1 Prozentpunkte der Ausgaben (Kapitel
+**Wirkung:** Der Regler des Rückgangs ändert den Fonds 2130 bei null um +486,3 und bei doppeltem Rückgang um −382,4
+Prozentpunkte einer Jahresausgabe, das Umlageergebnis 2130 um +11,5 und −8,8 Prozentpunkte der Ausgaben (Kapitel
 «Unsicherheit», Tabelle der Sensitivität, erzeugt von `uv run ahv build-docs`). Mit der Geraden statt der festen Raten
-läge der Fonds 2130 um 19,2 Prozentpunkte tiefer ([Kernzahlen der Läufe](kernzahlen.md#lebenserwartung_gerade)).
+läge der Fonds 2130 um 17,7 Prozentpunkte tiefer ([Kernzahlen der Läufe](kernzahlen.md#lebenserwartung_gerade)).
 
 **Im Modell:** Parameter `mortality_decline_constant_from` (2076) und `mortality_decline_scale` (1); Gleichung
 @eq-raten-nach-2075 im Kapitel «Demografie»; Funktionen `factor_by_age` und `decline_weight` in
@@ -442,8 +442,8 @@ Eurostat 0,72 Prozent der Schweizer Bevölkerung; das Referenzszenario des Model
 
 **Wirkung:** 2100 sind in der Referenz 0,44 Prozent der Bevölkerung 100 Jahre oder älter, 2130 0,62 Prozent; im
 Szenario «tief» 0,12 und 0,13, im Szenario «hoch» 1,07 und 1,60 Prozent (Kapitel «Demografie», Tabelle der Ältesten,
-erzeugt von `uv run ahv build-docs`). Bis 2040 ändert die Untergrenze die Ausgaben um höchstens 2,0 Millionstel
-(Kapitel «Demografie», Abschnitt Zeit nach 2055). Mit der Untergrenze 0,5 stiege der Fonds 2130 um 4’099 Mio.
+erzeugt von `uv run ahv build-docs`). Bis 2040 ändert die Untergrenze die Ausgaben um höchstens 1,9 Millionstel
+(Kapitel «Demografie», Abschnitt Zeit nach 2055). Mit der Untergrenze 0,5 stiege der Fonds 2130 um 4’438 Mio.
 Franken ([Kernzahlen der Läufe](kernzahlen.md#sterblichkeit_plateau_0_5), Datei `sterblichkeit_plateau_0_5.yaml`).
 
 **Im Modell:** Parameter `mortality_decline_taper_age` (90), `mortality_plateau` (0,4), `mortality_plateau_age` (105);
@@ -499,7 +499,7 @@ Die Grenzen des Wächters stehen offen:
 - Ein fester Wert der amtlichen Lebenserwartung 2026 bis 2055 in einer Szenariodatei verträgt nur Werte nahe beim
   Pfad; sonst springt die Lebenserwartung 2056, und der Wächter bricht ab. Die Webseite setzt darum Stützpunkte
   ([Entscheid A-3.9 (Lebenserwartung mit Stützpunkten)](A-3-nach-dem-amtlichen-horizont.md#a-3-9)). Gilt ab Version
-  1.1; vorher galt diese Grenze auch für den Regler der Webseite.
+  2.0; vorher galt diese Grenze auch für den Regler der Webseite.
 - Ist der Rückgang 0, wirkt die Verschiebung nach 2055 nicht.
 
 Ein Wächter, der nicht vom Rückgang abhängt, ist offen, nicht gebaut. Die Grenzen stehen auch im Kapitel

@@ -49,6 +49,7 @@ decisions:
   B-4.3: Kalibrierungsfaktor der Beiträge
   B-4.4: Ohne Einkommensverteilung
   C-1.4: Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten
+  C-2.3: Witwerrenten nach dem Urteil des EGMR
   C-2.4: Hinterlassenenrenten im Ausland
   C-3.2: Ohne Rentenformel je Person
   C-3.4: Erziehungs- und Betreuungsgutschriften
@@ -58,8 +59,11 @@ decisions:
   C-4.2: Rentenindex
   C-4.5: Rundung der Minimalrente
   C-4.6: Wachstum der Ausgaben und Wirkung des Mischindexes
-  C-5.1: "Renten eines Jahres: Dezember mal zwölf"
+  C-5.1: "Renten eines Jahres aus den Beständen im Dezember"
   C-5.3: 13. Altersrente
+  C-5.8: Jahresbeträge aus zwei Jahresenden
+  C-6.5: Ansprüche der Ausgewanderten
+  C-6.6: Beitragsjahre der zusätzlich Gewanderten
   C-7.1: Hilflosenentschädigung
   C-7.2: Übrige Ausgaben
   D-1.1: Bundesbeitrag
@@ -73,10 +77,12 @@ decisions:
   D-2.3: Anlageergebnis
   D-2.4: Reale Rendite nach 2040
   D-2.5: Negativer Fonds
+  D-2.6: "Zins der IV, gebundenes Geld und Kosten des Fonds"
   D-3.1: Kennzahlen
   D-3.2: Finanzierungsbedarf und Wert eines Punktes
   D-4.1: Prüfschwellen gegen die Finanzperspektiven
   D-4.3: Basisfall mit den veröffentlichten Annahmen
+  D-4.5: BSV-Nachbau
   D-4.6: Abnahme mit ausgewiesener Abweichung
   D-4.7: Hinweis bei Ergebnissen nach 2040
   D-5.1: Hebel und Auslegung
@@ -89,6 +95,7 @@ decisions:
   D-6.4: Solidaritätsfonds für Ergänzungsleistungen
   L-1.1: Drei Szenarien des BFS
   L-1.2: Geltende Ordnung als Rechtsstand
+  L-1.3: Beschlüsse nach dem Stichtag des Rechts
   L-1.4: Geltende Ordnung ohne Reformen
   L-1.5: Annahmen nach den amtlichen Horizonten
   L-2.1: Wirkung der Parametersätze und Tabelle «Alle Annahmen»
@@ -98,6 +105,7 @@ decisions:
   L-3.4: Unklarheiten und Streitpunkte
   L-3.5: Wirkung je Einstellung und Zusammenwirken
   L-4.1: Wahrscheinlichkeiten unter den Annahmen des Modells
+  L-4.3: Schätzung aus den Messreihen
   Q-3.1: Referenzwerte und Preisbasis
   V-1.5: Frühestes Startjahr der Prüfung an der Vergangenheit
   V-2.1: Rückrechnung mit Ist-Eingaben

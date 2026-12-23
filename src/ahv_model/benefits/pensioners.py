@@ -19,9 +19,10 @@ provisions), so :math:`d` is not always a whole number.
 
 Two simplifications. The entitlement begins on the first day of the month after the reference age
 (Art. 21 para. 2 AHVG); the model works in years and interpolates linearly, which puts the weight of
-the rate :math:`\beta_s(0)` up to :math:`|d| / 11` too high for :math:`-1 < d < 0`. And women of the
-transition cohorts may draw early from the age of 62 (Art. 40c AHVG); the model gives them the same
-years of early drawing as everybody else.
+the rate :math:`\beta_s(0)` up to :math:`|d| / 11` too high for :math:`-1 < d < 0`. And the profile
+below holds for the ordinary years of early drawing; women of the transition cohorts may draw early
+from the age of 62 (Art. 40c AHVG) and have a window and a rate of their own
+(:mod:`ahv_model.benefits.women_take_up`; decision C-1.6).
 
 **Profile.** The rate is given at the whole numbers :math:`d = d_0, d_0 + 1, \dots` and linear in
 between; below the first point it is the first value, above the last point the last one:
@@ -88,7 +89,12 @@ All ages below :math:`a^{E}` must have :math:`d \le 0`, that is a reference age 
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
+
+if TYPE_CHECKING:
+    from ahv_model.benefits.women_take_up import EarlyDrawing
 
 
 def take_up_rate(
@@ -96,6 +102,7 @@ def take_up_rate(
     first_offset: int,
     offset: np.ndarray,
     window_extension: np.ndarray | None = None,
+    early: EarlyDrawing | None = None,
 ) -> np.ndarray:
     r"""Take-up rate :math:`\beta_s(d)`, linear between the points of the profile.
 
@@ -118,6 +125,10 @@ def take_up_rate(
         :math:`e`, years by which the window of early drawing is longer than the profile's,
         ``[year, sex, age]`` (:func:`ahv_model.reference_age.early_drawing_extension`); ``None``
         is 0 everywhere.
+    early : EarlyDrawing or None
+        Window and rate of early drawing by cell, for the women (decision C-1.6;
+        :func:`ahv_model.benefits.women_take_up.early_drawing_of_women`); ``None``: the profile
+        holds everywhere.
 
     Returns
     -------
@@ -129,16 +140,23 @@ def take_up_rate(
     rate = np.empty(offset.shape)
     for sex in range(profile.shape[0]):
         rate[:, sex] = np.interp(offset[:, sex], points, profile[sex])
+    if early is not None:
+        extension = 0.0 if window_extension is None else window_extension
+        at_first, at_early = interpolation_weights(offset, early.years + extension)
+        by_cell = at_first * profile[:, -first_offset][None, :, None] + at_early * early.rate
+        rate = np.where(early.cells & (offset <= 0), by_cell, rate)
     if window_extension is None:
         return rate
     longer = (window_extension != 0) & (offset <= 0)
+    if early is not None:
+        longer &= ~early.cells
     if not longer.any():
         return rate
     early_years = -first_offset - 1
     first_weight, early_weight = interpolation_weights(offset, early_years + window_extension)
-    early = profile[:, 1][None, :, None]
+    drawn_early = profile[:, 1][None, :, None]
     first = profile[:, early_years + 1][None, :, None]
-    return np.where(longer, first_weight * first + early_weight * early, rate)
+    return np.where(longer, first_weight * first + early_weight * drawn_early, rate)
 
 
 def interpolation_weights(
@@ -362,21 +380,25 @@ def early_share(profile: np.ndarray, first_offset: int) -> np.ndarray:
 
 
 def share_at_reference_age(
-    profile: np.ndarray, first_offset: int, offset: np.ndarray
+    profile: np.ndarray,
+    first_offset: int,
+    offset: np.ndarray,
+    window_extension: np.ndarray | None = None,
+    early: EarlyDrawing | None = None,
 ) -> np.ndarray:
-    r"""Share of the pensions of a cell that is drawn at the reference age, not before.
+    r"""Share of the pensions of a cell that is drawn from the claiming age on, not before.
 
     The rate at :math:`d \le 0` is :math:`u^{\beta}(d)\,\beta_s(0) + u^{v}(d)\,v_s`
-    (:func:`take_up_rate`); its first part draws at the reference age, without a cut (decision
-    C-1.5):
+    (:func:`take_up_rate`); its first part draws from the claiming age on, its second part before
+    (decisions C-1.5 and C-1.7):
 
     .. math::
 
         \phi_s(d) = \frac{u^{\beta}(d)\,\beta_s(0)}
-            {u^{\beta}(d)\,\beta_s(0) + \bigl(1 - u^{\beta}(d)\bigr)\,v_s}
+            {u^{\beta}(d)\,\beta_s(0) + u^{v}(d)\,v_s}
 
-    with :math:`u^{\beta}(d)` between 0 (one year before the reference age and earlier) and 1 (from
-    the reference age on).
+    with the weights of :func:`interpolation_weights` for the window of the cell, the same as for
+    the number of pensions: 0 one year before the claiming age and earlier, 1 from there on.
 
     Parameters
     ----------
@@ -385,16 +407,28 @@ def share_at_reference_age(
     first_offset : int
         :math:`d_0`, the years past the reference age of the first point.
     offset : numpy.ndarray
-        :math:`d`, years past the reference age, ``[year, sex, age]``.
+        :math:`d`, years past the claiming age, ``[year, sex, age]``.
+    window_extension : numpy.ndarray or None
+        :math:`e`, as in :func:`take_up_rate`.
+    early : EarlyDrawing or None
+        Window and rate of early drawing by cell, for the women, as in :func:`take_up_rate`.
 
     Returns
     -------
     numpy.ndarray
-        :math:`\phi_s`, share, ``[year, sex, age]``.
+        :math:`\phi_s`, share, ``[year, sex, age]``; 0 where nobody draws.
     """
-    weight, _ = interpolation_weights(offset, 0.0)
-    at_reference_age = weight * profile[:, -first_offset][None, :, None]
-    return at_reference_age / (at_reference_age + (1 - weight) * profile[:, 1][None, :, None])
+    years = np.full(offset.shape, -first_offset - 1.0)
+    rate = np.broadcast_to(profile[:, 1][None, :, None], offset.shape)
+    if early is not None:
+        years = np.where(early.cells, early.years, years)
+        rate = np.where(early.cells, early.rate, rate)
+    if window_extension is not None:
+        years = years + window_extension
+    from_claiming_age, before = interpolation_weights(offset, years)
+    from_claiming_age = from_claiming_age * profile[:, -first_offset][None, :, None]
+    drawn = from_claiming_age + before * rate
+    return np.divide(from_claiming_age, drawn, out=np.zeros(drawn.shape), where=drawn > 0)
 
 
 def pensioners(population: np.ndarray, rate: np.ndarray) -> np.ndarray:

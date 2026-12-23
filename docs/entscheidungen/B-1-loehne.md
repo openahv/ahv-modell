@@ -84,11 +84,19 @@ Modell übernimmt diese Werte. Gewichtet mit den Anteilen der Geschlechter am AH
 $0{,}64 \cdot 0{,}3 + 0{,}36 \cdot 0{,}6 = 0{,}408$ Prozent pro Jahr. Die Anteile teilen den Startwert 2025 auf die
 Geschlechter auf und geben so den zwei Faktoren ihr Gewicht.
 
-Zwei Punkte sind strittig, weil das BSV seine Rechnung nicht veröffentlicht; beide stehen im Kapitel
+Das BSV beschreibt den Faktor in Worten: Er ist das geometrische Mittel der seit 2003 beobachteten Differenz zwischen dem Wachstum des Durchschnittslohns
+je Geschlecht und jenem des Lohnindexes. Im Mai 2026 nannte es dafür rund 0,2 Prozent bei den Männern und 0,6 Prozent bei den Frauen, in den Annahmen vom Juli 0,3 und 0,6. Über alle hinweg
+waren es in den letzten zwei Jahrzehnten 0,4 Prozent im Jahr, nach einer internen Schätzung.
+
+Drei Punkte sind strittig, weil das BSV die Rechnung selbst nicht veröffentlicht; sie stehen im Kapitel
 [«Unklarheiten und Streitpunkte»](../methodenbericht/unklarheiten.qmd#sec-streit-strukturfaktor):
 
-- **Gewichtung und Anwendung beim BSV.** Wie das BSV die zwei Faktoren gewichtet und anwendet, ist nicht publiziert;
-  es schätzt den Faktor je Alterskategorie. Rechnet man aus den Tabellen des BSV zurück (Wachstum der Beiträge geteilt
+- **Woran der Faktor gemessen ist.** Offen ist, ob an den Lohnbeiträgen oder an allen Beiträgen, ob die Grenzgänger in den Vollzeitstellen des
+  Nenners stecken und ob der Faktor die Alterung und die steigende Erwerbsbeteiligung der Frauen enthält. Das zählt viel, denn das Modell
+  zählt Grenzgänger und Erwerbsbeteiligung schon im Erwerbsvolumen. Stecken sie auch im Faktor, zählen sie doppelt. Teilt man das AHV-pflichtige Einkommen durch die
+  Vollzeitstellen samt Grenzgängern, wie es das Modell tut, wuchs es von 2003 bis 2024 nur um 0,23 Prozent im Jahr schneller als der Lohnindex, ohne sie im Nenner um 0,38
+  Prozent. Bei den Lohnbeiträgen allein sind es 0,41 Prozent (2013 bis 2025, eigene Rechnungen).
+- **Gewichtung und Anwendung beim BSV.** Wie das BSV die zwei Faktoren gewichtet und anwendet, ist nicht publiziert. Rechnet man aus den Tabellen des BSV zurück (Wachstum der Beiträge geteilt
   durch die Annahmen zu Vollzeitäquivalenten und Reallohn), liegt der angewendete Faktor 2026 bis 2037 bei 0,30 bis
   0,39 Prozent, also unter den 0,41 Prozent des Modells. Die Alternative ist der BSV-Nachbau
   ([Entscheid D-4.5 (BSV-Nachbau)](D-4-abgleich-mit-dem-bsv.md#d-4-5)); der Basisfall bleibt bei den veröffentlichten
@@ -107,7 +115,11 @@ Zwei Punkte sind strittig, weil das BSV seine Rechnung nicht veröffentlicht; be
 - `bsv_ahv_statistik_2025` (BSV, AHV-Statistik 2025), Fundstelle: S. 6, Text zu Grafik G6 (64 Prozent Männer,
   36 Prozent Frauen, Jahr 2023).
 - `bsv_hintergrund_referenzalter_2026` (BSV, Methodik einer Referenzaltererhöhung), Fundstelle: S. 7 (Strukturfaktor je
-  Alterskategorie geschätzt).
+  Alterskategorie geschätzt) und S. 10 (0,4 Prozent im Mittel der letzten zwei Jahrzehnte).
+- `bsv_hintergrund_lohnbeitrag_mwst_2026` (BSV, Hintergrunddokument vom 20.5.2026), Fundstelle: S. 2 (geometrisches Mittel seit 2003,
+  rund 0,2 Prozent bei den Männern und 0,6 Prozent bei den Frauen).
+- `bsv_svs_2026_rahmendaten` (BSV, Rahmendaten), Blatt «VW_EC_3», `bfs_ets_erwerbstaetige_vzae` und `bfs_lohnindex_t39` (BFS): Einkommen,
+  Vollzeitstellen und Lohnindex für die eigenen Rechnungen.
 
 **Verworfene Alternativen:**
 
@@ -124,7 +136,8 @@ Multiplikation lägen die AHV-pflichtigen Einkommen 2040 um 0,14 Prozent und 207
 `test_structural_factor_added_instead_of_multiplied`). Von 2025 bis 2040 trägt der Strukturfaktor 6,39 Prozent zum
 Wachstum der Beiträge bei (Kapitel «Erwerb und Lohnsumme», Zerlegung des Wachstums, erzeugt von
 `uv run ahv build-docs`). Ein Prozentpunkt mehr Anteil der Männer senkt den gewichteten Faktor um 0,003 Prozentpunkte
-pro Jahr (Rechnung: 0,01 · (0,6 − 0,3)).
+pro Jahr (Rechnung: 0,01 · (0,6 − 0,3)). Steckt das schnellere Wachstum der Grenzgänger schon im Faktor, lägen die Beiträge 2040 um 1,5 und 2070 um 2,8 Prozent
+tiefer, der Fonds um 8,5 und 72,5 Prozentpunkte (eigener Lauf: Grenzgänger und Kurzaufenthalter wachsen wie die übrigen Erwerbspersonen).
 
 **Im Modell:** Parameter `structural_factor_men`, `structural_factor_women` (amtlich, je Szenario) und
 `ahv_income_share_men` (Annahme, 0,64); Gleichung @eq-lohnsumme im Kapitel «Erwerb und Lohnsumme», Gleichung
@@ -185,8 +198,8 @@ Arbeitsproduktivität variiert, und Teuerung 0 bis 2 Prozent, das Zielband der N
   konstant; ein Trend hätte keine Grundlage.
 - Werte je Szenario: Das BSV nennt für Teuerung und Reallohn keinen Unterschied zwischen den Szenarien.
 
-**Wirkung:** Die Bandbreite des Reallohns (0,1 bis 1,1 Prozent) ändert den Fonds 2130 um −1’124,0 und +806,9
-Prozentpunkte einer Jahresausgabe, die Bandbreite der Teuerung (0 bis 2 Prozent) um −200,8 und +199,3 Prozentpunkte;
+**Wirkung:** Die Bandbreite des Reallohns (0,1 bis 1,1 Prozent) ändert den Fonds 2130 um −1’133,2 und +804,2
+Prozentpunkte einer Jahresausgabe, die Bandbreite der Teuerung (0 bis 2 Prozent) um −173,3 und +176,1 Prozentpunkte;
 2040 wirken beide nicht (Kapitel «Unsicherheit», Tabelle der Sensitivität, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `inflation_after_2040` und `real_wage_growth_after_2040` (setzen `inflation` und
@@ -221,7 +234,8 @@ Referenz 0,408, «tief» 0,044 und «hoch» 0,708 Prozent pro Jahr.
   Wachstum des Einkommens je Vollzeitstelle, nahe der Arbeitsproduktivität, die EFV und EU langfristig annehmen
   (1,2 Prozent). Ohne Strukturfaktor wüchse das Einkommen je Vollzeitstelle real nur mit 0,6 Prozent, und der
   Lohnanteil am Bruttoinlandprodukt sänke dauernd.
-- **Praxis des Bundes.** Die EFV rechnet für die Finanzplanung mit 0,4 Prozent Strukturwandel.
+- **Praxis des Bundes.** Die EFV rechnet für die Finanzplanung mit 0,4 Prozent Strukturwandel. Das BSV nennt 0,4 Prozent als Mittel der letzten zwei
+  Jahrzehnte.
 - **Gesetz.** Die Einkommen werden für die Rente mit dem Rentenindex aufgewertet (Art. 30 AHVG, Art. 51bis AHVV).
   Höhere relative Einkommen heben die Renten, aber nur bis zur Maximalrente, während die Beiträge ohne Obergrenze
   wachsen. Diese Asymmetrie steht im Gesetz; das Modell bildet sie über die Neurente ab
@@ -230,19 +244,27 @@ Referenz 0,408, «tief» 0,044 und «hoch» 0,708 Prozent pro Jahr.
 Männer und Frauen bekommen nach 2040 denselben Wert, damit der Zuschlag auf die ganze Lohnsumme ungefähr bleibt wie
 2040. Getrennt fortgeschrieben, wüchse das Einkommen je Vollzeitstelle der Frauen 90 Jahre lang um 0,3 Prozentpunkte
 schneller als jenes der Männer; das hebt ihr Verhältnis um rund 31 Prozent ($1{,}003^{90} \approx 1{,}31$), und die
-Frauen überholten die Männer: Mit getrennten Strukturfaktoren verdienen Frauen je Vollzeitstelle ab 2093 mehr als
-Männer, 2130 um rund 12 Prozent (11,8 Prozent mit dem beobachteten Startbestand, 11,9 Prozent mit jenem des BFS;
+Frauen überholten die Männer: Mit getrennten Strukturfaktoren verdienen Frauen je Vollzeitstelle ab 2094 mehr als
+Männer, 2130 um rund 12 Prozent (11,7 Prozent mit dem beobachteten Startbestand, 11,8 Prozent mit jenem des BFS;
 Lauf im Test `test_structural_factors_after_2040_by_sex_would_let_women_overtake_men`, `tests/test_labour_model.py`). Im Szenario «tief» sänke zudem das Einkommen je Vollzeitstelle der Männer gegenüber dem
 Lohnindex bis 2130 jedes Jahr um 0,1 Prozent (Strukturfaktor −0,1 Prozent).
 Je Szenario bleibt der Wert des BSV-Szenarios, weil das BSV seine Szenarien so unterscheidet
 ([Entscheid L-1.1 (Drei Szenarien des BFS)](L-1-szenarien-und-rechtsstand.md#l-1-1)).
 
-Strittig ist, ob ein dauerhafter Abstand zwischen Lohnindex und Durchschnittslohn über 90 Jahre anhält; keine
-amtliche Stelle schreibt ihn ausdrücklich so weit fort. Zudem steckt ein Teil des Faktors, die steigende
-Erwerbsbeteiligung der Frauen, bis 2055 auch in den Erwerbsquoten des BFS und zählt doppelt, soweit das BSV ihn nicht
-selbst herausrechnet. Beides steht im Kapitel
-[«Unklarheiten und Streitpunkte»](../methodenbericht/unklarheiten.qmd#sec-streit-strukturfaktor-2040). Unter den
-eigenen Annahmen nach dem Horizont wirkt der Strukturfaktor am stärksten
+Vier Punkte sprechen dagegen, und sie gehören dazu:
+
+- **Messung.** Rechnet man wie das Modell, liegt der Faktor je nach Zeitraum bei 0,18 (2010 bis 2025), 0,25 (2003 bis 2025), 0,45 (2015 bis 2025) oder rund 0,39 Prozent (1996 bis
+  2025), je mit einer Unsicherheit von rund 0,2. Der Wert 0,408 liegt darin, aber eher oben.
+- **Vorbehalt der EFV.** Ihre 0,4 Prozent messen den Lohn je Vollzeitstelle ohne die Grenzgänger im Nenner. Sie nennt den Wert selbst leicht zu hoch, auch weil
+  Boni mitzählen. Beim AHV-Einkommen fand sie 0,3 Prozent (1995 bis 2019) und −0,1 Prozent (2010 bis 2019).
+- **Summe mit dem Reallohn.** Reallohn und Strukturfaktor ergeben zusammen 1,0 Prozent im Jahr. Gemessen wuchs das AHV-Einkommen je Vollzeitstelle real um 0,65 bis 0,86
+  Prozent, je nach Zeitraum.
+- **Doppelt gezählt.** Ein Teil des Faktors, die steigende Erwerbsbeteiligung der Frauen, steckt bis 2055 vielleicht auch in den Erwerbsquoten des BFS. Das BSV nennt sie in einem
+  Text als Grund für den Faktor, in einem anderen nicht.
+
+Strittig bleibt auch, ob ein dauerhafter Abstand zwischen Lohnindex und Durchschnittslohn über 90 Jahre anhält; keine
+amtliche Stelle schreibt ihn ausdrücklich so weit fort. Das alles steht im Kapitel
+[«Unklarheiten und Streitpunkte»](../methodenbericht/unklarheiten.qmd#sec-streit-strukturfaktor-2040). Auf den Fonds 2130 wirkt keine Annahme stärker
 ([Entscheid L-3.2 (Grösste Hebel)](L-3-sensitivitaet-und-unsicherheit.md#l-3-2)).
 
 **Quellen:**
@@ -250,7 +272,10 @@ eigenen Annahmen nach dem Horizont wirkt der Strukturfaktor am stärksten
 - `bsv_fp_2026_exogene_annahmen` (BSV, Exogene Annahmen 2026), Fundstelle: S. 1, Zeilen «Strukturfaktor Männer» und
   «Strukturfaktor Frauen», Spalte 2040, Blöcke «Referenzszenario», «Szenario tief» und «Szenario hoch».
 - `efv_lohnwachstum_2024` (EFV, Überlegungen zum Lohnwachstum für die Finanzplanung), Fundstelle: S. 1 und S. 8
-  (0,4 Prozent Strukturwandel).
+  (0,4 Prozent Strukturwandel), S. 5, Fussnote 13 (Nenner ohne Grenzgänger), S. 6, Tabelle 2 (AHV-Lohnsumme) und S. 7 (Boni).
+- `bsv_hintergrund_referenzalter_2026` (BSV, Methodik einer Referenzaltererhöhung), Fundstelle: S. 10 (0,4 Prozent im Mittel zweier Jahrzehnte).
+- `bsv_fp_2026_lesehilfe` (BSV, Lesehilfe), Fundstelle: S. 3–5, Kommentar 5 (Erwerbsbeteiligung der Frauen als Grund), und
+  `bsv_fp_2026_veraenderungsanalyse`, S. 3 (Umverteilung über die Branchen).
 - `efv_langfristperspektiven_2024` (EFD, Langfristperspektiven 2024), Fundstelle: S. 21, Tabelle 2
   (Arbeitsproduktivität 1,2 Prozent).
 - `ec_ageing_report_2024_assumptions` (Europäische Kommission, Ageing Report 2024), Fundstelle: S. 71
@@ -260,16 +285,19 @@ eigenen Annahmen nach dem Horizont wirkt der Strukturfaktor am stärksten
 **Verworfene Alternativen:**
 
 - Strukturfaktor nach 2040 auf null: eine eigene, pessimistische Annahme ohne Quelle; der Lohnanteil sänke dauernd.
+- 0,3 Prozent ab 2041: näher an der langen Messung und an früheren Annahmen des BSV (0,3 Prozent in den Botschaften von 2019 und 2024). Ein gleich gut
+  belegter Wert, kein klar besserer. Ob er in den Basisfall gehört, müssen Menschen entscheiden (siehe Wirkung).
 - Auslaufen bis 2070: makroökonomisch nicht stimmig; bleibt als Lauf und Streitpunkt (siehe Wirkung).
 - Strukturfaktoren je Geschlecht bis 2130 getrennt: Das Einkommen je Vollzeitstelle der Frauen überholte jenes der
-  Männer ab 2093 und läge 2130 um rund 12 Prozent darüber (Test
+  Männer ab 2094 und läge 2130 um rund 12 Prozent darüber (Test
   `test_structural_factors_after_2040_by_sex_would_let_women_overtake_men`).
 
-**Wirkung:** Läuft der Strukturfaktor bis 2070 aus, liegen der Fonds 2130 um 5’297’067 Mio. Franken
-(−1’147,7 Prozentpunkte einer Jahresausgabe) und das Umlageergebnis 2130 um 96’815 Mio. Franken tiefer
+**Wirkung:** Mit 0,3 statt 0,408 Prozent ab 2041 läge der Fonds 2050 um 4,5, 2070 um 38,8 und 2100 um 170,4 Prozentpunkte einer Jahresausgabe tiefer. Läuft der
+Strukturfaktor bis 2070 aus, liegen der Fonds 2130 um 5’262’838 Mio. Franken
+(−1’140,0 Prozentpunkte einer Jahresausgabe) und das Umlageergebnis 2130 um 96’472 Mio. Franken tiefer
 ([Kernzahlen der Läufe](kernzahlen.md#strukturfaktor_auslaufen_2070), Datei `strukturfaktor_auslaufen_2070.yaml`).
-Die Bandbreite 0 bis 0,7 Prozent ändert den Fonds 2130 um −1’641,0 und +1’299,1 Prozentpunkte (Kapitel
-«Unsicherheit», Tabelle der Sensitivität). Von 2040 bis 2130 trägt der Strukturfaktor +27,5 Prozentpunkte zur
+Die Bandbreite 0 bis 0,7 Prozent ändert den Fonds 2130 um −1’627,8 und +1’265,7 Prozentpunkte (Kapitel
+«Unsicherheit», Tabelle der Sensitivität). Von 2040 bis 2130 trägt der Strukturfaktor +27,1 Prozentpunkte zur
 Veränderung des Umlageergebnisses bei (Kapitel «Unsicherheit», Zerlegung des Umlageergebnisses, erzeugt von
 `uv run ahv build-docs`).
 

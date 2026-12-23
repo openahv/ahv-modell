@@ -23,7 +23,8 @@ Originaldatei und ihre SHA-256-Prüfsumme, einen digitalen Fingerabdruck, der je
 Startwerte stammen nur aus amtlichen Quellen. Amtlich sind die Herausgeber der Liste `official_publishers` in
 `data/sources.yaml`, je mit den Web-Domains, auf denen sie publizieren: BFS, BSV, EDI, ZAS, compenswiss, EFV, ESTV,
 SEM, SECO und für Gesetzestexte Fedlex ([Entscheid Q-1.2 (Amtliche Herausgeber und ihre Adressen)](../entscheidungen/Q-1-quellen.md#q-1-2)). Das EDI gilt wie die Ämter auch für Startwerte; zurzeit belegen seine Quellen Aussagen der Prüfung an der
-Vergangenheit und den Rechtsstand (Abstimmung vom 29.11.2026, `edi_abstimmung_2026_11_29`; [Entscheid L-1.2 (Geltende Ordnung als Rechtsstand)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-2)), keinen Startwert. Eine Quelle dieser Herausgeber hat ihre Adresse auf einer ihrer Domains, und `uv run ahv check`
+Vergangenheit, den Rechtsstand (Abstimmung vom 29.11.2026, `edi_abstimmung_2026_11_29`; [Entscheid L-1.2 (Geltende Ordnung als Rechtsstand)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-2)) und
+den Rechenweg des Rentenindexes (`edi_erlaeuterungen_rentenanpassung_2027`; [Entscheid C-4.3](../entscheidungen/C-4-rentenanpassung.md#c-4-3)), keinen Startwert. Eine Quelle dieser Herausgeber hat ihre Adresse auf einer ihrer Domains, und `uv run ahv check`
 prüft das. Ein Eingabewert (Parameter) der Art «official», also ein amtlicher Wert, braucht für jeden Wert (Basis, Tief, Hoch) eine amtliche Quelle; ein
 Bericht trägt einen amtlichen Wert nur mit seiner Originaldatei und Prüfsumme. Auch wo ein Wert bezweifelt wird, gilt
 zuerst die amtliche Zahl. Eine Alternative läuft als eigener Parametersatz daneben.

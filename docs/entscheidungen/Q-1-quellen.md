@@ -46,8 +46,8 @@ Finanzperspektiven der AHV vom 2.7.2026, Blätter «Referenzszenario», «Szenar
 - Quellen aus dem Ausland als Startwerte: Sie beschreiben die Schweiz nicht amtlich.
 
 **Wirkung:** Der Basisfall rechnet mit den veröffentlichten Werten. Wie stark schon kleine Verschiebungen
-veröffentlichter Annahmen wirken, zeigt der BSV-Nachbau, der sechs Annahmen des BSV je um 0,05 Prozentpunkte senkt:
-Der Fonds liegt 2040 um 7’341 Mio. Franken tiefer als im Basisfall
+veröffentlichter Annahmen wirken, zeigt der BSV-Nachbau, der vier Annahmen des BSV je um 0,02 Prozentpunkte senkt:
+Der Fonds liegt 2040 um 2’973 Mio. Franken tiefer als im Basisfall
 ([Kernzahlen der Läufe](kernzahlen.md#bsv_nachbau), Datei `parameters/scenarios/bsv_nachbau.yaml`).
 
 **Im Modell:** `data/sources.yaml` (Feld `publisher` jeder Quelle, Liste `official_publishers`); Art `official` der
@@ -144,8 +144,8 @@ des EDI oder des Bundesrates zu einem Geschäft des EDI, und die Quelle nennt di
 **Begründung:** `newsd.admin.ch` ist der Server, auf dem die ganze Bundesverwaltung die Beilagen zu ihren
 Medienmitteilungen ablegt. Die Domain allein sagt darum nicht, welches Amt eine Datei herausgegeben hat. Einige
 amtliche Fassungen liegen aber nur dort, so die Finanzperspektiven des BSV vom 22.5.2024 und vom 16.9.2024 in ihrer
-veröffentlichten Form, die die Prüfung zum Fehler von 2024 braucht
-([Entscheid V-4.1 (Test zum Fehler von 2024)](V-4-der-fehler-von-2024.md#v-4-1)).
+veröffentlichten Form, die der Test zur Korrektur von 2024 braucht
+([Entscheid V-4.1 (Test zur Korrektur von 2024)](V-4-die-korrektur-von-2024.md#v-4-1)).
 
 Dass eine Beilage auf `newsd.admin.ch` vom BSV oder vom EDI stammt, ist eine Annahme, die das Modell so begründet: Die
 Medienmitteilung steht auf `admin.ch`, der Seite des Bundes, und nennt ihren Herausgeber; sie verlinkt die Beilage; und
@@ -461,8 +461,8 @@ Herausgeber stehen, kann ein Wert, der sich auf sie stützt, nie als amtlich ers
 - Vergleichszahlen als amtliche Werte führen: Sie beschreiben die Schweiz nicht amtlich.
 
 **Wirkung:** Vergleichszahlen wirken nur über Bandbreiten und Vergleichsläufe. Ein Beispiel: Steigt die
-Lebenserwartung nach 2075 um 0,1 Jahre pro Jahr wie bei UNO und Eurostat, liegt der Fonds 2130 bei −812’052 statt
-132’249 Mio. Franken ([Kernzahlen der Läufe](kernzahlen.md#lebenserwartung_uno_eurostat), Datei
+Lebenserwartung nach 2075 um 0,1 Jahre pro Jahr wie bei UNO und Eurostat, liegt der Fonds 2130 bei −1’401’247 statt
+−483’611 Mio. Franken ([Kernzahlen der Läufe](kernzahlen.md#lebenserwartung_uno_eurostat), Datei
 `parameters/scenarios/lebenserwartung_uno_eurostat.yaml`).
 
 **Im Modell:** Einträge der Art `publication` in `data/sources.yaml`; `SourceRegistry.is_official` und
@@ -582,7 +582,7 @@ stehen auf «jährlich, Termin offen», bis ein Amt einen Termin nennt.
 - Ein Termin ohne Beleg, geschätzt aus dem bisherigen Takt: ein Gerücht im Verzeichnis, das wie eine Auskunft aussieht.
 - Der Kalender als eigene Datei neben dem Verzeichnis: Er liefe von den Quellen weg und wäre nicht mehr bei jeder Quelle
   sichtbar.
-- Das Feld für jede Quelle von Hand ausfüllen: 150 gleiche Zeilen «jährlich, Termin offen» verdeckten die wenigen belegten
+- Das Feld für jede Quelle von Hand ausfüllen: rund 200 gleiche Zeilen «jährlich, Termin offen» verdeckten die wenigen belegten
   Angaben.
 
 **Wirkung:** keine auf die Kernzahlen; der Kalender ändert keinen Wert und keine Rechnung.

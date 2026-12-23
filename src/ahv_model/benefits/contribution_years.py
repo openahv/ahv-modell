@@ -13,17 +13,19 @@ a reform counts earlier. A person with :math:`n` years has the share :math:`\min
 the full pension (Art. 38 para. 2 AHVG). Contributions paid before the counted years, from the age
 of 18 to 20 («Jugendjahre»), fill missing years (Art. 52b AHVV). The share :math:`v` of the
 pensions belongs to people without other gaps who have such years: the reform cuts nothing for
-them. Against current law with :math:`N_0` years:
+them. Up to :math:`N_0` years, those of current law, the duration of a cohort is complete with the
+years it can have (Art. 29ter para. 1 AHVG), with a lower reference age fewer than :math:`N_0`;
+only a requirement above :math:`N_0` leaves years missing:
 
 .. math::
 
-    \varphi^{\max}_s(t) = \frac{N_0}{N(t)}\, \frac{\min(n_s(t), N(t))}{\min(n_s(t), N_0)},
+    \varphi^{\max}_s(t) = \begin{cases} \min(n_s(t), N(t)) / N(t) & N(t) > N_0 \\
+    1 & N(t) \le N_0 \end{cases},
     \qquad \varphi_s(t) = 1 - (1 - v)\,\bigl(1 - \varphi^{\max}_s(t)\bigr)
 
 and the new pension is :math:`\varphi_s(t)\, r^{N}_s(t)`. Without a reform :math:`\varphi = 1`
 exactly; :math:`v = 0` is the upper limit of the cut. Who has gaps loses the same share
-:math:`1 - \varphi^{\max}` as who has none and no early years: :math:`n / N` against
-:math:`n / N_0`.
+:math:`1 - \varphi^{\max}` as who has none and no early years.
 """
 
 from __future__ import annotations
@@ -34,20 +36,21 @@ from ahv_model.parameters import ResolvedParameters
 
 
 def years_credited_earlier(
-    earlier: np.ndarray, reference_age: np.ndarray, first_counted_age: np.ndarray
+    earlier: np.ndarray, age: np.ndarray, first_counted_age: np.ndarray
 ) -> np.ndarray:
-    """Years a reform counts earlier, for the cohort that reaches the reference age in a year.
+    """Years a reform counts earlier, for the cohort that reaches a certain age in a year.
 
-    The cohort that reaches the reference age in year ``t`` was one year below the first age that
-    counts today ``a^R - a^Z + 1`` years before; everybody has the earlier year only if the reform
-    applied then. A reform therefore reaches the pensions after a whole working life, 45 years.
+    The cohort that reaches the age ``a`` in year ``t`` was one year below the first age that counts
+    today ``a - a^Z + 1`` years before; everybody has the earlier year only if the reform applied
+    then. A reform therefore reaches the pensions after a whole working life, 45 years for the
+    cohort that turns 65, whatever its reference age.
 
     Parameters
     ----------
     earlier : numpy.ndarray
         Years counted earlier by calendar year, ``[year]``.
-    reference_age : numpy.ndarray
-        Reference age of the cohort that reaches it in the year, ``[year, sex]``.
+    age : numpy.ndarray
+        Age that the cohort reaches in the year, ``[year, sex]``.
     first_counted_age : numpy.ndarray
         First age that counts for the pension today, ``[year]``.
 
@@ -56,9 +59,9 @@ def years_credited_earlier(
     numpy.ndarray
         Years counted earlier, ``[year, sex]``.
     """
-    credited = np.zeros(reference_age.shape)
+    credited = np.zeros(age.shape)
     for year in range(len(earlier)):
-        lag = np.rint(reference_age[year] - first_counted_age[year] + 1).astype(int)
+        lag = np.rint(age[year] - first_counted_age[year] + 1).astype(int)
         for sex, steps in enumerate(lag):
             if year - steps >= 0:
                 credited[year, sex] = earlier[year - steps]
@@ -66,7 +69,10 @@ def years_credited_earlier(
 
 
 def new_pension_factor(
-    parameters: ResolvedParameters, reference_age: np.ndarray, entry_age: int
+    parameters: ResolvedParameters,
+    reference_age: np.ndarray,
+    entry_age: int,
+    position: np.ndarray | None = None,
 ) -> np.ndarray:
     r"""Factor :math:`\varphi_s(t)` on the new pensions (module docstring).
 
@@ -79,6 +85,10 @@ def new_pension_factor(
         Reference age by cohort, ``[year, sex, age]``.
     entry_age : int
         Age at which a cohort enters the pension statistics (65 years).
+    position : numpy.ndarray or None
+        Position of the year whose requirement holds for the cohort, ``[year, sex]``: the year in
+        which it begins (:mod:`ahv_model.benefits.new_pensions`). ``None``: the year in which it
+        reaches the entry age.
 
     Returns
     -------
@@ -92,9 +102,10 @@ def new_pension_factor(
         return np.ones((len(required), reference_age.shape[1]))
     reference = reference_age[:, :, entry_age]
     first_counted = parameters["contribution_count_first_age"]
-    credited = years_credited_earlier(earlier, reference, first_counted)
+    credited = years_credited_earlier(earlier, np.full(reference.shape, entry_age), first_counted)
     most = reference - first_counted[:, None] + credited
-    new_years = required[:, None]
-    factor = (current / new_years) * np.minimum(most, new_years) / np.minimum(most, current)
-    filled = parameters["youth_years_fill_share"][:, None]
+    held = np.arange(len(required))[:, None] if position is None else position
+    new_years = required[held]
+    factor = np.where(new_years > current, np.minimum(most, new_years) / new_years, 1.0)
+    filled = parameters["youth_years_fill_share"][held]
     return np.where(factor < 1, 1.0 - (1.0 - filled) * (1.0 - factor), factor)

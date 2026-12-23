@@ -20,11 +20,14 @@ import pandas as pd
 from ahv_model import paths
 from ahv_model.age_groups import population_by_age_group
 from ahv_model.benefits import BenefitsResults, run_benefits
+from ahv_model.benefits.emigrants import ScenarioMigration
 from ahv_model.benefits.supplementary import run_supplementary_benefits
 from ahv_model.demography import (
     DemographyResults,
     StartPopulation,
     number_of_ages,
+    population_for_comparison,
+    population_with_scenario_migration,
     run_demography,
 )
 from ahv_model.finance import run_finance
@@ -42,6 +45,7 @@ from ahv_model.reference_age import (
     behavioural_reference_ages,
     claiming_reference_ages,
     current_law_reference_ages,
+    draws_under_the_new_law,
     early_drawing_extension,
     reference_age_of_the_year,
     reference_ages,
@@ -126,13 +130,21 @@ def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> 
     behaviour = behavioural_reference_ages(
         reference_age, current_law, parameters["reference_age_pass_through"]
     )
+    working_until = behavioural_reference_ages(
+        reference_age, current_law, parameters["reference_age_pass_through_labour"]
+    )
     earliest_age_shift = parameters["early_withdrawal_minimum_age_shift"]
     early_years = parameters.at_start("early_withdrawal_years")
     claiming = claiming_reference_ages(
         behaviour, reference_age, current_law, earliest_age_shift, early_years
     )
     window_extension = early_drawing_extension(
-        claiming, reference_age, current_law, earliest_age_shift, early_years
+        claiming,
+        reference_age,
+        current_law,
+        earliest_age_shift,
+        early_years,
+        draws_under_the_new_law(parameters, reference_age, current_law, early_years),
     )
     demography = run_demography(
         parameters,
@@ -141,9 +153,27 @@ def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> 
     )
     population = demography.population.population
     age_groups = population_by_age_group(parameters.years, population)
-    labour = run_labour(parameters, population, reference_age, current_law, behaviour)
+    labour = run_labour(parameters, population, reference_age, current_law, working_until)
+    if parameters.at_start("migration_by_contribution_years") > 0:  # Entscheid C-6.6
+        unchanged = population_for_comparison(parameters, demography)
+    else:
+        unchanged = population_with_scenario_migration(parameters, demography)
+    scenario_migration = None
+    if unchanged is not None:  # a setting changes who migrates (Entscheide C-6.5 und C-6.6)
+        scenario_migration = ScenarioMigration(
+            population=unchanged,
+            labour=run_labour(
+                parameters, unchanged.population, reference_age, current_law, working_until
+            ),
+        )
     benefits = run_benefits(
-        parameters, demography, labour, reference_age, claiming, window_extension
+        parameters,
+        demography,
+        labour,
+        reference_age,
+        claiming,
+        window_extension,
+        scenario_migration,
     )
     yearly = pd.concat([demography.yearly, age_groups, labour.yearly, benefits.yearly], axis=1)
     supplementary = run_supplementary_benefits(parameters, yearly)

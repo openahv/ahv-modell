@@ -138,11 +138,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "calendar":
         return _calendar(args.due)
     if args.command == "build-docs":
-        from ahv_model.docs_build import build_docs
-
-        written = build_docs(args.out)
-        print(text("build_docs_written", count=len(written), folder=args.out))
-        return 0
+        return _build_docs(args.out)
     if args.command == "slides":
         return _slides(
             args.scenario, args.out or OUT_DIR / f"folien-{Path(args.scenario).stem}.pptx"
@@ -379,6 +375,20 @@ def _slides(scenario: str, out: Path) -> int:
     return 0
 
 
+def _build_docs(out: Path) -> int:
+    """Write the generated parts of the method report; 1 if a sentence does not fit its number."""
+    from ahv_model.docs_build import build_docs
+    from ahv_model.docs_claims import ClaimError
+
+    try:
+        written = build_docs(out)
+    except ClaimError as error:
+        print(text("cli_error", message=error))
+        return 1
+    print(text("build_docs_written", count=len(written), folder=out))
+    return 0
+
+
 def _pdf(out: Path) -> int:
     """Make a PDF of the chapter «Unklarheiten und Streitpunkte» with Quarto and Typst.
 
@@ -392,9 +402,14 @@ def _pdf(out: Path) -> int:
         print(text("cli_error", message=text("pdf_no_quarto")))
         return 1
     from ahv_model.docs_build import build_docs
+    from ahv_model.docs_claims import ClaimError
     from ahv_model.docs_decisions import github_links
 
-    build_docs()
+    try:
+        build_docs()
+    except ClaimError as error:
+        print(text("cli_error", message=error))
+        return 1
     chapter = paths.DOCS_DIR / "methodenbericht" / "unklarheiten.qmd"
     try:
         document = PDF_HEADER + _resolve_shortcodes(chapter.read_text(encoding="utf-8"))
@@ -628,6 +643,7 @@ def _check_catalog(sources: SourceRegistry) -> tuple[dict[str, Decision], list[s
     catalog, problems = load_catalog(paths.REPO_ROOT)
     citing = [
         paths.BASE_PARAMETERS_FILE,
+        paths.ASSUMPTIONS_FILE,
         SENSITIVITY_FILE,
         *sorted(paths.SCENARIOS_DIR.glob("*.yaml")),
         paths.TOLERANCES_FILE,
@@ -648,6 +664,7 @@ def _check_parameters(sources: SourceRegistry) -> list[str]:
     Eingaben brechen den Lauf ab)). The inputs of the test against the past are loaded, not run
     (:data:`PAST_INPUTS`).
     """
+    from ahv_model.assumptions import load_assumptions
     from ahv_model.parameters import (
         BASE,
         OFFICIAL_SCENARIOS,
@@ -702,6 +719,14 @@ def _check_parameters(sources: SourceRegistry) -> list[str]:
         print(text("check_sensitivity_ok", file=_relative(SENSITIVITY_FILE), count=len(ranges)))
         for _, low, high in ranges.values():
             runs += [(f"{_relative(SENSITIVITY_FILE)}: {side.id}", side) for side in (low, high)]
+    try:
+        assumptions = load_assumptions(paths.ASSUMPTIONS_FILE, parameter_set, sources)
+    except ParameterError as error:
+        problems.append(str(error))
+    else:
+        file = _relative(paths.ASSUMPTIONS_FILE)
+        print(text("check_assumptions_ok", file=file, count=len(assumptions.assumptions)))
+        runs += [(f"{file}: {side.label}", side) for side in assumptions.scenarios()]
     if tables is not None:
         problems += _run_problems(parameter_set, tables, runs)
     return problems

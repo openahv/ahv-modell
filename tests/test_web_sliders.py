@@ -154,6 +154,45 @@ def test_a_reform_at_once_from_the_first_year_equals_the_plain_value() -> None:
     assert web_export.calculate("base", {"reference_age_men": reform})["yearly"] == plain
 
 
+def laws() -> list[str]:
+    parameters = web_export.inputs().parameter_set
+    return [
+        name
+        for name, p in parameters.parameters.items()
+        if p.slider and p.slider.offered_on_site and web_export.is_law(p, parameters)
+    ]
+
+
+@pytest.mark.parametrize("name", laws())
+def test_an_old_link_with_a_plain_number_still_means_from_2026_on(name: str) -> None:
+    """Decision Q-2.13, points 4 and 6: the calculator proposes 2030 for a new reform and writes the
+    year into the link; a number without a year keeps its meaning."""
+    data = web_export.inputs()
+    for value in edges(name):
+        paths_of = []
+        for setting_of_link in (value, {"reform": {"value": value, "start": 2026}}):
+            scenario = web_export.slider_scenario(
+                data.parameter_set, "base", {name: setting_of_link}
+            )
+            resolved = resolve(data.parameter_set, scenario or "base", data.tables)
+            paths_of.append(resolved[name])
+        np.testing.assert_array_equal(*paths_of)
+        assert web_export.REFORM_START == web_export.NEED_START == 2030
+
+
+def test_the_reforms_among_the_examples_start_in_the_proposed_year() -> None:
+    """Except «without the 13th pension»: that is a comparison with the law without it."""
+    parameters = web_export.inputs().parameter_set
+    found = {}
+    for example in read_yaml(paths.REPO_ROOT / "web" / "examples.yaml")["examples"]:
+        for name, setting_of_example in example["values"].items():
+            if web_export.is_law(parameters[name], parameters):
+                reform = isinstance(setting_of_example, dict)
+                found[name] = setting_of_example["reform"]["start"] if reform else None
+    assert found.pop("thirteenth_pension_twelfths") is None
+    assert set(found.values()) == {web_export.REFORM_START}
+
+
 def test_a_deviation_has_no_jump_and_no_kink() -> None:
     """The deviation starts at 0 in the base year and arrives flat at every support point."""
     years = np.arange(2025, 2131)

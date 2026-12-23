@@ -9,13 +9,169 @@ Parameterwerte) und Resultate (Auswirkungen auf die Ergebnisse).
 
 ## [Unveröffentlicht]
 
-Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateien; der Basisfall rechnet bitgleich).
+Version 2.0.0 ist vorbereitet. Die Nummer gilt mit der Freigabe beim Zusammenführen. Es ist eine Hauptversion, weil sich Formeln
+ändern und nicht nur Daten (Entscheid G-1.8). **Ergebnisse aus Version 1.0 und Version 2.0 lassen sich darum nicht direkt
+vergleichen.** Wer beide nebeneinanderstellt, vergleicht auch zwei Rechenweisen. Was jede Änderung allein ausmacht, steht in der
+Tabelle unten. Der Basisfall ändert sich mit der Schlussprüfung (nächster Abschnitt). Die übrigen Einträge darunter lassen ihn
+unverändert. Ihre Zahlen stammen vom Stand vor der Schlussprüfung, wo nichts anderes steht.
+
+### Schlussprüfung (Auftrag 125)
+
+Das ganze Modell ist noch einmal nachgerechnet. Eindeutige Fehler, fehlendes geltendes Recht und zu grobe Methoden sind behoben.
+Annahmen bleiben, wie sie sind, und stehen mit ihrer Wirkung im Kapitel «Unklarheiten und Streitpunkte». Jede neue Regel lässt
+sich mit einem Parameter ausschalten. Sind alle aus, rechnet das Modell wie vorher.
+
+| Fonds in Prozent einer Jahresausgabe | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 | Geld aufgebraucht |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Basis vorher | 89,4 | 35,8 | −4,1 | −86,4 | −150,6 | 27,2 | 2047 |
+| **Basis neu** | **87,2** | **29,8** | **−15,2** | **−111,8** | **−213,8** | **−98,7** | **2045** |
+| Tief neu | 83,5 | −6,8 | −124,3 | −500,7 | −1’384,3 | −2’654,8 | 2039 |
+| Hoch neu | 90,8 | 62,5 | 77,0 | 180,7 | 502,0 | 1’247,3 | nie |
+
+**Basisfall.** Die Wirkung jeder Änderung allein, in Prozentpunkten einer Jahresausgabe. Zusammen sind es 2040 −6,0 und 2070 −25,4.
+
+| Änderung | Fonds 2040 | Fonds 2070 | Entscheid |
+|---|---:|---:|---|
+| Renten und Beiträge eines Jahres kommen aus dem Mittel zweier Jahresenden statt aus dem Dezember. Das Wachstum der Vollzeitstellen 2025 ist gemessen. Der Faktor der Renten ist neu 1,003481 | −4,5 | −18,8 | C-5.8, C-5.2 |
+| Mit AHV 21 beziehen die Frauen später. Die Renten ihrer Männer werden darum später gekürzt (Höchstbetrag der Ehepaare) | −1,2 | −2,8 | C-3.12 |
+| Kinderrenten folgen den Geburten nach dem Alter der Eltern | −0,8 | −2,6 | C-2.10 |
+| Der Trend der Neurente der Männer endet 2024 und enthält damit keine Wirkung von AHV 21 | −0,2 | −2,1 | C-3.5, C-3.6 |
+| Wer nach dem Referenzalter weniger als den Freibetrag verdient, hat nur das eigene Einkommen frei | −0,2 | −3,8 | B-4.5 |
+| Die IV zahlt 2,1 Prozent Zins auf ihrer Schuld, Geld im Betrieb bringt keine Rendite, und die Verwaltung des Fonds kostet | −0,1 | −3,2 | D-2.6 |
+| Witwen zählen nicht mehr als Altersrentnerinnen, 90,6 statt 78,0 Prozent der Frauen beziehen im Jahr des Referenzalters, und die Jahrgänge 1961 bis 1969 beziehen leichter vor | +0,1 | +5,7 | C-1.6 |
+| Der Rentenindex misst ab dem festen Anfang des Gesetzes. Die Minimalrente 2039 und 2040 ist 1’490 statt 1’495 Franken, wie beim BSV | +0,6 | +1,8 | C-4.3 |
+
+**Nur bei Reformen und eigenen Einstellungen sichtbar.** Basis, Tief und Hoch ändern sich damit nicht.
+
+- *Rentenalter.* Wird das Referenzalter ein Jahr höher, beziehen alle ein Jahr später und arbeiten ein halbes Jahr länger, wie es das
+  BSV seit Mai 2026 rechnet. Vorher waren es für beides zwei Drittel. Der Knopf «Rentenalter 66» gibt den Fonds 2040 bei 70,8 und 2070
+  bei 82,6 Prozent. Vor der Schlussprüfung waren es 72,3 und 116,7. Mit zwei Dritteln für beides wären es heute 64,2 und 88,3 (C-1.4).
+- *Vorbezug vor einem höheren Referenzalter.* Wer bei Referenzalter 66 mit 65 Jahren schon bezieht, bekommt jetzt dieselbe gekürzte
+  Rente wie mit 63 oder 64. Vorher zahlte das Modell ab 65 die mittlere Rente des Jahrgangs, bei den Männern 2040 1,57 statt 1,08
+  Minimalrenten. Wer schon vor dem Startjahr vorbezieht, behält die alte Kürzung und das alte Mindestalter. Der Jahrgang der Frauen
+  von 1961 bis 1969 trägt die Kürzung aller seiner Vorbezügerinnen, 10 statt 5,6 Prozent. Zusammen hebt das den Fonds bei
+  Referenzalter 66 ab 2030 im Jahr 2040 um 1,1 und 2070 um 4,5 Punkte. Gefunden hat den ersten Fehler die Zweitprüfung mit einem
+  anderen KI-Modell (C-1.7).
+- *Vorbezug vor einem tieferen Referenzalter.* Zurück kommt die Kürzung nur für Jahre, die ab dem Startjahr wegfallen. Der Regler für
+  das Mindestalter ist ein Anteil einer Erhöhung und wirkt bei einem tieferen Referenzalter nicht mehr. Referenzalter 64 ab 2030 gibt
+  den Fonds 2070 bei −307,6 statt −307,9 Prozent (C-1.5).
+- *Regeln nur für neue Renten.* Ein Plafond nur für neue Renten, andere Gutschriften und 45 Beitragsjahre gelten für Jahrgänge, die ab
+  dem Startjahr zu beziehen beginnen. Vorher zählte das Jahr, in dem ein Jahrgang 65 wird. Das ändert Ergebnisse nur, wenn zugleich das
+  Referenzalter ändert oder die Regel vor 2029 beginnt. Mit Referenzalter 66 ab 2028 und einem Plafond von 200 Prozent für neue Renten
+  ab 2030 liegt der Fonds 2040 um 2,7 und 2070 um 6,4 Punkte tiefer, mit 64 um 2,5 und 6,5 Punkte höher (C-3.11).
+- *Kürzung beim Vorbezug.* Sie zählt die bezogenen Jahre, und ihr Regler wirkt auch ohne höheres Referenzalter. 4 statt 6,8 Prozent ab
+  2030 senken den Fonds 2040 um 0,6 und 2070 um 7,3 Punkte, vorher um nichts (C-1.7).
+- *Kinderrenten.* Eine tiefere Altersgrenze und ein höheres Referenzalter wirken stärker. Kinderrenten nur bis 18 ab 2030 heben den
+  Fonds 2070 um 13,4 statt 6,0 Punkte (C-2.10).
+- *Höchstbetrag der Ehepaare.* Gilt er nur für neue Renten, folgen die Kosten der neuen Reihe des BSV vom 9. Dezember 2026. Fällt er ab
+  2030 weg, steht der Fonds 2070 bei −253,7 statt −263,8 Prozent (C-3.11). Fallen zugleich die Gutschriften weg, spart das mehr, weil
+  sie ohne Höchstbetrag mehr wert wären: 2070 −215,4 statt −261,8 Prozent (C-3.13).
+- *Wanderung.* Wer mehr oder weniger wandert als im Szenario, ändert die Renten um die Beitragsjahre, die dazukommen oder wegfallen.
+  180 000 Auswanderungen ab 2055 geben 2070 −460,7 statt −348,8 Prozent, 200 000 Einwanderungen 151,3 statt 82,5. Mit einem anderen
+  Referenzalter zählen die Jahre bis dorthin (C-6.6).
+- *Strukturfaktor.* Wer ihn vor 2041 verstellt, ändert neu auch die Neurenten (C-3.7).
+- *Minimalrente.* Beginnt eine Reform 2026 oder 2027, wirkt sie jetzt dauerhaft, wie bei jedem späteren Beginn (C-4.5).
+- *Erstes Jahr.* Ein höheres Referenzalter und eine Regel nur für neue Renten zählen im ersten Jahr halb, weil sie sich über das Jahr
+  aufbauen. Regeln für alle Renten zählen ganz (C-5.8).
+
+**Zufallsrechnung (L-4.2 bis L-4.5).** Die Reste der Renten und der Beiträge werden zusammen gezogen, weil sie in früheren Prognosen
+zusammen vorkamen. Die Rendite ist nur am angelegten Geld gemessen. Der 80-Prozent-Fächer des Fonds 2040 ist 257 statt 227 Punkte
+breit. In der Hälfte der Läufe ist das Geld spätestens 2045 aufgebraucht, in einem von zehn schon 2034, in 36 Prozent bis 2130 nie.
+
+**Vergleiche.** Keine Schwelle ist angepasst.
+
+- *BSV.* Ausgaben, Einnahmen und Umlageergebnis liegen in 15 von 15 Jahren innerhalb der Schwelle, die Beiträge in 14 und der Fonds in 8.
+  2040 liegt der Fonds 8,1 statt 14,3 Prozent einer Jahresausgabe über dem BSV (Schwelle 5). Nimmt man vier Annahmen des BSV um je
+  0,02 Prozentpunkte tiefer an, also innerhalb ihrer Rundung, halten alle Schwellen (D-4.5). Das zeigt, dass der Abstand an der Rundung
+  liegen kann. Es beweist nicht, dass er daran liegt.
+- *Rückrechnung ab 2015.* Die Ausgaben halten in 10 von 10 Jahren, die Einnahmen in 7 statt 6. 2022 bis 2024 liegen die Einnahmen 1,3
+  bis 1,8 Prozent zu tief. Das Verhältnis der gebuchten zu den gerechneten Renten sinkt um 0,047 Prozentpunkte je Jahr, knapp unter
+  der Grenze von 0,05. Vorher waren es 0,030 (V-1.4, V-2.3).
+- *Prognose mit dem Wissen von damals.* Die Schwelle b3 hält neu knapp (3,49 gegen 3,55 Prozent, vorher 3,67), b1 bleibt verfehlt (V-3.12).
+
+**Webseite.** Der Finanzierungsbedarf nennt richtig, um wie viel die Ausgaben sinken müssten: Mit ihnen sinkt auch der Bundesbeitrag
+(D-3.2). Jede Beispielkarte zeigt 2040 und 2070 und sagt es, wenn die Wirkung dreht. Die Weitergabe des Referenzalters hat zwei
+Regler. «Woher?» zeigt die Töpfe eigens. Die Seite «Grenzen» nennt Gesetze und Vorlagen, die das Modell noch nicht rechnet.
+
+**Texte.** Berichtigt sind Aussagen, die nicht stimmten: Die Beiträge der Selbstständigen und das Alter der Renten im Ausland sind
+veröffentlicht. Die Untersuchung im Auftrag des EDI fand 2024 beim BSV keinen Rechenfehler. Der Bau des Berichts prüft neu, ob das Wort
+neben einer eingesetzten Zahl noch zu ihr passt (G-4.6), und `ahv compare` zählt Werte eigens, die nur auf einer Seite stehen (G-4.5).
+
+**Wer geprüft hat.** Gebaut und zuerst geprüft hat Claude Opus 5.6, in getrennten Sitzungen. Danach hat ein anderes KI-Modell, Claude
+Sonnet 5.6, die zehn wichtigsten Änderungen mit eigenen Rechnungen geprüft (G-4.2). Im Basisfall fand es keinen Fehler, beim geänderten
+Referenzalter mehrere. Sie sind behoben. Eine Prüfung durch Fachleute steht aus (G-4.8).
 
 ### Mechanik
 
+- **Unsichere Annahmen mit einem zweiten Wert (Auftrag 127, Entscheid L-3.6).** **Basis, Tief, Hoch und alle Läufe rechnen
+  bitgleich.** Zu zwölf Annahmen führt das Modell einen zweiten belegten Wert, zum Beispiel zur Höhe der neuen Renten, zu den Löhnen
+  nach 2040, zu Geburten und Zuwanderung oder zum Beginn der Pflege im Alter. Er ist eine Einstellung wie ein Regler
+  (`assumption.<kennung>`), lässt sich mit jeder Reform verbinden und steht mit Belegen in `parameters/assumptions.yaml`. Zwei
+  Gesamtläufe zeigen alle vorsichtigen und alle günstigen Werte zugleich. Neu im Export: `daten/unsicher.json`. Neue Parameter ohne
+  Wirkung im Basisfall: `personal_contribution_share`, `personal_contribution_link_year`, `personal_contribution_growth`,
+  `labour_volume_deviation` und `helplessness_onset_shift`. Eine Szenariodatei darf einen amtlichen Pfad neu auch vorübergehend
+  ändern, ohne die Fortsetzung danach zu nennen, wenn er am Horizont wieder den amtlichen Wert hat.
+- **«Aufgebraucht» heisst überall dasselbe (Auftrag 126, Entscheid D-2.1).** **Basis, Tief, Hoch und alle Läufe rechnen bitgleich.**
+  Bisher hiess der Fonds «leer», sobald er mit dem Darlehen an die Invalidenversicherung (IV) unter null lag. Mit diesem Darlehen kann
+  die AHV aber keine Renten zahlen. Jetzt nennt die Seite das Jahr, an dessen Ende der Fonds ohne das Darlehen unter null liegt: im
+  Basisfall 2045, mit «BFS tief» 2039 (mit dem Darlehen gezählt 2047 und 2040). Dazu nennt sie das Jahr, nach dem nichts mehr angelegt ist und
+  die AHV Geld leihen müsste, im Basisfall Ende 2042. Prozentzahlen und Linien zählen das Darlehen weiter mit, wie das BSV; eine
+  Marke in der Grafik zeigt das Jahr. Neu im Export: `fund_used_up_first`, `fund_used_up_last`, `fund_used_up_years` und
+  `fund_debt_interest_first`, das erste Jahr mit Schuldzins. Der Rechner sagt darum nicht mehr «nie leer», wo das Modell Schuldzins
+  rechnet. Die Regel gilt auch für die Monte-Carlo-Simulation.
+- **Kapital pro Geburt: Die Dauer der Anlage ist einstellbar (Entscheid D-5.3, neuer Parameter `birth_capital_payout_shift`).**
+  Der Topf kann seine Rente bis 10 Jahre vor oder nach dem Referenzalter zu zahlen beginnen. Die Vorgabe 0 folgt dem
+  Referenzalter wie bisher, auch bei 66. **Basis, Tief, Hoch und alle Läufe mit der Vorgabe rechnen bitgleich.** Vor dem
+  Referenzalter kommt die Rente zusätzlich, danach ersetzt sie AHV-Rente; beginnt sie später, zahlt die AHV bis dahin die ganze
+  Rente. Aus 30’000 Franken werden pro Kind 246’561 (Auszahlung ab 60), 295’113 (ab 65) und 353’226 Franken (ab 70, Preise von
+  2025), der AHV-Fonds steht 2130 bei 54,5, 229,8 und 193,6 Prozent. Grafik, Marke, Kennzahlen, die Tabelle «Wer zahlt was?» und
+  ein Satz auf der Karte folgen der Einstellung. Neue Tabelle in `docs/hebel-empfindlichkeit.md`.
+- **Zwei Töpfe: wer zahlt, wie lange, und die Gutschriften (Entscheide D-5.2 und D-6.4).** **Alle Läufe mit den Vorgaben rechnen
+  bitgleich.** (1) Die Einlagen können neu auch Bund und Kantone zahlen, im Verhältnis der Ergänzungsleistungen (Bund 30,5,
+  Kantone 69,5 Prozent, Art. 13 ELG): Wert 2 von `birth_capital_financed_by_ahv` und `solidarity_fund_financed_by_ahv`, neue
+  Spalten `*_payments_cantons`. Für den AHV-Fonds wirkt das wie «Bund zahlt». Karte und Grafik nennen bei jeder Wahl, wer wie viel
+  trägt. (2) Der Solidaritätsfonds zahlt eine einstellbare Zahl von Jahren nach der ersten Einlage aus (Vorgabe 65, also 2095):
+  `solidarity_fund_payout_after_years` ersetzt `solidarity_fund_payout_start_year`. Beginnen die Einlagen später, geht die
+  Auszahlung mit. Alte Links mit einem Auszahlungsjahr geben weiter dieses Jahr. (3) Die Tabelle «Wer zahlt was?» nennt die
+  Erziehungs- und Betreuungsgutschriften: kein eigener Topf, sie stecken in der AHV-Rente.
+- **Zweitprüfung der Änderungen vom Dezember 2026** (Stand 22. Dezember) mit einem anderen KI-Modell (Claude Sonnet
+  5.6): sieben Schwerpunkte und vier Zusatzstellen mit eigenen Nachrechnungen. **Basis, Tief, Hoch und die Beispiele der
+  Seite rechnen wie vorher.** Behoben ist ein Fehler bei zwei Hebeln zusammen: Mit einem Referenzalter unter 65 und mehr
+  als 44 Beitragsjahren für die volle Rente war die Kürzung nur etwa halb so gross wie richtig (Entscheid C-3.9).
+  Referenzalter 64 und 45 Jahre ab 2030: Fonds 2070 −243,4 statt −268,4 %. Beginnen die 45 Jahre vor 2030, trifft es auch
+  die Frauen der Übergangsjahrgänge (Start 2027: Fonds 2070 −56,6 statt −57,0 %). Dazu nachgeführt: der Stand der Prüfung,
+  zwei Sätze auf der Seite «Fragen» und eine neue Grenze bei den Ergänzungsleistungen.
+- **Ausgewanderte nehmen ihren Rentenanspruch mit (Auftrag 122, neuer Entscheid C-6.5, Parameter `emigrant_claim_share` 0,38).** **Basis, Tief und
+  Hoch rechnen bitgleich.** Ändert eine Einstellung die Ein- oder Auswanderungen, folgen die Renten im Ausland der Bevölkerung mit der
+  Wanderung des Szenarios, und die zusätzlich Ausgewanderten bringen ihre Ansprüche nach Jahrgang dazu. Vorher senkte mehr Auswanderung
+  die Renten im Ausland. Der Anteil 0,38 der möglichen Beitragsjahre folgt aus amtlichen Zahlen des BFS (`scripts/anspruch_ausgewanderte.py`).
+  Fonds 2130 mit 60’000, 120’000 und 180’000 Auswanderungen: 666, 27 und −1422 Prozent der Ausgaben (vorher −85, 27 und 461). Betroffen sind alle
+  Läufe mit eigener Wanderung, auch die Komponenten der Szenarien in der Sensitivität und die Monte-Carlo-Simulation. Neue Spalte
+  `old_age_pensions_abroad_emigrants` der Jahrestabelle.
+- **Reformen beginnen im Rechner 2030 statt 2026 (Auftrag 122, Entscheid Q-2.13, Punkt 6).** Das ist nur der Vorschlag, das Jahr bleibt frei. Alte Links
+  rechnen gleich wie bisher: Eine einzelne Zahl im Link heisst weiter «sofort ab 2026». Die Beispiele «Lohnbeiträge», «Mehrwertsteuer» und
+  «Mischindex» beginnen ebenfalls 2030.
+- **Monte-Carlo: zwei Reste aus zehn statt fünf Startjahren (Auftrag 124, Entscheide L-4.2 bis L-4.6).** Der Basisfall, «tief»
+  und «hoch» rechnen bitgleich.
+  - *Quellen.* Neun ältere Prognosen des BSV: die Tabelle der Botschaft vom 21.12.2005 (Abrechnung 2004) und die Fassungen 2008
+    bis 2015 der Finanzperspektiven. Neu: `validation/reference/bsv_finanzperspektiven_fruehere.csv`,
+    `scripts/reference_bsv_fruehere_fassungen.py`, `ahv_model.forecast_errors`, `validation/prognosen/stochastik_rest.csv`;
+    `stochastik_wirtschaft.csv` fällt weg.
+  - *Schätzung.* Es zählt der Fehler, der bleibt, wenn man in die alte Prognose die eingetretenen Löhne, Preise und
+    Rentenbeträge einsetzt. Der Rest der Renten sinkt dadurch von 0,0059 auf 0,0039 je Jahr. Neu ist ein Rest der Beiträge
+    (0,0093 je Jahr, wächst bis 2037): Dort lagen die früheren Prognosen gut doppelt so weit daneben, und der Fächer kannte
+    diesen Fehler nicht.
+  - *Prüfung.* Schwelle und Vergleiche sind unverändert. Der Fächer hält alle 21 Vergleiche mit dem Recht von heute, beim Fonds
+    neu auch das Band früherer Prognosen in jedem Jahr (2033 0,91 statt 0,98, Grenze 0,975). Unabhängig ist diese Prüfung nicht: Der Rest der
+    Beiträge kam erst dazu, nachdem der Fächer ohne ihn zu schmal war, und er ist zum Teil aus denselben Prognosen geschätzt.
+  - *Wirkung.* Der 80-Prozent-Fächer des Fonds 2040 ist 227 statt 146 Prozentpunkte breit. 2040 liegt der Fonds in 57 statt 62
+    Prozent der Läufe unter der Hälfte einer Jahresausgabe, 2050 in 51 statt 54 Prozent im Minus; in 40 statt 29 Prozent liegt er
+    bis 2130 nie unter null (mit dem Darlehen an die IV gezählt).
+  - *Ziehung (L-4.4).* Die Läufe kommen in Paaren mit umgekehrten Vorzeichen; der Zufall der Ziehung verschiebt die Mitte des
+    Fächers kaum mehr.
 - **Beispiel «Weniger Zuwanderung» berichtigt.** Die Linie begann beim Messwert von 2025 (204’261 Einwanderungen), der über dem Pfad des BFS
   (180’000) liegt; bis 2030 kamen darum mehr Menschen als im Referenzszenario, und der Fonds stand 2040 besser da (36,9 statt 35,8 Prozent).
-  Das Beispiel beginnt jetzt beim Pfad des BFS: Fonds 2040 23,1 Prozent, leer ab 2044. Der Regler selbst ist unverändert (Entscheid Q-2.12).
+  Das Beispiel beginnt jetzt beim Pfad des BFS: Fonds 2040 22,5 Prozent (mit den Ansprüchen der Ausgewanderten nach C-6.5), Geld aufgebraucht ab 2042. Der Regler selbst ist unverändert (Entscheid Q-2.12).
 - **Kontrolle des Rechenkerns (Auftrag 116).** Ein zweites Rechenblatt, nur nach dem Methodenbericht geschrieben (`tests/rechenblatt.py`), trifft das
   Modell in allen drei Szenarien, in jedem Jahr und bei jedem Hebel auf ein Millionstel und läuft jetzt als Test. **Basis, Tief, Hoch und alle
   Szenariodateien rechnen bitgleich.** Behoben sind vier Fehler bei Hebeln: (1) *Mischindex.* Ein neues Gewicht der Löhne ab 2026, 2027 oder 2028
@@ -36,7 +192,8 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
     Regler der Webseite gehen wieder über den ganzen Bereich: Einwanderungen ab 0 statt ab 77’500, Auswanderungen 2055 bis
     180’000 statt 170’000 und 2130 bis 250’000 statt 225’000. Beide Ränder zugleich rechnen durch. Die Karte sagt, ab wann
     weniger Menschen auswandern als eingestellt. Neu als Grenze des Modells genannt, auch auf der
-    Karte: Mehr Auswanderung gibt nicht mehr Renten im Ausland, der Fonds ist dann langfristig zu hoch.
+    Karte: Mehr Auswanderung gibt nicht mehr Renten im Ausland, der Fonds ist dann langfristig zu hoch (behoben mit
+    Entscheid C-6.5, siehe oben).
   - *Tempo eintippen (Q-2.14).* Die Umrechnung ging vom amtlichen Wert aus, obwohl die eigene Linie beim Messwert beginnt:
     −0,005 Kinder pro Jahr gaben eine Linie mit −0,001. Jetzt hat die Linie das eingetippte Tempo, auch mit Zwischenwert.
   - *Mischindex (C-4.6).* Gegenrechnung nur aus Zahlen des BSV und der Verordnung 2027, ohne das Modell: 25 statt 50 Prozent
@@ -324,7 +481,7 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   [`docs/aktualisieren.md`](docs/aktualisieren.md) beschreibt den Jahreslauf Schritt für Schritt, auch als Bauauftrag, und
   nennt die Entscheide, die bei einem neuen Jahrgang der BFS-Szenarien neu zu prüfen sind
   ([Entscheid Q-1.12](docs/entscheidungen/Q-1-quellen.md#q-1-12)).
-- **Archiv der Prognosen.** Jede Nebenversion legt die Prognose ihres Basisfalls unter `validation/prognosen/` ab
+- **Archiv der Prognosen.** Jede neue Neben- oder Hauptversion legt die Prognose ihres Basisfalls unter `validation/prognosen/` ab
   (`scripts/prognosen.py`, Funktionen in `ahv_model.forecast_archive`); mit jedem neuen Ist-Jahr stellt die Tabelle
   `treffsicherheit.csv` die alten Prognosen den beobachteten Werten gegenüber. Angepasst wird nichts
   ([Entscheid V-1.6](docs/entscheidungen/V-1-grundsaetze.md#v-1-6)). Neue Entscheide: Q-1.10, Q-1.11, Q-1.12, V-1.6; die
@@ -332,6 +489,11 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Daten
 
+- **Neue Quellen der Schlussprüfung** (Auftrag 125): 18 Einträge, darunter die Geburten nach Alter des Vaters und die Vollzeitstellen
+  nach Geschlecht (BFS), die Finanzperspektiven der IV, der Bericht zum flexiblen Rentenbezug und die Reihe zu Geschäft 24.078 (BSV), die
+  Botschaft zu den Hinterlassenenrenten (BBl 2024 2768) und der Bericht des Bundesrates zur Arbeit nach dem Referenzalter. Neue
+  Tabellen zu Geburten nach Alter der Eltern und zu Bevölkerung und Renten am Ende des Vorjahres. `data/sources.yaml` führt jetzt mit
+  den Quellen zu den unsicheren Annahmen (Auftrag 127) 298 Quellen, 248 davon mit Originaldatei und Prüfsumme.
 - **Neue Quellen zu den zwei Töpfen** (Auftrag 112): `pictet_2026_langfristige_performance`,
   `oak_bv_2019_vermoegensverwaltungskosten` und `bsv_el_finanzperspektiven_2026`, je mit Prüfsumme, die Originale nur lokal.
 - **Neue Quellen zu den Gutschriften** (Auftrag 107): `bsv_sgkn_zivilstand_2025`, `br_botschaft_ehepaarinitiative_2025`,
@@ -352,19 +514,19 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Resultate
 
-Keine Änderung am Basisfall und an «tief» und «hoch»: Ohne Stützpunkt oder Reform rechnet das Modell bitgleich
-(`scripts/vergleich_mit_main.py`). Anders rechnen nur Einstellungen der Webseite: Ein Regler einer Entwicklung gibt
+Basisfall, «tief» und «hoch» ändert nur die Schlussprüfung (Abschnitt oben). Alle übrigen Einträge rechnen ohne Stützpunkt oder
+Reform bitgleich (`scripts/vergleich_mit_main.py`). Dort rechnen nur Einstellungen der Webseite anders: Ein Regler einer Entwicklung gibt
 jetzt einen gleitenden Weg statt eines festen Werts ab 2026; das Beispiel «weniger Zuwanderung» zeigt darum andere
 Zahlen. Das Beispiel «weniger Geburten» ist durch «länger leben» ersetzt (Lebenserwartung 2055 wie im Szenario «hoch»):
 Mit dem gleitenden Weg wirkt eine tiefere Geburtenziffer bis 2040 kaum, und die Karte zeigte keine Änderung. Der
 Entscheid G-3.7 ändert nur Texte des Entscheidkatalogs, des Methodenberichts und der Webseite. Die Seite «Qualitätssicherung»
-nennt die Zahlen von `uv run ahv check` am neuen Stand (206 Quellen, 183 Entscheide, 12 Referenzdateien).
+nennt die Zahlen von `uv run ahv check` am neuen Stand (298 Quellen, 222 Entscheide, 15 Referenzdateien).
 
 Auftrag 107: Basisfall, «tief» und «hoch» rechnen bitgleich (`scripts/vergleich_mit_main.py`). Es ändern sich nur die vier
 Szenariodateien mit anderer Geburtenziffer (`geburtenrate_*`): Die Neurente liegt dort ab 2042 um bis zu 0,2 Prozent tiefer,
 die Ausgaben 2130 um bis zu 0,18 Prozent (Entscheid C-3.10).
 
-Der Basisfall bleibt bitgleich. Neu liegt seine Prognose als `validation/prognosen/v1.0.csv` im Archiv (zum Beispiel Fonds
+Neu liegt die Prognose von Version 1.0 als `validation/prognosen/v1.0.csv` im Archiv (zum Beispiel Fonds
 2040: 30’946 Mio. Franken); die Tabelle der Treffsicherheit ist leer, bis ein Ist-Jahr nach 2025 vorliegt.
 
 ## [1.0] – 2026-12-13

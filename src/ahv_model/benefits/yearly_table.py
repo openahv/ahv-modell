@@ -17,6 +17,9 @@ from ahv_model.labour import SEX_NAMES
 PLACE_LABELS = {"switzerland": "in der Schweiz", "abroad": "im Ausland"}
 """German labels of the places of residence of the pensioners."""
 
+SEX_LABELS = {"men": "Männer", "women": "Frauen"}
+"""German labels of the sexes."""
+
 YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     "pension_index": (
         "Rentenindex (Mischindex): Stand der Verordnung, danach vom Modell fortgeschrieben",
@@ -35,6 +38,14 @@ YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     ),
     "old_age_pensioners_abroad_men": ("Altersrenten im Ausland im Dezember, Männer", "Renten"),
     "old_age_pensioners_abroad_women": ("Altersrenten im Ausland im Dezember, Frauen", "Renten"),
+    **{
+        f"old_age_pensioners_mean_{place}_{sex}": (
+            f"Altersrenten {where} im Mittel des Jahres, {SEX_LABELS[sex]}",
+            "Renten",
+        )
+        for place, where in PLACE_LABELS.items()
+        for sex in SEX_NAMES
+    },
     "new_pension_level_men": ("Neurente der Männer in der Schweiz", "Minimalrenten"),
     "new_pension_level_women": ("Neurente der Frauen in der Schweiz", "Minimalrenten"),
     "new_pension_credits_men": (
@@ -74,6 +85,11 @@ YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     "mean_old_age_pension": ("Durchschnittliche Altersrente, alle", "Minimalrenten"),
     "old_age_pensions_switzerland": ("Altersrenten in der Schweiz", "Mio. Franken"),
     "old_age_pensions_abroad": ("Altersrenten ins Ausland", "Mio. Franken"),
+    "old_age_pensions_migration": (
+        "Altersrenten: Beitragsjahre der Personen, die mehr oder weniger wandern als im Szenario, "
+        "je nach Richtung negativ (eigener Posten)",
+        "Mio. Franken",
+    ),
     "survivor_pensions": ("Witwen-, Witwer- und Waisenrenten", "Mio. Franken"),
     "child_pensions": ("Kinderrenten und Zusatzrenten", "Mio. Franken"),
     "widow_pensions": ("Witwenrenten (in den Hinterlassenenrenten)", "Mio. Franken"),
@@ -94,6 +110,11 @@ YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     "old_age_pensions_abroad_commuters": (
         "Zuschlag zu den Altersrenten ins Ausland aus der Veränderung des Anteils der Grenzgänger, "
         "negativ bei einem Rückgang (in den Altersrenten ins Ausland)",
+        "Mio. Franken",
+    ),
+    "old_age_pensions_abroad_emigrants": (
+        "Mitgenommene Ansprüche: Altersrenten ins Ausland, weil mehr Personen auswandern als im "
+        "Szenario, negativ bei weniger (in den Altersrenten ins Ausland)",
         "Mio. Franken",
     ),
     "transition_supplements": ("Rentenzuschläge der Übergangsgeneration (AHV 21)", "Mio. Franken"),
@@ -119,10 +140,15 @@ NOT_EVERY_YEAR = ("thirteenth_pension_no_entitlement",)
 """Columns without a value in some years: the share without entitlement to the 13th old-age
 pension is empty as long as there is no 13th pension."""
 
-MAY_BE_NEGATIVE = ("old_age_pensions_abroad_commuters",)
-"""Columns that can be negative: the supplement for the commuters is negative when their share
-falls below that of the last year of the trend (decision C-6.2); the pensions abroad that contain
-it cannot."""
+MAY_BE_NEGATIVE = (
+    "old_age_pensions_abroad_commuters",
+    "old_age_pensions_abroad_emigrants",
+    "old_age_pensions_migration",
+)
+"""Columns that can be negative: the supplement for the commuters when their share falls below that
+of the last year of the trend (decision C-6.2), the claims of the emigrants when fewer persons
+leave than in the scenario (decision C-6.5; the pensions abroad that contain both cannot), and the
+contribution years of who migrates in addition (decision C-6.6)."""
 
 MEAN_PENSIONS = (
     "mean_old_age_pension",

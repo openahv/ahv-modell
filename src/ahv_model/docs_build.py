@@ -42,6 +42,7 @@ from ahv_model.decisions import anchor, code_of_source_id
 from ahv_model.demography import YEARLY_COLUMNS
 from ahv_model.demography.mortality import life_expectancy
 from ahv_model.demography.projection import WOMEN
+from ahv_model.docs_claims import check_claims
 from ahv_model.finance_comparison import short_note_after_bsv_comparison
 from ahv_model.formatting import (
     escape_cell,
@@ -100,6 +101,7 @@ from ahv_model.validation import (
     implied_structural_factor_of_bsv,
     load_tolerances,
 )
+from ahv_model.yaml_io import read_yaml
 
 VARIABLES_HEADER = text("variables_header")
 """First line of ``docs/_variables.yml``."""
@@ -2014,8 +2016,9 @@ def labour_variables(results: dict[str, Results], comparison: pd.DataFrame) -> s
     -------
     str
         Block of ``docs/_variables.yml``, all values as text: contributions and AHV income 2025
-        in million francs, deviations from the BSV in percent with sign, the years within and
-        outside the tolerance, cross-border commuters in persons.
+        in million francs, deviations from the BSV in percent with sign (the last one also per
+        year since the base year), the years within and outside the tolerance, cross-border
+        commuters in persons.
     """
     yearly = results[BASE].yearly
     years = [int(year) for year in comparison["year"]]
@@ -2029,6 +2032,10 @@ def labour_variables(results: dict[str, Results], comparison: pd.DataFrame) -> s
         "bsv_deviation_first": format_percent(deviation[0]),
         "bsv_deviation_max": format_percent(deviation[worst]),
         "bsv_deviation_max_year": str(years[worst]),
+        "bsv_deviation_last": format_percent(deviation[-1]),
+        "bsv_deviation_yearly": format_signed(
+            100 * deviation[-1] / (years[-1] - int(yearly.index[0])), 2
+        ),
         "bsv_within": str(int(comparison["within"].sum())),
         "bsv_outside": ", ".join(
             str(int(year)) for year in comparison.loc[~comparison["within"], "year"]
@@ -2050,11 +2057,7 @@ def benefits_variables(
     ``bsv_deviation_min`` and ``bsv_deviation_max`` are the smallest and the largest signed
     deviation of the expenditure from the BSV, each with its year. Percentages carry no sign
     unless the key names a deviation. ``survivor_child_share_2025`` is the share of the survivors'
-    and children's pensions in the ordinary pensions. ``booked_to_december_2025`` is the factor
-    from the ordinary pensions of December 2025 to those booked in the year: the calibration
-    factor times the ordinary pensions of 2025, divided by the ordinary pensions of 2025 less the
-    transition supplements of 2025 (section «Renten eines Jahres und Kalibrierung»,
-    @eq-rentensumme; Entscheid C-5.2 (Kalibrierungsfaktor der Renten)). The numbers of
+    and children's pensions in the ordinary pensions. The numbers of
     :func:`minimum_pension_variables` and :func:`survivors_abroad_variables` join the block.
 
     Parameters
@@ -2108,9 +2111,6 @@ def benefits_variables(
         ),
         "survivor_child_share_2025": format_number(
             (at("survivor_pensions", 2025) + at("child_pensions", 2025)) / ordinary_2025 * 100, 1
-        ),
-        "booked_to_december_2025": format_number(
-            calibration * ordinary_2025 / (ordinary_2025 - at("transition_supplements", 2025)), 4
         ),
     }
     values.update(minimum_pension_variables(parameters, yearly))
@@ -2199,7 +2199,8 @@ def minimum_pension_variables(
     without_lag = with_value("pension_index_lag_years", 0)["minimum_pension"]
     step = float(parameters.at_start("minimum_pension_rounding"))
     pension = yearly["minimum_pension"]
-    limit = float(pension.loc[2039]) - step / 2
+    in_2039, rounded = float(unrounded.loc[2039]), float(pension.loc[2039])
+    limit = rounded + (step / 2 if in_2039 > rounded else -step / 2)  # the nearest one
     comparison = compare_minimum_pension_with_bsv(parameters)
     mean = comparison[comparison["period"].str.contains("-")].iloc[0]
     return {
@@ -2211,7 +2212,7 @@ def minimum_pension_variables(
         "rounded_2035": format_number(float(pension.loc[2035])),
         "rounded_2039": format_number(float(pension.loc[2039])),
         "rounding_limit_2039": format_number(limit, 1),
-        "above_limit_2039": format_number(float(unrounded.loc[2039]) - limit, 2),
+        "from_limit_2039": format_number(abs(in_2039 - limit), 2),
         "without_lag_2029": format_number(float(without_lag.loc[2029])),
         "without_lag_2040": format_number(float(without_lag.loc[2040])),
         "bsv_mean_gap": format_signed(float(mean["model"] - mean["reference"]), 1),
@@ -2432,6 +2433,12 @@ def build_docs(
     -------
     list of pathlib.Path
         The files written, in UTF-8 with Unix line ends.
+
+    Raises
+    ------
+    ahv_model.docs_claims.ClaimError
+        If a sentence of a chapter does not fit the numbers beside it any more. The files are
+        written before, so that the numbers can be looked up.
     """
     # imported here: docs_finance, docs_longterm and docs_hindcast import helpers of this module
     from ahv_model import docs_hindcast as hindcast_report
@@ -2603,7 +2610,7 @@ def build_docs(
         out_dir / "finance-fund-gap.md": finance_fund_gap_table(
             finance.fund_gap, finance.tolerances["fund"].limit
         ),
-        out_dir / "finance-reconstruction.md": finance_reconstruction_table(finance.attempts),
+        out_dir / "finance-reconstruction.md": finance_reconstruction_table(finance.reconstruction),
         out_dir / "finance-drivers.md": finance_drivers_table(
             finance.drivers, finance.yearly, DRIVER_YEARS
         ),
@@ -2704,4 +2711,5 @@ def build_docs(
     }
     for path, content in files.items():
         path.write_text(content, encoding="utf-8", newline="\n")
+    check_claims(read_yaml(variables_file))
     return list(files)

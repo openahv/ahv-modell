@@ -10,7 +10,7 @@ Projektion unter [L-4 Stochastische Projektion](../entscheidungen/L-4-stochastis
 
 **Werte nach 2040** ([Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-7)): Der Abgleich mit dem BSV ist nicht erfüllt; das Modell ist mit ausgewiesener
 Abweichung abgenommen. 2040 liegt der Fonds rund {{< var longterm.fund_gap_bsv_2040 >}} Prozent einer Jahresausgabe über dem BSV, vor allem aus Annahmen
-des BSV, die seine Beiträge nicht ergeben, und aus Ausgaben, die keine Annahme erklärt (Kapitel
+des BSV, die seine Beiträge nicht ergeben, und aus dem Erwerbsvolumen (Kapitel
 [Finanzierung und Fonds](d-finanzen.qmd#sec-abgleich-bsv-finanzen)). Das gilt für jede Zahl nach 2040 in diesem
 Kapitel.
 
@@ -62,7 +62,7 @@ von einem Szenario des BFS (`based_on`), jede mit Quelle, Begründung und `set_b
 Änderung am Code; `uv run ahv check` prüft ihn. Eine Massnahme lässt sich so in allen drei Szenarien rechnen: je
 Szenario eine Datei mit derselben Abweichung (Raster Szenario × Massnahme; [Entscheid Q-2.5 (Szenariodateien)](../entscheidungen/Q-2-parameter.md#q-2-5)).
 
-Zehn Sätze in zwölf Dateien rechnen eigene Annahmen neben den Szenarien ([Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-1)). Keiner ist ein Szenario des
+{{< var longterm.additional_sets >}} Sätze in {{< var longterm.additional_files >}} Dateien rechnen eigene Annahmen neben den Szenarien ([Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-1)). Keiner ist ein Szenario des
 Bundes; jeder nennt in seinem Titel, wo er vom Bund abweicht.
 
 - **Geburtenrate alternativ** (je Szenario eine Datei): Geburtenziffer ab 2026 fest, 1,28 mit der Referenz (beobachteter
@@ -82,8 +82,13 @@ Bundes; jeder nennt in seinem Titel, wo er vom Bund abweicht.
 - **Strukturfaktor und Neurente** (Streitpunkte; [Entscheid B-1.4 (Strukturfaktor nach 2040)](../entscheidungen/B-1-loehne.md#b-1-4), [Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7)): Der Strukturfaktor läuft bis 2070 aus; die
   Neurente folgt ihm nicht (Elastizität 0); sie folgt ihm stark (Elastizität 0,513 statt {{< var longterm.eta >}}: die
   höchste Elastizität einer einzelnen Rente nach der Rentenformel).
+- **Gutschriften halb und anderthalbmal so hoch** ([Entscheid C-3.4 (Erziehungs- und Betreuungsgutschriften)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-4)):
+  Ab 2027 wirken die Erziehungs- und Betreuungsgutschriften auf die Neurenten halb oder anderthalbmal so stark, die laufenden
+  Renten bleiben.
 - **Mehrwertsteuer mit Trend 2015–2025** (Streitpunkt): Das Verhältnis des Ertrags eines Punktes zu den
   AHV-Einkommen sinkt nach 2040 um 0,21 Prozent pro Jahr ([Entscheid D-1.5 (Mehrwertsteuer nach 2040)](../entscheidungen/D-1-einnahmen.md#d-1-5)).
+- **Zins der IV 1 Prozent ab 2027** statt 2,1 Prozent, wie ihn das BSV für seine Reform der IV annimmt ([Entscheid D-2.6 (Zins der IV,
+  gebundenes Geld und Kosten des Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-6)).
 
 Ergebnisse der Sätze, in Klammern das Szenario des BFS, von dem sie ausgehen:
 
@@ -110,7 +115,8 @@ Kapitel [Demografie](a-demografie.qmd#sec-nach-2055)).
 
 Der Regler eines **Gesetzes** setzt eine Reform mit Wert $v$, Startjahr $t_0$ und Übergang $s$ pro Jahr; $r_0$ ist
 der Wert des Vorjahres ([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](../entscheidungen/Q-2-parameter.md#q-2-13);
-Funktion `reform_path`). Ohne $s$ gilt $v$ sofort, ab 2026 ist das der feste Wert:
+Funktion `reform_path`), bei der Minimalrente der Betrag der letzten Verordnung ([@eq-minimalrente-reform] im Kapitel
+[Leistungen](c-leistungen.qmd#sec-mischindex)). Ohne $s$ gilt $v$ sofort, ab 2026 ist das der feste Wert:
 
 $$
 R(t) = r_0 + \operatorname{sign}(v - r_0)\, \min\bigl(|v - r_0|,\; s\,(t - t_0 + 1)\bigr), \qquad t \ge t_0
@@ -160,8 +166,11 @@ seine Zinsen dazu. Sie sind, was den Fonds neben Einnahmen und Ausgaben bewegt:
 
 $$
 Z^{\text{F}}(t) = F(t) - F(t-1) - U(t), \qquad
-\sum_{s \le t} \bigl(\Delta U(s) + \Delta Z^{\text{F}}(s)\bigr) = \Delta F(t)
+\Delta F(t_0) + \sum_{t_0 < s \le t} \bigl(\Delta U(s) + \Delta Z^{\text{F}}(s)\bigr) = \Delta F(t)
 $$ {#eq-wirkung-zins}
+
+$\Delta F(t_0)$ ist die Änderung des Fonds im Basisjahr. Sie ist null, ausser wenn jemand den Startwert des Fonds selbst
+ändert. Dann steht sie als eigener Posten in der Summe.
 
 Zu laufenden Preisen ist $Z^{\text{F}}$ das Anlageergebnis $K$. Zu Preisen von 2025 ist es das Anlageergebnis nach der
 Entwertung des Kapitals durch die Teuerung, wie sie die Tabellen des BSV ausweisen (Kapitel
@@ -172,6 +181,47 @@ der Fonds ausserdem durch die Ausgaben des Jahres geteilt, die sich selbst ände
 $\Delta(F/E) = \Delta F / E_R + F_S\,(1 / E_S - 1 / E_R)$ zerfällt in den Teil, der vom Bestand kommt, und den, der von
 den Ausgaben kommt; beim Mischindex mit 25 Prozent Löhnen kommen 2040 rund neun Zehntel vom Bestand
 ([`docs/hebelwirkung.md`](../hebelwirkung.md)).
+
+## Unsichere Annahmen {#sec-unsichere-annahmen}
+
+Für einige grosse Annahmen gibt es einen zweiten belegten Wert ([Entscheid L-3.6 (Unsichere Annahmen mit einem zweiten
+Wert)](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-6)). Der Basisfall rechnet mit dem ersten, eine
+Einstellung der Webseite schaltet den zweiten ein. Die meisten zweiten Werte setzen nur einen Parameter um. Drei brauchen eine
+Formel, die im Basisfall nichts ändert.
+
+**Persönliche Beiträge.** Der Anteil $a$ (`personal_contribution_share`) der Beiträge 2025 kommt von Selbstständigen und
+Nichterwerbstätigen. Bis zum Jahr $t_L$ (`personal_contribution_link_year`) wächst er mit einem eigenen nominalen Satz $g$
+(`personal_contribution_growth`), danach mit den AHV-pflichtigen Einkommen $L$. Alle Beiträge werden mit $f(t)$
+multipliziert:
+
+$$
+f(t) = 1 - a + a\,\frac{P(t)}{L(t) / L(t_0)}, \qquad
+P(t) = P(t-1) \cdot \begin{cases} 1 + g(t) & t < t_L \\ L(t) / L(t-1) & t \ge t_L \end{cases}, \qquad P(t_0) = 1
+$$ {#eq-persoenliche-beitraege}
+
+Im Basisfall liegt $t_L$ vor dem ersten Modelljahr, auch in der Rückrechnung, und $f$ ist immer 1.
+
+**Stellen.** Eine Prognose nennt das Wachstum $\hat g(t)$ der Vollzeitstellen im Jahresmittel. Der Abstand $d$
+(`labour_volume_deviation`) zum Volumen des Modells mit dem Wachstum $g_V$ ist
+
+$$
+1 + d(t) = \bigl(1 + d(t-1)\bigr)\,\frac{1 + \hat g(t)}{1 + g_V(t)}, \qquad d(t_0) = 0
+$$ {#eq-stellen-abstand}
+
+und nach dem letzten Jahr der Prognose bleibt er gleich oder geht auf null zurück. Er multipliziert das Volumen von Männern
+und Frauen.
+
+**Beginn der Pflege.** Der Betrag der Hilflosenentschädigung je Person $b_s(x)$ nach Geschlecht $s$ und Alter $x$ verschiebt
+sich um den Anteil $\lambda$ (`helplessness_onset_shift`) der gewonnenen Lebenszeit mit 65 Jahren $e_s$:
+
+$$
+H_\lambda(t) = H(t)\,
+\frac{\sum_{s} \sum_{x \ge 65} b_s\bigl(x - \lambda\,(e_s(t) - e_s(t_0))\bigr)\,P_s(t, x)}
+{\sum_{s} \sum_{x \ge 65} b_s(x)\,P_s(t, x)}
+$$ {#eq-pflege-beginn}
+
+$H$ sind die Ausgaben mit festem Profil (@eq-hilflosenentschaedigung). Die Statistik nennt die Beträge je Klasse von fünf
+Jahren; dazwischen verläuft das Profil linear im Logarithmus und trifft in jeder Klasse ihre Summe von 2025.
 
 ## Annahmen nach dem amtlichen Horizont
 
@@ -220,7 +270,7 @@ logarithmische Mittel des Beitragsanteils je Zeitraum neu gebildet wird; die üb
 sich bis auf die Rundung.
 
 Das Ergebnis zeigt die geltende Ordnung ohne Reformen ([Entscheid L-1.4 (Geltende Ordnung ohne Reformen)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)). Ein Fonds, der stark wächst oder tief ins Minus fällt, wäre
-politisch kaum stabil; die Politik würde vorher handeln. Ein negativer Fonds ist im Gesetz nicht vorgesehen: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`); ein negativer Fonds zeigt nur, wie gross die Lücke wäre ([Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Im Modell ist er eine Schuld; auf ihr fallen real 2 Prozent Zins an, als eigene Annahme, unabhängig von der Rendite des Vermögens. Im Basisfall ist der Fonds {{< var finance.negative_fund_years >}} Jahre negativ ({{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}}); der Zins kostet 2090 {{< var finance.debt_interest_2090 >}} und 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe; zum Vergleich bringt das Umlageergebnis 2100 {{< var finance.result_share_2100 >}} Prozent. Was der Zins allein bewirkt, steht im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen) (Zeile «Schuldzins eines negativen Fonds»).
+politisch kaum stabil; die Politik würde vorher handeln. Ein negativer Fonds ist im Gesetz nicht vorgesehen: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`); ein negativer Fonds zeigt nur, wie gross die Lücke wäre ([Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Im Modell ist er eine Schuld; auf ihr fallen real 2 Prozent Zins an, als eigene Annahme, unabhängig von der Rendite des Vermögens. Im Basisfall ist ab {{< var finance.debt_interest_first >}} kein Geld mehr angelegt, und rund um {{< var finance.used_up_first >}} ist das Geld im Fonds aufgebraucht. Mit der Forderung an die IV ist er {{< var finance.negative_fund_years >}} Jahre negativ ({{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}}). Der Zins kostet 2090 {{< var finance.debt_interest_2090 >}} und 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe; zum Vergleich bringt das Umlageergebnis 2100 {{< var finance.result_share_2100 >}} Prozent. Was der Zins allein bewirkt, steht im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen) (Zeile «Schuldzins, sobald kein Geld mehr angelegt ist»).
 
 So halten es auch die Stellen, die ihre Sozialversicherung über Jahrzehnte rechnen ([Entscheid L-1.5 (Annahmen nach den amtlichen Horizonten)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5), [Entscheid A-3.6 (Sterblichkeit nach 2075: feste Rückgangsraten)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6); Quellen mit
 Fundstelle in `data/sources.yaml`):
@@ -294,8 +344,8 @@ Wahrscheinlichkeiten rechnet die stochastische Projektion (@sec-stochastik).
 
 **Zweijährige Rentenanpassung.** Die Renten werden in der Regel alle zwei Jahre angepasst (Art. 33ter Abs. 1 AHVG); im Modell steigen sie in den ungeraden Jahren ([Entscheid C-4.1 (Zeitpunkt und Auslöser der Anpassung)](../entscheidungen/C-4-rentenanpassung.md#c-4-1)), und alle Jahre der
 Tabellen (2040, 2070, 2100, 2130) sind gerade: Sie liegen in der günstigen Phase vor der Anpassung. Das Umlageergebnis
-eines solchen Jahres liegt in der Referenz {{< var longterm.adjustment_phase_least >}} bis
-{{< var longterm.adjustment_phase_most >}} Prozentpunkte der Ausgaben über dem Mittel mit den Nachbarjahren
+eines solchen Jahres liegt in der Referenz rund {{< var longterm.adjustment_phase_most >}} Prozentpunkte der Ausgaben über dem
+Mittel mit den Nachbarjahren
 ($U(t) - \tfrac14\,(U(t-1) + 2\,U(t) + U(t+1))$, 2040, 2070 und 2100; Codestelle:
 `src/ahv_model/docs_longterm.py`, Funktion `adjustment_phase`). Unterschiede zwischen Läufen im selben Jahr
 (Sensitivität, Sätze, Zerlegung) berührt das kaum.
@@ -307,7 +357,7 @@ mit Prüfsumme), `src/ahv_model/web_stochastic.py` (Webseite). Entscheide:
 [L-4 Stochastische Projektion](../entscheidungen/L-4-stochastische-projektion.md).
 
 Die Szenarien sagen nicht, wie wahrscheinlich ein Ergebnis ist. Eine Monte-Carlo-Simulation rechnet darum jedes
-amtliche Szenario 1000-mal, und in jedem Lauf schwanken neun Grössen zufällig um ihren Pfad. Was daraus folgt, gilt nur
+amtliche Szenario 1000-mal, und in jedem Lauf schwanken acht Annahmen und zwei Reste zufällig um ihren Pfad. Was daraus folgt, gilt nur
 unter den Annahmen des Modells: Reformen, Gesetzesänderungen und Brüche sind nicht darin
 ([Entscheid L-4.1 (Wahrscheinlichkeiten unter den Annahmen des Modells)](../entscheidungen/L-4-stochastische-projektion.md#l-4-1)).
 
@@ -331,25 +381,42 @@ $$ {#eq-zufallsweg}
 
 mit $F$ dem ersten Jahr mit festen Rückgangsraten der Sterblichkeit (2076). Bis 2055 verschiebt $x_k$ den Pfad der
 Lebenserwartung selbst, danach trägt die Verschiebung der Lebenserwartung den Rest (@eq-verschiebung-lebenserwartung).
-Der Rest $r(t)$ nimmt auf, was die früheren Prognosen des Modells mit heutigem Recht bei den Ausgaben verfehlt haben;
-er wirkt als Faktor $e^{r(t)}$ auf die Renten:
+Zwei Reste $r(t)$ nehmen auf, was frühere Prognosen bei den Ausgaben und bei den Beiträgen verfehlt haben; sie wirken als
+Faktor $e^{r(t)}$ auf die Renten und auf die Beiträge:
 
 $$
 r(t) = \delta \cdot \min(t - t_0, H), \qquad \delta \sim N\!\bigl(0, s_r^2\bigr), \qquad
-s_r^2 = \frac{\sum (e^2 - v)}{\sum h^2}
+s_r^2 = \frac{\sum_{h \le H} e^2}{\sum_{h \le H} h^2}
 $$ {#eq-rest}
 
-über alle Paare aus Startjahr und Jahr mit dem Fehler $e$ der Ausgaben, der Varianz $v$, die Lohn, Teuerung und Rendite
-allein derselben Prognose geben (sie schwanken schon als eigene Grössen und sollen nicht doppelt zählen), und dem
-Horizont $h \le H = 8$ (der längste
-Horizont mit Erfahrung, [Entscheid V-5.1 (Bandbreite früherer Prognosen)](../entscheidungen/V-5-bandbreite-frueherer-prognosen.md#v-5-1)).
+über alle Paare aus zehn Startjahren von 2004 bis 2023 und Zieljahren im Abstand $h$. Die zwei Steigungen werden zusammen
+gezogen, weil zu hohe Ausgaben und zu tiefe Beiträge früher in denselben Prognosen vorkamen:
+
+$$
+\delta_1 = s_1 z_1, \qquad \delta_2 = s_2\bigl(\rho\,z_1 + \sqrt{1 - \rho^2}\,z_2\bigr), \qquad
+\rho = \frac{\sum e_1 e_2}{\sqrt{\sum e_1^2 \sum e_2^2}}
+$$ {#eq-reste-zusammen}
+
+mit $z_1, z_2$ standardnormal und $\rho$ = −0,69 aus den 66 gemeinsamen Paaren bis $h = 8$, um null gemessen wie $s_r$. Der Fehler $e$ ist jener, der bleibt,
+wenn in der alten Prognose die eingetretenen Löhne, Preise und Rentenbeträge stehen; Lohn und Teuerung schwanken schon als
+eigene Grössen und sollen nicht doppelt zählen. Ab 2015 sind es Prognosen des Modells mit dem Wissen von damals und dem Recht
+von heute. Davor sind es Fassungen des BSV, bei denen die Ausgaben mit dem Verhältnis der eingetretenen zur angenommenen
+Minimalrente $m_{\min}$ und die Beiträge mit dem der Löhne $w$ umgerechnet sind:
+
+$$
+\hat A^{*}(t) = \hat A(t)\,\frac{m_{\min}(t)}{\hat m_{\min}(t)}, \qquad
+\hat C^{*}(t) = \hat C(t) \prod_{y=t_0+1}^{t} \frac{1+w_y}{1+\hat w_y}
+$$ {#eq-rest-umrechnung}
+
+Die Länge $H$ sagen die Fehler nach mehr als acht Jahren: Bei den Ausgaben wuchsen sie nicht weiter ($H = 8$), bei den
+Beiträgen schon ($H = 12$, der letzte Horizont mit zwei Startjahren).
 Die Zufallszahlen $\varepsilon(t)$ sind standardnormal, von Jahr zu Jahr unabhängig und zwischen den Grössen mit der
 Matrix $R$ korreliert. Das Basisjahr bleibt gemessen; das reale Wachstum der Mehrwertsteuer schwankt mit dem Reallohn.
 
 **Schätzung** ([Entscheid L-4.3 (Schätzung aus den Messreihen)](../entscheidungen/L-4-stochastische-projektion.md#l-4-3)).
 $\varphi_k$ und $\sigma_k$ kommen aus Kleinst-Quadraten auf den Messreihen in
-`validation/reference/stochastik_messreihen.csv` (Geburtenziffer 1980–2025, Lebenserwartung 1970–2022, Wanderung
-1981–2025, Lohn, Teuerung und Rendite 1994–2025), $\varphi_k$ zwischen 0 und 0,99. Beim Zufallsweg misst $\sigma_k$
+`validation/reference/stochastik_messreihen.csv` und `iv_schuld_1993_2025.csv` (Geburtenziffer 1980–2025, Lebenserwartung
+1970–2022, Wanderung 1981–2025, Lohn, Teuerung und Rendite 1994–2025), $\varphi_k$ zwischen 0 und 0,99. Beim Zufallsweg misst $\sigma_k$
 die Streuung über fünf Jahre, damit Schocks, die sich umkehren (ein Grippe- oder Pandemiejahr), nicht als dauernd
 zählen:
 
@@ -357,21 +424,31 @@ $$
 \sigma_k^2 = \frac{1}{5}\,\overline{\bigl(x(t+5) - x(t) - 5\,\bar d\bigr)^2}.
 $$ {#eq-zufallsweg-sigma}
 
-Die reale Rendite eines gemessenen Jahres ist $\bigl(1 + E(t)/(K(t-1) + U(t)/2)\bigr)/(1 + \pi(t)) - 1$ mit
-Anlageergebnis $E$, Kapital $K$, Umlageergebnis $U$ und Teuerung $\pi$, auf derselben Basis wie im Modell
-(@eq-anlageergebnis). $R$ hat nur Einträge für Paare mit bekanntem Mechanismus, deren Korrelation nach Fisher auf dem
+Die reale Rendite eines gemessenen Jahres zählt nur das angelegte Geld, wie im Modell (@eq-anlageergebnis):
+
+$$
+\frac{1 + \bigl(E(t) - Z^{\text{IV}}(t)\bigr)/X(t)}{1 + \pi(t)} - 1, \qquad
+X(t) = K(t-1) - D^{\text{IV}}(t-1) - q\,C(t-1) + \tfrac12 U(t)
+$$ {#eq-rendite-gemessen}
+
+mit Anlageergebnis $E$, Zins der IV $Z^{\text{IV}}$, Kapital $K$, Schuld der IV $D^{\text{IV}}$, Geld im laufenden Betrieb
+$q\,C$, Umlageergebnis $U$ und Teuerung $\pi$. Sie schwankt um 6,4 Prozent im Jahr. Am ganzen Kapital gemessen wären es nur 4,4, weil das
+Darlehen an die IV und das Geld im Betrieb nicht mit den Märkten schwanken. $R$ hat nur Einträge für Paare mit bekanntem Mechanismus, deren Korrelation nach Fisher auf dem
 5-Prozent-Niveau gesichert ist ($|\operatorname{artanh}(r)|\,\sqrt{n-3} > 1{,}96$).
 
 **Auswertung** ([Entscheid L-4.4 (Zahl der Läufe, Startwert und gespeichertes Ergebnis)](../entscheidungen/L-4-stochastische-projektion.md#l-4-4)).
-1000 Läufe je Szenario mit festem Startwert, je Lauf ein eigener Strom von Zufallszahlen. Je Jahr die Perzentile 5,
-10, 25, 50, 75, 90 und 95; «Fonds leer» ist das erste Jahr mit negativem Fonds, $J_i$ im Lauf $i$; die
+1000 Läufe je Szenario mit festem Startwert, je zwei Läufe ein eigener Strom von Zufallszahlen, im zweiten mit umgekehrten
+Vorzeichen. Je Jahr die Perzentile 5,
+10, 25, 50, 75, 90 und 95; aufgebraucht ist das Geld im ersten Jahr, an dessen Ende der Fonds ohne die
+Forderung an die IV unter null liegt, $J_i$ im Lauf $i$ ([Entscheid D-2.1](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-1)); die
 Wahrscheinlichkeit eines tiefen Fonds im Jahr $t$ ist
 
 $$
 \hat P\bigl(F(t) < c\bigr) = \frac{1}{N} \sum_{i=1}^{N} \mathbf 1\bigl[F_i(t) < c\bigr], \qquad c \in \{0, 50\}
 $$ {#eq-wahrscheinlichkeit}
 
-mit $F_i(t)$ dem Fonds in Prozent der Ausgaben; ihr Standardfehler ist höchstens $\sqrt{0{,}25/N}$, 1,6 Prozentpunkte.
+mit $F_i(t)$ dem Fonds in Prozent der Ausgaben. Bei einseitigen Aussagen wie «unter 50 Prozent» ist ihr Standardfehler höchstens
+$\sqrt{0{,}25/N}$, also 1,6 Prozentpunkte. Weil die Läufe in Paaren kommen, ist er kleiner und wird aus den Mitteln der Paare gerechnet.
 
 **Prüfung** ([Entscheid L-4.5 (Prüfung des Fächers)](../entscheidungen/L-4-stochastische-projektion.md#l-4-5)). Je
 Horizont $h$ ist die Abweichung eines Laufs $e = X^{\text{Szenario}} - X^{\text{Lauf}}$ wie ein früherer Fehler
@@ -385,12 +462,15 @@ $$ {#eq-vereinbar}
 die Wahrscheinlichkeit, dass die grösste von $k$ unabhängigen Abweichungen im Band bleibt. Stimmt der Fächer, ist
 $p_h$ gleichverteilt; der Fächer ist mit dem Band vereinbar, wenn $0{,}025 \le p_h \le 0{,}975$ (zweiseitig 5 Prozent,
 vor der Rechnung festgelegt; das Ergebnis mit 10 Prozent steht daneben). Massstab sind die früheren Fehler des Modells
-mit dem Recht von heute; ihnen widerspricht der Fächer in keinem von 21 Vergleichen. Gegen das Band V-5.1, das auch
-Gesetzesänderungen enthält, ist er beim Umlageergebnis und beim Fonds 2033 zu eng. Die Zahlen der Prüfung, der
-Rückrechnung ab 2015, der Beitrag jeder Grösse zur Breite des Fächers und fünf Rechnungen mit anderer Methode (ohne
-Rest, Rest bis 2040 wachsend, unsichere Schätzwerte, kürzere Reihen, Start beim Messwert) stehen in
-`validation/prognosen/stochastik.json` und in Entscheid L-4.5. Die Breite des Fächers hängt 2040 zur Hälfte am Rest, die
-Wahrscheinlichkeiten hängen wenig daran.
+mit dem Recht von heute. Ihnen widerspricht der Fächer in keinem von 21 Vergleichen. Auch das Band V-5.1, das
+Gesetzesänderungen enthält, hält er in jedem Jahr. **Diese Prüfung ist nicht unabhängig:** Aus denselben fünf Prognosen des Modells sind
+auch die zwei Reste zum Teil geschätzt, und die 21 Vergleiche zählen nur etwa wie zwei. Eine strengere Probe nimmt nur, was Ende 2015
+bekannt war. Auch dieser Fächer hält alle 21 Vergleiche, einer liegt genau auf der Grenze. An den früheren Fehlern gemessen liegt der
+Fächer nahe am breiten Rand, mit unsicheren Schätzwerten wäre er 2040 um weitere 20 Prozent breiter. Die Zahlen der Prüfung, der
+Rückrechnung ab 2015, der Beitrag jeder Grösse zur Breite des Fächers und sieben Rechnungen mit anderer Methode (ohne
+Reste, Reste nur bis 2033 wachsend, Reste nur aus dem Modell, unsichere Schätzwerte, kürzere Reihen, Start beim Messwert, fester
+Schuldzins) stehen in `validation/prognosen/stochastik.json` und in Entscheid L-4.5. Die Breite des Fächers hängt 2040 zu 69 Prozent an
+den Resten.
 
 ## Die Bandbreite des BSV ist anders gebaut
 

@@ -2,14 +2,22 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
 import pytest
 
 from ahv_model import web_export
-from ahv_model.benefits.contribution_years import years_credited_earlier
+from ahv_model.benefits.contribution_years import new_pension_factor, years_credited_earlier
+from ahv_model.benefits.emigrants import (
+    claim_of_an_emigrant,
+    share_paid_at,
+    years_more_to_contribute,
+)
 from ahv_model.labour.income import earlier_count_contributions
+from ahv_model.model import load_inputs
+from ahv_model.reference_age import reference_age_of_cohorts
 from ahv_model.reference_age_effect import run_settings
 from tests.helpers import load_script
 
@@ -54,6 +62,20 @@ def parameter(name: str) -> float:
     return float(web_export.inputs().parameter_set[name].value or 0.0)
 
 
+def test_a_lower_reference_age_with_45_years_leaves_two_years_missing() -> None:
+    """At 64 a cohort can have 43 years, complete without a reform (Art. 29ter para. 1 AHVG).
+
+    With 45 years for a full pension it lacks two, so who has no early years keeps 43/45 (C-3.9).
+    """
+    lower = {"reform": {"value": 64.0, "start": 2030}}
+    age = {"reference_age_men": lower, "reference_age_women": lower}
+    alone = run_settings(age).yearly
+    both = run_settings({**age, **B_2030}).yearly
+    expected = 1 - (1 - parameter("youth_years_fill_share")) * 2 / 45
+    for name in ("new_pension_level_men", "new_pension_level_women"):
+        assert both[name][2070] / alone[name][2070] == pytest.approx(expected, rel=1e-9), name
+
+
 # ---- A: the years count a year earlier ----------------------------------------------------------
 
 
@@ -65,6 +87,21 @@ def test_the_credit_of_an_earlier_start_arrives_after_the_working_life() -> None
     credited = years_credited_earlier(earlier, reference, np.full(len(years), 21.0))
     assert credited[years == 2074].max() == 0.0
     assert credited[years == 2075].min() == 1.0
+
+
+def test_the_earlier_year_belongs_to_a_cohort_whatever_its_reference_age() -> None:
+    """Who turns 65 in 2075 was 20 in 2030 and has paid the earlier year. With the reference age 66 and 46
+    years for the full pension nothing is missing then, one cohort before a year is. Until 23 December
+    2026 the model looked 46 years back and gave the year to the next cohort only."""
+    base = load_inputs("base")
+    values = dict(base.values)
+    values["full_pension_contribution_years"] = np.where(base.years >= 2030, 46.0, 44.0)
+    values["contribution_years_earlier"] = np.where(base.years >= 2030, 1.0, 0.0)
+    reference = np.full((len(base.years), 2, 66), 66.0)
+    factor = new_pension_factor(replace(base, values=values), reference, 65)
+    missing = (1 - base.at_start("youth_years_fill_share")) / 46
+    assert factor[base.years == 2074] == pytest.approx(1 - missing)
+    assert factor[base.years == 2075] == pytest.approx(1.0)
 
 
 def test_only_the_non_employed_pay_and_only_the_minimum_contribution() -> None:
@@ -125,7 +162,7 @@ def test_variant_b_cuts_the_new_pension_by_a_forty_fifth_for_those_without_early
     cut_2040 = 1 - after["expenditure"][INDEX_2040] / before["expenditure"][INDEX_2040]
     cut_2070 = 1 - after["expenditure"][INDEX_2070] / before["expenditure"][INDEX_2070]
     assert 0.0 < cut_2040 < cut_2070 < 1 - expected
-    assert variant_b["landmarks"]["fund_negative_first"] > base["landmarks"]["fund_negative_first"]
+    assert variant_b["landmarks"]["fund_used_up_first"] > base["landmarks"]["fund_used_up_first"]
 
 
 def test_without_early_years_variant_b_saves_the_whole_forty_fifth(
@@ -174,3 +211,30 @@ def test_the_base_case_has_no_change_of_the_levers(base: dict[str, Any]) -> None
     same = run({"full_pension_contribution_years": 44.0, "contribution_years_earlier": 0.0})
     assert same["yearly"] == base["yearly"]
     assert same["landmarks"] == base["landmarks"]
+
+
+def test_a_migrant_misses_the_years_up_to_the_reference_age_of_the_cohort() -> None:
+    """Who leaves at 35 misses 30 of the 41.8 years behind a mean pension, with the reference age 66
+    31 of 42.8 and with 64 29 of 40.8 (Entscheid C-6.6). A full career is 44 years today and 45 with
+    66. Until 23 December 2026 the model counted up to 65 in every run."""
+    parameters = load_inputs("base")
+    for more, missing in ((0, 30 / 41.8), (1, 31 / 42.8), (-1, 29 / 40.8)):
+        kept = share_paid_at(parameters, 111, 65, more)
+        assert 1 - kept[35] == pytest.approx(missing), more
+        assert kept[64 + more] < 1 == kept[65 + more], more
+    share = parameters.at_start("emigrant_claim_share")
+    assert claim_of_an_emigrant(parameters, 111)[35] == pytest.approx(share * 14 / 44)
+    assert claim_of_an_emigrant(parameters, 111, 1.0)[35] == pytest.approx(share * 14 / 45)
+
+
+@pytest.mark.parametrize("age", [64, 66])
+def test_a_cohort_has_its_longer_career_in_every_year(age: int) -> None:
+    """Another reference age from 2030 on: Born in 1964 one is 65 in 2029 and keeps 65, born in 1965
+    not. Who moves in 2026, before the law is in force, already counts the years of the new law."""
+    years = load_inputs("base").years
+    law = reference_age_of_cohorts(np.where(years >= 2030, float(age), 65.0), 111, 65.0)
+    more = years_more_to_contribute(law[:, None, :], np.full_like(law, 65.0)[:, None, :], 65)[:, 0]
+    for year in (2026, 2029, 2040):
+        assert more[year - 2025, year - 1964] == 0, year
+        assert more[year - 2025, year - 1965] == age - 65, year
+        assert more[year - 2025, 35] == age - 65, year

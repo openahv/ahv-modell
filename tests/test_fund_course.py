@@ -25,27 +25,29 @@ def fund_ratio(values: Mapping[str, Any]) -> pd.Series:
     return run(resolved).yearly["fund_ratio"]
 
 
-def test_the_reference_fund_falls_to_minus_152_percent_and_recovers_by_2130() -> None:
+def test_the_reference_fund_falls_to_minus_215_percent_and_recovers_in_part_by_2130() -> None:
+    """Before the final check of December 2026 the fund fell to −152.5 percent (2096) and was back
+    above zero in 2130; now it is still below zero at the end."""
     ratio = fund_ratio({})
-    assert ratio.idxmin() == 2096
-    assert ratio.min() == pytest.approx(-152.5, abs=0.5)
-    assert ratio.loc[2130] == pytest.approx(27.0, abs=1.0)
+    assert ratio.idxmin() == 2102
+    assert ratio.min() == pytest.approx(-214.6, abs=0.5)
+    assert ratio.loc[2130] == pytest.approx(-98.7, abs=1.0)
 
 
 def test_a_higher_debt_interest_deepens_the_fall_and_delays_or_stops_the_recovery() -> None:
     one = fund_ratio({DEBT_INTEREST: 0.03})
     two = fund_ratio({DEBT_INTEREST: 0.04})
-    assert one.idxmin() == 2108
-    assert one.min() == pytest.approx(-237, abs=1.0)
-    assert one.loc[2130] == pytest.approx(-162, abs=1.0)
+    assert one.idxmin() == 2126
+    assert one.min() == pytest.approx(-399, abs=1.0)
+    assert one.loc[2130] == pytest.approx(-396, abs=1.0)
     assert two.idxmin() == 2130  # no recovery up to the horizon
-    assert two.loc[2130] == pytest.approx(-566, abs=1.0)
+    assert two.loc[2130] == pytest.approx(-1020, abs=1.0)
 
 
 def test_a_wage_weight_of_a_quarter_from_2030_lifts_the_fund_in_2070() -> None:
     values = {WEIGHT: {"reform": {"value": 0.25, "start": 2030}}}
-    assert fund_ratio({}).loc[2070] == pytest.approx(-86.4, abs=0.5)
-    assert fund_ratio(values).loc[2070] == pytest.approx(36.1, abs=0.5)
+    assert fund_ratio({}).loc[2070] == pytest.approx(-111.8, abs=0.5)
+    assert fund_ratio(values).loc[2070] == pytest.approx(8.4, abs=0.5)
 
 
 def test_the_solidarity_fund_names_the_year_it_stops_paying_the_el() -> None:

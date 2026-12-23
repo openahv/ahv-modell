@@ -10,12 +10,12 @@ begriffe: ja
 
 # Wie steht es um die Finanzen der AHV?
 
-<p class="vorspann">Ohne Reform ist der AHV-Fonds [[m fund_negative_first base]] leer. Ist die Bevölkerung kleiner als erwartet («BFS tief»), schon [[m fund_negative_first low]]. Ist sie grösser («BFS hoch»), [[m fund_negative_first high]]. Das ist eine Rechnung, keine Vorhersage.</p>
+<p class="vorspann">Ohne Reform ist das Geld im AHV-Fonds [[m fund_used_up_first base]] aufgebraucht. Schon ab [[m fund_debt_interest_first base]] ist nichts mehr angelegt, und die AHV müsste sich Geld leihen, um alle Renten zu zahlen. Ist die Bevölkerung kleiner als erwartet («BFS tief»), ist das Geld schon [[m fund_used_up_first low]] aufgebraucht. Ist sie grösser («BFS hoch»), [[m fund_used_up_first high]]. Die Renten verschwinden damit nicht: Die laufenden Einnahmen decken auch dann [[a gedeckt base]] der Ausgaben. Das ist eine Rechnung, keine Vorhersage.</p>
 
 <ul class="kennzahlen">
 <li><p class="kachel-titel">Weniger im Fonds, als die AHV in einem Jahr ausgibt, ab</p><p class="kachel-wert">[[m fund_below_one_expenditure_first base]]</p></li>
-<li><p class="kachel-titel">Fonds leer ab</p><p class="kachel-wert">[[m fund_negative_first base]]</p></li>
-<li><p class="kachel-titel">Im Fonds Ende 2040, in % der Ausgaben eines Jahres</p><p class="kachel-wert">[[q fund_ratio base 2040]]</p></li>
+<li><p class="kachel-titel">Geld im AHV-Fonds aufgebraucht ab</p><p class="kachel-wert">[[m fund_used_up_first base]]</p></li>
+<li><p class="kachel-titel">Im Fonds Ende 2040, in % der Ausgaben eines Jahres</p><p class="kachel-wert">[[q fund_ratio base 2040]]</p><p class="kachel-zusatz">ohne das Darlehen an die IV [[a ohne_darlehen base 2040]]</p></li>
 </ul>
 
 <ul class="wege">
@@ -52,10 +52,10 @@ Alle Zahlen ab [[j first_projection_year]] rechnet OpenAHV. «BFS tief» und «B
 
 <ul class="kacheln">
 <li class="kachel"><p class="kachel-titel">Fonds kleiner als die Ausgaben eines Jahres ab</p><p class="kachel-wert">[[m fund_below_one_expenditure_first base]]</p><p class="kachel-zusatz">BFS tief: [[m fund_below_one_expenditure_first low]] · BFS hoch: [[m fund_below_one_expenditure_first high]]</p></li>
-<li class="kachel"><p class="kachel-titel">Fonds leer (unter null), erstes bis letztes Jahr</p><p class="kachel-wert">[[m fund_negative_first base]] bis [[m fund_negative_last base]]</p><p class="kachel-zusatz">BFS tief: ab [[m fund_negative_first low]] · BFS hoch: [[m fund_negative_first high]]</p></li>
-<li class="kachel"><p class="kachel-titel">Fonds 2040, in Prozent der Ausgaben eines Jahres</p><p class="kachel-wert">[[q fund_ratio base 2040]]</p><p class="kachel-zusatz">BFS tief: [[q fund_ratio low 2040]] · BFS hoch: [[q fund_ratio high 2040]] · [[j base_year]]: [[q fund_ratio base 2025]]</p></li>
+<li class="kachel"><p class="kachel-titel">Geld im AHV-Fonds aufgebraucht, erstes bis letztes Jahr</p><p class="kachel-wert">[[m fund_used_up_first base]] bis [[m fund_used_up_last base]]</p><p class="kachel-zusatz">BFS tief: ab [[m fund_used_up_first low]] · BFS hoch: [[m fund_used_up_first high]]. Nichts mehr angelegt ist schon ab [[m fund_debt_interest_first base]]. Dann stecken nur noch Beiträge im Fonds, die nicht eingegangen sind, und ein Darlehen von [[a darlehen base 2040]] an die Invalidenversicherung (IV). Mit beidem kann die AHV keine Renten zahlen. Die Grafik zählt beides mit, wie das BSV. Darum fällt ihre Linie erst [[m fund_negative_first base]] unter null.</p></li>
+<li class="kachel"><p class="kachel-titel">Fonds 2040, in Prozent der Ausgaben eines Jahres</p><p class="kachel-wert">[[q fund_ratio base 2040]]</p><p class="kachel-zusatz">Ohne das Darlehen an die IV: [[a ohne_darlehen base 2040]] · BFS tief: [[q fund_ratio low 2040]] · BFS hoch: [[q fund_ratio high 2040]] · [[j base_year]]: [[q fund_ratio base 2025]]</p></li>
 <li class="kachel"><p class="kachel-titel">Einnahmen minus Ausgaben 2040 (Umlageergebnis), in Prozent der Ausgaben</p><p class="kachel-wert">[[q pay_as_you_go_share base 2040]]</p><p class="kachel-zusatz">BFS tief: [[q pay_as_you_go_share low 2040]] · BFS hoch: [[q pay_as_you_go_share high 2040]] · in Franken zu Preisen von 2025: [[q pay_as_you_go_result_2025_prices base 2040]]</p></li>
-<li class="kachel"><p class="kachel-titel">Was 2040 nötig wäre, damit die Einnahmen für die Ausgaben reichen</p><p class="kachel-wert">[[q required_contribution_points base 2040]]</p><p class="kachel-zusatz">zusätzliche Lohnbeiträge (Arbeitnehmende und Arbeitgebende zusammen), oder [[q required_vat_points base 2040]] zusätzliche Mehrwertsteuer, oder um denselben Betrag tiefere Ausgaben. Eines davon genügt.</p></li>
+<li class="kachel"><p class="kachel-titel">Was 2040 nötig wäre, damit die Einnahmen für die Ausgaben reichen</p><p class="kachel-wert">[[q required_contribution_points base 2040]]</p><p class="kachel-zusatz">zusätzliche Lohnbeiträge (Arbeitnehmende und Arbeitgebende zusammen), oder [[q required_vat_points base 2040]] zusätzliche Mehrwertsteuer, oder [[q financing_gap_expenditure_cut_2025_prices base 2040]] tiefere Ausgaben (Preise von 2025). Eines davon genügt. Die Ausgaben müssten um mehr sinken als die Lücke von [[q financing_gap_2025_prices base 2040]]: Der Bund zahlt [[p federal_contribution_rate base 2040 1%]] der Ausgaben, und sein Beitrag sinkt mit.</p></li>
 <li class="kachel"><p class="kachel-titel">Personen ab 65 je 100 Personen von 20 bis 64 Jahren</p><p class="kachel-wert">[[q old_age_dependency_ratio base 2025]] → [[q old_age_dependency_ratio base 2040]]</p><p class="kachel-zusatz">[[j base_year]] und 2040, BFS Referenz · 2070: [[q old_age_dependency_ratio base 2070]] · Erwerbstätige je Altersrente: [[q workers_per_pensioner base 2025]] ([[j base_year]]), [[q workers_per_pensioner base 2040]] (2040)</p></li>
 </ul>
 
@@ -99,7 +99,7 @@ Niemand weiss, wie viele Kinder geboren werden, wie stark die Zuwanderung ist un
 <div class="pruefkarte">
 
 - **Tests und Abgleich.** Jede Formel hat Tests. Bevölkerung, Einnahmen, Ausgaben und Fonds sind mit BFS und BSV verglichen.
-- **Vergangenheit.** Das Modell rechnet ab 2015 so, als wäre es damals gebaut worden, und vergleicht mit dem, was eintrat. Einnahmen trifft es innerhalb der Schwelle. Bei den Ausgaben und beim Fonds verfehlt es sie, und das sagt die Seite offen.
+- **Vergangenheit.** Hier steht der schwierigere von zwei Tests: Das Modell rechnet ab 2015 so, als wäre es damals gebaut worden, und vergleicht mit dem, was eintrat. Bei den Einnahmen hält es die vorher festgelegte Schwelle. Im Vergleich mit den Prognosen des BSV hält es sie knapp. Bei den Ausgaben verfehlt es sie, und das sagt die Seite offen. Der andere Test rechnet mit den Zahlen nach, die seither bekannt sind: [beide Ergebnisse](fragen.html#wie-wurde-das-modell-an-der-vergangenheit-geprüft).
 - **Noch offen.** Eine Prüfung durch Fachleute.
 
 <a class="knopf" href="grenzen.html#pruefung">Stand der Prüfung</a> <a class="knopf knopf-leise" href="methode/validierung.html#sec-vergangenheit">Vergangenheitstest im Detail</a> <a class="knopf knopf-leise" href="fragen.html">Alle Fragen</a>

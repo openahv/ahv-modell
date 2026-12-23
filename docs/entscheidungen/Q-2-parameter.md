@@ -192,8 +192,8 @@ mit `bfs_szenarien_2025_ziffern` (Würfel px-x-0104000000_103, Referenzszenario,
 - Tief und Hoch als eigene Dateien: Beim Lesen eines Parameters sähe man nicht, wie stark er schwankt.
 - Fehlender Wert heisst «wie Basis»: Ein vergessener Eintrag gäbe still falsche Ergebnisse.
 
-**Wirkung:** Die Szenariowerte ergeben die Läufe Tief und Hoch. Fonds 2040: Tief −609, Basis 30’946, Hoch
-61’791 Mio. Franken ([Kernzahlen der Läufe](kernzahlen.md), Abschnitt «Basisfall und die Szenarien Tief und Hoch»).
+**Wirkung:** Die Szenariowerte ergeben die Läufe Tief und Hoch. Fonds 2040: Tief −5’604, Basis 25’721, Hoch
+56’236 Mio. Franken ([Kernzahlen der Läufe](kernzahlen.md), Abschnitt «Basisfall und die Szenarien Tief und Hoch»).
 
 **Im Modell:** Feld `scenarios`; `Parameter.own_specs`, `Parameter.spec_for` und die Prüfungen in
 `Parameter._check_value_and_range` und `load_parameter_set` (`src/ahv_model/parameters.py`).
@@ -440,7 +440,7 @@ den Originaldateien baut, wo diese vorliegen. Für die Tabellen von Modul C zeig
 4. Die Regel gilt auch für Abweichungen in Szenariodateien und für Tabellen, die nach ihrem Horizont weiter gelten.
 5. Ausnahme: Eine Szenariodatei mit den Einstellungen einer Person auf der Webseite (`website_settings: true`) nennt
    kein `set_by`, denn ihre Werte hat weder die KI noch das Projekt festgelegt; eine solche Datei liegt nie im Repo
-   ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)). Gilt ab Version 1.1; vorher gab es
+   ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)). Gilt ab Version 2.0; vorher gab es
    solche Dateien nicht.
 
 **Begründung:** OpenAHV ist mit der KI Claude gebaut. Wo es für eine Frage keine amtliche Zahl gibt, etwa für die
@@ -489,18 +489,20 @@ Namen ([Entscheid G-1.4 (Vertrauliches und Personendaten)](G-1-offenheit-name-un
 
 **Frage:** Welche Parameter haben einen Regler, und wie weit reicht er?
 
-**Entscheid:** Jeder Parameter hat einen Regler ausser dem Recht des Basisjahres und den Wächtern. Jeder Regler der
+**Entscheid:** Jeder Parameter hat einen Regler, ausser festen Werten des Rechts und des Basisjahres und den Wächtern. Jeder Regler der
 Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist nur bei Szenariodateien zulässig.
 
 1. Ohne Regler sind das Referenzalter des Basisjahres und die Werte je Jahrgang der Übergangsbestimmungen von AHV 21;
-   sie haben nur `value` und `scenarios: {}`, und keine Szenariodatei darf sie ändern.
+   sie haben nur `value` und `scenarios: {}`, und keine Szenariodatei darf sie ändern. Dasselbe gilt für drei Regeln des Gesetzes, die niemand als Reform
+   vorschlägt: das Alter, ab dem Beitragsjahre zählen, den Mindestbeitrag der Nichterwerbstätigen und den Anteil des Bundes an den Ergänzungsleistungen
+   zur AHV. Fest ist auch der Anteil der persönlichen Beiträge an den Beiträgen 2025, ein gemessener Wert.
 2. Ohne Regler sind auch die Wächter, Prüfgrössen ohne Annahme über die Zukunft, heute die Toleranz
    `life_expectancy_tolerance_after_steering`
    ([Entscheid A-3.8 (Wächter der Lebenserwartung nach 2075)](A-3-nach-dem-amtlichen-horizont.md#a-3-8)).
 3. Jeder Wert, jeder Punkt eines Zeitpfads und jeder Szenariowert liegt im Bereich des Reglers, auch in
    Szenariodateien.
-4. Kalibrierungsfaktoren haben einen Wert für alle Jahre, nie einen Zeitpfad, und einen Regler von rund ±1 Prozent um
-   den gemessenen Wert.
+4. Kalibrierungsfaktoren haben einen Wert für alle Jahre, nie einen Zeitpfad, und einen engen Regler um
+   den gemessenen Wert: bei den Renten 0,985 bis 1,015, bei den Beiträgen 0,985 bis 1,005.
 5. Ein einzelner Wert auf einem Parameter mit Zeitpfad gilt ab dem Jahr nach dem Basisjahr
    ([Entscheid C-1.3 (Basisjahr beobachtet, Regler ab 2026)](C-1-rentenalter-und-rentenbezug.md#c-1-3)). Auf der
    Webseite setzt der Regler einer Entwicklung stattdessen einen Stützpunkt
@@ -516,8 +518,12 @@ Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist 
    - Regler, die nur Fachleute brauchen und die ein anderer Regler ersetzt: die Verschiebungen der Lebenserwartung
      nach 2055
      ([Entscheid A-3.4 (Verschiebung der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-4)), die
-     Herleitung des Plafonds und der Gutschriften, die fünf Stände des Rentenindexes der letzten Verordnung;
-   - Regler, die in keiner Kombination eine Zahl der Webseite ändern: die Basis des Rentenindexes, die
+     Herleitung des Plafonds und der Gutschriften, die festen Werte und Stände, an denen der Rentenindex hängt
+     ([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](C-4-rentenanpassung.md#c-4-3));
+   - Werte der Statistik oder der Rechnung im Basisjahr, die kein Gesetz ändert, und Annahmen ohne amtliche Quelle, die keine Stellgrösse einer Reform sind, zum
+     Beispiel die Witwen in der Rentenstatistik oder die Geburten nach Alter des Vaters;
+   - Schalter, mit denen Fachleute das Modell mit und ohne eine Regel vergleichen;
+   - Regler, die in keiner Kombination eine Zahl der Webseite ändern: die
      Lebenserwartung mit 65 Jahren, die Verteilung der Renten auf Skalen und Höhen, die Jahre des Vorbezugs;
    - den Faktor der Maximalrente: Im Modell ist sie nur eine Obergrenze, ein höherer Faktor änderte nichts, obwohl
      die Renten in Wirklichkeit stiegen.
@@ -533,7 +539,7 @@ Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist 
    Auswanderung eine Obergrenze hat
    ([Entscheid A-1.9 (Obergrenze der Auswanderung)](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)).
 
-Gilt ab Version 1.1. Vorher setzte jeder Regler der Webseite einen festen Wert ab 2026, auch bei Entwicklungen, und an
+Gilt ab Version 2.0. Vorher setzte jeder Regler der Webseite einen festen Wert ab 2026, auch bei Entwicklungen, und an
 den Rändern der Wanderung und weit weg vom Pfad der Lebenserwartung brach der Lauf auf der Webseite mit einer Meldung
 ab.
 
@@ -550,7 +556,7 @@ ein mögliches Ergebnis. Ein Test rechnet jeden Regler am unteren und am oberen 
 Bereichs und beim Wert des Basisfalls. Er verlangt, dass der Wert des Basisfalls nichts ändert und der Fonds sich in die
 erwartete Richtung bewegt. Dazu kommen Startjahr und Übergang jeder Reform, die Stützpunkte jeder Entwicklung an beiden
 Rändern in allen drei Szenarien und alle Paare der Karten an ihren Rändern: Jeder Hebel behält dort seine Richtung,
-welchen Wert der andere auch hat (sechs begründete Ausnahmen, zum Beispiel weniger Druck durch das Lohngewicht, wenn die
+welchen Wert der andere auch hat (drei begründete Ausnahmen, zum Beispiel weniger Druck durch das Lohngewicht, wenn die
 Reallöhne sinken). Wo Annahmen aus dem Ausland einen Bereich
 begründen, folgt er ihnen, etwa den 95-Prozent-Intervallen der UNO für die Lebenserwartung
 ([Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-5)).
@@ -569,7 +575,7 @@ ganze Bereich offen; was dort nicht zusammenpasst, bricht mit einer Meldung ab
 Ein Kalibrierungsfaktor misst im Basisjahr eine Differenz zwischen Statistik und Rechnung von unter einem Prozent und
 bleibt danach fest ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4)). Ein Zeitpfad
 würde ihn zu einer Annahme über die Zukunft machen, die einem fremden Verlauf folgen und Fehler der Mechanik verdecken
-könnte. Ein Regler von rund ±1 Prozent zeigt, wie empfindlich die Ergebnisse auf den Faktor sind, ohne ihn zur
+könnte. Ein Regler von ein bis zwei Prozent zeigt, wie empfindlich die Ergebnisse auf den Faktor sind, ohne ihn zur
 Stellschraube zu machen.
 
 **Quellen:** keine amtliche Quelle für die Regel; die festen Werte tragen ihre Gesetzesquelle, zum Beispiel
@@ -591,8 +597,10 @@ setzen können.
 **Im Modell:** Feld `slider` (`min`, `max`, `step`, `site`); `Slider`, `SiteRange` und die Prüfungen in
 `Parameter._check_value_and_range` und `scenario_problems` (`src/ahv_model/parameters.py`); `slider_problems` in
 `src/ahv_model/web_export.py`; Parameter ohne Regler: `reference_age_base_year`, `reference_age_women_cohort_1960` bis
-`reference_age_women_cohort_1963`, `ahv21_last_cohort_old_reference_age`, `life_expectancy_tolerance_after_steering`;
-Kalibrierungsfaktoren `pension_calibration` und `contribution_calibration` (Regler 0,985 bis 1,005).
+`reference_age_women_cohort_1963`, `ahv21_last_cohort_old_reference_age`, `contribution_count_first_age`,
+`minimum_contribution_non_employed`, `el_ahv_federal_share`, `personal_contribution_share`,
+`life_expectancy_tolerance_after_steering`;
+Kalibrierungsfaktoren `pension_calibration` (Regler 0,985 bis 1,015) und `contribution_calibration` (0,985 bis 1,005).
 
 **Regler:** Dieser Entscheid legt die Regler fest; er hat selbst keinen.
 
@@ -636,7 +644,7 @@ möglich die Parameter nennt, statt still falsch zu rechnen; auf der Webseite bl
    stehen; ein Satz in einfachen Worten sagt, dass die Einstellung kein mögliches Ergebnis gibt, und die Meldung des
    Modells steht darunter, aufklappbar.
 
-Gilt ab Version 1.1. Vorher zeigte die Webseite bei einem Abbruch statt der Grafik die Meldung des Modells.
+Gilt ab Version 2.0. Vorher zeigte die Webseite bei einem Abbruch statt der Grafik die Meldung des Modells.
 
 **Begründung:** Ein einzelner Regler der Webseite gibt in seinem Bereich ein mögliches Ergebnis
 ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)). Mehrere Regler zugleich und
@@ -675,7 +683,7 @@ in jedem Lauf).
 **Im Modell:** `ParameterError` beim Laden (`load_parameter_set`, `load_scenario` in `src/ahv_model/parameters.py`);
 Prüfungen im Lauf: `_check_vat_points` (`src/ahv_model/finance/__init__.py`), `check_accounts`
 (`src/ahv_model/finance/fund.py`), `check_benefits` (`src/ahv_model/benefits/__init__.py`), `ageing_pairs`
-(`src/ahv_model/benefits/pension_level.py`), `commuter_supplement` (`src/ahv_model/benefits/other_benefits.py`),
+(`src/ahv_model/benefits/pension_level.py`), `commuter_supplement` (`src/ahv_model/benefits/abroad.py`),
 `check_no_negative_stock` und `check_population` (`src/ahv_model/demography/projection.py`), `check_after_steering`
 (`src/ahv_model/demography/mortality.py`); auf der Webseite `calculate` und `showProblem` in
 `web/static/js/rechner.js`.
@@ -752,8 +760,8 @@ den Stützpunkten geht.
    Stützpunkt am Horizont auf dem amtlichen Wert, bleibt er ein Knoten, an dem die Linie zum amtlichen Pfad
    zurückkehrt. Die Schnellwahl «BFS tief» bleibt.
 
-Gilt ab Version 1.1. Vorher setzte jeder Regler einer Entwicklung einen festen Wert ab 2026 (bis zum Horizont oder ab
-dem Jahr danach). Der Schalter «Ab dem Messwert beginnen» (Punkt 6) gilt ebenfalls ab Version 1.1.
+Gilt ab Version 2.0. Vorher setzte jeder Regler einer Entwicklung einen festen Wert ab 2026 (bis zum Horizont oder ab
+dem Jahr danach). Der Schalter «Ab dem Messwert beginnen» (Punkt 6) gilt ebenfalls ab Version 2.0.
 
 **Begründung:** Das BFS baut seine Varianten so: Sie unterscheiden sich durch andere Werte im Zieljahr 2055, und der
 Weg dahin ist gleitend. Bei der Lebenserwartung nennt es für jede Hypothese den Wert 2025 und 2055 und beschreibt eine
@@ -790,7 +798,7 @@ eingestellt hat; Entscheid Q-2.9 kennt dafür keinen der zwei Werte von `set_by`
 - Der eigene Weg beginnt weiter beim amtlichen Pfad: Wer das Szenario «tief» des BFS nachstellt, sieht 2025 die
   Messung (1,28), die eigene Linie aber bei 1,40.
 - Der Messwert-Start als Nebenwirkung jeder Einstellung, auch eines Werts nur für 2130: Dann änderte ein Wert für 2130
-  auch die Jahre davor, ohne dass man es merkt (Einwanderungen 2130 auf 120’000: Fonds 2040 49,5 statt 35,8 Prozent,
+  auch die Jahre davor, ohne dass man es merkt (Einwanderungen 2130 auf 120’000: Fonds 2040 45,9 statt 29,8 Prozent,
   weil 2025 204’261 gemessen wurden und das Szenario mit 180’000 rechnet), und die Wirkung dieser Karte würde dem Wert
   2130 zugerechnet statt dem Start. Darum ein eigener Schalter, der nur bei einem Stützpunkt bis zum Horizont von
   selbst eingeschaltet ist.
@@ -862,7 +870,8 @@ Wert des Vorjahres um höchstens einen festen Schritt pro Jahr zum neuen Wert, o
 
 1. Formel: $R(t) = r_0 + \operatorname{sign}(v - r_0)\,\min(|v - r_0|,\, s\,(t - t_0 + 1))$ ab dem Startjahr $t_0$,
    mit dem Wert des Vorjahres $r_0$, dem neuen Wert $v$ und dem Schritt $s$ pro Jahr (@eq-reform-uebergang im Kapitel
-   «Unsicherheit»); ohne $s$ gilt $v$ sofort.
+   «Unsicherheit»); ohne $s$ gilt $v$ sofort. Bei der Minimalrente ist $r_0$ der Betrag der letzten Verordnung (2027),
+   weil auch $v$ zum Stand dieses Jahres gilt ([Entscheid C-4.5 (Rundung der Minimalrente)](C-4-rentenanpassung.md#c-4-5)).
 2. Das Startjahr liegt nach dem Basisjahr; der Schritt ist ein ganzes Vielfaches des Reglerschritts, beim
    Referenzalter also 3, 6 oder 12 Monate pro Jahr.
 3. Eine Reform gibt es für Gesetze: amtliche Werte ohne Horizont, keine Entwicklung und kein Kalibrierungsfaktor. In
@@ -877,15 +886,20 @@ Wert des Vorjahres um höchstens einen festen Schritt pro Jahr zum neuen Wert, o
    springt nicht ([Entscheid C-4.2 (Rentenindex)](C-4-rentenanpassung.md#c-4-2)). Die Karte zeigt beide Anteile
    gekoppelt, «Löhne 25 % · Preise (LIK) 75 %»: Man tippt einen der beiden, der andere passt sich an, die Summe
    bleibt 100 %.
+6. **Vorschlag für das Startjahr.** Der Rechner schlägt für jede neue Reform 2030 vor, sofort (`REFORM_START` in
+   `src/ahv_model/web_export.py`); die Beispiele der Startseite und der Finanzierungsbedarf beginnen im selben Jahr. Das Jahr
+   steht ausgeschrieben im Link. Eine einzelne Zahl in einem Link heisst weiter «sofort ab 2026» (Punkt 4), alte Links rechnen
+   darum gleich wie bisher.
 
-Gilt ab Version 1.1. Vorher setzte jeder Regler eines Gesetzes den Wert sofort ab 2026.
+Gilt ab Version 2.0. Vorher setzte jeder Regler eines Gesetzes den Wert sofort ab 2026.
 
 **Begründung:** Gesetze ändern sich an einem Datum, oft mit einem Übergang. Die Reform AHV 21 hebt das Referenzalter
 der Frauen in Schritten von drei Monaten pro Jahrgang an (Übergangsbestimmungen, Quelle unten). Ein Regler, der den
 neuen Wert sofort ab 2026 setzt, zeigt die Wirkung eines Hebels, nicht die einer Reform, die frühestens einige Jahre
 nach einer Abstimmung gilt und schrittweise kommt. Mit Startjahr und Übergang lässt sich eine Reform so einstellen,
 wie sie vorgeschlagen wird, etwa «Referenzalter 67, ab 2030, +3 Monate pro Jahr»: 65 bis 2029, 65,25 im Jahr 2030 und
-67 ab 2037. Der Übergang bewegt sich auf den Schritten des Reglers, damit jeder Wert des Pfads einer ist, den der
+67 ab 2037. Der Vorschlag 2030 lässt Zeit für Botschaft, Parlament, Abstimmung und Verordnung: Bei AHV 21 vergingen vom Beschluss des
+Parlaments (17. Dezember 2021) bis zum Inkrafttreten (1. Januar 2024) gut zwei Jahre, ohne die Beratung davor. Ein Start 2026 wäre schon vorbei. Der Übergang bewegt sich auf den Schritten des Reglers, damit jeder Wert des Pfads einer ist, den der
 Regler auch einstellen kann. Das Referenzalter eines Jahres gilt für den Jahrgang, der in diesem Jahr das Referenzalter
 des geltenden Rechts erreicht ([Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle Module)](C-1-rentenalter-und-rentenbezug.md#c-1-1)).
 

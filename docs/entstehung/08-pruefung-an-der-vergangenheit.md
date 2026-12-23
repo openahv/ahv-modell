@@ -4,9 +4,9 @@
 
 Das Modell an der Vergangenheit messen, ohne es daran anzupassen: Was hätte es ab früheren Startjahren mit dem Wissen
 der jeweiligen Zeit vorhergesagt, und wie gross wäre sein Fehler neben jenem des BSV gewesen? Dazu die Frage, ob dem
-Modell der Rechenfehler des BSV von 2024 passiert wäre. Plan und Schwellen sind vor dem ersten Lauf festgelegt und
+Modell die zu hohe Projektion des BSV von 2024 passiert wäre. Plan und Schwellen sind vor dem ersten Lauf festgelegt und
 tragen das Datum ihrer Festlegung (die Reihenfolge belegt die Geschichte des Repos nicht). Verfehlte Schwellen stehen
-in Zahlen im Bericht: b1 ist verfehlt, b2 erfüllt, b3 beim Horizont 5 verfehlt ([Entscheid V-3.12 (Urteile zu den
+in Zahlen im Bericht: b1 ist verfehlt, b2 erfüllt, b3 beim Horizont 5 knapp erfüllt, bis Version 1.0 verfehlt ([Entscheid V-3.12 (Urteile zu den
 Schwellen b1 bis b3)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)). Den Schluss bildet das
 Kapitel «Unklarheiten und Streitpunkte», das jede eigene Annahme und jeden offenen Punkt mit Wert, Entscheid,
 Alternativen und Wirkung nennt, auch als PDF.
@@ -52,7 +52,7 @@ ENTSCHEIDE, DIE GELTEN
 V-1.1 bis V-1.5 (Prüfschwellen vorab, Folge einer Überschreitung, die Vergangenheit prüft und eicht nicht,
 Kalibrierung, frühestes Startjahr), V-3.1 bis V-3.13 (Startjahre und Fassungen, Stichtag, Rechtsstände und Urteil des
 EGMR, Bevölkerung und Erwerb, Minimalrente, Trends, Mehrwertsteuer, Strukturfaktor, Rendite, Lesart und Urteile der
-Schwellen, Zerlegung des Fehlers), V-4.1 (Test zum Fehler von 2024) und L-3.4 (Unklarheiten und Streitpunkte).
+Schwellen, Zerlegung des Fehlers), V-4.1 (Test zur Korrektur von 2024) und L-3.4 (Unklarheiten und Streitpunkte).
 
 WAS ZU BAUEN IST
 1. validation/vergangenheit.yaml (Testplan mit Begriffen, Rechtsständen, Eingaben, den Schwellen b1 bis b3 und Test
@@ -129,7 +129,7 @@ hinzu; sie dienen nur dieser Prüfung, nicht dem Modell.
 | BFS | `bfs_szenarien_2020_einzelalter`, `bfs_szenarien_2020_ziffern`, `bfs_szenarien_2020_erwerbsbevoelkerung` | dieselben Würfel für den Jahrgang 2020 (Jahr 2019–2070), Referenzszenario A-00-2020, publiziert am 28.05.2020 | Wissen von 2019, 2021 und 2023, Test c | Repo |
 | BSV | `bsv_fp_2016`, `bsv_fp_2018`, `bsv_fp_2020`, `bsv_fp_2020_nominal`, `bsv_fp_2022`, `bsv_fp_2022_nominal` | Ausgaben, Einnahmen ohne Ertrag der Anlagen, Umlageergebnis und Kapital der Fassungen 2016, 2018, 2020 und 2022 (Stand Abrechnung 2015, 2017, 2019 und 2021); je Blatt und Zellbereich im Eintrag | Vergleichswerte des BSV mit demselben letzten Ist-Jahr | lokal |
 | BSV, EDI | `bsv_fp_2024_vernehmlassung`, `bsv_fp_2024_korrektur` | Tabellen vom 22.5.2024 (Anhang des Erläuternden Berichts, PDF-Seiten 30 und 31) und vom 16.9.2024 (PDF-Seiten 2 und 3), zu Preisen von 2023 | Test c | lokal |
-| EDI | `edi_untersuchung_finanzperspektiven_2025` | Randziffern 25–27, 140, 160–163, 166–168, 169 und 173, 171, 268 und 272 | belegt in Test c die Aufschläge im Programm des BSV und ihre Wirkung | keine Datei |
+| EDI | `edi_untersuchung_finanzperspektiven_2025` | Randziffern 25–27, 140, 160–163, 166–168, 169 und 173, 171, 268 und 272 | belegt in Test c die zwei Formeln im Programm des BSV und ihre Wirkung | keine Datei |
 | BSV | `bsv_hintergrund_finanzperspektiven_2024` | S. 3, Grafik 1 (Ausgaben, Projektion von 2013 gegen die realisierten Werte) und der Text darunter | Einordnung des Prognosefehlers, nur im Text | keine Datei |
 | BFS | `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit`, `bfs_ahv_renten_alter` | Würfel der AHV-Statistik, Jahre ab 2001 | Trends der Neurenten und der Renten im Ausland mit Daten bis zum Startjahr (V-3.7) | Repo |
 
@@ -178,9 +178,9 @@ Der Bericht über die Administrativuntersuchung ist ohne Originaldatei im Verzei
 - [Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)
 - [Entscheid V-3.13 (Zerlegung des Fehlers)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-13)
 
-**V-4 Der Fehler von 2024**
+**V-4 Die Korrektur von 2024**
 
-- [Entscheid V-4.1 (Test zum Fehler von 2024)](../entscheidungen/V-4-der-fehler-von-2024.md#v-4-1)
+- [Entscheid V-4.1 (Test zur Korrektur von 2024)](../entscheidungen/V-4-die-korrektur-von-2024.md#v-4-1)
 
 Den Entscheid L-3.4 («Unklarheiten und Streitpunkte») setzt dieser Block mit dem gleichnamigen Kapitel um.
 

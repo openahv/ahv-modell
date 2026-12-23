@@ -19,7 +19,8 @@ at the date of the BSV version replaces what the back-calculation takes from lat
   value of the start year (Entscheid V-3.4);
 * ``inflation``: the price assumption of the BSV version;
 * ``wages``: its wage index and structural change (Entscheid V-3.9), and the yield of a VAT point
-  growing with the AHV income of the run from :math:`t_0 + 1` (Entscheid V-3.8);
+  growing with the AHV income of the run from :math:`t_0 + 1` (Entscheid V-3.8). The structural
+  change of the run is its scenario, so new pensions see no deviation from it (Entscheid C-3.7);
 * ``minimum_pension``: the minimum pension of the ordinances decided by the end of the start year
   (in force in the start year and the year after), afterwards the rule of the model
   (Entscheid V-3.5);
@@ -69,6 +70,7 @@ from ahv_model.benefits.thirteenth import thirteenth_pension
 from ahv_model.model import run
 from ahv_model.numerics import THOUSAND
 from ahv_model.parameters import (
+    PROJECTED_ONLY,
     ModelYears,
     ParameterError,
     ParameterSet,
@@ -129,14 +131,17 @@ GROUP_PARAMETERS: dict[Group, tuple[str, ...]] = {
 """Parameters a file ``vergangenheit_<year>.yaml`` may set, by group."""
 
 START_LEVELS = {
-    "wage_index_level_start": "pension_index_wage_level",
-    "price_index_level_start": "pension_index_price_level",
+    "pension_index_base_wage_index": ("wage_index_level_start", "pension_index_wage_component"),
+    "pension_index_base_price_index": (
+        "price_index_level_start",
+        "pension_index_price_component",
+    ),
 }
-"""The index levels of the start year and the levels of the ordinance that take their place in the
-run of the plan (key: level of the start year, value: level of the ordinance). There the index of
-the start year stands in for the index of the last ordinance; the rule of the base case expresses
-the levels of the last ordinance in the model's index through the observed levels of the start
-year (Entscheid C-4.3, Stand des Mischindexes seit der letzten Verordnung)."""
+"""How the run of the plan measures from the index of the start year (key: the level at 100
+points; value: the observed level of the start year and the component of the last ordinance). There
+the index of the start year stands in for the index of the last ordinance: 100 points lie where the
+component of the ordinance and the level of the start year put them. The rule of the base case takes
+the levels at 100 points from the law (Entscheid C-4.3)."""
 
 TREND_PARAMETERS = tuple(
     f"{name}_{sex}"
@@ -175,7 +180,7 @@ TRANSITION_COHORTS = (
 before it)."""
 LAST_OLD_COHORT = "reference_age_women_cohort_1960"
 """The reference age of the last cohort of women before the transition of AHV 21."""
-YEAR_PARAMETERS = ("widower_ruling_first_year",)
+YEAR_PARAMETERS = ("widower_ruling_first_year", "early_withdrawal_transition_start")
 """Parameters whose value is a year: under the law of then it lies after the run."""
 
 ENTRY_AGE = 65
@@ -512,12 +517,17 @@ def hindcast_inputs(
         raise ParameterError(f"Plan: unbekannter Bezug der Minimalrente «{plan.index_from}»")
     if plan.index_from == "start_year":
         last_legal = last_change(values["pension_index"])
-        for start_level, ordinance_level in START_LEVELS.items():
-            values[start_level] = np.full(len(back.years), values[ordinance_level][last_legal])
+        for base_level, (start_level, component) in START_LEVELS.items():
+            values[base_level] = 100 * values[start_level] / values[component][last_legal]
+        ordinance = values["minimum_pension"][last_legal] / values["pension_index"][last_legal]
+        values["minimum_pension_at_100_points"] = np.full(len(back.years), 100 * ordinance)
     parameters = replace(back, scenario=vintage.id, values=values, tables=tables)
     if plan.change is not None:
         parameters = plan.change(plan_run, parameters)
-    return parameters
+    # What the version assumed is the scenario of the run; the path of the base case is knowledge
+    # of 2026 (Entscheid C-3.7).
+    scenario = {name: parameters.values[name].copy() for name in PROJECTED_ONLY}
+    return replace(parameters, scenario_paths={**parameters.scenario_paths, **scenario})
 
 
 def law_of_then(
@@ -1287,9 +1297,10 @@ def expenditure_with_flat_thirteenth(yearly: pd.DataFrame, twelfths: np.ndarray)
     numpy.ndarray
         The expenditure by year, in million francs.
     """
-    old_age = yearly["old_age_pensions_switzerland"].to_numpy(dtype=float) + yearly[
-        "old_age_pensions_abroad"
-    ].to_numpy(dtype=float)
+    items = ("switzerland", "abroad", "migration")
+    old_age = (
+        yearly[[f"old_age_pensions_{name}" for name in items]].to_numpy(dtype=float).sum(axis=1)
+    )
     flat = thirteenth_pension(twelfths, old_age, np.zeros(len(old_age)))
     return (
         yearly["expenditure"].to_numpy(dtype=float)
@@ -1416,6 +1427,10 @@ RESIDENCE_CUBE = "bfs_ahv_renten_wohnsitz_staatsangehoerigkeit"
 """Source id of the cube of the AHV statistics by residence (sum and number of pensions)."""
 NEW_PENSION_YEARS = 5
 """The trend of the new pensions is the mean change of the last five years (Entscheid C-3.6)."""
+NEW_PENSION_LAST_YEAR = {"men": 2024}
+"""Last year of data for the trend of the new pensions, by sex (Entscheid C-3.6, point 1). In 2025
+the wives draw a quarter of a year later under AHV 21, so the cut of the husbands comes later and
+their new pension is higher. The model computes this itself (Entscheid C-3.12)."""
 ABROAD_YEARS = 11
 """The trends abroad are the slope through the ratios of the last eleven years (Entscheid C-3.6)."""
 TREND_DECIMALS = 4
@@ -1439,7 +1454,8 @@ def trends_until(last_year: int) -> dict[str, float]:
     * New pensions (``new_pension_trend_<sex>``): :math:`(r_s(T) - r_s(T - 5)) / 5` with the mean
       old-age pension of the 65-year-olds in Switzerland in December divided by the minimum
       pension of the year (cube ``px-x-1305000000_103``, «Renten-Mittelwert in Franken»;
-      minimum pensions of the table AHV 5.1 of the BSV; Entscheid C-3.6, point 2).
+      minimum pensions of the table AHV 5.1 of the BSV; Entscheid C-3.6, point 2). For the men
+      :math:`T` is 2024 at the latest (:data:`NEW_PENSION_LAST_YEAR`).
     * Pensions abroad (``abroad_pension_ratio_trend_<sex>`` for the sum,
       ``abroad_pension_count_ratio_trend_<sex>`` for the number): slope of the least-squares
       line through the ratio abroad to Switzerland of the old-age pensions in the eleven years
@@ -1470,7 +1486,8 @@ def trends_until(last_year: int) -> dict[str, float]:
     trends: dict[str, float] = {}
     for sex, cube_sex in CUBE_SEXES.items():
         level = {}
-        for year in (last_year - NEW_PENSION_YEARS, last_year):
+        last = min(last_year, NEW_PENSION_LAST_YEAR.get(sex, last_year))
+        for year in (last - NEW_PENSION_YEARS, last):
             cell = {
                 **TOTAL_NATIONALITY,
                 "Geschlecht": cube_sex,
@@ -1479,7 +1496,7 @@ def trends_until(last_year: int) -> dict[str, float]:
                 "Jahr": str(year),
             }
             level[year] = float(ages.select(cell)) / float(minimum[year])
-        change = (level[last_year] - level[last_year - NEW_PENSION_YEARS]) / NEW_PENSION_YEARS
+        change = (level[last] - level[last - NEW_PENSION_YEARS]) / NEW_PENSION_YEARS
         trends[f"new_pension_trend_{sex}"] = round(change, TREND_DECIMALS)
         years = np.arange(last_year - ABROAD_YEARS + 1, last_year + 1)
         for name, unit in (

@@ -1,29 +1,29 @@
 r"""Pension adjustment: pension index (mixed index) and minimum pension (decisions C-4.1 to C-4.5).
 
 Method report, chapter «Leistungen», section «Rentenanpassung (Mischindex)» (`@sec-mischindex`,
-equations `@eq-mischindex` and `@eq-minimalrente`). :math:`t_0` is the base year.
+equations `@eq-mischindex`, `@eq-minimalrente` and `@eq-minimalrente-reform`). :math:`t_0` is the
+base year.
 
 **Pension index** (Art. 33ter para. 2 AHVG; decision C-4.2): the arithmetic mean of a wage and a
-price component. The ordinance that fixes the minimum pension names both components and the
-index levels they rest on (Art. 4); from there they follow the wage index :math:`I_L` and the
-price index :math:`I_p` of module B:
+price component. The law fixes where both components stand at 100 points (Art. 51ter para. 1bis
+AHVV: nominal wage index 1004 points, consumer price index 104.1 points); from there they follow
+the wage index :math:`I_L` and the price index :math:`I_p` of module B:
 
 .. math::
 
-    M(t) = w\, C_L\, \frac{I_L(t - \ell)}{\tilde I_L}
-         + (1 - w)\, C_p\, \frac{I_p(t - \ell)}{\tilde I_p},
+    M(t) = 100\,\Bigl(w\, \frac{I_L(t - \ell)}{\tilde I_L}
+         + (1 - w)\, \frac{I_p(t - \ell)}{\tilde I_p}\Bigr),
     \qquad
-    \tilde I = I(t_0)\, \frac{I^{\text{VO}}}{I^{\text{obs}}(t_0)}
+    \tilde I = I(t_0)\, \frac{I^{100}}{I^{\text{obs}}(t_0)}
 
-with the weight of wages :math:`w` (one half), the last year :math:`t^{*}` with a minimum pension
-fixed by ordinance, its components :math:`C_L` and :math:`C_p`, and the lag :math:`\ell`: the
-index for 1 January of year :math:`t` rests on the indices of the year before (decision C-4.4).
-The reference :math:`\tilde I` is the index level :math:`I^{\text{VO}}` that Art. 4 of the last
-ordinance names (nominal wage index, consumer price index), in the units of the model's index:
-:math:`I^{\text{obs}}(t_0)` is the observed level of the base year on the same basis (decision
-C-4.3). The pension index is a ratio of index levels (Art. 33ter para. 2 AHVG, Art. 51ter
-para. 1bis AHVV), so the next adjustment makes up the difference between the level the ordinance
-estimated and the level reached.
+with the weight of wages :math:`w` (one half) and the lag :math:`\ell`: the index for 1 January of
+year :math:`t` rests on the indices of the year before (decision C-4.4). The reference
+:math:`\tilde I` is the index level :math:`I^{100}` at 100 points of the pension index, in the units
+of the model's index: :math:`I^{\text{obs}}(t_0)` is the observed level of the base year on the same
+basis (decision C-4.3). In the last year :math:`t^{*}` with a minimum pension fixed by ordinance the
+index is the mean of the components :math:`C_L` and :math:`C_p` the ordinance names. The anchor lies
+in the law and not in the last ordinance, so the next adjustment makes up the rounding of that
+ordinance and the difference between the levels it estimated and the levels reached.
 
 **Minimum pension** (decisions C-4.1 and C-4.5). Up to :math:`t^{*}` the amounts of the
 ordinances. Afterwards the pension is adjusted on 1 January of year :math:`t` if the last increase
@@ -34,20 +34,23 @@ para. 1 AHVV):
 .. math::
 
     m_{\min}(t) = \max\Bigl(m_{\min}(t-1),\
-        \operatorname{round}_{5}\bigl(m_{\min}(t^{*})\, M(t) / M(t^{*})\bigr)\Bigr)
+        \operatorname{round}_{5}\bigl(m_{100}\, M(t) / 100\bigr)\Bigr)
 
+with the minimum pension :math:`m_{100}` of 550 francs at 100 points (final provisions of the 9th
+revision of the AHV, let. a para. 2; parameter ``minimum_pension_at_100_points``),
 rounded to a multiple of the step (parameter ``minimum_pension_rounding``, 5 francs in the base
 case; the equation writes it for 5 francs) and never lower than before. In a year without
 adjustment :math:`m_{\min}(t) = m_{\min}(t-1)`.
 
-**Reform of the minimum pension** (decision C-4.5, point 3). An amount :math:`m^{R}(t)` other than
-that of the last ordinance after :math:`t^{*}` is an amount at the level of :math:`t^{*}`. From its
-start year on it moves every pension by the same share:
+**Reform of the minimum pension** (decision C-4.5, point 3). :math:`m_{\min}(t)` always follows the
+ordinances and then the formula above. The amount :math:`m^{R}(t)` of a reform is an amount at the
+level of :math:`t^{*}`. From its start year on it moves every pension by the same share, whether it
+starts before, in or after :math:`t^{*}`:
 
 .. math::
 
-    m_{\min}^{\text{Reform}}(t) = \operatorname{round}_{5}\bigl(m_{\min}(t)\,
-        m^{R}(t) / m^{R}(t^{*})\bigr)
+    m_{\min}^{R}(t) = \operatorname{round}_{5}\Bigl(m_{\min}(t)\,
+        \frac{m^{R}(t)}{m_{\min}(t^{*})}\Bigr)
 """
 
 from __future__ import annotations
@@ -64,8 +67,8 @@ def minimum_pension_path(
 
     Up to the last year with an ordinance both are the legal values; afterwards the model
     computes them. That year is the last one in which the legal pension index changes. The index
-    rests on the index levels the last ordinance names (Art. 4), in the units of the model's
-    indices through the observed levels of the base year.
+    rests on the index levels the law sets at 100 points, in the units of the model's indices
+    through the observed levels of the base year (decision C-4.3).
 
     Parameters
     ----------
@@ -83,14 +86,14 @@ def minimum_pension_path(
         :math:`m_{\min}(t)` in francs per month, ``[year]``.
     """
     last_legal = last_change(parameters["pension_index"])
-    wage_reference = ordinance_reference(
+    wage_reference = index_reference(
         float(wage_index[0]),
-        float(parameters["pension_index_wage_level"][last_legal]),
+        parameters.at_start("pension_index_base_wage_index"),
         parameters.at_start("wage_index_level_start"),
     )
-    price_reference = ordinance_reference(
+    price_reference = index_reference(
         float(price_index[0]),
-        float(parameters["pension_index_price_level"][last_legal]),
+        parameters.at_start("pension_index_base_price_index"),
         parameters.at_start("price_index_level_start"),
     )
     index = pension_index(
@@ -104,17 +107,50 @@ def minimum_pension_path(
         wage_reference,
         price_reference,
     )
+    ordinances = amounts_of_the_ordinances(parameters)
     pension = minimum_pension(
-        parameters["minimum_pension"],
+        ordinances,
         index,
         parameters["inflation"],
         parameters["pension_adjustment_interval_years"],
         parameters["pension_adjustment_inflation_threshold"],
         parameters["minimum_pension_rounding"],
         last_legal,
+        parameters.at_start("minimum_pension_at_100_points"),
+    )
+    pension = reformed_minimum_pension(
+        pension,
+        parameters["minimum_pension"],
+        ordinances,
+        parameters["minimum_pension_rounding"],
+        last_legal,
     )
     legal = np.arange(len(pension)) <= last_legal
     return np.where(legal, parameters["pension_index"], index), pension
+
+
+def amounts_of_the_ordinances(parameters: ResolvedParameters) -> np.ndarray:
+    """The minimum pension the ordinances name, without a reform (decision C-4.5, point 3).
+
+    A slider or a scenario file that sets the minimum pension replaces its path from the start year
+    on, also the amounts already decided. The reform counts from those. A run with ordinances of its
+    own, that is with another pension index (the test against the past), names their amounts itself.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with ``scenario_paths``.
+
+    Returns
+    -------
+    numpy.ndarray
+        Francs per month, ``[year]``; the last amount stays after :math:`t^{*}`.
+    """
+    paths = parameters.scenario_paths
+    own_ordinances = "pension_index" not in paths or not np.array_equal(
+        paths["pension_index"], parameters["pension_index"]
+    )
+    return parameters["minimum_pension"] if own_ordinances else paths["minimum_pension"]
 
 
 def pension_index(
@@ -128,19 +164,19 @@ def pension_index(
     wage_reference: float,
     price_reference: float,
 ) -> np.ndarray:
-    r"""Pension index :math:`M(t)` from the two components of the last ordinance (decision C-4.2).
+    r"""Pension index :math:`M(t)`, anchored at 100 points in the law (decisions C-4.2, C-4.3).
 
     .. math::
 
-        M(t) = w\, C_L\, \frac{I_L(t - \ell)}{\tilde I_L}
-             + (1 - w)\, C_p\, \frac{I_p(t - \ell)}{\tilde I_p}
+        M(t) = 100\,\Bigl(w\, \frac{I_L(t - \ell)}{\tilde I_L}
+             + (1 - w)\, \frac{I_p(t - \ell)}{\tilde I_p}\Bigr)
 
-    The references :math:`\tilde I_L` and :math:`\tilde I_p` are the index levels the last
-    ordinance names, in the units of the model's indices (:func:`ordinance_reference`). In
-    year :math:`t^{*}` the index is the one of the ordinance, :math:`w\, C_L + (1 - w)\, C_p`.
-    Before :math:`t^{*}` the ordinances hold; the result is not a number there. Where
-    :math:`t - \ell` lies before the base year, the model knows no index of its own; the level
-    of the ordinance stands in for it (with a lag of one year it is that year's level).
+    The references :math:`\tilde I_L` and :math:`\tilde I_p` are the index levels at 100 points, in
+    the units of the model's indices (:func:`index_reference`). In year :math:`t^{*}` the index is
+    the one of the ordinance, :math:`w\, C_L + (1 - w)\, C_p`. Before :math:`t^{*}` the ordinances
+    hold; the result is not a number there. Where :math:`t - \ell` lies before the base year, the
+    model knows no index of its own; the components of the ordinance stand in for it (with a lag of
+    one year they rest on that year's level).
 
     The weight :math:`w` is the one of the law up to :math:`t^{*}`; a change (reform of the
     website) acts from the year after :math:`t^{*}` at the earliest. In a year in which :math:`w`
@@ -176,8 +212,8 @@ def pension_index(
     numpy.ndarray
         :math:`M(t)`, points of the pension index, ``[year]``.
     """
-    wages = wage_component * _lagged(wage_index, lag_years, wage_reference) / wage_reference
-    prices = price_component * _lagged(price_index, lag_years, price_reference) / price_reference
+    wages = _component(wage_index, lag_years, wage_reference, wage_component)
+    prices = _component(price_index, lag_years, price_reference, price_component)
     # up to t* the ordinances hold: a change of the weight acts at the earliest in the year after
     weight = wage_weight.copy()
     weight[: last_legal + 1] = wage_weight[0]
@@ -204,10 +240,10 @@ def pension_index(
     return index
 
 
-def ordinance_reference(
-    index_at_start: float, ordinance_level: float, observed_level_at_start: float
+def index_reference(
+    index_at_start: float, level_at_100_points: float, observed_level_at_start: float
 ) -> float:
-    r"""Reference :math:`\tilde I = I(t_0)\, I^{\text{VO}} / I^{\text{obs}}(t_0)` of the index.
+    r"""Reference :math:`\tilde I = I(t_0)\, I^{100} / I^{\text{obs}}(t_0)` of the index.
 
     Decision C-4.3.
 
@@ -215,9 +251,9 @@ def ordinance_reference(
     ----------
     index_at_start : float
         :math:`I(t_0)`, the model's index in the base year.
-    ordinance_level : float
-        :math:`I^{\text{VO}}`, the index level Art. 4 of the last ordinance names, in points of
-        the official index.
+    level_at_100_points : float
+        :math:`I^{100}`, the level of the official index at 100 points of the pension index
+        (Art. 51ter para. 1bis AHVV).
     observed_level_at_start : float
         :math:`I^{\text{obs}}(t_0)`, the observed level of the base year on the same basis.
 
@@ -226,14 +262,16 @@ def ordinance_reference(
     float
         :math:`\tilde I`, in the unit of the model's index.
     """
-    return index_at_start * ordinance_level / observed_level_at_start
+    return index_at_start * level_at_100_points / observed_level_at_start
 
 
-def _lagged(index: np.ndarray, lag_years: int, before_start: float) -> np.ndarray:
-    """The index ``lag_years`` earlier; ``before_start`` where that lies before the base year."""
-    lagged = np.full(len(index), before_start)
-    lagged[lag_years:] = index[: len(index) - lag_years]
-    return lagged
+def _component(
+    index: np.ndarray, lag_years: int, reference: float, before_start: float
+) -> np.ndarray:
+    r"""Points :math:`100\, I(t - \ell) / \tilde I`; ``before_start`` before the base year."""
+    points = np.full(len(index), before_start)
+    points[lag_years:] = 100 * index[: len(index) - lag_years] / reference
+    return points
 
 
 def last_change(path: np.ndarray) -> int:
@@ -283,6 +321,7 @@ def minimum_pension(
     inflation_threshold: np.ndarray,
     rounding_step: np.ndarray,
     last_legal: int,
+    pension_at_100_points: float,
 ) -> np.ndarray:
     r"""Minimum pension :math:`m_{\min}(t)` (decisions C-4.1 and C-4.5).
 
@@ -291,8 +330,7 @@ def minimum_pension(
     Parameters
     ----------
     legal_pension : numpy.ndarray
-        Amounts of the ordinances in francs per month, ``[year]``, up to :math:`t^{*}`; afterwards
-        the last amount, or the amount of a reform at the level of :math:`t^{*}`.
+        Amounts of the ordinances in francs per month, ``[year]``; read up to :math:`t^{*}`.
     index : numpy.ndarray
         Pension index :math:`M(t)`, ``[year]``.
     inflation : numpy.ndarray
@@ -306,6 +344,8 @@ def minimum_pension(
         The rounding step in francs, ``[year]``.
     last_legal : int
         Position of :math:`t^{*}` in the model years.
+    pension_at_100_points : float
+        :math:`m_{100}`, minimum pension at 100 points of the index, francs per month.
 
     Returns
     -------
@@ -320,15 +360,49 @@ def minimum_pension(
         early = inflation[year - 1] > inflation_threshold[year]
         pension[year] = pension[year - 1]
         if due or early:
-            target = pension[last_legal] * index[year] / index[last_legal]
+            target = pension_at_100_points * index[year] / 100
             adjusted = round_to_step(target, float(rounding_step[year]))
             if adjusted > pension[year - 1]:
                 pension[year] = adjusted
                 last_increase = year
-    # A reform after t* moves the adjusted pension by its share of the last legal amount; without
-    # one the amounts stay as they are, bit for bit.
-    for year in range(last_legal + 1, len(pension)):
-        if legal_pension[year] != legal_pension[last_legal]:
-            reformed = pension[year] * legal_pension[year] / legal_pension[last_legal]
-            pension[year] = round_to_step(reformed, float(rounding_step[year]))
     return pension
+
+
+def reformed_minimum_pension(
+    pension: np.ndarray,
+    amounts: np.ndarray,
+    ordinances: np.ndarray,
+    rounding_step: np.ndarray,
+    last_legal: int,
+) -> np.ndarray:
+    r"""Minimum pension :math:`m_{\min}^{R}(t)` with a reform (decision C-4.5, point 3).
+
+    Formula in the module docstring. An amount equal to that of the ordinance of its year is no
+    reform: these years stay as they are, bit for bit.
+
+    Parameters
+    ----------
+    pension : numpy.ndarray
+        :math:`m_{\min}(t)` without the reform (:func:`minimum_pension`), francs per month,
+        ``[year]``.
+    amounts : numpy.ndarray
+        The amounts of the run in francs per month, ``[year]``: those of the ordinances, from the
+        start year of a reform on :math:`m^{R}(t)`.
+    ordinances : numpy.ndarray
+        :math:`m_{\min}(t)` up to :math:`t^{*}` (:func:`amounts_of_the_ordinances`), ``[year]``.
+    rounding_step : numpy.ndarray
+        The rounding step in francs, ``[year]``.
+    last_legal : int
+        Position of :math:`t^{*}` in the model years.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`m_{\min}^{R}(t)`, francs per month, ``[year]``.
+    """
+    in_force = ordinances[np.minimum(np.arange(len(pension)), last_legal)]
+    result = pension.copy()
+    for year in np.flatnonzero(amounts != in_force):
+        moved = pension[year] * amounts[year] / ordinances[last_legal]
+        result[year] = round_to_step(moved, float(rounding_step[year]))
+    return result

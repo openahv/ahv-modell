@@ -1,11 +1,14 @@
-# Alternative der Ausgaben (Entscheid C-3.5): Trends bis 2055 statt bis 2040. Kein amtliches Szenario; die Wirkung
-# auf die Ausgaben steht im Kapitel «Leistungen», Tabelle der Alternativen der Ausgaben.
+# Alternative der Ausgaben (Entscheid C-3.5): Trends bis 2055 statt bis 2040, Strukturfaktor und Grenzgänger erst danach.
+# Kein amtliches Szenario; die Wirkung auf die Ausgaben steht im Kapitel «Leistungen», Tabelle der Alternativen der
+# Ausgaben.
 
 schema_version: 1
 id: ausgaben_09_trends_bis_2055
-label: "Trends bis 2055 statt bis 2040"
+label: "Trends bis 2055 statt bis 2040, Strukturfaktor und Grenzgänger erst ab 2056"
 description: >-
-  Die Trends der Neurenten und der Renten im Ausland laufen bis 2055 statt bis 2040.
+  Die Trends der Neurenten und der Renten im Ausland laufen bis 2055 statt bis 2040. Dasselbe Jahr steuert zwei weitere
+  Dinge: Die Neurente folgt dem Strukturfaktor erst ab 2056, und auch der Zuschlag für die Grenzgänger beginnt erst dann.
+  Zwei Drittel der Wirkung auf die Ausgaben 2070 kommen davon, nur ein Drittel von den Trends selbst.
 based_on: base
 
 overrides:

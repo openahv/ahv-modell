@@ -327,11 +327,12 @@ def test_the_cross_border_commuters_of_the_bfs_are_a_component_of_their_own() ->
 @pytest.mark.parametrize("year", [2070, 2100])
 def test_a_higher_return_helps_and_a_higher_debt_interest_hurts_the_fund(year: int) -> None:
     """Two separate assumptions (Entscheide D-2.4 and D-2.5): the return acts on the wealth, the
-    interest on the debt; the fund is negative in these years, so the interest acts more."""
+    interest on the debt; nothing is invested in these years, so the interest acts more."""
     table = sensitivity_table()
     rows = table[(table.year == year) & (table.quantity == "fund_ratio")].set_index("label")
     low, high = rows["effect_low"].to_dict(), rows["effect_high"].to_dict()
-    earned, paid = "Reale Rendite des Fonds nach 2040", "Schuldzins eines negativen Fonds"
+    earned = "Reale Rendite des Fonds nach 2040"
+    paid = "Schuldzins, sobald kein Geld mehr angelegt ist"
     assert low[earned] < 0 < high[earned]
     assert high[paid] < 0 < low[paid]
     assert low[paid] > high[earned]
@@ -437,9 +438,13 @@ def test_ranges_table_lists_every_range_with_its_sources() -> None:
 
 
 def test_variables_of_the_projection_to_2130_name_every_scenario() -> None:
+    """The chapter «Unsicherheit» counts the additional sets and lists them one by one: a new file
+    changes the numbers here and needs a point in the list."""
     text = longterm_variables(
         {scenario: results(scenario) for scenario in SCENARIOS}, inputs("base"), lever_table()
     )
+    assert 'additional_files: "15"' in text
+    assert 'additional_sets: "13"' in text  # the birth rate has one file per scenario
     for label in ("tief", "basis", "hoch"):
         assert f"oldest_share_{label}_2100" in text
         assert f"life_expectancy_women_{label}_end" in text
@@ -451,14 +456,16 @@ def lever_table() -> pd.DataFrame:
 
 
 def test_the_largest_levers_on_the_fund_are_ranked_by_the_width_of_their_range() -> None:
-    """The life expectancy of the scenarios of the BFS moves the fund 2130 most, then the
-    structural factor and the real wage (Entscheid L-3.2)."""
+    """The structural factor after 2040 moves the fund 2130 most, then the life expectancy and the
+    immigration of the scenarios of the BFS (Entscheid L-3.2). Until version 1.0 the life
+    expectancy came first and the real wage third."""
     levers = lever_variables(lever_table(), 2130)
-    assert levers["lever_first"] == "Lebenserwartung (BFS tief / hoch)"
-    assert levers["lever_second"] == "Strukturfaktor nach 2040 (fest)"
-    assert levers["lever_third"] == "Reales Lohnwachstum nach 2040"
-    # the largest lever is a component of the BFS; the largest own assumption is the second
-    assert levers["lever_assumption"] == levers["lever_second"]
+    assert levers["lever_first"] == "Strukturfaktor nach 2040 (fest)"
+    assert levers["lever_second"] == "Lebenserwartung (BFS tief / hoch)"
+    assert levers["lever_third"] == "Einwanderungen (BFS tief / hoch)"
+    # The chapters «Unklarheiten» and the decision say in words that the largest lever is an own
+    # assumption and the next two are components of the BFS.
+    assert levers["lever_assumption"] == levers["lever_first"]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -619,8 +626,8 @@ def test_a_lower_birth_rate_lowers_the_adults_through_emigration_before_its_chil
     adults leave. The text names the year and the effects in 2040."""
     variables = fertility_set_variables(results("base"))
     assert variables["fertility_every_age_lower_from"] == "2027"
-    assert variables["fertility_population_20_64"].startswith("−")
-    assert variables["fertility_contributions"].startswith("−")
+    assert variables["fertility_population_20_64_signed"].startswith("−")
+    assert variables["fertility_contributions_signed"].startswith("−")
 
 
 # ---------------------------------------------------------------------------------------------

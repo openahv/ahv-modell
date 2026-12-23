@@ -82,6 +82,26 @@ def test_el_follow_the_pension_index_and_the_take_up_rate() -> None:
     assert ratio.loc[2090] == pytest.approx(ratio.loc[2025])
 
 
+def test_el_do_not_rise_when_a_lever_lowers_the_pensions() -> None:
+    """A known limit that the page names (docs/grenzen-und-offene-punkte.md, page «Fragen»).
+
+    The EL follow the number of old-age pensions and the pension index (Entscheid D-6.2). A lever
+    that lowers the pensions does not raise them; a lower weight of wages even lowers them. Who
+    changes this must change both texts.
+    """
+    required = base().values["full_pension_contribution_years"].copy()
+    required[1:] = 45  # the law of the base year stays (Entscheid C-3.9)
+    changed = {**base().values, "full_pension_contribution_years": required}
+    before = run(base()).yearly
+    index = run(with_values(pension_index_wage_weight=0.25)).yearly
+    years_of_work = run(dataclasses.replace(base(), values=changed)).yearly
+    for name in ("minimum_pension", "el_ahv_total"):
+        assert index[name].to_numpy()[-1] < before[name].to_numpy()[-1], name
+    assert np.all(years_of_work["ordinary_pensions"].to_numpy() <= before["ordinary_pensions"])
+    assert years_of_work["ordinary_pensions"].sum() < before["ordinary_pensions"].sum()
+    assert np.array_equal(years_of_work["el_ahv_total"], before["el_ahv_total"])
+
+
 def test_el_do_not_touch_the_fund_of_the_ahv() -> None:
     reference = run(base()).yearly
     cheaper = run(with_values(el_ahv_take_up_rate=0.08)).yearly
@@ -128,6 +148,21 @@ def test_solidarity_fund_runs_empty_and_the_ahv_pays_only_when_it_finances() -> 
     assert 0.0 < covered.loc[2130] < 1.0  # the new births still pay in, so it never stops fully
     rest = federal["el_ahv_total"] - federal["solidarity_fund_payouts"]
     assert federal["el_ahv_after_fund"].to_numpy() == pytest.approx(rest.to_numpy())
+
+
+def test_the_payout_begins_a_number_of_years_after_the_first_payment() -> None:
+    """65 years by default (2030 to 2095). A later first payment takes the payout with it; another
+    reference age does not, because the pot belongs to no year of birth (Entscheid D-6.4)."""
+    for changes, first in (
+        ({}, 2095),
+        ({"solidarity_fund_start_year": 2040.0}, 2105),
+        ({"solidarity_fund_payout_after_years": 50.0}, 2080),
+        ({"solidarity_fund_start_year": 2040.0, "solidarity_fund_payout_after_years": 0.0}, 2040),
+        ({"reference_age_men": 66.0, "reference_age_women": 66.0}, 2095),
+    ):
+        yearly = run(with_values(solidarity_fund_amount=5000.0, **changes)).yearly
+        paid = yearly["solidarity_fund_payouts"]
+        assert paid.index[paid > 0.0][0] == first, changes
 
 
 def test_the_calculation_of_the_expert_feedback() -> None:

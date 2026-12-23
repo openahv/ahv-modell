@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import importlib.util
 import io
+import re
 import sys
 from functools import cache
 from typing import Any
@@ -108,6 +109,56 @@ def test_part_two_names_only_official_values_with_a_source_location() -> None:
         assert row["source"]["publisher"] and row["source"]["at"]
 
 
+def test_the_source_beside_a_value_states_this_value_not_one_of_the_past() -> None:
+    """The sources of a parameter with values since 2015 go by year. The sheet showed the first:
+    «4,2 Prozent, gültig 2015 bis 2019» beside 4,35 percent (finding LU-9 of December 2026)."""
+    rows = {row["id"]: row for row in sheet()["all"]}
+    stated = {
+        "contribution_rate_employee": "4,35 Prozent, geltende Fassung",
+        "contribution_rate_employer": "4,35 Prozent, geltende Fassung",
+        "federal_contribution_rate": "20,2 Prozent, geltende Fassung",
+        "vat_ahv_standard_rate_points": "1,4 proportionale Prozentpunkte",
+        "vat_demography_point_ahv_share": "der gesamte Ertrag geht an die AHV",
+        "minimum_pension": "1260 Franken, geltende Fassung",
+        "pension_index": "229,1 Punkte, geltende Fassung",
+        "iv_debt_interest": "2,1 Prozent",
+    }
+    for name, words in stated.items():
+        assert words in rows[name]["source"]["at"], (name, rows[name]["source"]["at"])
+    for part in ("key", "law", "all"):
+        for row in sheet()[part]:
+            location = row["source"]["at"] or ""
+            assert not re.search(r"gültig (bis|2015)", location), (row["id"], location)
+
+
+def test_a_measured_series_with_an_official_continuation_names_both_sources() -> None:
+    """Wages and prices: measured by the BFS up to the base year, then assumptions of the BSV."""
+    both = [row for row in sheet()["all"] if row["source"]["then"]]
+    assert {row["id"] for row in both} == {"real_wage_growth", "inflation"}
+    for row in both:
+        measured, then = row["source"], row["source"]["then"]
+        assert "BFS" in measured["publisher"] and "BSV" in then["publisher"]
+        assert "2015 bis 2025" in measured["at"] and "«2026» bis «2040»" in then["at"]
+        assert then["from"] == 2026
+
+
+@pytest.mark.parametrize(
+    ("location", "value", "found"),
+    [
+        ("Art. 5 Abs. 1, S. 6 (4,35 Prozent, geltende Fassung)", 4.35, True),
+        ("Art. 5 Abs. 1, S. 5 (4,2 Prozent, gültig 2015 bis 2019)", 4.35, False),
+        ("S. 3 (derzeit 1,4 Prozentpunkte)", 1.4, True),
+        ("S. 3 (derzeit 1,45 Prozentpunkte)", 1.4, False),
+        ("Art. 3 (1260 Franken ab 1.1.2025)", 1260.0, True),
+        ("Art. 3 (11260 Franken)", 1260.0, False),
+        ("Art. 4 (229,1 Punkte)", 229.0, False),
+        (None, 1.0, False),
+    ],
+)
+def test_a_location_states_a_number(location: str | None, value: float, found: bool) -> None:
+    assert web_sheet.states(location, value) == found
+
+
 def test_the_csv_file_and_the_structure_of_the_page_say_the_same() -> None:
     table = list(csv.DictReader(io.StringIO(web_sheet.sheet_csv(sheet()))))
     assert [line["id"] for line in table] == [row["id"] for row in sheet()["all"]]
@@ -118,6 +169,9 @@ def test_the_csv_file_and_the_structure_of_the_page_say_the_same() -> None:
             value = row["values"][str(year)]
             assert line[f"value_{year}"] == ("" if value is None else repr(value))
         assert line["decisions"] == " ".join(row["decisions"])
+        assert line["location"].startswith(row["source"]["at"] or "")
+        then = row["source"]["then"]
+        assert then is None or line["location"].endswith(f"; {then['at']}")
 
 
 def test_the_bsv_rows_call_an_adopted_assumption_equal_and_give_the_gap_of_the_others() -> None:

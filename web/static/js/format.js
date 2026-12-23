@@ -39,6 +39,17 @@ export function formatQuantity(value, unit, texts, signed = false) {
   return texts[`einheit.${unit}`].replace("{zahl}", number);
 }
 
+// Ein Anteil der Läufe der Simulation in Zehnteln: «rund 7», «5 bis 6» (tenths in web/build.py). Ein einzelnes Prozent wäre
+// genauer als die Rechnung (Entscheid L-4.5), erst recht bei den wenigen Läufen im Browser.
+export function formatTenths(share, texts) {
+  const exact = 10 * share;
+  if (exact < 0.6) return texts["faecher.zehntel_wenig"];
+  if (exact > 9.4) return texts["faecher.zehntel_fast"];
+  const nearest = Math.floor(exact + 0.5);
+  if (Math.abs(exact - nearest) <= 0.4) return texts["faecher.zehntel_rund"].replace("{zahl}", nearest);
+  return texts["faecher.zehntel_zwischen"].replace("{von}", Math.floor(exact)).replace("{bis}", Math.floor(exact) + 1);
+}
+
 // Nur die Zahl in der Anzeigeeinheit, für Achsen.
 export function formatAxis(value, unit) {
   const [factor] = UNIT_FORMATS[unit];

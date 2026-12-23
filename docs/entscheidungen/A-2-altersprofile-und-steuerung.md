@@ -119,7 +119,7 @@ springt sie 2056 auf den Pfad nach 2055 zurück, und der Wächter bricht den Lau
 ([Entscheid A-3.8 (Wächter der Lebenserwartung nach 2075)](A-3-nach-dem-amtlichen-horizont.md#a-3-8)). Die Regler der
 Webseite setzen darum Stützpunkte 2055 und 2130, und der Weg dahin ist gleitend
 ([Entscheid A-3.9 (Lebenserwartung mit Stützpunkten)](A-3-nach-dem-amtlichen-horizont.md#a-3-9)). Gilt ab Version
-1.1; vorher setzten auch die Regler der Webseite einen festen Wert ab 2026, und weit weg vom Pfad brach der Lauf ab.
+2.0; vorher setzten auch die Regler der Webseite einen festen Wert ab 2026, und weit weg vom Pfad brach der Lauf ab.
 
 **Quellen:**
 
@@ -139,9 +139,10 @@ Webseite setzen darum Stützpunkte 2055 und 2130, und der Weg dahin ist gleitend
   einziger Wert für alle Jahre und Szenarien ist, denn $\xi$ ändert sich je Jahr und Geschlecht.
 
 **Wirkung:** Setzt man je eine Komponente auf ihren Wert «tief» oder «hoch» des BFS (ab 2026), ändert sich der Fonds
-2130 in Prozent der Ausgaben durch die Geburtenziffer um −286,1 und +268,3 Prozentpunkte, durch die Lebenserwartung um
-+1’746,3 und −1’285,8, durch die Einwanderungen um −723,2 und +370,5 und durch die Auswanderungen um −122,6 und
-+163,2 Prozentpunkte (Kapitel «Unsicherheit», Tabelle der Sensitivität, erzeugt von `uv run ahv build-docs`).
+2130 in Prozent der Ausgaben durch die Geburtenziffer um −399,8 und +374,3 Prozentpunkte, durch die Lebenserwartung um
++1’600,7 und −1’228,1, durch die Einwanderungen um −1’758,0 und +1’043,8 und durch die Auswanderungen um +534,6 und
+−679,6 Prozentpunkte (mit [Entscheid C-6.5 (Ansprüche der Ausgewanderten)](C-6-renten-im-ausland.md#c-6-5) und
+[Entscheid C-6.6 (Beitragsjahre der zusätzlich Gewanderten)](C-6-renten-im-ausland.md#c-6-6); Kapitel «Unsicherheit», Tabelle der Sensitivität, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `total_fertility_rate`, `immigration`, `emigration`, `life_expectancy_at_birth_men`,
 `life_expectancy_at_birth_women`; Gleichungen @eq-geburten, @eq-einwanderung, @eq-auswanderung, @eq-sterblichkeit
@@ -157,7 +158,7 @@ Auswanderungen 2055 und der Lebenserwartung
 ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)). Bei extremen Werten der Wanderung greift die
 Obergrenze der Auswanderung
 ([Entscheid A-1.9 (Obergrenze der Auswanderung)](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)). Gilt ab Version
-1.1; vorher setzten die Regler der Webseite einen festen Wert ab 2026, mit den ganzen Bereichen.
+2.0; vorher setzten die Regler der Webseite einen festen Wert ab 2026, mit den ganzen Bereichen.
 
 **Geprüft:** `tests/test_demography_formulas.py`, Tests `test_factor_zero_gives_the_first_table`,
 `test_factor_one_gives_the_last_table`, `test_factor_two_continues_the_ratio_beyond_the_last_table`,
@@ -184,8 +185,8 @@ Todesfälle im Erwerbsalter, die das Modell für die Hinterlassenenrenten brauch
 
 Für die AHV zählt die Lebenserwartung mit 65 Jahren am meisten, weil sie die Dauer der Altersrenten bestimmt. Sie
 folgt im Modell aus der Form der zwei Tafeln. Weil das BFS sie bis 2055 publiziert, lässt sie sich prüfen: In den
-Jahren mit dem Referenzalter 65 liegt sie in allen drei Szenarien weniger als 0,05 Jahre neben dem Pfad des BFS. Nach
-2055 gibt es dafür keinen amtlichen Vergleich mehr.
+Jahren mit dem Referenzalter 65 liegt sie in allen drei Szenarien weniger als 0,05 Jahre neben dem Pfad des BFS. Für 2056 bis 2075 nennt der Würfel
+des BFS die Werte, ohne sie zu erläutern. Dort liegt sie höchstens 0,06 Jahre daneben (eigene Rechnung, ohne Skript im Repo).
 
 **Quellen:**
 
@@ -216,7 +217,7 @@ gäbe eine Steuerung mit 65 Jahren bis dahin kaum andere Tafeln.
 **Regler:** ja, `life_expectancy_at_birth_men` und `life_expectancy_at_birth_women` (je 75 bis 95 Jahre; auf der
 Webseite der Stützpunkt 2055 nach
 [Entscheid A-3.9 (Lebenserwartung mit Stützpunkten)](A-3-nach-dem-amtlichen-horizont.md#a-3-9)); die Regler der
-Lebenserwartung mit 65 sind ohne Wirkung. Gilt ab Version 1.1; vorher setzte der Regler der Webseite einen festen
+Lebenserwartung mit 65 sind ohne Wirkung. Gilt ab Version 2.0; vorher setzte der Regler der Webseite einen festen
 Wert ab 2026.
 
 **Geprüft:** `tests/test_demography_model.py`, Tests `test_life_expectancy_at_birth_follows_its_path` und

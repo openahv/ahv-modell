@@ -18,9 +18,9 @@ Die Wirkung ist die Differenz der Resultate mit und ohne Reform, im selben Szena
 $\Delta Y_m(t) = Y\bigl(\theta^{(m)}\bigr)(t) - Y(\theta)(t)$.
 
 **Hebel:** etwa der Pfad des Referenzalters, der Beitragssatz, die Mehrwertsteuer, die Regel der Rentenanpassung
-(zum Beispiel das Gewicht der Löhne im Rentenindex) und Varianten der 13. Altersrente. Jede Massnahme lässt sich in
-allen drei Szenarien rechnen (Raster Szenario × Massnahme). Einzelne Hebel lassen sich über Regler und
-Szenariodateien rechnen, ohne Reformmodul.
+(zum Beispiel das Gewicht der Löhne im Rentenindex) und Varianten der 13. Altersrente. Sie brauchen kein Reformmodul: Regler und
+Szenariodateien rechnen sie mit Startjahr und Übergang ([Entscheid Q-2.13](../entscheidungen/Q-2-parameter.md#q-2-13)), in allen drei
+Szenarien. Eigene Module haben nur die zwei Töpfe unten.
 
 **Nicht abgebildet:** Rückkopplungen einer Massnahme auf BIP, Lohnsumme oder Migration (Kapitel
 [Grenzen des Modells](grenzen.qmd)).
@@ -37,8 +37,8 @@ Codestelle: `src/ahv_model/reforms/capital.py` (Entscheide
 [D-5.1](../entscheidungen/D-5-kapital-pro-geburt.md#d-5-1) bis
 [D-5.4](../entscheidungen/D-5-kapital-pro-geburt.md#d-5-4)). Für jedes Kind, das ab dem Startjahr $t_0$ geboren
 wird, fliesst bei der Geburt der Betrag $b_c$ in einen eigenen, angelegten Topf, der vom AHV-Fonds getrennt ist. Aus
-dem Kapital eines Jahrgangs wird ab dem Referenzalter eine lebenslange Rente, die mit den Preisen steigt und AHV-Rente
-ersetzt. Gerechnet wird je Jahrgang $c$ und Geschlecht $s$; der Topf ist die Summe.
+dem Kapital eines Jahrgangs wird, in der Vorgabe ab dem Referenzalter, eine lebenslange Rente, die mit den Preisen steigt
+und AHV-Rente ersetzt. Gerechnet wird je Jahrgang $c$ und Geschlecht $s$; der Topf ist die Summe.
 
 **Einlage.** $G_s(c)$ sind die Lebendgeburten des Jahrgangs aus Modul A, $P_t$ ist der Preisindex (2025 = 1), und
 $\iota \in \{0, 1\}$ sagt, ob der Betrag mit den Preisen steigt:
@@ -64,7 +64,18 @@ $$
 K_t = K_{t-1}\,\bigl(1 + \rho^{\text{nom}}_t\bigr) + (F_t - A_t)\,\Bigl(1 + \tfrac12\,\rho^{\text{nom}}_t\Bigr)
 $$ {#eq-kap-kapital}
 
-**Rente.** $T$ ist das erste Jahr, in dem der Jahrgang sein Referenzalter erreicht hat (@eq-referenzalter).
+**Dauer der Anlage.** $T^{\text{Ref}}$ ist das erste Jahr, in dem der Jahrgang sein Referenzalter $a^{R}_s(c)$ erreicht hat
+(@eq-referenzalter), $T$ das erste Jahr mit einer Rente des Topfes. Der Parameter $d$ verschiebt den Beginn um ganze Jahre
+vor ($d < 0$) oder nach ($d > 0$) das Referenzalter; Vorgabe $d = 0$ (Entscheid D-5.3):
+
+$$
+T = \min\{t : t - c \ge a^{R}_s(c) + d\}, \qquad T^{\text{Ref}} = \min\{t : t - c \ge a^{R}_s(c)\}
+$$ {#eq-kap-beginn}
+
+Handbeispiel (Test `test_capital_per_child_after_60_65_and_70_years_by_hand`): Aus 30 000 Franken werden zu 3,66 Prozent real
+in 60 Jahren $30\,000 \cdot 1{,}0366^{60} = 259\,295$, in 65 Jahren 310 348 und in 70 Jahren 371 454 Franken.
+
+**Rente.** Ab dem Jahr $T$ zahlt der Topf jeder überlebenden Person des Jahrgangs eine Rente.
 $N_t = G_s(c)\prod_{j}\bigl(1 - q_s(j, c + j)\bigr)$ sind die Überlebenden des Jahrgangs, nur aus den Geburten, mit den
 Sterbewahrscheinlichkeiten $q$ aus Modul A; nach 2130 gelten die Werte von 2130. Jede überlebende Person erhält
 dieselbe Rente $R\,P_t$, so hoch, dass das Kapital des Topfes gerade aufgebraucht wird. Die Verstorbenen bleiben im
@@ -88,21 +99,32 @@ Handbeispiel (Test `test_annuity_factor_by_hand`): Drei Jahre Überleben, 2 Proz
 $a = 1{,}01\,(1/1{,}02 + 1/1{,}02^2 + 1/1{,}02^3) = 2{,}9127$ Jahre. Die Rente des Jahrgangs 2030 ist zusätzlich mit der
 Lehrbuchformel $R = 30\,000\,v^{-65} / \sum_k S(65 + k)\,v^k$ mit $v = 1/1{,}0366$ nachgerechnet; bei gleicher Sterblichkeit
 stimmt sie auf ein Promille überein (Test `test_pension_of_the_first_cohort_by_hand`). Mit der Kohortensterbetafel 2023
-des BFS, nach der dieser Jahrgang länger lebt, ist sie für Männer 11 und für Frauen 9 Prozent tiefer.
+des BFS, nach der dieser Jahrgang länger lebt, ist sie für Männer 10,5 und für Frauen 7,9 Prozent tiefer.
 
 **Entlastung der AHV.** Die Rente des Fonds ersetzt AHV-Rente bis zur Höhe der durchschnittlichen Altersrente
 $m_{s,t}$ des Geschlechts in der Schweiz, wie die AHV sie bezahlt (mit dem Kalibrierungsfaktor $\kappa_R$ und der vollen 13. Altersrente). Das senkt die Ausgaben der AHV und über das Gesetz den
 Bundesbeitrag (Art. 103 AHVG, Entscheid D-5.4):
 
 $$
-E_t = \sum_{c,s} N_t\,\min\bigl(R\,P_t,\; m_{s,t}\bigr)
+E_t = \sum_{c,s\,:\,t \ge \max(T,\,T^{\text{Ref}})} \bar N_t\,\min\bigl(R\,P_t,\; m_{s,t}\bigr)
 $$ {#eq-kap-entlastung}
+
+$\bar N_t$ zählt die Renten, die die AHV dem Jahrgang zahlen würde, wie Modul C: das Mittel der Personen an beiden
+Jahresenden, im Jahr $T^{\text{Ref}}$ also ein halbes Jahr ([@eq-jahresmittel]). Zahlt der Topf vor dem Referenzalter, kommt
+seine Rente bis dahin zusätzlich, denn die AHV zahlt dem Jahrgang noch nichts. Zahlt er danach, trägt die AHV bis dahin die
+ganze Rente (Entscheid D-5.3).
 
 **Wer die Einlagen zahlt.** In der Vorgabe zahlt die AHV (Parameter `birth_capital_financed_by_ahv`): Die Einlagen sind
 eine Ausgabe der AHV. Der Bund trägt davon 20,2 Prozent, weil Art. 103 AHVG den Bundesbeitrag als Anteil der jährlichen
 Ausgaben der Versicherung ohne Ausnahme festlegt; die Einstellung `birth_capital_in_federal_base` nimmt die Einlagen
 aus dieser Grundlage (Entscheid D-5.4). Zahlt der Bund die Einlagen, bleibt die Rechnung der AHV bis auf die Entlastung
-unverändert.
+unverändert. Dasselbe gilt, wenn Bund und Kantone sie im Verhältnis zahlen, in dem sie die Ergänzungsleistungen tragen:
+Der Bund zahlt dann den Anteil $\tfrac58\,\sigma$ (@eq-el-bund, 30,5 Prozent), die Kantone den Rest (Entscheid D-5.2).
+
+**Grenzen.** Das Modell rechnet jedes Jahr mit derselben Rendite, Kurse schwanken aber stark. Zahlt die AHV die Einlagen, macht ihr Fonds
+dafür Schulden, zu 2 Prozent real. Bis 2130 lohnen sich beide Töpfe für die AHV nur, wenn sie real mehr als rund 3,5 Prozent bringen
+(Entscheid D-5.2). Und rund 10 von 100 hier Geborenen leben mit 65 nicht mehr in der Schweiz. Wer als Kind geht, hat keine AHV-Rente, die der
+Topf ersetzen könnte. So fallen 7 bis 8 Prozent der gerechneten Entlastung aus (Entscheid D-5.3).
 
 ## Ergänzungsleistungen zur AHV {#sec-el-ahv}
 
@@ -123,8 +145,12 @@ $$ {#eq-el-faelle}
 Art. 33ter AHVG, Art. 19 ELG), $g$ ein zusätzliches reales Wachstum (Vorgabe 0):
 
 $$
-c(t) = c(0)\,\frac{I(t)}{I(0)}\,(1 + g)^{t}, \qquad \mathrm{EL}(t) = Z(t)\,c(t)
+c(t) = c(0)\,\frac{I(t)}{I(0)}\,(1 + g)^{t}, \qquad
+\mathrm{EL}(t) = Z(t)\,c(t)\,\frac{\bar Z^{\text{AHV}}(t) / Z^{\text{AHV}}(t)}{\bar Z^{\text{AHV}}(0) / Z^{\text{AHV}}(0)}
 $$ {#eq-el-kosten}
+
+Die Statistik zählt die Personen Ende Jahr, die EL fliessen über das ganze Jahr. Sie folgen darum der mittleren Zahl der Altersrenten des
+Jahres $\bar Z^{\text{AHV}}$, wie die Renten (@eq-jahresmittel). Der Bruch ist im Basisjahr 1, damit die Rechnung 2025 aufgeht.
 
 **Bund und Kantone.** Der Bund trägt fünf Achtel des Teils der Existenzsicherung, dessen Anteil $\sigma$ an den EL auf dem
 Wert des Basisjahres bleibt (48,9 Prozent), die Kantone den Rest (Art. 13 ELG):
@@ -143,7 +169,8 @@ genau fünf Achtel der Existenzsicherung.
 Codestelle: `src/ahv_model/reforms/solidarity.py` ([Entscheid
 D-6.4](../entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-4)). Ein gemeinsamer Topf, der keinem
 Jahrgang gehört, nimmt ab dem Startjahr bei jeder Geburt den Betrag $b_t$ auf (@eq-kap-einzahlung) und rentiert nach
-@eq-kap-rendite mit eigenen Werten. Ab dem Auszahlungsjahr $T$ zahlt er EL zur AHV, höchstens den Anteil $\phi$. $F_t$ sind
+@eq-kap-rendite mit eigenen Werten. Ab dem Auszahlungsjahr $T = t_0 + n$ zahlt er EL zur AHV, $n$ Jahre nach der ersten
+Einlage im Jahr $t_0$ (Vorgabe $n = 65$, Parameter `solidarity_fund_payout_after_years`), höchstens den Anteil $\phi$. $F_t$ sind
 die Einlagen, $\rho_t$ die nominale Rendite, und $Z_t$ ist, was im Topf bleiben muss:
 
 $$

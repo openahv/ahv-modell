@@ -20,10 +20,12 @@ Jahrgangs mit dem Alter ändert und wie ein höherer Höchstbetrag der Renten ei
 2. Danach ändert sich seine Rente nur mit dem Altersfaktor
    ([Entscheid C-3.8 (Altersfaktor des Bestands)](C-3-hoehe-der-altersrenten.md#c-3-8)).
 3. Keine Durchschnittsrente eines Jahrgangs steigt über die Maximalrente von zwei Minimalrenten.
-4. Renten unter 65 Jahren stehen im Verhältnis zur Neurente wie im Dezember 2025 (Männer 0,74, Frauen 0,98).
+4. Wer unter 65 Jahren das Referenzalter erreicht hat, bezieht die Neurente. Wer vorbezieht, bezieht weniger: 0,74 der Neurente, die
+   Frauen der Jahrgänge 1961 bis 1969 0,81 ([C-1.6](C-1-rentenalter-und-rentenbezug.md#c-1-6),
+   [C-1.7](C-1-rentenalter-und-rentenbezug.md#c-1-7)).
 5. Ab 100 Jahren ist der Altersfaktor 1.
 6. Die Plafonierung der Ehepaarrenten steckt in den Durchschnittsrenten der Statistik; die Maximalrente weist das
-   Modell aus. Einen höheren Plafond rechnet es seit Version 1.1 über veröffentlichte Grössen
+   Modell aus. Einen höheren Plafond rechnet es seit Version 2.0 über veröffentlichte Grössen
    ([Entscheid C-3.11 (Höchstbetrag der Renten eines Ehepaars)](C-3-hoehe-der-altersrenten.md#c-3-11)); bis dahin
    wies es den Plafond nur aus.
 
@@ -81,7 +83,7 @@ Gleichung `@eq-rente-jahrgang` im Kapitel «Leistungen». Code: `src/ahv_model/b
 Funktion `check_benefits` (Abbruch, wenn eine Durchschnittsrente über der Maximalrente liegt).
 
 **Regler:** Das Startniveau ist Statistik und hat keinen Regler. Als Reformhebel haben `maximum_pension_factor` (1,75
-bis 3; Gesetz 2) und `couple_pension_cap_factor` (1,5 bis 2; Gesetz 1,5; seit Version 1.1 mit Wirkung auf die Ausgaben,
+bis 3; Gesetz 2) und `couple_pension_cap_factor` (1,5 bis 2; Gesetz 1,5; seit Version 2.0 mit Wirkung auf die Ausgaben,
 [Entscheid C-3.11](C-3-hoehe-der-altersrenten.md#c-3-11)) einen Regler. Die Webseite bietet den Faktor der Maximalrente
 nicht an: Er begrenzt nur Durchschnittsrenten, und ein höherer Faktor änderte keine Zahl, obwohl die Renten in
 Wirklichkeit stiegen ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10), Punkt 7).
@@ -114,9 +116,10 @@ Beitragsdauer aus den Aufenthaltsjahren rechnet, hat die vorab festgelegte Rück
 
 Daraus folgt eine Grenze. Wer zugewandert ist, hat oft Beitragslücken und erhält eine Teilrente. Die AHV-Statistik
 zeigt es: Die Rente der 66-Jährigen mit ausländischem Pass sank von 2005 bis 2025 von 1,37 auf 1,12 Minimalrenten,
-jene mit Schweizer Pass blieb bei 1,59. Mehr Zuwanderung heisst später mehr Renten, aber tiefere. Im Modell wirkt die
-Zuwanderung auf die Zahl der Renten, nicht auf ihre Höhe. Wer die Regler der Einwanderung stark verändert,
-überschätzt darum die späteren Renten der zusätzlich Zugewanderten.
+jene mit Schweizer Pass blieb bei 1,59. Mehr Zuwanderung heisst später mehr Renten, aber tiefere. Im Szenario selbst wirkt die
+Zuwanderung auf die Zahl der Renten, nicht auf ihre Höhe. Verstellt jemand die Ein- oder Auswanderung, zählt das Modell seit
+Version 2.0 die Beitragsjahre der zusätzlich Gewanderten
+([Entscheid C-6.6](C-6-renten-im-ausland.md#c-6-6)). Vorher überschätzte es deren spätere Renten.
 
 Auch die Zahl der Renten kann das Modell überschätzen: Das BSV rechnet die Bezugsquoten nach Nationalität
 (Methodenbeschrieb des Basismodells, S. 9), das Modell ohne. Wie gross der Unterschied ist, zeigt eine Handrechnung
@@ -146,7 +149,7 @@ Wie sich die Renten auf Voll- und Teilrenten verteilen, weist das Modell dennoch
 - Neurente aus der Beitragsdauer nach Aufenthaltsjahren: verfehlte die vorab festgelegte Rückrechnung
   ([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5)).
 
-**Wirkung:** in Worten: Die Wirkung der Zuwanderung auf die Rentenhöhe fehlt; sie ist eine ausgewiesene Grenze des
+**Wirkung:** in Worten: Die Wirkung der Zuwanderung im Szenario auf die Rentenhöhe fehlt; sie ist eine ausgewiesene Grenze des
 Modells (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Streitpunkt: Höhe der Neurenten und
 Wirkung der Zuwanderung», und Kapitel «Grenzen des Modells»).
 
@@ -227,11 +230,11 @@ prüft die Fundstelle jedes Werts.
 
 **Entscheid:** Sie sind im Rentenniveau von 2025 enthalten und werden als Teil der Neurente ausgewiesen (rund 3 Prozent). Im Basisfall ändern sie nichts; ihre Höhe und die Geburtenziffer verschieben sie.
 
-_Gilt ab Version 1.1._ Bis Version 1.0 hiess der Entscheid: im Rentenniveau enthalten, nicht eigens gerechnet, und der Bund weise ihre Wirkung nicht aus. Der zweite Teil war falsch: Das BSV und der Bundesrat nennen Zahlen, wenn auch nur als Spanne (siehe «Was der Bund veröffentlicht»).
+_Gilt ab Version 2.0._ Bis Version 1.0 hiess der Entscheid: im Rentenniveau enthalten, nicht eigens gerechnet, und der Bund weise ihre Wirkung nicht aus. Der zweite Teil war falsch: Das BSV und der Bundesrat nennen Zahlen, wenn auch nur als Spanne (siehe «Was der Bund veröffentlicht»).
 
 1. **Grösse.** Der Teil der Neurente (in Minimalrenten), den die Gutschriften geben, ist $g_0 = q\,\Delta / m$ mit dem Anteil $q$ der Neurenten mit Gutschriften (69’000 von 91’000, also 0,758), der mittleren Erhöhung $\Delta$ der Rente bei Personen mit Gutschriften (75 Franken im Monat, die Mitte der Spanne von 50 bis 100) und der Minimalrente $m$ (1’225 Franken): $g_0$ = 0,0464, für beide Geschlechter gleich.
 2. **Basisfall.** Die Neurente der Entscheide [C-3.5](C-3-hoehe-der-altersrenten.md#c-3-5) und [C-3.7](C-3-hoehe-der-altersrenten.md#c-3-7) enthält diesen Teil schon, in ihrem Trend. Das Modell ändert die Neurente nur um $g_0\,(f\,\kappa - 1)$. Ohne Abweichung ist die Änderung genau 0; der Basisfall und die Szenarien Tief und Hoch rechnen bitgleich wie vorher.
-3. **Höhe der Gutschriften.** $f$ ist die Höhe der Gutschriften im Verhältnis zum geltenden Recht (Regler `credit_effect_factor`, 0 bis 2, heute 1). Er wirkt als Gesetzesregler mit Startjahr und Übergang auf die Neurenten ab dem Startjahr; die laufenden Renten bleiben. Der Regler ist auch die Empfindlichkeit «Wirkung der Gutschriften künftig −50 Prozent und +50 Prozent» (Szenariodateien `gutschriften_halbe_hoehe` und `gutschriften_anderthalbfache_hoehe`).
+3. **Höhe der Gutschriften.** $f$ ist die Höhe der Gutschriften im Verhältnis zum geltenden Recht (Regler `credit_effect_factor`, 0 bis 2, heute 1). Er wirkt als Gesetzesregler mit Startjahr und Übergang auf die Neurenten ab dem Startjahr; die laufenden Renten bleiben. Welche Renten neu sind, sagt [Entscheid C-3.11](C-3-hoehe-der-altersrenten.md#c-3-11), Punkt 7. Der Regler ist auch die Empfindlichkeit «Wirkung der Gutschriften künftig −50 Prozent und +50 Prozent» (Szenariodateien `gutschriften_halbe_hoehe` und `gutschriften_anderthalbfache_hoehe`).
 4. **Geburtenziffer.** $\kappa$ ist die Folge der Geburtenziffer für die Gutschriftsjahre des Jahrgangs, der in diesem Jahr in Rente geht ([Entscheid C-3.10 (Gutschriften folgen der Geburtenziffer)](C-3-hoehe-der-altersrenten.md#c-3-10)). Ohne Abweichung der Geburtenziffer vom Szenario ist $\kappa = 1$.
 5. **Erwerbstätigkeit der Eltern.** Nicht verknüpft. Mehr Erwerbsarbeit der Mütter schwächt die Wirkung der Gutschriften (siehe Begründung); wie stark, lässt sich ohne Verteilung der Einkommen nicht rechnen. Der Regler $f$ zeigt die Grössenordnung.
 6. **Wortlaut.** Langform: «Erziehungs- und Betreuungsgutschriften sind im Rentenniveau von 2025 enthalten, mit dem das Modell startet. Das Modell weist sie als Teil der Neurente aus: rund 3 Prozent, nach einer Spanne des Bundes von 50 bis 100 Franken im Monat bei Personen mit Gutschriften. Im Basisfall bleibt dieser Teil gleich. Er folgt mit Jahrzehnten Verzögerung der Geburtenziffer, wenn sie vom Szenario abweicht, und der Höhe der Gutschriften, wenn der Regler sie ändert. Nicht verknüpft ist die Erwerbstätigkeit der Eltern. Der Bund weist die Wirkung weder nach Geschlecht noch als Zeitreihe aus.»
@@ -261,7 +264,7 @@ Nicht veröffentlicht sind die Wirkung nach Geschlecht, ihre Verteilung, die Wir
 
 **Grösse im Modell.** Eine Rentenformel je Person kann das Modell nicht rechnen ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)). Die Zahlen des Bundes reichen aber für die Grösse: 0,758 mal 75 Franken, geteilt durch 1’225 Franken, ergibt $g_0$ = 0,0464 Minimalrenten, 2,9 Prozent der Neurente der Männer (1,591) und 3,2 Prozent jener der Frauen (1,457). Mit 50 und 100 Franken wären es 0,031 und 0,062. Kreuzprobe über den Bestand: 1,9 Millionen Personen mal 75 Franken mal 12 Monate sind 1,7 Milliarden Franken im Jahr (1,9 mit der 13. Altersrente), das Modell setzt 2,9 Prozent der Altersrentensumme von 49,6 Milliarden Franken an, also 1,4 Milliarden: innerhalb der Spanne von 1,1 bis 2,3 Milliarden. Das ist eine eigene Rechnung, keine Zahl des Bundes. Hergeleitet mit `scripts/gutschriften.py`.
 
-**Warum die Wirkung so klein ist.** Eine Alleinerziehende mit 16 Jahren Erziehungsgutschrift und 44 Beitragsjahren (Rentenformel, Minimalrente 1’260 Franken, Einkommen ohne Gutschriften 30’000 Franken) hat 16 · 45’360 / 44 = 16’495 Franken mehr massgebendes Einkommen: die Rente steigt von 1’582 auf 1’930 Franken, um 348 Franken im Monat (0,74 · 1’260 + 13/600 · 30’000 gegen 1,04 · 1’260 + 8/600 · 46’495). Der Durchschnitt beträgt 50 bis 100 Franken, aus drei Gründen: Bei Ehepaaren sind die Gutschriften geteilt, die Wirkung ist also etwa halb so gross (178 Franken im selben Beispiel). Fast 90 Prozent der Verheirateten mit zwei Renten sind plafoniert (2023, im Mittel rund 300 Franken weniger Rente, BSV 2025, S. 2), und dann bleibt die Gutschrift bis zum Plafond ohne Wirkung; 2005 war sie bei 70 Prozent der Ehepaare mit Gutschriften ganz ohne Wirkung. Und wer schon ohne Gutschriften die Maximalrente erreicht oder bei der Minimalrente bleibt, hat nichts davon.
+**Warum die Wirkung so klein ist.** Eine Alleinerziehende mit 16 Jahren Erziehungsgutschrift und 44 Beitragsjahren (Rentenformel, Minimalrente 1’260 Franken, Einkommen ohne Gutschriften 30’000 Franken) hat 16 · 45’360 / 44 = 16’495 Franken mehr massgebendes Einkommen: die Rente steigt von 1’582 auf 1’930 Franken, um 348 Franken im Monat (0,74 · 1’260 + 13/600 · 30’000 gegen 1,04 · 1’260 + 8/600 · 46’495). Der Durchschnitt beträgt 50 bis 100 Franken, aus drei Gründen: Bei Ehepaaren sind die Gutschriften geteilt, die Wirkung ist also etwa halb so gross (179 Franken im selben Beispiel). Fast 90 Prozent der Verheirateten mit zwei Renten sind plafoniert (2023, im Mittel rund 300 Franken weniger Rente, BSV 2025, S. 2), und dann bleibt die Gutschrift bis zum Plafond ohne Wirkung; 2005 war sie bei 70 Prozent der Ehepaare mit Gutschriften ganz ohne Wirkung. Und wer schon ohne Gutschriften die Maximalrente erreicht oder bei der Minimalrente bleibt, hat nichts davon.
 
 **Drei Wege in die Zukunft.** Die Kinderzahl verknüpft das Modell mit den Gutschriften ([Entscheid C-3.10](C-3-hoehe-der-altersrenten.md#c-3-10)). Die Erwerbstätigkeit der Mütter verknüpft es nicht: Wer mehr verdient, liegt öfter über dem Knick bei 36 Minimalrenten, wo eine Gutschrift nur mit 8/600 statt 13/600 wirkt (38 Prozent weniger), und öfter an der Maximalrente, wo sie nichts bringt; die Richtung ist klar, die Grösse nicht, weil es keine amtliche Verteilung der Einkommen gibt ([Entscheid B-4.4 (Ohne Einkommensverteilung)](B-4-beitraege.md#b-4-4)). Das Recht kann sich ändern: Der Vorentwurf AHV 2030 vom Mai 2026 will die Gutschriften individuell anrechnen, je Elternteil mit dem halben Betrag, und die Massnahme kostenneutral halten; eine Kommission des Bundes verlangt höhere Gutschriften. Das Modell rechnet das geltende Recht und zeigt die Grössenordnung einer Änderung mit dem Regler.
 
@@ -286,16 +289,16 @@ Nicht veröffentlicht sind die Wirkung nach Geschlecht, ihre Verteilung, die Wir
 - Die Zahl nach Geschlecht aufteilen (Frauen 99 Franken): Das Gewicht der Männer und Frauen in der Zahl 81 ist nicht veröffentlicht; eine Aufteilung wäre erfunden.
 - Die Gutschriften an die Erwerbstätigkeit der Frauen binden: keine amtliche Verteilung der Einkommen, kein Wert für die Wirkung.
 
-**Wirkung:** Basisfall, «BFS tief» und «BFS hoch»: keine, bitgleich (Test `tests/test_credits.py`). Mit dem Regler ([Kernzahlen der Läufe](kernzahlen.md)): Wirken die Gutschriften ab 2027 nur halb so stark (`gutschriften_halbe_hoehe`), liegt die Neurente um 0,023 Minimalrenten (1,5 Prozent) tiefer, die Ausgaben 2040 um 0,88, 2070 um 1,47 und 2130 um 1,40 Prozent; der Fonds liegt 2040 bei 42,2 statt 35,8 Prozent einer Jahresausgabe und 2070 bei −42,4 statt −86,4. Bei anderthalbfacher Wirkung (`gutschriften_anderthalbfache_hoehe`) steigen die Ausgaben um denselben Betrag, und der Fonds liegt 2040 bei 29,5, 2070 bei −129,2 Prozent. Auf 2130 wirkt die Annahme über Jahrzehnte aufsummiert: 221,5 und −161,9 Prozent statt 27,2.
+**Wirkung:** Basisfall, «BFS tief» und «BFS hoch»: keine, bitgleich (Test `tests/test_credits.py`). Mit dem Regler ([Kernzahlen der Läufe](kernzahlen.md)): Wirken die Gutschriften ab 2027 nur halb so stark (`gutschriften_halbe_hoehe`), liegt die Neurente um 0,023 Minimalrenten (1,5 Prozent) tiefer, die Ausgaben 2040 um 0,85, 2070 um 1,47 und 2130 um 1,40 Prozent; der Fonds liegt 2040 bei 35,7 statt 29,8 Prozent einer Jahresausgabe und 2070 bei −69,1 statt −111,8. Bei anderthalbfacher Wirkung (`gutschriften_anderthalbfache_hoehe`) steigen die Ausgaben um denselben Betrag, und der Fonds liegt 2040 bei 23,9, 2070 bei −153,3 Prozent. Auf 2130 wirkt die Annahme über Jahrzehnte aufsummiert: 91,8 und −284,1 Prozent statt −98,7.
 
 **Spanne.** Der Bund nennt 50 bis 100 Franken, das Modell nimmt die Mitte. Die Wirkung des Reglers ist darum um ein Drittel unsicher. Halb so hohe Gutschriften ab 2027
 (Test `test_the_range_of_the_federal_administration_moves_the_effect_by_a_third`):
 
 | Mittlere Erhöhung der Rente | Ausgaben 2040 | Ausgaben 2070 | Fonds 2040 | Fonds 2070 |
 |---|---|---|---|---|
-| 50 Franken im Monat | −0,59 % | −0,98 % | 40,1 % | −57,2 % |
-| **75 Franken (Voreinstellung)** | **−0,88 %** | **−1,47 %** | **42,3 %** | **−42,3 %** |
-| 100 Franken | −1,18 % | −1,96 % | 44,4 % | −27,3 % |
+| 50 Franken im Monat | −0,57 % | −0,98 % | 33,7 % | −83,5 % |
+| **75 Franken (Voreinstellung)** | **−0,85 %** | **−1,47 %** | **35,7 %** | **−69,1 %** |
+| 100 Franken | −1,14 % | −1,97 % | 37,7 % | −54,6 % |
 
 Im Basisfall ändert die Spanne nichts, weil die Gutschriften schon im gemessenen Rentenniveau stecken. Eine Zahl nach Geschlecht oder eine neuere Studie
 des Bundes gibt es nicht: Der Jahresbericht 2024 zur Forschung des BSV nennt keine, und eine Suche am 22.12.2026 fand keine.
@@ -315,11 +318,11 @@ des Bundes gibt es nicht: Der Jahresbericht 2024 zur Forschung des BSV nennt kei
 **Frage:** Wie entwickelt sich die Höhe der Neurenten bis 2040?
 
 **Entscheid:** Die Neurente der 65-Jährigen in Minimalrenten folgt je Geschlecht bis 2040 der mittleren jährlichen
-Veränderung der Jahre 2020 bis 2025 in der AHV-Statistik.
+Veränderung über fünf Jahre in der AHV-Statistik, bei den Männern bis 2024, bei den Frauen bis 2025.
 
 1. Start Dezember 2025: Männer 1,591, Frauen 1,457 Minimalrenten.
-2. Trend: Männer −0,0036, Frauen −0,0030 Minimalrenten pro Jahr, also (Wert 2025 − Wert 2020) / 5
-   ([Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6)).
+2. Trend: Männer −0,0034 (Wert 2024 − Wert 2019, geteilt durch 5), Frauen −0,0030 (Wert 2025 − Wert 2020) Minimalrenten
+   pro Jahr ([Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6)).
 3. Letztes Jahr des Trends ist 2040; danach gilt
    [Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](C-3-hoehe-der-altersrenten.md#c-3-7).
 
@@ -327,11 +330,14 @@ Veränderung der Jahre 2020 bis 2025 in der AHV-Statistik.
 Beitragslücken, nicht über die Rentenformel
 ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1)). Den Trend der
 Statistik fortzuschreiben, ist die Bauweise des Basismodells des BSV für seine Durchschnittsrenten. Fünf Jahre geben
-die jüngste Zusammensetzung wieder. Die Rechnung: Die Rente der 65-jährigen Männer lag 2020 bei 1’906,73 Franken, bei
-einer Minimalrente von 1’185 Franken also 1,6091 Minimalrenten; 2025 bei 1,5912. (1,5912 − 1,6091) / 5 = −0,0036. Bei
-den Frauen 1,4720 und 1,4570, also −0,0030. Die 65-jährigen Frauen von 2025 gehören zum Jahrgang 1960 mit dem
-Referenzalter 64; AHV 21 verzerrt diese Reihe nicht. Der Trend endet 2040, am Horizont der Finanzperspektiven des
-BSV: Ein linearer Trend ohne Ende ist nicht haltbar, und wie lange er anhält, weiss niemand.
+die jüngste Zusammensetzung wieder. Die Rechnung: Die Rente der 65-jährigen Männer lag 2019 bei 1’912,43 Franken, bei
+einer Minimalrente von 1’185 Franken also 1,6139 Minimalrenten; 2024 bei 1,5971. (1,5971 − 1,6139) / 5 = −0,0034. Bei
+den Frauen 2020 1,4720 und 2025 1,4570, also −0,0030. Die 65-jährigen Frauen von 2025 gehören zum Jahrgang 1960 mit dem
+Referenzalter 64, ihr höheres Referenzalter verzerrt ihre Reihe also nicht. Bei den Männern verzerrt es das Jahr 2025, weil ihre Frauen später
+beziehen ([Entscheid C-3.12 (Spätere Kürzung der Ehemänner)](C-3-hoehe-der-altersrenten.md#c-3-12)). Eine andere Wirkung von AHV 21 auf
+diese Reihe ist nicht ausgeschlossen: Seit 2024 kann man einen Teil der Rente beziehen, und die Statistik zählt ihn als eine Rente. Der Trend endet 2040, am Horizont der Finanzperspektiven des
+BSV: Ein linearer Trend ohne Ende ist nicht haltbar, und wie lange er anhält, weiss niemand. Die externe Prüfung des Basismodells hält zehn Jahre für
+angemessen (BSS, S. v). Das Modell geht mit fünfzehn Jahren weiter, wie das BSV. Was ein Ende nach zehn Jahren änderte, steht unter Wirkung.
 
 Eine Neurente aus der Beitragsdauer, gerechnet aus den Jahren in der Schweiz zwischen 21 und 64, hätte die
 Zuwanderung auch auf die Rentenhöhe wirken lassen. Für sie war vorab eine Rückrechnung festgelegt: Neurente der
@@ -345,11 +351,13 @@ BFS nur den Wanderungssaldo.
 **Quellen:**
 
 - `bfs_ahv_renten_alter` (BFS, AHV-Renten in der Schweiz nach Alter), Fundstelle: Würfel px-x-1305000000_103,
-  Renten-Mittelwert in Franken, Alter 65 Jahre, Männer und Frauen, 2020 und 2025.
+  Renten-Mittelwert in Franken, Alter 65 Jahre, Männer 2019 und 2024, Frauen 2020 und 2025.
 - `rentenanpassung_2019` und `rentenanpassung_2025` (Fedlex, Verordnungen zur Rentenanpassung), Fundstelle: je Art. 3
-  (Minimalrente 1’185 und 1’260 Franken).
+  (Minimalrente 1’185 und 1’260 Franken). Minimalrente 2024 von 1’225 Franken: Parameter `minimum_pension`.
 - `bsv_basismodell_2025_methodenbeschrieb` (BSV, Methodenbeschrieb zum Basismodell), Fundstelle: S. 13,
   Gleichung (2.3) (Trend der Durchschnittsrente, in ersten Differenzen geschätzt).
+- `bss_basismodell_2025` (BSS für das BSV, Analyse des Basismodells), Fundstelle: S. v (zehn Jahre angemessen) und S. 13 (18 Datenpunkte für 16
+  Jahre).
 
 **Verworfene Alternativen:**
 
@@ -359,16 +367,21 @@ BFS nur den Wanderungssaldo.
 - Strukturfaktor schon vor 2040 (Neurente wächst um 0,1 oder 0,41 Prozent pro Jahr schneller): 25 Jahre Statistik
   zeigen keinen solchen Anstieg; Wirkung unten.
 - Trend bis 2055 oder ohne Ende: Ein linearer Trend über Jahrzehnte ist nicht haltbar; Wirkung unten.
+- Trend der Männer mit dem Jahr 2025 (−0,0036): zählte einen einmaligen Effekt von AHV 21 fünfzehn Jahre lang fort. Der Fonds läge
+  2070 rund 2 Prozentpunkte einer Jahresausgabe höher.
 
 **Wirkung:** Ausgaben gegenüber dem Basisfall, wenn nur diese Annahme anders ist (Methodenbericht, Kapitel
 «Leistungen», Tabelle der Alternativen; gerechnet von `uv run ahv build-docs`):
 
-- Neurente ab 2025 fest: +1,08 Prozent (2040), +3,14 (2070), +3,19 (2130); 13 von 15 Jahren innerhalb ±1 Prozent
+- Neurente ab 2025 fest: +1,01 Prozent (2040), +3,06 (2070), +3,11 (2130); 12 von 15 Jahren innerhalb ±1 Prozent
   neben dem BSV.
-- Neurente 0,1 Prozent pro Jahr schneller bis 2040: +0,51, +1,48, +1,50 Prozent; 14 von 15 Jahren.
-- Neurente 0,41 Prozent pro Jahr schneller bis 2040: +2,04, +5,97, +6,06 Prozent; 11 von 15 Jahren.
-- Trends bis 2055 statt 2040 (Neurente und Renten im Ausland): 0,00, −4,72, −5,50 Prozent.
-- Letztes Jahr der Trends 2030 oder 2035: Fonds 2130 um 336,7 oder 191,5 Prozentpunkte einer Jahresausgabe tiefer
+- Neurente 0,1 Prozent pro Jahr schneller bis 2040: +0,49, +1,48, +1,51 Prozent; 14 von 15 Jahren.
+- Neurente 0,41 Prozent pro Jahr schneller bis 2040: +1,97, +5,98, +6,07 Prozent; 10 von 15 Jahren.
+- Trends bis 2055 statt 2040 (Neurente und Renten im Ausland): 0,00, −4,61, −5,41 Prozent. Nur gut ein Drittel davon kommt von
+  den Trends selbst, 2070 rund −1,6 und 2130 rund −2,2 Prozent (Nebenrechnung ohne Skript). Der Rest kommt daher, dass dasselbe
+  Jahr auch den Strukturfaktor in der Neurente und den Zuschlag für die Grenzgänger beginnen lässt, beide dann erst 2056.
+- Letztes Jahr der Trends 2030 oder 2035: Fonds 2130 um 324,5 oder 184,9 Prozentpunkte einer Jahresausgabe tiefer. Mit 2035, also nach zehn
+  Jahren, liegt er 2040 um 0,9 und 2070 um 31,3 Prozentpunkte tiefer
   (Kapitel «Unklarheiten und Streitpunkte», Tabelle «Wirkung der Alternativen»).
 
 **Im Modell:** Parameter `new_pension_trend_men`, `new_pension_trend_women`, `pension_trend_last_year` (Annahmen,
@@ -400,7 +413,8 @@ Sozialversicherungen (BSV) legt für dieselbe oder die nächstverwandte Grösse 
 
 1. Die Trendbasis enthält keine Wirkung von AHV 21, die das Modell selbst rechnet. Ist das Jahr 2025 so verzerrt,
    kommt die Steigung aus den Jahren bis 2024, und der beobachtete Wert 2025 ist der Startwert.
-2. Neurente in der Schweiz: erste Differenzen (Mittel der jährlichen Veränderungen) wie das Basismodell des BSV.
+2. Neurente in der Schweiz: erste Differenzen (Mittel der jährlichen Veränderungen) wie das Basismodell des BSV, bei den
+   Männern über 2019 bis 2024, bei den Frauen über 2020 bis 2025.
 3. Renten im Ausland: Ausgleichsgerade, bei den Männern durch 2015 bis 2025, bei den Frauen durch 2015 bis 2024.
 
 **Begründung:** «Linearer Trend» heisst üblicherweise kleinste Quadrate über alle Jahre. Ein einzelnes Jahr wiegt dann
@@ -416,10 +430,13 @@ Schweiz über zehn Jahre, und nimmt die Ausgleichsgerade.
 
 Die Bedingung zu AHV 21 verhindert, dass eine Wirkung doppelt zählt. AHV 21 senkt 2025 den Bestand der Frauen in der
 Schweiz und im Ausland; das Modell rechnet diese Wirkung selbst über das Referenzalter. Ob sie sich im Verhältnis
-aufhebt, lässt sich nicht trennen, weil das Alter der Beziehenden im Ausland nicht publiziert ist. Darum kommt die
+aufhebt, trennt das Modell nicht, weil es das Alter der Beziehenden im Ausland nicht führt
+([Entscheid C-6.1](C-6-renten-im-ausland.md#c-6-1)). Darum kommt die
 Steigung der Frauen aus den Jahren 2015 bis 2024. Mit dem Jahr 2025 wäre die Steigung der Rentensumme gerundet
-dieselbe (0,00020 statt 0,00018) und jene der Zahl −0,0033 statt −0,0032. Bei der Neurente ist die Bedingung erfüllt:
-Die 65-jährigen Frauen von 2025 haben Jahrgang 1960.
+dieselbe (0,00020 statt 0,00018) und jene der Zahl −0,0033 statt −0,0032. Bei der Neurente der Frauen ist die Bedingung
+erfüllt: Die 65-jährigen Frauen von 2025 haben Jahrgang 1960. Bei den Männern ist sie es nicht: Seit das Modell die spätere
+Kürzung der Ehemänner rechnet ([Entscheid C-3.12](C-3-hoehe-der-altersrenten.md#c-3-12)), steckt in ihrer Neurente von 2025 eine
+Wirkung von AHV 21 von rund 0,3 Prozent. Darum endet ihr Trend 2024.
 
 **Quellen:**
 
@@ -428,18 +445,20 @@ Die 65-jährigen Frauen von 2025 haben Jahrgang 1960.
 - `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit` (BFS, AHV-Renten nach Rententyp und Wohnsitz), Fundstelle: Würfel
   px-x-1305000000_101, Altersrenten nach Wohnsitzstaat und Geschlecht, Anzahl Renten und Rentensumme, 2015 bis 2025.
 - `bfs_ahv_renten_alter` (BFS, AHV-Renten in der Schweiz nach Alter), Fundstelle: Würfel px-x-1305000000_103,
-  Renten-Mittelwert, Alter 65 Jahre, 2020 bis 2025.
+  Renten-Mittelwert, Alter 65 Jahre, 2019 bis 2025.
 
 **Verworfene Alternativen:**
 
 - Gerade durch zwei Endpunkte für alle Trends: Zwei einzelne Jahre bestimmen die Steigung; bei den Renten im Ausland
   wären es 0,0019 und 0,0003 statt 0,0018 und 0,0002 (Rentensumme), und die Ausgaben lägen höher.
-- Ausgleichsgerade auch für die Neurente (−0,0039 und −0,0028): weicht von der ausdrücklichen Methode des BSV ab und
+- Ausgleichsgerade auch für die Neurente (−0,0028 bei beiden): weicht von der ausdrücklichen Methode des BSV ab und
   erschwert die Überleitung; Wirkung unten.
+- Den Wert der Männer von 2025 um die Wirkung von AHV 21 zurückrechnen statt weglassen: ergibt −0,0046 und stützt sich auf eine
+  eigene Rechnung des Modells statt auf die Statistik.
 - Erste Differenzen auch für die Renten im Ausland: Das Modell führt dort eine andere Grösse als das BSV.
 - Trend der Frauen im Ausland mit dem Jahr 2025: zählte die Wirkung von AHV 21 doppelt.
 
-**Wirkung:** Neurente mit der Ausgleichsgeraden 2020–2025: Ausgaben −0,01 Prozent (2040), −0,03 (2070), −0,04 (2130),
+**Wirkung:** Neurente mit der Ausgleichsgeraden durch dieselben Jahre (−0,0028 bei beiden): Ausgaben +0,13 Prozent (2040), +0,37 (2070), +0,38 (2130),
 15 von 15 Jahren innerhalb ±1 Prozent neben dem BSV (Methodenbericht, Kapitel «Leistungen», Tabelle der
 Alternativen; gerechnet von `uv run ahv build-docs`). Die Wahl der Jahre bei den Frauen im Ausland ändert die
 Ausgaben nicht (Kapitel «Leistungen», Abschnitt «Altersrenten ins Ausland»).
@@ -474,6 +493,9 @@ höchstens bis zur Maximalrente, mit der Elastizität $\eta$ = 0,2329 aus der Re
    Dezember 2025.
 3. Der Regler reicht von 0 bis 0,513, der höchsten Elastizität einer einzelnen Rente. Beide Ränder stehen als
    Streitpunkte mit eigenem Lauf.
+4. Bis 2040 steckt der Strukturfaktor des Szenarios schon im gemessenen Trend. Nur eine Abweichung davon, etwa mit dem Regler,
+   bewegt die Neurente, mit derselben Elastizität (@eq-neurente-abweichung).
+5. In der Prüfung an der Vergangenheit ist das Szenario die Annahme der damaligen Fassung des BSV, nicht jene von 2026.
 
 **Begründung:** Der Strukturfaktor hebt die AHV-pflichtigen Einkommen je Vollzeitstelle schneller als den Lohnindex
 ([Entscheid B-1.2 (Strukturfaktor je Geschlecht bis 2040)](B-1-loehne.md#b-1-2),
@@ -493,8 +515,8 @@ Renten nur bis zur Maximalrente. Bis 2040 nimmt das Modell keinen eigenen Anstie
 schon enthält, was die Struktur bewirkt hat
 ([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5)); nach 2040 gibt es keine Beobachtung
 mehr. Die Elastizität bleibt 90 Jahre gleich, obwohl mit steigenden Einkommen mehr Renten an der Maximalrente liegen
-werden; das Modell ist damit für den Fonds eher vorsichtig. Hinterlassenen- und Kinderrenten folgen der Minimalrente,
-nicht der Neurente. Wie stark die Neurente den Einkommen folgt, ist nicht beobachtbar; die Annahme gehört zu den
+werden; das Modell ist damit für den Fonds eher vorsichtig. Die Hinterlassenenrenten folgen der Minimalrente, die Kinderrenten der
+Neurente der Männer ([Entscheid C-2.10](C-2-hinterlassenen-und-kinderrenten.md#c-2-10)). Wie stark die Neurente den Einkommen folgt, ist nicht beobachtbar; die Annahme gehört zu den
 grössten Unsicherheiten der langen Frist und steht als Streitpunkt im Kapitel «Unklarheiten und Streitpunkte»
 ([Entscheid L-3.4 (Unklarheiten und Streitpunkte)](L-3-sensitivitaet-und-unsicherheit.md#l-3-4)).
 
@@ -517,13 +539,13 @@ grössten Unsicherheiten der langen Frist und steht als Streitpunkt im Kapitel �
 - Feste Annahme $\eta$ = 0,3 ohne Herleitung: Die Herleitung aus Rentenformel und Verteilung ist möglich und prüfbar.
 - Volle Elastizität 1: übersähe die Maximalrente und die festen Teile der Rentenformel.
 
-**Wirkung:** Bis 2040 keine. Danach ([Kernzahlen der Läufe](kernzahlen.md#neurente_ohne_strukturfaktor)):
+**Wirkung:** Im Basisfall, «BFS tief» und «BFS hoch» bis 2040 keine. Danach ([Kernzahlen der Läufe](kernzahlen.md#neurente_ohne_strukturfaktor)):
 
-- Elastizität 0 (`parameters/scenarios/neurente_ohne_strukturfaktor.yaml`): Fonds 2130 1’597’581 statt 132’249 Mio.
-  Franken (+1’465’332), in Prozent der Ausgaben 351,2 statt 27,2 (+324,0 Punkte); Ausgaben 2130 −32’122 Mio. Franken.
+- Elastizität 0 (`parameters/scenarios/neurente_ohne_strukturfaktor.yaml`): Fonds 2130 975’722 statt −483’611 Mio.
+  Franken (+1’459’334), in Prozent der Ausgaben 213,1 statt −98,7 (+311,8 Punkte); Ausgaben 2130 −32’306 Mio. Franken.
 - Elastizität 0,513 ([Kernzahlen](kernzahlen.md#neurente_elastizitaet_obergrenze),
-  `parameters/scenarios/neurente_elastizitaet_obergrenze.yaml`): Fonds 2130 −1’719’141 Mio. Franken (−1’851’390), in
-  Prozent der Ausgaben −325,1 (−352,2 Punkte); Ausgaben 2130 +41’823 Mio. Franken.
+  `parameters/scenarios/neurente_elastizitaet_obergrenze.yaml`): Fonds 2130 −2’333’739 Mio. Franken (−1’850’128), in
+  Prozent der Ausgaben −438,5 (−339,8 Punkte); Ausgaben 2130 +42’046 Mio. Franken.
 
 **Im Modell:** Parameter `new_pension_structure_elasticity` (Annahme, `set_by: KI (Claude)`), `maximum_pension_factor`,
 `pension_trend_last_year`; Strukturfaktor aus dem Erwerb (`structural_factor_men_after_2040`,
@@ -540,7 +562,9 @@ Funktion `following_the_structure` (Gleichung `@eq-neurente-struktur`); Skript `
 `test_elasticity_of_the_parameter_is_that_of_the_pension_formula`,
 `test_the_upper_elasticity_is_the_highest_of_a_single_pension_everywhere`,
 `test_variable_part_of_a_pension_follows_article_34`); `tests/test_benefits_model.py`
-(`test_new_pensions_follow_the_trend_until_2040_then_the_structural_factor`); `tests/test_benefits_formulas.py`
+(`test_new_pensions_follow_the_trend_until_2040_then_the_structural_factor`); `tests/test_hindcast.py`
+(`test_the_structural_change_of_the_time_is_the_scenario_of_the_run`,
+`test_the_scenario_of_the_time_changes_no_run_that_ends_in_2025`); `tests/test_benefits_formulas.py`
 (`test_pension_by_cohort_stops_at_the_maximum_pension_after_the_base_year`).
 
 **Festgelegt von:** der KI (Claude).
@@ -573,6 +597,12 @@ wichtig für die jährliche Aktualisierung
 ([Entscheid Q-1.9 (Jährliche Aktualisierung der Daten)](Q-1-quellen.md#q-1-9)). Die Vergangenheit ist beobachtet
 wie das Basisjahr; ein Regler auf der Minimalrente darf darum die Paare nicht verschieben.
 
+Eine Regel fehlt im Altersfaktor. Seit 2024 kann, wer nach dem Referenzalter weiterarbeitet, seine Rente einmal neu berechnen lassen
+(Art. 29bis Abs. 3 und 4 AHVG). Das hebt die Renten nach 65 Jahren. Der Bundesrat rechnete 2022 mit 80 Mio. Franken im Jahr 2032. In der
+Statistik von 2024 und 2025 zeigt sich davon nichts Messbares, höchstens 3 Mio. Franken im Jahr passen dazu. Kommt so viel jedes Jahr
+dazu, liegt der Fonds 2040 um 0,5 und 2070 um 3,2 Prozentpunkte einer Jahresausgabe tiefer (eigene Rechnung, ohne Skript im Repo). Das
+Modell rechnet die Regel darum nicht und nennt sie als Grenze.
+
 **Quellen:**
 
 - `bfs_ahv_renten_alter` (BFS, AHV-Renten in der Schweiz nach Alter), Fundstelle: Würfel px-x-1305000000_103,
@@ -581,7 +611,10 @@ wie das Basisjahr; ein Regler auf der Minimalrente darf darum die Paare nicht ve
 - `bsv_svs_2026_ahv_renten_entwicklung` (BSV, AHV 5.1, Entwicklung der Renten), Fundstelle: Blatt «AHV_AVS_5.1»,
   Zellen BN4 bis BQ4 (Minimalrente 2011 bis 2014); `rentenanpassung_2015` bis `rentenanpassung_2027` (Fedlex), je
   Art. 3 (Minimalrente ab 2015).
-- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 35 Abs. 1 (Plafonierung), Art. 35bis (Verwitwetenzuschlag).
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 35 Abs. 1 (Plafonierung), Art. 35bis (Verwitwetenzuschlag); Art. 29bis Abs. 3
+  und 4, S. 19 (Neuberechnung nach dem Referenzalter).
+- `bbl_2022_1711` (Botschaft zur Renteninitiative), Fundstelle: S. 51, Tabelle 5, Spalte «Rentenverbesserung» (2032 80 Mio.
+  Franken, Preise 2022).
 
 **Verworfene Alternativen:**
 
@@ -593,7 +626,7 @@ wie das Basisjahr; ein Regler auf der Minimalrente darf darum die Paare nicht ve
   Wirkung unten.
 
 **Wirkung:** Mit einem Paar läge das Umlageergebnis 2040, 2070 und 2130 um 0,1, 0,1 und 0,2 Prozentpunkte einer
-Jahresausgabe höher und der Fonds um 0,9, 4,8 und 20,8 Punkte; mit drei Paaren der Fonds um 0,1, 0,2 und 0,9 Punkte
+Jahresausgabe höher und der Fonds um 0,9, 4,9 und 21,3 Punkte; mit drei Paaren der Fonds um 0,1, 0,4 und 1,7 Punkte
 tiefer (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte», Tabelle «Wirkung der Alternativen»; gerechnet von
 `uv run ahv build-docs`).
 
@@ -622,9 +655,11 @@ Tabellen `old_age_pensions_switzerland`, `old_age_pension_sums_switzerland`. Gle
 **Entscheid:** Zwei Regler mit Startjahr und Übergang: 45 Jahre für die volle Rente (B, kürzt Neurenten, ausser wo Jugendjahre das
 fehlende Jahr füllen) und ein früherer Beginn der Zählung (A, bringt nur die Mindestbeiträge der Nichterwerbstätigen).
 
-_Gilt ab Version 1.1; Auslegung am 22.12.2026 berichtigt._ Bis dahin rechnete A mit Beiträgen der 17-Jährigen und B kürzte alle
+_Gilt ab Version 2.0; Auslegung am 22.12.2026 berichtigt._ Bis dahin rechnete A mit Beiträgen der 17-Jährigen und B kürzte alle
 Neurenten um 1/45. Beides passte nicht zum Recht: Erwerbstätige zahlen schon ab 18 (Art. 3 AHVG), und Beitragsjahre vor dem 21. Altersjahr
 füllen fehlende Jahre auf (Art. 52b AHVV).
+Am 23.12.2026 berichtigt: Mit einem Referenzalter unter 65 und mehr als 44 Jahren für die volle Rente rechnete das Modell die Kürzung zu
+klein, weil es den Jahrgang an 44 Jahren mass, die er nicht haben kann.
 
 1. **Heutiges Recht.** Beitragsjahre zählen ab dem 1. Januar nach dem 20. Geburtstag bis zum Referenzalter (Art. 29bis
    Abs. 2 AHVG). Die Beitragsdauer ist vollständig, wenn eine Person so viele Beitragsjahre hat wie ihr Jahrgang
@@ -637,9 +672,12 @@ füllen fehlende Jahre auf (Art. 52b AHVV).
    gearbeitet hat, füllt es mit einem Jugendjahr und behält die volle Rente. Alle anderen bekommen 1/45 weniger: 44/45 statt 1, und mit Lücken
    $n/45$ statt $n/44$. Das Modell rechnet keine Beitragsjahre je Person
    ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)). Es multipliziert die Neurente mit
-   $\varphi = 1 - (1 - v)(1 - \varphi^{\max})$ und $\varphi^{\max} = \frac{N_0}{N}\,\frac{\min(n, N)}{\min(n, N_0)}$, mit der Zahl $N$ der Jahre für die
+   $\varphi = 1 - (1 - v)(1 - \varphi^{\max})$ und $\varphi^{\max} = \min(n, N) / N$, wenn $N > N_0$, sonst 1, mit der Zahl $N$ der Jahre für die
    volle Rente (heute $N_0 = 44$), der Höchstzahl $n$ der Jahre des Jahrgangs und dem Anteil $v$ der Rentensumme, bei dem Jugendjahre das
-   fehlende Jahr füllen (@eq-beitragsjahre im Kapitel «Leistungen»). Die laufenden Renten bleiben.
+   fehlende Jahr füllen (@eq-beitragsjahre im Kapitel «Leistungen»). Die laufenden Renten bleiben, und es zählt die Zahl der Jahre, die gilt, wenn
+   der Jahrgang zu beziehen beginnt ([Entscheid C-3.11](C-3-hoehe-der-altersrenten.md#c-3-11), Punkt 7). Bei einem tieferen Referenzalter kann
+   ein Jahrgang weniger als 44 Jahre haben: Ohne Reform ist er damit vollständig (Art. 29ter Abs. 1), bei 45 fehlen ihm mehr als eines,
+   bei Referenzalter 64 zwei (43/45).
 3. **Anteil mit Jugendjahren.** Parameter `youth_years_fill_share`, 0,53: Anteil der Vollrenten (80,6 Prozent in der Schweiz, 4,8 Prozent im
    Ausland, Dezember 2022) mal Anteil der Schweizerinnen und Schweizer, die mit 18, 19 oder 20 Jahren erwerbstätig waren (75,2 Prozent), gewichtet mit den
    Rentensummen in der Schweiz (86 Prozent) und im Ausland. Der Regler reicht von 0 (Jugendjahre zählen nicht mehr, obere Grenze der Ersparnis)
@@ -681,7 +719,7 @@ grösser. Bis zum 22.12.2026 stand hier, die Wirkung sei in diesem Fall eher zu 
 Vereinfachungen und offene Punkte:
 
 - **Keine amtliche Schätzung.** Weder die Botschaften noch die Unterlagen zu AHV 2030 nennen einen Betrag für 45 statt 44 Jahre (gesucht am 22.12.2026 im
-  Erläuternden Bericht und auf den Seiten des Bundes). Die Gegenprobe ist darum die Regel selbst: 1/45 weniger für 47 Prozent der neuen Renten sind 1,04
+  Erläuternden Bericht und auf den Seiten des Bundes). Die Gegenprobe ist darum die Regel selbst: 1/45 weniger auf 47 Prozent der Rentensumme sind 1,04
   Prozent tiefere Neurenten, und die Altersrenten in der Schweiz liegen 2070 um 1,04 Prozent tiefer.
 - Der Anteil $v$ gilt im Modell auch für die Renten im Ausland, weil sie jenen in der Schweiz folgen
   ([Entscheid C-6.1](C-6-renten-im-ausland.md#c-6-1)); die Gewichte der Herleitung gleichen das aus.
@@ -711,16 +749,16 @@ Vereinfachungen und offene Punkte:
 **Wirkung:** Szenario «BFS Referenz», Start 2030 in Schritten von drei Monaten pro Jahr, ganz ab 2033 (`scripts/beitragsjahre.py`). Fonds in Prozent einer
 Jahresausgabe, Beträge in Mio. Franken pro Jahr zu Preisen von 2025:
 
-| Lauf | Fonds leer im Jahr | Fonds 2040 | Fonds 2070 | Tiefere Ausgaben 2030 / 2040 / 2050 / 2070 | Mehr Beiträge 2040 |
+| Lauf | Geld aufgebraucht im Jahr | Fonds 2040 | Fonds 2070 | Tiefere Ausgaben 2030 / 2040 / 2050 / 2070 | Mehr Beiträge 2040 |
 |---|---|---|---|---|---|
-| Basisfall | 2049 | 35,8 | −86,4 | – | – |
-| A: Beitragsjahre zählen ein Jahr früher | 2049 | 36,0 | −85,6 | 0 | 14 |
-| **B: 45 Jahre für die volle Rente** | **2051** | **37,9** | **−62,3** | **9 / 305 / 623 / 1043** | 0 |
-| B ohne Jugendjahre (obere Grenze) | 2055 | 40,2 | −34,5 | 19 / 649 / 1326 / 2219 | 0 |
-| A und B | 2051 | 38,1 | −61,5 | 9 / 305 / 623 / 1043 | 14 |
+| Basisfall | 2045 | 29,8 | −111,8 | – | – |
+| A: Beitragsjahre zählen ein Jahr früher | 2045 | 29,9 | −111,0 | 0 | 14 |
+| **B: 45 Jahre für die volle Rente** | **2045** | **31,7** | **−88,3** | **6 / 298 / 617 / 1053** | 0 |
+| B ohne Jugendjahre (obere Grenze) | 2047 | 33,9 | −61,1 | 12 / 634 / 1313 / 2240 | 0 |
+| A und B | 2045 | 31,9 | −87,4 | 6 / 298 / 617 / 1053 | 14 |
 
-Vor der Berichtigung, ab 2030 sofort: A 37,0 und −81,7 Prozent, B 41,6 und −30,8. Mit derselben Einführung jetzt: A 36,0 und −85,6, B 38,5 und −60,6. Das
-Referenzalter 66 ab 2030 sofort gibt mit und ohne B dieselben Zahlen (79,3 und 128,1 Prozent).
+Ab 2030 sofort statt in Schritten steht der Fonds 2040 und 2070 mit A bei 30,0 und −110,9 Prozent, mit B bei 32,3 und −86,5. Das
+Referenzalter 66 ab 2030 sofort gibt mit und ohne B dieselben Zahlen (78,2 und 92,0 Prozent).
 
 **Im Modell:** Parameter `full_pension_contribution_years`, `contribution_years_earlier` (Gesetz, Startjahr und
 Übergang nach [Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)), `youth_years_fill_share` (Annahme,
@@ -732,7 +770,8 @@ Referenzalter 66 ab 2030 sofort gibt mit und ohne B dieselben Zahlen (79,3 und 1
 
 **Geprüft:** `tests/test_contribution_years.py` (unter anderem `test_only_the_non_employed_pay_and_only_the_minimum_contribution`,
 `test_the_share_with_early_years_is_the_one_of_the_script`,
-`test_variant_b_cuts_the_new_pension_by_a_forty_fifth_for_those_without_early_years`).
+`test_variant_b_cuts_the_new_pension_by_a_forty_fifth_for_those_without_early_years`,
+`test_a_lower_reference_age_with_45_years_leaves_two_years_missing`).
 
 **Festgelegt von:** der KI (Claude).
 
@@ -749,7 +788,7 @@ Referenzalter 66 ab 2030 sofort gibt mit und ohne B dieselben Zahlen (79,3 und 1
 3. Die Neurente ändert sich um $g_0\,(\kappa - 1)$ ([Entscheid C-3.4 (Erziehungs- und Betreuungsgutschriften)](C-3-hoehe-der-altersrenten.md#c-3-4)).
 4. Ohne Abweichung der Geburtenziffer vom Szenario ist $\kappa$ genau 1: Basisfall, «BFS tief» und «BFS hoch» rechnen wie vorher.
 
-**Begründung:** Eine Erziehungsgutschrift gibt es für jedes Kalenderjahr, in dem ein Kind unter 16 Jahren in der Obhut ist, und nur eine je Jahr, wie viele Kinder es auch sind (Art. 29sexies Abs. 1 AHVG). Eine Frau mit einem Kind hat 16 Jahre mit Gutschrift, jedes weitere Kind fügt nur den Abstand der Geburten an, rund 3 Jahre. Bei 23 Prozent Kinderlosen und 1,49 Kindern je Frau sind es im Mittel $E = (16 - 3)\,(1 - 0{,}23) + 3 \cdot 1{,}49$ = 14,5 Jahre. Weniger Kinder heissen darum nicht im gleichen Mass weniger Gutschriftsjahre: Fehlt das dritte Kind, fehlen drei Jahre; fehlt das erste, 16. Die Elastizität $\varepsilon$ der Gutschriftsjahre auf die Kinderzahl hängt davon ab, wie sich der Rückgang verteilt. Trifft er nur Mütter mit mehreren Kindern, ist sie $\varepsilon_A = 3 \cdot 1{,}49 / 14{,}5$ = 0,31; trifft er nur die Zahl der Mütter (die mittlere Kinderzahl der Mütter bleibt 1,93), ist sie $\varepsilon_B$ = 1,0. Das Modell nimmt die Mitte, 0,65. Die Kinderlosigkeit (23 Prozent der Frauen von 50 bis 59, 2018) stammt aus einer Umfrage des BFS, die Kinderzahl aus dem Mittel der Geburtenziffern 1990 bis 2014; beides sind Anhaltspunkte für die Jahrgänge, die jetzt in Rente gehen, keine Messwerte. Das Ergebnis ist eine Grössenordnung, keine gemessene Grösse.
+**Begründung:** Eine Erziehungsgutschrift gibt es für jedes Kalenderjahr, in dem ein Kind unter 16 Jahren unter elterlicher Sorge steht (Art. 29sexies Abs. 1 AHVG, Obhut allein genügt nach Art. 52e AHVV), und nur eine je Jahr, wie viele Kinder es auch sind. Eine Frau mit einem Kind hat 16 Jahre mit Gutschrift, jedes weitere Kind fügt nur den Abstand der Geburten an, rund 3 Jahre. Bei 23 Prozent Kinderlosen und 1,49 Kindern je Frau sind es im Mittel $E = (16 - 3)\,(1 - 0{,}23) + 3 \cdot 1{,}49$ = 14,5 Jahre. Weniger Kinder heissen darum nicht im gleichen Mass weniger Gutschriftsjahre: Fehlt das dritte Kind, fehlen drei Jahre; fehlt das erste, 16. Die Elastizität $\varepsilon$ der Gutschriftsjahre auf die Kinderzahl hängt davon ab, wie sich der Rückgang verteilt. Trifft er nur Mütter mit mehreren Kindern, ist sie $\varepsilon_A = 3 \cdot 1{,}49 / 14{,}5$ = 0,31; trifft er nur die Zahl der Mütter (die mittlere Kinderzahl der Mütter bleibt 1,93), ist sie $\varepsilon_B$ = 1,0. Das Modell nimmt die Mitte, 0,65. Die Kinderlosigkeit (23 Prozent der Frauen von 50 bis 59, 2018) stammt aus einer Umfrage des BFS, die Kinderzahl aus dem Mittel der Geburtenziffern 1990 bis 2014; beides sind Anhaltspunkte für die Jahrgänge, die jetzt in Rente gehen, keine Messwerte. Das Ergebnis ist eine Grössenordnung, keine gemessene Grösse.
 
 Die Verzögerung folgt aus dem Recht: Die Gutschriften wirken erst bei der Pensionierung. Weichen die Geburten ab 2026 ab, erreicht das die Neurenten von 2042 an, weil die Kinder der ältesten Mütter (49) zuerst zählen. Die Hälfte der Wirkung eines dauernden Rückgangs ist 2058 erreicht, 95 Prozent 2067.
 
@@ -757,18 +796,18 @@ Warum am Pfad des Szenarios gemessen wird: Die Neurente der Entscheide C-3.5 und
 
 **Quellen:**
 
-- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 29sexies Abs. 1, S. 21 f.
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 29sexies Abs. 1, S. 21 f.; `ahvv_2026` (Fedlex, AHVV), Fundstelle: Art. 52e, S. 39.
 - `bfs_familien_schweiz_2021` (BFS, Familien in der Schweiz, Statistischer Bericht 2021), Fundstelle: S. 21 (PDF-Seite 23), Abschnitt 4.1.
 - `bfs_geburten_geburtenziffer` (BFS, Lebendgeburten nach Alter der Mutter und zusammengefasste Geburtenziffer), Fundstelle: Zeile 25 der Blätter «1960-1989», «1990-2001» und «2002-2020»; Alter der Mutter bei der Geburt aus den Tabellen `fertility_rates`.
 
 **Verworfene Alternativen:**
 
-- Die Gutschriften auch im Szenario selbst der Kinderzahl folgen lassen (gemessen am Jahrgang des Basisjahres, mit den beobachteten Geburtenziffern seit 1981): zählte den Trend der Neurente doppelt und änderte den Basisfall. Wirkung (`uv run python scripts/gutschriften.py --alternative`): Neurente der Männer −0,06 Prozent (2040), −0,14 (2070) und −0,12 (2130), Ausgaben −0,04, −0,11 und −0,12 Prozent; Fonds 2130 bei 40,6 statt 27,2 Prozent einer Jahresausgabe.
+- Die Gutschriften auch im Szenario selbst der Kinderzahl folgen lassen (gemessen am Jahrgang des Basisjahres, mit den beobachteten Geburtenziffern seit 1981): zählte den Trend der Neurente doppelt und änderte den Basisfall. Wirkung (`uv run python scripts/gutschriften.py --alternative`): Neurente der Männer −0,06 Prozent (2040), −0,14 (2070) und −0,12 (2130), Ausgaben −0,04, −0,11 und −0,12 Prozent; Fonds 2130 bei −85,4 statt −98,7 Prozent einer Jahresausgabe.
 - Die Gutschriften im gleichen Mass wie die Kinderzahl ändern ($\varepsilon$ = 1): übersähe, dass ein Kind mehr oder weniger bei Müttern mit mehreren Kindern nur wenige Jahre ausmacht.
 - Die Gutschriften gar nicht an die Geburten binden ($\varepsilon$ = 0): bliebe falsch in der Richtung. Wer die Geburtenziffer senkt, senkt auch die späteren Gutschriften.
 - Die Jahrgänge der Väter um drei Jahre verschieben: Väter sind bei der Geburt im Mittel älter als Mütter; die Verschiebung ist kleiner als die Unsicherheit der Elastizität und im Modell nicht gerechnet.
 
-**Wirkung:** Bleibt die Geburtenziffer ab 2026 bei 1,28 statt im Referenzszenario auf 1,40 zu steigen (`geburtenrate_alternativ_basis`, [Kernzahlen](kernzahlen.md)), liegt die Neurente der Männer 2070 um 0,17 und 2130 um 0,18 Prozent tiefer als ohne Verknüpfung; die Ausgaben sinken dadurch um 0,09 (2070) und 0,18 Prozent (2130) mehr. Gegen die Wirkung auf die Zahl der Menschen (Ausgaben 2130 −6,6 Prozent) ist das klein; der Fonds 2130 liegt wegen der Verknüpfung bei −209,6 statt −222,4 Prozent einer Jahresausgabe. Mit den Grenzen der Elastizität, 0,31 und 1,0, wären es −216,3 und −202,7 Prozent; die Wahl der Mitte ist also ohne Belang für die Aussage. Lauf: `uv run python scripts/gutschriften.py --link` (mit und ohne Verknüpfung), Test `test_the_link_to_the_births_in_the_scenario_with_a_constant_birth_rate`.
+**Wirkung:** Bleibt die Geburtenziffer ab 2026 bei 1,28 statt im Referenzszenario auf 1,40 zu steigen (`geburtenrate_alternativ_basis`, [Kernzahlen](kernzahlen.md)), liegt die Neurente der Männer 2070 um 0,17 und 2130 um 0,18 Prozent tiefer als ohne Verknüpfung; die Ausgaben sinken dadurch um 0,09 (2070) und 0,18 Prozent (2130) mehr. Gegen die Wirkung auf die Zahl der Menschen (Ausgaben 2130 −4,3 Prozent) ist das klein; der Fonds 2130 liegt wegen der Verknüpfung bei −447,6 statt −459,8 Prozent einer Jahresausgabe. Mit den Grenzen der Elastizität, 0,31 und 1,0, wären es −454,0 und −441,1 Prozent; die Wahl der Mitte ist also ohne Belang für die Aussage. Lauf: `uv run python scripts/gutschriften.py --link` (mit und ohne Verknüpfung), Test `test_the_link_to_the_births_in_the_scenario_with_a_constant_birth_rate`.
 
 **Im Modell:** Parameter `credit_fertility_elasticity` (Annahme, `set_by: KI (Claude)`); die Geburtenziffer des Szenarios ohne Abweichung steht in `ResolvedParameters.scenario_paths`. Gleichung `@eq-gutschriften-geburten` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/credits.py`, Funktionen `fertility_exposure` und `credit_shift`; Herleitung in `scripts/gutschriften.py`.
 
@@ -786,7 +825,7 @@ Warum am Pfad des Szenarios gemessen wird: Die Neurente der Entscheide C-3.5 und
 
 **Entscheid:** Über veröffentlichte Grössen: Ein Plafond $f$ über dem geltenden Recht hebt die Durchschnittsrenten um $u_s = h(f)\,\pi_s\,d$, mit der Form $h$ aus den Kosten des Bundesrates, dem Anteil $\pi_s$ aus der AHV-Statistik und der Kürzung $d$, geeicht am Bundesrat.
 
-_Gilt ab Version 1.1._ Bis dahin wies das Modell den Plafond nur aus; ein anderer Wert änderte die Ausgaben nicht ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1), Punkt 6).
+_Gilt ab Version 2.0._ Bis dahin wies das Modell den Plafond nur aus; ein anderer Wert änderte die Ausgaben nicht ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1), Punkt 6).
 
 1. **Auslegung.** Der Plafond ist der Höchstbetrag der Summe der beiden Renten eines Ehepaares in Prozent der Maximalrente der massgebenden Rentenskala (Art. 35 Abs. 1 AHVG): heute 150 Prozent, 2025 also 3’780 Franken im Monat bei zwei Vollrenten. Liegt die Summe darüber, werden beide Renten im gleichen Verhältnis gekürzt. Er gilt, sobald beide eine Rente der AHV oder eine der AHV und eine der IV beziehen. Jede Rente ist höchstens die Maximalrente (Art. 34 Abs. 3), die Summe also höchstens 200 Prozent: Bei 200 Prozent wird keine Rente mehr gekürzt. Der Bundesrat rechnet die Aufhebung ebenso als Plafond von 200 Prozent (Botschaft, Anhang, S. 68, Fussnote 2).
 2. **Regler.** `couple_pension_cap_factor` von 150 bis 200 Prozent in Schritten von 5 Prozentpunkten, als Gesetz mit Startjahr und Übergang ([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)). Er wirkt ab dem Startjahr auf laufende und neue Renten, wie die Kostentabellen 16 und 17 des Bundesrates; mit `couple_cap_new_pensions_only` = 1 nur auf neue Renten (Tabellen 19 und 20). Der Initiativtext lässt offen, was gilt. Einen Plafond unter 150 Prozent rechnet das Modell nicht und bricht ab ([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11)): Wie viele Ehepaare er kürzen würde, ist nicht veröffentlicht.
@@ -795,9 +834,12 @@ _Gilt ab Version 1.1._ Bis dahin wies das Modell den Plafond nur aus; ein andere
    $h = 1 - (1 - x)^{k}, \qquad u_s(t) = h(t)\,\pi_s(t)\,d, \qquad \pi_s(t) = \pi_s(2025) + \theta_s\,\bigl(\min(t, 2040) - 2025\bigr)$
 
    Die Durchschnittsrente jedes Jahrgangs wird $\min(f_{\max},\ r_s(a, t)\,(1 + u_s(t)))$ (Gleichungen `@eq-plafond-form` und `@eq-plafond-anhebung` im Kapitel «Leistungen»). Die Renten im Ausland folgen jenen in der Schweiz ([Entscheid C-6.1](C-6-renten-im-ausland.md#c-6-1)), die 13. Altersrente den Altersrenten ([Entscheid C-5.3](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-3)), der Bundesbeitrag den Ausgaben ([Entscheid D-1.1 (Bundesbeitrag)](D-1-einnahmen.md#d-1-1)).
-4. **Werte.** $k$ = 1,94 (`couple_cap_form`), $\pi$ = 0,4736 bei den Männern und 0,3812 bei den Frauen (`couple_cap_share_men`, `couple_cap_share_women`), Trend $\theta$ = −0,0030 und −0,0002 pro Jahr bis 2040 (`couple_cap_share_trend_men`, `couple_cap_share_trend_women`), $d$ = 0,1552 (`couple_cap_mean_cut`). Alle sind Annahmen der KI, hergeleitet mit `scripts/plafonierung.py`; die Tabellen stehen in [`docs/plafonierung.md`](../plafonierung.md).
-5. **Eichung.** Der Bundesrat schätzt die Aufhebung ab 2030 im Jahr 2030 auf 3’843 Mio. Franken zu Preisen von 2023 (4’112 Mio. zu laufenden Preisen), bei Ausgaben ohne Aufhebung von 62’978 Mio. Franken: 6,10 Prozent der Ausgaben. Das Modell trifft diesen Anteil (6,10 Prozent, 4’015 Mio. Franken zu laufenden Preisen). Der Betrag liegt 2,4 Prozent unter dem des Bundesrates, weil das Modell nach den neueren Finanzperspektiven für 2030 tiefere Ausgaben rechnet (65’772 statt 67’387 Mio. Franken, Minimalrente 1’305 statt 1’325 Franken).
-6. **Basisfall.** Beim geltenden Plafond ist $x = 0$, also $u = 0$, und die Renten bleiben bis aufs letzte Bit gleich. Basisfall, «BFS tief», «BFS hoch» und alle Szenariodateien rechnen bitgleich wie vorher (`scripts/vergleich_mit_main.py`: 40 von 40 Läufen).
+4. **Werte.** $k$ = 1,94 (`couple_cap_form`), $\pi$ = 0,4736 bei den Männern und 0,3812 bei den Frauen (`couple_cap_share_men`, `couple_cap_share_women`), Trend $\theta$ = −0,0030 und −0,0002 pro Jahr bis 2040 (`couple_cap_share_trend_men`, `couple_cap_share_trend_women`), $d$ = 0,1572 (`couple_cap_mean_cut`). Alle sind Annahmen der KI, hergeleitet mit `scripts/plafonierung.py`; die Tabellen stehen in [`docs/plafonierung.md`](../plafonierung.md).
+5. **Eichung.** Der Bundesrat schätzt die Aufhebung ab 2030 im Jahr 2030 auf 3’843 Mio. Franken zu Preisen von 2023 (4’112 Mio. zu laufenden Preisen), bei Ausgaben ohne Aufhebung von 62’978 Mio. Franken: 6,10 Prozent der Ausgaben. Das Modell trifft diesen Anteil (6,10 Prozent, 4’025 Mio. Franken zu laufenden Preisen). Der Betrag liegt 2,1 Prozent unter dem des Bundesrates, weil das Modell nach den neueren Finanzperspektiven für 2030 tiefere Ausgaben rechnet (65’946 statt 67’387 Mio. Franken, Minimalrente 1’305 statt 1’325 Franken).
+6. **Basisfall.** Beim geltenden Plafond ist $x = 0$, also $u = 0$, und die Renten bleiben bis aufs letzte Bit gleich. Ohne den Regler ändert der Entscheid keine Zahl.
+7. **Was eine neue Rente ist.** Eine Rente hat die Regeln des Jahres, in dem der Jahrgang zu beziehen beginnt. Das ist das Jahr, in dem er sein Bezugsalter erreicht ([Entscheid C-1.4](C-1-rentenalter-und-rentenbezug.md#c-1-4) und [C-1.5](C-1-rentenalter-und-rentenbezug.md#c-1-5)): mit Referenzalter 66 ein Jahr später als mit 65, mit 64 ein Jahr früher. Fällt der Beginn in zwei Jahre, zählen beide anteilig. Das gilt für den Plafond, wenn er nur neue Renten hebt, für die Gutschriften ([Entscheid C-3.4](C-3-hoehe-der-altersrenten.md#c-3-4)) und für die Beitragsjahre ([Entscheid C-3.9](C-3-hoehe-der-altersrenten.md#c-3-9)). Wer vorbezieht, hat bis zum Bezugsalter die Regeln des Jahres, in dem der Jahrgang 65 wird, und vor 65 jene des Kalenderjahres (Gleichung `@eq-beginn`).
+
+   Punkt 7 kam am 23. Dezember 2026 dazu. Bis dahin war ein Jahrgang neu, wenn er ab dem Startjahr 65 wurde, auch bei einem anderen Referenzalter. Mit 66 fehlte dem Hebel darum ein ganzer Jahrgang, mit 64 änderte er eine laufende Rente.
 
 **Begründung:** Das Modell rechnet keine Renten je Person und kennt keine Ehepaare ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)). Die Plafonierung steckt in den Durchschnittsrenten der Statistik, mit denen es startet. Ein höherer Plafond hebt einen Teil der Kürzung auf. Wie gross die Kürzung ist und wie sie sich auf Plafonds zwischen 150 und 200 Prozent verteilt, veröffentlicht der Bund an drei Stellen, und diese drei Stellen tragen die drei Teile der Formel.
 
@@ -815,38 +857,42 @@ _Gilt ab Version 1.1._ Bis dahin wies das Modell den Plafond nur aus; ein andere
 | Aufhebung ab 2030, Jahre 2030 bis 2035 (Preise 2023) | 3’843, 3’990, 4’015, 4’154, 4’170, 4’310 Mio. Franken; Bundesbeitrag 776 bis 870 | Botschaft 2025, Anhang, S. 66 |
 | Ehepaare, die ein höherer Plafond nicht mehr kürzt (2030) | 160 %: 81’000 Ehepaare (19 Prozent der heute plafonierten), 180 %: 275’000 (64 Prozent), 190 %: 335’000 (78 Prozent) | Botschaft 2025, S. 58 |
 | Höchstbetrag und Einkommen (2030, Skala 44) | 150 %: 3’975 Franken (Einkommen des Paares 95’400), 170 %: 4’505, Aufhebung: 5’300 Franken | Botschaft 2025, S. 58, Tabelle 18 |
-| Nur für neue Renten | 2030: 334, 2035: 1’610 Mio. Franken bei der Aufhebung (9 und 37 Prozent der Kosten für alle Renten) | Botschaft 2025, S. 59, Tabellen 19 und 20 |
+| Nur für neue Renten, Stand März 2025 (Preise 2023) | 2030: 334, 2035: 1’610 Mio. Franken bei der Aufhebung (9 und 37 Prozent der Kosten für alle Renten) | Botschaft 2025, S. 59, Tabellen 19 und 20 |
+| Nur für neue Renten, Stand Dezember 2026 (Preise 2025) | Aufhebung ab 2030: 234 (2030), 1’260 (2035) und 2’290 Mio. Franken (2040) | BSV, Finanzperspektiven zu 24.078, S. 5, Spalte (6) |
 | Studie für das BSV (Preise 2019) | Aufhebung: rund 3 Mrd. Franken im ersten Jahr, 2030 rund 3,7, 2040 rund 4,3 Mrd. Franken | BSV 2025, S. 10 |
 
 Nicht veröffentlicht sind die Verteilung der ungekürzten Summen der beiden Renten, die Kürzung nach Geschlecht und Alter und eine Zeitreihe der Kürzung.
 
 **Form der Kosten.** Die Kosten eines Plafonds $f$ sind die Summe von $\min(S, f) - 1{,}5$ über die plafonierten Ehepaare, mit der ungekürzten Summe $S$ in Vielfachen der Maximalrente. Im Verhältnis zur Aufhebung sind es 2030 0,361, 0,637, 0,821 und 0,936 (bei 160 bis 190 Prozent), 2035 fast gleich (0,362, 0,638, 0,821, 0,935). Die Form ist also über die Zeit fest. Die Formel $h = 1 - (1 - x)^{k}$ mit $k$ = 1,94 (kleinste Quadrate über die acht Punkte) gibt 0,351, 0,629, 0,831 und 0,956, höchstens 2,1 Prozentpunkte der Kosten der Aufhebung daneben. $k = 2$ hiesse: Die ungekürzten Summen liegen gleichmässig zwischen 150 und 200 Prozent. Die Ableitung der Formel ist der Anteil der Ehepaare, die ein Plafond $f$ noch kürzt; sie ergibt 81, 42 und 22 Prozent bei 160, 180 und 190 Prozent, der Bundesrat nennt 81, 36 und 22 Prozent. Die Zahlen des Bundesrates passen also auch untereinander.
 
-**Anteil und Trend.** 384’000 plafonierte Ehepaare sind 47,4 Prozent der Altersrenten der Männer und 38,1 Prozent jener der Frauen in der Schweiz. Jedes Ehepaar hat eine Rente eines Mannes und eine einer Frau; die Ehen gleichen Geschlechts (seit Juli 2022) sind nicht getrennt ausgewiesen. Der Anteil der Ehepaare mit zwei Renten an den Altersrenten der Männer ist von 57,4 Prozent (2015) auf 53,7 Prozent (2025) gesunken, jener an den Renten der Frauen ist fast gleich geblieben (43,3 und 43,2 Prozent). Die Männer leben länger, und mehr von ihnen sind verwitwet, geschieden oder ledig. Die Trends kommen wie bei den Renten im Ausland aus der Ausgleichsgeraden, hier durch 2015 bis 2024, weil AHV 21 das Jahr 2025 verzerrt ([Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6)), und laufen bis 2040 wie die übrigen Trends der Statistik. Der Anteil der plafonierten Ehepaare blieb bei 88 bis 89 Prozent (2020, 2023, 2025). **Prüfstein:** Mit diesen Trends trifft das Modell den Verlauf, den der Bundesrat für 2031 bis 2035 rechnet, im Verhältnis zu den Ausgaben auf 0,01 Prozentpunkte (6,07, 6,05, 6,03, 6,01, 5,99 gegen 6,07, 6,05, 6,02, 6,01, 5,99 Prozent). Ohne Trend wäre der Anteil der Kosten konstant und läge 2035 bei 6,1 Prozent.
+**Anteil und Trend.** 384’000 plafonierte Ehepaare sind 47,4 Prozent der Altersrenten der Männer und 38,1 Prozent jener der Frauen in der Schweiz. Jedes Ehepaar hat eine Rente eines Mannes und eine einer Frau; die Ehen gleichen Geschlechts (seit Juli 2022) sind nicht getrennt ausgewiesen. Der Anteil der Ehepaare mit zwei Renten an den Altersrenten der Männer ist von 57,4 Prozent (2015) auf 53,7 Prozent (2025) gesunken, jener an den Renten der Frauen ist fast gleich geblieben (43,3 und 43,2 Prozent). Die Männer leben länger, und mehr von ihnen sind verwitwet, geschieden oder ledig. Die Trends kommen wie bei den Renten im Ausland aus der Ausgleichsgeraden, hier durch 2015 bis 2024, weil AHV 21 das Jahr 2025 verzerrt ([Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6)), und laufen bis 2040 wie die übrigen Trends der Statistik. Der Anteil der plafonierten Ehepaare blieb bei 88 bis 89 Prozent (2020, 2023, 2025). **Prüfstein:** Mit diesen Trends trifft das Modell den Verlauf, den der Bundesrat für 2031 bis 2035 rechnet, im Verhältnis zu den Ausgaben auf 0,06 Prozentpunkte (6,01, 5,99, 5,98, 5,96, 5,95 gegen 6,07, 6,05, 6,02, 6,01, 5,99 Prozent). Ohne Trend wäre der Anteil der Kosten konstant und läge 2035 bei 6,1 Prozent.
 
-**Mittlere Kürzung.** $d$ = 0,1552 ist die Kürzung einer plafonierten Rente im Verhältnis zur mittleren Altersrente. Mal die mittlere Altersrente in der Schweiz 2025 (1,563 Minimalrenten) und die Minimalrente von 2023 (1’225 Franken) sind das 297 Franken im Monat. Das BSV nennt für 2023 «rund 300 Franken»: Die Eichung am Bundesrat und die unabhängige Angabe des BSV stimmen überein. Die Kürzung ist für beide Geschlechter gleich gesetzt, weil beide Renten eines Ehepaares im gleichen Verhältnis gekürzt werden und die plafonierten Renten der Männer und Frauen fast gleich hoch sind (beim Plafond 1’907 und 1’873 Franken, Tabelle T8.3 2025). $d$ ist eine Annahme, keine Kalibrierung im Sinn von [Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4), die das Basisjahr an die Rechnung angleicht.
+**Mittlere Kürzung.** $d$ = 0,1572 ist die Kürzung einer plafonierten Rente im Verhältnis zur mittleren Altersrente. Mal die mittlere Altersrente in der Schweiz 2025 (1,563 Minimalrenten) und die Minimalrente von 2023 (1’225 Franken) sind das 301 Franken im Monat. Das BSV nennt für 2023 «rund 300 Franken»: Die Eichung am Bundesrat und die unabhängige Angabe des BSV stimmen überein. Die Kürzung ist für beide Geschlechter gleich gesetzt, weil beide Renten eines Ehepaares im gleichen Verhältnis gekürzt werden und die plafonierten Renten der Männer und Frauen fast gleich hoch sind (beim Plafond 1’907 und 1’873 Franken, Tabelle T8.3 2025). $d$ ist eine Annahme, keine Kalibrierung im Sinn von [Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4), die das Basisjahr an die Rechnung angleicht.
 
-**Warum der Anteil an den Ausgaben und nicht der Betrag.** Die Schätzung des Bundesrates beruht auf seinen damaligen Finanzperspektiven. Das Modell rechnet für 2030 2,4 Prozent tiefere Ausgaben. Mit demselben Anteil an den Ausgaben überträgt das Modell die Schätzung in seine eigene Projektion; mit demselben Betrag läge der Anteil bei 6,25 statt 6,10 Prozent, das Modell würde die Kürzung um 2,4 Prozent überschätzen.
+**Warum der Anteil an den Ausgaben und nicht der Betrag.** Die Schätzung des Bundesrates beruht auf seinen damaligen Finanzperspektiven. Das Modell rechnet für 2030 2,1 Prozent tiefere Ausgaben. Mit demselben Anteil an den Ausgaben überträgt das Modell die Schätzung in seine eigene Projektion; mit demselben Betrag läge der Anteil bei 6,24 statt 6,10 Prozent, das Modell würde die Kürzung um 2,2 Prozent überschätzen.
 
-**Nur für neue Renten, und das Altersprofil.** Gilt der höhere Plafond nur für Renten, die ab dem Startjahr beginnen, kostet die Aufhebung nach dem Bundesrat 2030 334 und 2035
-1’610 Mio. Franken, also 8,7 und 37,4 Prozent der Kosten für alle Renten. Diese zwei Zahlen sagen etwas, das sonst nicht veröffentlicht ist: wie oft jüngere und ältere
-Rentnerinnen und Rentner plafoniert sind. Hätten alle Alter denselben Anteil, wären es 5,7 und 29,2 Prozent. Die Jüngeren sind also häufiger plafoniert; bei den Älteren
-sind mehr verwitwet, und dann endet die Plafonierung. Das Modell lässt den Anteil darum mit dem Alter sinken, um $\delta$ = 3,1 Prozent je Altersjahr
-(`couple_cap_age_decline`), so gewählt, dass 2035 stimmt. Das Jahr 2030 geht nicht in die Herleitung ein und dient als Prüfstein: 7,7 Prozent im Modell, 8,7 beim
-Bundesrat. Der Rest kommt wohl daher, dass mit der Rente der jüngeren Person auch die laufende Rente des älteren Ehegatten plafoniert wird; das Modell zählt
-nur die neue. Nach rund 35 Jahren kosten beide Wege gleich viel (2060 98 Prozent). Für einen Plafond, der für alle Renten gilt, spielt das Altersprofil keine Rolle: Dort zählt nur der
-mittlere Anteil, und der ist gemessen.
+**Nur für neue Renten, und das Altersprofil.** Gilt der höhere Plafond nur für Renten, die ab dem Startjahr beginnen, hängen die Kosten der ersten Jahre daran, wie oft
+jüngere und ältere Rentnerinnen und Rentner plafoniert sind. Das ist nicht veröffentlicht. Bei den Älteren sind mehr verwitwet, und dann endet die Plafonierung. Das
+Modell lässt den Anteil darum mit dem Alter sinken, um $\delta$ = 0,5 Prozent je Altersjahr (`couple_cap_age_decline`). Der Wert ist so gewählt, dass die Kosten der
+Aufhebung 2030 bis 2040 im Mittel am nächsten bei der Reihe des BSV vom 9.12.2026 liegen (234 bis 2’290 Mio. Franken, Preise 2025). Gleich gezählt wie beim BSV, das neue
+Renten im ersten Jahr ganz zählt, liegt das Modell im Mittel 4 und höchstens 7 Prozent daneben. Ganz ohne Altersprofil wären es 6 und 10 Prozent. In der eigenen Zählung des Modells
+zählt eine neue Rente im ersten Jahr im Mittel ein halbes Jahr ([Entscheid C-5.8](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)). Darum kostet die Aufhebung
+dort 2030 123 statt 244 Mio. Franken.
+
+_Der Wert gilt ab Version 2.0._ Vorher waren es 3,1 Prozent je Altersjahr, so gewählt, dass die Zahl der Botschaft vom März 2025 für 2035 stimmte (1’610 Mio. Franken). Das
+BSV hat diese Zahl seither zweimal tiefer angesetzt. Nach rund 35 Jahren kosten beide Wege fast gleich viel (2060 97 Prozent). Für einen Plafond, der für alle Renten
+gilt, spielt das Altersprofil keine Rolle: Dort zählt nur der mittlere Anteil, und der ist gemessen.
 
 **Zusammenspiel mit anderen Regeln.**
 
 - *Verwitwetenzuschlag (Art. 35bis AHVG).* Stirbt ein Ehegatte, endet die Plafonierung, und die Rente des überlebenden Ehegatten steigt um 20 Prozent, höchstens bis zur Maximalrente. Im Modell steckt das im Altersfaktor des Bestands ([Entscheid C-3.8 (Altersfaktor des Bestands)](C-3-hoehe-der-altersrenten.md#c-3-8)). Ohne Plafonierung bliebe nur der Zuschlag; der Übergang beim Tod wäre kleiner. Das Modell hebt alle Renten eines Geschlechts im selben Verhältnis und lässt den Altersfaktor unverändert: Die Anhebung gilt im Mittel über alle Alter, nicht je Alter.
-- *Einkommensteilung (Splitting).* Sie geschieht, sobald beide Ehegatten eine Rente haben (Art. 29quinquies AHVG), und bleibt mit jedem Plafond gleich. Plafoniert werden die Renten nach der Teilung.
-- *Erziehungs- und Betreuungsgutschriften.* Bei Ehepaaren sind sie geteilt, und die Plafonierung lässt sie oft ohne Wirkung (2005 bei 70 Prozent der Ehepaare mit Gutschriften, [Entscheid C-3.4](C-3-hoehe-der-altersrenten.md#c-3-4)). Ein höherer Plafond macht sie wirksamer. Im Modell wirken beide Regler unabhängig: Die Anhebung gilt auch für den Teil der Neurente aus den Gutschriften, aber eine Gutschrift, die heute am Plafond verpufft, wirkt nicht zusätzlich. Die Wechselwirkung ist klein und nicht beziffert.
+- *Einkommensteilung (Splitting).* Sie geschieht, sobald beide Ehegatten das Referenzalter erreicht haben (Art. 29quinquies Abs. 3 AHVG, dazu bei Verwitwung, Scheidung und Renten der IV), und bleibt mit jedem Plafond gleich. Plafoniert werden die Renten nach der Teilung.
+- *Erziehungs- und Betreuungsgutschriften.* Bei Ehepaaren sind sie geteilt, und die Plafonierung lässt sie oft ohne Wirkung (2005 bei 70 Prozent der Ehepaare mit Gutschriften, [Entscheid C-3.4](C-3-hoehe-der-altersrenten.md#c-3-4)). Ein höherer Plafond macht sie wirksamer. Wie viel, regelt [Entscheid C-3.13](C-3-hoehe-der-altersrenten.md#c-3-13).
 - *Ergänzungsleistungen.* Nach dem Bundesrat wären rund 13’000 Ehepaare mit Ergänzungsleistungen betroffen; die Ergänzungsleistungen sänken 2030 um rund 30 Mio. Franken (Botschaft, S. 28). Sie gehören nicht zur Rechnung der AHV; das Modell rechnet sie nicht.
 - *Beitragsbefreiung der nichterwerbstätigen Ehegatten.* Die Initiative will auch sie aufheben (2030 rund 214 Mio. Franken mehr Beiträge). Das ist ein anderer Hebel und nicht Teil dieses Reglers.
 - *IV.* Die Kosten bei der IV (2030 rund 20 Mio. Franken) gehören nicht zur AHV.
 
-**Grenzen und Empfindlichkeit.** Nicht belegbar sind die Entwicklung der Ehepaare nach 2040 (das BFS schreibt den Zivilstand in seinen Szenarien nicht fort) und die Rentenhöhe künftiger Ehefrauen: Mehr Erwerbsarbeit der Frauen hebt die ungekürzten Summen und damit die Kürzung, mehr Ledige und Geschiedene senken die Zahl der Ehepaare. Beides ist bis 2035 im Verlauf des Bundesrates enthalten, den das Modell trifft; danach hält das Modell den Anteil von 2040 fest. Ohne Trend der Anteile (neu geeicht) kostete die Aufhebung 2050 6,59 statt 6,35 Mrd. Franken, der Fonds läge 2070 bei −311,0 statt −304,4 Prozent einer Jahresausgabe. Mit $k = 2$ statt 1,94 kostete ein Plafond von 175 Prozent 2030 3,01 statt 2,97 Mrd. Franken. Die mittlere Kürzung wirkt im Verhältnis: «rund 300 Franken» lässt etwa ±5 Prozent offen, die Kosten ebenso. Die Renten im Ausland hebt das Modell im selben Verhältnis wie jene in der Schweiz; dort sind weniger Ehepaare plafoniert, die Eichung am Gesamtbetrag des Bundesrates gleicht das im Jahr 2030 aus. Ändert ein anderer Regler die Maximalrente, bleibt die Form $h$ gleich.
+**Grenzen und Empfindlichkeit.** Nicht belegbar sind die Entwicklung der Ehepaare nach 2040 (das BFS schreibt den Zivilstand in seinen Szenarien nicht fort) und die Rentenhöhe künftiger Ehefrauen: Mehr Erwerbsarbeit der Frauen hebt die ungekürzten Summen und damit die Kürzung, mehr Ledige und Geschiedene senken die Zahl der Ehepaare. Beides ist bis 2035 im Verlauf des Bundesrates enthalten, den das Modell trifft; danach hält das Modell den Anteil von 2040 fest. Ohne Trend der Anteile (neu geeicht) kostete die Aufhebung 2050 6,63 statt 6,39 Mrd. Franken, der Fonds läge 2070 bei −334,5 statt −327,9 Prozent einer Jahresausgabe. Mit $k = 2$ statt 1,94 kostete ein Plafond von 175 Prozent 2030 3,02 statt 2,98 Mrd. Franken. Die mittlere Kürzung wirkt im Verhältnis: «rund 300 Franken» lässt etwa ±5 Prozent offen, die Kosten ebenso. Die Renten im Ausland hebt das Modell im selben Verhältnis wie jene in der Schweiz; dort sind weniger Ehepaare plafoniert, die Eichung am Gesamtbetrag des Bundesrates gleicht das im Jahr 2030 aus. Ändert ein anderer Regler die Maximalrente, bleibt die Form $h$ gleich.
 
 **Quellen:**
 
@@ -858,23 +904,143 @@ mittlere Anteil, und der ist gemessen.
 - `bfs_ahv_t16_rentenart_wohnort_nationalitaet` (Tabelle T16), Fundstelle: Blätter 2015 bis 2025, Zeilen «Altersrente, Männer» und «Altersrente, Frauen», Spalte «In der Schweiz, Total».
 - `bsv_min_max_plafonierte_renten_2021` (BSV, Minimalrente, Maximalrente und plafonierte Renten, 2021), Fundstelle: S. 7 (88 Prozent der Ehepaare plafoniert, 2020; Rechnung des Plafonds bei Teilrenten).
 - `parlament_anfrage_05_1143` (Antwort des Bundesrates, 2005), Fundstelle: S. 3 (Gutschriften ohne Wirkung bei plafonierten Ehepaaren).
+- `bsv_fp_24078_2026` (BSV, Finanzperspektiven zur Änderung des AHVG 24.078, Stand 9.12.2026), Fundstelle: S. 5 der Zählung im Fuss, Spalte (6) «Rentenplafond Aufhebung» (neue Renten, 2030 bis 2040).
 
 **Verworfene Alternativen:**
 
 - *Ehepaare einzeln rechnen:* verlangte Paare mit beiden Erwerbsbiografien; das Modell rechnet keine Renten je Person ([Entscheid C-3.2](C-3-hoehe-der-altersrenten.md#c-3-2)).
 - *Die Verteilung aus Tabelle T8.3:* Sie zeigt die Summen nach der Kürzung; wer beim Plafond steht, steht dort, wie weit die ungekürzte Summe auch darüber liegt. Die ungekürzte Verteilung ist nicht veröffentlicht.
 - *Die Tabelle des Bundesrates linear verbinden:* träfe die vier Punkte genau, aber Parameter des Modells sind Zahlen oder Zeitreihen, keine Tabellen über dem Plafond; die Formel mit einem Wert weicht höchstens 2,1 Prozentpunkte ab und gibt eine Deutung (fast gleichmässige Verteilung).
-- *Am Betrag des Bundesrates eichen:* überträgt die tieferen Ausgaben des Modells nicht und überschätzt die Kürzung um 2,4 Prozent (siehe oben).
+- *Am Betrag des Bundesrates eichen:* überträgt die tieferen Ausgaben des Modells nicht und überschätzt die Kürzung um 2,2 Prozent (siehe oben).
 - *Anteil ohne Trend:* träfe 2030, aber nicht den Verlauf des Bundesrates bis 2035 und nicht die Statistik 2015 bis 2024.
 - *Altersprofil aus der Bevölkerung nach Zivilstand (BFS):* zeigt die Verheirateten, aber nicht, ob der Ehegatte schon eine Rente bezieht; erst dann gilt der Plafond. Ein Altersprofil der Ehepaare mit zwei Renten ist nicht veröffentlicht. Das Modell leitet es aus den Kosten «nur für neue Renten» ab (siehe oben).
 - *Plafond unter 150 Prozent:* Wie viele heute nicht plafonierte Ehepaare er kürzte, ist nicht veröffentlicht.
 
-**Wirkung:** Basisfall, «BFS tief», «BFS hoch» und alle Szenariodateien: keine, bitgleich. Mit dem Regler, ab 2030 sofort ([`docs/plafonierung.md`](../plafonierung.md)): Ein Plafond von 175 Prozent kostet 2030 2,97, 2040 3,76 und 2050 4,69 Mrd. Franken (zu Preisen von 2025: 2,86, 3,27, 3,70); der Fonds liegt 2040 bei −4,6 statt 35,8 Prozent einer Jahresausgabe, 2070 bei −250,0 statt −86,4, und er ist 2040 statt 2049 leer. Die Aufhebung (200 Prozent) kostet 2030 4,01, 2040 5,08 und 2050 6,35 Mrd. Franken (3,87, 4,43, 5,01 zu Preisen von 2025); Fonds 2040 −18,1 Prozent, 2070 −304,4 Prozent, leer 2039. Nur für neue Renten kostet die Aufhebung 2030 0,31, 2040 2,94 und 2050 5,48 Mrd. Franken; Fonds 2040 15,9 und 2070 −243,6 Prozent, leer 2043. Bei 175 Prozent sind es 0,23, 2,18 und 4,06 Mrd. Franken; Fonds 2040 21,0 und 2070 −204,4 Prozent, leer 2044. Der Bund trägt davon 20,2 Prozent von selbst (2030 811 Mio. Franken; der Bundesrat: 776 Mio. zu Preisen von 2023).
+**Wirkung:** Basisfall, «BFS tief», «BFS hoch» und alle Szenariodateien: keine, bitgleich. Mit dem Regler, ab 2030 sofort ([`docs/plafonierung.md`](../plafonierung.md)): Ein Plafond von 175 Prozent kostet 2030 2,98, 2040 3,76 und 2050 4,72 Mrd. Franken (zu Preisen von 2025: 2,87, 3,28, 3,73); der Fonds liegt 2040 bei −10,2 statt 29,8 Prozent einer Jahresausgabe, 2070 bei −274,0 statt −111,8, und sein Geld ist 2038 statt 2045 aufgebraucht. Die Aufhebung (200 Prozent) kostet 2030 4,03, 2040 5,09 und 2050 6,39 Mrd. Franken (3,88, 4,43, 5,04 zu Preisen von 2025); Fonds 2040 −23,5 Prozent, 2070 −327,9 Prozent, aufgebraucht 2037. Nur für neue Renten kostet die Aufhebung 2030 0,13, 2040 2,38 und 2050 5,03 Mrd. Franken; Fonds 2040 15,0 und 2070 −253,7 Prozent, aufgebraucht 2041. Bei 175 Prozent sind es 0,09, 1,76 und 3,72 Mrd. Franken; Fonds 2040 18,8 und 2070 −218,3 Prozent, aufgebraucht 2042. Der Bund trägt davon 20,2 Prozent von selbst (2030 813 Mio. Franken; der Bundesrat: 776 Mio. zu Preisen von 2023).
 
-**Im Modell:** Parameter `couple_pension_cap_factor` (Gesetz, Startjahr und Übergang), `couple_cap_share_men`, `couple_cap_share_women`, `couple_cap_share_trend_men`, `couple_cap_share_trend_women`, `couple_cap_mean_cut`, `couple_cap_form`, `couple_cap_new_pensions_only`, `couple_cap_age_decline` (Annahmen, `set_by: KI (Claude)`). Gleichungen `@eq-plafond-form`, `@eq-plafond-anhebung` und `@eq-plafond-neue-renten` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/couple_cap.py` (`share_undone`, `capped_share`, `couple_cap_lift`, `lift_of_new_pensions`, `cap_lift`, `lifted`), angewendet in `run_benefits`; neue Spalten `couple_cap_lift_men` und `couple_cap_lift_women`. Herleitung: `scripts/plafonierung.py`.
+Punkt 7 ändert Ergebnisse nur, wenn zugleich das Referenzalter ändert oder die Regel vor 2029 beginnt. Mit Referenzalter 66 ab 2028 und der Aufhebung nur für neue Renten ab 2030 liegt der Fonds 2040 um 2,7 und 2070 um 6,4 Punkte tiefer als vorher, mit 64 um 2,5 und 6,5 Punkte höher. Halbe Gutschriften ab 2030 geben mit Referenzalter 66 2070 1,7 Punkte mehr, 45 Beitragsjahre mit 64 2,3 Punkte weniger. Ohne anderes Referenzalter zählt es nur, weil die Frauen von 1961 bis 1963 mit 64¼ bis 64¾ Jahren beginnen: Gilt die Aufhebung für neue Renten ab 2027, liegt der Fonds 2070 um 1,6 Punkte höher.
+
+**Im Modell:** Parameter `couple_pension_cap_factor` (Gesetz, Startjahr und Übergang), `couple_cap_share_men`, `couple_cap_share_women`, `couple_cap_share_trend_men`, `couple_cap_share_trend_women`, `couple_cap_mean_cut`, `couple_cap_form`, `couple_cap_new_pensions_only`, `couple_cap_age_decline` (Annahmen, `set_by: KI (Claude)`). Gleichungen `@eq-plafond-form`, `@eq-plafond-anhebung`, `@eq-plafond-neue-renten` und `@eq-beginn` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/new_pensions.py` (`beginning`, `rule_of_the_beginning`, `with_rules_of_the_beginning`) und `src/ahv_model/benefits/couple_cap.py` (`share_undone`, `capped_share`, `couple_cap_lift`, `lift_of_new_pensions`, `cap_lift`, `lifted`), angewendet in `run_benefits`; neue Spalten `couple_cap_lift_men` und `couple_cap_lift_women`. Herleitung: `scripts/plafonierung.py`.
 
 **Regler:** ja, `couple_pension_cap_factor` (150 bis 200 Prozent, Gruppe «Gesetz» auf der Seite «Selbst rechnen», Karte «Höchstbetrag der Renten eines Ehepaars»), und `couple_cap_new_pensions_only` (Karte «Höherer Plafond nur für neue Renten» unter «Mehr Regler: alle übrigen»). Die übrigen Annahmen haben Regler im Modell, aber nicht auf der Webseite: Sie ändern im Basisfall nichts.
 
-**Geprüft:** `tests/test_couple_cap.py` (Basisfall bitgleich, Form gegen die Tabellen des Bundesrates, Anteile und Trend aus der Statistik, Eichung 2030 und Verlauf 2031 bis 2035, Gegenprobe mit rund 300 Franken, Wirkung steigt mit dem Plafond und ist bei 150 Prozent genau 0, Bundesbeitrag geht mit, Regler ohne Abbruch über den ganzen Bereich, auch genau 200 Prozent und 200 Prozent in jedem Jahr mit dem Basisjahr, das Basisjahr bleibt unberührt, Abbruch unter 150 Prozent, nur neue Renten gegen die Tabellen 19 und 20 des Bundesrates); `uv run ahv check` (Quellen und Fundstellen).
+**Geprüft:** `tests/test_couple_cap.py` (Basisfall bitgleich, Form gegen die Tabellen des Bundesrates, Anteile und Trend aus der Statistik, Eichung 2030 und Verlauf 2031 bis 2035, Gegenprobe mit rund 300 Franken, Wirkung steigt mit dem Plafond und ist bei 150 Prozent genau 0, Bundesbeitrag geht mit, Regler ohne Abbruch über den ganzen Bereich, auch genau 200 Prozent und 200 Prozent in jedem Jahr mit dem Basisjahr, das Basisjahr bleibt unberührt, Abbruch unter 150 Prozent, nur neue Renten gegen die Reihe des BSV vom 9.12.2026); `tests/test_new_pensions.py` (Punkt 7: jeder Hebel trifft genau die neuen Renten, bei Referenzalter 64, 65 und 66); `uv run ahv check` (Quellen und Fundstellen).
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="c-3-12"></a>
+
+## C-3.12 Spätere Kürzung der Ehemänner
+
+**Frage:** Ab wann senkt die Rente der Frau die Rente des Ehemanns, wenn Frauen ihre Rente später beziehen?
+
+**Entscheid:** Plafond und Teilung der Einkommen treffen den Ehemann um so viele Jahre später, wie die Frauen ihre
+Rente später beziehen. Das gilt für AHV 21 und für jedes andere Referenzalter der Frauen.
+
+1. Massgebend ist das Alter, ab dem die Frauen Ende Jahr beziehen: 64 Jahre bis 2024, 64,25 Jahre 2025, 65 Jahre ab
+   2028. Mit einem höheren Referenzalter folgt es dem Bezug, also dem Anteil der Weitergabe.
+2. Die Kürzungen je Altersjahr stehen in den Altersfaktoren der Männer. Unter 65 Jahren ist es eine Annahme aus dem
+   Altersunterschied der Paare.
+3. Bei den Frauen ändert sich nichts. Ihre Männer beziehen meist schon eine Rente, wenn sie selbst beginnen.
+
+_Gilt ab Version 2.0._ Vorher änderte das Rentenalter der Frauen die Renten ihrer Männer nicht.
+
+**Begründung:** Die Renten eines Ehepaares werden erst gekürzt, wenn beide Anspruch auf eine Altersrente haben (Art. 35
+Abs. 1 AHVG), und die Einkommen der Ehejahre werden erst geteilt, wenn beide das Referenzalter erreicht haben
+(Art. 29quinquies Abs. 3 AHVG). Darum sinkt die mittlere Rente eines Jahrgangs Männer zwischen 65 und 74 Jahren. Die
+Altersfaktoren ([Entscheid C-3.8 (Altersfaktor des Bestands)](C-3-hoehe-der-altersrenten.md#c-3-8)) messen das an den
+Jahren 2021 bis 2024, als die Frauen mit 64 Jahren bezogen. Ab 2028 beziehen sie mit 65 Jahren. Die Kürzung fällt nicht
+weg, sie kommt ein Jahr später.
+
+Die neuen Kürzungen eines Altersjahres sind der Abstand zwischen dem gemessenen Faktor und dem Anstieg, den es ohne neue
+Kürzungen gäbe. Diesen Anstieg gibt es, weil verwitwete Männer einen Zuschlag erhalten. Mit 80 Jahren steht er in der
+Statistik, mit 65 Jahren ist er fast null. Zusammengezählt ergeben die Kürzungen den Teil der Rente, der einem Mann bis
+zu einem Alter bleibt. Verschiebt man diese Kurve um die Jahre, die die Frauen später beziehen, folgt die neue Rente.
+
+**Quellen:**
+
+- `ahvg_2026` (AHVG), Art. 29quinquies Abs. 3 Bst. a (S. 21), Art. 35 Abs. 1 Bst. a und Art. 35bis (S. 29).
+- `bfs_ahv_renten_alter` (BFS, Würfel px-x-1305000000_103), Männer 65 bis 82 Jahre, Dezember 2021 bis 2024.
+- `bfs_familien_schweiz_2021` (BFS, Familien in der Schweiz), S. 16, Grafik 3.2: Altersunterschied bei Paaren.
+
+**Verworfene Alternativen:**
+
+- Die Altersfaktoren 2026 bis 2028 anheben: Diese Jahrgänge behielten den Zuschlag ein Leben lang, spätere bekämen
+  nichts.
+- Nur AHV 21 abbilden: Ein höheres Referenzalter verschiebt die Kürzung nach derselben Regel.
+- Ehepaare einzeln rechnen: verlangt Paare mit beiden Erwerbsbiografien
+  ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)).
+
+**Wirkung:** Die Ausgaben sind ab 2026 etwas höher, weil die Männer die ungekürzte Rente ein Jahr länger erhalten: 2030 89, 2040 57 und
+2070 58 Mio. Franken. Der Fonds liegt 2040 um 1,2 und 2070 um 2,8 Prozentpunkte einer Jahresausgabe tiefer (Lauf mit
+`couple_cut_follows_wife` = 0 zum Vergleich). Ein höheres Referenzalter spart etwas weniger.
+
+**Im Modell:** Parameter `couple_cut_follows_wife`, `couple_cut_men_before_entry`, `couple_cut_men_ratio_younger`,
+`widowed_rise_men_at_entry` und `couple_cut_men_last_age`. Gleichungen `@eq-plafond-spaeter` und
+`@eq-plafond-verschiebung` im Kapitel «Leistungen». Code `src/ahv_model/benefits/later_couple_cut.py`.
+
+**Regler:** nein auf der Webseite; die Regel ist Gesetz, die übrigen Werte sind Hilfswerte.
+
+**Geprüft:** `tests/test_later_couple_cut.py`.
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="c-3-13"></a>
+
+## C-3.13 Plafond der Ehepaare zusammen mit Gutschriften und Referenzalter
+
+**Frage:** Was ändert ein höherer Plafond für Ehepaare an der Wirkung der Gutschriften und an der späteren Kürzung der Ehemänner?
+
+**Entscheid:** Ohne Plafond geben die Gutschriften der Neurente 0,031 Minimalrenten mehr als heute. Dazwischen wächst ihre
+Wirkung wie die Kosten des Plafonds. Die spätere Kürzung der Ehemänner wird im gleichen Mass kleiner.
+
+1. Der Teil der Gutschriften ist 0,0464 Minimalrenten beim Plafond von 150 Prozent, 0,0693 bei 175 und 0,0774 bei 200 Prozent.
+   So viel fällt nach der Anhebung durch den Plafond weg, wenn die Gutschriften wegfallen.
+2. Der Faktor der späteren Kürzung ([Entscheid C-3.12 (Spätere Kürzung der
+   Ehemänner)](C-3-hoehe-der-altersrenten.md#c-3-12)) gilt hoch eins minus den aufgehobenen Teil.
+3. Jeder Hebel allein und der Basisfall ändern sich durch Punkt 1 nicht.
+
+_Gilt ab Version 2.0._ Vorher wirkten Plafond und Gutschriften unabhängig voneinander.
+
+**Begründung:** Von 434’000 Ehepaaren mit zwei Altersrenten sind 384’000 plafoniert. Bei ihnen ändern Gutschriften nichts,
+weil beide Renten zusammen schon am Höchstbetrag stehen. Der Bundesrat sagt dasselbe: 92 Prozent der Paare haben
+Gutschriften, bei 70 Prozent davon ohne Wirkung. Fällt der Plafond weg, wirken die Gutschriften auch bei ihnen. Schafft man
+sie gleichzeitig ab, spart die AHV darum mehr als mit dem heutigen Plafond.
+
+Zwischen 150 und 200 Prozent folgt die Wirkung dem Anteil der Paare, die nicht mehr plafoniert sind. Eine Rechnung mit der
+Rentenformel und den Einkommen der Ehepaare gibt bei 160, 170, 180 und 190 Prozent 25, 53, 77 und 93 Prozent der ganzen
+Wirkung. Die Kosten des Plafonds, die der Bundesrat nennt, liegen bei 36, 64, 82 und 94 Prozent. Die Formel dafür (`@eq-plafond-form`)
+weicht für die Gutschriften höchstens 10 Prozentpunkte ab, eine gerade Linie 17. Mit einer geraden Linie hätte zudem ein
+Plafond von 200 statt 195 Prozent den Fonds erhöht, sobald die Gutschriften wegfallen. Das kann nicht sein.
+
+Die spätere Kürzung der Ehemänner ist zum grössten Teil der Plafond, der erst mit der Rente der Frau beginnt. Gibt es
+keinen Plafond mehr, kommt auch nichts später.
+
+**Quellen:**
+
+- `bsv_ahv_statistik_2025` (AHV-Statistik 2025), S. 8: 384’000 von 434’000 Ehepaaren plafoniert.
+- `ahvg_2026` (AHVG), Art. 29sexies Abs. 3, Art. 34 und Art. 35.
+- `parlament_anfrage_05_1143` (Antwort des Bundesrates auf die Anfrage 05.1143, 2005), S. 3 (92 und 70 Prozent).
+- `bfs_ahv_t09_3_einkommen_paare` (BFS, AHV-Statistik, Tabelle T9.3), Dezember 2025: massgebende Einkommen der Ehepaare für die
+  Rechnung mit der Rentenformel.
+- `br_botschaft_ehepaarinitiative_2025` (Botschaft des Bundesrates zur Volksinitiative, 2025), S. 57, Tabellen 16 und 17.
+
+**Verworfene Alternativen:**
+
+- Die Wirkung der Gutschriften unabhängig vom Plafond: rechnet die gemeinsame Wirkung beider Hebel zu klein.
+- Eine gerade Linie zwischen 150 und 200 Prozent: weicht stärker von der Rentenformel ab und gibt nahe bei 200 Prozent ein
+  falsches Vorzeichen.
+- Den Wegfall der Gutschriften vor der Anhebung durch den Plafond abziehen: Der Plafond höbe ihn noch einmal an.
+
+**Wirkung:** Nur wenn der Plafond höher ist als heute und zugleich die Gutschriften oder das Bezugsalter der Frauen
+anders sind. Hebt man ab 2030 den Plafond auf und schafft zugleich die Gutschriften ab, liegt der Fonds 2040 bei −12,6 und 2070 bei −215,4
+Prozent einer Jahresausgabe. Ohne diese Regel wären es −17,0 und −261,8 Prozent (`credit_effect_capped` = 0).
+
+**Im Modell:** Parameter `credit_effect_capped`, Gleichung `@eq-gutschriften-plafond` im Kapitel «Leistungen». Code
+`src/ahv_model/benefits/credits.py` und `later_couple_cut.py`.
+
+**Regler:** nein; Plafond und Gutschriften haben eigene Regler.
+
+**Geprüft:** `tests/test_cap_with_credits.py`.
 
 **Festgelegt von:** der KI (Claude).
