@@ -217,6 +217,7 @@ und ohne Schwelle.
    und 2130.
 2. Eine Änderung, die Zahlen verschieben soll, nennt im Pull Request die Kernzahlen vorher und nachher.
 3. Eine Änderung, die Zahlen nicht verschieben soll, zeigt, dass alle Szenarien bitgleich bleiben.
+4. Werte, die nur auf einer Seite stehen, zählt die Zusammenfassung eigens und nennt ihre Grösse zuoberst.
 
 **Begründung:** Wer eine Änderung freigibt, muss wissen, was sie an den Ergebnissen ändert. Eine Formel kann richtig
 aussehen und trotzdem den Fonds 2070 um Milliarden verschieben. Der Vergleich mit dem Hauptzweig zeigt das bei jedem
@@ -247,7 +248,7 @@ eines Stands), `src/ahv_model/compare.py` mit dem Befehl `uv run ahv compare`; `
 (`test_compare_adds_the_note_for_years_after_the_comparison`) ruft `uv run ahv compare` mit zwei gleichen Ständen auf
 und prüft nur, dass der Befehl läuft und den Hinweis zu Jahren nach dem Abgleich mit dem BSV genau dann ausgibt, wenn
 solche Jahre vorkommen. `tests/test_cli.py` prüft die Differenzen und die Tabelle
-(`test_compare_puts_moved_values_first_and_marks_a_missing_value`) und die Meldungen bei einer fehlenden Datei, bei
+(`test_compare_names_the_values_of_one_side_first_and_then_those_that_moved`) und die Meldungen bei einer fehlenden Datei, bei
 fehlenden Spalten und bei Werten, die keine Zahlen sind (`test_compare_reports_…`). Den bitgleichen Vergleich
 (Teilregel 3) rechnet `scripts/vergleich_mit_main.py` von Hand gegen einen Checkout des Hauptzweigs.
 
