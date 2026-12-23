@@ -183,7 +183,7 @@ function chartBox(getConfig, title) {
 
 // Im Vortrag füllt die Grafik die Folie, und ihre Schrift wächst mit dem Bildschirm mit.
 const zoom = () => (state.presenting ? Math.min(2.2, Math.max(1, innerWidth / 1120)) : 1);
-const chartHeight = (normal) => (state.presenting ? Math.max(280, Math.round((innerHeight * 0.6) / zoom())) : normal);
+const chartHeight = (normal) => (state.presenting ? Math.max(260, Math.round((innerHeight * 0.56) / zoom())) : normal);
 
 // Die Linie ohne Änderung; stehen Varianten auf verschiedenen Szenarien des BFS, eine je Szenario.
 function plainSeries(list, extra = {}) {
@@ -219,7 +219,7 @@ function bars(rows) {
   const digits = largest < 10000 ? 2 : 1;
   return el(
     "ul",
-    { class: "balken" },
+    { class: `balken${rows.length > 6 ? " viele" : ""}` },
     rows.map((row) => {
       const bar = el("span", { class: `balken-stab ${row.cls ?? ""}${row.value < 0 ? " minus" : ""}` });
       bar.style.left = `${((Math.min(0, row.value) - low) / span) * 100}%`;
@@ -329,7 +329,7 @@ function solutionSection(one, number, count) {
     el(
       "div",
       { class: "vortrag-spalten" },
-      el("div", {}, el("p", { class: "vortrag-text" }, standText(one)), state.foreign && !one.note ? null : note, el("h3", {}, t("vortrag.eingestellt")), el("ul", { class: "vortrag-liste" }, settings.map((line) => el("li", {}, line.text)), one.scenario === "base" ? null : el("li", {}, t("vortrag.szenario", { szenario: t(`lauf.${one.scenario}`) }))), el("p", { class: "nur-bildschirm" }, el("a", { href: `${root}rechner.html#${writeSettings(annahmen, one.scenario, one.values, stand.version)}` }, t("vortrag.oeffnen")))),
+      el("div", {}, el("p", { class: "vortrag-text" }, standText(one)), state.foreign && !one.note ? null : note, el("h3", {}, t("vortrag.eingestellt")), el("ul", { class: `vortrag-liste${settings.length > 5 ? " viele" : ""}` }, settings.map((line) => el("li", {}, line.short ?? line.text)), one.scenario === "base" ? null : el("li", {}, t("vortrag.szenario", { szenario: t(`lauf.${one.scenario}`) }))), el("p", { class: "nur-bildschirm" }, el("a", { href: `${root}rechner.html#${writeSettings(annahmen, one.scenario, one.values, stand.version)}` }, t("vortrag.oeffnen")))),
       chart.node,
     ),
   );
