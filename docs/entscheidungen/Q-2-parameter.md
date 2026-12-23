@@ -192,8 +192,8 @@ mit `bfs_szenarien_2025_ziffern` (Würfel px-x-0104000000_103, Referenzszenario,
 - Tief und Hoch als eigene Dateien: Beim Lesen eines Parameters sähe man nicht, wie stark er schwankt.
 - Fehlender Wert heisst «wie Basis»: Ein vergessener Eintrag gäbe still falsche Ergebnisse.
 
-**Wirkung:** Die Szenariowerte ergeben die Läufe Tief und Hoch. Fonds 2040: Tief −609, Basis 30’946, Hoch
-61’791 Mio. Franken ([Kernzahlen der Läufe](kernzahlen.md), Abschnitt «Basisfall und die Szenarien Tief und Hoch»).
+**Wirkung:** Die Szenariowerte ergeben die Läufe Tief und Hoch. Fonds 2040: Tief −5’604, Basis 25’721, Hoch
+56’236 Mio. Franken ([Kernzahlen der Läufe](kernzahlen.md), Abschnitt «Basisfall und die Szenarien Tief und Hoch»).
 
 **Im Modell:** Feld `scenarios`; `Parameter.own_specs`, `Parameter.spec_for` und die Prüfungen in
 `Parameter._check_value_and_range` und `load_parameter_set` (`src/ahv_model/parameters.py`).
@@ -797,7 +797,7 @@ eingestellt hat; Entscheid Q-2.9 kennt dafür keinen der zwei Werte von `set_by`
 - Der eigene Weg beginnt weiter beim amtlichen Pfad: Wer das Szenario «tief» des BFS nachstellt, sieht 2025 die
   Messung (1,28), die eigene Linie aber bei 1,40.
 - Der Messwert-Start als Nebenwirkung jeder Einstellung, auch eines Werts nur für 2130: Dann änderte ein Wert für 2130
-  auch die Jahre davor, ohne dass man es merkt (Einwanderungen 2130 auf 120’000: Fonds 2040 49,5 statt 35,8 Prozent,
+  auch die Jahre davor, ohne dass man es merkt (Einwanderungen 2130 auf 120’000: Fonds 2040 45,9 statt 29,8 Prozent,
   weil 2025 204’261 gemessen wurden und das Szenario mit 180’000 rechnet), und die Wirkung dieser Karte würde dem Wert
   2130 zugerechnet statt dem Start. Darum ein eigener Schalter, der nur bei einem Stützpunkt bis zum Horizont von
   selbst eingeschaltet ist.

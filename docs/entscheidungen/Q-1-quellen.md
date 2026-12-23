@@ -461,8 +461,8 @@ Herausgeber stehen, kann ein Wert, der sich auf sie stützt, nie als amtlich ers
 - Vergleichszahlen als amtliche Werte führen: Sie beschreiben die Schweiz nicht amtlich.
 
 **Wirkung:** Vergleichszahlen wirken nur über Bandbreiten und Vergleichsläufe. Ein Beispiel: Steigt die
-Lebenserwartung nach 2075 um 0,1 Jahre pro Jahr wie bei UNO und Eurostat, liegt der Fonds 2130 bei −812’052 statt
-132’249 Mio. Franken ([Kernzahlen der Läufe](kernzahlen.md#lebenserwartung_uno_eurostat), Datei
+Lebenserwartung nach 2075 um 0,1 Jahre pro Jahr wie bei UNO und Eurostat, liegt der Fonds 2130 bei −1’401’247 statt
+−483’611 Mio. Franken ([Kernzahlen der Läufe](kernzahlen.md#lebenserwartung_uno_eurostat), Datei
 `parameters/scenarios/lebenserwartung_uno_eurostat.yaml`).
 
 **Im Modell:** Einträge der Art `publication` in `data/sources.yaml`; `SourceRegistry.is_official` und
