@@ -9,8 +9,9 @@ Parameterwerte) und Resultate (Auswirkungen auf die Ergebnisse).
 
 ## [Unveröffentlicht]
 
-Vorgeschlagene Version: 1.1.0. Der Basisfall ändert sich mit der Schlussprüfung (nächster Abschnitt). Die übrigen Einträge
-darunter lassen ihn unverändert. Ihre Zahlen stammen vom Stand vor der Schlussprüfung, wo nichts anderes steht.
+Version 1.1.0 ist vorbereitet. Die Nummer gilt mit der Freigabe beim Zusammenführen. Der Basisfall ändert sich mit der
+Schlussprüfung (nächster Abschnitt). Die übrigen Einträge darunter lassen ihn unverändert. Ihre Zahlen stammen vom Stand vor der
+Schlussprüfung, wo nichts anderes steht.
 
 ### Schlussprüfung (Auftrag 125)
 
