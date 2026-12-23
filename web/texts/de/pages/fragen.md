@@ -18,7 +18,7 @@ Nach der Rechnung von OpenAHV sinkt der Fonds [[m fund_below_one_expenditure_fir
 
 **Warum andere ein späteres Jahr nennen können:** Der Fonds hat der Invalidenversicherung (IV) [[a darlehen base 2040]] geliehen. Damit kann die AHV keine Renten zahlen. Die IV zahlt es erst zurück, wenn sie selbst genug Geld hat (Art. 22 Ausgleichsfondsgesetz), und das BSV rechnet bis 2040 in keinem Szenario damit. Zählt man das Darlehen trotzdem mit, wie die Spalte «Kapital» des BSV und die Linie in der Grafik, fällt der Fonds erst [[m fund_negative_first base]] unter null ([[d D-2.1]]).
 
-**Knapp wird es schon vorher.** Ein Teil des Geldes steckt im laufenden Betrieb, zum Beispiel in Beiträgen, die noch nicht eingegangen sind. Ende 2025 waren es 5,3 Milliarden Franken (compenswiss, Geschäftsbericht 2025, S. 32).
+**Schon vorher ist nichts mehr angelegt.** Ein Teil des Geldes steckt im laufenden Betrieb, vor allem in Beiträgen, die noch nicht eingegangen sind. Ende 2025 waren es 5,3 Milliarden Franken (compenswiss, Geschäftsbericht 2025, S. 32). Auch damit lassen sich keine Renten zahlen (Bundesrat, BBl 2024 2747, S. 9). Ohne dieses Geld müsste sich die AHV schon ab [[m fund_debt_interest_first base]] Geld leihen, um alle Renten zu zahlen, mit «BFS tief» ab [[m fund_debt_interest_first low]]. Von da an rechnet das Modell Schuldzins.
 
 Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin das heutige Gesetz ohne Reform führt. [Zur Grafik auf der Startseite](index.html)
 

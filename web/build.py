@@ -182,7 +182,13 @@ class Site:
             return self.number_button(label, f"q|{column}|{run_id}|{year}")
         if kind == "m":  # a landmark year of a run
             name, run_id = parts
-            year = self.data["runs"][run_id]["landmarks"][name]
+            marks = self.data["runs"][run_id]["landmarks"]
+            year = marks[name]
+            if year is None and name.startswith("fund_used_up") and not money_lasts(marks):
+                raise BuildError(
+                    f"Lauf «{run_id}»: «nie aufgebraucht» gilt nur, solange Geld angelegt ist "
+                    "(Entscheid D-2.1)"
+                )
             if year is None:
                 return html.escape(
                     self.texts["zahl.nie"].replace("{jahr}", str(model["last_year"]))
@@ -626,6 +632,23 @@ def example_numbers(site: Site) -> dict[str, str]:
     return example_enough(site, example["based_on"], settings, example["enough"])
 
 
+def money_lasts(landmarks: dict[str, int | None]) -> bool:
+    """Whether a run has money invested up to its last year: only then a page says «nie»."""
+    return landmarks["fund_debt_interest_first"] is None
+
+
+def used_up_words(site: Site, landmarks: dict[str, int | None]) -> str:
+    """The year the money of the fund is used up, or the words for a run without one (D-2.1)."""
+    year = landmarks["fund_used_up_first"]
+    if year is not None:
+        return str(year)
+    if money_lasts(landmarks):
+        return site.texts["zahl.nie"].replace("{jahr}", str(site.data["model"]["last_year"]))
+    return site.texts["zahl.nichts_angelegt"].replace(
+        "{jahr}", str(landmarks["fund_debt_interest_first"])
+    )
+
+
 def examples(site: Site) -> list[dict[str, Any]]:
     """The prepared examples: slider values, texts and what the model computes for them.
 
@@ -716,8 +739,8 @@ def examples(site: Site) -> list[dict[str, Any]]:
                     key: format_parameter(site.data["parameters"][key], setting_number(value))
                     for key, value in upper.items()
                 },
-                "used_up_first": run["landmarks"]["fund_used_up_first"],
-                "used_up_first_official": official["landmarks"]["fund_used_up_first"],
+                "used_up": used_up_words(site, run["landmarks"]),
+                "used_up_official": used_up_words(site, official["landmarks"]),
                 "effect": None
                 if not explain
                 else example_effect(site, based_on, settings, int(explain["year"])),
@@ -745,11 +768,6 @@ def examples_html(site: Site) -> str:
     """The prepared examples as cards: what is set, what the model computes, a link to try it."""
     texts = site.texts
 
-    def year_text(year: int | None) -> str:
-        if year is None:
-            return texts["zahl.nie"].replace("{jahr}", str(site.data["model"]["last_year"]))
-        return str(year)
-
     def ratio(value: float) -> str:
         return format_quantity(value, "percent_of_expenditure", texts).replace(" ", NARROW_SPACE)
 
@@ -760,10 +778,9 @@ def examples_html(site: Site) -> str:
             wert=ratio(example["fund_ratio"]),
             basis=ratio(example["fund_ratio_official"]),
         )
-        same = example["used_up_first"] == example["used_up_first_official"]
+        same = example["used_up"] == example["used_up_official"]
         used_up = texts["beispiel.aufgebraucht_gleich" if same else "beispiel.aufgebraucht"].format(
-            wert=year_text(example["used_up_first"]),
-            basis=year_text(example["used_up_first_official"]),
+            wert=example["used_up"], basis=example["used_up_official"]
         )
         extra = []
         if example["fund_ratio_upper"] is not None:

@@ -20,9 +20,11 @@ export function enoughSentence(result, values) {
   const lowest = ratio.reduce((best, value, i) => (value < ratio[best] ? i : best), 0);
   const words = { ende: laeufe.model.last_year, tief_jahr: first + lowest, tief: `${formatNumber(ratio[lowest], 0)} %` };
   const below = spansBelow({ first, values: ratio }, GUIDE);
-  const empty = result.landmarks.fund_used_up_first;
+  // Zwei Marken (Entscheid D-2.1): das Geld ist aufgebraucht, und schon vorher ist nichts mehr angelegt.
+  const { fund_used_up_first: empty, fund_debt_interest_first: borrowing } = result.landmarks;
   const text = () => {
-    if (empty !== null) return t("reicht.leer", { jahr: empty });
+    if (empty !== null) return t(borrowing !== null && borrowing < empty ? "reicht.leer_vorher" : "reicht.leer", { jahr: empty, ab: borrowing });
+    if (borrowing !== null) return t("reicht.nichts_angelegt", { ab: borrowing });
     if (!below.length) return t("reicht.ja", words);
     const span = { ...words, von: below[0].von, bis: below.at(-1).bis, ab: below.at(-1).bis + 1 };
     if (span.bis < first + SOON) return t("reicht.bald", span);

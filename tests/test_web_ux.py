@@ -668,6 +668,9 @@ def test_the_numbers_on_a_card_are_those_the_model_computes(
         value = ratio(run["yearly"]["fund_ratio"][place])
         basis = ratio(official["yearly"]["fund_ratio"][place])
         assert value != basis, f"{example['id']}: the example changes nothing"
+        for shown in (run["landmarks"], official["landmarks"]):
+            # «nie» only where money stays invested (decision D-2.1)
+            assert shown["fund_used_up_first"] or shown["fund_debt_interest_first"] is None
         used_up = first_year(run["landmarks"]["fund_used_up_first"])
         used_up_official = first_year(official["landmarks"]["fund_used_up_first"])
         # Never «2047 statt 2047»: where nothing changes, the card says so.

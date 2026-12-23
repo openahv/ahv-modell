@@ -127,8 +127,9 @@ def test_landmarks_read_the_years_off_the_table() -> None:
             "fund": [60.0, 55.0, 54.0, 20.0, -3.0, -1.0, 2.0],
             "iv_debt": [21.0] * 7,
             "fund_excl_iv_debt": [39.0, 34.0, 33.0, -1.0, -24.0, -22.0, -19.0],
-            # what earns a return: the fund without the debt a year before plus half the result
-            # -, 39, 33, 31.5, -1.5, -22, -19.5
+            # 32 are tied up in the running business; what earns a return is the money invested a
+            # year before plus half the result: -, 7, 1, -0.5, -33.5, -54, -51.5
+            "fund_invested": [7.0, 2.0, 1.0, -33.0, -56.0, -54.0, -51.0],
             "pay_as_you_go_result": [1.0, 0.0, -2.0, -3.0, -1.0, 4.0, 5.0],
         },
         index=range(2025, 2032),
@@ -138,7 +139,7 @@ def test_landmarks_read_the_years_off_the_table() -> None:
         "fund_used_up_first": 2028,
         "fund_used_up_last": 2031,
         "fund_used_up_years": 4,
-        "fund_debt_interest_first": 2029,
+        "fund_debt_interest_first": 2028,
         "fund_negative_first": 2029,
         "fund_negative_last": 2030,
         "fund_negative_years": 2,
@@ -154,6 +155,7 @@ def test_landmarks_without_such_a_year_are_empty() -> None:
             "fund": [60.0, 70.0],
             "iv_debt": [10.0, 10.0],
             "fund_excl_iv_debt": [50.0, 60.0],
+            "fund_invested": [40.0, 50.0],
             "pay_as_you_go_result": [1.0, 2.0],
         },
         index=[2025, 2026],

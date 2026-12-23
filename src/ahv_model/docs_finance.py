@@ -2253,7 +2253,7 @@ def _negative_fund_variables(
     expenditure, and the fund in percent of the expenditure in 2070, 2100 and 2130 in the base case
     and with the rates of :data:`NEGATIVE_FUND_RATES` (one run each).
     """
-    used_up = yearly.index[indicators.used_up(yearly["fund_excl_iv_debt"].to_numpy())]
+    used_up = yearly.index[indicators.used_up(yearly[indicators.USED_UP_COLUMN].to_numpy())]
     negative = yearly.index[yearly["fund"] < 0]
     share = yearly["investment_result"] / yearly["expenditure"] * 100
     values = {

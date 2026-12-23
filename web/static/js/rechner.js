@@ -244,10 +244,13 @@ function landmarkTile(name) {
   // Gross steht nur «nie»; bis wann das gilt, steht darunter (auf dem Handy ist die Kachel schmal).
   const shown = (state.result ?? laeufe.runs[state.scenario]).landmarks[name];
   const never = shown === null && (state.result || !hasSettings());
-  const big = never ? t("rechner.kachel_nie") : text(shown);
+  // «Nie» gilt nur, solange auch Geld angelegt ist (Entscheid D-2.1). Sonst steht das Jahr, ab dem nichts mehr angelegt ist.
+  const borrowing = name === "fund_used_up_first" ? (state.result ?? laeufe.runs[state.scenario]).landmarks.fund_debt_interest_first : null;
+  const big = never ? t(borrowing === null ? "rechner.kachel_nie" : "rechner.kachel_nie_ganz") : text(shown);
   const own = state.result ? numberButton(big, `m|${name}|eigen`, { run: state.result }) : null;
   const plain = numberButton(hasSettings() ? text(laeufe.runs[state.scenario].landmarks[name]) : big, `m|${name}|${state.scenario}`);
-  return tile(t(`kachel.${name}`), own, plain, never ? t("rechner.kachel_nie_bis", { jahr: laeufe.model.last_year }) : null);
+  const note = borrowing !== null ? t("rechner.kachel_nichts_angelegt", { jahr: borrowing }) : never ? t("rechner.kachel_nie_bis", { jahr: laeufe.model.last_year }) : null;
+  return tile(t(`kachel.${name}`), own, plain, note);
 }
 
 function quantityPoints(column, year) {

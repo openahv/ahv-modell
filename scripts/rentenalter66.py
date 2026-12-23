@@ -565,7 +565,7 @@ def combination_table(base: pd.DataFrame) -> list[str]:
     ]
     for name, y in cases.items():
         used_up = [
-            int(year) for year in y.index if indicators.used_up(y["fund_excl_iv_debt"][year])
+            int(year) for year in y.index if indicators.used_up(y[indicators.USED_UP_COLUMN][year])
         ]
         rows.append(
             f"| {name} | {number(y['fund_ratio'][2040], 1)} | {number(y['fund_ratio'][2070], 1)} | {used_up[0] if used_up else 'nie'} |"
@@ -660,7 +660,7 @@ def render() -> str:
     )
     for name, y in cases:
         used_up = [
-            int(year) for year in y.index if indicators.used_up(y["fund_excl_iv_debt"][year])
+            int(year) for year in y.index if indicators.used_up(y[indicators.USED_UP_COLUMN][year])
         ]
         lines.append(
             f"| {name} | {number(y['fund_ratio'][2040], 1)} | {number(y['fund_ratio'][2070], 1)} | {number(y['pay_as_you_go_share'][2040], 1, True)} | {used_up[0] if used_up else 'nie'} |"

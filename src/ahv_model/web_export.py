@@ -297,6 +297,14 @@ QUANTITIES: tuple[Quantity, ...] = (
     *_with_2025_prices(
         Quantity("fund_excl_iv_debt", "chf_million", ("D-2.1", "D-2.2"), ("iv_debt_to_ahv",))
     ),
+    *_with_2025_prices(
+        Quantity(
+            "fund_invested",
+            "chf_million",
+            ("D-2.1", "D-2.6"),
+            ("iv_debt_to_ahv", "fund_tied_up_share"),
+        )
+    ),
     Quantity("pay_as_you_go_share", "percent_of_expenditure", ("D-3.1", "D-4.1")),
     *_with_2025_prices(Quantity("pay_as_you_go_result", "chf_million", ("D-4.1", "D-3.1"))),
     *_with_2025_prices(
@@ -597,9 +605,10 @@ def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
       that ends without money in the fund, the loan to the IV left out
       (:func:`ahv_model.finance.indicators.used_up`, decision D-2.1), and the number of such years.
       This is what the website calls «aufgebraucht».
-    * ``fund_debt_interest_first``: first year in which the model charges interest on a debt of the
-      fund instead of paying a return (:func:`ahv_model.finance.fund.interest_bearing_capital`,
-      decision D-2.5).
+    * ``fund_debt_interest_first``: first year in which nothing is invested any more and the AHV
+      would have to borrow: the model charges interest on a debt instead of paying a return
+      (:func:`ahv_model.finance.fund.interest_bearing_capital`, decision D-2.5). Never later than
+      ``fund_used_up_first`` plus one year; only a run without this year has money that lasts.
     * ``fund_negative_first``, ``fund_negative_last``, ``fund_negative_years``: first and last
       year with a negative fund, the loan to the IV included, and the number of such years: where
       the line of the chart lies below zero.
@@ -610,11 +619,13 @@ def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
     ``None`` if no year of the run meets the condition.
     """
     below = yearly.index[yearly["fund_ratio"] < ONE_YEAR_OF_EXPENDITURE]
-    used_up = yearly.index[indicators.used_up(yearly["fund_excl_iv_debt"].to_numpy())]
-    invested = interest_bearing_capital(
+    used_up = yearly.index[indicators.used_up(yearly[indicators.USED_UP_COLUMN].to_numpy())]
+    tied_up = yearly["fund_excl_iv_debt"] - yearly[indicators.INVESTED_COLUMN]
+    bearing = interest_bearing_capital(
         yearly["fund"].shift(1).to_numpy(),
         yearly["iv_debt"].shift(1).to_numpy(),
         yearly["pay_as_you_go_result"].to_numpy(),
+        tied_up.shift(1).to_numpy(),
     )
     negative = yearly.index[yearly["fund"] < 0]
     deficit = yearly.index[yearly["pay_as_you_go_result"] < 0]
@@ -623,7 +634,7 @@ def landmarks(yearly: pd.DataFrame) -> dict[str, int | None]:
         "fund_used_up_first": _first(used_up),
         "fund_used_up_last": _last(used_up),
         "fund_used_up_years": len(used_up),
-        "fund_debt_interest_first": _first(yearly.index[invested < 0]),
+        "fund_debt_interest_first": _first(yearly.index[bearing < 0]),
         "fund_negative_first": _first(negative),
         "fund_negative_last": _last(negative),
         "fund_negative_years": len(negative),
@@ -643,7 +654,7 @@ def periods(yearly: pd.DataFrame) -> dict[str, dict[str, int] | None]:
       largest; it begins with the year before the first of these rises.
     """
     years = [int(year) for year in yearly.index]
-    used_up = yearly.index[indicators.used_up(yearly["fund_excl_iv_debt"].to_numpy())]
+    used_up = yearly.index[indicators.used_up(yearly[indicators.USED_UP_COLUMN].to_numpy())]
     ratio = [float(value) for value in yearly["old_age_dependency_ratio"]]
     rise = {year: ratio[place] - ratio[place - 1] for place, year in enumerate(years) if place}
     largest = max(rise.values())

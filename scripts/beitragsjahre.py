@@ -124,7 +124,9 @@ def effect_rows() -> list[str]:
 
     def row(name: str, results: Results) -> str:
         y = results.yearly
-        used_up = [year for year in y.index if indicators.used_up(y["fund_excl_iv_debt"][year])]
+        used_up = [
+            year for year in y.index if indicators.used_up(y[indicators.USED_UP_COLUMN][year])
+        ]
         saved = [
             float(base["expenditure_2025_prices"][t] - y["expenditure_2025_prices"][t])
             for t in YEARS

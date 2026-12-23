@@ -275,8 +275,10 @@ export function fixedNotes(to) {
 // Die Marke in dem Jahr, an dessen Ende das Geld im Fonds aufgebraucht ist (Entscheid D-2.1). Die Linie zählt das Darlehen
 // an die Invalidenversicherung mit, wie das BSV, und fällt darum erst später unter null.
 export function usedUpMarks(column, run) {
-  const year = column.startsWith("fund") ? (run?.landmarks.fund_used_up_first ?? null) : null;
-  return year === null ? [] : [{ year, label: t("grafik.marke_aufgebraucht", { jahr: year }) }];
+  if (!column.startsWith("fund") || !run) return [];
+  const { fund_used_up_first: empty, fund_debt_interest_first: borrowing } = run.landmarks;
+  if (empty !== null) return [{ year: empty, label: t("grafik.marke_aufgebraucht", { jahr: empty }) }];
+  return borrowing === null ? [] : [{ year: borrowing, label: t("grafik.marke_nichts_angelegt", { jahr: borrowing }) }];
 }
 
 // Was ein Fonds unter null heisst, wenn eine Linie des Zeitraums dorthin fällt (Entscheid D-2.5).

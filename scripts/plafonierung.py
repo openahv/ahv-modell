@@ -350,7 +350,7 @@ def number(value: float, decimals: int = 1, signed: bool = False) -> str:
 
 def empty_year(table: pd.DataFrame) -> str:
     """First year that ends without money in the fund (decision D-2.1), or «nach 2130»."""
-    used_up = table.index[indicators.used_up(table["fund_excl_iv_debt"].to_numpy())]
+    used_up = table.index[indicators.used_up(table[indicators.USED_UP_COLUMN].to_numpy())]
     return str(int(used_up[0])) if len(used_up) else "nach " + str(int(table.index[-1]))
 
 

@@ -1,5 +1,8 @@
 """«Aufgebraucht» has one meaning everywhere: the fund without the loan to the IV (decision D-2.1).
 
+Before that year nothing is invested any more: the rest is tied up in the running business, and the
+AHV would have to borrow. The second landmark says when. Only a run without it has money that lasts.
+
 The tests do not name the years of the base case: they check the rule against the yearly table and
 against what the model does, so they hold when a value of the model changes.
 """
@@ -14,6 +17,8 @@ import numpy as np
 import pytest
 
 from ahv_model import paths, stochastic, web_export
+from ahv_model.finance import YEARLY_COLUMNS as FINANCE_COLUMNS
+from ahv_model.finance import indicators
 from ahv_model.model import load_inputs
 from ahv_model.yaml_io import read_yaml
 
@@ -59,16 +64,33 @@ def test_the_landmarks_say_when_the_money_is_gone_and_when_debt_interest_begins(
     first_interest = YEARS[int(np.argmax(changed))] if changed.any() else None
     assert marks["fund_debt_interest_first"] == first_interest
 
-    # Where the model charges interest on a debt, no page may say that the money lasts.
-    if first_interest is not None:
-        assert marks["fund_used_up_first"] is not None
+    # The money that is invested runs out before the fund without the loan does, at the latest in
+    # the same year, so a run without interest on a debt has money that lasts.
+    if gone:
+        assert first_interest is not None and first_interest <= gone[0] + 1
+    invested = [y for y, m in zip(YEARS, yearly["fund_invested"], strict=True) if m < 0]
+    assert (first_interest is None) == (not [y for y in invested if y < YEARS[-1]])
 
 
-def test_the_example_of_the_final_check_is_one_where_only_the_money_runs_out() -> None:
-    """The line stays above zero, the money is gone for some years: the calculator must say no."""
-    result = calculated("base", MIXED_INDEX)
-    assert result["landmarks"]["fund_negative_first"] is None
-    assert result["landmarks"]["fund_used_up_first"] is not None
+def test_one_name_decides_which_money_counts() -> None:
+    """Every place that says «aufgebraucht» reads the one name in the indicators."""
+    assert stochastic.USED_UP_COLUMN == indicators.USED_UP_COLUMN
+    assert indicators.USED_UP_COLUMN in FINANCE_COLUMNS
+    assert indicators.INVESTED_COLUMN in FINANCE_COLUMNS
+    source = paths.REPO_ROOT / "src" / "ahv_model"
+    for file in [*source.rglob("*.py"), *(paths.REPO_ROOT / "scripts").glob("*.py")]:
+        assert 'used_up(y["' not in file.read_text(encoding="utf-8"), file.name
+
+
+def test_the_example_of_the_final_check_runs_out_of_money_before_its_line_falls_below_zero() -> (
+    None
+):
+    """The money is gone for years while the line with the loan is still above zero."""
+    marks = calculated("base", MIXED_INDEX)["landmarks"]
+    assert marks["fund_debt_interest_first"] < marks["fund_used_up_first"]
+    assert marks["fund_negative_first"] is None or (
+        marks["fund_used_up_first"] < marks["fund_negative_first"]
+    )
 
 
 def test_the_simulation_uses_the_same_rule() -> None:
@@ -79,11 +101,15 @@ def test_the_simulation_uses_the_same_rule() -> None:
     money = np.array([[5.0, 1.0, -1.0, 2.0], [5.0, 4.0, 3.0, 2.0], [-1.0, -2.0, -3.0, -4.0]])
     simulation = stochastic.Simulation(
         years=np.arange(2025, 2029),
-        values={"fund_excl_iv_debt": money, "fund": money + 10},
+        values={"fund_excl_iv_debt": money, "fund": money + 10, "fund_invested": money - 2.5},
         failed=0,
     )
     first = stochastic.empty_years(simulation)
     assert first[0] == 2027 and np.isnan(first[1]) and first[2] == 2025
+    # 2.5 are tied up in the running business: the invested money is gone earlier, and in the
+    # second run, too
+    earlier = stochastic.empty_years(simulation, indicators.INVESTED_COLUMN)
+    assert list(earlier) == [2026, 2028, 2025]
     assert stochastic.USED_UP_COLUMN in stochastic.RUN_COLUMNS
 
 

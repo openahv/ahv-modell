@@ -51,25 +51,37 @@ def fund_ratio(fund: np.ndarray, expenditure: np.ndarray) -> np.ndarray:
     return 100 * fund / expenditure
 
 
-def used_up(fund_excl_iv_debt: np.ndarray) -> np.ndarray:
-    r"""Whether the money of the fund is used up, :math:`F(t) - D^{\text{IV}}(t) < 0`.
+USED_UP_COLUMN = "fund_excl_iv_debt"
+"""The money that counts for «aufgebraucht» (Entscheid D-2.1): a column of the yearly table.
+
+``"fund_excl_iv_debt"`` is the fund without the loan to the IV, the second column of the BSV. With
+``"fund_invested"`` a fund would be used up once nothing is invested any more. The website, the
+simulation, the report and the scripts all read this one name."""
+
+INVESTED_COLUMN = "fund_invested"
+"""The money that is invested: without the loan to the IV and without the money tied up in the
+running business. Below zero the AHV would have to borrow (Entscheide D-2.1, D-2.5 and D-2.6)."""
+
+
+def used_up(money: np.ndarray) -> np.ndarray:
+    r"""Whether the money of the fund is used up at the end of a year, :math:`F(t) - D(t) < 0`.
 
     The one rule behind «aufgebraucht» on the website, in the simulation and in the report
-    (Entscheid D-2.1): the fund without the loan to the IV, which pays no pensions. The fund with
-    the loan falls below zero later. Percentages of the fund keep the loan, as the BSV does.
+    (Entscheid D-2.1), applied to the column :data:`USED_UP_COLUMN`: the fund without the loan to
+    the IV, which pays no pensions. The fund with the loan falls below zero later, the invested
+    money (:data:`INVESTED_COLUMN`) earlier. Percentages of the fund keep the loan, as the BSV does.
 
     Parameters
     ----------
-    fund_excl_iv_debt : numpy.ndarray
-        :math:`F(t) - D^{\text{IV}}(t)`, fund without the debt of the IV at the end of the year,
-        million francs, any shape.
+    money : numpy.ndarray
+        The column :data:`USED_UP_COLUMN` at the end of the year, million francs, any shape.
 
     Returns
     -------
     numpy.ndarray
         ``True`` in a year that ends without money, same shape.
     """
-    return fund_excl_iv_debt < 0
+    return money < 0
 
 
 def pay_as_you_go_share(pay_as_you_go_result: np.ndarray, expenditure: np.ndarray) -> np.ndarray:

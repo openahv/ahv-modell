@@ -169,10 +169,10 @@ FAN_COLUMNS = (
 """Quantities of the fan: fund and pay-as-you-go result in percent of the expenditure, and the
 pay-as-you-go result and the expenditure in million francs at prices of the base year."""
 
-USED_UP_COLUMN = "fund_excl_iv_debt"
+USED_UP_COLUMN = indicators.USED_UP_COLUMN
 """The quantity that is below zero once the money of the fund is used up (decision D-2.1)."""
 
-RUN_COLUMNS = (*FAN_COLUMNS, "fund", USED_UP_COLUMN, "expenditure")
+RUN_COLUMNS = (*FAN_COLUMNS, "fund", "fund_excl_iv_debt", indicators.INVESTED_COLUMN, "expenditure")
 """The columns of the yearly table a simulation keeps of every run, here and in the browser."""
 
 
@@ -957,13 +957,15 @@ def simulate(
 # --------------------------------------------------------------------------------------
 
 
-def empty_years(simulation: Simulation) -> np.ndarray:
+def empty_years(simulation: Simulation, column: str = USED_UP_COLUMN) -> np.ndarray:
     """First year without money in the fund in each run («aufgebraucht»); ``NaN`` if never.
 
     The rule of the website and the report (:func:`ahv_model.finance.indicators.used_up`,
-    decision D-2.1): the loan to the IV does not count.
+    decision D-2.1): the loan to the IV does not count. With the column
+    :data:`ahv_model.finance.indicators.INVESTED_COLUMN`: the first year that ends with nothing
+    invested.
     """
-    used_up = indicators.used_up(simulation.values[USED_UP_COLUMN])
+    used_up = indicators.used_up(simulation.values[column])
     first = np.where(used_up.any(axis=1), simulation.years[np.argmax(used_up, axis=1)], np.nan)
     return first.astype(float)
 
@@ -978,10 +980,12 @@ def summary(simulation: Simulation) -> dict:
         :data:`FAN_COLUMNS`: one list per percentile, one value per year), ``below`` (per value of
         :data:`THRESHOLDS`: share of runs with the fund in percent of the expenditure below it,
         per year), ``empty`` (``column``: the quantity below zero that counts as «aufgebraucht»,
-        :data:`USED_UP_COLUMN`; ``never``: share of runs whose money lasts up to the last year;
-        ``percentiles``: the years the money is used up at the percentiles 10, 50 and 90 among
-        all runs, ``None`` where it lasts in more runs; ``by_year``: share of runs used up first in
-        each year).
+        :data:`USED_UP_COLUMN`; ``never``: share of runs that have money invested up to the last
+        year, the only runs of which the website says that the money lasts; ``percentiles``: the
+        years the money is used up at the percentiles 10, 50 and 90 among all runs, ``None`` where
+        it lasts in more runs; ``by_year``: share of runs used up first in each year;
+        ``nothing_invested``: the same percentiles for the first year that ends with nothing
+        invested).
     """
     runs = len(simulation.values["fund"])
     fan = {
@@ -989,11 +993,12 @@ def summary(simulation: Simulation) -> dict:
     }
     ratio = simulation.values["fund_ratio"]
     first = empty_years(simulation)
-    ordered = np.sort(np.where(np.isnan(first), np.inf, first))
+    borrowing = empty_years(simulation, indicators.INVESTED_COLUMN)
 
-    def year_at(share: float) -> int | None:
-        value = ordered[min(runs - 1, math.ceil(share * runs) - 1)]
-        return None if math.isinf(value) else int(value)
+    def years_at(first_years: np.ndarray) -> dict[str, int | None]:
+        ordered = np.sort(np.where(np.isnan(first_years), np.inf, first_years))
+        chosen = {p: ordered[min(runs - 1, math.ceil(p / 100 * runs) - 1)] for p in (10, 50, 90)}
+        return {f"{p}": None if math.isinf(year) else int(year) for p, year in chosen.items()}
 
     return {
         "runs": runs,
@@ -1005,9 +1010,10 @@ def summary(simulation: Simulation) -> dict:
         },
         "empty": {
             "column": USED_UP_COLUMN,
-            "never": float(np.isnan(first).mean()),
-            "percentiles": {f"{p}": year_at(p / 100) for p in (10, 50, 90)},
+            "never": float(np.isnan(borrowing).mean()),
+            "percentiles": years_at(first),
             "by_year": [float((first == year).mean()) for year in simulation.years],
+            "nothing_invested": years_at(borrowing),
         },
     }
 
@@ -1415,6 +1421,7 @@ def rounded_summary(summary_: dict) -> dict:
             "never": round(summary_["empty"]["never"], 3),
             "percentiles": summary_["empty"]["percentiles"],
             "by_year": rounded(summary_["empty"]["by_year"], 3),
+            "nothing_invested": summary_["empty"]["nothing_invested"],
         },
     }
 
