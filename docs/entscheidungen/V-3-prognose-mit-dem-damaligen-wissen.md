@@ -619,7 +619,7 @@ liest und der Test die Ergebnisse des Laufs nach Plan festhält.
 (Start 2015, Jahr 2025); b2 erfüllt, 0 von 21 ausserhalb, grösster −2,01 Prozent; b3 erfüllt, beim Horizont 5 knapp (Modell
 3,49 Prozent, BSV 2,55 Prozent, Grenze 3,55 Prozent). Daneben, mit der Regel
 der Minimalrente des Basisfalls: b1 5 von 22 ausserhalb (grösster +7,64 Prozent), b3 erfüllt, beim Horizont 10 knapp (7,77
-gegen 7,90 Prozent); in Test c Ausgaben 2040 von 75’661 statt 74’666 Mio. Franken, c2 bleibt erfüllt (Kapitel
+gegen 7,90 Prozent); in Test c Ausgaben 2040 von 75’780 statt 74’784 Mio. Franken, c2 bleibt erfüllt (Kapitel
 «Validierung», Abschnitte «Schwellen und Ergebnis» und «Ergebnisse zur Mechanik»; gerechnet von `uv run ahv build-docs`).
 
 **Im Modell:** Code `src/ahv_model/hindcast.py`: Das Feld `index_from` des Testplans (`Plan`) wählt die Regel der

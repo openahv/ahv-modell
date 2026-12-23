@@ -656,7 +656,7 @@ hindcast_lever_abroad_count_trend: "Trend der Zahl der Renten im Ausland (wirkt 
 hindcast_lever_ageing: "Altersfaktoren der Renten des Bestands (AHV-Statistik)"
 hindcast_lever_widowers: "Witwerrenten nach dem Urteil des EGMR"
 hindcast_lever_supplements: "Rentenzuschläge der Übergangsgeneration (AHV 21)"
-hindcast_lever_structure: "Neurente mit Strukturfaktor mal Elastizität (bis 2040 nur die Abweichung vom Szenario)"
+hindcast_lever_structure: "Neurente mit Strukturfaktor mal Elastizität (erst nach 2040)"
 hindcast_lever_thirteenth: "13. Altersrente (Gesetz, pauschal ein Zwölftel)"
 hindcast_lever_calibration: "Kalibrierungsfaktor der Renten (nur Niveau)"
 hindcast_lever_spouse_decline: "Rückgang der Zusatzrenten für Ehepartner (gemessen 2015–2025)"

@@ -191,47 +191,47 @@ entries:
     unit: share
     how: "Test c, Ausgaben 2030: mit «Trend der Neurenten» gegen ohne, minus 1"
   - id: lever_new_pension_trend_2035
-    value: -0.005330
+    value: -0.005333
     unit: share
     how: "Test c, Ausgaben 2035: mit «Trend der Neurenten» gegen ohne, minus 1"
   - id: lever_new_pension_trend_2040
-    value: -0.009450
+    value: -0.009454
     unit: share
     how: "Test c, Ausgaben 2040: mit «Trend der Neurenten» gegen ohne, minus 1"
   - id: lever_abroad_sum_trend_2030
-    value: 0.005717
+    value: 0.005716
     unit: share
     how: "Test c, Ausgaben 2030: mit «Trend der Rentensumme im Ausland» gegen ohne, minus 1"
   - id: lever_abroad_sum_trend_2035
-    value: 0.010189
+    value: 0.010183
     unit: share
     how: "Test c, Ausgaben 2035: mit «Trend der Rentensumme im Ausland» gegen ohne, minus 1"
   - id: lever_abroad_sum_trend_2040
-    value: 0.014636
+    value: 0.014620
     unit: share
     how: "Test c, Ausgaben 2040: mit «Trend der Rentensumme im Ausland» gegen ohne, minus 1"
   - id: lever_abroad_count_trend_2030
-    value: -0.000230
+    value: -0.000229
     unit: share
     how: "Test c, Ausgaben 2030: mit «Trend der Zahl der Renten im Ausland» gegen ohne, minus 1"
   - id: lever_abroad_count_trend_2035
-    value: -0.000404
+    value: -0.000403
     unit: share
     how: "Test c, Ausgaben 2035: mit «Trend der Zahl der Renten im Ausland» gegen ohne, minus 1"
   - id: lever_abroad_count_trend_2040
-    value: -0.000587
+    value: -0.000586
     unit: share
     how: "Test c, Ausgaben 2040: mit «Trend der Zahl der Renten im Ausland» gegen ohne, minus 1"
   - id: lever_ageing_2030
-    value: 0.010136
+    value: 0.010135
     unit: share
     how: "Test c, Ausgaben 2030: mit «Altersfaktoren der Renten des Bestands» gegen ohne, minus 1"
   - id: lever_ageing_2035
-    value: 0.012899
+    value: 0.012900
     unit: share
     how: "Test c, Ausgaben 2035: mit «Altersfaktoren der Renten des Bestands» gegen ohne, minus 1"
   - id: lever_ageing_2040
-    value: 0.014785
+    value: 0.014796
     unit: share
     how: "Test c, Ausgaben 2040: mit «Altersfaktoren der Renten des Bestands» gegen ohne, minus 1"
   - id: lever_widowers_2030
@@ -239,11 +239,11 @@ entries:
     unit: share
     how: "Test c, Ausgaben 2030: mit «Witwerrenten nach dem Urteil des EGMR» gegen ohne, minus 1"
   - id: lever_widowers_2035
-    value: 0.001254
+    value: 0.001253
     unit: share
     how: "Test c, Ausgaben 2035: mit «Witwerrenten nach dem Urteil des EGMR» gegen ohne, minus 1"
   - id: lever_widowers_2040
-    value: 0.001343
+    value: 0.001341
     unit: share
     how: "Test c, Ausgaben 2040: mit «Witwerrenten nach dem Urteil des EGMR» gegen ohne, minus 1"
   - id: lever_supplements_2030
@@ -251,31 +251,31 @@ entries:
     unit: share
     how: "Test c, Ausgaben 2030: mit «Rentenzuschläge der Übergangsgeneration (AHV 21)» gegen ohne, minus 1"
   - id: lever_supplements_2035
-    value: 0.005193
+    value: 0.005189
     unit: share
     how: "Test c, Ausgaben 2035: mit «Rentenzuschläge der Übergangsgeneration (AHV 21)» gegen ohne, minus 1"
   - id: lever_supplements_2040
-    value: 0.004469
+    value: 0.004462
     unit: share
     how: "Test c, Ausgaben 2040: mit «Rentenzuschläge der Übergangsgeneration (AHV 21)» gegen ohne, minus 1"
   - id: lever_structure_2030
-    value: -0.000231
+    value: 0.000000
     unit: share
-    how: "Test c, Ausgaben 2030: mit «Neurente mit Strukturfaktor mal Elastizität (bis 2040 nur die Abweichung vom Szenario)» gegen ohne, minus 1"
+    how: "Test c, Ausgaben 2030: mit «Neurente mit Strukturfaktor mal Elastizität (erst nach 2040)» gegen ohne, minus 1"
   - id: lever_structure_2035
-    value: -0.000782
+    value: 0.000000
     unit: share
-    how: "Test c, Ausgaben 2035: mit «Neurente mit Strukturfaktor mal Elastizität (bis 2040 nur die Abweichung vom Szenario)» gegen ohne, minus 1"
+    how: "Test c, Ausgaben 2035: mit «Neurente mit Strukturfaktor mal Elastizität (erst nach 2040)» gegen ohne, minus 1"
   - id: lever_structure_2040
-    value: -0.001576
+    value: 0.000000
     unit: share
-    how: "Test c, Ausgaben 2040: mit «Neurente mit Strukturfaktor mal Elastizität (bis 2040 nur die Abweichung vom Szenario)» gegen ohne, minus 1"
+    how: "Test c, Ausgaben 2040: mit «Neurente mit Strukturfaktor mal Elastizität (erst nach 2040)» gegen ohne, minus 1"
   - id: lever_spouse_decline_2030
     value: -0.000162
     unit: share
     how: "Test c, Ausgaben 2030: mit «Rückgang der Zusatzrenten für Ehepartner» gegen ohne, minus 1"
   - id: lever_spouse_decline_2035
-    value: -0.000206
+    value: -0.000205
     unit: share
     how: "Test c, Ausgaben 2035: mit «Rückgang der Zusatzrenten für Ehepartner» gegen ohne, minus 1"
   - id: lever_spouse_decline_2040
@@ -283,15 +283,15 @@ entries:
     unit: share
     how: "Test c, Ausgaben 2040: mit «Rückgang der Zusatzrenten für Ehepartner» gegen ohne, minus 1"
   - id: lever_thirteenth_2030
-    value: 0.077308
+    value: 0.077309
     unit: share
     how: "Test c, Ausgaben 2030: mit «13. Altersrente (Gesetz)» gegen ohne, minus 1"
   - id: lever_thirteenth_2035
-    value: 0.077364
+    value: 0.077368
     unit: share
     how: "Test c, Ausgaben 2035: mit «13. Altersrente (Gesetz)» gegen ohne, minus 1"
   - id: lever_thirteenth_2040
-    value: 0.077507
+    value: 0.077515
     unit: share
     how: "Test c, Ausgaben 2040: mit «13. Altersrente (Gesetz)» gegen ohne, minus 1"
   - id: lever_calibration_2030
@@ -307,11 +307,11 @@ entries:
     unit: share
     how: "Test c, Ausgaben 2040: mit «Kalibrierungsfaktor der Renten (nur Niveau)» gegen ohne, minus 1"
   - id: per_pensioner_growth_with_levers
-    value: 0.001407
+    value: 0.001541
     unit: share
     how: "Test c: Wachstum pro Jahr 2030–2040 der Ausgaben je Altersrentner in Minimalrenten"
   - id: per_pensioner_growth_without_levers
-    value: -0.000429
+    value: -0.000294
     unit: share
     how: "dasselbe ohne Trends, Altersfaktoren, Witwerrenten nach dem Urteil und Zuschläge"
   - id: share_men_expenditure

@@ -395,7 +395,7 @@ LEVERS: dict[str, tuple[str, dict[str, float]]] = {
     "widowers": ("Witwerrenten nach dem Urteil des EGMR", {}),
     "supplements": ("Rentenzuschläge der Übergangsgeneration (AHV 21)", {}),
     "structure": (
-        "Neurente mit Strukturfaktor mal Elastizität (bis 2040 nur die Abweichung vom Szenario)",
+        "Neurente mit Strukturfaktor mal Elastizität (erst nach 2040)",
         {"new_pension_structure_elasticity": 0.0},
     ),
     "spouse_decline": (

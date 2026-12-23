@@ -487,6 +487,9 @@ höchstens bis zur Maximalrente, mit der Elastizität $\eta$ = 0,2329 aus der Re
    Dezember 2025.
 3. Der Regler reicht von 0 bis 0,513, der höchsten Elastizität einer einzelnen Rente. Beide Ränder stehen als
    Streitpunkte mit eigenem Lauf.
+4. Bis 2040 steckt der Strukturfaktor des Szenarios schon im gemessenen Trend. Nur eine Abweichung davon, etwa mit dem Regler,
+   bewegt die Neurente, mit derselben Elastizität (@eq-neurente-abweichung).
+5. In der Prüfung an der Vergangenheit ist das Szenario die Annahme der damaligen Fassung des BSV, nicht jene von 2026.
 
 **Begründung:** Der Strukturfaktor hebt die AHV-pflichtigen Einkommen je Vollzeitstelle schneller als den Lohnindex
 ([Entscheid B-1.2 (Strukturfaktor je Geschlecht bis 2040)](B-1-loehne.md#b-1-2),
@@ -530,7 +533,7 @@ grössten Unsicherheiten der langen Frist und steht als Streitpunkt im Kapitel �
 - Feste Annahme $\eta$ = 0,3 ohne Herleitung: Die Herleitung aus Rentenformel und Verteilung ist möglich und prüfbar.
 - Volle Elastizität 1: übersähe die Maximalrente und die festen Teile der Rentenformel.
 
-**Wirkung:** Bis 2040 keine. Danach ([Kernzahlen der Läufe](kernzahlen.md#neurente_ohne_strukturfaktor)):
+**Wirkung:** Im Basisfall, «BFS tief» und «BFS hoch» bis 2040 keine. Danach ([Kernzahlen der Läufe](kernzahlen.md#neurente_ohne_strukturfaktor)):
 
 - Elastizität 0 (`parameters/scenarios/neurente_ohne_strukturfaktor.yaml`): Fonds 2130 975’722 statt −483’611 Mio.
   Franken (+1’459’334), in Prozent der Ausgaben 213,1 statt −98,7 (+311,8 Punkte); Ausgaben 2130 −32’306 Mio. Franken.
@@ -553,7 +556,9 @@ Funktion `following_the_structure` (Gleichung `@eq-neurente-struktur`); Skript `
 `test_elasticity_of_the_parameter_is_that_of_the_pension_formula`,
 `test_the_upper_elasticity_is_the_highest_of_a_single_pension_everywhere`,
 `test_variable_part_of_a_pension_follows_article_34`); `tests/test_benefits_model.py`
-(`test_new_pensions_follow_the_trend_until_2040_then_the_structural_factor`); `tests/test_benefits_formulas.py`
+(`test_new_pensions_follow_the_trend_until_2040_then_the_structural_factor`); `tests/test_hindcast.py`
+(`test_the_structural_change_of_the_time_is_the_scenario_of_the_run`,
+`test_the_scenario_of_the_time_changes_no_run_that_ends_in_2025`); `tests/test_benefits_formulas.py`
 (`test_pension_by_cohort_stops_at_the_maximum_pension_after_the_base_year`).
 
 **Festgelegt von:** der KI (Claude).

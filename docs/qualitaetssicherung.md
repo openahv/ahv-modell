@@ -268,7 +268,7 @@ Die Ergebnisse rechnet `uv run ahv vergangenheit` (Tabelle «Ergebnis je Schwell
 | **b1** | Ausgaben in Preisen des Jahrgangs, mit dem später beschlossenen Recht: Fehler bis Horizont 5 höchstens ±2 %, bei Horizont 10 höchstens ±4 % | 22 Fehler, **7 ausserhalb**; der grösste ist +6,80 % (Start 2015, Jahr 2025, Horizont 10, Schwelle dort ±4 %) | **verfehlt** |
 | b2 | Einnahmen ohne Kapitalertrag, mit dem später beschlossenen Recht: Fehler bis Horizont 5 höchstens ±3 % | 21 Fehler, 0 ausserhalb; der grösste ist −2,01 % (Start 2017, Jahr 2021) | erfüllt |
 | b3 | Nicht schlechter als das BSV: mittlerer absoluter Fehler der Ausgaben je Horizont höchstens 1 Prozentpunkt über dem des BSV mit demselben Startjahr | Horizont 1: Modell 0,24 %, BSV 0,09 %, Grenze 1,09 % (ja); Horizont 3: 2,18 %, 2,14 %, 3,14 % (ja); **Horizont 5: Modell 3,49 %, BSV 2,55 %, Grenze 3,55 % (ja, um 0,06 Prozentpunkte)**; Horizont 10: 6,93 %, 6,90 %, 7,90 % (ja) | knapp erfüllt |
-| c2 | Test c («Wäre uns der Fehler des BSV von 2024 passiert?»): Ausgaben 2040 näher an 76’900 als an 82’650 Mio. Franken, reales Wachstum 2033 bis 2040 näher an 1,6 als an 2,1 % pro Jahr | Ausgaben 2040: 74’666 Mio. Franken; reales Wachstum 1,42 % pro Jahr | erfüllt |
+| c2 | Test c («Wäre uns der Fehler des BSV von 2024 passiert?»): Ausgaben 2040 näher an 76’900 als an 82’650 Mio. Franken, reales Wachstum 2033 bis 2040 näher an 1,6 als an 2,1 % pro Jahr | Ausgaben 2040: 74’784 Mio. Franken; reales Wachstum 1,43 % pro Jahr | erfüllt |
 
 Eine von drei vorab festgelegten Schwellen ist verfehlt, b1. b3 hält beim Horizont 5 nur knapp. Bis Version 1.0 war sie dort verfehlt
 (3,67 %). Gedreht haben das Urteil die Korrekturen der Schlussprüfung vom Dezember 2026, von denen keine an diesem Test gewählt ist.

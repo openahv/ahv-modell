@@ -19,7 +19,8 @@ at the date of the BSV version replaces what the back-calculation takes from lat
   value of the start year (Entscheid V-3.4);
 * ``inflation``: the price assumption of the BSV version;
 * ``wages``: its wage index and structural change (Entscheid V-3.9), and the yield of a VAT point
-  growing with the AHV income of the run from :math:`t_0 + 1` (Entscheid V-3.8);
+  growing with the AHV income of the run from :math:`t_0 + 1` (Entscheid V-3.8). The structural
+  change of the run is its scenario, so new pensions see no deviation from it (Entscheid C-3.7);
 * ``minimum_pension``: the minimum pension of the ordinances decided by the end of the start year
   (in force in the start year and the year after), afterwards the rule of the model
   (Entscheid V-3.5);
@@ -69,6 +70,7 @@ from ahv_model.benefits.thirteenth import thirteenth_pension
 from ahv_model.model import run
 from ahv_model.numerics import THOUSAND
 from ahv_model.parameters import (
+    PROJECTED_ONLY,
     ModelYears,
     ParameterError,
     ParameterSet,
@@ -522,7 +524,10 @@ def hindcast_inputs(
     parameters = replace(back, scenario=vintage.id, values=values, tables=tables)
     if plan.change is not None:
         parameters = plan.change(plan_run, parameters)
-    return parameters
+    # What the version assumed is the scenario of the run; the path of the base case is knowledge
+    # of 2026 (Entscheid C-3.7).
+    scenario = {name: parameters.values[name].copy() for name in PROJECTED_ONLY}
+    return replace(parameters, scenario_paths={**parameters.scenario_paths, **scenario})
 
 
 def law_of_then(

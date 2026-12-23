@@ -681,8 +681,8 @@ Teile heben oder senken die Ausgaben über die Zeit, jeder aus Gesetz oder Daten
   beiden Geschlechtern (Männer {{< var hindcast.c_trend_new_men >}}, Frauen {{< var hindcast.c_trend_new_women >}}
   Minimalrenten pro Jahr). Mit dem Strukturfaktor wächst sie erst nach 2040 (Elastizität aus Art. 34 AHVG,
   [Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7)).
-  Vorher bewegt sie nur eine Abweichung vom Szenario des Basisfalls. Die Fassung von 2024 nimmt andere Strukturfaktoren an als jene
-  von 2026, darum wirkt das in Test c ein wenig (Tabelle).
+  Vorher bewegt sie nur eine Abweichung vom Szenario, und das Szenario eines Laufs mit dem Wissen von damals ist die Annahme
+  der damaligen Fassung. In Test c wirkt das darum nicht, er endet 2040.
 - Die Renten ins Ausland folgen im Verhältnis zu jenen in der Schweiz einem gemessenen Trend (Gerade über die elf
   Jahre bis zum Basisjahr, bis 2040 ohne Dämpfung), ihre Summe nach oben, ihre Zahl leicht nach unten. Dieser Trend
   ist von derselben Art wie die Aufschläge des BSV, ein linear fortgeschriebener Trend über 17 Jahre; er ist aber aus
