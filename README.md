@@ -122,6 +122,7 @@ ahv-modell/
 ├── src/ahv_model/                Rechenkern (run) und Module A bis D, Szenarien, Berichte
 ├── parameters/
 │   ├── base.yaml                 alle Annahmen mit Quelle, Einheit, Szenariowerten, Reglerbereich
+│   ├── assumptions.yaml          zweiter belegter Wert der zwölf unsichersten Annahmen
 │   ├── sensitivity.yaml          Bandbreiten der Sensitivität
 │   └── scenarios/                zusätzliche Parametersätze (nur Abweichungen)
 ├── data/
