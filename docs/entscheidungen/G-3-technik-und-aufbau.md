@@ -423,7 +423,9 @@ ihn nicht, weil seine Weitergabe nicht geklärt ist ([Entscheid C-6.1](C-6-rente
 finden; übernommener Code übernähme sie. Das gilt für jedes Modell, auch für ein sorgfältig gebautes. Die zu hohen Ausgaben der
 Finanzperspektiven vom 22.5.2024 kamen aus zwei Formeln des damaligen Berechnungsprogramms. Das BSV hat sie bei eigenen
 Kontrollarbeiten entdeckt, danach zwischen Ende Juni und Ende August 2024 zwei neue Modelle gebaut, darunter das
-Basismodell, und beide mit zwei externen Modellen validiert (Hintergrunddokument vom 16.9.2024, S. 1). Das Basismodell
+Basismodell, und beide mit zwei externen Modellen validiert (Hintergrunddokument vom 16.9.2024, S. 1). Auf seiner Seite stehen für 2024
+zwei: jenes von Demografik und jenes der KOF der ETH Zürich. Beide stehen auch neben OpenAHV (Kapitel «Validierung», Abschnitt «Vergleich mit
+zwei externen Modellen»). Das Basismodell
 ist also nicht das damalige Programm. Ob OpenAHV die Ausgaben 2024 auch zu hoch projiziert hätte, prüft ein eigener Test
 ([Entscheid V-4.1 (Test zur Korrektur von 2024)](V-4-die-korrektur-von-2024.md#v-4-1)). Wie nützlich ein zweiter Blick ist,
 zeigt auch die externe Expertise zum Gesamtmodell ATLAS: Sie fand im Teil des Codes, der die Beiträge rechnet, das
@@ -559,6 +561,8 @@ Durchschnitts, ist darum nicht belegt; belegt ist, dass man mit ihr das Ergebnis
   Modellen validiert; Basismodell aus öffentlichen Informationen, replizierbar; Zahl der Datenpunkte so gewählt, dass
   die Projektionen der Vergangenheit möglichst nah an den Beobachtungen liegen; Ausgaben 2010–2023 im Mittel etwa
   0,5 Prozent daneben), S. 2 (Zahl der Datenpunkte nach diesem Verfahren etwas reduziert).
+- `demografik_2024_vergleichsmodell` (Demografik für das BSV) und `kof_2024_parsimonious_model` (KOF ETH Zürich für das BSV), Fundstelle:
+  Titelseiten; das BSV führt beide unter «Expertisen» auf https://www.bsv.admin.ch/de/finanzen-ahv (gelesen am 23.12.2026).
 - `bss_expertise_atlas_2026` (BSS, externe Expertise des revidierten AHV-Gesamtmodells für das BSV), Fundstelle:
   S. 19 (Skript `mod_beitragssumme`: Referenzalter der Frauen als Stufe; Rückmeldung des BSV).
 - `bsv_fp_2026_veraenderungsanalyse` (BSV, AHV-Finanzperspektiven: 2026 gegenüber 2025), Fundstelle: S. 2 (Wechsel

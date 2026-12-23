@@ -181,6 +181,9 @@ Verordnungen bis Ende des Startjahres, alles aus den Originalen gelesen (Entsche
 `vergangenheit_nebenrechnungen.py` rechnet, wie viel eine andere Wahl neben dem Testplan ausmachen würde, und schreibt
 `validation/vergangenheit_nebenrechnungen.yaml`. Das Kapitel «Validierung» nimmt seine Zahlen von dort. Mit `--check` vergleicht es nur.
 
+`externe_modelle.py` stellt die Ausgaben 2040 von zwei externen Modellen, Demografik und KOF, neben OpenAHV mit denselben Annahmen (Kapitel
+«Validierung», Entscheid D-4.6). Es schreibt nichts und gibt die Zahlen aus. Ein Test hält sie gegen die Texte.
+
 ## Prüfung des Repos
 
 `pruefe_links.py` prüft jeden Verweis zwischen den Texten des Repos, auch die Sprungmarken.

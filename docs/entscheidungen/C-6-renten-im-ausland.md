@@ -33,7 +33,8 @@ Minimalrente. Das Verhältnis ist aber nicht fest: Bei den Männern stieg das Ve
 Jahren, von 0,1751 (2015) auf 0,1944 (2025). Ein festes Verhältnis schnitte diesen Anstieg ab. Die Zahl der Renten
 im Ausland wächst langsamer als in der Schweiz, ihre Höhe schneller. Das BSV schreibt, sein neues Modell rechne kurz-
 und mittelfristig mit höheren Rentensummen, unter anderem weil es die Renten ins Ausland umfassender abbilde; auch das
-spricht dagegen, den Anstieg abzuschneiden.
+spricht dagegen, den Anstieg abzuschneiden. Die KOF der ETH Zürich rechnet mit weniger. Bei denselben Annahmen wachsen die Altersrenten im
+Ausland dort von 2023 bis 2040 um 70 Prozent, im Modell um 109 (Kapitel «Validierung», Abschnitt «Vergleich mit zwei externen Modellen»).
 
 Der Trend endet 2040, am Horizont der Finanzperspektiven des BSV, wie bei der Neurente
 ([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5)): Ein linearer Trend ohne Ende ist nicht
@@ -50,6 +51,8 @@ diese Wirkung selbst rechnet; der beobachtete Wert 2025 ist der Startwert.
 - `bfs_ahv_renten_alter` (BFS, AHV-Renten in der Schweiz nach Alter), Fundstelle: Hinweis im Quellenverzeichnis (kein
   Würfel nach Alter für Renten im Ausland).
 - `bsv_basismodell_2025_code` (BSV, Code zum Basismodell), Fundstelle: Ordner data/input. Nur als Verweis, ohne Zahl daraus.
+- `kof_2024_parsimonious_model` (KOF ETH Zürich für das BSV, A Parsimonious Model of AHV Expenditures), Fundstelle: S. 27, Abbildung 10
+  (Altersrenten im Ausland +70,4 Prozent von 2023 bis 2040, zu laufenden Preisen).
 
 **Verworfene Alternativen:**
 
@@ -80,7 +83,8 @@ Alternativen; gerechnet von `uv run ahv build-docs`). Die Wirkung eines anderen 
 
 **Geprüft:** `tests/test_benefits_model.py` (`test_pensions_abroad_follow_those_in_switzerland`); `tests/test_hindcast.py`
 (`test_trends_by_the_rule_of_the_base_case_reproduce_the_base_case`); `tests/test_benefits_docs.py`
-(`test_alternatives_move_the_expenditure_in_the_expected_direction`); Nachrechnung der Steigungen in den
+(`test_alternatives_move_the_expenditure_in_the_expected_direction`); `tests/test_external_models.py`
+(`test_the_pensions_abroad_make_the_difference_to_the_kof`); Nachrechnung der Steigungen in den
 Beschreibungen der Parameter.
 
 **Festgelegt von:** der KI (Claude).

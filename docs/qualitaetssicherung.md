@@ -25,6 +25,7 @@ Methodenbericht oder einem Befehl, der im Text steht
 | [Nachrechnung des Stichjahres 2030 ohne Code](#qs-nachrechnung) | Stand Version 1.0: Abweichungen erklärt; Tabelle dazu nicht im Repo | [G-3.5](entscheidungen/G-3-technik-und-aufbau.md#g-3-5) |
 | [Abgleich mit dem BFS](#qs-bfs) (bis 2055) | **erfüllt** in allen drei Szenarien | [A-4.1](entscheidungen/A-4-abgleich-mit-dem-bfs.md#a-4-1) |
 | [Abgleich mit dem BSV](#qs-bsv) (bis 2040) | **nicht erfüllt**, abgenommen mit ausgewiesener Abweichung | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
+| [Vergleich mit zwei externen Modellen](#qs-externe-modelle) (Ausgaben bis 2040) | mit denselben Annahmen je 2,3 % unter OpenAHV, keine Schwelle festgelegt | [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
 | [Rückrechnung 2016 bis 2025](#qs-rueckrechnung) | Ausgaben in 10 von 10 Jahren innerhalb, Einnahmen in 7 von 10 | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
 | [Prüfung an der Vergangenheit](#qs-vergangenheit) | b2 und c2 erfüllt, b3 knapp erfüllt, **b1 verfehlt** | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
 | [Prüfung durch KI-Modelle](#qs-ki-pruefung) | gefundene Fehler behoben, Annahmen und Grenzen mit Wirkung genannt; Zweitprüfung der neuen Regeln durch ein anderes Modell nicht abgeschlossen | [G-4.2](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2) |
@@ -83,8 +84,8 @@ mit Exit-Code 0; seine Ausgabe nennt:
 
 | Teil | Was geprüft wird | Ergebnis |
 |---|---|---|
-| Quellen | Herausgeber, Adresse, Abrufdatum und Nutzungsbedingungen jedes Eintrags in [`data/sources.yaml`](../data/sources.yaml) | 298 Einträge |
-| Originaldateien und Prüfsummen | Jede Originaldatei ist vorhanden, und ihre SHA-256-Prüfsumme stimmt | 248 Quellen mit Datei |
+| Quellen | Herausgeber, Adresse, Abrufdatum und Nutzungsbedingungen jedes Eintrags in [`data/sources.yaml`](../data/sources.yaml) | 299 Einträge |
+| Originaldateien und Prüfsummen | Jede Originaldatei ist vorhanden, und ihre SHA-256-Prüfsumme stimmt | 249 Quellen mit Datei |
 | Entscheidkatalog | Jedes Kürzel in Quellen, Parametern, Szenariodateien und Toleranzen steht im Katalog | 222 Entscheide |
 | Parameter | Jeder Wert in [`parameters/base.yaml`](../parameters/base.yaml) nennt Quelle mit Fundstelle oder Entscheid und, bei Annahmen, wer sie festgelegt hat | 238 Parameter |
 | Tabellen | Altersprofile und Zeitreihen unter `data/processed/`, in `parameters/base.yaml` mit Quelle erklärt | 19 Dateien, 22’962 Werte |
@@ -232,6 +233,19 @@ finden keinen Fehler der Mechanik, und die Rückrechnung gegen das Ist zählt me
 Projektion. Die Gründe stehen im [Entscheid D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) und im Kapitel
 [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd#sec-abnahme). **Jede Auswertung mit Werten nach 2040
 trägt darum einen festen Hinweis** ([Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-7)).
+
+<a id="qs-externe-modelle"></a>
+
+## Vergleich mit zwei externen Modellen
+
+Für das Jahr 2024 führt das BSV zwei externe Modelle der Ausgaben auf, jenes von Demografik und jenes der KOF der ETH Zürich. OpenAHV rechnet für
+den Vergleich mit deren Annahmen: Preise und Löhne des BSV vom September 2024, das Szenario des BFS von 2020, die 13. Altersrente und keine AHV 21
+(`uv run python scripts/externe_modelle.py`).
+
+**Ergebnis:** Die Ausgaben 2040 liegen in beiden Studien 2,3 % unter OpenAHV. Bei der KOF kommt der Abstand von den Renten im Ausland. Die
+Finanzperspektiven des BSV vom 16.9.2024 weichen mit denselben Annahmen in jedem Jahr von 2024 bis 2040 höchstens 0,6 % ab. Eine Schwelle war für diesen
+Vergleich nicht festgelegt. Über Einnahmen, Fonds und die Zeit nach 2040 sagt er nichts. Kapitel
+[Validierung](methodenbericht/validierung.qmd#sec-externe-modelle), Test `tests/test_external_models.py`.
 
 <a id="qs-rueckrechnung"></a>
 

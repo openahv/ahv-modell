@@ -520,14 +520,28 @@ sources:
     publisher: KOF ETH Zürich
     kind: publication
     url: https://www.research-collection.ethz.ch/entities/publication/27c0306d-1d8a-4dbe-8223-68c2b167b47e
-    table: "Abschnitt 4 «Forecast Scenarios», S. 30 bis 33 (PDF-Seiten 36 bis 38): Szenarien «Alt. Mixed Index» und «Low Mixed Index», Abbildungen 18 und 19; Abschnitt 2.2 «The Mixed Index: CPI and Wage Inflation»"
+    table: "Abschnitt 4 «Forecast Scenarios», S. 30 bis 33 (PDF-Seiten 36 bis 38): Szenarien «Alt. Mixed Index» und «Low Mixed Index», Abbildungen 18 und 19; Abschnitt 2.2 «The Mixed Index: CPI and Wage Inflation», S. 9 (Preise und Löhne des BSV); S. 14 (Männer ab 65 Jahren 2023 bis 2040); S. 26 mit Fussnote 40 und S. 27, Abbildung 10 (Ausgaben 2040 der Basisprognose, Bevölkerung ab 2023, ohne AHV 21)"
     retrieved: 2026-12-18
     file: data/raw-local/kof_2024_parsimonious_model/kof-parsimonious-model-ahv-expenditures-2024.pdf
     sha256: 3d35f9b0e1ed7230c7bd9601792f0c3fc2e353e69dcc59c896e835acb950c043
     license: "In Copyright - Non-Commercial Use Permitted (Angabe der ETH Research Collection). Keine Weitergabe der Originaldatei."
     redistributable: false
     retrieval: "Adresse in «url», dort «Download» (Bitstream https://www.research-collection.ethz.ch/bitstreams/22b4a0ad-2709-42ea-966e-437684464279/download); unter dem Pfad in «file» speichern. Das BSV führt den Bericht als Expertise auf seiner Seite https://www.bsv.admin.ch/de/finanzen-ahv."
-    notes: "Wissenschaftlicher Gegenwert zur Wirkung des Mischindexes: Mit einer eigenen Prognose des Mischindexes (reales Lohnwachstum 0,5 statt 0,9 Prozent ab 2029) liegen die Ausgaben 2040 «fast 2 Milliarden Franken» tiefer; Begründung: «die Anpassungen an die Lebenshaltungskosten summieren sich über die Zeit». Das Modell rechnet denselben Mechanismus (Entscheid L-3.5)."
+    notes: "Wissenschaftlicher Gegenwert zur Wirkung des Mischindexes: Mit einer eigenen Prognose des Mischindexes (reales Lohnwachstum 0,5 statt 0,9 Prozent ab 2029) liegen die Ausgaben 2040 «fast 2 Milliarden Franken» tiefer; Begründung: «die Anpassungen an die Lebenshaltungskosten summieren sich über die Zeit». Das Modell rechnet denselben Mechanismus (Entscheid L-3.5). Dazu eines der zwei externen Modelle, neben denen das Kapitel «Validierung» die Ausgaben 2040 zeigt (scripts/externe_modelle.py)."
+
+  demografik_2024_vergleichsmodell:
+    title: "Externe Expertise zum Finanzhaushalt der AHV: Erstellung eines Vergleichsmodells zu den Projektionen der AHV-Ausgaben 2024-2040 (Buchmann, Triolo, Oktober 2024)"
+    publisher: Demografik (im Auftrag des BSV)
+    kind: publication
+    url: https://forschung.soziale-sicherheit-chss.ch/wp-content/uploads/2024/10/2024_Finanzhaushalt_AHV_Demografik_neu.pdf
+    table: "S. 15 (Annahmen: Neurenten und Grenzgänger auf dem Stand von 2023, 13. Rente ab 2026, ohne AHV 21); S. 16, Tabelle 6, Spalte «Basismodell» (Ausgaben 2024 bis 2040 zu Preisen von 2023); S. 31 (Bevölkerung: Referenzszenario des BFS von 2020, an den Bestand von 2023 angepasst). Im PDF je vier Seiten später"
+    retrieved: 2026-12-23
+    file: data/raw-local/demografik_2024_vergleichsmodell/2024_Finanzhaushalt_AHV_Demografik_neu.pdf
+    sha256: 97353932811a69e85b05b47ad391dd8a3241d48cc5caa379aa7ed7c816a8e799
+    license: "Copyright Bundesamt für Sozialversicherungen: «Auszugsweiser Abdruck – ausser für kommerzielle Nutzung – unter Quellenangabe und Zustellung eines Belegexemplares an das Bundesamt für Sozialversicherungen gestattet» (Impressum des Berichts)."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Abschnitt «Expertisen», Eintrag «Externe Expertise zum Finanzhaushalt der AHV» (Demografik, 2024). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only demografik_2024_vergleichsmodell --apply» laden."
+    notes: "Eines der zwei externen Modelle, neben denen das Kapitel «Validierung» die Ausgaben 2040 zeigt (scripts/externe_modelle.py). Kein Parameter beruht darauf; die Adresse liegt auf der Forschungsplattform des BSV, nicht auf bsv.admin.ch."
 
   bv_2024:
     title: "Bundesverfassung der Schweizerischen Eidgenossenschaft (BV), SR 101, Stand am 3. März 2024"
@@ -1058,7 +1072,7 @@ sources:
     publisher: BSV
     kind: publication
     url: https://www.newsd.admin.ch/newsd/message/attachments/89632.pdf
-    table: "PDF-Seite 2 (gedruckt 1/6): Exogene Indikatoren 2024–2033 (Lohnindex nominal, LIK, Hinweis 2 zum Strukturfaktor); PDF-Seite 3 (gedruckt 2/6): Tabelle 2, Finanzperspektiven der AHV gemäss Volksinitiative für eine 13. AHV-Rente, zu Preisen von 2023"
+    table: "PDF-Seite 2 (gedruckt 1/6): Exogene Indikatoren 2024–2033 (Lohnindex nominal, LIK, Hinweis 2 zum Strukturfaktor); PDF-Seite 3 (gedruckt 2/6): Tabelle 2, Finanzperspektiven der AHV gemäss Volksinitiative für eine 13. AHV-Rente, zu Preisen von 2023; PDF-Seite 4 (gedruckt 3/6): Finanzielle Auswirkungen der Massnahmen der AHV 21, Spalte «Veränderung Ausgaben»"
     retrieved: 2026-12-06
     file: data/raw-local/bsv_fp_2024_korrektur/tabellen-finanzperspektiven-ahv-2024-09-16.pdf
     sha256: 222fbc92bde2cfbb3f94797a30bd702aed6329cc220bac517df00e853dae208f
