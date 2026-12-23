@@ -159,7 +159,9 @@ Rendite des Fonds. Für jede gibt es im Repo eine gemessene Reihe von mindestens
   die Unsicherheit genau so an den Fehlern früherer Prognosen (Alho und Spencer 2005). Die Fehler wuchsen etwa im
   Verhältnis zum Horizont, wie eine falsche Steigung, nicht wie ein Zufallsweg; darum ist jeder Rest eine zufällige
   Steigung je Lauf. Wie lange er wächst, sagen die Fehler selbst: Bei den Ausgaben waren sie nach mehr als acht Jahren
-  nicht grösser als nach acht, bei den Beiträgen wuchsen sie weiter.
+  nicht grösser als nach acht, bei den Beiträgen wuchsen sie weiter. Grenze: Der Rest der Beiträge ändert die Renten nicht.
+  In Wirklichkeit bekäme später mehr Renten, wer mehr Beiträge zahlt; weit in der Zukunft ist der Fächer darum eher zu
+  breit.
 - **Wächter der Lebenserwartung:** Im Szenario «hoch» liegt die Lebenserwartung nahe an der Untergrenze der
   Sterblichkeit. Dort halten die festen Rückgangsraten eine grosse Abweichung bis 2130 nicht ganz, und der Wächter
   ([Entscheid A-3.8](A-3-nach-dem-amtlichen-horizont.md#a-3-8)) bräche 9 von 1000 Läufen ab, in «Referenz» und «tief»
