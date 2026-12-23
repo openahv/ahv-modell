@@ -46,9 +46,18 @@ def run_script(tmp_path: Path, script: str, **content: Any) -> Any:
     }
     source, given = tmp_path / "test.js", tmp_path / "input.json"
     source.write_text(STUBS + script, encoding="utf-8")
-    given.write_text(
-        json.dumps({"annahmen": {"parameters": parameters}, "input": content}), encoding="utf-8"
-    )
+    uncertain = {
+        "assumptions": [
+            {
+                "id": name,
+                "base_only": one.base_only,
+                "alternatives": [{"id": other} for other in one.alternatives],
+            }
+            for name, one in web_export.inputs().assumptions.assumptions.items()
+        ]
+    }
+    annahmen = {"parameters": parameters, "uncertain": uncertain}
+    given.write_text(json.dumps({"annahmen": annahmen, "input": content}), encoding="utf-8")
     done = subprocess.run(
         [node, str(source), (tmp_path / "speicher.js").as_uri(), str(given)],
         capture_output=True,
@@ -234,6 +243,38 @@ show([
     assert (first["name"], first["scenario"], first["colour"]) == ("x" * 120, "base", None)
     assert (second["name"], second["values"], answer["title"]) == ("2", {}, "")
     assert nothing == [None] * 5
+
+
+def test_an_uncertain_assumption_travels_like_a_slider(tmp_path: Path) -> None:
+    """In the address, in a file and only with the scenario it was measured at (L-3.6)."""
+    answer = run_script(
+        tmp_path,
+        """
+const s = await open(1);
+const e = await import("./einstellung.js");
+const read = (hash) => e.readSettings(annahmen, ["base", "low", "high"], hash);
+const values = { "assumption.neue_renten": "lang", "assumption.pflege": "ganz", inflation: 0.012 };
+const address = e.writeSettings(annahmen, "base", values, "1");
+const file = (scenario, content) => JSON.stringify({ openahv: "varianten", varianten: [{ name: "A", scenario, values: content }] });
+const taken = (scenario, content) => { const { varianten, dropped } = s.readFile(file(scenario, content), annahmen); return { values: varianten[0].values, dropped }; };
+show({
+  address,
+  again: read(address).values,
+  unknown: read("#assumption.gibt_es_nicht=x&assumption.pflege=nie").dropped,
+  low: read("#s=low&assumption.pflege=ganz&assumption.bevoelkerung=eurostat"),
+  file: taken("base", { ...values, "assumption.pflege": "nie" }),
+  file_low: taken("low", { "assumption.bevoelkerung": "eurostat", "assumption.pflege": "halb" }),
+});
+""",
+    )
+    assert "assumption.neue_renten=lang&assumption.pflege=ganz" in answer["address"]
+    both = {"assumption.neue_renten": "lang", "assumption.pflege": "ganz"}
+    assert answer["again"] == {**both, "inflation": {"support": 0.012}}
+    assert answer["unknown"] == ["assumption.gibt_es_nicht", "assumption.pflege"]
+    assert answer["low"]["values"] == {"assumption.pflege": "ganz"}
+    assert answer["low"]["dropped"] == ["assumption.bevoelkerung"]
+    assert answer["file"]["dropped"] == 1 and "assumption.pflege" not in answer["file"]["values"]
+    assert answer["file_low"] == {"values": {"assumption.pflege": "halb"}, "dropped": 1}
 
 
 def test_the_result_of_a_run_belongs_to_one_state_of_the_model(tmp_path: Path) -> None:

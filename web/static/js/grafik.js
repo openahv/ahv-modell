@@ -251,11 +251,14 @@ export function lineChart(container, getConfig) {
     // Marke in einem Jahr (senkrecht, gestrichelt), ihr Name oben neben der Linie
     for (const mark of config.yearMarks ?? []) {
       if (mark.year < config.from || mark.year > config.to) continue;
-      const after = x(mark.year) + 6 + mark.label.length * CHAR < width - right;
+      // Der Name steht rechts der Linie, sonst links davon; wo beides nicht reicht (Handy), so weit rechts, wie er in die Grafik passt.
+      const wide = mark.label.length * CHAR;
+      const [after, before] = [x(mark.year) + 6 + wide < width - right, x(mark.year) - 6 - wide >= left];
+      const place = after ? x(mark.year) + 6 : before ? x(mark.year) - 6 : Math.max(left + 2, width - right - wide);
       root.append(
         svg("line", { class: "g-marke-grund", x1: x(mark.year), x2: x(mark.year), y1: top, y2: height - bottom }),
         svg("line", { class: "g-marke", x1: x(mark.year), x2: x(mark.year), y1: top, y2: height - bottom }),
-        svg("text", { class: "g-text-stark g-marke-text", x: x(mark.year) + (after ? 6 : -6), y: top + 13 + 17 * (mark.row ?? 0), "text-anchor": after ? "start" : "end" }, mark.label),
+        svg("text", { class: "g-text-stark g-marke-text", x: place, y: top + 13 + 17 * (mark.row ?? 0), "text-anchor": after || !before ? "start" : "end" }, mark.label),
       );
     }
 

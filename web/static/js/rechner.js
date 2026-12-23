@@ -27,8 +27,8 @@ import {
   sourceLine,
   zones,
 } from "./abbildungen.js";
-import { describeSettings, scenarioNumber, settingGroups, settingText, startsAtMeasured, startText } from "./beschreibung.js";
-import { hasValue, isTarget, readSettings, settingNumber, writeSettings } from "./einstellung.js";
+import { assumptionShort, describeSettings, scenarioNumber, settingGroups, settingName, settingText, startsAtMeasured, startText } from "./beschreibung.js";
+import { hasValue, isAssumption, isTarget, readSettings, settingNumber, unfitting, writeSettings } from "./einstellung.js";
 import { formatNumber, formatQuantity } from "./format.js";
 import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { fanFacts, fanNote, fanToggle, hasFan, ownFanControl, withFan, withOwnFan } from "./faecher.js";
@@ -39,6 +39,7 @@ import { createNeedBox } from "./bedarf.js";
 import { colourClass, createSolutions } from "./varianten.js";
 import { Rechenkern } from "./rechenkern.js";
 import { createPots, paidByAhv, paidInYear } from "./toepfe.js";
+import { assumptionBehind, createUncertain, droppedTitles, overlapNotes } from "./unsicher.js";
 import { choiceSelect, describe, effectTable, LEVEL } from "./wirkung.js";
 import { currentRange, firstYear, flag, initRange, lastYear, onRange, rangeControl, rangeQuery, setRange, SHORT_RANGE } from "./zeitraum.js";
 import { enoughSentence, gapSentence } from "./reicht.js";
@@ -272,7 +273,7 @@ function renderTiles() {
 
 // Die Sätze eines Schilds stehen in beschreibung.js: Name, Werte und wovon sie abweichen; dazu der Schalter «Start beim Messwert»
 // einer Entwicklung (Entscheid Q-2.12, Punkt 6), wo er etwas sagt.
-const chipText = (id) => settingText(annahmen, id, state.values[id], state.scenario);
+const chipText = (id) => (isAssumption(id) ? assumptionShort(annahmen, id) : settingText(annahmen, id, state.values[id], state.scenario));
 const startChip = (id) => startText(annahmen, id, state.values[id], state.scenario);
 
 // Der Schalter ist eine eigene Einstellung: Das Kreuz am Chip stellt ihn zurück, ohne den Wert des Reglers anzufassen.
@@ -326,9 +327,10 @@ function renderChips() {
     return;
   }
   // Eine Einstellung auf dem Wert des Szenarios (sie steht in manchen Links) ändert nichts und bekommt kein Schild.
-  const chips = describeSettings(annahmen, state.values, state.scenario).map(({ id, ids: parts, text, start: isStart }) => ({
-    text,
-    name: isStart ? t("rechner.chip_start_name", { name: annahmen.parameters[id].label }) : annahmen.parameters[id].label,
+  const chips = describeSettings(annahmen, state.values, state.scenario).map(({ id, ids: parts, text, short, start: isStart }) => ({
+    text: short ?? text,
+    full: short ? text : null,
+    name: isStart ? t("rechner.chip_start_name", { name: annahmen.parameters[id].label }) : settingName(annahmen, id),
     reset: isStart ? () => resetStart(id) : () => parts.forEach((part) => change(part, null, true)),
   }));
   nodes.chips.append(
@@ -339,7 +341,7 @@ function renderChips() {
         el(
           "li",
           { class: "chip" },
-          el("span", {}, chip.text),
+          el("span", { title: chip.full }, chip.text),
           el("button", { type: "button", class: "chip-kreuz", "aria-label": t("rechner.chip_zurueck", { name: chip.name }), title: t("rechner.regler_zurueck"), onclick: chip.reset }, "×"),
         ),
       ),
@@ -362,6 +364,7 @@ function renderSettings() {
       state.ready ? el("button", { type: "button", class: "knopf-leise", title: t("rechner.szenariodatei_text"), onclick: saveScenarioFile }, t("rechner.szenariodatei")) : null,
     ),
     lateHint(),
+    ...overlapNotes(annahmen, state.values).map((text) => el("p", { class: "klein hinweis-ueberschneidung" }, text)),
     ...((SPENDING_LEVERS.some((id) => id in state.values) || federalPaysPots()) && !("federal_contribution_rate" in state.values) ? [federalHint()] : []),
   );
 }
@@ -387,10 +390,11 @@ async function copyLink() {
 }
 
 function showVersionNote() {
-  const names = (state.linkDropped ?? []).map((id) => annahmen.parameters[id]?.label ?? id);
+  const names = (state.linkDropped ?? []).map((id) => settingName(annahmen, id));
   const notes = [
     names.length ? t("rechner.link_weggelassen", { namen: names.map((name) => `«${name}»`).join(", ") }) : null,
     state.linkVersion && state.linkVersion !== stand.version ? t("rechner.link_version", { alt: state.linkVersion, neu: stand.version }) : null,
+    state.fallen ? t("unsicher.weggefallen", { namen: state.fallen }) : null,
   ].filter(Boolean);
   nodes.versionNote.hidden = !notes.length;
   nodes.versionNote.textContent = notes.join(" ");
@@ -400,7 +404,7 @@ function showProblem(answer) {
   clear(nodes.problem);
   if (!answer) return;
   const lines = answer.problems
-    ? answer.problems.map((problem) => t(`problem.${problem.code}`, { ...problem, parameter: annahmen.parameters[problem.parameter]?.label ?? problem.parameter }))
+    ? answer.problems.map((problem) => t(`problem.${problem.code}`, { ...problem, parameter: settingName(annahmen, problem.parameter) }))
     : [answer.message];
   nodes.problem.append(
     el(
@@ -638,14 +642,27 @@ function change(id, setting, redraw = false, live = false) {
     if (state.effects) invalidateEffects();
     return calculate(true);
   }
+  apply((key) => redraw || key === id || key === mergedInto(id) || key === "unsicher", redraw);
+}
+
+// Alle anderen Annahmen auf einmal stellen (Entscheid L-3.6); die Regler bleiben, wie sie sind.
+function setAssumptions(values) {
+  for (const id of Object.keys(state.values)) if (isAssumption(id)) delete state.values[id];
+  Object.assign(state.values, values);
+  apply(() => true, true);
+}
+
+// Nach einer fertigen Änderung: Anzeige sofort, Lauf des Modells kurz danach. touched(key): Welche Karten sich ändern.
+function apply(touched, redraw) {
   moving = false;
+  state.fallen = "";
   writeAddress();
   invalidateEffects();
   nodes.column.classList.add("rechnet");
   renderSettings();
   saved.draw();
   showVersionNote();
-  for (const [key, card] of cards) if (redraw || key === id || key === mergedInto(id)) card.draw(redraw);
+  for (const [key, card] of cards) if (touched(key)) card.draw(redraw);
   nodes.refreshChart?.();
   clearTimeout(timer);
   timer = setTimeout(calculate, 120);
@@ -671,9 +688,11 @@ function loadSetting(scenario, values) {
   nodes.scenario.querySelector(`input[value="${scenario}"]`).checked = true;
   state.linkVersion = null;
   state.linkDropped = [];
+  state.fallen = "";
   writeAddress();
   invalidateEffects();
   for (const card of cards.values()) card.draw(true);
+  nodes.showUncertain();
   showOutdated();
   saved.draw();
   clearTimeout(timer);
@@ -682,6 +701,7 @@ function loadSetting(scenario, values) {
 
 function resetAll() {
   state.values = {};
+  state.fallen = "";
   saved.leave();
   writeAddress();
   invalidateEffects();
@@ -889,8 +909,8 @@ function stayOnPage(event) {
 async function build() {
   const wanted = new URLSearchParams(location.hash.slice(1)).get("regler");
   await start();
-  const [loaded, regler] = await Promise.all([loadJson("annahmen"), loadJson("regler")]);
-  annahmen = loaded;
+  const [loaded, regler, uncertain] = await Promise.all([loadJson("annahmen"), loadJson("regler"), loadJson("unsicher")]);
+  annahmen = { ...loaded, uncertain };
   withoutEffect = new Set(regler.without_effect);
   levers = regler.settings ?? {};
   for (const example of regler.examples ?? []) {
@@ -914,6 +934,7 @@ async function build() {
     effectsPending: () => !state.effects && !state.effectsFailed,
     effectReal: () => state.effectReal,
     realReturn: (pot) => realReturn(pot, regler.real_returns),
+    behind: (id) => assumptionBehind(annahmen, state.values, id)?.title ?? null,
     effectYears,
     paceSupport: async (card, perYear, setting) => {
       const answer = await kern.tempo(state.scenario, card, perYear, setting);
@@ -963,6 +984,8 @@ async function build() {
     state.scenario,
     (value) => {
       state.scenario = value;
+      state.fallen = droppedTitles(annahmen, value, state.values);
+      for (const id of unfitting(annahmen, value, state.values)) delete state.values[id];
       writeAddress();
       invalidateEffects();
       showOutdated();
@@ -971,6 +994,13 @@ async function build() {
     },
   );
   nodes.scenario = scenario;
+  const uncertainty = createUncertain({ annahmen, state, set: (id, alternative) => change(id, alternative, true), setAll: setAssumptions, showCard });
+  cards.set("unsicher", uncertainty);
+  // Der Abschnitt ist offen, wenn eine andere Annahme eingeschaltet ist oder ein Link hierher zeigt.
+  nodes.showUncertain = () => {
+    if (location.hash === "#unsicher") uncertainty.open();
+    else if (Object.keys(state.values).some(isAssumption)) uncertainty.node.open = true;
+  };
   // Links das Ergebnis: Titel mit dem Stand des Modells, Einstellungen, Kennzahlen, Grafik. Was darunter genauer erklärt
   // (Lücke, Wirkung je Einstellung, Töpfe), steht am Laptop in derselben Spalte, auf dem Handy unter den Karten.
   nodes.column = el(
@@ -994,7 +1024,7 @@ async function build() {
     { class: "regler-spalte alle-annahmen", open: true },
     el("summary", {}, el("h2", {}, t("rechner.alle_annahmen"))),
     el("div", { class: "filter" }, scenario, el("p", { class: "klein" }, t("rechner.ausgang_text"))),
-    ...regler.groups.map((group) => cardGroup(group.id, group.parameters, group.id === "wichtig")),
+    ...regler.groups.flatMap((group) => [cardGroup(group.id, group.parameters, group.id === "wichtig"), group.id === "wichtig" ? uncertainty.node : null]),
     allCardsGroup(featured),
     el("details", { class: "fachleute" }, el("summary", {}, t("rechner.fuer_fachleute")), nodes.selfTest, nodes.duration, el("p", { class: "klein" }, t("rechner.technik"))),
   );
@@ -1007,6 +1037,8 @@ async function build() {
   saved.draw();
   saved.fill();
   nodes.showChangedSliders();
+  uncertainty.draw();
+  nodes.showUncertain();
   renderTiles();
   renderNeed();
   renderSettings();
@@ -1018,6 +1050,7 @@ async function build() {
     // Ein Ziel auf der Seite (Sprungmarke oder Karte) ändert keine Einstellung; die Adresse nennt sie danach wieder.
     if (isTarget(location.hash)) {
       const id = new URLSearchParams(location.hash.slice(1)).get("regler");
+      nodes.showUncertain();
       writeAddress();
       if (id) showCard(id);
       return;
@@ -1026,6 +1059,7 @@ async function build() {
     saved.recognise();
     scenario.querySelector(`input[value="${state.scenario}"]`).checked = true;
     nodes.showChangedSliders();
+    nodes.showUncertain();
     for (const card of cards.values()) card.draw(true);
     writeAddress();
     invalidateEffects();

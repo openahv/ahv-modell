@@ -22,6 +22,8 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
     2015), die Szenarien von BFS oder BSV und die eigene Linie; darunter stehen die Annahmen der andern in Zahlen, der tiefste und höchste gemessene Wert, die
     Mittelwerte und der Trend (`src/ahv_model/web_statistics.py`). Punkte und Stufen lassen sich ziehen, eintippen oder von Hand zeichnen.
     Die Linie des Fonds geht beim Ziehen mit: Das Modell rechnet dann nur den Lauf selbst, der Finanzierungsbedarf folgt beim Loslassen.
+  - *Unsichere Annahmen umstellen.* Ein Abschnitt im Rechner zeigt zu jeder unsicheren Annahme (Entscheid L-3.6) die Frage, alle belegten Werte mit dem Fonds
+    2040 und 2070, den Grund, die Quellen und wer es klären könnte. Ein Klick rechnet mit dem anderen Wert, auch zusammen mit einer Reform.
   - *Meine Varianten.* Einstellungen lassen sich unter einem Namen speichern, vergleichen, kopieren und als Link oder Datei weitergeben. Sie liegen nur im
     Browser.
   - *Neue Seite «Vorstellen».* Sie macht aus den gespeicherten Varianten eine Geschichte mit Grafiken, zum Vorführen, Drucken und Teilen.

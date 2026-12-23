@@ -82,6 +82,10 @@ stärksten», «hält die Schwelle», «steigt danach wieder»), prüft `tests/t
   Karten oben stehen, wählt `sliders.yaml`.
 - **Mitrechnen beim Ziehen:** Solange ein Punkt oder Regler bewegt wird, rechnet das Modell nur den Lauf selbst (`need: false`, rund
   80 Millisekunden) und die Linie des Fonds geht mit; den Finanzierungsbedarf und die Wirkung je Einstellung rechnet es beim Loslassen.
+- **Unsichere Annahmen** (`unsicher.js`, Daten `daten/unsicher.json`, Entscheid L-3.6): je Annahme die Frage, der Wert des Modells und die anderen
+  belegten Werte als Knöpfe, dazu Grund, Quellen und wer es klären könnte. Eine andere Annahme ist eine Einstellung wie ein Regler
+  (`assumption.<kennung>`, Wert ist ihr Name), steht also im Link, in Varianten und in der Wirkung je Einstellung. Die Zahlen auf den Knöpfen
+  gelten für die Annahme allein; mit Reformen zusammen rechnet das Modell. Was nur zum Szenario Basis passt, fällt mit «tief» und «hoch» weg.
 - **Meine Varianten** (`varianten.js`, Speicher in `speicher.js`): Einstellungen unter einem Namen speichern, vergleichen, kopieren, als
   Link (`vorstellen.html#varianten=…`, gepackt) oder Datei weitergeben. Sie liegen nur im Browser: Varianten, letzter Stand und
   Texte in `localStorage` (`openahv.varianten`), Ergebnisse der Läufe in `IndexedDB` (`openahv`), je Version und Commit des Modells.
@@ -90,7 +94,7 @@ stärksten», «hält die Schwelle», «steigt danach wieder»), prüft `tests/t
 - **Nichts verlieren beim Neuzeichnen** (`ruhe.js`): Karten und Folien entstehen bei jedem neuen Ergebnis neu. Das wartet, solange eine
   Maustaste gedrückt ist oder jemand schreibt, sonst geht ein Klick oder ein Text verloren.
 - **Vorstellen** (`vorstellen.html`, `vorstellen.js`): macht aus den Varianten eine Geschichte, eine Aussage mit Grafik je Abschnitt; beim
-  Vorführen ist jeder Abschnitt eine Folie. Die Überschriften entstehen aus den Zahlen der Läufe (Jahr, in dem der Fonds leer ist,
+  Vorführen ist jeder Abschnitt eine Folie. Die Überschriften entstehen aus den Zahlen der Läufe (Jahr, in dem das Geld aufgebraucht ist,
   Stand am Ende des Zeitraums) und werten nicht. Titel, Einleitung, Name und Erklärungen schreibt die Person selbst. Grafiken lassen
   sich als Bild sichern (`bild.js`), alle Zahlen als CSV. Wie eine Einstellung in Worten heisst, steht für alle Seiten in `beschreibung.js`.
 - **Womit das Modell rechnet** (`annahmen.html`): Die fünf Teile (wichtigste Annahmen, Gesetz, Abgeleitetes, alle

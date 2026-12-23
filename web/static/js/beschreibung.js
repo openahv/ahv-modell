@@ -2,11 +2,19 @@
 // Karten, die Varianten (varianten.js) und die Seite «Vorstellen» für ihre Listen. Alle Werte kommen aus dem Export des Modells
 // oder aus der Einstellung; hier wird nichts gerechnet.
 
-import { hasValue, pointsOf, stagesOf, startFlag } from "./einstellung.js";
+import { alternativeOf, assumptionOf, hasValue, isAssumption, pointsOf, stagesOf, startFlag } from "./einstellung.js";
 import { choiceText, formatParameter, laeufe, parameterSummary, startInfo, t, valueAt } from "./kern.js";
+
+// Der Name einer Einstellung: die Beschriftung des Reglers oder, bei einer unsicheren Annahme, ihr Titel.
+export const settingName = (annahmen, id) => assumptionOf(annahmen, id)?.title ?? annahmen.parameters[id]?.label ?? id;
+
+// Eine andere Annahme in Worten, ganz (Frage und Antwort) und kurz für ein Schild oder eine Tabelle.
+const assumptionText = (annahmen, id, name) => `${assumptionOf(annahmen, id).question} ${alternativeOf(annahmen, id, name).text}`;
+export const assumptionShort = (annahmen, id) => t("unsicher.schild", { titel: assumptionOf(annahmen, id).title });
 
 // Der Wert eines Parameters in einem Szenario: die Zahl oder, auf einem Zeitpfad, der Wert im Jahr des Reglers.
 export function scenarioNumber(annahmen, id, scenario) {
+  if (isAssumption(id)) return null; // ohne Einstellung rechnet das Modell mit seiner eigenen Annahme
   const entry = annahmen.parameters[id];
   const values = entry.values[scenario] ?? entry.values.base;
   return Array.isArray(values) ? valueAt(values, entry.horizon ?? laeufe.model.last_year) : values;
@@ -26,6 +34,7 @@ export function continuationOf(annahmen, id) {
 // Die Karte, auf der ein Parameter steht: Die Fortsetzung gehört zur amtlichen Reihe, die Einstellungen eines Hebels (Kapital pro
 // Geburt, Solidaritätsfonds) zu seinem Betrag. levers: «settings» aus regler.json.
 export function cardOf(annahmen, levers, id) {
+  if (isAssumption(id)) return id;
   const lever = Object.keys(levers ?? {}).find((name) => levers[name].parameters.includes(id));
   const parent = annahmen.parameters[id].continues;
   return lever ?? (parent && annahmen.parameters[parent].slider?.offered ? parent : id);
@@ -88,14 +97,16 @@ export function startText(annahmen, id, setting, scenario) {
   return startFlag(setting) === false ? t("rechner.chip_start_amtlich", words) : null;
 }
 
-// Alle Sätze zu einer Menge von Einstellungen, in ihrer Reihenfolge: [{ id, text, ids, start }]. Eine Entwicklung und ihre Fortsetzung
-// sind ein Satz; «ids» nennt alle Parameter dahinter, «start» heisst: Der Satz gehört zum Schalter «Start beim Messwert».
+// Alle Sätze zu einer Menge von Einstellungen, in ihrer Reihenfolge: [{ id, text, short, ids, start }]. Eine Entwicklung und ihre
+// Fortsetzung sind ein Satz; «ids» nennt alle Parameter dahinter, «start» heisst: Der Satz gehört zum Schalter «Start beim Messwert».
+// «short» ist der Text für ein Schild, wo der Satz dafür zu lang ist.
 export function describeSettings(annahmen, values, scenario) {
   const isNothing = (id) => typeof values[id] === "number" && values[id] === scenarioNumber(annahmen, id, scenario);
-  const ids = Object.keys(values).filter((id) => annahmen.parameters[id]?.slider);
+  const ids = Object.keys(values).filter((id) => (isAssumption(id) ? alternativeOf(annahmen, id, values[id]) : annahmen.parameters[id]?.slider));
   // Stehen nur Werte da, die denen des Szenarios gleichen (aus einem Link), nennt sie die Seite trotzdem.
   const shown = ids.every(isNothing) ? ids : ids.filter((id) => !isNothing(id));
   return shown.flatMap((id) => {
+    if (isAssumption(id)) return [{ id, ids: [id], text: assumptionText(annahmen, id, values[id]), short: assumptionShort(annahmen, id), start: false }];
     const parent = annahmen.parameters[id].continues;
     if (parent && hasValue(values[parent])) return []; // steht beim Satz der amtlichen Reihe
     const next = continuationOf(annahmen, id);

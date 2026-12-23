@@ -39,8 +39,8 @@ function show(entry, value) {
   return formatParameter(entry, Number((value * factor).toFixed(digits)) / factor);
 }
 
-// ctx: { annahmen, state, change(id, setting | null, live), settle(), scenarioValue(id), complement, readonly, ownName }. readonly: nur
-// ansehen (Seite «Vorstellen»), ohne Griffe und Zeilen; ownName: wie die eigene Linie dort heisst. Gibt { picks, chart, editor, views,
+// ctx: { annahmen, state, change(id, setting | null, live), settle(), scenarioValue(id), complement, readonly, ownName, behind(id) }. behind:
+// die unsichere Annahme, die diesen Wert gerade ändert (unsicher.js), oder null. readonly: nur ansehen (Seite «Vorstellen»), ohne Griffe und Zeilen; ownName: wie die eigene Linie dort heisst. Gibt { picks, chart, editor, views,
 // draw(), points(), setHorizon(wert) } zurück.
 export function createForecast(ctx, id) {
   const { annahmen, state } = ctx;
@@ -72,7 +72,7 @@ export function createForecast(ctx, id) {
     const value = ownValues()?.[year - base];
     return year < base || value === undefined ? null : value;
   }
-  const moved = () => Boolean(ownValues()) && (changedHere() || (card !== null && [2030, 2050, horizon, last].some((year) => Math.abs((ownAt(year) ?? 0) - (officialAt(state.scenario, year) ?? 0)) > 1e-6 * Math.abs(officialAt(state.scenario, year) ?? 1))));
+  const moved = () => Boolean(ownValues()) && (changedHere() || Boolean(ctx.behind?.(id)) || (card !== null && [2030, 2050, horizon, last].some((year) => Math.abs((ownAt(year) ?? 0) - (officialAt(state.scenario, year) ?? 0)) > 1e-6 * Math.abs(officialAt(state.scenario, year) ?? 1))));
   const pastAt = (year) => {
     const place = past?.years.indexOf(year) ?? -1;
     return place < 0 ? null : past.values[place];

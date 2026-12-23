@@ -489,7 +489,8 @@ Unterschied zum Basisfall in Prozentpunkten, und das Jahr, in dem das Geld im Fo
 @eq-persoenliche-beitraege, @eq-stellen-abstand und @eq-pflege-beginn im Kapitel «Unsicherheit», Abschnitt «Unsichere
 Annahmen»; Code: `src/ahv_model/assumptions.py` (`load_assumptions`, `overrides_of`), `src/ahv_model/web_assumptions.py`,
 `src/ahv_model/labour/income.py` (`personal_contribution_factor`), `src/ahv_model/benefits/other_expenditure.py`
-(`later_onset`). Texte: `web/texts/de/unsicher.yaml`; Export: `daten/unsicher.json`.
+(`later_onset`). Texte: `web/texts/de/unsicher.yaml`; Export: `daten/unsicher.json`; Abschnitt im Rechner:
+`web/static/js/unsicher.js`.
 
 **Regler:** ja, als Wahl zwischen dem Wert des Basisfalls und dem zweiten Wert. Die neuen Parameter haben keinen eigenen
 Regler auf der Webseite; in Szenariodateien sind sie frei.
@@ -497,5 +498,7 @@ Regler auf der Webseite; in Szenariodateien sind sie frei.
 **Geprüft:** `tests/test_assumptions.py` (Werte aus den Quellen nachgerechnet, Basisfall unverändert, jede Alternative wirkt,
 Gesamtläufe ohne Doppelzählung, Tabelle oben gleich dem Lauf). Drei Rechenwege mit einer unabhängigen Rechnung ausserhalb des
 Modells verglichen (persönliche Beiträge, Pflege, Beschäftigung 2025), Abweichung höchstens 0,2 Punkte im Jahr 2070.
+`tests/test_web_varianten.py`: Eine andere Annahme bleibt in Link und Datei erhalten und fällt mit «tief» und «hoch» weg, wo
+sie nur zum Szenario Basis passt.
 
 **Festgelegt von:** der KI (Claude).

@@ -1,7 +1,7 @@
 // Seite «Annahmen und Quellen»: jeder Parameter, jede Tabelle und jede Quelle des Modells.
 // Alles kommt aus daten/annahmen.json (Export aus parameters/base.yaml und data/sources.yaml).
 
-import { valueText } from "./beschreibung.js";
+import { describeSettings, valueText } from "./beschreibung.js";
 import { hasValue, pointsOf, readSettings, stagesOf } from "./einstellung.js";
 import { formatDate, formatNumber, formatQuantity } from "./format.js";
 import { fold } from "./suchlogik.js";
@@ -363,12 +363,14 @@ function buildHead(host) {
     link,
     note,
     own ? el("p", { class: "klein" }, t("blatt.mit_einstellung", { zahl: own }), " ", el("a", { href: "rechner.html" + location.hash }, t("blatt.zum_rechner"))) : null,
+    ...describeSettings(annahmen, eigene.values, eigene.scenario).filter(({ short }) => short).map(({ short, text }) => el("p", { class: "klein" }, el("strong", {}, `${short}. `), text)),
   );
 }
 
 async function build() {
   await start();
   [annahmen, config, gruppen, blatt] = await Promise.all([loadJson("annahmen"), loadJson("seite"), loadJson("gruppen"), loadJson("annahmenblatt")]);
+  annahmen.uncertain = await loadJson("unsicher");
   eigene = readSettings(annahmen, laeufe.model.official, location.hash);
   buildHead(document.getElementById("blatt-kopf"));
   document.getElementById("blatt-wichtig").append(keyTable());

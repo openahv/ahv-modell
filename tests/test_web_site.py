@@ -883,7 +883,6 @@ def required_keys() -> set[str]:
         "achse.y.pay_as_you_go_share",
     }
     keys |= {"kachel.fund_used_up_first", "kachel.fund_ratio"}
-    keys |= {f"karte.zone.{zone}" for zone in ("beobachtet", "amtlich", "fortgeschrieben")}
     keys |= {f"vortrag.teil.{part}" for part in talk_parts()}
     keys |= {f"karte.einheit.{unit['unit']}" for unit in web_export.PACE_DISPLAY.values()}
     keys |= {

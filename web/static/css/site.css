@@ -604,6 +604,24 @@ body[data-page="rechner"] .vorspann { font-size: 1rem; margin: 0.1rem 0 0; color
 .g-linie.blass { opacity: 0.4; }
 .regler-spalte { min-width: 0; }
 .reglergruppe.wichtig { border-color: var(--akzent); }
+/* Unsichere Annahmen (unsicher.js): je Annahme die Frage und ein Knopf je Wert, darauf der Fonds mit dieser Annahme allein. */
+.annahme-frage { font-weight: 600; margin: 0.4rem 0 0.5rem; }
+.annahme-wahlen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 0.5rem; }
+.annahme-wahl { display: flex; flex-direction: column; gap: 0.3rem; text-align: left; font: inherit; font-size: 0.93rem; line-height: 1.4; color: var(--tinte); background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 6px; padding: 0.55rem 0.7rem; cursor: pointer; }
+.annahme-wahl:hover { border-color: var(--akzent); }
+.annahme-wahl[aria-pressed="true"] { border-color: var(--akzent); box-shadow: inset 0 0 0 1px var(--akzent); background: #f3f7fd; }
+.annahme-wahl[aria-pressed="true"] strong::before { content: "✓ "; color: var(--akzent); }
+.annahme-zahlen { display: flex; flex-wrap: wrap; gap: 0 0.9rem; margin-top: auto; font-size: 0.88rem; color: var(--tinte-2); font-variant-numeric: tabular-nums; }
+.annahme-zahlen b { color: var(--tinte); }
+.annahme-hinweis { margin: 0.5rem 0; padding: 0.4rem 0.7rem; border-left: 3px solid var(--akzent); background: #f3f7fd; font-size: 0.93rem; }
+.annahme h4 { margin: 0.8rem 0 0.1rem; font-size: 0.95rem; }
+.annahme h5 { margin: 0.7rem 0 0.1rem; font-size: 0.9rem; }
+.annahme .karte-inhalt > p { margin-top: 0; }
+.annahmen-kleine { border-top: 1px solid var(--d-gitter); }
+.annahmen-kleine > summary { cursor: pointer; padding: 0.55rem 1rem; font-weight: 600; }
+.annahmen-kleine > .gruppen-text { padding: 0 1rem; color: var(--tinte-2); font-size: 0.93rem; margin: 0 0 0.3rem; }
+.annahmen-alle { border-top: 1px solid var(--d-gitter); padding: 0.7rem 1rem 1rem; }
+.annahmen-alle h3 { margin: 0 0 0.5rem; font: 700 1rem/1.3 var(--schrift); }
 .reglergruppe > summary { padding: 0.6rem 1rem; font-size: 1.05rem; }
 .fachleute { margin-top: 1rem; font-size: 0.9rem; }
 .mehr { margin: 0.6rem 0; max-width: 46rem; border-top: 1px solid var(--linie); padding-top: 0.4rem; }
@@ -1138,6 +1156,13 @@ body.vorfuehren .spanne-zahl { stroke: var(--karte); }
 .vortrag-tabelle thead th { white-space: normal; vertical-align: bottom; font-size: 0.88rem; line-height: 1.25; border-bottom-color: var(--tinte); }
 .vortrag-tabelle tr > :first-child { text-align: left; white-space: normal; min-width: 11rem; }
 .vortrag-tabelle .vortrag-farbe { margin-right: 0.5rem; }
+/* Umgestellte Annahmen einer Variante: nebeneinander oder, ab dreien, als Tabelle mit Text. */
+.vortrag-annahmen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 1.2rem 2.4rem; }
+.vortrag-annahme h3 { margin: 0 0 0.6rem; }
+.vortrag-annahme dl { margin: 0; }
+.vortrag-annahme dt { font-weight: 600; font-size: 0.88em; color: var(--tinte-2); }
+.vortrag-annahme dd { margin: 0 0 0.7rem; }
+.vortrag-annahmen-tabelle td, .vortrag-annahmen-tabelle th { text-align: left; white-space: normal; vertical-align: top; }
 .vortrag-alles { margin: 0 0 1rem; }
 .vortrag-alles > summary { cursor: pointer; color: var(--akzent-dunkel); }
 .vortrag-alles h3 { margin-top: 1rem; }

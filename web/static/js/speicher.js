@@ -3,7 +3,7 @@
 // in IndexedDB, damit die Seite «Vorstellen» sofort etwas zeigt; sie lassen sich jederzeit neu rechnen. Eine Variante lässt sich als
 // Link oder als Datei weitergeben. Diese Datei rechnet nichts.
 
-import { readSetting } from "./einstellung.js";
+import { alternativeOf, isAssumption, readSetting, unfitting } from "./einstellung.js";
 
 const KEY = "openahv.varianten";
 const FORMAT = 1;
@@ -207,14 +207,16 @@ export function checked(content, annahmen) {
   let dropped = 0;
   const list = content.varianten.slice(0, 200).map((one, place) => {
     const values = {};
+    const scenario = ["base", "low", "high"].includes(one?.scenario) ? one.scenario : "base";
     for (const [id, setting] of Object.entries(one?.values ?? {})) {
       const entry = annahmen.parameters[id];
-      const good = entry?.slider?.offered ? readSetting(entry, JSON.stringify(setting)) : null;
+      const known = isAssumption(id) && alternativeOf(annahmen, id, setting) && !unfitting(annahmen, scenario, { [id]: setting }).length;
+      const good = known ? setting : entry?.slider?.offered ? readSetting(entry, JSON.stringify(setting)) : null;
       if (good === null) dropped += 1;
       else values[id] = good;
     }
     const colour = Number.isInteger(one?.colour) && one.colour >= 0 && one.colour < COLOURS ? one.colour : null;
-    return { id: `g${place}`, name: words(one?.name, 120) || `${place + 1}`, note: words(one?.note, 4000), scenario: ["base", "low", "high"].includes(one?.scenario) ? one.scenario : "base", values, version: words(one?.version, 20), colour, shown: true };
+    return { id: `g${place}`, name: words(one?.name, 120) || `${place + 1}`, note: words(one?.note, 4000), scenario, values, version: words(one?.version, 20), colour, shown: true };
   });
   return { title: words(content.title, 200), lead: words(content.lead, 4000), author: words(content.author, 120), varianten: list, dropped };
 }

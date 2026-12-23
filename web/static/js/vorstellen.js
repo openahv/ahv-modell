@@ -5,8 +5,8 @@
 
 import { axisTitle, usedUpMarks, zones } from "./abbildungen.js";
 import { saveImage } from "./bild.js";
-import { cardOf, describeSettings, settingGroups } from "./beschreibung.js";
-import { stagesOf, writeSettings } from "./einstellung.js";
+import { cardOf, describeSettings, settingGroups, settingName } from "./beschreibung.js";
+import { isAssumption, stagesOf, unfitting, writeSettings } from "./einstellung.js";
 import { formatDate, formatNumber, formatQuantity, formatSigned } from "./format.js";
 import { lineChart } from "./grafik.js";
 import { clear, el, laeufe, loadJson, root, stand, start, t, texts, valueAt } from "./kern.js";
@@ -14,6 +14,7 @@ import { colourClass } from "./varianten.js";
 import { createForecast } from "./prognose.js";
 import { Rechenkern } from "./rechenkern.js";
 import { calm } from "./ruhe.js";
+import { overlapNotes, switchedOn } from "./unsicher.js";
 import { COLOURS, changeSolution, changeTalk, onSolutions, readResult, readShare, resultKey, shareHash, solutions, takeSolutions, talk, writeResult } from "./speicher.js";
 import { fundYears } from "./zeitreihen.js";
 
@@ -339,7 +340,7 @@ function solutionSection(one, number, count) {
 function forecastSection(one) {
   const result = resultOf(one);
   if (!result?.values) return null;
-  const cards = [...new Set(Object.keys(one.values).map((id) => cardOf(annahmen, levers, id)))].filter((id) => annahmen.parameters[id].slider.support_year || annahmen.parameters[id].slider.reform);
+  const cards = [...new Set(Object.keys(one.values).map((id) => cardOf(annahmen, levers, id)))].filter((id) => !isAssumption(id)).filter((id) => annahmen.parameters[id].slider.support_year || annahmen.parameters[id].slider.reform);
   if (!cards.length) return null;
   const view = { scenario: one.scenario, values: one.values, result };
   const plain = (id) => valueAt(annahmen.parameters[id].values[one.scenario] ?? annahmen.parameters[id].values.base, laeufe.model.last_year);
@@ -355,6 +356,32 @@ function forecastSection(one) {
     el("div", { class: "vortrag-prognosen" }, parts.map(({ id, forecast }) => el("div", { class: "vortrag-prognose" }, el("h3", {}, annahmen.parameters[id].label), el("p", {}, said(id)), forecast.chart)), parts.length === 1 ? parts[0].forecast.views : null),
   );
   return { node, draw: () => parts.forEach(({ forecast }) => forecast.draw()) };
+}
+
+// Die anderen Annahmen, mit denen eine Variante rechnet (Entscheid L-3.6): die Frage und beide Werte, bei höchstens zweien auch, warum
+// das unsicher ist und wer es klären könnte.
+function assumptionSection(one) {
+  const on = switchedOn(annahmen, one.values);
+  if (!resultOf(one) || !on.length) return null;
+  const pair = (key, text) => [el("dt", {}, t(key)), el("dd", {}, text)];
+  const full = ({ assumption, alternative }) =>
+    el("div", { class: "vortrag-annahme" }, el("h3", {}, assumption.question), el("dl", {}, pair("unsicher.modell", assumption.base_text), pair("vortrag.andere_hier", alternative.text), pair("unsicher.warum", assumption.why), pair("unsicher.wer", `${assumption.who}.`)));
+  const table = () =>
+    el(
+      "table",
+      { class: "vortrag-tabelle vortrag-annahmen-tabelle" },
+      el("thead", {}, el("tr", {}, ["vortrag.andere_frage", "unsicher.modell", "vortrag.andere_hier"].map((key) => el("th", { scope: "col" }, t(key))))),
+      el("tbody", {}, on.map(({ assumption, alternative }) => el("tr", {}, el("th", { scope: "row" }, assumption.question), el("td", {}, assumption.base_text), el("td", {}, alternative.text)))),
+    );
+  const node = section(
+    `variante-folie ${colourClass(one)}`,
+    el("p", { class: "vortrag-vorzeile" }, el("span", { class: "vortrag-farbe", "aria-hidden": "true" }), one.name),
+    el("h2", {}, on.length === 1 ? t("vortrag.andere_eine", { titel: on[0].assumption.title }) : capital(t("vortrag.andere_titel", { zahl: word(on.length) }))),
+    el("p", { class: "vortrag-text" }, t("vortrag.andere_text")),
+    on.length > 2 ? el("div", { class: "tabellenrahmen" }, table()) : el("div", { class: "vortrag-annahmen" }, on.map(full)),
+    overlapNotes(annahmen, one.values).map((text) => el("p", { class: "klein" }, text)),
+  );
+  return { node, draw() {} };
 }
 
 // Was jede Einstellung zum Fonds beiträgt und woher das Geld kommt, im Endjahr des Zeitraums.
@@ -400,6 +427,7 @@ function effectSection(one) {
 }
 
 function leverName(lever) {
+  if (isAssumption(lever.id)) return settingName(annahmen, lever.id);
   const id = lever.id.replace(/:measured_start$/, "");
   const name = annahmen.parameters[id].label.replace(/ \(.*\)$/, "");
   return id === lever.id ? name : t("rechner.chip_start_name", { name });
@@ -410,7 +438,9 @@ function rangeSection(list) {
   const own = list.filter((one) => resultOf(one));
   const scenarios = laeufe.model.official;
   const complete = own.filter((one) => scenarios.every((scenario) => resultOf(one, scenario)));
-  if (!own.length) return null;
+  // Eine Annahme, die nur zum mittleren Szenario passt, lässt sich mit «tief» und «hoch» nicht rechnen.
+  const without = own.filter((one) => scenarios.some((scenario) => unfitting(annahmen, scenario, one.values).length));
+  if (own.length === without.length) return null;
   if (!complete.length) return { node: section("", el("h2", {}, t("vortrag.anders_titel")), el("p", { class: "vortrag-text" }, t("vortrag.wird_gerechnet"))), draw() {} };
   const host = el("div", { class: "vortrag-grafik" });
   const rows = [{ name: t("vortrag.ohne"), cls: "ohne", run: (scenario) => laeufe.runs[scenario] }, ...complete.map((one) => ({ name: one.name, cls: colourClass(one), run: (scenario) => resultOf(one, scenario) }))].map((row) => ({ ...row, values: Object.fromEntries(scenarios.map((scenario) => [scenario, row.run(scenario).yearly.fund_ratio[place()]])) }));
@@ -452,7 +482,7 @@ function rangeSection(list) {
       draw();
     }
   }).observe(host);
-  const legend = el("p", { class: "vortrag-text" }, t("vortrag.anders_text"));
+  const legend = el("p", { class: "vortrag-text" }, t("vortrag.anders_text"), without.length ? ` ${t("vortrag.anders_ohne", { namen: quoted(without) })}` : "");
   return { node: section("", el("h2", {}, title()), legend, el("figure", { class: "vortrag-abbildung" }, host, el("p", { class: "vortrag-werkzeug" }, imageButton(host, title)))), draw };
 }
 
@@ -544,7 +574,7 @@ function nextTask() {
   const open = (key) => !failed.has(key);
   for (const one of list) if (!results.has(keyOf(one)) && open(keyOf(one))) return { one, scenario: one.scenario };
   for (const one of list) if (results.has(keyOf(one)) && !effects.has(keyOf(one)) && open(`w${keyOf(one)}`)) return { one, effect: true };
-  for (const one of list) for (const scenario of laeufe.model.official) if (!results.has(keyOf(one, scenario)) && open(keyOf(one, scenario))) return { one, scenario };
+  for (const one of list) for (const scenario of laeufe.model.official) if (!results.has(keyOf(one, scenario)) && open(keyOf(one, scenario)) && !unfitting(annahmen, scenario, one.values).length) return { one, scenario };
   return null;
 }
 
@@ -610,7 +640,7 @@ const render = calm(() => {
         part("lage", startSection),
         part("vergleich", () => overviewSection(list)),
         part("reichweite", () => reachSection(list)),
-        ...list.flatMap((one, i) => [solutionSection(one, i + 1, list.length), part("annahmen", () => forecastSection(one)), part("wirkung", () => effectSection(one))]),
+        ...list.flatMap((one, i) => [solutionSection(one, i + 1, list.length), part("annahmen", () => forecastSection(one)), part("annahmen", () => assumptionSection(one)), part("wirkung", () => effectSection(one))]),
         part("spanne", () => rangeSection(list)),
         part("tabelle", () => tableSection(list)),
         methodSection(list),
@@ -711,8 +741,8 @@ function pageKeys(event) {
 
 async function build() {
   await start();
-  const [loaded, regler] = await Promise.all([loadJson("annahmen"), loadJson("regler")]);
-  annahmen = loaded;
+  const [loaded, regler, uncertain] = await Promise.all([loadJson("annahmen"), loadJson("regler"), loadJson("unsicher")]);
+  annahmen = { ...loaded, uncertain };
   levers = regler.settings ?? {};
   state.foreign = await readShare(location.hash, annahmen);
   if (!state.foreign) {

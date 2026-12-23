@@ -55,11 +55,23 @@ export function settingOfStages(stages, first) {
 }
 
 // Ob eine Einstellung einen Wert des Reglers enthält (und nicht nur den Schalter «Start beim Messwert»).
-export const hasValue = (setting) => setting !== undefined && setting !== null && settingNumber(setting) !== null;
+export const hasValue = (setting) => typeof setting === "string" || (setting !== undefined && setting !== null && settingNumber(setting) !== null);
 
 // Der Schalter «Start beim Messwert» einer Entwicklung: true oder false, wenn die Person ihn gestellt hat; sonst undefined.
 // Ohne Angabe beginnt die Linie beim Messwert, wenn ein Stützpunkt bis zum Horizont gesetzt ist (Entscheid Q-2.12, Punkt 6).
 export const startFlag = (setting) => (setting && typeof setting === "object" ? setting.from_measured : undefined);
+
+// --- Unsichere Annahmen (Entscheid L-3.6) ------------------------------------------------------------------
+// Eine andere Annahme ist eine Einstellung wie ein Regler, nur mit einem Namen statt einer Zahl: «assumption.pflege» steht auf
+// «ganz». «annahmen.uncertain» ist der Inhalt von daten/unsicher.json.
+const ASSUMPTION = "assumption.";
+export const isAssumption = (id) => id.startsWith(ASSUMPTION);
+export const assumptionKey = (name) => `${ASSUMPTION}${name}`;
+export const assumptionOf = (annahmen, id) => annahmen.uncertain?.assumptions.find((one) => assumptionKey(one.id) === id) ?? null;
+export const alternativeOf = (annahmen, id, name) => assumptionOf(annahmen, id)?.alternatives.find((one) => one.id === name) ?? null;
+
+// Manche andere Annahme ist am mittleren Szenario gemessen und passt nur dazu: die Kennungen jener, die mit «tief» oder «hoch» wegfallen.
+export const unfitting = (annahmen, scenario, values) => (scenario === "base" ? [] : Object.keys(values).filter((id) => isAssumption(id) && assumptionOf(annahmen, id)?.base_only));
 
 // Liest eine Einstellung aus der Adresse: eine Zahl oder JSON. Eine Zahl auf einer Entwicklung ist ihr Stützpunkt.
 // Gibt null zurück, wenn sie nicht lesbar ist oder ausserhalb des Reglerbereichs liegt.
@@ -133,6 +145,11 @@ export function readSettings(annahmen, scenarios, hash) {
       else dropped.push(id);
       continue;
     }
+    if (isAssumption(id)) {
+      if (alternativeOf(annahmen, id, text)) values[id] = text;
+      else dropped.push(id);
+      continue;
+    }
     const entry = annahmen.parameters[id];
     if (!entry && !id.includes("_")) continue;
     const setting = entry?.slider?.offered ? readSetting(entry, text) : null;
@@ -140,7 +157,12 @@ export function readSettings(annahmen, scenarios, hash) {
     else dropped.push(id);
   }
   bothPassThroughs(annahmen, query, values);
-  return { scenario: scenarios.includes(query.get("s")) ? query.get("s") : "base", values, version: query.get("v"), dropped };
+  const scenario = scenarios.includes(query.get("s")) ? query.get("s") : "base";
+  for (const id of unfitting(annahmen, scenario, values)) {
+    delete values[id];
+    dropped.push(id);
+  }
+  return { scenario, values, version: query.get("v"), dropped };
 }
 
 // Der Teil einer Adresse nach «#» für eine Einstellung: Szenario, Version und jeder verstellte Regler. «annahmen» gibt die
@@ -148,7 +170,7 @@ export function readSettings(annahmen, scenarios, hash) {
 export function writeSettings(annahmen, scenario, values, version, extra = null) {
   const query = new URLSearchParams();
   if (scenario !== "base") query.set("s", scenario);
-  for (const [id, setting] of Object.entries(values)) query.set(id, typeof setting === "number" ? String(setting) : JSON.stringify(setting));
+  for (const [id, setting] of Object.entries(values)) query.set(id, typeof setting === "object" ? JSON.stringify(setting) : String(setting));
   if (PASS_THROUGH in values && !(PASS_THROUGH_LABOUR in values)) query.set(PASS_THROUGH_LABOUR, String(annahmen.parameters[PASS_THROUGH_LABOUR].values.base));
   if (extra) extra(query);
   if (Object.keys(values).length) query.set("v", version);

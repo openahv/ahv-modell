@@ -24,7 +24,7 @@ export function suggestName(annahmen, values, scenario) {
     const levels = entry.slider.support_year ? pointsOf(values[id], entry.slider.support_year).map((point) => point.level) : stagesOf(values[id], laeufe.model.first_projection_year).map((stage) => stage.value);
     return levels.length > 1 ? `${formatParameter(entry, levels[0])} → ${formatParameter(entry, levels.at(-1))}` : valueText(annahmen, id, values[id]).replace(/ .*$/, "");
   };
-  const names = describeSettings(annahmen, values, scenario).filter((one) => !one.start).map(({ id }) => `${annahmen.parameters[id].label.replace(/ \(.*\)$/, "")} ${short(id)}`);
+  const names = describeSettings(annahmen, values, scenario).filter((one) => !one.start).map(({ id, short: shield }) => shield ?? `${annahmen.parameters[id].label.replace(/ \(.*\)$/, "")} ${short(id)}`);
   if (!names.length) return t(`lauf.${scenario}`);
   return names.length > 2 ? t("variante.name_weitere", { namen: names.slice(0, 2).join(", "), zahl: names.length - 2 }) : names.join(", ");
 }

@@ -181,6 +181,8 @@ export function createCards(ctx) {
     // Die zwei Töpfe (toepfe.js): Gruppen der Einstellungen, die Rechnung der Rendite und wer was zahlt.
     const pot = lever ? potCard(id, { annahmen, shown, realReturn: ctx.realReturn }) : null;
     const cardNote = CARD_NOTES[id] || FUND_NOTES[id] ? el("p", { class: "klein karte-hinweis" }, CARD_NOTES[id] ? t(CARD_NOTES[id]) : "") : null;
+    // Eine unsichere Annahme (unsicher.js) kann den Wert dieser Karte ändern, solange hier nichts eingestellt ist.
+    const behindNote = el("p", { class: "annahme-hinweis", hidden: true });
     const settingRow = ({ key, control }) => el("div", { class: "karte-einstellung", dataset: { einstellung: key } }, el("span", { class: "klein" }, pot?.names[key] ?? annahmen.parameters[key].label), control.node);
     const settingsBox = !lever ? null : pot ? pot.arrange(settingControls, settingRow) : el("div", { class: "karte-einstellungen" }, el("h4", {}, t("karte.einstellungen")), ...settingControls.map(settingRow));
     const rest = (value) => Number((1 - value).toPrecision(12));
@@ -208,21 +210,30 @@ export function createCards(ctx) {
     }
 
     // Der Wert in der zugeklappten Zeile: alle Punkte oder Stufen der Person, sonst der Wert des Szenarios.
-    function headline() {
+    // behind: Eine unsichere Annahme ändert den Wert. Dann steht da, womit der letzte Lauf rechnet, oder nichts, wenn er es nicht nennt.
+    function headline(behind) {
       const rest = follow ? (own(follow) ?? null) : null;
       if (own(id) !== undefined || rest) return complement && typeof own(id) === "number" ? mixText(own(id)) : valueText(annahmen, id, own(id) ?? null, rest);
       const year = supportYear(id);
+      if (behind !== null) {
+        const used = year ? (state.result?.rates?.[id] ?? state.result?.cards?.[id]?.values)?.[year - laeufe.model.base_year] : undefined;
+        return used === undefined || used === null ? "" : `${year}: ${formatParameter(entry, used)}`;
+      }
       return year ? `${year}: ${formatParameter(entry, ctx.scenarioValue(id))}` : complement ? mixText(ctx.scenarioValue(id)) : formatParameter(entry, ctx.scenarioValue(id));
     }
 
     function draw() {
       const changed = raw(id) !== undefined || (follow && own(follow) !== undefined) || settingControls.some(({ key }) => own(key) !== undefined);
       const pace = kind === "development" ? paceText(id, currentPace(id)) : null;
+      const behind = own(id) === undefined ? (ctx.behind?.(id) ?? (follow ? ctx.behind?.(follow) : null) ?? null) : null;
+      behindNote.hidden = behind === null;
+      behindNote.textContent = behind === null ? "" : t("unsicher.karte", { titel: behind });
       summary.replaceChildren(
         el("span", { class: "karte-name" }, entry.label),
-        el("span", { class: "karte-zahl" }, headline()),
+        el("span", { class: "karte-zahl" }, headline(behind)),
         pace ? el("span", { class: "karte-tempo-text" }, pace) : "",
         changed ? el("span", { class: "karte-zeichen", title: t("karte.geaendert") }, "●") : "",
+        behind === null ? "" : el("span", { class: "karte-tempo-text" }, t("unsicher.eingeschaltet")),
       );
       card.classList.toggle("geaendert", changed);
       reset.hidden = !changed;
@@ -344,6 +355,7 @@ export function createCards(ctx) {
       el(
         "div",
         { class: "karte-inhalt" },
+        behindNote,
         pot?.intro ?? null,
         CARD_MEANINGS[id] ? el("p", { class: "karte-heisst" }, t(CARD_MEANINGS[id], meaningWords(id))) : null,
         picks,
