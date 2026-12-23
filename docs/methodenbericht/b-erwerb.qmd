@@ -317,11 +317,12 @@ $$ {#eq-beitraege}
 
 $\tau$ ist der Beitragssatz der Arbeitnehmenden plus jener der Arbeitgebenden (je 4,35 Prozent; Art. 5 und 13
 AHVG). Die Selbstständigerwerbenden zahlen höchstens 8,1 Prozent und auf tiefen Einkommen weniger (Art. 8 Abs. 1
-AHVG; Quelle `ahvg_2026`), die Nichterwerbstätigen einen Betrag nach Vermögen und Renteneinkommen. Wie viel diese
-beiden Gruppen an Beiträgen zahlen, ist nicht publiziert; die AHV-Statistik 2025 und die
-Sozialversicherungsstatistik 2026 weisen es nicht aus. Darum
-gibt es keinen eigenen Term. Ihre tieferen Sätze und die Abgrenzung der Rechnung stecken im einzigen
-Kalibrierungsfaktor:
+AHVG; Quelle `ahvg_2026`), die Nichterwerbstätigen einen Betrag nach Vermögen und Renteneinkommen. Diese
+beiden Gruppen zahlten 2025 zusammen 2 110 Mio. Franken, 5,4 Prozent der Beiträge (`compenswiss_geschaeftsbericht_2025`, S. 72). Gut drei
+Viertel davon kommen von den Selbstständigen, das schätzt das BSV aus den Meldungen der Ausgleichskassen
+(`bsv_ahv_beitraege_2021_2025`). Einen eigenen Term gibt es trotzdem nicht, weil keine Quelle ein eigenes Wachstum nennt und das BSV
+den Strukturfaktor auf alle Beiträge anwendet ([Entscheid B-4.1 (Beiträge aus den AHV-pflichtigen Einkommen)](../entscheidungen/B-4-beitraege.md#b-4-1)). Ihre tieferen Sätze und
+die Abgrenzung der Rechnung stecken im einzigen Kalibrierungsfaktor:
 
 $$
 \kappa_C = \frac{C^{\text{Rechnung}}(t_0)}{\tau(t_0)\,L(t_0)}
@@ -338,21 +339,21 @@ $\kappa_C$ liegt 0,5 Prozent unter 1. Der Abstand hat zwei Teile, ein dauerhafte
 - **Dauerhaft: {{< var validation.ratio_permanent >}}.** Das Verhältnis der Beiträge zu 8,4 Prozent (bis 2019) und 8,7 Prozent (ab 2020) des
   AHV-pflichtigen Einkommens lag in der alten Rechnungslegung 2015 bis 2024 zwischen {{< var validation.ratio_least >}} und {{< var validation.ratio_most >}}, im Mittel bei
   {{< var validation.ratio_permanent >}} (Streuung {{< var validation.ratio_spread >}}). Von Jahr zu Jahr änderte es sich um höchstens 0,06 Prozentpunkte. Dahinter stecken
-  plausibel die tieferen Sätze der Selbstständigen und die Abgrenzung der Rechnung (Beiträge: Quelle
+  zum grössten Teil die tieferen Sätze der Selbstständigen: 8,1 statt 8,7 Prozent auf ihrem Anteil geben 0,9965 bis 0,9970 (Beiträge: Quelle
   `bsv_svs_2026_ahv_finanzen`, Blatt «AHV_AVS_2.2», Zeile 4; Einkommen: `bsv_svs_2026_rahmendaten`, Blatt «VW_EC_3»,
   Zeile 11).
 - **Nur 2025: {{< var validation.ratio_rest >}}.** 2025 liegt das Verhältnis bei {{< var validation.ratio_2025 >}}, {{< var validation.ratio_2025_below_least >}} Prozentpunkte unter dem tiefsten Wert der Jahre
   2015 bis 2024 ({{< var validation.ratio_least >}}). Von 2024 auf 2025 wuchs das Einkommen um 1,9 Prozent, die Beiträge (beide Jahre in neuer
-  Rechnungslegung) um 1,3 Prozent; bis 2024 liefen beide Reihen im Gleichschritt. Der Rest liegt wahrscheinlich im
-  Einkommen 2025 der Reihe VW 3. Das ist eine Vermutung. Die Datei sagt nicht, ob der Wert definitiv ist, und die
-  Beitragsdaten der AHV-Statistik reichen nur bis 2023. Ein Wechsel der Rechnungslegung (seit 2025 gilt die neue) und
-  ein tatsächlich schwaches Wachstum der Beiträge 2025 bleiben möglich. Ungeklärt (Kapitel
-  [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-kappa-c)).
+  Rechnungslegung) um 1,3 Prozent; bis 2024 liefen beide Reihen im Gleichschritt. Zwei Buchungen der neuen Rechnungslegung erklären den
+  Rest: Die Abgrenzung für Löhne, die noch nicht abgerechnet sind, sank 2025 um 78,6 Mio. Franken, und eine Rückstellung für
+  Beitragsverluste kostete 7,2 Mio. Ohne beide ist das Verhältnis 2025 0,997125, 2024 war es 0,997126. Daraus folgt wohl, dass das BSV das
+  Einkommen 2025 aus den Beiträgen ohne diese Posten hochgerechnet hat. Es sagt das nicht. Die Abgrenzung ist eine Schätzung, ihre
+  Unsicherheit steht im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-kappa-c).
 
 Das Verhältnis 1,0004, das sich für 2024 mit den Beiträgen der neuen Rechnungslegung ergibt (38 797,31 Mio. Franken,
 Zelle CC4; Einkommen 445 758,00 Mio. Franken, Zelle CC11 der Reihe VW 3), ist ein gemischtes Verhältnis: Die Beiträge
 stehen in beiden Rechnungslegungen, das Einkommen weist die Reihe VW 3 für 2024 nur einmal aus. Es taugt darum nicht als
-Beleg, dass 2025 ein Sprung des Verhältnisses innerhalb derselben Rechnungslegung vorliegt.
+Vergleich für 2025.
 
 Auf die Beiträge des Modells wirkt das nicht, weil $\kappa_C\,L(t_0)$ immer die Beiträge 2025 ergibt. Die nötigen
 Lohnprozente in Modul D hängen ebenfalls nicht am Einkommen: $-U / (\kappa_C\,L)$ ist $-U / (C / \tau)$. Setzt man das
@@ -366,7 +367,10 @@ Modell mit festem Strukturfaktor nur um 0,5 Prozent. Die Beiträge liegen darum 
 {{< var validation.contributions_deviation_2022_signed >}}, {{< var validation.contributions_deviation_2023_signed >}} und {{< var validation.contributions_deviation_2024_signed >}} Prozent). Die Einnahmen ohne Kapitalertrag weichen in diesen Jahren um {{< var validation.revenue_deviation_2021_signed >}}, {{< var validation.revenue_deviation_2022_signed >}}, {{< var validation.revenue_deviation_2023_signed >}} und {{< var validation.revenue_deviation_2024_signed >}} Prozent
 ab und verfehlen {{< var validation.revenue_outside_years >}} die Schwelle von ±1 Prozent. Ohne die Lücke der Beiträge lägen sie bei {{< var validation.revenue_without_gap_2021_signed >}}, {{< var validation.revenue_without_gap_2022_signed >}}, {{< var validation.revenue_without_gap_2023_signed >}} und
 {{< var validation.revenue_without_gap_2024_signed >}} Prozent.
-Woher die Stufe kommt, ist nicht belegt. $\kappa_C$ und der Strukturfaktor werden nicht angepasst
+Die Löhne je Stelle stiegen damals wirklich, der Lohnindex zeigt es nicht: Das Arbeitnehmerentgelt der Volkswirtschaftlichen Gesamtrechnung
+wuchs 2021 um 4,6 Prozent (`bfs_bip_einkommensarten`), der Lohnindex sank um 0,2 Prozent. Die EFV führt den Rückgang des Lohnindexes «wahrscheinlich» auf die
+Unfallmeldungen zurück, aus denen er gemessen wird (`efv_lohnwachstum_2024`, S. 3). Kurzarbeit war es nicht, sie zählt ganz zum AHV-pflichtigen Einkommen. Wie sich die Stufe
+auf die Ursachen verteilt, ist nicht belegt. $\kappa_C$ und der Strukturfaktor werden nicht angepasst
 ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](../entscheidungen/V-1-grundsaetze.md#v-1-4), [Entscheid V-2.4 (Beobachteter Strukturfaktor als Diagnose)](../entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-4)). Die Zahlen je Jahr stehen im Kapitel [Validierung](validierung.qmd#sec-rueckrechnung-befunde).
 
 ## Nach dem amtlichen Horizont {#sec-erwerb-horizont}
@@ -385,9 +389,9 @@ Parameter der Art «Annahme» mit Regler ([Entscheid B-1.3 (Teuerung und Realloh
 und in Tabellen und Grafiken so markiert.
 
 Langfristig ist der Strukturfaktor ein grosser Hebel: Ohne ihn lägen die Beiträge 2040 um 6,0 Prozent und 2070 um
-16,9 Prozent tiefer (`tests/test_labour_model.py`). Ein Teil von ihm bildet die steigende
-Erwerbsbeteiligung der Frauen ab, die bis 2055 auch in den Erwerbsquoten des BFS steckt; dieser Teil zählt also
-doppelt, soweit das BSV ihn nicht selbst herausrechnet. Ihn auf null zu setzen, wäre aber eine eigene Annahme ohne
+16,9 Prozent tiefer (`tests/test_labour_model.py`). Vielleicht enthält er schon die steigende Erwerbsbeteiligung der
+Frauen, die bis 2055 auch in den Erwerbsquoten des BFS steckt, oder das Wachstum der Grenzgänger. Dieser Teil zählte dann doppelt, soweit
+das BSV ihn nicht herausrechnet (Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-strukturfaktor)). Ihn auf null zu setzen, wäre aber eine eigene Annahme ohne
 Quelle; wie stark er wirkt, zeigt die Sensitivität im Kapitel [Unsicherheit](f-unsicherheit.qmd).
 
 ## Abgleich mit dem BSV {#sec-abgleich-bsv}
@@ -546,15 +550,17 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
 ## Vereinfachungen
 
 - **Grenzgänger und Kurzaufenthalter verdienen gleich viel und arbeiten gleich viele VZÄ je Person** wie die
-  beitragspflichtigen Erwerbspersonen der Wohnbevölkerung desselben Geschlechts. Eine amtliche Quelle für ihre
-  Löhne je VZÄ ist im Quellenverzeichnis nicht erfasst. Verdienten die Grenzgänger je
+  beitragspflichtigen Erwerbspersonen der Wohnbevölkerung desselben Geschlechts. In Wirklichkeit verdienen sie etwas weniger:
+  Nach der Volkswirtschaftlichen Gesamtrechnung erhielten sie 2025 je Person 0,86-mal so viel Arbeitnehmerentgelt wie die übrigen
+  Erwerbstätigen. Verdienten die Grenzgänger je
   VZÄ 10 Prozent weniger, lägen die Beiträge 2040 um 0,15 Prozent und 2055 um 0,28 Prozent tiefer
   (`tests/test_labour_model.py`). Ihre Altersstruktur braucht das Modell nicht. Bliebe die Zahl der Grenzgänger auf
   dem Stand von 2025, lägen die Beiträge 2040 um 2,2 Prozent tiefer (ebenda; [Entscheid B-3.1 (Grenzgängerinnen und Grenzgänger)](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-1)).
 - **Gleicher Lohn je VZÄ in jedem Alter.** Alle VZÄ eines Geschlechts verdienen im Modell gleich viel. Verschiebt
   sich das Erwerbsvolumen zu Altern mit höheren oder tieferen Löhnen, fängt das nur der Strukturfaktor auf, soweit
-  das BSV es in ihm berücksichtigt. Wie stark das wirkt, ist offen; die Verteilung der AHV-Einkommen nach Alter fehlt
-  (Abschnitt unten; [Entscheid B-4.4 (Ohne Einkommensverteilung)](../entscheidungen/B-4-beitraege.md#b-4-4)).
+  das BSV es in ihm berücksichtigt. AHV-Einkommen nach Alter sind nicht veröffentlicht, Löhne schon: Ältere verdienen mehr, und ihr
+  Anteil steigt. Zusammen mit dem tieferen Lohn der Grenzgänger hebt sich das fast auf, der Fonds läge 2040 um 0,5 Prozentpunkte
+  tiefer und 2070 um 3,6 höher ([Entscheid B-4.4 (Ohne Einkommensverteilung)](../entscheidungen/B-4-beitraege.md#b-4-4)).
 - **Übrige ausländische Erwerbstätige fehlen.** Die Erwerbstätigenstatistik zählt neben Grenzgängern und
   Kurzaufenthaltern rund 56 000 «übrige Ausländer/innen» (2025; 2015 rund 26 000; Quelle
   `bfs_ets_erwerbstaetige_aufenthaltsstatus`, Blatt «Jahreswerte», Zeile 16). Dazu zählen nach Fussnote 3 der
@@ -568,8 +574,8 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
   übrige Volumen wächst. Ganz ohne sie lägen die Beiträge 2040 um 0,07 Prozent und 2130 um 0,14 Prozent höher
   (`tests/test_labour_model.py`; [Entscheid B-3.2 (Kurzaufenthalter)](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-2)).
 - **Selbstständige und Nichterwerbstätige ohne eigenen Term.** Ihre Einkommen wachsen wie die Löhne; ihre tieferen
-  Sätze stecken im festen Faktor $\kappa_C$. Verschiebt sich ihr Anteil, verschiebt sich auch
-  der richtige Faktor; die Grössenordnung ist ohne Daten zu den Beiträgen dieser Gruppen nicht bestimmbar
+  Sätze stecken im festen Faktor $\kappa_C$. Seit 2013 stehen ihre Beiträge aber fast still. Blieben sie es, läge der
+  Fonds 2040 um 7,2 und 2070 um 38,7 Prozentpunkte einer Jahresausgabe tiefer
   ([Entscheid B-4.1 (Beiträge aus den AHV-pflichtigen Einkommen)](../entscheidungen/B-4-beitraege.md#b-4-1)).
 - **Anteil der Geschlechter an den Einkommen von 2023.** Er gewichtet die Strukturfaktoren. Ein Prozentpunkt mehr
   für die Männer senkt den gewichteten Strukturfaktor um 0,003 Prozentpunkte pro Jahr ([Entscheid B-1.2 (Strukturfaktor je Geschlecht bis 2040)](../entscheidungen/B-1-loehne.md#b-1-2)).
@@ -583,13 +589,13 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
   dem Referenzalter nur einen Arbeitgeber hat und nicht auf den Freibetrag verzichtet. Nach Gesetz gilt er je
   Arbeitgeber, und man kann verzichten (Art. 6quater Abs. 2, 3 und 5 AHVV). Die erste Vereinfachung unterschätzt den
   Freibetrag (10 Prozent haben mehrere Stellen), die zweite überschätzt ihn. Die Verteilung der Einkommen dieser
-  Personen folgt aus zwei Werten (@eq-freibetrag-mittel). 2025 gleicht $\kappa_C$ das Niveau aus. Grenzgänger und Kurzaufenthalter nach dem Referenzalter erhalten im Modell keinen Freibetrag (ihr Alter ist
-  nicht bekannt). Der Anteil des Jahres ab dem Referenzalter ist linear genähert, und der Freibetrag beginnt schon
+  Personen folgt aus zwei Werten (@eq-freibetrag-mittel). 2025 gleicht $\kappa_C$ das Niveau aus. Grenzgänger und Kurzaufenthalter nach dem Referenzalter erhalten im Modell keinen Freibetrag. Ende 2025 waren
+  4 448 Grenzgänger 65 oder älter, ihr Freibetrag macht rund 0,02 Prozent der Einkommen aus. Der Anteil des Jahres ab dem Referenzalter ist linear genähert, und der Freibetrag beginnt schon
   im Monat, in dem das Referenzalter erreicht wird; beides zusammen ändert die Beiträge um höchstens 0,0062 Prozent
   (`tests/test_labour_model.py`; [Entscheid B-4.2 (Freibetrag nach dem Referenzalter)](../entscheidungen/B-4-beitraege.md#b-4-2)).
 - **Nichterwerbstätige** zahlen nach Vermögen und Renteneinkommen. Ihr beitragsäquivalentes Einkommen wächst im
   Modell wie die Löhne und das Erwerbsvolumen ([Entscheid B-4.1 (Beiträge aus den AHV-pflichtigen Einkommen)](../entscheidungen/B-4-beitraege.md#b-4-1)).
-- **Kurzaufenthalter als Jahresmittel**, alle anderen Bestände am 31. Dezember. Bei festen Zahlen wirkt das kaum:
+- **Kurzaufenthalter als feste Zahl**, alle anderen Bestände als Mittel zweier Jahresenden. Das wirkt kaum:
   Schon ganz ohne Kurzaufenthalter änderten sich die Beiträge 2040 nur um 0,07 Prozent ([Entscheid B-3.2 (Kurzaufenthalter)](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-2)).
 
 ## Verteilung der AHV-Einkommen

@@ -112,11 +112,16 @@ export function parameterSummary(entry, scenario = "base") {
   const model = laeufe.model;
   const lastYear = entry.horizon ?? model.last_year;
   const firstYear = pathStart(entry);
-  return t("annahme.pfad", {
+  // Ein Wert ohne amtlichen Horizont bleibt am Ende gleich. Dann steht das Jahr da, ab dem er gilt: «1’260 (2025) bis
+  // 1’280 (ab 2027)» statt «(2130)», denn die Minimalrente selbst steigt bis 2130 weiter.
+  let since = lastYear;
+  while (!entry.horizon && since > firstYear && valueAt(values, since - 1) === valueAt(values, lastYear)) since -= 1;
+  if (since === firstYear) return formatParameter(entry, valueAt(values, lastYear));
+  return t(since < lastYear ? "annahme.pfad_ab" : "annahme.pfad", {
     von: formatParameter(entry, valueAt(values, firstYear)),
     jahr_von: firstYear,
     auf: formatParameter(entry, valueAt(values, lastYear)),
-    jahr_auf: lastYear,
+    jahr_auf: since,
   });
 }
 

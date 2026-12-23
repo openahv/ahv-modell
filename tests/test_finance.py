@@ -12,6 +12,8 @@ import pytest
 
 from ahv_model import model, paths
 from ahv_model.back_calculation import BACK_CALCULATION_FILE
+from ahv_model.docs_finance import FINANCE_PARAMETERS
+from ahv_model.finance import run_finance
 from ahv_model.finance.drivers import drivers_of_result
 from ahv_model.finance.fund import (
     EXPENDITURE_ITEMS,
@@ -770,3 +772,26 @@ def test_investment_form_with_two_fitted_parameters(
     assert fit["largest_rest_alternative"] == pytest.approx(rest_alternative, abs=0.01)
     assert fit["not_invested"] == pytest.approx(not_invested, abs=0.1)
     assert fit["debt_interest"] == pytest.approx(debt_interest, abs=1e-4)
+
+
+class Read(dict[str, np.ndarray]):
+    """Values of the parameters that remember which of them were read."""
+
+    def __init__(self, values: dict[str, np.ndarray]) -> None:
+        super().__init__(values)
+        self.names: set[str] = set()
+
+    def __getitem__(self, name: str) -> np.ndarray:
+        self.names.add(name)
+        return super().__getitem__(name)
+
+
+def test_the_table_of_assumptions_holds_every_parameter_module_d_reads() -> None:
+    """Interest of the IV, money tied up and costs of the fund came with decision D-2.6 and were
+    missing in the table of the chapter «Finanzierung und Fonds»."""
+    parameters = load_inputs("base")
+    values = Read(parameters.values)
+    run_finance(replace(parameters, values=values), run(parameters).yearly)
+    of_other_modules = {"inflation", "contribution_calibration"}
+    assert {"iv_debt_interest", "fund_cost_rate"} <= values.names  # the scan sees what is read
+    assert values.names - of_other_modules <= set(FINANCE_PARAMETERS)

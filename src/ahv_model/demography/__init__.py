@@ -39,6 +39,9 @@ from ahv_model.demography.projection import (
 )
 from ahv_model.parameters import POPULATION_PARAMETERS, ResolvedParameters
 
+ROUNDING_PERSONS = 1e-6
+"""Differences between two projections below this number of persons are rounding, not migrants."""
+
 YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     "population_total": ("Ständige Wohnbevölkerung am 31. Dezember", "Personen"),
     "births": ("Lebendgeburten", "Personen pro Jahr"),
@@ -268,7 +271,7 @@ def population_for_comparison(
         return None
     official = official_inputs(parameters, inputs)
     multiple = emigration_multiple(official, project_population(official))
-    return project_population(
+    comparison = project_population(
         replace(
             inputs,
             immigration=official.immigration,
@@ -276,6 +279,41 @@ def population_for_comparison(
             emigration_rate=inputs.emigration_rate * multiple[:, None, None],
             emigration_limit=1.0,
         )
+    )
+    return without_rounding_noise(comparison, demography.population)
+
+
+def without_rounding_noise(comparison: Population, result: Population) -> Population:
+    """The comparison with the values of the run wherever both agree to a millionth of a person.
+
+    The run sets the number of emigrants, the comparison computes it from rates. In years without a
+    deviation the two differ in the last digits only, and these must not count as migrants: a
+    setting that acts from 2056 on leaves the years before as they are, bit for bit (Entscheid
+    Q-2.12 (Stützpunkte für Entwicklungen)).
+
+    Parameters
+    ----------
+    comparison : Population
+        The population to compare with.
+    result : Population
+        The population of the run.
+
+    Returns
+    -------
+    Population
+        ``comparison`` without differences below :data:`ROUNDING_PERSONS`.
+    """
+
+    def cleaned(own: np.ndarray, of_the_run: np.ndarray) -> np.ndarray:
+        return np.where(np.abs(own - of_the_run) <= ROUNDING_PERSONS, of_the_run, own)
+
+    return replace(
+        comparison,
+        population=cleaned(comparison.population, result.population),
+        births=cleaned(comparison.births, result.births),
+        deaths=cleaned(comparison.deaths, result.deaths),
+        immigrants=cleaned(comparison.immigrants, result.immigrants),
+        emigrants=cleaned(comparison.emigrants, result.emigrants),
     )
 
 

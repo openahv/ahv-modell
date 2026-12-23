@@ -327,11 +327,12 @@ def test_the_cross_border_commuters_of_the_bfs_are_a_component_of_their_own() ->
 @pytest.mark.parametrize("year", [2070, 2100])
 def test_a_higher_return_helps_and_a_higher_debt_interest_hurts_the_fund(year: int) -> None:
     """Two separate assumptions (Entscheide D-2.4 and D-2.5): the return acts on the wealth, the
-    interest on the debt; the fund is negative in these years, so the interest acts more."""
+    interest on the debt; nothing is invested in these years, so the interest acts more."""
     table = sensitivity_table()
     rows = table[(table.year == year) & (table.quantity == "fund_ratio")].set_index("label")
     low, high = rows["effect_low"].to_dict(), rows["effect_high"].to_dict()
-    earned, paid = "Reale Rendite des Fonds nach 2040", "Schuldzins eines negativen Fonds"
+    earned = "Reale Rendite des Fonds nach 2040"
+    paid = "Schuldzins, sobald kein Geld mehr angelegt ist"
     assert low[earned] < 0 < high[earned]
     assert high[paid] < 0 < low[paid]
     assert low[paid] > high[earned]
@@ -437,9 +438,13 @@ def test_ranges_table_lists_every_range_with_its_sources() -> None:
 
 
 def test_variables_of_the_projection_to_2130_name_every_scenario() -> None:
+    """The chapter «Unsicherheit» counts the additional sets and lists them one by one: a new file
+    changes the numbers here and needs a point in the list."""
     text = longterm_variables(
         {scenario: results(scenario) for scenario in SCENARIOS}, inputs("base"), lever_table()
     )
+    assert 'additional_files: "15"' in text
+    assert 'additional_sets: "13"' in text  # the birth rate has one file per scenario
     for label in ("tief", "basis", "hoch"):
         assert f"oldest_share_{label}_2100" in text
         assert f"life_expectancy_women_{label}_end" in text

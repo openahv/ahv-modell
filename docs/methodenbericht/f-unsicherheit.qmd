@@ -62,7 +62,7 @@ von einem Szenario des BFS (`based_on`), jede mit Quelle, Begründung und `set_b
 Änderung am Code; `uv run ahv check` prüft ihn. Eine Massnahme lässt sich so in allen drei Szenarien rechnen: je
 Szenario eine Datei mit derselben Abweichung (Raster Szenario × Massnahme; [Entscheid Q-2.5 (Szenariodateien)](../entscheidungen/Q-2-parameter.md#q-2-5)).
 
-Zehn Sätze in zwölf Dateien rechnen eigene Annahmen neben den Szenarien ([Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-1)). Keiner ist ein Szenario des
+{{< var longterm.additional_sets >}} Sätze in {{< var longterm.additional_files >}} Dateien rechnen eigene Annahmen neben den Szenarien ([Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-1)). Keiner ist ein Szenario des
 Bundes; jeder nennt in seinem Titel, wo er vom Bund abweicht.
 
 - **Geburtenrate alternativ** (je Szenario eine Datei): Geburtenziffer ab 2026 fest, 1,28 mit der Referenz (beobachteter
@@ -82,8 +82,13 @@ Bundes; jeder nennt in seinem Titel, wo er vom Bund abweicht.
 - **Strukturfaktor und Neurente** (Streitpunkte; [Entscheid B-1.4 (Strukturfaktor nach 2040)](../entscheidungen/B-1-loehne.md#b-1-4), [Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7)): Der Strukturfaktor läuft bis 2070 aus; die
   Neurente folgt ihm nicht (Elastizität 0); sie folgt ihm stark (Elastizität 0,513 statt {{< var longterm.eta >}}: die
   höchste Elastizität einer einzelnen Rente nach der Rentenformel).
+- **Gutschriften halb und anderthalbmal so hoch** ([Entscheid C-3.4 (Erziehungs- und Betreuungsgutschriften)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-4)):
+  Ab 2027 wirken die Erziehungs- und Betreuungsgutschriften auf die Neurenten halb oder anderthalbmal so stark, die laufenden
+  Renten bleiben.
 - **Mehrwertsteuer mit Trend 2015–2025** (Streitpunkt): Das Verhältnis des Ertrags eines Punktes zu den
   AHV-Einkommen sinkt nach 2040 um 0,21 Prozent pro Jahr ([Entscheid D-1.5 (Mehrwertsteuer nach 2040)](../entscheidungen/D-1-einnahmen.md#d-1-5)).
+- **Zins der IV 1 Prozent ab 2027** statt 2,1 Prozent, wie ihn das BSV für seine Reform der IV annimmt ([Entscheid D-2.6 (Zins der IV,
+  gebundenes Geld und Kosten des Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-6)).
 
 Ergebnisse der Sätze, in Klammern das Szenario des BFS, von dem sie ausgehen:
 
@@ -269,7 +274,7 @@ logarithmische Mittel des Beitragsanteils je Zeitraum neu gebildet wird; die üb
 sich bis auf die Rundung.
 
 Das Ergebnis zeigt die geltende Ordnung ohne Reformen ([Entscheid L-1.4 (Geltende Ordnung ohne Reformen)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)). Ein Fonds, der stark wächst oder tief ins Minus fällt, wäre
-politisch kaum stabil; die Politik würde vorher handeln. Ein negativer Fonds ist im Gesetz nicht vorgesehen: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`); ein negativer Fonds zeigt nur, wie gross die Lücke wäre ([Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Im Modell ist er eine Schuld; auf ihr fallen real 2 Prozent Zins an, als eigene Annahme, unabhängig von der Rendite des Vermögens. Im Basisfall ist ab {{< var finance.debt_interest_first >}} kein Geld mehr angelegt, und rund um {{< var finance.used_up_first >}} ist das Geld im Fonds aufgebraucht. Mit der Forderung an die IV ist er {{< var finance.negative_fund_years >}} Jahre negativ ({{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}}). Der Zins kostet 2090 {{< var finance.debt_interest_2090 >}} und 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe; zum Vergleich bringt das Umlageergebnis 2100 {{< var finance.result_share_2100 >}} Prozent. Was der Zins allein bewirkt, steht im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen) (Zeile «Schuldzins eines negativen Fonds»).
+politisch kaum stabil; die Politik würde vorher handeln. Ein negativer Fonds ist im Gesetz nicht vorgesehen: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`); ein negativer Fonds zeigt nur, wie gross die Lücke wäre ([Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Im Modell ist er eine Schuld; auf ihr fallen real 2 Prozent Zins an, als eigene Annahme, unabhängig von der Rendite des Vermögens. Im Basisfall ist ab {{< var finance.debt_interest_first >}} kein Geld mehr angelegt, und rund um {{< var finance.used_up_first >}} ist das Geld im Fonds aufgebraucht. Mit der Forderung an die IV ist er {{< var finance.negative_fund_years >}} Jahre negativ ({{< var finance.negative_fund_first >}}–{{< var finance.negative_fund_last >}}). Der Zins kostet 2090 {{< var finance.debt_interest_2090 >}} und 2100 {{< var finance.debt_interest_2100 >}} Prozent einer Jahresausgabe; zum Vergleich bringt das Umlageergebnis 2100 {{< var finance.result_share_2100 >}} Prozent. Was der Zins allein bewirkt, steht im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen) (Zeile «Schuldzins, sobald kein Geld mehr angelegt ist»).
 
 So halten es auch die Stellen, die ihre Sozialversicherung über Jahrzehnte rechnen ([Entscheid L-1.5 (Annahmen nach den amtlichen Horizonten)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5), [Entscheid A-3.6 (Sterblichkeit nach 2075: feste Rückgangsraten)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6); Quellen mit
 Fundstelle in `data/sources.yaml`):

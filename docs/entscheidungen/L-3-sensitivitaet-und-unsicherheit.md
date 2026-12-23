@@ -23,7 +23,7 @@ ihre Werte «tief» und «hoch».
    - Strukturfaktor: 0 bis 0,7 Prozent
    - Teuerung: 0 bis 2 Prozent
    - reale Rendite: 1 bis 3 Prozent
-   - realer Schuldzins eines negativen Fonds: 1 bis 3 Prozent
+   - realer Schuldzins, sobald kein Geld mehr angelegt ist: 1 bis 3 Prozent
    - Trend der Mehrwertsteuer: ±0,21 Prozent pro Jahr
    - Elastizität der Neurente: 0 bis 0,513
    - Abstand zwischen Grenzarbeit und Rente: 15 bis 40 Jahre

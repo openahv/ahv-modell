@@ -374,7 +374,9 @@ BFS nur den Wanderungssaldo.
   neben dem BSV.
 - Neurente 0,1 Prozent pro Jahr schneller bis 2040: +0,49, +1,48, +1,51 Prozent; 14 von 15 Jahren.
 - Neurente 0,41 Prozent pro Jahr schneller bis 2040: +1,97, +5,98, +6,07 Prozent; 10 von 15 Jahren.
-- Trends bis 2055 statt 2040 (Neurente und Renten im Ausland): 0,00, −4,61, −5,41 Prozent.
+- Trends bis 2055 statt 2040 (Neurente und Renten im Ausland): 0,00, −4,61, −5,41 Prozent. Nur ein Drittel davon kommt von
+  den Trends selbst, 2070 rund −1,5 und 2130 rund −2,0 Prozent (Nebenrechnung ohne Skript). Der Rest kommt daher, dass dasselbe
+  Jahr auch den Strukturfaktor in der Neurente und den Zuschlag für die Grenzgänger beginnen lässt, beide dann erst 2056.
 - Letztes Jahr der Trends 2030 oder 2035: Fonds 2130 um 324,5 oder 184,9 Prozentpunkte einer Jahresausgabe tiefer
   (Kapitel «Unklarheiten und Streitpunkte», Tabelle «Wirkung der Alternativen»).
 

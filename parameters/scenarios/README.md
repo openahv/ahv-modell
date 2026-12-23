@@ -24,10 +24,10 @@ Vorhanden:
   Einnahmen bleiben bis 2130 nominal fest (`other_revenue_income_link_year` = 2131, «nie»).
 - `alternative_rendite_minus_1.yaml` und `alternative_rendite_plus_1.yaml`: Empfindlichkeit der realen Rendite nach
   2040 um −1 und +1 Prozentpunkt, also 1 und 3 statt 2 Prozent (`fund_real_return_after_2040`). Sie gilt nur, solange
-  der Fonds Vermögen hat. Es gibt keine amtliche Bandbreite (Entscheid D-2.4).
-- `alternative_schuldzins_minus_1.yaml` und `alternative_schuldzins_plus_1.yaml`: Empfindlichkeit des realen Zinses auf
-  einem negativen Fonds um −1 und +1 Prozentpunkt, also 1 und 3 statt 2 Prozent (`fund_debt_real_interest`;
-  Entscheid D-2.5).
+  im Fonds Geld angelegt ist. Es gibt keine amtliche Bandbreite (Entscheid D-2.4).
+- `alternative_schuldzins_minus_1.yaml` und `alternative_schuldzins_plus_1.yaml`: Empfindlichkeit des realen Schuldzinses
+  um −1 und +1 Prozentpunkt, also 1 und 3 statt 2 Prozent (`fund_debt_real_interest`; Entscheid D-2.5). Er gilt, sobald im
+  Fonds kein Geld mehr angelegt ist.
 - `iv_zins_1_ab_2027.yaml`: Zins auf der Schuld der IV ab 2027 1 statt 2,1 Prozent, wie ihn das BSV für die
   Reform der IV annimmt; nicht beschlossen (`iv_debt_interest`; Entscheid D-2.6).
 - `alternative_ohne_mwst_ab_2036.yaml`: Wegfall der Mehrwertsteuer nach 2035, weil die Befugnis zur Erhebung in der
