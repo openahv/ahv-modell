@@ -62,7 +62,7 @@ von einem Szenario des BFS (`based_on`), jede mit Quelle, Begründung und `set_b
 Änderung am Code; `uv run ahv check` prüft ihn. Eine Massnahme lässt sich so in allen drei Szenarien rechnen: je
 Szenario eine Datei mit derselben Abweichung (Raster Szenario × Massnahme; [Entscheid Q-2.5 (Szenariodateien)](../entscheidungen/Q-2-parameter.md#q-2-5)).
 
-Zehn Sätze in zwölf Dateien rechnen eigene Annahmen neben den Szenarien ([Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-1)). Keiner ist ein Szenario des
+{{< var longterm.additional_sets >}} Sätze in {{< var longterm.additional_files >}} Dateien rechnen eigene Annahmen neben den Szenarien ([Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-1)). Keiner ist ein Szenario des
 Bundes; jeder nennt in seinem Titel, wo er vom Bund abweicht.
 
 - **Geburtenrate alternativ** (je Szenario eine Datei): Geburtenziffer ab 2026 fest, 1,28 mit der Referenz (beobachteter
@@ -82,8 +82,13 @@ Bundes; jeder nennt in seinem Titel, wo er vom Bund abweicht.
 - **Strukturfaktor und Neurente** (Streitpunkte; [Entscheid B-1.4 (Strukturfaktor nach 2040)](../entscheidungen/B-1-loehne.md#b-1-4), [Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7)): Der Strukturfaktor läuft bis 2070 aus; die
   Neurente folgt ihm nicht (Elastizität 0); sie folgt ihm stark (Elastizität 0,513 statt {{< var longterm.eta >}}: die
   höchste Elastizität einer einzelnen Rente nach der Rentenformel).
+- **Gutschriften halb und anderthalbmal so hoch** ([Entscheid C-3.4 (Erziehungs- und Betreuungsgutschriften)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-4)):
+  Ab 2027 wirken die Erziehungs- und Betreuungsgutschriften auf die Neurenten halb oder anderthalbmal so stark, die laufenden
+  Renten bleiben.
 - **Mehrwertsteuer mit Trend 2015–2025** (Streitpunkt): Das Verhältnis des Ertrags eines Punktes zu den
   AHV-Einkommen sinkt nach 2040 um 0,21 Prozent pro Jahr ([Entscheid D-1.5 (Mehrwertsteuer nach 2040)](../entscheidungen/D-1-einnahmen.md#d-1-5)).
+- **Zins der IV 1 Prozent ab 2027** statt 2,1 Prozent, wie ihn das BSV für seine Reform der IV annimmt ([Entscheid D-2.6 (Zins der IV,
+  gebundenes Geld und Kosten des Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-6)).
 
 Ergebnisse der Sätze, in Klammern das Szenario des BFS, von dem sie ausgehen:
 

@@ -437,9 +437,13 @@ def test_ranges_table_lists_every_range_with_its_sources() -> None:
 
 
 def test_variables_of_the_projection_to_2130_name_every_scenario() -> None:
+    """The chapter «Unsicherheit» counts the additional sets and lists them one by one: a new file
+    changes the numbers here and needs a point in the list."""
     text = longterm_variables(
         {scenario: results(scenario) for scenario in SCENARIOS}, inputs("base"), lever_table()
     )
+    assert 'additional_files: "15"' in text
+    assert 'additional_sets: "13"' in text  # the birth rate has one file per scenario
     for label in ("tief", "basis", "hoch"):
         assert f"oldest_share_{label}_2100" in text
         assert f"life_expectancy_women_{label}_end" in text

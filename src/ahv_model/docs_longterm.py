@@ -96,7 +96,11 @@ ADDITIONAL_SETS = (
     "iv_zins_1_ab_2027",
 )
 """Additional parameter sets in ``parameters/scenarios/`` shown in the chapter «Unsicherheit», in
-display order (Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»))."""
+display order (Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»)). The set
+:data:`SET_OF_EVERY_SCENARIO` has one file per scenario."""
+
+SET_OF_EVERY_SCENARIO = "geburtenrate_alternativ_"
+"""Beginning of the names of the files that are one set, once for each scenario of the BFS."""
 
 SENSITIVITY_YEARS = (2040, 2070, 2100, 2130)
 """Years of the sensitivity table (display window)."""
@@ -509,7 +513,10 @@ def longterm_variables(
     """
     gap = cumulated_fund_gap(explain_fund_gap_with_bsv(base))
     last = last_year_of_bsv_comparison()
+    of_one_set = sum(name.startswith(SET_OF_EVERY_SCENARIO) for name in ADDITIONAL_SETS)
     values: dict[str, str] = {
+        "additional_files": str(len(ADDITIONAL_SETS)),
+        "additional_sets": str(len(ADDITIONAL_SETS) - of_one_set + 1),
         "fund_gap_bsv_2040": format_number(_value(gap, last, "fund_gap"), 1),
         "plateau_effect_2040_millionths": format_number(plateau_effect_until(base, last), 1),
         "eta": format_number(base.at_start("new_pension_structure_elasticity"), 2),
