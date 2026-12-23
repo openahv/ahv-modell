@@ -162,6 +162,8 @@ Das BSV rechnet im Hintergrunddokument vom 20. Mai 2026 ein Beispiel: Referenzal
 | 2040 | 2’266 | 2’391 | 1,06 | 452 | 448 | 0,99 | 0,94 / 1,28 |
 | **2030 bis 2040** | 26’610 | 26’692 | 1,00 | 4’559 | 4’539 | 1,00 | 0,78 / 1,29 |
 
+Das BSV lässt auch das Mindestalter des Vorbezugs ein Jahr mitwandern, das Modell lässt es bei 63 Jahren und kürzt dafür mehr. Rechnet das Modell das ebenso wie das BSV, spart es von 2030 bis 2040 27’489 Mio. Franken, 3,3 % mehr als das BSV.
+
 Das BSV nennt seine Reihe illustrativ und eine grobe Obergrenze, weil eine Erhöhung ohne Ausgleich kaum durchsetzbar sei.
 
 ### 5.2 Tabelle 5 der Botschaft zur Renteninitiative (2022)

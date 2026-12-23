@@ -300,6 +300,18 @@ def bsv_table(base: Results) -> list[str]:
     return rows
 
 
+def window_sentence(base: Results) -> str:
+    """The saving if the earliest age of early drawing rises with the reference age, as at the BSV."""
+    path = STEP_OF_THE_BSV
+    moved = run_paths(path, path, count_of_the_bsv=True, minimum_age_shift=1.0)
+    total = compare_with_the_bsv(base, moved).sum()
+    more = 100 * (total["model_saving"] / total["bsv_saving"] - 1)
+    return (
+        "Das BSV lässt auch das Mindestalter des Vorbezugs ein Jahr mitwandern, das Modell lässt es bei 63 Jahren und kürzt dafür mehr. "
+        f"Rechnet das Modell das ebenso wie das BSV, spart es von 2030 bis 2040 {number(total['model_saving'], 0)} Mio. Franken, {number(more, 1)} % mehr als das BSV."
+    )
+
+
 def calibration_table(base: Results) -> list[str]:
     """Rows: the model next to table 5 of the Federal Council, step by step to its assumptions, then the defaults."""
     path = initiative_path()
@@ -603,6 +615,8 @@ def federal_council_tables() -> list[str]:
         "Das BSV rechnet im Hintergrunddokument vom 20. Mai 2026 ein Beispiel: Referenzalter 66 statt 65 für Männer und Frauen, sofort ab 2030, ohne Ausgleich für die ersten Jahrgänge. Es nimmt an, dass sich der Bezug der Rente ganz verschiebt und der Erwerb zur Hälfte. Diese zwei Werte sind die Voreinstellung des Modells. Die Beträge sind zu Preisen von 2025, die Ersparnis nach Abzug des tieferen Bundesbeitrags. Das BSV veröffentlicht die Reihen nur als Grafik (G.2 und G.4), abgelesen auf rund 2 Mio. Franken genau.",
         "",
         *bsv_table(base),
+        "",
+        window_sentence(base),
         "",
         "Das BSV nennt seine Reihe illustrativ und eine grobe Obergrenze, weil eine Erhöhung ohne Ausgleich kaum durchsetzbar sei.",
         "",
