@@ -3489,6 +3489,8 @@ parameters:
     unit: Anteil der gewonnenen Lebenszeit (0,5 = die Hälfte)
     kind: assumption
     set_by: KI (Claude)
+    no_alternative: >-
+      Der zweite Wert steht in parameters/assumptions.yaml, Annahme «Pflege»; die Wirkung nennt der Entscheid L-3.6.
     value: 0.0
     scenarios: {}
     slider:
@@ -5203,6 +5205,8 @@ parameters:
     unit: Jahr
     kind: assumption
     set_by: KI (Claude)
+    no_alternative: >-
+      Der zweite Wert steht in parameters/assumptions.yaml, Annahme «Selbstständige»; die Wirkung nennt der Entscheid L-3.6.
     value: 2026
     scenarios: {}
     slider:
@@ -5227,6 +5231,8 @@ parameters:
     unit: Anteil pro Jahr, nominal (0,0082 = 0,82 %)
     kind: assumption
     set_by: KI (Claude)
+    no_alternative: >-
+      Der zweite Wert steht in parameters/assumptions.yaml, Annahme «Selbstständige»; die Wirkung nennt der Entscheid L-3.6.
     value: 0.0
     scenarios: {}
     slider:
@@ -5251,6 +5257,8 @@ parameters:
     unit: Anteil (0,01 = 1 % mehr Vollzeitstellen)
     kind: assumption
     set_by: KI (Claude)
+    no_alternative: >-
+      Der zweite Wert steht in parameters/assumptions.yaml, Annahme «Stellen und Löhne»; die Wirkung nennt der Entscheid L-3.6.
     value: 0.0
     scenarios: {}
     slider:
