@@ -108,7 +108,7 @@ def test_the_pension_drawn_early_follows_the_rate_of_its_start() -> None:
 def test_lower_rates_cost_what_the_federal_government_expects() -> None:
     """Reform AHV 2030 with lower rates from 2031 on, 4.3 percent on average: 3, 8, 19, 29, 40, 50, 60,
     70, 80 and 90 million francs in 2031 to 2040, 449 together (explanatory report of 20 May 2026,
-    p. 139). Counted like the BSV, December for the whole year, the model gives 446."""
+    p. 139). Counted like the BSV, December for the whole year, the model gives 449 too."""
     december = {"amounts_from_two_year_ends": np.zeros, "pension_calibration": np.ones}
 
     def expenditure(parameters: ResolvedParameters) -> pd.Series:
