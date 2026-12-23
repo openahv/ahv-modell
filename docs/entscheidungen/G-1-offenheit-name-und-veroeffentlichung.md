@@ -378,8 +378,8 @@ Beiträge und Prüfungen von Fachleuten sind ausdrücklich erwünscht.
 5. Fragen und Einwände kommen als Issue, am besten mit Quelle und Fundstelle (`CONTRIBUTING.md`).
 
 **Begründung:** Version 1.0 ist kein Schlusspunkt. Neue Daten kommen jedes Jahr
-([Entscheid Q-1.9 (Jährliche Aktualisierung der Daten)](Q-1-quellen.md#q-1-9)), Reformmodule und ein Startkapital
-sind offene Punkte, und Fachleute werden Fehler finden. Jede dieser Änderungen soll so sichtbar sein wie der Bau
+([Entscheid Q-1.9 (Jährliche Aktualisierung der Daten)](Q-1-quellen.md#q-1-9)), weitere Reformen kommen dazu, und
+Fachleute werden Fehler finden. Jede dieser Änderungen soll so sichtbar sein wie der Bau
 selbst: als Pull Request mit Prüfung und Freigabe
 ([Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1)) und mit der Verschiebung der
 Kernzahlen ([Entscheid G-4.5 (Verschiebung der Ergebnisse in jedem Pull Request)](G-4-pruefung-und-freigabe.md#g-4-5)).
