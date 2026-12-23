@@ -4339,6 +4339,63 @@ parameters:
       Amtlicher Wert für 2023, das letzte Jahr mit Beitragsdaten, auf ganze Prozent gerundet. Dass er auch 2025
       gilt, ist eine Annahme; der Anteil ändert sich langsam.
 
+  pensioner_income_below_allowance_share:
+    label: Anteil der Einkommen unter dem Freibetrag nach dem Referenzalter
+    description: >-
+      So viele Erwerbseinkommen nach dem Referenzalter liegen unter dem Freibetrag von 16 800 Franken. Wer weniger
+      verdient, zahlt gar keine Beiträge, und ein höherer Freibetrag ändert bei ihm nichts. Mit 0 verdienen alle
+      mindestens den Freibetrag, so rechnete das Modell vorher.
+    unit: Anteil der Einkommen (0,62 = 62 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Mit 55 oder 70 Prozent ändert sich der Fonds 2070 um höchstens 0,5 Prozentpunkte.
+    value: 0.62
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.95
+      step: 0.01
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7). Der Freibetrag selbst
+          hat einen Regler.
+    sources:
+      - {id: entscheid_b_4_5, at: "Entscheid B-4.5"}
+      - {id: bundesrat_bericht_erwerbstaetigkeit_2022, at: "S. 19 und S. 29 (62 Prozent der Erwerbseinkommen nach dem ordentlichen Rentenalter liegen unter dem Freibetrag von 16 800 Franken)"}
+    rationale: >-
+      Der Bundesrat nennt den Anteil aus einer Studie mit verknüpften Registerdaten. Annahme: Er gilt auch im
+      Basisjahr 2025 und für Männer und Frauen gleich.
+
+  pensioner_income_mean:
+    label: Mittleres Erwerbseinkommen nach dem Referenzalter
+    description: >-
+      Durchschnittliches Erwerbseinkommen einer Person, die nach dem Referenzalter arbeitet, im Basisjahr.
+      Zusammen mit dem Anteil unter dem Freibetrag legt es die Verteilung dieser Einkommen fest.
+    unit: Mio. Franken pro Person und Jahr (0,03 = 30 000 Franken)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Fast ohne Wirkung: Mit 25 000 oder 40 000 Franken ändert sich der Fonds 2070 um weniger als 0,1 Prozentpunkte.
+    value: 0.03
+    scenarios: {}
+    slider:
+      min: 0.018
+      max: 0.08
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7). Der Freibetrag selbst
+          hat einen Regler.
+    sources:
+      - {id: entscheid_b_4_5, at: "Entscheid B-4.5"}
+      - {id: bundesrat_bericht_erwerbstaetigkeit_2022, at: "S. 14 (26 Prozent der Personen im Rentenaufschubsalter sind erwerbstätig)"}
+    rationale: >-
+      Rund 0,4 Vollzeitstellen je Person (Erwerbsquoten des BFS von 66 bis 70 Jahren) mal rund 75 000 Franken je Stelle,
+      weniger als im Mittel aller Alter (Entscheid B-4.5).
+
   pensioner_allowance:
     label: Freibetrag der Erwerbstätigen nach dem Referenzalter
     description: >-

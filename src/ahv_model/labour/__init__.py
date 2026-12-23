@@ -23,6 +23,7 @@ from ahv_model.labour.income import (
     ahv_income,
     contributions,
     earlier_count_contributions,
+    exempt_income_per_person,
     gross_income_start,
     index_from_growth,
     labour_volume,
@@ -210,12 +211,17 @@ def run_labour(
     short_term = by_sex(parameters, "short_term_residents")
     volume = labour_volume(contributing, contributing_fte, commuters + short_term)
     pensioners = working_pensioners(population, participation, first_age, reference_age)
-    allowance = parameters["pensioner_allowance"]
 
     wage_growth = nominal_wage_growth(parameters["inflation"], parameters["real_wage_growth"])
     wage_index = index_from_growth(wage_growth)
     price_index = index_from_growth(parameters["inflation"])
     structural_index = index_from_growth(by_sex(parameters, "structural_factor"))
+    allowance = exempt_income_per_person(
+        parameters["pensioner_allowance"],
+        wage_index[:, None] * structural_index,
+        parameters.at_start("pensioner_income_mean"),
+        parameters.at_start("pensioner_income_below_allowance_share"),
+    )
     share_men = parameters.at_start("ahv_income_share_men")
     gross_start = gross_income_start(
         parameters.at_start("ahv_income_start"),
@@ -242,7 +248,7 @@ def run_labour(
         "nominal_wage_growth": wage_growth,
         "price_index": price_index,
         "wage_index": wage_index,
-        "pensioner_allowance_total": allowance * pensioners.sum(axis=1),
+        "pensioner_allowance_total": (allowance * pensioners).sum(axis=1),
         "ahv_income": income.sum(axis=1),
         "contribution_rate": rate,
         "contributions": paid,

@@ -440,6 +440,20 @@ sources:
     license: "Erlass des Bundes, urheberrechtlich nicht geschützt (Art. 5 Abs. 1 Bst. a URG). Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
     notes: "Beschlossen am 2.10.2026, nach dem Stichtag vom 2.7.2026; in Kraft ab 1.1.2027. Das BSV rechnete in den Finanzperspektiven vom 2.7.2026 schon mit demselben Mindestbetrag (Quelle bsv_fp_2026_exogene_annahmen). SR 831.108."
 
+  bundesrat_bericht_erwerbstaetigkeit_2022:
+    title: "Förderung der Erwerbstätigkeit nach Erreichen des Regelrentenalters (Bericht des Bundesrates vom 16. Dezember 2022 in Erfüllung des Postulates 19.3172)"
+    publisher: Bundesrat
+    kind: publication
+    url: https://www.parlament.ch/centers/eparl/curia/2019/20193172/Bericht%20BR%20D.pdf
+    table: "S. 14 (26 Prozent der Personen im Rentenaufschubsalter sind erwerbstätig); S. 19 und S. 29 (62 Prozent der Erwerbseinkommen nach dem ordentlichen Rentenalter liegen unter dem Freibetrag von 16 800 Franken)"
+    retrieved: 2026-12-23
+    file: data/raw-local/bundesrat_bericht_erwerbstaetigkeit_2022/bericht-br-19-3172.pdf
+    sha256: b82a453c0149dc816c07971269cfaa351a834d201e471aaf99c813feefc7a869
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» (Geschäft 19.3172 des Parlaments); unter dem Pfad in «file» speichern (PDF, 40 Seiten)."
+    notes: "Die Zahlen stammen aus der Studie «Wer geht wann in Rente? Ausgestaltung und Determinanten des Rentenübergangs» (BSV, Forschungsbericht 5/22.1) mit verknüpften Registerdaten."
+
   bundesrat_mm_rentenanpassung_2027:
     title: "AHV/IV-Minimalrente steigt um 20 Franken (Medienmitteilung des Bundesrates vom 2. Oktober 2026)"
     publisher: Bundesrat
@@ -2723,6 +2737,12 @@ sources:
 
   entscheid_b_4_3:
     title: "Entscheid B-4.3: Kalibrierungsfaktor der Beiträge"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/B-4-beitraege.md
+
+  entscheid_b_4_5:
+    title: "Entscheid B-4.5: Einkommen unter dem Freibetrag nach dem Referenzalter"
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/B-4-beitraege.md

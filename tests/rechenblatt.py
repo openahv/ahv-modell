@@ -14,9 +14,11 @@ the open class) and the years 2025 to 2130. Amounts are in million francs at cur
 from __future__ import annotations
 
 import csv
+import math
 from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
+from statistics import NormalDist
 from typing import Any
 
 import numpy as np
@@ -325,7 +327,7 @@ class Sheet:
         structure = np.cumprod(np.c_[np.ones(2), 1 + self.structure_growth[:, 1:]], axis=1)
 
         part_of_year = np.clip(AGES[None, :, None] - self.age_run + 0.5, 0, 1)
-        allowance = self.path("pensioner_allowance") * (heads * part_of_year).sum(axis=1)
+        allowance = self.free_income(self.wage * structure) * (heads * part_of_year).sum(axis=1)
         share = np.array(
             [self.number("ahv_income_share_men"), 1 - self.number("ahv_income_share_men")]
         )
@@ -709,6 +711,27 @@ class Sheet:
                 / np.sum(profile * scenario[reached])
             )
         return effect
+
+    def free_income(self, growth: np.ndarray) -> np.ndarray:
+        """Return the income free of contributions per working pensioner [sex, year] (@eq-freibetrag-mittel)."""
+        limit = self.path("pensioner_allowance")
+        below = self.number("pensioner_income_below_allowance_share")
+        mean, start = self.number("pensioner_income_mean"), limit[0]
+        result = np.zeros((2, N))
+        for s in (MEN, WOMEN):
+            for t in range(N):
+                if below == 0 or limit[t] == 0 or start == 0:
+                    result[s, t] = limit[t]
+                    continue
+                z = NormalDist().inv_cdf(below)
+                spread = z + math.sqrt(z * z + 2 * math.log(mean / start))
+                incomes = NormalDist(math.log(start) - z * spread, spread)  # of the logarithm
+                bound = math.log(limit[t] / growth[s, t])
+                moved = NormalDist(incomes.mean + spread**2, spread)  # weighted with the income
+                result[s, t] = growth[s, t] * mean * moved.cdf(bound) + limit[t] * (
+                    1 - incomes.cdf(bound)
+                )
+        return result
 
     def early_rate_of(self, s: int) -> float:
         """Return the share of early withdrawal of a sex."""

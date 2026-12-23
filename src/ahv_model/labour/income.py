@@ -36,16 +36,19 @@ that of the self-employed and the contribution-equivalent income of the non-empl
 measured total of the base year is split by sex with the share :math:`\theta^{\text{L}}_s`.
 Working pensioners pay only on the income above the allowance :math:`F^{\text{frei}}`
 (Art. 4 para. 2 let. b AHVG, Art. 6quater AHVV); :math:`P^R_s` counts them in full years of
-allowance (module :mod:`ahv_model.labour.participation`). The income before the allowance grows
-with volume, wages and structure, and the allowance of the year is taken off (Entscheid B-4.1,
-Entscheid B-4.2):
+allowance (module :mod:`ahv_model.labour.participation`). Who earns less than the allowance has
+only the own income free: per person it is the mean :math:`\bar F_s` of
+:math:`\min(Y\,I_L\,I_{S,s},\,F^{\text{frei}})` over the incomes :math:`Y` of the working pensioners
+(@eq-freibetrag-mittel; Entscheid B-4.5, :func:`exempt_income_per_person`). The income before the
+allowance grows with volume, wages and structure, and the exempt income of the year is taken off
+(Entscheid B-4.1, Entscheid B-4.2):
 
 .. math::
 
     L^{\mathrm{brutto}}_s(t_0) =
-        \theta^{\text{L}}_s\,L(t_0) + F^{\text{frei}}(t_0)\,P^R_s(t_0), \qquad
+        \theta^{\text{L}}_s\,L(t_0) + \bar F_s(t_0)\,P^R_s(t_0), \qquad
     L_s(t) = L^{\mathrm{brutto}}_s(t_0)\,\frac{V_s(t)}{V_s(t_0)}\,I_L(t)\,I_{S,s}(t)
-        - F^{\text{frei}}(t)\,P^R_s(t)
+        - \bar F_s(t)\,P^R_s(t)
 
 **Contributions**, @eq-beitraege, with the contribution rate :math:`\tau` of employees plus
 employers (Art. 5 and 13 AHVG) and the calibration factor :math:`\kappa_C`, fixed in all years
@@ -57,6 +60,8 @@ employers (Art. 5 and 13 AHVG) and the calibration factor :math:`\kappa_C`, fixe
 """
 
 from __future__ import annotations
+
+from statistics import NormalDist
 
 import numpy as np
 
@@ -129,13 +134,67 @@ def labour_volume(
     return fte_per_person * (labour_force + non_residents)
 
 
+def exempt_income_per_person(
+    allowance: np.ndarray, income_index: np.ndarray, mean_income: float, share_below: float
+) -> np.ndarray:
+    r"""Income of a working pensioner without contributions, mean over all (@eq-freibetrag-mittel).
+
+    The incomes :math:`Y` after the reference age are lognormal with the mean :math:`\mu_Y` and the
+    share :math:`p` below the allowance :math:`F_0` of the base year. With
+    :math:`z = \Phi^{-1}(p)`:
+
+    .. math::
+
+        s_Y = z + \sqrt{z^2 + 2 \ln(\mu_Y / F_0)}, \qquad m_Y = \ln F_0 - z\,s_Y
+
+    They grow with wages and structure, :math:`g = I_L I_{S,s}`. Nobody has more free than the own
+    income (Entscheid B-4.5):
+
+    .. math::
+
+        \bar F_s(t) = \mathrm{E}\bigl[\min(Y g, F)\bigr]
+            = g\,\mu_Y\,\Phi(k - s_Y) + F\,\bigl(1 - \Phi(k)\bigr), \qquad
+        k = \frac{\ln(F / g) - m_Y}{s_Y}
+
+    Parameters
+    ----------
+    allowance : numpy.ndarray
+        :math:`F(t)`, allowance per person and year, ``[year]``; the first row is the base year.
+    income_index : numpy.ndarray
+        :math:`g_s(t)`, 1 in the base year, ``[year, sex]``.
+    mean_income : float
+        :math:`\mu_Y`, in the unit of ``allowance``.
+    share_below : float
+        :math:`p`, share of the incomes below the allowance of the base year. With 0 everybody earns
+        at least the allowance, and it is free in full.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`\bar F_s(t)` in the unit of ``allowance``, ``[year, sex]``.
+    """
+    full = np.broadcast_to(allowance[:, None], income_index.shape)
+    if share_below <= 0 or allowance[0] <= 0:
+        return full.copy()
+    normal = NormalDist()
+    z = normal.inv_cdf(share_below)
+    spread = z + np.sqrt(z**2 + 2 * np.log(mean_income / allowance[0]))
+    centre = np.log(allowance[0]) - z * spread
+    cdf = np.vectorize(normal.cdf, otypes=[float])
+    exempt = np.zeros(income_index.shape)
+    paid = full > 0  # without an allowance nothing is free
+    k = (np.log(full[paid] / income_index[paid]) - centre) / spread
+    exempt[paid] = income_index[paid] * mean_income * cdf(k - spread) + full[paid] * (1 - cdf(k))
+    return exempt
+
+
 def gross_income_start(
     income_start: float, share_by_sex: np.ndarray, allowance: np.ndarray, pensioners: np.ndarray
 ) -> np.ndarray:
     r"""AHV income of the base year before the allowance of working pensioners.
 
     :math:`L^{\mathrm{brutto}}_s(t_0) =
-    \theta^{\text{L}}_s\,L(t_0) + F^{\text{frei}}(t_0)\,P^R_s(t_0)` (@eq-lohnsumme). The measured
+    \theta^{\text{L}}_s\,L(t_0) + \bar F_s(t_0)\,P^R_s(t_0)` (@eq-lohnsumme). The measured
     income of the base year is already after the allowance (Entscheid B-4.2).
 
     Parameters
@@ -146,8 +205,9 @@ def gross_income_start(
     share_by_sex : numpy.ndarray
         :math:`\theta^{\text{L}}_s`, share of each sex in that income, ``[sex]``, sums to 1.
     allowance : numpy.ndarray
-        :math:`F^{\text{frei}}(t)` per person and year, in the unit of ``income_start``,
-        ``[year]``; the first row is the base year.
+        :math:`\bar F_s(t)`, exempt income per person and year (:func:`exempt_income_per_person`),
+        in the unit of ``income_start``, ``[year, sex]`` or the same for both sexes, ``[year]``;
+        the first row is the base year.
     pensioners : numpy.ndarray
         Working pensioners :math:`P^R_s(t)` in full years of allowance, ``[year, sex]``.
 
@@ -181,8 +241,8 @@ def ahv_income(
     structural_index : numpy.ndarray
         :math:`I_{S,s}(t)`, without unit, ``[year, sex]`` (Entscheid B-1.2, Entscheid B-1.4).
     allowance : numpy.ndarray
-        :math:`F^{\text{frei}}(t)` per person and year, in the unit of ``gross_start``,
-        ``[year]``.
+        :math:`\bar F_s(t)`, exempt income per person and year, in the unit of ``gross_start``,
+        ``[year, sex]`` or ``[year]``.
     pensioners : numpy.ndarray
         Working pensioners :math:`P^R_s(t)` in full years of allowance, ``[year, sex]``.
 
@@ -191,7 +251,7 @@ def ahv_income(
     numpy.ndarray
         :math:`L_s(t)` in the unit of ``gross_start``, ``[year, sex]``.
     """
-    exempt = allowance[:, None] * pensioners
+    exempt = (allowance.T * pensioners.T).T
     volume_index = volume / volume[0]
     gross = gross_start * volume_index * wage_index[:, None] * structural_index
     return gross - exempt

@@ -286,6 +286,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [B-4.2](B-4-beitraege.md#b-4-2) | Freibetrag nach dem Referenzalter | Wie berücksichtigt das Modell, dass erwerbstätige Rentnerinnen und Rentner nur auf einem Teil ihres Einkommens Beiträge zahlen? | KI (Claude) |
 | [B-4.3](B-4-beitraege.md#b-4-3) | Kalibrierungsfaktor der Beiträge | Wie trifft das Modell die gebuchten Beiträge im Startjahr? | KI (Claude) |
 | [B-4.4](B-4-beitraege.md#b-4-4) | Ohne Einkommensverteilung | Rechnet das Modell mit einer Verteilung der AHV-pflichtigen Einkommen, etwa nach Perzentilen? | KI (Claude) |
+| [B-4.5](B-4-beitraege.md#b-4-5) | Einkommen unter dem Freibetrag nach dem Referenzalter | Wie rechnet das Modell mit Personen, die nach dem Referenzalter weniger als den Freibetrag verdienen? | KI (Claude) |
 
 <a id="c-leistungen"></a>
 

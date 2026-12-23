@@ -266,3 +266,50 @@ jedem Alter» im Kapitel «Erwerb und Lohnsumme».
 `tests/test_labour_formulas.py` (`test_contributions_are_calibration_times_rate_times_income_of_both_sexes`).
 
 **Festgelegt von:** der KI (Claude).
+
+<a id="b-4-5"></a>
+
+## B-4.5 Einkommen unter dem Freibetrag nach dem Referenzalter
+
+**Frage:** Wie rechnet das Modell mit Personen, die nach dem Referenzalter weniger als den Freibetrag verdienen?
+
+**Entscheid:** Je erwerbstätige Person nach dem Referenzalter ist höchstens das eigene Einkommen frei: das Mittel von
+Einkommen oder Freibetrag, je nachdem, was kleiner ist, mit einer Verteilung aus zwei Werten.
+
+1. 62 Prozent der Einkommen liegen unter dem Freibetrag von 16’800 Franken, das Mittel aller ist rund 30’000 Franken.
+2. Die Einkommen folgen einer Lognormalverteilung und wachsen mit den Löhnen und dem Strukturfaktor.
+
+**Begründung:** Nach Gesetz ist der Freibetrag höchstens das Einkommen selbst. Bisher zog das Modell jeder Person 16’800
+Franken ab, als verdienten alle mindestens so viel. Das hatte zwei Folgen. Ein höherer Freibetrag wirkte rund
+zweieinhalbmal so stark wie beim Bund. Und weil der Freibetrag in Franken fest ist, gewann das Modell mit steigenden
+Löhnen auch bei jenen Beiträge, die gar nie über dem Freibetrag liegen.
+
+Das Niveau 2025 ändert sich nicht, denn das gemessene Einkommen ist schon nach dem Freibetrag. Das Wachstum ändert sich:
+Bei 62 Prozent wächst der freie Teil mit dem Lohn mit. Die Lognormalverteilung ist die übliche einfache Form für
+Einkommen und braucht nur die zwei Werte. Der Anteil steht beim Bundesrat, das Mittel ist eine Annahme.
+
+**Quellen:**
+
+- `bundesrat_bericht_erwerbstaetigkeit_2022` (Bericht des Bundesrates vom 16.12.2022 zum Postulat 19.3172), S. 19 und 29:
+  62 Prozent unter dem Freibetrag. S. 14: 26 Prozent arbeiten nach dem Referenzalter weiter.
+- `ahvv_2026` (AHVV), Art. 6quater: Freibetrag von 16’800 Franken im Jahr.
+
+**Verworfene Alternativen:**
+
+- Den Freibetrag nur bei 38 Prozent der Personen abziehen: trifft den Regler fast gleich gut, aber nicht das Wachstum
+  der Einkommen über die Grenze.
+- Wie bisher bei allen abziehen: widerspricht der Quelle.
+
+**Wirkung:** Etwas tiefere Beiträge, wenig bis 2040 und mehr auf lange Sicht. Ein höherer Freibetrag kostet rund 38 statt
+100 Prozent des früheren Betrags.
+
+**Im Modell:** Parameter `pensioner_income_below_allowance_share` und `pensioner_income_mean`. Gleichung
+@eq-freibetrag-mittel im Kapitel «Erwerb und Lohnsumme». Funktion `exempt_income_per_person` in
+`src/ahv_model/labour/income.py`.
+
+**Regler:** nein; Werte der Statistik. Der Freibetrag hat einen Regler
+([Entscheid B-4.2 (Freibetrag nach dem Referenzalter)](B-4-beitraege.md#b-4-2)).
+
+**Geprüft:** `tests/test_pensioner_income.py`.
+
+**Festgelegt von:** der KI (Claude).
