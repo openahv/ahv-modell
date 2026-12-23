@@ -346,7 +346,8 @@ Einzelalter haben.
 1. **Rückrechnung mit Ist-Eingaben**
    ([Entscheid V-2.1 (Rückrechnung mit Ist-Eingaben)](V-2-rueckrechnung-2015-bis-2025.md#v-2-1)):
    - *sofort* (nur neue Szenariodateien, Zeitpfade und Tabellenzeilen aus Dateien der Ämter): ab dem Basisjahr 2011;
-   - *mit Ergänzungen*: ab 2005, mit einer kleinen Mechanik für einmalige Buchungen ins Kapital;
+   - *mit Ergänzungen*: ab 2005, mit einer kleinen Mechanik für einmalige Buchungen ins Kapital und einer zweiten Statistik für die
+     Vollzeitstellen;
    - *frühestens*: ab 2003, dazu mit einem Jahrespaar für die Altersfaktoren statt zwei und einem zweiten Übergang beim
      Referenzalter der Frauen.
 2. **Prognose mit dem damaligen Wissen**
@@ -376,11 +377,11 @@ verglichenen Grössen 2016–2025 ändert. Das erste Jahr jeder Statistik ist an
 *Rückrechnung.* Fast alles, was die Rückrechnung liest, gibt es lange zurück: die Finanzen der AHV seit 1948 (Tabelle
 AHV 2.2 des BSV), die Schuld der IV seit 1960, das AHV-pflichtige Einkommen jährlich seit 1960, die Bevölkerung nach
 Einzelalter seit 1860, die Teuerung seit 1914, den Lohnindex seit 1942, die Grenzgänger seit 1991, die Erwerbsquoten
-nach Einzelalter als Mittel seit 1991–1995 und die Renten nach Rentenart und Wohnsitz seit 1948. Drei Dinge reichen
+nach Einzelalter als Mittel seit 1991–1995 und die Renten nach Rentenart und Wohnsitz seit 1948. Vier Dinge reichen
 weniger weit:
 
 - **Die Altersrenten nach Einzelalter** gibt es lückenlos erst ab Dezember 2001 (Würfel px-x-1305000000_103 des BFS mit
-  den Daten der AHV-Statistik, Alter 65 bis 100 und mehr; die jüngeren Bezügerinnen und Bezüger nur als Summe). Das Modell misst, wie sich die mittlere Rente eines Jahrgangs von einem Dezember zum
+  den Daten der AHV-Statistik, Alter 65 bis 100 und mehr). Das Modell misst, wie sich die mittlere Rente eines Jahrgangs von einem Dezember zum
   nächsten ändert, und nimmt dafür die zwei letzten Paare aufeinanderfolgender Dezember vor dem Basisjahr, zwischen
   denen die Renten nicht angepasst wurden
   ([Entscheid C-3.8 (Altersfaktor des Bestands)](C-3-hoehe-der-altersrenten.md#c-3-8)). Die Renten stiegen von 1995 bis
@@ -398,10 +399,17 @@ weniger weit:
   1.1.2011 das Startkapital des neuen IV-Fonds (5000 Mio. Franken; das Kapital sank von 44 158 auf 40 146 Mio. Franken
   bei einem Betriebsergebnis von 988 Mio.). Ab dem Basisjahr 2011 liegen beide vor dem Start; davor braucht es einen
   Parameter für einmalige Buchungen ins Kapital, sonst verfehlt der Fonds die Rechnung um diese Beträge.
+- **Das Wachstum der Vollzeitstellen im Basisjahr** misst die Erwerbstätigenstatistik nach Geschlecht erst ab 2010. Damit rechnet das Modell
+  seit Version 1.1 das Erwerbsvolumen am Ende des Vorjahres zurück
+  ([Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)). Für das Basisjahr
+  2011 reicht das. Davor müsste die Beschäftigungsstatistik einspringen, die 1991 beginnt.
+
+Was Version 1.1 sonst noch vor dem Basisjahr liest, reicht weiter zurück: die Bevölkerung und die Rentensummen am Ende des Vorjahres und die
+Geburten der 24 Jahre davor nach Alter der Eltern (bei den Vätern ab 1979, bis 2006 nur eheliche Geburten).
 
 Ab dem Basisjahr 2011 reichen darum Szenariodateien, Zeitpfade (Minimalrente der Jahre davor, Schuld der IV) und neue
 Zeilen in den Tabellen. Mit dem Parameter für einmalige Buchungen, dem Beitrag der Kantone bis 2007 im Satz der
-öffentlichen Hand und dem Profil der Hilflosenentschädigung geht es bis 2005.
+öffentlichen Hand, dem Profil der Hilflosenentschädigung und den Vollzeitstellen der Beschäftigungsstatistik geht es bis 2005.
 
 *Weiter zurück als 2003 geht es nicht*, weil die Altersrenten nach Einzelalter (AHV-Statistik des BSV, Würfel
 px-x-1305000000_103 des BFS) erst ab Dezember 2001 lückenlos vorliegen und das Modell mindestens ein Paar
@@ -450,6 +458,9 @@ Anpassung der heutigen ([Entscheid V-1.3 (Die Vergangenheit prüft, sie eicht ni
 - AHV-Statistik 2004 (BSV, im Katalog des BFS als Asset 342151), Tabelle T4: Altersrenten nach Einzelalter 1994 und
   2004; AHV-Statistik 2008 (Asset 346600), Tabelle T4: 1998 und 2008.
 - `bfs_ahv_hilflosenentschaedigung_alter` (BFS), Würfel px-x-1305000000_202: Jahre 2009–2025.
+- `bfs_ets_erwerbstaetige_vzae` (BFS, Erwerbstätigenstatistik), Vollzeitäquivalente (UM_2) nach Geschlecht: Quartale ab 2010.
+  `bfs_besta_vollzeitstellen_geschlecht` (BFS, Beschäftigungsstatistik): Quartale ab 1991.
+- `bfs_eheliche_geburten_alter_vater` (BFS, eheliche Geburten nach Alter des Vaters): 1979–2018. `bfs_geburten_alter_vater`: alle Geburten ab 2007.
 - `bsv_svs_2026_ahv_finanzen` (BSV, Finanzen der AHV im Detail), Blatt «AHV_AVS_2.2», Zeile 11 (Mehrwertsteuer ab 1999),
   Zeile 51 (Kapital 2010: 44 158, 2011: 40 146), Zeile 50 (Betriebsergebnis 2011: 988), Zeilen 6 und 13 (Bund und
   Kantone); Fussnoten in den Textfeldern des Blatts (Nationalbankgold 2007, Übertrag an die IV 1.1.2011).

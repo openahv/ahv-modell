@@ -57,7 +57,7 @@ Ausgaben 1 Franken höher, kommen 20,2 Rappen Bundesbeitrag dazu (Handrechnung).
   Basisfall zu ändern.
 
 **Wirkung:** Im Basisjahr trifft die Formel die Betriebsrechnung 2025 auf 0,01 Mio. Franken genau (Test unten). In der
-Überleitung zum BSV erklärt der Bundesbeitrag −0,93 Prozentpunkte der Lücke des Fonds 2040 von +14,26 Prozent einer
+Überleitung zum BSV erklärt der Bundesbeitrag −0,34 Prozentpunkte der Lücke des Fonds 2040 von +8,15 Prozent einer
 Jahresausgabe: Weil die Ausgaben des Modells anders verlaufen als beim BSV, verläuft auch der Bundesbeitrag anders
 (Kapitel «Finanzierung und Fonds», Überleitung nach Ursachen; gerechnet von `uv run ahv build-docs`;
 [Entscheid D-4.4 (Überleitung je Jahr)](D-4-abgleich-mit-dem-bsv.md#d-4-4)).
@@ -187,8 +187,9 @@ Abrechnung auf Antrag (Art. 35 Abs. 1 und 1bis, Art. 35a MWSTG) verschieben den 
 so abrechnen, ist nicht bekannt. Der Anteil der AHV am Demografieprozent ist kein Steuersatz, sondern eine Aufteilung
 des Ertrags zwischen Bund und AHV; er teilt, was im Jahr eingeht, und wirkt darum sofort.
 
-Die Variante «Finanzierung der 13. Altersrente» des BSV ergibt im ersten Jahr 79 Prozent der vollen Wirkung. Diesen
-Wert zu übernehmen, wäre eine Eichung an einer fremden Projektion
+Zwei amtliche Stellen rechnen ähnlich. Die Botschaft zum Sondersatz für Beherbergung nennt für das erste Jahr rund 70 Prozent der vollen
+Wirkung, wegen der viertel- und halbjährlichen Abrechnung. Das BSV rechnet mit rund 79 Prozent, auch in seiner Variante «Finanzierung der 13.
+Altersrente». Die drei Viertel liegen dazwischen. Einen dieser Werte zu übernehmen, wäre eine Eichung an einer fremden Projektion
 ([Entscheid D-4.3 (Basisfall mit den veröffentlichten Annahmen)](D-4-abgleich-mit-dem-bsv.md#d-4-3)). Ebenso wenig
 setzt das Modell den Anteil, der zur Rechnung 2024 passen würde
 ([Entscheid V-1.3 (Die Vergangenheit prüft, sie eicht nicht)](V-1-grundsaetze.md#v-1-3)).
@@ -201,6 +202,9 @@ setzt das Modell den Anteil, der zur Rechnung 2024 passen würde
   ganze Ertrag des Demografieprozents an die AHV.
 - `bsv_fp_2026_finanzierung_13_nominal` (BSV, Finanzperspektiven gemäss Finanzierung der 13. Altersrente, laufende
   Preise), Blatt «Finanzierung 13 rente NOM», Zeilen 12 bis 27: Mehrwertsteuer der Variante 2025–2040.
+  `bsv_fp_2026_finanzierung_13_pdf` (dieselbe Variante als PDF), Untertitel: 0,4 Prozentpunkte ab 2028, der reduzierte Satz bleibt.
+- `bbl_2026_1140` (Botschaft zum Sondersatz für Beherbergungsleistungen), S. 13: im ersten Jahr rund 70 Prozent der Wirkung.
+- `bsv_hintergrund_lohnbeitrag_mwst_2026` (BSV, Hintergrunddokument vom 20.5.2026), S. 3: im ersten Jahr rund 79 Prozent.
 
 **Verworfene Alternativen:**
 
@@ -230,8 +234,9 @@ Fonds». Code `src/ahv_model/finance/revenue.py`, Funktion `points_received`; Te
 `test_vat_variant_full_years_within_rounding_first_year_three_quarters`,
 `test_vat_variant_sees_a_change_of_the_first_year`,
 `test_without_the_vat_after_2035_only_the_fourth_quarter_comes_in_2036`); `tests/test_validation_numbers.py`
-(`test_vat_deviation_2024_of_the_two_back_calculations`). Keine Quelle nennt die Erhöhung der Variante des BSV in
-Punkten; der Test nimmt ihre Grösse aus den Jahren voller Wirkung und prüft den Verlauf, nicht die Höhe: In allen zwölf
+(`test_vat_deviation_2024_of_the_two_back_calculations`). Die Variante des BSV erhöht den Normalsatz um 0,4 Punkte und lässt den reduzierten Satz.
+Rechnet das Modell 0,4 Punkte auf seine Punkte, bringt das 5 Prozent mehr als beim BSV. Der Test nimmt die Grösse der Erhöhung darum
+aus den Jahren voller Wirkung und prüft den Verlauf, nicht die Höhe: In allen zwölf
 Jahren voller Wirkung 2029–2040 ist der Anteil der Erhöhung beim Modell und beim BSV innerhalb der Rundung des BSV
 gleich; das erste Jahr hat keine Schwelle.
 
@@ -269,8 +274,8 @@ Welche Sätze vor 2035 gelten, etwa der Sondersatz für Beherbergung, regelt
 - Die Mehrwertsteuer im Basisfall nach 2035 auslaufen lassen: widerspricht der bisherigen Praxis und der Rechnung des
   BSV; der Basisfall nähme einen politischen Entscheid vorweg.
 
-**Wirkung:** Ohne Mehrwertsteuer ab 2036 läge der Fonds 2040 bei −2’988 statt 30’946 Mio. Franken (−3,5 statt 35,8
-Prozent einer Jahresausgabe), das Umlageergebnis 2040 um 6’961 Mio. Franken tiefer; 2130 läge der Fonds bei −1’419,1
+**Wirkung:** Ohne Mehrwertsteuer ab 2036 läge der Fonds 2040 bei −8’164 statt 25’721 Mio. Franken (−9,4 statt 29,8
+Prozent einer Jahresausgabe), das Umlageergebnis 2040 um 6’961 Mio. Franken tiefer; 2130 läge der Fonds bei −1’536,2
 Prozent einer Jahresausgabe ([Kernzahlen der Läufe](kernzahlen.md#alternative_ohne_mwst_ab_2036), Datei
 `parameters/scenarios/alternative_ohne_mwst_ab_2036.yaml`). Ein negativer Fonds heisst, er wäre aufgebraucht; das Modell
 rechnet weiter ([Entscheid D-2.5 (Negativer Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-5)).
@@ -302,8 +307,8 @@ im Basisfall auf 0.
 **Begründung:** Nach 2040 nennt keine amtliche Stelle ein Wachstum der Mehrwertsteuer. Die Steuer wird auf dem Konsum
 erhoben, und der Konsum wächst über lange Zeit mit den Einkommen. Das Modell rechnet kein BIP und keinen Konsum, aber
 die AHV-pflichtigen Einkommen $L(t)$ sind seine Grösse für die Wirtschaft der Löhne. Das BSV hält im Referenzszenario
-das Verhältnis des Ertrags eines Punktes zu diesen Einkommen 2025–2040 fast fest: Es ändert sich um −0,04 Prozent pro
-Jahr (im Szenario «tief» +0,29, im Szenario «hoch» −0,34; gerechnet mit den Einkommen des Modells). Die Regel setzt also
+das Verhältnis des Ertrags eines Punktes zu diesen Einkommen 2025–2040 fast fest: Es ändert sich um −0,03 Prozent pro
+Jahr (im Szenario «tief» +0,30, im Szenario «hoch» −0,32; gerechnet mit den Einkommen des Modells). Die Regel setzt also
 fort, was das BSV bis 2040 implizit tut:
 
 $$Y^{\text{P}}(t) = Y^{\text{P}}(t-1)\,\frac{L(t)}{L(t-1)}\,(1 + \vartheta^{\text{MWST}}), \qquad t \ge 2041$$
@@ -337,10 +342,10 @@ gilt in der Prognose mit dem damaligen Wissen
 - Wachstum mit dem nominalen BIP wie in der Rückrechnung: Nach 2040 gibt es keine amtliche Projektion des BIP; das
   Modell bräuchte dafür eine weitere eigene Annahme.
 
-**Wirkung:** Bis 2040 keine. Mit realem Wachstum von 1,4 Prozent läge der Fonds 2130 bei 741’017 statt 132’249 Mio.
-Franken (152,1 statt 27,2 Prozent einer Jahresausgabe), das Umlageergebnis 2100 um 3’854 Mio. Franken höher
+**Wirkung:** Bis 2040 keine. Mit realem Wachstum von 1,4 Prozent läge der Fonds 2130 bei 121’099 statt −483’611 Mio.
+Franken (24,7 statt −98,7 Prozent einer Jahresausgabe), das Umlageergebnis 2100 um 3’846 Mio. Franken höher
 ([Kernzahlen der Läufe](kernzahlen.md#alternative_mwst_real_fest)). Mit dem Trend 2015–2025 läge der Fonds 2130 bei
-−383’673 Mio. Franken (−78,8 Prozent einer Jahresausgabe), das Umlageergebnis 2100 um 2’994 Mio. Franken tiefer
+−999’780 Mio. Franken (−204,0 Prozent einer Jahresausgabe), das Umlageergebnis 2100 um 2’995 Mio. Franken tiefer
 ([Kernzahlen der Läufe](kernzahlen.md#alternative_mwst_trend_2015_2025)). Alle Werte nach 2040 tragen den Hinweis auf
 die Abweichung vom BSV ([Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040)](D-4-abgleich-mit-dem-bsv.md#d-4-7)).
 
@@ -403,8 +408,8 @@ eigene Regel je Posten.
   Rechnung.
 
 **Wirkung:** Bis 2040 keine gegenüber der Regel des BSV ausser dem Unterschied im Startwert. Blieben die übrigen
-Einnahmen auch nach 2040 nominal fest, läge der Fonds 2130 bei −40’771 statt 132’249 Mio. Franken (−8,4 statt 27,2
-Prozent einer Jahresausgabe), das Umlageergebnis 2130 um 2’061 Mio. Franken tiefer
+Einnahmen auch nach 2040 nominal fest, läge der Fonds 2130 bei −656’836 statt −483’611 Mio. Franken (−134,0 statt −98,7
+Prozent einer Jahresausgabe), das Umlageergebnis 2130 um 2’062 Mio. Franken tiefer
 ([Kernzahlen der Läufe](kernzahlen.md#alternative_uebrige_fest)).
 
 **Im Modell:** Parameter `casino_levy_start`, `other_revenue_start` und `other_revenue_income_link_year` (2041; 2131
