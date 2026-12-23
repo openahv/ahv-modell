@@ -341,7 +341,7 @@ den Rest genau zum Unterschied der Fonds zusammenzählen (Codestelle `src/ahv_mo
 Jahrgang der 65-Jährigen mal die Bezugsquote einige Jahre nach dem Referenzalter mal die Neurente in Minimalrenten mal die
 Minimalrente mal 12. Für 2030 sind das $59\,940 \cdot 0{,}986 \cdot 1{,}589 \cdot 1305 \cdot 12$ Franken bei den Männern
 plus $60\,897 \cdot 0{,}971 \cdot 1{,}446 \cdot 1305 \cdot 12$ bei den Frauen, zusammen 2,81 Mrd. Franken; das Modell
-zeigt bei den Altersrenten in der Schweiz 2,59 Mrd. Franken (66 sofort ab 2026, obere Grenze). Ein grosser Teil des Unterschieds kommt von der späteren Kürzung der
+zeigt bei den Altersrenten in der Schweiz 2,65 Mrd. Franken (66 sofort ab 2026, obere Grenze). Ein grosser Teil des Unterschieds kommt von der späteren Kürzung der
 Ehemänner (Abschnitt zu [Entscheid C-3.12](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-12)). Weil mit den
 Ausgaben auch der Jahrgang wächst, bleibt die Ersparnis rund 4 bis 5 Prozent der Ausgaben, auch wenn die Bevölkerung
 altert. Das Defizit des Basisfalls beträgt dagegen bis 2070 nur 2 bis 6 Prozent der Ausgaben, weil die Alterung schon
@@ -353,8 +353,8 @@ Beitragssatz mal die Kalibrierung: 0,82 Mrd. Franken gegen 0,77 im Modell.
 (@eq-jahresmittel nimmt sonst das Mittel zweier Jahresenden, darum zeigt es im ersten Jahr einer Erhöhung nur rund die Hälfte).
 
 *Ein Jahr mehr sofort ab 2030* (BSV, Mai 2026, Grafiken G.2 und G.4, Preise 2025): Die Ersparnis nach Abzug des Bundesbeitrags trifft das Modell von
-2030 bis 2040 auf 2 Prozent (26,1 gegen 26,6 Mrd. Franken), die zusätzlichen Beiträge auf 1 Prozent (4,5 gegen 4,6 Mrd.). Mit 0,66 für Bezug und Erwerb wären es bei der
-Ersparnis 23 Prozent zu wenig und bei den Beiträgen 29 Prozent zu viel.
+2030 bis 2040 auf 1 Prozent (26,9 gegen 26,6 Mrd. Franken), die zusätzlichen Beiträge auf 1 Prozent (4,5 gegen 4,6 Mrd.). Mit 0,66 für Bezug und Erwerb wären es bei der
+Ersparnis 21 Prozent zu wenig und bei den Beiträgen 29 Prozent zu viel.
 
 *Renteninitiative* (Botschaft, BBl 2022 1711, Quelle `bbl_2022_1711`, Tabelle 5, Preise 2022): 66 Jahre ab 2033 in Schritten von 2 Monaten pro Jahr, mit AHV 21, im
 Jahr 2030 minus 882 Mio. Franken Ausgaben und plus 218 Mio. Franken Beiträge, im Jahr 2032 minus 1496 und plus 383 Mio. Franken. Die Tabelle
@@ -362,21 +362,23 @@ kennt die 13. Altersrente nicht, darum steht der Vergleich ohne sie (Verhältnis
 
 | Schritt | Ausgaben 2030 | Ausgaben 2032 |
 |---|---|---|
-| alle gehen ein Jahr später, das Fenster wandert mit, keine Kürzung | 1,66 | 1,47 |
-| Weitergabe 0,66 bei Bezug und Erwerb, die Annahme des Bundes von 2022 | 1,06 | 0,94 |
-| dazu das Mindestalter bleibt bei 63 Jahren (Art. 40 AHVG) | 0,91 | 0,90 |
-| dazu die Kürzung von 6,8 Prozent je Jahr (Art. 56bis AHVV) | 1,04 | 1,05 |
-| Voreinstellung (1 beim Bezug, 0,5 beim Erwerb) | 1,49 | 1,46 |
+| alle gehen ein Jahr später, das Fenster wandert mit, keine Kürzung | 1,69 | 1,50 |
+| Weitergabe 0,66 bei Bezug und Erwerb, die Annahme des Bundes von 2022 | 1,09 | 0,96 |
+| dazu das Mindestalter bleibt bei 63 Jahren (Art. 40 AHVG) | 0,96 | 0,93 |
+| dazu die Kürzung von 6,8 Prozent je Jahr (Art. 56bis AHVV) | 1,09 | 1,08 |
+| Voreinstellung (1 beim Bezug, 0,5 beim Erwerb) | 1,56 | 1,52 |
 
-Mit den Annahmen von 2022 trifft das Modell die Zahlen von 2022, mit jenen von 2026 die Zahlen von 2026. Kein Wert ist an die Zahlen des Bundes angepasst. Die
+Mit den Annahmen von 2022 liegt das Modell 8 bis 9 Prozent über den Zahlen von 2022, mit jenen von 2026 1 Prozent über den Zahlen von 2026. Kein Wert ist an die Zahlen des Bundes angepasst.
+Mit der Weitergabe allein (zweite Zeile) liegt es 2030 um 8,8 Prozent darüber und verfehlt damit knapp die Prüfschwelle von 8 Prozent. Die
 zusätzlichen Vollzeitstellen 2033 (rund 39 800 mit der Voreinstellung) liegen in der Spanne von Ecoplan (36 000 bis 90 000).
 
-*Frauen von AHV 21* (Referenzalter 64 auf 65, Bund 2030 minus 1230 Mio. Franken): Mit gleicher Zählweise trifft das Modell die Zahl auf 6 Prozent, wenn alle später gehen und
+*Frauen von AHV 21* (Referenzalter 64 auf 65, Bund 2030 minus 1230 Mio. Franken): Mit gleicher Zählweise trifft das Modell die Zahl auf 4 Prozent, wenn alle später gehen und
 das Fenster des Vorbezugs mitwandert (der Bund bucht den leichteren Vorbezug in einer eigenen Spalte). Die Zahl prüft die spätere Kürzung der Ehemänner nicht: Ohne sie
-läge das Modell 5 Prozent darüber, und ob der Bund sie mitrechnete, ist offen.
+läge das Modell 7 Prozent darüber, und ob der Bund sie mitrechnete, ist offen.
 
 *Umlageergebnis bis 2040* (Bericht des BSV an die SGK-N vom 25. April 2023, Quelle `bsv_bericht_renteninitiative_2023`): Mit der Initiative ist es 2030 um 0,92, 2035 um 2,3 und 2040 um
-3,1 Mrd. Franken höher. Mit der Annahme von 2022 und den neutralen Kürzungssätzen, mit denen auch das BSV rechnete, liegt das Modell 6 bis 12 Prozent darüber. Alle Zahlen stehen in
+3,1 Mrd. Franken höher. Mit der Annahme von 2022 und den neutralen Kürzungssätzen, mit denen auch das BSV rechnete, liegt das Modell 8 bis 16 Prozent darüber. Im Jahr 2030 verfehlt es damit knapp die
+Prüfschwelle von 15 Prozent. Alle Zahlen stehen in
 [`docs/rentenalter-66.md`](../rentenalter-66.md) (erzeugt von `scripts/rentenalter66.py`).
 
 **Sätze der Kürzung.** Das Gesetz lässt den Bundesrat die Sätze nach versicherungsmathematischen Grundsätzen festlegen und alle
@@ -396,22 +398,22 @@ Jahresausgabe; Verhältnisse zu Tabelle 5 des Bundes und zum Bericht des BSV, oh
 
 | Kürzung je Jahr des Vorbezugs | Fonds 2040 | Fonds 2070 | Fonds 2100 | Mit der Annahme von 2022: Ausgaben 2030 / 2032 gegen Tabelle 5 | Umlageergebnis 2040 gegen das BSV |
 |---|---|---|---|---|---|
-| Gesetz: 6,8 Prozent (Voreinstellung) | 69,7 | 78,1 | 194,9 | 1,04 / 1,05 | 1,18 |
-| Versicherungstechnisch neutral: 4,0 Prozent | 68,9 | 67,3 | 166,7 | 0,99 / 0,99 | 1,07 |
-| Vorentwurf AHV 2030 im Mittel der Einkommensklassen: 5,1 Prozent | 69,3 | 71,5 | 177,8 | 1,01 / 1,01 | 1,11 |
-| Tiefste Klasse des Vorentwurfs AHV 2030: 2,4 Prozent, für alle | 68,5 | 61,1 | 150,7 | 0,96 / 0,95 | 1,01 |
-| Keine Kürzung | 67,8 | 51,9 | 126,8 | 0,91 / 0,90 | 0,92 |
+| Gesetz: 6,8 Prozent (Voreinstellung) | 71,0 | 82,9 | 204,7 | 1,09 / 1,08 | 1,20 |
+| Versicherungstechnisch neutral: 4,0 Prozent | 69,9 | 70,9 | 174,0 | 1,03 / 1,02 | 1,08 |
+| Vorentwurf AHV 2030 im Mittel der Einkommensklassen: 5,1 Prozent | 70,3 | 75,6 | 186,1 | 1,05 / 1,05 | 1,13 |
+| Tiefste Klasse des Vorentwurfs AHV 2030: 2,4 Prozent, für alle | 69,3 | 64,1 | 156,6 | 1,00 / 0,99 | 1,02 |
+| Keine Kürzung | 68,5 | 53,9 | 130,7 | 0,96 / 0,93 | 0,92 |
 
-Die Kürzung nach Gesetz macht beim Fonds 2070 26 Prozentpunkte aus, 14 Prozent der ganzen Wirkung des Knopfes; bis 2040 sind es nur 2
+Die Kürzung nach Gesetz macht beim Fonds 2070 29 Prozentpunkte aus, 15 Prozent der ganzen Wirkung des Knopfes. Bis 2040 sind es nur 2,5
 Punkte, weil die Kürzung mit den Jahrgängen wächst, die sie trifft. Warum eine lebenslange Kürzung mehr sparen kann als ein Jahr späterer
 Rentenbeginn: Ein Jahr später spart der AHV eine Jahresrente, 4,0 Prozent je Jahr zahlen auf der Grundlage der Botschaft genau eine
 Jahresrente zurück, und die gesetzlichen 6,8 Prozent sparen das 1,7fache davon. Im Modell liegen die Altersrenten in der Schweiz 2070 um
-6,8 Prozent unter dem Basisfall, wenn alle wie bisher mit 65 gehen und gekürzt sind, und um 4,1 Prozent, wenn alle ein Jahr später und ohne
+6,8 Prozent unter dem Basisfall, wenn alle wie bisher mit 65 gehen und gekürzt sind, und um 4,2 Prozent, wenn alle ein Jahr später und ohne
 Kürzung gehen.
 
 Auf lange Sicht rechnet der Satz des Gesetzes eher zu günstig für die AHV. Das Gesetz verlangt Sätze nach versicherungsmathematischen Grundsätzen, das wären nach
 der Botschaft zu AHV 21 4,0 Prozent. Der Bund nahm in Tabelle 5 (Anmerkung 3) und im Bericht des BSV (Fussnote 2) angepasste Sätze an; mit 4,0 Prozent und
-der Annahme von 2022 liegt das Modell bei den Ausgaben der Tabelle 5 auf 1 Prozent genau. Der Vorentwurf AHV 2030 sieht je nach Einkommen 2,4, 6,8 oder 7,5 Prozent vor, im
+der Annahme von 2022 liegt das Modell bei den Ausgaben der Tabelle 5 um 2 bis 3 Prozent darüber. Der Vorentwurf AHV 2030 sieht je nach Einkommen 2,4, 6,8 oder 7,5 Prozent vor, im
 Mittel der Altersrenten von 2025 5,1 Prozent. Der Satz der Zukunft ist offen; das Modell bleibt beim geltenden Recht, zeigt die Spanne und hat für den Satz einen
 Regler (Parameter `early_withdrawal_reduction_rate`).
 
@@ -442,7 +444,7 @@ Wer ab dem tieferen Referenzalter bezieht, ist nicht gekürzt, auch unter 65 Jah
 @eq-rente-vor-bezugsalter mit $a^{\text{Bez}} = a^R$: Bei Referenzalter 64 zählt der Vorbezug ein Jahr statt zwei, also 6,8 statt 13,6 Prozent, und ab 64 Jahren ist
 $\phi = 1$ (Funktion `share_at_reference_age`). Die Frauen der Übergangsgeneration behalten ihre Rentenhöhe im Vorbezug, weil ihre Sätze klein sind.
 Gegenproben: Referenzalter 64 für die Frauen ab 2030 kostet 2030 ohne die
-13. Altersrente und mit der Zählweise des Bundes 1,19 Mrd. Franken zu Preisen von 2022, der Bund nennt für den Schritt von 64 auf 65 in AHV 21 1,23 Mrd. Ersparnis. Und Referenzalter 64 für alle kostet 2035 so viel, wie 66 spart (Tests in `tests/test_rechenblatt.py`).
+13. Altersrente und mit der Zählweise des Bundes 1,18 Mrd. Franken zu Preisen von 2022, der Bund nennt für den Schritt von 64 auf 65 in AHV 21 1,23 Mrd. Ersparnis. Und Referenzalter 64 für alle kostet 2035 so viel, wie 66 spart (Tests in `tests/test_rechenblatt.py`).
 
 **Grenzen.** Beide Weitergaben sind Annahmen. Belegt sind rund 0,8 bis 1 beim Bezug und 0,4 bis 0,66 beim Erwerb. Wird der Vorbezug billiger, beziehen
 mehr Personen vor, dann passt eine tiefere Weitergabe beim Bezug. Die Kürzung gilt mit dem

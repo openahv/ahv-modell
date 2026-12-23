@@ -42,8 +42,12 @@ sich mit einem Parameter ausschalten. Sind alle aus, rechnet das Modell wie vorh
 **Nur bei Reformen und eigenen Einstellungen sichtbar.** Basis, Tief und Hoch ändern sich damit nicht.
 
 - *Rentenalter.* Wird das Referenzalter ein Jahr höher, beziehen alle ein Jahr später und arbeiten ein halbes Jahr länger, wie es das
-  BSV seit Mai 2026 rechnet. Vorher waren es für beides zwei Drittel. Referenzalter 66 ab 2030 gibt den Fonds 2040 bei 69,7 statt
-  63,7 und 2070 bei 78,1 statt 85,6 Prozent (C-1.4).
+  BSV seit Mai 2026 rechnet. Vorher waren es für beides zwei Drittel. Referenzalter 66 ab 2030 gibt den Fonds 2040 bei 71,0 statt
+  64,5 und 2070 bei 82,9 statt 88,7 Prozent (C-1.4).
+- *Vorbezug vor einem höheren Referenzalter.* Wer bei Referenzalter 66 mit 65 Jahren schon bezieht, bekommt jetzt dieselbe gekürzte
+  Rente wie mit 63 oder 64. Vorher zahlte das Modell ab 65 die mittlere Rente des Jahrgangs, bei den Männern 2040 1,57 statt 1,08
+  Minimalrenten. Die Korrektur hebt den Fonds bei Referenzalter 66 ab 2030 im Jahr 2040 um 1,3 und 2070 um 4,8 Punkte. Gefunden hat
+  den Fehler die Zweitprüfung mit einem anderen KI-Modell (C-1.7).
 - *Kürzung beim Vorbezug.* Sie zählt die bezogenen Jahre, und ihr Regler wirkt auch ohne höheres Referenzalter. 4 statt 6,8 Prozent ab
   2030 senken den Fonds 2040 um 0,6 und 2070 um 7,3 Punkte, vorher um nichts (C-1.7).
 - *Kinderrenten.* Eine tiefere Altersgrenze und ein höheres Referenzalter wirken stärker. Kinderrenten nur bis 18 ab 2030 heben den
