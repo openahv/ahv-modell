@@ -5,7 +5,7 @@
 import { priceToggle } from "./abbildungen.js";
 import { formatNumber, formatQuantity } from "./format.js";
 import { figure } from "./grafik.js";
-import { clear, el, formatParameter, laeufe, openWoher, t, texts, valueAt } from "./kern.js";
+import { clear, el, formatParameter, laeufe, openWoher, scrollToPart, t, texts, valueAt } from "./kern.js";
 
 const POTS = ["birth_capital", "solidarity_fund"];
 const state = { prices: "2025" }; // gilt für beide Töpfe
@@ -67,8 +67,8 @@ const LEADS = {
   solidarity_fund: (pot) => t(!pot.payout_year ? "toepfe.solidarity_fund.text_offen" : pot.lasting ? "toepfe.solidarity_fund.text" : "toepfe.solidarity_fund.text_leer", { betrag: formatNumber(pot.per_birth), jahr: pot.payout_year ?? laeufe.model.last_year, jahre: pot.years_invested }),
 };
 
-// Ein Topf: Überschrift mit dem Stand, ein Satz, Kennzahlen und die Grafik. Auf dem Handy ist er zugeklappt, damit die Karten
-// beim Einstellen nicht wegrutschen; der Stand steht auch dann da.
+// Ein Topf: Überschrift mit dem Stand, gleich darunter die Grafik (sie steht so direkt unter jener des AHV-Fonds), dann ein Satz und die
+// Kennzahlen. Auf dem Handy ist er zugeklappt, damit die Karten beim Einstellen nicht wegrutschen; der Stand steht auch dann da.
 function potBox(name) {
   let result = null;
   let chart = null;
@@ -77,7 +77,7 @@ function potBox(name) {
   const facts = el("ul", { class: "topf-zahlen" });
   const paidBy = el("p", { class: "topf-text" });
   const host = el("div", {});
-  const node = el("details", { class: "topf", open: wide.matches, hidden: true, id: `topf-${name}` }, el("summary", {}, el("span", { class: "topf-name" }, t(`toepfe.${name}.titel`)), " ", headline), lead, facts, paidBy, host);
+  const node = el("details", { class: "topf", open: wide.matches, hidden: true, id: `topf-${name}` }, el("summary", {}, el("span", { class: "topf-name" }, t(`toepfe.${name}.titel`)), " ", headline), host, lead, facts, paidBy);
   const pot = () => result.pots[name];
 
   const build = () => {
@@ -209,7 +209,7 @@ function showPot(name) {
   const node = document.getElementById(`topf-${name}`);
   if (!node || node.hidden) return;
   node.open = true;
-  node.scrollIntoView({ block: "start" });
+  scrollToPart(node);
   node.querySelector("summary").focus({ preventScroll: true });
 }
 

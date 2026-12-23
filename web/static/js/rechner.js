@@ -1002,7 +1002,7 @@ async function build() {
     else if (Object.keys(state.values).some(isAssumption)) uncertainty.node.open = true;
   };
   // Links das Ergebnis: Titel mit dem Stand des Modells, Einstellungen, Kennzahlen, Grafik. Was darunter genauer erklärt
-  // (Lücke, Wirkung je Einstellung, Töpfe), steht am Laptop in derselben Spalte, auf dem Handy unter den Karten.
+  // (Lücke, Wirkung je Einstellung), steht am Laptop in derselben Spalte, auf dem Handy unter den Karten.
   nodes.column = el(
     "div",
     { class: "rechner-ergebnis" },
@@ -1013,12 +1013,13 @@ async function build() {
     nodes.versionNote,
     nodes.tiles,
     figureHost,
+    nodes.pots.node, // die Töpfe direkt unter dem AHV-Fonds, wenn einer eingeschaltet ist
     nodes.enough,
     nodes.potPayments,
     nodes.settings,
     nodes.linkNote,
   );
-  const deeper = el("div", { class: "rechner-genauer" }, nodes.effects, nodes.need.node, nodes.gap, nodes.pots.node);
+  const deeper = el("div", { class: "rechner-genauer" }, nodes.effects, nodes.need.node, nodes.gap);
   const sliders = el(
     "details",
     { class: "regler-spalte alle-annahmen", open: true },

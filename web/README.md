@@ -64,10 +64,10 @@ stärksten», «hält die Schwelle», «steigt danach wieder»), prüft `tests/t
 ## Seiten für Laien (Rechner, Blatt, Änderungen)
 
 - **Rechner** (`static/js/rechner.js`, `karten.js`): Links steht das Ergebnis fest, in dieser Reihenfolge: Einstellungen
-  (Schild mit Kreuz je Wert), drei Kennzahlen, Grafik, Knöpfe («Alles zurücksetzen», «Link kopieren», Datei), Wirkung je
-  Einstellung, Töpfe und «Wie viel fehlt?». Nur die Karten rechts scrollen mit der Seite. Auf dem Handy bleibt allein die
+  (Schild mit Kreuz je Wert), drei Kennzahlen, Grafik des AHV-Fonds, direkt darunter die Grafiken der eingeschalteten Töpfe, «Reicht das?»,
+  Knöpfe («Alles zurücksetzen», «Link kopieren», Datei), Wirkung je Einstellung und «Wie viel fehlt?». Nur die Karten rechts scrollen mit der Seite. Auf dem Handy bleibt allein die
   Grafik stehen, solange die Karten durchlaufen; was genauer erklärt, steht dort unter den Karten. Ist ein Topf eingeschaltet
-  (Kapital pro Geburt, Solidaritätsfonds), hat er eine eigene Grafik mit Kennzahlen und «Wer zahlt was?»
+  (Kapital pro Geburt, Solidaritätsfonds), kommt zuerst seine Grafik, dann Kennzahlen und «Wer zahlt was?»
   (`static/js/toepfe.js`, Zahlen aus `src/ahv_model/web_pots.py`). Bricht ein Lauf ab, bleibt die letzte gültige Grafik
   stehen.
 - **Solange der Rechner lädt:** Werte lassen sich schon einstellen. Das Ergebnis eines fertigen Beispiels steht sofort da:

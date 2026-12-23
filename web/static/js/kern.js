@@ -174,6 +174,15 @@ export function sourceList(refs, annahmen) {
   return el("div", {}, refs.map((ref) => sourceBlock(ref, annahmen)));
 }
 
+// Rollt zum Anfang eines Teils im Rechner. Auf dem Handy bleibt die Grafik des AHV-Fonds oben stehen; der Teil beginnt gleich darunter.
+export function scrollToPart(node) {
+  const figure = document.querySelector(".rechner-grafik");
+  const style = figure ? getComputedStyle(figure) : null;
+  const spared = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0; // Platz der Kopfzeile, den die Seite schon freihält
+  node.style.scrollMarginTop = style?.position === "sticky" ? `${Math.round(parseFloat(style.top) + figure.offsetHeight + 8 - spared)}px` : "";
+  node.scrollIntoView({ block: "start" });
+}
+
 // --- Dialog «Woher?» ------------------------------------------------------------------------
 
 const LANDMARK_QUANTITY = {

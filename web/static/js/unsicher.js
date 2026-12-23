@@ -4,7 +4,7 @@
 
 import { assumptionKey, isAssumption, unfitting } from "./einstellung.js";
 import { formatQuantity, formatSigned } from "./format.js";
-import { decisionList, el, sourceList, t, texts } from "./kern.js";
+import { decisionList, el, scrollToPart, sourceList, t, texts } from "./kern.js";
 
 const YEARS = [2040, 2070]; // die Jahre auf den Knöpfen
 
@@ -127,7 +127,7 @@ export function createUncertain(ctx) {
     // Öffnet den Abschnitt und rollt hin (Sprungmarke «#unsicher»).
     open() {
       node.open = true;
-      node.scrollIntoView({ block: "start" });
+      scrollToPart(node);
     },
   };
 }
