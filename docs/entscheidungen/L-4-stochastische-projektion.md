@@ -159,7 +159,7 @@ Rendite des Fonds. Für jede gibt es im Repo eine gemessene Reihe von mindestens
   Prognosen vor. Darum werden die zwei Reste zusammen gezogen. Was Löhne, Preise und Rentenbeträge an den früheren
   Fehlern erklären, ist herausgerechnet, damit es nicht doppelt zählt
   ([Entscheid L-4.3](L-4-stochastische-projektion.md#l-4-3)). Die europäischen stochastischen Bevölkerungsprognosen messen
-  die Unsicherheit genau so an den Fehlern früherer Prognosen (Alho und Spencer 2005). Die Fehler wuchsen etwa im
+  die Unsicherheit ebenfalls an den Fehlern früherer Prognosen (Alho und Spencer 2005). Die Fehler wuchsen etwa im
   Verhältnis zum Horizont, wie eine falsche Steigung, nicht wie ein Zufallsweg; darum ist jeder Rest eine zufällige
   Steigung je Lauf. Wie lange er wächst, sagen die Fehler selbst: Bei den Ausgaben waren sie nach mehr als acht Jahren
   nicht grösser als nach acht, bei den Beiträgen wuchsen sie weiter. Grenze: Der Rest der Beiträge ändert die Renten nicht.
