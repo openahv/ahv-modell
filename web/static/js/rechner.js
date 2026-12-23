@@ -318,7 +318,7 @@ function resetStart(id) {
   change(id, next, true);
 }
 
-// Hebel, deren Wirkung auf die AHV erst nach 2070 beginnt (Auszahlung ab dem Referenzalter des ersten Jahrgangs, 2095).
+// Hebel, deren Wirkung auf die AHV erst nach 2070 beginnt (Auszahlung in der Vorgabe ab dem Referenzalter des ersten Jahrgangs, 2095).
 const LATE_LEVERS = ["birth_capital_amount", "solidarity_fund_amount"];
 const LATE_HINTS = { ahv: "rechner.spaet_hinweis_ahv", bund: "rechner.spaet_hinweis_bund", beide: "rechner.spaet_hinweis_beide" };
 

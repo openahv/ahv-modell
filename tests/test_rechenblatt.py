@@ -204,6 +204,15 @@ LEVERS: dict[str, Settings] = {
         **ages(66),
     },
     "Kapital pro Geburt": {"birth_capital_amount": 30_000.0},
+    "Kapital pro Geburt, Auszahlung ab 60": {
+        "birth_capital_amount": 30_000.0,
+        "birth_capital_payout_shift": -5.0,
+    },
+    "Kapital pro Geburt, Auszahlung ab 71 bei Referenzalter 66": {
+        "birth_capital_amount": 30_000.0,
+        "birth_capital_payout_shift": 5.0,
+        **ages(66),
+    },
     "Solidaritätsfonds": {"solidarity_fund_amount": 5_000.0},
     "Solidaritätsfonds, bis er leer ist": {
         "solidarity_fund_amount": 20_000.0,
@@ -268,6 +277,7 @@ CHOICES: list[Callable[[random.Random], Settings]] = [
         "birth_capital_financed_by_ahv": r.choice([0.0, 1.0]),
         "birth_capital_in_federal_base": r.choice([0.0, 1.0]),
         "birth_capital_price_indexed": r.choice([0.0, 1.0]),
+        "birth_capital_payout_shift": r.choice([-10.0, -5.0, 0.0, 5.0, 10.0]),
     },
     lambda r: {
         "solidarity_fund_amount": r.choice([5_000.0, 20_000.0]),

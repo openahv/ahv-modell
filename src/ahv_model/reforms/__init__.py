@@ -224,6 +224,7 @@ def run_birth_capital(
         price_index=price_index,
         per_birth=per_birth,
         mean_pension=mean_old_age_pension(parameters, yearly),
+        payout_shift=parameters.at_start("birth_capital_payout_shift"),
     )
     columns = {
         "birth_capital_payments": result.payments,

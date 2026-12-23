@@ -37,8 +37,8 @@ Codestelle: `src/ahv_model/reforms/capital.py` (Entscheide
 [D-5.1](../entscheidungen/D-5-kapital-pro-geburt.md#d-5-1) bis
 [D-5.4](../entscheidungen/D-5-kapital-pro-geburt.md#d-5-4)). Für jedes Kind, das ab dem Startjahr $t_0$ geboren
 wird, fliesst bei der Geburt der Betrag $b_c$ in einen eigenen, angelegten Topf, der vom AHV-Fonds getrennt ist. Aus
-dem Kapital eines Jahrgangs wird ab dem Referenzalter eine lebenslange Rente, die mit den Preisen steigt und AHV-Rente
-ersetzt. Gerechnet wird je Jahrgang $c$ und Geschlecht $s$; der Topf ist die Summe.
+dem Kapital eines Jahrgangs wird, in der Vorgabe ab dem Referenzalter, eine lebenslange Rente, die mit den Preisen steigt
+und AHV-Rente ersetzt. Gerechnet wird je Jahrgang $c$ und Geschlecht $s$; der Topf ist die Summe.
 
 **Einlage.** $G_s(c)$ sind die Lebendgeburten des Jahrgangs aus Modul A, $P_t$ ist der Preisindex (2025 = 1), und
 $\iota \in \{0, 1\}$ sagt, ob der Betrag mit den Preisen steigt:
@@ -64,7 +64,18 @@ $$
 K_t = K_{t-1}\,\bigl(1 + \rho^{\text{nom}}_t\bigr) + (F_t - A_t)\,\Bigl(1 + \tfrac12\,\rho^{\text{nom}}_t\Bigr)
 $$ {#eq-kap-kapital}
 
-**Rente.** $T$ ist das erste Jahr, in dem der Jahrgang sein Referenzalter erreicht hat (@eq-referenzalter).
+**Dauer der Anlage.** $T^{\text{Ref}}$ ist das erste Jahr, in dem der Jahrgang sein Referenzalter $a^{R}_s(c)$ erreicht hat
+(@eq-referenzalter), $T$ das erste Jahr mit einer Rente des Topfes. Der Parameter $d$ verschiebt den Beginn um ganze Jahre
+vor ($d < 0$) oder nach ($d > 0$) das Referenzalter; Vorgabe $d = 0$ (Entscheid D-5.3):
+
+$$
+T = \min\{t : t - c \ge a^{R}_s(c) + d\}, \qquad T^{\text{Ref}} = \min\{t : t - c \ge a^{R}_s(c)\}
+$$ {#eq-kap-beginn}
+
+Handbeispiel (Test `test_capital_per_child_after_60_65_and_70_years_by_hand`): Aus 30 000 Franken werden zu 3,66 Prozent real
+in 60 Jahren $30\,000 \cdot 1{,}0366^{60} = 259\,295$, in 65 Jahren 310 348 und in 70 Jahren 371 454 Franken.
+
+**Rente.** Ab dem Jahr $T$ zahlt der Topf jeder überlebenden Person des Jahrgangs eine Rente.
 $N_t = G_s(c)\prod_{j}\bigl(1 - q_s(j, c + j)\bigr)$ sind die Überlebenden des Jahrgangs, nur aus den Geburten, mit den
 Sterbewahrscheinlichkeiten $q$ aus Modul A; nach 2130 gelten die Werte von 2130. Jede überlebende Person erhält
 dieselbe Rente $R\,P_t$, so hoch, dass das Kapital des Topfes gerade aufgebraucht wird. Die Verstorbenen bleiben im
@@ -95,8 +106,11 @@ $m_{s,t}$ des Geschlechts in der Schweiz, wie die AHV sie bezahlt (mit dem Kalib
 Bundesbeitrag (Art. 103 AHVG, Entscheid D-5.4):
 
 $$
-E_t = \sum_{c,s} N_t\,\min\bigl(R\,P_t,\; m_{s,t}\bigr)
+E_t = \sum_{c,s\,:\,t \ge \max(T,\,T^{\text{Ref}})} N_t\,\min\bigl(R\,P_t,\; m_{s,t}\bigr)
 $$ {#eq-kap-entlastung}
+
+Zahlt der Topf vor dem Referenzalter, kommt seine Rente bis dahin zusätzlich, denn die AHV zahlt dem Jahrgang noch nichts.
+Zahlt er danach, trägt die AHV bis dahin die ganze Rente (Entscheid D-5.3).
 
 **Wer die Einlagen zahlt.** In der Vorgabe zahlt die AHV (Parameter `birth_capital_financed_by_ahv`): Die Einlagen sind
 eine Ausgabe der AHV. Der Bund trägt davon 20,2 Prozent, weil Art. 103 AHVG den Bundesbeitrag als Anteil der jährlichen

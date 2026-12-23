@@ -100,7 +100,11 @@ def birth_capital(results: Results, parameters: ResolvedParameters) -> dict[str,
     ``payout_year`` is the first year with a pension (``None`` if it lies after the model years);
     the marked year is that year, else the last one. ``per_child`` is the capital per child of the
     first year of birth just before its first pension, ``pension_per_month`` the first pension of a
-    survivor. ``layers`` split the stock by year of birth, ten years each; they add up to the stock.
+    survivor. ``years_invested`` is the time from the first payment to the marked year.
+    ``payout_age`` is the age of the first year of birth in the payout year (the same number,
+    ``None`` without a payout), ``payout_shift`` its distance from the reference age and
+    ``relief_year`` the first year in which the pension replaces a pension of the AHV (Entscheid
+    D-5.3). ``layers`` split the stock by year of birth, ten years each; they add up to the stock.
     """
     start = _start(results, parameters, "birth_capital")
     pools = results.birth_capital
@@ -112,6 +116,7 @@ def birth_capital(results: Results, parameters: ResolvedParameters) -> dict[str,
     births = results.demography.population.births[start]
     begins = pools.first_pension_year[start]
     payout = int(begins.min()) if np.all(begins >= 0) else None
+    relieved = pools.first_relief_year[start]
     mark = payout if payout is not None else len(years) - 1
     before = mark - 1 if payout is not None else mark
     layers = [
@@ -133,6 +138,10 @@ def birth_capital(results: Results, parameters: ResolvedParameters) -> dict[str,
     return {
         **_common(results, parameters, "birth_capital", start, mark),
         "payout_year": None if payout is None else int(years[payout]),
+        "payout_age": None if payout is None else payout - start,
+        "payout_shift": parameters.at_start("birth_capital_payout_shift"),
+        "years_invested": mark - start,
+        "relief_year": int(years[relieved.min()]) if np.all(relieved >= 0) else None,
         "per_child": _both(per_child, prices[before]),
         "pension_per_month": pension,
         "layers": layers,

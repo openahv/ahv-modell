@@ -384,6 +384,7 @@ QUANTITIES: tuple[Quantity, ...] = (
             ("D-5.1", "D-5.2", "D-5.3"),
             (
                 "birth_capital_amount",
+                "birth_capital_payout_shift",
                 "birth_capital_nominal_return",
                 "birth_capital_inflation",
                 "birth_capital_cost_rate",
@@ -395,7 +396,11 @@ QUANTITIES: tuple[Quantity, ...] = (
             "birth_capital_relief",
             "chf_million",
             ("D-5.3", "D-5.4"),
-            ("birth_capital_amount", "birth_capital_financed_by_ahv"),
+            (
+                "birth_capital_amount",
+                "birth_capital_payout_shift",
+                "birth_capital_financed_by_ahv",
+            ),
         )
     ),
     *_with_2025_prices(

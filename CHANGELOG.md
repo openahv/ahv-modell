@@ -13,6 +13,13 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Kapital pro Geburt: Die Dauer der Anlage ist einstellbar (Entscheid D-5.3, neuer Parameter `birth_capital_payout_shift`).**
+  Der Topf kann seine Rente bis 10 Jahre vor oder nach dem Referenzalter zu zahlen beginnen. Die Vorgabe 0 folgt dem
+  Referenzalter wie bisher, auch bei 66. **Basis, Tief, Hoch und alle Läufe mit der Vorgabe rechnen bitgleich.** Vor dem
+  Referenzalter kommt die Rente zusätzlich, danach ersetzt sie AHV-Rente; beginnt sie später, zahlt die AHV bis dahin die ganze
+  Rente. Aus 30’000 Franken werden pro Kind 246’561 (Auszahlung ab 60), 295’113 (ab 65) und 353’226 Franken (ab 70, Preise von
+  2025), der AHV-Fonds steht 2130 bei 54,5, 229,8 und 193,6 Prozent. Grafik, Marke, Kennzahlen, die Tabelle «Wer zahlt was?» und
+  ein Satz auf der Karte folgen der Einstellung. Neue Tabelle in `docs/hebel-empfindlichkeit.md`.
 - **Zweitprüfung der Änderungen vom Dezember 2026** (Stand 22. Dezember) mit einem anderen KI-Modell (Claude Sonnet
   5.6): sieben Schwerpunkte und vier Zusatzstellen mit eigenen Nachrechnungen. **Basis, Tief, Hoch und die Beispiele der
   Seite rechnen wie vorher.** Behoben ist ein Fehler bei zwei Hebeln zusammen: Mit einem Referenzalter unter 65 und mehr

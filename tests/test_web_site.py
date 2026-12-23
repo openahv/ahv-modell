@@ -718,12 +718,18 @@ def pot_keys() -> set[str]:
         for pot in pots
         for part in ("titel", "grafik", "text", "lesen", "zusammenfassung")
     } | {"toepfe.solidarity_fund.text_leer", "toepfe.solidarity_fund.lesen_leer"}
+    keys |= {
+        f"{key}{timing}"
+        for key in ("toepfe.birth_capital.text", "topfkarte.dauer")
+        for timing in ("", "_frueh", "_spaet")
+    }
     parts = ("topf", "zahlt", "geld", "entlastet")
     keys |= {f"werzahlt.kopf_{part}" for part in parts}
     keys |= {f"werzahlt.{row}.{part}" for row in ("ahv", "el", *pots) for part in parts}
     keys |= {f"topfkarte.{pot}.{part}" for pot in pots for part in ("wozu", "wer")}
     keys |= {
-        f"topfkarte.gruppe.{group}" for group in ("einlage", "rendite", "zahler", "auszahlung")
+        f"topfkarte.gruppe.{group}"
+        for group in ("einlage", "dauer", "rendite", "zahler", "auszahlung")
     }
     parameters = web_export.inputs().parameter_set
     for lever, setting in read_yaml(SLIDERS_FILE)["settings"].items():

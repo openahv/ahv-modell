@@ -11,7 +11,7 @@ Teil von [D Finanzen](README.md#d-finanzen). Begriffe: [Begriffe und Abkürzunge
 **Entscheid:** Für jedes Kind, das ab dem Startjahr in der Schweiz geboren wird, fliesst einmal bei der Geburt ein Betrag in einen eigenen Fonds. Der Hebel ist im Basisfall aus (Betrag 0); beim Einschalten schlägt die Webseite 30’000 Franken ab 2030 vor.
 
 1. Betrag: Franken pro Geburt zu Preisen des Startjahres (Vorgabe beim Einschalten 30’000). Einstellung: mit den Preisen fortgeschrieben (Vorgabe) oder nominal fest.
-2. Startjahr: erstes Geburtsjahr mit Einlage, Vorgabe 2030; die Auszahlung beginnt für jeden Jahrgang mit seinem Referenzalter, für den Jahrgang 2030 also 2095.
+2. Startjahr: erstes Geburtsjahr mit Einlage, Vorgabe 2030; die Auszahlung beginnt in der Vorgabe für jeden Jahrgang mit seinem Referenzalter, für den Jahrgang 2030 also 2095 (früher oder später: Entscheid D-5.3).
 3. Gezählt werden die Lebendgeburten, die Modul A für die Schweiz rechnet (Wohnbevölkerung); Kinder, die später zuwandern, bekommen kein Kapital.
 4. Der Hebel ist ein eigener Topf ausserhalb des AHV-Fonds. Er wirkt auf die AHV nur über die ersetzte Rente (Entscheid D-5.4) und, wenn die AHV die Einlagen zahlt (Vorgabe), über die Ausgaben (Entscheid D-5.2). Die Webseite zeigt ihn in einer eigenen Grafik unter dem AHV-Fonds: das Vermögen, geschichtet nach je zehn Geburtsjahren, mit dem Stand im ersten Jahr der Auszahlung.
 
@@ -54,7 +54,7 @@ Teil von [D Finanzen](README.md#d-finanzen). Begriffe: [Begriffe und Abkürzunge
 
 Gilt ab Version 1.1. Vorher (unveröffentlicht) war die Rendite die des AHV-Fonds (2 Prozent real) plus ein Unterschied, und die Vorgabe war «Bund zahlt».
 
-**Begründung:** Der AHV-Fonds und dieser Topf haben verschiedene Aufgaben. Der AHV-Fonds muss jederzeit genügend Liquidität halten, um Renten zu zahlen (Art. 3 Abs. 5 Ausgleichsfondsgesetz), und das BSV erwartet für ihn 2 Prozent real. Der Topf zahlt 65 Jahre lang nichts aus; er kann zu 80 bis 90 Prozent in Aktien angelegt sein und Schwankungen aussitzen. Darum ist die Rendite des AHV-Fonds kein Massstab für ihn.
+**Begründung:** Der AHV-Fonds und dieser Topf haben verschiedene Aufgaben. Der AHV-Fonds muss jederzeit genügend Liquidität halten, um Renten zu zahlen (Art. 3 Abs. 5 Ausgleichsfondsgesetz), und das BSV erwartet für ihn 2 Prozent real. Der Topf zahlt in der Vorgabe 65 Jahre lang nichts aus; er kann zu 80 bis 90 Prozent in Aktien angelegt sein und Schwankungen aussitzen. Darum ist die Rendite des AHV-Fonds kein Massstab für ihn.
 
 Die 5 Prozent sind die Annahme einer Rückmeldung aus der Fachdiskussion, kein amtlicher Wert. Zum Vergleich: Schweizer Aktien brachten von 1900 bis 2025 nominal 6,8 und real 4,6 Prozent pro Jahr, Obligationen 3,9 und 1,8 Prozent, bei einer Teuerung von 2,1 Prozent. Eine Mischung aus 85 Prozent Aktien und 15 Prozent Obligationen käme damit auf gut 4 Prozent real vor Kosten. Die 3,96 Prozent real vor Kosten der Vorgabe liegen leicht darunter. Zwei Vorbehalte: Die Vergangenheit eines einzelnen, erfolgreichen Landes ist keine Prognose, und tiefe Zinsen sprechen für tiefere künftige Renditen. Die Kosten von 0,3 Prozent liegen unter dem Mittel der Pensionskassen (rund 0,5 Prozent, 2014 bis 2017); ein Viertel der Kassen lag unter 0,33 bis 0,34 Prozent.
 
@@ -94,16 +94,21 @@ Die AHV zahlt in der Vorgabe, weil die Einlagen Ausgaben sind und dort sichtbar 
 
 ## D-5.3 Rentenumwandlung und Kollektiv
 
-**Frage:** Wie wird aus dem Kapital eine lebenslange Rente, und was geschieht mit dem Kapital von Verstorbenen und Ausgewanderten?
+**Frage:** Wie und ab wann wird aus dem Kapital eine lebenslange Rente, und was geschieht mit dem Kapital von Verstorbenen und Ausgewanderten?
 
-**Entscheid:** Jeder Jahrgang und jedes Geschlecht ist ein Topf. Ab dem Referenzalter erhält jede überlebende Person dieselbe Rente, die mit den Preisen steigt und das Kapital des Topfes gerade aufbraucht; das Kapital der Verstorbenen bleibt im Topf.
+**Entscheid:** Jeder Jahrgang und jedes Geschlecht ist ein Topf. Ab dem Referenzalter (einstellbar) erhält jede überlebende Person dieselbe Rente, die mit den Preisen steigt und das Kapital des Topfes gerade aufbraucht; das Kapital der Verstorbenen bleibt im Topf.
 
 1. Rente: $R = K_{T-1} / \sum_{t \ge T} N_t P_t w_t$ mit Überlebenden $N_t$ aus den Geburten und den Sterbewahrscheinlichkeiten von Modul A, Preisindex $P_t$ und Gewichten $w_t$ der Rendite (Gleichungen `@eq-kap-rente` und `@eq-kap-barwert`).
 2. Rentenbarwert $a_T$: die erste Jahresrente ist das Kapital je überlebende Person bei Rentenbeginn geteilt durch $a_T$; der Barwert nutzt Überleben und Rendite des Modells, nach 2130 die Werte von 2130.
-3. Rentenbeginn: das erste Jahr, in dem der Jahrgang das Referenzalter des Jahrgangs und Geschlechts erreicht hat ([Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle Module)](C-1-rentenalter-und-rentenbezug.md#c-1-1)).
-4. Vereinfachung: Überlebende zählen nur aus den Geburten des Jahrgangs, ohne Zu- und Auswanderung. Wer auswandert, behält den Anspruch, wie wenn er bliebe; die Rente fliesst auch ins Ausland. Wer zuwandert, hat keinen Anspruch und bezieht die ganze AHV-Rente.
+3. Rentenbeginn: das erste Jahr, in dem der Jahrgang das Referenzalter des Jahrgangs und Geschlechts plus $d$ Jahre erreicht hat (Gleichung `@eq-kap-beginn`; [Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle Module)](C-1-rentenalter-und-rentenbezug.md#c-1-1)). Vorgabe $d = 0$: Die Rente beginnt mit dem Referenzalter und geht mit, wenn jemand es ändert (Referenzalter 66: ab 66, Jahrgang 2030 ab 2096).
+4. Dauer der Anlage: $d$ ist einstellbar, von 10 Jahren vor bis 10 Jahre nach dem Referenzalter. Beim Referenzalter 65 ist das Geld damit 55 bis 75 Jahre angelegt.
+5. Auszahlung vor dem Referenzalter: Die AHV zahlt dem Jahrgang noch keine Rente, es gibt also nichts zu ersetzen. Die Rente des Topfs kommt zusätzlich, lebenslang. Die AHV entlastet sie erst ab dem Referenzalter.
+6. Auszahlung nach dem Referenzalter: Bis dahin zahlt die AHV die ganze Rente. Danach ersetzt die höhere Rente des Topfs mehr davon, höchstens bis zum Deckel (Entscheid D-5.4).
+7. Vereinfachung: Überlebende zählen nur aus den Geburten des Jahrgangs, ohne Zu- und Auswanderung. Wer auswandert, behält den Anspruch, wie wenn er bliebe; die Rente fliesst auch ins Ausland. Wer zuwandert, hat keinen Anspruch und bezieht die ganze AHV-Rente.
 
 **Begründung:** Eine Rente, die das Kapital gerade aufbraucht, ist die einfachste Art, es lebenslang auszuzahlen; ein Topf je Jahrgang und Geschlecht braucht keine Annahme über Verteilung zwischen Männern und Frauen und folgt den Referenzaltern beider. Dass die Verstorbenen im Topf bleiben (Tontine), ist die Voraussetzung dafür, dass die Rente höher ist als eine Rückzahlung des Kapitals; so arbeitet jede Rentenversicherung im Kollektiv. Dass das Kapital für alle Überlebenden gleich hoch ist, vermeidet jede Annahme über die Streuung der Lebensdauer innerhalb des Jahrgangs. Eine Rente mit den Preisen erhält den Wert über Jahrzehnte; eine feste nominale Rente verlöre bei 2 Prozent Teuerung in 35 Jahren die Hälfte.
+
+Zur Dauer: Der Zinseszins wirkt über Jahrzehnte, darum hängt das Ergebnis stark daran, wie lange das Geld liegt. Von Hand werden aus 30’000 Franken zu 3,66 Prozent real nach 60 Jahren 259’295, nach 65 Jahren 310’348 und nach 70 Jahren 371’454 Franken (Preise des Einzahlungsjahrs). Fünf Jahre mehr sind also ein Fünftel mehr Kapital. Die Rente steigt stärker, um gut ein Drittel, weil weniger Menschen sie erhalten und sie kürzer läuft. Die Vorgabe bleibt das Referenzalter, weil die Rente AHV-Rente ersetzen soll. Eingestellt wird der Abstand zum Referenzalter und kein festes Alter, damit der Beginn bei einem anderen Referenzalter von selbst mitgeht. Wer früher auszahlt, bekommt eine tiefere Rente und eine kleinere Entlastung: Die Zeit vor dem Referenzalter kostet Kapital und spart der AHV nichts. Der Bereich ist weiter als der Rentenbezug der AHV (Vorbezug ab 63, Aufschub um höchstens fünf Jahre, also bis 70), damit man die Wirkung sieht; er sagt nicht, was sinnvoll oder erlaubt wäre.
 
 Die Rechnung ohne Wanderung ist eine Vereinfachung mit bekannter Richtung. Das Kapital und die Summe der Renten stimmen auch mit Wanderung, weil jedes Kind seinen Anteil behält. Zu hoch ist die Entlastung der AHV: Wer als Kind auswandert, bekäme ohnehin keine oder nur eine kleine AHV-Rente, der Topf ersetzt dort also wenig. Die Entlastung sinkt im gleichen Verhältnis: Haben 10 Prozent der Überlebenden keine AHV-Rente, ist sie 10 Prozent kleiner. Eine amtliche Zahl, wie viele in der Schweiz Geborene mit 65 ohne AHV-Rente im Ausland leben, liegt nicht vor; das Modell schätzt sie nicht.
 
@@ -111,7 +116,7 @@ Die Höhe der Rente hängt stark daran, wie lange die Jahrgänge leben. Das Mode
 
 **Quellen:**
 
-- `ahvg_2026`: AHVG, Art. 21 Abs. 1 (Referenzalter), Art. 33ter (Rentenanpassung).
+- `ahvg_2026`: AHVG, Art. 21 Abs. 1 (Referenzalter), Art. 33ter (Rentenanpassung), Art. 39 Abs. 1, S. 31 (Aufschub um höchstens fünf Jahre), Art. 40 Abs. 1, S. 31 (Vorbezug ab dem vollendeten 63. Altersjahr).
 - Sterbewahrscheinlichkeiten: Modul A, Methodenbericht Kapitel «Demografie».
 - `bfs_kohortensterbetafeln_2023`: BFS, Kohortensterbetafeln 2023, Geburtsjahrgang 2030 (Überlebende je Alter), für die Gegenprobe.
 
@@ -120,15 +125,19 @@ Die Höhe der Rente hängt stark daran, wie lange die Jahrgänge leben. Das Mode
 - Rente nach Lebenserwartung des Jahres, nicht des Jahrgangs: übersieht, dass spätere Jahrgänge länger leben.
 - Rückzahlung des Kapitals an die Erben: wäre keine Altersvorsorge.
 - Feste nominale Rente: erodiert mit den Preisen.
+- Festes Auszahlungsalter statt Abstand zum Referenzalter: bliebe bei 65 stehen, wenn jemand das Referenzalter auf 66 stellt; ein Jahr lang käme die Rente dann ungewollt zusätzlich.
+- Auszahlung vor dem Referenzalter als vorbezogene AHV-Rente zählen: Die AHV zahlt vor 63 Jahren nichts und kürzt einen Vorbezug lebenslang; der Topf würde eine Rente ersetzen, die es nicht gibt.
 - Kapital der Auswandernden auszahlen: verlangt Annahmen über Rückwanderung und Anspruchsrecht, die der Hebel nicht hat.
 
 **Wirkung:** Das Kapital eines Topfes ist nach der letzten Rente genau aufgebraucht (Test); der Rentenbarwert hängt von Überleben und Rendite ab. Mit den Vorgaben wird aus 30’000 Franken bis 2094 ein Wert von rund 295’000 Franken pro Kind (Preise von 2025) und daraus ab 2095 eine Rente von rund 1’550 Franken pro Monat. Sie liegt unter der vollen Minimalrente der AHV in jenem Jahr; der Deckel (Entscheid D-5.4) greift darum nicht.
 
-**Im Modell:** Gleichungen `@eq-kap-rente` und `@eq-kap-barwert` im Kapitel «Reformmodule»; Funktionen `annuity_factor`, `survival_of_cohort`, `capital_fund` in `src/ahv_model/reforms/capital.py`.
+Die Dauer ändert das Ergebnis so (nur Kapital pro Geburt, die AHV zahlt die Einlagen): Mit Auszahlung ab 60 sind es 246’561 Franken pro Kind und 1’160 Franken Rente pro Monat ab 2090, mit Auszahlung ab 70 353’226 und 2’132 Franken ab 2100. Der AHV-Fonds steht 2130 bei 54,5 (ab 60), 229,8 (ab 65) und 193,6 Prozent einer Jahresausgabe (ab 70). Später auszahlen gibt also eine höhere Rente, entlastet die AHV bis 2130 aber weniger, weil sie bis zum Beginn die ganze Rente zahlt (Tabelle in [Empfindlichkeit der zwei Töpfe](../hebel-empfindlichkeit.md)).
 
-**Regler:** nein, ein Rechenweg ohne eigenen Sachwert; die Rendite hat einen Regler (Entscheid D-5.2).
+**Im Modell:** Parameter `birth_capital_payout_shift`; Gleichungen `@eq-kap-beginn`, `@eq-kap-rente` und `@eq-kap-barwert` im Kapitel «Reformmodule»; Funktionen `annuity_factor`, `survival_of_cohort`, `capital_fund` in `src/ahv_model/reforms/capital.py`.
 
-**Geprüft:** `tests/test_birth_capital.py` (`test_pension_of_the_first_cohort_by_hand`: Lehrbuchformel mit derselben Sterblichkeit, Übereinstimmung auf ein Promille; `test_pension_of_the_first_cohort_with_the_cohort_life_table_of_the_bfs`: amtliche Kohortensterbetafel; `test_annuity_factor_by_hand`, `test_annuity_factor_without_return_is_the_expected_number_of_pension_years`, `test_capital_of_one_cohort_is_used_up_exactly`, `test_survival_of_a_cohort_follows_the_death_probabilities`).
+**Regler:** ja: Beginn der Auszahlung 10 Jahre vor bis 10 Jahre nach dem Referenzalter, in Stufen von einem Jahr. Die Umwandlung in eine Rente hat keinen Regler, die Rendite schon (Entscheid D-5.2).
+
+**Geprüft:** `tests/test_birth_capital.py` (`test_capital_per_child_after_60_65_and_70_years_by_hand`: Zinseszins von Hand; `test_a_payout_before_the_reference_age_replaces_no_pension_until_then`, `test_a_payout_after_the_reference_age_relieves_the_ahv_later`, `test_the_payout_follows_the_reference_age`; `test_pension_of_the_first_cohort_by_hand`: Lehrbuchformel mit derselben Sterblichkeit für 60, 65 und 70 Jahre, Übereinstimmung auf ein Promille; `test_pension_of_the_first_cohort_with_the_cohort_life_table_of_the_bfs`: amtliche Kohortensterbetafel; `test_annuity_factor_by_hand`, `test_annuity_factor_without_return_is_the_expected_number_of_pension_years`, `test_capital_of_one_cohort_is_used_up_exactly`, `test_survival_of_a_cohort_follows_the_death_probabilities`).
 
 **Festgelegt von:** der KI (Claude).
 
@@ -140,7 +149,7 @@ Die Höhe der Rente hängt stark daran, wie lange die Jahrgänge leben. Das Mode
 
 **Entscheid:** Die Rente des Topfs ersetzt AHV-Rente bis zur durchschnittlichen Altersrente. Das senkt die Ausgaben der AHV und den Bundesbeitrag. Zahlt die AHV die Einlagen, zählen sie zu ihren Ausgaben, und der Bund trägt seinen Anteil (umschaltbar).
 
-1. Entlastung $E_t = \sum N_t \min(R P_t, m_{s,t})$ mit der durchschnittlichen Altersrente $m_{s,t}$ (mit 13. Altersrente und dem Kalibrierungsfaktor der Renten, also so, wie die AHV sie bezahlt), nach Geschlecht (Gleichung `@eq-kap-entlastung`).
+1. Entlastung $E_t = \sum N_t \min(R P_t, m_{s,t})$ ab dem Referenzalter des Jahrgangs (Entscheid D-5.3), mit der durchschnittlichen Altersrente $m_{s,t}$ (mit 13. Altersrente und dem Kalibrierungsfaktor der Renten, also so, wie die AHV sie bezahlt), nach Geschlecht (Gleichung `@eq-kap-entlastung`).
 2. Die Entlastung senkt die Ordentlichen Renten und die 13. Altersrente im Verhältnis 12 zu 1; der Rest der Rente des Topfs, über $m_{s,t}$ hinaus, wird ausbezahlt, ersetzt aber keine AHV-Rente.
 3. Der Bundesbeitrag beträgt 20,2 Prozent der jährlichen Ausgaben der Versicherung (Art. 103 AHVG). Er sinkt mit der Entlastung und steigt mit den Einlagen, die die AHV zahlt.
 4. Einstellung «AHV zahlt alles»: Die Einlagen zählen nicht zur Grundlage des Bundesbeitrags.

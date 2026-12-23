@@ -4225,6 +4225,28 @@ parameters:
       Vorgabe 2030: Ein Gesetz braucht Jahre bis zum Inkrafttreten; der Aufbau beginnt nicht vor dem
       Beschluss (Entscheid D-5.1).
 
+  birth_capital_payout_shift:
+    label: Kapital pro Geburt, Beginn der Auszahlung vor oder nach dem Referenzalter
+    description: >-
+      Wie viele Jahre vor (minus) oder nach (plus) dem Referenzalter der Topf seine Rente zu zahlen beginnt. Das legt fest,
+      wie lange das Geld angelegt ist: beim Referenzalter 65 sind es mit 0 Jahren 65, mit minus 5 Jahren 60 und mit plus
+      5 Jahren 70. Ein anderes Referenzalter verschiebt den Beginn mit. Vor dem Referenzalter kommt die Rente des Topfs
+      zusätzlich, sie ersetzt noch keine AHV-Rente. Beginnt sie danach, zahlt die AHV bis dahin die ganze Rente.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; die Vorgabe folgt dem Referenzalter, andere Werte zeigt die Webseite (Entscheid D-5.3).
+    value: 0
+    scenarios: {}
+    slider: {min: -10.0, max: 10.0, step: 1.0}
+    sources:
+      - {id: entscheid_d_5_3, at: "Entscheid D-5.3"}
+      - {id: ahvg_2026, at: "Art. 39 Abs. 1, S. 31 (Aufschub um höchstens fünf Jahre); Art. 40 Abs. 1, S. 31 (Vorbezug ab dem vollendeten 63. Altersjahr)"}
+    rationale: >-
+      Vorgabe 0: Die Rente des Topfs soll AHV-Rente ersetzen und beginnt darum mit ihr. Der Bereich reicht beim Referenzalter
+      65 von 55 bis 75 Jahren und ist damit weiter als der Rentenbezug der AHV (63 bis 70 Jahre, Art. 39 und 40 AHVG), damit
+      man die Wirkung der Dauer sieht (Entscheid D-5.3).
+
   birth_capital_price_indexed:
     label: Kapital pro Geburt, Betrag mit den Preisen fortgeschrieben
     description: >-

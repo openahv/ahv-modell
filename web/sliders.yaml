@@ -54,6 +54,7 @@ settings:
     suggestion: 30000
     parameters:
       - birth_capital_start_year
+      - birth_capital_payout_shift
       - birth_capital_price_indexed
       - birth_capital_nominal_return
       - birth_capital_inflation

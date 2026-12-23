@@ -183,6 +183,7 @@ WITH_PARTNER: dict[str, dict[str, float]] = {
         f"birth_capital_{name}": BIRTHS
         for name in [
             "start_year",
+            "payout_shift",
             "price_indexed",
             "financed_by_ahv",
             "in_federal_base",

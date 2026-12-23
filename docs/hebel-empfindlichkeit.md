@@ -11,6 +11,18 @@ Erzeugt von `scripts/hebel_empfindlichkeit.py`; Basisszenario, Einlagen ab 2030,
 | 5 % | 3,66 % | 688,2 | 1’548 | 9,0 | 41,0 |
 | 6 % | 4,65 % | 1’063,6 | 3’187 | 16,0 | 83,9 |
 
+## Kapital pro Geburt: wie lange das Geld angelegt ist
+
+Referenzalter 65, Rendite wie in der Vorgabe, die AHV zahlt die Einlagen; ohne Solidaritätsfonds. Beginnt die Auszahlung mit 65 Jahren, war das Geld 65 Jahre angelegt.
+
+| Auszahlung ab Alter | Jahrgang 2030: ab | Wert pro Kind davor (Fr.) | Rente daraus (Fr. pro Monat) | Topf Ende dieses Jahres (Mrd. Fr.) | Entlastung der AHV ab | Ersetzte AHV-Renten 2130 (Mrd. Fr.) | AHV-Fonds 2130 (%) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 55 | 2085 | 205’996 | 890 | 458,0 | 2095 | 23,8 | −54,2 |
+| 60 | 2090 | 246’561 | 1’160 | 562,8 | 2095 | 30,9 | 54,5 |
+| 65 | 2095 | 295’113 | 1’548 | 688,2 | 2095 | 41,0 | 229,8 |
+| 70 | 2100 | 353’226 | 2’132 | 838,3 | 2100 | 45,6 | 193,6 |
+| 75 | 2105 | 422’782 | 3’074 | 1’017,8 | 2105 | 50,6 | 125,0 |
+
 ## Solidaritätsfonds (5’000 Franken pro Geburt, Auszahlung ab 2095)
 
 | Rendite nominal | real | Topf Ende 2095 (Mrd. Fr.) | dauerhafte Auszahlung pro Jahr (Mrd. Fr.) | Anteil der EL zur AHV 2095 (%) | leer im Jahr, wenn er alle EL zahlt |

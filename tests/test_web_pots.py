@@ -64,6 +64,24 @@ def test_the_key_numbers_of_the_capital_per_birth(result: dict[str, Any]) -> Non
     assert pot["pension_per_month"]["real"] == pytest.approx(1548, abs=5)
 
 
+@pytest.mark.parametrize(
+    ("changes", "age", "payout", "relief"),
+    [
+        ({}, 65, 2095, 2095),
+        ({"birth_capital_payout_shift": -5}, 60, 2090, 2095),
+        ({"birth_capital_payout_shift": 5}, 70, 2100, 2100),
+        ({"reference_age_men": 66, "reference_age_women": 66}, 66, 2096, 2096),
+    ],
+)
+def test_the_marked_year_follows_the_duration_of_the_investment(
+    changes: dict[str, float], age: int, payout: int, relief: int
+) -> None:
+    pot = web_export.calculate("base", {**BOTH, **changes})["pots"]["birth_capital"]
+    assert (pot["payout_age"], pot["years_invested"]) == (age, age)
+    assert (pot["mark_year"], pot["payout_year"], pot["relief_year"]) == (payout, payout, relief)
+    assert pot["payout_shift"] == changes.get("birth_capital_payout_shift", 0)
+
+
 def test_the_key_numbers_of_the_solidarity_fund(result: dict[str, Any]) -> None:
     pot = result["pots"]["solidarity_fund"]
     assert pot["lasting"] is True
@@ -99,7 +117,7 @@ def test_a_late_start_marks_the_last_model_year() -> None:
     values = {name: np.full(len(base.years), value) for name, value in changes.items()}
     parameters = dataclasses.replace(base, values={**base.values, **values})
     pot = web_pots.pots(run(parameters), parameters)["birth_capital"]
-    assert pot["payout_year"] is None
-    assert pot["mark_year"] == 2130
+    assert (pot["payout_year"], pot["payout_age"], pot["relief_year"]) == (None, None, None)
+    assert (pot["mark_year"], pot["years_invested"]) == (2130, 60)
     assert pot["pension_per_month"] is None
     assert pot["per_child"]["real"] > 0
