@@ -299,8 +299,8 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
 - **Die Prüfung durch Fachleute steht aus.** Sie ist die letzte Stufe der Prüfung und läuft am veröffentlichten Repo
   ([Entscheid G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8),
   [Entscheid G-1.6](entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-6)). Bauen und Prüfen mit Modellen
-  desselben Herstellers ist keine unabhängige Prüfung im strengen Sinn. Die Schlussprüfung vom Dezember 2026 hat sogar dasselbe
-  Modell gemacht, das die Korrekturen gebaut hat
+  desselben Herstellers ist keine unabhängige Prüfung im strengen Sinn. Die Schlussprüfung vom Dezember 2026 hat zuerst sogar dasselbe
+  Modell gemacht, das die Korrekturen gebaut hat. Ein anderes KI-Modell hat danach nur die zehn wichtigsten neuen Regeln geprüft
   ([Entscheid G-4.2](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2)).
 - **Eine Vorlage zur Nachrechnung eines Stichjahres fehlt noch.** Die Nachrechnung von Hand für 2030 ist für Version 1.0
   gemacht, noch nicht mit den Regeln ab Version 2.0; eine Vorlage für Fachleute (mit dem Referenzalter je Jahrgang wie im Modell) folgt als offener Punkt
@@ -311,8 +311,9 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   ([Entscheid V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12),
   [Entscheid V-1.1](entscheidungen/V-1-grundsaetze.md#v-1-1)).
 - **Die Prüfung an der Vergangenheit reicht erst bis 2015 zurück,** obwohl die Daten weiter zurückreichen. Die
-  Rückrechnung liesse sich ab dem Basisjahr 2011 ohne neue Mechanik ergänzen, mit einem Parameter für einmalige Buchungen
-  ins Kapital (Nationalbankgold 2007, Startkapital des IV-Fonds 2011); das wäre eine eigene Prüfung mit eigenem Plan
+  Rückrechnung liesse sich ab dem Basisjahr 2011 ohne neue Mechanik ergänzen, ab 2005 mit einem Parameter für einmalige Buchungen
+  ins Kapital (Nationalbankgold 2007, Startkapital des IV-Fonds 2011) und einer zweiten Statistik für die Vollzeitstellen. Das wäre
+  eine eigene Prüfung mit eigenem Plan
   ([Entscheid V-1.5](entscheidungen/V-1-grundsaetze.md#v-1-5)).
 - **Reste der Rückrechnung sind nicht gebaut:** der Rentenzuschlag 2025 (0,01 Prozent der Ausgaben) und der Freibetrag je
   Jahr ([Entscheid V-2.1](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-1)).
@@ -332,9 +333,9 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
 
 ### In der Dokumentation
 
-- **Für einzelne Formeln fehlt die Gleichung im Methodenbericht:** im Kapitel Validierung die Auswertungen der Prüfung an der
-  Vergangenheit
-  ([Entscheid V-3.13](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-13),
+- **Für einzelne Formeln fehlt die Gleichung im Methodenbericht:** im Kapitel Validierung die Steigungen mit ihrem
+  Standardfehler (Drift je Rentenposten und Kalibrierungsfaktoren)
+  ([Entscheid V-2.5](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-5),
   [Entscheid G-4.7](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-7)).
 - **Einzelne Zeichen haben im Methodenbericht mehrere Bedeutungen.** Das Glossar nennt die Hauptbedeutung. Die Abschnitte zu
   einzelnen Reglern und Reformen erklären ihre eigenen Zeichen, die nur dort gelten
