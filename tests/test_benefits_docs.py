@@ -426,8 +426,11 @@ def test_alternatives_move_the_expenditure_in_the_expected_direction() -> None:
         < 0
     )
     assert deviation_of("Mittlerer Grundzuschlag 160 Franken", 2040) > 0
-    # a trend that ends in 2055 instead of 2040 leaves the first years alone
-    assert deviation_of("Trends bis 2055 statt bis 2040", 2040) == pytest.approx(0, abs=1e-12)
+    # a trend that ends in 2055 instead of 2040 leaves the first years alone; its label says that the
+    # same year also starts the structural factor of the new pensions and the commuters
+    longer = "Trends bis 2055 statt bis 2040, Strukturfaktor und Grenzgänger erst ab 2056"
+    assert deviation_of(longer, 2040) == pytest.approx(0, abs=1e-12)
+    assert deviation_of(longer, 2070) == pytest.approx(-0.0461, abs=5e-4)
     # fixed new pensions cost more than the base trend; fixed pensions abroad cost less
     assert deviation_of("Neurenten ab 2025 fest (kein Trend)", 2040) > 0
     assert (
