@@ -13,6 +13,7 @@ from ahv_model.benefits import YEARLY_COLUMNS as BENEFIT_COLUMNS
 from ahv_model.bsv_reconstruction import CONTRIBUTIONS, SHIFTED, Attempt, Reconstruction
 from ahv_model.cli import NO_VALUE, format_table, main
 from ahv_model.docs_build import build_docs, data_status_table, format_number
+from ahv_model.docs_claims import CLAIMS_FILE, SIGNED
 from ahv_model.docs_finance import description_sentence, finance_reconstruction_table
 from ahv_model.finance_comparison import (
     FINANCE_TOLERANCES,
@@ -314,11 +315,19 @@ def _check_finance_files(folder: Path, names: set[str]) -> None:
 
 
 def _unused_variables(numbers: str, groups: tuple[str, ...]) -> list[str]:
-    """The variables of the groups in the generated file that no chapter of the report uses."""
+    """The variables of the groups in the generated file that no chapter of the report uses, and no
+    condition on the words beside a number (``zahl_und_wort.yaml``). A number and the same number
+    with its sign count as one."""
     texts = "\n".join(
         file.read_text(encoding="utf-8")
         for file in [*sorted(paths.DOCS_DIR.rglob("*.qmd")), paths.REPO_ROOT / "README.md"]
     )
+    conditions = CLAIMS_FILE.read_text(encoding="utf-8")
+
+    def used(name: str) -> bool:
+        whole = rf"{re.escape(name)}(?![A-Za-z0-9_])"
+        return bool(re.search(rf"var\s+{whole}", texts) or re.search(rf"\b{whole}", conditions))
+
     unused = []
     group = ""
     for line in numbers.splitlines():
@@ -326,8 +335,10 @@ def _unused_variables(numbers: str, groups: tuple[str, ...]) -> list[str]:
             group = line.rstrip(":")
         elif group in groups and line.strip():
             key = line.split(":")[0].strip()
-            if not re.search(rf"var\s+{group}\.{key}(?![A-Za-z0-9_])", texts):
-                unused.append(f"{group}.{key}")
+            name = f"{group}.{key}"
+            twin = name.removesuffix(SIGNED) if name.endswith(SIGNED) else name + SIGNED
+            if not used(name) and not used(twin):
+                unused.append(name)
     return unused
 
 

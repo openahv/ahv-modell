@@ -363,7 +363,7 @@ zulässt. Er ist knapp: Der Fonds braucht 99 Prozent seiner Schwelle.
 
 **Wirkung:** 35 der 729 Kombinationen halten alle Schwellen. Jede senkt mindestens zwei der drei Annahmen zu Reallohn und Strukturfaktoren. Auf dem feinen Raster
 hält mit höchstens 0,01 Prozentpunkten keine. Die kleinste Verschiebung, die hält, ist −0,02 Prozentpunkte bei Teuerung, Reallohn und
-beiden Strukturfaktoren. Mehrwertsteuer und Rendite bleiben. Der Fonds liegt 2040 damit 4,7 statt 8,2 Prozent einer Jahresausgabe über dem
+beiden Strukturfaktoren. Mehrwertsteuer und Rendite bleiben. Der Fonds liegt 2040 damit 4,7 statt 8,1 Prozent einer Jahresausgabe über dem
 BSV (Schwelle 5 Prozent), im Lauf mit dem beobachteten Bestand bei 22’747 statt 25’721 Mio. Franken
 ([Kernzahlen der Läufe](kernzahlen.md#bsv_nachbau)). Bis Version 1.0 hielt keine Kombination.
 
@@ -414,7 +414,7 @@ unverändert, und der Bericht nennt, welche Bedingungen des Abgleichs erfüllt s
   ([Entscheid V-2.3 (Prüfschwelle der Rückrechnung und Rechnungslegung)](V-2-rueckrechnung-2015-bis-2025.md#v-2-3)).
 
 Gegen das BSV liegen die Flüsse in allen 15 Jahren innerhalb der Schwellen, die Beiträge in 14 von 15 und der Fonds
-in 8 von 15; 2040 liegt er 8,2 Prozent einer Jahresausgabe über dem BSV (Schwelle 5 Prozent). Die
+in 8 von 15; 2040 liegt er 8,1 Prozent einer Jahresausgabe über dem BSV (Schwelle 5 Prozent). Die
 grösste Ursache sind Beiträge, die sich aus den Veröffentlichungen des BSV nicht herleiten lassen
 ([Entscheid D-4.4 (Überleitung je Jahr)](D-4-abgleich-mit-dem-bsv.md#d-4-4)).
 
@@ -471,7 +471,7 @@ bleibt ein Streitpunkt ([Entscheid L-3.4 (Unklarheiten und Streitpunkte)](L-3-se
   Frage lässt sich aus veröffentlichten Quellen nicht klären, und das Modell bliebe ohne Langfristteil.
 
 **Wirkung:** Die Zahlen stehen im Kapitel «Validierung» (Abschnitte «Toleranzen» und «Abgleich mit dem BSV») und in
-`docs/_variables.yml`, gerechnet von `uv run ahv build-docs`: Fonds 2040 +8,2 Prozent einer Jahresausgabe über dem BSV,
+`docs/_variables.yml`, gerechnet von `uv run ahv build-docs`: Fonds 2040 +8,1 Prozent einer Jahresausgabe über dem BSV,
 im Nachbau +4,7 Prozent, Rückrechnung der Einnahmen in 7 von 10 Jahren innerhalb. Der
 Nachbau als Lauf: [Kernzahlen der Läufe](kernzahlen.md#bsv_nachbau).
 
@@ -525,7 +525,7 @@ enden 2040 (`bsv_fp_2026_geltende_ordnung_nominal`, Blatt «Referenzszenario», 
 - Den Hinweis nur im Bericht: Wer `ahv run`, Grafiken oder die Webseite nutzt, sähe ihn nicht.
 - Lücke und Ursachen von Hand in den Text schreiben: veralteten beim nächsten Lauf.
 
-**Wirkung:** Der Hinweis ändert keine Zahl. Auf dem heutigen Stand nennt er eine Lücke des Fonds 2040 von +8,2 Prozent
+**Wirkung:** Der Hinweis ändert keine Zahl. Auf dem heutigen Stand nennt er eine Lücke des Fonds 2040 von +8,1 Prozent
 einer Jahresausgabe und ihre Ursachen nach der Überleitung. Jeder Lauf von `uv run ahv run` rechnet sie neu; dieselbe
 Zahl steht in `docs/_variables.yml`, gerechnet von `uv run ahv build-docs`
 ([Entscheid D-4.6 (Abnahme mit ausgewiesener Abweichung)](D-4-abgleich-mit-dem-bsv.md#d-4-6)).

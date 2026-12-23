@@ -429,15 +429,17 @@ nimmt 30 Beitragsjahre weg, wer mit 70 geht, keines. Das steht als eigener Poste
 3. Die Regel gilt für jede Einstellung, die Wanderung, Geburtenziffer oder Lebenserwartung ändert.
 4. Modul A bleibt, wie es ist: Bei anderer Geburtenziffer wandern gleich viele Personen aus, wie beim BFS.
 
-**Begründung:** Die bisherige Regel nahm in der Schweiz eine ganze mittlere Rente weg, wenn jemand geht, und gab im Ausland
-38 Prozent der möglichen Beitragsjahre zurück. Diese 38 Prozent beschreiben alle Ausgewanderten seit 1961, viele davon
-waren nur kurz hier. Beides zusammen passt nicht: Mit 35 Jahren fielen 0,81 statt 0,68 einer Laufbahn weg. Wer erst mit 70
-wegzieht, verlor 62 Prozent der Rente, obwohl kein Beitragsjahr fehlt. Die Beiträge vor dem Wegzug sind in beiden Welten
+_Gilt ab Version 1.1._ Vorher zählte jede zusätzlich gewanderte Person mit einer ganzen mittleren Rente.
+
+**Begründung:** Ohne diese Regel fällt in der Schweiz eine ganze mittlere Rente weg, wenn jemand geht, und im Ausland kommen
+38 Prozent der möglichen Beitragsjahre zurück ([Entscheid C-6.5](C-6-renten-im-ausland.md#c-6-5)). Diese 38 Prozent beschreiben alle
+Ausgewanderten seit 1961, viele davon waren nur kurz hier. Beides zusammen passt nicht: Mit 35 Jahren fielen 0,81 statt 0,68 einer Laufbahn
+weg. Wer erst mit 70 wegzieht, verlöre 62 Prozent der Rente, obwohl kein Beitragsjahr fehlt. Die Beiträge vor dem Wegzug sind in beiden Welten
 gleich, wegfallen können nur die Jahre danach. Genau diese Jahre streicht auch das Modul der Beiträge. Bei der Einwanderung
 ist es umgekehrt: Wer mit 35 kommt, bringt 30 Beitragsjahre und nicht eine ganze mittlere Laufbahn.
 
 Bei weniger Geburten bleiben die 120’000 Auswanderungen des Szenarios stehen. Weil es weniger Kinder gibt, gehen mehr
-Erwachsene. So rechnet auch das BFS in seinen Varianten. Diese Erwachsenen nahmen im Modell bisher gar nichts mit.
+Erwachsene. So rechnet auch das BFS in seinen Varianten. Ohne diese Regel nähmen diese Erwachsenen gar nichts mit.
 
 Eine Zählung der gelebten Beitragsjahre aus den zwei Bevölkerungen, ohne diese Formel, gibt dieselben Zahlen, bis etwa 2090.
 Danach zählt das Modell zusätzlich hier Geborene als Durchschnittsrente statt mit vollen 44 Beitragsjahren. Die Altersrenten 2130
@@ -453,10 +455,11 @@ sind bei der Geburtenziffer 1,0 darum rund 2,5 Prozentpunkte zu hoch.
 
 - Die Beitragsjahre bei den Renten im Ausland buchen: Bei wenig Auswanderung würden diese negativ.
 - Die Zahl der Auswanderungen bei weniger Geburten senken: weicht von den Varianten des BFS ab.
-- Nur die Auswanderung berichtigen: Bewegen sich Ein- und Auswanderung gemeinsam, hoben sich die Fehler bisher zum Teil auf.
+- Nur die Auswanderung berichtigen: Bewegen sich Ein- und Auswanderung gemeinsam, heben sich die zwei
+  Fehler zum Teil auf. Behebt man nur einen, wird das Ergebnis schlechter.
 
 **Wirkung:** «Referenz», «tief» und «hoch» bleiben gleich. Mehr Auswanderung schadet dem Fonds stärker und mehr Einwanderung
-nützt ihm mehr als vorher gerechnet. Eine tiefere Geburtenziffer schadet etwas stärker. Fonds in Prozent der Ausgaben, in Klammern ohne diese Regel
+nützt ihm mehr als ohne diese Regel. Eine tiefere Geburtenziffer schadet etwas stärker. Fonds in Prozent der Ausgaben, in Klammern ohne diese Regel
 (`migration_by_contribution_years` = 0):
 
 | Einstellung | Fonds 2040 | Fonds 2070 |

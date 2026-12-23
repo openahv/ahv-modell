@@ -614,6 +614,8 @@ treibt die Kinderrenten in der Schweiz und die Wirkung von Reformen auf alle Kin
 5. Die Rente je Kind folgt in der Schweiz und im Ausland der Neurente der Männer. Es zählt die Neurente nach Beitragsjahren und
    Einkommen, ohne die Kürzung beim Vorbezug und ohne den Plafond der Ehepaare.
 
+_Gilt ab Version 1.1._ Vorher galt der Treiber von Entscheid C-2.6 auch in der Schweiz, und die Rente je Kind folgte der Minimalrente.
+
 **Begründung:** Je 100 Altersrenten gab es 2015 1,10 und 2025 1,35 Kinderrenten. Der Anteil der Jungen an der Bevölkerung
 erklärt das nicht, die spätere Vaterschaft schon: Ab 41 Jahren hatten Väter 2007 11’231 Kinder und 2025 12’480. Aus den
 Geburten folgt die Zahl der Kinder je Alter der Eltern, und diese Zählung trifft die Kinderrenten der Väter und der Mütter
@@ -638,7 +640,7 @@ und 318 Mio. Ohne Rentenanpassung sind das 16, 11 und 6 Prozent mehr als 2025. D
 der alte Treiber lag bei 10, 17 und 20 Prozent. Für das Modell spricht die Statistik: Von 2015 bis 2025 stieg die Zahl der Kinderrenten von Vätern
 in der Schweiz um 50 Prozent, und 95 Prozent der Kinder, die 2035 zählen, sind schon geboren. Das BSV beschreibt nicht, wie es
 rechnet. Offen ist auch, ob seine Zahl die Renten im Ausland enthält. Zählt sie nur die Schweiz, passt sie ab 2033 zum Modell.
-Diese Frage geht ans BSV. Zwischen dem alten Treiber und der neuen Zählung liegen beim Fonds 2040 rund 0,8 und 2070 rund 2,7
+Diese Frage geht ans BSV. Zwischen dem alten Treiber und der neuen Zählung liegen beim Fonds 2040 rund 0,8 und 2070 rund 2,6
 Prozentpunkte einer Jahresausgabe.
 
 **Quellen:**

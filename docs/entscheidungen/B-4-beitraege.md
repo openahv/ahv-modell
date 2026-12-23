@@ -216,7 +216,7 @@ Einkommenspfad der Rückrechnung schwankt; die Schwelle bleibt
   Rechnungslegungen, kein Beleg für 2025.
 
 **Wirkung:** Mit dem Wert 1 lägen die Beiträge 2026 bis 2040 um +0,36 bis +1,61 Prozent über dem BSV, 12 von 15 Jahren
-ausserhalb von ±1 Prozent, und der Fonds 2040 läge 13,4 statt 8,2 Prozent einer Jahresausgabe über dem BSV; mit dem
+ausserhalb von ±1 Prozent, und der Fonds 2040 läge 13,4 statt 8,1 Prozent einer Jahresausgabe über dem BSV; mit dem
 dauerhaften Teil 0,99688 wären es 10,2 Prozent (Kapitel «Unklarheiten und Streitpunkte», Tabelle des
 Kalibrierungsfaktors, erzeugt von `uv run ahv build-docs`). Gegenüber dem Basisfall hebt der Wert 1 das Umlageergebnis
 2040, 2070 und 2130 um 0,3, 0,3 und 0,4 und den Fonds um 5,2, 18,6 und 69,7 Prozentpunkte der Ausgaben (dasselbe
@@ -294,9 +294,11 @@ Einkommen oder Freibetrag, je nachdem, was kleiner ist, mit einer Verteilung aus
 1. 62 Prozent der Einkommen liegen unter dem Freibetrag von 16’800 Franken, das Mittel aller ist rund 30’000 Franken.
 2. Die Einkommen folgen einer Lognormalverteilung und wachsen mit den Löhnen und dem Strukturfaktor.
 
-**Begründung:** Nach Gesetz ist der Freibetrag höchstens das Einkommen selbst. Bisher zog das Modell jeder Person 16’800
-Franken ab, als verdienten alle mindestens so viel. Das hatte zwei Folgen. Ein höherer Freibetrag wirkte rund
-zweieinhalbmal so stark wie beim Bund. Und weil der Freibetrag in Franken fest ist, gewann das Modell mit steigenden
+_Gilt ab Version 1.1._ Vorher zog das Modell jeder Person den ganzen Freibetrag ab.
+
+**Begründung:** Nach Gesetz ist der Freibetrag höchstens das Einkommen selbst. Zieht man jeder Person 16’800
+Franken ab, als verdienten alle mindestens so viel, hat das zwei Folgen. Ein höherer Freibetrag wirkt rund
+zweieinhalbmal so stark wie beim Bund. Und weil der Freibetrag in Franken fest ist, gewinnt das Modell mit steigenden
 Löhnen auch bei jenen Beiträge, die gar nie über dem Freibetrag liegen.
 
 Das Niveau 2025 ändert sich nicht, denn das gemessene Einkommen ist schon nach dem Freibetrag. Das Wachstum ändert sich:
@@ -313,7 +315,7 @@ Einkommen und braucht nur die zwei Werte. Der Anteil steht beim Bundesrat, das M
 
 - Den Freibetrag nur bei 38 Prozent der Personen abziehen: trifft den Regler fast gleich gut, aber nicht das Wachstum
   der Einkommen über die Grenze.
-- Wie bisher bei allen abziehen: widerspricht der Quelle.
+- Den ganzen Freibetrag bei allen abziehen (bis Version 1.0): widerspricht der Quelle.
 
 **Wirkung:** Gegen die frühere Rechnung liegen die Beiträge 2040 um 0,07, 2070 um 0,20 und 2130 um 0,27 Prozent tiefer. Der Fonds
 liegt 2040 um 0,2, 2070 um 3,8 und 2130 um 24,5 Punkte einer Jahresausgabe tiefer. Ein um die Hälfte höherer Freibetrag kostet 2030

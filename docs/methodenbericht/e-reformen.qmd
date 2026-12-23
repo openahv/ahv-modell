@@ -18,9 +18,9 @@ Die Wirkung ist die Differenz der Resultate mit und ohne Reform, im selben Szena
 $\Delta Y_m(t) = Y\bigl(\theta^{(m)}\bigr)(t) - Y(\theta)(t)$.
 
 **Hebel:** etwa der Pfad des Referenzalters, der Beitragssatz, die Mehrwertsteuer, die Regel der Rentenanpassung
-(zum Beispiel das Gewicht der Löhne im Rentenindex) und Varianten der 13. Altersrente. Jede Massnahme lässt sich in
-allen drei Szenarien rechnen (Raster Szenario × Massnahme). Einzelne Hebel lassen sich über Regler und
-Szenariodateien rechnen, ohne Reformmodul.
+(zum Beispiel das Gewicht der Löhne im Rentenindex) und Varianten der 13. Altersrente. Sie brauchen kein Reformmodul: Regler und
+Szenariodateien rechnen sie mit Startjahr und Übergang ([Entscheid Q-2.13](../entscheidungen/Q-2-parameter.md#q-2-13)), in allen drei
+Szenarien. Eigene Module haben nur die zwei Töpfe unten.
 
 **Nicht abgebildet:** Rückkopplungen einer Massnahme auf BIP, Lohnsumme oder Migration (Kapitel
 [Grenzen des Modells](grenzen.qmd)).
@@ -120,6 +120,11 @@ Ausgaben der Versicherung ohne Ausnahme festlegt; die Einstellung `birth_capital
 aus dieser Grundlage (Entscheid D-5.4). Zahlt der Bund die Einlagen, bleibt die Rechnung der AHV bis auf die Entlastung
 unverändert. Dasselbe gilt, wenn Bund und Kantone sie im Verhältnis zahlen, in dem sie die Ergänzungsleistungen tragen:
 Der Bund zahlt dann den Anteil $\tfrac58\,\sigma$ (@eq-el-bund, 30,5 Prozent), die Kantone den Rest (Entscheid D-5.2).
+
+**Grenzen.** Das Modell rechnet jedes Jahr mit derselben Rendite, Kurse schwanken aber stark. Zahlt die AHV die Einlagen, macht ihr Fonds
+dafür Schulden, zu 2 Prozent real. Bis 2130 lohnen sich beide Töpfe für die AHV nur, wenn sie real mehr als rund 3,5 Prozent bringen
+(Entscheid D-5.2). Und rund 10 von 100 hier Geborenen leben mit 65 nicht mehr in der Schweiz. Wer als Kind geht, hat keine AHV-Rente, die der
+Topf ersetzen könnte. So fallen 7 bis 8 Prozent der gerechneten Entlastung aus (Entscheid D-5.3).
 
 ## Ergänzungsleistungen zur AHV {#sec-el-ahv}
 

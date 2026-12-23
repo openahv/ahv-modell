@@ -116,8 +116,8 @@ Bei 100 Punkten beträgt die Minimalrente $m_{100} = 550$ Franken (Schlussbestim
 Abs. 1 und 2, Quelle `ahvg_2026`, S. 76; Parameter `minimum_pension_at_100_points`). Jede Minimalrente der Verordnungen
 seit 2015 ist 5,50 Franken mal Rentenindex, gerundet auf 5 Franken: 213,6 Punkte geben 1174,80 und gerundet 1175
 Franken, 232,7 Punkte 1279,85 und gerundet 1280.
-Die Verordnung rundet die Minimalrente auf 5 Franken (Art. 3 Abs. 3); das Modell rundet künftige Anpassungen ebenso
-(unten), und die Minimalrente sinkt nie. Ergibt die Rundung keine
+Alle Minimalrenten der Verordnungen sind Vielfache von 5 Franken. Das ist Praxis des Bundesrates, Art. 33ter Abs. 5 AHVG erlaubt
+ihm das Runden. Das Modell rundet künftige Anpassungen ebenso (unten). Die Minimalrente sinkt nie (Verordnung, Art. 3 Abs. 3). Ergibt die Rundung keine
 Erhöhung, prüft das Modell im Folgejahr neu. Alle Renten und alle Leistungen, die von der Rente abhängen, folgen
 der Minimalrente im selben Verhältnis (Verordnung, Art. 3 Abs. 2 und Art. 5). Der Regler der Minimalrente (Parameter
 `minimum_pension`, die Beträge der AHV-Statistik 2011–2014 und der Verordnungen bis 2027) reicht von {{< var sliders.minimum_pension_min >}} bis
@@ -138,8 +138,8 @@ Ein Betrag, der jenem der Verordnung des Jahres gleicht, ändert in diesem Jahr 
 Zwei Dinge stehen nicht im Gesetz und sind Annahmen:
 
 - **Verzögerung** ([Entscheid C-4.4 (Verzögerung des Rentenindexes)](../entscheidungen/C-4-rentenanpassung.md#c-4-4)). Der Index auf den 1. Januar stützt sich auf die Stände des Vorjahres. Der Lohnstand der
-  Verordnung 2025 (2555 Punkte) ist der Jahresindex 2024 des BFS, jener der Verordnung 2027 (2620) der Index 2025
-  mal geschätzte 0,7 Prozent (Quelle `bfs_lohnindex_t39`). Ohne Verzögerung wären es 2029
+  Verordnung 2025 (2555 Punkte) ist der Jahresindex 2024 des BFS (Quelle `bfs_lohnindex_t39`). Für die Verordnung 2027 schätzte der
+  Bundesrat den Index 2026 auf 2628 Punkte, 1,0 Prozent über dem Index 2025 (Quelle `edi_erlaeuterungen_rentenanpassung_2027`, S. 3). Ohne Verzögerung wären es 2029
   {{< var benefits.without_lag_2029 >}} und 2040 {{< var benefits.without_lag_2040 >}} Franken.
 - **Rundung auf 5 Franken** ([Entscheid C-4.5 (Rundung der Minimalrente)](../entscheidungen/C-4-rentenanpassung.md#c-4-5)). Alle
   Minimalrenten der Verordnungen 2015 bis 2027 sind Vielfache von 5 Franken.
@@ -427,7 +427,8 @@ Einkommen heben die Neurenten leicht; das Modell rechnet sie nicht ([Entscheid C
 Frühpensionierungsverhalten im Einzelnen noch Rückwirkungen auf Löhne ([Entscheid L-1.4 (Geltende Ordnung ohne Reformen)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
 Kosten, die in anderen Sozialversicherungen anfallen (IV, Ergänzungsleistungen, Arbeitslosenversicherung, Sozialhilfe), sind
 nicht Teil der Rechnung der AHV; die Botschaft nennt dafür 2032 für die IV 250 Mio. Franken mehr, für die EL zur IV 72 Mio.
-Franken mehr und für die EL zur AHV 248 Mio. Franken weniger, die Sozialhilfe nicht beziffert.
+Franken mehr und für die EL zur AHV 248 Mio. Franken weniger, die Sozialhilfe nicht beziffert. Für ein Jahr mehr ab 2030 rechnete das BSV
+2026 mit netto rund 350 Mio. Franken höheren Ausgaben der IV im Jahr (Quelle `bsv_hintergrund_referenzalter_2026`, S. 11).
 
 ## Altersrenten in der Schweiz {#sec-altersrenten-schweiz}
 
@@ -531,8 +532,8 @@ $$ {#eq-quote-beobachtet}
 
 in der offenen Klasse die Renten ab 100 Jahren geteilt durch alle Personen ab 100 Jahren. Sie liegen im hohen Alter meist knapp unter eins, und in den
 ersten Jahren tiefer, weil ein Teil die Rente aufschiebt. Einzelne Alter liegen darüber: Im Dezember 2025 sind es bei
-den Frauen mit 93 Jahren 1,0044, mit 95 Jahren 1,0010 und mit 99 Jahren 1,0129 und bei den Männern ab 100 Jahren
-1,0208 (Bevölkerung nach Modul A, mit der aufgeteilten Klasse «99 und mehr»). Das Modell deckelt die Quote nicht bei
+den Frauen mit 99 Jahren 1,0007 (ohne die Witwen, die die Statistik mitzählt, @eq-witwen-statistik) und bei den Männern
+ab 100 Jahren 1,0208 (Bevölkerung nach Modul A, mit der aufgeteilten Klasse «99 und mehr»). Das Modell deckelt die Quote nicht bei
 eins: Die Zahl der Renten der Männer ab 100 Jahren bleibt in allen Folgejahren das 1,0208-Fache ihrer Bevölkerung.
 Ein Deckel bei eins senkte die Ausgaben leicht; er träfe nur die wenigen Alter, deren Quote über eins liegt.
 
@@ -770,8 +771,9 @@ innerhalb ±2 Prozent): 2016 liegt sie deutlich zu hoch. Das Modell passt sie ni
 
 ## Altersrenten ins Ausland {#sec-altersrenten-ausland}
 
-Personen mit Wohnsitz im Ausland fehlen in der Bevölkerung des BFS, und ihr Alter ist nicht publiziert. Ihre
-Rentensumme (in Minimalrenten) folgt je Geschlecht jener in der Schweiz, bis 2040 mit dem Trend des Verhältnisses
+Personen mit Wohnsitz im Ausland fehlen in der Bevölkerung des BFS, und die Würfel des BFS zählen ihre Renten nicht nach Alter. Nach Einzelalter
+stehen sie in einem Auszug des Rentenregisters, den das BSV dem Code seines Basismodells beilegt. Das Modell nutzt diese Daten nicht, weil ihre
+Weitergabe nicht geklärt ist. Ihre Rentensumme (in Minimalrenten) folgt je Geschlecht jener in der Schweiz, bis 2040 mit dem Trend des Verhältnisses
 ([Entscheid C-6.1 (Verhältnis zu den Renten in der Schweiz)](../entscheidungen/C-6-renten-im-ausland.md#c-6-1); Codestelle:
 `src/ahv_model/benefits/abroad.py`, Funktion `pensions_abroad`):
 
@@ -791,7 +793,7 @@ Ausland)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-4)) und e
 
 Bei den Männern geht die Gerade durch die Jahre 2015 bis 2025, bei den Frauen durch 2015 bis 2024: AHV 21 senkt
 2025 den Bestand der Frauen in der Schweiz und im Ausland, und das Modell rechnet diese Wirkung selbst. Ob sie sich
-im Verhältnis genau aufhebt, lässt sich nicht trennen (das Alter der Beziehenden im Ausland ist nicht publiziert).
+im Verhältnis genau aufhebt, lässt sich ohne das Alter der Beziehenden im Ausland nicht trennen.
 Der beobachtete Wert 2025 ist der Startwert. Mit dem Jahr 2025 in der Geraden ergäben sich für Rentensumme und
 Zahl fast dieselben Steigungen (Nebenrechnung mit den Daten der AHV-Statistik).
 
@@ -1218,14 +1220,16 @@ Rentenzuschläge),
 ### Grenzen bei Hinterlassenenrenten und Renten im Ausland {#sec-grenzen-hinterlassene}
 
 - **Drift in der Rückrechnung** ([Entscheid C-2.9 (Drift der Hinterlassenen- und Kinderrenten)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-9)). Die
-  Treiber folgen aus Gesetz und Demografie und bleiben, wie die Rückrechnung auch ausfällt. Die Witwen im Ausland (+4,8 Prozent pro Jahr 2015–2025) und die Kinderrenten (+4,3 Prozent
-  in der Schweiz) wuchsen schneller, als ein Treiber aus der Bevölkerung es erklärt: frühere Gastarbeiter, deren
-  Jahrgänge jetzt verwitwen, und spätere Vaterschaft. Die Drift der Witwenrenten sitzt ganz bei den Witwen im Ausland;
-  jene in der Schweiz folgen ihrem Treiber. Die Drift je Posten steht im Kapitel
+  Treiber folgen aus Gesetz und Demografie und bleiben, wie die Rückrechnung auch ausfällt. Die Witwen im Ausland (+4,8 Prozent pro Jahr 2015–2025) wuchsen
+  schneller, als ein Treiber aus der Bevölkerung es erklärt: Es sind Witwen früherer Gastarbeiter, deren Jahrgänge jetzt verwitwen. Die Drift der
+  Witwenrenten sitzt ganz bei ihnen, jene in der Schweiz folgen ihrem Treiber. Auch die Kinderrenten wuchsen stark (+4,3 Prozent in der Schweiz).
+  Das erklärt zum grössten Teil die spätere Vaterschaft, und die zählt das Modell ([Entscheid C-2.10](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10)). Die Drift je Posten steht im Kapitel
   [Validierung](validierung.qmd#sec-k5-je-posten).
 - **Witwerrenten nach Alter.** Siehe oben; die Abgangsrate $x^{\text{EGMR}}$ ist eine Annahme.
-- **Renten im Ausland nach Alter.** Das Alter der Beziehenden im Ausland ist nicht publiziert; ihre Sterberate ist jene
-  der Wohnbevölkerung ab dem Referenzalter.
+- **Renten im Ausland nach Alter.** Das Modell kennt das Alter der Beziehenden im Ausland nicht
+  (Abschnitt [Altersrenten ins Ausland](#sec-altersrenten-ausland)). Ihre Sterberate ist jene der Wohnbevölkerung ab dem Referenzalter.
+- **Witwen im Rentenalter.** Ein Viertel der Witwenrenten in der Schweiz geht an Frauen im Referenzalter oder darüber (Dezember 2023, Quelle `bbl_2024_2768`,
+  Tabelle 1-1). Das Modell rechnet sie mit demselben Treiber wie die übrigen ([Entscheid C-2.1](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-1)).
 
 ## Rentenverteilung {#sec-rentenverteilung}
 
@@ -1281,8 +1285,8 @@ Vereinfachungen stehen im
 
 ## Erziehungs- und Betreuungsgutschriften {#sec-gutschriften}
 
-Die Gutschriften sind fiktive Einkommen: Für jedes Jahr, in dem ein Kind unter 16 Jahren in der Obhut ist (Art. 29sexies
-AHVG) oder ein Angehöriger mit Hilflosenentschädigung betreut wird (Art. 29septies), kommt das Dreifache der minimalen
+Die Gutschriften sind fiktive Einkommen: Für jedes Jahr, in dem ein Kind unter 16 Jahren unter elterlicher Sorge steht (Art. 29sexies
+Abs. 1 AHVG, Obhut allein genügt nach Art. 52e AHVV) oder ein Angehöriger mit Hilflosenentschädigung betreut wird (Art. 29septies), kommt das Dreifache der minimalen
 jährlichen Altersrente zum Einkommen hinzu (2025: 45’360 Franken). Sie werden mit den Erwerbseinkommen durch die
 Beitragsjahre geteilt und bestimmen so die Rente (Art. 29quater, 30 Abs. 2). Bei Ehepaaren sind sie geteilt; sie wirken
 nur zwischen Minimal- und Maximalrente und nur bis zum Plafond der beiden Renten eines Paares (Art. 34, 35). Das Modell
@@ -1388,7 +1392,7 @@ sind, ist 2025 384’000 plafonierte Ehepaare durch die Altersrenten der Männer
 bis zum letzten Jahr $T$ der Trends der Statistik (2040) seinem Trend $\theta_s$ aus den Jahren 2015 bis 2024 (−0,0030 und
 −0,0002 pro Jahr). Die mittlere Kürzung $d$ einer plafonierten Rente im Verhältnis zur mittleren Altersrente ist so
 gewählt, dass die Aufhebung ab 2030 im Jahr 2030 6,10 Prozent der Ausgaben kostet, wie nach dem Bundesrat ($d$ =
-0,1552, rund 297 Franken bei der Minimalrente von 2023; das BSV nennt für 2023 rund 300 Franken). Die
+0,1572, rund 301 Franken im Monat bei der Minimalrente von 2023; das BSV nennt für 2023 rund 300 Franken). Die
 Durchschnittsrente jedes Jahrgangs steigt um den Anteil $u_s(t)$:
 
 $$
@@ -1414,7 +1418,7 @@ $$ {#eq-plafond-neue-renten}
 
 Der Rückgang $\delta$ = 0,005 je Altersjahr (Parameter `couple_cap_age_decline`) ist an der Reihe des BSV vom 9. Dezember 2026 ausgerichtet: Die Aufhebung
 nur für neue Renten ab 2030 kostet 234 Mio. Franken im ersten Jahr, 1260 im Jahr 2035 und 2290 im Jahr 2040 (Preise 2025). Das BSV zählt den Bestand vom
-Dezember für das ganze Jahr. Gleich gezählt liegt das Modell in jedem Jahr höchstens 8 Prozent daneben. Mit dem Mittel zweier Jahresenden
+Dezember für das ganze Jahr. Gleich gezählt liegt das Modell im Mittel 4 und höchstens 7 Prozent daneben. Mit dem Mittel zweier Jahresenden
 ([@eq-jahresmittel]) kostet das erste Jahr rund die Hälfte. Die Botschaft vom März 2025 nannte für 2035 noch 1610 Mio. Franken, daraus folgte ein Rückgang
 von 0,031.
 
@@ -1471,7 +1475,7 @@ anderen Annahme innerhalb der Schwelle läge:
 {{< generated benefits-alternatives.md >}}
 
 Dass {{< var validation.expenditure_bfs_within >}} von {{< var validation.expenditure_years >}} Jahren innerhalb der Schwelle liegen, hängt also an einzelnen Annahmen, am stärksten an der Verzögerung
-des Rentenindexes, dann an den Trends der Neurenten und der Renten ins Ausland (Tabelle: Jahre innerhalb der Schwelle je Alternative). Keine Annahme ist am BSV ausgerichtet: Jede
+des Rentenindexes, dann an den Trends der Neurenten und der Renten ins Ausland (Tabelle: Jahre innerhalb der Schwelle je Alternative). Keine Annahme dieser Tabelle ist am BSV ausgerichtet: Jede
 hat ihre eigene Begründung aus der Statistik oder dem Gesetz (Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-leistungen)).
 
 Den BSV-Nachbau für das ganze Modell zeigt das Kapitel [Finanzierung und Fonds](d-finanzen.qmd#sec-abgleich-bsv-finanzen):
@@ -1485,21 +1489,21 @@ Mit vier Annahmen je 0,02 Prozentpunkte tiefer hält das Modell alle Schwellen. 
 |---|---|---|
 | Renten eines Jahres aus dem Mittel zweier Jahresenden, mit festem Faktor | Die Renten werden im Lauf des Jahres gleichmässig mehr. Die Betriebsrechnung ab 2005 stützt das (Abschnitt [Kalibrierung](#sec-jahresmittel), [Entscheid C-5.8](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)) | Zwölf gleiche Monatsschritte statt zwei Jahresenden ändern den Fonds 2070 um 0,3 Prozentpunkte einer Jahresausgabe |
 | Bezugsquoten nach Alter fest auf dem Stand vom Dezember 2025 | Wie das BSV-Basismodell; Aufschub und Vorbezug ändern sich langsam | Die Quote der 65-jährigen Männer sank 2019–2025 von 93,2 auf 91,2 Prozent |
-| Quote linear zwischen ganzen Jahren seit dem Referenzalter | Der Anspruch entsteht am ersten Tag des Monats nach dem Referenzalter (Art. 21 Abs. 2 AHVG); das Modell rechnet in Jahren | Der Bestand 2025 ist genau getroffen. Mit der Monatsregel läge die Quote der Frauen im Jahr des Referenzalters etwas höher, mit leicht höheren Ausgaben |
-| Vorbezug der Übergangsgeneration ab 62 Jahren mit einer eigenen Quote von 10 Prozent ab 2028 | Beobachtet ist erst der Jahrgang 1961 ([Entscheid C-1.6](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-6)). Zwei Fussnoten der konsolidierten Fassung nennen für die Geltung von Art. 40c AHVG verschiedene Daten (31.12.2032 und 31.12.2033) | Mit 8,4 oder 13 Prozent ändert sich der Fonds 2030 um 0,4 bis 0,8 und 2070 um höchstens 1,2 Prozentpunkte einer Jahresausgabe |
+| Quote linear zwischen ganzen Jahren seit dem Referenzalter | Der Anspruch entsteht am ersten Tag des Monats nach dem Referenzalter (Art. 21 Abs. 2 AHVG); das Modell rechnet in Jahren | Im Dezember keine: Die Statistik zählt das Alter zu Beginn des Dezembers. Von den 64-jährigen Frauen im Dezember 2025 hatten so genau neun Zwölftel das Referenzalter erreicht, und das ist das Gewicht 0,75 des Modells |
+| Vorbezug der Übergangsgeneration ab 62 Jahren mit einer eigenen Quote von 10 Prozent ab 2028 | Beobachtet ist erst der Jahrgang 1961 ([Entscheid C-1.6](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-6)). Zwei Fussnoten der konsolidierten Fassung nennen für die Geltung von Art. 40c AHVG verschiedene Daten (31.12.2032 und 31.12.2033) | Mit 8,4 oder 13 Prozent ändert sich der Fonds 2030 um 0,4 bis 0,7 und 2070 um höchstens 1,2 Prozentpunkte einer Jahresausgabe |
 | Neurente mit Trend bis 2040, danach mit dem Strukturfaktor bis zur Maximalrente (feste Elastizität); Zuwanderung wirkt nicht auf die Rentenhöhe | Die Regel über die Aufenthaltsjahre hat die Rückrechnung verfehlt ([Entscheid C-3.5](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-5)); nach 2040 gilt [Entscheid C-3.7](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7) | Tabelle oben (Neurenten ab 2025 fest; Trends bis 2055, dort beginnen auch Strukturfaktor und Grenzgänger erst 2056); nach 2040 Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-strukturfaktor-2040) |
 | Trend der Neurente als Mittel der jährlichen Veränderungen über fünf Jahre (Männer bis 2024, Frauen bis 2025) | Rechnung des BSV-Basismodells (in ersten Differenzen; [Entscheid C-3.6](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-6)) | Tabelle oben (Ausgleichsgerade) |
 | Renten ins Ausland im Verhältnis zu jenen in der Schweiz (Trend bis 2040); danach Zuschlag aus dem Anstieg des Anteils der Grenzgänger von Modul B, um $L^{\text{G}}$ Jahre verzögert (Regel aus dem mittleren Alter), statt eines Kohortenmodells | Alter und Zugang sind nicht publiziert; das BSV verknüpft sie mit dem Grenzgänger-Szenario des BFS, nennt aber keine Formel ([Entscheid C-6.2](../entscheidungen/C-6-renten-im-ausland.md#c-6-2)) | Tabelle oben (ohne Trend); nach 2040 Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-grenzgaenger) und die Bandbreite von $L^{\text{G}}$ in der Sensitivität (Kapitel [Unsicherheit](f-unsicherheit.qmd)) |
-| Zusätzlich Ausgewanderte nehmen einen Anteil von 0,38 ihrer möglichen Beitragsjahre mit, in jedem Alter gleich ([Entscheid C-6.5](../entscheidungen/C-6-renten-im-ausland.md#c-6-5)) | Die Beitragsjahre der Ausgewanderten sind nicht publiziert; hergeleitet aus den Renten im Ausland und den Auswanderungen seit 1981 (@sec-ausgewanderte) | Nur mit eigener Wanderung: Fonds 2070 mit 180 000 Auswanderungen −317 (Anteil 0,33) bis −356 Prozent (0,5) |
+| Zusätzlich Ausgewanderte nehmen einen Anteil von 0,38 ihrer möglichen Beitragsjahre mit, in jedem Alter gleich ([Entscheid C-6.5](../entscheidungen/C-6-renten-im-ausland.md#c-6-5)) | Die Beitragsjahre der Ausgewanderten sind nicht publiziert; hergeleitet aus den Renten im Ausland und den Auswanderungen seit 1981 (@sec-ausgewanderte) | Nur mit eigener Wanderung: Fonds 2070 mit 180 000 Auswanderungen −459,6 (Anteil 0,33) bis −463,2 Prozent (0,5). Der Anteil zählt wenig, weil die Beitragsjahre in der Schweiz mitzählen ([Entscheid C-6.6](../entscheidungen/C-6-renten-im-ausland.md#c-6-6)) |
 | Altersfaktoren fest | Mittel zweier Jahrespaare der Statistik | Ohne Altersfaktor (alle 1) lägen die Ausgaben 2030 um 0,76, 2040 um 1,36, 2070 um 1,64 und 2130 um 2,10 Prozent tiefer (Test `tests/test_report_numbers_by_hand.py`) |
-| Rentenhöhe vor 65 Jahren aus dem Bestand 2025 | Bei den Frauen sind das 2025 vor allem ungekürzte Renten im Referenzalter (Jahrgang 1961), ab 2028 nur noch gekürzte Vorbezüge | Renten der Frauen im Vorbezug zu hoch, weil die ungekürzten Renten von 2025 als Mass dienen; leicht zu hohe Ausgaben |
-| Sterblichkeit der Rentnerinnen und Rentner wie jene der Bevölkerung, im Ausland wie in der Schweiz | Keine Sterbetafeln nach Rentenhöhe oder Wohnsitz | wirkt nur auf den Anteil ohne Anspruch auf die 13. Altersrente ({{< var benefits.no_entitlement_2026 >}} Prozent der Altersrenten) |
-| Hinterlassenen- und Kinderrenten mit Treibern aus Todesfällen und Altersrenten, ohne Alter der Beziehenden | Alter der Hinterlassenen und der Kinder von Rentnerinnen und Rentnern nicht publiziert ([Entscheid C-2.8](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-8)) | {{< var benefits.survivor_child_share_2025 >}} Prozent der ordentlichen Renten 2025; Drift in der Rückrechnung im Kapitel [Validierung](validierung.qmd#sec-k5-je-posten) |
+| Vorbezogene Rente der Frauen wie bei den Männern (0,74 der Neurente), in der Übergangsgeneration 0,81 | Unter 65 Jahren gibt die Statistik je Geschlecht nur eine Summe. Bei den Frauen stecken darin auch ungekürzte Renten im Referenzalter ([Entscheid C-1.6](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-6)) | 2025 stimmt die Summe mit der Statistik überein. 5 Prozentpunkte mehr in der Übergangsgeneration heben die Ausgaben 2030 um 0,04 Prozent, ab 2035 nicht mehr (Test `tests/test_report_numbers_by_hand.py`) |
+| Sterblichkeit der Rentnerinnen und Rentner wie jene der Bevölkerung, im Ausland wie in der Schweiz | Keine Sterbetafeln nach Rentenhöhe oder Wohnsitz | wirkt auf den Anteil ohne Anspruch auf die 13. Altersrente ({{< var benefits.no_entitlement_2026 >}} Prozent der Altersrenten) und auf die Hinterlassenenrenten im Ausland |
+| Hinterlassenenrenten mit Treibern aus Todesfällen und Altersrenten, ohne Alter der Beziehenden. Kinderrenten nach dem Alter der Eltern, mit einem angenommenen Anteil in Ausbildung | Nach Einzelalter stehen die Hinterlassenen nur in einem Auszug des Rentenregisters, dessen Weitergabe nicht geklärt ist ([Entscheid C-2.1](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-1)). Für die Kinderrenten gibt es Geburten nach Alter der Eltern ([Entscheid C-2.10](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10)) | {{< var benefits.survivor_child_share_2025 >}} Prozent der ordentlichen Renten 2025; Drift in der Rückrechnung im Kapitel [Validierung](validierung.qmd#sec-k5-je-posten) |
 | Witwerrenten nach dem Urteil des EGMR (2022) als Zusatzbestand mit festem Zugang und fester Abgangsrate | Das BSV rechnet sie in einem eigenen Modell nach Alter, mit Einzeldaten, die nicht öffentlich sind; die Zahl stieg von 2019 Renten (2022) auf 6437 (2025) ([Entscheid C-2.3](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-3)) | Halbe Abgangsrate: doppelter Bestand im Gleichgewicht (Abschnitt [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-witwer)) |
-| Bezugsquote ohne Deckel bei eins | Einzelne Alter liegen im Dezember 2025 über eins (Frauen mit 93, 95 und 99 Jahren, Männer ab 100 Jahren); Bevölkerung und Rentenstatistik sind nicht deckungsgleich | Ein Deckel senkte die Ausgaben leicht; er träfe nur die wenigen Alter über eins |
+| Bezugsquote ohne Deckel bei eins | Einzelne Alter liegen im Dezember 2025 über eins (Frauen mit 99 Jahren, Männer ab 100 Jahren); Bevölkerung und Rentenstatistik sind nicht deckungsgleich | Ein Deckel senkte die Ausgaben leicht; er träfe nur die wenigen Alter über eins |
 | Wer eine Hinterlassenen- und eine Altersrente beanspruchen kann, erhält die höhere (Art. 24b AHVG); nicht eigens gerechnet | Verwitwete im Rentenalter zählt die Statistik bei den Altersrenten, mit Verwitwetenzuschlag. Die Hinterlassenenrenten des Modells sind darum jene vor dem Referenzalter der hinterbliebenen Person: In der Schweiz ist die Grenze im Treiber dieses Referenzalter; im Ausland folgt der Treiber der Zahl der Altersrenten des anderen Geschlechts, mit der Sterberate ab dieser Grenze | Die Regel bis 2025 steckt in den Startwerten und im Altersfaktor. Seit 2026 zählt beim Vergleich auch die 13. Altersrente mit (Art. 24b Satz 2 AHVG); das steckt in keinem Startwert, die Wirkung ist nicht beziffert ([Unklarheiten](unklarheiten.qmd#sec-offen-modul-c)) |
-| Rentenhöhe im Vorbezug hängt am Alter unter 65 Jahren, nicht am Abstand zum Referenzalter (ausser bei einem tieferen Referenzalter, @eq-senkung-hoehe) | Die Statistik nach Alter beginnt bei 65 Jahren | Im Basisfall ohne Wirkung. Bei einem höheren Referenzalter erhielten die 65- und 66-Jährigen im Vorbezug die ungekürzte Neurente; die Ausgaben lägen etwas zu hoch |
-| Ein höheres Referenzalter gilt für alle Jahrgänge, die 65 nach 2025 erreichen, auch wenn sie 2025 schon vorbeziehen | Das Modell führt Quoten nach Abstand zum Referenzalter, keine einzelnen Personen | Nur wenn das Referenzalter schon 2026 um zwei oder mehr Jahre steigt: Die Männer des Jahrgangs 1962 verlieren 2026 ihre Vorbezüge für ein Jahr, die Ausgaben 2026 sinken entsprechend |
+| Die Kürzung im Vorbezug gilt ab 65 Jahren für den ganzen Jahrgang im Mittel (@eq-kuerzung), nicht je Person | Die Statistik nach Alter beginnt bei 65 Jahren, und das Modell führt je Jahrgang und Geschlecht eine mittlere Rente | Im Basisfall ohne Wirkung. Bei einem höheren Referenzalter erhält, wer mit 65 Jahren vorbezieht, bis zum Referenzalter die mittlere Rente des Jahrgangs statt der gekürzten; die Ausgaben liegen etwas zu hoch |
+| Ein höheres Referenzalter gilt für alle Jahrgänge, die 65 nach 2025 erreichen, auch wenn sie 2025 schon vorbeziehen | Das Modell führt Quoten nach Abstand zum Referenzalter, keine einzelnen Personen | Mit der Voreinstellung keine, weil das Mindestalter des Vorbezugs bei 63 Jahren bleibt. Steigt es mit (`early_withdrawal_minimum_age_shift` = 1) und steigt das Referenzalter schon 2026 um zwei oder mehr Jahre, verliert der Jahrgang 1962 der Männer im Jahr 2026 seine 3681 Vorbezüge für ein Jahr. Die Ausgaben 2026 sinken entsprechend |
 | Rentenzuschlag ohne Aufrunden auf ganze Franken | Art. 53quater Abs. 4 AHVV; das Modell kennt nur den mittleren Zuschlag | höchstens ein Franken pro Monat und Bezügerin |
 | Hilflosenentschädigung nach Fünfjahresklassen; Frauen von 60 bis 64 Jahren bleiben in der Bezugsgruppe | Einzelne Alter weist die Statistik nicht aus | Klasse 60–64: 0,9 Prozent der Hilflosenentschädigungen |
 | Mittlerer Grundzuschlag aus dem Bestand aller Rentnerinnen in der Schweiz (Verteilung auf die drei Stufen für alle Jahrgänge 1961–1969 wie 2025); im Ausland im Verhältnis der Rentensummen | Einkommen der Jahrgänge 1961–1969 nicht publiziert | Tabelle oben (50, 105 und 160 Franken) |

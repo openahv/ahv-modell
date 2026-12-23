@@ -161,8 +161,10 @@ ihn läge die Abweichung 2023 bei
 Die Tabelle vergleicht das AHV-pflichtige Einkommen der Statistik des BSV (`bsv_svs_2026_rahmendaten`, Blatt
 «VW_EC_3») mit dem Einkommen der Rückrechnung ab 2015.
 Das Verhältnis der Beiträge der Rechnung zu jenen des Modells ohne Faktor springt zwischen 2016–2020 (Mittel
-{{< var validation.contribution_gap_early >}}) und 2021–2024 (Mittel {{< var validation.contribution_gap_late >}}) um {{< var validation.contribution_gap_step >}} Prozentpunkte. Die Ursache der Stufe ist nicht belegt; mögliche Ursachen sind die
-Kurzarbeit in den Covid-Jahren und der Übergang von den Erwerbsquoten der SAKE zu jenen des BFS. Das Modell wird
+{{< var validation.contribution_gap_early >}}) und 2021–2024 (Mittel {{< var validation.contribution_gap_late >}}) um {{< var validation.contribution_gap_step >}} Prozentpunkte. Die Löhne je Stelle stiegen damals wirklich, der Lohnindex zeigt es nicht: 2019 bis 2022 wuchs das
+Einkommen um 7,7 Prozent und das Arbeitnehmerentgelt der Volkswirtschaftlichen Gesamtrechnung um 9,0, Vollzeitstellen mal Lohnindex nur um 4,0
+Prozent. Kurzarbeit war es nicht, sie zählt ganz zum Einkommen. Wie sich die Stufe auf die Ursachen verteilt, ist nicht belegt
+(Kapitel [Erwerb](b-erwerb.qmd)). Das Modell wird
 nicht angepasst und der Strukturfaktor nicht kalibriert
 ([Entscheid V-2.4 (Beobachteter Strukturfaktor als Diagnose)](../entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-4)).
 
@@ -339,7 +341,7 @@ demselben Rechenkern `run()` und der Basisjahr-Mechanik der rollierenden Rückre
 Die Regel der Minimalrente misst Lohn und Preise ab dem Indexstand des Startjahres, alle übrigen Regeln sind die des
 Basisfalls (etwa die Grenze der Treiber der Hinterlassenenrenten). Für diesen Lauf gelten die Urteile
 ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).
-Der Lauf mit der Regel des Basisfalls, die ab den Indexständen der letzten Verordnung misst
+Der Lauf mit der Regel des Basisfalls, die ab den festen Ständen des Rechts für 100 Punkte misst
 ([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](../entscheidungen/C-4-rentenanpassung.md#c-4-3)),
 steht im Abschnitt [Ergebnisse zur Mechanik](#sec-vergangenheit-mechanik) daneben und, als einzelner Hinweis, bei c2.
 Was über die Läufe des Plans hinaus gerechnet ist (andere Werte einer Regel, Faktoren des Startjahres, Hebel
@@ -732,11 +734,10 @@ etwas tiefer, je länger der Horizont, desto mehr; das ist ausgewiesen, aber nic
 ### Ergebnisse zur Mechanik {#sec-vergangenheit-mechanik}
 
 Die Regel der Minimalrente des Laufs nach Plan misst Lohn und Preise ab dem Indexstand des Startjahres; das weicht
-vom Gesetz ab (erster Punkt unten). Die Regel des Basisfalls misst ab den Indexständen, die Art. 4 der
-letzten Verordnung nennt, umgerechnet mit dem beobachteten Stand des Startjahres
+vom Gesetz ab (erster Punkt unten). Die Regel des Basisfalls misst ab den festen Ständen, die das Recht für 100 Punkte
+nennt (Art. 51ter Abs. 1bis AHVV), umgerechnet mit dem beobachteten Stand des Startjahres
 ([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](../entscheidungen/C-4-rentenanpassung.md#c-4-3);
-Kapitel [Leistungen](c-leistungen.qmd#sec-mischindex)); sie gilt auch im Basisfall, wo die Verordnung 2027 den
-Lohnindex 2026 tiefer schätzt, als das Modell rechnet. Sie folgt aus dem Gesetz und ist keine Anpassung an die
+Kapitel [Leistungen](c-leistungen.qmd#sec-mischindex)). Sie folgt aus dem Gesetz und ist keine Anpassung an die
 Vergangenheit ([Entscheid V-1.3 (Die Vergangenheit prüft, sie eicht nicht)](../entscheidungen/V-1-grundsaetze.md#v-1-3)).
 **Die Urteile je Schwelle gelten für den Lauf nach Plan**; alle Tabellen dieses Abschnitts zeigen ihn. Der Lauf mit der
 Regel des Basisfalls steht daneben und ändert kein Urteil
@@ -751,10 +752,9 @@ gilt der Stand der Verordnung.
   oder davor, fehlt dieser Stand im Lauf nach Plan, und die Regel setzt den des Basisjahres ein. Damit fällt das
   Wachstum von Lohn und Preisen zwischen dem Jahr vor der Verordnung und dem Basisjahr aus allen späteren Anpassungen
   heraus, als dauerhafte Stufe der Minimalrente und aller Renten; beim Start 2017 drei Jahre, weil die letzte Erhöhung
-  2015 war. Nach Art. 33ter AHVG zählt die Entwicklung seit der letzten Anpassung. Die Regel des Basisfalls misst darum
-  ab den Indexständen, die Art. 4 der Verordnung nennt (Kapitel [Leistungen](c-leistungen.qmd), Mischindex); die
-  Eingaben von damals nehmen sie aus der Verordnung und den beobachteten Stand des Startjahres aus den Reihen des BFS,
-  auf derselben Indexbasis.
+  2015 war. Nach dem Recht hat der Rentenindex einen festen Anfang (Art. 51ter Abs. 1bis AHVV). Die Regel des Basisfalls
+  misst darum ab diesen Ständen (Kapitel [Leistungen](c-leistungen.qmd), Mischindex) und rechnet sie mit dem beobachteten Stand
+  des Startjahres aus den Reihen des BFS um. So holt die nächste Anpassung nach, was seit der letzten gewachsen ist.
 - **Altersfaktoren bei jedem Basisjahr.** Die Altersfaktoren der Renten kommen aus Paaren von Dezembern ohne
   Rentenanpassung dazwischen. Weil die Renten in ungeraden Jahren angepasst wurden, wählt das Modell die Paare an der
   Minimalrente: die letzten Paare ohne Anpassung; reichen die Daten nicht, bricht es mit einer Meldung ab

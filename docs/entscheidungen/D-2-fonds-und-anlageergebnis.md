@@ -468,6 +468,9 @@ Kapitals.
 2. Der Zins bleibt beim geltenden Satz, bis der Verwaltungsrat von compenswiss einen neuen beschliesst.
 3. Bis 2024 zählt die Rückrechnung keine Kosten der Fondsverwaltung, weil sie damals in den Ausgaben standen.
 
+_Gilt ab Version 1.1._ Vorher brachte auch das im Betrieb gebundene Geld die Rendite der Anlagen, und der Zins der IV und die Kosten
+fehlten.
+
 **Begründung:** Seit dem 1. Januar 2018 legt der Verwaltungsrat einen Zinssatz zu Marktbedingungen fest (Art. 22 Abs. 3
 Ausgleichsfondsgesetz). Die Rechnung der AHV weist 2024 und 2025 je 215,97 Millionen Franken aus, 2,1 Prozent der
 10’284 Millionen. Das BSV sagt in seiner Lesehilfe, dass sein Kapitalertrag diesen Zins enthält.
@@ -513,8 +516,8 @@ Alle drei Werte stehen in den Jahresrechnungen von compenswiss. Keiner ist an de
   daneben.
 
 **Wirkung:** Alle drei Teile zusammen ändern den Fonds im Basisfall 2030 um +0,1, 2040 um −0,1, 2050 um −0,7 und 2070 um
-−3,2 Punkte einer Jahresausgabe. Einzeln sind sie grösser: Der Zins der IV gibt 2040 +4,6 und 2070 +12,3 Punkte, das
-gebundene Geld −4,0 und −14,4, die Kosten −0,8 und −1,0 (Läufe mit den Parametern auf null). Nach 2040 überwiegt das gebundene
+−3,2 Punkte einer Jahresausgabe. Einzeln sind sie grösser: Der Zins der IV gibt 2040 +4,6 und 2070 +12,2 Punkte, das
+gebundene Geld −4,0 und −14,4, die Kosten −0,8 und −1,1 (Läufe mit den Parametern auf null). Nach 2040 überwiegt das gebundene
 Geld, weil es mit den Beiträgen wächst und die Schuld der IV nicht. Zahlt die IV ab 2027 nur 1 Prozent, wie das BSV für seine
 Reform annimmt, liegt der Fonds 2040 2,2 und 2070 6,1 Punkte tiefer
 ([Kernzahlen der Läufe](kernzahlen.md#iv_zins_1_ab_2027)).

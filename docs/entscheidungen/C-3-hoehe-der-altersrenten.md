@@ -511,8 +511,8 @@ Renten nur bis zur Maximalrente. Bis 2040 nimmt das Modell keinen eigenen Anstie
 schon enthält, was die Struktur bewirkt hat
 ([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5)); nach 2040 gibt es keine Beobachtung
 mehr. Die Elastizität bleibt 90 Jahre gleich, obwohl mit steigenden Einkommen mehr Renten an der Maximalrente liegen
-werden; das Modell ist damit für den Fonds eher vorsichtig. Hinterlassenen- und Kinderrenten folgen der Minimalrente,
-nicht der Neurente. Wie stark die Neurente den Einkommen folgt, ist nicht beobachtbar; die Annahme gehört zu den
+werden; das Modell ist damit für den Fonds eher vorsichtig. Die Hinterlassenenrenten folgen der Minimalrente, die Kinderrenten der
+Neurente der Männer ([Entscheid C-2.10](C-2-hinterlassenen-und-kinderrenten.md#c-2-10)). Wie stark die Neurente den Einkommen folgt, ist nicht beobachtbar; die Annahme gehört zu den
 grössten Unsicherheiten der langen Frist und steht als Streitpunkt im Kapitel «Unklarheiten und Streitpunkte»
 ([Entscheid L-3.4 (Unklarheiten und Streitpunkte)](L-3-sensitivitaet-und-unsicherheit.md#l-3-4)).
 
@@ -933,6 +933,8 @@ Rente später beziehen. Das gilt für AHV 21 und für jedes andere Referenzalter
    Altersunterschied der Paare.
 3. Bei den Frauen ändert sich nichts. Ihre Männer beziehen meist schon eine Rente, wenn sie selbst beginnen.
 
+_Gilt ab Version 1.1._ Vorher änderte das Rentenalter der Frauen die Renten ihrer Männer nicht.
+
 **Begründung:** Die Renten eines Ehepaares werden erst gekürzt, wenn beide Anspruch auf eine Altersrente haben (Art. 35
 Abs. 1 AHVG), und die Einkommen der Ehejahre werden erst geteilt, wenn beide das Referenzalter erreicht haben
 (Art. 29quinquies Abs. 3 AHVG). Darum sinkt die mittlere Rente eines Jahrgangs Männer zwischen 65 und 74 Jahren. Die
@@ -988,10 +990,12 @@ Wirkung wie die Kosten des Plafonds. Die spätere Kürzung der Ehemänner wird i
    Ehemänner)](C-3-hoehe-der-altersrenten.md#c-3-12)) gilt hoch eins minus den aufgehobenen Teil.
 3. Jeder Hebel allein und der Basisfall ändern sich durch Punkt 1 nicht.
 
+_Gilt ab Version 1.1._ Vorher wirkten Plafond und Gutschriften unabhängig voneinander.
+
 **Begründung:** Von 434’000 Ehepaaren mit zwei Altersrenten sind 384’000 plafoniert. Bei ihnen ändern Gutschriften nichts,
 weil beide Renten zusammen schon am Höchstbetrag stehen. Der Bundesrat sagt dasselbe: 92 Prozent der Paare haben
 Gutschriften, bei 70 Prozent davon ohne Wirkung. Fällt der Plafond weg, wirken die Gutschriften auch bei ihnen. Schafft man
-sie gleichzeitig ab, spart die AHV darum mehr als bisher gerechnet.
+sie gleichzeitig ab, spart die AHV darum mehr als mit dem heutigen Plafond.
 
 Zwischen 150 und 200 Prozent folgt die Wirkung dem Anteil der Paare, die nicht mehr plafoniert sind. Eine Rechnung mit der
 Rentenformel und den Einkommen der Ehepaare gibt bei 160, 170, 180 und 190 Prozent 25, 53, 77 und 93 Prozent der ganzen

@@ -323,7 +323,8 @@ und ergibt die Rundung keine Erhöhung, prüft das Modell im Folgejahr neu.
    sie beginnt. Die Minimalrente ohne Reform folgt weiter den Verordnungen und danach Punkt 1. Ab dem Startjahr ist sie um
    denselben Anteil höher oder tiefer, wieder auf 5 Franken gerundet. 1’500 statt 1’280 Franken heisst 17 Prozent mehr: Mit
    Start 2026 sind es 2026 1’475 statt 1’260 Franken und 2027 1’500 statt 1’280 Franken, mit jedem Start bis 2030 sind es
-   2030 1’530 statt 1’305 Franken. Ein Übergang in Schritten beginnt beim Betrag der letzten Verordnung.
+   2030 1’530 statt 1’305 Franken. Ein Übergang in Schritten beginnt beim Betrag der letzten Verordnung. Der Betrag, der in einem
+   Jahr schon gilt (1’260 Franken im Jahr 2026), ändert dieses Jahr nicht.
 
 Punkt 3 gilt ab Version 1.1. Vorher las das Modell den Betrag nur bis zur letzten Verordnung, und eine Reform mit Start ab
 2028 änderte keine Zahl.

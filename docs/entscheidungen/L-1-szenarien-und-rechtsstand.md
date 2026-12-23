@@ -185,7 +185,7 @@ nach `parameters/scenarios/`.
 
 **Regler:** nein für die Regel; `minimum_pension` hat einen Regler (1’100 bis 2’000 Franken im Monat).
 
-**Geprüft:** `tests/test_benefits_formulas.py`, Test `test_minimum_pension_follows_the_bsv_assumptions_to_1495_francs_in_2040`;
+**Geprüft:** `tests/test_benefits_formulas.py`, Test `test_minimum_pension_follows_the_bsv_assumptions_to_1490_francs_in_2040`;
 `uv run ahv check` prüft, dass jeder Wert der Basis eine amtliche Quelle hat.
 
 **Festgelegt von:** der KI (Claude).
@@ -230,7 +230,7 @@ Ein offener Punkt für die Reformmodule betrifft die Hinterlassenen im Ausland: 
 Altersrenten im Ausland des anderen Geschlechts und damit dem Referenzalter der verstorbenen Person
 ([Entscheid C-2.4 (Hinterlassenenrenten im Ausland)](C-2-hinterlassenen-und-kinderrenten.md#c-2-4)). Im Basisfall
 wirkt das nicht; mit Reglern auf dem Referenzalter schon (siehe Wirkung). Ein Treiber über die Bevölkerung ab der Grenze
-der hinterbliebenen Person entsteht mit den Reformmodulen.
+der hinterbliebenen Person ist noch nicht gebaut.
 
 **Quellen:**
 
@@ -254,12 +254,13 @@ die Grösse der Lücke, keine Prognose der Politik. Mit dem Referenzalter der M�
 (Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Treiber der Hinterlassenen-, Kinder- und Zusatzrenten», erzeugt
 von `uv run ahv build-docs`).
 
-**Im Modell:** Ordner `src/ahv_model/reforms/` (Modul E, ab den Reformmodulen); Gleichung @eq-reform im Kapitel
+**Im Modell:** Ordner `src/ahv_model/reforms/` (Modul E mit zwei angelegten Töpfen, im Basisfall aus:
+[D-5](D-5-kapital-pro-geburt.md) und [D-6](D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md)); Gleichung @eq-reform im Kapitel
 «E Reformmodule»; der erste Satz steht im Textkatalog `src/ahv_model/texts/de.yaml` (Schlüssel `cases_note` und
 `cases_note_life_expectancy`), beide Sätze stehen in den Kapiteln «Unsicherheit» und «Unklarheiten und Streitpunkte».
 
-**Regler:** nein; Regler für Reformen kommen mit den Reformmodulen. Die Regler auf Parametern des Rechts, etwa
-`reference_age_men`, erlauben einfache Was-wäre-wenn-Läufe.
+**Regler:** nein für die Regel. Die Regler auf Parametern des Rechts, etwa `reference_age_men`, haben ein Startjahr und einen Übergang
+([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)) und rechnen Reformen als Was-wäre-wenn-Läufe.
 
 **Geprüft:** Kein eigener Test für den Satz; er steht im Textkatalog, dessen Schlüssel `tests/test_texts.py` prüft. Die
 Zahlen zu den Hinterlassenen im Ausland prüft `tests/test_benefits_docs.py`, Test `test_variables_have_every_key_as_text`

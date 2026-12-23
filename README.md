@@ -5,8 +5,7 @@ der Schweiz für die Jahre 2025 bis 2130. Jede Zahl lässt sich bis zu ihrer Que
 einen Entscheid mit Begründung, und jede Formel steht im Methodenbericht.
 
 > **Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.** Das Modell wurde mit Claude (KI von
-> Anthropic) gebaut und von anderen Claude-Modellen, mit Tests und mit einer Nachrechnung eines Stichjahres ohne Blick
-> in den Code geprüft. Fragen, Einwände und Prüfungen von Fachleuten sind ausdrücklich erwünscht (siehe [Mitarbeit](#mitarbeit);
+> Anthropic) gebaut und von Claude-Modellen in eigenen Sitzungen, mit Tests und mit einem zweiten Rechenblatt geprüft. Fragen, Einwände und Prüfungen von Fachleuten sind ausdrücklich erwünscht (siehe [Mitarbeit](#mitarbeit);
 > [Entscheid G-4.8 (Qualitätssicherung am Endstand)](docs/entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8)).
 
 ## Was das Modell kann
@@ -32,8 +31,9 @@ einen Entscheid mit Begründung, und jede Formel steht im Methodenbericht.
   ([Entscheid G-4.6 (Jede Zahl aus einem Lauf)](docs/entscheidungen/G-4-pruefung-und-freigabe.md#g-4-6)).
 
 Was das Modell nicht kann und welche Annahmen am stärksten wirken, steht im Methodenbericht in den Kapiteln «Grenzen»
-und «Unklarheiten und Streitpunkte». Reformen gehören nicht zu diesem Stand; das Kapitel
-«Reformmodule» beschreibt die Schnittstelle, an die sich Reformen anschliessen lassen.
+und «Unklarheiten und Streitpunkte». Die Ergebnisse zeigen das geltende Recht ohne Reformen. Einzelne Reformen lassen sich mit
+Reglern und Szenariodateien rechnen, etwa ein anderes Referenzalter, ein anderer Mischindex oder ein höherer Plafond für Ehepaare.
+Zwei angelegte Töpfe (Kapital pro Geburt und Solidaritätsfonds) beschreibt das Kapitel «Reformmodule». Im Basisfall sind sie aus.
 
 ## Herkunft der Daten
 
