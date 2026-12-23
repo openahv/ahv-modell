@@ -1,8 +1,12 @@
-"""Second calculation of the model, written from the method report alone.
+"""Second calculation of the model, following the equations of the method report.
 
-This file must stay independent of the model: It imports nothing from ``ahv_model`` and was written from the equations
-of ``docs/methodenbericht/`` before the calculating code was read (order 116). It reads only the numbers, the parameter
-file ``parameters/base.yaml`` and the tables in ``data/processed/``. ``tests/test_rechenblatt.py`` compares both.
+This file must stay independent of the model: It imports nothing from ``ahv_model``. Its first version was written from
+the equations of ``docs/methodenbericht/`` before the calculating code was read (order 116). The rules of December 2026
+(two year ends, interest of the IV, early take-up of women, child pensions, couple cap, contribution years) come from
+the session that also wrote them in the model. For them the comparison shows that report and code agree, not that the
+rule is right; two other sessions checked them with calculations of their own. The file reads only the numbers, the
+parameter file ``parameters/base.yaml`` and the tables in ``data/processed/``. ``tests/test_rechenblatt.py`` compares
+both.
 
 Whoever changes a formula of the model changes the method report first, then this sheet from the report. Copying the
 new code here would make the comparison worthless.

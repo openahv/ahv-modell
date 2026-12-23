@@ -233,6 +233,10 @@ nachrechnet, braucht nur Methodenbericht, Parameter und Daten, keinen Blick in d
 auch Fehler, die im Code und in seiner Beschreibung gleich falsch wären. Diese Prüfung ist eine eigene Stufe der
 Validierung (Kapitel «Validierung», Stufe 5).
 
+Das zweite Rechenblatt ist nur so unabhängig wie die Sitzung, die es schreibt. Die erste Fassung entstand vor dem Blick in den Code. Die Regeln, die ab Version 1.1
+gelten, hat dieselbe Sitzung im Bericht, im Code und im Blatt geschrieben. Bei ihnen belegt das Blatt nur, dass Bericht und Code übereinstimmen. Ob
+die Regel stimmt, haben zwei andere Sitzungen mit eigenen Rechnungen geprüft.
+
 **Quellen:** keine amtliche Quelle; Grundlage sind der Grundsatz des Projekts, dass sich ein Stichjahr von Hand
 nachrechnen lässt, und Stufe 5 der Validierung (Kapitel «Validierung»).
 
@@ -250,8 +254,7 @@ Befehl `uv run ahv run --csv` (`src/ahv_model/cli.py`).
 **Regler:** nein, keine Grösse des Modells.
 
 **Geprüft:** `tests/test_demography_model.py` (`test_run_gives_every_intermediate_quantity`), `tests/test_rechenblatt.py`. Die Nachrechnung eines
-Stichjahres ohne Code steht mit ihrem Ergebnis auf der Seite «Qualitätssicherung», die mit der Veröffentlichung
-dazukommt ([Entscheid G-4.8 (Qualitätssicherung am Endstand)](G-4-pruefung-und-freigabe.md#g-4-8)).
+Stichjahres ohne Code steht mit ihrem Ergebnis auf der Seite «Qualitätssicherung» ([Entscheid G-4.8 (Qualitätssicherung am Endstand)](G-4-pruefung-und-freigabe.md#g-4-8)).
 
 **Festgelegt von:** der KI (Claude).
 

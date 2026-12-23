@@ -130,6 +130,12 @@ stehen die amtlichen Abgleiche unten. Das Blatt fand drei Fehler bei Hebeln, kei
 ([C-1.5](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-5)) und bei festen Werten auf Gesetzen in Szenariodateien
 ([Q-2.13](entscheidungen/Q-2-parameter.md#q-2-13)). Alle drei sind behoben.
 
+**Seit den Regeln vom 23. Dezember 2026 ist das Blatt weniger unabhängig.** Die Jahresbeträge aus zwei Jahresenden, den Zins der IV, den Vorbezug der
+Frauen, die Kinderrenten, den Höchstbetrag der Ehepaare und die Beitragsjahre hat dieselbe Sitzung im Bericht, im Code und im Blatt geschrieben. Ein
+Denkfehler steckt dann in allen dreien, und der Vergleich zeigt ihn nicht. Zwei andere KI-Sitzungen haben diese Regeln darum mit eigenen Rechnungen
+geprüft. Sie fanden mehrere solche Fehler, die inzwischen behoben sind. Besser wäre, wenn eine fremde Sitzung diese Teile des Blatts einmal neu schriebe. Das
+steht noch aus.
+
 **Stichjahr 2030.** Zuvor wurde ein Stichjahr, 2030, ohne Blick in den Code allein aus dem Methodenbericht, den Parametern und den Daten
 nachgerechnet, in allen Spalten der Module B bis D (Modul A nicht)
 ([Entscheid G-3.5 (Zwischengrössen für die Nachrechnung)](entscheidungen/G-3-technik-und-aufbau.md#g-3-5)).
