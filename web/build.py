@@ -2275,7 +2275,8 @@ def uncertain_entries(site: Site) -> list[dict[str, str]]:
             f"{section}: {words['titel']}",
             f"rechner.html#u-{key}",
             words["frage"],
-            words["warum"],
+            # the reason and the other values as well, without the placeholders of their numbers
+            EXAMPLE_VALUE.sub("", " ".join([words["warum"], *words["andere"].values()])),
         )
         for key, words in file["annahmen"].items()
     ]
