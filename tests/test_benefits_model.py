@@ -57,6 +57,20 @@ def with_values(parameters: ResolvedParameters, **changes: float) -> ResolvedPar
     return replace(parameters, values=values)
 
 
+@cache
+def without(rule: str) -> Results:
+    """The base case with one rule switched off, for a property that the rule overlays."""
+    return run(with_values(inputs("base"), **{rule: 0}))
+
+
+LATER_CUT = "couple_cut_follows_wife"
+"""The cut of the husbands comes later when the wives draw later (decision C-3.12); it lifts the
+pensions of men below 80 and is tested in ``test_later_couple_cut.py``."""
+
+TWO_YEAR_ENDS = "amounts_from_two_year_ends"
+"""Yearly amounts from the mean of two year ends (decision C-5.8); without it the December counts."""
+
+
 def year_of(scenario: str, year: int) -> dict[str, float]:
     """The yearly results of one year as plain numbers."""
     yearly = results(scenario).yearly
@@ -116,12 +130,13 @@ def test_expenditure_is_the_sum_of_its_items(scenario: str) -> None:
 
 def test_pensioners_2025_are_those_of_the_statistics() -> None:
     """Cube px-x-1305000000_101: 810 729 men and 1 007 429 women with an old-age pension in
-    Switzerland, of which 7 306 and 38 112 younger than 65."""
+    Switzerland. Younger than 65 are 7 306 men and 49 812 women: 38 112 more than in the cube by
+    age, which counts 11 700 widows among the women from 65 on (decision C-1.6)."""
     pensioners = results("base").benefits.pensioners[0]
     assert pensioners[MEN].sum() == pytest.approx(810_729, abs=0.5)
     assert pensioners[WOMEN].sum() == pytest.approx(1_007_429, abs=0.5)
     assert pensioners[MEN, :65].sum() == pytest.approx(7_306, abs=0.5)
-    assert pensioners[WOMEN, :65].sum() == pytest.approx(38_112, abs=0.5)
+    assert pensioners[WOMEN, :65].sum() == pytest.approx(38_112 + 11_700, abs=0.5)
 
 
 def test_pension_sums_2025_are_those_of_the_statistics() -> None:
@@ -134,16 +149,18 @@ def test_pension_sums_2025_are_those_of_the_statistics() -> None:
 
 
 def test_take_up_before_and_at_the_reference_age() -> None:
-    """Men draw early at a rate of 6,4 percent (7 306 pensions on the men aged 63 and 64).
-    Women follow in the proportion 7 100 to 8 600; in the year of the reference age 78 percent
-    of the women draw a pension, 91 percent of the men."""
+    """Men draw early at a rate of 6,4 percent (7 306 pensions on the men aged 63 and 64), women
+    at 5,6 percent (cohorts 1957 to 1960). In the year of the reference age 91 percent of the men
+    and of the women draw a pension: the women have the ratio of the men, 0,9115 / 0,9479, on the
+    94,3 percent of a year later (decision C-1.6)."""
     profile = results("base").benefits.take_up_profile
     assert results("base").benefits.first_offset == -3
     assert profile[:, 0] == pytest.approx([0, 0])
     assert profile[MEN, 1] == pytest.approx(0.0636, abs=5e-5)
-    assert profile[WOMEN, 1] == pytest.approx(profile[MEN, 1] * 7100 / 8600)
+    assert profile[WOMEN, 1] == pytest.approx(0.056)
     assert profile[MEN, 3] == pytest.approx(0.9115, abs=5e-5)
-    assert profile[WOMEN, 3] == pytest.approx(0.7795, abs=5e-5)
+    assert profile[WOMEN, 3] == pytest.approx(profile[WOMEN, 4] * profile[MEN, 3] / profile[MEN, 4])
+    assert profile[WOMEN, 3] == pytest.approx(0.9064, abs=5e-5)
 
 
 # --------------------------------------------------------------------------------------
@@ -161,25 +178,28 @@ def test_reference_age_of_women_by_cohort() -> None:
 
 
 def test_women_below_65_with_a_pension_fall_to_those_who_draw_early() -> None:
-    """From the end of 2028 on, women younger than 65 only have a pension if they draw it
-    early: the rate of early drawing times the women aged 63 and 64."""
+    """From the end of 2028 on, women younger than 65 only have a pension if they draw it early.
+    The cohorts 1961 to 1969 may do so from 62 on and do it more often (decision C-1.6). Once they
+    are past 65, from the end of 2034 on, the rate of early drawing times the women aged 63 and 64
+    is left."""
     base = results("base")
-    pensioners = base.benefits.pensioners
-    below_65 = pensioners[:5, WOMEN, :65].sum(axis=1)
-    assert below_65[0] == pytest.approx(38_112, abs=0.5)
-    assert (np.diff(below_65[:4]) < 0).all()
+    below_65 = base.benefits.pensioners[:, WOMEN, :65].sum(axis=1)
+    assert below_65[0] == pytest.approx(49_812, abs=0.5)
+    assert (np.diff(below_65[:12]) < 0).all()
     early = base.benefits.take_up_profile[WOMEN, 1]
-    women = base.demography.population.population[3, WOMEN]
-    assert below_65[3] == pytest.approx(early * (women[63] + women[64]))
+    women = base.demography.population.population[:, WOMEN]
+    of_two_ages = early * (women[:, 63] + women[:, 64])
+    np.testing.assert_allclose(below_65[9:20], of_two_ages[9:20])
+    assert (below_65[3:9] > 1.2 * of_two_ages[3:9]).all()
 
 
 def test_supplement_of_the_transition_cohorts_rises_and_fades() -> None:
     """The supplement starts in 2025 (cohort 1961), peaks in the mid 2030s when all nine cohorts
     draw it and fades as they die. It is not adjusted to prices."""
     supplements = results("base").yearly["transition_supplements"]
-    assert supplements[2025] == pytest.approx(5.01, abs=0.01)
+    assert supplements[2025] == pytest.approx(6.01, abs=0.01)
     assert 2033 <= int(supplements.to_numpy().argmax()) + 2025 <= 2037
-    assert supplements.max() == pytest.approx(410, abs=1)
+    assert supplements.max() == pytest.approx(402, abs=1)
     assert supplements[2080] < 1
 
 
@@ -227,25 +247,19 @@ def test_supplement_follows_its_two_assumptions() -> None:
 
 def test_minimum_pension_is_that_of_the_bsv() -> None:
     """The BSV assumes 1260, 1280, 1280 and 1305 francs for 2026 to 2029 and 1490 francs for
-    2040. The model gives the same for 2026 to 2029; for 2040 it may differ by one rounding step
-    of 5 francs (it gives 1495): the unrounded value 1492.67 lies 0.17 francs above the rounding
-    limit (decision C-4.3). The mean of the BSV for 2030 to 2039 is 1396 francs; the model
-    gives 1397 francs, because it knows the assumptions of the BSV only rounded to a tenth of a
-    percent."""
+    2040; the model gives the same. The mean of the BSV for 2030 to 2039 is 1396 francs, that of
+    the model 1396.5: it knows the assumptions of the BSV only rounded to a tenth of a percent."""
     comparison = compare_minimum_pension_with_bsv(inputs("base")).set_index("period")
-    for year in ("2026", "2027", "2028", "2029"):
+    for year in ("2026", "2027", "2028", "2029", "2040"):
         assert comparison.loc[year, "model"] == comparison.loc[year, "reference"]
-    model_2040 = float(comparison.loc["2040", "model"])  # pyright: ignore[reportArgumentType]
-    reference_2040 = float(comparison.loc["2040", "reference"])  # pyright: ignore[reportArgumentType]
-    assert abs(model_2040 - reference_2040) <= 5
-    assert comparison.loc["2030-2039", "model"] == pytest.approx(1397)
+    assert comparison.loc["2030-2039", "model"] == pytest.approx(1396.5)
     assert comparison.loc["2030-2039", "reference"] == 1396
 
 
 def test_minimum_pension_is_adjusted_every_second_year_and_never_falls() -> None:
     pension = results("base").yearly["minimum_pension"]
     assert pension.loc[2027:2041].tolist() == [
-        1280, 1280, 1305, 1305, 1340, 1340, 1375, 1375, 1415, 1415, 1455, 1455, 1495, 1495, 1535,
+        1280, 1280, 1305, 1305, 1340, 1340, 1375, 1375, 1415, 1415, 1455, 1455, 1490, 1490, 1535,
     ]  # fmt: skip
     assert (pension.diff().dropna() >= 0).all()
     assert (pension % 5 == 0).all()
@@ -292,28 +306,28 @@ def test_expenditure_2025_meets_the_accounts_item_by_item() -> None:
 
 
 def test_calibration_factor_is_close_to_one() -> None:
-    """Without the factor the pensions of 2025 (December times twelve) are 0,54 percent above
-    the accounts. The factor is the booked pensions less the supplements of the transition
-    cohorts, which the model computes apart, divided by December times twelve."""
+    """Without the factor the pensions of 2025 (twelve times the mean of the pensions of December
+    2024 and 2025, decision C-5.8) are 0,35 percent below the accounts. The factor is the booked
+    pensions less the supplements of the transition cohorts, which the model computes apart,
+    divided by twelve times that mean."""
     parameters = inputs("base")
-    assert parameters.at_start("pension_calibration") == pytest.approx(0.994611)
+    assert parameters.at_start("pension_calibration") == pytest.approx(1.003481)
     uncalibrated = run(with_values(parameters, pension_calibration=1)).yearly
     booked = accounts_2025("ordinary_pensions")
     ratio = float(uncalibrated["ordinary_pensions"][2025]) / booked
-    assert ratio == pytest.approx(1.00542, abs=1e-5)
+    assert ratio == pytest.approx(0.99653, abs=1e-5)
     supplements = float(uncalibrated["transition_supplements"][2025])
-    december_times_twelve = float(uncalibrated["ordinary_pensions"][2025]) - supplements
-    assert (booked - supplements) / december_times_twelve == pytest.approx(0.994611, abs=5e-7)
-    assert booked / december_times_twelve == pytest.approx(0.9947, abs=5e-5)
+    of_the_mean = float(uncalibrated["ordinary_pensions"][2025]) - supplements
+    assert (booked - supplements) / of_the_mean == pytest.approx(1.003481, abs=5e-7)
 
 
 def test_pension_items_2025_against_the_statistics() -> None:
-    """Old-age pensions in Switzerland are 82,0 percent of the ordinary pensions of 2025, those
+    """Old-age pensions in Switzerland are 82,1 percent of the ordinary pensions of 2025, those
     paid abroad 13,1 percent; survivors' pensions 4,2 and children's pensions 0,6 percent."""
     yearly = year_of("base", 2025)
     share = {name: value / yearly["ordinary_pensions"] for name, value in yearly.items()}
-    assert share["old_age_pensions_switzerland"] == pytest.approx(0.8203, abs=5e-4)
-    assert share["old_age_pensions_abroad"] == pytest.approx(0.1314, abs=5e-4)
+    assert share["old_age_pensions_switzerland"] == pytest.approx(0.8209, abs=5e-4)
+    assert share["old_age_pensions_abroad"] == pytest.approx(0.1308, abs=5e-4)
     assert share["survivor_pensions"] == pytest.approx(0.0424, abs=5e-4)
     assert share["child_pensions"] == pytest.approx(0.0057, abs=5e-4)
 
@@ -325,12 +339,12 @@ def test_pension_items_2025_against_the_statistics() -> None:
 
 def test_expenditure_against_the_bsv() -> None:
     """Started like the BSV from the population of the BFS scenario (decision D-4.2), the
-    expenditure lies between −0,95 (2032) and +0,59 percent (2040) off the BSV: 15 of 15 years
+    expenditure lies between −0,66 (2032) and +0,69 percent (2040) off the BSV: 15 of 15 years
     within the threshold of 1 percent."""
     comparison = compare_expenditure_with_bsv(inputs("base")).set_index("year")
     assert comparison.index.tolist() == list(range(2026, 2041))
-    in_percent = [-0.17, -0.23, -0.36, -0.55, -0.72, -0.86, -0.95, -0.83]
-    in_percent += [-0.54, -0.46, -0.41, -0.31, -0.11, 0.43, 0.59]
+    in_percent = [-0.03, -0.02, -0.05, -0.37, -0.45, -0.54, -0.66, -0.63]
+    in_percent += [-0.37, -0.26, -0.16, 0.01, 0.27, 0.49, 0.69]
     np.testing.assert_allclose(comparison["deviation"] * 100, in_percent, atol=0.006)
     assert comparison["deviation"].idxmin() == 2032
     assert int(comparison["within"].sum()) == 15
@@ -339,54 +353,54 @@ def test_expenditure_against_the_bsv() -> None:
 
 def test_expenditure_against_the_bsv_with_the_start_of_the_bfs_scenario() -> None:
     """Started like the BSV from the population of the BFS scenario at the end of 2025 instead
-    of the observed one, the expenditure lies lower: 15 of 15 years within the threshold, 2032
-    with −0,95 percent the furthest off. The observed population gives 15 of 15 years within,
-    from −0,81 (2032) to +0,78 percent (2040)."""
+    of the observed one, the expenditure lies lower: 15 of 15 years within the threshold, 2040
+    with +0,69 percent the furthest off. The observed population gives 15 of 15 years within,
+    from −0,51 (2032) to +0,88 percent (2040)."""
     comparison = compare_expenditure_with_bsv(inputs("base"), "bfs_scenario").set_index("year")
     observed = compare_expenditure_with_bsv(inputs("base"), "observed").set_index("year")
     assert (comparison["deviation"] < observed["deviation"]).all()
     assert int(comparison["within"].sum()) == 15
     outside = comparison.index[~comparison["within"]].tolist()
     assert outside == []
-    assert comparison.loc[2032, "deviation"] == pytest.approx(-0.00952, abs=5e-5)
+    assert comparison.loc[2040, "deviation"] == pytest.approx(0.00691, abs=5e-5)
     assert observed["within"].all()
     assert observed["deviation"].idxmin() == 2032
-    assert observed.loc[2032, "deviation"] == pytest.approx(-0.00807, abs=5e-5)
-    assert observed.loc[2040, "deviation"] == pytest.approx(0.00777, abs=5e-5)
+    assert observed.loc[2032, "deviation"] == pytest.approx(-0.00513, abs=5e-5)
+    assert observed.loc[2040, "deviation"] == pytest.approx(0.00881, abs=5e-5)
 
 
 def test_thirteenth_pension_against_the_bsv() -> None:
-    """The 13th old-age pension lies 0,16 to 1,56 percent below the cost that the BSV shows (start
-    with the population of the BFS scenario), most in 2032: year by year the gap of the old-age
+    """The 13th old-age pension lies 0,11 to 1,38 percent below the cost that the BSV shows (start
+    with the population of the BFS scenario), most in 2033: year by year the gap of the old-age
     pensions as a whole. A share of 1,6 to 1,7 percent of the old-age pensions goes to persons
     who die before December and brings no 13th pension."""
     gap = explain_expenditure_gap_with_bsv(inputs("base"))
-    in_percent = [-0.25, -0.36, -0.54, -0.84, -1.13, -1.38, -1.56, -1.49]
-    in_percent += [-1.22, -1.16, -1.05, -0.86, -0.79, -0.25, -0.16]
+    in_percent = [-0.12, -0.16, -0.25, -0.73, -0.94, -1.14, -1.35, -1.38]
+    in_percent += [-1.13, -1.04, -0.88, -0.61, -0.48, -0.24, -0.11]
     np.testing.assert_allclose(gap["thirteenth_deviation"] * 100, in_percent, atol=0.006)
-    assert gap["thirteenth_deviation"].idxmin() == 2032
+    assert gap["thirteenth_deviation"].idxmin() == 2033
     np.testing.assert_allclose(gap["gap"], gap["gap_thirteenth"] + gap["gap_other"])
     no_entitlement = results("base").yearly.loc[2026:2040, "thirteenth_pension_no_entitlement"]
     assert no_entitlement.min() == pytest.approx(0.0163, abs=2e-4)
     assert no_entitlement.max() == pytest.approx(0.0171, abs=2e-4)
 
 
-def test_the_calibration_factor_lowers_the_thirteenth_pension() -> None:
+def test_the_calibration_factor_raises_the_thirteenth_pension() -> None:
     """The calibration factor also scales the 13th old-age pension (decision C-5.2). Started like
-    the BSV from the population of the BFS scenario, it lowers the pension by 22 million francs in
-    2026, 27 in 2032 and 33 in 2040 (0,04 percent of the expenditure). Against the cost the BSV
-    shows, the 13th pension of 2026 lies 0,25 percent below with the factor and 0,29 percent
-    above without it. The method report cites these numbers."""
+    the BSV from the population of the BFS scenario, it raises the pension by 14 million francs in
+    2026, 17 in 2032 and 21 in 2040 (0,02 percent of the expenditure). Against the cost the BSV
+    shows, the 13th pension of 2026 lies 0,12 percent below with the factor and 0,47 percent
+    below without it. The method report cites these numbers."""
     parameters = inputs("base")
     yearly = run(parameters, START_FOR_BSV).yearly
     factor = pd.Series(parameters["pension_calibration"], index=yearly.index)
-    lowered = yearly["thirteenth_pension"] * (1 / factor - 1)
-    assert [round(lowered[year]) for year in (2026, 2032, 2040)] == [22, 27, 33]
-    share = lowered / yearly["expenditure"]
-    assert all(round(100 * share[year], 2) == 0.04 for year in (2026, 2032, 2040))
+    raised = yearly["thirteenth_pension"] * (1 - 1 / factor)
+    assert [round(raised[year]) for year in (2026, 2032, 2040)] == [14, 17, 21]
+    share = raised / yearly["expenditure"]
+    assert all(round(100 * share[year], 2) == 0.02 for year in (2026, 2032, 2040))
     deviation = explain_expenditure_gap_with_bsv(parameters)["thirteenth_deviation"][2026]
-    assert round(100 * deviation, 2) == -0.25
-    assert round(100 * ((1 + deviation) / factor[2026] - 1), 2) == 0.29
+    assert round(100 * deviation, 2) == -0.12
+    assert round(100 * ((1 + deviation) / factor[2026] - 1), 2) == -0.47
 
 
 def test_first_thirteenth_pension_in_2026() -> None:
@@ -396,7 +410,7 @@ def test_first_thirteenth_pension_in_2026() -> None:
     old_age = yearly["old_age_pensions_switzerland"] + yearly["old_age_pensions_abroad"]
     expected = old_age * (1 - yearly["thirteenth_pension_no_entitlement"]) / 12
     assert yearly["thirteenth_pension"] == pytest.approx(expected)
-    assert yearly["thirteenth_pension"] == pytest.approx(4133, abs=1)
+    assert yearly["thirteenth_pension"] == pytest.approx(4138, abs=1)
 
 
 # --------------------------------------------------------------------------------------
@@ -417,9 +431,11 @@ def test_pensions_in_minimum_pensions_do_not_depend_on_real_wage_growth() -> Non
 
 def test_current_pensions_follow_the_minimum_pension() -> None:
     """A cohort keeps its pension in minimum pensions but for the ageing factor, whatever
-    prices and wages do: in francs it grows with the minimum pension."""
-    base = results("base")
-    inflated = run(with_values(inputs("base"), inflation=0.03, inflation_after_2040=0.03))
+    prices and wages do: in francs it grows with the minimum pension (without the later cut of
+    the husbands, decision C-3.12)."""
+    base = without(LATER_CUT)
+    higher = {"inflation": 0.03, "inflation_after_2040": 0.03, LATER_CUT: 0}
+    inflated = run(with_values(inputs("base"), **higher))
     level = base.benefits.pension_level
     first = base.benefits.first_observed_age
     factors = base.benefits.ageing_factors
@@ -435,8 +451,8 @@ def test_current_pensions_follow_the_minimum_pension() -> None:
 def test_current_pensions_in_francs_rise_with_the_minimum_pension(year: int) -> None:
     """Men aged 70 at the end of the year before: their mean pension in francs changes by the
     adjustment of the minimum pension times the ageing factor of the age 70 (2027: from 1260
-    to 1280 francs, 2029: from 1280 to 1305 francs)."""
-    base = results("base")
+    to 1280 francs, 2029: from 1280 to 1305 francs), without the later cut of the husbands."""
+    base = without(LATER_CUT)
     position = year - 2025
     first = base.benefits.first_observed_age
     minimum = base.yearly["minimum_pension"].to_numpy()
@@ -450,9 +466,14 @@ def test_current_pensions_in_francs_rise_with_the_minimum_pension(year: int) -> 
 def test_children_pensions_follow_the_old_age_pensions_times_the_share_of_the_young() -> None:
     """Children's pensions in Switzerland and abroad: the number of old-age pensions of the place
     times the share of the persons under the age limit in the population, and the minimum
-    pension (decision C-2.6). With an age limit of 18 the share is that under 18."""
+    pension (decision C-2.6). With an age limit of 18 the share is that under 18. That is the rule
+    without the births, the ages and the income of the parents (``test_children.py``) and with the
+    December for the whole year."""
+    parents = ("growth_by_births", "follows_new_pension")
+    simple = {f"child_pension_{rule}": 0 for rule in parents} | {"child_pensions_by_parents_age": 0}
     for limit in (25, 18):
-        parameters = with_values(inputs("base"), child_pension_age_limit=limit)
+        others = {"child_pension_age_limit": limit, TWO_YEAR_ENDS: 0, **simple}
+        parameters = with_values(inputs("base"), **others)
         outcome = run(parameters)
         yearly = outcome.yearly
         population = outcome.demography.population.population
@@ -478,11 +499,12 @@ def test_children_pensions_follow_the_old_age_pensions_times_the_share_of_the_yo
 
 
 def test_new_pensions_follow_the_trend_until_2040_then_the_structural_factor() -> None:
-    """Men: 1,5912 minimum pensions in 2025, 0,0036 less per year until 2040 (the mean yearly
-    change from 2020 to 2025). After 2040 the level grows by η times the structural factor each
-    year, at most to the maximum pension (decision C-3.7)."""
+    """Men: 1,5912 minimum pensions in 2025, 0,0034 less per year until 2040 (the mean yearly
+    change from 2019 to 2024, decision C-3.5). After 2040 the level grows by η times the
+    structural factor each year, at most to the maximum pension (decision C-3.7). The later cut of
+    the husbands comes on top and is switched off here."""
     parameters = inputs("base")
-    new_level = results("base").yearly["new_pension_level_men"]
+    new_level = without(LATER_CUT).yearly["new_pension_level_men"]
     assert new_level[2025] == pytest.approx(1.5912, abs=5e-5)
     assert new_level[2040] == pytest.approx(new_level[2025] - 15 * 0.0034)
     position = list(parameters.years).index(2041)
@@ -497,8 +519,9 @@ def test_pensions_abroad_follow_those_in_switzerland() -> None:
     """Men abroad: 19,44 percent of the pension sum of the men in Switzerland in 2025, 0,18
     percentage points more per year until 2040 (least-squares line through 2015 to 2025). Their
     number: 54,30 percent of the pensions of men in Switzerland, 0,32 percentage points less
-    per year."""
-    yearly = results("base").yearly
+    per year. The columns by year hold the mean of two year ends, so the December rule applies
+    here (decision C-5.8)."""
+    yearly = without(TWO_YEAR_ENDS).yearly
     ratio = (
         yearly["mean_pension_abroad_men"]
         * yearly["old_age_pensioners_abroad_men"]
@@ -629,15 +652,19 @@ def test_supplement_stays_with_the_cohorts_1961_to_1969() -> None:
 
 def test_orphan_pensions_follow_the_deaths_below_a_fixed_age() -> None:
     """Orphans' pensions follow the expected deaths of both sexes from the first contribution age
-    to below the fixed age of 65 (decision C-2.5), whatever the reference age."""
+    to below the fixed age of 65 (decision C-2.5), whatever the reference age. A year pays for the
+    mean of its two ends (decision C-5.8); from 2027 on both are in the table."""
     parameters, base = inputs("base"), results("base")
     first = int(parameters.at_start("contribution_first_age"))
     limit = int(parameters.at_start("orphan_driver_age_limit"))
-    deaths = (base.demography.inputs.death_probability * base.demography.population.population)[:4]
+    deaths = (base.demography.inputs.death_probability * base.demography.population.population)[:5]
     driver = deaths[:, MEN, first:limit].sum(axis=1) + deaths[:, WOMEN, first:limit].sum(axis=1)
-    scale = (base.yearly["minimum_pension"].to_numpy() * parameters["pension_calibration"])[:4]
-    paid = base.yearly["orphan_pensions"].to_numpy()[:4]
-    np.testing.assert_allclose(paid / paid[0], driver * scale / (driver[0] * scale[0]))
+    of_the_year = (driver[:-1] + driver[1:]) / 2
+    minimum = base.yearly["minimum_pension"].to_numpy()
+    scale = (minimum * parameters["pension_calibration"])[1:5]
+    paid = base.yearly["orphan_pensions"].to_numpy()[1:5]
+    expected = of_the_year * scale
+    np.testing.assert_allclose(paid / paid[0], expected / expected[0])
 
 
 # --------------------------------------------------------------------------------------
@@ -794,13 +821,20 @@ def test_share_without_thirteenth_pension_is_empty_before_there_is_one() -> None
         ({"pension_trend_last_year": 2130}, "Durchschnittliche Altersrente im Ausland"),
         ({"old_age_pensions_abroad_men": 0}, "Altersrenten im Ausland im Dezember, Männer"),
         ({"expenditure_start": 50000}, "kleiner als die ordentlichen Renten"),
-        ({"reference_age_women_cohort_1961": 65}, "erreicht kein Jahrgang"),
+        (
+            {"women_take_up_rule": 0, "reference_age_women_cohort_1961": 65},
+            "erreicht kein Jahrgang",
+        ),
         ({"early_withdrawal_years": 0}, "kein Jahrgang unter 65 Jahren im Vorbezugsalter"),
-        ({"old_age_pensions_early_women": 100000}, "Bezugsquote unter 0 oder über 1"),
+        (
+            {"women_take_up_rule": 0, "old_age_pensions_early_women": 100000},
+            "Bezugsquote unter 0 oder über 1",
+        ),
+        ({"old_age_pensions_early_women": 200000}, "beim Vorbezug eine Quote von 1.264"),
         ({"maximum_pension_factor": 1}, "Neurente der Männer in der Schweiz"),
         (
             {"new_pension_trend_women": 0.01, "pension_trend_last_year": 2100},
-            "Neurente der Frauen in der Schweiz",
+            "Durchschnittliche Altersrente in der Schweiz, Frauen",
         ),
     ],
 )
