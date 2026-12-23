@@ -644,6 +644,23 @@ def test_projection_with_certain_death_keeps_half_of_the_net_migrants() -> None:
 
 
 # ---------------------------------------------------------------------------------------------
+# projection.py: the limit of the emigration (Entscheid A-1.9)
+# ---------------------------------------------------------------------------------------------
+
+
+def test_emigrants_never_exceed_the_limit_times_the_rates() -> None:
+    """Rates 0.1 everywhere, 100 and 300 persons at age 1, no children: 0.1 · 400 = 40 persons
+    leave at the official rates. 60 emigrations are 1.5 times that and pass a limit of 2; of 100
+    only 2 · 40 = 80 leave, 20 and 60 by sex."""
+    rate = np.full((2, 2), 0.1)
+    at_start = np.array([[0.0, 100.0], [0.0, 300.0]])
+    children = np.zeros(2)
+    assert emigrants_by_age(60.0, rate, at_start, children, 2.0)[:, 1] == pytest.approx([15, 45])
+    assert emigrants_by_age(100.0, rate, at_start, children, 2.0)[:, 1] == pytest.approx([20, 60])
+    assert emigrants_by_age(100.0, rate, at_start, children)[:, 1] == pytest.approx([25, 75])
+
+
+# ---------------------------------------------------------------------------------------------
 # projection.py: a population that runs empty
 # ---------------------------------------------------------------------------------------------
 

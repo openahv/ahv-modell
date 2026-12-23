@@ -652,7 +652,7 @@ the ruling of the ECHR, with the other values the chapter shows (Entscheid C-3.5
 CALIBRATION_AND_RULE_VARIANTS = (
     ("pension_calibration", (1.0,)),
     ("contribution_calibration", (1.0,)),
-    ("fund_real_return_spread_when_negative", (-0.006, -0.02)),
+    ("fund_debt_real_interest", (0.014, 0.0)),
     ("orphan_driver_age_limit", (60.0, 70.0)),
     ("ageing_factor_pairs", (1.0, 3.0)),
 )

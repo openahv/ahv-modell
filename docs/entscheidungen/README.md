@@ -218,6 +218,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [A-1.6](A-1-fortschreibung-der-bevoelkerung.md#a-1-6) | Wanderung und Geburten im Lauf des Jahres | Wie lange zählen Zu- und Wegziehende und Neugeborene im Jahr ihres Ereignisses? | KI (Claude) |
 | [A-1.7](A-1-fortschreibung-der-bevoelkerung.md#a-1-7) | Geschlechterverhältnis bei Geburt | Wie teilt das Modell die Geburten auf Knaben und Mädchen auf? | KI (Claude) |
 | [A-1.8](A-1-fortschreibung-der-bevoelkerung.md#a-1-8) | Restlebenserwartung als Periodenwert | Welche Lebenserwartung weist das Modell aus, und wie rechnet es sie? | KI (Claude) |
+| [A-1.9](A-1-fortschreibung-der-bevoelkerung.md#a-1-9) | Obergrenze der Auswanderung | Was rechnet das Modell, wenn eine eigene Einstellung die Bevölkerung so stark schrumpfen lässt, dass die feste Zahl der Auswanderungen nicht mehr zu ihr passt? | KI (Claude) |
 
 ### A-2 [Altersprofile und Steuerung](A-2-altersprofile-und-steuerung.md)
 
@@ -297,6 +298,8 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [C-1.1](C-1-rentenalter-und-rentenbezug.md#c-1-1) | Referenzalter je Jahrgang, einmal für alle Module | Wie bestimmt das Modell das Referenzalter einer Person, und rechnen alle Teile des Modells mit demselben Wert? | KI (Claude) |
 | [C-1.2](C-1-rentenalter-und-rentenbezug.md#c-1-2) | Bezugsquoten nach Alter | Welcher Anteil der Bevölkerung bezieht in welchem Alter eine Altersrente in der Schweiz? | KI (Claude) |
 | [C-1.3](C-1-rentenalter-und-rentenbezug.md#c-1-3) | Basisjahr beobachtet, Regler ab 2026 | Verändern Regler des Referenzalters das Basisjahr 2025? | KI (Claude) |
+| [C-1.4](C-1-rentenalter-und-rentenbezug.md#c-1-4) | Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten | Wie gross ist die Wirkung eines höheren Referenzalters auf die AHV, woraus besteht sie, und stimmt sie mit den Zahlen des Bundesrates überein? | KI (Claude) |
+| [C-1.5](C-1-rentenalter-und-rentenbezug.md#c-1-5) | Wirkung eines tieferen Referenzalters | Was kostet es, wenn das Referenzalter sinkt, zum Beispiel auf 64 Jahre? | KI (Claude) |
 
 ### C-2 [Hinterlassenen- und Kinderrenten](C-2-hinterlassenen-und-kinderrenten.md)
 
@@ -397,6 +400,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | Kürzel | Titel | Frage | Festgelegt von |
 |---|---|---|---|
 | [D-3.1](D-3-kennzahlen.md#d-3-1) | Kennzahlen | Welche Kennzahlen weist das Modell neben den Beträgen aus, und wie sind sie definiert? | KI (Claude) |
+| [D-3.2](D-3-kennzahlen.md#d-3-2) | Finanzierungsbedarf und Wert eines Punktes | Was heisst ein zusätzlicher Mehrwertsteuer-Punkt oder ein zusätzliches Lohnprozent, und wie rechnet die Webseite daraus den Finanzierungsbedarf? | KI (Claude) |
 
 ### D-4 [Abgleich mit dem BSV](D-4-abgleich-mit-dem-bsv.md)
 
@@ -469,7 +473,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [L-4.2](L-4-stochastische-projektion.md#l-4-2) | Zufallsgrössen und Prozesse | Welche Annahmen schwanken in der Simulation, und nach welchem Gesetz? | KI (Claude) |
 | [L-4.3](L-4-stochastische-projektion.md#l-4-3) | Schätzung aus den Messreihen | Wie gross, wie beharrlich und wie verbunden sind die Schwankungen, und aus welchen Jahren wird das geschätzt? | KI (Claude) |
 | [L-4.4](L-4-stochastische-projektion.md#l-4-4) | Zahl der Läufe, Startwert und gespeichertes Ergebnis | Wie viele Läufe rechnet die Simulation, wie bleibt sie nachrechenbar, und was wird gespeichert? | KI (Claude) |
-| [L-4.5](L-4-stochastische-projektion.md#l-4-5) | Prüfung des Fächers | Woran wird geprüft, ob der Fächer zu eng oder zu weit ist? | KI (Claude) |
+| [L-4.5](L-4-stochastische-projektion.md#l-4-5) | Prüfung des Fächers | Woran wird geprüft, ob der Fächer zu eng oder zu weit ist, und wie stark hängt er an der Methode? | KI (Claude) |
 | [L-4.6](L-4-stochastische-projektion.md#l-4-6) | Darstellung auf der Webseite | Wie zeigt die Webseite den Fächer und die Wahrscheinlichkeiten? | KI (Claude) |
 
 <a id="v-pruefung-an-der-vergangenheit"></a>

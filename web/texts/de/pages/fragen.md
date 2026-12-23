@@ -12,27 +12,63 @@ abschnitte: zu
 
 ## Wann ist der Fonds der AHV leer?
 
-Nach der Rechnung von OpenAHV sinkt der Fonds [[m fund_below_one_expenditure_first base]] unter die Ausgaben eines Jahres und ist [[m fund_negative_first base]] aufgebraucht (Bevölkerung nach dem Referenzszenario des BFS). Mit «BFS tief» ist es [[m fund_negative_first low]] so weit, mit «BFS hoch» [[m fund_negative_first high]].
+Nach der Rechnung von OpenAHV sinkt der Fonds [[m fund_below_one_expenditure_first base]] unter die Ausgaben eines Jahres und ist [[m fund_negative_first base]] leer (Bevölkerung nach dem Referenzszenario des BFS). Mit «BFS tief» ist es [[m fund_negative_first low]] so weit, mit «BFS hoch» [[m fund_negative_first high]].
 
 Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin das heutige Gesetz ohne Reform führt. [Zur Grafik auf der Startseite](index.html)
 
 ## Wie wahrscheinlich ist es, dass der Fonds leer wird?
 
-Das Modell rechnet jedes Szenario 1000-mal. Jedes Mal schwanken Geburten, Lebenserwartung, Wanderung, Löhne, Teuerung und die Rendite des Fonds zufällig, so stark wie in den gemessenen Jahren; dazu kommen die Fehler, die das Modell früher bei den Ausgaben gemacht hat (Monte-Carlo-Simulation). Um «BFS Referenz» ist der Fonds im Median [[w leer 50 base]] leer; mit 90 Prozent Wahrscheinlichkeit nicht vor [[w leer 10 base]], und in [[w nie base]] der Läufe ist er bis [[j last_year]] nie im Minus. Dass er 2040 unter der Hälfte einer Jahresausgabe liegt, hat die Wahrscheinlichkeit [[w unter 50 2040 base]]; dass er 2050 im Minus ist, [[w unter 0 2050 base]].
+Niemand kennt die künftigen Geburten, Löhne oder Renditen. Darum rechnet das Modell jedes Szenario 1000-mal und lässt sie jedes Mal anders ausfallen, so stark schwankend wie in den gemessenen Jahren; dazu kommen die Fehler, die das Modell früher bei den Ausgaben gemacht hat (Monte-Carlo-Simulation). Mit «BFS Referenz» ist der Fonds in der Hälfte der Läufe spätestens [[w leer 50 base]] leer, in 1 von 10 Läufen schon [[w leer 10 base]]. In [[w nie base]] der Läufe ist er bis [[j last_year]] nie im Minus. 2040 liegt er in [[w unter 50 2040 base]] der Läufe unter der Hälfte einer Jahresausgabe, 2050 ist er in [[w unter 0 2050 base]] der Läufe im Minus.
 
-Diese Wahrscheinlichkeiten gelten nur unter den Annahmen des Modells. Reformen, Gesetzesänderungen und Krisen, die grösser sind als alles Gemessene, sind nicht darin, und für Reformen gibt es keine Wahrscheinlichkeit. Den Fächer zeigt der [Rechner](rechner.html) mit dem Kästchen «Unsicherheit (Monte-Carlo)». [[d L-4.1]]
+Diese Zahlen gelten nur unter den Annahmen des Modells. Reformen, Gesetzesänderungen und Krisen, die grösser sind als alles Gemessene, sind nicht darin, und für Reformen gibt es keine Wahrscheinlichkeit. Die wahre Unsicherheit ist darum eher grösser. Den Fächer zeigt der [Rechner](rechner.html) unter «Mehr zu dieser Grafik» mit dem Kästchen «Unsicherheit (Monte-Carlo)». [[d L-4.1]]
 
-## Was passiert, wenn das Rentenalter steigt?
+## Wie gut waren frühere Prognosen?
 
-Das Modell rechnet es durch. Ein Beispiel: Referenzalter 66 statt 65, ab sofort. Die fertige Rechnung steht auf der [Startseite unter «Was wäre, wenn …?»](index.html#was-wäre-wenn-). Im [Rechner](rechner.html) stellen Sie das Alter selbst ein und sehen den Fonds sofort.
+Beim Fonds lagen sie meist zu tief. Der helle Schatten um die Linie zeigt die grösste frühere Abweichung von Modell und BSV, gleich weit nach oben und unten. In Wirklichkeit stand der Fonds ab dem vierten Jahr nach jeder Prognose besser da als vorausgesagt. Ein Teil davon kommt von neuen Gesetzen (zum Beispiel STAF, seit 2020), die eine Prognose nicht kennen kann. Zudem wuchsen die Renten nach den Prognosen ab 2015 und 2017 langsamer und die Einnahmen nach jenen ab 2019 und 2021 schneller als gedacht. Das heisst nicht, dass es wieder so kommt.
+
+Schatten und Fächer sind zwei verschiedene Dinge: Der Schatten ist Erfahrung und reicht nur bis 2033. Der Fächer ist eine Rechnung mit Zufall und reicht bis [[j last_year]]. [[d V-5.1]]
+
+## Nur Rentenalter 66, und die ganze Kurve steigt? Reicht das?
+
+Die Kurve steigt, weil in jedem Jahr ein Jahrgang weniger eine Rente bezieht und viele länger Beiträge zahlen: Das bringt jedes Jahr rund [[b gewinn_von]] bis [[b gewinn_bis]] Prozent der Ausgaben, etwa so viel, wie ohne Reform fehlt ([[b luecke_von]] bis [[b luecke_bis]] Prozent). Ganz reicht es nicht: Der Fonds bleibt zwar über null, liegt aber bis [[b bis]] unter einer Jahresausgabe, dem Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Zudem zahlen andere Kassen mehr, vor allem die Invalidenversicherung (der Bundesrat nannte bei der Renteninitiative rund 250 Mio. Franken für 2032); das rechnet dieses Modell nicht.
+
+**Was unsicher ist:** Wie viele wirklich später gehen, und wie stark die Rente gekürzt wird, wenn jemand früher geht. Mit dem Satz von heute ([[b satz]] pro Jahr, ein Leben lang) steht der Fonds [[b jahr]] bei [[b gesetz]]. Mit einem Satz, bei dem die AHV weder gewinnt noch verliert ([[b satz_neutral]]), sind es [[b neutral]], ohne Kürzung [[b ohne]]. Der Satz von heute rechnet auf lange Sicht eher zu günstig: Er stammt von 1997, und seither leben die Menschen länger.
+
+Das Beispiel steht auf der [Startseite unter «Was wäre, wenn …?»](index.html#was-wäre-wenn-). Im [Rechner](rechner.html) stellen Sie das Alter, den Anteil, der im Verhalten ankommt («Weitergabe»), und das Mindestalter des Vorbezugs selbst ein. [[d C-1.4]]
+
+## Wer zahlt was: AHV, Ergänzungsleistungen und die zwei Töpfe?
+
+- **AHV:** zahlt die Renten. Ihr Geld kommt aus Lohnbeiträgen, vom Bund und aus der Mehrwertsteuer. Was übrig bleibt oder fehlt, geht in den AHV-Fonds oder kommt aus ihm.
+- **Erziehungs- und Betreuungsgutschriften:** sind kein eigener Topf. Sie erhöhen die Rente von Menschen, die Kinder erziehen oder Angehörige betreuen. Die AHV zahlt sie mit der Rente ([[d C-3.4]]).
+- **Ergänzungsleistungen (EL):** bekommt, wem die Rente nicht zum Leben reicht. Bund und Kantone zahlen sie aus Steuern (Art. 13 ELG), nicht die AHV.
+- **Kapital pro Geburt:** eine Idee zum Ausprobieren, heute kein Gesetz. Ein eigener Topf, getrennt vom AHV-Fonds. Er zahlt jedem Jahrgang ab dem Rentenalter eine Rente, die einen Teil der AHV-Rente ersetzt. Er entlastet darum die AHV.
+- **Solidaritätsfonds:** auch eine Idee zum Ausprobieren. Ein eigener Topf, der allen gehört und später einen Teil der EL zahlt. Er entlastet Bund und Kantone.
+
+Der <a href="rechner.html#birth_capital_amount=30000&amp;solidarity_fund_amount=5000">Rechner mit beiden Töpfen</a> zeigt unter der Grafik des AHV-Fonds, wie viel Geld in welchem Jahr in jedem Topf liegt ([[d D-5.2]], [[d D-6.4]]).
+
+## Spart die AHV, wenn die Ergänzungsleistungen sinken?
+
+Nein. Die EL stehen nicht in der Rechnung der AHV. Sinken sie, sparen Bund und Kantone. Die Verbindung läuft in die andere Richtung: Die AHV-Rente zählt bei den EL als Einkommen (Art. 9 und 11 ELG). Ist die Rente tiefer, sind darum die EL höher ([[d D-6.3]]).
 
 ## Was steckt in den 100 % beim Fonds?
 
 100 % sind alle Ausgaben des jeweiligen Jahres: die Zahl der Renten, die Anpassung der Renten an Preise und Löhne (der Mischindex), die 13. Altersrente und alles Übrige. Wächst die Rente mit den Löhnen, wächst darum auch das, was 100 % bedeutet. Im [Rechner](rechner.html) zeigt «Woher?» bei jedem Wert des Fonds in Prozent, woraus das Wachstum der Ausgaben besteht ([[d C-4.6]]).
 
+## Was bringt ein Mehrwertsteuer-Punkt oder ein Lohnprozent?
+
+Der [Rechner](rechner.html) sagt unter «Wie viel fehlt?», wie viele Prozentpunkte es zusätzlich braucht, damit der Fonds ein Ziel erreicht. Ein Mehrwertsteuer-Punkt heisst dabei: Der Normalsatz steigt um 1 Punkt, die tieferen Sätze steigen im gleichen Verhältnis. Ein Lohnprozent ist 1 Prozentpunkt des Beitragssatzes, je zur Hälfte bei Arbeitnehmenden und Arbeitgebenden. Beide Erträge sind mit den Zahlen des Bundesrates zu AHV 2030 verglichen und stimmen auf rund 1 Prozent ([[d D-3.2]]).
+
+## Warum fällt die Linie des Fonds in Stufen?
+
+Die Renten werden in der Regel alle zwei Jahre angepasst, zum Beispiel 2027 und 2029. In diesen Jahren steigen die Ausgaben deutlich stärker als in den Jahren dazwischen. 2026 kommt die 13. Altersrente dazu. Darum fällt der Fonds 2027 und 2029 stärker und 2028 schwächer. Die Finanzperspektiven des BSV zeigen dieselben Stufen. Unter jeder Grafik legt «Mehr zu dieser Grafik» mit dem Kästchen «Finanzperspektiven des BSV zeigen» die Linie des BSV daneben.
+
+## Was heisst es, wenn der Fonds unter null liegt?
+
+Der Fonds ist dann leer. Die Linie zeigt, wie viel Geld seither fehlt, samt Zins. Es ist kein Geld, sondern eine Lücke, und das Gesetz sieht sie nicht vor: Der Fonds soll in der Regel nicht unter die Ausgaben eines Jahres sinken (Art. 107 Abs. 3 AHVG). Die Politik müsste vorher handeln. Der Zins auf der Lücke ist eine eigene Annahme. Wer im [Rechner](rechner.html) die Rendite des Fonds erhöht, ändert nur, was sein Vermögen einbringt; den Schuldzins stellt eine eigene Karte ein ([[d D-2.5]]).
+
 ## Wie viel bringt ein anderes Gewicht der Löhne im Mischindex?
 
-Das hängt vom Jahr ab: Die Renten wachsen jedes Jahr etwas langsamer, und der Unterschied summiert sich. Im [Rechner](rechner.html) zeigt die Karte des Mischindexes ihre Wirkung allein in Milliarden Franken pro Jahr, und unter «Wirkung Ihrer Einstellungen» steht bei mehreren Einstellungen, was jede allein bewirkt und was das Zusammenwirken ausmacht ([[d L-3.5]]). Die Rechnung und der Vergleich mit Zahlen des Bundesrates und einer Expertise für das BSV stehen in [[d C-4.6]].
+Das hängt vom Jahr ab: Die Renten wachsen jedes Jahr etwas langsamer, und der Unterschied summiert sich. Zählen die Löhne ab sofort nur noch 25 statt 50 Prozent, spart die AHV im Mittel der Jahre 2030 bis 2040 [[e mischindex_viertel 2030 2040]] pro Jahr. Im Jahr 2050 sind es [[e mischindex_viertel 2050 2050]] (laufende Preise). Eine zweite Rechnung nur mit den veröffentlichten Zahlen des BSV kommt bis 2040 auf eine ähnliche Grösse. Im [Rechner](rechner.html) zeigt die Karte des Mischindexes ihre Wirkung allein in Milliarden Franken pro Jahr, und unter «Wirkung Ihrer Einstellungen» steht bei mehreren Einstellungen, was jede allein bewirkt und was das Zusammenwirken ausmacht ([[d L-3.5]]). Die Rechnung und der Vergleich mit Zahlen des Bundesrates und einer Expertise für das BSV stehen in [[d C-4.6]].
 
 ## Kann ich dem Modell trauen?
 

@@ -25,6 +25,23 @@ so the module shows it as a line of its own and does not distribute it (the alte
 Shapley values or the effect of a lever on top of all others, need many more runs or give another
 answer for each order; decision L-3.5).
 
+**What is shown** (Entscheid L-3.5, point 4). Three things are kept apart, because a reader mixed
+them up: the change *in one year* (expenditure :math:`A`, revenue :math:`E`, interest of the fund
+:math:`Z^{\text{F}}`, result), the change *added up* since the first year with an effect, and the
+*level* of the quantity of the figure without and with the setting. The three fit together in both
+price bases, because the interest is what the fund moves by beyond the revenue and expenditure
+(@eq-wirkung-zins):
+
+.. math::
+
+    Z^{\text{F}}(t) = F(t) - F(t-1) - U(t), \qquad
+    \sum_{s \le t} \bigl(\Delta U(s) + \Delta Z^{\text{F}}(s)\bigr) = \Delta F(t)
+
+At current prices :math:`Z^{\text{F}}` is the investment result :math:`K`. At prices of the base
+year it is the investment result after the loss of purchasing power of the fund,
+:math:`K/I_p - F^{\text{real}}(t-1)\,\pi/(1+\pi)`, the devaluation of the capital in the tables of
+the BSV (Entscheid D-2.3): about the real return times the wealth.
+
 A lever is one card of the website: the parameters that belong together (the support point at the
 horizon and the one of 2130, the start year and the amount of a lever) are one lever. The start of
 the own path of a development at the last measured value is a lever of its own, the switch
@@ -39,28 +56,71 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from typing import Any
 
 import numpy as np
+import pandas as pd
 
-EFFECT_YEARS = (2030, 2040, 2050, 2070, 2100)
-"""The years the website shows the effect for (every column of the table of a lever)."""
+FLOWS = ("expenditure", "revenue_excl_capital_income", "interest", "result")
+"""What moves the fund in one year: expenditure, revenue without capital income, the interest of the
+fund and the result with it (revenue minus expenditure plus interest)."""
 
-AMOUNTS = ("expenditure", "revenue_excl_capital_income", "pay_as_you_go_result", "fund")
-"""The amounts of the yearly table with an effect: expenditure, revenue without capital income,
-yearly result of the pay-as-you-go system and the fund, each in million francs at current prices
-and (suffix ``_2025_prices``) at prices of 2025."""
+SUMS = ("sum_before_interest", "sum_interest", "sum_result")
+"""The same added up from the first projection year on: revenue minus expenditure, the interest and
+both together, which is the change of the fund since the base year."""
 
-EFFECT_COLUMNS = (
-    *AMOUNTS,
-    *(f"{name}_2025_prices" for name in AMOUNTS),
-    "fund_ratio",
-)
-"""The columns of the yearly table the effect is computed for; ``fund_ratio`` is in percent of one
-year's expenditure (the effect is in percentage points)."""
+REAL = "_2025_prices"
+"""Suffix of the columns at prices of the base year."""
+
+EFFECT_COLUMNS = tuple(f"{name}{suffix}" for suffix in ("", REAL) for name in (*FLOWS, *SUMS))
+"""The columns the effect is computed for, in million francs, at current prices and (suffix
+``_2025_prices``) at prices of 2025."""
+
+LEVEL = "level"
+"""Key of the quantity of the figure in the columns of a run: its values, not a difference."""
+
+SMALLEST_EFFECT = 1e-6
+"""A change below this (million francs, one franc) is rounding and not an effect."""
 
 Values = Mapping[str, Any]
 """The settings of the website: parameter ID -> setting (:data:`ahv_model.web_export.Setting`)."""
 
 Columns = dict[str, np.ndarray]
-"""Column -> values in the effect years, ``[year]``."""
+"""Column -> one value per model year, ``[year]``."""
+
+
+def account_columns(yearly: pd.DataFrame) -> Columns:
+    """The columns of :data:`EFFECT_COLUMNS` of one run (module docstring).
+
+    Parameters
+    ----------
+    yearly : pandas.DataFrame
+        The yearly table of a run, one row per year from the base year on.
+
+    Returns
+    -------
+    dict[str, numpy.ndarray]
+        One value per year, million francs. The base year is measured and the same in every run:
+        its interest and its sums are zero.
+    """
+    columns: Columns = {}
+    for suffix in ("", REAL):
+        expenditure, revenue, fund = (
+            yearly[f"{name}{suffix}"].to_numpy(dtype=float)
+            for name in ("expenditure", "revenue_excl_capital_income", "fund")
+        )
+        before_interest = revenue - expenditure
+        interest = np.diff(fund, prepend=fund[0]) - before_interest
+        interest[0] = 0.0
+        sum_before_interest = np.cumsum(before_interest) - before_interest[0]
+        values = {
+            "expenditure": expenditure,
+            "revenue_excl_capital_income": revenue,
+            "interest": interest,
+            "result": before_interest + interest,
+            "sum_before_interest": sum_before_interest,
+            "sum_interest": np.cumsum(interest),
+            "sum_result": fund - fund[0],
+        }
+        columns.update({f"{name}{suffix}": value for name, value in values.items()})
+    return columns
 
 
 def lever_groups(
@@ -148,18 +208,32 @@ def split_levers(
 
 
 def _difference(run: Columns, reference: Columns) -> Columns:
-    return {column: run[column] - reference[column] for column in run}
+    return {name: run[name] - values for name, values in reference.items() if name != LEVEL}
 
 
-def _listed(columns: Columns) -> dict[str, list[float]]:
-    return {column: [float(value) for value in numbers] for column, numbers in columns.items()}
+def _numbers(values: np.ndarray) -> list[float | None]:
+    return [None if np.isnan(value) else float(value) for value in values]
+
+
+def _listed(columns: Columns) -> dict[str, list[float | None]]:
+    return {column: _numbers(values) for column, values in columns.items()}
+
+
+def _level(columns: Columns) -> list[float | None] | None:
+    return _numbers(columns[LEVEL]) if LEVEL in columns else None
+
+
+def _since(effect: Columns, years: Sequence[int]) -> int | None:
+    """The first year in which the setting changes an amount; ``None`` if it changes none."""
+    changed = np.any([np.abs(values) > SMALLEST_EFFECT for values in effect.values()], axis=0)
+    return int(years[int(np.argmax(changed))]) if changed.any() else None
 
 
 def lever_effects(
     run_columns: Callable[[Values], Columns],
     values: Values,
+    years: Sequence[int],
     groups: Mapping[str, Sequence[str]] | None = None,
-    years: Sequence[int] = EFFECT_YEARS,
     switchable: Collection[str] = (),
 ) -> dict[str, Any]:
     """The effect of every lever on its own, of all together, and the rest (module docstring).
@@ -168,53 +242,53 @@ def lever_effects(
     ----------
     run_columns : Callable[[Mapping[str, Any]], dict[str, numpy.ndarray]]
         Runs the model for the settings (``{}`` is the reference scenario) and returns the
-        columns of :data:`EFFECT_COLUMNS` in the years ``years``. A call that the model refuses
-        (``ValueError`` or ``AssertionError``) is a lever that has no result on its own.
+        columns of :data:`EFFECT_COLUMNS`, one value per year, and under :data:`LEVEL` the
+        quantity of the figure. A call that the model refuses (``ValueError`` or
+        ``AssertionError``) is a lever that has no result on its own.
     values : Mapping[str, Any]
         All settings of the person.
+    years : Sequence[int]
+        The model years.
     groups : Mapping[str, Sequence[str]] | None
         The levers (:func:`lever_groups`).
-    years : Sequence[int]
-        The years of the effect.
     switchable : Collection[str]
         The parameters that have the switch (:func:`split_levers`).
 
     Returns
     -------
     dict[str, Any]
-        ``years``; ``reference`` (the columns of the reference scenario); ``total`` (the columns of
-        all settings minus the reference); ``levers``, a list of ``{id, parameters, effect}`` with
-        the effect of the lever on its own (``None`` if the model refuses it alone); ``together``,
-        the total minus the sum of the levers (``None`` if a lever has no effect on its own).
+        ``years``; ``reference`` and ``total``, each with ``level`` (the quantity of the figure in
+        the reference scenario and with all settings), ``total`` also with ``effect`` (all settings
+        minus the reference) and ``since`` (the first year with an effect, ``None`` without one);
+        ``levers``, a list of ``{id, parameters, effect, level, since}`` for the lever on its own
+        (``None`` for the last three if the model refuses it alone); ``together``, the total effect
+        minus the sum of the levers (``None`` if a lever has no effect on its own).
     """
     reference = run_columns({})
-    total = _difference(run_columns(values), reference)
-    levers = []
+    everything = run_columns(values)
+    total = _difference(everything, reference)
+    rest = {column: numbers.copy() for column, numbers in total.items()}
+    levers: list[dict[str, Any]] = []
     for name, settings in split_levers(values, groups, switchable).items():
+        lever: dict[str, Any] = {"id": name, "parameters": list(settings)}
         try:
-            effect: dict[str, list[float]] | None = _listed(
-                _difference(run_columns(settings), reference)
-            )
+            alone = run_columns(settings)
         except (ValueError, AssertionError):
-            effect = None
-        levers.append({"id": name, "parameters": list(settings), "effect": effect})
-    complete = all(lever["effect"] is not None for lever in levers)
-    together: dict[str, list[float]] | None = None
-    if complete:
-        together = {
-            column: [
-                float(
-                    total[column][position]
-                    - sum(lever["effect"][column][position] for lever in levers)
-                )
-                for position in range(len(years))
-            ]
-            for column in total
-        }
+            levers.append({**lever, "effect": None, "level": None, "since": None})
+            continue
+        effect = _difference(alone, reference)
+        for column, numbers in effect.items():
+            rest[column] -= numbers
+        since = _since(effect, years)
+        levers.append({**lever, "effect": _listed(effect), "level": _level(alone), "since": since})
     return {
-        "years": list(years),
-        "reference": _listed(reference),
-        "total": _listed(total),
+        "years": [int(year) for year in years],
+        "reference": {"level": _level(reference)},
+        "total": {
+            "effect": _listed(total),
+            "level": _level(everything),
+            "since": _since(total, years),
+        },
         "levers": levers,
-        "together": together,
+        "together": _listed(rest) if all(lever["effect"] for lever in levers) else None,
     }

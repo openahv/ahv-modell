@@ -122,9 +122,15 @@ Jahren +9,1 gegen +10,2, bei 65 Jahren +10,5 gegen +9,4 (Test `test_shift_rule_r
 - Ein Verhaltensmodell des Altersrücktritts: verlangte Daten, die keine amtliche Quelle publiziert.
 
 **Wirkung:** Im Basisfall ohne Wirkung ($\Delta = 0$). Setzt man den Regler des Referenzalters der Frauen ab 2026
-auf 66 Jahre (wirksam ab dem Jahrgang 1964, weil das Gesetz die Jahrgänge 1961 bis 1963 festlegt), gibt es 2026
-11’005 und 2030 35’713 Erwerbspersonen mehr, und die Beiträge 2026 liegen um 0,22 Prozent höher (Lauf im Test `test_reference_age_66_for_women_moves_the_cohorts_from_1964_on`,
-`tests/test_labour_model.py`).
+auf 66 Jahre (wirksam ab dem Jahrgang 1964, weil das Gesetz die Jahrgänge 1961 bis 1963 festlegt) und folgt das Verhalten dem
+Referenzalter ganz (Weitergabe 1), gibt es 2026 11’005 und 2030 35’713 Erwerbspersonen mehr, und die Beiträge 2026 liegen um
+0,22 Prozent höher; mit der Voreinstellung der Weitergabe von 0,66 sind es zwei Drittel davon
+([Entscheid C-1.4 (Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten)](C-1-rentenalter-und-rentenbezug.md#c-1-4))
+(Lauf im Test `test_reference_age_66_for_women_moves_the_cohorts_from_1964_on`, `tests/test_labour_model.py`).
+Das erste Alter 55 ist eine Annahme mit Spielraum, die den Zeitpunkt der Beiträge bestimmt: Bei der Renteninitiative liegen die Beiträge
+2030 und 2032 mit 55 beim 1,53fachen und 1,18fachen der Tabelle 5 des Bundes, mit 62 beim 1,19fachen und 1,00fachen; die Beiträge der Frauen
+von AHV 21 sinken dabei von 0,99 auf 0,84 des Bundes. Keine Wahl trifft beide Zahlen, und der Basisfall bleibt für jedes Alter gleich
+([Entscheid C-1.4](C-1-rentenalter-und-rentenbezug.md#c-1-4), Tabelle der Empfindlichkeit).
 
 **Im Modell:** Parameter `participation_shift_first_age` (55); Gleichung @eq-referenzalter-erwerb im Kapitel «Erwerb und
 Lohnsumme»; Funktionen `reference_age_shift` und `shift_for_reference_age` in

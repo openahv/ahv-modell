@@ -39,6 +39,15 @@ para. 1 AHVV):
 rounded to a multiple of the step (parameter ``minimum_pension_rounding``, 5 francs in the base
 case; the equation writes it for 5 francs) and never lower than before. In a year without
 adjustment :math:`m_{\min}(t) = m_{\min}(t-1)`.
+
+**Reform of the minimum pension** (decision C-4.5, point 3). An amount :math:`m^{R}(t)` other than
+that of the last ordinance after :math:`t^{*}` is an amount at the level of :math:`t^{*}`. From its
+start year on it moves every pension by the same share:
+
+.. math::
+
+    m_{\min}^{\text{Reform}}(t) = \operatorname{round}_{5}\bigl(m_{\min}(t)\,
+        m^{R}(t) / m^{R}(t^{*})\bigr)
 """
 
 from __future__ import annotations
@@ -135,9 +144,11 @@ def pension_index(
 
     The weight :math:`w` is the one of the law up to :math:`t^{*}`; a change (reform of the
     website) acts from the year after :math:`t^{*}` at the earliest. In a year in which :math:`w`
-    changes, the index continues from the level of the year before with the new weight (a factor
-    that scales the formula from then on), so that it does not jump. With a constant weight the
-    factor is 1 and the formula holds as written.
+    changes, the index continues from the level of the year before with the new weight
+    (@eq-mischindex-wechsel: a factor that scales the formula from then on), so that it does not
+    jump. The level of year :math:`t^{*}` rests on the components of the ordinance, so a change in
+    the year after keeps what the index makes up for the estimate of the ordinance (decision
+    C-4.3). With a constant weight the factor is 1 and the formula holds as written.
 
     Parameters
     ----------
@@ -178,10 +189,16 @@ def pension_index(
     # A change of the weight must not make the level jump: from the year of the change the index
     # grows with the new weight from the level of the year before. A constant weight (the law)
     # leaves the scale at 1, so the base case is the formula above, bit for bit.
+    # In year t* the level is that of the components of the ordinance, not of the indices reached:
+    # the index makes up the difference in the year after, whatever the weight (decision C-4.3).
+    wage_level = np.where(np.arange(len(wages)) == last_legal, wage_component, wages)
+    price_level = np.where(np.arange(len(prices)) == last_legal, price_component, prices)
     scale = 1.0
     for year in range(last_legal + 1, len(index)):
         if weight[year] != weight[year - 1]:
-            before = weight[year] * wages[year - 1] + (1 - weight[year]) * prices[year - 1]
+            before = (
+                weight[year] * wage_level[year - 1] + (1 - weight[year]) * price_level[year - 1]
+            )
             scale = index[year - 1] / before
         index[year] = scale * mixed[year]
     return index
@@ -274,7 +291,8 @@ def minimum_pension(
     Parameters
     ----------
     legal_pension : numpy.ndarray
-        Amounts of the ordinances in francs per month, ``[year]``; used up to :math:`t^{*}`.
+        Amounts of the ordinances in francs per month, ``[year]``, up to :math:`t^{*}`; afterwards
+        the last amount, or the amount of a reform at the level of :math:`t^{*}`.
     index : numpy.ndarray
         Pension index :math:`M(t)`, ``[year]``.
     inflation : numpy.ndarray
@@ -307,4 +325,10 @@ def minimum_pension(
             if adjusted > pension[year - 1]:
                 pension[year] = adjusted
                 last_increase = year
+    # A reform after t* moves the adjusted pension by its share of the last legal amount; without
+    # one the amounts stay as they are, bit for bit.
+    for year in range(last_legal + 1, len(pension)):
+        if legal_pension[year] != legal_pension[last_legal]:
+            reformed = pension[year] * legal_pension[year] / legal_pension[last_legal]
+            pension[year] = round_to_step(reformed, float(rounding_step[year]))
     return pension

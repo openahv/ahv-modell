@@ -22,7 +22,7 @@ import pandas as pd
 from ahv_model.labour.income import (
     ahv_income,
     contributions,
-    earlier_start_income,
+    earlier_count_contributions,
     gross_income_start,
     index_from_growth,
     labour_volume,
@@ -150,6 +150,7 @@ def run_labour(
     population: np.ndarray,
     reference_age: np.ndarray,
     current_law_reference_age: np.ndarray,
+    behaviour_reference_age: np.ndarray | None = None,
 ) -> LabourResults:
     """Compute module B for one scenario.
 
@@ -164,10 +165,15 @@ def run_labour(
         Population at 31 December from module A, persons, ``[year, sex, age]`` from age 0.
     reference_age : numpy.ndarray
         Reference age of the cohort at each age, years, ``[year, sex, age]``
-        (:func:`ahv_model.reference_age.reference_ages`; Entscheid C-1.1).
+        (:func:`ahv_model.reference_age.reference_ages`; Entscheid C-1.1). The law: it fixes the
+        allowance of working pensioners.
     current_law_reference_age : numpy.ndarray
         The same under current law, to which the tables of the BFS belong
         (:func:`ahv_model.reference_age.current_law_reference_ages`).
+    behaviour_reference_age : numpy.ndarray or None
+        The reference age that the participation rates follow, the share of the rise that
+        reaches behaviour (:func:`ahv_model.reference_age.behavioural_reference_ages`; Entscheid
+        C-1.4). ``None`` is ``reference_age``: every rise reaches behaviour.
 
     Returns
     -------
@@ -177,7 +183,8 @@ def run_labour(
     years = parameters.years
     participation_table = parameters.tables["labour_force_participation"]
     first_age = participation_table.first_age
-    shift = reference_age_shift(reference_age, current_law_reference_age)
+    followed = reference_age if behaviour_reference_age is None else behaviour_reference_age
+    shift = reference_age_shift(followed, current_law_reference_age)
     shift_first_age = parameters["participation_shift_first_age"]
     participation = shift_for_reference_age(
         participation_table.in_years(years), first_age, shift, shift_first_age
@@ -217,18 +224,17 @@ def run_labour(
         pensioners,
     )
     income = ahv_income(gross_start, volume, wage_index, structural_index, allowance, pensioners)
-    income = income + earlier_start_income(
-        income,
-        volume,
-        population,
-        participation_fte,
-        first_age,
-        first_contributing_age,
-        parameters["contribution_years_earlier"],
-        float(parameters.at_start("young_income_ratio")),
-    )
     rate = parameters["contribution_rate_employee"] + parameters["contribution_rate_employer"]
     paid = contributions(parameters["contribution_calibration"], rate, income)
+    paid = paid + earlier_count_contributions(
+        population,
+        participation,
+        first_age,
+        parameters["contribution_count_first_age"],
+        parameters["contribution_years_earlier"],
+        float(parameters.at_start("minimum_contribution_non_employed")),
+        wage_index,
+    )
 
     columns: dict[str, np.ndarray] = {
         "inflation": parameters["inflation"],

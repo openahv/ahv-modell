@@ -524,11 +524,20 @@ def test_pensions_abroad_follow_those_in_switzerland() -> None:
 
 def test_higher_reference_age_moves_the_cohorts_that_follow_only() -> None:
     """Reference age of men 66 from 2030 on: the base year stays as it is, men who were 65
-    before 2030 keep their pension, and men aged 65 at the end of 2030 only draw early."""
+    before 2030 keep their pension, and men aged 65 at the end of 2030 only draw early.
+
+    Behaviour follows the law fully and the window of early drawing moves along (pass-through 1,
+    minimum age follows: the upper limit of decision C-1.4)."""
     parameters = inputs("base")
     path = parameters["reference_age_men"].copy()
     path[parameters.years >= 2030] = 66
-    later = run(replace(parameters, values={**parameters.values, "reference_age_men": path}))
+    following = {
+        "reference_age_pass_through": np.ones(len(parameters.years)),
+        "early_withdrawal_minimum_age_shift": np.ones(len(parameters.years)),
+    }
+    later = run(
+        replace(parameters, values={**parameters.values, "reference_age_men": path, **following})
+    )
     base = results("base").benefits
     pensioners = later.benefits.pensioners
     np.testing.assert_allclose(pensioners[0], base.pensioners[0])
@@ -581,8 +590,17 @@ def test_reference_age_in_every_year_is_the_same_as_from_the_year_after_the_base
 
 def test_men_who_reached_65_by_2025_keep_their_reference_age() -> None:
     """Reference age of men 67 in every year: men born up to 1960 keep 65 and their pensions;
-    men born in 1961 have 67 from 2026 on and draw at most early until the end of 2027."""
-    later = run(with_values(inputs("base"), reference_age_men=67))
+    men born in 1961 have 67 from 2026 on and draw at most early until the end of 2027.
+
+    Behaviour follows the law fully and the window of early drawing moves along (decision C-1.4)."""
+    later = run(
+        with_values(
+            inputs("base"),
+            reference_age_men=67,
+            reference_age_pass_through=1.0,
+            early_withdrawal_minimum_age_shift=1.0,
+        )
+    )
     base = results("base").benefits
     reference_age = later.benefits.reference_age
     assert (reference_age[0, MEN] == 65).all()
@@ -723,11 +741,6 @@ def first_row(yearly: pd.DataFrame) -> dict[str, float]:
     return {str(name): float(value) for name, value in zip(yearly.columns, values, strict=True)}
 
 
-REJECTED_BY_THE_POPULATION = {("immigration", 0.0), ("emigration", 250000.0)}
-"""Slider ends at which the population of module A runs empty before 2130; the projection of
-the population stops there with a message that names both parameters of migration."""
-
-
 @pytest.mark.parametrize(("name", "edge"), slider_edges())
 def test_every_slider_end_gives_possible_results(name: str, edge: float) -> None:
     """One parameter at the lowest or highest value of its slider, in every year: no result of
@@ -735,10 +748,6 @@ def test_every_slider_end_gives_possible_results(name: str, edge: float) -> None
     pension. And the base year stays as observed, unless the parameter describes the base year
     itself (a start value, a calibration factor, law in force in 2025)."""
     parameters = with_values(inputs("base"), **{name: edge})
-    if (name, edge) in REJECTED_BY_THE_POPULATION:
-        with pytest.raises(ValueError, match=r"läuft leer.*immigration.*emigration"):
-            run(parameters)
-        return
     benefits = run(parameters).benefits
     assert_possible(benefits.yearly, parameters["maximum_pension_factor"])
     if not describes_the_base_year(name):
@@ -748,12 +757,13 @@ def test_every_slider_end_gives_possible_results(name: str, edge: float) -> None
 def test_reference_ages_with_a_slider_do_not_describe_the_base_year() -> None:
     """Every slider for a reference age is checked against the observed base year. The reference
     ages of the law of the base year (AHV 21) are fixed: they have no slider and are not among the
-    slider ends (decision Q-2.10)."""
+    slider ends (decision Q-2.10). The share of a rise that reaches behaviour (decision C-1.4) is
+    an assumption with a slider; it acts only with a rise of the reference age."""
     parameters = parameter_set().parameters
     names = [name for name in parameters if "reference_age" in name]
-    assert len(names) == 8
+    assert len(names) == 9
     with_slider = [name for name in names if parameters[name].slider is not None]
-    assert with_slider == ["reference_age_men", "reference_age_women"]
+    assert with_slider == ["reference_age_men", "reference_age_women", "reference_age_pass_through"]
     assert not [name for name in with_slider if describes_the_base_year(name)]
     assert not {name for name, _ in slider_edges()} & (set(names) - set(with_slider))
 

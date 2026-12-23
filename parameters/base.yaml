@@ -379,7 +379,8 @@ parameters:
     description: >-
       Mindestbetrag der vollen Altersrente pro Monat (Art. 34 Abs. 5 AHVG). Von ihm hängen alle Renten ab: Die
       Maximalrente ist das Doppelte, Teilrenten sind Bruchteile. Der Bundesrat passt ihn in der Regel alle
-      zwei Jahre an den Mischindex an.
+      zwei Jahre an den Mischindex an. Am Regler gilt der Betrag zum Stand von 2027 (1280 Franken): 1500 Franken
+      heissen 17 Prozent mehr ab dem Startjahr, danach steigt der Betrag wie alle Renten.
     unit: Franken pro Monat (laufende Preise)
     kind: official
     path: {2011: 1160, 2012: 1160, 2013: 1170, 2014: 1170, 2015: 1175, 2018: 1175, 2019: 1185, 2020: 1185,
@@ -415,7 +416,16 @@ parameters:
     path: {2015: 213.6, 2018: 213.6, 2019: 215.5, 2020: 215.5, 2021: 217.3, 2022: 217.3, 2023: 222.7,
            2024: 222.7, 2025: 229.1, 2026: 229.1, 2027: 232.7}
     scenarios: {}
-    slider: {min: 200.0, max: 300.0, step: 0.1}
+    slider:
+      min: 200.0
+      max: 300.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Verordnung 2027: Die fünf Stände des Rentenindexes gehören zusammen, und ein einzelner
+          lässt sich nicht als Reform mit Startjahr ändern. Wie die Renten steigen, stellt der Regler «Gewicht der
+          Löhne im Mischindex» ein, wie hoch sie sind, der Regler «Minimalrente» (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: rentenanpassung_2015, at: "Art. 4 (213,6 Punkte ab 1.1.2015)"}
       - {id: rentenanpassung_2019, at: "Art. 4 (215,5 Punkte ab 1.1.2019)"}
@@ -440,7 +450,16 @@ parameters:
     kind: official
     value: 2.0
     scenarios: {}
-    slider: {min: 1.75, max: 3.0, step: 0.05}
+    slider:
+      min: 1.75
+      max: 3.0
+      step: 0.05
+      site:
+        offered: false
+        reason: >-
+          Im Modell ist die Maximalrente nur eine Obergrenze für Durchschnittsrenten. Ein höherer Faktor änderte im
+          Modell keine Zahl, in Wirklichkeit stiegen aber die Renten; der Regler führte in die Irre (Entscheid Q-2.10,
+          Punkt 7).
     sources:
       - {id: ahvg_2026, at: "Art. 34 Abs. 3, S. 27 (Höchstbetrag = doppelter Mindestbetrag)"}
     rationale: Gesetzliche Regel, in allen Fassungen 2015 bis 2026 gleich.
@@ -636,6 +655,58 @@ parameters:
       2023 «rund 300 Franken». Das ist keine Kalibrierung im Sinn von Entscheid V-1.4 (die das Basisjahr an die Rechnung
       angleicht), sondern eine Annahme, deren Wert an einer Schätzung des Bundes ausgerichtet ist (Entscheid C-3.11).
 
+  couple_cap_new_pensions_only:
+    label: Höherer Plafond nur für neue Renten
+    description: >-
+      0: Ein höherer Höchstbetrag gilt ab dem Startjahr für alle Ehepaare, auch wenn die Renten schon laufen. 1: Er gilt
+      nur für Renten, die ab dem Startjahr neu beginnen; die Kosten wachsen dann über Jahrzehnte an. Ohne höheren
+      Plafond hat der Wert keine Wirkung.
+    unit: 0 = alle Renten, 1 = nur neue Renten
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; der Bundesrat nennt Kosten für beide Wege (Entscheid C-3.11).
+    value: 0
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 1.0}
+    sources:
+      - {id: br_botschaft_ehepaarinitiative_2025, at: "S. 57 bis 59, Abschnitt 4.6, Tabellen 16 und 17 (neue und laufende Renten), Tabellen 19 und 20 (nur neue Renten)"}
+      - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
+    rationale: >-
+      Die Initiative lässt offen, ob ein höherer Plafond auch für laufende Renten gilt (Botschaft, Abschnitt zum
+      Initiativtext). Die Voreinstellung «alle Renten» folgt der Hauptschätzung des Bundesrates (Entscheid C-3.11).
+
+  couple_cap_age_decline:
+    label: Rückgang des Anteils plafonierter Renten mit dem Alter
+    description: >-
+      Um diesen Anteil pro Altersjahr sind ältere Rentnerinnen und Rentner seltener plafoniert als jüngere, weil mehr von
+      ihnen verwitwet sind. 0,031 heisst rund 3 Prozent weniger je Altersjahr. Der Wert verteilt den Anteil der
+      plafonierten Renten auf die Alter; das Mittel bleibt gleich. Er wirkt nur, wenn ein höherer Plafond nur für neue
+      Renten gilt.
+    unit: Anteil pro Altersjahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Im Basisfall ohne Wirkung. An einer Zahl des Bundesrates für 2035 ausgerichtet und an jener für 2030 geprüft
+      (Entscheid C-3.11).
+    value: 0.031
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.1
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Herleitung: Er ändert im Basisfall nichts (Entscheid C-3.11).
+    sources:
+      - {id: br_botschaft_ehepaarinitiative_2025, at: "S. 57 und 59, Tabellen 17 und 20: Aufhebung 2035 für alle Renten 4310, nur für neue Renten 1610 Mio. Franken; Tabellen 16 und 19: 2030 3843 und 334 Mio. Franken"}
+      - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
+    rationale: >-
+      Hergeleitet mit scripts/plafonierung.py: So gewählt, dass die Aufhebung nur für neue Renten 2035 denselben Teil der
+      Kosten für alle Renten ausmacht wie beim Bundesrat (1610 von 4310 Mio. Franken, 37,4 Prozent). Ohne Altersprofil
+      wären es 29 Prozent. Prüfstein ist das Jahr 2030, das nicht in die Herleitung eingeht: Bundesrat 8,7 Prozent,
+      Modell 7,7 Prozent, ohne Altersprofil 5,7 Prozent (Entscheid C-3.11).
+
   couple_cap_form:
     label: Form der Kosten eines höheren Plafonds
     description: >-
@@ -728,7 +799,15 @@ parameters:
     kind: official
     value: 104.1
     scenarios: {}
-    slider: {min: 100.0, max: 110.0, step: 0.1}
+    slider:
+      min: 100.0
+      max: 110.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Das Modell rechnet nicht mit diesem Wert; er belegt nur die Basis des Rentenindexes. Ein Regler darauf
+          änderte keine Zahl (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: ahvv_2026, at: "Art. 51ter Abs. 1bis Bst. a, S. 35 (104,1 Punkte, Sept. 1977 = 100)"}
     rationale: Festwert der Verordnung. Der Regler dient nur der Vollständigkeit.
@@ -743,7 +822,15 @@ parameters:
     kind: official
     value: 1004.0
     scenarios: {}
-    slider: {min: 900.0, max: 1100.0, step: 1.0}
+    slider:
+      min: 900.0
+      max: 1100.0
+      step: 1.0
+      site:
+        offered: false
+        reason: >-
+          Das Modell rechnet nicht mit diesem Wert; er belegt nur die Basis des Rentenindexes. Ein Regler darauf
+          änderte keine Zahl (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: ahvv_2026, at: "Art. 51ter Abs. 1bis Bst. b, S. 35 (1004 Punkte, Juni 1939 = 100)"}
     rationale: Festwert der Verordnung. Der Regler dient nur der Vollständigkeit.
@@ -802,6 +889,41 @@ parameters:
       Gesetzlicher Wert der Reform AHV 21, in Kraft seit 1.1.2024. Das Gesetz legt das Referenzalter je
       Jahrgang fest; welches Kalenderjahr daraus folgt, rechnet `src/ahv_model/reference_age.py` vor den Modulen
       (Entscheid C-1.1).
+
+  reference_age_pass_through:
+    label: Weitergabe eines anderen Referenzalters an das Verhalten
+    description: >-
+      Anteil einer Erhöhung des Referenzalters, der im Verhalten ankommt. Bei 1 (alle) arbeiten alle Jahrgänge ein
+      Jahr länger und beziehen ihre Rente ein Jahr später, wenn das Referenzalter ein Jahr höher liegt. Bei 0,66
+      sind es zwei Drittel eines Jahres: Ein Teil der Personen hört trotzdem im bisherigen Alter auf zu arbeiten und
+      bezieht die Rente früher, mit der Kürzung des Vorbezugs. Der Wert gilt für die Erwerbsquoten der Älteren
+      (Modul B) und für die Zahl der Altersrenten (Modul C). Was das Gesetz selbst festlegt, folgt dem Referenzalter
+      ganz: Hinterlassenenrenten, Beitragsjahre und der Freibetrag nach dem Referenzalter. Bei einem tieferen
+      Referenzalter gilt der Wert nur für die Erwerbsquoten; die Renten beginnen dann alle früher (Entscheid C-1.5).
+      Im geltenden Recht hat er keine Wirkung.
+    unit: Anteil (1 = alle, 0,66 = zwei Drittel)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wirkt nur bei einem anderen Referenzalter als dem geltenden (Reform); im Basisfall ohne Wirkung. Die
+      Bandbreite ist der Regler selbst: 1 (alle gehen später) ist die obere Grenze, die die Seite im Beispiel
+      «Rentenalter 66» neben der Voreinstellung zeigt.
+    value: 0.66
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 0.01}
+    sources:
+      - {id: entscheid_c_1_4, at: "Entscheid C-1.4"}
+      - {id: bbl_2022_1711, at: "S. 31 der PDF-Datei, Ziff. 4.2.4: Szenario «Zentral» von Ecoplan (2022), das Erwerbsaustrittsalter steigt um 0,66 Jahre je Jahr Rentenalter; S. 25 und S. 51 (Tabelle 5): Wirkung der Renteninitiative auf die AHV"}
+      - {id: bsv_bericht_renteninitiative_2023, at: "S. 4, Tabelle «Finanzperspektiven der AHV: Übersicht»: Umlageergebnis mit und ohne Renteninitiative, 2030 bis 2050"}
+    rationale: >-
+      Der Wert stammt aus der Quelle, nicht aus einer Anpassung: Ecoplan rechnet für das BSV im Szenario «Zentral» mit
+      einem Anstieg des Erwerbsaustrittsalters um 0,66 Jahre je Jahr Rentenalter (Botschaft zur Renteninitiative,
+      Ziff. 4.2.4). Die Quelle misst den Austritt aus dem Erwerb; dass der Bezug der Rente im selben Mass folgt, ist eine
+      Annahme des Modells. Mit diesem Wert, dem Vorbezug ab 63 Jahren (Art. 40 AHVG) und der Kürzung des Vorbezugs (Art. 56bis
+      AHVV) liegt das Modell bei den Ausgaben der Tabelle 5 der Botschaft ohne die 13. Altersrente um 4 und 6 Prozent
+      über dem Bund (Entscheid C-1.4). Der Wert 1 ist die obere Grenze: Für die Frauen von AHV 21 rechnete das BSV 2019
+      mit allen, die später gehen, und das Modell trifft diese Zahl dann auf 2 Prozent. Die Voreinstellung 0,66 gilt
+      für jedes andere Referenzalter; im geltenden Recht ist sie ohne Wirkung.
 
   reference_age_base_year:
     label: Referenzalter des geltenden Rechts im Basisjahr
@@ -908,7 +1030,16 @@ parameters:
     kind: official
     path: {2025: 254.5, 2026: 254.5, 2027: 261.0}
     scenarios: {}
-    slider: {min: 200.0, max: 300.0, step: 0.1}
+    slider:
+      min: 200.0
+      max: 300.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Verordnung 2027: Die fünf Stände des Rentenindexes gehören zusammen, und ein einzelner
+          lässt sich nicht als Reform mit Startjahr ändern. Wie die Renten steigen, stellt der Regler «Gewicht der
+          Löhne im Mischindex» ein, wie hoch sie sind, der Regler «Minimalrente» (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: rentenanpassung_2025, at: "Art. 4 Bst. b (254,5 Punkte für die Lohnentwicklung, Nominallohnindex 2555 Punkte)"}
       - {id: rentenanpassung_2027, at: "Art. 4 Bst. b (261,0 Punkte für die Lohnentwicklung, Nominallohnindex 2620 Punkte)"}
@@ -926,7 +1057,16 @@ parameters:
     kind: official
     path: {2025: 203.7, 2026: 203.7, 2027: 204.4}
     scenarios: {}
-    slider: {min: 150.0, max: 300.0, step: 0.1}
+    slider:
+      min: 150.0
+      max: 300.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Verordnung 2027: Die fünf Stände des Rentenindexes gehören zusammen, und ein einzelner
+          lässt sich nicht als Reform mit Startjahr ändern. Wie die Renten steigen, stellt der Regler «Gewicht der
+          Löhne im Mischindex» ein, wie hoch sie sind, der Regler «Minimalrente» (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: rentenanpassung_2025, at: "Art. 4 Bst. a (203,7 Punkte für die Preisentwicklung, Landesindex 212,1 Punkte)"}
       - {id: rentenanpassung_2027, at: "Art. 4 Bst. a (204,4 Punkte für die Preisentwicklung, Landesindex 212,8 Punkte)"}
@@ -970,7 +1110,16 @@ parameters:
     kind: official
     path: {2025: 2555.0, 2026: 2555.0, 2027: 2620.0}
     scenarios: {}
-    slider: {min: 1000.0, max: 5000.0, step: 1.0}
+    slider:
+      min: 1000.0
+      max: 5000.0
+      step: 1.0
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Verordnung 2027: Die fünf Stände des Rentenindexes gehören zusammen, und ein einzelner
+          lässt sich nicht als Reform mit Startjahr ändern. Wie die Renten steigen, stellt der Regler «Gewicht der
+          Löhne im Mischindex» ein, wie hoch sie sind, der Regler «Minimalrente» (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: rentenanpassung_2025, at: "Art. 4 Bst. b (Nominallohnindex 2555 Punkte, Juni 1939 = 100)"}
       - {id: rentenanpassung_2027, at: "Art. 4 Bst. b (Nominallohnindex 2620 Punkte, Juni 1939 = 100)"}
@@ -988,7 +1137,16 @@ parameters:
     kind: official
     path: {2025: 212.1, 2026: 212.1, 2027: 212.8}
     scenarios: {}
-    slider: {min: 50.0, max: 400.0, step: 0.1}
+    slider:
+      min: 50.0
+      max: 400.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Verordnung 2027: Die fünf Stände des Rentenindexes gehören zusammen, und ein einzelner
+          lässt sich nicht als Reform mit Startjahr ändern. Wie die Renten steigen, stellt der Regler «Gewicht der
+          Löhne im Mischindex» ein, wie hoch sie sind, der Regler «Minimalrente» (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: rentenanpassung_2025, at: "Art. 4 Bst. a (Landesindex 212,1 Punkte, September 1977 = 100)"}
       - {id: rentenanpassung_2027, at: "Art. 4 Bst. a (Landesindex 212,8 Punkte, September 1977 = 100)"}
@@ -1087,12 +1245,79 @@ parameters:
     kind: official
     value: 2
     scenarios: {}
-    slider: {min: 1, max: 5, step: 1}
+    slider:
+      min: 1
+      max: 5
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Das Modell liest den Wert nur im Basisjahr, das beobachtet ist; ein Regler ab 2026 änderte keine Zahl
+          (Entscheid Q-2.10, Punkt 7). Wie sich der Vorbezug mit dem Referenzalter verschiebt, stellt der Regler
+          «Anteil der Erhöhung des Referenzalters, um den das Mindestalter des Vorbezugs steigt» ein.
     sources:
       - {id: ahvg_2026, at: "Art. 40 Abs. 1, S. 31 (Vorbezug ab dem vollendeten 63. Altersjahr)"}
     rationale: >-
       Gesetzlicher Wert. Frauen der Übergangsgeneration können schon ab 62 Jahren vorbeziehen (Art. 40c AHVG);
       das Modell rechnet auch für sie mit zwei Jahren (Vereinfachung, Methodenbericht).
+
+  early_withdrawal_minimum_age_shift:
+    label: Anteil der Erhöhung des Referenzalters, um den das Mindestalter des Vorbezugs steigt
+    description: >-
+      Das Gesetz nennt das Mindestalter des Vorbezugs als Zahl: ab dem vollendeten 63. Altersjahr (Art. 40 Abs. 1
+      AHVG), nicht als Abstand zum Referenzalter. Steigt das Referenzalter, ohne dass das Gesetz das Mindestalter
+      ändert, wird das Fenster des Vorbezugs länger (bei Referenzalter 66 drei Jahre) und die Kürzung grösser. Bei 0
+      bleibt das Mindestalter bei 63 Jahren, wie im geltenden Recht. Bei 1 steigt es mit dem Referenzalter und das
+      Fenster bleibt zwei Jahre lang (die zweite Variante der Botschaft zur Renteninitiative). Der Wert wirkt nur,
+      wenn das Referenzalter über dem geltenden Recht liegt.
+    unit: Anteil (0 = bleibt bei 63 Jahren, 1 = steigt mit dem Referenzalter)
+    kind: official
+    value: 0.0
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 0.01}
+    sources:
+      - {id: ahvg_2026, at: "Art. 40 Abs. 1, S. 31 (Vorbezug ab dem vollendeten 63. Altersjahr)"}
+      - {id: bbl_2022_1711, at: "S. 25 f. der PDF-Datei, «Auswirkungen auf den flexiblen Rentenbezug» (Mindestalter beibehalten oder an das Rentenalter binden)"}
+      - {id: entscheid_c_1_4, at: "Entscheid C-1.4"}
+    rationale: >-
+      Gesetzlicher Wert: Solange das Gesetz nicht geändert wird, bleibt das Mindestalter bei 63 Jahren. Die Botschaft
+      zur Renteninitiative nennt beide Wege (das Mindestalter beibehalten, dann wächst die Vorbezugsdauer und mit ihr
+      die Kürzung, oder es an das Rentenalter binden) und legt sich nicht fest. Der Regler ist die Wahl des
+      Gesetzgebers.
+
+  early_withdrawal_reduction_rate:
+    label: Kürzung der Altersrente je Jahr des Vorbezugs
+    description: >-
+      Um diesen Anteil wird die Altersrente für jedes Jahr gekürzt, das sie vor dem Referenzalter bezogen wird (6,8
+      Prozent bei einem Jahr, 13,6 Prozent bei zwei Jahren; Monate zählen anteilig). Die Kürzung gilt ein Leben lang.
+    unit: Anteil je Jahr
+    kind: official
+    value: 0.068
+    scenarios: {}
+    slider: {min: 0.0, max: 0.1, step: 0.001}
+    sources:
+      - {id: ahvv_2026, at: "Art. 56bis Abs. 1, S. 46 (Kürzungssätze: 6,8 Prozent bei einem Jahr, 13,6 Prozent bei zwei Jahren)"}
+      - {id: ahvv_2027, at: "Art. 56bis Abs. 1, S. 46 (Fassung ab 1.1.2027: dieselben Sätze)"}
+      - {id: ahvg_2026, at: "Art. 40a Abs. 1 bis 3, S. 32 (Kürzung um den versicherungsmathematischen Gegenwert; Sätze des Bundesrates); Übergangsbestimmung e zur Änderung vom 17.12.2021, S. 84 (Neufestsetzung der Sätze frühestens auf den 1.1.2027)"}
+      - {id: bbl_2019_6305, at: "Tabelle 4-7, S. 6366 (versicherungstechnisch neutrale Sätze: 4,0 Prozent bei einem Jahr, 7,7 bei zwei, 11,1 bei drei)"}
+      - {id: bsv_ahv2030_erlaeuternder_bericht_2026, at: "S. 45 f. (der Bundesrat passt die Sätze nicht vor der Reform AHV 2030 an) und Tabelle 2, S. 46 (Vorentwurf: 2,4, 6,8 oder 7,5 Prozent je nach Einkommen)"}
+    rationale: >-
+      Gesetzlicher Wert (Verordnung). Das Gesetz lässt die Sätze den Bundesrat nach versicherungsmathematischen
+      Grundsätzen festlegen (Art. 40a Abs. 2 AHVG); die Verordnung nennt sie bis zu zwei Jahren und steigt linear um
+      0,57 Prozent je Monat. Das Modell setzt die Gerade für Vorbezüge über zwei Jahre fort. Die Sätze gelten seit der
+      10. AHV-Revision (1997) und sind in der Fassung vom 1.1.2027 dieselben: Das Parlament lässt eine Neufestsetzung
+      frühestens auf den 1.1.2027 zu, und der Bundesrat verzichtet darauf, sie vor der Reform AHV 2030 anzupassen.
+      Die versicherungstechnisch neutralen Sätze der Botschaft zu AHV 21 sind tiefer (4,0 Prozent bei einem Jahr); mit
+      angepassten Sätzen rechnete auch der Bund in Tabelle 5 der Botschaft zur Renteninitiative (Anmerkung 3). Der
+      Vorentwurf AHV 2030 gibt die versicherungsmathematischen Grundsätze auf; seine drei Sätze ergeben mit den
+      Einkommensklassen der Renten von 2025 im Mittel 5,1 Prozent. Auf lange Sicht rechnet die Voreinstellung darum eher
+      zu günstig für die AHV. Sie bleibt trotzdem beim geltenden Recht, wie jeder andere Wert, den eine Reform nicht
+      ändert; der Regler zeigt die Spanne, und die Rechnung mit 5,1, 4,0 und 2,4 Prozent und ohne Kürzung steht in der
+      Zahlenseite zum Referenzalter 66 (Entscheid C-1.4). Tiefere Sätze bei kleinen Einkommen gelten heute nur für
+      Frauen der Übergangsgeneration (Art. 40c AHVG, Art. 56quater AHVV, befristet bis 2033). Der allgemeine Abschlag von 40 Prozent bei Einkommen bis zur vierfachen
+      Mindestrente (Art. 40a Abs. 3 AHVG) hängt an der Neufestsetzung der Sätze und ist in der Verordnung nicht
+      umgesetzt; das Modell hat ihn nicht und zählt ihn zu den möglichen Begleitmassnahmen einer Erhöhung des
+      Referenzalters.
 
   early_withdrawals_cohort_men:
     label: Männer eines Jahrgangs mit Vorbezug
@@ -2012,7 +2237,15 @@ parameters:
     horizon: 2025
     value: 21629
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total 1-15», Spalte «Total»"}
     rationale: >-
@@ -2029,7 +2262,15 @@ parameters:
     horizon: 2025
     value: 59688
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total 16-30», Spalte «Total»"}
     rationale: >-
@@ -2046,7 +2287,15 @@ parameters:
     horizon: 2025
     value: 251995
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total 31-43», Spalte «Total»"}
     rationale: >-
@@ -2063,7 +2312,15 @@ parameters:
     horizon: 2025
     value: 1382788
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total 44», Spalte «Total»"}
     rationale: >-
@@ -2080,7 +2337,15 @@ parameters:
     horizon: 2025
     value: 15343
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total», Spalte «Minimalrente»"}
     rationale: >-
@@ -2097,7 +2362,15 @@ parameters:
     horizon: 2025
     value: 878686
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «In der Schweiz», Zeile «Total», Spalte «Maximalrente»"}
     rationale: >-
@@ -2114,7 +2387,15 @@ parameters:
     horizon: 2025
     value: 495713
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total 1-15», Spalte «Total»"}
     rationale: >-
@@ -2131,7 +2412,15 @@ parameters:
     horizon: 2025
     value: 140875
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total 16-30», Spalte «Total»"}
     rationale: >-
@@ -2148,7 +2437,15 @@ parameters:
     horizon: 2025
     value: 114640
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total 31-43», Spalte «Total»"}
     rationale: >-
@@ -2165,7 +2462,15 @@ parameters:
     horizon: 2025
     value: 37571
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total 44», Spalte «Total»"}
     rationale: >-
@@ -2182,7 +2487,15 @@ parameters:
     horizon: 2025
     value: 87528
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total», Spalte «Minimalrente»"}
     rationale: >-
@@ -2199,7 +2512,15 @@ parameters:
     horizon: 2025
     value: 137874
     scenarios: {}
-    slider: {min: 0, max: 2000000, step: 1}
+    slider:
+      min: 0
+      max: 2000000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Der Wert verteilt die Renten nur auf eine Tabelle des Methodenberichts; auf Ausgaben, Einnahmen und Fonds
+          wirkt er in keiner Kombination (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3, Block «Im Ausland», Zeile «Total», Spalte «Maximalrente»"}
     rationale: >-
@@ -2358,8 +2679,8 @@ parameters:
   fund_real_return:
     label: Reale Rendite des AHV-Fonds
     description: >-
-      Erwartete jährliche Rendite des angelegten Vermögens der AHV nach Abzug der Teuerung. Eine höhere
-      Rendite lässt den Fonds langsamer sinken.
+      Erwartete jährliche Rendite des angelegten Vermögens der AHV nach Abzug der Teuerung. Sie gilt nur, solange
+      der Fonds Vermögen hat. Ist er leer, fällt auf der Schuld ein eigener Zins an (`fund_debt_real_interest`).
     unit: Anteil pro Jahr (0,02 = 2 %)
     kind: official
     horizon: 2040
@@ -2377,32 +2698,28 @@ parameters:
       halben Umlageergebnis, ohne eigenen Zins auf der IV-Schuld; so trifft die Formel seine Tabellen in allen
       drei Szenarien (Entscheid D-2.3). Der amtliche Pfad endet 2040.
 
-  fund_real_return_spread_when_negative:
-    label: Zuschlag auf die reale Rendite bei negativem Fonds
+  fund_debt_real_interest:
+    label: Realer Schuldzins, wenn der AHV-Fonds leer ist
     description: >-
-      Ist das Kapital, das Ertrag bringt (Fonds ohne IV-Schuld plus halbes Umlageergebnis), negativ, ist der Fonds
-      verschuldet und zahlt Zins. Der reale Zins auf dieser Schuld ist die reale Rendite plus dieser Zuschlag. Mit
-      0 kostet die Schuld so viel, wie das Vermögen bringt; mit −0,006 ist der reale Schuldzins 1,4 statt
-      2 Prozent, wie der Realzins der EFV.
-    unit: Anteil pro Jahr (−0,006 = −0,6 Prozentpunkte)
+      Ist das Kapital, das Ertrag bringt (Fonds ohne IV-Schuld plus halbes Umlageergebnis), unter null, ist der Fonds
+      leer und die Lücke läuft als Schuld auf. Auf dieser Schuld fällt jedes Jahr dieser Zins an, nach Abzug der
+      Teuerung. Er ist eine eigene Annahme: Die Rendite des Vermögens ändert ihn nicht.
+    unit: Anteil pro Jahr (0,02 = 2 %)
     kind: assumption
     set_by: KI (Claude)
-    no_alternative: >-
-      Alternativen mit Wirkung (Zuschlag −0,006: Realzins der EFV; −0,02: ohne Realzins) im Kapitel «Unklarheiten
-      und Streitpunkte», Abschnitt zur realen Rendite nach 2040. Die Sensitivität «Rendite ±1 Prozentpunkt»
-      ändert Ertrag und Schuldzins zugleich.
-    value: 0
+    value: 0.02
     scenarios: {}
-    slider: {min: -0.03, max: 0.03, step: 0.001}
+    slider: {min: -0.01, max: 0.05, step: 0.001}
     sources:
       - {id: entscheid_d_2_5, at: "Entscheid D-2.5"}
-      - {id: efv_langfristperspektiven_2024, at: "S. 21, Tabelle 2 (Realzins langfristig 1,4 Prozent)"}
+      - {id: bsv_fp_2026_geltende_ordnung_nominal, at: "Blatt «Szenario tief», Zellen O24 bis O27 (Anlageergebnis 2037 bis 2040 negativ: rund 3 Prozent nominal auf dem negativen Kapital ohne IV-Schuld, also real rund 2 Prozent)"}
       - {id: ec_ageing_report_2024_assumptions, at: "S. 73, Abschnitt 4.1.1 und Tabelle I.4.1 (Realzins 2 Prozent ab 2052)"}
+      - {id: efv_langfristperspektiven_2024, at: "S. 21, Tabelle 2 (Realzins langfristig 1,4 Prozent, als Alternative)"}
     rationale: >-
-      Entscheid D-2.5: Der Fonds ist im Basisfall über Jahrzehnte negativ, der Zins auf der
-      Schuld kostet dann Jahr für Jahr mehrere Prozent einer Jahresausgabe. Die Quellen im Repo nennen
-      verschiedene Realzinsen (EFV 1,4 Prozent, EU und BSV 2 Prozent). Der Basisfall rechnet auch den
-      Schuldzins mit 2 Prozent; der Zuschlag macht die Wirkung des Schuldzinses allein sichtbar.
+      Entscheid D-2.5: Das Gesetz sieht keinen negativen Fonds vor, und das BSV nennt keinen Schuldzins. In seinem
+      Szenario tief wird das Kapital ohne IV-Schuld aber negativ, und seine Tabelle belastet es dort mit real rund 2
+      Prozent. Der Basisfall nimmt denselben Satz, wie die EU ab 2052. Die EFV nimmt für die öffentlichen Haushalte
+      langfristig 1,4 Prozent an.
 
   fund_real_return_after_2040:
     label: Reale Rendite des AHV-Fonds nach 2040
@@ -2585,7 +2902,15 @@ parameters:
              2038: 23.51, 2039: 23.64, 2040: 23.78, 2041: 23.89, 2042: 24.0, 2043: 24.12,
              2044: 24.24, 2045: 24.36, 2046: 24.46, 2047: 24.57, 2048: 24.68, 2049: 24.79,
              2050: 24.9, 2051: 25.0, 2052: 25.11, 2053: 25.22, 2054: 25.32, 2055: 25.42}
-    slider: {min: 15.0, max: 35.0, step: 0.05}
+    slider:
+      min: 15.0
+      max: 35.0
+      step: 0.05
+      site:
+        offered: false
+        reason: >-
+          Kontrollpfad: Das Modell rechnet nicht mit diesem Wert. Die Lebenserwartung stellt der Regler der
+          Lebenserwartung bei Geburt ein (Entscheid Q-2.10, Punkt 7).
     sources:
       - id: bfs_szenarien_2025_ziffern
         at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «65 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2025 bis 2055"
@@ -2624,7 +2949,15 @@ parameters:
              2038: 25.51, 2039: 25.61, 2040: 25.71, 2041: 25.8, 2042: 25.91, 2043: 26.01,
              2044: 26.11, 2045: 26.21, 2046: 26.3, 2047: 26.39, 2048: 26.49, 2049: 26.58,
              2050: 26.67, 2051: 26.76, 2052: 26.85, 2053: 26.95, 2054: 27.04, 2055: 27.12}
-    slider: {min: 15.0, max: 35.0, step: 0.05}
+    slider:
+      min: 15.0
+      max: 35.0
+      step: 0.05
+      site:
+        offered: false
+        reason: >-
+          Kontrollpfad: Das Modell rechnet nicht mit diesem Wert. Die Lebenserwartung stellt der Regler der
+          Lebenserwartung bei Geburt ein (Entscheid Q-2.10, Punkt 7).
     sources:
       - id: bfs_szenarien_2025_ziffern
         at: "Würfel px-x-0104000000_103: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «65 Jahre», Beobachtungseinheit «Lebenserwartung im Alter x», Jahre 2025 bis 2055"
@@ -2643,9 +2976,9 @@ parameters:
     description: >-
       Zahl der Personen, die in einem Jahr in die ständige Wohnbevölkerung der Schweiz einwandern. Zusammen
       mit den Auswanderungen ergibt sich der Wanderungssaldo (Referenz: 60 000 bis 2031, 45 000 ab 2040). Mehr
-      Einwanderung heisst mehr Erwerbstätige und später mehr Renten. Liegt die Einwanderung über Jahrzehnte weit
-      unter der Auswanderung (etwa 0 gegen 120 000), läuft die Bevölkerung vor 2130 leer; der Lauf bricht dann
-      mit einer Meldung ab (Entscheid Q-2.11).
+      Einwanderung heisst mehr Erwerbstätige und später mehr Renten. Die Auswanderungen ändern sich nicht mit; wer
+      die Einwanderung stark senkt, sollte auch sie senken (im Szenario «tief» sind beide tiefer). Sonst schrumpft
+      die Bevölkerung, bis die Obergrenze der Auswanderung greift (Entscheid A-1.9).
     unit: Personen pro Jahr
     kind: official
     horizon: 2055
@@ -2663,13 +2996,6 @@ parameters:
       min: 0.0
       max: 300000.0
       step: 2500.0
-      site:
-        min: 77500.0
-        reason: >-
-          Mit weniger als 77’500 Einwanderungen pro Jahr wandern bis 2130 in einzelnen Altern mehr Personen aus, als
-          dort leben, und der Lauf bricht ab (Entscheid A-1.5); das gilt für den nahen Stützpunkt, den Stützpunkt 2055
-          und den Stützpunkt 2130 zusammen. Darum beginnt der Bereich der Webseite bei 77’500 (Entscheid Q-2.10).
-          Ohne nahen Stützpunkt wären es 75’000 gewesen.
     sources:
       - id: bfs_szenarien_2025_altersklassen
         at: "Würfel px-x-0104000000_101: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Altersklasse «Altersklasse - Total», Beobachtungseinheit «Einwanderungen», Jahre 2025 bis 2055"
@@ -2688,9 +3014,9 @@ parameters:
     label: Auswanderungen pro Jahr
     description: >-
       Zahl der Personen, die in einem Jahr aus der ständigen Wohnbevölkerung der Schweiz auswandern. Das BFS
-      hält sie in jedem Szenario über die ganze Zeit konstant. Liegt sie über Jahrzehnte weit über der
-      Einwanderung (etwa 250 000 gegen 165 000), läuft die Bevölkerung vor 2130 leer; der Lauf bricht dann mit
-      einer Meldung ab (Entscheid Q-2.11).
+      hält sie in jedem Szenario über die ganze Zeit konstant. Schrumpft die Bevölkerung durch eine eigene
+      Einstellung stark, rechnet das Modell mit weniger Auswanderungen als eingestellt: je Alter höchstens mit einem
+      Vielfachen der Ziffern des BFS (Entscheid A-1.9).
     unit: Personen pro Jahr
     kind: official
     horizon: 2055
@@ -2702,12 +3028,11 @@ parameters:
       max: 250000.0
       step: 2500.0
       site:
-        max: 170000.0
+        max: 180000.0
         reason: >-
-          Mit mehr Auswanderungen leert sich die Bevölkerung einzelner Alter vor 2130, und der Lauf bricht ab
-          (Entscheid A-1.5), am frühesten im Szenario «tief» zusammen mit dem Stützpunkt 2130. Darum endet der
-          Bereich der Webseite hier (Entscheid Q-2.10). Seit der eigene Weg beim letzten gemessenen Wert
-          beginnt (133 829 im Jahr 2025, Entscheid Q-2.12), sind es 170 000 statt 175 000.
+          Bis hier erreicht das Modell den eingestellten Wert 2055 in allen drei Szenarien, auch mit einem gleich
+          hohen Zwischenwert ab 2030. Darüber greift im Szenario «tief» schon vor 2055 die Obergrenze der Auswanderung
+          (Entscheid A-1.9), und die Linie läge unter dem eingestellten Wert (Entscheid Q-2.10).
     sources:
       - id: bfs_szenarien_2025_altersklassen
         at: "Würfel px-x-0104000000_101: Szenario-Variante «Referenzszenario A-00-2025», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Geschlecht - Total», Altersklasse «Altersklasse - Total», Beobachtungseinheit «Auswanderungen», Jahre 2025 bis 2055 (jedes Jahr 120 000)"
@@ -2961,13 +3286,6 @@ parameters:
       min: 0.0
       max: 300000.0
       step: 2500.0
-      site:
-        min: 77500.0
-        reason: >-
-          Mit weniger als 77’500 Einwanderungen pro Jahr wandern bis 2130 in einzelnen Altern mehr Personen aus, als
-          dort leben, und der Lauf bricht ab (Entscheid A-1.5); das gilt für den nahen Stützpunkt, den Stützpunkt 2055
-          und den Stützpunkt 2130 zusammen. Darum beginnt der Bereich der Webseite bei 77’500 (Entscheid Q-2.10).
-          Ohne nahen Stützpunkt wären es 75’000 gewesen.
     sources:
       - {id: entscheid_a_3_1, at: "Entscheid A-3.1", for: [base, low, high]}
     rationale: >-
@@ -2988,17 +3306,43 @@ parameters:
       min: 0.0
       max: 250000.0
       step: 2500.0
-      site:
-        max: 225000.0
-        reason: >-
-          Mit mehr Auswanderungen leert sich die Bevölkerung einzelner Alter vor 2130, und der Lauf bricht ab
-          (Entscheid A-1.5), am frühesten im Szenario «tief» zusammen mit dem Stützpunkt 2130. Darum endet der
-          Bereich der Webseite hier (Entscheid Q-2.10).
     sources:
       - {id: entscheid_a_3_1, at: "Entscheid A-3.1", for: [base, low, high]}
     rationale: >-
       Der Wert des jeweiligen Szenarios bleibt bis 2130, wie in den Würfeljahren 2056 bis 2075 des BFS.
 
+
+  emigration_rate_limit:
+    label: Obergrenze der Auswanderung, Vielfaches der Ziffern des BFS
+    description: >-
+      Wie oft so stark wie in den Ziffern des BFS die Auswanderung je Alter höchstens wird. Ein- und Auswanderungen
+      gibt das BFS als Zahl der Personen vor. Schrumpft die Bevölkerung durch eine eigene Einstellung, trifft dieselbe
+      Zahl immer weniger Menschen; ohne Grenze wandern am Schluss mehr aus, als da sind. In den Szenarien des BFS liegt
+      das Vielfache bis 2130 zwischen 0,77 und 1,15; die Grenze wirkt dort nie.
+    unit: Vielfaches der amtlichen Auswanderungsziffern
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Die Grenze wirkt in keinem Szenario des BFS, also auch nicht in «tief» und «hoch»; sie hält nur extreme eigene
+      Einstellungen der Wanderung in einem möglichen Bereich.
+    value: 2.5
+    scenarios: {}
+    slider:
+      min: 1.5
+      max: 5.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Nur für Fachleute: Die Grenze wirkt erst, wenn die Wanderung weit neben den Szenarien des BFS eingestellt
+          ist (Entscheid A-1.9).
+    sources:
+      - {id: entscheid_a_1_9, at: "Entscheid A-1.9"}
+      - {id: bfs_bilanz_wohnbevoelkerung, at: "Blatt «su-d-01.02.04.05», Spalten B (Bestand am 1. Januar) und G (Auswanderungen), Zeilen 126 bis 170 (1981 bis 2025): 10,5 (2003) bis 17,1 Auswanderungen je 1000 Einwohner, am meisten 1992 (Zeile 137), 14,8 im Jahr 2025 (Zeile 170)"}
+    rationale: >-
+      Seit 1981 wanderten höchstens 17,1 von 1000 Einwohnern im Jahr aus (1992), das 1,16-Fache von 2025. Das
+      2,5-Fache liegt weit darüber und entspricht auf der heutigen Bevölkerung rund 250 000 (Ziffern von «tief») bis
+      300 000 Auswanderungen pro Jahr (Referenz), also dem oberen Ende des Reglers.
   sex_ratio_at_birth_after_2055:
     label: Knaben je Mädchen bei der Geburt nach 2055
     description: >-
@@ -3530,8 +3874,9 @@ parameters:
     description: >-
       Zahl der Beitragsjahre, die es für eine volle Altersrente braucht (Rentenskala). Heute 44: Wer vom 1. Januar
       nach dem 20. Geburtstag bis zum Referenzalter 65 jedes Jahr Beiträge zahlt, hat 44 Jahre. Bei 45 Jahren und
-      gleichem Rentenalter bekäme, wer nur 44 Jahre hat, 44/45 der vollen Rente. Mit Referenzalter 66 hat, wer
-      lückenlos zahlt, wieder 45 Jahre und bekommt die volle Rente. Wirkt auf die Neurenten ab dem Startjahr; die
+      gleichem Rentenalter fehlt allen ein Jahr. Wer schon mit 18 bis 20 gearbeitet hat, füllt es mit diesen
+      Jugendjahren; die anderen bekämen 44/45 der vollen Rente. Mit Referenzalter 66 hat, wer lückenlos zahlt, wieder 45
+      Jahre und bekommt die volle Rente. Wirkt auf die Neurenten ab dem Startjahr; die
       laufenden Renten bleiben.
     unit: Beitragsjahre
     kind: official
@@ -3548,13 +3893,14 @@ parameters:
       (Entscheid C-3.9).
 
   contribution_years_earlier:
-    label: Beitragspflicht beginnt so viele Jahre früher
+    label: Beitragsjahre zählen so viele Jahre früher
     description: >-
-      Um wie viele Jahre früher die Beitragspflicht beginnt. 1 heisst: ein Jahr früher als im geltenden Recht, die
-      Erwerbstätigen zahlen ein Jahr früher Beiträge, und es zählt ein Beitragsjahr mehr. Wer lückenlos zahlt, hat
-      dann 45 statt 44 Jahre und bekommt dieselbe volle Rente. Mehr Beiträge der Jungen kommen ab dem Startjahr; ein
-      Beitragsjahr mehr zählt für Neurenten erst, wenn die Jahrgänge es auch gezahlt haben (nach rund 50 Jahren).
-      Bruchteile bilden den Übergang ab: 0,25 heisst: ein Viertel der Jahrgangsgruppe zahlt früher.
+      Um wie viele Jahre früher die Beitragsjahre für die Rente zählen. Heute zählen sie ab dem 1. Januar nach dem 20.
+      Geburtstag. 1 heisst: ab dem 1. Januar nach dem 19. Geburtstag; wer lückenlos zahlt, hat dann 45 statt 44 Jahre.
+      Der AHV bringt das fast nichts: Wer arbeitet, zahlt schon heute ab 18 Beiträge. Neu zahlen nur die
+      Nichterwerbstätigen dieses Jahrgangs, und nur den Mindestbeitrag. Bei den Neurenten zählt das zusätzliche Jahr
+      für alle erst, wenn die Jahrgänge es gezahlt haben, also nach 45 Jahren.
+      Bruchteile bilden den Übergang ab: 0,25 heisst, ein Viertel des Jahrgangs zahlt früher.
     unit: Jahre
     kind: official
     value: 0.0
@@ -3564,31 +3910,55 @@ parameters:
       - {id: ahvg_2026, at: "Art. 3 Abs. 1bis, S. 4 (Nichterwerbstätige ab 1. Januar nach dem 20. Altersjahr); Art. 3 Abs. 2 Bst. a, S. 4 (erwerbstätige Kinder bis 31. Dezember des Jahres, in dem sie 17 werden, befreit); Art. 29bis Abs. 2, S. 19 (Beitragsjahre ab 1. Januar nach Vollendung des 20. Altersjahres)"}
       - {id: entscheid_c_3_9, at: "Entscheid C-3.9"}
     rationale: >-
-      Gesetzliche Regel: kein früherer Beginn (0). Der Wert ist die Grösse einer Reform «Beitragspflicht ein Jahr
-      früher»; das Modell bildet sie über das Einkommen der jüngsten Altersgruppe und die Zahl der Beitragsjahre ab
+      Gesetzliche Regel: kein früherer Beginn (0). Der Wert ist die Grösse einer Reform «Beitragsjahre zählen ein Jahr
+      früher»; das Modell bildet sie über die Mindestbeiträge der Nichterwerbstätigen und die Zahl der Beitragsjahre ab
       (Entscheid C-3.9).
 
-  young_income_ratio:
-    label: Einkommen der Jüngsten im Verhältnis zum Mittel
+  minimum_contribution_non_employed:
+    label: Mindestbeitrag der Nichterwerbstätigen an die AHV
     description: >-
-      Einkommen einer Vollzeitstelle der Altersgruppe, die bei «Beitragspflicht früher» neu Beiträge zahlt (Alter
-      17), im Verhältnis zum Mittel je Vollzeitstelle. 0,15 heisst: 15 Prozent. Wirkt nur, wenn die Beitragspflicht
-      früher beginnt; im Basisfall ohne Wirkung.
-    unit: Anteil (0,15 = 15 %)
+      Was eine nichterwerbstätige Person mindestens im Jahr an die AHV zahlt (ohne IV und EO). Im Modell zahlen ihn die
+      Nichterwerbstätigen, die durch «Beitragsjahre zählen früher» neu beitragspflichtig werden; er wächst mit den
+      Löhnen. Die heutigen Mindestbeiträge stecken schon in den Beiträgen des Basisjahres. Im Basisfall ohne Wirkung.
+    unit: Franken pro Jahr
+    kind: official
+    value: 435.0
+    scenarios: {}
+    sources:
+      - {id: ahvg_2026, at: "Art. 10 Abs. 1, S. 8 (Mindestbeitrag 435 Franken)"}
+      - {id: rentenanpassung_2025, at: "Art. 2 Abs. 2, S. 1 (435 Franken ab 2025)"}
+    rationale: >-
+      Gesetzlicher Wert. Das Gesetz lässt den Bundesrat ihn dem Rentenindex anpassen (Art. 9bis AHVG); 2027 sind es
+      444 Franken. Das Modell lässt ihn mit den Löhnen wachsen, das ist etwas zu schnell und bei dieser Grösse
+      ohne Belang (Entscheid C-3.9).
+
+  youth_years_fill_share:
+    label: Anteil der Renten, bei denen Jugendjahre das fehlende Jahr füllen
+    description: >-
+      Braucht eine volle Rente 45 statt 44 Beitragsjahre, fehlt allen mit 44 Jahren eines. Wer schon mit 18, 19 oder 20
+      gearbeitet hat (etwa in der Lehre), hat dafür Beiträge gezahlt; diese Jugendjahre füllen fehlende Jahre auf. 0,53
+      heisst: Bei 53 Prozent der Rentensumme bleibt die Rente voll. 0 heisst, Jugendjahre zählen nicht mehr: die obere
+      Grenze der Ersparnis. Wirkt nur, wenn eine volle Rente mehr Jahre braucht als heute; im Basisfall ohne Wirkung.
+    unit: Anteil (0,53 = 53 %)
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
-      Wirkt nur bei einem früheren Beginn der Beitragspflicht (Reform); im Basisfall ohne Wirkung. Eine Statistik der
-      Einkommen der 17-Jährigen auf dem Stand des Modells liegt nicht vor; der Wert ist eine grobe Schätzung.
-    value: 0.15
+      Wirkt nur bei mehr Beitragsjahren für die volle Rente (Reform); im Basisfall ohne Wirkung. Die Bandbreite ist der
+      Regler selbst: 0 ist die obere Grenze der Ersparnis, die die Seite im Beispiel «45 Beitragsjahre» zeigt.
+    value: 0.53
     scenarios: {}
     slider: {min: 0.0, max: 1.0, step: 0.01}
     sources:
       - {id: entscheid_c_3_9, at: "Entscheid C-3.9"}
+      - {id: ahvv_2026, at: "Art. 52b Abs. 1, S. 38 (Beitragszeiten vor dem 1. Januar nach Vollendung des 20. Altersjahres füllen spätere Beitragslücken)"}
+      - {id: bfs_sake_erwerbsquoten_einzelalter, at: "Blatt «Erwerbsquoten», Schweizer/innen, 18 bis 20 Jahre, neun Zeiträume 1991–1995 bis 2021–2023"}
+      - {id: bsv_altersrenten_uebersicht_2024, at: "S. 5, Tabelle T3 (Vollrenten: 80,6 Prozent in der Schweiz, 4,8 Prozent im Ausland, Dezember 2022)"}
     rationale: >-
-      Die Jüngsten sind überwiegend in der Lehre; Lehrlingslöhne liegen bei rund einem Siebtel eines mittleren
-      Jahreseinkommens je Vollzeitstelle. Der Wert ist eine Schätzung und noch an einer amtlichen Zahl (Lohnstrukturerhebung des
-      Bundesamtes für Statistik) zu prüfen; die Beiträge dieser Gruppe sind klein (Entscheid C-3.9).
+      Hergeleitet, nicht geschätzt: Anteil der Vollrenten (80,6 Prozent in der Schweiz, 4,8 Prozent im Ausland) mal
+      Anteil der Schweizerinnen und Schweizer, die mit 18, 19 oder 20 Jahren erwerbstätig waren (75 Prozent, höchste der
+      drei Quoten, Mittel 1991 bis 2023), gewichtet mit der Rentensumme in der Schweiz und im Ausland
+      (`scripts/beitragsjahre.py`). Wer schon Lücken hat, hat seine Jugendjahre dafür verbraucht. Dass die Jungen von
+      1980 so oft arbeiteten wie jene ab 1991, ist eine Annahme (Entscheid C-3.9).
 
   participation_shift_first_age:
     label: Erstes Alter, ab dem sich die Erwerbsquoten mit dem Referenzalter verschieben
@@ -3599,18 +3969,22 @@ parameters:
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
-      Wirkt nur, wenn das Referenzalter über dem geltenden Recht liegt (Reform); im Basisfall ohne Wirkung.
+      Wirkt nur bei einem anderen Referenzalter als dem geltenden (Reform); im Basisfall ohne Wirkung.
     value: 55.0
     scenarios: {}
     slider: {min: 40.0, max: 65.0, step: 1.0}
     sources:
       - {id: entscheid_b_2_2, at: "Entscheid B-2.2"}
+      - {id: entscheid_c_1_4, at: "Entscheid C-1.4 (Empfindlichkeit der Beiträge gegenüber dem ersten Alter)"}
     rationale: >-
       Beim Übergang der Frauen auf das Referenzalter 65 (2025 bis 2028) stiegen im Würfel des BFS die
       Erwerbsquoten vor allem ab 60 Jahren. Zwischen 30 und 58 Jahren ändert sich die Quote in Köpfen von Alter zu
       Alter um weniger als 1,5 Prozentpunkte (Tabelle 2025–2055, alle Szenarien; Test in
       tests/test_labour_model.py), eine Verschiebung wirkt dort wenig; 55 lässt Spielraum. Im geltenden Recht
-      wirkt der Wert nicht.
+      wirkt der Wert nicht. Bei der Renteninitiative liegen die Beiträge mit 55 im Jahr 2030 beim 1,53fachen und
+      2032 beim 1,18fachen der Tabelle 5 des Bundes, die der Frauen von AHV 21 beim 0,99fachen; ein höheres erstes
+      Alter senkt beide (62: 1,19, 1,00 und 0,84). Keine Zahl trifft beide Zahlen des Bundes, und Ecoplan nennt die
+      über 58-Jährigen; darum bleibt 55 (Entscheid C-1.4, bekannte Grenze).
 
   contribution_calibration:
     label: Kalibrierungsfaktor der Beiträge
@@ -3833,41 +4207,101 @@ parameters:
       den Gegenfall (Entscheid D-5.1).
 
   birth_capital_financed_by_ahv:
-    label: Kapital pro Geburt, Finanzierung durch den AHV-Fonds
+    label: Kapital pro Geburt, wer die Einlagen zahlt
     description: >-
-      0: Der Bund zahlt das Kapital aus dem Bundeshaushalt, ausserhalb der AHV. 1: Der AHV-Fonds zahlt es; die
-      Einlagen sind dann eine Ausgabe der AHV.
-    unit: 0 = Bund, 1 = AHV-Fonds
+      1: Die AHV zahlt die Einlagen; sie sind eine Ausgabe der AHV und belasten den AHV-Fonds. 0: Der Bund zahlt sie aus
+      dem Bundeshaushalt, ausserhalb der AHV.
+    unit: 1 = AHV, 0 = Bund
     kind: assumption
     set_by: KI (Claude)
     no_alternative: Einstellung des Hebels; beide Wege zeigt die Webseite (Entscheid D-5.2).
-    value: 0
+    value: 1
     scenarios: {}
     slider: {min: 0.0, max: 1.0, step: 1.0}
     sources:
       - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
     rationale: >-
-      Vorgabe Bund: Der Hebel soll die AHV entlasten; zahlt sie das Kapital selbst, verschiebt er Lasten nur in der
-      Zeit (Entscheid D-5.2).
+      Vorgabe AHV: So sind die Einlagen dort sichtbar, wo man die Kosten sucht, in den Ausgaben und im Fonds der AHV. Wer
+      sie wirklich zahlt, müsste ein Gesetz sagen (Entscheid D-5.2).
 
-  birth_capital_return_difference:
-    label: Kapital pro Geburt, Rendite gegenüber dem AHV-Fonds
+  birth_capital_in_federal_base:
+    label: Kapital pro Geburt, Bundesbeitrag auf die Einlagen der AHV
     description: >-
-      Unterschied der realen Rendite des Fonds zur realen Rendite des AHV-Fonds. 0: gleiche Rendite wie der
-      AHV-Fonds (2 Prozent real). +0,01: 3 Prozent real.
-    unit: Anteil pro Jahr (0,01 = 1 Prozentpunkt)
+      Gilt nur, wenn die AHV die Einlagen zahlt. 1: Sie zählen zu den jährlichen Ausgaben der Versicherung, der Bund trägt
+      davon 20,2 Prozent. 0: Sie zählen nicht dazu, die AHV trägt sie ganz.
+    unit: 1 = Bund zahlt seinen Anteil, 0 = AHV trägt alles
     kind: assumption
     set_by: KI (Claude)
-    no_alternative: Einstellung des Hebels; die Rendite des AHV-Fonds hat die Regler `fund_real_return` (Entscheid D-5.2).
-    value: 0
+    no_alternative: Einstellung des Hebels; ein Gesetz müsste die Frage regeln (Entscheid D-5.4).
+    value: 1
     scenarios: {}
-    slider: {min: -0.03, max: 0.03, step: 0.001}
+    slider: {min: 0.0, max: 1.0, step: 1.0}
+    sources:
+      - {id: entscheid_d_5_4, at: "Entscheid D-5.4"}
+      - {id: ahvg_2026, at: "Art. 103, S. 69 (20,2 Prozent der jährlichen Ausgaben der Versicherung)"}
+    rationale: >-
+      Art. 103 AHVG nennt die jährlichen Ausgaben der Versicherung ohne Ausnahme. Sind die Einlagen eine Ausgabe der AHV,
+      gilt der Anteil nach dem Wortlaut auch für sie (Entscheid D-5.4).
+
+  birth_capital_nominal_return:
+    label: Kapital pro Geburt, nominale Rendite pro Jahr
+    description: >-
+      Erwartete Rendite des Topfs in laufenden Franken, vor Teuerung und Kosten. Aus ihr, der Teuerung und den Kosten
+      entsteht die reale Rendite: (1 + Rendite) / (1 + Teuerung) minus 1 minus Kosten. Der Topf hat mit der Rendite des
+      AHV-Fonds nichts zu tun.
+    unit: Anteil pro Jahr (0,05 = 5 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Einstellung des Hebels; 5 Prozent ist die Annahme einer Rückmeldung aus der Fachdiskussion. Die Webseite zeigt andere
+      Werte über den Regler, die Empfindlichkeit steht im Entscheid D-5.2.
+    value: 0.05
+    scenarios: {}
+    slider: {min: 0.0, max: 0.08, step: 0.001}
     sources:
       - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
-      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (erwartete reale Rendite von 2 % pro Jahr)"}
+      - {id: pictet_2026_langfristige_performance, at: "S. 3, Tabelle 1 (Schweizer Aktien 1900 bis 2025: nominal 6,8 %, real 4,6 % pro Jahr; Obligationen 3,9 % und 1,8 %, geometrisches Mittel)"}
     rationale: >-
-      Die Rendite ist die des AHV-Fonds im Modell, mit derselben Quelle, und folgt ihr, wenn jemand sie verändert
-      (Entscheid D-5.2).
+      Annahme, kein amtlicher Wert: ein breit angelegter Topf mit 80 bis 90 Prozent Aktien und einem Horizont von 65 Jahren.
+      Schweizer Aktien brachten von 1900 bis 2025 nominal 6,8 Prozent pro Jahr, Obligationen 3,9 Prozent, bei höherer
+      Teuerung als heute. Die Vergangenheit ist keine Garantie (Entscheid D-5.2).
+
+  birth_capital_inflation:
+    label: Kapital pro Geburt, Teuerung in der Rendite
+    description: >-
+      Teuerung, die zur nominalen Rendite gehört. Sie dient nur dazu, aus der nominalen die reale Rendite zu rechnen; die Preise
+      des Modells stellt der Regler «Jahresteuerung» ein.
+    unit: Anteil pro Jahr (0,01 = 1 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; der Wert ist der des BSV für die Zeit ab 2030 (Entscheid D-5.2).
+    value: 0.01
+    scenarios: {}
+    slider: {min: 0.0, max: 0.04, step: 0.001}
+    sources:
+      - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Alle Szenarien», Zeile «Jahresteuerung (Veränderung LIK)», Spalte «2040»"}
+    rationale: >-
+      1 Prozent, wie das BSV ab 2030 und wie das Modell in allen Jahren mit Einlagen. Massgebend ist die reale Rendite: Ändert
+      jemand die Teuerung des Modells, bleibt sie gleich (Entscheid D-5.2).
+
+  birth_capital_cost_rate:
+    label: Kapital pro Geburt, Kosten für Verwaltung und Anlage pro Jahr
+    description: >-
+      Kosten für Verwaltung und Anlage in Prozent des Vermögens, jedes Jahr. Sie gehen von der realen Rendite ab.
+    unit: Anteil pro Jahr (0,003 = 0,3 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; 0,3 Prozent ist die Annahme einer Rückmeldung aus der Fachdiskussion (Entscheid D-5.2).
+    value: 0.003
+    scenarios: {}
+    slider: {min: 0.0, max: 0.02, step: 0.001}
+    sources:
+      - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: oak_bv_2019_vermoegensverwaltungskosten, at: "S. 26, Darstellung 12 (Pensionskassen 2014 bis 2017: rund 0,5 % im kapitalgewichteten Mittel, ein Viertel unter 0,33 bis 0,34 %)"}
+    rationale: >-
+      Annahme: günstiger als die Pensionskassen im Durchschnitt, weil der Topf gross ist und einfach anlegen kann (Entscheid
+      D-5.2).
 
   # ============================================================================================
   # Ergänzungsleistungen (EL) zur AHV: eigene Linie, nicht Teil des AHV-Fonds
@@ -3982,8 +4416,8 @@ parameters:
     label: Solidaritätsfonds für EL, Betrag pro Geburt
     description: >-
       Betrag, der für jedes Kind, das ab dem Startjahr in der Schweiz geboren wird, in einen gemeinsamen, angelegten
-      Fonds fliesst. Der Fonds zahlt ab dem Auszahlungsjahr Ergänzungsleistungen zur AHV, bis er leer ist. 0 heisst:
-      der Hebel ist aus.
+      Fonds fliesst. Der Fonds zahlt ab dem Auszahlungsjahr einen Teil der Ergänzungsleistungen zur AHV. Er gehört keinem
+      Jahrgang. 0 heisst: der Hebel ist aus.
     unit: Franken pro Geburt (Preise des Startjahres)
     kind: assumption
     set_by: KI (Claude)
@@ -4027,10 +4461,28 @@ parameters:
       2095 ist das Jahr, in dem der erste Jahrgang mit Kapital sein Referenzalter erreicht (Jahrgang 2030, Referenzalter
       65). Der Fonds zahlt also von dem Zeitpunkt an, ab dem seine Begünstigten die EL beziehen könnten (Entscheid D-6.4).
 
-  solidarity_fund_payout_share:
-    label: Solidaritätsfonds für EL, Anteil der EL, den der Fonds höchstens zahlt
+  solidarity_fund_lasting_payout:
+    label: Solidaritätsfonds für EL, Art der Auszahlung
     description: >-
-      Anteil der Ergänzungsleistungen zur AHV, den der Fonds in einem Jahr höchstens trägt. 1: alle, bis der Fonds leer ist.
+      1: Dauerhaft. Der Topf zahlt ab dem Auszahlungsjahr so viel, dass sein Vermögen zu festen Preisen gleich bleibt (die reale
+      Rendite und die neuen Einlagen). 0: Der Topf zahlt alle EL zur AHV, bis er leer ist.
+    unit: 1 = dauerhaft, 0 = bis der Topf leer ist
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; beide Wege zeigt die Webseite (Entscheid D-6.4).
+    value: 1
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 1.0}
+    sources:
+      - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
+    rationale: >-
+      Vorgabe dauerhaft: Ein gemeinsamer Topf, der keinem Jahrgang gehört, soll auch spätere Jahrgänge entlasten (Entscheid
+      D-6.4).
+
+  solidarity_fund_payout_share:
+    label: Solidaritätsfonds für EL, Anteil der EL, den der Topf höchstens zahlt
+    description: >-
+      Anteil der Ergänzungsleistungen zur AHV, den der Topf in einem Jahr höchstens trägt. 1: keine Grenze ausser den ganzen EL.
     unit: Anteil (1 = 100 %)
     kind: assumption
     set_by: KI (Claude)
@@ -4040,7 +4492,7 @@ parameters:
     slider: {min: 0.0, max: 1.0, step: 0.05}
     sources:
       - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
-    rationale: Vorgabe «bis er leer ist» (Entscheid D-6.4).
+    rationale: Der Topf kann nie mehr zahlen, als die EL kosten (Entscheid D-6.4).
 
   solidarity_fund_price_indexed:
     label: Solidaritätsfonds für EL, Betrag mit den Preisen fortgeschrieben
@@ -4058,36 +4510,101 @@ parameters:
     rationale: Wie beim Kapital pro Geburt (Entscheid D-5.1).
 
   solidarity_fund_financed_by_ahv:
-    label: Solidaritätsfonds für EL, Finanzierung durch den AHV-Fonds
+    label: Solidaritätsfonds für EL, wer die Einlagen zahlt
     description: >-
-      0: Der Bund zahlt die Einlagen aus dem Bundeshaushalt, ausserhalb der AHV. 1: Der AHV-Fonds zahlt sie; die
-      Einlagen sind dann eine Ausgabe der AHV.
-    unit: 0 = Bund, 1 = AHV-Fonds
+      1: Die AHV zahlt die Einlagen; sie sind eine Ausgabe der AHV und belasten den AHV-Fonds. 0: Der Bund zahlt sie aus
+      dem Bundeshaushalt, ausserhalb der AHV.
+    unit: 1 = AHV, 0 = Bund
     kind: assumption
     set_by: KI (Claude)
-    no_alternative: Einstellung des Hebels; beide Wege zeigt die Webseite (Entscheid D-6.4).
-    value: 0
+    no_alternative: Einstellung des Hebels; beide Wege zeigt die Webseite (Entscheid D-5.2).
+    value: 1
     scenarios: {}
     slider: {min: 0.0, max: 1.0, step: 1.0}
     sources:
-      - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
-    rationale: Wie beim Kapital pro Geburt (Entscheid D-5.2).
+      - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+    rationale: >-
+      Vorgabe AHV: So sind die Einlagen dort sichtbar, wo man die Kosten sucht, in den Ausgaben und im Fonds der AHV. Wer
+      sie wirklich zahlt, müsste ein Gesetz sagen (Entscheid D-5.2).
 
-  solidarity_fund_return_difference:
-    label: Solidaritätsfonds für EL, Rendite gegenüber dem AHV-Fonds
+  solidarity_fund_in_federal_base:
+    label: Solidaritätsfonds für EL, Bundesbeitrag auf die Einlagen der AHV
     description: >-
-      Unterschied der realen Rendite des Fonds zur realen Rendite des AHV-Fonds. 0: gleiche Rendite (2 Prozent real).
-    unit: Anteil pro Jahr (0,01 = 1 Prozentpunkt)
+      Gilt nur, wenn die AHV die Einlagen zahlt. 1: Sie zählen zu den jährlichen Ausgaben der Versicherung, der Bund trägt
+      davon 20,2 Prozent. 0: Sie zählen nicht dazu, die AHV trägt sie ganz.
+    unit: 1 = Bund zahlt seinen Anteil, 0 = AHV trägt alles
     kind: assumption
     set_by: KI (Claude)
-    no_alternative: Einstellung des Hebels; die Rendite des AHV-Fonds hat die Regler `fund_real_return` (Entscheid D-6.4).
-    value: 0
+    no_alternative: Einstellung des Hebels; ein Gesetz müsste die Frage regeln (Entscheid D-5.4).
+    value: 1
     scenarios: {}
-    slider: {min: -0.03, max: 0.03, step: 0.001}
+    slider: {min: 0.0, max: 1.0, step: 1.0}
     sources:
-      - {id: entscheid_d_6_4, at: "Entscheid D-6.4"}
-      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (erwartete reale Rendite von 2 % pro Jahr)"}
-    rationale: Wie beim Kapital pro Geburt (Entscheid D-5.2).
+      - {id: entscheid_d_5_4, at: "Entscheid D-5.4"}
+      - {id: ahvg_2026, at: "Art. 103, S. 69 (20,2 Prozent der jährlichen Ausgaben der Versicherung)"}
+    rationale: >-
+      Art. 103 AHVG nennt die jährlichen Ausgaben der Versicherung ohne Ausnahme. Sind die Einlagen eine Ausgabe der AHV,
+      gilt der Anteil nach dem Wortlaut auch für sie (Entscheid D-5.4).
+
+  solidarity_fund_nominal_return:
+    label: Solidaritätsfonds für EL, nominale Rendite pro Jahr
+    description: >-
+      Erwartete Rendite des Topfs in laufenden Franken, vor Teuerung und Kosten. Aus ihr, der Teuerung und den Kosten
+      entsteht die reale Rendite: (1 + Rendite) / (1 + Teuerung) minus 1 minus Kosten. Der Topf hat mit der Rendite des
+      AHV-Fonds nichts zu tun.
+    unit: Anteil pro Jahr (0,05 = 5 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Einstellung des Hebels; 5 Prozent ist die Annahme einer Rückmeldung aus der Fachdiskussion. Die Webseite zeigt andere
+      Werte über den Regler, die Empfindlichkeit steht im Entscheid D-5.2.
+    value: 0.05
+    scenarios: {}
+    slider: {min: 0.0, max: 0.08, step: 0.001}
+    sources:
+      - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: pictet_2026_langfristige_performance, at: "S. 3, Tabelle 1 (Schweizer Aktien 1900 bis 2025: nominal 6,8 %, real 4,6 % pro Jahr; Obligationen 3,9 % und 1,8 %, geometrisches Mittel)"}
+    rationale: >-
+      Annahme, kein amtlicher Wert: ein breit angelegter Topf mit 80 bis 90 Prozent Aktien und einem Horizont von 65 Jahren.
+      Schweizer Aktien brachten von 1900 bis 2025 nominal 6,8 Prozent pro Jahr, Obligationen 3,9 Prozent, bei höherer
+      Teuerung als heute. Die Vergangenheit ist keine Garantie (Entscheid D-5.2).
+
+  solidarity_fund_inflation:
+    label: Solidaritätsfonds für EL, Teuerung in der Rendite
+    description: >-
+      Teuerung, die zur nominalen Rendite gehört. Sie dient nur dazu, aus der nominalen die reale Rendite zu rechnen; die Preise
+      des Modells stellt der Regler «Jahresteuerung» ein.
+    unit: Anteil pro Jahr (0,01 = 1 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; der Wert ist der des BSV für die Zeit ab 2030 (Entscheid D-5.2).
+    value: 0.01
+    scenarios: {}
+    slider: {min: 0.0, max: 0.04, step: 0.001}
+    sources:
+      - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: bsv_fp_2026_exogene_annahmen, at: "S. 1, Tabelle «Exogene Annahmen, Indikatoren», Block «Alle Szenarien», Zeile «Jahresteuerung (Veränderung LIK)», Spalte «2040»"}
+    rationale: >-
+      1 Prozent, wie das BSV ab 2030 und wie das Modell in allen Jahren mit Einlagen. Massgebend ist die reale Rendite: Ändert
+      jemand die Teuerung des Modells, bleibt sie gleich (Entscheid D-5.2).
+
+  solidarity_fund_cost_rate:
+    label: Solidaritätsfonds für EL, Kosten für Verwaltung und Anlage pro Jahr
+    description: >-
+      Kosten für Verwaltung und Anlage in Prozent des Vermögens, jedes Jahr. Sie gehen von der realen Rendite ab.
+    unit: Anteil pro Jahr (0,003 = 0,3 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Einstellung des Hebels; 0,3 Prozent ist die Annahme einer Rückmeldung aus der Fachdiskussion (Entscheid D-5.2).
+    value: 0.003
+    scenarios: {}
+    slider: {min: 0.0, max: 0.02, step: 0.001}
+    sources:
+      - {id: entscheid_d_5_2, at: "Entscheid D-5.2"}
+      - {id: oak_bv_2019_vermoegensverwaltungskosten, at: "S. 26, Darstellung 12 (Pensionskassen 2014 bis 2017: rund 0,5 % im kapitalgewichteten Mittel, ein Viertel unter 0,33 bis 0,34 %)"}
+    rationale: >-
+      Annahme: günstiger als die Pensionskassen im Durchschnitt, weil der Topf gross ist und einfach anlegen kann (Entscheid
+      D-5.2).
 
 # ==============================================================================================
 # Tabellen nach Alter und Geschlecht (Entscheid Q-2.8)

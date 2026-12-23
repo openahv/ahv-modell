@@ -5,9 +5,10 @@
 // und stellt ein, sie rechnet keine AHV-Grösse. Das Tempo, das Sie tippen, rechnet das Modell in einen Stützpunkt um.
 
 import { hasValue, settingNumber, startFlag } from "./einstellung.js";
-import { formatNumber, parseNumber } from "./format.js";
-import { artBadge, el, formatParameter, laeufe, openWoher, parameterDetails, parameterDisplay, startInfo, stand, t, valueAt } from "./kern.js";
-import { cardTable } from "./wirkung.js";
+import { formatNumber, formatSigned, parseNumber } from "./format.js";
+import { artBadge, choiceText, el, formatParameter, laeufe, openWoher, parameterDetails, parameterDisplay, startInfo, stand, t, valueAt } from "./kern.js";
+import { potCard } from "./toepfe.js";
+import { cardEffect } from "./wirkung.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const W = 360;
@@ -26,7 +27,7 @@ function frame(from, to, low, high, zones, format, yTitle) {
   const x = (year) => PAD.left + ((year - from) / (to - from)) * (W - PAD.left - PAD.right);
   const span = high - low || 1;
   const y = (value) => PAD.top + ((high + span * 0.05 - value) / (span * 1.1)) * (H - PAD.top - PAD.bottom);
-  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "karte-diagramm", role: "img" });
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "karte-diagramm", role: "group" });
   for (const zone of zones) {
     const a = x(Math.max(zone.from, from));
     const b = x(Math.min(zone.to, to));
@@ -71,7 +72,27 @@ const zonesOf = (horizon, from, to) => [
 ];
 
 // Ein kurzer Hinweis auf der Karte (Schlüssel im Textkatalog), wo eine Zahl ohne ihn schwer zu lesen ist.
-const CARD_NOTES = { pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight" };
+const CARD_NOTES = { pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight", emigration: "karte.hinweis.emigration" };
+
+// Die Karten, auf denen steht, dass die Obergrenze der Auswanderung greift (Entscheid A-1.9).
+const MIGRATION = new Set(["immigration", "emigration"]);
+
+// Was der Regler bedeutet, in zwei, drei Sätzen zuoberst auf der Karte, wo der Name allein nicht reicht.
+const CARD_MEANINGS = {
+  total_fertility_rate: "karte.heisst.total_fertility_rate",
+  pension_index_wage_weight: "karte.heisst.pension_index_wage_weight",
+  full_pension_contribution_years: "karte.heisst.full_pension_contribution_years",
+  contribution_years_earlier: "karte.heisst.contribution_years_earlier",
+  credit_effect_factor: "karte.heisst.credit_effect_factor",
+  couple_pension_cap_factor: "karte.heisst.couple_pension_cap_factor",
+};
+
+// Rendite und Schuldzins (Entscheide D-2.4 und D-2.5): Der Hinweis nennt das Jahr, ab dem der Fonds im Lauf leer ist, also ab
+// wann die eine Annahme aufhört und die andere beginnt; der zweite Schlüssel gilt, wenn er nie leer ist.
+const FUND_NOTES = {
+  fund_real_return: ["karte.hinweis.fund_real_return", "karte.hinweis.fund_real_return_nie"],
+  fund_debt_real_interest: ["karte.hinweis.fund_debt_real_interest", "karte.hinweis.fund_debt_real_interest_nie"],
+};
 
 // Die Karten einer Seite. ctx: { annahmen, state, change(id, setting|null), scenarioValue(id), paceSupport(card, perYear),
 // ready(), cardData(id) }.
@@ -129,6 +150,16 @@ export function createCards(ctx) {
     };
   }
 
+  // Eine Einstellung mit genau zwei Möglichkeiten (0 oder 1): zwei Knöpfe mit Namen statt eines Reglers.
+  function choiceControl(id, entry, onSet) {
+    const buttons = [1, 0].map((value) => el("button", { type: "button", class: "wahl", onclick: () => onSet(value) }, choiceText(id, value)));
+    return {
+      node: el("div", { class: "schnellwahl", role: "group", "aria-label": entry.label }, buttons),
+      show: (value) => buttons.forEach((button, place) => button.setAttribute("aria-pressed", String(value === 1 - place))),
+    };
+  }
+  const settingControl = (id, entry, onSet, suffix) => (choiceText(id, 0) === null ? valueControl(id, entry, onSet, null, suffix) : choiceControl(id, entry, onSet));
+
   // Startjahr und Übergang einer Reform (Entscheid Q-2.13).
   function reformControls(id, entry, onChange) {
     const first = laeufe.model.first_projection_year;
@@ -159,12 +190,17 @@ export function createCards(ctx) {
     };
   }
 
+  // Gemessener Wert und Wert des Referenzszenarios im Basisjahr, für den Satz zuoberst auf einer Karte.
+  function meaningWords(id) {
+    const info = startInfo(id, annahmen, "base");
+    return info ? { jahr: info.year, gemessen: info.measured, amtlich: info.official, szenario: t("lauf.base") } : {};
+  }
+
   // Tempo einer Entwicklung in der Einheit der Seite (zum Beispiel Wochen pro Jahr), aus dem Lauf des Modells.
   function paceText(id, per) {
     const display = cardOf(id)?.pace_display;
     if (!display || per === null || per === undefined) return null;
-    const value = per * display.factor;
-    return `${value > 0 ? "+" : value < 0 ? "−" : ""}${formatNumber(Math.abs(value), display.decimals)} ${t(`karte.einheit.${display.unit}`)}`;
+    return `${formatSigned(per * display.factor, display.decimals)} ${t(`karte.einheit.${display.unit}`)}`;
   }
 
   function currentPace(id) {
@@ -190,7 +226,7 @@ export function createCards(ctx) {
     const info = el("div", { class: "grafik-tipp karte-tipp leer", role: "status" }, t("karte.tipp_leer"));
     const cursor = svg("line", { class: "karte-cursor", y1: PAD.top, y2: H - PAD.bottom, visibility: "hidden" });
     const mark = svg("circle", { class: "karte-cursor-punkt", r: 4, visibility: "hidden" });
-    const area = svg("rect", { class: "karte-flaeche", x: PAD.left, y: PAD.top, width: W - PAD.left - PAD.right, height: H - PAD.top - PAD.bottom, tabindex: 0, role: "slider", "aria-label": t("karte.schieber"), "aria-valuemin": from, "aria-valuemax": to });
+    const area = svg("rect", { class: "karte-flaeche", x: PAD.left, y: PAD.top, width: W - PAD.left - PAD.right, height: H - PAD.top - PAD.bottom, tabindex: 0, role: "slider", "aria-label": t("karte.schieber"), "aria-valuemin": from, "aria-valuemax": to, "aria-valuenow": from });
     // Was ausserhalb des gewählten Zeitraums liegt, wird abgeschnitten.
     const clipId = `klemme-${id}`;
     const group = svg("g", { "clip-path": `url(#${clipId})` });
@@ -320,15 +356,22 @@ export function createCards(ctx) {
         return el("span", { class: "tipp-quelle" }, `${t("karte.quelle")}: `, source ? el("a", { href: source.url, rel: "noopener noreferrer" }, `${source.publisher}, ${source.title}`) : card.past.source, place ? `, ${place}` : "");
       },
     });
-    return { node: root, tip, full, caption: legendLine("beobachtet", "amtlich", "fortgeschrieben", true) };
+    return { node: root, tip, full, caption: legendLine(["beobachtet", "amtlich", "fortgeschrieben"], [["legende-spanne", t("karte.spanne")], ["legende-eigen", t("karte.eigene_linie")]]) };
   }
 
   function legendText() {
     return svg("title", {}, t("karte.diagramm"));
   }
 
-  function legendLine(...kinds) {
-    return el("ul", { class: "legende karte-legende" }, kinds.filter((k) => typeof k === "string").map((kind) => el("li", {}, el("span", { class: `zone-zeichen zone-${kind}`, "aria-hidden": "true" }), t(`karte.zone.${kind}`))), el("li", {}, el("span", { class: "legende-spanne", "aria-hidden": "true" }), t("karte.spanne")), el("li", {}, el("span", { class: "legende-eigen", "aria-hidden": "true" }), t("karte.eigene_linie")));
+  // Die Legende nennt nur, was das Diagramm zeigt: Entwicklungen haben eine Spanne und die eigene Linie, Raten nur Balken und
+  // den eigenen Punkt.
+  function legendLine(kinds, drawn) {
+    return el(
+      "ul",
+      { class: "legende karte-legende" },
+      kinds.map((kind) => el("li", {}, el("span", { class: `zone-zeichen zone-${kind}`, "aria-hidden": "true" }), t(`karte.zone.${kind}`))),
+      drawn.map(([cls, text]) => el("li", {}, el("span", { class: cls, "aria-hidden": "true" }), text)),
+    );
   }
 
   // Raten: ein Balken je Jahr, ab dem Horizont die Fortsetzung des Projekts; gestrichelt der Mittelwert der amtlichen Jahre.
@@ -341,17 +384,22 @@ export function createCards(ctx) {
     const win = windowFor(id, full);
     const value = (year) => scenarioAt(horizon && year > horizon && entry.continued_by ? entry.continued_by : id, state.scenario, year);
     const values = years.map(value);
-    const every = [...values.filter((_, i) => years[i] >= win.from && years[i] <= win.to), 0, ...[id, entry.continued_by].filter(Boolean).filter((k) => own(k) !== undefined).map((k) => settingNumber(own(k)))];
+    // Der eigene Verlauf: Das Modell gibt je Jahr zurück, womit es gerechnet hat, auch nach dem amtlichen Horizont.
+    const changedHere = [id, entry.continued_by].some((key) => key && own(key) !== undefined);
+    const mine = changedHere ? (state.result?.rates?.[id] ?? null) : null;
+    const every = [...(mine ?? []).slice(win.from - baseYear(), win.to - baseYear() + 1), ...values.filter((_, i) => years[i] >= win.from && years[i] <= win.to), 0, ...[id, entry.continued_by].filter(Boolean).filter((k) => own(k) !== undefined).map((k) => settingNumber(own(k)))];
     const { root, x, y } = frame(win.from, win.to, Math.min(...every), Math.max(...every), zonesOf(horizon, win.from, win.to).slice(1), axis(entry), unitShort(entry));
     years.forEach((year, i) => {
       const top = y(Math.max(values[i], 0));
       root.append(svg("rect", { class: year > horizon ? "karte-balken fort" : "karte-balken", x: x(year) - 1.4, y: top, width: 2.8, height: Math.max(0.5, Math.abs(y(0) - y(values[i]))) }));
     });
     if (entry.mean_to_horizon !== null) root.append(svg("line", { class: "g-marke", x1: x(baseYear() + 1), x2: x(horizon), y1: y(entry.mean_to_horizon), y2: y(entry.mean_to_horizon) }));
+    if (mine) root.append(line(years.map((year) => [year, mine[year - baseYear()]]), x, y, "f-eigen"));
     const dots = [[id, horizon], ...(entry.continued_by && annahmen.parameters[entry.continued_by].slider?.offered ? [[entry.continued_by, last]] : [])];
     for (const [key, year] of dots) {
       if (year < win.from || year > win.to) continue;
-      const dot = svg("circle", { class: `karte-punkt${own(key) === undefined ? "" : " eigen"}`, cx: x(year), cy: y(shown(key)), r: 6, tabindex: 0, role: "slider", "aria-label": t("karte.punkt", { name: entry.label, jahr: year }), "aria-valuenow": shown(key) });
+      const level = mine ? mine[year - baseYear()] : shown(key);
+      const dot = svg("circle", { class: `karte-punkt${mine || own(key) !== undefined ? " eigen" : ""}`, cx: x(year), cy: y(level), r: 6, tabindex: 0, role: "slider", "aria-label": t("karte.punkt", { name: entry.label, jahr: year }), "aria-valuenow": level });
       dot.addEventListener("pointerdown", (event) => drag(event, key, y, root));
       root.append(dot);
     }
@@ -359,11 +407,15 @@ export function createCards(ctx) {
     const names = { low: t("karte.tief"), base: t("karte.referenz"), high: t("karte.hoch") };
     const at = (name, year) => scenarioAt(horizon && year > horizon && entry.continued_by ? entry.continued_by : id, name, year);
     const tip = addProbe(id, root, x, y, win.from, win.to, {
-      value: (year) => (year > baseYear() ? value(year) : null),
-      rows: (year) => (year <= baseYear() ? [] : ["low", "base", "high"].map((name) => ({ name: names[name], value: formatParameter(entry, Number(at(name, year).toPrecision(4))), cls: name === "base" ? "f-referenz" : `f-${name}` }))),
+      value: (year) => (year > baseYear() ? (mine ? mine[year - baseYear()] : value(year)) : null),
+      rows: (year) => {
+        if (year <= baseYear()) return [];
+        const lines = ["low", "base", "high"].filter((name) => name === "base" || at(name, year) !== at("base", year)).map((name) => ({ name: names[name], value: formatParameter(entry, Number(at(name, year).toPrecision(4))), cls: name === "base" ? "f-referenz" : `f-${name}` }));
+        return mine ? [...lines, { name: t("karte.eigene_linie"), value: formatParameter(entry, Number(mine[year - baseYear()].toPrecision(4))), cls: "f-eigen" }] : lines;
+      },
       observed: () => null,
     });
-    return { node: root, tip, full, caption: legendLine("amtlich", "fortgeschrieben"), note: mean };
+    return { node: root, tip, full, caption: legendLine(["amtlich", "fortgeschrieben"], changedHere ? [mine ? ["legende-eigen", t("karte.eigene_linie")] : ["legende-punkt", t("karte.eigener_wert")]] : []), note: mean };
   }
 
   // Gesetze: eine Treppenlinie. Der Wert des Gesetzes gilt, eine Reform ändert ihn ab ihrem Startjahr.
@@ -421,6 +473,8 @@ export function createCards(ctx) {
         ctx.change(id, next);
       } else ctx.change(id, startBox.checked ? { from_measured: true } : null);
     });
+    // Obergrenze der Auswanderung (Entscheid A-1.9): Das Modell sagt, ab wann weniger Personen auswandern als eingestellt.
+    const limitNote = MIGRATION.has(id) ? el("p", { class: "klein karte-hinweis", role: "status", hidden: true }) : null;
     const effectBox = el("div", { class: "karte-wirkung", hidden: true });
     const noEffect = ctx.withoutEffect.has(id) ? el("p", { class: "regler-hinweis" }, t("rechner.regler_ohne_wirkung", { szenario: t("lauf.base") })) : null;
     const reset = el("button", { type: "button", class: "link-knopf" }, t("rechner.regler_zurueck"));
@@ -457,14 +511,17 @@ export function createCards(ctx) {
       }
     }
 
-    const primary = valueControl(id, entry, (value) => setValue(id, value), reform?.node);
+    const primary = choiceText(id, 0) === null ? valueControl(id, entry, (value) => setValue(id, value), reform?.node) : choiceControl(id, entry, (value) => setValue(id, value));
     // Hebel (Entscheide D-5.1, D-6.4): der Betrag ist der Regler der Karte, die übrigen Einstellungen stehen darunter.
     const settingControls = (lever?.parameters ?? []).map((key) => ({
       key,
-      control: valueControl(key, annahmen.parameters[key], (value) => ctx.change(key, value === ctx.scenarioValue(key) ? null : value), null, `-${id}`),
+      control: settingControl(key, annahmen.parameters[key], (value) => ctx.change(key, value === ctx.scenarioValue(key) ? null : value), `-${id}`),
     }));
-    const cardNote = CARD_NOTES[id] ? el("p", { class: "klein karte-hinweis" }, t(CARD_NOTES[id])) : null;
-    const settingsBox = lever ? el("div", { class: "karte-einstellungen" }, el("h4", {}, t("karte.einstellungen")), ...settingControls.map(({ key, control }) => el("div", { class: "karte-einstellung" }, el("span", { class: "klein" }, annahmen.parameters[key].label), control.node))) : null;
+    // Die zwei Töpfe (toepfe.js): Gruppen der Einstellungen, die Rechnung der Rendite und wer was zahlt.
+    const pot = lever ? potCard(id, { annahmen, shown, realReturn: ctx.realReturn }) : null;
+    const cardNote = CARD_NOTES[id] || FUND_NOTES[id] ? el("p", { class: "klein karte-hinweis" }, CARD_NOTES[id] ? t(CARD_NOTES[id]) : "") : null;
+    const settingRow = ({ key, control }) => el("div", { class: "karte-einstellung", dataset: { einstellung: key } }, el("span", { class: "klein" }, pot?.names[key] ?? annahmen.parameters[key].label), control.node);
+    const settingsBox = !lever ? null : pot ? pot.arrange(settingControls, settingRow) : el("div", { class: "karte-einstellungen" }, el("h4", {}, t("karte.einstellungen")), ...settingControls.map(settingRow));
     const complement = COMPLEMENTS[id] ?? null;
     const rest = (value) => Number((1 - value).toPrecision(12));
     const mixText = (value) => t("karte.mischung", { erster: t(complement.first), zweiter: t(complement.second), a: formatParameter(entry, value), b: formatParameter(entry, rest(value)) });
@@ -565,7 +622,7 @@ export function createCards(ctx) {
       const display = cardOf(id).pace_display;
       const per = parseNumber(tempo.value) / display.factor;
       if (!Number.isFinite(per) || !ctx.ready()) return;
-      const support = await ctx.paceSupport(id, per);
+      const support = await ctx.paceSupport(id, per, raw(id) ?? null);
       if (support === null) return;
       const { min, max } = entry.slider;
       setValue(id, Math.min(max, Math.max(min, Number(support.toFixed(2)))));
@@ -606,7 +663,7 @@ export function createCards(ctx) {
       }
       const built = kind === "development" ? developmentChart(id, drag) : kind === "rate" ? rateChart(id, drag) : lawChart(id);
       fullRange = built.full ?? null;
-      chartBox.replaceChildren(fullRange ? zoomBar() : "", built.node, built.tip ?? "", built.caption, built.note ? el("p", { class: "klein" }, built.note) : "");
+      chartBox.replaceChildren(built.node, built.tip ?? "", built.caption, built.note ? el("p", { class: "klein" }, built.note) : "", fullRange && kind !== "law" ? zoomBar() : "");
     }
 
     // Zoom auf der Jahresachse: hinein, hinaus, verschieben. Die Daten bleiben der ganze Verlauf; der Ausschnitt ändert nur,
@@ -673,7 +730,9 @@ export function createCards(ctx) {
         return;
       }
       const year = supportYear(id);
-      const choices = [["low", t("karte.tief")], ["base", t("karte.referenz")], ["high", t("karte.hoch")]].map(([name, label]) => {
+      // Tief und hoch nur, wo sie sich von der Referenz unterscheiden: Zwei Knöpfe mit demselben Wert wären keine Wahl.
+      const names = [["low", t("karte.tief")], ["base", t("karte.referenz")], ["high", t("karte.hoch")]].filter(([name]) => name === "base" || scenarioAt(id, name, year) !== scenarioAt(id, "base", year));
+      const choices = names.map(([name, label]) => {
         const value = scenarioAt(id, name, year);
         const pressed = shown(id) === value;
         return el("button", { type: "button", class: "wahl", "aria-pressed": String(pressed), onclick: () => setValue(id, value) }, `${label} ${formatParameter(entry, value)}`);
@@ -698,6 +757,7 @@ export function createCards(ctx) {
       reset.hidden = !changed;
       primary.show(shown(id));
       for (const { key, control } of settingControls) control.show(shown(key));
+      pot?.update();
       if (complementField && document.activeElement !== complementField) complementField.value = formatParameter(entry, rest(shown(id)), false);
       if (reform && (fresh || own(id) !== undefined)) reform.show(own(id) ?? null);
       if (secondary && follow) {
@@ -713,10 +773,22 @@ export function createCards(ctx) {
       nearControl?.show(own(id) ?? null);
       showStart();
       startNote.textContent = startText();
+      if (limitNote) {
+        const from = changed || own(id) !== undefined ? (state.result?.emigration_limited_from ?? null) : null;
+        limitNote.hidden = from === null;
+        limitNote.textContent = from === null ? "" : t("karte.auswanderung_grenze", { jahr: from, faktor: formatNumber(ctx.scenarioValue("emigration_rate_limit"), 1) });
+      }
       drawEffect(changed);
+      if (FUND_NOTES[id]) cardNote.textContent = fundNote();
       drawPicks();
       if (card.open) drawChart();
       classification.textContent = classify();
+    }
+
+    function fundNote() {
+      const empty = (state.result ?? laeufe.runs[state.scenario]).landmarks.fund_negative_first;
+      const other = annahmen.parameters.fund_debt_real_interest.label;
+      return t(FUND_NOTES[id][empty === null ? 1 : 0], { jahr: empty, ende: laeufe.model.last_year, karte: other });
     }
 
     // Der Schalter: sichtbar, wo es einen Messwert gibt, der vom Szenario abweicht.
@@ -750,11 +822,12 @@ export function createCards(ctx) {
       effectBox.hidden = !changed;
       if (!changed) return;
       const effects = ctx.effects?.();
+      const real = ctx.effectReal();
       const lever = ctx.effectOf?.(id) ?? null;
       const startLever = ctx.effectOf?.(`${id}:measured_start`) ?? null;
-      const note = el("p", { class: "klein" }, t("wirkung.karte_hinweis", { szenario: t(`lauf.${state.scenario}`), preise: t(ctx.effectReal() ? "wirkung.preise_real" : "wirkung.preise_nominal") }));
+      const note = el("p", { class: "klein" }, t("wirkung.karte_hinweis", { szenario: t(`lauf.${state.scenario}`), preise: t(real ? "wirkung.preise_real" : "wirkung.preise_nominal") }));
       const titled = Boolean(startLever);
-      const part = (title, one) => [titled ? el("h5", {}, title) : "", el("div", { class: "wirkung-tabellenfeld" }, cardTable(effects, one, ctx.effectReal()))];
+      const part = (title, one) => [titled ? el("h5", {}, title) : "", ...cardEffect(effects, one, real, ctx.effectYears(one.since))];
       const shown = [lever?.effect ? part(t("wirkung.karte_wert"), lever) : null, startLever?.effect ? part(t("wirkung.karte_start"), startLever) : null].filter(Boolean);
       const unavailable = (lever && !lever.effect) || (startLever && !startLever.effect);
       const body = shown.length ? [note, ...shown.flat()] : [el("p", { class: "klein" }, t(unavailable ? "wirkung.karte_keine" : ctx.effectsPending?.() ? "wirkung.gerechnet" : "wirkung.fehler"))];
@@ -768,7 +841,9 @@ export function createCards(ctx) {
       const low = scenarioAt(id, "low", year);
       const high = scenarioAt(id, "high", year);
       const value = settingNumber(own(id));
-      const parts = [t(value >= Math.min(low, high) && value <= Math.max(low, high) ? "karte.innerhalb" : "karte.ausserhalb", { jahr: year, tief: formatParameter(entry, low), hoch: formatParameter(entry, high) })];
+      // Eine Spanne gibt es nur, wenn die Szenarien verschiedene Werte haben.
+      const range = low === high ? "karte.ohne_spanne" : value >= Math.min(low, high) && value <= Math.max(low, high) ? "karte.innerhalb" : "karte.ausserhalb";
+      const parts = [t(range, { jahr: year, wert: formatParameter(entry, low), tief: formatParameter(entry, low), hoch: formatParameter(entry, high) })];
       const trend = cardOf(id)?.trend;
       if (trend) parts.push(t("karte.trend", { von: trend.from, bis: trend.to, wert: paceText(id, trend.per_year) }));
       return parts.join(" ");
@@ -782,9 +857,22 @@ export function createCards(ctx) {
     );
     details.addEventListener("toggle", () => {
       const body = details.querySelector(".karte-herkunft-inhalt");
-      if (details.open && !body.firstChild) body.append(...parameterDetails(id, annahmen));
+      if (details.open && !body.firstChild) body.append(...parameterDetails(id, annahmen), el("p", { class: "klein karte-stand" }, t("karte.stand", { stand: stand.sources_until, version: stand.version })));
     });
 
+    // Was nur wenige brauchen (Beginn der Linie, Tempo, Zwischenwert, Langfrist), steht zugeklappt; offen, wo es gestellt ist.
+    const finerParts = [
+      kind === "development" ? startSwitch : null,
+      kind === "development" ? startNote : null,
+      tempo ? el("label", { class: "karte-tempo-feld" }, el("span", {}, t("karte.tempo")), tempo, el("span", { class: "klein" }, t(`karte.einheit.${cardOf(id).pace_display.unit}`))) : null,
+      nearControl?.node ?? null,
+      longTerm,
+      secondary?.node ?? null,
+    ].filter(Boolean);
+    const finer = finerParts.length ? el("details", { class: "karte-genauer" }, el("summary", {}, t("karte.genauer")), ...finerParts) : null;
+    const finerInUse = () => startFlag(raw(id)) !== undefined || Boolean(own(id)?.near) || Boolean(follow && own(follow) !== undefined);
+
+    // Wer eine Karte öffnet, will den Wert ändern: Er steht zuerst, darunter was er bewirkt, dann der Verlauf.
     const card = el(
       "details",
       { class: "karte", id: `r-${id}`, dataset: { art: kind } },
@@ -792,23 +880,22 @@ export function createCards(ctx) {
       el(
         "div",
         { class: "karte-inhalt" },
-        chartBox,
-        kind === "development" ? startSwitch : null,
-        startNote,
+        pot?.intro ?? null,
+        CARD_MEANINGS[id] ? el("p", { class: "karte-heisst" }, t(CARD_MEANINGS[id], meaningWords(id))) : null,
         picks,
-        el("div", { class: "karte-steuerung" }, primary.node, settingsBox, tempo ? el("label", { class: "karte-tempo-feld" }, el("span", {}, t("karte.tempo")), tempo, el("span", { class: "klein" }, t(`karte.einheit.${cardOf(id).pace_display.unit}`))) : null),
-        nearControl?.node ?? null,
-        longTerm,
-        secondary?.node ?? null,
-        effectBox,
-        cardNote,
-        classification,
+        el("div", { class: "karte-steuerung" }, primary.node, settingsBox),
         noEffect,
+        classification,
+        cardNote,
+        limitNote,
+        effectBox,
+        chartBox,
+        finer,
         el("div", { class: "regler-werkzeuge" }, reset, " ", el("button", { type: "button", class: "link-knopf", onclick: () => openWoher(`p|${id}`) }, t("grafik.woher"))),
         details,
-        el("p", { class: "klein karte-stand" }, t("karte.stand", { stand: stand.sources_until, version: stand.version })),
       ),
     );
+    if (finer && finerInUse()) finer.open = true;
     if (secondary) secondary.node.hidden = true;
     card.addEventListener("toggle", () => card.open && drawChart());
     return { node: card, draw };

@@ -39,11 +39,15 @@ from ahv_model.parameters import (
     resolve,
 )
 from ahv_model.reference_age import (
+    behavioural_reference_ages,
+    claiming_reference_ages,
     current_law_reference_ages,
+    early_drawing_extension,
     reference_age_of_the_year,
     reference_ages,
 )
 from ahv_model.reforms import apply_to_expenditure, run_birth_capital, run_solidarity_fund
+from ahv_model.reforms.capital import CapitalResult
 from ahv_model.sources import load_sources
 from ahv_model.tables import load_tables
 
@@ -67,6 +71,9 @@ class Results:
     benefits : BenefitsResults
         Module C in full detail (pensioners and pension level by year, sex and age). Module D
         has no detail beyond its columns in ``yearly``.
+    birth_capital : CapitalResult or None
+        The pools of the lever «Kapital pro Geburt» by year of birth; ``None`` if it is off
+        (Entscheid D-5.3 (Rentenumwandlung und Kollektiv)).
     """
 
     scenario: str
@@ -74,6 +81,7 @@ class Results:
     demography: DemographyResults
     labour: LabourResults
     benefits: BenefitsResults
+    birth_capital: CapitalResult | None = None
 
 
 def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> Results:
@@ -115,6 +123,17 @@ def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> 
     n_ages = number_of_ages(parameters)
     reference_age = reference_ages(parameters, n_ages)
     current_law = current_law_reference_ages(parameters, n_ages)
+    behaviour = behavioural_reference_ages(
+        reference_age, current_law, parameters["reference_age_pass_through"]
+    )
+    earliest_age_shift = parameters["early_withdrawal_minimum_age_shift"]
+    early_years = parameters.at_start("early_withdrawal_years")
+    claiming = claiming_reference_ages(
+        behaviour, reference_age, current_law, earliest_age_shift, early_years
+    )
+    window_extension = early_drawing_extension(
+        claiming, reference_age, current_law, earliest_age_shift, early_years
+    )
     demography = run_demography(
         parameters,
         start,
@@ -122,13 +141,16 @@ def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> 
     )
     population = demography.population.population
     age_groups = population_by_age_group(parameters.years, population)
-    labour = run_labour(parameters, population, reference_age, current_law)
-    benefits = run_benefits(parameters, demography, labour, reference_age)
+    labour = run_labour(parameters, population, reference_age, current_law, behaviour)
+    benefits = run_benefits(
+        parameters, demography, labour, reference_age, claiming, window_extension
+    )
     yearly = pd.concat([demography.yearly, age_groups, labour.yearly, benefits.yearly], axis=1)
     supplementary = run_supplementary_benefits(parameters, yearly)
+    birth_capital = run_birth_capital(parameters, demography, yearly, reference_age)
     reform = pd.concat(
         [
-            run_birth_capital(parameters, demography, yearly, reference_age),
+            birth_capital.yearly,
             run_solidarity_fund(parameters, demography, yearly, supplementary),
         ],
         axis=1,
@@ -143,6 +165,7 @@ def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> 
         demography=demography,
         labour=labour,
         benefits=benefits,
+        birth_capital=birth_capital.pools,
     )
 
 

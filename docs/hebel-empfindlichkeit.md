@@ -1,28 +1,47 @@
-# Empfindlichkeit der Reformhebel
+# Empfindlichkeit der zwei Töpfe
 
-Erzeugt von `scripts/hebel_empfindlichkeit.py`; Basisszenario, Hebel ab 2030, Beträge zu Preisen von 2025 (Mrd. Franken), «AHV-Fonds» in Prozent einer Jahresausgabe.
+Erzeugt von `scripts/hebel_empfindlichkeit.py`; Basisszenario, Einlagen ab 2030, Beträge zu Preisen von 2025, «AHV-Fonds» in Prozent einer Jahresausgabe. Vorgabe: Rendite 5 % nominal, Teuerung 1 %, Kosten 0,3 %, real 3,66 %; die AHV zahlt die Einlagen.
 
-## Kapital pro Geburt (30 000 Franken pro Geburt, Wert von 2030)
+## Kapital pro Geburt (30’000 Franken pro Geburt)
 
-| Reale Rendite | Finanzierung | Vermögen 2100 (Mrd. Fr.) | AHV-Fonds 2070 (%) | AHV-Fonds 2100 (%) | Entlastung der AHV 2100 (Mrd. Fr.) | Einlagen 2100 (Mrd. Fr.) |
-|---|---|---|---|---|---|---|
-| ohne Hebel | – | – | −86,4 | −150,6 | 0,0 | 0,0 |
-| 2 % | Bund | 390,4 | −86,4 | −147,8 | 2,6 | 2,7 |
-| 2 % | AHV-Fonds | 390,4 | −232,8 | −436,3 | 2,6 | 2,7 |
-| 3 % | Bund | 598,8 | −86,4 | −144,5 | 5,5 | 2,7 |
-| 3 % | AHV-Fonds | 598,8 | −232,8 | −439,3 | 5,5 | 2,7 |
-| 4 % | Bund | 942,9 | −86,4 | −137,4 | 11,5 | 2,7 |
-| 4 % | AHV-Fonds | 942,9 | −232,8 | −446,1 | 11,5 | 2,7 |
+| Rendite nominal | real | Topf Ende 2095 (Mrd. Fr.) | Rente des Jahrgangs 2030 ab 2095 (Fr. pro Monat) | Ersetzte AHV-Renten 2100 (Mrd. Fr.) | 2130 (Mrd. Fr.) |
+| --- | --- | --- | --- | --- | --- |
+| 3 % | 1,68 % | 308,8 | 350 | 2,0 | 9,3 |
+| 4 % | 2,67 % | 455,1 | 742 | 4,3 | 19,6 |
+| 5 % | 3,66 % | 688,2 | 1’548 | 9,0 | 41,0 |
+| 6 % | 4,65 % | 1’063,6 | 3’187 | 16,0 | 83,9 |
 
-## Beide Hebel (30 000 und 5 000 Franken pro Geburt ab 2030, EL ab 2095)
+## Solidaritätsfonds (5’000 Franken pro Geburt, Auszahlung ab 2095)
 
-Rendite und Finanzierung gelten für beide Hebel. «Solidaritätsfonds leer im Jahr»: erstes Jahr, in dem der Solidaritätsfonds die Ergänzungsleistungen zur AHV nicht mehr ganz zahlt. Deckungsgrad: Anteil der EL zur AHV 2100, den der Fonds zahlt.
+| Rendite nominal | real | Topf Ende 2095 (Mrd. Fr.) | dauerhafte Auszahlung pro Jahr (Mrd. Fr.) | Anteil der EL zur AHV 2095 (%) | leer im Jahr, wenn er alle EL zahlt |
+| --- | --- | --- | --- | --- | --- |
+| 3 % | 1,68 % | 50,2 | 1,3 | 16 | 2101 |
+| 4 % | 2,67 % | 73,6 | 2,4 | 30 | 2105 |
+| 5 % | 3,66 % | 110,5 | 4,4 | 55 | 2113 |
+| 6 % | 4,65 % | 169,5 | 8,0 | 100 | nach 2130 |
 
-| Reale Rendite | Finanzierung | Solidaritätsfonds leer im Jahr | AHV-Fonds 2070 (%) | AHV-Fonds 2100 (%) | Entlastung der AHV 2100 (Mrd. Fr.) | Deckungsgrad der EL 2100 (%) |
-|---|---|---|---|---|---|---|
-| 2 % | Bund | 2102 | −86,4 | −147,8 | 2,6 | 100,0 |
-| 2 % | AHV-Fonds | 2102 | −256,5 | −483,2 | 2,6 | 100,0 |
-| 3 % | Bund | 2107 | −86,4 | −144,5 | 5,5 | 100,0 |
-| 3 % | AHV-Fonds | 2107 | −256,5 | −487,3 | 5,5 | 100,0 |
-| 4 % | Bund | 2119 | −86,4 | −137,4 | 11,5 | 100,0 |
-| 4 % | AHV-Fonds | 2119 | −256,5 | −496,3 | 11,5 | 100,0 |
+## Gegenprobe: 100 oder 110 Milliarden Franken im Jahr 2095
+
+| Schritt | Topf Ende 2094 (Mrd. Fr.) |
+| --- | --- |
+| Rechnung der Rückmeldung: 78’000 Geburten mal 5’000 Fr., Einlage am Jahresende | 99,6 |
+| dazu: Einlage im Lauf des Jahres statt am Ende (halbes Jahr mehr Rendite) | 101,9 |
+| dazu: Geburten des Modells nach BFS (Mittel 2030 bis 2094: 89’225) | 114,7 |
+| dazu: in Preisen von 2025 statt 2030, gleich dem Modell Ende 2094 | 110,5 |
+
+## Wer die Einlagen zahlt (beide Töpfe)
+
+| Zahler | AHV-Fonds 2040 (%) | AHV-Fonds 2070 (%) | AHV-Fonds 2100 (%) | AHV-Fonds 2130 (%) | Ausgabe der AHV 2030 (Mrd. Fr.) | davon trägt der AHV-Fonds (Mrd. Fr.) |
+| --- | --- | --- | --- | --- | --- | --- |
+| ohne Töpfe | 35,8 | −86,4 | −150,6 | 27,2 | 0,0 | 0,0 |
+| AHV, Bund zahlt 20,2 % mit (Vorgabe) | −1,8 | −221,7 | −420,6 | 146,9 | 2,88 | 2,30 |
+| AHV allein | −11,0 | −256,5 | −492,4 | 1,5 | 2,88 | 2,88 |
+| Bund | 35,8 | −86,4 | −140,5 | 739,0 | 0,00 | 0,00 |
+
+## Wenn die EL schneller wachsen als die Renten
+
+| Zusätzliches Wachstum der EL je Person und Jahr | EL 2030 (Mrd. Fr.) | EL 2095 (Mrd. Fr.) | Anteil, den der Solidaritätsfonds 2095 zahlt (%) |
+| --- | --- | --- | --- |
+| 0,0 % | 4,1 | 8,0 | 55 |
+| 0,4 % | 4,1 | 10,6 | 41 |
+| 1,0 % | 4,3 | 16,1 | 27 |

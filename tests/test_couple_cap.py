@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ahv_model.benefits.couple_cap import lifted, share_undone
+from ahv_model.benefits.couple_cap import lift_of_new_pensions, lifted, share_undone
 from ahv_model.model import run
 from ahv_model.parameters import resolve
 from ahv_model.web_export import calculate, inputs, slider_scenario
@@ -249,3 +249,62 @@ def test_a_cap_of_200_percent_in_every_year_with_the_base_year_changes_nothing()
     table = run(replace(parameters, values=values)).yearly
     assert (table[LIFT_COLUMNS] == 0.0).all().all()
     assert np.isfinite(table["new_pension_level_men"]).all()
+
+
+# ---- only for new pensions ----------------------------------------------------------------------
+
+
+def only_new(cap: float) -> str:
+    return json.dumps({**json.loads(cap_from(cap)), "couple_cap_new_pensions_only": 1})
+
+
+def test_the_switch_alone_changes_nothing_to_the_last_bit() -> None:
+    switch = yearly(json.dumps({"couple_cap_new_pensions_only": 1}))
+    pd.testing.assert_frame_equal(switch, yearly(), check_exact=True)
+
+
+def test_only_cohorts_that_draw_from_the_start_year_on_get_the_raise() -> None:
+    """Two years, ages 65 to 67, raise from the second year on: only the cohort of 65 is new."""
+    stock = np.ones((2, 1, 68))
+    result = lift_of_new_pensions(
+        np.array([[0.0], [0.06]]), np.array([0.0, 1.0]), stock, entry_age=65, decline=0.0
+    )
+    assert not result[0].any()
+    assert result[1, 0, 65:].tolist() == [0.06, 0.0, 0.0]
+
+
+def test_the_age_profile_gives_the_youngest_cohort_more_than_the_mean() -> None:
+    stock = np.zeros((1, 1, 90))
+    stock[0, 0, 65:] = np.linspace(2.0, 0.5, 25)
+    result = lift_of_new_pensions(np.array([[0.05]]), np.array([1.0]), stock, 65, 0.031)
+    young_first = result[0, 0, 65:]
+    assert not young_first[1:].any()  # the first year of the model: only the cohort of 65 is new
+    assert young_first[0] > 0.05
+    weights = np.exp(-0.031 * np.arange(25))
+    mean = (stock[0, 0, 65:] * weights).sum() / stock[0, 0, 65:].sum()
+    assert young_first[0] == pytest.approx(0.05 / mean)
+
+
+def test_the_age_profile_is_the_one_of_the_script_and_meets_the_federal_council() -> None:
+    """Fitted to 2035 (1610 of 4310 million francs); 2030 (334 of 3843) is not used: the test."""
+    assert SCRIPT.calibrated_decline() == parameter("couple_cap_age_decline")
+    share, flat = SCRIPT.new_only_share(), SCRIPT.new_only_share(0.0)
+    council = {2030: 334 / 3843, 2035: 1610 / 4310}
+    assert share[2035] == pytest.approx(council[2035], abs=0.003)
+    assert share[2030] == pytest.approx(council[2030], abs=0.012)
+    assert abs(flat[2030] - council[2030]) > 2 * abs(share[2030] - council[2030])
+    assert flat[2035] < 0.31
+
+
+def test_the_cost_of_new_pensions_only_grows_to_the_cost_for_all_pensions() -> None:
+    part = cost(only_new(2.0)).loc[START:] / cost(cap_from(2.0)).loc[START:]
+    assert (part.loc[2030:2060].diff().iloc[1:] > 0).all()
+    assert part[2030] < 0.1
+    assert part[2080] == pytest.approx(1.0, abs=0.002)
+    assert not cost(only_new(2.0)).loc[: START - 1].any()
+
+
+@pytest.mark.parametrize("cap", [1.55, 1.75, 2.0])
+def test_the_new_pensions_only_run_without_a_stop(cap: float) -> None:
+    table = yearly(only_new(cap))
+    assert (table["fund_ratio"].notna()).all()

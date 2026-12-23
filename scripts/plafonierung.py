@@ -51,6 +51,10 @@ current pensions (``br_botschaft_ehepaarinitiative_2025``, S. 57, table 16; 2.0 
 COST_2035 = {1.6: 1560.0, 1.7: 2750.0, 1.8: 3540.0, 1.9: 4030.0, 2.0: 4310.0}
 """The same for 2035 (table 17)."""
 
+NEW_ONLY = {2030: 334.0, 2035: 1610.0}
+"""Extra expenditure of lifting the cap only for new pensions, million francs at prices of 2023
+(same place, S. 59, tables 19 and 20)."""
+
 LIFTING_BY_YEAR = {
     2030: 3843.0,
     2031: 3990.0,
@@ -277,6 +281,35 @@ def calibrated_cut() -> tuple[float, float, float]:
     return current, float(share), round(current * target_share() / share, 4)
 
 
+def new_only(cap: float, decline: float | None = None) -> pd.DataFrame:
+    """The yearly table with the cap from 2030 only for new pensions, with another age profile."""
+    changes: tuple[tuple[str, float], ...] = (("couple_cap_new_pensions_only", 1.0),)
+    if decline is not None:
+        changes = (*changes, ("couple_cap_age_decline", decline))
+    return yearly_with(cap, changes)
+
+
+def new_only_share(decline: float | None = None) -> pd.Series:
+    """Cost of lifting the cap only for new pensions as a share of the cost for all pensions."""
+    base = yearly("{}")["expenditure"]
+    return (new_only(2.0, decline)["expenditure"] - base) / (
+        yearly_with(2.0, ())["expenditure"] - base
+    )
+
+
+def calibrated_decline() -> float:
+    r""":math:`\delta` that gives the share of the Federal Council in 2035 (bisection, 3 digits)."""
+    target = NEW_ONLY[2035] / COST_2035[2.0]
+    low, high = 0.0, 0.1
+    while high - low > 1e-4:
+        middle = (low + high) / 2
+        if new_only_share(middle)[2035] < target:
+            low = middle
+        else:
+            high = middle
+    return round((low + high) / 2, 3)
+
+
 # ----------------------------------------------------------------------------------------------
 # Comparison and effect
 # ----------------------------------------------------------------------------------------------
@@ -354,6 +387,41 @@ def federal_rows() -> list[str]:
     return rows
 
 
+def new_only_rows() -> list[str]:
+    """Table: the cap only for new pensions, model with and without an age profile."""
+    profile, flat = new_only_share(), new_only_share(0.0)
+    council = {year: NEW_ONLY[year] / LIFTING_BY_YEAR[year] for year in NEW_ONLY}
+    rows = [
+        "| Jahr | Bundesrat | Modell | Modell ohne Altersprofil |",
+        "|---|---|---|---|",
+    ]
+    for year in (2030, 2035, 2040, 2050, 2060):
+        official = f"{number(100 * council[year], 1)} %" if year in council else "–"
+        rows.append(
+            f"| {year} | {official} | {number(100 * profile[year], 1)} % | {number(100 * flat[year], 1)} % |"
+        )
+    return rows
+
+
+def new_only_effect_rows() -> list[str]:
+    """Table: cost and fund of both caps for all pensions and only for new pensions."""
+    base = yearly("{}")
+    rows = [
+        "| Einstellung | Kosten 2030 | 2040 | 2050 | Fonds 2040 | Fonds 2070 | Fonds leer im Jahr |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for label, cap in SETTINGS.items():
+        for who, table in (("alle Renten", yearly_with(cap, ())), ("neue Renten", new_only(cap))):
+            cost = (table["expenditure"] - base["expenditure"]) / 1000
+            rows.append(
+                f"| {label}, {who} | "
+                + " | ".join(number(cost[year], 2) for year in (2030, 2040, 2050))
+                + f" | {number(table.at[2040, 'fund_ratio'])} % | {number(table.at[2070, 'fund_ratio'])} %"
+                f" | {empty_year(table)} |"
+            )
+    return rows
+
+
 def checks() -> dict[str, float]:
     """The cross checks of the decision."""
     base, lifted = yearly("{}"), yearly(cap_from(2.0))
@@ -426,6 +494,19 @@ def document() -> str:
         "",
         *effect_rows(),
         "",
+        "## Nur für neue Renten",
+        "",
+        "Kosten der Aufhebung nur für neue Renten im Verhältnis zur Aufhebung für alle Renten. Das Altersprofil (ältere "
+        "Rentnerinnen und Rentner sind seltener plafoniert, weil mehr von ihnen verwitwet sind) ist am Jahr 2035 des "
+        "Bundesrates ausgerichtet (Botschaft 2025, Tabellen 17 und 20); das Jahr 2030 (Tabellen 16 und 19) ist der "
+        "Prüfstein.",
+        "",
+        *new_only_rows(),
+        "",
+        "Wirkung ab 2030; Kosten in Milliarden Franken zu laufenden Preisen, Fonds in Prozent einer Jahresausgabe.",
+        "",
+        *new_only_effect_rows(),
+        "",
         "## Empfindlichkeit",
         "",
         "Plafond ab 2030 mit anderen Werten der Annahmen; Kosten in Milliarden Franken zu laufenden Preisen. Ohne Trend "
@@ -458,6 +539,7 @@ def main() -> int:
         f"Kürzung: Datei {current}, Anteil an den Ausgaben 2030 {share:.5f}, "
         f"Ziel {target_share():.5f}, geeicht {cut}"
     )
+    print(f"Rückgang mit dem Alter: geeicht {calibrated_decline()}")
     print("\n".join(comparison_rows()))
     print(checks())
     if "--check" not in sys.argv:

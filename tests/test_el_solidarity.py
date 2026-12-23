@@ -9,6 +9,7 @@ import pytest
 
 from ahv_model.model import load_inputs, run
 from ahv_model.parameters import ResolvedParameters
+from ahv_model.reforms import pot_real_return
 from ahv_model.reforms.solidarity import empty_year, solidarity_fund
 
 OFFICIAL = {
@@ -115,10 +116,9 @@ def test_solidarity_fund_balance_closes_and_never_pays_more_than_the_el() -> Non
 
 
 def test_solidarity_fund_runs_empty_and_the_ahv_pays_only_when_it_finances() -> None:
-    federal = run(with_values(solidarity_fund_amount=5000.0)).yearly
-    from_ahv = run(
-        with_values(solidarity_fund_amount=5000.0, solidarity_fund_financed_by_ahv=1.0)
-    ).yearly
+    until_empty = {"solidarity_fund_amount": 5000.0, "solidarity_fund_lasting_payout": 0.0}
+    federal = run(with_values(**until_empty, solidarity_fund_financed_by_ahv=0.0)).yearly
+    from_ahv = run(with_values(**until_empty)).yearly
     reference = run(base()).yearly
     assert (federal["fund"] == reference["fund"]).all()
     assert from_ahv["fund"].loc[2060] < reference["fund"].loc[2060]
@@ -128,6 +128,140 @@ def test_solidarity_fund_runs_empty_and_the_ahv_pays_only_when_it_finances() -> 
     assert 0.0 < covered.loc[2130] < 1.0  # the new births still pay in, so it never stops fully
     rest = federal["el_ahv_total"] - federal["solidarity_fund_payouts"]
     assert federal["el_ahv_after_fund"].to_numpy() == pytest.approx(rest.to_numpy())
+
+
+def test_the_calculation_of_the_expert_feedback() -> None:
+    """About 100 billion francs in 2095 and about 3.5 billion a year for ever.
+
+    78 000 births times 5000 francs are 0.39 billion a year. Sixty-five payments (2030 to 2094) at
+    the end of each year with 3.66 percent real give 0.39 * (1.0366^65 - 1) / 0.0366 = 99.6
+    billion; 3.66 percent of it are 3.6 billion a year that leave the pot as large as it is.
+    """
+    real = own_return = pot_real_return(base(), "solidarity_fund")
+    payment = 78_000 * 5000 / 1e9
+    assert payment == pytest.approx(0.39)
+    by_hand = payment * ((1 + real) ** 65 - 1) / real
+    assert by_hand == pytest.approx(99.6, abs=0.1)
+    assert own_return * by_hand == pytest.approx(3.6, abs=0.1)
+    # The same numbers through the function of the model: constant births and prices, payments in
+    # the middle of the year (half a year of return more), lasting payout from 2095.
+    years = np.arange(2025, 2131)
+    births = np.full(len(years), 78_000.0)
+    result = solidarity_fund(
+        years=years,
+        births=births,
+        per_birth=np.where(years >= 2030, 5000.0, 0.0),
+        nominal_return=np.full(len(years), real),
+        payout_start=2095,
+        payout_share=1.0,
+        demand=np.full(len(years), 1e6),
+        lasting=True,
+        price_index=np.ones(len(years)),
+    )
+    in_2094 = result.fund[years == 2094][0] / 1e3
+    assert in_2094 == pytest.approx(by_hand * (1 + real / 2))
+    assert result.fund[years >= 2094] / 1e3 == pytest.approx(in_2094)
+    paid = result.payouts[years >= 2095] / 1e3
+    assert paid == pytest.approx(payment + real * in_2094 / (1 + real / 2))
+    assert paid[0] == pytest.approx(4.0, abs=0.1)  # 3.6 from the return and 0.39 new payments
+
+
+def test_why_the_model_gives_more_than_the_calculation_by_hand() -> None:
+    """110 instead of 100 billion: more births, payments in the middle of the year, prices of 2025.
+
+    The sum over the births of the model, written out: every payment has the value of 2030, counts
+    half a year in its first year and grows with the real return to the end of 2094.
+    """
+    parameters = with_values(solidarity_fund_amount=5000.0)
+    results = run(parameters)
+    yearly = results.yearly
+    real = pot_real_return(parameters, "solidarity_fund")
+    nominal = (1 + real) * 1.01 - 1  # inflation of 1 percent from 2030 on (BSV)
+    births = results.demography.population.births.sum(axis=1)
+    value = sum(
+        births[year - 2025] * 5000 / 1e6 * (1 + nominal / 2) * (1 + real) ** (2094 - year)
+        for year in range(2030, 2095)
+    )
+    in_2094 = yearly["solidarity_fund_fund"].loc[2094] / yearly["price_index"].loc[2094]
+    assert in_2094 == pytest.approx(value / yearly["price_index"].loc[2030], rel=1e-3)
+    assert in_2094 == pytest.approx(110_500, rel=5e-3)
+
+
+def test_a_lasting_payout_keeps_the_fund_at_constant_prices() -> None:
+    yearly = run(with_values(solidarity_fund_amount=5000.0)).yearly
+    real = (yearly["solidarity_fund_fund"] / yearly["price_index"]).loc[2094:]
+    assert real.to_numpy() == pytest.approx(np.full(len(real), real.iloc[0]), rel=1e-9)
+    paid = (yearly["solidarity_fund_payouts"] / yearly["price_index"]).loc[2095:]
+    assert paid.min() > 4_300.0 and paid.max() < 4_500.0
+    assert yearly["solidarity_fund_payouts"].loc[:2094].sum() == 0.0
+    assert (yearly["solidarity_fund_payouts"] < yearly["el_ahv_total"]).all()
+
+
+def test_a_lasting_payout_never_exceeds_the_share_of_the_el() -> None:
+    """A cap below the sustainable amount: the fund pays the cap and grows."""
+    yearly = run(
+        with_values(solidarity_fund_amount=5000.0, solidarity_fund_payout_share=0.2)
+    ).yearly
+    assert yearly["solidarity_fund_covered"].loc[2095:].to_numpy() == pytest.approx(0.2)
+    real = yearly["solidarity_fund_fund"] / yearly["price_index"]
+    assert real.loc[2130] > real.loc[2095]
+
+
+def test_a_lasting_payout_with_a_loss_pays_nothing_instead_of_draining_the_fund() -> None:
+    years = np.arange(2025, 2035)
+    n = len(years)
+    result = solidarity_fund(
+        years=years,
+        births=np.full(n, 1e6),
+        per_birth=np.where(years == 2026, 100.0, 0.0),
+        nominal_return=np.full(n, -0.02),
+        payout_start=2028,
+        payout_share=1.0,
+        demand=np.full(n, 60.0),
+        lasting=True,
+        price_index=np.ones(n),
+    )
+    assert (result.payouts == 0.0).all()
+    with pytest.raises(ValueError, match="price index"):
+        solidarity_fund(
+            years=years,
+            births=np.full(n, 1e6),
+            per_birth=np.zeros(n),
+            nominal_return=np.zeros(n),
+            payout_start=2028,
+            payout_share=1.0,
+            demand=np.zeros(n),
+            lasting=True,
+        )
+
+
+def test_the_fund_relieves_confederation_and_cantons_as_they_pay_the_el() -> None:
+    """Art. 13 ELG: the Confederation bears 5/8 of the subsistence part; the AHV saves nothing."""
+    reference = run(base()).yearly
+    yearly = run(
+        with_values(solidarity_fund_amount=5000.0, solidarity_fund_financed_by_ahv=0.0)
+    ).yearly
+    payout = yearly["solidarity_fund_payouts"].loc[2100]
+    federal = yearly["solidarity_fund_relief_federal"].loc[2100]
+    cantons = yearly["solidarity_fund_relief_cantons"].loc[2100]
+    assert federal + cantons == pytest.approx(payout)
+    assert federal / payout == pytest.approx(5 / 8 * 0.4886557, rel=1e-6)
+    for column in ("expenditure", "federal_contribution", "fund"):
+        assert (yearly[column] == reference[column]).all(), column
+
+
+def test_el_against_the_financial_perspectives_of_the_bsv() -> None:
+    """The yearly EL (without illness cost) at prices of 2025 against the BSV of 2 July 2026.
+
+    Source bsv_el_finanzperspektiven_2026, table 2: 3293, 3555 and 3907 million francs in 2025, 2027
+    and 2030. The model lies 4 and 6 percent below: its mean EL only follows the pension index
+    (Entscheid D-6.2).
+    """
+    yearly = run(base()).yearly
+    real = yearly["el_ahv_total"] / yearly["price_index"] * 3293.3 / 3639.7
+    assert real.loc[2025] == pytest.approx(3293, rel=1e-3)
+    assert real.loc[2027] / 3555 == pytest.approx(0.96, abs=0.01)
+    assert real.loc[2030] / 3907 == pytest.approx(0.94, abs=0.01)
 
 
 def test_solidarity_fund_by_hand() -> None:

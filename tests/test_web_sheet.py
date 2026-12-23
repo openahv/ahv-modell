@@ -131,13 +131,40 @@ def test_the_bsv_rows_call_an_adopted_assumption_equal_and_give_the_gap_of_the_o
 def test_the_pace_of_a_card_is_the_slope_of_its_first_segment_and_turns_back_into_the_support() -> (
     None
 ):
+    """With the start on the path of the scenario its own pace gives its own support point."""
     result = web_export.calculate(BASE, {})["cards"]
     for card in web_export.CARDS:
         per_year = result[card]["pace"][0]["per_year"]
-        support = web_export.pace_support(BASE, card, per_year)
+        support = web_export.pace_support(BASE, card, per_year, {"from_measured": False})
         horizon = web_export.card_points(web_export.inputs().parameter_set)[card][1]
         years = site_data()["model"]["years"]
         assert support == pytest.approx(result[card]["values"][years.index(horizon)], rel=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("card", "per_year"),
+    [
+        ("total_fertility_rate", -0.005),
+        ("immigration", -1000.0),
+        ("emigration", 500.0),
+        ("life_expectancy_at_birth_men", 0.08),
+    ],
+)
+@pytest.mark.parametrize("form", ["default", "official_start", "near"])
+def test_the_pace_a_reader_types_is_the_pace_of_the_line(
+    card: str, per_year: float, form: str
+) -> None:
+    """The line starts at the measured value (1.28 children, not 1.40) or passes through a near
+    point; the typed pace is that of this line, not of the path of the scenario."""
+    official = web_export.calculate(BASE, {})["cards"][card]["values"][5]
+    setting = {
+        "default": None,
+        "official_start": {"from_measured": False},
+        "near": {"near": {"year": 2030, "level": official}},
+    }[form]
+    support = web_export.pace_support(BASE, card, per_year, setting)
+    own = web_export.calculate(BASE, {card: {**(setting or {}), "support": support}})
+    assert own["cards"][card]["pace"][0]["per_year"] == pytest.approx(per_year, rel=1e-6)
 
 
 def test_a_flow_has_no_pace_from_the_base_year_but_from_its_first_value() -> None:

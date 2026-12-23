@@ -70,6 +70,18 @@ Beim Alter 0 bezieht das BFS die Ziffer auf die Geburten des Jahres. Diese sind 
 im Gewicht stehen darum die Nulljährigen vom Ende des Vorjahres an ihrer Stelle (Wirkung: wenige Personen pro Jahr;
 [Entscheid A-1.5 (Wanderung brutto statt netto)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-5)).
 
+Die Ziffern, mit denen in einem Alter tatsächlich ausgewandert wird, sind die des BFS mal $N^{-} / \sum \nu J$. In den
+Szenarien des BFS liegt dieses Vielfache bei rund 1. Schrumpft die Bevölkerung durch eine eigene Einstellung stark,
+stiege es ohne Ende, weil die Zahl $N^{-}$ nicht mit ihr sinkt. Darum hat es eine Obergrenze $\kappa$ (Parameter
+`emigration_rate_limit`, [Entscheid A-1.9 (Obergrenze der
+Auswanderung)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-9)):
+
+$$
+N^{-}_{\text{eff}}(t) = \min\Bigl(N^{-}(t),\; \kappa \sum_{s', a'} \nu_{s'}(a', t)\, J_{s'}(a', t)\Bigr)
+$$ {#eq-auswanderung-grenze}
+
+In den Szenarien «Referenz», «tief» und «hoch» greift sie nie; dort gilt @eq-auswanderung unverändert.
+
 Ein- und Auswanderungen sind zwei getrennte Parameter ([Entscheid A-1.5 (Wanderung brutto statt
 netto)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-5)). Der **Wanderungssaldo** ist ihre Differenz,
 $N(t) = N^{+}(t) - N^{-}(t)$. Einen Regler «Wanderungssaldo» gibt es nicht. Wer den Saldo ändern will, ändert die
@@ -393,12 +405,12 @@ ab)](../entscheidungen/Q-2-parameter.md#q-2-11)).
 
 **Bevölkerung, die leer läuft.** Aus den Schritten 4 und 5 folgt
 $P = (1 - q)\,J + (1 - q/2)\,(W^{+} - W^{-})$. Ein Bestand kann also nur negativ werden, wenn in einem Alter mehr
-Personen auswandern, als dort nach Abzug der Todesfälle leben und einwandern. Das geschieht, wenn jemand die
-Einwanderungen über Jahrzehnte weit unter die Auswanderungen setzt, zum Beispiel 0 gegen 120 000, oder die
-Auswanderungen auf 250 000 bei 165 000 Einwanderungen; die Bevölkerung läuft dann vor 2130 leer. Die Projektion hält
-im ersten solchen Jahr an (`check_no_negative_stock`) und nennt Jahr, Geschlecht, Alter und die beiden Parameter
-`immigration` und `emigration`, statt mit einem negativen Bestand weiterzurechnen (Test
-`test_migration_at_a_slider_end_that_empties_the_population_stops_with_a_message`).
+Personen auswandern, als dort nach Abzug der Todesfälle leben und einwandern. Die Obergrenze der Auswanderung
+(@eq-auswanderung-grenze) verhindert das für jeden Reglerwert, auch für 0 Einwanderungen gegen 120 000 Auswanderungen.
+Ohne sie, oder mit einer sehr hohen Obergrenze in einer Szenariodatei, hält die Projektion im ersten Jahr mit einem
+negativen Bestand an (`check_no_negative_stock`) und nennt Jahr, Geschlecht, Alter und die beiden Parameter
+`immigration` und `emigration`, statt weiterzurechnen (Test
+`test_migration_at_a_slider_end_that_empties_the_population_stops_without_the_limit`).
 
 **Buchhaltung.** `check_population` prüft danach zwei Buchhaltungsregeln: zuerst $P_s(a, t) \ge 0$ für jedes
 Jahr, Geschlecht und Alter (ein fehlender Wert zählt als Fehler), dann die Bilanz, auf ein Milliardstel des Bestands
@@ -469,9 +481,10 @@ zum Vergleich ausgewiesen.
   als Periodenwert)](../entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-8)). Sie misst ab dem Referenzalter des
   Jahrgangs, der im Jahr 65 wird (Frauen 2025 bis 2028: 64 bis 64,75 Jahre), aber mit den Sterbewahrscheinlichkeiten
   des Jahres, nicht jenen der folgenden Jahre. Sie steuert nichts und wirkt nur als Kennzahl.
-- **Extreme Regler der Wanderung.** Die Auswanderungen sind eine feste Zahl, keine Quote. Liegen die Einwanderungen
-  über Jahrzehnte weit darunter, läuft die Bevölkerung leer, und der Lauf bricht mit einer Meldung ab (Abschnitt
-  [Prüfung in jedem Lauf](#sec-pruefung)).
+- **Extreme Regler der Wanderung.** Die Auswanderungen sind eine feste Zahl, keine Quote; sie sinken nicht mit, wenn
+  jemand die Einwanderungen senkt, obwohl viele Zugewanderte nach wenigen Jahren wieder gehen. Erst wenn die
+  Bevölkerung stark geschrumpft ist, begrenzt @eq-auswanderung-grenze sie. Wer mit wenig Einwanderung rechnen will, soll
+  darum auch die Auswanderungen senken, wie es das BFS im Szenario «tief» tut.
 
 ## Geburtenziffer und Lebenserwartung: weitere Annahmen
 

@@ -19,7 +19,6 @@ import numpy as np
 import pandas as pd
 
 from ahv_model.finance.fund import (
-    LEVER_EXPENDITURE_ITEMS,
     carry_fund_forward,
     iv_debt_path,
     nominal_return,
@@ -92,6 +91,14 @@ YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
 unless the label says otherwise."""
 
 
+OUTSIDE_FEDERAL_BASE = (
+    "birth_capital_payments_outside_federal_base",
+    "solidarity_fund_payments_outside_federal_base",
+)
+"""Columns with payments of the AHV into a lever of module E on which the Confederation pays no
+contribution (Entscheid D-5.4); zero in the base case."""
+
+
 def run_finance(parameters: ResolvedParameters, yearly: pd.DataFrame) -> pd.DataFrame:
     """Compute module D for one scenario (formulas in the submodules).
 
@@ -121,7 +128,7 @@ def run_finance(parameters: ResolvedParameters, yearly: pd.DataFrame) -> pd.Data
     years = parameters.years
     contributions = yearly["contributions"].to_numpy()
     expenditure = yearly["expenditure"].to_numpy()
-    lever_payments = yearly[list(LEVER_EXPENDITURE_ITEMS)].to_numpy().sum(axis=1)
+    outside_base = yearly[list(OUTSIDE_FEDERAL_BASE)].to_numpy().sum(axis=1)
     income_factor = income_growth(yearly["ahv_income"].to_numpy())
 
     share = parameters["vat_first_year_share"]
@@ -148,7 +155,7 @@ def run_finance(parameters: ResolvedParameters, yearly: pd.DataFrame) -> pd.Data
     revenue_parts: dict[str, np.ndarray] = {
         "contributions": contributions,
         "federal_contribution": federal_contribution(
-            parameters["federal_contribution_rate"], expenditure - lever_payments
+            parameters["federal_contribution_rate"], expenditure - outside_base
         ),
         "vat_revenue": yield_per_point * points,
         "casino_levy": fixed_then_with_income(
@@ -164,10 +171,7 @@ def run_finance(parameters: ResolvedParameters, yearly: pd.DataFrame) -> pd.Data
     amounts["pay_as_you_go_result"] = revenue - expenditure
 
     rate = nominal_return(parameters["fund_real_return"], parameters["inflation"])
-    debt_rate = nominal_return(
-        parameters["fund_real_return"] + parameters["fund_real_return_spread_when_negative"],
-        parameters["inflation"],
-    )
+    debt_rate = nominal_return(parameters["fund_debt_real_interest"], parameters["inflation"])
     iv_debt = iv_debt_path(parameters.at_start("iv_debt_to_ahv"), parameters["iv_debt_repayment"])
     account = carry_fund_forward(
         parameters.at_start("fund_start"),

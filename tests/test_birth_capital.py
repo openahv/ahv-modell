@@ -8,13 +8,16 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from ahv_model import paths
 from ahv_model.finance.fund import EXPENDITURE_ITEMS, LEVER_EXPENDITURE_ITEMS
 from ahv_model.model import load_inputs, run
 from ahv_model.parameters import ResolvedParameters
-from ahv_model.reforms import YEARLY_COLUMNS
+from ahv_model.px import read_px
+from ahv_model.reforms import YEARLY_COLUMNS, pot_real_return
 from ahv_model.reforms.capital import (
     annuity_factor,
     capital_fund,
+    own_real_return,
     payments_per_birth,
     survival_of_cohort,
 )
@@ -78,10 +81,10 @@ def test_payouts_replace_ahv_pensions_one_to_one_below_the_cap() -> None:
 
 def test_ahv_financing_is_an_expenditure_the_federal_way_is_not() -> None:
     reference = run(base()).yearly
-    federal = run(with_values(birth_capital_amount=30000.0)).yearly
-    from_ahv = run(
-        with_values(birth_capital_amount=30000.0, birth_capital_financed_by_ahv=1.0)
+    federal = run(
+        with_values(birth_capital_amount=30000.0, birth_capital_financed_by_ahv=0.0)
     ).yearly
+    from_ahv = run(with_values(birth_capital_amount=30000.0)).yearly  # the default: the AHV pays
     assert (federal["birth_capital_payments_ahv"] == 0.0).all()
     assert federal["birth_capital_payments_federal"].loc[2030] > 0.0
     assert from_ahv["birth_capital_payments_ahv"].loc[2030] == pytest.approx(
@@ -94,15 +97,31 @@ def test_ahv_financing_is_an_expenditure_the_federal_way_is_not() -> None:
         assert np.allclose(items, table["expenditure"], rtol=1e-9)
 
 
-def test_federal_contribution_does_not_follow_the_payments_of_the_ahv_fund() -> None:
-    """Art. 103 AHVG: the federal contribution is a share of the expenditure on benefits."""
-    from_ahv = run(
-        with_values(birth_capital_amount=30000.0, birth_capital_financed_by_ahv=1.0)
+def test_federal_contribution_follows_the_payments_of_the_ahv_unless_switched_off() -> None:
+    """Art. 103 AHVG: 20.2 percent of the yearly expenditure of the insurance, without exception.
+
+    The default counts the payments of the AHV to that expenditure; the setting takes them out, and
+    then the federal contribution is the one of a run in which the Confederation pays outside.
+    """
+    share = base()["federal_contribution_rate"][-1]
+    default = run(with_values(birth_capital_amount=30000.0)).yearly
+    outside = run(
+        with_values(birth_capital_amount=30000.0, birth_capital_in_federal_base=0.0)
     ).yearly
-    federal = run(with_values(birth_capital_amount=30000.0)).yearly
-    assert from_ahv["federal_contribution"].loc[2050] == pytest.approx(
+    federal = run(
+        with_values(birth_capital_amount=30000.0, birth_capital_financed_by_ahv=0.0)
+    ).yearly
+    assert default["federal_contribution"].loc[2050] == pytest.approx(
+        share * default["expenditure"].loc[2050]
+    )
+    assert outside["federal_contribution"].loc[2050] == pytest.approx(
         federal["federal_contribution"].loc[2050]
     )
+    paid = default["birth_capital_payments_ahv"].loc[2050]
+    assert default["federal_contribution"].loc[2050] - outside["federal_contribution"].loc[
+        2050
+    ] == pytest.approx(share * paid)
+    assert outside["fund"].loc[2070] < default["fund"].loc[2070]
 
 
 def test_annuity_factor_by_hand() -> None:
@@ -181,10 +200,118 @@ def test_payments_per_birth_follow_prices_or_stay_fixed() -> None:
     assert fixed[5:].tolist() == [30000.0] * 5
 
 
+def test_real_return_comes_from_nominal_return_inflation_and_cost() -> None:
+    """The calculation of the expert feedback: 1.05 / 1.01 - 1 - 0.003 = 3.66 percent."""
+    assert own_real_return(0.05, 0.01, 0.003) == pytest.approx(0.0366, abs=5e-5)
+    assert own_real_return(0.05, 0.0, 0.0) == pytest.approx(0.05)
+    for pot in ("birth_capital", "solidarity_fund"):
+        assert pot_real_return(base(), pot) == pytest.approx(1.05 / 1.01 - 1 - 0.003)
+        changed = with_values(
+            **{f"{pot}_nominal_return": 0.06, f"{pot}_inflation": 0.02, f"{pot}_cost_rate": 0.005}
+        )
+        assert pot_real_return(changed, pot) == pytest.approx(1.06 / 1.02 - 1 - 0.005)
+
+
+def test_the_pots_do_not_depend_on_the_return_of_the_ahv_fund() -> None:
+    """Pots of their own (Entscheid D-5.2): another return of the AHV fund changes nothing in them."""
+    on = {"birth_capital_amount": 30000.0, "solidarity_fund_amount": 5000.0}
+    default = run(with_values(**on)).yearly
+    other = run(with_values(**on, fund_real_return=0.04)).yearly
+    assert other["fund"].loc[2100] != default["fund"].loc[2100]
+    for column in ("birth_capital_fund", "birth_capital_payouts", "solidarity_fund_fund"):
+        assert (other[column] == default[column]).all(), column
+
+
+def test_the_real_return_holds_with_another_inflation_of_the_model() -> None:
+    """The inflation of the pot only turns the nominal into the real return; the model carries the
+    real return forward with its own prices, so both never contradict each other."""
+    real = pot_real_return(base(), "birth_capital")
+    yearly = run(with_values(birth_capital_amount=30000.0, inflation=0.02)).yearly
+    before = yearly["birth_capital_fund"].shift(1)
+    net = yearly["birth_capital_payments"] - yearly["birth_capital_payouts"]
+    rate = (yearly["birth_capital_yield"] / (before + net / 2.0)).loc[2031:]
+    prices = yearly["price_index"] / yearly["price_index"].shift(1)
+    assert rate.to_numpy() == pytest.approx(((1.0 + real) * prices - 1.0).loc[2031:].to_numpy())
+
+
+def test_the_years_of_birth_add_up_to_the_pot() -> None:
+    results = run(with_values(birth_capital_amount=30000.0))
+    pools = results.birth_capital
+    assert pools is not None
+    stock = results.yearly["birth_capital_fund"].to_numpy()
+    assert pools.by_cohort.sum(axis=0) == pytest.approx(stock)
+    start = 2030 - 2025
+    assert (pools.by_cohort[:start] == 0.0).all()
+    assert (np.tril(pools.by_cohort, k=-1) == 0.0).all()  # nothing before the birth
+    assert (pools.first_pension_year[start] == 2095 - 2025).all()
+    assert run(base()).birth_capital is None
+
+
+def pension_by_hand(alive: list[float]) -> float:
+    """Yearly pension for the children of 2030 at prices of 2030, by a textbook formula.
+
+    30 000 francs in the middle of 2030 grow at 3.66 percent, and the pension R of every survivor,
+    paid in the middle of each year from 2095, uses up the capital:
+
+        R = 30000 v^-65 / sum_k S(65 + k) v^k,   v = 1 / 1.0366
+
+    ``alive`` is S(x), the share of the births that is alive at age x and gets the pension.
+    """
+    v = 1.0 / 1.0366
+    weights = 0.0
+    for k in range(len(alive) - 65):
+        weights += alive[65 + k] * v**k
+    return 30000.0 * v**-65 / weights
+
+
+def test_pension_of_the_first_cohort_by_hand() -> None:
+    """The annuity of the model against the textbook formula, with the same mortality.
+
+    The survivors at the end of each year are multiplied up age by age here, without a function of
+    the model; the two agree to a thousandth (linear against exact half years).
+    """
+    results = run(with_values(birth_capital_amount=30000.0))
+    pools = results.birth_capital
+    assert pools is not None
+    prices = results.yearly["price_index"]
+    q = results.demography.inputs.death_probability
+    for sex in (0, 1):
+        alive, share = [], 1.0
+        for age in range(121):
+            year = min(2030 + age, 2130)
+            share *= 1.0 - q[year - 2025, sex, min(age, q.shape[2] - 1)]
+            alive.append(share)
+        model = pools.first_pension[5, sex] / prices.loc[2095] * prices.loc[2030]
+        assert model == pytest.approx(pension_by_hand(alive), rel=1e-3)
+
+
+def test_pension_of_the_first_cohort_with_the_cohort_life_table_of_the_bfs() -> None:
+    """How much the pension depends on how long the cohort lives (Entscheid D-5.3).
+
+    The cohort life table of the BFS for the year of birth 2030 (edition 2023) lets the cohort live
+    longer than the model (men 28.8 instead of 26.1 more years at 65): the same capital then gives
+    about 11 percent less for men and 9 percent less for women.
+    """
+    folder = paths.REPO_ROOT / "data" / "raw" / "bfs_kohortensterbetafeln_2023"
+    table = read_px(next(folder.glob("*.px")))
+    results = run(with_values(birth_capital_amount=30000.0))
+    pools = results.birth_capital
+    assert pools is not None
+    prices = results.yearly["price_index"]
+    for sex, name, less in ((0, "Mann", 0.11), (1, "Frau", 0.09)):
+        fixed = {
+            "Geburtsjahrgang": "2030",
+            "Geschlecht": name,
+            "Beobachtungseinheit": "Überlebende (Sx)",
+        }
+        alive = np.asarray(table.select(fixed))
+        model = pools.first_pension[5, sex] / prices.loc[2095] * prices.loc[2030]
+        official = pension_by_hand((alive / alive[0]).tolist())
+        assert 1.0 - official / model == pytest.approx(less, abs=0.01), name
+
+
 def test_higher_return_gives_more_relief() -> None:
     low = run(with_values(birth_capital_amount=30000.0)).yearly
-    high = run(
-        with_values(birth_capital_amount=30000.0, birth_capital_return_difference=0.01)
-    ).yearly
+    high = run(with_values(birth_capital_amount=30000.0, birth_capital_nominal_return=0.06)).yearly
     assert high["birth_capital_relief"].loc[2100] > low["birth_capital_relief"].loc[2100]
     assert isinstance(low, pd.DataFrame)

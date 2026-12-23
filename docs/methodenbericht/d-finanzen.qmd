@@ -46,7 +46,7 @@ Mehrwertsteuer, übrige Einnahmen und Fonds starten mit ihrem gebuchten Wert 202
 | $\vartheta^{\text{MWST}}$ | Trend des Verhältnisses des Ertrags eines Punktes zu den AHV-pflichtigen Einkommen ab $t^{L}$ (Anteil pro Jahr; Basisfall 0) |
 | $E(t)$, $U(t)$ | Einnahmen ohne Kapitalertrag, Umlageergebnis |
 | $\rho(t)$, $\rho^{\text{nom}}(t)$ | reale und nominale Rendite des Fonds |
-| $\Delta\rho(t)$, $\rho^{\text{nom}}_{-}(t)$ | Zuschlag auf die reale Rendite bei negativem Kapital (Basis 0); nominaler Zins auf negativem Kapital |
+| $\rho_{-}(t)$, $\rho^{\text{nom}}_{-}(t)$ | realer und nominaler Zins auf negativem Kapital (Schuldzins) |
 | $K(t)$, $B(t)$, $F(t)$ | Anlageergebnis, Betriebsergebnis, Fonds am Jahresende |
 | $D^{\text{IV}}(t)$, $R^{\text{IV}}(t)$ | Schuld der IV bei der AHV am Ende des Jahres, Rückzahlung der IV im Jahr |
 | $Q$, $\iota$ | nicht angelegter Teil des Kapitals, Zins auf der Schuld der IV (nur in der alternativen Form des Anlageergebnisses) |
@@ -148,15 +148,17 @@ $$ {#eq-anlageergebnis}
 Das Gesetz sieht keinen negativen Fonds vor: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe
 sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`). Das Modell rechnet trotzdem weiter; ein negativer Fonds zeigt, wie gross
 die Lücke ohne Reformen wäre. Ist das Kapital, das Ertrag bringt ($X(t)$ unten), negativ, ist der Fonds verschuldet
-und zahlt Zins. Der reale Zins auf der Schuld ist die reale Rendite plus ein
-Zuschlag $\Delta\rho(t)$ (Parameter `fund_real_return_spread_when_negative`, Basis 0: die Schuld kostet so viel, wie das
-Vermögen bringt; [Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5);
+und zahlt Zins. Der reale Zins auf der Schuld $\rho_{-}(t)$ ist eine eigene Annahme (Parameter `fund_debt_real_interest`,
+2 Prozent; [Entscheid D-2.5 (Negativer Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5);
 Codestelle `src/ahv_model/finance/fund.py`, Funktion `investment_result`):
 
 $$
 K(t) = \rho^{\text{nom}}_{-}(t)\,X(t) \quad \text{falls } X(t) = F(t-1) - D^{\text{IV}}(t-1) + \tfrac12\, U(t) < 0,
-\qquad \rho^{\text{nom}}_{-}(t) = \bigl(1 + \rho(t) + \Delta\rho(t)\bigr)\bigl(1 + \pi(t)\bigr) - 1
+\qquad \rho^{\text{nom}}_{-}(t) = \bigl(1 + \rho_{-}(t)\bigr)\bigl(1 + \pi(t)\bigr) - 1
 $$ {#eq-anlageergebnis-negativ}
+
+Eine höhere Rendite $\rho$ senkt den Fonds in keinem Jahr: $K(t)$ steigt mit $\rho$, wenn $X(t) > 0$, und ändert sich sonst
+nicht; und $F(t)$ steigt mit $F(t-1)$, solange beide nominalen Sätze über −100 Prozent liegen.
 
 $$
 B(t) = U(t) + K(t), \qquad F(t) = F(t-1) + B(t)
@@ -282,12 +284,16 @@ MWST-Punkten, $\max(0, \Delta\tau(t))$ und $\max(0, \Delta p(t))$ aus der Tabell
 **Finanzierungsbedarf.** Er sagt, wie viele zusätzliche MWST-Punkte oder Lohnprozente ab einem Startjahr nötig sind,
 damit der Fonds Ende eines Zieljahres bei einem Ziel liegt. Voreingestellt sind Start 2030, Ziel Ende 2050 und 100
 Prozent einer Jahresausgabe; auf der Seite «Selbst rechnen» lassen sich Start und Ziel ändern. Der Zusatzertrag fliesst
-jedes Jahr in gleicher Höhe in die Rechnung des Fonds und verzinst sich mit derselben Rendite wie der übrige Fonds. Die
-Ausgaben ändern sich dadurch nicht. Darum steigt der Fonds in Prozent der Ausgaben des Zieljahres in gerader Linie mit
-dem Zusatzpunkt. Das Modell rechnet deshalb für jede Möglichkeit einen Lauf mit einem Punkt mehr und liest die Steigung
-$s = \bigl(r_1 - r_0\bigr) / \text{Schritt}$ aus den Werten $r_0$ (ohne) und $r_1$ (mit Zusatzpunkt) des Fonds in Prozent
-der Ausgaben im Zieljahr ab. Der Bedarf ist $(r_{\text{Ziel}} - r_0) / s$. Ein Punkt der Lohnprozente ist ein Prozentpunkt
-des Beitragssatzes, je zur Hälfte bei Arbeitnehmenden und Arbeitgebenden. Liegt der Fonds im Zieljahr schon über dem
+jedes Jahr in gleicher Höhe in die Rechnung des Fonds und trägt Zins wie der übrige Fonds. Die Ausgaben ändern sich
+dadurch nicht. Haben Vermögen und Schuld denselben Satz wie im Basisfall, steigt der Fonds in Prozent der Ausgaben des
+Zieljahres darum in gerader Linie mit dem Zusatzpunkt. Das Modell rechnet für jede Möglichkeit einen Lauf mit einem Punkt
+mehr und liest die Steigung $s = \bigl(r_1 - r_0\bigr) / \text{Schritt}$ aus den Werten $r_0$ (ohne) und $r_1$ (mit
+Zusatzpunkt) des Fonds in Prozent der Ausgaben im Zieljahr ab. Der Bedarf ist $(r_{\text{Ziel}} - r_0) / s$. Sind Rendite und
+Schuldzins verschieden, hat die Linie einen Knick; das Modell rechnet dann weiter (Sekantenverfahren), bis der Fonds das Ziel
+auf 0,01 Prozentpunkte trifft. Ein Punkt der Mehrwertsteuer ist ein Punkt des Normalsatzes, mit dem die tieferen Sätze im
+gleichen Verhältnis steigen; ein Punkt der Lohnprozente ist ein Prozentpunkt des Beitragssatzes, je zur Hälfte bei
+Arbeitnehmenden und Arbeitgebenden. Beide Erträge und der Bedarf stimmen mit dem Bericht des Bundesrates zu AHV 2030
+überein ([Entscheid D-3.2 (Finanzierungsbedarf und Wert eines Punktes)](../entscheidungen/D-3-kennzahlen.md#d-3-2)). Liegt der Fonds im Zieljahr schon über dem
 Ziel, gibt es keine Lücke. Ist der Regler für Mehrwertsteuer oder Beitrag verstellt, kommt der Zusatzpunkt zu diesem
 Wert dazu; wo ein Schritt nach oben aus dem Bereich des Reglers führt, rechnet das Modell einen Schritt nach unten.
 Ein Test prüft, dass ein Lauf mit dem berechneten Bedarf das Ziel trifft und dass zwei Schritte verschiedener Grösse

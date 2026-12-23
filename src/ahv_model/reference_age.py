@@ -12,6 +12,8 @@ sex :math:`s` and age :math:`a` at 31 December, so that every module means the s
 * The value of a year in the parameters ``reference_age_men`` and ``reference_age_women``
   applies to the cohort that reaches the reference age of current law in that year, from the
   year after the base year on (:func:`reference_age_of_cohorts`).
+* A lower reference age holds in no year before the law does: until then the cohort keeps the
+  reference age in force (decision C-1.5).
 * In the base year, which is observed, and for everybody who had reached the reference age by
   then, the reference age of current law applies (``reference_age_base_year``; decision C-1.3).
 * Women of the cohorts up to the transition of AHV 21 have the values the law fixes by cohort
@@ -101,6 +103,145 @@ def _by_cohort(
     return reference_age
 
 
+def behavioural_reference_ages(
+    reference_age: np.ndarray, current_law: np.ndarray, pass_through: np.ndarray
+) -> np.ndarray:
+    r"""The reference age that behaviour follows, :math:`a^{V}_s(t, a)` (decision C-1.4).
+
+    Another reference age moves the labour force participation of the older ages (module B)
+    by the share :math:`\lambda(t)` of the change only (parameter ``reference_age_pass_through``);
+    a rise moves the number of old-age pensions (module C) by the same share
+    (:func:`claiming_reference_ages`). The law itself, which fixes the survivors'
+    pensions, the contribution years and the allowance after the reference age, follows the
+    full reference age :math:`a^{R}_s(t, a)`:
+
+    .. math::
+
+        a^{V}_s(t, a) = \bar a^{R}_s(t, a)
+            + \lambda(t)\,\bigl(a^{R}_s(t, a) - \bar a^{R}_s(t, a)\bigr)
+
+    With :math:`\lambda = 1` (the upper limit; the default is 0.66, the assumption of Ecoplan)
+    behaviour follows the reference age exactly, to the last bit, and in the base case
+    (:math:`a^{R} = \bar a^{R}`) every :math:`\lambda` gives the same result.
+
+    Parameters
+    ----------
+    reference_age : numpy.ndarray
+        :math:`a^{R}_s(t, a)` in years, ``[year, sex, age]`` (:func:`reference_ages`).
+    current_law : numpy.ndarray
+        :math:`\bar a^{R}_s(t, a)`, the same under current law, in years, ``[year, sex, age]``
+        (:func:`current_law_reference_ages`).
+    pass_through : numpy.ndarray
+        :math:`\lambda(t)`, share of the rise that reaches behaviour, ``[year]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`a^{V}_s(t, a)` in years, ``[year, sex, age]``; the array ``reference_age``
+        itself where :math:`\lambda = 1`.
+    """
+    share = pass_through[:, None, None]
+    moved = current_law + share * (reference_age - current_law)
+    return np.where(share == 1.0, reference_age, moved)
+
+
+def claiming_reference_ages(
+    behaviour: np.ndarray,
+    reference_age: np.ndarray,
+    current_law: np.ndarray,
+    minimum_age_shift: np.ndarray,
+    early_years: float,
+) -> np.ndarray:
+    r"""The age at which a cohort claims its old-age pension (decisions C-1.4 and C-1.5).
+
+    After a rise :math:`\Delta = a^{R} - \bar a^{R} > 0` the cohort claims at the age
+    :math:`a^{V}` that behaviour follows (:func:`behavioural_reference_ages`), but not before the
+    earliest age of early drawing, :math:`\bar a^{R} - n^{\text{V}}_0 + \mu\,\Delta`. After a fall
+    (:math:`\Delta < 0`) it claims at the new reference age: the full pension is due from there on,
+    and who waits receives a supplement of the same value (Art. 39 AHVG).
+
+    .. math::
+
+        a^{B}_s(t, a) = \begin{cases}
+            \max\bigl(a^{V}_s(t, a),\ \bar a^{R}_s(t, a) - n^{\text{V}}_0 + \mu(t)\,\Delta\bigr)
+                & \Delta > 0 \\
+            a^{R}_s(t, a) & \Delta \le 0
+        \end{cases}
+
+    Parameters
+    ----------
+    behaviour : numpy.ndarray
+        :math:`a^{V}_s(t, a)`, ``[year, sex, age]`` (:func:`behavioural_reference_ages`).
+    reference_age : numpy.ndarray
+        :math:`a^{R}_s(t, a)`, ``[year, sex, age]`` (:func:`reference_ages`).
+    current_law : numpy.ndarray
+        :math:`\bar a^{R}_s(t, a)`, ``[year, sex, age]`` (:func:`current_law_reference_ages`).
+    minimum_age_shift : numpy.ndarray
+        :math:`\mu(t)`, share of the rise by which the earliest age of early drawing rises,
+        ``[year]``.
+    early_years : float
+        :math:`n^{\text{V}}_0`, years of early drawing under current law.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`a^{B}_s(t, a)` in years, ``[year, sex, age]``.
+    """
+    rise = reference_age - current_law
+    earliest = current_law - early_years + minimum_age_shift[:, None, None] * rise
+    return np.where(rise > 0, np.maximum(behaviour, earliest), reference_age)
+
+
+def early_drawing_extension(
+    claiming: np.ndarray,
+    reference_age: np.ndarray,
+    current_law: np.ndarray,
+    minimum_age_shift: np.ndarray,
+    early_years: float,
+) -> np.ndarray:
+    r"""Years by which the window of early drawing grows past current law (decision C-1.4).
+
+    The law fixes the earliest age of early drawing (Art. 40 para. 1 AHVG: from the completed 63rd
+    year), not a number of years before the reference age. With current law the window runs from
+    that age to the reference age, :math:`n^{\text{V}}_0` years. If the reference age rises by
+    :math:`\Delta = a^{R} - \bar a^{R}` and the cohort claims at the age :math:`a^{B}`
+    (:func:`claiming_reference_ages`), the window grows by
+
+    .. math::
+
+        e = \max\bigl((a^{B} - \bar a^{R}) - \mu\,\Delta,\ -n^{\text{V}}_0\bigr)
+
+    years if the earliest age rises by the share :math:`\mu` of the rise
+    (parameter ``early_withdrawal_minimum_age_shift``); after a rise that is
+    :math:`(\lambda - \mu)\,\Delta`. With :math:`\mu = 0`, the law, the earliest age stays and the
+    window grows after a rise and shrinks after a fall, at most until it is closed; with
+    :math:`\mu = \lambda` it keeps its length. The reference age of current law gives exactly 0.
+
+    Parameters
+    ----------
+    claiming : numpy.ndarray
+        :math:`a^{B}_s(t, a)`, ``[year, sex, age]`` (:func:`claiming_reference_ages`).
+    reference_age : numpy.ndarray
+        :math:`a^{R}_s(t, a)`, ``[year, sex, age]`` (:func:`reference_ages`).
+    current_law : numpy.ndarray
+        :math:`\bar a^{R}_s(t, a)`, ``[year, sex, age]`` (:func:`current_law_reference_ages`).
+    minimum_age_shift : numpy.ndarray
+        :math:`\mu(t)`, share of the rise by which the earliest age of early drawing rises,
+        ``[year]``.
+    early_years : float
+        :math:`n^{\text{V}}_0`, years of early drawing under current law.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`e`, years, ``[year, sex, age]``; 0 wherever the reference age is that of current
+        law.
+    """
+    rise = reference_age - current_law
+    extension = (claiming - current_law) - minimum_age_shift[:, None, None] * rise
+    return np.where(rise != 0, np.maximum(extension, -early_years), 0.0)
+
+
 def reference_age_of_the_year(reference_age: np.ndarray, current_law: float) -> np.ndarray:
     """Reference age of the cohort reaching the age of current law in each year.
 
@@ -146,6 +287,15 @@ def reference_age_of_cohorts(
     follow. It changes neither the base year nor the pensions of those who had reached the
     reference age by then.
 
+    A cohort whose reference age falls below current law would reach it before the law is in
+    force. Until then the lowest reference age that has been in force since the base year holds
+    (decision C-1.5):
+
+    .. math::
+
+        a^{R}(t, a) \leftarrow \max\Bigl(a^{R}(t, a),\ \min_{t_0 < y \le t} a^{R}(y)\Bigr)
+        \qquad \text{if } a^{R}(t, a) < a^{R}_0
+
     Parameters
     ----------
     reference_age : numpy.ndarray
@@ -167,7 +317,9 @@ def reference_age_of_cohorts(
     by_cohort = reference_age[np.clip(reached, 0, n_years - 1)].astype(float)
     by_cohort[reached <= 0] = current_law_age
     by_cohort[0] = current_law_age
-    return by_cohort
+    in_force = np.concatenate([[current_law_age], reference_age[1:]])
+    lowest = np.minimum.accumulate(in_force)[:, None]
+    return np.where(by_cohort < current_law_age, np.maximum(by_cohort, lowest), by_cohort)
 
 
 def reference_age_by_cohort(
@@ -188,7 +340,7 @@ def reference_age_by_cohort(
         a^{R}_w(c) =
         \begin{cases}
             a^{R}_{\text{old}} & c \le c_0 \\
-            a^{R}_{k} & c = c_0 + k,\ k = 1, \dots, K \\
+            \min\bigl(a^{R}_{k},\ a^{R}(t, a)\bigr) & c = c_0 + k,\ k = 1, \dots, K \\
             a^{R}(t, a) & c > c_0 + K
         \end{cases}
 
@@ -216,5 +368,6 @@ def reference_age_by_cohort(
     by_cohort = general.astype(float)
     by_cohort[step <= 0] = old_age
     for position, age in enumerate(step_ages):
-        by_cohort[step == position + 1] = age
+        cells = step == position + 1
+        by_cohort[cells] = np.minimum(age, general[cells])
     return by_cohort

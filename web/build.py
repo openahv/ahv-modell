@@ -28,11 +28,13 @@ import functools
 import hashlib
 import html
 import json
+import math
 import re
 import shutil
 import subprocess
 import sys
 import unicodedata
+import urllib.parse
 import zipfile
 from collections import Counter
 from collections.abc import Callable
@@ -45,7 +47,7 @@ from typing import Any
 from latex2mathml.converter import convert as latex_to_mathml
 from markdown_it import MarkdownIt
 
-from ahv_model import paths, web_export, web_sheet
+from ahv_model import paths, reference_age_effect, web_export, web_sheet, web_start
 from ahv_model.decisions import PAGE_NAME, PARTS
 from ahv_model.yaml_io import read_yaml
 
@@ -136,6 +138,8 @@ class Site:
     config: dict[str, Any]
     stand: dict[str, Any]
     language: str
+    prepared: list[dict[str, Any]] = field(default_factory=list)
+    """The prepared examples once computed (:func:`examples`): three places of the site use them."""
 
     def decision_link(self, code: str, root: str, short: bool = False) -> str:
         """A link to a decision of the catalog, with the title from the catalog."""
@@ -185,6 +189,8 @@ class Site:
             return self.number_button(str(year), f"m|{name}|{run_id}")
         if kind == "w":  # a number of the Monte Carlo simulation (decision L-4.6)
             return self.simulation_number(parts)
+        if kind == "e":  # what a prepared example saves per year (mean of some years)
+            return self.example_saving(parts[0], int(parts[1]), int(parts[2]))
         if kind == "p":  # the value of a parameter in a scenario and a year
             parameter_id, scenario, year = parts[0], parts[1], int(parts[2])
             entry = self.data["parameters"][parameter_id]
@@ -192,6 +198,10 @@ class Site:
             value = values[self.year_index(year)] if isinstance(values, list) else values
             decimals = int(parts[3]) if len(parts) > 3 else 2
             return self.number_button(format_number(value, decimals), f"p|{parameter_id}")
+        if (
+            kind == "b"
+        ):  # a number of the example «Referenzalter 66» («Reicht das?», decision C-1.4)
+            return html.escape(example_numbers(self)[parts[0]]).replace(" ", NARROW_SPACE)
         if kind == "h":  # the official horizon of a parameter, optionally plus some years
             horizon = self.data["parameters"][parts[0]]["horizon"]
             return str(horizon + (int(parts[1]) if len(parts) > 1 else 0))
@@ -236,12 +246,28 @@ class Site:
             return f"{format_number(scenario['empty']['never'] * 100, 0)}{NARROW_SPACE}%"
         raise BuildError(f"Unbekannte Zahl der Simulation «{' '.join(parts)}»")
 
+    def example_saving(self, example_id: str, first: int, last: int) -> str:
+        """Mean yearly saving of a prepared example in billion francs at current prices.
+
+        The expenditure of its scenario minus that of the example, computed by the model
+        (:func:`ahv_model.web_export.calculate`), over the years ``first`` to ``last``.
+        """
+        listed = read_yaml(EXAMPLES_FILE)["examples"]
+        example = next(entry for entry in listed if entry["id"] == example_id)
+        based_on = example["based_on"]
+        settings = web_export.site_settings(example["values"])
+        own = web_export.calculate(based_on, settings)["yearly"]["expenditure"]
+        reference = self.data["runs"][based_on]["yearly"]["expenditure"]
+        places = range(self.year_index(first), self.year_index(last) + 1)
+        saving = sum(reference[place] - own[place] for place in places) / len(places)
+        return format_quantity(saving, "chf_million", self.texts).replace(" ", NARROW_SPACE)
+
     def counts(self) -> dict[str, int]:
         """Counts the texts may name."""
         parameters = self.data["parameters"].values()
         return {
             "parameters": len(self.data["parameters"]),
-            "sliders": sum(1 for p in parameters if p["slider"] is not None),
+            "sliders": sum(1 for p in parameters if p["slider"] and p["slider"]["offered"]),
             "official": sum(1 for p in parameters if p["kind"] == "official"),
             "assumptions": sum(1 for p in parameters if p["kind"] != "official"),
             "tables": len(self.data["tables"]),
@@ -417,7 +443,24 @@ EXAMPLES_MARK = "<!--beispiele-->"
 QUESTIONS_MARK = "<!--fragen-->"
 """Where a page shows the prepared examples (a line of its own in the page text)."""
 
-EXAMPLE_VALUE = re.compile(r"\{(wert|basis):([a-z0-9_]+)\}")
+EXAMPLE_VALUE = re.compile(r"\{(wert|basis|start|schritt|erreicht):([a-z0-9_]+)\}")
+
+
+def setting_number(setting: Any) -> float:
+    """The number of a setting of an example: a reform's value, a support point or the number."""
+    if isinstance(setting, dict):
+        return float(setting["reform"]["value"] if "reform" in setting else setting["support"])
+    return float(setting)
+
+
+def reform_of(setting: Any, parameter_id: str) -> dict[str, Any]:
+    """The reform of a setting; a text asks for its start or step only where there is one."""
+    if not (isinstance(setting, dict) and "reform" in setting):
+        raise BuildError(
+            f"Der Text eines Beispiels nennt Start oder Schritt von {parameter_id}, "
+            "aber der Wert ist keine Reform"
+        )
+    return setting["reform"]
 
 
 def format_parameter(entry: dict[str, Any], value: float) -> str:
@@ -448,8 +491,111 @@ def base_value(site: Site, parameter_id: str, scenario: str) -> str:
     )
 
 
+def reached_year(site: Site, parameter_id: str, based_on: str, setting: Any) -> int:
+    """The first year a reform has reached its value (decision Q-2.13, @eq-reform-uebergang)."""
+    reform = reform_of(setting, parameter_id)
+    entry = site.data["parameters"][parameter_id]
+    values = entry["values"].get(based_on, entry["values"]["base"])
+    own = float(values[1] if isinstance(values, list) else values)
+    if reform.get("per_year") is None:
+        return int(reform["start"])
+    steps = math.ceil(abs(reform["value"] - own) / reform["per_year"] - 1e-9)
+    return int(reform["start"]) + max(steps, 1) - 1
+
+
+def example_effect(
+    site: Site, based_on: str, settings: dict[str, Any], year: int
+) -> dict[str, str]:
+    """What the saving of an example is made of in one year, at prices of 2025, as texts.
+
+    The numbers of the sentence next to a card: pensions saved, contributions, the lower federal
+    contribution, the net effect on the pay-as-you-go result and the deficit of the base case in the
+    same year. Every number comes from a run of the model (decision C-1.4).
+    """
+    base = reference_age_effect.run_settings({}, based_on).yearly
+    reform = reference_age_effect.run_settings(settings, based_on).yearly
+
+    def change(column: str) -> float:
+        return float(reform[column][year] - base[column][year])
+
+    def amount(value: float) -> str:
+        return format_quantity(value, "chf_million", site.texts)
+
+    return {
+        "jahr": str(year),
+        "renten": amount(-change("expenditure_2025_prices")),
+        "beitraege": amount(change("contributions_2025_prices")),
+        "bund": amount(-change("federal_contribution_2025_prices")),
+        "netto": amount(change("pay_as_you_go_result_2025_prices")),
+        "defizit": amount(-float(base["pay_as_you_go_result_2025_prices"][year])),
+    }
+
+
+def example_enough(
+    site: Site, based_on: str, settings: dict[str, Any], enough: dict[str, Any]
+) -> dict[str, str]:
+    """«Is it enough?» for an example with a higher reference age, as texts (decision C-1.4).
+
+    The lowest value of the fund and the last year in which it lies below one yearly expenditure
+    (Art. 107 para. 3 AHVG), and the fund in a year with three rates of the cut for early drawing:
+    the law, the actuarially neutral rate and no cut.
+
+    Raises
+    ------
+    BuildError
+        If the sentence of the card would be wrong: the fund falls below zero with one of the three
+        rates, or never lies below one yearly expenditure.
+    """
+    year, neutral = int(enough["year"]), float(enough["neutral_rate"])
+    law = site.data["parameters"]["early_withdrawal_reduction_rate"]["values"]["base"]
+    runs = {
+        name: reference_age_effect.run_settings(settings, based_on, rate)
+        for name, rate in (("gesetz", None), ("neutral", neutral), ("ohne", 0.0))
+    }
+    floors = {name: reference_age_effect.fund_floor(run) for name, run in runs.items()}
+    floor = floors["gesetz"]
+    if min(f.lowest for f in floors.values()) < 0 or floor.last_year_below is None:
+        raise BuildError("Karte «Referenzalter»: Der Satz «Reicht das?» stimmt nicht mehr")
+
+    def ratio(value: float) -> str:
+        return format_quantity(value, "percent_of_expenditure", site.texts)
+
+    # The yearly gain against the yearly gap of the base case, from the first full year to `year`.
+    base = reference_age_effect.run_settings({}, based_on).yearly["pay_as_you_go_share"]
+    share = runs["gesetz"].yearly["pay_as_you_go_share"]
+    span = slice(reference_age_effect.STAGED_FULL, year)
+    gain, gap = (share - base).loc[span], -base.loc[span]
+    if min(gain.min(), gap.min()) <= 0:
+        raise BuildError("Karte «Referenzalter»: Gewinn oder Lücke ist nicht in jedem Jahr positiv")
+    return {
+        "gewinn_von": format_number(float(gain.min()), 0),
+        "gewinn_bis": format_number(float(gain.max()), 0),
+        "luecke_von": format_number(float(gap.min()), 0),
+        "luecke_bis": format_number(float(gap.max()), 0),
+        "jahr": str(year),
+        "bis": str(floor.last_year_below),
+        "tief": ratio(floor.lowest),
+        "tief_jahr": str(floor.lowest_year),
+        "satz": f"{format_number(100 * law, 1)} %",
+        "satz_neutral": f"{format_number(100 * neutral, 1)} %",
+        **{name: ratio(float(run.yearly["fund_ratio"][year])) for name, run in runs.items()},
+    }
+
+
+def example_numbers(site: Site) -> dict[str, str]:
+    """The numbers of «Is it enough?» of the example with a higher reference age, for a page."""
+    example = next(entry for entry in read_yaml(EXAMPLES_FILE)["examples"] if "enough" in entry)
+    settings = web_export.site_settings(example["values"])
+    return example_enough(site, example["based_on"], settings, example["enough"])
+
+
 def examples(site: Site) -> list[dict[str, Any]]:
     """The prepared examples: slider values, texts and what the model computes for them.
+
+    An example may carry a reform with a start year and a step (``{reform: {value, start,
+    per_year}}``), an ``upper`` setting that is run next to it (the upper limit of an assumption)
+    and an ``explain`` year for the sentence that says what the saving is made of; ``enough`` adds
+    the answer to «Is it enough?».
 
     Raises
     ------
@@ -457,6 +603,8 @@ def examples(site: Site) -> list[dict[str, Any]]:
         If an example names a value the model does not accept as a slider, if the
         model stops its run, or if the texts and the examples do not name the same ones.
     """
+    if site.prepared:
+        return site.prepared
     listed = read_yaml(EXAMPLES_FILE)["examples"]
     texts = read_yaml(TEXTS_DIR / site.language / "beispiele.yaml")["examples"]
     if [example["id"] for example in listed] != list(texts):
@@ -471,6 +619,12 @@ def examples(site: Site) -> list[dict[str, Any]]:
         settings = web_export.site_settings(values)  # a development: support point (Q-2.12)
         try:
             run = web_export.calculate(based_on, settings)
+            upper = example.get("upper")
+            run_upper = (
+                web_export.calculate(based_on, web_export.site_settings({**values, **upper}))
+                if upper
+                else None
+            )
         except web_export.SliderError as error:
             raise BuildError(f"Beispiel {example['id']}: {error.problems}") from error
         except (ValueError, AssertionError) as error:
@@ -483,26 +637,59 @@ def examples(site: Site) -> list[dict[str, Any]]:
             kind, parameter_id = match.groups()
             if kind == "basis":
                 return base_value(site, parameter_id, based_on)
-            return format_parameter(site.data["parameters"][parameter_id], values[parameter_id])
+            if kind == "start":
+                return str(reform_of(values[parameter_id], parameter_id)["start"])
+            if kind == "schritt":
+                step = reform_of(values[parameter_id], parameter_id)["per_year"]
+                return format_number(step * 12, 0)
+            if kind == "erreicht":
+                return str(reached_year(site, parameter_id, based_on, values[parameter_id]))
+            entry = site.data["parameters"][parameter_id]
+            return format_parameter(entry, setting_number(values[parameter_id]))
+
+        def written(setting: Any) -> str:
+            """A setting in the address: a number as it is, a reform as JSON (decision Q-2.13)."""
+            if isinstance(setting, dict):
+                return urllib.parse.quote(json.dumps(setting, separators=(",", ":")), safe="")
+            return str(setting)
 
         query = "&".join(
             ([] if based_on == web_export.BASE else [f"s={based_on}"])
-            + [f"{key}={value}" for key, value in values.items()]
+            + [f"{key}={written(value)}" for key, value in values.items()]
         )
+        text = EXAMPLE_VALUE.sub(filled, texts[example["id"]]["text"])
+        explain = example.get("explain")
         result.append(
             {
                 "id": example["id"],
                 "title": texts[example["id"]]["title"],
                 "question": texts[example["id"]].get("frage"),
-                "text": EXAMPLE_VALUE.sub(filled, texts[example["id"]]["text"]),
+                "text": text,
                 "address": f"rechner.html#{query}",
                 "year": year,
+                "run": run,
                 "fund_ratio": run["yearly"]["fund_ratio"][place],
                 "fund_ratio_official": official["yearly"]["fund_ratio"][place],
+                "fund_ratio_upper": None
+                if run_upper is None
+                else run_upper["yearly"]["fund_ratio"][place],
+                "upper_text": None
+                if not upper
+                else {
+                    key: format_parameter(site.data["parameters"][key], setting_number(value))
+                    for key, value in upper.items()
+                },
                 "negative_first": run["landmarks"]["fund_negative_first"],
                 "negative_first_official": official["landmarks"]["fund_negative_first"],
+                "effect": None
+                if not explain
+                else example_effect(site, based_on, settings, int(explain["year"])),
+                "enough": None
+                if "enough" not in example
+                else example_enough(site, based_on, settings, example["enough"]),
             }
         )
+    site.prepared.extend(result)
     return result
 
 
@@ -536,9 +723,40 @@ def examples_html(site: Site) -> str:
             wert=ratio(example["fund_ratio"]),
             basis=ratio(example["fund_ratio_official"]),
         )
-        negative = texts["beispiel.unter_null"].format(
+        same = example["negative_first"] == example["negative_first_official"]
+        negative = texts["beispiel.unter_null_gleich" if same else "beispiel.unter_null"].format(
             wert=year_text(example["negative_first"]),
             basis=year_text(example["negative_first_official"]),
+        )
+        extra = []
+        if example["fund_ratio_upper"] is not None:
+            upper = texts[f"beispiel.fonds_oben.{example['id']}"].format(
+                jahr=example["year"],
+                wert=ratio(example["fund_ratio_upper"]),
+                **{
+                    key: value.replace(" ", NARROW_SPACE)
+                    for key, value in example["upper_text"].items()
+                },
+            )
+            extra.append(f'<p class="beispiel-wirkung">{html.escape(upper)}</p>')
+        if example["effect"] is not None:
+            explanation = texts["beispiel.erklaerung"].format(**example["effect"])
+            extra.append(
+                f'<p class="beispiel-wirkung beispiel-erklaerung">{html.escape(explanation)}</p>'
+            )
+        if example["enough"] is not None:
+            numbers = {
+                key: value.replace(" ", NARROW_SPACE) for key, value in example["enough"].items()
+            }
+            for key in ("beispiel.reicht", "beispiel.kuerzung"):
+                sentence = html.escape(texts[key].format(**numbers))
+                extra.append(f'<p class="beispiel-wirkung">{sentence}</p>')
+        # What only some readers want to know stands folded, so the cards stay equally short.
+        summary = html.escape(texts["beispiel.genauer"])
+        details = (
+            f'<details class="technisch"><summary>{summary}</summary>{"".join(extra)}</details>'
+            if extra
+            else ""
         )
         cards.append(
             f'<li class="kachel beispiel" id="beispiel-{example["id"]}">'
@@ -546,6 +764,7 @@ def examples_html(site: Site) -> str:
             f'<p class="kachel-zusatz">{html.escape(example["text"])}</p>'
             f'<p class="beispiel-wirkung">{html.escape(fund)}</p>'
             f'<p class="beispiel-wirkung">{html.escape(negative)}</p>'
+            f"{details}"
             f'<p><a class="knopf-leise" href="{html.escape(example["address"])}">'
             f"{html.escape(texts['beispiel.oeffnen'])}"
             f'<span class="nur-vorlesen">: {html.escape(example["title"])}</span></a></p></li>'
@@ -676,16 +895,16 @@ def changes_html(repo_url: str) -> str:
 HEADING_2 = re.compile(r"(<h2\b[^>]*>.*?</h2>)", re.S)
 
 
-def fold_sections(content: str) -> str:
+def fold_sections(content: str, first: bool = True) -> str:
     """Every section of a page (a heading of level 2 with its text) as a closed block.
 
-    The first section stays open; the text before the first heading stays as it is. A link to a
-    heading inside a closed section opens it (``static/js/seite.js``).
+    The first section stays open (unless ``first`` is false); the text before the first heading
+    stays as it is. A link to a place inside a closed section opens it (``static/js/kopf.js``).
     """
     parts = HEADING_2.split(content)
     folded = [parts[0]]
     for position, (heading, text) in enumerate(zip(parts[1::2], parts[2::2], strict=True)):
-        opened = " open" if position == 0 else ""
+        opened = " open" if first and position == 0 else ""
         folded.append(
             f'<details class="abschnitt"{opened}><summary>{heading}</summary>{text}</details>'
         )
@@ -909,8 +1128,11 @@ def build_catalog(site: Site, dist: Path, report: MethodReport | None = None) ->
             rendered = report.link_references(rendered, here, site.texts, problems)
         if source.name == "README.md":
             # The overview follows the introduction of the index (its first heading and text).
+            # Its sections are folded: the long tables open where a reader wants them.
             head, mark, rest = rendered.partition("<h2")
-            rendered = head + catalog_overview(site, topics) + mark + rest
+            rendered = (
+                head + catalog_overview(site, topics) + fold_sections(mark + rest, first=False)
+            )
         content = document(
             site,
             catalog_path(site, source) if source.name != "README.md" else "",
@@ -2027,6 +2249,11 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
         "regler.json": {
             **read_yaml(SLIDERS_FILE),
             "without_effect": data["sliders_without_effect"],
+            "real_returns": web_export.default_pot_returns(),
+            "examples": [
+                {"id": example["id"], "address": example["address"].partition("#")[2]}
+                for example in examples(site)
+            ],
         },
         "stand.json": site.stand,
         "seite.json": {
@@ -2035,6 +2262,10 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
         },
     }
     check_sliders(data, files["regler.json"])
+    # The result of every prepared example, as the model in the browser would return it: the
+    # calculator shows it at once, before the model has loaded.
+    for example in examples(site):
+        files[f"beispiel-{example['id']}.json"] = example["run"]
     for name, content in files.items():
         (folder / name).write_text(to_json(content), encoding="utf-8", newline="\n")
     (folder / "annahmenblatt.csv").write_text(
@@ -2072,6 +2303,15 @@ def write_model_bundle(dist: Path) -> Path:
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, path.read_bytes())
     return target
+
+
+def write_prepared(dist: Path) -> None:
+    """What the build has read and checked, so the browser need not do it again (``web_start``)."""
+    files = model_files()
+    yaml_files = [path for path in files if path.suffix == ".yaml"]
+    table_files = [path for path in files if path.suffix == ".csv"]
+    content = web_start.prepared(yaml_files, table_files, web_export.inputs().sources)
+    (dist / "modell" / web_start.FILE_NAME).write_bytes(content)
 
 
 def runtime_checksums() -> dict[str, str]:
@@ -2126,6 +2366,36 @@ def copy_runtime(dist: Path) -> bool:
             )
         (dist / "pyodide" / path.name).write_bytes(content)
     return bool(files)
+
+
+def translate_packages(dist: Path) -> bool:
+    """Ship the bytecode of the packages and of the model, so the calculator starts faster.
+
+    Bytecode fits one version of Python only, so ``web/translate_packages.py`` runs with the version
+    of the runtime; ``uv`` provides it. Without ``uv`` or without that version the website works
+    the same, only slower to start; the log of the build says so.
+    """
+    uv = shutil.which("uv")
+    if uv is None:
+        return False
+    lock = json.loads((VENDOR_DIR / "pyodide-lock.json").read_text(encoding="utf-8"))
+    version = ".".join(lock["info"]["python"].split(".")[:2])
+    try:
+        subprocess.run(
+            [uv, "python", "install", version], check=True, capture_output=True, timeout=300
+        )
+        find = [uv, "python", "find", "--no-project", version]
+        python = subprocess.run(find, check=True, capture_output=True, text=True, timeout=60)
+        script = [
+            str(WEB_DIR / "translate_packages.py"),
+            str(dist / "pyodide"),
+            str(dist / "modell"),
+        ]
+        subprocess.run([python.stdout.strip(), "-I", *script], check=True, timeout=300)
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"Hinweis: Pakete nicht übersetzt, der Rechner startet langsamer ({error})")
+        return False
+    return (dist / "modell" / "uebersetzt.zip").is_file()
 
 
 def load_texts(language: str, public: bool = True) -> dict[str, str]:
@@ -2340,19 +2610,22 @@ def build(
     stand["changed_note"] = texts["fuss.geaendert"] if stand["changed"] else ""
     site = Site(data=data, texts=texts, config=config, stand=stand, language=language)
     shutil.copytree(STATIC_DIR, dist, dirs_exist_ok=True)
+    bundle = write_model_bundle(dist)
+    write_prepared(dist)
+    runtime = copy_runtime(dist)
+    stand["bytecode"] = runtime and translate_packages(dist)
     write_data(site, dist, runs)
     build_pages(site, dist)
     if report is not None:
         build_method(site, dist, report)
     build_catalog(site, dist, report)
     write_finding_aids(site, dist, report)
-    bundle = write_model_bundle(dist)
     return {
         "dist": dist,
         "pages": len(list(dist.rglob("*.html"))),
         "runs": len(runs),
         "bundle_mb": bundle.stat().st_size / 1e6,
-        "runtime": copy_runtime(dist),
+        "runtime": runtime,
         "stand": site.stand,
         "method": method_summary(report),
     }

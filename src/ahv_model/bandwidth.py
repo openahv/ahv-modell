@@ -46,7 +46,16 @@ BAND_QUANTITIES: dict[str, tuple[str, str, str]] = {
 }
 """The quantities that get a band, and which errors of test b they take."""
 
-COLUMNS = ["quantity", "price_basis", "horizon", "pairs", "start_years", "largest", "band"]
+COLUMNS = [
+    "quantity",
+    "price_basis",
+    "horizon",
+    "pairs",
+    "start_years",
+    "too_low",
+    "largest",
+    "band",
+]
 
 
 def pairs_of_test_b(errors: pd.DataFrame) -> pd.DataFrame:
@@ -71,7 +80,9 @@ def bandwidth_table(errors: pd.DataFrame) -> pd.DataFrame:
     ``largest`` is the largest absolute error of the pairs at the horizon (a share of the actual
     value or of the actual expenditure, :func:`ahv_model.hindcast.errors`). ``band`` is the largest
     ``largest`` up to this horizon, so the band never narrows with the horizon: a longer horizon
-    has no smaller error than a shorter one that was seen. Horizons with fewer than
+    has no smaller error than a shorter one that was seen. ``too_low`` counts the pairs whose
+    forecast lay below what occurred: the band is drawn to both sides, but the errors were not
+    evenly spread (decision V-5.1). Horizons with fewer than
     :data:`MIN_START_YEARS` start years get no row: there is no experience with such forecasts.
 
     Parameters
@@ -94,6 +105,7 @@ def bandwidth_table(errors: pd.DataFrame) -> pd.DataFrame:
             {
                 "pairs": grouped.size(),
                 "start_years": grouped["start_year"].nunique(),
+                "too_low": grouped["error"].apply(lambda errors_: int((errors_ < 0).sum())),
                 "largest": grouped["error"].apply(lambda errors_: float(errors_.abs().max())),
             }
         ).sort_index()
@@ -101,9 +113,9 @@ def bandwidth_table(errors: pd.DataFrame) -> pd.DataFrame:
         summary["band"] = summary["largest"].cummax()
         columns = [summary.index.to_numpy().tolist()] + [
             summary[name].to_numpy().tolist()
-            for name in ("pairs", "start_years", "largest", "band")
+            for name in ("pairs", "start_years", "too_low", "largest", "band")
         ]
-        for horizon, pair_count, start_years, largest, band in zip(*columns, strict=True):
+        for horizon, pair_count, start_years, too_low, largest, band in zip(*columns, strict=True):
             rows.append(
                 {
                     "quantity": quantity,
@@ -111,6 +123,7 @@ def bandwidth_table(errors: pd.DataFrame) -> pd.DataFrame:
                     "horizon": int(horizon),
                     "pairs": int(pair_count),
                     "start_years": int(start_years),
+                    "too_low": int(too_low),
                     "largest": float(largest),
                     "band": float(band),
                 }
@@ -144,7 +157,8 @@ def band_for_site(table: pd.DataFrame, base_year: int) -> dict:
         ``base_year``, ``last_horizon`` (the longest horizon with a band for every quantity),
         ``min_start_years``, and ``quantities``: for every quantity of :data:`BAND_QUANTITIES` its
         ``kind``, ``half`` (half width per horizon 1, 2, …: percentage points for ``points``,
-        a share otherwise) and ``pairs`` (number of pairs per horizon).
+        a share otherwise), ``pairs`` (number of pairs per horizon) and ``too_low`` (how many of
+        them forecast less than occurred).
     """
     quantities = {}
     for column, (quantity, basis, kind) in BAND_QUANTITIES.items():
@@ -155,6 +169,7 @@ def band_for_site(table: pd.DataFrame, base_year: int) -> dict:
             "kind": kind,
             "half": [float(value) * scale for value in rows["band"]],
             "pairs": [int(value) for value in rows["pairs"]],
+            "too_low": [int(value) for value in rows["too_low"]],
         }
     return {
         "base_year": base_year,

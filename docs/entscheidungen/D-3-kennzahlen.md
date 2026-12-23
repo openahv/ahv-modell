@@ -69,3 +69,85 @@ Kapitel «Finanzierung und Fonds», Abschnitt «Kennzahlen». Parameter: keiner 
 `test_workers_per_pensioner_by_hand`, `test_key_quantities_of_the_sensitivity_are_columns_of_the_yearly_table`).
 
 **Festgelegt von:** der KI (Claude). Die Definition des Altersquotienten ist die des BFS.
+
+<a id="d-3-2"></a>
+
+## D-3.2 Finanzierungsbedarf und Wert eines Punktes
+
+**Frage:** Was heisst ein zusätzlicher Mehrwertsteuer-Punkt oder ein zusätzliches Lohnprozent, und wie rechnet die Webseite
+daraus den Finanzierungsbedarf?
+
+**Entscheid:** Ein Mehrwertsteuer-Punkt hebt alle Sätze im Verhältnis (Normalsatz plus 1 Punkt), ein Lohnprozent den
+Beitragssatz um 1 Punkt, und der Bedarf ist der feste Zusatz ab einem Startjahr, mit dem der Fonds im Zieljahr das Ziel
+trifft.
+
+1. Voreinstellung: ab 2030, Ziel 100 Prozent einer Jahresausgabe Ende 2050; beide Jahre sind einstellbar.
+2. Jede Möglichkeit (Mehrwertsteuer oder Lohnbeitrag) genügt allein.
+3. Der Zusatz trägt Zins wie der übrige Fonds. Haben Vermögen und Schuld denselben Satz, genügt ein Lauf mit einem Punkt
+   mehr. Sonst rechnet das Modell weitere Läufe, bis der Fonds das Ziel auf 0,01 Prozentpunkte trifft.
+
+**Begründung:** Das Modell teilt die Mehrwertsteuer der AHV durch ihre 1,4 Punkte ([Entscheid D-1.2 (Mehrwertsteuer bis
+2040)](D-1-einnahmen.md#d-1-2)). Diese Punkte entstanden mit den tieferen Sätzen zusammen: 1999 stieg der Normalsatz für die AHV um
+1 Punkt, der reduzierte Satz um 0,3 und der Sondersatz um 0,5; 2024 waren es 0,4 und je 0,1 Punkte. Ein Punkt des Modells ist darum eine Erhöhung aller Sätze im
+Verhältnis, wie sie auch der Bundesrat in der Vernehmlassung zu AHV 2030 vorschlägt (0,7 Punkte beim Normalsatz, 0,2 beim
+reduzierten Satz, 0,4 beim Sondersatz).
+
+Ob der Punkt richtig gross ist, zeigen amtliche Zahlen, die das Modell nicht als Eingabe hat:
+
+| Grösse (Jahr 2040, Preise von 2024) | Bundesrat und BSV | Modell | Abweichung |
+|---|---:|---:|---:|
+| 0,9 Punkte Mehrwertsteuer | 3’870 Mio. Franken | 3’893 | +0,6 % |
+| 0,7 Punkte Mehrwertsteuer | 3’010 | 3’028 | +0,6 % |
+| 0,3 Punkte Beitragssatz | 1’730 | 1’744 | +0,8 % |
+| 0,2 Punkte Beitragssatz | 1’150 | 1’163 | +1,1 % |
+
+Auch der Bedarf selbst lässt sich prüfen. Ohne Massnahmen steht der Fonds 2040 beim BSV (Stand der Finanzperspektiven 2025)
+bei 35 Prozent einer Jahresausgabe, im Modell bei 35,8. Variante 3b hebt ihn auf 96 Prozent: 0,9 Punkte Mehrwertsteuer ab
+2031 und weitere Beiträge von rund 600 Mio. Franken pro Jahr. Dieselben Massnahmen im Modell ergeben 97 Prozent.
+
+Das ist der ältere amtliche Stand (BSV, 19.12.2025). In den neusten Finanzperspektiven (2.7.2026, neues Modell des BSV) steht der Fonds
+2040 ohne Massnahmen bei 23 Prozent, das Modell liegt also 13 Prozentpunkte darüber. Woher der Abstand kommt, zeigt die Überleitung
+([Entscheid D-4.4](D-4-abgleich-mit-dem-bsv.md#d-4-4)): Beiträge und Ausgaben weichen jedes Jahr um höchstens rund 1 Prozent ab, aber fast immer in
+dieselbe Richtung. Wer den Bedarf gegen den neusten Stand des BSV rechnen will, braucht darum mehr: rund 13 Prozentpunkte des Fonds 2040 zusätzlich.
+
+Steigt nur der Normalsatz, bringt ein Punkt weniger. Die abgelehnte Vorlage vom 19. Juni 2026 erhöhte den Normalsatz um
+0,4 Punkte und liess den reduzierten Satz; das BSV rechnet dafür 2030 mit 1’470 Mio. Franken, also 3’675 Mio. je Punkt
+statt 3’867 im Modell (−5 Prozent). Mit einer solchen Erhöhung wäre der Bedarf in Punkten rund 5 Prozent höher. Die
+Webseite sagt das unter «Details».
+
+**Quellen:**
+
+- `bsv_ahv2030_erlaeuternder_bericht_2026` (Erläuternder Bericht zu AHV 2030 vom 20.5.2026), S. 104, Tabelle 4: Ertrag der
+  Finanzierungsmassnahmen 2040 und Stand des Fonds; S. 106: Sätze der proportionalen Erhöhung; S. 136: Fonds ohne
+  Massnahmen; S. 145: Massnahmen je Jahr; S. 147: Fonds mit Variante 3b.
+- `bsv_fp_2026_finanzierung_13_nominal` (BSV, Finanzperspektiven mit Finanzierung der 13. Altersrente), Blatt «Massnahmen
+  Fin 13 rente»: Ertrag der Erhöhung um 0,4 Punkte, 2030.
+- `mwst_anhebung_ahv_2020` (Bundesbeschluss über die Anhebung der Mehrwertsteuersätze für die AHV), Art. 1, und `bv_2024`
+  (Bundesverfassung), Art. 130 Abs. 3ter, S. 47: Punkte je Satz.
+- `bbl_2026_1757` (Bundesbeschluss über die Zusatzfinanzierung der AHV), S. 1: 0,4 Punkte beim Normalsatz, 0,2 beim
+  Sondersatz.
+
+**Verworfene Alternativen:**
+
+- Ein Punkt nur auf dem Normalsatz: weicht von der Art ab, wie die AHV ihre Punkte bisher bekam und wie der Bundesrat sie
+  vorschlägt; der Unterschied steht als Hinweis auf der Seite.
+- Den Ertrag eines Punktes an die Tabelle des Berichts eichen: Dann prüfte die Tabelle nichts mehr.
+- Immer nur ein Lauf mit gerader Hochrechnung: falsch, sobald Rendite und Schuldzins verschieden sind
+  ([Entscheid D-2.5 (Negativer Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-5)).
+
+**Wirkung:** Keine auf die Ergebnisse. Im Basisfall braucht es ab 2030 0,80 Punkte Mehrwertsteuer oder 0,59 Punkte
+Beitragssatz, damit der Fonds Ende 2050 bei 100 Prozent liegt; ab 2031 mit Ziel Ende 2040 sind es 1,10 oder 0,80 Punkte
+(`web_export.financing_need`).
+
+**Im Modell:** Code `src/ahv_model/web_export.py`, Funktion `financing_need`; Kapitel «Finanzierung und Fonds», Abschnitt
+«Finanzierungsbedarf für die Webseite».
+
+**Regler:** nein; Start- und Zieljahr stellt die Webseite unter «Details» ein.
+
+**Geprüft:** `tests/test_finance.py` (`test_a_vat_point_and_a_contribution_point_bring_what_the_bsv_says`,
+`test_a_point_of_the_standard_rate_alone_brings_five_percent_less`,
+`test_the_measures_of_variant_3b_lift_the_fund_as_in_the_report_on_ahv_2030`); `tests/test_web_export.py`
+(`test_the_financing_need_brings_the_fund_to_the_target_in_a_run_of_the_model`,
+`test_the_financing_need_hits_the_target_with_two_rates_for_wealth_and_debt`).
+
+**Festgelegt von:** der KI (Claude).

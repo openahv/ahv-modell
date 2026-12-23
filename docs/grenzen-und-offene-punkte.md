@@ -23,8 +23,8 @@ jede Zahl nach 2040 auf dieser Seite.
   fällt der Fonds 2070 auf −86,4 und 2100 auf −150,6 Prozent einer Jahresausgabe und steigt bis 2130 auf 27,2 Prozent;
   das zeigt die Grösse der Lücke, keine Prognose der Politik
   ([Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4); Zahlen: [Kernzahlen der Läufe](entscheidungen/kernzahlen.md)).
-  Das Gesetz sieht keinen negativen Fonds vor (Art. 107 Abs. 3 AHVG); das Modell rechnet ihn als Schuld zur selben
-  realen Rendite weiter ([Entscheid D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)).
+  Das Gesetz sieht keinen negativen Fonds vor (Art. 107 Abs. 3 AHVG); das Modell rechnet ihn als Schuld mit
+  real 2 Prozent Zins weiter ([Entscheid D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)).
 - **Es kennt keine Rückwirkungen.** Ändert sich ein Beitragssatz, nimmt das Modell nicht an, dass sich Bruttoinlandprodukt,
   Lohnsumme oder Zuwanderung ändern ([Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
 - **Es rechnet keine einzelnen Personen.** Es rechnet mit Durchschnittsrenten je Jahrgang und Geschlecht, nicht mit der
@@ -53,9 +53,26 @@ jede Zahl nach 2040 auf dieser Seite.
   [Entscheid C-3.10](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-10)).
 - **Es kennt keine Ehepaare.** Einen höheren Höchstbetrag der Renten eines Ehepaars (Plafonierung) rechnet es über den
   Anteil der plafonierten Ehepaarrenten und die mittlere Kürzung, geeicht an der Schätzung des Bundesrates für 2030. Die
-  Anhebung gilt im Mittel über alle Alter; ein Altersprofil der Ehepaare und die Entwicklung der Ehepaare nach 2040 sind
-  nicht veröffentlicht. Eine Erhöhung nur für neue Renten rechnet es nicht
+  Anhebung gilt im Mittel über alle Alter. Für eine Erhöhung nur für neue Renten braucht es ein Altersprofil der Ehepaare; es ist nicht
+  veröffentlicht, das Modell leitet es aus einer Zahl des Bundesrates ab (2035 genau, 2030 7,7 statt 8,7 Prozent). Die Entwicklung der
+  Ehepaare nach 2040 ist nicht veröffentlicht, das Modell hält ihren Anteil fest
   ([Entscheid C-3.11](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-11)).
+- **Es kennt keine Beitragsjahre je Person.** Bei «45 statt 44 Beitragsjahre» nimmt es an, dass bei 53 Prozent der Rentensumme ein Jugendjahr das
+  fehlende Jahr füllt (Vollrenten mal Erwerbsquote mit 18 bis 20 Jahren). Der Fonds 2070 liegt damit bei −62 Prozent, ohne Jugendjahre bei
+  −35, ohne Reform bei −86. Eine amtliche Schätzung zum Vergleich gibt es nicht
+  ([Entscheid C-3.9](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-9)).
+- **Es rechnet die zwei eigenen Töpfe ohne Schwankungen und ohne Reserve.** Kapital pro Geburt und Solidaritätsfonds
+  bekommen jedes Jahr dieselbe reale Rendite (Vorgabe 3,66 Prozent, eine Annahme aus der Fachdiskussion). Für die
+  Auszahlung bräuchten sie flüssige Mittel, die weniger rentieren, und in einem schlechten Börsenjahr müssten sie mit
+  Verlust verkaufen. Ein Prozentpunkt weniger Rendite senkt das Kapital pro Geburt im Jahr 2095 um einen Drittel
+  ([Entscheid D-5.2](entscheidungen/D-5-kapital-pro-geburt.md#d-5-2),
+  [Empfindlichkeit der zwei Töpfe](hebel-empfindlichkeit.md)). Auswanderung ist nicht abgebildet; die Entlastung der AHV
+  ist darum eher zu hoch ([Entscheid D-5.3](entscheidungen/D-5-kapital-pro-geburt.md#d-5-3)).
+- **Es kennt die Ansprüche der Ausgewanderten nicht.** Wer in der Schweiz gearbeitet hat und auswandert, bekommt später eine Teilrente im
+  Ausland. Das Modell lässt die Renten im Ausland den Renten in der Schweiz folgen. Mit den Zahlen des BFS passt das; stellt jemand mehr
+  Auswanderung ein, sinken die Renten im Ausland aber mit, statt zu steigen. Der Fonds wird dann auf lange Sicht deutlich zu günstig: 50 000
+  Auswanderungen mehr pro Jahr gäben nach einem Überschlag langfristig 6 bis 7 Prozent mehr Ausgaben, die fehlen
+  ([Entscheid C-6.1](entscheidungen/C-6-renten-im-ausland.md#c-6-1)).
 - **Es rechnet in Jahresschritten mit dem Bestand am 31. Dezember.** Ein Fehler dieser Konvention ist nicht belegt.
   Mit dem Mittel zweier Jahresenden lägen die Beiträge 2040 um 0,25 Prozent höher, und bei den Renten kippte das
   Vorzeichen des Fonds 2130 ([Entscheid C-5.1](entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1),
@@ -87,16 +104,20 @@ jede Zahl nach 2040 auf dieser Seite.
   Wahrscheinlichkeiten, aber nur für die Schwankungen, die sie kennt: Reformen, Gesetzesänderungen, Krisen grösser
   als alles Gemessene und Brüche in der Struktur sind nicht darin. Ihre Parameter kommen aus 31 bis 53 gemessenen
   Jahren; die Beharrung der Geburtenziffer kann unterschätzt sein. Nach 2075 wächst der Fächer der Lebenserwartung
-  nicht mehr, und der Rest für frühere Fehler des Modells bleibt nach 2033 stehen; ab etwa 2035 trägt er den grössten
-  Teil der Breite ([Entscheide L-4.1 bis L-4.5](entscheidungen/L-4-stochastische-projektion.md)).
+  nicht mehr, und der Rest für frühere Fehler des Modells bleibt nach 2033 stehen; 2040 macht er die Hälfte der Breite
+  aus, geschätzt aus nur fünf Startjahren. Mit unsicheren Schätzwerten wäre der Fächer 2040 rund 18 Prozent breiter; er
+  ist eher zu eng als zu weit ([Entscheide L-4.1 bis L-4.6](entscheidungen/L-4-stochastische-projektion.md)).
+- **Die Auswanderung folgt der Einwanderung nicht.** Wer nur die Einwanderungen senkt, behält die Zahl der
+  Auswanderungen des Szenarios, obwohl viele Zugewanderte nach wenigen Jahren wieder gehen. Erst eine Obergrenze
+  (2,5-mal die Ziffern des BFS, eine Annahme ohne Messung) hält extreme Einstellungen in einem möglichen Bereich
+  ([Entscheid A-1.9](entscheidungen/A-1-fortschreibung-der-bevoelkerung.md#a-1-9)).
 - **Extreme Werte in Szenariodateien brechen den Lauf mit einer Meldung ab,** statt eine falsche Zahl zu zeigen: etwa
-  sehr wenige Einwanderungen nach 2055 oder eine grosse Verschiebung der Lebenserwartung
+  eine grosse Verschiebung der Lebenserwartung
   ([Entscheid Q-2.11](entscheidungen/Q-2-parameter.md#q-2-11),
   [Entscheid A-3.8](entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-8)). Die Regler der Webseite haben dafür
   engere Bereiche und brechen nicht ab ([Entscheid Q-2.10](entscheidungen/Q-2-parameter.md#q-2-10)); geprüft sind
   jeder Regler allein und die Paare Lebenserwartung × Referenzalter und Lebenserwartung × Einwanderung, nicht jede
-  Kombination. Einwanderungen am unteren und Auswanderungen am oberen Rand zugleich können die Bevölkerung einzelner
-  Alter vor 2130 leeren; dann bleibt auf der Webseite die letzte gültige Grafik stehen.
+  Kombination.
 
 ## Prüfziele, die das Modell verfehlt
 
@@ -159,9 +180,10 @@ Einzelne Vergleichsläufe zeigen, wie viel an einer Annahme hängt (Fonds in Pro
 | Lebenserwartung nach 2075 | steigt wie in den Projektionen von UNO und Eurostat | 2130: −154,1 | [L-2.4](entscheidungen/L-2-alternative-parametersaetze.md#l-2-4), [A-3.6](entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6) |
 | Geburtenziffer | bleibt bei 1,28 statt 1,40 | 2070: −109,8; 2130: −222,4 | [L-2.2](entscheidungen/L-2-alternative-parametersaetze.md#l-2-2) |
 | Mehrwertsteuer | fällt ab 2036 weg | 2040: −3,5 | [D-1.4](entscheidungen/D-1-einnahmen.md#d-1-4) |
-| Reale Rendite nach 2040 | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 109,8; −158,1 | [D-2.4](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4), [D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5) |
+| Schuldzins eines negativen Fonds | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 116,4; −162,2 | [D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5) |
+| Reale Rendite nach 2040 | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 25,2; 29,3 | [D-2.4](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4) |
 
-Bei der Rendite kehrt sich die Richtung um, weil ein negativer Fonds als Schuld zur selben Rendite gerechnet wird
+Die Rendite wirkt wenig, weil der Fonds im Basisfall ab 2049 leer ist; danach zählt der Schuldzins, eine eigene Annahme
 ([Entscheid D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Die beiden Kalibrierungsfaktoren (Renten,
 Beiträge) stehen mit ihrer Wirkung auf Umlageergebnis und Fonds im Kapitel
 [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd#sec-alle-annahmen)
@@ -187,10 +209,30 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   beschreibt die Schnittstelle, an die sich Reformen anschliessen lassen; welche Zwischengrössen ein Reformmodul
   verändern darf, ist nicht festgelegt. Einfache Was-wäre-wenn-Läufe erlauben die Regler auf Parametern des Rechts
   ([Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
-- **Vorbezug bei Reglern auf dem Referenzalter.** Das Modell rechnet den Vorbezug zwei Jahre vor dem Referenzalter, das
-  Gesetz nennt feste Alter (63, in der Übergangsgeneration 62). Bei Referenzalter 67 beginnt der Vorbezug im Modell mit 65
-  statt mit 63. Ob er als festes Alter gerechnet wird, ist eine offene Fachfrage für Reformen
-  ([Entscheid C-1.2](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-2)).
+- **Vorbezug und Kürzung bei einem höheren Referenzalter.** Das Mindestalter des Vorbezugs bleibt im Modell bei 63 Jahren, wie
+  im Gesetz (Art. 40 Abs. 1 AHVG); das Fenster wird länger, und wer vor dem Referenzalter bezieht, ist ein Leben lang um 6,8 %
+  je Jahr gekürzt (Art. 56bis AHVV). Der Satz gilt seit 1997, steht unverändert in der Fassung der Verordnung vom 1.1.2027, und der
+  Bundesrat passt ihn vor der Reform AHV 2030 nicht an; die Verordnung nennt keinen Satz für mehr als zwei Jahre (das Modell setzt die
+  Gerade fort). Tiefere Sätze bei kleinen Einkommen gibt es nur für die Frauen der Übergangsgeneration (Art. 40c AHVG); der allgemeine
+  Abschlag von 40 % (Art. 40a Abs. 3 AHVG) ist nicht umgesetzt und wäre eine Begleitmassnahme, kein fehlender Teil. Die Kürzung ist eher
+  eine obere Grenze, und sie ist der grösste Einzelposten nach 2050: Der Fonds 2070 liegt beim Knopf «Rentenalter 66» mit ihr bei 117 %, mit
+  dem versicherungstechnisch neutralen Satz (4,0 %) bei 92 %, ohne sie bei 57 %. Der Regler
+  `early_withdrawal_minimum_age_shift` rechnet die andere Wahl des Gesetzgebers (das Mindestalter steigt mit dem Referenzalter,
+  [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)).
+- **Wie viele bei einem höheren Referenzalter wirklich später gehen.** Mit der Voreinstellung der Weitergabe (0,66) arbeitet
+  und bezieht ein Jahrgang zu zwei Dritteln eines Jahres später, wenn das Referenzalter ein Jahr höher liegt. So rechnet
+  Ecoplan für das BSV (das Erwerbsaustrittsalter steigt um 0,66 Jahre pro Jahr Rentenalter), und mit dem Vorbezug ab 63 Jahren und
+  der Kürzung liegt das Modell bei den Ausgaben der Tabelle 5 der Botschaft zur Renteninitiative um 4 und 6 % über dem Bund
+  (ohne die 13. Altersrente, die es 2022 nicht gab). Für die Frauen von AHV 21 rechnete das BSV mit allen, die später gehen: Mit der
+  Weitergabe 1 trifft das Modell diese Zahl auf 2 %. Die obere Grenze «alle gehen später» (Weitergabe 1, das Mindestalter steigt mit)
+  steht auf der Karte neben der Voreinstellung. Die Beiträge liegen bei der Renteninitiative 2030 beim 1,53fachen und 2032 beim
+  1,18fachen des Bundes, weil das Modell die Erwerbsquoten der Jahrgänge schon vor dem Referenzalter verschiebt. Ein höheres erstes Alter
+  der Verschiebung senkt sie (62: 1,19 und 1,00), aber auch die Beiträge der Frauen von AHV 21 von 0,99 auf 0,84; es bleibt darum bei 55
+  (bekannte Grenze, [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Nicht im Modell
+  und damit nicht in der Entlastung der AHV: Mehrkosten in IV, Ergänzungsleistungen zur IV, Arbeitslosenversicherung und
+  Sozialhilfe (die Botschaft nennt für 2032 IV plus 250 Mio. Franken), ein Druck auf die Löhne durch das grössere Angebot an
+  Arbeit und höhere Neurenten durch mehr Beitragsjahre
+  ([Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)).
 - **Neurente nach 2040.** Sie folgt dem Strukturfaktor mit einer festen Elastizität von 0,2329 bis zur Maximalrente. Eine
   Elastizität, die mit dem Anteil an der Maximalrente sinkt, ist vorgeschlagen und nicht gebaut; das Modell ist hier für
   den Fonds eher vorsichtig ([Entscheid C-3.7](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7)).

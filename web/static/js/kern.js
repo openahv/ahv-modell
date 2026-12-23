@@ -99,6 +99,11 @@ export function pathStart(entry) {
   return Math.max(laeufe.model.base_year, entry.path_start ?? laeufe.model.base_year);
 }
 
+// Der Name einer Möglichkeit bei einer Einstellung, die nur 0 oder 1 kennt («AHV», «Bund»); null bei allen anderen.
+export function choiceText(id, value) {
+  return texts[`wahl.${id}.${value}`] ?? null;
+}
+
 // Kurzfassung der Werte eines Parameters in einem Szenario: eine Zahl oder «von … auf …».
 export function parameterSummary(entry, scenario = "base") {
   const values = entry.values[scenario] ?? entry.values.base;
@@ -332,8 +337,16 @@ export function hundertProzent(year, yearly, growth = null) {
   const text = t("grafik.hundert_prozent", { jahr: year, wert: formatQuantity(value, laeufe.quantities.expenditure.unit, texts) });
   const position = year - laeufe.model.base_year;
   if (!growth || position <= 0 || !(growth.total[position] > 0)) return text;
+  const step = stepOfYear(position, yearly, growth);
   const share = (...names) => `${formatNumber((names.reduce((sum, name) => sum + growth[name][position], 0) / growth.total[position]) * 100, 0)} %`;
-  return `${text}. ${t("grafik.hundert_zerlegt", { basis: laeufe.model.base_year, anteil_anpassung: share("prices", "beyond_prices"), anteil_lohn: share("beyond_prices"), anteil_zahl: share("pensioners"), anteil_dreizehn: share("thirteenth_pension"), anteil_rest: share("mean_pension", "other") })}`;
+  return `${text}${text.endsWith(".") ? "" : "."} ${t("grafik.hundert_zerlegt", { basis: laeufe.model.base_year, zuwachs: formatQuantity(growth.total[position], laeufe.quantities.expenditure.unit, texts), anteil_anpassung: share("prices", "beyond_prices"), anteil_zahl: share("pensioners"), anteil_dreizehn: share("thirteenth_pension"), anteil_rest: share("mean_pension", "other") })}${step ? ` ${t(step)}` : ""}`;
+}
+
+// Warum die Linie des Fonds in Stufen fällt: Im ersten Jahr der 13. Altersrente und in jedem Jahr, in dem die Renten angepasst
+// werden (die Minimalrente ändert sich), wachsen die Ausgaben stärker als in den Jahren dazwischen.
+function stepOfYear(position, yearly, growth) {
+  if (growth.thirteenth_pension[position] > 0 && !(growth.thirteenth_pension[position - 1] > 0)) return "grafik.stufe_dreizehn";
+  return yearly.minimum_pension[position] > yearly.minimum_pension[position - 1] ? "grafik.stufe_anpassung" : "grafik.stufe_ohne";
 }
 
 // Die Ursachen des Wachstums der Ausgaben in einem Jahr: Teile für «Woher?» (Entscheid C-4.6).
@@ -485,7 +498,7 @@ export function parameterDetails(id, annahmen) {
           })
         : t("annahme.kein_regler"),
       " ",
-      entry.slider?.offered ? el("a", { href: `${root}rechner.html#alle` }, t("woher.rechner")) : "",
+      entry.slider?.offered ? el("a", { href: `${root}rechner.html#regler=${encodeURIComponent(id)}`, onclick: (event) => event.target.closest("dialog")?.close() }, t("woher.rechner")) : "",
     ),
   );
   parts.push(el("p", { class: "klein" }, t("annahme.name_im_modell"), " ", el("code", {}, id)));

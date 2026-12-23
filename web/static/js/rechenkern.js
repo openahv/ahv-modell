@@ -3,8 +3,10 @@
 // die Seiten sich ändern: start(), rechnen(basedOn, values) und szenariodatei(basedOn, values) blieben gleich.
 
 export class Rechenkern {
-  constructor(onStatus) {
+  // bytecode: ob der Bau die übersetzte Fassung der Pakete mitgibt (daten/stand.json).
+  constructor(onStatus, bytecode = false) {
     this.onStatus = onStatus;
+    this.bytecode = bytecode;
     this.worker = null;
     this.ready = null;
     this.running = null; // { id, resolve }
@@ -42,7 +44,7 @@ export class Rechenkern {
           this.file = null;
         }
       };
-      this.worker.postMessage({ type: "start" });
+      this.worker.postMessage({ type: "start", bytecode: this.bytecode });
     });
     return this.ready;
   }
@@ -74,11 +76,12 @@ export class Rechenkern {
   }
 
   // Der Stützpunkt, der zu einem Tempo gehört (web_export.pace_support); das Modell rechnet ihn, nicht die Seite.
-  tempo(basedOn, card, perYear) {
+  // setting: die Einstellung der Karte, weil Messwert-Start und Zwischenwert den Anfang der Linie bestimmen.
+  tempo(basedOn, card, perYear, setting = null) {
     return new Promise((resolve) => {
       this.count += 1;
       this.pace = { id: this.count, resolve };
-      this.worker.postMessage({ type: "tempo", id: this.count, request: { based_on: basedOn, card, per_year: perYear } });
+      this.worker.postMessage({ type: "tempo", id: this.count, request: { based_on: basedOn, card, per_year: perYear, setting } });
     });
   }
 

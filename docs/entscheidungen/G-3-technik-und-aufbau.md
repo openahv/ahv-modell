@@ -221,6 +221,9 @@ Parametern und Daten in einer Tabellenkalkulation nachgerechnet werden kann.
 1. Die Jahrestabelle (`Results.yearly`) enthält die zusammengefassten Grössen aller Module, die Module A bis C
    zusätzlich ihre Werte nach Jahr, Geschlecht und Alter.
 2. `uv run ahv run --csv <Datei>` schreibt die Jahrestabelle eines Szenarios in eine Datei.
+3. Ein zweites Rechenblatt (`tests/rechenblatt.py`) rechnet das ganze Modell nur nach den Gleichungen des Methodenberichts, ohne etwas
+   aus `src/ahv_model/` zu nehmen; ein Test vergleicht beide in jedem Jahr, Szenario und bei jedem Hebel. Wer eine Formel ändert, ändert
+   zuerst den Methodenbericht und dann das Blatt nach dem Bericht, nie nach dem Code.
 
 **Begründung:** Eine unabhängige Nachrechnung ist die stärkste Prüfung eines Modells, das keine zweite, unabhängig
 gebaute Fassung hat. Sie gelingt aber nur, wenn man nicht nur das Endergebnis vergleichen kann, sondern jeden
@@ -246,7 +249,7 @@ Befehl `uv run ahv run --csv` (`src/ahv_model/cli.py`).
 
 **Regler:** nein, keine Grösse des Modells.
 
-**Geprüft:** `tests/test_demography_model.py` (`test_run_gives_every_intermediate_quantity`). Die Nachrechnung eines
+**Geprüft:** `tests/test_demography_model.py` (`test_run_gives_every_intermediate_quantity`), `tests/test_rechenblatt.py`. Die Nachrechnung eines
 Stichjahres ohne Code steht mit ihrem Ergebnis auf der Seite «Qualitätssicherung», die mit der Veröffentlichung
 dazukommt ([Entscheid G-4.8 (Qualitätssicherung am Endstand)](G-4-pruefung-und-freigabe.md#g-4-8)).
 
@@ -287,9 +290,12 @@ der Person, die rechnet; nichts wird gesendet. Und es rechnet derselbe Code, den
 Browser 0,12 bis 0,25 Sekunden (Messung), die Regler reagieren also ohne spürbare Wartezeit
 ([Entscheid G-3.4 (Rechenzeit)](G-3-technik-und-aufbau.md#g-3-4)).
 
-Der Preis sind der Start und die letzte Stelle. Der Rechner lädt einmal rund 23 MB und braucht rund 25 Sekunden bis
-zum ersten Ergebnis (Messung); geladen wird erst, wenn jemand den Rechner startet, alle anderen Seiten brauchen das
-nicht. Und Pyodide bringt andere Versionen von Python, numpy und pandas mit als das Repo. Die Zahlen im Browser
+Der Preis sind der Start und die letzte Stelle. Der Rechner lädt einmal rund 31 MB (unkomprimiert) und braucht rund 10
+Sekunden, bis er eigene Einstellungen rechnet (Messung); geladen wird erst auf seiner Seite, alle anderen brauchen das
+nicht. Damit es nicht länger dauert, übersetzt der Bau die Pakete und das Modell vorab und gibt mit, was er schon gelesen
+und geprüft hat. Beides gilt nur für dieselben Dateien, die Quelltexte liegen unverändert daneben, und das Modell läuft wie
+im Repo. Bis der Rechner bereit ist, zeigt er für die fertigen Beispiele das Ergebnis, das der Bau mit demselben Modell
+gerechnet hat, und für alles andere keine Zahl. Und Pyodide bringt andere Versionen von Python, numpy und pandas mit als das Repo. Die Zahlen im Browser
 stimmen darum nicht Bit für Bit mit dem Repo überein: Die grösste gemessene relative Abweichung ist 3,8 · 10⁻¹² (Basis,
 Tief und Hoch, alle Spalten und Jahre). Massgebend sind darum die Zahlen aus dem Repo. Der Rechner vergleicht bei jedem
 Start die Werte des Basisfalls mit den veröffentlichten und rechnet nur, wenn keiner um mehr als 10⁻⁹ relativ abweicht.

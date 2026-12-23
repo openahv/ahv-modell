@@ -90,7 +90,8 @@ dem Referenzalter des Jahrgangs ab und bleibt auf dem Stand vom Dezember 2025.
    - Männer: Sie ergibt die Vorbezugsquote (6,4 Prozent der 63- und 64-Jährigen).
    - Frauen: Die Vorbezugsquote folgt jener der Männer im Verhältnis der Personen eines Jahrgangs, die vorbeziehen
      (7’100 zu 8’600; 5,3 Prozent). Die Zahl ergibt dann die Quote im Jahr des Referenzalters (78,0 Prozent).
-3. Der Vorbezug beginnt zwei Jahre vor dem Referenzalter, als Vereinfachung des Gesetzes (siehe Begründung).
+3. Der Vorbezug beginnt zwei Jahre vor dem Referenzalter des geltenden Rechts, also mit 63 (siehe Begründung); steigt das
+   Referenzalter über das geltende Recht, bleibt er bei 63 Jahren und sein Fenster wird länger ([C-1.4](#c-1-4)).
 4. Zwischen ganzen Jahren seit dem Referenzalter ist die Quote linear.
 5. Quoten über eins bleiben stehen, sie werden nicht gedeckelt.
 
@@ -101,11 +102,13 @@ AHVG); nach dem Referenzalter kann man aufschieben. Darum hängt die Quote vom A
 Alter allein. Mit AHV 21 verschiebt sich die Quote der Frauen mit ihrem Referenzalter, und ein Regler auf dem
 Referenzalter verschiebt sie ebenso.
 
-Das Gesetz nennt für den Vorbezug ein festes Alter, das Modell einen Abstand: Es setzt den Beginn vereinfacht zwei
-Jahre vor das Referenzalter (`early_withdrawal_years`). Bei einem Referenzalter von 65 Jahren ist das genau das Alter
-63 des Gesetzes. Für die Frauen der Übergangsgeneration (Referenzalter 64,25 bis 65 Jahre) beginnt der Vorbezug im
-Modell mit 62,25 bis 63 statt mit 62 Jahren. Ein Regler auf dem Referenzalter verschiebt im Modell auch den Beginn des
-Vorbezugs; nach dem Wortlaut von Art. 40 Abs. 1 AHVG bliebe er bei 63 Jahren.
+Das Gesetz nennt für den Vorbezug ein festes Alter, das Profil der Quote einen Abstand: Es setzt den Beginn zwei Jahre vor
+das Referenzalter des geltenden Rechts (`early_withdrawal_years`). Bei einem Referenzalter von 65 Jahren ist das genau das
+Alter 63 des Gesetzes. Für die Frauen der Übergangsgeneration (Referenzalter 64,25 bis 65 Jahre) beginnt der Vorbezug im
+Modell mit 62,25 bis 63 statt mit 62 Jahren. Ein Regler auf dem Referenzalter lässt das Mindestalter nach dem Wortlaut von
+Art. 40 Abs. 1 AHVG bei 63 Jahren; das Fenster wird länger, und die Kürzung gilt für jedes Jahr vor dem Referenzalter
+([Entscheid C-1.4 (Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten)](#c-1-4), mit dem Regler
+`early_withdrawal_minimum_age_shift` für die andere Wahl des Gesetzgebers).
 
 Die Quoten bleiben auf dem Stand Dezember 2025, wie im Basismodell des BSV. Vorbezug und Aufschub ändern sich
 langsam, und eine eigene Prognose des Verhaltens hätte keine amtliche Grundlage. Der Würfel der AHV-Statistik nach
@@ -159,7 +162,8 @@ Code: `src/ahv_model/benefits/start_values.py`, Funktionen `take_up_from_statist
 **Regler:** Die beobachteten Quoten ab 65 Jahren haben keinen Regler, sie sind Statistik. Regler haben die amtlichen
 Werte `early_withdrawal_years` (1 bis 5 Jahre), `early_withdrawals_cohort_men` (5’000 bis 30’000),
 `early_withdrawals_cohort_women` (0 bis 30’000), `old_age_pensions_early_men` (1’000 bis 20’000 Renten) und
-`old_age_pensions_early_women` (10’000 bis 45’000 Renten).
+`old_age_pensions_early_women` (10’000 bis 45’000 Renten). `early_withdrawal_years` liest das Modell nur im Basisjahr; die
+Webseite bietet den Wert nicht an ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10), Punkt 7).
 
 **Geprüft:** `tests/test_benefits_pensioners.py` (`test_offsets_between_points_are_interpolated_linearly`,
 `test_early_rate_of_men_is_pensions_over_the_persons_of_the_two_early_years`,
@@ -241,3 +245,346 @@ Recht des Basisjahres, weil es eine Tatsache beschreibt.
 `test_impossible_inputs_stop_with_a_message`).
 
 **Festgelegt von:** der KI (Claude). Das Recht des Basisjahres steht im Gesetz.
+
+<a id="c-1-4"></a>
+
+## C-1.4 Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten
+
+**Frage:** Wie gross ist die Wirkung eines höheren Referenzalters auf die AHV, woraus besteht sie, und stimmt sie mit den
+Zahlen des Bundesrates überein?
+
+**Entscheid:** Ein höheres Referenzalter lässt einen Jahrgang im Rentenbestand fehlen und die Jahrgänge länger arbeiten. Davon
+kommen zwei Drittel im Verhalten an (Ecoplan); der Vorbezug bleibt ab 63 Jahren und wird gekürzt (Art. 40 AHVG, Art. 56bis AHVV).
+
+1. **Wirkung.** Ein Jahr mehr lässt in jedem Jahr den jüngsten Jahrgang im Rentenbestand fehlen: bei sofortiger Einführung
+   und voller Weitergabe im Jahr 2030 3,47 Mrd. Franken (5,3 % der Ausgaben), danach 4,0 bis 4,6 % der Ausgaben bis 2100. Mit den
+   Ausgaben wächst auch der Jahrgang, darum hängt der Anteil kaum am Altersquotienten.
+2. **Fünf Teile.** Die Wirkung auf den Fonds ist die Summe aus den eingesparten Renten, den zusätzlichen Beiträgen, dem
+   tieferen Bundesbeitrag (20,2 % der Ersparnis), der Mehrwertsteuer samt übrigen Einnahmen und den Zinsen auf dem höheren
+   Fonds. Die Teile summieren sich bis 2130 ohne Rest ([Methodenbericht](../methodenbericht/c-leistungen.qmd#sec-wirkung-referenzalter), `@eq-wirkung-fonds`).
+3. **Weitergabe.** Die Erwerbsquoten ab 55 Jahren (Modul B) und die Zahl der Altersrenten (Modul C) folgen dem Referenzalter
+   nur zum Anteil `reference_age_pass_through` der Erhöhung, Voreinstellung 0,66 (Ecoplan für das BSV: das Erwerbsaustrittsalter
+   steigt um 0,66 Jahre je Jahr Rentenalter). Die Quelle nennt den Austritt aus dem Erwerb; dass der Bezug der Rente im selben Mass folgt,
+   ist eine Annahme des Modells. Was das Gesetz selbst festlegt (Hinterlassenenrenten, Beitragsjahre, Freibetrag nach
+   dem Referenzalter), folgt dem vollen Referenzalter. Im geltenden Recht wirkt der Wert nicht; für ein tieferes
+   Referenzalter gilt [Entscheid C-1.5](#c-1-5).
+4. **Vorbezug nach Gesetz.** Das Gesetz nennt das Mindestalter des Vorbezugs als Zahl, 63 Jahre (Art. 40 Abs. 1 AHVG). Es bleibt, wenn
+   das Referenzalter steigt, und das Fenster des Vorbezugs wird länger (bei Referenzalter 66 drei Jahre). Der Regler
+   `early_withdrawal_minimum_age_shift` ist der Anteil der Erhöhung, um den das Mindestalter steigt: 0 ist das Gesetz, 1 die zweite Variante der
+   Botschaft zur Renteninitiative (Vorbezug höchstens zwei Jahre vor dem Referenzalter). Im längeren Fenster gilt dieselbe Quote
+   des Vorbezugs wie im bisherigen.
+5. **Kürzung.** Wer vor dem Referenzalter des Gesetzes bezieht, bekommt die Rente ein Leben lang um 6,8 % je Jahr gekürzt, in Schritten von Monaten
+   (Art. 40a AHVG, Art. 56bis Abs. 1 AHVV). Die Sätze gelten seit 1997 und sind in der Fassung der Verordnung vom 1.1.2027 dieselben; der
+   Bundesrat passt sie vor der Reform AHV 2030 nicht an, darum bleibt 6,8 % die Voreinstellung für alle Prognosejahre. Wer wegen der Weitergabe
+   unter 1 vor dem Referenzalter bezieht, ist gekürzt, auch mit 65 bei Referenzalter 66. Die Kürzung geht mit der Neurente in den Jahrgang ein
+   (`@eq-kuerzung` im Methodenbericht). Sie ist die grösste Unsicherheit der langen Frist: Der Fonds 2070 liegt beim Knopf mit dem Satz des
+   Gesetzes bei 117 %, mit dem versicherungstechnisch neutralen Satz von 4,0 % bei 92 %, ohne Kürzung bei 57 % (Tabelle unter «Begründung»).
+6. **Knopf.** Das Beispiel «Rentenalter 66» der Webseite erhöht das Referenzalter von Männern und Frauen ab 2030 um je
+   3 Monate pro Jahr (wie bei AHV 21), also auf 66 Jahre ab 2033 (wie bei der Renteninitiative), und rechnet mit diesen
+   Voreinstellungen. Die obere Grenze (alle gehen ein Jahr später, das Mindestalter steigt mit) steht auf derselben Karte, ebenso die Antwort
+   auf «Reicht das?» und die Spanne der Kürzung (Fonds 2070 mit dem Satz des Gesetzes, dem neutralen Satz und ohne Kürzung).
+7. **Mit 45 Beitragsjahren.** Setzt das Referenzalter 66 sofort ein, hat jeder Jahrgang 45 mögliche Beitragsjahre, und die
+   Variante «45 Jahre für die volle Rente» ([C-3.9](C-3-hoehe-der-altersrenten.md#c-3-9)) kürzt nichts. Beim stufenweisen Knopf
+   haben die Jahrgänge 2030 bis 2032 weniger als 45 mögliche Jahre (44,25 bis 44,75) und bekommen 99,2 bis 99,7 % der
+   Neurente, weil bei gut der Hälfte Jugendjahre das Fehlende füllen; ab 2033 keine Kürzung.
+
+**Begründung:** *Mechanismus.* Mit einem Referenzalter, das ein Jahr höher liegt, beginnt der Bezug der Altersrente der
+Jahrgänge ein Jahr später. Im Rentenbestand fehlt dann in jedem Jahr der jüngste Jahrgang, und mit ihm seine Renten samt
+13. Altersrente. Das ist ein Jahrgang der 65-Jährigen (2030 rund 60 000 Männer und 61 000 Frauen) mal Bezugsquote (98,6 und
+98,3 % einige Jahre nach dem Referenzalter) mal Neurente (1,573 und 1,442 Minimalrenten) mal Minimalrente (1305 Franken
+im Monat) mal 12: 2,81 Mrd. Franken; das Modell zeigt bei den Altersrenten in der Schweiz 2,71 Mrd. Franken. Die Ersparnis ist
+kein Anteil am Defizit, sondern am Rentenbestand: Ein Jahrgang gegen die rund zwanzig Jahrgänge im Bestand ist stabil
+4 bis 5 % der Ausgaben, auch wenn die Bevölkerung altert. Das Defizit des Basisfalls ist dagegen klein, 2 bis 6 % der
+Ausgaben (2030 3,1 %, 2035 5,8 %, 2040 4,0 %, 2070 2,2 %, ab 2088 ein Überschuss), weil die Alterung schon darin steckt. Darum
+kehrt ein Jahr mehr den Verlauf um. 2035, wenn das Basisdefizit am grössten ist, bleibt bei sofortiger Einführung und voller
+Weitergabe ein kleines Defizit (minus 1,1 %).
+
+*Zerlegung* (Referenzalter 66 sofort, volle Weitergabe, Mrd. Franken, laufende Preise). Im Jahr 2030: Renten minus 3,47 (davon
+Altersrenten Schweiz minus 2,71, Ausland minus 0,46, 13. Altersrente minus 0,26, Hinterlassenenrenten plus 0,07), Beiträge
+plus 0,81, Bundesbeitrag minus 0,70, Mehrwertsteuer 0,00, Zinsen plus 0,34. Zusammengezählt bis 2040 (Fonds plus 61,8 Mrd.,
+von 35,8 auf 111,9 % einer Jahresausgabe): eingesparte Renten plus 47,3, Beiträge plus 12,4, Bundesbeitrag minus 9,6, Zinsen
+plus 11,6. Bis 2070 sind von plus 420 Mrd. schon 195 Mrd. Zinsen. Die Mehrwertsteuer wirkt erst ab 2041, weil sie bis
+2040 der Entwicklung des BSV und danach den AHV-Einkommen folgt. Die Zinsen auf dem höheren Fonds und auf der
+kleineren Schuld im Basisfall haben denselben Satz (Entscheid D-2.5, Zuschlag 0).
+
+*Eichung an Tabelle 5 der Botschaft zur Renteninitiative.* Die Botschaft (Quelle `bbl_2022_1711`, Preise 2022, mit AHV 21)
+nennt für Rentenalter 66 in Schritten von 2 Monaten pro Jahr ab 2028 (66 Jahre ab 2033) im Jahr 2030 minus 882 Mio.
+Franken Ausgaben und plus 218 Mio. Beiträge, im Jahr 2032 minus 1496 und plus 383 Mio. Das Modell auf demselben Zeitplan,
+auf Preise von 2022 umgerechnet und ohne die 13. Altersrente, die die Tabelle von 2022 nicht kennt (Verhältnis Modell zu Bund,
+Ausgaben 2030 und 2032):
+
+| Lauf | 2030 | 2032 |
+|---|---|---|
+| Alle gehen ein Jahr später, das Fenster des Vorbezugs wandert mit, keine Kürzung (das Modell vor diesem Entscheid) | 1,67 | 1,61 |
+| Weitergabe 0,66 (Ecoplan) | 1,07 | 1,03 |
+| Dazu das Mindestalter des Vorbezugs bleibt bei 63 Jahren (Art. 40 AHVG) | 0,97 | 0,96 |
+| Dazu die Kürzung von 6,8 % je Jahr (Art. 56bis AHVV): die Voreinstellung | 1,04 | 1,06 |
+
+Jeder Wert der letzten Zeile steht im Gesetz oder in einer Quelle; keiner ist an die Zahlen des Bundes angepasst. Mit der 13. Altersrente,
+wie das Modell sie zahlt, liegt die Voreinstellung bei 1,12 und 1,15. Der Bund rechnete in Tabelle 5 «mit der Reform AHV 21» und mit angepassten
+Kürzungssätzen (Anmerkung 3 der Tabelle: «Die Kürzungssätze werden angepasst»); gemeint sind die tieferen, versicherungstechnisch neutralen Sätze
+der Botschaft zu AHV 21. Mit ihnen (4,0 % je Jahr) liegt das Modell bei 1,01 und 1,02, also noch näher am Bund als mit den 6,8 % des geltenden Rechts.
+
+*Was 0,66 misst.* Ecoplan beschreibt im Szenario «Zentral» das Alter, in dem die Menschen aufhören zu arbeiten (Botschaft, S. 31), nicht das
+Alter, in dem sie die Rente beziehen. Wer früher aufhört, kann die Zeit bis zum Referenzalter auch mit Erspartem oder der zweiten Säule überbrücken und die
+AHV-Rente ungekürzt beziehen. Das Modell nimmt an, dass diese Personen die Rente vorbeziehen. Dafür spricht der Abgleich mit Tabelle 5: Gehen alle beim
+Bezug ein Jahr später, liegen die Ausgaben beim 1,6- bis 1,7fachen des Bundes.
+
+*Beiträge: eine bekannte Grenze.* Die Beiträge liegen beim 1,53fachen (2030) und 1,18fachen (2032) des Bundes, das sind 115 und 70 Mio. Franken
+mehr (Preise 2022), bei einer Ersparnis an Ausgaben von 914 und 1584 Mio. Franken im Modell. Das Modell behebt es nicht. Ursache ist der Zeitpunkt: Das Modell
+verschiebt die Erwerbsquoten ganzer Jahrgänge ab 55 Jahren schon vor dem Referenzalter (Entscheid B-2.2), der Bund bleibt in seinen Zahlen bei
+der Erhöhung des Jahres (die Beiträge 2030 und 2032 des Bundes verhalten sich wie die Erhöhungen, 0,57 zu 0,6; im Modell 0,73). Die
+zusätzlichen Vollzeitstellen 2033 sind rund 52 600 und liegen in der Spanne von Ecoplan (36 000 bis 90 000, Botschaft S. 31); bei der oberen
+Grenze sind es 79 700. Die Verschiebung auf die Jahre nahe am Referenzalter zu beschränken, geht sauber (`participation_shift_first_age`; der
+Basisfall bleibt für jeden Wert bitgleich), aber es löst nichts, weil dieselbe Zahl auch die Beiträge der Frauen von AHV 21 bestimmt (Verhältnis
+Modell zu Bund):
+
+| Erstes Alter der Verschiebung | Renteninitiative 2030 | Renteninitiative 2032 | Frauen von AHV 21 (2030) | Zusätzliche Vollzeitstellen 2033 |
+|---|---|---|---|---|
+| **55 (Voreinstellung)** | **1,53** | **1,18** | **0,99** | **52 597** |
+| 58 (Ecoplan nennt die über 58-Jährigen) | 1,47 | 1,15 | 0,95 | 51 032 |
+| 60 | 1,38 | 1,10 | 0,91 | 48 769 |
+| 62 | 1,19 | 1,00 | 0,84 | 44 593 |
+
+Mit 62 träfe das Modell die Renteninitiative im Jahr 2032, läge 2030 aber noch 19 % darüber und bei den Frauen von AHV 21 16 % darunter; keine
+Zeile trifft beide Zahlen des Bundes. Die Voreinstellung bleibt 55: Sie trifft die Frauen von AHV 21, Ecoplan nennt für die Erwerbsbeteiligung
+die über 58-Jährigen, und die Beiträge sind nicht der Massstab für das Verhalten. Die Grenze betrifft die Beiträge der Jahre 2030 bis 2032
+und nicht die Ausgaben.
+
+*Gegenprobe mit den Frauen von AHV 21.* Für ein ganzes Jahr der Frauen (Referenzalter 64 auf 65) nennt der Bund 2030 minus
+1230 Mio. Franken (Botschaft zur Renteninitiative, Tabelle 5, Spalten «Referenzalter»; Botschaft AHV 21, Tabelle 4-2: 1243 Mio. in Preisen
+von 2019) und plus 204 Mio. Beiträge. Das BSV rechnete 2019 mit einem Vorbezug ab 62 Jahren bei Referenzalter 65, das
+Mindestalter blieb also stehen, und mit allen, die später gehen. Mit diesen Annahmen trifft das Modell die Zahl auf 2 %
+(minus 1249 Mio. ohne 13. Altersrente); wandert das Mindestalter mit, ist es 8 %. Die Beiträge der Frauen trifft das Modell mit der
+Weitergabe 0,66 auf 1 % und mit 1 auf 42 % zu hoch. Die beiden Zahlen des Bundes gehören zu zwei Annahmen über das Verhalten, und das
+Modell trifft jede mit der Annahme, die dazu gehört; die jüngere und besser belegte ist die der Renteninitiative, sie ist die Voreinstellung.
+
+*Umlageergebnis nach dem Bericht des BSV.* Der Bericht an die SGK-N vom 25. April 2023 (Quelle `bsv_bericht_renteninitiative_2023`)
+gibt das Umlageergebnis mit und ohne Renteninitiative bis 2050 an; die Differenz ist 2030 0,92, 2032 1,58, 2035 2,3 und 2040 3,1 Mrd.
+Franken. Das Modell liegt ohne die 13. Altersrente mit der Voreinstellung 17, 12, 14 und 18 % darüber, ohne die Kürzung bei 13, 5, 2 und
+minus 2 %, mit der oberen Grenze beim 1,5- bis 1,8fachen. Die Erläuterungen des Bundesrates zur Abstimmung vom 3. März 2024
+(Quelle `bundesrat_erlaeuterungen_renteninitiative_2024`) nennen für das Rentenalter 66 ab 2033 rund 2 Mrd. Franken Entlastung der AHV
+pro Jahr; das Modell rechnet auf dem Zeitplan der Initiative im Jahr 2033 (Preise 2022) mit 1,9 Mrd. Franken weniger Ausgaben ohne
+13. Altersrente.
+
+*Was die Eichung zeigt und was nicht.* Sie zeigt, dass die Voreinstellung die Ausgaben der amtlichen Tabelle trifft, ohne an sie angepasst zu sein: Weitergabe, Mindestalter des Vorbezugs und Kürzung kommen aus Quelle und Gesetz, und jeder der drei Schritte bewegt das Ergebnis
+in die Richtung, die die Sache verlangt. Sie zeigt nicht, wie gross die Kürzung auf lange Sicht ist: Tabelle 5 reicht bis 2032, und die
+Kürzung baut sich erst mit den Jahrgängen auf, die sie trifft.
+
+*Sätze der Kürzung und Rechtsstand.* Das Gesetz lässt den Bundesrat die Sätze nach versicherungsmathematischen Grundsätzen festlegen und alle
+zehn Jahre prüfen (Art. 40a Abs. 1 und 2 AHVG). Die Verordnung nennt 6,8 % für ein Jahr und 13,6 % für zwei (Art. 56bis Abs. 1 AHVV, S. 46). Das ist
+das Recht von 2022, das Recht von 2026 und nach der Fassung von Fedlex vom 19.12.2026 auch das Recht ab dem 1.1.2027
+(Quelle `ahvv_2027`: Die Änderung vom 2.10.2026, AS 2026 541, berührt Art. 56bis nicht; dieselben Sätze nennen die Berechnungsvorschriften des BSV
+ab dem 1.1.2027, Abschnitt 6.3.1). Das Parlament hat die Neufestsetzung der Sätze auf frühestens den 1.1.2027 gelegt (Übergangsbestimmung e zur
+Änderung vom 17.12.2021, S. 84). Der Bundesrat hat sie nicht vorgenommen und verzichtet darauf, sie vor der Reform AHV 2030 anzupassen
+(Erläuternder Bericht vom 20.5.2026, S. 45); diese Reform will die Sätze von der Lebenserwartung lösen und nach Anreizen festlegen, ihr
+Ausgang ist offen. Für die Prognosejahre bleibt darum 6,8 % die Voreinstellung, ohne Zeitpfad. Die versicherungstechnisch neutralen Sätze der
+Botschaft zu AHV 21 sind 4,0 % für ein Jahr, 7,7 % für zwei und 11,1 % für drei (BBl 2019 6305, Tabelle 4-7, S. 6366); das Modell rechnet sie
+als 4,0 % je Jahr.
+
+*Tiefere Sätze bei kleinen Einkommen.* Sie gelten heute nur für die Frauen der Übergangsgeneration (die das Referenzalter in den ersten neun
+Jahren nach dem 1.1.2025 erreichen; Art. 34bis Abs. 3, Art. 40c AHVG, Art. 56quater AHVV, befristet bis 2033), als Ausgleich für die Erhöhung
+ihres Referenzalters auf 65. Sie gehören darum nicht zu einer allgemeinen Erhöhung auf 66. Art. 40a Abs. 3 AHVG nennt zwar für alle einen um
+40 % tieferen Satz bei einem durchschnittlichen Jahreseinkommen bis zur vierfachen Mindestrente (60 480 Franken, Stand 2026), aber er hängt an
+der Neufestsetzung der Sätze: Die Verordnung setzt ihn nicht um, und der Bundesrat will die Sätze vor AHV 2030 nicht ändern (Erläuternder
+Bericht, S. 45). Das Modell hat diesen Abschlag nicht. Er wäre eine mögliche Begleitmassnahme einer Erhöhung des Referenzalters, kein fehlender
+Teil des geltenden Rechts. Der Vorentwurf AHV 2030 sieht für die tiefste Einkommensklasse 2,4 % je Jahr vor (Tabelle 2, S. 46); bekäme jede
+vorbeziehende Person diesen Satz, was die obere Grenze der Entlastung ist, läge der Fonds 2070 beim Knopf bei 78 % statt 117 %.
+
+*Empfindlichkeit der Kürzung.* Der Knopf mit den Voreinstellungen bei fünf Sätzen (Zahlen in [`docs/rentenalter-66.md`](../rentenalter-66.md),
+Abschnitt 8; Fonds in % einer Jahresausgabe, Verhältnisse Modell zu Bund und zum Bericht des BSV, ohne 13. Altersrente):
+
+| Kürzung je Jahr des Vorbezugs | Fonds 2040 | Fonds 2070 | Fonds 2100 | Ausgaben 2030 / 2032 gegen Tabelle 5 | Umlageergebnis 2040 gegen das BSV |
+|---|---|---|---|---|---|
+| **Gesetz: 6,8 % (Voreinstellung)** | **72,3** | **116,7** | **312,3** | **1,04 / 1,06** | **1,18** |
+| Versicherungstechnisch neutral: 4,0 % | 70,3 | 91,9 | 248,1 | 1,01 / 1,02 | 1,10 |
+| Vorentwurf AHV 2030 im Mittel der Einkommensklassen: 5,1 % | 71,1 | 101,6 | 273,2 | 1,02 / 1,03 | 1,13 |
+| Tiefste Klasse des Vorentwurfs AHV 2030: 2,4 %, für alle | 69,2 | 77,9 | 211,9 | 1,00 / 1,00 | 1,05 |
+| Keine Kürzung | 67,5 | 57,1 | 158,4 | 0,97 / 0,96 | 0,98 |
+
+Die Kürzung nach Gesetz macht beim Fonds 2070 60 Prozentpunkte aus, 29 % der ganzen Wirkung des Knopfes (203 Prozentpunkte gegenüber dem
+Basisfall); bis 2040 sind es nur 5 Punkte, weil die Kürzung mit den Jahrgängen wächst, die sie trifft. Warum eine lebenslange Kürzung mehr
+sparen kann als ein Jahr späterer Rentenbeginn: Ein Jahr später spart der AHV eine Jahresrente, 4,0 % je Jahr zahlen auf der Grundlage der
+Botschaft genau eine Jahresrente zurück, und die gesetzlichen 6,8 % sparen das 1,7fache davon. Im Modell liegen die Altersrenten in der Schweiz
+2070 um 6,8 % unter dem Basisfall, wenn alle wie bisher mit 65 gehen und gekürzt sind, und um 4,3 %, wenn alle ein Jahr später und ohne Kürzung
+gehen.
+
+*Reicht das Referenzalter 66?* Der Knopf verbessert das Umlageergebnis von 2033 bis 2070 jedes Jahr um 3 bis 5 % der Ausgaben; ohne Reform fehlen 2 bis 6 %. Der
+Fonds bleibt darum in jedem Jahr über null. Unter einer Jahresausgabe, dem Richtwert von Art. 107 Abs. 3 AHVG, liegt er trotzdem von 2027 bis 2063 (tiefster
+Stand 70 % im Jahr 2041), mit dem neutralen Satz bis 2073 und ohne Kürzung bis 2090. Mehrkosten in anderen Kassen sind nicht eingerechnet (siehe «Verworfene
+Alternativen», Rückwirkung).
+
+*Rechnet die Voreinstellung auf lange Sicht zu günstig?* Eher ja. Das Gesetz verlangt Sätze «nach versicherungsmathematischen Grundsätzen» und eine Prüfung
+mindestens alle zehn Jahre (Art. 40a Abs. 2 AHVG); nach der Botschaft zu AHV 21 wären das 4,0 % und nicht 6,8 %. Auch der Bund nahm in seinen Rechnungen
+tiefere Sätze an (Tabelle 5, Anmerkung 3; Bericht des BSV vom 25. April 2023, Fussnote 2: «Änderungen der Kürzungssätze nach 2027»). Der Vorentwurf AHV 2030 geht
+einen anderen Weg: 2,4 % bei tiefen, 6,8 % bei mittleren und 7,5 % bei hohen Einkommen (Tabelle 2, S. 46). Der Satz der Zukunft ist also offen, und 6,8 % für alle
+liegt am günstigen Rand für die AHV. Im Mittel ergibt der Vorentwurf 5,1 %: Von den Altersrenten in der Schweiz vom Dezember 2025 liegen
+42,8 % in der tiefsten, 25,8 % in der mittleren und 31,4 % in der höchsten der drei Einkommensklassen (AHV-Statistik, Tabellen T9.1 bis T9.3).
+Dazu kommt, dass das Modell für Vorbezüge über zwei Jahre die Gerade fortsetzt, obwohl die Verordnung dort keinen Satz
+nennt, und dass höhere Neurenten durch mehr Beitragsjahre fehlen (Entscheid C-3.2). Die Voreinstellung bleibt trotzdem beim geltenden Recht
+([Entscheid L-1.2](L-1-szenarien-und-rechtsstand.md#l-1-2)), aus vier Gründen. Erstens ändert das Modell bei einer Reform nur, was die
+Person einstellt; jeder andere Wert bleibt Recht, und 6,8 % ist das Recht jedes Jahres, für das es eines gibt. Zweitens ist kein anderer Satz
+besser belegt: 4,0 % war nie in Kraft, der Bundesrat will diesen Weg ausdrücklich nicht mehr gehen (Erläuternder Bericht, S. 45), und sein
+Vorentwurf ist eine Vernehmlassungsvorlage. Drittens ändert der Satz die Antwort bis 2050 kaum (Fonds 2040 zwischen 70 und 72 %, 2050 zwischen 70
+und 77 %). Viertens trifft das Modell Tabelle 5 mit beiden Sätzen auf 6 % genau. Darum ist der Satz seit der Kontrolle vom Dezember 2026 ein
+Regler, und die Karte nennt die Spanne neben dem Ergebnis. Die Spanne des Fonds 2070 (117 % nach Gesetz, 102 % im Mittel des Vorentwurfs, 92 % neutral, 57 % ohne
+Kürzung) ist die grösste Unsicherheit dieses Entscheids; in keinem der fünf Fälle fällt der Fonds unter null.
+
+**Quellen:**
+
+- `bbl_2022_1711` (Fedlex, Botschaft zur Renteninitiative), Fundstelle: Seiten der PDF-Datei: S. 20 bis 23 (Zeitplan, Tabellen 1
+  und 2), S. 25 f. (Auswirkungen auf die AHV, flexibler Rentenbezug), S. 28 (EL, IV), S. 31 (Szenario «Zentral» von Ecoplan,
+  0,66; 36 000 bis 90 000 Vollzeitäquivalente im Jahr 2033), S. 47 bis 51 (Tabellen 1 bis 5).
+- `bsv_bericht_renteninitiative_2023` (BSV, Bericht an die SGK-N vom 25. April 2023), Fundstelle: S. 4, Tabelle «Finanzperspektiven
+  der AHV: Übersicht»; S. 1, Fussnote 2 (Änderungen der Kürzungssätze nach 2027); S. 2 f. (Modell des BSV).
+- `bundesrat_erlaeuterungen_renteninitiative_2024` (Erläuterungen des Bundesrates zur Abstimmung vom 3. März 2024), Fundstelle: S. 24
+  (rund 2 Mrd. Franken ab 2033, IV rund 200 Mio. Franken).
+- `bbl_2019_6305` (Fedlex, Botschaft zur AHV 21), Fundstelle: Tabelle 4-2 (Anhebung des Referenzalters der Frauen, Preise 2019);
+  Ziff. 4.1.4.4 (Vorbezug ab 62 Jahren in der Vorlage); Tabelle 4-7, S. 6366 (versicherungstechnisch neutrale Kürzungssätze 4,0, 7,7 und 11,1 %).
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 21 Abs. 1, S. 15; Art. 34bis Abs. 3, S. 28; Art. 40 Abs. 1, S. 31; Art. 40a Abs. 1 bis 3, S. 32;
+  Art. 40c, S. 31 f. (Frauen der Übergangsgeneration); Übergangsbestimmung e zur Änderung vom 17.12.2021, S. 84 (Neufestsetzung der Sätze
+  frühestens auf den 1.1.2027).
+- `ahvv_2026` (Fedlex, AHVV), Fundstelle: Art. 56bis Abs. 1, S. 46 (Kürzungssätze, Stand 1.1.2026).
+- `ahvv_2027` (Fedlex, AHVV, Fassung ab 1.1.2027), Fundstelle: Art. 56bis Abs. 1, S. 46 (dieselben Sätze); Art. 56quater, S. 47 (Übergangsgeneration).
+- `bsv_ahv2030_erlaeuternder_bericht_2026` (BSV, Erläuternder Bericht zur Vernehmlassung AHV 2030), Fundstelle: S. 45 f., Abschnitt 3.1.2.2 und
+  Tabelle 2 (der Bundesrat passt die Sätze nicht vor der Reform an; Entwurf mit 2,4, 6,8 und 7,5 % je nach Einkommen).
+- `bfs_ahv_t09_1_einkommen_maenner`, `bfs_ahv_t09_2_einkommen_frauen`, `bfs_ahv_t09_3_einkommen_paare` (BFS, AHV-Statistik), Fundstelle:
+  Blatt «2025», Spalte «Total», Einkommensklassen bis 60 480, bis 75 600 und über 75 600 Franken (Mittel der Sätze des Vorentwurfs).
+
+**Verworfene Alternativen:**
+
+- Weitergabe 1 als Voreinstellung: Sie liegt bei der Renteninitiative um das 1,6- bis 1,7fache über dem Bund; sie bleibt als obere
+  Grenze auf der Karte und als Regler.
+- Das Mindestalter des Vorbezugs wandert mit dem Referenzalter (Anteil 1): Das Gesetz nennt 63 Jahre, und die Botschaft zur
+  Renteninitiative legt sich nicht fest; es bleibt ein Regler, die Voreinstellung ist das Gesetz.
+- Keine Kürzung: Sie liegt in der langen Frist näher am Bericht des BSV, widerspricht aber dem Gesetz; die Rechnung ohne sie steht
+  als Vergleich in der Tabelle der Empfindlichkeit und in `docs/rentenalter-66.md`.
+- Die versicherungstechnisch neutralen Kürzungssätze der Botschaft zu AHV 21 (4,0 %, 7,7 %, 11,1 %) als Voreinstellung: Die Verordnung setzt 6,8 % je Jahr,
+  auch in der Fassung vom 1.1.2027, und der Bundesrat ändert sie vor AHV 2030 nicht; als Empfindlichkeit gerechnet (Tabelle oben).
+- Die tieferen Sätze bei kleinen Einkommen im Basisfall und im Knopf: Sie gelten heute nur für die Frauen der Übergangsgeneration, und Art. 40a
+  Abs. 3 AHVG ist nicht umgesetzt; eine Begleitmassnahme, deren obere Grenze die Zeile mit 2,4 % in der Tabelle oben zeigt.
+- Weitergabe nur bei den Erwerbsquoten: erklärte die Ausgaben des Bundes nicht (die Ersparnis an Renten ist nach Abzug des
+  Bundesbeitrags rund drei Viertel der Wirkung auf das Umlageergebnis).
+- Das erste Alter der Verschiebung der Erwerbsquoten (B-2.2) auf 62 Jahre setzen, um die Beiträge zu treffen: Es trifft die Renteninitiative 2032,
+  senkt aber die Beiträge der Frauen von AHV 21 von 0,99 auf 0,84; Ecoplan nennt die über 58-Jährigen, und die Beiträge sind nicht der
+  Massstab für das Verhalten (Tabelle oben).
+- Vorbezug und Frühpensionierung im Einzelnen: Das BSV selbst modelliert sie in seinem Modell nicht im Detail, und keine amtliche
+  Quelle gibt die Daten dazu (Bericht des BSV, S. 1).
+- Rückwirkung auf Löhne, Zuwanderung und andere Sozialversicherungen: Das Modell kennt keine Rückwirkungen
+  ([Entscheid L-1.4](L-1-szenarien-und-rechtsstand.md#l-1-4)); die Botschaft nennt Mehrkosten ausserhalb der AHV (2032: IV 250
+  Mio. Franken, EL zur IV 72 Mio.; EL zur AHV minus 248 Mio.; Sozialhilfe nicht beziffert). Die Entlastung der AHV ist
+  darum keine Entlastung des Staates im selben Mass.
+- Sofortige Einführung im Knopf: Sie lässt 2026 den ganzen Männerjahrgang 1961 ohne Rente und zeigt die Wirkung eines Hebels, nicht
+  die einer Reform. AHV 21 und die Renteninitiative führen stufenweise ein.
+
+**Wirkung:** Der Basisfall bleibt bitgleich (35,8 % im Jahr 2040, −86,4 % im Jahr 2070, Fonds leer im Jahr 2049), ebenso Tief, Hoch und
+jedes Szenario ohne höheres Referenzalter. Referenzalter 66, Fonds in % einer Jahresausgabe 2040 und 2070 (Lauf `scripts/rentenalter66.py`, Ergebnis in
+[`docs/rentenalter-66.md`](../rentenalter-66.md)):
+
+| Lauf | Fonds 2040 | Fonds 2070 | Fonds unter null im Jahr |
+|---|---|---|---|
+| Basisfall | 35,8 | −86,4 | 2049 |
+| 66 sofort ab 2026, obere Grenze (der frühere Knopf) | 111,9 | 178,4 | nie |
+| 66 ab 2033 (ab 2030), obere Grenze | 87,7 | 146,9 | nie |
+| 66 ab 2033 (ab 2030), alle später, Mindestalter 63 | 85,4 | 141,5 | nie |
+| **Knopf: dasselbe mit den Voreinstellungen** | **72,3** | **116,7** | nie |
+| Knopf mit der versicherungstechnisch neutralen Kürzung (4,0 %) | 70,3 | 91,9 | nie |
+| Knopf ohne Kürzung | 67,5 | 57,1 | nie |
+
+**Im Modell:** Parameter `reference_age_pass_through` (Annahme, `set_by: KI (Claude)`), `early_withdrawal_minimum_age_shift` (gesetzlicher Wert 0),
+`early_withdrawal_reduction_rate` (Verordnung, 0,068, auch ab 1.1.2027), `participation_shift_first_age` (Annahme, 55; Empfindlichkeit oben),
+`reference_age_men`, `reference_age_women`. Gleichungen `@eq-weitergabe`,
+`@eq-vorbezug-fenster`, `@eq-kuerzung` und `@eq-wirkung-fonds` im Kapitel «Leistungen» des Methodenberichts (Abschnitt «Wirkung eines höheren
+Referenzalters»). Code: `src/ahv_model/reference_age.py`, Funktionen `behavioural_reference_ages` und `early_drawing_extension`;
+`take_up_rate` in `src/ahv_model/benefits/pensioners.py`; `early_drawing_reduction` in `src/ahv_model/benefits/pension_level.py`;
+`run_labour` (Argument `behaviour_reference_age`) und `run_benefits` (Argumente `claiming_reference_age` und `window_extension`); `src/ahv_model/reference_age_effect.py`
+(Zerlegung, Handrechnungen, Zahlen des Bundes, Sätze der Empfindlichkeit `NEUTRAL_REDUCTION_RATE`, `DRAFT_REDUCTION_RATE` und
+`LOW_INCOME_REDUCTION_RATE`,
+`run_paths` mit den Argumenten `reduction_rate` und `first_shifting_age`); `scripts/rentenalter66.py` (Abschnitte 8 und 9 der Zahlenseite);
+`web/examples.yaml` (Knopf, `enough`); `fund_floor` und `example_enough` in `web/build.py` (Antwort auf «Reicht das?»).
+
+**Regler:** ja, `reference_age_pass_through` und `early_withdrawal_minimum_age_shift` (je 0 bis 1, in Hundertsteln) und
+`early_withdrawal_reduction_rate` (0 bis 10 Prozent je Jahr, in Zehntelprozenten).
+
+**Geprüft:** `tests/test_referenzalter_wirkung.py` (unter anderem `test_the_five_parts_add_up_to_the_effect_on_the_fund_to_the_last_year`,
+`test_one_cohort_times_the_new_pension_meets_the_saving_of_the_old_age_pensions`,
+`test_the_defaults_meet_table_5_of_the_federal_council`,
+`test_every_step_from_the_old_model_to_the_defaults_comes_from_the_law_or_a_source`,
+`test_the_model_meets_the_figure_of_the_federal_council_for_the_women_of_ahv_21`,
+`test_the_base_case_is_the_same_whatever_the_pass_through_and_the_minimum_age`,
+`test_the_button_raises_the_reference_age_by_three_months_a_year_from_2030_to_66_in_2033`,
+`test_the_rates_of_the_cut_are_the_law_and_the_sources`,
+`test_each_lower_rate_of_the_cut_saves_less_and_the_difference_grows_with_the_years`,
+`test_a_lifelong_cut_saves_more_than_one_year_later_in_the_long_run`,
+`test_a_later_first_age_leaves_the_base_case_as_it_is`,
+`test_no_first_age_of_the_shift_meets_both_figures_of_the_federal_council_for_the_contributions`,
+`test_is_it_enough_the_fund_stays_above_zero_but_long_below_one_yearly_expenditure`,
+`test_the_yearly_gain_of_the_button_is_about_as_large_as_the_gap_of_the_base_case`); Webtest
+`tests/test_web_ux.py` (Karte des Beispiels).
+
+**Festgelegt von:** der KI (Claude). Die Zahlen des Bundes stehen in den amtlichen Quellen.
+
+<a id="c-1-5"></a>
+
+## C-1.5 Wirkung eines tieferen Referenzalters
+
+**Frage:** Was kostet es, wenn das Referenzalter sinkt, zum Beispiel auf 64 Jahre?
+
+**Entscheid:** Die volle Rente steht ab dem tieferen Alter zu, darum beginnen alle Renten früher. Die Erwerbsquoten folgen nur zu zwei Dritteln, und
+die Senkung wirkt nicht vor ihrem Startjahr.
+
+1. **Rente.** Der Bezug folgt dem tieferen Referenzalter ganz, auch wenn die Weitergabe (`reference_age_pass_through`) unter 1 liegt.
+2. **Höhe.** Wer ab dem tieferen Alter bezieht, bekommt die ungekürzte Neurente, auch unter 65 Jahren.
+3. **Erwerb.** Die Erwerbsquoten ab 55 Jahren folgen dem Referenzalter wie bei einer Erhöhung zum Anteil der Weitergabe (0,66).
+4. **Vorbezug.** Das Mindestalter bleibt bei 63 Jahren (Art. 40 Abs. 1 AHVG). Das Fenster des Vorbezugs wird kürzer, bei Referenzalter 64 ein
+   Jahr, ab 63 Jahren gibt es keines mehr. Die Neurente enthält darum etwas weniger Kürzungen als 2025.
+5. **Startjahr.** Bis zum Startjahr gilt das bisherige Alter. Ab dann beziehen alle, die das neue Alter schon erreicht haben.
+
+Gilt ab Version 1.1. Vorher galt die Weitergabe auch für den Bezug, die Renten unter 65 Jahren waren gekürzt wie Vorbezüge, und die Senkung wirkte
+bis zu fünf Jahre vor dem Startjahr.
+
+**Begründung:** *Warum der Bezug ganz folgt.* Bei einer Erhöhung gehen zwei Drittel später, das andere Drittel bezieht die Rente vor dem
+Referenzalter und ist dafür ein Leben lang gekürzt ([Entscheid C-1.4](#c-1-4)). Bei einer Senkung ist es umgekehrt: Wer trotzdem später
+bezieht, bekommt einen Zuschlag im versicherungsmathematischen Gegenwert (Art. 39 Abs. 3 AHVG). Über die ganze Rente
+gerechnet kostet das die AHV gleich viel, wie wenn die Person sofort bezöge. Das Modell zählt darum alle Renten ab dem neuen Alter. Rechnete es nur
+zwei Drittel und liesse den Zuschlag weg, fehlte ein Drittel der Kosten.
+
+*Gegenprobe amtlich.* Die Senkung des Referenzalters der Frauen von 65 auf 64 Jahre ab 2030 ist die Umkehr von AHV 21. Das Modell rechnet 2030
+ohne die 13. Altersrente mit Mehrausgaben von 1,2 bis 1,3 Mrd. Franken zu Preisen von 2022. Der Bund nannte für den Schritt von 64 auf 65 Jahre 1230 Mio. Franken
+(Botschaft zur Renteninitiative, Tabelle 5). *Gegenprobe im Modell.* Referenzalter 64 kostet 2035 3,5 Mrd. Franken, Referenzalter 66 spart
+3,4 Mrd., wenn alle folgen.
+
+*Warum nicht vor dem Startjahr.* Der Parameter nennt das Referenzalter des Jahrgangs, der im Jahr 65 wird
+([Entscheid C-1.1](#c-1-1)). Bei einer Erhöhung passt das: Der Jahrgang geht später. Bei einer Senkung auf 60 Jahre ab 2030 wäre dieser Jahrgang schon
+2025 60 Jahre alt gewesen und hätte die Rente vor dem Gesetz bezogen.
+
+**Quellen:**
+
+- `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 39 (Aufschub der Altersrente und Zuschlag im versicherungsmathematischen Gegenwert); Art. 40 Abs. 1,
+  S. 31 (Vorbezug ab dem vollendeten 63. Altersjahr).
+- `bbl_2022_1711` (Fedlex, Botschaft zur Renteninitiative), Fundstelle: Tabelle 5, Spalte «Referenzalter» (Frauen 64 auf 65: 2030 minus 1230 Mio.
+  Franken, Preise 2022); S. 31 (Erwerbsaustrittsalter, 0,66 Jahre je Jahr Rentenalter).
+
+**Verworfene Alternativen:**
+
+- Weitergabe 0,66 auch beim Bezug, ohne Zuschlag für den Aufschub: Ein Drittel der Kosten fehlte (Fonds 2070 mit Referenzalter 64 ab 2030 −230 statt
+  −293 %).
+- Weitergabe 0,66 beim Bezug und ein lebenslanger Zuschlag für die übrigen: Derselbe Gegenwert mit einem weiteren Satz, den das Modell sonst nicht
+  braucht.
+- Volle Weitergabe auch bei den Erwerbsquoten: Dafür gibt es keinen Beleg; die Zahl von Ecoplan misst, wie stark das Rentenalter den Austritt aus dem Erwerb
+  verschiebt.
+
+**Wirkung:** Der Basisfall, Tief, Hoch, alle Szenariodateien und jedes höhere Referenzalter rechnen bitgleich. Referenzalter 64 für alle ab 2030: Fonds 2040
+−14,3 statt −1,7 %, 2070 −292,9 statt −229,9 % einer Jahresausgabe (Lauf mit `reference_age_men` und `reference_age_women`, `reform: {value: 64, start: 2030}`).
+
+**Im Modell:** Parameter `reference_age_men`, `reference_age_women`, `reference_age_pass_through`. Gleichungen `@eq-senkung` und `@eq-senkung-hoehe` im
+Kapitel «Leistungen» des Methodenberichts. Code: `reference_age_of_cohorts` und `claiming_reference_ages` in `src/ahv_model/reference_age.py`,
+`share_at_reference_age` in `src/ahv_model/benefits/pensioners.py`.
+
+**Regler:** ja, `reference_age_men` und `reference_age_women` (60 bis 70 Jahre).
+
+**Geprüft:** `tests/test_rechenblatt.py` (`test_women_back_to_64_cost_what_the_step_to_65_saved`, `test_a_year_less_costs_about_what_a_year_more_saves`,
+`test_a_lower_reference_age_acts_from_its_start_year_on`, `test_the_pass_through_moves_only_the_labour_force_when_the_reference_age_falls`) und
+`tests/test_referenzalter_wirkung.py` (`test_a_lower_reference_age_is_claimed_in_full_and_the_window_of_early_drawing_shrinks`).
+
+**Festgelegt von:** der KI (Claude).

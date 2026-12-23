@@ -304,6 +304,23 @@ def test_halved_credits_lower_the_expenditure_by_about_half_of_their_share() -> 
     assert np.all(change.loc[2027:].to_numpy() < 0)
 
 
+def test_the_range_of_the_federal_administration_moves_the_effect_by_a_third() -> None:
+    """Halved credits with 50, 75 and 100 francs: the expenditure of 2070 falls by 1.0, 1.5 and 2.0 percent."""
+    share = 69_000 / 91_000
+    base = base_results().yearly["expenditure"].loc[2070]
+    changes = []
+    for francs in (50, 75, 100):
+        parameters = base_parameters()
+        years = len(parameters.years)
+        factor = np.where(np.arange(years) >= 2, 0.5, 1.0)
+        size = np.full(years, SCRIPT.credit_effect(share, francs, 1225))
+        result = run(
+            with_values(parameters, credit_effect_factor=factor, credit_effect_new_pension=size)
+        )
+        changes.append(100 * (result.yearly["expenditure"].loc[2070] / base - 1))
+    assert changes == pytest.approx([-0.98, -1.47, -1.96], abs=0.02)
+
+
 @pytest.mark.parametrize("factor", [0.0, 2.0])
 @pytest.mark.parametrize("rate", [0.8, 2.5])
 def test_the_ends_of_the_sliders_run_without_a_stop(factor: float, rate: float) -> None:

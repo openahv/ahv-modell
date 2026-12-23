@@ -19,7 +19,7 @@ from urllib.parse import parse_qsl
 
 import pytest
 
-from ahv_model import paths, web_export
+from ahv_model import paths, reference_age_effect, web_export
 from ahv_model.decisions import PAGE_NAME, PARTS, Decision
 from ahv_model.decisions import anchor as fixed_anchor
 from ahv_model.yaml_io import read_yaml
@@ -607,6 +607,23 @@ def test_every_value_of_an_example_is_a_slider_the_model_accepts(
     assert not problems, problems
 
 
+def test_the_example_with_fewer_immigrants_never_helps_the_fund_until_2040(
+    listed: list[dict[str, Any]],
+) -> None:
+    """The path begins at the BFS path: from the measured value of 2025 more people would come until
+    2030 than in the reference, and the fund of 2040 would be higher with «weniger Zuwanderung»."""
+    example = next(entry for entry in listed if entry["id"] == "weniger_zuwanderung")
+    settings = web_export.site_settings(example["values"])
+    assert settings["immigration"] == example["values"]["immigration"]
+    fewer = web_export.calculate(example["based_on"], settings)["yearly"]["fund_ratio"]
+    base = web_export.calculate(example["based_on"], {})["yearly"]["fund_ratio"]
+    until_2040 = 2040 - 2025 + 1
+    assert all(
+        own <= official for own, official in zip(fewer[:until_2040], base[:until_2040], strict=True)
+    )
+    assert fewer[until_2040 - 1] < base[until_2040 - 1] - 5
+
+
 def test_every_example_has_a_card_with_its_title_on_the_start_page_and_the_calculator(
     pages: dict[str, PageParser], listed: list[dict[str, Any]]
 ) -> None:
@@ -651,12 +668,13 @@ def test_the_numbers_on_a_card_are_those_the_model_computes(
         value = ratio(run["yearly"]["fund_ratio"][place])
         basis = ratio(official["yearly"]["fund_ratio"][place])
         assert value != basis, f"{example['id']}: the example changes nothing"
+        empty = first_year(run["landmarks"]["fund_negative_first"])
+        empty_official = first_year(official["landmarks"]["fund_negative_first"])
+        # Never «2049 statt 2049»: where nothing changes, the card says so.
+        key = "beispiel.unter_null_gleich" if empty == empty_official else "beispiel.unter_null"
         sentences = [
             texts["beispiel.fonds"].format(jahr=year, wert=value, basis=basis),
-            texts["beispiel.unter_null"].format(
-                wert=first_year(run["landmarks"]["fund_negative_first"]),
-                basis=first_year(official["landmarks"]["fund_negative_first"]),
-            ),
+            texts[key].format(wert=empty, basis=empty_official),
         ]
         for name in EXAMPLE_PAGES:
             text = unescape(TAG.sub("", card(pages[name], example["id"])))
@@ -666,6 +684,53 @@ def test_the_numbers_on_a_card_are_those_the_model_computes(
                 if sentence not in text
             )
     assert not problems, "\n".join(problems)
+
+
+def test_the_card_of_the_reference_age_shows_the_upper_limit_and_what_the_saving_is_made_of(
+    pages: dict[str, PageParser], listed: list[dict[str, Any]], built: Built
+) -> None:
+    """Die Karte «Rentenalter 66»: ab wann, die obere Grenze (alle gehen später) und die Zahlen der Ersparnis."""
+    example = next(entry for entry in listed if entry["id"] == "referenzalter_66")
+    texts = read_json(built.dist / "daten" / "texte.json")
+    settings = web_export.site_settings(example["values"])
+    upper = web_export.calculate(
+        example["based_on"], web_export.site_settings({**example["values"], **example["upper"]})
+    )
+    year = example.get(
+        "year",
+        read_json(built.dist / "daten" / "laeufe.json")["model"]["last_year_of_bsv_comparison"],
+    )
+    place = read_json(built.dist / "daten" / "laeufe.json")["model"]["years"].index(year)
+    shown = build.format_quantity(
+        upper["yearly"]["fund_ratio"][place], "percent_of_expenditure", texts
+    )
+    for name in EXAMPLE_PAGES:
+        text = unescape(TAG.sub("", card(pages[name], "referenzalter_66")))
+        assert "ab 2030" in text and "3 Monate" in text and "ab 2033" in text, text
+        assert shown.replace(" ", build.NARROW_SPACE) in text, (name, shown)
+        assert "gegen ein Defizit des Basisfalls von" in text, text
+        assert "Der Bundesbeitrag sinkt um" in text, text
+        assert ".." not in text, text  # no unit ends a sentence twice («Fr..»)
+        assert "Reicht das?" in text and "Art. 107 Abs. 3 AHVG" in text, text
+        for rate in (None, float(example["enough"]["neutral_rate"]), 0.0):
+            run = reference_age_effect.run_settings(settings, example["based_on"], rate)
+            value = build.format_quantity(
+                float(run.yearly["fund_ratio"][example["enough"]["year"]]),
+                "percent_of_expenditure",
+                texts,
+            )
+            assert value.replace(" ", build.NARROW_SPACE) in text, (name, rate, value)
+    assert settings["reference_age_men"] == example["values"]["reference_age_men"]
+
+
+def setting_of(value: Any) -> Any:
+    """A slider setting from the address (a number or JSON, decision Q-2.13) or from the examples file."""
+    if isinstance(value, str):
+        try:
+            return float(value)
+        except ValueError:
+            return json.loads(value)
+    return float(value) if isinstance(value, int | float) else value
 
 
 def test_the_link_of_a_card_sets_the_sliders_of_its_example_and_nothing_else(
@@ -686,19 +751,21 @@ def test_the_link_of_a_card_sets_the_sliders_of_its_example_and_nothing_else(
                 problems.append(f"{name}: {example['id']}: {hrefs[0]}")
             elif scenario != example["based_on"]:
                 problems.append(f"{name}: {example['id']}: scenario {scenario}")
-            elif {key: float(value) for key, value in values.items()} != {
-                key: float(value) for key, value in example["values"].items()
+            elif {key: setting_of(value) for key, value in values.items()} != {
+                key: setting_of(value) for key, value in example["values"].items()
             }:
                 problems.append(f"{name}: {example['id']}: {values} instead of {example['values']}")
     assert not problems, "\n".join(problems)
 
 
 def test_no_placeholder_of_an_example_is_left_in_a_page(pages: dict[str, PageParser]) -> None:
+    """A placeholder is ``{kind:parameter}`` with no space (the text of a decision may name ``{start: 2025}``)."""
+    placeholder = re.compile(r"\{(wert|basis|start|schritt|erreicht):[a-z0-9_]+\}")
     problems = [
-        f"{name}: «{mark}»"
+        f"{name}: «{found.group(0) if found else build.EXAMPLES_MARK}»"
         for name, page in pages.items()
-        for mark in ("{wert:", "{basis:", build.EXAMPLES_MARK)
-        if mark in page.text
+        for found in [placeholder.search(page.text)]
+        if found or build.EXAMPLES_MARK in page.text
     ]
     assert not problems, "\n".join(problems)
 
@@ -852,9 +919,7 @@ def test_the_texts_of_the_settings_the_link_and_the_order_exist() -> None:
     assert not problems, "\n".join(problems)
 
 
-def test_the_chart_stays_in_view_on_the_computer_and_on_the_phone_and_print_does_not_stick() -> (
-    None
-):
+def test_the_chart_stays_in_view_on_the_computer_and_scrolls_on_the_phone_and_in_print() -> None:
     script = (SCRIPT_DIR / "rechner.js").read_text(encoding="utf-8")
     css = CSS_FILE.read_text(encoding="utf-8")
     # The result column (chart, key figures, settings) is fixed; only the cards scroll (Auftrag 98, Punkt 1).
@@ -862,6 +927,13 @@ def test_the_chart_stays_in_view_on_the_computer_and_on_the_phone_and_print_does
     assert re.search(
         r"@media \(min-width: 64rem\) \{[^@]*\.rechner-ergebnis \{[^}]*max-height: calc\(100vh", css
     )
+    # On the phone the column is higher than the screen (945 of 812 pixels with one setting); if it stuck to
+    # the top, it would lie over the cards and hide them (Auftrag 112). Only the chart stays, and only while
+    # its details are folded.
+    assert re.search(
+        r"@media \(max-width: 63.99rem\) \{[^@]*\.rechner-ergebnis \{ display: contents; \}", css
+    )
+    assert ".rechner-grafik:not(:has(.abbildung-mehr[open])) { position: sticky;" in css
     assert re.search(r"@media print \{[^}]*\.rechner-ergebnis \{ position: static;", css)
     assert "rechner-streifen" not in script + css  # the strip is gone: the chart is always in view
     assert "showModal" not in script and "trapFocus" not in script
@@ -880,6 +952,37 @@ def test_the_calculator_loads_when_the_page_opens_and_keeps_the_values_set_befor
     assert "state.values" not in start.replace("await calculate();", "")
     assert "resetAll" not in start
     assert 'nodes.progress = el("progress"' in script  # a bar shows the state until it is ready
+
+
+def test_before_the_model_has_loaded_the_calculator_shows_no_number_as_the_result_of_a_setting() -> (
+    None
+):
+    """A link with settings: until their result is there, «…» stands in the tiles, not the base case."""
+    script = (SCRIPT_DIR / "rechner.js").read_text(encoding="utf-8")
+    tile = script.split("function tile(")[1].split("\n}\n")[0]
+    assert "own === null && hasSettings()" in tile and "rechner.kachel_wartet" in tile
+    # Who pays into the pots is a setting: the sentence must not wait for a run (it once named the
+    # Confederation while the model was loading and the AHV afterwards).
+    hint = script.split("function lateHint()")[1].split("\n}\n")[0]
+    assert "state.result" not in hint and "_financed_by_ahv" in hint
+
+
+def test_the_result_of_every_example_is_ready_before_the_model_has_loaded(
+    built: Built, listed: list[dict[str, Any]]
+) -> None:
+    """The file of an example holds what the model in the browser would return for its settings."""
+    folder = built.dist / "daten"
+    offered = read_json(folder / "regler.json")["examples"]
+    assert [entry["id"] for entry in offered] == [example["id"] for example in listed]
+    for entry, example in zip(offered, listed, strict=True):
+        settings = web_export.site_settings(example["values"])
+        request = json.dumps({"based_on": example["based_on"], "values": settings})
+        answer = json.loads(web_export.calculate_json(request))
+        assert answer["ok"] and answer["result"] == read_json(
+            folder / f"beispiel-{example['id']}.json"
+        )
+        named = {key for key, _ in parse_qsl(entry["address"]) if key != "s"}
+        assert named == set(example["values"])
 
 
 # --------------------------------------------------------------------------------------

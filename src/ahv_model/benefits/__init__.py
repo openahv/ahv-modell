@@ -36,14 +36,24 @@ import numpy as np
 import pandas as pd
 
 from ahv_model.benefits.abroad import observed_commuter_share, pensions_abroad
-from ahv_model.benefits.couple_cap import couple_cap_lift, lifted
+from ahv_model.benefits.couple_cap import cap_lift, lifted
 from ahv_model.benefits.credits import credit_shift
 from ahv_model.benefits.distribution import distribution_columns
 from ahv_model.benefits.drivers import scaled_with
 from ahv_model.benefits.other_expenditure import helplessness_allowances, other_expenditure_start
 from ahv_model.benefits.pension_adjustment import minimum_pension_path
-from ahv_model.benefits.pension_level import couple_cap, maximum_pension, pension_levels
-from ahv_model.benefits.pensioners import pensioners, take_up_rate
+from ahv_model.benefits.pension_level import (
+    couple_cap,
+    early_drawing_reduction,
+    maximum_pension,
+    pension_levels,
+)
+from ahv_model.benefits.pensioners import (
+    early_share,
+    pensioners,
+    share_at_reference_age,
+    take_up_rate,
+)
 from ahv_model.benefits.start_values import (
     fixed_to_statistics,
     start_by_sex,
@@ -63,6 +73,7 @@ from ahv_model.demography import DemographyResults
 from ahv_model.labour import SEX_NAMES, LabourResults
 from ahv_model.numerics import MILLION
 from ahv_model.parameters import ResolvedParameters
+from ahv_model.reference_age import current_law_reference_ages
 
 __all__ = [
     "YEARLY_COLUMNS",
@@ -121,6 +132,8 @@ def run_benefits(
     demography: DemographyResults,
     labour: LabourResults,
     reference_age: np.ndarray,
+    claiming_reference_age: np.ndarray | None = None,
+    window_extension: np.ndarray | None = None,
 ) -> BenefitsResults:
     """Compute module C for one scenario.
 
@@ -140,7 +153,18 @@ def run_benefits(
         Results of module B (wage index, price index, commuters, labour volume).
     reference_age : numpy.ndarray
         Reference age of the cohort at each age in years, ``[year, sex, age]``
-        (:func:`ahv_model.reference_age.reference_ages`).
+        (:func:`ahv_model.reference_age.reference_ages`). The law: it fixes the survivors'
+        pensions, the contribution years and the pensions of the birth capital.
+    claiming_reference_age : numpy.ndarray or None
+        The reference age that the take-up of the old-age pension follows: the share of a rise
+        that reaches behaviour, the whole of a fall
+        (:func:`ahv_model.reference_age.claiming_reference_ages`; Entscheide C-1.4 and C-1.5).
+        ``None`` is ``reference_age``.
+    window_extension : numpy.ndarray or None
+        Years by which the window of early drawing is longer than under current law, because the
+        law fixes the earliest age and not the number of years before the reference age
+        (:func:`ahv_model.reference_age.early_drawing_extension`; Entscheid C-1.4),
+        ``[year, sex, age]``. ``None`` is 0 everywhere: the window keeps its length.
 
     Returns
     -------
@@ -160,8 +184,10 @@ def run_benefits(
     )
 
     take_up = take_up_from_statistics(parameters, population[0], reference_age[0])
-    offset = np.arange(population.shape[2]) - reference_age
-    recipients = pensioners(population, take_up_rate(take_up.profile, take_up.first_offset, offset))
+    followed = reference_age if claiming_reference_age is None else claiming_reference_age
+    offset = np.arange(population.shape[2]) - followed
+    rate = take_up_rate(take_up.profile, take_up.first_offset, offset, window_extension)
+    recipients = pensioners(population, rate)
     recipients[0] = fixed_to_statistics(
         recipients[0],
         parameters.tables["old_age_pensions_switzerland"].at_year(int(parameters.years[0])),
@@ -175,10 +201,29 @@ def run_benefits(
         demography.inputs.first_fertile_age,
         entry_age,
     )
-    levels = pension_levels(parameters, pension[0], population.shape[2], reference_age, shift)
-    lift = couple_cap_lift(parameters)
-    by_cohort = lifted(levels.by_cohort, lift, parameters["maximum_pension_factor"])
-    new_level = lifted(levels.new, lift, parameters["maximum_pension_factor"])
+    reduction = None
+    if window_extension is not None:
+        wedge = np.maximum(reference_age[:, :, entry_age] - followed[:, :, entry_age], 0.0)
+        reduction = early_drawing_reduction(
+            parameters["early_withdrawal_reduction_rate"],
+            wedge,
+            window_extension[:, :, entry_age],
+            early_share(take_up.profile, take_up.first_offset),
+        )
+    # After a fall of the reference age the pensions due below the entry age are not cut.
+    lowered = reference_age < current_law_reference_ages(parameters, population.shape[2])
+    uncut = (
+        np.where(lowered, share_at_reference_age(take_up.profile, take_up.first_offset, offset), 0)
+        if lowered.any()
+        else None
+    )
+    levels = pension_levels(
+        parameters, pension[0], population.shape[2], reference_age, shift, reduction, uncut
+    )
+    entry_age = parameters.tables["old_age_pensions_switzerland"].first_age
+    lift = cap_lift(parameters, recipients * levels.by_cohort, entry_age)
+    by_cohort = lifted(levels.by_cohort, lift.by_cohort, parameters["maximum_pension_factor"])
+    new_level = lifted(levels.new, lift.new, parameters["maximum_pension_factor"])
     stock = recipients * by_cohort  # pension sum in minimum pensions, [year, sex, age]
     stock_switzerland = stock.sum(axis=2)
     count_switzerland = recipients.sum(axis=2)
@@ -258,7 +303,7 @@ def run_benefits(
         columns[f"old_age_pensioners_abroad_{name}"] = abroad.count[:, sex]
         columns[f"new_pension_level_{name}"] = new_level[:, sex]
         columns[f"new_pension_credits_{name}"] = levels.credits[:, sex]
-        columns[f"couple_cap_lift_{name}"] = lift[:, sex]
+        columns[f"couple_cap_lift_{name}"] = lift.mean[:, sex]
         columns[f"mean_pension_switzerland_{name}"] = stock_switzerland[:, sex] / in_switzerland
         with np.errstate(divide="ignore", invalid="ignore"):  # no pensions: the check stops the run
             columns[f"mean_pension_abroad_{name}"] = abroad.stock[:, sex] / abroad.count[:, sex]

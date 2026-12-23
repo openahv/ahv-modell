@@ -48,6 +48,7 @@ decisions:
   B-4.1: Beiträge aus den AHV-pflichtigen Einkommen
   B-4.3: Kalibrierungsfaktor der Beiträge
   B-4.4: Ohne Einkommensverteilung
+  C-1.4: Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten
   C-2.4: Hinterlassenenrenten im Ausland
   C-3.2: Ohne Rentenformel je Person
   C-3.4: Erziehungs- und Betreuungsgutschriften
@@ -73,6 +74,7 @@ decisions:
   D-2.4: Reale Rendite nach 2040
   D-2.5: Negativer Fonds
   D-3.1: Kennzahlen
+  D-3.2: Finanzierungsbedarf und Wert eines Punktes
   D-4.1: Prüfschwellen gegen die Finanzperspektiven
   D-4.3: Basisfall mit den veröffentlichten Annahmen
   D-4.6: Abnahme mit ausgewiesener Abweichung

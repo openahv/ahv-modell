@@ -1,4 +1,4 @@
-"""Every slider of the website gives a possible result, on the way of the website.
+"""The sliders of the website give possible results, on the way of the website.
 
 Entscheid Q-2.10 (Regler und Reglerbereiche), Q-2.11 (Unstimmige Eingaben brechen den Lauf ab),
 Q-2.12 (Stützpunkte für Entwicklungen), Q-2.13 (Reformen mit Startjahr und Übergang) and A-3.9
@@ -24,7 +24,6 @@ from ahv_model.developments import Supports, deviation, ease_out, reform_path
 from ahv_model.model import run
 from ahv_model.parameters import (
     Override,
-    Parameter,
     Reform,
     Scenario,
     Slider,
@@ -33,29 +32,13 @@ from ahv_model.parameters import (
     resolve,
     scenario_problems,
 )
-
-SHARES = (0.0, 0.25, 0.5, 0.75, 1.0)
-"""Positions in the range of a slider on the website."""
+from ahv_model.yaml_io import read_yaml
 
 MEN, WOMEN = "life_expectancy_at_birth_men", "life_expectancy_at_birth_women"
 
 
 def parameter_set():
     return web_export.inputs().parameter_set
-
-
-def site_sliders() -> list[Parameter]:
-    """The parameters the website offers as a slider."""
-    return [p for p in parameter_set().parameters.values() if p.slider and p.slider.offered_on_site]
-
-
-def at_share(parameter: Parameter, share: float) -> float:
-    """The value of a slider at a share of its range on the website, on a step of the slider."""
-    assert parameter.slider is not None
-    low, high = parameter.slider.site_range
-    step = float(parameter.slider.step)
-    value = low + share * (high - low)
-    return float(min(max(round((value - low) / step) * step + low, low), high))
 
 
 def setting(parameter_id: str, value: float) -> web_export.Setting:
@@ -84,11 +67,20 @@ def assert_possible(based_on: str, values: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-@pytest.mark.parametrize("parameter", site_sliders(), ids=lambda p: p.id)
-def test_every_slider_of_the_website_gives_a_possible_result(parameter: Parameter) -> None:
-    """Each slider alone at 0, 25, 50, 75 and 100 percent of its range on the website."""
-    for share in SHARES:
-        assert_possible("base", {parameter.id: setting(parameter.id, at_share(parameter, share))})
+def cards() -> list[str]:
+    """The sliders with a card of their own on the website."""
+    groups = read_yaml(paths.REPO_ROOT / "web" / "sliders.yaml")["groups"]
+    return [name for group in groups for name in group["parameters"]]
+
+
+@pytest.mark.parametrize("name", cards())
+def test_every_card_gives_a_possible_result_with_the_financing_need(name: str) -> None:
+    """Each card at both ends of its range through the whole calculation of the website, with the
+    search for the financing need. ``tests/test_every_slider.py`` runs every slider over its range
+    without that search."""
+    for value in edges(name):
+        need = assert_possible("base", {name: setting(name, value)})["financing_need"]
+        assert need["gap"] or (need["vat_points"], need["contribution_points"]) == (0, 0)
 
 
 @pytest.mark.parametrize("based_on", ["base", "low", "high"])
@@ -108,6 +100,31 @@ def test_support_points_of_every_development_at_both_ends(based_on: str, name: s
             assert_possible(based_on, values)
 
 
+def test_the_website_says_from_when_fewer_persons_leave_than_the_setting_asks_for() -> None:
+    """Entscheid A-1.9: the limit of the emigration shows, it does not change a value in silence."""
+    for based_on in ("base", "low", "high"):
+        assert web_export.calculate(based_on, {})["emigration_limited_from"] is None
+    none = {"immigration": {"support": 0.0}, "immigration_after_2055": {"support": 0.0}}
+    result = web_export.calculate("base", none)
+    first = result["emigration_limited_from"]
+    assert 2055 < first < 2130
+    values = result["cards"]["emigration"]["values"]
+    assert values[first - 1 - 2025] == pytest.approx(120000)
+    assert values[first - 2025] < 119999.5
+
+
+@pytest.mark.parametrize("based_on", ["base", "low", "high"])
+def test_low_immigration_and_high_emigration_together_do_not_stop(based_on: str) -> None:
+    """Both at the edge at once stopped the run before the limit of the emigration existed."""
+    values = {
+        "immigration": {"support": edges("immigration")[0]},
+        "immigration_after_2055": {"support": edges("immigration_after_2055")[0]},
+        "emigration": {"support": edges("emigration")[1]},
+        "emigration_after_2055": {"support": edges("emigration_after_2055")[1]},
+    }
+    assert_possible(based_on, values)
+
+
 @pytest.mark.parametrize(
     "other", ["reference_age_men", "reference_age_women", "immigration", "immigration_after_2055"]
 )
@@ -118,21 +135,6 @@ def test_life_expectancy_together_with_the_main_sliders(other: str) -> None:
             name: {"support": edges(name)[0 if life == "min" else 1]} for name in (MEN, WOMEN)
         }
         assert_possible("base", {**values, other: setting(other, value)})
-
-
-def law_sliders() -> list[Parameter]:
-    return [p for p in site_sliders() if web_export.is_law(p, parameter_set())]
-
-
-@pytest.mark.parametrize("parameter", law_sliders(), ids=lambda p: p.id)
-def test_every_reform_with_a_transition_gives_a_possible_result(parameter: Parameter) -> None:
-    """A reform to each end of the range, from 2030 with the smallest transition, and from 2060."""
-    assert parameter.slider is not None
-    for value, (start, per_year) in product(
-        edges(parameter.id), ((2030, float(parameter.slider.step)), (2060, None))
-    ):
-        reform = {"value": value, "start": start, "per_year": per_year}
-        assert_possible("base", {parameter.id: {"reform": reform}})
 
 
 def test_the_reference_age_rises_by_three_months_per_year() -> None:
@@ -212,6 +214,30 @@ def test_settings_of_the_website_as_a_scenario_file_give_the_same_numbers(
     assert scenario.website_settings
     yearly = run(resolve(data.parameter_set, scenario, data.tables)).yearly
     assert web_export.series(yearly) == web_export.calculate(based_on, values)["yearly"]
+
+
+@pytest.mark.parametrize("based_on", ["base", "low", "high"])
+@pytest.mark.parametrize("values", [{}, {MEN: {"support": 88.0}, "inflation": {"support": 0.02}}])
+def test_the_tables_kept_per_scenario_are_those_of_the_files(
+    based_on: str, values: dict[str, Any]
+) -> None:
+    """The website turns the tables into arrays once per scenario; the parameters of its settings
+    are the ones :func:`ahv_model.parameters.resolve` gives, and nobody can change the arrays."""
+    data = web_export.inputs()
+    scenario = web_export.slider_scenario(data.parameter_set, based_on, values)
+    expected = resolve(data.parameter_set, scenario or based_on, data.tables)
+    for _ in range(2):  # the second time from the memory
+        kept = web_export.resolved_settings(based_on, values)
+        assert kept.official_until == expected.official_until
+        assert (kept.scenario, kept.based_on) == (expected.scenario, expected.based_on)
+        for name, path in expected.values.items():
+            np.testing.assert_array_equal(kept.values[name], path)
+        assert list(kept.tables) == list(expected.tables)
+        for name, table in expected.tables.items():
+            assert kept.tables[name].first_age == table.first_age
+            np.testing.assert_array_equal(kept.tables[name].years, table.years)
+            np.testing.assert_array_equal(kept.tables[name].values, table.values)
+            assert not kept.tables[name].values.flags.writeable
 
 
 @pytest.mark.parametrize(
@@ -376,3 +402,15 @@ def test_check_refuses_settings_of_the_website_in_the_repository(
     monkeypatch.setattr(cli, "_relative", lambda path: path)  # the folder lies outside the repo
     assert cli.main(["check"]) == 1
     assert "website_settings" in capsys.readouterr().out
+
+
+def test_the_card_of_a_rate_gets_the_path_the_model_computes_with() -> None:
+    """The own line of a rate also after the official horizon: the value holds on (decision Q-2.12)."""
+    base = web_export.calculate("base", {})["rates"]
+    own = web_export.calculate("base", {"fund_real_return": {"support": 0.022}})["rates"]
+    assert {"fund_real_return", "inflation", "real_wage_growth"} <= set(base)
+    assert not set(base) & set(web_export.CARDS)
+    horizon = 2040 - 2025
+    assert set(base["fund_real_return"]) == {0.02}
+    assert own["fund_real_return"][horizon:] == [0.022] * (len(own["fund_real_return"]) - horizon)
+    assert own["inflation"] == base["inflation"]
