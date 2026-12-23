@@ -97,6 +97,15 @@ breit. In der Hälfte der Läufe ist das Geld spätestens 2045 aufgebraucht, in 
 (D-3.2). Jede Beispielkarte zeigt 2040 und 2070 und sagt es, wenn die Wirkung dreht. Die Weitergabe des Referenzalters hat zwei
 Regler. «Woher?» zeigt die Töpfe eigens. Die Seite «Grenzen» nennt Gesetze und Vorlagen, die das Modell noch nicht rechnet.
 
+**Regler, die die Webseite nicht mehr anbietet.** Es sind noch 139 statt 142. Die drei Parameter bleiben im Modell, Szenariodateien können sie
+weiter setzen.
+
+- *Erstes beitragspflichtiges Alter.* Der Regler wirkte viel zu stark, weil das Modell Lernenden und jungen Erwerbstätigen den mittleren Lohn
+  einer Vollzeitstelle gibt. 15 statt 18 Jahre ab 2030 hoben den Fonds 2040 um 16,7 und 2070 um 70,0 Punkte. Der Text sagte das Gegenteil
+  (B-2.3).
+- *Lohnindex des Basisjahres.* Er ist ein gemessener Stand, an dem der Rentenindex hängt, und keine Stellgrösse einer Reform (C-4.3, Q-2.10).
+- *Preisindex des Basisjahres.* Für ihn gilt dasselbe (C-4.3, Q-2.10).
+
 **Texte.** Berichtigt sind Aussagen, die nicht stimmten: Die Beiträge der Selbstständigen und das Alter der Renten im Ausland sind
 veröffentlicht. Die Untersuchung im Auftrag des EDI fand 2024 beim BSV keinen Rechenfehler. Der Bau des Berichts prüft neu, ob das Wort
 neben einer eingesetzten Zahl noch zu ihr passt (G-4.6), und `ahv compare` zählt Werte eigens, die nur auf einer Seite stehen (G-4.5).
