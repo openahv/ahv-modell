@@ -222,7 +222,7 @@ $L$ = 40 und dem letzten Trendjahr 2040 greift die Regel auf das Jahr 2000, das 
 - Abschneiden statt Runden: verschöbe $L$ systematisch nach unten.
 
 **Wirkung:** Im Referenzszenario, in Prozent der Ausgaben: mit $L$ = 15 ein Umlageergebnis 2070 und 2130 von −1,8 und
-13,2 und ein Fonds von −90 und 123, mit $L$ = 40 −2,9 und 10,0 und ein Fonds von −111 und −135, gegen −2,8 und 10,6 und
+13,2 und ein Fonds von −90 und 123, mit $L$ = 40 −2,9 und 10,0 und ein Fonds von −111 und −134, gegen −2,8 und 10,6 und
 einen Fonds von −112 und −99 im Basisfall (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte», Tabelle der
 Varianten im Abschnitt «Renten im Ausland und Grenzgänger»). In der Sensitivität ändert $L$ = 15 den Fonds 2130 um
 +221,6 und $L$ = 40 um −35,8 Prozentpunkte einer Jahresausgabe (Tabelle «Wirkung der Alternativen»; beides gerechnet
@@ -288,7 +288,7 @@ weiter klein.
 - Vor 1991 einen Randwert festhalten: still falsch; der Lauf bricht stattdessen ab.
 
 **Wirkung:** Für $L$ bis 35 Jahre und $T$ = 2040 keine. Mit $L$ = 40 liest der Zuschlag die beobachteten Jahre bis
-2000 zurück; der Fonds 2130 liegt dann bei −135 statt −99 Prozent der Ausgaben (Methodenbericht, Kapitel «Unklarheiten
+2000 zurück; der Fonds 2130 liegt dann bei −134 statt −99 Prozent der Ausgaben (Methodenbericht, Kapitel «Unklarheiten
 und Streitpunkte», Tabelle der Varianten im Abschnitt «Renten im Ausland und Grenzgänger»; gerechnet von
 `uv run ahv build-docs`).
 
@@ -437,7 +437,7 @@ _Gilt ab Version 1.1._ Vorher zählte jede zusätzlich gewanderte Person mit ein
 
 **Begründung:** Ohne diese Regel fällt in der Schweiz eine ganze mittlere Rente weg, wenn jemand geht, und im Ausland kommen
 38 Prozent der möglichen Beitragsjahre zurück ([Entscheid C-6.5](C-6-renten-im-ausland.md#c-6-5)). Diese 38 Prozent beschreiben alle
-Ausgewanderten seit 1961, viele davon waren nur kurz hier. Beides zusammen passt nicht: Mit 35 Jahren fielen 0,81 statt 0,68 einer Laufbahn
+Ausgewanderten seit 1961, viele davon waren nur kurz hier. Beides zusammen passt nicht: Mit 35 Jahren fielen 0,84 statt 0,68 einer Laufbahn
 weg. Wer erst mit 70 wegzieht, verlöre 62 Prozent der Rente, obwohl kein Beitragsjahr fehlt. Die Beiträge vor dem Wegzug sind in beiden Welten
 gleich, wegfallen können nur die Jahre danach. Genau diese Jahre streicht auch das Modul der Beiträge. Bei der Einwanderung
 ist es umgekehrt: Wer mit 35 kommt, bringt 30 Beitragsjahre und nicht eine ganze mittlere Laufbahn. Gleich rechnet der Forschungsbericht des BSV zu

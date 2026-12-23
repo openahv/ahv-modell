@@ -245,7 +245,8 @@ Mio. Franken tiefer, der Fonds liegt 2040 um 0,6 und 2070 um 1,8 Prozentpunkte e
 `pension_index_price_level`) stehen nur noch als Beleg. Gleichung `@eq-mischindex` im Kapitel «Leistungen». Code:
 `src/ahv_model/benefits/pension_adjustment.py`, Funktionen `index_reference` und `minimum_pension_path`.
 
-**Regler:** Die Parameter haben Regler, weil sie amtliche Stände sind; sie sind keine Annahme. Die Webseite bietet sie nicht an.
+**Regler:** Die Parameter haben Regler, weil sie amtliche Stände sind; sie sind keine Annahme. Die Webseite bietet
+die drei festen Stände des Rechts nicht an, wohl aber den Lohn- und den Preisindex des Basisjahres.
 
 **Geprüft:** `tests/test_benefits_formulas.py` (`test_pension_index_measures_from_the_fixed_levels_of_the_law`,
 `test_the_way_of_the_ordinance_2027_by_hand`,
@@ -254,7 +255,7 @@ Mio. Franken tiefer, der Fonds liegt 2040 um 0,6 und 2070 um 1,8 Prozentpunkte e
 (`test_every_file_of_the_past_brings_the_levels_of_its_ordinance` und
 `test_the_levels_belong_to_the_same_ordinance_as_the_components`: jede Datei der Prüfung an der Vergangenheit bringt
 die Indexstände ihrer Verordnung mit; `test_the_base_case_measures_from_the_levels_of_the_ordinance_2027`: der
-Basisfall misst ab den Ständen der Verordnung ab 2027).
+Basisfall misst ab den festen Ständen des Rechts, der Name des Tests stammt noch von der Regel bis Version 1.0).
 
 **Festgelegt von:** der KI (Claude). Die festen Stände stehen in Gesetz und Verordnung.
 
@@ -267,7 +268,7 @@ Basisfall misst ab den Ständen der Verordnung ab 2027).
 **Entscheid:** Der Rentenindex auf den 1. Januar eines Jahres nimmt die Stände von Lohn- und Preisindex des Vorjahres,
 also mit einem Jahr Verzögerung.
 
-1. Die Verzögerung bleibt auch mit dem Bezug auf die Indexstände der Verordnung
+1. Die Verzögerung bleibt auch mit dem Bezug auf die festen Stände des Rechts
    ([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](C-4-rentenanpassung.md#c-4-3)).
 
 **Begründung:** Das Gesetz sagt nicht, welches Jahr zählt; die Verordnungen zeigen es. Der Lohnstand der Verordnung ab
@@ -466,7 +467,7 @@ klein, der Ausschlag entsteht, weil ein Bestand mit der Zeit anwächst und mit d
   bis 2040 1,6 Milliarden Franken pro Jahr.
 - Die Anpassung auf den 1. Januar 2027 (+1,59 Prozent) kostet die AHV laut Bundesrat 940 Millionen Franken, davon
   190 Millionen der Bund. Ein Prozent höhere Renten kosten also rund 590 Millionen Franken. Das Modell rechnet für
-  dieselbe Anpassung 945 Millionen Franken, ein Prozent 596 Millionen: Der Eichwert stimmt auf 0,5 Prozent.
+  dieselbe Anpassung 945 Millionen Franken, ein Prozent 596 Millionen: Der Eichwert stimmt auf 0,6 Prozent.
 - Die Annahmen des BSV zur Botschaft über die 13. AHV-Rente nehmen ein reales Lohnwachstum von 0,9 Prozent ab 2029 an
   (Lohnindex nominal 1,9 Prozent, Teuerung 1,0 Prozent). Mit dieser Annahme wäre die Wirkung des Gewichts grösser, nicht
   kleiner: rund 0,23 statt 0,15 Prozent pro Jahr. Das Modell rechnet mit 0,6 Prozent Reallohn, der Annahme der

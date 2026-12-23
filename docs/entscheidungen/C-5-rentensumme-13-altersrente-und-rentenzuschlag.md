@@ -18,7 +18,8 @@ Jahres (Entscheid C-5.8). Bis Version 1.0 waren es zwölf Monatsrenten mal den B
    [Entscheid C-5.2 (Kalibrierungsfaktor der Renten)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-2).
 2. Die Regel, ihre Belege und ihre Wirkung stehen in
    [Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8).
-3. Mit dem Schalter `amounts_from_two_year_ends` = 0 rechnet das Modell wie früher.
+3. Mit dem Schalter `amounts_from_two_year_ends` = 0 und dem Faktor `pension_calibration` = 0,994592 rechnet das Modell wie
+   früher.
 
 **Begründung:** Die AHV-Statistik zählt die Renten im Dezember, die Betriebsrechnung bucht die Renten des ganzen
 Jahres. Renten fliessen über das ganze Jahr, darum liegt das Mittel der Bestände am Ende des Vorjahres und des Jahres näher.
@@ -523,7 +524,7 @@ zu vorsichtig.
 
 - Dezember mal zwölf (bis Version 1.0, wie das BSV): widerspricht der Rechnung ab 2005 und verdoppelt die Ersparnis im ersten Jahr einer
   Reform.
-- Zwölf gleiche Monatsschritte: gleich gut belegt, ändert den Fonds 2070 um 0,3 Punkte und braucht eine zweite Formel.
+- Zwölf gleiche Monatsschritte: gleich gut belegt, ändert den Fonds 2070 um 1,6 Punkte und braucht eine zweite Formel.
 - Nur die Renten umstellen: einseitig, siehe Begründung.
 - Wachstum der Vollzeitstellen nach der BESTA: Der Fonds stünde 2040 um 4,5 und 2070 um 16 Punkte höher. Die Beiträge entscheiden nicht
   klar, siehe Begründung.
@@ -534,7 +535,7 @@ zu vorsichtig.
   schlechtesten (0,77 Prozent daneben).
 
 **Wirkung:** Gegen den Dezember mal zwölf liegt der Fonds im Basisfall 2040 um 4,5 und 2070 um 18,8 Punkte tiefer, die Ausgaben sind 2040
-um 448 und 2070 um 960 Mio. Franken höher. Die Wirkung eines
+um 447 und 2070 um 959 Mio. Franken höher. Die Wirkung eines
 höheren Referenzalters ist im ersten Jahr halb so gross, jene eines höheren Plafonds für alle Renten bleibt gleich.
 
 **Im Modell:** Schalter `amounts_from_two_year_ends`, Parameter `pension_calibration`, `labour_volume_growth_start_men` und

@@ -117,7 +117,7 @@ Zur Dauer: Der Zinseszins wirkt über Jahrzehnte, darum hängt das Ergebnis star
 
 Die Rechnung ohne Wanderung ist eine Vereinfachung mit bekannter Richtung. Das Kapital und die Summe der Renten stimmen auch mit Wanderung, weil jedes Kind seinen Anteil behält. Zu hoch ist die Entlastung der AHV: Wer als Kind auswandert, bekäme ohnehin keine oder nur eine kleine AHV-Rente, der Topf ersetzt dort also wenig. Nach der Statistik des BFS nach Geburtsort leben mit dem Wanderungsverhalten von 2010 bis 2025 rund 10 von 100 hier Geborenen mit 65 nicht mehr hier, 6 davon gehen als Kind. Die meisten anderen haben eine Teilrente, die der Topf trotzdem ganz ersetzt, weil seine Rente nur gut die Hälfte einer mittleren Altersrente ist. So fallen nach eigener Rechnung 7 bis 8 Prozent der Entlastung aus. Der AHV-Fonds stünde 2130 mit beiden Töpfen bei rund −82 statt −33 Prozent, und der Gewinn in Franken wäre weniger als halb so gross.
 
-Die Höhe der Rente hängt stark daran, wie lange die Jahrgänge leben. Das Modell nimmt die Sterblichkeit des BFS-Szenarios von 2025 und schreibt sie nach 2055 fort (Männer des Jahrgangs 2030 leben mit 65 noch 26,1 Jahre). Die Kohortensterbetafel 2023 des BFS lässt denselben Jahrgang länger leben (28,8 Jahre). Dasselbe Kapital gibt dann für Männer 11 und für Frauen 9 Prozent weniger Rente.
+Die Höhe der Rente hängt stark daran, wie lange die Jahrgänge leben. Das Modell nimmt die Sterblichkeit des BFS-Szenarios von 2025 und schreibt sie nach 2055 fort (Männer des Jahrgangs 2030 leben mit 65 noch 25,7 Jahre). Die Kohortensterbetafel 2023 des BFS lässt denselben Jahrgang länger leben (28,8 Jahre). Dasselbe Kapital gibt dann für Männer 10,5 und für Frauen 7,9 Prozent weniger Rente.
 
 **Quellen:**
 
