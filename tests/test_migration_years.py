@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ahv_model import paths
+from ahv_model import demography, paths
 from ahv_model.benefits.emigrants import share_paid_at
 from ahv_model.demography import population_for_comparison
 from ahv_model.model import load_inputs, run
@@ -48,6 +48,33 @@ def test_the_scenarios_of_the_bfs_stay_as_they_are(scenario: str) -> None:
     with_rule, without = yearly(scenario), yearly(scenario, 0.0)
     assert (with_rule["old_age_pensions_migration"] == 0).all()
     assert with_rule.equals(without)
+
+
+@pytest.mark.parametrize("scenario", ["base", "low", "high"])
+def test_only_a_deviation_of_the_population_needs_a_second_population(
+    monkeypatch: pytest.MonkeyPatch, scenario: str
+) -> None:
+    """The model projects the population once in the scenarios of the BFS, and also if only the
+    structural factor is another one. The paths of the structural factor came among those of the
+    scenario in December 2026, without a value in the base year: the comparison took every run for a
+    deviation, projected two more populations and left rounding of 1e-13 in the pensions."""
+    projected: list[int] = []
+
+    def counted(inputs: demography.DemographyInputs) -> demography.Population:
+        projected.append(1)
+        return project(inputs)
+
+    project = demography.project_population
+    monkeypatch.setattr(demography, "project_population", counted)
+    parameters = inputs(scenario)
+    counts = {}
+    for name in ("", "structural_factor_men", "structural_factor_women", "emigration"):
+        change = {name: parameters[name] * 1.1} if name else {}
+        projected.clear()
+        run(replace(parameters, values={**parameters.values, **change}))
+        counts[name] = len(projected)
+    assert counts[""] == counts["structural_factor_men"] == counts["structural_factor_women"] == 1
+    assert counts["emigration"] == 3  # the run, the scenario and the comparison
 
 
 def test_the_comparison_has_the_births_of_the_run_and_the_rates_of_the_scenario() -> None:
