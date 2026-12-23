@@ -190,7 +190,7 @@ im Modell um 0,5 und 1,8 Prozent (Kapitel «Validierung», Abschnitt «Was die R
 **Geprüft:** `tests/test_back_calculation.py` (`test_every_year_takes_its_accounting`,
 `test_2024_is_the_adjusted_new_accounting_not_the_old_one`,
 `test_ordinary_pensions_are_net_of_the_repayment_claims_in_the_old_accounting`, `test_break_2024_by_item`,
-`test_expenditure_is_within_the_tolerance_in_every_year`, `test_revenue_misses_the_tolerance_in_2021_to_2024`).
+`test_expenditure_is_within_the_tolerance_in_every_year`, `test_revenue_misses_the_tolerance_in_2022_to_2024`).
 
 **Festgelegt von:** der KI (Claude).
 

@@ -471,7 +471,7 @@ Streitpunkte», Abschnitt «Abgleich mit dem BSV: nicht erfüllt, abgenommen mit
 
 **Geprüft:** `tests/test_bsv_reconstruction.py` (`test_the_file_is_the_reconstruction`);
 `tests/test_back_calculation.py` (`test_expenditure_is_within_the_tolerance_in_every_year`,
-`test_revenue_misses_the_tolerance_in_2021_to_2024`, `test_the_gap_of_2040_is_the_one_the_tolerance_is_measured_on`);
+`test_revenue_misses_the_tolerance_in_2022_to_2024`, `test_the_gap_of_2040_is_the_one_the_tolerance_is_measured_on`);
 Nachrechnung eines Stichjahres ohne Code (Kapitel «Validierung», Stufe 5;
 [Entscheid G-4.8 (Qualitätssicherung am Endstand)](G-4-pruefung-und-freigabe.md#g-4-8)).
 
