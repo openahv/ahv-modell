@@ -219,7 +219,8 @@ export function createCards(ctx) {
         const used = year ? (state.result?.rates?.[id] ?? state.result?.cards?.[id]?.values)?.[year - laeufe.model.base_year] : undefined;
         return used === undefined || used === null ? "" : `${year}: ${formatParameter(entry, used)}`;
       }
-      return year ? `${year}: ${formatParameter(entry, ctx.scenarioValue(id))}` : complement ? mixText(ctx.scenarioValue(id)) : formatParameter(entry, ctx.scenarioValue(id));
+      const base = ctx.scenarioValue(id);
+      return year ? `${year}: ${formatParameter(entry, base)}` : complement ? mixText(base) : (choiceText(id, base) ?? formatParameter(entry, base));
     }
 
     function draw() {
