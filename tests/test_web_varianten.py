@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 from ahv_model import paths, web_export
+from tests.test_web_link import uncertain_of_the_page
 
 JS_DIR = paths.REPO_ROOT / "web" / "static" / "js"
 MODULES = ("einstellung.js", "ruhe.js", "speicher.js", "zeitreihen.js")
@@ -46,17 +47,7 @@ def run_script(tmp_path: Path, script: str, **content: Any) -> Any:
     }
     source, given = tmp_path / "test.js", tmp_path / "input.json"
     source.write_text(STUBS + script, encoding="utf-8")
-    uncertain = {
-        "assumptions": [
-            {
-                "id": name,
-                "base_only": one.base_only,
-                "alternatives": [{"id": other} for other in one.alternatives],
-            }
-            for name, one in web_export.inputs().assumptions.assumptions.items()
-        ]
-    }
-    annahmen = {"parameters": parameters, "uncertain": uncertain}
+    annahmen = {"parameters": parameters, "uncertain": uncertain_of_the_page()}
     given.write_text(json.dumps({"annahmen": annahmen, "input": content}), encoding="utf-8")
     done = subprocess.run(
         [node, str(source), (tmp_path / "speicher.js").as_uri(), str(given)],

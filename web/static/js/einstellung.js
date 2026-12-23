@@ -130,12 +130,16 @@ function bothPassThroughs(annahmen, query, values) {
   else if (values[PASS_THROUGH_LABOUR] === annahmen.parameters[PASS_THROUGH_LABOUR]?.values?.base) delete values[PASS_THROUGH_LABOUR];
 }
 
+// Was ausser Einstellungen in einer Adresse stehen darf: Szenario und Version, Zeitraum und Vergleichsreihen (zeitraum.js), die Karte
+// eines Reglers, eine Grafik und geteilte Varianten (speicher.js).
+const OTHER_KEYS = new Set(["s", "v", "von", "bis", "bsv", "rueck", "regler", "bild", "varianten"]);
+
 // Alle Einstellungen und das Ausgangsszenario aus dem Teil einer Adresse nach «#». «v» ist die Version des Modells,
-// mit der der Link entstand. «dropped» nennt die Angaben, die der Rechner weglässt: Regler, die es nicht (mehr) gibt, und
-// Werte, die er nicht lesen kann oder die ausserhalb des Reglerbereichs liegen. Namen von Parametern haben einen
-// Unterstrich, die übrigen Angaben der Adresse (Zeitraum, Vergleichsreihen) nicht.
+// mit der der Link entstand. «dropped» nennt die Angaben, die der Rechner weglässt: Regler, die es nicht (mehr) gibt,
+// Werte, die er nicht lesen kann oder die ausserhalb des Reglerbereichs liegen, und jeden Namen, den er nicht kennt. So
+// verschwindet auch ein Tippfehler in einem Link nicht still.
 export function readSettings(annahmen, scenarios, hash) {
-  const query = new URLSearchParams(hash.replace(/^#/, ""));
+  const query = new URLSearchParams(isTarget(hash) ? "" : hash.replace(/^#/, ""));
   const values = {};
   const dropped = [];
   for (const [id, text] of query) {
@@ -150,8 +154,8 @@ export function readSettings(annahmen, scenarios, hash) {
       else dropped.push(id);
       continue;
     }
+    if (OTHER_KEYS.has(id)) continue;
     const entry = annahmen.parameters[id];
-    if (!entry && !id.includes("_")) continue;
     const setting = entry?.slider?.offered ? readSetting(entry, text) : null;
     if (setting !== null) values[id] = setting;
     else dropped.push(id);

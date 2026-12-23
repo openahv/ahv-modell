@@ -73,7 +73,7 @@ const scenarioValue = (id, scenario = state.scenario) => scenarioNumber(annahmen
 // --- Adresse (Einstellung teilen) -------------------------------------------------------------
 
 function readAddress() {
-  const read = readSettings(annahmen, laeufe.model.official, isTarget(location.hash) ? "" : location.hash);
+  const read = readSettings(annahmen, laeufe.model.official, location.hash);
   state.scenario = read.scenario;
   // Eine Zahl, die der des Szenarios gleicht, ist keine Einstellung (sonst stünde da «66 % statt 66 %»).
   state.values = Object.fromEntries(Object.entries(read.values).filter(([id, setting]) => setting !== scenarioValue(id)));
@@ -390,9 +390,13 @@ async function copyLink() {
 }
 
 function showVersionNote() {
-  const names = (state.linkDropped ?? []).map((id) => settingName(annahmen, id));
+  const dropped = state.linkDropped ?? [];
+  const misfits = unfitting(annahmen, state.scenario, Object.fromEntries(dropped.map((id) => [id, null])));
+  const names = (ids) => ids.map((id) => `«${settingName(annahmen, id)}»`).join(", ");
+  const unknown = dropped.filter((id) => !misfits.includes(id));
   const notes = [
-    names.length ? t("rechner.link_weggelassen", { namen: names.map((name) => `«${name}»`).join(", ") }) : null,
+    unknown.length ? t("rechner.link_weggelassen", { namen: names(unknown) }) : null,
+    misfits.length ? t("unsicher.weggefallen", { namen: names(misfits) }) : null,
     state.linkVersion && state.linkVersion !== stand.version ? t("rechner.link_version", { alt: state.linkVersion, neu: stand.version }) : null,
     state.fallen ? t("unsicher.weggefallen", { namen: state.fallen }) : null,
   ].filter(Boolean);
