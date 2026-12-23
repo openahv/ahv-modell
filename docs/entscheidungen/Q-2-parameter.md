@@ -489,18 +489,20 @@ Namen ([Entscheid G-1.4 (Vertrauliches und Personendaten)](G-1-offenheit-name-un
 
 **Frage:** Welche Parameter haben einen Regler, und wie weit reicht er?
 
-**Entscheid:** Jeder Parameter hat einen Regler ausser dem Recht des Basisjahres und den Wächtern. Jeder Regler der
+**Entscheid:** Jeder Parameter hat einen Regler ausser dem Recht des Basisjahres, drei festen Regeln des Gesetzes und den Wächtern. Jeder Regler der
 Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist nur bei Szenariodateien zulässig.
 
 1. Ohne Regler sind das Referenzalter des Basisjahres und die Werte je Jahrgang der Übergangsbestimmungen von AHV 21;
-   sie haben nur `value` und `scenarios: {}`, und keine Szenariodatei darf sie ändern.
+   sie haben nur `value` und `scenarios: {}`, und keine Szenariodatei darf sie ändern. Dasselbe gilt für drei Regeln des Gesetzes, die niemand als Reform
+   vorschlägt: das Alter, ab dem Beitragsjahre zählen, den Mindestbeitrag der Nichterwerbstätigen und den Anteil des Bundes an den Ergänzungsleistungen
+   zur AHV.
 2. Ohne Regler sind auch die Wächter, Prüfgrössen ohne Annahme über die Zukunft, heute die Toleranz
    `life_expectancy_tolerance_after_steering`
    ([Entscheid A-3.8 (Wächter der Lebenserwartung nach 2075)](A-3-nach-dem-amtlichen-horizont.md#a-3-8)).
 3. Jeder Wert, jeder Punkt eines Zeitpfads und jeder Szenariowert liegt im Bereich des Reglers, auch in
    Szenariodateien.
-4. Kalibrierungsfaktoren haben einen Wert für alle Jahre, nie einen Zeitpfad, und einen Regler von rund ±1 Prozent um
-   den gemessenen Wert.
+4. Kalibrierungsfaktoren haben einen Wert für alle Jahre, nie einen Zeitpfad, und einen engen Regler um
+   den gemessenen Wert: bei den Renten 0,985 bis 1,015, bei den Beiträgen 0,985 bis 1,005.
 5. Ein einzelner Wert auf einem Parameter mit Zeitpfad gilt ab dem Jahr nach dem Basisjahr
    ([Entscheid C-1.3 (Basisjahr beobachtet, Regler ab 2026)](C-1-rentenalter-und-rentenbezug.md#c-1-3)). Auf der
    Webseite setzt der Regler einer Entwicklung stattdessen einen Stützpunkt
@@ -516,8 +518,12 @@ Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist 
    - Regler, die nur Fachleute brauchen und die ein anderer Regler ersetzt: die Verschiebungen der Lebenserwartung
      nach 2055
      ([Entscheid A-3.4 (Verschiebung der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-4)), die
-     Herleitung des Plafonds und der Gutschriften, die fünf Stände des Rentenindexes der letzten Verordnung;
-   - Regler, die in keiner Kombination eine Zahl der Webseite ändern: die Basis des Rentenindexes, die
+     Herleitung des Plafonds und der Gutschriften, die festen Werte und Stände, an denen der Rentenindex hängt
+     ([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](C-4-rentenanpassung.md#c-4-3));
+   - Werte der Statistik oder der Rechnung im Basisjahr, die kein Gesetz ändert, und Annahmen ohne amtliche Quelle, die keine Stellgrösse einer Reform sind, zum
+     Beispiel die Witwen in der Rentenstatistik oder die Geburten nach Alter des Vaters;
+   - Schalter, mit denen Fachleute das Modell mit und ohne eine Regel vergleichen;
+   - Regler, die in keiner Kombination eine Zahl der Webseite ändern: die
      Lebenserwartung mit 65 Jahren, die Verteilung der Renten auf Skalen und Höhen, die Jahre des Vorbezugs;
    - den Faktor der Maximalrente: Im Modell ist sie nur eine Obergrenze, ein höherer Faktor änderte nichts, obwohl
      die Renten in Wirklichkeit stiegen.
@@ -550,7 +556,7 @@ ein mögliches Ergebnis. Ein Test rechnet jeden Regler am unteren und am oberen 
 Bereichs und beim Wert des Basisfalls. Er verlangt, dass der Wert des Basisfalls nichts ändert und der Fonds sich in die
 erwartete Richtung bewegt. Dazu kommen Startjahr und Übergang jeder Reform, die Stützpunkte jeder Entwicklung an beiden
 Rändern in allen drei Szenarien und alle Paare der Karten an ihren Rändern: Jeder Hebel behält dort seine Richtung,
-welchen Wert der andere auch hat (sechs begründete Ausnahmen, zum Beispiel weniger Druck durch das Lohngewicht, wenn die
+welchen Wert der andere auch hat (drei begründete Ausnahmen, zum Beispiel weniger Druck durch das Lohngewicht, wenn die
 Reallöhne sinken). Wo Annahmen aus dem Ausland einen Bereich
 begründen, folgt er ihnen, etwa den 95-Prozent-Intervallen der UNO für die Lebenserwartung
 ([Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-5)).
@@ -569,7 +575,7 @@ ganze Bereich offen; was dort nicht zusammenpasst, bricht mit einer Meldung ab
 Ein Kalibrierungsfaktor misst im Basisjahr eine Differenz zwischen Statistik und Rechnung von unter einem Prozent und
 bleibt danach fest ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4)). Ein Zeitpfad
 würde ihn zu einer Annahme über die Zukunft machen, die einem fremden Verlauf folgen und Fehler der Mechanik verdecken
-könnte. Ein Regler von rund ±1 Prozent zeigt, wie empfindlich die Ergebnisse auf den Faktor sind, ohne ihn zur
+könnte. Ein Regler von ein bis zwei Prozent zeigt, wie empfindlich die Ergebnisse auf den Faktor sind, ohne ihn zur
 Stellschraube zu machen.
 
 **Quellen:** keine amtliche Quelle für die Regel; die festen Werte tragen ihre Gesetzesquelle, zum Beispiel
@@ -591,8 +597,9 @@ setzen können.
 **Im Modell:** Feld `slider` (`min`, `max`, `step`, `site`); `Slider`, `SiteRange` und die Prüfungen in
 `Parameter._check_value_and_range` und `scenario_problems` (`src/ahv_model/parameters.py`); `slider_problems` in
 `src/ahv_model/web_export.py`; Parameter ohne Regler: `reference_age_base_year`, `reference_age_women_cohort_1960` bis
-`reference_age_women_cohort_1963`, `ahv21_last_cohort_old_reference_age`, `life_expectancy_tolerance_after_steering`;
-Kalibrierungsfaktoren `pension_calibration` und `contribution_calibration` (Regler 0,985 bis 1,005).
+`reference_age_women_cohort_1963`, `ahv21_last_cohort_old_reference_age`, `contribution_count_first_age`,
+`minimum_contribution_non_employed`, `el_ahv_federal_share`, `life_expectancy_tolerance_after_steering`;
+Kalibrierungsfaktoren `pension_calibration` (Regler 0,985 bis 1,015) und `contribution_calibration` (0,985 bis 1,005).
 
 **Regler:** Dieser Entscheid legt die Regler fest; er hat selbst keinen.
 
@@ -675,7 +682,7 @@ in jedem Lauf).
 **Im Modell:** `ParameterError` beim Laden (`load_parameter_set`, `load_scenario` in `src/ahv_model/parameters.py`);
 Prüfungen im Lauf: `_check_vat_points` (`src/ahv_model/finance/__init__.py`), `check_accounts`
 (`src/ahv_model/finance/fund.py`), `check_benefits` (`src/ahv_model/benefits/__init__.py`), `ageing_pairs`
-(`src/ahv_model/benefits/pension_level.py`), `commuter_supplement` (`src/ahv_model/benefits/other_benefits.py`),
+(`src/ahv_model/benefits/pension_level.py`), `commuter_supplement` (`src/ahv_model/benefits/abroad.py`),
 `check_no_negative_stock` und `check_population` (`src/ahv_model/demography/projection.py`), `check_after_steering`
 (`src/ahv_model/demography/mortality.py`); auf der Webseite `calculate` und `showProblem` in
 `web/static/js/rechner.js`.
