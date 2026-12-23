@@ -406,7 +406,13 @@ def run_benefits(
         parameters, population, recipients, stock_switzerland[0], abroad.stock[0]
     )
     ordinary = paid_old_age + other.sum(axis=1) + supplements
-    helplessness = helplessness_allowances(parameters, population, pension, population_before)
+    helplessness = helplessness_allowances(
+        parameters,
+        population,
+        pension,
+        population_before,
+        demography.inputs.death_probability,
+    )
     remaining = scaled_with(other_expenditure_start(parameters), ordinary)
     expenditure = ordinary + thirteenth + helplessness + remaining
     with_thirteenth = parameters["thirteenth_pension_twelfths"] > 0

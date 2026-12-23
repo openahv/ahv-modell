@@ -182,6 +182,47 @@ $\Delta(F/E) = \Delta F / E_R + F_S\,(1 / E_S - 1 / E_R)$ zerfällt in den Teil,
 den Ausgaben kommt; beim Mischindex mit 25 Prozent Löhnen kommen 2040 rund neun Zehntel vom Bestand
 ([`docs/hebelwirkung.md`](../hebelwirkung.md)).
 
+## Unsichere Annahmen {#sec-unsichere-annahmen}
+
+Für einige grosse Annahmen gibt es einen zweiten belegten Wert ([Entscheid L-3.6 (Unsichere Annahmen mit einem zweiten
+Wert)](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-6)). Der Basisfall rechnet mit dem ersten, eine
+Einstellung der Webseite schaltet den zweiten ein. Die meisten zweiten Werte setzen nur einen Parameter um. Drei brauchen eine
+Formel, die im Basisfall nichts ändert.
+
+**Persönliche Beiträge.** Der Anteil $a$ (`personal_contribution_share`) der Beiträge 2025 kommt von Selbstständigen und
+Nichterwerbstätigen. Bis zum Jahr $t_L$ (`personal_contribution_link_year`) wächst er mit einem eigenen nominalen Satz $g$
+(`personal_contribution_growth`), danach mit den AHV-pflichtigen Einkommen $L$. Alle Beiträge werden mit $f(t)$
+multipliziert:
+
+$$
+f(t) = 1 - a + a\,\frac{P(t)}{L(t) / L(t_0)}, \qquad
+P(t) = P(t-1) \cdot \begin{cases} 1 + g(t) & t < t_L \\ L(t) / L(t-1) & t \ge t_L \end{cases}, \qquad P(t_0) = 1
+$$ {#eq-persoenliche-beitraege}
+
+Im Basisfall liegt $t_L$ vor dem ersten Modelljahr, auch in der Rückrechnung, und $f$ ist immer 1.
+
+**Stellen.** Eine Prognose nennt das Wachstum $\hat g(t)$ der Vollzeitstellen im Jahresmittel. Der Abstand $d$
+(`labour_volume_deviation`) zum Volumen des Modells mit dem Wachstum $g_V$ ist
+
+$$
+1 + d(t) = \bigl(1 + d(t-1)\bigr)\,\frac{1 + \hat g(t)}{1 + g_V(t)}, \qquad d(t_0) = 0
+$$ {#eq-stellen-abstand}
+
+und nach dem letzten Jahr der Prognose bleibt er gleich oder geht auf null zurück. Er multipliziert das Volumen von Männern
+und Frauen.
+
+**Beginn der Pflege.** Der Betrag der Hilflosenentschädigung je Person $b_s(x)$ nach Geschlecht $s$ und Alter $x$ verschiebt
+sich um den Anteil $\lambda$ (`helplessness_onset_shift`) der gewonnenen Lebenszeit mit 65 Jahren $e_s$:
+
+$$
+H_\lambda(t) = H(t)\,
+\frac{\sum_{s} \sum_{x \ge 65} b_s\bigl(x - \lambda\,(e_s(t) - e_s(t_0))\bigr)\,P_s(t, x)}
+{\sum_{s} \sum_{x \ge 65} b_s(x)\,P_s(t, x)}
+$$ {#eq-pflege-beginn}
+
+$H$ sind die Ausgaben mit festem Profil (@eq-hilflosenentschaedigung). Die Statistik nennt die Beträge je Klasse von fünf
+Jahren; dazwischen verläuft das Profil linear im Logarithmus und trifft in jeder Klasse ihre Summe von 2025.
+
 ## Annahmen nach dem amtlichen Horizont
 
 Nach dem Horizont des BSV (2040) und des BFS (2055) gelten eigene Annahmen, je ein Parameter der Art «Annahme» mit

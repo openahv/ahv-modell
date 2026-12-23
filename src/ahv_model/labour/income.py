@@ -294,6 +294,47 @@ def contributions(
     return calibration * contribution_rate * income.sum(axis=1)
 
 
+def personal_contribution_factor(
+    share: float, growth: np.ndarray, link_year: float, years: np.ndarray, income: np.ndarray
+) -> np.ndarray:
+    r"""Contributions when those of the self-employed and non-employed grow on their own.
+
+    @eq-persoenliche-beitraege, decision L-3.6. The share :math:`a` of the contributions of the
+    base year that these persons pay themselves grows at its own nominal rate :math:`g(t)` before
+    the year :math:`t_L` and like the AHV income :math:`L` from then on; the factor multiplies all
+    contributions, so a reform of the rate acts on both parts alike:
+
+    .. math::
+
+        f(t) = 1 - a + a\, \frac{P(t)}{L(t) / L(t_0)}, \qquad
+        P(t) = P(t-1) \cdot
+        \begin{cases} 1 + g(t) & t < t_L \\ L(t) / L(t-1) & t \ge t_L \end{cases}
+
+    Parameters
+    ----------
+    share : float
+        :math:`a`, share of the contributions of the base year.
+    growth : numpy.ndarray
+        :math:`g(t)`, share per year, nominal, ``[year]``.
+    link_year : float
+        :math:`t_L`, first year in which these contributions grow like the income.
+    years : numpy.ndarray
+        The model years.
+    income : numpy.ndarray
+        :math:`L(t)`, AHV income of both sexes, ``[year]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`f(t)`, ``[year]``; exactly 1 in every year if the link holds from the start.
+    """
+    if link_year <= years[0] + 1:
+        return np.ones(len(years))
+    own = np.where(years[1:] < link_year, 1 + growth[1:], income[1:] / income[:-1])
+    path = np.concatenate([[1.0], np.cumprod(own)])
+    return 1 - share + share * path / (income / income[0])
+
+
 def earlier_count_contributions(
     population: np.ndarray,
     participation: np.ndarray,

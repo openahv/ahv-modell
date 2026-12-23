@@ -45,6 +45,13 @@ import pandas as pd
 from ruamel.yaml import YAML
 
 from ahv_model import paths, web_pots, web_stochastic
+from ahv_model.assumptions import (
+    AssumptionSet,
+    is_assumption,
+    load_assumptions,
+    overrides_of,
+    problem_of,
+)
 from ahv_model.bandwidth import BAND_FILE, BAND_QUANTITIES, band_for_site, read_band
 from ahv_model.decisions import (
     PARTS,
@@ -476,15 +483,17 @@ class Inputs:
     sources: SourceRegistry
     parameter_set: ParameterSet
     tables: Mapping[str, pd.DataFrame]
+    assumptions: AssumptionSet
 
 
 @cache
 def inputs() -> Inputs:
-    """Load and check the sources, ``parameters/base.yaml`` and its tables (takes seconds)."""
+    """Load and check the sources, the parameters with their tables and the assumptions (slow)."""
     sources = load_sources(paths.SOURCES_FILE)
     parameter_set = load_parameter_set(paths.BASE_PARAMETERS_FILE, sources)
     tables = load_tables(parameter_set, sources, paths.REPO_ROOT)
-    return Inputs(sources=sources, parameter_set=parameter_set, tables=tables)
+    assumptions = load_assumptions(paths.ASSUMPTIONS_FILE, parameter_set, sources)
+    return Inputs(sources, parameter_set, tables, assumptions)
 
 
 @cache
@@ -1493,7 +1502,8 @@ class SliderError(ValueError):
     ----------
     problems : list[dict[str, Any]]
         One entry per problem with a ``code`` (``bad_request``, ``unknown_scenario``,
-        ``unknown_parameter``, ``no_slider``, ``not_a_number``, ``outside_range``) and the
+        ``unknown_parameter``, ``no_slider``, ``not_a_number``, ``outside_range``,
+        ``unknown_assumption``) and the
         values the website needs to say it in words.
     """
 
@@ -1507,9 +1517,11 @@ def _is_number(value: object) -> bool:
     return isinstance(value, int | float) and not isinstance(value, bool) and math.isfinite(value)
 
 
-Setting = float | Mapping[str, Any]
-"""One setting of the website: a number, ``{"support": level}`` for a development or
-``{"reform": {"value": …, "start": …, "per_year": …}}`` for a law. A development may add
+Setting = float | str | Mapping[str, Any]
+"""One setting of the website: a number, ``{"support": level}`` for a development,
+``{"reform": {"value": …, "start": …, "per_year": …}}`` for a law or, under the key
+``assumption.<id>``, the name of the alternative of an uncertain assumption
+(:mod:`ahv_model.assumptions`, Entscheid L-3.6). A development may add
 ``"near": {"year": …, "level": …}``, a second support point before the horizon, and
 ``"from_measured": true|false``, the switch for the start at the last measured value (without it
 the start follows the support points, Entscheid Q-2.12, point 6); ``{"from_measured": true}`` alone
@@ -1535,10 +1547,12 @@ def slider_problems(
     if based_on not in OFFICIAL:
         problems.append({"code": "unknown_scenario", "scenario": based_on})
     for parameter_id, setting in values.items():
-        if parameter_id not in parameter_set.parameters:
-            problems.append({"code": "unknown_parameter", "parameter": parameter_id})
-            continue
-        problem = _setting_problem(parameter_set, parameter_set[parameter_id], setting)
+        if is_assumption(parameter_id):
+            problem = problem_of(inputs().assumptions, based_on, parameter_id, setting)
+        elif parameter_id not in parameter_set.parameters:
+            problem = {"code": "unknown_parameter"}
+        else:
+            problem = _setting_problem(parameter_set, parameter_set[parameter_id], setting)
         if problem is not None:
             problems.append({**problem, "parameter": parameter_id})
     return problems
@@ -1584,7 +1598,7 @@ def _setting_problem(
         return {"code": "support_needed"}
     else:
         value = setting
-    if not _is_number(value):
+    if isinstance(value, str) or not _is_number(value):
         return {"code": "not_a_number"}
     low, high = slider.site_range
     if not low <= value <= high:
@@ -1706,7 +1720,8 @@ def slider_scenario(
     (Entscheid Q-2.10 (Regler und Reglerbereiche), point 5); a development takes a support point
     in its year (:func:`support_year`), a law a reform. A value that replaces an official one is
     an assumption of the person who set the slider, so the parameter is official in no year of
-    this run.
+    this run. An uncertain assumption brings the deviations of its alternative; a slider the person
+    has set on one of its parameters wins (Entscheid L-3.6).
 
     Returns
     -------
@@ -1729,7 +1744,8 @@ def slider_scenario(
     }
     if not values:
         return None
-    overrides = {
+    overrides = overrides_of(inputs().assumptions, values)
+    overrides |= {
         parameter_id: _override(
             parameter_set[parameter_id],
             _as_reform(parameter_set, parameter_id, setting),
@@ -1737,6 +1753,7 @@ def slider_scenario(
             _scenario_level(parameter_set, based_on, parameter_id),
         )
         for parameter_id, setting in values.items()
+        if not is_assumption(parameter_id)
     }
     return Scenario(
         schema_version=1,

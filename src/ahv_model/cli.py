@@ -643,6 +643,7 @@ def _check_catalog(sources: SourceRegistry) -> tuple[dict[str, Decision], list[s
     catalog, problems = load_catalog(paths.REPO_ROOT)
     citing = [
         paths.BASE_PARAMETERS_FILE,
+        paths.ASSUMPTIONS_FILE,
         SENSITIVITY_FILE,
         *sorted(paths.SCENARIOS_DIR.glob("*.yaml")),
         paths.TOLERANCES_FILE,
@@ -663,6 +664,7 @@ def _check_parameters(sources: SourceRegistry) -> list[str]:
     Eingaben brechen den Lauf ab)). The inputs of the test against the past are loaded, not run
     (:data:`PAST_INPUTS`).
     """
+    from ahv_model.assumptions import load_assumptions
     from ahv_model.parameters import (
         BASE,
         OFFICIAL_SCENARIOS,
@@ -717,6 +719,14 @@ def _check_parameters(sources: SourceRegistry) -> list[str]:
         print(text("check_sensitivity_ok", file=_relative(SENSITIVITY_FILE), count=len(ranges)))
         for _, low, high in ranges.values():
             runs += [(f"{_relative(SENSITIVITY_FILE)}: {side.id}", side) for side in (low, high)]
+    try:
+        assumptions = load_assumptions(paths.ASSUMPTIONS_FILE, parameter_set, sources)
+    except ParameterError as error:
+        problems.append(str(error))
+    else:
+        file = _relative(paths.ASSUMPTIONS_FILE)
+        print(text("check_assumptions_ok", file=file, count=len(assumptions.assumptions)))
+        runs += [(f"{file}: {side.label}", side) for side in assumptions.scenarios()]
     if tables is not None:
         problems += _run_problems(parameter_set, tables, runs)
     return problems
