@@ -84,6 +84,20 @@ sources:
   # Seite: https://www.bsv.admin.ch/de/finanzen-ahv (gelesen am 03.12.2026)
   # Stand aller Tabellen: definitive Abrechnung 2025, Eckwerte vom 18.06.2026.
   # ==============================================================================================
+  bsv_fp_24078_2026:
+    title: "Finanzperspektiven der AHV mit Anpassung Hinterlassenenrenten, zu konstanten Preisen (24.078 Änderung AHVG, Stand 09.12.2026)"
+    publisher: BSV
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/b7Pz6LS0GjVO/Finanzperspektiven_AHV_mit_Anpassung_Hinterlassenenrenten_d.pdf
+    table: "Blatt 6 der Datei: «Finanzielle Auswirkungen der Massnahmen gemäss Beschluss des Nationalrates vom 24. September 2025», Spalte (6) «Rentenplafond Aufhebung»"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_24078_2026/finanzperspektiven-ahv-hinterlassenenrenten-2026-12-09.pdf
+    sha256: 4c75324aa4ac3477ae8271624050d5dfcf72363c900378f1f3696276577b6673
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Eintrag «Finanzperspektiven der AHV mit Anpassung Hinterlassenenrenten, zu konstanten Preisen» (PDF, 7 Seiten). Unter dem Pfad in «file» speichern."
+    notes: "Kosten der Reform der Hinterlassenenrenten bis 2040, mit der Aufhebung des Plafonds für neue Renten ab 2030."
+
   bsv_fp_2026_geltende_ordnung:
     title: "Finanzperspektiven der AHV gemäss geltender Ordnung: Finanzperspektiven der AHV bis 2040, zu konstanten Preisen (Excel)"
     publisher: BSV

@@ -52,6 +52,17 @@ COST_2035 = {1.6: 1560.0, 1.7: 2750.0, 1.8: 3540.0, 1.9: 4030.0, 2.0: 4310.0}
 """The same for 2035 (table 17)."""
 
 NEW_ONLY = {2030: 334.0, 2035: 1610.0}
+NEW_ONLY_2026 = dict(
+    zip(
+        range(2030, 2041),
+        (234.0, 422.0, 615.0, 833.0, 1025.0, 1260.0, 1460.0, 1690.0, 1880.0, 2110.0, 2290.0),
+        strict=True,
+    )
+)
+"""Lifting the cap only for new pensions from 2030 on, million francs in prices of 2025 (BSV,
+9 December 2026, source ``bsv_fp_24078_2026``). It replaces the figures of March 2025."""
+DECLINE_STEP = 0.005
+"""The age profile is rounded to this step: the fit is flat."""
 """Extra expenditure of lifting the cap only for new pensions, million francs at prices of 2023
 (same place, S. 59, tables 19 and 20)."""
 
@@ -297,17 +308,18 @@ def new_only_share(decline: float | None = None) -> pd.Series:
     )
 
 
+def distance_to_the_bsv(decline: float) -> float:
+    """Root mean square of the relative deviation from the series of the BSV, 2030 to 2040."""
+    column = "expenditure_2025_prices"
+    cost = new_only(2.0, decline)[column] - yearly("{}")[column]
+    ratio = np.array([cost[year] / value for year, value in NEW_ONLY_2026.items()])
+    return float(np.sqrt(np.mean((ratio - 1) ** 2)))
+
+
 def calibrated_decline() -> float:
-    r""":math:`\delta` that gives the share of the Federal Council in 2035 (bisection, 3 digits)."""
-    target = NEW_ONLY[2035] / COST_2035[2.0]
-    low, high = 0.0, 0.1
-    while high - low > 1e-4:
-        middle = (low + high) / 2
-        if new_only_share(middle)[2035] < target:
-            low = middle
-        else:
-            high = middle
-    return round((low + high) / 2, 3)
+    r""":math:`\delta` closest to the series of the BSV of December 2026, in steps of 0.005."""
+    steps = [round(DECLINE_STEP * step, 3) for step in range(8)]
+    return min(steps, key=distance_to_the_bsv)
 
 
 # ----------------------------------------------------------------------------------------------

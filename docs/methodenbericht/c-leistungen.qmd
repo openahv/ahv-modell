@@ -1349,9 +1349,9 @@ $$
 u_s(a, t) = h(z)\,\pi_s(t)\,d\,\frac{e^{-\delta \max(a - 65,\, 0)}}{\sum_b \sigma_s(b, t)\, e^{-\delta \max(b - 65,\, 0)}}
 $$ {#eq-plafond-neue-renten}
 
-Der Rückgang $\delta$ = 0,031 je Altersjahr (Parameter `couple_cap_age_decline`) ist an einer Zahl des Bundesrates ausgerichtet: Die Aufhebung nur für neue
-Renten kostet 2035 37,4 Prozent der Aufhebung für alle Renten (Botschaft, Tabellen 17 und 20). Ohne Altersprofil wären es 29,2 Prozent. Prüfstein ist 2030:
-Bundesrat 8,7, Modell 7,7, ohne Altersprofil 5,7 Prozent.
+Der Rückgang $\delta$ = 0,005 je Altersjahr (Parameter `couple_cap_age_decline`) ist an der Reihe des BSV vom 9. Dezember 2026 ausgerichtet: Die Aufhebung
+nur für neue Renten ab 2030 kostet 234 Mio. Franken im ersten Jahr, 1260 im Jahr 2035 und 2290 im Jahr 2040 (Preise 2025). Das Modell liegt in jedem Jahr
+höchstens 8 Prozent daneben. Die Botschaft vom März 2025 nannte für 2035 noch 1610 Mio. Franken, daraus folgte ein Rückgang von 0,031.
 
 Das Zusammenspiel mit dem Verwitwetenzuschlag, der Einkommensteilung und den
 Gutschriften, die Empfindlichkeit und die Tabellen stehen im Entscheid und in `docs/plafonierung.md` (Codestelle:

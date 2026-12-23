@@ -851,7 +851,8 @@ class Sheet:
         """Return the sheet with the reference ages of current law, or itself."""
         ages = ("reference_age_men", "reference_age_women", "early_withdrawal_minimum_age_shift")
         kept = {name: value for name, value in self.overrides.items() if name not in ages}
-        return self if len(kept) == len(self.overrides) else Sheet(self.scenario, **kept)
+        same = len(kept) == len(self.overrides)
+        return self if same else Sheet(self.scenario, self.multiple, **kept)
 
     def births_of(self, s: int, t: int) -> np.ndarray:
         """Return the births of a year by age of the father or the mother; year 0 is the base year."""

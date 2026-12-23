@@ -808,16 +808,16 @@ parameters:
     label: Rückgang des Anteils plafonierter Renten mit dem Alter
     description: >-
       Um diesen Anteil pro Altersjahr sind ältere Rentnerinnen und Rentner seltener plafoniert als jüngere, weil mehr von
-      ihnen verwitwet sind. 0,031 heisst rund 3 Prozent weniger je Altersjahr. Der Wert verteilt den Anteil der
+      ihnen verwitwet sind. 0,005 heisst ein halbes Prozent weniger je Altersjahr. Der Wert verteilt den Anteil der
       plafonierten Renten auf die Alter; das Mittel bleibt gleich. Er wirkt nur, wenn ein höherer Plafond nur für neue
       Renten gilt.
     unit: Anteil pro Altersjahr
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
-      Im Basisfall ohne Wirkung. An einer Zahl des Bundesrates für 2035 ausgerichtet und an jener für 2030 geprüft
-      (Entscheid C-3.11).
-    value: 0.031
+      Im Basisfall ohne Wirkung. An der Reihe des BSV vom 9.12.2026 für 2030 bis 2040 ausgerichtet. Mit 0 oder 0,01
+      weicht das Modell von dieser Reihe im Mittel um 7 und 6 statt um 5 Prozent ab.
+    value: 0.005
     scenarios: {}
     slider:
       min: 0.0
@@ -828,13 +828,13 @@ parameters:
         reason: >-
           Technischer Wert der Herleitung: Er ändert im Basisfall nichts (Entscheid C-3.11).
     sources:
-      - {id: br_botschaft_ehepaarinitiative_2025, at: "S. 57 und 59, Tabellen 17 und 20: Aufhebung 2035 für alle Renten 4310, nur für neue Renten 1610 Mio. Franken; Tabellen 16 und 19: 2030 3843 und 334 Mio. Franken"}
+      - {id: bsv_fp_24078_2026, at: "S. 5 der Zählung im Fuss (Blatt 6 der Datei), Spalte (6) «Rentenplafond Aufhebung»: 234, 422, 615, 833, 1025, 1260, 1460, 1690, 1880, 2110 und 2290 Mio. Franken 2030 bis 2040"}
       - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
     rationale: >-
-      Hergeleitet mit scripts/plafonierung.py: So gewählt, dass die Aufhebung nur für neue Renten 2035 denselben Teil der
-      Kosten für alle Renten ausmacht wie beim Bundesrat (1610 von 4310 Mio. Franken, 37,4 Prozent). Ohne Altersprofil
-      wären es 29 Prozent. Prüfstein ist das Jahr 2030, das nicht in die Herleitung eingeht: Bundesrat 8,7 Prozent,
-      Modell 7,7 Prozent, ohne Altersprofil 5,7 Prozent (Entscheid C-3.11).
+      Hergeleitet mit scripts/plafonierung.py: So gewählt, dass die Aufhebung nur für neue Renten ab 2030 über die elf Jahre
+      2030 bis 2040 im Mittel am nächsten bei der Reihe des BSV vom 9.12.2026 liegt, auf 0,005 gerundet. Die Botschaft vom
+      März 2025 nannte für 2035 1610 statt 1260 Mio. Franken, daraus folgte früher 0,031. Das BSV hat die Zahl seither zweimal
+      tiefer angesetzt.
 
   couple_cap_form:
     label: Form der Kosten eines höheren Plafonds
