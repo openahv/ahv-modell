@@ -222,8 +222,8 @@ Tabelle «ohne Kalibrierung».
    ([Entscheid B-4.3 (Kalibrierungsfaktor der Beiträge)](B-4-beitraege.md#b-4-3)), Modul C einen auf die Renten
    ([Entscheid C-5.2 (Kalibrierungsfaktor der Renten)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-2));
    Modul A und Modul D haben keinen.
-2. In Szenariodateien steht ein Faktor nur als ein Wert, nie als Zeitpfad; sein Regler reicht rund ±1 Prozent (0,985
-   bis 1,005).
+2. In Szenariodateien steht ein Faktor nur als ein Wert, nie als Zeitpfad; sein Regler reicht bei den Beiträgen von 0,985 bis 1,005 und bei den
+   Renten von 0,985 bis 1,015.
 3. Die Rückrechnung und die Prognose mit dem damaligen Wissen nehmen dieselben Werte.
 4. Startwerte aus der Rechnung und die Umsetzung einer Eingabe sind keine Kalibrierung; Startwerte stehen mit ihrem
    Verhältnis zur Statistik in derselben Tabelle wie die Faktoren, alle mit Wert, Herleitung und Ergebnis der
@@ -322,7 +322,7 @@ Teilregel 5 für beide Faktoren über die fünf rollierenden Läufe: Skript `scr
 (Funktion `trend_and_jump`), Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Herleitung des Kalibrierungsfaktors
 der Beiträge».
 
-**Regler:** ja, `contribution_calibration` und `pension_calibration` je von 0,985 bis 1,005.
+**Regler:** ja, `contribution_calibration` von 0,985 bis 1,005 und `pension_calibration` von 0,985 bis 1,015.
 
 **Geprüft:** `tests/test_rules_across_modules.py` (`test_a_time_path_of_a_calibration_factor_is_refused`);
 `tests/test_back_calculation.py` (`test_residuals_without_calibration`); `tests/test_validation_numbers.py`
