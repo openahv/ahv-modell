@@ -525,7 +525,7 @@ Szenarien von 2025 bis 2055 auf 0,2 Prozent (gemessen höchstens 0,15 Prozent; `
 
 ## Annahmen von Modul B {#sec-erwerb-annahmen}
 
-Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte stehen im Kapitel
+Jede Annahme der Tabelle ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte stehen im Kapitel
 [Parameter](parameter.qmd). Amtlich heisst: Wert einer amtlichen Quelle bis zu ihrem Horizont.
 
 | Parameter | Bedeutung | Art | Entscheid | Wirkt in |
