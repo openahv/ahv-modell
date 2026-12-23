@@ -34,12 +34,12 @@ der Rundung der Annahmen des BSV alle Schwellen 2026–2040 einhält und (c) die
 Jahr bei Ausgaben und Einnahmen ohne Kapitalertrag hält. Auch Abweichungen innerhalb der Schwellen werden
 veröffentlicht.
 
-**Stand: nicht erfüllt, abgenommen mit ausgewiesener Abweichung.** Bedingung (a) ist erfüllt, (b) nicht, (c) nur
-teilweise. Keine der 729 Kombinationen, die die Annahmen des BSV um −0,05, 0 oder +0,05 Prozentpunkte verschieben,
-hält alle Schwellen; im besten Versuch liegt der Fonds beim {{< var finance.reconstruction_fund_current >}}-Fachen seiner Schwelle zu laufenden Preisen
-({{< var finance.reconstruction_fund_2025 >}}-Fachen zu Preisen von 2025). Die Rückrechnung hält bei den Ausgaben in 10 von 10 Jahren, bei den Einnahmen ohne
-Kapitalertrag in 6 von 10; sie verfehlt 2021–2024 wegen der Beiträge, deren Lücke sich als Stufe 2021 zeigt (die
-Ursache der Stufe ist nicht belegt; 2024 spielt auch die Mehrwertsteuer mit). Die Prüfungen, die Entscheid D-4.6
+**Stand: nicht erfüllt, abgenommen mit ausgewiesener Abweichung.** Bedingungen (a) und (b) sind erfüllt, (c) nur
+teilweise. Verschiebt man vier Annahmen des BSV um je −0,02 Prozentpunkte, innerhalb ihrer Rundung, hält das Modell alle
+Schwellen; der Fonds braucht dann das {{< var finance.reconstruction_fund_current >}}-Fache seiner Schwelle zu laufenden Preisen
+(das {{< var finance.reconstruction_fund_2025 >}}-Fache zu Preisen von 2025). Die Rückrechnung hält bei den Ausgaben in 10 von 10 Jahren, bei den Einnahmen ohne
+Kapitalertrag in 7 von 10; sie verfehlt 2022–2024 wegen der Beiträge, deren Lücke sich 2021 und 2022 öffnet (die
+Ursache ist nicht belegt; 2024 spielt auch die Mehrwertsteuer mit). Die Prüfungen, die Entscheid D-4.6
 nennt (die Prüfung c1 am Code, die rollierende Rückrechnung, die Nachrechnung des Stichjahres 2030 ohne Code), fanden
 keinen Fehler der Mechanik; die Prüfung durch externe Fachleute steht aus. Darum ist das Modell mit
 offen ausgewiesener Abweichung abgenommen

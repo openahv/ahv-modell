@@ -10,7 +10,7 @@ import pytest
 
 from ahv_model import paths
 from ahv_model.benefits import YEARLY_COLUMNS as BENEFIT_COLUMNS
-from ahv_model.bsv_reconstruction import CONTRIBUTIONS, SHIFTED, Attempt
+from ahv_model.bsv_reconstruction import CONTRIBUTIONS, SHIFTED, Attempt, Reconstruction
 from ahv_model.cli import NO_VALUE, format_table, main
 from ahv_model.docs_build import build_docs, data_status_table, format_number
 from ahv_model.docs_finance import description_sentence, finance_reconstruction_table
@@ -337,12 +337,25 @@ def test_description_sentence_keeps_mio_franken_together() -> None:
     assert description_sentence(text, last=True) == "Der Rest folgt."
 
 
+def _attempt(shift: float, fund: float) -> Attempt:
+    """An attempt that lowers inflation and uses half of every threshold but that of the fund."""
+    uses = {(name, basis, 2040): 0.5 for name in FINANCE_TOLERANCES for basis in PRICE_BASES}
+    uses |= {(*CONTRIBUTIONS, 2040): 0.5, ("fund", BSV_CURRENT_PRICES, 2040): fund}
+    by_year = pd.Series(uses).rename_axis(["quantity", "price_basis", "year"])
+    return Attempt({name: 0.0 for name in SHIFTED} | {"inflation": shift}, by_year)
+
+
+def test_reconstruction_table_starts_with_the_reconstruction() -> None:
+    held, chosen = _attempt(-0.0005, 0.75), _attempt(-0.0002, 0.99)
+    text = finance_reconstruction_table(Reconstruction([held], chosen))
+    rows = _table_rows(text)
+    assert [row[0] for row in rows[2:]] == ["−0,02", "−0,05"]
+    assert "0,990" in rows[2]
+    assert "1 Kombinationen halten alle Schwellen" in text and "ist erfüllt" in text
+
+
 def test_reconstruction_table_marks_a_threshold_that_is_exceeded() -> None:
-    usage = pd.Series({(name, basis): 0.5 for name in FINANCE_TOLERANCES for basis in PRICE_BASES})
-    usage[("fund", BSV_CURRENT_PRICES)] = 1.25
-    usage[CONTRIBUTIONS] = 0.5
-    shifts = {name: 0.0 for name in SHIFTED} | {"inflation": -0.0005}
-    text = finance_reconstruction_table([Attempt(shifts=shifts, usage=usage)])
+    text = finance_reconstruction_table(Reconstruction([_attempt(-0.0005, 1.25)], None))
     rows = _table_rows(text)
     assert rows[2][0] == "−0,05"  # percentage points
     assert rows[2][1:6] == ["0,00"] * 5

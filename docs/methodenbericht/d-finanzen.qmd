@@ -8,7 +8,7 @@ Codestelle: `src/ahv_model/finance/`. Festlegungen: Entscheide [D-1 Einnahmen](.
 Der Abgleich mit den Finanzperspektiven des BSV (Bundesamt für Sozialversicherungen) ist **nicht erfüllt** (Abschnitt
 [Abgleich mit dem BSV](#sec-abgleich-bsv-finanzen)). Er hat drei Bedingungen: (a) eine Überleitung erklärt die
 Abweichung je Jahr, (b) ein Nachbau mit Annahmen innerhalb der Rundung des BSV hält alle Prüfschwellen, (c) die
-Rückrechnung 2016–2025 hält ±1 Prozent. Erfüllt ist (a), nicht erfüllt (b), teilweise erfüllt (c). Die Prüfungen,
+Rückrechnung 2016–2025 hält ±1 Prozent. Erfüllt sind (a) und (b), teilweise erfüllt ist (c). Die Prüfungen,
 die Entscheid D-4.6 nennt (die Prüfung c1 am Code, die rollierende Rückrechnung, die Nachrechnung des Stichjahres
 2030 ohne Code), fanden keinen Fehler der Mechanik. Das Modell ist darum **mit ausgewiesener Abweichung abgenommen**
 ([Entscheid D-4.6 (Abnahme mit ausgewiesener Abweichung)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6)); die
@@ -364,16 +364,20 @@ werden Teuerung, reales Lohnwachstum, Strukturfaktor der Männer und der Frauen,
 reale Rendite, jede um einen festen Betrag von −0,05, 0 oder +0,05 Prozentpunkten (innerhalb der Rundung des BSV auf
 0,1 Prozentpunkte). Gerechnet wird jede Kombination, 3⁶ = 729 Läufe. Eine Kombination hält, wenn alle Schwellen
 2026–2040 halten: Ausgaben, Einnahmen ohne Kapitalertrag, Umlageergebnis und Fonds zu laufenden Preisen und zu Preisen
-von 2025 sowie die Beiträge zu Preisen von 2025. Unter den Kombinationen, die halten, gälte jene mit der kleinsten
-grössten Verschiebung. **Keine Kombination hält alle Schwellen.** Im besten Versuch (alle sechs Annahmen −0,05
-Prozentpunkte) liegt der Fonds beim {{< var finance.reconstruction_fund_current >}}-Fachen seiner Schwelle zu laufenden
-Preisen und beim {{< var finance.reconstruction_fund_2025 >}}-Fachen zu Preisen von 2025, die Ausgaben zu laufenden
-Preisen ebenfalls über ihrer Schwelle. Das Vielfache (die Auslastung) ist die grösste Abweichung der Jahre 2026–2040
-geteilt durch die Schwelle; über 1 heisst, die Schwelle ist in mindestens einem Jahr überschritten. Welche weiteren
-Grössen ihre Schwelle in welcher Preisbasis überschreiten, zeigt die Tabelle der fünf besten Kombinationen.
-Bedingung (b) von Entscheid D-4.6 ist nicht erfüllt. Eine feinere Suche auf 0,01 Prozentpunkte wäre nur nötig, wenn
-eine Kombination hielte (Entscheid D-4.5). Codestelle:
-`src/ahv_model/bsv_reconstruction.py`.
+von 2025 sowie die Beiträge zu Preisen von 2025. **{{< var finance.reconstruction_holding >}} Kombinationen halten alle Schwellen.**
+Darum folgt eine Suche auf dem Raster von 0,01 Prozentpunkten. Gewählt ist die Kombination mit der kleinsten grössten
+Verschiebung, bei Gleichstand mit der kleinsten Summe, dann mit der kleinsten Auslastung: Teuerung, reales Lohnwachstum und
+beide Strukturfaktoren je −0,02 Prozentpunkte, Mehrwertsteuer und Rendite unverändert. Der Fonds braucht damit das
+{{< var finance.reconstruction_fund_current >}}-Fache seiner Schwelle zu laufenden Preisen und das
+{{< var finance.reconstruction_fund_2025 >}}-Fache zu Preisen von 2025, alle anderen Grössen weniger. Das Vielfache (die
+Auslastung) ist die grösste Abweichung der Jahre 2026–2040 geteilt durch die Schwelle; über 1 heisst, die Schwelle ist in
+mindestens einem Jahr überschritten. Bedingung (b) von Entscheid D-4.6 ist erfüllt.
+
+Das feine Raster hat bis zu 1,8 Millionen Kombinationen, darum schätzt die Suche vor und bestätigt mit echten Läufen. Die
+Minimalrente ist auf 5 Franken gerundet und macht Sprünge. Sie hängt an Teuerung und Reallohn, also gibt es für jedes Paar
+dieser zwei einen echten Lauf. Die übrigen vier Annahmen wirken fast gerade, mit einer Steigung aus dem groben Raster. Dort irrt die
+Schätzung höchstens um 0,02 der Schwelle. Jede Kombination, die mit diesem Rand noch halten könnte, rechnet das Modell
+ganz. Codestelle: `src/ahv_model/bsv_reconstruction.py`, Funktion `finer_search`.
 
 {{< generated finance-reconstruction.md >}}
 

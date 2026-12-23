@@ -98,7 +98,7 @@ es im Code schon gibt, sind mit ✓ markiert. Die übrigen sind für die kommend
 | `back_calculation` (`contribution_drift`, `calibration_ratios`, `check_calibration`, `drift_by_pension_item`, `observed_structural_factor`) | Drift der Beiträge; Verhältnisse und Prüfung des Kalibrierungsfaktors der Renten; Steigung je Rentenposten; beobachteter Strukturfaktor (Diagnose) | ✓ Validierung |
 | `finance_comparison` (`compare_finances_with_bsv`, `explain_fund_gap_with_bsv`, `explain_fund_gap_by_cause`) | Abgleich von Modul D mit dem BSV; Überleitung des Fonds nach Teilen und nach Ursachen | ✓ Validierung |
 | `finance_comparison` (`vat_variant_check`, `alternatives_after_comparison`, `investment_formula_alternative`) | Test der Mehrwertsteuer an der Variante «Finanzierung der 13. Altersrente»; Fonds unter den Alternativen nach 2040; Anlageergebnis mit zwei freien Parametern zum Vergleich | ✓ Validierung |
-| `bsv_reconstruction` | BSV-Nachbau: Suche auf dem vollen Raster (729 Kombinationen verschobener Annahmen des BSV) nach dem Satz, der alle Schwellen hält | ✓ Validierung |
+| `bsv_reconstruction` | BSV-Nachbau: Suche nach der kleinsten Verschiebung der Annahmen des BSV, die alle Schwellen hält (volles Raster von 729 Kombinationen, dann 0,01 Prozentpunkte) | ✓ Validierung |
 | `tolerance` | Toleranz | Validierung |
 
 ## Symbole {#sec-glossar-symbole}

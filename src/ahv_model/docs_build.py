@@ -2604,7 +2604,7 @@ def build_docs(
         out_dir / "finance-fund-gap.md": finance_fund_gap_table(
             finance.fund_gap, finance.tolerances["fund"].limit
         ),
-        out_dir / "finance-reconstruction.md": finance_reconstruction_table(finance.attempts),
+        out_dir / "finance-reconstruction.md": finance_reconstruction_table(finance.reconstruction),
         out_dir / "finance-drivers.md": finance_drivers_table(
             finance.drivers, finance.yearly, DRIVER_YEARS
         ),

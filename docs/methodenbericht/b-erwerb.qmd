@@ -460,13 +460,12 @@ Prozent im Jahr 2040). Aufsummiert übersteigt sie ab 2036 die Toleranz des Fond
 Fonds ist ab 2035 überschritten, und 2040 sind es 8,5 Prozent.
 
 **Prüfschwelle und BSV-Nachbau ([Entscheid D-4.5 (BSV-Nachbau)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-5)).** ±1 Prozent ist eine Prüfschwelle. Die Überleitung oben erklärt
-die Abweichung je Jahr. Verschiebt man die sechs Annahmen des BSV, die das Modell als Eingabe nutzt (Teuerung, reales
-Lohnwachstum, Strukturfaktor der Männer und der Frauen, reales Wachstum der Mehrwertsteuer, reale Rendite), um je −0,05
-Prozentpunkte pro Jahr, innerhalb ihrer Rundung, liegen die Beiträge 2026–2040 zwischen −0,21 und +0,47 Prozent neben
-dem BSV, in allen 15 Jahren innerhalb von ±1 Prozent. Ihr Teil am Fonds ist 2040 −2,52 Prozent einer Jahresausgabe
+die Abweichung je Jahr. Verschiebt man Teuerung, reales Lohnwachstum und die Strukturfaktoren der Männer und der Frauen um je −0,02
+Prozentpunkte pro Jahr, innerhalb der Rundung des BSV, liegen die Beiträge 2026–2040 zwischen −0,19 und +0,49 Prozent neben
+dem BSV, in allen 15 Jahren innerhalb von ±1 Prozent. Ihr Teil am Fonds ist 2040 +1,52 Prozent einer Jahresausgabe
 (`tests/test_labour_model.py`).
-Dieser BSV-Nachbau läuft als eigenes Szenario (`parameters/scenarios/bsv_nachbau.yaml`); er hält die Schwellen des
-ganzen Modells nicht (Kapitel [D Finanzen](d-finanzen.qmd)). Der Basisfall bleibt bei den veröffentlichten Annahmen.
+Dieser BSV-Nachbau läuft als eigenes Szenario (`parameters/scenarios/bsv_nachbau.yaml`) und hält alle Schwellen des
+ganzen Modells (Kapitel [D Finanzen](d-finanzen.qmd)). Der Basisfall bleibt bei den veröffentlichten Annahmen.
 Mehr im Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-strukturfaktor).
 
 **Wachstum der Vollzeitäquivalente.** Das BSV nennt die Veränderung der Erwerbsbevölkerung in VZÄ als Annahme

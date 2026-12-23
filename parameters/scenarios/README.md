@@ -13,12 +13,10 @@ Ist eine Abweichung eine Annahme (`kind: assumption` oder ein Parameter der Art 
 
 Vorhanden:
 
-- `bsv_nachbau.yaml`: BSV-Nachbau nach Entscheid D-4.5: der beste Versuch aus dem vollen Raster von 729 Kombinationen
-  (jede der sechs Annahmen um −0,05, 0 oder +0,05 Prozentpunkte), sechs veröffentlichte Annahmen des BSV (Teuerung,
-  reales Lohnwachstum, Strukturfaktor der Männer und der Frauen, reales Wachstum der Mehrwertsteuer, reale Rendite) je
-  um −0,05 Prozentpunkte ab 2026. Er hält die Schwellen nicht: Es gibt keine Kombination innerhalb der Rundung des BSV,
-  die alle Schwellen 2026–2040 hält (Zahlen im Kapitel «Finanzierung und Fonds»). Aus dem Ergebnis des BSV
-  zurückgerechnet, darum nicht der Basisfall.
+- `bsv_nachbau.yaml`: BSV-Nachbau nach Entscheid D-4.5: Teuerung, reales Lohnwachstum und Strukturfaktor der Männer und der
+  Frauen ab 2026 je um 0,02 Prozentpunkte tiefer, als das BSV sie veröffentlicht. Das ist die kleinste Verschiebung innerhalb
+  seiner Rundung, mit der das Modell alle Schwellen 2026–2040 hält (Zahlen im Kapitel «Finanzierung und Fonds»). Aus dem
+  Ergebnis des BSV zurückgerechnet, darum nicht der Basisfall.
 - `alternative_mwst_real_fest.yaml`: Alternative nach 2040 (Entscheid D-1.5): Die Mehrwertsteuer wächst nach
   2040 weiter mit ihrem realen Wachstum von 1,4 Prozent und der Teuerung statt mit den AHV-pflichtigen Einkommen
   (`vat_income_link_year` = 2131, «nie»).

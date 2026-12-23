@@ -189,11 +189,11 @@ Die Prüfschwellen sind vorab festgelegt, sie sind keine Abnahmegrenzen und werd
 
 | Grösse | Schwelle je Jahr | Jahre innerhalb (von 15) | Grösste Abweichung |
 |---|---|---|---|
-| Ausgaben | ±1 % | 15 | −0,95 % (2032) |
-| Einnahmen ohne Kapitalertrag | ±1 % | 14 | +1,05 % (2040) |
-| Umlageergebnis | ±1 % einer Jahresausgabe | 9 | +1,36 % einer Jahresausgabe (2032) |
-| Fonds | ±5 % einer Jahresausgabe | 6 | +14,26 % einer Jahresausgabe (2040) |
-| Beiträge (Preise von 2025) | ±1 % | 8 | +1,35 % (2040) |
+| Ausgaben | ±1 % | 15 | +0,69 % (2040) |
+| Einnahmen ohne Kapitalertrag | ±1 % | 15 | +0,90 % (2040) |
+| Umlageergebnis | ±1 % einer Jahresausgabe | 15 | +0,95 % einer Jahresausgabe (2033) |
+| Fonds | ±5 % einer Jahresausgabe | 8 | +8,15 % einer Jahresausgabe (2040) |
+| Beiträge (Preise von 2025) | ±1 % | 14 | +1,10 % (2040) |
 
 Quelle: [Entscheid D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), Wirkung; Tabellen je Jahr in den Kapiteln
 [Validierung](methodenbericht/validierung.qmd#sec-abgleich-bsv-validierung),
@@ -206,18 +206,18 @@ Quelle: [Entscheid D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), Wir
 
 - **(a) erfüllt.** Eine Überleitung zerlegt die Lücke des Fonds je Jahr nach Teilen und Ursachen und weist den Rest aus
   ([Entscheid D-4.4 (Überleitung je Jahr)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-4)).
-- **(b) nicht erfüllt.** Ein BSV-Nachbau, der die Annahmen des BSV um −0,05, 0 oder +0,05 Prozentpunkte verschiebt,
-  hält in keiner der 729 Kombinationen alle Schwellen; im besten Versuch liegt der Fonds beim 1,3-Fachen seiner Schwelle
+- **(b) erfüllt.** Ein BSV-Nachbau mit Teuerung, Reallohn und beiden Strukturfaktoren je 0,02 Prozentpunkte tiefer, innerhalb der
+  Rundung des BSV, hält alle Schwellen, den Fonds knapp
   ([Entscheid D-4.5 (BSV-Nachbau)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-5)).
 - **(c) teilweise erfüllt.** Die Rückrechnung hält ±1 % bei den Ausgaben in 10 von 10 Jahren, bei den Einnahmen ohne
-  Kapitalertrag in 6 von 10 (siehe unten).
+  Kapitalertrag in 7 von 10 (siehe unten).
 
-Der Fonds liegt 2040 um +14,3 % einer Jahresausgabe über dem BSV (Schwelle ±5 %). Die Überleitung zerlegt diese Lücke
+Der Fonds liegt 2040 um +8,2 % einer Jahresausgabe über dem BSV (Schwelle ±5 %). Die Überleitung zerlegt diese Lücke
 (Prozent einer Jahresausgabe; Befehl `uv run ahv run`, Hinweis unter der Tabelle): Beiträge, nicht veröffentlichte
-Bauweise oder Annahmen des BSV +5,0; Erwerbsvolumen des Modells gegen die Vollzeitäquivalente des BSV +4,7; Ausgaben,
-von keiner Annahme erklärt, +3,5; Zins auf der Lücke, Rest des Anlageergebnisses und Rundung des BSV +3,0; Beiträge,
-Start 2025 und Rechnung je Geschlecht, −1,4; Bundesbeitrag −0,9; 13. Altersrente +0,8; Mehrwertsteuer und übrige
-Einnahmen −0,4. Mit dem gezählten statt dem BFS-Bestand läge die Lücke bei +12,77 %.
+Bauweise oder Annahmen des BSV +5,0; Erwerbsvolumen des Modells gegen die Vollzeitäquivalente des BSV +4,7; Zins auf der
+Lücke, Rest des Anlageergebnisses und Rundung des BSV +1,7; Ausgaben, von keiner Annahme erklärt, +0,8; 13. Altersrente
++0,6; Beiträge, Start 2025 und Rechnung je Geschlecht, −3,9; Bundesbeitrag −0,3; Mehrwertsteuer und übrige
+Einnahmen −0,4. Mit dem gezählten statt dem BFS-Bestand läge die Lücke bei +6,68 %.
 
 Das Modell ist trotzdem mit offen ausgewiesener Abweichung abgenommen: Die Prüfungen, die im Repo nachvollziehbar sind,
 finden keinen Fehler der Mechanik, und die Rückrechnung gegen das Ist zählt mehr als der Vergleich mit einer anderen
