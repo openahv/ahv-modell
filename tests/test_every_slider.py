@@ -144,7 +144,6 @@ DOWN = [
     "pensioner_allowance",
     "short_term_residents_men",
     "short_term_residents_women",
-    "contribution_first_age",
     "birth_capital_amount",
     "solidarity_fund_amount",
 ]

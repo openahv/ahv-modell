@@ -530,7 +530,9 @@ Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist 
    - Regler, die in keiner Kombination eine Zahl der Webseite ändern: die
      Lebenserwartung mit 65 Jahren, die Verteilung der Renten auf Skalen und Höhen, die Jahre des Vorbezugs;
    - den Faktor der Maximalrente: Im Modell ist sie nur eine Obergrenze, ein höherer Faktor änderte nichts, obwohl
-     die Renten in Wirklichkeit stiegen.
+     die Renten in Wirklichkeit stiegen;
+   - das erste beitragspflichtige Alter: Das Modell zählt jede junge Vollzeitstelle mit dem mittleren Einkommen. Ein anderes
+     Alter ab einem Startjahr wirkt darum viel zu stark ([Entscheid B-2.3 (Erstes beitragspflichtiges Alter)](B-2-erwerbstaetige.md#b-2-3)).
 
    Jeder Regler der Webseite wirkt allein oder zusammen mit einem anderen, und ein Test nennt, in welche Richtung.
 8. Das gilt für jeden Regler allein, für die beiden Stützpunkte jeder Entwicklung zusammen und für die Paare

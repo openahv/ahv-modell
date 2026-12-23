@@ -5003,7 +5003,15 @@ parameters:
     kind: official
     value: 18.0
     scenarios: {}
-    slider: {min: 15.0, max: 25.0, step: 1.0}
+    slider:
+      min: 15.0
+      max: 25.0
+      step: 1.0
+      site:
+        offered: false
+        reason: >-
+          Der Wert bildet keine Reform ab. Das Modell zählt jede junge Vollzeitstelle mit dem mittleren Einkommen,
+          darum wirkt ein anderes Alter ab einem Startjahr viel zu stark (Entscheid B-2.3).
     sources:
       - {id: ahvg_2026, at: "Art. 3 Abs. 2 Bst. a, S. 4 (befreit bis zum 31. Dezember des Jahres, in dem das 17. Altersjahr zurückgelegt ist)"}
     rationale: >-

@@ -201,8 +201,10 @@ bildet ein Regler allein nicht ab, weil ihr Einkommen im Startwert fehlt; sie br
 **Im Modell:** Parameter `contribution_first_age` (amtlich, 18); Gleichung @eq-beitragspflicht im Kapitel «Erwerb und
 Lohnsumme»; Funktion `contributing_only` in `src/ahv_model/labour/participation.py`.
 
-**Regler:** ja, `contribution_first_age` (15 bis 25 Jahre); er wirkt je Jahr in Modul B und im Treiber der
-Hinterlassenenrenten.
+**Regler:** ja, technisch und nur für Szenariodateien: `contribution_first_age` (15 bis 25 Jahre). Er wirkt je Jahr in Modul B und
+im Treiber der Hinterlassenenrenten. Die Webseite bietet ihn nicht mehr an ([Entscheid Q-2.10 (Regler und
+Reglerbereiche)](Q-2-parameter.md#q-2-10), Punkt 7). Für eine richtige Rechnung bräuchte es die Löhne der Lernenden und der jungen
+Erwerbstätigen, denn das Modell gibt ihnen sonst den mittleren Lohn einer Vollzeitstelle.
 
 **Geprüft:** `tests/test_labour_model.py`, Test `test_children_below_the_first_contributing_age_are_left_out`;
 `tests/test_labour_formulas.py`, Tests `test_contributing_only_sets_the_rates_below_the_first_contributing_age_to_zero`
