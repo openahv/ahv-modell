@@ -17,7 +17,7 @@ Methodenbericht oder einem Befehl, der im Text steht
 
 | Prüfung | Ergebnis | Entscheid |
 |---|---|---|
-| [Tests](#qs-tests) (`uv run pytest`) | rund 5’300 Tests, davon rund 500 der Webseite: alle bestanden, gut 50 übersprungen | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
+| [Tests](#qs-tests) (`uv run pytest`) | rund 5’500 Tests, davon rund 500 der Webseite: alle bestanden, gut 50 übersprungen | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
 | [Stil und Typen](#qs-stil-und-typen) (`ruff`, `pyright`) | ohne Meldung | [G-3.3](entscheidungen/G-3-technik-und-aufbau.md#g-3-3) |
 | [`uv run ahv check`](#qs-ahv-check) | ohne Fehler | [Q-1.5](entscheidungen/Q-1-quellen.md#q-1-5), [Q-1.7](entscheidungen/Q-1-quellen.md#q-1-7) |
 | [Buchhaltung in jedem Lauf](#qs-buchhaltung) | Bilanzen gehen auf, sonst bricht der Lauf ab | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
@@ -42,7 +42,7 @@ Jeder Schritt dieses Abschnitts läuft bei jeder Änderung in der CI (`.github/w
 
 ### Tests
 
-`uv run pytest` führt die Tests aus, rund 5’300, davon rund 500 der Webseite (Stand Dezember 2026). Alle bestehen.
+`uv run pytest` führt die Tests aus, rund 5’500, davon rund 500 der Webseite (Stand Dezember 2026). Alle bestehen.
 Gut 50 sind übersprungen, fast alle, weil eine Originaldatei ohne Erlaubnis zur Weitergabe nur lokal liegt
 (`data/raw-local/`), einer, weil er nur unter Linux und macOS läuft, und einer, solange die Laufzeit für das
 Rechnen im Browser nicht geholt ist (`web/fetch_pyodide.py`). Sie liegen unter [`tests/`](../tests/) und prüfen:
