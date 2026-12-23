@@ -79,3 +79,33 @@ def solve_increasing(
         current = current - step
         gap_current = function(current) - target
     raise ArithmeticError("Gleichung nicht gelöst: Zielwert nicht erreichbar oder keine Zahl")
+
+
+def mean_of_year_ends(stock: np.ndarray, before: np.ndarray | None = None) -> np.ndarray:
+    r"""Mean of the stocks at the end of the previous year and of the year (@eq-jahresmittel).
+
+    .. math::
+
+        \bar Z(t) = \tfrac{1}{2}\,\bigl(Z(t - 1) + Z(t)\bigr)
+
+    What flows over a year (pensions, wages) follows the stock of the whole year, not the one of
+    its last day (Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)).
+
+    Parameters
+    ----------
+    stock : numpy.ndarray
+        :math:`Z(t)` at the end of each year, ``[year, ...]``; the first entry is the base year.
+    before : numpy.ndarray, optional
+        :math:`Z(t_0 - 1)`, the stock at the end of the year before the base year, ``[...]``. By
+        default zero, for a benefit that starts in the base year or later.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`\bar Z(t)`, in the shape and the unit of ``stock``.
+    """
+    previous = np.zeros(stock.shape)
+    previous[1:] = stock[:-1]
+    if before is not None:
+        previous[0] = before
+    return (previous + stock) / 2

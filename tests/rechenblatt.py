@@ -335,7 +335,9 @@ class Sheet:
         structure = np.cumprod(np.c_[np.ones(2), 1 + self.structure_growth[:, 1:]], axis=1)
 
         part_of_year = np.clip(AGES[None, :, None] - self.age_run + 0.5, 0, 1)
-        allowance = self.free_income(self.wage * structure) * (heads * part_of_year).sum(axis=1)
+        after_age = (heads * part_of_year).sum(axis=1)
+        volume, after_age = self.over_the_year(volume, after_age, commuters[:, 0], short[:, 0])
+        allowance = self.free_income(self.wage * structure) * after_age
         share = np.array(
             [self.number("ahv_income_share_men"), 1 - self.number("ahv_income_share_men")]
         )
@@ -355,6 +357,48 @@ class Sheet:
         self.contributions += self.path("contribution_years_earlier") * minimum * inactive / 1e6
 
     # -- C benefits ---------------------------------------------------------------------------------------------------
+
+    def mean_of_ends(self, values: np.ndarray, before: np.ndarray) -> np.ndarray:
+        """Return the mean of the two year ends (@eq-jahresmittel); the last axis is the year."""
+        if not self.number("amounts_from_two_year_ends"):
+            return values
+        earlier = np.concatenate([np.asarray(before)[..., None], values[..., :-1]], axis=-1)
+        return (earlier + values) / 2
+
+    def over_the_year(
+        self, volume: np.ndarray, after_age: np.ndarray, commuters: np.ndarray, short: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Return volume and workers past the reference age as means of two year ends, end of 2024 from the statistics."""
+        volume_2024, after_2024 = np.zeros(2), np.zeros(2)
+        for s, sex in enumerate(SEXES):
+            people = table("demography/population_before_start")["actual", sex, 2024]
+            observed = table("benefits/cross_border_commuters_observed")
+            abroad = (
+                commuters[s] * observed["actual", sex, 2024][0] / observed["actual", sex, 2025][0]
+            )
+            rate = {}
+            for name in ("labour_force_participation", "labour_force_participation_fte"):
+                rows = table(f"labour/{name}")
+                known = sorted(y for (sc, x, y) in rows if sc == self.scenario and x == sex)
+                rate[name] = {
+                    a: np.interp(2024, known, [rows[self.scenario, sex, y][a] for y in known]) / 100
+                    for a in range(15, 85)
+                }
+            heads = {a: people[a] * rate["labour_force_participation"][a] for a in range(15, 85)}
+            paying = range(int(self.number("contribution_first_age")), 85)
+            persons = sum(heads[a] for a in paying)
+            full = sum(people[a] * rate["labour_force_participation_fte"][a] for a in paying)
+            volume_2024[s] = full / persons * (persons + abroad + short[s])
+            after_2024[s] = sum(
+                n * min(max(a - self.age_law[s, a + 1, 0] + 0.5, 0), 1) for a, n in heads.items()
+            )
+        return self.mean_of_ends(volume, volume_2024), self.mean_of_ends(after_age, after_2024)
+
+    def pensions_2024(self, *types: int) -> float:
+        """Return the pensions of these types in December 2024 in minimum pensions of that year."""
+        sums = table("benefits/pension_sums_by_type")
+        francs = 1000 * sum(sums["actual", sex, 2024][kind] for sex in SEXES for kind in types)
+        return francs / self.file["minimum_pension"]["path"][2024]
 
     def pension_index(self) -> None:
         """Minimum pension per year (@eq-mischindex, @eq-minimalrente)."""
@@ -1028,14 +1072,16 @@ class Sheet:
             * (1 - self.number("spouse_supplement_decline")) ** (YEARS - FIRST)
         )
 
-        # A year: twelve times December, calibrated on the accounts of 2025 (@eq-rentensumme).
+        # A year: twelve monthly pensions of the mean of two Decembers, calibrated on the accounts of 2025 (@eq-rentensumme).
         calibration = self.number("pension_calibration")
-        old_age = (self.stock_ch + self.stock_abroad + self.stock_migration).sum(axis=0)
+        old_age = self.mean_of_ends(
+            (self.stock_ch + self.stock_abroad + self.stock_migration).sum(axis=0),
+            np.array(self.pensions_2024(0, 1)),
+        )
+        others = self.mean_of_ends(self.survivors, np.array(self.pensions_2024(*range(2, 9))))
         self.old_age = calibration * 12 * self.minimum * old_age / 1e6
         self.supplement = self.transition_supplement(ratio[WOMEN, 0])
-        self.ordinary = (
-            calibration * 12 * self.minimum * (old_age + self.survivors) / 1e6 + self.supplement
-        )
+        self.ordinary = calibration * 12 * self.minimum * (old_age + others) / 1e6 + self.supplement
 
         # 13th old-age pension (@eq-13-altersrente).
         lost = np.zeros(N)
@@ -1053,7 +1099,10 @@ class Sheet:
             for group, amount in sums["actual", sex, 2025].items():
                 ages = slice(group * 5, group * 5 + 5 if group < 20 else 111)
                 people = self.people[s, ages].sum(axis=0)
-                need += amount * people / people[0]
+                counted = table("demography/population_before_start")["actual", sex, 2024]
+                oldest = self.people[s, 99:, 0] / self.people[s, 99:, 0].sum()
+                at_2024 = np.r_[[counted[a] for a in range(99)], counted[99] * oldest]
+                need += amount * self.mean_of_ends(people, at_2024[ages].sum()) / people[0]
         self.helplessness = (
             self.number("helplessness_allowance_start")
             * self.minimum
@@ -1163,9 +1212,10 @@ class Sheet:
                     capital = capital * (1 + nominal[i]) - paid * (1 + nominal[i] / 2)
                     self.capital[i] += capital / 1e6
                     self.pot_pension[i] += paid / 1e6
-                    self.relief[i] += (
-                        alive_by_year[year] * min(pension * price[i], mean[s, i]) / 1e6
-                    )
+                    drawing = alive_by_year[year]
+                    if self.number("amounts_from_two_year_ends"):
+                        drawing = (drawing + (alive_by_year[year - 1] if year > first else 0)) / 2
+                    self.relief[i] += drawing * min(pension * price[i], mean[s, i]) / 1e6
         self.expenditure = self.expenditure - self.relief
 
     def solidarity_fund(self) -> None:

@@ -359,6 +359,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [C-5.5](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-5) | Rentenzuschlag: Bemessung und Anpassung | Wie behandelt das Modell den Rentenzuschlag der Übergangsgeneration bei Anpassung, Bemessung und Zahlung? | KI (Claude) |
 | [C-5.6](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-6) | Mittlerer Grundzuschlag | Wie hoch ist der Grundzuschlag des Rentenzuschlags im Mittel? | KI (Claude) |
 | [C-5.7](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-7) | Kürzung des Rentenzuschlags bei unvollständiger Beitragsdauer | Wie kürzt das Modell den Rentenzuschlag bei unvollständiger Beitragsdauer? | KI (Claude) |
+| [C-5.8](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8) | Jahresbeträge aus zwei Jahresenden | Mit welchem Bestand rechnet das Modell Beträge, die über ein ganzes Jahr fliessen? | KI (Claude) |
 
 ### C-6 [Renten im Ausland](C-6-renten-im-ausland.md)
 

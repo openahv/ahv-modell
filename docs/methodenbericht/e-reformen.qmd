@@ -95,8 +95,11 @@ $m_{s,t}$ des Geschlechts in der Schweiz, wie die AHV sie bezahlt (mit dem Kalib
 Bundesbeitrag (Art. 103 AHVG, Entscheid D-5.4):
 
 $$
-E_t = \sum_{c,s} N_t\,\min\bigl(R\,P_t,\; m_{s,t}\bigr)
+E_t = \sum_{c,s} \bar N_t\,\min\bigl(R\,P_t,\; m_{s,t}\bigr)
 $$ {#eq-kap-entlastung}
+
+$\bar N_t$ zählt die Renten des Jahres wie Modul C: das Mittel der Personen an beiden Jahresenden, im ersten Jahr also ein halbes
+Jahr ([@eq-jahresmittel]).
 
 **Wer die Einlagen zahlt.** In der Vorgabe zahlt die AHV (Parameter `birth_capital_financed_by_ahv`): Die Einlagen sind
 eine Ausgabe der AHV. Der Bund trägt davon 20,2 Prozent, weil Art. 103 AHVG den Bundesbeitrag als Anteil der jährlichen

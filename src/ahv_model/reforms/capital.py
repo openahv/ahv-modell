@@ -41,8 +41,10 @@ stays in the pool of the cohort, so the deceased finance the survivors):
 The sum :math:`\sum_t N_t P_t w_t / N_T P_T` is the annuity factor (Rentenbarwert, @eq-kap-barwert);
 it uses the survival probabilities and returns of the model, extended beyond the last model year
 with the values of that year. The pension replaces the pension of the AHV up to its amount
-(Entscheid D-5.4): the relief is :math:`N_t \min(R P_t, m_t)`, with :math:`m_t` the mean old-age
-pension of the sex (@eq-kap-entlastung).
+(Entscheid D-5.4): the relief is :math:`\bar N_t \min(R P_t, m_t)`, with :math:`m_t` the mean
+old-age pension of the sex (@eq-kap-entlastung). :math:`\bar N_t` counts the pensions of the year
+like module C: the mean of the pensions at both ends of the year, half a year in the first one
+(Entscheid C-5.8).
 """
 
 from __future__ import annotations
@@ -51,7 +53,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ahv_model.numerics import MILLION
+from ahv_model.numerics import MILLION, mean_of_year_ends
 
 
 @dataclass(frozen=True)
@@ -238,6 +240,7 @@ def capital_fund(
     price_index: np.ndarray,
     per_birth: np.ndarray,
     mean_pension: np.ndarray,
+    from_two_year_ends: bool = False,
 ) -> CapitalResult:
     r"""Capital pools of all birth cohorts and sexes (module docstring).
 
@@ -260,6 +263,9 @@ def capital_fund(
     mean_pension : numpy.ndarray
         Mean old-age pension in Switzerland in francs per year, ``[year, sex]``; the pension of the
         fund replaces the pension of the AHV up to this amount.
+    from_two_year_ends : bool
+        Whether the pensions that the AHV saves are the mean of the two year ends (Entscheid
+        C-5.8) or those at the end of the year.
 
     Returns
     -------
@@ -310,7 +316,10 @@ def capital_fund(
             first_pensions[cohort, sex] = first_pension
             out_flow += paid[:n_years]
             replaced = np.minimum(pension * prices[:n_years], mean_pension[:, sex])
-            relief[start:] += alive[start:n_years] * replaced[start:] / MILLION
+            drawing = alive[start:n_years]
+            if from_two_year_ends:
+                drawing = mean_of_year_ends(drawing)
+            relief[start:] += drawing * replaced[start:] / MILLION
     stock = by_cohort.sum(axis=0)
     return CapitalResult(
         payments=in_flow,

@@ -2935,6 +2935,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md
 
+  entscheid_c_5_8:
+    title: "Entscheid C-5.8: Jahresbeträge aus zwei Jahresenden"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md
+
   entscheid_c_6_1:
     title: "Entscheid C-6.1: Verhältnis zu den Renten in der Schweiz"
     publisher: OpenAHV

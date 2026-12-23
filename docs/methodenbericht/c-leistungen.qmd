@@ -877,25 +877,36 @@ Sterblichkeit der Schweiz.
 
 ## Renten eines Jahres und Kalibrierung {#sec-jahresmittel}
 
-Die Statistik zählt die Renten im Dezember. Die Renten eines Jahres sind zwölf Monatsrenten mal den Bestand vom
-Dezember ([Entscheid C-5.1 (Renten eines Jahres: Dezember mal
-zwölf)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1); Codestelle:
-`src/ahv_model/benefits/yearly_amounts.py`, Funktion `paid_in_year`):
+Die Statistik zählt die Renten im Dezember, ausbezahlt werden sie über das ganze Jahr. Das Modell nimmt darum das Mittel
+der Bestände am Ende des Vorjahres und am Ende des Jahres ([Entscheid C-5.8 (Jahresbeträge aus zwei
+Jahresenden)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8); Codestelle:
+`src/ahv_model/numerics.py`, Funktion `mean_of_year_ends`):
 
 $$
-A_{\text{ord}}(t) = \kappa_R \cdot 12 \cdot m_{\min}(t) \cdot Z(t)
+\bar X(t) = \tfrac{1}{2}\,\bigl(X(t - 1) + X(t)\bigr)
+$$ {#eq-jahresmittel}
+
+Dieselbe Regel gilt für alles, was über das Jahr fliesst: die Renten jeder Gruppe, die Erwerbstätigen
+([@eq-lohnsumme]) und die Bevölkerung der Hilflosenentschädigung. Die Renten eines Jahres sind zwölf Monatsrenten mal
+diesen Bestand $\bar Z(t)$, gemessen in Minimalrenten (Codestelle: `src/ahv_model/benefits/yearly_amounts.py`, Funktion
+`paid_in_year`):
+
+$$
+A_{\text{ord}}(t) = \kappa_R \cdot 12 \cdot m_{\min}(t) \cdot \bar Z(t)
 $$ {#eq-rentensumme}
+
+Den Dezember vor dem Basisjahr nimmt das Modell aus der Statistik, je Gruppe und geteilt durch die Minimalrente jenes
+Jahres. Eine Rentenanpassung am 1. Januar zählt so nicht als Wachstum des Bestands.
 
 Der einzige Kalibrierungsfaktor $\kappa_R$ = {{< var benefits.calibration >}} ([Entscheid C-5.2
 (Kalibrierungsfaktor der Renten)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-2)) sorgt dafür, dass
 die ordentlichen
 Renten 2025 die Betriebsrechnung treffen; die Posten 2025 stimmen darum auf 0,02 Mio. Franken, weil der Faktor auf
-sechs Stellen gespeichert ist. Gebucht sind 2025 {{< var benefits.booked_to_december_2025 >}} mal der Dezemberbestand
-mal zwölf. Der Faktor ist etwas kleiner als dieses Verhältnis, weil das Modell die Rentenzuschläge der
-Übergangsgeneration (2025: 5 Mio. Franken) eigens rechnet und sie vor dem Teilen abzieht. Woraus der Unterschied
-zwischen der Statistik eines Monats und der Rechnung eines Jahres besteht, weist keine Quelle aus; denkbar sind Zu- und
-Abgänge im Lauf des Jahres, Nachzahlungen, Rückforderungen und Abgrenzungen der Rechnungslegung. So rechnet auch das
-Basismodell des BSV.
+sechs Stellen gespeichert ist. Die Rentenzuschläge der Übergangsgeneration (2025: 5 Mio. Franken) rechnet das Modell
+eigens und zieht sie vor dem Teilen ab. Woraus der Unterschied
+zwischen der Statistik eines Monats und der Rechnung eines Jahres besteht, weist keine Quelle aus; denkbar sind
+Nachzahlungen, Rückforderungen und Abgrenzungen der Rechnungslegung. Das Basismodell des BSV rechnet mit dem Dezember
+mal zwölf.
 
 **$\kappa_R$ ist netto der Rückerstattungsforderungen.** Seit 2025 verrechnet die Rechnungslegung die
 Rückerstattungsforderungen mit den ordentlichen Renten. In der alten stehen sie als eigener negativer Posten (2016 bis
@@ -907,27 +918,16 @@ Hilflosenentschädigung und übrige Ausgaben starten mit ihrem gebuchten Betrag 
 Rechnung, keine weiteren Kalibrierungsfaktoren. Der Startwert der übrigen Ausgaben ist 510,60 Mio. Franken: die
 Ausgaben 2025 abzüglich der ordentlichen Renten und der Hilflosenentschädigung der Betriebsrechnung.
 
-**Dezemberbestand oder Jahresmittel.** Nach der Zahlungsweise läge es näher, mit dem Mittel der Bestände am Ende des
-Vorjahres und des Jahres zu rechnen, weil Renten über das ganze Jahr fliessen. Die Daten trennen die zwei Wege nicht.
-Netto der Rückerstattungsforderungen, wie der Faktor gemessen ist, lag das Verhältnis der gebuchten ordentlichen
-Renten zum Dezemberbestand mal zwölf 2016 bis 2024 bei {{< var finance.ratio_december_min >}} bis
-{{< var finance.ratio_december_max >}}, zum Mittel zweier Dezember bei {{< var finance.ratio_mean_min >}} bis
-{{< var finance.ratio_mean_max >}}; dabei ist der Dezember des Vorjahres auf die Minimalrente des Jahres gehoben, damit
-eine Rentenanpassung am 1. Januar nicht als Wachstum des Bestands zählt. Beide Verhältnisse schwanken ähnlich wenig.
-Ihre Steigung gegen das reale Wachstum des Bestands ({{< var finance.december_growth_min >}} bis
-{{< var finance.december_growth_max >}} Prozent pro Jahr) ist {{< var finance.ratio_december_slope >}} ±
-{{< var finance.ratio_december_slope_error >}} und {{< var finance.ratio_mean_slope >}} ±
-{{< var finance.ratio_mean_slope_error >}}. Wären die gebuchten Renten der Dezemberbestand mal einem festen Faktor,
-wären 0 und +0,5 zu erwarten, beim Mittel mal einem festen Faktor −0,5 und 0; die gemessenen Werte liegen dazwischen. Brutto lag das Verhältnis zum Dezemberbestand in der alten Rechnungslegung (2015 bis 2024) über 1;
-der Sprung im Jahr 2024 kommt allein von der Verrechnung der Rückerstattungen. Das Modell bleibt beim Dezemberbestand
-([Entscheid C-5.1 (Renten eines Jahres: Dezember mal
-zwölf)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1)): Ein Fehler ist nicht belegt.
-Der feste Faktor enthält aber den Unterschied der beiden Zeitpunkte beim Wachstum der Jahre 2015 bis 2025; wächst der
-Bestand später langsamer (im Modell real {{< var finance.stock_growth_2040 >}} Prozent 2040,
-{{< var finance.stock_growth_2070 >}} Prozent 2070 und {{< var finance.stock_growth_2130 >}} Prozent 2130), kann
-er die Ausgaben unterschätzen. Zahlen und Wirkung der Alternative stehen im Kapitel
-[Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-jahresmittel). Die 13. Altersrente rechnet weiter nach
-bezogenen Monaten: Das ist Gesetz, keine Konvention der Rechnung.
+**Dezemberbestand oder Jahresmittel.** Die Rechnung entscheidet, sobald man weit genug zurückschaut. Das Verhältnis der
+gebuchten Renten (ordentliche und ausserordentliche, netto der Rückerstattungen) zum Bestand mal zwölf streute 2005 bis
+2025 beim Dezember um 0,19 Prozentpunkte und beim Mittel zweier Dezember um 0,06. Beim Dezember hängt es am Wachstum des
+Bestands (Steigung −0,45 ± 0,03, bei einer richtigen Regel wäre sie null), beim Mittel nicht (0,04 ± 0,03). Das Jahr 2005
+zeigt es am deutlichsten: Das Referenzalter der Frauen stieg, der Bestand wuchs kaum. In den Jahren 2016 bis 2025 allein
+trennen die Daten die zwei Wege nicht, weil das Wachstum dort kaum schwankt.
+
+Den Unterschied sieht man vor allem im Jahr einer Reform. Steigt das Referenzalter am 1. Januar 2030 um ein Jahr, fehlt
+Ende Jahr ein ganzer Jahrgang, im Lauf des Jahres im Mittel ein halber. Im ersten Jahr spart die Reform darum rund halb so
+viel wie später. Die 13. Altersrente rechnet weiter nach bezogenen Monaten: Das ist Gesetz, keine Konvention der Rechnung.
 
 {{< generated benefits-accounts.md >}}
 
@@ -1135,10 +1135,11 @@ Zuschlag enthalten, sagt die Statistik nicht (2025 höchstens 1,3 Prozent der Re
   `src/ahv_model/benefits/other_expenditure.py`). Start ist der gebuchte Betrag der Betriebsrechnung 2025
   (732 Mio. Franken). Er folgt der Minimalrente und der Bevölkerung nach Altersklassen: Die Statistik vom Dezember 2025
   gibt für jede Fünfjahresklasse $j$ ab 60 Jahren und jedes Geschlecht den Betrag je Person der Bevölkerung
-  $b_{s,j}$; diese Beträge bleiben im Verhältnis zueinander fest (Quelle `bfs_ahv_hilflosenentschaedigung_alter`):
+  $b_{s,j}$; diese Beträge bleiben im Verhältnis zueinander fest (Quelle `bfs_ahv_hilflosenentschaedigung_alter`). $\bar P$ ist
+  das Mittel der Bevölkerung an beiden Jahresenden ([@eq-jahresmittel]):
 
   $$
-  H(t) = H(t_0)\, \frac{m_{\min}(t) \sum_{s,j} b_{s,j}\, P_{s,j}(t)}{m_{\min}(t_0) \sum_{s,j} b_{s,j}\, P_{s,j}(t_0)}
+  H(t) = H(t_0)\, \frac{m_{\min}(t) \sum_{s,j} b_{s,j}\, \bar P_{s,j}(t)}{m_{\min}(t_0) \sum_{s,j} b_{s,j}\, \bar P_{s,j}(t_0)}
   $$ {#eq-hilflosenentschaedigung}
 
   Der gebuchte Betrag ist das 1,169-Fache der Dezembersummen der Statistik mal zwölf; die Statistik bestimmt also die Verteilung nach

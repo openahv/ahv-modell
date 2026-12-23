@@ -1,6 +1,6 @@
 """Write the tables of module C (benefits) from the cubes of the BFS.
 
-Three files in ``data/processed/benefits/``. Every line is one cell of the original file, unchanged,
+Four files in ``data/processed/benefits/``. Every line is one cell of the original file, unchanged,
 with its source and location (decision Q-2.8). Nothing is summed, normalised or scaled
 here; that is done by the formulas of the model.
 
@@ -13,6 +13,9 @@ here; that is done by the formulas of the model.
 ``helplessness_allowance_sums.csv``
     Sum of the helplessness allowances of December in thousand francs per month, all degrees,
     nine classes of age, 2015 to 2025. Source: ``bfs_ahv_hilflosenentschaedigung_alter``.
+``pension_sums_by_type.csv``
+    Sum of the pensions of every type in December in thousand francs per month, 2014 to 2025.
+    Source: ``bfs_ahv_renten_wohnsitz_staatsangehoerigkeit``.
 
 The two pension files hold the actual values (``actual``) of the years 2011 to 2025, all
 nationalities together, men and women apart. 2021 to 2025 serve the projection; the years
@@ -30,6 +33,11 @@ knows only classes of five years, so the column ``age`` holds the class as a num
 bound of the class divided by five (12 = 60 to 64 years, 13 = 65 to 69, ..., 19 = 95 to 99, 20 =
 100 years and older).
 
+The file by type holds the old-age pensions in Switzerland and abroad and the pensions of the
+survivors and the children in both places together, men and women apart. The yearly amounts need the
+stock of the December before each base year (decision C-5.8). The column ``age`` holds the type as a
+number (:data:`PENSION_TYPES`).
+
 Checks (a ``LayoutError`` instead of wrong numbers): every number is finite and not negative,
 the numbers of pensions are whole, and for every sex (and year) the numbers by age, or by class
 of age, add up to the total of the cube (to 1e-6; the cubes hold «Alter - Total» and
@@ -37,7 +45,7 @@ of age, add up to the total of the cube (to 1e-6; the cubes hold «Alter - Total
 
 Usage::
 
-    uv run python scripts/processed_leistungen.py          # write the three files
+    uv run python scripts/processed_leistungen.py          # write the four files
     uv run python scripts/processed_leistungen.py --check  # only compare
 """
 
@@ -83,10 +91,29 @@ ALLOWANCE_CLASSES = {  # age (lower bound of the class divided by five) -> value
     20: "100 Jahre und älter",
 }
 
+TYPE_SOURCE_ID = "bfs_ahv_renten_wohnsitz_staatsangehoerigkeit"
+TYPE_CUBE = "px-x-1305000000_101"
+TYPE_YEARS = tuple(range(2014, 2026))  # 2014 to 2025
+TYPE_OBSERVATION = "Rentensumme in tausend Franken"
+EVERYWHERE = "Wohnsitzstaat - Total"
+BOTH_SEXES = "Geschlecht - Total"
+PENSION_TYPES = {  # type as a number -> (value of «Rententyp», value of «Wohnsitzstaat»)
+    0: ("Altersrente", "Schweiz"),
+    1: ("Altersrente", "Ausland"),
+    2: ("Witwer/Witwe", EVERYWHERE),
+    3: ("Waise (Vater)", EVERYWHERE),
+    4: ("Waise (Mutter)", EVERYWHERE),
+    5: ("Waise (doppelt)", EVERYWHERE),
+    6: ("Zusatzrente für Kinder (Vater)", EVERYWHERE),
+    7: ("Zusatzrente für Kinder (Mutter)", EVERYWHERE),
+    8: ("Zusatzrente für Ehepartner", EVERYWHERE),
+}
+
 EXPECTED_VALUES = {
     "old_age_pensions_switzerland": len(YEARS) * len(SEXES) * len(AGES),
     "old_age_pension_sums_switzerland": len(YEARS) * len(SEXES) * len(AGES),
     "helplessness_allowance_sums": len(ALLOWANCE_YEARS) * len(SEXES) * len(ALLOWANCE_CLASSES),
+    "pension_sums_by_type": len(TYPE_YEARS) * len(SEXES) * len(PENSION_TYPES),
 }
 
 
@@ -245,11 +272,59 @@ def build_allowance_sums(registry: SourceRegistry, repo_root: Path) -> pd.DataFr
     return pd.DataFrame(rows)
 
 
+def build_sums_by_type(registry: SourceRegistry, repo_root: Path) -> pd.DataFrame:
+    """Monthly sum of the pensions of every type by sex of the recipient, December 2014 to 2025.
+
+    The age of a row is the type as a number (:data:`PENSION_TYPES`). Men and women add up to the
+    total of the cube.
+    """
+    table = cube(raw_file(registry, TYPE_SOURCE_ID, repo_root))
+    rows: list[dict[str, object]] = []
+    for number, (pension_type, place) in PENSION_TYPES.items():
+        for year in TYPE_YEARS:
+            cell = {
+                "Beobachtungseinheit": TYPE_OBSERVATION,
+                "Rententyp": pension_type,
+                "Wohnsitzstaat (Kategorie)": place,
+                "Staatsangehörigkeit (Kategorie)": NATIONALITY,
+                "Jahr": str(year),
+            }
+            values: list[float] = []
+            for sex, (cube_sex, sex_label) in SEXES.items():
+                at = (
+                    f"Würfel {TYPE_CUBE}: Rententyp «{pension_type}», Wohnsitzstaat (Kategorie) "
+                    f"«{place}», Staatsangehörigkeit (Kategorie) «{NATIONALITY}», Geschlecht "
+                    f"«{cube_sex}», Beobachtungseinheit «{TYPE_OBSERVATION}», Jahr «{year}»"
+                )
+                value = checked(
+                    float(table.select({**cell, "Geschlecht": cube_sex})), at, whole=False
+                )
+                values.append(value)
+                rows.append(
+                    {
+                        "quantity": "pension_sums_by_type",
+                        "label": f"{TYPE_OBSERVATION}, {pension_type}, {place}, {sex_label}",
+                        "sex": sex,
+                        "age": number,
+                        "scenario": "actual",
+                        "year": year,
+                        "value": value,
+                        "unit": "tausend Franken pro Monat",
+                        "source_id": TYPE_SOURCE_ID,
+                        "at": at,
+                    }
+                )
+            total = float(table.select({**cell, "Geschlecht": BOTH_SEXES}))
+            check_total(values, total, f"Würfel {TYPE_CUBE}, {pension_type}, {place} {year}")
+    return pd.DataFrame(rows)
+
+
 Build = Callable[[SourceRegistry, Path], pd.DataFrame]
 TABLES: dict[str, Build] = {
     "old_age_pensions_switzerland": build_pensions,
     "old_age_pension_sums_switzerland": build_pension_sums,
     "helplessness_allowance_sums": build_allowance_sums,
+    "pension_sums_by_type": build_sums_by_type,
 }
 
 
@@ -266,8 +341,8 @@ def with_count_check(name: str) -> Build:
 
 
 def main() -> int:
-    """Write or check all three files; exit code 1 if one of them fails."""
-    description = "Tabellen von Modul C (Leistungen) aus dem Würfel des BFS schreiben"
+    """Write or check all four files; exit code 1 if one of them fails."""
+    description = "Tabellen von Modul C (Leistungen) aus den Würfeln des BFS schreiben"
     codes = [
         run_reference_script(
             with_count_check(name), TARGET_DIR / f"{name}.csv", EXTRA_COLUMNS, description

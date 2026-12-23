@@ -217,8 +217,8 @@ Codestelle: `src/ahv_model/labour/income.py`, Funktionen `gross_income_start` (S
 `ahv_income`.
 
 $$
-L_s(t) = \bigl(\theta^{\text{L}}_s\,L(t_0) + \bar F_s(t_0)\,P^R_s(t_0)\bigr)\,\frac{V_s(t)}{V_s(t_0)}\,I_L(t)\,I_{S,s}(t)
-    - \bar F_s(t)\,P^R_s(t), \qquad L(t) = \sum_s L_s(t)
+L_s(t) = \bigl(\theta^{\text{L}}_s\,L(t_0) + \bar F_s(t_0)\,\bar P^R_s(t_0)\bigr)\,\frac{\bar V_s(t)}{\bar V_s(t_0)}\,I_L(t)\,I_{S,s}(t)
+    - \bar F_s(t)\,\bar P^R_s(t), \qquad L(t) = \sum_s L_s(t)
 $$ {#eq-lohnsumme}
 
 $L(t_0)$ ist das AHV-pflichtige Einkommen 2025 der Sozialversicherungsstatistik ({{< var labour.ahv_income_2025 >}}
@@ -231,11 +231,13 @@ Erwerbstätigen nach dem Referenzalter, auf dem sie keine Beiträge zahlen (näc
 2025 ist schon nach dem Freibetrag; vor dem Freibetrag wächst es mit Erwerbsvolumen, Löhnen und Strukturfaktor, und der
 freie Teil des Jahres geht davon ab.
 
-Die Gleichung nimmt Bestände am 31. Dezember (Bevölkerung, Erwerbsquoten, Grenzgänger), die Einkommen fliessen über
-das ganze Jahr. Mit dem Mittel zweier Jahresenden als Erwerbsvolumen eines Jahres lägen die Beiträge 2030 um 0,15
-Prozent, 2040 um 0,25 Prozent und 2055 um 0,44 Prozent höher (für 2025 mit dem Wachstum von 2026 gerechnet, weil
-das Modell Ende 2025 beginnt; `tests/test_labour_model.py`). Das betrifft die Leistungen in Modul C genauso;
-beide Module rechnen darum mit dem Bestand am 31. Dezember (offene Frage 2 am Ende des Kapitels).
+Bevölkerung, Erwerbsquoten und Grenzgänger sind Bestände am 31. Dezember, die Einkommen fliessen über das ganze Jahr.
+Erwerbsvolumen $\bar V$ und Erwerbstätige nach dem Referenzalter $\bar P^R$ sind darum das Mittel zweier Jahresenden
+([@eq-jahresmittel]; [Entscheid C-5.8 (Jahresbeträge aus zwei
+Jahresenden)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)), wie die Renten in Modul C. Das
+Ende des Jahres vor dem Basisjahr rechnet das Modell mit denselben Formeln: beobachtete Bevölkerung, Erwerbsquoten jenes
+Jahres aus derselben Tabelle und Grenzgänger, die der beobachteten Reihe der Jahresmittel folgen. Die Zahl der
+Kurzaufenthalter bleibt. 2025 wuchs das Volumen so um 0,6 Prozent bei den Männern und 1,7 Prozent bei den Frauen.
 
 ### Freibetrag nach dem Referenzalter {#sec-freibetrag}
 

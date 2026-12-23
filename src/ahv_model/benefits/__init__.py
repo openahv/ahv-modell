@@ -90,13 +90,18 @@ from ahv_model.benefits.women_take_up import (
     with_early_drawing_of_women,
     without_widows,
 )
-from ahv_model.benefits.yearly_amounts import paid_in_year
+from ahv_model.benefits.yearly_amounts import (
+    mean_of_year_ends,
+    paid_in_year,
+    pensions_before_start,
+)
 from ahv_model.benefits.yearly_table import YEARLY_COLUMNS, check_benefits
 from ahv_model.demography import MEN, WOMEN, DemographyResults
 from ahv_model.labour import SEX_NAMES, LabourResults
 from ahv_model.numerics import MILLION
 from ahv_model.parameters import ResolvedParameters
 from ahv_model.reference_age import current_law_reference_ages
+from ahv_model.year_before import from_two_year_ends, population_before_start
 
 __all__ = [
     "YEARLY_COLUMNS",
@@ -329,9 +334,25 @@ def run_benefits(
     old_age_stock = np.concatenate([stock_switzerland, abroad.stock], axis=1)
     old_age_items = np.concatenate([old_age_stock, contribution_years], axis=1)
 
+    other_stock = survivors.stock()
+    after_ruling = survivors.widowers_after_ruling[:, None]
+    parts = {"commuters": abroad.commuter_supplement, "emigrants": abroad.emigrants}
+    population_before = None
+    if from_two_year_ends(parameters):  # decision C-5.8
+        before = pensions_before_start(parameters)
+        widowers = GROUPS.index("widowers")
+        growth = before.others[widowers] / other_stock[0, widowers]
+        after_ruling = mean_of_year_ends(after_ruling, after_ruling[0] * growth)
+        old_age_items = mean_of_year_ends(
+            old_age_items, np.append(before.old_age, contribution_years[0])
+        )
+        other_stock = mean_of_year_ends(other_stock, before.others)
+        parts = {name: mean_of_year_ends(part, part[0]) for name, part in parts.items()}
+        population_before = population_before_start(parameters, population[0])
+
     calibration = parameters["pension_calibration"]
     old_age = paid_in_year(calibration, pension, old_age_items)
-    other = paid_in_year(calibration, pension, survivors.stock())
+    other = paid_in_year(calibration, pension, other_stock)
     paid = dict(zip(GROUPS, other.T, strict=True))
     paid_old_age = old_age.sum(axis=1)
     paid_switzerland = old_age[:, : len(SEX_NAMES)].sum(axis=1)
@@ -350,7 +371,7 @@ def run_benefits(
         parameters, population, recipients, stock_switzerland[0], abroad.stock[0]
     )
     ordinary = paid_old_age + other.sum(axis=1) + supplements
-    helplessness = helplessness_allowances(parameters, population, pension)
+    helplessness = helplessness_allowances(parameters, population, pension, population_before)
     remaining = scaled_with(other_expenditure_start(parameters), ordinary)
     expenditure = ordinary + thirteenth + helplessness + remaining
     with_thirteenth = parameters["thirteenth_pension_twelfths"] > 0
@@ -370,17 +391,15 @@ def run_benefits(
         "child_pensions": paid["children"] + paid["spouses"],
         "widow_pensions": paid["widows"],
         "widower_pensions": paid["widowers"],
-        "widower_pensions_after_ruling": paid_in_year(
-            calibration, pension, survivors.widowers_after_ruling[:, None]
-        )[:, 0],
+        "widower_pensions_after_ruling": paid_in_year(calibration, pension, after_ruling)[:, 0],
         "orphan_pensions": paid["orphans"],
         "spouse_supplements": paid["spouses"],
         "commuter_share": abroad.commuter_share,
         "old_age_pensions_abroad_commuters": paid_in_year(
-            calibration, pension, abroad.commuter_supplement
+            calibration, pension, parts["commuters"]
         ).sum(axis=1),
         "old_age_pensions_abroad_emigrants": paid_in_year(
-            calibration, pension, abroad.emigrants
+            calibration, pension, parts["emigrants"]
         ).sum(axis=1),
         "transition_supplements": supplements,
         "ordinary_pensions": ordinary,

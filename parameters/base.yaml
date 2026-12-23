@@ -3402,38 +3402,62 @@ parameters:
     label: Kalibrierungsfaktor der Renten
     description: >-
       Verhältnis der ordentlichen Renten laut Betriebsrechnung 2025 zu den Renten, die das Modell aus der
-      AHV-Statistik rechnet (zwölf Monatsrenten mal den Bestand vom Dezember 2025, ohne die Rentenzuschläge
-      der Übergangsgeneration). Er gleicht den Unterschied zwischen der Statistik eines Monats und der Rechnung
-      eines ganzen Jahres aus und bleibt in allen Jahren gleich. Vorbehalt: Er enthält den Unterschied zwischen
-      dem Dezemberbestand und dem Mittel des Jahres beim Wachstum des Bestands der Jahre 2015 bis 2025 (real rund
-      1,6 bis 2,1 Prozent pro Jahr). Wächst der Bestand später langsamer, kann er die Ausgaben nach 2040 um einige
-      Zehntelprozent unterschätzen (Kapitel «Unklarheiten und Streitpunkte», Renten eines Jahres).
+      AHV-Statistik rechnet (zwölf Monatsrenten mal das Mittel der Bestände vom Dezember 2024 und 2025, ohne die
+      Rentenzuschläge der Übergangsgeneration). Er gleicht den Unterschied zwischen Statistik und Rechnung aus und
+      bleibt in allen Jahren gleich.
     unit: ohne Einheit
     kind: calibration
     set_by: KI (Claude)
     no_alternative: >-
-      Eichung im Basisjahr 2025 an der Betriebsrechnung, zeitlich fest. Alternativen mit Wirkung: Wert 1 (ohne
-      Faktor) in «Alle Annahmen»; das Mittel zweier Dezember im Kapitel «Unklarheiten und Streitpunkte». Drift in
-      der Rückrechnung: Kapitel «Validierung».
-    value: 0.994611
+      Eichung im Basisjahr 2025 an der Betriebsrechnung, zeitlich fest. Alternative mit Wirkung: Wert 1 (ohne
+      Faktor) in «Alle Annahmen». Drift in der Rückrechnung: Kapitel «Validierung».
+    value: 1.003500
     scenarios: {}
-    slider: {min: 0.985, max: 1.005, step: 0.000001}
+    slider: {min: 0.985, max: 1.015, step: 0.000001}
     sources:
       - {id: entscheid_c_5_2, at: "Entscheid C-5.2"}
-      - {id: entscheid_c_5_1, at: "Entscheid C-5.1"}
+      - {id: entscheid_c_5_8, at: "Entscheid C-5.8"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rentensumme in tausend Franken nach Rententyp, Dezember 2024 und 2025"}
       - {id: entscheid_v_1_4, at: "Entscheid V-1.4"}
       - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle CD26 (Ordentliche Renten 2025)"}
     rationale: >-
       Einziger Kalibrierungsfaktor von Modul C, zeitlich fest (Entscheide C-5.2 und V-1.4). Das Modell rechnet
-      aus der AHV-Statistik 52 369,29 Mio. Franken Renten für 2025 (Bestand vom Dezember mal zwölf Monatsrenten)
-      und 5,01 Mio. Franken Rentenzuschläge, die es eigens rechnet; gebucht sind 52 092,06 Mio. Franken
-      ordentliche Renten. (52 092,06 − 5,01) / 52 369,29 = 0,994611. Ohne den Abzug der Rentenzuschläge
-      ist das Verhältnis der gebuchten Renten zum Dezemberbestand mal zwölf 52 092,06 / 52 369,29 = 0,9947.
-      Netto der Rückerstattungen lag es 2016–2024 bei 0,9947 bis 0,9965, beim Mittel zweier Dezember (Vorjahr auf
-      die Minimalrente gehoben) bei 1,0032 bis 1,0051; die Daten trennen die zwei Wege nicht (Entscheide C-5.1
-      und C-5.2). Woraus der Unterschied zwischen
-      Statistik und Rechnung besteht, weist keine Quelle aus; denkbar sind Zu- und Abgänge im Lauf des
-      Jahres, Nachzahlungen, Rückforderungen und Abgrenzungen der Rechnungslegung.
+      aus der AHV-Statistik 51 905,39 Mio. Franken Renten für 2025 (Mittel der Bestände vom Dezember 2024 und 2025,
+      gemessen in Minimalrenten, mal zwölf Monatsrenten) und 5,01 Mio. Franken Rentenzuschläge, die es eigens
+      rechnet; gebucht sind 52 092,06 Mio. Franken ordentliche Renten. (52 092,06 − 5,01) / 51 905,39 = 1,003500.
+      Mit dem Dezember allein wären es 0,994611, und der Faktor hinge am Wachstum des Bestands im Jahr 2025
+      (Entscheid C-5.8). Woraus der Rest besteht, weist keine Quelle aus; denkbar sind Nachzahlungen,
+      Rückforderungen und Abgrenzungen der Rechnungslegung.
+
+  amounts_from_two_year_ends:
+    label: Jahresbeträge aus dem Mittel zweier Jahresenden
+    description: >-
+      Mit 1 rechnet das Modell alles, was über das Jahr fliesst (Renten, Einkommen, Freibeträge,
+      Hilflosenentschädigung), mit dem Mittel der Bestände am Ende des Vorjahres und am Ende des Jahres. Mit 0
+      gilt der Bestand vom 31. Dezember für das ganze Jahr, wie vorher. Der Kalibrierungsfaktor der Renten gehört
+      zu diesem Wert: 1,003500 mit 1 und 0,994611 mit 0.
+    unit: 1 = ein, 0 = aus
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Schalter für den Vergleich, kein Wert.
+    value: 1
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Schalter für den Vergleich mit und ohne die Regel, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_5_8, at: "Entscheid C-5.8"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rentensumme in tausend Franken nach Rententyp, Dezember 2001 bis 2025"}
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zeilen «Ordentliche Renten» und «Rückerstattungsforderungen, netto», 2005 bis 2025"}
+    rationale: >-
+      Renten und Löhne fliessen über das ganze Jahr. Die Betriebsrechnung ab 2005 folgt dem Mittel zweier Dezember
+      und nicht dem Dezember mal zwölf (Entscheid C-5.8).
 
   # ============================================================================================
   # AHV-Fonds (Rechnung 2025 und Annahmen des BSV)
@@ -5617,6 +5641,27 @@ tables:
       auf (Entscheid A-1.4). Die Jahre 2015 bis 2024 stehen im selben Würfel; die Rückrechnung nimmt
       die Ist-Bevölkerung jedes Jahres (Entscheid V-2.1).
 
+  population_before_start:
+    label: Ständige Wohnbevölkerung am Ende des Jahres vor jedem Basisjahr (beobachtet)
+    description: >-
+      Bestand am 31.12. der Jahre 2014, 2016, 2018, 2020, 2022 und 2024 nach Geschlecht und Alter. Die Beträge des
+      Basisjahres brauchen die Bestände an beiden Enden des Jahres. 2024 gehört zur Projektion ab 2025, die übrigen
+      zu den Rückrechnungen ab 2015, 2017, 2019, 2021 und 2023. Das Alter 99 steht für «99 Jahre und mehr».
+    unit: Personen
+    kind: official
+    file: data/processed/demography/population_before_start.csv
+    scenarios: [actual]
+    years: [2014, 2016, 2018, 2020, 2022, 2024]
+    sexes: [men, women]
+    ages: {first: 0, last: 99}
+    bounds: {min: 0.0, max: 200000.0}
+    horizon: 2024
+    sources: [bfs_staendige_wohnbevoelkerung_alter]
+    rationale: >-
+      Definitive Ergebnisse der Statistik der Bevölkerung und der Haushalte (STATPOP). Eine eigene Tabelle, weil
+      die Prognosen mit alten Szenarien des BFS die Tabelle «population_observed» austauschen, den Stand vor dem
+      Start aber nicht (Entscheid C-5.8).
+
   population_scenarios:
     label: Ständige Wohnbevölkerung Ende 2025 in den Szenarien des BFS
     description: >-
@@ -5927,6 +5972,27 @@ tables:
       AHV-Statistik des BSV, publiziert vom BFS. Mit dem Alter steigt der Anteil der Personen mit
       Hilflosenentschädigung stark; darum folgt sie der Bevölkerung nach Altersklassen und nicht der Summe der
       Altersrenten (Entscheid C-7.1). Einzelne Alter weist die Statistik nicht aus.
+
+  pension_sums_by_type:
+    label: Rentensummen der AHV nach Rententyp und Geschlecht, Dezember 2014 bis 2025
+    description: >-
+      Summe der Monatsrenten im Dezember nach Rententyp und Geschlecht der Person, die sie erhält. Die Spalte «age»
+      nennt den Typ, nicht ein Alter: 0 Altersrente in der Schweiz, 1 Altersrente im Ausland, 2 Witwen- und
+      Witwerrente, 3 bis 5 Waisenrente (Vater, Mutter, doppelt), 6 und 7 Kinderrente (Vater, Mutter), 8 Zusatzrente
+      für Ehepartner. 2 bis 8 zählen die Schweiz und das Ausland zusammen.
+    unit: tausend Franken pro Monat
+    kind: official
+    file: data/processed/benefits/pension_sums_by_type.csv
+    scenarios: [actual]
+    years: [2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [men, women]
+    ages: {first: 0, last: 8}
+    bounds: {min: 0.0, max: 5000000.0}
+    horizon: 2025
+    sources: [bfs_ahv_renten_wohnsitz_staatsangehoerigkeit]
+    rationale: >-
+      Die Renten eines Jahres rechnet das Modell aus dem Mittel zweier Dezember. Für das Basisjahr braucht es den
+      Dezember des Vorjahres (Entscheid C-5.8).
 
   cross_border_commuters_observed:
     label: Ausländische Grenzgänger, Jahresmittel 1991 bis 2025
