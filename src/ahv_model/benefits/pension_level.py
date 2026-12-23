@@ -59,6 +59,7 @@ import numpy as np
 
 from ahv_model.benefits.contribution_years import new_pension_factor
 from ahv_model.benefits.start_values import start_by_sex
+from ahv_model.demography import WOMEN
 from ahv_model.labour import by_sex
 from ahv_model.numerics import THOUSAND
 from ahv_model.parameters import ResolvedParameters
@@ -231,6 +232,62 @@ def pension_statistics_start(parameters: ResolvedParameters) -> StartPensions:
     early_counts = start_by_sex(parameters, "old_age_pensions_early")
     early_sums = start_by_sex(parameters, "old_age_pension_sum_early")
     return StartPensions(sums * THOUSAND / counts, early_sums * THOUSAND / early_counts)
+
+
+def cut_for_years_drawn(
+    parameters: ResolvedParameters,
+    wedge: np.ndarray,
+    extension: np.ndarray,
+    early_share: np.ndarray,
+    early_level: float,
+    entry_age: int,
+) -> np.ndarray:
+    r"""Share by which another reference age or another rate cuts the pensions (decision C-1.7).
+
+    The cut is linear in the years drawn before the reference age (Art. 40a AHVG, Art. 56bis
+    AHVV), so all cuts of a cohort together are the rate times the years drawn early. The take-up
+    profile pays these years: everybody :math:`(1 - \lambda)\Delta`, the early drawers (share
+    :math:`\omega_s`) the whole window :math:`n^{\text{V}}_0 + e`. Their pension before the cut is
+    the part :math:`\gamma = \varepsilon_m / (1 - \rho(t_0)\,n^{\text{V}}_0)` of a new pension, at
+    most 1. The observed pensions of the base year already contain
+    :math:`\rho(t_0)\,\gamma\,\omega_s\,n^{\text{V}}_0`:
+
+    .. math::
+
+        \kappa_s(t) = \rho(t)\,\bigl((1 - \lambda)\Delta + \gamma\,\omega_s\, e\bigr)
+            + \gamma\,\omega_s\, n^{\text{V}}_0\,\bigl(\tilde\rho_s(t) - \rho(t_0)\bigr)
+
+    A new rate holds for new early drawing only: :math:`\tilde\rho_s(t) = \rho(t - 1)`, because the
+    cohort that reaches the entry age in :math:`t` drew before. Women of the transition cohorts have
+    rates of their own (Art. 40c AHVG), for them :math:`\tilde\rho_w = \rho(t_0)`.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with the rate :math:`\rho(t)` and the years :math:`n^{\text{V}}_0`.
+    wedge : numpy.ndarray
+        :math:`(1 - \lambda)\Delta` for the cohort that reaches the entry age, ``[year, sex]``.
+    extension : numpy.ndarray
+        :math:`e`, years by which the window of early drawing grows, same shape.
+    early_share : numpy.ndarray
+        :math:`\omega_s`, share of early drawers among the pensioners, ``[sex]``.
+    early_level : float
+        :math:`\varepsilon_m`, pension drawn early against the new pension, men.
+    entry_age : int
+        Age at which a cohort enters the statistics by age.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`\kappa_s(t)`, share, ``[year, sex]``; exactly 0 under current law.
+    """
+    rate = parameters["early_withdrawal_reduction_rate"]
+    years = parameters.at_start("early_withdrawal_years")
+    drawn = early_level / max(1 - rate[0] * years, early_level) * early_share[None, :]
+    before = np.repeat(np.concatenate([rate[:1], rate[:-1]])[:, None], len(early_share), axis=1)
+    last = parameters.at_start("early_withdrawal_transition_last_cohort")
+    before[parameters.years - entry_age <= last, WOMEN] = rate[0]
+    return rate[:, None] * (wedge + drawn * extension) + drawn * years * (before - rate[0])
 
 
 def early_drawing_reduction(

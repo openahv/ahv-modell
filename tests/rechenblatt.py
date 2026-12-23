@@ -661,9 +661,19 @@ class Sheet:
     def changed_new_pension(self, s: int, new: np.ndarray, ceiling: np.ndarray) -> np.ndarray:
         """Apply the levers on the new pension: contribution years, credits, cut for early drawing (in this order)."""
         share = self.early_rate_of(s) / self.quota[s][1]
-        cut = self.path("early_withdrawal_reduction_rate") * (
-            self.age_run[s, 65] - self.age_claim[s, 65] + share * self.window_change[s, 65] / 2
+        # Cut by the years drawn before the reference age (@eq-kuerzung); a new rate only for new early drawing.
+        rate, window = (
+            self.path("early_withdrawal_reduction_rate"),
+            self.number("early_withdrawal_years"),
         )
+        share *= self.men_drawing_early() / (1 - rate[0] * window)
+        before = np.r_[rate[0], rate[:-1]]
+        if s == WOMEN:
+            last = self.number("early_withdrawal_transition_last_cohort")
+            before = np.where(last + 65 >= YEARS, rate[0], before)
+        everybody = self.age_run[s, 65] - self.age_claim[s, 65]
+        cut = rate * (everybody + share * self.window_change[s, 65])
+        cut += share * window * (before - rate[0])
         credit = self.number("credit_effect_new_pension") * (
             self.path("credit_effect_factor") * self.fertility_effect() - 1
         )
@@ -671,6 +681,13 @@ class Sheet:
         new = new * self.years_factor(s)
         credited = np.minimum(ceiling, new + credit) if credit.any() else new
         return np.minimum(ceiling, credited * (1 - cut))
+
+    def men_drawing_early(self) -> float:
+        """Return the pension of the men below 65 against that at 65, December 2025."""
+        early = self.number("old_age_pension_sum_early_men") * 1000
+        count = table("benefits/old_age_pensions_switzerland")["actual", "men", 2025][65]
+        amount = table("benefits/old_age_pension_sums_switzerland")["actual", "men", 2025][65]
+        return early / self.number("old_age_pensions_early_men") / (amount * 1000 / count)
 
     def years_factor(self, s: int) -> np.ndarray:
         """Return the change of the new pension through the contribution years (@eq-beitragsjahre)."""

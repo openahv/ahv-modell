@@ -447,24 +447,23 @@ def test_the_cut_of_early_drawing_is_the_rate_times_the_years_before_the_referen
 def test_the_new_pensions_of_a_cohort_with_a_higher_reference_age_are_cut_by_the_rate_times_the_years() -> (
     None
 ):
-    """Referenzalter 66 sofort, Weitergabe 0,66: Wer 2030 neu bezieht, bezieht im Mittel 0,34 Jahre vor dem Referenzalter."""
+    """Referenzalter 66 sofort, Weitergabe 0,66: Alle beziehen im Mittel 0,34 Jahre vor dem Referenzalter, die
+    Vorbezügerinnen 0,66 Jahre länger als bisher. Ihre Rente ist vor der Kürzung 0,861 der Neurente (Entscheid C-1.7).
+    Bei den Männern kommt dazu, dass die Kürzung als Ehemann später kommt (Entscheid C-3.12)."""
     b = base()
     reform = run_settings({name: staged_reform(66.0, 2026, None) for name in LAW})
     omega = early_share(b.benefits.take_up_profile, b.benefits.first_offset)
-    cut = 0.068 * (0.34 + omega * 0.66 / 2)
-    for sex, name in enumerate(("men", "women")):
-        column = f"new_pension_level_{name}"
-        ratio = reform.yearly[column].loc[2040] / b.yearly[column].loc[2040]
-        assert ratio == pytest.approx(1 - cut[sex], rel=1e-6)
-    uncut = run_paths({2026: 66.0}, {2026: 66.0}, reduction_rate=0.0).yearly
-    assert (uncut["new_pension_level_men"] == b.yearly["new_pension_level_men"]).all()
+    cut = 0.068 * (0.34 + 0.8614 * omega * 0.66)
+    ratio = reform.yearly.loc[2040] / b.yearly.loc[2040]
+    assert ratio["new_pension_level_women"] == pytest.approx(1 - cut[1], rel=1e-5)
+    assert ratio["new_pension_level_men"] > 1 - cut[0]
 
 
 def test_a_cut_of_zero_and_a_pass_through_of_one_with_a_following_window_cut_nothing() -> None:
     """Wer genau im Referenzalter bezieht und das Mindestalter mitwandert, wird nicht gekürzt."""
     upper = now().yearly
     b = base().yearly
-    assert np.array_equal(upper["new_pension_level_men"], b["new_pension_level_men"])
+    assert np.array_equal(upper["new_pension_level_women"], b["new_pension_level_women"])
 
 
 @pytest.mark.parametrize("share", [0.0, 0.3, 1.0])

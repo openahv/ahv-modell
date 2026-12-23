@@ -2789,6 +2789,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/C-1-rentenalter-und-rentenbezug.md
 
+  entscheid_c_1_7:
+    title: "Entscheid C-1.7: Kürzung beim Vorbezug nach bezogenen Jahren"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-1-rentenalter-und-rentenbezug.md
+
   entscheid_c_2_10:
     title: "Entscheid C-2.10: Kinderrenten nach dem Alter von Eltern und Kindern"
     publisher: OpenAHV

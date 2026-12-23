@@ -1434,6 +1434,33 @@ parameters:
       Gesetzlicher Wert. Frauen der Übergangsgeneration können schon ab 62 Jahren vorbeziehen (Art. 40c AHVG);
       das Modell rechnet auch für sie mit zwei Jahren (Vereinfachung, Methodenbericht).
 
+  early_cut_by_years_drawn:
+    label: Kürzung beim Vorbezug nach bezogenen Jahren
+    description: >-
+      Mit 1 rechnet das Modell die Kürzung als Satz mal alle Jahre, die ein Jahrgang vor dem Referenzalter
+      bezieht, auch wenn sich nur der Satz ändert. Mit 0 zählt es wie vorher vom längeren Fenster nur die Hälfte
+      und wendet einen neuen Satz nicht auf den Vorbezug an, den es ohnehin gibt. Ohne Reform ändert der Schalter
+      nichts.
+    unit: 1 = ein, 0 = aus
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Schalter für den Vergleich, kein Wert.
+    value: 1
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Schalter für den Vergleich mit und ohne die Regel, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_1_7, at: "Entscheid C-1.7"}
+    rationale: >-
+      Das Gesetz kürzt linear je Jahr und verlangt einheitliche Sätze (Art. 40a AHVG; Entscheid C-1.7).
+
   early_withdrawal_minimum_age_shift:
     label: Anteil der Erhöhung des Referenzalters, um den das Mindestalter des Vorbezugs steigt
     description: >-

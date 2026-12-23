@@ -59,6 +59,7 @@ from ahv_model.benefits.other_expenditure import helplessness_allowances, other_
 from ahv_model.benefits.pension_adjustment import minimum_pension_path
 from ahv_model.benefits.pension_level import (
     couple_cap,
+    cut_for_years_drawn,
     early_drawing_reduction,
     maximum_pension,
     pension_levels,
@@ -244,12 +245,16 @@ def run_benefits(
     reduction = None
     if window_extension is not None:
         wedge = np.maximum(reference_age[:, :, entry_age] - followed[:, :, entry_age], 0.0)
-        reduction = early_drawing_reduction(
-            parameters["early_withdrawal_reduction_rate"],
-            wedge,
-            window_extension[:, :, entry_age],
-            early_share(take_up.profile, take_up.first_offset),
-        )
+        extension = window_extension[:, :, entry_age]
+        share = early_share(take_up.profile, take_up.first_offset)
+        if parameters.at_start("early_cut_by_years_drawn") > 0:  # decision C-1.7
+            early_level = float(mean_start.early[MEN] / mean_start.new[MEN])
+            reduction = cut_for_years_drawn(
+                parameters, wedge, extension, share, early_level, entry_age
+            )
+        else:
+            rate_of_cut = parameters["early_withdrawal_reduction_rate"]
+            reduction = early_drawing_reduction(rate_of_cut, wedge, extension, share)
     # After a fall of the reference age the pensions due below the entry age are not cut.
     lowered = reference_age < current_law
     uncut = (

@@ -653,3 +653,49 @@ Schalter `women_take_up_rule`. Gleichungen `@eq-witwen-statistik` bis `@eq-hoehe
 **Geprüft:** `tests/test_women_take_up.py`.
 
 **Festgelegt von:** der KI (Claude).
+
+<a id="c-1-7"></a>
+
+## C-1.7 Kürzung beim Vorbezug nach bezogenen Jahren
+
+**Frage:** Um wie viel sinken die Renten eines Jahrgangs, wenn sich das Referenzalter oder der Kürzungssatz beim Vorbezug ändert?
+
+**Entscheid:** Die Kürzung ist der Satz mal alle Jahre, die der Jahrgang vor dem Referenzalter bezieht, minus der Satz mal
+diese Jahre im Basisjahr. Das gilt für ein anderes Referenzalter und für einen anderen Satz.
+
+1. Bleibt das Mindestalter bei 63 Jahren, bezieht ein Vorbezüger bei Referenzalter 66 drei statt zwei Jahre vorher.
+2. Ein neuer Satz gilt für neue Vorbezüge. Er wirkt ab dem Jahrgang, der ein Jahr nach der Änderung 65 wird.
+3. Frauen der Jahrgänge 1961 bis 1969 behalten ihre eigenen Sätze (Art. 40c AHVG).
+
+**Begründung:** Das Gesetz kürzt linear, 6,8 Prozent je Jahr. Dann ist die Summe aller Kürzungen der Satz mal die Jahre im
+Vorbezug, gleich wer wie lange vorbezieht. Das Modell zahlt den Vorbezügern im längeren Fenster ein ganzes Jahr mehr,
+zog ihnen aber bisher nur ein halbes ab. Und ein neuer Satz traf bisher nur Vorbezüge, die ein höheres Referenzalter
+auslöst. Nach Art. 40a Abs. 2 AHVG sind die Sätze einheitlich, er trifft also jeden neuen Vorbezug. Laufende Vorbezüge
+behalten den alten Satz, so sieht es auch der Entwurf zur Reform AHV 2030 vor (Übergangsbestimmung e).
+
+Die Vorbezüger haben vor der Kürzung etwas tiefere Renten als die übrigen (0,86 der Neurente). Das folgt aus der Statistik:
+Ihre Renten sind 0,74 der Neurente, und zwei Jahre Vorbezug kürzen um 13,6 Prozent.
+
+**Quellen:**
+
+- `ahvg_2026` (AHVG), Art. 40 Abs. 1, Art. 40a Abs. 1 und 2, Art. 40c.
+- `ahvv_2026` (AHVV), Art. 56bis Abs. 1: 6,8 Prozent für ein Jahr, 13,6 Prozent für zwei Jahre.
+- `bsv_ahv2030_erlaeuternder_bericht_2026` (Erläuternder Bericht AHV 2030), S. 48, 87 und 139.
+
+**Verworfene Alternativen:**
+
+- Vom längeren Fenster nur die Hälfte zählen: widerspricht den Renten, die das Modell im Fenster zahlt.
+- Den neuen Satz sofort für alle: Laufende Vorbezüge behalten ihren Satz.
+- Den neuen Satz erst nach zwei Jahren: genau nach dem Entwurf, aber die Reihe des BSV zu AHV 2030 passt besser zu einem Jahr.
+
+**Wirkung:** Ohne Reform keine. Mit Referenzalter 66 stehen die Renten etwas tiefer, mit einem tieferen Kürzungssatz kosten
+auch die heutigen Vorbezüge mehr.
+
+**Im Modell:** Gleichung `@eq-kuerzung` im Kapitel «Leistungen», Schalter `early_cut_by_years_drawn`. Code
+`src/ahv_model/benefits/pension_level.py`, Funktion `cut_for_years_drawn`.
+
+**Regler:** nein; der Satz selbst hat einen Regler (`early_withdrawal_reduction_rate`).
+
+**Geprüft:** `tests/test_early_cut.py`.
+
+**Festgelegt von:** der KI (Claude).
