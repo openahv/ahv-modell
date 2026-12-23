@@ -16,7 +16,7 @@ import pytest
 
 from ahv_model import back_calculation, hindcast, paths, stochastic, web_export, web_stochastic
 from ahv_model.docs_longterm import lever_variables
-from ahv_model.model import run
+from ahv_model.model import load_inputs, run
 from ahv_model.scenarios import sensitivity
 from ahv_model.yaml_io import read_yaml
 
@@ -74,6 +74,27 @@ def test_the_largest_levers_the_texts_name_are_those_of_the_sensitivity() -> Non
     )
     assert "Auf den Fonds [[j last_year]] wirkt er nach der Sensitivität" in limits
     assert "die Einwanderung, danach die Lebenserwartung" in scenarios
+
+
+def test_other_sources_let_people_live_longer_and_the_fund_ends_lower(base: pd.DataFrame) -> None:
+    """The page calls the base case rather favourable for the AHV after 2075 (decision L-2.4): with
+    the gains of the UN and Eurostat, or with the older tables of the BFS, the life expectancy is
+    higher and the fund lower in the last year. Until 2075 the mortality comes from the BFS."""
+    last = int(base.index[-1])
+    for name in ("lebenserwartung_uno_eurostat", "lebenserwartung_bfs_periodentafeln"):
+        other = run(load_inputs(paths.SCENARIOS_DIR / f"{name}.yaml")).yearly
+        for sex in ("men", "women"):
+            column = f"life_expectancy_at_birth_{sex}"
+            assert other[column][last] > base[column][last], name
+        assert other["fund_ratio"][last] < base["fund_ratio"][last], name
+    constant_from = web_export.resolved_settings("base", {}).at_start(
+        "mortality_decline_constant_from"
+    )
+    assert constant_from == 2076
+    limits = page("grenzen")
+    assert "aber langsamer als bei UNO und Eurostat und in älteren Tafeln des BFS" in limits
+    assert "auf sehr lange Sicht eher günstig" in limits
+    assert "Bei der Sterblichkeit nutzt es bis 2075 noch die Zahlen des BFS" in limits
 
 
 # --------------------------------------------------------------------------------------
@@ -374,6 +395,7 @@ LATE_YEARS = {
     "2075": "last year of the table of the BFS on mortality (decision A-3.3)",
     "2076": "the year after it",
     "2095": "first payout of the pots with their defaults",
+    "2100": "last year of the projections of the UN and Eurostat",
     "2130": "last year of the model",
 }
 """Years after 2040 that a text may name by hand, with what they mean. Any other late year is most

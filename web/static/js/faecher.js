@@ -3,8 +3,8 @@
 // Hier wird nichts gerechnet ausser der Auswahl der Perzentile aus dem Export (laeufe.stochastic); den
 // Fächer einer eigenen Einstellung rechnet das Modell selbst im Browser (web_stochastic), Schritt für Schritt.
 
-import { el, laeufe, root, t } from "./kern.js";
-import { formatNumber } from "./format.js";
+import { el, laeufe, root, t, texts } from "./kern.js";
+import { formatNumber, formatTenths } from "./format.js";
 
 // Schalter für alle Abbildungen der Seite; vorgegeben aus. Er hängt nicht an der Adresse.
 const state = { on: false, own: null, ownKey: null };
@@ -84,9 +84,9 @@ export function fanFacts(scenario, own = null) {
       ? t("faecher.leer", { median: percentiles["50"], von: percentiles["10"] })
       : t("faecher.leer_selten", { von: percentiles["10"], jahr: last });
   const lines = [
-    [empty, known("90") ? t("faecher.leer_meist", { bis: percentiles["90"] }) : "", never > 0 ? t("faecher.nie", { anteil: percent(never), jahr: last }) : ""].filter(Boolean).join(" "),
-    t("faecher.unter50", { jahr: 2040, prozent: percent(entry.below["50"][years.indexOf(2040)]) }),
-    t("faecher.aufgebraucht_bis", { jahr: 2050, prozent: percent(usedUpBy(2050)) }),
+    [empty, known("90") ? t("faecher.leer_meist", { bis: percentiles["90"] }) : "", never > 0 ? t("faecher.nie", { anteil: formatTenths(never, texts), jahr: last }) : ""].filter(Boolean).join(" "),
+    t("faecher.unter50", { jahr: 2040, anteil: formatTenths(entry.below["50"][years.indexOf(2040)], texts) }),
+    t("faecher.aufgebraucht_bis", { jahr: 2050, anteil: formatTenths(usedUpBy(2050), texts) }),
   ];
   const label = own ? t("faecher.titel_eigen", { laeufe: own.runs }) : t("faecher.titel", { laeufe: entry.runs, szenario: t(`lauf.${scenario}`) });
   return [

@@ -553,12 +553,14 @@ def test_a_threshold_that_holds_in_every_year_stops_a_sentence_on_its_first_miss
         (0.381, "rund 4"),
         (0.356, "3 bis 4"),
         (0.123, "rund 1"),
-        (0.0, "rund 0"),
-        (1.0, "rund 10"),
+        (0.06, "rund 1"),
+        (0.0, "weniger als 1"),
+        (0.94, "rund 9"),
+        (1.0, "mehr als 9"),
     ],
 )
 def test_a_share_of_the_runs_in_tenths(share: float, words: str) -> None:
-    assert build.tenths(share).replace(build.NARROW_SPACE, " ") == words
+    assert build.tenths(share, read_yaml(TEXTS_FILE)) == words
 
 
 def test_the_simulation_gives_its_shares_in_percent_and_in_tenths(built: Built) -> None:
@@ -566,8 +568,8 @@ def test_the_simulation_gives_its_shares_in_percent_and_in_tenths(built: Built) 
     empty = site.data["stochastic"]["scenarios"]["low"]["empty"]
     until = sum(empty["by_year"][: 2050 - site.data["model"]["base_year"] + 1])
     assert site.token("w", "bis 2050 low", "").startswith(build.format_number(100 * until))
-    assert site.token("w", "zehntel bis 2050 low", "") == build.tenths(until)
-    assert site.token("w", "zehntel nie low", "") == build.tenths(empty["never"])
+    assert site.token("w", "zehntel bis 2050 low", "") == build.tenths(until, site.texts)
+    assert site.token("w", "zehntel nie low", "") == build.tenths(empty["never"], site.texts)
 
 
 def test_the_texts_of_the_interface_hold_numbers_and_no_token(built: Built) -> None:
@@ -632,6 +634,7 @@ process.stdout.write(JSON.stringify({
   numbers: cases.numbers.map(([value, decimals]) => format.formatNumber(value, decimals)),
   quantities: cases.quantities.map(
     ([value, unit]) => format.formatQuantity(value, unit, cases.texts)),
+  tenths: cases.tenths.map((share) => format.formatTenths(share, cases.texts)),
   unitFormats: format.UNIT_FORMATS,
 }));
 """
@@ -674,10 +677,10 @@ def test_the_notation_of_the_build_and_of_the_browser_are_the_same(tmp_path: Pat
         for unit in build.UNIT_FORMATS
         for value in (None, 0, 12.345, -7.5, 0.04321, 1234567.8, -0.0004)
     ]
+    shares = [step / 1000 for step in range(1001)]
     cases = tmp_path / "cases.json"
-    cases.write_text(
-        json.dumps({"numbers": numbers, "quantities": quantities, "texts": texts}), encoding="utf-8"
-    )
+    content = {"numbers": numbers, "quantities": quantities, "tenths": shares, "texts": texts}
+    cases.write_text(json.dumps(content), encoding="utf-8")
     done = subprocess.run(
         [node, str(script), module.as_uri(), str(cases)],
         capture_output=True,
@@ -702,6 +705,7 @@ def test_the_notation_of_the_build_and_of_the_browser_are_the_same(tmp_path: Pat
     ]
     assert not different, different[:10]
     assert {unit: list(fmt) for unit, fmt in build.UNIT_FORMATS.items()} == answer["unitFormats"]
+    assert [build.tenths(share, texts) for share in shares] == answer["tenths"]
 
 
 # --------------------------------------------------------------------------------------

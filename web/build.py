@@ -123,18 +123,23 @@ def format_quantity(value: float | None, unit: str, texts: dict[str, str]) -> st
     return texts[f"einheit.{unit}"].replace("{zahl}", format_number(value * factor, decimals))
 
 
-def tenths(share: float) -> str:
+def tenths(share: float, texts: dict[str, str]) -> str:
     """A share of the runs in tenths, as a reader says it: «rund 7» or «5 bis 6».
 
     The simulation is no measurement: earlier forecasts say nothing about the width of the fan
     around «tief» and «hoch», so a text gives no single percent (decision L-4.5). A share further
-    than 0.4 tenths from the next whole tenth names both neighbours.
+    than 0.4 tenths from the next whole tenth names both neighbours. ``formatTenths``
+    in ``static/js/format.js`` writes the same for the fan of the calculator.
     """
     exact = 10 * share
-    nearest = math.floor(exact + 0.5)
+    if exact < 0.6:
+        return texts["faecher.zehntel_wenig"]
+    if exact > 9.4:
+        return texts["faecher.zehntel_fast"]
+    nearest, below = math.floor(exact + 0.5), math.floor(exact)
     if abs(exact - nearest) <= 0.4:
-        return f"rund{NARROW_SPACE}{nearest}"
-    return f"{math.floor(exact)} bis {math.floor(exact) + 1}"
+        return texts["faecher.zehntel_rund"].format(zahl=nearest)
+    return texts["faecher.zehntel_zwischen"].format(von=below, bis=below + 1)
 
 
 # --------------------------------------------------------------------------------------
@@ -311,7 +316,9 @@ class Site:
             until = self.year_index(int(parts[1])) + 1 if parts[0] == "bis" else 0
             empty = scenario["empty"]
             share = sum(empty["by_year"][:until]) if until else empty["never"]
-            return tenths(share) if in_tenths else f"{format_number(100 * share)}{NARROW_SPACE}%"
+            if in_tenths:
+                return tenths(share, self.texts)
+            return f"{format_number(100 * share)}{NARROW_SPACE}%"
         if parts[0] == "leer":
             year = scenario["empty"]["percentiles"][parts[1]]
             if year is None:
