@@ -99,7 +99,8 @@ KI-Modell (G-4.2) und eine durch Fachleute (G-4.8) ersetzt das nicht.
     2040 und 2070, den Grund, die Quellen und wer es klären könnte. Ein Klick rechnet mit dem anderen Wert, auch zusammen mit einer Reform. Jede
     Annahme steht in der Suche und hat einen eigenen Link (`rechner.html#u-<kennung>`).
   - *Das Ergebnis eines Links steht sofort da.* Für jede unsichere Annahme und die Links aus `web/links.yaml` rechnet der Bau das Ergebnis voraus.
-    Rechner und «Vorstellen» zeigen es, bis das Modell geladen ist (Entscheid G-3.6, Punkt 8).
+    Rechner und «Vorstellen» zeigen es, bis das Modell geladen ist (Entscheid G-3.6, Punkt 8). Auf dem Handy bleibt die Karte, auf die ein Link
+    zeigt, im Bild, auch wenn darüber die Grafik eines Topfs dazukommt.
   - *Kein altes Ergebnis als fertiges.* Wer etwas ändert, während das Modell noch rechnet, sah kurz das Ergebnis der vorigen Einstellung mit dem
     Status «bereit». Jetzt bleibt «rechnet» stehen, auch beim Finanzierungsbedarf, beim Szenario und nach dem Zurücksetzen (Punkt 9).
   - *Punkte im Diagramm genau ziehen, auch mit dem Finger.* Beim ersten Schritt rutschte das Diagramm weg, weil oben Schilder dazukamen, und der Wert

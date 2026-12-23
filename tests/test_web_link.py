@@ -3,8 +3,9 @@
 ``web/static/js/einstellung.js`` reads the part of the address after «#». A link may name a slider
 the website no longer offers (Entscheid Q-2.10, point 7) or a value outside its range; the page
 leaves it out and says so, as with every name it does not know. A jump mark on the page or the card
-of a slider is no setting, so following one keeps the settings. The PDF links to the uncertain
-assumptions this way (Entscheid L-3.6). The logic runs with node, as in ``tests/test_web_ux.py``.
+of a slider is no setting, so following one keeps the settings. Other documents link to the
+uncertain assumptions this way (Entscheid L-3.6). The logic runs with node, as in
+``tests/test_web_ux.py``.
 """
 
 from __future__ import annotations
@@ -216,3 +217,15 @@ def test_the_page_knows_every_other_entry_its_scripts_read_from_an_address(tmp_p
     assert {"s", "v", "von", "bis", "bsv", "rueck", "regler", "bild", "varianten"} == named
     [answer] = read(tmp_path, ["#" + "&".join(f"{name}=1" for name in sorted(named))])
     assert (answer["dropped"], answer["values"]) == ([], {})
+
+
+def test_the_card_a_link_names_stays_in_view_until_someone_takes_over() -> None:
+    """On a phone everything stands in one column. The result comes after the jump to the card, with
+    the chart of a pot 700 pixels of it, and pushed the card out of sight. Whoever touches, scrolls
+    or types has taken over; from then on the page stays where they put it."""
+    script = (JS_DIR / "rechner.js").read_text(encoding="utf-8")
+    assert "if (card) keepInView(card);" in script
+    keep = script[script.index("function keepInView(node)") :]
+    keep = keep[: keep.index("\n}\n")]
+    assert "stacked.matches && scrollToPart(node)" in keep and "watch.disconnect()" in keep
+    assert '["pointerdown", "touchstart", "wheel", "keydown"]' in keep

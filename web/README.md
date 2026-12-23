@@ -74,6 +74,7 @@ stärksten», «hält die Schwelle», «steigt danach wieder»), prüft `tests/t
   Links aus `links.yaml` steht das Ergebnis sofort da (`vorab.js`): Der Bau hat es mit demselben Modell gerechnet (`daten/beispiel-<id>.json`
   und `daten/vorab-<kennung>.json`, genau die Antwort des Modells im Browser). Für jede andere Einstellung steht «…», nie die Zahl ohne
   Einstellung. **Wer einen Link in ein Dokument setzt, trägt ihn in `links.yaml` ein.** Ein Eintrag kostet den Bau etwa eine halbe Sekunde.
+  Nennt der Link eine Karte (`regler=`), steht sie auf dem Handy gleich unter der Grafik des Fonds und bleibt dort, bis jemand die Seite bedient.
 - **Welche Antwort gilt** (`lauf.js`, Entscheid G-3.6, Punkt 9): Ein Lauf, der schon rechnet, lässt sich nicht abbrechen. Seine Antwort kommt nur
   auf den Bildschirm, wenn sie zur Einstellung gehört, die dann dasteht (Szenario, Regler und Zieljahr des Finanzierungsbedarfs). Sonst bleibt
   «rechnet» stehen, bis der Lauf der neuen Einstellung fertig ist. Nur beim Ziehen darf die Grafik ein Stück hinter dem Regler herlaufen.

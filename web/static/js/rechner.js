@@ -96,10 +96,10 @@ function cardFor(id) {
   return cards.get(id);
 }
 
-// Zeigt die Karte eines Parameters: öffnet ihre Gruppe, klappt sie auf, rollt hin und setzt den Fokus darauf.
+// Zeigt die Karte eines Parameters: öffnet ihre Gruppe, klappt sie auf, rollt hin und setzt den Fokus darauf. Gibt die Karte zurück.
 function showCard(id) {
   const target = annahmen.parameters[id]?.slider?.offered ? mergedInto(id) : null;
-  if (!target) return;
+  if (!target) return null;
   document.querySelector(".alle-annahmen")?.setAttribute("open", "");
   const group = document.querySelector(`[data-gruppe-hat~="${target}"]`);
   if (group) {
@@ -107,11 +107,26 @@ function showCard(id) {
     group.dispatchEvent(new Event("toggle"));
   }
   const node = document.getElementById(`r-${target}`) ?? nodes.openAll?.(target);
-  if (!node) return;
+  if (!node) return null;
   node.open = true;
   node.hidden = false;
   scrollToPart(node);
   node.querySelector("summary").focus({ preventScroll: true });
+  return node;
+}
+
+// Zeigt ein Link auf eine Karte, kommt oberhalb danach noch sein Ergebnis dazu, bei einem Topf samt Grafik. Auf dem Handy steht alles
+// untereinander, die Karte rutschte dort aus dem Bild. Sie bleibt darum darin, bis jemand die Seite bedient.
+const stacked = matchMedia("(max-width: 63.99rem)"); // Ergebnis und Regler untereinander (site.css)
+function keepInView(node) {
+  const watch = new ResizeObserver(() => stacked.matches && scrollToPart(node));
+  const hands = ["pointerdown", "touchstart", "wheel", "keydown"];
+  const stop = () => {
+    watch.disconnect();
+    for (const name of hands) removeEventListener(name, stop, true);
+  };
+  for (const name of hands) addEventListener(name, stop, true);
+  watch.observe(document.getElementById("rechner"));
 }
 
 // Eine Fortsetzung (Wert nach dem Horizont) hat keine eigene Karte, sondern steht in der Karte der amtlichen Reihe.
@@ -1088,7 +1103,8 @@ async function build() {
   renderSettings();
   showVersionNote();
   if (hasSettings()) calculate();
-  if (wanted) showCard(wanted);
+  const card = wanted ? showCard(wanted) : null;
+  if (card) keepInView(card);
   document.addEventListener("click", stayOnPage);
   // Eine Bewegung endet mit dem Loslassen. Steht der Regler dann wieder genau dort, wo er war, meldet der Browser kein «change».
   for (const end of ["pointerup", "pointercancel", "touchend"]) addEventListener(end, () => setTimeout(settle));
