@@ -435,8 +435,8 @@ langsamer, mit dem Wachstum $g_L$ der Löhne und $g_p$ der Preise; im Basisfall 
 rund 0,15 Prozent pro Jahr. Weil der Stand der Löhne den der Preise übersteigt, zählen die Löhne im Mittel etwas mehr,
 als das Gewicht sagt («mit leichter Übergewichtung der Lohnentwicklung», so der erläuternde Bericht zur AHV 2030). Das summiert sich: Mit einem
 Start 2029 spart die AHV 2031 rund 0,3, 2035 rund 0,8, 2040 rund 1,4, 2050 rund 3,5 und 2070 rund 10 Milliarden
-Franken pro Jahr (laufende Preise). **Im Mittel der Jahre 2030 bis 2040 sind es 0,8 Milliarden pro Jahr; «rund eine
-Milliarde pro Jahr» stimmt für den Zeitraum der amtlichen Finanzperspektiven also in der Grösse.** Später ist es mehr,
+Franken pro Jahr (laufende Preise). **Im Mittel der Jahre 2030 bis 2040, dem Zeitraum der amtlichen Finanzperspektiven,
+sind es 0,8 Milliarden pro Jahr, also knapp eine Milliarde.** Später ist es mehr,
 weil sich die Anpassungen aufbauen. Der Bund zahlt 20,2 Prozent der Ausgaben und bekommt darum ein Fünftel der Ersparnis
 zurück (Einnahmen der AHV 2040 minus 0,3 Milliarden Franken zu Preisen von 2025): Für den Fonds zählt der Unterschied.
 

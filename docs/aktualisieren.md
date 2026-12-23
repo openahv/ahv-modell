@@ -53,7 +53,7 @@ nie auf `main`.
    Beispiel 1.0 auf 1.1; ein neuer Datenjahrgang ist eine Nebenversion,
    [Entscheid G-1.8](entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-8)).
    Dann `uv run python scripts/prognosen.py`: Es legt die Prognose der neuen Version unter `validation/prognosen/` ab und
-   schreibt die Tabelle «Wie gut lag OpenAHV?» neu, mit dem neuen Ist-Jahr
+   schreibt `validation/prognosen/treffsicherheit.csv` neu, die Tabelle, wie genau frühere Prognosen lagen, mit dem neuen Ist-Jahr
    ([Entscheid V-1.6](entscheidungen/V-1-grundsaetze.md#v-1-6)). Die Datei der alten Version bleibt unverändert.
 9. **Berichte und Katalog.** `uv run ahv build-docs` schreibt die erzeugten Teile des Methodenberichts neu;
    `uv run quarto render docs` baut ihn. Zahlen in `docs/qualitaetssicherung.md` (Anzahl Quellen und Entscheide)

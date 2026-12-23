@@ -102,8 +102,8 @@ Bestand und werden vor dem Teilen abgezogen. Darum ist der Faktor etwas kleiner 
 
 Der Faktor ist recht stabil: In den fünf rollierenden Rückrechnungen liegen 27 von 30 Verhältnissen innerhalb ±0,5 Punkte
 um ihn. Die Steigung beträgt −0,047 ± 0,010 Punkte je Jahr Horizont, knapp unter der Grenze von 0,05. Auf die 13. Altersrente trägt er das Niveau der
-Rechnung auf eine Leistung, die es 2015 bis 2025 nicht gab; das ist mit dem Wortlaut des Gesetzes vereinbar, «ein
-Zwölftel der im betreffenden Kalenderjahr bezogenen Altersrente» (Art. 34ter Abs. 2 AHVG). Am Bestand vom Dezember
+Rechnung auf eine Leistung, die es 2015 bis 2025 nicht gab; das ist mit dem Wortlaut des Gesetzes vereinbar, einem
+«Zwölftel der im betreffenden Kalenderjahr bezogenen Altersrente» (Art. 34ter Abs. 2 AHVG). Am Bestand vom Dezember
 gemessen hinge der Faktor am Wachstum des Bestands im Jahr 2025
 ([Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)).
 

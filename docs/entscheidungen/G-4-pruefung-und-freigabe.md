@@ -88,8 +88,8 @@ nützliche Folge: Weil Fable die Mechanik baut, liegt jede Prüfung bei einem Mo
 gebaut hat. Sonnet mit Ultracode setzt mehrere Prüfer mit getrennten Prüfpunkten ein und lässt einen Skeptiker jeden gemeldeten Fehler
 nachprüfen; so werden auch Fehlalarme ausgesiebt.
 
-**Quellen:** keine amtliche Quelle; Grundlage ist die Wahl der KI-Modelle des Projekts, festgehalten in
-`CLAUDE.md` (Abschnitt «Modellwahl»).
+**Quellen:** keine amtliche Quelle; Grundlage ist die Wahl der KI-Modelle des Projekts. Dass ein anderes Modell prüft als
+baut, steht auch in `CLAUDE.md` (Abschnitt «Regeln»).
 
 **Verworfene Alternativen:**
 
@@ -99,7 +99,7 @@ nachprüfen; so werden auch Fehlalarme ausgesiebt.
 
 **Wirkung:** keine auf die Kernzahlen.
 
-**Im Modell:** kein Parameter. Regel in `CLAUDE.md` (Abschnitt «Modellwahl»); die Angaben im Pull Request regelt
+**Im Modell:** kein Parameter. Grundregel in `CLAUDE.md` (Abschnitt «Regeln»); die Angaben im Pull Request regelt
 [Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1); je
 Bauschritt sagt eine Zeile unter `docs/entstehung/`, welches Modell gebaut und welches geprüft hat.
 
@@ -177,9 +177,7 @@ Mehrere Agenten, die einander widerlegen, finden solche Fehler zuverlässiger. F
 Stresstest gezielt nach Annahmen und Reglerwerten, die zu unsinnigen Ergebnissen führen. Überall sonst wären die
 Kosten von Ultracode nicht gerechtfertigt.
 
-**Quellen:** keine amtliche Quelle; Grundlage ist der Projektentscheid. Die Regel für Quellen, Referenzwerte und den
-Abgleich mit dem BSV steht auch in `CLAUDE.md`
-(Abschnitt «Modellwahl»).
+**Quellen:** keine amtliche Quelle; Grundlage ist der Projektentscheid.
 
 **Verworfene Alternativen:**
 
@@ -190,7 +188,7 @@ Abgleich mit dem BSV steht auch in `CLAUDE.md`
 
 **Wirkung:** keine auf die Kernzahlen.
 
-**Im Modell:** kein Parameter. Regel in `CLAUDE.md`; `.claude/settings.json` begrenzt Workflows (Abläufe, in denen
+**Im Modell:** kein Parameter. `.claude/settings.json` begrenzt Workflows (Abläufe, in denen
 mehrere Agenten zusammenarbeiten) auf mittlere Grösse
 (`workflowSizeGuideline: medium`); die Entstehungsseiten nennen je Bauschritt, womit gebaut
 und geprüft wurde.
