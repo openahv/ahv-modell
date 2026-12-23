@@ -570,3 +570,60 @@ Der Standardfehler nimmt die 30 Punkte als unabhängig und unterschätzt die Uns
 `test_december_sums_cover_the_years_of_the_cube`, `test_the_four_types_add_up_to_the_total_in_every_year`).
 
 **Festgelegt von:** der KI (Claude).
+
+<a id="c-2-10"></a>
+
+## C-2.10 Kinderrenten nach dem Alter von Eltern und Kindern
+
+**Frage:** Wie viele Kinder von Altersrentnerinnen und Altersrentnern haben künftig Anspruch auf eine Kinderrente, auch bei einem anderen Referenzalter?
+
+**Entscheid:** Das Modell zählt die Kinder mit Anspruch aus den Geburten nach Alter der Väter und der Mütter. Ihre Zahl
+treibt die Kinderrenten in der Schweiz und die Wirkung von Reformen auf alle Kinderrenten.
+
+1. Ein Kind zählt, wenn der Elternteil das Referenzalter erreicht hat: bis 17 Jahre ganz, danach mit dem Anteil in
+   Ausbildung bis zur Altersgrenze.
+2. Der Anteil in Ausbildung ist 80 Prozent mit 18 Jahren und sinkt je Altersjahr um 16 Prozent.
+3. Künftig bleiben die Geburtenziffern der Väter auf dem Mittel der letzten fünf Jahre, im Verhältnis zu allen Geburten.
+4. Im Ausland gibt es keine Geburten nach Alter der Eltern. Dort gilt weiter der Treiber von Entscheid C-2.6, nur die
+   Wirkung einer Reform folgt der Schweiz.
+
+**Begründung:** Je 100 Altersrenten gab es 2015 1,10 und 2025 1,35 Kinderrenten. Der Anteil der Jungen an der Bevölkerung
+erklärt das nicht, die spätere Vaterschaft schon: Ab 41 Jahren hatten Väter 2007 11’231 Kinder und 2025 12’480. Aus den
+Geburten folgt die Zahl der Kinder je Alter der Eltern, und diese Zählung trifft die Kinderrenten der Väter und der Mütter
+2015 bis 2025 ohne Anpassung auf 2 bis 9 Prozent. Die meisten Kinder, die bis 2040 zählen, sind schon geboren.
+
+Dieselbe Zählung zeigt, was ein höheres Referenzalter bewirkt. Rund ein Fünftel aller Kinder mit Anspruch hat einen
+Elternteil im ersten Jahr nach dem Referenzalter. Bei 66 statt 65 Jahren fallen darum rund 23 Prozent der Kinderrenten
+weg, vorher rechnete das Modell mit 3 Prozent. Ein Vorbezug ändert daran nichts, weil in dieser Zeit keine Kinderrente
+fliesst. Auch die Altersgrenze wirkt stärker: 61 bis 69 Prozent der Kinder mit Anspruch sind 18 bis 24 Jahre alt.
+
+**Quellen:**
+
+- `bfs_geburten_alter_vater` (BFS, su-d-01.04.01.01), Lebendgeburten nach Alter des Vaters 2007 bis 2025.
+- `bfs_eheliche_geburten_alter_vater` (BFS, su-d-01.04.01.01.28), eheliche Lebendgeburten 1991 bis 2006.
+- `bfs_geburten_geburtenziffer` (BFS, je-d-01.04.01.01), Lebendgeburten nach Altersklasse der Mutter 1991 bis 2025.
+- `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit` (BFS, Würfel px-x-1305000000_101), Zusatzrenten für Kinder (Vater) und
+  (Mutter), Schweiz, 2015 bis 2025, zum Vergleich.
+- `ahvg_2026` (AHVG), Art. 22ter, Art. 25 Abs. 4 und 5, Art. 40 Abs. 3.
+
+**Verworfene Alternativen:**
+
+- Treiber von Entscheid C-2.6 auch in der Schweiz: verfehlt das Wachstum seit 2015 und die Wirkung von Reformen.
+- Sinkende Geburten älterer Väter: ihr Anteil an allen Geburten blieb 2021 bis 2025 bei 16 Prozent.
+- Gleiche Zählung im Ausland: Daten zum Alter der Eltern fehlen.
+
+**Wirkung:** Etwas höhere Ausgaben, weil bis 2035 mehr Kinder Anspruch haben. Ein höheres Referenzalter und eine tiefere
+Altersgrenze der Kinderrenten sparen mehr als vorher.
+
+**Im Modell:** Tabellen `births_by_age_of_father` und `births_by_age_of_mother`. Parameter `education_share_at_18`,
+`education_share_decline`, `child_pension_education_age`, `births_all_per_married_birth`,
+`births_of_fathers_married_last_year`, `births_of_fathers_mean_years` und die Schalter `child_pension_growth_by_births` und
+`child_pensions_by_parents_age`. Gleichungen `@eq-kinder-bestand` bis `@eq-kinder-treiber` im Kapitel «Leistungen». Code
+`src/ahv_model/benefits/children.py`.
+
+**Regler:** nein; Werte der Statistik. Die Altersgrenze hat einen Regler
+([Entscheid C-2.6 (Treiber der Kinderrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-6)).
+
+**Geprüft:** `tests/test_children.py`.
+
+**Festgelegt von:** der KI (Claude).

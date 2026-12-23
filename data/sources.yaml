@@ -1059,6 +1059,30 @@ sources:
     license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
     notes: "Demografische Bilanz nach Alter: Bestand und Bewegung nach Einzelalter, Geschlecht und Schweiz/Ausland; für die Rückrechnung 2015–2025. ESPOP bis 2010, STATPOP ab 2011. Asset 36735055. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/36735055"
 
+  bfs_geburten_alter_vater:
+    title: "Lebendgeburten nach Alter des Vaters, 2007-2025"
+    publisher: BFS
+    kind: dataset
+    url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/36631204/master
+    table: "Blatt «su-d-01.04.01.01»: je Jahr eine Spalte, Zeilen «15» bis «59» und «≥60»"
+    retrieved: 2026-12-23
+    file: data/raw/bfs_geburten_alter_vater/su-d-01.04.01.01.xlsx
+    sha256: 986f2746f63fd2d364535824d581ec1d64cc91cbd2cb5ce0db7714906ac3ed86
+    license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS, Katalogeintrag des Assets, gelesen am 23.12.2026). Quelle: Bundesamt für Statistik."
+    notes: "Statistik der natürlichen Bevölkerungsbewegung (BEVNAT). Publiziert am 18.06.2026. BFS-Nummer su-d-01.04.01.01, Asset 36631204. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/36631204"
+
+  bfs_eheliche_geburten_alter_vater:
+    title: "Eheliche Lebendgeburten nach Alter des Vaters, 1979-2018"
+    publisher: BFS
+    kind: dataset
+    url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/8926346/master
+    table: "Blatt «su-d-01.04.01.01.28»: je Jahr eine Spalte, Zeilen «15» bis «59» und «≥60»"
+    retrieved: 2026-12-23
+    file: data/raw/bfs_eheliche_geburten_alter_vater/su-d-01.04.01.01.28.xlsx
+    sha256: 64eb8e009e6c3bea029447e3f84869c289540508a7a78711ed78a5461f3cf8ad
+    license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS, Katalogeintrag des Assets, gelesen am 23.12.2026). Quelle: Bundesamt für Statistik."
+    notes: "Statistik der natürlichen Bevölkerungsbewegung (BEVNAT). Publiziert am 27.06.2019, letzte Ausgabe. BFS-Nummer su-d-01.04.01.01.28, Asset 8926346. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/8926346"
+
   bfs_geburten_geburtenziffer:
     title: "Lebendgeburten nach Alter der Mutter und zusammengefasste Geburtenziffer, 1960-2025"
     publisher: BFS
@@ -2764,6 +2788,12 @@ sources:
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/C-1-rentenalter-und-rentenbezug.md
+
+  entscheid_c_2_10:
+    title: "Entscheid C-2.10: Kinderrenten nach dem Alter von Eltern und Kindern"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-2-hinterlassenen-und-kinderrenten.md
 
   entscheid_c_2_3:
     title: "Entscheid C-2.3: Witwerrenten nach dem Urteil des EGMR"

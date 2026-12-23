@@ -316,6 +316,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [C-2.7](C-2-hinterlassenen-und-kinderrenten.md#c-2-7) | Zusatzrenten für Ehepartner | Was geschieht mit den Zusatzrenten für Ehepartner? | KI (Claude) |
 | [C-2.8](C-2-hinterlassenen-und-kinderrenten.md#c-2-8) | Todesfälle im Treiber | Wie misst das Modell die Todesfälle, an denen die Treiber der Hinterlassenenrenten hängen? | KI (Claude) |
 | [C-2.9](C-2-hinterlassenen-und-kinderrenten.md#c-2-9) | Drift der Hinterlassenen- und Kinderrenten | Was gilt, wenn die Rückrechnung zeigt, dass ein Posten der Hinterlassenen- oder Kinderrenten von seinem Treiber abweicht? | KI (Claude) |
+| [C-2.10](C-2-hinterlassenen-und-kinderrenten.md#c-2-10) | Kinderrenten nach dem Alter von Eltern und Kindern | Wie viele Kinder von Altersrentnerinnen und Altersrentnern haben künftig Anspruch auf eine Kinderrente, auch bei einem anderen Referenzalter? | KI (Claude) |
 
 ### C-3 [Höhe der Altersrenten](C-3-hoehe-der-altersrenten.md)
 

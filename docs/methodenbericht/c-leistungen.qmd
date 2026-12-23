@@ -1019,7 +1019,8 @@ Zuschlag enthalten, sagt die Statistik nicht (2025 höchstens 1,3 Prozent der Re
   | Witwer in der Schweiz | Todesfälle der Frauen bis unter das Referenzalter der Männer ihres Jahrgangs, $D^{\text{H}}_w(t)$ | Art. 23–24, 24b AHVG; [C-2.2](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-2) |
   | Witwen und Witwer im Ausland | Altersrenten im Ausland des anderen Geschlechts mal dessen Sterberate ab der Grenze der hinterbliebenen Person, in der Schweiz | Art. 24b AHVG; [C-2.4](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-4) |
   | Waisen (Schweiz und Ausland) | Todesfälle beider Geschlechter bis unter 65 Jahre (Parameter `orphan_driver_age_limit`) | Art. 25 AHVG; [C-2.5](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-5) |
-  | Kinderrenten (Schweiz, Ausland) | Altersrenten des Wohnsitzes mal Anteil der Personen unter 25 Jahren an der Bevölkerung | Art. 22ter AHVG; [C-2.6](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-6) |
+  | Kinderrenten in der Schweiz | Kinder mit Anspruch, gezählt aus den Geburten nach Alter der Eltern, $K(t)$ (unten) | Art. 22ter AHVG; [C-2.10](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10) |
+  | Kinderrenten im Ausland | Altersrenten im Ausland nach geltendem Recht mal Anteil der Personen unter 25 Jahren an der Bevölkerung, mal Wirkung einer Reform wie in der Schweiz | Art. 22ter AHVG; [C-2.6](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-6), [C-2.10](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10) |
   | Zusatzrenten für Ehepartner | laufen aus: jedes Jahr 10,8 Prozent weniger (Mittel 2015–2025, Parameter `spouse_supplement_decline`) | keine neuen seit der 10. AHV-Revision; [C-2.7](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-7) |
 
   **Witwerrenten nach dem Urteil des EGMR von 2022** ([Entscheid C-2.3 (Witwerrenten nach dem Urteil des
@@ -1039,6 +1040,42 @@ Zuschlag enthalten, sagt die Statistik nicht (2025 höchstens 1,3 Prozent der Re
   durch die Altersrente beim Referenzalter (Quelle `bsv_basismodell_2025_methodenbeschrieb`, Anhang zu den
   Witwerrenten, S. 26–28; Abgänge in den Gleichungen 3.2 bis 3.4 auf S. 27–28); ohne diese Einzeldaten geht das hier
   nicht.
+
+  **Kinderrenten nach dem Alter von Eltern und Kindern** ([Entscheid C-2.10 (Kinderrenten nach dem Alter von Eltern
+  und Kindern)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10); Codestelle:
+  `src/ahv_model/benefits/children.py`). Wer eine Altersrente bezieht, hat für jedes Kind unter 18 Jahren Anspruch auf
+  eine Kinderrente, in Ausbildung unter der Altersgrenze $L$ = 25 (Art. 22ter und 25 AHVG). Die Zahl dieser Kinder folgt
+  aus den Geburten $G_s(a, t)$ nach Alter $a$ der Väter und der Mütter. Ist ein Elternteil heute $a$ Jahre alt und das Kind
+  $k$, so war er bei der Geburt $a - k$ Jahre alt:
+
+  $$
+  N_s(a, k, t) = N_s(a - 1, k - 1, t - 1)\,\bigl(1 - q_s(a, t)\bigr), \qquad N_s(a, 0, t) = G_s(a, t)
+  $$ {#eq-kinder-bestand}
+
+  Bis zum Basisjahr sind die Geburten gezählt: jene der Väter nach Einzelalter (Tabelle `births_by_age_of_father`, vor
+  2007 nur eheliche Geburten mal 1,21), jene der Mütter nach Klasse (Tabelle `births_by_age_of_mother`), in der Klasse
+  verteilt wie im Basisjahr. Danach verteilt das Modell die Kinder im Alter 0 auf die Eltern im Verhältnis von
+  Geburtenziffer mal Bevölkerung: Väter mit dem Mittel der letzten fünf Jahre, Mütter mit den Ziffern von Modul A. Für die
+  Jahre vor dem Basisjahr gelten dessen Sterbewahrscheinlichkeiten. Anspruch haben
+
+  $$
+  K(t) = \sum_{s,\,a,\,k} w_s(a, t)\; e(k, t)\; N_s(a, k, t), \qquad
+  w_s(a, t) = \min\bigl(1, \max(0,\, a - a^{R}_s(t - a) + 1)\bigr)
+  $$ {#eq-kinder-anspruch}
+
+  $w$ ist der Teil des Jahrgangs, der das Referenzalter erreicht hat. $e(k, t)$ ist 1 bis 17 Jahre und danach der Anteil in
+  Ausbildung $0{,}80 \cdot (1 - 0{,}16)^{k - 18}$, bis unter die Altersgrenze $L(t)$. Es zählt das Referenzalter und nicht der
+  Bezug, denn während eines Vorbezugs gibt es keine Kinderrente (Art. 40 Abs. 3 AHVG). Die Treiber sind
+
+  $$
+  \text{Schweiz: } K(t), \qquad
+  \text{Ausland: } R^{\text{A}}_{\text{Recht}}(t)\, \frac{P_{<25}(t)}{P(t)}\, \frac{K(t)}{K_{\text{Recht}}(t)}
+  $$ {#eq-kinder-treiber}
+
+  mit $R^{\text{A}}_{\text{Recht}}$ und $K_{\text{Recht}}$ nach geltendem Recht. Die Rechnung trifft die gezählten
+  Kinderrenten der Väter in der Schweiz ohne Anpassung auf 7 Prozent (2015 16 245 gegen 15 185, 2020 18 837 gegen
+  18 359, 2025 23 263 gegen 22 828; Rückrechnung ab 2015). Im Modell zählt nur die Veränderung ab dem Basisjahr. Die Rente
+  je Kind bleibt in Minimalrenten gleich (Annahme).
 - **Hilflosenentschädigung** ([Entscheid C-7.1
   (Hilflosenentschädigung)](../entscheidungen/C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md#c-7-1); Codestelle:
   `src/ahv_model/benefits/other_expenditure.py`). Start ist der gebuchte Betrag der Betriebsrechnung 2025

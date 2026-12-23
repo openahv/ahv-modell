@@ -1895,6 +1895,208 @@ parameters:
       (Abs. 4) rechnet das Modell nicht. Im Ausland folgt der Zuschlag dem Verhältnis der Rentensummen und
       enthält so die dort kürzere Beitragsdauer.
 
+  child_pension_growth_by_births:
+    label: Kinderrenten in der Schweiz wachsen nach den Geburten
+    description: >-
+      Mit 1 wachsen die Kinderrenten in der Schweiz mit der Zahl der Kinder mit Anspruch, gezählt aus den Geburten
+      nach Alter der Eltern. Mit 0 wachsen sie wie vorher mit den Altersrenten und dem Anteil der Personen unter
+      25 Jahren. Der Schalter dient dem Vergleich.
+    unit: 1 = ein, 0 = aus
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Schalter für den Vergleich, kein Wert.
+    value: 1
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Schalter für den Vergleich mit und ohne die Regel, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+    rationale: >-
+      Die Zählung trifft die Kinderrenten von 2015 bis 2025, der alte Treiber nicht (Entscheid C-2.10).
+
+  child_pensions_by_parents_age:
+    label: Kinderrenten reagieren nach dem Alter von Eltern und Kindern
+    description: >-
+      Mit 1 wirken ein anderes Referenzalter und eine andere Altersgrenze auf die Kinder, die dann keinen oder neu
+      einen Anspruch haben. Mit 0 wirken sie wie vorher über die Zahl der Altersrenten und den Anteil der Personen
+      unter der Grenze. Ohne Reform ändert der Schalter nichts.
+    unit: 1 = ein, 0 = aus
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Schalter für den Vergleich, kein Wert.
+    value: 1
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Schalter für den Vergleich mit und ohne die Regel, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+    rationale: >-
+      Kinder von Personen im Rentenalter sind viel älter als die Bevölkerung unter 25 Jahren, und die meisten
+      verlieren den Anspruch in den ersten Jahren nach dem Referenzalter der Eltern (Entscheid C-2.10).
+
+  child_pension_education_age:
+    label: Alter, ab dem Kinderrenten eine Ausbildung verlangen
+    description: >-
+      Bis zu diesem Alter läuft eine Kinderrente ohne weitere Bedingung, danach nur in Ausbildung.
+    unit: Jahre
+    kind: official
+    value: 18
+    scenarios: {}
+    slider:
+      min: 16
+      max: 20
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Gesetz; die Altersgrenze der Kinderrenten hat einen eigenen Regler.
+    sources:
+      - {id: ahvg_2026, at: "Art. 25 Abs. 4 und 5, S. 18 (bis zur Vollendung des 18. Altersjahres, in Ausbildung länger)"}
+    rationale: >-
+      Gesetzlicher Wert.
+
+  education_share_at_18:
+    label: Anteil der 18-Jährigen in Ausbildung
+    description: >-
+      So viele Kinder von Personen mit Altersrente sind mit 18 Jahren noch in Ausbildung und haben Anspruch auf
+      eine Kinderrente.
+    unit: Anteil (0,8 = 80 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Der Anteil hebt sich im Wachstum fast auf: Mit 0,7 oder 0,9 ändert sich der Fonds 2070 um höchstens 0,2
+      Prozentpunkte.
+    value: 0.8
+    scenarios: {}
+    slider:
+      min: 0.5
+      max: 1.0
+      step: 0.01
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+    rationale: >-
+      Zusammen mit der Abnahme je Altersjahr trifft die Zählung die Kinderrenten der Väter seit 2015 auf 7 Prozent
+      (Entscheid C-2.10).
+
+  education_share_decline:
+    label: Abnahme des Anteils in Ausbildung je Altersjahr
+    description: >-
+      Um diesen Anteil sinkt der Anteil der Kinder in Ausbildung von einem Altersjahr zum nächsten, ab 18 Jahren.
+    unit: Anteil pro Altersjahr (0,16 = 16 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Mit 0,10 oder 0,22 ändert sich der Fonds 2070 um höchstens 0,4 Prozentpunkte.
+    value: 0.16
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.5
+      step: 0.01
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+    rationale: >-
+      Mit 20 Jahren sind so 56 Prozent und mit 24 Jahren 28 Prozent in Ausbildung (Entscheid C-2.10).
+
+  births_all_per_married_birth:
+    label: Alle Geburten je eheliche Geburt, Väter ab 41 Jahren
+    description: >-
+      Vor 2007 zählt die Statistik nach Alter des Vaters nur eheliche Geburten. Dieser Faktor rechnet sie auf alle
+      Geburten hoch.
+    unit: Faktor
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Mit 1,15 oder 1,27 ändert sich der Fonds 2070 um 0,4 Prozentpunkte.
+    value: 1.21
+    scenarios: {}
+    slider:
+      min: 1.0
+      max: 2.0
+      step: 0.01
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+      - {id: bfs_geburten_alter_vater, at: "Zeilen «41» bis «≥60», Spalten «2007» bis «2009»"}
+      - {id: bfs_eheliche_geburten_alter_vater, at: "Zeilen «41» bis «≥60», Spalten «2007» bis «2009»"}
+    rationale: >-
+      Verhältnis der beiden Tabellen in den ersten drei gemeinsamen Jahren 2007 bis 2009: 1,2138.
+
+  births_of_fathers_married_last_year:
+    label: Letztes Jahr mit nur ehelichen Geburten nach Alter des Vaters
+    description: >-
+      Bis zu diesem Jahr nennt die Statistik nach Alter des Vaters nur eheliche Geburten, danach alle.
+    unit: Jahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Angabe zur Statistik, kein Schätzwert.
+    value: 2006
+    scenarios: {}
+    slider:
+      min: 1990
+      max: 2025
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+      - {id: bfs_geburten_alter_vater, at: "Titel: Lebendgeburten nach Alter des Vaters, 2007-2025"}
+    rationale: >-
+      Die Tabelle aller Geburten nach Alter des Vaters beginnt 2007.
+
+  births_of_fathers_mean_years:
+    label: Jahre im Mittel der Geburtenziffern der Väter
+    description: >-
+      Für künftige Geburten verteilt das Modell die Kinder nach den mittleren Geburtenziffern der Väter in so
+      vielen Jahren bis zum Basisjahr.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Mittelung gegen Zufallsschwankungen; künftige Geburten älterer Väter zählen erst ab etwa 2035 spürbar.
+    value: 5
+    scenarios: {}
+    slider:
+      min: 1
+      max: 10
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+    rationale: >-
+      Einzelne Jahre schwanken bei älteren Vätern, fünf Jahre glätten das (Entscheid C-2.10).
+
   child_pension_age_limit:
     label: Altersgrenze der Kinderrenten
     description: >-
@@ -5527,6 +5729,45 @@ tables:
       AHV-Statistik des BSV, publiziert vom BFS. Auf den 1.1.2022 und den 1.1.2024 wurden die Renten nicht
       angepasst; darum lassen sich die Franken dieser Jahrespaare direkt vergleichen. Die Jahre 2011 bis 2020
       stehen im selben Würfel; sie ändern die Werte der Projektion nicht.
+
+  births_by_age_of_father:
+    label: Lebendgeburten nach Alter des Vaters, 1991 bis 2025
+    description: >-
+      Lebendgeburten nach Alter des Vaters in vollendeten Jahren (15 bis 59, 60 steht für «60 und mehr»). Bis 2006 nur
+      eheliche Geburten, ab 2007 alle. Daraus zählt das Modell die Kinder, deren Vater im Rentenalter ist
+      (Entscheid C-2.10).
+    unit: Geburten
+    kind: official
+    file: data/processed/benefits/births_by_age_of_father.csv
+    scenarios: [actual]
+    years: [1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [men]
+    ages: {first: 15, last: 60}
+    bounds: {min: 0.0, max: 10000.0}
+    horizon: 2025
+    sources: [bfs_geburten_alter_vater, bfs_eheliche_geburten_alter_vater]
+    rationale: >-
+      Statistik der natürlichen Bevölkerungsbewegung (BEVNAT) des BFS. Geburten ohne Angabe zum Vater fehlen. 2024 und
+      2025 sind vorläufig, weil ein Teil der Väter ihr Kind erst nach der Geburt anerkennt.
+
+  births_by_age_of_mother:
+    label: Lebendgeburten nach Altersklasse der Mutter, 1991 bis 2025
+    description: >-
+      Lebendgeburten nach Altersklasse der Mutter. Die Spalte «age» nennt die Klasse: untere Altersgrenze geteilt durch
+      fünf. 3 steht für «Unter 20 Jahre», 8 für 40 bis 44 und 9 für «45 Jahre und mehr». In einer Klasse verteilt das
+      Modell die Geburten wie im Basisjahr (Entscheid C-2.10).
+    unit: Geburten
+    kind: official
+    file: data/processed/benefits/births_by_age_of_mother.csv
+    scenarios: [actual]
+    years: [1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    sexes: [women]
+    ages: {first: 3, last: 9}
+    bounds: {min: 0.0, max: 60000.0}
+    horizon: 2025
+    sources: [bfs_geburten_geburtenziffer]
+    rationale: >-
+      Statistik der natürlichen Bevölkerungsbewegung (BEVNAT) des BFS.
 
   helplessness_allowance_sums:
     label: Hilflosenentschädigungen der AHV nach Altersklasse und Geschlecht, Dezember 2015 bis 2025

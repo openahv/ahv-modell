@@ -44,6 +44,7 @@ from ahv_model.benefits.abroad import (
     volume_share,
     with_emigrants,
 )
+from ahv_model.benefits.children import PensionerCounts
 from ahv_model.benefits.couple_cap import cap_lift, lifted
 from ahv_model.benefits.credits import credit_shift
 from ahv_model.benefits.distribution import distribution_columns
@@ -293,8 +294,20 @@ def run_benefits(
             (claims * rate * by_cohort).sum(axis=2),
             volume_share(parameters, labour),
         )
+    under_current_law = count_switzerland
+    if not np.array_equal(followed, current_law) or window_extension is not None:
+        offset_law = np.arange(population.shape[2]) - current_law
+        rate_law = take_up_rate(take_up.profile, take_up.first_offset, offset_law, None, early)
+        under_current_law = np.concatenate(
+            [count_switzerland[:1], pensioners(population, rate_law).sum(axis=2)[1:]]
+        )
     survivors = survivor_and_child_pensions(
-        parameters, demography, reference_age, count_switzerland, abroad.count, pension[0]
+        parameters,
+        demography,
+        reference_age,
+        current_law,
+        PensionerCounts(count_switzerland, abroad.count, under_current_law),
+        pension[0],
     )
     # Old-age pensions in December by group: men and women in Switzerland, then abroad.
     old_age_stock = np.concatenate([stock_switzerland, abroad.stock], axis=1)

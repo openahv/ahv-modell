@@ -225,6 +225,7 @@ class Sheet:
             ]
         )
         fertility = self.in_time("demography/fertility_rates", self.scenario, "women", True)
+        self.fertility = fertility
         tfr, boys = self.path("total_fertility_rate"), self.path("sex_ratio_at_birth")
         arrivals, departures = self.path("immigration"), self.path("emigration")
         limit = self.path("emigration_rate_limit")
@@ -785,6 +786,59 @@ class Sheet:
         kept = {name: value for name, value in self.overrides.items() if name not in moved}
         return Sheet(self.scenario, **kept)
 
+    def with_current_law(self) -> Sheet:
+        """Return the sheet with the reference ages of current law, or itself."""
+        ages = ("reference_age_men", "reference_age_women", "early_withdrawal_minimum_age_shift")
+        kept = {name: value for name, value in self.overrides.items() if name not in ages}
+        return self if len(kept) == len(self.overrides) else Sheet(self.scenario, **kept)
+
+    def births_of(self, s: int, t: int) -> np.ndarray:
+        """Return the births of a year by age of the father or the mother; year 0 is the base year."""
+        year = max(FIRST + t, 1991)
+        by_mother = self.people[WOMEN, :, max(t, 0)] * self.fertility[:, max(t, 0)]
+        if t > 0:
+            weight = self.people[MEN, :, t] * self.rate_of_fathers() if s == MEN else by_mother
+            return self.people[:, 0, t].sum() * weight / weight.sum()
+        if s == MEN:
+            counted = by_age(table("benefits/births_by_age_of_father")["actual", "men", year])
+            married = year <= self.number("births_of_fathers_married_last_year")
+            return counted * (self.number("births_all_per_married_birth") if married else 1)
+        result = np.zeros(111)
+        for group, number in table("benefits/births_by_age_of_mother")[
+            "actual", "women", year
+        ].items():
+            inside = np.where(group == AGES // 5, by_mother, 0)
+            result += number * inside / inside.sum()
+        return result
+
+    def rate_of_fathers(self) -> np.ndarray:
+        """Return the births per man by age, mean of the last years up to the base year."""
+        years = range(FIRST + 1 - int(self.number("births_of_fathers_mean_years")), FIRST + 1)
+        born = table("benefits/births_by_age_of_father")
+        men = table("demography/population_observed")
+        numbers = sum(by_age(born["actual", "men", year]) for year in years)
+        persons = sum(by_age(men["actual", "men", year]) for year in years)
+        return np.where(numbers > 0, numbers / np.where(persons > 0, persons, 1), 0)
+
+    def children(self, reference_age: np.ndarray, limit: np.ndarray) -> np.ndarray:
+        """Return the children with a claim per year (@eq-kinder-bestand, @eq-kinder-anspruch)."""
+        ages = int(np.ceil(limit.max()))
+        adult = self.number("child_pension_education_age")
+        first, less = self.number("education_share_at_18"), self.number("education_share_decline")
+        result = np.zeros(N)
+        for s in (MEN, WOMEN):
+            births = np.array([self.births_of(s, t) for t in range(1 - ages, N)]).T
+            reached = np.clip(AGES[:, None] - reference_age[s] + 1, 0, 1)
+            alive = np.ones((111, N))
+            for k in range(ages):  # a parent aged a had the child at the age a - k
+                share = first * (1 - less) ** (k - adult) if k >= adult else 1.0
+                born, dying = np.zeros((2, 111, N))
+                born[k:] = births[: 111 - k, ages - 1 - k : ages - 1 - k + N]
+                dying[k:] = self.q[s][: 111 - k, np.maximum(np.arange(N) - k, 0)]
+                result += share * np.clip(limit - k, 0, 1) * (reached * alive * born).sum(axis=0)
+                alive *= 1 - dying
+        return result
+
     def claims_abroad(self, scenario: Sheet) -> np.ndarray:
         """Return the pensions of the additional emigrants in minimum pensions (@eq-renten-ausgewanderte), [sex, year]."""
         full = self.number("full_pension_contribution_years")
@@ -866,9 +920,15 @@ class Sheet:
             ).sum(axis=0)
         orphan_age = self.number("orphan_driver_age_limit")
         orphans = expected[:, adult & (orphan_age > AGES)].sum(axis=(0, 1))
-        young = self.people[:, self.number("child_pension_age_limit") > AGES].sum(
-            axis=(0, 1)
-        ) / self.people.sum(axis=(0, 1))
+        # Children's pensions (@eq-kinder-treiber): in Switzerland the children with a claim, abroad the
+        # pensions under current law times the share below 25, and the effect of a reform in Switzerland.
+        limit = line(self.raw("child_pension_age_limit"))
+        law = self.with_current_law()
+        entitled = self.children(self.age_run, limit)
+        entitled_law = self.children(self.age_law, np.full(N, limit[0]))
+        count_law = count_abroad * law.number_ch.sum(axis=1) / count_ch
+        young = self.people[:, limit[0] > AGES].sum(axis=(0, 1)) / self.people.sum(axis=(0, 1))
+        abroad = count_law.sum(axis=0) * young * entitled / entitled_law
 
         def start_of(name: str) -> float:
             return self.number(name) * 1000 / minimum_start
@@ -898,8 +958,8 @@ class Sheet:
             + scaled(level_abroad, count_abroad[WOMEN] * rate_above[WOMEN])
             + additional
             + scaled(start_of("orphan_pension_sum_start"), orphans)
-            + scaled(start_of("child_pension_sum_switzerland_start"), count_ch.sum(axis=0) * young)
-            + scaled(start_of("child_pension_sum_abroad_start"), count_abroad.sum(axis=0) * young)
+            + scaled(start_of("child_pension_sum_switzerland_start"), entitled)
+            + scaled(start_of("child_pension_sum_abroad_start"), abroad)
             + start_of("spouse_supplement_sum_start")
             * (1 - self.number("spouse_supplement_decline")) ** (YEARS - FIRST)
         )
