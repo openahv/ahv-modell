@@ -351,7 +351,8 @@ Anteil von 1991, dem ersten Jahr der Reihe). Die Auswanderungen nach Alter kennt
 
 Zwei Gegenproben, die in den Wert nicht eingehen: Das Jahr 2015 gibt dasselbe $\lambda$. Und im Basisfall betragen die Renten im Ausland 2100
 23,6 Prozent jener in der Schweiz (aus dem Trend 2015 bis 2025); die Ansprüche aller Ausgewanderten seit 2026 geben
-14,3 Prozent, die Grenzgänger 10,3 Prozent, zusammen 24,6 Prozent.
+14,3 Prozent, die Grenzgänger 10,3 Prozent, zusammen 24,6 Prozent. Die Ansprüche zählen dabei wie im Modell, je Alter und Geschlecht mit
+der Bezugsquote und der Rente in der Schweiz. Das Skript rechnet beide Gegenproben (Funktionen `derivation` und `cross_check`).
 
 Zusätzliche Einwanderung erhöht die Renten im Ausland nicht von selbst. Wer kommt und bleibt, bezieht seine Rente in der Schweiz; wer wieder geht,
 zählt als Auswanderung. Weil die Zahl der Auswanderungen fest ist

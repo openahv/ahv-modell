@@ -18,6 +18,10 @@ the pensions abroad of December 2025:
 * :math:`B_s(a)`: possible contribution years, in full careers :math:`k / N_0`, of the emigrants
   since :data:`FIRST_YEAR` who are still alive.
 
+A cross-check does not enter the value (:func:`cross_check`): in the base case the pensions abroad
+of 2100 follow the trend from 2015 to 2025, and the claims of everybody who emigrates from 2026 on,
+with this :math:`\lambda`, and the part of the commuters together give almost the same.
+
 The demographic balance of the BFS gives emigrations by age from 1981 on. For the years before,
 the script takes the mean of :data:`BEFORE` by sex and age; without them the pensions of the
 oldest would have no emigrants. The survivors follow the deaths of the resident population.
@@ -36,6 +40,7 @@ import numpy as np
 from ahv_model import paths
 from ahv_model.benefits import observed_commuter_share
 from ahv_model.benefits.abroad import share_with_history
+from ahv_model.benefits.emigrants import claim_of_an_emigrant, claims_of_emigrants
 from ahv_model.model import load_inputs, run
 from ahv_model.px import PxTable, read_px
 
@@ -135,6 +140,45 @@ def pensions(unit: str, place: str, year: int) -> np.ndarray:
     )
 
 
+def commuter_shares() -> dict[int, float]:
+    """Share of the commuters in the labour volume of the base case by year, from 1991 on."""
+    parameters = load_inputs("base")
+    return share_with_history(
+        run(parameters).yearly["commuter_share"].to_numpy(),
+        parameters.years,
+        *observed_commuter_share(parameters),
+    )
+
+
+def cross_check(year: int = 2100) -> tuple[float, float, float]:
+    """Pensions abroad in the base case, counted in two ways that do not know each other.
+
+    Returns
+    -------
+    tuple of float
+        In percent of the pensions in Switzerland: the pensions abroad of the model, the claims of
+        everybody who emigrates from 2026 on, paid as those of the additional emigrants
+        (claim times take-up times pension, by sex and age), and the part of the commuters.
+    """
+    parameters = load_inputs("base")
+    results = run(parameters)
+    demography, benefits = results.demography, results.benefits
+    row = year - int(parameters.years[0])
+    emigrants, population = demography.population.emigrants, demography.population.population[row]
+    claims = claims_of_emigrants(
+        emigrants,
+        demography.inputs.death_probability,
+        claim_of_an_emigrant(parameters, emigrants.shape[2]),
+    )[row]
+    pensioners, level = benefits.pensioners[row], benefits.pension_level[row]
+    take_up = np.divide(pensioners, population, out=np.zeros_like(pensioners), where=population > 0)
+    paid = float((claims * take_up * level).sum() / (pensioners * level).sum())
+    yearly = results.yearly.loc[year]
+    abroad = float(yearly["old_age_pensions_abroad"] / yearly["old_age_pensions_switzerland"])
+    commuters = commuter_shares()[year - round(parameters.at_start("commuter_pension_lag"))]
+    return 100 * abroad, 100 * paid, 100 * float(commuters)
+
+
 def derivation(year: int = 2025, before: float = 1.0) -> Derivation:
     """The parts of the rule for December of a year (module docstring)."""
     parameters = load_inputs("base")
@@ -145,11 +189,7 @@ def derivation(year: int = 2025, before: float = 1.0) -> Derivation:
     number, total = "Anzahl Renten", "Rentensumme in tausend Franken"
     in_switzerland = pensions(number, "Schweiz", year)
     mean = pensions(total, "Schweiz", year) / in_switzerland
-    share = share_with_history(
-        run(parameters).yearly["commuter_share"].to_numpy(),
-        parameters.years,
-        *observed_commuter_share(parameters),
-    )
+    share = commuter_shares()
     worked = max(year - lag, min(share))  # the series starts in 1991
     return Derivation(
         pensions_abroad=pensions(total, "Ausland", year) / mean,
@@ -178,6 +218,12 @@ def main() -> int:
         )
     d = derivation()
     print(f"ohne Abzug der Grenzgänger: lambda = {d.pensions_abroad.sum() / d.possible.sum():.3f}")
+    abroad, claims, commuters = cross_check()
+    print(
+        f"Gegenprobe 2100, in Prozent der Renten in der Schweiz: Renten im Ausland {abroad:.1f}; "
+        f"Ansprüche der Ausgewanderten seit 2026 {claims:.1f} und Grenzgänger {commuters:.1f}, "
+        f"zusammen {claims + commuters:.1f}"
+    )
     return 0
 
 
