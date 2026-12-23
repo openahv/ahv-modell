@@ -83,13 +83,14 @@ mit Exit-Code 0; seine Ausgabe nennt:
 
 | Teil | Was geprüft wird | Ergebnis |
 |---|---|---|
-| Quellen | Herausgeber, Adresse, Abrufdatum und Nutzungsbedingungen jedes Eintrags in [`data/sources.yaml`](../data/sources.yaml) | 300 Einträge |
-| Originaldateien und Prüfsummen | Jede Originaldatei ist vorhanden, und ihre SHA-256-Prüfsumme stimmt | 241 Quellen mit Datei |
+| Quellen | Herausgeber, Adresse, Abrufdatum und Nutzungsbedingungen jedes Eintrags in [`data/sources.yaml`](../data/sources.yaml) | 298 Einträge |
+| Originaldateien und Prüfsummen | Jede Originaldatei ist vorhanden, und ihre SHA-256-Prüfsumme stimmt | 248 Quellen mit Datei |
 | Entscheidkatalog | Jedes Kürzel in Quellen, Parametern, Szenariodateien und Toleranzen steht im Katalog | 222 Entscheide |
 | Parameter | Jeder Wert in [`parameters/base.yaml`](../parameters/base.yaml) nennt Quelle mit Fundstelle oder Entscheid und, bei Annahmen, wer sie festgelegt hat | 238 Parameter |
 | Tabellen | Altersprofile und Zeitreihen unter `data/processed/`, in `parameters/base.yaml` mit Quelle erklärt | 19 Dateien, 22’962 Werte |
 | Szenariodateien und Sensitivität | Reglerbereiche, Art, Quellen und Entscheide der 45 Dateien unter `parameters/scenarios/` und der Bandbreiten in `parameters/sensitivity.yaml` | alle in Ordnung |
-| Läufe | Jeder Parametersatz läuft einmal durch den Rechenkern (Basis, Tief, Hoch, Szenariodateien, Bandbreiten) | 81 Parametersätze gerechnet |
+| Unsichere Annahmen | Zweiter Wert jeder grossen unsicheren Annahme mit Beleg in [`parameters/assumptions.yaml`](../parameters/assumptions.yaml) ([Entscheid L-3.6](entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-6)) | 12 Annahmen |
+| Läufe | Jeder Parametersatz läuft einmal durch den Rechenkern (Basis, Tief, Hoch, Szenariodateien, Bandbreiten, unsichere Annahmen) | 81 Parametersätze gerechnet |
 | Toleranzen | Prüfschwellen in [`validation/tolerances.yaml`](../validation/tolerances.yaml) mit Entscheid | 10 Toleranzen |
 | Referenzwerte | Dateien unter `validation/reference/` | 15 Dateien, 5’137 Werte |
 

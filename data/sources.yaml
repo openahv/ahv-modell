@@ -89,14 +89,14 @@ sources:
     publisher: BSV
     kind: publication
     url: https://www.bsv.admin.ch/dam/de/sd-web/b7Pz6LS0GjVO/Finanzperspektiven_AHV_mit_Anpassung_Hinterlassenenrenten_d.pdf
-    table: "Blatt 6 der Datei: «Finanzielle Auswirkungen der Massnahmen gemäss Beschluss des Nationalrates vom 24. September 2025», Spalte (6) «Rentenplafond Aufhebung»"
+    table: "S. 1 und S. 4 der Zählung im Fuss: Fonds mit dem Entwurf des Bundesrates und mit der Fassung des Nationalrates; S. 5 (Blatt 6 der Datei): «Finanzielle Auswirkungen der Massnahmen gemäss Beschluss des Nationalrates vom 24. September 2025», Spalten (6) «Rentenplafond Aufhebung» und (7) «Kinderrenten Aufhebung»"
     retrieved: 2026-12-23
     file: data/raw-local/bsv_fp_24078_2026/finanzperspektiven-ahv-hinterlassenenrenten-2026-12-09.pdf
     sha256: 4c75324aa4ac3477ae8271624050d5dfcf72363c900378f1f3696276577b6673
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
     redistributable: false
     retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Eintrag «Finanzperspektiven der AHV mit Anpassung Hinterlassenenrenten, zu konstanten Preisen» (PDF, 7 Seiten). Unter dem Pfad in «file» speichern."
-    notes: "Kosten der Reform der Hinterlassenenrenten bis 2040, mit der Aufhebung des Plafonds für neue Renten ab 2030."
+    notes: "Kosten der Reform der Hinterlassenenrenten bis 2040, mit der Aufhebung des Plafonds und der Kinderrenten für neue Renten ab 2030."
 
   bsv_fp_2026_geltende_ordnung:
     title: "Finanzperspektiven der AHV gemäss geltender Ordnung: Finanzperspektiven der AHV bis 2040, zu konstanten Preisen (Excel)"
@@ -153,7 +153,7 @@ sources:
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
     redistributable: false
     retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-iv, Abschnitt «Finanzperspektiven der IV gemäss geltender Ordnung», Eintrag «Finanzperspektiven der IV bis 2040, zu konstanten Preisen» (XLSX, 2. Juli 2026). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2026_iv_geltende_ordnung --apply» laden."
-    notes: "Publiziert am 02.07.2026. Beträge in Millionen Franken zu konstanten Preisen des Jahres 2025. Nur für die Frage, ob die IV ihre Schuld bei der AHV zurückzahlt (Entscheid D-2.1): Rückzahlung in allen drei Szenarien und allen Jahren 0; flüssige Mittel und Anlagen Ende 2025 33,3 Prozent der Ausgaben, unter null ab 2031 (tief 2030, hoch 2034)."
+    notes: "Publiziert am 02.07.2026. Beträge in Millionen Franken zu konstanten Preisen des Jahres 2025. Nur für die Frage, ob die IV ihre Schuld bei der AHV zurückzahlt (Entscheid D-2.2): Rückzahlung in allen drei Szenarien und allen Jahren 0; flüssige Mittel und Anlagen Ende 2025 33,3 Prozent der Ausgaben, unter null ab 2031 (tief 2030, hoch 2034)."
 
   bsv_fp_2026_geltende_ordnung_pdf:
     title: "Finanzperspektiven der AHV gemäss geltender Ordnung: Finanzperspektiven der AHV bis 2040, zu konstanten Preisen (PDF mit Grafiken)"
@@ -310,7 +310,7 @@ sources:
     table: "ZIP, Ordner basismodell_092025: scripts/model (7 R-Skripte), scripts/other/aux_fun.R, data/input (10 CSV), data/output"
     retrieved: 2026-12-03
     license: "Kein Lizenzhinweis im Paket. © Bundesbehörden; laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung. Keine Weitergabe."
-    notes: "Nur als Verweis, ohne Datei: Kein Parameter und kein Referenzwert stützt sich darauf, darum holt «ahv update-data» das ZIP nicht. Seite beim Herausgeber: https://www.bsv.admin.ch/de/finanzen-ahv, Abschnitt «Modellbeschreibung und technische Dokumentation (Stand 2025)». Gehört zu den Finanzperspektiven 2025 und rechnet nur die Ausgaben. Das ZIP enthält neben Skripten und Daten weitere Dateien, die nicht zur Dokumentation gehören: nie weitergeben, nur lokal lesen, nichts daraus ausführen. Gelesen wurde die Fassung mit der SHA-256-Prüfsumme dfe3e34fa77e49c891d5b7206409afcc6f664b0ccf8ebdf7dde41975baa3157a (03.12.2026). Fundstellen (Skript und Zeile) zitiert Entscheid G-3.7."
+    notes: "Nur als Verweis, ohne Datei: Kein Parameter und kein Referenzwert stützt sich darauf, darum holt «ahv update-data» das ZIP nicht. Der Ordner data/input enthält auch einen Auszug des Rentenregisters nach Einzelalter und Wohnsitz. Das Modell nutzt ihn nicht, weil seine Weitergabe nicht geklärt ist (Entscheide C-2.1 und C-6.1). Seite beim Herausgeber: https://www.bsv.admin.ch/de/finanzen-ahv, Abschnitt «Modellbeschreibung und technische Dokumentation (Stand 2025)». Gehört zu den Finanzperspektiven 2025 und rechnet nur die Ausgaben. Das ZIP enthält neben Skripten und Daten weitere Dateien, die nicht zur Dokumentation gehören: nie weitergeben, nur lokal lesen, nichts daraus ausführen. Gelesen wurde die Fassung mit der SHA-256-Prüfsumme dfe3e34fa77e49c891d5b7206409afcc6f664b0ccf8ebdf7dde41975baa3157a (03.12.2026). Fundstellen (Skript und Zeile) zitiert Entscheid G-3.7."
 
   bss_expertise_atlas_2026:
     title: "Externe Expertise des revidierten AHV-Gesamtmodells (Schlussbericht, Juli 2026)"
@@ -2073,21 +2073,21 @@ sources:
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
     redistributable: false
     retrieval: "Adresse in «url» (PDF, 7 Seiten). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_hintergrund_iv_integrationsreform_2026 --apply» laden."
-    notes: "Hintergrunddokument zur Vernehmlassung der Integrationsreform der IV. Die Annahme von 1 Prozent ist nicht beschlossen; sie steht nur in der Szenariodatei iv_zins_1_ab_2027.yaml."
+    notes: "Hintergrunddokument zur Vernehmlassung der Integrationsreform der IV. S. 6 nennt sie getrennt von den Massnahmen der Reform («Einsparung aus voraussichtlicher Zinssenkung»). Die Annahme von 1 Prozent ist nicht beschlossen; sie steht nur in der Szenariodatei iv_zins_1_ab_2027.yaml und als zweiter Wert in parameters/assumptions.yaml (Entscheid L-3.6)."
 
   bsv_hintergrund_referenzalter_2026:
     title: "Hintergrunddokument: Methodik zur Berechnung der finanziellen Auswirkungen einer Referenzaltererhöhung auf die Finanzen der AHV"
     publisher: BSV
     kind: publication
     url: https://www.bsv.admin.ch/dam/de/sd-web/lawcfZoOMukv/Hintergrunddok_Methodik_Referenaltererh%C3%B6hung_mit_Uebergangsmassnahmen_DE.pdf
-    table: "Ganzes Dokument (12 Seiten); S. 5, Fussnote 3: Datenbasis für die im Ausland bezogenen Renten"
+    table: "Ganzes Dokument (12 Seiten); S. 2: Bezug der Rente nahezu eins zu eins mit dem Referenzalter; S. 5, Fussnote 3: Datenbasis für die im Ausland bezogenen Renten; S. 7: Anteil von 50 Prozent beim Erwerb; S. 10: Strukturfaktor im Mittel zweier Jahrzehnte; S. 11: Netto-Mehrausgaben der IV von rund 350 Mio. Franken im Jahr"
     retrieved: 2026-12-03
     file: data/raw-local/bsv_hintergrund_referenzalter_2026/Hintergrunddok_Methodik_Referenzaltererhoehung_DE.pdf
     sha256: d0962ecd5812bf07d94b99dc117c2e59b07f5c5f9872c1d7601fefb5575a26be
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
     redistributable: false
     retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/dam/de/sd-web/lawcfZoOMukv/Hintergrunddok_Methodik_Referenaltererh%C3%B6hung_mit_Uebergangsmassnahmen_DE.pdf. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_hintergrund_referenzalter_2026 --apply» laden."
-    notes: "Hintergrunddokument des BSV vom 20.05.2026 zur Methodik, mit der es die finanziellen Auswirkungen einer Erhöhung des Referenzalters rechnet. Einziger gefundener amtlicher Hinweis, wie Grenzgängerinnen und Grenzgänger in die Rentenprojektion eingehen. Seite beim Herausgeber: https://www.bsv.admin.ch/dam/de/sd-web/lawcfZoOMukv/Hintergrunddok_Methodik_Referenaltererh%C3%B6hung_mit_Uebergangsmassnahmen_DE.pdf"
+    notes: "Hintergrunddokument des BSV vom 20.05.2026 zur Methodik, mit der es die finanziellen Auswirkungen einer Erhöhung des Referenzalters rechnet. Grundlage der Weitergabe eines höheren Referenzalters (Entscheid C-1.4). Einziger gefundener amtlicher Hinweis, wie Grenzgängerinnen und Grenzgänger in die Rentenprojektion eingehen. Seite beim Herausgeber: https://www.bsv.admin.ch/dam/de/sd-web/lawcfZoOMukv/Hintergrunddok_Methodik_Referenaltererh%C3%B6hung_mit_Uebergangsmassnahmen_DE.pdf"
 
   bsv_hintergrund_mwst_2026:
     title: "Mehrwertsteuer und Finanzierung der Sozialversicherungen: ein Rückblick (Hintergrunddokument zur Volksabstimmung vom 29. November 2026)"
@@ -2122,14 +2122,14 @@ sources:
     publisher: BSV
     kind: publication
     url: https://www.bsv.admin.ch/dam/de/sd-web/WqTYBt2NeJSV/AK-3_d.xlsx
-    table: "Blatt «2025», Zeile 7 «Total alle Kassen»: Beiträge der Selbstständigen und Nichterwerbstätigen an AHV, IV und EO 2595,7 Mio. Franken (E7), davon Selbstständige 76,5 Prozent (F7) und Nichterwerbstätige 23,5 Prozent (G7); Blätter 2021 bis 2024 ebenso"
+    table: "Blatt «2025», Zeile 7 «Total alle Kassen»: Beiträge der Selbstständigen und Nichterwerbstätigen an AHV, IV und EO 2595,7 Mio. Franken (E7), davon Selbstständige 76,5 Prozent (F7) und Nichterwerbstätige 23,5 Prozent (G7); Blätter 2021 bis 2024 ebenso; Blatt «2021 - 2025»: Total und Anteile je Jahr"
     retrieved: 2026-12-23
     file: data/raw-local/bsv_ahv_beitraege_2021_2025/ak-3.xlsx
     sha256: 4f999620eb94c46e28396ec115d36a463385c55930d9e44d0e56095a2a4a9e01
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
     redistributable: false
     retrieval: "Seite https://www.bsv.admin.ch/de/durchfuehrung-ahv, Abschnitt 3, Eintrag «Detailtabelle 3» (XLSX). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_ahv_beitraege_2021_2025 --apply» laden."
-    notes: "Die Aufteilung ist eine Rechnung des BSV aus Meldungen der Ausgleichskassen, die Betriebsrechnung bucht beide Gruppen zusammen (compenswiss, «Persönliche Beiträge», AHV 2025 2110 Mio. Franken). Kein Parameter beruht darauf (Entscheid B-4.1)."
+    notes: "Die Aufteilung ist eine Rechnung des BSV aus Meldungen der Ausgleichskassen, die Betriebsrechnung bucht beide Gruppen zusammen (compenswiss, «Persönliche Beiträge», AHV 2025 2110 Mio. Franken). Persönliche Beiträge an AHV, IV und EO zusammen 2 600 204 966 Franken (2021) und 2 595 668 915 (2025), Anteil der Selbstständigen 0,7918 und 0,7650. Daraus gerechnet: Selbstständige −0,9 Prozent pro Jahr, Nichterwerbstätige +3,0 Prozent. Im Basisfall beruht kein Parameter darauf (Entscheid B-4.1), nur der zweite Wert der persönlichen Beiträge (Entscheid L-3.6)."
 
   bsv_hintergrund_demografieszenarien_2025:
     title: "Hintergrunddokument: Demografieszenarien 2025-2055 des BFS und Finanzperspektiven der AHV und IV (20. August 2025)"
@@ -2277,34 +2277,6 @@ sources:
     redistributable: false
     retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/de/finanzen-iv, Abschnitt «Finanzperspektiven der IV gemäss geltender Ordnung». Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2026_iv_geltende_ordnung_nominal --apply» laden."
     notes: "Publiziert am 02.07.2026. Beträge in Millionen Franken zu laufenden Preisen. Das BSV rechnet auch auf negativem Kapital mit seiner Rendite: Im Referenzszenario ist das Anlageergebnis ab 2031 negativ (2031 −4, 2035 −145, 2040 rund −400 Millionen Franken). Beleg für den Schuldzins des Basisfalls (Entscheide D-2.5 und L-3.6)."
-
-  bsv_iv_integrationsreform_2026:
-    title: "Hintergrunddokument «IV: Die Massnahmen der Integrationsreform» (4. November 2026)"
-    publisher: BSV
-    kind: publication
-    url: https://www.bsv.admin.ch/dam/de/sd-web/iMPYXkIODjoo/20261104%20HGD%20Massnahmen%20Integrationsreform.pdf
-    table: "S. 6, Tabelle «Finanzielle Auswirkungen der Integrationsreform und der zusätzlichen Massnahmen auf die IV»"
-    retrieved: 2026-12-23
-    file: data/raw-local/bsv_iv_integrationsreform_2026/hintergrunddokument-integrationsreform-iv.pdf
-    sha256: be42702c5bd16c8358d01186919e9109c9bbb14db0330d538c76fb6b97ebbf4c
-    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
-    redistributable: false
-    retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/de/finanzen-iv. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_iv_integrationsreform_2026 --apply» laden."
-    notes: "Gelesen am 23.12.2026: «Einsparung aus voraussichtlicher Zinssenkung, Schuldzins ab 2027 (Annahme 1%)» (S. 6), getrennt von den Massnahmen der Reform. Ein Beschluss des Verwaltungsrats von compenswiss steht nicht im Dokument."
-
-  bsv_ahv_iv_eo_beitraege_2025:
-    title: "AHV/IV/EO-Beiträge 2025 (Statistik der Ausgleichskassen, Tabelle 3)"
-    publisher: BSV
-    kind: dataset
-    url: https://www.bsv.admin.ch/dam/de/sd-web/WqTYBt2NeJSV/AK-3_d.xlsx
-    table: "Blatt «2021 - 2025»: je Jahr Total der persönlichen Beiträge, Anteil der Selbständigerwerbenden, Anteil der Nichterwerbstätigen, verbuchte Lohnbeiträge"
-    retrieved: 2026-12-23
-    file: data/raw-local/bsv_ahv_iv_eo_beitraege_2025/ak-3-ahv-iv-eo-beitraege.xlsx
-    sha256: 4f999620eb94c46e28396ec115d36a463385c55930d9e44d0e56095a2a4a9e01
-    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
-    redistributable: false
-    retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/de/durchfuehrung-ahv. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_ahv_iv_eo_beitraege_2025 --apply» laden."
-    notes: "Beiträge an AHV, IV und EO zusammen, in Franken. Persönliche Beiträge 2 600 204 966 (2021) und 2 595 668 915 (2025); Anteil der Selbständigerwerbenden 0,7918 (2021) und 0,7650 (2025), der Nichterwerbstätigen 0,2082 und 0,2350. Daraus gerechnet: Selbständigerwerbende −0,9 Prozent pro Jahr, Nichterwerbstätige +3,0 Prozent pro Jahr (2021 bis 2025)."
 
   compenswiss_jahresbericht_2017:
     title: "Jahresbericht AHV IV EO 2017"
@@ -2900,7 +2872,7 @@ sources:
     publisher: Fedlex
     kind: publication
     url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/fga/2024/2747/de/pdf-a/fedlex-data-admin-ch-eli-fga-2024-2747-de-pdf-a.pdf
-    table: "S. 11 und S. 23: 1,4 proportionale Mehrwertsteuer-Prozentpunkte fliessen in die AHV; S. 23, Tabelle 4-1: Sätze bei proportionaler Erhöhung; S. 28, Tabelle 6-1: geschätzter Ertrag einer Erhöhung um 0,7 Prozentpunkte im Jahr 2030 (Preise 2023)"
+    table: "S. 9: Darlehen an die IV und offene Beiträge stehen nicht für Auszahlungen bereit; S. 11 und S. 23: 1,4 proportionale Mehrwertsteuer-Prozentpunkte fliessen in die AHV; S. 23, Tabelle 4-1: Sätze bei proportionaler Erhöhung; S. 28, Tabelle 6-1: geschätzter Ertrag einer Erhöhung um 0,7 Prozentpunkte im Jahr 2030 (Preise 2023)"
     retrieved: 2026-12-03
     file: data/raw/bbl_2024_2747/botschaft-13-ahv-rente-bbl-2024-2747.pdf
     sha256: 131e3feecb6e7ee5227a23f6279e3bc1a03e95114cd3cfab144e72f14180bacf

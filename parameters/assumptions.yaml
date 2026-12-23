@@ -81,7 +81,7 @@ assumptions:
           value: 0.0082
           sources:
             - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
-            - {id: bsv_ahv_iv_eo_beitraege_2025, at: "Blatt «2021 - 2025»: Total und Anteile 2021 und 2025"}
+            - {id: bsv_ahv_beitraege_2021_2025, at: "Blatt «2021 - 2025»: Total und Anteile 2021 und 2025"}
           rationale: >-
             76,5 Prozent dieser Beiträge zahlen Selbstständige, sie bleiben in Franken gleich hoch (2021 bis 2025 −0,9
             Prozent pro Jahr); 23,5 Prozent zahlen Nichterwerbstätige, sie wachsen um 3 Prozent pro Jahr. Zusammen
@@ -308,7 +308,7 @@ assumptions:
           path: {2025: 0.021, 2026: 0.021, 2027: 0.01}
           sources:
             - {id: entscheid_l_3_6, at: "Entscheid L-3.6"}
-            - {id: bsv_iv_integrationsreform_2026, at: "S. 6, Tabelle, Zeile «Schuldzins ab 2027 (Annahme 1%)»"}
+            - {id: bsv_hintergrund_iv_integrationsreform_2026, at: "S. 6, Tabelle, Zeile «Schuldzins ab 2027 (Annahme 1%)»"}
             - {id: ausgleichsfondsgesetz_2019, at: "Art. 22 Abs. 3 (der Verwaltungsrat legt den Zinssatz zu Marktbedingungen fest)"}
           rationale: Annahme des BSV für die Reform der Invalidenversicherung. Beschlossen ist sie nicht (Entscheid D-2.6).
 

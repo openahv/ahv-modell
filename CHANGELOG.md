@@ -475,8 +475,8 @@ KI-Modell (G-4.2) und eine durch Fachleute (G-4.8) ersetzt das nicht.
 - **Neue Quellen der Schlussprüfung** (Auftrag 125): 18 Einträge, darunter die Geburten nach Alter des Vaters und die Vollzeitstellen
   nach Geschlecht (BFS), die Finanzperspektiven der IV, der Bericht zum flexiblen Rentenbezug und die Reihe zu Geschäft 24.078 (BSV), die
   Botschaft zu den Hinterlassenenrenten (BBl 2024 2768) und der Bericht des Bundesrates zur Arbeit nach dem Referenzalter. Neue
-  Tabellen zu Geburten nach Alter der Eltern und zu Bevölkerung und Renten am Ende des Vorjahres. `data/sources.yaml` führt jetzt
-  288 Quellen, 241 davon mit Originaldatei und Prüfsumme.
+  Tabellen zu Geburten nach Alter der Eltern und zu Bevölkerung und Renten am Ende des Vorjahres. `data/sources.yaml` führt jetzt mit
+  den Quellen zu den unsicheren Annahmen (Auftrag 127) 298 Quellen, 248 davon mit Originaldatei und Prüfsumme.
 - **Neue Quellen zu den zwei Töpfen** (Auftrag 112): `pictet_2026_langfristige_performance`,
   `oak_bv_2019_vermoegensverwaltungskosten` und `bsv_el_finanzperspektiven_2026`, je mit Prüfsumme, die Originale nur lokal.
 - **Neue Quellen zu den Gutschriften** (Auftrag 107): `bsv_sgkn_zivilstand_2025`, `br_botschaft_ehepaarinitiative_2025`,
@@ -503,7 +503,7 @@ jetzt einen gleitenden Weg statt eines festen Werts ab 2026; das Beispiel «weni
 Zahlen. Das Beispiel «weniger Geburten» ist durch «länger leben» ersetzt (Lebenserwartung 2055 wie im Szenario «hoch»):
 Mit dem gleitenden Weg wirkt eine tiefere Geburtenziffer bis 2040 kaum, und die Karte zeigte keine Änderung. Der
 Entscheid G-3.7 ändert nur Texte des Entscheidkatalogs, des Methodenberichts und der Webseite. Die Seite «Qualitätssicherung»
-nennt die Zahlen von `uv run ahv check` am neuen Stand (288 Quellen, 221 Entscheide, 15 Referenzdateien).
+nennt die Zahlen von `uv run ahv check` am neuen Stand (298 Quellen, 222 Entscheide, 15 Referenzdateien).
 
 Auftrag 107: Basisfall, «tief» und «hoch» rechnen bitgleich (`scripts/vergleich_mit_main.py`). Es ändern sich nur die vier
 Szenariodateien mit anderer Geburtenziffer (`geburtenrate_*`): Die Neurente liegt dort ab 2042 um bis zu 0,2 Prozent tiefer,

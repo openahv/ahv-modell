@@ -438,7 +438,7 @@ Beträge der Jahre 2013 bis 2023 passen im Mittel am besten zur halben Verschieb
 
 - `compenswiss_jahresbericht_2017`, S. 26, und `compenswiss_geschaeftsbericht_2025`, S. 72: persönliche Beiträge der AHV
   2016, 2017, 2024 und 2025.
-- `bsv_ahv_iv_eo_beitraege_2025`, Blatt «2021 - 2025»: Anteile der Selbstständigen und der Nichterwerbstätigen.
+- `bsv_ahv_beitraege_2021_2025`, Blatt «2021 - 2025»: Anteile der Selbstständigen und der Nichterwerbstätigen.
 - `seco_konjunkturprognose_2026_12`, Zeile «Vollzeitäquivalente Beschäftigung», und `efv_eckwerte_2026_12`, Zeilen
   «Konsumentenpreise (LIK)» und «Lohnwachstum (SLI)».
 - `bsv_fp_2026_exogene_annahmen`, S. 1, Zeile «Veränderung Erwerbsbevölkerung in VZÄ».
