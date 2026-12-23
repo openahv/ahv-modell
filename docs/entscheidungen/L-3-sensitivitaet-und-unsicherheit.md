@@ -195,7 +195,7 @@ geltenden Ordnung ohne Reformen
 - Eine Zerlegung des Fonds: mischte Zins und Zinseszins in jeden Treiber.
 
 **Wirkung:** Von 2040 bis 2130 steigt das Umlageergebnis im Referenzszenario von −4,2 auf 10,6 Prozent der Ausgaben
-(+14,9 Prozentpunkte). Die Demografie senkt es um 24,3 Prozentpunkte, der Strukturfaktor hebt es um 27,3, der
+(+14,9 Prozentpunkte). Die Demografie senkt es um 24,2 Prozentpunkte, der Strukturfaktor hebt es um 27,1, der
 Mischindex um 14,0, Mehrwertsteuer und übrige Einnahmen um 1,7; Rentenhöhe, Hinterlassene und übrige Ausgaben senken es um 3,8 (Kapitel
 «Unsicherheit», Zerlegung des Umlageergebnisses, erzeugt von `uv run ahv build-docs`).
 

@@ -211,7 +211,7 @@ nach dem Startjahr.
   mischte zwei Bevölkerungsmodelle.
 
 **Wirkung:** Die Szenarien erwarteten für 2025 mehr Personen ab 65 Jahren, als es gab: der Jahrgang 2015 5,0 Prozent,
-der Jahrgang 2020 1,5 Prozent. Die Bevölkerung trägt 2025 beim Start 2015 +4,66 und beim Start 2017 +3,68 Prozentpunkte
+der Jahrgang 2020 1,5 Prozent. Die Bevölkerung trägt 2025 beim Start 2015 +4,48 und beim Start 2017 +3,52 Prozentpunkte
 zum Fehler der Ausgaben bei, mehr als jede andere Gruppe (Zerlegung im Kapitel «Validierung»; gerechnet von
 `uv run ahv build-docs`).
 
@@ -271,7 +271,7 @@ wie gut diese Regel die späteren Verordnungen trifft.
 - Die Minimalrenten aller späteren Verordnungen: Wissen von später; sie sind die Ist-Eingabe der Zerlegung.
 
 **Wirkung:** In der Zerlegung zeigt die eigene Zeile «Minimalrente», wie die Regel gegenüber den späteren Verordnungen
-wirkt: 2025 +0,40 Prozentpunkte beim Start 2015, −0,40 beim Start 2017, −2,40 beim Start 2019, −0,40 beim Start 2021 und
+wirkt: 2025 +0,40 Prozentpunkte beim Start 2015, −0,40 beim Start 2017, −2,41 beim Start 2019, −0,40 beim Start 2021 und
 −1,19 beim Start 2023. Beim Horizont 5 trägt sie im Mittel +0,42 Prozentpunkte zum Fehler bei (Kapitel «Validierung»;
 gerechnet von `uv run ahv build-docs`).
 
