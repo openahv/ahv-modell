@@ -537,7 +537,7 @@ höheren Referenzalters ist im ersten Jahr halb so gross, jene eines höheren Pl
 
 **Im Modell:** Schalter `amounts_from_two_year_ends`, Parameter `pension_calibration`, `labour_volume_growth_start_men` und
 `labour_volume_growth_start_women`, Tabellen `pension_sums_by_type` und `population_before_start`. Gleichungen `@eq-jahresmittel` und
-`@eq-rentensumme` im Kapitel «Leistungen», `@eq-lohnsumme` und `@eq-volumen-vorjahr` im Kapitel «Erwerb». Code
+`@eq-rentensumme` im Kapitel «Leistungen», `@eq-lohnsumme` und `@eq-volumen-vorjahr` im Kapitel «Erwerb und Lohnsumme». Code
 `src/ahv_model/numerics.py`, Funktion `mean_of_year_ends`, `src/ahv_model/benefits/yearly_amounts.py`,
 `src/ahv_model/year_before.py` und `src/ahv_model/labour/__init__.py`, Funktion `labour_before_start`. Das Skript
 `scripts/erwerbsvolumen_vorjahr.py` rechnet das Wachstum beider Statistiken für jedes Startjahr.
