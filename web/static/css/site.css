@@ -981,9 +981,10 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .varianten-meldung { margin: 0.4rem 0 0; }
 .varianten-meldung:empty { display: none; }
 .varianten-mehr { font: 500 0.93rem/1.3 var(--schrift); }
-.varianten-liste.alle { flex-wrap: wrap; overflow: visible; }
+.varianten-liste.alle { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.6rem, 1fr)); overflow: visible; }
+.varianten-liste.alle .variante-name { white-space: normal; }
 .varianten-liste { display: flex; gap: 0.6rem; list-style: none; margin: 0.6rem 0 0; padding: 0 0 0.3rem; overflow-x: auto; scrollbar-width: thin; }
-.variante { flex: 0 0 12.6rem; margin: 0; border: 1px solid var(--linie); border-top: 4px solid var(--l, var(--l-grau)); border-radius: 6px; background: var(--karte); display: flex; flex-direction: column; }
+.variante { flex: 0 0 12.6rem; max-width: 100%; margin: 0; border: 1px solid var(--linie); border-top: 4px solid var(--l, var(--l-grau)); border-radius: 6px; background: var(--karte); display: flex; flex-direction: column; }
 .variante.offen { outline: 2px solid var(--akzent); outline-offset: -1px; background: #f3f7fd; }
 .variante.entwurf { border-top-style: dashed; padding-inline: 0; }
 .variante.entwurf > p { margin: 0.5rem 0.6rem; font-size: 0.9rem; line-height: 1.35; }
@@ -993,13 +994,14 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .variante-oeffnen:hover .variante-name { text-decoration: underline; }
 .variante-oeffnen .variante-name { font-weight: 600; font-size: 0.93rem; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .variante-bild { display: flex; align-items: center; gap: 0.6rem; }
-.variante .funken { display: block; flex: none; }
+/* Wird es eng, gibt die Linie nach und nicht die Zahl: Safari macht die Karte für lange Zahlen nicht breiter. */
+.variante .funken { display: block; flex: 0 1 5.4rem; min-width: 2.5rem; height: auto; }
 .variante .funken .g-linie { stroke-width: 2; }
-.variante-zahlen > * { white-space: nowrap; }
 /* In der Grafik des Rechners bleibt die eigene Einstellung die kräftigste Linie. */
 .rechner-grafik .g-linie[class*="f-variante"] { stroke-width: 1.75; }
 .rechner-grafik .g-linie.f-eigen { stroke-width: 3; }
-.variante-zahlen { display: flex; flex-direction: column; font-size: 0.85rem; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.variante-zahlen { flex: none; display: flex; flex-direction: column; font-size: 0.85rem; line-height: 1.35; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.variante-zahlen:only-child, .variante.entwurf .variante-zahlen { flex: 0 1 auto; min-width: 0; white-space: normal; }
 .variante-zahlen span { color: var(--tinte-2); }
 .variante-fuss { display: flex; align-items: center; justify-content: space-between; gap: 0.3rem; padding: 0 0.3rem 0.2rem 0.6rem; font-size: 0.85rem; }
 .variante-fuss .haken { margin: 0; font-size: 0.85rem; }
@@ -1021,7 +1023,6 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 @media (max-width: 63.99rem) {
   .varianten-kopf { grid-template-columns: minmax(0, 1fr); }
   .varianten-knoepfe { justify-content: flex-start; }
-  .variante { flex-basis: 11rem; }
 }
 @media print { .varianten, .variante-zeile { display: none; } }
 
