@@ -134,7 +134,7 @@ Ein Gesetz fehlt in dieser Rechnung. Das Parlament hat am 20. Juni 2025 beschlos
 5. Die Entlastung verteilt sich wie die EL: Der Bund spart fünf Achtel des Teils der Existenzsicherung (30,5 Prozent der Auszahlung), die Kantone den Rest ([Entscheid D-6.3](#d-6-3)).
 6. Dauer der Anlage: Die Auszahlung beginnt eine feste Zahl von Jahren nach der ersten Einlage, Vorgabe 65 (2030 plus 65 gleich 2095), einstellbar. Ein anderes erstes Einlagejahr verschiebt die Auszahlung mit, ein anderes Referenzalter nicht.
 
-Gilt ab Version 1.1; vorher (unveröffentlicht) zahlte der Fonds alle EL, bis er leer war, und das Auszahlungsjahr war fest eingestellt. Alte Links der Webseite mit einem festen Auszahlungsjahr geben weiter dasselbe Jahr.
+Gilt ab Version 2.0; vorher (unveröffentlicht) zahlte der Fonds alle EL, bis er leer war, und das Auszahlungsjahr war fest eingestellt. Alte Links der Webseite mit einem festen Auszahlungsjahr geben weiter dasselbe Jahr.
 
 **Begründung:** Ein Topf, der allen gehört, soll nicht nur die ersten Jahrgänge entlasten, die ihn leeren, sondern auch die späteren. «Dauerhaft» heisst: Der Topf zahlt nur, was er in einem Jahr dazubekommt, nach Abzug der Teuerung.
 

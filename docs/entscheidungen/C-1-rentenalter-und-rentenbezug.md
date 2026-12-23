@@ -97,7 +97,7 @@ dem Referenzalter des Jahrgangs ab und bleibt auf dem Stand vom Dezember 2025.
 4. Zwischen ganzen Jahren seit dem Referenzalter ist die Quote linear.
 5. Quoten über eins bleiben stehen, sie werden nicht gedeckelt.
 
-_Die Quoten der Frauen gelten so ab Version 1.1._ Vorher kam ihre Vorbezugsquote aus dem Verhältnis der Vorbezüge von Frauen
+_Die Quoten der Frauen gelten so ab Version 2.0._ Vorher kam ihre Vorbezugsquote aus dem Verhältnis der Vorbezüge von Frauen
 und Männern (5,3 Prozent), und im Jahr des Referenzalters bezogen nur 78,0 Prozent.
 
 **Begründung:** Die Zahl der Renten folgt der Bevölkerung der Demografie. Welcher Anteil eine Rente bezieht, hängt vor
@@ -574,7 +574,7 @@ die Senkung wirkt nicht vor ihrem Startjahr.
    nicht.
 5. **Startjahr.** Bis zum Startjahr gilt das bisherige Alter. Ab dann beziehen alle, die das neue Alter schon erreicht haben.
 
-Gilt ab Version 1.1. Vorher galt die Weitergabe auch für den Bezug, die Renten unter 65 Jahren waren gekürzt wie Vorbezüge, und die Senkung wirkte
+Gilt ab Version 2.0. Vorher galt die Weitergabe auch für den Bezug, die Renten unter 65 Jahren waren gekürzt wie Vorbezüge, und die Senkung wirkte
 bis zu fünf Jahre vor dem Startjahr. Am 23. Dezember 2026 ist Punkt 4 berichtigt: Bis dahin bekamen Jahrgänge auch Kürzungen für Jahre zurück, die sie
 schon vor dem Startjahr vorbezogen hatten, und der Regler für das Mindestalter erlaubte den Vorbezug schon mit 62 oder 61 Jahren.
 
@@ -643,7 +643,7 @@ Fenster ab 62 und eigener Rentenhöhe.
 4. Eine vorbezogene Rente ist so hoch wie bei den Männern (0,74 der Neurente), in der Übergangsgeneration 0,81.
 5. Sinkt das Referenzalter, bleibt der Vorbezug der Übergangsgeneration ab 62 Jahren. Beim Referenzalter 62 gibt es keinen mehr.
 
-_Gilt ab Version 1.1._ Vorher zählte das Modell die Witwen als Altersrentnerinnen, und der Vorbezug der Frauen folgte jenem der Männer.
+_Gilt ab Version 2.0._ Vorher zählte das Modell die Witwen als Altersrentnerinnen, und der Vorbezug der Frauen folgte jenem der Männer.
 
 **Begründung:** Die Statistik nach Alter zählt ab 65 Jahren auch Frauen, die im Rentenalter eine Witwenrente statt einer
 Altersrente beziehen. Das steht in ihrer Anmerkung. Die Statistik nach Rentenart zählt sie bei den Witwen. Die Differenz
@@ -723,7 +723,7 @@ diese Jahre im Basisjahr. Das gilt für ein anderes Referenzalter und für einen
    Recht gilt für Jahrgänge, die das bisherige Mindestalter ab dem Startjahr erreichen (63, bei den Frauen von 1961 bis 1969 62). Vor dem
    Startjahr ändert sich keine Rente.
 
-_Gilt ab Version 1.1._ Vorher zählte im längeren Fenster nur ein halbes zusätzliches Jahr, und ein neuer Satz traf nur Vorbezüge, die ein
+_Gilt ab Version 2.0._ Vorher zählte im längeren Fenster nur ein halbes zusätzliches Jahr, und ein neuer Satz traf nur Vorbezüge, die ein
 höheres Referenzalter auslöst. Punkt 6 kam am 23. Dezember 2026 nach der Zweitprüfung dazu. Bis dahin bekam, wer bei Referenzalter 66 mit 65 noch
 vorbezog, die mittlere Rente seines ganzen Jahrgangs, und mit 63 und 64 Jahren zählten zwei statt drei Jahre. Am selben Tag kamen der Anteil in
 Punkt 5 und Punkt 7 dazu. Vorher trug der Jahrgang der Frauen von 1961 bis 1969 nur die Kürzung von 5,6 Prozent. Die Korrektur zu Punkt 6

@@ -328,7 +328,7 @@ def draws_under_the_new_law(
     ----------
     parameters : ResolvedParameters
         Resolved parameters; without ``early_cut_by_years_drawn`` every cohort is under the new law,
-        as before version 1.1.
+        as before version 2.0.
     reference_age, current_law : numpy.ndarray
         :math:`a^{R}_s` and :math:`\bar a^{R}_s`, ``[year, sex, age]``.
     early_years : float or numpy.ndarray

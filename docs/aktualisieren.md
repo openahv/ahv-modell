@@ -50,7 +50,7 @@ nie auf `main`.
    Mit `uv run python scripts/vergleich_mit_main.py <Ordner von main>` sieht man, was sich gegenüber `main` verschiebt.
    Nichts wird nach dem Ergebnis eines Vergleichs angepasst ([Entscheid V-1.3](entscheidungen/V-1-grundsaetze.md#v-1-3)).
 8. **Neue Version.** Die Nebenversion in `pyproject.toml`, `src/ahv_model/__init__.py` und `CITATION.cff` um eins erhöhen (zum
-   Beispiel 1.0 auf 1.1; ein neuer Datenjahrgang ist eine Nebenversion,
+   Beispiel 2.0 auf 2.1; ein neuer Datenjahrgang ist eine Nebenversion,
    [Entscheid G-1.8](entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-8)).
    Dann `uv run python scripts/prognosen.py`: Es legt die Prognose der neuen Version unter `validation/prognosen/` ab und
    schreibt `validation/prognosen/treffsicherheit.csv` neu, die Tabelle, wie genau frühere Prognosen lagen, mit dem neuen Ist-Jahr

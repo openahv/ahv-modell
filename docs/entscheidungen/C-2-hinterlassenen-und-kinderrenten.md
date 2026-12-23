@@ -374,7 +374,7 @@ Jahren an der Wohnbevölkerung. In der Schweiz zählt das Modell die Kinder der 
    [Entscheid C-2.10](C-2-hinterlassenen-und-kinderrenten.md#c-2-10).
 2. Die Altersgrenze der Kinderrenten ist der amtliche Wert von 25 Jahren (`child_pension_age_limit`).
 
-_Gilt ab Version 1.1._ Vorher galt der Treiber des Auslands auch in der Schweiz.
+_Gilt ab Version 2.0._ Vorher galt der Treiber des Auslands auch in der Schweiz.
 
 **Begründung:** Wer eine Altersrente bezieht, hat für jedes Kind, das beim eigenen Tod eine Waisenrente beanspruchen
 könnte, Anspruch auf eine Kinderrente (Art. 22ter AHVG); sie läuft bis 18 Jahre, in Ausbildung längstens bis zum
@@ -615,7 +615,7 @@ treibt die Kinderrenten in der Schweiz und die Wirkung von Reformen auf alle Kin
 5. Die Rente je Kind folgt in der Schweiz und im Ausland der Neurente der Männer. Es zählt die Neurente nach Beitragsjahren und
    Einkommen, ohne die Kürzung beim Vorbezug und ohne den Plafond der Ehepaare.
 
-_Gilt ab Version 1.1._ Vorher galt der Treiber von Entscheid C-2.6 auch in der Schweiz, und die Rente je Kind folgte der Minimalrente.
+_Gilt ab Version 2.0._ Vorher galt der Treiber von Entscheid C-2.6 auch in der Schweiz, und die Rente je Kind folgte der Minimalrente.
 
 **Begründung:** Je 100 Altersrenten gab es 2015 1,10 und 2025 1,35 Kinderrenten. Der Anteil der Jungen an der Bevölkerung
 erklärt das nicht, die spätere Vaterschaft schon: Ab 41 Jahren hatten Väter 2007 11’231 Kinder und 2025 12’480. Aus den

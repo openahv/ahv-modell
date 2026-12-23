@@ -46,7 +46,7 @@ Prozentpunkt steigt. Das ist ein Streitpunkt im Kapitel
 [«Unklarheiten und Streitpunkte»](../methodenbericht/unklarheiten.qmd#sec-weitere-unklarheiten).
 
 Die Einkommen fliessen über das ganze Jahr, die Bestände der Bevölkerung und der Erwerbsquoten zählen am
-31. Dezember. Bis Version 1.0 nahm das Modell für Renten und Beiträge den Bestand am Jahresende. Seit Version 1.1
+31. Dezember. Bis Version 1.0 nahm das Modell für Renten und Beiträge den Bestand am Jahresende. Seit Version 2.0
 gilt für beide das Mittel zweier Jahresenden.
 
 **Quellen:**
@@ -297,7 +297,7 @@ Einkommen oder Freibetrag, je nachdem, was kleiner ist, mit einer Verteilung aus
 1. 62 Prozent der Einkommen liegen unter dem Freibetrag von 16’800 Franken, das Mittel aller ist rund 30’000 Franken.
 2. Die Einkommen folgen einer Lognormalverteilung und wachsen mit den Löhnen und dem Strukturfaktor.
 
-_Gilt ab Version 1.1._ Vorher zog das Modell jeder Person den ganzen Freibetrag ab.
+_Gilt ab Version 2.0._ Vorher zog das Modell jeder Person den ganzen Freibetrag ab.
 
 **Begründung:** Nach Gesetz ist der Freibetrag höchstens das Einkommen selbst. Zieht man jeder Person 16’800
 Franken ab, als verdienten alle mindestens so viel, hat das zwei Folgen. Ein höherer Freibetrag wirkt rund

@@ -191,7 +191,7 @@ Lohnindex, 104,1 Punkte Landesindex und 550 Franken Minimalrente. Das gilt auch 
 3. Beobachtet 2025: Nominallohnindex 2’602 Punkte (Juni 1939 = 100), Jahresmittel des Landesindexes 211,6 Punkte (September
    1977 = 100).
 
-_Gilt ab Version 1.1._ Vorher mass das Modell ab den Ständen der letzten Verordnung, also 2’620 und 212,8 Punkten für 1’280 Franken.
+_Gilt ab Version 2.0._ Vorher mass das Modell ab den Ständen der letzten Verordnung, also 2’620 und 212,8 Punkten für 1’280 Franken.
 
 **Begründung:** Der Anfang des Rentenindexes steht im Recht. Die 9. AHV-Revision setzte ihn und seine beiden Teile auf 100 Punkte und
 die Minimalrente auf 550 Franken. Die Verordnung nennt die Stände der beiden Indizes dazu (Art. 51ter Abs. 1bis AHVV). Die
@@ -327,7 +327,7 @@ und ergibt die Rundung keine Erhöhung, prüft das Modell im Folgejahr neu.
    2030 1’530 statt 1’305 Franken. Ein Übergang in Schritten beginnt beim Betrag der letzten Verordnung. Der Betrag, der in einem
    Jahr schon gilt (1’260 Franken im Jahr 2026), ändert dieses Jahr nicht.
 
-Punkt 3 gilt ab Version 1.1. Vorher las das Modell den Betrag nur bis zur letzten Verordnung, und eine Reform mit Start ab
+Punkt 3 gilt ab Version 2.0. Vorher las das Modell den Betrag nur bis zur letzten Verordnung, und eine Reform mit Start ab
 2028 änderte keine Zahl.
 
 **Begründung:** Alle Minimalrenten der Verordnungen 2015 bis 2027 sind Vielfache von 5 Franken (1’175, 1’185, 1’195,

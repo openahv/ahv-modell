@@ -440,7 +440,7 @@ den Originaldateien baut, wo diese vorliegen. Für die Tabellen von Modul C zeig
 4. Die Regel gilt auch für Abweichungen in Szenariodateien und für Tabellen, die nach ihrem Horizont weiter gelten.
 5. Ausnahme: Eine Szenariodatei mit den Einstellungen einer Person auf der Webseite (`website_settings: true`) nennt
    kein `set_by`, denn ihre Werte hat weder die KI noch das Projekt festgelegt; eine solche Datei liegt nie im Repo
-   ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)). Gilt ab Version 1.1; vorher gab es
+   ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)). Gilt ab Version 2.0; vorher gab es
    solche Dateien nicht.
 
 **Begründung:** OpenAHV ist mit der KI Claude gebaut. Wo es für eine Frage keine amtliche Zahl gibt, etwa für die
@@ -539,7 +539,7 @@ Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist 
    Auswanderung eine Obergrenze hat
    ([Entscheid A-1.9 (Obergrenze der Auswanderung)](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)).
 
-Gilt ab Version 1.1. Vorher setzte jeder Regler der Webseite einen festen Wert ab 2026, auch bei Entwicklungen, und an
+Gilt ab Version 2.0. Vorher setzte jeder Regler der Webseite einen festen Wert ab 2026, auch bei Entwicklungen, und an
 den Rändern der Wanderung und weit weg vom Pfad der Lebenserwartung brach der Lauf auf der Webseite mit einer Meldung
 ab.
 
@@ -644,7 +644,7 @@ möglich die Parameter nennt, statt still falsch zu rechnen; auf der Webseite bl
    stehen; ein Satz in einfachen Worten sagt, dass die Einstellung kein mögliches Ergebnis gibt, und die Meldung des
    Modells steht darunter, aufklappbar.
 
-Gilt ab Version 1.1. Vorher zeigte die Webseite bei einem Abbruch statt der Grafik die Meldung des Modells.
+Gilt ab Version 2.0. Vorher zeigte die Webseite bei einem Abbruch statt der Grafik die Meldung des Modells.
 
 **Begründung:** Ein einzelner Regler der Webseite gibt in seinem Bereich ein mögliches Ergebnis
 ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)). Mehrere Regler zugleich und
@@ -760,8 +760,8 @@ den Stützpunkten geht.
    Stützpunkt am Horizont auf dem amtlichen Wert, bleibt er ein Knoten, an dem die Linie zum amtlichen Pfad
    zurückkehrt. Die Schnellwahl «BFS tief» bleibt.
 
-Gilt ab Version 1.1. Vorher setzte jeder Regler einer Entwicklung einen festen Wert ab 2026 (bis zum Horizont oder ab
-dem Jahr danach). Der Schalter «Ab dem Messwert beginnen» (Punkt 6) gilt ebenfalls ab Version 1.1.
+Gilt ab Version 2.0. Vorher setzte jeder Regler einer Entwicklung einen festen Wert ab 2026 (bis zum Horizont oder ab
+dem Jahr danach). Der Schalter «Ab dem Messwert beginnen» (Punkt 6) gilt ebenfalls ab Version 2.0.
 
 **Begründung:** Das BFS baut seine Varianten so: Sie unterscheiden sich durch andere Werte im Zieljahr 2055, und der
 Weg dahin ist gleitend. Bei der Lebenserwartung nennt es für jede Hypothese den Wert 2025 und 2055 und beschreibt eine
@@ -891,7 +891,7 @@ Wert des Vorjahres um höchstens einen festen Schritt pro Jahr zum neuen Wert, o
    steht ausgeschrieben im Link. Eine einzelne Zahl in einem Link heisst weiter «sofort ab 2026» (Punkt 4), alte Links rechnen
    darum gleich wie bisher.
 
-Gilt ab Version 1.1. Vorher setzte jeder Regler eines Gesetzes den Wert sofort ab 2026.
+Gilt ab Version 2.0. Vorher setzte jeder Regler eines Gesetzes den Wert sofort ab 2026.
 
 **Begründung:** Gesetze ändern sich an einem Datum, oft mit einem Übergang. Die Reform AHV 21 hebt das Referenzalter
 der Frauen in Schritten von drei Monaten pro Jahrgang an (Übergangsbestimmungen, Quelle unten). Ein Regler, der den

@@ -225,7 +225,7 @@ ihres Jahrgangs), und für 1971 bis 1980 publiziert das BFS nur den Wanderungssa
 Danach folgt sie dem Strukturfaktor mit der Elastizität $\eta^{\text{N}}$, höchstens bis zur Maximalrente
 ([Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7);
 Abschnitt [Strukturfaktor und Renten nach 2040](#sec-streit-strukturfaktor-2040)). In den drei Szenarien des BFS wirkt die Zuwanderung auf die Zahl
-der Renten. Ihre Höhe folgt nur dem Trend der Neurente. Wandern mehr oder weniger Personen als im Szenario, ändern sich die Renten seit Version 1.1 um die
+der Renten. Ihre Höhe folgt nur dem Trend der Neurente. Wandern mehr oder weniger Personen als im Szenario, ändern sich die Renten seit Version 2.0 um die
 Beitragsjahre, die dazukommen oder wegfallen
 ([Entscheid C-6.6 (Beitragsjahre der zusätzlich Gewanderten)](../entscheidungen/C-6-renten-im-ausland.md#c-6-6)). Die Zahl der Renten kann das Modell überschätzen: Das BSV rechnet die Bezugsquoten nach Geschlecht,
 Nationalität und Alter; 2023 bezogen fast 13 Prozent der 71-Jährigen mit ausländischer Nationalität keine Altersrente
@@ -275,7 +275,7 @@ einer schneller wachsenden Neurente bis 2040, der Abschnitt [Strukturfaktor und 
 ## Streitpunkt: Renten eines Jahres aus dem Dezemberbestand oder dem Jahresmittel {#sec-streit-jahresmittel}
 
 **Was strittig ist.** Die AHV-Statistik zählt die Renten im Dezember, die Betriebsrechnung bucht die Renten des
-ganzen Jahres. Das BSV rechnet den Dezember mal zwölf. Das Modell nimmt seit Version 1.1 das Mittel der Bestände am
+ganzen Jahres. Das BSV rechnet den Dezember mal zwölf. Das Modell nimmt seit Version 2.0 das Mittel der Bestände am
 Ende des Vorjahres und am Ende des Jahres.
 
 **Was die Daten zeigen** (Betriebsrechnung, «Ordentliche Renten», gegen die Rentensummen der AHV-Statistik):
@@ -325,7 +325,7 @@ festgelegt hat sie die KI (Claude)
 ([Entscheid C-7.1 (Hilflosenentschädigung)](../entscheidungen/C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md#c-7-1),
 [Entscheid C-1.2 (Bezugsquoten nach Alter)](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-2),
 und [Entscheid C-5.4 (Anspruch auf den Rentenzuschlag: Vorbezug und Jahrgänge)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-4)).
-Die Erziehungs- und Betreuungsgutschriften haben seit Version 1.1 drei Parameter (`credit_effect_new_pension`,
+Die Erziehungs- und Betreuungsgutschriften haben seit Version 2.0 drei Parameter (`credit_effect_new_pension`,
 `credit_effect_factor`, `credit_fertility_elasticity`; [Entscheid C-3.4 (Erziehungs- und Betreuungsgutschriften)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-4),
 [Entscheid C-3.10 (Gutschriften folgen der Geburtenziffer)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-10)).
 Treiber der Hinterlassenenrenten und Altersfaktor haben je einen Parameter mit Regler (`orphan_driver_age_limit`,

@@ -54,7 +54,7 @@ Teil von [D Finanzen](README.md#d-finanzen). Begriffe: [Begriffe und Abkürzunge
 6. Die Webseite nennt bei jeder Wahl, wer wie viel trägt. Zahlt die AHV, trägt der Bund 20,2 Prozent über den Bundesbeitrag mit (Entscheid D-5.4).
 7. Für den Solidaritätsfonds gelten dieselben Vorgaben mit eigenen Reglern ([Entscheid D-6.4](D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-4)). Ströme zählen für das halbe Jahr, wie im AHV-Fonds ([Entscheid D-2.3 (Anlageergebnis)](D-2-fonds-und-anlageergebnis.md#d-2-3)).
 
-Gilt ab Version 1.1. Vorher (unveröffentlicht) war die Rendite die des AHV-Fonds (2 Prozent real) plus ein Unterschied, und die Vorgabe war «Bund zahlt».
+Gilt ab Version 2.0. Vorher (unveröffentlicht) war die Rendite die des AHV-Fonds (2 Prozent real) plus ein Unterschied, und die Vorgabe war «Bund zahlt».
 
 **Begründung:** Der AHV-Fonds und dieser Topf haben verschiedene Aufgaben. Der AHV-Fonds muss jederzeit genügend Liquidität halten, um Renten zu zahlen (Art. 3 Abs. 5 Ausgleichsfondsgesetz), und das BSV erwartet für ihn 2 Prozent real. Der Topf zahlt in der Vorgabe 65 Jahre lang nichts aus; er kann zu 80 bis 90 Prozent in Aktien angelegt sein und Schwankungen aussitzen. Darum ist die Rendite des AHV-Fonds kein Massstab für ihn.
 
@@ -161,7 +161,7 @@ Die Dauer ändert das Ergebnis so (nur Kapital pro Geburt, die AHV zahlt die Ein
 3. Der Bundesbeitrag beträgt 20,2 Prozent der jährlichen Ausgaben der Versicherung (Art. 103 AHVG). Er sinkt mit der Entlastung und steigt mit den Einlagen, die die AHV zahlt.
 4. Einstellung «AHV zahlt alles»: Die Einlagen zählen nicht zur Grundlage des Bundesbeitrags.
 
-Gilt ab Version 1.1. Vorher (unveröffentlicht) zählten die Einlagen nie zur Grundlage.
+Gilt ab Version 2.0. Vorher (unveröffentlicht) zählten die Einlagen nie zur Grundlage.
 
 **Begründung:** Die Rente des Topfs soll die AHV entlasten: Sie tritt an die Stelle eines Teils der AHV-Rente. Der Deckel bei der durchschnittlichen Altersrente verhindert, dass der Topf mehr entlastet, als die AHV zahlt; die Verteilung der Renten innerhalb eines Jahrgangs kennt das Modell nicht, daher der Durchschnitt. Mit den Vorgaben ist der Deckel ohne Bedeutung, weil die Rente des Topfs (rund 1’550 Franken pro Monat) unter der vollen Minimalrente jenes Jahres liegt. Ab etwa 6 Prozent nominaler Rendite greift er.
 

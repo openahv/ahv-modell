@@ -243,7 +243,7 @@ Herkunft in [Entscheid A-3.5 (Bereich der Lebenserwartung nach 2055)](A-3-nach-d
 der Webseite stellen die Stützpunkte 2055 und 2130 den ganzen Pfad ein
 ([Entscheid A-3.9 (Lebenserwartung mit Stützpunkten)](A-3-nach-dem-amtlichen-horizont.md#a-3-9)); die Verschiebung
 bietet sie nicht an, weil eine grosse positive Verschiebung im Szenario «hoch» am Wächter abbricht. Gilt ab Version
-1.1; vorher war die Verschiebung auch ein Regler der Webseite.
+2.0; vorher war die Verschiebung auch ein Regler der Webseite.
 
 **Geprüft:** `tests/test_rules_across_modules.py`, Tests
 `test_a_shift_moves_the_life_expectancy_by_the_same_years_after_2075` (2 Jahre Verschiebung: 2075 genau 2 Jahre
@@ -499,7 +499,7 @@ Die Grenzen des Wächters stehen offen:
 - Ein fester Wert der amtlichen Lebenserwartung 2026 bis 2055 in einer Szenariodatei verträgt nur Werte nahe beim
   Pfad; sonst springt die Lebenserwartung 2056, und der Wächter bricht ab. Die Webseite setzt darum Stützpunkte
   ([Entscheid A-3.9 (Lebenserwartung mit Stützpunkten)](A-3-nach-dem-amtlichen-horizont.md#a-3-9)). Gilt ab Version
-  1.1; vorher galt diese Grenze auch für den Regler der Webseite.
+  2.0; vorher galt diese Grenze auch für den Regler der Webseite.
 - Ist der Rückgang 0, wirkt die Verschiebung nach 2055 nicht.
 
 Ein Wächter, der nicht vom Rückgang abhängt, ist offen, nicht gebaut. Die Grenzen stehen auch im Kapitel

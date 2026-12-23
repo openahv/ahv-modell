@@ -265,7 +265,7 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
 - **Neurente nach 2040.** Sie folgt dem Strukturfaktor mit einer festen Elastizität von 0,2329 bis zur Maximalrente. Eine
   Elastizität, die mit dem Anteil an der Maximalrente sinkt, ist vorgeschlagen und nicht gebaut; das Modell ist hier für
   den Fonds eher vorsichtig ([Entscheid C-3.7](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7)).
-- **Schuld der IV nach 2040.** Seit Version 1.1 trägt sie im Modell den Zins, den die IV zahlt (2,1 Prozent). Ob die IV sie je
+- **Schuld der IV nach 2040.** Seit Version 2.0 trägt sie im Modell den Zins, den die IV zahlt (2,1 Prozent). Ob die IV sie je
   zurückzahlt und welcher Zins später gilt, weiss niemand. Zahlte sie bis 2040 alles zurück, läge der Fonds 2070 um 3,7
   Prozentpunkte höher, mit 1 Prozent Zins ab 2027 um 6,1 tiefer
   ([Entscheid D-2.2](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-2),
@@ -302,7 +302,7 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   Modell gemacht, das die Korrekturen gebaut hat
   ([Entscheid G-4.2](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2)).
 - **Eine Vorlage zur Nachrechnung eines Stichjahres fehlt noch.** Die Nachrechnung von Hand für 2030 ist für Version 1.0
-  gemacht, noch nicht mit den Regeln ab Version 1.1; eine Vorlage für Fachleute (mit dem Referenzalter je Jahrgang wie im Modell) folgt als offener Punkt
+  gemacht, noch nicht mit den Regeln ab Version 2.0; eine Vorlage für Fachleute (mit dem Referenzalter je Jahrgang wie im Modell) folgt als offener Punkt
   ([Entscheid G-3.5](entscheidungen/G-3-technik-und-aufbau.md#g-3-5),
   [Entscheid G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8)).
 - **Der Beleg, dass der Prüfplan vor dem ersten Lauf feststand,** ist bisher der Plan selbst

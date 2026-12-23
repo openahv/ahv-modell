@@ -141,7 +141,7 @@ steht noch aus.
 **Stichjahr 2030.** Zuvor wurde ein Stichjahr, 2030, ohne Blick in den Code allein aus dem Methodenbericht, den Parametern und den Daten
 nachgerechnet, in allen Spalten der Module B bis D (Modul A nicht)
 ([Entscheid G-3.5 (Zwischengrössen für die Nachrechnung)](entscheidungen/G-3-technik-und-aufbau.md#g-3-5)). Diese Nachrechnung gilt dem Stand
-von Version 1.0. Mit den Regeln ab Version 1.1 ist sie nicht wiederholt, dort prüft das zweite Rechenblatt.
+von Version 1.0. Mit den Regeln ab Version 2.0 ist sie nicht wiederholt, dort prüft das zweite Rechenblatt.
 
 **Ergebnis** (Methodenbericht, Kapitel [Validierung](methodenbericht/validierung.qmd#sec-validierung), Tabelle der
 Prüfstufen, Stufe 5): Die Abweichungen erklären vier Konventionen, die die Kapitel des Methodenberichts beschreiben (das

@@ -327,7 +327,7 @@ nach Geschlecht und Jahrgang und zählt sie zu den Renten im Ausland, die es mit
 6. In den Szenarien «Referenz», «tief» und «hoch» gibt es keinen Unterschied; sie rechnen bitgleich wie ohne diese
    Regel.
 
-Gilt ab Version 1.1. Vorher folgten die Renten im Ausland immer den Renten in der Schweiz: Mehr Auswanderung senkte sie,
+Gilt ab Version 2.0. Vorher folgten die Renten im Ausland immer den Renten in der Schweiz: Mehr Auswanderung senkte sie,
 statt sie zu erhöhen.
 
 **Begründung:** Der Anspruch bleibt nach dem Wegzug bestehen, bei Ausländern aber nur mit einem Abkommen. Ohne Abkommen gibt es keine Rente im
@@ -362,7 +362,7 @@ Grenzen: $\lambda$ gilt für alle Alter gleich; bei jungen Ausgewanderten ist er
 Renten von Saisonniers und Kurzaufenthaltern, die nie zur ständigen Wohnbevölkerung zählten und darum nicht in den Auswanderungen stehen. Zieht man sie ab wie die
 Grenzgänger, ist $\lambda$ 0,29. Das ist eher die untere Grenze, weil viele von ihnen später die Niederlassung bekamen. Die
 Sterblichkeit im Ausland gilt wie in der Schweiz. Das Modell unterscheidet nicht nach Staatsangehörigkeit. Wie viele Beitragsjahre den
-zusätzlich Gewanderten insgesamt fehlen oder bleiben, regelt seit Version 1.1
+zusätzlich Gewanderten insgesamt fehlen oder bleiben, regelt seit Version 2.0
 [Entscheid C-6.6](C-6-renten-im-ausland.md#c-6-6). $\lambda$ sagt nur noch, welcher Teil davon im Ausland ausbezahlt wird.
 
 **Quellen:**
@@ -434,7 +434,7 @@ nimmt 30 Beitragsjahre weg, wer mit 70 geht, keines. Das steht als eigener Poste
 3. Die Regel gilt für jede Einstellung, die Wanderung, Geburtenziffer oder Lebenserwartung ändert.
 4. Modul A bleibt, wie es ist: Bei anderer Geburtenziffer wandern gleich viele Personen aus, wie beim BFS.
 
-_Gilt ab Version 1.1._ Vorher zählte jede zusätzlich gewanderte Person mit einer ganzen mittleren Rente. Am 23. Dezember 2026 ist
+_Gilt ab Version 2.0._ Vorher zählte jede zusätzlich gewanderte Person mit einer ganzen mittleren Rente. Am 23. Dezember 2026 ist
 Punkt 1 ergänzt: Bis dahin zählte das Modell die Jahre auch mit einem anderen Referenzalter nur bis 65.
 
 **Begründung:** Ohne diese Regel fällt in der Schweiz eine ganze mittlere Rente weg, wenn jemand geht, und im Ausland kommen

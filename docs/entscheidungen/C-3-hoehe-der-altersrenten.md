@@ -25,7 +25,7 @@ Jahrgangs mit dem Alter ändert und wie ein höherer Höchstbetrag der Renten ei
    [C-1.7](C-1-rentenalter-und-rentenbezug.md#c-1-7)).
 5. Ab 100 Jahren ist der Altersfaktor 1.
 6. Die Plafonierung der Ehepaarrenten steckt in den Durchschnittsrenten der Statistik; die Maximalrente weist das
-   Modell aus. Einen höheren Plafond rechnet es seit Version 1.1 über veröffentlichte Grössen
+   Modell aus. Einen höheren Plafond rechnet es seit Version 2.0 über veröffentlichte Grössen
    ([Entscheid C-3.11 (Höchstbetrag der Renten eines Ehepaars)](C-3-hoehe-der-altersrenten.md#c-3-11)); bis dahin
    wies es den Plafond nur aus.
 
@@ -83,7 +83,7 @@ Gleichung `@eq-rente-jahrgang` im Kapitel «Leistungen». Code: `src/ahv_model/b
 Funktion `check_benefits` (Abbruch, wenn eine Durchschnittsrente über der Maximalrente liegt).
 
 **Regler:** Das Startniveau ist Statistik und hat keinen Regler. Als Reformhebel haben `maximum_pension_factor` (1,75
-bis 3; Gesetz 2) und `couple_pension_cap_factor` (1,5 bis 2; Gesetz 1,5; seit Version 1.1 mit Wirkung auf die Ausgaben,
+bis 3; Gesetz 2) und `couple_pension_cap_factor` (1,5 bis 2; Gesetz 1,5; seit Version 2.0 mit Wirkung auf die Ausgaben,
 [Entscheid C-3.11](C-3-hoehe-der-altersrenten.md#c-3-11)) einen Regler. Die Webseite bietet den Faktor der Maximalrente
 nicht an: Er begrenzt nur Durchschnittsrenten, und ein höherer Faktor änderte keine Zahl, obwohl die Renten in
 Wirklichkeit stiegen ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10), Punkt 7).
@@ -118,7 +118,7 @@ Daraus folgt eine Grenze. Wer zugewandert ist, hat oft Beitragslücken und erhä
 zeigt es: Die Rente der 66-Jährigen mit ausländischem Pass sank von 2005 bis 2025 von 1,37 auf 1,12 Minimalrenten,
 jene mit Schweizer Pass blieb bei 1,59. Mehr Zuwanderung heisst später mehr Renten, aber tiefere. Im Szenario selbst wirkt die
 Zuwanderung auf die Zahl der Renten, nicht auf ihre Höhe. Verstellt jemand die Ein- oder Auswanderung, zählt das Modell seit
-Version 1.1 die Beitragsjahre der zusätzlich Gewanderten
+Version 2.0 die Beitragsjahre der zusätzlich Gewanderten
 ([Entscheid C-6.6](C-6-renten-im-ausland.md#c-6-6)). Vorher überschätzte es deren spätere Renten.
 
 Auch die Zahl der Renten kann das Modell überschätzen: Das BSV rechnet die Bezugsquoten nach Nationalität
@@ -230,7 +230,7 @@ prüft die Fundstelle jedes Werts.
 
 **Entscheid:** Sie sind im Rentenniveau von 2025 enthalten und werden als Teil der Neurente ausgewiesen (rund 3 Prozent). Im Basisfall ändern sie nichts; ihre Höhe und die Geburtenziffer verschieben sie.
 
-_Gilt ab Version 1.1._ Bis Version 1.0 hiess der Entscheid: im Rentenniveau enthalten, nicht eigens gerechnet, und der Bund weise ihre Wirkung nicht aus. Der zweite Teil war falsch: Das BSV und der Bundesrat nennen Zahlen, wenn auch nur als Spanne (siehe «Was der Bund veröffentlicht»).
+_Gilt ab Version 2.0._ Bis Version 1.0 hiess der Entscheid: im Rentenniveau enthalten, nicht eigens gerechnet, und der Bund weise ihre Wirkung nicht aus. Der zweite Teil war falsch: Das BSV und der Bundesrat nennen Zahlen, wenn auch nur als Spanne (siehe «Was der Bund veröffentlicht»).
 
 1. **Grösse.** Der Teil der Neurente (in Minimalrenten), den die Gutschriften geben, ist $g_0 = q\,\Delta / m$ mit dem Anteil $q$ der Neurenten mit Gutschriften (69’000 von 91’000, also 0,758), der mittleren Erhöhung $\Delta$ der Rente bei Personen mit Gutschriften (75 Franken im Monat, die Mitte der Spanne von 50 bis 100) und der Minimalrente $m$ (1’225 Franken): $g_0$ = 0,0464, für beide Geschlechter gleich.
 2. **Basisfall.** Die Neurente der Entscheide [C-3.5](C-3-hoehe-der-altersrenten.md#c-3-5) und [C-3.7](C-3-hoehe-der-altersrenten.md#c-3-7) enthält diesen Teil schon, in ihrem Trend. Das Modell ändert die Neurente nur um $g_0\,(f\,\kappa - 1)$. Ohne Abweichung ist die Änderung genau 0; der Basisfall und die Szenarien Tief und Hoch rechnen bitgleich wie vorher.
@@ -655,7 +655,7 @@ Tabellen `old_age_pensions_switzerland`, `old_age_pension_sums_switzerland`. Gle
 **Entscheid:** Zwei Regler mit Startjahr und Übergang: 45 Jahre für die volle Rente (B, kürzt Neurenten, ausser wo Jugendjahre das
 fehlende Jahr füllen) und ein früherer Beginn der Zählung (A, bringt nur die Mindestbeiträge der Nichterwerbstätigen).
 
-_Gilt ab Version 1.1; Auslegung am 22.12.2026 berichtigt._ Bis dahin rechnete A mit Beiträgen der 17-Jährigen und B kürzte alle
+_Gilt ab Version 2.0; Auslegung am 22.12.2026 berichtigt._ Bis dahin rechnete A mit Beiträgen der 17-Jährigen und B kürzte alle
 Neurenten um 1/45. Beides passte nicht zum Recht: Erwerbstätige zahlen schon ab 18 (Art. 3 AHVG), und Beitragsjahre vor dem 21. Altersjahr
 füllen fehlende Jahre auf (Art. 52b AHVV).
 Am 23.12.2026 berichtigt: Mit einem Referenzalter unter 65 und mehr als 44 Jahren für die volle Rente rechnete das Modell die Kürzung zu
@@ -825,7 +825,7 @@ Warum am Pfad des Szenarios gemessen wird: Die Neurente der Entscheide C-3.5 und
 
 **Entscheid:** Über veröffentlichte Grössen: Ein Plafond $f$ über dem geltenden Recht hebt die Durchschnittsrenten um $u_s = h(f)\,\pi_s\,d$, mit der Form $h$ aus den Kosten des Bundesrates, dem Anteil $\pi_s$ aus der AHV-Statistik und der Kürzung $d$, geeicht am Bundesrat.
 
-_Gilt ab Version 1.1._ Bis dahin wies das Modell den Plafond nur aus; ein anderer Wert änderte die Ausgaben nicht ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1), Punkt 6).
+_Gilt ab Version 2.0._ Bis dahin wies das Modell den Plafond nur aus; ein anderer Wert änderte die Ausgaben nicht ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1), Punkt 6).
 
 1. **Auslegung.** Der Plafond ist der Höchstbetrag der Summe der beiden Renten eines Ehepaares in Prozent der Maximalrente der massgebenden Rentenskala (Art. 35 Abs. 1 AHVG): heute 150 Prozent, 2025 also 3’780 Franken im Monat bei zwei Vollrenten. Liegt die Summe darüber, werden beide Renten im gleichen Verhältnis gekürzt. Er gilt, sobald beide eine Rente der AHV oder eine der AHV und eine der IV beziehen. Jede Rente ist höchstens die Maximalrente (Art. 34 Abs. 3), die Summe also höchstens 200 Prozent: Bei 200 Prozent wird keine Rente mehr gekürzt. Der Bundesrat rechnet die Aufhebung ebenso als Plafond von 200 Prozent (Botschaft, Anhang, S. 68, Fussnote 2).
 2. **Regler.** `couple_pension_cap_factor` von 150 bis 200 Prozent in Schritten von 5 Prozentpunkten, als Gesetz mit Startjahr und Übergang ([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)). Er wirkt ab dem Startjahr auf laufende und neue Renten, wie die Kostentabellen 16 und 17 des Bundesrates; mit `couple_cap_new_pensions_only` = 1 nur auf neue Renten (Tabellen 19 und 20). Der Initiativtext lässt offen, was gilt. Einen Plafond unter 150 Prozent rechnet das Modell nicht und bricht ab ([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11)): Wie viele Ehepaare er kürzen würde, ist nicht veröffentlicht.
@@ -879,7 +879,7 @@ Renten im ersten Jahr ganz zählt, liegt das Modell im Mittel 4 und höchstens 7
 zählt eine neue Rente im ersten Jahr im Mittel ein halbes Jahr ([Entscheid C-5.8](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)). Darum kostet die Aufhebung
 dort 2030 123 statt 244 Mio. Franken.
 
-_Der Wert gilt ab Version 1.1._ Vorher waren es 3,1 Prozent je Altersjahr, so gewählt, dass die Zahl der Botschaft vom März 2025 für 2035 stimmte (1’610 Mio. Franken). Das
+_Der Wert gilt ab Version 2.0._ Vorher waren es 3,1 Prozent je Altersjahr, so gewählt, dass die Zahl der Botschaft vom März 2025 für 2035 stimmte (1’610 Mio. Franken). Das
 BSV hat diese Zahl seither zweimal tiefer angesetzt. Nach rund 35 Jahren kosten beide Wege fast gleich viel (2060 97 Prozent). Für einen Plafond, der für alle Renten
 gilt, spielt das Altersprofil keine Rolle: Dort zählt nur der mittlere Anteil, und der ist gemessen.
 
@@ -943,7 +943,7 @@ Rente später beziehen. Das gilt für AHV 21 und für jedes andere Referenzalter
    Altersunterschied der Paare.
 3. Bei den Frauen ändert sich nichts. Ihre Männer beziehen meist schon eine Rente, wenn sie selbst beginnen.
 
-_Gilt ab Version 1.1._ Vorher änderte das Rentenalter der Frauen die Renten ihrer Männer nicht.
+_Gilt ab Version 2.0._ Vorher änderte das Rentenalter der Frauen die Renten ihrer Männer nicht.
 
 **Begründung:** Die Renten eines Ehepaares werden erst gekürzt, wenn beide Anspruch auf eine Altersrente haben (Art. 35
 Abs. 1 AHVG), und die Einkommen der Ehejahre werden erst geteilt, wenn beide das Referenzalter erreicht haben
@@ -1000,7 +1000,7 @@ Wirkung wie die Kosten des Plafonds. Die spätere Kürzung der Ehemänner wird i
    Ehemänner)](C-3-hoehe-der-altersrenten.md#c-3-12)) gilt hoch eins minus den aufgehobenen Teil.
 3. Jeder Hebel allein und der Basisfall ändern sich durch Punkt 1 nicht.
 
-_Gilt ab Version 1.1._ Vorher wirkten Plafond und Gutschriften unabhängig voneinander.
+_Gilt ab Version 2.0._ Vorher wirkten Plafond und Gutschriften unabhängig voneinander.
 
 **Begründung:** Von 434’000 Ehepaaren mit zwei Altersrenten sind 384’000 plafoniert. Bei ihnen ändern Gutschriften nichts,
 weil beide Renten zusammen schon am Höchstbetrag stehen. Der Bundesrat sagt dasselbe: 92 Prozent der Paare haben

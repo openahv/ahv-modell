@@ -313,7 +313,7 @@ sich in einem Jahr ändert, was sich seit dem Start zusammenzählt und wo der Fo
 7. Zu Preisen von 2025 zählen die Zinsen nach Abzug der Teuerung, so wie das BSV sein Kapital entwertet. Nur so ergeben die
    zusammengezählten Zeilen die Änderung des Fonds (@eq-wirkung-zins).
 
-_Punkte 4, 6 und 7 gelten ab Version 1.1._ Vorher zeigte die Tabelle Ausgaben, Einnahmen, Umlageergebnis und den Fonds als
+_Punkte 4, 6 und 7 gelten ab Version 2.0._ Vorher zeigte die Tabelle Ausgaben, Einnahmen, Umlageergebnis und den Fonds als
 Differenz in Prozentpunkten, für feste Jahre.
 
 **Begründung:** Eine Person mit drei oder fünf Einstellungen sieht eine Linie und kann nicht sagen, welcher Hebel sie

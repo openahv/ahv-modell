@@ -7,7 +7,7 @@
 # mit denselben Schlüsseln (src/ahv_model/texts/<sprache>.yaml).
 
 # --- Hinweise, die jede Auswertung trägt ---------------------------------------------------------------
-# Gutschriften: Kurzform nach Entscheid C-3.4 (seit Version 1.1: als Teil der Neurente ausgewiesen). Hinweis nach dem letzten Jahr des Abgleichs mit dem BSV
+# Gutschriften: Kurzform nach Entscheid C-3.4 (seit Version 2.0: als Teil der Neurente ausgewiesen). Hinweis nach dem letzten Jahr des Abgleichs mit dem BSV
 # (Entscheid D-4.7), in drei Zeilen. Kurz ist die erste (note_after_bsv); lang sind alle drei, mit der Lücke
 # des Fonds und den Ursachen (finance_comparison.note_after_bsv_comparison()).
 need_years_error: "Startjahr {start} und Zieljahr {year} müssen in {first} bis {last} liegen; das Zieljahr darf nicht vor dem Startjahr liegen."

@@ -304,7 +304,7 @@ Abschnitt Demografie nach dem Horizont, erzeugt von `uv run ahv build-docs`).
 
 **Regler:** ja, `immigration` (0 bis 300’000 Personen pro Jahr) und `emigration` (0 bis 250’000 Personen pro Jahr).
 An den Rändern greift die Obergrenze der Auswanderung
-([Entscheid A-1.9 (Obergrenze der Auswanderung)](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)); vor Version 1.1 brach
+([Entscheid A-1.9 (Obergrenze der Auswanderung)](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)); vor Version 2.0 brach
 der Lauf dort ab.
 
 **Geprüft:** `tests/test_demography_formulas.py`, Tests `test_emigrants_are_spread_in_proportion_to_rate_times_population`
@@ -485,7 +485,7 @@ Auswanderungsziffern des BFS; darüber sinkt die Zahl der Auswanderungen mit der
 3. Die Webseite sagt auf den Karten der Wanderung, ab welchem Jahr weniger Personen auswandern als eingestellt. Die
    Jahrestabelle und die Karte zeigen die gerechnete Zahl.
 
-Gilt ab Version 1.1. Vorher galt die feste Zahl immer; bei wenig Einwanderung oder viel Auswanderung brach der Lauf ab,
+Gilt ab Version 2.0. Vorher galt die feste Zahl immer; bei wenig Einwanderung oder viel Auswanderung brach der Lauf ab,
 und die Webseite bot die Ränder der Regler nicht an.
 
 **Begründung:** Das BFS gibt die Auswanderungen als feste Zahl vor (Referenz 120’000 pro Jahr), passend zur Bevölkerung

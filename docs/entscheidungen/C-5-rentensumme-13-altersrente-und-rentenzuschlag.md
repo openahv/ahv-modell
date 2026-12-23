@@ -10,7 +10,7 @@ Rentenzuschlag der Übergangsgeneration (AHV 21) rechnet.
 
 **Frage:** Wie wird aus dem Rentenbestand im Dezember die Rentensumme eines ganzen Jahres?
 
-**Entscheid:** Nicht mehr aus dem Dezember allein. Seit Version 1.1 gilt das Mittel der Bestände am 1. Januar und am Ende des
+**Entscheid:** Nicht mehr aus dem Dezember allein. Seit Version 2.0 gilt das Mittel der Bestände am 1. Januar und am Ende des
 Jahres (Entscheid C-5.8). Bis Version 1.0 waren es zwölf Monatsrenten mal den Bestand im Dezember.
 
 1. $A_{\text{ord}}(t) = \kappa_R \cdot 12 \cdot m_{\min}(t) \cdot \bar Z(t)$, mit dem Mittel $\bar Z(t)$ der beiden Bestände in
@@ -85,7 +85,7 @@ Renten 2025 die Betriebsrechnung treffen.
 3. Er gilt auch für die 13. Altersrente und für die Renten der Verstorbenen.
 4. Ein Wert für alle Jahre und Szenarien; eine Szenariodatei darf ihm keinen Zeitpfad geben.
 
-_Der Wert gilt ab Version 1.1._ Vorher war er 0,994611, gemessen am Bestand vom Dezember mal zwölf.
+_Der Wert gilt ab Version 2.0._ Vorher war er 0,994611, gemessen am Bestand vom Dezember mal zwölf.
 
 **Begründung:** Statistik und Rechnung unterscheiden sich, auch wenn beide das ganze Jahr zählen: durch
 Nachzahlungen, Rückforderungen und Abgrenzungen der Rechnungslegung. Keine Quelle weist diese Teile
@@ -477,7 +477,7 @@ Beiträge gleich.
    0,11 Prozent bei den Frauen. Ein Jahresende ist das Mittel aus viertem und folgendem erstem Quartal.
 6. Der Entscheid ersetzt C-5.1 und den Punkt zum Jahresende in B-4.1.
 
-_Gilt ab Version 1.1._ Vorher zählte der Bestand vom Dezember für das ganze Jahr.
+_Gilt ab Version 2.0._ Vorher zählte der Bestand vom Dezember für das ganze Jahr.
 
 **Begründung:** Renten und Löhne fliessen über das ganze Jahr, nicht am 31. Dezember. Die Betriebsrechnung zeigt es: Von 2005
 bis 2025 streut das Verhältnis der gebuchten Renten zum Bestand mal zwölf beim Dezember um 0,19 Prozentpunkte, beim Mittel

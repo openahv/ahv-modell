@@ -24,7 +24,7 @@ getrennt geführt.
 5. Wo das Jahr steht, ab dem das Geld aufgebraucht ist, sagt die Webseite auch, wann die Linie mit der Forderung unter
    null fällt.
 
-_Punkte 2 bis 5 gelten ab Version 1.1._ Vorher (unveröffentlicht) hiess der Fonds «leer», sobald er mit der Forderung
+_Punkte 2 bis 5 gelten ab Version 2.0._ Vorher (unveröffentlicht) hiess der Fonds «leer», sobald er mit der Forderung
 unter null lag. Das nennt im Basisfall ein um zwei Jahre späteres Jahr.
 
 **Begründung:** Die Betriebsrechnung und die Finanzperspektiven des BSV weisen als Hauptgrösse das «Kapital» der AHV
@@ -140,7 +140,7 @@ den Fonds «leer».
 **Entscheid:** Die Schuld bleibt im Basisfall nominal fest und trägt den Zins, den die Invalidenversicherung nach Gesetz
 zahlt, und eine Rückzahlung ist ein Parameter mit Regler, im Basisfall null.
 
-_Der Zins gilt ab Version 1.1_ ([Entscheid D-2.6 (Zins der IV, gebundenes Geld und Kosten des
+_Der Zins gilt ab Version 2.0_ ([Entscheid D-2.6 (Zins der IV, gebundenes Geld und Kosten des
 Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-6)). Vorher trug die Schuld im Modell keinen.
 
 **Begründung:** Die Schuld ist seit Ende 2017 unverändert (10’284,2 Mio. Franken). Eine Rückzahlung regelt das Gesetz: Am
@@ -217,7 +217,7 @@ an den Tabellen des BSV geschätzt ist.
 3. Zins der IV, gebundenes Geld und Kosten kommen aus den Jahresrechnungen
    ([Entscheid D-2.6 (Zins der IV, gebundenes Geld und Kosten des Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-6)).
 
-_Punkt 3 gilt ab Version 1.1._ Vorher fiel die Rendite auch auf das Geld im Betrieb, und der Zins der IV und die Kosten
+_Punkt 3 gilt ab Version 2.0._ Vorher fiel die Rendite auch auf das Geld im Betrieb, und der Zins der IV und die Kosten
 fehlten.
 
 **Begründung:** Das BSV veröffentlicht seine Formel nicht, nur die reale Rendite von 2 Prozent, die es mit dem Mittel
@@ -363,10 +363,10 @@ anfallen, als eigene Annahme mit eigenem Regler, unabhängig von der Rendite des
 2. Ein negativer Fonds zeigt nur, wie gross die Lücke der geltenden Ordnung ohne Reformen wäre.
 3. Eine höhere Rendite des Vermögens senkt den Fonds in keinem Jahr.
 
-_Gilt ab Version 1.1._ Bis Version 1.0 war der Schuldzins die Rendite des Vermögens plus ein Zuschlag mit Basis 0
+_Gilt ab Version 2.0._ Bis Version 1.0 war der Schuldzins die Rendite des Vermögens plus ein Zuschlag mit Basis 0
 (Parameter `fund_real_return_spread_when_negative`). Im Basisfall ergeben beide Fassungen dieselben Zahlen, bis aufs letzte
 Bit. Wer die Rendite verstellte, verstellte aber auch den Schuldzins; mit 2,2 statt 2 Prozent lag der Fonds darum 2070 und
-2100 tiefer als ohne die bessere Rendite. Ebenfalls ab Version 1.1 zählt das Geld, das im Betrieb gebunden ist, nicht mehr
+2100 tiefer als ohne die bessere Rendite. Ebenfalls ab Version 2.0 zählt das Geld, das im Betrieb gebunden ist, nicht mehr
 zum verzinsten Kapital ([Entscheid D-2.6 (Zins der IV, gebundenes Geld und Kosten des
 Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-6)). Mit den drei Teilen jenes Entscheids
 zusammen beginnt der Schuldzins im Basisfall zwei Jahre früher, 2043 statt 2045.
@@ -472,7 +472,7 @@ Kapitals.
 2. Der Zins bleibt beim geltenden Satz, bis der Verwaltungsrat von compenswiss einen neuen beschliesst.
 3. Bis 2024 zählt die Rückrechnung keine Kosten der Fondsverwaltung, weil sie damals in den Ausgaben standen.
 
-_Gilt ab Version 1.1._ Vorher brachte auch das im Betrieb gebundene Geld die Rendite der Anlagen, und der Zins der IV und die Kosten
+_Gilt ab Version 2.0._ Vorher brachte auch das im Betrieb gebundene Geld die Rendite der Anlagen, und der Zins der IV und die Kosten
 fehlten.
 
 **Begründung:** Seit dem 1. Januar 2018 legt der Verwaltungsrat einen Zinssatz zu Marktbedingungen fest (Art. 22 Abs. 3

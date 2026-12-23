@@ -114,7 +114,7 @@ einer bei den Renten und einer bei den Beiträgen.
    rechnet.
 8. Alle anderen Annahmen bleiben auf dem Pfad des Szenarios, auch Strukturfaktor, Erwerbsquoten und Recht.
 
-Punkt 5 gilt ab Version 1.1 in dieser Form. Ein früherer Stand derselben Version hatte nur den Rest auf den Renten und
+Punkt 5 gilt ab Version 2.0 in dieser Form. Ein früherer Stand derselben Version hatte nur den Rest auf den Renten und
 begründete das damit, dass die Fehler aus den Ausgaben gekommen seien. Das war falsch: Bei den Beiträgen lagen die
 früheren Prognosen gut doppelt so weit daneben ([Entscheid L-4.3](L-4-stochastische-projektion.md#l-4-3)).
 
@@ -267,7 +267,7 @@ dem 5-Prozent-Niveau gesichert ist.
 8. Der Code schätzt aus `validation/reference/stochastik_messreihen.csv` und
    `validation/prognosen/stochastik_rest.csv`; die Werte unten sind die des heutigen Stands.
 
-Punkte 5 bis 7 gelten ab Version 1.1 in dieser Form. Frühere Stände derselben Version schätzten nur einen Rest auf den
+Punkte 5 bis 7 gelten ab Version 2.0 in dieser Form. Frühere Stände derselben Version schätzten nur einen Rest auf den
 Ausgaben aus fünf Startjahren und zogen die Varianz ab, die Lohn, Teuerung und Rendite in der Simulation haben
 ($s_r$ 0,0059, davor ohne Abzug 0,0066).
 
@@ -553,7 +553,7 @@ Rechnungen mit anderer Methode.
    den Fassungen des BSV mit Zieljahr bis 2015. Geprüft wird an denselben 21 Vergleichen. Diese Fehler lagen 2015 noch
    in der Zukunft.
 
-Gilt ab Version 1.1. Ein früherer Stand derselben Version verlangte die Vereinbarkeit auch gegen das Band V-5.1 beim
+Gilt ab Version 2.0. Ein früherer Stand derselben Version verlangte die Vereinbarkeit auch gegen das Band V-5.1 beim
 Fonds und änderte die Schwelle von 10 auf 5 Prozent, nachdem $p_8 = 0{,}955$ bekannt war. Das ist kein sauberes
 Vorgehen: Eine Schwelle, die man nach dem Ergebnis wählt, prüft nichts mehr. Für diesen Stand war die Schwelle von 5
 Prozent festgelegt, bevor die Simulation neu gerechnet wurde, und sie blieb, obwohl ein Vergleich sie verfehlte (Fonds

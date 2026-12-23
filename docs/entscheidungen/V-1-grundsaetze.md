@@ -400,11 +400,11 @@ weniger weit:
   bei einem Betriebsergebnis von 988 Mio.). Ab dem Basisjahr 2011 liegen beide vor dem Start; davor braucht es einen
   Parameter für einmalige Buchungen ins Kapital, sonst verfehlt der Fonds die Rechnung um diese Beträge.
 - **Das Wachstum der Vollzeitstellen im Basisjahr** misst die Erwerbstätigenstatistik nach Geschlecht erst ab 2010. Damit rechnet das Modell
-  seit Version 1.1 das Erwerbsvolumen am Ende des Vorjahres zurück
+  seit Version 2.0 das Erwerbsvolumen am Ende des Vorjahres zurück
   ([Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)). Für das Basisjahr
   2011 reicht das. Davor müsste die Beschäftigungsstatistik einspringen, die 1991 beginnt.
 
-Was Version 1.1 sonst noch vor dem Basisjahr liest, reicht weiter zurück: die Bevölkerung und die Rentensummen am Ende des Vorjahres und die
+Was Version 2.0 sonst noch vor dem Basisjahr liest, reicht weiter zurück: die Bevölkerung und die Rentensummen am Ende des Vorjahres und die
 Geburten der 24 Jahre davor nach Alter der Eltern (bei den Vätern ab 1979, bis 2006 nur eheliche Geburten).
 
 Ab dem Basisjahr 2011 reichen darum Szenariodateien, Zeitpfade (Minimalrente der Jahre davor, Schuld der IV) und neue
@@ -523,14 +523,14 @@ Form des Entscheids prüft `tests/test_decision_catalog.py`.
 
 **Frage:** Wie lässt sich später prüfen, wie gut eine frühere Version des Modells die Zukunft getroffen hat?
 
-**Entscheid:** Jede Nebenversion legt ihre Prognose des Basisfalls im Repo ab, und mit jedem neuen Ist-Jahr stellt eine
-Tabelle die alten Prognosen den beobachteten Werten gegenüber; angepasst wird nichts.
+**Entscheid:** Jede neue Neben- oder Hauptversion legt ihre Prognose des Basisfalls im Repo ab, und mit jedem neuen Ist-Jahr
+stellt eine Tabelle die alten Prognosen den beobachteten Werten gegenüber; angepasst wird nichts.
 
 1. `uv run python scripts/prognosen.py` schreibt `validation/prognosen/v<Haupt>.<Neben>.csv` aus einem Lauf des Basisfalls:
    neun Grössen (Bevölkerung, Beiträge, Bundesbeitrag, Einnahmen ohne Kapitalertrag, Ausgaben, Anlageergebnis,
    Umlageergebnis, Fonds), alle Jahre nach dem Basisjahr, mit Version, Basisjahr und Datenstand.
-2. Die Datei einer früheren Version bleibt unverändert. Ändert sich der Basisfall, gehört dazu eine neue Nebenversion mit
-   neuer Datei; nur ein Patch, der einen Fehler behebt, ersetzt die Datei seiner Nebenversion und steht im CHANGELOG.
+2. Die Datei einer früheren Version bleibt unverändert. Ändert sich der Basisfall, gehört dazu eine neue Neben- oder
+   Hauptversion mit neuer Datei; nur ein Patch, der einen Fehler behebt, ersetzt die Datei seiner Version und steht im CHANGELOG.
 3. `validation/prognosen/treffsicherheit.csv` (Funktion `accuracy_table`) setzt jede abgelegte Prognose neben den
    beobachteten Wert desselben Jahres aus den Referenzwerten (Betriebsrechnung der AHV und Bevölkerungsbilanz): Prognose,
    Ist, Differenz, Differenz in Prozent und Jahre Vorlauf. Solange kein Ist-Jahr nach dem Basisjahr vorliegt, ist sie leer.
@@ -561,7 +561,7 @@ die, für die es beobachtete Werte in den Referenzwerten gibt; kommen weitere da
 - Nur die Kernzahlen weniger Jahre ablegen: Spätere Fragen, die heute niemand stellt, liessen sich nicht mehr beantworten.
 
 **Wirkung:** keine auf die Kernzahlen. Die Datei `v1.0.csv` hält zum Beispiel für 2040 einen
-Fonds von 30’946 Mio. Franken und Ausgaben von 86’364 Mio. Franken fest. Version 1.1 rechnet für 2040 mit 25’721 und 86’454 Mio. Franken
+Fonds von 30’946 Mio. Franken und Ausgaben von 86’364 Mio. Franken fest. Version 2.0 rechnet für 2040 mit 25’721 und 86’454 Mio. Franken
 und bekommt eine eigene Datei. Ein Vergleich mit Ist-Werten ist erst mit dem Ist-Jahr 2026 möglich.
 
 **Im Modell:** `validation/prognosen/`; `src/ahv_model/forecast_archive.py` (`build_archive`, `load_archives`, `accuracy_table`,
