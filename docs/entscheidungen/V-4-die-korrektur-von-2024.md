@@ -73,9 +73,9 @@ bestanden» wäre ein starker Hinweis auf einen Fehler.
 76’900 Mio. Franken und 1,59 Prozent (16.9.2024). Die Varianten liegen ebenfalls näher an der berichtigten Fassung:
 13. Altersrente nach der Mechanik des Modells 74’702 Mio. Franken, Lohnindex und Teuerung der Fassung vom 16.9.2024
 76’527 Mio. Franken (1,67 Prozent), Trends des Basisfalls 74’309 Mio. Franken. Mit allen Hebeln wachsen die Ausgaben je
-Altersrente 2030–2040 um 0,15 Prozent pro Jahr, ohne Trends, Altersfaktoren, Witwerrenten nach dem Urteil und
+Altersrente, gemessen in Minimalrenten, 2030–2040 um 0,15 Prozent pro Jahr, ohne Trends, Altersfaktoren, Witwerrenten nach dem Urteil und
 Zuschläge um −0,03 Prozent; eine Drift wie die 0,85 Prozent des BSV hat das Modell nicht. In der Rückrechnung liegt die
-mittlere Altersrente der 65-Jährigen bei den Männern −0,20 bis +0,13 Prozent, bei den Frauen −0,84 bis −0,20 Prozent
+mittlere Altersrente der 65-Jährigen im Jahr 2023 bei den Männern −0,20 bis +0,13 Prozent, bei den Frauen −0,84 bis −0,20 Prozent
 neben der Statistik, ohne Anstieg über den Horizont (Kapitel «Validierung», Abschnitt «Test c»; gerechnet von
 `uv run ahv build-docs` und `scripts/vergangenheit_nebenrechnungen.py`).
 

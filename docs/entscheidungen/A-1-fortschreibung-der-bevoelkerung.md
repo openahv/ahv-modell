@@ -56,7 +56,7 @@ zwischen Tief, Basis und Hoch aus den Annahmen.
 **Wirkung:** Der Lauf mit dem beobachteten Bestand liegt im Basisfall 2030 um 0,19 Prozent und 2040 um 0,27 Prozent
 über der Bevölkerung des Referenzszenarios des BFS, bei den 20- bis 64-Jährigen 2030 um 0,47 Prozent (Kapitel
 «Demografie», Abschnitt Abgleich mit dem BFS, Tabelle zum Lauf mit dem beobachteten Bestand, erzeugt von
-`uv run ahv build-docs`). Die Abweichung der Ausgaben vom BSV liegt damit 2026 um 0,03 und 2040 um 0,19 Prozentpunkte
+`uv run ahv build-docs`). Die Abweichung der Ausgaben vom BSV liegt damit 2026 um 0,02 und 2040 um 0,19 Prozentpunkte
 höher als mit dem Bestand des BFS (Kapitel «Leistungen», Abschnitt Abgleich mit dem BSV, Lauf mit dem beobachteten
 Bestand, ebenfalls von `uv run ahv build-docs`).
 
@@ -294,7 +294,7 @@ bis die Obergrenze der Auswanderung greift
 - Auswanderungen als feste Zahl je Alter: Sie folgten nicht dem Bestand, aus dem sie kommen.
 
 **Wirkung:** Im Satz «Geburtenrate alternativ, Referenz» liegen 2040 die Bevölkerung von 20 bis 64 Jahren um
-0,12 Prozent und die Beiträge um 0,11 Prozent unter der Referenz, obwohl die zusätzlich fehlenden Kinder dann noch
+0,12 Prozent und die Beiträge um 0,10 Prozent unter der Referenz, obwohl die zusätzlich fehlenden Kinder dann noch
 nicht arbeiten: Das feste Total der Auswanderungen trifft mehr Erwachsene (Kapitel «Unklarheiten und Streitpunkte»,
 Abschnitt Demografie nach dem Horizont, erzeugt von `uv run ahv build-docs`).
 
