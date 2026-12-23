@@ -1357,6 +1357,20 @@ sources:
     license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
     notes: "Erwerbstätigenstatistik (ETS), Inlandkonzept: Erwerbstätige und Vollzeitäquivalente nach Geschlecht und Nationalität, Quartals- und Jahresdurchschnitte. Das Inlandkonzept schliesst Grenzgängerinnen und Grenzgänger ein, die SAKE nicht. Die Bedeutung von UM_1 und UM_2 steht nicht in der Datei, sondern in der Variablenbeschreibung des BFS. BFS-Nummer ts-x-03.02.01.02a, Asset 36890740, Ausgabe vom 12.11.2026. Seite beim Herausgeber: https://www.bfs.admin.ch/asset/de/ts-x-03.02.01.02a"
 
+  bfs_besta_vollzeitstellen_geschlecht:
+    title: "Beschäftigungsstatistik (BESTA): Vollzeitäquivalente im 2. und 3. Sektor nach Geschlecht, Quartalswerte"
+    publisher: BFS
+    kind: dataset
+    url: https://disseminate.stats.swiss/rest/data/CH1.BESTA,DF_BESTA_EMPL1,1.0.0/B-S.8.1+2.Q?dimensionAtObservation=AllDimensions&format=csvfile
+    table: "SDMX-CSV des Datenflusses DF_BESTA_EMPL1, Auszug für den 2. und 3. Sektor zusammen (NOGA «B-S») und Vollzeitäquivalente (OCCUPATION_RATE «8»): Spalten SEX (1 Männer, 2 Frauen), FREQ (Q = Quartal), TIME_PERIOD (1991-Q3 bis 2026-Q3), OBS_VALUE, OBS_STATUS"
+    retrieved: 2026-12-23
+    file: data/raw-local/bfs_besta_vollzeitstellen_geschlecht/DF_BESTA_EMPL1_total_vzae.csv
+    sha256: da5ea7f93e7057a940fde2eb0a9a1b34d1ac18bff2437ed2fba6998d1e865b32
+    license: "Die Nutzungsbedingung dieses Datensatzes ist noch nicht geprüft (Stand 23.12.2026). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Bis zur Prüfung keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» (einfacher Abruf, liefert CSV). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bfs_besta_vollzeitstellen_geschlecht --apply» laden."
+    notes: "Beschäftigungsstatistik: Stichprobe von rund 18 000 Unternehmen, Beschäftigte nach dem Begriff der AHV, Rahmen aus der STATENT. Ohne Landwirtschaft und ohne private Haushalte. Dient der Alternative zum Wachstum des Erwerbsvolumens im Basisjahr (Entscheid C-5.8). Keine feste Fassung: Die Adresse bleibt, der Inhalt ändert jedes Quartal und bei Revisionen."
+
   bfs_ets_erwerbstaetige_alter:
     title: "Erwerbstätige (Inlandkonzept) nach Geschlecht, Nationalität und Alter. Durchschnittliche Quartals- und Jahreswerte"
     publisher: BFS

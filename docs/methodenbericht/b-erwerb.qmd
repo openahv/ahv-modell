@@ -35,7 +35,7 @@ Kurzaufenthalter und erstes Alter der Verschiebung der Erwerbsquoten) und einem 
 | $a^B$, $\hat P^{\text{erw}}_s(t)$, $\hat P^{\text{VZÄ}}_s(t)$ | Erstes beitragspflichtiges Alter (am 31. Dezember), beitragspflichtige Erwerbspersonen in Köpfen und in VZÄ |
 | $P^{\text{GG}}_s(t)$, $P^{\text{KA}}_s(t)$ | Ausländische Grenzgänger, erwerbstätige Kurzaufenthalter |
 | $\varphi_s(t)$ | VZÄ je Erwerbsperson |
-| $V_s(t)$ | Erwerbsvolumen in VZÄ |
+| $V_s(t)$, $g^{V}_s$, $n^{\text{VZ}}_s(t, k)$ | Erwerbsvolumen in VZÄ; Wachstum der Vollzeitstellen im Basisjahr; Vollzeitstellen im Quartal $k$ des Jahres $t$ |
 | $\pi$, $g_r$, $g_L$ | Teuerung, reales Lohnwachstum, Nominallohnwachstum |
 | $I_L$, $I_p$, $I_{S,s}$ | Lohnindex, Preisindex, Strukturindex ($t_0$: 1) |
 | $\sigma^{\text{Str}}_s$ | Strukturfaktor des BSV |
@@ -217,8 +217,8 @@ Codestelle: `src/ahv_model/labour/income.py`, Funktionen `gross_income_start` (S
 `ahv_income`.
 
 $$
-L_s(t) = \bigl(\theta^{\text{L}}_s\,L(t_0) + \bar F_s(t_0)\,\bar P^R_s(t_0)\bigr)\,\frac{\bar V_s(t)}{\bar V_s(t_0)}\,I_L(t)\,I_{S,s}(t)
-    - \bar F_s(t)\,\bar P^R_s(t), \qquad L(t) = \sum_s L_s(t)
+L_s(t) = \bigl(\theta^{\text{L}}_s\,L(t_0) + \bar F_s(t_0)\,P^R_s(t_0)\bigr)\,\frac{\bar V_s(t)}{\bar V_s(t_0)}\,I_L(t)\,I_{S,s}(t)
+    - \bar F_s(t)\,P^R_s(t), \qquad L(t) = \sum_s L_s(t)
 $$ {#eq-lohnsumme}
 
 $L(t_0)$ ist das AHV-pflichtige Einkommen 2025 der Sozialversicherungsstatistik ({{< var labour.ahv_income_2025 >}}
@@ -231,13 +231,32 @@ Erwerbstätigen nach dem Referenzalter, auf dem sie keine Beiträge zahlen (näc
 2025 ist schon nach dem Freibetrag; vor dem Freibetrag wächst es mit Erwerbsvolumen, Löhnen und Strukturfaktor, und der
 freie Teil des Jahres geht davon ab.
 
-Bevölkerung, Erwerbsquoten und Grenzgänger sind Bestände am 31. Dezember, die Einkommen fliessen über das ganze Jahr.
-Erwerbsvolumen $\bar V$ und Erwerbstätige nach dem Referenzalter $\bar P^R$ sind darum das Mittel zweier Jahresenden
-([@eq-jahresmittel]; [Entscheid C-5.8 (Jahresbeträge aus zwei
-Jahresenden)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)), wie die Renten in Modul C. Das
-Ende des Jahres vor dem Basisjahr rechnet das Modell mit denselben Formeln: beobachtete Bevölkerung, Erwerbsquoten jenes
-Jahres aus derselben Tabelle und Grenzgänger, die der beobachteten Reihe der Jahresmittel folgen. Die Zahl der
-Kurzaufenthalter bleibt. 2025 wuchs das Volumen so um 0,6 Prozent bei den Männern und 1,7 Prozent bei den Frauen.
+Bevölkerung, Erwerbsquoten und Grenzgänger sind Bestände am 31. Dezember, die Einkommen fliessen über das ganze Jahr. Das
+Erwerbsvolumen $\bar V$ ist darum das Mittel zweier Jahresenden ([@eq-jahresmittel]; [Entscheid C-5.8 (Jahresbeträge aus
+zwei Jahresenden)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)), wie die Renten in Modul C. Am
+1. Januar gelten die Regeln des neuen Jahres: sein Beginn der Beitragspflicht und sein Referenzalter, wo es tiefer ist. Die
+Erwerbstätigen nach dem Referenzalter $P^R$ brauchen kein Mittel, denn ihr Anteil des Jahres ([@eq-freibetrag]) zählt schon
+das ganze Jahr.
+
+Wie gross das Erwerbsvolumen am Anfang des Basisjahres war, steht in keiner Statistik in der Abgrenzung des Modells. Gemessen ist aber,
+wie stark die Zahl der Vollzeitstellen im Basisjahr wuchs. Damit rechnet das Modell zurück (Funktion `labour_before_start`):
+
+$$
+V_s(t_0 - 1) = \frac{V_s(t_0)}{1 + g^{V}_s}, \qquad
+g^{V}_s = \frac{n^{\text{VZ}}_s(t_0, 4) + n^{\text{VZ}}_s(t_0 + 1, 1)}{n^{\text{VZ}}_s(t_0 - 1, 4) + n^{\text{VZ}}_s(t_0, 1)} - 1
+$$ {#eq-volumen-vorjahr}
+
+$n^{\text{VZ}}_s(t, k)$ ist die Zahl der Vollzeitstellen im Quartal $k$ des Jahres $t$ nach der Erwerbstätigenstatistik des BFS (Quelle
+`bfs_ets_erwerbstaetige_vzae`). Sie zählt alle, die in der Schweiz arbeiten, also auch Grenzgänger und Kurzaufenthalter. Ein
+Quartalswert ist ein Mittel über drei Monate, darum steht das Mittel aus dem vierten und dem folgenden ersten Quartal für das Ende des
+Jahres. 2025 wuchs die Zahl der Vollzeitstellen so um 0,19 Prozent bei den Männern und um 0,11 Prozent bei den Frauen (Parameter
+`labour_volume_growth_start_men` und `labour_volume_growth_start_women`, gerechnet von `scripts/erwerbsvolumen_vorjahr.py`). Jede
+Rückrechnung nimmt die Werte ihres eigenen Startjahrs.
+
+Eine zweite amtliche Statistik, die Beschäftigungsstatistik (BESTA, Quelle `bfs_besta_vollzeitstellen_geschlecht`), nennt für 2025 1,00 und
+1,11 Prozent. Der Vergleich beider mit den Beiträgen seit 2012 gibt keinen klaren Sieger. Es gilt die Reihe, die das Modell auch
+für Grenzgänger und Kurzaufenthalter nimmt. Mit der anderen läge der Fonds 2040 um 4,5 und 2070 um 16 Prozentpunkte einer
+Jahresausgabe höher.
 
 ### Freibetrag nach dem Referenzalter {#sec-freibetrag}
 
@@ -584,12 +603,11 @@ Ohne amtliche Quelle wird die Verteilung nicht verwendet ([Entscheid B-4.4 (Ohne
    2025 im Verhältnis zum AHV-pflichtigen Einkommen 0,2 Prozent tiefer liegen als im Mittel der Jahre 2015 bis 2024
    (Teil {{< var validation.ratio_rest >}} von $\kappa_C$). Wie das Modell damit umgeht, steht im
    Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-kappa-c).
-2. Bestände am Jahresende oder Mittel zweier Jahresenden für Grössen, die über das Jahr fliessen (Einkommen hier,
-   Renten in Modul C)? Modul C rechnet mit dem Bestand im Dezember; die Daten 2016–2025 trennen die zwei Wege dort
-   nicht ([Entscheid C-5.1 (Renten eines Jahres: Dezember mal zwölf)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1)). Für Modul B ist das nicht eigens geprüft; in der rollierenden
-   Rückrechnung wächst der mittlere Fehler der Beiträge mit dem Horizont (−0,33, −0,96 und −2,13 Prozent nach 1, 3
-   und 5 Jahren), bildet aber die Stufe 2021 im Kalender ab; ein Drift ist nicht nachweisbar (Kapitel
-   [Validierung](validierung.qmd)).
+2. Welche der zwei amtlichen Statistiken trifft das Wachstum der Vollzeitstellen im Basisjahr? Die Erwerbstätigenstatistik nennt für 2025
+   0,19 und 0,11 Prozent, die Beschäftigungsstatistik 1,00 und 1,11 Prozent (Abschnitt
+   [AHV-pflichtige Einkommen](#sec-ahv-einkommen)). An den Beiträgen der letzten Jahre lässt sich das nicht klar entscheiden
+   ([Entscheid C-5.8 (Jahresbeträge aus zwei
+   Jahresenden)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)).
 3. Ob das BSV die Grenzgänger in seiner «Erwerbsbevölkerung in VZÄ» mitzählt, ist nicht veröffentlicht; das
    Modell zählt sie im Erwerbsvolumen (Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd)).
 :::

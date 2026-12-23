@@ -49,7 +49,7 @@ Mehrwertsteuer, übrige Einnahmen und Fonds starten mit ihrem gebuchten Wert 202
 | $\rho_{-}(t)$, $\rho^{\text{nom}}_{-}(t)$ | realer und nominaler Zins auf negativem Kapital (Schuldzins) |
 | $K(t)$, $B(t)$, $F(t)$ | Anlageergebnis, Betriebsergebnis, Fonds am Jahresende |
 | $D^{\text{IV}}(t)$, $R^{\text{IV}}(t)$ | Schuld der IV bei der AHV am Ende des Jahres, Rückzahlung der IV im Jahr |
-| $\iota(t)$, $q$, $c$ | Zins auf der Schuld der IV; gebundenes Geld als Anteil der Ausgaben des abgeschlossenen Jahres; Kosten der Fondsverwaltung als Anteil des Kapitals ohne die Schuld der IV |
+| $\iota(t)$, $q$, $c$ | Zins auf der Schuld der IV; gebundenes Geld als Anteil der Beiträge des abgeschlossenen Jahres; Kosten der Fondsverwaltung als Anteil des Kapitals ohne die Schuld der IV |
 | $Q$, $\iota$ | nicht angelegter Teil des Kapitals, Zins auf der Schuld der IV (nur in der alternativen Form des Anlageergebnisses) |
 | $\tilde F(t)$, $U^{\text{BSV}}(t)$ | Fonds des BSV, mit der Formel des Anlageergebnisses des Modells fortgeschrieben; Umlageergebnis des BSV (nur im Vergleich des Anlageergebnisses) |
 | $I_p(t)$ | Preisindex, 2025 = 1 (Modul B) |
@@ -144,19 +144,21 @@ $$ {#eq-umlageergebnis}
 $$
 \begin{aligned}
 \rho^{\text{nom}}(t) &= \bigl(1 + \rho(t)\bigr)\bigl(1 + \pi(t)\bigr) - 1, \qquad
-X(t) = F(t-1) - D^{\text{IV}}(t-1) - q\, A(t-1) + \tfrac12\, U(t) \\
+X(t) = F(t-1) - D^{\text{IV}}(t-1) - q\, C(t-1) + \tfrac12\, U(t) \\
 K(t) &= \rho^{\text{nom}}(t)\, X(t) - c\, \max\bigl(F(t-1) - D^{\text{IV}}(t-1),\, 0\bigr) + \iota(t)\, D^{\text{IV}}(t-1)
 \end{aligned}
 $$ {#eq-anlageergebnis}
 
 Das Kapital der AHV hat drei Teile ([Entscheid D-2.6 (Zins der IV, gebundenes Geld und Kosten des
 Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-6)): Anlagen, die eine Rendite bringen, das Darlehen an die
-IV und Geld, das im Betrieb gebunden ist (Guthaben bei den Ausgleichskassen, Forderungen, flüssige Mittel). Auf dem
+IV und Geld, das im Betrieb gebunden ist (vor allem Beiträge, die noch nicht eingegangen sind, dazu flüssige Mittel). Auf dem
 Darlehen zahlt die IV den Zins $\iota(t)$, 2,1 Prozent (Art. 22 Abs. 3 Ausgleichsfondsgesetz; 215,97 Mio. Franken 2024
 und 2025, `compenswiss_geschaeftsbericht_2025`, S. 73; Parameter `iv_debt_interest`). Das gebundene Geld bringt keine
-Rendite. Ende 2025 waren es 5316,26 Mio. Franken (S. 32), der Anteil $q = 0{,}0997$ der Ausgaben des Jahres (Parameter
-`fund_tied_up_share`); es wächst mit den Ausgaben. Die Verwaltung des Fonds kostet den Anteil $c = 0{,}0009$ des Kapitals
-ohne die Schuld der IV (41,69 Mio. Franken 2025; Parameter `fund_cost_rate`), solange Vermögen da ist.
+Rendite. Ende 2025 waren es 5316,26 Mio. Franken (S. 32), der Anteil $q = 0{,}1352$ der Beiträge $C$ des Jahres (Parameter
+`fund_tied_up_contribution_share`); es wächst mit den Beiträgen. Die Verwaltung des Fonds kostet den Anteil $c = 0{,}0009$ des Kapitals
+ohne die Schuld der IV (41,69 Mio. Franken 2025; Parameter `fund_cost_rate`), solange Vermögen da ist. Bis 2024 standen diese Kosten in den
+Ausgaben, darum ist $c$ in der Rückrechnung bis dahin null. Auf den Tabellen des BSV liegt der Kapitalertrag nach dieser Formel 2027 bis 2035
+im Mittel 10 Mio. Franken im Jahr tiefer.
 
 Das Gesetz sieht keinen negativen Fonds vor: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe
 sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`). Das Modell rechnet trotzdem weiter; ein negativer Fonds zeigt, wie gross

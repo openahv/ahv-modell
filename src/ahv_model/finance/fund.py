@@ -13,7 +13,7 @@ prices.
     K(t) = \rho^{\text{nom}}(t)\,X(t)
         - c\,\max\bigl(F(t-1) - D^{\text{IV}}(t-1),\, 0\bigr) + \iota(t)\,D^{\text{IV}}(t-1)
 
-    X(t) = F(t-1) - D^{\text{IV}}(t-1) - q\,A(t-1) + \tfrac12\, U(t)
+    X(t) = F(t-1) - D^{\text{IV}}(t-1) - q\,C(t-1) + \tfrac12\, U(t)
 
     B(t) = U(t) + K(t)
 
@@ -21,14 +21,16 @@ prices.
 
     D^{\text{IV}}(t) = \max\bigl(D^{\text{IV}}(t-1) - R^{\text{IV}}(t),\ 0\bigr)
 
-:math:`E` revenue without capital income, :math:`A` expenditure, :math:`U` pay-as-you-go result,
+:math:`E` revenue without capital income, :math:`A` expenditure, :math:`C` contributions,
+:math:`U` pay-as-you-go result,
 :math:`\rho` real return, :math:`\pi` inflation, :math:`K` investment result, :math:`B` operating
 result, :math:`F` fund at the end of the year (capital of the AHV including the loan to the IV;
 Entscheid D-2.1), :math:`D^{\text{IV}}` debt of the IV to the AHV at the end of the year and
 :math:`R^{\text{IV}}` what the IV repays in the year. The IV pays interest on its debt at the rate
 :math:`\iota` (Art. 22 para. 3 of the law on the compensation funds). The return accrues on the
-capital without the debt and without the money the insurance ties up for its operations
-(receivables, cash; the share :math:`q` of the expenditure of the year just ended), and on half the
+capital without the debt and without the money the insurance ties up for its operations (mostly
+contributions still to come in; the share :math:`q` of the contributions of the year just ended),
+and on half the
 pay-as-you-go result of the year, because revenue and expenditure flow over the year. Managing the
 invested capital costs the share :math:`c` of the capital without the debt (Entscheid D-2.6). The
 BSV keeps the debt at its nominal value (:math:`R^{\text{IV}} = 0`; Entscheid D-2.2). A repayment
@@ -97,7 +99,7 @@ def interest_bearing_capital(
 
     .. math::
 
-        X(t) = F(t-1) - D^{\text{IV}}(t-1) - q\,A(t-1) + \tfrac12 U(t)
+        X(t) = F(t-1) - D^{\text{IV}}(t-1) - q\,C(t-1) + \tfrac12 U(t)
 
     The money invested at the end of the year before plus half of the pay-as-you-go result. Below
     zero nothing is invested any more and the year pays interest on the debt instead
@@ -113,7 +115,7 @@ def interest_bearing_capital(
     pay_as_you_go_result : numpy.ndarray or float
         :math:`U(t)`, million francs.
     tied_up : numpy.ndarray or float, optional
-        :math:`q\,A(t-1)`, money the insurance ties up and does not invest at the end of the
+        :math:`q\,C(t-1)`, money the insurance ties up and does not invest at the end of the
         year before, million francs.
 
     Returns

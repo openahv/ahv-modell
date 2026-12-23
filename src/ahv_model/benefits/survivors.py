@@ -70,6 +70,7 @@ from ahv_model.benefits.drivers import population_between, scaled_with
 from ahv_model.demography import MEN, WOMEN, DemographyResults
 from ahv_model.numerics import THOUSAND
 from ahv_model.parameters import ResolvedParameters
+from ahv_model.year_before import ages_on_1_january
 
 GROUPS = ("widows", "widowers", "orphans", "children", "spouses")
 """The groups of :class:`SurvivorAndChildPensions`, in the order of its method ``stock``."""
@@ -97,9 +98,10 @@ class SurvivorAndChildPensions:
     widowers_after_ruling : numpy.ndarray
         The additional stock of widowers' pensions after the ruling of the ECHR, part of
         ``widowers`` (decision C-2.3).
-    children_on_1_january : numpy.ndarray
-        Children's pensions of the December before under the age limit of the year,
-        ``[year - 1]`` (decision C-5.8).
+    changed_on_1_january : dict of str to numpy.ndarray
+        Pensions of the December before under the rules of the year, ``[year - 1]``, for the groups
+        that a reform of the reference age or of the age limit changes at once (decision C-5.8):
+        widows, widowers and children.
     """
 
     widows: np.ndarray
@@ -108,7 +110,7 @@ class SurvivorAndChildPensions:
     children: np.ndarray
     spouses: np.ndarray
     widowers_after_ruling: np.ndarray
-    children_on_1_january: np.ndarray
+    changed_on_1_january: dict[str, np.ndarray]
 
     def stock(self) -> np.ndarray:
         """All groups side by side, ``[year, group]`` in the order of :data:`GROUPS`."""
@@ -117,7 +119,8 @@ class SurvivorAndChildPensions:
     def on_1_january(self) -> np.ndarray:
         """The same on 1 January of every year after the base year, ``[year - 1, group]``."""
         opening = self.stock()[:-1]
-        opening[:, GROUPS.index("children")] = self.children_on_1_january
+        for group, pensions in self.changed_on_1_january.items():
+            opening[:, GROUPS.index(group)] = pensions
         return opening
 
 
@@ -170,6 +173,11 @@ def survivor_and_child_pensions(
     survivor_age = reference_age[:, ::-1, :]
     deaths = deaths_between(q, population, first_age, survivor_age)  # [year, sex]
     rate_old = death_rate_from(q, population, survivor_age)
+    # On 1 January a lower reference age holds at once: widowed people get their old-age pension.
+    then = ages_on_1_january(reference_age)[:, ::-1, :]
+    here = deaths_between(q[:-1], population[:-1], first_age[:-1], then) / deaths[:-1]
+    abroad_then = counts.on_1_january * death_rate_from(q[:-1], population[:-1], then)
+    abroad_then = abroad_then / rate_old[:-1]
     orphan_bound = parameters["orphan_driver_age_limit"]
     parent_deaths = deaths_between(q, population, first_age, orphan_bound).sum(axis=1)
     count_abroad = counts.abroad
@@ -177,9 +185,8 @@ def survivor_and_child_pensions(
     def start(name: str) -> float:
         return parameters.at_start(name) * THOUSAND / pension_start
 
-    widows = scaled_with(
-        start("widow_pension_sum_switzerland_start"), deaths[:, MEN]
-    ) + scaled_with(
+    widows_here = scaled_with(start("widow_pension_sum_switzerland_start"), deaths[:, MEN])
+    widows_abroad = scaled_with(
         start("widow_pension_sum_abroad_start"), count_abroad[:, MEN] * rate_old[:, MEN]
     )
     total_widowers = start("widower_pension_sum_switzerland_start") + start(
@@ -207,13 +214,10 @@ def survivor_and_child_pensions(
         ruling_year,
         years,
     )
-    widowers = (
-        scaled_with(before["switzerland"], deaths[:, WOMEN])
-        + scaled_with(before["abroad"], count_abroad[:, WOMEN] * rate_old[:, WOMEN])
-        + after_ruling
-    )
+    widowers_here = scaled_with(before["switzerland"], deaths[:, WOMEN])
+    widowers_abroad = scaled_with(before["abroad"], count_abroad[:, WOMEN] * rate_old[:, WOMEN])
     orphans = scaled_with(start("orphan_pension_sum_start"), parent_deaths)
-    in_switzerland, abroad, on_1_january = child_pension_drivers(
+    in_switzerland, abroad, children_then = child_pension_drivers(
         parameters, demography, reference_age, current_law, counts
     )
     follows = parameters["child_pension_follows_new_pension"]
@@ -225,7 +229,19 @@ def survivor_and_child_pensions(
         start("spouse_supplement_sum_start"), parameters["spouse_supplement_decline"]
     )
     return SurvivorAndChildPensions(
-        widows, widowers, orphans, children, spouses, after_ruling, children[:-1] * on_1_january
+        widows=widows_here + widows_abroad,
+        widowers=widowers_here + widowers_abroad + after_ruling,
+        orphans=orphans,
+        children=children,
+        spouses=spouses,
+        widowers_after_ruling=after_ruling,
+        changed_on_1_january={
+            "widows": widows_here[:-1] * here[:, MEN] + widows_abroad[:-1] * abroad_then[:, MEN],
+            "widowers": widowers_here[:-1] * here[:, WOMEN]
+            + widowers_abroad[:-1] * abroad_then[:, WOMEN]
+            + after_ruling[:-1],
+            "children": children[:-1] * children_then,
+        },
     )
 
 

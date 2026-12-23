@@ -76,7 +76,7 @@ es im Code schon gibt, sind mit ✓ markiert. Die übrigen sind für die kommend
 | `couple_cap_lift` | Anhebung der Altersrenten durch einen Plafond über dem geltenden Recht (Anteil, je Geschlecht) | ✓ Modul C |
 | `pensions_scale_44`, `pensions_scale_…` | Vollrenten (Rentenskala 44), Teilrenten nach Rentenskala | ✓ Modul C |
 | `pension_calibration` | Kalibrierungsfaktor der Renten | ✓ Modul C |
-| `paid_in_year`, `yearly_amount`, `mean_of_year_ends` | Renten eines Jahres (zwölf Monatsrenten mal Bestand im Dezember mal Kalibrierungsfaktor), dasselbe ohne Faktor; Mittel der Bestände am Ende des Vorjahres und des Jahres (Rentenzuschlag) | ✓ Modul C |
+| `paid_in_year`, `yearly_amount`, `mean_of_year_ends` | Renten eines Jahres (zwölf Monatsrenten mal mittlerer Bestand des Jahres mal Kalibrierungsfaktor), dasselbe ohne Faktor; Mittel der Bestände am 1. Januar und am Ende des Jahres | ✓ Modul B, C |
 | `credit_effect_new_pension`, `credit_effect_factor`, `credit_fertility_elasticity`, `new_pension_credits` | Erziehungs- und Betreuungsgutschriften: Teil der Neurente in Minimalrenten, Höhe im Verhältnis zum Recht, Elastizität der Gutschriftsjahre auf die Kinderzahl; Teil der Neurente im Ergebnis | ✓ Modul C |
 | `federal_contribution` | Beitrag des Bundes (Anteil an den Ausgaben) | ✓ Modul D |
 | `vat_revenue`, `vat_points_for_ahv`, `vat_yield_per_point` | Mehrwertsteuer (Anteil der AHV); Prozentpunkte, die der AHV zufallen; Ertrag eines Mehrwertsteuer-Prozentpunktes | ✓ Modul D |
@@ -129,7 +129,7 @@ $t$ Jahr, $k$ Rentenart.
 | $\varepsilon_s(a, t)$, $\varepsilon^{\text{VZÄ}}_s(a, t)$, $\tilde\varepsilon_s(a, t)$ | Erwerbsquote in Köpfen, in VZÄ, nach der Verschiebung für das Referenzalter | B |
 | $a^R_s(t, a)$, $\bar a^R_s(t, a)$, $\Delta a^R_s(t, a)$, $a_0$ | Referenzalter des Jahrgangs $t - a$, Referenzalter desselben Jahrgangs im geltenden Recht (zu ihm gehören die Erwerbsquoten), Unterschied der beiden, erstes verschobenes Alter | B |
 | $\varphi_s(t)$ | VZÄ je Erwerbsperson | B |
-| $V_s(t)$ | Erwerbsvolumen in VZÄ | B |
+| $V_s(t)$, $g^{V}_s$, $n^{\text{VZ}}_s(t, k)$ | Erwerbsvolumen in VZÄ; Wachstum der Vollzeitstellen im Basisjahr; Vollzeitstellen im Quartal $k$ des Jahres $t$ | B |
 | $L_s(t)$, $L(t)$, $\theta^{\text{L}}_s$ | AHV-pflichtige Einkommen nach Geschlecht und total, Anteil des Geschlechts 2025 | B, D |
 | $I_L(t)$, $I_p(t)$, $I_{S,s}(t)$ | Lohnindex, Preisindex (2025 = 1), Strukturindex | B, C, D |
 | $g_L$, $g_r$, $\pi$, $\sigma^{\text{Str}}_s$ | Nominallohnwachstum, reales Lohnwachstum, Teuerung, Strukturfaktor | B, D |
@@ -144,7 +144,7 @@ $t$ Jahr, $k$ Rentenart.
 | $M(t)$, $m_{\min}(t)$, $t^{*}$ | Mischindex, Minimalrente, letztes Jahr mit einer Minimalrente aus der Verordnung | C |
 | $w$, $C_L$, $C_p$, $\ell$, $n$ | Gewicht der Löhne im Mischindex, Teilstände der letzten Verordnung, Verzögerung der Indizes, Abstand zweier regulärer Rentenanpassungen | C |
 | $\tilde I_L$, $\tilde I_p$, $I^{\text{VO}}$, $I^{\text{obs}}(t_0)$ | Bezug des Rentenindexes: der Indexstand der letzten Verordnung $I^{\text{VO}}$ (Art. 4; Nominallohnindex, Landesindex), umgerechnet mit dem beobachteten Stand des Basisjahres $I^{\text{obs}}(t_0)$ auf derselben Basis | C |
-| $A_{\text{ord}}(t)$ | Ordentliche Renten eines Jahres (Dezemberbestand mal zwölf mal Kalibrierungsfaktor) | C |
+| $A_{\text{ord}}(t)$ | Ordentliche Renten eines Jahres (zwölf Monatsrenten mal Mittel der Bestände am 1. Januar und im Dezember mal Kalibrierungsfaktor) | C |
 | $\gamma^{\text{Alt}}_s(a)$, $\varepsilon^{\text{Vor}}_s$ | Altersfaktor der Rente eines Jahrgangs; Verhältnis der Durchschnittsrente vor 65 Jahren zur Neurente | C |
 | $\tau^{\text{N}}_s$, $\theta^{\text{Ausl}}_s$ | Trend der Neurente, Trend des Verhältnisses der Renten im Ausland zu jenen in der Schweiz | C |
 | $\eta^{\text{N}}$ | Elastizität der Neurente auf die Einkommen (nach 2040, mit dem Strukturfaktor) | C |

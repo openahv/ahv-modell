@@ -922,10 +922,11 @@ $$ {#eq-jahresmittel}
 $X^{1}(t)$ ist der Bestand vom Dezember des Vorjahres nach den Regeln, die ab dem 1. Januar gelten. Ohne Reform ist das
 $X(t - 1)$. Trifft eine Reform laufende Renten sofort, zählt sie im ersten Jahr ganz: ein höherer Plafond für alle Ehepaare,
 eine andere Altersgrenze der Kinderrenten oder ein anderer Beginn der Beitragspflicht. Sinkt das Referenzalter, beziehen ab dem
-1. Januar alle, die alt genug sind. Steigt es, verliert niemand eine laufende Rente, und die Ersparnis wächst im Lauf des
+1. Januar alle, die alt genug sind. Mit ihrer Altersrente beginnt auch die Kinderrente, die Witwen- oder Witwerrente endet, und
+sie arbeiten weniger. Steigt es, verliert niemand eine laufende Rente, und die Ersparnis wächst im Lauf des
 Jahres. Dasselbe gilt für einen Plafond, der nur für neue Renten steigt.
 
-Dieselbe Regel gilt für alles, was über das Jahr fliesst: die Renten jeder Gruppe, die Erwerbstätigen
+Dieselbe Regel gilt für alles, was über das Jahr fliesst: die Renten jeder Gruppe, das Erwerbsvolumen
 ([@eq-lohnsumme]) und die Bevölkerung der Hilflosenentschädigung. Die Renten eines Jahres sind zwölf Monatsrenten mal
 diesen Bestand $\bar Z(t)$, gemessen in Minimalrenten (Codestelle: `src/ahv_model/benefits/yearly_amounts.py`, Funktion
 `paid_in_year`):
@@ -935,7 +936,9 @@ A_{\text{ord}}(t) = \kappa_R \cdot 12 \cdot m_{\min}(t) \cdot \bar Z(t)
 $$ {#eq-rentensumme}
 
 Den Dezember vor dem Basisjahr nimmt das Modell aus der Statistik, je Gruppe und geteilt durch die Minimalrente jenes
-Jahres. Eine Rentenanpassung am 1. Januar zählt so nicht als Wachstum des Bestands.
+Jahres. Eine Rentenanpassung am 1. Januar zählt so nicht als Wachstum des Bestands. Startet ein Vergleich nicht mit der beobachteten
+Bevölkerung, ändert sich die Bevölkerung des Vorjahres in jedem Alter im gleichen Verhältnis. So gehören beide Enden des
+Basisjahres zur gleichen Bevölkerung.
 
 Der einzige Kalibrierungsfaktor $\kappa_R$ = {{< var benefits.calibration >}} ([Entscheid C-5.2
 (Kalibrierungsfaktor der Renten)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-2)) sorgt dafür, dass

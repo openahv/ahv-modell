@@ -195,6 +195,7 @@ LEVERS: dict[str, Settings] = {
         "credit_effect_factor": reform(1.0, 0.5, 2030),
         **ages(66),
     },
+    "Beitragspflicht ab 21 Jahren ab 2030": {"contribution_first_age": reform(18, 21, 2030)},
     "45 Beitragsjahre ab 2030": {"full_pension_contribution_years": reform(44, 45, 2030, 0.25)},
     "45 Beitragsjahre ohne Jugendjahre, Referenzalter 64": {
         "full_pension_contribution_years": reform(44, 45, 2030),
@@ -301,6 +302,7 @@ CHOICES: list[Callable[[random.Random], Settings]] = [
     lambda r: {"couple_cap_new_pensions_only": 1.0},
     lambda r: {"full_pension_contribution_years": reform(44, r.choice([45, 46]), 2030)},
     lambda r: {"contribution_years_earlier": reform(0, 1, 2028)},
+    lambda r: {"contribution_first_age": reform(18, r.choice([16, 21]), r.choice([2027, 2033]))},
     lambda r: {
         "total_fertility_rate": {2025: 1.4, 2026: r.choice([1.1, 1.8])},
         "total_fertility_rate_after_2055": 1.3,

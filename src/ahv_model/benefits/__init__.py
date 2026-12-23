@@ -293,6 +293,19 @@ def run_benefits(
     stock = recipients * by_cohort  # pension sum in minimum pensions, [year, sex, age]
     stock_switzerland = stock.sum(axis=2)
     count_switzerland = recipients.sum(axis=2)
+    raised = lifted(
+        levels.by_cohort[:-1], lift.on_1_january, parameters["maximum_pension_factor"][1:]
+    )
+    first_day = old_age_pensions_on_1_january(  # decision C-5.8
+        recipients,
+        stock,
+        recipients[:-1] * raised,
+        population,
+        rate,
+        take_up_rate(take_up.profile, take_up.first_offset, offset - 1, window, early),
+        by_cohort,
+        followed,
+    )
 
     contribution_years = np.zeros_like(stock_switzerland)
     if scenario_migration is None:
@@ -338,7 +351,7 @@ def run_benefits(
         demography,
         reference_age,
         current_law,
-        PensionerCounts(count_switzerland, abroad.count, under_current_law),
+        PensionerCounts(count_switzerland, abroad.count, under_current_law, first_day.count),
         pension[0],
         levels.by_income[:, MEN] / levels.by_income[0, MEN],
     )
@@ -356,20 +369,8 @@ def run_benefits(
         widowers = GROUPS.index("widowers")
         growth = before.others[widowers] / other_stock[0, widowers]
         after_ruling = mean_of_year_ends(after_ruling, after_ruling[0] * growth)
-        raised = lifted(
-            levels.by_cohort[:-1], lift.on_1_january, parameters["maximum_pension_factor"][1:]
-        )
-        step = old_age_pensions_on_1_january(
-            stock,
-            recipients[:-1] * raised,
-            population,
-            rate,
-            take_up_rate(take_up.profile, take_up.first_offset, offset - 1, window, early),
-            by_cohort,
-            followed,
-        )
         # Switzerland, abroad and the years of who migrates: the same factor by sex.
-        by_group = np.tile(step, old_age_items.shape[1] // step.shape[1])
+        by_group = np.tile(first_day.stock, old_age_items.shape[1] // len(SEX_NAMES))
         old_age_items = mean_of_year_ends(
             old_age_items,
             np.append(before.old_age, contribution_years[0]),

@@ -45,6 +45,7 @@ from ahv_model.age_groups import AGE_CLASS_YEARS
 from ahv_model.benefits.drivers import population_between
 from ahv_model.demography import MEN, WOMEN, DemographyResults
 from ahv_model.parameters import ResolvedParameters
+from ahv_model.year_before import ages_on_1_january
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,8 @@ class PensionerCounts:
     """Abroad."""
     switzerland_current_law: np.ndarray
     """In Switzerland with the reference ages of current law."""
+    on_1_january: np.ndarray
+    """Factor on the number of the December before on 1 January, ``[year - 1, sex]``."""
 
 
 def child_pension_drivers(
@@ -85,8 +88,8 @@ def child_pension_drivers(
     -------
     tuple of numpy.ndarray
         Switzerland and abroad, ``[year]``, in any unit: only the change since the base year counts.
-        Then the factor by which a new age limit changes the pensions of the December before on
-        1 January, ``[year - 1]``; 1 without a change (decision C-5.8).
+        Then the factor by which a new age limit or a lower reference age changes the pensions of
+        the December before on 1 January, ``[year - 1]``; 1 without a change (decision C-5.8).
     """
     limit = parameters["child_pension_age_limit"]
     legal = np.full(len(limit), limit[0])
@@ -110,8 +113,10 @@ def child_pension_drivers(
             entitled = claims(parameters, children, reference_age, limit)
             reform = entitled / claims_law
             reform_abroad = reform
-            with_new_limit = claims(parameters, children[:-1], reference_age[:-1], limit[1:])
-            on_1_january = with_new_limit / entitled[:-1]
+            under_new_rules = claims(
+                parameters, children[:-1], ages_on_1_january(reference_age), limit[1:]
+            )
+            on_1_january = under_new_rules / entitled[:-1]
     return growth * reform, growth_abroad * reform_abroad, on_1_january
 
 

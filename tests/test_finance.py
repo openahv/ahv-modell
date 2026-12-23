@@ -11,6 +11,7 @@ import pandas as pd
 import pytest
 
 from ahv_model import model, paths
+from ahv_model.back_calculation import BACK_CALCULATION_FILE
 from ahv_model.finance.drivers import drivers_of_result
 from ahv_model.finance.fund import (
     EXPENDITURE_ITEMS,
@@ -135,6 +136,30 @@ def test_the_debt_of_the_iv_bears_interest_and_the_money_tied_up_bears_none() ->
     assert poor == pytest.approx(-120.0)
 
 
+def test_the_money_tied_up_follows_the_contributions() -> None:
+    """Entscheid D-2.6: 5316.26 Mio. francs at the end of 2025, 13.5228 % of the contributions of
+    the year. The 13th pension of 2026 does not move it."""
+    yearly = results().yearly
+    tied_up = yearly["fund_excl_iv_debt"] - yearly["fund_invested"]
+    assert tied_up[2025] == pytest.approx(5316.26, abs=0.05)
+    np.testing.assert_allclose(tied_up, 0.135228 * yearly["contributions"], rtol=1e-9)
+    assert tied_up[2026] / tied_up[2025] < 1.03 < yearly["expenditure"][2026] / 53_334.92
+
+
+def test_interest_of_the_iv_and_costs_of_the_fund_before_the_base_year() -> None:
+    """The IV paid 1 % in 2016 and 2017 and 0.5 % until 2023; the costs of the fund were part of
+    the expenditure until 2024 (Entscheid D-2.6)."""
+    parameters = load_inputs(BACK_CALCULATION_FILE)
+    interest = pd.Series(parameters["iv_debt_interest"], index=parameters.years)
+    assert interest[2016] * 12_229.422 == pytest.approx(122.294, abs=0.001)
+    assert interest[2017] * 11_406.234 == pytest.approx(114.062, abs=0.001)
+    assert interest[2018] * 10_284.204 == pytest.approx(51.421, abs=0.001)
+    assert interest[2024] * 10_284.204 == pytest.approx(215.968, abs=0.001)
+    costs = pd.Series(parameters["fund_cost_rate"], index=parameters.years)
+    assert (costs.loc[:2024] == 0).all()
+    assert costs[2025] == 0.0009
+
+
 def test_nominal_return_is_real_return_and_inflation() -> None:
     """(1 + 0.02)(1 + 0.01) − 1 = 0.0302."""
     assert nominal_return(np.array([0.02]), np.array([0.01]))[0] == pytest.approx(0.0302)
@@ -245,7 +270,7 @@ def test_prices_of_2025_divide_by_the_price_index() -> None:
 @pytest.mark.parametrize("scenario", ["base", "low", "high"])
 def test_formula_of_the_investment_result_on_the_numbers_of_the_bsv(scenario: str) -> None:
     """Entscheid D-2.3: on the tables of the BSV (current prices) the formula misses its
-    investment result by up to 40 Mio. francs per year in 2026–2035, in all three scenarios.
+    investment result by up to 21 Mio. francs per year in 2026–2035, in all three scenarios.
     That is more than the rounding to 1 Mio.: the formula holds approximately, not exactly."""
     parameters = load_inputs(scenario)
     reference = load_reference(paths.REFERENCE_DIR / "bsv_finanzperspektiven_2026.csv")
@@ -267,17 +292,17 @@ def test_formula_of_the_investment_result_on_the_numbers_of_the_bsv(scenario: st
             table["fund"].shift(1)[years].to_numpy(),
             debt,
             table["pay_as_you_go_result"][years].to_numpy(),
-            tied_up=0.0997 * table["expenditure"].shift(1)[years].to_numpy(),
+            tied_up=0.135228 * table["contributions"].shift(1)[years].to_numpy(),
             cost_rate=0.0009,
             loan_rate=0.021,
         ),
         index=years,
     )
     gap = formula - table["investment_result"][years]
-    assert gap.abs().max() < 40
+    assert gap.abs().max() < 21
 
 
-@pytest.mark.parametrize(("scenario", "expected"), [("base", -129), ("low", -503), ("high", 54)])
+@pytest.mark.parametrize(("scenario", "expected"), [("base", -181), ("low", -221), ("high", -408)])
 def test_formula_carried_over_the_results_of_the_bsv_misses_its_fund_2040_slightly(
     scenario: str, expected: float
 ) -> None:
