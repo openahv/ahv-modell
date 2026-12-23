@@ -61,6 +61,7 @@ decisions:
   C-4.6: Wachstum der Ausgaben und Wirkung des Mischindexes
   C-5.1: "Renten eines Jahres: Dezember mal zwölf"
   C-5.3: 13. Altersrente
+  C-5.8: Jahresbeträge aus zwei Jahresenden
   C-6.5: Ansprüche der Ausgewanderten
   C-6.6: Beitragsjahre der zusätzlich Gewanderten
   C-7.1: Hilflosenentschädigung
@@ -81,6 +82,7 @@ decisions:
   D-3.2: Finanzierungsbedarf und Wert eines Punktes
   D-4.1: Prüfschwellen gegen die Finanzperspektiven
   D-4.3: Basisfall mit den veröffentlichten Annahmen
+  D-4.5: BSV-Nachbau
   D-4.6: Abnahme mit ausgewiesener Abweichung
   D-4.7: Hinweis bei Ergebnissen nach 2040
   D-5.1: Hebel und Auslegung

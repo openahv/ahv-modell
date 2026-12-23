@@ -99,7 +99,7 @@ Niemand weiss, wie viele Kinder geboren werden, wie stark die Zuwanderung ist un
 <div class="pruefkarte">
 
 - **Tests und Abgleich.** Jede Formel hat Tests. Bevölkerung, Einnahmen, Ausgaben und Fonds sind mit BFS und BSV verglichen.
-- **Vergangenheit.** Das Modell rechnet ab 2015 so, als wäre es damals gebaut worden, und vergleicht mit dem, was eintrat. Bei den Einnahmen hält es die vorher festgelegte Schwelle. Im Vergleich mit den Prognosen des BSV hält es sie knapp. Bei den Ausgaben verfehlt es sie, und das sagt die Seite offen.
+- **Vergangenheit.** Hier steht der schwierigere von zwei Tests: Das Modell rechnet ab 2015 so, als wäre es damals gebaut worden, und vergleicht mit dem, was eintrat. Bei den Einnahmen hält es die vorher festgelegte Schwelle. Im Vergleich mit den Prognosen des BSV hält es sie knapp. Bei den Ausgaben verfehlt es sie, und das sagt die Seite offen. Der andere Test rechnet mit den Zahlen nach, die seither bekannt sind: [beide Ergebnisse](fragen.html#wie-wurde-das-modell-an-der-vergangenheit-geprüft).
 - **Noch offen.** Eine Prüfung durch Fachleute.
 
 <a class="knopf" href="grenzen.html#pruefung">Stand der Prüfung</a> <a class="knopf knopf-leise" href="methode/validierung.html#sec-vergangenheit">Vergangenheitstest im Detail</a> <a class="knopf knopf-leise" href="fragen.html">Alle Fragen</a>
