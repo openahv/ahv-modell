@@ -342,7 +342,7 @@ Modell zu Bund, Ausgaben 2030 und 2032):
 | Lauf | 2030 | 2032 |
 |---|---|---|
 | Alle gehen ein Jahr später, das Fenster des Vorbezugs wandert mit, keine Kürzung | 1,69 | 1,50 |
-| Weitergabe 0,66 bei Bezug und Erwerb, die Annahme des Bundes von 2022 | 1,08 | 0,96 |
+| Weitergabe 0,66 bei Bezug und Erwerb, die Annahme des Bundes von 2022, das Fenster wandert mit dem Verhalten, keine Kürzung | 1,08 | 0,96 |
 | Dazu das Mindestalter des Vorbezugs bleibt bei 63 Jahren (Art. 40 AHVG) | 0,93 | 0,91 |
 | Dazu die Kürzung von 6,8 % je Jahr (Art. 56bis AHVV) | 1,08 | 1,08 |
 | Voreinstellung (1 beim Bezug, 0,5 beim Erwerb) | 1,55 | 1,52 |
@@ -748,7 +748,7 @@ Ihre Renten sind 0,74 der Neurente, und zwei Jahre Vorbezug kürzen um 13,6 Proz
 
 Die Reform AHV 2030 zeigt, ob das passt. Das BSV rechnet mit einem Satz von 4,3 Prozent im Mittel ab 2031 und nennt für 2031
 bis 2040 3, 8, 19, 29, 40, 50, 60, 70, 80 und 90 Mio. Franken. Das Modell gibt mit der Zählweise des BSV 5, 16, 25, 33, 42, 49, 58,
-65, 74 und 81 Mio., zusammen 446 statt 449. Ohne Punkt 3 wären es nur 294.
+65, 74 und 81 Mio., zusammen 449 wie beim BSV. Ohne Punkt 3 wären es nur 296.
 
 **Quellen:**
 
@@ -760,8 +760,7 @@ bis 2040 3, 8, 19, 29, 40, 50, 60, 70, 80 und 90 Mio. Franken. Das Modell gibt m
 
 - Vom längeren Fenster nur die Hälfte zählen: widerspricht den Renten, die das Modell im Fenster zahlt.
 - Den neuen Satz sofort für alle: Laufende Vorbezüge behalten ihren Satz.
-- Den neuen Satz ab 65 erst nach zwei Jahren: So wäre es, wenn alle mit 63 begännen. Die Summe wäre 403 statt 446 Mio., und die Reihe
-  des BSV ist 449.
+- Den neuen Satz ab 65 erst nach zwei Jahren: So wäre es, wenn alle mit 63 begännen. Die Summe wäre 406 statt 449 Mio.
 - Die vorbezogene Rente unter 65 Jahren beim alten Satz lassen: Es fehlte ein Drittel der Kosten.
 - Vorbezüge ab 65 Jahren mit der mittleren Rente des Jahrgangs zahlen (bis zum 23. Dezember 2026): Bei Referenzalter 66 sprang die Rente
   damit zwischen 64 und 65 Jahren um ein Drittel nach oben, obwohl dieselben Personen beziehen.
