@@ -299,7 +299,8 @@ Modell kommen.
 
 **Geprüft:** `tests/test_kernzahlen.py` (die Seite der Kernzahlen stimmt mit einem neuen Lauf überein),
 `tests/test_report_numbers_by_hand.py` (Zahlen, die kein Parameter steuert), `tests/test_validation_numbers.py` und
-`tests/test_benefits_docs.py` (Variablen des Berichts), `tests/test_docs_claims.py` (Wort und Zahl).
+`tests/test_benefits_docs.py` (Variablen des Berichts), `tests/test_docs_claims.py` (Wort und Zahl). Punkt 3 ist noch nicht überall
+erfüllt: Für einen Teil der Nebenrechnungen gibt es weder Test noch Skript, der Text nennt sie dort als eigene Rechnung.
 
 **Festgelegt von:** dem Projekt OpenAHV.
 
