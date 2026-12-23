@@ -572,7 +572,7 @@ nur zwei).
 ([Entscheid L-4.1](L-4-stochastische-projektion.md#l-4-1)). Die Fassungen von 2016 und 2018 kannten die STAF noch nicht:
 Beim Start 2015 senkt das Recht von damals die Einnahmen ohne Kapitalertrag 2025 um 6,63 Prozentpunkte. Diese Einnahmen
 sammeln sich im Fonds. Darum trägt auch das Band des Fonds die STAF in sich, nicht nur das des Umlageergebnisses: 2033
-ist es mit dem Recht von damals ±58,5 Prozentpunkte breit, mit dem Recht von heute ±27,3. Mehr als die Hälfte kommt
+ist es mit dem Recht von damals ±56,9 Prozentpunkte breit, mit dem Recht von heute ±26,1. Mehr als die Hälfte kommt
 also vom Gesetz. (Ein früherer Stand sagte, das Band des Fonds trage keine Gesetzesänderung; das war falsch.) Den
 Horizont 1 kannten die Fassungen des BSV zur Hälfte, weil sie im Sommer nach dem Startjahr erschienen
 ([Entscheid V-3.2](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-2)).
@@ -585,9 +585,9 @@ Ergebnis für «BFS Referenz» ($p_h$ für $h = 2$ bis $8$, 2027–2033; `valida
 | Recht von heute | Fonds | 0,47; 0,22; 0,10; 0,15; 0,21; 0,24; 0,29 | 7 von 7 | 7 von 7 |
 | Recht von heute | Umlageergebnis | 0,04; 0,38; 0,23; 0,49; 0,40; 0,57; 0,48 | 7 von 7 | 6 von 7 (2027 nicht) |
 | Recht von heute | Ausgaben | 0,25; 0,43; 0,73; 0,83; 0,68; 0,89; 0,79 | 7 von 7 | 7 von 7 |
-| Band V-5.1 | Ausgaben (Preise 2025) | 0,47; 0,83; 0,83; 0,85; 0,84; 0,91; 0,87 | 7 von 7 | 7 von 7 |
-| Band V-5.1 | Fonds | 0,53; 0,26; 0,32; 0,33; 0,41; 0,75; 0,81 | 7 von 7 | 7 von 7 |
-| Band V-5.1 | Umlageergebnis | 0,54; 0,75; 0,84; 0,85; 0,82; 0,92; 0,87 | 7 von 7 | 7 von 7 |
+| Band V-5.1 | Ausgaben (Preise 2025) | 0,38; 0,80; 0,81; 0,83; 0,81; 0,89; 0,85 | 7 von 7 | 7 von 7 |
+| Band V-5.1 | Fonds | 0,53; 0,26; 0,31; 0,33; 0,41; 0,72; 0,80 | 7 von 7 | 7 von 7 |
+| Band V-5.1 | Umlageergebnis | 0,54; 0,68; 0,80; 0,83; 0,80; 0,90; 0,86 | 7 von 7 | 7 von 7 |
 
 **Was das heisst:** Den früheren Fehlern mit dem Recht von heute widerspricht der Fächer in keinem der 21 Vergleiche. Auf der
 strengeren Schwelle ist einer verfehlt, das Umlageergebnis 2027: Dort ist der Fächer eher zu breit. Auch das Band V-5.1 hält er
@@ -620,7 +620,7 @@ dem Recht von heute 5 von 7 Vergleichen verfehlt (einmal gerechnet mit 1000 Läu
 0,98 und 1,00).
 
 Die halbe Breite des 90-Prozent-Fächers des Fonds ist 2030 30,1 Prozentpunkte einer Jahresausgabe (Band V-5.1 19,0,
-mit dem Recht von heute 13,2), 2033 59,3 (58,5 und 26,1).
+mit dem Recht von heute 13,2), 2033 59,3 (56,9 und 26,1).
 
 *Die Reste.* Lohn, Teuerung und Rendite allein legen das Eingetretene in der Rückrechnung in 48 Prozent der 120 Paare
 in den 80-Prozent-Fächer und in 56 Prozent in den 90-Prozent-Fächer; beim Umlageergebnis in 23 und 30, bei den
