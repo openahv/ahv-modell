@@ -336,7 +336,8 @@ den Frauen 2020 1,4720 und 2025 1,4570, also −0,0030. Die 65-jährigen Frauen 
 Referenzalter 64, ihr höheres Referenzalter verzerrt ihre Reihe also nicht. Bei den Männern verzerrt es das Jahr 2025, weil ihre Frauen später
 beziehen ([Entscheid C-3.12 (Spätere Kürzung der Ehemänner)](C-3-hoehe-der-altersrenten.md#c-3-12)). Eine andere Wirkung von AHV 21 auf
 diese Reihe ist nicht ausgeschlossen: Seit 2024 kann man einen Teil der Rente beziehen, und die Statistik zählt ihn als eine Rente. Der Trend endet 2040, am Horizont der Finanzperspektiven des
-BSV: Ein linearer Trend ohne Ende ist nicht haltbar, und wie lange er anhält, weiss niemand.
+BSV: Ein linearer Trend ohne Ende ist nicht haltbar, und wie lange er anhält, weiss niemand. Die externe Prüfung des Basismodells hält zehn Jahre für
+angemessen (BSS, S. v). Das Modell geht mit fünfzehn Jahren weiter, wie das BSV. Was ein Ende nach zehn Jahren änderte, steht unter Wirkung.
 
 Eine Neurente aus der Beitragsdauer, gerechnet aus den Jahren in der Schweiz zwischen 21 und 64, hätte die
 Zuwanderung auch auf die Rentenhöhe wirken lassen. Für sie war vorab eine Rückrechnung festgelegt: Neurente der
@@ -355,6 +356,8 @@ BFS nur den Wanderungssaldo.
   (Minimalrente 1’185 und 1’260 Franken). Minimalrente 2024 von 1’225 Franken: Parameter `minimum_pension`.
 - `bsv_basismodell_2025_methodenbeschrieb` (BSV, Methodenbeschrieb zum Basismodell), Fundstelle: S. 13,
   Gleichung (2.3) (Trend der Durchschnittsrente, in ersten Differenzen geschätzt).
+- `bss_basismodell_2025` (BSS für das BSV, Analyse des Basismodells), Fundstelle: S. v (zehn Jahre angemessen) und S. 13 (18 Datenpunkte für 16
+  Jahre).
 
 **Verworfene Alternativen:**
 
@@ -377,7 +380,8 @@ BFS nur den Wanderungssaldo.
 - Trends bis 2055 statt 2040 (Neurente und Renten im Ausland): 0,00, −4,61, −5,41 Prozent. Nur ein Drittel davon kommt von
   den Trends selbst, 2070 rund −1,5 und 2130 rund −2,0 Prozent (Nebenrechnung ohne Skript). Der Rest kommt daher, dass dasselbe
   Jahr auch den Strukturfaktor in der Neurente und den Zuschlag für die Grenzgänger beginnen lässt, beide dann erst 2056.
-- Letztes Jahr der Trends 2030 oder 2035: Fonds 2130 um 324,5 oder 184,9 Prozentpunkte einer Jahresausgabe tiefer
+- Letztes Jahr der Trends 2030 oder 2035: Fonds 2130 um 324,5 oder 184,9 Prozentpunkte einer Jahresausgabe tiefer. Mit 2035, also nach zehn
+  Jahren, liegt er 2040 um 0,9 und 2070 um 31,3 Prozentpunkte tiefer
   (Kapitel «Unklarheiten und Streitpunkte», Tabelle «Wirkung der Alternativen»).
 
 **Im Modell:** Parameter `new_pension_trend_men`, `new_pension_trend_women`, `pension_trend_last_year` (Annahmen,

@@ -28,6 +28,11 @@ So hält es auch das Modell. Andere Wirtschaftsannahmen je Szenario zu kombinier
 wäre eine eigene Konstruktion ohne Quelle; ihre Wirkung zeigt stattdessen die Sensitivität
 ([Entscheid L-3.1 (Bandbreiten der Sensitivität)](L-3-sensitivitaet-und-unsicherheit.md#l-3-1)).
 
+Die Szenarien sind keine Prognosen, und die Wirklichkeit lag oft daneben. Die Verwaltungskontrolle des Parlaments hat 2018 die Szenarien von 2002, 2005 und
+2010 geprüft. Die Zunahme der Bevölkerung war in fast allen Jahren unterschätzt, sogar im hohen Szenario, vor allem wegen der Zuwanderung (BBl 2019
+1983 und 1984). Bei den Menschen im Rentenalter war es zuletzt umgekehrt. Die Szenarien von 2015 und 2020 erwarteten für 2025 mehr, als es gab (Kapitel
+«Validierung», Abschnitt «Zerlegung des Fehlers»).
+
 Die Namen beschreiben die Bevölkerung, nicht die Lage der AHV. Das hohe Szenario verbindet mehr Geburten, mehr
 Zuwanderung und eine höhere Lebenserwartung; für die AHV heben sich diese Wirkungen teilweise auf, weil mehr Erwerbstätige
 mehr Beiträge bringen und eine höhere Lebenserwartung mehr Renten kostet. Dass «hoch» im Modell in jedem Jahr über der
@@ -43,6 +48,8 @@ Abgleichs ([Entscheid D-4.1 (Prüfschwellen gegen die Finanzperspektiven)](D-4-a
 - `bsv_fp_2026_exogene_annahmen` (BSV, Exogene Annahmen 2026), Fundstelle: S. 1, Tabelle «Exogene Annahmen,
   Indikatoren», Block «Alle Szenarien» (Teuerung, Reallohn) und Blöcke «Referenzszenario», «Szenario tief», «Szenario
   hoch» (Strukturfaktoren).
+- `pvk_bevoelkerungsszenarien_2018` (Parlamentarische Verwaltungskontrolle, Zweckmässigkeit der Bevölkerungsszenarien des BFS), Fundstelle: BBl 2019
+  1983 und 1984.
 
 **Verworfene Alternativen:**
 

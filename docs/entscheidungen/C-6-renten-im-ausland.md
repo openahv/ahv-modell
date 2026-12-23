@@ -440,7 +440,9 @@ _Gilt ab Version 1.1._ Vorher zählte jede zusätzlich gewanderte Person mit ein
 Ausgewanderten seit 1961, viele davon waren nur kurz hier. Beides zusammen passt nicht: Mit 35 Jahren fielen 0,81 statt 0,68 einer Laufbahn
 weg. Wer erst mit 70 wegzieht, verlöre 62 Prozent der Rente, obwohl kein Beitragsjahr fehlt. Die Beiträge vor dem Wegzug sind in beiden Welten
 gleich, wegfallen können nur die Jahre danach. Genau diese Jahre streicht auch das Modul der Beiträge. Bei der Einwanderung
-ist es umgekehrt: Wer mit 35 kommt, bringt 30 Beitragsjahre und nicht eine ganze mittlere Laufbahn.
+ist es umgekehrt: Wer mit 35 kommt, bringt 30 Beitragsjahre und nicht eine ganze mittlere Laufbahn. Gleich rechnet der Forschungsbericht des BSV zu
+Migration und Sozialversicherungen: Die Rente wächst bis zum 44. Beitragsjahr im selben Verhältnis wie die Zahl der Beitragsjahre. Für die Summe der
+Renten zählt darum nur, wie viele Beitragsjahre es sind, und nicht, auf wie viele Personen sie sich verteilen (S. 34).
 
 Bei weniger Geburten bleiben die 120’000 Auswanderungen des Szenarios stehen. Weil es weniger Kinder gibt, gehen mehr
 Erwachsene. So rechnet auch das BFS in seinen Varianten. Ohne diese Regel nähmen diese Erwachsenen gar nichts mit.
@@ -454,6 +456,7 @@ sind bei der Geburtenziffer 1,0 darum rund 2,5 Prozentpunkte zu hoch.
 - `bfs_szenarien_2025_einzelalter` (BFS, Würfel px-x-0104000000_102), Auswanderungen nach Alter in den Varianten.
 - `bsv_altersrenten_uebersicht_2024` (BSV), Tabelle T3: 80,6 Prozent Vollrenten, daraus 0,95 der vollen Beitragsdauer.
 - `ahvg_2026` (AHVG), Art. 29bis und Art. 38.
+- `bsv_migration_sozialversicherungen_2023` (Favre, Föllmi, Zweimüller für das BSV, Forschungsbericht 06/23), S. 34.
 
 **Verworfene Alternativen:**
 
