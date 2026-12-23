@@ -28,7 +28,8 @@ export let stand = null;
 // Text des Katalogs; {name} wird durch vars.name ersetzt. Ein fehlender Schlüssel ist ein Fehler.
 export function t(key, vars = {}) {
   if (!(key in texts)) throw new Error(`Text «${key}» fehlt im Katalog`);
-  return texts[key].replace(/\{([a-z_]+)\}/g, (match, name) => (name in vars ? vars[name] : match));
+  const filled = texts[key].replace(/\{([a-z_]+)\}/g, (match, name) => (name in vars ? vars[name] : match));
+  return filled.replace(/\.\.(?!\.)/g, "."); // eine Zahl mit «Mrd. Fr.» schliesst den Satz selbst (wie DOUBLE_STOP in web/build.py)
 }
 
 // Element bauen. Texte kommen immer als Textknoten hinein, nie als HTML.

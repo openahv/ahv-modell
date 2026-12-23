@@ -998,6 +998,17 @@ def test_the_chart_stays_in_view_on_the_computer_and_scrolls_on_the_phone_and_in
     assert "quantityPoints" in script  # the tiles read the values of the run
 
 
+def test_a_box_in_the_narrow_column_of_the_calculator_uses_its_width() -> None:
+    """The tiles of the start page and the numbers under a figure share a class. The grid of the
+    tiles squeezed the chances under the fan into a third of the column, and the table «Wer zahlt
+    was?» was wider than the column beside the cards, on a wide screen too."""
+    css = CSS_FILE.read_text(encoding="utf-8")
+    assert re.search(r"^ul\.kennzahlen \{ display: grid;", css, re.M)
+    assert not re.search(r"^\.kennzahlen \{[^}]*grid", css, re.M)
+    assert ".toepfe { container-type: inline-size; }" in css
+    assert re.search(r"@container \(max-width: 36rem\) \{\s*\.wer-zahlt thead", css)
+
+
 def test_the_calculator_loads_when_the_page_opens_and_keeps_the_values_set_before_the_start() -> (
     None
 ):

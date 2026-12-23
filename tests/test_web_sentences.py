@@ -284,11 +284,16 @@ def test_the_cards_say_what_the_two_pass_throughs_do(base: pd.DataFrame) -> None
     assert "beziehen in der Vorgabe alle ihre Rente ein Jahr später" in note
     assert "im Mittel nur ein halbes Jahr" in note
     assert f"«{texts['rechner.gruppe.alle']}»" in note
-    spent = {
-        share: with_reference_age(66, reference_age_pass_through=share)["expenditure"][2040]
-        for share in (0.5, 1.0)
+    higher = {
+        share: with_reference_age(66, reference_age_pass_through=share) for share in (0.5, 1.0)
     }
+    spent = {share: table["expenditure"][2040] for share, table in higher.items()}
     assert spent[1.0] < spent[0.5] < base["expenditure"][2040]
+    # Whole cohorts from 55 on work longer (decision B-2.2), so the effect begins before the reform.
+    before = (higher[1.0] - base)[["expenditure", "contributions"]].loc[2026:2029]
+    assert (before["expenditure"] == 0).all() and (before["contributions"] > 0).all()
+    first_age = values.at_start("participation_shift_first_age")
+    assert first_age == 55 and "Wer über 55 ist, arbeitet in der Rechnung schon vor" in note
     lower = [
         with_reference_age(64, reference_age_pass_through=share)["expenditure"][2040]
         for share in (0.0, 1.0)

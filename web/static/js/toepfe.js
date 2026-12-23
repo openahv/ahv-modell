@@ -191,7 +191,7 @@ export function paidByAhv(result, until) {
   const year = Math.max(start, until);
   const show = (value) => formatQuantity(value, "chf_million_2025_prices", texts);
   // Der Anteil des Bundes steht dabei, wenn er für alle Einlagen der AHV derselbe ist; sonst nennt ihn nur jeder Topf für sich.
-  const shares = new Set(POTS.map((name) => result.pots[name]).filter((pot) => pot?.payer === "ahv").map((pot) => pot.federal_share));
+  const shares = new Set(POTS.map((name) => result.pots[name]).filter((pot) => pot?.payer === "ahv").map((pot) => Number(pot.federal_share.toFixed(6))));
   const [share] = shares;
   const federal = shares.size === 1 && share > 0 ? ` ${t("toepfe.ausgabe_bund", { anteil: `${formatNumber(share * 100, 1)} %` })}` : "";
   return el("p", { class: "toepfe-satz" }, `${t("toepfe.ausgabe_satz", { jahr: year, start, ausgaben: show(valueAt(result.yearly.expenditure_2025_prices, year)), einlagen: show(valueAt(paid, year)) })}${federal}`);
