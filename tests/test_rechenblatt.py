@@ -134,12 +134,23 @@ LEVERS: dict[str, Settings] = {
     "Referenzalter 67 sofort, alle folgen, Mindestalter wandert mit": {
         **ages(67, 2026),
         "reference_age_pass_through": 1.0,
+        "reference_age_pass_through_labour": 1.0,
         "early_withdrawal_minimum_age_shift": 1.0,
     },
     "Referenzalter 70, niemand folgt, Mindestalter wandert mit": {
         **ages(70),
         "reference_age_pass_through": 0.0,
+        "reference_age_pass_through_labour": 0.0,
         "early_withdrawal_minimum_age_shift": 1.0,
+    },
+    "Referenzalter 66, alle beziehen später, Erwerb zur Hälfte": {
+        **ages(66, 2030, 0.25),
+        "reference_age_pass_through": 1.0,
+        "reference_age_pass_through_labour": 0.5,
+    },
+    "Kinderrenten bis 18, Referenzalter 66": {
+        **ages(66),
+        "child_pension_age_limit": reform(25, 18, 2030),
     },
     "Referenzalter 64 ab 2030": ages(64),
     "Referenzalter 60 ab 2030": ages(60),
@@ -245,6 +256,7 @@ CHOICES: list[Callable[[random.Random], Settings]] = [
         r.choice([60, 64, 66, 68]), r.choice([2026, 2030, 2035]), r.choice([None, 0.25])
     ),
     lambda r: {"reference_age_pass_through": r.choice([0.0, 0.3, 1.0])},
+    lambda r: {"reference_age_pass_through_labour": r.choice([0.0, 0.5, 1.0])},
     lambda r: {"early_withdrawal_minimum_age_shift": r.choice([0.5, 1.0])},
     lambda r: {
         "pension_index_wage_weight": reform(
@@ -368,13 +380,28 @@ def test_a_lower_reference_age_acts_from_its_start_year_on(age: float) -> None:
 
 
 def test_the_pass_through_moves_only_the_labour_force_when_the_reference_age_falls() -> None:
-    all_follow = model({**ages(64), "reference_age_pass_through": 1.0})
-    some_follow = model({**ages(64), "reference_age_pass_through": 0.66})
+    all_follow = model({**ages(64), "reference_age_pass_through_labour": 1.0})
+    some_follow = model({**ages(64), "reference_age_pass_through_labour": 0.66})
     # Bis 2063: Der Zuschlag für die Grenzgänger folgt ihrem Anteil am Erwerbsvolumen 34 Jahre später.
     pd.testing.assert_series_equal(
         all_follow["expenditure"].loc[:2063], some_follow["expenditure"].loc[:2063]
     )
     assert (all_follow["contributions"].loc[2030:] < some_follow["contributions"].loc[2030:]).all()
+
+
+def test_claiming_and_working_have_a_share_of_their_own() -> None:
+    """Zwei Weitergaben: Der Bezug bewegt nur die Ausgaben, der Erwerb nur die Beiträge (bis 2055, danach folgt der
+    Zuschlag für die Grenzgänger dem Erwerb). Beziehen alle später, sinken die Ausgaben zuerst. Ab etwa 2047 sind sie
+    höher, weil weniger Renten lebenslang gekürzt sind."""
+    both = model(ages(66))
+    claim = model({**ages(66), "reference_age_pass_through": 1.0})
+    work = model({**ages(66), "reference_age_pass_through_labour": 1.0})
+    pd.testing.assert_series_equal(both["contributions"], claim["contributions"])
+    change = claim["expenditure"] - both["expenditure"]
+    assert (change.loc[2030:2045] < 0).all()
+    assert (change.loc[2050:] > 0).all()
+    pd.testing.assert_series_equal(both["expenditure"].loc[:2055], work["expenditure"].loc[:2055])
+    assert (work["contributions"].loc[2030:] > both["contributions"].loc[2030:]).all()
 
 
 def test_a_year_less_costs_about_what_a_year_more_saves() -> None:

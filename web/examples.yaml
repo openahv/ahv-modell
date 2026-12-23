@@ -20,7 +20,7 @@ examples:
       reference_age_men: {reform: {value: 66, start: 2030, per_year: 0.25}}
       reference_age_women: {reform: {value: 66, start: 2030, per_year: 0.25}}
       reference_age_pass_through: 0.66
-    upper: {reference_age_pass_through: 1.0, early_withdrawal_minimum_age_shift: 1.0}
+    upper: {reference_age_pass_through: 1.0, reference_age_pass_through_labour: 1.0, early_withdrawal_minimum_age_shift: 1.0}
     explain: {year: 2040}
     enough: {year: 2070, neutral_rate: 0.04}
   - id: lohnbeitraege

@@ -274,12 +274,11 @@ class Sheet:
         run[:, :, 0] = law[:, :, 0]
         self.age_law, self.age_run = law, run
         self.pass_through = self.path("reference_age_pass_through")
-        self.age_behaviour = law + self.pass_through * (run - law)
+        self.age_behaviour = law + self.path("reference_age_pass_through_labour") * (run - law)
+        claiming = law + self.pass_through * (run - law)
         window = self.number("early_withdrawal_years")
         shift = self.path("early_withdrawal_minimum_age_shift") * (run - law)
-        self.age_claim = np.where(
-            run > law, np.maximum(self.age_behaviour, law - window + shift), run
-        )
+        self.age_claim = np.where(run > law, np.maximum(claiming, law - window + shift), run)
         self.window_change = np.maximum(self.age_claim - law - shift, -window)
 
     # -- B labour -----------------------------------------------------------------------------------------------------

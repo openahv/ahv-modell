@@ -208,10 +208,11 @@ Ein höheres Referenzalter hebt das Alter, ab dem ein Jahrgang die Rente ohne K�
 Jahrgänge länger arbeiten. Das Modell trennt das Gesetz vom Verhalten ([Entscheid C-1.4 (Wirkung eines höheren
 Referenzalters und Weitergabe an das Verhalten)](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Das
 Gesetz bestimmt das Referenzalter $a^R_s(t, a)$ je Jahrgang (@eq-referenzalter) und mit ihm die Hinterlassenenrenten,
-die Beitragsjahre, den Freibetrag nach dem Referenzalter und die Kürzung beim Vorbezug. Das Verhalten, also die
-Erwerbsquoten ab dem Alter $a_0$ (@eq-referenzalter-erwerb) und die Zahl der Altersrenten (@eq-rentner-ch), folgt dem
-Referenzalter nur zu dem Anteil $\lambda(t)$ der Erhöhung (Parameter `reference_age_pass_through`, Voreinstellung
-0,66):
+die Beitragsjahre, den Freibetrag nach dem Referenzalter und die Kürzung beim Vorbezug. Das Verhalten folgt dem
+Referenzalter nur zu dem Anteil $\lambda(t)$ der Erhöhung. Es gibt zwei Anteile: $\lambda$ für den Bezug, also die Zahl der
+Altersrenten (@eq-rentner-ch; Parameter `reference_age_pass_through`), und $\lambda^{\text{E}}$ für den Erwerb, also die
+Erwerbsquoten ab dem Alter $a_0$ (@eq-referenzalter-erwerb; Parameter `reference_age_pass_through_labour`). Beide
+stehen auf 0,66. In den Formeln dieses Kapitels steht $\lambda$, für den Erwerb tritt $\lambda^{\text{E}}$ an seine Stelle:
 
 $$
 a^{V}_s(t, a) = \bar a^{R}_s(t, a) + \lambda(t)\,\bigl(a^{R}_s(t, a) - \bar a^{R}_s(t, a)\bigr)

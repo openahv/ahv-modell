@@ -25,9 +25,9 @@ from ahv_model.sources import load_sources
 from tests.helpers import write_yaml
 
 SLIDERS = ("reference_age_men", "reference_age_women")
-BEHAVIOUR = ("reference_age_pass_through",)
-"""The share of a rise of the reference age that reaches behaviour: an assumption with a slider, no
-law of the base year (decision C-1.4)."""
+BEHAVIOUR = ("reference_age_pass_through", "reference_age_pass_through_labour")
+"""The shares of a rise of the reference age that reach claiming and working: assumptions with a
+slider, no law of the base year (decision C-1.4)."""
 EDGES = (60.0, 70.0)
 
 LAW_OF_THE_BASE_YEAR = (

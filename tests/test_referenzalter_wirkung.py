@@ -59,8 +59,9 @@ from ahv_model.yaml_io import read_yaml
 from tests.helpers import load_script
 
 PASS_THROUGH = "reference_age_pass_through"
+PASS_THROUGH_LABOUR = "reference_age_pass_through_labour"
 MINIMUM_AGE_SHIFT = "early_withdrawal_minimum_age_shift"
-UPPER = {PASS_THROUGH: 1.0, MINIMUM_AGE_SHIFT: 1.0}
+UPPER = {PASS_THROUGH: 1.0, PASS_THROUGH_LABOUR: 1.0, MINIMUM_AGE_SHIFT: 1.0}
 """Die obere Grenze: alle gehen ein ganzes Jahr später, das Mindestalter des Vorbezugs wandert mit (das Modell vor C-1.4)."""
 UPPER_PATHS = {"pass_through": 1.0, "minimum_age_shift": 1.0}
 FEDERAL_COUNCIL_SHARE = 0.66
@@ -471,7 +472,11 @@ def test_a_cut_of_zero_and_a_pass_through_of_one_with_a_following_window_cut_not
 def test_the_base_case_is_the_same_whatever_the_pass_through_and_the_minimum_age(
     share: float, minimum_age_shift: float
 ) -> None:
-    settings = {PASS_THROUGH: share, MINIMUM_AGE_SHIFT: minimum_age_shift}
+    settings = {
+        PASS_THROUGH: share,
+        PASS_THROUGH_LABOUR: share,
+        MINIMUM_AGE_SHIFT: minimum_age_shift,
+    }
     assert run_settings(settings).yearly.equals(base().yearly)
 
 
@@ -486,7 +491,11 @@ def test_a_pass_through_of_zero_changes_no_behaviour_only_the_law() -> None:
     Beiträge, die eine Weitergabe von 1 bringt), und wer wie bisher mit 65 bezieht, bezieht ein Jahr vor dem
     Referenzalter und wird gekürzt."""
     zero = run_settings(
-        {**{name: staged_reform(66.0, 2026, None) for name in LAW}, PASS_THROUGH: 0.0}
+        {
+            **{name: staged_reform(66.0, 2026, None) for name in LAW},
+            PASS_THROUGH: 0.0,
+            PASS_THROUGH_LABOUR: 0.0,
+        }
     )
     b, z, full = base().yearly, zero.yearly, now().yearly
     for column in ("old_age_pensioners_switzerland_men", "old_age_pensioners_switzerland_women"):

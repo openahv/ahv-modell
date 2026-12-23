@@ -1043,16 +1043,15 @@ parameters:
       (Entscheid C-1.1).
 
   reference_age_pass_through:
-    label: Weitergabe eines anderen Referenzalters an das Verhalten
+    label: Weitergabe eines anderen Referenzalters an den Bezug der Rente
     description: >-
-      Anteil einer Erhöhung des Referenzalters, der im Verhalten ankommt. Bei 1 (alle) arbeiten alle Jahrgänge ein
-      Jahr länger und beziehen ihre Rente ein Jahr später, wenn das Referenzalter ein Jahr höher liegt. Bei 0,66
-      sind es zwei Drittel eines Jahres: Ein Teil der Personen hört trotzdem im bisherigen Alter auf zu arbeiten und
-      bezieht die Rente früher, mit der Kürzung des Vorbezugs. Der Wert gilt für die Erwerbsquoten der Älteren
-      (Modul B) und für die Zahl der Altersrenten (Modul C). Was das Gesetz selbst festlegt, folgt dem Referenzalter
-      ganz: Hinterlassenenrenten, Beitragsjahre und der Freibetrag nach dem Referenzalter. Bei einem tieferen
-      Referenzalter gilt der Wert nur für die Erwerbsquoten; die Renten beginnen dann alle früher (Entscheid C-1.5).
-      Im geltenden Recht hat er keine Wirkung.
+      Anteil einer Erhöhung des Referenzalters, um den die Personen ihre Rente später beziehen. Bei 1 (alle) beziehen
+      alle Jahrgänge ein Jahr später, wenn das Referenzalter ein Jahr höher liegt. Bei 0,66 sind es zwei Drittel eines
+      Jahres: Ein Teil bezieht die Rente früher, mit der Kürzung des Vorbezugs. Der Wert gilt für die Zahl der
+      Altersrenten (Modul C); für die Erwerbsquoten der Älteren gibt es einen eigenen Wert
+      (reference_age_pass_through_labour). Was das Gesetz selbst festlegt, folgt dem Referenzalter
+      ganz: Hinterlassenenrenten, Kinderrenten, Beitragsjahre und der Freibetrag nach dem Referenzalter. Bei einem tieferen
+      Referenzalter beginnen die Renten alle früher (Entscheid C-1.5). Im geltenden Recht hat er keine Wirkung.
     unit: Anteil (1 = alle, 0,66 = zwei Drittel)
     kind: assumption
     set_by: KI (Claude)
@@ -1076,6 +1075,30 @@ parameters:
       über dem Bund (Entscheid C-1.4). Der Wert 1 ist die obere Grenze: Für die Frauen von AHV 21 rechnete das BSV 2019
       mit allen, die später gehen, und das Modell trifft diese Zahl dann auf 2 Prozent. Die Voreinstellung 0,66 gilt
       für jedes andere Referenzalter; im geltenden Recht ist sie ohne Wirkung.
+
+  reference_age_pass_through_labour:
+    label: Weitergabe eines anderen Referenzalters an den Erwerb
+    description: >-
+      Anteil einer Erhöhung des Referenzalters, um den die Personen länger arbeiten. Bei 0,66 arbeiten sie zwei Drittel
+      eines Jahres länger, wenn das Referenzalter ein Jahr höher liegt, bei einem tieferen Referenzalter entsprechend
+      weniger lang. Der Wert gilt für die Erwerbsquoten der Älteren (Modul B). Im geltenden Recht hat er keine
+      Wirkung.
+    unit: Anteil (1 = alle, 0,66 = zwei Drittel)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wirkt nur bei einem anderen Referenzalter als dem geltenden (Reform); im Basisfall ohne Wirkung. Die Bandbreite
+      ist der Regler selbst.
+    value: 0.66
+    scenarios: {}
+    slider: {min: 0.0, max: 1.0, step: 0.01}
+    sources:
+      - {id: entscheid_c_1_4, at: "Entscheid C-1.4"}
+      - {id: bbl_2022_1711, at: "S. 31 der PDF-Datei, Ziff. 4.2.4: Szenario «Zentral» von Ecoplan (2022), das Erwerbsaustrittsalter steigt um 0,66 Jahre je Jahr Rentenalter"}
+    rationale: >-
+      Gleicher Wert wie beim Bezug, so rechnete der Bund 2022. Die Quelle misst den Austritt aus dem Erwerb. Das BSV
+      rechnet seit Mai 2026 mit der Hälfte beim Erwerb und fast allen beim Bezug; ob diese Werte die neue
+      Voreinstellung werden, ist noch nicht entschieden.
 
   reference_age_base_year:
     label: Referenzalter des geltenden Rechts im Basisjahr

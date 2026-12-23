@@ -216,7 +216,8 @@ def run_paths(
     men, women : Mapping[int, float] or None
         Year to reference age; ``None`` leaves the law.
     pass_through : float or None
-        The share of the rise that reaches behaviour (parameter ``reference_age_pass_through``).
+        The share of the rise that reaches behaviour, the same for claiming and working (parameters
+        ``reference_age_pass_through`` and ``reference_age_pass_through_labour``).
     minimum_age_shift : float or None
         The share of the rise by which the earliest age of early drawing rises (parameter
         ``early_withdrawal_minimum_age_shift``; 0 is the law, 1 keeps the window as it was).
@@ -252,6 +253,7 @@ def run_paths(
         values["reference_age_women"] = path(women)
     for name, value in (
         ("reference_age_pass_through", pass_through),
+        ("reference_age_pass_through_labour", pass_through),
         ("early_withdrawal_minimum_age_shift", minimum_age_shift),
         ("early_withdrawal_reduction_rate", reduction_rate),
         ("participation_shift_first_age", first_shifting_age),

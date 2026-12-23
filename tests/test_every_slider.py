@@ -174,6 +174,7 @@ WITH_PARTNER: dict[str, dict[str, float]] = {
     "vat_real_growth_after_2040": {"vat_income_link_year": 2131.0},
     "vat_first_year_share": {"vat_ahv_standard_rate_points": 2.0},
     "reference_age_pass_through": AGE_67,
+    "reference_age_pass_through_labour": AGE_67,
     "early_withdrawal_minimum_age_shift": AGE_67,
     "early_withdrawal_reduction_rate": AGE_67,
     "participation_shift_first_age": AGE_67,

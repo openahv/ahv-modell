@@ -547,7 +547,7 @@ def test_reference_age_66_for_women_moves_the_cohorts_from_1964_on() -> None:
             values={
                 **base.values,
                 "reference_age_women": reference_age,
-                "reference_age_pass_through": np.ones(len(base.years)),
+                "reference_age_pass_through_labour": np.ones(len(base.years)),
             },
         )
     )
