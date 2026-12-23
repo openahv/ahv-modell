@@ -295,6 +295,6 @@ cards:
 
 # Jahre, die eine Karte zeigt: aus der Rechnung und aus der amtlichen Rechnung der vergangenen Jahre
 years:
-  computed: [2025, 2026, 2027, 2028, 2029, 2030, 2035, 2040, 2045, 2050, 2060, 2070]
-  other_scenarios: [2030, 2040, 2050, 2070]
+  computed: [2025, 2026, 2027, 2028, 2029, 2030, 2035, 2040, 2045, 2050, 2060, 2070, 2080, 2090, 2100, 2130]
+  other_scenarios: [2030, 2040, 2050, 2070, 2100]
   observed: [2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]

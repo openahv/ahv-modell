@@ -1,0 +1,25 @@
+/* Fragen stellen und Antworten lesen, auf der Seite «Fragen» und im Fenster «Hilfe». Die Trefferliste benutzt die Klassen der Suche aus site.css. */
+.q-form { max-width: 46rem; }
+.q-form .q-line { display: flex; gap: 0.5rem; }
+.q-form .q-line input { flex: 1; min-width: 0; }
+.q-samples { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.7rem 0 0; padding: 0; list-style: none; }
+.q-samples li { margin: 0; }
+.q-samples button {
+  min-height: 2.25rem; padding: 0.15rem 0.85rem; font: inherit; font-size: 0.94rem; line-height: 1.25; text-align: left; color: var(--tinte);
+  background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 1.2rem; cursor: pointer;
+}
+.q-samples button:hover { background: var(--amtlich); border-color: var(--akzent-dunkel); }
+.q-found { max-width: 46rem; margin-top: 1.1rem; }
+.q-count { margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--tinte-2); }
+.q-answer h3 { margin: 0 0 0.35rem; }
+.q-answer .q-text { margin-bottom: 0.7rem; }
+.q-answer .q-read { margin: 0; padding: 0; list-style: none; font-size: 0.95rem; }
+.q-answer .q-read li { margin: 0 0 0.2rem; }
+.q-answer .q-label { margin: 0 0 0.2rem; font-size: 0.9rem; font-weight: 600; color: var(--tinte-2); }
+.q-answer .p-buttons { margin: 0.7rem 0 0; }
+.q-found .suche-treffer { padding: 0; }
+.q-found .suche-treffer button {
+  display: block; width: 100%; padding: 0.45rem 0.6rem; font: inherit; text-align: left; color: var(--tinte); background: none; border: 0; border-radius: 6px; cursor: pointer;
+}
+.q-found .suche-treffer button:hover { background: var(--amtlich); }
+.q-page { display: block; font-size: 0.85rem; color: var(--tinte-2); }

@@ -45,7 +45,11 @@ wissen wo woher wohin wohl wollen worin wozu wurde wurden während wäre wären 
 zeigt ziemlich zu zum zur zusammen zwar zwischen über überhaupt
 """
 STOP_WORDS = frozenset(fold(word) for word in FILLERS.split())
-"""Words that stand in nearly every question and say nothing about its subject."""
+"""Words that say nothing about the subject of a question, but what kind of question it is: «wann»,
+«wie viel», «bekomme ich». They count only for the places of :data:`ASKED_KINDS`."""
+
+ASKED_KINDS = {"answer", "number"}
+"""Kinds of places that answer a question as it is asked."""
 
 GENDER_ENDINGS = ("innen", "in")
 """Endings of the female forms, cut first: «Rentnerinnen» and «Rentner» are searched alike."""
@@ -67,11 +71,11 @@ PART_WEIGHT = 0.5
 K1 = 1.2
 """How fast repeating a word stops to count more (the usual constant of BM25)."""
 
-FIELDS = {"title": (3.0, 0.5), "asked": (1.5, 0.5), "text": (0.5, 0.75)}
+FIELDS = {"title": (3.0, 0.5), "asked": (2.5, 0.5), "text": (0.25, 0.75)}
 """Field of a place -> how much a word in it counts, and how much its length takes away from it."""
 
 KIND_WEIGHT = {
-    "answer": 1.5,
+    "answer": 2.0,
     "number": 1.2,
     "page": 1.3,
     "term": 1.1,
@@ -90,7 +94,7 @@ EARLIER_WEIGHT = 0.5
 LEVELS = 6.0
 """Steps per unit of a weight in the index; the browser needs no finer number."""
 
-UNKNOWN = 45
+UNKNOWN = 120
 """Steps a word would count that stands nowhere on the website, about as much as a rare one. The
 browser compares a hit with the best one possible and finds nothing rather than something random."""
 
@@ -109,11 +113,20 @@ def stem(word: str) -> str:
 
 
 @cache
+def all_words(text: str) -> tuple[str, ...]:
+    """Every word of a text, folded, in their order; «1’260» and «120 000» are one word each."""
+    joined = re.sub(r"(?<=[0-9])[’' ](?=[0-9]{3}(?![0-9]))", "", text)
+    return tuple(re.findall(r"[a-z0-9]+", fold(joined).replace("ß", "ss")))
+
+
 def words(text: str) -> tuple[str, ...]:
-    """The words of a text that say something about its subject, folded, in their order."""
-    joined = re.sub(r"(?<=\d)[’' ](?=\d{3}(?!\d))", "", text)
-    found = re.findall(r"[a-z0-9]+", fold(joined).replace("ß", "ss"))
-    return tuple(w for w in found if w not in STOP_WORDS and (len(w) > 1 or w.isdigit()))
+    """The words of a text that say something about its subject."""
+    return tuple(w for w in all_words(text) if w not in STOP_WORDS and (len(w) > 1 or w.isdigit()))
+
+
+def asking_words(text: str) -> tuple[str, ...]:
+    """The words of a text that say what kind of question it is."""
+    return tuple(w for w in all_words(text) if w in STOP_WORDS)
 
 
 def parts(word: str, known: Mapping[str, Any]) -> tuple[str, str] | None:
@@ -173,13 +186,40 @@ class SearchIndex:
                     for part in pairs[word] or ():
                         counts[part] += PART_WEIGHT * share
             counted.append(counts)
-        frequency = Counter(word for counts in counted for word in counts)
+        return cls.weighed(places, dict(enumerate(counted)))
+
+    @classmethod
+    def of_asking(
+        cls, places: list[Place], questions: Mapping[str, Mapping[str, list[str]]]
+    ) -> SearchIndex:
+        """Weigh the words that say what kind of question a place answers."""
+        found = {}
+        for number, place in enumerate(places):
+            if place.kind in ASKED_KINDS:
+                texts = field_texts(place, questions.get(place.id, {}))
+                asked = asking_words(f"{texts['title']} {texts['asked']}")
+                found[number] = Counter(stem(word) for word in asked)
+        mean = sum(c.total() for c in found.values()) / max(1, len(found))
+        takes = FIELDS["asked"][1]
+        counted = {
+            number: {w: n / (1 - takes + takes * counts.total() / mean) for w, n in counts.items()}
+            for number, counts in found.items()
+        }
+        return cls.weighed(places, counted)
+
+    @classmethod
+    def weighed(
+        cls, places: list[Place], counted: Mapping[int, Mapping[str, float]]
+    ) -> SearchIndex:
+        """The weights from how often a word stands in a place, by the number of the place."""
+        frequency = Counter(word for counts in counted.values() for word in counts)
         index = cls()
-        for number, (place, counts) in enumerate(zip(places, counted, strict=True)):
+        for number, counts in counted.items():
+            place = places[number]
             factor = KIND_WEIGHT[place.kind] * (EARLIER_WEIGHT if place.earlier else 1.0)
             for word, count in counts.items():
                 seen = frequency[word]
-                rarity = math.log(1 + (len(places) - seen + 0.5) / (seen + 0.5))
+                rarity = math.log(1 + (len(counted) - seen + 0.5) / (seen + 0.5))
                 weight = factor * rarity * count * (K1 + 1) / (count + K1)
                 index.terms.setdefault(word, {})[number] = weight
         return index

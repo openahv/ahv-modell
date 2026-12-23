@@ -14,8 +14,9 @@
 answers:
   # --- Der Fonds ---------------------------------------------------------------------------------------------------
   fonds_leer:
-    question: Wann ist das Geld im AHV-Fonds aufgebraucht?
+    question: Wann ist der AHV-Fonds leer?
     also:
+      - Wann ist das Geld im AHV-Fonds aufgebraucht?
       - Wann ist die AHV pleite?
       - Wann geht der AHV das Geld aus?
       - Wann ist der AHV-Topf leer?
@@ -76,10 +77,12 @@ answers:
       - Was geschieht ohne Reform mit der AHV?
       - Was, wenn sich die Politik nicht einigt?
       - Wie geht es weiter, wenn alles so bleibt?
+      - Was geschieht mit dem Fonds, wenn die AHV jedes Jahr mehr ausgibt, als sie einnimmt?
     text: >-
       Dann gibt die AHV ab [[m pay_as_you_go_negative_first base]] mehr aus, als sie einnimmt, und der Fonds schrumpft.
       [[m fund_used_up_first base]] ist sein Geld aufgebraucht. Die Renten verschwinden damit nicht, aber für einen Teil davon
-      fehlt das Geld. Bleibt alles beim Alten, wächst die Lücke. Darum würde die Politik wohl vorher handeln.
+      fehlt das Geld. Bleibt alles beim Alten, wächst die Lücke über Jahrzehnte. Darum würde die Politik wohl
+      vorher handeln.
     read: [index, fragen.wann-ist-der-fonds-der-ahv-leer, l-1.4]
     holds:
       - q fund base 2035 < q fund base 2025
@@ -115,6 +118,22 @@ answers:
       - q fund_ratio low 2040 < q fund_ratio base 2040
       - q fund_ratio base 2040 < q fund_ratio high 2040
       - q fund_ratio base 2040 < q fund_ratio base 2025
+
+  fonds_2100:
+    question: Wie steht es um die AHV im Jahr 2070 oder 2100?
+    also:
+      - Prognose 2100 AHV
+      - Wie sieht die AHV in 50 Jahren aus?
+      - AHV Ende Jahrhundert
+      - Wie gross ist das Minus im Jahr 2100?
+    text: >-
+      Ohne Änderung steht der Fonds nach dieser Rechnung Ende 2070 bei [[q fund_ratio base 2070]] und Ende 2100 bei
+      [[q fund_ratio base 2100]] der Ausgaben eines Jahres. So gross ist die Lücke, die sich bis dahin ansammelt, samt Zins.
+      Das ist keine Vorhersage. Je weiter in der Zukunft, desto unsicherer ist jede Zahl.
+    read: [index.wie-sicher-ist-das, zahl.fonds_prozent, l-1.4]
+    holds:
+      - q fund_ratio base 2070 < 0
+      - q fund_ratio base 2100 < 0
 
   wie_viel_fehlt:
     question: Wie viel Geld fehlt der AHV?
@@ -156,6 +175,7 @@ answers:
       - Gibt es eine Schuldenbremse für die AHV?
       - Wie viel Reserve muss die AHV haben?
       - Ab wann ist der Fonds zu klein?
+      - Gibt es einen Automatismus, wenn die AHV ins Minus rutscht?
     text: >-
       Nach dem Gesetz soll er in der Regel nicht unter die Ausgaben eines Jahres sinken (Art. 107 Abs. 3 AHVG). Nach
       dieser Rechnung geschieht das [[m fund_below_one_expenditure_first base]]. Was dann zu tun ist, entscheidet die
@@ -163,6 +183,31 @@ answers:
     read: [fragen.was-heisst-es-wenn-der-fonds-unter-null-liegt, index.die-wichtigsten-zahlen, l-1.4]
     holds:
       - m fund_below_one_expenditure_first base < m fund_used_up_first base
+
+  wozu_fonds:
+    question: Wozu gibt es den AHV-Fonds?
+    also:
+      - Warum gibt es einen Ausgleichsfonds für die AHV?
+      - Wer verwaltet das Geld der AHV?
+      - Wie ist das Geld der AHV angelegt?
+      - In was investiert die AHV?
+    text: >-
+      Er gleicht gute und schlechte Jahre aus. Nimmt die AHV mehr ein, als sie ausgibt, wächst er. Gibt sie mehr aus, kommt
+      der Rest aus dem Fonds. Das Geld legt der Ausgleichsfonds compenswiss an, in Aktien, Obligationen und Immobilien.
+    read: [d-2.1, d-2.5, begriff.compenswiss]
+
+  gesichert:
+    question: Wann ist die AHV gesichert?
+    also:
+      - Wann reicht eine Reform?
+      - Was heisst es, wenn die Rechnung aufgeht?
+      - Reicht meine Lösung?
+      - Wann ist die AHV im Gleichgewicht?
+    text: >-
+      Dafür gibt es zwei Massstäbe. Der eine ist, ob das Geld im Fonds nie ausgeht. Das Gesetz verlangt mehr. In der Regel
+      soll der Fonds nicht unter die Ausgaben eines Jahres sinken (Art. 107 Abs. 3 AHVG). Bei jedem Beispiel und jeder
+      eigenen Einstellung sagt die Seite unter «Reicht das?», ob beides bis 2130 gelingt.
+    read: [index.was-ware-wenn, d-3.2, fragen.was-heisst-es-wenn-der-fonds-unter-null-liegt]
 
   fonds_stufen:
     question: Warum fällt die Linie des Fonds in Stufen?
@@ -189,6 +234,18 @@ answers:
     read: [index.einnahmen-und-ausgaben, c-4.6]
     holds:
       - q expenditure base 2030 < q expenditure base 2040
+
+  verwaltungskosten:
+    question: Was kostet die Verwaltung der AHV?
+    also:
+      - Wie viel kostet der Verwaltungsapparat der AHV?
+      - Bürokratie AHV Kosten
+      - Was kosten die Ausgleichskassen?
+    text: >-
+      Das Modell führt diese Kosten bei den übrigen Ausgaben, zusammen mit Hilfsmitteln und Beiträgen an Organisationen.
+      Dieser Posten macht 2025 rund ein Prozent der Ausgaben aus. Die Verwaltung des Fonds kostet dazu 0,09 Prozent des
+      Kapitals pro Jahr.
+    read: [c-7.2, d-2.6, methode.glossar]
 
   ausgaben_steigen:
     question: Warum werden die Ausgaben der AHV immer grösser?
@@ -247,6 +304,7 @@ answers:
       - Ist die AHV ein Schneeballsystem?
       - Wo ist das Geld, das ich eingezahlt habe?
       - Was heisst Generationenvertrag?
+      - Was passiert mit meinem Geld, wenn ich früh sterbe?
     text: >-
       Was heute einbezahlt wird, geht zum grössten Teil gleich als Rente an die Pensionierten von heute. Für die einzelne
       Person wird kein Geld angespart. Reichen die Einnahmen eines Jahres nicht, kommt der Rest aus dem AHV-Fonds.
@@ -264,6 +322,9 @@ answers:
       - Kann man die AHV mit Gold der Nationalbank retten?
       - Tabaksteuer und Alkoholsteuer für die AHV
       - Mikrosteuer, Reichensteuer oder Vermögenssteuer für die AHV
+      - Könnte man die AHV mit dem Geld der Nationalbank retten?
+      - Was brächte eine Erbschaftssteuer oder eine Finanztransaktionssteuer für die AHV?
+      - Könnte man bei der Armee oder der Entwicklungshilfe sparen?
     text: >-
       Im Rechner lassen sich der Lohnbeitrag, die Mehrwertsteuer und der Anteil des Bundes ändern. Für andere Quellen, zum
       Beispiel Gewinne der Nationalbank oder eine neue Steuer, gibt es keinen Regler. Wie viel Geld in jedem Jahr fehlt,
@@ -277,10 +338,13 @@ answers:
       - Zahlt der Staat etwas an die AHV?
       - Welcher Anteil der AHV kommt aus Steuern?
       - In welchem Gesetz steht, was der Bund an die AHV zahlt?
+      - Schuldenbremse Bund AHV
+      - Muss der Bund wegen der AHV sparen?
     text: >-
       Das Gesetz legt einen festen Anteil fest: [[p federal_contribution_rate base 2025 1%]] der Ausgaben der AHV
       (Art. 103 AHVG). [[j base_year]] waren das [[q federal_contribution base 2025]]. Steigen die Ausgaben, steigt der
-      Beitrag mit.
+      Beitrag mit. Für 2040 rechnet das Modell mit [[q federal_contribution base 2040]]. Was das für den Haushalt des Bundes
+      und die Schuldenbremse heisst, rechnet es nicht.
     read: [d-1.1, p.federal_contribution_rate]
 
   spielbanken:
@@ -301,12 +365,55 @@ answers:
       - Wie viel Prozent zahlt man an die AHV?
       - Wie hoch sind die AHV-Beiträge?
       - Zahlt der Arbeitgeber auch AHV?
+      - Beitragssatz AHV aktuell
+      - Wie hoch ist der AHV-Beitrag?
     text: >-
       Arbeitnehmende zahlen [[p contribution_rate_employee base 2025 2%]] ihres Lohns. Die Arbeitgebenden zahlen gleich
       viel dazu.
     read: [p.contribution_rate_employee, b-4.1]
     holds:
       - p contribution_rate_employee base = p contribution_rate_employer base
+
+  wer_zahlt_beitraege:
+    question: Wer muss AHV-Beiträge zahlen?
+    also:
+      - Ab welchem Alter zahlt man AHV?
+      - Zahlen Lehrlinge und Studierende AHV?
+      - Muss ich AHV zahlen, wenn ich nicht arbeite?
+      - Wer zahlt alles in die AHV ein?
+      - Zahlt man AHV-Beiträge, wenn man arbeitslos ist?
+      - Muss ich als Studentin AHV-Beiträge zahlen?
+    text: >-
+      Wer arbeitet, zahlt ab dem 1. Januar nach dem Jahr, in dem er oder sie 17 wird. Bei Angestellten zahlt die Firma
+      gleich viel dazu. Selbständige zahlen einen tieferen Satz. Auch wer nicht
+      arbeitet, zahlt Beiträge, nach einer eigenen Regel. Wer arbeitslos ist, zahlt auf dem Taggeld.
+    read: [a-1.1, b-4.3, methode.b-erwerb.sec-erwerbspersonen, p.contribution_rate_employee]
+
+  selbststaendige:
+    question: Wie zählen Selbständige im Modell?
+    also:
+      - Zahlen Selbständige weniger AHV?
+      - Welche Rolle spielen die Einkommen der Selbständigen?
+      - Selbständigerwerbende und Bauern AHV
+    text: >-
+      Ihre Beiträge sind eingerechnet. Das Modell lässt sie gleich schnell wachsen wie alle Beiträge. Sicher ist das nicht.
+      2016 zahlten Selbständige und Nichterwerbstätige der AHV 2,18 Milliarden Franken, 2025 waren es 2,11. Im Rechner können
+      Sie bei den unsicheren Annahmen mit einem anderen Wert rechnen.
+    read: [u.selbststaendige, b-4.1]
+
+  hohe_einkommen:
+    question: Was brächten höhere Beiträge auf hohe Löhne?
+    also:
+      - Gibt es bei der AHV eine Obergrenze für Beiträge?
+      - Sollen Reiche mehr einzahlen?
+      - Solidaritätsbeitrag für Gutverdiener
+      - Zahlen Millionäre genug AHV?
+      - Was bringt es, die Renten für Reiche zu kürzen?
+      - Warum bekommen Millionäre überhaupt eine AHV-Rente?
+    text: >-
+      Das lässt sich hier nicht rechnen. Das Modell kennt die Verteilung der Einkommen nicht. Schon heute wachsen die
+      Beiträge ohne Obergrenze mit dem Einkommen. Die Rente steigt nur bis zur Maximalrente.
+    read: [b-4.4, b-1.4]
 
   mwst_anteil:
     question: Wie viel der Mehrwertsteuer geht an die AHV?
@@ -327,10 +434,13 @@ answers:
       - Wie viele Beitragszahler gibt es pro Pensionierten?
       - Wie viele Junge zahlen für einen Alten?
       - Wie viele Leute zahlen heute für eine Rente, und wie viele sind es 2040?
+      - Was, wenn es viel mehr Pensionierte als Erwerbstätige gibt?
+      - Wie viele Erwerbstätige gibt es?
     text: >-
       [[j base_year]] kamen [[q workers_per_pensioner base 2025]] Erwerbstätige auf eine Altersrente. 2040 sind es nach
       dieser Rechnung noch [[q workers_per_pensioner base 2040]]. Die Renten im Ausland zählen mit, die
-      Grenzgängerinnen und Grenzgänger auch.
+      Grenzgängerinnen und Grenzgänger auch. Zahlen weniger Personen für eine Rente ein, muss jede mehr zahlen, es braucht
+      anderes Geld, oder die Ausgaben sinken.
     read: [index.die-wichtigsten-zahlen, methode.d-finanzen.kennzahlen, methode.glossar.sec-glossar-symbole]
     holds:
       - q workers_per_pensioner base 2040 < q workers_per_pensioner base 2025
@@ -372,6 +482,7 @@ answers:
       - Wie viel AHV bekommt man im Schnitt?
       - Bekommen Frauen weniger AHV als Männer?
       - Mittlere Altersrente
+      - Durchschnittsrente Schweiz
     text: >-
       Das Modell misst die Renten an der kleinsten vollen Rente. Sie war 2025 [[q minimum_pension base 2025]] im Monat. Wer Ende
       2025 neu eine Altersrente bezog, erhielt im Mittel mehr: Männer das 1,591-Fache davon, Frauen das 1,457-Fache. Ihre eigene
@@ -414,6 +525,7 @@ answers:
       - Was macht die dreizehnte Rente mit der AHV?
       - Wie stark belastet die 13. Rente den Fonds?
       - Wann wird die 13. AHV-Rente ausbezahlt?
+      - Wann wird die 13. AHV-Rente zum ersten Mal ausbezahlt?
     text: >-
       Im ersten Jahr, 2026, kostet sie 4’138 Millionen Franken. Ausbezahlt wird sie im Dezember. Ohne die 13.
       Altersrente stünden Ende 2040 [[q fund_ratio beispiel-ohne_13_altersrente 2040]] der Ausgaben eines Jahres im
@@ -444,6 +556,8 @@ answers:
       - Wie viel AHV bekommt ein Ehepaar höchstens?
       - Was kostet es, wenn die Kürzung bei Ehepaaren wegfällt?
       - Was heisst Plafonierung?
+      - Sind Konkubinatspaare besser gestellt als Verheiratete?
+      - Heiratsstrafe bei der AHV
     text: >-
       Die zwei Altersrenten eines Ehepaars betragen zusammen höchstens 150 Prozent der Maximalrente. Liegt die Summe
       darüber, werden beide gekürzt. Das heisst Plafonierung. Im Rechner können Sie den Höchstbetrag ändern und sehen,
@@ -457,6 +571,8 @@ answers:
       - Wann können Frauen in Rente?
       - Gilt für Männer und Frauen das gleiche Rentenalter?
       - Was ist das Referenzalter?
+      - Welches Rentenalter gilt für meinen Jahrgang?
+      - Ist das Frauenrentenalter 65 schon ganz eingeführt?
     text: >-
       Das Referenzalter ist 65 Jahre für Männer und für Frauen ab Jahrgang 1964. Für Frauen mit Jahrgang 1961 bis 1963
       liegt es etwas tiefer, zwischen 64,25 und 64,75 Jahren.
@@ -472,6 +588,8 @@ answers:
       - Was passiert bei fehlenden Beitragsjahren?
       - Was bringt es, wenn 45 statt 44 Beitragsjahre nötig sind?
       - Zählen die Jahre in der Lehre für die AHV?
+      - Bekommen Zugewanderte, die spät in die Schweiz kommen, eine volle Rente?
+      - Was passiert, wenn mir Beitragsjahre fehlen?
     text: >-
       Heute sind es [[p full_pension_contribution_years base 2025 0]] Jahre, wenn das Referenzalter 65 ist. Wer weniger
       Jahre hat, bekommt eine Teilrente. Was eine andere Zahl für die AHV ändert, zeigt der Rechner.
@@ -502,6 +620,40 @@ answers:
       jüngeren. Wer das Referenzalter schon erreicht hat, behält seines.
     read: [c-1.1, c-1.3]
 
+  aufschub:
+    question: Was, wenn man die Rente später bezieht?
+    also:
+      - Kann ich die AHV-Rente aufschieben?
+      - Lohnt sich der Aufschub der Rente für die AHV?
+      - Späterer Rentenbezug
+      - Bekomme ich mehr Rente, wenn ich bis 70 warte?
+    text: >-
+      Wer die Rente später bezieht, bekommt dafür einen Zuschlag. Das geht höchstens fünf Jahre lang. Über die ganze Rente
+      gerechnet kostet es die AHV gleich viel. Das Modell nimmt an, dass gleich viele Menschen aufschieben wie heute.
+    read: [c-1.5, d-5.3, c-1.2]
+
+  teilrente:
+    question: Kann man nur einen Teil der Rente beziehen?
+    also:
+      - Teilrente beziehen und weiterarbeiten
+      - Schrittweise in Pension gehen
+      - Halbe Rente, halbes Pensum
+    text: >-
+      Ja, seit 2024. Das Modell rechnet das nicht einzeln. Die Statistik, auf die es sich stützt, zählt einen Teil der Rente wie
+      eine ganze Rente.
+    read: [c-3.5, c-1.2]
+
+  laufende_renten:
+    question: Können Renten gekürzt werden, die schon laufen?
+    also:
+      - Wird meine Rente gekürzt, wenn ich schon pensioniert bin?
+      - Sind bestehende Renten geschützt?
+      - Kann die AHV die Renten senken?
+    text: >-
+      Das Modell rechnet nicht damit. Laufende Renten folgen der Minimalrente, und diese fällt in der Rechnung nie unter den
+      Betrag des Vorjahres. Ob das Gesetz einmal geändert wird, entscheidet die Politik.
+    read: [c-4.5, c-3.1]
+
   witwen:
     question: Sind Witwen- und Kinderrenten eingerechnet?
     also:
@@ -509,10 +661,22 @@ answers:
       - Bekommen Witwer gleich viel wie Witwen?
       - Was passiert mit der Witwenrente?
       - Wie ist die Reform der Hinterlassenenrente berücksichtigt?
+      - Werden Witwer gleich behandelt wie Witwen?
     text: >-
       Ja. Für Witwer gilt seit einem Urteil des Europäischen Gerichtshofs für Menschenrechte eine Übergangsregel. Das Modell
       rechnet mit ihr. Das Parlament berät eine Reform. Sie ist noch nicht in der Rechnung.
     read: [grenzen.gesetze-die-noch-nicht-in-der-rechnung-sind, c-2.3]
+
+  witwen_kosten:
+    question: Was kosten die Witwenrenten?
+    also:
+      - Wie hoch sind die Kosten der Hinterlassenenrenten?
+      - Kosten Witwen und Waisen AHV
+      - Wie viele Milliarden gehen an Witwen?
+    text: >-
+      Die Grafiken zeigen sie nicht einzeln, sie stecken in den Ausgaben der AHV. In der Jahrestabelle stehen sie für jedes
+      Jahr. Diese Tabelle können Sie als CSV-Datei herunterladen.
+    read: [ueber.technik, c-2.1]
 
   renten_ausland:
     question: Wie viele Renten gehen ins Ausland?
@@ -525,6 +689,17 @@ answers:
       [[p old_age_pensions_abroad_women base 2025 0]] an Frauen. In der Summe fallen sie weniger ins Gewicht, denn sie sind
       im Mittel viel kleiner als die Renten in der Schweiz. Das Modell rechnet sie mit.
     read: [c-6.1, p.old_age_pensions_abroad_men, p.old_age_pensions_abroad_women]
+
+  auslandschweizer:
+    question: Zählen Auslandschweizerinnen und Auslandschweizer mit?
+    also:
+      - Bekommen Ausgewanderte eine AHV-Rente?
+      - Was passiert mit der AHV, wenn ich auswandere?
+      - Rente im Ausland beziehen
+    text: >-
+      Ja. Wer auswandert, behält den Anspruch auf die AHV-Rente. Das Modell zählt alle Renten im Ausland mit. Es
+      unterscheidet dabei nicht nach Staatsangehörigkeit.
+    read: [methode.c-leistungen.sec-ausgewanderte, c-6.1, a-1.2]
 
   geschichte:
     question: Steht hier etwas zur Geschichte der AHV?
@@ -563,6 +738,11 @@ answers:
       - Ist die AHV für die Jungen ein schlechtes Geschäft?
       - Wer profitiert von der AHV?
       - Was trifft kleine Löhne härter, höhere Mehrwertsteuer oder höhere Abzüge?
+      - Bekommen Asylsuchende eine AHV-Rente?
+      - Wäre es besser, selber fürs Alter zu sparen?
+      - Leben Reiche länger und bekommen darum mehr AHV?
+      - Ist die AHV ungerecht gegenüber den Jungen?
+      - Trifft eine höhere Mehrwertsteuer ärmere Haushalte stärker?
     text: >-
       Das rechnet dieses Modell nicht. Es zeigt die Finanzen der ganzen AHV, nicht von Gruppen wie Arm und Reich, Schweizer
       und Ausländer oder Alt und Jung. Es kennt weder die Verteilung der Einkommen noch die Staatsangehörigkeit. Darum sagt es
@@ -581,6 +761,32 @@ answers:
       Das kann dieses Modell nicht sagen. Es rechnet mit Durchschnitten, nicht mit einzelnen Personen. Wie hoch Ihre
       eigene Rente wird, sagt Ihnen Ihre Ausgleichskasse.
     read: [ueber.was-openahv-ist-und-was-nicht, rechner.was-der-rechner-nicht-kann]
+
+  persoenliche_fragen:
+    question: Wo bekomme ich Auskunft zu meiner eigenen AHV?
+    also:
+      - Wie bestelle ich meinen AHV-Kontoauszug?
+      - Wann und wo muss ich meine AHV-Rente anmelden?
+      - Wie kann ich fehlende AHV-Beiträge nachzahlen?
+      - Was passiert mit meiner AHV bei einer Scheidung?
+      - Kann ich mir die AHV-Beiträge auszahlen lassen, wenn ich die Schweiz verlasse?
+      - Welche Ausgleichskasse ist für mich zuständig?
+    text: >-
+      Bei Ihrer Ausgleichskasse. Sie sagt Ihnen, wie hoch Ihre Rente wird, ob Ihnen Beitragsjahre fehlen und wie Sie sich
+      anmelden. Diese Seite zeigt die Finanzen der ganzen AHV, nicht den Anspruch einzelner Personen.
+    read: [ueber.was-openahv-ist-und-was-nicht, rechner.was-der-rechner-nicht-kann]
+
+  reicht_zum_leben:
+    question: Reicht die AHV allein zum Leben?
+    also:
+      - Kann man von der AHV leben?
+      - Wie viele Pensionierte sind arm?
+      - Altersarmut
+    text: >-
+      Das beurteilt diese Seite nicht. Eine volle Altersrente ist 2025 mindestens [[q minimum_pension base 2025]] im Monat und
+      höchstens doppelt so hoch. Wem das nicht reicht, der kann Ergänzungsleistungen bekommen. Ende 2025 waren es 235’102
+      Personen.
+    read: [d-6.1, p.minimum_pension, fragen.wer-zahlt-was-ahv-erganzungsleistungen-und-die-zwei-topfe]
 
   frueher_aufhoeren:
     question: Kann ich früher in Rente gehen?
@@ -615,6 +821,7 @@ answers:
       - Zahlen Pensionierte noch AHV-Beiträge?
       - Bringt es etwas, wenn Senioren freiwillig länger arbeiten?
       - Arbeiten nach 65
+      - Muss ich AHV-Beiträge zahlen, wenn ich nach der Pensionierung noch arbeite?
     text: >-
       Auch sie zahlen AHV-Beiträge, auf dem Einkommen über dem Freibetrag von 16’800 Franken im Jahr. Wie viele nach 65 noch
       arbeiten, übernimmt das Modell vom Bundesamt für Statistik. Einen Regler dafür gibt es nicht. Den Freibetrag können Sie im
@@ -662,6 +869,7 @@ answers:
       - Was hat die Invalidenversicherung mit der AHV zu tun?
       - Wie viel Geld hat die AHV der IV geliehen?
       - Zahlt die IV ihre Schulden zurück?
+      - Wurde AHV-Geld schon für etwas anderes verwendet?
     text: >-
       Der AHV-Fonds hat der Invalidenversicherung [[a darlehen base 2025]] geliehen. Sie zahlt es erst zurück, wenn sie
       selbst genug Geld hat. Bis dahin zahlt sie Zins. Das Modell nimmt an, dass die Schuld gleich gross bleibt.
@@ -687,6 +895,31 @@ answers:
     holds:
       - q fund_ratio beispiel-referenzalter_66 2040 > q fund_ratio base 2040
       - q fund_ratio beispiel-referenzalter_66 2060 < 100
+
+  rentenalter_67:
+    question: Was bringt Rentenalter 67?
+    also:
+      - AHV Rentenalter 67
+      - Was, wenn wir bis 68 oder 70 arbeiten?
+      - Rente mit 67
+      - Kann ich Rentenalter 67 ausrechnen?
+    text: >-
+      Das können Sie im Rechner selbst ansehen. Dort lässt sich jedes Rentenalter von 60 bis 70 Jahren einstellen. Fertig
+      gerechnet ist Rentenalter 66 ab 2030. Damit stehen Ende 2040 [[q fund_ratio beispiel-referenzalter_66 2040]] der
+      Ausgaben eines Jahres im Fonds statt [[q fund_ratio base 2040]]. Ein höheres Alter bringt mehr.
+    read: [c-1.1, index.was-ware-wenn, rechner.beispiele-zum-ausprobieren]
+
+  aeltere_arbeit:
+    question: Finden ältere Menschen Arbeit, wenn das Rentenalter steigt?
+    also:
+      - Haben Leute über 55 überhaupt Jobs?
+      - Was, wenn viele nicht länger arbeiten können?
+      - Arbeitslos mit 60 und höheres Rentenalter
+    text: >-
+      Das Modell nimmt an, dass nicht alle länger arbeiten. Beim Erwerb kommt ein höheres Rentenalter nur zu 50 Prozent an, denn
+      viele hören schon vorher auf. Diesen Anteil können Sie im Rechner ändern. Was das andere Kassen kostet, zum Beispiel die
+      Invalidenversicherung, rechnet das Modell nicht.
+    read: [index.was-ware-wenn, c-1.4, fragen.nur-rentenalter-66-und-die-ganze-kurve-steigt-reicht-das]
 
   vergleich_massnahmen:
     question: Welche Änderung bringt der AHV am meisten?
@@ -762,10 +995,12 @@ answers:
       - Reichen höhere Beiträge?
       - Wie viel müssten meine Kinder später mehr vom Lohn abgeben?
       - Lohnabzüge erhöhen, was ist der Effekt?
+      - Wie stark müsste der Beitragssatz steigen, damit der Fonds nicht leer wird?
+      - Was kostet mich als Arbeitgeber ein höherer AHV-Beitrag?
     text: >-
       Zahlen Arbeitnehmende und Arbeitgebende ab 2030 je 4,6 statt 4,35 Prozent, stehen Ende 2040
       [[q fund_ratio beispiel-lohnbeitraege 2040]] der Ausgaben eines Jahres im Fonds statt [[q fund_ratio base 2040]].
-      Damit der Fonds Ende 2050 so gross ist wie die Ausgaben eines Jahres, braucht es ab 2030 einen Zusatz von
+      Damit der Fonds Ende 2050 so gross ist wie die Ausgaben eines Jahres, braucht es ab 2030 zusätzlich
       [[need contribution_points base 2050]], beide zusammen.
     read: [index.was-ware-wenn, fragen.was-bringt-ein-mehrwertsteuer-punkt-oder-ein-lohnprozent, d-3.2]
     holds:
@@ -782,6 +1017,7 @@ answers:
       - Was wäre die AHV ohne Ausländer?
       - Was, wenn die Personenfreizügigkeit endet?
       - Was, wenn die Schweiz bei 10 Millionen Einwohnern die Grenze schliesst?
+      - Kann Zuwanderung die AHV auf Dauer retten, oder werden die Zugewanderten auch alt?
     text: >-
       Auf den Fonds von 2040 und 2070 wirkt die Einwanderung von allen Annahmen am stärksten. Sinkt sie bis 2055 auf
       120’000 Personen im Jahr, stehen Ende 2040 [[q fund_ratio beispiel-weniger_zuwanderung 2040]] der Ausgaben eines
@@ -835,6 +1071,18 @@ answers:
     holds:
       - q fund_ratio beispiel-mischindex_viertel 2040 > q fund_ratio base 2040
 
+  renten_einfrieren:
+    question: Was, wenn die Renten nicht mehr steigen?
+    also:
+      - Was bringt es, die Renten einzufrieren?
+      - Was, wenn die Renten nicht mehr an die Teuerung angepasst werden?
+      - Kein Teuerungsausgleich für Renten
+    text: >-
+      Je weniger die Renten steigen, desto weniger gibt die AHV aus, und desto weniger ist eine Rente im Vergleich zu den
+      Löhnen wert. Im Rechner stellen Sie ein, wie stark die Löhne dabei zählen, von gar nicht bis ganz. Zählen sie gar
+      nicht, folgen die Renten nur noch den Preisen. Den Ausgleich der Teuerung kann man dort nicht abschalten.
+    read: [c-4.2, p.pension_index_wage_weight, c-4.6]
+
   rendite:
     question: Was, wenn die Börse einbricht?
     also:
@@ -842,6 +1090,7 @@ answers:
       - Mit welcher Rendite rechnet das Modell?
       - Was passiert, wenn der Fonds weniger Rendite macht?
       - Wie viel Zins bringt das Geld der AHV?
+      - Mit welchem Zinssatz rechnet ihr?
     text: >-
       Das Geld der AHV legt der Ausgleichsfonds compenswiss an. Das Modell rechnet in jedem Jahr mit derselben Rendite, [[p fund_real_return base 2025 0%]] über der Teuerung.
       Schwankungen der Märkte zeigt die Linie nicht. Der Fächer «Unsicherheit (Monte-Carlo)» im Rechner lässt auch die
@@ -857,9 +1106,10 @@ answers:
       - Was bringt Wirtschaftswachstum der AHV?
       - Was, wenn die Wirtschaft stagniert?
       - Was bringen gleiche Löhne für Frauen und Männer?
+      - Was macht eine Lohnerhöhung mit den AHV-Einnahmen?
     text: >-
-      Aus den Löhnen kommt der grösste Teil der Einnahmen. Steigen sie stärker, nimmt die AHV mehr ein. Steigen sie
-      schwächer, nimmt sie weniger ein. Die Renten folgen den Löhnen nur zur Hälfte, zur anderen Hälfte den Preisen. Auf
+      Aus den Löhnen kommt der grösste Teil der Einnahmen. Steigen die Löhne, steigen die Beiträge gleich
+      stark mit. Steigen sie weniger, kommt weniger herein. Die Renten folgen den Löhnen nur zur Hälfte, zur anderen Hälfte den Preisen. Auf
       lange Sicht hilft ein stärkerer Anstieg dem Fonds darum deutlich. Wie viel, zeigt im Rechner der Regler «Reales
       Lohnwachstum».
     read: [p.real_wage_growth, b-1.3, c-4.2]
@@ -904,6 +1154,29 @@ answers:
       Bundesamt für Statistik. Einen eigenen Regler dafür gibt es nicht.
     read: [b-2.1, grenzen.gesetze-die-noch-nicht-in-der-rechnung-sind]
 
+  teilzeit:
+    question: Zählt Teilzeitarbeit im Modell?
+    also:
+      - Was, wenn mehr Leute Teilzeit arbeiten?
+      - Schadet Teilzeit der AHV?
+    text: >-
+      Ja. Das Modell rechnet die Arbeit in Vollzeitstellen um. Zwei halbe Stellen zählen also wie eine ganze. Wie viele
+      Menschen mit welchem Pensum arbeiten, übernimmt es aus den Szenarien des Bundesamts für Statistik. Einen eigenen Regler
+      dafür gibt es nicht.
+    read: [b-2.1, methode.b-erwerb.sec-erwerbspersonen]
+
+  automatisierung:
+    question: Was, wenn KI und Roboter Arbeitsplätze ersetzen?
+    also:
+      - Robotersteuer für die AHV
+      - Künstliche Intelligenz und AHV-Beiträge
+      - Was, wenn es weniger Arbeit gibt?
+    text: >-
+      Dazu rechnet das Modell nichts Eigenes. Wie viele Menschen arbeiten, kommt aus den Szenarien des Bundesamts für
+      Statistik. Das Wachstum der Löhne kommt bis 2040 vom Bundesamt für Sozialversicherungen. Ein anderes Lohnwachstum können
+      Sie im Rechner einstellen, dann sehen Sie, wie stark der Fonds darauf reagiert.
+    read: [b-2.1, b-1.1]
+
   grenzgaenger:
     question: Zählen Grenzgängerinnen und Grenzgänger mit?
     also:
@@ -933,6 +1206,7 @@ answers:
       - Welche Lösungen gibt es für die AHV?
       - Wie viel müsste man ändern, damit der Fonds nicht leer wird?
       - Was braucht es, damit die AHV gesichert ist?
+      - Wie viel muss ich mehr bezahlen, damit die AHV saniert ist?
     text: >-
       OpenAHV empfiehlt keine Reform, zeigt aber die Grösse. Damit der Fonds Ende 2050 so gross ist wie die Ausgaben
       eines Jahres, braucht es ab 2030 zum Beispiel [[need vat_points base 2050]] mehr Mehrwertsteuer oder
@@ -982,6 +1256,21 @@ answers:
       stammen sie von BFS und BSV, für die Bevölkerung bis 2055. Danach gelten eigene Annahmen. Alle stehen mit Quelle auf der
       Seite «Annahmen und Quellen». Die wichtigsten können Sie im Rechner ändern.
     read: [annahmen.teil-1, annahmen, l-1.5]
+
+  wirtschaftswachstum:
+    question: Welches Wirtschaftswachstum nimmt das Modell an?
+    also:
+      - Wie viel Prozent der Wirtschaftsleistung kostet die AHV?
+      - AHV im Verhältnis zum BIP
+      - Mit welchem Lohnwachstum rechnet das Modell?
+      - Annahme Löhne und Produktivität
+    text: >-
+      Das Modell rechnet kein Bruttoinlandprodukt (BIP). Massgebend sind die Löhne. 2030 wachsen sie um
+      [[p real_wage_growth base 2030]] stärker als die Preise. Diese Annahme stammt bis 2040 vom Bund. Danach lässt das Modell
+      sie gleich.
+    read: [b-1.1, p.real_wage_growth, d-1.5, p.real_wage_growth_after_2040]
+    holds:
+      - p real_wage_growth_after_2040 base = 0.006
 
   annahme_einwanderung:
     question: Mit wie vielen Einwanderern rechnet das Modell?
@@ -1094,10 +1383,24 @@ answers:
       - Mit welchem Gesetz rechnet das Modell?
       - Ist die Individualbesteuerung drin?
       - Was ist in der Rechnung nicht enthalten?
+      - Ist die Individualbesteuerung eingerechnet?
+      - Was ist mit der Renteninitiative?
     text: >-
       Keine künftigen. Die Rechnung zeigt das heutige Gesetz, mit der 13. Altersrente. Noch nicht darin sind zum Beispiel
       die Individualbesteuerung und die Reform der Hinterlassenenrenten. Eine eigene Reform stellen Sie im Rechner ein.
     read: [grenzen.gesetze-die-noch-nicht-in-der-rechnung-sind, l-1.2, l-1.4]
+
+  ahv_2030:
+    question: Was plant der Bundesrat mit der Reform AHV 2030?
+    also:
+      - Welche AHV-Vorlagen stehen als Nächstes zur Abstimmung?
+      - Was bringt die nächste AHV-Reform?
+      - Vernehmlassung AHV 2030
+    text: >-
+      Im Mai 2026 hat er einen Vorentwurf vorgelegt. Darin schlägt er unter anderem etwas mehr Mehrwertsteuer vor. OpenAHV rechnet
+      nur, was heute Gesetz ist. Der Vorentwurf steckt darum nicht in der Rechnung. Was als Nächstes zur Abstimmung kommt, führt
+      diese Seite nicht.
+    read: [l-1.4, c-3.4, d-3.2]
 
   wie_weit:
     question: Wie weit rechnet das Modell in die Zukunft?
@@ -1115,6 +1418,18 @@ answers:
       Rendite, ab 2056 auch für die Bevölkerung. Je weiter in der Zukunft, desto unsicherer ist jede Zahl.
     read: [index.wie-sicher-ist-das, grenzen.was-das-modell-zeigt-und-was-nicht, l-1.5]
 
+  warum_2130:
+    question: Warum rechnet ihr gerade bis 2130?
+    also:
+      - Warum ist 2130 das Ende?
+      - Wozu eine Rechnung über hundert Jahre?
+      - Wieso nicht nur bis 2040 wie der Bund?
+    text: >-
+      Bis dann bezieht niemand mehr eine Rente, der heute schon eine hat. So zeigt sich, wohin das heutige Gesetz auf lange Sicht führt. Die
+      amtlichen Annahmen enden früher, jene des BSV 2040 und jene des BFS 2055. Danach rechnet das Modell mit eigenen
+      Annahmen, und jede Zahl wird unsicherer.
+    read: [l-1.5, g-3.7, index.wie-sicher-ist-das]
+
   rueckwirkungen:
     question: Verändern Reformen im Modell auch die Wirtschaft?
     also:
@@ -1122,6 +1437,7 @@ answers:
       - Rechnet ihr ein, dass höhere Abgaben Stellen kosten?
       - Berücksichtigt das Modell, wie Menschen auf eine Reform reagieren?
       - Was passiert mit den Löhnen, wenn die Beiträge steigen?
+      - Schadet ein höherer Lohnbeitrag oder eine höhere Mehrwertsteuer der Wirtschaft mehr?
     text: >-
       Nein. Steigen zum Beispiel die Beiträge, ändert das Modell weder die Löhne noch die Zuwanderung noch die Geburten.
       Solche Folgen rechnet es nicht. Beim Rentenalter nimmt es an, dass nur ein Teil der Menschen wirklich länger
@@ -1210,6 +1526,7 @@ answers:
       - Soll das Rentenalter steigen?
       - Was empfiehlt OpenAHV?
       - Ist es gerecht, dass die Jungen für die Alten zahlen?
+      - Was wollen die Parteien bei der AHV?
     text: >-
       Dazu gibt OpenAHV keine Empfehlung. Die Seite zeigt, was eine Änderung bewirkt, bei den Einnahmen wie bei den
       Ausgaben. Das Urteil bleibt bei Ihnen.
@@ -1226,6 +1543,28 @@ answers:
       Aus öffentlichen Quellen offizieller Herausgeber, vor allem vom Bundesamt für Statistik und vom Bundesamt für
       Sozialversicherungen. Klicken Sie auf eine unterstrichene Zahl, dann sehen Sie Quelle, Entscheid und Rechenweg.
     read: [fragen.woher-stammen-die-zahlen, index.jede-zahl-lasst-sich-nachprufen, annahmen.quellen]
+
+  entscheide:
+    question: Wo steht, warum das Modell so rechnet?
+    also:
+      - Wer entscheidet, wie gerechnet wird?
+      - Wo sind die Begründungen?
+      - Was ist der Entscheidkatalog?
+    text: >-
+      Im Katalog der Entscheide. Zu jedem Punkt steht dort die Frage, was gilt, warum es gilt, welche Quellen es gibt und was
+      verworfen wurde. Zu jeder Zahl führt «Woher?» zu den Entscheiden, die dahinterstehen.
+    read: [entscheide.index, index.jede-zahl-lasst-sich-nachprufen]
+
+  bevoelkerung_quelle:
+    question: Woher stammen die Bevölkerungszahlen?
+    also:
+      - Wer sagt, wie viele Menschen in der Schweiz leben werden?
+      - Quelle Bevölkerungsprognose
+      - Rechnet ihr die Bevölkerung selbst?
+    text: >-
+      Bis 2025 sind es gemessene Zahlen des Bundesamts für Statistik. Danach rechnet das Modell die Bevölkerung selbst, bis
+      2055 mit den Annahmen des Bundesamts zu Geburten, Lebenserwartung und Wanderung. Ab 2056 gelten eigene Annahmen.
+    read: [index.was-sie-uber-diese-zahlen-wissen-mussen, a-4.1, l-1.5]
 
   code:
     question: Wo finde ich den Code?
@@ -1262,6 +1601,7 @@ answers:
       - Wann wurden die Zahlen das letzte Mal nachgeführt?
       - Kommen neue Daten dazu?
       - Letzte Aktualisierung, Datum, Stand
+      - Datenstand, letztes Update
     text: >-
       Diese Fassung ist vom [[s commit_date]], die Quellen sind abgerufen bis [[s sources_until]]. Einmal im Jahr bekommt das
       Modell das neue Basisjahr und die neuen amtlichen Daten. Was sich mit einer Version ändert, steht auf der Seite
@@ -1291,6 +1631,18 @@ answers:
       Ja, mit Quellenangabe. Texte, Grafiken und aufbereitete Daten stehen unter der Lizenz CC BY 4.0. Nennen Sie die
       Version und den Datenstand. Beides steht unten auf jeder Seite.
     read: [ueber.lizenz]
+
+  schule:
+    question: Kann ich die Seite im Unterricht brauchen?
+    also:
+      - Gibt es Unterrichtsmaterial zur AHV?
+      - Wie zitiere ich OpenAHV in einer Arbeit?
+      - Vortrag über die AHV in der Schule
+    text: >-
+      Ja. Texte, Grafiken und aufbereitete Daten dürfen Sie mit Quellenangabe verwenden. Nennen Sie OpenAHV, die Version und den
+      Datenstand. Beides steht unten auf jeder Seite. Zum Einstieg passt «Das Modell in einfachen Worten». Eigenes Material für
+      Schulen gibt es nicht.
+    read: [ueber.lizenz, methode.einfach]
 
   datenschutz:
     question: Was speichert die Seite über mich?
@@ -1329,6 +1681,60 @@ answers:
       zeigt sofort, wie viel Geld im Fonds bleibt. Grau ist die Ausgangslage, blau Ihre Einstellung.
     read: [rechner.so-liest-man-den-rechner, rechner]
 
+  rechner_dauer:
+    question: Wie lange dauert eine Rechnung?
+    also:
+      - Warum lädt der Rechner so lange?
+      - Der Rechner ist langsam
+      - Wird auf einem Server gerechnet?
+    text: >-
+      Ist das Modell geladen, rechnet es alle Jahre bis 2130 in weniger als einer Sekunde. Beim ersten Mal lädt Ihr Browser
+      zuerst das Modell, das dauert etwas länger. Danach rechnet er selbst, ohne Server.
+    read: [ueber.technik, g-3.4, fragen.wie-rechnet-die-seite-ohne-server]
+
+  zuruecksetzen:
+    question: Wie setze ich alle Regler wieder zurück?
+    also:
+      - Rechner zurücksetzen
+      - Wie komme ich zum Anfang zurück?
+      - Ich habe etwas verstellt, was nun?
+    text: >-
+      Mit dem Knopf «Alles zurücksetzen» im Rechner. Danach gilt wieder das heutige Gesetz. Gespeicherte Varianten bleiben erhalten.
+    read: [rechner, rechner.so-liest-man-den-rechner]
+
+  varianten_vergleichen:
+    question: Wie vergleiche ich mehrere Varianten?
+    also:
+      - Wie zeige ich zwei Szenarien nebeneinander?
+      - Zwei Reformen in einer Grafik vergleichen
+      - Kann ich meine Lösung mit einer anderen vergleichen?
+    text: >-
+      Speichern Sie jede Einstellung im Rechner unter einem eigenen Namen. Mehrere Varianten stehen dann nebeneinander in der
+      Grafik. Die Seite «Vorstellen» macht daraus eine Geschichte mit Grafiken.
+    read: [rechner.so-liest-man-den-rechner]
+
+  regler_grenzen:
+    question: Warum lässt sich ein Regler nicht weiter ziehen?
+    also:
+      - Wo sind die Grenzen der Regler?
+      - Kann ich das Ergebnis beliebig hinbiegen?
+      - Warum springt der Regler zurück?
+    text: >-
+      Jeder Regler hat einen Bereich, in dem das Modell ein mögliches Ergebnis gibt. Passen mehrere Werte nicht zusammen, bleibt die
+      letzte gültige Grafik stehen, und die Karte springt zurück. Zu jedem Wert steht, woher er kommt und was heute gilt.
+    read: [q-2.10, rechner.so-liest-man-den-rechner]
+
+  zeitraum:
+    question: Wie sehe ich einzelne Jahre in der Grafik?
+    also:
+      - Kann ich den Zeitraum ändern?
+      - Wie lese ich einen Wert für ein bestimmtes Jahr ab?
+      - Grafik vergrössern oder kürzere Zeit anzeigen
+    text: >-
+      Über jeder Grafik wählen Sie den Zeitraum, von 2015 bis 2130. Zeigen Sie auf eine Stelle der Grafik, dann stehen die
+      Werte dieses Jahres daneben. Zu jeder Grafik gibt es auch eine Tabelle und eine Datei zum Herunterladen.
+    read: [index.jede-zahl-lasst-sich-nachprufen]
+
   farben:
     question: Was bedeuten die Farben in der Grafik?
     also:
@@ -1361,6 +1767,7 @@ answers:
       - Was ist mit der dritten Säule?
       - Geht es hier auch um die BVG-Reform?
       - Rechnet ihr die ganze Altersvorsorge?
+      - Was ist der Unterschied zwischen AHV, Pensionskasse und dritter Säule?
     text: >-
       Nein. OpenAHV rechnet nur die AHV, die erste Säule der Altersvorsorge. Von der Invalidenversicherung (IV) steckt nur ihre
       Schuld beim AHV-Fonds in der Rechnung. Was eine Änderung der AHV andere Kassen kostet, rechnet das Modell nicht.

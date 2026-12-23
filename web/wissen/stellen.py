@@ -31,9 +31,13 @@ ID_FORM = re.compile(r"[a-z0-9][a-z0-9_-]*(\.[a-z0-9_-]+)*")
 FOLDER_KINDS = {"entscheide": "decision", "methode": "method", "grafiken": "chart"}
 """Folder of the website -> kind of the places on its pages; every other page is a ``page``."""
 
-LEFT_OUT = {"vorstellen", "entscheide/vorlage", "entscheide/kernzahlen", "methode/parameter"}
+LEFT_OUT = {
+    *("vorstellen", "entscheide/vorlage", "entscheide/kernzahlen", "methode/parameter"),
+    *("404", "muster"),
+}
 """Pages without a place: a tool, the empty form of a decision, a table of nothing but numbers of
-runs (the number cards hold those a reader asks for) and a second list of the parameters."""
+runs (the number cards hold those a reader asks for), a second list of the parameters, the page for
+a dead address and the sample page of the platform."""
 
 EARLIER = {("aenderungen", "alle-versionen"), ("aenderungen", "")}
 """(Page, anchor) of the sections that tell how something was before."""

@@ -74,6 +74,10 @@ words:
   AHV-Abzug: [Beitragssatz]
   Arbeitgeber: [Arbeitgebende]
   Arbeitnehmer: [Arbeitnehmende]
+  Selbständige: [Selbstständige]
+  Selbständigerwerbende: [Selbstständige]
+  Zinssatz: [Rendite]
+  Verwaltungsapparat: [Verwaltung]
 
   # Bevölkerung
   Ausländer: [Einwanderung]

@@ -48,7 +48,9 @@ from stellen import Piece, Place  # noqa: E402
 from ahv_model.yaml_io import read_yaml  # noqa: E402
 
 BUILD_FILE = WEB_DIR / "build.py"
-WORDS_FILE = WEB_DIR / "texts" / "de" / "suchwoerter.yaml"
+CONTENT = ("antworten", "alltag", "begriffe", "faelle", "zahlen")
+"""The files with words next to this script, without their ending."""
+
 EXAMPLE = "beispiel-"
 """Start of the name of a prepared example, which a token may name like a run."""
 
@@ -127,6 +129,8 @@ class Workshop:
     pages: dict[str, stellen.PageReader]
     site: Any
     """``Site`` of ``web/build.py``: fills the tokens of a text."""
+    content: dict[str, dict[str, Any]]
+    """The files of :data:`CONTENT` by name."""
     problems: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
 
@@ -146,7 +150,8 @@ class Workshop:
             stand=read_json(dist / "daten" / "stand.json"),
             language="de",
         )
-        return cls(dist, builder, data, stellen.read_pages(dist), site)
+        content = {name: read_yaml(WISSEN_DIR / f"{name}.yaml") for name in CONTENT}
+        return cls(dist, builder, data, stellen.read_pages(dist), site, content)
 
     @property
     def commit(self) -> str:
@@ -230,7 +235,7 @@ def term_places(work: Workshop, known: Mapping[str, Place]) -> list[Place]:
         places.append(
             Place(f"begriff.{stellen.place_id(term)}", "term", link, term, [Piece(text)], page)
         )
-    for key, entry in read_yaml(WISSEN_DIR / "begriffe.yaml")["terms"].items():
+    for key, entry in work.content["begriffe"]["terms"].items():
         source = known.get(entry["read"])
         if source is None:
             work.problems.append(
@@ -277,7 +282,7 @@ def series_lines(work: Workshop, column: str, years: dict[str, list[int]]) -> li
 
 def number_places(work: Workshop, known: Mapping[str, Place]) -> list[Place]:
     """One card per group of quantities: an everyday name, what is counted and its values."""
-    content = read_yaml(WISSEN_DIR / "zahlen.yaml")
+    content = work.content["zahlen"]
     listed = [column for card in content["cards"].values() for column in card["series"]]
     missing = sorted(set(work.data["quantities"]) - set(listed))
     twice = sorted({column for column in listed if listed.count(column) > 1})
@@ -367,12 +372,16 @@ class Answer(Place):
 
 
 def answer_parts(filled: str) -> list[Any]:
-    """The words of an answer and its numbers with their origin, in their order."""
+    """The words of an answer and its numbers with their origin, in their order.
+
+    A number of a prepared example stays a word: «Woher?» knows only the runs of the website.
+    """
     parts: list[Any] = []
     position = 0
     text = stellen.tidy(filled)
     for match in stellen.NUMBER.finditer(text):
-        parts += [text[position : match.start()], [match[2], match[1]]]
+        shown = match[2] if f"|{EXAMPLE}" in match[1] else [match[2], match[1]]
+        parts += [text[position : match.start()], shown]
         position = match.end()
     parts.append(text[position:])
     return [part for part in parts if part]
@@ -481,60 +490,57 @@ def snippet(place: Place) -> str:
     return text if len(text) <= SNIPPET else text[:SNIPPET].rsplit(" ", 1)[0] + " …"
 
 
-def everyday_words() -> dict[str, list[str]]:
-    """Everyday word -> the words under which the website files the matter, both folded."""
-    words = read_yaml(WORDS_FILE)["words"]
-    return {
-        stellen.fold(str(word)): [stellen.fold(str(term)) for term in terms]
-        for word, terms in words.items()
-    }
+def asked_about(
+    work: Workshop, places: list[Place], others: Mapping[str, Mapping[str, Iterable[str]]]
+) -> dict[str, dict[str, list[str]]]:
+    """The everyday questions and words of every place, from all files that hold some.
 
+    ``others`` are those of places another part of the build made (the charts), by the id of the
+    place.
+    """
+    asked: dict[str, dict[str, list[str]]] = {}
 
-def asked_about(places: list[Place], work: Workshop) -> dict[str, dict[str, list[str]]]:
-    """The everyday questions and words of every place, from all files that hold some."""
-    asked = {
-        key: {"questions": list(entry.get("questions", ())), "words": list(entry.get("words", ()))}
-        for key, entry in read_yaml(WISSEN_DIR / "alltag.yaml")["places"].items()
-    }
-    ids = {place.id for place in places}
-    gone = sorted(set(asked) - ids)
+    def add(place_id: str, entry: Mapping[str, Iterable[str]]) -> None:
+        own = asked.setdefault(place_id, {"questions": [], "words": []})
+        own["questions"] += entry.get("questions", ())
+        own["words"] += entry.get("words", ())
+
+    content = work.content
+    for entries in (content["alltag"]["places"], others):
+        for place_id, entry in entries.items():
+            add(place_id, entry)
+    for key, card in content["zahlen"]["cards"].items():
+        add(f"zahl.{key}", card)
+    for key, term in content["begriffe"]["terms"].items():
+        add(f"begriff.{key}", {"words": term.get("words", ())})
+    for key, answer in content["antworten"]["answers"].items():
+        add(f"antwort.{key}", {"questions": answer.get("also", ())})
+    gone = sorted(set(asked) - {place.id for place in places})
     if gone:
-        work.warnings.append(
-            f"alltag.yaml nennt Stellen, die es nicht mehr gibt: {', '.join(gone)}"
-        )
-
-    def add(place_id: str, questions: Iterable[str] = (), words: Iterable[str] = ()) -> None:
-        entry = asked.setdefault(place_id, {"questions": [], "words": []})
-        entry["questions"] += questions
-        entry["words"] += words
-
-    for key, card in read_yaml(WISSEN_DIR / "zahlen.yaml")["cards"].items():
-        add(f"zahl.{key}", card.get("questions", ()), card.get("words", ()))
-    for key, term in read_yaml(WISSEN_DIR / "begriffe.yaml")["terms"].items():
-        add(f"begriff.{key}", (), term.get("words", ()))
-    for key, answer in read_yaml(WISSEN_DIR / "antworten.yaml")["answers"].items():
-        add(f"antwort.{key}", answer.get("also", ()))
+        work.warnings.append(f"Alltagsfragen zu Stellen, die es nicht gibt: {', '.join(gone)}")
     return asked
 
 
-def index_of(work: Workshop, places: list[Place], known: Mapping[str, Place]) -> dict[str, Any]:
+def index_of(
+    work: Workshop, places: list[Place], others: Mapping[str, Mapping[str, Iterable[str]]]
+) -> dict[str, Any]:
     """The index of the search with the rules, sample questions and fixed sentences it needs."""
-    content = read_yaml(WISSEN_DIR / "antworten.yaml")
+    known = {place.id for place in places}
     samples = {
         page: [f"antwort.{key}" for key in keys if f"antwort.{key}" in known]
-        for page, keys in content["samples"].items()
+        for page, keys in work.content["antworten"]["samples"].items()
     }
     cases = {}
-    for key, case in read_yaml(WISSEN_DIR / "faelle.yaml")["cases"].items():
+    for key, case in work.content["faelle"]["cases"].items():
         if case["read"] not in known:
             work.problems.append(f"faelle.yaml, {key}: die Stelle «{case['read']}» gibt es nicht")
             continue
         cases[key] = {"text": case["text"], "place": case["read"]}
-    index = suchindex.SearchIndex.of(places, asked_about(places, work))
+    asked = asked_about(work, places, others)
     return {
         "commit": work.commit,
         "rules": suchindex.rules(),
-        "words": everyday_words(),
+        "words": work.builder.everyday_words(work.site.language),
         "samples": samples,
         "cases": cases,
         "places": [
@@ -549,7 +555,8 @@ def index_of(work: Workshop, places: list[Place], known: Mapping[str, Place]) ->
             }
             for place in places
         ],
-        "terms": index.written(),
+        "terms": suchindex.SearchIndex.of(places, asked).written(),
+        "asking": suchindex.SearchIndex.of_asking(places, asked).written(),
     }
 
 
@@ -595,11 +602,14 @@ def gather(work: Workshop) -> list[Place]:
     places += term_places(work, known)
     places += number_places(work, known)
     known = {place.id: place for place in places}
-    answers = read_yaml(WISSEN_DIR / "antworten.yaml")["answers"]
-    return [*places, *answer_places(work, known, answers)]
+    return [*places, *answer_places(work, known, work.content["antworten"]["answers"])]
 
 
-def build(dist: Path, export: dict[str, Any] | None = None) -> dict[str, Any]:
+def build(
+    dist: Path,
+    export: dict[str, Any] | None = None,
+    asked: Mapping[str, Mapping[str, Iterable[str]]] | None = None,
+) -> dict[str, Any]:
     """Build the knowledge base of a finished website into its folder ``daten/wissen/``.
 
     Parameters
@@ -609,6 +619,10 @@ def build(dist: Path, export: dict[str, Any] | None = None) -> dict[str, Any]:
     export : dict[str, Any], optional
         The data the pages were filled from (``Site.data`` of ``web/build.py``). Without it, the
         files in ``daten/`` are read, which hold the same.
+    asked : Mapping, optional
+        Everyday questions and words of places another part of the build made, for the search:
+        ``{"grafiken.wer-bezahlt-die-ahv": {"questions": […], "words": […]}}``. The id is the
+        address of the page with full stops for the slashes (:func:`stellen.place_id`).
 
     Returns
     -------
@@ -625,7 +639,7 @@ def build(dist: Path, export: dict[str, Any] | None = None) -> dict[str, Any]:
     places = gather(work)
     known = {place.id: place for place in places}
     work.problems += place_problems(work, places)
-    index = index_of(work, places, known)
+    index = index_of(work, places, asked or {})
     if work.problems:
         raise KnowledgeError("Wissensbasis:\n  " + "\n  ".join(work.problems))
     folder = dist / "daten" / "wissen"

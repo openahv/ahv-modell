@@ -70,17 +70,28 @@ export function grouped(index, hits, limit) {
 // ein Teil eines zusammengesetzten Wortes und ein Wort mit einem Tippfehler.
 const EVERYDAY_WEIGHT = 0.8;
 const TYPO_WEIGHT = 0.9;
+const LONG_WORD = 8; // ab so vielen Buchstaben darf ein Wort zwei Tippfehler haben
+const ASKING_WEIGHT = 0.8; // «wann», «wie viel» und andere Wörter, die sagen, was für eine Frage es ist
 const SAME_PAGE = 1.15; // Stellen der Seite, auf der jemand fragt, zählen etwas mehr
 
 // Wie gut der beste Treffer zur ganzen Frage passen muss, von 0 bis 1. Darunter ist er Zufall: Die Seite sagt dann lieber,
 // dass sie nichts gefunden hat.
-const LEAST_MATCH = 0.3;
+const LEAST_MATCH = 0.33;
 
-// Die Wörter eines Textes ohne Füllwörter, klein und ohne Umlautpunkte (words() in suchindex.py).
-export function wordsOf(text, rules) {
+// Alle Wörter eines Textes, klein und ohne Umlautpunkte (all_words() in suchindex.py).
+function allWords(text) {
   const joined = text.replace(/([0-9])[’' ](?=[0-9]{3}(?![0-9]))/g, "$1");
-  const found = fold(joined).replace(/ß/g, "ss").match(/[a-z0-9]+/g) ?? [];
-  return found.filter((word) => !rules.stop.includes(word) && (word.length > 1 || /[0-9]/.test(word)));
+  return fold(joined).replace(/ß/g, "ss").match(/[a-z0-9]+/g) ?? [];
+}
+
+// Die Wörter, die sagen, worum es geht (words() in suchindex.py).
+export function wordsOf(text, rules) {
+  return allWords(text).filter((word) => !rules.stop.includes(word) && (word.length > 1 || /[0-9]/.test(word)));
+}
+
+// Die Wörter, die sagen, was für eine Frage es ist: «wann», «wie viel», «bekomme ich» (asking_words() in suchindex.py).
+export function askingWordsOf(text, rules) {
+  return allWords(text).filter((word) => rules.stop.includes(word));
 }
 
 // Grobe Grundform: Endungen fallen weg, zuerst jene der weiblichen Form, solange genug vom Wort bleibt
@@ -106,17 +117,23 @@ export function partsOf(word, rules, known) {
   return null;
 }
 
-// Ob zwei Wörter sich höchstens um einen Buchstaben unterscheiden: einer zu viel, zu wenig, falsch
-// oder zwei nebeneinander vertauscht.
+// Ob zwei Wörter bis auf Tippfehler gleich sind. Ein Fehler ist ein Buchstabe zu viel, zu wenig oder falsch, oder zwei
+// nebeneinander vertauscht. Lange Wörter dürfen zwei Fehler haben («Lebenserwartng»), kurze einen.
 export function nearlySame(a, b) {
-  if (Math.abs(a.length - b.length) > 1) return false;
-  let start = 0;
-  while (start < a.length && a[start] === b[start]) start += 1;
-  let end = 0;
-  while (end < Math.min(a.length, b.length) - start && a.at(-1 - end) === b.at(-1 - end)) end += 1;
-  const [restA, restB] = [a.slice(start, a.length - end), b.slice(start, b.length - end)];
-  if (restA.length <= 1 && restB.length <= 1) return true;
-  return restA.length === 2 && restB.length === 2 && restA[0] === restB[1] && restA[1] === restB[0];
+  const allowed = Math.min(a.length, b.length) < LONG_WORD ? 1 : 2;
+  if (Math.abs(a.length - b.length) > allowed) return false;
+  let before = [];
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      const swapped = i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? before[j - 2] + 1 : Infinity;
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1), swapped);
+    }
+    if (Math.min(...next) > allowed) return false;
+    [before, row] = [row, next];
+  }
+  return row[b.length] <= allowed;
 }
 
 // Was eine Frage sucht: Grundform -> Gewicht.
@@ -150,22 +167,29 @@ export function wanted(index, text) {
   return weights;
 }
 
-// Die Stellen, die am besten zu einer Frage passen, die beste zuerst: [{ place, score }].
-export function ranked(index, text, page = "") {
-  const scores = new Map();
-  for (const [word, weight] of wanted(index, text)) {
-    const pairs = index.terms[word];
-    let place = 0;
-    for (let i = 0; i < pairs.length; i += 2) {
-      place += pairs[i];
-      scores.set(place, (scores.get(place) ?? 0) + weight * pairs[i + 1]);
-    }
+// Zählt zu `scores` (Nummer der Stelle -> Punkte) die Gewichte eines Wortes dazu. pairs: Abstand zur letzten Stelle, Gewicht, …
+function addTo(scores, pairs, weight) {
+  let place = 0;
+  for (let i = 0; i < pairs.length; i += 2) {
+    place += pairs[i];
+    scores.set(place, (scores.get(place) ?? 0) + weight * pairs[i + 1]);
   }
+}
+
+// Die Stellen, die am besten zu einer Frage passen, die beste zuerst: [{ place, score, subject }]. subject: die Punkte nur der
+// Wörter, die sagen, worum es geht.
+export function ranked(index, text, page = "") {
+  const subject = new Map();
+  for (const [word, weight] of wanted(index, text)) addTo(subject, index.terms[word], weight);
+  const scores = new Map(subject);
+  for (const word of new Set(askingWordsOf(text, index.rules).map((one) => stem(one, index.rules))))
+    if (word in index.asking) addTo(scores, index.asking[word], ASKING_WEIGHT);
   const here = page.replace(/\.html$/, "");
   return [...scores]
-    .map(([place, score]) => {
-      const same = here && index.places[place].link.replace(/\.html(#.*)?$/, "") === here;
-      return { place: index.places[place], score: same ? score * SAME_PAGE : score };
+    .map(([number, score]) => {
+      const place = index.places[number];
+      const same = here && place.link.replace(/\.html(#.*)?$/, "") === here;
+      return { place, score: same ? score * SAME_PAGE : score, subject: subject.get(number) ?? 0 };
     })
     .sort((a, b) => b.score - a.score);
 }
@@ -180,16 +204,19 @@ function bestPossible(index, text) {
   }, 0);
 }
 
-// Die Treffer für eine Frage, höchstens `count`: [{ id, kind, page, title, sentence, link }]. Jede Adresse kommt nur einmal
-// vor; die Begriffe teilen sich eine. Passt nichts, ist die Liste leer. kinds: nur diese Arten, zum Beispiel ["chart"].
+// Begriffe stehen alle auf derselben Seite, und zwei fertige Antworten können zur selben Stelle führen.
+const SHARED_LINK = ["term", "answer"];
+
+// Die Treffer für eine Frage, höchstens `count`: [{ id, kind, page, title, sentence, link }]. Jede andere Adresse kommt nur
+// einmal vor. Passt nichts, ist die Liste leer. kinds: nur diese Arten, zum Beispiel ["chart"].
 export function hitsFor(index, text, page = "", { count = 3, kinds = null } = {}) {
   const found = [];
   const seen = new Set();
   const best = bestPossible(index, text);
-  for (const { place, score } of ranked(index, text, page)) {
-    if (!found.length && score < LEAST_MATCH * best) return [];
+  for (const { place, subject } of ranked(index, text, page)) {
+    if (!found.length && subject < LEAST_MATCH * best) continue;
     if (kinds && !kinds.includes(place.kind)) continue;
-    if (seen.has(place.link) && place.kind !== "term") continue;
+    if (seen.has(place.link) && !SHARED_LINK.includes(place.kind)) continue;
     seen.add(place.link);
     found.push({ id: place.id, kind: place.kind, page: place.page, title: place.title, sentence: place.text, link: place.link });
     if (found.length === count) break;
