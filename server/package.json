@@ -1,0 +1,27 @@
+{
+  "name": "openahv-server",
+  "private": true,
+  "description": "Server der Plattform von OpenAHV: Konten, Vorschläge, Meldungen. Die Seite selbst braucht ihn nicht.",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node --disable-warning=ExperimentalWarning src/node.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.js\"",
+    "test:d1": "node --disable-warning=ExperimentalWarning tests/datenmodell/in-d1.js",
+    "test:gegenprobe": "node --disable-warning=ExperimentalWarning tests/datenmodell/gegenprobe.js",
+    "erzeugen": "node werkzeuge/schnittstelle.js",
+    "pruefen": "biome check .",
+    "ordnen": "biome check --write ."
+  },
+  "dependencies": {
+    "altcha-lib": "2.10.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "wrangler": "4.177.0",
+    "yaml": "2.9.1"
+  }
+}

@@ -1,0 +1,71 @@
+// Mails, die nicht sofort gehen müssen: freigegeben, abgelehnt, geantwortet, erinnert. Sie stehen in einer Tabelle und gehen alle fünf Minuten
+// hinaus. Fällt der Maildienst aus, versucht es der nächste Lauf wieder. In der Tabelle steht nie eine Adresse und nie ein Name.
+//
+//   await db.batch([entscheid, audit(…), queueMail("edition_approved", { member: id }, { code: "K7M2QX" })]);
+//
+// Codes für die Anmeldung stehen nie hier. Die gehen sofort über mail.send().
+
+import { contactOf } from "../konten/personen.js";
+import { contactOfTicket } from "../meldungen/offen.js";
+import { task, withoutPersons } from "./aufgaben.js";
+import { clock, db, mail } from "./index.js";
+
+const PER_RUN = 20;
+const WAIT = [5, 15, 60, 180, 360, 720, 1440]; // Minuten bis zum nächsten Versuch. Nach dem achten Versuch ist Schluss
+const LEASE = 10; // Minuten. So lange fasst kein zweiter Lauf dieselbe Zeile an
+
+/**
+ * Gibt den Schritt zurück, der die Mail einreiht. Er gehört in dasselbe Bündel wie das, was die Mail meldet.
+ * @param {string} template Name der Vorlage
+ * @param {{ member: string } | { ticket: string }} to
+ * @param {Record<string, string | number>} data Kennung und Datum, nie ein Name
+ */
+export function queueMail(template, to, data = {}) {
+  const now = clock.now();
+  return [
+    "INSERT INTO mail_queue (template, member_id, ticket_id, data, created_at, next_try_at) VALUES (?, ?, ?, ?, ?, ?)",
+    template,
+    to.member ?? null,
+    to.ticket ?? null,
+    JSON.stringify(data),
+    now,
+    now,
+  ];
+}
+
+async function sendOne(row) {
+  const to = row.member_id ? await contactOf(row.member_id) : await contactOfTicket(row.ticket_id);
+  // Kein Konto mehr, keine Adresse angegeben oder schon gelöscht: Dann gibt es niemanden, der sie lesen soll.
+  if (to) await mail.send({ to, template: row.template, data: JSON.parse(row.data) });
+}
+
+/** Verschickt, was fällig ist. Jede Zeile wird zuerst belegt, damit zwei Läufe nie dieselbe Mail senden. */
+export async function sendQueued() {
+  const due = await db.all(
+    "SELECT id, next_try_at FROM mail_queue WHERE next_try_at <= ? AND attempts < 8 ORDER BY id LIMIT ?",
+    clock.now(),
+    PER_RUN,
+  );
+  let problem = null;
+  for (const { id, next_try_at } of due) {
+    const row = await db.one(
+      "UPDATE mail_queue SET attempts = attempts + 1, next_try_at = ? WHERE id = ? AND next_try_at = ? RETURNING *",
+      clock.plus({ minutes: LEASE }),
+      id,
+      next_try_at,
+    );
+    if (!row) continue;
+    try {
+      await sendOne(row);
+      await db.run("DELETE FROM mail_queue WHERE id = ?", id);
+    } catch (error) {
+      problem = withoutPersons(error?.message);
+      if (row.attempts >= 8) await db.run("DELETE FROM mail_queue WHERE id = ?", id);
+      else await db.run("UPDATE mail_queue SET next_try_at = ? WHERE id = ?", clock.plus({ minutes: WAIT[row.attempts - 1] }), id);
+    }
+  }
+  if (problem) throw new Error(`Eine Mail ging nicht hinaus: ${problem}`);
+}
+
+/** Meldet die Aufgabe an. Ruft app.js einmal beim Start auf. */
+export const registerQueue = () => task("mails", "5min", sendQueued);

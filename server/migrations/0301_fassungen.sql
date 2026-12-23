@@ -1,0 +1,220 @@
+-- Fassungen, nachgerechnete Ergebnisse und die Regeln, nach denen etwas öffentlich wird.
+-- Die Datenbank erzwingt sie selbst. Ein Fehler im Server kann darum nichts Privates zeigen.
+
+-- Fassungen. «state» sagt, was das Team entschieden hat. «withdrawn_at» sagt, was die Person will. Beides ist unabhängig voneinander.
+CREATE TABLE edition (
+  document_id        TEXT NOT NULL REFERENCES document (id) ON DELETE CASCADE,
+  number             INTEGER NOT NULL CHECK (number >= 1),
+  state              TEXT NOT NULL CHECK (state IN ('waiting', 'public', 'rejected', 'hidden')),
+  title              TEXT NOT NULL CHECK (length(title) BETWEEN 3 AND 160),
+  summary            TEXT NOT NULL CHECK (length(summary) <= 400),
+  content            TEXT NOT NULL CHECK (json_valid(content) AND length(content) <= 200000), -- eingefroren, ohne private Notizen und ohne «seen»
+  basis              TEXT NOT NULL CHECK (length(basis) = 64), -- SHA-256 über alles, was eine gezeigte Zahl bestimmt: Einstellung, Reihen, Jahre, Ziel, Aufteilung in Massnahmen und welche Platzhalter im Text stehen
+  author_name        TEXT NOT NULL,                          -- Name, Tätigkeit, «spricht für» und Interessen, wie sie beim Einreichen galten
+  author_headline    TEXT NOT NULL DEFAULT '',
+  author_speaks_for  TEXT NOT NULL DEFAULT '',
+  author_interests   TEXT NOT NULL CHECK (json_valid(author_interests)),
+  change_note        TEXT NOT NULL DEFAULT '' CHECK (length(change_note) <= 400),
+  license            TEXT NOT NULL DEFAULT 'CC-BY-4.0',
+  consent_id         TEXT NOT NULL REFERENCES consent (id) ON DELETE CASCADE, -- ohne ausdrückliches Ja gibt es keine Fassung
+  submitted_at       TEXT NOT NULL,
+  published_at       TEXT,                                   -- erschienen am. NULL = war nie öffentlich
+  withdrawn_at       TEXT,                                   -- von der Person zurückgezogen. Endgültig, danach braucht es eine neue Fassung
+  decided_by         TEXT,                                   -- letzter Entscheid: member.id des Teams, «system» beim vorläufigen Verbergen. NULL = nur Text war neu, ohne Freigabe erschienen
+  decided_at         TEXT,                                   -- wieder öffentlich wird etwas nur durch einen neuen Entscheid
+  reviewed_at        TEXT,                                   -- Nachkontrolle, wenn nur Text neu war
+  reason_code        TEXT,                                   -- Regel aus /regeln, steht nach dem Entscheid eines Menschen auch öffentlich (hidden_edition.rule)
+  reason             TEXT,                                   -- Grund in einem Satz, sieht nur die Person
+  PRIMARY KEY (document_id, number),
+  CHECK ((decided_by IS NULL) = (decided_at IS NULL)),
+  CHECK (state <> 'public' OR published_at IS NOT NULL),
+  CHECK (state NOT IN ('rejected', 'hidden') OR (reason_code IS NOT NULL AND decided_by IS NOT NULL))
+) STRICT;
+CREATE INDEX edition_state ON edition (state, submitted_at);
+
+-- Ergebnis einer Fassung je Stand des Modells. Es kommt nur aus dem Browser einer Person im Team, nie von der Person, die eingereicht hat.
+--   proposal: Schema Result (drei Szenarien, Wirkung je Massnahme, wer zahlt, Rente)
+--   chart, deck: Schema Stand (Werte je Reihe, Datenstand)
+-- Ist nur Text neu, kopiert der Server das Ergebnis der öffentlichen Fassung und nennt sie in «copied_from».
+CREATE TABLE edition_result (
+  document_id        TEXT NOT NULL,
+  number             INTEGER NOT NULL,
+  model_commit       TEXT NOT NULL CHECK (length(model_commit) = 40),
+  model_version      TEXT NOT NULL,
+  data_as_of         TEXT NOT NULL,                          -- Datenstand, zum Beispiel «2026-11-30»
+  card               TEXT NOT NULL CHECK (json_valid(card) AND length(card) <= 4000), -- die wenigen Zahlen der Karte. So liest die Liste nie ein ganzes Ergebnis
+  result             TEXT NOT NULL CHECK (json_valid(result) AND length(result) <= 200000),
+  computed_by        TEXT NOT NULL,                          -- member.id des Teams
+  computed_at        TEXT NOT NULL,
+  copied_from        INTEGER,                                -- Nummer der Fassung mit gleicher «basis», NULL = selbst gerechnet
+  corrected_at       TEXT,                                   -- falsche Zahl ersetzt am. Steht auf der Seite
+  PRIMARY KEY (document_id, number, model_commit),
+  FOREIGN KEY (document_id, number) REFERENCES edition (document_id, number) ON DELETE CASCADE
+) STRICT;
+
+-- Stellungnahme einer betroffenen Person, setzt das Team ein. Sie steht unter dem Vorschlag und nicht an einer Fassung, sonst wäre sie mit der nächsten weg.
+CREATE TABLE statement (
+  document_id        TEXT PRIMARY KEY REFERENCES document (id) ON DELETE CASCADE,
+  body               TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND 600),
+  by_name            TEXT NOT NULL CHECK (length(by_name) BETWEEN 1 AND 120),
+  set_at             TEXT NOT NULL
+) STRICT;
+
+-- Was unter einer Adresse stand, die es nicht mehr gibt, je Fassung. Ohne Namen, ohne Titel. Für Personen gibt es keinen Eintrag, weil ihre Adresse der
+-- Name ist. Die Datenbank schreibt ihn selbst. Gibt es wieder eine öffentliche Fassung, zeigt die Adresse ohne Nummer auf sie, die gelöschte Nummer bleibt gelöscht.
+CREATE TABLE tombstone (
+  code               TEXT NOT NULL,
+  number             INTEGER NOT NULL,
+  kind               TEXT NOT NULL CHECK (kind IN ('proposal', 'chart', 'deck')),
+  gone_on            TEXT NOT NULL,
+  PRIMARY KEY (code, number)
+) STRICT;
+
+CREATE TRIGGER edition_starts_waiting BEFORE INSERT ON edition
+WHEN NEW.state <> 'waiting' OR NEW.decided_by IS NOT NULL OR NEW.published_at IS NOT NULL OR NEW.withdrawn_at IS NOT NULL
+BEGIN SELECT RAISE(ABORT, 'edition: jede Fassung beginnt wartend und ohne Entscheid'); END;
+
+CREATE TRIGGER edition_number_once BEFORE INSERT ON edition WHEN NEW.number <= (SELECT last_number FROM document WHERE id = NEW.document_id)
+BEGIN SELECT RAISE(ABORT, 'edition: diese Nummer gab es schon'); END;
+CREATE TRIGGER edition_number_used AFTER INSERT ON edition
+BEGIN UPDATE document SET last_number = NEW.number WHERE id = NEW.document_id; END;
+
+CREATE TRIGGER edition_needs_consent BEFORE INSERT ON edition
+WHEN NOT EXISTS (SELECT 1 FROM consent c JOIN document d ON d.id = c.object AND d.owner_id = c.member_id
+                 WHERE c.id = NEW.consent_id AND c.object = NEW.document_id AND c.withdrawn_at IS NULL)
+BEGIN SELECT RAISE(ABORT, 'edition: ohne gültige Einwilligung zu diesem Dokument'); END;
+
+-- Wer freigibt, veröffentlicht hier selbst nichts. Wer ins Team kommt, darf nichts Öffentliches und nichts Wartendes haben.
+CREATE TRIGGER edition_not_by_team BEFORE INSERT ON edition
+WHEN EXISTS (SELECT 1 FROM document d JOIN member m ON m.id = d.owner_id AND m.role = 'team' WHERE d.id = NEW.document_id)
+BEGIN SELECT RAISE(ABORT, 'edition: wer im Team ist, veröffentlicht nicht'); END;
+CREATE TRIGGER member_joins_team BEFORE UPDATE OF role ON member
+WHEN NEW.role = 'team' AND OLD.role <> 'team' AND EXISTS (SELECT 1 FROM edition e JOIN document d ON d.id = e.document_id WHERE d.owner_id = NEW.id AND e.state IN ('waiting', 'public', 'hidden'))
+BEGIN SELECT RAISE(ABORT, 'member: zuerst alles Eigene löschen'); END;
+
+CREATE TRIGGER edition_needs_result BEFORE UPDATE OF state ON edition
+WHEN NEW.state = 'public' AND NOT EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = NEW.document_id AND r.number = NEW.number)
+BEGIN SELECT RAISE(ABORT, 'edition: ohne nachgerechnetes Ergebnis nicht öffentlich'); END;
+
+-- Öffentlich erscheint etwas nur unter dem bestätigten Namen, und «für den Verband» nur, wenn dieser es bestätigt hat. Was schon einmal erschienen war und
+-- wieder gezeigt wird, braucht das nicht neu: Dort genügt der bestätigte Name, auch nach Ablauf. Sonst bliebe zu Unrecht Verborgenes für immer zu.
+CREATE TRIGGER edition_needs_person BEFORE UPDATE OF state ON edition
+WHEN NEW.state = 'public' AND OLD.state <> 'public' AND NOT EXISTS (
+  SELECT 1 FROM document d
+  JOIN member m ON m.id = d.owner_id AND m.status = 'active'
+  JOIN verification v ON v.member_id = m.id AND v.confirmed_name = NEW.author_name
+   AND (v.status = 'confirmed' OR (v.status = 'expired' AND OLD.state = 'hidden' AND OLD.published_at IS NOT NULL))
+  LEFT JOIN profile p ON p.member_id = m.id
+  WHERE d.id = NEW.document_id AND (NEW.author_speaks_for = '' OR (OLD.state = 'hidden' AND OLD.published_at IS NOT NULL)
+    OR (p.speaks_for = NEW.author_speaks_for AND p.speaks_for_confirmed_at IS NOT NULL)))
+BEGIN SELECT RAISE(ABORT, 'edition: Person oder Organisation nicht bestätigt'); END;
+
+-- Zwei Wege führen in die Öffentlichkeit. Entweder hat jemand aus dem Team neu entschieden. Oder nur der Text unterscheidet sich von der Fassung,
+-- die gerade öffentlich ist, seither wurde nichts abgelehnt, und weder zum Vorschlag noch zur Person ist eine dringende Meldung offen.
+CREATE TRIGGER edition_needs_approval BEFORE UPDATE OF state ON edition
+WHEN NEW.state = 'public' AND OLD.state <> 'public'
+ AND NOT (NEW.decided_at IS NOT OLD.decided_at
+          AND EXISTS (SELECT 1 FROM member m WHERE m.id = NEW.decided_by AND m.role = 'team' AND m.status = 'active'))
+ AND NOT (OLD.state = 'waiting' AND NEW.decided_by IS NULL AND EXISTS (
+            SELECT 1 FROM document d JOIN edition e ON e.document_id = d.id AND e.number = d.public_edition
+            WHERE d.id = NEW.document_id AND e.basis = NEW.basis AND e.title = NEW.title AND e.author_name = NEW.author_name
+              AND e.author_headline = NEW.author_headline AND e.author_speaks_for = NEW.author_speaks_for
+              AND NOT EXISTS (SELECT 1 FROM edition x WHERE x.document_id = d.id AND x.number > e.number AND x.state = 'rejected')
+              AND NOT EXISTS (SELECT 1 FROM ticket t WHERE (t.document_id = d.id OR t.about_id = d.owner_id) AND t.state <> 'closed' AND t.kind IN ('threat', 'private_data', 'identity'))))
+BEGIN SELECT RAISE(ABORT, 'edition: wartet auf das Team'); END;
+
+-- Zurückgenommen, bevor sie erschien: Eine solche Fassung wird nie öffentlich. Zurückgezogen bleibt zurückgezogen.
+CREATE TRIGGER edition_withdrawn_stays BEFORE UPDATE OF state, withdrawn_at ON edition
+WHEN (OLD.withdrawn_at IS NOT NULL AND NEW.withdrawn_at IS NOT OLD.withdrawn_at)
+  OR (OLD.withdrawn_at IS NOT NULL AND OLD.published_at IS NULL AND NEW.state = 'public')
+BEGIN SELECT RAISE(ABORT, 'edition: zurückgezogen bleibt zurückgezogen'); END;
+
+-- Verbergen und Zurückziehen treffen immer alle erschienenen Fassungen zusammen. Sonst bliebe dieselbe Stelle in einer älteren lesbar.
+-- Danach steht in document.public_edition die neuste, die noch gilt.
+CREATE TRIGGER edition_moves AFTER UPDATE OF state, withdrawn_at ON edition
+BEGIN
+  UPDATE edition SET state = 'hidden', decided_by = NEW.decided_by, decided_at = NEW.decided_at, reason_code = NEW.reason_code, reason = NEW.reason
+    WHERE NEW.state = 'hidden' AND OLD.state = 'public' AND document_id = NEW.document_id AND state = 'public';
+  UPDATE edition SET withdrawn_at = NEW.withdrawn_at
+    WHERE NEW.withdrawn_at IS NOT NULL AND OLD.withdrawn_at IS NULL AND NEW.published_at IS NOT NULL
+      AND document_id = NEW.document_id AND published_at IS NOT NULL AND withdrawn_at IS NULL;
+  UPDATE document SET public_edition = (SELECT max(number) FROM edition WHERE document_id = NEW.document_id AND state = 'public' AND withdrawn_at IS NULL)
+    WHERE id = NEW.document_id;
+END;
+CREATE TRIGGER document_public_edition BEFORE UPDATE OF public_edition ON document
+WHEN NEW.public_edition IS NOT (SELECT max(number) FROM edition WHERE document_id = NEW.id AND state = 'public' AND withdrawn_at IS NULL)
+BEGIN SELECT RAISE(ABORT, 'document: public_edition setzt nur die Datenbank'); END;
+
+CREATE TRIGGER edition_is_frozen BEFORE UPDATE OF document_id, number, title, summary, content, basis, author_headline, author_speaks_for, author_interests, change_note, license, consent_id, submitted_at ON edition
+BEGIN SELECT RAISE(ABORT, 'edition: eingefroren'); END;
+CREATE TRIGGER edition_waits_once BEFORE UPDATE OF state ON edition WHEN NEW.state = 'waiting' AND OLD.state <> 'waiting'
+BEGIN SELECT RAISE(ABORT, 'edition: wartet nur einmal'); END;
+CREATE TRIGGER edition_published_once BEFORE UPDATE OF published_at ON edition WHEN OLD.published_at IS NOT NULL AND NEW.published_at IS NOT OLD.published_at
+BEGIN SELECT RAISE(ABORT, 'edition: erschienen ist sie nur einmal'); END;
+-- Der Name folgt der Bestätigung, auch in alten Fassungen (Recht auf Berichtigung, Art. 32 DSG). Einen anderen Namen nimmt die Datenbank nicht an.
+-- Das Nachführen macht sie selbst. Vergässe es jemand, wären nach einem neuen Namen alle alten Fassungen verschwunden.
+CREATE TRIGGER edition_name_follows BEFORE UPDATE OF author_name ON edition
+WHEN NOT EXISTS (SELECT 1 FROM document d JOIN verification v ON v.member_id = d.owner_id AND v.status = 'confirmed'
+                 WHERE d.id = NEW.document_id AND v.confirmed_name = NEW.author_name)
+BEGIN SELECT RAISE(ABORT, 'edition: nur der bestätigte Name'); END;
+CREATE TRIGGER verification_new_name AFTER INSERT ON verification WHEN NEW.status = 'confirmed'
+BEGIN UPDATE edition SET author_name = NEW.confirmed_name WHERE author_name <> NEW.confirmed_name AND document_id IN (SELECT id FROM document WHERE owner_id = NEW.member_id); END;
+CREATE TRIGGER verification_changed_name AFTER UPDATE OF status, confirmed_name ON verification WHEN NEW.status = 'confirmed'
+BEGIN UPDATE edition SET author_name = NEW.confirmed_name WHERE author_name <> NEW.confirmed_name AND document_id IN (SELECT id FROM document WHERE owner_id = NEW.member_id); END;
+-- Freigeben, ablehnen, verbergen und wieder zeigen darf nur, wer jetzt im Team ist. Vorläufig verbergen darf auch die Seite selbst («system»).
+-- Über Eigenes entscheidet so niemand, denn wer im Team ist, hat keine Fassungen (edition_not_by_team, member_joins_team).
+CREATE TRIGGER edition_team_decides BEFORE UPDATE OF decided_by, decided_at ON edition
+WHEN (NEW.decided_by IS NOT OLD.decided_by OR NEW.decided_at IS NOT OLD.decided_at)
+ AND NOT (NEW.decided_by = 'system' AND NEW.state = 'hidden')
+ AND NOT EXISTS (SELECT 1 FROM member m WHERE m.id = NEW.decided_by AND m.role = 'team' AND m.status = 'active')
+BEGIN SELECT RAISE(ABORT, 'edition: nur das Team entscheidet'); END;
+
+-- Ein Ergebnis rechnet jemand aus dem Team, oder es ist die unveränderte Kopie von einer Fassung mit gleicher «basis».
+CREATE TRIGGER edition_result_source BEFORE INSERT ON edition_result
+WHEN (NEW.copied_from IS NULL AND NOT EXISTS (SELECT 1 FROM member m WHERE m.id = NEW.computed_by AND m.role = 'team' AND m.status = 'active'))
+  OR (NEW.copied_from IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM edition_result r
+        JOIN edition a ON a.document_id = r.document_id AND a.number = r.number
+        JOIN edition b ON b.document_id = NEW.document_id AND b.number = NEW.number AND b.basis = a.basis
+        WHERE r.document_id = NEW.document_id AND r.number = NEW.copied_from AND r.model_commit = NEW.model_commit AND r.model_version = NEW.model_version
+          AND r.data_as_of = NEW.data_as_of AND r.card = NEW.card AND r.result = NEW.result AND r.computed_by = NEW.computed_by AND r.computed_at = NEW.computed_at))
+BEGIN SELECT RAISE(ABORT, 'edition_result: nur aus dem Team oder unverändert kopiert'); END;
+-- INSERT OR REPLACE löst in SQLite weder die Regel fürs Ändern noch eine fürs Löschen aus. Darum diese zwei.
+CREATE TRIGGER edition_result_once BEFORE INSERT ON edition_result
+WHEN EXISTS (SELECT 1 FROM edition_result r WHERE r.document_id = NEW.document_id AND r.number = NEW.number AND r.model_commit = NEW.model_commit)
+BEGIN SELECT RAISE(ABORT, 'edition_result: schon abgelegt, ersetzen nur als Berichtigung'); END;
+CREATE TRIGGER edition_result_stays BEFORE DELETE ON edition_result
+WHEN EXISTS (SELECT 1 FROM edition e WHERE e.document_id = OLD.document_id AND e.number = OLD.number)
+BEGIN SELECT RAISE(ABORT, 'edition_result: bleibt bei seiner Fassung'); END;
+-- Eine falsche Zahl lässt sich nur als Berichtigung ersetzen. Das Datum steht danach auf der Seite.
+CREATE TRIGGER edition_result_is_frozen BEFORE UPDATE ON edition_result
+WHEN NEW.corrected_at IS NULL OR NEW.corrected_at IS OLD.corrected_at
+  OR NEW.document_id <> OLD.document_id OR NEW.number <> OLD.number OR NEW.model_commit <> OLD.model_commit
+  OR NOT EXISTS (SELECT 1 FROM member m WHERE m.id = NEW.computed_by AND m.role = 'team' AND m.status = 'active')
+BEGIN SELECT RAISE(ABORT, 'edition_result: eingefroren, ausser als Berichtigung durch das Team'); END;
+
+-- Ohne Einwilligung bleibt nichts öffentlich. Die Arbeitsfassung bleibt privat bestehen.
+CREATE TRIGGER consent_withdrawn AFTER UPDATE OF withdrawn_at ON consent WHEN NEW.purpose = 'publish' AND NEW.withdrawn_at IS NOT NULL
+BEGIN DELETE FROM edition WHERE document_id = NEW.object; END;
+-- In den Papierkorb legen nimmt alles Öffentliche weg, auch den geheimen Link.
+CREATE TRIGGER document_trashed AFTER UPDATE OF deleted_at ON document WHEN NEW.deleted_at IS NOT NULL AND OLD.deleted_at IS NULL
+BEGIN
+  DELETE FROM edition WHERE document_id = NEW.id;
+  UPDATE document SET share_token = NULL WHERE id = NEW.id;
+END;
+-- Eine Fassung verschwindet einzeln (Widerruf, Papierkorb): Die Adresse sagt danach «gelöscht am».
+CREATE TRIGGER edition_gone AFTER DELETE ON edition
+BEGIN
+  INSERT OR REPLACE INTO tombstone (code, number, kind, gone_on)
+    SELECT code, OLD.number, kind, date('now') FROM document WHERE id = OLD.document_id AND OLD.published_at IS NOT NULL;
+  UPDATE document SET public_edition = (SELECT max(number) FROM edition WHERE document_id = OLD.document_id AND state = 'public' AND withdrawn_at IS NULL)
+    WHERE id = OLD.document_id;
+END;
+-- Das ganze Dokument verschwindet, auch weil jemand das Konto löscht. Die Kopie einer gemeldeten Stelle bleibt nur in Rechtsfällen.
+CREATE TRIGGER document_gone BEFORE DELETE ON document
+BEGIN
+  INSERT OR REPLACE INTO tombstone (code, number, kind, gone_on)
+    SELECT OLD.code, number, OLD.kind, date('now') FROM edition WHERE document_id = OLD.id AND published_at IS NOT NULL;
+  UPDATE ticket SET evidence = NULL WHERE document_id = OLD.id
+    AND NOT (kind IN ('insult', 'threat', 'private_data', 'identity', 'unlawful') AND (state <> 'closed' OR result = 'hidden'));
+END;

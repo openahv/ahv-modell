@@ -1,0 +1,44 @@
+// Die Liste der Bausteine und was sie einander liefern.
+//
+// Ein Baustein ist ein Ordner unter server/src/ mit einer index.js. Sie gibt ab, was sie hat:
+//
+//   export const routes = { getProfile, saveProfile };        Aufrufe aus der Schnittstelle, der Name ist die operationId
+//   export const pages = [{ … }];                             Seiten mit eigenem Titel, siehe seiten.js
+//   export const exportFor = async (memberId) => ({ … });     eigene Daten einer Person, für «Meine Daten»
+//   export const noticesFor = async (memberId) => [ … ];      Hinweise nach dem Anmelden, Form notices in Session
+//   export const cases = async () => [ … ];                   was auf das Team wartet, Form Case
+//   export const caseOf = async (kind, ref) => ({ … });       ein einzelner Fall, null wenn er nicht hierher gehört
+//
+// Aufgaben meldet ein Baustein selbst mit task() an.
+
+let parts = {};
+
+/** Setzt die Liste. Das tut nur app.js (und ein Test). */
+export function useParts(next) {
+  parts = next;
+}
+
+const offering = (name) => Object.entries(parts).filter(([, part]) => typeof part[name] === "function");
+
+/** Eigene Daten einer Person aus allen Bausteinen: `{ konten: { … }, dokumente: { … } }`. Benutzt «konten». */
+export async function exportOf(memberId) {
+  const result = {};
+  for (const [name, part] of offering("exportFor")) result[name] = await part.exportFor(memberId);
+  return result;
+}
+
+/** Alle Hinweise für eine Person. Benutzt «konten» nach dem Anmelden. */
+export const noticesOf = async (memberId) => (await Promise.all(offering("noticesFor").map(([, part]) => part.noticesFor(memberId)))).flat();
+
+/** Alles, was auf das Team wartet, das Dringendste zuerst. Benutzt «verwaltung». */
+export const allCases = async () =>
+  (await Promise.all(offering("cases").map(([, part]) => part.cases()))).flat().sort((a, b) => a.due_at.localeCompare(b.due_at));
+
+/** Ein Fall, egal aus welchem Baustein. */
+export async function findCase(kind, ref) {
+  for (const [, part] of offering("caseOf")) {
+    const found = await part.caseOf(kind, ref);
+    if (found) return found;
+  }
+  return null;
+}
