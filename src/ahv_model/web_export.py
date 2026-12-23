@@ -1996,18 +1996,20 @@ def sliders_without_effect() -> tuple[str, ...]:
     return tuple(without_effect)
 
 
-def site_setting(parameter: Parameter, value: float) -> Setting:
+def site_setting(parameter: Parameter, value: float | Mapping[str, Any]) -> Setting:
     """The setting the website sends for a slider on ``value``.
 
     A support point for a development (Entscheid Q-2.12 (Stützpunkte für Entwicklungen)), else the
-    number.
+    number. A setting that is already written out (a reform, a support point with its start) stays.
     """
+    if isinstance(value, Mapping):
+        return value
     if is_development(parameter, inputs().parameter_set):
         return {"support": value}
     return value
 
 
-def site_settings(values: Mapping[str, float]) -> dict[str, Setting]:
+def site_settings(values: Mapping[str, float | Mapping[str, Any]]) -> dict[str, Setting]:
     """Numbers of sliders as the website sends them (:func:`site_setting`).
 
     For an example or an address of the website that names only numbers.
