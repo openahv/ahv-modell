@@ -87,7 +87,7 @@ Art, `set_by` und Quellen.
   ([L-4 Stochastische Projektion](L-4-stochastische-projektion.md)).
 
 **Wirkung:** 2040 wirken die Annahmen nach dem Horizont nicht. Auf den Fonds 2130 wirken ihre Bandbreiten zwischen
-+2,1 und −1,9 (reale Rendite) und −1’641,0 und +1’299,1 Prozentpunkten einer Jahresausgabe (Strukturfaktor); die
++0,2 und −0,2 (reale Rendite) und −1’627,8 und +1’265,7 Prozentpunkten einer Jahresausgabe (Strukturfaktor); die
 Rangfolge steht in [Entscheid L-3.2 (Grösste Hebel)](L-3-sensitivitaet-und-unsicherheit.md#l-3-2) (Kapitel
 «Unsicherheit», Tabelle der Sensitivität, erzeugt von `uv run ahv build-docs`).
 
@@ -119,8 +119,8 @@ Fonds 2130, und der Text nennt den grössten Hebel insgesamt und den grössten u
 
 1. Der Text nennt die Hebel nur über Variablen, die `uv run ahv build-docs` aus der Tabelle der Sensitivität rechnet.
 2. Ein Beispiel aus dem heutigen Lauf (Variablen `longterm.lever_first` und `longterm.lever_assumption` in
-   `docs/_variables.yml`): Am stärksten wirkt die Lebenserwartung der Szenarien des BFS, unter den eigenen Annahmen
-   nach dem Horizont der Strukturfaktor nach 2040. Massgebend ist die Rechnung, nicht dieses Beispiel.
+   `docs/_variables.yml`): Am stärksten wirkt der Strukturfaktor nach 2040, eine eigene Annahme. Von den Komponenten der
+   Szenarien des BFS wirkt die Lebenserwartung am stärksten. Massgebend ist die Rechnung, nicht dieses Beispiel.
 
 **Begründung:** Eine Rangfolge von Hand veraltete mit jeder Änderung einer Annahme. Aus derselben Tabelle gerechnet,
 die der Bericht zeigt, stimmt sie immer
@@ -128,10 +128,10 @@ die der Bericht zeigt, stimmt sie immer
 Wirkungen über 90 Jahre und unterscheidet die Hebel darum am deutlichsten; das Umlageergebnis 2100 zeigt der Tornado
 daneben.
 
-Zwei Superlative stehen getrennt, weil sie Verschiedenes sagen. Im heutigen Lauf ist der grösste Hebel die
-Lebenserwartung der Szenarien «tief» und «hoch» des BFS, eine amtliche Komponente ab 2026 und keine eigene Annahme.
-Unter den eigenen Annahmen nach dem Horizont wirkt dort der Strukturfaktor nach 2040 am stärksten
-([Entscheid B-1.4 (Strukturfaktor nach 2040)](B-1-loehne.md#b-1-4)); bei ihm zählt die eigene Wahl am meisten. Ändert
+Zwei Superlative stehen getrennt, weil sie Verschiedenes sagen können. Im heutigen Lauf fallen sie zusammen: Der grösste Hebel ist der
+Strukturfaktor nach 2040, eine eigene Annahme
+([Entscheid B-1.4 (Strukturfaktor nach 2040)](B-1-loehne.md#b-1-4)). Bei ihm zählt die eigene Wahl am meisten. Bis Version 1.0 lag die
+Lebenserwartung der Szenarien «tief» und «hoch» des BFS vorn, eine amtliche Komponente ab 2026. Sie folgt jetzt knapp dahinter. Ändert
 sich eine Annahme, nennt der Text über die Variablen den neuen Hebel. Die Lebenserwartung der Referenz liegt 2100
 unter jener von UNO und Eurostat, und die Periodensterbetafeln 2023 des BFS steigen nach 2055 schneller; für die AHV
 ist die Referenz damit eher günstig
@@ -143,12 +143,12 @@ ist die Referenz damit eher günstig
 **Verworfene Alternativen:**
 
 - Eine Rangfolge von Hand im Text: veraltete still mit jeder Änderung.
-- Nur ein Superlativ: verdeckte, dass der grösste Hebel amtlich ist und nicht aus einer eigenen Annahme kommt.
+- Nur ein Superlativ: verdeckte, ob der grösste Hebel amtlich ist oder aus einer eigenen Annahme kommt.
 - Rangfolge nach dem Umlageergebnis eines Jahres: sammelt weniger Wirkung als der Fonds; der Tornado zeigt es trotzdem.
 
-**Wirkung:** Im heutigen Lauf wirkt auf den Fonds 2130 die Lebenserwartung (BFS tief und hoch) mit +1’746,3 und
-−1’285,8, der Strukturfaktor nach 2040 mit −1’641,0 und +1’299,1 und das reale Lohnwachstum nach 2040 mit −1’124,0
-und +806,9 Prozentpunkten einer Jahresausgabe; das sind die drei breitesten Spannweiten (Kapitel «Unsicherheit»,
+**Wirkung:** Im heutigen Lauf wirkt auf den Fonds 2130 der Strukturfaktor nach 2040 mit −1’627,8 und +1’265,7, die
+Lebenserwartung (BFS tief und hoch) mit +1’600,7 und −1’228,1 und die Einwanderungen (BFS tief und hoch) mit −1’758,0
+und +1’043,8 Prozentpunkten einer Jahresausgabe; das sind die drei breitesten Spannweiten (Kapitel «Unsicherheit»,
 Tabelle der Sensitivität, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Funktion `lever_variables` in `src/ahv_model/docs_longterm.py`; Variablen `longterm.lever_first`,
@@ -194,9 +194,9 @@ geltenden Ordnung ohne Reformen
 - Eine Zerlegung, die die Treiber nacheinander einsetzt: Das Ergebnis hinge an der Reihenfolge.
 - Eine Zerlegung des Fonds: mischte Zins und Zinseszins in jeden Treiber.
 
-**Wirkung:** Von 2040 bis 2130 steigt das Umlageergebnis im Referenzszenario von −4,0 auf 11,4 Prozent der Ausgaben
-(+15,4 Prozentpunkte). Die Demografie senkt es um 24,4 Prozentpunkte, der Strukturfaktor hebt es um 27,5, der
-Mischindex um 14,4, die Mehrwertsteuer um 1,6; Rentenhöhe, Hinterlassene und übrige Ausgaben senken es um 3,7 (Kapitel
+**Wirkung:** Von 2040 bis 2130 steigt das Umlageergebnis im Referenzszenario von −4,2 auf 10,6 Prozent der Ausgaben
+(+14,9 Prozentpunkte). Die Demografie senkt es um 24,3 Prozentpunkte, der Strukturfaktor hebt es um 27,3, der
+Mischindex um 14,0, Mehrwertsteuer und übrige Einnahmen um 1,7; Rentenhöhe, Hinterlassene und übrige Ausgaben senken es um 3,8 (Kapitel
 «Unsicherheit», Zerlegung des Umlageergebnisses, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Funktion `drivers_of_share` in `src/ahv_model/finance/drivers.py`, Tabelle `share_drivers_table` in
@@ -247,8 +247,8 @@ Beiträge ([Entscheid B-4.3 (Kalibrierungsfaktor der Beiträge)](B-4-beitraege.m
 Horizont mit ihren Vergleichsläufen
 ([Entscheid L-2.4 (Vergleichsläufe zur Lebenserwartung)](L-2-alternative-parametersaetze.md#l-2-4)); Renten,
 Mehrwertsteuer und Grenzgänger nach 2040 mit der Zerlegung des Umlageergebnisses
-([Entscheid L-3.3 (Zerlegung des Umlageergebnisses)](L-3-sensitivitaet-und-unsicherheit.md#l-3-3)); die verfehlten
-Schwellen der Prüfung an der Vergangenheit
+([Entscheid L-3.3 (Zerlegung des Umlageergebnisses)](L-3-sensitivitaet-und-unsicherheit.md#l-3-3)); die verfehlte
+Schwelle der Prüfung an der Vergangenheit
 ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)); und eine
 Tabelle weiterer Unklarheiten, etwa die Beiträge der Selbstständigen und Nichterwerbstätigen
 ([Entscheid B-4.1 (Beiträge aus den AHV-pflichtigen Einkommen)](B-4-beitraege.md#b-4-1)).
@@ -302,7 +302,7 @@ sich in einem Jahr ändert, was sich seit dem Start zusammenzählt und wo der Fo
    - pro Jahr (Mrd. Franken): Ausgaben, Einnahmen ohne Kapitalertrag, Zinsen des Fonds, Ergebnis des Jahres (Einnahmen
      minus Ausgaben plus Zinsen);
    - zusammengezählt seit dem ersten Jahr mit einer Wirkung (Mrd. Franken): Einnahmen minus Ausgaben, Zinsen, Änderung des
-     Fonds;
+     Fonds, dazu eine Zeile «Anderer Startwert», wenn die Einstellung den Fonds im Basisjahr ändert;
    - den Stand der Grösse, die auch die Grafik zeigt, ohne und mit der Einstellung. Eine Differenz in Prozentpunkten gibt es
      nicht mehr.
 
@@ -318,8 +318,8 @@ Differenz in Prozentpunkten, für feste Jahre.
 
 **Begründung:** Eine Person mit drei oder fünf Einstellungen sieht eine Linie und kann nicht sagen, welcher Hebel sie
 bewegt. Ein Beispiel: Gewicht der Löhne 25 Prozent ab 2029, Bundesbeitrag 24,8 Prozent ab 2028 und eine Geburtenziffer
-von 1,2 zusammen heben den Fonds 2070 auf 262,8 Prozent (Basisfall: −86,4). Allein bringt der Mischindex +129,5 Punkte,
-der Bundesbeitrag +242, die Geburtenziffer −20 und ihr Start beim Messwert −11; das Zusammenwirken ist +9. Wer die Linie nur als Ganzes sieht,
+von 1,2 zusammen heben den Fonds 2070 auf 220,1 Prozent (Basisfall: −111,8). Allein bringt der Mischindex +126,9 Punkte,
+der Bundesbeitrag +238, die Geburtenziffer −25 und ihr Start beim Messwert −13; das Zusammenwirken ist +5. Wer die Linie nur als Ganzes sieht,
 schreibt sie dem falschen Hebel zu.
 
 Es gibt zwei Gründe für ein Zusammenwirken. Erstens hängen Einnahmen an Ausgaben: Der Bund zahlt einen festen Anteil
@@ -334,7 +334,7 @@ von 26 Prozent ab 2029 stand 2030 +3,7 Milliarden; sie erwartete 7,4, zwei Jahre
 nicht, was sie zeigt. Der Fonds stieg 2100 um «+626,2» Prozentpunkte, während die Grafik daneben einen Stand in Prozent zeigt;
 gelesen wurden 626 Milliarden. Und bei einer Rendite von 2,2 statt 2 Prozent standen Ausgaben, Einnahmen und Ergebnis auf
 0,00, der Fonds änderte sich trotzdem, weil die Zeile mit den Zinsen fehlte. Jetzt steht 2030 +3,7 pro Jahr und +7,3
-zusammen seit 2029 (3,63 und 3,67), mit Zinsen +7,5, und der Fonds steht bei 101,2 statt 89,4 Prozent. Bei der Rendite steht
+zusammen seit 2029 (3,63 und 3,68), mit Zinsen +7,5, und der Fonds steht bei 99,0 statt 87,2 Prozent. Bei der Rendite steht
 alles in der Zeile der Zinsen.
 
 Die Verteilung von $Z$ auf die Hebel hat keine eindeutige Lösung. Shapley-Werte teilen $Z$ gerecht auf, brauchen aber
@@ -345,7 +345,7 @@ jeder Lauf bleibt gemerkt, ein verschobener Regler kostet einen Lauf.
 *Der Fonds in Prozent.* Der Prozentwert ist der Bestand dividiert durch die Ausgaben desselben Jahres. Ein Hebel, der
 die Ausgaben um 1 Milliarde pro Jahr senkt, gibt dem Fonds nach zehn Jahren rund 10 Milliarden samt Zins; das sind bei
 Ausgaben von 85 Milliarden etwa 12 Prozentpunkte, nicht einer. Dass auch der Nenner sinkt, verstärkt das nur wenig:
-Beim Mischindex mit 25 Prozent Löhnen kommen 2040 von 10,1 Punkten +9,2 vom Bestand und +0,9 von den Ausgaben
+Beim Mischindex mit 25 Prozent Löhnen kommen 2040 von 9,8 Punkten +9,2 vom Bestand und +0,7 von den Ausgaben
 ([Fonds in Prozent: Zähler und Nenner](../hebelwirkung.md#der-fonds-in-prozent-zähler-und-nenner)). Die Webseite
 zeigt darum den Stand ohne und mit der Einstellung und daneben die Änderung in Milliarden Franken.
 
