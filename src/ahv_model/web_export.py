@@ -44,7 +44,7 @@ import numpy as np
 import pandas as pd
 from ruamel.yaml import YAML
 
-from ahv_model import paths, web_pots, web_stochastic
+from ahv_model import paths, web_pots, web_statistics, web_stochastic
 from ahv_model.bandwidth import BAND_FILE, BAND_QUANTITIES, band_for_site, read_band
 from ahv_model.decisions import (
     PARTS,
@@ -73,6 +73,7 @@ from ahv_model.parameters import (
     ParameterKind,
     ParameterSet,
     Reform,
+    ReformStage,
     ResolvedParameters,
     ResolvedTable,
     Scenario,
@@ -854,6 +855,20 @@ def rate_runs(resolved: ResolvedParameters) -> dict[str, list[float]]:
     return {rate: [float(value) for value in np.asarray(resolved[rate])] for rate in rates}
 
 
+def law_runs(resolved: ResolvedParameters, values: Mapping[str, Setting]) -> dict[str, list[float]]:
+    """The laws a setting changes, as the run uses them, per year (Entscheid Q-2.13).
+
+    The card of a law draws the stages of the reform from here, so the rule of the transition
+    stands only in the model.
+    """
+    parameter_set = inputs().parameter_set
+    return {
+        name: [float(value) for value in np.asarray(resolved[name])]
+        for name in values
+        if is_law(parameter_set[name], parameter_set)
+    }
+
+
 def cards() -> dict[str, Any]:
     """The developments with support points for the website: past, trend and support years.
 
@@ -1382,6 +1397,7 @@ def site_data(runs: list[SiteRun] | None = None) -> dict[str, Any]:
         "runs": {site_run.id: run_entry(site_run) for site_run in runs or site_runs()},
         "observed": observed(),
         "cards": cards(),
+        "statistics": web_statistics.statistics(data.parameter_set),
         "back_calculation": back_calculation(),
         "bsv": bsv_projections(),
         "bandwidth": band_for_site(read_band(), years[0]),
@@ -1432,10 +1448,13 @@ def _is_number(value: object) -> bool:
 Setting = float | Mapping[str, Any]
 """One setting of the website: a number, ``{"support": level}`` for a development or
 ``{"reform": {"value": …, "start": …, "per_year": …}}`` for a law. A development may add
-``"near": {"year": …, "level": …}``, a second support point before the horizon, and
-``"from_measured": true|false``, the switch for the start at the last measured value (without it
-the start follows the support points, Entscheid Q-2.12, point 6); ``{"from_measured": true}`` alone
-starts the path at the measured value without any support point."""
+``"near": [{"year": …, "level": …}, …]``, more support points in other years (Entscheid Q-2.12,
+point 7), and ``"from_measured": true|false``, the switch for the start at the last measured value
+(without it the start follows the support points, Entscheid Q-2.12, point 6);
+``{"from_measured": true}`` alone starts the path at the measured value without any support point,
+and a list ``near`` alone holds points without one at the horizon. Links from before the list hold
+one point without the brackets. A reform may add ``"then": [{"value": …, "start": …,
+"per_year": …}, …]``, its later stages (Entscheid Q-2.13, point 7)."""
 
 DEVELOPMENT_KEYS = frozenset({"support", "near", "from_measured"})
 """The keys of the setting of a development."""
@@ -1478,19 +1497,19 @@ def _setting_problem(
     development = is_development(parameter, parameter_set)
     if isinstance(setting, Mapping):
         keys = set(setting)
-        if keys <= DEVELOPMENT_KEYS and keys & {"support", "from_measured"}:
+        if keys <= DEVELOPMENT_KEYS and keys:
             if not development or ("from_measured" in keys and parameter.measured is None):
                 return {"code": "no_support"}
             if "from_measured" in keys and not isinstance(setting["from_measured"], bool):
                 return {"code": "bad_request"}
             if "near" in keys:
-                if "support" not in keys:
+                if "support" not in keys and not isinstance(setting["near"], list):
                     return {"code": "bad_request"}
                 problem = _near_problem(parameter_set, parameter, setting["near"])
                 if problem is not None:
                     return problem
             if "support" not in keys:
-                return None  # the switch alone
+                return None  # the switch or the points in other years alone
             value = setting["support"]
         elif set(setting) == {"reform"} and isinstance(setting["reform"], Mapping):
             reform = setting["reform"]
@@ -1514,37 +1533,98 @@ def _setting_problem(
     return None
 
 
+def near_points(setting: Mapping[str, Any]) -> list[Any]:
+    """The support points of a development in other years than the one of its slider.
+
+    A link from before the list holds one point without the brackets.
+    """
+    near = setting.get("near", [])
+    return near if isinstance(near, list) else [near]
+
+
+def _near_years(parameter_set: ParameterSet, parameter: Parameter) -> tuple[int, int]:
+    """First and last year of the other support points of a development.
+
+    The official path takes them between the base year and its horizon, the assumption that
+    continues it between the horizon and the last model year (Entscheid Q-2.12, point 7).
+    """
+    if parameter.continues is not None:
+        horizon = parameter_set[parameter.continues].horizon
+        return (horizon or parameter_set.years.start) + 1, parameter_set.years.end - 1
+    return parameter_set.years.start + 1, (parameter.horizon or 0) - 1
+
+
 def _near_problem(
     parameter_set: ParameterSet, parameter: Parameter, near: object
 ) -> dict[str, Any] | None:
-    """The problem of the near support point of a development, or ``None``.
-
-    The near point sets the level of the own path in a year between the base year and the horizon
-    of the official path (Entscheid Q-2.12); the continuation after the horizon has none.
-    """
-    if not isinstance(near, Mapping) or set(near) != {"year", "level"}:
+    """The first problem of the support points in other years (:func:`near_points`), or ``None``."""
+    points = near_points({"near": near})
+    if not points or not all(
+        isinstance(point, Mapping) and set(point) == {"year", "level"} for point in points
+    ):
         return {"code": "bad_request"}
-    first, last = parameter_set.years.start + 1, (parameter.horizon or 0) - 1
-    year, level = near["year"], near["level"]
-    if parameter.continues is not None or parameter.slider is None:
-        return {"code": "no_near"}
-    if not (_is_number(year) and float(year).is_integer() and first <= year <= last):
-        return {"code": "bad_near_year", "first": first, "last": last}
-    if not _is_number(level):
-        return {"code": "not_a_number"}
-    low, high = parameter.slider.site_range
-    if not low <= level <= high:
-        return {"code": "outside_range", "value": float(level), "min": low, "max": high}
+    slider = parameter.slider
+    assert slider is not None
+    first, last = _near_years(parameter_set, parameter)
+    low, high = slider.site_range
+    for point in points:
+        year, level = point["year"], point["level"]
+        if not (_is_number(year) and float(year).is_integer() and first <= year <= last):
+            return {"code": "bad_near_year", "first": first, "last": last}
+        if not _is_number(level):
+            return {"code": "not_a_number"}
+        if not low <= level <= high:
+            return {"code": "outside_range", "value": float(level), "min": low, "max": high}
+    if len({int(point["year"]) for point in points}) < len(points):
+        return {"code": "same_year_twice"}
     return None
+
+
+STAGE_KEYS = frozenset({"value", "start", "per_year"})
+"""The keys of one stage of a reform; ``per_year`` may be left out."""
+
+
+def reform_stages(reform: Mapping[str, Any]) -> list[Any]:
+    """The stages of a reform: the first one and those under ``then`` (Entscheid Q-2.13)."""
+    later = reform.get("then") or []
+    first = {key: value for key, value in reform.items() if key != "then"}
+    return [first, *later] if isinstance(later, list) else [first, later]
 
 
 def _reform_problem(
     parameter_set: ParameterSet, parameter: Parameter, reform: Mapping[str, Any]
 ) -> dict[str, Any] | None:
-    """The problem of the start year and the transition of a reform, or ``None``."""
-    if not {"value", "start"} <= set(reform) <= {"value", "start", "per_year"}:
-        return {"code": "bad_request"}
-    start, per_year = reform["start"], reform.get("per_year")
+    """The first problem of the stages of a reform, or ``None``.
+
+    The value of the first stage is checked with the numbers of all settings
+    (:func:`_setting_problem`).
+    """
+    stages = reform_stages(reform)
+    for stage in stages:
+        if not isinstance(stage, Mapping) or not {"value", "start"} <= set(stage) <= STAGE_KEYS:
+            return {"code": "bad_request"}
+        problem = _stage_problem(parameter_set, parameter, stage)
+        if problem is not None:
+            return problem
+    if any(later["start"] <= earlier["start"] for earlier, later in pairwise(stages)):
+        return {"code": "bad_stages"}
+    slider = parameter.slider
+    assert slider is not None
+    low, high = slider.site_range
+    for stage in stages[1:]:
+        if not _is_number(stage["value"]):
+            return {"code": "not_a_number"}
+        if not low <= stage["value"] <= high:
+            value = float(stage["value"])
+            return {"code": "outside_range", "value": value, "min": low, "max": high}
+    return None
+
+
+def _stage_problem(
+    parameter_set: ParameterSet, parameter: Parameter, stage: Mapping[str, Any]
+) -> dict[str, Any] | None:
+    """The problem of the start year and the transition of one stage, or ``None``."""
+    start, per_year = stage["start"], stage.get("per_year")
     first, last = parameter_set.years.start + 1, parameter_set.years.end
     if not (_is_number(start) and float(start).is_integer() and first <= start <= last):
         return {"code": "bad_start", "first": first, "last": last}
@@ -1567,26 +1647,17 @@ def _override(
     official = parameter.kind == ParameterKind.OFFICIAL
     kind = ParameterKind.ASSUMPTION.value if official else None
     if isinstance(setting, Mapping) and DEVELOPMENT_KEYS & set(setting):
-        assert year is not None
-        level = float(setting["support"]) if "support" in setting else scenario_level
-        assert level is not None
-        form: dict[str, Any] = {"support": {year: level}}
-        if "near" in setting:
-            near = setting["near"]
-            form["support"][int(near["year"])] = float(near["level"])
+        assert year is not None and scenario_level is not None
+        points = {int(point["year"]): float(point["level"]) for point in near_points(setting)}
+        if "support" in setting:
+            points[year] = float(setting["support"])
+        form: dict[str, Any] = {"support": dict(sorted((points or {year: scenario_level}).items()))}
         if "from_measured" in setting:
             form["from_measured"] = bool(setting["from_measured"])
         decision = SUPPORT_DECISION
     elif isinstance(setting, Mapping):
-        reform = setting["reform"]
-        per_year = reform.get("per_year")
-        form = {
-            "reform": Reform(
-                value=float(reform["value"]),
-                start=int(reform["start"]),
-                per_year=None if per_year is None else float(per_year),
-            )
-        }
+        first, *later = [_stage_fields(stage) for stage in reform_stages(setting["reform"])]
+        form = {"reform": Reform(**first, then=[ReformStage(**s) for s in later] or None)}
         decision = REFORM_DECISION
     else:
         form = {"value": float(setting)}
@@ -1597,6 +1668,16 @@ def _override(
         sources=[SourceRef(id=source_id(decision), at=decision)],
         rationale=text("settings_rationale"),
     )
+
+
+def _stage_fields(stage: Mapping[str, Any]) -> dict[str, Any]:
+    """The fields of a stage of a reform (:class:`ReformStage`) from a valid setting."""
+    per_year = stage.get("per_year")
+    return {
+        "value": float(stage["value"]),
+        "start": int(stage["start"]),
+        "per_year": None if per_year is None else float(per_year),
+    }
 
 
 def _as_reform(parameter_set: ParameterSet, parameter_id: str, setting: Setting) -> Setting:
@@ -1747,7 +1828,12 @@ def scenario_file_json(request: str) -> str:
     return to_json({"ok": True, "file": file, "name": f"{SETTINGS_FILE_ID}.yaml"})
 
 
-NEED_START = 2030
+REFORM_START = 2030
+"""Start year the website proposes for a reform of a law, a realistic one after parliament and vote
+(Entscheid Q-2.13, point 6). A plain number on a law in a link still means «at once from the year
+after the base year», so links from before this default compute as they did."""
+
+NEED_START = REFORM_START
 NEED_YEAR = 2050
 NEED_TARGET_PERCENT = 100.0
 """Defaults of the financing need: from 2030 on, the fund at the end of 2050 at 100 percent of one
@@ -1913,7 +1999,7 @@ def financing_need(
 
 
 def calculate(
-    based_on: str, values: Mapping[str, Setting], need: Mapping[str, int] | None = None
+    based_on: str, values: Mapping[str, Setting], need: Mapping[str, int] | bool | None = None
 ) -> dict[str, Any]:
     """Run the model with slider values and return the numbers of the website.
 
@@ -1924,17 +2010,19 @@ def calculate(
     values : Mapping[str, Setting]
         Parameter ID -> setting of its slider (:data:`Setting`). Empty: the official scenario
         itself.
-    need : Mapping[str, int] | None
+    need : Mapping[str, int] | bool | None
         ``{"start": …, "year": …}`` for the financing need (:func:`financing_need`); the defaults
-        without it.
+        without it. ``False`` leaves it out (``None`` in the result): it takes several runs, and
+        the website does not need it while a slider is still moving.
 
     Returns
     -------
     dict[str, Any]
         ``based_on``, ``values``, ``yearly`` (:func:`series`), ``growth`` (:func:`growth`),
         ``landmarks``, ``periods``, ``cards`` (:func:`card_runs`), ``emigration_limited_from``
-        (:func:`emigration_limited_from`), ``rates`` (:func:`rate_runs`), ``pots``
-        (:func:`ahv_model.web_pots.pots`) and ``financing_need`` (:func:`financing_need`).
+        (:func:`emigration_limited_from`), ``rates`` (:func:`rate_runs`), ``laws``
+        (:func:`law_runs`), ``pots`` (:func:`ahv_model.web_pots.pots`) and ``financing_need``
+        (:func:`financing_need`).
 
     Raises
     ------
@@ -1959,8 +2047,13 @@ def calculate(
         "cards": card_runs(yearly),
         "emigration_limited_from": emigration_limited_from(resolved, yearly),
         "rates": rate_runs(resolved),
+        "laws": law_runs(resolved, values),
         "pots": web_pots.pots(results, resolved),
-        "financing_need": financing_need(based_on, values, yearly, **dict(need or {})),
+        "financing_need": None
+        if need is False
+        else financing_need(
+            based_on, values, yearly, **(need if isinstance(need, Mapping) else {})
+        ),
     }
 
 

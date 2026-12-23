@@ -93,7 +93,7 @@ Ergebnisse der Sätze, in Klammern das Szenario des BFS, von dem sie ausgehen:
 
 Die Regler der Webseite ändern Zeitpfade ohne Sprung. Der Regler einer **Entwicklung** (Lebenserwartung,
 Geburtenziffer, Ein- und Auswanderung, Löhne, Preise, Rendite) setzt einen Stützpunkt: den Wert $L_k$ am amtlichen
-Horizont oder im Jahr 2130, bei Bedarf auch einen nahen Stützpunkt davor. Die eigene Linie ist der Pfad $S(t)$ plus eine
+Horizont oder im Jahr 2130, bei Bedarf auch weitere Punkte in anderen Jahren davor und danach. Die eigene Linie ist der Pfad $S(t)$ plus eine
 Abweichung $D(t)$, die im Basisjahr $y_0$ beim letzten gemessenen Wert $M$ beginnt (der Schalter «Ab dem Messwert beginnen»
 der Karte; voreingestellt an bei einem Stützpunkt bis zum Horizont, aus bei einem Wert nur für 2130; ohne ihn $d_0 = 0$), $d_0 = M - S(y_0)$, und durch die Abstände $d_k = L_k - S(y_k)$ geht; der erste Abschnitt beginnt sofort und kommt flach an, jeder
 spätere beginnt und endet flach ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](../entscheidungen/Q-2-parameter.md#q-2-12);
@@ -115,6 +115,10 @@ Funktion `reform_path`). Ohne $s$ gilt $v$ sofort, ab 2026 ist das der feste Wer
 $$
 R(t) = r_0 + \operatorname{sign}(v - r_0)\, \min\bigl(|v - r_0|,\; s\,(t - t_0 + 1)\bigr), \qquad t \ge t_0
 $$ {#eq-reform-uebergang}
+
+Eine Reform kann mehrere Stufen haben, zum Beispiel ein Referenzalter von 66 ab 2030 und von 67 ab 2036. Jede Stufe wendet
+dieselbe Formel auf den Pfad der früheren Stufen an; $r_0$ ist dann der Wert, der im Jahr vor ihrem Start erreicht ist (Funktion
+`staged_reform_path`).
 
 Für die Webseite gibt das Modell zu jeder Entwicklung mit Stützpunkten das **Tempo** zwischen den Stützpunkten, die
 mittlere Änderung pro Jahr, und den **Trend der Vergangenheit** aus, die Steigung der Ausgleichsgeraden über die

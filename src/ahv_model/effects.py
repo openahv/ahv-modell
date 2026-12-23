@@ -156,14 +156,23 @@ START_SUFFIX = ":measured_start"
 """Ending of the name of the lever for the start at the measured value of a development."""
 
 
+POINT_KEYS = frozenset({"support", "near"})
+"""The keys of the setting of a development that hold support points."""
+
+
+def has_points(setting: Mapping[str, Any]) -> bool:
+    """Whether the setting of a development has a support point, not only the switch."""
+    return bool(POINT_KEYS & set(setting))
+
+
 def start_on(setting: Any) -> bool:
     """Whether the setting of a development starts its path at the measured value.
 
     Explicit with ``"from_measured"``, else when it has a support point (up to the horizon).
     """
-    if not isinstance(setting, Mapping) or not {"support", "from_measured"} & set(setting):
+    if not isinstance(setting, Mapping) or not {"from_measured", *POINT_KEYS} & set(setting):
         return False
-    return bool(setting.get("from_measured", "support" in setting))
+    return bool(setting.get("from_measured", has_points(setting)))
 
 
 def split_levers(
@@ -197,7 +206,7 @@ def split_levers(
             if parameter not in switchable or not start_on(setting):
                 continue
             switches[f"{parameter}{START_SUFFIX}"] = {parameter: {"from_measured": True}}
-            if "support" in setting:
+            if has_points(setting):
                 card[parameter] = {**setting, "from_measured": False}
             else:
                 del card[parameter]

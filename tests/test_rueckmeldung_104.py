@@ -220,10 +220,10 @@ def test_a_bad_near_point_is_a_named_problem(setting: dict[str, Any], code: str)
     assert [p["code"] for p in problems] == [code]
 
 
-def test_a_continuation_takes_no_near_point() -> None:
+def test_a_point_of_the_continuation_lies_after_the_horizon() -> None:
     setting = {"support": 1.4, "near": {"year": 2030, "level": 1.2}}
     problems = web_export.slider_problems(parameter_set(), "base", {f"{TFR}_after_2055": setting})
-    assert [p["code"] for p in problems] == ["no_near"]
+    assert [p["code"] for p in problems] == ["bad_near_year"]
 
 
 @pytest.mark.parametrize("based_on", ["base", "low", "high"])

@@ -38,14 +38,22 @@ from the value of the year before, :math:`r_0`, towards the new value :math:`v` 
 
     R(t) = r_0 + \operatorname{sign}(v - r_0)\,
         \min\bigl(|v - r_0|,\; s\,(t - t_0 + 1)\bigr), \qquad t \ge t_0
+
+A reform may have several stages, each with its own value, start year and transition (Entscheid
+Q-2.13, point 7): every stage applies the same formula to the path of the stages before it, so
+:math:`r_0` is the value the path has reached in the year before the stage starts.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from itertools import pairwise
 
 import numpy as np
+
+Stage = tuple[float, int, float | None]
+"""One stage of a reform: new value, start year, largest change per year (``None``: at once)."""
 
 
 @dataclass(frozen=True)
@@ -178,3 +186,29 @@ def reform_path(
     first = float(own[before][-1])
     moved = np.minimum(abs(value - first), per_year * (years - start + 1))
     return np.where(before, own, first + np.sign(value - first) * moved)
+
+
+def staged_reform_path(own: np.ndarray, years: np.ndarray, stages: Iterable[Stage]) -> np.ndarray:
+    r"""The path of a reform with one or several stages (@eq-reform-uebergang).
+
+    Entscheid Q-2.13 (Reformen mit Startjahr und Übergang), point 7. Every stage applies
+    :func:`reform_path` to the path of the stages before it; with one stage it is that function.
+
+    Parameters
+    ----------
+    own : numpy.ndarray
+        The path without the reform, ``[year]``, in the unit of the parameter.
+    years : numpy.ndarray
+        Calendar years, ``[year]``.
+    stages : iterable of tuple
+        The stages in the order of their start years: value, start year, change per year.
+
+    Returns
+    -------
+    numpy.ndarray
+        The path of the reform, ``[year]``, in the unit of the parameter.
+    """
+    path = own
+    for value, start, per_year in stages:
+        path = reform_path(path, years, value, start, per_year)
+    return path

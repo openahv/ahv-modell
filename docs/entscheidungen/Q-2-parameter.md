@@ -532,6 +532,10 @@ Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist 
    bleibt stehen. Einwanderungen am unteren und Auswanderungen am oberen Rand zugleich rechnen durch, seit die
    Auswanderung eine Obergrenze hat
    ([Entscheid A-1.9 (Obergrenze der Auswanderung)](A-1-fortschreibung-der-bevoelkerung.md#a-1-9)).
+10. Neben jedem Regler einer Entwicklung, einer Rate oder eines Gesetzes steht, was dazu bekannt ist, jede Zahl mit Quelle: die
+    Messwerte oder die früheren Werte des Gesetzes, der letzte, tiefste und höchste davon, das Mittel über 10 und 30 Jahre (nur wenn
+    jedes Jahr gemessen ist), der Trend, und womit BFS und BSV rechnen. Veröffentlicht das BSV eine verwandte, aber andere
+    Grösse, sagt die Karte das.
 
 Gilt ab Version 1.1. Vorher setzte jeder Regler der Webseite einen festen Wert ab 2026, auch bei Entwicklungen, und an
 den Rändern der Wanderung und weit weg vom Pfad der Lebenserwartung brach der Lauf auf der Webseite mit einer Meldung
@@ -566,6 +570,9 @@ Webseite nicht unter der Untergrenze nach Entscheid A-3.5, der Untergrenze des 9
 ganze Bereich offen; was dort nicht zusammenpasst, bricht mit einer Meldung ab
 ([Entscheid Q-2.11 (Unstimmige Eingaben brechen den Lauf ab)](Q-2-parameter.md#q-2-11)).
 
+Wer eine Annahme selbst setzt, macht eine Prognose. Dafür braucht er dasselbe, was BFS und BSV vor sich haben: die Messreihe und die
+Annahmen der andern. Ohne sie sagt ein Regler nur, wie weit er sich schieben lässt, nicht, was ein Wert bedeutet.
+
 Ein Kalibrierungsfaktor misst im Basisjahr eine Differenz zwischen Statistik und Rechnung von unter einem Prozent und
 bleibt danach fest ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4)). Ein Zeitpfad
 würde ihn zu einer Annahme über die Zukunft machen, die einem fremden Verlauf folgen und Fehler der Mechanik verdecken
@@ -590,7 +597,7 @@ setzen können.
 
 **Im Modell:** Feld `slider` (`min`, `max`, `step`, `site`); `Slider`, `SiteRange` und die Prüfungen in
 `Parameter._check_value_and_range` und `scenario_problems` (`src/ahv_model/parameters.py`); `slider_problems` in
-`src/ahv_model/web_export.py`; Parameter ohne Regler: `reference_age_base_year`, `reference_age_women_cohort_1960` bis
+`src/ahv_model/web_export.py`; die Statistik der Karten in `src/ahv_model/web_statistics.py`; Parameter ohne Regler: `reference_age_base_year`, `reference_age_women_cohort_1960` bis
 `reference_age_women_cohort_1963`, `ahv21_last_cohort_old_reference_age`, `life_expectancy_tolerance_after_steering`;
 Kalibrierungsfaktoren `pension_calibration` und `contribution_calibration` (Regler 0,985 bis 1,005).
 
@@ -608,7 +615,11 @@ Kalibrierungsfaktoren `pension_calibration` und `contribution_calibration` (Regl
 `test_reference_ages_with_a_slider_do_not_describe_the_base_year`); `tests/test_reference_age.py`
 (`test_every_reference_age_parameter_is_a_slider_or_law_of_the_base_year`,
 `test_only_the_two_reform_sliders_have_a_slider`); `tests/test_parameters.py`
-(`test_constant_calibration_factors_that_no_scenario_file_changes`).
+(`test_constant_calibration_factors_that_no_scenario_file_changes`); `tests/test_web_stages.py`
+(`test_the_past_of_a_rate_is_the_published_series_as_a_share`,
+`test_the_measured_rates_agree_with_the_base_case_from_2017_on`,
+`test_the_past_of_a_law_and_since_when_its_value_holds`, `test_the_summary_names_the_extremes_and_only_complete_means`,
+`test_the_view_of_the_bsv_says_whether_it_is_the_same_quantity`).
 
 **Festgelegt von:** der KI (Claude).
 
@@ -745,12 +756,14 @@ den Stützpunkten geht.
    `validation/reference/bfs_annahmen_1981_2025.csv` (Quellen `bfs_geburten_geburtenziffer`, `bfs_lebenserwartung`,
    `bfs_wanderung_staatsangehoerigkeit` in `data/sources.yaml`, mit Prüfsumme), und ein Test vergleicht beide. Die Karte
    der Webseite nennt unter dem Diagramm, wo die Linie beginnt.
-7. **Naher Stützpunkt.** Zusätzlich zum Stützpunkt am Horizont kann man einen zweiten Punkt vor dem
-   Horizont setzen, zum Beispiel 2030, um den Verlauf bis 2055 zu formen. In der Einstellung heisst er
-   `near: {year, level}` neben `support`; in der Szenariodatei ist es ein zweiter Eintrag in `support`. Das Jahr liegt
-   nach dem Basisjahr und vor dem Horizont, der Wert im Bereich des Reglers; die Fortsetzung hat keinen. Liegt der
-   Stützpunkt am Horizont auf dem amtlichen Wert, bleibt er ein Knoten, an dem die Linie zum amtlichen Pfad
-   zurückkehrt. Die Schnellwahl «BFS tief» bleibt.
+7. **Weitere Stützpunkte.** Zusätzlich zum Stützpunkt am Horizont kann man beliebig viele Punkte in anderen Jahren
+   setzen, zum Beispiel 2030 und 2040, um den Verlauf genau zu formen, vor dem Horizont und danach. In der Einstellung
+   heissen sie `near: [{year, level}, …]`, beim amtlichen Parameter mit Jahren nach dem Basisjahr und vor dem Horizont,
+   bei seiner Fortsetzung mit Jahren nach dem Horizont und vor dem letzten; in der Szenariodatei sind es weitere Einträge in
+   `support`. Jeder Wert liegt im Bereich des Reglers, jedes Jahr kommt einmal vor. Die Punkte gelten auch ohne einen am
+   Horizont; danach bleibt der Abstand zum Pfad des Szenarios gleich (Punkt 3). Weicht ein früherer Punkt ab, ist ein
+   Punkt auf dem Wert des Szenarios ein Knoten: Dort kehrt die Linie zum Szenario zurück. Links von früher mit einem
+   einzelnen Punkt (`near: {year, level}`) rechnen gleich wie zuvor. Die Schnellwahl «BFS tief» bleibt.
 
 Gilt ab Version 1.1. Vorher setzte jeder Regler einer Entwicklung einen festen Wert ab 2026 (bis zum Horizont oder ab
 dem Jahr danach). Der Schalter «Ab dem Messwert beginnen» (Punkt 6) gilt ebenfalls ab Version 1.1.
@@ -771,6 +784,10 @@ zweiten Stützpunkt bleibt die Abweichung des Horizonts, so wie das Modell nach 
 weiterführt ([Entscheid A-3.1 (Geburten, Wanderung und Geschlechterverhältnis nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-1)).
 Würde der Wert 2130 so den Bereich verlassen, den der Regler der Fortsetzung zulässt, endet die Linie am Rand dieses
 Bereichs.
+
+Mit einem einzigen Zwischenpunkt liess sich eine eigene Prognose nur grob formen. Wer selbst prognostiziert, denkt in mehreren
+Etappen («bis 2032 wie zuletzt gemessen, dann langsam hinauf»), und er soll das neben den Messwerten und den Szenarien von BFS
+und BSV tun können. Die Formel gilt schon für beliebig viele Punkte; neu ist nur, dass die Webseite sie anbietet.
 
 Die Szenariodatei der Webseite macht jede Einstellung prüfbar: Wer eine Grafik der Webseite zeigt, kann die Datei
 weitergeben, und jede Person rechnet mit dem Code im Repo dieselben Zahlen nach. Die Werte gehören der Person, die sie
@@ -841,7 +858,12 @@ Bereichen der Webseite nach Entscheid Q-2.10.
 `test_a_switch_that_changes_nothing_is_no_deviation`,
 `test_measured_value_of_a_development_is_the_one_of_the_reference_file`,
 `test_a_near_support_point_shapes_the_path_up_to_the_horizon`,
-`test_a_bad_near_point_is_a_named_problem`, `test_no_stop_with_a_near_point_at_the_ends_of_the_range`).
+`test_a_bad_near_point_is_a_named_problem`, `test_no_stop_with_a_near_point_at_the_ends_of_the_range`); für mehrere
+Punkte `tests/test_web_stages.py` (`test_the_own_path_passes_through_every_point_before_and_after_the_horizon`,
+`test_one_point_without_brackets_is_the_list_with_that_point`,
+`test_points_without_one_at_the_horizon_keep_their_distance_to_the_scenario`,
+`test_a_later_point_on_the_value_of_the_scenario_brings_the_path_back`,
+`test_a_bad_list_of_points_is_a_named_problem`).
 
 **Nachführung (Bereiche der Wanderung):** Der Messwert am Anfang und der nahe Stützpunkt hatten zwei Ränder der Webseite
 verengt, weil dort die Bevölkerung früher leer lief. Mit der Obergrenze der Auswanderung
@@ -877,6 +899,15 @@ Wert des Vorjahres um höchstens einen festen Schritt pro Jahr zum neuen Wert, o
    springt nicht ([Entscheid C-4.2 (Rentenindex)](C-4-rentenanpassung.md#c-4-2)). Die Karte zeigt beide Anteile
    gekoppelt, «Löhne 25 % · Preise (LIK) 75 %»: Man tippt einen der beiden, der andere passt sich an, die Summe
    bleibt 100 %.
+6. **Vorschlag für das Startjahr.** Der Rechner schlägt für jede neue Reform 2030 vor, sofort (`REFORM_START` in
+   `src/ahv_model/web_export.py`); der Finanzierungsbedarf beginnt im selben Jahr. Das Jahr
+   steht ausgeschrieben im Link. Eine einzelne Zahl in einem Link heisst weiter «sofort ab 2026» (Punkt 4), alte Links rechnen
+   darum gleich wie bisher.
+7. **Mehrere Stufen.** Eine Reform kann mehrere Stufen haben, jede mit eigenem Wert, Startjahr und Übergang, zum Beispiel
+   Referenzalter 66 ab 2030 und 67 ab 2036. Jede Stufe beginnt nach der Stufe davor und wendet dieselbe Formel auf den Pfad der
+   früheren Stufen an: $r_0$ ist der Wert, der im Jahr davor erreicht ist, auch mitten in einem Übergang. Die erste Stufe steht wie
+   bisher in `reform`, die weiteren darunter in `then: [{value: …, start: …, per_year: …}, …]`; mit einer Stufe rechnet das
+   Modell bitgleich wie vorher.
 
 Gilt ab Version 1.1. Vorher setzte jeder Regler eines Gesetzes den Wert sofort ab 2026.
 
@@ -885,7 +916,8 @@ der Frauen in Schritten von drei Monaten pro Jahrgang an (Übergangsbestimmungen
 neuen Wert sofort ab 2026 setzt, zeigt die Wirkung eines Hebels, nicht die einer Reform, die frühestens einige Jahre
 nach einer Abstimmung gilt und schrittweise kommt. Mit Startjahr und Übergang lässt sich eine Reform so einstellen,
 wie sie vorgeschlagen wird, etwa «Referenzalter 67, ab 2030, +3 Monate pro Jahr»: 65 bis 2029, 65,25 im Jahr 2030 und
-67 ab 2037. Der Übergang bewegt sich auf den Schritten des Reglers, damit jeder Wert des Pfads einer ist, den der
+67 ab 2037. Der Vorschlag 2030 lässt Zeit für Botschaft, Parlament, Abstimmung und Verordnung: Bei AHV 21 vergingen vom Beschluss des
+Parlaments (17. Dezember 2021) bis zum Inkrafttreten (1. Januar 2024) gut zwei Jahre, ohne die Beratung davor. Ein Start 2026 wäre schon vorbei. Der Übergang bewegt sich auf den Schritten des Reglers, damit jeder Wert des Pfads einer ist, den der
 Regler auch einstellen kann. Das Referenzalter eines Jahres gilt für den Jahrgang, der in diesem Jahr das Referenzalter
 des geltenden Rechts erreicht ([Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle Module)](C-1-rentenalter-und-rentenbezug.md#c-1-1)).
 
@@ -899,14 +931,16 @@ des geltenden Rechts erreicht ([Entscheid C-1.1 (Referenzalter je Jahrgang, einm
 - Nur ein fester Wert ab 2026: zeigt keine Reform, wie sie vorgeschlagen wird.
 - Übergang als Zahl von Jahren: ergäbe bei einem Referenzalter Werte zwischen den Schritten des Reglers.
 - Ein gemeinsames Startjahr für alle Reformen: Reformen einzelner Gesetze beginnen verschieden.
+- Nur eine Stufe je Gesetz: Vorschläge haben oft mehrere Etappen (AHV 21 hob das Referenzalter der Frauen in Schritten an), und wer
+  sie nachstellt, müsste sie zu einem einzigen Übergang verbiegen.
 - Reformen auch für Entwicklungen und Kalibrierungsfaktoren: Eine Entwicklung ändert sich gleitend
   ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)), ein Kalibrierungsfaktor hat einen
   Wert für alle Jahre ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)).
 
 **Wirkung:** keine auf die Kernzahlen des Basisfalls; die Wirkung einer Reform zeigt die Webseite.
 
-**Im Modell:** Feld `reform` einer Abweichung (`Override`, `Reform`) und die Prüfungen in `_form_problems`
-(`src/ahv_model/parameters.py`); `reform_path` in `src/ahv_model/developments.py`; `is_law`, `_as_reform` und `slider_problems` in
+**Im Modell:** Feld `reform` einer Abweichung (`Override`, `Reform`, `ReformStage`) und die Prüfungen in `_form_problems`
+(`src/ahv_model/parameters.py`); `reform_path` und `staged_reform_path` in `src/ahv_model/developments.py`; `is_law`, `_as_reform` und `slider_problems` in
 `src/ahv_model/web_export.py`; Gleichung @eq-reform-uebergang im Kapitel «Unsicherheit».
 
 **Regler:** ja; Startjahr und Übergang bei den Reglern der Gesetze auf der Webseite.
@@ -915,7 +949,11 @@ des geltenden Rechts erreicht ([Entscheid C-1.1 (Referenzalter je Jahrgang, einm
 `test_a_reform_at_once_from_the_first_year_equals_the_plain_value`,
 `test_settings_the_website_does_not_offer_are_refused`,
 `test_a_scenario_file_with_a_form_that_does_not_fit_is_refused`); `tests/test_every_slider.py`
-(`test_a_reform_acts_from_its_start_year_on`, `test_a_transition_lies_between_the_law_and_the_reform_at_once`).
+(`test_a_reform_acts_from_its_start_year_on`, `test_a_transition_lies_between_the_law_and_the_reform_at_once`);
+`tests/test_web_stages.py` (`test_every_stage_starts_from_the_value_reached_the_year_before`,
+`test_a_stage_that_starts_in_the_middle_of_a_transition_goes_on_from_there`,
+`test_a_reform_with_one_stage_is_the_path_of_before`, `test_a_bad_stage_is_a_named_problem`,
+`test_a_scenario_file_holds_all_stages_and_all_points`).
 
 **Festgelegt von:** der KI (Claude).
 
