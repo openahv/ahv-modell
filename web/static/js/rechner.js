@@ -676,7 +676,8 @@ function change(id, setting, redraw = false, live = false) {
     if (!runs.moving()) setBusy();
     runs.move();
     clearTimeout(timer);
-    fade(nodes.need.node);
+    // Solange das Modell lädt, geht noch nichts mit: Dann gehört das ganze Ergebnis zur vorigen Einstellung.
+    fade(nodes.need.node, ...(state.ready ? [] : [nodes.column, nodes.deeper]));
     for (const [key, card] of cards) if (key === id || key === mergedInto(id)) card.draw();
     renderChips();
     if (state.effects) invalidateEffects();
