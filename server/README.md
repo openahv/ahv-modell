@@ -19,11 +19,11 @@ selbst laufen. Diese Seite gibt es nur auf dem Laptop. Die Webseite selbst baut 
 
 ## Drei Zustände der Seite
 
-| `OPENAHV_PLATTFORM=…` | Was man sieht | Wer antwortet |
-|---|---|---|
-| `aus` | die Webseite ohne Plattform | niemand |
-| `vorschau` | alle Seiten mit erfundenen Personen, oben eine Leiste zum Umschalten | der nachgestellte Server im Browser (`web/static/js/plattform/attrappe.js`) |
-| `an` | alle Seiten | dieser Server, auf dem Laptop mit denselben erfundenen Personen |
+| `OPENAHV_PLATTFORM=…` | Was man sieht                                                        | Wer antwortet                                                               |
+| --------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `aus`                 | die Webseite ohne Plattform                                          | niemand                                                                     |
+| `vorschau`            | alle Seiten mit erfundenen Personen, oben eine Leiste zum Umschalten | der nachgestellte Server im Browser (`web/static/js/plattform/attrappe.js`) |
+| `an`                  | alle Seiten                                                          | dieser Server, auf dem Laptop mit denselben erfundenen Personen             |
 
 ```bash
 OPENAHV_PLATTFORM=vorschau OPENAHV_STUFE=3 uv run python web/plattform.py     # nur die Plattform in web/dist, zwei Sekunden
@@ -102,14 +102,14 @@ assert.equal(answer.status, 404);
 
 Das bekommt jede Funktion, alles schon geprüft:
 
-| Angabe | Inhalt |
-|---|---|
-| `path`, `query`, `body` | Teile der Adresse, Angaben nach dem Fragezeichen, Inhalt |
-| `member` | die angemeldete Person mit `id`, `role`, `status`, `verified`, `fresh`. Null bei einem Besuch |
-| `firstStep` | dieselbe Form, aber nur bei einer halben Anmeldung ohne zweiten Faktor. Dann ist `member` null, ausser bei Aufrufen mit dem Recht `first_step` |
-| `connection` | Prüfwert des Anschlusses, jeden Tag ein anderer. Nie die IP-Adresse |
-| `later(promise)` | Arbeit, die nach der Antwort weiterläuft, zum Beispiel ein Versand |
-| `header(name)`, `origin`, `call` | eine Kopfzeile, die eigene Adresse, der Eintrag aus der Schnittstelle |
+| Angabe                           | Inhalt                                                                                                                                         |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`, `query`, `body`          | Teile der Adresse, Angaben nach dem Fragezeichen, Inhalt                                                                                       |
+| `member`                         | die angemeldete Person mit `id`, `role`, `status`, `verified`, `fresh`. Null bei einem Besuch                                                  |
+| `firstStep`                      | dieselbe Form, aber nur bei einer halben Anmeldung ohne zweiten Faktor. Dann ist `member` null, ausser bei Aufrufen mit dem Recht `first_step` |
+| `connection`                     | Prüfwert des Anschlusses, jeden Tag ein anderer. Nie die IP-Adresse                                                                            |
+| `later(promise)`                 | Arbeit, die nach der Antwort weiterläuft, zum Beispiel ein Versand                                                                             |
+| `header(name)`, `origin`, `call` | eine Kopfzeile, die eigene Adresse, der Eintrag aus der Schnittstelle                                                                          |
 
 Zurück kommt der Inhalt der Antwort, `undefined` heisst 204. Für einen anderen Status, eine Kopfzeile oder ein Cookie gibt es `reply(…)`, für eine
 Antwort Stück für Stück `events(…)`, beide in `src/rahmen/antwort.js`. Fehler wirft man mit `new ApiError("not_found")`, die Wörter stehen in

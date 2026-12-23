@@ -63,12 +63,22 @@ function request(method, path, body, signal) {
   });
 }
 
+// Bricht ab, sobald eines der beiden abbricht. AbortSignal.any() fehlt in Browsern, die noch viele benutzen.
+function either(...signals) {
+  const both = new AbortController();
+  for (const signal of signals) {
+    if (signal.aborted) both.abort(signal.reason);
+    else signal.addEventListener("abort", () => both.abort(signal.reason), { once: true });
+  }
+  return both.signal;
+}
+
 async function askServer(method, path, body, { signal, patience }) {
   const limit = AbortSignal.timeout(patience);
   let response;
   let content = null;
   try {
-    response = await request(method, path, body, signal ? AbortSignal.any([signal, limit]) : limit);
+    response = await request(method, path, body, signal ? either(signal, limit) : limit);
     // Steht der Server nicht, antwortet vielleicht die Startseite mit Status 200. Das ist keine Antwort.
     const isJson = (response.headers.get("Content-Type") ?? "").startsWith("application/json");
     if (response.status !== 204) content = isJson ? await response.json() : undefined;
@@ -132,7 +142,7 @@ export async function* stream(path, body, { signal = null, patience = PATIENCE }
   const timer = setTimeout(() => start.abort(), patience);
   let response;
   try {
-    response = await request("POST", path, body, signal ? AbortSignal.any([signal, start.signal]) : start.signal);
+    response = await request("POST", path, body, signal ? either(signal, start.signal) : start.signal);
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new ApiError("offline");
@@ -142,15 +152,19 @@ export async function* stream(path, body, { signal = null, patience = PATIENCE }
   const type = response.headers.get("Content-Type") ?? "";
   if (type.startsWith("application/json")) throw errorFrom(response.status, await response.json());
   if (!response.ok || !type.startsWith("text/event-stream")) throw new ApiError("offline", { status: response.status });
+  // Mit einem Leser statt mit «for await», denn das kennt Safari bei einem Datenstrom nicht.
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
   let rest = "";
   try {
-    for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
-      const parts = (rest + chunk).split("\n\n");
+    for (let piece = await reader.read(); !piece.done; piece = await reader.read()) {
+      const parts = (rest + piece.value).split("\n\n");
       rest = parts.pop();
       for (const part of parts) if (part.startsWith("data: ")) yield JSON.parse(part.slice(6));
     }
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new ApiError("offline");
+  } finally {
+    reader.cancel().catch(() => {}); // Hört die Seite früher auf zu lesen, hört auch der Server auf zu schreiben
   }
 }

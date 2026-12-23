@@ -161,6 +161,40 @@ test("die KI schreibt Stück für Stück, auch wenn das Netz mitten im Zeichen t
   assert.equal(await codeOf(stream("/chat", {}).next()), "offline");
 });
 
+test("auch ein Browser ohne die neusten Funktionen liest mit, zum Beispiel Safari", async () => {
+  const { any } = AbortSignal;
+  const iterate = Object.getOwnPropertyDescriptor(ReadableStream.prototype, Symbol.asyncIterator);
+  AbortSignal.any = undefined;
+  delete ReadableStream.prototype[Symbol.asyncIterator];
+  try {
+    const text = 'data: {"type":"unknown"}\n\n';
+    answers = [() => new Response(text, { headers: { "Content-Type": "text/event-stream" } }), json(200, {})];
+    const { signal } = new AbortController();
+    assert.deepEqual((await stream("/chat", {}, { signal }).next()).value, { type: "unknown" });
+    assert.deepEqual(await call("GET", "/public/outcomes", null, { signal }), {});
+  } finally {
+    AbortSignal.any = any;
+    Object.defineProperty(ReadableStream.prototype, Symbol.asyncIterator, iterate);
+  }
+});
+
+test("hört die Seite früher auf zu lesen, bricht die Antwort ab", async () => {
+  let stopped = false;
+  const endless = new ReadableStream({
+    pull: (controller) => controller.enqueue(new TextEncoder().encode('data: {"type":"unknown"}\n\n')),
+    cancel: () => {
+      stopped = true;
+    },
+  });
+  answers = [() => new Response(endless, { headers: { "Content-Type": "text/event-stream" } })];
+  for await (const event of stream("/chat", {})) {
+    assert.equal(event.type, "unknown");
+    break;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(stopped, true);
+});
+
 test("bricht die Verbindung mitten in der Antwort ab, heisst es «offline»", async () => {
   async function* broken() {
     yield new TextEncoder().encode('data: {"type":"sentence","text":"Eins","places":[]}\n\n');

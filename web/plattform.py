@@ -26,6 +26,8 @@ HTML). The name of the file is its address: ``anmelden.md`` becomes ``/anmelden`
     menue_ab: nie                from which stage on it is in the main navigation, or «nie»
     script: konten/anmelden      scripts in static/js/plattform/, separated by spaces
     style: konten                style sheets in static/css/plattform/, separated by spaces
+    ersetzt: ja                  only if the website already has a page with this address
+    nur: vorschau                only for a page that never reaches the real site
     ---
 
 The sentences of the scripts stand in ``web/texts/<language>/plattform/<part>.yaml``.
@@ -65,7 +67,7 @@ PREVIEW_ONLY = (
 )
 """Files of the server inside the browser and of the sample page. They are only in the preview."""
 
-FRAME_PAGE = "ueber.html"
+FRAME_PAGE = "grenzen.html"
 """A finished page of the website whose frame (head, menu, foot) the pages of the platform take."""
 
 DYNAMIC = {"vorschlag": 2, "person": 2, "grafik": 3, "folien": 3}
@@ -111,6 +113,7 @@ class Page:
     scripts: tuple[str, ...]
     styles: tuple[str, ...]
     preview_only: bool
+    replaces: bool
     body: str
 
 
@@ -133,7 +136,7 @@ def read_page(path: Path) -> Page:
     if not source.startswith("---\n") or not mark:
         raise PlatformError(f"{path.name}: Seite ohne Kopf («---» in der ersten Zeile)")
     fields = dict(line.split(": ", 1) for line in head.splitlines() if line.strip())
-    known = {"title", "description", "stufe", "menue_ab", "script", "style", "nur"}
+    known = {"title", "description", "stufe", "menue_ab", "script", "style", "ersetzt", "nur"}
     if unknown := set(fields) - known:
         raise PlatformError(f"{path.name}: unbekannte Angabe {', '.join(sorted(unknown))}")
     if missing := {"title", "description", "stufe"} - set(fields):
@@ -148,6 +151,7 @@ def read_page(path: Path) -> Page:
         scripts=tuple(fields.get("script", "").split()),
         styles=tuple(fields.get("style", "").split()),
         preview_only=fields.get("nur") == "vorschau",
+        replaces=fields.get("ersetzt") == "ja",
         body=body,
     )
 
@@ -165,12 +169,20 @@ def pages_of(language: str, state: State) -> list[Page]:
     ]
 
 
+def originals(dist: Path) -> Path:
+    """Where the pages of the website wait that a page of the platform stands in for."""
+    return dist.with_name(f"{dist.name}-original")
+
+
 def remove(dist: Path) -> None:
     """Take everything out of ``dist`` that an earlier run of :func:`build` put there."""
     listed = dist / "daten" / FOLDER / "seiten.json"
     if listed.exists():
         for name in json.loads(listed.read_text(encoding="utf-8")):
             (dist / name).unlink(missing_ok=True)
+            if (original := originals(dist) / name).exists():
+                original.replace(dist / name)
+    shutil.rmtree(originals(dist), ignore_errors=True)
     for name in ("js", "css", "daten"):
         shutil.rmtree(dist / name / FOLDER, ignore_errors=True)
 
@@ -340,8 +352,12 @@ def build(
     frame = (dist / FRAME_PAGE).read_text(encoding="utf-8")
     for page in pages:
         target = dist / f"{page.name}.html"
-        if target.exists():
-            raise PlatformError(f"{page.name}: diese Adresse hat schon eine Seite")
+        if target.exists() != page.replaces:
+            what = "gibt es noch nicht" if page.replaces else "hat schon eine Seite (ersetzt: ja)"
+            raise PlatformError(f"{page.name}: diese Adresse {what}")
+        if page.replaces:
+            originals(dist).mkdir(exist_ok=True)
+            shutil.copy2(target, originals(dist) / target.name)
         for name in (
             *(f"js/{FOLDER}/{x}.js" for x in page.scripts),
             *(f"css/{FOLDER}/{x}.css" for x in page.styles),

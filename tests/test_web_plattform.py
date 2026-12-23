@@ -60,7 +60,11 @@ def frame_page(root: str, page: str) -> str:
 def dist(tmp_path: Path) -> Path:
     """A small finished website: two pages at the top, one in a folder, one script."""
     folder = tmp_path / "dist"
-    for name, root in {"index.html": "", "ueber.html": "", "entscheide/index.html": "../"}.items():
+    for name, root in {
+        "index.html": "",
+        "grenzen.html": "",
+        "entscheide/index.html": "../",
+    }.items():
         path = folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(frame_page(root, path.stem), encoding="utf-8", newline="\n")
@@ -212,17 +216,33 @@ def test_a_wrong_head_stops_the_build(
         plattform.build(dist, State("an", 1))
 
 
-def test_a_page_never_replaces_a_page_of_the_website(
+def test_a_page_replaces_an_old_one_only_if_it_says_so(
     dist: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Every old address keeps its page."""
+    """Every old address keeps its page, and off brings the old page back."""
     folder = tmp_path / "texts" / "de" / "plattform" / "seiten"
     folder.mkdir(parents=True)
-    text = "---\ntitle: A\ndescription: B\nstufe: 1\n---\n\n# A\n"
-    (folder / "ueber.md").write_text(text, encoding="utf-8")
+    head = "title: Neu\ndescription: B\nstufe: 2\n"
     monkeypatch.setattr(plattform, "TEXTS_DIR", tmp_path / "texts")
+    before = contents(dist)
+    page = folder / "index.md"
+    page.write_text(f"---\n{head}---\n\n# Neu\n", encoding="utf-8")
     with pytest.raises(PlatformError, match="hat schon eine Seite"):
-        plattform.build(dist, State("an", 1))
+        plattform.build(dist, State("an", 2))
+    plattform.build(dist, State("aus", 1))
+    assert contents(dist) == before
+    page.write_text(f"---\n{head}ersetzt: ja\n---\n\n# Neu\n", encoding="utf-8")
+    for _ in range(2):
+        plattform.build(dist, State("an", 2))
+        assert "<h1>Neu</h1>" in (dist / "index.html").read_text(encoding="utf-8")
+    plattform.build(dist, State("an", 1))  # before its stage the old page stands there
+    assert "<h1>Alt</h1>" in (dist / "index.html").read_text(encoding="utf-8")
+    plattform.build(dist, State("aus", 1))
+    assert contents(dist) == before
+    assert not plattform.originals(dist).exists()
+    (folder / "index.md").rename(folder / "neu.md")
+    with pytest.raises(PlatformError, match="gibt es noch nicht"):
+        plattform.build(dist, State("an", 2))
 
 
 def test_static_files_carry_the_headers_of_the_server(dist: Path) -> None:
