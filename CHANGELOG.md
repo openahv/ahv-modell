@@ -65,7 +65,7 @@ breit. In der Hälfte der Läufe ist das Geld spätestens 2045 aufgebraucht, in 
 **Vergleiche.** Keine Schwelle ist angepasst.
 
 - *BSV.* Ausgaben, Einnahmen und Umlageergebnis liegen in 15 von 15 Jahren innerhalb der Schwelle, die Beiträge in 14 und der Fonds in 8.
-  2040 liegt der Fonds 8,2 statt 14,3 Prozent einer Jahresausgabe über dem BSV (Schwelle 5). Nimmt man vier Annahmen des BSV um je
+  2040 liegt der Fonds 8,1 statt 14,3 Prozent einer Jahresausgabe über dem BSV (Schwelle 5). Nimmt man vier Annahmen des BSV um je
   0,02 Prozentpunkte tiefer an, also innerhalb ihrer Rundung, halten alle Schwellen (D-4.5). Das zeigt, dass der Abstand an der Rundung
   liegen kann. Es beweist nicht, dass er daran liegt.
 - *Rückrechnung ab 2015.* Die Ausgaben halten in 10 von 10 Jahren, die Einnahmen in 7 statt 6. 2022 bis 2024 liegen die Einnahmen 1,3

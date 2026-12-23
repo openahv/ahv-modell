@@ -218,7 +218,7 @@ Quelle: [Entscheid D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), Wir
 - **(c) teilweise erfüllt.** Die Rückrechnung hält ±1 % bei den Ausgaben in 10 von 10 Jahren, bei den Einnahmen ohne
   Kapitalertrag in 7 von 10 (siehe unten).
 
-Der Fonds liegt 2040 um +8,2 % einer Jahresausgabe über dem BSV (Schwelle ±5 %). Die Überleitung zerlegt diese Lücke
+Der Fonds liegt 2040 um +8,1 % einer Jahresausgabe über dem BSV (Schwelle ±5 %). Die Überleitung zerlegt diese Lücke
 (Prozent einer Jahresausgabe; Befehl `uv run ahv run`, Hinweis unter der Tabelle): Beiträge, nicht veröffentlichte
 Bauweise oder Annahmen des BSV +5,0; Erwerbsvolumen des Modells gegen die Vollzeitäquivalente des BSV +2,4; Zins auf der
 Lücke, Rest des Anlageergebnisses und Rundung des BSV +1,7; Ausgaben, von keiner Annahme erklärt, +0,8; 13. Altersrente

@@ -143,7 +143,7 @@ verlangt eine Überleitung, kein Nachjustieren
 
 | Ziel | Schwelle oder Regel | Erreicht | Entscheid |
 |---|---|---|---|
-| Fonds gegenüber dem BSV, 2026 bis 2040 | ±5 % einer Jahresausgabe je Jahr | in 8 von 15 Jahren innerhalb; 2040 liegt er +8,2 % einer Jahresausgabe über dem BSV | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
+| Fonds gegenüber dem BSV, 2026 bis 2040 | ±5 % einer Jahresausgabe je Jahr | in 8 von 15 Jahren innerhalb; 2040 liegt er +8,1 % einer Jahresausgabe über dem BSV | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
 | Beiträge gegenüber dem BSV (Preise von 2025) | ±1 % je Jahr | in 14 von 15 Jahren innerhalb; grösste Abweichung +1,10 % (2040) | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1) |
 | Rückrechnung 2016 bis 2025: Einnahmen ohne Kapitalertrag | ±1 % je Jahr | in 7 von 10 Jahren innerhalb; 2022 bis 2024 zwischen −1,32 und −1,84 % | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
 | Prüfung an der Vergangenheit, **b1** (Ausgaben) | bis Horizont 5 ±2 %, bei Horizont 10 ±4 % | 7 von 22 Fehlern ausserhalb; grösster +6,80 % (Start 2015, Jahr 2025) | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
