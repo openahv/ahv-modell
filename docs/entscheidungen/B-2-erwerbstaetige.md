@@ -185,7 +185,7 @@ bildet ein Regler allein nicht ab, weil ihr Einkommen im Startwert fehlt; sie br
 - Ein festes Alter im Treiber der Hinterlassenenrenten, unabhängig von Modul B: Ein Regler auf dem ersten
   Beitragsalter wirkte dann nicht überall gleich.
 
-**Wirkung:** Zählte das Modell alle Alter ab 15, lägen die Beiträge 2040 um 0,28 Prozent und 2070 und 2130 um
+**Wirkung:** Zählte das Modell alle Alter ab 15, lägen die Beiträge 2040 um 0,25 Prozent und 2070 und 2130 um
 0,20 Prozent tiefer (Lauf im Test `test_children_below_the_first_contributing_age_are_left_out`,
 `tests/test_labour_model.py`).
 

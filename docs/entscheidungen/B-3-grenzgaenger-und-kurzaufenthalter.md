@@ -33,7 +33,7 @@ im gemessenen AHV-pflichtigen Einkommen steckt, zählt nur ihr Wachstum: Wachsen
 Wohnbevölkerung, ändern sie die Beiträge nicht.
 
 Strittig ist, ob das BSV die Grenzgänger in seiner Annahme zur Erwerbsbevölkerung in Vollzeitäquivalenten mitzählt;
-es ist nicht veröffentlicht. Für 2029 bis 2040 spricht das Wachstum dafür: Mit den Grenzgängern wächst das
+es ist nicht veröffentlicht. Für 2030 bis 2040 spricht das Wachstum dafür: Mit den Grenzgängern wächst das
 Erwerbsvolumen des Modells fast so schnell wie die Annahme des BSV, ohne sie deutlich langsamer. Das Modell zählt sie
 im Erwerbsvolumen
 (Kapitel [«Unklarheiten und Streitpunkte»](../methodenbericht/unklarheiten.qmd#sec-weitere-unklarheiten)).
@@ -55,7 +55,7 @@ im Erwerbsvolumen
 **Wirkung:** Im Referenzszenario sind es 417’592 Grenzgängerinnen und Grenzgänger 2025, 550’524 im Jahr 2040 und
 657’305 im Jahr 2055 (Kapitel «Erwerb und Lohnsumme», erzeugt von `uv run ahv build-docs`). Bliebe ihre Zahl auf dem
 Stand von 2025, lägen die Beiträge 2040 um 2,2 Prozent tiefer; verdienten sie je Vollzeitstelle 10 Prozent weniger, um
-0,15 Prozent (2040) und 0,29 Prozent (2055) (Läufe in den Tests
+0,15 Prozent (2040) und 0,28 Prozent (2055) (Läufe in den Tests
 `test_constant_cross_border_commuters_lower_the_contributions` und
 `test_commuters_earning_ten_percent_less_lower_the_contributions`, `tests/test_labour_model.py`). Ihre Werte «tief» und
 «hoch» des BFS ändern den Fonds 2130 um −163,0 und +194,1 Prozentpunkte einer Jahresausgabe (Kapitel «Unsicherheit»,
@@ -110,7 +110,7 @@ während die übrigen Bestände am 31. Dezember zählen. Bei einer festen Zahl w
 **Wirkung:** Ganz ohne Kurzaufenthalter lägen die Beiträge 2040 um 0,07 Prozent und 2130 um 0,14 Prozent höher, weil
 eine feste Zahl das Wachstum des Erwerbsvolumens leicht dämpft (Lauf im Test
 `test_without_short_term_residents_contributions_are_a_little_higher`, `tests/test_labour_model.py`). Von 2025 bis 2040
-tragen Grenzgänger und Kurzaufenthalter zusammen 1,61 Prozent zum Wachstum der Beiträge bei (Kapitel «Erwerb und
+tragen Grenzgänger und Kurzaufenthalter zusammen 1,56 Prozent zum Wachstum der Beiträge bei (Kapitel «Erwerb und
 Lohnsumme», Zerlegung des Wachstums, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `short_term_residents_men`, `short_term_residents_women` (Annahme); Gleichung

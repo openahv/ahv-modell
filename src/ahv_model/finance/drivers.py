@@ -16,7 +16,7 @@ pay-as-you-go result is the sum of the changes of its parts:
         - \Delta A
 
 The expenditure is the number of old-age pensions :math:`R = R^{\text{CH}} + R^{\text{A}}` (in
-Switzerland and abroad, in December) times the expenditure per old-age pension
+Switzerland and abroad, mean of the year, Entscheid C-5.8) times the expenditure per old-age pension
 :math:`\bar a = A / R`, which holds the level of the pensions and every other expenditure
 (survivors, helplessness allowances, other expenses). Its change splits exactly with the mean of
 the two years (midpoint rule):
@@ -35,12 +35,12 @@ import numpy as np
 import pandas as pd
 
 PENSION_COUNTS = (
-    "old_age_pensioners_switzerland_men",
-    "old_age_pensioners_switzerland_women",
-    "old_age_pensioners_abroad_men",
-    "old_age_pensioners_abroad_women",
+    "old_age_pensioners_mean_switzerland_men",
+    "old_age_pensioners_mean_switzerland_women",
+    "old_age_pensioners_mean_abroad_men",
+    "old_age_pensioners_mean_abroad_women",
 )
-"""Old-age pensions in December, by place and sex (module C)."""
+"""Old-age pensions, mean of the year, by place and sex (module C)."""
 
 
 def drivers_of_result(yearly: pd.DataFrame, first: int, last: int) -> pd.Series:
@@ -110,9 +110,9 @@ def drivers_of_share(yearly: pd.DataFrame, first: int, last: int) -> pd.Series:
 
     Entscheid L-3.3. With :math:`u = U / A = (C + E^{\text{Bund}} + E^{\text{MWST}} +
     E^{\text{übrige}}) / A - 1`, the contributions per expenditure split into factors, with the
-    labour volume :math:`V`, the number of old-age pensions :math:`R = R^{\text{CH}} +
-    R^{\text{A}}`, the AHV income :math:`L`, the wage index :math:`I_L` and the minimum pension
-    :math:`m_{\min}`:
+    labour volume :math:`V` and the number of old-age pensions :math:`R = R^{\text{CH}} +
+    R^{\text{A}}`, both the mean of the year, the AHV income :math:`L`, the wage index :math:`I_L`
+    and the minimum pension :math:`m_{\min}`:
 
     .. math::
 
@@ -151,7 +151,7 @@ def drivers_of_share(yearly: pd.DataFrame, first: int, last: int) -> pd.Series:
     at = yearly.loc[[first, last]]
     expenditure = at["expenditure"]
     count = at[list(PENSION_COUNTS)].sum(axis=1)
-    volume = at["labour_volume_men"] + at["labour_volume_women"]
+    volume = at["labour_volume_of_year_men"] + at["labour_volume_of_year_women"]
     factors = {
         "workers": volume / count,
         "structure": at["ahv_income"] / (volume * at["wage_index"]),

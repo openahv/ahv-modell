@@ -786,7 +786,7 @@ def observed_structural_factor(parameters: ResolvedParameters) -> pd.DataFrame:
 
     Entscheid V-2.4: a diagnosis, not a calibration. The AHV income :math:`L` grows with the
     wage index :math:`I_L`, the labour volume in FTE :math:`V` and the structural factor
-    :math:`\sigma^{\text{Str}}` (@eq-lohnsumme), so
+    :math:`\sigma^{\text{Str}}` (@eq-lohnsumme), the volume as the mean of the year, so
 
     .. math::
 
@@ -811,7 +811,7 @@ def observed_structural_factor(parameters: ResolvedParameters) -> pd.DataFrame:
         :math:`\sigma^{\text{Str}}(t)`, share per year.
     """
     yearly = run(parameters, "actual").yearly
-    volume = yearly["labour_volume_men"] + yearly["labour_volume_women"]
+    volume = yearly["labour_volume_of_year_men"] + yearly["labour_volume_of_year_women"]
     wage = yearly["wage_index"]
     observed = observed_income().reindex(yearly.index)
     years = list(range(int(parameters.years[0]) + 1, int(parameters.years[-1]) + 1))

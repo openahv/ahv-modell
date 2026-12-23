@@ -83,6 +83,8 @@ YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     "short_term_residents_women": ("Erwerbstätige Kurzaufenthalterinnen", "Personen"),
     "labour_volume_men": ("Erwerbsvolumen der Männer", "VZÄ"),
     "labour_volume_women": ("Erwerbsvolumen der Frauen", "VZÄ"),
+    "labour_volume_of_year_men": ("Erwerbsvolumen der Männer, Mittel des Jahres", "VZÄ"),
+    "labour_volume_of_year_women": ("Erwerbsvolumen der Frauen, Mittel des Jahres", "VZÄ"),
     "working_pensioners_men": (
         "Erwerbstätige Männer nach dem Referenzalter",
         "volle Jahre Freibetrag",
@@ -296,6 +298,7 @@ def run_labour(
         columns[f"cross_border_commuters_{name}"] = commuters[:, sex]
         columns[f"short_term_residents_{name}"] = short_term[:, sex]
         columns[f"labour_volume_{name}"] = volume[:, sex]
+        columns[f"labour_volume_of_year_{name}"] = volume_of_year[:, sex]
         columns[f"working_pensioners_{name}"] = pensioners[:, sex]
         columns[f"structural_index_{name}"] = structural_index[:, sex]
         columns[f"ahv_income_{name}"] = income[:, sex]
@@ -338,6 +341,29 @@ def labour_before_start(parameters: ResolvedParameters, volume_start: np.ndarray
         :math:`V_s(t_0 - 1)` in FTE, ``[sex]``.
     """
     return volume_start / (1 + by_sex(parameters, "labour_volume_growth_start")[0])
+
+
+def fte_of_the_year(parameters: ResolvedParameters, at_the_end: np.ndarray) -> np.ndarray:
+    """Full-time equivalents of a year as the contributions count them (Entscheid C-5.8).
+
+    The mean of both ends of the year for a labour force that the volume is made of. The end of the
+    year before the base year goes back like the volume (:func:`labour_before_start`).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters of the run.
+    at_the_end : numpy.ndarray
+        Full-time equivalents at 31 December, ``[year, sex]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        The mean of each year in FTE, ``[year, sex]``; without the rule the value at its end.
+    """
+    if not from_two_year_ends(parameters):
+        return at_the_end
+    return mean_of_year_ends(at_the_end, labour_before_start(parameters, at_the_end[0]))
 
 
 def last_official_year(parameters: ResolvedParameters) -> int:

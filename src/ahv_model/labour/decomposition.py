@@ -31,6 +31,9 @@ their product is exactly :math:`C(t) / C(t_0)`:
 Steps 1 to 4 differ by sex. Each of them is the growth of the income of both sexes together, with
 the steps before it already applied; in the base year each sex weighs with its income before the
 allowance.
+
+The contributions follow the mean of the labour volume at both ends of the year (decision C-5.8), so
+steps 1 to 3 take the same mean (:func:`ahv_model.labour.fte_of_the_year`).
 """
 
 from __future__ import annotations
@@ -38,7 +41,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from ahv_model.labour import LabourResults
+from ahv_model.labour import LabourResults, fte_of_the_year
 from ahv_model.labour.participation import contributing_only, labour_force
 from ahv_model.parameters import ResolvedParameters
 
@@ -80,9 +83,11 @@ def contribution_growth_factors(
         labour.participation_fte, labour.first_age, labour.first_contributing_age
     )
     rates_start = np.broadcast_to(rates[0], rates.shape)
-    fte_start_rates = labour_force(population, rates_start, labour.first_age)
-    fte = _sexes(yearly, "contributing_labour_force_fte")
-    volume = _sexes(yearly, "labour_volume")
+    fte_start_rates = fte_of_the_year(
+        parameters, labour_force(population, rates_start, labour.first_age)
+    )
+    fte = fte_of_the_year(parameters, _sexes(yearly, "contributing_labour_force_fte"))
+    volume = _sexes(yearly, "labour_volume_of_year")
     by_sex_steps = {
         "population": fte_start_rates / fte_start_rates[0],
         "participation": (fte / fte_start_rates) / (fte[0] / fte_start_rates[0]),
