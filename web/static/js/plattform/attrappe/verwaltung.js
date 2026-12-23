@@ -163,7 +163,7 @@ export const handlers = {
       outcome: body.outcome ?? ticket.outcome,
     });
     record(state, `ticket.${body.do}`, `meldung:${ticket.code}`);
-    const { owner: _owner, secret: _secret, key: _key, ...view } = ticket;
+    const { owner: _owner, secret: _secret, key: _key, seen: _seen, ...view } = ticket;
     return view;
   },
   linkIssue: () => null,

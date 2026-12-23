@@ -155,7 +155,7 @@ export const handlers = {
   saveDocument({ state, member, path, body }) {
     const document = ownDocument(state, member, path.id);
     if (body.revision !== document.revision) throw new Refusal("conflict", { body: documentView(document) });
-    document.snapshots.unshift({ revision: document.revision, name: "", saved_at: document.updated_at, content: document.draft });
+    document.snapshots.unshift({ revision: document.revision, name: "", created_at: document.updated_at, content: document.draft });
     Object.assign(document, { title: body.title, draft: body.draft, revision: document.revision + 1, updated_at: now() });
     return { revision: document.revision, updated_at: document.updated_at };
   },

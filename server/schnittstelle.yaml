@@ -11,6 +11,9 @@ info:
     - Gleiche Adresse wie die Seite, nur JSON. Die Sitzung ist ein Cookie, das erst beim Anmelden entsteht.
     - Jede ändernde Anfrage trägt «X-OpenAHV: 1» und die eigene Herkunft (Origin), sonst 403.
     - Unbekannte Felder geben 422, nie stilles Weglassen. Felder wie role, status oder confirmed gibt es in keiner Anfrage.
+    - Antworten enthalten genau die Felder ihrer Form, keines mehr und keines weniger. Kann eines fehlen, nennt die Form
+      unter «required» die anderen. Wo der Inhalt frei ist, steht «additionalProperties: true». In Tests und auf dem
+      Laptop gibt eine andere Antwort einen Fehler, damit nie aus Versehen etwas Privates mitgeht.
     - Fehler haben immer dieselbe Form (Schema Error). Dort steht auch, welches Wort welchen Status hat.
     - Seiten für Menschen (/vorschlag/…, /person/…, /grafik/…, /folien/…) gehören nicht hierher. Der Server setzt dort
       nur Titel, Beschreibung und Vorschaubild in den gebauten Rahmen.
@@ -1170,8 +1173,8 @@ paths:
       x-stage: 2
       parameters:
         - { $ref: "#/components/parameters/cursor" }
-        - { name: document, in: query, schema: { type: string } }
-        - { name: since, in: query, schema: { type: string } }
+        - { name: document, in: query, schema: { type: string, maxLength: 60 } }
+        - { name: since, in: query, schema: { type: string, pattern: "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$" } }
       responses:
         "200":
           description: "Liste"
@@ -1198,7 +1201,7 @@ paths:
       x-own: true
       x-stage: 2
       parameters:
-        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/note" }
       requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Note" } } } }
       responses:
         "200": { description: "Gespeichert", content: { application/json: { schema: { $ref: "#/components/schemas/Note" } } } }
@@ -1220,7 +1223,7 @@ paths:
       x-own: true
       x-stage: 2
       parameters:
-        - { $ref: "#/components/parameters/id" }
+        - { $ref: "#/components/parameters/note" }
       responses:
         "204": { description: "Gelöscht" }
         "401": { $ref: "#/components/responses/Error" }
@@ -1288,10 +1291,10 @@ paths:
         - { $ref: "#/components/parameters/cursor" }
         - { name: kind, in: query, required: true, schema: { $ref: "#/components/schemas/Kind" } }
         - { name: lot, in: query, schema: { type: integer, minimum: 1, maximum: 9999 } }
-        - { name: lever, in: query, schema: { type: string } }
-        - { name: path, in: query, schema: { type: string } }
-        - { name: speaks_for, in: query, schema: { type: string } }
-        - { name: since, in: query, schema: { type: string } }
+        - { name: lever, in: query, schema: { type: string, maxLength: 60, description: "Regler, der im Vorschlag geändert ist" } }
+        - { name: path, in: query, schema: { type: string, enum: [ordinance, law, constitution], description: "höchster Weg, den der Vorschlag braucht" } }
+        - { name: speaks_for, in: query, schema: { type: string, enum: [self, organisation] } }
+        - { name: since, in: query, schema: { type: string, pattern: "^\\d{4}-\\d\\d-\\d\\d$", description: "veröffentlicht ab diesem Tag" } }
         - { name: search, in: query, schema: { type: string, maxLength: 80, description: "sucht in Titel, Zusammenfassung und Name" } }
       responses:
         "200":
@@ -2184,6 +2187,12 @@ components:
     service: { type: http, scheme: bearer, description: "nur für POST /operations/backup. Der Schlüssel darf sonst nichts" }
   parameters:
     id: { name: id, in: path, required: true, schema: { type: string, maxLength: 60 } }
+    note:
+      name: id
+      in: path
+      required: true
+      description: "Kennung der Notiz, im Browser erzeugt"
+      schema: { type: string, minLength: 20, maxLength: 40 }
     code: { name: code, in: path, required: true, schema: { type: string, pattern: "^[2-9A-HJKMNP-TV-Z]{6}$" } }
     number: { name: number, in: path, required: true, schema: { type: integer, minimum: 1 } }
     revision: { name: revision, in: path, required: true, schema: { type: integer, minimum: 1 } }
@@ -2392,19 +2401,26 @@ components:
         - chart, deck: Reihen, Zeitraum, Form, Marken und Text, bei Folien je Folie eine Vorlage
         Kein Aufbau hat ein Feld für eine Zahl des Modells. In Sätzen stehen Platzhalter, die Seite setzt den Wert ein.
       required: [format]
+      additionalProperties: true
       properties: { format: { type: integer, minimum: 1 } }
     Card:
       type: object
+      required: [fund_months, fund_low_high, pension_2050, who_pays, starts, latest_start, legal_path, measures, model]
+      additionalProperties: false
       description: "Die wenigen Zahlen der Karte. Fehlt ein Wert, steht null, nie 0."
       properties:
         fund_months:
           type: object
           description: "Monate, für die das Geld reicht"
+          required: ["2050", "2070"]
           properties: { "2050": { type: [number, "null"] }, "2070": { type: [number, "null"] } }
         fund_low_high:
           type: object
           description: "dasselbe im tiefen und hohen Szenario"
-          properties: { "2050": { type: array, items: { type: [number, "null"] } }, "2070": { type: array, items: { type: [number, "null"] } } }
+          required: ["2050", "2070"]
+          properties:
+            "2050": { type: array, minItems: 2, maxItems: 2, items: { type: [number, "null"] } }
+            "2070": { type: array, minItems: 2, maxItems: 2, items: { type: [number, "null"] } }
         pension_2050: { type: [number, "null"], description: "mittlere Rente in heutigen Franken im Monat, Unterschied zum geltenden Recht" }
         who_pays: { $ref: "#/components/schemas/WhoPaysPeriods" }
         starts: { type: [integer, "null"], description: "erstes Jahr, in dem sich etwas ändert" }
@@ -2457,6 +2473,7 @@ components:
           description: "jede Massnahme für sich, dazu ein Eintrag «together» für das Zusammenwirken"
           items:
             type: object
+            required: [step, by_year]
             properties:
               step: { type: string }
               by_year: { type: object, description: "Änderung des Fonds Ende 2050 und Ende 2070, in Prozentpunkten einer Jahresausgabe" }
@@ -2576,7 +2593,7 @@ components:
         anchor_detail: { type: [object, "null"] }
         anchor_label: { type: string, maxLength: 200 }
         body: { type: string, minLength: 1, maxLength: 4000 }
-        seen: { type: [object, "null"], description: "was damals dastand. Bleibt privat und fehlt in jeder Fassung" }
+        seen: { type: [object, "null"], description: "was damals dastand, als JSON höchstens 400 Zeichen. Bleibt privat und fehlt in jeder Fassung" }
         model: { type: object, required: [version, commit], properties: { version: { type: string }, commit: { type: string } } }
         revision: { type: integer, description: "0 = neu" }
         updated_at: { type: string }

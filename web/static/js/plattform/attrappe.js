@@ -11,7 +11,7 @@ import { CALLS, STATUS } from "./attrappe/aufrufe.js";
 import * as chat from "./attrappe/chat.js";
 import * as dokumente from "./attrappe/dokumente.js";
 import * as ergebnisse from "./attrappe/ergebnisse.js";
-import { foreignIn, problemsOf } from "./attrappe/formen.js";
+import { answerProblems, foreignIn, problemsOf } from "./attrappe/formen.js";
 import * as grafiken from "./attrappe/grafiken.js";
 import * as konten from "./attrappe/konten.js";
 import * as meldungen from "./attrappe/meldungen.js";
@@ -169,14 +169,12 @@ function checkInput(call, path, query, body) {
 }
 const asWanted = (form, text) => ([form.type].flat().includes("integer") && /^-?\d+$/.test(text) ? Number(text) : text);
 
-// Eine falsche Antwort ist ein Fehler im nachgestellten Server und soll beim Bauen auffallen.
+// Eine falsche Antwort ist ein Fehler im nachgestellten Server und soll beim Bauen auffallen. Auch ein Feld zu viel ist falsch.
 function checkOutput(call, status, body) {
   const form = call.answers[status];
-  const problems = form ? problemsOf(form, body) : body === null ? [] : [{ field: "", reason: "hat keinen Inhalt" }];
-  if (form === undefined || problems.length)
-    throw new TypeError(
-      `${call.id}, ${status}: Antwort passt nicht zur Schnittstelle: ${problems.map(({ field, reason }) => `${field} ${reason}`).join(", ")}`,
-    );
+  if (form === undefined) throw new TypeError(`${call.id}: Status ${status} steht nicht in der Schnittstelle`);
+  const problems = form ? answerProblems(form, body) : body === null ? [] : ["hat einen Inhalt"];
+  if (problems.length) throw new TypeError(`${call.id}, ${status}: Antwort passt nicht zur Schnittstelle: ${problems.join(", ")}`);
 }
 
 /** Wie eine Anfrage an den Server. Ruft nur api.js auf. */

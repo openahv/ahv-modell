@@ -18,7 +18,7 @@ import { DbError } from "../plattform/db.js";
 import { isEvents, isReply } from "./antwort.js";
 import { CALLS, LIMITS } from "./aufrufe.js";
 import { ApiError } from "./fehler.js";
-import { foreignIn, problemsOf } from "./formen.js";
+import { answerProblems, foreignIn, problemsOf } from "./formen.js";
 import { API_HEADERS } from "./kopfzeilen.js";
 import { checkSwitches } from "./schalter.js";
 
@@ -164,9 +164,8 @@ function checkAnswer(call, status, body) {
     if (body !== null) throw new TypeError(`${call.id}: ${status} hat keinen Inhalt`);
     return;
   }
-  const problems = problemsOf(form, JSON.parse(JSON.stringify(body)));
-  if (problems.length)
-    throw new TypeError(`${call.id}: Antwort passt nicht zur Schnittstelle: ${problems.map(({ field, reason }) => `${field} ${reason}`).join(", ")}`);
+  const problems = answerProblems(form, JSON.parse(JSON.stringify(body)));
+  if (problems.length) throw new TypeError(`${call.id}: Antwort passt nicht zur Schnittstelle: ${problems.join(", ")}`);
 }
 
 const json = (status, body, headers = {}) =>

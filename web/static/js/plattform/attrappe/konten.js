@@ -54,11 +54,18 @@ export function seed(state, { PEOPLE }) {
     ]),
   );
   state.sessions = [
-    { id: newId(), device: "Beispielgerät, Browser", started_at: "2027-05-30T07:12:00.000Z", last_seen_on: "2027-06-01", here: true },
-    { id: newId(), device: "Handy, Browser", started_at: "2027-05-21T18:40:00.000Z", last_seen_on: "2027-05-28", here: false },
+    { id: newId(), device: "Beispielgerät, Browser", since: "2027-05-30T07:12:00.000Z", current: true },
+    { id: newId(), device: "Handy, Browser", since: "2027-05-21T18:40:00.000Z", current: false },
   ];
   state.invitations = [
-    { id: newId(), organisation: "Beispiel-Hochschule", created_at: "2027-05-29T09:00:00.000Z", expires_at: "2027-06-12T09:00:00.000Z", used: false },
+    {
+      id: newId(),
+      organisation: "Beispiel-Hochschule",
+      created_at: "2027-05-29T09:00:00.000Z",
+      expires_at: "2027-06-12T09:00:00.000Z",
+      email: "person@beispiel.test",
+      used_at: null,
+    },
   ];
   state.registrations = {};
   state.seenNotices = [];
@@ -248,11 +255,14 @@ export const handlers = {
     else if (changed) profile.pending = { ...wanted, since: now(), answer_by: inDays(4) };
     return profile;
   },
-  listVerifications: ({ state, member }) =>
-    list(state.verifications.filter((entry) => entry.member === member.id).map(publicVerification), {
+  listVerifications({ state, member }) {
+    const own = state.verifications.filter((entry) => entry.member === member.id);
+    return {
+      items: own.map(publicVerification),
       methods: ["org_email", "back_link", "call"],
-      answer_by: state.verifications.some((entry) => entry.member === member.id && entry.status === "pending") ? inDays(4) : null,
-    }),
+      answer_by: own.some((entry) => entry.status === "pending") ? inDays(4) : null,
+    };
+  },
   startVerification({ state, member, body }) {
     const next = {
       org_email: { do: "enter_code", text: "" },
@@ -282,7 +292,7 @@ export const handlers = {
   },
   listInvitations: ({ state }) => list(state.invitations),
   invite({ state, body }) {
-    const invitation = { id: newId(), organisation: body.organisation, created_at: now(), expires_at: inDays(14), used: false };
+    const invitation = { id: newId(), organisation: body.organisation, email: body.email, created_at: now(), expires_at: inDays(14), used_at: null };
     state.invitations.unshift(invitation);
     return { id: invitation.id, expires_at: invitation.expires_at };
   },

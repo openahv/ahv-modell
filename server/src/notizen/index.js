@@ -1,4 +1,147 @@
-// Baustein «notizen». Was er abgeben kann, steht in ../rahmen/bausteine.js.
+// Baustein «notizen»: private Notizen. Kein anderer Mensch liest sie, auch das Team nicht. Darum steht in jeder Frage an die Datenbank die Person dabei.
+// Was er abgeben kann, steht in ../rahmen/bausteine.js. Der erste fertige Baustein, für alle anderen ein Muster. Er gehört 130.
+//
+// Zwei Geräte: Wer speichert, nennt den Stand, den er kennt (revision). Gilt inzwischen ein anderer, kommt dieser zurück (409), und nichts wird
+// überschrieben. Löschen: zuerst in die Löschliste, danach bleibt nur eine leere Zeile mit der Kennung. So erfahren andere Geräte über «since» davon.
+
+import { draftOf } from "../dokumente/arbeitsfassung.js";
+import { rememberGone } from "../kern/loeschliste.js";
+import { clock, db } from "../plattform/index.js";
+import { reply } from "../rahmen/antwort.js";
+import { ApiError } from "../rahmen/fehler.js";
+
+const PAGE = 50; // wie maxItems in der Schnittstelle
+const MAX_SEEN = 400; // Zeichen des JSON, wie in der Datenbank
+const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/; // so schreibt clock.now(). Nur so lassen sich Zeiten als Text vergleichen
+
+const sizeOf = (text) => [...text].length; // Zeichen, wie die Datenbank zählt
+const toJson = (value) => (value === null ? null : JSON.stringify(value));
+const fromJson = (text) => (text === null ? null : JSON.parse(text));
+
+const view = (row) => ({
+  id: row.id,
+  document: row.document_id,
+  anchor: row.anchor,
+  anchor_detail: fromJson(row.anchor_detail),
+  anchor_label: row.anchor_label,
+  body: row.body,
+  seen: fromJson(row.seen),
+  model: { version: row.model_version, commit: row.model_commit },
+  revision: row.revision,
+  updated_at: row.updated_at,
+});
+
+const ownNote = (id, member) => db.one("SELECT * FROM note WHERE id = ? AND owner_id = ? AND deleted_at IS NULL", id, member.id);
+
+// Die Stelle, an der die nächste Seite beginnt: Zeit und Kennung der letzten Notiz.
+const cursorOf = (row) => `${row.updated_at}~${row.id}`;
+function readCursor(text) {
+  const [time, id = ""] = text.split("~");
+  if (!TIME.test(time) || id === "") throw new ApiError("invalid", { field: "cursor" });
+  return [time, id];
+}
+
+// Was die Form der Schnittstelle nicht prüft, die Datenbank aber verlangt.
+async function check(note, known, member) {
+  if (note.seen !== null && sizeOf(toJson(note.seen)) > MAX_SEEN) throw new ApiError("invalid", { field: "seen" });
+  if (note.document === null || note.document === known?.document) return;
+  // Ein fremder Vorschlag gibt dieselbe Antwort wie einer, den es nicht gibt.
+  if ((await draftOf(note.document))?.ownerId !== member.id) throw new ApiError("invalid", { field: "document" });
+}
+
+const values = (note, now) => [
+  note.document,
+  note.anchor,
+  toJson(note.anchor_detail),
+  note.anchor_label,
+  note.body,
+  toJson(note.seen),
+  note.model.version,
+  note.model.commit,
+  now,
+];
+
+// Beide geben die neue Zeile zurück oder null, wenn ein anderes Gerät schneller war.
+const insert = (id, note, member, now = clock.now()) =>
+  db.one(
+    `INSERT INTO note (document_id, anchor, anchor_detail, anchor_label, body, seen, model_version, model_commit, updated_at, created_at, id, owner_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING *`,
+    ...values(note, now),
+    now,
+    id,
+    member.id,
+  );
+const update = (id, note, member, now = clock.now()) =>
+  db.one(
+    `UPDATE note SET document_id = ?, anchor = ?, anchor_detail = ?, anchor_label = ?, body = ?, seen = ?, model_version = ?, model_commit = ?,
+       updated_at = ?, revision = revision + 1
+     WHERE id = ? AND owner_id = ? AND revision = ? AND deleted_at IS NULL RETURNING *`,
+    ...values(note, now),
+    id,
+    member.id,
+    note.revision,
+  );
 
 /** Aufrufe aus der Schnittstelle. Der Name ist die operationId, die Funktion bekommt { path, query, body, member, … }. */
-export const routes = {};
+export const routes = {
+  // Die älteste Änderung zuerst. Ändert sich beim Blättern eine Notiz, rückt sie ans Ende und geht nicht verloren.
+  async listNotes({ query, member }) {
+    const { document = null, since = null, cursor = null } = query;
+    const [time, id] = cursor === null ? ["", ""] : readCursor(cursor);
+    const rows = await db.all(
+      `SELECT * FROM note WHERE owner_id = ? AND deleted_at IS NULL AND (? IS NULL OR document_id = ?) AND (? IS NULL OR updated_at > ?)
+         AND (updated_at, id) > (?, ?) ORDER BY updated_at, id LIMIT ?`,
+      member.id,
+      document,
+      document,
+      since,
+      since,
+      time,
+      id,
+      PAGE + 1,
+    );
+    const items = rows.slice(0, PAGE);
+    const answer = { items: items.map(view), next: rows.length > PAGE ? cursorOf(items.at(-1)) : null };
+    if (since === null) return answer;
+    const gone = await db.all(
+      "SELECT id FROM note WHERE owner_id = ? AND deleted_at > ? AND (? IS NULL OR document_id = ?) ORDER BY deleted_at, id",
+      member.id,
+      since,
+      document,
+      document,
+    );
+    return { ...answer, deleted: gone.map((row) => row.id) };
+  },
+
+  // Was die Anfrage nicht nennt, bleibt, wie es war. Die Kennung kommt aus der Adresse, die Zeit von der Uhr des Servers.
+  async saveNote({ path, body, member }) {
+    const row = await ownNote(path.id, member);
+    const known = row && view(row);
+    if (known && known.revision !== body.revision) return reply(409, known);
+    if (!known && body.revision !== 0) throw new ApiError("not_found");
+    const note = { document: null, anchor_detail: null, anchor_label: "", seen: null, ...known, ...body };
+    await check(note, known, member);
+    const saved = await (known ? update : insert)(path.id, note, member);
+    if (saved) return view(saved);
+    // Zwischen Lesen und Schreiben kam etwas dazwischen, oder die Kennung ist vergeben: an jemand anderen oder an eine gelöschte Notiz.
+    const current = await ownNote(path.id, member);
+    if (!current) throw new ApiError("not_found");
+    return reply(409, view(current));
+  },
+
+  async deleteNote({ path, member }) {
+    if (!(await ownNote(path.id, member))) throw new ApiError("not_found");
+    await rememberGone(path.id, "erased");
+    await db.run(
+      "UPDATE note SET deleted_at = ?, body = ' ', anchor = '', anchor_detail = NULL, anchor_label = '', seen = NULL WHERE id = ? AND owner_id = ?",
+      clock.now(),
+      path.id,
+      member.id,
+    );
+  },
+};
+
+/** Alle eigenen Notizen, für «Meine Daten». */
+export const exportFor = async (memberId) => ({
+  notes: (await db.all("SELECT * FROM note WHERE owner_id = ? AND deleted_at IS NULL ORDER BY updated_at, id", memberId)).map(view),
+});

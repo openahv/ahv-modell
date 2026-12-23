@@ -154,6 +154,7 @@ const TOUR = [
 ];
 
 test("ein Rundgang durch alle Aufrufe: jede Antwort passt zur Schnittstelle", async () => {
+  const wrong = [];
   // Nur der Dienst, der die Sicherung meldet, hat im Browser nichts zu suchen.
   assert.deepEqual(
     TOUR.map(([id]) => id)
@@ -178,7 +179,13 @@ test("ein Rundgang durch alle Aufrufe: jede Antwort passt zur Schnittstelle", as
     };
     const input = call.body ? { ...exampleOf(call.body), ...fill(body) } : null;
     if (input) assert.deepEqual(problemsOf(call.body, input), [], `${id}: Eingabe des Tests`);
-    const result = await answer(call.method, Object.keys(search).length ? `${path}?${new URLSearchParams(search)}` : path, input);
+    let result;
+    try {
+      result = await answer(call.method, Object.keys(search).length ? `${path}?${new URLSearchParams(search)}` : path, input);
+    } catch (error) {
+      wrong.push(error.message); // alle Mängel auf einmal nennen
+      continue;
+    }
     assert.ok(result.status in call.answers && result.status < 300, `${id}: ${result.status} ${JSON.stringify(result.body)}`);
     if (call.stream) {
       let events = 0;
@@ -191,6 +198,7 @@ test("ein Rundgang durch alle Aufrufe: jede Antwort passt zur Schnittstelle", as
     else assert.deepEqual(problemsOf(call.answers[result.status], result.body), [], id);
     if (keep) kept[keep] = result.body;
   }
+  assert.deepEqual(wrong, []);
 });
 
 test("eine falsche Eingabe lehnt er ab wie der Server und nennt das Feld", async () => {

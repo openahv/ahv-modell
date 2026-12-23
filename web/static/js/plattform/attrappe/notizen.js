@@ -1,6 +1,9 @@
-// Nachgestellt: private Notizen. Gehört dem Baustein «notizen» (130).
+// Nachgestellt: private Notizen. Gehört dem Baustein «notizen» (130). Dieselben Regeln wie in server/src/notizen/index.js.
 
-import { list, newId, now, Refusal } from "../attrappe.js";
+import { newId, now, Refusal } from "../attrappe.js";
+
+const PAGE = 50;
+const CURSOR = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z~./;
 
 export function seed(state, { MODEL }) {
   const note = (document, anchor, anchor_label, body) => ({
@@ -26,22 +29,31 @@ export function seed(state, { MODEL }) {
 }
 
 const view = ({ owner: _owner, ...note }) => note;
+const placeOf = (note) => `${note.updated_at}~${note.id}`;
+const byPlace = (a, b) => (placeOf(a) < placeOf(b) ? -1 : 1);
+
+function check(state, member, note, known) {
+  if (note.seen !== null && [...JSON.stringify(note.seen)].length > 400) throw new Refusal("invalid", { field: "seen" });
+  const own = (entry) => entry.id === note.document && entry.owner === member.id && entry.deleted_at === null;
+  if (note.document !== null && note.document !== known?.document && !state.documents.some(own)) throw new Refusal("invalid", { field: "document" });
+}
 
 export const handlers = {
-  listNotes: ({ state, member, query }) =>
-    list(
-      state.notes
-        .filter(
-          (note) =>
-            note.owner === member.id && (!query.document || note.document === query.document) && (!query.since || note.updated_at > query.since),
-        )
-        .map(view),
-      { deleted: state.goneNotes },
-    ),
+  listNotes({ state, member, query: { document, since, cursor } }) {
+    if (cursor !== undefined && !CURSOR.test(cursor)) throw new Refusal("invalid", { field: "cursor" });
+    const mine = (note) => note.owner === member.id && (document === undefined || note.document === document);
+    const later = (note) => (since === undefined || note.updated_at > since) && (cursor === undefined || placeOf(note) > cursor);
+    const found = state.notes.filter((note) => mine(note) && later(note)).sort(byPlace);
+    const items = found.slice(0, PAGE);
+    const answer = { items: items.map(view), next: found.length > PAGE ? placeOf(items.at(-1)) : null };
+    if (since === undefined) return answer;
+    return { ...answer, deleted: state.goneNotes.filter((note) => mine(note) && note.at > since).map((note) => note.id) };
+  },
   saveNote({ state, member, path, body }) {
     const known = state.notes.find((note) => note.id === path.id);
     if (known && known.owner !== member.id) throw new Refusal("not_found");
     if ((known?.revision ?? 0) !== body.revision) throw known ? new Refusal("conflict", { body: view(known) }) : new Refusal("not_found");
+    const { version, commit } = body.model;
     const note = {
       document: null,
       anchor_detail: null,
@@ -51,9 +63,12 @@ export const handlers = {
       ...body,
       id: path.id,
       owner: member.id,
+      model: { version, commit },
       revision: body.revision + 1,
       updated_at: now(),
     };
+    check(state, member, note, known);
+    if (state.goneNotes.some((entry) => entry.id === path.id)) throw new Refusal("not_found"); // gelöscht bleibt gelöscht
     state.notes = [...state.notes.filter((entry) => entry !== known), note];
     return view(note);
   },
@@ -61,6 +76,6 @@ export const handlers = {
     const known = state.notes.find((note) => note.id === path.id && note.owner === member.id);
     if (!known) throw new Refusal("not_found");
     state.notes = state.notes.filter((note) => note !== known);
-    state.goneNotes.push(known.id);
+    state.goneNotes.push({ id: known.id, owner: known.owner, document: known.document, at: now() });
   },
 };

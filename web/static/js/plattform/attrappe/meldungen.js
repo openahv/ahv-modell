@@ -57,7 +57,7 @@ export function seed(state) {
   ];
 }
 
-const view = ({ owner: _owner, secret: _secret, ...ticket }) => ticket;
+const view = ({ owner: _owner, secret: _secret, key: _key, seen: _seen, ...ticket }) => ticket;
 
 /** Die Meldung, die man lesen darf: mit dem Schlüssel vom Absenden oder als angemeldete Person. */
 function readable(state, member, code, secret) {
@@ -99,12 +99,15 @@ export const handlers = {
           .map((entry) => ({
             code,
             state: entry.state,
-            answers: entry.messages.filter((message) => message.author === "team").length,
-            due_at: entry.due_at,
+            new_answer: entry.messages.filter((message) => message.author === "team").length > (entry.seen ?? 0),
           })),
       ),
     ),
-  readTicket: ({ state, member, path, body }) => view(readable(state, member, path.code, body.secret)),
+  readTicket({ state, member, path, body }) {
+    const ticket = readable(state, member, path.code, body.secret);
+    ticket.seen = ticket.messages.filter((message) => message.author === "team").length;
+    return view(ticket);
+  },
   answerTicket({ state, member, path, body }) {
     const ticket = readable(state, member, path.code, body.secret);
     ticket.messages.push({ author: "sender", body: body.body, created_at: now() });
