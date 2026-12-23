@@ -124,10 +124,15 @@ export function createUncertain(ctx) {
       for (const { run, button } of runs) press(button, same(run.values));
       for (const entry of cards) entry.draw();
     },
-    // Öffnet den Abschnitt und rollt hin (Sprungmarke «#unsicher»).
-    open() {
+    // Öffnet den Abschnitt und rollt hin (Sprungmarke «#unsicher») oder zur Karte einer Annahme («#u-pflege»).
+    open(target = "unsicher") {
       node.open = true;
-      scrollToPart(node);
+      const entry = cards.find(({ one }) => `u-${one.id}` === target);
+      if (entry) {
+        entry.node.closest(".annahmen-kleine")?.setAttribute("open", "");
+        entry.node.open = true;
+      }
+      scrollToPart(entry?.node ?? node);
     },
   };
 }

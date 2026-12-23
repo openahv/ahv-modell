@@ -153,9 +153,12 @@ def test_every_parameter_table_and_source_has_one_entry(
         "tabelle": ("t", data["tables"]),
         "quelle": ("q", data["sources"]),
     }
+    # the uncertain assumptions stand with the parameters and lead to their card in the calculator
+    uncertain = read_json(built.dist / "daten" / "unsicher.json")["assumptions"]
+    cards = {"annahme": [f"rechner.html#u-{one['id']}" for one in uncertain]}
     problems = []
     for kind, (prefix, items) in cases.items():
-        expected = [f"annahmen.html#{prefix}-{key}" for key in items]
+        expected = [f"annahmen.html#{prefix}-{key}" for key in items] + cards.get(kind, [])
         found = [entry["u"] for entry in entries_of(index, kind)]
         assert expected, kind
         if sorted(found) != sorted(expected):

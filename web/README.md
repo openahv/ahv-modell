@@ -86,6 +86,7 @@ stärksten», «hält die Schwelle», «steigt danach wieder»), prüft `tests/t
   belegten Werte als Knöpfe, dazu Grund, Quellen und wer es klären könnte. Eine andere Annahme ist eine Einstellung wie ein Regler
   (`assumption.<kennung>`, Wert ist ihr Name), steht also im Link, in Varianten und in der Wirkung je Einstellung. Die Zahlen auf den Knöpfen
   gelten für die Annahme allein; mit Reformen zusammen rechnet das Modell. Was nur zum Szenario Basis passt, fällt mit «tief» und «hoch» weg.
+  `rechner.html#unsicher` öffnet den Abschnitt, `rechner.html#u-<kennung>` die Karte einer Annahme (so verweist auch die Suche darauf).
 - **Meine Varianten** (`varianten.js`, Speicher in `speicher.js`): Einstellungen unter einem Namen speichern, vergleichen, kopieren, als
   Link (`vorstellen.html#varianten=…`, gepackt) oder Datei weitergeben. Sie liegen nur im Browser: Varianten, letzter Stand und
   Texte in `localStorage` (`openahv.varianten`), Ergebnisse der Läufe in `IndexedDB` (`openahv`), je Version und Commit des Modells.

@@ -2265,6 +2265,22 @@ def glossary_entries() -> list[dict[str, str]]:
     ]
 
 
+def uncertain_entries(site: Site) -> list[dict[str, str]]:
+    """The uncertain assumptions (decision L-3.6), each with the address of its card."""
+    file = read_yaml(TEXTS_DIR / site.language / "unsicher.yaml")
+    section = site.texts["unsicher.titel"]
+    return [
+        search_entry(
+            "annahme",
+            f"{section}: {words['titel']}",
+            f"rechner.html#u-{key}",
+            words["frage"],
+            words["warum"],
+        )
+        for key, words in file["annahmen"].items()
+    ]
+
+
 def data_entries(site: Site) -> list[dict[str, str]]:
     """Parameters, tables, sources and additional parameter sets, from the export of the model."""
     data = site.data
@@ -2325,6 +2341,7 @@ def search_index(site: Site, dist: Path, report: MethodReport | None = None) -> 
         *decision_entries(site),
         *method_entries(report),
         *data_entries(site),
+        *uncertain_entries(site),
         *glossary_entries(),
     ]
     words = everyday_words(site.language)

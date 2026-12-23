@@ -73,7 +73,7 @@ const scenarioValue = (id, scenario = state.scenario) => scenarioNumber(annahmen
 // --- Adresse (Einstellung teilen) -------------------------------------------------------------
 
 function readAddress() {
-  const read = readSettings(annahmen, laeufe.model.official, location.hash);
+  const read = readSettings(annahmen, laeufe.model.official, isTarget(location.hash) ? "" : location.hash);
   state.scenario = read.scenario;
   // Eine Zahl, die der des Szenarios gleicht, ist keine Einstellung (sonst stünde da «66 % statt 66 %»).
   state.values = Object.fromEntries(Object.entries(read.values).filter(([id, setting]) => setting !== scenarioValue(id)));
@@ -998,7 +998,7 @@ async function build() {
   cards.set("unsicher", uncertainty);
   // Der Abschnitt ist offen, wenn eine andere Annahme eingeschaltet ist oder ein Link hierher zeigt.
   nodes.showUncertain = () => {
-    if (location.hash === "#unsicher") uncertainty.open();
+    if (/^#(unsicher$|u-)/.test(location.hash)) uncertainty.open(location.hash.slice(1));
     else if (Object.keys(state.values).some(isAssumption)) uncertainty.node.open = true;
   };
   // Links das Ergebnis: Titel mit dem Stand des Modells, Einstellungen, Kennzahlen, Grafik. Was darunter genauer erklärt
