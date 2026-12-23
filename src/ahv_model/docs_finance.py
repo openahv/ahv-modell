@@ -137,11 +137,15 @@ FINANCE_PARAMETERS = (
     "fund_start",
     "iv_debt_to_ahv",
     "iv_debt_repayment",
+    "iv_debt_interest",
+    "fund_tied_up_contribution_share",
+    "fund_cost_rate",
     "fund_real_return",
     "fund_real_return_after_2040",
     "fund_debt_real_interest",
 )
-"""Parameters of module D, in the order of the table of assumptions."""
+"""Parameters of module D, in the order of the table of assumptions. A test compares the list with
+what :func:`ahv_model.finance.run_finance` reads."""
 
 QUANTITY_LABELS = {
     "expenditure": text("item_expenditure"),
