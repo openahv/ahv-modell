@@ -343,3 +343,31 @@ def test_the_build_writes_texts_as_the_scripts_expect_them(dist: Path) -> None:
             (dist / "daten" / "plattform" / f"texte-{name}.json").read_text(encoding="utf-8")
         )
         assert written == entries
+
+
+# --- Examples -------------------------------------------------------------------------------
+
+
+def test_the_examples_show_numbers_of_the_model_as_it_is() -> None:
+    """After a change of the model the examples are computed again.
+
+    One proposal stands for all, a run per scenario is enough to notice it.
+    """
+    spec = importlib.util.spec_from_file_location("examples", WEB_DIR / "plattform_beispiele.py")
+    assert spec is not None and spec.loader is not None
+    examples = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(examples)
+    source = (SCRIPTS / "beispiele.js").read_text(encoding="utf-8")
+    text = source.split("export const PROPOSALS = ", 1)[1].rsplit(";", 1)[0]
+    proposal = json.loads(text)[0]
+    values = proposal["content"]["settings"]["values"]
+    shown = {**proposal["card"]["fund_months"], "law": reference(source)["2050"]}
+    computed = {year: examples.months("base", values, int(year)) for year in ("2050", "2070")}
+    computed["law"] = examples.months("base", {}, 2050)
+    assert shown == pytest.approx(computed, abs=1e-3), "uv run python web/plattform_beispiele.py"
+
+
+def reference(source: str) -> dict[str, float]:
+    """The months of the fund under current law, as ``beispiele.js`` shows them."""
+    text = source.split("export const REFERENCE = ", 1)[1].split(";\n", 1)[0]
+    return json.loads(text)["card"]["fund_months"]

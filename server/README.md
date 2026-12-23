@@ -17,6 +17,21 @@ npm run dev -- --port 8129     # eigener Port, --stufe 2 für eine frühere Stuf
 Unter `http://localhost:8140/lokal` steht, wer man mit einem Klick sein kann, welche Mails hinausgegangen wären und welche Aufgaben sonst von
 selbst laufen. Diese Seite gibt es nur auf dem Laptop. Die Webseite selbst baut `uv run python web/build.py`.
 
+## Drei Zustände der Seite
+
+| `OPENAHV_PLATTFORM=…` | Was man sieht | Wer antwortet |
+|---|---|---|
+| `aus` | die Webseite ohne Plattform | niemand |
+| `vorschau` | alle Seiten mit erfundenen Personen, oben eine Leiste zum Umschalten | der nachgestellte Server im Browser (`web/static/js/plattform/attrappe.js`) |
+| `an` | alle Seiten | dieser Server, auf dem Laptop mit denselben erfundenen Personen |
+
+```bash
+OPENAHV_PLATTFORM=vorschau OPENAHV_STUFE=3 uv run python web/plattform.py     # nur die Plattform in web/dist, zwei Sekunden
+uv run python web/plattform_beispiele.py                                      # nach einer Änderung am Modell: Zahlen der Beispiele neu rechnen
+```
+
+Beide Server lassen dieselben Personen durch und lehnen dieselben Eingaben ab. Rechte und Formen kommen bei beiden aus `schnittstelle.yaml`.
+
 ## Prüfen
 
 | Befehl                    | Was er tut                                                                 | Dauer           |
@@ -84,6 +99,21 @@ await addMember("p1");
 const answer = await server.call("DELETE", "/notes/gibt-es-nicht-gibt-es", null, { cookie: await signIn("p1") });
 assert.equal(answer.status, 404);
 ```
+
+Das bekommt jede Funktion, alles schon geprüft:
+
+| Angabe | Inhalt |
+|---|---|
+| `path`, `query`, `body` | Teile der Adresse, Angaben nach dem Fragezeichen, Inhalt |
+| `member` | die angemeldete Person mit `id`, `role`, `status`, `verified`, `fresh`. Null bei einem Besuch |
+| `firstStep` | dieselbe Form, aber nur bei einer halben Anmeldung ohne zweiten Faktor. Dann ist `member` null, ausser bei Aufrufen mit dem Recht `first_step` |
+| `connection` | Prüfwert des Anschlusses, jeden Tag ein anderer. Nie die IP-Adresse |
+| `later(promise)` | Arbeit, die nach der Antwort weiterläuft, zum Beispiel ein Versand |
+| `header(name)`, `origin`, `call` | eine Kopfzeile, die eigene Adresse, der Eintrag aus der Schnittstelle |
+
+Zurück kommt der Inhalt der Antwort, `undefined` heisst 204. Für einen anderen Status, eine Kopfzeile oder ein Cookie gibt es `reply(…)`, für eine
+Antwort Stück für Stück `events(…)`, beide in `src/rahmen/antwort.js`. Fehler wirft man mit `new ApiError("not_found")`, die Wörter stehen in
+der Schnittstelle unter `Error`.
 
 - **Fremdes** gibt dieselbe Antwort wie etwas, das es nicht gibt. Darum steht in jeder Frage an die Datenbank die Person dabei.
 - **Was zusammengehört, geschieht zusammen.** Es gibt keine Transaktion mit Fragen dazwischen, nur Bündel: `db.batch([step, step])`. Wer

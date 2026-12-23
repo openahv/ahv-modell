@@ -1,0 +1,756 @@
+# Erfundene Personen und Vorschläge für die Vorschau und den Server auf dem Laptop. Niemand davon existiert.
+# web/plattform_beispiele.py rechnet jeden Vorschlag mit dem Modell und schreibt web/static/js/plattform/beispiele.js. Hier steht darum keine Zahl
+# des Modells. «values» ist die Einstellung im Format des Rechners. Marken wie [[need vat_points m1 2050]] füllt die Seite.
+
+people:
+- id: beispiel-a
+  handle: beispielperson-a
+  name: Beispielperson A
+  headline: "Professur für Volkswirtschaft, Beispiel-Hochschule"
+  speaks_for: ""
+  verification: "Person bestätigt über die Mail-Adresse der Beispiel-Hochschule, März 2027"
+  interests: []
+  about: "Forscht zu Steuern und Sozialversicherungen. Unterrichtet öffentliche Finanzen."
+- id: beispiel-b
+  handle: beispielperson-b
+  name: Beispielperson B
+  headline: "Fachstelle Statistik, Beispiel-Amt"
+  speaks_for: ""
+  verification: "Person bestätigt über ein Gespräch, März 2027"
+  interests:
+  - group: job
+    organisation: Beispiel-Amt
+    role: Fachstelle Statistik
+    paid: true
+    until: null
+  about: "Arbeitet seit zwanzig Jahren mit Bevölkerungszahlen."
+- id: beispiel-c
+  handle: beispielperson-c
+  name: Beispielperson C
+  headline: "Versicherungsmathematik, pensioniert"
+  speaks_for: ""
+  verification: "Person bestätigt über einen Link auf der eigenen Webseite und ein Gespräch, April 2027"
+  interests:
+  - group: interest_group
+    organisation: Beispiel-Verein
+    role: Vorstand
+    paid: false
+    until: null
+  about: "Hat Pensionskassen berechnet und schreibt heute über die erste Säule."
+- id: beispiel-d
+  handle: beispielperson-d
+  name: Beispielperson D
+  headline: "Mitglied eines kantonalen Parlaments, Beispiel-Partei"
+  speaks_for: ""
+  verification: "Person bestätigt über die Webseite des Parlaments, März 2027"
+  interests:
+  - group: job
+    organisation: Beispiel-Treuhand
+    role: Leitung
+    paid: true
+    until: null
+  - group: board
+    organisation: Beispiel-Pensionskasse
+    role: Stiftungsrat
+    paid: true
+    until: null
+  - group: party
+    organisation: Beispiel-Partei
+    role: kantonales Parlament
+    paid: true
+    until: null
+  about: "Führt ein kleines Treuhandbüro."
+- id: beispiel-e
+  handle: beispielperson-e
+  name: Beispielperson E
+  headline: "Leitung Sozialpolitik, Beispiel-Verband"
+  speaks_for: Beispiel-Verband
+  verification: "Person bestätigt über die Mail-Adresse des Beispiel-Verbands, April 2027"
+  interests:
+  - group: job
+    organisation: Beispiel-Verband
+    role: Leitung Sozialpolitik
+    paid: true
+    until: null
+  about: "Beschäftigt sich seit zehn Jahren damit, wie Sozialwerke bezahlt werden."
+- id: beispiel-f
+  handle: beispielperson-f
+  name: Beispielperson F
+  headline: "Soziologie der Familie, Beispiel-Hochschule"
+  speaks_for: ""
+  verification: "Person bestätigt über den ORCID-Eintrag der Beispiel-Hochschule, Mai 2027"
+  interests: []
+  about: "Untersucht, wie sich Erwerbsarbeit und Betreuung verteilen."
+- id: beispiel-g
+  handle: beispielperson-g
+  name: Beispielperson G
+  headline: "Beratung für Sozialversicherungen, Beispiel-Büro"
+  speaks_for: ""
+  verification: "Person bestätigt über die Mail-Adresse des Beispiel-Büros und die eigene Webseite, Mai 2027"
+  interests:
+  - group: job
+    organisation: Beispiel-Büro
+    role: eigenes Unternehmen
+    paid: true
+    until: null
+  about: "Berät Gemeinden und Pensionskassen."
+proposals:
+- code: K7M2QX
+  owner: beispiel-a
+  title: Die Kosten auf alle verteilen
+  summary: "Ab 2030 etwas höhere Lohnbeiträge und Mehrwertsteuer, dafür steigen die Renten etwas langsamer."
+  editions:
+  - published_on: "2027-03-02"
+    change_note: ""
+  - published_on: "2027-03-12"
+    change_note: "Gewicht der Löhne 40 statt 30 Prozent"
+  values:
+    contribution_rate_employee:
+      reform:
+        value: 0.0455
+        start: 2030
+    contribution_rate_employer:
+      reform:
+        value: 0.0455
+        start: 2030
+    vat_ahv_standard_rate_points:
+      reform:
+        value: 1.9
+        start: 2030
+    pension_index_wage_weight:
+      reform:
+        value: 0.4
+        start: 2030
+  goal:
+    text: "Niemand soll die Last allein tragen. Alle, die arbeiten, einkaufen oder eine Rente beziehen, leisten einen kleinen Teil."
+    tests: []
+    why: ""
+    evidence: []
+  steps:
+  - id: m1
+    title: "Lohnbeitrag je 4,55 statt 4,35 Prozent"
+    levers:
+    - contribution_rate_employee
+    - contribution_rate_employer
+    why: "Lohnbeiträge treffen nur Erwerbstätige. Darum bleibt dieser Schritt klein."
+    alternatives: []
+    evidence:
+    - b1
+    affected: ""
+    legal:
+      path: law
+      articles:
+      - Art. 5 und 13 AHVG
+  - id: m2
+    title: "Mehrwertsteuer für die AHV 1,9 statt 1,4 Punkte"
+    levers:
+    - vat_ahv_standard_rate_points
+    why: "Die Mehrwertsteuer zahlen auch Pensionierte."
+    alternatives: []
+    evidence:
+    - b1
+    affected: ""
+    legal:
+      path: constitution
+      articles:
+      - Art. 130 BV
+  - id: m3
+    title: "Renten folgen den Löhnen zu 40 statt 50 Prozent"
+    levers:
+    - pension_index_wage_weight
+    why: "Zusammen bleibt jeder einzelne Schritt klein."
+    alternatives: []
+    evidence:
+    - b1
+    affected: ""
+    legal:
+      path: law
+      articles:
+      - Art. 33ter AHVG
+  evidence:
+  - id: b1
+    ref: text
+    short: Beispielquelle
+    at: Seite 12
+    kind: other
+    says: "Hier steht, was die Quelle sagt."
+    certainty: 2
+    because: Beispiel
+  side_effects: []
+  objections:
+  - id: g1
+    step: m1
+    text: "Die Mehrwertsteuer trifft tiefe Einkommen stärker."
+    evidence: []
+    answer: ""
+  - id: g2
+    step: m1
+    text: "Höhere Beiträge machen Arbeit teurer."
+    evidence: []
+    answer: ""
+  assumptions: []
+  open:
+  - id: o1
+    text: "Ob es für tiefe Einkommen einen Ausgleich braucht, lässt dieser Vorschlag offen."
+  turning_point: ""
+- code: R4TW8H
+  owner: beispiel-b
+  title: "Länger arbeiten: 66, später 67"
+  summary: "Das Rentenalter steigt ab 2030 in kleinen Schritten auf 66 und ab 2036 auf 67."
+  editions:
+  - published_on: "2027-04-28"
+    change_note: ""
+  values:
+    reference_age_men:
+      reform:
+        value: 66
+        start: 2030
+        per_year: 0.25
+        then:
+        - value: 67
+          start: 2036
+          per_year: 0.25
+    reference_age_women:
+      reform:
+        value: 66
+        start: 2030
+        per_year: 0.25
+        then:
+        - value: 67
+          start: 2036
+          per_year: 0.25
+  goal:
+    text: "Wer länger lebt, soll auch etwas länger arbeiten."
+    tests: []
+    why: ""
+    evidence: []
+  steps:
+  - id: m1
+    title: "Rentenalter 66 ab 2033, 67 ab 2039"
+    levers:
+    - reference_age_men
+    - reference_age_women
+    why: "Jeder Schritt sind drei Monate pro Jahrgang. So bleibt Zeit zum Planen."
+    alternatives: []
+    evidence:
+    - b1
+    affected: ""
+    legal:
+      path: law
+      articles:
+      - Art. 21 AHVG
+  evidence:
+  - id: b1
+    ref: text
+    short: Beispielquelle
+    at: Seite 12
+    kind: other
+    says: "Hier steht, was die Quelle sagt."
+    certainty: 2
+    because: Beispiel
+  side_effects: []
+  objections:
+  - id: g1
+    step: m1
+    text: "Menschen mit schwerer Arbeit halten oft nicht bis 67 durch."
+    evidence: []
+    answer: ""
+  assumptions: []
+  open:
+  - id: o1
+    text: "Eine Lösung für körperlich harte Berufe fehlt hier."
+  turning_point: ""
+- code: N9CF3P
+  owner: beispiel-c
+  title: "Volle Renten für Ehepaare, bezahlt mit Lohnbeiträgen"
+  summary: "Ehepaare bekommen ab 2030 zwei volle Renten. Dafür steigen die Lohnbeiträge."
+  editions:
+  - published_on: "2027-04-09"
+    change_note: ""
+  values:
+    couple_pension_cap_factor:
+      reform:
+        value: 2
+        start: 2030
+    contribution_rate_employee:
+      reform:
+        value: 0.049
+        start: 2030
+    contribution_rate_employer:
+      reform:
+        value: 0.049
+        start: 2030
+  goal:
+    text: "Ehepaare sollen gleich viel Rente bekommen wie zwei Unverheiratete."
+    tests: []
+    why: ""
+    evidence: []
+  steps:
+  - id: m1
+    title: "Ehepaare zusammen bis 200 statt 150 Prozent der Höchstrente"
+    levers:
+    - couple_pension_cap_factor
+    why: "Zwei Menschen haben zweimal Beiträge bezahlt."
+    alternatives: []
+    evidence:
+    - b1
+    affected: ""
+    legal:
+      path: law
+      articles:
+      - Art. 35 AHVG
+  - id: m2
+    title: "Lohnbeitrag je 4,90 statt 4,35 Prozent"
+    levers:
+    - contribution_rate_employee
+    - contribution_rate_employer
+    why: "Wer mehr Leistung will, soll sagen, wer sie bezahlt."
+    alternatives: []
+    evidence:
+    - b1
+    affected: ""
+    legal:
+      path: law
+      articles:
+      - Art. 5 und 13 AHVG
+  evidence:
+  - id: b1
+    ref: text
+    short: Beispielquelle
+    at: Seite 12
+    kind: other
+    says: "Hier steht, was die Quelle sagt."
+    certainty: 2
+    because: Beispiel
+  side_effects: []
+  objections:
+  - id: g1
+    step: m1
+    text: "Verwitwete und Geschiedene haben nichts davon, zahlen aber mit."
+    evidence: []
+    answer: ""
+  assumptions: []
+  open:
+  - id: o1
+    text: "Ob die Vorteile der Ehe bei der Witwenrente bleiben sollen."
+  turning_point: ""
+- code: H6XV2D
+  owner: beispiel-d
+  title: "Renten näher an den Preisen, 45 Beitragsjahre"
+  summary: "Die Renten folgen ab 2030 stärker den Preisen, und eine volle Rente braucht ein Beitragsjahr mehr."
+  editions:
+  - published_on: "2027-03-18"
+    change_note: ""
+  values:
+    pension_index_wage_weight:
+      reform:
+        value: 0.25
+        start: 2030
+    "full_pension_contribution_years":
+      reform:
+        value: 45
+        start: 2030
+        per_year: 0.25
+  goal:
+    text: "Die Ausgaben sollen langsamer wachsen, ohne höhere Beiträge und Steuern."
+    tests: []
+    why: ""
+    evidence: []
+  steps:
+  - id: m1
+    title: "Renten folgen den Löhnen zu 25 statt 50 Prozent"
+    levers:
+    - pension_index_wage_weight
+    why: "Die Kaufkraft der Renten bleibt erhalten. Nur der Abstand zu den Löhnen wächst."
+    alternatives: []
+    evidence:
+    - b1
+    affected: ""
+    legal:
+      path: law
+      articles:
+      - Art. 33ter AHVG
+  - id: m2
+    title: "Volle Rente nach 45 statt 44 Beitragsjahren"
+    levers:
+    - "full_pension_contribution_years"
+    why: "Menschen arbeiten heute länger als früher."
+    alternatives: []
+    evidence:
+    - b1
+    affected: ""
+    legal:
+      path: law
+      articles:
+      - Art. 29ter AHVG
+  evidence:
+  - id: b1
+    ref: text
+    short: Beispielquelle
+    at: Seite 12
+    kind: other
+    says: "Hier steht, was die Quelle sagt."
+    certainty: 2
+    because: Beispiel
+  side_effects: []
+  objections:
+  - id: g1
+    step: m1
+    text: "Wer nur die AHV hat, fällt gegenüber den Erwerbstätigen langsam zurück."
+    evidence: []
+    answer: ""
+  assumptions: []
+  open:
+  - id: o1
+    text: "Wie viele Menschen dann Ergänzungsleistungen brauchen."
+  turning_point: ""
+- code: T3JQ7M
+  owner: beispiel-e
+  title: Mehr Geld vom Bund
+  summary: "Der Bund übernimmt ab 2030 ein Viertel der Ausgaben statt ein Fünftel."
+  editions:
+  - published_on: "2027-04-14"
+    change_note: ""
+  values:
+    federal_contribution_rate:
+      reform:
+        value: 0.25
+        start: 2030
+  goal:
+    text: "Die AHV soll stärker aus Steuern bezahlt werden."
+    tests: []
+    why: ""
+    evidence: []
+  steps:
+  - id: m1
+    title: "Der Bund zahlt 25 statt 20,2 Prozent der Ausgaben"
+    levers:
+    - federal_contribution_rate
+    why: "Die direkte Bundessteuer zahlen vor allem hohe Einkommen."
+    alternatives: []
+    evidence:
+    - b1
+    affected: ""
+    legal:
+      path: law
+      articles:
+      - Art. 103 AHVG
+  evidence:
+  - id: b1
+    ref: text
+    short: Beispielquelle
+    at: Seite 12
+    kind: other
+    says: "Hier steht, was die Quelle sagt."
+    certainty: 2
+    because: Beispiel
+  side_effects: []
+  objections:
+  - id: g1
+    step: m1
+    text: "Dem Bund fehlt das Geld an anderer Stelle, solange er keine neuen Einnahmen hat."
+    evidence: []
+    answer: ""
+  assumptions: []
+  open:
+  - id: o1
+    text: Woher der Bund das Geld nimmt.
+  turning_point: ""
+- code: W8PD5K
+  owner: beispiel-f
+  title: Höhere Gutschriften für Eltern
+  summary: "Wer Kinder grosszieht oder Angehörige pflegt, bekommt ab 2030 höhere Gutschriften für die Rente."
+  editions:
+  - published_on: "2027-05-03"
+    change_note: ""
+  values:
+    credit_effect_factor:
+      reform:
+        value: 1.5
+        start: 2030
+  goal:
+    text: "Wer Kinder grosszieht, soll im Alter besser gestellt sein. Der Fonds ist hier nicht das Ziel."
+    tests: []
+    why: ""
+    evidence: []
+  steps:
+  - id: m1
+    title: "Gutschriften für Erziehung und Betreuung anderthalbmal so hoch"
+    levers:
+    - credit_effect_factor
+    why: "Die Gutschriften gibt es schon. Man muss nichts Neues aufbauen."
+    alternatives: []
+    evidence:
+    - b1
+    affected: ""
+    legal:
+      path: law
+      articles:
+      - "Art. 29sexies und 29septies AHVG"
+  evidence:
+  - id: b1
+    ref: text
+    short: Beispielquelle
+    at: Seite 12
+    kind: other
+    says: "Hier steht, was die Quelle sagt."
+    certainty: 2
+    because: Beispiel
+  side_effects: []
+  objections:
+  - id: g1
+    step: m1
+    text: "Die Lücke im Fonds wird etwas grösser."
+    evidence: []
+    answer: ""
+  assumptions: []
+  open:
+  - id: o1
+    text: Wer die Mehrkosten bezahlt.
+  turning_point: ""
+- code: Q5KB9T
+  owner: beispiel-g
+  title: "Rentenalter 66 und etwas mehr Mehrwertsteuer"
+  summary: "Das Rentenalter steigt ab 2030 in vier Schritten auf 66. Dazu kommen 0,3 Punkte mehr Mehrwertsteuer."
+  editions:
+  - published_on: "2027-05-19"
+    change_note: ""
+  values:
+    reference_age_men:
+      reform:
+        value: 66
+        start: 2030
+        per_year: 0.25
+    reference_age_women:
+      reform:
+        value: 66
+        start: 2030
+        per_year: 0.25
+    vat_ahv_standard_rate_points:
+      reform:
+        value: 1.7
+        start: 2030
+  goal:
+    text: "Ende 2050 liegt im AHV-Fonds wieder so viel, wie die AHV in einem Jahr ausgibt. Und das Geld ist nie aufgebraucht."
+    tests:
+    - quantity: fund_ratio
+      year: 2050
+      min: 100
+    - landmark: fund_used_up_first
+      never_until: 2130
+    why: "Das Gesetz nennt diesen Betrag als Richtwert. Ohne Änderung ist das Geld [[m fund_used_up_first ohne]] aufgebraucht."
+    evidence:
+    - b1
+  steps:
+  - id: m1
+    title: "Rentenalter 66 für Frauen und Männer"
+    levers:
+    - reference_age_men
+    - reference_age_women
+    written_for:
+      reference_age_men: 66
+      reference_age_women: 66
+    why: "Wir leben länger und beziehen die Rente länger. Ein Jahr mehr verteilt die Last auf alle Jahrgänge. Vier kleine Schritte geben Zeit\
+      \ zum Planen, wie bei der letzten Reform."
+    alternatives:
+    - id: a1
+      text: "67 statt 66, dafür ohne Mehrwertsteuer"
+      settings:
+        scenario: base
+        values:
+          reference_age_men:
+            reform:
+              value: 67
+              start: 2030
+              per_year: 0.25
+          reference_age_women:
+            reform:
+              value: 67
+              start: 2030
+              per_year: 0.25
+      why_not: "Erreicht das Ziel auch. Es trifft aber Menschen mit schwerer Arbeit stärker."
+    - id: a2
+      text: "66 erst ab 2035"
+      settings:
+        scenario: base
+        values:
+          reference_age_men:
+            reform:
+              value: 66
+              start: 2035
+              per_year: 0.25
+          reference_age_women:
+            reform:
+              value: 66
+              start: 2035
+              per_year: 0.25
+          vat_ahv_standard_rate_points:
+            reform:
+              value: 1.7
+              start: 2030
+              per_year: null
+      why_not: Verfehlt das Ziel 2050.
+    evidence:
+    - b2
+    - b3
+    affected: "Wer 1965 geboren ist, wartet drei Monate länger. Ab Jahrgang 1968 ist es ein ganzes Jahr."
+    legal:
+      path: law
+      articles:
+      - Art. 21 AHVG
+  - id: m2
+    title: "0,3 Prozentpunkte mehr Mehrwertsteuer"
+    levers:
+    - vat_ahv_standard_rate_points
+    written_for:
+      vat_ahv_standard_rate_points: 1.7
+    why: "Mit Rentenalter 66 allein fehlen für das Ziel noch [[need vat_points m1 2050]] Punkte. 0,3 lässt etwas Reserve."
+    alternatives:
+    - id: a3
+      text: "0,2 Punkte statt 0,3"
+      settings:
+        scenario: base
+        values:
+          reference_age_men:
+            reform:
+              value: 66
+              start: 2030
+              per_year: 0.25
+          reference_age_women:
+            reform:
+              value: 66
+              start: 2030
+              per_year: 0.25
+          vat_ahv_standard_rate_points:
+            reform:
+              value: 1.6
+              start: 2030
+              per_year: null
+      why_not: Verfehlt das Ziel knapp.
+    - id: a4
+      text: "0,2 Lohnprozente statt Mehrwertsteuer"
+      settings:
+        scenario: base
+        values:
+          reference_age_men:
+            reform:
+              value: 66
+              start: 2030
+              per_year: 0.25
+          reference_age_women:
+            reform:
+              value: 66
+              start: 2030
+              per_year: 0.25
+          contribution_rate_employee:
+            reform:
+              value: 0.0445
+              start: 2030
+              per_year: null
+          contribution_rate_employer:
+            reform:
+              value: 0.0445
+              start: 2030
+              per_year: null
+      why_not: "Erreicht das Ziel auch. Das zahlen aber nur die Erwerbstätigen und ihre Arbeitgebenden."
+    evidence:
+    - b4
+    affected: "Auch Rentnerinnen und Rentner, nicht nur Erwerbstätige."
+    legal:
+      path: constitution
+      articles:
+      - Art. 130 BV
+  evidence:
+  - id: b1
+    ref: "quelle:ahvg_2026"
+    short: AHV-Gesetz
+    at: Art. 107 Abs. 3
+    kind: law
+    says: "Der AHV-Ausgleichsfonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken."
+    certainty: 4
+    because: Geltendes Recht.
+  - id: b2
+    ref: "quelle:bsv_hintergrund_referenzalter_2026"
+    short: BSV, Methodik 2026
+    at: S. 2 und 7
+    kind: official
+    main: true
+    says: "Steigt das Rentenalter, beziehen fast alle ihre Rente entsprechend später. Gearbeitet wird im Mittel etwa halb so viel länger."
+    certainty: 3
+    because: "Stützt sich auf die Erfahrung mit den Frauen, deren Rentenalter schon gestiegen ist."
+  - id: b3
+    ref: "quelle:bbl_2022_1711"
+    short: Bundesrat, Botschaft 2022
+    at: S. 27 bis 31
+    kind: official
+    says: "Bei Rentenalter 66 rechnet der Bund 2033 mit 36 000 bis 90 000 zusätzlichen Vollzeitstellen."
+    certainty: 2
+    because: "Weite Spanne, je nach Lage am Arbeitsmarkt."
+  - id: b4
+    ref: "bedarf:vat_points@2050"
+    short: OpenAHV, Finanzierungsbedarf
+    at: Ziel 100 Prozent im Jahr 2050
+    kind: model
+    main: true
+    says: "So viel fehlt mit Rentenalter 66 allein."
+    certainty: 3
+    because: "Gilt nur für das mittlere Szenario des BFS."
+  - id: b5
+    ref: "quelle:edi_abstimmung_2026_11_29"
+    short: "EDI, Abstimmung vom 29. November 2026"
+    at: erster Absatz
+    kind: official
+    says: "Volk und Stände lehnten 0,4 Prozentpunkte mehr Mehrwertsteuer für die AHV ab."
+    certainty: 4
+    because: "Amtliche Mitteilung, Ergebnis noch vorläufig."
+  side_effects:
+  - id: n1
+    step: m1
+    text: "Mehr Kosten ausserhalb der AHV. Für 2032 rechnete der Bund mit 250 Millionen Franken mehr bei der IV und 72 Millionen mehr bei den\
+      \ Ergänzungsleistungen zur IV. Bei den Ergänzungsleistungen zur AHV waren es 248 Millionen weniger."
+    evidence:
+    - b3
+    in_model: false
+  - id: n2
+    step: m2
+    text: "Alltägliches wird etwas teurer. Wer wenig verdient, spürt das eher."
+    evidence: []
+    in_model: false
+  objections:
+  - id: g1
+    step: m1
+    text: "Am 3. März 2024 lehnten die Stimmenden Rentenalter 66 ab."
+    evidence:
+    - b3
+    answer: "Damals wäre das Alter danach mit der Lebenserwartung weiter gestiegen. Hier bleibt es bei 66."
+  - id: g2
+    step: m1
+    text: "Wer schwer arbeitet, hält oft nicht bis 66 durch."
+    evidence: []
+    answer: ""
+  - id: g3
+    step: m2
+    main: true
+    text: "Volk und Stände haben am 29. November 2026 Nein gesagt zu mehr Mehrwertsteuer für die AHV."
+    evidence:
+    - b5
+    answer: "Damals waren es 0,4 Punkte für die 13. Altersrente. Hier sind es 0,3 Punkte, und das Rentenalter steigt mit."
+  assumptions:
+  - ref: "szenario:bevoelkerung"
+    certainty: 2
+    comment: "Zuwanderung und Geburten schwanken stark. Das ist die grösste Unsicherheit."
+  - ref: "annahme:neue_renten"
+    certainty: 2
+    comment: ""
+  - ref: "regler:reference_age_pass_through_labour"
+    certainty: 3
+    comment: Siehe Beleg BSV.
+  - ref: "annahme:selbststaendige"
+    certainty: null
+    comment: ""
+  open:
+  - id: o1
+    text: "Was gilt für Menschen, die mit 65 nicht mehr arbeiten können? Ein Ausgleich kostet Geld, das hier noch fehlt."
+  - id: o2
+    text: "Wie viele gehen trotzdem mit 65 und nehmen die Kürzung in Kauf?"
+  turning_point: "Liegen die nächsten Szenarien des BFS näher beim tiefen, braucht es mehr als diesen Vorschlag."
