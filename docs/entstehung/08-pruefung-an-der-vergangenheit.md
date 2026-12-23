@@ -4,9 +4,9 @@
 
 Das Modell an der Vergangenheit messen, ohne es daran anzupassen: Was hätte es ab früheren Startjahren mit dem Wissen
 der jeweiligen Zeit vorhergesagt, und wie gross wäre sein Fehler neben jenem des BSV gewesen? Dazu die Frage, ob dem
-Modell der Rechenfehler des BSV von 2024 passiert wäre. Plan und Schwellen sind vor dem ersten Lauf festgelegt und
+Modell die zu hohe Projektion des BSV von 2024 passiert wäre. Plan und Schwellen sind vor dem ersten Lauf festgelegt und
 tragen das Datum ihrer Festlegung (die Reihenfolge belegt die Geschichte des Repos nicht). Verfehlte Schwellen stehen
-in Zahlen im Bericht: b1 ist verfehlt, b2 erfüllt, b3 beim Horizont 5 verfehlt ([Entscheid V-3.12 (Urteile zu den
+in Zahlen im Bericht: b1 ist verfehlt, b2 erfüllt, b3 beim Horizont 5 knapp erfüllt, bis Version 1.0 verfehlt ([Entscheid V-3.12 (Urteile zu den
 Schwellen b1 bis b3)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)). Den Schluss bildet das
 Kapitel «Unklarheiten und Streitpunkte», das jede eigene Annahme und jeden offenen Punkt mit Wert, Entscheid,
 Alternativen und Wirkung nennt, auch als PDF.

@@ -22,11 +22,16 @@ Rückrechnung (c3).
 3. Eine Variante rechnet mit den Trends des Basisfalls.
 4. Der Test ist nicht blind; das steht beim Ergebnis.
 
-**Begründung:** Der Bericht über die Administrativuntersuchung beschreibt den Fehler. Das Programm des BSV hatte seit
-2019 zwei Aufschläge, die der Bericht nicht als begründet ansieht: Eine Formel für die Erstrenten hob die Neurenten
+**Begründung:** «Fehler» heisst hier: Die Projektion war für mehr als zehn Jahre voraus zu hoch. Einen Rechenfehler fand die
+Administrativuntersuchung nicht. Das Programm enthielt keine falschen Rechenoperationen, der beigezogene Sachverständige hielt die Formeln an sich
+nicht für fehlerhaft, und bis zehn Jahre voraus war die Abweichung vernachlässigbar klein (Rz. 4 bis 6 und 10). Welche Projektion der Wirklichkeit am
+nächsten kommt, steht laut dem Bericht noch nicht fest (Rz. 172).
+
+Das Programm des BSV hatte seit
+2019 zwei Formeln, welche die Ausgaben auf lange Sicht zu stark hoben: Eine Formel für die Erstrenten hob die Neurenten
 mit der Zahl der Jahre nach dem letzten Registerjahr, nach einem Jahr um rund 1 Prozent, nach zehn Jahren um rund 6,5
-Prozent (Rz. 160 und 163); eine Formel für die Totalrenten liess die Ausgaben um ungefähr 0,85 Prozent pro Jahr
-zusätzlich wachsen (Rz. 166–168). Ihre Parameter waren so gewählt, dass die Projektionen zu früheren passten (Rz. 140).
+Prozent. Sie koppelte die Renten zu stark an das Wachstum der Einkommen (Rz. 160 und 163). Eine Formel für die Totalrenten liess die Ausgaben um ungefähr 0,85 Prozent pro Jahr
+zusätzlich wachsen, ohne wirtschaftlichen oder demografischen Grund (Rz. 166–168). Ihre Parameter waren so gewählt, dass die Projektionen zu früheren passten (Rz. 140).
 Die Fassung vom 22.5.2024 lag 2040 um 7,48 Prozent über der berichtigten vom 16.9.2024 (Rz. 272). Test c prüft, ob das
 Modell eine solche Drift hat.
 
@@ -46,8 +51,8 @@ bestanden» wäre ein starker Hinweis auf einen Fehler.
 
 **Quellen:**
 
-- `edi_untersuchung_finanzperspektiven_2025` (EDI, Bericht über die Administrativuntersuchung), Rz. 140, 160, 163,
-  166–168 und 272.
+- `edi_untersuchung_finanzperspektiven_2025` (EDI, Bericht über die Administrativuntersuchung), Rz. 4 bis 6 und 10 (kein Rechenfehler), 140,
+  160, 163, 166–168, 172 und 272.
 - `bsv_fp_2024_vernehmlassung` (BSV, Finanzperspektiven vom 22.5.2024, Anhang des Erläuternden Berichts), Tabelle 2
   (Ausgaben mit der 13. Altersrente ab 2026, ohne Finanzierung) und PDF-Seite 31 (Annahmen vom 22.3.2024: Lohnindex und
   Preis 2024 bis 2028).

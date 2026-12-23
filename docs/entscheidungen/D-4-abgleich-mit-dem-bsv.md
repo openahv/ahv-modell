@@ -160,8 +160,10 @@ von 2024: Die Parameter zweier Formeln wurden so gewählt, dass die Projektionen
 (Bericht über die Administrativuntersuchung, Rz. 140); der Bericht nennt das methodisch fragwürdig (Rz. 141). Ein Modell
 auf eine fremde Prognose zu eichen, ist das grössere Risiko als eine ausgewiesene Abweichung.
 
-Die Fachpraxis kennt keinen Faktor auf eine fremde Projektion. Die EU hält die implizite Beitragsrate des Basisjahres
-fest, ausser das Gesetz ändert sie; Kanada leitet seine Faktoren aus dem Vergleich mit Ist-Werten ab und legt sie offen.
+In der Fachpraxis ist der Abgleich mit Ist-Werten der Normalfall. Die EU hält die implizite Beitragsrate des Basisjahres
+fest, ausser das Gesetz ändert sie; Kanada leitet seine Faktoren aus dem Vergleich mit Ist-Werten ab und legt sie offen. Es gibt Ausnahmen: Das
+britische Government Actuary's Department glich einen Teil der Beiträge 2021/22 an eine Schätzung der Steuerbehörde an, weil die Pandemie das letzte
+Ist-Jahr verzerrt hatte.
 Das Congressional Budget Office setzt die Eingaben der Trustees der US-Sozialversicherung in sein eigenes Modell und
 erklärt so 81 Prozent (gemessen am BIP) und 85 Prozent (gemessen an der beitragspflichtigen Lohnsumme) der Differenz der
 Bilanz über 75 Jahre; den Rest weist es als anderen Ansatz aus (Dezember 2019, Tabelle 3). Das Modell hält es ebenso: Es
@@ -175,6 +177,8 @@ erklärt die Abweichung ([Entscheid D-4.4 (Überleitung je Jahr)](D-4-abgleich-m
   implizite Beitragsrate des Basisjahres fest.
 - `cpp_actuarial_report_32` (Chefaktuar Kanada, 32. Bericht zum CPP), Anhang B, Abschnitt B.7.1 (S. 137): Faktoren aus
   dem Vergleich mit Ist-Werten.
+- `gad_quinquennial_review_2020` (Government Actuary's Department, Quinquennial Review of the National Insurance Fund as at April 2020),
+  Anhang E, Ziffern E.9 bis E.12 (S. 43): Beiträge der Klasse 1 an eine Schätzung angeglichen.
 - `cbo_social_security_comparison_2019` (Congressional Budget Office, Vergleich mit den Projektionen der Trustees,
   Dezember 2019), S. 8, Tabelle 3: Mit den Eingaben der Trustees verschwinden 81 und 85 Prozent der Differenz, der Rest
   kommt aus dem Ansatz.
@@ -395,6 +399,8 @@ unverändert, und der Bericht nennt, welche Bedingungen des Abgleichs erfüllt s
 3. Das Verfehlen steht im Kapitel «Validierung», in der Kurzfassung, im Kapitel «Unklarheiten und Streitpunkte» und
    als Hinweis bei jeder Auswertung nach 2040
    ([Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040)](D-4-abgleich-mit-dem-bsv.md#d-4-7)).
+4. «Abgenommen» heisst: intern zur Prüfung freigegeben. Die Prüfungen am Endstand haben andere KI-Modelle gemacht. Die Prüfung durch Fachleute, die
+   das Modell nicht gebaut haben, steht aus.
 
 **Begründung:** Stand der drei Bedingungen, aus den Läufen:
 
@@ -412,7 +418,12 @@ in 8 von 15; 2040 liegt er 8,2 Prozent einer Jahresausgabe über dem BSV (Schwel
 grösste Ursache sind Beiträge, die sich aus den Veröffentlichungen des BSV nicht herleiten lassen
 ([Entscheid D-4.4 (Überleitung je Jahr)](D-4-abgleich-mit-dem-bsv.md#d-4-4)).
 
-Gründe für die Abnahme: Erstens ist eine andere Projektion kein Beweis (SR 11-7, S. 13); unabhängige Modelle weichen
+Die Fachstandards sagen zweierlei. Eine Abweichung von einem Vergleichsmodell muss kein Fehler sein, sie gehört aber untersucht. Und liegen die Ergebnisse
+gegen das Ist dauernd neben der Schwelle, braucht es eine Untersuchung, eine Anpassung oder einen engeren Gebrauch (SR 11-7, S. 15, und SR 26-2, S. 9). OpenAHV
+wählt die Untersuchung und weist die Abweichung aus. Zusätzlich verlangen die Standards eine Prüfung durch Leute, die das Modell nicht gebaut haben (SR 11-7, S. 9;
+AQuA Book, Kapitel 3). Darum steht Punkt 4 im Entscheid.
+
+Gründe für die Abnahme: Erstens ist eine andere Projektion kein Beweis (SR 11-7, S. 13, seit April 2026 ersetzt durch SR 26-2, das den Satz nicht mehr enthält); unabhängige Modelle weichen
 voneinander ab und werden mit einer Überleitung veröffentlicht, nicht angeglichen. Zweitens zählt die Rückrechnung gegen
 das Ist mehr als der Vergleich mit dem BSV
 ([Entscheid V-1.1 (Prüfschwellen vorab festgelegt)](V-1-grundsaetze.md#v-1-1)), und sie trifft die Ausgaben in jedem
@@ -421,7 +432,7 @@ Fonds strenger, als die Schwellen der Flüsse zulassen: 15 Jahre mit je knapp 1 
 Umlageergebnis ergäben weit mehr als 5 Prozent. Viertens finden die Prüfungen, die im Repo nachvollziehbar sind, keinen
 Fehler, den ein Faktor zudeckt oder der die Lücke erklärt: Die Prüfung c1 am Code findet keinen Faktor, der auf eine
 frühere Projektion geeicht ist (Kapitel «Validierung», Abschnitt «Test c: Wäre uns der Fehler des BSV von 2024
-passiert?»), die rollierende Rückrechnung zeigt kein Abdriften der Ausgaben
+passiert?»), in der rollierenden Rückrechnung driften die Ausgaben nur um rund 0,05 Prozentpunkte im Jahr
 ([Entscheid V-2.5 (Rollierende Rückrechnung)](V-2-rueckrechnung-2015-bis-2025.md#v-2-5)), und die Nachrechnung des
 Stichjahres 2030 ohne Code führte ihre Abweichungen auf Konventionen zurück, die der Methodenbericht seither nennt, und
 auf einen kleinen Rest (Kapitel «Validierung», Tabelle der Prüfstufen, Stufe 5). Die übrigen Prüfungen am Endstand nennt
@@ -442,7 +453,9 @@ bleibt ein Streitpunkt ([Entscheid L-3.4 (Unklarheiten und Streitpunkte)](L-3-se
   «Referenzszenario», 2026–2040.
 - `bsv_svs_2026_ahv_finanzen` (BSV, Finanzen der AHV), Blatt «AHV_AVS_2.2»: Betriebsrechnungen 2016–2025.
 - `fed_sr_11_7` (Federal Reserve Board und Office of the Comptroller of the Currency, SR 11-7), S. 13: Ein
-  Vergleichsmodell ist selbst eine Prognose; S. 13–15: Abweichungen werden untersucht.
+  Vergleichsmodell ist selbst eine Prognose; S. 13–15: Abweichungen werden untersucht; S. 9: Prüfung durch Unbeteiligte.
+  `fed_sr_26_2` (Nachfolger seit 17.4.2026), Attachment, S. 9.
+- `aqua_book_2025` (britische Regierung, The AQuA Book), Kapitel 3: Wer prüft, ist unabhängig von jenen, die gerechnet haben.
 - `bsv_hintergrund_finanzperspektiven_2024` (BSV, Hintergrunddokument: Finanzperspektiven für die AHV, 6.8.2024), S. 3,
   Grafik 1 und Text darunter: Fehler der Ausgaben nach zehn Jahren 6 Prozent.
 
@@ -512,7 +525,7 @@ enden 2040 (`bsv_fp_2026_geltende_ordnung_nominal`, Blatt «Referenzszenario», 
 - Den Hinweis nur im Bericht: Wer `ahv run`, Grafiken oder die Webseite nutzt, sähe ihn nicht.
 - Lücke und Ursachen von Hand in den Text schreiben: veralteten beim nächsten Lauf.
 
-**Wirkung:** Der Hinweis ändert keine Zahl. Auf dem heutigen Stand nennt er eine Lücke des Fonds 2040 von +14,3 Prozent
+**Wirkung:** Der Hinweis ändert keine Zahl. Auf dem heutigen Stand nennt er eine Lücke des Fonds 2040 von +8,2 Prozent
 einer Jahresausgabe und ihre Ursachen nach der Überleitung. Jeder Lauf von `uv run ahv run` rechnet sie neu; dieselbe
 Zahl steht in `docs/_variables.yml`, gerechnet von `uv run ahv build-docs`
 ([Entscheid D-4.6 (Abnahme mit ausgewiesener Abweichung)](D-4-abgleich-mit-dem-bsv.md#d-4-6)).

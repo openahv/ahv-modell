@@ -367,9 +367,9 @@ keine Erlaubnis zur Weitergabe. Wer ihn übernähme, übernähme auch allfällig
 nimmt die Finanzperspektiven des BSV als Prüfmassstab und übernimmt einzelne, öffentlich beschriebene Regeln des BSV.
 Die Abschnitte unten begründen das im Einzelnen.
 
-*Zeitleiste.* Am 22.5.2024 erschienen Finanzperspektiven, deren Ausgaben wegen zweier fehlerhafter Formeln zu hoch
-waren. Am 16.9.2024 folgte die berichtigte Fassung, gerechnet mit der ersten Fassung des Basismodells. Am 2.10.2025
-veröffentlichte das BSV Methodenbeschrieb und Code des Basismodells (Stand 2025, Finanzperspektiven 2025). Die
+*Zeitleiste.* Am 22.5.2024 erschienen Finanzperspektiven, deren Ausgaben wegen zweier Formeln auf lange Sicht zu hoch
+waren. Am 16.9.2024 folgte die berichtigte Fassung, gerechnet mit der ersten Fassung des Basismodells. Deren Code und Methodenbeschrieb veröffentlichte
+das BSV am 31.10.2024 (Bericht über die Administrativuntersuchung, Rz. 274), jene des Stands 2025 (Finanzperspektiven 2025) am 2.10.2025. Die
 Finanzperspektiven 2026 vom 2.7.2026 rechnet das BSV mit seinem Gesamtmodell ATLAS.
 
 *Was das BSV veröffentlicht.* Auf seiner Seite zu den Finanzen der AHV, im Abschnitt «Modellbeschreibung und technische
@@ -377,8 +377,8 @@ Dokumentation (Stand 2025)», veröffentlicht das BSV zwei Dateien: den Methoden
 AHV-Ausgaben (PDF, datiert 30.9.2025) und den Code des Berechnungsprogramms (ZIP-Datei mit Skripten in der
 Programmiersprache R und den Eingabedaten). Das BSV hat das Basismodell 2024 nach dem Grundsatz «simpel, robust und
 offen» gebaut: Daten und Code sind öffentlich zugänglich, und der Code ist ausführlich kommentiert, damit ein breites
-Publikum die Ergebnisse mit angemessenem Aufwand reproduzieren kann (Methodenbeschrieb, S. 2). Das Modell stützt sich
-nur auf öffentlich verfügbare Informationen und ist damit replizierbar (Hintergrunddokument vom 16.9.2024, S. 1). Das
+Publikum die Ergebnisse mit angemessenem Aufwand reproduzieren kann (Methodenbeschrieb, S. 2). Das Modell basiert
+auf öffentlich verfügbaren Informationen und ist damit replizierbar (Hintergrunddokument vom 16.9.2024, S. 1). Das
 ist eine wertvolle Grundlage für jedes unabhängige Modell, und OpenAHV nutzt sie.
 
 *Was der Code rechnet und was nicht.* Der Code projiziert die Ausgaben der Finanzperspektiven 2025 für die Jahre 2024
@@ -413,14 +413,15 @@ Dateien des Bundes, und gibt den Code nicht weiter
 alle seinen ganzen Code weitergeben und verändern dürfen
 ([Entscheid G-1.2 (Lizenzen)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-2)); Code des BSV hätte darin keinen
 Platz. Das Quellenverzeichnis führt die ZIP-Datei darum nur als Verweis, ohne Datei. Sie enthält neben Skripten und
-Daten auch Arbeitsdateien des Editors, die nicht zur Dokumentation gehören.
+Daten auch Arbeitsdateien des Editors, die nicht zur Dokumentation gehören. Unter den Daten ist ein Auszug des Rentenregisters nach Einzelalter. Das Modell nutzt
+ihn nicht, weil seine Weitergabe nicht geklärt ist ([Entscheid C-6.1](C-6-renten-im-ausland.md#c-6-1)).
 
 *Was ein eigener Rechenweg für die Prüfung leistet.* Ein eigener Rechenweg kann Fehler einer amtlichen Projektion
-finden; übernommener Code übernähme sie. Das gilt für jedes Modell, auch für ein sorgfältig gebautes. Der Fehler der
-Finanzperspektiven vom 22.5.2024 lag in zwei Formeln des damaligen Berechnungsprogramms. Das BSV hat sie bei eigenen
+finden; übernommener Code übernähme sie. Das gilt für jedes Modell, auch für ein sorgfältig gebautes. Die zu hohen Ausgaben der
+Finanzperspektiven vom 22.5.2024 kamen aus zwei Formeln des damaligen Berechnungsprogramms. Das BSV hat sie bei eigenen
 Kontrollarbeiten entdeckt, danach zwischen Ende Juni und Ende August 2024 zwei neue Modelle gebaut, darunter das
 Basismodell, und beide mit zwei externen Modellen validiert (Hintergrunddokument vom 16.9.2024, S. 1). Das Basismodell
-ist also nicht das fehlerhafte Programm. Ob OpenAHV der Fehler von 2024 passiert wäre, prüft ein eigener Test
+ist also nicht das damalige Programm. Ob OpenAHV der Fehler von 2024 passiert wäre, prüft ein eigener Test
 ([Entscheid V-4.1 (Test zum Fehler von 2024)](V-4-der-fehler-von-2024.md#v-4-1)). Wie nützlich ein zweiter Blick ist,
 zeigt auch die externe Expertise zum Gesamtmodell ATLAS: Sie fand im Teil des Codes, der die Beiträge rechnet, das
 Referenzalter der Frauen als Stufe von 64 auf 65 statt in den Vierteljahresschritten von AHV 21; das BSV nennt die
@@ -434,7 +435,6 @@ Entscheid, die Fundstelle im Methodenbeschrieb hier:
 |---|---|---|
 | Bezugsquoten nach Alter bleiben auf dem Stand des letzten beobachteten Jahres und wandern mit dem Referenzalter | [Entscheid C-1.2 (Bezugsquoten nach Alter)](C-1-rentenalter-und-rentenbezug.md#c-1-2) | S. 10–11, Gleichung (2.1); S. 20–21 |
 | Trend der Neurente aus den jährlichen Veränderungen, damit er beim letzten beobachteten Wert ansetzt | [Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5), [Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6) | S. 13, Gleichung (2.3) |
-| Renten eines Jahres als Rentensumme im Dezember mal zwölf, mit einem offenen Vorbehalt | [Entscheid C-5.1 (Renten eines Jahres: Dezember mal zwölf)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1) | S. 4 |
 | Zusätzliche Witwerrenten nach dem Urteil des EGMR ab 2023, weil sie im Rentenregister erst ab dann sichtbar sind | [Entscheid C-2.3 (Witwerrenten nach dem Urteil des EGMR)](C-2-hinterlassenen-und-kinderrenten.md#c-2-3) | S. 26–27 |
 
 Die 13. Altersrente rechnet OpenAHV direkt aus dem Gesetz, ohne die Renten derer, die vor dem Dezember sterben
@@ -446,6 +446,7 @@ Methodenbeschrieb beschreibt denselben Grundgedanken (S. 20).
 | Frage | OpenAHV | Basismodell des BSV |
 |---|---|---|
 | Höhe der Renten | Durchschnittsrente je Jahrgang in Minimalrenten ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1)) | Durchschnittsrente aller Renten eines Typs (Geschlecht, Wohnsitz, Rentenart), als Trend fortgeschrieben (S. 3 und 13) |
+| Beträge eines Jahres | Mittel zweier Jahresenden, für Renten und Beiträge ([Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)). Bis Version 1.0 rechnete OpenAHV wie das BSV | Rentensumme im Dezember mal zwölf (S. 4) |
 | Ausgaben neben den Renten | Hilflosenentschädigung und übrige Ausgaben als eigene Posten ([Entscheid C-7.1 (Hilflosenentschädigung)](C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md#c-7-1), [Entscheid C-7.2 (Übrige Ausgaben)](C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md#c-7-2)) | ein fester Faktor auf die Rentensumme, geschätzt aus den jährlichen Veränderungen von Ausgaben und Rentensumme (S. 5–7, Gleichung (1.2)) |
 | Zeiträume der Trends | vorab festgelegt, mit Grund im Entscheid ([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersrenten.md#c-3-5), [Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6)) | per Kreuzvalidierung an der Vergangenheit gewählt (S. 13–20) |
 | Witwerrenten nach dem Urteil des EGMR | Zusatzbestand mit festem Zugang, der den Todesfällen der Frauen folgt, und fester Abgangsrate ([Entscheid C-2.3 (Witwerrenten nach dem Urteil des EGMR)](C-2-hinterlassenen-und-kinderrenten.md#c-2-3)) | eigenes Modell nach Alter, mit Zugängen aus Einzeldaten von STATPOP und Rentenregister, die nicht öffentlich sind (S. 26–28) |
@@ -526,7 +527,7 @@ Zeitraum bis 2130 ist es auch sinnvoller: Bis dann wechselt der ganze Bestand, u
 wenigen Jahren hätte dafür keine Begründung.
 
 Bis 2040 liegen die Ausgaben von OpenAHV in allen 15 Jahren innerhalb ±1 Prozent der Finanzperspektiven 2026 des BSV,
-am weitesten 2032 mit −0,95 Prozent, beim Start mit der Bevölkerung des BFS-Szenarios
+am weitesten 2040 mit +0,69 Prozent, beim Start mit der Bevölkerung des BFS-Szenarios
 ([Entscheid D-4.1 (Prüfschwellen gegen die Finanzperspektiven)](D-4-abgleich-mit-dem-bsv.md#d-4-1), Feld «Wirkung»).
 Das BSV hat diese Finanzperspektiven mit dem Gesamtmodell ATLAS gerechnet, nicht mit dem Basismodell, und kein Lauf im
 Repo vergleicht die beiden Bauweisen. Ob die Bauweise je Jahrgang bis 2040 andere Zahlen gibt als ein Trend des
@@ -559,6 +560,8 @@ Durchschnitts, ist darum nicht belegt; belegt ist, dass man mit ihr das Ergebnis
   S. 19 (Skript `mod_beitragssumme`: Referenzalter der Frauen als Stufe; Rückmeldung des BSV).
 - `bsv_fp_2026_veraenderungsanalyse` (BSV, AHV-Finanzperspektiven: 2026 gegenüber 2025), Fundstelle: S. 2 (Wechsel
   vom Basismodell zum Gesamtmodell ATLAS).
+- `edi_untersuchung_finanzperspektiven_2025` (EDI, Bericht über die Administrativuntersuchung), Fundstelle: Rz. 274 (Code und
+  Methodenbeschrieb seit 31.10.2024 öffentlich).
 
 **Verworfene Alternativen:**
 
