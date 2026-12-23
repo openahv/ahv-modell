@@ -30,6 +30,23 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 - **Reformen beginnen im Rechner 2030 statt 2026 (Auftrag 122, Entscheid Q-2.13, Punkt 6).** Das ist nur der Vorschlag, das Jahr bleibt frei. Alte Links
   rechnen gleich wie bisher: Eine einzelne Zahl im Link heisst weiter «sofort ab 2026». Die Beispiele «Lohnbeiträge», «Mehrwertsteuer» und
   «Mischindex» beginnen ebenfalls 2030.
+- **Monte-Carlo: zwei Reste aus zehn statt fünf Startjahren (Auftrag 124, Entscheide L-4.2 bis L-4.6).** Der Basisfall, «tief»
+  und «hoch» rechnen bitgleich.
+  - *Quellen.* Neun ältere Prognosen des BSV: die Tabelle der Botschaft vom 21.12.2005 (Abrechnung 2004) und die Fassungen 2008
+    bis 2015 der Finanzperspektiven. Neu: `validation/reference/bsv_finanzperspektiven_fruehere.csv`,
+    `scripts/reference_bsv_fruehere_fassungen.py`, `ahv_model.forecast_errors`, `validation/prognosen/stochastik_rest.csv`;
+    `stochastik_wirtschaft.csv` fällt weg.
+  - *Schätzung.* Es zählt der Fehler, der bleibt, wenn man in die alte Prognose die eingetretenen Löhne, Preise und
+    Rentenbeträge einsetzt. Der Rest der Renten sinkt dadurch von 0,0059 auf 0,0039 je Jahr. Neu ist ein Rest der Beiträge
+    (0,0093 je Jahr, wächst bis 2037): Dort lagen die früheren Prognosen gut doppelt so weit daneben, und der Fächer kannte
+    diesen Fehler nicht.
+  - *Prüfung.* Schwelle und Vergleiche sind unverändert. Der Fächer hält alle 21 Vergleiche mit dem Recht von heute, beim Fonds
+    neu auch das Band früherer Prognosen in jedem Jahr (2033 0,91 statt 0,98, Grenze 0,975).
+  - *Wirkung.* Der 80-Prozent-Fächer des Fonds 2040 ist 228 statt 146 Prozentpunkte breit. 2040 liegt der Fonds in 57 statt 62
+    Prozent der Läufe unter der Hälfte einer Jahresausgabe, 2050 in 50 statt 54 Prozent im Minus; in 40 statt 29 Prozent ist er
+    bis 2130 nie leer.
+  - *Ziehung (L-4.4).* Die Läufe kommen in Paaren mit umgekehrten Vorzeichen; der Zufall der Ziehung verschiebt die Mitte des
+    Fächers kaum mehr.
 - **Kontrolle des Rechenkerns (Auftrag 116).** Ein zweites Rechenblatt, nur nach dem Methodenbericht geschrieben (`tests/rechenblatt.py`), trifft das
   Modell in allen drei Szenarien, in jedem Jahr und bei jedem Hebel auf ein Millionstel und läuft jetzt als Test. **Basis, Tief, Hoch und alle
   Szenariodateien rechnen bitgleich.** Behoben sind vier Fehler bei Hebeln: (1) *Mischindex.* Ein neues Gewicht der Löhne ab 2026, 2027 oder 2028

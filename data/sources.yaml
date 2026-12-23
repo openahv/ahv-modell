@@ -755,6 +755,119 @@ sources:
   # Abrechnungsjahr (erste Zeile) steht zu laufenden Preisen. Das Datum auf der Archivseite ist das Datum des
   # Hochladens; die Fassung nennt ihr Datum in einer Zelle des Blattes.
   # ==============================================================================================
+  # Fassungen vor 2016: nur für die Schätzung des Rests in der stochastischen Projektion (Entscheid L-4.3).
+  bsv_fp_2008:
+    title: "Finanzperspektiven der AHV 2008 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/hZge80pWVgqx/Finanzperspektiven%20der%20AHV%202008.xlsx
+    table: "Blatt «g.O» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 13 bis 31 die Jahre 2007–2025, Spalte B (Ausgaben, geltende Ordnung); Annahmen über die wirtschaftliche Entwicklung in A34:D36"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2008/finanzperspektiven-ahv-2008.xlsx
+    sha256: 5ac9ea3740d78793edba977e8cc13d0a3df1da72436dc99b48734e4cfa7929ef
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2008 --apply» laden."
+    notes: "Fassung BSV vom 13.6.2008 (Zelle M38), Abrechnung 2007, Szenario A-00-2005 (A3), zu Preisen von 2008 (M5). Annahmen: Nominallohn und Preis; der Strukturwandel ist nicht getrennt ausgewiesen."
+
+  bsv_fp_2009:
+    title: "Finanzperspektiven der AHV 2009 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/uWvDxVqDrpW7/Finanzperspektiven%20der%20AHV%202009.xlsx
+    table: "Blatt «g.O mittleres Szenario» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 14 bis 31 die Jahre 2008–2025, Spalte B (Ausgaben); Annahmen über die wirtschaftliche Entwicklung in A34:E37"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2009/finanzperspektiven-ahv-2009.xlsx
+    sha256: c0d54777beb526177c3dd44f336ebc504b34a0f3130e85232dfb4042032f8191
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2009 --apply» laden."
+    notes: "Fassung BSV vom 17.6.2009 (Zelle L38), Abrechnung 2008, Szenario A-00-2005 (A3), zu Preisen von 2009 (L5)."
+
+  bsv_fp_2010:
+    title: "Finanzperspektiven der AHV 2010 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/kM0qPTZPrHUh/Finanzperspektiven%20der%20AHV%202010.xlsx
+    table: "Blatt «g.O mittleres Szenario» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 14 bis 35 die Jahre 2009–2030, Spalte B (Ausgaben); Annahmen über die wirtschaftliche Entwicklung in A39:E42"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2010/finanzperspektiven-ahv-2010.xlsx
+    sha256: 049183dae306530f350ff10338431a93c67cb45b355272bf9879eb48853d8797
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2010 --apply» laden."
+    notes: "Fassung BSV vom 30.3.2010 (Zelle M43), Abrechnung 2009, Szenario A-00-2005 (A3), zu Preisen von 2010 (M5)."
+
+  bsv_fp_2011:
+    title: "Finanzperspektiven der AHV 2011 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/EpKenW1VIAro/Finanzperspektiven%20der%20AHV%202011.xlsx
+    table: "Blatt «AHV_g.O A-17-2010_Str03» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 14 bis 34 die Jahre 2010–2030, Spalte B (Ausgaben); Annahmen über die wirtschaftliche Entwicklung in A39:G42"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2011/finanzperspektiven-ahv-2011.xlsx
+    sha256: 3d2ae41ab7de628226d0da054f94930720c67021277e66c5ab0d6666b99d7704
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2011 --apply» laden."
+    notes: "Fassung BSV vom 4.5.2011 (Zelle O43), Szenario «mittel» (O1), Abrechnung 2010, Szenario A-17-2010 (A38), zu Preisen von 2011 (O5)."
+
+  bsv_fp_2012:
+    title: "Finanzperspektiven der AHV 2012 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/S1XYkImONzx7/Finanzperspektiven%20der%20AHV%202012.xlsx
+    table: "Blatt «AHV_g.O A-17-2010_Str03» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 14 bis 33 die Jahre 2011–2030, Spalte B (Ausgaben); Annahmen über die wirtschaftliche Entwicklung in A38:G41"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2012/finanzperspektiven-ahv-2012.xlsx
+    sha256: 7b73a0399cc7a031db75a9adc4bfd2c92b94d8626cc74363e9090a97169f86bd
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2012 --apply» laden."
+    notes: "Fassung BSV vom 13.4.2012 (Zelle O42), Szenario «mittel» (O1), Abrechnung 2011, Szenario A-17-2010 (A37), zu Preisen von 2012 (O5)."
+
+  bsv_fp_2013:
+    title: "Finanzperspektiven der AHV 2013 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/uo-wJN7h2xuV/Finanzperspektiven%20der%20AHV%202013.xlsx
+    table: "Blatt «AHV_g.O A-17-2010_Str03» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 14 bis 32 die Jahre 2012–2030, Spalte B (Ausgaben); Annahmen über die wirtschaftliche Entwicklung in A36:G39"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2013/finanzperspektiven-ahv-2013.xlsx
+    sha256: 8f7f5a622425c226eb69ff43f2ddb3e366a7c00f3b5f79538f2e54a020557833
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2013 --apply» laden."
+    notes: "Fassung BSV vom 30.4.2013 (Zelle O40), Szenario «mittel» (O1), Abrechnung 2012, Szenario A-17-2010 (A34), zu Preisen von 2013 (O5)."
+
+  bsv_fp_2014:
+    title: "Finanzperspektiven der AHV 2014 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/ymmdGzzDmsW5/Finanzperspektiven%20der%20AHV%202014.xlsx
+    table: "Blatt «AHV_gO_Abr13_A17_d» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 14 bis 31 die Jahre 2013–2030, Spalte B (Ausgaben, geltende Ordnung); Annahmen über die wirtschaftliche Entwicklung in A46:I49"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2014/finanzperspektiven-ahv-2014.xlsx
+    sha256: 552f44f3f96b71df01a40ffeec249297e6bde63145332b33e33cc1429f54c3d5
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2014 --apply» laden."
+    notes: "Fassung BSV vom 6.5.2014, Version 1 (Zelle O50), Abrechnung 2013, Szenario A-17-2010 (A44), zu Preisen von 2014 (O4). Zeile 13 trägt das Jahr 2011 und wird nicht gelesen."
+
+  bsv_fp_2015:
+    title: "Finanzperspektiven der AHV 2015 (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/MUTjwUUC2Afb/Finanzperspektiven%20der%20AHV%202015.xlsx
+    table: "Blatt «AHV_Abr14_gO_Sz2015_d» (AHV-Finanzhaushalt, geltende Ordnung, Hauptszenario): Zeilen 11 bis 27 die Jahre 2014–2030, Spalte B (Ausgaben, geltende Ordnung); Annahmen über die wirtschaftliche Entwicklung in A36:J39"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_2015/finanzperspektiven-ahv-2015.xlsx
+    sha256: 56684e51571622fc894230acbc41d6125e6fdd86793c6a2b17eac3370fa0931e
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Archiv der Finanzperspektiven. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2015 --apply» laden."
+    notes: "Fassung BSV vom 22.06.2015, Version 2 (Zelle U40), Abrechnung 2014, Szenario A-00-2015 (A34), zu Preisen von 2015 (U3)."
+
   bsv_fp_2016:
     title: "Finanzperspektiven der AHV 2016 (Excel)"
     publisher: BSV
@@ -2388,6 +2501,18 @@ sources:
     sha256: 12ede6f922d0fc20738c730de35bfe3db55c2bc62369cebb1c71523d0d8b1f2b
     license: "Erlass des Bundes, urheberrechtlich nicht geschützt (Art. 5 Abs. 1 Bst. a URG). Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
     notes: "Massgebender Wortlaut der STAF; der Teil zum AHVG ist seit 1.1.2020 in Kraft. Die STAF beziffert die Erhöhung des Bundesbeitrags nicht; die Zahl 20,2 Prozent nennen die Botschaft zur AHV 21 (Quelle bbl_2019_6305) und die Lesehilfe des BSV. Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/oc/2019/447/de"
+
+  bbl_2006_1957:
+    title: "Botschaft vom 21. Dezember 2005 zur 11. AHV-Revision (Neufassung), erste Botschaft (BBl 2006 1957)"
+    publisher: Fedlex
+    kind: publication
+    url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/fga/2006/191/de/pdf-a/fedlex-data-admin-ch-eli-fga-2006-191-de-pdf-a.pdf
+    table: "BBl 2006 S. 2041 (PDF-S. 85), Anhangtabelle 1: AHV-Finanzhaushalt geltende Ordnung, Abrechnung 2004, Basisszenario, zu Preisen von 2005, Ausgaben 2004–2020; S. 1975: Annahmen über Lohn und Preis im Basisszenario (Ziff. 2.2.1)"
+    retrieved: 2026-12-23
+    file: data/raw/bbl_2006_1957/botschaft-11-ahv-revision-neufassung-bbl-2006-1957.pdf
+    sha256: f422b0c08903150d8050cf72d24ca5013065108a8bf27d2ab01216da0455a0df
+    license: "Text des Bundes im Bundesblatt. Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
+    notes: "Die Tabelle ist vom BSV (Fusszeile «BSV / 4.11.2005») und rechnet mit dem Szenario Trend A-00-2000 des BFS. Nur für die Schätzung des Rests in der stochastischen Projektion (Entscheid L-4.3). Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/fga/2006/191/de"
 
   bbl_2019_6305:
     title: "Botschaft zur Stabilisierung der AHV (AHV 21) vom 28. August 2019 (BBl 2019 6305)"

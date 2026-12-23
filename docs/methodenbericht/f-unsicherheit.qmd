@@ -307,7 +307,7 @@ mit Prüfsumme), `src/ahv_model/web_stochastic.py` (Webseite). Entscheide:
 [L-4 Stochastische Projektion](../entscheidungen/L-4-stochastische-projektion.md).
 
 Die Szenarien sagen nicht, wie wahrscheinlich ein Ergebnis ist. Eine Monte-Carlo-Simulation rechnet darum jedes
-amtliche Szenario 1000-mal, und in jedem Lauf schwanken neun Grössen zufällig um ihren Pfad. Was daraus folgt, gilt nur
+amtliche Szenario 1000-mal, und in jedem Lauf schwanken acht Annahmen und zwei Reste zufällig um ihren Pfad. Was daraus folgt, gilt nur
 unter den Annahmen des Modells: Reformen, Gesetzesänderungen und Brüche sind nicht darin
 ([Entscheid L-4.1 (Wahrscheinlichkeiten unter den Annahmen des Modells)](../entscheidungen/L-4-stochastische-projektion.md#l-4-1)).
 
@@ -331,18 +331,27 @@ $$ {#eq-zufallsweg}
 
 mit $F$ dem ersten Jahr mit festen Rückgangsraten der Sterblichkeit (2076). Bis 2055 verschiebt $x_k$ den Pfad der
 Lebenserwartung selbst, danach trägt die Verschiebung der Lebenserwartung den Rest (@eq-verschiebung-lebenserwartung).
-Der Rest $r(t)$ nimmt auf, was die früheren Prognosen des Modells mit heutigem Recht bei den Ausgaben verfehlt haben;
-er wirkt als Faktor $e^{r(t)}$ auf die Renten:
+Zwei Reste $r(t)$ nehmen auf, was frühere Prognosen bei den Ausgaben und bei den Beiträgen verfehlt haben; sie wirken als
+Faktor $e^{r(t)}$ auf die Renten und auf die Beiträge und sind voneinander unabhängig:
 
 $$
 r(t) = \delta \cdot \min(t - t_0, H), \qquad \delta \sim N\!\bigl(0, s_r^2\bigr), \qquad
-s_r^2 = \frac{\sum (e^2 - v)}{\sum h^2}
+s_r^2 = \frac{\sum_{h \le H} e^2}{\sum_{h \le H} h^2}
 $$ {#eq-rest}
 
-über alle Paare aus Startjahr und Jahr mit dem Fehler $e$ der Ausgaben, der Varianz $v$, die Lohn, Teuerung und Rendite
-allein derselben Prognose geben (sie schwanken schon als eigene Grössen und sollen nicht doppelt zählen), und dem
-Horizont $h \le H = 8$ (der längste
-Horizont mit Erfahrung, [Entscheid V-5.1 (Bandbreite früherer Prognosen)](../entscheidungen/V-5-bandbreite-frueherer-prognosen.md#v-5-1)).
+über alle Paare aus zehn Startjahren von 2004 bis 2023 und Zieljahren im Abstand $h$. Der Fehler $e$ ist jener, der bleibt,
+wenn in der alten Prognose die eingetretenen Löhne, Preise und Rentenbeträge stehen; Lohn und Teuerung schwanken schon als
+eigene Grössen und sollen nicht doppelt zählen. Ab 2015 sind es Prognosen des Modells mit dem Wissen von damals und dem Recht
+von heute. Davor sind es Fassungen des BSV, bei denen die Ausgaben mit dem Verhältnis der eingetretenen zur angenommenen
+Minimalrente $m_{\min}$ und die Beiträge mit dem der Löhne $w$ umgerechnet sind:
+
+$$
+\hat A^{*}(t) = \hat A(t)\,\frac{m_{\min}(t)}{\hat m_{\min}(t)}, \qquad
+\hat C^{*}(t) = \hat C(t) \prod_{y=t_0+1}^{t} \frac{1+w_y}{1+\hat w_y}
+$$ {#eq-rest-umrechnung}
+
+Die Länge $H$ sagen die Fehler nach mehr als acht Jahren: Bei den Ausgaben wuchsen sie nicht weiter ($H = 8$), bei den
+Beiträgen schon ($H = 12$, der letzte Horizont mit zwei Startjahren).
 Die Zufallszahlen $\varepsilon(t)$ sind standardnormal, von Jahr zu Jahr unabhängig und zwischen den Grössen mit der
 Matrix $R$ korreliert. Das Basisjahr bleibt gemessen; das reale Wachstum der Mehrwertsteuer schwankt mit dem Reallohn.
 
@@ -363,7 +372,8 @@ Anlageergebnis $E$, Kapital $K$, Umlageergebnis $U$ und Teuerung $\pi$, auf ders
 5-Prozent-Niveau gesichert ist ($|\operatorname{artanh}(r)|\,\sqrt{n-3} > 1{,}96$).
 
 **Auswertung** ([Entscheid L-4.4 (Zahl der Läufe, Startwert und gespeichertes Ergebnis)](../entscheidungen/L-4-stochastische-projektion.md#l-4-4)).
-1000 Läufe je Szenario mit festem Startwert, je Lauf ein eigener Strom von Zufallszahlen. Je Jahr die Perzentile 5,
+1000 Läufe je Szenario mit festem Startwert, je zwei Läufe ein eigener Strom von Zufallszahlen, im zweiten mit umgekehrten
+Vorzeichen. Je Jahr die Perzentile 5,
 10, 25, 50, 75, 90 und 95; «Fonds leer» ist das erste Jahr mit negativem Fonds, $J_i$ im Lauf $i$; die
 Wahrscheinlichkeit eines tiefen Fonds im Jahr $t$ ist
 
@@ -386,11 +396,11 @@ die Wahrscheinlichkeit, dass die grösste von $k$ unabhängigen Abweichungen im 
 $p_h$ gleichverteilt; der Fächer ist mit dem Band vereinbar, wenn $0{,}025 \le p_h \le 0{,}975$ (zweiseitig 5 Prozent,
 vor der Rechnung festgelegt; das Ergebnis mit 10 Prozent steht daneben). Massstab sind die früheren Fehler des Modells
 mit dem Recht von heute; ihnen widerspricht der Fächer in keinem von 21 Vergleichen. Gegen das Band V-5.1, das auch
-Gesetzesänderungen enthält, ist er beim Umlageergebnis und beim Fonds 2033 zu eng. Die Zahlen der Prüfung, der
-Rückrechnung ab 2015, der Beitrag jeder Grösse zur Breite des Fächers und fünf Rechnungen mit anderer Methode (ohne
-Rest, Rest bis 2040 wachsend, unsichere Schätzwerte, kürzere Reihen, Start beim Messwert) stehen in
-`validation/prognosen/stochastik.json` und in Entscheid L-4.5. Die Breite des Fächers hängt 2040 zur Hälfte am Rest, die
-Wahrscheinlichkeiten hängen wenig daran.
+Gesetzesänderungen enthält, hält er beim Fonds in jedem Jahr; beim Umlageergebnis ist er 2032 zu eng. Die Zahlen der Prüfung, der
+Rückrechnung ab 2015, der Beitrag jeder Grösse zur Breite des Fächers und sechs Rechnungen mit anderer Methode (ohne
+Reste, Reste nur bis 2033 wachsend, Reste nur aus dem Modell, unsichere Schätzwerte, kürzere Reihen, Start beim Messwert)
+stehen in `validation/prognosen/stochastik.json` und in Entscheid L-4.5. Die Breite des Fächers hängt 2040 zu 69 Prozent an
+den Resten.
 
 ## Die Bandbreite des BSV ist anders gebaut
 

@@ -21,10 +21,13 @@ from tests.helpers import load_script
 FINANZ = load_script("reference_bsv_finanzperspektiven")
 EXOGEN = load_script("reference_bsv_exogene_annahmen")
 EINKOMMEN = load_script("reference_bsv_ahv_einkommen")
+EARLIER = load_script("reference_bsv_fruehere_fassungen")
 REGISTRY = load_sources(paths.SOURCES_FILE)
 MAIN, MEASURES = "Finanzierung 13 rente", "Massnahmen Fin 13 rente"
 BOTH = pytest.mark.parametrize(
-    "module", [FINANZ, EXOGEN, EINKOMMEN], ids=["finanzperspektiven", "exogene", "einkommen"]
+    "module",
+    [FINANZ, EXOGEN, EINKOMMEN, EARLIER],
+    ids=["finanzperspektiven", "exogene", "einkommen", "fruehere_fassungen"],
 )
 
 
@@ -293,3 +296,27 @@ def test_finanzperspektiven_2024_page_that_cannot_be_read_is_rejected(tmp_path: 
     path.write_text("kein PDF", encoding="utf-8")
     with pytest.raises(LayoutError, match="Seite 3"):
         load_script("reference_bsv_2024").page_text(path, 3)
+
+
+# --------------------------------------------------------------------------------------
+# Earlier versions of the Finanzperspektiven: labels and numbers of the assumptions
+# --------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("label", "year"), [("2010", 2010), ("2011 - 2013", 2011), ("ab 2014", 2014), ("Ab 2010", 2010)]
+)
+def test_an_assumption_for_several_years_starts_with_the_first(label: str, year: int) -> None:
+    assert EARLIER.first_year(label) == year
+
+
+def test_a_label_without_a_year_is_refused() -> None:
+    with pytest.raises(LayoutError, match="kein Jahr"):
+        EARLIER.first_year("später")
+
+
+def test_a_number_with_a_decimal_comma_is_read_and_a_word_refused() -> None:
+    assert EARLIER.percent("2,4", "Zelle B35") == 2.4
+    assert EARLIER.percent(1.5, "Zelle B35") == 1.5
+    with pytest.raises(LayoutError, match="Zelle B35"):
+        EARLIER.percent("offen", "Zelle B35")
