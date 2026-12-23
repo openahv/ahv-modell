@@ -391,7 +391,7 @@ sonst gleich; ein höherer Stand Ende eines Jahres gibt einen höheren Stand End
 einer höheren Rendite in jedem Jahr mindestens gleich hoch.
 
 Im Basisfall rechnet das Modell ab 2043 Schuldzins. Das Geld im Fonds ist von 2045 bis zum Ende der Rechnung 2130
-aufgebraucht, mit der Forderung an die IV liegt der Fonds von 2047 bis 2130 unter null. Der Zins kostet 2090 6,1 und 2100 6,7
+aufgebraucht, mit der Forderung an die IV liegt der Fonds von 2047 bis 2130 unter null. Der Zins kostet, nach Abzug des Zinses der IV, 2090 6,0 und 2100 6,6
 Prozent einer Jahresausgabe, während das Umlageergebnis 2100 +2,6 Prozent bringt (Kapitel «Unklarheiten und Streitpunkte»,
 Abschnitt «Zerlegung und Wertung»). In der Monte-Carlo-Simulation schwanken beide Sätze gemeinsam mit der gezogenen Abweichung der
 Rendite ([Entscheid L-4.2 (Zufallsgrössen und Prozesse)](L-4-stochastische-projektion.md#l-4-2)); einen eigenen Verlauf des Schuldzinses
