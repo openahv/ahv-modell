@@ -2,7 +2,8 @@
 
 This file must stay independent of the model: It imports nothing from ``ahv_model``. Its first version was written from
 the equations of ``docs/methodenbericht/`` before the calculating code was read (order 116). The rules of December 2026
-(two year ends, interest of the IV, early take-up of women, child pensions, couple cap, contribution years) come from
+(two year ends, interest of the IV, early take-up of women, cut of early pensions, child pensions, couple cap,
+contribution years) come from
 the session that also wrote them in the model. For them the comparison shows that report and code agree, not that the
 rule is right; two other sessions checked them with calculations of their own. The file reads only the numbers, the
 parameter file ``parameters/base.yaml`` and the tables in ``data/processed/``. ``tests/test_rechenblatt.py`` compares
@@ -601,11 +602,8 @@ class Sheet:
                 at_reference = np.clip(d + 1, 0, 1)
                 before = np.clip(d + window + self.window_change[s] + 1, 0, 1) - at_reference
                 target[s] = np.where(d >= 0, after, at_reference * points[0] + before * early_rate)
-            self.uncut[s] = (
-                at_reference
-                * points[0]
-                / (at_reference * points[0] + (1 - at_reference) * early_rate)
-            )
+            drawn = at_reference * points[0] + before * early_rate
+            self.uncut[s] = at_reference * points[0] / np.where(drawn > 0, drawn, 1)
         if self.number("women_take_up_rule"):
             self.women_below_65(result)
         return result
@@ -660,12 +658,14 @@ class Sheet:
             if s == MEN:
                 early_level_men = early_level
             ageing = self.ageing(counted, summed, sex)
-            # Below 65: cut as early drawing in 2025, except what is due at a lower reference age (@eq-senkung-hoehe).
+            # Below 65: cut as early drawing in 2025, except what is due at a lower reference age.
             uncut = np.where(self.age_run[s, :65] < self.age_law[s, :65], self.uncut[s, :65], 0)
             level[s, :65] = new * (
                 uncut + (1 - uncut) * early_level * self.at_the_rate_of_the_start()
             )
             first_year = np.ones(N)
+            with_cut = new  # the new pension below 65 has no factor of the transition cohorts
+            part, height = self.uncut[s], np.zeros((111, N))
             if s == WOMEN and self.number("women_take_up_rule"):  # @eq-hoehe-vorbezug-frauen
                 height = np.full((111, N), early_level_men)
                 height[:65] *= self.at_the_rate_of_the_start()
@@ -687,6 +687,8 @@ class Sheet:
             for t in range(1, N):
                 for a in range(66, 111):
                     level[s, a, t] = min(ceiling[t], level[s, a - 1, t - 1] * ageing[a - 1])
+            if self.number("early_cut_by_years_drawn"):
+                self.before_the_claiming_age(s, level[s], with_cut, ageing, ceiling, part, height)
             if s == MEN:
                 level[MEN] = np.minimum(ceiling, level[MEN] * self.later_cut(ageing))
         plain, raised = level, np.zeros((2, 111, N))
@@ -697,6 +699,53 @@ class Sheet:
         self.first_day = self.on_first_day(number, plain, raised)
         self.stock = number * level
         self.stock_ch = self.stock.sum(axis=1)
+
+    def before_the_claiming_age(
+        self,
+        s: int,
+        level: np.ndarray,
+        with_cut: np.ndarray,
+        ageing: np.ndarray,
+        ceiling: np.ndarray,
+        claimed: np.ndarray,
+        height: np.ndarray,
+    ) -> None:
+        """Cut what a cohort draws before its claiming age if a reform moves the reference age (@eq-rente-vor-bezugsalter)."""
+        run, law, claim = self.age_run[s], self.age_law[s], self.age_claim[s]
+        ages = AGES[:, None]
+        concerned = (run != law) & ((ages < claim) | (ages < 65))
+        if not concerned.any():
+            return
+        # Years from the earliest age to the reference age of the law (@eq-jahre-kuerzung).
+        usual = np.full((111, N), self.number("early_withdrawal_years"))
+        own_rates = np.zeros((111, N), dtype=bool)
+        if s == WOMEN and self.number("women_take_up_rule"):
+            own_rates = self.transition
+            first = self.number("early_withdrawal_transition_first_age")
+            usual = np.where(own_rates, law - first, usual)
+        earliest = law - usual + self.path("early_withdrawal_minimum_age_shift") * (run - law)
+        years = np.maximum(claim - earliest, 0) + np.maximum(run - claim, 0)
+        # The rate of the year in which the early drawing began (@eq-hoehe-vorbezug-satz).
+        rate = self.path("early_withdrawal_reduction_rate")
+        began = np.maximum(np.arange(N) - np.maximum(ages - earliest, 0), 0)
+        whole = np.floor(began).astype(int)
+        later = began - whole
+        at_start = (1 - later) * rate[whole] + later * rate[np.minimum(whole + 1, N - 1)]
+        before_cut = self.men_drawing_early() / (
+            1 - rate[0] * self.number("early_withdrawal_years")
+        )
+        early = before_cut * (1 - at_start * years)
+        early = np.where(
+            own_rates, height - before_cut * rate[0] * np.maximum(years - usual, 0), early
+        )
+        # The same cohort without its mean cut.
+        uncut = np.tile(self.by_income[s], (111, 1))
+        uncut[65:, 0] = level[65:, 0]
+        for t in range(1, N):
+            uncut[66:, t] = np.minimum(ceiling[t], uncut[65:110, t - 1] * ageing[65:110])
+        mean = np.where(ages < 65, with_cut, level)
+        mixed = claimed * mean + (1 - claimed) * early * uncut
+        level[:] = np.where(concerned, mixed, level)
 
     def at_the_rate_of_the_start(self) -> np.ndarray:
         """Return how another rate changes a pension drawn early, ages below 65 [age, year] (@eq-hoehe-vorbezug-satz)."""
