@@ -33,6 +33,8 @@ import pytest
 from ahv_model import paths, web_export, web_pots
 from ahv_model.decisions import Decision, load_catalog
 from ahv_model.decisions import anchor as fixed_anchor
+from ahv_model.effects import FLOWS, SUMS
+from ahv_model.expenditure_growth import CAUSES
 from ahv_model.parameters import ParameterKind, ParameterSet, SetBy
 from ahv_model.sources import SourceKind
 from ahv_model.yaml_io import read_yaml
@@ -971,6 +973,25 @@ def test_the_code_builds_keys_only_from_the_names_this_test_knows(
     )
     found = {prefix for prefix in found if "." in prefix and prefix.split(".")[0] in groups}
     assert found == DYNAMIC_PREFIXES
+
+
+def rows_of(script: str, name: str) -> list[str]:
+    """The first entries of a list of pairs in a script: ``const NAME = [["a", …], ["b", …]]``."""
+    block = re.search(rf"const {name} = \[(.*?)\n\];", script, re.S)
+    assert block is not None, name
+    return re.findall(r"\[(\"\w+\"|[A-Z]+),", block.group(1))
+
+
+def test_the_page_has_a_line_for_every_cause_of_the_growth_and_every_part_of_the_fund() -> None:
+    """The lines add up to the total only if none is missing: the payments into the pots stood
+    under the survivors' pensions (08-G1), a different start value in no line (06-10)."""
+    causes = rows_of((JS_DIR / "kern.js").read_text(encoding="utf-8"), "GROWTH_CAUSES")
+    assert [name.strip('"') for name in causes] == [*CAUSES, "pots"]
+    effects = (JS_DIR / "wirkung.js").read_text(encoding="utf-8")
+    assert 'const START = "sum_start";' in effects
+    parts = [name.strip('"') for name in rows_of(effects, "ADDED_UP")]
+    assert ["sum_start" if name == "START" else name for name in parts] == list(SUMS)
+    assert [name.strip('"') for name in rows_of(effects, "PER_YEAR")] == list(FLOWS)
 
 
 def test_the_names_in_the_selection_of_the_figure_differ(catalogue: dict[str, str]) -> None:

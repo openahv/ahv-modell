@@ -592,12 +592,12 @@ and shares, and the files stay small."""
 def growth(yearly: pd.DataFrame) -> dict[str, list[float]]:
     """The growth of the expenditure since the base year by cause (decision C-4.6).
 
-    ``total`` and one entry per cause of :data:`ahv_model.expenditure_growth.CAUSES`, million
-    francs at current prices per model year; the causes add up to ``total``. The page has no line
-    for the payments into the pots yet, so ``other`` still contains them; ``pots`` names its part.
+    ``total`` and one entry per cause of :data:`ahv_model.expenditure_growth.CAUSES` and ``pots``,
+    the payments into the pots minus the pensions they replace; million francs at current prices
+    per model year. The causes and ``pots`` add up to ``total``. The page shows the line of the
+    pots where it is not zero.
     """
     causes = growth_causes(yearly)
-    causes["other"] = causes["other"] + causes["pots"]
     return {
         name: [round(float(v), GROWTH_DECIMALS) for v in causes[name]]
         for name in ("total", *CAUSES, "pots")

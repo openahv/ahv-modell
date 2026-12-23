@@ -342,7 +342,8 @@ export function hundertProzent(year, yearly, growth = null) {
   if (!growth || position <= 0 || !(growth.total[position] > 0)) return text;
   const step = stepOfYear(position, yearly, growth);
   const share = (...names) => `${formatNumber((names.reduce((sum, name) => sum + growth[name][position], 0) / growth.total[position]) * 100, 0)} %`;
-  return `${text}${text.endsWith(".") ? "" : "."} ${t("grafik.hundert_zerlegt", { basis: laeufe.model.base_year, zuwachs: formatQuantity(growth.total[position], laeufe.quantities.expenditure.unit, texts), anteil_anpassung: share("prices", "beyond_prices"), anteil_zahl: share("pensioners"), anteil_dreizehn: share("thirteenth_pension"), anteil_rest: share("mean_pension", "other") })}${step ? ` ${t(step)}` : ""}`;
+  const pots = growth.pots[position] ? ` ${t("grafik.hundert_toepfe", { betrag: formatQuantity(growth.pots[position], laeufe.quantities.expenditure.unit, texts, true) })}` : "";
+  return `${text}${text.endsWith(".") ? "" : "."} ${t("grafik.hundert_zerlegt", { basis: laeufe.model.base_year, zuwachs: formatQuantity(growth.total[position], laeufe.quantities.expenditure.unit, texts), anteil_anpassung: share("prices", "beyond_prices"), anteil_zahl: share("pensioners"), anteil_dreizehn: share("thirteenth_pension"), anteil_rest: share("mean_pension", "other") })}${pots}${step ? ` ${t(step)}` : ""}`;
 }
 
 // Warum die Linie des Fonds in Stufen fällt: Im ersten Jahr der 13. Altersrente und in jedem Jahr, in dem die Renten angepasst
@@ -352,7 +353,8 @@ function stepOfYear(position, yearly, growth) {
   return yearly.minimum_pension[position] > yearly.minimum_pension[position - 1] ? "grafik.stufe_anpassung" : "grafik.stufe_ohne";
 }
 
-// Die Ursachen des Wachstums der Ausgaben in einem Jahr: Teile für «Woher?» (Entscheid C-4.6).
+// Die Ursachen des Wachstums der Ausgaben in einem Jahr: Teile für «Woher?» (Entscheid C-4.6). Die Zeile der Töpfe steht nur,
+// wenn ein Topf die Ausgaben der AHV ändert.
 const GROWTH_CAUSES = [
   ["prices", "woher.wachstum_prices"],
   ["beyond_prices", "woher.wachstum_beyond_prices"],
@@ -360,6 +362,7 @@ const GROWTH_CAUSES = [
   ["mean_pension", "woher.wachstum_mean_pension"],
   ["thirteenth_pension", "woher.wachstum_thirteenth_pension"],
   ["other", "woher.wachstum_other"],
+  ["pots", "woher.wachstum_pots"],
 ];
 
 function growthParts(run, year) {
@@ -373,7 +376,7 @@ function growthParts(run, year) {
   return [
     el("h3", {}, t("woher.wachstum_titel")),
     el("p", {}, t("woher.wachstum_text", { basis: laeufe.model.base_year, jahr: year, summe: formatQuantity(run.yearly.expenditure[position], unit, texts), start: formatQuantity(run.yearly.expenditure[0], unit, texts), zuwachs: money(total) })),
-    el("ul", {}, GROWTH_CAUSES.map(([name, key]) => el("li", {}, `${t(key)}: `, el("strong", {}, money(growth[name][position])), shown(name)))),
+    el("ul", {}, GROWTH_CAUSES.filter(([name]) => name !== "pots" || growth.pots[position]).map(([name, key]) => el("li", {}, `${t(key)}: `, el("strong", {}, money(growth[name][position])), shown(name)))),
     el("p", {}, t("woher.wachstum_schluss"), " ", el("a", { href: `${root}methode/c-leistungen.html#sec-ausgabenwachstum` }, t("woher.wachstum_methode"))),
   ];
 }
