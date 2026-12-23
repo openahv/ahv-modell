@@ -1,8 +1,8 @@
 r"""Pensions drawn before the claiming age under another reference age (decision C-1.7).
 
 Method report, chapter «Leistungen», sections «Wirkung eines höheren Referenzalters» and «Tieferes
-Referenzalter» (equations `@eq-jahre-kuerzung`, `@eq-hoehe-vorbezug-satz` and
-`@eq-rente-vor-bezugsalter`).
+Referenzalter» (equations `@eq-jahre-kuerzung`, `@eq-hoehe-vorbezug-satz`,
+`@eq-kuerzung-uebergang` and `@eq-rente-vor-bezugsalter`).
 
 A cohort claims its pensions at the age :math:`a^{B}_s`
 (:func:`ahv_model.reference_age.claiming_reference_ages`). Who draws before that age draws early and
@@ -11,11 +11,13 @@ from the beginning of the window to the reference age of the law,
 
 .. math::
 
-    n^{K}_s(t, a) = n_c + e + \max\bigl(a^{R}_s(t, a) - a^{B}_s(t, a),\ 0\bigr),
+    n^{K}_s(t, a) = n_c + g\,\bigl(e + \max(a^{R}_s(t, a) - a^{B}_s(t, a),\ 0)\bigr),
 
 with the :math:`n_c` years of current law and the extension :math:`e`
-(:func:`ahv_model.reference_age.early_drawing_extension`). Against the new pension before the cut
-an early pension is
+(:func:`ahv_model.reference_age.early_drawing_extension`). A cohort that could draw early before the
+reform was in force keeps the cut of that law, :math:`g = 0`
+(:func:`ahv_model.reference_age.draws_under_the_new_law`), so nothing changes before the reform
+starts. Against the new pension before the cut an early pension is
 
 .. math::
 
@@ -23,10 +25,28 @@ an early pension is
     t_B = \max\bigl(t - \max(a - a^{F}_s(t, a),\ 0),\ t_0\bigr)
 
 with the rate :math:`\rho` of the year :math:`t_B` in which the cohort reached the beginning
-:math:`a^{F}_s = \bar a^{R}_s - n_c + \mu\,\Delta` of the window. Women of the transition cohorts
-have small rates of their own (Art. 40c AHVG). They keep their level
-:math:`\varepsilon_{\text{Ü}}`, and only years beyond their window cost the ordinary rate:
-:math:`\varepsilon_{\text{Ü}} - \gamma\,\rho(t_0)\,\max(n^{K}_w - n_c, 0)`.
+:math:`a^{F}_s = \bar a^{R}_s - n_c + g\,\mu\,\Delta` of the window.
+
+Women of the transition cohorts have small rates of their own (Art. 40c AHVG) and the level
+:math:`\varepsilon_{\text{Ü}}` for their :math:`n_c` years. With :math:`x` years more they lose the
+ordinary rate :math:`\rho`, with :math:`x` years less they get back their own cut for these years:
+
+.. math::
+
+    \delta(x) = \gamma\,\rho\,\max(x, 0)
+        + \frac{\gamma - \varepsilon_{\text{Ü}}}{n_c}\,\min(x, 0), \qquad
+    \varepsilon_w = \varepsilon_{\text{Ü}} - \delta(n^{K}_w - n_c).
+
+More of them draw early (:math:`v_{\text{Ü}}` instead of :math:`v_{\text{N}}`, decision C-1.6), so
+their cohort carries
+
+.. math::
+
+    \kappa_w(t) = \rho(t)\,(1 - \lambda)\Delta + \omega_{\text{Ü}}\,\delta(e), \qquad
+    \omega_{\text{Ü}} = \frac{v_{\text{Ü}}(t)}{\beta_w(1)}
+
+under the new law, and :math:`(1 - \omega_{\text{Ü}})\,\rho(t)\,(1 - \lambda)\Delta` if its early
+drawers keep the old one.
 
 Below the claiming age (:math:`d = a - a^{B}_s < 0`) the mean pension of a cohort is
 
@@ -68,11 +88,14 @@ class CohortAges(NamedTuple):
     """Reference ages of the cohorts in years, each ``[year, sex, age]``."""
 
     law: np.ndarray
-    """Reference age of the run, :math:`a^{R}_s`."""
+    """Reference age of the law in force in the year, :math:`a^{R}_s`: before the first year of a
+    reform that of current law."""
     current_law: np.ndarray
     """Reference age under current law, :math:`\\bar a^{R}_s`."""
     claiming: np.ndarray
     """Age at which the cohort claims, :math:`a^{B}_s`."""
+    new_law: np.ndarray
+    """:math:`g`, whether the cohort begins to draw early only under the reform."""
 
 
 def early_pension_level(
@@ -113,22 +136,117 @@ def early_pension_level(
     window = np.full(extension.shape, parameters.at_start("early_withdrawal_years"))
     if early is not None:
         window = np.where(early.cells, early.years, window)
-    years = window + extension + np.maximum(ages.law - ages.claiming, 0)
-    rise = ages.law - ages.current_law
-    beginning = (
-        ages.current_law
-        - window
-        + parameters["early_withdrawal_minimum_age_shift"][:, None, None] * rise
+    more = np.where(ages.new_law, extension + np.maximum(ages.law - ages.claiming, 0), 0.0)
+    years = window + more
+    moved = parameters["early_withdrawal_minimum_age_shift"][:, None, None] * (
+        ages.law - ages.current_law
     )
+    beginning = ages.current_law - window + np.where(ages.new_law, moved, 0.0)
     drawn_for = np.maximum(np.arange(extension.shape[2]) - beginning, 0)
     # Between two years the interpolation gives both rates their part of the cohort.
     began = np.arange(len(rate))[:, None, None] - drawn_for
-    level = uncut * (1 - np.interp(began, np.arange(len(rate)), rate) * years)
+    at_start = np.interp(began, np.arange(len(rate)), rate)
+    level = uncut * (1 - at_start * years)
     if early is not None:
-        more = np.maximum(years - window, 0)[:, WOMEN]
-        own = early.level[:, WOMEN] - uncut * rate[0] * more
+        lost = lost_by_the_transition(
+            parameters, uncut, more[:, WOMEN], window[:, WOMEN], at_start[:, WOMEN]
+        )
+        own = early.level[:, WOMEN] - lost
         level[:, WOMEN] = np.where(early.transition, own, level[:, WOMEN])
     return level
+
+
+def lost_by_the_transition(
+    parameters: ResolvedParameters,
+    uncut: float,
+    more: np.ndarray,
+    window: np.ndarray,
+    rate: np.ndarray,
+) -> np.ndarray:
+    r"""What an early pension of the transition cohorts loses with more or fewer years.
+
+    :math:`\delta(x)` of the module docstring.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with the level :math:`\varepsilon_{\text{Ü}}`.
+    uncut : float
+        :math:`\gamma` (:func:`ahv_model.benefits.pension_level.pension_before_the_cut`).
+    more : numpy.ndarray
+        :math:`x`, years drawn before the reference age beyond those of current law.
+    window : numpy.ndarray
+        :math:`n_c`, years of current law, same shape.
+    rate : numpy.ndarray
+        :math:`\rho`, ordinary rate when the early drawing began, same shape.
+
+    Returns
+    -------
+    numpy.ndarray
+        Share of a new pension, same shape; below 0 with fewer years.
+    """
+    own = max(uncut - parameters.at_start("early_pension_level_transition"), 0.0) / window
+    return uncut * rate * np.maximum(more, 0) + own * np.minimum(more, 0)
+
+
+def with_cut_of_the_transition(
+    parameters: ResolvedParameters,
+    cut: np.ndarray,
+    wedge: np.ndarray,
+    extension: np.ndarray,
+    early: EarlyDrawing | None,
+    drawn_after: float,
+    level_men: float,
+    entry_age: int,
+    new_law: np.ndarray,
+) -> np.ndarray:
+    r"""Mean cut of the cohorts with the share of early drawers of the transition cohorts.
+
+    :math:`\kappa_w` of the module docstring for the women born from 1961 to 1969.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with the rate :math:`\rho(t)`.
+    cut : numpy.ndarray
+        :math:`\kappa_s(t)` with one share for all cohorts, ``[year, sex]``
+        (:func:`ahv_model.benefits.pension_level.cut_for_years_drawn`).
+    wedge : numpy.ndarray
+        :math:`(1 - \lambda)\Delta` for the cohort that reaches the entry age, same shape.
+    extension : numpy.ndarray
+        :math:`e` with the window of the transition cohorts, ``[year, sex, age]``
+        (:func:`ahv_model.benefits.women_take_up.window_change`).
+    early : EarlyDrawing or None
+        Early drawing of the women; ``None`` leaves the cut as it is.
+    drawn_after : float
+        :math:`\beta_w(1)`, share of the women that has drawn one year past the reference age.
+    level_men : float
+        As in :func:`early_pension_level`.
+    entry_age : int
+        :math:`a^{E}`, first age of the pension statistics.
+    new_law : numpy.ndarray
+        :math:`g` of the cohorts, ``[year, sex, age]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`\kappa_s(t)`, share, ``[year, sex]``.
+    """
+    if early is None:
+        return cut
+    at_entry = (slice(None), WOMEN, entry_age)
+    share = early.rate[at_entry] / drawn_after
+    uncut = pension_before_the_cut(parameters, level_men)
+    rate = parameters["early_withdrawal_reduction_rate"]
+    began = np.concatenate([rate[:1], rate[:-1]])  # as for the others: the rate of the year before
+    lost = lost_by_the_transition(
+        parameters, uncut, extension[at_entry], early.years[at_entry], began
+    )
+    everybody = rate * wedge[:, WOMEN]
+    own = np.where(new_law[at_entry], everybody + share * lost, (1 - share) * everybody)
+    result = cut.copy()
+    result[:, WOMEN] = np.where(early.transition[:, entry_age], own, cut[:, WOMEN])
+    return result
 
 
 def with_early_pensions_cut(

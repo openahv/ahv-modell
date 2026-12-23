@@ -161,6 +161,15 @@ LEVERS: dict[str, Settings] = {
     "Referenzalter 62 ab 2030": ages(62),
     "Referenzalter 60 ab 2030": ages(60),
     "Referenzalter 63,5 in Schritten": ages(63.5, 2028, 0.25),
+    "Referenzalter 67, Bezug und Mindestalter folgen zur Hälfte": {
+        **ages(67),
+        "reference_age_pass_through": 0.5,
+        "early_withdrawal_minimum_age_shift": 0.5,
+    },
+    "Referenzalter 66 ab 2027, Kürzung 4 Prozent ab 2030": {
+        **ages(66, 2027),
+        "early_withdrawal_reduction_rate": reform(0.068, 0.04, 2030),
+    },
     "Referenzalter 60, Neurenten an der Maximalrente": {
         **ages(60),
         "structural_factor_men": 0.015,

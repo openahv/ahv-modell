@@ -201,6 +201,7 @@ def early_drawing_extension(
     current_law: np.ndarray,
     minimum_age_shift: np.ndarray,
     early_years: float | np.ndarray,
+    new_law: np.ndarray | None = None,
 ) -> np.ndarray:
     r"""Years by which the window of early drawing grows past current law (decision C-1.4).
 
@@ -219,6 +220,8 @@ def early_drawing_extension(
     :math:`(\lambda - \mu)\,\Delta`. With :math:`\mu = 0`, the law, the earliest age stays and the
     window grows after a rise and shrinks after a fall, at most until it is closed; with
     :math:`\mu = \lambda` it keeps its length. The reference age of current law gives exactly 0.
+    A cohort that could draw early before the reform keeps the earliest age of current law
+    (:math:`g = 0`, :func:`draws_under_the_new_law`): for it :math:`\mu\,\Delta` counts 0.
 
     Parameters
     ----------
@@ -234,6 +237,8 @@ def early_drawing_extension(
     early_years : float or numpy.ndarray
         :math:`n^{\text{V}}_0`, years of early drawing under current law; an array of the shape of
         ``claiming`` for a window that differs by cohort (decision C-1.6).
+    new_law : numpy.ndarray or None
+        :math:`g`, ``[year, sex, age]`` (:func:`draws_under_the_new_law`); ``None`` is 1.
 
     Returns
     -------
@@ -242,8 +247,103 @@ def early_drawing_extension(
         law.
     """
     rise = reference_age - current_law
-    extension = (claiming - current_law) - minimum_age_shift[:, None, None] * rise
+    moved = minimum_age_shift[:, None, None] * rise
+    if new_law is not None:
+        moved = np.where(new_law, moved, 0.0)
+    extension = (claiming - current_law) - moved
     return np.where(rise != 0, np.maximum(extension, -early_years), 0.0)
+
+
+def start_of_the_reform(parameters: ResolvedParameters) -> np.ndarray:
+    """First year after the base year with another reference age than that of current law.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters of the scenario.
+
+    Returns
+    -------
+    numpy.ndarray
+        Calendar year, ``[sex]``; infinite without another reference age.
+    """
+    current_law = parameters.at_start("reference_age_base_year")
+    start = np.full(len(SEX_NAMES), np.inf)
+    for sex, name in enumerate(SEX_NAMES):
+        changed = parameters.years[1:][parameters[f"reference_age_{name}"][1:] != current_law]
+        if changed.size:
+            start[sex] = changed[0]
+    return start
+
+
+def law_in_force(
+    parameters: ResolvedParameters, reference_age: np.ndarray, current_law: np.ndarray
+) -> np.ndarray:
+    r"""Reference age of the law in force in each year: a reform counts from its first year on.
+
+    :func:`reference_ages` gives a cohort its higher reference age at every age, because the
+    participation rates rise before the reform starts (decision B-2.2). The pensions of the years
+    before the reform follow the law of these years (decision C-1.7).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters of the scenario.
+    reference_age, current_law : numpy.ndarray
+        :math:`a^{R}_s` and :math:`\bar a^{R}_s`, ``[year, sex, age]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        Reference age in years, ``[year, sex, age]``.
+    """
+    before = parameters.years[:, None] < start_of_the_reform(parameters)[None, :]
+    return np.where(before[:, :, None], current_law, reference_age)
+
+
+def draws_under_the_new_law(
+    parameters: ResolvedParameters,
+    reference_age: np.ndarray,
+    current_law: np.ndarray,
+    early_years: float | np.ndarray,
+) -> np.ndarray:
+    r"""Whether a cohort begins to draw early only once the reform is in force (decision C-1.7).
+
+    Who draws early before a higher reference age is in force keeps the law of that day: the
+    earliest age and the cut. The model lets the early drawers of a cohort begin at the earliest
+    age, so the cohort is under the new law if it reaches the earliest age of current law in the
+    first year :math:`S_s` of the reform or later:
+
+    .. math::
+
+        g_s(t, a) = \begin{cases}
+            1 & t - \bigl(a - (\bar a^{R}_s - n^{\text{V}}_0)\bigr) \ge S_s \\
+            0 & \text{otherwise}
+        \end{cases}
+
+    After a fall of the reference age :math:`g = 1`: it holds in no year before the law does.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters; without ``early_cut_by_years_drawn`` every cohort is under the new law,
+        as before version 1.1.
+    reference_age, current_law : numpy.ndarray
+        :math:`a^{R}_s` and :math:`\bar a^{R}_s`, ``[year, sex, age]``.
+    early_years : float or numpy.ndarray
+        :math:`n^{\text{V}}_0`, as in :func:`early_drawing_extension`.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`g_s`, ``[year, sex, age]``.
+    """
+    if not parameters.at_start("early_cut_by_years_drawn"):
+        return np.ones(reference_age.shape, dtype=bool)
+    age = np.arange(reference_age.shape[2])
+    reached = parameters.years[:, None, None] - (age - (current_law - early_years))
+    start = start_of_the_reform(parameters)
+    return (reference_age <= current_law) | (reached >= start[None, :, None])
 
 
 def reference_age_of_the_year(reference_age: np.ndarray, current_law: float) -> np.ndarray:

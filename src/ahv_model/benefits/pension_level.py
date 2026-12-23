@@ -267,6 +267,7 @@ def cut_for_years_drawn(
     early_share: np.ndarray,
     early_level: float,
     entry_age: int,
+    new_law: np.ndarray | None = None,
 ) -> np.ndarray:
     r"""Share by which another reference age or another rate cuts the pensions (decision C-1.7).
 
@@ -282,6 +283,11 @@ def cut_for_years_drawn(
 
         \kappa_s(t) = \rho(t)\,(1 - \lambda)\Delta + \gamma\,\omega_s\,\bigl(
             \tilde\rho_s(t)\,(n^{\text{V}}_0 + e) - \rho(t_0)\,n^{\text{V}}_0\bigr)
+
+    The early drawers of a cohort that could draw before the reform (:math:`g = 0`,
+    :func:`ahv_model.reference_age.draws_under_the_new_law`) keep the cut of the law of that day:
+    :math:`e` counts 0 for them, and only the others, :math:`1 - \omega_s`, are cut for
+    :math:`(1 - \lambda)\Delta`.
 
     A new rate holds for new early drawing only: :math:`\tilde\rho_s(t) = \rho(t - 1)`, because the
     cohort that reaches the entry age in :math:`t` drew before. Women of the transition cohorts have
@@ -303,6 +309,8 @@ def cut_for_years_drawn(
         :math:`\varepsilon_m`, pension drawn early against the new pension, men.
     entry_age : int
         Age at which a cohort enters the statistics by age.
+    new_law : numpy.ndarray or None
+        :math:`g` of the cohort that reaches the entry age, ``[year, sex]``; ``None`` is 1.
 
     Returns
     -------
@@ -315,6 +323,9 @@ def cut_for_years_drawn(
     before = np.repeat(np.concatenate([rate[:1], rate[:-1]])[:, None], len(early_share), axis=1)
     last = parameters.at_start("early_withdrawal_transition_last_cohort")
     before[parameters.years - entry_age <= last, WOMEN] = rate[0]
+    if new_law is not None:
+        wedge = np.where(new_law, wedge, (1 - early_share[None, :]) * wedge)
+        extension = np.where(new_law, extension, 0.0)
     return rate[:, None] * wedge + before * drawn * extension + drawn * years * (before - rate[0])
 
 

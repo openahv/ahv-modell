@@ -256,6 +256,7 @@ def window_change(
     claiming: np.ndarray,
     reference_age: np.ndarray,
     current_law: np.ndarray,
+    new_law: np.ndarray,
 ) -> np.ndarray | None:
     r"""Years by which another reference age changes the window of early drawing.
 
@@ -273,6 +274,9 @@ def window_change(
         :math:`n^{\text{V}}` years, ``[year, sex, age]``; ``None`` without another reference age.
     claiming, reference_age, current_law : numpy.ndarray
         Reference age that the take-up follows, that of the run and that of current law, same shape.
+    new_law : numpy.ndarray
+        :math:`g` for the windows of the cohorts
+        (:func:`ahv_model.reference_age.draws_under_the_new_law`), same shape.
 
     Returns
     -------
@@ -287,6 +291,7 @@ def window_change(
         current_law,
         parameters["early_withdrawal_minimum_age_shift"],
         early.years,
+        new_law,
     )
     return np.where(early.cells, own, extension)
 

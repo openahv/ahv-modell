@@ -757,7 +757,7 @@ Jahresausgabe, Beträge in Mio. Franken pro Jahr zu Preisen von 2025:
 | A und B | 2045 | 31,9 | −87,4 | 6 / 298 / 617 / 1053 | 14 |
 
 Ab 2030 sofort statt in Schritten steht der Fonds 2040 und 2070 mit A bei 30,0 und −110,9 Prozent, mit B bei 32,3 und −86,5. Das
-Referenzalter 66 ab 2030 sofort gibt mit und ohne B dieselben Zahlen (78,7 und 93,0 Prozent).
+Referenzalter 66 ab 2030 sofort gibt mit und ohne B dieselben Zahlen (78,2 und 92,0 Prozent).
 
 **Im Modell:** Parameter `full_pension_contribution_years`, `contribution_years_earlier` (Gesetz, Startjahr und
 Übergang nach [Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](Q-2-parameter.md#q-2-13)), `youth_years_fill_share` (Annahme,

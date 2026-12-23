@@ -50,7 +50,11 @@ from ahv_model.benefits.couple_cap import cap_lift, couple_cap_lift, lifted
 from ahv_model.benefits.credits import credit_shift
 from ahv_model.benefits.distribution import distribution_columns
 from ahv_model.benefits.drivers import scaled_with
-from ahv_model.benefits.early_pensions import CohortAges, with_early_pensions_cut
+from ahv_model.benefits.early_pensions import (
+    CohortAges,
+    with_cut_of_the_transition,
+    with_early_pensions_cut,
+)
 from ahv_model.benefits.emigrants import (
     ScenarioMigration,
     claim_of_an_emigrant,
@@ -104,7 +108,11 @@ from ahv_model.demography import MEN, WOMEN, DemographyResults
 from ahv_model.labour import SEX_NAMES, LabourResults
 from ahv_model.numerics import MILLION
 from ahv_model.parameters import ResolvedParameters
-from ahv_model.reference_age import current_law_reference_ages
+from ahv_model.reference_age import (
+    current_law_reference_ages,
+    draws_under_the_new_law,
+    law_in_force,
+)
 from ahv_model.year_before import from_two_year_ends, population_before_start
 
 __all__ = [
@@ -237,8 +245,12 @@ def run_benefits(
         mean_start.early[MEN] / mean_start.new[MEN],
         take_up.first_observed_age,
     )
+    early_years = np.full(offset.shape, parameters.at_start("early_withdrawal_years"))
+    if early is not None:
+        early_years = np.where(early.cells, early.years, early_years)
+    new_law = draws_under_the_new_law(parameters, reference_age, current_law, early_years)
     window = window_change(
-        parameters, early, window_extension, followed, reference_age, current_law
+        parameters, early, window_extension, followed, reference_age, current_law, new_law
     )
     rate = take_up_rate(take_up.profile, take_up.first_offset, offset, window, early)
     recipients = pensioners(population, rate)
@@ -264,8 +276,26 @@ def run_benefits(
         share = early_share(take_up.profile, take_up.first_offset)
         if by_years_drawn:
             reduction = cut_for_years_drawn(
-                parameters, wedge, extension, share, early_level, entry_age
+                parameters,
+                wedge,
+                extension,
+                share,
+                early_level,
+                entry_age,
+                new_law[:, :, entry_age],
             )
+            if window is not None:
+                reduction = with_cut_of_the_transition(
+                    parameters,
+                    reduction,
+                    wedge,
+                    window,
+                    early,
+                    float(take_up.profile[WOMEN, 1 - take_up.first_offset]),
+                    early_level,
+                    entry_age,
+                    new_law,
+                )
         else:
             rate_of_cut = parameters["early_withdrawal_reduction_rate"]
             reduction = early_drawing_reduction(rate_of_cut, wedge, extension, share)
@@ -292,7 +322,9 @@ def run_benefits(
             parameters,
             levels,
             new_pension,
-            CohortAges(reference_age, current_law, followed),
+            CohortAges(
+                law_in_force(parameters, reference_age, current_law), current_law, followed, new_law
+            ),
             window,
             early,
             early_level,

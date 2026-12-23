@@ -1443,10 +1443,10 @@ parameters:
     description: >-
       Mit 1 rechnet das Modell die Kürzung als Satz mal alle Jahre, die ein Jahrgang vor dem Referenzalter
       bezieht, auch wenn sich nur der Satz ändert. Ein neuer Satz ändert auch die vorbezogene Rente selbst, und wer
-      bei einem höheren Referenzalter mit 65 noch vorbezieht, hat dieselbe gekürzte Rente wie mit 63. Mit 0
-      zählt es wie vorher vom längeren Fenster nur die Hälfte, wendet einen neuen Satz nicht auf den Vorbezug
-      an, den es ohnehin gibt, und zahlt Vorbezüge ab 65 mit der mittleren Rente des Jahrgangs. Ohne Reform ändert
-      der Schalter nichts.
+      bei einem höheren Referenzalter mit 65 noch vorbezieht, hat dieselbe gekürzte Rente wie mit 63. Wer vor dem
+      Startjahr begonnen hat, behält das alte Recht. Mit 0 zählt es wie vorher vom längeren Fenster nur die Hälfte,
+      wendet einen neuen Satz nicht auf den Vorbezug an, den es ohnehin gibt, zahlt Vorbezüge ab 65 mit der
+      mittleren Rente des Jahrgangs und fragt nicht nach dem Beginn. Ohne Reform ändert der Schalter nichts.
     unit: 1 = ein, 0 = aus
     kind: assumption
     set_by: KI (Claude)
@@ -1474,8 +1474,9 @@ parameters:
       AHVG), nicht als Abstand zum Referenzalter. Steigt das Referenzalter, ohne dass das Gesetz das Mindestalter
       ändert, wird das Fenster des Vorbezugs länger (bei Referenzalter 66 drei Jahre) und die Kürzung grösser. Bei 0
       bleibt das Mindestalter bei 63 Jahren, wie im geltenden Recht. Bei 1 steigt es mit dem Referenzalter und das
-      Fenster bleibt zwei Jahre lang (die zweite Variante der Botschaft zur Renteninitiative). Der Wert wirkt nur,
-      wenn das Referenzalter über dem geltenden Recht liegt.
+      Fenster bleibt zwei Jahre lang (die zweite Variante der Botschaft zur Renteninitiative). Wer schon vor dem
+      Startjahr vorbeziehen konnte, behält das alte Mindestalter. Der Wert wirkt nur, wenn das Referenzalter über dem
+      geltenden Recht liegt.
     unit: Anteil (0 = bleibt bei 63 Jahren, 1 = steigt mit dem Referenzalter)
     kind: official
     value: 0.0

@@ -242,12 +242,12 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   Gerade fort). Tiefere Sätze bei kleinen Einkommen gibt es nur für die Frauen der Übergangsgeneration (Art. 40c AHVG); der allgemeine
   Abschlag von 40 % (Art. 40a Abs. 3 AHVG) ist nicht umgesetzt und wäre eine Begleitmassnahme, kein fehlender Teil. Die Kürzung ist eher
   eine obere Grenze: Der Fonds 2070 liegt beim Knopf «Rentenalter 66» mit ihr bei 83 %, mit
-  dem versicherungstechnisch neutralen Satz (4,0 %) bei 71 %, ohne sie bei 54 %. Der Regler
+  dem versicherungstechnisch neutralen Satz (4,0 %) bei 70 %, ohne sie bei 53 %. Der Regler
   `early_withdrawal_minimum_age_shift` rechnet die andere Wahl des Gesetzgebers (das Mindestalter steigt mit dem Referenzalter,
   [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)).
 - **Wie viele bei einem höheren Referenzalter wirklich später gehen.** Mit der Voreinstellung bezieht ein Jahrgang die Rente ein ganzes Jahr später und
   arbeitet ein halbes Jahr länger, wenn das Referenzalter ein Jahr höher liegt. So rechnet das BSV seit Mai 2026, und die Statistik des Vorbezugs passt dazu. Gegen die
-  Reihe des BSV für ein Jahr mehr ab 2030 trifft das Modell die Ersparnis von 2030 bis 2040 zusammen auf 1 % und die zusätzlichen Beiträge auf weniger als 1 %. Im ersten Jahr sind die
+  Reihe des BSV für ein Jahr mehr ab 2030 trifft das Modell die Ersparnis und die zusätzlichen Beiträge von 2030 bis 2040 zusammen je auf weniger als 1 %. Im ersten Jahr sind die
   Beiträge 28 % höher, weil das Modell die Erwerbsquoten der Jahrgänge schon vor dem Referenzalter verschiebt
   (bekannte Grenze, [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Beobachtet ist in der Schweiz nur die Erhöhung für die
   Frauen von 62 auf 64 Jahre. Ob Männer und Frauen heute gleich reagieren, weiss niemand. Der Bund nahm 2022 für beides noch zwei Drittel an. Nicht im Modell
