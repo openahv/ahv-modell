@@ -1209,7 +1209,7 @@ def load_parameter_set(path: Path, sources: SourceRegistry) -> ParameterSet:
     ParameterError
         With a list of all problems found.
     """
-    raw = _read(path)
+    raw = read_parameter_file(path)
     if not isinstance(raw, dict):
         raise ParameterError(f"{path}: erwartet eine Zuordnung mit Kopf und «parameters»")
     entries = raw.get("parameters") or {}
@@ -1225,9 +1225,9 @@ def load_parameter_set(path: Path, sources: SourceRegistry) -> ParameterSet:
         try:
             parameter = Parameter.model_validate({**(entry or {}), "id": parameter_id})
         except ValidationError as error:
-            problems.extend(_describe(f"Parameter «{parameter_id}»", error))
+            problems.extend(describe_errors(f"Parameter «{parameter_id}»", error))
             continue
-        problems.extend(_check_sources(parameter.id, parameter.sources, sources))
+        problems.extend(check_sources(parameter.id, parameter.sources, sources))
         problems.extend(_check_kind(parameter, sources))
         parameters[parameter_id] = parameter
     tables, table_problems = read_tables(raw.get("tables"), sources)
@@ -1237,7 +1237,7 @@ def load_parameter_set(path: Path, sources: SourceRegistry) -> ParameterSet:
             {**raw, "parameters": parameters, "tables": tables}
         )
     except ValidationError as error:
-        problems.extend(_describe("Kopf", error))
+        problems.extend(describe_errors("Kopf", error))
     if parameter_set is not None:
         problems.extend(_check_horizons(parameter_set, sources))
         problems.extend(_check_table_horizons(parameter_set, sources))
@@ -1292,11 +1292,13 @@ def load_scenario(path: Path, parameter_set: ParameterSet, sources: SourceRegist
     ParameterError
         With a list of all problems found.
     """
-    raw = _read(path)
+    raw = read_parameter_file(path)
     try:
         scenario = Scenario.model_validate(raw)
     except ValidationError as error:
-        raise ParameterError(f"{path}:\n" + "\n".join(_describe("Szenario", error))) from error
+        raise ParameterError(
+            f"{path}:\n" + "\n".join(describe_errors("Szenario", error))
+        ) from error
     problems = scenario_problems(scenario, parameter_set, sources)
     if problems:
         raise ParameterError(f"{path}:\n" + "\n".join(problems))
@@ -1367,7 +1369,7 @@ def scenario_problems(
                 f"  - «{parameter_id}»: in jedem Modelljahr gleich wie «{scenario.based_on}». "
                 "Szenariodateien enthalten nur Abweichungen."
             )
-        problems.extend(_check_sources(parameter_id, override.sources, sources))
+        problems.extend(check_sources(parameter_id, override.sources, sources))
         problems.extend(
             _check_override_kind(
                 parameter_id, parameter, override, sources, scenario.website_settings
@@ -1523,7 +1525,8 @@ def _step_problems(
     ]
 
 
-def _read(path: Path) -> Any:
+def read_parameter_file(path: Path) -> Any:
+    """The content of a YAML file of the parameters; a file that cannot be read is a problem."""
     try:
         return read_yaml(path)
     except YamlError as error:
@@ -1563,7 +1566,7 @@ def read_tables(entries: Any, sources: SourceRegistry) -> tuple[dict[str, Table]
         try:
             table = Table.model_validate({**entry, "id": table_id})
         except ValidationError as error:
-            problems.extend(_describe(f"Tabelle «{table_id}»", error))
+            problems.extend(describe_errors(f"Tabelle «{table_id}»", error))
             continue
         for source_id in table.sources:
             if source_id not in sources:
@@ -1634,7 +1637,7 @@ def _same_in_every_year(spec: ValueSpec, other: ValueSpec, years: np.ndarray) ->
     return bool(np.allclose(evaluate(spec, years), evaluate(other, years), rtol=1e-12, atol=0))
 
 
-def _check_sources(parameter_id: str, refs: list[SourceRef], sources: SourceRegistry) -> list[str]:
+def check_sources(parameter_id: str, refs: list[SourceRef], sources: SourceRegistry) -> list[str]:
     """Check that every source exists, names the location of the value and is valid.
 
     Example entries are never valid; every parameter needs at least one real source. Every
@@ -1809,6 +1812,7 @@ def _check_override_horizon(
     * The deviation of an official parameter is valid up to its horizon. If an assumption
       continues the parameter, the scenario file must change that assumption as well;
       otherwise the continuation of the base would take over after the horizon without notice.
+      A path that is back at the official value at the horizon needs none: it ended before.
     * No support year of the deviation lies after the horizon; a deviation of a continuation
       has none inside the official range.
     """
@@ -1828,6 +1832,7 @@ def _check_override_horizon(
             and override.support is None  # the deviation of support points goes on by itself
             and last_year > parameter.horizon
             and continuation.id not in scenario.overrides
+            and not _back_at_horizon(parameter, override, scenario.based_on)
         ):
             problems.append(
                 f"{context}: gilt nur bis {parameter.horizon}; für die Jahre danach auch "
@@ -1844,6 +1849,15 @@ def _check_override_horizon(
     return problems
 
 
+def _back_at_horizon(parameter: Parameter, override: Override, based_on: str) -> bool:
+    """Whether a time path is back at the official value at the horizon of its parameter."""
+    if override.path is None or parameter.horizon is None:
+        return False
+    horizon = np.array([parameter.horizon])
+    official = evaluate(parameter.spec_for(based_on), horizon)
+    return bool(evaluate(override.path, horizon)[0] == official[0])
+
+
 def _numbers(spec: ValueSpec) -> list[float]:
     """All numbers of a value or time path."""
     return list(spec.values()) if isinstance(spec, dict) else [spec]
@@ -1854,7 +1868,8 @@ def _years(spec: ValueSpec) -> list[int]:
     return list(spec) if isinstance(spec, dict) else []
 
 
-def _describe(context: str, error: ValidationError) -> list[str]:
+def describe_errors(context: str, error: ValidationError) -> list[str]:
+    """One German line per violation of a schema, with the field it concerns."""
     lines = []
     for item in error.errors():
         location = ".".join(str(part) for part in item["loc"])

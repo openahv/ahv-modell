@@ -531,6 +531,9 @@ problem.no_near: "«{parameter}» setzt die Fortsetzung nach dem Horizont fort u
 problem.no_reform: "«{parameter}» ist kein Gesetz und hat keine Reform mit Startjahr und Übergang."
 problem.bad_start: "Das Startjahr der Reform «{parameter}» liegt nicht zwischen {first} und {last}."
 problem.bad_per_year: "Der Übergang der Reform «{parameter}» ist kein ganzes Vielfaches des Reglerschritts."
+problem.unknown_assumption: "Es gibt keine unsichere Annahme «{parameter}»."
+problem.unknown_alternative: "Diese andere Annahme zu «{parameter}» gibt es nicht."
+problem.assumption_base_only: "Die andere Annahme «{parameter}» passt nur zum Szenario Basis, weil sie daran gemessen ist."
 problem.no_deviation: "Keine Einstellung weicht vom Szenario ab; die Szenariodatei wäre leer."
 
 # --- Szenarien und zusätzliche Parametersätze ---

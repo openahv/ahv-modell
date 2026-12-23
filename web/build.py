@@ -37,7 +37,7 @@ import unicodedata
 import urllib.parse
 import zipfile
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from decimal import ROUND_HALF_UP, Decimal
 from importlib import metadata
@@ -47,9 +47,17 @@ from typing import Any
 from latex2mathml.converter import convert as latex_to_mathml
 from markdown_it import MarkdownIt
 
-from ahv_model import paths, reference_age_effect, web_export, web_sheet, web_start
+from ahv_model import (
+    paths,
+    reference_age_effect,
+    web_assumptions,
+    web_export,
+    web_sheet,
+    web_start,
+)
 from ahv_model.decisions import PAGE_NAME, PARTS
 from ahv_model.finance import indicators
+from ahv_model.parameters import Override
 from ahv_model.yaml_io import read_yaml
 
 WEB_DIR = Path(__file__).resolve().parent
@@ -751,6 +759,78 @@ def examples(site: Site) -> list[dict[str, Any]]:
         )
     site.prepared.extend(result)
     return result
+
+
+def uncertain_assumptions(site: Site) -> dict[str, Any]:
+    """The uncertain assumptions with their texts and the numbers of their runs (decision L-3.6).
+
+    Raises
+    ------
+    BuildError
+        If the texts and ``parameters/assumptions.yaml`` do not name the same ones.
+    """
+    content = web_assumptions.for_site()
+    file = read_yaml(TEXTS_DIR / site.language / "unsicher.yaml")
+    listed = web_export.inputs().assumptions
+    overlaps = {a.overlap for a in listed.assumptions.values() if a.overlap}
+    for names, written in (
+        (set(listed.assumptions), set(file["annahmen"])),
+        (overlaps, set(file["ueberschneidung"])),
+        (set(listed.together), set(file["zusammen"])),
+        *(
+            (set(assumption.alternatives), set(file["annahmen"].get(key, {}).get("andere", ())))
+            for key, assumption in listed.assumptions.items()
+        ),
+    ):
+        if names != written:
+            raise BuildError(f"unsicher.yaml: Kennungen passen nicht: {sorted(names ^ written)}")
+
+    def filled(template: str, overrides: Mapping[str, Override] | None = None) -> str:
+        def number(match: re.Match[str]) -> str:
+            kind, parameter_id = match.groups()
+            if kind == "basis":
+                return base_value(site, parameter_id, web_export.BASE)
+            value = overrides[parameter_id].value if kind == "wert" and overrides else None
+            if value is None:
+                raise BuildError(f"unsicher.yaml: «{match.group(0)}» hat keinen Wert")
+            return format_parameter(site.data["parameters"][parameter_id], float(value))
+
+        return EXAMPLE_VALUE.sub(number, template)
+
+    def with_texts(entry: dict[str, Any]) -> dict[str, Any]:
+        texts, overrides = file["annahmen"][entry["id"]], listed.assumptions[entry["id"]]
+        return {
+            **entry,
+            "title": texts["titel"],
+            "question": texts["frage"],
+            "base_text": filled(texts["modell"]),
+            "why": texts["warum"],
+            "who": texts["klaeren"],
+            "alternatives": [
+                {
+                    **alternative,
+                    "text": filled(
+                        texts["andere"][alternative["id"]],
+                        overrides.alternatives[alternative["id"]],
+                    ),
+                }
+                for alternative in entry["alternatives"]
+            ],
+        }
+
+    return {
+        **content,
+        "assumptions": [with_texts(entry) for entry in content["assumptions"]],
+        "overlaps": file["ueberschneidung"],
+        "together": [
+            {
+                **entry,
+                "title": file["zusammen"][entry["id"]]["titel"],
+                "text": file["zusammen"][entry["id"]]["text"],
+            }
+            for entry in content["together"]
+        ],
+    }
 
 
 def questions_html(site: Site) -> str:
@@ -2310,6 +2390,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
             ],
         },
         "stand.json": site.stand,
+        "unsicher.json": uncertain_assumptions(site),
         "seite.json": {
             **{key: value for key, value in site.config.items() if key.endswith("_url")},
             "quellcode_oeffentlich": site.config["quellcode_oeffentlich"],
@@ -2336,7 +2417,7 @@ def model_files() -> list[Path]:
     data = web_export.inputs()
     package = paths.REPO_ROOT / "src" / "ahv_model"
     files = [p for p in sorted(package.rglob("*")) if p.suffix in (".py", ".yaml")]
-    files += [paths.BASE_PARAMETERS_FILE, paths.SOURCES_FILE]
+    files += [paths.BASE_PARAMETERS_FILE, paths.ASSUMPTIONS_FILE, paths.SOURCES_FILE]
     files += [paths.REPO_ROOT / table.file for table in data.parameter_set.tables.values()]
     return files
 

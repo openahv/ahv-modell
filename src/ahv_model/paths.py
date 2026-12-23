@@ -21,6 +21,9 @@ PARAMETERS_DIR = REPO_ROOT / "parameters"
 BASE_PARAMETERS_FILE = PARAMETERS_DIR / "base.yaml"
 """All parameters with their values, scenarios and sources."""
 
+ASSUMPTIONS_FILE = PARAMETERS_DIR / "assumptions.yaml"
+"""Second values of the uncertain assumptions (Entscheid L-3.6)."""
+
 SCENARIOS_DIR = PARAMETERS_DIR / "scenarios"
 """Scenario files: parameter sets that hold only deviations from the base."""
 

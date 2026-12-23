@@ -28,6 +28,7 @@ from ahv_model.labour.income import (
     index_from_growth,
     labour_volume,
     nominal_wage_growth,
+    personal_contribution_factor,
 )
 from ahv_model.labour.participation import (
     contributing_only,
@@ -242,6 +243,9 @@ def run_labour(
         volume_of_year = mean_of_year_ends(
             volume, labour_before_start(parameters, volume[0]), volume_on_1_january
         )
+    # @eq-stellen-abstand: 1 in the base case (Entscheid L-3.6)
+    more_jobs = 1 + parameters["labour_volume_deviation"][:, None]
+    volume, volume_of_year = volume * more_jobs, volume_of_year * more_jobs
 
     wage_growth = nominal_wage_growth(parameters["inflation"], parameters["real_wage_growth"])
     wage_index = index_from_growth(wage_growth)
@@ -266,6 +270,13 @@ def run_labour(
     )
     rate = parameters["contribution_rate_employee"] + parameters["contribution_rate_employer"]
     paid = contributions(parameters["contribution_calibration"], rate, income)
+    paid = paid * personal_contribution_factor(
+        parameters.at_start("personal_contribution_share"),
+        parameters["personal_contribution_growth"],
+        parameters.at_start("personal_contribution_link_year"),
+        years,
+        income.sum(axis=1),
+    )
     paid = paid + earlier_count_contributions(
         population,
         participation,

@@ -474,6 +474,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [L-3.3](L-3-sensitivitaet-und-unsicherheit.md#l-3-3) | Zerlegung des Umlageergebnisses | Woraus entsteht die Veränderung des Umlageergebnisses von 2040 bis 2130? | KI (Claude) |
 | [L-3.4](L-3-sensitivitaet-und-unsicherheit.md#l-3-4) | Unklarheiten und Streitpunkte | Wo stehen alle Annahmen, offenen Punkte, Streitpunkte und Grenzen des Modells an einer Stelle? | KI (Claude) |
 | [L-3.5](L-3-sensitivitaet-und-unsicherheit.md#l-3-5) | Wirkung je Einstellung und Zusammenwirken | Wie zeigt die Webseite, was jede Einstellung für sich bewirkt, wenn jemand mehrere Regler verstellt? | KI (Claude) |
+| [L-3.6](L-3-sensitivitaet-und-unsicherheit.md#l-3-6) | Unsichere Annahmen mit einem zweiten Wert | Wie zeigt das Modell grosse Annahmen, für die es einen zweiten belegten Wert gibt? | KI (Claude) |
 
 ### L-4 [Stochastische Projektion](L-4-stochastische-projektion.md)
 
