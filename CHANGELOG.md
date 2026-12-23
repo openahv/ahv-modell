@@ -47,6 +47,9 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
     bis 2130 nie leer.
   - *Ziehung (L-4.4).* Die Läufe kommen in Paaren mit umgekehrten Vorzeichen; der Zufall der Ziehung verschiebt die Mitte des
     Fächers kaum mehr.
+- **Beispiel «Weniger Zuwanderung» berichtigt.** Die Linie begann beim Messwert von 2025 (204’261 Einwanderungen), der über dem Pfad des BFS
+  (180’000) liegt; bis 2030 kamen darum mehr Menschen als im Referenzszenario, und der Fonds stand 2040 besser da (36,9 statt 35,8 Prozent).
+  Das Beispiel beginnt jetzt beim Pfad des BFS: Fonds 2040 22,5 Prozent (mit den Ansprüchen der Ausgewanderten nach C-6.5), leer ab 2044. Der Regler selbst ist unverändert (Entscheid Q-2.12).
 - **Kontrolle des Rechenkerns (Auftrag 116).** Ein zweites Rechenblatt, nur nach dem Methodenbericht geschrieben (`tests/rechenblatt.py`), trifft das
   Modell in allen drei Szenarien, in jedem Jahr und bei jedem Hebel auf ein Millionstel und läuft jetzt als Test. **Basis, Tief, Hoch und alle
   Szenariodateien rechnen bitgleich.** Behoben sind vier Fehler bei Hebeln: (1) *Mischindex.* Ein neues Gewicht der Löhne ab 2026, 2027 oder 2028

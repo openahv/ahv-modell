@@ -607,6 +607,23 @@ def test_every_value_of_an_example_is_a_slider_the_model_accepts(
     assert not problems, problems
 
 
+def test_the_example_with_fewer_immigrants_never_helps_the_fund_until_2040(
+    listed: list[dict[str, Any]],
+) -> None:
+    """The path begins at the BFS path: from the measured value of 2025 more people would come until
+    2030 than in the reference, and the fund of 2040 would be higher with «weniger Zuwanderung»."""
+    example = next(entry for entry in listed if entry["id"] == "weniger_zuwanderung")
+    settings = web_export.site_settings(example["values"])
+    assert settings["immigration"] == example["values"]["immigration"]
+    fewer = web_export.calculate(example["based_on"], settings)["yearly"]["fund_ratio"]
+    base = web_export.calculate(example["based_on"], {})["yearly"]["fund_ratio"]
+    until_2040 = 2040 - 2025 + 1
+    assert all(
+        own <= official for own, official in zip(fewer[:until_2040], base[:until_2040], strict=True)
+    )
+    assert fewer[until_2040 - 1] < base[until_2040 - 1] - 5
+
+
 def test_every_example_has_a_card_with_its_title_on_the_start_page_and_the_calculator(
     pages: dict[str, PageParser], listed: list[dict[str, Any]]
 ) -> None:

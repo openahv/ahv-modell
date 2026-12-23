@@ -40,7 +40,11 @@ examples:
     values: {life_expectancy_at_birth_men: 88.55, life_expectancy_at_birth_women: 90.8}
   - id: weniger_zuwanderung
     based_on: base
-    values: {immigration: 120000, immigration_after_2055: 120000}
+    # Beginn beim Pfad des BFS: Der Messwert von 2025 (204'261) liegt über dem BFS (180'000). Vom Messwert aus kämen bis
+    # 2030 mehr Menschen als im Referenzszenario, und der Fonds stünde 2040 trotz «weniger Zuwanderung» besser da.
+    values:
+      immigration: {support: 120000, from_measured: false}
+      immigration_after_2055: 120000
   - id: beitragsjahre_45
     based_on: base
     values:
