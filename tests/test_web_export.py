@@ -882,9 +882,13 @@ def test_the_financing_need_refuses_a_start_after_the_target_year() -> None:
 
 
 def test_the_gap_columns_hold_the_negative_result_and_the_points() -> None:
+    """The cut of the expenditure is the gap over one minus the share of the Confederation, which
+    pays 20.2 percent of the expenditure and so pays less when it falls (Art. 103 AHVG)."""
     yearly = calculate("base", {})["yearly"]
     gap = yearly["financing_gap_2025_prices"]
     result = yearly["pay_as_you_go_result_2025_prices"]
+    cut = yearly["financing_gap_expenditure_cut_2025_prices"]
     assert all(g == pytest.approx(max(0.0, -r)) for g, r in zip(gap, result, strict=True))
+    assert cut == pytest.approx([g / (1 - 0.202) for g in gap])
     assert all(v >= 0 for v in yearly["financing_gap_vat_points"])
     assert all(v >= 0 for v in yearly["financing_gap_contribution_points"])
