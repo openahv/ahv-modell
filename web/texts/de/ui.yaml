@@ -766,6 +766,8 @@ bedarf.woher_lohn: "Beitragssatz: {zahl} Prozentpunkte, je zur Hälfte bei Arbei
 bedarf.woher_obendrauf: "Der Punkt kommt zu Ihrer Einstellung für diese Grösse dazu."
 bedarf.woher_methode: "Methodenbericht: Finanzierung und Fonds"
 variante.titel: "Meine Varianten"
+variante.alle_zeigen: "Alle zeigen"
+variante.weniger_zeigen: "Weniger zeigen"
 variante.hinweis: "Gespeichert nur in diesem Browser. Sie bleiben, auch wenn Sie die Seite schliessen."
 variante.leer_hinweis: "Stellen Sie rechts etwas ein und speichern Sie es als Variante. So sammeln Sie verschiedene Wege, vergleichen sie in der Grafik und stellen sie vor. Alles bleibt in diesem Browser, auch wenn Sie die Seite schliessen."
 variante.ohne_speicher: "Ihr Browser erlaubt das Speichern nicht. Die Varianten bleiben nur, bis Sie die Seite schliessen. Sichern Sie sie als Datei."

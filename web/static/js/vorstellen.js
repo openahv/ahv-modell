@@ -14,7 +14,7 @@ import { colourClass } from "./varianten.js";
 import { createForecast } from "./prognose.js";
 import { Rechenkern } from "./rechenkern.js";
 import { calm } from "./ruhe.js";
-import { changeSolution, changeTalk, onSolutions, readResult, readShare, resultKey, shareHash, solutions, takeSolutions, talk, writeResult } from "./speicher.js";
+import { COLOURS, changeSolution, changeTalk, onSolutions, readResult, readShare, resultKey, shareHash, solutions, takeSolutions, talk, writeResult } from "./speicher.js";
 
 const ENDS = [2040, 2050, 2070, 2130]; // Endjahre zur Wahl
 const NAME = 26; // Zeichen eines Namens am Linienende
@@ -37,7 +37,12 @@ let filling = false;
 
 const short = (name) => (name.length > NAME ? `${name.slice(0, NAME - 1).trimEnd()}…` : name);
 const all = () => state.foreign?.varianten ?? solutions();
-const chosen = () => all().filter((one) => !state.hidden.has(one.id));
+// Die gewählten Varianten. Auf dieser Seite gehen die Farben an sie: Eine graue bekommt eine, die keine andere gewählte trägt.
+function chosen() {
+  const list = all().filter((one) => !state.hidden.has(one.id));
+  const free = Array.from({ length: COLOURS }, (_, colour) => colour).filter((colour) => !list.some((one) => one.colour === colour));
+  return list.map((one) => (one.colour === null && free.length ? { ...one, colour: free.shift() } : one));
+}
 const base = () => laeufe.model.base_year;
 const place = () => state.until - base();
 const keyOf = (one, scenario = one.scenario) => resultKey(stand, scenario, one.values);
@@ -609,6 +614,7 @@ const emptyNote = () => el("div", { class: "hinweis" }, el("p", {}, t(all().leng
 
 function drawBar() {
   const list = all();
+  const coloured = new Map(chosen().map((one) => [one.id, one]));
   nodes.bar.hidden = !list.length; // ohne Varianten gibt es nichts zu wählen und nichts vorzuführen
   clear(nodes.partList).append(
     ...PARTS.map((name) => {
@@ -632,7 +638,7 @@ function drawBar() {
         render();
         fill();
       });
-      return el("li", { class: colourClass(one) }, el("label", { class: "haken" }, box, el("span", {}, one.name)));
+      return el("li", { class: colourClass(coloured.get(one.id) ?? { colour: null }) }, el("label", { class: "haken" }, box, el("span", {}, one.name)));
     }),
   );
   nodes.choiceTitle.textContent = t("vortrag.auswahl", { zahl: chosen().length, alle: list.length });

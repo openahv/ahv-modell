@@ -78,6 +78,9 @@ oder die ein Gesetz oder ein Entscheid nennt:
   Link (`vorstellen.html#varianten=…`, gepackt) oder Datei weitergeben. Sie liegen nur im Browser: Varianten, letzter Stand und
   Texte in `localStorage` (`openahv.varianten`), Ergebnisse der Läufe in `IndexedDB` (`openahv`), je Version und Commit des Modells.
   Fremde Links und Dateien gehen durch `checked()`: Es kommen nur Texte und Werte hinein, die ein Regler zulässt.
+  Fünf Farben gibt es; sie gehören den Varianten, die gerade in der Grafik stehen, weitere sind grau (`spreadColours`).
+- **Nichts verlieren beim Neuzeichnen** (`ruhe.js`): Karten und Folien entstehen bei jedem neuen Ergebnis neu. Das wartet, solange eine
+  Maustaste gedrückt ist oder jemand schreibt, sonst geht ein Klick oder ein Text verloren.
 - **Vorstellen** (`vorstellen.html`, `vorstellen.js`): macht aus den Varianten eine Geschichte, eine Aussage mit Grafik je Abschnitt; beim
   Vorführen ist jeder Abschnitt eine Folie. Die Überschriften entstehen aus den Zahlen der Läufe (Jahr, in dem der Fonds leer ist,
   Stand am Ende des Zeitraums) und werten nicht. Titel, Einleitung, Name und Erklärungen schreibt die Person selbst. Grafiken lassen

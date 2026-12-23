@@ -58,10 +58,17 @@ export const sameAs = (scenario, values) => solutions().find((one) => settingKey
 
 const newId = () => `l${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
 
-// Die erste freie Farbe: Eine Variante behält sie, auch wenn eine andere gelöscht wird.
-function freeColour(list) {
-  for (let colour = 0; colour < COLOURS; colour += 1) if (!list.some((one) => one.colour === colour)) return colour;
-  return null;
+// Fünf Farben für die Varianten, die gerade in der Grafik stehen. Wer sichtbar ist und eine hat, behält sie. Eine graue bekommt die erste
+// freie, sonst die einer ausgeblendeten (diese wird grau); sind alle Farben zu sehen, bleibt sie grau.
+function spreadColours(list) {
+  for (const one of list) {
+    if (!one.shown || one.colour !== null) continue;
+    const free = Array.from({ length: COLOURS }, (_, colour) => colour).find((colour) => !list.some((other) => other.colour === colour));
+    const hidden = free === undefined ? list.find((other) => !other.shown && other.colour !== null) : null;
+    one.colour = free ?? hidden?.colour ?? null;
+    if (hidden) hidden.colour = null;
+  }
+  return list;
 }
 
 // Zwei Varianten mit demselben Namen wären nicht zu unterscheiden: Die zweite bekommt eine Zahl.
@@ -76,8 +83,8 @@ function freeName(name, list) {
 export function addSolution({ name, scenario, values, version, note = "" }) {
   const content = read();
   const now = new Date().toISOString();
-  const entry = { id: newId(), name: freeName(name, content.varianten), note, scenario, values: structuredClone(values), version, colour: freeColour(content.varianten), shown: true, created: now, changed: now };
-  write({ ...content, varianten: [...content.varianten, entry], entwurf: null });
+  const entry = { id: newId(), name: freeName(name, content.varianten), note, scenario, values: structuredClone(values), version, colour: null, shown: true, created: now, changed: now };
+  write({ ...content, varianten: spreadColours([...content.varianten, entry]), entwurf: null });
   return entry;
 }
 
@@ -87,16 +94,29 @@ export function changeSolution(id, changes) {
   write({ ...content, varianten: list });
 }
 
+// Eine Variante in der Grafik zeigen oder ausblenden.
+export function showSolution(id, shown) {
+  const content = read();
+  const one = content.varianten.find((entry) => entry.id === id);
+  if (!one) return;
+  one.shown = shown;
+  spreadColours(content.varianten);
+  write(content);
+}
+
+// Löscht eine Variante und gibt die Funktion zurück, die das rückgängig macht.
 export function removeSolution(id) {
   const content = read();
-  const place = content.varianten.findIndex((one) => one.id === id);
+  const before = structuredClone(content.varianten);
+  const place = before.findIndex((one) => one.id === id);
   if (place < 0) return null;
-  const [removed] = content.varianten.splice(place, 1);
-  write(content);
+  const after = spreadColours(content.varianten.filter((one) => one.id !== id));
+  write({ ...content, varianten: after });
+  const left = JSON.stringify(after);
   return () => {
     const now = read();
-    now.varianten.splice(place, 0, removed);
-    write(now);
+    if (JSON.stringify(now.varianten) === left) write({ ...now, varianten: before });
+    else write({ ...now, varianten: spreadColours(now.varianten.toSpliced(place, 0, { ...before[place], colour: null })) }); // inzwischen hat sich anderes geändert
   };
 }
 

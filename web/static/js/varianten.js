@@ -7,7 +7,7 @@ import { pointsOf, stagesOf } from "./einstellung.js";
 import { formatQuantity } from "./format.js";
 import { clear, el, formatParameter, laeufe, root, stand, t, texts, valueAt } from "./kern.js";
 import { calm } from "./ruhe.js";
-import { addSolution, changeSolution, copySolution, draft, fileOf, forgetEverything, moveSolution, onSolutions, readFile, readResult, removeSolution, resultKey, sameAs, settingKey, shareHash, solution, solutions, storageWorks, takeSolutions, writeDraft, writeResult } from "./speicher.js";
+import { addSolution, changeSolution, copySolution, draft, fileOf, forgetEverything, moveSolution, onSolutions, readFile, readResult, removeSolution, resultKey, sameAs, settingKey, shareHash, showSolution, solution, solutions, storageWorks, takeSolutions, writeDraft, writeResult } from "./speicher.js";
 import { SHORT_RANGE } from "./zeitraum.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -138,6 +138,7 @@ export function createSolutions(ctx) {
     keepResult(one);
     setActive(one.id);
     drawAll();
+    list.scrollLeft = list.scrollWidth; // die neue Karte steht am Ende der Zeile
     ctx.changed();
     return one;
   }
@@ -188,9 +189,18 @@ export function createSolutions(ctx) {
   const list = el("ul", { class: "varianten-liste" });
   const message = el("p", { class: "klein varianten-meldung", role: "status" });
   const count = el("span", { class: "varianten-zahl" });
+  // Eine Zeile zum Schieben oder alle Karten untereinander; der Knopf erscheint, sobald nicht alle in die Zeile passen.
+  const more = el("button", { type: "button", class: "link-knopf varianten-mehr", hidden: true, onclick: () => showAll(!list.classList.contains("alle")) });
+  function showAll(on) {
+    list.classList.toggle("alle", on);
+    more.textContent = t(on ? "variante.weniger_zeigen" : "variante.alle_zeigen");
+    more.setAttribute("aria-expanded", String(on));
+    more.hidden = !on && list.scrollWidth <= list.clientWidth + 1;
+  }
+  new ResizeObserver(() => showAll(list.classList.contains("alle"))).observe(list);
   const head = el("div", { class: "varianten-knoepfe" });
   const lead = el("p", { class: "klein" });
-  const strip = el("section", { class: "varianten", "aria-labelledby": "varianten-titel" }, el("div", { class: "varianten-kopf" }, el("h2", { id: "varianten-titel" }, t("variante.titel"), " ", count), lead, head), message, list);
+  const strip = el("section", { class: "varianten", "aria-labelledby": "varianten-titel" }, el("div", { class: "varianten-kopf" }, el("h2", { id: "varianten-titel" }, t("variante.titel"), " ", count, " ", more), lead, head), message, list);
   const file = el("input", { type: "file", accept: "application/json,.json", hidden: true });
   file.addEventListener("change", async () => {
     const content = file.files[0] ? readFile(await file.files[0].text(), annahmen) : null;
@@ -247,7 +257,7 @@ export function createSolutions(ctx) {
     const node = el(
       "details",
       { class: "variante-menue" },
-      el("summary", { "aria-label": t("variante.menue", { name: one.name }), title: t("variante.menue", { name: one.name }) }, "⋯"),
+      el("summary", { dataset: { fokus: `${one.id}-menue` }, "aria-label": t("variante.menue", { name: one.name }), title: t("variante.menue", { name: one.name }) }, "⋯"),
       el(
         "ul",
         {},
@@ -300,9 +310,9 @@ export function createSolutions(ctx) {
     const facts = result
       ? [sparkline(result, one), el("span", { class: "variante-zahlen" }, el("strong", {}, emptyYearText(result)), el("span", {}, t("variante.stand", { jahr: SHORT_RANGE, wert: formatQuantity(valueAt(result.yearly.fund_ratio, SHORT_RANGE), "percent_of_expenditure", texts) })))]
       : [el("span", { class: "variante-zahlen" }, el("span", {}, t(failed.has(keyOf(one)) ? "variante.geht_nicht" : "variante.rechnet")))];
-    const box = el("input", { type: "checkbox", checked: one.shown });
+    const box = el("input", { type: "checkbox", checked: one.shown, dataset: { fokus: `${one.id}-haken` } });
     box.addEventListener("change", () => {
-      changeSolution(one.id, { shown: box.checked });
+      showSolution(one.id, box.checked);
       ctx.changed();
     });
     return el(
@@ -310,7 +320,7 @@ export function createSolutions(ctx) {
       { class: `variante ${colourClass(one)}${isOpen ? " offen" : ""}` },
       renaming === one.id
         ? nameField(one)
-        : el("button", { type: "button", class: "variante-oeffnen", "aria-current": isOpen ? "true" : null, title: [one.name, ...describeSettings(annahmen, one.values, one.scenario).map(({ text }) => text)].join("\n"), onclick: () => open(one) }, el("span", { class: "variante-name" }, one.name), el("span", { class: "variante-bild" }, facts)),
+        : el("button", { type: "button", class: "variante-oeffnen", dataset: { fokus: `${one.id}-oeffnen` }, "aria-current": isOpen ? "true" : null, title: [one.name, ...describeSettings(annahmen, one.values, one.scenario).map(({ text }) => text)].join("\n"), onclick: () => open(one) }, el("span", { class: "variante-name" }, one.name), el("span", { class: "variante-bild" }, facts)),
       el("div", { class: "variante-fuss" }, el("label", { class: "haken" }, box, el("span", {}, t("variante.in_grafik"))), menu(one, place, all)),
     );
   }
@@ -341,6 +351,8 @@ export function createSolutions(ctx) {
   }
 
   const drawList = calm(() => {
+    // Wer gerade einen Namen tippt, schreibt fertig; danach zeichnet finish() die Liste neu.
+    if (renaming && list.contains(document.activeElement) && document.activeElement.type === "text") return;
     const all = solutions();
     count.textContent = all.length ? `(${all.length})` : "";
     lead.textContent = t(!storageWorks() ? "variante.ohne_speicher" : all.length ? "variante.hinweis" : "variante.leer_hinweis");
@@ -359,9 +371,13 @@ export function createSolutions(ctx) {
       drawAll();
       fill();
     } }, t("variante.rueckgaengig"))) : null;
+    // Die Karten entstehen neu: Wo man in der Zeile war und was den Fokus hatte, bleibt.
+    const [place, focus] = [list.scrollLeft, list.contains(document.activeElement) ? document.activeElement.dataset.fokus : null];
     clear(list).append(...all.map(entry), ...[last, undoing].filter(Boolean));
     list.hidden = !list.children.length;
-    list.querySelector("input[type=text]")?.focus();
+    list.scrollLeft = place;
+    showAll(list.classList.contains("alle"));
+    list.querySelector(focus ? `[data-fokus="${focus}"]` : "input[type=text]")?.focus({ preventScroll: true });
   });
 
   const drawAll = calm(() => {

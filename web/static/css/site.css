@@ -980,6 +980,8 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .varianten-knoepfe .knopf, .varianten-knoepfe .knopf-leise { min-height: 2.25rem; padding: 0.2rem 0.75rem; font-size: 0.93rem; }
 .varianten-meldung { margin: 0.4rem 0 0; }
 .varianten-meldung:empty { display: none; }
+.varianten-mehr { font: 500 0.93rem/1.3 var(--schrift); }
+.varianten-liste.alle { flex-wrap: wrap; overflow: visible; }
 .varianten-liste { display: flex; gap: 0.6rem; list-style: none; margin: 0.6rem 0 0; padding: 0 0 0.3rem; overflow-x: auto; scrollbar-width: thin; }
 .variante { flex: 0 0 12.6rem; margin: 0; border: 1px solid var(--linie); border-top: 4px solid var(--l, var(--l-grau)); border-radius: 6px; background: var(--karte); display: flex; flex-direction: column; }
 .variante.offen { outline: 2px solid var(--akzent); outline-offset: -1px; background: #f3f7fd; }

@@ -95,34 +95,60 @@ show([plain(first.solutions()), plain(later.solutions()), [gone, later.draft().v
     assert draft == [None, {"inflation": 0.03}]
 
 
-def test_a_solution_keeps_its_colour_and_has_a_name_of_its_own(tmp_path: Path) -> None:
-    """Five colours; a colour is free again when its solution is deleted, and undo brings it back."""
+def test_a_solution_has_a_name_of_its_own_and_undo_brings_everything_back(tmp_path: Path) -> None:
     answer = run_script(
         tmp_path,
         """
 const s = await open(1);
 const add = (name, inflation) => s.addSolution({ name, scenario: "base", values: { inflation }, version: "1" });
 const all = [1, 2, 3, 4, 5, 6].map((number) => add("Gleich", number / 1000));
-const names = s.solutions().map((one) => [one.name, one.colour]);
+const names = s.solutions().map((one) => one.name);
+const before = JSON.stringify(s.solutions());
 const back = s.removeSolution(all[1].id);
-const without = s.solutions().map((one) => one.colour);
+const count = s.solutions().length;
 back();
-const again = s.solutions().map((one) => one.colour);
+const same = JSON.stringify(s.solutions()) === before;
 s.moveSolution(all[0].id, 1);
 s.moveSolution(all[5].id, 1); // already the last one
 const copy = s.copySolution(all[2].id, "Kopie");
 s.changeSolution(copy.id, { values: { inflation: 0.02 } });
-show({ names, without, again, order: s.solutions().map((one) => one.name), original: s.solution(all[2].id).values });
+show({ names, count, same, order: s.solutions().map((one) => one.name), original: s.solution(all[2].id).values });
 """,
     )
     names = ["Gleich", *(f"Gleich ({number})" for number in range(2, 7))]
-    assert answer["names"] == [
-        list(pair) for pair in zip(names, [0, 1, 2, 3, 4, None], strict=True)
-    ]
-    assert answer["without"] == [0, 2, 3, 4, None]
-    assert answer["again"] == [0, 1, 2, 3, 4, None]
+    assert answer["names"] == names
+    assert (answer["count"], answer["same"]) == (5, True)
     assert answer["order"] == [names[1], names[0], *names[2:], "Kopie"]
     assert answer["original"] == {"inflation": 0.003}  # a copy is a solution of its own
+
+
+def test_the_colours_belong_to_the_solutions_in_the_figure(tmp_path: Path) -> None:
+    """Five colours: a visible solution keeps its own, a grey one takes one that is not in view."""
+    answer = run_script(
+        tmp_path,
+        """
+const s = await open(1);
+const add = (inflation) => s.addSolution({ name: "A", scenario: "base", values: { inflation }, version: "1" });
+const all = [1, 2, 3, 4, 5, 6].map((number) => add(number / 1000));
+const colours = () => s.solutions().map((one) => one.colour);
+const steps = { six: colours() };
+s.showSolution(all[0].id, false); // hidden: its colour goes to the grey one
+steps.hidden = colours();
+s.showSolution(all[0].id, true); // every colour is in view now
+steps.shown = colours();
+const back = s.removeSolution(all[2].id); // free again: the grey one takes it
+steps.removed = colours();
+add(0.02); // something else has happened before the undo
+back();
+steps.undone = colours();
+show(steps);
+""",
+    )
+    assert answer["six"] == [0, 1, 2, 3, 4, None]
+    assert answer["hidden"] == [None, 1, 2, 3, 4, 0]
+    assert answer["shown"] == [None, 1, 2, 3, 4, 0]
+    assert answer["removed"] == [2, 1, 3, 4, 0]
+    assert answer["undone"] == [2, 1, None, 3, 4, 0, None]
 
 
 def test_without_storage_the_solutions_last_until_the_page_closes(tmp_path: Path) -> None:
