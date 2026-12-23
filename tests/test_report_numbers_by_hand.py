@@ -40,9 +40,9 @@ def test_the_effect_without_ageing_factor_matches_a_run(monkeypatch: pytest.Monk
         assert _typed_effects(chapter) == expected, chapter
 
 
-def _on_one_line(chapter: str) -> str:
-    """The text of a chapter with every line break as a blank."""
-    text = (paths.REPO_ROOT / "docs" / "methodenbericht" / chapter).read_text(encoding="utf-8")
+def _on_one_line(page: str, folder: str = "methodenbericht") -> str:
+    """The text of a page with every line break as a blank."""
+    text = (paths.REPO_ROOT / "docs" / folder / page).read_text(encoding="utf-8")
     return " ".join(text.split())
 
 
@@ -79,3 +79,38 @@ def test_the_level_of_the_early_pensions_of_the_transition_cohorts_matters_littl
     assert "heben die Ausgaben 2030 um 0,04 Prozent, ab 2035 nicht" in _on_one_line(
         "c-leistungen.qmd"
     )
+
+
+def test_the_growth_of_the_child_pensions_is_that_of_the_table() -> None:
+    """Child pensions without the supplements for spouses, over the minimum pension, against 2025:
+    the model and the old driver (Entscheid C-2.6) with the same pension per child in every year."""
+    parameters = load_inputs("base")
+    rules = (
+        "child_pension_growth_by_births",
+        "child_pensions_by_parents_age",
+        "child_pension_follows_new_pension",
+    )
+
+    def growth(switched_off: tuple[str, ...]) -> list[str]:
+        off = dict.fromkeys(switched_off, np.zeros(len(parameters.years)))
+        yearly = run(replace(parameters, values={**parameters.values, **off})).yearly
+        pensions = yearly["child_pensions"] - yearly["spouse_supplements"]
+        pensions = pensions / yearly["minimum_pension"]
+        return [f"{100 * (pensions[year] / pensions[2025] - 1):.0f}" for year in (2030, 2035, 2040)]
+
+    model, old = growth(()), growth(rules)
+    table = _on_one_line("unklarheiten.qmd")
+    for now, before in zip(model, old, strict=True):
+        assert f" Prozent | +{now} Prozent | +{before} Prozent |" in table
+    decision = _on_one_line("C-2-hinterlassenen-und-kinderrenten.md", "entscheidungen")
+    assert "Das Modell rechnet mit {}, {} und {} Prozent".format(*model) in decision
+    assert "der alte Treiber lag bei {}, {} und {} Prozent".format(*old) in decision
+
+
+def test_the_pensions_abroad_in_2100_are_those_of_the_cross_check() -> None:
+    """Entscheid C-6.5 compares them with the claims of all emigrants since 2026."""
+    yearly = run(load_inputs("base")).yearly
+    ratio = yearly["old_age_pensions_abroad"] / yearly["old_age_pensions_switzerland"]
+    share = f"2100 {100 * ratio[2100]:.1f} Prozent jener in der Schweiz".replace(".", ",")
+    assert share in _on_one_line("c-leistungen.qmd")
+    assert share in _on_one_line("C-6-renten-im-ausland.md", "entscheidungen")

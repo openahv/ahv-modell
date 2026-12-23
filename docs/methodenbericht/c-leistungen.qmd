@@ -914,7 +914,7 @@ gab es im Ausland Altersrenten im Wert von 291 600 durchschnittlichen Schweizer 
 Rechnung von @eq-grenzgaenger 82 900 den Grenzgängern, die nie hier gewohnt haben. Den Rest erklären die Ausgewanderten seit
 1961, die Ende 2025 65 oder älter waren: Ihre möglichen Beitragsjahre geben 551 500 volle Laufbahnen. Das ergibt
 208 700 / 551 500 = 0,38. Zwei Gegenproben stützen den Wert. Dieselbe Rechnung für Dezember 2015 gibt ebenfalls 0,38. Und im Basisfall
-betragen die Renten im Ausland im Jahr 2100 23,5 Prozent jener in der Schweiz; die Ansprüche aller Ausgewanderten seit
+betragen die Renten im Ausland im Jahr 2100 23,6 Prozent jener in der Schweiz; die Ansprüche aller Ausgewanderten seit
 2026 (14,3 Prozent) und der Anteil der Grenzgänger (10,3 Prozent) ergeben zusammen 24,6 Prozent, ohne dass die eine Rechnung die andere kennt.
 
 **Was unsicher bleibt.** Das BFS nennt die Auswanderungen nach Alter erst ab 1981; für die Jahre davor nimmt das Skript das Mittel der Jahre

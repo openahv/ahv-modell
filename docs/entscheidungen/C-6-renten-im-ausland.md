@@ -346,7 +346,7 @@ Die Grenzgänger zählen wie in C-6.2: ihr Anteil am Erwerbsvolumen 34 Jahre fr�
 Anteil von 1991, dem ersten Jahr der Reihe). Die Auswanderungen nach Alter kennt das BFS ab 1981; davor gilt das Mittel der Jahre 1981 bis 1985.
 
 Zwei Gegenproben, die in den Wert nicht eingehen: Das Jahr 2015 gibt dasselbe $\lambda$. Und im Basisfall betragen die Renten im Ausland 2100
-23,5 Prozent jener in der Schweiz (aus dem Trend 2015 bis 2025); die Ansprüche aller Ausgewanderten seit 2026 geben
+23,6 Prozent jener in der Schweiz (aus dem Trend 2015 bis 2025); die Ansprüche aller Ausgewanderten seit 2026 geben
 14,3 Prozent, die Grenzgänger 10,3 Prozent, zusammen 24,6 Prozent.
 
 Zusätzliche Einwanderung erhöht die Renten im Ausland nicht von selbst. Wer kommt und bleibt, bezieht seine Rente in der Schweiz; wer wieder geht,

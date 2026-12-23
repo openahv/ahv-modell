@@ -840,7 +840,7 @@ neuen Renten folgt daraus die ganze Summe (Mio. Franken, Preise 2025):
 |---|---|---|---|---|---|
 | 2030 | 79 | 337 | +16 Prozent | +21 Prozent | +10 Prozent |
 | 2035 | 264 | 333 | +11 Prozent | +35 Prozent | +17 Prozent |
-| 2040 | 300 | 318 | +6 Prozent | +32 Prozent | +20 Prozent |
+| 2040 | 300 | 318 | +6 Prozent | +33 Prozent | +20 Prozent |
 
 **Für das Modell** spricht die Statistik. Von 2015 bis 2025 stieg die Zahl der Kinderrenten von Vätern in der Schweiz um 50 Prozent, und 95
 Prozent der Kinder, die 2035 zählen, sind schon geboren. **Offen** ist, ob die Reihe des BSV die Renten im Ausland enthält. Das BSV beschreibt die
