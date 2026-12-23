@@ -293,7 +293,7 @@ class Sheet:
         self.age_behaviour = law + self.path("reference_age_pass_through_labour") * (run - law)
         claiming = law + self.pass_through * (run - law)
         window = self.number("early_withdrawal_years")
-        shift = self.path("early_withdrawal_minimum_age_shift") * (run - law)
+        shift = self.path("early_withdrawal_minimum_age_shift") * np.maximum(run - law, 0)
         self.age_claim = np.where(run > law, np.maximum(claiming, law - window + shift), run)
         self.begins_later = np.stack([self.begins_under_the_reform(s, window) for s in range(2)])
         self.window_change = np.maximum(
@@ -576,7 +576,8 @@ class Sheet:
         )
         d = AGES[:, None] - self.age_claim[WOMEN]
         # Another reference age changes the window; for the transition cohorts it closes at the age of 62 only.
-        moved = self.path("early_withdrawal_minimum_age_shift") * (self.age_run[WOMEN] - law)
+        later = np.maximum(self.age_run[WOMEN] - law, 0)
+        moved = self.path("early_withdrawal_minimum_age_shift") * later
         moved = np.where(self.begins_under_the_reform(WOMEN, window), moved, 0)
         window = np.maximum(window + self.age_claim[WOMEN] - law - moved, 0)
         at_reference = np.clip(d + 1, 0, 1)
@@ -795,7 +796,7 @@ class Sheet:
             own_rates = self.transition
             first = self.number("early_withdrawal_transition_first_age")
             usual = np.where(own_rates, law - first, usual)
-        moved = self.path("early_withdrawal_minimum_age_shift") * (run - law)
+        moved = self.path("early_withdrawal_minimum_age_shift") * np.maximum(run - law, 0)
         under_reform = self.begins_under_the_reform(s, usual)
         earliest = law - usual + np.where(under_reform, moved, 0)
         years = np.maximum(claim - earliest, 0) + np.maximum(run - claim, 0)
@@ -917,6 +918,10 @@ class Sheet:
         )
         share *= self.men_drawing_early() / (1 - rate[0] * window)
         before = np.r_[rate[0], rate[:-1]]
+        for t in range(1, N):  # after a fall: the rate of the year before the cohort claims
+            parts = self.beginnings(s)[int(YEARS[t]) - 65] if self.age_run[s, 65, t] < 65 else []
+            if parts:
+                before[t] = sum(rate[max(y - 1, 0)] * part for y, part in parts)
         if s == WOMEN:
             last = self.number("early_withdrawal_transition_last_cohort")
             before = np.where(last + 65 >= YEARS, rate[0], before)
@@ -924,15 +929,19 @@ class Sheet:
         early = np.full(N, self.early_rate_of(s) / self.quota[s][1])  # of the pensioners
         later = self.begins_later[s, 65]
         years = window + np.where(later, self.window_change[s, 65], 0)
+        fallen = self.age_run[s, 65] < self.age_law[s, 65]
+        years = np.where(fallen, self.years_drawn_early(s, self.age_law[s, 65] - window), years)
         cut = share * (before * years - rate[0] * window)
         if s == WOMEN and self.number("women_take_up_rule"):
             # The cohorts 1961 to 1969 draw early more often and have cuts of their own (@eq-kuerzung-uebergang).
             law, first = self.age_law[s, 65], self.number("early_withdrawal_transition_first_age")
             usual = law - first
             moved = self.path("early_withdrawal_minimum_age_shift") * (self.age_run[s, 65] - law)
+            moved = np.maximum(moved, 0)
             own_window = np.where(self.transition, self.age_law[s] - first, window)
             later = self.begins_under_the_reform(s, own_window)[65]
             years = np.maximum(self.age_claim[s, 65] - (law - usual + moved), 0)
+            years = np.where(fallen, self.years_drawn_early(s, np.full(N, first)), years)
             many = self.path("early_withdrawal_rate_transition") / self.quota[s][1]
             early = np.where(self.transition[65], many, early)
             ordinary = np.r_[rate[0], rate[:-1]]  # a year more costs the ordinary rate
@@ -958,6 +967,17 @@ class Sheet:
             credited  # a children's pension is a share of this one (@eq-kinder-treiber)
         )
         return np.minimum(ceiling, credited * (1 - cut))
+
+    def years_drawn_early(self, s: int, first: np.ndarray) -> np.ndarray:
+        """Return how many years a cohort, by the year in which it is 65, draws early from its first age on (@eq-rueckgabe)."""
+        years = np.zeros(N)
+        for t in range(1, N):
+            for a in range(55, 65):
+                then = t - (65 - a)
+                claims = self.age_claim[s, a, then] if then >= 0 else self.age_law[s, 65, t]
+                may, claimed = np.clip(a + 1 - np.array([first[t], claims]), 0, 1)
+                years[t] += max(may - claimed, 0)  # nobody draws early once all may claim
+        return years
 
     def men_drawing_early(self) -> float:
         """Return the pension of the men below 65 against that at 65, December 2025."""

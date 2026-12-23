@@ -255,6 +255,30 @@ def test_who_drew_early_before_the_reform_keeps_the_old_cut() -> None:
         assert at_66 == pytest.approx(1 - share * before_the_cut() * RATE * (years - 2)), cohort
 
 
+@pytest.mark.parametrize(("age", "years_back"), [(64, (0, 1, 1)), (63, (0, 1, 2)), (62, (0, 1, 2))])
+def test_a_cut_comes_back_only_for_years_that_nobody_has_drawn(
+    age: int, years_back: tuple[int, int, int]
+) -> None:
+    """A lower reference age from 2036 on. Women born in 1971 are 65 then and have drawn early for two
+    years: nothing comes back. Born in 1972, they are 64 and have drawn for one, born in 1973 for none.
+    Until 23 December 2026 all three got back the cut of every year above the new reference age."""
+    law, reform = benefits(), benefits(age, start=2036)
+    drawn_after = law.take_up_profile[WOMEN, 1 - law.first_offset]
+    share = inputs().at_start("early_withdrawal_rate_women") / drawn_after
+    for cohort, years in zip((1971, 1972, 1973), years_back, strict=True):
+        year = cohort + 65
+        more = level(reform, year, WOMEN, 65) / level(law, year, WOMEN, 65) - 1
+        assert more == pytest.approx(share * before_the_cut() * RATE * years), cohort
+
+
+def test_with_a_lower_reference_age_the_slider_of_the_earliest_age_does_nothing() -> None:
+    """The slider is a share of a rise. Until 23 December 2026 it let women draw from 61 on with 64."""
+    lower, moved = benefits(64), benefits(64, early_withdrawal_minimum_age_shift=1.0)
+    assert np.array_equal(lower.pensioners, moved.pensioners)
+    assert np.array_equal(lower.pension_level, moved.pension_level)
+    assert not lower.pensioners[2040 - 2025, :, :63].any()
+
+
 def test_nobody_loses_a_running_pension_when_the_earliest_age_rises() -> None:
     """Reference age 67 and earliest age 65 from 2030 on. Men born in 1966 drew at 63 in 2029 and go on at 64
     in 2030, those born in 1967 cannot begin at 63 any more."""
@@ -271,12 +295,12 @@ def test_nobody_before_the_reference_age_gets_more_than_an_early_drawer_today(
     age: int, earliest_age_follows: float
 ) -> None:
     """Before the reference age only early drawers have a pension. Today it is cut for two years, with the
-    reference age 64 and the minimum age 63 for one. From 2036 on, when no cohort from before the
+    reference age 64 for one, because the minimum age stays at 63. From 2036 on, when no cohort from before the
     reform draws early, nobody gets more at any age, against the new pension of the year. Two percent of
     room are for the supplement of the widowed, which grows with the age."""
     law = benefits()
     reform = benefits(age, early_withdrawal_minimum_age_shift=earliest_age_follows)
-    years = 1 if age == 64 and earliest_age_follows == 0 else 2
+    years = 1 if age == 64 else 2
     today = level_against_new_pension(law)[2036 - 2025 :, :, 63:65].max()
     limit = today * (1 - years * RATE) / (1 - 2 * RATE) * 1.02
     found = np.where(reform.pensioners > 1, level_against_new_pension(reform), 0)

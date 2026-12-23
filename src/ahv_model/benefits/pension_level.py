@@ -276,6 +276,7 @@ def cut_for_years_drawn(
     early_level: float,
     entry_age: int,
     new_law: np.ndarray | None = None,
+    begun: np.ndarray | None = None,
 ) -> np.ndarray:
     r"""Share by which another reference age or another rate cuts the pensions (decision C-1.7).
 
@@ -297,8 +298,10 @@ def cut_for_years_drawn(
     :math:`e` counts 0 for them, and only the others, :math:`1 - \omega_s`, are cut for
     :math:`(1 - \lambda)\Delta`.
 
-    A new rate holds for new early drawing only: :math:`\tilde\rho_s(t) = \rho(t - 1)`, because the
-    cohort that reaches the entry age in :math:`t` drew before. Women of the transition cohorts have
+    A new rate holds for new early drawing only: :math:`\tilde\rho_s(t) = \rho(z - 1)` with the
+    year :math:`z` in which the cohort claims, at the entry age :math:`t`, because its early drawers
+    drew before. After a fall of the reference age :math:`z` is earlier
+    (:func:`ahv_model.benefits.new_pensions.beginning`). Women of the transition cohorts have
     rates of their own (Art. 40c AHVG), for them :math:`\tilde\rho_w = \rho(t_0)`. Once a lower
     reference age has closed the window (:math:`e = -n^{\text{V}}_0`), nobody draws early and the
     rate changes nothing.
@@ -319,6 +322,9 @@ def cut_for_years_drawn(
         Age at which a cohort enters the statistics by age.
     new_law : numpy.ndarray or None
         :math:`g` of the cohort that reaches the entry age, ``[year, sex]``; ``None`` is 1.
+    begun : numpy.ndarray or None
+        Position of the year :math:`z` for the cohort that reaches the entry age, ``[year, sex]``;
+        ``None``: the year itself.
 
     Returns
     -------
@@ -328,7 +334,10 @@ def cut_for_years_drawn(
     rate = parameters["early_withdrawal_reduction_rate"]
     years = parameters.at_start("early_withdrawal_years")
     drawn = pension_before_the_cut(parameters, early_level) * early_share[None, :]
-    before = np.repeat(np.concatenate([rate[:1], rate[:-1]])[:, None], len(early_share), axis=1)
+    position = np.arange(len(rate))
+    if begun is None:
+        begun = np.repeat(position[:, None], len(early_share), axis=1)
+    before = np.interp(begun - 1.0, position, rate)
     last = parameters.at_start("early_withdrawal_transition_last_cohort")
     before[parameters.years - entry_age <= last, WOMEN] = rate[0]
     if new_law is not None:

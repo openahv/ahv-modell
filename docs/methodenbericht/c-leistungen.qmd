@@ -248,7 +248,7 @@ $$
 e = (\lambda - \mu)\,\Delta
 $$ {#eq-vorbezug-fenster}
 
-Jahre, höchstens aber so weit zurück, dass es sich schliesst ($e \ge -n^V_0$). Niemand bezieht vor dem Mindestalter: Folgt das
+Jahre. Bei einer Senkung bleibt das Mindestalter, dort ist $e = \Delta$, höchstens so weit zurück, dass sich das Fenster schliesst ($e \ge -n^V_0$). Niemand bezieht vor dem Mindestalter: Folgt das
 Verhalten so wenig, dass $a^V$ unter $\bar a^R - n^V_0 + \mu\Delta$ fiele, beginnt der Bezug mit dem Mindestalter. Der Parameter $\mu$
 (`early_withdrawal_minimum_age_shift`) ist der Anteil der Erhöhung, um den das Mindestalter
 steigt: 0 ist das Gesetz, 1 die zweite Variante der Botschaft zur Renteninitiative (Vorbezug höchstens zwei Jahre vor
@@ -464,8 +464,19 @@ $$ {#eq-senkung}
 
 Die Übergangsjahrgänge der Frauen (1961 bis 1963) erhalten das tiefere der beiden Alter, das ihres Jahrgangs und das der Reform. Der
 Bezug folgt dem tieferen Referenzalter ganz, unabhängig von $\lambda$: Wer aufschiebt, erhält dafür einen Zuschlag im selben Gegenwert (Art. 39
-AHVG). Die Erwerbsquoten folgen zum Anteil $\lambda^{\text{E}}$, wie bei einer Erhöhung. Das Fenster des Vorbezugs ändert sich um $e = (1 - \mu)\Delta$, höchstens bis es
-sich schliesst; @eq-kuerzung gilt mit $\lambda = 1$ und gibt den Neurenten den Teil der Kürzung zurück, der mit dem kürzeren Fenster wegfällt.
+AHVG). Die Erwerbsquoten folgen zum Anteil $\lambda^{\text{E}}$, wie bei einer Erhöhung. Das Mindestalter bleibt bei 63 Jahren, für jeden Wert von $\mu$. Das Fenster des
+Vorbezugs wird darum um $|\Delta|$ Jahre kürzer, höchstens bis es sich schliesst.
+
+Mit dem kürzeren Fenster fällt ein Teil der Kürzung weg, und die Neurenten bekommen ihn zurück (@eq-kuerzung mit $\lambda = 1$). Zurück kommen aber nur Jahre, in denen
+niemand mehr vorbezieht. Was ein Jahrgang schon vor dem Startjahr vorbezogen hat, bleibt gekürzt, zum Satz von damals. In @eq-kuerzung und @eq-kuerzung-uebergang zählt
+darum das Alter, in dem der Jahrgang wirklich zu beziehen beginnt, mit dem Jahr $z_s$ aus @eq-beginn:
+
+$$
+e_s(t) = \max\Bigl(65 - \bigl(t - z_s(t, 65)\bigr) - \bar a^R_s,\ -n_c\Bigr), \qquad \tilde\rho_s(t) = \rho\bigl(z_s(t, 65) - 1\bigr)
+$$ {#eq-rueckgabe}
+
+Bei Referenzalter 64 ab 2030 hat der Jahrgang 1965 schon zwei Jahre vorbezogen, wenn er 2030 65 wird, und bekommt nichts zurück. Der Jahrgang 1966 hat ein Jahr
+vorbezogen und bekommt eines zurück (Funktion `years_more_of_the_cohorts`).
 
 In der Übergangsgeneration der Frauen schliesst sich das Fenster erst nach ihren eigenen $n_c$ Jahren (@eq-vorbezug-uebergang), also so weit, dass sie frühestens
 mit 62 Jahren beziehen (Art. 40c AHVG). Für jedes Jahr, das wegfällt, kommt ihre eigene Kürzung zurück (@eq-kuerzung-uebergang), nicht der gewöhnliche Satz.
@@ -474,7 +485,8 @@ Wer ab dem tieferen Referenzalter bezieht, ist nicht gekürzt, auch unter 65 Jah
 @eq-rente-vor-bezugsalter mit $a^{\text{Bez}} = a^R$: Bei Referenzalter 64 zählt der Vorbezug ein Jahr statt zwei, also 6,8 statt 13,6 Prozent, und ab 64 Jahren ist
 $\phi = 1$ (Funktion `share_at_reference_age`).
 Gegenproben: Referenzalter 64 für die Frauen ab 2030 kostet 2030 ohne die
-13. Altersrente und mit der Zählweise des Bundes 1,18 Mrd. Franken zu Preisen von 2022, der Bund nennt für den Schritt von 64 auf 65 in AHV 21 1,23 Mrd. Ersparnis. Und Referenzalter 64 für alle kostet 2035 so viel, wie 66 spart (Tests in `tests/test_rechenblatt.py`).
+13. Altersrente, mit der Zählweise des Bundes und ohne den leichteren Vorbezug der Übergangsgeneration 1,13 Mrd. Franken zu Preisen von 2022. Der Bund nennt für den Schritt
+von 64 auf 65 in AHV 21 1,23 Mrd. Ersparnis und lässt das Fenster des Vorbezugs mitwandern, das macht 0,05 Mrd. aus. Und Referenzalter 64 für alle kostet 2035 so viel, wie 66 spart (Tests in `tests/test_rechenblatt.py`).
 
 **Grenzen.** Beide Weitergaben sind Annahmen. Belegt sind rund 0,8 bis 1 beim Bezug und 0,4 bis 0,66 beim Erwerb. Wird der Vorbezug billiger, beziehen
 mehr Personen vor, dann passt eine tiefere Weitergabe beim Bezug. Die Kürzung gilt mit dem

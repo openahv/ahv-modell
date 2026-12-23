@@ -213,13 +213,14 @@ def early_drawing_extension(
 
     .. math::
 
-        e = \max\bigl((a^{B} - \bar a^{R}) - \mu\,\Delta,\ -n^{\text{V}}_0\bigr)
+        e = \max\bigl((a^{B} - \bar a^{R}) - \mu\,\max(\Delta, 0),\ -n^{\text{V}}_0\bigr)
 
     years if the earliest age rises by the share :math:`\mu` of the rise
     (parameter ``early_withdrawal_minimum_age_shift``); after a rise that is
     :math:`(\lambda - \mu)\,\Delta`. With :math:`\mu = 0`, the law, the earliest age stays and the
     window grows after a rise and shrinks after a fall, at most until it is closed; with
-    :math:`\mu = \lambda` it keeps its length. The reference age of current law gives exactly 0.
+    :math:`\mu = \lambda` it keeps its length after a rise. After a fall the earliest age stays,
+    whatever :math:`\mu` is (decision C-1.5). The reference age of current law gives exactly 0.
     A cohort that could draw early before the reform keeps the earliest age of current law
     (:math:`g = 0`, :func:`draws_under_the_new_law`): for it :math:`\mu\,\Delta` counts 0.
 
@@ -247,7 +248,7 @@ def early_drawing_extension(
         law.
     """
     rise = reference_age - current_law
-    moved = minimum_age_shift[:, None, None] * rise
+    moved = minimum_age_shift[:, None, None] * np.maximum(rise, 0.0)
     if new_law is not None:
         moved = np.where(new_law, moved, 0.0)
     extension = (claiming - current_law) - moved
