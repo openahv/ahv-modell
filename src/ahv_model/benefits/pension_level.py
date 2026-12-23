@@ -63,17 +63,19 @@ pension (Art. 35 para. 1 AHVG: 150 percent):
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import NamedTuple
+from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 
-from ahv_model.benefits.contribution_years import new_pension_factor
 from ahv_model.benefits.credits import credit_size
 from ahv_model.benefits.start_values import start_by_sex
 from ahv_model.demography import WOMEN
 from ahv_model.labour import by_sex
 from ahv_model.numerics import THOUSAND
 from ahv_model.parameters import ResolvedParameters
+
+if TYPE_CHECKING:
+    from ahv_model.benefits.new_pensions import NewPensionRules
 
 
 @dataclass(frozen=True)
@@ -98,6 +100,9 @@ class PensionLevels:
         Level of new pensions by contribution years and income alone, ``[year, sex]``: before the
         cut of early drawing and before a higher cap for couples. The children's pensions are a
         share of it (Art. 35ter AHVG, decision C-2.10).
+    trend : numpy.ndarray
+        Level of new pensions by trend and structure alone, before the levers on contribution years
+        and credits, ``[year, sex]``.
     """
 
     by_cohort: np.ndarray
@@ -105,17 +110,16 @@ class PensionLevels:
     ageing: np.ndarray
     credits: np.ndarray
     by_income: np.ndarray
+    trend: np.ndarray
 
 
 def pension_levels(
     parameters: ResolvedParameters,
     pension_start: float,
     n_ages: int,
-    reference_age: np.ndarray | None = None,
-    credit_shift: np.ndarray | None = None,
+    rules: NewPensionRules,
     early_reduction: np.ndarray | None = None,
     uncut_share: np.ndarray | None = None,
-    cap_lift: np.ndarray | None = None,
 ) -> PensionLevels:
     """Pension by cohort from the statistics: start level, ageing factors, trend of new pensions.
 
@@ -132,14 +136,10 @@ def pension_levels(
         Minimum pension of the base year in francs per month.
     n_ages : int
         Number of ages of the model, from age 0.
-    reference_age : numpy.ndarray or None
-        Reference age by cohort, ``[year, sex, age]``; with it the years for a full pension act on
-        the new pensions (:func:`ahv_model.benefits.contribution_years.new_pension_factor`,
-        decision C-3.9).
-    credit_shift : numpy.ndarray or None
-        Change of the new pension through the child-raising and care credits, in minimum
-        pensions, ``[year]`` (:func:`ahv_model.benefits.credits.credit_shift`, decision C-3.4).
-        0 in every year leaves the new pension as it is, to the last bit; ``None`` is the same.
+    rules : NewPensionRules
+        The levers on the new pensions of the year in which a cohort reaches the entry age:
+        contribution years (decision C-3.9) and credits (decisions C-3.4 and C-3.13). Without a
+        lever the new pension stays as it is, to the last bit.
     early_reduction : numpy.ndarray or None
         Share by which the pensions of the cohort that reaches the entry age in a year are cut
         because the cohort draws them before the reference age, ``[year, sex]``
@@ -152,10 +152,6 @@ def pension_levels(
         (:func:`ahv_model.benefits.pensioners.share_at_reference_age`, decision C-1.5): these
         pensions are new pensions without the cut of early drawing. ``None``: there are none, or
         :mod:`ahv_model.benefits.early_pensions` sets them (decision C-1.7).
-    cap_lift : numpy.ndarray or None
-        :math:`u_s(t)`, rise of the pensions through a higher cap for couples, ``[year, sex]``
-        (:func:`ahv_model.benefits.couple_cap.couple_cap_lift`). It is not added here, only taken
-        out of ``credit_shift``, which counts after the rise (decision C-3.13). ``None`` is 0.
 
     Returns
     -------
@@ -180,7 +176,7 @@ def pension_levels(
     after = np.array([mean_francs(year + 1) for year in firsts])
     ageing = ageing_factors(before, after)
     start_level = mean_francs(base_year) / pension_start
-    new = following_the_structure(
+    trend = following_the_structure(
         trend_then_constant(
             start_level[:, 0],
             by_sex(parameters, "new_pension_trend"),
@@ -194,21 +190,9 @@ def pension_levels(
         parameters.years,
         int(parameters.at_start("pension_trend_last_year")),
     )
-    if reference_age is not None:
-        new = new * new_pension_factor(parameters, reference_age, counts.first_age)
-    shift = np.zeros(len(new)) if credit_shift is None else credit_shift
-    before_the_rise = shift[:, None] / (1.0 + (0.0 if cap_lift is None else cap_lift))
-    new = np.where(
-        shift[:, None] != 0,
-        np.minimum(parameters["maximum_pension_factor"][:, None], new + before_the_rise),
-        new,
-    )
-    credits = (credit_size(parameters) + shift)[:, None] * np.ones(new.shape)
-    by_income = new
-    if early_reduction is not None:
-        cut = new * (1.0 - early_reduction)
-        raised = np.minimum(parameters["maximum_pension_factor"][:, None], cut)
-        new = np.where(early_reduction < 0, raised, cut)
+    by_income = rules.applied(trend)
+    credits = credit_size(parameters)[:, None] + rules.shift
+    new = cut_by(by_income, early_reduction, parameters["maximum_pension_factor"])
     observed = pension_statistics_start(parameters)
     early_level = (observed.early / pension_start / start_level[:, 0])[None, :, None]
     early_level = early_level * change_of_early_level(parameters, counts.first_age)[:, None, :]
@@ -227,7 +211,31 @@ def pension_levels(
         by_cohort[:, :, below] = np.where(
             uncut_share[:, :, below] > 0, new[:, :, None] * mixed, by_cohort[:, :, below]
         )
-    return PensionLevels(by_cohort, new, ageing, credits, by_income)
+    return PensionLevels(by_cohort, new, ageing, credits, by_income, trend)
+
+
+def cut_by(new: np.ndarray, reduction: np.ndarray | None, ceiling: np.ndarray) -> np.ndarray:
+    r"""New pensions less the mean cut of early drawing (decision C-1.7).
+
+    Parameters
+    ----------
+    new : numpy.ndarray
+        New pensions in minimum pensions, ``[year, sex]``.
+    reduction : numpy.ndarray or None
+        :math:`\kappa_s(t)`, share, same shape; below 0 the pension rises, at most to the maximum
+        pension. ``None``: no cut.
+    ceiling : numpy.ndarray
+        Maximum pension in minimum pensions, ``[year]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        Same shape.
+    """
+    if reduction is None:
+        return new
+    cut = new * (1.0 - reduction)
+    return np.where(reduction < 0, np.minimum(ceiling[:, None], cut), cut)
 
 
 class StartPensions(NamedTuple):

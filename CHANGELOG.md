@@ -50,6 +50,10 @@ sich mit einem Parameter ausschalten. Sind alle aus, rechnet das Modell wie vorh
   von 1961 bis 1969 trägt die Kürzung aller seiner Vorbezügerinnen, 10 statt 5,6 Prozent. Zusammen hebt das den Fonds bei
   Referenzalter 66 ab 2030 im Jahr 2040 um 1,1 und 2070 um 4,5 Punkte. Gefunden hat den ersten Fehler die Zweitprüfung mit einem
   anderen KI-Modell (C-1.7).
+- *Regeln nur für neue Renten.* Ein Plafond nur für neue Renten, andere Gutschriften und 45 Beitragsjahre gelten für Jahrgänge, die ab
+  dem Startjahr zu beziehen beginnen. Vorher zählte das Jahr, in dem ein Jahrgang 65 wird. Das ändert Ergebnisse nur, wenn zugleich das
+  Referenzalter ändert oder die Regel vor 2029 beginnt. Mit Referenzalter 66 ab 2028 und einem Plafond von 200 Prozent für neue Renten
+  ab 2030 liegt der Fonds 2040 um 2,7 und 2070 um 6,4 Punkte tiefer, mit 64 um 2,5 und 6,5 Punkte höher (C-3.11).
 - *Kürzung beim Vorbezug.* Sie zählt die bezogenen Jahre, und ihr Regler wirkt auch ohne höheres Referenzalter. 4 statt 6,8 Prozent ab
   2030 senken den Fonds 2040 um 0,6 und 2070 um 7,3 Punkte, vorher um nichts (C-1.7).
 - *Kinderrenten.* Eine tiefere Altersgrenze und ein höheres Referenzalter wirken stärker. Kinderrenten nur bis 18 ab 2030 heben den

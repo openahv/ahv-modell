@@ -296,6 +296,40 @@ def window_change(
     return np.where(early.cells, own, extension)
 
 
+def factor_of_the_transition(
+    parameters: ResolvedParameters, early: EarlyDrawing | None, shape: tuple[int, ...], entry: int
+) -> np.ndarray:
+    r"""Factor :math:`z_{\text{Ü}}` on the pensions of the transition cohorts from the entry age on.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters: ``transition_new_pension_factor``.
+    early : EarlyDrawing or None
+        :func:`early_drawing_of_women`; ``None`` gives 1 everywhere.
+    shape : tuple of int
+        Shape of the result, ``(year, sex, age)``.
+    entry : int
+        :math:`a^{E}`.
+
+    Returns
+    -------
+    numpy.ndarray
+        1 for every cohort that entered the statistics up to the base year and for the others
+        outside the transition.
+    """
+    factor = np.ones(shape)
+    if early is not None:
+        ages = np.arange(shape[2])
+        entered = parameters.years[:, None] - (ages[None, :] - entry) > parameters.years[0]
+        factor[:, WOMEN] = np.where(
+            early.transition & entered & (ages >= entry),
+            parameters.at_start("transition_new_pension_factor"),
+            1.0,
+        )
+    return factor
+
+
 def with_early_drawing_of_women(
     parameters: ResolvedParameters,
     levels: PensionLevels,
@@ -343,13 +377,7 @@ def with_early_drawing_of_women(
     by_cohort, new = levels.by_cohort.copy(), levels.new.copy()
     below = slice(None, entry_age)
     by_cohort[:, WOMEN, below] = new[:, [WOMEN]] * mixed[:, below]
-    ages = np.arange(by_cohort.shape[2])
-    entered = parameters.years[:, None] - (ages[None, :] - entry_age) > parameters.years[0]
-    factor = np.where(
-        early.transition & entered & (ages >= entry_age),
-        parameters.at_start("transition_new_pension_factor"),
-        1.0,
-    )
+    factor = factor_of_the_transition(parameters, early, by_cohort.shape, entry_age)[:, WOMEN]
     ceiling = parameters["maximum_pension_factor"]
     raised = np.minimum(ceiling[:, None], by_cohort[:, WOMEN] * factor)
     by_cohort[:, WOMEN] = np.where(factor != 1, raised, by_cohort[:, WOMEN])

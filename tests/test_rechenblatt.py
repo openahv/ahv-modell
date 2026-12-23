@@ -223,6 +223,16 @@ LEVERS: dict[str, Settings] = {
         "total_fertility_rate_after_2055": 1.28,
     },
     "Gutschriften halb": {"credit_effect_factor": reform(1.0, 0.5, 2027)},
+    "Plafond nur für neue Renten ab 2030, Referenzalter 66 ab 2028": {
+        **ages(66, 2028),
+        "couple_pension_cap_factor": reform(1.5, 2.0, 2030),
+        "couple_cap_new_pensions_only": 1.0,
+    },
+    "45 Beitragsjahre und halbe Gutschriften ab 2030, Referenzalter 64 ab 2028": {
+        **ages(64, 2028),
+        "full_pension_contribution_years": reform(44, 45, 2030),
+        "credit_effect_factor": reform(1.0, 0.5, 2030),
+    },
     "Bundesbeitrag 26 Prozent": {"federal_contribution_rate": reform(0.202, 0.26, 2029)},
     "Mehrwertsteuer plus 1 Punkt": {"vat_ahv_standard_rate_points": reform(1.4, 2.4, 2028)},
     "Ohne Mehrwertsteuer ab 2036": {"vat_levied_until": 2035.0},

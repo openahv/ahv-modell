@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
 import pytest
 
 from ahv_model import web_export
-from ahv_model.benefits.contribution_years import years_credited_earlier
+from ahv_model.benefits.contribution_years import new_pension_factor, years_credited_earlier
 from ahv_model.labour.income import earlier_count_contributions
+from ahv_model.model import load_inputs
 from ahv_model.reference_age_effect import run_settings
 from tests.helpers import load_script
 
@@ -79,6 +81,21 @@ def test_the_credit_of_an_earlier_start_arrives_after_the_working_life() -> None
     credited = years_credited_earlier(earlier, reference, np.full(len(years), 21.0))
     assert credited[years == 2074].max() == 0.0
     assert credited[years == 2075].min() == 1.0
+
+
+def test_the_earlier_year_belongs_to_a_cohort_whatever_its_reference_age() -> None:
+    """Who turns 65 in 2075 was 20 in 2030 and has paid the earlier year. With the reference age 66 and 46
+    years for the full pension nothing is missing then, one cohort before a year is. Until 23 December
+    2026 the model looked 46 years back and gave the year to the next cohort only."""
+    base = load_inputs("base")
+    values = dict(base.values)
+    values["full_pension_contribution_years"] = np.where(base.years >= 2030, 46.0, 44.0)
+    values["contribution_years_earlier"] = np.where(base.years >= 2030, 1.0, 0.0)
+    reference = np.full((len(base.years), 2, 66), 66.0)
+    factor = new_pension_factor(replace(base, values=values), reference, 65)
+    missing = (1 - base.at_start("youth_years_fill_share")) / 46
+    assert factor[base.years == 2074] == pytest.approx(1 - missing)
+    assert factor[base.years == 2075] == pytest.approx(1.0)
 
 
 def test_only_the_non_employed_pay_and_only_the_minimum_contribution() -> None:

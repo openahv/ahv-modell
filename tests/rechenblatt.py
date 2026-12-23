@@ -306,6 +306,33 @@ class Sheet:
         in_time = born + self.age_law[s] - window >= self.reform_starts[s]
         return in_time | (self.age_run[s] <= self.age_law[s])
 
+    def beginnings(self, s: int) -> dict[int, list[tuple[int, float]]]:
+        """Return for each year of birth the years in which its pensions begin, with the part of the cohort (@eq-beginn)."""
+        result = {}
+        for born in range(FIRST - 110, LAST + 1):
+            parts, reached = [], 0.0
+            for t in range(max(born - FIRST, 0), min(born + 110 - FIRST, N - 1) + 1):
+                a = FIRST + t - born
+                now = float(np.clip(a - self.age_claim[s, a, t] + 1, 0, 1))
+                if now > reached:
+                    parts.append((t, now - reached))
+                    reached = now
+            result[born] = parts
+        return result
+
+    def by_beginning(self, s: int, rule: np.ndarray, claimed: np.ndarray) -> np.ndarray:
+        """Return for each cell [age, year] the rule of the year in which the pensions began (@eq-beginn)."""
+        result = np.zeros((111, N))
+        beginnings = self.beginnings(s)
+        for t in range(N):
+            for a in range(111):
+                early = rule[max(t - max(a - 65, 0), 0)]  # who draws before the cohort claims
+                parts = [(rule[y], part) for y, part in beginnings[FIRST + t - a] if y <= t]
+                whole = sum(part for _, part in parts)
+                own = sum(x * part for x, part in parts) / whole if whole else early
+                result[a, t] = claimed[a, t] * own + (1 - claimed[a, t]) * early
+        return result
+
     # -- B labour -----------------------------------------------------------------------------------------------------
 
     def labour(self) -> None:
@@ -633,6 +660,7 @@ class Sheet:
         level = np.zeros((2, 111, N))
         self.new_pension = np.zeros((2, N))
         self.by_income = np.zeros((2, N))
+        self.claimed = np.zeros((2, 111, N))
         early_level_men = 0.0
         for s, sex in enumerate(SEXES):
             count = by_age(counted["actual", sex, 2025])
@@ -702,6 +730,8 @@ class Sheet:
                     level[s, a, t] = min(ceiling[t], level[s, a - 1, t - 1] * ageing[a - 1])
             if self.number("early_cut_by_years_drawn"):
                 self.before_the_claiming_age(s, level[s], with_cut, ageing, ceiling, part, height)
+            self.under_the_rules_of_the_beginning(s, level[s], ageing, ceiling, first_year)
+            self.claimed[s] = part
             if s == MEN:
                 level[MEN] = np.minimum(ceiling, level[MEN] * self.later_cut(ageing))
         plain, raised = level, np.zeros((2, 111, N))
@@ -712,6 +742,34 @@ class Sheet:
         self.first_day = self.on_first_day(number, plain, raised)
         self.stock = number * level
         self.stock_ch = self.stock.sum(axis=1)
+
+    def under_the_rules_of_the_beginning(
+        self,
+        s: int,
+        level: np.ndarray,
+        ageing: np.ndarray,
+        ceiling: np.ndarray,
+        first_year: np.ndarray,
+    ) -> None:
+        """Give a cohort that claims the contribution years and credits of the years in which it began (@eq-beginn)."""
+        rules, cut = self.new_by_rule, self.cut_of_new
+        for born, parts in self.beginnings(s).items():
+            if not parts or sum(part for _, part in parts) < 1:
+                continue
+            last, entry = parts[-1][0], born + 65 - FIRST
+            for t in range(max(last, 1), min(born + 110 - FIRST, N - 1) + 1):
+                a, at = FIRST + t - born, min(t, entry)
+                if at < 1:
+                    break  # the pensions of the base year are observed
+                own = sum(rules[at, y] * part for y, part in parts)
+                if own == rules[at, at]:
+                    continue
+                pension = min(ceiling[at], own * (1 - cut[at]))
+                if a >= 65:
+                    pension = min(ceiling[at], pension * first_year[at])
+                    for older in range(65, a):
+                        pension = min(ceiling[at + older - 64], pension * ageing[older])
+                level[a, t] = pension
 
     def before_the_claiming_age(
         self,
@@ -817,6 +875,7 @@ class Sheet:
         # What a higher ceiling undoes cannot come later: for new pensions only from their first year on.
         lifted = self.cut_undone()
         only_new = self.number("couple_cap_new_pensions_only")
+        of_cohort = self.by_beginning(MEN, lifted, self.claimed[MEN]) if only_new else None
 
         def kept(age: float) -> float:
             return float(np.interp(age, AGES, log_kept))
@@ -825,8 +884,7 @@ class Sheet:
         for t in range(1, N):
             for a in AGES:
                 first = int(a) if a < 65 else max(int(a) - t, 65)
-                drawn = t - max(int(a) - 65, 0)
-                undone = lifted[t] if not only_new else lifted[drawn] if drawn > 0 else 0.0
+                undone = lifted[t] if of_cohort is None else of_cohort[a, t]
                 factor[a, t] = np.exp(
                     (1 - undone)
                     * (
@@ -886,11 +944,16 @@ class Sheet:
         size = (
             self.number("credit_effect_new_pension") + self.number("credit_effect_capped") * undone
         )
-        credit = size * (self.path("credit_effect_factor") * self.fertility_effect() - 1)
+        # The rows are the cohorts by the year in which they are 65, the columns the years whose rules hold.
+        credit = size * (self.path("credit_effect_factor") * self.fertility_effect()[:, None] - 1)
         credit[0] = 0
         credit /= 1 + undone * self.capped_share(s) * self.number("couple_cap_mean_cut")
-        new = new * self.years_factor(s)
-        credited = np.minimum(ceiling, new + credit) if credit.any() else new
+        with_years = new[:, None] * self.years_factor(s)
+        self.new_by_rule = np.where(
+            credit != 0, np.minimum(ceiling[:, None], with_years + credit), with_years
+        )
+        self.cut_of_new = cut
+        credited = np.diagonal(self.new_by_rule).copy()
         self.by_income[s] = (
             credited  # a children's pension is a share of this one (@eq-kinder-treiber)
         )
@@ -904,19 +967,18 @@ class Sheet:
         return early / self.number("old_age_pensions_early_men") / (amount * 1000 / count)
 
     def years_factor(self, s: int) -> np.ndarray:
-        """Return the change of the new pension through the contribution years (@eq-beitragsjahre)."""
+        """Return the change of the new pension through the contribution years [cohort, year of the rule] (@eq-beitragsjahre)."""
         needed, earlier = (
             self.path("full_pension_contribution_years"),
             self.path("contribution_years_earlier"),
         )
         first = self.number("contribution_count_first_age")
         possible = self.age_run[s, 65] - first
-        # The year that counts earlier exists for a cohort once it has paid it: at first - 1 years of age.
-        paid = np.rint(self.age_run[s, 65] - first + 1).astype(int)
-        possible = possible + np.array(
-            [earlier[t - paid[t]] if t >= paid[t] else 0.0 for t in range(N)]
-        )
-        upper = np.where(needed > needed[0], np.minimum(possible, needed) / needed, 1.0)
+        # The year that counts earlier exists for a cohort once it has paid it, at first - 1 years of age.
+        since = int(65 - first + 1)
+        possible = possible + np.array([earlier[t - since] if t >= since else 0 for t in range(N)])
+        have = np.minimum(possible[:, None], needed)
+        upper = np.where(needed > needed[0], have / needed, 1.0)
         filled = self.path("youth_years_fill_share")
         return np.where(upper < 1, 1 - (1 - filled) * (1 - upper), upper)
 
@@ -1005,10 +1067,14 @@ class Sheet:
                 drawn = np.maximum(AGES - 65, 0)
                 weight = np.exp(-self.number("couple_cap_age_decline") * drawn)
                 mean = (stock * weight[:, None]).sum(axis=0) / stock.sum(axis=0)
+                at_start = self.by_beginning(s, lifted, self.claimed[s])
                 for t in range(N):
-                    at_start = np.where(t - drawn > 0, lifted[np.maximum(t - drawn, 0)], 0.0)
                     raised[s, :, t] = (
-                        at_start * share[t] * self.number("couple_cap_mean_cut") * weight / mean[t]
+                        at_start[:, t]
+                        * share[t]
+                        * self.number("couple_cap_mean_cut")
+                        * weight
+                        / mean[t]
                     )
         return raised
 

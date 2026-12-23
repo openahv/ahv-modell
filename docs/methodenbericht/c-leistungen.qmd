@@ -1299,6 +1299,26 @@ auf vier Klassen der Rentenskala und weist aus, wie viele die Minimal- oder die 
 (Codestelle: `src/ahv_model/benefits/distribution.py`). Auf die Ausgaben wirkt die Verteilung nicht: Diese folgen
 aus den Durchschnittsrenten.
 
+## Regeln nur für neue Renten {#sec-neue-renten}
+
+Drei Hebel lassen die laufenden Renten, wie sie sind: die Beitragsjahre (@sec-beitragsjahre), die Gutschriften (@sec-gutschriften) und der Plafond der Ehepaare, wenn er
+nur für neue Renten gilt (@sec-plafonierung). Eine Rente hat die Regeln des Jahres, in dem sie beginnt. Ein Jahrgang beginnt mit seinem Bezugsalter
+$a^{\text{Bez}}_s$, das mit einem anderen Referenzalter nicht 65 ist. Mit dem Teil $u$ des Jahrgangs, der es am Jahresende erreicht hat, ist das mittlere Jahr des Beginns
+
+$$
+u_s(t, a) = \min\bigl(1,\ \max(0,\ a - a^{\text{Bez}}_s(t, a) + 1)\bigr), \qquad
+z_s(t, a) = \begin{cases}
+z_s(t - 1, a - 1) & \text{falls } u_s(t - 1, a - 1) = 1 \\
+t - u_s(t - 1, a - 1) & \text{sonst}
+\end{cases}
+$$ {#eq-beginn}
+
+Eine Regel $x(t)$ zählt mit $x(z)$, zwischen zwei Jahren linear. Liegt das Bezugsalter bei 65 Jahren und 3 Monaten, beginnen drei Viertel des Jahrgangs in dem Jahr, in dem
+er 65 wird, und ein Viertel im nächsten. Mit dem Referenzalter 65 ist $z = t - \max(a - 65,\, 0)$. Nach einer Senkung beginnt ein Jahrgang frühestens im Startjahr, weil
+vorher das alte Bezugsalter gilt. Vor dem Bezugsalter beziehen nur die Vorbezüger. Für sie zählt das Jahr, in dem der Jahrgang 65 wird, und unter 65 Jahren das Kalenderjahr
+([Entscheid C-3.11 (Höchstbetrag der Renten eines Ehepaars)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-11), Punkt 7; Codestelle
+`src/ahv_model/benefits/new_pensions.py`).
+
 ## Beitragsjahre für eine volle Rente {#sec-beitragsjahre}
 
 Heute braucht eine volle Rente 44 Beitragsjahre: die Jahre vom 1. Januar nach dem 20. Geburtstag bis zum Referenzalter 65.
@@ -1307,7 +1327,7 @@ lückenlos zahlt, hat 45 Jahre und dieselbe volle Rente. **Variante B** setzt di
 bei gleichem Rentenalter; dann fehlt allen ein Jahr. Wer keine anderen Lücken hat und mit 18 bis 20 schon gearbeitet hat, füllt es mit
 einem dieser Jugendjahre (Art. 52b AHVV) und behält die volle Rente; die anderen bekommen 44/45. Das Modell rechnet keine Beitragsjahre je
 Person. Die Zahl $N$ der Jahre für die volle Rente wirkt darum über die Höchstzahl $n_s(t)$ der Jahre des Jahrgangs, der im
-Jahr $t$ das Referenzalter $a^R_s(t)$ erreicht, und über den Anteil $v$ der Rentensumme, bei dem Jugendjahre das Fehlende füllen, auf das
+Jahr $t$ 65 wird, bis zu seinem Referenzalter $a^R_s(t)$, und über den Anteil $v$ der Rentensumme, bei dem Jugendjahre das Fehlende füllen, auf das
 Rentenniveau der Neurenten $r^N_s(t)$:
 
 $$
@@ -1316,7 +1336,8 @@ n_s(t) = a^R_s(t) - 21 + c_s(t), \qquad
 \varphi_s(t) = 1 - (1 - v)\,\bigl(1 - \varphi^{\max}_s(t)\bigr)
 $$ {#eq-beitragsjahre}
 
-mit $N_0 = 44$ im geltenden Recht und den Jahren $c_s(t)$, die Variante A früher zählt. Ohne mehr Jahre als heute ist die
+mit $N_0 = 44$ im geltenden Recht und den Jahren $c_s(t)$, die Variante A früher zählt. $N$ und $v$ gelten für das Jahr, in dem der Jahrgang zu beziehen beginnt
+(@eq-beginn). Ohne mehr Jahre als heute ist die
 Beitragsdauer eines Jahrgangs vollständig, wenn jemand so viele Jahre hat wie der Jahrgang (Art. 29ter Abs. 1 AHVG), bei einem
 tieferen Referenzalter also weniger als 44. Verlangt eine Reform dann 45 Jahre, fehlt mehr als eines: bei Referenzalter 64 sind es
 zwei, und wer keine Jugendjahre hat, bekommt 43/45. Die neue Rente ist
@@ -1373,7 +1394,7 @@ $$ {#eq-gutschriften}
 
 mit der Höhe $f(t)$ der Gutschriften im Verhältnis zum geltenden Recht (Parameter `credit_effect_factor`, 1 heute, 0 bis 2,
 Reform mit Startjahr und Übergang nach [Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](../entscheidungen/Q-2-parameter.md#q-2-13))
-und der Folge $\kappa(t)$ der Geburtenziffer. Ohne Abweichung ist $f\,\kappa = 1$ und die Änderung genau 0, sodass der
+im Jahr, in dem der Jahrgang zu beziehen beginnt (@eq-beginn), und der Folge $\kappa(t)$ der Geburtenziffer. Ohne Abweichung ist $f\,\kappa = 1$ und die Änderung genau 0, sodass der
 Basisfall und die Szenarien Tief und Hoch bitgleich bleiben. Der Teil $g_s(t)$ steht als Spalte
 `new_pension_credits_men` und `new_pension_credits_women` im Ergebnis. Die Neurente bleibt nach der Änderung unter der
 Maximalrente.
@@ -1466,7 +1487,7 @@ ordentlichen Renten und der Bundesbeitrag den Ausgaben. Mit dem Trend trifft das
 150 Prozent rechnet das Modell nicht. Die Anhebung gilt im Mittel über alle Alter.
 
 **Nur für neue Renten.** Mit dem Schalter $\nu = 1$ (Parameter `couple_cap_new_pensions_only`) gilt der höhere Plafond nur für Jahrgänge, die ihre Rente
-ab dem Startjahr beziehen. Der Jahrgang im Alter $a$ hat im Jahr $z = t - \max(a - 65, 0)$ begonnen. Der Anteil der plafonierten Renten sinkt mit
+ab dem Startjahr beziehen. Der Jahrgang im Alter $a$ hat im Jahr $z = z_s(t, a)$ begonnen (@eq-beginn). Der Anteil der plafonierten Renten sinkt mit
 dem Alter, weil mehr Ältere verwitwet sind; $\sigma_s(b, t)$ ist der Anteil des Alters $b$ an der Rentensumme, das Mittel bleibt $\pi_s(t)$:
 
 $$

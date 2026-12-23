@@ -20,7 +20,8 @@ The submodules follow the topics of the decisions (``docs/entscheidungen/C-*.md`
 * C-3 Level of the old-age pensions: :mod:`.pension_level` (mean pension by cohort, new pensions,
   maximum pension), :mod:`.distribution` (pension scales), :mod:`.credits` (child-raising and care
   credits), :mod:`.couple_cap` (cap on the pensions of a married couple),
-  :mod:`.later_couple_cut` (the cut of the husbands follows the age at which the wives draw).
+  :mod:`.later_couple_cut` (the cut of the husbands follows the age at which the wives draw),
+  :mod:`.new_pensions` (year in which a cohort begins, for the rules that reach new pensions only).
 * C-4 Pension adjustment: :mod:`.pension_adjustment` (pension index, minimum pension).
 * C-5 Pensions of a year, 13th pension and pension supplement: :mod:`.yearly_amounts`,
   :mod:`.thirteenth`, :mod:`.transition_supplement`.
@@ -46,6 +47,7 @@ from ahv_model.benefits.abroad import (
     with_emigrants,
 )
 from ahv_model.benefits.children import PensionerCounts
+from ahv_model.benefits.contribution_years import new_pension_factor
 from ahv_model.benefits.couple_cap import cap_lift, couple_cap_lift, lifted
 from ahv_model.benefits.credits import credit_shift
 from ahv_model.benefits.distribution import distribution_columns
@@ -62,6 +64,11 @@ from ahv_model.benefits.emigrants import (
     share_paid_at,
 )
 from ahv_model.benefits.later_couple_cut import with_later_couple_cut
+from ahv_model.benefits.new_pensions import (
+    NewPensionRules,
+    beginning,
+    with_rules_of_the_beginning,
+)
 from ahv_model.benefits.other_expenditure import helplessness_allowances, other_expenditure_start
 from ahv_model.benefits.pension_adjustment import minimum_pension_path
 from ahv_model.benefits.pension_level import (
@@ -93,6 +100,7 @@ from ahv_model.benefits.thirteenth import (
 from ahv_model.benefits.transition_supplement import transition_supplements
 from ahv_model.benefits.women_take_up import (
     early_drawing_of_women,
+    factor_of_the_transition,
     window_change,
     with_early_drawing_of_women,
     without_widows,
@@ -261,12 +269,25 @@ def run_benefits(
         take_up.first_observed_age,
     )
     entry_age = parameters.tables["old_age_pensions_switzerland"].first_age
-    shift = credit_shift(
-        parameters,
-        demography.inputs.fertility_profile[0],
-        demography.inputs.first_fertile_age,
-        entry_age,
-    )
+    raised_by_cap = couple_cap_lift(parameters)
+
+    def rules_at(position: np.ndarray) -> NewPensionRules:
+        """Give the levers on the new pensions of the years at the positions, by cohort and sex."""
+        return NewPensionRules(
+            factor=new_pension_factor(parameters, reference_age, entry_age, position),
+            shift=credit_shift(
+                parameters,
+                demography.inputs.fertility_profile[0],
+                demography.inputs.first_fertile_age,
+                entry_age,
+                position,
+            ),
+            lift=np.take_along_axis(raised_by_cap, position, axis=0),
+            ceiling=parameters["maximum_pension_factor"][:, None],
+        )
+
+    of_the_year = np.arange(len(parameters.years))[:, None] * np.ones(len(SEX_NAMES), dtype=int)
+    begun = beginning(followed)  # decision C-3.11
     reduction = None
     by_years_drawn = parameters.at_start("early_cut_by_years_drawn") > 0  # decision C-1.7
     early_level = float(mean_start.early[MEN] / mean_start.new[MEN])
@@ -307,11 +328,9 @@ def run_benefits(
         parameters,
         pension[0],
         population.shape[2],
-        reference_age,
-        shift,
+        rules_at(of_the_year),
         reduction,
         uncut,
-        couple_cap_lift(parameters),
     )
     new_pension = levels.new
     levels = with_early_drawing_of_women(
@@ -331,8 +350,19 @@ def run_benefits(
             claimed,
             entry_age,
         )
-    levels = with_later_couple_cut(parameters, levels, followed[:, WOMEN], entry_age)
-    lift = cap_lift(parameters, recipients * levels.by_cohort, entry_age)
+    levels = with_rules_of_the_beginning(
+        levels,
+        followed,
+        rules_at,
+        reduction,
+        factor_of_the_transition(parameters, early, levels.by_cohort.shape, entry_age),
+        parameters["maximum_pension_factor"],
+        entry_age,
+    )
+    levels = with_later_couple_cut(
+        parameters, levels, followed[:, WOMEN], entry_age, begun[:, MEN], claimed[:, MEN]
+    )
+    lift = cap_lift(parameters, recipients * levels.by_cohort, entry_age, begun, claimed)
     by_cohort = lifted(levels.by_cohort, lift.by_cohort, parameters["maximum_pension_factor"])
     new_level = lifted(levels.new, lift.new, parameters["maximum_pension_factor"])
     stock = recipients * by_cohort  # pension sum in minimum pensions, [year, sex, age]
