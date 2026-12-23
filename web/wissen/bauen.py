@@ -1,0 +1,675 @@
+"""Build the knowledge base of the website: what the search and the questions answer from.
+
+Runs at the end of a build of the website, on its finished pages and the export of the model, and
+writes to ``daten/wissen/``:
+
+- ``index-<commit>.json``: the index of the search, loaded when somebody asks for the first time,
+- ``<commit>/<id>.json``: one small file per place with its whole text. The server reads the few
+  places a question needs, never the rest.
+
+The words are in YAML files next to this script (ready answers, number cards, terms, everyday
+questions). They hold no result of the model: a number is a token such as ``[[q fund_ratio base
+2040]]``, filled by ``web/build.py`` with the same rules as in the pages.
+
+The build stops if a link leads nowhere, if a ready answer contradicts the export, if a number
+typed into an answer does not stand at the place the answer names, or if the pages were built from
+another state than the export.
+
+Usage::
+
+    uv run python web/wissen/bauen.py            # reads and writes web/dist/
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import json
+import operator
+import re
+import shutil
+import sys
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+from urllib.parse import unquote
+
+WISSEN_DIR = Path(__file__).resolve().parent
+WEB_DIR = WISSEN_DIR.parent
+if str(WISSEN_DIR) not in sys.path:  # this folder is no package; its modules are siblings
+    sys.path.insert(0, str(WISSEN_DIR))
+
+import stellen  # noqa: E402
+import suchindex  # noqa: E402
+from stellen import Piece, Place  # noqa: E402
+
+from ahv_model.yaml_io import read_yaml  # noqa: E402
+
+BUILD_FILE = WEB_DIR / "build.py"
+WORDS_FILE = WEB_DIR / "texts" / "de" / "suchwoerter.yaml"
+EXAMPLE = "beispiel-"
+"""Start of the name of a prepared example, which a token may name like a run."""
+
+SNIPPET = 170
+"""Characters of the line under a hit of the search."""
+
+GENERATED = {
+    "annahmen": {"p-": "parameters", "t-": "tables", "q-": "sources"},
+    "szenarien": {"lauf-": "runs"},
+}
+"""Page -> start of the anchors its script draws -> the part of the export that names them."""
+
+TOKEN = re.compile(r"\[\[[^\]]*\]\]")
+NEED = re.compile(r"\[\[need (\w+) (\w+) (\d{4})\]\]")
+TYPED = re.compile(r"\d+(?:[.,’]\d+)*")
+COMPARE: dict[str, Callable[[float, float], bool]] = {
+    "<": operator.lt,
+    ">": operator.gt,
+    "<=": operator.le,
+    ">=": operator.ge,
+    "=": operator.eq,
+}
+
+
+class KnowledgeError(ValueError):
+    """The knowledge base would say something the website or the model does not say."""
+
+
+# --------------------------------------------------------------------------------------
+# What the build of the website already knows
+# --------------------------------------------------------------------------------------
+
+
+def site_builder() -> ModuleType:
+    """``web/build.py``, which alone knows how a token and a number become text."""
+    for name in ("__main__", "web_build"):
+        module = sys.modules.get(name)
+        file = getattr(module, "__file__", None)
+        if module is not None and file and Path(file).resolve() == BUILD_FILE:
+            return module
+    spec = importlib.util.spec_from_file_location("web_build", BUILD_FILE)
+    if spec is None or spec.loader is None:
+        raise KnowledgeError(f"{BUILD_FILE} lässt sich nicht laden")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["web_build"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def read_json(path: Path) -> Any:
+    """The content of a JSON file."""
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def export_of(dist: Path) -> dict[str, Any]:
+    """The export of the model as the pages of ``dist`` got it, put together from ``daten/``."""
+    runs = read_json(dist / "daten" / "laeufe.json")
+    others = read_json(dist / "daten" / "szenariodateien.json")["runs"]
+    sliders = read_json(dist / "daten" / "regler.json")
+    return {
+        **runs,
+        **read_json(dist / "daten" / "annahmen.json"),
+        "runs": {**runs["runs"], **others},
+        "sliders_without_effect": sliders["without_effect"],
+    }
+
+
+@dataclass
+class Workshop:
+    """Everything the steps of the build share."""
+
+    dist: Path
+    builder: ModuleType
+    data: dict[str, Any]
+    """The export of the model; its ``runs`` hold the prepared examples as well."""
+    pages: dict[str, stellen.PageReader]
+    site: Any
+    """``Site`` of ``web/build.py``: fills the tokens of a text."""
+    problems: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+    @classmethod
+    def of(cls, dist: Path, export: dict[str, Any] | None) -> Workshop:
+        """Read the built website; ``export`` is the data its pages were filled from."""
+        builder = site_builder()
+        data = dict(export if export is not None else export_of(dist))
+        examples = {
+            path.stem: read_json(path) for path in sorted((dist / "daten").glob(f"{EXAMPLE}*.json"))
+        }
+        data["runs"] = {**data["runs"], **examples}
+        site = builder.Site(
+            data=data,
+            texts=read_json(dist / "daten" / "texte.json"),
+            config=read_yaml(builder.SITE_FILE),
+            stand=read_json(dist / "daten" / "stand.json"),
+            language="de",
+        )
+        return cls(dist, builder, data, stellen.read_pages(dist), site)
+
+    @property
+    def commit(self) -> str:
+        """The state of the code the pages show, which names the files of the knowledge base."""
+        return self.site.stand["commit_short"]
+
+    def quantity(self, column: str, value: float | None) -> str:
+        """A value of a quantity as the pages write it."""
+        unit = self.data["quantities"][column]["unit"]
+        return self.builder.format_quantity(value, unit, self.site.texts)
+
+    def filled(self, text: str) -> str:
+        """A text with its tokens filled, in the form :func:`stellen.pieces_of` reads."""
+
+        def need(match: re.Match[str]) -> str:
+            kind, run_id, year = match.groups()
+            found = self.data["runs"][run_id]["financing_need"]
+            if found["year"] != int(year):
+                raise KnowledgeError(f"{match[0]}: der Bedarf gilt für {found['year']}")
+            texts = self.site.texts
+            return self.builder.format_quantity(found[kind], "percentage_points", texts)
+
+        rendered = self.site.fill(self.builder.html.escape(NEED.sub(need, text), quote=False), "")
+        return stellen.PageReader(f"<main><p>{rendered}</p></main>").sections[-1].text
+
+    def alive(self, link: str) -> bool:
+        """Whether an address of the website exists, also one that a script draws."""
+        path, _, anchor = link.partition("#")
+        page = path.removesuffix(".html")
+        reader = self.pages.get(page)
+        if reader is None or not path.endswith(".html"):
+            return False
+        if anchor.startswith("bild="):
+            return anchor.removeprefix("bild=") in reader.figures
+        if not anchor or unquote(anchor) in reader.anchors:
+            return True
+        if page == "rechner" and anchor.startswith("u-"):
+            uncertain = read_json(self.dist / "daten" / "unsicher.json")["assumptions"]
+            return anchor[2:] in {entry["id"] for entry in uncertain}
+        return any(
+            anchor.startswith(start) and anchor.removeprefix(start) in self.data[part]
+            for start, part in GENERATED.get(page, {}).items()
+        )
+
+
+# --------------------------------------------------------------------------------------
+# Terms, number cards and ready answers
+# --------------------------------------------------------------------------------------
+
+
+def numbers_in(text: str) -> set[str]:
+    """The numbers of a text, with or without an apostrophe between thousands."""
+    return {found.replace("’", "") for found in TYPED.findall(text)}
+
+
+def typed_problems(name: str, text: str, sources: Iterable[Place]) -> list[str]:
+    """Numbers typed by hand into a text that stand at none of the places it names.
+
+    A year that a token of the text names as well says which value is meant and is allowed.
+    """
+    stated = numbers_in(" ".join(TOKEN.findall(text)))
+    known = {
+        number
+        for place in sources
+        for number in numbers_in(" ".join([place.title, *(p.text for p in place.pieces)]))
+    }
+    typed = numbers_in(TOKEN.sub(" ", text))
+    return [
+        f"{name}: die Zahl {number} steht an keiner der genannten Stellen"
+        for number in sorted(typed - stated - known)
+    ]
+
+
+def term_places(work: Workshop, known: Mapping[str, Place]) -> list[Place]:
+    """The terms of the glossary of the catalog and those it lacks (``begriffe.yaml``)."""
+    link = "entscheide/index.html#begriffe"
+    page = "Begriffe"
+    places = []
+    for term, meaning in work.builder.glossary_terms().items():
+        text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", meaning)  # the glossary holds Markdown links
+        places.append(
+            Place(f"begriff.{stellen.place_id(term)}", "term", link, term, [Piece(text)], page)
+        )
+    for key, entry in read_yaml(WISSEN_DIR / "begriffe.yaml")["terms"].items():
+        source = known.get(entry["read"])
+        if source is None:
+            work.problems.append(
+                f"begriffe.yaml, {key}: die Stelle «{entry['read']}» gibt es nicht"
+            )
+            continue
+        work.problems += typed_problems(f"begriffe.yaml, {key}", entry["text"], [source])
+        places.append(
+            Place(
+                f"begriff.{key}", "term", source.link, entry["title"], [Piece(entry["text"])], page
+            )
+        )
+    return places
+
+
+def series_lines(work: Workshop, column: str, years: dict[str, list[int]]) -> list[str]:
+    """The values of a quantity in words: the computed years per scenario, then the past."""
+    texts = work.site.texts
+    name = texts[f"groesse.{column}"]
+
+    def line(title: str, first: int, values: list[float | None], chosen: str, where: str) -> str:
+        shown = []
+        for year in years[chosen]:
+            place = year - first
+            if 0 <= place < len(values) and values[place] is not None:
+                label = work.quantity(column, values[place])
+                shown.append(f"{year}: {stellen.number(label, f'{where}|{year}')}")
+        return f"{name}. {title}: {', '.join(shown)}." if shown else ""
+
+    lines = []
+    for run_id in work.data["model"]["official"]:
+        values = work.data["runs"][run_id]["yearly"][column]
+        chosen = "computed" if run_id == "base" else "other_scenarios"
+        first = work.data["model"]["years"][0]
+        where = f"q|{column}|{run_id}"
+        lines.append(line(texts[f"linie.{run_id}"], first, values, chosen, where))
+    observed = work.data["observed"]
+    if column in observed["quantities"]:
+        values = observed["quantities"][column]["values"]
+        first, where = observed["years"][0], f"b|{column}|beobachtet"
+        lines.append(line(texts["lauf.beobachtet"], first, values, "observed", where))
+    return [found for found in lines if found]
+
+
+def number_places(work: Workshop, known: Mapping[str, Place]) -> list[Place]:
+    """One card per group of quantities: an everyday name, what is counted and its values."""
+    content = read_yaml(WISSEN_DIR / "zahlen.yaml")
+    listed = [column for card in content["cards"].values() for column in card["series"]]
+    missing = sorted(set(work.data["quantities"]) - set(listed))
+    twice = sorted({column for column in listed if listed.count(column) > 1})
+    unknown = sorted(set(listed) - set(work.data["quantities"]))
+    for found, what in (
+        (missing, "stehen in keiner Karte"),
+        (twice, "stehen in mehr als einer Karte"),
+        (unknown, "gibt es im Export nicht"),
+    ):
+        if found:
+            work.problems.append(f"zahlen.yaml: Reihen {what}: {', '.join(found)}")
+    places = []
+    for key, card in content["cards"].items():
+        source = known.get(card["read"])
+        if source is None:
+            work.problems.append(f"zahlen.yaml, {key}: die Stelle «{card['read']}» gibt es nicht")
+            continue
+        work.problems += typed_problems(f"zahlen.yaml, {key}", card["text"], [source])
+        page, _, figure = card.get("chart", "").partition("#")
+        link = f"{page}.html#bild={figure}" if figure else source.link
+        columns = [column for column in card["series"] if column not in unknown]
+        official = work.data["model"]["official"]
+        empty = not any(
+            value
+            for run in official
+            for c in columns
+            for value in work.data["runs"][run]["yearly"][c]
+        )
+        lines = (
+            []
+            if empty
+            else [
+                line for column in columns for line in series_lines(work, column, content["years"])
+            ]
+        )
+        pieces = [Piece(card["text"]), *stellen.pieces_of("\n".join(lines), "values")]
+        if empty:
+            pieces[0].text += " In der Rechnung mit dem heutigen Gesetz ist der Wert null."
+        places.append(Place(f"zahl.{key}", "number", link, card["title"], pieces, "Zahlen"))
+    return places
+
+
+def operand(work: Workshop, text: str) -> float:
+    """A side of a condition: a number or a value of the export."""
+    parts = text.split()
+    if len(parts) == 1:
+        return float(parts[0])
+    kind, name, *rest = parts
+    if kind == "q":
+        values = work.data["runs"][rest[0]]["yearly"][name]
+        return float(values[work.data["model"]["years"].index(int(rest[1]))])
+    if kind == "m":  # a year that never comes lies behind every other
+        year = work.data["runs"][rest[0]]["landmarks"][name]
+        return float("inf") if year is None else float(year)
+    if kind == "p":
+        values = work.data["parameters"][name]["values"]
+        value = values.get(rest[0], values["base"])
+        return float(value[1] if isinstance(value, list) else value)
+    if kind == "bsv":
+        series = work.data["bsv"]["scenarios"]["base"][name]["values"]
+        return float(series[work.data["bsv"]["years"].index(int(rest[0]))])
+    if kind == "need":
+        return float(work.data["runs"][rest[0]]["financing_need"][name])
+    raise KeyError(kind)
+
+
+def holds(work: Workshop, condition: str) -> bool:
+    """Whether a condition such as ``q fund base 2050 < q fund base 2040`` holds."""
+    sides = re.fullmatch(r"(.+?) (<=|>=|<|>|=) (.+)", condition)
+    if sides is None:
+        raise KnowledgeError(f"Bedingung «{condition}» lässt sich nicht lesen")
+    try:
+        return COMPARE[sides[2]](operand(work, sides[1]), operand(work, sides[3]))
+    except (KeyError, ValueError, IndexError) as error:
+        raise KnowledgeError(
+            f"Bedingung «{condition}» lässt sich nicht lesen: {error!r}"
+        ) from error
+
+
+@dataclass
+class Answer(Place):
+    """A ready answer: a place that also knows what it shows and where to read on."""
+
+    parts: list[Any] = field(default_factory=list)
+    """The text in the order it is shown: words, and ``[number, address of «Woher?»]``."""
+    read: list[str] = field(default_factory=list)
+
+
+def answer_parts(filled: str) -> list[Any]:
+    """The words of an answer and its numbers with their origin, in their order."""
+    parts: list[Any] = []
+    position = 0
+    text = stellen.tidy(filled)
+    for match in stellen.NUMBER.finditer(text):
+        parts += [text[position : match.start()], [match[2], match[1]]]
+        position = match.end()
+    parts.append(text[position:])
+    return [part for part in parts if part]
+
+
+def answer_places(
+    work: Workshop, known: Mapping[str, Place], listed: Mapping[str, Mapping[str, Any]]
+) -> list[Answer]:
+    """The ready answers, each checked against the export and the places it names."""
+    places = []
+    for key, entry in listed.items():
+        name = f"antworten.yaml, {key}"
+        if entry.get("only_if") and not work.site.config.get(entry["only_if"]):
+            continue
+        dead = [place for place in entry["read"] if place not in known]
+        work.problems += [f"{name}: die Stelle «{place}» gibt es nicht" for place in dead]
+        sources = [known[place] for place in entry["read"] if place in known]
+        if not sources:
+            continue
+        work.problems += typed_problems(name, entry["text"], sources)
+        work.problems += [
+            f"{name}: im Export gilt nicht mehr: {condition}"
+            for condition in entry.get("holds", ())
+            if not holds(work, condition)
+        ]
+        try:
+            filled = work.filled(entry["text"])
+        except ValueError as error:  # a token the export does not answer any more
+            work.problems.append(f"{name}: {error}")
+            continue
+        places.append(
+            Answer(
+                id=f"antwort.{key}",
+                kind="answer",
+                link=sources[0].link,
+                title=entry["question"],
+                pieces=stellen.pieces_of(filled),
+                page="Fragen",
+                parts=answer_parts(filled),
+                read=[place.id for place in sources],
+            )
+        )
+    return places
+
+
+# --------------------------------------------------------------------------------------
+# Checks
+# --------------------------------------------------------------------------------------
+
+
+def expected_label(work: Workshop, where: str) -> str | None:
+    """What a number of the pages must show, by its origin; ``None`` if it has several forms."""
+    kind, name, run_id, *rest = [*where.split("|"), "", ""]
+    if kind == "q" and run_id in work.data["runs"]:
+        values = work.data["runs"][run_id]["yearly"][name]
+        return stellen.plain(work.quantity(name, values[work.site.year_index(int(rest[0]))]))
+    if kind == "m" and run_id in work.data["runs"]:
+        return str(work.data["runs"][run_id]["landmarks"][name])
+    return None
+
+
+def state_problems(work: Workshop) -> list[str]:
+    """Signs that the pages were built from another state than the export (acceptance 133.11)."""
+    problems = []
+    for page, reader in work.pages.items():
+        path = work.dist / f"{page}.html"
+        if work.commit not in path.read_text(encoding="utf-8"):
+            problems.append(f"{page}.html nennt nicht den Stand {work.commit}")
+        for section in reader.sections:
+            for where, label in stellen.NUMBER.findall(section.text):
+                expected = expected_label(work, where)
+                if expected is not None and stellen.plain(label) != expected:
+                    problems.append(
+                        f"{page}.html zeigt {stellen.plain(label)}, der Export sagt {expected} "
+                        f"({where})"
+                    )
+    return problems
+
+
+def place_problems(work: Workshop, places: list[Place]) -> list[str]:
+    """Places without a valid id, with the id of another one, without text or with a dead link."""
+    problems, seen = [], set()
+    for place in places:
+        if not stellen.ID_FORM.fullmatch(place.id) or len(place.id) > stellen.ID_LENGTH:
+            problems.append(f"«{place.id}» ist keine gültige Kennung")
+        if place.id in seen:
+            problems.append(f"Die Kennung «{place.id}» gibt es zweimal")
+        seen.add(place.id)
+        if not place.pieces:
+            problems.append(f"Die Stelle «{place.id}» hat keinen Text")
+        if not work.alive(place.link):
+            problems.append(f"Der Link der Stelle «{place.id}» führt ins Leere: {place.link}")
+    return problems
+
+
+# --------------------------------------------------------------------------------------
+# Putting it together
+# --------------------------------------------------------------------------------------
+
+
+def snippet(place: Place) -> str:
+    """The line under a hit: of a decision what was decided, of any other place its beginning."""
+    text = place.pieces[0].text.replace("\n", " ")
+    if place.kind == "decision":
+        text = text.partition(" Entscheid: ")[2] or text
+    return text if len(text) <= SNIPPET else text[:SNIPPET].rsplit(" ", 1)[0] + " …"
+
+
+def everyday_words() -> dict[str, list[str]]:
+    """Everyday word -> the words under which the website files the matter, both folded."""
+    words = read_yaml(WORDS_FILE)["words"]
+    return {
+        stellen.fold(str(word)): [stellen.fold(str(term)) for term in terms]
+        for word, terms in words.items()
+    }
+
+
+def asked_about(places: list[Place], work: Workshop) -> dict[str, dict[str, list[str]]]:
+    """The everyday questions and words of every place, from all files that hold some."""
+    asked = {
+        key: {"questions": list(entry.get("questions", ())), "words": list(entry.get("words", ()))}
+        for key, entry in read_yaml(WISSEN_DIR / "alltag.yaml")["places"].items()
+    }
+    ids = {place.id for place in places}
+    gone = sorted(set(asked) - ids)
+    if gone:
+        work.warnings.append(
+            f"alltag.yaml nennt Stellen, die es nicht mehr gibt: {', '.join(gone)}"
+        )
+
+    def add(place_id: str, questions: Iterable[str] = (), words: Iterable[str] = ()) -> None:
+        entry = asked.setdefault(place_id, {"questions": [], "words": []})
+        entry["questions"] += questions
+        entry["words"] += words
+
+    for key, card in read_yaml(WISSEN_DIR / "zahlen.yaml")["cards"].items():
+        add(f"zahl.{key}", card.get("questions", ()), card.get("words", ()))
+    for key, term in read_yaml(WISSEN_DIR / "begriffe.yaml")["terms"].items():
+        add(f"begriff.{key}", (), term.get("words", ()))
+    for key, answer in read_yaml(WISSEN_DIR / "antworten.yaml")["answers"].items():
+        add(f"antwort.{key}", answer.get("also", ()))
+    return asked
+
+
+def index_of(work: Workshop, places: list[Place], known: Mapping[str, Place]) -> dict[str, Any]:
+    """The index of the search with the rules, sample questions and fixed sentences it needs."""
+    content = read_yaml(WISSEN_DIR / "antworten.yaml")
+    samples = {
+        page: [f"antwort.{key}" for key in keys if f"antwort.{key}" in known]
+        for page, keys in content["samples"].items()
+    }
+    cases = {}
+    for key, case in read_yaml(WISSEN_DIR / "faelle.yaml")["cases"].items():
+        if case["read"] not in known:
+            work.problems.append(f"faelle.yaml, {key}: die Stelle «{case['read']}» gibt es nicht")
+            continue
+        cases[key] = {"text": case["text"], "place": case["read"]}
+    index = suchindex.SearchIndex.of(places, asked_about(places, work))
+    return {
+        "commit": work.commit,
+        "rules": suchindex.rules(),
+        "words": everyday_words(),
+        "samples": samples,
+        "cases": cases,
+        "places": [
+            {
+                "id": place.id,
+                "kind": place.kind,
+                "link": place.link,
+                "title": place.title,
+                "page": place.page,
+                "text": snippet(place),
+                **({"earlier": True} if place.earlier else {}),
+            }
+            for place in places
+        ],
+        "terms": index.written(),
+    }
+
+
+def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
+    """The file of one place, with its whole text."""
+    content = {
+        "id": place.id,
+        "kind": place.kind,
+        "link": place.link,
+        "title": place.title,
+        "page": place.page,
+        "earlier": place.earlier,
+        "pieces": [
+            {
+                "text": piece.text,
+                "marks": piece.marks,
+                **({"part": piece.part} if piece.part else {}),
+            }
+            for piece in place.pieces
+        ],
+    }
+    if isinstance(place, Answer):
+        content["parts"] = place.parts
+        content["read"] = [
+            {"id": known[key].id, "title": known[key].title, "link": known[key].link}
+            for key in place.read
+        ]
+    return content
+
+
+def gather(work: Workshop) -> list[Place]:
+    """Every place of the website, the ready answers last because they name others."""
+    uncertain = read_json(work.dist / "daten" / "unsicher.json")
+    places = [
+        place
+        for page, reader in work.pages.items()
+        if page not in stellen.LEFT_OUT
+        for place in stellen.page_places(page, reader)
+    ]
+    names = {page: stellen.page_name(page, reader) for page, reader in work.pages.items()}
+    places += stellen.export_places(work.data, uncertain, work.builder, names)
+    known = {place.id: place for place in places}
+    places += term_places(work, known)
+    places += number_places(work, known)
+    known = {place.id: place for place in places}
+    answers = read_yaml(WISSEN_DIR / "antworten.yaml")["answers"]
+    return [*places, *answer_places(work, known, answers)]
+
+
+def build(dist: Path, export: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Build the knowledge base of a finished website into its folder ``daten/wissen/``.
+
+    Parameters
+    ----------
+    dist : Path
+        Folder of the built website.
+    export : dict[str, Any], optional
+        The data the pages were filled from (``Site.data`` of ``web/build.py``). Without it, the
+        files in ``daten/`` are read, which hold the same.
+
+    Returns
+    -------
+    dict[str, Any]
+        What was built, for the log: number of places, size of the index and warnings.
+
+    Raises
+    ------
+    KnowledgeError
+        If a link is dead, an answer contradicts the export or the pages are of another state.
+    """
+    work = Workshop.of(dist, export)
+    work.problems += state_problems(work)
+    places = gather(work)
+    known = {place.id: place for place in places}
+    work.problems += place_problems(work, places)
+    index = index_of(work, places, known)
+    if work.problems:
+        raise KnowledgeError("Wissensbasis:\n  " + "\n  ".join(work.problems))
+    folder = dist / "daten" / "wissen"
+    if folder.exists():
+        shutil.rmtree(folder)
+    (folder / work.commit).mkdir(parents=True)
+    written = json.dumps(index, ensure_ascii=False, separators=(",", ":"))
+    (folder / f"index-{work.commit}.json").write_text(written, encoding="utf-8", newline="\n")
+    for place in places:
+        content = json.dumps(file_of(place, known), ensure_ascii=False, separators=(",", ":"))
+        path = folder / work.commit / f"{place.id}.json"
+        path.write_text(content + "\n", encoding="utf-8", newline="\n")
+    return {
+        "places": len(places),
+        "answers": sum(isinstance(place, Answer) for place in places),
+        "index_kb": len(written.encode("utf-8")) // 1000,
+        "commit": work.commit,
+        "warnings": work.warnings,
+    }
+
+
+def main() -> int:
+    """Build the knowledge base of a website that is built already, and say what was built."""
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
+    parser.add_argument(
+        "--dist", type=Path, default=WEB_DIR / "dist", help="Ordner der gebauten Seite"
+    )
+    arguments = parser.parse_args()
+    if not (arguments.dist / "daten" / "stand.json").is_file():
+        print(f"Fehler: in {arguments.dist} liegt keine gebaute Seite", file=sys.stderr)
+        return 1
+    try:
+        result = build(arguments.dist)
+    except KnowledgeError as error:
+        print(f"Fehler: {error}", file=sys.stderr)
+        return 1
+    print(
+        f"Wissensbasis: {result['places']} Stellen, davon {result['answers']} fertige Antworten, "
+        f"Suchindex {result['index_kb']} kB, Stand {result['commit']}"
+    )
+    for warning in result["warnings"]:
+        print(f"Hinweis: {warning}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

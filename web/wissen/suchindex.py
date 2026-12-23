@@ -1,0 +1,212 @@
+"""The index of the search: which word leads to which place, and how strongly.
+
+The search ranks places with BM25, the usual rule for full texts: a word counts the more, the
+rarer it is on the whole website and the more often it stands in a short text. All of that is
+computed here, when the website is built. The browser only adds up the weights of the words
+somebody types (``static/js/suchlogik.js``), so both sides cut words in the same way: a test
+compares :func:`words`, :func:`stem` and :func:`parts` with their twins in JavaScript.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections import Counter, defaultdict
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from functools import cache
+from typing import Any
+
+from stellen import Place, fold
+
+FILLERS = """
+ab aber alle allem allen aller allerdings alles als also am an andere anderem anderen anderer
+anderes auch auf aus bald bei beide beiden beim beispiel bekomme bekommen bekommt besonders
+besser bevor bin bis bisher bist bitte brauchen braucht bringen bringt bräuchte bzw da dabei
+dadurch dafür daher dahinter damit danach daneben dann daran darauf daraus darf darum darüber
+das dass davon dazu dein dem den denen denken denn dennoch der deren des deshalb dessen deswegen
+die dies diese diesem diesen dieser dieses doch dort drin du durch dürfen eben eher eigentlich
+ein eine einem einen einer eines einfach einige einmal er erst es etwa etwas euch euer eure
+eurem euren eurer fast finde finden findet für gab ganz ganze ganzen gar geben gehen geht gehts
+genau genauso gerade geschieht gewisse gibt gibts glaube glauben gut gute guten habe haben habt
+halt hat hatte heissen heisst helfen her hier hilft hin hinter hoch hohe hohen hätte hätten ich
+ihm ihn ihnen ihr ihre ihrem ihren ihrer im immer in ins irgend irgendwann irgendwie irgendwo
+ist ja jede jedem jeden jeder jedes jemand jetzt kann kannst kein keine keinen keiner kommen
+kommt können könnte könnten lassen letzte letzten letztes lieber los lässt mach machen macht mal
+man mehr mehrere mein meine meinem meinen meiner meint mich mir mit muss möchte möglich müssen
+müsste müssten nach nehmen nein nicht nie niemand nimmt noch nochmals nun nur nächste nächsten
+nächstes nämlich nützt ob obwohl oder ohne passieren passiert plötzlich rauf raus rein rund
+runter sagen sagt schon sehen sehr sein seine seinen seiner seit selber selbst sich sicher sie
+sieht sind so sogar solche soll sollen sollte sollten sondern sonst sowieso statt stimmt tun tut
+um und ungefähr uns unser unsere unserem unseren unserer unter viel viele vielen vielleicht vom
+von vor wann war waren warum was weg weil weiss weitere weiteren welche welchem welchen welcher
+welches wem wen wenig wenn wer werden weshalb wessen wie wieder wieso will wir wird wirklich
+wissen wo woher wohin wohl wollen worin wozu wurde wurden während wäre wären würde würden zeigen
+zeigt ziemlich zu zum zur zusammen zwar zwischen über überhaupt
+"""
+STOP_WORDS = frozenset(fold(word) for word in FILLERS.split())
+"""Words that stand in nearly every question and say nothing about its subject."""
+
+GENDER_ENDINGS = ("innen", "in")
+"""Endings of the female forms, cut first: «Rentnerinnen» and «Rentner» are searched alike."""
+
+ENDINGS = (
+    *("ierungen", "ierung", "ieren", "ierte", "ierten", "iert", "ungen", "heiten", "keiten", "ung"),
+    *("ern", "end", "en", "er", "es", "em", "et", "e", "n", "s"),
+)
+"""Endings that are cut as long as four characters remain, the longest first."""
+
+KEPT = {fold(word) for word in ("Teuerung", "Termin", "Medizin", "Berlin")}
+"""Words whose ending belongs to them: «Teuerung» is not «teuer»."""
+
+MIN_STEM = 4
+MIN_COMPOUND = 9
+PART_WEIGHT = 0.5
+"""Weight of the parts of a compound («rentenalter» also counts a little as «renten», «alter»)."""
+
+K1 = 1.2
+"""How fast repeating a word stops to count more (the usual constant of BM25)."""
+
+FIELDS = {"title": (3.0, 0.5), "asked": (1.5, 0.5), "text": (0.5, 0.75)}
+"""Field of a place -> how much a word in it counts, and how much its length takes away from it."""
+
+KIND_WEIGHT = {
+    "answer": 1.5,
+    "number": 1.2,
+    "page": 1.3,
+    "term": 1.1,
+    "uncertain": 1.2,
+    "chart": 1.2,
+    "decision": 1.0,
+    "parameter": 1.0,
+    "method": 0.9,
+    "table": 0.8,
+    "run": 0.7,
+    "source": 0.6,
+}
+"""How much a kind of place counts: what is written for everybody comes before the evidence."""
+
+EARLIER_WEIGHT = 0.5
+LEVELS = 6.0
+"""Steps per unit of a weight in the index; the browser needs no finer number."""
+
+UNKNOWN = 45
+"""Steps a word would count that stands nowhere on the website, about as much as a rare one. The
+browser compares a hit with the best one possible and finds nothing rather than something random."""
+
+
+@cache
+def stem(word: str) -> str:
+    """A rough base form of a folded word: its ending is cut while four characters remain."""
+    if word.isdigit() or word in KEPT:
+        return word
+    for endings in (GENDER_ENDINGS, ENDINGS):
+        for ending in endings:
+            if word.endswith(ending) and len(word) - len(ending) >= MIN_STEM:
+                word = word[: -len(ending)]
+                break
+    return word
+
+
+@cache
+def words(text: str) -> tuple[str, ...]:
+    """The words of a text that say something about its subject, folded, in their order."""
+    joined = re.sub(r"(?<=\d)[’' ](?=\d{3}(?!\d))", "", text)
+    found = re.findall(r"[a-z0-9]+", fold(joined).replace("ß", "ss"))
+    return tuple(w for w in found if w not in STOP_WORDS and (len(w) > 1 or w.isdigit()))
+
+
+def parts(word: str, known: Mapping[str, Any]) -> tuple[str, str] | None:
+    """The two known words a stem is made of, or ``None``; «s» may join them."""
+    if len(word) < MIN_COMPOUND or word.isdigit():
+        return None
+    for place in range(MIN_STEM, len(word) - MIN_STEM + 1):
+        first, second = word[:place], word[place:]
+        if second not in known:
+            continue
+        for form in (first, stem(first), first[:-1] if first.endswith("s") else first):
+            if len(form) >= MIN_STEM and form in known:
+                return form, second
+    return None
+
+
+def rules() -> dict[str, Any]:
+    """What the browser must know to cut the words of a question as this module cuts texts."""
+    return {
+        "stop": sorted(STOP_WORDS),
+        "endings": [list(GENDER_ENDINGS), list(ENDINGS)],
+        "kept": sorted(KEPT),
+        "stem": MIN_STEM,
+        "compound": MIN_COMPOUND,
+        "part": PART_WEIGHT,
+        "unknown": UNKNOWN,
+    }
+
+
+@dataclass
+class SearchIndex:
+    """Weight of every word for every place: ``terms[stem][number of the place]``."""
+
+    terms: dict[str, dict[int, float]] = field(default_factory=dict)
+
+    @classmethod
+    def of(
+        cls, places: list[Place], questions: Mapping[str, Mapping[str, list[str]]]
+    ) -> SearchIndex:
+        """Weigh every word of the places and of the everyday questions about them (BM25F)."""
+        fields = [
+            {name: [stem(w) for w in words(text)] for name, text in texts.items()}
+            for texts in (field_texts(place, questions.get(place.id, {})) for place in places)
+        ]
+        spread = Counter(word for texts in fields for word in set().union(*texts.values()))
+        common = {word: count for word, count in spread.items() if count > 1}
+        pairs = {word: parts(word, common) for word in spread}
+        filled = {name: [len(texts[name]) for texts in fields if texts[name]] for name in FIELDS}
+        means = {name: sum(sizes) / max(1, len(sizes)) for name, sizes in filled.items()}
+        counted: list[dict[str, float]] = []
+        for texts in fields:
+            counts: dict[str, float] = defaultdict(float)
+            for name, (weight, takes) in FIELDS.items():
+                share = weight / (1 - takes + takes * len(texts[name]) / means[name])
+                for word in texts[name]:
+                    counts[word] += share
+                    for part in pairs[word] or ():
+                        counts[part] += PART_WEIGHT * share
+            counted.append(counts)
+        frequency = Counter(word for counts in counted for word in counts)
+        index = cls()
+        for number, (place, counts) in enumerate(zip(places, counted, strict=True)):
+            factor = KIND_WEIGHT[place.kind] * (EARLIER_WEIGHT if place.earlier else 1.0)
+            for word, count in counts.items():
+                seen = frequency[word]
+                rarity = math.log(1 + (len(places) - seen + 0.5) / (seen + 0.5))
+                weight = factor * rarity * count * (K1 + 1) / (count + K1)
+                index.terms.setdefault(word, {})[number] = weight
+        return index
+
+    def written(self, least: int = 1) -> dict[str, list[int]]:
+        """The weights in whole steps: per word pairs of (distance to the last place, weight)."""
+        written = {}
+        for word, found in sorted(self.terms.items()):
+            pairs, last = [], 0
+            for place, weight in sorted(found.items()):
+                level = round(weight * LEVELS)
+                if level >= least:
+                    pairs += [place - last, level]
+                    last = place
+            if pairs:
+                written[word] = pairs
+        return written
+
+
+def field_texts(place: Place, asked: Mapping[str, list[str]]) -> dict[str, str]:
+    """The three fields of a place: its title, the everyday questions about it and its text.
+
+    The rows of values on a number card stay out: nobody searches for them, and they would make a
+    card look long.
+    """
+    return {
+        "title": place.title,
+        "asked": " ".join([*asked.get("questions", ()), *asked.get("words", ())]),
+        "text": " ".join(piece.text for piece in place.pieces if piece.part != "values"),
+    }
