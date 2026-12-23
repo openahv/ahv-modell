@@ -687,6 +687,19 @@ $$ {#eq-neurente}
   \qquad t > T
   $$ {#eq-neurente-struktur}
 
+  Bis $T$ steckt im gemessenen Trend schon, was der Strukturfaktor des Szenarios $\sigma^{\text{Sz}}_s$ bewirkt. Wer ihn
+  verstellt, ändert die Neurente darum nur um den Unterschied zum Szenario: Die Neurente nach @eq-neurente wird bis $T$
+  multipliziert mit
+
+  $$
+  \prod_{j = t_0 + 1}^{t} \Bigl(1 + \eta^{\text{N}}\,\bigl(\sigma^{\text{Str}}_s(j) - \sigma^{\text{Sz}}_s(j)\bigr)\Bigr),
+  \qquad t \le T,
+  $$ {#eq-neurente-abweichung}
+
+  höchstens bis zur Maximalrente. In den drei Szenarien des BFS ist der Faktor 1. Handbeispiel: Steigt der Strukturfaktor
+  der Männer 2026 bis 2040 um 0,2 Punkte pro Jahr, liegt ihre Neurente 2040 um
+  $(1 + 0{,}2329 \cdot 0{,}002)^{15} - 1 = 0{,}70$ Prozent höher.
+
   Die Einkommen werden mit dem Rentenindex aufgewertet (Art. 30 AHVG, Art. 51bis AHVV); höhere relative Einkommen
   geben darum höhere Renten. Die Rentenformel (Art. 34 Abs. 2 und 3 AHVG) setzt sie aber nur zwischen Minimal- und
   Maximalrente um: Eine Rente wächst um ihren variablen Teil, 13/600 des Einkommens bis zum 36-fachen Mindestbetrag

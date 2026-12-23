@@ -2018,6 +2018,8 @@ REFERENCE_PARAMETERS = (
     "mortality_decline_taper_age",
     "mortality_plateau",
     "mortality_plateau_age",
+    "structural_factor_men",
+    "structural_factor_women",
 )
 """Parameters whose path without any deviation the model also reads.
 
@@ -2026,8 +2028,14 @@ of the birth rate from the path of the scenario changes them (Entscheid C-3.10 (
 folgen der Geburtenziffer)). The pensions abroad follow those in Switzerland for the migration of
 the scenario; who migrates beyond it changes the contribution years (Entscheid C-6.5 (Ansprüche der
 Ausgewanderten), Entscheid C-6.6 (Beitragsjahre der zusätzlich Gewanderten)). The scenario without
-any deviation of module A gives the emigration rates to compare with.
+any deviation of module A gives the emigration rates to compare with. New pensions follow a
+structural factor that deviates from the scenario already before their trend ends (Entscheid C-3.7
+(Neurente nach 2040 und Strukturfaktor)).
 """
+
+PROJECTED_ONLY = ("structural_factor_men", "structural_factor_women")
+"""Reference paths without a value up to the base year of the parameter set: the BSV publishes the
+structural factor from the first projected year on, so runs of the past have nothing to compare."""
 
 
 @dataclass(frozen=True)
@@ -2272,6 +2280,8 @@ def _scenario_paths(
             path[later] = (
                 evaluate(continuation.spec_for(official), years)[later] if continuation else np.nan
             )
+        if parameter_id in PROJECTED_ONLY:
+            path[years <= parameter_set.years.start] = np.nan
         paths[parameter_id] = path
     return paths
 

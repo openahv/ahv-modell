@@ -39,6 +39,15 @@ formula, Art. 34 AHVG), up to the maximum pension:
         r^{N}_s(t - 1)\,\bigl(1 + \eta^{\text{N}}\,\sigma^{\text{Str}}_s(t)\bigr)\Bigr),
     \qquad t > T
 
+Up to :math:`T` the measured trend already holds what the structural factor of the scenario,
+:math:`\sigma^{\text{Sz}}_s(t)`, has done to new pensions. Only a deviation from it moves them
+(@eq-neurente-abweichung): the level of the trend is multiplied by
+
+.. math::
+
+    \prod_{j = t_0 + 1}^{t} \Bigl(1 + \eta^{\text{N}}\,
+        \bigl(\sigma^{\text{Str}}_s(j) - \sigma^{\text{Sz}}_s(j)\bigr)\Bigr)
+
 **Maximum pension and cap for married couples.** The maximum pension is a multiple
 :math:`f_{\max}` of the minimum pension :math:`m_{\min}` (Art. 34 para. 3 AHVG: twice). The two
 pensions of a married couple together are capped at :math:`f_{\mathrm{cap}}` times the maximum
@@ -168,6 +177,7 @@ def pension_levels(
         ),
         parameters["new_pension_structure_elasticity"],
         by_sex(parameters, "structural_factor"),
+        deviation_of_the_structure(parameters),
         parameters["maximum_pension_factor"],
         parameters.years,
         int(parameters.at_start("pension_trend_last_year")),
@@ -463,10 +473,28 @@ def trend_then_constant(
     return start_level + trend * elapsed[:, None]
 
 
+def deviation_of_the_structure(parameters: ResolvedParameters) -> np.ndarray:
+    r"""How far the structural factor lies from the path of the scenario, ``[year, sex]``.
+
+    :math:`\sigma^{\text{Str}}_s(t) - \sigma^{\text{Sz}}_s(t)` (@eq-neurente-abweichung). Zero
+    in the official scenarios and in years without a path of the scenario (up to the base year).
+    """
+    own = by_sex(parameters, "structural_factor")
+    scenario = np.stack(
+        [
+            parameters.scenario_paths.get(f"structural_factor_{sex}", own[:, place])
+            for place, sex in enumerate(("men", "women"))
+        ],
+        axis=1,
+    )
+    return np.where(np.isnan(scenario), 0.0, own - scenario)
+
+
 def following_the_structure(
     level: np.ndarray,
     elasticity: np.ndarray,
     structural_factor: np.ndarray,
+    deviation: np.ndarray,
     maximum_factor: np.ndarray,
     years: np.ndarray,
     last_trend_year: int,
@@ -483,6 +511,9 @@ def following_the_structure(
         :math:`\eta^{\text{N}}`, ``[year]``.
     structural_factor : numpy.ndarray
         :math:`\sigma^{\text{Str}}_s(t)`, change per year of the relative incomes, ``[year, sex]``.
+    deviation : numpy.ndarray
+        :math:`\sigma^{\text{Str}}_s(t) - \sigma^{\text{Sz}}_s(t)`, the deviation from the scenario
+        (:func:`deviation_of_the_structure`), ``[year, sex]``; zero leaves the trend as it is.
     maximum_factor : numpy.ndarray
         :math:`f_{\max}(t)`, maximum pension in minimum pensions, ``[year]``.
     years : numpy.ndarray
@@ -495,7 +526,10 @@ def following_the_structure(
     numpy.ndarray
         :math:`r^{N}_s(t)` in minimum pensions, ``[year, sex]``.
     """
-    result = level.copy()
+    growth = 1 + elasticity[:, None] * deviation
+    growth[0] = 1.0
+    followed = np.cumprod(growth, axis=0)
+    result = np.where(followed == 1, level, np.minimum(maximum_factor[:, None], level * followed))
     for i in range(1, len(years)):
         if years[i] > last_trend_year:
             grown = result[i - 1] * (1 + elasticity[i] * structural_factor[i])

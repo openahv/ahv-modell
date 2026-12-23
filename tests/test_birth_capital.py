@@ -77,10 +77,13 @@ def test_payouts_begin_at_the_reference_age_of_the_first_cohort() -> None:
 
 
 def test_payouts_replace_ahv_pensions_one_to_one_below_the_cap() -> None:
+    """In the first year half: the cohort reaches the reference age in the course of 2095, and the
+    AHV would pay it half a year (Entscheid C-5.8). From 2096 on one to one."""
     yearly = run(with_values(birth_capital_amount=30000.0)).yearly
-    assert yearly["birth_capital_relief"].loc[2095] == pytest.approx(
-        yearly["birth_capital_payouts"].loc[2095]
-    )
+    relief, payouts = yearly["birth_capital_relief"], yearly["birth_capital_payouts"]
+    assert relief.loc[2095] == pytest.approx(payouts.loc[2095] / 2)
+    # the cohort of 2030 one to one, and the one that starts in 2096 half: between half and all
+    assert payouts.loc[2096] / 2 < relief.loc[2096] < payouts.loc[2096]
     assert (yearly["birth_capital_relief"] <= yearly["birth_capital_payouts"] + 1e-9).all()
 
 
@@ -358,8 +361,10 @@ def test_a_payout_after_the_reference_age_relieves_the_ahv_later() -> None:
     late = run(with_values(birth_capital_amount=30000.0, birth_capital_payout_shift=5.0)).yearly
     default = run(with_values(birth_capital_amount=30000.0)).yearly
     assert late["birth_capital_relief"].loc[:2099].sum() == 0.0
+    # The AHV pays the cohort since 2095, so 2100 counts in full: the mean of the survivors at both
+    # ends of the year, 0.3 percent more than those the pot pays at the end (Entscheid C-5.8).
     assert late["birth_capital_relief"].loc[2100] == pytest.approx(
-        late["birth_capital_payouts"].loc[2100]
+        late["birth_capital_payouts"].loc[2100], rel=5e-3
     )
     assert late["birth_capital_fund"].loc[2100] > default["birth_capital_fund"].loc[2100]
     assert late["birth_capital_relief"].loc[2130] > default["birth_capital_relief"].loc[2130]

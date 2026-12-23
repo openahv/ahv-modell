@@ -332,6 +332,9 @@ class Sheet:
         self.price = np.cumprod(np.r_[1.0, 1 + inflation[1:]])
         self.wage = np.cumprod(np.r_[1.0, (1 + inflation[1:]) * (1 + real[1:])])
         self.structure_growth = np.array([self.path(f"structural_factor_{sex}") for sex in SEXES])
+        own, self.overrides = self.overrides, {}
+        self.structure_scenario = np.array([self.path(f"structural_factor_{sex}") for sex in SEXES])
+        self.overrides = own
         structure = np.cumprod(np.c_[np.ones(2), 1 + self.structure_growth[:, 1:]], axis=1)
 
         part_of_year = np.clip(AGES[None, :, None] - self.age_run + 0.5, 0, 1)
@@ -636,7 +639,14 @@ class Sheet:
             new[0] = level[s, 65, 0]
             for t in range(1, N):
                 if YEARS[t] <= trend_end:
+                    # The trend holds the scenario; a deviation of the structural factor adds up (@eq-neurente-abweichung).
+                    apart = (
+                        self.structure_growth[s, 1 : t + 1] - self.structure_scenario[s, 1 : t + 1]
+                    )
+                    eta = self.number("new_pension_structure_elasticity")
                     new[t] = new[0] + self.number(f"new_pension_trend_{sex}") * t
+                    if apart.any():
+                        new[t] = min(ceiling[t], new[t] * np.prod(1 + eta * apart))
                 else:
                     growth = (
                         self.number("new_pension_structure_elasticity")
