@@ -96,8 +96,9 @@ expenditure at most one percentage point above the BSV's (b3): met narrowly, wit
 chosen on this test). These verdicts are those of the run defined in advance; with the rule of the pension
 index that the projection uses (decision [C-4.3](../entscheidungen/C-4-rentenanpassung.md#c-4-3)), b1 has
 {{< var hindcast.base_rule_b1_outside >}} errors outside and b3 is met too; the
-verdicts stand (decision [V-3.12](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)). Test c (the BSV's error of 2024 with the knowledge of
-mid-2024): the model reaches {{< var hindcast.c_expenditure_2040 >}} million francs of expenditure in 2040, below both
+verdicts stand (decision [V-3.12](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)). Test c (would the model have projected as much
+expenditure as the BSV did in May 2024, with the knowledge of
+mid-2024?): the model reaches {{< var hindcast.c_expenditure_2040 >}} million francs of expenditure in 2040, below both
 the BSV's version of 22 May 2024 and its correction of 16 September 2024, and closer to the correction. The test is
 not blind: the model was built with the knowledge of 2026. Most of the errors come from the population of the old
 BFS scenarios, inflation 2022–2023 and wage assumptions; details in the chapters on validation and on open questions.

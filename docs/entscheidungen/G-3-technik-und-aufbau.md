@@ -421,8 +421,8 @@ finden; übernommener Code übernähme sie. Das gilt für jedes Modell, auch fü
 Finanzperspektiven vom 22.5.2024 kamen aus zwei Formeln des damaligen Berechnungsprogramms. Das BSV hat sie bei eigenen
 Kontrollarbeiten entdeckt, danach zwischen Ende Juni und Ende August 2024 zwei neue Modelle gebaut, darunter das
 Basismodell, und beide mit zwei externen Modellen validiert (Hintergrunddokument vom 16.9.2024, S. 1). Das Basismodell
-ist also nicht das damalige Programm. Ob OpenAHV der Fehler von 2024 passiert wäre, prüft ein eigener Test
-([Entscheid V-4.1 (Test zum Fehler von 2024)](V-4-der-fehler-von-2024.md#v-4-1)). Wie nützlich ein zweiter Blick ist,
+ist also nicht das damalige Programm. Ob OpenAHV die Ausgaben 2024 auch zu hoch projiziert hätte, prüft ein eigener Test
+([Entscheid V-4.1 (Test zur Korrektur von 2024)](V-4-die-korrektur-von-2024.md#v-4-1)). Wie nützlich ein zweiter Blick ist,
 zeigt auch die externe Expertise zum Gesamtmodell ATLAS: Sie fand im Teil des Codes, der die Beiträge rechnet, das
 Referenzalter der Frauen als Stufe von 64 auf 65 statt in den Vierteljahresschritten von AHV 21; das BSV nennt die
 Wirkung klein und übernimmt die Korrektur (Expertise, S. 19). OpenAHV soll ein solcher zweiter Blick sein: ein Modell,
@@ -505,8 +505,8 @@ Renten im Ausland ([Entscheid C-3.5 (Neurente bis 2040)](C-3-hoehe-der-altersren
 Prüfung nicht, und die Entscheide sagen das beim Ergebnis: Die Prognose mit dem damaligen Wissen rechnet nur mit Daten
 bis zum jeweiligen Startjahr ([V-3 Prognose mit dem damaligen Wissen](V-3-prognose-mit-dem-damaligen-wissen.md)); die
 rollierende Rückrechnung prüft die Mechanik mit Eingaben, die zum Teil am Prüfzeitraum selbst geschätzt sind
-([Entscheid V-2.5 (Rollierende Rückrechnung)](V-2-rueckrechnung-2015-bis-2025.md#v-2-5)); und der Test zum Fehler von
-2024 ist nicht blind ([Entscheid V-4.1 (Test zum Fehler von 2024)](V-4-der-fehler-von-2024.md#v-4-1)). Kurz: Das BSV
+([Entscheid V-2.5 (Rollierende Rückrechnung)](V-2-rueckrechnung-2015-bis-2025.md#v-2-5)); und der Test zur Korrektur von
+2024 ist nicht blind ([Entscheid V-4.1 (Test zur Korrektur von 2024)](V-4-die-korrektur-von-2024.md#v-4-1)). Kurz: Das BSV
 nutzt die Vergangenheit zum Einstellen, OpenAHV zum Prüfen. Beides ist legitim. Der Weg von OpenAHV schützt die
 Prüfung besser; der Weg des BSV kann etwas genauer treffen.
 

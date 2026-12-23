@@ -332,11 +332,11 @@ den Steigungen je Posten und zum Drift der Beiträge rechnen Funktionen in `src/
 
 Zwei Tests fragen, wie gut das Modell getroffen hätte, wenn es früher gerechnet hätte
 ([Entscheid V-3.1 (Startjahre und Fassungen des BSV)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1)
-und [Entscheid V-4.1 (Test zum Fehler von 2024)](../entscheidungen/V-4-der-fehler-von-2024.md#v-4-1)).
+und [Entscheid V-4.1 (Test zur Korrektur von 2024)](../entscheidungen/V-4-die-korrektur-von-2024.md#v-4-1)).
 **Test b** rechnet ab den Startjahren 2015, 2017, 2019, 2021 und 2023 mit dem, was damals veröffentlicht war, und
 stellt den Fehler neben den der Finanzperspektiven des BSV mit demselben Wissen. Stichtag des Wissens ist das Datum
 der Fassung des BSV, nicht das Ende des Startjahres; die Ausnahmen stehen in der Liste «Wissen von 2026» unten.
-**Test c** fragt, ob dem Modell der Fehler des BSV von 2024 passiert wäre. Massstab ist das Ist, nicht das BSV. Die
+**Test c** fragt, ob das Modell die Ausgaben 2024 auch so hoch projiziert hätte wie die Finanzperspektiven vom Mai 2024. Massstab ist das Ist, nicht das BSV. Die
 Vergangenheit dient nur zur Prüfung: Kein Test ändert eine Formel, einen Parameter oder einen Kalibrierungsfaktor des
 Basisfalls. Zeigt ein Test einen Fehler in der Mechanik, ist seine Behebung ein eigener Entscheid. Gerechnet wird mit
 demselben Rechenkern `run()` und der Basisjahr-Mechanik der rollierenden Rückrechnung (Code:
@@ -384,7 +384,7 @@ Die Festlegungen zu den Fachfragen, alle mit `set_by: KI (Claude)`, und ihre Ent
 | [V-3.3](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-3) | Urteil des EGMR zum Gesetz: in (i) ab dem Startjahr 2023, in (ii) ab 2023 für alle Startjahre; AHV 21 in (ii) ab 2024 |
 | [V-3.13](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-13) | Zerlegung schrittweise in fester Reihenfolge, dazu jede Eingabe einzeln ersetzt |
 | [V-3.11](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-11) | strenge Lesart der Schwellen; keine Schwelle für die Horizonte 6 bis 9; laufende Preise daneben |
-| [V-4.1](../entscheidungen/V-4-der-fehler-von-2024.md#v-4-1) | Test c: 13. Altersrente pauschal 8,33 Prozent, Mechanik des Modells als Variante; Lohn und Teuerung ab 2029 wie 2028, Variante mit Lohnindex und Teuerung der Fassung vom 16.9.2024 ab 2029 |
+| [V-4.1](../entscheidungen/V-4-die-korrektur-von-2024.md#v-4-1) | Test c: 13. Altersrente pauschal 8,33 Prozent, Mechanik des Modells als Variante; Lohn und Teuerung ab 2029 wie 2028, Variante mit Lohnindex und Teuerung der Fassung vom 16.9.2024 ab 2029 |
 | [Q-1.5](../entscheidungen/Q-1-quellen.md#q-1-5) | Originale über 50 MB nach `data/raw-local/`, ins Repo nur der Auszug; von den Fassungen des BSV nur die verglichenen Werte mit Fundstelle |
 | [Q-1.3](../entscheidungen/Q-1-quellen.md#q-1-3) | `newsd.admin.ch` für Beilagen zu Medienmitteilungen von BSV und EDI, auch zu Medienmitteilungen des Bundesrates mit Beilage des EDI oder BSV |
 
@@ -639,24 +639,24 @@ Ausgaben gegenüber dem Ist erhöht.
   {{< var hindcast.dec_back_calculation_all_revenue_year >}}: {{< var hindcast.dec_back_calculation_all_revenue >}}), der Sprung des AHV-pflichtigen Einkommens 2021, den
   schon die Rückrechnung zeigt (oben). Er verbraucht bei b2 einen grossen Teil der Marge.
 
-### Test c: Wäre uns der Fehler des BSV von 2024 passiert? {#sec-vergangenheit-test-c}
+### Test c: Hätten wir die Ausgaben 2024 auch zu hoch projiziert? {#sec-vergangenheit-test-c}
 
-Das Programm des BSV hatte seit 2019 (Rz. 169 und 173) zwei Aufschläge, die der Bericht nicht als begründet ansieht
-(Rz. 163 und 168). Die Erstrentenformel, ein
-Polynom in der Zahl der Jahre $n$ nach dem letzten Registerjahr, $1 + 0{,}01\,n - 0{,}00035\,n^2$ (Rz. 160), hob die
-Neurenten nach einem Jahr um ca. 1 Prozent, nach zehn Jahren um ca. 6,5 Prozent (Rz. 163). Die Totalrentenformel liess
-die Ausgaben pro Jahr um ungefähr 0,85 Prozent zusätzlich wachsen (Rz. 166–168). Ihre Parameter waren so gewählt,
+Die Finanzperspektiven des BSV vom 22.5.2024 lagen auf lange Sicht zu hoch. Einen Rechenfehler fand die Administrativuntersuchung nicht: Das Programm
+enthielt keine falschen Rechenoperationen, der beigezogene Sachverständige hielt die Formeln an sich nicht für fehlerhaft, und bis zehn Jahre voraus war die
+Abweichung vernachlässigbar klein (Rz. 4 bis 6 und 10). Zwei Formeln, eingefügt 2019 (Rz. 169), hoben die Ausgaben aber auf lange Sicht zu stark. Die Erstrentenformel, ein
+Polynom in der Zahl der Jahre $n$ nach dem letzten Registerjahr, $1 + 0{,}01\,n - 0{,}00035\,n^2$ (Rz. 160), koppelte die
+Neurenten zu stark an die Einkommen: Sie hob sie nach einem Jahr um ca. 1 Prozent, nach zehn Jahren um ca. 6,5 Prozent (Rz. 163). Die Totalrentenformel liess
+die Ausgaben pro Jahr um ungefähr 0,85 Prozent zusätzlich wachsen, ohne dass wirtschaftliche oder demografische Gründe dafür ersichtlich waren (Rz. 166–168). Ihre Parameter waren so gewählt,
 dass die Projektionen zu früheren passten (Rz. 140). Die Fassung vom 22.5.2024 lag 2033 um rund 3,7 und 2040 um 7,48
-Prozent über der Korrektur vom 16.9.2024 (Rz. 268 und 272); wie viel davon die Aufschläge ausmachen, hängt laut
-Bericht vom Vergleichsmassstab ab (Rz. 171). So steht es im Bericht über die Administrativuntersuchung, den Prof.
-Dr. Isabelle Häner und Dr. Florian Brunner (Bratschi AG) als externe Fachleute im Auftrag des EDI verfasst haben
+Prozent über der Korrektur vom 16.9.2024 (Rz. 268 und 272); wie viel davon die zwei Formeln ausmachen, hängt laut
+Bericht vom Vergleichsmassstab ab (Rz. 171). So steht es im Bericht über die Administrativuntersuchung, den zwei externe Fachleute im Auftrag des EDI verfasst haben
 (Quelle `edi_untersuchung_finanzperspektiven_2025`, Rz. 25–27). Die Ausgaben 2040 betrugen in der
 Fassung vom 22.5.2024 {{< var hindcast.c_before_correction_2040 >}} Mio. Franken, in der Korrektur vom 16.9.2024
 {{< var hindcast.c_corrected_2040 >}} Mio. Franken (Preise 2023, mit 13. Altersrente ab 2026 ohne Finanzierung;
 Quellen `bsv_fp_2024_vernehmlassung` und `bsv_fp_2024_korrektur`). Test c rechnet mit dem Wissen vom 22.5.2024
 (Basisjahr 2023) und vergleicht die Ausgaben 2024–2040 mit beiden Fassungen.
 
-**Der Test ist nicht blind.** Der Fehler, die korrigierten Zahlen und das Ist bis 2025 sind bekannt, und das
+**Der Test ist nicht blind.** Die zwei Formeln, die korrigierten Zahlen und das Ist bis 2025 sind bekannt, und das
 Modell entstand danach. Auch die Korrektur vom 16.9.2024 ist nur eine Prognose. Ein «bestanden» sagt darum wenig, ein
 «nicht bestanden» wäre ein starker Befund.
 
@@ -684,8 +684,8 @@ Teile heben oder senken die Ausgaben über die Zeit, jeder aus Gesetz oder Daten
   Vorher bewegt sie nur eine Abweichung vom Szenario, und das Szenario eines Laufs mit dem Wissen von damals ist die Annahme
   der damaligen Fassung. In Test c wirkt das darum nicht, er endet 2040.
 - Die Renten ins Ausland folgen im Verhältnis zu jenen in der Schweiz einem gemessenen Trend (Gerade über die elf
-  Jahre bis zum Basisjahr, bis 2040 ohne Dämpfung), ihre Summe nach oben, ihre Zahl leicht nach unten. Dieser Trend
-  ist von derselben Art wie die Aufschläge des BSV, ein linear fortgeschriebener Trend über 17 Jahre; er ist aber aus
+  Jahre bis zum Basisjahr, bis 2040 ohne Dämpfung), ihre Summe nach oben, ihre Zahl leicht nach unten. Auch das
+  schreibt eine Entwicklung über 17 Jahre fort, wie es die zwei Formeln des BSV taten; der Trend ist aber aus
   Daten gemessen und nicht auf eine Projektion geeicht.
 
 Die Tabelle schaltet jeden Hebel in Test c einzeln aus (Skript):

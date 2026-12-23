@@ -879,8 +879,8 @@ Die Prüfung an der Vergangenheit (Kapitel [Validierung](validierung.qmd#sec-ver
 rechnet Prognosen mit dem Wissen von damals. **Test a** ist die Rückrechnung mit allen Eingaben Ist;
 **Test b** startet in den Jahren 2015, 2017, 2019, 2021 und 2023 (Startjahr: letztes Rechnungsjahr) mit den Annahmen
 der damaligen Finanzperspektiven des BSV und den Bevölkerungsszenarien des BFS von damals und stellt den Fehler neben
-den des BSV; **Test c** fragt, ob dem Modell mit dem Wissen von Mitte 2024 der Fehler des BSV vom Mai 2024
-unterlaufen wäre. Der **Horizont** ist der Abstand eines Jahres zum Startjahr («Start 2015, Jahr 2025» heisst
+den des BSV; **Test c** fragt, ob das Modell mit dem Wissen von Mitte 2024 die Ausgaben auch so hoch projiziert hätte wie das
+BSV im Mai 2024. Der **Horizont** ist der Abstand eines Jahres zum Startjahr («Start 2015, Jahr 2025» heisst
 Horizont 10). Gerechnet wird mit zwei **Rechtsständen**: dem Recht, das damals galt, und dem später beschlossenen
 Recht (STAF, AHV 21, Urteil des EGMR zu den Witwerrenten), das die Ist-Werte enthalten. b1 prüft die Ausgaben, b2 die
 Einnahmen ohne Kapitalertrag, beide gegen das Ist, b3 den Fehler der Ausgaben gegen jenen des BSV. Die Prüfung verfehlt
@@ -927,7 +927,7 @@ eine der drei vorab festgelegten Schwellen, eine zweite hält sie nur knapp
   die Einnahmen; die Ausgaben bis 2025 trifft er kaum (Nebenrechnung, `validation/vergangenheit_nebenrechnungen.yaml`).
 - **Annahmen von Test c:** Für Test c
   (Start 2023) gelten Lohn und Teuerung nach dem letzten Jahr der Fassung (2028) unverändert bis 2040, nach der Regel «der
-  letzte Wert gilt weiter» ([Entscheid V-4.1 (Test zum Fehler von 2024)](../entscheidungen/V-4-der-fehler-von-2024.md#v-4-1),
+  letzte Wert gilt weiter» ([Entscheid V-4.1 (Test zur Korrektur von 2024)](../entscheidungen/V-4-die-korrektur-von-2024.md#v-4-1),
   `vergangenheit_2023.yaml`); mit Lohnindex und Teuerung wie in der Fassung vom
   16.9.2024 lägen die Ausgaben 2040 bei {{< var hindcast.c_wage_after_2028_2040 >}} statt
   {{< var hindcast.c_expenditure_2040 >}} Mio. Franken. Die 13. Altersrente rechnet Test c pauschal mit 8,33 Prozent

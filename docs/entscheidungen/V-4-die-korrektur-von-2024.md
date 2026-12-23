@@ -1,15 +1,15 @@
-# V-4 Der Fehler von 2024
+# V-4 Die Korrektur von 2024
 
 Teil von [V Prüfung an der Vergangenheit](README.md#v-pruefung-an-der-vergangenheit). Begriffe: [Begriffe und Abkürzungen](README.md#begriffe). Die Finanzperspektiven des BSV vom
-22.5.2024 überschätzten die Ausgaben der AHV; die berichtigte Fassung vom 16.9.2024 lag deutlich tiefer. Test c fragt,
-ob dem Modell mit dem Wissen von Mitte 2024 derselbe Fehler unterlaufen wäre. Er baut auf der Prognose mit dem
+22.5.2024 lagen auf lange Sicht zu hoch; die berichtigte Fassung vom 16.9.2024 lag deutlich tiefer. Test c fragt,
+ob das Modell mit dem Wissen von Mitte 2024 die Ausgaben auch so hoch projiziert hätte. Er baut auf der Prognose mit dem
 damaligen Wissen auf ([V-3 Prognose mit dem damaligen Wissen](V-3-prognose-mit-dem-damaligen-wissen.md)).
 
 <a id="v-4-1"></a>
 
-## V-4.1 Test zum Fehler von 2024
+## V-4.1 Test zur Korrektur von 2024
 
-**Frage:** Wäre dem Modell der Fehler der Finanzperspektiven vom 22.5.2024 passiert?
+**Frage:** Hätte das Modell die Ausgaben 2024 auch so hoch projiziert wie die Finanzperspektiven vom 22.5.2024?
 
 **Entscheid:** Test c rechnet ab dem Basisjahr 2023 mit dem Wissen vom 22.5.2024 bis 2040, vergleicht die Ausgaben mit
 beiden Fassungen von 2024 und prüft die Mechanik am Code (c1), das Ergebnis (c2) und die Erkennbarkeit in der
@@ -22,7 +22,7 @@ Rückrechnung (c3).
 3. Eine Variante rechnet mit den Trends des Basisfalls.
 4. Der Test ist nicht blind; das steht beim Ergebnis.
 
-**Begründung:** «Fehler» heisst hier: Die Projektion war für mehr als zehn Jahre voraus zu hoch. Einen Rechenfehler fand die
+**Begründung:** Die Finanzperspektiven vom 22.5.2024 lagen für mehr als zehn Jahre voraus zu hoch. Einen Rechenfehler fand die
 Administrativuntersuchung nicht. Das Programm enthielt keine falschen Rechenoperationen, der beigezogene Sachverständige hielt die Formeln an sich
 nicht für fehlerhaft, und bis zehn Jahre voraus war die Abweichung vernachlässigbar klein (Rz. 4 bis 6 und 10). Welche Projektion der Wirklichkeit am
 nächsten kommt, steht laut dem Bericht noch nicht fest (Rz. 172).
@@ -45,7 +45,7 @@ Die 13. Altersrente rechnet der Hauptlauf pauschal wie das BSV, damit c2 die Mec
 Behandlung der 13. Altersrente ([Entscheid C-5.3 (13. Altersrente)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-3)).
 Die Fassung vom 22.5.2024 nennt Lohn und Teuerung nur bis 2028; danach gilt der letzte Wert weiter, wie bei jedem
 Pfad nach seinem letzten Stützjahr ([Entscheid Q-2.3 (Verlauf zwischen und ausserhalb der Stützjahre)](Q-2-parameter.md#q-2-3)).
-Der Test ist nicht blind: Der Fehler, die berichtigten Zahlen und das Ist bis 2025 sind bekannt, und das Modell
+Der Test ist nicht blind: Die zwei Formeln, die berichtigten Zahlen und das Ist bis 2025 sind bekannt, und das Modell
 entstand danach. Auch die berichtigte Fassung ist nur eine Prognose. Ein «bestanden» sagt darum wenig, ein «nicht
 bestanden» wäre ein starker Hinweis auf einen Fehler.
 
@@ -82,7 +82,7 @@ neben der Statistik, ohne Anstieg über den Horizont (Kapitel «Validierung», A
 **Im Modell:** Prüfplan `validation/vergangenheit.yaml`, Abschnitt `test_c`; Szenariodatei
 `parameters/scenarios/vergangenheit_2023.yaml`. Code `src/ahv_model/hindcast.py`, Funktionen `run_test_c`,
 `plan_run_of_test_c`, `with_wages_of`, `expenditure_with_flat_thirteenth`, `real_growth` und `new_pension_levels`.
-Kapitel «Validierung», Abschnitt «Test c: Wäre uns der Fehler des BSV von 2024 passiert?».
+Kapitel «Validierung», Abschnitt «Test c: Hätten wir die Ausgaben 2024 auch zu hoch projiziert?».
 
 **Regler:** nein, ein Test mit festem Plan.
 
