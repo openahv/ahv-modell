@@ -1,5 +1,5 @@
 // Finanzierungsbedarf: «Damit der Fonds Ende 2050 so viel enthält, wie die AHV in einem Jahr ausgibt, braucht es ab 2030 jedes
-// Jahr zusätzlich +0,8 Prozentpunkte Mehrwertsteuer oder +0,6 Prozentpunkte Lohnbeitrag.» Die Zahlen rechnet das Modell (web_export.financing_need):
+// Jahr zusätzlich … Prozentpunkte Mehrwertsteuer oder … Prozentpunkte Lohnbeitrag.» Die Zahlen rechnet das Modell (web_export.financing_need):
 // ein Lauf mit einem Punkt mehr, linear hochgerechnet. Diese Datei zeigt sie nur.
 
 import { formatNumber } from "./format.js";

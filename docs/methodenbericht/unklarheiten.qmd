@@ -40,18 +40,19 @@ den veröffentlichten Zahlen
 
 ### Abgleich mit dem BSV: nicht erfüllt, abgenommen mit ausgewiesener Abweichung {#sec-abnahme}
 
-**Der Abgleich mit dem BSV ist nicht erfüllt.** (a) ist erfüllt, (b) nicht, (c) nur teilweise:
+**Der Abgleich mit dem BSV ist nicht erfüllt.** (a) und (b) sind erfüllt, (c) nur teilweise:
 
 - **(a) erfüllt.** Die Überleitung des Fonds zerlegt die Lücke je Jahr nach Teilen und nach Ursachen und weist einen
   Rest aus (Kapitel [Finanzierung und Fonds](d-finanzen.qmd#sec-abgleich-bsv-finanzen)).
-- **(b) nicht erfüllt.** Keine der 729 Kombinationen, die die sechs Annahmen des BSV, die das Modell als Eingabe
-  nutzt, um −0,05, 0 oder +0,05 Prozentpunkte verschieben, hält alle Schwellen. Im besten Versuch liegt der Fonds beim
-  {{< var finance.reconstruction_fund_current >}}-Fachen seiner Schwelle zu laufenden Preisen und beim
-  {{< var finance.reconstruction_fund_2025 >}}-Fachen zu Preisen von 2025 (Datei
-  `parameters/scenarios/bsv_nachbau.yaml`, Suche im Kapitel D).
+- **(b) erfüllt.** Verschiebt man Teuerung, reales Lohnwachstum und beide Strukturfaktoren um je −0,02 Prozentpunkte, innerhalb der
+  Rundung des BSV, hält das Modell alle Schwellen. Der Fonds braucht dann das
+  {{< var finance.reconstruction_fund_current >}}-Fache seiner Schwelle zu laufenden Preisen und das
+  {{< var finance.reconstruction_fund_2025 >}}-Fache zu Preisen von 2025 (Datei
+  `parameters/scenarios/bsv_nachbau.yaml`, Suche im Kapitel D). Das beweist nicht, dass die wahren Annahmen des BSV so liegen. Es
+  zeigt, dass die Abweichung nicht grösser ist, als die Rundung zulässt.
 - **(c) teilweise erfüllt.** Die Ausgaben der Rückrechnung liegen in 10 von 10 Jahren innerhalb ±1 Prozent. Die
-  Einnahmen ohne Kapitalertrag liegen 2021, 2022, 2023 und 2024 ausserhalb, allein wegen der Beiträge: Das
-  AHV-pflichtige Einkommen wächst 2021 stärker, als das Modell es mit festem Strukturfaktor rechnet
+  Einnahmen ohne Kapitalertrag liegen 2022, 2023 und 2024 ausserhalb, allein wegen der Beiträge: Das
+  AHV-pflichtige Einkommen wächst 2021 und 2022 stärker, als das Modell es mit festem Strukturfaktor rechnet
   (Kapitel [Validierung](validierung.qmd#sec-rueckrechnung)). 2024 gleicht die Mehrwertsteuer die Lücke der Beiträge
   nicht aus: Sie liegt im Lauf ab 2015 {{< var validation.vat_deviation_2024 >}} Prozent über der Rechnung, weil eine
   Änderung der Mehrwertsteuer im ersten Jahr nur zu drei Vierteln eingeht (ganz eingehend wären es
@@ -156,10 +157,9 @@ BSV, die das Modell als Eingabe nutzt (Teuerung, reales Lohnwachstum, Strukturfa
 reales Wachstum der Mehrwertsteuer, reale Rendite), je fest um −0,05, 0 oder +0,05 Prozentpunkte, auch nach 2040
 ([Entscheid D-4.5 (BSV-Nachbau)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-5)). Gerechnet sind alle 729
 Kombinationen.
-Gewählt wäre die Kombination mit der kleinsten grössten Verschiebung, die alle Schwellen 2026–2040 hält. **Es gibt
-keinen solchen Satz.** Die Datei `parameters/scenarios/bsv_nachbau.yaml` zeigt darum den besten Versuch (alle sechs um
-−0,05 Prozentpunkte). Er hält die Schwellen der Beiträge, der Einnahmen und des Umlageergebnisses, verfehlt aber jene
-der Ausgaben zu laufenden Preisen und des Fonds; die Suche steht im Kapitel
+{{< var finance.reconstruction_holding >}} davon halten alle Schwellen 2026–2040. Gewählt ist auf dem Raster von 0,01 Prozentpunkten die Kombination mit der
+kleinsten grössten Verschiebung: **Teuerung, Reallohn und beide Strukturfaktoren je −0,02 Prozentpunkte.** Sie steht in der Datei
+`parameters/scenarios/bsv_nachbau.yaml`, die Suche im Kapitel
 [Finanzierung und Fonds](d-finanzen.qmd#sec-abgleich-bsv-finanzen). Die Annahme des BSV zu den Vollzeitäquivalenten
 ist keine Eingabe des Modells, das seine Vollzeitäquivalente aus den Szenarien des BFS nimmt
 ([Entscheid B-2.1 (Erwerbsquoten aus den Szenarien des BFS)](../entscheidungen/B-2-erwerbstaetige.md#b-2-1));
@@ -363,13 +363,13 @@ veröffentlicht, ergeben sie 2040 rund 1,21 Prozent mehr Beiträge, als das BSV 
 veröffentlicht.
 
 **Wie das Modell damit umgeht.** Die Überleitung des Fonds führt dafür eine eigene Zeile, «nicht veröffentlichte
-Bauweise oder Annahmen des BSV» (Tabelle oben). 2040 macht sie +4,99 Prozent einer Jahresausgabe der Lücke des Fonds
-aus; die Zeile steigt von +0,05 (2026) über +0,67 (2030) und +2,07 (2035) auf +4,99 (2040). Das Modell nimmt die
+Bauweise oder Annahmen des BSV» (Tabelle oben). 2040 macht sie +4,96 Prozent einer Jahresausgabe der Lücke des Fonds
+aus; die Zeile steigt von +0,05 (2026) über +0,67 (2030) und +2,07 (2035) auf +4,96 (2040). Das Modell nimmt die
 veröffentlichten Annahmen und biegt keine Formel nach dem BSV
 ([Entscheid D-4.3 (Basisfall mit den veröffentlichten Annahmen)](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-3)).
 
-**Alternative.** Der BSV-Nachbau verschiebt die Annahmen innerhalb der Rundung; er hält die Schwelle der Beiträge,
-schliesst die Lücke des Fonds aber nicht (Abschnitt [Strukturfaktor](#sec-streit-strukturfaktor)).
+**Alternative.** Der BSV-Nachbau verschiebt die Annahmen innerhalb der Rundung und hält damit alle Schwellen
+(Abschnitt [Strukturfaktor](#sec-streit-strukturfaktor)).
 
 ## Streitpunkt: Buckel der Ausgaben, von keiner Annahme erklärt {#sec-streit-bsv-ausgaben}
 

@@ -63,7 +63,7 @@ from ahv_model.decisions import (
 )
 from ahv_model.effects import LEVEL, Columns, account_columns, lever_effects, split_levers
 from ahv_model.expenditure_growth import CAUSES, growth_causes
-from ahv_model.finance import indicators
+from ahv_model.finance import OUTSIDE_FEDERAL_BASE, indicators
 from ahv_model.finance.fund import interest_bearing_capital
 from ahv_model.finance_comparison import (
     FINANCE_TOLERANCES,
@@ -547,18 +547,34 @@ GAP_QUANTITIES: tuple[Quantity, ...] = (
     Quantity("financing_gap_2025_prices", "chf_million_2025_prices", ("D-4.1", "D-3.1")),
     Quantity("financing_gap_contribution_points", "percentage_points", ("D-3.1", "D-3.2")),
     Quantity("financing_gap_vat_points", "percentage_points", ("D-3.1", "D-3.2", "D-1.2")),
+    Quantity(
+        "financing_gap_expenditure_cut_2025_prices",
+        "chf_million_2025_prices",
+        ("D-3.1", "D-1.1"),
+        ("federal_contribution_rate",),
+    ),
 )
 """The financing gap per year, derived from the yearly table for the website only: the negative
 pay-as-you-go result in million francs at prices of the base year, and the same gap in
-contribution points and in VAT points. Zero in a year without a gap; no new calculation."""
+contribution points, in VAT points and as lower expenditure. Zero in a year without a gap; no new
+calculation."""
 
 
 def gap_columns(yearly: pd.DataFrame) -> dict[str, np.ndarray]:
-    """The columns of :data:`GAP_QUANTITIES` from the columns of the model, ``[year]``."""
+    r"""The columns of :data:`GAP_QUANTITIES` from the columns of the model, ``[year]``.
+
+    Lower expenditure closes a gap only in part, because the Confederation pays the share
+    :math:`b` of the expenditure (Art. 103 AHVG) and then pays less, too. A cut of :math:`-U/(1-b)`
+    balances the pay-as-you-go result :math:`U`. The share is read off the run: the contribution of
+    the Confederation over the expenditure it is paid on.
+    """
+    gap = np.maximum(0.0, -yearly["pay_as_you_go_result_2025_prices"].to_numpy(dtype=float))
+    outside = yearly[list(OUTSIDE_FEDERAL_BASE)].to_numpy(dtype=float).sum(axis=1)
+    paid_on = yearly["expenditure"].to_numpy(dtype=float) - outside
+    federal_share = yearly["federal_contribution"].to_numpy(dtype=float) / paid_on
     return {
-        "financing_gap_2025_prices": np.maximum(
-            0.0, -yearly["pay_as_you_go_result_2025_prices"].to_numpy(dtype=float)
-        ),
+        "financing_gap_2025_prices": gap,
+        "financing_gap_expenditure_cut_2025_prices": gap / (1 - federal_share),
         "financing_gap_contribution_points": np.maximum(
             0.0, yearly["required_contribution_points"].to_numpy(dtype=float)
         ),
@@ -1335,6 +1351,29 @@ def _bsv_vintage(lines: pd.DataFrame) -> dict[str, Any]:
     return {"years": years, "quantities": columns}
 
 
+def missed_thresholds() -> dict[str, list[int]]:
+    """The years in which the base case misses a threshold against the BSV (decision D-4.1).
+
+    One entry per quantity with a threshold, empty if it holds in every year. The population
+    starts as in the scenario of the BFS, as the thresholds demand (decision D-4.2); a year counts
+    as missed if one of the two price bases misses.
+    """
+    # Imported here: only the build of the website compares with the BSV, not the browser.
+    from ahv_model.finance_comparison import compare_finances_with_bsv
+    from ahv_model.validation import compare_contributions_with_bsv
+
+    data = inputs()
+    base = resolve(data.parameter_set, BASE, data.tables)
+    table = pd.concat([compare_finances_with_bsv(base), compare_contributions_with_bsv(base)])
+    missed = table[~table["within"].astype(bool)]
+    return {
+        str(quantity): sorted(
+            {int(year) for year in missed["year"][missed["quantity"] == quantity]}
+        )
+        for quantity in dict.fromkeys(table["quantity"])
+    }
+
+
 def bsv_projections() -> dict[str, Any]:
     """The financial perspectives of the BSV as published, for the charts.
 
@@ -1356,7 +1395,8 @@ def bsv_projections() -> dict[str, Any]:
     dict[str, Any]
         ``years`` and ``scenarios`` (scenario -> column of the model -> ``values``, ``parts``,
         ``rule``, ``decisions`` as in :func:`observed`) of the current perspectives, ``earlier``
-        (version -> ``years`` and ``quantities``) and ``not_comparable`` (the other versions).
+        (version -> ``years`` and ``quantities``), ``not_comparable`` (the other versions) and
+        ``missed`` (:func:`missed_thresholds`).
     """
     # Imported here: only the build of the website reads the earlier versions, not the browser.
     from ahv_model import hindcast
@@ -1377,6 +1417,7 @@ def bsv_projections() -> dict[str, Any]:
             for vintage in shown
         },
         "not_comparable": sorted(set(amounts["vintage"]) - set(shown)),
+        "missed": missed_thresholds(),
     }
 
 
@@ -2179,7 +2220,7 @@ def _key(based_on: str, values: Mapping[str, Setting]) -> tuple[str, str]:
 def _kept_columns() -> list[str]:
     """The columns of a run that the effects need: the quantities and the gap points."""
     names = [*(q.column for q in QUANTITIES), "required_contribution_points", "required_vat_points"]
-    return list(dict.fromkeys(names))
+    return list(dict.fromkeys([*names, *OUTSIDE_FEDERAL_BASE]))
 
 
 def _remember(key: tuple[str, str], yearly: pd.DataFrame) -> pd.DataFrame:

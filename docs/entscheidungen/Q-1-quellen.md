@@ -46,8 +46,8 @@ Finanzperspektiven der AHV vom 2.7.2026, Blätter «Referenzszenario», «Szenar
 - Quellen aus dem Ausland als Startwerte: Sie beschreiben die Schweiz nicht amtlich.
 
 **Wirkung:** Der Basisfall rechnet mit den veröffentlichten Werten. Wie stark schon kleine Verschiebungen
-veröffentlichter Annahmen wirken, zeigt der BSV-Nachbau, der sechs Annahmen des BSV je um 0,05 Prozentpunkte senkt:
-Der Fonds liegt 2040 um 7’341 Mio. Franken tiefer als im Basisfall
+veröffentlichter Annahmen wirken, zeigt der BSV-Nachbau, der vier Annahmen des BSV je um 0,02 Prozentpunkte senkt:
+Der Fonds liegt 2040 um 2’973 Mio. Franken tiefer als im Basisfall
 ([Kernzahlen der Läufe](kernzahlen.md#bsv_nachbau), Datei `parameters/scenarios/bsv_nachbau.yaml`).
 
 **Im Modell:** `data/sources.yaml` (Feld `publisher` jeder Quelle, Liste `official_publishers`); Art `official` der

@@ -620,17 +620,17 @@ def test_ages_from_85_with_the_rate_of_age_84(scenario: str, largest: float) -> 
 def test_reconstruction_of_the_bsv_keeps_the_contributions_within_one_percent() -> None:
     """Chapter «Erwerb und Lohnsumme», threshold and reconstruction of the BSV (Entscheid D-4.5).
 
-    The six assumptions moved by −0.05 percentage points: contributions 2026–2040 between −0.21
-    and +0.47 percent of the BSV, all within ±1 percent; their part of the fund in 2040 is
-    −2.52 percent of a year's expenditure.
+    Inflation, real wages and both structural factors moved by −0.02 percentage points:
+    contributions 2026–2040 between −0.19 and +0.49 percent of the BSV, all within ±1 percent;
+    their part of the fund in 2040 is +1.52 percent of a year's expenditure.
     """
     scenario = load_inputs(paths.REPO_ROOT / "parameters" / "scenarios" / "bsv_nachbau.yaml")
     comparison = compare_contributions_with_bsv(scenario)
-    assert comparison["deviation"].min() == pytest.approx(-0.0021, abs=0.00005)
-    assert comparison["deviation"].max() == pytest.approx(0.0047, abs=0.00005)
+    assert comparison["deviation"].min() == pytest.approx(-0.0019, abs=0.00005)
+    assert comparison["deviation"].max() == pytest.approx(0.0049, abs=0.00005)
     assert comparison["within"].all()
     consequences = contribution_gap_consequences(scenario).set_index("year")
-    assert consequences.loc[2040, "cumulated_share"] == pytest.approx(-0.0252, abs=0.00005)
+    assert consequences.loc[2040, "cumulated_share"] == pytest.approx(0.0152, abs=0.00005)
 
 
 def test_nominal_wage_growth_against_the_rounded_value_of_the_bsv() -> None:

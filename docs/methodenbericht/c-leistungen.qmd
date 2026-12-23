@@ -1467,7 +1467,7 @@ ins Ausland (Tabelle: Jahre innerhalb der Schwelle je Alternative). Keine Annahm
 hat ihre eigene Begründung aus der Statistik oder dem Gesetz (Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-leistungen)).
 
 Den BSV-Nachbau für das ganze Modell zeigt das Kapitel [Finanzierung und Fonds](d-finanzen.qmd#sec-abgleich-bsv-finanzen):
-Kein Satz verschobener Annahmen des BSV hält alle Schwellen. Die Rückrechnung gegen die Betriebsrechnungen 2016 bis 2025 steht im Kapitel
+Mit vier Annahmen je 0,02 Prozentpunkte tiefer hält das Modell alle Schwellen. Die Rückrechnung gegen die Betriebsrechnungen 2016 bis 2025 steht im Kapitel
 [Validierung](validierung.qmd#sec-rueckrechnung): Die Ausgaben liegen in allen zehn Jahren innerhalb ±1 Prozent
 ([Entscheid V-2.3 (Prüfschwelle der Rückrechnung und Rechnungslegung)](../entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3)).
 

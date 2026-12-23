@@ -47,7 +47,7 @@ export function modelLine(runId, extra = {}) {
 
 // Die drei amtlichen Szenarien als Linien: Referenz kräftig, tief und hoch als Ränder der Spannweite.
 export const isGap = (column) => column.startsWith("financing_gap");
-const GAP_COLUMNS = ["financing_gap_2025_prices", "financing_gap_vat_points", "financing_gap_contribution_points"];
+const GAP_COLUMNS = ["financing_gap_2025_prices", "financing_gap_vat_points", "financing_gap_contribution_points", "financing_gap_expenditure_cut_2025_prices"];
 
 export function scenarioSeries(column) {
   const runs = laeufe.runs;

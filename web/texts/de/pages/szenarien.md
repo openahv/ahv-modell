@@ -14,7 +14,7 @@ Die drei Szenarien des Modells heissen nach dem Bevölkerungsszenario des BFS, d
 
 <div data-abbildung="fonds"></div>
 
-So weit liegen die Szenarien beim Fonds auseinander: 2040 zwischen [[q fund_ratio low 2040]] und [[q fund_ratio high 2040]] der Ausgaben eines Jahres, 2070 zwischen [[q fund_ratio low 2070]] und [[q fund_ratio high 2070]]. Am stärksten wirkt nach der Sensitivität des heutigen Stands die Lebenserwartung ([[d L-3.2]]).
+So weit liegen die Szenarien beim Fonds auseinander: 2040 zwischen [[q fund_ratio low 2040]] und [[q fund_ratio high 2040]] der Ausgaben eines Jahres, 2070 zwischen [[q fund_ratio low 2070]] und [[q fund_ratio high 2070]]. Am stärksten wirkt in diesen Jahren nach der Sensitivität des heutigen Stands die Einwanderung, danach die Lebenserwartung ([[d L-3.2]]).
 
 <details class="mehr">
 <summary>Woher die Zahlen stammen</summary>
@@ -38,7 +38,7 @@ Die Tabelle zeigt jeden Parameter, dessen Wert sich zwischen den Szenarien unter
 
 ## Wie gross ist die Finanzierungslücke?
 
-Der Fonds allein zeigt nicht, wie viel fehlt. Die Grafik zeigt den Fehlbetrag je Jahr und rechnet ihn in Prozentpunkte beim Lohnbeitrag und bei der Mehrwertsteuer um. Darüber steht, was es braucht, damit der Fonds ein Ziel erreicht.
+Der Fonds allein zeigt nicht, wie viel fehlt. Die Grafik zeigt den Fehlbetrag je Jahr und rechnet ihn um: in Prozentpunkte beim Lohnbeitrag und bei der Mehrwertsteuer oder in tiefere Ausgaben. Darüber steht, was es braucht, damit der Fonds ein Ziel erreicht.
 
 <div data-abbildung="luecke"></div>
 
