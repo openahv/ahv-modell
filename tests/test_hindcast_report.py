@@ -44,12 +44,22 @@ def test_side_calculations_are_current() -> None:
 def test_statements_of_the_chapter_hold_for_the_run_of_the_plan(data: HindcastData) -> None:
     """The sentences of the chapter that say more than a variable can."""
     of_plan = by_id(data.thresholds)
-    assert not of_plan["b1"].passed and of_plan["b2"].passed and not of_plan["b3"].passed
-    # «Das Urteil b3 hängt an den Trends»: with the trends of the base case b3 holds.
-    assert by_id(data.thresholds_trends_2026)["b3"].passed
-    # With the rule of the base case b1 and b3 stay missed, c2 holds.
+    assert not of_plan["b1"].passed and of_plan["b2"].passed and of_plan["b3"].passed
+    # «b3 ist knapp erfüllt»: the room at the horizon 5 is less than a tenth of a point, the other
+    # horizons have more. Until version 1.0 b3 was missed there (3.67 percent; Entscheid V-3.12).
+    rows = of_plan["b3"].rows.set_index("horizon")
+    room = rows["limit"] - rows["model"]
+    assert 0 < room[5] < 0.001
+    assert (room.drop(5) > 0.008).all()
+    # «Die Trends machen bei b3 viel aus»: with those of the base case the error is smaller.
+    trends = by_id(data.thresholds_trends_2026)["b3"]
+    assert trends.passed
+    assert trends.rows.set_index("horizon")["model"][5] < rows["model"][5] - 0.004
+    # With the rule of the base case b1 stays missed, b3 holds, closest at the horizon 10; c2 holds.
     beside = by_id(data.thresholds_base_rule)
-    assert not beside["b1"].passed and not beside["b3"].passed
+    assert not beside["b1"].passed and beside["b3"].passed
+    own = beside["b3"].rows.set_index("horizon")
+    assert (own["limit"] - own["model"]).idxmin() == 10
     assert data.test_c_base_rule.checks["expenditure_closer_to_corrected"]
     # «Bevölkerung, in den Läufen ab 2015 und 2017 der grösste Teil» (expenditure, last year).
     parts = data.decomposition
@@ -80,10 +90,14 @@ def test_statements_on_the_side_calculations_hold() -> None:
     side = side_calculations()
     # «Um 10 Prozent höher ändert er die Ausgaben nicht» (share of the men).
     assert side["share_men_expenditure"][0] == 0
-    # «b1 bleibt in jedem dieser Fälle verfehlt»; «b2 bliebe erfüllt, b3 verfehlt».
+    # «b1 bleibt in jedem dieser Fälle verfehlt»; «Mit den Faktoren des Startjahres blieben b2 … und
+    # b3 beim Horizont 5 erfüllt».
     for key in ("start_factors", "no_factors", "lag_0", "lag_2", "rounding_1"):
         assert side[f"{key}_b1_outside"][0] > 0
     assert abs(side["start_factors_b2_largest"][0]) <= 0.03
+    # «Das Urteil zu b3 ist also nicht robust gegen die Regel der Minimalrente».
+    assert side["rule_b3_missed"][0] == 0
+    assert [side[f"{key}_b3_missed"][0] for key in ("lag_0", "lag_2", "rounding_1")] == [2, 0, 1]
     # «… liegen die Renten in der Rückrechnung ab 2015 unter der Rechnung».
     for key in ("drift_2025_factor", "drift_start_factor"):
         assert side[f"{key}_most"][0] < 0
@@ -106,6 +120,8 @@ def test_statements_on_the_side_calculations_hold() -> None:
 
 
 def test_cells_cover_every_missed_threshold(data: HindcastData) -> None:
+    """Every error outside b1 and, because b3 holds at every horizon, the errors of the one closest
+    to its limit, the horizon 5 (Entscheid V-3.13)."""
     cells = missed_cells(data.thresholds)
     b1 = by_id(data.thresholds)["b1"].rows
     outside = {(int(s), int(y)) for s, y in b1[~b1["within"]][["start_year", "year"]].to_numpy()}
@@ -171,16 +187,16 @@ def test_the_run_of_the_plan_gives_its_verdicts(data: HindcastData) -> None:
     change of the mechanics cannot change the verdicts of the chapter without notice.
     """
     of_plan, beside = by_id(data.thresholds), by_id(data.thresholds_base_rule)
-    for results, outside, largest in ((of_plan, 7, 0.0670), (beside, 5, 0.0754)):
+    for results, outside, largest in ((of_plan, 7, 0.0680), (beside, 5, 0.0764)):
         rows = results["b1"].rows
         assert int((~rows["within"]).sum()) == outside
         assert float(rows["error"].abs().max()) == pytest.approx(largest, abs=5e-5)
     rows = of_plan["b3"].rows
     model = rows[rows["horizon"] == 5]["model"].to_numpy(dtype=float)
-    assert model[0] == pytest.approx(0.0367, abs=5e-5)
-    assert float(data.test_c.checks["expenditure_last_year"]) == pytest.approx(74_321, abs=0.5)
+    assert model[0] == pytest.approx(0.0349, abs=5e-5)
+    assert float(data.test_c.checks["expenditure_last_year"]) == pytest.approx(74_784, abs=0.5)
     level = float(data.test_c_base_rule.checks["expenditure_last_year"])
-    assert level == pytest.approx(75_311, abs=0.5)
+    assert level == pytest.approx(75_780, abs=0.5)
 
 
 def test_more_statements_of_the_chapter_hold(data: HindcastData) -> None:
@@ -213,10 +229,10 @@ def test_more_statements_of_the_chapter_hold(data: HindcastData) -> None:
     ].set_index(["source", "law", "horizon"])["mean"]
     for horizon in (1, 3, 5):
         assert statistics[("bsv", "then", horizon)] < statistics[("model", "later", horizon)]
-    # «Mit den Faktoren des Startjahres … b3 beim Horizont 5 verfehlt».
+    # «Mit den Faktoren des Startjahres … b3 beim Horizont 5 erfüllt, b3 noch knapper».
     rows = by_id(data.thresholds)["b3"].rows
-    limit = float(rows[rows["horizon"] == 5]["limit"].to_numpy(dtype=float)[0])
-    assert side_calculations()["start_factors_b3_h5_model"][0] > limit
+    model, limit = rows[rows["horizon"] == 5][["model", "limit"]].to_numpy(dtype=float)[0]
+    assert model < side_calculations()["start_factors_b3_h5_model"][0] < limit
 
 
 def test_without_threshold_the_model_misses_the_expenditure_more_than_the_bsv(
