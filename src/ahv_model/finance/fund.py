@@ -144,7 +144,7 @@ def investment_result(
         K(t) = \rho^{\text{nom}}(t)\,X(t)
             - c\,\max\bigl(F(t-1) - D^{\text{IV}}(t-1),\, 0\bigr) + \iota(t)\,D^{\text{IV}}(t-1)
 
-    with :math:`X(t) = F(t-1) - D^{\text{IV}}(t-1) - q\,A(t-1) + \tfrac12 U(t)`; on a negative
+    with :math:`X(t) = F(t-1) - D^{\text{IV}}(t-1) - q\,C(t-1) + \tfrac12 U(t)`; on a negative
     :math:`X(t)` the rate :math:`\rho^{\text{nom}}_{-}(t)` (@eq-anlageergebnis-negativ). The one
     formula of the investment result: the fund of the model and the reconciliation with the tables
     of the BSV both use it (Entscheide D-2.3, D-2.5 and D-2.6).
@@ -164,7 +164,7 @@ def investment_result(
         :math:`\rho^{\text{nom}}_{-}(t)`, the rate on a negative capital, share per year; by
         default ``return_rate``.
     tied_up : numpy.ndarray or float, optional
-        :math:`q\,A(t-1)`, money the insurance ties up and does not invest at the end of the
+        :math:`q\,C(t-1)`, money the insurance ties up and does not invest at the end of the
         year before, million francs.
     cost_rate : numpy.ndarray or float, optional
         :math:`c`, costs of managing the invested capital, share of it per year.
@@ -256,7 +256,7 @@ def carry_fund_forward(
         :math:`\rho^{\text{nom}}_{-}(t)` on a negative capital, share per year, ``[year]``; by
         default ``return_rate``.
     tied_up, cost_rate, loan_rate : numpy.ndarray, optional
-        :math:`q\,A(t-1)`, :math:`c` and :math:`\iota(t)` of :func:`investment_result`, ``[year]``;
+        :math:`q\,C(t-1)`, :math:`c` and :math:`\iota(t)` of :func:`investment_result`, ``[year]``;
         by default zero.
 
     Returns

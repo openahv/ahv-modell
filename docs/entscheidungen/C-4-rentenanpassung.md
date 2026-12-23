@@ -254,8 +254,8 @@ die drei festen Stände des Rechts nicht an, wohl aber den Lohn- und den Preisin
 `test_minimum_pension_follows_the_bsv_assumptions_to_1490_francs_in_2040`); `tests/test_pension_index_levels.py`
 (`test_every_file_of_the_past_brings_the_levels_of_its_ordinance` und
 `test_the_levels_belong_to_the_same_ordinance_as_the_components`: jede Datei der Prüfung an der Vergangenheit bringt
-die Indexstände ihrer Verordnung mit; `test_the_base_case_measures_from_the_levels_of_the_ordinance_2027`: der
-Basisfall misst ab den festen Ständen des Rechts, der Name des Tests stammt noch von der Regel bis Version 1.0).
+die Indexstände ihrer Verordnung mit; `test_the_base_case_measures_from_the_fixed_levels_of_the_law`: der
+Basisfall misst ab den festen Ständen des Rechts).
 
 **Festgelegt von:** der KI (Claude). Die festen Stände stehen in Gesetz und Verordnung.
 
