@@ -3,8 +3,8 @@
 # für den Link rechnet (tests/test_web_vorab.py).
 #
 # Wer einen Link in Unterlagen verwendet, trägt ihn hier ein: der Teil der Adresse nach «rechner.html#», so wie ihn «Link kopieren» gibt oder
-# lesbar wie unten. Die Version (`v=`), die geöffnete Karte (`regler=`) und der Zeitraum (`von=`, `bis=`) dürfen stehen bleiben, sie ändern das
-# Ergebnis nicht. Ein Link auf «Vorstellen» braucht je Variante eine Zeile. Ein Name, den das Modell nicht kennt, stoppt den Bau.
+# lesbar wie unten. Die Version (`v=`), die geöffnete Karte (`regler=`), der gezeigte Topf (`topf=`) und der Zeitraum (`von=`, `bis=`) dürfen stehen
+# bleiben, sie ändern das Ergebnis nicht. Ein Link auf «Vorstellen» braucht je Variante eine Zeile. Ein Name, den das Modell nicht kennt, stoppt den Bau.
 #
 # Von selbst dabei sind die Beispiele des Rechners (examples.yaml), jede unsichere Annahme mit jedem Wert und die zwei Läufe mit allen
 # vorsichtigen und allen günstigen zusammen (parameters/assumptions.yaml, Entscheid L-3.6).

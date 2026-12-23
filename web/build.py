@@ -789,9 +789,9 @@ def address_of(based_on: str, values: Mapping[str, Any]) -> str:
     return "&".join(scenario + [f"{key}={written(value)}" for key, value in values.items()])
 
 
-NO_SETTING = frozenset({"v", "regler", "von", "bis", "bsv", "rueck"})
-"""What an address may name besides settings and the scenario: its version, the open card, the
-period and the comparison series of the charts."""
+NO_SETTING = frozenset({"v", "regler", "topf", "von", "bis", "bsv", "rueck"})
+"""What an address may name besides settings and the scenario: its version, the card or the pot to
+show, the period and the comparison series of the charts."""
 
 
 def settings_of(address: str) -> tuple[str, dict[str, Any]]:

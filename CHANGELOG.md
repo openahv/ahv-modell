@@ -116,8 +116,15 @@ Referenzalter mehrere. Sie sind behoben. Eine Prüfung durch Fachleute steht aus
     2040 und 2070, den Grund, die Quellen und wer es klären könnte. Ein Klick rechnet mit dem anderen Wert, auch zusammen mit einer Reform. Jede
     Annahme steht in der Suche und hat einen eigenen Link (`rechner.html#u-<kennung>`).
   - *Das Ergebnis eines Links steht sofort da.* Für jede unsichere Annahme und die Links aus `web/links.yaml` rechnet der Bau das Ergebnis voraus.
-    Rechner und «Vorstellen» zeigen es, bis das Modell geladen ist (Entscheid G-3.6, Punkt 8). Auf dem Handy bleibt die Karte, auf die ein Link
-    zeigt, im Bild, auch wenn darüber die Grafik eines Topfs dazukommt.
+    Rechner und «Vorstellen» zeigen es, bis das Modell geladen ist (Entscheid G-3.6, Punkt 8).
+  - *Ein Link führt zu dem, worum es geht.* `regler=` öffnet die Karte eines Reglers, neu auch in einem Tab, in dem der Rechner schon offen ist.
+    `topf=birth_capital` und `topf=solidarity_fund` zeigen die Grafik des Topfs. Ein Link auf eine unsichere Annahme öffnet deren Karte. Auf dem
+    Handy bleibt das Ziel im Bild, auch wenn darüber noch etwas dazukommt.
+  - *Ein fremder Link überschreibt nichts Eigenes.* Wer eine Variante gespeichert hatte und danach einen fremden Link öffnete, sah ihn als «geänderte»
+    eigene Variante, und «Speichern» überschrieb sie. Jetzt ist nach einem Link keine Variante offen, und auch der letzte eigene Stand bleibt.
+  - *Kleinere Berichtigungen aus der Abnahme im Browser.* Eine Reform mit Übergang heisst «66 (schrittweise ab 2030)» statt «66 ab 2030». Bei der Einlage in
+    einen Topf steht «laufende Preise». Der Nullstrich einer Achse heisst «0 %» statt «0,0000 %», ein Tempo von null «bleibt gleich». Das Infofeld
+    der Grafik nennt mit eingeschaltetem Fächer, wo 8 von 10 Läufen liegen. «Vorführen» wartet, bis alle Folien gerechnet sind.
   - *Kein altes Ergebnis als fertiges.* Wer etwas ändert, während das Modell noch rechnet, sah kurz das Ergebnis der vorigen Einstellung mit dem
     Status «bereit». Jetzt bleibt «rechnet» stehen, auch beim Finanzierungsbedarf, beim Szenario und nach dem Zurücksetzen (Punkt 9).
   - *Punkte im Diagramm genau ziehen, auch mit dem Finger.* Beim ersten Schritt rutschte das Diagramm weg, weil oben Schilder dazukamen, und der Wert

@@ -28,7 +28,7 @@ import {
   zones,
 } from "./abbildungen.js";
 import { assumptionShort, describeSettings, idOfSetting, scenarioNumber, settingGroups, settingName, settingText, startsAtMeasured, startText } from "./beschreibung.js";
-import { hasValue, isAssumption, isTarget, readSettings, settingNumber, unfitting, writeSettings } from "./einstellung.js";
+import { assumptionOf, hasValue, isAssumption, isTarget, readSettings, settingNumber, unfitting, writeSettings } from "./einstellung.js";
 import { formatNumber, formatQuantity } from "./format.js";
 import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { fanFacts, fanNote, fanToggle, hasFan, ownFanControl, withFan, withOwnFan } from "./faecher.js";
@@ -39,7 +39,7 @@ import { createNeedBox } from "./bedarf.js";
 import { createRuns } from "./lauf.js";
 import { colourClass, createSolutions } from "./varianten.js";
 import { Rechenkern } from "./rechenkern.js";
-import { createPots, paidByAhv, paidInYear } from "./toepfe.js";
+import { createPots, paidByAhv, paidInYear, showPot } from "./toepfe.js";
 import { assumptionBehind, createUncertain, droppedTitles, overlapNotes } from "./unsicher.js";
 import { createPrepared } from "./vorab.js";
 import { choiceSelect, describe, effectTable, LEVEL } from "./wirkung.js";
@@ -116,17 +116,24 @@ function showCard(id) {
 }
 
 // Zeigt ein Link auf eine Karte, kommt oberhalb danach noch sein Ergebnis dazu, bei einem Topf samt Grafik. Auf dem Handy steht alles
-// untereinander, die Karte rutschte dort aus dem Bild. Sie bleibt darum darin, bis jemand die Seite bedient.
+// untereinander, die Karte rutschte dort aus dem Bild. Zeigt er auf die Grafik eines Topfs, gibt es sie erst mit dem Ergebnis. Darum zeigt die
+// Seite ihr Ziel nach jeder Änderung der Höhe wieder, bis jemand sie bedient.
 const stacked = matchMedia("(max-width: 63.99rem)"); // Ergebnis und Regler untereinander (site.css)
-function keepInView(node) {
-  const watch = new ResizeObserver(() => stacked.matches && scrollToPart(node));
+function keepInView(show) {
+  const watch = new ResizeObserver(show);
   const hands = ["pointerdown", "touchstart", "wheel", "keydown"];
   const stop = () => {
     watch.disconnect();
     for (const name of hands) removeEventListener(name, stop, true);
   };
   for (const name of hands) addEventListener(name, stop, true);
-  watch.observe(document.getElementById("rechner"));
+  // Der Kasten der Töpfe zählt für sich: Ist die andere Spalte länger, ändert ihre Grafik die Höhe des Ganzen nicht.
+  for (const part of document.querySelectorAll("#rechner, #rechner .toepfe")) watch.observe(part);
+}
+// Was ein Link nennt: die Karte eines Reglers («regler=») und die Grafik eines Topfs («topf=»).
+function askedFor(hash) {
+  const query = new URLSearchParams(hash.slice(1));
+  return { named: query.get("regler"), pot: query.get("topf") };
 }
 
 // Eine Fortsetzung (Wert nach dem Horizont) hat keine eigene Karte, sondern steht in der Karte der amtlichen Reihe.
@@ -690,6 +697,7 @@ function schedule(delay = 0) {
 // Jede fertige Änderung der Einstellung geht hier durch.
 function settled(delay = 0) {
   writeAddress();
+  saved.moved();
   invalidateEffects();
   schedule(delay);
 }
@@ -970,7 +978,7 @@ function stayOnPage(event) {
 }
 
 async function build() {
-  const wanted = new URLSearchParams(location.hash.slice(1)).get("regler");
+  const wanted = askedFor(location.hash);
   await start();
   const [loaded, regler, uncertain] = await Promise.all([loadJson("annahmen"), loadJson("regler"), loadJson("unsicher")]);
   annahmen = { ...loaded, uncertain };
@@ -1037,7 +1045,7 @@ async function build() {
     clear: resetAll,
     changed: () => nodes.refreshFigure?.(),
   });
-  saved.recognise();
+  saved.recognise(true);
   const featured = new Set(regler.groups.flatMap((group) => group.parameters));
   const scenario = toggle(
     t("rechner.ausgang"),
@@ -1058,6 +1066,14 @@ async function build() {
   nodes.showUncertain = () => {
     if (/^#(unsicher$|u-)/.test(location.hash)) uncertainty.open(location.hash.slice(1));
     else if (Object.keys(state.values).some(isAssumption)) uncertainty.node.open = true;
+  };
+  // Was ein Link zeigen will: die Grafik des Topfs, die er mit «topf=» nennt, oder die Karte, die er mit «regler=» nennt. Stellt er nur
+  // Annahmen um, ist es die Karte seiner Annahme, bei mehreren ihr Abschnitt. Sonst beginnt die Seite oben.
+  const showWanted = ({ named, pot }) => {
+    if (pot) return keepInView(() => showPot(pot));
+    const ids = Object.keys(state.values);
+    const part = named ? showCard(named) : ids.length && ids.every(isAssumption) ? uncertainty.open(ids.length > 1 ? "unsicher" : `u-${assumptionOf(annahmen, ids[0]).id}`) : null;
+    if (part) keepInView(() => stacked.matches && scrollToPart(part));
   };
   // Links das Ergebnis: Titel mit dem Stand des Modells, Einstellungen, Kennzahlen, Grafik. Was darunter genauer erklärt
   // (Lücke, Wirkung je Einstellung), steht am Laptop in derselben Spalte, auf dem Handy unter den Karten.
@@ -1103,28 +1119,30 @@ async function build() {
   renderSettings();
   showVersionNote();
   if (hasSettings()) calculate();
-  const card = wanted ? showCard(wanted) : null;
-  if (card) keepInView(card);
+  showWanted(wanted);
   document.addEventListener("click", stayOnPage);
   // Eine Bewegung endet mit dem Loslassen. Steht der Regler dann wieder genau dort, wo er war, meldet der Browser kein «change».
   for (const end of ["pointerup", "pointercancel", "touchend"]) addEventListener(end, () => setTimeout(settle));
   addEventListener("hashchange", () => {
+    const asked = askedFor(location.hash); // steht nachher nicht mehr in der Adresse
     // Ein Ziel auf der Seite (Sprungmarke oder Karte) ändert keine Einstellung; die Adresse nennt sie danach wieder.
     if (isTarget(location.hash)) {
-      const id = new URLSearchParams(location.hash.slice(1)).get("regler");
       nodes.showUncertain();
       writeAddress();
-      if (id) showCard(id);
+      if (asked.named) showCard(asked.named);
+      if (asked.pot) showPot(asked.pot);
       return;
     }
     readAddress();
-    saved.recognise();
     scenario.querySelector(`input[value="${state.scenario}"]`).checked = true;
     nodes.showChangedSliders();
     nodes.showUncertain();
     for (const card of cards.values()) card.draw(true);
     settled();
+    saved.recognise();
+    saved.draw();
     showOutdated();
+    showWanted(asked);
   });
   if (stand.runtime_available) startCalculator();
 }

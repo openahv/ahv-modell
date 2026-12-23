@@ -40,8 +40,9 @@ export function ticksFor(min, max, wanted) {
   const power = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((value) => value >= raw);
   const ticks = [];
-  for (let value = Math.floor(min / step) * step; value <= max + step * 0.999; value += step) {
-    ticks.push(Number(value.toPrecision(12)));
+  // Jeder Strich ist ein Vielfaches der Schrittweite. Wer sie aufaddiert, trifft die Null nicht genau, und an der Achse stünde «0,0000 %».
+  for (let count = Math.floor(min / step); count * step <= max + step * 0.999; count += 1) {
+    ticks.push(Number((count * step).toPrecision(12)));
   }
   return ticks;
 }
@@ -359,6 +360,8 @@ export function lineChart(container, getConfig) {
           .filter((series) => series.points[position] !== null && !(series.layer !== undefined && series.points[position] === 0))
           .map((series) => {
             const value = series.points[position];
+            const range = series.fanPoints?.find((band) => band.level === 80); // 8 von 10 Läufen (faecher.js)
+            const inYear = range && range.lo[position] !== null && range.hi[position] !== null ? [range.lo, range.hi].map((list) => formatQuantity(list[position], config.unit, texts)) : null;
             const gap = series === own && reference && reference.points[position] !== null ? value - reference.points[position] : null;
             return el(
               "span",
@@ -370,6 +373,7 @@ export function lineChart(container, getConfig) {
               series.spread?.[position] == null
                 ? null
                 : el("span", { class: "tipp-diff" }, t("grafik.band_tipp", { zahl: series.halfPoints ? t("grafik.band_punkte", { zahl: formatNumber(series.spread[position], 1) }) : formatQuantity(series.spread[position], config.unit, texts) })),
+              inYear ? el("span", { class: "tipp-diff" }, t("faecher.tipp", { von: inYear[0], bis: inYear[1] })) : null,
             );
           }),
       );

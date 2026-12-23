@@ -383,3 +383,49 @@ def test_nothing_the_person_saves_leaves_the_browser() -> None:
     # Solutions, draft and results lie in the storage of the browser, written in one file only.
     store = re.compile(r"localStorage\.setItem|indexedDB\.open")
     assert [name for name, text in scripts.items() if store.search(text)] == ["speicher.js"]
+
+
+def test_a_foreign_link_is_never_a_changed_solution_of_ones_own(tmp_path: Path) -> None:
+    """Whoever has a solution open and follows a link would overwrite it with «Speichern». Only the
+    own change survives a reload of the page as «geändert»."""
+    told = run_script(
+        tmp_path,
+        """
+const { addSolution, openedBy, removeSolution } = await open(1);
+const own = { inflation: 0.012 };
+const one = addSolution({ name: "Eigene", scenario: "base", values: own, version: "1" });
+const name = (id) => (id === null ? null : id === one.id ? "Eigene" : "?");
+const changed = { inflation: 0.013 }, link = { birth_capital_amount: 30000 };
+const text = (values) => JSON.stringify(values);
+const left = { id: one.id, setting: text(changed) }; // the tab stood at the own change
+const told = {
+  same: name(openedBy("base", own, text(own))),
+  other_scenario: name(openedBy("low", own, text(own))),
+  reloaded: name(openedBy("base", changed, text(changed), left)),
+  link_into_the_tab: name(openedBy("base", link, text(link), left)),
+  link_while_open: name(openedBy("base", link, text(link))),
+  changed_by_a_link: name(openedBy("base", changed, text(changed))),
+  nothing_set: name(openedBy("base", {}, text({}), { id: one.id, setting: text({}) })),
+};
+removeSolution(one.id);
+told.deleted_meanwhile = openedBy("base", changed, text(changed), left);
+show(told);
+""",
+    )
+    assert told == {
+        "same": "Eigene",
+        "other_scenario": None,
+        "reloaded": "Eigene",
+        "link_into_the_tab": None,
+        "link_while_open": None,
+        "changed_by_a_link": None,
+        "nothing_set": None,
+        "deleted_meanwhile": None,
+    }
+    script = (JS_DIR / "rechner.js").read_text(encoding="utf-8")
+    assert script.count("saved.recognise(true);") == 1  # the page loads
+    assert (
+        script.count("saved.recognise();\n    saved.draw();") == 1
+    )  # another link in the same tab
+    solutions = (JS_DIR / "varianten.js").read_text(encoding="utf-8")
+    assert "hasSettings() && !borrowed && !sameAs" in solutions  # nor is it the own last state
