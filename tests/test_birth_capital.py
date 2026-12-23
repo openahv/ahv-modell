@@ -281,6 +281,32 @@ def test_the_years_of_birth_add_up_to_the_pot() -> None:
     assert run(base()).birth_capital is None
 
 
+def test_each_sex_replaces_at_most_its_own_mean_pension() -> None:
+    """5000 francs per birth without return give 1000 men and 1000 women three pensions of 1666.67
+    francs a year. The AHV pays men 2000 and women 1000 francs on average: men save it the whole
+    pension of the pot, women only their 1000 francs, 1.667 + 1.0 million a year together."""
+    years = np.arange(2025, 2065)
+    n, n_ages = len(years), 8
+    q = np.zeros((n, 2, n_ages))
+    q[:, :, 5:] = 1.0  # nobody lives beyond age 4
+    per_birth = np.zeros(n)
+    per_birth[3] = 5000.0  # one cohort, born 2028
+    result = capital_fund(
+        years=years,
+        births=np.full((n, 2), 1000.0),
+        death_probability=q,
+        reference_age=np.full((n, 2, n_ages), 2.0),
+        nominal_return=np.zeros(n),
+        price_index=np.ones(n),
+        per_birth=per_birth,
+        mean_pension=np.tile([2000.0, 1000.0], (n, 1)),
+    )
+    ages_2_to_4 = slice(5, 8)  # the years 2030 to 2032
+    np.testing.assert_allclose(result.payouts[ages_2_to_4], 2 * 5.0 / 3)
+    np.testing.assert_allclose(result.relief[ages_2_to_4], 5.0 / 3 + 1.0)
+    assert result.relief.sum() == pytest.approx(3 * (5.0 / 3 + 1.0))
+
+
 def pension_by_hand(alive: list[float], age: int = 65) -> float:
     """Yearly pension for the children of 2030 at prices of 2030, by a textbook formula.
 
