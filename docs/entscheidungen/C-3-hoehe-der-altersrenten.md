@@ -289,16 +289,16 @@ Nicht veröffentlicht sind die Wirkung nach Geschlecht, ihre Verteilung, die Wir
 - Die Zahl nach Geschlecht aufteilen (Frauen 99 Franken): Das Gewicht der Männer und Frauen in der Zahl 81 ist nicht veröffentlicht; eine Aufteilung wäre erfunden.
 - Die Gutschriften an die Erwerbstätigkeit der Frauen binden: keine amtliche Verteilung der Einkommen, kein Wert für die Wirkung.
 
-**Wirkung:** Basisfall, «BFS tief» und «BFS hoch»: keine, bitgleich (Test `tests/test_credits.py`). Mit dem Regler ([Kernzahlen der Läufe](kernzahlen.md)): Wirken die Gutschriften ab 2027 nur halb so stark (`gutschriften_halbe_hoehe`), liegt die Neurente um 0,023 Minimalrenten (1,5 Prozent) tiefer, die Ausgaben 2040 um 0,87, 2070 um 1,47 und 2130 um 1,40 Prozent; der Fonds liegt 2040 bei 35,9 statt 29,8 Prozent einer Jahresausgabe und 2070 bei −68,7 statt −111,8. Bei anderthalbfacher Wirkung (`gutschriften_anderthalbfache_hoehe`) steigen die Ausgaben um denselben Betrag, und der Fonds liegt 2040 bei 23,7, 2070 bei −153,7 Prozent. Auf 2130 wirkt die Annahme über Jahrzehnte aufsummiert: 92,7 und −285,0 Prozent statt −98,7.
+**Wirkung:** Basisfall, «BFS tief» und «BFS hoch»: keine, bitgleich (Test `tests/test_credits.py`). Mit dem Regler ([Kernzahlen der Läufe](kernzahlen.md)): Wirken die Gutschriften ab 2027 nur halb so stark (`gutschriften_halbe_hoehe`), liegt die Neurente um 0,023 Minimalrenten (1,5 Prozent) tiefer, die Ausgaben 2040 um 0,85, 2070 um 1,47 und 2130 um 1,40 Prozent; der Fonds liegt 2040 bei 35,7 statt 29,8 Prozent einer Jahresausgabe und 2070 bei −69,1 statt −111,8. Bei anderthalbfacher Wirkung (`gutschriften_anderthalbfache_hoehe`) steigen die Ausgaben um denselben Betrag, und der Fonds liegt 2040 bei 23,9, 2070 bei −153,3 Prozent. Auf 2130 wirkt die Annahme über Jahrzehnte aufsummiert: 91,8 und −284,1 Prozent statt −98,7.
 
 **Spanne.** Der Bund nennt 50 bis 100 Franken, das Modell nimmt die Mitte. Die Wirkung des Reglers ist darum um ein Drittel unsicher. Halb so hohe Gutschriften ab 2027
 (Test `test_the_range_of_the_federal_administration_moves_the_effect_by_a_third`):
 
 | Mittlere Erhöhung der Rente | Ausgaben 2040 | Ausgaben 2070 | Fonds 2040 | Fonds 2070 |
 |---|---|---|---|---|
-| 50 Franken im Monat | −0,58 % | −0,98 % | 33,8 % | −83,2 % |
-| **75 Franken (Voreinstellung)** | **−0,87 %** | **−1,47 %** | **35,9 %** | **−68,7 %** |
-| 100 Franken | −1,16 % | −1,97 % | 37,9 % | −54,0 % |
+| 50 Franken im Monat | −0,57 % | −0,98 % | 33,7 % | −83,5 % |
+| **75 Franken (Voreinstellung)** | **−0,85 %** | **−1,47 %** | **35,7 %** | **−69,1 %** |
+| 100 Franken | −1,14 % | −1,97 % | 37,7 % | −54,6 % |
 
 Im Basisfall ändert die Spanne nichts, weil die Gutschriften schon im gemessenen Rentenniveau stecken. Eine Zahl nach Geschlecht oder eine neuere Studie
 des Bundes gibt es nicht: Der Jahresbericht 2024 zur Forschung des BSV nennt keine, und eine Suche am 22.12.2026 fand keine.
