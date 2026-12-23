@@ -44,13 +44,15 @@ Teil von [D Finanzen](README.md#d-finanzen). Begriffe: [Begriffe und Abkürzunge
 
 **Frage:** Wer zahlt das Kapital, und welche Rendite erzielt es?
 
-**Entscheid:** Die AHV zahlt die Einlagen, umschaltbar auf den Bund. Der Topf hat eine eigene Rendite ohne Bezug zum AHV-Fonds: 5 Prozent nominal, 1 Prozent Teuerung und 0,3 Prozent Kosten ergeben 3,66 Prozent real, alle drei einstellbar.
+**Entscheid:** Die AHV zahlt die Einlagen, umschaltbar auf Bund oder Bund und Kantone. Der Topf hat eine eigene Rendite ohne Bezug zum AHV-Fonds: 5 Prozent nominal, 1 Prozent Teuerung und 0,3 Prozent Kosten ergeben 3,66 Prozent real, alle drei einstellbar.
 
 1. Rendite: $r = \frac{1 + n}{1 + i} - 1 - k$ mit der nominalen Rendite $n$, der Teuerung $i$ und den Kosten für Verwaltung und Anlage $k$ (Gleichung `@eq-kap-rendite`). Mit den Vorgaben: $1{,}05 / 1{,}01 - 1 - 0{,}003 = 0{,}0366$.
 2. Massgebend ist die reale Rendite $r$. Das Modell schreibt sie mit seiner eigenen Teuerung $\pi_t$ fort: nominal $(1 + r)(1 + \pi_t) - 1$. Die Teuerung $i$ dient nur der Umrechnung; sie ändert keinen Preis im Modell.
 3. AHV zahlt (Vorgabe): Die Einlagen sind eine Ausgabe der AHV und belasten ihren Fonds. Die Webseite nennt sie als Teil der Ausgaben.
 4. Bund zahlt: Die Einlagen stehen ausserhalb der Rechnung der AHV, als eigene Linie.
-5. Für den Solidaritätsfonds gelten dieselben Vorgaben mit eigenen Reglern ([Entscheid D-6.4](D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-4)). Ströme zählen für das halbe Jahr, wie im AHV-Fonds ([Entscheid D-2.3 (Anlageergebnis)](D-2-fonds-und-anlageergebnis.md#d-2-3)).
+5. Bund und Kantone zahlen wie bei den Ergänzungsleistungen (EL): Die Einlagen stehen ebenfalls ausserhalb der AHV. Der Bund trägt fünf Achtel des Teils der Existenzsicherung, also 30,5 Prozent, die Kantone 69,5 Prozent ([Entscheid D-6.3](D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-3)). Für den AHV-Fonds ist das gleich wie «Bund zahlt».
+6. Die Webseite nennt bei jeder Wahl, wer wie viel trägt. Zahlt die AHV, trägt der Bund 20,2 Prozent über den Bundesbeitrag mit (Entscheid D-5.4).
+7. Für den Solidaritätsfonds gelten dieselben Vorgaben mit eigenen Reglern ([Entscheid D-6.4](D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-4)). Ströme zählen für das halbe Jahr, wie im AHV-Fonds ([Entscheid D-2.3 (Anlageergebnis)](D-2-fonds-und-anlageergebnis.md#d-2-3)).
 
 Gilt ab Version 1.1. Vorher (unveröffentlicht) war die Rendite die des AHV-Fonds (2 Prozent real) plus ein Unterschied, und die Vorgabe war «Bund zahlt».
 
@@ -60,7 +62,7 @@ Die 5 Prozent sind die Annahme einer Rückmeldung aus der Fachdiskussion, kein a
 
 Die reale Rendite ist die massgebende Grösse, weil die Teuerung sonst zweimal vorkäme: im Topf und im Preisindex des Modells. Mit den Vorgaben gibt es keinen Widerspruch, denn das BSV rechnet ab 2030 ebenfalls mit 1 Prozent. Stellt jemand die Teuerung des Modells auf 2 Prozent, steigen Löhne, Renten und Einlagen mit, und die nominale Rendite des Topfs steigt auf 5,7 Prozent; real bleibt sie gleich. Aktien und Immobilien sind Sachwerte, deren Erträge auf lange Sicht mit den Preisen steigen; eine feste nominale Rendite bei höherer Teuerung wäre die schlechtere Annahme.
 
-Die AHV zahlt in der Vorgabe, weil die Einlagen Ausgaben sind und dort sichtbar sein sollen, wo man die Kosten der Reform sucht: in den Ausgaben und im Fonds der AHV. Wer wirklich zahlt, müsste ein Gesetz festlegen; heute lässt Art. 107 Abs. 1 AHVG solche Einlagen aus dem Ausgleichsfonds nicht zu. Beide Wege beantworten je eine andere Frage: was die Reform die AHV kostet, wenn sie sie selbst trägt, und was sie ihr bringt, wenn der Bund zahlt.
+Die AHV zahlt in der Vorgabe, weil die Einlagen Ausgaben sind und dort sichtbar sein sollen, wo man die Kosten der Reform sucht: in den Ausgaben und im Fonds der AHV. Wer wirklich zahlt, müsste ein Gesetz festlegen; heute lässt Art. 107 Abs. 1 AHVG solche Einlagen aus dem Ausgleichsfonds nicht zu. Jeder Weg beantwortet eine andere Frage: was die Reform die AHV kostet, wenn sie sie selbst trägt, was sie ihr bringt, wenn der Bund zahlt, und wie sich die Last auf Bund und Kantone verteilt, wenn die Einlagen über die EL laufen. Für den dritten Weg gibt es heute keine Rechtsgrundlage: Art. 13 ELG teilt nur die EL selbst auf. Das Modell überträgt dieses Verhältnis auf die Einlagen, weil «über die EL» sonst eine eigene, unbelegte Aufteilung bräuchte.
 
 **Grenzen:** Das Modell rechnet jedes Jahr mit derselben Rendite. In Wirklichkeit schwanken die Kurse stark (schlechtestes Jahr der Schweizer Aktien: −34 Prozent, 2008). Sobald der Topf auszahlt, braucht er jedes Jahr flüssige Mittel. Eine Reserve dafür rentiert weniger, und in einem schlechten Jahr müsste er mit Verlust verkaufen. Beides senkt die Rendite nahe der Auszahlung; wie viel das ausmacht, zeigen die Zeilen mit tieferer Rendite in der Tabelle.
 
@@ -71,6 +73,7 @@ Die AHV zahlt in der Vorgabe, weil die Einlagen Ausgaben sind und dort sichtbar 
 - `bsv_fp_2026_exogene_annahmen`: BSV, S. 1, Jahresteuerung (1,0 Prozent ab 2030).
 - `bsv_fp_2026_lesehilfe`: BSV, S. 4, Kommentar 11 (2 Prozent real für den AHV-Fonds).
 - `ausgleichsfondsgesetz_2019`: Art. 3 Abs. 5 (jederzeit genügend Liquidität).
+- `elg_2026`: ELG, Art. 13 Abs. 1 und 2, S. 13 (wie Bund und Kantone die EL tragen).
 - `ahvg_2026`: AHVG, Art. 107 Abs. 1 (womit der Ausgleichsfonds belastet wird).
 
 **Verworfene Alternativen:**
@@ -80,13 +83,13 @@ Die AHV zahlt in der Vorgabe, weil die Einlagen Ausgaben sind und dort sichtbar 
 - Nur die Finanzierung durch den Bund: verdeckt, was die Reform kostet.
 - Anlage mit schwankender Rendite: Die Unsicherheit zeigt die Empfindlichkeit; ein Zufallsmodell für Aktien ist nicht Teil des Modells.
 
-**Wirkung:** Mit 30’000 Franken ab 2030 liegen Ende 2095 688 Mrd. Franken im Topf (Preise von 2025), davon 170 Mrd. einbezahlt. Bei 4 Prozent nominal (2,67 Prozent real) sind es 455, bei 3 Prozent 309 und bei 6 Prozent 1’064 Mrd. Franken. Zahlt die AHV die Einlagen in beide Töpfe, sinkt ihr Fonds 2070 auf −221,7 statt −86,4 Prozent einer Jahresausgabe und liegt 2130 bei 146,9 statt 27,2 Prozent. Zahlt der Bund, bleibt der AHV-Fonds bis 2094 unverändert und erreicht 2130 739,0 Prozent (Tabelle in [Empfindlichkeit der zwei Töpfe](../hebel-empfindlichkeit.md), erzeugt von `scripts/hebel_empfindlichkeit.py`).
+**Wirkung:** Mit 30’000 Franken ab 2030 liegen Ende 2095 688 Mrd. Franken im Topf (Preise von 2025), davon 170 Mrd. einbezahlt. Bei 4 Prozent nominal (2,67 Prozent real) sind es 455, bei 3 Prozent 309 und bei 6 Prozent 1’064 Mrd. Franken. Zahlt die AHV die Einlagen in beide Töpfe, sinkt ihr Fonds 2070 auf −221,7 statt −86,4 Prozent einer Jahresausgabe und liegt 2130 bei 146,9 statt 27,2 Prozent. Zahlt der Bund, allein oder mit den Kantonen, bleibt der AHV-Fonds bis 2094 unverändert und erreicht 2130 739,0 Prozent. Von den Einlagen in beide Töpfe im Jahr 2030 (2,88 Mrd. Franken zu Preisen von 2025) tragen im dritten Weg der Bund 0,88 und die Kantone 2,00 Mrd. (Tabelle in [Empfindlichkeit der zwei Töpfe](../hebel-empfindlichkeit.md), erzeugt von `scripts/hebel_empfindlichkeit.py`).
 
-**Im Modell:** Parameter `birth_capital_nominal_return`, `birth_capital_inflation`, `birth_capital_cost_rate`, `birth_capital_financed_by_ahv` und dieselben mit `solidarity_fund_`; Gleichungen `@eq-kap-rendite` und `@eq-kap-kapital`; Funktionen `own_real_return` in `src/ahv_model/reforms/capital.py` und `pot_real_return` in `src/ahv_model/reforms/__init__.py`; Spalten `birth_capital_payments_ahv` und `birth_capital_payments_federal` der Jahrestabelle.
+**Im Modell:** Parameter `birth_capital_nominal_return`, `birth_capital_inflation`, `birth_capital_cost_rate`, `birth_capital_financed_by_ahv` und dieselben mit `solidarity_fund_`; Gleichungen `@eq-kap-rendite` und `@eq-kap-kapital`; Funktionen `own_real_return` in `src/ahv_model/reforms/capital.py`, `pot_real_return` in `src/ahv_model/reforms/__init__.py` und `federal_share_of_el` in `src/ahv_model/benefits/supplementary.py`; Spalten `birth_capital_payments_ahv`, `birth_capital_payments_federal` und `birth_capital_payments_cantons` der Jahrestabelle; wer wie viel trägt in `src/ahv_model/web_pots.py`.
 
-**Regler:** ja: Rendite 0 bis 8 Prozent, Teuerung 0 bis 4 Prozent, Kosten 0 bis 2 Prozent, je in Stufen von 0,1; Zahler AHV oder Bund.
+**Regler:** ja: Rendite 0 bis 8 Prozent, Teuerung 0 bis 4 Prozent, Kosten 0 bis 2 Prozent, je in Stufen von 0,1; Zahler AHV, Bund oder Bund und Kantone.
 
-**Geprüft:** `tests/test_birth_capital.py` (`test_real_return_comes_from_nominal_return_inflation_and_cost`, `test_the_pots_do_not_depend_on_the_return_of_the_ahv_fund`, `test_the_real_return_holds_with_another_inflation_of_the_model`, `test_capital_balance_closes_every_year`, `test_ahv_financing_is_an_expenditure_the_federal_way_is_not`, `test_higher_return_gives_more_relief`).
+**Geprüft:** `tests/test_birth_capital.py` (`test_real_return_comes_from_nominal_return_inflation_and_cost`, `test_the_pots_do_not_depend_on_the_return_of_the_ahv_fund`, `test_the_real_return_holds_with_another_inflation_of_the_model`, `test_capital_balance_closes_every_year`, `test_ahv_financing_is_an_expenditure_the_federal_way_is_not`, `test_confederation_and_cantons_pay_like_the_el`, `test_higher_return_gives_more_relief`), `tests/test_web_pots.py` (`test_who_bears_the_payments_of_the_first_year`, `test_what_the_page_shows_as_borne_by_the_fund_is_what_the_fund_loses`).
 
 **Festgelegt von:** der KI (Claude).
 

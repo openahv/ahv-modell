@@ -822,7 +822,7 @@ class Sheet:
                 amount = amount * self.price / self.price[start - FIRST]
             deposit = amount * self.births.sum(axis=0) / 1e6
             self.deposits[name] = deposit
-            if self.number(f"{name}_financed_by_ahv"):
+            if self.number(f"{name}_financed_by_ahv") == 1:  # 0 and 2: outside the AHV
                 self.expenditure = self.expenditure + deposit
                 if not self.number(f"{name}_in_federal_base"):
                     self.outside_federal_base = self.outside_federal_base + deposit
@@ -898,7 +898,8 @@ class Sheet:
         self.supplementary = cases * per_case / 1e6
         nominal = (1 + self.real_return("solidarity_fund")) * (1 + self.inflation) - 1
         deposit = self.deposits["solidarity_fund"]
-        first = self.number("solidarity_fund_payout_start_year")
+        first = self.number("solidarity_fund_start_year")
+        first += self.number("solidarity_fund_payout_after_years")
         self.pot, self.pot_payout = np.zeros(N), np.zeros(N)
         for t in range(1, N):
             half = 1 + nominal[t] / 2

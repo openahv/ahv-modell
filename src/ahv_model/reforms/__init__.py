@@ -19,6 +19,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from ahv_model.benefits.supplementary import federal_share_of_el
 from ahv_model.demography import DemographyResults
 from ahv_model.finance.fund import nominal_return
 from ahv_model.parameters import ResolvedParameters
@@ -47,6 +48,10 @@ YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
         "Kapital pro Geburt: Einlagen, die der Bund zahlt (ausserhalb der AHV)",
         "Mio. Franken",
     ),
+    "birth_capital_payments_cantons": (
+        "Kapital pro Geburt: Einlagen, die die Kantone zahlen (ausserhalb der AHV)",
+        "Mio. Franken",
+    ),
     "birth_capital_payments_outside_federal_base": (
         "Kapital pro Geburt: Einlagen der AHV, auf die der Bund keinen Beitrag zahlt",
         "Mio. Franken",
@@ -72,6 +77,10 @@ SOLIDARITY_COLUMNS: dict[str, tuple[str, str]] = {
     ),
     "solidarity_fund_payments_federal": (
         "Solidaritätsfonds: Einlagen, die der Bund zahlt (ausserhalb der AHV)",
+        "Mio. Franken",
+    ),
+    "solidarity_fund_payments_cantons": (
+        "Solidaritätsfonds: Einlagen, die die Kantone zahlen (ausserhalb der AHV)",
         "Mio. Franken",
     ),
     "solidarity_fund_payments_outside_federal_base": (
@@ -103,6 +112,10 @@ AT_2025_PRICES = (
 )
 """Columns of the levers that the yearly table also holds at prices of 2025
 (``<name>_2025_prices``)."""
+
+FEDERAL, AHV, LIKE_EL = 0, 1, 2
+"""Who pays the payments of a pot (parameter ``<pot>_financed_by_ahv``): the Confederation, the AHV,
+or the Confederation and the cantons in the proportion in which they pay the EL."""
 
 EXPENDITURE_COLUMNS = ("birth_capital_payments_ahv", "solidarity_fund_payments_ahv")
 """Columns that count as an expenditure of the AHV (items of the accounting check)."""
@@ -160,16 +173,23 @@ def _by_payer(
     """The payments of a pot by payer, and the part without a federal contribution.
 
     The AHV pays (an expenditure of the AHV, on which the Confederation pays its share of Art. 103
-    AHVG if the setting says so) or the Confederation pays outside the AHV (Entscheide D-5.2 and
-    D-5.4).
+    AHVG if the setting says so), or the payments stay outside the AHV: the Confederation pays them
+    alone, or the Confederation and the cantons in the proportion in which they pay the EL
+    (Entscheide D-5.2, D-5.4 and D-6.3).
     """
     zero = np.zeros(len(payments))
-    from_ahv = parameters.at_start(f"{pot}_financed_by_ahv") > 1 / 2
+    payer = round(parameters.at_start(f"{pot}_financed_by_ahv"))
     in_base = parameters.at_start(f"{pot}_in_federal_base") > 1 / 2
+    federal = {
+        FEDERAL: payments,
+        AHV: zero,
+        LIKE_EL: federal_share_of_el(parameters) * payments,
+    }[payer]
     return {
-        f"{pot}_payments_ahv": payments if from_ahv else zero,
-        f"{pot}_payments_federal": zero if from_ahv else payments,
-        f"{pot}_payments_outside_federal_base": payments if from_ahv and not in_base else zero,
+        f"{pot}_payments_ahv": payments if payer == AHV else zero,
+        f"{pot}_payments_federal": federal,
+        f"{pot}_payments_cantons": payments - federal if payer == LIKE_EL else zero,
+        f"{pot}_payments_outside_federal_base": payments if payer == AHV and not in_base else zero,
     }
 
 
@@ -281,7 +301,10 @@ def run_solidarity_fund(
             births=demography.population.births.sum(axis=1),
             per_birth=per_birth,
             nominal_return=_pot_nominal_return(parameters, "solidarity_fund"),
-            payout_start=int(parameters.at_start("solidarity_fund_payout_start_year")),
+            payout_start=int(
+                parameters.at_start("solidarity_fund_start_year")
+                + parameters.at_start("solidarity_fund_payout_after_years")
+            ),
             payout_share=parameters.at_start("solidarity_fund_payout_share"),
             demand=demand,
             lasting=parameters.at_start("solidarity_fund_lasting_payout") > 1 / 2,

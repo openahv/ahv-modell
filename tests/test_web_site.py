@@ -694,6 +694,8 @@ DYNAMIC_PREFIXES = {
     "rohwert.",
     "toepfe.",
     "toepfe.birth_capital.text",
+    "toepfe.traeger_",
+    "toepfe.zahler_",
     "topfkarte.",
     "topfkarte.dauer",
     "topfkarte.gruppe.",
@@ -711,7 +713,7 @@ DYNAMIC_PREFIXES = {
 def pot_keys() -> set[str]:
     """The keys of the pots (``toepfe.js``): per pot, per row of «Wer zahlt was?», per setting.
 
-    A setting with the range 0 to 1 in one step has a name for both choices.
+    A setting with the range 0 to 1 or 0 to 2 in steps of one has a name for every choice.
     """
     pots = web_pots.POTS
     keys = {f"grafik.toepfe_preise_{prices}" for prices in ("2025", "laufend")}
@@ -719,7 +721,9 @@ def pot_keys() -> set[str]:
         f"toepfe.{pot}.{part}"
         for pot in pots
         for part in ("titel", "grafik", "text", "lesen", "zusammenfassung")
-    } | {"toepfe.solidarity_fund.text_leer", "toepfe.solidarity_fund.lesen_leer"}
+    } | {f"toepfe.solidarity_fund.lesen_{state}" for state in ("leer", "offen")}
+    keys |= {f"toepfe.zahler_{payer}" for payer in web_pots.PAYERS.values()}
+    keys |= {f"toepfe.traeger_{payer}" for payer in (*web_pots.PAYERS.values(), "ahv_allein")}
     keys |= {
         f"{key}{timing}"
         for key in ("toepfe.birth_capital.text", "topfkarte.dauer")
@@ -727,7 +731,9 @@ def pot_keys() -> set[str]:
     }
     parts = ("topf", "zahlt", "geld", "entlastet")
     keys |= {f"werzahlt.kopf_{part}" for part in parts}
-    keys |= {f"werzahlt.{row}.{part}" for row in ("ahv", "el", *pots) for part in parts}
+    keys |= {
+        f"werzahlt.{row}.{part}" for row in ("ahv", "gutschriften", "el", *pots) for part in parts
+    }
     keys |= {f"topfkarte.{pot}.{part}" for pot in pots for part in ("wozu", "wer")}
     keys |= {
         f"topfkarte.gruppe.{group}"
@@ -739,8 +745,9 @@ def pot_keys() -> set[str]:
             keys.add(f"topfkarte.{parameter_id.removeprefix(lever.removesuffix('amount'))}")
             slider = parameters[parameter_id].slider
             assert slider is not None
-            if (slider.min, slider.max, slider.step) == (0.0, 1.0, 1.0):
-                keys |= {f"wahl.{parameter_id}.{choice}" for choice in (0, 1)}
+            if slider.min == 0.0 and slider.step == 1.0 and slider.max <= 2.0:
+                choices = range(int(slider.max) + 1)
+                keys |= {f"wahl.{parameter_id}.{choice}" for choice in choices}
     return keys
 
 

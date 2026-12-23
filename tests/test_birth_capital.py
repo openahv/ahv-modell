@@ -102,6 +102,32 @@ def test_ahv_financing_is_an_expenditure_the_federal_way_is_not() -> None:
         assert np.allclose(items, table["expenditure"], rtol=1e-9)
 
 
+@pytest.mark.parametrize("pot", ["birth_capital", "solidarity_fund"])
+def test_confederation_and_cantons_pay_like_the_el(pot: str) -> None:
+    """The third payer: 5/8 of the 48.9 percent for the cost of living is 30.5 percent for the
+    Confederation, the cantons pay 69.5 percent (Art. 13 ELG, Entscheid D-6.3).
+
+    The AHV sees no difference to payments of the Confederation alone, and the pot neither.
+    """
+    amount = {f"{pot}_amount": 30000.0}
+    like_el = run(with_values(**amount, **{f"{pot}_financed_by_ahv": 2.0})).yearly
+    federal = run(with_values(**amount, **{f"{pot}_financed_by_ahv": 0.0})).yearly
+    paid = like_el[f"{pot}_payments"]
+    assert like_el[f"{pot}_payments_federal"].loc[2030] / paid.loc[2030] == pytest.approx(
+        0.625 * 0.48866, rel=1e-4
+    )
+    both = like_el[f"{pot}_payments_federal"] + like_el[f"{pot}_payments_cantons"]
+    assert both.to_numpy() == pytest.approx(paid.to_numpy())
+    ratio = like_el["el_ahv_federal"] / like_el["el_ahv_total"]
+    assert (like_el[f"{pot}_payments_federal"] / paid).loc[2030:].to_numpy() == pytest.approx(
+        ratio.loc[2030:].to_numpy()
+    )
+    split = [f"{pot}_payments_federal", f"{pot}_payments_cantons"]
+    pd.testing.assert_frame_equal(like_el.drop(columns=split), federal.drop(columns=split))
+    assert (federal[f"{pot}_payments_cantons"] == 0.0).all()
+    assert (like_el[f"{pot}_payments_ahv"] == 0.0).all()
+
+
 def test_federal_contribution_follows_the_payments_of_the_ahv_unless_switched_off() -> None:
     """Art. 103 AHVG: 20.2 percent of the yearly expenditure of the insurance, without exception.
 

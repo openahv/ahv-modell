@@ -150,6 +150,21 @@ def test_solidarity_fund_runs_empty_and_the_ahv_pays_only_when_it_finances() -> 
     assert federal["el_ahv_after_fund"].to_numpy() == pytest.approx(rest.to_numpy())
 
 
+def test_the_payout_begins_a_number_of_years_after_the_first_payment() -> None:
+    """65 years by default (2030 to 2095). A later first payment takes the payout with it; another
+    reference age does not, because the pot belongs to no year of birth (Entscheid D-6.4)."""
+    for changes, first in (
+        ({}, 2095),
+        ({"solidarity_fund_start_year": 2040.0}, 2105),
+        ({"solidarity_fund_payout_after_years": 50.0}, 2080),
+        ({"solidarity_fund_start_year": 2040.0, "solidarity_fund_payout_after_years": 0.0}, 2040),
+        ({"reference_age_men": 66.0, "reference_age_women": 66.0}, 2095),
+    ):
+        yearly = run(with_values(solidarity_fund_amount=5000.0, **changes)).yearly
+        paid = yearly["solidarity_fund_payouts"]
+        assert paid.index[paid > 0.0][0] == first, changes
+
+
 def test_the_calculation_of_the_expert_feedback() -> None:
     """About 100 billion francs in 2095 and about 3.5 billion a year for ever.
 

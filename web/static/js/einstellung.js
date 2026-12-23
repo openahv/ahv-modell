@@ -43,6 +43,16 @@ export function readSetting(entry, text) {
 // Karte eines Reglers («#regler=…»). Wer ihm folgt, behält seine Einstellung.
 export const isTarget = (hash) => /^#(regler=[^&]*|[^=]+)$/.test(hash);
 
+// Alte Links nennen beim Solidaritätsfonds ein festes Auszahlungsjahr. Der Regler zählt heute die Jahre ab der ersten Einlage;
+// der Link gibt dasselbe Jahr. Liegt es vor der ersten Einlage, zahlt der Topf ab der ersten Einlage, wie früher.
+const OLD_PAYOUT_YEAR = "solidarity_fund_payout_start_year";
+function fromOldPayoutYear(annahmen, query) {
+  const start = annahmen.parameters.solidarity_fund_start_year;
+  const own = query.has("solidarity_fund_start_year") ? readSetting(start, query.get("solidarity_fund_start_year")) : null;
+  const year = Number(query.get(OLD_PAYOUT_YEAR));
+  return Number.isInteger(year) ? readSetting(annahmen.parameters.solidarity_fund_payout_after_years, Math.max(0, year - (own ?? start.values.base))) : null;
+}
+
 // Alle Einstellungen und das Ausgangsszenario aus dem Teil einer Adresse nach «#». «v» ist die Version des Modells,
 // mit der der Link entstand. «dropped» nennt die Angaben, die der Rechner weglässt: Regler, die es nicht (mehr) gibt, und
 // Werte, die er nicht lesen kann oder die ausserhalb des Reglerbereichs liegen. Namen von Parametern haben einen
@@ -52,6 +62,12 @@ export function readSettings(annahmen, scenarios, hash) {
   const values = {};
   const dropped = [];
   for (const [id, text] of query) {
+    if (id === OLD_PAYOUT_YEAR) {
+      const years = fromOldPayoutYear(annahmen, query);
+      if (years !== null) values.solidarity_fund_payout_after_years = years;
+      else dropped.push(id);
+      continue;
+    }
     const entry = annahmen.parameters[id];
     if (!entry && !id.includes("_")) continue;
     const setting = entry?.slider?.offered ? readSetting(entry, text) : null;

@@ -32,6 +32,17 @@ Referenzalter 65, Rendite wie in der Vorgabe, die AHV zahlt die Einlagen; ohne S
 | 5 % | 3,66 % | 110,5 | 4,4 | 55 | 2113 |
 | 6 % | 4,65 % | 169,5 | 8,0 | 100 | nach 2130 |
 
+## Solidaritätsfonds: wie lange das Geld angelegt ist
+
+Erste Einlage 2030, dauerhafte Auszahlung, Rendite wie in der Vorgabe.
+
+| Jahre bis zur Auszahlung | Auszahlung ab | Topf Ende dieses Jahres (Mrd. Fr.) | dauerhafte Auszahlung pro Jahr (Mrd. Fr.) | Anteil der EL zur AHV in diesem Jahr (%) |
+| --- | --- | --- | --- | --- |
+| 45 | 2075 | 47,5 | 2,1 | 31 |
+| 55 | 2085 | 73,4 | 3,1 | 41 |
+| 65 | 2095 | 110,5 | 4,4 | 55 |
+| 75 | 2105 | 163,7 | 6,3 | 73 |
+
 ## Gegenprobe: 100 oder 110 Milliarden Franken im Jahr 2095
 
 | Schritt | Topf Ende 2094 (Mrd. Fr.) |
@@ -43,12 +54,13 @@ Referenzalter 65, Rendite wie in der Vorgabe, die AHV zahlt die Einlagen; ohne S
 
 ## Wer die Einlagen zahlt (beide Töpfe)
 
-| Zahler | AHV-Fonds 2040 (%) | AHV-Fonds 2070 (%) | AHV-Fonds 2100 (%) | AHV-Fonds 2130 (%) | Ausgabe der AHV 2030 (Mrd. Fr.) | davon trägt der AHV-Fonds (Mrd. Fr.) |
-| --- | --- | --- | --- | --- | --- | --- |
-| ohne Töpfe | 35,8 | −86,4 | −150,6 | 27,2 | 0,0 | 0,0 |
-| AHV, Bund zahlt 20,2 % mit (Vorgabe) | −1,8 | −221,7 | −420,6 | 146,9 | 2,88 | 2,30 |
-| AHV allein | −11,0 | −256,5 | −492,4 | 1,5 | 2,88 | 2,88 |
-| Bund | 35,8 | −86,4 | −140,5 | 739,0 | 0,00 | 0,00 |
+| Zahler | AHV-Fonds 2040 (%) | AHV-Fonds 2070 (%) | AHV-Fonds 2100 (%) | AHV-Fonds 2130 (%) | Ausgabe der AHV 2030 (Mrd. Fr.) | Es tragen: AHV-Fonds (Mrd. Fr.) | Bund (Mrd. Fr.) | Kantone (Mrd. Fr.) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ohne Töpfe | 35,8 | −86,4 | −150,6 | 27,2 | 0,00 | 0,00 | 0,00 | 0,00 |
+| AHV, Bund zahlt 20,2 % mit (Vorgabe) | −1,8 | −221,7 | −420,6 | 146,9 | 2,88 | 2,30 | 0,58 | 0,00 |
+| AHV allein | −11,0 | −256,5 | −492,4 | 1,5 | 2,88 | 2,88 | 0,00 | 0,00 |
+| Bund | 35,8 | −86,4 | −140,5 | 739,0 | 0,00 | 0,00 | 2,88 | 0,00 |
+| Bund und Kantone wie bei den EL | 35,8 | −86,4 | −140,5 | 739,0 | 0,00 | 0,00 | 0,88 | 2,00 |
 
 ## Wenn die EL schneller wachsen als die Renten
 

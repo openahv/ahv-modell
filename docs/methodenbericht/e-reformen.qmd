@@ -116,7 +116,8 @@ Zahlt er danach, trägt die AHV bis dahin die ganze Rente (Entscheid D-5.3).
 eine Ausgabe der AHV. Der Bund trägt davon 20,2 Prozent, weil Art. 103 AHVG den Bundesbeitrag als Anteil der jährlichen
 Ausgaben der Versicherung ohne Ausnahme festlegt; die Einstellung `birth_capital_in_federal_base` nimmt die Einlagen
 aus dieser Grundlage (Entscheid D-5.4). Zahlt der Bund die Einlagen, bleibt die Rechnung der AHV bis auf die Entlastung
-unverändert.
+unverändert. Dasselbe gilt, wenn Bund und Kantone sie im Verhältnis zahlen, in dem sie die Ergänzungsleistungen tragen:
+Der Bund zahlt dann den Anteil $\tfrac58\,\sigma$ (@eq-el-bund, 30,5 Prozent), die Kantone den Rest (Entscheid D-5.2).
 
 ## Ergänzungsleistungen zur AHV {#sec-el-ahv}
 
@@ -157,7 +158,8 @@ genau fünf Achtel der Existenzsicherung.
 Codestelle: `src/ahv_model/reforms/solidarity.py` ([Entscheid
 D-6.4](../entscheidungen/D-6-ergaenzungsleistungen-und-solidaritaetsfonds.md#d-6-4)). Ein gemeinsamer Topf, der keinem
 Jahrgang gehört, nimmt ab dem Startjahr bei jeder Geburt den Betrag $b_t$ auf (@eq-kap-einzahlung) und rentiert nach
-@eq-kap-rendite mit eigenen Werten. Ab dem Auszahlungsjahr $T$ zahlt er EL zur AHV, höchstens den Anteil $\phi$. $F_t$ sind
+@eq-kap-rendite mit eigenen Werten. Ab dem Auszahlungsjahr $T = t_0 + n$ zahlt er EL zur AHV, $n$ Jahre nach der ersten
+Einlage im Jahr $t_0$ (Vorgabe $n = 65$, Parameter `solidarity_fund_payout_after_years`), höchstens den Anteil $\phi$. $F_t$ sind
 die Einlagen, $\rho_t$ die nominale Rendite, und $Z_t$ ist, was im Topf bleiben muss:
 
 $$

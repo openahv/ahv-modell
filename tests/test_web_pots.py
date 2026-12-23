@@ -51,7 +51,7 @@ def test_the_key_numbers_of_the_capital_per_birth(result: dict[str, Any]) -> Non
     pot = result["pots"]["birth_capital"]
     assert (pot["start_year"], pot["mark_year"], pot["payout_year"]) == (2030, 2095, 2095)
     assert pot["payment"]["nominal"] == pytest.approx(pot["births"] * 30000 / 1e6)
-    assert pot["paid_by_ahv"] is True
+    assert pot["payer"] == "ahv"
     # One child: 30 000 francs of 2030 with 64 years of return after the half year of 2030.
     prices = np.divide(
         result["yearly"]["birth_capital_payments"][5],
@@ -92,6 +92,44 @@ def test_the_key_numbers_of_the_solidarity_fund(result: dict[str, Any]) -> None:
     )
     assert pot["payout"]["real"] == pytest.approx(pot["federal"]["real"] + pot["cantons"]["real"])
     assert pot["covered"] == pytest.approx(pot["payout"]["real"] / pot["el"]["real"])
+
+
+@pytest.mark.parametrize(
+    ("payer", "in_base", "name", "shares"),
+    [
+        (1, 1, "ahv", (0.798, 0.202, 0.0)),
+        (1, 0, "ahv", (1.0, 0.0, 0.0)),
+        (0, 1, "bund", (0.0, 1.0, 0.0)),
+        (2, 1, "el", (0.0, 0.3054, 0.6946)),
+    ],
+)
+def test_who_bears_the_payments_of_the_first_year(
+    payer: int, in_base: int, name: str, shares: tuple[float, float, float]
+) -> None:
+    """20.2 percent (Art. 103 AHVG) or 5/8 of 48.9 percent (Art. 13 ELG) for the Confederation."""
+    settings = {
+        f"{pot}_{setting}": value
+        for pot in web_pots.POTS
+        for setting, value in (("financed_by_ahv", payer), ("in_federal_base", in_base))
+    }
+    result = web_export.calculate("base", {**BOTH, **settings})
+    for pot in web_pots.POTS:
+        shown = result["pots"][pot]
+        borne = [shown["borne"][part] for part in ("ahv", "federal", "cantons")]
+        assert shown["payer"] == name
+        assert sum(borne) == pytest.approx(shown["payment"]["nominal"])
+        assert np.divide(borne, sum(borne)) == pytest.approx(shares, abs=1e-4)
+        assert shown["federal_share"] == pytest.approx(shares[1], abs=1e-4)
+
+
+def test_what_the_page_shows_as_borne_by_the_fund_is_what_the_fund_loses() -> None:
+    """The part of the fund against two runs: the result of the AHV in 2030 without and with the
+    payments differs by exactly this part."""
+    off = web_export.calculate("base", {})["yearly"]
+    on = web_export.calculate("base", BOTH)
+    column, year = "pay_as_you_go_result", 2030 - 2025
+    lost = off[column][year] - on["yearly"][column][year]
+    assert lost == pytest.approx(sum(on["pots"][pot]["borne"]["ahv"] for pot in web_pots.POTS))
 
 
 def test_the_payments_of_the_ahv_are_part_of_its_expenditure(result: dict[str, Any]) -> None:

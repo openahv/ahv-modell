@@ -196,7 +196,7 @@ WITH_PARTNER: dict[str, dict[str, float]] = {
         f"solidarity_fund_{name}": SOLIDARITY
         for name in [
             "start_year",
-            "payout_start_year",
+            "payout_after_years",
             "lasting_payout",
             "price_indexed",
             "financed_by_ahv",
@@ -264,8 +264,13 @@ def resolved_base() -> dict[str, np.ndarray]:
     return dict(web_export.resolved_settings("base", {}).values)
 
 
-COLUMNS = [q.column for q in web_export.QUANTITIES] + ["solidarity_fund_relief_federal"]
-"""The quantities of the website, and the part of the relief that the card of the fund shows."""
+COLUMNS = [q.column for q in web_export.QUANTITIES] + [
+    "solidarity_fund_relief_federal",
+    "birth_capital_payments_cantons",
+    "solidarity_fund_payments_cantons",
+]
+"""The quantities of the website, and what the cards of the two pots show besides: the part of the
+relief and the payments by payer."""
 
 
 @cache

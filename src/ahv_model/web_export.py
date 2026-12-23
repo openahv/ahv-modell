@@ -429,7 +429,7 @@ QUANTITIES: tuple[Quantity, ...] = (
                 "solidarity_fund_nominal_return",
                 "solidarity_fund_inflation",
                 "solidarity_fund_cost_rate",
-                "solidarity_fund_payout_start_year",
+                "solidarity_fund_payout_after_years",
             ),
         )
     ),

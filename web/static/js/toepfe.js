@@ -29,9 +29,18 @@ const paymentTile = (pot) =>
   tile(
     t("toepfe.einlage", { jahr: pot.start_year }),
     small(pot.payment.nominal),
-    t("toepfe.einlage_zusatz", { geburten: rounded(pot.births, 100), betrag: formatNumber(pot.per_birth), zahler: t(pot.paid_by_ahv ? "toepfe.zahler_ahv" : "toepfe.zahler_bund") }),
+    t("toepfe.einlage_zusatz", { geburten: rounded(pot.births, 100), betrag: formatNumber(pot.per_birth), zahler: t(`toepfe.zahler_${pot.payer}`) }),
   );
 const stockTile = (pot) => tile(t("toepfe.stand", { jahr: pot.mark_year }), money(pot.stock), t("toepfe.stand_zusatz", { wert: money(pot.paid_in) }));
+
+// Wer wie viel der Einlagen im ersten Jahr trägt (Entscheide D-5.2 und D-5.4). Zahlt die AHV, trägt der Bund seinen Anteil über
+// den Bundesbeitrag mit, ausser die Einlagen zählen nicht dazu.
+function bearers(pot) {
+  const { ahv, federal, cantons } = pot.borne;
+  const share = (part) => `${formatNumber(part * 100, 1)} %`;
+  const words = { jahr: pot.start_year, summe: small(pot.payment.nominal), ahv: small(ahv), bund: small(federal), kantone: small(cantons), anteil_bund: share(pot.federal_share), anteil_rest: share(1 - pot.federal_share) };
+  return t(`toepfe.traeger_${pot.payer === "ahv" && federal === 0 ? "ahv_allein" : pot.payer}`, words);
+}
 
 // Beginnt die Rente des Topfs vor («_frueh») oder nach («_spaet») dem Rentenalter, sagen die Texte es anders (Entscheid D-5.3).
 const timing = (pot) => (pot.payout_shift < 0 ? "_frueh" : pot.payout_shift > 0 ? "_spaet" : "");
@@ -55,7 +64,7 @@ const FACTS = {
 
 const LEADS = {
   birth_capital: (pot) => t(pot.payout_year ? `toepfe.birth_capital.text${timing(pot)}` : "toepfe.birth_capital.text_offen", { ...payoutWords(pot), betrag: formatNumber(pot.per_birth) }),
-  solidarity_fund: (pot) => t(pot.lasting ? "toepfe.solidarity_fund.text" : "toepfe.solidarity_fund.text_leer", { betrag: formatNumber(pot.per_birth), jahr: pot.payout_year ?? laeufe.model.last_year }),
+  solidarity_fund: (pot) => t(!pot.payout_year ? "toepfe.solidarity_fund.text_offen" : pot.lasting ? "toepfe.solidarity_fund.text" : "toepfe.solidarity_fund.text_leer", { betrag: formatNumber(pot.per_birth), jahr: pot.payout_year ?? laeufe.model.last_year, jahre: pot.years_invested }),
 };
 
 // Ein Topf: Überschrift mit dem Stand, ein Satz, Kennzahlen und die Grafik. Auf dem Handy ist er zugeklappt, damit die Karten
@@ -66,8 +75,9 @@ function potBox(name) {
   const headline = el("span", { class: "topf-stand" });
   const lead = el("p", { class: "topf-text" });
   const facts = el("ul", { class: "topf-zahlen" });
+  const paidBy = el("p", { class: "topf-text" });
   const host = el("div", {});
-  const node = el("details", { class: "topf", open: wide.matches, hidden: true, id: `topf-${name}` }, el("summary", {}, el("span", { class: "topf-name" }, t(`toepfe.${name}.titel`)), " ", headline), lead, facts, host);
+  const node = el("details", { class: "topf", open: wide.matches, hidden: true, id: `topf-${name}` }, el("summary", {}, el("span", { class: "topf-name" }, t(`toepfe.${name}.titel`)), " ", headline), lead, facts, paidBy, host);
   const pot = () => result.pots[name];
 
   const build = () => {
@@ -83,7 +93,7 @@ function potBox(name) {
       series: [{ id: name, label: t("toepfe.vermoegen"), values: now.fund[priced()], first, cls: "eigen", unnamed: true }, ...layers],
       yearMarks: [{ year: now.mark_year, label: t("toepfe.marke", words) }],
       layerLegend: layers.length ? t("toepfe.schicht_legende") : null,
-      reading: t(`toepfe.${name}.lesen${name === "solidarity_fund" && !now.lasting ? "_leer" : ""}`, words),
+      reading: t(`toepfe.${name}.lesen${name !== "solidarity_fund" ? "" : !now.payout_year ? "_offen" : now.lasting ? "" : "_leer"}`, words),
       summary: t(`toepfe.${name}.zusammenfassung`, words),
     };
   };
@@ -93,6 +103,7 @@ function potBox(name) {
     headline.textContent = t("toepfe.kopf", { jahr: now.mark_year, wert: money(now.stock) });
     lead.textContent = LEADS[name](now);
     clear(facts).append(...FACTS[name](now).filter(Boolean));
+    paidBy.textContent = bearers(now);
     if (!node.open) return;
     if (chart) chart.refresh();
     else
@@ -122,12 +133,14 @@ function potBox(name) {
   };
 }
 
-// «Wer zahlt was?»: jeder Topf, was er zahlt, woher sein Geld kommt und wen er entlastet.
+// «Wer zahlt was?»: jeder Topf, was er zahlt, woher sein Geld kommt und wen er entlastet. Die Gutschriften stehen dabei, weil
+// man sie für einen Topf halten kann; sie stecken in der AHV-Rente (Entscheid C-3.4).
 function payerTable(pots) {
-  const payer = (pot) => t(pot.paid_by_ahv ? "toepfe.zahler_ahv" : "toepfe.zahler_bund");
+  const payer = (pot) => t(`toepfe.zahler_${pot.payer}`);
   const share = federalShare();
   const rows = [
     ["ahv", { anteil: share }],
+    ["gutschriften", {}],
     pots.birth_capital ? ["birth_capital", { zahler: payer(pots.birth_capital), ab: pots.birth_capital.payout_year ? t("werzahlt.ab_alter", { alter: pots.birth_capital.payout_age }) : t("werzahlt.ab_spaeter", { jahr: laeufe.model.last_year }) }] : null,
     pots.solidarity_fund ? ["solidarity_fund", { zahler: payer(pots.solidarity_fund) }] : null,
     ["el", {}],
@@ -200,26 +213,28 @@ function showPot(name) {
 
 const GROUPS = [
   ["einlage", ["start_year", "price_indexed"]],
-  ["dauer", ["payout_shift"]],
+  ["dauer", ["payout_shift", "payout_after_years"]],
   ["rendite", ["nominal_return", "inflation", "cost_rate"]],
   ["zahler", ["financed_by_ahv", "in_federal_base"]],
-  ["auszahlung", ["payout_start_year", "lasting_payout", "payout_share"]],
+  ["auszahlung", ["lasting_payout", "payout_share"]],
 ];
 
-// Der Satz zur Dauer der Anlage: wie viele Jahre, ab welchem Alter und was das für die AHV-Rente heisst (aus dem letzten Lauf).
-function durationText(pot) {
-  if (!pot) return t("topfkarte.dauer_wartet");
-  return t(pot.payout_year ? `topfkarte.dauer${timing(pot)}` : "topfkarte.dauer_offen", payoutWords(pot));
-}
+// Der Satz zur Dauer der Anlage (aus dem letzten Lauf). Kapital pro Geburt: wie viele Jahre, ab welchem Alter und was das für die
+// AHV-Rente heisst. Solidaritätsfonds: ab wann er zahlt; er gehört keinem Jahrgang und folgt darum nicht dem Rentenalter.
+const DURATIONS = {
+  birth_capital: (pot) => t(!pot ? "topfkarte.dauer_wartet" : pot.payout_year ? `topfkarte.dauer${timing(pot)}` : "topfkarte.dauer_offen", pot ? payoutWords(pot) : {}),
+  solidarity_fund: (pot) => t(!pot ? "topfkarte.dauer_topf_wartet" : pot.payout_year ? "topfkarte.dauer_topf" : "topfkarte.dauer_topf_offen", pot ? { start: pot.start_year, jahre: pot.years_invested, jahr: pot.payout_year ?? laeufe.model.last_year } : {}),
+};
 
 // Was die Karte eines Topfs mehr zeigt als eine andere: wozu der Topf da ist, die Einstellungen in Gruppen, die Dauer der Anlage
-// und die Rechnung der realen Rendite aus ihren drei Teilen (die Ergebnisse rechnet das Modell).
+// die Rechnung der realen Rendite aus ihren drei Teilen und wer wie viel zahlt (die Ergebnisse rechnet das Modell).
 export function potCard(id, { annahmen, shown, realReturn }) {
   const name = id.replace(/_amount$/, "");
   if (!POTS.includes(name)) return null;
   const key = (part) => `${name}_${part}`;
   const formula = el("p", { class: "topf-rechnung", "aria-live": "polite" });
   const duration = el("p", { class: "topf-rechnung", "aria-live": "polite" });
+  const paidBy = el("p", { class: "topf-rechnung", "aria-live": "polite" });
   const rows = {};
   const show = (part) => formatParameter(annahmen.parameters[key(part)], shown(key(part)));
   const jump = el("button", { type: "button", class: "knopf-leise topf-zeigen", hidden: true, onclick: () => showPot(name) }, t("topfkarte.zeigen"));
@@ -231,7 +246,7 @@ export function potCard(id, { annahmen, shown, realReturn }) {
       const groups = GROUPS.map(([group, parts]) => {
         const nodes = parts.filter((part) => byKey[key(part)]).map((part) => (rows[part] = row(byKey[key(part)])));
         if (!nodes.length) return null;
-        return el("div", { class: "topf-gruppe" }, el("h4", {}, t(`topfkarte.gruppe.${group}`)), ...nodes, { rendite: formula, dauer: duration }[group] ?? null);
+        return el("div", { class: "topf-gruppe" }, el("h4", {}, t(`topfkarte.gruppe.${group}`)), ...nodes, { rendite: formula, dauer: duration, zahler: paidBy }[group] ?? null);
       });
       return el("div", { class: "karte-einstellungen" }, groups);
     },
@@ -240,7 +255,8 @@ export function potCard(id, { annahmen, shown, realReturn }) {
       const real = realReturn(name);
       const words = { nominal: show("nominal_return"), teuerung: show("inflation"), kosten: show("cost_rate") };
       formula.textContent = real === null ? t("topfkarte.rechnung_wartet") : t("topfkarte.rechnung", { ...words, real: `${formatNumber(real * 100, 2)} %` });
-      if (rows.payout_shift) duration.textContent = durationText(current?.[name]);
+      duration.textContent = DURATIONS[name](current?.[name]);
+      paidBy.textContent = current?.[name] ? bearers(current[name]) : t("topfkarte.zahler_wartet");
       if (rows.in_federal_base) rows.in_federal_base.hidden = shown(key("financed_by_ahv")) !== 1;
     },
   };

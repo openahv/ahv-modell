@@ -71,6 +71,6 @@ settings:
       - solidarity_fund_cost_rate
       - solidarity_fund_financed_by_ahv
       - solidarity_fund_in_federal_base
-      - solidarity_fund_payout_start_year
+      - solidarity_fund_payout_after_years
       - solidarity_fund_lasting_payout
       - solidarity_fund_payout_share
