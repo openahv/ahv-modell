@@ -279,9 +279,10 @@ kommt es ganz an, beim Erwerb zur Hälfte, wie beim BSV seit Mai 2026. Der Vorbe
    des Vorbezugs wie im bisherigen.
 5. **Kürzung.** Wer vor dem Referenzalter des Gesetzes bezieht, bekommt die Rente ein Leben lang um 6,8 % je Jahr gekürzt, in Schritten von Monaten
    (Art. 40a AHVG, Art. 56bis Abs. 1 AHVV). Die Sätze gelten seit 1997 und sind in der Fassung der Verordnung vom 1.1.2027 dieselben; der
-   Bundesrat passt sie vor der Reform AHV 2030 nicht an, darum bleibt 6,8 % die Voreinstellung für alle Prognosejahre. Bei einer Weitergabe
-   unter 1 bezieht ein Teil jedes Jahrgangs vor dem Referenzalter und ist gekürzt, auch mit 65 bei Referenzalter 66. Die Kürzung geht mit der
-   Neurente in den Jahrgang ein (`@eq-kuerzung` im Methodenbericht). Der Fonds 2070 liegt beim Knopf mit dem Satz des
+   Bundesrat passt sie vor der Reform AHV 2030 nicht an, darum bleibt 6,8 % die Voreinstellung für alle Prognosejahre. Wer vorbezieht, hat die
+   gekürzte Rente vom ersten Monat an, auch mit 65 bei Referenzalter 66. Dort sind es drei Jahre vor dem Referenzalter, also 20,4 statt 13,6 %.
+   Ab dem Alter, ab dem alle beziehen, trägt der ganze Jahrgang die Kürzung im Mittel. Bei einer Weitergabe unter 1 kommt für alle die Zeit
+   bis zum Referenzalter dazu (`@eq-kuerzung` und `@eq-rente-vor-bezugsalter` im Methodenbericht). Der Fonds 2070 liegt beim Knopf mit dem Satz des
    Gesetzes bei 78 %, mit dem versicherungstechnisch neutralen Satz von 4,0 % bei 67 %, ohne Kürzung bei 52 % (Tabelle unter «Begründung»).
 6. **Knopf.** Das Beispiel «Rentenalter 66» der Webseite erhöht das Referenzalter von Männern und Frauen ab 2030 um je
    3 Monate pro Jahr (wie bei AHV 21), also auf 66 Jahre ab 2033 (wie bei der Renteninitiative), und rechnet mit diesen
@@ -553,7 +554,8 @@ Referenzalters»). Code: `src/ahv_model/reference_age.py`, Funktionen `behaviour
 die Senkung wirkt nicht vor ihrem Startjahr.
 
 1. **Rente.** Der Bezug folgt dem tieferen Referenzalter ganz, auch wenn die Weitergabe (`reference_age_pass_through`) unter 1 liegt.
-2. **Höhe.** Wer ab dem tieferen Alter bezieht, bekommt die ungekürzte Neurente, auch unter 65 Jahren.
+2. **Höhe.** Wer ab dem tieferen Alter bezieht, bekommt die ungekürzte Neurente, auch unter 65 Jahren. Wer noch davor bezieht, ist nur für die
+   Jahre bis zum tieferen Alter gekürzt ([Entscheid C-1.7](#c-1-7)).
 3. **Erwerb.** Die Erwerbsquoten ab 55 Jahren folgen dem Referenzalter wie bei einer Erhöhung zur Hälfte (`reference_age_pass_through_labour`, 0,5).
 4. **Vorbezug.** Das Mindestalter bleibt bei 63 Jahren (Art. 40 Abs. 1 AHVG). Das Fenster des Vorbezugs wird kürzer, bei Referenzalter 64 ein
    Jahr, ab 63 Jahren gibt es keines mehr. Die Neurente enthält darum etwas weniger Kürzungen als 2025.
@@ -594,7 +596,7 @@ das ganze Jahr, das Fenster des Vorbezugs wandert mit, ohne 13. Altersrente), ko
 **Wirkung:** Der Basisfall, Tief, Hoch, alle Szenariodateien und jedes höhere Referenzalter rechnen bitgleich. Referenzalter 64 für alle ab 2030: Fonds 2040
 −17,4 statt 29,8 %, 2070 −307,8 statt −111,8 % einer Jahresausgabe (Lauf mit `reference_age_men` und `reference_age_women`, `reform: {value: 64, start: 2030}`).
 
-**Im Modell:** Parameter `reference_age_men`, `reference_age_women`, `reference_age_pass_through_labour`. Gleichungen `@eq-senkung` und `@eq-senkung-hoehe` im
+**Im Modell:** Parameter `reference_age_men`, `reference_age_women`, `reference_age_pass_through_labour`. Gleichungen `@eq-senkung` und `@eq-rente-vor-bezugsalter` im
 Kapitel «Leistungen» des Methodenberichts. Code: `reference_age_of_cohorts` und `claiming_reference_ages` in `src/ahv_model/reference_age.py`,
 `share_at_reference_age` in `src/ahv_model/benefits/pensioners.py`.
 
@@ -694,14 +696,19 @@ diese Jahre im Basisjahr. Das gilt für ein anderes Referenzalter und für einen
    den alten.
 4. Fällt ein Vorbezug weg, weil das Referenzalter sinkt, kommt seine Kürzung zum alten Satz zurück. Gibt es ab dem
    Referenzalter 63 keinen Vorbezug mehr, ändert der Satz nichts.
-5. Frauen der Jahrgänge 1961 bis 1969 behalten ihre eigenen Sätze (Art. 40c AHVG).
+5. Frauen der Jahrgänge 1961 bis 1969 behalten ihre eigenen Sätze (Art. 40c AHVG). Kommt mit einem höheren Referenzalter ein Jahr dazu, gilt
+   dafür der gewöhnliche Satz.
+6. Solange ein Jahrgang erst vorbezieht, bekommen alle die gekürzte Rente, mit 63 Jahren wie mit 65 bei Referenzalter 66. Gekürzt sind sie für alle
+   Jahre vom Mindestalter bis zum Referenzalter, bei 66 also für drei Jahre und bei 64 für eines.
 
 _Gilt ab Version 1.1._ Vorher zählte im längeren Fenster nur ein halbes zusätzliches Jahr, und ein neuer Satz traf nur Vorbezüge, die ein
-höheres Referenzalter auslöst.
+höheres Referenzalter auslöst. Punkt 6 kam am 23. Dezember 2026 nach der Zweitprüfung dazu. Bis dahin bekam, wer bei Referenzalter 66 mit 65 noch
+vorbezog, die mittlere Rente seines ganzen Jahrgangs, und mit 63 und 64 Jahren zählten zwei statt drei Jahre.
 
 **Begründung:** Das Gesetz kürzt linear, 6,8 Prozent je Jahr. Dann ist die Summe aller Kürzungen der Satz mal die Jahre im
 Vorbezug, gleich wer wie lange vorbezieht. Das Modell zahlt den Vorbezügern im längeren Fenster ein ganzes Jahr mehr,
-also muss es ihnen auch ein ganzes abziehen. Nach Art. 40a Abs. 2 AHVG sind die Sätze einheitlich, ein neuer Satz trifft darum jeden
+also muss es ihnen auch ein ganzes abziehen. Ab dem Alter, ab dem alle beziehen, verteilt es diese Kürzung auf den ganzen Jahrgang. Davor
+beziehen nur die Vorbezüger, und sie tragen sie selbst. Nach Art. 40a Abs. 2 AHVG sind die Sätze einheitlich, ein neuer Satz trifft darum jeden
 neuen Vorbezug. Laufende Vorbezüge
 behalten den alten Satz, so sieht es auch der Entwurf zur Reform AHV 2030 vor (Übergangsbestimmung e).
 
@@ -726,15 +733,17 @@ bis 2040 3, 8, 19, 29, 40, 50, 60, 70, 80 und 90 Mio. Franken. Das Modell gibt m
 - Den neuen Satz ab 65 erst nach zwei Jahren: So wäre es, wenn alle mit 63 begännen. Die Summe wäre 403 statt 446 Mio., und die Reihe
   des BSV ist 449.
 - Die vorbezogene Rente unter 65 Jahren beim alten Satz lassen: Es fehlte ein Drittel der Kosten.
+- Vorbezüge ab 65 Jahren mit der mittleren Rente des Jahrgangs zahlen (bis zum 23. Dezember 2026): Bei Referenzalter 66 sprang die Rente
+  damit zwischen 64 und 65 Jahren um ein Drittel nach oben, obwohl dieselben Personen beziehen.
 
 **Wirkung:** Ohne Reform keine. Ein Satz von 4 statt 6,8 Prozent ab 2030 kostet 2040 106 und 2070 513 Mio. Franken, der Fonds
 liegt 2040 um 0,6 und 2070 um 7,3 Punkte einer Jahresausgabe tiefer. Ganz ohne Kürzung sind es 1,5 und 17,6 Punkte (Läufe mit
 `early_withdrawal_reduction_rate` ab 2030). Mit der früheren Regel änderten beide nichts. Mit Referenzalter 66 stehen die Renten
 etwas tiefer als vorher, die Zahlen stehen in [Entscheid C-1.4](#c-1-4).
 
-**Im Modell:** Gleichungen `@eq-kuerzung` und `@eq-hoehe-vorbezug-satz` im Kapitel «Leistungen», Schalter
-`early_cut_by_years_drawn`. Code `src/ahv_model/benefits/pension_level.py`, Funktionen `cut_for_years_drawn` und
-`change_of_early_level`.
+**Im Modell:** Gleichungen `@eq-kuerzung`, `@eq-jahre-kuerzung`, `@eq-hoehe-vorbezug-satz` und `@eq-rente-vor-bezugsalter` im Kapitel
+«Leistungen», Schalter `early_cut_by_years_drawn`. Code `src/ahv_model/benefits/pension_level.py`, Funktionen `cut_for_years_drawn` und
+`change_of_early_level`, und `src/ahv_model/benefits/early_pensions.py`, Funktion `with_early_pensions_cut`.
 
 **Regler:** nein; der Satz selbst hat einen Regler (`early_withdrawal_reduction_rate`).
 

@@ -281,15 +281,46 @@ $\tilde\rho_w = \rho(t_0)$. Die Kürzung geht mit der Neurente in den Jahrgang e
 Reform ist $\kappa = 0$. Schliesst ein tieferes Referenzalter das Fenster ($e = -n^V_0$), bezieht niemand mehr vor, und der Satz
 ändert nichts.
 
-Wer vorbezieht, hat die Kürzung vom ersten Tag an. Unter 65 Jahren ist eine vorbezogene Rente darum mit einem neuen Satz
+**Rente im Vorbezug.** Wer vorbezieht, hat die Kürzung vom ersten Tag an, mit 63 Jahren wie mit 65 oder 66. Im Vorbezug ist, wer das
+Bezugsalter $a^{\text{Bez}}_s$ noch nicht erreicht hat, also das Alter, dem der Bezug folgt. Nach einer Erhöhung ist das $a^V$, frühestens das
+Mindestalter, nach einer Senkung $a^R$ ([unten](#sec-senkung)). Gekürzt wird für jedes Jahr vom Anfang des Fensters bis zum
+Referenzalter des Gesetzes:
 
 $$
-\varepsilon_s(a, t) = \varepsilon^{\text{Vor}}_s\,\frac{1 - \rho(t_B)\,n^V_0}{1 - \rho(t_0)\,n^V_0}, \qquad
-t_B = \max\bigl(t - \max(a - (65 - n^V_0),\ 0),\ t_0\bigr)
+n^{\text{K}}_s(t, a) = n^V_0 + e + \max\bigl(a^R_s(t, a) - a^{\text{Bez}}_s(t, a),\ 0\bigr)
+$$ {#eq-jahre-kuerzung}
+
+Bei Referenzalter 66 sind das drei Jahre, von 63 bis 66, also 20,4 statt 13,6 Prozent. Gemessen an der Neurente vor der Kürzung $\kappa$ beträgt eine
+vorbezogene Rente
+
+$$
+\varepsilon_s(a, t) = \gamma\,\bigl(1 - \rho(t_B)\,n^{\text{K}}_s(t, a)\bigr), \qquad
+t_B = \max\bigl(t - \max(a - a^{\text{F}}_s(t, a),\ 0),\ t_0\bigr), \qquad
+a^{\text{F}}_s = \bar a^R_s - n^V_0 + \mu\,\Delta
 $$ {#eq-hoehe-vorbezug-satz}
 
-mal die Neurente (Funktion `change_of_early_level`). $t_B$ ist das Jahr, in dem der Vorbezug begann. Wer vor der Änderung
-begonnen hat, behält den alten Satz. Zur Probe die Reform AHV 2030 mit einem Satz von 4,3 Prozent ab 2031: Das BSV nennt für 2031 bis
+Das Fenster beginnt mit $a^{\text{F}}$, nach dem Gesetz mit 63 Jahren, und $t_B$ ist das Jahr, in dem der Vorbezug begann. Wer vor einer Änderung des Satzes
+begonnen hat, behält den alten Satz. Fällt der Beginn zwischen zwei Jahre, zählen beide Sätze anteilig. Mit dem Satz und dem Referenzalter von heute
+ist $\varepsilon_s = \varepsilon^{\text{Vor}}_m$.
+
+Vor dem Bezugsalter, bei $d = a - a^{\text{Bez}}_s < 0$, ist die mittlere Rente eines Jahrgangs mit einem anderen Referenzalter
+
+$$
+r_s(a, t) = \phi\,\bar r_s(a, t) + (1 - \phi)\,\varepsilon_s(a, t)\,\bar r^{0}_s(a, t), \qquad
+\phi = \frac{u^{\beta}(d)\,\beta_s(0)}{u^{\beta}(d)\,\beta_s(0) + u^{v}(d)\,v_s}
+$$ {#eq-rente-vor-bezugsalter}
+
+$\bar r_s$ ist die Rente des Jahrgangs mit $\kappa$, unter 65 Jahren die Neurente des Jahres und danach @eq-rente-jahrgang. $\bar r^{0}_s$ ist dieselbe Rente
+ohne $\kappa$. $\phi$ ist der Teil der Renten, der schon ab dem Bezugsalter fliesst, mit denselben Gewichten wie bei der Zahl der Renten. Er liegt nur dann
+zwischen 0 und 1, wenn das Bezugsalter keine ganze Zahl ist, zum Beispiel in den Übergangsjahren einer Erhöhung in Vierteljahren. Ab dem Bezugsalter gilt
+$\bar r_s$. Dort beziehen alle, und der Jahrgang trägt die Kürzung seiner Vorbezüger im Mittel. $\kappa$ und $\varepsilon_s$ sind also dieselbe Kürzung, einmal
+auf den Jahrgang verteilt und einmal bei den Personen, die sie haben (Funktion `with_early_pensions_cut`).
+
+In der Übergangsgeneration der Frauen beginnt das Fenster mit 62 Jahren ($n_c$ statt $n^V_0$, @eq-vorbezug-uebergang). Ihre eigenen Sätze bleiben, und jedes zusätzliche Jahr
+kostet den gewöhnlichen Satz: $\varepsilon_w = \varepsilon_{\text{Ü}} - \gamma\,\rho(t_0)\,\max(n^{\text{K}}_w - n_c,\ 0)$. Jahrgänge mit dem Referenzalter von heute rechnen wie bisher, unter 65 Jahren mit
+$\varepsilon_s$ mal der Neurente des Jahres (Funktion `change_of_early_level`) und bei den Frauen nach @eq-hoehe-vorbezug-frauen.
+
+Zur Probe die Reform AHV 2030 mit einem Satz von 4,3 Prozent ab 2031: Das BSV nennt für 2031 bis
 2040 zusammen 449 Mio. Franken Mehrausgaben (Quelle `bsv_ahv2030_erlaeuternder_bericht_2026`, S. 139). Das Modell kommt mit
 der Zählweise des BSV, der Bestand im Dezember für das ganze Jahr, auf 446 Mio. (Test `tests/test_early_cut.py`).
 
@@ -407,16 +438,10 @@ sich schliesst; @eq-kuerzung gilt mit $\lambda = 1$ und gibt den Neurenten den T
 In der Übergangsgeneration der Frauen schliesst sich das Fenster erst nach ihren eigenen $n_c$ Jahren (@eq-vorbezug-uebergang), also so weit, dass sie frühestens
 mit 62 Jahren beziehen (Art. 40c AHVG). An der Kürzung @eq-kuerzung ändert das nichts.
 
-Unter 65 Jahren rechnet das Modell mit der Rentenhöhe der Vorbezüge ($\varepsilon_s$, @eq-hoehe-vorbezug-satz). Wer ab dem tieferen
-Referenzalter bezieht, ist aber nicht gekürzt. Mit $d = a - a^R$, dem Gewicht $u^{\beta}(d)$ und der Quote $v_s$ des Vorbezugs ist darum bei einem tieferen
-Referenzalter
-
-$$
-r_s(a, t) = r^N_s(t)\,\bigl(\phi + (1 - \phi)\,\varepsilon_s(a, t)\bigr) \quad (a < 65), \qquad
-\phi = \frac{u^{\beta}(d)\,\beta_s(0)}{u^{\beta}(d)\,\beta_s(0) + \bigl(1 - u^{\beta}(d)\bigr)\,v_s}
-$$ {#eq-senkung-hoehe}
-
-und $\phi = 1$ ab dem Referenzalter (Funktion `share_at_reference_age`). Gegenproben: Referenzalter 64 für die Frauen ab 2030 kostet 2030 ohne die
+Wer ab dem tieferen Referenzalter bezieht, ist nicht gekürzt, auch unter 65 Jahren. Wer noch davor bezieht, ist es nur bis dorthin. Beides folgt aus
+@eq-rente-vor-bezugsalter mit $a^{\text{Bez}} = a^R$: Bei Referenzalter 64 zählt der Vorbezug ein Jahr statt zwei, also 6,8 statt 13,6 Prozent, und ab 64 Jahren ist
+$\phi = 1$ (Funktion `share_at_reference_age`). Die Frauen der Übergangsgeneration behalten ihre Rentenhöhe im Vorbezug, weil ihre Sätze klein sind.
+Gegenproben: Referenzalter 64 für die Frauen ab 2030 kostet 2030 ohne die
 13. Altersrente und mit der Zählweise des Bundes 1,19 Mrd. Franken zu Preisen von 2022, der Bund nennt für den Schritt von 64 auf 65 in AHV 21 1,23 Mrd. Ersparnis. Und Referenzalter 64 für alle kostet 2035 so viel, wie 66 spart (Tests in `tests/test_rechenblatt.py`).
 
 **Grenzen.** Beide Weitergaben sind Annahmen. Belegt sind rund 0,8 bis 1 beim Bezug und 0,4 bis 0,66 beim Erwerb. Wird der Vorbezug billiger, beziehen
@@ -666,7 +691,7 @@ $$ {#eq-plafond-spaeter}
 
   $Q(a)$ ist der Teil der Rente, der einem Mann bis zum Alter $a$ bleibt, zwischen zwei Altersjahren linear in $\ln Q$. Unter
   65 Jahren zeigt die Statistik nichts; aus dem Altersunterschied der Paare folgen $\ell_0$ = 1,25 Prozent und
-  $\kappa$ = 0,64. $A_w(t)$ ist das Alter, ab dem die Frauen Ende Jahr beziehen: das Bezugsalter $a^{B}_w$ des jüngsten
+  $\kappa$ = 0,64. $A_w(t)$ ist das Alter, ab dem die Frauen Ende Jahr beziehen: das Bezugsalter $a^{\text{Bez}}_w$ des jüngsten
   Jahrgangs, von dem ein Teil es erreicht hat, mindestens dessen Alter in vollendeten Jahren (64 bis 2024, 64,25 im Jahr
   2025, 65 ab 2028). Die Verschiebung ist $s(t) = \varphi\,(A_w(t) - 64)$ mit $\varphi = 1$. Mit einem höheren Referenzalter
   der Frauen folgt sie dem Bezug. Für die Männer gilt danach
@@ -752,8 +777,8 @@ $$ {#eq-neurente}
   `src/ahv_model/benefits/pension_level.py`, `src/ahv_model/benefits/start_values.py`).
 - **Vor 65 Jahren** $\varepsilon^{\text{Vor}}_s$: Durchschnittsrente der unter 65-Jährigen im Dezember 2025 im Verhältnis zur
   Neurente (Männer 0,74, Frauen 0,98; bei den Männern sind es gekürzte, vorbezogene Renten; [Entscheid C-3.1 (Renten
-  je Jahrgang in Minimalrenten)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-1)). Solange der Satz der Kürzung bleibt, ist
-  $\varepsilon_s(a, t) = \varepsilon^{\text{Vor}}_s$; ein neuer Satz ändert sie nach @eq-hoehe-vorbezug-satz.
+  je Jahrgang in Minimalrenten)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-1)). Solange Satz und Referenzalter bleiben, ist
+  $\varepsilon_s(a, t) = \varepsilon^{\text{Vor}}_s$. Ein neuer Satz oder ein anderes Referenzalter ändert sie nach @eq-hoehe-vorbezug-satz.
 
 Der Rentenbestand der Schweiz in Minimalrenten ist $Z^{\text{CH}}_s(t) = \sum_a R_s(a, t)\, r_s(a, t)$.
 
@@ -1502,7 +1527,7 @@ Mit vier Annahmen je 0,02 Prozentpunkte tiefer hält das Modell alle Schwellen. 
 | Witwerrenten nach dem Urteil des EGMR (2022) als Zusatzbestand mit festem Zugang und fester Abgangsrate | Das BSV rechnet sie in einem eigenen Modell nach Alter, mit Einzeldaten, die nicht öffentlich sind; die Zahl stieg von 2019 Renten (2022) auf 6437 (2025) ([Entscheid C-2.3](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-3)) | Halbe Abgangsrate: doppelter Bestand im Gleichgewicht (Abschnitt [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-witwer)) |
 | Bezugsquote ohne Deckel bei eins | Einzelne Alter liegen im Dezember 2025 über eins (Frauen mit 99 Jahren, Männer ab 100 Jahren); Bevölkerung und Rentenstatistik sind nicht deckungsgleich | Ein Deckel senkte die Ausgaben leicht; er träfe nur die wenigen Alter über eins |
 | Wer eine Hinterlassenen- und eine Altersrente beanspruchen kann, erhält die höhere (Art. 24b AHVG); nicht eigens gerechnet | Verwitwete im Rentenalter zählt die Statistik bei den Altersrenten, mit Verwitwetenzuschlag. Die Hinterlassenenrenten des Modells sind darum jene vor dem Referenzalter der hinterbliebenen Person: In der Schweiz ist die Grenze im Treiber dieses Referenzalter; im Ausland folgt der Treiber der Zahl der Altersrenten des anderen Geschlechts, mit der Sterberate ab dieser Grenze | Die Regel bis 2025 steckt in den Startwerten und im Altersfaktor. Seit 2026 zählt beim Vergleich auch die 13. Altersrente mit (Art. 24b Satz 2 AHVG); das steckt in keinem Startwert, die Wirkung ist nicht beziffert ([Unklarheiten](unklarheiten.qmd#sec-offen-modul-c)) |
-| Die Kürzung im Vorbezug gilt ab 65 Jahren für den ganzen Jahrgang im Mittel (@eq-kuerzung), nicht je Person | Die Statistik nach Alter beginnt bei 65 Jahren, und das Modell führt je Jahrgang und Geschlecht eine mittlere Rente | Im Basisfall ohne Wirkung. Bei einem höheren Referenzalter erhält, wer mit 65 Jahren vorbezieht, bis zum Referenzalter die mittlere Rente des Jahrgangs statt der gekürzten; die Ausgaben liegen etwas zu hoch |
+| Wer vorbezieht, tut es während des ganzen Fensters, und alle haben dieselbe Kürzung | Unter 65 Jahren nennt die Statistik nur die Summe, nicht die Jahre je Person | Im Basisfall ohne Wirkung. Bei einem anderen Referenzalter gehören Zahl der Jahre und Kürzung zusammen (@eq-kuerzung, @eq-rente-vor-bezugsalter), darum verschiebt sich höchstens der Zeitpunkt |
 | Ein höheres Referenzalter gilt für alle Jahrgänge, die 65 nach 2025 erreichen, auch wenn sie 2025 schon vorbeziehen | Das Modell führt Quoten nach Abstand zum Referenzalter, keine einzelnen Personen | Mit der Voreinstellung keine, weil das Mindestalter des Vorbezugs bei 63 Jahren bleibt. Steigt es mit (`early_withdrawal_minimum_age_shift` = 1) und steigt das Referenzalter schon 2026 um zwei oder mehr Jahre, verliert der Jahrgang 1962 der Männer im Jahr 2026 seine 3681 Vorbezüge für ein Jahr. Die Ausgaben 2026 sinken entsprechend |
 | Rentenzuschlag ohne Aufrunden auf ganze Franken | Art. 53quater Abs. 4 AHVV; das Modell kennt nur den mittleren Zuschlag | höchstens ein Franken pro Monat und Bezügerin |
 | Hilflosenentschädigung nach Fünfjahresklassen; Frauen von 60 bis 64 Jahren bleiben in der Bezugsgruppe | Einzelne Alter weist die Statistik nicht aus | Klasse 60–64: 0,9 Prozent der Hilflosenentschädigungen |
