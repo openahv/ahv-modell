@@ -103,9 +103,6 @@ GAIN_AGE = 65
 """Age at which the gained life expectancy is measured. A fixed age, not the reference age: a higher
 reference age shortens the remaining life expectancy at that age, but nobody dies earlier."""
 
-YOUNGER_AGES = 20
-"""Ages below :data:`GAIN_AGE` for which the profile goes on: more than any gain of the model."""
-
 
 def later_onset(
     population: np.ndarray, per_person: np.ndarray, first_class: int, gain: np.ndarray
@@ -148,8 +145,8 @@ def later_onset(
         target = amount * np.bincount(class_of_age, persons[0], n_classes)
         scale = target / np.bincount(class_of_age, smooth * persons[0], n_classes)
         profile = smooth * scale[class_of_age]
-        younger = profile[0] * np.exp(-slope * np.arange(YOUNGER_AGES, 0, -1))
-        all_ages = np.arange(GAIN_AGE - YOUNGER_AGES, population.shape[2])
+        younger = profile[0] * np.exp(-slope * np.arange(GAIN_AGE, 0, -1))
+        all_ages = np.arange(population.shape[2])
         whole = np.concatenate([younger, profile])
         fixed += (profile * persons).sum(axis=1)
         moved += (np.interp(ages - gain[:, sex, None], all_ages, whole) * persons).sum(axis=1)
