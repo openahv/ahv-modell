@@ -61,6 +61,7 @@ decisions:
   C-5.1: "Renten eines Jahres: Dezember mal zwölf"
   C-5.3: 13. Altersrente
   C-6.5: Ansprüche der Ausgewanderten
+  C-6.6: Beitragsjahre der zusätzlich Gewanderten
   C-7.1: Hilflosenentschädigung
   C-7.2: Übrige Ausgaben
   D-1.1: Bundesbeitrag
@@ -74,6 +75,7 @@ decisions:
   D-2.3: Anlageergebnis
   D-2.4: Reale Rendite nach 2040
   D-2.5: Negativer Fonds
+  D-2.6: "Zins der IV, gebundenes Geld und Kosten des Fonds"
   D-3.1: Kennzahlen
   D-3.2: Finanzierungsbedarf und Wert eines Punktes
   D-4.1: Prüfschwellen gegen die Finanzperspektiven

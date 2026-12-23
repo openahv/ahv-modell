@@ -122,6 +122,20 @@ def format_quantity(value: float | None, unit: str, texts: dict[str, str]) -> st
     return texts[f"einheit.{unit}"].replace("{zahl}", format_number(value * factor, decimals))
 
 
+def tenths(share: float) -> str:
+    """A share of the runs in tenths, as a reader says it: «rund 7» or «5 bis 6».
+
+    The simulation is no measurement: earlier forecasts say nothing about the width of the fan
+    around «tief» and «hoch», so a text gives no single percent (decision L-4.5). A share further
+    than 0.4 tenths from the next whole tenth names both neighbours.
+    """
+    exact = 10 * share
+    nearest = math.floor(exact + 0.5)
+    if abs(exact - nearest) <= 0.4:
+        return f"rund{NARROW_SPACE}{nearest}"
+    return f"{math.floor(exact)} bis {math.floor(exact) + 1}"
+
+
 # --------------------------------------------------------------------------------------
 # Texts with tokens
 # --------------------------------------------------------------------------------------
@@ -196,6 +210,11 @@ class Site:
             return self.number_button(str(year), f"m|{name}|{run_id}")
         if kind == "a":  # what the word «aufgebraucht» leaves out and what goes on (decision D-2.1)
             return self.used_up_number(parts)
+        if kind == "v":  # first year in which a quantity misses its threshold against the BSV
+            missed = self.data["bsv"]["missed"][parts[0]]
+            if not missed:
+                raise BuildError(f"«{parts[0]}» hält seine Schwelle gegen das BSV in jedem Jahr")
+            return str(missed[0])
         if kind == "w":  # a number of the Monte Carlo simulation (decision L-4.6)
             return self.simulation_number(parts)
         if kind == "e":  # what a prepared example saves per year (mean of some years)
@@ -205,8 +224,12 @@ class Site:
             entry = self.data["parameters"][parameter_id]
             values = entry["values"].get(scenario, entry["values"]["base"])
             value = values[self.year_index(year)] if isinstance(values, list) else values
-            decimals = int(parts[3]) if len(parts) > 3 else 2
-            return self.number_button(format_number(value, decimals), f"p|{parameter_id}")
+            decimals = parts[3] if len(parts) > 3 else "2"
+            if decimals.endswith("%"):  # a share, written in percent
+                label = f"{format_number(100 * value, int(decimals[:-1]))}{NARROW_SPACE}%"
+            else:
+                label = format_number(value, int(decimals))
+            return self.number_button(label, f"p|{parameter_id}")
         if (
             kind == "b"
         ):  # a number of the example «Referenzalter 66» («Reicht das?», decision C-1.4)
@@ -237,12 +260,20 @@ class Site:
         ``ohne_darlehen <run> <year>``: the fund without the loan to the IV in percent of the
         expenditure, the second column of the BSV; ``darlehen <run> <year>``: the loan itself;
         ``gedeckt <run>``: how much of the expenditure the running revenue covers in the first
-        year that ends without money. Plain text, no button: they are derived from two quantities,
-        and «Woher?» shows one.
+        year that ends without money; ``tief <run>`` and ``tief_jahr <run>``: the lowest fund of
+        the projection, with the loan, in percent of the expenditure, and its year. Plain text, no
+        button: they are derived from two quantities or many years, and «Woher?» shows one number.
         """
         name, run_id = parts[0], parts[1]
         run = self.data["runs"][run_id]
         yearly = run["yearly"]
+        if name in ("tief", "tief_jahr"):
+            ratio = yearly["fund_ratio"]
+            place = min(range(1, len(ratio)), key=lambda index: ratio[index])
+            if name == "tief_jahr":
+                return str(self.data["model"]["years"][place])
+            label = format_quantity(ratio[place], "percent_of_expenditure", self.texts)
+            return html.escape(label).replace(" ", NARROW_SPACE)
         if name == "gedeckt":
             first = run["landmarks"]["fund_used_up_first"]
             if first is None:
@@ -265,14 +296,19 @@ class Site:
 
         ``leer <percentile> <run>``: the year the money of the fund is used up at the percentile
         10, 50 or 90; ``bis <year> <run>``: the share of runs in which that happens by a year;
-        ``nie <run>``: the share of runs in which it never does; ``unter <percent> <year> <run>``:
-        the probability of a fund, with the loan to the IV, below 0 or 50 percent of the
-        expenditure in a year.
+        ``nie <run>``: the share of runs in which money stays invested to the end;
+        ``unter <percent> <year> <run>``: the probability of a fund, with the loan to the IV, below
+        0 or 50 percent of the expenditure in a year. ``zehntel`` in front of ``bis`` or ``nie``
+        gives the share in tenths of the runs, «rund 7» or «5 bis 6» (:func:`tenths`).
         """
+        in_tenths = parts[0] == "zehntel"
+        parts = parts[1:] if in_tenths else parts
         scenario = self.data["stochastic"]["scenarios"][parts[-1]]
-        if parts[0] == "bis":
-            share = sum(scenario["empty"]["by_year"][: self.year_index(int(parts[1])) + 1])
-            return f"{format_number(share * 100, 0)}{NARROW_SPACE}%"
+        if parts[0] in ("bis", "nie"):
+            until = self.year_index(int(parts[1])) + 1 if parts[0] == "bis" else 0
+            empty = scenario["empty"]
+            share = sum(empty["by_year"][:until]) if until else empty["never"]
+            return tenths(share) if in_tenths else f"{format_number(100 * share)}{NARROW_SPACE}%"
         if parts[0] == "leer":
             year = scenario["empty"]["percentiles"][parts[1]]
             if year is None:
@@ -285,8 +321,6 @@ class Site:
         if parts[0] == "unter":
             share = scenario["below"][parts[1]][self.year_index(int(parts[2]))]
             return f"{format_number(share * 100, 0)}{NARROW_SPACE}%"
-        if parts[0] == "nie":
-            return f"{format_number(scenario['empty']['never'] * 100, 0)}{NARROW_SPACE}%"
         raise BuildError(f"Unbekannte Zahl der Simulation «{' '.join(parts)}»")
 
     def example_saving(self, example_id: str, first: int, last: int) -> str:
@@ -2452,6 +2486,19 @@ def translate_packages(dist: Path) -> bool:
     return (dist / "modell" / "uebersetzt.zip").is_file()
 
 
+def filled_texts(site: Site) -> dict[str, str]:
+    """The texts of the catalogue that hold tokens, with their numbers as plain text.
+
+    The scripts show these texts as they are, so a token of ``ui.yaml`` becomes words and no
+    button. Its number comes from the same runs as those of the pages.
+    """
+    return {
+        key: html.unescape(TAG.sub("", site.fill(value, root="")))
+        for key, value in site.texts.items()
+        if TOKEN.search(value)
+    }
+
+
 def load_texts(language: str, public: bool = True) -> dict[str, str]:
     """The text catalogue of the website in one language (``texts/<language>/ui.yaml``).
 
@@ -2665,6 +2712,7 @@ def build(
     # Built from files of the model that differ from the commit: the foot of every page says so.
     stand["changed_note"] = texts["fuss.geaendert"] if stand["changed"] else ""
     site = Site(data=data, texts=texts, config=config, stand=stand, language=language)
+    texts.update(filled_texts(site))
     shutil.copytree(STATIC_DIR, dist, dirs_exist_ok=True)
     bundle = write_model_bundle(dist)
     write_prepared(dist)

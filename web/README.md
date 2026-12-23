@@ -43,16 +43,22 @@ oder die ein Gesetz oder ein Entscheid nennt:
 | `[[q fund_ratio base 2040]]` | Grösse, Lauf, Jahr; wird ein Knopf mit «Woher?» |
 | `[[m fund_used_up_first base]]` | ein Jahr, das der Export aus der Jahrestabelle abliest |
 | `[[a ohne_darlehen base 2040]]`, `[[a darlehen base 2040]]`, `[[a gedeckt base]]` | Zahl neben «aufgebraucht» (Entscheid D-2.1): Fonds ohne das Darlehen an die IV in Prozent der Ausgaben; das Darlehen; Anteil der Ausgaben, den die laufenden Einnahmen im ersten Jahr ohne Geld decken |
-| `[[w leer 50 base]]`, `[[w bis 2050 base]]`, `[[w nie base]]`, `[[w unter 50 2040 base]]` | Zahl der Monte-Carlo-Simulation (Entscheid L-4.6): Jahr, in dem das Geld im Fonds aufgebraucht ist, beim Perzentil 10, 50 oder 90; Anteil der Läufe, in denen es bis zu einem Jahr aufgebraucht ist; Anteil der Läufe, in denen es nie so weit kommt; Wahrscheinlichkeit eines Fonds unter 0 oder 50 Prozent in einem Jahr (mit dem Darlehen an die IV) |
+| `[[a tief base]]`, `[[a tief_jahr base]]` | tiefster Stand des Fonds eines Laufs in Prozent der Ausgaben und sein Jahr |
+| `[[v fund]]` | erstes Jahr, in dem eine Grösse ihre Schwelle gegen das BSV verfehlt (Entscheid D-4.1); hält sie immer, bricht der Bau ab |
+| `[[w leer 50 base]]`, `[[w bis 2050 base]]`, `[[w nie base]]`, `[[w unter 50 2040 base]]` | Zahl der Monte-Carlo-Simulation (Entscheid L-4.6): Jahr, in dem das Geld im Fonds aufgebraucht ist, beim Perzentil 10, 50 oder 90; Anteil der Läufe, in denen es bis zu einem Jahr aufgebraucht ist; Anteil der Läufe, in denen bis zum Schluss Geld angelegt ist; Wahrscheinlichkeit eines Fonds unter 0 oder 50 Prozent in einem Jahr (mit dem Darlehen an die IV) |
+| `[[w zehntel bis 2050 low]]`, `[[w zehntel nie base]]` | dieselben Anteile in Zehnteln der Läufe, «rund 7» oder «5 bis 6»: Für die Seite sind sie genau genug |
 | `[[e mischindex_viertel 2030 2040]]` | was ein Beispiel aus `examples.yaml` gegenüber seinem Ausgangsszenario pro Jahr an Ausgaben spart, Mittel der Jahre, laufende Preise |
 | `[[b gesetz]]`, `[[b bis]]` | Zahl des Beispiels «Referenzalter 66» («Reicht das?», Entscheid C-1.4): Fonds mit dem Satz des Gesetzes (`gesetz`), mit dem neutralen Satz (`neutral`), ohne Kürzung (`ohne`), das Jahr dazu (`jahr`), tiefster Stand (`tief`, `tief_jahr`), letztes Jahr unter einer Jahresausgabe (`bis`), die Sätze (`satz`, `satz_neutral`), jährlicher Gewinn und Lücke ohne Reform in Prozent der Ausgaben (`gewinn_von`, `gewinn_bis`, `luecke_von`, `luecke_bis`) |
-| `[[p iv_debt_to_ahv base 2025 0]]` | Wert eines Parameters (Szenario, Jahr, Nachkommastellen) |
+| `[[p iv_debt_to_ahv base 2025 0]]`, `[[p iv_debt_interest base 2026 1%]]` | Wert eines Parameters (Szenario, Jahr, Nachkommastellen); mit `%` ein Anteil in Prozent |
 | `[[h inflation]]`, `[[h inflation 1]]` | amtlicher Horizont eines Parameters, wahlweise plus Jahre |
 | `[[j base_year]]` | Jahr des Modells (`base_year`, `last_year`, `first_projection_year`, `first_observed_year`, `last_year_of_bsv_comparison`) |
 | `[[n sliders]]` | Anzahl (Parameter, Regler, Quellen, Entscheide …) |
 | `[[d C-2.1]]`, `[[k C-2.1]]` | Verweis auf einen Entscheid, mit Titel aus dem Katalog oder nur das Kürzel |
 | `[[x note_after_bsv_long]]` | fester Hinweis des Modells im eigenen Wortlaut |
 | `[[s version]]`, `[[u repo_url]]` | Stand des Baus, Adresse aus `site.yaml` |
+
+Dieselben Zeichen gelten in `ui.yaml`; dort werden sie zu Text ohne Knopf. Sätze, die eine Richtung oder ein Urteil nennen («am
+stärksten», «hält die Schwelle», «steigt danach wieder»), prüft `tests/test_web_sentences.py` gegen einen Lauf.
 
 ## Seiten für Laien (Rechner, Blatt, Änderungen)
 

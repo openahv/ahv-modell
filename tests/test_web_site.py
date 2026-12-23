@@ -33,9 +33,7 @@ import pytest
 from ahv_model import paths, web_export, web_pots
 from ahv_model.decisions import Decision, load_catalog
 from ahv_model.decisions import anchor as fixed_anchor
-from ahv_model.docs_longterm import lever_variables
 from ahv_model.parameters import ParameterKind, ParameterSet, SetBy
-from ahv_model.scenarios import sensitivity
 from ahv_model.sources import SourceKind
 from ahv_model.yaml_io import read_yaml
 
@@ -471,23 +469,6 @@ def test_the_numbers_in_the_texts_are_the_numbers_of_the_model(
     assert not problems, "\n".join(problems)
 
 
-def test_the_largest_levers_the_texts_name_are_those_of_the_sensitivity(built: Built) -> None:
-    """The texts name the largest lever and the largest among the own assumptions in words.
-
-    The ranking is computed, not written (decision L-3.2): the names must be those the model
-    derives from its sensitivity for the fund in the last year, as the report does.
-    """
-    last_year = read_json(built.dist / "daten" / "laeufe.json")["model"]["last_year"]
-    levers = lever_variables(sensitivity([last_year]), last_year)
-    assert levers["lever_first"].startswith("Lebenserwartung (BFS tief / hoch)")
-    assert levers["lever_assumption"].startswith("Strukturfaktor nach")
-    folder = TEXTS_FILE.parent / "pages"
-    limits = (folder / "grenzen.md").read_text(encoding="utf-8")
-    scenarios = (folder / "szenarien.md").read_text(encoding="utf-8")
-    claim = "nach der Sensitivität des heutigen Stands"
-    assert limits.lower().count(claim.lower()) == 2 and scenarios.count(claim) == 1
-
-
 def test_the_start_page_shows_the_fund_ratio_of_2040_and_the_first_year_below_zero(
     built: Built, pages: dict[str, PageParser]
 ) -> None:
@@ -517,6 +498,87 @@ def test_the_start_page_shows_the_fund_ratio_of_2040_and_the_first_year_below_ze
     text = re.sub(r"<[^>]+>", "", (built.dist / "index.html").read_text(encoding="utf-8"))
     assert f"ohne das Darlehen an die IV {without_loan}" in text
     assert f"decken auch dann {covered} der Ausgaben" in text
+
+
+def rendering_site(built: Built) -> Any:
+    """A :class:`build.Site` from the files of the build, to fill single tokens."""
+    folder = built.dist / "daten"
+    laeufe = read_json(folder / "laeufe.json")
+    data = {
+        **laeufe,
+        **read_json(folder / "annahmen.json"),
+        "runs": {**laeufe["runs"], **read_json(folder / "szenariodateien.json")["runs"]},
+    }
+    texts = read_json(folder / "texte.json")
+    return build.Site(data=data, texts=texts, config={}, stand={}, language="de")
+
+
+def test_the_lowest_fund_the_texts_name_is_the_lowest_of_the_run(built: Built) -> None:
+    site = rendering_site(built)
+    run, years = site.data["runs"]["base"], site.data["model"]["years"]
+    ratio = run["yearly"]["fund_ratio"]
+    lowest = min(ratio[1:])
+    assert site.token("a", "tief_jahr base", "") == str(years[ratio.index(lowest)])
+    assert site.token("a", "tief base", "") == (
+        f"{build.format_number(lowest, 1)}{build.NARROW_SPACE}%"
+    )
+
+
+def test_a_share_among_the_parameters_can_stand_in_percent(built: Built) -> None:
+    site = rendering_site(built)
+    shown_value = re.sub(
+        r"<[^>]+>", "", site.token("p", "federal_contribution_rate base 2040 1%", "")
+    )
+    assert shown_value == f"20,2{build.NARROW_SPACE}%"
+    plain = re.sub(r"<[^>]+>", "", site.token("p", "federal_contribution_rate base 2040 3", ""))
+    assert plain == "0,202"
+
+
+def test_a_threshold_that_holds_in_every_year_stops_a_sentence_on_its_first_missed_year(
+    built: Built,
+) -> None:
+    site = rendering_site(built)
+    assert site.token("v", "fund", "") == str(site.data["bsv"]["missed"]["fund"][0])
+    with pytest.raises(build.BuildError, match="expenditure"):
+        site.token("v", "expenditure", "")
+
+
+@pytest.mark.parametrize(
+    ("share", "words"),
+    [
+        (0.736, "rund 7"),
+        (0.547, "5 bis 6"),
+        (0.381, "rund 4"),
+        (0.356, "3 bis 4"),
+        (0.123, "rund 1"),
+        (0.0, "rund 0"),
+        (1.0, "rund 10"),
+    ],
+)
+def test_a_share_of_the_runs_in_tenths(share: float, words: str) -> None:
+    assert build.tenths(share).replace(build.NARROW_SPACE, " ") == words
+
+
+def test_the_simulation_gives_its_shares_in_percent_and_in_tenths(built: Built) -> None:
+    site = rendering_site(built)
+    empty = site.data["stochastic"]["scenarios"]["low"]["empty"]
+    until = sum(empty["by_year"][: 2050 - site.data["model"]["base_year"] + 1])
+    assert site.token("w", "bis 2050 low", "").startswith(build.format_number(100 * until))
+    assert site.token("w", "zehntel bis 2050 low", "") == build.tenths(until)
+    assert site.token("w", "zehntel nie low", "") == build.tenths(empty["never"])
+
+
+def test_the_texts_of_the_interface_hold_numbers_and_no_token(built: Built) -> None:
+    """A token of ``ui.yaml`` reaches the scripts as plain words: they set it as text."""
+    source = read_yaml(TEXTS_FILE)
+    filled = read_json(built.dist / "daten" / "texte.json")
+    with_tokens = [key for key, text in source.items() if build.TOKEN.search(text)]
+    assert "marke.fund_negative_first.erklaerung" in with_tokens
+    for key in with_tokens:
+        assert not build.TOKEN.search(filled[key]) and "<" not in filled[key], key
+    run = read_json(built.dist / "daten" / "laeufe.json")["runs"]["base"]
+    lowest = build.format_number(min(run["yearly"]["fund_ratio"][1:]), 1)
+    assert lowest in filled["marke.fund_negative_first.erklaerung"]
 
 
 # --------------------------------------------------------------------------------------

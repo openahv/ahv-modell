@@ -24,9 +24,9 @@ Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin das heutige Gesetz ohn
 
 ## Wie wahrscheinlich ist es, dass der Fonds leer wird?
 
-Niemand kennt die künftigen Geburten, Löhne oder Renditen. Darum rechnet das Modell jedes Szenario 1000-mal und lässt sie jedes Mal anders ausfallen, so stark schwankend wie in den gemessenen Jahren; dazu kommt, wie weit frühere Prognosen bei Ausgaben und Beiträgen daneben lagen (Monte-Carlo-Simulation). Bis 2050 ist das Geld im Fonds in [[w bis 2050 base]] der Läufe aufgebraucht, mit «BFS tief» in [[w bis 2050 low]] und mit «BFS hoch» in [[w bis 2050 high]]. Mit der Referenz ist es in 1 von 10 Läufen schon [[w leer 10 base]] so weit, und in [[w nie base]] reicht das Geld bis [[j last_year]]. Das Darlehen an die Invalidenversicherung zählt dabei nicht als Geld.
+Niemand kennt die künftigen Geburten, Löhne oder Renditen. Darum rechnet das Modell jedes Szenario 1000-mal und lässt sie jedes Mal anders ausfallen, so stark schwankend wie in den gemessenen Jahren; dazu kommt, wie weit frühere Prognosen bei Ausgaben und Beiträgen daneben lagen (Monte-Carlo-Simulation). Bis 2050 ist das Geld im Fonds mit der Referenz in [[w zehntel bis 2050 base]] von 10 Läufen aufgebraucht, mit «BFS tief» in [[w zehntel bis 2050 low]] und mit «BFS hoch» in [[w zehntel bis 2050 high]] von 10. Mit der Referenz ist es in 1 von 10 Läufen schon [[w leer 10 base]] so weit. In [[w zehntel nie base]] von 10 Läufen reicht das Geld bis [[j last_year]]. Das Darlehen an die Invalidenversicherung zählt dabei nicht als Geld.
 
-Dass es mit der Referenz etwa die Hälfte ist, kommt davon, dass die Läufe um dieses Szenario liegen. Neu zeigt der Zufall, wie weit es daneben liegen kann.
+Die Läufe liegen nach Bauart um das gewählte Szenario. Dass es mit der Referenz in gut der Hälfte der Läufe bis 2050 so weit kommt, beweist darum nichts. Neu zeigt der Zufall, wie weit es daneben liegen kann. Mit der Erfahrung verglichen ist das nur für die Referenz, denn alle früheren Prognosen nahmen ein mittleres Szenario. Darum stehen hier runde Zahlen.
 
 Diese Zahlen gelten nur unter den Annahmen des Modells. Reformen, Gesetzesänderungen und Krisen, die grösser sind als alles Gemessene, sind nicht darin, und für Reformen gibt es keine Wahrscheinlichkeit. Die wahre Unsicherheit ist darum eher grösser. Den Fächer zeigt der [Rechner](rechner.html) unter «Mehr zu dieser Grafik» mit dem Kästchen «Unsicherheit (Monte-Carlo)». [[d L-4.1]]
 
@@ -38,7 +38,7 @@ Schatten und Fächer sind zwei verschiedene Dinge: Der Schatten ist Erfahrung un
 
 ## Nur Rentenalter 66, und die ganze Kurve steigt? Reicht das?
 
-Die Kurve steigt, weil in jedem Jahr weniger Menschen eine Rente beziehen und viele länger Beiträge zahlen: Das bringt jedes Jahr rund [[b gewinn_von]] bis [[b gewinn_bis]] Prozent der Ausgaben, etwa so viel, wie ohne Reform fehlt ([[b luecke_von]] bis [[b luecke_bis]] Prozent). Ganz reicht es nicht: Der Fonds bleibt zwar über null, liegt aber bis [[b bis]] unter einer Jahresausgabe, dem Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Zudem zahlen andere Kassen mehr, vor allem die Invalidenversicherung (der Bundesrat nannte bei der Renteninitiative rund 250 Mio. Franken für 2032); das rechnet dieses Modell nicht.
+Die Kurve liegt höher, weil in jedem Jahr weniger Menschen eine Rente beziehen und viele länger Beiträge zahlen. Das bringt jedes Jahr rund [[b gewinn_von]] bis [[b gewinn_bis]] Prozent der Ausgaben. Ohne Reform fehlen [[b luecke_von]] bis [[b luecke_bis]] Prozent. Am Anfang genügt der Gewinn darum nicht ganz: Der Fonds sinkt noch bis [[b tief_jahr]] auf [[b tief]] einer Jahresausgabe. Erst danach steigt er langsam. Ganz reicht es nicht: Der Fonds bleibt zwar über null, liegt aber bis [[b bis]] unter einer Jahresausgabe, dem Richtwert im Gesetz (Art. 107 Abs. 3 AHVG). Zudem zahlen andere Kassen mehr, vor allem die Invalidenversicherung: netto rund 350 Mio. Franken pro Jahr (BSV, Hintergrunddokument vom 20.5.2026, S. 11). Das rechnet dieses Modell nicht.
 
 **Was unsicher ist:** Wie viele wirklich länger arbeiten, und wie stark die Rente gekürzt wird, wenn jemand früher geht. Mit dem Satz von heute ([[b satz]] pro Jahr, ein Leben lang) steht der Fonds [[b jahr]] bei [[b gesetz]]. Mit einem Satz, bei dem die AHV weder gewinnt noch verliert ([[b satz_neutral]]), sind es [[b neutral]], ohne Kürzung [[b ohne]]. Der Satz von heute rechnet auf lange Sicht eher zu günstig: Er stammt von 1997, und seither leben die Menschen länger.
 
@@ -72,7 +72,7 @@ Die Renten werden in der Regel alle zwei Jahre angepasst, zum Beispiel 2027 und 
 
 ## Was heisst es, wenn der Fonds unter null liegt?
 
-Das Geld ist dann schon einige Zeit aufgebraucht, denn die Linie zählt das Darlehen an die Invalidenversicherung mit, wie das BSV. Unter null zeigt sie die Lücke, die seither aufgelaufen ist, samt Zins. Was wirklich fehlt, ist um dieses Darlehen grösser. Das Gesetz sieht eine solche Lücke nicht vor: Der Fonds soll in der Regel nicht unter die Ausgaben eines Jahres sinken (Art. 107 Abs. 3 AHVG). Die Politik müsste vorher handeln. Der Zins auf der Lücke ist eine eigene Annahme. Wer im [Rechner](rechner.html) die Rendite des Fonds erhöht, ändert nur, was sein Vermögen einbringt; den Schuldzins stellt eine eigene Karte ein ([[d D-2.5]]).
+Das Geld ist dann schon einige Zeit aufgebraucht, denn die Linie zählt das Darlehen an die Invalidenversicherung mit, wie das BSV. Unter null zeigt sie die Lücke, die seither aufgelaufen ist, samt Zins. Was die AHV sich leihen müsste, ist noch grösser: um dieses Darlehen und um das Geld, das im laufenden Betrieb steckt. Das Gesetz sieht eine solche Lücke nicht vor: Der Fonds soll in der Regel nicht unter die Ausgaben eines Jahres sinken (Art. 107 Abs. 3 AHVG). Die Politik müsste vorher handeln. Der Zins auf der Lücke ist eine eigene Annahme. Wer im [Rechner](rechner.html) die Rendite des Fonds erhöht, ändert nur, was sein Vermögen einbringt; den Schuldzins stellt eine eigene Karte ein ([[d D-2.5]]).
 
 ## Wie viel bringt ein anderes Gewicht der Löhne im Mischindex?
 
@@ -121,7 +121,7 @@ Es gibt zwei Tests.
 - **Rückrechnung.** Das Modell rechnet die Jahre 2016 bis [[j base_year]] nach und vergleicht mit den Betriebsrechnungen der AHV ([[d V-2.1]]). <a href="index.html#von=[[j first_observed_year]]&amp;bis=[[j base_year]]&amp;rueck=1&amp;bild=umlage">Rückrechnung und beobachtete Werte als Grafik</a>
 - **Prognose mit dem Wissen von damals.** Das Modell rechnet ab 2015, 2017, 2019, 2021 und 2023 so, als wäre es damals gebaut worden. Dann vergleicht es mit dem, was eingetreten ist, und mit dem Fehler des BSV ([[d V-3.1]]). Die Schwellen standen vor dem ersten Lauf fest.
 
-Das Ergebnis, ohne Beschönigung: Die Einnahmen ohne Kapitalertrag trifft das Modell innerhalb der Schwelle. Bei den Ausgaben und im Vergleich mit dem BSV hält es die Schwellen nicht ein. Es überschätzt die Ausgaben mehrheitlich; das BSV tut es mit denselben Annahmen auch. Kein Test hat die Formeln oder Werte des Basisfalls verändert. [Der ganze Test im Methodenbericht](methode/validierung.html#sec-vergangenheit) · [Wo das Modell Ziele verfehlt](grenzen.html#bsv)
+Das Ergebnis, ohne Beschönigung: Die Einnahmen ohne Kapitalertrag trifft das Modell innerhalb der Schwelle. Auch die Schwelle für den Vergleich mit dem BSV hält es, bei Prognosen über fünf Jahre aber nur knapp. Bei den Ausgaben hält es die Schwelle nicht ein. Es überschätzt sie mehrheitlich; das BSV tut es mit denselben Annahmen auch. Kein Test hat die Formeln oder Werte des Basisfalls verändert. [Der ganze Test im Methodenbericht](methode/validierung.html#sec-vergangenheit) · [Wo das Modell Ziele verfehlt](grenzen.html#bsv)
 
 ## Woher stammen die Zahlen?
 

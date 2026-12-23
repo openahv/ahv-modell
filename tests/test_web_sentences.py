@@ -1,0 +1,308 @@
+"""Sentences of the website that name a direction or a verdict hold in a run of the model.
+
+A number of a text comes from the export (tokens, ``web/README.md``). A sentence such as «am
+stärksten», «hält die Schwelle» or «steigt danach wieder» holds no number, so a new computation
+could make it wrong in silence. Each test here takes one claim: the sentence stands in the text, and
+the run says the same. If a test fails, rewrite the sentence, not the test.
+"""
+
+import re
+from functools import cache
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from ahv_model import back_calculation, hindcast, paths, web_export, web_stochastic
+from ahv_model.docs_longterm import lever_variables
+from ahv_model.model import run
+from ahv_model.scenarios import sensitivity
+from ahv_model.yaml_io import read_yaml
+
+TEXTS_DIR = paths.REPO_ROOT / "web" / "texts" / "de"
+TOKEN = re.compile(r"\[\[[^\]]*\]\]")
+
+
+@cache
+def page(name: str) -> str:
+    return (TEXTS_DIR / "pages" / f"{name}.md").read_text(encoding="utf-8")
+
+
+@cache
+def interface() -> dict[str, str]:
+    return read_yaml(TEXTS_DIR / "ui.yaml")
+
+
+def yearly(**settings: object) -> pd.DataFrame:
+    """The yearly table of the base case with sliders set, as the website sets them."""
+    return run(web_export.resolved_settings("base", web_export.site_settings(settings))).yearly
+
+
+@pytest.fixture(scope="module")
+def base() -> pd.DataFrame:
+    return yearly()
+
+
+# --------------------------------------------------------------------------------------
+# Which assumption acts most
+# --------------------------------------------------------------------------------------
+
+
+def test_the_largest_levers_the_texts_name_are_those_of_the_sensitivity() -> None:
+    """The ranking is computed, not written (decision L-3.2): 2040 and 2070 immigration before life
+    expectancy, both of the scenarios of the BFS; in the last year the structural factor after
+    2040, an assumption of the project."""
+    last_year = web_export.inputs().parameter_set.years.end
+    table = sensitivity([2040, 2070, last_year])
+    for year in (2040, 2070):
+        levers = lever_variables(table, year)
+        assert levers["lever_first"].startswith("Einwanderungen (BFS tief / hoch)"), year
+        assert levers["lever_second"].startswith("Lebenserwartung (BFS tief / hoch)"), year
+    levers = lever_variables(table, last_year)
+    assert levers["lever_first"].startswith("Strukturfaktor nach")
+    assert levers["lever_first"] == levers["lever_assumption"]
+    limits, scenarios = page("grenzen"), page("szenarien")
+    assert (
+        "wirkt auf den Fonds 2040 und 2070 die Einwanderung der Szenarien «BFS tief» und «BFS hoch» "
+        "am stärksten, danach ihre Lebenserwartung" in limits
+    )
+    assert "Auf den Fonds [[j last_year]] wirkt er nach der Sensitivität" in limits
+    assert "die Einwanderung, danach die Lebenserwartung" in scenarios
+
+
+# --------------------------------------------------------------------------------------
+# Which thresholds hold
+# --------------------------------------------------------------------------------------
+
+
+def test_the_limits_page_names_the_missed_thresholds_against_the_bsv() -> None:
+    """Expenditure, revenue and result hold in every year, the contributions miss the last year
+    only, and the fund stays outside from one year on (decision D-4.1)."""
+    missed = web_export.missed_thresholds()
+    last = web_export.last_year_of_bsv_comparison()
+    assert missed["expenditure"] == missed["revenue_excl_capital_income"] == []
+    assert missed["pay_as_you_go_result"] == []
+    assert missed["contributions"] == [last]
+    assert missed["fund"] and missed["fund"] == list(range(missed["fund"][0], last + 1))
+    limits = page("grenzen")
+    for sentence in (
+        "Einnahmen, Ausgaben und Umlageergebnis liegen in jedem Jahr innerhalb",
+        "Die Beiträge allein verfehlen ihre Schwelle nur im letzten Jahr.",
+        "Ab [[v fund]] liegt er ausserhalb der Schwelle",
+        "OpenAHV rechnet für [[j last_year_of_bsv_comparison]] einen höheren Fonds als das BSV",
+    ):
+        assert sentence in limits, sentence
+
+
+def test_the_pages_name_the_verdicts_of_the_test_on_the_past() -> None:
+    """Of the three thresholds of the forecasts with the knowledge of then (decision V-3.12), the
+    expenditure misses its own, the revenue holds, and the comparison with the BSV holds narrowly:
+    at a horizon of five years the error comes within a quarter of a point of the limit."""
+    plan = hindcast.load_plan()
+    table = hindcast.errors_of_test_b(plan)
+    results = {
+        threshold.id: hindcast.check_threshold(threshold, table) for threshold in plan.thresholds
+    }
+    assert {name: bool(result.passed) for name, result in results.items()} == {
+        "b1": False,
+        "b2": True,
+        "b3": True,
+    }
+    rows = results["b3"].rows.set_index("horizon")
+    assert 0 < rows.at[5, "limit"] - rows.at[5, "model"] < 0.0025
+    questions, limits, start = page("fragen"), page("grenzen"), page("index")
+    assert "sind zwei erfüllt und eine verfehlt" in limits
+    assert "Verfehlt ist jene für die Ausgaben." in limits
+    assert "bei Prognosen über fünf Jahre aber nur knapp" in questions
+    assert "Bei den Ausgaben hält es die Schwelle nicht ein." in questions
+    assert "Im Vergleich mit den Prognosen des BSV hält es sie knapp." in start
+    assert "Bei den Ausgaben verfehlt es sie" in start
+
+
+def test_the_limits_page_names_the_missed_years_of_the_back_calculation() -> None:
+    """With the observed inputs the expenditure holds in every year (decision V-2.3). The revenue
+    lies below the limit in 2022 to 2024, after two years in which the income of the insured grew
+    much faster than the model computes."""
+    parameters = back_calculation.back_calculation_inputs()
+    table = back_calculation.compare_back_calculation(parameters)
+    held = table[table["quantity"] == "expenditure"]
+    assert held["within"].astype(bool).all()
+    revenue = table[table["quantity"] == "revenue_excl_capital_income"]
+    missed = revenue[~revenue["within"].astype(bool)]
+    assert list(missed["year"]) == [2022, 2023, 2024] and (missed["deviation"] < 0).all()
+    growth = back_calculation.ahv_income_growth(parameters)
+    faster = growth["observed"] - growth["model"]
+    assert list(faster.index[faster > 0.0125]) == [2021, 2022]
+    assert (
+        "liegen 2022 bis 2024 darunter, weil das AHV-pflichtige Einkommen 2021 und 2022 deutlich "
+        "stärker wuchs" in page("grenzen")
+    )
+
+
+# --------------------------------------------------------------------------------------
+# The course of the fund
+# --------------------------------------------------------------------------------------
+
+
+def test_the_fund_recovers_only_with_the_mixed_index_and_the_structural_factor(
+    base: pd.DataFrame,
+) -> None:
+    """The fund falls, then rises until the last year. Without the structural factor after 2040, or
+    with pensions that follow the wages alone, it still falls in the last year."""
+    last = int(base.index[-1])
+    ratio = base["fund_ratio"].iloc[1:]
+    assert ratio.idxmin() < last - 10 and ratio[last] > ratio.min() + 50
+    without = {
+        "no structural factor": yearly(
+            structural_factor_men_after_2040=0.0, structural_factor_women_after_2040=0.0
+        ),
+        "pensions follow the wages": yearly(
+            pension_index_wage_weight={"reform": {"value": 1.0, "start": 2041}}
+        ),
+    }
+    for name, table in without.items():
+        assert table["fund_ratio"].idxmin() == last, name
+    assert "Fehlt eines von beiden, erholt sich der Fonds" in page("grenzen")
+    assert (
+        "Fehlt eines von beiden, erholt sich der Fonds"
+        in interface()["marke.fund_negative_first.erklaerung"]
+    )
+
+
+def test_the_fund_falls_in_steps_in_the_years_the_questions_name(base: pd.DataFrame) -> None:
+    fall = -base["fund_ratio"].diff()
+    assert fall[2026] == fall.loc[2026:2030].max()  # the first 13th pension
+    assert min(fall[2027], fall[2029]) > fall[2028]
+    assert "Darum fällt der Fonds 2027 und 2029 stärker und 2028 schwächer." in page("fragen")
+
+
+def test_a_reference_age_of_66_starts_below_the_gap_and_the_fund_turns_later(
+    base: pd.DataFrame,
+) -> None:
+    """The gain does not cover the gap at first: the fund still falls to its low, then rises, and
+    stays above zero, but below one yearly expenditure for decades."""
+    examples = read_yaml(paths.REPO_ROOT / "web" / "examples.yaml")["examples"]
+    example = next(entry for entry in examples if entry["id"] == "referenzalter_66")
+    reform = yearly(**example["values"])
+    ratio = reform["fund_ratio"].iloc[1:]
+    low = int(ratio.idxmin())
+    assert 2035 < low < 2070 and ratio.min() > 0
+    gain = (reform["pay_as_you_go_share"] - base["pay_as_you_go_share"]).loc[2033:low]
+    gap = -base["pay_as_you_go_share"].loc[2033:low]
+    assert gain.mean() < gap.mean()
+    assert ratio[2070] - ratio[low] > 5 and ratio[2070] < 100
+    questions = page("fragen")
+    assert (
+        "Der Fonds sinkt noch bis [[b tief_jahr]] auf [[b tief]] einer Jahresausgabe." in questions
+    )
+    assert "Erst danach steigt er langsam." in questions
+
+
+# --------------------------------------------------------------------------------------
+# What closes the gap
+# --------------------------------------------------------------------------------------
+
+
+def test_lower_expenditure_closes_the_gap_only_with_the_share_of_the_confederation(
+    base: pd.DataFrame,
+) -> None:
+    """One franc less of expenditure brings the AHV one franc less the share of the Confederation
+    (Art. 103 AHVG): shown with a lever that moves the expenditure alone. So the cut the start page
+    names is the gap over one minus this share, 20.2 percent."""
+    changed = yearly(couple_pension_cap_factor={"reform": {"value": 2.0, "start": 2030}})
+    more = changed["expenditure"][2040] - base["expenditure"][2040]
+    result = changed["pay_as_you_go_result"][2040] - base["pay_as_you_go_result"][2040]
+    assert result == pytest.approx(-(1 - 0.202) * more, rel=1e-9)
+    gaps = web_export.gap_columns(base)
+    place = list(base.index).index(2040)
+    gap = gaps["financing_gap_2025_prices"][place]
+    cut = gaps["financing_gap_expenditure_cut_2025_prices"][place]
+    assert gap == pytest.approx(-base["pay_as_you_go_result_2025_prices"][2040])
+    assert cut == pytest.approx(gap / (1 - 0.202)) and cut > gap
+    assert "Die Ausgaben müssten um mehr sinken als die Lücke" in page("index")
+
+
+def test_the_cut_leaves_out_what_the_confederation_does_not_pay_on() -> None:
+    """With payments into a pot on which the Confederation pays nothing (decision D-5.4), its share
+    is still 20.2 percent of the rest, not less of the whole expenditure."""
+    table = yearly(birth_capital_amount=30000, birth_capital_in_federal_base=0)
+    gaps = web_export.gap_columns(table)
+    gap = gaps["financing_gap_2025_prices"]
+    cut = gaps["financing_gap_expenditure_cut_2025_prices"]
+    place = list(table.index).index(2040)
+    assert table["federal_contribution"][2040] < 0.202 * table["expenditure"][2040]
+    assert cut[place] == pytest.approx(gap[place] / (1 - 0.202))
+
+
+# --------------------------------------------------------------------------------------
+# Chance
+# --------------------------------------------------------------------------------------
+
+
+def test_the_words_on_chance_fit_the_stored_simulation() -> None:
+    """«gut der Hälfte der Läufe» until 2050 with the reference, more with «tief», less with
+    «hoch», and money to the end in fewer runs than not."""
+    stored = web_stochastic.for_site()["scenarios"]
+    until = 2050 - web_export.inputs().parameter_set.years.start + 1
+    share = {name: sum(entry["empty"]["by_year"][:until]) for name, entry in stored.items()}
+    assert 0.5 < share["base"] < 0.6 and share["high"] < 0.5 < share["base"] < share["low"]
+    assert stored["base"]["empty"]["never"] < 0.5
+    questions = page("fragen")
+    assert (
+        "Dass es mit der Referenz in gut der Hälfte der Läufe bis 2050 so weit kommt" in questions
+    )
+    assert "Die wahre Unsicherheit ist darum eher grösser." in questions
+
+
+# --------------------------------------------------------------------------------------
+# No result typed by hand
+# --------------------------------------------------------------------------------------
+
+LATE_YEARS = {
+    "2042": "first cohort whose credits follow fewer births (decision C-3.10)",
+    "2050": "year of a question or of the target of the financing need",
+    "2055": "horizon of the BFS",
+    "2070": "year of a comparison",
+    "2075": "last year of the table of the BFS on mortality (decision A-3.3)",
+    "2076": "the year after it",
+    "2095": "first payout of the pots with their defaults",
+    "2130": "last year of the model",
+}
+"""Years after 2040 that a text may name by hand, with what they mean. Any other late year is most
+likely a result of a run and belongs in a token."""
+
+
+def typed_texts() -> dict[str, str]:
+    """Every text of the site without its tokens and placeholders."""
+    texts = {
+        path.relative_to(TEXTS_DIR).as_posix(): path.read_text(encoding="utf-8")
+        for path in sorted(TEXTS_DIR.rglob("*.md"))
+    }
+    texts |= {f"ui.yaml {key}": value for key, value in interface().items()}
+    examples = read_yaml(TEXTS_DIR / "beispiele.yaml")["examples"]
+    texts |= {
+        f"beispiele.yaml {name}": " ".join(entry.values()) for name, entry in examples.items()
+    }
+    return {name: TOKEN.sub("", text) for name, text in texts.items()}
+
+
+def test_no_text_types_a_late_year_or_a_negative_percentage_by_hand() -> None:
+    """The run of December 2026 moved the low of the fund from 2095 to 2102 and from −150 to −215
+    percent; both stood typed in two texts."""
+    problems = []
+    for name, text in typed_texts().items():
+        plain = re.sub(r"\]\([^)]*\)|href=\"[^\"]*\"", "", text)
+        for year in re.findall(r"(?<![\d.’])(20[4-9]\d|21\d\d)(?![\d.’])", plain):
+            if year not in LATE_YEARS and year != "2040":
+                problems.append(f"{name}: {year}")
+        problems += [f"{name}: {found}" for found in re.findall(r"[−-]\d+(?:,\d+)? ?%", plain)]
+    assert not problems, "\n".join(problems)
+
+
+def test_every_exempt_late_year_still_stands_in_a_text() -> None:
+    together = "\n".join(typed_texts().values())
+    assert [year for year in LATE_YEARS if year not in together] == []
+
+
+def test_the_texts_folder_is_the_one_the_build_reads() -> None:
+    assert Path(TEXTS_DIR, "ui.yaml").is_file() and Path(TEXTS_DIR, "pages", "index.md").is_file()
