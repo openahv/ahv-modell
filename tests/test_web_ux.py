@@ -887,6 +887,14 @@ def test_the_run_list_is_ordered_by_subject_or_by_effect_and_opens_the_run_of_th
     assert set(re.findall(r"\bdistances\.(\w+)", script)) == {"get", "set"}
 
 
+@pytest.mark.parametrize("name", ["kopf", "annahmen", "szenarien"])
+def test_a_link_with_an_umlaut_opens_its_folded_place(name: str) -> None:
+    """The browser writes «ü» in the address as «%C3%BC». The question «Wie gut waren frühere
+    Prognosen?» stayed folded when a link or the search led to it."""
+    script = (SCRIPT_DIR / f"{name}.js").read_text(encoding="utf-8")
+    assert "decodeURIComponent(location.hash.slice(1))" in script
+
+
 def view_links(page: PageParser) -> list[tuple[str, dict[str, str]]]:
     """The links of a page that set a view of the figures: (target page, settings)."""
     links = []

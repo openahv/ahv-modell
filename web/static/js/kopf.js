@@ -4,9 +4,18 @@
 import { el, loadJson, root } from "./kern.js";
 import { grouped, search } from "./suchlogik.js";
 
+// Der Name der Stelle, zu der die Adresse führt. Der Browser schreibt Umlaute darin als «%C3%BC».
+function targetName() {
+  try {
+    return decodeURIComponent(location.hash.slice(1));
+  } catch {
+    return location.hash.slice(1);
+  }
+}
+
 // Ein Link auf eine Stelle in einem zugeklappten Abschnitt klappt ihn auf.
 function openTarget() {
-  const id = location.hash.slice(1);
+  const id = targetName();
   const target = id && !id.includes("=") ? document.getElementById(id) : null; // «=»: Einstellungen, keine Stelle
   if (!target) return;
   for (let block = target.closest("details"); block; block = block.parentElement?.closest("details")) block.open = true;
