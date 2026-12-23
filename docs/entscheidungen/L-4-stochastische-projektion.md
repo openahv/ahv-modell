@@ -356,7 +356,7 @@ Szenario gilt; sonst wird die Reihe so lang wie möglich genommen.
 - **Was doppelt bleibt:** Die Fehler der damaligen Bevölkerungsszenarien stecken in den Resten, und die Simulation
   lässt die Bevölkerung selbst auch schwanken. Allein gibt sie 2033 den Ausgaben eine Streuung von 0,7 und den
   Beiträgen von 2,1 Prozent, gegen 3,1 und 7,5 Prozent aus den Resten. Der Fächer ist dadurch bei den Beiträgen um
-  rund 5 Prozent zu breit; das ist klein gegen die Unsicherheit der Reste selbst.
+  rund 4 Prozent zu breit; das ist klein gegen die Unsicherheit der Reste selbst.
 - **Unsicherheit der Parameter:** Die Standardfehler zeigen sie. Beim Reallohn ist die Beharrung 0,15 ± 0,19, also
   kaum bestimmt; bei der Geburtenziffer überschätzt die Kleinst-Quadrate-Schätzung in kurzen Reihen die Rückkehr zum
   Mittel eher (Verzerrung nach Kendall), die wahre Beharrung kann näher bei 1 liegen. Der eigene Mittelwert je Lauf
