@@ -26,6 +26,7 @@ from ahv_model.back_calculation import (
     december_pension_sums,
     drift_by_pension_item,
     fixed_effects_slope,
+    pension_sums_of_the_year,
     rolling_pensions,
 )
 
@@ -89,16 +90,16 @@ def _errors() -> pd.Series:
 def test_errors_of_the_contributions_in_every_year_2015_to_2025() -> None:
     expected = {  # model over accounts minus one
         2015: -0.001708061,
-        2016: 0.004406940,
-        2017: 0.010853724,
-        2018: 0.008068149,
-        2019: 0.003087852,
-        2020: 0.004436259,
-        2021: -0.019309425,
-        2022: -0.030425824,
-        2023: -0.020080683,
-        2024: -0.020456325,
-        2025: -0.001512931,
+        2016: 0.006476967,
+        2017: 0.014078577,
+        2018: 0.011719179,
+        2019: 0.006648918,
+        2020: 0.009670617,
+        2021: -0.013938009,
+        2022: -0.027671945,
+        2023: -0.023883030,
+        2024: -0.020488665,
+        2025: 0.000055942,
     }
     errors = _errors()
     assert list(errors.index) == list(range(2015, 2026))
@@ -109,16 +110,16 @@ def test_errors_of_the_contributions_in_every_year_2015_to_2025() -> None:
 def test_drift_of_the_contributions() -> None:
     drift = contribution_drift(back_calculation_inputs())
     # mean of the ten yearly changes of the error, in percentage points per year (model minus
-    # accounts): +0,002; standard error 0,38
+    # accounts): +0,018; standard error 0,39
     assert drift.years == 10
-    assert drift.mean == pytest.approx(0.001951307, abs=PIN)
-    assert drift.standard_error == pytest.approx(0.375170851, abs=PIN)
+    assert drift.mean == pytest.approx(0.017640032, abs=PIN)
+    assert drift.standard_error == pytest.approx(0.388561405, abs=PIN)
 
 
 def test_the_mean_of_the_yearly_changes_is_the_change_over_the_window() -> None:
     errors = _errors()
     drift = contribution_drift(back_calculation_inputs())
-    # the changes add up to the error of 2025 minus the error of 2015: (-0,1513 - -0,1708) / 10
+    # the changes add up to the error of 2025 minus the error of 2015: (0,0056 - -0,1708) / 10
     assert drift.mean == pytest.approx((errors[2025] - errors[2015]) * 100 / 10, abs=1e-12)
 
 
@@ -139,7 +140,7 @@ def test_the_drift_is_no_larger_than_its_standard_error() -> None:
 # The calibration factor of the pensions against the rolling runs
 # --------------------------------------------------------------------------------------------
 
-FACTOR = 0.994611
+FACTOR = 1.003481
 """The calibration factor of the pensions (``pension_calibration`` of ``parameters/base.yaml``)."""
 
 
@@ -190,30 +191,30 @@ def test_the_ratios_are_the_accounts_over_the_model_without_factor() -> None:
 
 RATIOS = {  # run (base year) -> ratio in the target years after it
     2015: [
-        0.998439907,
-        0.998437744,
-        1.000443005,
-        1.001843023,
-        1.000542002,
-        0.999282574,
-        0.999079024,
-        0.997994983,
-        0.997541894,
-        0.998529511,
+        1.005745558,
+        1.006575650,
+        1.007774660,
+        1.009484527,
+        1.008730717,
+        1.006341653,
+        1.006602082,
+        1.006320752,
+        1.005619288,
+        1.003702326,
     ],
     2017: [
-        0.996957551,
-        0.998356441,
-        0.996880312,
-        0.995752937,
-        0.995549097,
-        0.994584759,
-        0.994169306,
-        0.994957564,
+        1.004522109,
+        1.006108099,
+        1.005270419,
+        1.002864299,
+        1.003189249,
+        1.002952892,
+        1.002305954,
+        1.000372144,
     ],
-    2019: [0.994445956, 0.993363470, 0.993113810, 0.992251628, 0.991841134, 0.992482846],
-    2021: [0.994784365, 0.993617436, 0.992944550, 0.993286436],
-    2023: [0.994953646, 0.995177401],
+    2019: [1.003250650, 1.000647583, 1.000972637, 1.000760424, 1.000160287, 0.998224675],
+    2021: [1.003078358, 1.002305174, 1.001439781, 0.999272066],
+    2023: [1.004671585, 1.002049556],
 }
 """The 30 ratios of accounts to model without factor: ordinary pensions, net of the claims."""
 
@@ -233,27 +234,24 @@ def test_twenty_seven_of_thirty_ratios_lie_within_half_a_point_of_the_factor() -
     assert (check.within, check.total) == (27, 30)
 
 
-def test_the_three_ratios_outside_the_band_are_those_of_2018_to_2020_from_2015() -> None:
+def test_the_three_ratios_outside_the_band() -> None:
+    """2019 and 2020 from 2015 lie above the band, 2025 from 2019 just below it."""
     ratios = _ratios()
     outside = ratios[(ratios["ratio"] - FACTOR).abs() * 100 > CALIBRATION_BAND]
     assert [
         (int(s), int(y)) for s, y in zip(outside["start_year"], outside["year"], strict=True)
-    ] == [
-        (2015, 2018),
-        (2015, 2019),
-        (2015, 2020),
-    ]
+    ] == [(2015, 2019), (2015, 2020), (2019, 2025)]
     # their distance from the factor in percentage points
     assert ((outside["ratio"] - FACTOR) * 100).to_numpy() == pytest.approx(
-        [0.583201, 0.723202, 0.593100], abs=PIN
+        [0.600353, 0.524972, -0.525633], abs=PIN
     )
 
 
 def test_slope_of_the_ratio_on_the_horizon() -> None:
     check = check_calibration(_ratios(), FACTOR)
-    # percentage points per year of horizon, a level of its own for every run: -0,030 ± 0,008
-    assert check.slope == pytest.approx(-0.030328740, abs=PIN)
-    assert check.standard_error == pytest.approx(0.008020453, abs=PIN)
+    # percentage points per year of horizon, a level of its own for every run: -0,047 ± 0,010
+    assert check.slope == pytest.approx(-0.047385745, abs=PIN)
+    assert check.standard_error == pytest.approx(0.010467087, abs=PIN)
 
 
 def test_check_of_made_up_ratios() -> None:
@@ -346,20 +344,26 @@ def test_the_total_agrees_with_the_table_of_the_pension_sums(
 
 
 DRIFT_BY_ITEM = {  # slope and standard error, percentage points per year of horizon
-    "old_age_pensions_switzerland": (0.068799369, 0.012419545),  # +0,07 ± 0,01
-    "old_age_pensions_abroad": (0.098333561, 0.026382056),  # +0,10 ± 0,03
-    "survivor_pensions": (-0.880743091, 0.257508114),  # -0,88 ± 0,26
-    "widow_pensions": (-1.158104041, 0.252370044),  # -1,16 ± 0,25
-    "widower_pensions": (-0.124129889, 0.251957748),  # -0,12 ± 0,25
-    "orphan_pensions": (1.306153360, 0.344380231),  # +1,31 ± 0,34
-    "child_pensions": (-1.884635603, 0.064589271),  # -1,88 ± 0,06
-    "spouse_supplements": (3.334222719, 0.282060177),  # +3,33 ± 0,28
-    "ordinary_pensions": (0.021528276, 0.006566384),  # +0,02 ± 0,01 (the sum)
+    "old_age_pensions_switzerland": (0.085499863, 0.013682969),  # +0,09 ± 0,01
+    "old_age_pensions_abroad": (0.120208410, 0.025623146),  # +0,12 ± 0,03
+    "survivor_pensions": (-0.770727663, 0.181874871),  # -0,77 ± 0,18
+    "widow_pensions": (-1.086580451, 0.177706946),  # -1,09 ± 0,18
+    "widower_pensions": (0.229869185, 0.182452936),  # +0,23 ± 0,18
+    "orphan_pensions": (1.650366284, 0.248519433),  # +1,65 ± 0,25
+    "child_pensions": (-0.286709930, 0.068220068),  # -0,29 ± 0,07
+    "spouse_supplements": (2.830091164, 0.271048242),  # +2,83 ± 0,27
+    "ordinary_pensions": (0.051778669, 0.008422883),  # +0,05 ± 0,01
 }
 
 
+@cache
+def _of_the_year() -> pd.DataFrame:
+    """The statistics as the model counts a year: the mean of two Decembers (decision C-5.8)."""
+    return pension_sums_of_the_year(_statistics(), range(2016, 2026))
+
+
 def test_drift_by_pension_item() -> None:
-    drift = drift_by_pension_item(_rolling_pensions(), _statistics())
+    drift = drift_by_pension_item(_rolling_pensions(), _of_the_year())
     assert list(drift.index) == list(DRIFT_BY_ITEM)
     for item, (slope, error) in DRIFT_BY_ITEM.items():
         assert drift.loc[item, "slope"] == pytest.approx(slope, abs=PIN)
@@ -369,14 +373,22 @@ def test_drift_by_pension_item() -> None:
 def test_the_drivers_of_child_and_survivor_pensions_drift_and_the_sum_hardly() -> None:
     """Shown openly, the drivers stay (Entscheid C-2.9): children's pensions fall behind the
     statistics, orphans' and spouses' pensions run ahead, each more than three standard errors
-    from zero; the ordinary pensions together move less than 0.05 points per year."""
-    drift = drift_by_pension_item(_rolling_pensions(), _statistics())
+    from zero. The ordinary pensions together run ahead by 0.05 points per year."""
+    drift = drift_by_pension_item(_rolling_pensions(), _of_the_year())
     slope = drift["slope"].to_dict()
     error = drift["standard_error"].to_dict()
     assert slope["child_pensions"] < -3 * error["child_pensions"]
     for item in ("orphan_pensions", "spouse_supplements"):
         assert slope[item] > 3 * error[item]
-    assert abs(slope["ordinary_pensions"]) < 0.05
+    assert slope["ordinary_pensions"] == pytest.approx(0.0518, abs=1e-4)
+
+
+def test_the_sum_of_a_year_from_two_decembers() -> None:
+    """2025 against 2024: the minimum pension rose from 1225 to 1260 francs. December 2024 of 1225
+    million a year counts as 1260, with 1300 in December 2025 the year has 1280."""
+    statistics = pd.DataFrame({"ordinary_pensions": [1225.0, 1300.0]}, index=[2024, 2025])
+    result = pension_sums_of_the_year(statistics, range(2025, 2026))
+    assert result.loc[2025, "ordinary_pensions"] == pytest.approx(1280.0)
 
 
 def test_drift_of_made_up_pensions() -> None:

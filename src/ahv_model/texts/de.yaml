@@ -426,7 +426,7 @@ drift_child_pensions: "Kinder- und Zusatzrenten"
 drift_spouse_supplements: "davon Zusatzrenten für Ehepartner"
 drift_ordinary_pensions: "Ordentliche Renten zusammen"
 drift_header: "| Posten | Steigung (Prozentpunkte je Jahr Horizont) | Gewöhnlicher Standardfehler |"
-drift_note: "Verhältnis des Modells ohne Kalibrierungsfaktor zur Statistik (Dezembersummen mal zwölf, 100 = gleich), {points} Punkte der rollierenden Läufe, Regression auf den Horizont mit eigenem Niveau je Basisjahr."
+drift_note: "Verhältnis des Modells ohne Kalibrierungsfaktor zur Statistik (Mittel zweier Dezember mal zwölf, 100 = gleich), {points} Punkte der rollierenden Läufe, Regression auf den Horizont mit eigenem Niveau je Basisjahr."
 
 # --- Methodenbericht: Finanzen und Validierung (docs_finance) ------------------------------------------
 casino_levy_note_2023: "compenswiss, Geschäftsbericht 2023, S. 47, Anmerkung 14 zur Spielbankenabgabe"

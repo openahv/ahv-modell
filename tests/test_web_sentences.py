@@ -9,6 +9,7 @@ the run says the same. If a test fails, rewrite the sentence, not the test.
 import re
 from functools import cache
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 import pytest
@@ -33,9 +34,14 @@ def interface() -> dict[str, str]:
     return read_yaml(TEXTS_DIR / "ui.yaml")
 
 
-def yearly(**settings: object) -> pd.DataFrame:
+def yearly(**settings: Any) -> pd.DataFrame:
     """The yearly table of the base case with sliders set, as the website sets them."""
     return run(web_export.resolved_settings("base", web_export.site_settings(settings))).yearly
+
+
+def lowest_year(ratio: pd.Series) -> int:
+    """The year in which a line of the fund is lowest."""
+    return int(ratio.index[int(ratio.to_numpy(dtype=float).argmin())])
 
 
 @pytest.fixture(scope="module")
@@ -108,8 +114,9 @@ def test_the_pages_name_the_verdicts_of_the_test_on_the_past() -> None:
         "b2": True,
         "b3": True,
     }
-    rows = results["b3"].rows.set_index("horizon")
-    assert 0 < rows.at[5, "limit"] - rows.at[5, "model"] < 0.0025
+    rows = results["b3"].rows.set_index("horizon")[["limit", "model"]].astype(float)
+    limit, model = rows.loc[5].to_numpy(dtype=float)
+    assert 0 < limit - model < 0.0025
     questions, limits, start = page("fragen"), page("grenzen"), page("index")
     assert "sind zwei erfüllt und eine verfehlt" in limits
     assert "Verfehlt ist jene für die Ausgaben." in limits
@@ -151,7 +158,7 @@ def test_the_fund_recovers_only_with_the_mixed_index_and_the_structural_factor(
     with pensions that follow the wages alone, it still falls in the last year."""
     last = int(base.index[-1])
     ratio = base["fund_ratio"].iloc[1:]
-    assert ratio.idxmin() < last - 10 and ratio[last] > ratio.min() + 50
+    assert lowest_year(ratio) < last - 10 and ratio[last] > ratio.min() + 50
     without = {
         "no structural factor": yearly(
             structural_factor_men_after_2040=0.0, structural_factor_women_after_2040=0.0
@@ -161,7 +168,7 @@ def test_the_fund_recovers_only_with_the_mixed_index_and_the_structural_factor(
         ),
     }
     for name, table in without.items():
-        assert table["fund_ratio"].idxmin() == last, name
+        assert lowest_year(table["fund_ratio"]) == last, name
     assert "Fehlt eines von beiden, erholt sich der Fonds" in page("grenzen")
     assert (
         "Fehlt eines von beiden, erholt sich der Fonds"
@@ -185,7 +192,7 @@ def test_a_reference_age_of_66_starts_below_the_gap_and_the_fund_turns_later(
     example = next(entry for entry in examples if entry["id"] == "referenzalter_66")
     reform = yearly(**example["values"])
     ratio = reform["fund_ratio"].iloc[1:]
-    low = int(ratio.idxmin())
+    low = lowest_year(ratio)
     assert 2035 < low < 2070 and ratio.min() > 0
     gain = (reform["pay_as_you_go_share"] - base["pay_as_you_go_share"]).loc[2033:low]
     gap = -base["pay_as_you_go_share"].loc[2033:low]

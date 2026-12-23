@@ -593,6 +593,36 @@ def december_pension_sums() -> pd.DataFrame:
     return table
 
 
+def pension_sums_of_the_year(statistics: pd.DataFrame, years: range) -> pd.DataFrame:
+    r"""Pensions of a year from the statistics of two Decembers, Mio. francs (Entscheid C-5.8).
+
+    .. math::
+
+        12\,\tfrac12\Bigl(S_k(t-1)\,\frac{m_{\min}(t)}{m_{\min}(t-1)} + S_k(t)\Bigr)
+
+    for the item :math:`k`, with the December sum :math:`S_k(t) = m_{\min}(t)\,Z_k(t)`, francs per
+    month, and the stock :math:`Z_k(t)` in minimum pensions (@eq-jahresmittel). The December
+    before is lifted to the minimum pension :math:`m_{\min}(t)` of the year, so that an adjustment
+    on 1 January does not count as growth of the stock.
+
+    Parameters
+    ----------
+    statistics : pandas.DataFrame
+        Result of :func:`december_pension_sums`.
+    years : range
+        The years wanted, from 2012 on.
+
+    Returns
+    -------
+    pandas.DataFrame
+        Index ``year``, one column per item of ``statistics``, Mio. francs per year.
+    """
+    stock = statistics.loc[years.start - 1 : years.stop - 1]
+    minimum = minimum_pension_history(range(years.start - 1, years.stop))
+    lifted = stock.shift(1).mul(minimum / minimum.shift(1), axis=0)
+    return ((lifted + stock) / 2).loc[list(years)]
+
+
 def rolling_pensions() -> pd.DataFrame:
     """Pensions of the rolling back-calculation without calibration factors (Entscheid C-2.9).
 
@@ -718,7 +748,8 @@ def drift_by_pension_item(rolling: pd.DataFrame, statistics: pd.DataFrame) -> pd
         q_k(s, t) = 100 \cdot \frac{P_k^{\text{model}}(s, t)}{P_k^{\text{statistics}}(t)}
 
     for the item :math:`k`, the run with base year :math:`s` and the target year :math:`t`. The
-    statistics are the sums of December at an annual rate (:func:`december_pension_sums`).
+    statistics are the sums of the year from two Decembers, as the model counts
+    (:func:`pension_sums_of_the_year`, Entscheid C-5.8).
     :math:`q_k` is regressed on the horizon with a level of its own for every run
     (:func:`fixed_effects_slope`). The slope is the drift of the item (Entscheid C-2.9).
 
@@ -727,7 +758,7 @@ def drift_by_pension_item(rolling: pd.DataFrame, statistics: pd.DataFrame) -> pd
     rolling : pandas.DataFrame
         Result of :func:`rolling_pensions`.
     statistics : pandas.DataFrame
-        Result of :func:`december_pension_sums`.
+        Result of :func:`pension_sums_of_the_year`.
 
     Returns
     -------
@@ -942,9 +973,8 @@ def december_ratios() -> pd.DataFrame:
         12\,\tfrac12\Bigl(S(t-1)\,\frac{m_{\min}(t)}{m_{\min}(t-1)} + S(t)\Bigr),
 
     with the December sum :math:`S(t) = m_{\min}(t)\,Z(t)` of the statistics, francs per month,
-    and the stock :math:`Z(t)` in minimum pensions (@eq-rentensumme). The December before is
-    lifted to the minimum pension :math:`m_{\min}(t)` of the year, so that an adjustment on
-    1 January does not count as growth of the stock. The booked pensions are net of the repayment
+    and the stock :math:`Z(t)` in minimum pensions (@eq-rentensumme); the second one is that of
+    :func:`pension_sums_of_the_year`. The booked pensions are net of the repayment
     claims in both accountings, as the calibration factor of the pensions is measured (Entscheid
     C-5.2). The growth of the stock is real, in minimum pensions of its year:
     :math:`Z(t) / Z(t-1) - 1`.
@@ -958,10 +988,10 @@ def december_ratios() -> pd.DataFrame:
         the other accounting is empty.
     """
     years = pd.Index(range(2016, 2026), name="year")
-    stock = december_pension_sums()["ordinary_pensions"].loc[2015:2025]
-    minimum = minimum_pension_history(range(2015, 2026))
-    real = stock / minimum
-    mean = (stock + stock.shift(1) * minimum / minimum.shift(1)) / 2
+    sums = december_pension_sums()
+    stock = sums["ordinary_pensions"].loc[2015:2025]
+    real = stock / minimum_pension_history(range(2015, 2026))
+    mean = pension_sums_of_the_year(sums, range(2016, 2026))["ordinary_pensions"]
     old_years = {y: OLD_ACCOUNTING for y in range(2015, FIRST_YEAR_NEW_ACCOUNTING + 1)}
     old = accounts(old_years)["ordinary_pensions"]
     new = accounts()["ordinary_pensions"]
