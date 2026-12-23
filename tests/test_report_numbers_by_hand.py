@@ -1,16 +1,18 @@
 """Numbers in the report that are typed by hand, checked against a run of the model.
 
-The run behind such a number switches off a part of the model that no parameter controls,
-so the docs build cannot compute it. This test keeps the typed number from going stale.
+The run behind such a number switches off a part of the model that no parameter controls, or the
+docs build has no variable for it. These tests keep the typed numbers from going stale.
 """
 
 import re
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
 from ahv_model import paths
 from ahv_model.benefits import pension_level
+from ahv_model.demography import MEN, WOMEN
 from ahv_model.model import load_inputs, run
 
 CHAPTERS = ("c-leistungen.qmd", "unklarheiten.qmd")
@@ -36,3 +38,44 @@ def test_the_effect_without_ageing_factor_matches_a_run(monkeypatch: pytest.Monk
     expected = [f"{100 * (1 - without[year] / base[year]):.2f}".replace(".", ",") for year in YEARS]
     for chapter in CHAPTERS:
         assert _typed_effects(chapter) == expected, chapter
+
+
+def _on_one_line(chapter: str) -> str:
+    """The text of a chapter with every line break as a blank."""
+    text = (paths.REPO_ROOT / "docs" / "methodenbericht" / chapter).read_text(encoding="utf-8")
+    return " ".join(text.split())
+
+
+def _from_65_with_open_class(values: np.ndarray) -> np.ndarray:
+    """Ages 65 to 99 one by one and everybody from 100 on, as in the statistics, ``[sex, age]``."""
+    return np.column_stack([values[:, 65:100], values[:, 100:].sum(axis=1)])
+
+
+def test_the_ages_with_a_take_up_rate_above_one_are_those_of_the_text() -> None:
+    """Without the widows the statistics counts (Entscheid C-1.6), one age of the women is left."""
+    results = run(load_inputs("base"))
+    people = results.demography.population.population[0]
+    rates = _from_65_with_open_class(results.benefits.pensioners[0])
+    rates = rates / _from_65_with_open_class(people)
+    above = {(int(sex), int(age) + 65): rates[sex, age] for sex, age in np.argwhere(rates > 1)}
+    assert above == {
+        (WOMEN, 99): pytest.approx(1.0007, abs=5e-5),
+        (MEN, 100): pytest.approx(1.0208, abs=5e-5),
+    }
+    text = _on_one_line("c-leistungen.qmd")
+    assert "den Frauen mit 99 Jahren 1,0007" in text
+    assert "den Männern ab 100 Jahren 1,0208" in text
+
+
+def test_the_level_of_the_early_pensions_of_the_transition_cohorts_matters_little() -> None:
+    """Five points more raise the expenditure 2030 by 0.04 percent and nothing from 2035 on."""
+    parameters = load_inputs("base")
+    level = "early_pension_level_transition"
+    values = {**parameters.values, level: parameters.values[level] + 0.05}
+    raised = run(replace(parameters, values=values)).yearly["expenditure"]
+    effect = raised / run(parameters).yearly["expenditure"] - 1
+    assert 100 * effect[2030] == pytest.approx(0.04, abs=0.005)
+    assert effect.loc[2035:].abs().max() < 1e-12
+    assert "heben die Ausgaben 2030 um 0,04 Prozent, ab 2035 nicht" in _on_one_line(
+        "c-leistungen.qmd"
+    )
