@@ -582,7 +582,7 @@ stehen auf «jährlich, Termin offen», bis ein Amt einen Termin nennt.
 - Ein Termin ohne Beleg, geschätzt aus dem bisherigen Takt: ein Gerücht im Verzeichnis, das wie eine Auskunft aussieht.
 - Der Kalender als eigene Datei neben dem Verzeichnis: Er liefe von den Quellen weg und wäre nicht mehr bei jeder Quelle
   sichtbar.
-- Das Feld für jede Quelle von Hand ausfüllen: 150 gleiche Zeilen «jährlich, Termin offen» verdeckten die wenigen belegten
+- Das Feld für jede Quelle von Hand ausfüllen: rund 200 gleiche Zeilen «jährlich, Termin offen» verdeckten die wenigen belegten
   Angaben.
 
 **Wirkung:** keine auf die Kernzahlen; der Kalender ändert keinen Wert und keine Rechnung.

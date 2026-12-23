@@ -440,7 +440,7 @@ den Originaldateien baut, wo diese vorliegen. Für die Tabellen von Modul C zeig
 4. Die Regel gilt auch für Abweichungen in Szenariodateien und für Tabellen, die nach ihrem Horizont weiter gelten.
 5. Ausnahme: Eine Szenariodatei mit den Einstellungen einer Person auf der Webseite (`website_settings: true`) nennt
    kein `set_by`, denn ihre Werte hat weder die KI noch das Projekt festgelegt; eine solche Datei liegt nie im Repo
-   ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)). Gilt ab Version 1.1; vorher gab es
+   ([Entscheid Q-2.12 (Stützpunkte für Entwicklungen)](Q-2-parameter.md#q-2-12)). Gilt ab Version 2.0; vorher gab es
    solche Dateien nicht.
 
 **Begründung:** OpenAHV ist mit der KI Claude gebaut. Wo es für eine Frage keine amtliche Zahl gibt, etwa für die
@@ -489,13 +489,13 @@ Namen ([Entscheid G-1.4 (Vertrauliches und Personendaten)](G-1-offenheit-name-un
 
 **Frage:** Welche Parameter haben einen Regler, und wie weit reicht er?
 
-**Entscheid:** Jeder Parameter hat einen Regler ausser dem Recht des Basisjahres, drei festen Regeln des Gesetzes und den Wächtern. Jeder Regler der
+**Entscheid:** Jeder Parameter hat einen Regler, ausser festen Werten des Rechts und des Basisjahres und den Wächtern. Jeder Regler der
 Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist nur bei Szenariodateien zulässig.
 
 1. Ohne Regler sind das Referenzalter des Basisjahres und die Werte je Jahrgang der Übergangsbestimmungen von AHV 21;
    sie haben nur `value` und `scenarios: {}`, und keine Szenariodatei darf sie ändern. Dasselbe gilt für drei Regeln des Gesetzes, die niemand als Reform
    vorschlägt: das Alter, ab dem Beitragsjahre zählen, den Mindestbeitrag der Nichterwerbstätigen und den Anteil des Bundes an den Ergänzungsleistungen
-   zur AHV.
+   zur AHV. Fest ist auch der Anteil der persönlichen Beiträge an den Beiträgen 2025, ein gemessener Wert.
 2. Ohne Regler sind auch die Wächter, Prüfgrössen ohne Annahme über die Zukunft, heute die Toleranz
    `life_expectancy_tolerance_after_steering`
    ([Entscheid A-3.8 (Wächter der Lebenserwartung nach 2075)](A-3-nach-dem-amtlichen-horizont.md#a-3-8)).
@@ -543,7 +543,7 @@ Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist 
     jedes Jahr gemessen ist), der Trend, und womit BFS und BSV rechnen. Veröffentlicht das BSV eine verwandte, aber andere
     Grösse, sagt die Karte das.
 
-Gilt ab Version 1.1. Vorher setzte jeder Regler der Webseite einen festen Wert ab 2026, auch bei Entwicklungen, und an
+Gilt ab Version 2.0. Vorher setzte jeder Regler der Webseite einen festen Wert ab 2026, auch bei Entwicklungen, und an
 den Rändern der Wanderung und weit weg vom Pfad der Lebenserwartung brach der Lauf auf der Webseite mit einer Meldung
 ab.
 
@@ -605,7 +605,8 @@ setzen können.
 `Parameter._check_value_and_range` und `scenario_problems` (`src/ahv_model/parameters.py`); `slider_problems` in
 `src/ahv_model/web_export.py`; die Statistik der Karten in `src/ahv_model/web_statistics.py`; Parameter ohne Regler: `reference_age_base_year`, `reference_age_women_cohort_1960` bis
 `reference_age_women_cohort_1963`, `ahv21_last_cohort_old_reference_age`, `contribution_count_first_age`,
-`minimum_contribution_non_employed`, `el_ahv_federal_share`, `life_expectancy_tolerance_after_steering`;
+`minimum_contribution_non_employed`, `el_ahv_federal_share`, `personal_contribution_share`,
+`life_expectancy_tolerance_after_steering`;
 Kalibrierungsfaktoren `pension_calibration` (Regler 0,985 bis 1,015) und `contribution_calibration` (0,985 bis 1,005).
 
 **Regler:** Dieser Entscheid legt die Regler fest; er hat selbst keinen.
@@ -654,7 +655,7 @@ möglich die Parameter nennt, statt still falsch zu rechnen; auf der Webseite bl
    stehen; ein Satz in einfachen Worten sagt, dass die Einstellung kein mögliches Ergebnis gibt, und die Meldung des
    Modells steht darunter, aufklappbar.
 
-Gilt ab Version 1.1. Vorher zeigte die Webseite bei einem Abbruch statt der Grafik die Meldung des Modells.
+Gilt ab Version 2.0. Vorher zeigte die Webseite bei einem Abbruch statt der Grafik die Meldung des Modells.
 
 **Begründung:** Ein einzelner Regler der Webseite gibt in seinem Bereich ein mögliches Ergebnis
 ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10)). Mehrere Regler zugleich und
@@ -772,8 +773,8 @@ den Stützpunkten geht.
    Punkt auf dem Wert des Szenarios ein Knoten: Dort kehrt die Linie zum Szenario zurück. Links von früher mit einem
    einzelnen Punkt (`near: {year, level}`) rechnen gleich wie zuvor. Die Schnellwahl «BFS tief» bleibt.
 
-Gilt ab Version 1.1. Vorher setzte jeder Regler einer Entwicklung einen festen Wert ab 2026 (bis zum Horizont oder ab
-dem Jahr danach). Der Schalter «Ab dem Messwert beginnen» (Punkt 6) gilt ebenfalls ab Version 1.1.
+Gilt ab Version 2.0. Vorher setzte jeder Regler einer Entwicklung einen festen Wert ab 2026 (bis zum Horizont oder ab
+dem Jahr danach). Der Schalter «Ab dem Messwert beginnen» (Punkt 6) gilt ebenfalls ab Version 2.0.
 
 **Begründung:** Das BFS baut seine Varianten so: Sie unterscheiden sich durch andere Werte im Zieljahr 2055, und der
 Weg dahin ist gleitend. Bei der Lebenserwartung nennt es für jede Hypothese den Wert 2025 und 2055 und beschreibt eine
@@ -917,7 +918,7 @@ Wert des Vorjahres um höchstens einen festen Schritt pro Jahr zum neuen Wert, o
    bisher in `reform`, die weiteren darunter in `then: [{value: …, start: …, per_year: …}, …]`; mit einer Stufe rechnet das
    Modell bitgleich wie vorher.
 
-Gilt ab Version 1.1. Vorher setzte jeder Regler eines Gesetzes den Wert sofort ab 2026.
+Gilt ab Version 2.0. Vorher setzte jeder Regler eines Gesetzes den Wert sofort ab 2026.
 
 **Begründung:** Gesetze ändern sich an einem Datum, oft mit einem Übergang. Die Reform AHV 21 hebt das Referenzalter
 der Frauen in Schritten von drei Monaten pro Jahrgang an (Übergangsbestimmungen, Quelle unten). Ein Regler, der den

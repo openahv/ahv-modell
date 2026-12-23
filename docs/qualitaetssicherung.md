@@ -17,7 +17,7 @@ Methodenbericht oder einem Befehl, der im Text steht
 
 | Prüfung | Ergebnis | Entscheid |
 |---|---|---|
-| [Tests](#qs-tests) (`uv run pytest`) | rund 5’300 Tests, davon rund 500 der Webseite: alle bestanden, gut 50 übersprungen | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
+| [Tests](#qs-tests) (`uv run pytest`) | rund 5’500 Tests, davon rund 500 der Webseite: alle bestanden, gut 50 übersprungen | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
 | [Stil und Typen](#qs-stil-und-typen) (`ruff`, `pyright`) | ohne Meldung | [G-3.3](entscheidungen/G-3-technik-und-aufbau.md#g-3-3) |
 | [`uv run ahv check`](#qs-ahv-check) | ohne Fehler | [Q-1.5](entscheidungen/Q-1-quellen.md#q-1-5), [Q-1.7](entscheidungen/Q-1-quellen.md#q-1-7) |
 | [Buchhaltung in jedem Lauf](#qs-buchhaltung) | Bilanzen gehen auf, sonst bricht der Lauf ab | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
@@ -25,6 +25,7 @@ Methodenbericht oder einem Befehl, der im Text steht
 | [Nachrechnung des Stichjahres 2030 ohne Code](#qs-nachrechnung) | Stand Version 1.0: Abweichungen erklärt; Tabelle dazu nicht im Repo | [G-3.5](entscheidungen/G-3-technik-und-aufbau.md#g-3-5) |
 | [Abgleich mit dem BFS](#qs-bfs) (bis 2055) | **erfüllt** in allen drei Szenarien | [A-4.1](entscheidungen/A-4-abgleich-mit-dem-bfs.md#a-4-1) |
 | [Abgleich mit dem BSV](#qs-bsv) (bis 2040) | **nicht erfüllt**, abgenommen mit ausgewiesener Abweichung | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
+| [Vergleich mit zwei externen Modellen](#qs-externe-modelle) (Ausgaben bis 2040) | mit denselben Annahmen je 2,3 % unter OpenAHV, keine Schwelle festgelegt | [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
 | [Rückrechnung 2016 bis 2025](#qs-rueckrechnung) | Ausgaben in 10 von 10 Jahren innerhalb, Einnahmen in 7 von 10 | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
 | [Prüfung an der Vergangenheit](#qs-vergangenheit) | b2 und c2 erfüllt, b3 knapp erfüllt, **b1 verfehlt** | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
 | [Prüfung durch KI-Modelle](#qs-ki-pruefung) | gefundene Fehler behoben, Annahmen und Grenzen mit Wirkung genannt; Zweitprüfung der neuen Regeln durch ein anderes Modell nicht abgeschlossen | [G-4.2](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2) |
@@ -41,7 +42,7 @@ Jeder Schritt dieses Abschnitts läuft bei jeder Änderung in der CI (`.github/w
 
 ### Tests
 
-`uv run pytest` führt die Tests aus, rund 5’300, davon rund 500 der Webseite (Stand Dezember 2026). Alle bestehen.
+`uv run pytest` führt die Tests aus, rund 5’500, davon rund 500 der Webseite (Stand Dezember 2026). Alle bestehen.
 Gut 50 sind übersprungen, fast alle, weil eine Originaldatei ohne Erlaubnis zur Weitergabe nur lokal liegt
 (`data/raw-local/`), einer, weil er nur unter Linux und macOS läuft, und einer, solange die Laufzeit für das
 Rechnen im Browser nicht geholt ist (`web/fetch_pyodide.py`). Sie liegen unter [`tests/`](../tests/) und prüfen:
@@ -83,13 +84,14 @@ mit Exit-Code 0; seine Ausgabe nennt:
 
 | Teil | Was geprüft wird | Ergebnis |
 |---|---|---|
-| Quellen | Herausgeber, Adresse, Abrufdatum und Nutzungsbedingungen jedes Eintrags in [`data/sources.yaml`](../data/sources.yaml) | 288 Einträge |
-| Originaldateien und Prüfsummen | Jede Originaldatei ist vorhanden, und ihre SHA-256-Prüfsumme stimmt | 241 Quellen mit Datei |
-| Entscheidkatalog | Jedes Kürzel in Quellen, Parametern, Szenariodateien und Toleranzen steht im Katalog | 221 Entscheide |
-| Parameter | Jeder Wert in [`parameters/base.yaml`](../parameters/base.yaml) nennt Quelle mit Fundstelle oder Entscheid und, bei Annahmen, wer sie festgelegt hat | 233 Parameter |
+| Quellen | Herausgeber, Adresse, Abrufdatum und Nutzungsbedingungen jedes Eintrags in [`data/sources.yaml`](../data/sources.yaml) | 304 Einträge |
+| Originaldateien und Prüfsummen | Jede Originaldatei ist vorhanden, und ihre SHA-256-Prüfsumme stimmt | 254 Quellen mit Datei |
+| Entscheidkatalog | Jedes Kürzel in Quellen, Parametern, Szenariodateien und Toleranzen steht im Katalog | 222 Entscheide |
+| Parameter | Jeder Wert in [`parameters/base.yaml`](../parameters/base.yaml) nennt Quelle mit Fundstelle oder Entscheid und, bei Annahmen, wer sie festgelegt hat | 238 Parameter |
 | Tabellen | Altersprofile und Zeitreihen unter `data/processed/`, in `parameters/base.yaml` mit Quelle erklärt | 19 Dateien, 22’962 Werte |
 | Szenariodateien und Sensitivität | Reglerbereiche, Art, Quellen und Entscheide der 45 Dateien unter `parameters/scenarios/` und der Bandbreiten in `parameters/sensitivity.yaml` | alle in Ordnung |
-| Läufe | Jeder Parametersatz läuft einmal durch den Rechenkern (Basis, Tief, Hoch, Szenariodateien, Bandbreiten) | 65 Parametersätze gerechnet |
+| Unsichere Annahmen | Zweiter Wert jeder grossen unsicheren Annahme mit Beleg in [`parameters/assumptions.yaml`](../parameters/assumptions.yaml) ([Entscheid L-3.6](entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-6)) | 12 Annahmen |
+| Läufe | Jeder Parametersatz läuft einmal durch den Rechenkern (Basis, Tief, Hoch, Szenariodateien, Bandbreiten, unsichere Annahmen) | 81 Parametersätze gerechnet |
 | Toleranzen | Prüfschwellen in [`validation/tolerances.yaml`](../validation/tolerances.yaml) mit Entscheid | 10 Toleranzen |
 | Referenzwerte | Dateien unter `validation/reference/` | 15 Dateien, 5’137 Werte |
 
@@ -139,7 +141,7 @@ steht noch aus.
 **Stichjahr 2030.** Zuvor wurde ein Stichjahr, 2030, ohne Blick in den Code allein aus dem Methodenbericht, den Parametern und den Daten
 nachgerechnet, in allen Spalten der Module B bis D (Modul A nicht)
 ([Entscheid G-3.5 (Zwischengrössen für die Nachrechnung)](entscheidungen/G-3-technik-und-aufbau.md#g-3-5)). Diese Nachrechnung gilt dem Stand
-von Version 1.0. Mit den Regeln ab Version 1.1 ist sie nicht wiederholt, dort prüft das zweite Rechenblatt.
+von Version 1.0. Mit den Regeln ab Version 2.0 ist sie nicht wiederholt, dort prüft das zweite Rechenblatt.
 
 **Ergebnis** (Methodenbericht, Kapitel [Validierung](methodenbericht/validierung.qmd#sec-validierung), Tabelle der
 Prüfstufen, Stufe 5): Die Abweichungen erklären vier Konventionen, die die Kapitel des Methodenberichts beschreiben (das
@@ -232,6 +234,19 @@ Projektion. Die Gründe stehen im [Entscheid D-4.6](entscheidungen/D-4-abgleich-
 [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd#sec-abnahme). **Jede Auswertung mit Werten nach 2040
 trägt darum einen festen Hinweis** ([Entscheid D-4.7 (Hinweis bei Ergebnissen nach 2040)](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-7)).
 
+<a id="qs-externe-modelle"></a>
+
+## Vergleich mit zwei externen Modellen
+
+Für das Jahr 2024 führt das BSV zwei externe Modelle der Ausgaben auf, jenes von Demografik und jenes der KOF der ETH Zürich. OpenAHV rechnet für
+den Vergleich mit deren Annahmen: Preise und Löhne des BSV vom September 2024, das Szenario des BFS von 2020, die 13. Altersrente und keine AHV 21
+(`uv run python scripts/externe_modelle.py`).
+
+**Ergebnis:** Die Ausgaben 2040 liegen in beiden Studien 2,3 % unter OpenAHV. Bei der KOF kommt der Abstand von den Renten im Ausland. Die
+Finanzperspektiven des BSV vom 16.9.2024 weichen mit denselben Annahmen in jedem Jahr von 2024 bis 2040 höchstens 0,6 % ab. Eine Schwelle war für diesen
+Vergleich nicht festgelegt. Über Einnahmen, Fonds und die Zeit nach 2040 sagt er nichts. Kapitel
+[Validierung](methodenbericht/validierung.qmd#sec-externe-modelle), Test `tests/test_external_models.py`.
+
 <a id="qs-rueckrechnung"></a>
 
 ## Rückrechnung 2016 bis 2025
@@ -306,9 +321,11 @@ KI-Modelle, nach festen Regeln
 ([Entscheid G-4.2 (Wahl der KI-Modelle für Bau und Prüfung)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2),
 [Entscheid G-4.4 (Gegenprüfung beim Bau)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-4)):
 
-- **Nie dasselbe Modell wie beim Bau.** Jeder Bauschritt bis Version 1.0 wurde von einem anderen Claude-Modell geprüft als dem, das ihn
-  gebaut hat: von Claude Sonnet 5.5 mit mehreren unabhängigen Prüfern und einem Skeptiker, der jeden gemeldeten Fehler
-  selbst nachrechnet, bei Bauten von Claude Fable 5.2 auch von Claude Opus 5.5.
+- **Ein anderes Modell als beim Bau.** Die Rechnung jedes Bauschritts bis Version 1.0 prüfte ein anderes Claude-Modell als jenes, das sie
+  gebaut hat: Claude Sonnet 5.5 mit mehreren unabhängigen Prüfern und einem Skeptiker, der jeden gemeldeten Fehler
+  selbst nachrechnet, bei Bauten von Claude Fable 5.2 auch Claude Opus 5.5. Routinearbeit von Claude Sonnet prüfte in vier Bauschritten
+  Sonnet selbst, Claude Opus 5.5 sah danach den Endstand durch. Die späteren Teile der Webseite hatte bei Version 1.0 noch kein anderes
+  Modell geprüft.
 - **Änderungen vom Dezember 2026.** Gebaut vor allem mit Claude Opus 5.6 und zuerst von demselben Modell kontrolliert.
   Claude Sonnet 5.6 hat danach den Stand vom 22. Dezember an sieben Schwerpunkten mit eigenen Nachrechnungen und am
   Gesetzestext geprüft: die zwei Töpfe, Rendite und Schuldzins, Rentenalter und Kürzung beim Vorbezug, Mischindex,
@@ -316,8 +333,13 @@ KI-Modelle, nach festen Regeln
   Zeile für Zeile geprüft sind der übrige Code und die Webseite.
 - **Schlussprüfung vom 23. Dezember 2026.** Prüfer gingen das ganze Modell Gebiet um Gebiet mit eigenen Rechnungen durch. Gegenprüfer
   versuchten, ihre Befunde zu widerlegen, und zwei weitere Prüfer nahmen die Korrekturen auseinander. Alle waren frische Sitzungen von
-  Claude Opus 5.6, und dasselbe Modell hat die Korrekturen gebaut. Nach der eigenen Regel des Projekts genügt das nicht. Ein anderes
-  KI-Modell prüft die neuen Regeln darum noch einmal. Diese Zweitprüfung ist noch nicht abgeschlossen.
+  Claude Opus 5.6, und dasselbe Modell hat die Korrekturen gebaut. Nach der eigenen Regel des Projekts genügt das nicht. Claude Sonnet
+  5.6 hat darum die zehn wichtigsten neuen Regeln mit eigenen Rechnungen geprüft: Jahresbeträge, Rentenindex und Minimalrente, Neurenten
+  der Männer, Kinderrenten, Bezug und Kürzung, Freibetrag, Fonds, Wanderung, Zufallsrechnung und die geänderten Gleichungen. Im Basisfall
+  fand es keinen Rechenfehler. Beim höheren Referenzalter fand es einen, den alle früheren Prüfungen übersehen hatten: Wer mit 65 Jahren
+  vorbezog, bekam fast die ungekürzte Rente. Er ist behoben, und Sonnet hat die Korrektur nachgerechnet
+  ([Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Nicht von einem anderen Modell geprüft sind der übrige
+  Code, die Rückrechnung und die Webseite.
 - **Dazu `/code-review`**, das Werkzeug von Anthropic, das den Code auf Fehler durchsieht.
 - **Ergebnis:** Eindeutige Fehler der Rechnung sind behoben. Annahmen und Grenzen stehen mit ihrer Wirkung in den Kapiteln
   [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd) und [Grenzen](methodenbericht/grenzen.qmd). Was bewusst so belassen wurde,
@@ -325,8 +347,8 @@ KI-Modelle, nach festen Regeln
 - **Wie das im Einzelnen ablief:** Je Bauschritt nennt die Seite [Entstehung](entstehung/README.md), welches Modell
   gebaut und welches geprüft hat.
 
-Das ist keine unabhängige Prüfung im strengen Sinn: Bau und Prüfung stammen vom selben Hersteller, bei der Schlussprüfung sogar vom
-selben Modell. Unabhängig ist erst
+Das ist keine unabhängige Prüfung im strengen Sinn: Bau und Prüfung stammen vom selben Hersteller, bei der Schlussprüfung zuerst
+sogar vom selben Modell. Unabhängig ist erst
 die Prüfung durch Fachleute
 ([Register, Punkte G1 und G2](entscheidungen/gepruefte-punkte.md)).
 

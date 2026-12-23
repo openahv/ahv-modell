@@ -3,7 +3,8 @@
 Das Modell wird in sechs Stufen geprüft. Die Tabellen dieses Kapitels rechnet
 `uv run ahv build-docs` aus dem Code neu, auch die Zahlen im Text (Variablen). Von Hand stehen nur einzelne
 Zahlen aus Quellen und Nebenrechnungen, die nicht Teil des Modells sind; der Text sagt es dort. Die Nebenrechnungen
-der Prüfung an der Vergangenheit rechnet das Skript `scripts/vergangenheit_nebenrechnungen.py`; für die übrigen
+der Prüfung an der Vergangenheit rechnet das Skript `scripts/vergangenheit_nebenrechnungen.py`, den Vergleich mit zwei externen
+Modellen `scripts/externe_modelle.py`; für die übrigen
 liegt kein Skript im Repo (offen, nicht gebaut). Für den Drift rechnen
 Funktionen in `src/ahv_model/back_calculation.py`, und Tests halten die Zahlen fest (Abschnitte «Rollierende
 Rückrechnung» und «Trend und Sprung je Posten»).
@@ -13,8 +14,8 @@ Rückrechnung» und «Trend und Sprung je Posten»).
 | 1 | Tests pro Formel mit handgerechneten Beispielen | bei jeder Änderung | für die Module A bis D umgesetzt |
 | 2 | Buchhaltungsregeln automatisch prüfen: Fondsfortschreibung, Bevölkerungsbilanz, keine negativen Bestände | bei jedem Lauf | umgesetzt (Modul A: Bilanz und Bestände; Modul D: Veränderung des Fonds gleich Einnahmeposten minus Ausgabeposten plus Anlageergebnis, aus unabhängigen Summen; kein Wert ohne Zahl) |
 | 3 | Rückrechnung: Basisjahr 2015, Ist-Bevölkerung, Vergleich mit den Betriebsrechnungen 2016–2025 | ab der geltenden Ordnung | umgesetzt (Abschnitt [Rückrechnung](#sec-rueckrechnung)); dazu die Prognose mit dem Wissen von damals neben dem BSV (Abschnitt [Prüfung an der Vergangenheit](#sec-vergangenheit)), Schwellen eingehalten: b1 {{< var hindcast.b1_held >}}, b2 {{< var hindcast.b2_held >}}, b3 {{< var hindcast.b3_held >}}; Überleitung im Kapitel [Unklarheiten](unklarheiten.qmd#sec-streit-vergangenheit) |
-| 4 | Abgleich mit den BSV-Finanzperspektiven 2026–2040 und den BFS-Szenarien bis 2055 | ab der geltenden Ordnung, Pflicht vor der Projektion bis 2130 | BFS: erfüllt in allen drei Szenarien; BSV: **nicht erfüllt**, das Modell ist mit ausgewiesener Abweichung abgenommen (Entscheid [D-4.6](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6); Abschnitt [Abgleich mit dem BSV](#sec-abgleich-bsv-validierung)) |
-| 5 | Unabhängige Nachrechnung eines Stichjahres in Excel, ohne Blick in den Code | vor der Prüfung durch Fachleute | offen; ein Stichjahr (2030, Module B bis D; Modul A nicht) ist ohne Code aus Methodenbericht, Parametern und Daten nachgerechnet; ihre Abweichungen erklären vier Konventionen, die die Kapitel beschreiben (Referenzalter je Jahrgang im Freibetrag, Bezugsbevölkerung der Hinterlassenenrenten, Rentenzuschlag, Alter ab 100), und ein kleiner Rest. Dazu rechnet ein zweites Rechenblatt, das den Gleichungen dieses Berichts folgt und nichts aus dem Code nimmt, alle Module in jedem Jahr, in allen drei Szenarien und mit den Hebeln nach; es läuft bei jeder Änderung als Test (`tests/test_rechenblatt.py`). Geschrieben hat es ein KI-Modell, nicht eine Fachperson; die Regeln ab Version 1.1 hat dieselbe Sitzung im Bericht, im Code und im Blatt geschrieben, dort haben zwei andere Sitzungen desselben KI-Modells mit eigenen Rechnungen geprüft. Die Prüfung dieser Regeln durch ein anderes Modell steht noch aus (Entscheid [G-4.2](../entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2)). Die Nachrechnung in Excel steht aus |
+| 4 | Abgleich mit den BSV-Finanzperspektiven 2026–2040 und den BFS-Szenarien bis 2055 | ab der geltenden Ordnung, Pflicht vor der Projektion bis 2130 | BFS: erfüllt in allen drei Szenarien; BSV: **nicht erfüllt**, das Modell ist mit ausgewiesener Abweichung abgenommen (Entscheid [D-4.6](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6); Abschnitt [Abgleich mit dem BSV](#sec-abgleich-bsv-validierung)). Dazu die Ausgaben neben zwei externen Modellen (Abschnitt [Vergleich mit zwei externen Modellen](#sec-externe-modelle)) |
+| 5 | Unabhängige Nachrechnung eines Stichjahres in Excel, ohne Blick in den Code | vor der Prüfung durch Fachleute | offen; ein Stichjahr (2030, Module B bis D; Modul A nicht) ist ohne Code aus Methodenbericht, Parametern und Daten nachgerechnet; ihre Abweichungen erklären vier Konventionen, die die Kapitel beschreiben (Referenzalter je Jahrgang im Freibetrag, Bezugsbevölkerung der Hinterlassenenrenten, Rentenzuschlag, Alter ab 100), und ein kleiner Rest. Dazu rechnet ein zweites Rechenblatt, das den Gleichungen dieses Berichts folgt und nichts aus dem Code nimmt, alle Module in jedem Jahr, in allen drei Szenarien und mit den Hebeln nach; es läuft bei jeder Änderung als Test (`tests/test_rechenblatt.py`). Geschrieben hat es ein KI-Modell, nicht eine Fachperson; die Regeln ab Version 2.0 hat dieselbe Sitzung im Bericht, im Code und im Blatt geschrieben, dort haben zwei andere Sitzungen desselben KI-Modells mit eigenen Rechnungen geprüft. Die Prüfung dieser Regeln durch ein anderes Modell steht noch aus (Entscheid [G-4.2](../entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2)). Die Nachrechnung in Excel steht aus |
 | 6 | Externe Prüfung durch Fachleute | ab Version 1.0, nach der Veröffentlichung | offen |
 
 ## Toleranzen
@@ -85,6 +86,44 @@ Verglichen wird mit den Zahlen in `validation/reference/` (Kapitel [Datenquellen
 Die Tabellen je Jahr, die Überleitung des Fonds und die Suche nach dem BSV-Nachbau stehen im Kapitel
 [Finanzierung und Fonds](d-finanzen.qmd#sec-abgleich-bsv-finanzen), die Abgleiche der Beiträge und der Ausgaben in
 den Kapiteln [Erwerb](b-erwerb.qmd#sec-abgleich-bsv) und [Leistungen](c-leistungen.qmd#sec-abgleich-bsv-leistungen).
+
+## Vergleich mit zwei externen Modellen {#sec-externe-modelle}
+
+Das BSV hat seine zwei neuen Modelle der Ausgaben 2024 mit zwei externen Modellen validiert
+(`bsv_hintergrund_interne_modelle_2024`, S. 1). Auf seiner Seite stehen für dieses Jahr zwei: jenes von Demografik
+(`demografik_2024_vergleichsmodell`) und jenes der KOF der ETH Zürich (`kof_2024_parsimonious_model`). Beide rechnen die
+Ausgaben bis 2040 und sonst nichts.
+
+Verglichen werden soll nur die Rechnung. Darum rechnet OpenAHV hier mit den Annahmen der Studien statt mit jenen des
+Basisfalls (`scripts/externe_modelle.py`, ein Test hält die Zahlen fest). Angeglichen sind:
+
+- **Start:** 2023, das letzte beobachtete Jahr beider Studien. OpenAHV rechnet wie in [Test c](#sec-vergangenheit-test-c).
+- **Preise und Löhne:** die Annahmen des BSV vom 16.9.2024, weil die Renten mit beiden steigen. Der Reallohn wächst dort
+  ab 2029 um 0,9 Prozent im Jahr, im Basisfall um 0,6. Die Minimalrente folgt der Regel des Basisfalls. Sie trifft alle fünf
+  Werte, die das BSV mit diesen Annahmen bis 2033 nennt.
+- **Bevölkerung:** das Referenzszenario des BFS von 2020, weil beide Studien es nehmen. Es zählt sein Wachstum ab 2023.
+- **Recht:** mit der 13. Altersrente ab 2026, aber ohne die AHV 21, denn sie fehlt in beiden Studien. In OpenAHV senkt sie
+  die Ausgaben 2040 um rund 900 Mio. Franken. Das BSV nennt netto nur 40 Mio., weil es mehr Erleichterungen gegenrechnet
+  (`bsv_fp_2024_korrektur`, PDF-Seite 4).
+- **Trends:** Demografik hält die Höhe der Neurenten und den Faktor für die Grenzgänger fest. Neben Demografik rechnet OpenAHV
+  darum ohne seine Trends. Die KOF schätzt eigene Trends. Neben ihr behält OpenAHV seine, gemessen bis 2023.
+
+| Ausgaben 2040, Mrd. Franken zu Preisen von 2023 | Studie | OpenAHV mit denselben Annahmen | Abstand der Studie |
+|---|---:|---:|---:|
+| Demografik (S. 16, Tabelle 6) | 76,2 | 78,0 | −2,3 Prozent |
+| KOF (S. 26, dort 91 Mrd. zu laufenden Preisen) | 76,5 | 78,3 | −2,3 Prozent |
+
+**Was der Vergleich zeigt.** Die Ausgaben stimmen bis 2040 mit zwei fremden Rechnungen auf 2,3 Prozent überein, und OpenAHV
+liegt beide Male höher. Eine Prüfschwelle war dafür nicht festgelegt. Demografik liegt bis 2033 höchstens 0,8 Prozent neben
+OpenAHV, danach wächst der Abstand. Bei der KOF kommt er von den Renten im Ausland: In der Schweiz wachsen die Altersrenten
+von 2023 bis 2040 in beiden Modellen um 86 Prozent, im Ausland bei der KOF um 70 und in OpenAHV um 109 Prozent
+([Entscheid C-6.1 (Verhältnis zu den Renten in der Schweiz)](../entscheidungen/C-6-renten-im-ausland.md#c-6-1)). Näher liegt
+das BSV selbst: Seine Finanzperspektiven vom 16.9.2024, mit denselben Annahmen und mit der AHV 21, weichen in jedem Jahr von
+2024 bis 2040 höchstens 0,6 Prozent von OpenAHV ab.
+
+**Was er nicht zeigt.** Über die Einnahmen, den Fonds und die Zeit nach 2040 sagt er nichts. Er prüft die Rechnung und nicht
+die Annahmen, denn die sind hier überall dieselben. Gegen den heutigen Basisfall lägen die Studien 2040 um 2,3 und 2,7
+Prozent höher, weil sie höhere Löhne und mehr Menschen im Rentenalter annehmen und die AHV 21 weglassen.
 
 ## Rückrechnung 2015–2025 {#sec-rueckrechnung}
 
@@ -289,10 +328,10 @@ den Steigungen je Posten und zum Drift der Beiträge rechnen Funktionen in `src/
   - *Waisenrenten* steigen im Modell, in der Statistik sinken sie (2015–2025 um 16 Prozent in Minimalrenten). Ein
     Bestand, der aus den Todesfällen vieler Jahre entsteht, folgt einem Treiber aus den Todesfällen eines Jahres nur
     ungefähr.
-  - *Witwenrenten* sinken im Modell schneller als in der Statistik. Die Drift sitzt ganz bei den Witwen im Ausland:
+  - *Witwenrenten* sinken im Modell schneller als in der Statistik. Die Drift kommt von den Witwen im Ausland:
     Ihr Bestand wuchs 2015–2025 viel stärker als ihr Treiber (Altersrenten der Männer im Ausland mal Sterberate),
     wohl wegen der früheren Gastarbeiter (Kapitel [Leistungen](c-leistungen.qmd#sec-grenzen-hinterlassene)). Die
-    Witwen in der Schweiz folgen ihrem Treiber. In Franken ist dieser Teil der grösste Posten der Drift.
+    Witwen in der Schweiz sinken im Modell etwas zu langsam. In Franken ist der Teil im Ausland der grösste Posten der Drift.
   - *Kinderrenten:* Je 100 Altersrenten gab es 2015 1,10 und 2025 1,35 Kinderrenten; der Anteil der Kinder an der
     Bevölkerung erklärt das nicht, die spätere Vaterschaft schon. Seit [Entscheid
     C-2.10](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10) zählt das Modell in der Schweiz die Kinder aus den

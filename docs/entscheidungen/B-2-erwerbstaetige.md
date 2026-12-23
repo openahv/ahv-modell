@@ -36,8 +36,8 @@ nur eine Klasse; das Modell setzt dort die Quote null, eine kleine, ausgewiesene
 Nach 2055 bleiben die Quoten nach Alter wie 2055
 ([Entscheid L-1.5 (Annahmen nach den amtlichen Horizonten)](L-1-szenarien-und-rechtsstand.md#l-1-5)). Der Würfel
 nennt zwar Quoten bis 2075, das BFS erläutert die Jahre nach 2055 aber nicht, wie bei den Altersprofilen der
-Bevölkerung ([Entscheid A-3.2 (Altersprofile nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-2)). Von 2055 bis 2070 fallen dort die Quoten von 40 bis 55 Jahren
-um rund einen Prozentpunkt, im Szenario «tief» um rund zwei, und jene ab 60 steigen leicht. Eine Alternative, in der Ältere länger arbeiten,
+Bevölkerung ([Entscheid A-3.2 (Altersprofile nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-2)). Von 2055 bis 2070 fallen dort die Quoten von 40 bis 54 Jahren
+um rund einen Prozentpunkt, im Szenario «tief» um rund zweieinhalb. Jene von 60 bis 64 steigen in der Referenz leicht. Eine Alternative, in der Ältere länger arbeiten,
 wenn die Lebenserwartung steigt, ist offen und nicht gebaut.
 
 Ein neues Gesetz kennt das Szenario nicht. Das Volk hat am 8. März 2026 die Individualbesteuerung angenommen, in Kraft spätestens 2032. Die Steuerverwaltung
@@ -60,7 +60,7 @@ Beiträge im Jahr. Das Szenario des BFS ist vom April 2025. Auch die Finanzpersp
   abbilden.
 - Nur die Stützjahre 2025, 2040 und 2055: verfehlt den Übergang der Frauen ins Referenzalter 65 in den Jahren 2025 bis
   2028.
-- Erwerbsquoten des Würfels auch nach 2055: Das BFS erläutert sie nicht. Die Beiträge 2070 lägen in der Referenz 0,4 und im Szenario «tief» 1,0 Prozent
+- Erwerbsquoten des Würfels auch nach 2055: Das BFS erläutert sie nicht. Die Beiträge 2070 lägen in der Referenz 0,3 und im Szenario «tief» 1,0 Prozent
   tiefer (siehe Wirkung).
 - Erwerbsquoten nach 2055, die mit der Lebenserwartung steigen: eine eigene Verhaltensannahme ohne amtliche Quelle;
   offen, nicht gebaut.

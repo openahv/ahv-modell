@@ -522,9 +522,10 @@ def document() -> str:
         "## Nur für neue Renten",
         "",
         "Kosten der Aufhebung nur für neue Renten im Verhältnis zur Aufhebung für alle Renten. Das Altersprofil (ältere "
-        "Rentnerinnen und Rentner sind seltener plafoniert, weil mehr von ihnen verwitwet sind) ist am Jahr 2035 des "
-        "Bundesrates ausgerichtet (Botschaft 2025, Tabellen 17 und 20); das Jahr 2030 (Tabellen 16 und 19) ist der "
-        "Prüfstein.",
+        "Rentnerinnen und Rentner sind seltener plafoniert, weil mehr von ihnen verwitwet sind) ist an der Reihe des "
+        "BSV vom 9.12.2026 für 2030 bis 2040 ausgerichtet (Entscheid C-3.11). Die Zahlen des Bundesrates vom März 2025 "
+        "(Botschaft, Tabellen 16, 17, 19 und 20) liegen höher und stehen nur zum Vergleich. Dazu zählt der Bundesrat "
+        "eine neue Rente im ersten Jahr ganz, das Modell im Mittel halb (Entscheid C-5.8).",
         "",
         *new_only_rows(),
         "",

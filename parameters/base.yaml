@@ -816,7 +816,7 @@ parameters:
     set_by: KI (Claude)
     no_alternative: >-
       Im Basisfall ohne Wirkung. An der Reihe des BSV vom 9.12.2026 für 2030 bis 2040 ausgerichtet. Mit 0 oder 0,01
-      weicht das Modell von dieser Reihe im Mittel um 7 und 6 statt um 5 Prozent ab.
+      weicht das Modell von dieser Reihe im Mittel um 6 und 7 statt um 4 Prozent ab.
     value: 0.005
     scenarios: {}
     slider:
@@ -1266,11 +1266,11 @@ parameters:
     slider: {min: 0, max: 2, step: 1}
     sources:
       - {id: entscheid_c_4_4, at: "Entscheid C-4.4"}
-      - {id: rentenanpassung_2027, at: "Art. 4 (Indexstände 212,8 und 2620 Punkte)"}
+      - {id: edi_erlaeuterungen_rentenanpassung_2027, at: "S. 3 zu Art. 4 (Nominallohnindex 2026 geschätzt 2628 Punkte, 1,0 Prozent über 2025)"}
       - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zeilen 2024 und 2025, Nominallohnindex Total (2555 und 2602 Punkte, Basis 1939 = 100)"}
     rationale: >-
-      Steht nicht im Gesetz. Der Lohnstand der Verordnung 2025 (2555) ist der Jahresindex 2024 des BFS, jener
-      der Verordnung 2027 (2620) der Index 2025 mal geschätzte 0,7 Prozent. Mit einem Jahr Verzögerung ergibt
+      Steht nicht im Gesetz. Der Lohnstand der Verordnung 2025 (2555) ist der Jahresindex 2024 des BFS. Für die
+      Verordnung 2027 schätzte der Bundesrat den Index 2026 auf 2628 Punkte. Mit einem Jahr Verzögerung ergibt
       sich die Minimalrente des BSV für 2029 (1305 Franken, auf 5 Franken gerundet; Test) und für 2040 (1490 Franken).
       Der ungerundete Betrag für 2040 liegt nur 0,09 Franken unter der Rundungsgrenze (Entscheid C-4.5). Ohne
       Verzögerung: Kapitel «Leistungen», Mischindex.
@@ -1298,9 +1298,10 @@ parameters:
     sources:
       - {id: rentenanpassung_2025, at: "Art. 4 Bst. b (Nominallohnindex 2555 Punkte, Juni 1939 = 100)"}
       - {id: rentenanpassung_2027, at: "Art. 4 Bst. b (Nominallohnindex 2620 Punkte, Juni 1939 = 100)"}
+      - {id: edi_erlaeuterungen_rentenanpassung_2027, at: "S. 3 zu Art. 4 (Nominallohnindex 2025 2602 und 2026 geschätzt 2628 Punkte)"}
     rationale: >-
-      Stände der Verordnungen. 2620 Punkte liegen über dem Jahresindex 2025 des BFS (2602): Die Verordnung
-      schätzt den Stand von 2026 mit 0,7 Prozent Wachstum.
+      Stände der Verordnungen. 2620 Punkte gehören zum gerundeten Betrag von 1280 Franken. Geschätzt hat der
+      Bundesrat für 2026 2628 Punkte, 1,0 Prozent über dem Jahresindex 2025 des BFS (2602; Entscheid C-4.3).
 
   pension_index_price_level:
     label: Rentenindex, Stand des Preisindexes der Verordnung
@@ -1325,9 +1326,10 @@ parameters:
     sources:
       - {id: rentenanpassung_2025, at: "Art. 4 Bst. a (Landesindex 212,1 Punkte, September 1977 = 100)"}
       - {id: rentenanpassung_2027, at: "Art. 4 Bst. a (Landesindex 212,8 Punkte, September 1977 = 100)"}
+      - {id: edi_erlaeuterungen_rentenanpassung_2027, at: "S. 3 zu Art. 4 (Landesindex 2025 211,6 und 2026 geschätzt 212,9 Punkte)"}
     rationale: >-
-      Stände der Verordnungen. 212,8 Punkte liegen über dem Jahresmittel 2025 des BFS (211,6): Die Verordnung
-      schätzt die Teuerung 2026.
+      Stände der Verordnungen. 212,8 Punkte gehören zum gerundeten Betrag von 1280 Franken. Geschätzt hat der
+      Bundesrat für 2026 212,9 Punkte, 0,6 Prozent über dem Jahresmittel 2025 des BFS (211,6; Entscheid C-4.3).
 
   wage_index_level_start:
     label: Lohnindex des Basisjahres
@@ -1440,9 +1442,11 @@ parameters:
     label: Kürzung beim Vorbezug nach bezogenen Jahren
     description: >-
       Mit 1 rechnet das Modell die Kürzung als Satz mal alle Jahre, die ein Jahrgang vor dem Referenzalter
-      bezieht, auch wenn sich nur der Satz ändert. Ein neuer Satz ändert auch die vorbezogene Rente selbst. Mit 0
-      zählt es wie vorher vom längeren Fenster nur die Hälfte und wendet einen neuen Satz nicht auf den Vorbezug
-      an, den es ohnehin gibt. Ohne Reform ändert der Schalter nichts.
+      bezieht, auch wenn sich nur der Satz ändert. Ein neuer Satz ändert auch die vorbezogene Rente selbst, und wer
+      bei einem höheren Referenzalter mit 65 noch vorbezieht, hat dieselbe gekürzte Rente wie mit 63. Wer vor dem
+      Startjahr begonnen hat, behält das alte Recht. Mit 0 zählt es wie vorher vom längeren Fenster nur die Hälfte,
+      wendet einen neuen Satz nicht auf den Vorbezug an, den es ohnehin gibt, zahlt Vorbezüge ab 65 mit der
+      mittleren Rente des Jahrgangs und fragt nicht nach dem Beginn. Ohne Reform ändert der Schalter nichts.
     unit: 1 = ein, 0 = aus
     kind: assumption
     set_by: KI (Claude)
@@ -1470,8 +1474,9 @@ parameters:
       AHVG), nicht als Abstand zum Referenzalter. Steigt das Referenzalter, ohne dass das Gesetz das Mindestalter
       ändert, wird das Fenster des Vorbezugs länger (bei Referenzalter 66 drei Jahre) und die Kürzung grösser. Bei 0
       bleibt das Mindestalter bei 63 Jahren, wie im geltenden Recht. Bei 1 steigt es mit dem Referenzalter und das
-      Fenster bleibt zwei Jahre lang (die zweite Variante der Botschaft zur Renteninitiative). Der Wert wirkt nur,
-      wenn das Referenzalter über dem geltenden Recht liegt.
+      Fenster bleibt zwei Jahre lang (die zweite Variante der Botschaft zur Renteninitiative). Wer schon vor dem
+      Startjahr vorbeziehen konnte, behält das alte Mindestalter. Der Wert wirkt nur, wenn das Referenzalter über dem
+      geltenden Recht liegt.
     unit: Anteil (0 = bleibt bei 63 Jahren, 1 = steigt mit dem Referenzalter)
     kind: official
     value: 0.0
@@ -1573,6 +1578,7 @@ parameters:
       - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rententypen «Altersrente» und «Witwer/Witwe», Dezember 2013 bis 2025"}
       - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Geschlecht «Frau» und «Mann», Alter «65 Jahre», «66 Jahre» und «Alter - Total», Dezember 2013 bis 2025; Anmerkung des Würfels: Die Altersrentenbezüger ab 65 enthalten auch Witwenrentenbezüger im Rentenalter"}
       - {id: bfs_staendige_wohnbevoelkerung_alter, at: "Würfel px-x-0102030000_101: Frauen von 62 bis 65 und Männer von 65 und 66 Jahren, 31. Dezember 2013 bis 2025"}
+      - {id: bbl_2024_2768, at: "S. 8, Tabelle 1-1: Frauen im Rentenalter mit Witwenrente in der Schweiz, Dezember 2023 (11 518)"}
     rationale: >-
       Differenz der zwei Statistiken, dazu die Bezugsquote der Männer und der Vorbezug: Das ergibt 10 700 Witwen
       ab 65 Jahren für 2023 und eine Gerade 2015 bis 2023, die um 525 Personen im Jahr steigt, Ende 2025 also 11
@@ -1672,7 +1678,7 @@ parameters:
     set_by: KI (Claude)
     no_alternative: >-
       Der Vorbezug der Jahrgänge 1962 bis 1969 ist noch nicht beobachtet. Mit 8,4 oder 13 Prozent ab 2028 ändert
-      sich der Fonds 2030 um 0,4 bis 0,8 und 2070 um höchstens 1,2 Prozentpunkte.
+      sich der Fonds 2030 um 0,4 bis 0,7 und 2070 um höchstens 1,2 Prozentpunkte.
     path: {2024: 0.056, 2025: 0.08, 2028: 0.1}
     scenarios: {}
     slider:
@@ -1685,6 +1691,7 @@ parameters:
           Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: entscheid_c_1_6, at: "Entscheid C-1.6"}
+      - {id: bsv_chss_flexibler_rentenbezug_2026, at: "Grafik 1 (Vorbezüge der Frauen: Jahrgang 1960 7102, Jahrgang 1961 10 083)"}
       - {id: bsv_ahv_statistik_2025, at: "S. 11, Text unter Grafik G13 (rund 7 100 Frauen des Jahrgangs 1960 mit Vorbezug)"}
       - {id: ahvg_2026, at: "Art. 40c, S. 32 (Vorbezug ab dem vollendeten 62. Altersjahr, Kürzungssätze)"}
       - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Wohnsitzstaat (Kategorie) «Schweiz», Geschlecht «Frau», Rententypen «Altersrente» und «Witwer/Witwe», Dezember 2013 bis 2025"}
@@ -1919,13 +1926,14 @@ parameters:
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
-      Beobachtet am Jahrgang 1961, dem ersten der Übergangsgeneration; der Zuschlag läuft mit ihr aus. Eine
-      Nebenrechnung mit mehr Vorbezug steht im Kapitel «Grenzen».
+      Beobachtet am Jahrgang 1961, dem ersten der Übergangsgeneration; der Zuschlag läuft mit ihr aus. Die Zuschläge
+      ohne jeden Vorbezug stehen im Kapitel «Unklarheiten und Streitpunkte».
     value: 0.138
     scenarios: {}
     slider: {min: 0.0, max: 0.5, step: 0.0005}
     sources:
       - {id: entscheid_c_5_4, at: "Entscheid C-5.4"}
+      - {id: bsv_chss_flexibler_rentenbezug_2026, at: "Grafik 1 (10 083 Vorbezüge des Jahrgangs 1961) und Text davor (67 600 versicherte Frauen des Jahrgangs 1959)"}
       - {id: bfs_staendige_wohnbevoelkerung_alter, at: "Würfel px-x-0102030000_101: Jahr «2025», Geschlecht «Frau», Alter «64 Jahre» (57 121) und «66 Jahre» (52 942)"}
       - {id: ahvg_2026, at: "Art. 34bis Abs. 1, S. 27–28 (Zuschlag nur ohne Vorbezug)"}
     rationale: >-
@@ -3617,13 +3625,14 @@ parameters:
     label: Rückzahlung der IV an die AHV
     description: >-
       Betrag, den die IV der AHV in einem Jahr von ihrer Schuld zurückzahlt. Eine Rückzahlung lässt den Fonds
-      gleich, aber aus dem Darlehen wird angelegtes Kapital, das eine Rendite bringt. Eigene Annahme: keine
-      Rückzahlung, die Schuld bleibt nominal fest.
+      gleich, aber aus dem Darlehen wird angelegtes Kapital. Es bringt dann die Rendite der Anlagen statt des Zinses der
+      IV. Eigene Annahme: keine Rückzahlung, die Schuld bleibt nominal fest.
     unit: Mio. Franken pro Jahr (laufende Preise)
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
-      Wie das BSV bis 2040. Eine Rückzahlung lässt den Fonds gleich und ändert nur die Rendite (Kapitel «Grenzen»).
+      Wie das BSV bis 2040. Zahlt die IV bis 2040 alles zurück, liegt der Fonds 2040 um 0,8 und 2070 um 3,7
+      Prozentpunkte einer Jahresausgabe höher (Kapitel «Grenzen»).
     value: 0.0
     scenarios: {}
     slider: {min: 0.0, max: 2000.0, step: 50.0}
@@ -3632,7 +3641,8 @@ parameters:
       - {id: bsv_svs_2026_iv_finanzen, at: "Blatt «IV_AI_2.2», Zeile 69 «IV-Schulden bei AHV», Zellen BI69 bis BR69 (2017 bis 2025 unverändert)"}
     rationale: >-
       Die Schuld ist seit Ende 2017 unverändert, und das BSV hält sie bis 2040 nominal fest; nach 2040 gilt
-      dasselbe (Entscheid D-2.2). Der Parameter macht diese Annahme sichtbar und einstellbar.
+      dasselbe. Nach Gesetz zahlt die IV zurück, sobald ihre flüssigen Mittel und Anlagen am Jahresende mehr als 50 Prozent
+      einer Jahresausgabe ausmachen (Entscheid D-2.2). Der Parameter macht diese Annahme sichtbar und einstellbar.
 
   iv_debt_interest:
     label: Zins auf der Schuld der IV
@@ -5282,8 +5292,8 @@ parameters:
     description: >-
       Verhältnis der Beiträge laut Betriebsrechnung 2025 zu 8,7 Prozent der AHV-pflichtigen Einkommen 2025. Er
       gleicht aus, was die Formel nicht einzeln abbildet (die tieferen Sätze der Selbstständigen, die Beiträge
-      der Nichterwerbstätigen, die Abgrenzung der Rechnung; dauerhafter Teil 0,99688), und dass Einkommen und
-      Beiträge 2025 nicht zusammenpassen wie in den Jahren davor (Rest 0,99807). Er bleibt in allen Jahren gleich.
+      der Nichterwerbstätigen; dauerhafter Teil 0,99688), und zwei Buchungen der neuen Rechnungslegung, die 2025 die
+      Beiträge senken (Rest 0,99807). Er bleibt in allen Jahren gleich.
     unit: ohne Einheit
     kind: calibration
     set_by: KI (Claude)
@@ -5307,12 +5317,12 @@ parameters:
       Prozent des Einkommens 2015 bis 2024 (alte Rechnungslegung; 0,99659 bis 0,99716, Streuung 0,00023; Beiträge
       Quelle bsv_svs_2026_ahv_finanzen, Blatt «AHV_AVS_2.2», Zeile 4; Einkommen Blatt «VW_EC_3», Zeile 11). Nur
       2025 kommt der Rest 0,99807 dazu: Das Verhältnis liegt 0,16 Prozentpunkte unter dem tiefsten Wert 2015 bis
-      2024. Er liegt wahrscheinlich im Einkommen 2025 der Reihe VW 3, dessen Gleichlauf mit den Beiträgen bricht
-      (Einkommen +1,9 Prozent, Beiträge +1,3 Prozent); das ist eine Vermutung. Das Verhältnis 1,0004 für 2024
+      2024. Zwei Buchungen der neuen Rechnungslegung erklären ihn: Die Abgrenzung für noch nicht abgerechnete Löhne sank
+      2025 um 78,6 Mio. Franken, und eine Rückstellung für Beitragsverluste kostete 7,2 Mio. Ohne beide ist das
+      Verhältnis 0,997125, 2024 war es in der alten Rechnungslegung 0,997126. Das Verhältnis 1,0004 für 2024
       (Beiträge der neuen Rechnungslegung 38 797,31 Mio. Franken, Zelle CC4, gegen das Einkommen 445 758,00 Mio.
-      Franken, Zelle CC11) mischt zwei Rechnungslegungen, weil die Reihe VW 3 das Einkommen 2024 nur einmal ausweist,
-      und belegt keinen Sprung. Der Wechsel der Rechnungslegung und ein tatsächlich schwaches Wachstum der Beiträge
-      2025 bleiben möglich; ungeklärt (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte»).
+      Franken, Zelle CC11) mischt zwei Rechnungslegungen. Die Abgrenzung ist eine Schätzung; wäre sie mit den Löhnen
+      gewachsen, lägen die Beiträge rund 0,3 Prozent höher (Entscheid B-4.3).
 
   cross_border_commuters_men:
     label: Ausländische Grenzgänger (Männer)

@@ -889,8 +889,9 @@ def _expenditure_alternatives() -> tuple[tuple[str, dict[str, float]], ...]:
 
 
 WITHOUT_CALIBRATION = ("Ohne Kalibrierungsfaktor", {"pension_calibration": 1.0})
-"""The alternative without the calibration factor of the pensions: factor 1 means no factor. It is
-not a scenario file, because no scenario file may change a calibration factor (Entscheid V-1.4)."""
+"""The alternative without the calibration factor of the pensions: factor 1 means no factor. A
+scenario file could set it as well, with one value for every year and never a path (Entscheid
+V-1.4)."""
 
 EXPENDITURE_ALTERNATIVES = (*_expenditure_alternatives(), WITHOUT_CALIBRATION)
 """Alternatives of the expenditure: label, then the parameters that take one value in every year;

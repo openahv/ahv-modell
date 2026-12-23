@@ -19,7 +19,8 @@ Einkommen 2025 des BSV, das Selbstständige und Nichterwerbstätige schon enthä
 2. Die Einkommen wachsen je Geschlecht mit Erwerbsvolumen, Lohnindex und Strukturfaktor; der Freibetrag nach dem
    Referenzalter geht davon ab. Das Erwerbsvolumen eines Jahres ist das Mittel zweier Jahresenden
    ([Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)).
-3. Einen eigenen Term für Selbstständige und Nichterwerbstätige gibt es nicht.
+3. Einen eigenen Term für Selbstständige und Nichterwerbstätige gibt es im Basisfall nicht. Eine unsichere Annahme schaltet ihn ein
+   ([Entscheid L-3.6 (Unsichere Annahmen mit einem zweiten Wert)](L-3-sensitivitaet-und-unsicherheit.md#l-3-6)).
 
 **Begründung:** Die AHV erhebt ihre Beiträge als festen Prozentsatz des massgebenden Einkommens, ohne Obergrenze
 (Art. 5 und 13 AHVG). Die Summe der Beiträge folgt darum direkt aus der Summe der Einkommen; eine Verteilung braucht
@@ -35,15 +36,17 @@ Nichterwerbstätigen und die Kurzarbeits- und Schlechtwetterentschädigungen. Vo
 Selbstständige zahlen höchstens 8,1 Prozent und auf tiefen Einkommen weniger (Art. 8 AHVG), Nichterwerbstätige einen
 Betrag nach Vermögen und Renteneinkommen (Art. 10 AHVG). Was sie zahlen, ist veröffentlicht: 2025 zusammen 2’110 Mio. Franken, 5,4 Prozent der
 Beiträge an die AHV. Nach den Meldungen der Ausgleichskassen kommen davon gut drei Viertel von den Selbstständigen (rund 1,6 Milliarden) und knapp ein Viertel von den
-Nichterwerbstätigen (rund 0,5 Milliarden Franken). Einen eigenen Term führt das Modell trotzdem nicht: Das BSV wendet den Strukturfaktor auf alle Beiträge an, und
-offen ist, woran es ihn misst. Ein eigener Term für die zwei Gruppen bräuchte ein eigenes Wachstum, das keine Quelle nennt. Ihre tieferen Sätze und ihr Anteil im Startjahr stecken im Kalibrierungsfaktor
+Nichterwerbstätigen (rund 0,5 Milliarden Franken). Einen eigenen Term hat der Basisfall trotzdem nicht: Das BSV wendet den Strukturfaktor auf alle Beiträge an, und
+offen ist, woran es ihn misst. Wie die Beiträge der zwei Gruppen weiter wachsen, nennt keine Projektion. Bleiben jene der Selbstständigen bis 2040 in Franken
+gleich und wachsen jene der Nichterwerbstätigen um 3 Prozent pro Jahr, liegt der Fonds 2040 um 7,1 und 2070 um 38,5 Prozentpunkte einer Jahresausgabe tiefer
+(Entscheid L-3.6). Ihre tieferen Sätze und ihr Anteil im Startjahr stecken im Kalibrierungsfaktor
 ([Entscheid B-4.3 (Kalibrierungsfaktor der Beiträge)](B-4-beitraege.md#b-4-3)); danach wachsen ihre Einkommen wie die
 Löhne. Verschiebt sich ihr Anteil, verschiebt sich auch der richtige Faktor, um 0,07 Prozent, wenn der Anteil der Selbstständigen an den Einkommen um einen
 Prozentpunkt steigt. Das ist ein Streitpunkt im Kapitel
 [«Unklarheiten und Streitpunkte»](../methodenbericht/unklarheiten.qmd#sec-weitere-unklarheiten).
 
 Die Einkommen fliessen über das ganze Jahr, die Bestände der Bevölkerung und der Erwerbsquoten zählen am
-31. Dezember. Bis Version 1.0 nahm das Modell für Renten und Beiträge den Bestand am Jahresende. Seit Version 1.1
+31. Dezember. Bis Version 1.0 nahm das Modell für Renten und Beiträge den Bestand am Jahresende. Seit Version 2.0
 gilt für beide das Mittel zweier Jahresenden.
 
 **Quellen:**
@@ -59,7 +62,7 @@ gilt für beide das Mittel zweier Jahresenden.
 
 **Verworfene Alternativen:**
 
-- Ein eigener Term für Selbstständige und Nichterwerbstätige: Startwerte gäbe es, aber kein eigenes Wachstum. Das BSV wendet seinen
+- Ein eigener Term für Selbstständige und Nichterwerbstätige im Basisfall: Startwerte gibt es, aber keine Projektion des Wachstums. Das BSV wendet seinen
   Strukturfaktor auf alle Beiträge an (siehe Begründung).
 - Start bei der Lohnsumme der Arbeitnehmenden allein: Die Selbstständigen und Nichterwerbstätigen fehlten im
   Wachstum.
@@ -188,7 +191,7 @@ alten Rechnungslegung 0,997126. Daraus folgt wohl, dass das BSV das Einkommen 20
 
 Der gebuchte Betrag bleibt der richtige Start, denn die Abgrenzung ordnet die Beiträge dem Jahr zu, in dem die Löhne verdient wurden, und das BSV startet beim selben Betrag. Die
 Abgrenzung ist aber eine Schätzung, und sie sank, obwohl die Löhne stiegen. Wäre sie mit den Löhnen gewachsen, lägen die Beiträge aller Jahre rund 0,3 Prozent höher, der Fonds 2040
-um 2,9 und 2070 um 10,3 Prozentpunkte einer Jahresausgabe. Diese Unsicherheit zeigt nur nach oben. Mehr dazu im Kapitel
+um 3,0 und 2070 um 10,7 Prozentpunkte einer Jahresausgabe. Diese Unsicherheit zeigt nur nach oben. Mehr dazu im Kapitel
 [«Unklarheiten und Streitpunkte»](../methodenbericht/unklarheiten.qmd#sec-kappa-c). Die Prüfschwelle für
 Kalibrierungsfaktoren an der Vergangenheit ist für diesen Faktor formal verletzt, weil das Verhältnis mit dem
 Einkommenspfad der Rückrechnung schwankt; die Schwelle bleibt
@@ -294,7 +297,7 @@ Einkommen oder Freibetrag, je nachdem, was kleiner ist, mit einer Verteilung aus
 1. 62 Prozent der Einkommen liegen unter dem Freibetrag von 16’800 Franken, das Mittel aller ist rund 30’000 Franken.
 2. Die Einkommen folgen einer Lognormalverteilung und wachsen mit den Löhnen und dem Strukturfaktor.
 
-_Gilt ab Version 1.1._ Vorher zog das Modell jeder Person den ganzen Freibetrag ab.
+_Gilt ab Version 2.0._ Vorher zog das Modell jeder Person den ganzen Freibetrag ab.
 
 **Begründung:** Nach Gesetz ist der Freibetrag höchstens das Einkommen selbst. Zieht man jeder Person 16’800
 Franken ab, als verdienten alle mindestens so viel, hat das zwei Folgen. Ein höherer Freibetrag wirkt rund

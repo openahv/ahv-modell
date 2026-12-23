@@ -76,8 +76,8 @@ mathematische Konstanten und Umrechnungen; jeder gesetzliche Wert ist ein Parame
 ([Entscheid Q-2.1 (Arten von Parametern)](Q-2-parameter.md#q-2-1)). Auch die Alternativen der Ausgaben für den
 Abgleich mit dem BSV stehen nicht im Code, sondern als Szenariodateien `parameters/scenarios/ausgaben_*.yaml` mit
 Quellen und Entscheid; `src/ahv_model/validation.py` liest sie. Nur die Zeile «Ohne Kalibrierungsfaktor» setzt den
-Faktor im Code auf 1, weil 1 «kein Faktor» heisst und keine Szenariodatei einen Kalibrierungsfaktor ändern darf
-([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4)).
+Faktor im Code auf 1, weil 1 «kein Faktor» heisst. Eine Szenariodatei könnte das auch, aber nur mit einem Wert für alle Jahre und nie
+mit einem Zeitpfad ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4)).
 
 **Quellen:** keine amtliche Quelle; Grundlage sind die Grundsätze des Projekts: vier getrennte Schichten und keine
 Zahl ohne Herkunft.
@@ -233,7 +233,7 @@ nachrechnet, braucht nur Methodenbericht, Parameter und Daten, keinen Blick in d
 auch Fehler, die im Code und in seiner Beschreibung gleich falsch wären. Diese Prüfung ist eine eigene Stufe der
 Validierung (Kapitel «Validierung», Stufe 5).
 
-Das zweite Rechenblatt ist nur so unabhängig wie die Sitzung, die es schreibt. Die erste Fassung entstand vor dem Blick in den Code. Die Regeln, die ab Version 1.1
+Das zweite Rechenblatt ist nur so unabhängig wie die Sitzung, die es schreibt. Die erste Fassung entstand vor dem Blick in den Code. Die Regeln, die ab Version 2.0
 gelten, hat dieselbe Sitzung im Bericht, im Code und im Blatt geschrieben. Bei ihnen belegt das Blatt nur, dass Bericht und Code übereinstimmen. Ob
 die Regel stimmt, haben zwei andere Sitzungen mit eigenen Rechnungen geprüft.
 
@@ -441,7 +441,9 @@ ihn nicht, weil seine Weitergabe nicht geklärt ist ([Entscheid C-6.1](C-6-rente
 finden; übernommener Code übernähme sie. Das gilt für jedes Modell, auch für ein sorgfältig gebautes. Die zu hohen Ausgaben der
 Finanzperspektiven vom 22.5.2024 kamen aus zwei Formeln des damaligen Berechnungsprogramms. Das BSV hat sie bei eigenen
 Kontrollarbeiten entdeckt, danach zwischen Ende Juni und Ende August 2024 zwei neue Modelle gebaut, darunter das
-Basismodell, und beide mit zwei externen Modellen validiert (Hintergrunddokument vom 16.9.2024, S. 1). Das Basismodell
+Basismodell, und beide mit zwei externen Modellen validiert (Hintergrunddokument vom 16.9.2024, S. 1). Auf seiner Seite stehen für 2024
+zwei: jenes von Demografik und jenes der KOF der ETH Zürich. Beide stehen auch neben OpenAHV (Kapitel «Validierung», Abschnitt «Vergleich mit
+zwei externen Modellen»). Das Basismodell
 ist also nicht das damalige Programm. Ob OpenAHV die Ausgaben 2024 auch zu hoch projiziert hätte, prüft ein eigener Test
 ([Entscheid V-4.1 (Test zur Korrektur von 2024)](V-4-die-korrektur-von-2024.md#v-4-1)). Wie nützlich ein zweiter Blick ist,
 zeigt auch die externe Expertise zum Gesamtmodell ATLAS: Sie fand im Teil des Codes, der die Beiträge rechnet, das
@@ -577,6 +579,8 @@ Durchschnitts, ist darum nicht belegt; belegt ist, dass man mit ihr das Ergebnis
   Modellen validiert; Basismodell aus öffentlichen Informationen, replizierbar; Zahl der Datenpunkte so gewählt, dass
   die Projektionen der Vergangenheit möglichst nah an den Beobachtungen liegen; Ausgaben 2010–2023 im Mittel etwa
   0,5 Prozent daneben), S. 2 (Zahl der Datenpunkte nach diesem Verfahren etwas reduziert).
+- `demografik_2024_vergleichsmodell` (Demografik für das BSV) und `kof_2024_parsimonious_model` (KOF ETH Zürich für das BSV), Fundstelle:
+  Titelseiten; das BSV führt beide unter «Expertisen» auf https://www.bsv.admin.ch/de/finanzen-ahv (gelesen am 23.12.2026).
 - `bss_expertise_atlas_2026` (BSS, externe Expertise des revidierten AHV-Gesamtmodells für das BSV), Fundstelle:
   S. 19 (Skript `mod_beitragssumme`: Referenzalter der Frauen als Stufe; Rückmeldung des BSV).
 - `bsv_fp_2026_veraenderungsanalyse` (BSV, AHV-Finanzperspektiven: 2026 gegenüber 2025), Fundstelle: S. 2 (Wechsel

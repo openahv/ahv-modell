@@ -14,7 +14,7 @@ früheste Basisjahr, ab dem sich das Modell an der Vergangenheit prüfen lässt.
   Umlageergebnis oder Fonds 2016–2025 ändert, und dazu, was über sein Profil wirkt (Hilflosenentschädigung nach
   Altersklasse, Erwerbsquoten in Vollzeitäquivalenten, Minimalrente der Vorjahre). Was nur nach 2025 wirkt (Zuschlag der
   Grenzgänger, Rentenskalen) oder von der Ist-Bevölkerung ersetzt wird (Geburten der Rechenjahre, Wanderung, Bevölkerungsszenarien
-  2025), fehlt. Was mit Version 1.1 dazukam, ist auf dieselbe Weise gefunden: der Stand am Ende des Vorjahres, die Geburten nach Alter der Eltern
+  2025), fehlt. Was mit Version 2.0 dazukam, ist auf dieselbe Weise gefunden: der Stand am Ende des Vorjahres, die Geburten nach Alter der Eltern
   und die Witwen in der Rentenstatistik.
 - **An der Quelle.** «Datei geöffnet» heisst: Das Jahr ist in der Originaldatei abgelesen (die Dateien des Modells
   liegen mit Prüfsumme in `data/raw/` oder kommen mit `uv run ahv update-data` nach `data/raw-local/`). «Katalog» heisst:

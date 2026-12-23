@@ -73,7 +73,7 @@ Ein Gesetz fehlt in dieser Rechnung. Das Parlament hat am 20. Juni 2025 beschlos
 - Quote der Altersversicherung nach der Definition des BSV: andere Grundgesamtheit, der Fall 2025 ginge nicht auf.
 - Fortschreibung mit dem Lohnindex allein: rechnet die Kosten der EL höher, als das Gesetz für den Lebensbedarf vorsieht.
 - Fortschreibung des Trends 2015 bis 2025: ohne Begründung für die Zukunft.
-- Quote nach Alter: Das BFS veröffentlicht sie (Ende 2025 11,1 Prozent von 65 bis 79 und 15,0 Prozent ab 80 Jahren). Sie ist nicht stabil: Ab 80 Jahren sinkt sie seit 2012, darunter steigt sie, zusammen bleibt sie bei 12 bis 13 Prozent. Bleibt das Profil von 2025, kosten die EL 2050 nach eigener Rechnung rund 9 Prozent mehr. Läuft der Trend weiter, sind es bis zu 9 Prozent weniger. Eine Annahme über das Profil wäre nicht besser belegt als die feste Quote.
+- Quote nach Alter: Das BFS veröffentlicht sie (Ende 2025 11,1 Prozent von 65 bis 79 und 15,0 Prozent ab 80 Jahren). Sie ist nicht stabil: Ab 80 Jahren sinkt sie seit 2012, darunter steigt sie, zusammen bleibt sie bei 12 bis 13 Prozent. Bleiben die Quote und der Anteil im Heim jeder Altersgruppe wie 2025, kosten die EL 2050 nach eigener Rechnung rund 9 Prozent mehr, mit der Quote allein 3 Prozent. Läuft der Trend weiter, sind es bis zu 9 Prozent weniger. Eine Annahme über das Profil wäre nicht besser belegt als die feste Quote.
 - Die amtliche Reihe bis 2030 übernehmen, samt dem neuen Gesetz: wäre eine Eichung an einer fremden Projektion und endet 2030.
 
 **Wirkung:** Die EL zur AHV steigen im Basisfall mit den Altersrenten und dem Rentenindex von 3’640 Mio. Franken (2025) auf 6’947 Mio. (2050) und 17’381 Mio. (2100), zu Preisen von 2025 von 3’640 auf 5’482 und 8’339 Mio. Mit einem zusätzlichen Wachstum von 1 Prozent pro Jahr liegen sie 2060 über dem 1,3-fachen des Basisfalls (Test).
@@ -134,7 +134,7 @@ Ein Gesetz fehlt in dieser Rechnung. Das Parlament hat am 20. Juni 2025 beschlos
 5. Die Entlastung verteilt sich wie die EL: Der Bund spart fünf Achtel des Teils der Existenzsicherung (30,5 Prozent der Auszahlung), die Kantone den Rest ([Entscheid D-6.3](#d-6-3)).
 6. Dauer der Anlage: Die Auszahlung beginnt eine feste Zahl von Jahren nach der ersten Einlage, Vorgabe 65 (2030 plus 65 gleich 2095), einstellbar. Ein anderes erstes Einlagejahr verschiebt die Auszahlung mit, ein anderes Referenzalter nicht.
 
-Gilt ab Version 1.1; vorher (unveröffentlicht) zahlte der Fonds alle EL, bis er leer war, und das Auszahlungsjahr war fest eingestellt. Alte Links der Webseite mit einem festen Auszahlungsjahr geben weiter dasselbe Jahr.
+Gilt ab Version 2.0; vorher (unveröffentlicht) zahlte der Fonds alle EL, bis er leer war, und das Auszahlungsjahr war fest eingestellt. Alte Links der Webseite mit einem festen Auszahlungsjahr geben weiter dasselbe Jahr.
 
 **Begründung:** Ein Topf, der allen gehört, soll nicht nur die ersten Jahrgänge entlasten, die ihn leeren, sondern auch die späteren. «Dauerhaft» heisst: Der Topf zahlt nur, was er in einem Jahr dazubekommt, nach Abzug der Teuerung.
 

@@ -141,8 +141,9 @@ Im geltenden Recht ist $\Delta a^R = 0$, und die Tabellen gelten unverändert; d
 $\Delta a^R = 0$, weil 2025 beobachtet ist. Ein Regler für das Referenzalter wirkt darum ab 2026. Die Parameter
 `reference_age_men` und `reference_age_women` setzen das Referenzalter für die Jahrgänge, die in einem späteren Jahr
 65 werden. Wer `reference_age_women` ab 2026 auf 66 setzt, verschiebt damit die Frauen der Jahrgänge ab 1964; die
-Übergangsjahrgänge 1961 bis 1963 behalten die Werte des Gesetzes. Das gibt 2026 rund 11 000 Erwerbspersonen mehr und
-0,22 Prozent höhere Beiträge, 2030 rund 35 700 Erwerbspersonen mehr (`tests/test_labour_model.py`).
+Übergangsjahrgänge 1961 bis 1963 behalten die Werte des Gesetzes. Das gibt Ende 2026 5 503 und Ende 2030 17 857
+Erwerbspersonen mehr. Die Beiträge sind 2026 um 0,06 und 2030 um 0,34 Prozent höher. Bei $\lambda^{\text{E}} = 1$ sind es doppelt so
+viele Personen (`tests/test_labour_model.py`).
 
 Geprüft ist die Regel am Übergang der Frauen auf das Referenzalter 65 (2025 bis 2028, $\Delta a^R = 0{,}75$ bei 64
 Jahren: das Referenzalter des Jahrgangs steigt dort von 64,25 auf 65). Die Regel plus der allgemeine Anstieg bei den
@@ -320,7 +321,7 @@ AHVG). Die Selbstständigerwerbenden zahlen höchstens 8,1 Prozent und auf tiefe
 AHVG; Quelle `ahvg_2026`), die Nichterwerbstätigen einen Betrag nach Vermögen und Renteneinkommen. Diese
 beiden Gruppen zahlten 2025 zusammen 2 110 Mio. Franken, 5,4 Prozent der Beiträge (`compenswiss_geschaeftsbericht_2025`, S. 72). Gut drei
 Viertel davon kommen von den Selbstständigen, das schätzt das BSV aus den Meldungen der Ausgleichskassen
-(`bsv_ahv_beitraege_2021_2025`). Einen eigenen Term gibt es trotzdem nicht, weil keine Quelle ein eigenes Wachstum nennt und das BSV
+(`bsv_ahv_beitraege_2021_2025`). Einen eigenen Term hat der Basisfall trotzdem nicht, weil keine Projektion sagt, wie sie weiter wachsen, und das BSV
 den Strukturfaktor auf alle Beiträge anwendet ([Entscheid B-4.1 (Beiträge aus den AHV-pflichtigen Einkommen)](../entscheidungen/B-4-beitraege.md#b-4-1)). Ihre tieferen Sätze und
 die Abgrenzung der Rechnung stecken im einzigen Kalibrierungsfaktor:
 
@@ -573,10 +574,11 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
   Anteil am Erwerbsvolumen liegt 2025 bei 0,73 Prozent und sinkt danach, weil ihre Zahl fest bleibt, während das
   übrige Volumen wächst. Ganz ohne sie lägen die Beiträge 2040 um 0,07 Prozent und 2130 um 0,14 Prozent höher
   (`tests/test_labour_model.py`; [Entscheid B-3.2 (Kurzaufenthalter)](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-2)).
-- **Selbstständige und Nichterwerbstätige ohne eigenen Term.** Ihre Einkommen wachsen wie die Löhne; ihre tieferen
-  Sätze stecken im festen Faktor $\kappa_C$. Seit 2013 stehen ihre Beiträge aber fast still. Blieben sie es, läge der
-  Fonds 2040 um 7,2 und 2070 um 38,7 Prozentpunkte einer Jahresausgabe tiefer
-  ([Entscheid B-4.1 (Beiträge aus den AHV-pflichtigen Einkommen)](../entscheidungen/B-4-beitraege.md#b-4-1)).
+- **Selbstständige und Nichterwerbstätige im Basisfall ohne eigenen Term.** Ihre Einkommen wachsen wie die Löhne; ihre tieferen
+  Sätze stecken im festen Faktor $\kappa_C$. Seit 2013 stehen ihre Beiträge aber fast still. Bleiben jene der Selbstständigen bis 2040
+  in Franken gleich und wachsen jene der Nichterwerbstätigen um 3 Prozent pro Jahr, liegt der Fonds 2040 um 7,1 und 2070 um 38,5
+  Prozentpunkte einer Jahresausgabe tiefer ([Entscheid L-3.6](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-6),
+  [Entscheid B-4.1 (Beiträge aus den AHV-pflichtigen Einkommen)](../entscheidungen/B-4-beitraege.md#b-4-1)).
 - **Anteil der Geschlechter an den Einkommen von 2023.** Er gewichtet die Strukturfaktoren. Ein Prozentpunkt mehr
   für die Männer senkt den gewichteten Strukturfaktor um 0,003 Prozentpunkte pro Jahr ([Entscheid B-1.2 (Strukturfaktor je Geschlecht bis 2040)](../entscheidungen/B-1-loehne.md#b-1-2)).
 - **Erwerbsquoten ab 85 Jahren null.** Das BFS führt ab 85 Jahren nur noch eine Klasse. Mit der Quote der

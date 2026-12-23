@@ -31,7 +31,9 @@ jede Zahl nach 2040 auf dieser Seite.
   [Unklarheiten](methodenbericht/unklarheiten.qmd#sec-haengige-vorlagen)
   ([Entscheid L-1.2](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-2)).
 - **Es kennt keine Rückwirkungen.** Ändert sich ein Beitragssatz, nimmt das Modell nicht an, dass sich Bruttoinlandprodukt,
-  Lohnsumme oder Zuwanderung ändern ([Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
+  Lohnsumme oder Zuwanderung ändern. Das BSV hat die Rückwirkungen 2026 schätzen lassen. Bei höheren Lohnbeiträgen machen sie 2040 rund
+  3 Prozent der Wirkung auf den Fonds aus, beim Referenzalter rund 1 Prozent und bei der Mehrwertsteuer fast nichts
+  ([Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
 - **Es rechnet keine einzelnen Personen.** Es rechnet mit Durchschnittsrenten je Jahrgang und Geschlecht, nicht mit der
   Rentenformel je Person; dafür bräuchte es die Beitragsgeschichte jeder Person, und diese Daten sind nicht öffentlich.
   Die Zuwanderung des Szenarios wirkt darum auf die Zahl der Renten, nicht auf ihre Höhe. Wer mehr oder weniger Wanderung
@@ -42,9 +44,10 @@ jede Zahl nach 2040 auf dieser Seite.
 - **Es hat keine Einkommensverteilung.** Alle Vollzeitstellen verdienen gleich viel, und Reformen, die nach Einkommen
   unterscheiden, brauchen eigene Daten; eine aktuelle amtliche Verteilung der AHV-Einkommen gibt es nicht
   ([Entscheid B-4.4](entscheidungen/B-4-beitraege.md#b-4-4)). Die Beiträge der Selbstständigen und der Nichterwerbstätigen
-  (2025 5,4 Prozent aller Beiträge) haben keinen eigenen Term; ihre tieferen Sätze stecken im Kalibrierungsfaktor. Seit 2013
-  stehen sie fast still. Blieben sie es, läge der Fonds 2040 um 7,2 und 2070 um 38,7 Prozentpunkte tiefer
-  ([Entscheid B-4.1](entscheidungen/B-4-beitraege.md#b-4-1),
+  (2025 5,4 Prozent aller Beiträge) haben im Basisfall keinen eigenen Term; ihre tieferen Sätze stecken im Kalibrierungsfaktor. Seit 2013
+  stehen sie fast still. Bleiben jene der Selbstständigen bis 2040 in Franken gleich und wachsen jene der Nichterwerbstätigen um 3 Prozent
+  pro Jahr, liegt der Fonds 2040 um 7,1 und 2070 um 38,5 Prozentpunkte tiefer
+  ([Entscheid L-3.6](entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-6), [Entscheid B-4.1](entscheidungen/B-4-beitraege.md#b-4-1),
   [Entscheid B-4.3](entscheidungen/B-4-beitraege.md#b-4-3)).
 - **Es trennt die Bevölkerung nicht nach Staatsangehörigkeit,** wie es das BFS tut. Die Abweichung vom BFS liegt bis 2055
   höchstens bei 0,20 Prozent je Altersgruppe; für Regler weit weg von den drei Szenarien des BFS ist sie nicht gemessen
@@ -103,7 +106,7 @@ jede Zahl nach 2040 auf dieser Seite.
   [Entscheid L-2.4](entscheidungen/L-2-alternative-parametersaetze.md#l-2-4)).
 - **Der Sprung der Geburten von 2025 auf 2026 bleibt sichtbar.** Das Referenzszenario des BFS beginnt mit einer
   Geburtenziffer von 1,40, beobachtet sind 1,28; die Stufe wandert mit den Jahrgängen durch die Altersstruktur und zeigt
-  sich als Knick um 2044 bis 2046 und um 2090 und 2091; die Geburten springen 2026 um 11,9 Prozent
+  sich als Knick um 2044 bis 2046 und um 2090 und 2091; die Geburten springen 2026 um 9,8 Prozent
   ([Entscheid A-2.1](entscheidungen/A-2-altersprofile-und-steuerung.md#a-2-1),
   [Entscheid L-2.2](entscheidungen/L-2-alternative-parametersaetze.md#l-2-2)).
 - **Tief und Hoch sind reine Bevölkerungsszenarien des BFS.** Die Szenarien «tief» und «hoch» des BSV sind anders
@@ -239,13 +242,13 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   Bundesrat passt ihn vor der Reform AHV 2030 nicht an; die Verordnung nennt keinen Satz für mehr als zwei Jahre (das Modell setzt die
   Gerade fort). Tiefere Sätze bei kleinen Einkommen gibt es nur für die Frauen der Übergangsgeneration (Art. 40c AHVG); der allgemeine
   Abschlag von 40 % (Art. 40a Abs. 3 AHVG) ist nicht umgesetzt und wäre eine Begleitmassnahme, kein fehlender Teil. Die Kürzung ist eher
-  eine obere Grenze: Der Fonds 2070 liegt beim Knopf «Rentenalter 66» mit ihr bei 78 %, mit
-  dem versicherungstechnisch neutralen Satz (4,0 %) bei 67 %, ohne sie bei 52 %. Der Regler
+  eine obere Grenze: Der Fonds 2070 liegt beim Knopf «Rentenalter 66» mit ihr bei 83 %, mit
+  dem versicherungstechnisch neutralen Satz (4,0 %) bei 70 %, ohne sie bei 53 %. Der Regler
   `early_withdrawal_minimum_age_shift` rechnet die andere Wahl des Gesetzgebers (das Mindestalter steigt mit dem Referenzalter,
   [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)).
 - **Wie viele bei einem höheren Referenzalter wirklich später gehen.** Mit der Voreinstellung bezieht ein Jahrgang die Rente ein ganzes Jahr später und
   arbeitet ein halbes Jahr länger, wenn das Referenzalter ein Jahr höher liegt. So rechnet das BSV seit Mai 2026, und die Statistik des Vorbezugs passt dazu. Gegen die
-  Reihe des BSV für ein Jahr mehr ab 2030 trifft das Modell die Ersparnis von 2030 bis 2040 zusammen auf 2 % und die zusätzlichen Beiträge auf weniger als 1 %. Im ersten Jahr sind die
+  Reihe des BSV für ein Jahr mehr ab 2030 trifft das Modell die Ersparnis und die zusätzlichen Beiträge von 2030 bis 2040 zusammen je auf weniger als 1 %. Im ersten Jahr sind die
   Beiträge 28 % höher, weil das Modell die Erwerbsquoten der Jahrgänge schon vor dem Referenzalter verschiebt
   (bekannte Grenze, [Entscheid C-1.4](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Beobachtet ist in der Schweiz nur die Erhöhung für die
   Frauen von 62 auf 64 Jahre. Ob Männer und Frauen heute gleich reagieren, weiss niemand. Der Bund nahm 2022 für beides noch zwei Drittel an. Nicht im Modell
@@ -262,7 +265,7 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
 - **Neurente nach 2040.** Sie folgt dem Strukturfaktor mit einer festen Elastizität von 0,2329 bis zur Maximalrente. Eine
   Elastizität, die mit dem Anteil an der Maximalrente sinkt, ist vorgeschlagen und nicht gebaut; das Modell ist hier für
   den Fonds eher vorsichtig ([Entscheid C-3.7](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7)).
-- **Schuld der IV nach 2040.** Seit Version 1.1 trägt sie im Modell den Zins, den die IV zahlt (2,1 Prozent). Ob die IV sie je
+- **Schuld der IV nach 2040.** Seit Version 2.0 trägt sie im Modell den Zins, den die IV zahlt (2,1 Prozent). Ob die IV sie je
   zurückzahlt und welcher Zins später gilt, weiss niemand. Zahlte sie bis 2040 alles zurück, läge der Fonds 2070 um 3,7
   Prozentpunkte höher, mit 1 Prozent Zins ab 2027 um 6,1 tiefer
   ([Entscheid D-2.2](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-2),
@@ -299,7 +302,7 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   Modell gemacht, das die Korrekturen gebaut hat
   ([Entscheid G-4.2](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2)).
 - **Eine Vorlage zur Nachrechnung eines Stichjahres fehlt noch.** Die Nachrechnung von Hand für 2030 ist für Version 1.0
-  gemacht, noch nicht mit den Regeln ab Version 1.1; eine Vorlage für Fachleute (mit dem Referenzalter je Jahrgang wie im Modell) folgt als offener Punkt
+  gemacht, noch nicht mit den Regeln ab Version 2.0; eine Vorlage für Fachleute (mit dem Referenzalter je Jahrgang wie im Modell) folgt als offener Punkt
   ([Entscheid G-3.5](entscheidungen/G-3-technik-und-aufbau.md#g-3-5),
   [Entscheid G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8)).
 - **Der Beleg, dass der Prüfplan vor dem ersten Lauf feststand,** ist bisher der Plan selbst

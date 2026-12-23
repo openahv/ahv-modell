@@ -139,7 +139,11 @@ def credit_size(parameters: ResolvedParameters) -> np.ndarray:
 
 
 def credit_shift(
-    parameters: ResolvedParameters, profile: np.ndarray, first_age: int, entry_age: int
+    parameters: ResolvedParameters,
+    profile: np.ndarray,
+    first_age: int,
+    entry_age: int,
+    position: np.ndarray | None = None,
 ) -> np.ndarray:
     r"""Change of the new pension through the credits, :math:`g_0(t)\,(f\,\kappa - 1)`.
 
@@ -158,11 +162,16 @@ def credit_shift(
         First age of ``profile``.
     entry_age : int
         Age at which a cohort enters the pension statistics (65 years).
+    position : numpy.ndarray or None
+        Position of the year whose credits hold for the cohort, ``[year, sex]``: the year in which
+        it begins (:mod:`ahv_model.benefits.new_pensions`). ``None``: the year in which it reaches
+        the entry age.
 
     Returns
     -------
     numpy.ndarray
-        Change of the new pension in minimum pensions, ``[year]``; the same for both sexes.
+        Change of the new pension in minimum pensions, ``[year]``, the same for both sexes, or
+        ``[year, sex]`` with a ``position``.
     """
     rate = parameters["total_fertility_rate"]
     exposure = fertility_exposure(
@@ -173,6 +182,9 @@ def credit_shift(
         entry_age,
         parameters.at_start("credit_fertility_elasticity"),
     )
-    shift = credit_size(parameters) * (parameters["credit_effect_factor"] * exposure - 1.0)
+    size, height = credit_size(parameters), parameters["credit_effect_factor"]
+    if position is not None:
+        size, height, exposure = size[position], height[position], exposure[:, None]
+    shift = size * (height * exposure - 1.0)
     shift[0] = 0.0
     return shift

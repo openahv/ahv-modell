@@ -240,8 +240,9 @@ def check_archive(version: str | None = None) -> list[str]:
         worst = both.iloc[int(relative.to_numpy().argmax())]
         problems.append(
             f"{path.name}: der Basisfall weicht von der abgelegten Prognose ab "
-            f"({worst['quantity']} {int(worst['year'])}); neue Nebenversion und neue Datei, "
-            "oder bei einem Patch die Datei mit «uv run python scripts/prognosen.py» ersetzen"
+            f"({worst['quantity']} {int(worst['year'])}); neue Neben- oder Hauptversion mit "
+            "neuer Datei, oder bei einem Patch die Datei mit "
+            "«uv run python scripts/prognosen.py» ersetzen"
         )
     if (stored["version"] != version).any() or (stored["base_year"] != fresh["base_year"]).any():
         problems.append(f"{path.name}: Version oder Basisjahr stimmen nicht")

@@ -19,7 +19,7 @@ frühere Abweichungen; es ist keine Wahrscheinlichkeit.
    der Startjahre 2015, 2017, 2019, 2021 und 2023, je gegen die Betriebsrechnung bis 2025 (Test b,
    [Entscheid V-3.1](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1)). Das Prognosen-Archiv
    (`validation/prognosen/`) hat noch kein eingetretenes Jahr. Ältere Fassungen des BSV (Abrechnungen 2004 bis 2014) liegen
-   seit Version 1.1 im Repo, aber nur mit Ausgaben und Beiträgen und nur für die Monte-Carlo-Simulation
+   seit Version 2.0 im Repo, aber nur mit Ausgaben und Beiträgen und nur für die Monte-Carlo-Simulation
    ([Entscheid L-4.3](L-4-stochastische-projektion.md#l-4-3)); im Band stehen sie nicht.
 2. Der Horizont h ist das Zieljahr minus das Startjahr (1, 2, … Jahre). Die Abweichung ist bei Ausgaben und Einnahmen
    ein Anteil des eingetretenen Werts, beim Umlageergebnis und beim Fonds ein Anteil der eingetretenen Ausgaben (Fonds

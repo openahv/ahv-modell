@@ -760,11 +760,26 @@ def render() -> str:
         lines.append(
             f"| {name} | {number(y['fund_ratio'][2040], 1)} | {number(y['fund_ratio'][2070], 1)} | {number(y['pay_as_you_go_share'][2040], 1, True)} | {used_up[0] if used_up else 'nie'} |"
         )
-    lines.append("")
+    lines += ["", upper_limit_sentence(cases[1][1], cases[2][1]), ""]
     counted = run_paths(count_of_the_bsv=True)
     lines += reduction_section(r["base"], counted)
     lines += first_age_section(counted)
     return "\n".join(lines)
+
+
+def upper_limit_sentence(upper: pd.DataFrame, minimum_age_stays: pd.DataFrame) -> str:
+    """Until which year the upper limit gives the highest fund.
+
+    Later the run with the minimum age of 63 years is above it: a cut for one more year of early drawing saves more than
+    a pension that begins one year later.
+    """
+    higher = minimum_age_stays["fund_ratio"] > upper["fund_ratio"]
+    first = int(higher.idxmax())
+    if not higher.loc[first:].all():
+        raise ValueError(
+            "Die beiden Läufe kreuzen sich mehr als einmal, der Satz stimmt nicht mehr."
+        )
+    return f"Die obere Grenze gibt bis {first - 1} den höchsten Fonds. Ab {first} liegt er mit dem Mindestalter von 63 Jahren höher, weil ein Jahr mehr Vorbezug mit der Kürzung des Gesetzes die AHV auf lange Sicht entlastet."
 
 
 def reduction_section(base: Results, counted: Results) -> list[str]:

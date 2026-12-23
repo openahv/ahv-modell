@@ -16,7 +16,8 @@ zusätzlichen Lohn- und Mehrwertsteuerprozente.
 1. Altersquotient: Personen ab 65 Jahren je 100 Personen von 20 bis 64 Jahren.
 2. Nötige zusätzliche Lohnprozente: $\Delta\tau(t) = -100\, U(t) / \bigl(\kappa_C\, L(t)\bigr)$; nötige zusätzliche
    Mehrwertsteuerprozente: $\Delta p(t) = -U(t) / Y^{\text{P}}(t)$. Beide sind positiv, wenn Geld fehlt.
-3. Keine Kennzahl auf Vorrat: Die Wirkung auf das Budget eines Medianhaushalts kommt mit den Reformmodulen.
+3. Keine Kennzahl auf Vorrat: Die Wirkung auf das Budget eines Medianhaushalts rechnet das Modell nicht. Sie gehört zu den
+   Reformmodulen.
 
 **Begründung:** Der Fonds in Prozent der Ausgaben, $100\,F(t)/A(t)$, misst den Fonds an der Grösse, die das Gesetz
 nennt: In der Regel soll er nicht unter eine Jahresausgabe sinken (Art. 107 Abs. 3 AHVG), also nicht unter 100 Prozent.
@@ -125,7 +126,7 @@ Webseite sagt das unter «Details».
   Finanzierungsmassnahmen 2040 und Stand des Fonds; S. 106: Sätze der proportionalen Erhöhung; S. 136: Fonds ohne
   Massnahmen; S. 145: Massnahmen je Jahr; S. 147: Fonds mit Variante 3b.
 - `bsv_fp_2026_finanzierung_13_nominal` (BSV, Finanzperspektiven mit Finanzierung der 13. Altersrente), Blatt «Massnahmen
-  Fin 13 rente»: Ertrag der Erhöhung um 0,4 Punkte, 2030.
+  Fin 13 rente NOM», Zelle C17: Ertrag der Erhöhung um 0,4 Punkte, 2030.
 - `mwst_anhebung_ahv_2020` (Bundesbeschluss über die Anhebung der Mehrwertsteuersätze für die AHV), Art. 1, und `bv_2024`
   (Bundesverfassung), Art. 130 Abs. 3ter, S. 47: Punkte je Satz.
 - `bbl_2026_1757` (Bundesbeschluss über die Zusatzfinanzierung der AHV), S. 1: 0,4 Punkte beim Normalsatz, 0,2 beim

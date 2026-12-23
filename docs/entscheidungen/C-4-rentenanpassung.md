@@ -191,7 +191,7 @@ Lohnindex, 104,1 Punkte Landesindex und 550 Franken Minimalrente. Das gilt auch 
 3. Beobachtet 2025: Nominallohnindex 2’602 Punkte (Juni 1939 = 100), Jahresmittel des Landesindexes 211,6 Punkte (September
    1977 = 100).
 
-_Gilt ab Version 1.1._ Vorher mass das Modell ab den Ständen der letzten Verordnung, also 2’620 und 212,8 Punkten für 1’280 Franken.
+_Gilt ab Version 2.0._ Vorher mass das Modell ab den Ständen der letzten Verordnung, also 2’620 und 212,8 Punkten für 1’280 Franken.
 
 **Begründung:** Der Anfang des Rentenindexes steht im Recht. Die 9. AHV-Revision setzte ihn und seine beiden Teile auf 100 Punkte und
 die Minimalrente auf 550 Franken. Die Verordnung nennt die Stände der beiden Indizes dazu (Art. 51ter Abs. 1bis AHVV). Die
@@ -245,7 +245,8 @@ Mio. Franken tiefer, der Fonds liegt 2040 um 0,6 und 2070 um 1,8 Prozentpunkte e
 `pension_index_price_level`) stehen nur noch als Beleg. Gleichung `@eq-mischindex` im Kapitel «Leistungen». Code:
 `src/ahv_model/benefits/pension_adjustment.py`, Funktionen `index_reference` und `minimum_pension_path`.
 
-**Regler:** Die Parameter haben Regler, weil sie amtliche Stände sind; sie sind keine Annahme. Die Webseite bietet sie nicht an.
+**Regler:** Die Parameter haben Regler, weil sie amtliche Stände sind; sie sind keine Annahme. Die Webseite bietet
+die drei festen Stände des Rechts nicht an, wohl aber den Lohn- und den Preisindex des Basisjahres.
 
 **Geprüft:** `tests/test_benefits_formulas.py` (`test_pension_index_measures_from_the_fixed_levels_of_the_law`,
 `test_the_way_of_the_ordinance_2027_by_hand`,
@@ -253,8 +254,8 @@ Mio. Franken tiefer, der Fonds liegt 2040 um 0,6 und 2070 um 1,8 Prozentpunkte e
 `test_minimum_pension_follows_the_bsv_assumptions_to_1490_francs_in_2040`); `tests/test_pension_index_levels.py`
 (`test_every_file_of_the_past_brings_the_levels_of_its_ordinance` und
 `test_the_levels_belong_to_the_same_ordinance_as_the_components`: jede Datei der Prüfung an der Vergangenheit bringt
-die Indexstände ihrer Verordnung mit; `test_the_base_case_measures_from_the_levels_of_the_ordinance_2027`: der
-Basisfall misst ab den Ständen der Verordnung ab 2027).
+die Indexstände ihrer Verordnung mit; `test_the_base_case_measures_from_the_fixed_levels_of_the_law`: der
+Basisfall misst ab den festen Ständen des Rechts).
 
 **Festgelegt von:** der KI (Claude). Die festen Stände stehen in Gesetz und Verordnung.
 
@@ -267,7 +268,7 @@ Basisfall misst ab den Ständen der Verordnung ab 2027).
 **Entscheid:** Der Rentenindex auf den 1. Januar eines Jahres nimmt die Stände von Lohn- und Preisindex des Vorjahres,
 also mit einem Jahr Verzögerung.
 
-1. Die Verzögerung bleibt auch mit dem Bezug auf die Indexstände der Verordnung
+1. Die Verzögerung bleibt auch mit dem Bezug auf die festen Stände des Rechts
    ([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](C-4-rentenanpassung.md#c-4-3)).
 
 **Begründung:** Das Gesetz sagt nicht, welches Jahr zählt; die Verordnungen zeigen es. Der Lohnstand der Verordnung ab
@@ -326,7 +327,7 @@ und ergibt die Rundung keine Erhöhung, prüft das Modell im Folgejahr neu.
    2030 1’530 statt 1’305 Franken. Ein Übergang in Schritten beginnt beim Betrag der letzten Verordnung. Der Betrag, der in einem
    Jahr schon gilt (1’260 Franken im Jahr 2026), ändert dieses Jahr nicht.
 
-Punkt 3 gilt ab Version 1.1. Vorher las das Modell den Betrag nur bis zur letzten Verordnung, und eine Reform mit Start ab
+Punkt 3 gilt ab Version 2.0. Vorher las das Modell den Betrag nur bis zur letzten Verordnung, und eine Reform mit Start ab
 2028 änderte keine Zahl.
 
 **Begründung:** Alle Minimalrenten der Verordnungen 2015 bis 2027 sind Vielfache von 5 Franken (1’175, 1’185, 1’195,
@@ -434,8 +435,8 @@ langsamer, mit dem Wachstum $g_L$ der Löhne und $g_p$ der Preise; im Basisfall 
 rund 0,15 Prozent pro Jahr. Weil der Stand der Löhne den der Preise übersteigt, zählen die Löhne im Mittel etwas mehr,
 als das Gewicht sagt («mit leichter Übergewichtung der Lohnentwicklung», so der erläuternde Bericht zur AHV 2030). Das summiert sich: Mit einem
 Start 2029 spart die AHV 2031 rund 0,3, 2035 rund 0,8, 2040 rund 1,4, 2050 rund 3,5 und 2070 rund 10 Milliarden
-Franken pro Jahr (laufende Preise). **Im Mittel der Jahre 2030 bis 2040 sind es 0,8 Milliarden pro Jahr; «rund eine
-Milliarde pro Jahr» stimmt für den Zeitraum der amtlichen Finanzperspektiven also in der Grösse.** Später ist es mehr,
+Franken pro Jahr (laufende Preise). **Im Mittel der Jahre 2030 bis 2040, dem Zeitraum der amtlichen Finanzperspektiven,
+sind es 0,8 Milliarden pro Jahr, also knapp eine Milliarde.** Später ist es mehr,
 weil sich die Anpassungen aufbauen. Der Bund zahlt 20,2 Prozent der Ausgaben und bekommt darum ein Fünftel der Ersparnis
 zurück (Einnahmen der AHV 2040 minus 0,3 Milliarden Franken zu Preisen von 2025): Für den Fonds zählt der Unterschied.
 
@@ -466,7 +467,7 @@ klein, der Ausschlag entsteht, weil ein Bestand mit der Zeit anwächst und mit d
   bis 2040 1,6 Milliarden Franken pro Jahr.
 - Die Anpassung auf den 1. Januar 2027 (+1,59 Prozent) kostet die AHV laut Bundesrat 940 Millionen Franken, davon
   190 Millionen der Bund. Ein Prozent höhere Renten kosten also rund 590 Millionen Franken. Das Modell rechnet für
-  dieselbe Anpassung 945 Millionen Franken, ein Prozent 596 Millionen: Der Eichwert stimmt auf 0,5 Prozent.
+  dieselbe Anpassung 945 Millionen Franken, ein Prozent 596 Millionen: Der Eichwert stimmt auf 0,6 Prozent.
 - Die Annahmen des BSV zur Botschaft über die 13. AHV-Rente nehmen ein reales Lohnwachstum von 0,9 Prozent ab 2029 an
   (Lohnindex nominal 1,9 Prozent, Teuerung 1,0 Prozent). Mit dieser Annahme wäre die Wirkung des Gewichts grösser, nicht
   kleiner: rund 0,23 statt 0,15 Prozent pro Jahr. Das Modell rechnet mit 0,6 Prozent Reallohn, der Annahme der

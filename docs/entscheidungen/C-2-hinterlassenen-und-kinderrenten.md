@@ -70,9 +70,9 @@ Altersfaktoren; die Wirkung ist nicht beziffert und steht im Kapitel «Unklarhei
 
 **Wirkung:** Im Basisfall steigen die Witwenrenten bis 2028 durch AHV 21 und folgen danach den Todesfällen der Männer
 im Erwerbsalter. In der Rückrechnung driften die Witwenrenten um −1,09 ± 0,18 Prozentpunkte je Jahr Horizont
-(Verhältnis Modell ohne Faktor zur Statistik); die Drift sitzt ganz bei den Witwen im Ausland, jene in der Schweiz
-folgen ihrem Treiber (Methodenbericht, Kapitel «Validierung», Tabelle der Drift je Posten; gerechnet von
-`uv run ahv build-docs`).
+(Verhältnis Modell ohne Faktor zur Statistik; Methodenbericht, Kapitel «Validierung», Tabelle der Drift je Posten;
+gerechnet von `uv run ahv build-docs`). Die Drift kommt von den Witwen im Ausland (−2,62 ± 0,14). Jene in der Schweiz sinken
+im Modell etwas zu langsam (+0,61 ± 0,20; beides eigene Rechnung, ohne Skript im Repo).
 
 **Im Modell:** Parameter `widow_pension_sum_switzerland_start`; die Grenze kommt aus dem gemeinsamen Referenzalter
 ([Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle Module)](C-1-rentenalter-und-rentenbezug.md#c-1-1)),
@@ -374,7 +374,7 @@ Jahren an der Wohnbevölkerung. In der Schweiz zählt das Modell die Kinder der 
    [Entscheid C-2.10](C-2-hinterlassenen-und-kinderrenten.md#c-2-10).
 2. Die Altersgrenze der Kinderrenten ist der amtliche Wert von 25 Jahren (`child_pension_age_limit`).
 
-_Gilt ab Version 1.1._ Vorher galt der Treiber des Auslands auch in der Schweiz.
+_Gilt ab Version 2.0._ Vorher galt der Treiber des Auslands auch in der Schweiz.
 
 **Begründung:** Wer eine Altersrente bezieht, hat für jedes Kind, das beim eigenen Tod eine Waisenrente beanspruchen
 könnte, Anspruch auf eine Kinderrente (Art. 22ter AHVG); sie läuft bis 18 Jahre, in Ausbildung längstens bis zum
@@ -561,8 +561,9 @@ offen im Bericht. Aus Gründen des Gesetzes bestimmt ist die Grenze der hinterbl
 ([Entscheid C-2.1 (Treiber der Witwenrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-1)).
 
 Die Rückrechnung zeigt: Witwen-, Waisen- und Zusatzrenten driften deutlich, die Kinderrenten wenig und die ordentlichen Renten zusammen
-kaum. Bei den Witwen sitzt die Drift ganz beim Teil im Ausland (frühere Gastarbeiter, deren Jahrgänge jetzt
-verwitwen). Waisen-, Kinder- und Zusatzrenten sind je unter einem Prozent der Ausgaben 2025. Der Kalibrierungsfaktor
+kaum. Bei den Witwen kommt die Drift vom Teil im Ausland (frühere Gastarbeiter, deren Jahrgänge jetzt
+verwitwen), in der Schweiz ist sie kleiner und geht in die andere Richtung
+([Entscheid C-2.1 (Treiber der Witwenrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-1)). Waisen-, Kinder- und Zusatzrenten sind je unter einem Prozent der Ausgaben 2025. Der Kalibrierungsfaktor
 skaliert alle Renten gemeinsam; ein eigener Faktor je Posten widerspräche der Regel von höchstens einem Faktor je
 Modul ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4)).
 
@@ -614,14 +615,14 @@ treibt die Kinderrenten in der Schweiz und die Wirkung von Reformen auf alle Kin
 5. Die Rente je Kind folgt in der Schweiz und im Ausland der Neurente der Männer. Es zählt die Neurente nach Beitragsjahren und
    Einkommen, ohne die Kürzung beim Vorbezug und ohne den Plafond der Ehepaare.
 
-_Gilt ab Version 1.1._ Vorher galt der Treiber von Entscheid C-2.6 auch in der Schweiz, und die Rente je Kind folgte der Minimalrente.
+_Gilt ab Version 2.0._ Vorher galt der Treiber von Entscheid C-2.6 auch in der Schweiz, und die Rente je Kind folgte der Minimalrente.
 
 **Begründung:** Je 100 Altersrenten gab es 2015 1,10 und 2025 1,35 Kinderrenten. Der Anteil der Jungen an der Bevölkerung
 erklärt das nicht, die spätere Vaterschaft schon: Ab 41 Jahren hatten Väter 2007 11’231 Kinder und 2025 12’480. Aus den
 Geburten folgt die Zahl der Kinder je Alter der Eltern, und diese Zählung trifft die Kinderrenten der Väter und der Mütter
-2015 bis 2025 ohne Anpassung auf 2 bis 9 Prozent. Die meisten Kinder, die bis 2040 zählen, sind schon geboren.
+2015 bis 2025 ohne Anpassung auf 1 bis 10 Prozent. Die meisten Kinder, die bis 2040 zählen, sind schon geboren.
 
-Dieselbe Zählung zeigt, was ein höheres Referenzalter bewirkt. Rund ein Fünftel aller Kinder mit Anspruch hat einen
+Dieselbe Zählung zeigt, was ein höheres Referenzalter bewirkt. Knapp ein Viertel aller Kinder mit Anspruch hat einen
 Elternteil im ersten Jahr nach dem Referenzalter. Bei 66 statt 65 Jahren fallen darum rund 23 Prozent der Kinderrenten
 weg, vorher rechnete das Modell mit 3 Prozent. Ein Vorbezug ändert daran nichts, weil in dieser Zeit keine Kinderrente
 fliesst. Auch die Altersgrenze wirkt stärker: 61 bis 69 Prozent der Kinder mit Anspruch sind 18 bis 24 Jahre alt.
@@ -636,7 +637,7 @@ Prozent sinkt.
 
 *Was dagegen spricht.* Das BSV nennt, was die Aufhebung aller neuen Kinderrenten ab 2030 spart: 79 Mio. Franken im Jahr 2030, 264
 Mio. im Jahr 2035 und 300 Mio. im Jahr 2040 (Preise 2025). Teilt man durch den Anteil der neuen Renten, kostet das Ganze 337, 333
-und 318 Mio. Ohne Rentenanpassung sind das 16, 11 und 6 Prozent mehr als 2025. Das Modell rechnet mit 21, 35 und 32 Prozent,
+und 318 Mio. Ohne Rentenanpassung sind das 16, 11 und 6 Prozent mehr als 2025. Das Modell rechnet mit 21, 35 und 33 Prozent,
 der alte Treiber lag bei 10, 17 und 20 Prozent. Für das Modell spricht die Statistik: Von 2015 bis 2025 stieg die Zahl der Kinderrenten von Vätern
 in der Schweiz um 50 Prozent, und 95 Prozent der Kinder, die 2035 zählen, sind schon geboren. Das BSV beschreibt nicht, wie es
 rechnet. Offen ist auch, ob seine Zahl die Renten im Ausland enthält. Zählt sie nur die Schweiz, passt sie ab 2033 zum Modell.
