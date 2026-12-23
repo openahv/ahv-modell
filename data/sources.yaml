@@ -3235,7 +3235,7 @@ sources:
     file: docs/entscheidungen/C-4-rentenanpassung.md
 
   entscheid_c_5_1:
-    title: "Entscheid C-5.1: Renten eines Jahres: Dezember mal zwölf"
+    title: "Entscheid C-5.1: Renten eines Jahres aus den Beständen im Dezember"
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md
