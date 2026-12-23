@@ -645,6 +645,10 @@ r_m(a, t) \leftarrow \min\Bigl(f_{\max},\ r_m(a, t)\, \frac{Q\bigl(a - s(t)\bigr
 \qquad a_0 = \max(a - (t - t_0),\ 65) \text{ für } a \ge 65, \quad a_0 = a \text{ für } a < 65
 $$ {#eq-plafond-verschiebung}
 
+Ein höherer Plafond für Ehepaare macht einen Teil $h$ dieser Kürzung rückgängig (@eq-plafond-form). Dann kommt auch nur
+noch der Rest später: Der Faktor aus @eq-plafond-verschiebung gilt hoch $1 - h$, bei einem Plafond von 200 Prozent ist er 1
+([Entscheid C-3.13](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-13)).
+
   Der zweite Bruch nimmt heraus, was die Renten vom Dezember 2025 schon enthalten. Bei den Frauen ändert sich nichts,
   weil ihre Männer meist schon eine Rente beziehen.
 - **Neurenten** $r^{N}_s(t)$. Neue Renten folgen nicht dem Lohnwachstum: Die Einkommen werden mit dem Rentenindex
@@ -1213,6 +1217,20 @@ und der Folge $\kappa(t)$ der Geburtenziffer. Ohne Abweichung ist $f\,\kappa = 1
 Basisfall und die Szenarien Tief und Hoch bitgleich bleiben. Der Teil $g_s(t)$ steht als Spalte
 `new_pension_credits_men` und `new_pension_credits_women` im Ergebnis. Die Neurente bleibt nach der Änderung unter der
 Maximalrente.
+
+**Zusammen mit einem höheren Plafond** ([Entscheid C-3.13 (Plafond der Ehepaare zusammen mit Gutschriften und
+Referenzalter)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-13)). 88 Prozent der Ehepaare mit zwei Renten sind
+plafoniert. Bei ihnen ändern Gutschriften nichts, weil beide Renten zusammen schon am Höchstbetrag stehen. Steigt der
+Plafond, zählen sie wieder. Der Teil der Neurente, den die Gutschriften geben, wächst darum in gerader Linie bis zum
+Plafond von 200 Prozent, der nichts mehr kürzt:
+
+$$
+g_0(t) = g_0 + g_1\, x(t), \qquad x(t) = \frac{f_{\text{cap}}(t) - f_{\text{cap}}(t_0)}{2 - f_{\text{cap}}(t_0)}
+$$ {#eq-gutschriften-plafond}
+
+mit $g_1$ = 0,031 Minimalrenten (Parameter `credit_effect_capped`). In @eq-gutschriften steht $g_0(t)$ an der Stelle von
+$g_0$. Jeder Hebel allein bleibt damit gleich: Mit heutigen Gutschriften ist $f\,\kappa = 1$, und die höheren Renten durch
+den Plafond (@eq-plafond-anhebung) enthalten sie schon.
 
 **Folge der Geburtenziffer.** Eine Gutschrift gibt es für jedes Jahr mit einem Kind unter 16 Jahren, nur eine je Jahr. Der
 Jahrgang $c = t - 65$, der im Jahr $t$ in Rente geht, hatte seine Kinder in den Jahren $c + a$ bei einem Alter $a$ der

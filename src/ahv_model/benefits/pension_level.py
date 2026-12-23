@@ -58,6 +58,7 @@ from typing import NamedTuple
 import numpy as np
 
 from ahv_model.benefits.contribution_years import new_pension_factor
+from ahv_model.benefits.credits import credit_size
 from ahv_model.benefits.start_values import start_by_sex
 from ahv_model.demography import WOMEN
 from ahv_model.labour import by_sex
@@ -179,7 +180,7 @@ def pension_levels(
         np.minimum(parameters["maximum_pension_factor"][:, None], new + shift[:, None]),
         new,
     )
-    credits = (parameters["credit_effect_new_pension"] + shift)[:, None] * np.ones(new.shape)
+    credits = (credit_size(parameters) + shift)[:, None] * np.ones(new.shape)
     if early_reduction is not None:
         cut = new * (1.0 - early_reduction)
         raised = np.minimum(parameters["maximum_pension_factor"][:, None], cut)

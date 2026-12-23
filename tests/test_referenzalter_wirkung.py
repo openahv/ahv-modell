@@ -454,9 +454,12 @@ def test_the_new_pensions_of_a_cohort_with_a_higher_reference_age_are_cut_by_the
     reform = run_settings({name: staged_reform(66.0, 2026, None) for name in LAW})
     omega = early_share(b.benefits.take_up_profile, b.benefits.first_offset)
     cut = 0.068 * (0.34 + 0.8614 * omega * 0.66)
-    ratio = reform.yearly.loc[2040] / b.yearly.loc[2040]
-    assert ratio["new_pension_level_women"] == pytest.approx(1 - cut[1], rel=1e-5)
-    assert ratio["new_pension_level_men"] > 1 - cut[0]
+    women, men = (
+        reform.yearly[f"new_pension_level_{sex}"] / b.yearly[f"new_pension_level_{sex}"]
+        for sex in ("women", "men")
+    )
+    assert float(women[2040]) == pytest.approx(1 - cut[1], rel=1e-5)
+    assert float(men[2040]) > 1 - cut[0]
 
 
 def test_a_cut_of_zero_and_a_pass_through_of_one_with_a_following_window_cut_nothing() -> None:

@@ -86,3 +86,27 @@ def population_between(
     first = first[:, None, None] if first.ndim == 1 else first
     weight = np.where(ages >= first, np.clip(upper - ages, 0, 1), 0)
     return (population * weight).sum(axis=2)
+
+
+def way_to_no_cap(cap: np.ndarray, base_cap: float) -> np.ndarray:
+    r"""Part :math:`x(t)` of the way from today's cap on a couple's pensions to no cap at all.
+
+    Each pension is at most the maximum pension, so a cap of twice the maximum pension cuts
+    nothing: :math:`x = (f - f_0) / (2 - f_0)`, between 0 and 1 (decisions C-3.11 and C-3.13).
+
+    Parameters
+    ----------
+    cap : numpy.ndarray
+        :math:`f(t)`, cap as a multiple of the maximum pension, ``[year]``.
+    base_cap : float
+        :math:`f_0`, the cap of the base year.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`x(t)`, ``[year]``; 0 in every year if the base year has no cap.
+    """
+    span = 2 - base_cap
+    if span <= 0:
+        return np.zeros(len(cap))
+    return np.clip((cap - base_cap) / span, 0.0, 1.0)

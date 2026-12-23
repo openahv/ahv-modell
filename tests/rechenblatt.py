@@ -632,6 +632,12 @@ class Sheet:
         )
         shift = self.path("couple_cut_follows_wife") * (begins - 64)
 
+        # What a higher ceiling undoes cannot come later: for new pensions only from their first year on.
+        lifted = 1 - (1 - (self.path("couple_pension_cap_factor") - 1.5) / 0.5) ** self.number(
+            "couple_cap_form"
+        )
+        only_new = self.number("couple_cap_new_pensions_only")
+
         def kept(age: float) -> float:
             return float(np.interp(age, AGES, log_kept))
 
@@ -639,11 +645,16 @@ class Sheet:
         for t in range(1, N):
             for a in AGES:
                 first = int(a) if a < 65 else max(int(a) - t, 65)
+                drawn = t - max(int(a) - 65, 0)
+                undone = lifted[t] if not only_new else lifted[drawn] if drawn > 0 else 0.0
                 factor[a, t] = np.exp(
-                    kept(float(a - shift[t]))
-                    - kept(float(a))
-                    + kept(first)
-                    - kept(first - shift[0])
+                    (1 - undone)
+                    * (
+                        kept(float(a - shift[t]))
+                        - kept(float(a))
+                        + kept(first)
+                        - kept(first - shift[0])
+                    )
                 )
         return factor
 
@@ -674,9 +685,11 @@ class Sheet:
         everybody = self.age_run[s, 65] - self.age_claim[s, 65]
         cut = rate * (everybody + share * self.window_change[s, 65])
         cut += share * window * (before - rate[0])
-        credit = self.number("credit_effect_new_pension") * (
-            self.path("credit_effect_factor") * self.fertility_effect() - 1
+        way = np.minimum((self.path("couple_pension_cap_factor") - 1.5) / 0.5, 1)
+        size = (  # @eq-gutschriften-plafond
+            self.number("credit_effect_new_pension") + self.number("credit_effect_capped") * way
         )
+        credit = size * (self.path("credit_effect_factor") * self.fertility_effect() - 1)
         credit[0] = 0
         new = new * self.years_factor(s)
         credited = np.minimum(ceiling, new + credit) if credit.any() else new

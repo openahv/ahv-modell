@@ -2752,6 +2752,37 @@ parameters:
       Bundeskommission nennt 81 Franken, ohne Quelle der Zahl (innerhalb der Spanne). Der Bund nennt die Zahl nicht je
       Geschlecht, darum gilt sie für beide (Entscheid C-3.4).
 
+  credit_effect_capped:
+    label: Gutschriften, die der Plafond der Ehepaare heute aufhebt
+    description: >-
+      Um so viel gäben die Erziehungs- und Betreuungsgutschriften der Neurente zusätzlich, wenn es keinen Plafond
+      für Ehepaare gäbe, im Mittel über alle Neurenten. Unter dem Plafond ändern sie bei vielen Paaren nichts,
+      weil die zwei Renten zusammen schon beim Höchstbetrag stehen. Der Wert wirkt nur, wenn der Plafond höher und
+      die Gutschriften anders sind als heute.
+    unit: Minimalrenten
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wirkt nur mit zwei Hebeln zugleich. Mit 0,026 oder 0,036 ändert sich ihre gemeinsame Wirkung auf den Fonds
+      2070 um rund ein Sechstel.
+    value: 0.031
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.1
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Herleitung: Er wirkt nur, wenn zwei Regler zugleich gestellt sind.
+    sources:
+      - {id: entscheid_c_3_13, at: "Entscheid C-3.13"}
+      - {id: bsv_ahv_statistik_2025, at: "S. 8 (384 000 von 434 000 Ehepaaren mit zwei Altersrenten sind plafoniert)"}
+    rationale: >-
+      Rechnung mit der Rentenformel für Paare mit und ohne Gutschriften, mit den Einkommen der AHV-Statistik:
+      0,031 Minimalrenten. Mit gleichmässig verteilten Paarsummen zwischen 150 und 200 Prozent sind es 0,033 bis
+      0,039 (Entscheid C-3.13).
+
   credit_effect_factor:
     label: Höhe der Erziehungs- und Betreuungsgutschriften im Verhältnis zum geltenden Recht
     description: >-

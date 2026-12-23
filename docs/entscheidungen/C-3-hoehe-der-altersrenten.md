@@ -937,3 +937,51 @@ höheres Referenzalter spart etwas weniger.
 **Geprüft:** `tests/test_later_couple_cut.py`.
 
 **Festgelegt von:** der KI (Claude).
+
+<a id="c-3-13"></a>
+
+## C-3.13 Plafond der Ehepaare zusammen mit Gutschriften und Referenzalter
+
+**Frage:** Was ändert ein höherer Plafond für Ehepaare an der Wirkung der Gutschriften und an der späteren Kürzung der Ehemänner?
+
+**Entscheid:** Ohne Plafond geben die Gutschriften der Neurente 0,031 Minimalrenten mehr als heute. Dazwischen wächst ihre
+Wirkung in gerader Linie. Die spätere Kürzung der Ehemänner wird im gleichen Mass kleiner, wie ein höherer Plafond die
+Kürzung aufhebt.
+
+1. Der Teil der Gutschriften ist 0,0464 Minimalrenten beim Plafond von 150 Prozent und 0,0774 bei 200 Prozent.
+2. Der Faktor der späteren Kürzung ([Entscheid C-3.12 (Spätere Kürzung der
+   Ehemänner)](C-3-hoehe-der-altersrenten.md#c-3-12)) gilt hoch eins minus den aufgehobenen Teil.
+3. Jeder Hebel allein und der Basisfall ändern sich durch Punkt 1 nicht.
+
+**Begründung:** Von 434’000 Ehepaaren mit zwei Altersrenten sind 384’000 plafoniert. Bei ihnen ändern Gutschriften nichts,
+weil beide Renten zusammen schon am Höchstbetrag stehen. Der Bundesrat sagt dasselbe: 92 Prozent der Paare haben
+Gutschriften, bei 70 Prozent davon ohne Wirkung. Fällt der Plafond weg, wirken die Gutschriften auch bei ihnen. Schafft man
+sie gleichzeitig ab, spart die AHV darum mehr als bisher gerechnet. Zwischen 150 und 200 Prozent folgt die Wirkung dem
+Anteil der Paare, die nicht mehr plafoniert sind. Eine gerade Linie weicht von der Rechnung mit der Rentenformel höchstens
+9 Prozent ab.
+
+Die spätere Kürzung der Ehemänner ist zum grössten Teil der Plafond, der erst mit der Rente der Frau beginnt. Gibt es
+keinen Plafond mehr, kommt auch nichts später.
+
+**Quellen:**
+
+- `bsv_ahv_statistik_2025` (AHV-Statistik 2025), S. 8: 384’000 von 434’000 Ehepaaren plafoniert.
+- `ahvg_2026` (AHVG), Art. 29sexies Abs. 3, Art. 34 und Art. 35.
+- Antwort des Bundesrates auf die Anfrage 05.1143, S. 3 (92 und 70 Prozent), noch ins Quellenverzeichnis aufzunehmen.
+
+**Verworfene Alternativen:**
+
+- Die Wirkung der Gutschriften unabhängig vom Plafond: rechnet die gemeinsame Wirkung beider Hebel zu klein.
+- Die Form der Kosten des Plafonds (`couple_cap_form`) auch für die Gutschriften: weicht doppelt so stark ab.
+
+**Wirkung:** Nur wenn der Plafond höher ist als heute und zugleich die Gutschriften oder das Bezugsalter der Frauen
+anders sind.
+
+**Im Modell:** Parameter `credit_effect_capped`, Gleichung `@eq-gutschriften-plafond` im Kapitel «Leistungen». Code
+`src/ahv_model/benefits/credits.py` und `later_couple_cut.py`.
+
+**Regler:** nein; Plafond und Gutschriften haben eigene Regler.
+
+**Geprüft:** `tests/test_cap_with_credits.py`.
+
+**Festgelegt von:** der KI (Claude).

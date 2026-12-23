@@ -50,6 +50,7 @@ from dataclasses import replace
 
 import numpy as np
 
+from ahv_model.benefits.couple_cap import share_undone_by_cohort
 from ahv_model.benefits.pension_level import PensionLevels
 from ahv_model.demography import MEN
 from ahv_model.parameters import ResolvedParameters
@@ -163,7 +164,8 @@ def with_later_couple_cut(
     Parameters
     ----------
     parameters : ResolvedParameters
-        Resolved parameters: ``couple_cut_follows_wife``, ``couple_cut_men_before_entry``,
+        Resolved parameters: the cap (:func:`ahv_model.benefits.couple_cap.share_undone_by_cohort`),
+        ``couple_cut_follows_wife``, ``couple_cut_men_before_entry``,
         ``couple_cut_men_ratio_younger``, ``widowed_rise_men_at_entry`` and
         ``couple_cut_men_last_age``.
     levels : PensionLevels
@@ -194,6 +196,8 @@ def with_later_couple_cut(
         age_women_draw_from(claiming_age_women) - old_age
     )
     factor = later_cut_factor(log_kept, shift, entry_age)
+    # A higher cap undoes a part of the cut, so there is less to come later (decision C-3.13).
+    factor = factor ** (1 - share_undone_by_cohort(parameters, entry_age, factor.shape[1]))
     ceiling = parameters["maximum_pension_factor"]
 
     def raised(level: np.ndarray, by: np.ndarray, limit: np.ndarray) -> np.ndarray:

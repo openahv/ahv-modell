@@ -175,6 +175,11 @@ LEVERS: dict[str, Settings] = {
         "couple_pension_cap_factor": reform(1.5, 2.0, 2030, 0.1),
         "couple_cap_new_pensions_only": 1.0,
     },
+    "Plafond 180 Prozent, halbe Gutschriften, Referenzalter 66": {
+        "couple_pension_cap_factor": reform(1.5, 1.8, 2030),
+        "credit_effect_factor": reform(1.0, 0.5, 2030),
+        **ages(66),
+    },
     "45 Beitragsjahre ab 2030": {"full_pension_contribution_years": reform(44, 45, 2030, 0.25)},
     "45 Beitragsjahre ohne Jugendjahre, Referenzalter 64": {
         "full_pension_contribution_years": reform(44, 45, 2030),

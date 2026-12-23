@@ -2819,6 +2819,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/C-2-hinterlassenen-und-kinderrenten.md
 
+  entscheid_c_3_13:
+    title: "Entscheid C-3.13: Plafond der Ehepaare zusammen mit Gutschriften und Referenzalter"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
+
   entscheid_c_3_4:
     title: "Entscheid C-3.4: Erziehungs- und Betreuungsgutschriften"
     publisher: OpenAHV

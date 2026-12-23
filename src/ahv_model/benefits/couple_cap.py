@@ -66,6 +66,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ahv_model.benefits.drivers import way_to_no_cap
 from ahv_model.benefits.pension_level import trend_then_constant
 from ahv_model.labour import by_sex
 from ahv_model.parameters import ResolvedParameters
@@ -111,11 +112,43 @@ def share_undone(cap: np.ndarray, base_cap: float, form: float) -> np.ndarray:
             f"{float(cap.min()):.0%}. Wie viele Ehepaare ein tieferer Plafond kürzen würde, ist "
             "nicht veröffentlicht (Entscheid C-3.11)."
         )
-    span = PENSIONS_OF_A_COUPLE - base_cap
-    if span <= 0:  # no cap in the base year: there is no cut to undo
+    if base_cap >= PENSIONS_OF_A_COUPLE:  # no cap in the base year: there is no cut to undo
         return np.zeros(len(cap))
-    raised = np.clip((cap - base_cap) / span, 0.0, 1.0)
-    return 1.0 - (1.0 - raised) ** form
+    return 1.0 - (1.0 - way_to_no_cap(cap, base_cap)) ** form
+
+
+def share_undone_by_cohort(
+    parameters: ResolvedParameters, entry_age: int, n_ages: int
+) -> np.ndarray:
+    r"""Part of the cut through the cap that is undone for each cohort, ``[year, age]``.
+
+    :math:`h(t)` for all pensions and :math:`h(c)` for the cohort that drew first in the year
+    :math:`c`, if the higher cap holds only for new pensions (formula in the module docstring).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters: the cap, ``couple_cap_form`` and ``couple_cap_new_pensions_only``.
+    entry_age : int
+        :math:`a_0`, age at which a cohort enters the statistics.
+    n_ages : int
+        Number of ages, from age 0.
+
+    Returns
+    -------
+    numpy.ndarray
+        Between 0 and 1; exactly 0 with the cap of the base year.
+    """
+    undone = share_undone(
+        parameters["couple_pension_cap_factor"],
+        parameters.at_start("couple_pension_cap_factor"),
+        parameters.at_start("couple_cap_form"),
+    )
+    undone[0] = 0.0
+    first_drawn = np.arange(len(undone))[:, None] - np.maximum(np.arange(n_ages) - entry_age, 0)
+    at_entry = np.where(first_drawn >= 0, undone[np.maximum(first_drawn, 0)], 0.0)
+    only_new = parameters["couple_cap_new_pensions_only"][:, None]
+    return (1.0 - only_new) * undone[:, None] + only_new * at_entry
 
 
 def capped_share(parameters: ResolvedParameters) -> np.ndarray:
