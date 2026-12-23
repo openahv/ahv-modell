@@ -46,8 +46,8 @@ Wirtschaft, vor allem wie stark die Einkommen je Vollzeitstelle schneller steige
 - **Bevölkerung:** Startet das Modell mit dem Bestand des BFS-Szenarios, liegt es bis 2055 in allen drei Szenarien
   innerhalb eines halben Prozents der Zahlen des BFS. Mit dem beobachteten Bestand Ende 2025 liegt es etwas weiter
   daneben, weil das BFS seine Szenarien vor 2025 gerechnet hat.
-- **Finanzen bis 2040:** Das BSV rechnet die AHV bis 2040. Bei den Ausgaben und den Einnahmen liegt das Modell fast
-  jedes Jahr innerhalb eines Prozents. Beim Fonds summieren sich kleine Unterschiede: 2040 liegt er beim Modell rund
+- **Finanzen bis 2040:** Das BSV rechnet die AHV bis 2040. Startet das Modell mit derselben Bevölkerung, liegen Ausgaben und
+  Einnahmen in jedem Jahr innerhalb eines Prozents. Beim Fonds summieren sich kleine Unterschiede: 2040 liegt er beim Modell rund
   {{< var longterm.fund_gap_bsv_2040 >}} Prozent einer Jahresausgabe höher als beim BSV. Die Gründe sind
   aufgeschlüsselt; ein Teil liegt in Annahmen des BSV, die es nicht veröffentlicht. Das Modell wurde nicht auf die
   Zahlen des BSV zurechtgebogen, sondern weist die Abweichung offen aus.
@@ -70,7 +70,7 @@ Wirtschaft, vor allem wie stark die Einkommen je Vollzeitstelle schneller steige
   gemessene Trends fort, etwa bei den Renten ins Ausland; das hebt die Ausgaben 2040 um
   {{< var hindcast.side_lever_abroad_sum_trend_2040_abs >}} Prozent. Mit dem
   Wissen von 2024 liegen die Ausgaben des Modells für 2040 näher an der korrigierten Zahl des BSV. Diese Prüfung ist aber nicht
-  blind: Das Modell ist mit dem Wissen von 2026 gebaut, als der Fehler schon bekannt war (Kapitel
+  blind: Das Modell ist mit dem Wissen von 2026 gebaut, als die Korrektur schon bekannt war (Kapitel
   [Validierung](validierung.qmd#sec-vergangenheit)).
 
 ## Wo seine Grenzen liegen

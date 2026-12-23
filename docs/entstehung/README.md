@@ -19,6 +19,10 @@ Datum; nichts ist zurückdatiert. Jeder Commit läuft für sich, mit grünen Tes
 G-1.5 (Inhalt und Geschichte des öffentlichen
 Repos)](../entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-5)).
 
+Diese Seiten beschreiben den Bau bis Version 1.0, auch die Bauaufträge. Einige Regeln haben sich seither geändert, zum Beispiel zählt das
+Modell die Renten eines Jahres aus zwei Jahresenden statt aus dem Dezember. Was gilt, steht im [Entscheidkatalog](../entscheidungen/README.md), was
+sich geändert hat und wie es geprüft ist, im [Änderungsprotokoll](../../CHANGELOG.md).
+
 ## Die Blöcke
 
 | Block | Titel | Inhalt | Seite |

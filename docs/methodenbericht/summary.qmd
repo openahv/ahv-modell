@@ -5,9 +5,9 @@ Figures computed by the model are printed in the Swiss format (decimal comma, ap
 the model has been reviewed only by AI; a review by independent experts is pending. Modules A to D (demography,
 labour and contributions, benefits, revenue and the fund) are compared with the BFS scenarios and the projections of
 the BSV; the projection to 2130, the sensitivity analysis, the back-calculation and the test against the past complete
-the model. No reform module is built. The comparison with the BSV is not fulfilled; the model is accepted with the
+the model. The results show the current law without reforms. The comparison with the BSV is not fulfilled; the model is accepted with the
 deviation shown openly (decision [D-4.6](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6)): in 2040 the fund lies about {{< var longterm.fund_gap_bsv_2040 >}} % of one year's expenditure above
-the BSV. Two of the three thresholds of the test against the past, fixed in advance, are missed (below).
+the BSV. Of the three thresholds of the test against the past, fixed in advance, one is missed and one is met narrowly (below).
 :::
 
 **OpenAHV** is an open, reviewable projection model of the finances of the Swiss old-age and survivors'
@@ -26,7 +26,8 @@ scenarios (low, base, high).
 **Structure.** Annual steps; nominal amounts, also shown at constant 2025 prices. Module A projects the population
 by age and sex with the cohort-component method; B derives employment, the wage bill and contributions; C computes
 benefits (old-age pensions in Switzerland and abroad, 13th pension, survivors' benefits, AHV 21); D accounts for
-revenue, the pay-as-you-go result, investment income and the fund; E states the design rules for reform modules, of which none exists; F
+revenue, the pay-as-you-go result, investment income and the fund; E holds the rules for reform modules and two invested pots (capital per
+birth and a solidarity fund), both switched off in the base case; F
 handles scenarios and sensitivity analysis. A single function `run(parameters) → results` serves charts, reports and
 tests.
 
@@ -53,7 +54,10 @@ beyond it, separate parameters marked as assumptions continue them.
 
 Module C computes the benefits; with the start population of the BFS reference scenario its expenditure lies within
 ±1 % of the BSV in {{< var validation.expenditure_bfs_within >}} of {{< var validation.expenditure_years >}} years. Module D computes revenue, the pay-as-you-go
-result, the investment result (with the formula of the BSV) and the fund, and has no calibration factor. A change of
+result, the investment result and the fund, and has no calibration factor. Only the invested money earns a return, the disability insurance pays
+interest on its debt, and the costs of the fund count (decision [D-2.6](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-6)).
+Amounts that flow over a year, pensions as well as contributions, come from the mean of the stocks at both ends of the year (decision
+[C-5.8](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)). A change of
 the VAT points reaches the receipts with three quarters in its first year, because the tax is settled per quarter. The
 base case assumes that the VAT, whose levy the constitution limits to the end of 2035, is extended beyond 2035, as the
 BSV does. The alternatives after 2040 (VAT, other revenue, return) and the effect of a lapse of the VAT are runs of
@@ -67,13 +71,13 @@ estimated on the test period itself.
 structural factors lower by 0.02 percentage points each, inside the rounding of the BSV, the model keeps all thresholds,
 and the fund uses {{< var finance.reconstruction_fund_current >}} times its threshold at current
 prices ({{< var finance.reconstruction_fund_2025 >}} times at prices of 2025). Condition
-(c) is met only in part. Checks of the calibration factors, of the interfaces between the modules, of the years 2030
-and 2070 recomputed without the code and the rolling back-calculation found no error of the mechanics that explains
-the gap (chapter [Validierung](validierung.qmd)). The pension index measures wages and prices from the index levels that the last ordinance names (Art. 33ter
-para. 2 AHVG), and the drivers of survivors' pensions count deaths up to the reference age of the survivor (Art. 23 to
+(c) is met only in part. Checks of the calibration factors, of the interfaces between the modules, a second implementation that follows
+the equations of this report and the rolling back-calculation found no error of the mechanics that explains
+the gap (chapter [Validierung](validierung.qmd)). The pension index is measured from the fixed base levels of the law (100 points are a wage
+index of 1,004 points, a price index of 104.1 points and a minimum pension of 550 francs, Art. 51ter para. 1bis AHVV), and the drivers of
+survivors' pensions count deaths up to the reference age of the survivor (Art. 23 to
 25 AHVG; decisions [C-4.3](../entscheidungen/C-4-rentenanpassung.md#c-4-3) and
-[C-2.1](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-1)). Compared with the model's own indices and the reference age of the deceased,
-both rules narrow the gap of the fund to the BSV without closing it. The model is
+[C-2.1](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-1)). Both rules follow from the law, neither is chosen by its effect on the gap. The model is
 accepted with the deviation shown openly (decision [D-4.6](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6)); the projection beyond 2040 builds on it, and the
 thresholds stay unchanged. In 2040 the fund lies about {{< var longterm.fund_gap_bsv_2040 >}} % of one
 year's expenditure above the BSV (threshold: 5 %), mainly because of
@@ -109,11 +113,12 @@ each a parameter with a decision and a slider (decision
 every age, flattened above age 90, with a floor above age 105. The pension of new retirees follows the structural factor
 with a fixed elasticity, up to the maximum pension. Pensions abroad gain a supplement from
 the rise of the share of cross-border commuters, delayed by {{< var longterm.commuter_lag >}} years (a rule from
-the mean ages of pensioners and workers, decision [C-6.3](../entscheidungen/C-6-renten-im-ausland.md#c-6-3)). Survivors', children's and supplementary pensions
-follow drivers from deaths and old-age pensions. VAT grows with the income subject to AHV contributions. The result
-shows the current law without reforms. The largest lever on the fund in 2130 is life expectancy in the scenarios of
-the BFS; among the model's own assumptions beyond the official horizons, the structural factor after 2040 matters
-most (decision [L-3.2](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-2)). Every evaluation beyond 2040
+the mean ages of pensioners and workers, decision [C-6.3](../entscheidungen/C-6-renten-im-ausland.md#c-6-3)). Survivors' pensions follow
+the deaths, children's pensions in Switzerland the number of children of pensioners, counted from births by age of the parents (decision
+[C-2.10](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10)). VAT grows with the income subject to AHV contributions. The result
+shows the current law without reforms. The largest lever on the fund in 2130 is one of the model's own assumptions, the structural factor
+after 2040. Life expectancy and immigration in the scenarios of the BFS move it almost as much (decision
+[L-3.2](../entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-2)). Every evaluation beyond 2040
 carries the note on the deviation from the BSV.
 
 **Licences.** Code: AGPL-3.0-or-later. Documentation and processed data: CC BY 4.0. Modified versions may not be

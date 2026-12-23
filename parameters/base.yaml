@@ -2202,8 +2202,8 @@ parameters:
     label: Altersgrenze der Kinderrenten
     description: >-
       Waisen- und Kinderrenten laufen bis zum 18. Geburtstag, in Ausbildung längstens bis zum vollendeten
-      25. Altersjahr. Das Modell schreibt die Kinderrenten mit der Zahl der Altersrenten mal dem Anteil der
-      Bevölkerung unter dieser Grenze fort (Entscheid C-2.6).
+      25. Altersjahr. In der Schweiz zählt das Modell die Kinder der Rentnerinnen und Rentner bis zu dieser Grenze
+      (Entscheid C-2.10). Eine andere Grenze wirkt auf die Kinderrenten im Ausland im gleichen Verhältnis.
     unit: Jahre
     kind: official
     value: 25
@@ -2398,7 +2398,8 @@ parameters:
     label: Summe der Witwenrenten in der Schweiz, Dezember 2025
     description: >-
       Summe der Witwenrenten mit Wohnsitz in der Schweiz im Dezember 2025. Das Modell schreibt sie mit den
-      Todesfällen der Männer vom ersten Beitragsalter bis unter das Referenzalter fort (Entscheid C-2.1).
+      Todesfällen der Männer vom ersten Beitragsalter bis unter das Referenzalter der Frauen ihres Jahrgangs fort
+      (Entscheid C-2.1).
     unit: tausend Franken pro Monat
     kind: official
     horizon: 2025
@@ -2462,8 +2463,8 @@ parameters:
     label: Summe der Waisenrenten, Dezember 2025
     description: >-
       Summe der Waisenrenten (Vater, Mutter, doppelt) im Dezember 2025, in der Schweiz und im Ausland. Das Modell
-      schreibt sie mit den Todesfällen beider Geschlechter vom ersten Beitragsalter bis unter das Referenzalter
-      fort (Entscheid C-2.5).
+      schreibt sie mit den Todesfällen beider Geschlechter vom ersten Beitragsalter bis unter 65 Jahre fort, gleich
+      welches Referenzalter gilt (Parameter «Altersgrenze im Treiber der Waisenrenten»; Entscheid C-2.5).
     unit: tausend Franken pro Monat
     kind: official
     horizon: 2025
@@ -2478,8 +2479,8 @@ parameters:
     label: Summe der Kinderrenten in der Schweiz, Dezember 2025
     description: >-
       Summe der Kinderrenten zu Altersrenten (Vater, Mutter) mit Wohnsitz in der Schweiz im Dezember 2025. Das
-      Modell schreibt sie mit der Zahl der Altersrenten in der Schweiz mal dem Anteil der Personen unter der
-      Altersgrenze der Kinderrenten an der Bevölkerung fort (Entscheid C-2.6).
+      Modell schreibt sie mit der Zahl der Kinder mit Anspruch fort, gezählt aus den Geburten nach Alter der Eltern,
+      und mit der Neurente der Männer (Entscheid C-2.10).
     unit: tausend Franken pro Monat
     kind: official
     horizon: 2025
@@ -2494,7 +2495,8 @@ parameters:
     label: Summe der Kinderrenten im Ausland, Dezember 2025
     description: >-
       Summe der Kinderrenten zu Altersrenten mit Wohnsitz im Ausland im Dezember 2025. Treiber: Zahl der Altersrenten
-      im Ausland mal Anteil der Personen unter der Altersgrenze der Kinderrenten an der Bevölkerung.
+      im Ausland mal Anteil der Personen unter 25 Jahren an der Bevölkerung (Entscheid C-2.6), dazu die Neurente der
+      Männer und die Wirkung einer Reform wie in der Schweiz (Entscheid C-2.10).
     unit: tausend Franken pro Monat
     kind: official
     horizon: 2025
@@ -3009,7 +3011,7 @@ parameters:
     rationale: >-
       Steigung der Ausgleichsgeraden (kleinste Quadrate) durch die elf Verhältnisse 2015 bis 2025: 0,00183.
       2015 210 512 / 1 202 152 = 0,1751, 2025 308 894 / 1 588 758 = 0,1944. Das Verhältnis steigt seit
-      zehn Jahren. AHV 21 betrifft die Männer nicht. Das BSV schreibt in seinem
+      zehn Jahren. AHV 21 ändert bei den Männern nur die Höhe der Renten, 2025 erst wenig (Entscheid C-3.12). Das BSV schreibt in seinem
       Hintergrunddokument vom 2.7.2026, sein neues Modell rechne kurz- und mittelfristig mit höheren
       Rentensummen, unter anderem weil es die Renten ins Ausland umfassender abbilde.
 

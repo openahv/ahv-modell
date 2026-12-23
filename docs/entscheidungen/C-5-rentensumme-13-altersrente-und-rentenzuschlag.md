@@ -476,6 +476,8 @@ Beiträge gleich.
    0,11 Prozent bei den Frauen. Ein Jahresende ist das Mittel aus viertem und folgendem erstem Quartal.
 6. Der Entscheid ersetzt C-5.1 und den Punkt zum Jahresende in B-4.1.
 
+_Gilt ab Version 1.1._ Vorher zählte der Bestand vom Dezember für das ganze Jahr.
+
 **Begründung:** Renten und Löhne fliessen über das ganze Jahr, nicht am 31. Dezember. Die Betriebsrechnung zeigt es: Von 2005
 bis 2025 streut das Verhältnis der gebuchten Renten zum Bestand mal zwölf beim Dezember um 0,19 Prozentpunkte, beim Mittel
 zweier Dezember um 0,06. Beim Dezember hängt es am Wachstum des Bestands (Steigung −0,45 ± 0,03), beim Mittel nicht
@@ -519,7 +521,7 @@ zu vorsichtig.
 
 **Verworfene Alternativen:**
 
-- Dezember mal zwölf (bisher, wie das BSV): widerspricht der Rechnung ab 2005 und verdoppelt die Ersparnis im ersten Jahr einer
+- Dezember mal zwölf (bis Version 1.0, wie das BSV): widerspricht der Rechnung ab 2005 und verdoppelt die Ersparnis im ersten Jahr einer
   Reform.
 - Zwölf gleiche Monatsschritte: gleich gut belegt, ändert den Fonds 2070 um 0,3 Punkte und braucht eine zweite Formel.
 - Nur die Renten umstellen: einseitig, siehe Begründung.

@@ -32,8 +32,9 @@ einen Entscheid mit Begründung, und jede Formel steht im Methodenbericht.
   ([Entscheid G-4.6 (Jede Zahl aus einem Lauf)](docs/entscheidungen/G-4-pruefung-und-freigabe.md#g-4-6)).
 
 Was das Modell nicht kann und welche Annahmen am stärksten wirken, steht im Methodenbericht in den Kapiteln «Grenzen»
-und «Unklarheiten und Streitpunkte». Reformen gehören nicht zu diesem Stand; das Kapitel
-«Reformmodule» beschreibt die Schnittstelle, an die sich Reformen anschliessen lassen.
+und «Unklarheiten und Streitpunkte». Die Ergebnisse zeigen das geltende Recht ohne Reformen. Einzelne Reformen lassen sich mit
+Reglern und Szenariodateien rechnen, etwa ein anderes Referenzalter, ein anderer Mischindex oder ein höherer Plafond für Ehepaare.
+Zwei angelegte Töpfe (Kapital pro Geburt und Solidaritätsfonds) beschreibt das Kapitel «Reformmodule». Im Basisfall sind sie aus.
 
 ## Herkunft der Daten
 

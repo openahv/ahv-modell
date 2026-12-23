@@ -614,6 +614,8 @@ treibt die Kinderrenten in der Schweiz und die Wirkung von Reformen auf alle Kin
 5. Die Rente je Kind folgt in der Schweiz und im Ausland der Neurente der Männer. Es zählt die Neurente nach Beitragsjahren und
    Einkommen, ohne die Kürzung beim Vorbezug und ohne den Plafond der Ehepaare.
 
+_Gilt ab Version 1.1._ Vorher galt der Treiber von Entscheid C-2.6 auch in der Schweiz, und die Rente je Kind folgte der Minimalrente.
+
 **Begründung:** Je 100 Altersrenten gab es 2015 1,10 und 2025 1,35 Kinderrenten. Der Anteil der Jungen an der Bevölkerung
 erklärt das nicht, die spätere Vaterschaft schon: Ab 41 Jahren hatten Väter 2007 11’231 Kinder und 2025 12’480. Aus den
 Geburten folgt die Zahl der Kinder je Alter der Eltern, und diese Zählung trifft die Kinderrenten der Väter und der Mütter

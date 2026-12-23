@@ -468,6 +468,9 @@ Kapitals.
 2. Der Zins bleibt beim geltenden Satz, bis der Verwaltungsrat von compenswiss einen neuen beschliesst.
 3. Bis 2024 zählt die Rückrechnung keine Kosten der Fondsverwaltung, weil sie damals in den Ausgaben standen.
 
+_Gilt ab Version 1.1._ Vorher brachte auch das im Betrieb gebundene Geld die Rendite der Anlagen, und der Zins der IV und die Kosten
+fehlten.
+
 **Begründung:** Seit dem 1. Januar 2018 legt der Verwaltungsrat einen Zinssatz zu Marktbedingungen fest (Art. 22 Abs. 3
 Ausgleichsfondsgesetz). Die Rechnung der AHV weist 2024 und 2025 je 215,97 Millionen Franken aus, 2,1 Prozent der
 10’284 Millionen. Das BSV sagt in seiner Lesehilfe, dass sein Kapitalertrag diesen Zins enthält.

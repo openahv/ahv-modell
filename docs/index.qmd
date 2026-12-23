@@ -8,8 +8,9 @@ Nachrechnung eines Stichjahres ohne Blick in den Code geprüft. **Eine Prüfung 
 Projektion bis 2130 mit Sensitivität ([Unsicherheit](methodenbericht/f-unsicherheit.qmd)), die Rückrechnung und die
 Prüfung an der Vergangenheit ([Validierung](methodenbericht/validierung.qmd)) sowie die Kapitel
 [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd), [Grenzen](methodenbericht/grenzen.qmd) und
-[In einfachen Worten](methodenbericht/einfach.qmd). Reformen gehören nicht zu diesem Stand; das Kapitel
-[Reformen](methodenbericht/e-reformen.qmd) beschreibt die Schnittstelle, an die sie sich anschliessen lassen.
+[In einfachen Worten](methodenbericht/einfach.qmd). Die Ergebnisse zeigen das geltende Recht ohne Reformen. Einzelne Reformen lassen
+sich mit Reglern und Szenariodateien rechnen, das Kapitel [Reformen](methodenbericht/e-reformen.qmd) beschreibt die Schnittstelle und zwei
+angelegte Töpfe.
 
 **Der Abgleich mit dem BSV ist nicht erfüllt:** Fonds und Beiträge liegen in einigen Jahren ausserhalb der vorab festgelegten
 Prüfschwellen, ebenso die Einnahmen der Rückrechnung (Kapitel [Validierung](methodenbericht/validierung.qmd)). Verschiebt man

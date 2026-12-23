@@ -623,6 +623,8 @@ Fenster ab 62 und eigener Rentenhöhe.
 4. Eine vorbezogene Rente ist so hoch wie bei den Männern (0,74 der Neurente), in der Übergangsgeneration 0,81.
 5. Sinkt das Referenzalter, bleibt der Vorbezug der Übergangsgeneration ab 62 Jahren. Beim Referenzalter 62 gibt es keinen mehr.
 
+_Gilt ab Version 1.1._ Vorher zählte das Modell die Witwen als Altersrentnerinnen, und der Vorbezug der Frauen folgte jenem der Männer.
+
 **Begründung:** Die Statistik nach Alter zählt ab 65 Jahren auch Frauen, die im Rentenalter eine Witwenrente statt einer
 Altersrente beziehen. Das steht in ihrer Anmerkung. Die Statistik nach Rentenart zählt sie bei den Witwen. Die Differenz
 der beiden ist darum nicht die Zahl der Frauen unter 65 Jahren mit Altersrente, sondern um diese Witwen kleiner. Die
@@ -654,7 +656,7 @@ Vorbezug beginnt also mit dem Gesetz.
 **Verworfene Alternativen:**
 
 - Die Differenz der Statistiken als Zahl der Frauen unter 65 Jahren: zählt die Witwen doppelt.
-- Der Vorbezug der Übergangsgeneration wie früher: Die Statistik von 2025 zeigt schon mehr.
+- Der Vorbezug der Übergangsgeneration wie bei den übrigen Frauen: Die Statistik von 2025 zeigt schon mehr.
 - Der hohe Vorbezug für alle späteren Jahrgänge: Ab Jahrgang 1970 gelten wieder die normalen Kürzungen.
 
 **Wirkung:** Bis 2032 höhere Ausgaben, weil mehr Frauen vorbeziehen, danach tiefere, weil das Modell weniger
@@ -694,10 +696,13 @@ diese Jahre im Basisjahr. Das gilt für ein anderes Referenzalter und für einen
    Referenzalter 63 keinen Vorbezug mehr, ändert der Satz nichts.
 5. Frauen der Jahrgänge 1961 bis 1969 behalten ihre eigenen Sätze (Art. 40c AHVG).
 
+_Gilt ab Version 1.1._ Vorher zählte im längeren Fenster nur ein halbes zusätzliches Jahr, und ein neuer Satz traf nur Vorbezüge, die ein
+höheres Referenzalter auslöst.
+
 **Begründung:** Das Gesetz kürzt linear, 6,8 Prozent je Jahr. Dann ist die Summe aller Kürzungen der Satz mal die Jahre im
 Vorbezug, gleich wer wie lange vorbezieht. Das Modell zahlt den Vorbezügern im längeren Fenster ein ganzes Jahr mehr,
-zog ihnen aber bisher nur ein halbes ab. Und ein neuer Satz traf bisher nur Vorbezüge, die ein höheres Referenzalter
-auslöst. Nach Art. 40a Abs. 2 AHVG sind die Sätze einheitlich, er trifft also jeden neuen Vorbezug. Laufende Vorbezüge
+also muss es ihnen auch ein ganzes abziehen. Nach Art. 40a Abs. 2 AHVG sind die Sätze einheitlich, ein neuer Satz trifft darum jeden
+neuen Vorbezug. Laufende Vorbezüge
 behalten den alten Satz, so sieht es auch der Entwurf zur Reform AHV 2030 vor (Übergangsbestimmung e).
 
 Die Vorbezüger haben vor der Kürzung etwas tiefere Renten als die übrigen (0,86 der Neurente). Das folgt aus der Statistik:
