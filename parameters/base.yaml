@@ -760,7 +760,7 @@ parameters:
     no_alternative: >-
       Im Basisfall ohne Wirkung: Beim geltenden Plafond hebt das Modell keine Rente an. Am Bundesrat geeicht; die
       unabhängige Angabe des BSV (rund 300 Franken je plafonierte Rente 2023) dient als Gegenprobe (Entscheid C-3.11).
-    value: 0.1552
+    value: 0.1572
     scenarios: {}
     slider:
       min: 0.0
@@ -777,10 +777,10 @@ parameters:
     rationale: >-
       Hergeleitet mit scripts/plafonierung.py: Der Bundesrat schätzt die Mehrausgaben der Aufhebung im Jahr 2030 auf
       3843 Mio. Franken bei Ausgaben ohne Aufhebung von 62 978 Mio. Franken (beides zu Preisen von 2023), also 6,10
-      Prozent der Ausgaben. Mit 0,1552 kostet die Aufhebung ab 2030 im Modell ebenfalls 6,10 Prozent der Ausgaben 2030,
-      4015 Mio. Franken zu laufenden Preisen gegen 4112 beim Bundesrat (−2,4 Prozent, weil das Modell nach den neueren
-      Finanzperspektiven tiefere Ausgaben rechnet). Gegenprobe: 0,1552 mal die mittlere Altersrente in der Schweiz
-      2025 (1,563 Minimalrenten) mal die Minimalrente 2023 (1225 Franken) ergibt 297 Franken im Monat; das BSV nennt für
+      Prozent der Ausgaben. Mit 0,1572 kostet die Aufhebung ab 2030 im Modell ebenfalls 6,10 Prozent der Ausgaben 2030,
+      4025 Mio. Franken zu laufenden Preisen gegen 4112 beim Bundesrat (−2,1 Prozent, weil das Modell nach den neueren
+      Finanzperspektiven tiefere Ausgaben rechnet). Gegenprobe: 0,1572 mal die mittlere Altersrente in der Schweiz
+      2025 (1,563 Minimalrenten) mal die Minimalrente 2023 (1225 Franken) ergibt 301 Franken im Monat; das BSV nennt für
       2023 «rund 300 Franken». Das ist keine Kalibrierung im Sinn von Entscheid V-1.4 (die das Basisjahr an die Rechnung
       angleicht), sondern eine Annahme, deren Wert an einer Schätzung des Bundes ausgerichtet ist (Entscheid C-3.11).
 
@@ -1053,53 +1053,55 @@ parameters:
       (reference_age_pass_through_labour). Was das Gesetz selbst festlegt, folgt dem Referenzalter
       ganz: Hinterlassenenrenten, Kinderrenten, Beitragsjahre und der Freibetrag nach dem Referenzalter. Bei einem tieferen
       Referenzalter beginnen die Renten alle früher (Entscheid C-1.5). Im geltenden Recht hat er keine Wirkung.
-    unit: Anteil (1 = alle, 0,66 = zwei Drittel)
+    unit: Anteil (1 = alle, 0,5 = die Hälfte)
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
       Wirkt nur bei einem anderen Referenzalter als dem geltenden (Reform); im Basisfall ohne Wirkung. Die
-      Bandbreite ist der Regler selbst: 1 (alle gehen später) ist die obere Grenze, die die Seite im Beispiel
-      «Rentenalter 66» neben der Voreinstellung zeigt.
-    value: 0.66
+      Bandbreite ist der Regler selbst. Belegt sind Werte von rund 0,8 bis 1.
+    value: 1.0
     scenarios: {}
     slider: {min: 0.0, max: 1.0, step: 0.01}
     sources:
       - {id: entscheid_c_1_4, at: "Entscheid C-1.4"}
-      - {id: bbl_2022_1711, at: "S. 31 der PDF-Datei, Ziff. 4.2.4: Szenario «Zentral» von Ecoplan (2022), das Erwerbsaustrittsalter steigt um 0,66 Jahre je Jahr Rentenalter; S. 25 und S. 51 (Tabelle 5): Wirkung der Renteninitiative auf die AHV"}
-      - {id: bsv_bericht_renteninitiative_2023, at: "S. 4, Tabelle «Finanzperspektiven der AHV: Übersicht»: Umlageergebnis mit und ohne Renteninitiative, 2030 bis 2050"}
+      - {id: bsv_hintergrund_referenzalter_2026, at: "S. 2: Der Zeitpunkt des Rentenbezugs verschiebt sich nahezu eins zu eins mit dem Referenzalter"}
+      - {id: bsv_ahv_statistik_2025, at: "S. 10 und 11, Grafik G13: Vorbezug nach Jahrgang und Geschlecht"}
+      - {id: lalive_magesan_staubli_2020, at: "S. 3 und 16, Tabelle 4, Teil A"}
     rationale: >-
-      Der Wert stammt aus der Quelle, nicht aus einer Anpassung: Ecoplan rechnet für das BSV im Szenario «Zentral» mit
-      einem Anstieg des Erwerbsaustrittsalters um 0,66 Jahre je Jahr Rentenalter (Botschaft zur Renteninitiative,
-      Ziff. 4.2.4). Die Quelle misst den Austritt aus dem Erwerb; dass der Bezug der Rente im selben Mass folgt, ist eine
-      Annahme des Modells. Mit diesem Wert, dem Vorbezug ab 63 Jahren (Art. 40 AHVG) und der Kürzung des Vorbezugs (Art. 56bis
-      AHVV) liegt das Modell bei den Ausgaben der Tabelle 5 der Botschaft ohne die 13. Altersrente um 4 und 6 Prozent
-      über dem Bund (Entscheid C-1.4). Der Wert 1 ist die obere Grenze: Für die Frauen von AHV 21 rechnete das BSV 2019
-      mit allen, die später gehen, und das Modell trifft diese Zahl dann auf 2 Prozent. Die Voreinstellung 0,66 gilt
-      für jedes andere Referenzalter; im geltenden Recht ist sie ohne Wirkung.
+      Das BSV rechnet seit Mai 2026 damit, dass sich der Bezug nahezu eins zu eins mit dem Referenzalter verschiebt. Die
+      Statistik passt dazu: Mit der normalen Kürzung von 6,8 Prozent beziehen in jedem Jahrgang nur rund 10 Prozent vor,
+      Frauen mit dem Referenzalter 64 so selten wie Männer mit 65. Der Vorbezug hängt also am Preis und am Abstand zum
+      Referenzalter, nicht am Alter. Mit diesem Wert und 0,5 beim Erwerb trifft das Modell die Reihe des BSV für ein Jahr
+      mehr ab 2030 auf 2 Prozent (Summe 2030 bis 2040, Entscheid C-1.4). Bis Version 1.0 galten 0,66 für Bezug und Erwerb, die Annahme
+      des Bundes von 2022. Eine tiefere Weitergabe passt, wenn der Vorbezug billiger wird: Als die Frauen nur 3,4 Prozent
+      Kürzung zahlten, bezog rund ein Viertel vor.
 
   reference_age_pass_through_labour:
     label: Weitergabe eines anderen Referenzalters an den Erwerb
     description: >-
-      Anteil einer Erhöhung des Referenzalters, um den die Personen länger arbeiten. Bei 0,66 arbeiten sie zwei Drittel
-      eines Jahres länger, wenn das Referenzalter ein Jahr höher liegt, bei einem tieferen Referenzalter entsprechend
+      Anteil einer Erhöhung des Referenzalters, um den die Personen länger arbeiten. Bei 0,5 arbeiten sie im Mittel ein halbes
+      Jahr länger, wenn das Referenzalter ein Jahr höher liegt, bei einem tieferen Referenzalter entsprechend
       weniger lang. Der Wert gilt für die Erwerbsquoten der Älteren (Modul B). Im geltenden Recht hat er keine
       Wirkung.
-    unit: Anteil (1 = alle, 0,66 = zwei Drittel)
+    unit: Anteil (1 = alle, 0,5 = die Hälfte)
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
       Wirkt nur bei einem anderen Referenzalter als dem geltenden (Reform); im Basisfall ohne Wirkung. Die Bandbreite
-      ist der Regler selbst.
-    value: 0.66
+      ist der Regler selbst. Belegt sind Werte von rund 0,4 bis 0,66.
+    value: 0.5
     scenarios: {}
     slider: {min: 0.0, max: 1.0, step: 0.01}
     sources:
       - {id: entscheid_c_1_4, at: "Entscheid C-1.4"}
+      - {id: bsv_hintergrund_referenzalter_2026, at: "S. 7: Anteil der Personen, die ihr Erwerbsleben mit dem Referenzalter verschieben, 50 Prozent"}
       - {id: bbl_2022_1711, at: "S. 31 der PDF-Datei, Ziff. 4.2.4: Szenario «Zentral» von Ecoplan (2022), das Erwerbsaustrittsalter steigt um 0,66 Jahre je Jahr Rentenalter"}
+      - {id: lalive_magesan_staubli_2020, at: "S. 3 und 16, Tabelle 4, Teil C"}
     rationale: >-
-      Gleicher Wert wie beim Bezug, so rechnete der Bund 2022. Die Quelle misst den Austritt aus dem Erwerb. Das BSV
-      rechnet seit Mai 2026 mit der Hälfte beim Erwerb und fast allen beim Bezug; ob diese Werte die neue
-      Voreinstellung werden, ist noch nicht entschieden.
+      Das BSV rechnet seit Mai 2026 mit der Hälfte (Hintergrunddokument vom 20. Mai 2026). Die Pensionskasse erlaubt es vielen, vor
+      dem Referenzalter aufzuhören, ohne die AHV-Rente vorzubeziehen. Die Studie dahinter misst 5 bis 8 Monate späteren
+      Austritt je Jahr Referenzalter und keinen, wenn nur die Kürzung steigt. Der Bund rechnete 2022 noch mit 0,66. Mit 0,5
+      trifft das Modell die zusätzlichen Beiträge in der Reihe des BSV (Summe 2030 bis 2040) auf 1 Prozent (Entscheid C-1.4).
 
   reference_age_base_year:
     label: Referenzalter des geltenden Rechts im Basisjahr
