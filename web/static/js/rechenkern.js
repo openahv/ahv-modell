@@ -106,7 +106,7 @@ export class Rechenkern {
     });
   }
 
-  // Ein Lauf neben der Einstellung der Person (eine gespeicherte Lösung, ein anderes Szenario): Er wartet, bis das Modell frei ist, und
+  // Ein Lauf neben der Einstellung der Person (eine gespeicherte Variante, ein anderes Szenario): Er wartet, bis das Modell frei ist, und
   // verdrängt keine Anfrage des Rechners.
   nebenbei(basedOn, values) {
     return new Promise((resolve) => {

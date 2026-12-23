@@ -1,5 +1,5 @@
 // Eine Einstellung in Worten: was ein Regler anders macht als das Ausgangsszenario. Der Rechner braucht das für seine Schilder und
-// Karten, die Lösungen (loesungen.js) und die Seite «Vorstellen» für ihre Listen. Alle Werte kommen aus dem Export des Modells
+// Karten, die Varianten (varianten.js) und die Seite «Vorstellen» für ihre Listen. Alle Werte kommen aus dem Export des Modells
 // oder aus der Einstellung; hier wird nichts gerechnet.
 
 import { hasValue, pointsOf, stagesOf, startFlag } from "./einstellung.js";

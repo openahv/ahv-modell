@@ -35,7 +35,7 @@ import { figure, toggle } from "./grafik.js";
 import { createCards } from "./karten.js";
 import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, root, stand, start, t, texts, valueAt } from "./kern.js";
 import { createNeedBox } from "./bedarf.js";
-import { colourClass, createSolutions } from "./loesungen.js";
+import { colourClass, createSolutions } from "./varianten.js";
 import { Rechenkern } from "./rechenkern.js";
 import { createPots, paidByAhv, paidInYear } from "./toepfe.js";
 import { choiceSelect, describe, effectTable, LEVEL } from "./wirkung.js";
@@ -130,7 +130,7 @@ function realReturn(pot, defaults) {
 }
 
 let cardApi = null;
-let saved = null; // «Meine Lösungen» (loesungen.js)
+let saved = null; // «Meine Varianten» (varianten.js)
 
 // --- Gruppen der Karten ---------------------------------------------------------------------------
 
@@ -653,7 +653,7 @@ function settle() {
   timer = setTimeout(calculate, 0);
 }
 
-// Holt eine gespeicherte Lösung oder den letzten Stand in den Rechner.
+// Holt eine gespeicherte Variante oder den letzten Stand in den Rechner.
 function loadSetting(scenario, values) {
   state.scenario = scenario;
   state.values = structuredClone(values);
@@ -826,10 +826,10 @@ function buildFigure(host) {
         series: [
           past() ? observedSeries(state.column) : null,
           withFan(withBand(modelLine(state.scenario, { id: state.scenario, values: laeufe.runs[state.scenario].yearly[state.column], first, legend: state.result ? t("rechner.linie_ohne", { szenario: t(`lauf.${state.scenario}`) }) : undefined, legendText: state.result ? ending("rechner.linie_ohne_ende", laeufe.runs[state.scenario]) : undefined, cls: state.result ? "referenz blass" : "referenz", bars: isGap(state.column) }), state.column, laeufe.runs[state.scenario].yearly), state.column, ownFan.own() ? null : state.scenario),
-          state.result ? withOwnFan(withBand({ id: "eigen", label: t("linie.eigen"), legend: t("rechner.linie_mit"), legendText: saved.openName() ? ending("loesung.linie", state.result, saved.openName()) : ending("rechner.linie_mit_ende", state.result), short: saved.openName() ?? t("lauf.eigen"), tip: saved.openName() ?? t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen", diffTo: state.scenario }, state.column, state.result.yearly, "eigen"), state.column, settingKey()) : null,
+          state.result ? withOwnFan(withBand({ id: "eigen", label: t("linie.eigen"), legend: t("rechner.linie_mit"), legendText: saved.openName() ? ending("variante.linie", state.result, saved.openName()) : ending("rechner.linie_mit_ende", state.result), short: saved.openName() ?? t("lauf.eigen"), tip: saved.openName() ?? t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen", diffTo: state.scenario }, state.column, state.result.yearly, "eigen"), state.column, settingKey()) : null,
           ...bsvLines(state.column),
           showsBack() ? backSeries(state.column) : null,
-          ...saved.compared().map(({ solution, result }) => ({ id: solution.id, label: solution.name, legendText: solution.name, legendValue: t("loesung.linie_wert", { jahr: bis, wert: formatQuantity(valueAt(result.yearly[state.column], bis), laeufe.quantities[state.column].unit, texts) }), short: solution.name, tip: solution.name, values: result.yearly[state.column], first, cls: colourClass(solution), thin: true })),
+          ...saved.compared().map(({ solution, result }) => ({ id: solution.id, label: solution.name, legendText: solution.name, legendValue: t("variante.linie_wert", { jahr: bis, wert: formatQuantity(valueAt(result.yearly[state.column], bis), laeufe.quantities[state.column].unit, texts) }), short: solution.name, tip: solution.name, values: result.yearly[state.column], first, cls: colourClass(solution), thin: true })),
         ].filter(Boolean),
         marks: state.column === "fund_ratio" ? [{ value: 100, label: t("grafik.marke_jahresausgabe") }] : [],
         addendum: (year) => {

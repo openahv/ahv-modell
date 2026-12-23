@@ -1,15 +1,15 @@
-// Gespeicherte Lösungen: Eine Lösung ist ein Name, ein Ausgangsszenario und die Einstellungen der Regler. Sie liegen nur auf dem Gerät
+// Gespeicherte Varianten: Eine Variante ist ein Name, ein Ausgangsszenario und die Einstellungen der Regler. Sie liegen nur auf dem Gerät
 // der Person (localStorage) und bleiben, wenn man die Seite schliesst; nichts wird gesendet. Die Ergebnisse der Läufe liegen daneben
-// in IndexedDB, damit die Seite «Vorstellen» sofort etwas zeigt; sie lassen sich jederzeit neu rechnen. Eine Lösung lässt sich als
+// in IndexedDB, damit die Seite «Vorstellen» sofort etwas zeigt; sie lassen sich jederzeit neu rechnen. Eine Variante lässt sich als
 // Link oder als Datei weitergeben. Diese Datei rechnet nichts.
 
 import { readSetting } from "./einstellung.js";
 
-const KEY = "openahv.loesungen";
+const KEY = "openahv.varianten";
 const FORMAT = 1;
-export const COLOURS = 5; // so viele Farben gibt es für Lösungen (Blau gehört der Einstellung, an der man gerade ist); jede weitere steht grau daneben
+export const COLOURS = 5; // so viele Farben gibt es für Varianten (Blau gehört der Einstellung, an der man gerade ist); jede weitere steht grau daneben
 
-const empty = () => ({ format: FORMAT, loesungen: [], entwurf: null, vortrag: {} });
+const empty = () => ({ format: FORMAT, varianten: [], entwurf: null, vortrag: {} });
 let memory = null; // wenn der Browser das Speichern nicht erlaubt: nur bis die Seite schliesst
 const listeners = new Set();
 
@@ -52,19 +52,19 @@ export function onSolutions(listener) {
 // Eine Einstellung als Text zum Vergleichen: gleiche Werte ergeben denselben Text, unabhängig von der Reihenfolge.
 export const settingKey = (scenario, values) => JSON.stringify([scenario, Object.entries(values).sort(([a], [b]) => (a < b ? -1 : 1))]);
 
-export const solutions = () => read().loesungen;
+export const solutions = () => read().varianten;
 export const solution = (id) => solutions().find((one) => one.id === id) ?? null;
 export const sameAs = (scenario, values) => solutions().find((one) => settingKey(one.scenario, one.values) === settingKey(scenario, values)) ?? null;
 
 const newId = () => `l${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
 
-// Die erste freie Farbe: Eine Lösung behält sie, auch wenn eine andere gelöscht wird.
+// Die erste freie Farbe: Eine Variante behält sie, auch wenn eine andere gelöscht wird.
 function freeColour(list) {
   for (let colour = 0; colour < COLOURS; colour += 1) if (!list.some((one) => one.colour === colour)) return colour;
   return null;
 }
 
-// Zwei Lösungen mit demselben Namen wären nicht zu unterscheiden: Die zweite bekommt eine Zahl.
+// Zwei Varianten mit demselben Namen wären nicht zu unterscheiden: Die zweite bekommt eine Zahl.
 function freeName(name, list) {
   const taken = new Set(list.map((one) => one.name));
   if (!taken.has(name)) return name;
@@ -76,33 +76,33 @@ function freeName(name, list) {
 export function addSolution({ name, scenario, values, version, note = "" }) {
   const content = read();
   const now = new Date().toISOString();
-  const entry = { id: newId(), name: freeName(name, content.loesungen), note, scenario, values: structuredClone(values), version, colour: freeColour(content.loesungen), shown: true, created: now, changed: now };
-  write({ ...content, loesungen: [...content.loesungen, entry], entwurf: null });
+  const entry = { id: newId(), name: freeName(name, content.varianten), note, scenario, values: structuredClone(values), version, colour: freeColour(content.varianten), shown: true, created: now, changed: now };
+  write({ ...content, varianten: [...content.varianten, entry], entwurf: null });
   return entry;
 }
 
 export function changeSolution(id, changes) {
   const content = read();
-  const list = content.loesungen.map((one) => (one.id === id ? { ...one, ...structuredClone(changes), changed: new Date().toISOString() } : one));
-  write({ ...content, loesungen: list });
+  const list = content.varianten.map((one) => (one.id === id ? { ...one, ...structuredClone(changes), changed: new Date().toISOString() } : one));
+  write({ ...content, varianten: list });
 }
 
 export function removeSolution(id) {
   const content = read();
-  const place = content.loesungen.findIndex((one) => one.id === id);
+  const place = content.varianten.findIndex((one) => one.id === id);
   if (place < 0) return null;
-  const [removed] = content.loesungen.splice(place, 1);
+  const [removed] = content.varianten.splice(place, 1);
   write(content);
   return () => {
     const now = read();
-    now.loesungen.splice(place, 0, removed);
+    now.varianten.splice(place, 0, removed);
     write(now);
   };
 }
 
 export function moveSolution(id, by) {
   const content = read();
-  const list = content.loesungen;
+  const list = content.varianten;
   const place = list.findIndex((one) => one.id === id);
   const target = place + by;
   if (place < 0 || target < 0 || target >= list.length) return;
@@ -145,7 +145,7 @@ export function forgetEverything() {
 
 // --- Weitergeben: Link und Datei ------------------------------------------------------------------------------
 
-const shared = (list, words = {}) => ({ openahv: "loesungen", format: FORMAT, ...words, loesungen: list.map(({ name, note, scenario, values, version, colour }) => ({ name, note, scenario, values, version, colour })) });
+const shared = (list, words = {}) => ({ openahv: "varianten", format: FORMAT, ...words, varianten: list.map(({ name, note, scenario, values, version, colour }) => ({ name, note, scenario, values, version, colour })) });
 
 async function through(stream, bytes) {
   return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
@@ -153,14 +153,14 @@ async function through(stream, bytes) {
 const toText = (bytes) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const toBytes = (text) => Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (letter) => letter.charCodeAt(0));
 
-// Der Teil einer Adresse nach «#» mit allen Lösungen («loesungen=…»), gepackt, damit der Link kurz bleibt.
+// Der Teil einer Adresse nach «#» mit allen Varianten («varianten=…»), gepackt, damit der Link kurz bleibt.
 export async function shareHash(list, words) {
   const bytes = new TextEncoder().encode(JSON.stringify(shared(list, words)));
-  return `loesungen=${toText(await through(new CompressionStream("deflate-raw"), bytes))}`;
+  return `varianten=${toText(await through(new CompressionStream("deflate-raw"), bytes))}`;
 }
 
 export async function readShare(hash, annahmen) {
-  const text = new URLSearchParams(hash.replace(/^#/, "")).get("loesungen");
+  const text = new URLSearchParams(hash.replace(/^#/, "")).get("varianten");
   if (!text) return null;
   try {
     const bytes = await through(new DecompressionStream("deflate-raw"), toBytes(text));
@@ -180,12 +180,12 @@ export function readFile(text, annahmen) {
 }
 
 // Fremder Inhalt: Es kommen nur Texte und Werte hinein, die der Rechner selbst einstellen könnte; alles andere fällt weg und wird
-// gezählt. Gibt { title, lead, author, loesungen, dropped } zurück oder null.
+// gezählt. Gibt { title, lead, author, varianten, dropped } zurück oder null.
 export function checked(content, annahmen) {
-  if (content?.openahv !== "loesungen" || !Array.isArray(content.loesungen)) return null;
+  if (content?.openahv !== "varianten" || !Array.isArray(content.varianten)) return null;
   const words = (value, length) => (typeof value === "string" ? value.slice(0, length) : "");
   let dropped = 0;
-  const list = content.loesungen.slice(0, 200).map((one, place) => {
+  const list = content.varianten.slice(0, 200).map((one, place) => {
     const values = {};
     for (const [id, setting] of Object.entries(one?.values ?? {})) {
       const entry = annahmen.parameters[id];
@@ -196,10 +196,10 @@ export function checked(content, annahmen) {
     const colour = Number.isInteger(one?.colour) && one.colour >= 0 && one.colour < COLOURS ? one.colour : null;
     return { id: `g${place}`, name: words(one?.name, 120) || `${place + 1}`, note: words(one?.note, 4000), scenario: ["base", "low", "high"].includes(one?.scenario) ? one.scenario : "base", values, version: words(one?.version, 20), colour, shown: true };
   });
-  return { title: words(content.title, 200), lead: words(content.lead, 4000), author: words(content.author, 120), loesungen: list, dropped };
+  return { title: words(content.title, 200), lead: words(content.lead, 4000), author: words(content.author, 120), varianten: list, dropped };
 }
 
-// Nimmt fremde Lösungen zu den eigenen; solche mit gleichen Einstellungen und gleichem Namen gibt es schon.
+// Nimmt fremde Varianten zu den eigenen; solche mit gleichen Einstellungen und gleichem Namen gibt es schon.
 export function takeSolutions(list) {
   let count = 0;
   for (const one of list) {

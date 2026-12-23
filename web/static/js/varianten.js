@@ -1,5 +1,5 @@
-// «Meine Lösungen» im Rechner: Die Person speichert ihre Einstellungen unter einem Namen, holt sie wieder, vergleicht sie in der
-// Grafik und stellt sie auf der Seite «Vorstellen» vor. Die Lösungen liegen im Speicher des Browsers (speicher.js); was jede Lösung
+// «Meine Varianten» im Rechner: Die Person speichert ihre Einstellungen unter einem Namen, holt sie wieder, vergleicht sie in der
+// Grafik und stellt sie auf der Seite «Vorstellen» vor. Die Varianten liegen im Speicher des Browsers (speicher.js); was jede Variante
 // ergibt, rechnet das Modell. Diese Datei zeigt nur an.
 
 import { describeSettings, valueText } from "./beschreibung.js";
@@ -11,10 +11,10 @@ import { addSolution, changeSolution, copySolution, draft, fileOf, forgetEveryth
 import { SHORT_RANGE } from "./zeitraum.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const ACTIVE = "openahv.aktiv"; // welche Lösung offen ist, bleibt beim Neuladen des Tabs erhalten
+const ACTIVE = "openahv.aktiv"; // welche Variante offen ist, bleibt beim Neuladen des Tabs erhalten
 
-// Die Klasse der Farbe einer Lösung, dieselbe im Rechner und auf der Seite «Vorstellen».
-export const colourClass = (one) => (one.colour === null || one.colour === undefined ? "loesung-grau" : `loesung-${one.colour}`);
+// Die Klasse der Farbe einer Variante, dieselbe im Rechner und auf der Seite «Vorstellen».
+export const colourClass = (one) => (one.colour === null || one.colour === undefined ? "variante-grau" : `variante-${one.colour}`);
 
 // Ein Name aus den Einstellungen: «Referenzalter der Männer 66 → 67, Mehrwertsteuer für die AHV 2,4 und 1 weitere».
 export function suggestName(annahmen, values, scenario) {
@@ -25,10 +25,10 @@ export function suggestName(annahmen, values, scenario) {
   };
   const names = describeSettings(annahmen, values, scenario).filter((one) => !one.start).map(({ id }) => `${annahmen.parameters[id].label.replace(/ \(.*\)$/, "")} ${short(id)}`);
   if (!names.length) return t(`lauf.${scenario}`);
-  return names.length > 2 ? t("loesung.name_weitere", { namen: names.slice(0, 2).join(", "), zahl: names.length - 2 }) : names.join(", ");
+  return names.length > 2 ? t("variante.name_weitere", { namen: names.slice(0, 2).join(", "), zahl: names.length - 2 }) : names.join(", ");
 }
 
-// Eine kleine Linie des Fonds bis 2070: die Lösung und, blass, der Weg ohne sie.
+// Eine kleine Linie des Fonds bis 2070: die Variante und, blass, der Weg ohne sie.
 export function sparkline(result, one, width = 86, height = 38) {
   const count = SHORT_RANGE - laeufe.model.base_year + 1;
   const own = result.yearly.fund_ratio.slice(0, count);
@@ -53,7 +53,7 @@ export function sparkline(result, one, width = 86, height = 38) {
 
 export function emptyYearText(result) {
   const year = result.landmarks.fund_negative_first;
-  return year === null ? t("loesung.nie_leer") : t("loesung.leer", { jahr: year });
+  return year === null ? t("variante.nie_leer") : t("variante.leer", { jahr: year });
 }
 
 // ctx: { annahmen, state, load(scenario, values), clear(), kern(): Rechenkern oder null, changed(): die Grafik neu zeichnen,
@@ -117,7 +117,7 @@ export function createSolutions(ctx) {
 
   // --- Speichern: die Zeile über dem Ergebnis --------------------------------------------------------------------------
 
-  // Das Ergebnis auf dem Bildschirm gehört nur dann zur Lösung, wenn es mit genau dieser Einstellung gerechnet ist. Wer speichert,
+  // Das Ergebnis auf dem Bildschirm gehört nur dann zur Variante, wenn es mit genau dieser Einstellung gerechnet ist. Wer speichert,
   // bevor das Modell fertig ist, bekommt sein Ergebnis von fill().
   function keepResult(one) {
     const shown = state.result;
@@ -126,8 +126,8 @@ export function createSolutions(ctx) {
     writeResult(keyOf(one), shown);
   }
 
-  const bar = el("div", { class: "loesung-zeile" });
-  const field = el("input", { type: "text", maxlength: 120, autocomplete: "off", "aria-label": t("loesung.name") });
+  const bar = el("div", { class: "variante-zeile" });
+  const field = el("input", { type: "text", maxlength: 120, autocomplete: "off", "aria-label": t("variante.name") });
   field.addEventListener("keydown", (event) => {
     if (event.key === "Enter") saveNew();
   });
@@ -162,7 +162,7 @@ export function createSolutions(ctx) {
           if (hasSettings() && !solutions().length) saveNew();
         },
       },
-      t("loesung.vorstellen"),
+      t("variante.vorstellen"),
     );
 
   function drawBar() {
@@ -173,34 +173,34 @@ export function createSolutions(ctx) {
     if (!one) {
       field.placeholder = suggestName(annahmen, state.values, state.scenario);
       const typing = document.activeElement === field;
-      bar.replaceChildren(field, button(t("loesung.speichern"), saveNew, "knopf klein"));
+      bar.replaceChildren(field, button(t("variante.speichern"), saveNew, "knopf klein"));
       if (typing) field.focus();
       return;
     }
-    const name = el("strong", { class: `loesung-name ${colourClass(one)}` }, one.name);
-    if (isSame(one)) bar.replaceChildren(name, el("span", { class: "klein" }, t("loesung.gespeichert")), button(t("loesung.neu"), ctx.clear), presentLink("knopf-leise"));
-    else bar.replaceChildren(name, el("span", { class: "klein" }, t("loesung.geaendert")), button(t("loesung.sichern"), saveChanged, "knopf klein"), button(t("loesung.als_neue"), saveNew), button(t("loesung.verwerfen"), () => ctx.load(one.scenario, one.values)));
+    const name = el("strong", { class: `variante-name ${colourClass(one)}` }, one.name);
+    if (isSame(one)) bar.replaceChildren(name, el("span", { class: "klein" }, t("variante.gespeichert")), button(t("variante.neu"), ctx.clear), presentLink("knopf-leise"));
+    else bar.replaceChildren(name, el("span", { class: "klein" }, t("variante.geaendert")), button(t("variante.sichern"), saveChanged, "knopf klein"), button(t("variante.als_neue"), saveNew), button(t("variante.verwerfen"), () => ctx.load(one.scenario, one.values)));
     if (!isSame(one)) field.placeholder = suggestName(annahmen, state.values, state.scenario);
   }
 
   // --- Die Liste ---------------------------------------------------------------------------------------------------------
 
-  const list = el("ul", { class: "loesungen-liste" });
-  const message = el("p", { class: "klein loesungen-meldung", role: "status" });
-  const count = el("span", { class: "loesungen-zahl" });
-  const head = el("div", { class: "loesungen-knoepfe" });
+  const list = el("ul", { class: "varianten-liste" });
+  const message = el("p", { class: "klein varianten-meldung", role: "status" });
+  const count = el("span", { class: "varianten-zahl" });
+  const head = el("div", { class: "varianten-knoepfe" });
   const lead = el("p", { class: "klein" });
-  const strip = el("section", { class: "loesungen", "aria-labelledby": "loesungen-titel" }, el("div", { class: "loesungen-kopf" }, el("h2", { id: "loesungen-titel" }, t("loesung.titel"), " ", count), lead, head), message, list);
+  const strip = el("section", { class: "varianten", "aria-labelledby": "varianten-titel" }, el("div", { class: "varianten-kopf" }, el("h2", { id: "varianten-titel" }, t("variante.titel"), " ", count), lead, head), message, list);
   const file = el("input", { type: "file", accept: "application/json,.json", hidden: true });
   file.addEventListener("change", async () => {
     const content = file.files[0] ? readFile(await file.files[0].text(), annahmen) : null;
     file.value = "";
     if (!content) {
-      message.textContent = t("loesung.datei_falsch");
+      message.textContent = t("variante.datei_falsch");
       return;
     }
-    const taken = takeSolutions(content.loesungen);
-    message.textContent = [t("loesung.datei_geladen", { zahl: taken }), content.dropped ? t("loesung.weggelassen", { zahl: content.dropped }) : ""].filter(Boolean).join(" ");
+    const taken = takeSolutions(content.varianten);
+    message.textContent = [t("variante.datei_geladen", { zahl: taken }), content.dropped ? t("variante.weggelassen", { zahl: content.dropped }) : ""].filter(Boolean).join(" ");
     fill();
   });
 
@@ -213,7 +213,7 @@ export function createSolutions(ctx) {
     const address = `${location.origin}${location.pathname.replace(/[^/]*$/, "")}vorstellen.html#${await shareHash([one])}`;
     try {
       await navigator.clipboard.writeText(address);
-      message.textContent = t("loesung.link_kopiert", { name: one.name });
+      message.textContent = t("variante.link_kopiert", { name: one.name });
     } catch {
       message.textContent = t("rechner.link_manuell", { link: address });
     }
@@ -221,7 +221,7 @@ export function createSolutions(ctx) {
 
   function saveFile() {
     const address = URL.createObjectURL(new Blob([fileOf(solutions())], { type: "application/json" }));
-    const link = el("a", { href: address, download: t("loesung.dateiname") });
+    const link = el("a", { href: address, download: t("variante.dateiname") });
     document.body.append(link);
     link.click();
     link.remove();
@@ -230,7 +230,7 @@ export function createSolutions(ctx) {
 
   // An einem Gerät, das auch andere benützen: alles weg, ohne Rückgängig. Darum fragt die Seite nach.
   function forget() {
-    if (!confirm(t("loesung.alle_loeschen_frage", { zahl: solutions().length }))) return;
+    if (!confirm(t("variante.alle_loeschen_frage", { zahl: solutions().length }))) return;
     undo = null;
     setActive(null);
     results.clear();
@@ -246,23 +246,23 @@ export function createSolutions(ctx) {
     } }, text));
     const node = el(
       "details",
-      { class: "loesung-menue" },
-      el("summary", { "aria-label": t("loesung.menue", { name: one.name }), title: t("loesung.menue", { name: one.name }) }, "⋯"),
+      { class: "variante-menue" },
+      el("summary", { "aria-label": t("variante.menue", { name: one.name }), title: t("variante.menue", { name: one.name }) }, "⋯"),
       el(
         "ul",
         {},
-        item(t("loesung.umbenennen"), () => {
+        item(t("variante.umbenennen"), () => {
           renaming = one.id;
           drawList();
         }),
-        item(t("loesung.kopieren"), () => {
-          const copy = copySolution(one.id, t("loesung.kopie", { name: one.name }));
+        item(t("variante.kopieren"), () => {
+          const copy = copySolution(one.id, t("variante.kopie", { name: one.name }));
           if (copy) open(copy);
         }),
-        item(t("loesung.link"), () => copyLink(one)),
-        item(t("loesung.nach_links"), () => moveSolution(one.id, -1), place === 0),
-        item(t("loesung.nach_rechts"), () => moveSolution(one.id, 1), place === all.length - 1),
-        item(t("loesung.loeschen"), () => {
+        item(t("variante.link"), () => copyLink(one)),
+        item(t("variante.nach_links"), () => moveSolution(one.id, -1), place === 0),
+        item(t("variante.nach_rechts"), () => moveSolution(one.id, 1), place === all.length - 1),
+        item(t("variante.loeschen"), () => {
           const back = removeSolution(one.id);
           undo = { name: one.name, back };
           if (active === one.id) setActive(null);
@@ -272,13 +272,13 @@ export function createSolutions(ctx) {
       ),
     );
     node.addEventListener("toggle", () => {
-      if (node.open) for (const other of list.querySelectorAll(".loesung-menue[open]")) if (other !== node) other.open = false;
+      if (node.open) for (const other of list.querySelectorAll(".variante-menue[open]")) if (other !== node) other.open = false;
     });
     return node;
   }
 
   function nameField(one) {
-    const input = el("input", { type: "text", maxlength: 120, value: one.name, "aria-label": t("loesung.name") });
+    const input = el("input", { type: "text", maxlength: 120, value: one.name, "aria-label": t("variante.name") });
     const finish = (keep) => {
       if (renaming !== one.id) return;
       renaming = null;
@@ -298,8 +298,8 @@ export function createSolutions(ctx) {
     const result = resultOf(one);
     const isOpen = active === one.id;
     const facts = result
-      ? [sparkline(result, one), el("span", { class: "loesung-zahlen" }, el("strong", {}, emptyYearText(result)), el("span", {}, t("loesung.stand", { jahr: SHORT_RANGE, wert: formatQuantity(valueAt(result.yearly.fund_ratio, SHORT_RANGE), "percent_of_expenditure", texts) })))]
-      : [el("span", { class: "loesung-zahlen" }, el("span", {}, t(failed.has(keyOf(one)) ? "loesung.geht_nicht" : "loesung.rechnet")))];
+      ? [sparkline(result, one), el("span", { class: "variante-zahlen" }, el("strong", {}, emptyYearText(result)), el("span", {}, t("variante.stand", { jahr: SHORT_RANGE, wert: formatQuantity(valueAt(result.yearly.fund_ratio, SHORT_RANGE), "percent_of_expenditure", texts) })))]
+      : [el("span", { class: "variante-zahlen" }, el("span", {}, t(failed.has(keyOf(one)) ? "variante.geht_nicht" : "variante.rechnet")))];
     const box = el("input", { type: "checkbox", checked: one.shown });
     box.addEventListener("change", () => {
       changeSolution(one.id, { shown: box.checked });
@@ -307,31 +307,31 @@ export function createSolutions(ctx) {
     });
     return el(
       "li",
-      { class: `loesung ${colourClass(one)}${isOpen ? " offen" : ""}` },
+      { class: `variante ${colourClass(one)}${isOpen ? " offen" : ""}` },
       renaming === one.id
         ? nameField(one)
-        : el("button", { type: "button", class: "loesung-oeffnen", "aria-current": isOpen ? "true" : null, title: [one.name, ...describeSettings(annahmen, one.values, one.scenario).map(({ text }) => text)].join("\n"), onclick: () => open(one) }, el("span", { class: "loesung-name" }, one.name), el("span", { class: "loesung-bild" }, facts)),
-      el("div", { class: "loesung-fuss" }, el("label", { class: "haken" }, box, el("span", {}, t("loesung.in_grafik"))), menu(one, place, all)),
+        : el("button", { type: "button", class: "variante-oeffnen", "aria-current": isOpen ? "true" : null, title: [one.name, ...describeSettings(annahmen, one.values, one.scenario).map(({ text }) => text)].join("\n"), onclick: () => open(one) }, el("span", { class: "variante-name" }, one.name), el("span", { class: "variante-bild" }, facts)),
+      el("div", { class: "variante-fuss" }, el("label", { class: "haken" }, box, el("span", {}, t("variante.in_grafik"))), menu(one, place, all)),
     );
   }
 
   function draftEntry() {
     const last = draft();
     if (!last || sameAs(last.scenario, last.values) || (hasSettings() && !current())) return null;
-    if (current() && !isSame(current())) return null; // die offene Lösung ist gerade geändert: Das ist der letzte Stand
+    if (current() && !isSame(current())) return null; // die offene Variante ist gerade geändert: Das ist der letzte Stand
     const name = suggestName(annahmen, last.values, last.scenario);
     return el(
       "li",
-      { class: "loesung entwurf" },
-      el("button", { type: "button", class: "loesung-oeffnen", onclick: () => {
+      { class: "variante entwurf" },
+      el("button", { type: "button", class: "variante-oeffnen", onclick: () => {
         setActive(null);
         ctx.load(last.scenario, last.values);
-      } }, el("span", { class: "loesung-name" }, name), el("span", { class: "loesung-zahlen" }, el("span", {}, t("loesung.entwurf", { datum: new Date(last.changed).toLocaleString("de-CH", { dateStyle: "short", timeStyle: "short" }) })))),
-      el("div", { class: "loesung-fuss" }, el("button", { type: "button", class: "link-knopf", onclick: () => writeDraft("base", {}) }, t("loesung.entwurf_weg"))),
+      } }, el("span", { class: "variante-name" }, name), el("span", { class: "variante-zahlen" }, el("span", {}, t("variante.entwurf", { datum: new Date(last.changed).toLocaleString("de-CH", { dateStyle: "short", timeStyle: "short" }) })))),
+      el("div", { class: "variante-fuss" }, el("button", { type: "button", class: "link-knopf", onclick: () => writeDraft("base", {}) }, t("variante.entwurf_weg"))),
     );
   }
 
-  // Zum Anfangen: die fertigen Beispiele der Seite als eigene Lösungen übernehmen.
+  // Zum Anfangen: die fertigen Beispiele der Seite als eigene Varianten übernehmen.
   function takeExamples() {
     for (const link of document.querySelectorAll(".fragen-knoepfe a")) {
       const { scenario, values } = ctx.read(link.hash);
@@ -343,22 +343,22 @@ export function createSolutions(ctx) {
   const drawList = calm(() => {
     const all = solutions();
     count.textContent = all.length ? `(${all.length})` : "";
-    lead.textContent = t(!storageWorks() ? "loesung.ohne_speicher" : all.length ? "loesung.hinweis" : "loesung.leer_hinweis");
-    if (all.length) lead.append(" ", el("button", { type: "button", class: "link-knopf", onclick: forget }, t("loesung.alle_loeschen")));
+    lead.textContent = t(!storageWorks() ? "variante.ohne_speicher" : all.length ? "variante.hinweis" : "variante.leer_hinweis");
+    if (all.length) lead.append(" ", el("button", { type: "button", class: "link-knopf", onclick: forget }, t("variante.alle_loeschen")));
     const button = (text, onclick) => el("button", { type: "button", class: "knopf-leise", onclick }, text);
     clear(head).append(
-      ...(all.length ? [presentLink("knopf")] : [button(t("loesung.beispiele"), takeExamples)]),
-      button(t("loesung.datei_oeffnen"), () => file.click()),
-      ...(all.length ? [button(t("loesung.datei_sichern"), saveFile)] : []),
+      ...(all.length ? [presentLink("knopf")] : [button(t("variante.beispiele"), takeExamples)]),
+      button(t("variante.datei_oeffnen"), () => file.click()),
+      ...(all.length ? [button(t("variante.datei_sichern"), saveFile)] : []),
       file,
     );
     const last = draftEntry();
-    const undoing = undo ? el("li", { class: "loesung entwurf" }, el("p", {}, t("loesung.geloescht", { name: undo.name })), el("button", { type: "button", class: "knopf-leise", onclick: () => {
+    const undoing = undo ? el("li", { class: "variante entwurf" }, el("p", {}, t("variante.geloescht", { name: undo.name })), el("button", { type: "button", class: "knopf-leise", onclick: () => {
       undo.back?.();
       undo = null;
       drawAll();
       fill();
-    } }, t("loesung.rueckgaengig"))) : null;
+    } }, t("variante.rueckgaengig"))) : null;
     clear(list).append(...all.map(entry), ...[last, undoing].filter(Boolean));
     list.hidden = !list.children.length;
     list.querySelector("input[type=text]")?.focus();
@@ -380,9 +380,9 @@ export function createSolutions(ctx) {
     bar,
     fill,
     draw: drawAll,
-    // Der Name der offenen Lösung, solange sie unverändert ist (für die Linie der Grafik); sonst null.
+    // Der Name der offenen Variante, solange sie unverändert ist (für die Linie der Grafik); sonst null.
     openName: () => (isSame(current()) ? current().name : null),
-    // Nach jedem fertigen Lauf: den Stand ohne Namen merken und das Ergebnis der offenen Lösung behalten.
+    // Nach jedem fertigen Lauf: den Stand ohne Namen merken und das Ergebnis der offenen Variante behalten.
     remember() {
       if (active && !hasSettings() && !Object.keys(current()?.values ?? {}).length) setActive(null);
       if (hasSettings() && !sameAs(state.scenario, state.values)) writeDraft(state.scenario, state.values);
@@ -390,13 +390,13 @@ export function createSolutions(ctx) {
       drawAll();
     },
     leave: () => setActive(null),
-    // Eine Einstellung, die einer gespeicherten Lösung gleicht (etwa aus einem Link), öffnet diese.
+    // Eine Einstellung, die einer gespeicherten Variante gleicht (etwa aus einem Link), öffnet diese.
     recognise() {
       const same = hasSettings() ? sameAs(state.scenario, state.values) : null;
       if (same) setActive(same.id);
       else if (!hasSettings()) setActive(null);
     },
-    // Die Lösungen, die neben der eigenen Einstellung in der Grafik stehen: [{ solution, result }].
+    // Die Varianten, die neben der eigenen Einstellung in der Grafik stehen: [{ solution, result }].
     compared: () => solutions().filter((one) => one.shown && !(one.id === active && isSame(one)) && resultOf(one)).map((one) => ({ solution: one, result: resultOf(one) })),
   };
 }

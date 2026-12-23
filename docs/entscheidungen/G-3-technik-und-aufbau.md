@@ -275,7 +275,7 @@ zu jeder Zahl Quelle und Entscheid und rechnet eigene Einstellungen im Browser m
 5. Die Seite liefert alle ihre Dateien selbst aus: keine Cookies, keine Zählung der Besuche, nichts von fremden Servern.
 6. Ihre Grafiken zeichnet die Seite selbst als SVG, und ihre Texte stehen in einem eigenen Katalog je Sprache
    ([Entscheid G-2.2 (Textkatalog und Übersetzung)](G-2-sprachen-und-texte.md#g-2-2)).
-7. Wer selbst rechnet, kann Einstellungen als Lösungen speichern, vergleichen und auf der Seite «Vorstellen» zeigen. Lösungen, der
+7. Wer selbst rechnet, kann Einstellungen als Varianten speichern, vergleichen und auf der Seite «Vorstellen» zeigen. Varianten, der
    letzte Stand und die Ergebnisse ihrer Läufe liegen nur im Speicher des Browsers (`localStorage`, `IndexedDB`); weitergeben
    lassen sie sich als Link oder als Datei. Aus fremden Links und Dateien nimmt die Seite nur Werte, die ihre Regler zulassen. Die
    Seite «Vorstellen» ordnet und beschreibt, was das Modell rechnet, ohne Wertung und ohne eigene Formel.
@@ -304,7 +304,7 @@ stimmen darum nicht Bit für Bit mit dem Repo überein: Die grösste gemessene r
 Tief und Hoch, alle Spalten und Jahre). Massgebend sind darum die Zahlen aus dem Repo. Der Rechner vergleicht bei jedem
 Start die Werte des Basisfalls mit den veröffentlichten und rechnet nur, wenn keiner um mehr als 10⁻⁹ relativ abweicht.
 
-Lösungen liegen im Browser und nicht auf einem Server, aus demselben Grund: Was jemand ausprobiert, geht niemanden etwas an. Der
+Varianten liegen im Browser und nicht auf einem Server, aus demselben Grund: Was jemand ausprobiert, geht niemanden etwas an. Der
 Preis ist, dass sie an ein Gerät gebunden sind; dafür gibt es den Link und die Datei. Ein gespeichertes Ergebnis gilt nur für den
 Stand des Modells, mit dem es gerechnet wurde (Version und Commit stehen im Schlüssel); ein neuer Stand rechnet neu.
 
@@ -326,7 +326,7 @@ in `web/pyodide.json`.
   und jede Einstellung verliesse das Gerät.
 - Vorgerechnete Ergebnisse je Regler: Die Regler wären auf ein Raster beschränkt und liessen sich nicht kombinieren.
 - Dateien der Laufzeit oder Schriften von einem fremden Server laden: Jeder Besuch würde dort sichtbar.
-- Lösungen in einem Konto auf einem Server speichern: Sie wären auf jedem Gerät da, die Seite bräuchte aber Anmeldung, Datenschutz und
+- Varianten in einem Konto auf einem Server speichern: Sie wären auf jedem Gerät da, die Seite bräuchte aber Anmeldung, Datenschutz und
   Betrieb, und jede Einstellung verliesse das Gerät.
 
 **Wirkung:** keine auf die Kernzahlen. Die Seite zeigt die Zahlen des Laufs im Repo; nur eigene Einstellungen rechnet
@@ -335,7 +335,7 @@ der Browser, mit der oben genannten Abweichung in der letzten Stelle.
 **Im Modell:** `src/ahv_model/web_export.py` (Export `site_data`, Rechnung der Regler `calculate`; beide rufen `run`
 in `src/ahv_model/model.py` auf). Die Seite liegt in `web/`: Bau `build.py`, lokaler Server `serve.py`, Texte
 `texts/de/`, Auswahl der Regler `sliders.yaml`, Rechnen im Browser `static/js/rechen-worker.js` und
-`static/js/rechenkern.js`, Lösungen `static/js/speicher.js` und `static/js/loesungen.js`, Seite «Vorstellen»
+`static/js/rechenkern.js`, Varianten `static/js/speicher.js` und `static/js/varianten.js`, Seite «Vorstellen»
 `static/js/vorstellen.js`, Laufzeit `pyodide.json` und `fetch_pyodide.py`. Anleitung: `web/README.md`.
 
 **Regler:** Die Webseite zeigt die Regler der Parameter; die Entscheidung selbst hat keinen.
@@ -345,7 +345,7 @@ Regler nehmen genau an, was das Modell annimmt, und jede Zahl nennt Quellen und 
 `tests/test_web_site.py`: Jeder Verweis und jeder Anker der gebauten Seite führt ans Ziel, keine Datei kommt von einem
 fremden Server, die Zahlen in den Texten sind die des Exports, jedes von Hand genannte Kürzel meint den Entscheid mit
 diesem Titel, und das Paket für den Browser rechnet allein den Basisfall. Die Rechnung im Browser selbst prüft der
-Selbsttest des Rechners bei jedem Start; sie läuft nicht in der CI. `tests/test_web_solutions.py`: Lösungen bleiben nach dem
+Selbsttest des Rechners bei jedem Start; sie läuft nicht in der CI. `tests/test_web_varianten.py`: Varianten bleiben nach dem
 Schliessen der Seite, Link und Datei enthalten dasselbe, fremder Inhalt bringt nur zulässige Werte, das Modell nimmt jede
 Einstellung an, die die Karte schreibt, und kein Skript sendet etwas.
 

@@ -74,11 +74,11 @@ oder die ein Gesetz oder ein Entscheid nennt:
   Karten oben stehen, wählt `sliders.yaml`.
 - **Mitrechnen beim Ziehen:** Solange ein Punkt oder Regler bewegt wird, rechnet das Modell nur den Lauf selbst (`need: false`, rund
   80 Millisekunden) und die Linie des Fonds geht mit; den Finanzierungsbedarf und die Wirkung je Einstellung rechnet es beim Loslassen.
-- **Meine Lösungen** (`loesungen.js`, Speicher in `speicher.js`): Einstellungen unter einem Namen speichern, vergleichen, kopieren, als
-  Link (`vorstellen.html#loesungen=…`, gepackt) oder Datei weitergeben. Sie liegen nur im Browser: Lösungen, letzter Stand und
-  Texte in `localStorage` (`openahv.loesungen`), Ergebnisse der Läufe in `IndexedDB` (`openahv`), je Version und Commit des Modells.
+- **Meine Varianten** (`varianten.js`, Speicher in `speicher.js`): Einstellungen unter einem Namen speichern, vergleichen, kopieren, als
+  Link (`vorstellen.html#varianten=…`, gepackt) oder Datei weitergeben. Sie liegen nur im Browser: Varianten, letzter Stand und
+  Texte in `localStorage` (`openahv.varianten`), Ergebnisse der Läufe in `IndexedDB` (`openahv`), je Version und Commit des Modells.
   Fremde Links und Dateien gehen durch `checked()`: Es kommen nur Texte und Werte hinein, die ein Regler zulässt.
-- **Vorstellen** (`vorstellen.html`, `vorstellen.js`): macht aus den Lösungen eine Geschichte, eine Aussage mit Grafik je Abschnitt; beim
+- **Vorstellen** (`vorstellen.html`, `vorstellen.js`): macht aus den Varianten eine Geschichte, eine Aussage mit Grafik je Abschnitt; beim
   Vorführen ist jeder Abschnitt eine Folie. Die Überschriften entstehen aus den Zahlen der Läufe (Jahr, in dem der Fonds leer ist,
   Stand am Ende des Zeitraums) und werten nicht. Titel, Einleitung, Name und Erklärungen schreibt die Person selbst. Grafiken lassen
   sich als Bild sichern (`bild.js`), alle Zahlen als CSV. Wie eine Einstellung in Worten heisst, steht für alle Seiten in `beschreibung.js`.

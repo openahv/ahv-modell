@@ -1,4 +1,4 @@
-"""«Meine Lösungen»: what the website saves in the browser, gives on as link or file and takes from
+"""«Meine Varianten»: what the website saves in the browser, gives on as link or file and takes from
 others (Entscheid G-3.6 (Webseite), point 7). The logic runs with node, as in
 ``tests/test_web_link.py``."""
 
@@ -149,13 +149,13 @@ s.addSolution({ name: "B", scenario: "base", values: { inflation: { support: 0.0
 const hash = await s.shareHash(s.solutions(), { title: "Zwei Wege" });
 const link = await s.readShare(`#${hash}`, annahmen);
 const file = s.readFile(s.fileOf(s.solutions(), { title: "Zwei Wege" }), annahmen);
-show([link, file, hash.length, s.takeSolutions(link.loesungen)]);
+show([link, file, hash.length, s.takeSolutions(link.varianten)]);
 """,
         values=VALUES,
     )
     assert link == file
     assert link["dropped"] == 0 and link["title"] == "Zwei Wege"
-    first = link["loesungen"][0]
+    first = link["varianten"][0]
     assert (first["name"], first["note"]) == ("Länger arbeiten «66»", "Grund: ä ö ü")
     assert (first["scenario"], first["values"]) == ("low", VALUES)
     assert length < 700  # short enough for a mail or a chat
@@ -165,9 +165,9 @@ show([link, file, hash.length, s.takeSolutions(link.loesungen)]);
 def test_foreign_content_brings_only_what_the_sliders_allow(tmp_path: Path) -> None:
     """A link or a file may come from anybody: other values fall away and are counted."""
     foreign = {
-        "openahv": "loesungen",
+        "openahv": "varianten",
         "title": ["kein Text"],
-        "loesungen": [
+        "varianten": [
             {
                 "name": "x" * 500,
                 "scenario": "kein Szenario",
@@ -190,7 +190,7 @@ def test_foreign_content_brings_only_what_the_sliders_allow(tmp_path: Path) -> N
         tmp_path,
         """
 const s = await open(1);
-const shared = async (text) => s.readShare(`#loesungen=${text}`, annahmen);
+const shared = async (text) => s.readShare(`#varianten=${text}`, annahmen);
 show([
   s.checked(input.foreign, annahmen),
   s.readFile("kein JSON", annahmen),
@@ -202,7 +202,7 @@ show([
 """,
         foreign=foreign,
     )
-    first, second = answer["loesungen"]
+    first, second = answer["varianten"]
     assert first["values"] == {"inflation": {"support": 0.01}}
     assert answer["dropped"] == 7
     assert (first["name"], first["scenario"], first["colour"]) == ("x" * 120, "base", None)

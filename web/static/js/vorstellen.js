@@ -1,5 +1,5 @@
-// Seite «Vorstellen»: macht aus den gespeicherten Lösungen eine Datengeschichte. Jede Aussage ist ein Abschnitt mit einer Grafik; im
-// Vortrag wird jeder Abschnitt eine Folie. Die Lösungen kommen aus dem Speicher des Browsers oder aus einem Link; die Zahlen rechnet
+// Seite «Vorstellen»: macht aus den gespeicherten Varianten eine Datengeschichte. Jede Aussage ist ein Abschnitt mit einer Grafik; im
+// Vortrag wird jeder Abschnitt eine Folie. Die Varianten kommen aus dem Speicher des Browsers oder aus einem Link; die Zahlen rechnet
 // das Modell (gespeicherte Läufe zuerst, was fehlt, im Browser). Diese Datei ordnet, zeichnet und schreibt Sätze aus den Zahlen
 // der Läufe; sie rechnet keine AHV-Grösse und wertet nicht: Reihenfolgen folgen dem Jahr, in dem der Fonds leer ist.
 
@@ -10,7 +10,7 @@ import { stagesOf, writeSettings } from "./einstellung.js";
 import { formatDate, formatNumber, formatQuantity, formatSigned } from "./format.js";
 import { lineChart } from "./grafik.js";
 import { clear, el, laeufe, loadJson, root, stand, start, t, texts, valueAt } from "./kern.js";
-import { colourClass } from "./loesungen.js";
+import { colourClass } from "./varianten.js";
 import { createForecast } from "./prognose.js";
 import { Rechenkern } from "./rechenkern.js";
 import { calm } from "./ruhe.js";
@@ -20,7 +20,7 @@ const ENDS = [2040, 2050, 2070, 2130]; // Endjahre zur Wahl
 const NAME = 26; // Zeichen eines Namens am Linienende
 const MANY = 14; // ab so vielen Linien steht am Ende nur noch der Name der farbigen
 const SMALL = 5; // Mio. Franken: Kleinere Änderungen stehen nicht als eigener Balken da
-// Abschnitte, die man weglassen kann. Titel, Lösungen und «So ist gerechnet» bleiben immer.
+// Abschnitte, die man weglassen kann. Titel, Varianten und «So ist gerechnet» bleiben immer.
 const PARTS = ["lage", "vergleich", "reichweite", "annahmen", "wirkung", "spanne", "tabelle"];
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -36,7 +36,7 @@ let sections = []; // [{ node, draw }]
 let filling = false;
 
 const short = (name) => (name.length > NAME ? `${name.slice(0, NAME - 1).trimEnd()}…` : name);
-const all = () => state.foreign?.loesungen ?? solutions();
+const all = () => state.foreign?.varianten ?? solutions();
 const chosen = () => all().filter((one) => !state.hidden.has(one.id));
 const base = () => laeufe.model.base_year;
 const place = () => state.until - base();
@@ -56,7 +56,7 @@ function svg(tag, attributes = {}, ...children) {
 
 // --- Sätze aus den Zahlen ------------------------------------------------------------------------------------------
 
-// Was eine Lösung mit dem Fonds macht, als Titel ihres Kapitels.
+// Was eine Variante mit dem Fonds macht, als Titel ihres Kapitels.
 function headline(one) {
   const [own, plain] = [emptyYear(resultOf(one)), emptyYear(plainOf(one))];
   const words = { name: one.name, jahr: own, basis: plain, ende: laeufe.model.last_year, dauer: own !== null && plain !== null ? Math.abs(own - plain) : null };
@@ -76,7 +76,7 @@ function standText(one) {
   return `${t("vortrag.stand", words)}${span[lowest] >= 0 && lowest < span.length - 1 ? ` ${t("vortrag.tiefster", words)}` : ""}`;
 }
 
-// Kleine Zahlen stehen im Titel als Wort («Zwei von vier Lösungen»), am Anfang gross geschrieben.
+// Kleine Zahlen stehen im Titel als Wort («Zwei von vier Varianten»), am Anfang gross geschrieben.
 const word = (number) => t("vortrag.zahlwoerter").split(",")[number] ?? String(number);
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -175,7 +175,7 @@ function chartBox(getConfig, title) {
 const zoom = () => (state.presenting ? Math.min(2.2, Math.max(1, innerWidth / 1120)) : 1);
 const chartHeight = (normal) => (state.presenting ? Math.max(280, Math.round((innerHeight * 0.6) / zoom())) : normal);
 
-// Die Linie ohne Änderung; stehen Lösungen auf verschiedenen Szenarien des BFS, eine je Szenario.
+// Die Linie ohne Änderung; stehen Varianten auf verschiedenen Szenarien des BFS, eine je Szenario.
 function plainSeries(list, extra = {}) {
   const used = [...new Set(list.map((one) => one.scenario))];
   return used.map((scenario) => {
@@ -257,7 +257,7 @@ function startSection() {
 
 function overviewSection(list) {
   const done = list.filter((one) => resultOf(one));
-  if (done.length < 2) return null; // eine einzige Lösung zeigt ihr Kapitel
+  if (done.length < 2) return null; // eine einzige Variante zeigt ihr Kapitel
   const title = () => overviewTitle(done);
   const many = done.length > MANY;
   const chart = chartBox(
@@ -268,7 +268,7 @@ function overviewSection(list) {
   return { ...chart, node };
 }
 
-// Wie lange das Geld reicht: ein Balken je Lösung vom Basisjahr bis zum Jahr, in dem der Fonds leer ist.
+// Wie lange das Geld reicht: ein Balken je Variante vom Basisjahr bis zum Jahr, in dem der Fonds leer ist.
 function reachSection(list) {
   const done = list.filter((one) => resultOf(one));
   if (done.length < 2) return null;
@@ -291,10 +291,10 @@ function reachSection(list) {
   return { node: section("", el("h2", {}, title), el("p", { class: "vortrag-text" }, t("vortrag.reichweite_text", { von: base() })), el("div", { class: "reich" }, marks("reich-gitter", false), el("ol", { class: "reichweite" }, rows.map(bar))), marks("reich-achse", true)), draw() {} };
 }
 
-// Das Kapitel einer Lösung: die Aussage, die Kurve gegen den Weg ohne Änderung, was eingestellt ist und die Erklärung der Person.
+// Das Kapitel einer Variante: die Aussage, die Kurve gegen den Weg ohne Änderung, was eingestellt ist und die Erklärung der Person.
 function solutionSection(one, number, count) {
   if (!resultOf(one)) {
-    return { node: section(colourClass(one), el("p", { class: "vortrag-vorzeile" }, one.name), el("p", { class: "vortrag-text" }, t(failed.has(keyOf(one)) ? "loesung.geht_nicht" : "vortrag.wird_gerechnet"))), draw() {} };
+    return { node: section(colourClass(one), el("p", { class: "vortrag-vorzeile" }, one.name), el("p", { class: "vortrag-text" }, t(failed.has(keyOf(one)) ? "variante.geht_nicht" : "vortrag.wird_gerechnet"))), draw() {} };
   }
   const reforms = [...new Set(Object.entries(one.values).filter(([id]) => annahmen.parameters[id]?.slider?.reform).flatMap(([, setting]) => stagesOf(setting, laeufe.model.first_projection_year).map((stage) => stage.start)))].sort((a, b) => a - b);
   const chart = chartBox(
@@ -304,7 +304,7 @@ function solutionSection(one, number, count) {
   const settings = describeSettings(annahmen, one.values, one.scenario).filter((line) => !line.start);
   const note = editable("p", "vortrag-notiz", t("vortrag.notiz_feld"), one.note, "", (text) => changeSolution(one.id, { note: text ?? "" }));
   const node = section(
-    `loesung-folie ${colourClass(one)}`,
+    `variante-folie ${colourClass(one)}`,
     el("p", { class: "vortrag-vorzeile" }, el("span", { class: "vortrag-farbe", "aria-hidden": "true" }), t("vortrag.nummer", { nummer: number, zahl: count })),
     el("h2", {}, headline(one)),
     el(
@@ -329,7 +329,7 @@ function forecastSection(one) {
   const lines = describeSettings(annahmen, one.values, one.scenario);
   const said = (id) => (lines.find((line) => line.id === id && !line.start)?.text ?? "").replace(`${annahmen.parameters[id].label}: `, "");
   const node = section(
-    `loesung-folie ${colourClass(one)}`,
+    `variante-folie ${colourClass(one)}`,
     el("p", { class: "vortrag-vorzeile" }, el("span", { class: "vortrag-farbe", "aria-hidden": "true" }), one.name),
     el("h2", {}, cards.length === 1 ? t("vortrag.annahme_eine") : capital(t("vortrag.annahmen", { zahl: word(cards.length) }))),
     el("p", { class: "vortrag-text" }, t("vortrag.annahmen_text")),
@@ -364,7 +364,7 @@ function effectSection(one) {
   const largest = [...sources].sort((a, b) => Math.abs(b.value) - Math.abs(a.value))[0];
   const title = parts.length > 1 ? t("vortrag.staerkste", { name: added[0].label, wert: money(added[0].value, 0), jahr: state.until }) : largest ? t("vortrag.groesste", { name: largest.label, wert: money(largest.value, 1), jahr: state.until }) : t("vortrag.woher_nichts");
   const node = section(
-    `loesung-folie ${colourClass(one)}`,
+    `variante-folie ${colourClass(one)}`,
     el("p", { class: "vortrag-vorzeile" }, el("span", { class: "vortrag-farbe", "aria-hidden": "true" }), one.name),
     el("h2", {}, title),
     el(
@@ -387,7 +387,7 @@ function leverName(lever) {
   return id === lever.id ? name : t("rechner.chip_start_name", { name });
 }
 
-// Und wenn es anders kommt: jede Lösung mit der Bevölkerung nach BFS tief, Referenz und hoch.
+// Und wenn es anders kommt: jede Variante mit der Bevölkerung nach BFS tief, Referenz und hoch.
 function rangeSection(list) {
   const own = list.filter((one) => resultOf(one));
   const scenarios = laeufe.model.official;
@@ -450,7 +450,7 @@ function tableSection(list) {
     const at = (column, year) => run.yearly[column][year - base()];
     return el("tr", { class: cls }, el("th", { scope: "row" }, el("span", { class: "vortrag-farbe", "aria-hidden": "true" }), name), el("td", {}, emptyYear(run) === null ? t("zahl.nie", { jahr: last }) : String(emptyYear(run))), ...years.map((year) => el("td", {}, ratio(at("fund_ratio", year)))), el("td", {}, `${ratio(span[lowest])} (${base() + 1 + lowest})`), el("td", {}, formatQuantity(at("fund_2025_prices", state.until), "chf_million_2025_prices", texts)), el("td", {}, formatQuantity(at("pay_as_you_go_result_2025_prices", state.until), "chf_million_2025_prices", texts, true)));
   };
-  const head = [t("vortrag.spalte_loesung"), t("kachel.fund_negative_first"), ...years.map((year) => t("vortrag.spalte_fonds", { jahr: year })), t("vortrag.spalte_tief"), t("vortrag.spalte_franken", { jahr: state.until }), t("vortrag.spalte_ergebnis", { jahr: state.until })];
+  const head = [t("vortrag.spalte_variante"), t("kachel.fund_negative_first"), ...years.map((year) => t("vortrag.spalte_fonds", { jahr: year })), t("vortrag.spalte_tief"), t("vortrag.spalte_franken", { jahr: state.until }), t("vortrag.spalte_ergebnis", { jahr: state.until })];
   const table = el(
     "table",
     { class: "vortrag-tabelle" },
@@ -481,7 +481,7 @@ function saveNumbers() {
   const columns = Object.keys(laeufe.quantities);
   const quote = (text) => `"${String(text).replace(/"/g, '""')}"`;
   const runs = [...laeufe.model.official.map((scenario) => [t("vortrag.ohne_szenario", { szenario: t(`lauf.${scenario}`) }), laeufe.runs[scenario]]), ...ready().map((one) => [one.name, resultOf(one)])];
-  const lines = [[quote(t("vortrag.spalte_loesung")), quote(t("grafik.jahr")), ...columns].join(",")];
+  const lines = [[quote(t("vortrag.spalte_variante")), quote(t("grafik.jahr")), ...columns].join(",")];
   for (const [name, run] of runs) laeufe.model.years.forEach((year, i) => lines.push([quote(name), year, ...columns.map((column) => run.yearly[column][i] ?? "")].join(",")));
   const link = el("a", { href: URL.createObjectURL(new Blob([`${lines.join("\n")}\n`], { type: "text/csv;charset=utf-8" })), download: t("vortrag.csv_name") });
   document.body.append(link);
@@ -509,7 +509,7 @@ async function model() {
   return kern;
 }
 
-// Nach jedem Ergebnis neu zu zeichnen wäre bei vielen Lösungen zäh: höchstens zweimal pro Sekunde.
+// Nach jedem Ergebnis neu zu zeichnen wäre bei vielen Varianten zäh: höchstens zweimal pro Sekunde.
 let waiting = 0;
 function renderSoon() {
   waiting ||= setTimeout(() => {
@@ -518,7 +518,7 @@ function renderSoon() {
   }, 500);
 }
 
-// Was für die gewählten Lösungen noch fehlt, der Reihe nach: zuerst die Läufe selbst, dann die Wirkung je Einstellung, dann die Läufe mit
+// Was für die gewählten Varianten noch fehlt, der Reihe nach: zuerst die Läufe selbst, dann die Wirkung je Einstellung, dann die Läufe mit
 // der Bevölkerung nach BFS tief und hoch.
 function nextTask() {
   const list = chosen().filter((one) => Object.keys(one.values).length);
@@ -605,11 +605,11 @@ const render = calm(() => {
   drawBar();
 });
 
-const emptyNote = () => el("div", { class: "hinweis" }, el("p", {}, t(all().length ? "vortrag.nichts_gewaehlt" : "vortrag.keine_loesungen")), el("p", {}, el("a", { class: "knopf", href: `${root}rechner.html` }, t("vortrag.zum_rechner"))));
+const emptyNote = () => el("div", { class: "hinweis" }, el("p", {}, t(all().length ? "vortrag.nichts_gewaehlt" : "vortrag.keine_varianten")), el("p", {}, el("a", { class: "knopf", href: `${root}rechner.html` }, t("vortrag.zum_rechner"))));
 
 function drawBar() {
   const list = all();
-  nodes.bar.hidden = !list.length; // ohne Lösungen gibt es nichts zu wählen und nichts vorzuführen
+  nodes.bar.hidden = !list.length; // ohne Varianten gibt es nichts zu wählen und nichts vorzuführen
   clear(nodes.partList).append(
     ...PARTS.map((name) => {
       const box = el("input", { type: "checkbox", checked: !state.without.has(name) });
@@ -720,15 +720,15 @@ async function build() {
   nodes.pages = el("span", { class: "vortrag-seite", "aria-live": "polite" });
   nodes.pager = el("div", { class: "vortrag-blaettern", hidden: true }, button(t("vortrag.zurueck"), () => showPage(page - 1)), nodes.pages, button(t("vortrag.weiter"), () => showPage(page + 1)), button(t("vortrag.beenden"), () => present(false)));
   const shared = state.foreign
-    ? el("div", { class: "hinweis nur-bildschirm" }, el("p", {}, t("vortrag.fremd"), state.foreign.dropped ? ` ${t("loesung.weggelassen", { zahl: state.foreign.dropped })}` : ""), el("p", {}, button(t("vortrag.uebernehmen"), (event) => {
-        const count = takeSolutions(state.foreign.loesungen);
+    ? el("div", { class: "hinweis nur-bildschirm" }, el("p", {}, t("vortrag.fremd"), state.foreign.dropped ? ` ${t("variante.weggelassen", { zahl: state.foreign.dropped })}` : ""), el("p", {}, button(t("vortrag.uebernehmen"), (event) => {
+        const count = takeSolutions(state.foreign.varianten);
         event.target.replaceWith(el("span", {}, t("vortrag.uebernommen", { zahl: count }), " ", el("a", { href: `${root}rechner.html` }, t("vortrag.zum_rechner"))));
       }, "knopf")))
     : null;
   nodes.bar = el(
     "div",
     { class: "vortrag-leiste nur-bildschirm" },
-    el("details", { class: "vortrag-auswahl" }, nodes.choiceTitle, el("div", { class: "vortrag-wahl" }, el("p", { class: "vortrag-wahl-titel" }, t("vortrag.wahl_loesungen")), nodes.choices, el("p", { class: "vortrag-wahl-titel" }, t("vortrag.wahl_teile")), nodes.partList)),
+    el("details", { class: "vortrag-auswahl" }, nodes.choiceTitle, el("div", { class: "vortrag-wahl" }, el("p", { class: "vortrag-wahl-titel" }, t("vortrag.wahl_varianten")), nodes.choices, el("p", { class: "vortrag-wahl-titel" }, t("vortrag.wahl_teile")), nodes.partList)),
     nodes.ends,
     button(t("vortrag.vorfuehren"), () => present(true), "knopf"),
     button(t("rechner.link_kopieren"), copyLink),

@@ -22,9 +22,9 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
     2015), die Szenarien von BFS oder BSV und die eigene Linie; darunter stehen die Annahmen der andern in Zahlen, der tiefste und höchste gemessene Wert, die
     Mittelwerte und der Trend (`src/ahv_model/web_statistics.py`). Punkte und Stufen lassen sich ziehen, eintippen oder von Hand zeichnen.
     Die Linie des Fonds geht beim Ziehen mit: Das Modell rechnet dann nur den Lauf selbst, der Finanzierungsbedarf folgt beim Loslassen.
-  - *Meine Lösungen.* Einstellungen lassen sich unter einem Namen speichern, vergleichen, kopieren und als Link oder Datei weitergeben. Sie liegen nur im
+  - *Meine Varianten.* Einstellungen lassen sich unter einem Namen speichern, vergleichen, kopieren und als Link oder Datei weitergeben. Sie liegen nur im
     Browser.
-  - *Neue Seite «Vorstellen».* Sie macht aus den gespeicherten Lösungen eine Geschichte mit Grafiken, zum Vorführen, Drucken und Teilen.
+  - *Neue Seite «Vorstellen».* Sie macht aus den gespeicherten Varianten eine Geschichte mit Grafiken, zum Vorführen, Drucken und Teilen.
 - **Beispiel «Weniger Zuwanderung» berichtigt.** Die Linie begann beim Messwert von 2025 (204’261 Einwanderungen), der über dem Pfad des BFS
   (180’000) liegt; bis 2030 kamen darum mehr Menschen als im Referenzszenario, und der Fonds stand 2040 besser da (36,9 statt 35,8 Prozent).
   Das Beispiel beginnt jetzt beim Pfad des BFS: Fonds 2040 23,1 Prozent, leer ab 2044. Der Regler selbst ist unverändert (Entscheid Q-2.12).
