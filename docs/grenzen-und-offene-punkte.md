@@ -332,8 +332,8 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   Vergangenheit
   ([Entscheid V-3.13](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-13),
   [Entscheid G-4.7](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-7)).
-- **Das Glossar der Zeichen ist nicht vollständig.** Einzelne Zeichen haben im Methodenbericht mehrere Bedeutungen, und
-  die Symboltabelle passt für das Kapitel Leistungen nicht mehr
+- **Einzelne Zeichen haben im Methodenbericht mehrere Bedeutungen.** Das Glossar nennt die Hauptbedeutung. Die Abschnitte zu
+  einzelnen Reglern und Reformen erklären ihre eigenen Zeichen, die nur dort gelten
   ([Entscheid G-2.3](entscheidungen/G-2-sprachen-und-texte.md#g-2-3)).
 - **Kleinere Vereinfachungen im Code sind offen,** etwa zwei Formatierungshelfer und die Komplexität der Prüfung an der
   Vergangenheit; kein Ergebnis ist betroffen
