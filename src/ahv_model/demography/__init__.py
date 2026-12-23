@@ -37,10 +37,8 @@ from ahv_model.demography.projection import (
     one_year_older,
     project_population,
 )
+from ahv_model.numerics import ROUNDING_PERSONS
 from ahv_model.parameters import POPULATION_PARAMETERS, ResolvedParameters
-
-ROUNDING_PERSONS = 1e-6
-"""Differences between two projections below this number of persons are rounding, not migrants."""
 
 YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     "population_total": ("Ständige Wohnbevölkerung am 31. Dezember", "Personen"),
@@ -301,7 +299,7 @@ def without_rounding_noise(comparison: Population, result: Population) -> Popula
     Returns
     -------
     Population
-        ``comparison`` without differences below :data:`ROUNDING_PERSONS`.
+        ``comparison`` without differences below :data:`ahv_model.numerics.ROUNDING_PERSONS`.
     """
 
     def cleaned(own: np.ndarray, of_the_run: np.ndarray) -> np.ndarray:

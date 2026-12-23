@@ -18,6 +18,10 @@ Without unit. Most checks use it relative to the size of what they compare (a ga
 population or the fund, a rest divided by the number of steps of a slider); :func:`solve_increasing`
 uses it as an absolute difference in the unit of the function."""
 
+ROUNDING_PERSONS = 1e-6
+"""Difference in persons below which two projections of the population count as equal: rounding of
+the same calculation done in another order, not people."""
+
 THOUSAND = 1_000
 """Statistics give pension sums in thousand francs."""
 
