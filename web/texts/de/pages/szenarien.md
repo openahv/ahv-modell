@@ -16,6 +16,8 @@ Die drei Szenarien des Modells heissen nach dem Bevölkerungsszenario des BFS, d
 
 So weit liegen die Szenarien beim Fonds auseinander: 2040 zwischen [[q fund_ratio low 2040]] und [[q fund_ratio high 2040]] der Ausgaben eines Jahres, 2070 zwischen [[q fund_ratio low 2070]] und [[q fund_ratio high 2070]]. Am stärksten wirkt in diesen Jahren nach der Sensitivität des heutigen Stands die Einwanderung, danach die Lebenserwartung ([[d L-3.2]]).
 
+Auch in jedem einzelnen Szenario kann es anders kommen. Das Modell rechnet darum jedes viele Male mit Zufall. Bis 2050 ist das Geld im Fonds mit der Referenz in [[w zehntel bis 2050 base]] von 10 Läufen aufgebraucht, mit «BFS tief» in [[w zehntel bis 2050 low]] und mit «BFS hoch» in [[w zehntel bis 2050 high]] von 10. Neue Gesetze, Reformen und sehr grosse Krisen sind nicht darin. [Wie das gerechnet ist](fragen.html#wie-wahrscheinlich-ist-es-dass-der-fonds-leer-wird)
+
 <details class="mehr">
 <summary>Woher die Zahlen stammen</summary>
 

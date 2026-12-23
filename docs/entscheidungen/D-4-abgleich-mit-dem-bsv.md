@@ -275,8 +275,8 @@ Erklären statt anpassen hält das Modell unabhängig
 - Ursachen nur in Worten: nicht nachrechenbar; die Zerlegung muss sich zur Lücke addieren.
 
 **Wirkung:** Die Lücke des Fonds 2040 von +8,15 Prozent einer Jahresausgabe setzt sich so zusammen (Prozentpunkte):
-Beiträge aus dem Erwerbsvolumen +4,71, aus der nicht veröffentlichten Bauweise oder den Annahmen des BSV +4,96, Rest der
-Beiträge −3,85, 13. Altersrente +0,64, Ausgaben, die keine Annahme erklärt, +0,75, Bundesbeitrag −0,34, Mehrwertsteuer
+Beiträge aus dem Erwerbsvolumen +2,44, aus der nicht veröffentlichten Bauweise oder den Annahmen des BSV +4,96, Rest der
+Beiträge −1,58, 13. Altersrente +0,64, Ausgaben, die keine Annahme erklärt, +0,75, Bundesbeitrag −0,34, Mehrwertsteuer
 und übrige Einnahmen −0,41, Zins, Rest des Anlageergebnisses und Rundung +1,68; der beobachtete Startbestand änderte
 sie um −1,47 (Kapitel «Finanzierung und Fonds», Überleitung nach Ursachen; gerechnet von `uv run ahv build-docs`).
 
@@ -471,7 +471,7 @@ Streitpunkte», Abschnitt «Abgleich mit dem BSV: nicht erfüllt, abgenommen mit
 
 **Geprüft:** `tests/test_bsv_reconstruction.py` (`test_the_file_is_the_reconstruction`);
 `tests/test_back_calculation.py` (`test_expenditure_is_within_the_tolerance_in_every_year`,
-`test_revenue_misses_the_tolerance_in_2021_to_2024`, `test_the_gap_of_2040_is_the_one_the_tolerance_is_measured_on`);
+`test_revenue_misses_the_tolerance_in_2022_to_2024`, `test_the_gap_of_2040_is_the_one_the_tolerance_is_measured_on`);
 Nachrechnung eines Stichjahres ohne Code (Kapitel «Validierung», Stufe 5;
 [Entscheid G-4.8 (Qualitätssicherung am Endstand)](G-4-pruefung-und-freigabe.md#g-4-8)).
 

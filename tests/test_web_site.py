@@ -33,6 +33,8 @@ import pytest
 from ahv_model import paths, web_export, web_pots
 from ahv_model.decisions import Decision, load_catalog
 from ahv_model.decisions import anchor as fixed_anchor
+from ahv_model.effects import FLOWS, SUMS
+from ahv_model.expenditure_growth import CAUSES
 from ahv_model.parameters import ParameterKind, ParameterSet, SetBy
 from ahv_model.sources import SourceKind
 from ahv_model.yaml_io import read_yaml
@@ -551,12 +553,14 @@ def test_a_threshold_that_holds_in_every_year_stops_a_sentence_on_its_first_miss
         (0.381, "rund 4"),
         (0.356, "3 bis 4"),
         (0.123, "rund 1"),
-        (0.0, "rund 0"),
-        (1.0, "rund 10"),
+        (0.06, "rund 1"),
+        (0.0, "weniger als 1"),
+        (0.94, "rund 9"),
+        (1.0, "mehr als 9"),
     ],
 )
 def test_a_share_of_the_runs_in_tenths(share: float, words: str) -> None:
-    assert build.tenths(share).replace(build.NARROW_SPACE, " ") == words
+    assert build.tenths(share, read_yaml(TEXTS_FILE)) == words
 
 
 def test_the_simulation_gives_its_shares_in_percent_and_in_tenths(built: Built) -> None:
@@ -564,8 +568,8 @@ def test_the_simulation_gives_its_shares_in_percent_and_in_tenths(built: Built) 
     empty = site.data["stochastic"]["scenarios"]["low"]["empty"]
     until = sum(empty["by_year"][: 2050 - site.data["model"]["base_year"] + 1])
     assert site.token("w", "bis 2050 low", "").startswith(build.format_number(100 * until))
-    assert site.token("w", "zehntel bis 2050 low", "") == build.tenths(until)
-    assert site.token("w", "zehntel nie low", "") == build.tenths(empty["never"])
+    assert site.token("w", "zehntel bis 2050 low", "") == build.tenths(until, site.texts)
+    assert site.token("w", "zehntel nie low", "") == build.tenths(empty["never"], site.texts)
 
 
 def test_the_texts_of_the_interface_hold_numbers_and_no_token(built: Built) -> None:
@@ -630,6 +634,7 @@ process.stdout.write(JSON.stringify({
   numbers: cases.numbers.map(([value, decimals]) => format.formatNumber(value, decimals)),
   quantities: cases.quantities.map(
     ([value, unit]) => format.formatQuantity(value, unit, cases.texts)),
+  tenths: cases.tenths.map((share) => format.formatTenths(share, cases.texts)),
   unitFormats: format.UNIT_FORMATS,
 }));
 """
@@ -672,10 +677,10 @@ def test_the_notation_of_the_build_and_of_the_browser_are_the_same(tmp_path: Pat
         for unit in build.UNIT_FORMATS
         for value in (None, 0, 12.345, -7.5, 0.04321, 1234567.8, -0.0004)
     ]
+    shares = [step / 1000 for step in range(1001)]
     cases = tmp_path / "cases.json"
-    cases.write_text(
-        json.dumps({"numbers": numbers, "quantities": quantities, "texts": texts}), encoding="utf-8"
-    )
+    content = {"numbers": numbers, "quantities": quantities, "tenths": shares, "texts": texts}
+    cases.write_text(json.dumps(content), encoding="utf-8")
     done = subprocess.run(
         [node, str(script), module.as_uri(), str(cases)],
         capture_output=True,
@@ -700,6 +705,7 @@ def test_the_notation_of_the_build_and_of_the_browser_are_the_same(tmp_path: Pat
     ]
     assert not different, different[:10]
     assert {unit: list(fmt) for unit, fmt in build.UNIT_FORMATS.items()} == answer["unitFormats"]
+    assert [build.tenths(share, texts) for share in shares] == answer["tenths"]
 
 
 # --------------------------------------------------------------------------------------
@@ -977,6 +983,25 @@ def test_the_code_builds_keys_only_from_the_names_this_test_knows(
     )
     found = {prefix for prefix in found if "." in prefix and prefix.split(".")[0] in groups}
     assert found == DYNAMIC_PREFIXES
+
+
+def rows_of(script: str, name: str) -> list[str]:
+    """The first entries of a list of pairs in a script: ``const NAME = [["a", …], ["b", …]]``."""
+    block = re.search(rf"const {name} = \[(.*?)\n\];", script, re.S)
+    assert block is not None, name
+    return re.findall(r"\[(\"\w+\"|[A-Z]+),", block.group(1))
+
+
+def test_the_page_has_a_line_for_every_cause_of_the_growth_and_every_part_of_the_fund() -> None:
+    """The lines add up to the total only if none is missing: the payments into the pots stood
+    under the survivors' pensions (08-G1), a different start value in no line (06-10)."""
+    causes = rows_of((JS_DIR / "kern.js").read_text(encoding="utf-8"), "GROWTH_CAUSES")
+    assert [name.strip('"') for name in causes] == [*CAUSES, "pots"]
+    effects = (JS_DIR / "wirkung.js").read_text(encoding="utf-8")
+    assert 'const START = "sum_start";' in effects
+    parts = [name.strip('"') for name in rows_of(effects, "ADDED_UP")]
+    assert ["sum_start" if name == "START" else name for name in parts] == list(SUMS)
+    assert [name.strip('"') for name in rows_of(effects, "PER_YEAR")] == list(FLOWS)
 
 
 def test_the_names_in_the_selection_of_the_figure_differ(catalogue: dict[str, str]) -> None:

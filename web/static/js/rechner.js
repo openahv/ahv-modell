@@ -329,6 +329,12 @@ const LATE_HINTS = { ahv: "rechner.spaet_hinweis_ahv", bund: "rechner.spaet_hinw
 // Hebel auf die Ausgaben der AHV: Der Bund zahlt einen festen Anteil der Ausgaben, spart oder zahlt also mit.
 const SPENDING_LEVERS = ["full_pension_contribution_years", "credit_effect_factor", "couple_pension_cap_factor", "pension_index_wage_weight", "thirteenth_pension_twelfths", "reference_age_men", "reference_age_women", "reference_age_pass_through", "early_withdrawal_minimum_age_shift"];
 
+// Zahlt die AHV die Einlagen in einen Topf und zählt das Gesetz sie zu ihren Ausgaben, trägt der Bund auch davon seinen Anteil.
+const federalPaysPots = () => {
+  const value = (id) => (id in state.values ? settingNumber(state.values[id]) : scenarioValue(id));
+  return LATE_LEVERS.some((id) => value(id) > 0 && value(id.replace(/_amount$/, "_financed_by_ahv")) === 1 && value(id.replace(/_amount$/, "_in_federal_base")) === 1);
+};
+
 function federalHint() {
   const share = formatParameter(annahmen.parameters.federal_contribution_rate, scenarioValue("federal_contribution_rate"));
   return el("p", { class: "klein hinweis-bund" }, t("rechner.bund_hinweis", { anteil: share }));
@@ -393,7 +399,7 @@ function renderSettings() {
       state.ready ? el("button", { type: "button", class: "knopf-leise", title: t("rechner.szenariodatei_text"), onclick: saveScenarioFile }, t("rechner.szenariodatei")) : null,
     ),
     lateHint(),
-    ...(SPENDING_LEVERS.some((id) => id in state.values) && !("federal_contribution_rate" in state.values) ? [federalHint()] : []),
+    ...((SPENDING_LEVERS.some((id) => id in state.values) || federalPaysPots()) && !("federal_contribution_rate" in state.values) ? [federalHint()] : []),
   );
 }
 

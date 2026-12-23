@@ -872,7 +872,7 @@ Diese Änderung steckt weder im Bestand vom Dezember 2025 noch in den Altersfakt
 ist nicht beziffert. Die Hinterlassenenrenten folgen nach 2040 der Minimalrente, nicht der Neurente
 (Abschnitt [Strukturfaktor und Renten nach 2040](#sec-streit-strukturfaktor-2040)).
 
-## Prüfung an der Vergangenheit: Schwellen b1 und b3 verfehlt {#sec-streit-vergangenheit}
+## Prüfung an der Vergangenheit: Schwelle b1 verfehlt {#sec-streit-vergangenheit}
 
 Die Prüfung an der Vergangenheit (Kapitel [Validierung](validierung.qmd#sec-vergangenheit);
 [Entscheid V-3.1 (Startjahre und Fassungen des BSV)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-1))
@@ -884,7 +884,7 @@ unterlaufen wäre. Der **Horizont** ist der Abstand eines Jahres zum Startjahr (
 Horizont 10). Gerechnet wird mit zwei **Rechtsständen**: dem Recht, das damals galt, und dem später beschlossenen
 Recht (STAF, AHV 21, Urteil des EGMR zu den Witwerrenten), das die Ist-Werte enthalten. b1 prüft die Ausgaben, b2 die
 Einnahmen ohne Kapitalertrag, beide gegen das Ist, b3 den Fehler der Ausgaben gegen jenen des BSV. Die Prüfung verfehlt
-zwei der drei vorab festgelegten Schwellen
+eine der drei vorab festgelegten Schwellen, eine zweite hält sie nur knapp
 ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).
 Überschreitungen sind kein Abbruch
 ([Entscheid V-1.2 (Folge einer Überschreitung)](../entscheidungen/V-1-grundsaetze.md#v-1-2)); sie verlangen eine
@@ -906,13 +906,13 @@ zwei der drei vorab festgelegten Schwellen
   Lauf festgelegt waren.
 - **b2, Einnahmen ohne Kapitalertrag:** erfüllt, {{< var hindcast.b2_outside >}} von {{< var hindcast.b2_count >}}
   Fehlern ausserhalb, grösster {{< var hindcast.b2_largest >}} Prozent.
-- **b3, nicht schlechter als das BSV:** beim Horizont 5 knapp verfehlt. Beim Horizont {{< var hindcast.b3_missed >}} liegt der
+- **b3, nicht schlechter als das BSV:** erfüllt, beim Horizont 5 nur knapp. Dort liegt der
   mittlere Betrag des Fehlers beim Modell bei {{< var hindcast.b3_h5_model >}} Prozent, die Grenze (BSV
-  {{< var hindcast.b3_h5_bsv >}} Prozent plus 1 Prozentpunkt) bei {{< var hindcast.b3_h5_limit >}} Prozent. Bei den
-  Horizonten {{< var hindcast.b3_kept >}} hält das Modell b3. Mit den Trends des Basisfalls (Wissen von 2026,
-  Variante) läge der Fehler beim Horizont 5 bei {{< var hindcast.b3_trends2026_h5_model >}} Prozent, und b3 wäre
-  erfüllt; b1 bliebe verfehlt ({{< var hindcast.b1_trends2026_outside >}} statt {{< var hindcast.b1_outside >}}
-  Fehler ausserhalb).
+  {{< var hindcast.b3_h5_bsv >}} Prozent plus 1 Prozentpunkt) bei {{< var hindcast.b3_h5_limit >}} Prozent. Bis Version 1.0 war b3
+  hier mit 3,67 Prozent verfehlt; gedreht haben das Urteil Korrekturen aus Gesetz, Betriebsrechnung und Statistik, die nicht an
+  diesem Test gewählt sind. Mit den Trends des Basisfalls (Wissen von 2026,
+  Variante) läge der Fehler beim Horizont 5 bei {{< var hindcast.b3_trends2026_h5_model >}} Prozent; b1 bliebe verfehlt
+  ({{< var hindcast.b1_trends2026_outside >}} statt {{< var hindcast.b1_outside >}} Fehler ausserhalb).
 - **Annahmen der Eingaben von damals** (festgelegt von der KI (Claude)): Wo eine Fassung des BSV
   keinen Strukturwandel nennt (2020 und 2022), gilt für Männer und Frauen 0,3 Prozent
   ([Entscheid V-3.9 (Strukturfaktor der Fassung)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-9);
@@ -922,7 +922,7 @@ zwei der drei vorab festgelegten Schwellen
   {{< var hindcast.side_structure_none_b1_outside >}} Fehler ausserhalb, mit den Strukturfaktoren des Basisfalls
   {{< var hindcast.side_structure_base_b1_outside >}}; b2 bleibt erfüllt (grösster Fehler
   {{< var hindcast.side_structure_none_b2_largest >}} beziehungsweise
-  {{< var hindcast.side_structure_base_b2_largest >}} Prozent), b3 beim Horizont 5 verfehlt
+  {{< var hindcast.side_structure_base_b2_largest >}} Prozent), b3 beim Horizont 5 ebenso
   (in beiden Fällen {{< var hindcast.side_structure_none_b3_h5_model >}} Prozent). Der Strukturfaktor wirkt hier über
   die Einnahmen; die Ausgaben bis 2025 trifft er kaum (Nebenrechnung, `validation/vergangenheit_nebenrechnungen.yaml`).
 - **Annahmen von Test c:** Für Test c
@@ -946,7 +946,7 @@ Fehler bei den Horizonten ohne Schwelle, Preise des Jahrgangs; die Horizonte mit
 {{< generated hindcast-statistics-unjudged.md >}}
 
 **Überleitung** (Zerlegung im Kapitel Validierung: für das Jahr {{< var hindcast.last_year >}} und für jeden Fehler
-hinter einer verfehlten Schwelle einzeln; die Zahlen unten gelten für die Ausgaben {{< var hindcast.last_year >}}, in
+hinter einer verfehlten oder knappen Schwelle einzeln; die Zahlen unten gelten für die Ausgaben {{< var hindcast.last_year >}}, in
 den anderen Jahren wechseln die Teile):
 
 1. **Bevölkerung.** Die Szenarien des BFS von 2015 und 2020 erwarteten {{< var hindcast.last_year >}}
@@ -960,7 +960,7 @@ den anderen Jahren wechseln die Teile):
    2019 tragen sie {{< var hindcast.dec_2019_wages >}} Prozentpunkte bei (nach der Teuerung ersetzt).
 4. **Trends** der Neurenten und der Renten im Ausland, gemessen bis zum Startjahr: beim Start 2015
    {{< var hindcast.dec_2015_trends >}} Prozentpunkte, vor allem weil die Rentensumme im Ausland im Verhältnis zur
-   Schweiz bis 2015 schneller wuchs als danach. Beim Horizont 5 entscheiden die Trends über b3 (oben).
+   Schweiz bis 2015 schneller wuchs als danach. Auch beim Horizont 5 machen die Trends viel aus (b3, oben).
 5. **Minimalrente:** Die Regel des Modells senkt die Ausgaben {{< var hindcast.last_year >}} in den Läufen ab 2017,
    2019, 2021 und 2023 (um {{< var hindcast.dec_2017_minimum_pension_abs >}},
    {{< var hindcast.dec_2019_minimum_pension_abs >}}, {{< var hindcast.dec_2021_minimum_pension_abs >}} und
@@ -973,16 +973,16 @@ den anderen Jahren wechseln die Teile):
    er steht daneben und ändert kein Urteil
    ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).
    Mit ihm lägen in b1 {{< var hindcast.base_rule_b1_outside >}} statt
-   {{< var hindcast.b1_outside >}} Fehler ausserhalb, und b3 wäre bei den Horizonten «{{< var hindcast.base_rule_b3_missed >}}»
-   verfehlt; die Regel der Minimalrente erklärt die verfehlten Schwellen also nicht (Kapitel Validierung, Abschnitt
+   {{< var hindcast.b1_outside >}} Fehler ausserhalb, und b3 hielte ebenfalls; die Regel der Minimalrente erklärt die verfehlte
+   Schwelle b1 also nicht (Kapitel Validierung, Abschnitt
    «Ergebnisse zur Mechanik»). Im Lauf nach Plan hebt die Regel beim Start 2015 die Minimalrente 2018 um 5 Franken,
    weil der Zielwert knapp über der Rundungsgrenze liegt (im Lauf mit den Eingaben von damals); mit der Regel des
    Basisfalls trifft sie dort die Verordnung. Die Regel steht auf
    zwei Annahmen, der Verzögerung des Rentenindexes um ein Jahr und der Rundung auf 5 Franken; ohne Verzögerung lägen
    {{< var hindcast.side_lag_0_b1_outside >}} Fehler ausserhalb von b1, mit Rundung auf 1 Franken lägen dort
-   {{< var hindcast.side_rounding_1_b1_outside >}} Fehler. b3 wäre mit zwei Jahren Verzögerung bei
-   {{< var hindcast.side_lag_2_b3_missed >}} Horizonten verfehlt, ohne Verzögerung bei
-   {{< var hindcast.side_lag_0_b3_missed >}}; das Urteil zu b3 hängt also auch an dieser Regel.
+   {{< var hindcast.side_rounding_1_b1_outside >}} Fehler. b3 wäre ohne Verzögerung bei
+   {{< var hindcast.side_lag_0_b3_missed >}} Horizonten verfehlt, mit Rundung auf 1 Franken bei
+   {{< var hindcast.side_rounding_1_b3_missed >}}; das Urteil zu b3 hängt also auch an dieser Regel.
 6. **Rückrechnung (Test a):** Mit allen Eingaben Ist bleibt {{< var hindcast.last_year >}} höchstens
    {{< var hindcast.dec_back_calculation_most >}} Prozentpunkte Fehler, über alle Jahre und Startjahre höchstens
    {{< var hindcast.dec_back_calculation_all_expenditure_abs >}}. Die Mechanik trifft die Ausgaben, wenn die Eingaben
@@ -994,8 +994,8 @@ den anderen Jahren wechseln die Teile):
    und der Rest von Test a tragen im Mittel der drei Startjahre {{< var hindcast.b3_h5_own_sum >}} Prozentpunkte bei,
    bei einem Abstand zum BSV von {{< var hindcast.b3_h5_gap >}} Prozentpunkten; je Startjahr passen sie verschieden gut.
 
-**Offen.** Die Zerlegung misst gegen das Ist, nicht gegen das BSV. Vom Abstand zum BSV beim Horizont
-{{< var hindcast.b3_missed >}} erklären die Trends einen Teil (mit den Trends des Basisfalls sinkt der Fehler von
+**Offen.** Die Zerlegung misst gegen das Ist, nicht gegen das BSV. Vom Abstand zum BSV beim Horizont 5
+erklären die Trends einen Teil (mit den Trends des Basisfalls sinkt der Fehler von
 {{< var hindcast.b3_h5_model >}} auf {{< var hindcast.b3_trends2026_h5_model >}} Prozent, das BSV liegt bei
 {{< var hindcast.b3_h5_bsv >}} Prozent); den Rest zerlegt der Test nicht, weil von den Fassungen des BSV im Repo nur
 die Summen liegen. Der Test hat wenige Startjahre mit überlappenden Fenstern, den Horizont 10 nur einmal; die Fehler sind nicht
@@ -1007,7 +1007,7 @@ Die Wirtschaftsannahmen sind die des BSV, der Test misst also vor allem Demograf
 | Unklarheit | Wie das Modell damit umgeht | Wo |
 |---|---|---|
 | Rest des Kalibrierungsfaktors der Beiträge ({{< var validation.ratio_rest >}}): 2025 liegen die Beiträge 0,5 Prozent unter 8,7 Prozent der AHV-pflichtigen Einkommen, davon 0,3 Prozent dauerhaft und 0,19 Prozent nur 2025; ob das Einkommen 2025 definitiv ist, ist nicht bekannt | Der Faktor wird im Startjahr gemessen und bleibt gleich; auf das Wachstum der Beiträge wirkt er nicht. Herleitung und Wirkung anderer Werte: Abschnitt [oben](#sec-kappa-c). Die nötigen Lohnprozente (Modul D) hängen nicht davon ab, welches Einkommen 2025 gilt | Kapitel [Erwerb](b-erwerb.qmd), Kalibrierung; Parameter `contribution_calibration` |
-| Zählt das BSV die Grenzgänger in seiner Erwerbsbevölkerung in VZÄ mit? | Das Modell zählt sie im Erwerbsvolumen. 2030–2039 wächst es damit um 0,65 Prozent pro Jahr (BSV: 0,7), ohne sie um 0,53 | Kapitel [Erwerb](b-erwerb.qmd#sec-abweichung-bsv) |
+| Zählt das BSV die Grenzgänger in seiner Erwerbsbevölkerung in VZÄ mit? | Das Modell zählt sie im Erwerbsvolumen. 2030–2039 wächst es damit um 0,66 Prozent pro Jahr (BSV: 0,7), ohne sie um 0,54 | Kapitel [Erwerb](b-erwerb.qmd#sec-abweichung-bsv) |
 | Beiträge der Selbstständigen und der Nichterwerbstätigen sind nicht getrennt veröffentlicht | Alle Beiträge wachsen mit den AHV-pflichtigen Einkommen; der Kalibrierungsfaktor deckt ihren Anteil im Startjahr | Parameter `contribution_calibration` |
 | Abgrenzung der «AHV-Lohnsumme» des BSV | Verglichen wird nur, was aus seinen Tabellen folgt (Ausgaben in Prozent der Lohnsumme, auf ±0,4 Prozent genau), ohne Toleranz | Kapitel [Erwerb](b-erwerb.qmd#sec-abgleich-bsv) |
 | Bestände am 31. Dezember für Grössen, die über das Jahr fliessen (Einkommen, Renten) | Beitragsrechnung und Renten nehmen den Bestand am Jahresende. Bei den Renten: Die Daten 2016–2025 trennen Dezemberbestand und Jahresmittel nicht; ein Fehler ist nicht belegt, darum bleibt der Dezemberbestand (Entscheid [C-5.1](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1)); Wirkung des Jahresmittels im Abschnitt [Renten eines Jahres](#sec-streit-jahresmittel). Bei den Beiträgen lägen sie mit dem Mittel zweier Jahresenden 2030 um 0,15, 2040 um 0,25 und 2055 um 0,44 Prozent höher; ob Modul B so bleibt, ist offen. Der Rentenzuschlag der Übergangsgeneration rechnet als Einziges in Modul C mit dem Mittel zweier Jahresenden; mit dem Dezemberbestand läge er 2030 um 37,3 Mio. Franken (0,057 Prozent der Ausgaben) höher | Kapitel [Erwerb](b-erwerb.qmd), [Leistungen](c-leistungen.qmd), [Grenzen](grenzen.qmd) |

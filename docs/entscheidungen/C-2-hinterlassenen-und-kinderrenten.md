@@ -69,7 +69,7 @@ Altersfaktoren; die Wirkung ist nicht beziffert und steht im Kapitel «Unklarhei
   [Entscheid C-2.9 (Drift der Hinterlassenen- und Kinderrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-9).
 
 **Wirkung:** Im Basisfall steigen die Witwenrenten bis 2028 durch AHV 21 und folgen danach den Todesfällen der Männer
-im Erwerbsalter. In der Rückrechnung driften die Witwenrenten um −1,16 ± 0,25 Prozentpunkte je Jahr Horizont
+im Erwerbsalter. In der Rückrechnung driften die Witwenrenten um −1,09 ± 0,18 Prozentpunkte je Jahr Horizont
 (Verhältnis Modell ohne Faktor zur Statistik); die Drift sitzt ganz bei den Witwen im Ausland, jene in der Schweiz
 folgen ihrem Treiber (Methodenbericht, Kapitel «Validierung», Tabelle der Drift je Posten; gerechnet von
 `uv run ahv build-docs`).
@@ -125,7 +125,7 @@ Witwer beziehen ihre Rente dann länger.
 - Grenze der verstorbenen Person (Referenzalter der Frauen): Das steigende Referenzalter der Frauen hätte die
   Witwerrenten bis 2028 gehoben, ohne Grund im Gesetz.
 
-**Wirkung:** In der Rückrechnung driften die Witwerrenten kaum (−0,12 ± 0,25 Prozentpunkte je Jahr Horizont;
+**Wirkung:** In der Rückrechnung driften die Witwerrenten wenig (+0,23 ± 0,18 Prozentpunkte je Jahr Horizont;
 Methodenbericht, Kapitel «Validierung», Tabelle der Drift je Posten; gerechnet von `uv run ahv build-docs`, alle
 Posten in [Entscheid C-2.9 (Drift der Hinterlassenen- und Kinderrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-9)).
 Mit einem höheren Referenzalter der Männer steigen die Witwerrenten, die Waisenrenten bleiben gleich (Test unten).
@@ -343,7 +343,7 @@ und das Ausland.
 Jahresausgabe tiefer, mit 70 Jahren um 0,2, 0,4 und 1,2 Punkte tiefer; das Umlageergebnis ändert sich gerundet nicht
 (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte», Tabelle «Wirkung der Alternativen»; gerechnet von
 `uv run ahv build-docs`). In der Rückrechnung steigen die Waisenrenten im Modell, in der Statistik sinken sie: Drift
-+1,31 ± 0,34 Prozentpunkte je Jahr Horizont (Kapitel «Validierung», Tabelle der Drift je Posten, ebenfalls von
++1,65 ± 0,25 Prozentpunkte je Jahr Horizont (Kapitel «Validierung», Tabelle der Drift je Posten, ebenfalls von
 `uv run ahv build-docs`; alle Posten in
 [Entscheid C-2.9 (Drift der Hinterlassenen- und Kinderrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-9)). Ein
 Bestand aus den Todesfällen vieler Jahre folgt einem Treiber aus den Todesfällen eines Jahres nur ungefähr.
@@ -401,8 +401,9 @@ bedeuten. Schweiz und Ausland sind getrennt, weil die Zahl der Altersrenten im A
 - Trend des Verhältnisses 2015–2025:
   [Entscheid C-2.9 (Drift der Hinterlassenen- und Kinderrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-9).
 
-**Wirkung:** In der Rückrechnung wachsen die Kinderrenten in der Statistik stärker als ihr Treiber; Kinder- und
-Zusatzrenten zusammen driften um −1,88 ± 0,06 Prozentpunkte je Jahr Horizont (Methodenbericht, Kapitel
+**Wirkung:** In der Rückrechnung wachsen die Kinderrenten in der Statistik noch etwas stärker als im Modell. Kinder- und
+Zusatzrenten zusammen driften um −0,29 ± 0,07 Prozentpunkte je Jahr Horizont, mit dem Treiber des Auslands auch in der Schweiz waren es
+bis Version 1.0 −1,88 (Methodenbericht, Kapitel
 «Validierung», Tabelle der Drift je Posten; gerechnet von `uv run ahv build-docs`, alle Posten in
 [Entscheid C-2.9 (Drift der Hinterlassenen- und Kinderrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-9)). Je 100
 Altersrenten gab es 2015 1,10 und 2025 1,35 Kinderrenten. Der Anteil der Kinder an der Bevölkerung erklärt das nicht, die
@@ -463,7 +464,7 @@ an, dass die Höhe je Fall der Minimalrente folgt.
   sank; die Zahl ist die Grösse, die das Auslaufen misst.
 
 **Wirkung:** Klein: Die Zusatzrenten sind unter einem Prozent der Ausgaben 2025 und gehen weiter zurück. In der
-Rückrechnung sinken sie in der Statistik schneller als im Modell (Drift +3,33 ± 0,28 Prozentpunkte je Jahr Horizont;
+Rückrechnung sinken sie in der Statistik schneller als im Modell (Drift +2,83 ± 0,27 Prozentpunkte je Jahr Horizont;
 Methodenbericht, Kapitel «Validierung», Tabelle der Drift je Posten; gerechnet von `uv run ahv build-docs`, alle
 Posten in [Entscheid C-2.9 (Drift der Hinterlassenen- und Kinderrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-9)).
 Weil der Rückgang am Zeitraum 2015–2025 selbst gemessen ist, prüft die Rückrechnung die Zahl nicht unabhängig.

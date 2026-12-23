@@ -65,9 +65,9 @@ Sterblichkeit 2015–2025 sehen.
 - Ein eigener Rechenkern oder eigene Faktoren für die Rückrechnung: prüfte nicht das Modell, das projiziert.
 - Der beobachtete Strukturfaktor als Eingabe: wäre eine Kalibrierung an der Rechnung.
 
-**Wirkung:** Die Ausgaben der Rückrechnung liegen 2016–2025 zwischen −0,78 Prozent (2019) und −0,11 Prozent (2024)
-neben der Rechnung, in jedem Jahr innerhalb ±1 Prozent. Die Einnahmen ohne Kapitalertrag liegen 2021 bis 2024 mit
-−1,20, −2,07, −1,45 und −1,33 Prozent ausserhalb, in den übrigen sechs Jahren innerhalb (Tabelle der Rückrechnung,
+**Wirkung:** Die Ausgaben der Rückrechnung liegen 2016–2025 zwischen −0,66 Prozent (2019) und +0,10 Prozent (2025)
+neben der Rechnung, in jedem Jahr innerhalb ±1 Prozent. Die Einnahmen ohne Kapitalertrag liegen 2022 bis 2024 mit
+−1,84, −1,72 und −1,32 Prozent ausserhalb, in den übrigen sieben Jahren innerhalb (Tabelle der Rückrechnung,
 Kapitel «Validierung»; gerechnet von `uv run ahv build-docs`).
 
 **Im Modell:** Szenariodatei `parameters/scenarios/rueckrechnung_2015.yaml` (Startwerte 2015,
@@ -119,7 +119,7 @@ der Betrag tatsächlich geflossen.
 **Wirkung:** Mit dem einmaligen Betrag im Startwert läge die Spielbankenabgabe in der Rückrechnung ab 2023 in jedem
 Jahr um diesen Betrag (109,55 Mio. Franken, Betriebsrechnung 2023) höher; einen eigenen Lauf dazu gibt es nicht. In
 der Rückrechnung ab 2015, die keinen Posten dafür hat, läge die Abweichung der Einnahmen 2023 ohne den Betrag in der
-Rechnung bei −1,24 statt −1,45 Prozent (Kapitel «Validierung», Abschnitt «Was die Rückrechnung zeigt»; gerechnet von
+Rechnung bei −1,51 statt −1,72 Prozent (Kapitel «Validierung», Abschnitt «Was die Rückrechnung zeigt»; gerechnet von
 `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `casino_levy_start` in `parameters/scenarios/rueckrechnung_2023.yaml`. Code
@@ -174,10 +174,10 @@ mit den Jahren davor nicht vergleichbar.
 - Die ordentlichen Renten brutto vergleichen: erzeugte 2024 einen Bruch, der aus der Rechnungslegung kommt.
 - Eine lockerere Schwelle für die Jahre der Pandemie: Schwellen werden nicht nach dem Ergebnis gewählt.
 
-**Wirkung:** Die Ausgaben halten die Schwelle in 10 von 10 Jahren, die Einnahmen ohne Kapitalertrag in 6 von 10; 2021
-bis 2024 liegen sie bei −1,20, −2,07, −1,45 und −1,33 Prozent. Ohne die Lücke der Beiträge lägen sie bei +0,21, +0,17,
-+0,02 und +0,14 Prozent. Die Lücke kommt aus dem AHV-pflichtigen Einkommen: Es wuchs 2021 laut Rechnung um 3,0 Prozent,
-im Modell um 0,5 Prozent (Kapitel «Validierung», Abschnitt «Was die Rückrechnung zeigt»; gerechnet von
+**Wirkung:** Die Ausgaben halten die Schwelle in 10 von 10 Jahren, die Einnahmen ohne Kapitalertrag in 7 von 10; 2022
+bis 2024 liegen sie bei −1,84, −1,72 und −1,32 Prozent. Ohne die Lücke der Beiträge lägen sie bei +0,19, +0,03 und
++0,16 Prozent. Die Lücke kommt aus dem AHV-pflichtigen Einkommen: Es wuchs 2021 laut Statistik um 3,0 und 2022 um 3,2 Prozent,
+im Modell um 0,5 und 1,8 Prozent (Kapitel «Validierung», Abschnitt «Was die Rückrechnung zeigt»; gerechnet von
 `uv run ahv build-docs`). Was daraus für den Abgleich folgt, regelt
 [Entscheid D-4.6 (Abnahme mit ausgewiesener Abweichung)](D-4-abgleich-mit-dem-bsv.md#d-4-6).
 
@@ -190,7 +190,7 @@ im Modell um 0,5 Prozent (Kapitel «Validierung», Abschnitt «Was die Rückrech
 **Geprüft:** `tests/test_back_calculation.py` (`test_every_year_takes_its_accounting`,
 `test_2024_is_the_adjusted_new_accounting_not_the_old_one`,
 `test_ordinary_pensions_are_net_of_the_repayment_claims_in_the_old_accounting`, `test_break_2024_by_item`,
-`test_expenditure_is_within_the_tolerance_in_every_year`, `test_revenue_misses_the_tolerance_in_2021_to_2024`).
+`test_expenditure_is_within_the_tolerance_in_every_year`, `test_revenue_misses_the_tolerance_in_2022_to_2024`).
 
 **Festgelegt von:** der KI (Claude).
 
@@ -226,9 +226,9 @@ ihn ohnehin nicht.
 - Den Strukturfaktor der Rückrechnung an die Rechnung anpassen: wäre eine Kalibrierung.
 - Die Stufe des Einkommens 2021 mit einem Faktor schliessen: deckte eine Eingabe zu, statt sie zu zeigen.
 
-**Wirkung:** Im Mittel 2016–2025 beträgt der Strukturfaktor beobachtet 0,42 Prozent pro Jahr, im Modell 0,40 Prozent.
-Einzelne Jahre streuen stark, von −0,96 Prozent (2025) bis +2,88 Prozent (2021, der Sprung des Einkommens); im Modell
-liegen sie zwischen 0,375 und 0,423 Prozent (Kapitel «Validierung», Abschnitt «Was die Rückrechnung zeigt»; gerechnet von
+**Wirkung:** Im Mittel 2016–2025 beträgt der Strukturfaktor beobachtet 0,40 Prozent pro Jahr, im Modell 0,39 Prozent.
+Einzelne Jahre streuen stark, von −1,13 Prozent (2025) bis +2,86 Prozent (2021, der Sprung des Einkommens); im Modell
+liegen sie zwischen 0,381 und 0,404 Prozent (Kapitel «Validierung», Abschnitt «Was die Rückrechnung zeigt»; gerechnet von
 `uv run ahv build-docs`).
 
 **Im Modell:** Code `src/ahv_model/back_calculation.py`, Funktionen `observed_structural_factor`, `observed_income` und
@@ -277,8 +277,9 @@ bekannten Eingaben, nicht der einer echten Prognose
 - Nur ein Lauf ab 2015: zeigte nicht, ob der Fehler mit dem Horizont wächst.
 - Eine eigene Schwelle je Horizont: zu wenige, sich überlappende Läufe für ein Urteil.
 
-**Wirkung:** Der mittlere Betrag des Fehlers der Ausgaben beträgt 0,15 Prozent nach einem Jahr, 0,35 nach drei, 0,40
-nach fünf und 0,27 nach zehn Jahren; die Ausgaben driften nicht ab. Bei den Beiträgen sind es 0,51, 1,37, 2,42 und 0,15
+**Wirkung:** Der mittlere Betrag des Fehlers der Ausgaben beträgt 0,10 Prozent nach einem Jahr, 0,33 nach drei, 0,43
+nach fünf und 0,10 nach zehn Jahren; die Ausgaben driften kaum ab (Trend siehe
+[Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4)). Bei den Beiträgen sind es 0,48, 1,31, 2,66 und 0,01
 Prozent; das Muster zeigt die Stufe des Einkommens 2021 im Kalender, kein Abdriften (Tabelle «Fehler nach
 Prognosehorizont», Kapitel «Validierung»; gerechnet von `uv run ahv build-docs`).
 

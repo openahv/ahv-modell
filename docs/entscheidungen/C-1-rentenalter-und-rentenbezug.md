@@ -85,15 +85,20 @@ Abschnitt «Bezugsquote»).
 **Entscheid:** Die Altersrenten in der Schweiz sind Bevölkerung mal Bezugsquote, die Quote hängt von den Jahren seit
 dem Referenzalter des Jahrgangs ab und bleibt auf dem Stand vom Dezember 2025.
 
-1. Ab 65 Jahren sind die Quoten beobachtet: Renten der AHV-Statistik geteilt durch die Bevölkerung.
+1. Ab 65 Jahren sind die Quoten beobachtet: Renten der AHV-Statistik geteilt durch die Bevölkerung, bei den Frauen ohne
+   die Witwen, die diese Statistik mitzählt ([Entscheid C-1.6](#c-1-6)).
 2. Unter 65 Jahren gibt die Statistik je Geschlecht nur eine Zahl:
    - Männer: Sie ergibt die Vorbezugsquote (6,4 Prozent der 63- und 64-Jährigen).
-   - Frauen: Die Vorbezugsquote folgt jener der Männer im Verhältnis der Personen eines Jahrgangs, die vorbeziehen
-     (7’100 zu 8’600; 5,3 Prozent). Die Zahl ergibt dann die Quote im Jahr des Referenzalters (78,0 Prozent).
-3. Der Vorbezug beginnt zwei Jahre vor dem Referenzalter des geltenden Rechts, also mit 63 (siehe Begründung); steigt das
-   Referenzalter über das geltende Recht, bleibt er bei 63 Jahren und sein Fenster wird länger ([C-1.4](#c-1-4)).
+   - Frauen: Die Quote im Jahr des Referenzalters folgt jener der Männer (90,6 Prozent). Vor dem Referenzalter beziehen 5,6
+     Prozent, in den Jahrgängen 1961 bis 1969 mehr ([Entscheid C-1.6](#c-1-6)).
+3. Der Vorbezug beginnt zwei Jahre vor dem Referenzalter des geltenden Rechts, also mit 63, bei den Frauen der Jahrgänge
+   1961 bis 1969 mit 62 (siehe Begründung); steigt das Referenzalter über das geltende Recht, bleibt er bei 63 Jahren und
+   sein Fenster wird länger ([C-1.4](#c-1-4)).
 4. Zwischen ganzen Jahren seit dem Referenzalter ist die Quote linear.
 5. Quoten über eins bleiben stehen, sie werden nicht gedeckelt.
+
+_Die Quoten der Frauen gelten so ab Version 1.1._ Vorher kam ihre Vorbezugsquote aus dem Verhältnis der Vorbezüge von Frauen
+und Männern (5,3 Prozent), und im Jahr des Referenzalters bezogen nur 78,0 Prozent.
 
 **Begründung:** Die Zahl der Renten folgt der Bevölkerung der Demografie. Welcher Anteil eine Rente bezieht, hängt vor
 allem davon ab, wie weit jemand vom Referenzalter entfernt ist: Das Gesetz erlaubt den Vorbezug ab dem vollendeten
@@ -112,13 +117,16 @@ Art. 40 Abs. 1 AHVG bei 63 Jahren; das Fenster wird länger, und die Kürzung gi
 
 Die Quoten bleiben auf dem Stand Dezember 2025, wie im Basismodell des BSV. Vorbezug und Aufschub ändern sich
 langsam, und eine eigene Prognose des Verhaltens hätte keine amtliche Grundlage. Der Würfel der AHV-Statistik nach
-Alter (eine Datentabelle des BFS) beginnt bei 65 Jahren. Für die Jüngeren gibt es nur die Differenz zum Würfel nach
-Wohnsitz: 7’306 Männer und 38’112 Frauen im Dezember 2025. Bei den Männern sind das alles Vorbezüge. Bei den Frauen stecken darin auch die Frauen des Jahrgangs
-1961, die 2025 mit 64,25 Jahren ihr Referenzalter erreicht hatten. Um die beiden Teile zu trennen, braucht es die Zahl
-der Frauen und Männer eines Jahrgangs mit Vorbezug aus der AHV-Statistik. Frauen beziehen im Jahr des Referenzalters
-seltener schon eine Rente als Männer (91,2 Prozent der 65-jährigen Männer).
+Alter (eine Datentabelle des BFS) beginnt bei 65 Jahren. Für die Jüngeren nimmt das Modell die Differenz zum Würfel nach
+Wohnsitz: 7’306 Männer und 38’112 Frauen im Dezember 2025. Bei den Männern sind das alles Vorbezüge. Bei den Frauen stecken
+darin auch jene des Jahrgangs 1961, die 2025 mit 64,25 Jahren ihr Referenzalter erreicht hatten, und es fehlen die Witwen, die
+der Würfel nach Alter mitzählt. Wie das Modell die Teile trennt, steht in [Entscheid C-1.6](#c-1-6).
 
-Einzelne Alter haben eine Quote über eins (Frauen mit 93, 95 und 99 Jahren, Männer ab 100), weil Bevölkerung und
+Nach Einzelalter stehen die Renten auch unter 65 Jahren in einem Auszug des Rentenregisters, den das BSV dem Code seines
+Basismodells beilegt (`bsv_basismodell_2025_code`). Das Modell übernimmt daraus keine Zahl, weil nicht geklärt ist, ob man sie
+weitergeben darf.
+
+Einzelne Alter haben eine Quote über eins (Frauen mit 99 Jahren, Männer ab 100), weil Bevölkerung und
 Rentenstatistik nicht deckungsgleich sind. Das Modell übernimmt die beobachtete Zahl, damit der Bestand 2025 genau
 getroffen ist.
 
@@ -129,8 +137,6 @@ getroffen ist.
 - `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit` (BFS, AHV-Renten nach Rententyp und Wohnsitz), Fundstelle: Würfel
   px-x-1305000000_101, Rententyp «Altersrente», Wohnsitzstaat «Schweiz», Anzahl Renten 2025 (810’729 Männer,
   1’007’429 Frauen).
-- `bsv_ahv_statistik_2025` (BSV, AHV-Statistik 2025), Fundstelle: Abschnitt «Vorbezug der AHV-Rente», Text unter
-  Grafik G13 (rund 8’600 Männer und 7’100 Frauen im aktuellsten Jahrgang).
 - `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 40 Abs. 1, S. 31 (Vorbezug ab dem vollendeten 63. Altersjahr); Art. 40c,
   S. 32 (Vorbezug der Übergangsgeneration ab dem vollendeten 62. Altersjahr).
 
@@ -148,8 +154,9 @@ getroffen ist.
 **Wirkung:** Die Quoten bestimmen die Zahl der Altersrenten in der Schweiz und damit den grössten Posten der
 Ausgaben. Mit AHV 21 sinkt die Zahl der Frauen unter 65 Jahren mit einer Rente bis 2028 auf jene im Vorbezug.
 
-**Im Modell:** Parameter `early_withdrawal_years`, `early_withdrawals_cohort_men`, `early_withdrawals_cohort_women`,
-`old_age_pensions_early_men`, `old_age_pensions_early_women`; Tabelle `old_age_pensions_switzerland`. Gleichungen
+**Im Modell:** Parameter `early_withdrawal_years`, `old_age_pensions_early_men`, `old_age_pensions_early_women`; Tabelle
+`old_age_pensions_switzerland`; für die Frauen die Parameter von [Entscheid C-1.6](#c-1-6). `early_withdrawals_cohort_men` und
+`early_withdrawals_cohort_women` haben seither keine Wirkung mehr, sie stehen nur noch als Beleg. Gleichungen
 `@eq-rentner-ch`, `@eq-quote-beobachtet`, `@eq-vorbezug-maenner` und `@eq-vorbezug-frauen` im Kapitel «Leistungen».
 Code: `src/ahv_model/benefits/start_values.py`, Funktionen `take_up_from_statistics`, `observed_take_up` und
 `rates_past_reference_age`; `src/ahv_model/benefits/pensioners.py`, Funktionen `take_up_rate`, `early_rate`,
@@ -639,8 +646,10 @@ Vorbezug beginnt also mit dem Gesetz.
 - `bfs_staendige_wohnbevoelkerung_alter` (BFS, Würfel px-x-0102030000_101), Frauen von 62 bis 65 Jahren.
 - `ahvg_2026` (AHVG), Art. 24b, Art. 40 und Art. 40c.
 - `bsv_ahv_statistik_2025` (AHV-Statistik 2025), S. 11: 7’100 Vorbezüge des Jahrgangs 1960.
-- Botschaft zur Anpassung der Hinterlassenenrenten (BBl 2024 2768), Tabelle 1-1, und BSV, «AHV 21: Wer nutzt den flexiblen
-  Rentenbezug?» (CHSS, 26.5.2026), Grafik 1. Beide sind noch ins Quellenverzeichnis aufzunehmen.
+- `bbl_2024_2768` (Botschaft zur Anpassung der Hinterlassenenrenten), Tabelle 1-1: Witwen im Rentenalter in der Schweiz,
+  Dezember 2023.
+- `bsv_chss_flexibler_rentenbezug_2026` (BSV, «AHV 21: Wer nutzt den flexiblen Rentenbezug?», CHSS, 26.5.2026), Grafik 1:
+  Vorbezüge der Jahrgänge 1960 und 1961; Text: versicherte Frauen des Jahrgangs 1959.
 
 **Verworfene Alternativen:**
 
@@ -648,8 +657,11 @@ Vorbezug beginnt also mit dem Gesetz.
 - Der Vorbezug der Übergangsgeneration wie früher: Die Statistik von 2025 zeigt schon mehr.
 - Der hohe Vorbezug für alle späteren Jahrgänge: Ab Jahrgang 1970 gelten wieder die normalen Kürzungen.
 
-**Wirkung:** Bis 2033 etwas höhere Ausgaben, weil mehr Frauen vorbeziehen, danach tiefere, weil das Modell weniger
-Altersrenten an Frauen ab 65 zählt.
+**Wirkung:** Bis 2032 höhere Ausgaben, weil mehr Frauen vorbeziehen, danach tiefere, weil das Modell weniger
+Altersrenten an Frauen ab 65 zählt: 2030 184 Mio. Franken mehr, 2040 184 und 2070 385 Mio. weniger. Der Fonds liegt im
+Basisfall 2030 um 0,9 Punkte einer Jahresausgabe tiefer, 2040 um 0,1, 2050 um 1,8 und 2070 um 5,7 Punkte höher (Lauf mit
+`women_take_up_rule` = 0 zum Vergleich, der Kalibrierungsfaktor der Renten dazu neu gemessen). Am unsichersten sind die 10
+Prozent Vorbezug der Übergangsgeneration.
 
 **Im Modell:** Parameter `widows_in_old_age_statistics`, `widows_in_old_age_statistics_growth`,
 `widows_in_old_age_statistics_mean`,
@@ -710,8 +722,10 @@ bis 2040 3, 8, 19, 29, 40, 50, 60, 70, 80 und 90 Mio. Franken. Das Modell gibt m
   des BSV ist 449.
 - Die vorbezogene Rente unter 65 Jahren beim alten Satz lassen: Es fehlte ein Drittel der Kosten.
 
-**Wirkung:** Ohne Reform keine. Mit Referenzalter 66 stehen die Renten etwas tiefer, mit einem tieferen Kürzungssatz kosten
-auch die heutigen Vorbezüge mehr.
+**Wirkung:** Ohne Reform keine. Ein Satz von 4 statt 6,8 Prozent ab 2030 kostet 2040 106 und 2070 513 Mio. Franken, der Fonds
+liegt 2040 um 0,6 und 2070 um 7,3 Punkte einer Jahresausgabe tiefer. Ganz ohne Kürzung sind es 1,5 und 17,6 Punkte (Läufe mit
+`early_withdrawal_reduction_rate` ab 2030). Mit der früheren Regel änderten beide nichts. Mit Referenzalter 66 stehen die Renten
+etwas tiefer als vorher, die Zahlen stehen in [Entscheid C-1.4](#c-1-4).
 
 **Im Modell:** Gleichungen `@eq-kuerzung` und `@eq-hoehe-vorbezug-satz` im Kapitel «Leistungen», Schalter
 `early_cut_by_years_drawn`. Code `src/ahv_model/benefits/pension_level.py`, Funktionen `cut_for_years_drawn` und

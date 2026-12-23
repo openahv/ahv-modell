@@ -239,6 +239,8 @@ hr { border: 0; border-top: 1px solid var(--linie); margin: 2.5rem 0; }
 .kennzahlen-titel { margin: 0 0 0.15rem; color: var(--tinte-2); font-size: 0.9rem; }
 .kennzahlen ul { display: flex; flex-wrap: wrap; gap: 0.15rem 1.6rem; list-style: none; margin: 0; padding: 0; }
 .kennzahlen li { margin: 0; }
+.faecher-kennzahlen ul { display: block; list-style: disc; padding-left: 1.2rem; line-height: 1.45; }
+.faecher-kennzahlen li + li { margin-top: 0.3rem; }
 .kennzahlen-name { color: var(--tinte-2); }
 .kennzahlen .zahl { font-weight: 600; }
 .posten { margin: 0.6rem 0 0.1rem; }
@@ -739,12 +741,12 @@ abbr.begriff:hover::after, abbr.begriff:focus::after {
   .code-knopf { min-height: 2.75rem; }
 }
 
-/* Start: drei Kennzahlen unter der Antwort, Fragen, Prüfkarte */
-.kennzahlen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 1rem 0; padding: 0; list-style: none; }
-.kennzahlen li { background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; padding: 0.5rem 0.6rem; margin: 0; }
-.kennzahlen .kachel-titel { font-size: 0.8rem; line-height: 1.25; margin: 0 0 0.2rem; }
-.kennzahlen .kachel-wert { font-size: 1.45rem; }
-@media (max-width: 24rem) { .kennzahlen .kachel-wert { font-size: 1.2rem; } }
+/* Start: drei Kennzahlen unter der Antwort, Fragen, Prüfkarte. Nur die Liste der Startseite, nicht die Kennzahlen unter einer Grafik. */
+ul.kennzahlen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 1rem 0; padding: 0; list-style: none; }
+ul.kennzahlen > li { background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; padding: 0.5rem 0.6rem; margin: 0; }
+ul.kennzahlen .kachel-titel { font-size: 0.8rem; line-height: 1.25; margin: 0 0 0.2rem; }
+ul.kennzahlen .kachel-wert { font-size: 1.45rem; }
+@media (max-width: 24rem) { ul.kennzahlen .kachel-wert { font-size: 1.2rem; } }
 .fragen-zeile { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-size: 0.95rem; margin: 0.75rem 0; }
 .fragen-zeile span { color: var(--tinte-2); }
 .fragen-zeile a {
@@ -881,7 +883,9 @@ details.abschnitt > summary, details.mehr > summary { padding-block: 0.65rem; cu
 .topf-rechnung { margin: 0.1rem 0 0; padding: 0.35rem 0.6rem; background: #f3f7fc; border-radius: 4px; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .karte .topf-gruppe .schnellwahl { flex-wrap: wrap; margin: 0.1rem 0 0.2rem; }
 .karte .topf-gruppe .wahl { min-height: 2.4rem; }
-@media (max-width: 40rem) {
+/* Der Platz der Tabelle zählt, nicht jener des Fensters: Neben den Karten ist die Spalte auch auf einem breiten Bildschirm schmal. */
+.toepfe { container-type: inline-size; }
+@container (max-width: 36rem) {
   .wer-zahlt thead { display: none; }
   .wer-zahlt tr { display: block; border-top: 1px solid var(--linie); padding: 0.4rem 0; }
   .wer-zahlt th, .wer-zahlt td { display: block; border: 0; padding: 0.1rem 0; }

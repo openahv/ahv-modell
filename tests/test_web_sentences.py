@@ -14,9 +14,9 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from ahv_model import back_calculation, hindcast, paths, web_export, web_stochastic
+from ahv_model import back_calculation, hindcast, paths, stochastic, web_export, web_stochastic
 from ahv_model.docs_longterm import lever_variables
-from ahv_model.model import run
+from ahv_model.model import load_inputs, run
 from ahv_model.scenarios import sensitivity
 from ahv_model.yaml_io import read_yaml
 
@@ -74,6 +74,27 @@ def test_the_largest_levers_the_texts_name_are_those_of_the_sensitivity() -> Non
     )
     assert "Auf den Fonds [[j last_year]] wirkt er nach der Sensitivität" in limits
     assert "die Einwanderung, danach die Lebenserwartung" in scenarios
+
+
+def test_other_sources_let_people_live_longer_and_the_fund_ends_lower(base: pd.DataFrame) -> None:
+    """The page calls the base case rather favourable for the AHV after 2075 (decision L-2.4): with
+    the gains of the UN and Eurostat, or with the older tables of the BFS, the life expectancy is
+    higher and the fund lower in the last year. Until 2075 the mortality comes from the BFS."""
+    last = int(base.index[-1])
+    for name in ("lebenserwartung_uno_eurostat", "lebenserwartung_bfs_periodentafeln"):
+        other = run(load_inputs(paths.SCENARIOS_DIR / f"{name}.yaml")).yearly
+        for sex in ("men", "women"):
+            column = f"life_expectancy_at_birth_{sex}"
+            assert other[column][last] > base[column][last], name
+        assert other["fund_ratio"][last] < base["fund_ratio"][last], name
+    constant_from = web_export.resolved_settings("base", {}).at_start(
+        "mortality_decline_constant_from"
+    )
+    assert constant_from == 2076
+    limits = page("grenzen")
+    assert "aber langsamer als bei UNO und Eurostat und in älteren Tafeln des BFS" in limits
+    assert "auf sehr lange Sicht eher günstig" in limits
+    assert "Bei der Sterblichkeit nutzt es bis 2075 noch die Zahlen des BFS" in limits
 
 
 # --------------------------------------------------------------------------------------
@@ -242,8 +263,114 @@ def test_the_cut_leaves_out_what_the_confederation_does_not_pay_on() -> None:
 
 
 # --------------------------------------------------------------------------------------
+# What a slider does
+# --------------------------------------------------------------------------------------
+
+
+def with_reference_age(age: float, **settings: Any) -> pd.DataFrame:
+    reform = {"reform": {"value": age, "start": 2030}}
+    return yearly(reference_age_men=reform, reference_age_women=reform, **settings)
+
+
+def test_the_cards_say_what_the_two_pass_throughs_do(base: pd.DataFrame) -> None:
+    """The claim and the work have a slider each (decision C-1.4): by default all claim a year later
+    and work half a year longer. A higher pass-through of the claim saves more; a lower reference
+    age lets all pensions begin earlier, whatever the slider says (decision C-1.5)."""
+    values = web_export.resolved_settings("base", {})
+    assert values.at_start("reference_age_pass_through") == 1.0
+    assert values.at_start("reference_age_pass_through_labour") == 0.5
+    texts = interface()
+    note = texts["karte.hinweis.reference_age"]
+    assert "beziehen in der Vorgabe alle ihre Rente ein Jahr später" in note
+    assert "im Mittel nur ein halbes Jahr" in note
+    assert f"«{texts['rechner.gruppe.alle']}»" in note
+    higher = {
+        share: with_reference_age(66, reference_age_pass_through=share) for share in (0.5, 1.0)
+    }
+    spent = {share: table["expenditure"][2040] for share, table in higher.items()}
+    assert spent[1.0] < spent[0.5] < base["expenditure"][2040]
+    # Whole cohorts from 55 on work longer (decision B-2.2), so the effect begins before the reform.
+    before = (higher[1.0] - base)[["expenditure", "contributions"]].loc[2026:2029]
+    assert (before["expenditure"] == 0).all() and (before["contributions"] > 0).all()
+    first_age = values.at_start("participation_shift_first_age")
+    assert first_age == 55 and "Wer über 55 ist, arbeitet in der Rechnung schon vor" in note
+    lower = [
+        with_reference_age(64, reference_age_pass_through=share)["expenditure"][2040]
+        for share in (0.0, 1.0)
+    ]
+    assert lower[0] == lower[1] > base["expenditure"][2040]
+    claim = texts["karte.heisst.reference_age_pass_through"]
+    assert "Sinkt das Referenzalter, beginnen alle Renten früher, auch wenn hier weniger" in claim
+
+
+def test_the_structural_factor_raises_the_contributions_and_a_part_of_the_new_pensions(
+    base: pd.DataFrame,
+) -> None:
+    """A higher factor before 2040 moved the contributions only, until the check of December 2026:
+    now the new pensions follow with their elasticity (decision C-3.7), so the expenditure rises by
+    less than that part of the contributions."""
+    higher = yearly(
+        structural_factor_men={"support": 0.005}, structural_factor_women={"support": 0.008}
+    )
+    elasticity = web_export.resolved_settings("base", {}).at_start(
+        "new_pension_structure_elasticity"
+    )
+    for year in (2040, 2070, 2130):
+        more = {
+            name: higher[name][year] / base[name][year] - 1
+            for name in ("contributions", "expenditure")
+        }
+        assert 0 < more["expenditure"] < elasticity * more["contributions"], year
+    text = interface()["karte.heisst.structural_factor"]
+    assert "Ein höherer Wert hebt die Beiträge. Er hebt auch die neuen Renten, aber nur" in text
+
+
+def test_the_pots_need_a_higher_return_if_the_debt_costs_more() -> None:
+    """The gain of the pots is made on credit (08-G2): the return from which on the fund ends higher
+    rises with the interest on its debt. The text names the amounts of the card."""
+    examples = read_yaml(paths.REPO_ROOT / "web" / "examples.yaml")["examples"]
+    pots = next(entry for entry in examples if entry["id"] == "kapital_pro_geburt")["values"]
+    assert pots == {"birth_capital_amount": 30000, "solidarity_fund_amount": 5000}
+    text = interface()["toepfe.schwelle"]
+    assert "30’000 Franken in diesen Topf und 5’000 Franken in den Solidaritätsfonds" in text
+    assert "müssen die Töpfe noch mehr bringen" in text
+    interest = web_export.resolved_settings("base", {})["fund_debt_real_interest"][25]
+    dearer = web_export.pot_break_even_return(
+        "base", {**pots, "fund_debt_real_interest": float(interest) + 0.01}
+    )
+    assert dearer > web_export.pot_break_even_return("base", pots)
+
+
+# --------------------------------------------------------------------------------------
 # Chance
 # --------------------------------------------------------------------------------------
+
+
+def test_the_ten_past_forecasts_were_all_too_gloomy() -> None:
+    """With the wages and prices that occurred, the ten forecasts behind the fan erred on the same
+    side (decision L-4.3): the expenditure was too high in all ten. The contributions were too high
+    as well in two of them, but by less. The slope of each error through zero counts."""
+    errors = stochastic.rest_errors()
+    used = errors[errors["used"] & (errors["horizon"] <= stochastic.RESIDUAL_FIRST_HOLD)]
+    slopes: dict[str, dict[int, float]] = {}
+    for quantity in ("expenditure", "contributions"):
+        part = used[used["quantity"] == quantity]
+        slopes[quantity] = {
+            int(start): float(
+                (part["error"] * part["horizon"])[part["start_year"] == start].sum()
+                / (part["horizon"] ** 2)[part["start_year"] == start].sum()
+            )
+            for start in sorted(set(part["start_year"]))
+        }
+    starts = list(slopes["expenditure"])
+    assert len(starts) == 10 and starts[0] == 2004  # the version of 2005 starts from 2004
+    covered = 0.75  # contributions per franc of expenditure, about three quarters
+    for start in starts:
+        spent, earned = slopes["expenditure"][start], slopes["contributions"][start]
+        assert spent > 0 and covered * earned - spent < 0, start
+    for text in (page("fragen"), interface()["faecher.hinweis_grenzen"]):
+        assert re.search(r"zehn (geprüften )?Prognosen seit 2005", text)
+        assert re.search(r"alle etwas zu düster", text)
 
 
 def test_the_words_on_chance_fit_the_stored_simulation() -> None:
@@ -273,6 +400,7 @@ LATE_YEARS = {
     "2075": "last year of the table of the BFS on mortality (decision A-3.3)",
     "2076": "the year after it",
     "2095": "first payout of the pots with their defaults",
+    "2100": "last year of the projections of the UN and Eurostat",
     "2130": "last year of the model",
 }
 """Years after 2040 that a text may name by hand, with what they mean. Any other late year is most

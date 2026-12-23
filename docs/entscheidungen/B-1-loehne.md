@@ -230,8 +230,8 @@ Referenz 0,408, «tief» 0,044 und «hoch» 0,708 Prozent pro Jahr.
 Männer und Frauen bekommen nach 2040 denselben Wert, damit der Zuschlag auf die ganze Lohnsumme ungefähr bleibt wie
 2040. Getrennt fortgeschrieben, wüchse das Einkommen je Vollzeitstelle der Frauen 90 Jahre lang um 0,3 Prozentpunkte
 schneller als jenes der Männer; das hebt ihr Verhältnis um rund 31 Prozent ($1{,}003^{90} \approx 1{,}31$), und die
-Frauen überholten die Männer: Mit getrennten Strukturfaktoren verdienen Frauen je Vollzeitstelle ab 2093 mehr als
-Männer, 2130 um rund 12 Prozent (11,8 Prozent mit dem beobachteten Startbestand, 11,9 Prozent mit jenem des BFS;
+Frauen überholten die Männer: Mit getrennten Strukturfaktoren verdienen Frauen je Vollzeitstelle ab 2094 mehr als
+Männer, 2130 um rund 12 Prozent (11,7 Prozent mit dem beobachteten Startbestand, 11,8 Prozent mit jenem des BFS;
 Lauf im Test `test_structural_factors_after_2040_by_sex_would_let_women_overtake_men`, `tests/test_labour_model.py`). Im Szenario «tief» sänke zudem das Einkommen je Vollzeitstelle der Männer gegenüber dem
 Lohnindex bis 2130 jedes Jahr um 0,1 Prozent (Strukturfaktor −0,1 Prozent).
 Je Szenario bleibt der Wert des BSV-Szenarios, weil das BSV seine Szenarien so unterscheidet
@@ -262,7 +262,7 @@ eigenen Annahmen nach dem Horizont wirkt der Strukturfaktor am stärksten
 - Strukturfaktor nach 2040 auf null: eine eigene, pessimistische Annahme ohne Quelle; der Lohnanteil sänke dauernd.
 - Auslaufen bis 2070: makroökonomisch nicht stimmig; bleibt als Lauf und Streitpunkt (siehe Wirkung).
 - Strukturfaktoren je Geschlecht bis 2130 getrennt: Das Einkommen je Vollzeitstelle der Frauen überholte jenes der
-  Männer ab 2093 und läge 2130 um rund 12 Prozent darüber (Test
+  Männer ab 2094 und läge 2130 um rund 12 Prozent darüber (Test
   `test_structural_factors_after_2040_by_sex_would_let_women_overtake_men`).
 
 **Wirkung:** Läuft der Strukturfaktor bis 2070 aus, liegen der Fonds 2130 um 5’297’067 Mio. Franken

@@ -72,7 +72,12 @@ const zonesOf = (horizon, from, to) => [
 ];
 
 // Ein kurzer Hinweis auf der Karte (Schlüssel im Textkatalog), wo eine Zahl ohne ihn schwer zu lesen ist.
-const CARD_NOTES = { pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight", emigration: "karte.hinweis.emigration" };
+const CARD_NOTES = {
+  pension_index_wage_weight: "karte.hinweis.pension_index_wage_weight",
+  emigration: "karte.hinweis.emigration",
+  reference_age_men: "karte.hinweis.reference_age",
+  reference_age_women: "karte.hinweis.reference_age",
+};
 
 // Die Karten, auf denen steht, dass die Obergrenze der Auswanderung greift (Entscheid A-1.9).
 const MIGRATION = new Set(["immigration", "emigration"]);
@@ -85,6 +90,10 @@ const CARD_MEANINGS = {
   contribution_years_earlier: "karte.heisst.contribution_years_earlier",
   credit_effect_factor: "karte.heisst.credit_effect_factor",
   couple_pension_cap_factor: "karte.heisst.couple_pension_cap_factor",
+  structural_factor_men: "karte.heisst.structural_factor",
+  structural_factor_women: "karte.heisst.structural_factor",
+  reference_age_pass_through: "karte.heisst.reference_age_pass_through",
+  reference_age_pass_through_labour: "karte.heisst.reference_age_pass_through_labour",
 };
 
 // Rendite und Schuldzins (Entscheide D-2.4 und D-2.5): Der Hinweis nennt das erste Jahr, in dem das Modell Schuldzins statt

@@ -19,18 +19,18 @@ Kosten der Aufhebung ab 2030 (Plafond 200 Prozent) im Modell und beim Bundesrat.
 
 | Jahr | Bundesrat, Mio. Fr. laufend | Bundesrat, % der Ausgaben | Modell, Mio. Fr. laufend | Modell, % der Ausgaben | Abweichung Betrag |
 |---|---|---|---|---|---|
-| 2030 | 4’112 | 6,10 | 4’014 | 6,10 | −2,4 % |
-| 2031 | 4’312 | 6,07 | 4’190 | 6,07 | −2,8 % |
-| 2032 | 4’383 | 6,05 | 4’257 | 6,05 | −2,9 % |
-| 2033 | 4’580 | 6,02 | 4’430 | 6,03 | −3,3 % |
-| 2034 | 4’640 | 6,01 | 4’485 | 6,01 | −3,3 % |
-| 2035 | 4’840 | 5,99 | 4’662 | 5,99 | −3,7 % |
+| 2030 | 4’112 | 6,10 | 4’025 | 6,10 | −2,1 % |
+| 2031 | 4’312 | 6,07 | 4’158 | 6,01 | −3,6 % |
+| 2032 | 4’383 | 6,05 | 4’228 | 5,99 | −3,5 % |
+| 2033 | 4’580 | 6,02 | 4’401 | 5,98 | −3,9 % |
+| 2034 | 4’640 | 6,01 | 4’460 | 5,96 | −3,9 % |
+| 2035 | 4’840 | 5,99 | 4’646 | 5,95 | −4,0 % |
 
 ## Gegenproben
 
-- Wachstum der Kosten zu Preisen von 2025, 2030 bis 2035: Modell +10,5 %, Bundesrat +12,2 % (zu Preisen von 2023).
-- Wachstum 2030 bis 2040: Modell +14,5 %, Studie für das BSV +16,2 % (3,7 und 4,3 Mrd. Franken zu Preisen von 2019).
-- Mittlere Kürzung einer plafonierten Rente: Modell 297 Franken im Monat bei der Minimalrente von 2023, BSV «rund 300 Franken» (2023).
+- Wachstum der Kosten zu Preisen von 2025, 2030 bis 2035: Modell +9,8 %, Bundesrat +12,2 % (zu Preisen von 2023).
+- Wachstum 2030 bis 2040: Modell +14,4 %, Studie für das BSV +16,2 % (3,7 und 4,3 Mrd. Franken zu Preisen von 2019).
+- Mittlere Kürzung einer plafonierten Rente: Modell 301 Franken im Monat bei der Minimalrente von 2023, BSV «rund 300 Franken» (2023).
 
 ## Wirkung bei 175 und 200 Prozent ab 2030
 
@@ -38,9 +38,9 @@ Kosten in Milliarden Franken pro Jahr (laufend und zu Preisen von 2025), Fonds i
 
 | Einstellung | Kosten 2030 | 2040 | 2050 | Kosten 2030, Preise 2025 | 2040 | 2050 | Fonds 2040 | Fonds 2070 | Geld aufgebraucht im Jahr |
 |---|---|---|---|---|---|---|---|---|---|
-| Geltendes Recht (150 %) | – | – | – | – | – | – | 35,8 % | −86,4 % | 2047 |
-| 175 % ab 2030 | 2,97 | 3,75 | 4,69 | 2,86 | 3,27 | 3,70 | −4,6 % | −250,0 % | 2038 |
-| 200 % ab 2030 | 4,01 | 5,08 | 6,35 | 3,87 | 4,43 | 5,01 | −18,1 % | −304,4 % | 2037 |
+| Geltendes Recht (150 %) | – | – | – | – | – | – | 29,8 % | −111,8 % | 2045 |
+| 175 % ab 2030 | 2,98 | 3,76 | 4,72 | 2,87 | 3,28 | 3,73 | −10,2 % | −274,0 % | 2038 |
+| 200 % ab 2030 | 4,03 | 5,09 | 6,39 | 3,88 | 4,43 | 5,04 | −23,5 % | −327,9 % | 2037 |
 
 ## Nur für neue Renten
 
@@ -48,20 +48,20 @@ Kosten der Aufhebung nur für neue Renten im Verhältnis zur Aufhebung für alle
 
 | Jahr | Bundesrat | Modell | Modell ohne Altersprofil |
 |---|---|---|---|
-| 2030 | 8,7 % | 7,7 % | 5,7 % |
-| 2035 | 37,4 % | 37,3 % | 29,2 % |
-| 2040 | – | 58,0 % | 48,0 % |
-| 2050 | – | 86,4 % | 79,3 % |
-| 2060 | – | 98,4 % | 96,8 % |
+| 2030 | 8,7 % | 3,2 % | 3,0 % |
+| 2035 | 37,4 % | 27,1 % | 25,9 % |
+| 2040 | – | 46,8 % | 45,2 % |
+| 2050 | – | 78,8 % | 77,4 % |
+| 2060 | – | 96,6 % | 96,3 % |
 
 Wirkung ab 2030; Kosten in Milliarden Franken zu laufenden Preisen, Fonds in Prozent einer Jahresausgabe.
 
 | Einstellung | Kosten 2030 | 2040 | 2050 | Fonds 2040 | Fonds 2070 | Geld aufgebraucht im Jahr |
 |---|---|---|---|---|---|---|
-| 175 %, alle Renten | 2,97 | 3,75 | 4,69 | −4,6 % | −250,0 % | 2038 |
-| 175 %, neue Renten | 0,23 | 2,18 | 4,06 | 21,0 % | −204,4 % | 2042 |
-| 200 %, alle Renten | 4,01 | 5,08 | 6,35 | −18,1 % | −304,4 % | 2037 |
-| 200 %, neue Renten | 0,31 | 2,94 | 5,48 | 15,9 % | −243,6 % | 2041 |
+| 175 %, alle Renten | 2,98 | 3,76 | 4,72 | −10,2 % | −274,0 % | 2038 |
+| 175 %, neue Renten | 0,09 | 1,76 | 3,72 | 18,8 % | −218,3 % | 2042 |
+| 200 %, alle Renten | 4,03 | 5,09 | 6,39 | −23,5 % | −327,9 % | 2037 |
+| 200 %, neue Renten | 0,13 | 2,38 | 5,03 | 15,0 % | −253,7 % | 2041 |
 
 ## Empfindlichkeit
 
@@ -69,10 +69,10 @@ Plafond ab 2030 mit anderen Werten der Annahmen; Kosten in Milliarden Franken zu
 
 | Annahme | Kosten 2030 | 2040 | 2050 | 2070 | Fonds 2040 | Fonds 2070 |
 |---|---|---|---|---|---|---|
-| 200 %, wie im Modell | 4,01 | 5,08 | 6,35 | 9,67 | −18,1 % | −304,4 % |
-| 200 %, ohne Trend der Anteile, neu geeicht | 4,01 | 5,27 | 6,59 | 10,06 | −19,0 % | −311,0 % |
-| 175 %, wie im Modell | 2,97 | 3,75 | 4,69 | 7,15 | −4,6 % | −250,0 % |
-| 175 %, Form k = 2 (gleichmässig) | 3,01 | 3,81 | 4,76 | 7,26 | −5,2 % | −252,2 % |
+| 200 %, wie im Modell | 4,03 | 5,09 | 6,39 | 9,78 | −23,5 % | −327,9 % |
+| 200 %, ohne Trend der Anteile, neu geeicht | 4,02 | 5,28 | 6,63 | 10,17 | −24,4 % | −334,5 % |
+| 175 %, wie im Modell | 2,98 | 3,76 | 4,72 | 7,24 | −10,2 % | −274,0 % |
+| 175 %, Form k = 2 (gleichmässig) | 3,02 | 3,82 | 4,79 | 7,34 | −10,7 % | −276,2 % |
 
 ## Der Bundesbeitrag geht mit
 
@@ -80,7 +80,7 @@ Aufhebung ab 2030: Der Bund trägt seinen Anteil an den Mehrausgaben von selbst,
 
 | Jahr | Mehrausgaben, Mio. Fr. | Mehr Bundesbeitrag, Mio. Fr. | Anteil |
 |---|---|---|---|
-| 2030 | 4’014 | 811 | 20,2 % |
-| 2035 | 4’662 | 942 | 20,2 % |
-| 2040 | 5’078 | 1’026 | 20,2 % |
-| 2050 | 6’347 | 1’282 | 20,2 % |
+| 2030 | 4’025 | 813 | 20,2 % |
+| 2035 | 4’646 | 938 | 20,2 % |
+| 2040 | 5’087 | 1’028 | 20,2 % |
+| 2050 | 6’387 | 1’290 | 20,2 % |

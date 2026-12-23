@@ -648,7 +648,7 @@ def test_the_numbers_on_a_card_are_those_the_model_computes(
     laeufe = read_json(folder / "laeufe.json")
     texts = read_json(folder / "texte.json")
     model = laeufe["model"]
-    default_year = model["last_year_of_bsv_comparison"]
+    years = (model["last_year_of_bsv_comparison"], build.EXAMPLE_LATE_YEAR)
 
     def ratio(value: float) -> str:
         shown = build.format_quantity(value, "percent_of_expenditure", texts)
@@ -663,11 +663,14 @@ def test_the_numbers_on_a_card_are_those_the_model_computes(
     for example in listed:
         run = web_export.calculate(example["based_on"], web_export.site_settings(example["values"]))
         official = laeufe["runs"][example["based_on"]]
-        year = example.get("year", default_year)
-        place = model["years"].index(year)
-        value = ratio(run["yearly"]["fund_ratio"][place])
-        basis = ratio(official["yearly"]["fund_ratio"][place])
-        assert value != basis, f"{example['id']}: the example changes nothing"
+        words: dict[str, Any] = {}
+        for name, year in zip(("", "_spaet"), years, strict=True):  # every card: the same years
+            place = model["years"].index(year)
+            words[f"jahr{name}"] = year
+            words[f"wert{name}"] = ratio(run["yearly"]["fund_ratio"][place])
+            words[f"basis{name}"] = ratio(official["yearly"]["fund_ratio"][place])
+        assert "year" not in example, f"{example['id']}: no card chooses a year of its own"
+        assert words["wert_spaet"] != words["basis_spaet"], f"{example['id']} changes nothing"
         for shown in (run["landmarks"], official["landmarks"]):
             # «nie» only where money stays invested (decision D-2.1)
             assert shown["fund_used_up_first"] or shown["fund_debt_interest_first"] is None
@@ -677,7 +680,7 @@ def test_the_numbers_on_a_card_are_those_the_model_computes(
         same = used_up == used_up_official
         key = "beispiel.aufgebraucht_gleich" if same else "beispiel.aufgebraucht"
         sentences = [
-            texts["beispiel.fonds"].format(jahr=year, wert=value, basis=basis),
+            texts["beispiel.fonds"].format(**words),
             texts[key].format(wert=used_up, basis=used_up_official),
         ]
         for name in EXAMPLE_PAGES:
@@ -690,6 +693,56 @@ def test_the_numbers_on_a_card_are_those_the_model_computes(
     assert not problems, "\n".join(problems)
 
 
+@pytest.mark.parametrize(
+    ("effects", "turn"),
+    [
+        ([0.0, 5.0, 9.0, 20.0], None),  # the same sign to the end
+        ([0.0, -30.0, -2.0, 0.5, 60.0], 2027),  # costs first, pays off later
+        ([0.0, 40.0, -3.0, -50.0], 2026),
+        ([0.0, -0.9, 30.0], None),  # less than a point has no sign
+        ([0.0, -30.0, 0.4], None),  # and an end below a point none either
+    ],
+)
+def test_the_last_year_with_the_opposite_sign_of_the_end(
+    effects: list[float], turn: int | None
+) -> None:
+    official = [50.0] * len(effects)
+    own = [level + effect for level, effect in zip(official, effects, strict=True)]
+    years = list(range(2025, 2025 + len(effects)))
+    assert build.turning_year(own, official, years) == turn
+
+
+def test_a_card_says_so_when_its_effect_turns_after_the_years_it_shows(
+    built: Built, pages: dict[str, PageParser], listed: list[dict[str, Any]]
+) -> None:
+    """The pots cost the fund for a century of the model and help it in its last years only: a card
+    with 2040 and 2070 alone would hide the end, one with 2130 alone the way there."""
+    laeufe = read_json(built.dist / "daten" / "laeufe.json")
+    years, turning = laeufe["model"]["years"], []
+    for example in listed:
+        own = read_json(built.dist / "daten" / f"beispiel-{example['id']}.json")
+        official = laeufe["runs"][example["based_on"]]["yearly"]["fund_ratio"]
+        turn = build.turning_year(own["yearly"]["fund_ratio"], official, years)
+        for name in EXAMPLE_PAGES:
+            text = unescape(TAG.sub("", card(pages[name], example["id"])))
+            assert ("Am Ende der Rechnung" in text) == (turn is not None), example["id"]
+            if turn is not None:
+                assert f"Bis {turn} steht der Fonds tiefer" in text, text
+                assert f"ab {turn + 1} höher" in text, text
+        turning += [example["id"]] if turn is not None else []
+    assert turning == ["kapital_pro_geburt"]
+
+
+def test_the_card_of_the_pots_names_who_pays_and_what_the_result_hangs_on(
+    pages: dict[str, PageParser],
+) -> None:
+    for name in EXAMPLE_PAGES:
+        text = unescape(TAG.sub("", card(pages[name], "kapital_pro_geburt")))
+        assert f"der Bund trägt davon 20,2{build.NARROW_SPACE}%" in text, text
+        assert "hängt an der Rendite der Töpfe" in text, text
+        assert re.search(r"Unter rund \d,\d\s%", text), text
+
+
 def test_the_card_of_the_reference_age_shows_the_upper_limit_and_what_the_saving_is_made_of(
     pages: dict[str, PageParser], listed: list[dict[str, Any]], built: Built
 ) -> None:
@@ -700,18 +753,19 @@ def test_the_card_of_the_reference_age_shows_the_upper_limit_and_what_the_saving
     upper = web_export.calculate(
         example["based_on"], web_export.site_settings({**example["values"], **example["upper"]})
     )
-    year = example.get(
-        "year",
-        read_json(built.dist / "daten" / "laeufe.json")["model"]["last_year_of_bsv_comparison"],
-    )
-    place = read_json(built.dist / "daten" / "laeufe.json")["model"]["years"].index(year)
-    shown = build.format_quantity(
-        upper["yearly"]["fund_ratio"][place], "percent_of_expenditure", texts
-    )
+    model = read_json(built.dist / "daten" / "laeufe.json")["model"]
+    shown = [
+        build.format_quantity(
+            upper["yearly"]["fund_ratio"][model["years"].index(year)],
+            "percent_of_expenditure",
+            texts,
+        ).replace(" ", build.NARROW_SPACE)
+        for year in (model["last_year_of_bsv_comparison"], build.EXAMPLE_LATE_YEAR)
+    ]
     for name in EXAMPLE_PAGES:
         text = unescape(TAG.sub("", card(pages[name], "referenzalter_66")))
         assert "ab 2030" in text and "3 Monate" in text and "ab 2033" in text, text
-        assert shown.replace(" ", build.NARROW_SPACE) in text, (name, shown)
+        assert all(value in text for value in shown), (name, shown)
         assert "gegen ein Defizit des Basisfalls von" in text, text
         assert "Der Bundesbeitrag sinkt um" in text, text
         assert ".." not in text, text  # no unit ends a sentence twice («Fr..»)
@@ -833,6 +887,14 @@ def test_the_run_list_is_ordered_by_subject_or_by_effect_and_opens_the_run_of_th
     assert set(re.findall(r"\bdistances\.(\w+)", script)) == {"get", "set"}
 
 
+@pytest.mark.parametrize("name", ["kopf", "annahmen", "szenarien"])
+def test_a_link_with_an_umlaut_opens_its_folded_place(name: str) -> None:
+    """The browser writes «ü» in the address as «%C3%BC». The question «Wie gut waren frühere
+    Prognosen?» stayed folded when a link or the search led to it."""
+    script = (SCRIPT_DIR / f"{name}.js").read_text(encoding="utf-8")
+    assert "decodeURIComponent(location.hash.slice(1))" in script
+
+
 def view_links(page: PageParser) -> list[tuple[str, dict[str, str]]]:
     """The links of a page that set a view of the figures: (target page, settings)."""
     links = []
@@ -942,6 +1004,17 @@ def test_the_chart_stays_in_view_on_the_computer_and_scrolls_on_the_phone_and_in
     assert "rechner-streifen" not in script + css  # the strip is gone: the chart is always in view
     assert "showModal" not in script and "trapFocus" not in script
     assert "quantityPoints" in script  # the tiles read the values of the run
+
+
+def test_a_box_in_the_narrow_column_of_the_calculator_uses_its_width() -> None:
+    """The tiles of the start page and the numbers under a figure share a class. The grid of the
+    tiles squeezed the chances under the fan into a third of the column, and the table «Wer zahlt
+    was?» was wider than the column beside the cards, on a wide screen too."""
+    css = CSS_FILE.read_text(encoding="utf-8")
+    assert re.search(r"^ul\.kennzahlen \{ display: grid;", css, re.M)
+    assert not re.search(r"^\.kennzahlen \{[^}]*grid", css, re.M)
+    assert ".toepfe { container-type: inline-size; }" in css
+    assert re.search(r"@container \(max-width: 36rem\) \{\s*\.wer-zahlt thead", css)
 
 
 def test_the_calculator_loads_when_the_page_opens_and_keeps_the_values_set_before_the_start() -> (

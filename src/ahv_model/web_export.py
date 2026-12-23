@@ -601,12 +601,12 @@ and shares, and the files stay small."""
 def growth(yearly: pd.DataFrame) -> dict[str, list[float]]:
     """The growth of the expenditure since the base year by cause (decision C-4.6).
 
-    ``total`` and one entry per cause of :data:`ahv_model.expenditure_growth.CAUSES`, million
-    francs at current prices per model year; the causes add up to ``total``. The page has no line
-    for the payments into the pots yet, so ``other`` still contains them; ``pots`` names its part.
+    ``total`` and one entry per cause of :data:`ahv_model.expenditure_growth.CAUSES` and ``pots``,
+    the payments into the pots minus the pensions they replace; million francs at current prices
+    per model year. The causes and ``pots`` add up to ``total``. The page shows the line of the
+    pots where it is not zero.
     """
     causes = growth_causes(yearly)
-    causes["other"] = causes["other"] + causes["pots"]
     return {
         name: [round(float(v), GROWTH_DECIMALS) for v in causes[name]]
         for name in ("total", *CAUSES, "pots")
@@ -2030,6 +2030,37 @@ def default_pot_returns() -> dict[str, float]:
     """
     resolved = resolved_settings(BASE, {})
     return {pot: pot_real_return(resolved, pot) for pot in web_pots.POTS}
+
+
+BREAK_EVEN_STEP = 1e-4
+"""How exactly :func:`pot_break_even_return` finds the nominal return (a hundredth of a point)."""
+
+
+def pot_break_even_return(based_on: str, values: Mapping[str, Setting]) -> float:
+    """The real return of the pots from which on the AHV fund stands higher in the last year.
+
+    Both pots earn the same nominal return. Below the value found, a fund with the payments and the
+    relief of the pots in ``values`` ends the model years lower than without them, in percent of one
+    year's expenditure; the return of the pots decides between the two (decision D-5.2). Found by
+    halving the range of the slider, so it takes about ten runs.
+    """
+    names = [f"{pot}_nominal_return" for pot in web_pots.POTS]
+
+    def end(settings: Mapping[str, Setting]) -> tuple[ResolvedParameters, float]:
+        resolved = resolved_settings(based_on, settings)
+        return resolved, float(run(resolved).yearly["fund_ratio"].iloc[-1])
+
+    without = end({name: v for name, v in values.items() if not name.startswith(web_pots.POTS)})[1]
+    slider = inputs().parameter_set[names[0]].slider
+    if slider is None:
+        raise ValueError(names[0])
+    low, high = slider.min, slider.max
+    resolved = resolved_settings(based_on, {})
+    while high - low > BREAK_EVEN_STEP:
+        middle = (low + high) / 2
+        resolved, ratio = end({**values, **dict.fromkeys(names, middle)})
+        low, high = (middle, high) if ratio < without else (low, middle)
+    return pot_real_return(resolved, web_pots.POTS[0])
 
 
 @cache

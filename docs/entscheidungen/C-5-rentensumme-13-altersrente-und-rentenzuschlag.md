@@ -1,6 +1,6 @@
 # C-5 Rentensumme, 13. Altersrente und Rentenzuschlag
 
-Teil von [C Leistungen](README.md#c-leistungen). Begriffe: [Begriffe und Abkürzungen](README.md#begriffe). Wie aus dem Bestand im Dezember die Renten eines ganzen Jahres
+Teil von [C Leistungen](README.md#c-leistungen). Begriffe: [Begriffe und Abkürzungen](README.md#begriffe). Wie aus den Beständen zweier Jahresenden die Renten eines ganzen Jahres
 werden, wie das Modell das Startjahr an der Betriebsrechnung misst, und wie es die 13. Altersrente und den
 Rentenzuschlag der Übergangsgeneration (AHV 21) rechnet.
 
@@ -10,42 +10,28 @@ Rentenzuschlag der Übergangsgeneration (AHV 21) rechnet.
 
 **Frage:** Wie wird aus dem Rentenbestand im Dezember die Rentensumme eines ganzen Jahres?
 
-**Entscheid:** Die Renten eines Jahres sind zwölf Monatsrenten mal den Bestand im Dezember mal einen festen Faktor,
-mit dem offenen Vorbehalt, dass die Daten diesen Weg nicht vom Mittel zweier Dezember trennen.
+**Entscheid:** Nicht mehr aus dem Dezember allein. Seit Version 1.1 gilt das Mittel der Bestände am 1. Januar und am Ende des
+Jahres (Entscheid C-5.8). Bis Version 1.0 waren es zwölf Monatsrenten mal den Bestand im Dezember.
 
-1. $A_{\text{ord}}(t) = \kappa_R \cdot 12 \cdot m_{\min}(t) \cdot Z(t)$, mit dem Bestand $Z(t)$ in Minimalrenten und
-   dem Faktor $\kappa_R$ aus
+1. $A_{\text{ord}}(t) = \kappa_R \cdot 12 \cdot m_{\min}(t) \cdot \bar Z(t)$, mit dem Mittel $\bar Z(t)$ der beiden Bestände in
+   Minimalrenten und dem Faktor $\kappa_R$ aus
    [Entscheid C-5.2 (Kalibrierungsfaktor der Renten)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-2).
-2. Vorbehalt: Der Faktor ist 2025 gemessen und enthält den Unterschied zwischen Dezemberbestand und Jahresmittel beim
-   Wachstum der Jahre 2015 bis 2025. Wächst der Bestand später langsamer, kann er die Ausgaben unterschätzen.
-3. Beide Wege stehen mit ihrer Wirkung auf Ausgaben, Umlageergebnis und Fonds im Methodenbericht. Der Basisfall
-   bleibt beim Dezemberbestand, solange ein Fehler nicht belegt ist.
-4. Die 13. Altersrente rechnet nach bezogenen Monaten
-   ([Entscheid C-5.3 (13. Altersrente)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-3)), der
-   Rentenzuschlag mit dem Mittel zweier Jahresenden
-   ([Entscheid C-5.5 (Rentenzuschlag: Bemessung und Anpassung)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-5)).
+2. Die Regel, ihre Belege und ihre Wirkung stehen in
+   [Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8).
+3. Mit dem Schalter `amounts_from_two_year_ends` = 0 rechnet das Modell wie früher.
 
 **Begründung:** Die AHV-Statistik zählt die Renten im Dezember, die Betriebsrechnung bucht die Renten des ganzen
-Jahres. Nach der Zahlungsweise läge das Mittel der Bestände am Ende des Vorjahres und des Jahres näher, weil Renten
-über das ganze Jahr fliessen. Die Daten trennen die beiden Wege aber nicht. Netto der Rückerstattungsforderungen, wie
-der Faktor gemessen ist, lag das Verhältnis der gebuchten ordentlichen Renten zum Dezemberbestand mal zwölf 2016 bis
-2024 bei 0,9947 bis 0,9965, zum Mittel zweier Dezember bei 1,0032 bis 1,0051; dabei ist der Dezember des Vorjahres auf
-die Minimalrente des Jahres gehoben, damit eine Anpassung am 1. Januar nicht als Wachstum zählt. Beide Verhältnisse
-schwanken ähnlich wenig (Spanne 0,0018 und 0,0019).
+Jahres. Renten fliessen über das ganze Jahr, darum liegt das Mittel der Bestände am Ende des Vorjahres und des Jahres näher.
+Bis Version 1.0 blieb das Modell trotzdem beim Dezember, wie das Basismodell des BSV, weil die Jahre 2016 bis 2024 die beiden Wege nicht
+trennen. In diesen Jahren lag das Verhältnis der gebuchten ordentlichen Renten zum Dezemberbestand mal zwölf bei 0,9947 bis
+0,9965 und zum Mittel zweier Dezember bei 1,0032 bis 1,0051. Beide schwanken ähnlich wenig (Spanne 0,0018 und 0,0019), weil der
+Bestand jedes Jahr fast gleich stark wuchs.
 
-Ein Test trennt die Wege im Prinzip: Wären die gebuchten Renten der Dezemberbestand mal einem festen Faktor, hätte das
-Verhältnis zum Dezemberbestand gegen das reale Wachstum des Bestands die Steigung 0 und jenes zum Mittel +0,5; wären
-sie das Mittel mal einem festen Faktor, −0,5 und 0. Gemessen sind −0,21 ± 0,13 und +0,28 ± 0,13, also dazwischen.
-Keiner der beiden Wege wird getroffen. Der Unterschied zählt, weil der Bestand 2015 bis 2025 real um 1,6 bis 2,1
-Prozent pro Jahr wuchs, im Modell 2040 aber nur noch um 0,74, 2070 um 0,62 und 2130 um 0,36 Prozent. Wächst der
+Mit den Jahren ab 2005 trennen die Daten: Das Verhältnis zum Dezember hängt am Wachstum des Bestands, jenes zum Mittel nicht
+([Entscheid C-5.8](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)). Der Unterschied zählt, weil der Bestand 2015 bis 2025 real um 1,6 bis 2,1
+Prozent pro Jahr wuchs, im Modell 2040 aber nur noch um 0,78, 2070 um 0,60 und 2130 um 0,36 Prozent. Wächst der
 Bestand um $g$, liegt das Jahresmittel etwa um $g/2$ unter dem Dezemberbestand. Ein fester Faktor auf dem
-Dezemberbestand passt darum nur bei ähnlichem Wachstum.
-
-Der Basisfall bleibt beim Dezemberbestand mal zwölf, wie im Basismodell des BSV. Ein Fehler dieser Rechnung ist nicht
-belegt, und ein Wechsel hätte grosse Wirkung: Das Vorzeichen des Fonds 2130 kehrte sich. Eine Annahme mit dieser
-Wirkung braucht einen Beleg, nicht nur Plausibilität. Darum stehen beide Wege offen nebeneinander, mit dem Vorbehalt
-im Parameter. Das ist ein Streitpunkt im Kapitel «Unklarheiten und Streitpunkte» des Methodenberichts
-([Entscheid L-3.4 (Unklarheiten und Streitpunkte)](L-3-sensitivitaet-und-unsicherheit.md#l-3-4)).
+Dezemberbestand passt darum nur bei ähnlichem Wachstum und unterschätzt später die Ausgaben.
 
 **Quellen:**
 
@@ -58,24 +44,19 @@ im Parameter. Das ist ein Streitpunkt im Kapitel «Unklarheiten und Streitpunkte
 
 **Verworfene Alternativen:**
 
-- Mittel zweier Dezember mit festem Faktor als Basisfall: Die Daten belegen es nicht besser; es steht als Alternative
-  mit Wirkung daneben.
+- Dezemberbestand mal zwölf mit festem Faktor (bis Version 1.0): Der Faktor enthält das Wachstum des Bestands von 2025 und trägt
+  es bis 2130 weiter, obwohl der Bestand später langsamer wächst.
 - Faktor je Jahr, der dem Wachstum folgt: wäre ein Zeitpfad eines Kalibrierungsfaktors; ein Faktor hat einen Wert für
   alle Jahre ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4)).
 
-**Wirkung:** Mit dem Mittel zweier Dezember und dem Faktor, den es 2025 braucht, lägen die Ausgaben 2027 bis 2032 um
-bis zu 0,3 Prozent tiefer (am meisten 2029), danach höher: 2040 um 0,5, 2070 um 0,6 und 2130 um 0,7 Prozent,
-höchstens 0,7 Prozent (2090). Das Umlageergebnis änderte sich 2040, 2070 und 2130 um −0,4, −0,4 und −0,6
-Prozentpunkte einer Jahresausgabe, der Fonds um −1,5, −15,0 und −77,6 Punkte; der Fonds 2130 wäre −247’593 statt
-+132’249 Mio. Franken (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Streitpunkt: Renten
-eines Jahres aus dem Dezemberbestand oder dem Jahresmittel»; gerechnet von `uv run ahv build-docs` mit den Funktionen
-`december_mean_alternative` und `december_mean_factor` in `src/ahv_model/docs_finance.py`).
+**Wirkung:** steht in [Entscheid C-5.8](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8), dort zusammen mit den Beiträgen,
+die derselben Regel folgen.
 
-**Im Modell:** Parameter `pension_calibration` (der Vorbehalt steht in seiner Beschreibung). Gleichung
+**Im Modell:** Schalter `amounts_from_two_year_ends`, Parameter `pension_calibration`. Gleichung
 `@eq-rentensumme` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/yearly_amounts.py`, Funktionen
 `yearly_amount` und `paid_in_year`.
 
-**Regler:** nein für die Rechenweise. Die Alternative rechnet der Bericht als eigenen Lauf; der Faktor selbst hat einen
+**Regler:** nein für die Rechenweise. Der Faktor selbst hat einen
 Regler ([Entscheid C-5.2 (Kalibrierungsfaktor der Renten)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-2)).
 
 **Geprüft:** `tests/test_benefits_other.py` (`test_yearly_amount_is_twelve_monthly_minimum_pensions_times_the_december_stock`,
@@ -93,17 +74,20 @@ mit dem Mittel zweier Dezember lässt das Basisjahr und seinen Faktor unverände
 
 **Frage:** Wie trifft das Modell die gebuchten ordentlichen Renten im Startjahr?
 
-**Entscheid:** Ein einziger, zeitlich fester Faktor von 0,994611 auf alle Renten sorgt dafür, dass die ordentlichen
+**Entscheid:** Ein einziger, zeitlich fester Faktor von 1,003481 auf alle Renten sorgt dafür, dass die ordentlichen
 Renten 2025 die Betriebsrechnung treffen.
 
-1. $\kappa_R$ = (52’092,06 − 5,01) / 52’369,29 = 0,994611: gebuchte ordentliche Renten 2025 ohne die eigens
-   gerechneten Rentenzuschläge, geteilt durch den Dezemberbestand mal zwölf, in Mio. Franken.
+1. $\kappa_R$ = (52’092,06 − 6,01) / 51’905,39 = 1,003481: gebuchte ordentliche Renten 2025 ohne die eigens
+   gerechneten Rentenzuschläge, geteilt durch zwölf Monatsrenten mal das Mittel der Bestände vom Dezember 2024 und 2025, in Mio.
+   Franken.
 2. Der Faktor ist netto der Rückerstattungsforderungen gemessen.
 3. Er gilt auch für die 13. Altersrente und für die Renten der Verstorbenen.
 4. Ein Wert für alle Jahre und Szenarien; eine Szenariodatei darf ihm keinen Zeitpfad geben.
 
-**Begründung:** Die Statistik eines Monats und die Rechnung eines Jahres unterscheiden sich: durch Zu- und Abgänge im
-Lauf des Jahres, Nachzahlungen, Rückforderungen und Abgrenzungen der Rechnungslegung. Keine Quelle weist diese Teile
+_Der Wert gilt ab Version 1.1._ Vorher war er 0,994611, gemessen am Bestand vom Dezember mal zwölf.
+
+**Begründung:** Statistik und Rechnung unterscheiden sich, auch wenn beide das ganze Jahr zählen: durch
+Nachzahlungen, Rückforderungen und Abgrenzungen der Rechnungslegung. Keine Quelle weist diese Teile
 aus. Ein fester Faktor, im Basisjahr gemessen, lässt den Start stimmen, ohne den Verlauf zu biegen. Ein Faktor je
 Jahr, etwa auf den Verlauf des BSV, machte den Abgleich wertlos
 ([Entscheid V-1.3 (Die Vergangenheit prüft, sie eicht nicht)](V-1-grundsaetze.md#v-1-3)). Je Modul gibt es höchstens
@@ -112,23 +96,23 @@ einen Faktor ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grund
 Seit 2025 verrechnet die Rechnungslegung die Rückerstattungsforderungen mit den ordentlichen Renten; in der alten
 standen sie als eigener negativer Posten (2016 bis 2024 zwischen −414 und −597 Mio. Franken). Der Faktor ist an der
 neuen Rechnung gemessen und gilt darum netto; die Rückrechnung vergleicht die alten Jahre ebenfalls netto. Die
-Rentenzuschläge der Übergangsgeneration rechnet das Modell eigens (2025: 5,01 Mio. Franken); sie stehen nicht im
-Bestand und werden vor dem Teilen abgezogen. Darum ist der Faktor etwas kleiner als das reine Verhältnis 0,9947.
+Rentenzuschläge der Übergangsgeneration rechnet das Modell eigens (2025: 6,01 Mio. Franken); sie stehen nicht im
+Bestand und werden vor dem Teilen abgezogen. Darum ist der Faktor etwas kleiner als das reine Verhältnis 1,0036.
 
-Der Faktor ist stabil: In den fünf rollierenden Rückrechnungen liegen 27 von 30 Verhältnissen innerhalb ±0,5 Punkte
-um ihn, die Steigung beträgt −0,030 ± 0,008 Punkte je Jahr Horizont. Auf die 13. Altersrente trägt er das Niveau der
+Der Faktor ist recht stabil: In den fünf rollierenden Rückrechnungen liegen 27 von 30 Verhältnissen innerhalb ±0,5 Punkte
+um ihn. Die Steigung beträgt −0,047 ± 0,010 Punkte je Jahr Horizont, knapp unter der Grenze von 0,05. Auf die 13. Altersrente trägt er das Niveau der
 Rechnung auf eine Leistung, die es 2015 bis 2025 nicht gab; das ist mit dem Wortlaut des Gesetzes vereinbar, «ein
-Zwölftel der im betreffenden Kalenderjahr bezogenen Altersrente» (Art. 34ter Abs. 2 AHVG). Zum Vorbehalt beim
-Wachstum des Bestands:
-[Entscheid C-5.1 (Renten eines Jahres: Dezember mal zwölf)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1).
+Zwölftel der im betreffenden Kalenderjahr bezogenen Altersrente» (Art. 34ter Abs. 2 AHVG). Am Bestand vom Dezember
+gemessen hinge der Faktor am Wachstum des Bestands im Jahr 2025
+([Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)).
 
 **Quellen:**
 
 - `bsv_svs_2026_ahv_finanzen` (BSV, AHV 2: Finanzen im Detail), Fundstelle: Blatt «AHV_AVS_2.2», Zelle CD26
   (Ordentliche Renten 2025: 52’092,06 Mio. Franken).
 - `bfs_ahv_renten_alter` und `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit` (BFS, AHV-Renten), Fundstelle: Würfel
-  px-x-1305000000_103 und px-x-1305000000_101, Rentensummen im Dezember 2025 (Bestand mal zwölf: 52’369,29 Mio.
-  Franken).
+  px-x-1305000000_103 und px-x-1305000000_101, Rentensummen im Dezember 2024 und 2025 (Mittel der Bestände mal zwölf: 51’905,39
+  Mio. Franken).
 - `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 34ter Abs. 2, S. 28.
 
 **Verworfene Alternativen:**
@@ -137,13 +121,13 @@ Wachstum des Bestands:
 - Kein Faktor (Wert 1): Der Start widerspräche der Betriebsrechnung; Wirkung unten.
 - Faktor brutto der Rückerstattungen: misst an der alten Rechnungslegung; der Sprung 2024 kommt allein von der
   Verrechnung.
-- Faktor auf dem Mittel zweier Dezember:
+- Faktor auf dem Bestand vom Dezember (bis Version 1.0):
   [Entscheid C-5.1 (Renten eines Jahres: Dezember mal zwölf)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1).
 
-**Wirkung:** Ohne Faktor lägen die Ausgaben 2040, 2070 und 2130 um je 0,53 Prozent höher, und 14 von 15 Jahren
+**Wirkung:** Ohne Faktor lägen die Ausgaben 2040, 2070 und 2130 um je 0,34 Prozent tiefer, und 15 von 15 Jahren
 lägen innerhalb ±1 Prozent neben dem BSV (Methodenbericht, Kapitel «Leistungen», Tabelle der Alternativen). Das
-Umlageergebnis läge 2040, 2070 und 2130 um 0,4, 0,4 und 0,5 Prozentpunkte einer Jahresausgabe tiefer, der Fonds um
-6,7, 22,7 und 83,6 Punkte (Kapitel «Unklarheiten und Streitpunkte», Tabelle «Wirkung der Alternativen»; beides
+Umlageergebnis läge 2040, 2070 und 2130 um je 0,3 Prozentpunkte einer Jahresausgabe höher, der Fonds um
+4,3, 14,5 und 53,3 Punkte (Kapitel «Unklarheiten und Streitpunkte», Tabelle «Wirkung der Alternativen»; beides
 gerechnet von `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `pension_calibration` (`kind: calibration`, `set_by: KI (Claude)`,
@@ -151,7 +135,7 @@ gerechnet von `uv run ahv build-docs`).
 `@eq-rentensumme` im Kapitel «Leistungen». Code: `src/ahv_model/benefits/yearly_amounts.py`, Funktion `paid_in_year`;
 `src/ahv_model/back_calculation.py`, Funktionen `calibration_ratios` und `check_calibration`.
 
-**Regler:** ja, `pension_calibration` (0,985 bis 1,005), ein Wert für alle Jahre.
+**Regler:** ja, `pension_calibration` (0,985 bis 1,015), ein Wert für alle Jahre.
 
 **Geprüft:** `tests/test_benefits_model.py` (`test_calibration_factor_is_close_to_one`,
 `test_expenditure_2025_meets_the_accounts_item_by_item`); `tests/test_benefits_docs.py`
@@ -183,11 +167,11 @@ von Januar bis November sterben.
 entspricht einem Zwölftel der im Kalenderjahr bezogenen Altersrente (Art. 34ter Abs. 1 und 2 AHVG). Der Anspruch auf
 die Altersrente erlischt mit dem Tod. Die Botschaft hält fest, dass wer zwischen Januar und November stirbt, im
 Dezember keine Altersrente und damit keine 13. Altersrente hat. Das Modell rechnet die Altersrenten eines Jahres aus
-dem Dezemberbestand mal zwölf und zieht die fehlenden Monate der Verstorbenen eigens ab. Bei gleichmässig verteilten
+dem Mittel zweier Jahresenden ([Entscheid C-5.8](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)). Darin zählen neue Renten
+und die Renten der Verstorbenen je mit den bezogenen Monaten. Die Monate der Verstorbenen zieht das Modell wieder ab. Bei gleichmässig verteilten
 Todesfällen sterben elf Zwölftel der Verstorbenen eines Jahres vor Dezember, und eine Rente läuft bis zum Sterbemonat,
-im Mittel also sechs Monate. Die Monate neuer Renten stecken im Kalibrierungsfaktor, der die Renten des ganzen Jahres
-2025 trifft. Die Todesfälle kommen aus der Sterblichkeit der Demografie; im Ausland gilt derselbe Anteil, weil das
-Alter der Beziehenden dort nicht publiziert ist.
+im Mittel also sechs Monate. Die Todesfälle kommen aus der Sterblichkeit der Demografie; im Ausland gilt derselbe Anteil, weil das
+Modell das Alter der Beziehenden dort nicht führt ([Entscheid C-6.1](C-6-renten-im-ausland.md#c-6-1)).
 
 Der Rentenzuschlag der Übergangsgeneration gehört nach der Botschaft nicht zur Altersrente; auf ihm wird keine
 13. Altersrente gewährt. Hinterlassenen-, Kinder- und Zusatzrenten sind keine Altersrenten. Eine eigene Prüfschwelle
@@ -206,10 +190,10 @@ Altersrenten, und die Schwelle gilt für die Ausgaben
 **Verworfene Alternativen:**
 
 - Auch Todesfälle im Dezember ohne Anspruch: widerspricht dem Gesetz, der Anspruch besteht im Sterbemonat noch.
-- Ein Zwölftel des Dezemberbestands mal zwölf ohne Abzug: zählte die Verstorbenen mit.
+- Ein Zwölftel der Altersrenten des Jahres ohne Abzug: zählte die Verstorbenen mit.
 - Eigene Prüfschwelle für die 13. Altersrente: Ihre Abweichung ist jene der Altersrenten.
 
-**Wirkung:** Die 13. Altersrente kostet 2026 4’133 Mio. Franken; der Anteil der Altersrenten ohne Anspruch beträgt
+**Wirkung:** Die 13. Altersrente kostet 2026 4’138 Mio. Franken; der Anteil der Altersrenten ohne Anspruch beträgt
 2026 1,6 Prozent (Methodenbericht, Kapitel «Leistungen», Abschnitt «13. Altersrente»; gerechnet von
 `uv run ahv build-docs`).
 
@@ -274,8 +258,8 @@ oder am ersten Jahr mit einem Anteil, verschöbe ein Regler den Zuschlag auf and
   S. 32 (Vorbezug der Übergangsgeneration).
 - `as_2023_92` (Fedlex, AHV 21), Fundstelle: S. 3–4, Art. 34bis Abs. 2 und 3; S. 9, Ziff. V Abs. 4 (Art. 34bis und 40c
   gelten neun Jahre); S. 10, Inkraftsetzung (vom 1. Januar 2025 bis zum 31. Dezember 2033).
-- BSV, «AHV 21: Wer nutzt den flexiblen Rentenbezug?» (CHSS, 26.5.2026), Grafik 1 (10’083 Vorbezüge des Jahrgangs 1961) und Text
-  (67’600 Frauen des Jahrgangs 1959), noch ins Quellenverzeichnis aufzunehmen.
+- `bsv_chss_flexibler_rentenbezug_2026` (BSV, «AHV 21: Wer nutzt den flexiblen Rentenbezug?», CHSS, 26.5.2026), Fundstelle: Grafik 1
+  (10’083 Vorbezüge des Jahrgangs 1961) und Text (67’600 Frauen des Jahrgangs 1959).
 - `bfs_staendige_wohnbevoelkerung_alter` (BFS, ständige Wohnbevölkerung nach Alter), Fundstelle: Würfel
   px-x-0102030000_101, Jahr 2025, Geschlecht «Frau», Alter «64 Jahre» (57’121) und «66 Jahre» (52’942).
 
@@ -290,7 +274,7 @@ oder am ersten Jahr mit einem Anteil, verschöbe ein Regler den Zuschlag auf and
   den Zuschlag auf andere Jahrgänge.
 
 **Wirkung:** Ohne den Jahrgang 1969 wären die Zuschläge ab 2036 um bis zu 18 Mio. Franken pro Jahr tiefer (0,02
-Prozent der Ausgaben). Bezöge niemand vor, wären die Zuschläge 15 Prozent höher (Methodenbericht, Kapitel
+Prozent der Ausgaben). Bezöge niemand vor, wären die Zuschläge 17 Prozent höher (Methodenbericht, Kapitel
 «Leistungen», Abschnitt «Rentenzuschlag der Übergangsgeneration (AHV 21)», und Kapitel «Unklarheiten und Streitpunkte»,
 Abschnitt «Weitere Annahmen von Modul C»; gerechnet von `uv run ahv build-docs`).
 
@@ -333,10 +317,10 @@ gehört er nicht zur Altersrente; auf ihm wird keine 13. Altersrente gewährt. D
 nicht in Minimalrenten; in Minimalrenten gemessen schrumpft er mit jeder Anpassung.
 
 Der Zuschlag läuft 2025 neu an. Der Dezemberbestand mal zwölf überschätzte die Anlaufjahre, weil der Bestand im
-Lauf des Jahres erst wächst; darum zählt hier das Mittel zweier Jahresenden. Im Ausland folgt der Zuschlag dem
+Lauf des Jahres erst wächst; darum zählte hier schon bis Version 1.0 das Mittel zweier Jahresenden, das heute für alle Renten gilt. Im Ausland folgt der Zuschlag dem
 Verhältnis der Rentensummen der Frauen, das die dort kürzere Beitragsdauer enthält. Den Kalibrierungsfaktor misst das
 Modell an Renten, in denen der Zuschlag 2025 fast fehlt; trüge er den Faktor, verzerrte er ihn. Ob die Rentensummen
-der Statistik 2025 den Zuschlag enthalten, sagt die Statistik nicht; 2025 ist er klein (5,01 Mio. Franken).
+der Statistik 2025 den Zuschlag enthalten, sagt die Statistik nicht; 2025 ist er klein (6,01 Mio. Franken).
 
 **Quellen:**
 
@@ -351,7 +335,7 @@ der Statistik 2025 den Zuschlag enthalten, sagt die Statistik nicht; 2025 ist er
 - Zuschlag aus dem Dezemberbestand mal zwölf: überschätzte die Anlaufjahre.
 - Zuschlag im Kalibrierungsfaktor: verzerrte den Faktor, der an den Renten 2025 gemessen ist.
 
-**Wirkung:** Der Zuschlag erreicht 2035 mit 410 Mio. Franken seinen Höchstwert (Methodenbericht, Kapitel «Leistungen»,
+**Wirkung:** Der Zuschlag erreicht 2035 mit 402 Mio. Franken seinen Höchstwert (Methodenbericht, Kapitel «Leistungen»,
 Abschnitt «Rentenzuschlag der Übergangsgeneration (AHV 21)»; gerechnet von `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `transition_supplement_share`. Gleichung `@eq-rentenzuschlag` im Kapitel «Leistungen». Code:
@@ -405,7 +389,7 @@ darum sinken. Das Modell kennt nur den mittleren Zuschlag, weil es keine Einkomm
   0,390 · 160 + 0,249 · 100 + 0,361 · 50): eine Vermutung ohne Daten zu den Jahrgängen; sie steht als Alternative mit
   Wirkung.
 
-**Wirkung:** Mit 105 Franken wären es im Höchstjahr 2035 rund 39 Mio. Franken oder 0,05 Prozent der Ausgaben weniger.
+**Wirkung:** Mit 105 Franken wären es im Höchstjahr 2035 rund 38 Mio. Franken oder 0,05 Prozent der Ausgaben weniger.
 Die Ausgaben 2040 lägen mit 50 Franken um 0,26 Prozent tiefer, mit 105 Franken um 0,04 Prozent tiefer und mit 160
 Franken um 0,17 Prozent höher; 2070 und 2130 wirkt die Annahme gerundet nicht mehr (Methodenbericht, Kapitel
 «Leistungen», Abschnitt «Rentenzuschlag der Übergangsgeneration (AHV 21)» und Tabelle der Alternativen; gerechnet von
@@ -456,7 +440,7 @@ den mittleren Zuschlag und rechnet es nicht.
 - Keine Kürzung (Verhältnis 1): widerspricht der Verordnung; Wirkung unten.
 - Aufrunden auf ganze Franken rechnen: braucht die Zuschläge je Person.
 
-**Wirkung:** Ohne Kürzung wären die Zuschläge 5 Prozent höher, im Höchstjahr 2035 rund 22 Mio. Franken (Methodenbericht,
+**Wirkung:** Ohne Kürzung wären die Zuschläge 5 Prozent höher, im Höchstjahr 2035 rund 21 Mio. Franken (Methodenbericht,
 Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Weitere Annahmen von Modul C»; gerechnet von
 `uv run ahv build-docs`).
 
@@ -547,12 +531,13 @@ zu vorsichtig.
 - Erwerbsquoten der Arbeitskräfteerhebung mal Bevölkerung (0,65 und 1,00 Prozent): Jahresmittel und Stichprobe, trifft die Beiträge am
   schlechtesten (0,77 Prozent daneben).
 
-**Wirkung:** Gegen den Dezember mal zwölf liegt der Fonds im Basisfall 2040 um 4 und 2070 um 19 Punkte tiefer. Die Wirkung eines
+**Wirkung:** Gegen den Dezember mal zwölf liegt der Fonds im Basisfall 2040 um 4,5 und 2070 um 18,8 Punkte tiefer, die Ausgaben sind 2040
+um 448 und 2070 um 960 Mio. Franken höher. Die Wirkung eines
 höheren Referenzalters ist im ersten Jahr halb so gross, jene eines höheren Plafonds für alle Renten bleibt gleich.
 
 **Im Modell:** Schalter `amounts_from_two_year_ends`, Parameter `pension_calibration`, `labour_volume_growth_start_men` und
 `labour_volume_growth_start_women`, Tabellen `pension_sums_by_type` und `population_before_start`. Gleichungen `@eq-jahresmittel` und
-`@eq-rentensumme` im Kapitel «Leistungen», `@eq-lohnsumme` und `@eq-volumen-vorjahr` im Kapitel «Erwerb». Code
+`@eq-rentensumme` im Kapitel «Leistungen», `@eq-lohnsumme` und `@eq-volumen-vorjahr` im Kapitel «Erwerb und Lohnsumme». Code
 `src/ahv_model/numerics.py`, Funktion `mean_of_year_ends`, `src/ahv_model/benefits/yearly_amounts.py`,
 `src/ahv_model/year_before.py` und `src/ahv_model/labour/__init__.py`, Funktion `labour_before_start`. Das Skript
 `scripts/erwerbsvolumen_vorjahr.py` rechnet das Wachstum beider Statistiken für jedes Startjahr.

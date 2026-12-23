@@ -536,8 +536,8 @@ def spouse_decline_until(start: int) -> float:
 def knowledge_of_2026(plan: Plan) -> list[Entry]:
     """Sensitivity of the errors to values the runs keep from 2026.
 
-    The share of the men in the AHV income and the number of women with an early withdrawal
-    (relative to the men) each 10 percent higher; the decline of the spouse supplements measured
+    The share of the men in the AHV income and the take-up rate of the women before the reference
+    age (Entscheid C-1.6) each 10 percent higher; the decline of the spouse supplements measured
     up to each start year instead of 2015–2025.
     """
     before = errors_later(plan)
@@ -564,14 +564,14 @@ def knowledge_of_2026(plan: Plan) -> list[Entry]:
         ),
     ]
     early = errors_later(
-        plan, lambda _run, p: scaled(p, "early_withdrawals_cohort_women", 1 + PERTURBATION)
+        plan, lambda _run, p: scaled(p, "early_withdrawal_rate_women", 1 + PERTURBATION)
     )
     entries.append(
         Entry(
             "early_withdrawals_expenditure",
             largest_change(before, early, "expenditure"),
             "share",
-            "Frauen mit Vorbezug 10 Prozent mehr (Verhältnis zu den Männern), Recht (ii): Ausgaben",
+            "Vorbezugsquote der Frauen 10 Prozent höher, Recht (ii): Ausgaben",
         )
     )
     declines = {run_.start_year: spouse_decline_until(run_.start_year) for run_ in plan.runs}

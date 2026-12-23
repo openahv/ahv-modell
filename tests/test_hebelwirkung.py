@@ -491,7 +491,7 @@ def test_the_growth_of_the_expenditure_splits_without_a_rest() -> None:
 def test_the_payments_into_the_pots_are_a_cause_of_their_own() -> None:
     """Töpfe eingeschaltet: Einlagen minus Entlastung stehen unter «pots». Solange die Töpfe nur Einlagen haben (bis 2090),
     bleiben die übrigen Ursachen genau die ohne Töpfe, danach entlasten sie auch die 13. Altersrente. Der Export für die
-    Seite führt den Posten in «other» mit, bis die Seite eine eigene Zeile hat."""
+    Seite führt den Posten als eigene Zeile, nicht unter «other»."""
     pots = {"birth_capital_amount": 25000.0, "solidarity_fund_amount": 500.0}
     with_pots, without = table(pots), table({})
     causes, plain = growth_causes(with_pots), growth_causes(without)
@@ -503,7 +503,8 @@ def test_the_payments_into_the_pots_are_a_cause_of_their_own() -> None:
     assert causes["pots"][YEARS.index(2030)] > 1000
     assert sum(causes[n] for n in (*CAUSES, "pots")) == pytest.approx(causes["total"], abs=1e-6)
     shown = web_export.growth(with_pots)
-    assert shown["other"] == pytest.approx(causes["other"] + causes["pots"], abs=1e-2)
+    assert shown["other"] == pytest.approx(causes["other"], abs=1e-2)
+    assert shown["pots"] == pytest.approx(causes["pots"], abs=1e-2)
 
 
 def test_the_hundred_percent_contain_the_pension_adjustment() -> None:

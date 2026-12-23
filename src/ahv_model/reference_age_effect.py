@@ -621,7 +621,7 @@ def extra_contributions(base: Results, year: int, first_shifting_age: int = 55) 
             yearly[f"ahv_income_{name}"].iloc[position]
             + allowance * yearly[f"working_pensioners_{name}"].iloc[position]
         )
-        per_fte = gross * 1e6 / float(yearly[f"labour_volume_{name}"].iloc[position])
+        per_fte = gross * 1e6 / float(yearly[f"labour_volume_of_year_{name}"].iloc[position])
         extra_fte += resident
         extra_volume += volume
         extra_income += volume * per_fte

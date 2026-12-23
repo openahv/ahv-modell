@@ -4740,7 +4740,7 @@ parameters:
       Einkommen 2023 (0,64 · 0,3 + 0,36 · 0,6 = 0,408 Prozent; «tief» 0,044, «hoch» 0,708). So bleibt der
       Zuschlag auf die ganze Lohnsumme ungefähr wie 2040 (mit den Anteilen von 2040 wären es 0,415 Prozent), aber
       die Einkommen je Vollzeitstelle der Frauen überholen jene der Männer nicht. Mit getrennten Werten lägen sie ab
-      2093 höher, 2130 um 11,8 Prozent, und im Szenario «tief» sänke der Faktor der Männer 90 Jahre lang (Entscheid
+      2094 höher, 2130 um 11,7 Prozent, und im Szenario «tief» sänke der Faktor der Männer 90 Jahre lang (Entscheid
       B-1.4). Langfristig ist der Strukturfaktor ein grosser Hebel; die Sensitivität zeigt ihn.
 
   structural_factor_women_after_2040:
@@ -4766,7 +4766,7 @@ parameters:
       Einkommen 2023 (0,64 · 0,3 + 0,36 · 0,6 = 0,408 Prozent; «tief» 0,044, «hoch» 0,708). So bleibt der
       Zuschlag auf die ganze Lohnsumme ungefähr wie 2040 (mit den Anteilen von 2040 wären es 0,415 Prozent), aber
       die Einkommen je Vollzeitstelle der Frauen überholen jene der Männer nicht. Mit getrennten Werten lägen sie ab
-      2093 höher, 2130 um 11,8 Prozent, und im Szenario «tief» sänke der Faktor der Männer 90 Jahre lang (Entscheid
+      2094 höher, 2130 um 11,7 Prozent, und im Szenario «tief» sänke der Faktor der Männer 90 Jahre lang (Entscheid
       B-1.4). Langfristig ist der Strukturfaktor ein grosser Hebel; die Sensitivität zeigt ihn.
 
   ahv_income_start:
@@ -4965,7 +4965,7 @@ parameters:
       Alter am 31. Dezember, ab dem Erwerbstätige AHV-Beiträge zahlen. Jüngere zählen in der Erwerbsbevölkerung,
       aber nicht im Erwerbsvolumen, mit dem die AHV-pflichtigen Einkommen wachsen. Der Wert muss zum gemessenen
       Einkommen 2025 passen, in dem die Jüngeren fehlen. Verstellt man ihn in Modul B (15 statt 18), zählen die
-      jungen Erwerbstätigen im Erwerbsvolumen mit; die Beiträge liegen 2040 dann um 0,28 Prozent tiefer, weil ihr
+      jungen Erwerbstätigen im Erwerbsvolumen mit; die Beiträge liegen 2040 dann um 0,25 Prozent tiefer, weil ihr
       Anteil sinkt. Modul C verwendet ihn als untere Altersgrenze der Todesfälle, die Hinterlassenen- und
       Waisenrenten auslösen. Eine
       Reform, die Jüngere beitragspflichtig macht, bildet er allein nicht ab, weil ihr Einkommen im Startwert

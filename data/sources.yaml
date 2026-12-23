@@ -501,6 +501,20 @@ sources:
     retrieval: "Webseite der Medienmitteilung, Adresse in «url»; als HTML-Datei unter dem Pfad in «file» speichern (die Seite des Bundes ist dynamisch, die Prüfsumme gilt für die am 18.12.2026 abgerufene Fassung)."
     notes: "Amtlicher Eichwert für die Wirkung der Rentenanpassung: 1 Prozent höhere Renten kosten die AHV 2027 rund 590 Millionen Franken (940 / 1,59). Der Test tests/test_hebelwirkung.py vergleicht ihn mit dem Modell (Entscheid L-3.5)."
 
+  edi_erlaeuterungen_rentenanpassung_2027:
+    title: "Verordnung über Anpassungen an die Lohn- und Preisentwicklung bei der AHV/IV/EO ab dem Jahr 2027: Erläuterungen (2. Oktober 2026)"
+    publisher: "EDI (Erläuterungen zur Verordnung des Bundesrates, veröffentlicht auf news.admin.ch)"
+    kind: publication
+    url: https://cms.news.admin.ch/fileservice/sdweb-docs-prod-nsbcch-files/files/2026/10/01/7542b3de-c18f-4791-a318-7f820cf6aa96.pdf
+    table: "S. 3 (Zählung im Fuss 3/4), Erläuterung zu Art. 4: Nominallohnindex 2025 2602 und 2026 geschätzt 2628 Punkte (+1,0 Prozent), Landesindex 211,6 und 212,9 Punkte (+0,6 Prozent); dem Rentenindex 100 entspricht eine Minimalrente von 550 Franken; der neue Betrag ist auf 5 Franken gerundet"
+    retrieved: 2026-12-23
+    file: data/raw-local/edi_erlaeuterungen_rentenanpassung_2027/erlaeuterungen-verordnung-27.pdf
+    sha256: bc5bfc97d566a741ee2fe26901510428cd76072a7ec56e39465c862c5e8d455f
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» (PDF, 30 Seiten), Beilage zur Medienmitteilung des Bundesrates vom 2.10.2026 (Quelle bundesrat_mm_rentenanpassung_2027). Unter dem Pfad in «file» speichern."
+    notes: "Beschreibt den Rechenweg des Bundesrates bei der Rentenanpassung: Lohn- und Preisindex in Komponenten umrechnen, Mittel bilden, 5,50 Franken je Punkt, auf 5 Franken runden (Entscheid C-4.3). Kein amtlicher Wert des Modells beruht darauf, die Werte stehen in Gesetz und Verordnung."
+
   kof_2024_parsimonious_model:
     title: "A Parsimonious Model of AHV Expenditures (KOF, ETH Zürich, im Auftrag des BSV, Oktober 2024)"
     publisher: KOF ETH Zürich
@@ -613,6 +627,18 @@ sources:
     sha256: 45c0da426f4a965737e03ffc4361bd2fee09a266a88ef8187fc1c71b9a400a94
     license: "Text des Bundes im Bundesblatt. Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
     notes: "Vom Parlament am 2.10.2026 beschlossen, nach dem Stichtag vom 2.7.2026; die Referendumsfrist läuft, die Änderung ist noch nicht in Kraft. Das BSV rechnete in den Finanzperspektiven mit dem Auslaufen des Sondersatzes Ende 2027 (Lesehilfe, Kommentar 6). Kein Parameter der Basis beruht darauf (Entscheid L-1.3). Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/fga/2026/2723/de"
+
+  bbl_2026_1140:
+    title: "Botschaft zur Änderung des Mehrwertsteuergesetzes (Sondersatz für Beherbergungsleistungen) vom 15. April 2026 (BBl 2026 1140)"
+    publisher: Fedlex
+    kind: publication
+    url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/fga/2026/1140/de/pdf-a/fedlex-data-admin-ch-eli-fga-2026-1140-de-pdf-a.pdf
+    table: "S. 13, Ziffer 6.2: Mindereinnahmen von rund 300 Millionen Franken im Jahr (Schätzung für 2028, Normalsatz 8,1 Prozent), im ersten Jahr zu rund 70 Prozent"
+    retrieved: 2026-12-23
+    file: data/raw/bbl_2026_1140/botschaft-sondersatz-beherbergung-bbl-2026-1140.pdf
+    sha256: feba01a645380a8562cd5e115cb2502982e72107a68d5aadff65c3c8e6004f09
+    license: "Text des Bundes im Bundesblatt. Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
+    notes: "Botschaft zu BBl 2026 2723. Der Bundesrat schlug eine Verlängerung bis Ende 2035 vor, das Parlament beschloss Ende 2031. Beleg für die Wirkung auf die AHV (Entscheid L-1.3) und Gegenprobe zum ersten Jahr einer Änderung der Mehrwertsteuer (Entscheid D-1.3). Kein Parameter beruht darauf. Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/fga/2026/1140/de"
 
   edi_abstimmung_2026_11_29:
     title: "Volk und Stände lehnen AHV-Zusatzfinanzierung ab (Mitteilung vom 29. November 2026)"
@@ -2045,6 +2071,62 @@ sources:
     retrieval: "Adresse in «url» oder Seite https://www.bsv.admin.ch/de/abstimmung-13-ahv-rente. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_hintergrund_mwst_2026 --apply» laden."
     notes: "Hintergrunddokument des BSV vom 5.10.2026 zur Volksabstimmung vom 29.11.2026: Geschichte der Finanzierung der Sozialversicherungen über die Mehrwertsteuer. Beträge gerundet. Seite beim Herausgeber: https://www.bsv.admin.ch/de/abstimmung-13-ahv-rente"
 
+  bsv_chss_flexibler_rentenbezug_2026:
+    title: "AHV 21: Wer nutzt den flexiblen Rentenbezug? (Soziale Sicherheit CHSS, 26. Mai 2026)"
+    publisher: "BSV (Zeitschrift «Soziale Sicherheit» CHSS)"
+    kind: publication
+    url: https://sozialesicherheit.ch/de/ahv-21-wer-nutzt-den-flexiblen-rentenbezug/
+    table: "Grafik 1: Vorbezüge nach Jahrgang und Geschlecht (Frauen: Jahrgang 1959 6440, 1960 7102, 1961 10 083); Text vor Grafik 1: 67 600 versicherte Frauen des Jahrgangs 1959"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_chss_flexibler_rentenbezug_2026/ahv-21-flexibler-rentenbezug.html
+    sha256: 83e1082db74d0413e9330c13fe505d33a20629e4f32083a0c6465703c5ca7535
+    license: "Copyright Bundesamt für Sozialversicherungen (BSV). Laut Impressum der Zeitschrift (gelesen am 23.12.2026) stehen die Artikel für nicht kommerzielle Zwecke frei zur Verfügung, mit Angabe der Originalveröffentlichung. Weil das Repo auch kommerzielle Nutzung erlaubt, keine Weitergabe der Datei."
+    redistributable: false
+    retrieval: "Adresse in «url» (Webseite); als HTML-Datei unter dem Pfad in «file» speichern. Die Seite zeigt auch neuere Beiträge an, ihre Prüfsumme gilt darum nur für die am 23.12.2026 abgerufene Fassung."
+    notes: "Beobachteter Vorbezug des Jahrgangs 1961, des ersten mit den kleineren Kürzungen (Entscheide C-1.6 und C-5.4). Die Zahlen der Grafik 1 stehen in der eingebetteten Datei https://datawrapper.dwcdn.net/4TvTL/9/dataset.csv und enthalten die Personen im Ausland. Kein amtlicher Wert des Modells beruht darauf, die Adresse liegt nicht auf bsv.admin.ch."
+
+  bsv_ahv_beitraege_2021_2025:
+    title: "Durchführung der AHV, Detailtabelle 3: AHV/IV/EO-Beiträge, 2021 bis 2025 (Stand 15. Juli 2026)"
+    publisher: BSV
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/WqTYBt2NeJSV/AK-3_d.xlsx
+    table: "Blatt «2025», Zeile 7 «Total alle Kassen»: Beiträge der Selbstständigen und Nichterwerbstätigen an AHV, IV und EO 2595,7 Mio. Franken (E7), davon Selbstständige 76,5 Prozent (F7) und Nichterwerbstätige 23,5 Prozent (G7); Blätter 2021 bis 2024 ebenso"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_ahv_beitraege_2021_2025/ak-3.xlsx
+    sha256: 4f999620eb94c46e28396ec115d36a463385c55930d9e44d0e56095a2a4a9e01
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/durchfuehrung-ahv, Abschnitt 3, Eintrag «Detailtabelle 3» (XLSX). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_ahv_beitraege_2021_2025 --apply» laden."
+    notes: "Die Aufteilung ist eine Rechnung des BSV aus Meldungen der Ausgleichskassen, die Betriebsrechnung bucht beide Gruppen zusammen (compenswiss, «Persönliche Beiträge», AHV 2025 2110 Mio. Franken). Kein Parameter beruht darauf (Entscheid B-4.1)."
+
+  bsv_hintergrund_demografieszenarien_2025:
+    title: "Hintergrunddokument: Demografieszenarien 2025-2055 des BFS und Finanzperspektiven der AHV und IV (20. August 2025)"
+    publisher: BSV
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/i6IjNmdaFJ7s/Vergleich%20BFS-Demografieszenarien%202015%202020%202025_DE.pdf
+    table: "S. 1, Kapitel 2: Für die Zahl der Erwerbstätigen nimmt das BSV die Erwerbsbevölkerung der Inländer in Vollzeitäquivalenten und die Zahl der Grenzgängerinnen und Grenzgänger mit ihren Wachstumsraten aus den Szenarien des BFS"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_hintergrund_demografieszenarien_2025/vergleich-demografieszenarien.pdf
+    sha256: b30f3033dd820e5c933587d558eed6fec441ca15acf3bc3dc19902f39cd46a5c
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/methodische-grundlagen oder Adresse in «url» (PDF, 4 Seiten). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_hintergrund_demografieszenarien_2025 --apply» laden."
+    notes: "Beschreibt die Beitragsrechnung der Finanzperspektiven 2025, vor dem Gesamtmodell ATLAS. Belegt, dass das BSV die Grenzgänger bei den Beiträgen mitzählt (Entscheid B-3.1)."
+
+  bsv_hintergrund_lohnbeitrag_mwst_2026:
+    title: "Hintergrunddokument: Änderung der Lohnbeitragssätze und der Mehrwertsteuer zugunsten der Sozialversicherungen (20. Mai 2026)"
+    publisher: BSV
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/IQEdTzwjJKId/Hintergrunddok_Erh%C3%B6hung_lohn_mwst_DE.pdf
+    table: "S. 2 (Lohnsumme mal Beitragssatz, ohne Verhaltenseffekte; Strukturfaktor als geometrisches Mittel der seit 2003 beobachteten Differenz zwischen dem Durchschnittslohn je Geschlecht und dem Lohnindex, rund 0,2 Prozent bei den Männern und 0,6 Prozent bei den Frauen) und S. 3 (im ersten Jahr einer Erhöhung der Mehrwertsteuer fallen rund 79 Prozent der Mehreinnahmen an)"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_hintergrund_lohnbeitrag_mwst_2026/hintergrunddokument-lohnbeitrag-mwst.pdf
+    sha256: be4ba787baa2926e885c753bae54e6d621d6e71658dae578b4659b84099ae7c7
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/methodische-grundlagen oder Adresse in «url» (PDF, 6 Seiten). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_hintergrund_lohnbeitrag_mwst_2026 --apply» laden."
+    notes: "Methode des BSV für die Wirkung höherer Lohnbeiträge und einer höheren Mehrwertsteuer (Entscheide B-1.2 und D-1.3). Beschreibt den Strukturfaktor in Worten, nicht, ob er addiert oder multipliziert wird."
+
   # ==============================================================================================
   # compenswiss (Ausgleichsfonds AHV/IV/EO): Jahresrechnungen
   # Seite: https://www.compenswiss.ch/de/informationen/geschaeftsberichte (gelesen am 03.12.2026)
@@ -2450,7 +2532,7 @@ sources:
     publisher: EFV
     kind: publication
     url: https://www.efv.admin.ch/dam/de/sd-web/gDoHRDnIXySm/EFV-WP30-2026-Geburtenraten-und-Finanzpolitik.pdf
-    table: "S. 41, Abschnitt 6.2 «Massnahmen zur Anpassung an niedrige Geburtenraten?», erster Satz; S. 11, Abschnitt 2.1 (Geburtenrate 2024 und 2025)"
+    table: "S. 41, Abschnitt 6.2 «Massnahmen zur Anpassung an niedrige Geburtenraten?», erster Satz; S. 11, Abschnitt 2.1 (Geburtenrate 2024 und 2025); S. 12 (Aufschub der Geburten, Kinderzahl des Jahrgangs 1988: 1,54)"
     retrieved: 2026-12-06
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 13.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; das Modell nennt nur einzelne Zahlen mit Fundstelle und legt keine Datei ab."
     notes: "Gelesen am 06.12.2026: Höhere Geburtenraten in entwickelten Ländern erscheinen «auf absehbare Zeit als eher unwahrscheinlich» (S. 41); die Aussage gilt für entwickelte Länder, nicht eigens für die Schweiz. Geburtenrate der Schweiz 1,29 (2024) und 1,28 (2025, provisorisch; S. 11). Das Papier gibt laut Disclaimer nicht notwendigerweise die Position des Amtes wieder. Seite beim Herausgeber: https://www.efv.admin.ch/de/langfristige-herausforderungen-finanzpolitik"
@@ -2792,6 +2874,18 @@ sources:
     sha256: 131e3feecb6e7ee5227a23f6279e3bc1a03e95114cd3cfab144e72f14180bacf
     license: "Text des Bundes im Bundesblatt. Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
     notes: "Die Vorlage des Bundesrates (0,7 Prozentpunkte) hat das Parlament auf 0,4 Prozentpunkte geändert; Volk und Stände lehnten sie am 29.11.2026 ab. Die Zahl dient nur als amtliche Grössenordnung für den Ertrag je Mehrwertsteuerpunkt. Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/fga/2024/2747/de"
+
+  bbl_2024_2768:
+    title: "Botschaft zur Änderung des Bundesgesetzes über die Alters- und Hinterlassenenversicherung (Anpassung der Hinterlassenenrenten) vom 23. Oktober 2024 (BBl 2024 2768)"
+    publisher: Fedlex
+    kind: publication
+    url: https://fedlex.data.admin.ch/filestore/fedlex.data.admin.ch/eli/fga/2024/2768/de/pdf-a/fedlex-data-admin-ch-eli-fga-2024-2768-de-pdf-a.pdf
+    table: "S. 8, Tabelle 1-1: Bezügerinnen und Bezüger einer Witwen- oder Witwerrente nach Alter, Geschlecht und Wohnort, Dezember 2023 (Frauen im Rentenalter in der Schweiz 11 518, im Ausland 115 806)"
+    retrieved: 2026-12-23
+    file: data/raw/bbl_2024_2768/botschaft-hinterlassenenrenten-bbl-2024-2768.pdf
+    sha256: 7ea3edee715e053eeb7abafaf6cb97eb84b84eedb4241b2895b55fffbec0e721
+    license: "Text des Bundes im Bundesblatt. Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
+    notes: "Amtlicher Gegenwert für die Witwen, die der Würfel der Altersrenten nach Alter mitzählt (Entscheid C-1.6). Im Dezember 2023 galt für Frauen noch das Referenzalter 64. Die Vorlage selbst (Geschäft 24.078) ist nicht in Kraft und nicht im Modell. Seite beim Herausgeber: https://www.fedlex.admin.ch/eli/fga/2024/2768/de"
 
   bbl_2022_1711:
     title: "Botschaft zur Volksinitiative «Für eine sichere und nachhaltige Altersvorsorge (Renteninitiative)» vom 13. Juli 2022 (BBl 2022 1711)"

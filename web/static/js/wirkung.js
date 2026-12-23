@@ -14,7 +14,9 @@ const PER_YEAR = [
   ["interest", "wirkung.zeile.interest"],
   ["result", "wirkung.zeile.result"],
 ];
+const START = "sum_start"; // nur, wo eine Einstellung den Fonds im Basisjahr ändert
 const ADDED_UP = [
+  [START, "wirkung.zeile.sum_start"],
   ["sum_before_interest", "wirkung.zeile.sum_before_interest"],
   ["sum_interest", "wirkung.zeile.interest"],
   ["sum_result", "wirkung.zeile.sum_result"],
@@ -107,7 +109,9 @@ export function cardEffect(effects, lever, real, years) {
   if (since === null) return [el("p", { class: "klein" }, t("wirkung.ohne_wirkung"))];
   const width = years.length + 1;
   const numbers = (name) => at(effects, years, lever.effect[columnOf(name, real)]);
-  const amount = amountFormat([...PER_YEAR, ...ADDED_UP].map(([name]) => numbers(name)));
+  const otherStart = numbers(START).some((value) => value);
+  const addedUp = ADDED_UP.filter(([name]) => name !== START || otherStart);
+  const amount = amountFormat([...PER_YEAR, ...addedUp].map(([name]) => numbers(name)));
   const rows = (list) => list.map(([name, key], i) => row(t(key), numbers(name).map(amount), i === list.length - 1 ? "wirkung-summe" : ""));
   const level = levelFormat(effects.quantity);
   const without = at(effects, years, effects.reference.level);
@@ -121,6 +125,7 @@ export function cardEffect(effects, lever, real, years) {
     seit: since,
     summe: amount(numbers("sum_result")[place]),
     zinsen: amount(numbers("sum_interest")[place]),
+    start: otherStart ? t("wirkung.beispiel_start", { wert: amount(numbers(START)[place]) }) : "",
     grafik: withUnit(own[place]) === withUnit(without[place]) ? t("wirkung.beispiel_gleich") : t("wirkung.beispiel_grafik", { mit: withUnit(own[place]), ohne: withUnit(without[place]) }),
   });
   const below = effects.quantity.startsWith("fund") && [...without, ...own].some((value) => value !== null && value < 0);
@@ -135,7 +140,7 @@ export function cardEffect(effects, lever, real, years) {
         el("caption", { class: "nur-vorlesen" }, t("wirkung.karte_titel")),
         head("", years),
         el("tbody", {}, blockHead(t("wirkung.block.jahr"), width), rows(PER_YEAR)),
-        el("tbody", {}, blockHead(t("wirkung.block.summe", { jahr: since }), width), rows(ADDED_UP)),
+        el("tbody", {}, blockHead(t("wirkung.block.summe", { jahr: since }), width), rows(addedUp)),
         el(
           "tbody",
           {},
