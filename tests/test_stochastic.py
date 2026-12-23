@@ -125,15 +125,25 @@ def test_the_fan_widens_with_the_horizon(result) -> None:
 
 
 def test_the_median_lies_near_the_scenario(result) -> None:
-    """Tolerance: three standard errors of a median of 1000 runs (decision L-4.5)."""
+    """Tolerance: three standard errors, from the means of the pairs, and 1 percent of the width of
+    the 80 percent fan for rules that are not symmetric (decision L-4.5)."""
     years = result["years"]
     fan = np.array(result["scenarios"]["base"]["fan"]["fund_ratio"])
-    quartiles = (stochastic.PERCENTILES.index(25), stochastic.PERCENTILES.index(75))
+    low, high = (stochastic.PERCENTILES.index(percentile) for percentile in (10, 90))
     for year, gap in result["median_gap"].items():
         place = years.index(int(year))
-        spread = (fan[quartiles[1], place] - fan[quartiles[0], place]) / 1.349
-        tolerance = 3 * math.sqrt(math.pi / 2) * spread / math.sqrt(result["runs"]) + 0.5
+        width = fan[high, place] - fan[low, place]
+        tolerance = 3 * result["median_gap_se"][year] + 0.01 * width
         assert abs(gap) <= tolerance, (year, gap, tolerance)
+
+
+def test_the_standard_error_of_mirrored_pairs_by_hand() -> None:
+    """Pair means 0.5, 0.5, 0.5, 1.0: mean 0.625, spread 0.25, error 0.25 / 2 = 0.125. A last run
+    without a partner is left out."""
+    share = np.array([1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0])
+    assert stochastic.pair_standard_error(share) == pytest.approx(0.125)
+    # A run and its mirror image never lie on the same side of the middle: no error at all.
+    assert stochastic.pair_standard_error(np.array([1.0, 0.0] * 10)) == 0.0
 
 
 def test_the_fan_agrees_with_the_past_errors_under_the_law_of_today(result) -> None:
@@ -227,8 +237,65 @@ def test_the_rests_hold_what_the_decision_says(result, model) -> None:
         assert check["start_years"] == stochastic.REST_START_YEARS
         assert check["inside_80"] >= 0.7 and check["inside_90"] >= 0.8
         assert result["rest"][name]["slope_sd"] == pytest.approx(by_name[name].mean_sd, abs=1e-5)
-    # The slopes of the two rests are not related across the ten start years (Fisher, 5 percent).
-    assert abs(math.atanh(report["correlation"])) * math.sqrt(7) < stochastic.CRITICAL_Z
+    # Too high expenditure and too low contributions came together: measured around zero, like the
+    # size of the rests. Around the mean, without the common lean, little is left.
+    first, second = (model.names.index(name) for name in stochastic.RESIDUALS)
+    assert model.correlation[first, second] == pytest.approx(report["correlation"], abs=1e-12)
+    assert -0.8 < report["correlation"] < -0.6
+    assert abs(report["correlation_around_the_mean"]) < 0.4
+
+
+def test_the_correlation_of_the_rests_by_hand() -> None:
+    """Errors (0.03, −0.06) and (0.01, −0.01): −(0.0018 + 0.0001) / √(0.001 · 0.0037) = −0.98776.
+
+    Around the mean the two pairs would give −1; a horizon without a partner does not count.
+    """
+    table = pd.concat(
+        [
+            pairs_of({2015: {1: 0.03}, 2017: {1: 0.01}, 2019: {1: 5.0}}).assign(
+                quantity="expenditure"
+            ),
+            pairs_of({2015: {1: -0.06}, 2017: {1: -0.01}}).assign(quantity="contributions"),
+        ]
+    ).assign(used=True)
+    assert stochastic.rest_correlation(table) == pytest.approx(-0.98776, abs=1e-5)
+
+
+def test_the_two_rests_are_drawn_together(model) -> None:
+    """Many draws: the slopes have the correlation of the past errors and keep their own size."""
+    numbers = np.random.default_rng(1)
+    drawn = [stochastic.draw(model, 1, numbers) for _ in range(4000)]
+    slopes = np.array([[run_[name][0] for name in stochastic.RESIDUALS] for run_ in drawn])
+    first, second = (model.names.index(name) for name in stochastic.RESIDUALS)
+    expected = model.correlation[first, second]
+    assert np.corrcoef(slopes.T)[0, 1] == pytest.approx(expected, abs=0.03)
+    sizes = [model.processes[place].mean_sd for place in (first, second)]
+    assert slopes.std(axis=0) == pytest.approx(sizes, rel=0.04)
+
+
+def test_the_return_counts_only_the_money_that_is_invested() -> None:
+    """Capital 1000, debt of the IV 200, contributions 400 of which 10 percent are tied up,
+    pay-as-you-go result −40: invested 1000 − 200 − 40 − 20 = 740. Result 78 with 4 interest of the
+    IV: 74 / 740 = 10 percent, at 2 percent inflation 1.10 / 1.02 − 1 = 7.843 percent."""
+    series = {
+        "inflation": pd.Series({2001: 2.0}),
+        "capital": pd.Series({2000: 1000.0, 2001: 0.0}),
+        "iv_debt": pd.Series({2000: 200.0, 2001: 0.0}),
+        "iv_debt_interest": pd.Series({2000: 9.0, 2001: 4.0}),
+        "contributions": pd.Series({2000: 400.0, 2001: 0.0}),
+        "pay_as_you_go_result": pd.Series({2000: 0.0, 2001: -40.0}),
+        "investment_result": pd.Series({2000: 0.0, 2001: 78.0}),
+    }
+    assert stochastic.fund_real_returns(series, 0.1).loc[2001] == pytest.approx(1.10 / 1.02 - 1)
+
+
+def test_the_measured_return_is_close_to_the_one_compenswiss_publishes() -> None:
+    """Net return of the investments: 2022 −12.85, 2024 7.33, 2025 6.34 percent (annual reports 2024
+    and 2025). The measure of the simulation has no part in these numbers."""
+    series = stochastic.measured_series()
+    nominal = (1 + stochastic.fund_real_returns(series)) * (1 + series["inflation"] / 100) - 1
+    for year, published in {2022: -0.1285, 2024: 0.0733, 2025: 0.0634}.items():
+        assert nominal[year] == pytest.approx(published, abs=0.008), year
 
 
 def test_the_file_behind_the_rests_can_be_recomputed() -> None:
@@ -313,6 +380,10 @@ def test_the_variants_change_what_they_say(base, model) -> None:
     slopes = [p.mean_sd for p in of_model.processes if p.name in stochastic.RESIDUALS]
     assert slopes == pytest.approx([0.0053, 0.0076], abs=5e-5)
     assert of_model.processes[0] == model.processes[0]
+    then = {process.name: process for process in variants["known_in_2015"].model(model).processes}
+    assert max(process.last_year for process in then.values()) == 2015
+    slopes = [then[name].mean_sd for name in stochastic.RESIDUALS]
+    assert slopes == pytest.approx([0.0029, 0.0120], abs=5e-5)
     shorter = variants["series_from_2000"].model(model)
     assert next(p for p in shorter.processes if p.name == "inflation").first_year == 2000
     uncertain = variants["uncertain_estimates"].of_run(model, stochastic.SEED, 1)
@@ -361,6 +432,7 @@ def test_only_pairs_with_a_mechanism_are_correlated(model) -> None:
     np.linalg.cholesky(matrix)
     names = model.names
     allowed = {frozenset(pair) for pair in stochastic.CORRELATED_PAIRS}
+    allowed.add(frozenset(stochastic.RESIDUALS))  # measured with the size of the rests (L-4.3)
     for i, first in enumerate(names):
         for j, second in enumerate(names):
             if i != j and matrix[i, j] != 0:
