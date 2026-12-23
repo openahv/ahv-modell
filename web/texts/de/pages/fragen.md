@@ -34,6 +34,8 @@ Diese Zahlen gelten nur unter den Annahmen des Modells. Reformen, Gesetzesänder
 
 Beim Fonds lagen sie meist zu tief. Der helle Schatten um die Linie zeigt die grösste frühere Abweichung von Modell und BSV, gleich weit nach oben und unten. In Wirklichkeit stand der Fonds ab dem vierten Jahr nach jeder Prognose besser da als vorausgesagt. Ein Teil davon kommt von neuen Gesetzen (zum Beispiel STAF, seit 2020), die eine Prognose nicht kennen kann. Zudem wuchsen die Renten nach den Prognosen ab 2015 und 2017 langsamer und die Einnahmen nach jenen ab 2019 und 2021 schneller als gedacht. Das heisst nicht, dass es wieder so kommt.
 
+Für den Fächer sind zehn Prognosen seit 2005 geprüft. Auch mit den Löhnen und Preisen, die wirklich kamen, waren sie alle etwas zu düster. Einmal kamen mehr Erwerbstätige ins Land als gedacht, ein anderes Mal lebten weniger Menschen ab 65 hier. Das meiste davon rechnen die Ämter heute anders. Ob künftige Fehler nach oben oder nach unten gehen, weiss niemand. Der Fächer lässt darum beides gleich gross zu. [[d L-4.3]]
+
 Schatten und Fächer sind zwei verschiedene Dinge: Der Schatten ist Erfahrung und reicht nur bis 2033. Der Fächer ist eine Rechnung mit Zufall und reicht bis [[j last_year]]. [[d V-5.1]]
 
 ## Nur Rentenalter 66, und die ganze Kurve steigt? Reicht das?

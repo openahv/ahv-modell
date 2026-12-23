@@ -14,7 +14,7 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from ahv_model import back_calculation, hindcast, paths, web_export, web_stochastic
+from ahv_model import back_calculation, hindcast, paths, stochastic, web_export, web_stochastic
 from ahv_model.docs_longterm import lever_variables
 from ahv_model.model import run
 from ahv_model.scenarios import sensitivity
@@ -318,6 +318,33 @@ def test_the_pots_need_a_higher_return_if_the_debt_costs_more() -> None:
 # --------------------------------------------------------------------------------------
 # Chance
 # --------------------------------------------------------------------------------------
+
+
+def test_the_ten_past_forecasts_were_all_too_gloomy() -> None:
+    """With the wages and prices that occurred, the ten forecasts behind the fan erred on the same
+    side (decision L-4.3): the expenditure was too high in all ten. The contributions were too high
+    as well in two of them, but by less. The slope of each error through zero counts."""
+    errors = stochastic.rest_errors()
+    used = errors[errors["used"] & (errors["horizon"] <= stochastic.RESIDUAL_FIRST_HOLD)]
+    slopes: dict[str, dict[int, float]] = {}
+    for quantity in ("expenditure", "contributions"):
+        part = used[used["quantity"] == quantity]
+        slopes[quantity] = {
+            int(start): float(
+                (part["error"] * part["horizon"])[part["start_year"] == start].sum()
+                / (part["horizon"] ** 2)[part["start_year"] == start].sum()
+            )
+            for start in sorted(set(part["start_year"]))
+        }
+    starts = list(slopes["expenditure"])
+    assert len(starts) == 10 and starts[0] == 2004  # the version of 2005 starts from 2004
+    covered = 0.75  # contributions per franc of expenditure, about three quarters
+    for start in starts:
+        spent, earned = slopes["expenditure"][start], slopes["contributions"][start]
+        assert spent > 0 and covered * earned - spent < 0, start
+    for text in (page("fragen"), interface()["faecher.hinweis_grenzen"]):
+        assert re.search(r"zehn (geprüften )?Prognosen seit 2005", text)
+        assert re.search(r"alle etwas zu düster", text)
 
 
 def test_the_words_on_chance_fit_the_stored_simulation() -> None:

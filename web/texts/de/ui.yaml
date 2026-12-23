@@ -359,7 +359,7 @@ grafik.band_zu_tief: "Die Fehler gingen früher fast immer in dieselbe Richtung:
 faecher.zeigen: "Unsicherheit (Monte-Carlo)"
 faecher.legende: "Fächer: ganz innen liegt die Hälfte der Läufe, bis zur mittleren Fläche 8 von 10, bis zum Rand 9 von 10 (unter den Annahmen des Modells)"
 faecher.hinweis: "So lesen: Niemand kennt die künftigen Geburten, Löhne oder Renditen. Darum rechnet das Modell {laeufe}-mal und lässt sie jedes Mal anders ausfallen, so stark schwankend wie in den gemessenen Jahren. Der Fächer zeigt, wo die Läufe liegen. Je breiter er ist, desto weniger weiss man."
-faecher.hinweis_grenzen: "Rund {anteil} der Breite im Jahr {jahr} kommen davon, dass frühere Prognosen bei Ausgaben und Beiträgen daneben lagen. Neue Gesetze, Reformen und Krisen, die grösser sind als alles Gemessene, sind nicht darin. Die wahre Unsicherheit ist darum eher grösser."
+faecher.hinweis_grenzen: "Die Läufe liegen nach Bauart um das Szenario. Dass die Mitte dort liegt, beweist darum nichts. Rund {anteil} der Breite im Jahr {jahr} kommen davon, dass frühere Prognosen bei Ausgaben und Beiträgen daneben lagen. Die zehn geprüften Prognosen seit 2005 waren alle etwas zu düster. Ob der nächste Fehler nach oben oder nach unten geht, weiss niemand. Darum lässt das Modell beides gleich gross zu. Neue Gesetze, Reformen und Krisen, die grösser sind als alles Gemessene, sind nicht darin. Die wahre Unsicherheit ist darum eher grösser."
 faecher.methode: "Methode"
 faecher.unter_annahmen: "unter den Annahmen des Modells"
 faecher.nach: "nach {jahr}"
