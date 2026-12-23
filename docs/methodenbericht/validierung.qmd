@@ -328,10 +328,10 @@ den Steigungen je Posten und zum Drift der Beiträge rechnen Funktionen in `src/
   - *Waisenrenten* steigen im Modell, in der Statistik sinken sie (2015–2025 um 16 Prozent in Minimalrenten). Ein
     Bestand, der aus den Todesfällen vieler Jahre entsteht, folgt einem Treiber aus den Todesfällen eines Jahres nur
     ungefähr.
-  - *Witwenrenten* sinken im Modell schneller als in der Statistik. Die Drift sitzt ganz bei den Witwen im Ausland:
+  - *Witwenrenten* sinken im Modell schneller als in der Statistik. Die Drift kommt von den Witwen im Ausland:
     Ihr Bestand wuchs 2015–2025 viel stärker als ihr Treiber (Altersrenten der Männer im Ausland mal Sterberate),
     wohl wegen der früheren Gastarbeiter (Kapitel [Leistungen](c-leistungen.qmd#sec-grenzen-hinterlassene)). Die
-    Witwen in der Schweiz folgen ihrem Treiber. In Franken ist dieser Teil der grösste Posten der Drift.
+    Witwen in der Schweiz sinken im Modell etwas zu langsam. In Franken ist der Teil im Ausland der grösste Posten der Drift.
   - *Kinderrenten:* Je 100 Altersrenten gab es 2015 1,10 und 2025 1,35 Kinderrenten; der Anteil der Kinder an der
     Bevölkerung erklärt das nicht, die spätere Vaterschaft schon. Seit [Entscheid
     C-2.10](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10) zählt das Modell in der Schweiz die Kinder aus den

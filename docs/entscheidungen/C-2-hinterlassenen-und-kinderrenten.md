@@ -70,9 +70,9 @@ Altersfaktoren; die Wirkung ist nicht beziffert und steht im Kapitel «Unklarhei
 
 **Wirkung:** Im Basisfall steigen die Witwenrenten bis 2028 durch AHV 21 und folgen danach den Todesfällen der Männer
 im Erwerbsalter. In der Rückrechnung driften die Witwenrenten um −1,09 ± 0,18 Prozentpunkte je Jahr Horizont
-(Verhältnis Modell ohne Faktor zur Statistik); die Drift sitzt ganz bei den Witwen im Ausland, jene in der Schweiz
-folgen ihrem Treiber (Methodenbericht, Kapitel «Validierung», Tabelle der Drift je Posten; gerechnet von
-`uv run ahv build-docs`).
+(Verhältnis Modell ohne Faktor zur Statistik; Methodenbericht, Kapitel «Validierung», Tabelle der Drift je Posten;
+gerechnet von `uv run ahv build-docs`). Die Drift kommt von den Witwen im Ausland (−2,62 ± 0,14). Jene in der Schweiz sinken
+im Modell etwas zu langsam (+0,61 ± 0,20; beides eigene Rechnung, ohne Skript im Repo).
 
 **Im Modell:** Parameter `widow_pension_sum_switzerland_start`; die Grenze kommt aus dem gemeinsamen Referenzalter
 ([Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle Module)](C-1-rentenalter-und-rentenbezug.md#c-1-1)),
@@ -561,8 +561,9 @@ offen im Bericht. Aus Gründen des Gesetzes bestimmt ist die Grenze der hinterbl
 ([Entscheid C-2.1 (Treiber der Witwenrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-1)).
 
 Die Rückrechnung zeigt: Witwen-, Waisen- und Zusatzrenten driften deutlich, die Kinderrenten wenig und die ordentlichen Renten zusammen
-kaum. Bei den Witwen sitzt die Drift ganz beim Teil im Ausland (frühere Gastarbeiter, deren Jahrgänge jetzt
-verwitwen). Waisen-, Kinder- und Zusatzrenten sind je unter einem Prozent der Ausgaben 2025. Der Kalibrierungsfaktor
+kaum. Bei den Witwen kommt die Drift vom Teil im Ausland (frühere Gastarbeiter, deren Jahrgänge jetzt
+verwitwen), in der Schweiz ist sie kleiner und geht in die andere Richtung
+([Entscheid C-2.1 (Treiber der Witwenrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-1)). Waisen-, Kinder- und Zusatzrenten sind je unter einem Prozent der Ausgaben 2025. Der Kalibrierungsfaktor
 skaliert alle Renten gemeinsam; ein eigener Faktor je Posten widerspräche der Regel von höchstens einem Faktor je
 Modul ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4)).
 
@@ -619,9 +620,9 @@ _Gilt ab Version 1.1._ Vorher galt der Treiber von Entscheid C-2.6 auch in der S
 **Begründung:** Je 100 Altersrenten gab es 2015 1,10 und 2025 1,35 Kinderrenten. Der Anteil der Jungen an der Bevölkerung
 erklärt das nicht, die spätere Vaterschaft schon: Ab 41 Jahren hatten Väter 2007 11’231 Kinder und 2025 12’480. Aus den
 Geburten folgt die Zahl der Kinder je Alter der Eltern, und diese Zählung trifft die Kinderrenten der Väter und der Mütter
-2015 bis 2025 ohne Anpassung auf 2 bis 9 Prozent. Die meisten Kinder, die bis 2040 zählen, sind schon geboren.
+2015 bis 2025 ohne Anpassung auf 1 bis 10 Prozent. Die meisten Kinder, die bis 2040 zählen, sind schon geboren.
 
-Dieselbe Zählung zeigt, was ein höheres Referenzalter bewirkt. Rund ein Fünftel aller Kinder mit Anspruch hat einen
+Dieselbe Zählung zeigt, was ein höheres Referenzalter bewirkt. Knapp ein Viertel aller Kinder mit Anspruch hat einen
 Elternteil im ersten Jahr nach dem Referenzalter. Bei 66 statt 65 Jahren fallen darum rund 23 Prozent der Kinderrenten
 weg, vorher rechnete das Modell mit 3 Prozent. Ein Vorbezug ändert daran nichts, weil in dieser Zeit keine Kinderrente
 fliesst. Auch die Altersgrenze wirkt stärker: 61 bis 69 Prozent der Kinder mit Anspruch sind 18 bis 24 Jahre alt.
