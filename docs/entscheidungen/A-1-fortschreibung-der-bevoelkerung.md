@@ -428,8 +428,8 @@ wird.
 **Begründung:** BFS und BSV publizieren die Lebenserwartung als Periodenwert: wie lange Menschen im Mittel noch
 lebten, wenn die Sterblichkeit des Jahres für immer gälte. Nur dieser Wert lässt sich mit den amtlichen Zahlen
 vergleichen. Die Formel des BFS gibt aus den Sterbewahrscheinlichkeiten des Würfels dessen Lebenserwartung auf
-0,01 Jahre genau wieder. Ein Kohortenwert hinge an Annahmen über die Sterblichkeit bis weit nach 2130 und hätte keine
-amtliche Vergleichszahl.
+0,01 Jahre genau wieder. Ein Kohortenwert hinge an Annahmen über die Sterblichkeit bis weit nach 2130. Amtlich gibt es ihn nur in den
+Kohortensterbetafeln des BFS von 2023, und die passen nicht zum neueren Szenario von 2025.
 
 Die Restlebenserwartung misst das Modell ab dem Referenzalter des Jahrgangs, der im Jahr 65 wird, also ab dem Alter,
 in dem die Altersrente beginnt ([Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle Module)](C-1-rentenalter-und-rentenbezug.md#c-1-1)).

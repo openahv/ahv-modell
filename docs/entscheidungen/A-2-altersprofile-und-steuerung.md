@@ -185,8 +185,8 @@ Todesfälle im Erwerbsalter, die das Modell für die Hinterlassenenrenten brauch
 
 Für die AHV zählt die Lebenserwartung mit 65 Jahren am meisten, weil sie die Dauer der Altersrenten bestimmt. Sie
 folgt im Modell aus der Form der zwei Tafeln. Weil das BFS sie bis 2055 publiziert, lässt sie sich prüfen: In den
-Jahren mit dem Referenzalter 65 liegt sie in allen drei Szenarien weniger als 0,05 Jahre neben dem Pfad des BFS. Nach
-2055 gibt es dafür keinen amtlichen Vergleich mehr.
+Jahren mit dem Referenzalter 65 liegt sie in allen drei Szenarien weniger als 0,05 Jahre neben dem Pfad des BFS. Für 2056 bis 2075 nennt der Würfel
+des BFS die Werte, ohne sie zu erläutern. Dort liegt sie höchstens 0,06 Jahre daneben (eigene Rechnung, ohne Skript im Repo).
 
 **Quellen:**
 

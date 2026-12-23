@@ -628,8 +628,9 @@ Die Szenarien des BFS reichen bis 2055, die Würfel bis 2075. Danach gelten eige
   ([Entscheid A-3.1 (Geburten, Wanderung und Geschlechterverhältnis nach 2055)](../entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-1)).
   Zur Wanderung nach dem Ende der amtlichen Annahmen liegt im Repo keine Annahme eines anderen Landes mit Fundstelle
   vor; dieser Vergleich fehlt. Die Vergleichsquellen für die Schweiz, UNO und Eurostat, reichen bis 2100
-  (`un_wpp_2024`, `un_wpp_2024_tfr_intervalle`, `eurostat_europop_2025_geburtenziffer`). Für 2100–2130 gibt es keine
-  Vergleichsquelle: Diese Jahre beruhen allein auf den Annahmen dieses Abschnitts.
+  (`un_wpp_2024`, `un_wpp_2024_tfr_intervalle`, `eurostat_europop_2025_geburtenziffer`). Für 2100–2130 gibt es zu Geburten und Wanderung keine
+  Vergleichsquelle: Diese Jahre beruhen allein auf den Annahmen dieses Abschnitts. Für die Sterblichkeit gibt es ältere Tafeln des BFS von 2023, die bis
+  2150 reichen ([Entscheid L-2.4 (Vergleichsläufe zur Lebenserwartung)](../entscheidungen/L-2-alternative-parametersaetze.md#l-2-4)).
 
 Wirkung der Vergleichsläufe gegenüber dem Referenzszenario, mit ihren Quellen:
 

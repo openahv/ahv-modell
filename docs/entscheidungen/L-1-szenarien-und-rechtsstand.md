@@ -322,7 +322,9 @@ Reallohn, Strukturfaktor, Teuerung und reale Rendite auf ihrem letzten amtlichen
    ([Entscheid D-1.5 (Mehrwertsteuer nach 2040)](D-1-einnahmen.md#d-1-5),
    [Entscheid D-1.6 (Übrige Einnahmen)](D-1-einnahmen.md#d-1-6)).
 
-**Begründung:** Nach dem Horizont gibt es keine amtliche Quelle mehr; jeder Wert ist eine eigene Annahme. Den letzten
+**Begründung:** Nach dem Horizont erläutert kein Amt mehr, womit es rechnet. Jeder Wert ist darum eine eigene Annahme. Für die Sterblichkeit gibt es ältere
+Tafeln des BFS von 2023, die bis 2150 reichen. Das Modell folgt ihnen nicht, weil das Szenario von 2025 neuer ist, und zeigt den Unterschied als
+Vergleichslauf ([Entscheid L-2.4 (Vergleichsläufe zur Lebenserwartung)](L-2-alternative-parametersaetze.md#l-2-4)). Den letzten
 amtlichen Wert zu halten, ist die einfachste und durchsichtigste: Sie fügt keinen eigenen Trend hinzu, den niemand
 begründet, und lässt sich für Aussenstehende in einem Satz prüfen. Die Annahmen des BSV sind schon vor 2040 konstant
 (Reallohn 0,6 und Teuerung 1,0 Prozent), die Würfel (Datentabellen) des BFS halten Geburten und Wanderung 2056 bis
