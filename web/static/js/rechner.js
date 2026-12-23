@@ -36,6 +36,7 @@ import { figure, toggle } from "./grafik.js";
 import { createCards } from "./karten.js";
 import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, root, scrollToPart, stand, start, t, texts, valueAt } from "./kern.js";
 import { createNeedBox } from "./bedarf.js";
+import { createRuns } from "./lauf.js";
 import { colourClass, createSolutions } from "./varianten.js";
 import { Rechenkern } from "./rechenkern.js";
 import { createPots, paidByAhv, paidInYear } from "./toepfe.js";
@@ -46,10 +47,8 @@ import { enoughSentence, gapSentence } from "./reicht.js";
 import { tableYears } from "./zeitreihen.js";
 
 const SELF_TEST_LIMIT = 1e-9; // grösste erlaubte relative Abweichung von den veröffentlichten Zahlen
-const state = { scenario: "base", values: {}, column: "fund_ratio", result: null, needResult: null, ready: false, effects: null, effectsFailed: false, effectChoice: LEVEL, effectReal: true, effectsOpen: null };
-// Die letzte Einstellung, mit der das Modell rechnen konnte, und ihr Ergebnis. Bricht ein Lauf ab, bleiben
-// diese Grafik und diese Werte stehen (Entscheid Q-2.11).
-let lastValid = { scenario: "base", values: {}, result: null, need: null };
+// result ist der letzte Lauf auf dem Bildschirm, resultOf seine Einstellung (settingId); needResult der Finanzierungsbedarf dazu.
+const state = { scenario: "base", values: {}, column: "fund_ratio", result: null, resultOf: null, needResult: null, ready: false, effects: null, effectsFailed: false, effectChoice: LEVEL, effectReal: true, effectsOpen: null };
 // Fertige Beispiele: Einstellung -> Datei mit ihrem Ergebnis. Der Bau hat sie mit demselben Modell gerechnet; der Rechner zeigt
 // sie, bis das Modell geladen ist.
 const prepared = new Map();
@@ -63,9 +62,6 @@ let starting = false;
 let effectsTimer = null;
 let effectsToken = 0;
 let levers = {}; // Hebel mit eigenen Einstellungen (regler.json): Betrag -> { suggestion, parameters }
-let moving = false; // ein Regler oder ein Punkt ist gerade in Bewegung
-let requests = 0; // Zahl der angeforderten Läufe
-let emptied = 0; // der Lauf, ab dem keine Einstellung mehr stand: ältere Antworten gelten nicht mehr
 const nodes = {};
 
 const scenarioValue = (id, scenario = state.scenario) => scenarioNumber(annahmen, id, scenario);
@@ -86,6 +82,8 @@ const currentSetting = () => ({ based_on: state.scenario, values: { ...state.val
 // Eine Einstellung als Text zum Vergleichen; ein Wert, der dem Szenario gleicht, zählt nicht (readAddress lässt ihn auch weg).
 const settingId = (scenario, values) => JSON.stringify([scenario, Object.entries(values).filter(([id, setting]) => setting !== scenarioValue(id, scenario)).sort(([a], [b]) => (a < b ? -1 : 1))]);
 const hasSettings = () => Object.keys(state.values).length > 0;
+// Welche Antwort des Modells noch gilt, und die letzte Einstellung, mit der es rechnen konnte (lauf.js).
+const runs = createRuns({ core: () => kern, now: () => ({ scenario: state.scenario, values: state.values, need: nodes.need.choice() }), idOf: settingId });
 
 function writeAddress() {
   const hash = writeSettings(annahmen, state.scenario, state.values, stand.version, rangeQuery);
@@ -435,25 +433,40 @@ async function saveScenarioFile() {
 }
 
 function renderNeed() {
-  const own = Object.keys(state.values).length > 0 || !nodes.need.isDefault();
-  nodes.need.update(own ? state.needResult : laeufe.runs[state.scenario].financing_need);
+  nodes.need.update(hasSettings() || !nodes.need.isDefault() ? state.needResult : laeufe.runs[state.scenario].financing_need);
+  renderSentences();
+}
+
+// «Reicht das?» und die Finanzierungslücke, beide aus dem Lauf selbst.
+function renderSentences() {
   const { start: from, year: to } = nodes.need.choice();
   // Solange das Modell eine eigene Einstellung noch nicht gerechnet hat, steht hier nichts statt der Zahlen des Szenarios.
-  const run = state.result ?? (Object.keys(state.values).length ? null : laeufe.runs[state.scenario]);
+  const run = state.result ?? (hasSettings() ? null : laeufe.runs[state.scenario]);
   clear(nodes.gap).append(run ? (gapSentence(run.yearly, [from, to], state.column, nodes.showColumn) ?? "") : "");
   clear(nodes.enough).append(enoughSentence(state.result, state.values) ?? "");
 }
 
-function render() {
-  nodes.column.classList.remove("rechnet");
+// Blass steht, was noch zur vorigen Einstellung gehört.
+function fade(...pale) {
+  for (const part of [nodes.column, nodes.deeper, nodes.need.node]) part.classList.toggle("rechnet", pale.includes(part));
+}
+
+// Was der Lauf selbst zeigt. Beim Ziehen geht es mit.
+function renderRun() {
   nodes.refreshFigure();
   nodes.pots.update(state.result);
   clear(nodes.potPayments).append(paidByAhv(state.result, currentRange().bis) ?? "");
   renderTiles();
+  renderSentences();
+  for (const card of cards.values()) card.draw();
+}
+
+function render() {
+  fade();
+  renderRun();
   renderNeed();
   renderSettings();
   showVersionNote();
-  for (const card of cards.values()) card.draw();
 }
 
 // --- Wirkung je Einstellung (Entscheid L-3.5) ----------------------------------------------------------------
@@ -563,6 +576,10 @@ function setStatus(kind, text) {
   nodes.status.className = `rechner-status status-${kind}`;
   nodes.statusText.textContent = text;
 }
+// Vom ersten Augenblick einer Änderung an: «bereit» steht nie neben einem Ergebnis, das nicht zur Einstellung gehört.
+function setBusy() {
+  if (state.ready) setStatus("rechnet", t("rechner.status_rechnet"));
+}
 
 // Bevor das Modell geladen ist: das Ergebnis eines fertigen Beispiels, sonst keines (die Kennzahlen zeigen «…»).
 async function showPrepared() {
@@ -571,53 +588,56 @@ async function showPrepared() {
   const result = file ? await loadJson(file).catch(() => null) : null;
   if (state.ready || wanted !== settingId(state.scenario, state.values)) return;
   state.result = result;
+  state.resultOf = wanted;
   state.needResult = result?.financing_need ?? null;
   render();
 }
 
-// live: Ein Regler oder ein Punkt ist noch in Bewegung. Dann rechnet das Modell nur den Lauf selbst, so schnell es kann, und die
-// Grafik geht mit; Finanzierungsbedarf und Wirkung je Einstellung folgen beim Loslassen (settle).
-async function calculate(live = false) {
-  if (!state.ready) return live ? undefined : showPrepared();
-  requests += 1;
-  const mine = requests;
-  if (!Object.keys(state.values).length && nodes.need.isDefault()) {
-    emptied = mine; // ein Lauf von vorher, der erst jetzt fertig wird, gilt nicht mehr
+// Ein Regler oder ein Punkt ist noch in Bewegung: Das Modell rechnet nur den Lauf selbst, so schnell es kann, und das Ergebnis geht mit.
+// Finanzierungsbedarf und Wirkung je Einstellung folgen beim Loslassen (settle).
+async function follow() {
+  if (!state.ready) return;
+  const answer = hasSettings() ? await runs.live() : { result: null, id: settingId(state.scenario, {}) };
+  if (!answer) return;
+  state.result = answer.result;
+  state.resultOf = answer.id;
+  fade(nodes.need.node);
+  renderRun();
+}
+
+// Der volle Lauf der Einstellung, die gerade dasteht.
+async function calculate() {
+  if (!state.ready) return showPrepared();
+  if (!hasSettings()) {
+    // Die Zahlen des Szenarios sind schon da. Nur ein eigenes Start- oder Zieljahr beim Finanzierungsbedarf braucht noch einen Lauf.
+    runs.clear();
     state.result = null;
+    state.resultOf = settingId(state.scenario, {});
     state.needResult = null;
-    lastValid = { scenario: state.scenario, values: {}, result: null, need: null };
     showProblem(null);
     invalidateEffects();
     render();
     saved.remember();
-    return;
+    if (nodes.need.isDefault()) return setStatus("bereit", t("rechner.status_bereit"));
   }
-  if (!live) setStatus("rechnet", t("rechner.status_rechnet"));
-  const sent = { ...state.values };
-  const answer = await kern.rechnen(state.scenario, sent, live ? false : nodes.need.choice());
-  if (answer.superseded || mine < emptied) return;
-  if (live) {
-    if (!answer.ok) return; // die letzte Grafik bleibt; beim Loslassen sagt der volle Lauf, was nicht geht
-    state.result = answer.result;
-    nodes.refreshFigure();
-    renderTiles();
-    for (const card of cards.values()) card.draw();
-    return;
-  }
+  setBusy();
+  const answer = await runs.full();
+  if (!answer) return; // Inzwischen steht etwas anderes da. Dessen Lauf folgt, bis dahin bleibt «rechnet» stehen.
   if (answer.ok) {
-    state.result = Object.keys(sent).length ? answer.result : null;
+    state.result = hasSettings() ? answer.result : null;
     state.needResult = answer.result.financing_need;
-    lastValid = { scenario: state.scenario, values: sent, result: state.result, need: state.needResult };
     showProblem(null);
   } else {
     // Die letzte gültige Grafik bleibt stehen, und die Karten springen auf die letzten gültigen Werte zurück.
-    const same = lastValid.scenario === state.scenario;
-    state.values = same ? { ...lastValid.values } : {};
-    state.result = same ? lastValid.result : null;
-    state.needResult = same ? lastValid.need : null;
+    const last = runs.lastValid();
+    const same = last.scenario === state.scenario;
+    state.values = same ? { ...last.values } : {};
+    state.result = same ? last.result : null;
+    state.needResult = same ? last.need : null;
     writeAddress();
     showProblem(answer);
   }
+  state.resultOf = settingId(state.scenario, state.values);
   setStatus("bereit", t("rechner.status_bereit"));
   nodes.duration.textContent = t("rechner.dauer", { ms: formatNumber(answer.ms) });
   render();
@@ -628,9 +648,25 @@ async function calculate(live = false) {
 // Ein anderes Szenario oder ein anderer Link: Das alte Ergebnis passt nicht mehr dazu, darum steht «…», bis das neue da ist.
 function showOutdated() {
   state.result = null;
+  state.resultOf = null;
   state.needResult = null;
   render();
-  nodes.column.classList.add("rechnet");
+  fade(nodes.column, nodes.deeper);
+}
+
+// Der volle Lauf kommt gleich. Was noch rechnet, gehört zu dem, was vorher dastand, und kommt nicht mehr auf den Bildschirm.
+function schedule(delay = 0) {
+  setBusy();
+  runs.rest();
+  clearTimeout(timer);
+  timer = setTimeout(calculate, delay);
+}
+
+// Jede fertige Änderung der Einstellung geht hier durch.
+function settled(delay = 0) {
+  writeAddress();
+  invalidateEffects();
+  schedule(delay);
 }
 
 // Setzt oder löscht die Einstellung eines Parameters: Anzeige sofort, Lauf des Modells kurz danach (unter 0,1 s).
@@ -639,12 +675,14 @@ function change(id, setting, redraw = false, live = false) {
   if (setting === null) delete state.values[id];
   else state.values[id] = setting;
   if (live) {
-    moving = true;
+    if (!runs.moving()) setBusy();
+    runs.move();
     clearTimeout(timer);
+    fade(nodes.need.node);
     for (const [key, card] of cards) if (key === id || key === mergedInto(id)) card.draw();
     renderChips();
     if (state.effects) invalidateEffects();
-    return calculate(true);
+    return follow();
   }
   apply((key) => redraw || key === id || key === mergedInto(id) || key === "unsicher", redraw);
 }
@@ -658,31 +696,25 @@ function setAssumptions(values) {
 
 // Nach einer fertigen Änderung: Anzeige sofort, Lauf des Modells kurz danach. touched(key): Welche Karten sich ändern.
 function apply(touched, redraw) {
-  moving = false;
   state.fallen = "";
-  writeAddress();
-  invalidateEffects();
-  nodes.column.classList.add("rechnet");
+  settled(120);
+  fade(nodes.column, nodes.deeper);
   renderSettings();
   saved.draw();
   showVersionNote();
   for (const [key, card] of cards) if (touched(key)) card.draw(redraw);
   nodes.refreshChart?.();
-  clearTimeout(timer);
-  timer = setTimeout(calculate, 120);
 }
 
 // Der Regler steht still: Adresse schreiben, Finanzierungsbedarf und Wirkung nachrechnen.
 function settle() {
-  if (!moving) return;
-  moving = false;
-  writeAddress();
-  invalidateEffects();
+  if (!runs.moving()) return;
+  settled();
+  // Zeigt das Ergebnis noch einen früheren Punkt der Bewegung, ist es blass, bis der volle Lauf da ist.
+  if (state.resultOf !== settingId(state.scenario, state.values)) fade(nodes.column, nodes.deeper);
   renderSettings();
   saved.draw();
   showVersionNote();
-  clearTimeout(timer);
-  timer = setTimeout(calculate, 0);
 }
 
 // Holt eine gespeicherte Variante oder den letzten Stand in den Rechner.
@@ -693,25 +725,19 @@ function loadSetting(scenario, values) {
   state.linkVersion = null;
   state.linkDropped = [];
   state.fallen = "";
-  writeAddress();
-  invalidateEffects();
+  settled();
   for (const card of cards.values()) card.draw(true);
   nodes.showUncertain();
   showOutdated();
   saved.draw();
-  clearTimeout(timer);
-  timer = setTimeout(calculate, 0);
 }
 
 function resetAll() {
   state.values = {};
   state.fallen = "";
   saved.leave();
-  writeAddress();
-  invalidateEffects();
+  settled();
   for (const card of cards.values()) card.draw(true);
-  clearTimeout(timer);
-  timer = setTimeout(calculate, 0);
 }
 
 async function selfTest() {
@@ -958,9 +984,9 @@ async function build() {
   nodes.enough = el("div", { "aria-live": "polite" });
   nodes.gap = el("div", {});
   nodes.need = createNeedBox(() => {
+    state.needResult = null;
     nodes.need.update(null);
-    clearTimeout(timer);
-    timer = setTimeout(calculate, 0);
+    schedule();
   });
   nodes.settings = el("div", { class: "einstellungen-unten" });
   nodes.effects = el("div", { class: "wirkung-feld", hidden: true });
@@ -990,11 +1016,8 @@ async function build() {
       state.scenario = value;
       state.fallen = droppedTitles(annahmen, value, state.values);
       for (const id of unfitting(annahmen, value, state.values)) delete state.values[id];
-      writeAddress();
-      invalidateEffects();
+      settled(120);
       showOutdated();
-      clearTimeout(timer);
-      timer = setTimeout(calculate, 120);
     },
   );
   nodes.scenario = scenario;
@@ -1023,7 +1046,7 @@ async function build() {
     nodes.settings,
     nodes.linkNote,
   );
-  const deeper = el("div", { class: "rechner-genauer" }, nodes.effects, nodes.need.node, nodes.gap);
+  nodes.deeper = el("div", { class: "rechner-genauer" }, nodes.effects, nodes.need.node, nodes.gap);
   const sliders = el(
     "details",
     { class: "regler-spalte alle-annahmen", open: true },
@@ -1034,7 +1057,7 @@ async function build() {
     el("details", { class: "fachleute" }, el("summary", {}, t("rechner.fuer_fachleute")), nodes.selfTest, nodes.duration, el("p", { class: "klein" }, t("rechner.technik"))),
   );
   const grid = el("div", { class: "rechner-raster" }, nodes.column, sliders);
-  const place = () => (narrow.matches ? grid.after(deeper) : nodes.column.append(deeper));
+  const place = () => (narrow.matches ? grid.after(nodes.deeper) : nodes.column.append(nodes.deeper));
   clear(document.getElementById("rechner")).append(saved.strip, grid);
   place();
   narrow.addEventListener("change", place);
@@ -1066,11 +1089,8 @@ async function build() {
     nodes.showChangedSliders();
     nodes.showUncertain();
     for (const card of cards.values()) card.draw(true);
-    writeAddress();
-    invalidateEffects();
+    settled();
     showOutdated();
-    clearTimeout(timer);
-    timer = setTimeout(calculate, 0);
   });
   if (stand.runtime_available) startCalculator();
 }

@@ -193,8 +193,11 @@ export function createCards(ctx) {
       const display = cardOf(id).pace_display;
       const per = parseNumber(tempo.value) / display.factor;
       if (!Number.isFinite(per) || !ctx.ready()) return;
+      // Rechnet das Modell gerade, kommt der Wert später. Wer inzwischen diese Karte oder das Szenario verstellt hat, behält das.
+      const now = () => JSON.stringify([state.scenario, raw(id) ?? null]);
+      const before = now();
       const support = await ctx.paceSupport(id, per, raw(id) ?? null);
-      if (support === null) return;
+      if (support === null || before !== now()) return;
       const { min, max } = entry.slider;
       forecast.setHorizon(Math.min(max, Math.max(min, Number(support.toFixed(2)))));
     });

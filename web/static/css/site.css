@@ -574,7 +574,8 @@ body[data-page="rechner"] .vorspann { font-size: 1rem; margin: 0.1rem 0 0; color
 .ergebnis-titel { font-size: 1.2rem; margin: 0; color: var(--tinte); }
 .rechner-ergebnis .rechner-leiste { margin: 0; justify-content: space-between; gap: 0.1rem 1rem; font-size: 0.88rem; color: var(--tinte-2); }
 .rechner-ergebnis .fortschritt { flex: 1 0 100%; max-width: none; }
-.rechnet .kachel-wert, .rechnet .rechner-grafik svg, .rechnet .toepfe, .rechnet .bedarf-satz { opacity: 0.45; }
+/* Diese Zahlen gehören noch zur vorigen Einstellung. */
+.rechnet :is(.kachel-wert, .rechner-grafik svg, .toepfe, .toepfe-ausgabe, .bedarf-satz, .reicht) { opacity: 0.45; }
 .kachel-wert.wartet { color: var(--tinte-2); animation: pulsieren 1s infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .kachel-wert.wartet { animation: none; } }
 .rechner-ergebnis .abbildung { margin: 0.4rem 0; padding: 0.6rem 0.8rem; }
