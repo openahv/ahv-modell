@@ -877,6 +877,10 @@ Wert des Vorjahres um höchstens einen festen Schritt pro Jahr zum neuen Wert, o
    springt nicht ([Entscheid C-4.2 (Rentenindex)](C-4-rentenanpassung.md#c-4-2)). Die Karte zeigt beide Anteile
    gekoppelt, «Löhne 25 % · Preise (LIK) 75 %»: Man tippt einen der beiden, der andere passt sich an, die Summe
    bleibt 100 %.
+6. **Vorschlag für das Startjahr.** Der Rechner schlägt für jede neue Reform 2030 vor, sofort (`REFORM_START` in
+   `src/ahv_model/web_export.py`); die Beispiele der Startseite und der Finanzierungsbedarf beginnen im selben Jahr. Das Jahr
+   steht ausgeschrieben im Link. Eine einzelne Zahl in einem Link heisst weiter «sofort ab 2026» (Punkt 4), alte Links rechnen
+   darum gleich wie bisher.
 
 Gilt ab Version 1.1. Vorher setzte jeder Regler eines Gesetzes den Wert sofort ab 2026.
 
@@ -885,7 +889,8 @@ der Frauen in Schritten von drei Monaten pro Jahrgang an (Übergangsbestimmungen
 neuen Wert sofort ab 2026 setzt, zeigt die Wirkung eines Hebels, nicht die einer Reform, die frühestens einige Jahre
 nach einer Abstimmung gilt und schrittweise kommt. Mit Startjahr und Übergang lässt sich eine Reform so einstellen,
 wie sie vorgeschlagen wird, etwa «Referenzalter 67, ab 2030, +3 Monate pro Jahr»: 65 bis 2029, 65,25 im Jahr 2030 und
-67 ab 2037. Der Übergang bewegt sich auf den Schritten des Reglers, damit jeder Wert des Pfads einer ist, den der
+67 ab 2037. Der Vorschlag 2030 lässt Zeit für Botschaft, Parlament, Abstimmung und Verordnung: Bei AHV 21 vergingen vom Beschluss des
+Parlaments (17. Dezember 2021) bis zum Inkrafttreten (1. Januar 2024) gut zwei Jahre, ohne die Beratung davor. Ein Start 2026 wäre schon vorbei. Der Übergang bewegt sich auf den Schritten des Reglers, damit jeder Wert des Pfads einer ist, den der
 Regler auch einstellen kann. Das Referenzalter eines Jahres gilt für den Jahrgang, der in diesem Jahr das Referenzalter
 des geltenden Rechts erreicht ([Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle Module)](C-1-rentenalter-und-rentenbezug.md#c-1-1)).
 

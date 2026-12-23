@@ -1747,7 +1747,12 @@ def scenario_file_json(request: str) -> str:
     return to_json({"ok": True, "file": file, "name": f"{SETTINGS_FILE_ID}.yaml"})
 
 
-NEED_START = 2030
+REFORM_START = 2030
+"""Start year the website proposes for a reform of a law, a realistic one after parliament and vote
+(Entscheid Q-2.13, point 6). A plain number on a law in a link still means «at once from the year
+after the base year», so links from before this default compute as they did."""
+
+NEED_START = REFORM_START
 NEED_YEAR = 2050
 NEED_TARGET_PERCENT = 100.0
 """Defaults of the financing need: from 2030 on, the fund at the end of 2050 at 100 percent of one

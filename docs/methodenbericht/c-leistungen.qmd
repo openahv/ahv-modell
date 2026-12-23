@@ -689,6 +689,56 @@ Sensitivität
 Genauer wäre ein Kohortenmodell aus der Grenzgängerstatistik (Altersklassen seit 1999); vor 1999 fehlen dafür die Daten,
 und die Altersstruktur nach 2025 wäre fest angenommen.
 
+### Ansprüche der Ausgewanderten {#sec-ausgewanderte}
+
+Wer auswandert, behält den Anspruch auf die AHV-Rente. Die Gleichungen oben enthalten diese Renten für die Wanderung der
+Szenarien des BFS: Das Verhältnis ist an den Renten im Ausland gemessen. Ändert eine Einstellung die Ein- oder
+Auswanderungen, bestehen die Renten im Ausland aus zwei Teilen
+([Entscheid C-6.5 (Ansprüche der Ausgewanderten)](../entscheidungen/C-6-renten-im-ausland.md#c-6-5); Codestelle:
+`src/ahv_model/benefits/emigrants.py`):
+
+1. Die Renten nach @eq-ausland und @eq-grenzgaenger, gerechnet mit der Bevölkerung, die sich mit den Ein- und
+   Auswanderungen des Szenarios ergibt ($Z^{\text{A,Sz}}_s$, $N^{\text{A,Sz}}_s$). Alle übrigen Einstellungen gelten, auch die Renten je
+   Jahrgang $r_s$.
+2. Die Ansprüche der Personen, die mehr (oder weniger) auswandern als im Szenario, $\Delta W^{-}_s = W^{-}_s - W^{-\text{,Sz}}_s$.
+
+Wer im Jahr mit dem erreichten Alter $a$ geht, nimmt einen Anspruch mit, gemessen an einer vollen Laufbahn von $N_0 = 44$
+Beitragsjahren, die ab dem Alter $a^{\text{Z}} = 21$ zählen (Art. 29bis und 38 AHVG):
+
+$$
+\varphi(a) = \lambda\,\frac{\min\bigl(\max(a - a^{\text{Z}}, 0),\, N_0\bigr)}{N_0}
+$$ {#eq-anspruch-ausgewanderte}
+
+$\lambda$ = 0,38 (`emigrant_claim_share`) ist der Anteil der möglichen Beitragsjahre, der später als Rente im Ausland
+ankommt. Er liegt unter 1, weil viele nur kurz in der Schweiz waren, einige zurückkehren und Beiträge zurückbezahlt werden können.
+Der Bestand $B_s$ der Ansprüche, in vollen Laufbahnen, altert wie die Bevölkerung und beginnt im Basisjahr bei null. Er trägt die Renten,
+sobald der Jahrgang sie bezieht, mit der Bezugsquote $\beta_s$ und der mittleren Rente $r_s$ seines Jahrgangs in der Schweiz:
+
+$$
+\begin{aligned}
+B_s(a, t) &= \bigl(1 - q_s(a, t)\bigr)\, B_s(a - 1, t - 1) + \Bigl(1 - \tfrac{1}{2}\, q_s(a, t)\Bigr)\, \varphi(a)\, \Delta W^{-}_s(a, t) \\
+Z^{\text{A}}_s(t) &= Z^{\text{A,Sz}}_s(t) + \sum_a B_s(a, t)\, \beta_s(a, t)\, r_s(a, t), \qquad
+N^{\text{A}}_s(t) = N^{\text{A,Sz}}_s(t)\, \frac{Z^{\text{A}}_s(t)}{Z^{\text{A,Sz}}_s(t)}
+\end{aligned}
+$$ {#eq-renten-ausgewanderte}
+
+In der offenen Altersklasse kommt zu $B_s(\omega - 1, t - 1)$ der Bestand $B_s(\omega, t - 1)$ dazu, wie in @eq-jahresanfang. Mit weniger Auswanderungen als im
+Szenario ist $B$ negativ. In «Referenz», «tief» und «hoch» ist $\Delta W^{-} = 0$; sie rechnen bitgleich wie ohne diese
+Regel.
+
+**Woher kommt $\lambda$?** Die Regel stand fest, bevor die Wirkung auf den Fonds bekannt war (`scripts/anspruch_ausgewanderte.py`). Im Dezember 2025
+gab es im Ausland Altersrenten im Wert von 291 600 durchschnittlichen Schweizer Altersrenten. Davon gehören nach der
+Rechnung von @eq-grenzgaenger 82 900 den Grenzgängern, die nie hier gewohnt haben. Den Rest erklären die Ausgewanderten seit
+1961, die Ende 2025 65 oder älter waren: Ihre möglichen Beitragsjahre geben 551 500 volle Laufbahnen. Das ergibt
+208 700 / 551 500 = 0,38. Zwei Gegenproben stützen den Wert. Dieselbe Rechnung für Dezember 2015 gibt ebenfalls 0,38. Und im Basisfall
+betragen die Renten im Ausland im Jahr 2100 23,5 Prozent jener in der Schweiz; die Ansprüche aller Ausgewanderten seit
+2026 (14,3 Prozent) und der Anteil der Grenzgänger (10,3 Prozent) ergeben zusammen 24,6 Prozent, ohne dass die eine Rechnung die andere kennt.
+
+**Was unsicher bleibt.** Das BFS nennt die Auswanderungen nach Alter erst ab 1981; für die Jahre davor nimmt das Skript das Mittel der Jahre
+1981 bis 1985. Ohne Auswanderungen vor 1981 wäre $\lambda$ 0,44, mit doppelt so vielen 0,34; ohne Abzug der Grenzgänger 0,53. $\lambda$ gilt für alle
+Alter gleich: Bei jungen Ausgewanderten ist er eher zu hoch, bei Pensionierten eher zu tief. Im Ausland gilt die
+Sterblichkeit der Schweiz.
+
 ## Renten eines Jahres und Kalibrierung {#sec-jahresmittel}
 
 Die Statistik zählt die Renten im Dezember. Die Renten eines Jahres sind zwölf Monatsrenten mal den Bestand vom
@@ -1196,6 +1246,7 @@ Kein Satz verschobener Annahmen des BSV hält alle Schwellen. Die Rückrechnung 
 | Neurente mit Trend bis 2040, danach mit dem Strukturfaktor bis zur Maximalrente (feste Elastizität); Zuwanderung wirkt nicht auf die Rentenhöhe | Die Regel über die Aufenthaltsjahre hat die Rückrechnung verfehlt ([Entscheid C-3.5](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-5)); nach 2040 gilt [Entscheid C-3.7](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7) | Tabelle oben (Neurenten ab 2025 fest; Trends bis 2055); nach 2040 Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-strukturfaktor-2040) |
 | Trend der Neurente als Mittel der jährlichen Veränderungen 2020–2025 | Rechnung des BSV-Basismodells (in ersten Differenzen; [Entscheid C-3.6](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-6)) | Tabelle oben (Ausgleichsgerade) |
 | Renten ins Ausland im Verhältnis zu jenen in der Schweiz (Trend bis 2040); danach Zuschlag aus dem Anstieg des Anteils der Grenzgänger von Modul B, um $L^{\text{G}}$ Jahre verzögert (Regel aus dem mittleren Alter), statt eines Kohortenmodells | Alter und Zugang sind nicht publiziert; das BSV verknüpft sie mit dem Grenzgänger-Szenario des BFS, nennt aber keine Formel ([Entscheid C-6.2](../entscheidungen/C-6-renten-im-ausland.md#c-6-2)) | Tabelle oben (ohne Trend); nach 2040 Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-grenzgaenger) und die Bandbreite von $L^{\text{G}}$ in der Sensitivität (Kapitel [Unsicherheit](f-unsicherheit.qmd)) |
+| Zusätzlich Ausgewanderte nehmen einen Anteil von 0,38 ihrer möglichen Beitragsjahre mit, in jedem Alter gleich ([Entscheid C-6.5](../entscheidungen/C-6-renten-im-ausland.md#c-6-5)) | Die Beitragsjahre der Ausgewanderten sind nicht publiziert; hergeleitet aus den Renten im Ausland und den Auswanderungen seit 1981 (@sec-ausgewanderte) | Nur mit eigener Wanderung: Fonds 2070 mit 180 000 Auswanderungen −317 (Anteil 0,33) bis −356 Prozent (0,5) |
 | Altersfaktoren fest | Mittel zweier Jahrespaare der Statistik | Ohne Altersfaktor (alle 1) lägen die Ausgaben 2030 um 0,67, 2040 um 1,22, 2070 um 1,46 und 2130 um 1,93 Prozent tiefer (Test `tests/test_report_numbers_by_hand.py`) |
 | Rentenhöhe vor 65 Jahren aus dem Bestand 2025 | Bei den Frauen sind das 2025 vor allem ungekürzte Renten im Referenzalter (Jahrgang 1961), ab 2028 nur noch gekürzte Vorbezüge | Renten der Frauen im Vorbezug zu hoch, weil die ungekürzten Renten von 2025 als Mass dienen; leicht zu hohe Ausgaben |
 | Sterblichkeit der Rentnerinnen und Rentner wie jene der Bevölkerung, im Ausland wie in der Schweiz | Keine Sterbetafeln nach Rentenhöhe oder Wohnsitz | wirkt nur auf den Anteil ohne Anspruch auf die 13. Altersrente ({{< var benefits.no_entitlement_2026 >}} Prozent der Altersrenten) |

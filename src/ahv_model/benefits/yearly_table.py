@@ -96,6 +96,11 @@ YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
         "negativ bei einem Rückgang (in den Altersrenten ins Ausland)",
         "Mio. Franken",
     ),
+    "old_age_pensions_abroad_emigrants": (
+        "Mitgenommene Ansprüche: Altersrenten ins Ausland, weil mehr Personen auswandern als im "
+        "Szenario, negativ bei weniger (in den Altersrenten ins Ausland)",
+        "Mio. Franken",
+    ),
     "transition_supplements": ("Rentenzuschläge der Übergangsgeneration (AHV 21)", "Mio. Franken"),
     "ordinary_pensions": ("Ordentliche Renten ohne 13. Altersrente", "Mio. Franken"),
     "thirteenth_pension_no_entitlement": (
@@ -119,10 +124,10 @@ NOT_EVERY_YEAR = ("thirteenth_pension_no_entitlement",)
 """Columns without a value in some years: the share without entitlement to the 13th old-age
 pension is empty as long as there is no 13th pension."""
 
-MAY_BE_NEGATIVE = ("old_age_pensions_abroad_commuters",)
-"""Columns that can be negative: the supplement for the commuters is negative when their share
-falls below that of the last year of the trend (decision C-6.2); the pensions abroad that contain
-it cannot."""
+MAY_BE_NEGATIVE = ("old_age_pensions_abroad_commuters", "old_age_pensions_abroad_emigrants")
+"""Columns that can be negative: the supplement for the commuters when their share falls below that
+of the last year of the trend (decision C-6.2), and the claims of the emigrants when fewer persons
+leave than in the scenario (decision C-6.5); the pensions abroad that contain them cannot."""
 
 MEAN_PENSIONS = (
     "mean_old_age_pension",

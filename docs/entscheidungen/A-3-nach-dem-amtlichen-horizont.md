@@ -54,8 +54,8 @@ zeigen die Bandbreiten der Sensitivität und die Sätze zur Geburtenziffer
 - Einwanderungen als fester Anteil der Bevölkerung: eine eigene Regel ohne Quelle.
 
 **Wirkung:** Gegenüber dem Referenzszenario ändert die Bandbreite der Geburtenziffer nach 2055 (1,2 bis 1,6) den Fonds
-2130 um −224,6 und +180,7 Prozentpunkte einer Jahresausgabe, die Bandbreite der Einwanderungen nach 2055
-(±15’000) um −238,2 und +197,8 Prozentpunkte; 2040 wirken beide nicht (Kapitel «Unsicherheit», Tabelle der
+2130 um −216,9 und +173,8 Prozentpunkte einer Jahresausgabe, die Bandbreite der Einwanderungen nach 2055
+(±15’000) um −299,4 und +254,3 Prozentpunkte; 2040 wirken beide nicht (Kapitel «Unsicherheit», Tabelle der
 Sensitivität, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `total_fertility_rate_after_2055`, `immigration_after_2055`, `emigration_after_2055`,

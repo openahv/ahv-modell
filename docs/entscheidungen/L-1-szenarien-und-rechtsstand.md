@@ -56,7 +56,7 @@ Abgleichs ([Entscheid D-4.1 (Prüfschwellen gegen die Finanzperspektiven)](D-4-a
 **Wirkung:** Der Fonds liegt 2040 bei 35,8 (Basis), −0,7 (Tief) und 68,6 Prozent (Hoch) einer Jahresausgabe, 2130 bei
 27,2, −2’501,1 und 1’393,2 Prozent ([Kernzahlen der Läufe](kernzahlen.md)).
 Die Komponenten der Bevölkerung wirken gegenläufig: Ihre Werte «hoch» ändern den Fonds 2130 durch die Lebenserwartung
-um −1’285,8, durch die Einwanderungen um +370,5 und durch die Geburtenziffer um +268,3 Prozentpunkte (Kapitel
+um −1’285,8, durch die Einwanderungen um +641,7 und durch die Geburtenziffer um +254,2 Prozentpunkte (Kapitel
 «Unsicherheit», Tabelle der Sensitivität, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Feld `scenarios` jedes Parameters (Werte für Tief und Hoch,
@@ -333,7 +333,7 @@ einen eigenen Parametersatz. Auswanderungen und Grenzgänger nach 2055 lassen si
 
 **Wirkung:** 2040 wirken die Annahmen nach dem Horizont nicht. Auf den Fonds 2130 wirken ihre Bandbreiten in
 Prozentpunkten einer Jahresausgabe: Strukturfaktor −1’641,0 und +1’299,1, Reallohn −1’124,0 und +806,9, Rückgang der
-Sterblichkeit +526,2 und −407,6, Einwanderungen −238,2 und +197,8, Geburtenziffer −224,6 und +180,7, Teuerung −200,8
+Sterblichkeit +526,2 und −407,6, Einwanderungen −299,4 und +254,3, Geburtenziffer −216,9 und +173,8, Teuerung −200,8
 und +199,3, Schuldzins eines negativen Fonds +89,3 und −189,3, reale Rendite −1,9 und +2,1 (Kapitel «Unsicherheit», Tabelle der Sensitivität, erzeugt von
 `uv run ahv build-docs`).
 

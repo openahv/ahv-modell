@@ -1890,6 +1890,43 @@ parameters:
       Mittelwerte stehen im Kapitel «Unklarheiten und Streitpunkte»). Das bestätigt die Spanne 33 bis 36, die eine Faltung von Beitragskarriere und Rentendauer
       ergab.
 
+  emigrant_claim_share:
+    label: Mitgenommener Anteil der möglichen Beitragsjahre
+    description: >-
+      Wer auswandert, behält den Anspruch auf die AHV-Rente. Dieser Wert sagt, welcher Anteil der Beitragsjahre, die
+      jemand bei seinem Alter höchstens haben könnte, später als Rente im Ausland ausbezahlt wird. Er liegt unter 1, weil
+      viele nur kurz in der Schweiz waren, einige zurückkehren und Beiträge auch zurückbezahlt werden können. Er wirkt nur, wenn eine
+      eigene Einstellung die Wanderung des Szenarios ändert (Entscheid C-6.5).
+    unit: Anteil
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Im Basisfall, in «tief» und in «hoch» ohne Wirkung: Dort wandern so viele Personen aus wie im Szenario des BFS. Die Wirkung
+      der Spanne 0,33 bis 0,5 bei geänderter Auswanderung steht im Entscheid C-6.5.
+    value: 0.38
+    scenarios: {}
+    slider:
+      min: 0.2
+      max: 0.5
+      step: 0.01
+      site:
+        offered: false
+        reason: >-
+          Technischer Wert der Herleitung: Er ändert im Basisfall nichts. Auf der Webseite stellen Laien die Ein- und
+          Auswanderungen ein; den Wert setzt, wer die Szenariodatei oder den Rechenkern selbst verwendet (Entscheid
+          C-6.5).
+    sources:
+      - {id: entscheid_c_6_5, at: "Entscheid C-6.5"}
+      - {id: bfs_demografische_bilanz_alter, at: "Würfel px-x-0102020000_103: Auswanderung, Todesfall, Bestand am 1. Januar und am 31. Dezember, Staatsangehörigkeit Total, Mann und Frau, Alter 0 bis 99 und mehr, 1981 bis 2025"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Anzahl Renten und Rentensumme, Altersrente, Wohnsitzstaat «Schweiz» und «Ausland», Mann und Frau, Dezember 2025 (Gegenprobe Dezember 2015)"}
+      - {id: bfs_ets_erwerbstaetige_aufenthaltsstatus, at: "Blatt «Jahreswerte», Grenzgänger und Erwerbstätige 1991 (Anteil der Grenzgänger, Entscheid C-6.2)"}
+      - {id: ahvg_2026, at: "Art. 29bis (Beitragsjahre) und Art. 38 (Teilrente)"}
+    rationale: >-
+      Regel, vor der Wirkung auf den Fonds festgelegt (Entscheid C-6.5): Renten im Ausland ohne jene der Grenzgänger,
+      umgerechnet auf Schweizer Durchschnittsrenten, geteilt durch die möglichen Beitragsjahre der Ausgewanderten seit 1961, die 65 oder älter
+      sind (Skript scripts/anspruch_ausgewanderte.py; ein Test hält den Wert gleich dem Ergebnis). Dezember 2015 gibt
+      denselben Wert.
+
   # ============================================================================================
   # Modul C: Höhe der Neurenten (Entscheid C-3.5)
   # ============================================================================================

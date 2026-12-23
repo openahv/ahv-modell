@@ -193,6 +193,16 @@ LEVERS: dict[str, Settings] = {
         "immigration": 0.0,
         "immigration_after_2055": 0.0,
     },
+    "Mehr Auswanderung": {"emigration": 180_000.0, "emigration_after_2055": 180_000.0},
+    "Keine Auswanderung": {"emigration": 0.0, "emigration_after_2055": 0.0},
+    "Mehr Kommen und Gehen, Referenzalter 66": {
+        "emigration": 180_000.0,
+        "emigration_after_2055": 180_000.0,
+        "immigration": 225_000.0,
+        "immigration_after_2055": 225_000.0,
+        "emigrant_claim_share": 0.5,
+        **ages(66),
+    },
     "Kapital pro Geburt": {"birth_capital_amount": 30_000.0},
     "Solidaritätsfonds": {"solidarity_fund_amount": 5_000.0},
     "Solidaritätsfonds, bis er leer ist": {
@@ -270,6 +280,10 @@ CHOICES: list[Callable[[random.Random], Settings]] = [
     lambda r: {
         "immigration": 220_000.0,
         "immigration_after_2055": r.choice([120_000.0, 220_000.0]),
+    },
+    lambda r: {
+        "emigration": r.choice([60_000.0, 180_000.0]),
+        "emigration_after_2055": r.choice([60_000.0, 180_000.0]),
     },
 ]
 

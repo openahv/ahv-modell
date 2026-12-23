@@ -13,7 +13,7 @@ deaths and migration. Method report, chapter «Demografie»; decisions in group 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 import pandas as pd
@@ -179,6 +179,40 @@ def actual_population(parameters: ResolvedParameters) -> Population:
         immigrants=empty,
         emigrants=empty,
     )
+
+
+def population_with_scenario_migration(
+    parameters: ResolvedParameters, demography: DemographyResults
+) -> Population | None:
+    """The population if immigrations and emigrations followed the official scenario.
+
+    Every other setting stays (fertility, mortality, limit of the emigration rates). The
+    difference of the emigrations tells who takes a claim abroad because of the setting
+    (Entscheid C-6.5 (Ansprüche der Ausgewanderten)).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with ``scenario_paths``.
+    demography : DemographyResults
+        The projection of the run.
+
+    Returns
+    -------
+    Population or None
+        ``None`` if the migration is that of the scenario, or if the run takes the observed
+        population and has no migration of its own.
+    """
+    inputs = demography.inputs
+    scenario = parameters.scenario_paths
+    immigration = scenario.get("immigration", inputs.immigration)
+    emigration = scenario.get("emigration", inputs.emigration)
+    same = np.array_equal(immigration, inputs.immigration, equal_nan=True) and np.array_equal(
+        emigration, inputs.emigration, equal_nan=True
+    )
+    if same or np.isnan(demography.population.emigrants[1:]).all():
+        return None
+    return project_population(replace(inputs, immigration=immigration, emigration=emigration))
 
 
 def yearly_table(

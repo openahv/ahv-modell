@@ -160,9 +160,11 @@ export function createCards(ctx) {
   }
   const settingControl = (id, entry, onSet, suffix) => (choiceText(id, 0) === null ? valueControl(id, entry, onSet, null, suffix) : choiceControl(id, entry, onSet));
 
-  // Startjahr und Übergang einer Reform (Entscheid Q-2.13).
+  // Startjahr und Übergang einer Reform (Entscheid Q-2.13). Vorgeschlagen ist reform_start; eine blosse Zahl in einem Link heisst weiter
+  // «sofort ab dem ersten gerechneten Jahr», damit alte Links gleich rechnen.
   function reformControls(id, entry, onChange) {
     const first = laeufe.model.first_projection_year;
+    const proposed = laeufe.model.reform_start;
     const step = entry.slider.step;
     const steps = [null, step, 2 * step, 4 * step];
     const label = (perYear) => {
@@ -170,7 +172,7 @@ export function createCards(ctx) {
       if (entry.unit === "Jahre") return t("rechner.reform_monate", { zahl: formatNumber(perYear * 12) });
       return t("rechner.reform_pro_jahr", { wert: formatParameter(entry, perYear) });
     };
-    const start = el("input", { type: "number", min: first, max: laeufe.model.last_year, step: 1, value: first, class: "regler-jahr", "aria-label": t("rechner.reform_start", { name: entry.label }) });
+    const start = el("input", { type: "number", min: first, max: laeufe.model.last_year, step: 1, value: proposed, class: "regler-jahr", "aria-label": t("rechner.reform_start", { name: entry.label }) });
     const transition = el("select", { "aria-label": t("rechner.reform_uebergang", { name: entry.label }) }, steps.map((perYear, position) => el("option", { value: String(position) }, label(perYear))));
     start.addEventListener("change", onChange);
     transition.addEventListener("change", onChange);
@@ -178,13 +180,13 @@ export function createCards(ctx) {
       node: el("div", { class: "regler-reform" }, el("span", {}, t("rechner.reform_ab")), " ", start, " ", transition),
       label,
       setting(value) {
-        const year = Math.min(Math.max(Math.round(Number(start.value)) || first, first), laeufe.model.last_year);
+        const year = Math.min(Math.max(Math.round(Number(start.value)) || proposed, first), laeufe.model.last_year);
         const perYear = steps[Number(transition.value)];
         return year === first && perYear === null ? value : { reform: { value, start: year, per_year: perYear } };
       },
       show(setting) {
         const reform = setting && typeof setting === "object" ? setting.reform : null;
-        start.value = reform ? reform.start : first;
+        start.value = reform ? reform.start : setting === null ? proposed : first;
         transition.value = String(Math.max(0, steps.indexOf(reform ? reform.per_year : null)));
       },
     };
@@ -504,8 +506,7 @@ export function createCards(ctx) {
         const same = value === scenarioAt(key, state.scenario, year) && !near;
         ctx.change(key, same ? keepStart(key) : withStart(key, near ? { support: value, near } : { support: value }));
       } else if (key === id && reform) {
-        const setting = reform.setting(value);
-        ctx.change(key, setting === ctx.scenarioValue(key) ? null : setting);
+        ctx.change(key, value === ctx.scenarioValue(key) ? null : reform.setting(value));
       } else {
         ctx.change(key, value === ctx.scenarioValue(key) ? null : value);
       }

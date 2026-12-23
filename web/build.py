@@ -2597,6 +2597,8 @@ def build(
     # A slider on a time path applies from the year after the base year (decision Q-2.10), and a
     # reform starts at the earliest in that year (decision Q-2.13).
     model["first_projection_year"] = model["years"][1]
+    # The start year the calculator proposes for a reform (decision Q-2.13, point 6).
+    model["reform_start"] = web_export.REFORM_START
     # The charts start at the earliest year with official observed values, if the reader wants.
     model["first_observed_year"] = data["observed"]["years"][0]
     # Sliders that change no number of the website when moved alone: the calculator marks them.

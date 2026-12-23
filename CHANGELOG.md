@@ -20,6 +20,16 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
   Referenzalter 64 und 45 Jahre ab 2030: Fonds 2070 −243,4 statt −268,4 %. Beginnen die 45 Jahre vor 2030, trifft es auch
   die Frauen der Übergangsjahrgänge (Start 2027: Fonds 2070 −56,6 statt −57,0 %). Dazu nachgeführt: der Stand der Prüfung,
   zwei Sätze auf der Seite «Fragen» und eine neue Grenze bei den Ergänzungsleistungen.
+- **Ausgewanderte nehmen ihren Rentenanspruch mit (Auftrag 122, neuer Entscheid C-6.5, Parameter `emigrant_claim_share` 0,38).** **Basis, Tief und
+  Hoch rechnen bitgleich.** Ändert eine Einstellung die Ein- oder Auswanderungen, folgen die Renten im Ausland der Bevölkerung mit der
+  Wanderung des Szenarios, und die zusätzlich Ausgewanderten bringen ihre Ansprüche nach Jahrgang dazu. Vorher senkte mehr Auswanderung
+  die Renten im Ausland. Der Anteil 0,38 der möglichen Beitragsjahre folgt aus amtlichen Zahlen des BFS (`scripts/anspruch_ausgewanderte.py`).
+  Fonds 2130 mit 60’000, 120’000 und 180’000 Auswanderungen: 666, 27 und −1422 Prozent der Ausgaben (vorher −85, 27 und 461). Betroffen sind alle
+  Läufe mit eigener Wanderung, auch die Komponenten der Szenarien in der Sensitivität und die Monte-Carlo-Simulation. Neue Spalte
+  `old_age_pensions_abroad_emigrants` der Jahrestabelle.
+- **Reformen beginnen im Rechner 2030 statt 2026 (Auftrag 122, Entscheid Q-2.13, Punkt 6).** Das ist nur der Vorschlag, das Jahr bleibt frei. Alte Links
+  rechnen gleich wie bisher: Eine einzelne Zahl im Link heisst weiter «sofort ab 2026». Die Beispiele «Lohnbeiträge», «Mehrwertsteuer» und
+  «Mischindex» beginnen ebenfalls 2030.
 - **Kontrolle des Rechenkerns (Auftrag 116).** Ein zweites Rechenblatt, nur nach dem Methodenbericht geschrieben (`tests/rechenblatt.py`), trifft das
   Modell in allen drei Szenarien, in jedem Jahr und bei jedem Hebel auf ein Millionstel und läuft jetzt als Test. **Basis, Tief, Hoch und alle
   Szenariodateien rechnen bitgleich.** Behoben sind vier Fehler bei Hebeln: (1) *Mischindex.* Ein neues Gewicht der Löhne ab 2026, 2027 oder 2028
@@ -40,7 +50,8 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
     Regler der Webseite gehen wieder über den ganzen Bereich: Einwanderungen ab 0 statt ab 77’500, Auswanderungen 2055 bis
     180’000 statt 170’000 und 2130 bis 250’000 statt 225’000. Beide Ränder zugleich rechnen durch. Die Karte sagt, ab wann
     weniger Menschen auswandern als eingestellt. Neu als Grenze des Modells genannt, auch auf der
-    Karte: Mehr Auswanderung gibt nicht mehr Renten im Ausland, der Fonds ist dann langfristig zu hoch.
+    Karte: Mehr Auswanderung gibt nicht mehr Renten im Ausland, der Fonds ist dann langfristig zu hoch (behoben mit
+    Entscheid C-6.5, siehe oben).
   - *Tempo eintippen (Q-2.14).* Die Umrechnung ging vom amtlichen Wert aus, obwohl die eigene Linie beim Messwert beginnt:
     −0,005 Kinder pro Jahr gaben eine Linie mit −0,001. Jetzt hat die Linie das eingetippte Tempo, auch mit Zwischenwert.
   - *Mischindex (C-4.6).* Gegenrechnung nur aus Zahlen des BSV und der Verordnung 2027, ohne das Modell: 25 statt 50 Prozent

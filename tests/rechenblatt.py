@@ -227,6 +227,7 @@ class Sheet:
         arrivals, departures = self.path("immigration"), self.path("emigration")
         limit = self.path("emigration_rate_limit")
         self.deaths = np.zeros((2, 111, N))
+        self.emigrants = np.zeros((2, 111, N))
         for t in range(1, N):
             old = people[:, :, t - 1]
             start = np.zeros((2, 111))
@@ -245,6 +246,7 @@ class Sheet:
             dead[:, 0] = self.q[:, 0, t] * (start[:, 0] + (into[:, 0] - out[:, 0]) / 2)
             end[:, 0] = start[:, 0] + into[:, 0] - out[:, 0] - dead[:, 0]
             people[:, :, t], self.deaths[:, :, t] = end, dead
+            self.emigrants[:, :, t] = out
         self.people, self.births = people, births
 
     # -- reference age ------------------------------------------------------------------------------------------------
@@ -457,6 +459,7 @@ class Sheet:
         counted = table("benefits/old_age_pensions_switzerland")
         summed = table("benefits/old_age_pension_sums_switzerland")
         take_up = self.take_up()
+        self.quotas = take_up
         number = self.people * take_up
         minimum_start = self.minimum[0]
         trend_end = int(self.number("pension_trend_last_year"))
@@ -612,6 +615,37 @@ class Sheet:
                     )
         return raised
 
+    def with_scenario_migration(self) -> Sheet:
+        """Return the sheet with the immigrations and emigrations of the scenario (@sec-ausgewanderte), or itself."""
+        moved = {
+            name
+            for name in self.overrides
+            if name in ("immigration", "emigration")
+            or self.file[name].get("continues") in ("immigration", "emigration")
+        }
+        if not moved:
+            return self
+        kept = {name: value for name, value in self.overrides.items() if name not in moved}
+        return Sheet(self.scenario, **kept)
+
+    def claims_abroad(self, scenario: Sheet) -> np.ndarray:
+        """Return the pensions of the additional emigrants in minimum pensions (@eq-renten-ausgewanderte), [sex, year]."""
+        full = self.number("full_pension_contribution_years")
+        years = np.minimum(np.maximum(AGES - self.number("contribution_count_first_age"), 0), full)
+        claim = self.number("emigrant_claim_share") * years / full  # @eq-anspruch-ausgewanderte
+        more = self.emigrants - scenario.emigrants
+        result = np.zeros((2, N))
+        for s in (MEN, WOMEN):
+            stock = np.zeros(111)
+            for t in range(1, N):
+                older = np.r_[0.0, stock[:-1]]
+                older[110] += stock[110]
+                stock = older * (1 - self.q[s, :, t]) + claim * more[s, :, t] * (
+                    1 - self.q[s, :, t] / 2
+                )
+                result[s, t] = np.sum(stock * self.quotas[s, :, t] * self.level[s, :, t])
+        return result
+
     def other_benefits(self) -> None:
         """Pensions abroad, survivors, 13th pension, supplement, helplessness allowance, other expenditure."""
         minimum_start = self.minimum[0]
@@ -627,30 +661,39 @@ class Sheet:
             above = sum(commuters["actual", sex, year][0] for sex in SEXES)
             return above / sum(employed["actual", sex, year][0] for sex in SEXES)
 
+        scenario = self.with_scenario_migration()
+
         def share(year: int) -> float:
             if year >= FIRST:
-                return float(self.commuter_share[year - FIRST])
-            return observed(year) / observed(FIRST) * float(self.commuter_share[0])
+                return float(scenario.commuter_share[year - FIRST])
+            return observed(year) / observed(FIRST) * float(scenario.commuter_share[0])
 
         extra = np.array(
             [share(int(y) - lag) - share(trend_end - lag) if y > trend_end else 0.0 for y in YEARS]
         )
-        count_ch = self.number_ch.sum(axis=1)
+        count_ch = scenario.number_ch.sum(axis=1)
+        stock_ch = (scenario.number_ch * self.level).sum(axis=1)
         ratio, count_ratio = np.empty((2, N)), np.empty((2, N))
         for s, sex in enumerate(SEXES):
             start = (
                 self.number(f"old_age_pension_sum_abroad_{sex}")
                 * 1000
                 / minimum_start
-                / self.stock_ch[s, 0]
+                / stock_ch[s, 0]
             )
             ratio[s] = start + self.number(f"abroad_pension_ratio_trend_{sex}") * after + extra
             start = self.number(f"old_age_pensions_abroad_{sex}") / count_ch[s, 0]
             count_ratio[s] = (
                 start + self.number(f"abroad_pension_count_ratio_trend_{sex}") * after + extra
             )
-        self.stock_abroad = self.stock_ch * ratio
+        self.stock_abroad = stock_ch * ratio
         count_abroad = count_ch * count_ratio
+        if scenario is not self:
+            claims = self.claims_abroad(scenario)
+            count_abroad *= 1 + claims / self.stock_abroad
+            self.stock_abroad += claims
+            count_ch = self.number_ch.sum(axis=1)
+            ratio = self.stock_abroad / self.stock_ch
         self.count_abroad, self.count_ch = count_abroad, count_ch
 
         # Survivors, in minimum pensions (@eq-treiber-hinterlassene, @eq-witwer-egmr).

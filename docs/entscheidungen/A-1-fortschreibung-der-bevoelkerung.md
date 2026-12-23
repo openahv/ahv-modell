@@ -533,15 +533,12 @@ der Referenz ab 2104; die Bevölkerung 2130 ist 3,3 statt 2,7 Millionen. Ohne Ei
 neu bis 2130 durch; die Grenze greift ab 2067. Solche Ergebnisse zeigen, wohin eine extreme Einstellung führt, sie sind
 keine Prognose.
 
-**Was dabei fehlt:** Wer auswandert, nimmt seinen Anspruch auf eine AHV-Rente mit. Das Modell zählt diese Renten nicht
-je Person: Die Renten im Ausland folgen im Verhältnis den Renten in der Schweiz
-([Entscheid C-6.1 (Verhältnis zu den Renten in der Schweiz)](C-6-renten-im-ausland.md#c-6-1)). Mehr Auswanderung senkt
-darum beide, obwohl im Ausland mehr Renten anfielen. Mit 180’000 statt 120’000 Auswanderungen ab 2055 liegen die
-Renten im Ausland 2070 bei 20,3 statt 25,5 Milliarden Franken; in Wirklichkeit lägen sie eher darüber. Die Ausgaben sind
-bei viel Auswanderung also zu tief und der Fonds zu hoch. Bis 2102 steht der Fonds mit mehr Auswanderung trotzdem
-schlechter da, ab 2103 besser (2130 bei 461 statt 27 Prozent einer Jahresausgabe). Diese späten Zahlen taugen darum nicht
-als Ergebnis. Der Basisfall beruht auf den gemessenen Renten im Ausland und ihrem Trend. Die Webseite sagt es auf der Karte
-der Auswanderungen.
+**Renten der Ausgewanderten:** Wer auswandert, nimmt seinen Anspruch auf eine AHV-Rente mit. Das Modell zählt diese Renten
+dazu ([Entscheid C-6.5 (Ansprüche der Ausgewanderten)](C-6-renten-im-ausland.md#c-6-5)). Greift die Obergrenze, zählen nur die
+Auswanderungen, die das Modell wirklich rechnet. Mit 180’000 statt 120’000 Auswanderungen ab 2055 liegen die Renten im Ausland
+2070 bei 32,2 statt 25,5 Milliarden Franken, und der Fonds steht in jedem Jahr schlechter da (2130 bei −1’422 statt 27
+Prozent einer Jahresausgabe). Bis zu diesem Entscheid folgten die Renten im Ausland den Renten in der Schweiz und sanken
+mit; der Fonds stand 2130 dann bei 461 Prozent.
 
 **Im Modell:** Parameter `emigration_rate_limit`; Gleichung @eq-auswanderung-grenze im Kapitel «Demografie»; Funktion
 `emigrants_by_age` in `src/ahv_model/demography/projection.py`; `emigration_limited_from` in

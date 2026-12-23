@@ -1,4 +1,4 @@
-r"""Old-age pensions abroad and the cross-border commuters (decisions C-6.1 to C-6.4).
+r"""Old-age pensions abroad and the cross-border commuters (decisions C-6.1 to C-6.5).
 
 Method report, chapter «Leistungen», section «Altersrenten ins Ausland»
 (`@sec-altersrenten-ausland`, equations `@eq-ausland` and `@eq-grenzgaenger`). :math:`t_0` is
@@ -47,7 +47,7 @@ age of the old-age pensioners minus that of the labour force (:func:`lag_ages`).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -73,12 +73,16 @@ class PensionsAbroad:
     commuter_supplement : numpy.ndarray
         :math:`\Delta Z^{A}_s(t)`, the part of ``stock`` from the change of the share,
         ``[year, sex]``.
+    emigrants : numpy.ndarray
+        :math:`\Delta Z^{A,\text{Ausw}}_s(t)`, the part of ``stock`` from the claims of additional
+        emigrants, ``[year, sex]``; 0 with the migration of the scenario (decision C-6.5).
     """
 
     stock: np.ndarray
     count: np.ndarray
     commuter_share: np.ndarray
     commuter_supplement: np.ndarray
+    emigrants: np.ndarray
 
 
 def pensions_abroad(
@@ -128,12 +132,7 @@ def pensions_abroad(
         parameters["pension_trend_last_year"],
     )
     share = share_with_history(
-        commuter_share(
-            by_sex(parameters, "cross_border_commuters"),
-            _labour_by_sex(labour, "contributing_labour_force"),
-            _labour_by_sex(labour, "contributing_labour_force_fte"),
-            _labour_by_sex(labour, "labour_volume"),
-        ),
+        volume_share(parameters, labour),
         years,
         *observed_commuter_share(parameters),
     )
@@ -146,6 +145,52 @@ def pensions_abroad(
         count=count_ratio * count_in_switzerland + count_supplement,
         commuter_share=np.array([share[int(year)] for year in years]),
         commuter_supplement=supplement,
+        emigrants=np.zeros_like(supplement),
+    )
+
+
+def with_emigrants(
+    abroad: PensionsAbroad, claims: np.ndarray, commuter_share_of_run: np.ndarray
+) -> PensionsAbroad:
+    r"""Add the claims that additional emigrants take with them (decision C-6.5).
+
+    The additional pensions are on average as high as the other pensions abroad, so the number
+    grows in the same proportion as the sum:
+    :math:`\Delta N^{A}_s = \Delta Z^{A,\text{Ausw}}_s\, N^{A}_s / Z^{A}_s`.
+
+    Parameters
+    ----------
+    abroad : PensionsAbroad
+        Pensions abroad with the migration of the scenario.
+    claims : numpy.ndarray
+        :math:`\Delta Z^{A,\text{Ausw}}_s(t)`, pension sum of the claims in minimum pensions,
+        ``[year, sex]`` (:mod:`ahv_model.benefits.emigrants`).
+    commuter_share_of_run : numpy.ndarray
+        Share of the commuters in the labour volume of the run itself, ``[year]``, for the yearly
+        table; the supplement follows the share with the migration of the scenario, because the
+        commuters do not change with it.
+
+    Returns
+    -------
+    PensionsAbroad
+        Pension sum and number with the claims.
+    """
+    return replace(
+        abroad,
+        stock=abroad.stock + claims,
+        count=abroad.count * (1 + claims / abroad.stock),
+        commuter_share=commuter_share_of_run,
+        emigrants=claims,
+    )
+
+
+def volume_share(parameters: ResolvedParameters, labour: LabourResults) -> np.ndarray:
+    r"""Share of the commuters in the labour volume of a run, :math:`\chi(t)`, ``[year]``."""
+    return commuter_share(
+        by_sex(parameters, "cross_border_commuters"),
+        _labour_by_sex(labour, "contributing_labour_force"),
+        _labour_by_sex(labour, "contributing_labour_force_fte"),
+        _labour_by_sex(labour, "labour_volume"),
     )
 
 

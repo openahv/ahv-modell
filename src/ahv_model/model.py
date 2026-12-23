@@ -20,11 +20,13 @@ import pandas as pd
 from ahv_model import paths
 from ahv_model.age_groups import population_by_age_group
 from ahv_model.benefits import BenefitsResults, run_benefits
+from ahv_model.benefits.emigrants import ScenarioMigration
 from ahv_model.benefits.supplementary import run_supplementary_benefits
 from ahv_model.demography import (
     DemographyResults,
     StartPopulation,
     number_of_ages,
+    population_with_scenario_migration,
     run_demography,
 )
 from ahv_model.finance import run_finance
@@ -142,8 +144,23 @@ def run(parameters: ResolvedParameters, start: StartPopulation = "observed") -> 
     population = demography.population.population
     age_groups = population_by_age_group(parameters.years, population)
     labour = run_labour(parameters, population, reference_age, current_law, behaviour)
+    unchanged = population_with_scenario_migration(parameters, demography)
+    scenario_migration = None
+    if unchanged is not None:  # a setting changes the migration (Entscheid C-6.5)
+        scenario_migration = ScenarioMigration(
+            population=unchanged,
+            labour=run_labour(
+                parameters, unchanged.population, reference_age, current_law, behaviour
+            ),
+        )
     benefits = run_benefits(
-        parameters, demography, labour, reference_age, claiming, window_extension
+        parameters,
+        demography,
+        labour,
+        reference_age,
+        claiming,
+        window_extension,
+        scenario_migration,
     )
     yearly = pd.concat([demography.yearly, age_groups, labour.yearly, benefits.yearly], axis=1)
     supplementary = run_supplementary_benefits(parameters, yearly)
