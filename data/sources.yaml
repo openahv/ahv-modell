@@ -543,6 +543,34 @@ sources:
     retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Abschnitt «Expertisen», Eintrag «Externe Expertise zum Finanzhaushalt der AHV» (Demografik, 2024). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only demografik_2024_vergleichsmodell --apply» laden."
     notes: "Eines der zwei externen Modelle, neben denen das Kapitel «Validierung» die Ausgaben 2040 zeigt (scripts/externe_modelle.py). Kein Parameter beruht darauf; die Adresse liegt auf der Forschungsplattform des BSV, nicht auf bsv.admin.ch."
 
+  bak_2026_finanzierungsoptionen:
+    title: "Wirtschaftliche und soziale Auswirkungen unterschiedlicher Massnahmen zur finanziellen Stabilisierung der AHV (2030-2040), Makro- und Mikroanalysen (Bill-Körber, Ding, Maurer, Roth, Beiträge zur Sozialen Sicherheit, Forschungsbericht 08/26)"
+    publisher: BAK Economics (im Auftrag des BSV)
+    kind: publication
+    url: https://forschung.soziale-sicherheit-chss.ch/wp-content/uploads/2026/06/08-26D_AHV-Finanzierungsoptionen_Modellstudie_eBericht.pdf
+    table: "Tab. 2-4, S. 10 (Mehrwertsteuer 1 Punkt höher); Tab. 3-3, S. 23 (Beitragssätze 0,75 Punkte höher); S. 33 f. (Referenzalter: ein halbes Jahr längere Erwerbszeit ab 55 Jahren); Tab. 5-3, S. 38 (Referenzalter 1 Jahr höher). Je Zeilen «Reallohn», «Lohnsumme», «Erwerbstätigkeit (VZÄ)» und «Preisniveau (LIK)», Jahre 2030 bis 2040. Im PDF je dreissig Seiten später"
+    retrieved: 2026-12-23
+    file: data/raw-local/bak_2026_finanzierungsoptionen/08-26D_AHV-Finanzierungsoptionen_Modellstudie_eBericht.pdf
+    sha256: ccc724f21e0d7baf8fd7cd8521644028bc2bf239db6656ac2610a48a298c1bbe
+    license: "Copyright Bundesamt für Sozialversicherungen: «Auszugsweiser Abdruck – ausser für kommerzielle Nutzung – unter Quellenangabe und Zustellung eines Belegexemplares an das Bundesamt für Sozialversicherungen gestattet» (Impressum des Berichts)."
+    redistributable: false
+    retrieval: "Adresse in «url» (Forschungsplattform des BSV). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bak_2026_finanzierungsoptionen --apply» laden."
+    notes: "Schätzung der Rückwirkung von drei Massnahmen auf Löhne, Stellen und Preise. Kein Parameter beruht darauf, scripts/rueckwirkung.py setzt die Zahlen zum Vergleich in das Modell ein (Entscheid L-1.4)."
+
+  demografik_2026_literaturstudie:
+    title: "Wirtschaftliche und soziale Auswirkungen verschiedener Optionen zur finanziellen Stabilisierung der AHV, Literaturstudie (Brazzola, Rochlitz, Triolo, Budliger, Beiträge zur Sozialen Sicherheit, Forschungsbericht 07/26)"
+    publisher: Demografik (im Auftrag des BSV)
+    kind: publication
+    url: https://forschung.soziale-sicherheit-chss.ch/wp-content/uploads/2026/06/07-26D_AHV-Finanzierungsoptionen_Literaturstudie_eBericht.pdf
+    table: "S. v (Zusammenfassung zur Erhöhung der Lohnbeiträge: tiefere Löhne, in den meisten Arbeiten keine gesicherte Wirkung auf die Beschäftigung); Kapitel 5.1, S. 25. Im PDF Seiten 19 und 65"
+    retrieved: 2026-12-23
+    file: data/raw-local/demografik_2026_literaturstudie/07-26D_AHV-Finanzierungsoptionen_Literaturstudie_eBericht.pdf
+    sha256: ffeb13b3814ae76da584bcd1e1f4f35490c964cdd397f591729f89fcebae3d59
+    license: "Copyright Bundesamt für Sozialversicherungen: «Wiedergabe unter Angabe der Quelle für nichtkommerzielle Nutzung gestattet» (Impressum des Berichts). Keine Weitergabe der Originaldatei, weil das Repo auch gewerbliche Nutzung erlaubt."
+    redistributable: false
+    retrieval: "Adresse in «url» (Forschungsplattform des BSV). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only demografik_2026_literaturstudie --apply» laden."
+    notes: "Nur im Text, kein Parameter (Entscheid L-1.4)."
+
   bv_2024:
     title: "Bundesverfassung der Schweizerischen Eidgenossenschaft (BV), SR 101, Stand am 3. März 2024"
     publisher: Fedlex

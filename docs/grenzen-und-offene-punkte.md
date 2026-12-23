@@ -31,7 +31,9 @@ jede Zahl nach 2040 auf dieser Seite.
   [Unklarheiten](methodenbericht/unklarheiten.qmd#sec-haengige-vorlagen)
   ([Entscheid L-1.2](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-2)).
 - **Es kennt keine Rückwirkungen.** Ändert sich ein Beitragssatz, nimmt das Modell nicht an, dass sich Bruttoinlandprodukt,
-  Lohnsumme oder Zuwanderung ändern ([Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
+  Lohnsumme oder Zuwanderung ändern. Das BSV hat die Rückwirkungen 2026 schätzen lassen. Bei höheren Lohnbeiträgen machen sie 2040 rund
+  3 Prozent der Wirkung auf den Fonds aus, beim Referenzalter rund 1 Prozent und bei der Mehrwertsteuer fast nichts
+  ([Entscheid L-1.4](entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
 - **Es rechnet keine einzelnen Personen.** Es rechnet mit Durchschnittsrenten je Jahrgang und Geschlecht, nicht mit der
   Rentenformel je Person; dafür bräuchte es die Beitragsgeschichte jeder Person, und diese Daten sind nicht öffentlich.
   Die Zuwanderung des Szenarios wirkt darum auf die Zahl der Renten, nicht auf ihre Höhe. Wer mehr oder weniger Wanderung

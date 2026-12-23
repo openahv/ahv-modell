@@ -112,6 +112,10 @@ mitnehmen (Parameter `emigrant_claim_share`, Entscheid C-6.5): aus den Auswander
 (`bfs_demografische_bilanz_alter`) und den Altersrenten im Ausland (`bfs_ahv_renten_wohnsitz_staatsangehoerigkeit`). Es zeigt auch die
 Gegenprobe für 2015 und die Spanne; ein Test vergleicht die Zahl mit dem Parameter.
 
+`rueckwirkung.py` setzt die Schätzung von BAK Economics für das BSV, wie drei Massnahmen auf Löhne, Stellen und Preise zurückwirken, in das Modell
+ein (`bak_2026_finanzierungsoptionen`, Entscheid L-1.4). Es zeigt, wie viel sich an der Wirkung der Hebel auf den Fonds ändert. Ein Test hält die Zahlen
+gegen die Texte.
+
 `erwerbsvolumen_vorjahr.py` rechnet das Wachstum der Vollzeitstellen im Lauf des Startjahrs nach Geschlecht (Parameter
 `labour_volume_growth_start_men` und `..._women`, Entscheid C-5.8) aus der Erwerbstätigenstatistik (`bfs_ets_erwerbstaetige_vzae`) und zum
 Vergleich aus der Beschäftigungsstatistik (`bfs_besta_vollzeitstellen_geschlecht`), für 2025 und die fünf Startjahre der Rückrechnung. Es

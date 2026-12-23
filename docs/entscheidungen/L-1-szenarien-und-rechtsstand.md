@@ -226,6 +226,25 @@ geltende Ordnung unverändert prüfbar. Diese Fragen sind Reformen und stehen ni
 - die Wirkung der Mehrwertsteuer auf das Budget der Haushalte;
 - Rückwirkungen einer Massnahme auf Bruttoinlandprodukt, Lohnsumme oder Wanderung, als eigene spätere Stufe.
 
+*Wie gross die Rückwirkungen sind.* Das BSV hat sie 2026 für drei Massnahmen schätzen lassen (BAK Economics, Forschungsbericht 08/26). Höhere
+Lohnbeiträge senken dort die Reallöhne und die Zahl der Stellen etwas. Eine höhere Mehrwertsteuer hebt vor allem die Preise. Setzt man diese Zahlen in das
+Modell ein, passen sich auch die Renten an. Die Wirkung des Hebels auf den Fonds ändert sich dann um so viel:
+
+| Hebel ab 2030 | Fonds 2040 | Fonds 2070 |
+|---|---:|---:|
+| Lohnbeiträge 1 Punkt höher | −3,2 Prozent | −2,7 Prozent |
+| Mehrwertsteuer 1 Punkt höher | 0,0 Prozent | −0,3 Prozent |
+| Referenzalter 1 Jahr höher | −1,2 Prozent | −0,4 Prozent |
+
+Das rechnet `scripts/rueckwirkung.py`, ohne die Minimalrente auf 5 Franken zu runden, weil ein einziger Schritt so viel ausmacht wie die ganze
+Rückwirkung. Dass bei einem höheren Referenzalter mehr Menschen arbeiten, rechnet das Modell schon selbst. Die Beiträge wachsen dadurch 2040 um 0,9 Prozent,
+so stark wie die Lohnsumme in der Studie.
+
+Die Rechnung hat drei Grenzen. Die Studie nimmt 0,75 Punkte höhere Lohnbeiträge an, hier sind sie linear auf einen Punkt umgerechnet. Sie endet 2040, hier
+gilt die Abweichung von 2040 auch danach. Und sie ist selbst ein Modell: Die meisten Arbeiten über frühere Reformen finden keine gesicherte Wirkung
+höherer Lohnbeiträge auf die Beschäftigung (Demografik, Forschungsbericht 07/26, S. v). Weil die Rückwirkungen klein und unsicher sind, rechnet das Modell
+ohne sie.
+
 Ein offener Punkt für die Reformmodule betrifft die Hinterlassenen im Ausland: Ihr Treiber folgt der Zahl der
 Altersrenten im Ausland des anderen Geschlechts und damit dem Referenzalter der verstorbenen Person
 ([Entscheid C-2.4 (Hinterlassenenrenten im Ausland)](C-2-hinterlassenen-und-kinderrenten.md#c-2-4)). Im Basisfall
@@ -238,12 +257,16 @@ der hinterbliebenen Person ist noch nicht gebaut.
   Jahresausgabe); Art. 33ter Abs. 2, S. 26 (Mischindex mit gesetzlichem Gewicht der Löhne).
 - `bsv_fp_2026_geltende_ordnung` (BSV, Finanzperspektiven gemäss geltender Ordnung), Fundstelle: Blatt
   «Referenzszenario» (Projektion der geltenden Ordnung als Massstab).
+- `bak_2026_finanzierungsoptionen` (BAK Economics für das BSV, Auswirkungen von Massnahmen zur Stabilisierung der AHV), Fundstelle: Tab. 2-4, S. 10;
+  Tab. 3-3, S. 23; Tab. 5-3, S. 38 (Reallohn, Vollzeitstellen und Preisniveau 2030 bis 2040).
+- `demografik_2026_literaturstudie` (Demografik für das BSV, Literaturstudie zu denselben Massnahmen), Fundstelle: S. v.
 
 **Verworfene Alternativen:**
 
 - Reaktionen der Politik einbauen, etwa eine Erhöhung der Mehrwertsteuer, sobald der Fonds sinkt: nicht Gesetz, nicht
   vorhersagbar, und die Lücke verschwände aus den Ergebnissen.
 - Die Projektion bei 2040 enden lassen: verbirgt die langfristige Lücke, die die Finanzierung der AHV bestimmt.
+- Die geschätzten Rückwirkungen fest einbauen: Sie enden 2040, gelten nur für drei Massnahmen in einer Grösse und sind unsicher.
 - Hebel des Gesetzes als Annahmen in der Sensitivität: Das Gewicht der Löhne im Rentenindex ist Gesetz; eine Änderung
   ist eine Reform.
 
@@ -264,7 +287,7 @@ von `uv run ahv build-docs`).
 
 **Geprüft:** Kein eigener Test für den Satz; er steht im Textkatalog, dessen Schlüssel `tests/test_texts.py` prüft. Die
 Zahlen zu den Hinterlassenen im Ausland prüft `tests/test_benefits_docs.py`, Test `test_variables_have_every_key_as_text`
-(Variablen `widows_men_67_2032` und `widows_men_67_2040`).
+(Variablen `widows_men_67_2032` und `widows_men_67_2040`), jene zu den Rückwirkungen `tests/test_lever_feedback.py`.
 
 **Festgelegt von:** der KI (Claude).
 
