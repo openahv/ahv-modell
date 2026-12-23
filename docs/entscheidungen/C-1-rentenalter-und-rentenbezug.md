@@ -327,9 +327,11 @@ geht. Das passt zu keiner Beobachtung. Wer aufhört zu arbeiten, kann die Zeit b
 Bund nahm 2022 noch 0,66 an (Ecoplan, Botschaft, S. 31). Diese Zahl misst den Austritt aus dem Erwerb, nicht den Bezug der Rente.
 
 *Probe an der Reihe des BSV.* Das BSV rechnet ein Beispiel: Referenzalter 66 für alle, sofort ab 2030, zu Preisen von 2025. Es zählt den Bestand vom
-Dezember für das ganze Jahr ([Entscheid C-5.8](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)). Zählt das Modell gleich, trifft es die
+Dezember für das ganze Jahr ([Entscheid C-5.8](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)). Zählt das Modell den Dezember gleich, trifft es die
 Ersparnis nach Abzug des Bundesbeitrags von 2030 bis 2040 auf 0,3 % (26,7 gegen 26,6 Mrd. Franken) und die zusätzlichen Beiträge auf 1 % (4,5 gegen 4,6
-Mrd.). In den einzelnen Jahren liegt es bei der Ersparnis 8 % darunter bis 6 % darüber. Mit 0,66 für beides wären es bei der Ersparnis 22 % zu wenig und bei den
+Mrd.). In den einzelnen Jahren liegt es bei der Ersparnis 8 % darunter bis 6 % darüber. Das BSV lässt auch das Mindestalter des Vorbezugs ein
+Jahr mitwandern, das Modell lässt es bei 63 Jahren und kürzt dafür mehr. Rechnet das Modell das ebenso wie das BSV, spart es 27,5 Mrd. Franken,
+3 % mehr als das BSV. Mit 0,66 für beides wären es bei der Ersparnis 22 % zu wenig und bei den
 Beiträgen 29 % zu viel. Das BSV gibt die Reihen nur als Grafik, sie sind auf rund 2 Mio. Franken genau abgelesen. Es nennt sie illustrativ und eine
 grobe Obergrenze, weil eine Erhöhung ohne Ausgleich für die ersten Jahrgänge kaum durchsetzbar sei.
 
@@ -497,8 +499,9 @@ Kürzung). In keinem der fünf Fälle fällt der Fonds unter null.
 - Vorbezug und Frühpensionierung im Einzelnen: Das BSV selbst modelliert sie in seinem Modell nicht im Detail, und keine amtliche
   Quelle gibt die Daten dazu (Bericht des BSV, S. 1).
 - Rückwirkung auf Löhne, Zuwanderung und andere Sozialversicherungen: Das Modell kennt keine Rückwirkungen
-  ([Entscheid L-1.4](L-1-szenarien-und-rechtsstand.md#l-1-4)); die Botschaft nennt Mehrkosten ausserhalb der AHV (2032: IV 250
-  Mio. Franken, EL zur IV 72 Mio.; EL zur AHV minus 248 Mio.; Sozialhilfe nicht beziffert). Die Entlastung der AHV ist
+  ([Entscheid L-1.4](L-1-szenarien-und-rechtsstand.md#l-1-4)). Die Botschaft nennt Mehrkosten ausserhalb der AHV: in der IV 250
+  Mio. Franken im Jahr 2032 und bei den EL zur IV 72 Mio. im Jahr. Bei den EL zur AHV fallen 248 Mio. weg. Die Zahlen zu den EL
+  gelten ohne AHV 21, also bei den Frauen für zwei Jahre mehr. Die Sozialhilfe ist nicht beziffert. Die Entlastung der AHV ist
   darum keine Entlastung des Staates im selben Mass.
 - Sofortige Einführung im Knopf: Sie lässt 2026 den ganzen Männerjahrgang 1961 ohne Rente und zeigt die Wirkung eines Hebels, nicht
   die einer Reform. AHV 21 und die Renteninitiative führen stufenweise ein.
@@ -709,7 +712,8 @@ Schalter `women_take_up_rule`. Gleichungen `@eq-witwen-statistik` bis `@eq-hoehe
 diese Jahre im Basisjahr. Das gilt für ein anderes Referenzalter und für einen anderen Satz.
 
 1. Bleibt das Mindestalter bei 63 Jahren, bezieht ein Vorbezüger bei Referenzalter 66 drei statt zwei Jahre vorher.
-2. Ein neuer Satz gilt für neue Vorbezüge. Er wirkt ab dem Jahrgang, der ein Jahr nach der Änderung 65 wird.
+2. Ein neuer Satz gilt für neue Vorbezüge. Er wirkt ab dem Jahrgang, der ein Jahr nach der Änderung 65 wird. Das ist eine Näherung, ein Teil
+   beginnt mit 63, ein Teil mit 64.
 3. Der neue Satz ändert auch die vorbezogene Rente selbst, vom ersten Tag an. Wer vor der Änderung begonnen hat, behält
    den alten.
 4. Fällt ein Vorbezug weg, weil das Referenzalter sinkt, kommt seine Kürzung zum alten Satz zurück. Was ein Jahrgang schon vor dem
@@ -746,21 +750,32 @@ Die Vorbezüger haben vor der Kürzung etwas tiefere Renten als die übrigen (0,
 Ihre Renten sind 0,74 der Neurente, und zwei Jahre Vorbezug kürzen um 13,6 Prozent. Bei einem Satz von 4 Prozent sind es
 0,79 der Neurente.
 
-Die Reform AHV 2030 zeigt, ob das passt. Das BSV rechnet mit einem Satz von 4,3 Prozent im Mittel ab 2031 und nennt für 2031
-bis 2040 3, 8, 19, 29, 40, 50, 60, 70, 80 und 90 Mio. Franken. Das Modell gibt mit der Zählweise des BSV 5, 16, 25, 33, 42, 49, 58,
-65, 74 und 81 Mio., zusammen 449 wie beim BSV. Ohne Punkt 3 wären es nur 296.
+*Zwei Ungenauigkeiten bei einem anderen Satz.* Unter 65 Jahren zählt der Satz des Jahres, in dem der Jahrgang 63 wurde, ab 65 Jahren schon der
+Satz des Vorjahres. Gilt ein neuer Satz ab 2030, behalten Männer mit Jahrgang 1966 darum mit 64 den alten und tragen ab 65 den neuen. Dazu ist eine
+vorbezogene Rente bei einem Satz von 4 Prozent um 0,3 Prozent zu hoch, weil das Modell sie an der Neurente misst, in der die kleinere Kürzung schon
+steckt. Genau gerechnet läge der Fonds mit 4 Prozent ab 2030 im Jahr 2040 um 0,1 und 2070 um 0,2 Punkte höher. Der Basisfall, «tief», «hoch» und der
+Knopf «Rentenalter 66» mit dem Satz des Gesetzes sind nicht betroffen. Mit dem neutralen Satz von 4 Prozent stünde der Knopf 2070 um 0,2 und ohne
+Kürzung um 0,4 Punkte höher.
+
+Die Reform AHV 2030 zeigt, dass die Grösse möglich ist. Das BSV nennt für seine neuen Sätze Kosten von 3, 8, 19, 29, 40, 50, 60, 70, 80 und
+90 Mio. Franken in den Jahren 2031 bis 2040, zusammen 449. Darin steckt auch etwas für den Aufschub. Welcher Satz im Mittel dahintersteht, sagt es
+nicht. Im Modell braucht es dafür 4,3 Prozent. Das gibt mit der Zählweise des BSV 5, 16, 25, 33, 42, 49, 58, 65, 74 und 81 Mio. Der Satz ist also aus
+der Reihe geschlossen und prüft die Regel nicht. Er liegt zwischen dem tiefsten Satz des Entwurfs (2,4 Prozent, das gäbe 791 Mio.) und dem Mittel
+aller Altersrenten (5,1 Prozent, 305 Mio., [Entscheid C-1.4](#c-1-4)). Das passt zur Aussage des BSV, dass die meisten Vorbezüger ein tiefes Einkommen
+haben.
 
 **Quellen:**
 
 - `ahvg_2026` (AHVG), Art. 40 Abs. 1, Art. 40a Abs. 1 und 2, Art. 40c, Übergangsbestimmungen zur AHV 21 Bst. c (S. 84).
 - `ahvv_2026` (AHVV), Art. 56bis Abs. 1: 6,8 Prozent für ein Jahr, 13,6 Prozent für zwei Jahre.
-- `bsv_ahv2030_erlaeuternder_bericht_2026` (Erläuternder Bericht AHV 2030), S. 48, 87 und 139.
+- `bsv_ahv2030_erlaeuternder_bericht_2026` (Erläuternder Bericht AHV 2030), S. 46 (Sätze), 47 (wer vorbezieht), 48, 87 und 139 (Kosten).
 
 **Verworfene Alternativen:**
 
 - Vom längeren Fenster nur die Hälfte zählen: widerspricht den Renten, die das Modell im Fenster zahlt.
 - Den neuen Satz sofort für alle: Laufende Vorbezüge behalten ihren Satz.
-- Den neuen Satz ab 65 erst nach zwei Jahren: So wäre es, wenn alle mit 63 begännen. Die Summe wäre 406 statt 449 Mio.
+- Den neuen Satz ab 65 erst nach zwei Jahren: So wäre es, wenn alle mit 63 begännen, wie das Modell es bei den Renten mit 63 und 64 Jahren und in
+  Punkt 7 annimmt. Ein Teil beginnt erst mit 64. Der Unterschied ist klein (siehe oben).
 - Die vorbezogene Rente unter 65 Jahren beim alten Satz lassen: Es fehlte ein Drittel der Kosten.
 - Vorbezüge ab 65 Jahren mit der mittleren Rente des Jahrgangs zahlen (bis zum 23. Dezember 2026): Bei Referenzalter 66 sprang die Rente
   damit zwischen 64 und 65 Jahren um ein Drittel nach oben, obwohl dieselben Personen beziehen.

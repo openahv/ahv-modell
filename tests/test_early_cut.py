@@ -105,10 +105,12 @@ def test_the_pension_drawn_early_follows_the_rate_of_its_start() -> None:
     assert after[year[2033], women, 63] / before[year[2033], women, 63] == pytest.approx(more)
 
 
-def test_lower_rates_cost_what_the_federal_government_expects() -> None:
-    """Reform AHV 2030 with lower rates from 2031 on, 4.3 percent on average: 3, 8, 19, 29, 40, 50, 60,
-    70, 80 and 90 million francs in 2031 to 2040, 449 together (explanatory report of 20 May 2026,
-    p. 139). Counted like the BSV, December for the whole year, the model gives 449 too."""
+def test_the_cost_of_the_reform_2030_lies_between_two_of_its_rates() -> None:
+    """The BSV names what the new rates of the reform AHV 2030 cost: 3, 8, 19, 29, 40, 50, 60, 70, 80 and
+    90 million francs in 2031 to 2040, 449 together (explanatory report of 20 May 2026, p. 139), but no
+    mean rate. Counted like the BSV, December for the whole year, the lowest rate of the draft, 2.4
+    percent, costs more and the mean of all pensions, 5.1 percent, less (Entscheid C-1.7). The 4.3
+    percent that give 449 are derived from the series, so this sum checks no rule."""
     december = {"amounts_from_two_year_ends": np.zeros, "pension_calibration": np.ones}
 
     def expenditure(parameters: ResolvedParameters) -> pd.Series:
@@ -117,7 +119,11 @@ def test_lower_rates_cost_what_the_federal_government_expects() -> None:
         changed = replace(parameters, values={**parameters.values, **counted})
         return run(changed).yearly["expenditure_2025_prices"]
 
-    more = (expenditure(with_rate(0.043, 2031)) - expenditure(inputs())).loc[2031:2040]
-    assert more.is_monotonic_increasing
-    assert more[2040] == pytest.approx(90, abs=15)
-    assert more.sum() == pytest.approx(449, rel=0.05)
+    base = expenditure(inputs())
+    cost = {rate: expenditure(with_rate(rate, 2031)) - base for rate in (0.024, 0.043, 0.051)}
+    lowest, derived, mean = (more.loc[2031:2040] for more in cost.values())
+    assert lowest.sum() == pytest.approx(791, abs=1)
+    assert mean.sum() == pytest.approx(305, abs=1)
+    assert derived.sum() == pytest.approx(449, abs=1)
+    assert derived.is_monotonic_increasing
+    assert derived[2040] == pytest.approx(90, abs=15)

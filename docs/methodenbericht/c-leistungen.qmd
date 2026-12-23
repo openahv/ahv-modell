@@ -352,9 +352,10 @@ einer Neurente, mit dem Satz $\rho$ bei Beginn. Die eigene Kürzung ist bei drei
 $\omega_{\text{Ü}} = v_{\text{Ü}}(t) / \beta_w(1)$, und auch bei ihnen ist die Kürzung des Jahrgangs jene seiner Vorbezügerinnen (Funktionen `lost_by_the_transition` und
 `with_cut_of_the_transition`).
 
-Zur Probe die Reform AHV 2030 mit einem Satz von 4,3 Prozent ab 2031: Das BSV nennt für 2031 bis
-2040 zusammen 449 Mio. Franken Mehrausgaben (Quelle `bsv_ahv2030_erlaeuternder_bericht_2026`, S. 139). Das Modell kommt mit
-der Zählweise des BSV, der Bestand im Dezember für das ganze Jahr, ebenfalls auf 449 Mio. (Test `tests/test_early_cut.py`).
+Ein Vergleich mit der Reform AHV 2030: Das BSV nennt für seine neuen Sätze von 2031 bis 2040 zusammen 449 Mio. Franken Mehrausgaben (Quelle
+`bsv_ahv2030_erlaeuternder_bericht_2026`, S. 139), aber keinen mittleren Satz. Im Modell braucht es dafür 4,3 Prozent, mit der Zählweise des BSV, der
+Bestand im Dezember für das ganze Jahr (Test `tests/test_early_cut.py`). Das liegt zwischen dem tiefsten Satz des Entwurfs (2,4 Prozent) und dem
+Mittel aller Altersrenten (5,1 Prozent). Eine Prüfung der Regel ist es nicht, weil der Satz aus der Reihe folgt.
 
 **Woraus die Wirkung besteht.** Die Wirkung auf den Fonds ist die Summe von fünf Teilen, Jahr für Jahr: die eingesparten
 Renten ($-\Delta A$), die zusätzlichen Beiträge ($\Delta C$), der Bundesbeitrag, der als fester Anteil $\alpha$ der
@@ -385,7 +386,9 @@ Beitragssatz mal die Kalibrierung: 0,82 Mrd. Franken gegen 0,77 im Modell.
 (@eq-jahresmittel nimmt sonst das Mittel zweier Jahresenden, darum zeigt es im ersten Jahr einer Erhöhung nur rund die Hälfte).
 
 *Ein Jahr mehr sofort ab 2030* (BSV, Mai 2026, Grafiken G.2 und G.4, Preise 2025): Die Ersparnis nach Abzug des Bundesbeitrags trifft das Modell von
-2030 bis 2040 auf 0,3 Prozent (26,7 gegen 26,6 Mrd. Franken), die zusätzlichen Beiträge auf 1 Prozent (4,5 gegen 4,6 Mrd.). Mit 0,66 für Bezug und Erwerb wären es bei der
+2030 bis 2040 auf 0,3 Prozent (26,7 gegen 26,6 Mrd. Franken), die zusätzlichen Beiträge auf 1 Prozent (4,5 gegen 4,6 Mrd.).
+Das BSV lässt auch das Mindestalter des Vorbezugs ein Jahr mitwandern. Rechnet das Modell das ebenso, spart es 27,5 Mrd. Franken, 3 Prozent mehr als
+das BSV. Mit 0,66 für Bezug und Erwerb wären es bei der
 Ersparnis 22 Prozent zu wenig und bei den Beiträgen 29 Prozent zu viel.
 
 *Renteninitiative* (Botschaft, BBl 2022 1711, Quelle `bbl_2022_1711`, Tabelle 5, Preise 2022): 66 Jahre ab 2033 in Schritten von 2 Monaten pro Jahr, mit AHV 21, im
@@ -496,8 +499,9 @@ Die Kürzung wirkt ein Leben lang. Mehr Beitragsjahre und höhere
 Einkommen heben die Neurenten leicht; das Modell rechnet sie nicht ([Entscheid C-3.2 (Ohne Rentenformel je Person)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-2)). Es kennt weder das
 Frühpensionierungsverhalten im Einzelnen noch Rückwirkungen auf Löhne ([Entscheid L-1.4 (Geltende Ordnung ohne Reformen)](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-4)).
 Kosten, die in anderen Sozialversicherungen anfallen (IV, Ergänzungsleistungen, Arbeitslosenversicherung, Sozialhilfe), sind
-nicht Teil der Rechnung der AHV; die Botschaft nennt dafür 2032 für die IV 250 Mio. Franken mehr, für die EL zur IV 72 Mio.
-Franken mehr und für die EL zur AHV 248 Mio. Franken weniger, die Sozialhilfe nicht beziffert. Für ein Jahr mehr ab 2030 rechnete das BSV
+nicht Teil der Rechnung der AHV. Die Botschaft nennt für die IV 250 Mio. Franken mehr im Jahr 2032, für die EL zur IV 72 Mio.
+Franken mehr und für die EL zur AHV 248 Mio. Franken weniger im Jahr. Die Zahlen zu den EL gelten ohne AHV 21, also bei den Frauen für
+zwei Jahre mehr. Die Sozialhilfe ist nicht beziffert. Für ein Jahr mehr ab 2030 rechnete das BSV
 2026 mit netto rund 350 Mio. Franken höheren Ausgaben der IV im Jahr (Quelle `bsv_hintergrund_referenzalter_2026`, S. 11).
 
 ## Altersrenten in der Schweiz {#sec-altersrenten-schweiz}
