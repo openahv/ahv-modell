@@ -1070,6 +1070,8 @@ async function build() {
   if (hasSettings()) calculate();
   if (wanted) showCard(wanted);
   document.addEventListener("click", stayOnPage);
+  // Eine Bewegung endet mit dem Loslassen. Steht der Regler dann wieder genau dort, wo er war, meldet der Browser kein «change».
+  for (const end of ["pointerup", "pointercancel", "touchend"]) addEventListener(end, () => setTimeout(settle));
   addEventListener("hashchange", () => {
     // Ein Ziel auf der Seite (Sprungmarke oder Karte) ändert keine Einstellung; die Adresse nennt sie danach wieder.
     if (isTarget(location.hash)) {

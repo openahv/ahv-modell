@@ -244,3 +244,11 @@ def test_every_change_of_the_calculator_goes_through_this_rule() -> None:
     assert re.findall(r"kern\.rechnen\((.*?)\)", script) == ['"base", {}']  # the self-test
     assert script.count("setTimeout(calculate") == 1
     assert script.count("runs.full()") == 1 and script.count("runs.live()") == 1
+
+
+def test_a_movement_ends_when_the_pointer_lets_go() -> None:
+    """A slider pulled away and back to where it was sends no «change» (Chromium and Firefox). The
+    movement must end anyway, or «rechnet» stays for good."""
+    script = (JS_DIR / "rechner.js").read_text(encoding="utf-8")
+    listener = 'for (const end of ["pointerup", "pointercancel", "touchend"]) addEventListener('
+    assert script.count(listener + "end, () => setTimeout(settle));") == 1
