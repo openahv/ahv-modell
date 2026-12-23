@@ -36,9 +36,15 @@ comparison leaves it out (:func:`effect_without_thirteenth_pension`).
 
 The model gets these figures from the law and from sources, not from a fit: the earliest age of
 early drawing stays at 63 years (Art. 40 AHVG), a pension drawn before the reference age is cut
-for life by 6.8 percent a year (Art. 56bis AHVV) and behaviour follows a rise of the reference age
-by two thirds (Ecoplan, BBl 2022 1711, p. 31). :func:`start_age_shift` says what that does to the
-start of the pension.
+for life by 6.8 percent a year (Art. 56bis AHVV), and the claim follows a rise of the reference age
+in full and the work by half, as the BSV counts since May 2026. In 2022 the Federal Council took two
+thirds for both (Ecoplan, BBl 2022 1711, p. 31). :func:`compare_with_the_bsv` puts the model next to
+the series of the BSV of 2026, :func:`start_age_shift` says what the shares do to the start of the
+pension.
+
+The Federal Council and the BSV count the pensions of December for the whole year. The model takes
+the mean of two year ends (decision C-5.8), so in the first years of a reform it shows less. Every
+comparison with their figures counts as they do (:data:`COUNT_OF_THE_BSV`).
 """
 
 from __future__ import annotations
@@ -92,6 +98,32 @@ BSV_AGE_ABOVE_65 = {2030: 0.5, 2032: 10 / 12, 2035: 1.2, 2040: 1.7}
 follow, years above 65: 65 years and 6 and 10 months in 2030 and 2032 (BBl 2022 1711, table 2), 66
 years in 2033 and 67 years in 2043 with a straight path between (explanations of the Federal Council
 of 2024, p. 23). Later years are left out: the path after 2043 is not given."""
+
+COUNT_OF_THE_BSV = {"amounts_from_two_year_ends": 0.0, "pension_calibration": 0.994592}
+"""The December counts for the whole year, with the calibration factor that belongs to it (decision
+C-5.8). The Federal Council and the BSV count so."""
+
+BSV_STEP_SAVING = dict(
+    zip(
+        range(2030, 2041),
+        (2339, 2687, 2608, 2508, 2357, 2453, 2395, 2378, 2298, 2321, 2266),
+        strict=True,
+    )
+)
+"""A reference age of 66 instead of 65 for men and women at once from 2030: expenditure saved less
+the lower federal contribution, million francs at prices of 2025, reference scenario (BSV, 20 May
+2026, figure G.2; source ``bsv_hintergrund_referenzalter_2026``). Read off the figure to about 2
+million: together with figure G.4 it gives figure G.6 in every year, and the mean of 2030 to 2040 is
+the «etwas mehr als 2,8 Milliarden» of page 10."""
+
+BSV_STEP_CONTRIBUTIONS = dict(
+    zip(
+        range(2030, 2041),
+        (248, 369, 395, 417, 428, 436, 449, 452, 454, 459, 452),
+        strict=True,
+    )
+)
+"""The extra contributions of the same step, million francs at prices of 2025 (figure G.4)."""
 
 STAGED_START = 2030
 STAGED_PER_YEAR = 0.25
@@ -225,23 +257,25 @@ def run_paths(
     men: Mapping[int, float] | None = None,
     women: Mapping[int, float] | None = None,
     pass_through: float | None = None,
+    pass_through_labour: float | None = None,
     minimum_age_shift: float | None = None,
     reduction_rate: float | None = None,
     first_shifting_age: float | None = None,
+    count_of_the_bsv: bool = False,
 ) -> Results:
     """Run the base case with reference ages that change in steps of any size.
 
     The website's regulators move in steps of three months; the initiative moves by two months a
     year. This function takes the reference age of the cohort that turns 65 in a year directly (each
-    entry holds until the next one; the base year keeps 65). The four behaviour parameters keep
-    the value of the base case unless a value is given.
+    entry holds until the next one; the base year keeps 65). The behaviour parameters keep the
+    value of the base case unless a value is given.
 
     Parameters
     ----------
     men, women : Mapping[int, float] or None
         Year to reference age; ``None`` leaves the law.
-    pass_through : float or None
-        The share of the rise that reaches behaviour, the same for claiming and working (parameters
+    pass_through, pass_through_labour : float or None
+        The share of the rise that reaches the claim of the pension and the work (parameters
         ``reference_age_pass_through`` and ``reference_age_pass_through_labour``).
     minimum_age_shift : float or None
         The share of the rise by which the earliest age of early drawing rises (parameter
@@ -252,6 +286,8 @@ def run_paths(
     first_shifting_age : float or None
         The first age whose participation rate moves with the reference age (parameter
         ``participation_shift_first_age``). It acts only if the reference age differs from the law.
+    count_of_the_bsv : bool
+        Whether the December counts for the whole year (:data:`COUNT_OF_THE_BSV`).
 
     Returns
     -------
@@ -278,9 +314,10 @@ def run_paths(
         values["reference_age_women"] = path(women)
     for name, value in (
         ("reference_age_pass_through", pass_through),
-        ("reference_age_pass_through_labour", pass_through),
+        ("reference_age_pass_through_labour", pass_through_labour),
         ("early_withdrawal_minimum_age_shift", minimum_age_shift),
         ("participation_shift_first_age", first_shifting_age),
+        *(COUNT_OF_THE_BSV.items() if count_of_the_bsv else ()),
     ):
         if value is not None:
             values[name] = np.full(len(years), float(value))
@@ -686,3 +723,30 @@ def compare_with_federal_council(
         row["ratio_expenditure_without_13th"] = like_for_like / figures[year]["expenditure"]
         rows.append(row)
     return rows
+
+
+def compare_with_the_bsv(base: Results, reform: Results) -> pd.DataFrame:
+    """The model next to the series of the BSV of May 2026: 66 years at once from 2030.
+
+    Parameters
+    ----------
+    base, reform : Results
+        The base case and the run with the step of the BSV, both with :data:`COUNT_OF_THE_BSV`.
+
+    Returns
+    -------
+    pandas.DataFrame
+        One row per year 2030–2040, million francs at prices of 2025: ``bsv_saving`` and
+        ``model_saving`` (expenditure saved less the lower federal contribution),
+        ``bsv_contributions`` and ``model_contributions``.
+    """
+    years = list(BSV_STEP_SAVING)
+    d = (reform.yearly - base.yearly).loc[years]
+    return pd.DataFrame(
+        {
+            "bsv_saving": pd.Series(BSV_STEP_SAVING, dtype=float),
+            "model_saving": d["federal_contribution_2025_prices"] - d["expenditure_2025_prices"],
+            "bsv_contributions": pd.Series(BSV_STEP_CONTRIBUTIONS, dtype=float),
+            "model_contributions": d["contributions_2025_prices"],
+        }
+    )
