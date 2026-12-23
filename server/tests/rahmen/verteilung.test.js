@@ -7,6 +7,7 @@ import { db, secondDb } from "../../src/plattform/index.js";
 import { CALLS, FORMS } from "../../src/rahmen/aufrufe.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
 import { exampleOf, pathOf } from "../hilfe/beispielwerte.js";
+import { expected, ROLES } from "../hilfe/rechte.js";
 import { newServer, ORIGIN } from "../hilfe/server.js";
 
 // Bausteine, die nur sagen, dass sie an der Reihe waren. So prüft der Test die Verteilung und nicht den Inhalt.
@@ -20,36 +21,6 @@ for (const call of CALLS) {
   };
 }
 
-const PEOPLE = {
-  niemand: null,
-  "erster Schritt": { id: "neu", member: { factor: "none" }, session: { full: false } },
-  "ohne zweiten Faktor": { id: "halb", member: {}, session: { full: false } },
-  Konto: { id: "konto", member: {}, session: {} },
-  "bestätigte Person": { id: "person", member: { verified: true }, session: {} },
-  "bestätigte Person, Faktor alt": { id: "person2", member: { verified: true }, session: { fresh: false } },
-  Team: { id: "team", member: { role: "team" }, session: {} },
-  "Team, Faktor alt": { id: "team2", member: { role: "team" }, session: { fresh: false } },
-  Gesperrt: { id: "gesperrt", member: { verified: true, status: "blocked" }, session: {} },
-  "Gesperrtes Team": { id: "gesperrt2", member: { role: "team", status: "blocked" }, session: {} },
-};
-
-// Was gelten muss, von Hand aus den Regeln der Schnittstelle abgeleitet und nicht aus dem Code des Kerns.
-function expected(call, person, stage) {
-  if (call.stage > stage) return "not_found";
-  if (call.right === "service") return "not_signed_in";
-  const right = call.publicFrom && stage < call.publicFrom ? "member" : call.right;
-  if (right === "visitor") return "erreicht";
-  if (!person) return "not_signed_in";
-  const { member, session } = person;
-  if (right !== "first_step" && session.full === false) return "factor_missing";
-  if (member.status === "blocked" && !call.whenBlocked) return "blocked";
-  if (right === "verified" && !member.verified) return "not_verified";
-  if (right === "team" && member.role !== "team") return "not_allowed";
-  const mayFirst = right === "first_step" && member.factor === "none";
-  if (call.fresh && !mayFirst && (session.full === false || session.fresh === false)) return "fresh_factor_needed";
-  return "erreicht";
-}
-
 const outcome = (answer) => (answer.headers.get("X-Erreicht") ? "erreicht" : answer.body.error.code);
 
 for (const stage of [1, 2, 3]) {
@@ -57,7 +28,7 @@ for (const stage of [1, 2, 3]) {
     const server = await newServer({ stage, parts: PROBE });
     await db.run("UPDATE switch SET is_on = 1");
     let checked = 0;
-    for (const [name, person] of Object.entries(PEOPLE)) {
+    for (const [name, person] of Object.entries(ROLES)) {
       let cookie = null;
       if (person) {
         await addMember(person.id, person.member);
@@ -70,7 +41,7 @@ for (const stage of [1, 2, 3]) {
         checked += 1;
       }
     }
-    assert.equal(checked, CALLS.length * Object.keys(PEOPLE).length);
+    assert.equal(checked, CALLS.length * Object.keys(ROLES).length);
   });
 }
 

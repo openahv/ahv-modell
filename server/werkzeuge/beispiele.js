@@ -1,22 +1,12 @@
 // Füllt eine leere Datenbank mit erfundenen Personen und Vorschlägen, für den Laptop und für Tests. Geht denselben Weg wie im Betrieb: einwilligen,
 // einreichen, nachrechnen, freigeben. So stimmt auch alles, was die Datenbank selbst nachführt.
 
-import { MODEL, PEOPLE, PROPOSALS } from "../../web/static/js/plattform/beispiele.js";
+import { ACCOUNTS, MODEL, PEOPLE, PROPOSALS } from "../../web/static/js/plattform/beispiele.js";
 import { clock, db, hash, random } from "../src/plattform/index.js";
 
 const STARTED = "2027-02-01T09:00:00.000Z";
 
-/** Alle, die man auf dem Laptop mit einem Klick sein kann. */
-export const ACCOUNTS = [
-  { id: "beispiel-team", name: "Beispielperson T", what: "Team", role: "team" },
-  { id: "beispiel-team-2", name: "Beispielperson U", what: "Team, zweite Person", role: "team" },
-  ...PEOPLE.map((person) => ({ id: person.id, name: person.name, what: "bestätigte Person mit einem Vorschlag", person })),
-  { id: "beispiel-h", name: "Beispielperson H", what: "Konto, Bestätigung wartet", pending: true },
-  { id: "beispiel-i", name: "Beispielperson I", what: "Konto, noch nicht bestätigt" },
-  { id: "beispiel-j", name: "Beispielperson J", what: "gesperrt", blocked: true },
-];
-
-const account = ({ id, name, role = "member", person = null, blocked = false }) => [
+const account = ({ id, name, role, blocked = false }, person = PEOPLE.find((entry) => entry.id === id) ?? null) => [
   ["INSERT INTO auth_user (id, email, emailVerified, createdAt, updatedAt) VALUES (?, ?, 1, ?, ?)", id, `${id}@beispiel.test`, STARTED, STARTED],
   ["INSERT INTO member (id, role, status, created_at) VALUES (?, ?, ?, ?)", id, role, blocked ? "blocked" : "active", STARTED],
   [
@@ -147,7 +137,7 @@ const note = (owner, document, anchor, label, body) => [
 /** @returns {Promise<Record<string, string>>} Kennung des Vorschlags -> Kennung des Dokuments */
 export async function seed() {
   await db.batch([
-    ...ACCOUNTS.flatMap(account),
+    ...ACCOUNTS.flatMap((entry) => account(entry)),
     ...PEOPLE.map(confirmed),
     [
       "INSERT INTO verification (id, member_id, method, strength, status, confirmed_name, requested_at) VALUES (?, 'beispiel-h', 'call', 'strong', 'pending', 'Beispielperson H', ?)",

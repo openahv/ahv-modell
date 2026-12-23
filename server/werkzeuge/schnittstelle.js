@@ -1,4 +1,6 @@
-// Schreibt src/rahmen/aufrufe.js aus schnittstelle.yaml. Der Server liest die YAML-Datei selbst nie, denn bei Cloudflare zählt jede Millisekunde.
+// Leitet src/rahmen/aufrufe.js aus schnittstelle.yaml ab. Die YAML-Datei selbst liest zur Laufzeit niemand, denn bei Cloudflare zählt jede
+// Millisekunde. Der nachgestellte Server im Browser bekommt dieselbe Datei und dazu denselben Prüfer der Formen, als Kopie in
+// web/static/js/plattform/attrappe/. So nimmt er genau das an und lehnt genau das ab, was der echte annimmt und ablehnt.
 //
 //   npm run erzeugen
 //
@@ -10,6 +12,8 @@ import { parse } from "yaml";
 
 const SOURCE = new URL("../schnittstelle.yaml", import.meta.url);
 const TARGET = new URL("../src/rahmen/aufrufe.js", import.meta.url);
+const CHECKER = new URL("../src/rahmen/formen.js", import.meta.url);
+const BROWSER = new URL("../../web/static/js/plattform/attrappe/", import.meta.url);
 const METHODS = ["get", "post", "put", "patch", "delete"];
 const FORM = "#/components/schemas/";
 
@@ -84,14 +88,32 @@ function callOf(document, path, method, operation) {
   return call;
 }
 
-export function moduleText(document = readInterface()) {
-  const calls = Object.entries(document.paths).flatMap(([path, operations]) =>
+const callsOf = (document) =>
+  Object.entries(document.paths).flatMap(([path, operations]) =>
     Object.entries(operations)
       .filter(([method]) => METHODS.includes(method))
       .map(([method, operation]) => callOf(document, path, method, operation)),
   );
+
+const lines = (entries) => entries.map((entry) => `  ${entry},`).join("\n");
+
+/** Alles, was dieses Skript schreibt: Adresse der Datei -> Text. */
+export function derivedFiles() {
+  const calls = moduleText();
+  const checker = readFileSync(CHECKER, "utf8").replaceAll("\r\n", "\n");
+  return new Map([
+    [TARGET, calls],
+    [new URL("aufrufe.js", BROWSER), calls],
+    [
+      new URL("formen.js", BROWSER),
+      `// Kopie von server/src/rahmen/formen.js, geschrieben von «npm run erzeugen». Nicht von Hand ändern.\n\n${checker}`,
+    ],
+  ]);
+}
+
+export function moduleText(document = readInterface()) {
+  const calls = callsOf(document);
   const forms = Object.fromEntries(Object.entries(document.components.schemas).map(([name, form]) => [name, lean(form)]));
-  const lines = (entries) => entries.map((entry) => `  ${entry},`).join("\n");
   return `// Erzeugt aus server/schnittstelle.yaml mit «npm run erzeugen». Nicht von Hand ändern.
 /* eslint-disable */
 
@@ -115,6 +137,6 @@ export const STATUS = ${JSON.stringify(document.components.schemas.Error["x-stat
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const text = moduleText();
-  writeFileSync(TARGET, text);
+  for (const [target, content] of derivedFiles()) writeFileSync(target, content);
   console.log(`${text.match(/^ {2}\{"id"/gm).length} Aufrufe, ${Math.round(text.length / 1024)} kB nach src/rahmen/aufrufe.js`);
 }

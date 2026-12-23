@@ -1,0 +1,156 @@
+/* Plattform: gemeinsame Teile. Farben, Schriften, Knöpfe und Kästen kommen aus site.css. Hier steht nur, was dort fehlt.
+   Alle Klassen beginnen mit «p-», damit nichts an den bisherigen Seiten ändert. Jeder Baustein hat daneben seine eigene Datei. */
+
+:root {
+  /* Drei Stimmen: blau rechnet OpenAHV, sandfarben schreibt die Person, Notizpapier ist privat */
+  --p-computed: #eef3fa;
+  --p-computed-line: #c9d9ef;
+  --p-person: #fbf6ec;
+  --p-person-line: #c9a45c;
+  --p-person-edge: #eadfc6;
+  --p-paper: #fff6d6;
+  --p-paper-edge: #e0c88a;
+  --p-paper-ink: #3f3000;
+  --p-good: #07664f;
+  --p-good-ground: #e6f4ef;
+  --p-good-edge: #a9d3c5;
+  --p-urgent: #a32018;
+  --p-urgent-ground: #fdeeec;
+  --p-urgent-edge: #e3aaa5;
+  --p-more: #3d4654;
+  --p-less: #a9b0bb;
+  --p-soft: #e7e9ec;
+}
+
+.p-icon { display: block; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- Knöpfe und Felder ---- */
+.p-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 1rem 0; }
+.knopf-leise.p-small { min-height: 2.25rem; padding: 0.2rem 0.75rem; font-size: 0.95rem; }
+.p-danger {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 2.75rem; padding: 0.4rem 1.05rem; font: inherit;
+  font-weight: 600; line-height: 1.2; color: #fff; text-decoration: none; background: var(--p-urgent); border: 1px solid var(--p-urgent); border-radius: 5px; cursor: pointer;
+}
+.p-danger:hover { background: #7f1810; }
+.p-danger:disabled { opacity: 0.55; cursor: not-allowed; }
+.p-link { padding: 0.15rem 0; font: inherit; text-align: left; color: var(--akzent-dunkel); text-decoration: underline; text-underline-offset: 0.15em; background: none; border: 0; cursor: pointer; }
+.p-link:hover { color: var(--tinte); }
+.p-switcher { display: inline-flex; flex-wrap: wrap; overflow: hidden; background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 5px; }
+.p-switcher button { min-height: 2.4rem; padding: 0.25rem 0.85rem; font: inherit; font-size: 0.95rem; color: inherit; background: none; border: 0; border-right: 1px solid var(--linie); cursor: pointer; }
+.p-switcher button:last-child { border-right: 0; }
+.p-switcher button:hover { background: var(--amtlich); }
+.p-switcher button[aria-pressed="true"] { color: #fff; background: var(--tinte); }
+.p-switcher button:focus-visible { outline-offset: -3px; }
+.p-field { margin: 0 0 1.1rem; }
+.p-field > label { display: block; margin: 0 0 0.3rem; font-weight: 600; }
+.p-field :is(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+  width: 100%; min-height: 2.75rem; padding: 0.5rem 0.65rem; font: inherit; color: inherit; background: var(--karte); border: 1px solid #6b7380; border-radius: 5px;
+}
+.p-field textarea { display: block; min-height: 6rem; line-height: 1.5; resize: vertical; }
+.p-field [aria-invalid="true"] { border-color: var(--p-urgent); box-shadow: inset 0 0 0 1px var(--p-urgent); }
+.p-hint { margin: 0 0 0.35rem; font-size: 0.9rem; color: var(--tinte-2); }
+.p-error { margin: 0.35rem 0 0; font-size: 0.95rem; font-weight: 600; color: var(--p-urgent); }
+.p-form-error { margin: 0 0 0.8rem; padding: 0.6rem 0.8rem; background: var(--p-urgent-ground); border: 1px solid var(--p-urgent-edge); border-radius: 4px; }
+.p-check { display: flex; align-items: flex-start; gap: 0.6rem; margin: 0 0 0.8rem; line-height: 1.45; cursor: pointer; }
+.p-check input { flex: none; width: 1.2rem; height: 1.2rem; margin: 0.18rem 0 0; accent-color: var(--akzent); }
+
+/* ---- Warten und leer ---- */
+.p-wait, .p-empty { margin: 1rem 0; color: var(--tinte-2); }
+
+/* ---- Karten und die drei Stimmen ---- */
+.p-card { padding: 1rem 1.2rem; background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; }
+.p-card > :first-child { margin-top: 0; }
+.p-card > :last-child { margin-bottom: 0; }
+.p-card h3 { margin-top: 0; font: 700 1.08rem/1.3 var(--schrift); }
+.p-voice { max-width: 46rem; padding: 0.9rem 1.2rem; background: var(--p-person); border: 1px solid var(--p-person-edge); border-left: 4px solid var(--p-person-line); border-radius: 4px; }
+.p-voice > :last-child { margin-bottom: 0; }
+.p-note { padding: 0.65rem 0.8rem; color: var(--p-paper-ink); background: var(--p-paper); border: 1px solid var(--p-paper-edge); border-radius: 3px 3px 12px 3px; }
+.p-note > :last-child { margin-bottom: 0; }
+.p-computed { padding: 0.65rem 0.8rem; background: var(--p-computed); border: 1px solid var(--p-computed-line); border-radius: 6px; }
+
+/* ---- Etiketten und Absender ---- */
+.p-badge {
+  display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%; padding: 0.02rem 0.65rem; font-size: 0.86rem; line-height: 1.6; color: var(--tinte);
+  background: #eef0f3; border: 1px solid var(--linie); border-radius: 999px;
+}
+.p-badge-federal { color: #17407a; background: var(--amtlich); border-color: #b9cbe6; }
+.p-badge-computed { color: #6b3d05; background: var(--annahme); border-color: #e6c9a0; }
+.p-badge-opinion { color: #5a430f; background: var(--p-person); border-color: var(--p-person-line); }
+.p-badge-good { color: #064b3a; background: var(--p-good-ground); border-color: var(--p-good-edge); }
+.p-badge-urgent { color: #86170f; background: var(--p-urgent-ground); border-color: var(--p-urgent-edge); }
+.p-byline { margin: 0 0 0.15rem; }
+.p-author { margin: 0 0 1rem; }
+.p-author > .p-hint { margin: 0; }
+
+/* ---- Wer zahlt? Rechts trägt mehr, links wird entlastet. Eine Farbe, keine Wertung ---- */
+.p-payers { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.93rem; }
+.p-payers caption { padding: 0 0 0.3rem; font-weight: 600; text-align: left; }
+.p-payers caption .p-hint { font-weight: 400; }
+/* site.css gibt jeder Tabelle Linien und graue Köpfe. Hier stören sie die Balken. */
+.p-payers :is(th, td) { padding: 0.16rem 0; font-weight: 400; text-align: left; vertical-align: middle; background: none; border: 0; }
+.p-payers :is(th, td):first-child { width: 7.5rem; }
+.p-payers thead th { width: 3.5rem; padding: 0 0 0.1rem 0.4rem; font-size: 0.8rem; line-height: 1.2; text-align: right; vertical-align: bottom; color: var(--tinte-2); }
+.p-payers .p-number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.p-payers .p-bars { padding-inline: 0.2rem; }
+.p-payers .p-sum > * { padding-top: 0.3rem; font-weight: 700; border-top: 1px solid var(--linie-stark); }
+.p-bar { position: relative; display: block; height: 0.5rem; }
+.p-bar + .p-bar { margin-top: 1px; }
+.p-bar i { position: absolute; top: 0; bottom: 0; background: var(--p-more); border-radius: 2px; }
+.p-bar i.p-less { background: var(--p-less); }
+.p-bar.p-later i { background: var(--karte); border: 1.5px solid var(--p-more); }
+.p-bar.p-later i.p-less { border-color: var(--p-less); }
+.p-bar u { position: absolute; top: -1px; bottom: -1px; width: 1px; background: var(--linie-stark); }
+.p-sample { display: block; width: 1.6rem; height: 0.42rem; margin: 0 0 0.2rem auto; background: var(--p-more); border: 1.5px solid var(--p-more); border-radius: 2px; }
+.p-sample.p-later { background: var(--karte); }
+.p-payers.p-large { font-size: 1rem; }
+.p-payers.p-large :is(th, td) { padding-block: 0.32rem; }
+.p-payers.p-large :is(th, td):first-child { width: 12rem; }
+.p-payers.p-large thead th { width: 6.8rem; font-size: 0.9rem; }
+.p-payers.p-large .p-bar { height: 0.62rem; }
+@media (max-width: 30rem) {
+  .p-payers.p-large { font-size: 0.93rem; }
+  .p-payers.p-large :is(th, td):first-child { width: 7.6rem; }
+  .p-payers.p-large thead th { width: 3.7rem; font-size: 0.8rem; }
+}
+
+/* ---- Fenster in der Mitte ---- */
+.p-dialog { width: min(40rem, calc(100vw - 1.5rem)); max-height: min(85vh, 52rem); padding: 0; color: var(--tinte); border: 1px solid var(--linie-stark); border-radius: 8px; box-shadow: 0 12px 40px rgb(0 0 0 / 25%); }
+.p-dialog::backdrop { background: rgb(20 26 36 / 45%); }
+.p-dialog-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 1.2rem; background: var(--karte); border-bottom: 1px solid var(--linie); }
+.p-dialog-head h2 { margin: 0; font-size: 1.2rem; }
+.p-dialog-body { padding: 1rem 1.2rem 1.2rem; }
+.p-dialog-body > :last-child { margin-bottom: 0; }
+
+/* ---- Fenster rechts ---- */
+.p-panel { position: fixed; inset: 0 0 0 auto; z-index: 40; display: flex; flex-direction: column; width: 28.5rem; max-width: 100vw; background: var(--karte); border-left: 1px solid var(--linie-stark); box-shadow: -10px 0 34px rgb(20 26 36 / 16%); }
+.p-panel-head { display: flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1rem; border-bottom: 1px solid var(--linie); }
+.p-panel-head h2 { flex: 1; margin: 0; font-size: 1.3rem; }
+.p-panel-head button { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; color: inherit; background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+.p-panel-head button:hover { background: var(--amtlich); }
+.p-panel-body { flex: 1; padding: 1.1rem; overflow-y: auto; overscroll-behavior: contain; }
+.p-panel-foot { padding: 0.8rem 1.1rem calc(0.8rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--linie); }
+@media (max-width: 48rem) { .p-panel { width: 100vw; border-left: 0; } }
+@media (prefers-reduced-motion: no-preference) and (min-width: 48.01rem) {
+  .p-panel { animation: p-slide-in 0.12s ease-out; }
+  @keyframes p-slide-in { from { transform: translateX(1.2rem); opacity: 0.6; } }
+}
+
+/* ---- Meldung unten ---- */
+.p-toasts { position: fixed; bottom: 1.2rem; left: 50%; z-index: 70; width: max-content; max-width: calc(100vw - 2rem); transform: translateX(-50%); }
+.p-toast { display: flex; align-items: center; gap: 0.9rem; padding: 0.6rem 1rem; font-size: 0.93rem; color: #fff; background: var(--tinte); border-radius: 6px; box-shadow: 0 6px 24px rgb(0 0 0 / 22%); }
+.p-toast button { min-height: 1.5rem; padding: 0 0.2rem; font: inherit; font-weight: 600; color: #bcd6fb; text-decoration: underline; background: none; border: 0; cursor: pointer; }
+.p-toast :focus-visible { outline-color: #9cc2ff; }
+
+/* ---- Leiste der Vorschau mit nachgestelltem Server. Gehört nicht zur Seite ---- */
+.p-preview { position: relative; z-index: 6; font-size: 0.85rem; line-height: 1.3; color: #fff; background: #1d2430; }
+.p-preview .breite { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; padding-block: 0.35rem; }
+.p-preview p { flex: 1 1 16rem; margin: 0; }
+.p-preview label { display: inline-flex; align-items: center; gap: 0.4rem; }
+.p-preview select { max-width: 15rem; min-height: 1.9rem; padding: 0.1rem 0.4rem; font: inherit; color: #1d2430; background: #fff; border: 0; border-radius: 4px; }
+.p-preview button { min-height: 1.9rem; padding: 0.1rem 0.7rem; font: inherit; color: #fff; background: none; border: 1px solid #8b93a1; border-radius: 999px; cursor: pointer; }
+.p-preview :focus-visible { outline-color: #9cc2ff; }
+
+@media print {
+  .p-preview, .p-panel, .p-toasts, .p-buttons, .p-screen-only { display: none !important; }
+  .p-card, .p-voice, .p-payers, .p-payers tr { break-inside: avoid; }
+}

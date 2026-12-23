@@ -7,18 +7,22 @@
 //   npm run dev -- --leer --neu          ohne Beispiele
 //
 // http://localhost:8140/lokal zeigt, wer man sein kann, die versandten Mails und die Aufgaben, die sonst von selbst laufen. Diese Seite gibt es nur hier.
+//
+// Ist die Seite mit OPENAHV_PLATTFORM=vorschau gebaut, antwortet der nachgestellte Server im Browser. Dann braucht es diesen hier nur für die Dateien.
 
 import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { ACCOUNTS, seed } from "../werkzeuge/beispiele.js";
+import { ACCOUNTS } from "../../web/static/js/plattform/beispiele.js";
+import { seed } from "../werkzeuge/beispiele.js";
 import { answer, runSchedule } from "./app.js";
 import { COOKIE } from "./kern/index.js";
 import { SCHEDULE } from "./plattform/aufgaben.js";
 import { clock, db, random, useEnvironment } from "./plattform/index.js";
-import { findFile, nodeEnvironment, typeOf } from "./plattform/node.js";
+import { findFile, nodeEnvironment, TYPES, typeOf } from "./plattform/node.js";
 import { PAGE_POLICY } from "./rahmen/kopfzeilen.js";
 
 const { values: options } = parseArgs({
@@ -55,29 +59,41 @@ const HEADERS = {
 // ---- Nur auf dem Laptop: jemand sein, Mails lesen, Aufgaben starten -----------------------------------------------------------------------------
 const safe = (text) => String(text).replace(/[&<>"]/g, (sign) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[sign]);
 
+const localHtml = (body, headers = {}) =>
+  new Response(`<!doctype html><html lang="de-CH"><meta charset="utf-8"><title>Nur auf diesem Laptop</title>${body}`, {
+    headers: { ...HEADERS, "Content-Type": TYPES[".html"], ...headers },
+  });
+
+// Eine angemeldete Person braucht zwei Dinge: das Cookie vom Server und die Marke im Browser, ohne die sitzung.js den Server gar nicht fragt.
+const LOCAL_SCRIPT = `import { forgetSignIn, rememberSignIn } from "/js/plattform/sitzung.js";
+if (document.querySelector("[data-angemeldet]")) rememberSignIn(true); else forgetSignIn();
+location.replace(document.querySelector("a").href);`;
+
+async function becomePerson(id, url) {
+  const wanted = new URL(url.searchParams.get("weiter") ?? "/lokal", `http://${host}`);
+  const target = wanted.host === host ? wanted : new URL("/lokal", `http://${host}`);
+  const cookie = (value) => ({ "Set-Cookie": `${COOKIE}=${value}; Path=/; Secure; HttpOnly; SameSite=Lax` });
+  const go = `<p><a href="${safe(target)}">Weiter</a></p><script type="module" src="/lokal.js"></script>`;
+  if (id === "") return localHtml(go, cookie("; Max-Age=0"));
+  const token = random.token();
+  const now = clock.now();
+  const factorAt = url.searchParams.has("erster-schritt") ? null : now;
+  await db.run(
+    "INSERT INTO auth_session (id, expiresAt, token, createdAt, updatedAt, userId, factorAt) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    random.id(),
+    clock.plus({ days: 7 }),
+    token,
+    now,
+    now,
+    id,
+    factorAt,
+  );
+  return localHtml(`<div data-angemeldet></div>${go}`, cookie(token));
+}
+
 async function localPage(url) {
   const id = url.searchParams.get("person");
-  if (id !== null) {
-    const headers = new Headers({ Location: url.searchParams.get("weiter") ?? "/lokal" });
-    if (id === "") headers.append("Set-Cookie", `${COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`);
-    else {
-      const token = random.token();
-      const now = clock.now();
-      const first = url.searchParams.has("erster-schritt");
-      await db.run(
-        "INSERT INTO auth_session (id, expiresAt, token, createdAt, updatedAt, userId, factorAt) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        random.id(),
-        clock.plus({ days: 7 }),
-        token,
-        now,
-        now,
-        id,
-        first ? null : now,
-      );
-      headers.append("Set-Cookie", `${COOKIE}=${token}; Path=/; Secure; HttpOnly; SameSite=Lax`);
-    }
-    return new Response(null, { status: 303, headers });
-  }
+  if (id !== null) return becomePerson(id, url);
   let ran = "";
   if (url.searchParams.has("aufgabe")) {
     const failed = await runSchedule(SCHEDULE[url.searchParams.get("aufgabe")]);
@@ -91,11 +107,18 @@ async function localPage(url) {
   const tasks = Object.keys(SCHEDULE)
     .map((name) => `<li><a href="/lokal?aufgabe=${name}">${name}</a></li>`)
     .join("");
-  const html = `<!doctype html><html lang="de-CH"><meta charset="utf-8"><title>Nur auf diesem Laptop</title><h1>Nur auf diesem Laptop</h1>${ran}
+  return localHtml(`<h1>Nur auf diesem Laptop</h1>${ran}
 <h2>Angemeldet sein als</h2><ul>${people}<li><a href="/lokal?person=">Abmelden</a></li></ul>
-<h2>Mails, die hinausgegangen wären</h2><ul>${mails || "<li>keine</li>"}</ul><h2>Was sonst von selbst läuft</h2><ul>${tasks}</ul>`;
-  return new Response(html, { headers: { ...HEADERS, "Content-Type": "text/html; charset=utf-8" } });
+<h2>Mails, die hinausgegangen wären</h2><ul>${mails || "<li>keine</li>"}</ul><h2>Was sonst von selbst läuft</h2><ul>${tasks}</ul>`);
 }
+
+// Mit «vorschau» zeigt der Webserver selbst für jede Kennung denselben Rahmen, zum Beispiel für /vorschlag/K7M2QX (_redirects aus web/plattform.py).
+const rewrites = () =>
+  (findFile(options.seite, "/_redirects") ? readFileSync(findFile(options.seite, "/_redirects"), "utf8") : "")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => line.split(" "))
+    .map(([from, to]) => [from.replace("*", ""), to]);
 
 async function staticFile(path) {
   const file = findFile(options.seite, path);
@@ -109,6 +132,9 @@ async function handle(incoming) {
   if (incoming.headers.host !== host) return new Response("Falsche Adresse", { status: 421 });
   const url = new URL(incoming.url, `http://${host}`);
   if (url.pathname === "/lokal") return localPage(url);
+  if (url.pathname === "/lokal.js") return new Response(LOCAL_SCRIPT, { headers: { ...HEADERS, "Content-Type": TYPES[".js"] } });
+  const same = rewrites().find(([from]) => url.pathname.startsWith(from));
+  if (same) return staticFile(same[1]);
   if (!DYNAMIC.test(url.pathname)) return staticFile(decodeURIComponent(url.pathname));
   const hasBody = !["GET", "HEAD"].includes(incoming.method);
   const headers = new Headers(Object.entries(incoming.headers).flatMap(([name, value]) => (value === undefined ? [] : [[name, String(value)]])));

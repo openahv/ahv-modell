@@ -14,8 +14,8 @@
     "test:workerd": "node --disable-warning=ExperimentalWarning tests/werk/in-workerd.js",
     "test:gegenprobe": "node --disable-warning=ExperimentalWarning tests/datenmodell/gegenprobe.js",
     "erzeugen": "node werkzeuge/schnittstelle.js",
-    "pruefen": "biome check .",
-    "ordnen": "biome check --write ."
+    "pruefen": "biome check . ../web/static/js/plattform",
+    "ordnen": "biome check --write . ../web/static/js/plattform"
   },
   "dependencies": {
     "altcha-lib": "2.10.0"

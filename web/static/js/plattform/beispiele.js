@@ -1,3 +1,5 @@
+// biome-ignore-all format: erzeugt, eine Reihe von Zahlen bleibt auf einer Zeile
+// biome-ignore-all lint/suspicious/noThenProperty: «then» heisst im Rechner «danach», der zweite Schritt einer Reform
 // Beispiele für die Vorschau im Browser (attrappe.js) und für den Server auf dem Laptop (server/werkzeuge/beispiele.js). Personen und Texte sind erfunden.
 // Die Zahlen sind echt: ein Lauf des Modells, Fassung 1.1.0, Commit 8c62491. Von Hand ist keine geschrieben. Der Baustein «ergebnisse»
 // ersetzt sie durch einen Lauf beim Bau, sobald es computeResult() gibt.
@@ -216,6 +218,16 @@ export const PEOPLE = [
   ],
   "about": "Berät Gemeinden und Pensionskassen."
  }
+];
+
+/** Alle, als die man die Vorschau ansehen oder auf dem Laptop angemeldet sein kann. */
+export const ACCOUNTS = [
+  { id: "beispiel-team", name: "Beispielperson T", what: "Team", role: "team" },
+  { id: "beispiel-team-2", name: "Beispielperson U", what: "Team, zweite Person", role: "team" },
+  ...PEOPLE.map(({ id, name }) => ({ id, name, what: "bestätigte Person mit einem Vorschlag", role: "member", verified: true })),
+  { id: "beispiel-h", name: "Beispielperson H", what: "Konto, Bestätigung wartet", role: "member", pending: true },
+  { id: "beispiel-i", name: "Beispielperson I", what: "Konto, noch nicht bestätigt", role: "member" },
+  { id: "beispiel-j", name: "Beispielperson J", what: "gesperrt", role: "member", blocked: true },
 ];
 
 /** Veröffentlichte Vorschläge, einer je Person. A bis F sind kurz, G ist eine ganze Begründung. */

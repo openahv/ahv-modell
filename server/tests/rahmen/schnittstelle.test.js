@@ -6,10 +6,10 @@ import { test } from "node:test";
 import { PARTS } from "../../src/app.js";
 import { CALLS, FORMS, LIMITS, STATUS } from "../../src/rahmen/aufrufe.js";
 import { problemsOf } from "../../src/rahmen/formen.js";
-import { moduleText, readInterface } from "../../werkzeuge/schnittstelle.js";
+import { derivedFiles, readInterface } from "../../werkzeuge/schnittstelle.js";
 
-test("aufrufe.js ist auf dem Stand von schnittstelle.yaml (sonst: npm run erzeugen)", () => {
-  assert.equal(readFileSync(new URL("../../src/rahmen/aufrufe.js", import.meta.url), "utf8").replaceAll("\r\n", "\n"), moduleText());
+test("die abgeleiteten Dateien sind auf dem Stand von schnittstelle.yaml, auch im Browser (sonst: npm run erzeugen)", () => {
+  for (const [target, text] of derivedFiles()) assert.equal(readFileSync(target, "utf8").replaceAll("\r\n", "\n"), text, target.pathname);
 });
 
 test("jeder Aufruf hat einen Ordner, und jeder Ordner gehört zu einem Baustein", () => {
