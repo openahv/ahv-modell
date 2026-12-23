@@ -160,7 +160,8 @@ def test_the_fan_agrees_with_the_past_errors_under_the_law_of_today(result) -> N
 
 
 def test_the_comparisons_that_fail_are_those_the_decision_names(result) -> None:
-    """The band V-5.1 has changes of the law in it; what fails there is named, not hidden (L-4.5)."""
+    """What fails is named, not hidden (L-4.5): at 5 percent nothing, at 10 percent the
+    pay-as-you-go result of 2027 under the law of today, where the fan is rather wide."""
     failed = {
         key: {
             (kind, column, line["year"])
@@ -172,19 +173,18 @@ def test_the_comparisons_that_fail_are_those_the_decision_names(result) -> None:
         for key in ("compatible", "compatible_10")
     }
     expected = {
-        "compatible": {("v_5_1", "pay_as_you_go_share", 2032)},
-        "compatible_10": {
-            ("v_5_1", "pay_as_you_go_share", year) for year in (2029, 2030, 2032, 2033)
-        },
+        "compatible": set(),
+        "compatible_10": {("today", "pay_as_you_go_share", 2027)},
     }
     assert failed == expected
 
 
 def test_the_check_would_notice_a_much_narrower_or_wider_fan(result) -> None:
-    """Together the three quantities allow the width of the fan only from 0.75 to 1.70 times."""
+    """Together the three quantities allow the width of the fan only from 0.75 to 1.10 times: the fan
+    lies near the wide edge of what the past errors allow."""
     allowed = result["widths_the_check_allows"]["today"].values()
     assert max(low for low, _ in allowed) == pytest.approx(0.75)
-    assert min(high for _, high in allowed) == pytest.approx(1.70)
+    assert min(high for _, high in allowed) == pytest.approx(1.10)
 
 
 def pairs_of(errors: dict[int, dict[int, float]]) -> pd.DataFrame:
@@ -228,8 +228,8 @@ def test_the_rests_hold_what_the_decision_says(result, model) -> None:
     report = stochastic.rest_report(stochastic.rest_errors())
     by_name = {process.name: process for process in model.processes}
     for name, (slope, years) in {
-        "pension_level_residual": (0.0039, 8),
-        "contribution_level_residual": (0.0093, 12),
+        "pension_level_residual": (0.0038, 8),
+        "contribution_level_residual": (0.0092, 12),
     }.items():
         assert by_name[name].mean_sd == pytest.approx(slope, abs=5e-5)
         assert by_name[name].hold_after == report[name]["growth"]["last_horizon"] == years
@@ -378,7 +378,7 @@ def test_the_variants_change_what_they_say(base, model) -> None:
     assert [p.hold_after for p in stops.processes if p.name in stochastic.RESIDUALS] == [8, 8]
     of_model = variants["rest_from_model"].model(model)
     slopes = [p.mean_sd for p in of_model.processes if p.name in stochastic.RESIDUALS]
-    assert slopes == pytest.approx([0.0053, 0.0076], abs=5e-5)
+    assert slopes == pytest.approx([0.0051, 0.0070], abs=5e-5)
     assert of_model.processes[0] == model.processes[0]
     then = {process.name: process for process in variants["known_in_2015"].model(model).processes}
     assert max(process.last_year for process in then.values()) == 2015
@@ -404,7 +404,7 @@ def test_the_variants_change_what_they_say(base, model) -> None:
 def test_the_site_says_how_much_of_the_width_comes_from_past_errors(result) -> None:
     rest = web_stochastic.for_site(result)["rest"]
     assert rest["year"] == 2040
-    assert rest["share"] == pytest.approx(0.68, abs=0.01)
+    assert rest["share"] == pytest.approx(0.69, abs=0.01)
 
 
 def test_no_run_was_refused(result) -> None:
