@@ -34,7 +34,7 @@ import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { fanFacts, fanNote, fanToggle, hasFan, ownFanControl, withFan, withOwnFan } from "./faecher.js";
 import { figure, toggle } from "./grafik.js";
 import { createCards } from "./karten.js";
-import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, root, stand, start, t, texts, valueAt } from "./kern.js";
+import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, root, scrollToPart, stand, start, t, texts, valueAt } from "./kern.js";
 import { createNeedBox } from "./bedarf.js";
 import { colourClass, createSolutions } from "./varianten.js";
 import { Rechenkern } from "./rechenkern.js";
@@ -113,7 +113,7 @@ function showCard(id) {
   if (!node) return;
   node.open = true;
   node.hidden = false;
-  node.scrollIntoView({ block: "center" });
+  scrollToPart(node);
   node.querySelector("summary").focus({ preventScroll: true });
 }
 
