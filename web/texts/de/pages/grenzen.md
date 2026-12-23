@@ -13,7 +13,7 @@ abschnitte: zu
 <h2 id="pruefung">Stand der Prüfung</h2>
 
 <div class="hinweis wichtig">
-<p><strong>Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.</strong> OpenAHV ist mit der KI Claude gebaut. Alle Prüfungen am heutigen Stand stammen von anderen KI-Modellen, von Tests und von Nachrechnungen. Fachleute für die AHV, für Demografie oder für Finanzperspektiven haben das Modell noch nicht geprüft.</p>
+<p><strong>Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.</strong> OpenAHV ist mit der KI Claude gebaut. Alle Prüfungen am heutigen Stand stammen von KI-Modellen, von Tests und von Nachrechnungen. Fachleute für die AHV, für Demografie oder für Finanzperspektiven haben das Modell noch nicht geprüft.</p>
 </div>
 
 Was am heutigen Stand geprüft ist ([[d G-4.8]]):

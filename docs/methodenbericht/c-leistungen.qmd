@@ -1294,7 +1294,7 @@ Rentenzuschläge),
 - **Drift in der Rückrechnung** ([Entscheid C-2.9 (Drift der Hinterlassenen- und Kinderrenten)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-9)). Die
   Treiber folgen aus Gesetz und Demografie und bleiben, wie die Rückrechnung auch ausfällt. Die Witwen im Ausland (+4,8 Prozent pro Jahr 2015–2025) wuchsen
   schneller, als ein Treiber aus der Bevölkerung es erklärt: Es sind Witwen früherer Gastarbeiter, deren Jahrgänge jetzt verwitwen. Die Drift der
-  Witwenrenten sitzt ganz bei ihnen, jene in der Schweiz folgen ihrem Treiber. Auch die Kinderrenten wuchsen stark (+4,3 Prozent in der Schweiz).
+  Witwenrenten kommt von ihnen. Jene in der Schweiz sinken im Modell etwas zu langsam. Auch die Kinderrenten wuchsen stark (+4,3 Prozent in der Schweiz).
   Das erklärt zum grössten Teil die spätere Vaterschaft, und die zählt das Modell ([Entscheid C-2.10](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10)). Die Drift je Posten steht im Kapitel
   [Validierung](validierung.qmd#sec-k5-je-posten).
 - **Witwerrenten nach Alter.** Siehe oben; die Abgangsrate $x^{\text{EGMR}}$ ist eine Annahme.
@@ -1580,7 +1580,7 @@ Mit vier Annahmen je 0,02 Prozentpunkte tiefer hält das Modell alle Schwellen. 
 
 | Vereinfachung | Begründung | Grössenordnung |
 |---|---|---|
-| Renten eines Jahres aus dem Mittel zweier Jahresenden, mit festem Faktor | Die Renten werden im Lauf des Jahres gleichmässig mehr. Die Betriebsrechnung ab 2005 stützt das (Abschnitt [Kalibrierung](#sec-jahresmittel), [Entscheid C-5.8](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)) | Zwölf gleiche Monatsschritte statt zwei Jahresenden ändern den Fonds 2070 um 0,3 Prozentpunkte einer Jahresausgabe |
+| Renten eines Jahres aus dem Mittel zweier Jahresenden, mit festem Faktor | Die Renten werden im Lauf des Jahres gleichmässig mehr. Die Betriebsrechnung ab 2005 stützt das (Abschnitt [Kalibrierung](#sec-jahresmittel), [Entscheid C-5.8](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)) | Zwölf gleiche Monatsschritte statt zwei Jahresenden ändern den Fonds 2070 um 1,6 Prozentpunkte einer Jahresausgabe |
 | Bezugsquoten nach Alter fest auf dem Stand vom Dezember 2025 | Wie das BSV-Basismodell; Aufschub und Vorbezug ändern sich langsam | Die Quote der 65-jährigen Männer sank 2019–2025 von 93,2 auf 91,2 Prozent |
 | Quote linear zwischen ganzen Jahren seit dem Referenzalter | Der Anspruch entsteht am ersten Tag des Monats nach dem Referenzalter (Art. 21 Abs. 2 AHVG); das Modell rechnet in Jahren | Im Dezember keine: Die Statistik zählt das Alter zu Beginn des Dezembers. Von den 64-jährigen Frauen im Dezember 2025 hatten so genau neun Zwölftel das Referenzalter erreicht, und das ist das Gewicht 0,75 des Modells |
 | Vorbezug der Übergangsgeneration ab 62 Jahren mit einer eigenen Quote von 10 Prozent ab 2028 | Beobachtet ist erst der Jahrgang 1961 ([Entscheid C-1.6](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-6)). Zwei Fussnoten der konsolidierten Fassung nennen für die Geltung von Art. 40c AHVG verschiedene Daten (31.12.2032 und 31.12.2033) | Mit 8,4 oder 13 Prozent ändert sich der Fonds 2030 um 0,4 bis 0,7 und 2070 um höchstens 1,2 Prozentpunkte einer Jahresausgabe |
