@@ -968,7 +968,7 @@ $$ {#eq-beitragsjahre-wanderung}
 
 Er steht als Spalte `old_age_pensions_migration` neben den Renten in der Schweiz und im Ausland und kann negativ sein.
 
-**Vergleichslauf.** $\Delta W^{-}$ und $\Delta W^{+}$ messen gegen einen Lauf mit gleichen Geburten und gleicher Sterblichkeit, in
+**Vergleichslauf.** $\Delta W^{-}$ und $\Delta W^{+}$ messen gegen einen Lauf mit gleicher Geburtenziffer und gleicher Sterblichkeit, in
 dem alle wandern wie im Szenario. Die Einwanderung ist die Zahl des Szenarios, die Auswanderung das gleiche Vielfache
 $k(t)$ der Ziffern $\nu$ wie im Lauf des Szenarios:
 
