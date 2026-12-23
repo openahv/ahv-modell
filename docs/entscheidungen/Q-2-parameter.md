@@ -489,13 +489,13 @@ Namen ([Entscheid G-1.4 (Vertrauliches und Personendaten)](G-1-offenheit-name-un
 
 **Frage:** Welche Parameter haben einen Regler, und wie weit reicht er?
 
-**Entscheid:** Jeder Parameter hat einen Regler ausser dem Recht des Basisjahres, drei festen Regeln des Gesetzes und den Wächtern. Jeder Regler der
+**Entscheid:** Jeder Parameter hat einen Regler, ausser festen Werten des Rechts und des Basisjahres und den Wächtern. Jeder Regler der
 Webseite gibt in seinem ganzen Bereich ein mögliches Ergebnis; ein Abbruch ist nur bei Szenariodateien zulässig.
 
 1. Ohne Regler sind das Referenzalter des Basisjahres und die Werte je Jahrgang der Übergangsbestimmungen von AHV 21;
    sie haben nur `value` und `scenarios: {}`, und keine Szenariodatei darf sie ändern. Dasselbe gilt für drei Regeln des Gesetzes, die niemand als Reform
    vorschlägt: das Alter, ab dem Beitragsjahre zählen, den Mindestbeitrag der Nichterwerbstätigen und den Anteil des Bundes an den Ergänzungsleistungen
-   zur AHV.
+   zur AHV. Fest ist auch der Anteil der persönlichen Beiträge an den Beiträgen 2025, ein gemessener Wert.
 2. Ohne Regler sind auch die Wächter, Prüfgrössen ohne Annahme über die Zukunft, heute die Toleranz
    `life_expectancy_tolerance_after_steering`
    ([Entscheid A-3.8 (Wächter der Lebenserwartung nach 2075)](A-3-nach-dem-amtlichen-horizont.md#a-3-8)).
@@ -598,7 +598,8 @@ setzen können.
 `Parameter._check_value_and_range` und `scenario_problems` (`src/ahv_model/parameters.py`); `slider_problems` in
 `src/ahv_model/web_export.py`; Parameter ohne Regler: `reference_age_base_year`, `reference_age_women_cohort_1960` bis
 `reference_age_women_cohort_1963`, `ahv21_last_cohort_old_reference_age`, `contribution_count_first_age`,
-`minimum_contribution_non_employed`, `el_ahv_federal_share`, `life_expectancy_tolerance_after_steering`;
+`minimum_contribution_non_employed`, `el_ahv_federal_share`, `personal_contribution_share`,
+`life_expectancy_tolerance_after_steering`;
 Kalibrierungsfaktoren `pension_calibration` (Regler 0,985 bis 1,015) und `contribution_calibration` (0,985 bis 1,005).
 
 **Regler:** Dieser Entscheid legt die Regler fest; er hat selbst keinen.

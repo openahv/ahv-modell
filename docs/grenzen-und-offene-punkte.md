@@ -44,9 +44,10 @@ jede Zahl nach 2040 auf dieser Seite.
 - **Es hat keine Einkommensverteilung.** Alle Vollzeitstellen verdienen gleich viel, und Reformen, die nach Einkommen
   unterscheiden, brauchen eigene Daten; eine aktuelle amtliche Verteilung der AHV-Einkommen gibt es nicht
   ([Entscheid B-4.4](entscheidungen/B-4-beitraege.md#b-4-4)). Die Beiträge der Selbstständigen und der Nichterwerbstätigen
-  (2025 5,4 Prozent aller Beiträge) haben keinen eigenen Term; ihre tieferen Sätze stecken im Kalibrierungsfaktor. Seit 2013
-  stehen sie fast still. Blieben sie es, läge der Fonds 2040 um 7,2 und 2070 um 38,7 Prozentpunkte tiefer
-  ([Entscheid B-4.1](entscheidungen/B-4-beitraege.md#b-4-1),
+  (2025 5,4 Prozent aller Beiträge) haben im Basisfall keinen eigenen Term; ihre tieferen Sätze stecken im Kalibrierungsfaktor. Seit 2013
+  stehen sie fast still. Bleiben jene der Selbstständigen bis 2040 in Franken gleich und wachsen jene der Nichterwerbstätigen um 3 Prozent
+  pro Jahr, liegt der Fonds 2040 um 7,1 und 2070 um 38,5 Prozentpunkte tiefer
+  ([Entscheid L-3.6](entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-6), [Entscheid B-4.1](entscheidungen/B-4-beitraege.md#b-4-1),
   [Entscheid B-4.3](entscheidungen/B-4-beitraege.md#b-4-3)).
 - **Es trennt die Bevölkerung nicht nach Staatsangehörigkeit,** wie es das BFS tut. Die Abweichung vom BFS liegt bis 2055
   höchstens bei 0,20 Prozent je Altersgruppe; für Regler weit weg von den drei Szenarien des BFS ist sie nicht gemessen
@@ -105,7 +106,7 @@ jede Zahl nach 2040 auf dieser Seite.
   [Entscheid L-2.4](entscheidungen/L-2-alternative-parametersaetze.md#l-2-4)).
 - **Der Sprung der Geburten von 2025 auf 2026 bleibt sichtbar.** Das Referenzszenario des BFS beginnt mit einer
   Geburtenziffer von 1,40, beobachtet sind 1,28; die Stufe wandert mit den Jahrgängen durch die Altersstruktur und zeigt
-  sich als Knick um 2044 bis 2046 und um 2090 und 2091; die Geburten springen 2026 um 11,9 Prozent
+  sich als Knick um 2044 bis 2046 und um 2090 und 2091; die Geburten springen 2026 um 9,8 Prozent
   ([Entscheid A-2.1](entscheidungen/A-2-altersprofile-und-steuerung.md#a-2-1),
   [Entscheid L-2.2](entscheidungen/L-2-alternative-parametersaetze.md#l-2-2)).
 - **Tief und Hoch sind reine Bevölkerungsszenarien des BFS.** Die Szenarien «tief» und «hoch» des BSV sind anders

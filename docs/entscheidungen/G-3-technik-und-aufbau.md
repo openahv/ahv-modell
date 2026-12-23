@@ -76,8 +76,8 @@ mathematische Konstanten und Umrechnungen; jeder gesetzliche Wert ist ein Parame
 ([Entscheid Q-2.1 (Arten von Parametern)](Q-2-parameter.md#q-2-1)). Auch die Alternativen der Ausgaben für den
 Abgleich mit dem BSV stehen nicht im Code, sondern als Szenariodateien `parameters/scenarios/ausgaben_*.yaml` mit
 Quellen und Entscheid; `src/ahv_model/validation.py` liest sie. Nur die Zeile «Ohne Kalibrierungsfaktor» setzt den
-Faktor im Code auf 1, weil 1 «kein Faktor» heisst und keine Szenariodatei einen Kalibrierungsfaktor ändern darf
-([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4)).
+Faktor im Code auf 1, weil 1 «kein Faktor» heisst. Eine Szenariodatei könnte das auch, aber nur mit einem Wert für alle Jahre und nie
+mit einem Zeitpfad ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4)).
 
 **Quellen:** keine amtliche Quelle; Grundlage sind die Grundsätze des Projekts: vier getrennte Schichten und keine
 Zahl ohne Herkunft.

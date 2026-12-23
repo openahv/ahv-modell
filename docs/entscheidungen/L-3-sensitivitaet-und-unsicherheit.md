@@ -338,7 +338,7 @@ zusammen seit 2029 (3,63 und 3,68), mit Zinsen +7,5, und der Fonds steht bei 99,
 alles in der Zeile der Zinsen.
 
 Die Verteilung von $Z$ auf die Hebel hat keine eindeutige Lösung. Shapley-Werte teilen $Z$ gerecht auf, brauchen aber
-$2^n$ Läufe (mit acht Hebeln 256 Läufe zu je rund 0,4 Sekunden im Browser). Die Wirkung eines Hebels «zuletzt» (alle
+$2^n$ Läufe (mit acht Hebeln 256 Läufe zu je 0,12 bis 0,25 Sekunden im Browser). Die Wirkung eines Hebels «zuletzt» (alle
 anderen sind schon gesetzt) hängt von der Reihenfolge ab. Die eigene Zeile ist ehrlich und rechnet mit $n + 2$ Läufen;
 jeder Lauf bleibt gemerkt, ein verschobener Regler kostet einen Lauf.
 
@@ -492,7 +492,7 @@ Annahmen»; Code: `src/ahv_model/assumptions.py` (`load_assumptions`, `overrides
 (`later_onset`). Texte: `web/texts/de/unsicher.yaml`; Export: `daten/unsicher.json`.
 
 **Regler:** ja, als Wahl zwischen dem Wert des Basisfalls und dem zweiten Wert. Die neuen Parameter haben keinen eigenen
-Regler auf der Webseite; in Szenariodateien sind sie frei.
+Regler auf der Webseite. In Szenariodateien sind sie frei, ausser dem gemessenen Anteil `personal_contribution_share`.
 
 **Geprüft:** `tests/test_assumptions.py` (Werte aus den Quellen nachgerechnet, Basisfall unverändert, jede Alternative wirkt,
 Gesamtläufe ohne Doppelzählung, Tabelle oben gleich dem Lauf). Drei Rechenwege mit einer unabhängigen Rechnung ausserhalb des
