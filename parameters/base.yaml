@@ -1342,7 +1342,15 @@ parameters:
     horizon: 2025
     value: 2602.0
     scenarios: {}
-    slider: {min: 1000.0, max: 5000.0, step: 1.0}
+    slider:
+      min: 1000.0
+      max: 5000.0
+      step: 1.0
+      site:
+        offered: false
+        reason: >-
+          Gemessener Stand des Basisjahres, mit dem das Modell den festen Stand des Rechts in seinen Lohnindex umrechnet.
+          Wie die Löhne danach steigen, stellt der Regler «Reales Lohnwachstum» ein (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zelle B29 (Nominallohnindex Total, 2025: 2602)"}
     rationale: Beobachteter Wert des Basisjahres; dieselbe Reihe, auf die sich der Rentenindex stützt.
@@ -1358,7 +1366,15 @@ parameters:
     horizon: 2025
     value: 211.6
     scenarios: {}
-    slider: {min: 50.0, max: 400.0, step: 0.1}
+    slider:
+      min: 50.0
+      max: 400.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Gemessener Stand des Basisjahres, mit dem das Modell den festen Stand des Rechts in seinen Preisindex umrechnet.
+          Wie die Preise danach steigen, stellt der Regler «Jahresteuerung» ein (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zelle E116 (Jahresdurchschnitt 2025, September 1977 = 100: 211,6)"}
     rationale: Beobachteter Wert des Basisjahres auf der Indexbasis von Art. 51ter Abs. 1bis AHVV.

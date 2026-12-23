@@ -246,7 +246,7 @@ Mio. Franken tiefer, der Fonds liegt 2040 um 0,6 und 2070 um 1,8 Prozentpunkte e
 `src/ahv_model/benefits/pension_adjustment.py`, Funktionen `index_reference` und `minimum_pension_path`.
 
 **Regler:** Die Parameter haben Regler, weil sie amtliche Stände sind; sie sind keine Annahme. Die Webseite bietet
-die drei festen Stände des Rechts nicht an, wohl aber den Lohn- und den Preisindex des Basisjahres.
+sie nicht an.
 
 **Geprüft:** `tests/test_benefits_formulas.py` (`test_pension_index_measures_from_the_fixed_levels_of_the_law`,
 `test_the_way_of_the_ordinance_2027_by_hand`,
