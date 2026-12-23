@@ -148,7 +148,7 @@ verlangt eine Überleitung, kein Nachjustieren
 | Rückrechnung 2016 bis 2025: Einnahmen ohne Kapitalertrag | ±1 % je Jahr | in 7 von 10 Jahren innerhalb; 2022 bis 2024 zwischen −1,32 und −1,84 % | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
 | Prüfung an der Vergangenheit, **b1** (Ausgaben) | bis Horizont 5 ±2 %, bei Horizont 10 ±4 % | 7 von 22 Fehlern ausserhalb; grösster +6,80 % (Start 2015, Jahr 2025) | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
 | Prüfung an der Vergangenheit, **b3** (nicht schlechter als das BSV) | Fehler höchstens 1 Prozentpunkt über dem des BSV | knapp gehalten; beim Horizont 5: Modell 3,49 %, BSV 2,55 %, Grenze 3,55 % | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
-| Kalibrierungsfaktor der Beiträge in der Rückrechnung | ohne Trend und ohne Sprung (mindestens 90 % der Verhältnisse innerhalb ±0,5 Prozentpunkte, Steigung höchstens 0,05 Prozentpunkte je Jahr) | verletzt: Das Verhältnis schwankt zwischen 0,984 und 1,026, Steigung +0,33 Prozentpunkte je Jahr, Stufe +2,9 Prozentpunkte 2021 | [V-1.4](entscheidungen/V-1-grundsaetze.md#v-1-4), [B-4.3](entscheidungen/B-4-beitraege.md#b-4-3) |
+| Kalibrierungsfaktor der Beiträge in der Rückrechnung | ohne Trend und ohne Sprung (mindestens 90 % der Verhältnisse innerhalb ±0,5 Prozentpunkte, Steigung höchstens 0,05 Prozentpunkte je Jahr) | verletzt: Das Verhältnis schwankt zwischen 0,981 und 1,023, Steigung +0,37 Prozentpunkte je Jahr, Stufe +3,1 Prozentpunkte 2021 | [V-1.4](entscheidungen/V-1-grundsaetze.md#v-1-4), [B-4.3](entscheidungen/B-4-beitraege.md#b-4-3) |
 | Drift der Hinterlassenen-, Kinder- und Zusatzrenten in der Rückrechnung | Treiber standen vor dem Test fest, nicht nachjustiert | Die Steigungen der Kinder-, Zusatz- und Witwenrenten liegen deutlich über ihrem Fehler; die Drift sitzt vor allem bei den Witwen im Ausland | [C-2.9](entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-9) |
 
 Bei der Prüfung an der Vergangenheit ist von drei Schwellen eine verfehlt (b1), eine hält nur knapp (b3); b2 und der Test zur
@@ -175,26 +175,29 @@ Sensitivität (Kapitel [Unsicherheit](methodenbericht/f-unsicherheit.qmd#sec-sen
 [Entscheid L-3.1](entscheidungen/L-3-sensitivitaet-und-unsicherheit.md#l-3-1)). Am stärksten wirken auf den Fonds 2130
 (in Prozentpunkten einer Jahresausgabe, mit dem tiefen und dem hohen Wert):
 
-1. die **Lebenserwartung** der Szenarien «tief» und «hoch» des BFS: +1’746,3 und −1’285,8; eine amtliche Komponente
-   und keine Annahme des Projekts;
-2. der **Strukturfaktor nach 2040**: −1’641,0 und +1’299,1; unter den eigenen Annahmen des Projekts der grösste Hebel
+1. der **Strukturfaktor nach 2040**: −1’627,8 und +1’265,7; eine eigene Annahme des Projekts
    ([Entscheid B-1.4](entscheidungen/B-1-loehne.md#b-1-4));
-3. das **reale Lohnwachstum nach 2040**: −1’124,0 und +806,9.
+2. die **Lebenserwartung** der Szenarien «tief» und «hoch» des BFS: +1’600,7 und −1’228,1; eine amtliche Komponente
+   und keine Annahme des Projekts;
+3. die **Einwanderungen** der Szenarien «tief» und «hoch» des BFS: −1’758,0 und +1’043,8; ebenfalls amtlich.
+
+Die drei liegen nahe beieinander. Unter den eigenen Annahmen folgt nach dem Strukturfaktor das **reale Lohnwachstum nach
+2040** mit −1’133,2 und +804,2.
 
 Einzelne Vergleichsläufe zeigen, wie viel an einer Annahme hängt (Fonds in Prozent einer Jahresausgabe; Basisfall: 2040
-35,8, 2070 −86,4, 2130 27,2; Quelle: [Kernzahlen der Läufe](entscheidungen/kernzahlen.md)):
+29,8, 2070 −111,8, 2130 −98,7; Quelle: [Kernzahlen der Läufe](entscheidungen/kernzahlen.md)):
 
 | Annahme | Vergleichslauf | Fonds | Entscheid |
 |---|---|---|---|
-| Strukturfaktor nach 2040 | läuft bis 2070 aus | 2130: −1’120,6 | [B-1.4](entscheidungen/B-1-loehne.md#b-1-4), [L-2.1](entscheidungen/L-2-alternative-parametersaetze.md#l-2-1) |
-| Neurente nach 2040 | folgt dem Strukturfaktor nicht | 2130: 351,2 | [C-3.7](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7), [L-2.1](entscheidungen/L-2-alternative-parametersaetze.md#l-2-1) |
-| Lebenserwartung nach 2075 | steigt wie in den Projektionen von UNO und Eurostat | 2130: −154,1 | [L-2.4](entscheidungen/L-2-alternative-parametersaetze.md#l-2-4), [A-3.6](entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6) |
-| Geburtenziffer | bleibt bei 1,28 statt 1,40 | 2070: −109,8; 2130: −222,4 | [L-2.2](entscheidungen/L-2-alternative-parametersaetze.md#l-2-2) |
-| Mehrwertsteuer | fällt ab 2036 weg | 2040: −3,5 | [D-1.4](entscheidungen/D-1-einnahmen.md#d-1-4) |
-| Schuldzins eines negativen Fonds | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 116,4; −162,2 | [D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5) |
-| Reale Rendite nach 2040 | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 25,2; 29,3 | [D-2.4](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4) |
+| Strukturfaktor nach 2040 | läuft bis 2070 aus | 2130: −1’238,6 | [B-1.4](entscheidungen/B-1-loehne.md#b-1-4), [L-2.1](entscheidungen/L-2-alternative-parametersaetze.md#l-2-1) |
+| Neurente nach 2040 | folgt dem Strukturfaktor nicht | 2130: 213,1 | [C-3.7](entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7), [L-2.1](entscheidungen/L-2-alternative-parametersaetze.md#l-2-1) |
+| Lebenserwartung nach 2075 | steigt wie in den Projektionen von UNO und Eurostat | 2130: −264,7 | [L-2.4](entscheidungen/L-2-alternative-parametersaetze.md#l-2-4), [A-3.6](entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6) |
+| Geburtenziffer | bleibt bei 1,28 statt 1,40 | 2070: −140,6; 2130: −447,6 | [L-2.2](entscheidungen/L-2-alternative-parametersaetze.md#l-2-2) |
+| Mehrwertsteuer | fällt ab 2036 weg | 2040: −9,4 | [D-1.4](entscheidungen/D-1-einnahmen.md#d-1-4) |
+| Schuldzins eines negativen Fonds | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 39,8; −396,2 | [D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5) |
+| Reale Rendite nach 2040 | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: −98,8; −98,5 | [D-2.4](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4) |
 
-Die Rendite wirkt wenig, weil das Geld im Fonds im Basisfall ab 2047 aufgebraucht ist; danach zählt der Schuldzins, eine eigene Annahme
+Die Rendite wirkt wenig, weil im Basisfall ab 2043 kein Geld mehr angelegt ist. Danach zählt der Schuldzins, eine eigene Annahme
 ([Entscheid D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Die beiden Kalibrierungsfaktoren (Renten,
 Beiträge) stehen mit ihrer Wirkung auf Umlageergebnis und Fonds im Kapitel
 [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd#sec-alle-annahmen)
@@ -307,9 +310,8 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   Rückrechnung liesse sich ab dem Basisjahr 2011 ohne neue Mechanik ergänzen, mit einem Parameter für einmalige Buchungen
   ins Kapital (Nationalbankgold 2007, Startkapital des IV-Fonds 2011); das wäre eine eigene Prüfung mit eigenem Plan
   ([Entscheid V-1.5](entscheidungen/V-1-grundsaetze.md#v-1-5)).
-- **Reste der Rückrechnung sind nicht gebaut:** der Rentenzuschlag 2025, das Referenzalter der Frauen 1961 bis 1963 erst
-  ab 2024, der Vorbezug mit 62 und der Freibetrag je Jahr. Die Wirkung liegt je zwischen 0,01 und 0,08 Prozent der
-  Ausgaben ([Entscheid V-2.1](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-1)).
+- **Reste der Rückrechnung sind nicht gebaut:** der Rentenzuschlag 2025 (0,01 Prozent der Ausgaben) und der Freibetrag je
+  Jahr ([Entscheid V-2.1](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-1)).
 - **Einige Zahlen im Bericht stammen aus Nebenrechnungen ohne Skript im Repo.** Sie sind als solche gekennzeichnet und
   ändern kein Ergebnis; Ziel bleibt jede Zahl aus einem nachvollziehbaren Lauf
   ([Entscheid G-4.6](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-6)).

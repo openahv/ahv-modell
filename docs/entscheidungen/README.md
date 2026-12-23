@@ -352,7 +352,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 
 | Kürzel | Titel | Frage | Festgelegt von |
 |---|---|---|---|
-| [C-5.1](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1) | Renten eines Jahres: Dezember mal zwölf | Wie wird aus dem Rentenbestand im Dezember die Rentensumme eines ganzen Jahres? | KI (Claude) |
+| [C-5.1](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1) | Renten eines Jahres aus den Beständen im Dezember | Wie wird aus dem Rentenbestand im Dezember die Rentensumme eines ganzen Jahres? | KI (Claude) |
 | [C-5.2](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-2) | Kalibrierungsfaktor der Renten | Wie trifft das Modell die gebuchten ordentlichen Renten im Startjahr? | KI (Claude) |
 | [C-5.3](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-3) | 13. Altersrente | Wie rechnet das Modell die 13. Altersrente? | KI (Claude) |
 | [C-5.4](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-4) | Anspruch auf den Rentenzuschlag: Vorbezug und Jahrgänge | Welche Frauen erhalten den Rentenzuschlag der Übergangsgeneration, und welchem Jahr ordnet das Modell jeden Jahrgang zu? | KI (Claude) |

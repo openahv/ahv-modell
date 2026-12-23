@@ -27,6 +27,7 @@ from ahv_model.back_calculation import (
     casino_levy_left_out,
     compare_back_calculation,
     error_by_horizon,
+    minimum_pension_history,
     observed_structural_factor,
     residuals_without_calibration,
     rolling_back_calculation,
@@ -679,6 +680,13 @@ def test_observed_structural_factor_is_close_to_the_model_on_average() -> None:
 @cache
 def _inputs_back_calculation() -> ResolvedParameters:
     return back_calculation_inputs()
+
+
+def test_a_year_before_the_first_minimum_pension_of_the_path_stops() -> None:
+    """The path begins in 2011 and would give its first value for 2005."""
+    assert minimum_pension_history(range(2024, 2026)).to_dict() == {2024: 1225.0, 2025: 1260.0}
+    with pytest.raises(ValueError, match="Der Pfad beginnt 2011, gefragt ist 2005"):
+        minimum_pension_history(range(2005, 2012))
 
 
 def test_one_off_casino_levy_2023_is_left_out_of_the_start_only() -> None:

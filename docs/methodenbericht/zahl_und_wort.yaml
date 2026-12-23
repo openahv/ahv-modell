@@ -1,0 +1,419 @@
+# Passt das Wort noch zur Zahl?
+#
+# Die Kapitel setzen Zahlen mit {{< var … >}} ein, das Wort daneben ist getippt: «darunter», «am meisten», «ausserhalb
+# liegt nur 2040». Ändert sich das Modell, kann die Zahl ihr Vorzeichen oder ihren Rang wechseln, und der Satz sagt das
+# Gegenteil. Hier steht je Satz, was die Zahl erfüllen muss. `uv run ahv build-docs` prüft es am Schluss und bricht ab,
+# wenn etwas nicht mehr stimmt (Code: src/ahv_model/docs_claims.py, Entscheid G-4.6).
+#
+#   satz:  einige Wörter des Satzes, genau wie im Kapitel (ein Zeilenumbruch zählt als Leerzeichen)
+#   gilt:  eine Bedingung oder eine Liste. Vergleiche mit <, <=, >, >= und =, auch als Kette: 0 < a < b.
+#          |a| ist der Betrag. Texte stehen in «…».
+#
+# Eine Zahl ohne Vorzeichen, zu der es dieselbe mit Vorzeichen gibt (…_signed), braucht hier eine Bedingung.
+
+validierung.qmd:
+  - satz: "Prozent einer Jahresausgabe über dem BSV** (Schwelle: 5 Prozent)"
+    gilt: longterm.fund_gap_bsv_2040 > 5
+  - satz: "vor allem wegen Annahmen des BSV, die seine eigenen Beiträge nicht ergeben"
+    gilt:
+      - finance.cause_contributions_bsv_2040_signed > finance.cause_contributions_volume_2040_signed
+      - finance.cause_contributions_volume_2040_signed > |finance.cause_contributions_other_2040_signed|
+      - finance.cause_contributions_volume_2040_signed > |finance.cause_interest_and_rest_2040_signed|
+      - finance.cause_contributions_volume_2040_signed > |finance.cause_expenditure_other_2040_signed|
+      - finance.cause_contributions_volume_2040_signed > |finance.cause_thirteenth_pension_2040_signed|
+  - satz: "Mio. Franken über der neuen Rechnung"
+    gilt: validation.back_other_2025_mio_signed > 0
+  - satz: "näher an der Rechnung als die Gesamtausgaben"
+    gilt: "|validation.back_pensions_2025_signed| < |validation.back_expenditure_2025_signed|"
+  - satz: "Mio. Franken unter der Rechnung. Die Hilflosenentschädigung liegt um"
+    gilt: validation.back_pensions_2025_mio_signed < 0
+  - satz: "Mio. Franken darüber, beide fortgeschrieben aus den Startwerten 2015"
+    gilt:
+      - validation.back_allowances_2025_mio_signed > 0
+      - validation.back_other_2025_mio_signed > 0
+  - satz: "Mio. Franken über der Rechnung. Am weitesten daneben liegen die Renten"
+    gilt: validation.back_expenditure_2025_mio_signed > 0
+  - satz: "die Lücke der Renten zum Teil aus"
+    gilt: validation.back_pensions_largest_signed < 0 < validation.back_allowances_offset_most_signed
+  - satz: "2021 sind es {{< var validation.revenue_deviation_2021_signed >}} Prozent"
+    gilt:
+      - validation.revenue_outside_years = «2022 bis 2024»
+      - "|validation.revenue_deviation_2021_signed| <= 1"
+  - satz: "Mio. Franken unter der Rechnung ({{< var validation.contributions_deviation_2021_signed >}}"
+    gilt:
+      - validation.contributions_gap_francs_2021_signed < 0
+      - validation.contributions_gap_francs_2022_signed < 0
+      - validation.contributions_gap_francs_2023_signed < 0
+      - validation.contributions_gap_francs_2024_signed < 0
+  - satz: "der Sprung des Einkommens), im Modell liegen sie zwischen"
+    gilt:
+      - validation.structural_observed_most_year = 2021
+      - validation.structural_observed_most > 0
+  - satz: "ebenfalls ausserhalb der Schwelle"
+    gilt: validation.revenue_deviation_2023_without_one_off_signed < -1
+  - satz: "liest sich für die Beiträge wie ein Abdriften"
+    gilt: validation.rolling_contributions_5_signed < validation.rolling_contributions_3_signed < validation.rolling_contributions_1_signed < 0
+  - satz: "bei Horizont 3 einer von vier"
+    gilt:
+      - validation.rolling_contributions_3_crossing_count = 1
+      - validation.rolling_contributions_3_crossing_start = 2019
+      - validation.rolling_contributions_3_crossing_signed < -1
+      - "|validation.rolling_contributions_3_others_signed| < 1"
+  - satz: "Ein Drift unter ±0,4 Prozentpunkten pro Jahr bleibt bei zehn Jahren unsichtbar"
+    gilt:
+      - "|validation.contribution_drift_signed| < validation.contribution_drift_error"
+      - "|labour.bsv_deviation_yearly| < validation.contribution_drift_error"
+      - labour.bsv_deviation_max_year = 2040
+  - satz: "Franken), 2023 um {{< var validation.vat_deviation_2023 >}} und 2025 um"
+    gilt:
+      - validation.vat_deviation_2024 > 0
+      - validation.vat_deviation_2023 > 0
+      - validation.vat_deviation_2025_one > 0
+  - satz: "Das verkleinert die Abweichung 2024 im Lauf ab 2015"
+    gilt:
+      - 0 < validation.vat_deviation_2024 < validation.vat_deviation_2024_full
+      - validation.vat_below_2023 > 0
+      - validation.vat_below_2025 > 0
+  - satz: "Prozent unter der Rechnung (mit voller Wirkung im ersten Jahr"
+    gilt: validation.vat_deviation_2024_from_2023_signed < 0 < validation.vat_deviation_2024_from_2023_full
+  - satz: "Prozent ausserhalb von ±1 Prozent, weil die Mehrwertsteuer"
+    gilt:
+      - validation.revenue_deviation_2024_signed < -1
+      - validation.vat_model_2024 > validation.vat_accounts_2024
+      - "|validation.revenue_deviation_2025_signed| <= 1"
+  - satz: "liegt in dieser Spanne. In den fünf rollierenden Läufen"
+    gilt: finance.ratio_mean_min < benefits.calibration < finance.ratio_mean_max
+  - satz: "Der Faktor der Renten hält damit Teilregel 5, beide Grenzen aber nur knapp"
+    gilt:
+      - 27 <= drift.calibration_within <= 28
+      - 0.04 <= |drift.calibration_slope| <= 0.05
+  - satz: "Teilregel 5 ist verletzt"
+    gilt: hindcast.side_k5_contribution_within < 27
+  - satz: "neben dem Faktor, also in der Spanne"
+    gilt: "|hindcast.side_k5_contribution_observed_gap| <= 0.5"
+  - satz: "Die Einnahmen ohne Kapitalertrag trifft das Modell mit dem später beschlossenen Recht bis Horizont 5"
+    gilt:
+      - hindcast.verdicts = «b2 und b3 sind erfüllt, b1 nicht»
+      - "|hindcast.b2_largest| <= 3"
+  - satz: "**Die Zahl der Fehler ausserhalb von b1 ist nicht robust, das Urteil schon.**"
+    gilt:
+      - hindcast.side_no_factors_b1_outside > 0
+      - hindcast.side_start_factors_b1_outside > 0
+      - "|hindcast.b1_closest| < hindcast.b1_closest_limit"
+  - satz: "**b3 ist knapp erfüllt.**"
+    gilt: hindcast.b3_h5_model < hindcast.b3_h5_limit
+  - satz: "Prozentpunkte über dem BSV. Drei Teile"
+    gilt: hindcast.b3_h5_gap > 0
+  - satz: "weiter unter der Grenze"
+    gilt:
+      - hindcast.b3_trends2026_h5_model < hindcast.b3_h5_model < hindcast.b3_h5_limit
+      - 0 < hindcast.b1_trends2026_outside < hindcast.b1_outside
+  - satz: "b3 hält auch dort"
+    gilt: hindcast.b3_current_h5_model <= hindcast.b3_current_h5_limit
+  - satz: "**Bevölkerung, in den Läufen ab 2015 und 2017 der grösste Teil.**"
+    gilt:
+      - hindcast.dec_2015_population > |hindcast.dec_2015_wages|
+      - hindcast.dec_2015_population > |hindcast.dec_2015_trends|
+      - hindcast.dec_2015_population > |hindcast.dec_2015_inflation|
+      - hindcast.dec_2015_population > |hindcast.dec_2015_minimum_pension|
+      - hindcast.dec_2017_population > |hindcast.dec_2017_wages|
+      - hindcast.dec_2017_population > |hindcast.dec_2017_trends|
+      - hindcast.dec_2017_population > |hindcast.dec_2017_inflation|
+      - hindcast.dec_2017_population > |hindcast.dec_2017_minimum_pension|
+  - satz: "nach der Teuerung {{< var hindcast.dec_2019_wages >}} Prozentpunkte bei"
+    gilt: hindcast.dec_2019_wages > 0
+  - satz: "tiefer und senkt den Fehler um"
+    gilt: hindcast.dec_2019_minimum_pension < 0
+  - satz: "erhöhen sie den Fehler beim Start 2015"
+    gilt: hindcast.dec_2015_trends > 0
+  - satz: "Das Recht von damals senkt die Einnahmen"
+    gilt: hindcast.dec_revenue_2015_law < 0
+  - satz: "Bei den Einnahmen bleibt mehr: bis"
+    gilt: hindcast.dec_back_calculation_all_revenue_abs > hindcast.dec_back_calculation_all_expenditure_abs
+  - satz: "gemessen bis 2023, sinkt sie bei beiden Geschlechtern"
+    gilt:
+      - hindcast.c_trend_new_men < 0
+      - hindcast.c_trend_new_women < 0
+  - satz: "**c2 Ergebnis: erfüllt.**"
+    gilt: hindcast.c_expenditure_2040 < hindcast.c_corrected_2040 < hindcast.c_before_correction_2040
+  - satz: "b1 bleibt verfehlt. b3 hält auch mit dieser Regel"
+    gilt:
+      - 0 < hindcast.base_rule_b1_outside < hindcast.b1_outside
+      - hindcast.base_rule_b3_held = «ja»
+  - satz: "Mit Rundung auf 1 Franken hält b3 beim Horizont 5, verfehlt ist dafür der Horizont 10"
+    gilt:
+      - hindcast.side_rounding_1_b3_h5_model_abs <= hindcast.b3_h5_limit
+      - hindcast.side_rounding_1_b3_h10_model_abs > hindcast.b3_h10_limit
+      - hindcast.side_rounding_1_b3_missed = 1
+  - satz: "b3 noch knapper"
+    gilt: hindcast.b3_h5_model < hindcast.side_start_factors_b3_h5_model_abs <= hindcast.b3_h5_limit
+
+unklarheiten.qmd:
+  - satz: "liegen {{< var validation.revenue_outside_years >}} ausserhalb, allein wegen der Beiträge"
+    gilt:
+      - validation.revenue_outside_years = «2022 bis 2024»
+      - "|validation.revenue_without_gap_2022_signed| <= 1"
+      - "|validation.revenue_without_gap_2023_signed| <= 1"
+      - "|validation.revenue_without_gap_2024_signed| <= 1"
+  - satz: "Sie liegt im Lauf ab 2015 {{< var validation.vat_deviation_2024 >}} Prozent über der Rechnung"
+    gilt: 0 < validation.vat_deviation_2024 < validation.vat_deviation_2024_full
+  - satz: "und die Ausgaben liegen 2040 um {{< var validation.expenditure_bfs_last >}} Prozent über jenen des BSV"
+    gilt: validation.expenditure_bfs_last_signed > 0
+  - satz: "Prozent einer Jahresausgabe über dem BSV (Schwelle: 5 Prozent). Die Ursachen"
+    gilt: longterm.fund_gap_bsv_2040 > 5
+  - satz: "davon halten alle Schwellen 2026–2040"
+    gilt: finance.reconstruction_holding > 0
+  - satz: "weil der Bestand in diesen Jahren fast gleich stark wuchs"
+    gilt:
+      - -0.5 < finance.ratio_december_slope < 0 < finance.ratio_mean_slope < 0.5
+  - satz: "etwas kleiner, weil das Modell die Rentenzuschläge"
+    gilt: benefits.calibration < finance.ratio_mean_2025
+  - satz: "obwohl der Bestand im Modell real 2040 nur noch um"
+    gilt: finance.stock_growth_2130 < finance.stock_growth_2070 < finance.stock_growth_2040 < finance.december_growth_min
+  - satz: "{{< var finance.december_expenditure_2130 >}} Prozent tiefer"
+    gilt:
+      - finance.december_expenditure_2040_signed < 0
+      - finance.december_expenditure_2070_signed < 0
+      - finance.december_expenditure_2130_signed < 0
+  - satz: "Prozentpunkte einer Jahresausgabe höher. Nur bis"
+    gilt:
+      - finance.december_fund_2040_signed > 0
+      - finance.december_fund_2070_signed > 0
+      - finance.december_fund_2130_signed > 0
+  - satz: "wären die Ausgaben etwas höher, am meisten"
+    gilt:
+      - 0 < finance.december_expenditure_most_signed < 0.5
+      - finance.december_higher_last < 2040
+  - satz: "Franken wie beim BSV (ungerundet"
+    gilt:
+      - benefits.rounded_2039 = 1490
+      - benefits.unrounded_2039 < 1492.5
+  - satz: "Prozent einer Jahresausgabe die grösste Ursache der Lücke des Fonds"
+    gilt:
+      - finance.cause_contributions_bsv_2040_signed > |finance.cause_contributions_volume_2040_signed|
+      - finance.cause_contributions_bsv_2040_signed > |finance.cause_contributions_other_2040_signed|
+      - finance.cause_contributions_bsv_2040_signed > |finance.cause_interest_and_rest_2040_signed|
+      - finance.cause_contributions_bsv_2040_signed > |finance.cause_expenditure_other_2040_signed|
+  - satz: "Prozent unter jenen des BSV, {{< var validation.expenditure_bfs_least_year >}} am weitesten darunter"
+    gilt: validation.expenditure_bfs_least_signed < validation.expenditure_bfs_first_signed < 0
+  - satz: "Danach dreht der Unterschied, 2040 liegen sie"
+    gilt:
+      - validation.expenditure_bfs_last_signed > 0
+      - validation.expenditure_bfs_least_year < 2040
+  - satz: "Prozent tiefer, also näher beim BSV"
+    gilt: "|finance.december_expenditure_2040_signed| < validation.expenditure_bfs_last_signed"
+  - satz: "Prozent unter ihr."
+    gilt: validation.without_kappa_pensions_2025_signed < 0
+  - satz: "hebt die Ausgaben in jedem Jahr um"
+    gilt: 0 < validation.kappa_pensions_effect_least_signed = validation.kappa_pensions_effect_most_signed
+  - satz: "in den übrigen Jahren bis 2040 wachsen sie schneller"
+    gilt: validation.expenditure_slower_years = «2028 bis 2032»
+  - satz: "seine Ausgaben liegen darum in allen drei Szenarien nahe beieinander"
+    gilt: finance.bsv_expenditure_2040_low < finance.bsv_expenditure_2040_base < finance.bsv_expenditure_2040_high
+  - satz: "Der Basisfall liegt mit +{{< var longterm.fund_gap_bsv_2040 >}} Prozent"
+    gilt: longterm.fund_gap_bsv_2040 > 0
+  - satz: "grösster Rest {{< var finance.investment_rest_fitted_base >}} statt"
+    gilt: finance.investment_rest_fitted_base < finance.investment_rest_base
+  - satz: "nichts mehr angelegt, darum wirkt sie danach nicht mehr"
+    gilt: finance.debt_interest_first <= finance.used_up_first <= finance.negative_fund_first
+  - satz: "Fonds 2040 +{{< var finance.fund_gap_observed_2040 >}} statt +{{< var longterm.fund_gap_bsv_2040 >}}"
+    gilt:
+      - finance.fund_gap_observed_2040 > 0
+      - validation.expenditure_observed_largest_year = validation.expenditure_bfs_largest_year
+  - satz: "{{< var validation.vat_deviation_2024 >}} statt {{< var validation.vat_deviation_2024_full >}} Prozent über der Rechnung"
+    gilt: 0 < validation.vat_deviation_2024 < validation.vat_deviation_2024_full
+  - satz: "### Die Mehrwertsteuer wuchs langsamer als das BIP und die Einkommen"
+    gilt:
+      - validation.vat_yield_growth_2025 < validation.vat_income_growth_2025 < validation.vat_gdp_growth_2025
+      - validation.vat_yield_growth_2023 < validation.vat_income_growth_2023 < validation.vat_gdp_growth_2023
+      - validation.vat_deviation_2025_two > 0
+  - satz: "von 2015 bis 2025 sank es um"
+    gilt: validation.vat_share_change_signed < 0
+  - satz: "Prozentpunkte unter dem tiefsten Wert 2015–2024"
+    gilt:
+      - validation.ratio_2025 < validation.ratio_least
+      - validation.ratio_2025_below_old_2024 > 0
+      - validation.ratio_2025_below_new_2024 > 0
+      - validation.contributions_new_2024_higher > 0
+  - satz: "entscheidet nicht zwischen dem Faktor und dem Wert 1"
+    gilt:
+      - finance.rolling_contributions_one_mean_abs < finance.rolling_contributions_base_mean_abs
+      - finance.rolling_contributions_one_better_runs < finance.rolling_contributions_base_better_runs
+  - satz: "Beide Werte sind im Mittel zu tief"
+    gilt: finance.rolling_contributions_base_mean < finance.rolling_contributions_one_mean < 0
+  - satz: "mit einem Sprung 2021 und einer Steigung von"
+    gilt:
+      - hindcast.side_k5_contribution_within < 27
+      - hindcast.side_k5_contribution_slope > 0.05
+  - satz: "Der Faktor der Renten erfüllt K5"
+    gilt:
+      - hindcast.side_k5_pension_within >= 27
+      - "|hindcast.side_k5_pension_slope| <= 0.05"
+  - satz: "im Modell nur um {{< var validation.income_growth_2021_model >}}"
+    gilt: validation.income_growth_2021_model < validation.income_growth_2021_accounts
+  - satz: "Prozent unter der Referenz (Tabelle «Beiträge gegen BSV»"
+    gilt:
+      - longterm.fertility_population_20_64_signed < 0
+      - longterm.fertility_contributions_signed < 0
+  - satz: "Der grösste Hebel ist damit eine eigene Annahme"
+    gilt:
+      - longterm.lever_first = longterm.lever_assumption
+      - longterm.lever_assumption = «Strukturfaktor nach 2040 (fest)»
+      - longterm.lever_second = «Lebenserwartung (BFS tief / hoch)»
+      - longterm.lever_third = «Einwanderungen (BFS tief / hoch)»
+  - satz: "zum Vergleich bringt das Umlageergebnis 2100"
+    gilt:
+      - finance.result_share_2100 > 0
+      - finance.debt_interest_2090 > 0
+      - finance.debt_interest_2100 > 0
+  - satz: "wieder steigt.** Im Referenzszenario fällt der Fonds bis zum Tiefpunkt"
+    gilt:
+      - finance.fund_lowest < finance.negative_fund_base_2130 < 0
+      - finance.fund_lowest_year < 2130
+  - satz: "lässt den Rentenindex gegenüber dem Lohnindex um rund"
+    gilt:
+      - finance.index_behind_wages_yearly_signed < 0
+      - finance.index_behind_wages_2130_signed < 0
+  - satz: "Fehlt eines von beiden, erholt sich der Fonds bis 2130 nicht"
+    gilt:
+      - finance.no_structure_fund_2130 < finance.fund_lowest
+      - finance.wages_only_fund_2130 < finance.fund_lowest
+  - satz: "mit 4 Prozent fällt er bis 2130 immer weiter"
+    gilt:
+      - finance.negative_fund_four_lowest_year = 2130
+      - finance.negative_fund_three_lowest_year < 2130
+      - finance.negative_fund_three_lowest < finance.fund_lowest
+  - satz: "hebt den Fonds 2070 von"
+    gilt: finance.negative_fund_base_2070 < finance.wage_weight_25_fund_2070
+  - satz: "Das BSV hält das Verhältnis im Referenzszenario 2025–2040 fast fest"
+    gilt: "|longterm.vat_ratio_trend_basis| < 0.05"
+  - satz: "fällt damit genau in die Arbeitsjahre"
+    gilt: longterm.lag_window_first < longterm.commuter_series_low_year < longterm.lag_window_last
+  - satz: "ein Anstieg, den weder der Trend noch der Zuschlag zählt, ist darum klein"
+    gilt: "|longterm.lag_share_change| < 0.5"
+  - satz: "Dort ist die Lücke gross"
+    gilt: longterm.lag_earlier_share_change > 1
+  - satz: "**b2, Einnahmen ohne Kapitalertrag:** erfüllt"
+    gilt: hindcast.b2_outside = 0
+  - satz: "**b3, nicht schlechter als das BSV:** erfüllt, beim Horizont 5 nur knapp"
+    gilt: hindcast.b3_h5_model < hindcast.b3_h5_limit
+  - satz: "b1 bliebe verfehlt"
+    gilt: 0 < hindcast.b1_trends2026_outside < hindcast.b1_outside
+  - satz: "(in beiden Fällen"
+    gilt:
+      - hindcast.side_structure_none_b3_h5_model = hindcast.side_structure_base_b3_h5_model
+      - hindcast.side_structure_none_b3_h5_model_abs <= hindcast.b3_h5_limit
+      - "|hindcast.side_structure_none_b2_largest| <= 3"
+      - "|hindcast.side_structure_base_b2_largest| <= 3"
+  - satz: "Zu laufenden Preisen wäre auch b2 verfehlt"
+    gilt: hindcast.b2_current_outside > 0
+  - satz: "Das ist beim Start 2015 der grösste Teil des Fehlers"
+    gilt:
+      - hindcast.dec_2015_population > |hindcast.dec_2015_wages|
+      - hindcast.dec_2015_population > |hindcast.dec_2015_trends|
+      - hindcast.dec_2015_population > |hindcast.dec_2015_inflation|
+  - satz: "Die Lohnannahmen der Fassungen lagen über dem, was die Löhne nach der Teuerung brachten"
+    gilt: hindcast.dec_2019_wages > 0
+  - satz: "Die Regel des Modells senkt die Ausgaben"
+    gilt:
+      - hindcast.dec_2017_minimum_pension < 0
+      - hindcast.dec_2019_minimum_pension < 0
+      - hindcast.dec_2021_minimum_pension < 0
+      - hindcast.dec_2023_minimum_pension < 0
+      - hindcast.dec_2015_minimum_pension > 0
+  - satz: "Fehler ausserhalb, und b3 hielte ebenfalls"
+    gilt:
+      - 0 < hindcast.base_rule_b1_outside < hindcast.b1_outside
+      - hindcast.base_rule_b3_held = «ja»
+  - satz: "das Urteil zu b3 hängt also auch an dieser Regel"
+    gilt:
+      - hindcast.side_lag_0_b3_missed > 0
+      - hindcast.side_rounding_1_b3_missed > 0
+  - satz: "Bei den Einnahmen bleibt mehr (bis"
+    gilt: hindcast.dec_back_calculation_all_revenue_abs > hindcast.dec_back_calculation_all_expenditure_abs
+  - satz: "erklären die Trends einen Teil"
+    gilt: hindcast.b3_h5_bsv < hindcast.b3_trends2026_h5_model < hindcast.b3_h5_model
+
+c-leistungen.qmd:
+  - satz: "Franken neben der Rundungsgrenze von"
+    gilt: benefits.unrounded_2039 < benefits.rounding_limit_2039
+  - satz: "Das Modell liegt in den meisten Jahren unter dem BSV, am weitesten"
+    gilt: benefits.bsv_deviation_min < 0 < benefits.bsv_deviation_max
+  - satz: "und am Ende darüber"
+    gilt: benefits.bsv_deviation_max_year = 2040
+  - satz: "gezählt lägen die Ausgaben des Modells 2040 um {{< var finance.december_expenditure_2040 >}} Prozent tiefer"
+    gilt: finance.december_expenditure_2040_signed < 0
+  - satz: "darum liegen die Ausgaben höher: um"
+    gilt:
+      - validation.expenditure_start_effect_first > 0
+      - validation.expenditure_start_effect_last > 0
+  - satz: "Die Abweichung reicht dann von"
+    gilt: validation.expenditure_observed_min < 0 < validation.expenditure_observed_max_signed
+
+b-erwerb.qmd:
+  - satz: "Prozentpunkte unter dem tiefsten Wert der Jahre 2015 bis 2024"
+    gilt: validation.ratio_2025 < validation.ratio_least
+  - satz: "Die Beiträge liegen darum 2021 bis 2024 unter der Betriebsrechnung"
+    gilt:
+      - validation.contributions_deviation_2021_signed < 0
+      - validation.contributions_deviation_2022_signed < 0
+      - validation.contributions_deviation_2023_signed < 0
+      - validation.contributions_deviation_2024_signed < 0
+  - satz: "danach liegt das Modell in jedem Jahr über dem BSV, am meisten"
+    gilt: labour.bsv_deviation_first < 0 < labour.bsv_deviation_max
+  - satz: "ausserhalb liegt nur {{< var labour.bsv_outside >}}. Mit dem beobachteten Bestand"
+    gilt:
+      - labour.bsv_outside = 2040
+      - labour.bsv_within = 14
+
+d-finanzen.qmd:
+  - satz: "Prozent einer Jahresausgabe über dem BSV (Schwelle: 5 Prozent"
+    gilt: longterm.fund_gap_bsv_2040 > 5
+  - satz: "Das BSV hält das Verhältnis im Referenzszenario bis 2040 fast fest"
+    gilt: "|longterm.vat_ratio_trend_basis| < 0.05"
+  - satz: "Kombinationen halten alle Schwellen.**"
+    gilt: finance.reconstruction_holding > 0
+  - satz: "zu Preisen von 2025, alle anderen Grössen weniger"
+    gilt:
+      - finance.reconstruction_fund_current <= 1
+      - finance.reconstruction_fund_2025 <= 1
+
+f-unsicherheit.qmd:
+  - satz: "vor allem aus Annahmen des BSV, die seine Beiträge nicht ergeben, und aus dem Erwerbsvolumen"
+    gilt:
+      - longterm.fund_gap_bsv_2040 > 5
+      - finance.cause_contributions_bsv_2040_signed > finance.cause_contributions_volume_2040_signed
+      - finance.cause_contributions_volume_2040_signed > |finance.cause_interest_and_rest_2040_signed|
+      - finance.cause_contributions_volume_2040_signed > |finance.cause_expenditure_other_2040_signed|
+  - satz: "unter den eigenen Annahmen ohne amtliche Grundlage wirkt er am stärksten"
+    gilt: longterm.lever_assumption = «Strukturfaktor nach 2040 (fest)»
+  - satz: "kein Geld mehr angelegt, und rund um"
+    gilt: finance.debt_interest_first <= finance.used_up_first <= finance.negative_fund_first
+  - satz: "zum Vergleich bringt das Umlageergebnis 2100"
+    gilt: finance.result_share_2100 > 0
+  - satz: "Prozentpunkte der Ausgaben über dem Mittel mit den Nachbarjahren"
+    gilt: 0 < longterm.adjustment_phase_least = longterm.adjustment_phase_most
+
+grenzen.qmd:
+  - satz: "Unter den eigenen Annahmen nach dem Horizont wirkt"
+    gilt: longterm.lever_assumption = «Strukturfaktor nach 2040 (fest)»
+  - satz: "vor allem aus Annahmen des BSV, die seine Beiträge nicht ergeben, und aus dem Erwerbsvolumen"
+    gilt:
+      - longterm.fund_gap_bsv_2040 > 5
+      - finance.cause_contributions_volume_2040_signed > |finance.cause_interest_and_rest_2040_signed|
+  - satz: "b3 beim Horizont 5 knapp erfüllt"
+    gilt: hindcast.b3_h5_model < hindcast.b3_h5_limit
+
+summary.qmd:
+  - satz: "of one year's expenditure above the BSV (threshold: 5 %)"
+    gilt: longterm.fund_gap_bsv_2040 > 5
+  - satz: "and because of the labour volume"
+    gilt: finance.cause_contributions_volume_2040_signed > |finance.cause_interest_and_rest_2040_signed|
+  - satz: "below both the BSV's version of 22 May 2024 and its correction of 16 September 2024"
+    gilt: hindcast.c_expenditure_2040 < hindcast.c_corrected_2040 < hindcast.c_before_correction_2040
+
+einfach.qmd:
+  - satz: "Prozent einer Jahresausgabe höher als beim BSV"
+    gilt: longterm.fund_gap_bsv_2040 > 0
+  - satz: "das hebt die Ausgaben 2040 um"
+    gilt: hindcast.side_lever_abroad_sum_trend_2040 > 0

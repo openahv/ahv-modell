@@ -25,7 +25,7 @@ Methodenbericht oder einem Befehl, der im Text steht
 | [Nachrechnung des Stichjahres 2030 ohne Code](#qs-nachrechnung) | Abweichungen erklärt; Tabelle dazu nicht im Repo | [G-3.5](entscheidungen/G-3-technik-und-aufbau.md#g-3-5) |
 | [Abgleich mit dem BFS](#qs-bfs) (bis 2055) | **erfüllt** in allen drei Szenarien | [A-4.1](entscheidungen/A-4-abgleich-mit-dem-bfs.md#a-4-1) |
 | [Abgleich mit dem BSV](#qs-bsv) (bis 2040) | **nicht erfüllt**, abgenommen mit ausgewiesener Abweichung | [D-4.1](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1), [D-4.6](entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6) |
-| [Rückrechnung 2016 bis 2025](#qs-rueckrechnung) | Ausgaben in 10 von 10 Jahren innerhalb, Einnahmen in 6 von 10 | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
+| [Rückrechnung 2016 bis 2025](#qs-rueckrechnung) | Ausgaben in 10 von 10 Jahren innerhalb, Einnahmen in 7 von 10 | [V-2.3](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3) |
 | [Prüfung an der Vergangenheit](#qs-vergangenheit) | b2 und c2 erfüllt, b3 knapp erfüllt, **b1 verfehlt** | [V-3.12](entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) |
 | [Prüfung durch andere KI-Modelle](#qs-ki-pruefung) | keine offenen Befunde hoher oder mittlerer Schwere | [G-4.2](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2) |
 | Prüfung durch Fachleute | **steht aus** | [G-4.8](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-8) |
@@ -240,14 +240,14 @@ Jahre und vergleicht mit den Betriebsrechnungen der AHV 2016 bis 2025, mit ±1 %
 ([Entscheid V-2.1 (Rückrechnung mit Ist-Eingaben)](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-1),
 [Entscheid V-2.3 (Prüfschwelle der Rückrechnung und Rechnungslegung)](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-3)).
 
-- **Ausgaben: erfüllt.** In 10 von 10 Jahren innerhalb ±1 %, zwischen −0,78 % (2019) und −0,11 % (2024) neben der
+- **Ausgaben: erfüllt.** In 10 von 10 Jahren innerhalb ±1 %, zwischen −0,66 % (2019) und +0,10 % (2025) neben der
   Rechnung.
-- **Einnahmen ohne Kapitalertrag: teilweise erfüllt.** In 6 von 10 Jahren innerhalb. 2021 bis 2024 liegen sie mit
-  −1,20, −2,07, −1,45 und −1,33 % ausserhalb. Ohne die Lücke der Beiträge lägen sie bei +0,21, +0,17, +0,02 und
-  +0,14 %. Die Lücke kommt aus dem AHV-pflichtigen Einkommen, das 2021 laut Rechnung um 3,0 % wuchs, im Modell um 0,5 %;
+- **Einnahmen ohne Kapitalertrag: teilweise erfüllt.** In 7 von 10 Jahren innerhalb. 2022 bis 2024 liegen sie mit
+  −1,84, −1,72 und −1,32 % ausserhalb. Ohne die Lücke der Beiträge lägen sie bei +0,19, +0,03 und
+  +0,16 %. Die Lücke kommt aus dem AHV-pflichtigen Einkommen, das 2021 laut Rechnung um 3,0 % wuchs, im Modell um 0,5 %;
   die Ursache dieser Stufe ist nicht belegt, und das Modell wird nicht angepasst.
-- **Rollierende Rückrechnung: keine Drift der Ausgaben.** Der mittlere Betrag des Fehlers der Ausgaben beträgt 0,15 %
-  nach einem Jahr, 0,35 nach drei, 0,40 nach fünf und 0,27 nach zehn Jahren, gerechnet von jedem ungeraden Basisjahr
+- **Rollierende Rückrechnung: keine Drift der Ausgaben.** Der mittlere Betrag des Fehlers der Ausgaben beträgt 0,10 %
+  nach einem Jahr, 0,33 nach drei, 0,43 nach fünf und 0,10 nach zehn Jahren, gerechnet von jedem ungeraden Basisjahr
   2015 bis 2023 aus ([Entscheid V-2.5 (Rollierende Rückrechnung)](entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-5)).
 
 Die Fehler der Rückrechnung sind keine Vorhersagefehler: Die Eingaben sind am Prüfzeitraum selbst geschätzt. Dafür gibt

@@ -621,8 +621,8 @@ def test_a_lower_birth_rate_lowers_the_adults_through_emigration_before_its_chil
     adults leave. The text names the year and the effects in 2040."""
     variables = fertility_set_variables(results("base"))
     assert variables["fertility_every_age_lower_from"] == "2027"
-    assert variables["fertility_population_20_64"].startswith("−")
-    assert variables["fertility_contributions"].startswith("−")
+    assert variables["fertility_population_20_64_signed"].startswith("−")
+    assert variables["fertility_contributions_signed"].startswith("−")
 
 
 # ---------------------------------------------------------------------------------------------

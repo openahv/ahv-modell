@@ -261,28 +261,6 @@ def test_a_number_at_the_start_of_a_line_does_not_start_a_list() -> None:
 
 
 # ---------------------------------------------------------------------------------------------
-# The pensions of a year with the mean of two Decembers (alternative of C-5.1)
-# ---------------------------------------------------------------------------------------------
-
-
-def test_the_mean_of_two_decembers_keeps_the_base_year_and_its_factor() -> None:
-    """The alternative run keeps 2025 as booked; f · ½(1 + B24/B25) is the calibration factor."""
-    from ahv_model.back_calculation import december_pension_sums, minimum_pension_history
-    from ahv_model.docs_finance import december_mean_alternative, december_mean_factor
-
-    parameters, yearly = base(), base_yearly()
-    alternative = december_mean_alternative(parameters, yearly)
-    assert alternative.loc[2025, "expenditure"] == pytest.approx(yearly.loc[2025, "expenditure"])
-    kappa = parameters.at_start("pension_calibration")
-    sums = december_pension_sums()["ordinary_pensions"]
-    minimum = minimum_pension_history(range(2024, 2026))
-    ratio = (sums[2024] / minimum[2024]) / (sums[2025] / minimum[2025])
-    assert december_mean_factor(kappa) * (1 + ratio) / 2 == pytest.approx(kappa, rel=1e-12)
-    with pytest.raises(ValueError, match="Der Pfad beginnt"):
-        minimum_pension_history(range(2005, 2012))
-
-
-# ---------------------------------------------------------------------------------------------
 # The back calculation with a calibration factor at 1 (B-4.3)
 # ---------------------------------------------------------------------------------------------
 

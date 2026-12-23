@@ -11,6 +11,7 @@ import pytest
 
 from ahv_model import paths
 from ahv_model.benefits.yearly_amounts import pensions_before_start
+from ahv_model.docs_finance import december_alternative
 from ahv_model.expenditure_growth import growth_causes
 from ahv_model.hindcast import hindcast_inputs, load_plan
 from ahv_model.labour import labour_before_start
@@ -77,6 +78,24 @@ def test_the_factor_is_the_accounts_over_the_pensions_of_the_statistics() -> Non
     factor = (52_092.063 - supplements) * 1e6 / (12 * 1260 * stock)
     assert parameters.at_start("pension_calibration") == pytest.approx(factor, abs=1e-6)
     assert sums / (before.old_age.sum() + before.others.sum()) - 1 == pytest.approx(0.018, abs=5e-4)
+
+
+def test_december_times_twelve_keeps_2025_as_booked_and_its_factor_follows_by_hand() -> None:
+    """The report shows the count of the BSV next to the rule of the model. The statistics give
+    50 012.6 Mio. francs a year in December 2024, with a minimum pension of 1225 francs, and 52 369.3
+    in December 2025, with 1260. In minimum pensions the first stock is 0.98228 of the second, the
+    mean of the two Decembers 0.99114 of the last one. Both rules meet the same accounts, so their
+    factors stand in this ratio."""
+    alternative = december_alternative(inputs())
+    for column in ("ordinary_pensions", "expenditure", "contributions", "fund"):
+        assert alternative[column][2025] == pytest.approx(yearly()[column][2025], abs=0.03), column
+    assert alternative["fund_ratio"][2070] > yearly()["fund_ratio"][2070] + 10
+    before_last = (50_012.557920 / 1225) / (52_369.285212 / 1260)
+    assert before_last == pytest.approx(0.982284, abs=1e-6)
+    of_the_mean = inputs().at_start("pension_calibration")
+    assert BEFORE["pension_calibration"] == pytest.approx(
+        of_the_mean * (1 + before_last) / 2, abs=1e-6
+    )
 
 
 def test_the_base_year_stays_on_the_accounts_and_the_widowers_come_closer() -> None:

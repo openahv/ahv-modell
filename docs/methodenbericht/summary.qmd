@@ -40,11 +40,11 @@ A full run takes less than 100 ms.
 
 **Results against the official projections.** Module A projects the population with the cohort-component method of the BFS and stays within 0.2 % of all three BFS scenarios
 up to 2055 (tolerances: 0.5 % and 1 %). Module B derives the labour force, the labour volume of those who pay
-contributions, the AHV income and the contributions; from 2026 to 2040 its contributions lie
+contributions, the AHV income and the contributions; from 2026 to 2040 its contributions deviate from those of the BSV by
 {{< var labour.bsv_deviation_first >}} (2026) to {{< var labour.bsv_deviation_max >}}
-({{< var labour.bsv_deviation_max_year >}}) above those of the BSV (start with the population of the BFS scenario): up to 2035 mostly because its labour volume grows faster in 2026 and 2027 than the BSV assumes,
-from 2036 mostly because of the BSV's own assumptions; counting contributors only from age 18, as the law does, adds
-0.28 % in 2040 (explained year by year in its chapter). The tolerances are thresholds for review (decisions
+({{< var labour.bsv_deviation_max_year >}}; start with the population of the BFS scenario): up to 2032 mostly because its labour volume grows faster in 2027 than the BSV assumes,
+later mostly because of the BSV's own assumptions; counting contributors only from age 18, as the law does, adds
+0.25 % in 2040 (explained year by year in its chapter). The tolerances are thresholds for review (decisions
 [D-4.1](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-1) and
 [D-4.6](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6)): the comparison counts as fulfilled if (a) a reconciliation explains each year's
 deviation, (b) a BSV reconstruction within the rounding of the BSV's assumptions keeps all of them and (c) the
@@ -59,7 +59,7 @@ base case assumes that the VAT, whose levy the constitution limits to the end of
 BSV does. The alternatives after 2040 (VAT, other revenue, return) and the effect of a lapse of the VAT are runs of
 scenario files. A back-calculation from 2015 with the same code and the same two calibration factors checks the model
 against the operating accounts: expenditure stays within ±1 % in all ten years 2016–2025, revenue excluding investment
-income in seven of ten (2022–2024 lie outside, because the income subject to AHV contributions grows in 2021 and 2022 by more
+income in {{< var validation.revenue_within >}} of {{< var validation.revenue_years >}} (2022–2024 lie outside, because the income subject to AHV contributions grows in 2021 and 2022 by more
 than the model allows). The errors by forecast horizon are not forecast errors: the back-calculation uses inputs that are
 estimated on the test period itself.
 
@@ -77,7 +77,7 @@ both rules narrow the gap of the fund to the BSV without closing it. The model i
 accepted with the deviation shown openly (decision [D-4.6](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6)); the projection beyond 2040 builds on it, and the
 thresholds stay unchanged. In 2040 the fund lies about {{< var longterm.fund_gap_bsv_2040 >}} % of one
 year's expenditure above the BSV (threshold: 5 %), mainly because of
-assumptions of the BSV that its own contributions do not reproduce and expenditure that no assumption explains. Every
+assumptions of the BSV that its own contributions do not reproduce and because of the labour volume. Every
 evaluation of contributions, benefits and finances beyond 2040 carries a note on this deviation (decision [D-4.7](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-7)).
 
 **Test against the past.** Test b sets forecasts with the knowledge of the time, from the start years 2015, 2017,

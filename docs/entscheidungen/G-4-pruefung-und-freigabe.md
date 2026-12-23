@@ -267,13 +267,17 @@ aneinander, und wo es keinen Lauf gibt, steht die Wirkung in Worten.
    `scripts/kernzahlen_entscheide.py` schreibt, oder auf eine Grösse, die der Methodenbericht aus einem Lauf zeigt.
 3. Eine Zahl, die kein Lauf rechnen kann, steht mit einem Test, der sie gegen einen Lauf prüft.
 4. Methodenbericht, Folien und Grafiken versprechen nichts für später.
+5. Steht neben einer eingesetzten Zahl ein Wort wie «darunter» oder «am meisten», hält eine Datei fest, was die Zahl
+   dafür erfüllen muss. Stimmt es nicht mehr, bricht der Bau des Berichts ab.
 
 **Begründung:** Eine abgetippte Zahl veraltet bei der nächsten Änderung einer Annahme, und niemand merkt es. In einem
 Modell, das jedes Jahr neue Daten bekommt und dessen Annahmen jeder per Regler ändern kann, wäre das bald bei vielen
 Zahlen der Fall. Darum kommt jede Zahl aus einer Variablen: Der Bau des Berichts rechnet sie neu, und ein Skript
 schreibt die Seite der Kernzahlen neu; ein Test vergleicht sie mit einem neuen Lauf. Wo eine Zahl im Text
 stehen muss, die kein Parameter steuert (etwa eine Wirkung, für die ein Teil des Modells abgeschaltet wird), hält ein
-Test sie fest. Gibt es keinen Lauf, beschreibt der Text die Richtung und die betroffenen Grössen in Worten, statt eine
+Test sie fest. Eine eingesetzte Zahl allein genügt aber nicht: Wechselt sie das Vorzeichen, sagt der Satz daneben das
+Gegenteil. So geschah es im Dezember 2026 an mehr als zehn Stellen, seither prüft der Bau auch das Wort. Gibt es keinen
+Lauf, beschreibt der Text die Richtung und die betroffenen Grössen in Worten, statt eine
 geschätzte Zahl zu nennen. Versprechen wie «folgt später» veralten ebenso und stehen darum nicht im Bericht; offene
 Punkte stehen auf der Seite «Grenzen und offene Punkte».
 
@@ -288,13 +292,14 @@ Modell kommen.
 **Wirkung:** keine auf die Kernzahlen; sie hält jede zitierte Zahl aktuell.
 
 **Im Modell:** `src/ahv_model/docs_build.py` (Befehl `uv run ahv build-docs`, Datei `docs/_variables.yml`),
+`src/ahv_model/docs_claims.py` mit `docs/methodenbericht/zahl_und_wort.yaml` (Punkt 5),
 `scripts/kernzahlen_entscheide.py` (mit `--check`), Seite `docs/entscheidungen/kernzahlen.md`.
 
 **Regler:** nein, keine Grösse des Modells.
 
 **Geprüft:** `tests/test_kernzahlen.py` (die Seite der Kernzahlen stimmt mit einem neuen Lauf überein),
 `tests/test_report_numbers_by_hand.py` (Zahlen, die kein Parameter steuert), `tests/test_validation_numbers.py` und
-`tests/test_benefits_docs.py` (Variablen des Berichts).
+`tests/test_benefits_docs.py` (Variablen des Berichts), `tests/test_docs_claims.py` (Wort und Zahl).
 
 **Festgelegt von:** dem Projekt OpenAHV.
 

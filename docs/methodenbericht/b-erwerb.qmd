@@ -362,9 +362,9 @@ Beiträge 2025 gleich bleiben, ändern sich die Beiträge 2026 bis 2040 um höch
 
 **Stufe 2021 in der Rückrechnung.** Die Rückrechnung ab 2015 rechnet mit demselben Kern und der Bevölkerung jedes
 Jahres (Kapitel [Validierung](validierung.qmd#sec-rueckrechnung-befunde)). In ihr wächst das AHV-pflichtige Einkommen 2021 um 3,0 Prozent, das
-Modell mit festem Strukturfaktor nur um 0,5 Prozent. Die Beiträge liegen darum 2021 bis 2024 um 1,9, 3,0, 2,0 und 2,0
-Prozent unter der Betriebsrechnung. Die Einnahmen ohne Kapitalertrag verfehlen deshalb 2021 bis 2024 die Schwelle von
-±1 Prozent ({{< var validation.revenue_deviation_2021_signed >}}, {{< var validation.revenue_deviation_2022_signed >}}, {{< var validation.revenue_deviation_2023_signed >}} und {{< var validation.revenue_deviation_2024_signed >}} Prozent); ohne die Lücke der Beiträge lägen sie bei {{< var validation.revenue_without_gap_2021_signed >}}, {{< var validation.revenue_without_gap_2022_signed >}}, {{< var validation.revenue_without_gap_2023_signed >}} und
+Modell mit festem Strukturfaktor nur um 0,5 Prozent. Die Beiträge liegen darum 2021 bis 2024 unter der Betriebsrechnung ({{< var validation.contributions_deviation_2021_signed >}},
+{{< var validation.contributions_deviation_2022_signed >}}, {{< var validation.contributions_deviation_2023_signed >}} und {{< var validation.contributions_deviation_2024_signed >}} Prozent). Die Einnahmen ohne Kapitalertrag weichen in diesen Jahren um {{< var validation.revenue_deviation_2021_signed >}}, {{< var validation.revenue_deviation_2022_signed >}}, {{< var validation.revenue_deviation_2023_signed >}} und {{< var validation.revenue_deviation_2024_signed >}} Prozent
+ab und verfehlen {{< var validation.revenue_outside_years >}} die Schwelle von ±1 Prozent. Ohne die Lücke der Beiträge lägen sie bei {{< var validation.revenue_without_gap_2021_signed >}}, {{< var validation.revenue_without_gap_2022_signed >}}, {{< var validation.revenue_without_gap_2023_signed >}} und
 {{< var validation.revenue_without_gap_2024_signed >}} Prozent.
 Woher die Stufe kommt, ist nicht belegt. $\kappa_C$ und der Strukturfaktor werden nicht angepasst
 ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](../entscheidungen/V-1-grundsaetze.md#v-1-4), [Entscheid V-2.4 (Beobachteter Strukturfaktor als Diagnose)](../entscheidungen/V-2-rueckrechnung-2015-bis-2025.md#v-2-4)). Die Zahlen je Jahr stehen im Kapitel [Validierung](validierung.qmd#sec-rueckrechnung-befunde).

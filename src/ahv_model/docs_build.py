@@ -42,6 +42,7 @@ from ahv_model.decisions import anchor, code_of_source_id
 from ahv_model.demography import YEARLY_COLUMNS
 from ahv_model.demography.mortality import life_expectancy
 from ahv_model.demography.projection import WOMEN
+from ahv_model.docs_claims import check_claims
 from ahv_model.finance_comparison import short_note_after_bsv_comparison
 from ahv_model.formatting import (
     escape_cell,
@@ -100,6 +101,7 @@ from ahv_model.validation import (
     implied_structural_factor_of_bsv,
     load_tolerances,
 )
+from ahv_model.yaml_io import read_yaml
 
 VARIABLES_HEADER = text("variables_header")
 """First line of ``docs/_variables.yml``."""
@@ -2014,8 +2016,9 @@ def labour_variables(results: dict[str, Results], comparison: pd.DataFrame) -> s
     -------
     str
         Block of ``docs/_variables.yml``, all values as text: contributions and AHV income 2025
-        in million francs, deviations from the BSV in percent with sign, the years within and
-        outside the tolerance, cross-border commuters in persons.
+        in million francs, deviations from the BSV in percent with sign (the last one also per
+        year since the base year), the years within and outside the tolerance, cross-border
+        commuters in persons.
     """
     yearly = results[BASE].yearly
     years = [int(year) for year in comparison["year"]]
@@ -2029,6 +2032,10 @@ def labour_variables(results: dict[str, Results], comparison: pd.DataFrame) -> s
         "bsv_deviation_first": format_percent(deviation[0]),
         "bsv_deviation_max": format_percent(deviation[worst]),
         "bsv_deviation_max_year": str(years[worst]),
+        "bsv_deviation_last": format_percent(deviation[-1]),
+        "bsv_deviation_yearly": format_signed(
+            100 * deviation[-1] / (years[-1] - int(yearly.index[0])), 2
+        ),
         "bsv_within": str(int(comparison["within"].sum())),
         "bsv_outside": ", ".join(
             str(int(year)) for year in comparison.loc[~comparison["within"], "year"]
@@ -2426,6 +2433,12 @@ def build_docs(
     -------
     list of pathlib.Path
         The files written, in UTF-8 with Unix line ends.
+
+    Raises
+    ------
+    ahv_model.docs_claims.ClaimError
+        If a sentence of a chapter does not fit the numbers beside it any more. The files are
+        written before, so that the numbers can be looked up.
     """
     # imported here: docs_finance, docs_longterm and docs_hindcast import helpers of this module
     from ahv_model import docs_hindcast as hindcast_report
@@ -2698,4 +2711,5 @@ def build_docs(
     }
     for path, content in files.items():
         path.write_text(content, encoding="utf-8", newline="\n")
+    check_claims(read_yaml(variables_file))
     return list(files)

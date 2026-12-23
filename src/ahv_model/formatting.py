@@ -10,7 +10,10 @@ Lauf)).
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from typing import TYPE_CHECKING
+
+from ahv_model.texts import text
 
 if TYPE_CHECKING:
     from ahv_model.parameters import ValueSpec
@@ -116,12 +119,12 @@ def format_spec(spec: ValueSpec) -> str:
     return format_plain(spec)
 
 
-def escape_cell(text: str) -> str:
+def escape_cell(content: str) -> str:
     r"""A text for one cell of a Markdown table: on one line, with ``|`` escaped.
 
     Parameters
     ----------
-    text : str
+    content : str
         Any text, possibly over several lines.
 
     Returns
@@ -129,7 +132,35 @@ def escape_cell(text: str) -> str:
     str
         The words joined by single spaces, every ``|`` written as ``\|``.
     """
-    return " ".join(text.split()).replace("|", "\\|")
+    return " ".join(content.split()).replace("|", "\\|")
+
+
+def year_ranges(years: Iterable[int]) -> str:
+    """Years for running text, neighbours joined, e.g. ``2022, 2024 und 2026 bis 2028``.
+
+    Parameters
+    ----------
+    years : iterable of int
+        Calendar years in any order.
+
+    Returns
+    -------
+    str
+        The years in order; ``–`` if there is none.
+    """
+    runs: list[list[int]] = []
+    for year in sorted(set(years)):
+        if runs and year == runs[-1][-1] + 1:
+            runs[-1].append(year)
+        else:
+            runs.append([year])
+    parts = [
+        str(run[0]) if len(run) == 1 else text("years_from_to", first=run[0], last=run[-1])
+        for run in runs
+    ]
+    if len(parts) < 2:
+        return "".join(parts) or "–"
+    return ", ".join(parts[:-1]) + f" {text('hindcast_and')} {parts[-1]}"
 
 
 def variables_block(name: str, values: dict[str, str]) -> str:
