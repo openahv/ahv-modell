@@ -150,7 +150,8 @@ def pension_levels(
         Share of the pensions below the entry age that is drawn at a reference age below that of
         current law, ``[year, sex, age]``
         (:func:`ahv_model.benefits.pensioners.share_at_reference_age`, decision C-1.5): these
-        pensions are new pensions without the cut of early drawing. ``None``: there are none.
+        pensions are new pensions without the cut of early drawing. ``None``: there are none, or
+        :mod:`ahv_model.benefits.early_pensions` sets them (decision C-1.7).
     cap_lift : numpy.ndarray or None
         :math:`u_s(t)`, rise of the pensions through a higher cap for couples, ``[year, sex]``
         (:func:`ahv_model.benefits.couple_cap.couple_cap_lift`). It is not added here, only taken
@@ -310,11 +311,35 @@ def cut_for_years_drawn(
     """
     rate = parameters["early_withdrawal_reduction_rate"]
     years = parameters.at_start("early_withdrawal_years")
-    drawn = early_level / max(1 - rate[0] * years, early_level) * early_share[None, :]
+    drawn = pension_before_the_cut(parameters, early_level) * early_share[None, :]
     before = np.repeat(np.concatenate([rate[:1], rate[:-1]])[:, None], len(early_share), axis=1)
     last = parameters.at_start("early_withdrawal_transition_last_cohort")
     before[parameters.years - entry_age <= last, WOMEN] = rate[0]
     return rate[:, None] * wedge + before * drawn * extension + drawn * years * (before - rate[0])
+
+
+def pension_before_the_cut(parameters: ResolvedParameters, early_level: float) -> float:
+    r"""Pension of the early drawers before the cut, against the new pension (decision C-1.7).
+
+    :math:`\gamma = \varepsilon_m / (1 - \rho(t_0)\,n^{\text{V}}_0)`, at most 1: who draws early has
+    a somewhat lower pension even before the cut.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with the rate :math:`\rho(t)` and the years :math:`n^{\text{V}}_0`.
+    early_level : float
+        :math:`\varepsilon_m`, observed pension drawn early against the new pension, men.
+
+    Returns
+    -------
+    float
+        :math:`\gamma`, share.
+    """
+    cut = parameters.at_start("early_withdrawal_reduction_rate") * parameters.at_start(
+        "early_withdrawal_years"
+    )
+    return early_level / max(1 - cut, early_level)
 
 
 def change_of_early_level(parameters: ResolvedParameters, entry_age: int) -> np.ndarray:

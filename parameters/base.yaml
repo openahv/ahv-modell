@@ -1442,9 +1442,11 @@ parameters:
     label: Kürzung beim Vorbezug nach bezogenen Jahren
     description: >-
       Mit 1 rechnet das Modell die Kürzung als Satz mal alle Jahre, die ein Jahrgang vor dem Referenzalter
-      bezieht, auch wenn sich nur der Satz ändert. Ein neuer Satz ändert auch die vorbezogene Rente selbst. Mit 0
-      zählt es wie vorher vom längeren Fenster nur die Hälfte und wendet einen neuen Satz nicht auf den Vorbezug
-      an, den es ohnehin gibt. Ohne Reform ändert der Schalter nichts.
+      bezieht, auch wenn sich nur der Satz ändert. Ein neuer Satz ändert auch die vorbezogene Rente selbst, und wer
+      bei einem höheren Referenzalter mit 65 noch vorbezieht, hat dieselbe gekürzte Rente wie mit 63. Mit 0
+      zählt es wie vorher vom längeren Fenster nur die Hälfte, wendet einen neuen Satz nicht auf den Vorbezug
+      an, den es ohnehin gibt, und zahlt Vorbezüge ab 65 mit der mittleren Rente des Jahrgangs. Ohne Reform ändert
+      der Schalter nichts.
     unit: 1 = ein, 0 = aus
     kind: assumption
     set_by: KI (Claude)

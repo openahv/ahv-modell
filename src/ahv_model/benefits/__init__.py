@@ -13,7 +13,8 @@ The submodules follow the topics of the decisions (``docs/entscheidungen/C-*.md`
 * C-1 Reference age and take-up: :mod:`ahv_model.reference_age` (reference age by cohort, one
   array for all modules), :mod:`.start_values` (take-up rates and start values of the base year),
   :mod:`.pensioners` (profile of the take-up rate, pensioners), :mod:`.women_take_up` (widows in
-  the statistics, early drawing of the women of the transition cohorts).
+  the statistics, early drawing of the women of the transition cohorts), :mod:`.early_pensions`
+  (cut of the pensions drawn before the claiming age under another reference age).
 * C-2 Survivors' and children's pensions: :mod:`.survivors`, with the drivers of
   :mod:`.drivers`.
 * C-3 Level of the old-age pensions: :mod:`.pension_level` (mean pension by cohort, new pensions,
@@ -49,6 +50,7 @@ from ahv_model.benefits.couple_cap import cap_lift, couple_cap_lift, lifted
 from ahv_model.benefits.credits import credit_shift
 from ahv_model.benefits.distribution import distribution_columns
 from ahv_model.benefits.drivers import scaled_with
+from ahv_model.benefits.early_pensions import CohortAges, with_early_pensions_cut
 from ahv_model.benefits.emigrants import (
     ScenarioMigration,
     claim_of_an_emigrant,
@@ -254,25 +256,23 @@ def run_benefits(
         entry_age,
     )
     reduction = None
+    by_years_drawn = parameters.at_start("early_cut_by_years_drawn") > 0  # decision C-1.7
+    early_level = float(mean_start.early[MEN] / mean_start.new[MEN])
     if window_extension is not None:
         wedge = np.maximum(reference_age[:, :, entry_age] - followed[:, :, entry_age], 0.0)
         extension = window_extension[:, :, entry_age]
         share = early_share(take_up.profile, take_up.first_offset)
-        if parameters.at_start("early_cut_by_years_drawn") > 0:  # decision C-1.7
-            early_level = float(mean_start.early[MEN] / mean_start.new[MEN])
+        if by_years_drawn:
             reduction = cut_for_years_drawn(
                 parameters, wedge, extension, share, early_level, entry_age
             )
         else:
             rate_of_cut = parameters["early_withdrawal_reduction_rate"]
             reduction = early_drawing_reduction(rate_of_cut, wedge, extension, share)
+    claimed = share_at_reference_age(take_up.profile, take_up.first_offset, offset, window, early)
     # After a fall of the reference age the pensions due below the entry age are not cut.
     lowered = reference_age < current_law
-    uncut = (
-        np.where(lowered, share_at_reference_age(take_up.profile, take_up.first_offset, offset), 0)
-        if lowered.any()
-        else None
-    )
+    uncut = np.where(lowered, claimed, 0) if lowered.any() and not by_years_drawn else None
     levels = pension_levels(
         parameters,
         pension[0],
@@ -283,9 +283,22 @@ def run_benefits(
         uncut,
         couple_cap_lift(parameters),
     )
+    new_pension = levels.new
     levels = with_early_drawing_of_women(
         parameters, levels, early, first_rate_women, offset, window, entry_age
     )
+    if by_years_drawn and window is not None:
+        levels = with_early_pensions_cut(
+            parameters,
+            levels,
+            new_pension,
+            CohortAges(reference_age, current_law, followed),
+            window,
+            early,
+            early_level,
+            claimed,
+            entry_age,
+        )
     levels = with_later_couple_cut(parameters, levels, followed[:, WOMEN], entry_age)
     lift = cap_lift(parameters, recipients * levels.by_cohort, entry_age)
     by_cohort = lifted(levels.by_cohort, lift.by_cohort, parameters["maximum_pension_factor"])
