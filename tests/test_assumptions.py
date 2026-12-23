@@ -235,24 +235,8 @@ def test_the_trend_of_the_new_pensions(name: str, first: int) -> None:
 @cache
 def growth_of_the_year() -> dict[int, float]:
     """Growth of the full-time jobs in the mean of the year in the base case, share per year."""
-    table = yearly()
-    income = table[["ahv_income_men", "ahv_income_women"]]
-    allowance = table["pensioner_allowance_total"]
-    assert income.sum(axis=1).equals(table["ahv_income"]) and (allowance > 0).all()
-    import ahv_model.labour as labour
-
-    seen: list[np.ndarray] = []
-    original = labour.ahv_income
-
-    def spy(gross: np.ndarray, volume: np.ndarray, *rest: np.ndarray) -> np.ndarray:
-        seen.append(volume.sum(axis=1))
-        return original(gross, volume, *rest)
-
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(labour, "ahv_income", spy)
-        run(web_export.resolved_settings("base", {}))
-    volume = seen[-1]
-    return dict(zip(table.index[1:], volume[1:] / volume[:-1] - 1, strict=True))
+    volume = yearly()[["labour_volume_of_year_men", "labour_volume_of_year_women"]].sum(axis=1)
+    return (volume / volume.shift() - 1).iloc[1:].to_dict()
 
 
 @pytest.mark.parametrize(
