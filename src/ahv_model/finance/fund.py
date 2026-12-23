@@ -81,6 +81,33 @@ def nominal_return(real_return: np.ndarray, inflation: np.ndarray) -> np.ndarray
     return (1 + real_return) * (1 + inflation) - 1
 
 
+def interest_bearing_capital(
+    fund_before: np.ndarray | float,
+    debt_before: np.ndarray | float,
+    pay_as_you_go_result: np.ndarray | float,
+) -> np.ndarray | float:
+    r"""Capital that earns the return, :math:`X(t) = F(t-1) - D^{\text{IV}}(t-1) + \tfrac12 U(t)`.
+
+    Below zero nothing is invested any more and the year pays interest on the debt instead
+    (@eq-anlageergebnis-negativ; Entscheid D-2.5). The website reads the first such year off it.
+
+    Parameters
+    ----------
+    fund_before : numpy.ndarray or float
+        :math:`F(t-1)`, fund at the end of the year before, million francs.
+    debt_before : numpy.ndarray or float
+        :math:`D^{\text{IV}}(t-1)`, debt of the IV at the end of the year before, million francs.
+    pay_as_you_go_result : numpy.ndarray or float
+        :math:`U(t)`, million francs.
+
+    Returns
+    -------
+    numpy.ndarray or float
+        :math:`X(t)`, million francs, same shape as the inputs.
+    """
+    return fund_before - debt_before + pay_as_you_go_result / 2
+
+
 def investment_result(
     return_rate: np.ndarray | float,
     fund_before: np.ndarray | float,
@@ -115,7 +142,7 @@ def investment_result(
     numpy.ndarray or float
         :math:`K(t)`, million francs, same shape as the inputs.
     """
-    capital = fund_before - debt_before + pay_as_you_go_result / 2
+    capital = interest_bearing_capital(fund_before, debt_before, pay_as_you_go_result)
     if debt_rate is None:
         return return_rate * capital
     return np.where(capital < 0, debt_rate * capital, return_rate * capital)

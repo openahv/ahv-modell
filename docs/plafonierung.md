@@ -36,11 +36,11 @@ Kosten der Aufhebung ab 2030 (Plafond 200 Prozent) im Modell und beim Bundesrat.
 
 Kosten in Milliarden Franken pro Jahr (laufend und zu Preisen von 2025), Fonds in Prozent einer Jahresausgabe.
 
-| Einstellung | Kosten 2030 | 2040 | 2050 | Kosten 2030, Preise 2025 | 2040 | 2050 | Fonds 2040 | Fonds 2070 | Fonds leer im Jahr |
+| Einstellung | Kosten 2030 | 2040 | 2050 | Kosten 2030, Preise 2025 | 2040 | 2050 | Fonds 2040 | Fonds 2070 | Geld aufgebraucht im Jahr |
 |---|---|---|---|---|---|---|---|---|---|
-| Geltendes Recht (150 %) | – | – | – | – | – | – | 35,8 % | −86,4 % | 2049 |
-| 175 % ab 2030 | 2,97 | 3,75 | 4,69 | 2,86 | 3,27 | 3,70 | −4,6 % | −250,0 % | 2040 |
-| 200 % ab 2030 | 4,01 | 5,08 | 6,35 | 3,87 | 4,43 | 5,01 | −18,1 % | −304,4 % | 2039 |
+| Geltendes Recht (150 %) | – | – | – | – | – | – | 35,8 % | −86,4 % | 2047 |
+| 175 % ab 2030 | 2,97 | 3,75 | 4,69 | 2,86 | 3,27 | 3,70 | −4,6 % | −250,0 % | 2038 |
+| 200 % ab 2030 | 4,01 | 5,08 | 6,35 | 3,87 | 4,43 | 5,01 | −18,1 % | −304,4 % | 2037 |
 
 ## Nur für neue Renten
 
@@ -56,12 +56,12 @@ Kosten der Aufhebung nur für neue Renten im Verhältnis zur Aufhebung für alle
 
 Wirkung ab 2030; Kosten in Milliarden Franken zu laufenden Preisen, Fonds in Prozent einer Jahresausgabe.
 
-| Einstellung | Kosten 2030 | 2040 | 2050 | Fonds 2040 | Fonds 2070 | Fonds leer im Jahr |
+| Einstellung | Kosten 2030 | 2040 | 2050 | Fonds 2040 | Fonds 2070 | Geld aufgebraucht im Jahr |
 |---|---|---|---|---|---|---|
-| 175 %, alle Renten | 2,97 | 3,75 | 4,69 | −4,6 % | −250,0 % | 2040 |
-| 175 %, neue Renten | 0,23 | 2,18 | 4,06 | 21,0 % | −204,4 % | 2044 |
-| 200 %, alle Renten | 4,01 | 5,08 | 6,35 | −18,1 % | −304,4 % | 2039 |
-| 200 %, neue Renten | 0,31 | 2,94 | 5,48 | 15,9 % | −243,6 % | 2043 |
+| 175 %, alle Renten | 2,97 | 3,75 | 4,69 | −4,6 % | −250,0 % | 2038 |
+| 175 %, neue Renten | 0,23 | 2,18 | 4,06 | 21,0 % | −204,4 % | 2042 |
+| 200 %, alle Renten | 4,01 | 5,08 | 6,35 | −18,1 % | −304,4 % | 2037 |
+| 200 %, neue Renten | 0,31 | 2,94 | 5,48 | 15,9 % | −243,6 % | 2041 |
 
 ## Empfindlichkeit
 

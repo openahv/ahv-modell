@@ -63,6 +63,7 @@ from ahv_model.docs_build import (
     variables_block,
 )
 from ahv_model.finance import YEARLY_COLUMNS as FINANCE_COLUMNS
+from ahv_model.finance import indicators
 from ahv_model.finance.drivers import drivers_of_result
 from ahv_model.finance_comparison import (
     CAUSES,
@@ -2246,15 +2247,19 @@ def _negative_fund_variables(
 ) -> dict[str, str]:
     """The negative fund of the base case and what the interest on it alone does (Entscheid D-2.5).
 
-    The years with a negative fund, the investment result of 2090 and 2100 in percent of the
-    expenditure (the interest the fund pays on its debt, @eq-anlageergebnis-negativ), the
-    pay-as-you-go result 2100 in percent of the expenditure, and the fund in percent of the
-    expenditure in 2070, 2100 and 2130 in the base case and with the rates of
-    :data:`NEGATIVE_FUND_RATES` (one run each).
+    The years that end without money in the fund (Entscheid D-2.1), the years with a negative fund,
+    the investment result of 2090 and 2100 in percent of the expenditure (the interest the fund pays
+    on its debt, @eq-anlageergebnis-negativ), the pay-as-you-go result 2100 in percent of the
+    expenditure, and the fund in percent of the expenditure in 2070, 2100 and 2130 in the base case
+    and with the rates of :data:`NEGATIVE_FUND_RATES` (one run each).
     """
+    used_up = yearly.index[indicators.used_up(yearly["fund_excl_iv_debt"].to_numpy())]
     negative = yearly.index[yearly["fund"] < 0]
     share = yearly["investment_result"] / yearly["expenditure"] * 100
     values = {
+        "used_up_first": str(int(used_up.min())),
+        "used_up_last": str(int(used_up.max())),
+        "used_up_years": str(len(used_up)),
         "negative_fund_first": str(int(negative.min())),
         "negative_fund_last": str(int(negative.max())),
         "negative_fund_years": str(len(negative)),

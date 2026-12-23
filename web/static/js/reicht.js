@@ -1,4 +1,4 @@
-// «Reicht das?» im Rechner: Bleibt der AHV-Fonds mit der Einstellung einer Person über null, und hält er den Richtwert im
+// «Reicht das?» im Rechner: Reicht das Geld im AHV-Fonds mit der Einstellung einer Person, und hält er den Richtwert im
 // Gesetz, eine Jahresausgabe (Art. 107 Abs. 3 AHVG)? Dazu der Betrag, der der AHV pro Jahr fehlt. Die Zahlen kommen aus dem
 // Lauf; diese Datei wählt nur den Satz.
 
@@ -20,7 +20,7 @@ export function enoughSentence(result, values) {
   const lowest = ratio.reduce((best, value, i) => (value < ratio[best] ? i : best), 0);
   const words = { ende: laeufe.model.last_year, tief_jahr: first + lowest, tief: `${formatNumber(ratio[lowest], 0)} %` };
   const below = spansBelow({ first, values: ratio }, GUIDE);
-  const empty = result.landmarks.fund_negative_first;
+  const empty = result.landmarks.fund_used_up_first;
   const text = () => {
     if (empty !== null) return t("reicht.leer", { jahr: empty });
     if (!below.length) return t("reicht.ja", words);

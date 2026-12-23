@@ -36,6 +36,7 @@ import numpy as np
 import pandas as pd
 
 from ahv_model import paths, web_export
+from ahv_model.finance import indicators
 from ahv_model.model import run
 from ahv_model.parameters import Override, Reform, Scenario, SourceRef, resolve
 
@@ -324,9 +325,9 @@ def number(value: float, decimals: int = 1, signed: bool = False) -> str:
 
 
 def empty_year(table: pd.DataFrame) -> str:
-    """First year with a fund below 0, or «nach 2130»."""
-    below = table.index[table["fund"] < 0]
-    return str(int(below[0])) if len(below) else "nach " + str(int(table.index[-1]))
+    """First year that ends without money in the fund (decision D-2.1), or «nach 2130»."""
+    used_up = table.index[indicators.used_up(table["fund_excl_iv_debt"].to_numpy())]
+    return str(int(used_up[0])) if len(used_up) else "nach " + str(int(table.index[-1]))
 
 
 def comparison_rows() -> list[str]:
@@ -348,10 +349,10 @@ def comparison_rows() -> list[str]:
 
 
 def effect_rows() -> list[str]:
-    """Table: effect of 175 and 200 percent from 2030 on cost, fund and the year the fund is empty."""
+    """Table: effect of 175 and 200 percent from 2030 on cost, fund and the year its money is used up."""
     base = yearly("{}")
     rows = [
-        "| Einstellung | Kosten 2030 | 2040 | 2050 | Kosten 2030, Preise 2025 | 2040 | 2050 | Fonds 2040 | Fonds 2070 | Fonds leer im Jahr |",
+        "| Einstellung | Kosten 2030 | 2040 | 2050 | Kosten 2030, Preise 2025 | 2040 | 2050 | Fonds 2040 | Fonds 2070 | Geld aufgebraucht im Jahr |",
         "|---|---|---|---|---|---|---|---|---|---|",
         f"| Geltendes Recht (150 %) | – | – | – | – | – | – | {number(base.at[2040, 'fund_ratio'])} % | "
         f"{number(base.at[2070, 'fund_ratio'])} % | {empty_year(base)} |",
@@ -407,7 +408,7 @@ def new_only_effect_rows() -> list[str]:
     """Table: cost and fund of both caps for all pensions and only for new pensions."""
     base = yearly("{}")
     rows = [
-        "| Einstellung | Kosten 2030 | 2040 | 2050 | Fonds 2040 | Fonds 2070 | Fonds leer im Jahr |",
+        "| Einstellung | Kosten 2030 | 2040 | 2050 | Fonds 2040 | Fonds 2070 | Geld aufgebraucht im Jahr |",
         "|---|---|---|---|---|---|---|",
     ]
     for label, cap in SETTINGS.items():

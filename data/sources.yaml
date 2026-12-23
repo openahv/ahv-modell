@@ -122,6 +122,25 @@ sources:
     retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Abschnitt «Finanzperspektiven der AHV gemäss geltender Ordnung», Eintrag «Finanzperspektiven der AHV bis 2040, zu laufenden Preisen» (XLSX, 2. Juli 2026). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2026_geltende_ordnung_nominal --apply» laden."
     notes: "Publiziert am 02.07.2026. Beträge in Millionen Franken zu laufenden Preisen. Ab 2036 auf 100 Millionen gerundet."
 
+  bsv_fp_2026_iv_geltende_ordnung:
+    title: "Finanzperspektiven der IV gemäss geltender Ordnung: Finanzperspektiven der IV bis 2040, zu konstanten Preisen (Excel)"
+    publisher: BSV
+    kind: dataset
+    url: https://www.bsv.admin.ch/dam/de/sd-web/345qdRAwFq2V/Finanzperspektiven%20der%20IV%20gem%C3%A4ss%20geltender%20Ordnung.xlsx
+    table: "Blätter «Referenzszenario», «tiefes Szenario», «hohes Szenario»: Zeile 8 Spaltenköpfe, darunter die Jahre 2025–2040; Spalten «Flüssige Mittel und Anlagen» und «Jährliche Schuldenrückzahlung»"
+    retrieved: 2026-12-23
+    calendar:
+      rhythm: jährlich
+      next: "2027-07"
+      evidence: "Das BSV nennt in der Agenda seiner Seite zur finanziellen Lage der IV für Juli 2027 die Publikation «Finanzperspektiven der IV 2027»."
+      evidence_url: https://www.bsv.admin.ch/de/finanzen-iv
+    file: data/raw-local/bsv_fp_2026_iv_geltende_ordnung/finanzperspektiven-iv-geltende-ordnung.xlsx
+    sha256: fb921614a3c69cd82e45797f5978e23b5a4b28e642e08ec0ba44d68dfcc8bf68
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-iv, Abschnitt «Finanzperspektiven der IV gemäss geltender Ordnung», Eintrag «Finanzperspektiven der IV bis 2040, zu konstanten Preisen» (XLSX, 2. Juli 2026). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_fp_2026_iv_geltende_ordnung --apply» laden."
+    notes: "Publiziert am 02.07.2026. Beträge in Millionen Franken zu konstanten Preisen des Jahres 2025. Nur für die Frage, ob die IV ihre Schuld bei der AHV zurückzahlt (Entscheid D-2.1): Rückzahlung in allen drei Szenarien und allen Jahren 0; flüssige Mittel und Anlagen Ende 2025 33,3 Prozent der Ausgaben, unter null ab 2031 (tief 2030, hoch 2034)."
+
   bsv_fp_2026_geltende_ordnung_pdf:
     title: "Finanzperspektiven der AHV gemäss geltender Ordnung: Finanzperspektiven der AHV bis 2040, zu konstanten Preisen (PDF mit Grafiken)"
     publisher: BSV

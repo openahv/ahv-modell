@@ -20,6 +20,7 @@ from dataclasses import dataclass
 import pandas as pd
 
 from ahv_model import paths, web_export
+from ahv_model.finance import indicators
 from ahv_model.model import Results
 from ahv_model.parameters import resolve
 from ahv_model.reference_age_effect import (
@@ -558,13 +559,15 @@ def combination_table(base: pd.DataFrame) -> list[str]:
         "Nur 45 Beitragsjahre ab 2030": run_settings(law).yearly,
     }
     rows = [
-        "| Lauf | Fonds 2040 (%) | Fonds 2070 (%) | Fonds unter null im Jahr |",
+        "| Lauf | Fonds 2040 (%) | Fonds 2070 (%) | Geld aufgebraucht im Jahr |",
         "|---|---|---|---|",
     ]
     for name, y in cases.items():
-        negative = [int(year) for year in y.index if y["fund"][year] < 0]
+        used_up = [
+            int(year) for year in y.index if indicators.used_up(y["fund_excl_iv_debt"][year])
+        ]
         rows.append(
-            f"| {name} | {number(y['fund_ratio'][2040], 1)} | {number(y['fund_ratio'][2070], 1)} | {negative[0] if negative else 'nie'} |"
+            f"| {name} | {number(y['fund_ratio'][2040], 1)} | {number(y['fund_ratio'][2070], 1)} | {used_up[0] if used_up else 'nie'} |"
         )
     return rows
 
@@ -637,7 +640,7 @@ def render() -> str:
         "",
         "## 7. Annahmen im Vergleich (Referenzalter 66 ab 2030)",
         "",
-        "| Annahmen | Fonds 2040 (%) | Fonds 2070 (%) | Umlageergebnis 2040 (% der Ausgaben) | Fonds unter null im Jahr |",
+        "| Annahmen | Fonds 2040 (%) | Fonds 2070 (%) | Umlageergebnis 2040 (% der Ausgaben) | Geld aufgebraucht im Jahr |",
         "|---|---|---|---|---|",
     ]
     staged = run_paths(STAGED_PATH, STAGED_PATH)
@@ -655,9 +658,11 @@ def render() -> str:
         ),
     )
     for name, y in cases:
-        negative = [int(year) for year in y.index if y["fund"][year] < 0]
+        used_up = [
+            int(year) for year in y.index if indicators.used_up(y["fund_excl_iv_debt"][year])
+        ]
         lines.append(
-            f"| {name} | {number(y['fund_ratio'][2040], 1)} | {number(y['fund_ratio'][2070], 1)} | {number(y['pay_as_you_go_share'][2040], 1, True)} | {negative[0] if negative else 'nie'} |"
+            f"| {name} | {number(y['fund_ratio'][2040], 1)} | {number(y['fund_ratio'][2070], 1)} | {number(y['pay_as_you_go_share'][2040], 1, True)} | {used_up[0] if used_up else 'nie'} |"
         )
     lines.append("")
     lines += reduction_section(r["base"])

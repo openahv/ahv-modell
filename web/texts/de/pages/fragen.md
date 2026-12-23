@@ -12,13 +12,19 @@ abschnitte: zu
 
 ## Wann ist der Fonds der AHV leer?
 
-Nach der Rechnung von OpenAHV sinkt der Fonds [[m fund_below_one_expenditure_first base]] unter die Ausgaben eines Jahres und ist [[m fund_negative_first base]] leer (Bevölkerung nach dem Referenzszenario des BFS). Mit «BFS tief» ist es [[m fund_negative_first low]] so weit, mit «BFS hoch» [[m fund_negative_first high]].
+Nach der Rechnung von OpenAHV sinkt der Fonds [[m fund_below_one_expenditure_first base]] unter die Ausgaben eines Jahres. [[m fund_used_up_first base]] ist sein Geld aufgebraucht (Bevölkerung nach dem Referenzszenario des BFS). Mit «BFS tief» ist es [[m fund_used_up_first low]] so weit, mit «BFS hoch» [[m fund_used_up_first high]].
+
+**Die Renten verschwinden damit nicht.** Die laufenden Einnahmen decken auch in diesem Jahr [[a gedeckt base]] der Ausgaben. Es fehlt der Rest, und der Fonds kann ihn nicht mehr zahlen.
+
+**Warum andere ein späteres Jahr nennen können:** Der Fonds hat der Invalidenversicherung (IV) [[a darlehen base 2040]] geliehen. Damit kann die AHV keine Renten zahlen. Die IV zahlt es erst zurück, wenn sie selbst genug Geld hat (Art. 22 Ausgleichsfondsgesetz), und das BSV rechnet bis 2040 in keinem Szenario damit. Zählt man das Darlehen trotzdem mit, wie die Spalte «Kapital» des BSV und die Linie in der Grafik, fällt der Fonds erst [[m fund_negative_first base]] unter null ([[d D-2.1]]).
+
+**Knapp wird es schon vorher.** Ein Teil des Geldes steckt im laufenden Betrieb, zum Beispiel in Beiträgen, die noch nicht eingegangen sind. Ende 2025 waren es 5,3 Milliarden Franken (compenswiss, Geschäftsbericht 2025, S. 32).
 
 Das ist eine Rechnung, keine Vorhersage: Sie zeigt, wohin das heutige Gesetz ohne Reform führt. [Zur Grafik auf der Startseite](index.html)
 
 ## Wie wahrscheinlich ist es, dass der Fonds leer wird?
 
-Niemand kennt die künftigen Geburten, Löhne oder Renditen. Darum rechnet das Modell jedes Szenario 1000-mal und lässt sie jedes Mal anders ausfallen, so stark schwankend wie in den gemessenen Jahren; dazu kommt, wie weit frühere Prognosen bei Ausgaben und Beiträgen daneben lagen (Monte-Carlo-Simulation). Mit «BFS Referenz» ist der Fonds in der Hälfte der Läufe spätestens [[w leer 50 base]] leer, in 1 von 10 Läufen schon [[w leer 10 base]]. In [[w nie base]] der Läufe ist er bis [[j last_year]] nie im Minus. 2040 liegt er in [[w unter 50 2040 base]] der Läufe unter der Hälfte einer Jahresausgabe, 2050 ist er in [[w unter 0 2050 base]] der Läufe im Minus.
+Niemand kennt die künftigen Geburten, Löhne oder Renditen. Darum rechnet das Modell jedes Szenario 1000-mal und lässt sie jedes Mal anders ausfallen, so stark schwankend wie in den gemessenen Jahren; dazu kommt, wie weit frühere Prognosen bei Ausgaben und Beiträgen daneben lagen (Monte-Carlo-Simulation). Mit «BFS Referenz» ist das Geld im Fonds in der Hälfte der Läufe spätestens [[w leer 50 base]] aufgebraucht, in 1 von 10 Läufen schon [[w leer 10 base]]. Bis 2050 ist es in [[w bis 2050 base]] der Läufe so weit. In [[w nie base]] der Läufe reicht es bis [[j last_year]]. 2040 liegt der Fonds in [[w unter 50 2040 base]] der Läufe unter der Hälfte einer Jahresausgabe.
 
 Diese Zahlen gelten nur unter den Annahmen des Modells. Reformen, Gesetzesänderungen und Krisen, die grösser sind als alles Gemessene, sind nicht darin, und für Reformen gibt es keine Wahrscheinlichkeit. Die wahre Unsicherheit ist darum eher grösser. Den Fächer zeigt der [Rechner](rechner.html) unter «Mehr zu dieser Grafik» mit dem Kästchen «Unsicherheit (Monte-Carlo)». [[d L-4.1]]
 
@@ -64,7 +70,7 @@ Die Renten werden in der Regel alle zwei Jahre angepasst, zum Beispiel 2027 und 
 
 ## Was heisst es, wenn der Fonds unter null liegt?
 
-Der Fonds ist dann leer. Die Linie zeigt, wie viel Geld seither fehlt, samt Zins. Es ist kein Geld, sondern eine Lücke, und das Gesetz sieht sie nicht vor: Der Fonds soll in der Regel nicht unter die Ausgaben eines Jahres sinken (Art. 107 Abs. 3 AHVG). Die Politik müsste vorher handeln. Der Zins auf der Lücke ist eine eigene Annahme. Wer im [Rechner](rechner.html) die Rendite des Fonds erhöht, ändert nur, was sein Vermögen einbringt; den Schuldzins stellt eine eigene Karte ein ([[d D-2.5]]).
+Das Geld ist dann schon einige Zeit aufgebraucht, denn die Linie zählt das Darlehen an die Invalidenversicherung mit, wie das BSV. Unter null zeigt sie die Lücke, die seither aufgelaufen ist, samt Zins. Was wirklich fehlt, ist um dieses Darlehen grösser. Das Gesetz sieht eine solche Lücke nicht vor: Der Fonds soll in der Regel nicht unter die Ausgaben eines Jahres sinken (Art. 107 Abs. 3 AHVG). Die Politik müsste vorher handeln. Der Zins auf der Lücke ist eine eigene Annahme. Wer im [Rechner](rechner.html) die Rendite des Fonds erhöht, ändert nur, was sein Vermögen einbringt; den Schuldzins stellt eine eigene Karte ein ([[d D-2.5]]).
 
 ## Wie viel bringt ein anderes Gewicht der Löhne im Mischindex?
 

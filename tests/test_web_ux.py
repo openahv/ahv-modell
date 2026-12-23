@@ -668,13 +668,14 @@ def test_the_numbers_on_a_card_are_those_the_model_computes(
         value = ratio(run["yearly"]["fund_ratio"][place])
         basis = ratio(official["yearly"]["fund_ratio"][place])
         assert value != basis, f"{example['id']}: the example changes nothing"
-        empty = first_year(run["landmarks"]["fund_negative_first"])
-        empty_official = first_year(official["landmarks"]["fund_negative_first"])
-        # Never «2049 statt 2049»: where nothing changes, the card says so.
-        key = "beispiel.unter_null_gleich" if empty == empty_official else "beispiel.unter_null"
+        used_up = first_year(run["landmarks"]["fund_used_up_first"])
+        used_up_official = first_year(official["landmarks"]["fund_used_up_first"])
+        # Never «2047 statt 2047»: where nothing changes, the card says so.
+        same = used_up == used_up_official
+        key = "beispiel.aufgebraucht_gleich" if same else "beispiel.aufgebraucht"
         sentences = [
             texts["beispiel.fonds"].format(jahr=year, wert=value, basis=basis),
-            texts[key].format(wert=empty, basis=empty_official),
+            texts[key].format(wert=used_up, basis=used_up_official),
         ]
         for name in EXAMPLE_PAGES:
             text = unescape(TAG.sub("", card(pages[name], example["id"])))

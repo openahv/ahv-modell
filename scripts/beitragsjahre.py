@@ -31,6 +31,7 @@ from functools import cache
 import openpyxl
 
 from ahv_model import paths, web_export
+from ahv_model.finance import indicators
 from ahv_model.model import Results
 from ahv_model.reference_age_effect import run_settings
 
@@ -123,7 +124,7 @@ def effect_rows() -> list[str]:
 
     def row(name: str, results: Results) -> str:
         y = results.yearly
-        empty = [year for year in y.index if y["fund_ratio"][year] < 0]
+        used_up = [year for year in y.index if indicators.used_up(y["fund_excl_iv_debt"][year])]
         saved = [
             float(base["expenditure_2025_prices"][t] - y["expenditure_2025_prices"][t])
             for t in YEARS
@@ -132,7 +133,7 @@ def effect_rows() -> list[str]:
         paid = float(gain[2040])
         savings = " / ".join(f"{value:.0f}" for value in saved)
         return (
-            f"| {name} | {empty[0] if empty else 'nie'} | {y['fund_ratio'][2040]:.1f} "
+            f"| {name} | {used_up[0] if used_up else 'nie'} | {y['fund_ratio'][2040]:.1f} "
             f"| {y['fund_ratio'][2070]:.1f} | {savings} | {paid:.0f} |"
         )
 
@@ -145,7 +146,10 @@ def main() -> None:
         print(period, {age: round(rate, 1) for age, rate in rates.items()})
     for name, value in youth_fill_share().items():
         print(f"{name}: {value:.4f}")
-    print(f"| Lauf | leer | Fonds 2040 | Fonds 2070 | Ausgaben {YEARS} Mio. | Beiträge 2040 |")
+    print(
+        "| Lauf | Geld aufgebraucht | Fonds 2040 | Fonds 2070 "
+        f"| Ausgaben {YEARS} Mio. | Beiträge 2040 |"
+    )
     print("\n".join(effect_rows()))
 
 

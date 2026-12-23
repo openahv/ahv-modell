@@ -122,12 +122,20 @@ def test_landmarks_read_the_years_off_the_table() -> None:
         {
             "fund_ratio": [120.0, 100.0, 99.9, 40.0, -5.0, -1.0, 3.0],
             "fund": [60.0, 55.0, 54.0, 20.0, -3.0, -1.0, 2.0],
+            "iv_debt": [21.0] * 7,
+            "fund_excl_iv_debt": [39.0, 34.0, 33.0, -1.0, -24.0, -22.0, -19.0],
+            # what earns a return: the fund without the debt a year before plus half the result
+            # -, 39, 33, 31.5, -1.5, -22, -19.5
             "pay_as_you_go_result": [1.0, 0.0, -2.0, -3.0, -1.0, 4.0, 5.0],
         },
         index=range(2025, 2032),
     )
     assert landmarks(yearly) == {
         "fund_below_one_expenditure_first": 2027,
+        "fund_used_up_first": 2028,
+        "fund_used_up_last": 2031,
+        "fund_used_up_years": 4,
+        "fund_debt_interest_first": 2029,
         "fund_negative_first": 2029,
         "fund_negative_last": 2030,
         "fund_negative_years": 2,
@@ -138,11 +146,21 @@ def test_landmarks_read_the_years_off_the_table() -> None:
 
 def test_landmarks_without_such_a_year_are_empty() -> None:
     yearly = pd.DataFrame(
-        {"fund_ratio": [120.0, 130.0], "fund": [60.0, 70.0], "pay_as_you_go_result": [1.0, 2.0]},
+        {
+            "fund_ratio": [120.0, 130.0],
+            "fund": [60.0, 70.0],
+            "iv_debt": [10.0, 10.0],
+            "fund_excl_iv_debt": [50.0, 60.0],
+            "pay_as_you_go_result": [1.0, 2.0],
+        },
         index=[2025, 2026],
     )
     assert landmarks(yearly) == {
         "fund_below_one_expenditure_first": None,
+        "fund_used_up_first": None,
+        "fund_used_up_last": None,
+        "fund_used_up_years": 0,
+        "fund_debt_interest_first": None,
         "fund_negative_first": None,
         "fund_negative_last": None,
         "fund_negative_years": 0,
@@ -606,21 +624,21 @@ def test_the_back_calculation_is_the_run_of_the_model_from_its_own_base_year(
 def test_periods_read_the_years_off_the_table() -> None:
     yearly = pd.DataFrame(
         {
-            "fund": [50.0, 20.0, 5.0, -1.0, -8.0, -20.0, -30.0],
+            "fund_excl_iv_debt": [50.0, 20.0, 5.0, -1.0, -8.0, -20.0, -30.0],
             # rises: 0.2, 0.5, 1.0, 0.6, 0.4, 0.1 -> at least half of the largest: 2022 to 2024
             "old_age_dependency_ratio": [30.0, 30.2, 30.7, 31.7, 32.3, 32.7, 32.8],
         },
         index=range(2020, 2027),
     )
     assert web_export.periods(yearly) == {
-        "until_fund_negative": {"from": 2020, "to": 2023},
+        "until_fund_used_up": {"from": 2020, "to": 2023},
         "fastest_ageing": {"from": 2021, "to": 2024},
     }
-    yearly["fund"] = 1.0  # never below zero
+    yearly["fund_excl_iv_debt"] = 1.0  # never below zero
     yearly["old_age_dependency_ratio"] = [30.0, 31.0, 31.1, 31.2, 31.3, 32.2, 32.3]
     # the largest rise is the first; a later strong rise after a gap does not belong to it
     assert web_export.periods(yearly) == {
-        "until_fund_negative": None,
+        "until_fund_used_up": None,
         "fastest_ageing": {"from": 2020, "to": 2021},
     }
 
@@ -628,14 +646,14 @@ def test_periods_read_the_years_off_the_table() -> None:
 def test_the_periods_of_the_runs_fit_their_landmarks(exported: dict[str, Any]) -> None:
     model = exported["model"]
     for name, entry in exported["runs"].items():
-        until = entry["periods"]["until_fund_negative"]
-        first_negative = entry["landmarks"]["fund_negative_first"]
-        assert (until is None) == (first_negative is None), name
+        until = entry["periods"]["until_fund_used_up"]
+        used_up = entry["landmarks"]["fund_used_up_first"]
+        assert (until is None) == (used_up is None), name
         if until is not None:
-            assert until == {"from": model["base_year"], "to": first_negative}, name
+            assert until == {"from": model["base_year"], "to": used_up}, name
         ageing = entry["periods"]["fastest_ageing"]
         assert model["base_year"] <= ageing["from"] < ageing["to"] <= model["last_year"], name
-    assert exported["runs"]["high"]["periods"]["until_fund_negative"] is None
+    assert exported["runs"]["high"]["periods"]["until_fund_used_up"] is None
     assert calculate("base", {})["periods"] == exported["runs"]["base"]["periods"]
 
 

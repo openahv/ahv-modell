@@ -190,18 +190,18 @@ Ecoplan rechnet für die Renteninitiative mit 36’000 bis 90’000 zusätzliche
 
 ## 6. Zusammen mit 45 Beitragsjahren für die volle Rente
 
-| Lauf | Fonds 2040 (%) | Fonds 2070 (%) | Fonds unter null im Jahr |
+| Lauf | Fonds 2040 (%) | Fonds 2070 (%) | Geld aufgebraucht im Jahr |
 |---|---|---|---|
-| Basisfall | 35,8 | −86,4 | 2049 |
+| Basisfall | 35,8 | −86,4 | 2047 |
 | Referenzalter 66 (Knopf) | 72,3 | 116,7 | nie |
 | Referenzalter 66 und 45 Beitragsjahre ab 2030 | 72,9 | 118,5 | nie |
-| Nur 45 Beitragsjahre ab 2030 | 38,5 | −60,6 | 2052 |
+| Nur 45 Beitragsjahre ab 2030 | 38,5 | −60,6 | 2049 |
 
 ## 7. Annahmen im Vergleich (Referenzalter 66 ab 2030)
 
-| Annahmen | Fonds 2040 (%) | Fonds 2070 (%) | Umlageergebnis 2040 (% der Ausgaben) | Fonds unter null im Jahr |
+| Annahmen | Fonds 2040 (%) | Fonds 2070 (%) | Umlageergebnis 2040 (% der Ausgaben) | Geld aufgebraucht im Jahr |
 |---|---|---|---|---|
-| Basisfall | 35,8 | −86,4 | −4,0 | 2049 |
+| Basisfall | 35,8 | −86,4 | −4,0 | 2047 |
 | Obere Grenze: alle später, das Mindestalter wandert mit | 87,7 | 146,9 | +0,4 | nie |
 | Alle später, das Mindestalter bleibt bei 63 Jahren | 85,4 | 141,5 | +0,3 | nie |
 | Voreinstellung: Weitergabe 0,66, Mindestalter 63, Kürzung | 72,3 | 116,7 | −0,5 | nie |

@@ -177,6 +177,9 @@ export function sourceList(refs, annahmen) {
 
 const LANDMARK_QUANTITY = {
   fund_below_one_expenditure_first: "fund_ratio",
+  fund_used_up_first: "fund_excl_iv_debt",
+  fund_used_up_last: "fund_excl_iv_debt",
+  fund_debt_interest_first: "fund_excl_iv_debt",
   fund_negative_first: "fund",
   fund_negative_last: "fund",
   pay_as_you_go_negative_first: "pay_as_you_go_result",

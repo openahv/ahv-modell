@@ -186,7 +186,7 @@ Einzelne Vergleichsläufe zeigen, wie viel an einer Annahme hängt (Fonds in Pro
 | Schuldzins eines negativen Fonds | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 116,4; −162,2 | [D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5) |
 | Reale Rendite nach 2040 | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 25,2; 29,3 | [D-2.4](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4) |
 
-Die Rendite wirkt wenig, weil der Fonds im Basisfall ab 2049 leer ist; danach zählt der Schuldzins, eine eigene Annahme
+Die Rendite wirkt wenig, weil das Geld im Fonds im Basisfall ab 2047 aufgebraucht ist; danach zählt der Schuldzins, eine eigene Annahme
 ([Entscheid D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5)). Die beiden Kalibrierungsfaktoren (Renten,
 Beiträge) stehen mit ihrer Wirkung auf Umlageergebnis und Fonds im Kapitel
 [Unklarheiten und Streitpunkte](methodenbericht/unklarheiten.qmd#sec-alle-annahmen)

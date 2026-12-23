@@ -94,7 +94,7 @@ ranges:
       - {id: efv_langfristperspektiven_2024, at: "S. 21, Tabelle 2 (Realzins langfristig 1,4 Prozent)"}
     rationale: >-
       2 Prozent des BSV ±1 Prozentpunkt. Gilt nur, solange der Fonds Vermögen hat (Entscheid D-2.5); im Referenzszenario
-      ist er ab 2049 leer, darum wirkt sie wenig.
+      ist es ab 2047 aufgebraucht, darum wirkt sie wenig.
 
   debt_interest:
     label: Schuldzins eines negativen Fonds

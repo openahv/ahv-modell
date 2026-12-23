@@ -2736,10 +2736,10 @@ parameters:
       drei Szenarien (Entscheid D-2.3). Der amtliche Pfad endet 2040.
 
   fund_debt_real_interest:
-    label: Realer Schuldzins, wenn der AHV-Fonds leer ist
+    label: Realer Schuldzins, wenn das Geld im AHV-Fonds aufgebraucht ist
     description: >-
-      Ist das Kapital, das Ertrag bringt (Fonds ohne IV-Schuld plus halbes Umlageergebnis), unter null, ist der Fonds
-      leer und die Lücke läuft als Schuld auf. Auf dieser Schuld fällt jedes Jahr dieser Zins an, nach Abzug der
+      Ist das Kapital, das Ertrag bringt (Fonds ohne IV-Schuld plus halbes Umlageergebnis), unter null, ist das Geld
+      aufgebraucht und die Lücke läuft als Schuld auf. Auf dieser Schuld fällt jedes Jahr dieser Zins an, nach Abzug der
       Teuerung. Er ist eine eigene Annahme: Die Rendite des Vermögens ändert ihn nicht.
     unit: Anteil pro Jahr (0,02 = 2 %)
     kind: assumption
