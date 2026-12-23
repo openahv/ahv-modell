@@ -8,14 +8,24 @@ Heute ist alles ausgeschaltet. In `web/site.yaml` steht `plattform: aus`, und da
 ## Starten
 
 ```bash
-cd server
-npm ci
-npm run dev                    # http://localhost:8140, mit erfundenen Personen und Vorschlägen
-npm run dev -- --port 8129     # eigener Port, --stufe 2 für eine frühere Stufe, --neu für eine frische Datenbank
+uv sync --frozen && uv run python web/build.py     # einmal: die ganze Webseite nach web/dist
+cd server && npm ci
+npm run dev                                        # http://localhost:8140, die Seite fragt diesen Server
+npm run vorschau                                   # dieselbe Seite, ein nachgestellter Server im Browser antwortet
 ```
 
-Unter `http://localhost:8140/lokal` steht, wer man mit einem Klick sein kann, welche Mails hinausgegangen wären und welche Aufgaben sonst von
-selbst laufen. Diese Seite gibt es nur auf dem Laptop. Die Webseite selbst baut `uv run python web/build.py`.
+Beide Befehle nehmen `-- --port 8129 --stufe 2` an. Mit `--neu` beginnt die Datenbank von vorn. Alle Personen und Vorschläge sind erfunden.
+
+- **Mit `npm run dev`** steht unter `http://localhost:8140/lokal`, wer man mit einem Klick sein kann, welche Mails hinausgegangen wären und
+  welche Aufgaben sonst von selbst laufen. Diese Seite gibt es nur auf dem Laptop.
+- **Mit `npm run vorschau`** wählt man in der Leiste ganz oben, als wer man die Seite ansieht und welche Störung gerade gespielt wird. Der Code
+  ist immer 123456. Die Seite `/muster` zeigt alle gemeinsamen Teile der Oberfläche.
+
+Beide Server lassen dieselben Personen durch und lehnen dieselben Eingaben ab. Rechte und Formen kommen bei beiden aus `schnittstelle.yaml`.
+
+Wer nur an der Oberfläche arbeitet, bringt eine Änderung mit `OPENAHV_PLATTFORM=vorschau OPENAHV_STUFE=3 uv run python web/plattform.py` in
+die laufende Seite, das dauert zwei Sekunden. Nach einer Änderung am Modell rechnet `uv run python web/plattform_beispiele.py` die Zahlen der
+Beispiele neu.
 
 ## Prüfen
 
@@ -84,6 +94,21 @@ await addMember("p1");
 const answer = await server.call("DELETE", "/notes/gibt-es-nicht-gibt-es", null, { cookie: await signIn("p1") });
 assert.equal(answer.status, 404);
 ```
+
+Das bekommt jede Funktion, alles schon geprüft:
+
+| Angabe                           | Inhalt                                                                                                                                         |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `path`, `query`, `body`          | Teile der Adresse, Angaben nach dem Fragezeichen, Inhalt                                                                                       |
+| `member`                         | die angemeldete Person mit `id`, `role`, `status`, `verified`, `fresh`. Null bei einem Besuch                                                  |
+| `firstStep`                      | dieselbe Form, aber nur bei einer halben Anmeldung ohne zweiten Faktor. Dann ist `member` null, ausser bei Aufrufen mit dem Recht `first_step` |
+| `connection`                     | Prüfwert des Anschlusses, jeden Tag ein anderer. Nie die IP-Adresse                                                                            |
+| `later(promise)`                 | Arbeit, die nach der Antwort weiterläuft, zum Beispiel ein Versand                                                                             |
+| `header(name)`, `origin`, `call` | eine Kopfzeile, die eigene Adresse, der Eintrag aus der Schnittstelle                                                                          |
+
+Zurück kommt der Inhalt der Antwort, `undefined` heisst 204. Für einen anderen Status, eine Kopfzeile oder ein Cookie gibt es `reply(…)`, für eine
+Antwort Stück für Stück `events(…)`, beide in `src/rahmen/antwort.js`. Fehler wirft man mit `new ApiError("not_found")`, die Wörter stehen in
+der Schnittstelle unter `Error`.
 
 - **Fremdes** gibt dieselbe Antwort wie etwas, das es nicht gibt. Darum steht in jeder Frage an die Datenbank die Person dabei.
 - **Was zusammengehört, geschieht zusammen.** Es gibt keine Transaktion mit Fragen dazwischen, nur Bündel: `db.batch([step, step])`. Wer

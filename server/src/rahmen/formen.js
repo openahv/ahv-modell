@@ -131,6 +131,51 @@ export function problemsOf(form, value, path = "", depth = 0) {
   return problems;
 }
 
+// Alle Felder, die eine Form nennt, auch über $ref und allOf hinweg, und welche davon da sein müssen. «open» heisst: Es darf auch anderes darin stehen.
+function fieldsOf(form) {
+  if (form.$ref) return fieldsOf(FORMS[form.$ref]);
+  const parts = (form.allOf ?? []).map(fieldsOf);
+  const properties = Object.assign({}, ...parts.map((part) => part.properties), form.properties);
+  const named = parts.length > 0 || form.properties !== undefined;
+  return {
+    properties,
+    needed: [...parts.flatMap((part) => part.needed), ...(form.required ?? Object.keys(form.properties ?? {}))],
+    open: !named || (form.additionalProperties ?? false) !== false || parts.some((part) => part.open),
+    each: typeof form.additionalProperties === "object" ? form.additionalProperties : null,
+  };
+}
+
+function compareFields(form, value, path) {
+  if (value === null || typeof value !== "object") return [];
+  if (form.$ref) return compareFields(FORMS[form.$ref], value, path);
+  const branches = form.anyOf ?? form.oneOf;
+  if (branches) {
+    // Es gilt der Zweig, zu dem der Wert passt. Passen mehrere, der mit den wenigsten Mängeln.
+    const found = branches.filter((branch) => !problemsOf(branch, value).length).map((branch) => compareFields(branch, value, path));
+    return found.sort((a, b) => a.length - b.length)[0] ?? [];
+  }
+  if (Array.isArray(value)) return form.items ? value.flatMap((inner, index) => compareFields(form.items, inner, join(path, index))) : [];
+  const { properties, needed, open, each } = fieldsOf(form);
+  const missing = needed.filter((name) => !Object.hasOwn(value, name)).map((name) => `${join(path, name)} fehlt`);
+  const inside = Object.entries(value).flatMap(([name, inner]) => {
+    if (Object.hasOwn(properties, name)) return compareFields(properties[name], inner, join(path, name));
+    if (!open) return [`${join(path, name)} steht nicht darin`];
+    return each ? compareFields(each, inner, join(path, name)) : [];
+  });
+  return [...missing, ...inside];
+}
+
+/**
+ * Was an einer Antwort nicht stimmt. Strenger als problemsOf(): Ein Feld, das die Schnittstelle nicht nennt, ist ein Fehler. So fällt auf, wenn ein
+ * Baustein aus Versehen mehr herausgibt, als er soll, zum Beispiel eine Mail-Adresse. Und nennt eine Form kein «required», müssen alle Felder da sein.
+ * Wo der Inhalt frei ist, steht in der Schnittstelle «additionalProperties: true».
+ * @returns {string[]}
+ */
+export function answerProblems(form, value) {
+  const wrong = problemsOf(form, value).map(({ field, reason }) => `${field} ${reason}`);
+  return [...new Set([...wrong, ...compareFields(form, value, "")])];
+}
+
 /**
  * Sucht in einem gelesenen JSON nach Dingen, die nie hineingehören, egal in welches Feld:
  * das Zeichen NUL (danach zählt SQLite nicht weiter, eine Längengrenze liesse sich so umgehen), halbe Zeichen, «__proto__» und eine Verschachtelung,

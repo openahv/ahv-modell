@@ -54,7 +54,7 @@ export async function showShare(host, item) {
     }
   };
   const draw = () => {
-    const address = token ? `${location.origin}/vorschlag#entwurf=${token}` : null;
+    const address = token ? `${location.origin}/teilen#${token}` : null;
     clear(host).append(
       el("p", {}, t(token ? "teilen.mit_link" : "teilen.nur_ich")),
       el(

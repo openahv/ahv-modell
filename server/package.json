@@ -8,7 +8,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "node --disable-warning=ExperimentalWarning src/node.js",
+    "dev": "node --disable-warning=ExperimentalWarning werkzeuge/starten.js an",
+    "vorschau": "node --disable-warning=ExperimentalWarning werkzeuge/starten.js vorschau",
     "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.js\"",
     "test:d1": "node --disable-warning=ExperimentalWarning tests/datenmodell/in-d1.js",
     "test:workerd": "node --disable-warning=ExperimentalWarning tests/werk/in-workerd.js",

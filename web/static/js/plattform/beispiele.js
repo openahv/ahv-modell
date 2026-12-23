@@ -1,12 +1,14 @@
 // biome-ignore-all format: erzeugt, eine Reihe von Zahlen bleibt auf einer Zeile
-// biome-ignore-all lint/suspicious/noThenProperty: «then» heisst im Rechner «danach», der zweite Schritt einer Reform
-// Beispiele für die Vorschau im Browser (attrappe.js) und für den Server auf dem Laptop (server/werkzeuge/beispiele.js). Personen und Texte sind erfunden.
-// Die Zahlen sind echt: ein Lauf des Modells, Fassung 1.1.0, Commit 8c62491. Von Hand ist keine geschrieben. Der Baustein «ergebnisse»
-// ersetzt sie durch einen Lauf beim Bau, sobald es computeResult() gibt.
+// biome-ignore-all lint/suspicious/noThenProperty: «then» heisst im Rechner «danach»
+// Erzeugt von web/plattform_beispiele.py aus web/plattform_beispiele.yaml. Nicht von Hand ändern.
+//
+// Beispiele für die Vorschau im Browser (attrappe.js) und für den Server auf dem Laptop
+// (server/werkzeuge/beispiele.js). Personen und Texte sind erfunden. Die Zahlen sind echte Läufe
+// des Modells, welche Fassung es war, steht in MODEL.
 
 export const MODEL = {
  "version": "1.1.0",
- "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+ "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
  "data_as_of": "2025-12-31"
 };
 
@@ -24,20 +26,20 @@ export const REFERENCE = {
   "pension_2050": null,
   "who_pays": {
    "2030_2050": {
-    "employees": 0,
-    "employers": 0,
-    "federal": 0,
-    "consumption": 0,
-    "pensioners": 0,
-    "other": 0
+    "employees": 0.0,
+    "employers": 0.0,
+    "federal": 0.0,
+    "consumption": 0.0,
+    "pensioners": 0.0,
+    "other": 0.0
    },
    "2051_2070": {
-    "employees": 0,
-    "employers": 0,
-    "federal": 0,
-    "consumption": 0,
-    "pensioners": 0,
-    "other": 0
+    "employees": 0.0,
+    "employers": 0.0,
+    "federal": 0.0,
+    "consumption": 0.0,
+    "pensioners": 0.0,
+    "other": 0.0
    }
   },
   "starts": null,
@@ -46,7 +48,7 @@ export const REFERENCE = {
   "measures": [],
   "model": {
    "version": "1.1.0",
-   "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+   "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
    "data_as_of": "2025-12-31"
   }
  },
@@ -220,25 +222,99 @@ export const PEOPLE = [
  }
 ];
 
-/** Alle, als die man die Vorschau ansehen oder auf dem Laptop angemeldet sein kann. */
+/** Alle, als die man die Vorschau ansehen oder angemeldet sein kann. */
 export const ACCOUNTS = [
-  { id: "beispiel-team", name: "Beispielperson T", what: "Team", role: "team" },
-  { id: "beispiel-team-2", name: "Beispielperson U", what: "Team, zweite Person", role: "team" },
-  ...PEOPLE.map(({ id, name }) => ({ id, name, what: "bestätigte Person mit einem Vorschlag", role: "member", verified: true })),
-  { id: "beispiel-h", name: "Beispielperson H", what: "Konto, Bestätigung wartet", role: "member", pending: true },
-  { id: "beispiel-i", name: "Beispielperson I", what: "Konto, noch nicht bestätigt", role: "member" },
-  { id: "beispiel-j", name: "Beispielperson J", what: "gesperrt", role: "member", blocked: true },
+ {
+  "id": "beispiel-team",
+  "name": "Beispielperson T",
+  "what": "Team",
+  "role": "team"
+ },
+ {
+  "id": "beispiel-team-2",
+  "name": "Beispielperson U",
+  "what": "Team, zweite Person",
+  "role": "team"
+ },
+ {
+  "id": "beispiel-a",
+  "name": "Beispielperson A",
+  "what": "bestätigte Person mit einem Vorschlag",
+  "role": "member",
+  "verified": true
+ },
+ {
+  "id": "beispiel-b",
+  "name": "Beispielperson B",
+  "what": "bestätigte Person mit einem Vorschlag",
+  "role": "member",
+  "verified": true
+ },
+ {
+  "id": "beispiel-c",
+  "name": "Beispielperson C",
+  "what": "bestätigte Person mit einem Vorschlag",
+  "role": "member",
+  "verified": true
+ },
+ {
+  "id": "beispiel-d",
+  "name": "Beispielperson D",
+  "what": "bestätigte Person mit einem Vorschlag",
+  "role": "member",
+  "verified": true
+ },
+ {
+  "id": "beispiel-e",
+  "name": "Beispielperson E",
+  "what": "bestätigte Person mit einem Vorschlag",
+  "role": "member",
+  "verified": true
+ },
+ {
+  "id": "beispiel-f",
+  "name": "Beispielperson F",
+  "what": "bestätigte Person mit einem Vorschlag",
+  "role": "member",
+  "verified": true
+ },
+ {
+  "id": "beispiel-g",
+  "name": "Beispielperson G",
+  "what": "bestätigte Person mit einem Vorschlag",
+  "role": "member",
+  "verified": true
+ },
+ {
+  "id": "beispiel-h",
+  "name": "Beispielperson H",
+  "what": "Konto, Bestätigung wartet",
+  "role": "member",
+  "pending": true
+ },
+ {
+  "id": "beispiel-i",
+  "name": "Beispielperson I",
+  "what": "Konto, noch nicht bestätigt",
+  "role": "member"
+ },
+ {
+  "id": "beispiel-j",
+  "name": "Beispielperson J",
+  "what": "gesperrt",
+  "role": "member",
+  "blocked": true
+ }
 ];
 
-/** Veröffentlichte Vorschläge, einer je Person. A bis F sind kurz, G ist eine ganze Begründung. */
+/** Veröffentlichte Vorschläge, einer je Person. Die ersten sechs sind kurz, der letzte ist eine ganze Begründung. */
 export const PROPOSALS = [
  {
-  "key": "A",
   "code": "K7M2QX",
-  "kind": "proposal",
   "owner": "beispiel-a",
   "title": "Die Kosten auf alle verteilen",
   "summary": "Ab 2030 etwas höhere Lohnbeiträge und Mehrwertsteuer, dafür steigen die Renten etwas langsamer.",
+  "kind": "proposal",
   "editions": [
    {
     "number": 1,
@@ -284,7 +360,7 @@ export const PROPOSALS = [
    },
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    },
    "summary": "Ab 2030 etwas höhere Lohnbeiträge und Mehrwertsteuer, dafür steigen die Renten etwas langsamer.",
@@ -391,7 +467,7 @@ export const PROPOSALS = [
      "federal": -0.101256,
      "consumption": 2.150014,
      "pensioners": 0.501265,
-     "other": 0
+     "other": 0.0
     },
     "2051_2070": {
      "employees": 1.505213,
@@ -399,7 +475,7 @@ export const PROPOSALS = [
      "federal": -0.368479,
      "consumption": 2.805978,
      "pensioners": 1.824154,
-     "other": 0
+     "other": 0.0
     }
    },
    "starts": 2030,
@@ -416,14 +492,14 @@ export const PROPOSALS = [
    ],
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    }
   },
   "result": {
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    },
    "runs": {
@@ -467,147 +543,6 @@ export const PROPOSALS = [
      }
     }
    },
-   "effects": [
-    {
-     "step": "m1",
-     "by_year": {
-      "2050": 69.6642,
-      "2070": 151.5339
-     },
-     "who_pays": {
-      "2030_2050": {
-       "employees": 1.160863,
-       "employers": 1.160863,
-       "federal": 0,
-       "consumption": 0,
-       "pensioners": 0,
-       "other": 0
-      },
-      "2051_2070": {
-       "employees": 1.505213,
-       "employers": 1.505213,
-       "federal": 0,
-       "consumption": 0,
-       "pensioners": 0,
-       "other": 0
-      }
-     },
-     "legal": {
-      "path": "law",
-      "articles": [
-       "Art. 5 und 13 AHVG"
-      ]
-     }
-    },
-    {
-     "step": "m2",
-     "by_year": {
-      "2050": 64.6491,
-      "2070": 141.2491
-     },
-     "who_pays": {
-      "2030_2050": {
-       "employees": 0,
-       "employers": 0,
-       "federal": 0,
-       "consumption": 2.150014,
-       "pensioners": 0,
-       "other": 0
-      },
-      "2051_2070": {
-       "employees": 0,
-       "employers": 0,
-       "federal": 0,
-       "consumption": 2.805978,
-       "pensioners": 0,
-       "other": 0
-      }
-     },
-     "legal": {
-      "path": "constitution",
-      "articles": [
-       "Art. 130 BV"
-      ]
-     }
-    },
-    {
-     "step": "m3",
-     "by_year": {
-      "2050": 11.196,
-      "2070": 44.6384
-     },
-     "who_pays": {
-      "2030_2050": {
-       "employees": 0,
-       "employers": 0,
-       "federal": -0.101256,
-       "consumption": 0,
-       "pensioners": 0.501265,
-       "other": 0
-      },
-      "2051_2070": {
-       "employees": 0,
-       "employers": 0,
-       "federal": -0.368479,
-       "consumption": 0,
-       "pensioners": 1.824154,
-       "other": 0
-      }
-     },
-     "legal": {
-      "path": "law",
-      "articles": [
-       "Art. 33ter AHVG"
-      ]
-     }
-    },
-    {
-     "step": "together",
-     "by_year": {
-      "2050": 1.4957,
-      "2070": 5.4568
-     }
-    }
-   ],
-   "who_pays": {
-    "2030_2050": {
-     "employees": 1.160863,
-     "employers": 1.160863,
-     "federal": -0.101256,
-     "consumption": 2.150014,
-     "pensioners": 0.501265,
-     "other": 0
-    },
-    "2051_2070": {
-     "employees": 1.505213,
-     "employers": 1.505213,
-     "federal": -0.368479,
-     "consumption": 2.805978,
-     "pensioners": 1.824154,
-     "other": 0
-    }
-   },
-   "pension": {
-    "2030": {
-     "with": 1959.809,
-     "without": 1959.809
-    },
-    "2040": {
-     "with": 1989.715,
-     "without": 1996.415
-    },
-    "2050": {
-     "with": 2024.513,
-     "without": 2048.543
-    },
-    "2070": {
-     "with": 2161.689,
-     "without": 2216.102
-    }
-   },
-   "placeholders": {},
-   "turning_points": {},
-   "computed_at": "2027-03-01T10:00:00.000Z",
    "without": {
     "base": {
      "years": {
@@ -648,16 +583,156 @@ export const PROPOSALS = [
       "fund_below_one_expenditure_first": 2027
      }
     }
-   }
+   },
+   "effects": [
+    {
+     "step": "m1",
+     "by_year": {
+      "2050": 69.6642,
+      "2070": 151.5339
+     },
+     "who_pays": {
+      "2030_2050": {
+       "employees": 1.160863,
+       "employers": 1.160863,
+       "federal": 0.0,
+       "consumption": 0.0,
+       "pensioners": 0.0,
+       "other": 0.0
+      },
+      "2051_2070": {
+       "employees": 1.505213,
+       "employers": 1.505213,
+       "federal": 0.0,
+       "consumption": 0.0,
+       "pensioners": 0.0,
+       "other": 0.0
+      }
+     },
+     "legal": {
+      "path": "law",
+      "articles": [
+       "Art. 5 und 13 AHVG"
+      ]
+     }
+    },
+    {
+     "step": "m2",
+     "by_year": {
+      "2050": 64.6491,
+      "2070": 141.2491
+     },
+     "who_pays": {
+      "2030_2050": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": 0.0,
+       "consumption": 2.150014,
+       "pensioners": 0.0,
+       "other": 0.0
+      },
+      "2051_2070": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": 0.0,
+       "consumption": 2.805978,
+       "pensioners": 0.0,
+       "other": 0.0
+      }
+     },
+     "legal": {
+      "path": "constitution",
+      "articles": [
+       "Art. 130 BV"
+      ]
+     }
+    },
+    {
+     "step": "m3",
+     "by_year": {
+      "2050": 11.196,
+      "2070": 44.6384
+     },
+     "who_pays": {
+      "2030_2050": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": -0.101256,
+       "consumption": 0.0,
+       "pensioners": 0.501265,
+       "other": 0.0
+      },
+      "2051_2070": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": -0.368479,
+       "consumption": 0.0,
+       "pensioners": 1.824154,
+       "other": 0.0
+      }
+     },
+     "legal": {
+      "path": "law",
+      "articles": [
+       "Art. 33ter AHVG"
+      ]
+     }
+    },
+    {
+     "step": "together",
+     "by_year": {
+      "2050": 1.4957,
+      "2070": 5.4568
+     }
+    }
+   ],
+   "who_pays": {
+    "2030_2050": {
+     "employees": 1.160863,
+     "employers": 1.160863,
+     "federal": -0.101256,
+     "consumption": 2.150014,
+     "pensioners": 0.501265,
+     "other": 0.0
+    },
+    "2051_2070": {
+     "employees": 1.505213,
+     "employers": 1.505213,
+     "federal": -0.368479,
+     "consumption": 2.805978,
+     "pensioners": 1.824154,
+     "other": 0.0
+    }
+   },
+   "pension": {
+    "2030": {
+     "with": 1959.809,
+     "without": 1959.809
+    },
+    "2040": {
+     "with": 1989.715,
+     "without": 1996.415
+    },
+    "2050": {
+     "with": 2024.513,
+     "without": 2048.543
+    },
+    "2070": {
+     "with": 2161.689,
+     "without": 2216.102
+    }
+   },
+   "placeholders": {},
+   "turning_points": {},
+   "computed_at": "2027-03-12T09:00:00.000Z"
   }
  },
  {
-  "key": "B",
   "code": "R4TW8H",
-  "kind": "proposal",
   "owner": "beispiel-b",
   "title": "Länger arbeiten: 66, später 67",
   "summary": "Das Rentenalter steigt ab 2030 in kleinen Schritten auf 66 und ab 2036 auf 67.",
+  "kind": "proposal",
   "editions": [
    {
     "number": 1,
@@ -702,7 +777,7 @@ export const PROPOSALS = [
    },
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    },
    "summary": "Das Rentenalter steigt ab 2030 in kleinen Schritten auf 66 und ab 2036 auf 67.",
@@ -798,14 +873,14 @@ export const PROPOSALS = [
    ],
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    }
   },
   "result": {
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    },
    "runs": {
@@ -849,6 +924,47 @@ export const PROPOSALS = [
      }
     }
    },
+   "without": {
+    "base": {
+     "years": {
+      "from": 2025,
+      "to": 2070
+     },
+     "yearly": {
+      "fund_ratio": [113.1706, 103.1559, 98.6117, 96.2191, 90.735, 87.2366, 79.9312, 75.6667, 68.4072, 63.9022, 56.3913, 51.6496, 44.4634, 39.8393, 33.708, 29.7511, 23.8273, 19.8531, 14.5811, 10.8999, 5.7915, 1.9267, -2.9022, -6.7123, -11.3693, -15.1954, -19.7875, -23.845, -28.2748, -32.3974, -36.8285, -41.3185, -46.0586, -51.2124, -56.1275, -61.4276, -66.1708, -71.6788, -76.3573, -82.0095, -86.5252, -92.209, -96.4324, -102.1715, -106.1436, -111.815]
+     },
+     "landmarks": {
+      "fund_used_up_first": 2045,
+      "fund_below_one_expenditure_first": 2027
+     }
+    },
+    "low": {
+     "years": {
+      "from": 2025,
+      "to": 2070
+     },
+     "yearly": {
+      "fund_ratio": [113.1706, 102.892, 97.9323, 94.831, 88.3425, 83.4922, 74.605, 68.2731, 58.7944, 51.4745, 41.1536, 32.7961, 22.1329, 13.0209, 2.628, -6.7631, -17.4077, -27.6982, -38.5145, -49.5185, -60.6258, -72.7553, -84.4892, -97.7201, -109.877, -124.3388, -136.8918, -152.792, -166.2779, -183.3911, -197.1754, -215.7403, -229.7954, -250.2232, -265.9307, -287.9943, -303.5796, -326.9427, -343.0702, -367.8797, -384.5031, -410.7009, -427.172, -454.9157, -471.7815, -500.6671]
+     },
+     "landmarks": {
+      "fund_used_up_first": 2039,
+      "fund_below_one_expenditure_first": 2027
+     }
+    },
+    "high": {
+     "years": {
+      "from": 2025,
+      "to": 2070
+     },
+     "yearly": {
+      "fund_ratio": [113.1706, 103.3654, 99.2212, 97.5234, 92.9784, 90.7508, 84.9255, 82.5753, 77.3565, 75.4309, 70.4685, 68.981, 64.863, 64.1906, 61.7626, 62.5031, 60.5676, 61.9327, 61.2506, 63.6587, 63.4288, 66.3543, 67.0831, 70.9339, 72.2388, 76.9683, 78.6012, 83.9554, 86.5286, 92.6033, 95.2784, 101.6942, 103.8449, 110.3236, 113.2773, 120.5033, 123.3681, 130.9229, 134.0547, 142.1031, 145.5793, 154.2335, 157.728, 166.9945, 170.8786, 180.6917]
+     },
+     "landmarks": {
+      "fund_used_up_first": null,
+      "fund_below_one_expenditure_first": 2027
+     }
+    }
+   },
    "effects": [
     {
      "step": "m1",
@@ -884,8 +1000,8 @@ export const PROPOSALS = [
     {
      "step": "together",
      "by_year": {
-      "2050": 0,
-      "2070": 0
+      "2050": 0.0,
+      "2070": -0.0
      }
     }
    ],
@@ -927,57 +1043,15 @@ export const PROPOSALS = [
    },
    "placeholders": {},
    "turning_points": {},
-   "computed_at": "2027-03-01T10:00:00.000Z",
-   "without": {
-    "base": {
-     "years": {
-      "from": 2025,
-      "to": 2070
-     },
-     "yearly": {
-      "fund_ratio": [113.1706, 103.1559, 98.6117, 96.2191, 90.735, 87.2366, 79.9312, 75.6667, 68.4072, 63.9022, 56.3913, 51.6496, 44.4634, 39.8393, 33.708, 29.7511, 23.8273, 19.8531, 14.5811, 10.8999, 5.7915, 1.9267, -2.9022, -6.7123, -11.3693, -15.1954, -19.7875, -23.845, -28.2748, -32.3974, -36.8285, -41.3185, -46.0586, -51.2124, -56.1275, -61.4276, -66.1708, -71.6788, -76.3573, -82.0095, -86.5252, -92.209, -96.4324, -102.1715, -106.1436, -111.815]
-     },
-     "landmarks": {
-      "fund_used_up_first": 2045,
-      "fund_below_one_expenditure_first": 2027
-     }
-    },
-    "low": {
-     "years": {
-      "from": 2025,
-      "to": 2070
-     },
-     "yearly": {
-      "fund_ratio": [113.1706, 102.892, 97.9323, 94.831, 88.3425, 83.4922, 74.605, 68.2731, 58.7944, 51.4745, 41.1536, 32.7961, 22.1329, 13.0209, 2.628, -6.7631, -17.4077, -27.6982, -38.5145, -49.5185, -60.6258, -72.7553, -84.4892, -97.7201, -109.877, -124.3388, -136.8918, -152.792, -166.2779, -183.3911, -197.1754, -215.7403, -229.7954, -250.2232, -265.9307, -287.9943, -303.5796, -326.9427, -343.0702, -367.8797, -384.5031, -410.7009, -427.172, -454.9157, -471.7815, -500.6671]
-     },
-     "landmarks": {
-      "fund_used_up_first": 2039,
-      "fund_below_one_expenditure_first": 2027
-     }
-    },
-    "high": {
-     "years": {
-      "from": 2025,
-      "to": 2070
-     },
-     "yearly": {
-      "fund_ratio": [113.1706, 103.3654, 99.2212, 97.5234, 92.9784, 90.7508, 84.9255, 82.5753, 77.3565, 75.4309, 70.4685, 68.981, 64.863, 64.1906, 61.7626, 62.5031, 60.5676, 61.9327, 61.2506, 63.6587, 63.4288, 66.3543, 67.0831, 70.9339, 72.2388, 76.9683, 78.6012, 83.9554, 86.5286, 92.6033, 95.2784, 101.6942, 103.8449, 110.3236, 113.2773, 120.5033, 123.3681, 130.9229, 134.0547, 142.1031, 145.5793, 154.2335, 157.728, 166.9945, 170.8786, 180.6917]
-     },
-     "landmarks": {
-      "fund_used_up_first": null,
-      "fund_below_one_expenditure_first": 2027
-     }
-    }
-   }
+   "computed_at": "2027-04-28T09:00:00.000Z"
   }
  },
  {
-  "key": "C",
   "code": "N9CF3P",
-  "kind": "proposal",
   "owner": "beispiel-c",
   "title": "Volle Renten für Ehepaare, bezahlt mit Lohnbeiträgen",
   "summary": "Ehepaare bekommen ab 2030 zwei volle Renten. Dafür steigen die Lohnbeiträge.",
+  "kind": "proposal",
   "editions": [
    {
     "number": 1,
@@ -1012,7 +1086,7 @@ export const PROPOSALS = [
    },
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    },
    "summary": "Ehepaare bekommen ab 2030 zwei volle Renten. Dafür steigen die Lohnbeiträge.",
@@ -1097,17 +1171,17 @@ export const PROPOSALS = [
      "employees": 3.192374,
      "employers": 3.192374,
      "federal": 0.906526,
-     "consumption": 0,
+     "consumption": 0.0,
      "pensioners": -4.487752,
-     "other": 0
+     "other": 0.0
     },
     "2051_2070": {
      "employees": 4.139337,
      "employers": 4.139337,
      "federal": 1.163508,
-     "consumption": 0,
+     "consumption": 0.0,
      "pensioners": -5.759942,
-     "other": 0
+     "other": 0.0
     }
    },
    "starts": 2030,
@@ -1122,14 +1196,14 @@ export const PROPOSALS = [
    ],
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    }
   },
   "result": {
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    },
    "runs": {
@@ -1173,116 +1247,6 @@ export const PROPOSALS = [
      }
     }
    },
-   "effects": [
-    {
-     "step": "m1",
-     "by_year": {
-      "2050": -101.7426,
-      "2070": -216.1093
-     },
-     "who_pays": {
-      "2030_2050": {
-       "employees": 0,
-       "employers": 0,
-       "federal": 0.906526,
-       "consumption": 0,
-       "pensioners": -4.487752,
-       "other": 0
-      },
-      "2051_2070": {
-       "employees": 0,
-       "employers": 0,
-       "federal": 1.163508,
-       "consumption": 0,
-       "pensioners": -5.759942,
-       "other": 0
-      }
-     },
-     "legal": {
-      "path": "law",
-      "articles": [
-       "Art. 35 AHVG"
-      ]
-     }
-    },
-    {
-     "step": "m2",
-     "by_year": {
-      "2050": 191.4766,
-      "2070": 414.3697
-     },
-     "who_pays": {
-      "2030_2050": {
-       "employees": 3.192374,
-       "employers": 3.192374,
-       "federal": 0,
-       "consumption": 0,
-       "pensioners": 0,
-       "other": 0
-      },
-      "2051_2070": {
-       "employees": 4.139337,
-       "employers": 4.139337,
-       "federal": 0,
-       "consumption": 0,
-       "pensioners": 0,
-       "other": 0
-      }
-     },
-     "legal": {
-      "path": "law",
-      "articles": [
-       "Art. 5 und 13 AHVG"
-      ]
-     }
-    },
-    {
-     "step": "together",
-     "by_year": {
-      "2050": -10.0084,
-      "2070": -19.5419
-     }
-    }
-   ],
-   "who_pays": {
-    "2030_2050": {
-     "employees": 3.192374,
-     "employers": 3.192374,
-     "federal": 0.906526,
-     "consumption": 0,
-     "pensioners": -4.487752,
-     "other": 0
-    },
-    "2051_2070": {
-     "employees": 4.139337,
-     "employers": 4.139337,
-     "federal": 1.163508,
-     "consumption": 0,
-     "pensioners": -5.759942,
-     "other": 0
-    }
-   },
-   "pension": {
-    "2030": {
-     "with": 2085.168,
-     "without": 1959.809
-    },
-    "2040": {
-     "with": 2121.068,
-     "without": 1996.415
-    },
-    "2050": {
-     "with": 2176.909,
-     "without": 2048.543
-    },
-    "2070": {
-     "with": 2355.382,
-     "without": 2216.102
-    }
-   },
-   "placeholders": {},
-   "turning_points": {},
-   "computed_at": "2027-03-01T10:00:00.000Z",
    "without": {
     "base": {
      "years": {
@@ -1323,16 +1287,125 @@ export const PROPOSALS = [
       "fund_below_one_expenditure_first": 2027
      }
     }
-   }
+   },
+   "effects": [
+    {
+     "step": "m1",
+     "by_year": {
+      "2050": -101.7426,
+      "2070": -216.1093
+     },
+     "who_pays": {
+      "2030_2050": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": 0.906526,
+       "consumption": 0.0,
+       "pensioners": -4.487752,
+       "other": 0.0
+      },
+      "2051_2070": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": 1.163508,
+       "consumption": 0.0,
+       "pensioners": -5.759942,
+       "other": 0.0
+      }
+     },
+     "legal": {
+      "path": "law",
+      "articles": [
+       "Art. 35 AHVG"
+      ]
+     }
+    },
+    {
+     "step": "m2",
+     "by_year": {
+      "2050": 191.4766,
+      "2070": 414.3697
+     },
+     "who_pays": {
+      "2030_2050": {
+       "employees": 3.192374,
+       "employers": 3.192374,
+       "federal": 0.0,
+       "consumption": 0.0,
+       "pensioners": 0.0,
+       "other": 0.0
+      },
+      "2051_2070": {
+       "employees": 4.139337,
+       "employers": 4.139337,
+       "federal": 0.0,
+       "consumption": 0.0,
+       "pensioners": 0.0,
+       "other": 0.0
+      }
+     },
+     "legal": {
+      "path": "law",
+      "articles": [
+       "Art. 5 und 13 AHVG"
+      ]
+     }
+    },
+    {
+     "step": "together",
+     "by_year": {
+      "2050": -10.0084,
+      "2070": -19.5419
+     }
+    }
+   ],
+   "who_pays": {
+    "2030_2050": {
+     "employees": 3.192374,
+     "employers": 3.192374,
+     "federal": 0.906526,
+     "consumption": 0.0,
+     "pensioners": -4.487752,
+     "other": 0.0
+    },
+    "2051_2070": {
+     "employees": 4.139337,
+     "employers": 4.139337,
+     "federal": 1.163508,
+     "consumption": 0.0,
+     "pensioners": -5.759942,
+     "other": 0.0
+    }
+   },
+   "pension": {
+    "2030": {
+     "with": 2085.168,
+     "without": 1959.809
+    },
+    "2040": {
+     "with": 2121.068,
+     "without": 1996.415
+    },
+    "2050": {
+     "with": 2176.909,
+     "without": 2048.543
+    },
+    "2070": {
+     "with": 2355.382,
+     "without": 2216.102
+    }
+   },
+   "placeholders": {},
+   "turning_points": {},
+   "computed_at": "2027-04-09T09:00:00.000Z"
   }
  },
  {
-  "key": "D",
   "code": "H6XV2D",
-  "kind": "proposal",
   "owner": "beispiel-d",
   "title": "Renten näher an den Preisen, 45 Beitragsjahre",
   "summary": "Die Renten folgen ab 2030 stärker den Preisen, und eine volle Rente braucht ein Beitragsjahr mehr.",
+  "kind": "proposal",
   "editions": [
    {
     "number": 1,
@@ -1362,7 +1435,7 @@ export const PROPOSALS = [
    },
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    },
    "summary": "Die Renten folgen ab 2030 stärker den Preisen, und eine volle Rente braucht ein Beitragsjahr mehr.",
@@ -1443,20 +1516,20 @@ export const PROPOSALS = [
    "pension_2050": -75.512,
    "who_pays": {
     "2030_2050": {
-     "employees": 0,
-     "employers": 0,
+     "employees": 0.0,
+     "employers": 0.0,
      "federal": -0.319921,
-     "consumption": 0,
+     "consumption": 0.0,
      "pensioners": 1.583767,
-     "other": 0
+     "other": 0.0
     },
     "2051_2070": {
-     "employees": 0,
-     "employers": 0,
+     "employees": 0.0,
+     "employers": 0.0,
      "federal": -1.12457,
-     "consumption": 0,
+     "consumption": 0.0,
      "pensioners": 5.567178,
-     "other": 0
+     "other": 0.0
     }
    },
    "starts": 2030,
@@ -1470,14 +1543,14 @@ export const PROPOSALS = [
    ],
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    }
   },
   "result": {
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    },
    "runs": {
@@ -1521,116 +1594,6 @@ export const PROPOSALS = [
      }
     }
    },
-   "effects": [
-    {
-     "step": "m1",
-     "by_year": {
-      "2050": 29.5085,
-      "2070": 120.2554
-     },
-     "who_pays": {
-      "2030_2050": {
-       "employees": 0,
-       "employers": 0,
-       "federal": -0.260263,
-       "consumption": 0,
-       "pensioners": 1.288433,
-       "other": 0
-      },
-      "2051_2070": {
-       "employees": 0,
-       "employers": 0,
-       "federal": -0.953149,
-       "consumption": 0,
-       "pensioners": 4.718557,
-       "other": 0
-      }
-     },
-     "legal": {
-      "path": "law",
-      "articles": [
-       "Art. 33ter AHVG"
-      ]
-     }
-    },
-    {
-     "step": "m2",
-     "by_year": {
-      "2050": 6.7632,
-      "2070": 23.5559
-     },
-     "who_pays": {
-      "2030_2050": {
-       "employees": 0,
-       "employers": 0,
-       "federal": -0.061014,
-       "consumption": 0,
-       "pensioners": 0.302049,
-       "other": 0
-      },
-      "2051_2070": {
-       "employees": 0,
-       "employers": 0,
-       "federal": -0.180316,
-       "consumption": 0,
-       "pensioners": 0.892654,
-       "other": 0
-      }
-     },
-     "legal": {
-      "path": "law",
-      "articles": [
-       "Art. 29ter AHVG"
-      ]
-     }
-    },
-    {
-     "step": "together",
-     "by_year": {
-      "2050": 0.2466,
-      "2070": 1.5426
-     }
-    }
-   ],
-   "who_pays": {
-    "2030_2050": {
-     "employees": 0,
-     "employers": 0,
-     "federal": -0.319921,
-     "consumption": 0,
-     "pensioners": 1.583767,
-     "other": 0
-    },
-    "2051_2070": {
-     "employees": 0,
-     "employers": 0,
-     "federal": -1.12457,
-     "consumption": 0,
-     "pensioners": 5.567178,
-     "other": 0
-    }
-   },
-   "pension": {
-    "2030": {
-     "with": 1959.48,
-     "without": 1959.809
-    },
-    "2040": {
-     "with": 1961.115,
-     "without": 1996.415
-    },
-    "2050": {
-     "with": 1973.03,
-     "without": 2048.543
-    },
-    "2070": {
-     "with": 2055.938,
-     "without": 2216.102
-    }
-   },
-   "placeholders": {},
-   "turning_points": {},
-   "computed_at": "2027-03-01T10:00:00.000Z",
    "without": {
     "base": {
      "years": {
@@ -1671,16 +1634,125 @@ export const PROPOSALS = [
       "fund_below_one_expenditure_first": 2027
      }
     }
-   }
+   },
+   "effects": [
+    {
+     "step": "m1",
+     "by_year": {
+      "2050": 29.5085,
+      "2070": 120.2554
+     },
+     "who_pays": {
+      "2030_2050": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": -0.260263,
+       "consumption": 0.0,
+       "pensioners": 1.288433,
+       "other": 0.0
+      },
+      "2051_2070": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": -0.953149,
+       "consumption": 0.0,
+       "pensioners": 4.718557,
+       "other": 0.0
+      }
+     },
+     "legal": {
+      "path": "law",
+      "articles": [
+       "Art. 33ter AHVG"
+      ]
+     }
+    },
+    {
+     "step": "m2",
+     "by_year": {
+      "2050": 6.7632,
+      "2070": 23.5559
+     },
+     "who_pays": {
+      "2030_2050": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": -0.061014,
+       "consumption": 0.0,
+       "pensioners": 0.302049,
+       "other": 0.0
+      },
+      "2051_2070": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": -0.180316,
+       "consumption": 0.0,
+       "pensioners": 0.892654,
+       "other": 0.0
+      }
+     },
+     "legal": {
+      "path": "law",
+      "articles": [
+       "Art. 29ter AHVG"
+      ]
+     }
+    },
+    {
+     "step": "together",
+     "by_year": {
+      "2050": 0.2466,
+      "2070": 1.5426
+     }
+    }
+   ],
+   "who_pays": {
+    "2030_2050": {
+     "employees": 0.0,
+     "employers": 0.0,
+     "federal": -0.319921,
+     "consumption": 0.0,
+     "pensioners": 1.583767,
+     "other": 0.0
+    },
+    "2051_2070": {
+     "employees": 0.0,
+     "employers": 0.0,
+     "federal": -1.12457,
+     "consumption": 0.0,
+     "pensioners": 5.567178,
+     "other": 0.0
+    }
+   },
+   "pension": {
+    "2030": {
+     "with": 1959.48,
+     "without": 1959.809
+    },
+    "2040": {
+     "with": 1961.115,
+     "without": 1996.415
+    },
+    "2050": {
+     "with": 1973.03,
+     "without": 2048.543
+    },
+    "2070": {
+     "with": 2055.938,
+     "without": 2216.102
+    }
+   },
+   "placeholders": {},
+   "turning_points": {},
+   "computed_at": "2027-03-18T09:00:00.000Z"
   }
  },
  {
-  "key": "E",
   "code": "T3JQ7M",
-  "kind": "proposal",
   "owner": "beispiel-e",
   "title": "Mehr Geld vom Bund",
   "summary": "Der Bund übernimmt ab 2030 ein Viertel der Ausgaben statt ein Fünftel.",
+  "kind": "proposal",
   "editions": [
    {
     "number": 1,
@@ -1703,7 +1775,7 @@ export const PROPOSALS = [
    },
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    },
    "summary": "Der Bund übernimmt ab 2030 ein Viertel der Ausgaben statt ein Fünftel.",
@@ -1768,23 +1840,23 @@ export const PROPOSALS = [
     "2050": [-1.2378, 21.9276],
     "2070": [-28.4281, 47.518]
    },
-   "pension_2050": 0,
+   "pension_2050": 0.0,
    "who_pays": {
     "2030_2050": {
-     "employees": 0,
-     "employers": 0,
+     "employees": 0.0,
+     "employers": 0.0,
      "federal": 3.632542,
-     "consumption": 0,
-     "pensioners": 0,
-     "other": 0
+     "consumption": 0.0,
+     "pensioners": 0.0,
+     "other": 0.0
     },
     "2051_2070": {
-     "employees": 0,
-     "employers": 0,
+     "employees": 0.0,
+     "employers": 0.0,
      "federal": 4.659188,
-     "consumption": 0,
-     "pensioners": 0,
-     "other": 0
+     "consumption": 0.0,
+     "pensioners": 0.0,
+     "other": 0.0
     }
    },
    "starts": 2030,
@@ -1797,14 +1869,14 @@ export const PROPOSALS = [
    ],
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    }
   },
   "result": {
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    },
    "runs": {
@@ -1840,7 +1912,7 @@ export const PROPOSALS = [
       "to": 2070
      },
      "yearly": {
-      "fund_ratio": [113.1706, 103.3654, 99.2212, 97.5234, 92.9784, 95.6233, 94.5633, 97.1534, 96.5712, 99.7208, 99.2322, 102.998, 103.3046, 108.1257, 110.2797, 116.7623, 119.0346, 126.2663, 129.9442, 138.4021, 142.1335, 151.1428, 155.9945, 166.1776, 171.4228, 182.7299, 187.9972, 200.1195, 206.5888, 219.5066, 225.656, 238.993, 244.132, 257.8132, 264.4297, 279.2453, 285.3463, 300.6082, 306.9985, 322.9674, 329.7224, 346.5287, 353, 370.6972, 377.5975, 395.9829]
+      "fund_ratio": [113.1706, 103.3654, 99.2212, 97.5234, 92.9784, 95.6233, 94.5633, 97.1534, 96.5712, 99.7208, 99.2322, 102.998, 103.3046, 108.1257, 110.2797, 116.7623, 119.0346, 126.2663, 129.9442, 138.4021, 142.1335, 151.1428, 155.9945, 166.1776, 171.4228, 182.7299, 187.9972, 200.1195, 206.5888, 219.5066, 225.656, 238.993, 244.132, 257.8132, 264.4297, 279.2453, 285.3463, 300.6082, 306.9985, 322.9674, 329.7224, 346.5287, 353.0, 370.6972, 377.5975, 395.9829]
      },
      "landmarks": {
       "fund_used_up_first": null,
@@ -1848,85 +1920,6 @@ export const PROPOSALS = [
      }
     }
    },
-   "effects": [
-    {
-     "step": "m1",
-     "by_year": {
-      "2050": 109.464,
-      "2070": 236.1959
-     },
-     "who_pays": {
-      "2030_2050": {
-       "employees": 0,
-       "employers": 0,
-       "federal": 3.632542,
-       "consumption": 0,
-       "pensioners": 0,
-       "other": 0
-      },
-      "2051_2070": {
-       "employees": 0,
-       "employers": 0,
-       "federal": 4.659188,
-       "consumption": 0,
-       "pensioners": 0,
-       "other": 0
-      }
-     },
-     "legal": {
-      "path": "law",
-      "articles": [
-       "Art. 103 AHVG"
-      ]
-     }
-    },
-    {
-     "step": "together",
-     "by_year": {
-      "2050": 0,
-      "2070": 0
-     }
-    }
-   ],
-   "who_pays": {
-    "2030_2050": {
-     "employees": 0,
-     "employers": 0,
-     "federal": 3.632542,
-     "consumption": 0,
-     "pensioners": 0,
-     "other": 0
-    },
-    "2051_2070": {
-     "employees": 0,
-     "employers": 0,
-     "federal": 4.659188,
-     "consumption": 0,
-     "pensioners": 0,
-     "other": 0
-    }
-   },
-   "pension": {
-    "2030": {
-     "with": 1959.809,
-     "without": 1959.809
-    },
-    "2040": {
-     "with": 1996.415,
-     "without": 1996.415
-    },
-    "2050": {
-     "with": 2048.543,
-     "without": 2048.543
-    },
-    "2070": {
-     "with": 2216.102,
-     "without": 2216.102
-    }
-   },
-   "placeholders": {},
-   "turning_points": {},
-   "computed_at": "2027-03-01T10:00:00.000Z",
    "without": {
     "base": {
      "years": {
@@ -1967,16 +1960,94 @@ export const PROPOSALS = [
       "fund_below_one_expenditure_first": 2027
      }
     }
-   }
+   },
+   "effects": [
+    {
+     "step": "m1",
+     "by_year": {
+      "2050": 109.464,
+      "2070": 236.1959
+     },
+     "who_pays": {
+      "2030_2050": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": 3.632542,
+       "consumption": 0.0,
+       "pensioners": 0.0,
+       "other": 0.0
+      },
+      "2051_2070": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": 4.659188,
+       "consumption": 0.0,
+       "pensioners": 0.0,
+       "other": 0.0
+      }
+     },
+     "legal": {
+      "path": "law",
+      "articles": [
+       "Art. 103 AHVG"
+      ]
+     }
+    },
+    {
+     "step": "together",
+     "by_year": {
+      "2050": -0.0,
+      "2070": 0.0
+     }
+    }
+   ],
+   "who_pays": {
+    "2030_2050": {
+     "employees": 0.0,
+     "employers": 0.0,
+     "federal": 3.632542,
+     "consumption": 0.0,
+     "pensioners": 0.0,
+     "other": 0.0
+    },
+    "2051_2070": {
+     "employees": 0.0,
+     "employers": 0.0,
+     "federal": 4.659188,
+     "consumption": 0.0,
+     "pensioners": 0.0,
+     "other": 0.0
+    }
+   },
+   "pension": {
+    "2030": {
+     "with": 1959.809,
+     "without": 1959.809
+    },
+    "2040": {
+     "with": 1996.415,
+     "without": 1996.415
+    },
+    "2050": {
+     "with": 2048.543,
+     "without": 2048.543
+    },
+    "2070": {
+     "with": 2216.102,
+     "without": 2216.102
+    }
+   },
+   "placeholders": {},
+   "turning_points": {},
+   "computed_at": "2027-04-14T09:00:00.000Z"
   }
  },
  {
-  "key": "F",
   "code": "W8PD5K",
-  "kind": "proposal",
   "owner": "beispiel-f",
   "title": "Höhere Gutschriften für Eltern",
   "summary": "Wer Kinder grosszieht oder Angehörige pflegt, bekommt ab 2030 höhere Gutschriften für die Rente.",
+  "kind": "proposal",
   "editions": [
    {
     "number": 1,
@@ -1999,7 +2070,7 @@ export const PROPOSALS = [
    },
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    },
    "summary": "Wer Kinder grosszieht oder Angehörige pflegt, bekommt ab 2030 höhere Gutschriften für die Rente.",
@@ -2067,20 +2138,20 @@ export const PROPOSALS = [
    "pension_2050": 25.339,
    "who_pays": {
     "2030_2050": {
-     "employees": 0,
-     "employers": 0,
+     "employees": 0.0,
+     "employers": 0.0,
      "federal": 0.104803,
-     "consumption": 0,
+     "consumption": 0.0,
      "pensioners": -0.518826,
-     "other": 0
+     "other": 0.0
     },
     "2051_2070": {
-     "employees": 0,
-     "employers": 0,
+     "employees": 0.0,
+     "employers": 0.0,
      "federal": 0.274233,
-     "consumption": 0,
+     "consumption": 0.0,
      "pensioners": -1.35759,
-     "other": 0
+     "other": 0.0
     }
    },
    "starts": 2030,
@@ -2093,14 +2164,14 @@ export const PROPOSALS = [
    ],
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    }
   },
   "result": {
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    },
    "runs": {
@@ -2144,85 +2215,6 @@ export const PROPOSALS = [
      }
     }
    },
-   "effects": [
-    {
-     "step": "m1",
-     "by_year": {
-      "2050": -11.5345,
-      "2070": -36.7692
-     },
-     "who_pays": {
-      "2030_2050": {
-       "employees": 0,
-       "employers": 0,
-       "federal": 0.104803,
-       "consumption": 0,
-       "pensioners": -0.518826,
-       "other": 0
-      },
-      "2051_2070": {
-       "employees": 0,
-       "employers": 0,
-       "federal": 0.274233,
-       "consumption": 0,
-       "pensioners": -1.35759,
-       "other": 0
-      }
-     },
-     "legal": {
-      "path": "law",
-      "articles": [
-       "Art. 29sexies und 29septies AHVG"
-      ]
-     }
-    },
-    {
-     "step": "together",
-     "by_year": {
-      "2050": 0,
-      "2070": 0
-     }
-    }
-   ],
-   "who_pays": {
-    "2030_2050": {
-     "employees": 0,
-     "employers": 0,
-     "federal": 0.104803,
-     "consumption": 0,
-     "pensioners": -0.518826,
-     "other": 0
-    },
-    "2051_2070": {
-     "employees": 0,
-     "employers": 0,
-     "federal": 0.274233,
-     "consumption": 0,
-     "pensioners": -1.35759,
-     "other": 0
-    }
-   },
-   "pension": {
-    "2030": {
-     "with": 1961.715,
-     "without": 1959.809
-    },
-    "2040": {
-     "with": 2011.299,
-     "without": 1996.415
-    },
-    "2050": {
-     "with": 2073.881,
-     "without": 2048.543
-    },
-    "2070": {
-     "with": 2250.455,
-     "without": 2216.102
-    }
-   },
-   "placeholders": {},
-   "turning_points": {},
-   "computed_at": "2027-03-01T10:00:00.000Z",
    "without": {
     "base": {
      "years": {
@@ -2263,16 +2255,94 @@ export const PROPOSALS = [
       "fund_below_one_expenditure_first": 2027
      }
     }
-   }
+   },
+   "effects": [
+    {
+     "step": "m1",
+     "by_year": {
+      "2050": -11.5345,
+      "2070": -36.7692
+     },
+     "who_pays": {
+      "2030_2050": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": 0.104803,
+       "consumption": 0.0,
+       "pensioners": -0.518826,
+       "other": 0.0
+      },
+      "2051_2070": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": 0.274233,
+       "consumption": 0.0,
+       "pensioners": -1.35759,
+       "other": 0.0
+      }
+     },
+     "legal": {
+      "path": "law",
+      "articles": [
+       "Art. 29sexies und 29septies AHVG"
+      ]
+     }
+    },
+    {
+     "step": "together",
+     "by_year": {
+      "2050": 0.0,
+      "2070": 0.0
+     }
+    }
+   ],
+   "who_pays": {
+    "2030_2050": {
+     "employees": 0.0,
+     "employers": 0.0,
+     "federal": 0.104803,
+     "consumption": 0.0,
+     "pensioners": -0.518826,
+     "other": 0.0
+    },
+    "2051_2070": {
+     "employees": 0.0,
+     "employers": 0.0,
+     "federal": 0.274233,
+     "consumption": 0.0,
+     "pensioners": -1.35759,
+     "other": 0.0
+    }
+   },
+   "pension": {
+    "2030": {
+     "with": 1961.715,
+     "without": 1959.809
+    },
+    "2040": {
+     "with": 2011.299,
+     "without": 1996.415
+    },
+    "2050": {
+     "with": 2073.881,
+     "without": 2048.543
+    },
+    "2070": {
+     "with": 2250.455,
+     "without": 2216.102
+    }
+   },
+   "placeholders": {},
+   "turning_points": {},
+   "computed_at": "2027-05-03T09:00:00.000Z"
   }
  },
  {
-  "key": "G",
   "code": "Q5KB9T",
-  "kind": "proposal",
   "owner": "beispiel-g",
   "title": "Rentenalter 66 und etwas mehr Mehrwertsteuer",
   "summary": "Das Rentenalter steigt ab 2030 in vier Schritten auf 66. Dazu kommen 0,3 Punkte mehr Mehrwertsteuer.",
+  "kind": "proposal",
   "editions": [
    {
     "number": 1,
@@ -2309,7 +2379,7 @@ export const PROPOSALS = [
    },
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    },
    "summary": "Das Rentenalter steigt ab 2030 in vier Schritten auf 66. Dazu kommen 0,3 Punkte mehr Mehrwertsteuer.",
@@ -2645,7 +2715,7 @@ export const PROPOSALS = [
      "federal": -0.576959,
      "consumption": 1.292133,
      "pensioners": 2.856233,
-     "other": 0.00009
+     "other": 9e-05
     },
     "2051_2070": {
      "employees": 0.328387,
@@ -2669,14 +2739,14 @@ export const PROPOSALS = [
    ],
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    }
   },
   "result": {
    "model": {
     "version": "1.1.0",
-    "commit": "8c62491e6a65e349b77de07daced38ee211633aa",
+    "commit": "fbdcd433a2588c4c8588fc4b08cf33ceb75a3613",
     "data_as_of": "2025-12-31"
    },
    "runs": {
@@ -2720,119 +2790,6 @@ export const PROPOSALS = [
      }
     }
    },
-   "effects": [
-    {
-     "step": "m1",
-     "by_year": {
-      "2050": 83.7664,
-      "2070": 189.9256
-     },
-     "who_pays": {
-      "2030_2050": {
-       "employees": 0.216837,
-       "employers": 0.216837,
-       "federal": -0.576959,
-       "consumption": 0.001749,
-       "pensioners": 2.856233,
-       "other": 0.00009
-      },
-      "2051_2070": {
-       "employees": 0.328387,
-       "employers": 0.328387,
-       "federal": -0.833072,
-       "consumption": 0.009734,
-       "pensioners": 4.124116,
-       "other": 0.000498
-      }
-     },
-     "legal": {
-      "path": "law",
-      "articles": [
-       "Art. 21 AHVG"
-      ]
-     }
-    },
-    {
-     "step": "m2",
-     "by_year": {
-      "2050": 38.8123,
-      "2070": 85.0881
-     },
-     "who_pays": {
-      "2030_2050": {
-       "employees": 0,
-       "employers": 0,
-       "federal": 0,
-       "consumption": 1.290009,
-       "pensioners": 0,
-       "other": 0
-      },
-      "2051_2070": {
-       "employees": 0,
-       "employers": 0,
-       "federal": 0,
-       "consumption": 1.683587,
-       "pensioners": 0,
-       "other": 0
-      }
-     },
-     "legal": {
-      "path": "constitution",
-      "articles": [
-       "Art. 130 BV"
-      ]
-     }
-    },
-    {
-     "step": "together",
-     "by_year": {
-      "2050": 1.6638,
-      "2070": 2.5245
-     }
-    }
-   ],
-   "who_pays": {
-    "2030_2050": {
-     "employees": 0.216837,
-     "employers": 0.216837,
-     "federal": -0.576959,
-     "consumption": 1.292133,
-     "pensioners": 2.856233,
-     "other": 0.00009
-    },
-    "2051_2070": {
-     "employees": 0.328387,
-     "employers": 0.328387,
-     "federal": -0.833072,
-     "consumption": 1.695407,
-     "pensioners": 4.124116,
-     "other": 0.000498
-    }
-   },
-   "pension": {
-    "2030": {
-     "with": 1961.469,
-     "without": 1959.809
-    },
-    "2040": {
-     "with": 2000.38,
-     "without": 1996.415
-    },
-    "2050": {
-     "with": 2048.251,
-     "without": 2048.543
-    },
-    "2070": {
-     "with": 2211.964,
-     "without": 2216.102
-    }
-   },
-   "placeholders": {
-    "m fund_used_up_first ohne": 2045,
-    "need vat_points m1 2050": 0.232945
-   },
-   "turning_points": {},
-   "computed_at": "2027-03-01T10:00:00.000Z",
    "without": {
     "base": {
      "years": {
@@ -2873,7 +2830,120 @@ export const PROPOSALS = [
       "fund_below_one_expenditure_first": 2027
      }
     }
-   }
+   },
+   "effects": [
+    {
+     "step": "m1",
+     "by_year": {
+      "2050": 83.7664,
+      "2070": 189.9256
+     },
+     "who_pays": {
+      "2030_2050": {
+       "employees": 0.216837,
+       "employers": 0.216837,
+       "federal": -0.576959,
+       "consumption": 0.001749,
+       "pensioners": 2.856233,
+       "other": 9e-05
+      },
+      "2051_2070": {
+       "employees": 0.328387,
+       "employers": 0.328387,
+       "federal": -0.833072,
+       "consumption": 0.009734,
+       "pensioners": 4.124116,
+       "other": 0.000498
+      }
+     },
+     "legal": {
+      "path": "law",
+      "articles": [
+       "Art. 21 AHVG"
+      ]
+     }
+    },
+    {
+     "step": "m2",
+     "by_year": {
+      "2050": 38.8123,
+      "2070": 85.0881
+     },
+     "who_pays": {
+      "2030_2050": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": 0.0,
+       "consumption": 1.290009,
+       "pensioners": 0.0,
+       "other": 0.0
+      },
+      "2051_2070": {
+       "employees": 0.0,
+       "employers": 0.0,
+       "federal": 0.0,
+       "consumption": 1.683587,
+       "pensioners": 0.0,
+       "other": 0.0
+      }
+     },
+     "legal": {
+      "path": "constitution",
+      "articles": [
+       "Art. 130 BV"
+      ]
+     }
+    },
+    {
+     "step": "together",
+     "by_year": {
+      "2050": 1.6638,
+      "2070": 2.5245
+     }
+    }
+   ],
+   "who_pays": {
+    "2030_2050": {
+     "employees": 0.216837,
+     "employers": 0.216837,
+     "federal": -0.576959,
+     "consumption": 1.292133,
+     "pensioners": 2.856233,
+     "other": 9e-05
+    },
+    "2051_2070": {
+     "employees": 0.328387,
+     "employers": 0.328387,
+     "federal": -0.833072,
+     "consumption": 1.695407,
+     "pensioners": 4.124116,
+     "other": 0.000498
+    }
+   },
+   "pension": {
+    "2030": {
+     "with": 1961.469,
+     "without": 1959.809
+    },
+    "2040": {
+     "with": 2000.38,
+     "without": 1996.415
+    },
+    "2050": {
+     "with": 2048.251,
+     "without": 2048.543
+    },
+    "2070": {
+     "with": 2211.964,
+     "without": 2216.102
+    }
+   },
+   "placeholders": {
+    "m fund_used_up_first ohne": 2045,
+    "need vat_points m1 2050": 0.232945
+   },
+   "turning_points": {},
+   "computed_at": "2027-05-19T09:00:00.000Z"
   }
  }
 ];

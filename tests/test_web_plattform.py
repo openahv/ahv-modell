@@ -60,7 +60,11 @@ def frame_page(root: str, page: str) -> str:
 def dist(tmp_path: Path) -> Path:
     """A small finished website: two pages at the top, one in a folder, one script."""
     folder = tmp_path / "dist"
-    for name, root in {"index.html": "", "ueber.html": "", "entscheide/index.html": "../"}.items():
+    for name, root in {
+        "index.html": "",
+        "grenzen.html": "",
+        "entscheide/index.html": "../",
+    }.items():
         path = folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(frame_page(root, path.stem), encoding="utf-8", newline="\n")
@@ -212,17 +216,33 @@ def test_a_wrong_head_stops_the_build(
         plattform.build(dist, State("an", 1))
 
 
-def test_a_page_never_replaces_a_page_of_the_website(
+def test_a_page_replaces_an_old_one_only_if_it_says_so(
     dist: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Every old address keeps its page."""
+    """Every old address keeps its page, and off brings the old page back."""
     folder = tmp_path / "texts" / "de" / "plattform" / "seiten"
     folder.mkdir(parents=True)
-    text = "---\ntitle: A\ndescription: B\nstufe: 1\n---\n\n# A\n"
-    (folder / "ueber.md").write_text(text, encoding="utf-8")
+    head = "title: Neu\ndescription: B\nstufe: 2\n"
     monkeypatch.setattr(plattform, "TEXTS_DIR", tmp_path / "texts")
+    before = contents(dist)
+    page = folder / "index.md"
+    page.write_text(f"---\n{head}---\n\n# Neu\n", encoding="utf-8")
     with pytest.raises(PlatformError, match="hat schon eine Seite"):
-        plattform.build(dist, State("an", 1))
+        plattform.build(dist, State("an", 2))
+    plattform.build(dist, State("aus", 1))
+    assert contents(dist) == before
+    page.write_text(f"---\n{head}ersetzt: ja\n---\n\n# Neu\n", encoding="utf-8")
+    for _ in range(2):
+        plattform.build(dist, State("an", 2))
+        assert "<h1>Neu</h1>" in (dist / "index.html").read_text(encoding="utf-8")
+    plattform.build(dist, State("an", 1))  # before its stage the old page stands there
+    assert "<h1>Alt</h1>" in (dist / "index.html").read_text(encoding="utf-8")
+    plattform.build(dist, State("aus", 1))
+    assert contents(dist) == before
+    assert not plattform.originals(dist).exists()
+    (folder / "index.md").rename(folder / "neu.md")
+    with pytest.raises(PlatformError, match="gibt es noch nicht"):
+        plattform.build(dist, State("an", 2))
 
 
 def test_static_files_carry_the_headers_of_the_server(dist: Path) -> None:
@@ -343,3 +363,31 @@ def test_the_build_writes_texts_as_the_scripts_expect_them(dist: Path) -> None:
             (dist / "daten" / "plattform" / f"texte-{name}.json").read_text(encoding="utf-8")
         )
         assert written == entries
+
+
+# --- Examples -------------------------------------------------------------------------------
+
+
+def test_the_examples_show_numbers_of_the_model_as_it_is() -> None:
+    """After a change of the model the examples are computed again.
+
+    One proposal stands for all, a run per scenario is enough to notice it.
+    """
+    spec = importlib.util.spec_from_file_location("examples", WEB_DIR / "plattform_beispiele.py")
+    assert spec is not None and spec.loader is not None
+    examples = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(examples)
+    source = (SCRIPTS / "beispiele.js").read_text(encoding="utf-8")
+    text = source.split("export const PROPOSALS = ", 1)[1].rsplit(";", 1)[0]
+    proposal = json.loads(text)[0]
+    values = proposal["content"]["settings"]["values"]
+    shown = {**proposal["card"]["fund_months"], "law": reference(source)["2050"]}
+    computed = {year: examples.months("base", values, int(year)) for year in ("2050", "2070")}
+    computed["law"] = examples.months("base", {}, 2050)
+    assert shown == pytest.approx(computed, abs=1e-3), "uv run python web/plattform_beispiele.py"
+
+
+def reference(source: str) -> dict[str, float]:
+    """The months of the fund under current law, as ``beispiele.js`` shows them."""
+    text = source.split("export const REFERENCE = ", 1)[1].split(";\n", 1)[0]
+    return json.loads(text)["card"]["fund_months"]
