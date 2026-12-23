@@ -30,8 +30,9 @@ Ein Klick stellt die Karten des Beispiels; danach lässt sich jeder Wert weiter 
 <summary><h2>So liest man den Rechner</h2></summary>
 
 - **Jede Karte ist ein Parameter des Modells.** Bezeichnung, Bereich, Quelle und Entscheid kommen aus der Parameterdatei des Modells ([[d Q-2.10]]). Von den [[n parameters]] Parametern haben [[n sliders]] einen Regler. Nicht jeder ändert das Ergebnis: [[n sliders_without_effect]] Regler ändern, allein verstellt, keine Zahl dieser Seite.
-- **Eine Entwicklung setzt einen Stützpunkt.** Bei Lebenserwartung, Geburten und Wanderung legen Sie den Wert im Jahr des amtlichen Horizonts fest ([[h total_fertility_rate]]); auf Wunsch auch den Wert [[j last_year]]. Der Weg dahin ist gleitend ([[d Q-2.12]]).
-- **Ein Gesetz setzt eine Reform.** Ein anderer Wert gilt ab dem Startjahr, sofort oder mit einem Übergang ([[d Q-2.13]]).
+- **Bei einer Entwicklung machen Sie Ihre eigene Prognose.** Das Diagramm zeigt, was gemessen wurde und womit BFS oder BSV rechnen. Ihre Linie geht durch die Punkte, die Sie setzen, so viele Sie wollen, in jedem Jahr bis [[j last_year]]. Zwischen den Punkten ist der Weg gleitend ([[d Q-2.12]]).
+- **Bei einem Gesetz stellen Sie eine Reform ein, Stufe für Stufe.** Jede Stufe hat ein Startjahr, einen Wert und einen Übergang ([[d Q-2.13]]).
+- **Lösungen speichern und vorstellen.** Speichern Sie eine Einstellung unter einem Namen. Sie bleibt in Ihrem Browser, auch wenn Sie die Seite schliessen. Mehrere Lösungen stehen nebeneinander in der Grafik, und die Seite [Vorstellen](vorstellen.html) macht daraus eine Geschichte mit Grafiken ([[d G-3.6]]).
 - **Amtliche Reihen enden an ihrem Horizont.** Die Annahmen des BSV reichen bis [[h inflation]], die Szenarien des BFS bis [[h total_fertility_rate]]. Danach rechnet das Modell mit eigenen Annahmen weiter ([[d Q-2.6]]).
 - **Grau ist die Ausgangslage, blau Ihre Einstellung.** Das Ergebnis ist Ihre Berechnung, nicht amtlich.
 - **Passen Werte nicht zusammen, bricht das Modell ab.** Die letzte gültige Grafik bleibt stehen, und die Karte springt auf den letzten gültigen Wert zurück ([[d Q-2.11]]).
@@ -50,7 +51,7 @@ Ein Klick stellt die Karten des Beispiels; danach lässt sich jeder Wert weiter 
 
 - Er rechnet keine persönliche Rente. Das Modell arbeitet mit Durchschnittsrenten je Jahrgang und Geschlecht ([[d C-3.2]]).
 - Er kennt keine Rückwirkungen: Höhere Beiträge oder ein höheres Referenzalter ändern im Modell weder die Löhne noch die Zuwanderung ([[d L-1.4]]).
-- Die Regler unter «Gesetz» wirken ab einem Startjahr, sofort oder mit Übergang; ohne Angabe sofort ab [[j first_projection_year]]. Die Regler der Bevölkerung und der Wirtschaft setzen Stützpunkte, der Weg dahin ist gleitend. Rückwirkungen einer Reform auf andere Grössen rechnet das Modell nicht.
+- Die Regler unter «Gesetz» wirken ab einem Startjahr, sofort oder mit Übergang; vorgeschlagen ist sofort ab [[j reform_start]]. Die Regler der Bevölkerung und der Wirtschaft setzen Punkte, der Weg dazwischen ist gleitend. Rückwirkungen einer Reform auf andere Grössen rechnet das Modell nicht.
 - Je weiter ein Regler von den Szenarien des BFS wegführt, desto weniger ist das Ergebnis geprüft ([[d A-1.2]]).
 
 </details>

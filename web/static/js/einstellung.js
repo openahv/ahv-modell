@@ -2,11 +2,56 @@
 // der Adresse der Seite steht. Der Rechner schreibt sie, die Seite «Womit das Modell rechnet» liest sie. Diese Datei
 // rechnet nichts.
 
-// Die Zahl des Reglers in einer Einstellung: eine Zahl, ein Stützpunkt oder der Wert einer Reform; null, wenn die
-// Einstellung nur den Schalter «Start beim Messwert» enthält.
+// Die Zahl des Reglers in einer Einstellung: eine Zahl, ein Stützpunkt oder der Wert einer Reform (bei mehreren Punkten oder
+// Stufen der letzte); null, wenn die Einstellung nur den Schalter «Start beim Messwert» enthält.
 export function settingNumber(setting) {
   if (typeof setting === "number") return setting;
-  return setting.support ?? setting.reform?.value ?? null;
+  if (setting.reform) return setting.reform.then?.at(-1)?.value ?? setting.reform.value ?? null;
+  return setting.support ?? nearPoints(setting).at(-1)?.level ?? null;
+}
+
+// --- Punkte einer Entwicklung und Stufen einer Reform ------------------------------------------------------
+// Eine Entwicklung geht durch Punkte: «support» im Jahr des Reglers, «near» in anderen Jahren (Entscheid Q-2.12). Eine Reform hat
+// Stufen: die erste steht in «reform», die weiteren unter «then» (Entscheid Q-2.13). Links von früher kennen nur einen «near».
+
+const nearPoints = (setting) => (Array.isArray(setting?.near) ? setting.near : setting?.near ? [setting.near] : []);
+const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+// Alle Punkte einer Einstellung, nach Jahren geordnet: [{ year, level }].
+export function pointsOf(setting, supportYear) {
+  if (!setting || typeof setting !== "object") return [];
+  const points = nearPoints(setting).map(({ year, level }) => ({ year, level }));
+  if (typeof setting.support === "number") points.push({ year: supportYear, level: setting.support });
+  return points.sort((a, b) => a.year - b.year);
+}
+
+// Die Einstellung zu einer Liste von Punkten; null, wenn weder Punkte noch der Schalter etwas sagen.
+export function settingOfPoints(points, supportYear, fromMeasured = undefined) {
+  const near = points.filter((point) => point.year !== supportYear).sort((a, b) => a.year - b.year);
+  const support = points.find((point) => point.year === supportYear);
+  const setting = {
+    ...(support ? { support: support.level } : {}),
+    ...(near.length ? { near: support && near.length === 1 ? near[0] : near } : {}),
+    ...(fromMeasured === undefined ? {} : { from_measured: fromMeasured }),
+  };
+  return points.length || fromMeasured === true ? setting : null;
+}
+
+// Die Stufen einer Einstellung auf einem Gesetz: [{ value, start, per_year }]. Eine blosse Zahl gilt sofort ab dem ersten Jahr der
+// Projektion.
+export function stagesOf(setting, first) {
+  if (setting === undefined || setting === null) return [];
+  if (typeof setting === "number") return [{ value: setting, start: first, per_year: null }];
+  const { then = [], ...stage } = setting.reform ?? {};
+  return [stage, ...then].map(({ value, start, per_year = null }) => ({ value, start, per_year }));
+}
+
+// Die Einstellung zu einer Liste von Stufen; null ohne Stufe. Eine einzige Stufe, die sofort ab dem ersten Jahr gilt, bleibt die Zahl.
+export function settingOfStages(stages, first) {
+  if (!stages.length) return null;
+  const [stage, ...then] = [...stages].sort((a, b) => a.start - b.start);
+  if (!then.length && stage.start === first && stage.per_year === null) return stage.value;
+  return { reform: { ...stage, ...(then.length ? { then } : {}) } };
 }
 
 // Ob eine Einstellung einen Wert des Reglers enthält (und nicht nur den Schalter «Start beim Messwert»).
@@ -30,13 +75,22 @@ export function readSetting(entry, text) {
   if (typeof setting === "number" && entry.slider.support_year) setting = { support: setting };
   const readable =
     typeof setting === "number" ||
-    (setting !== null && typeof setting === "object" && (typeof setting.support === "number" || typeof setting.reform?.value === "number" || typeof setting.from_measured === "boolean"));
+    (setting !== null && typeof setting === "object" && (typeof setting.support === "number" || Array.isArray(setting.near) || typeof setting.reform?.value === "number" || typeof setting.from_measured === "boolean"));
   if (!readable) return null;
   if (typeof setting === "object" && "from_measured" in setting && typeof setting.from_measured !== "boolean") return null;
-  const value = settingNumber(setting);
-  if (value === null) return setting.support === undefined && !setting.reform && entry.slider.support_year ? setting : null; // nur der Schalter
+  // Aus einem fremden Link kann alles kommen: Punkte und Stufen müssen Objekte sein, bevor jemand ihre Werte liest.
+  if (!nearPoints(setting).every(isObject) || !(setting.reform?.then === undefined || (Array.isArray(setting.reform.then) && setting.reform.then.every(isObject)))) return null;
+  const numbers = numbersOf(setting);
+  if (!numbers.length) return setting.support === undefined && !setting.reform && entry.slider.support_year ? setting : null; // nur der Schalter
   const { min, max } = entry.slider;
-  return Number.isFinite(value) && value >= min && value <= max ? setting : null;
+  return numbers.every((value) => Number.isFinite(value) && value >= min && value <= max) ? setting : null;
+}
+
+// Alle Werte einer Einstellung: die Zahl, jeder Punkt oder jede Stufe.
+function numbersOf(setting) {
+  if (typeof setting === "number") return [setting];
+  if (setting.reform) return stagesOf(setting).map((stage) => stage.value);
+  return pointsOf(setting, 0).map((point) => point.level);
 }
 
 // Ein Teil nach «#», der keine Einstellung ist, sondern ein Ziel auf der Seite: eine Sprungmarke («#inhalt», «#alle») oder die

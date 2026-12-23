@@ -26,14 +26,16 @@ import {
   sourceLine,
   zones,
 } from "./abbildungen.js";
-import { hasValue, isTarget, readSettings, settingNumber, startFlag, writeSettings } from "./einstellung.js";
+import { describeSettings, scenarioNumber, settingGroups, settingText, startsAtMeasured, startText } from "./beschreibung.js";
+import { hasValue, isTarget, readSettings, settingNumber, writeSettings } from "./einstellung.js";
 import { formatNumber, formatQuantity } from "./format.js";
 import { bandNote, bandToggle, hasBand, withBand } from "./bandbreite.js";
 import { fanFacts, fanNote, fanToggle, hasFan, ownFanControl, withFan, withOwnFan } from "./faecher.js";
 import { figure, toggle } from "./grafik.js";
 import { createCards } from "./karten.js";
-import { choiceText, clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, parameterSummary, root, stand, start, startInfo, t, texts, valueAt } from "./kern.js";
+import { clear, el, formatParameter, hundertProzent, laeufe, loadJson, numberButton, root, stand, start, t, texts, valueAt } from "./kern.js";
 import { createNeedBox } from "./bedarf.js";
+import { colourClass, createSolutions } from "./loesungen.js";
 import { Rechenkern } from "./rechenkern.js";
 import { createPots, paidByAhv, paidInYear } from "./toepfe.js";
 import { choiceSelect, describe, effectTable, LEVEL } from "./wirkung.js";
@@ -58,15 +60,13 @@ let timer = null;
 let starting = false;
 let effectsTimer = null;
 let effectsToken = 0;
-let leverParent = {}; // Einstellung eines Hebels -> Parameter, dessen Karte der Hebel ist
+let levers = {}; // Hebel mit eigenen Einstellungen (regler.json): Betrag -> { suggestion, parameters }
+let moving = false; // ein Regler oder ein Punkt ist gerade in Bewegung
+let requests = 0; // Zahl der angeforderten Läufe
+let emptied = 0; // der Lauf, ab dem keine Einstellung mehr stand: ältere Antworten gelten nicht mehr
 const nodes = {};
 
-const scenarioValue = (id, scenario = state.scenario) => {
-  const entry = annahmen.parameters[id];
-  const values = entry.values[scenario] ?? entry.values.base;
-  return Array.isArray(values) ? valueAt(values, entry.horizon ?? laeufe.model.last_year) : values;
-};
-const supportYear = (id) => annahmen.parameters[id].slider.support_year;
+const scenarioValue = (id, scenario = state.scenario) => scenarioNumber(annahmen, id, scenario);
 
 // --- Adresse (Einstellung teilen) -------------------------------------------------------------
 
@@ -121,16 +121,6 @@ function mergedInto(id) {
   return parent ?? id;
 }
 
-// Der Hebel einer Einstellung ist ihre Karte: die Fortsetzung gehört zur Karte der amtlichen Reihe, die Einstellungen eines
-// Hebels (Kapital pro Geburt, Solidaritätsfonds) zur Karte seines Betrags.
-const groupOf = (id) => leverParent[id] ?? mergedInto(id);
-
-function effectGroups() {
-  const groups = {};
-  for (const id of Object.keys(state.values)) (groups[groupOf(id)] ??= []).push(id);
-  return groups;
-}
-
 // Die reale Rendite eines Topfs rechnet das Modell (vor dem ersten Lauf: der Wert des Basisfalls aus dem Bau); null, solange es
 // eine neue Einstellung noch nicht gerechnet hat.
 function realReturn(pot, defaults) {
@@ -140,12 +130,13 @@ function realReturn(pot, defaults) {
 }
 
 let cardApi = null;
+let saved = null; // «Meine Lösungen» (loesungen.js)
 
 // --- Gruppen der Karten ---------------------------------------------------------------------------
 
 function cardGroup(id, parameterIds, open) {
   const years = {
-    jahr: laeufe.model.first_projection_year,
+    jahr: laeufe.model.reform_start,
     letztes_jahr: laeufe.model.last_year,
     horizont_bfs: annahmen.parameters.total_fertility_rate.horizon,
     horizont_bsv: annahmen.parameters.inflation.horizon,
@@ -275,45 +266,17 @@ function renderTiles() {
 
 // --- Ihre Einstellungen -------------------------------------------------------------------------------
 
-function chipText(id) {
-  const entry = annahmen.parameters[id];
-  const setting = state.values[id];
-  const value = choiceText(id, settingNumber(setting)) ?? formatParameter(entry, settingNumber(setting));
-  const year = supportYear(id);
-  if (year) {
-    const basis = formatParameter(entry, valueAt(entry.values[state.scenario] ?? entry.values.base, year));
-    const text = t(value === basis ? "rechner.chip_stuetz_gleich" : "rechner.chip_stuetz", { name: entry.label, jahr: year, wert: value, basis });
-    const near = setting && typeof setting === "object" ? setting.near : null;
-    return near ? `${text}; ${t("rechner.chip_nah", { jahr: near.year, wert: formatParameter(entry, near.level) })}` : text;
-  }
-  if (typeof setting === "object") return t("rechner.chip_reform", { name: entry.label, wert: value, jahr: setting.reform.start });
-  const basis = Array.isArray(entry.values[state.scenario] ?? entry.values.base) ? parameterSummary(entry, state.scenario) : (choiceText(id, scenarioValue(id)) ?? formatParameter(entry, scenarioValue(id)));
-  return t("rechner.chip_fest", { name: entry.label, wert: value, basis });
-}
-
-// Der Schalter «Start beim Messwert» einer Entwicklung (Entscheid Q-2.12, Punkt 6): ob die eigene Linie beim Messwert beginnt.
-// Ohne Angabe beginnt sie dort, wenn ein Stützpunkt bis zum Horizont gesetzt ist.
-function startOn(id) {
-  const setting = state.values[id];
-  return Boolean(startFlag(setting) ?? hasValue(setting));
-}
-
-// Der Chip zum Schalter: «Start beim Messwert» (die Voreinstellung bei einem Stützpunkt, oder von Hand eingeschaltet) oder
-// «Start beim Wert des Szenarios» (von Hand ausgeschaltet). null, wo der Schalter nichts zeigen muss.
-function startChip(id) {
-  const setting = state.values[id];
-  const info = setting && typeof setting === "object" ? startInfo(id, annahmen, state.scenario) : null;
-  if (!info) return null;
-  if (startOn(id)) return t("rechner.chip_start", { name: info.name, jahr: info.year, gemessen: info.measured, szenario: info.official });
-  return startFlag(setting) === false ? t("rechner.chip_start_amtlich", { name: info.name, jahr: info.year, gemessen: info.measured, szenario: info.official }) : null;
-}
+// Die Sätze eines Schilds stehen in beschreibung.js: Name, Werte und wovon sie abweichen; dazu der Schalter «Start beim Messwert»
+// einer Entwicklung (Entscheid Q-2.12, Punkt 6), wo er etwas sagt.
+const chipText = (id) => settingText(annahmen, id, state.values[id], state.scenario);
+const startChip = (id) => startText(annahmen, id, state.values[id], state.scenario);
 
 // Der Schalter ist eine eigene Einstellung: Das Kreuz am Chip stellt ihn zurück, ohne den Wert des Reglers anzufassen.
 function resetStart(id) {
   const setting = state.values[id];
   if (!hasValue(setting)) return change(id, null, true);
   const next = { ...setting };
-  if (startOn(id)) next.from_measured = false;
+  if (startsAtMeasured(setting)) next.from_measured = false;
   else delete next.from_measured;
   change(id, next, true);
 }
@@ -352,11 +315,11 @@ function renderChips() {
     return;
   }
   // Eine Einstellung auf dem Wert des Szenarios (sie steht in manchen Links) ändert nichts und bekommt kein Schild.
-  const unchanged = (id) => typeof state.values[id] === "number" && state.values[id] === scenarioValue(id);
-  const chips = (ids.every(unchanged) ? ids : ids.filter((id) => !unchanged(id))).flatMap((id) => [
-    hasValue(state.values[id]) ? { text: chipText(id), name: annahmen.parameters[id].label, reset: () => change(id, null, true) } : null,
-    startChip(id) ? { text: startChip(id), name: t("rechner.chip_start_name", { name: annahmen.parameters[id].label }), reset: () => resetStart(id) } : null,
-  ]).filter(Boolean);
+  const chips = describeSettings(annahmen, state.values, state.scenario).map(({ id, ids: parts, text, start: isStart }) => ({
+    text,
+    name: isStart ? t("rechner.chip_start_name", { name: annahmen.parameters[id].label }) : annahmen.parameters[id].label,
+    reset: isStart ? () => resetStart(id) : () => parts.forEach((part) => change(part, null, true)),
+  }));
   nodes.chips.append(
     el(
       "ul",
@@ -507,7 +470,7 @@ const phone = matchMedia("(max-width: 40rem)");
 const effectYears = (since) => tableYears(currentRange(), since, { first: laeufe.model.first_projection_year, standard: { von: laeufe.model.base_year, bis: SHORT_RANGE } }, phone.matches ? 4 : 5);
 
 async function runEffects(token) {
-  const request = { based_on: state.scenario, values: { ...state.values }, groups: effectGroups(), quantity: state.column };
+  const request = { based_on: state.scenario, values: { ...state.values }, groups: settingGroups(annahmen, levers, state.values), quantity: state.column };
   let steps = 1;
   for (let step = 0; step < steps; step += 1) {
     const answer = await kern.wirkung({ ...request, step });
@@ -593,21 +556,35 @@ async function showPrepared() {
   render();
 }
 
-async function calculate() {
-  if (!state.ready) return showPrepared();
+// live: Ein Regler oder ein Punkt ist noch in Bewegung. Dann rechnet das Modell nur den Lauf selbst, so schnell es kann, und die
+// Grafik geht mit; Finanzierungsbedarf und Wirkung je Einstellung folgen beim Loslassen (settle).
+async function calculate(live = false) {
+  if (!state.ready) return live ? undefined : showPrepared();
+  requests += 1;
+  const mine = requests;
   if (!Object.keys(state.values).length && nodes.need.isDefault()) {
+    emptied = mine; // ein Lauf von vorher, der erst jetzt fertig wird, gilt nicht mehr
     state.result = null;
     state.needResult = null;
     lastValid = { scenario: state.scenario, values: {}, result: null, need: null };
     showProblem(null);
     invalidateEffects();
     render();
+    saved.remember();
     return;
   }
-  setStatus("rechnet", t("rechner.status_rechnet"));
+  if (!live) setStatus("rechnet", t("rechner.status_rechnet"));
   const sent = { ...state.values };
-  const answer = await kern.rechnen(state.scenario, sent, nodes.need.choice());
-  if (answer.superseded) return;
+  const answer = await kern.rechnen(state.scenario, sent, live ? false : nodes.need.choice());
+  if (answer.superseded || mine < emptied) return;
+  if (live) {
+    if (!answer.ok) return; // die letzte Grafik bleibt; beim Loslassen sagt der volle Lauf, was nicht geht
+    state.result = answer.result;
+    nodes.refreshFigure();
+    renderTiles();
+    for (const card of cards.values()) card.draw();
+    return;
+  }
   if (answer.ok) {
     state.result = Object.keys(sent).length ? answer.result : null;
     state.needResult = answer.result.financing_need;
@@ -625,6 +602,7 @@ async function calculate() {
   setStatus("bereit", t("rechner.status_bereit"));
   nodes.duration.textContent = t("rechner.dauer", { ms: formatNumber(answer.ms) });
   render();
+  saved.remember();
   scheduleEffects();
 }
 
@@ -637,9 +615,19 @@ function showOutdated() {
 }
 
 // Setzt oder löscht die Einstellung eines Parameters: Anzeige sofort, Lauf des Modells kurz danach (unter 0,1 s).
-function change(id, setting, redraw = false) {
+// live: Der Regler ist noch in Bewegung; dann läuft das Modell mit, und settle() rechnet beim Loslassen alles fertig.
+function change(id, setting, redraw = false, live = false) {
   if (setting === null) delete state.values[id];
   else state.values[id] = setting;
+  if (live) {
+    moving = true;
+    clearTimeout(timer);
+    for (const [key, card] of cards) if (key === id || key === mergedInto(id)) card.draw();
+    renderChips();
+    if (state.effects) invalidateEffects();
+    return calculate(true);
+  }
+  moving = false;
   writeAddress();
   invalidateEffects();
   nodes.column.classList.add("rechnet");
@@ -651,8 +639,37 @@ function change(id, setting, redraw = false) {
   timer = setTimeout(calculate, 120);
 }
 
+// Der Regler steht still: Adresse schreiben, Finanzierungsbedarf und Wirkung nachrechnen.
+function settle() {
+  if (!moving) return;
+  moving = false;
+  writeAddress();
+  invalidateEffects();
+  renderSettings();
+  showVersionNote();
+  clearTimeout(timer);
+  timer = setTimeout(calculate, 0);
+}
+
+// Holt eine gespeicherte Lösung oder den letzten Stand in den Rechner.
+function loadSetting(scenario, values) {
+  state.scenario = scenario;
+  state.values = structuredClone(values);
+  nodes.scenario.querySelector(`input[value="${scenario}"]`).checked = true;
+  state.linkVersion = null;
+  state.linkDropped = [];
+  writeAddress();
+  invalidateEffects();
+  for (const card of cards.values()) card.draw(true);
+  showOutdated();
+  saved.draw();
+  clearTimeout(timer);
+  timer = setTimeout(calculate, 0);
+}
+
 function resetAll() {
   state.values = {};
+  saved.leave();
   writeAddress();
   invalidateEffects();
   for (const card of cards.values()) card.draw(true);
@@ -713,6 +730,7 @@ async function startCalculator() {
     state.ready = true;
     setStatus("bereit", t("rechner.status_bereit"));
     await calculate();
+    saved.fill();
   } catch (error) {
     console.error(error);
     setStatus("fehler", t("rechner.status_fehler", { grund: error.message }));
@@ -796,7 +814,7 @@ function buildFigure(host) {
     build: () => {
       const { von, bis } = currentRange();
       // Die Legende nennt den Wert am Ende der Linie: Auf dem Handy steht beim Einstellen nur die Grafik im Bild.
-      const ending = (key, run) => t(key, { jahr: bis, wert: formatQuantity(valueAt(run.yearly[state.column], bis), laeufe.quantities[state.column].unit, texts) });
+      const ending = (key, run, name = null) => t(key, { name, jahr: bis, wert: formatQuantity(valueAt(run.yearly[state.column], bis), laeufe.quantities[state.column].unit, texts) });
       return {
         from: von,
         to: bis,
@@ -806,9 +824,10 @@ function buildFigure(host) {
         series: [
           past() ? observedSeries(state.column) : null,
           withFan(withBand(modelLine(state.scenario, { id: state.scenario, values: laeufe.runs[state.scenario].yearly[state.column], first, legend: state.result ? t("rechner.linie_ohne", { szenario: t(`lauf.${state.scenario}`) }) : undefined, legendText: state.result ? ending("rechner.linie_ohne_ende", laeufe.runs[state.scenario]) : undefined, cls: state.result ? "referenz blass" : "referenz", bars: isGap(state.column) }), state.column, laeufe.runs[state.scenario].yearly), state.column, ownFan.own() ? null : state.scenario),
-          state.result ? withOwnFan(withBand({ id: "eigen", label: t("linie.eigen"), legend: t("rechner.linie_mit"), legendText: ending("rechner.linie_mit_ende", state.result), short: t("lauf.eigen"), tip: t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen", diffTo: state.scenario }, state.column, state.result.yearly, "eigen"), state.column, settingKey()) : null,
+          state.result ? withOwnFan(withBand({ id: "eigen", label: t("linie.eigen"), legend: t("rechner.linie_mit"), legendText: saved.openName() ? ending("loesung.linie", state.result, saved.openName()) : ending("rechner.linie_mit_ende", state.result), short: saved.openName() ?? t("lauf.eigen"), tip: saved.openName() ?? t("lauf.eigen"), values: state.result.yearly[state.column], first, cls: "eigen", diffTo: state.scenario }, state.column, state.result.yearly, "eigen"), state.column, settingKey()) : null,
           ...bsvLines(state.column),
           showsBack() ? backSeries(state.column) : null,
+          ...saved.compared().map(({ solution, result }) => ({ id: solution.id, label: solution.name, legendText: solution.name, legendValue: t("loesung.linie_wert", { jahr: bis, wert: formatQuantity(valueAt(result.yearly[state.column], bis), laeufe.quantities[state.column].unit, texts) }), short: solution.name, tip: solution.name, values: result.yearly[state.column], first, cls: colourClass(solution), thin: true })),
         ].filter(Boolean),
         marks: state.column === "fund_ratio" ? [{ value: 100, label: t("grafik.marke_jahresausgabe") }] : [],
         addendum: (year) => {
@@ -859,7 +878,7 @@ async function build() {
   const [loaded, regler] = await Promise.all([loadJson("annahmen"), loadJson("regler")]);
   annahmen = loaded;
   withoutEffect = new Set(regler.without_effect);
-  leverParent = Object.fromEntries(Object.entries(regler.settings ?? {}).flatMap(([lever, definition]) => definition.parameters.map((key) => [key, lever])));
+  levers = regler.settings ?? {};
   for (const example of regler.examples ?? []) {
     const read = readSettings(annahmen, laeufe.model.official, example.address);
     prepared.set(settingId(read.scenario, read.values), `beispiel-${example.id}`);
@@ -873,7 +892,8 @@ async function build() {
     withoutEffect,
     settings: regler.settings ?? {},
     scenarioValue,
-    change: (id, setting) => change(id, setting),
+    change: (id, setting, live = false) => change(id, setting, false, live),
+    settle,
     ready: () => state.ready,
     effectOf: (id) => state.effects?.levers.find((lever) => lever.id === id) ?? null,
     effects: () => state.effects,
@@ -912,6 +932,16 @@ async function build() {
   nodes.potPayments = el("div", { class: "toepfe-ausgabe" });
   const figureHost = el("div", { class: "rechner-grafik" });
 
+  saved = createSolutions({
+    annahmen,
+    state,
+    kern: () => (state.ready ? kern : null),
+    read: (hash) => readSettings(annahmen, laeufe.model.official, hash),
+    load: loadSetting,
+    clear: resetAll,
+    changed: () => nodes.refreshFigure?.(),
+  });
+  saved.recognise();
   const featured = new Set(regler.groups.flatMap((group) => group.parameters));
   const scenario = toggle(
     t("rechner.ausgang"),
@@ -926,12 +956,14 @@ async function build() {
       timer = setTimeout(calculate, 120);
     },
   );
+  nodes.scenario = scenario;
   // Links das Ergebnis: Titel mit dem Stand des Modells, Einstellungen, Kennzahlen, Grafik. Was darunter genauer erklärt
   // (Lücke, Wirkung je Einstellung, Töpfe), steht am Laptop in derselben Spalte, auf dem Handy unter den Karten.
   nodes.column = el(
     "div",
     { class: "rechner-ergebnis" },
     el("div", { class: "rechner-leiste" }, nodes.heading, nodes.status, nodes.progress),
+    saved.bar,
     nodes.chips,
     nodes.problem,
     nodes.versionNote,
@@ -954,10 +986,12 @@ async function build() {
   );
   const grid = el("div", { class: "rechner-raster" }, nodes.column, sliders);
   const place = () => (narrow.matches ? grid.after(deeper) : nodes.column.append(deeper));
-  clear(document.getElementById("rechner")).append(grid);
+  clear(document.getElementById("rechner")).append(saved.strip, grid);
   place();
   narrow.addEventListener("change", place);
   buildFigure(figureHost);
+  saved.draw();
+  saved.fill();
   nodes.showChangedSliders();
   renderTiles();
   renderNeed();
@@ -975,6 +1009,7 @@ async function build() {
       return;
     }
     readAddress();
+    saved.recognise();
     scenario.querySelector(`input[value="${state.scenario}"]`).checked = true;
     nodes.showChangedSliders();
     for (const card of cards.values()) card.draw(true);

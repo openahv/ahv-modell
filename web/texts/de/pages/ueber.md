@@ -48,7 +48,8 @@ Wer eine Zahl zitiert, nennt die Version und den Datenstand (im Fuss jeder Seite
 
 - Die Seite setzt **keine Cookies** und verwendet **keine Tracker** und keine Besucherzählung.
 - Sie lädt **nichts von fremden Servern**: keine Schriften, keine Skripte, keine Bilder. Eine Sicherheitsregel in jeder Seite (Content Security Policy) verbietet dem Browser, etwas von anderen Adressen zu laden.
-- Der Rechner läuft **in Ihrem Browser**. Ihre Reglerwerte werden nicht gesendet und nicht gespeichert. Sie stehen nur in der Adresse der Seite, damit Sie eine Einstellung als Link weitergeben können.
+- Der Rechner läuft **in Ihrem Browser**. Ihre Reglerwerte werden nicht gesendet. Sie stehen in der Adresse der Seite, damit Sie eine Einstellung als Link weitergeben können.
+- Lösungen, die Sie speichern, und Ihr letzter Stand liegen **nur auf Ihrem Gerät**, im Speicher Ihres Browsers. Niemand sonst sieht sie. Sie verschwinden, wenn Sie die Lösung löschen oder die Daten dieser Webseite im Browser löschen.
 - Wie jeder Webserver sieht der Server, der diese Dateien ausliefert, die technischen Angaben eines Abrufs (zum Beispiel die IP-Adresse). Was er davon aufbewahrt, hängt vom Betreiber des Servers ab.
 @offen - Links zu den Quellen führen auf die Seiten der Herausgeber, Links zum Code auf GitHub. Dort gelten deren Regeln.
 @zu - Links zu den Quellen führen auf die Seiten der Herausgeber. Dort gelten deren Regeln.

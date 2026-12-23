@@ -637,7 +637,7 @@ RULES = [*web_export.INDICATORS, "investment_result"]
 PROBLEM_CODES = [
     "bad_request",
     "bad_near_year",
-    "no_near",
+    "same_year_twice",
     "unknown_scenario",
     "unknown_parameter",
     "no_slider",
@@ -649,6 +649,7 @@ PROBLEM_CODES = [
     "no_reform",
     "bad_start",
     "bad_per_year",
+    "bad_stages",
     "no_deviation",
 ]
 LANDMARKS = [
@@ -677,7 +678,6 @@ DYNAMIC_PREFIXES = {
     "blatt.typ.",
     "kachel.",
     "karte.einheit.",
-    "karte.zone.",
     "einheit.",
     "einheit_wahl.",
     "festgelegt.",
@@ -695,6 +695,7 @@ DYNAMIC_PREFIXES = {
     "toepfe.",
     "topfkarte.",
     "topfkarte.gruppe.",
+    "vortrag.teil.",
     "wahl.",
     "weiterrechnen.",
     "werzahlt.",
@@ -704,6 +705,14 @@ DYNAMIC_PREFIXES = {
     "zone.",
 }
 """Keys that the code builds from a name (``t(`groesse.${column}`)``); ``required_keys`` lists them."""
+
+
+def talk_parts() -> list[str]:
+    """The sections of the page «Vorstellen» one can leave out (``PARTS`` in ``vorstellen.js``)."""
+    source = (JS_DIR / "vorstellen.js").read_text(encoding="utf-8")
+    listed = re.search(r"const PARTS = \[([^\]]+)\]", source)
+    assert listed
+    return re.findall(r'"(\w+)"', listed.group(1))
 
 
 def pot_keys() -> set[str]:
@@ -771,7 +780,7 @@ def required_keys() -> set[str]:
         "achse.y.pay_as_you_go_share",
     }
     keys |= {"kachel.fund_negative_first", "kachel.fund_ratio"}
-    keys |= {f"karte.zone.{zone}" for zone in ("beobachtet", "amtlich", "fortgeschrieben")}
+    keys |= {f"vortrag.teil.{part}" for part in talk_parts()}
     keys |= {f"karte.einheit.{unit['unit']}" for unit in web_export.PACE_DISPLAY.values()}
     keys |= {
         f"blatt.typ.{kind}"

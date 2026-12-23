@@ -34,7 +34,7 @@ function svg(tag, attributes = {}, ...children) {
 }
 
 // Runde Achsenwerte, die den Bereich abdecken.
-function ticksFor(min, max, wanted) {
+export function ticksFor(min, max, wanted) {
   const span = max - min || 1;
   const raw = span / wanted;
   const power = 10 ** Math.floor(Math.log10(raw));
@@ -60,7 +60,8 @@ function yearTicks(from, to, width) {
 // Reihen mit «layer» (Nummer ab 0) stapelt die Grafik als Flächen, unten die erste; «yearMarks» sind senkrechte Marken in
 // einem Jahr: [{year, label}].
 // reading: Lesesatz unter dem Titel der Abbildung (wer die Linien rechnet, woher die Annahmen kommen).
-// label: Name in Legende und Tabelle; short: am Linienende; tip: beim Zeiger (sonst label).
+// label: Name in Legende und Tabelle; short: am Linienende; tip: beim Zeiger (sonst label). legendValue: ein Wert hinter dem Namen
+// in der Legende, der auf dem Handy wegfällt.
 export function lineChart(container, getConfig) {
   const tip = el("div", { class: "grafik-tipp leer", role: "group" });
   const live = el("p", { class: "nur-vorlesen", "aria-live": "polite" });
@@ -70,16 +71,20 @@ export function lineChart(container, getConfig) {
   let geometry = null;
   let closeCurrent = null;
   // Ein Tipp daneben oder Esc schliesst das Infofeld; nichts bleibt hängen.
-  document.addEventListener("pointerdown", (event) => {
+  const outside = (event) => {
     if (active !== null && !container.contains(event.target)) closeCurrent?.();
-  });
-  document.addEventListener("keydown", (event) => {
+  };
+  const escape = (event) => {
     if (event.key === "Escape" && active !== null) closeCurrent?.();
-  });
+  };
+  document.addEventListener("pointerdown", outside);
+  document.addEventListener("keydown", escape);
 
   function draw() {
     const config = getConfig();
-    const width = Math.max(280, Math.floor(container.clientWidth));
+    // Vergrösserung für den Vortrag (scale): Linien, Punkte und Schrift wachsen zusammen.
+    const scale = config.scale ?? 1;
+    const width = Math.max(280, Math.floor(container.clientWidth / scale));
     const wide = width >= 560;
     const height = config.height ?? Math.min(430, Math.max(250, Math.round(width * 0.52)));
     const years = yearsOf(config);
@@ -125,7 +130,7 @@ export function lineChart(container, getConfig) {
     const endLabels = wide ? visible.filter((series) => series.layer === undefined && !series.unnamed && series.points[series.points.length - 1] !== null) : [];
     // Am Linienende steht der kurze Name einer Vergleichsreihe («BSV»); der volle steht in der Legende.
     const endText = (series) => series.short ?? series.label;
-    const right = endLabels.length ? 14 + Math.max(...endLabels.map((series) => endText(series).length)) * CHAR : 14;
+    const right = endLabels.length ? 14 + Math.max(...endLabels.map((series) => endText(series).length)) * (config.char ?? CHAR) : 14; // char: Zeichenbreite, wo die Schrift grösser ist
     const top = config.zones ? BAND + 14 : 12;
     const bottom = 46; // Zahlen der x-Achse und ihr Titel «Jahr»
     const x = (year) => left + ((year - config.from) / (config.to - config.from)) * (width - left - right);
@@ -134,8 +139,8 @@ export function lineChart(container, getConfig) {
 
     const root = svg("svg", {
       viewBox: `0 0 ${width} ${height}`,
-      width,
-      height,
+      width: width * scale,
+      height: height * scale,
       role: "img",
       tabindex: 0,
       "aria-label": `${summaryOf(config)} ${t("grafik.bedienung")}`,
@@ -372,7 +377,8 @@ export function lineChart(container, getConfig) {
 
     const yearAt = (event) => {
       const box = root.getBoundingClientRect();
-      const raw = config.from + ((event.clientX - box.left - left) / (width - left - right)) * (config.to - config.from);
+      const px = ((event.clientX - box.left) * width) / box.width;
+      const raw = config.from + ((px - left) / (width - left - right)) * (config.to - config.from);
       return Math.min(config.to, Math.max(config.from, Math.round(raw)));
     };
     const close = () => {
@@ -426,15 +432,22 @@ export function lineChart(container, getConfig) {
   }
 
   let lastWidth = 0;
-  new ResizeObserver(() => {
+  const observer = new ResizeObserver(() => {
     const width = Math.floor(container.clientWidth);
     if (width !== lastWidth) {
       lastWidth = width;
       draw();
     }
-  }).observe(container);
+  });
+  observer.observe(container);
   draw();
-  return { redraw: draw };
+  // Eine Seite, die ihre Grafiken neu aufbaut (vorstellen.js), räumt die alten weg.
+  function remove() {
+    observer.disconnect();
+    document.removeEventListener("pointerdown", outside);
+    document.removeEventListener("keydown", escape);
+  }
+  return { redraw: draw, remove };
 }
 
 // Gestapelte Flächen (Reihen mit «layer»): jede Schicht liegt auf der Summe der Schichten unter ihr.
@@ -592,7 +605,7 @@ export function figure(host, spec) {
     reading.hidden = !config.reading;
     const series = shownSeries(config);
     const lines = series.filter((one) => one.layer === undefined);
-    clear(legend).append(...(series.length === 1 && lines[0]?.unnamed ? [] : lines).map((one) => el("li", { class: "legende-reihe" }, legendSwatch(one), one.legendText ?? one.legend ?? one.label)));
+    clear(legend).append(...(series.length === 1 && lines[0]?.unnamed ? [] : lines).map((one) => el("li", { class: `legende-reihe${one.legendValue ? " legende-vergleich" : ""}` }, legendSwatch(one), el("span", {}, one.legendText ?? one.legend ?? one.label, one.legendValue ? el("span", { class: "legende-wert" }, one.legendValue) : null))));
     if (config.layerLegend) legend.append(el("li", {}, el("span", { class: "legende-schichten", "aria-hidden": "true" }), config.layerLegend));
     if (series.filter((one) => one.band).length > 1) {
       legend.append(el("li", {}, el("span", { class: "legende-spanne", "aria-hidden": "true" }), t("grafik.spanne")));

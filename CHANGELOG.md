@@ -13,6 +13,18 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
 
 ### Mechanik
 
+- **Selbst rechnen ausgebaut (Auftrag 121, Entscheide Q-2.10, Q-2.12, Q-2.13 und G-3.6).** Der Basisfall, «tief» und «hoch» rechnen bitgleich, alte
+  Links auch.
+  - *Eigene Prognose je Regler.* Eine Entwicklung geht durch beliebig viele eigene Punkte (`near` als Liste, vor und nach dem amtlichen Horizont),
+    eine Reform hat beliebig viele Stufen mit eigenem Startjahr und Übergang (`reform.then`). Beides gilt auch in Szenariodateien. Für eine
+    neue Reform schlägt der Rechner 2030 vor statt 2026. Neu trifft die Linie einen Punkt auf dem Wert des Szenarios, wenn ein früherer Punkt davon abweicht (bisher blieb der Abstand).
+  - *Mehr Transparenz auf jeder Karte.* Das Diagramm zeigt die Messwerte (neu auch Teuerung, Reallohn und Rendite seit 1994 und die Gesetzeswerte seit
+    2015), die Szenarien von BFS oder BSV und die eigene Linie; darunter stehen die Annahmen der andern in Zahlen, der tiefste und höchste gemessene Wert, die
+    Mittelwerte und der Trend (`src/ahv_model/web_statistics.py`). Punkte und Stufen lassen sich ziehen, eintippen oder von Hand zeichnen.
+    Die Linie des Fonds geht beim Ziehen mit: Das Modell rechnet dann nur den Lauf selbst, der Finanzierungsbedarf folgt beim Loslassen.
+  - *Meine Lösungen.* Einstellungen lassen sich unter einem Namen speichern, vergleichen, kopieren und als Link oder Datei weitergeben. Sie liegen nur im
+    Browser.
+  - *Neue Seite «Vorstellen».* Sie macht aus den gespeicherten Lösungen eine Geschichte mit Grafiken, zum Vorführen, Drucken und Teilen.
 - **Beispiel «Weniger Zuwanderung» berichtigt.** Die Linie begann beim Messwert von 2025 (204’261 Einwanderungen), der über dem Pfad des BFS
   (180’000) liegt; bis 2030 kamen darum mehr Menschen als im Referenzszenario, und der Fonds stand 2040 besser da (36,9 statt 35,8 Prozent).
   Das Beispiel beginnt jetzt beim Pfad des BFS: Fonds 2040 23,1 Prozent, leer ab 2044. Der Regler selbst ist unverändert (Entscheid Q-2.12).

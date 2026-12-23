@@ -65,13 +65,23 @@ oder die ein Gesetz oder ein Entscheid nennt:
 - **Solange der Rechner lädt:** Werte lassen sich schon einstellen. Das Ergebnis eines fertigen Beispiels steht sofort da:
   Der Bau hat es mit demselben Modell gerechnet (`daten/beispiel-<id>.json`, genau die Antwort des Modells im Browser). Für
   jede andere Einstellung steht «…», nie die Zahl ohne Einstellung.
-- **Annahmen-Karten:** je Regler eine Karte; zugeklappt eine Zeile (Name, Wert, Tempo, Zeichen). Aufgeklappt steht zuerst,
-  womit man den Wert ändert (Schnellwahl tief, Referenz, hoch, Eigene Annahme; Regler und Feld), dann Einordnung und
-  Wirkung, dann das Diagramm. Beginn der Linie, Tempo, Zwischenwert und Langfrist stehen unter «Genauer einstellen». Drei Arten:
-  Entwicklung (Diagramm mit gemessener Reihe, amtlicher Spanne, Fortsetzung, eigener Linie; Punkt ziehbar), Rate
-  (Balken pro Jahr, Mittel), Gesetz (Treppenlinie, Startjahr, Übergang). Die Fortsetzung nach dem Horizont gehört zur
-  Karte der amtlichen Reihe («Langfrist selbst einstellen»). Ein getipptes Tempo rechnet das Modell in den Stützpunkt
-  um (`web_export.pace_support`). Welche Karten oben stehen, wählt `sliders.yaml`.
+- **Annahmen-Karten** (`karten.js`, `prognose.js`): je Regler eine Karte; zugeklappt eine Zeile (Name, Wert, Tempo, Zeichen).
+  Aufgeklappt steht rechts neben der Grafik des Fonds eine kleine Prognose dieser einen Grösse: Messwerte, die Szenarien von BFS
+  oder BSV und die eigene Linie, darunter jeder Punkt oder jede Stufe genau (Jahr, Wert, Übergang), dann «So rechnen andere» mit
+  Zahlen und Messstatistik (`src/ahv_model/web_statistics.py`). Eine Entwicklung geht durch beliebig viele Punkte, auch von Hand
+  gezeichnet; ein Gesetz hat beliebig viele Stufen (Entscheide Q-2.12 und Q-2.13). Die Fortsetzung nach dem Horizont gehört zur
+  Karte der amtlichen Reihe. Ein getipptes Tempo rechnet das Modell in den Stützpunkt um (`web_export.pace_support`). Welche
+  Karten oben stehen, wählt `sliders.yaml`.
+- **Mitrechnen beim Ziehen:** Solange ein Punkt oder Regler bewegt wird, rechnet das Modell nur den Lauf selbst (`need: false`, rund
+  80 Millisekunden) und die Linie des Fonds geht mit; den Finanzierungsbedarf und die Wirkung je Einstellung rechnet es beim Loslassen.
+- **Meine Lösungen** (`loesungen.js`, Speicher in `speicher.js`): Einstellungen unter einem Namen speichern, vergleichen, kopieren, als
+  Link (`vorstellen.html#loesungen=…`, gepackt) oder Datei weitergeben. Sie liegen nur im Browser: Lösungen, letzter Stand und
+  Texte in `localStorage` (`openahv.loesungen`), Ergebnisse der Läufe in `IndexedDB` (`openahv`), je Version und Commit des Modells.
+  Fremde Links und Dateien gehen durch `checked()`: Es kommen nur Texte und Werte hinein, die ein Regler zulässt.
+- **Vorstellen** (`vorstellen.html`, `vorstellen.js`): macht aus den Lösungen eine Geschichte, eine Aussage mit Grafik je Abschnitt; beim
+  Vorführen ist jeder Abschnitt eine Folie. Die Überschriften entstehen aus den Zahlen der Läufe (Jahr, in dem der Fonds leer ist,
+  Stand am Ende des Zeitraums) und werten nicht. Titel, Einleitung, Name und Erklärungen schreibt die Person selbst. Grafiken lassen
+  sich als Bild sichern (`bild.js`), alle Zahlen als CSV. Wie eine Einstellung in Worten heisst, steht für alle Seiten in `beschreibung.js`.
 - **Womit das Modell rechnet** (`annahmen.html`): Die fünf Teile (wichtigste Annahmen, Gesetz, Abgeleitetes, alle
   Parameter, Vergleich mit dem BSV) schreibt `src/ahv_model/web_sheet.py` aus dem Export; Seite und
   `daten/annahmenblatt.csv` stammen aus derselben Struktur (`daten/annahmenblatt.json`). Mit Einstellungen in der

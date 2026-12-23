@@ -948,7 +948,7 @@ def test_the_calculator_loads_when_the_page_opens_and_keeps_the_values_set_befor
     assert "if (starting || state.ready) return;" in script  # a second start does nothing
     assert "startOnFirstInput" not in script and "Rechner starten" not in script
     # The values set before the start are the state the first run reads; nothing resets them on start.
-    start = script.split("async function startCalculator()")[1].split("// ----")[0]
+    start = script.split("async function startCalculator()")[1].split("\n}\n")[0]
     assert "state.values" not in start.replace("await calculate();", "")
     assert "resetAll" not in start
     assert 'nodes.progress = el("progress"' in script  # a bar shows the state until it is ready
