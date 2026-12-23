@@ -789,12 +789,36 @@ parameters:
       - {id: ahvg_2026, at: "Art. 33ter Abs. 4, S. 26 (Anstieg des Landesindexes um mehr als 4 Prozent innerhalb eines Jahres)"}
     rationale: Gesetzliche Regel.
 
+  minimum_pension_at_100_points:
+    label: Minimalrente bei 100 Punkten des Rentenindexes
+    description: >-
+      Mindestbetrag der vollen Altersrente pro Monat, der 100 Punkten des Rentenindexes entspricht. Mit ihm wird aus
+      dem Rentenindex die Minimalrente: 550 Franken mal Index durch 100, gerundet auf 5 Franken. So ergeben 232,7
+      Punkte 1279,85 und gerundet 1280 Franken.
+    unit: Franken pro Monat
+    kind: official
+    value: 550.0
+    scenarios: {}
+    slider:
+      min: 500.0
+      max: 600.0
+      step: 0.05
+      site:
+        offered: false
+        reason: >-
+          Fester Wert des Gesetzes, an dem der Rentenindex hängt. Wie hoch die Renten sind, stellt der Regler
+          «Minimalrente» ein, wie sie steigen, der Regler «Gewicht der Löhne im Mischindex» (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: ahvg_2026, at: "Schlussbestimmungen der Änderung vom 24. Juni 1977 (9. AHV-Revision), Bst. a Abs. 1 und 2, S. 76 (Rentenindex und seine Komponenten auf 100 Punkte gesetzt, Mindestbetrag 550 Franken)"}
+    rationale: >-
+      Fester Anker des Gesetzes. Jede Minimalrente der Verordnungen seit 2015 ist 5,50 Franken mal Rentenindex, gerundet
+      auf 5 Franken (2015 213,6 Punkte und 1175 Franken, 2025 229,1 und 1260, 2027 232,7 und 1280; Entscheid C-4.3).
+
   pension_index_base_price_index:
     label: Preisindex bei 100 Punkten des Rentenindexes
     description: >-
       Stand des Landesindexes der Konsumentenpreise (September 1977 = 100), der 100 Punkten des Rentenindexes
-      entspricht (Art. 51ter Abs. 1bis Bst. a AHVV). Der Wert belegt die Basis des Rentenindexes. Das Modell
-      braucht ihn nicht: Es rechnet ab den Teilständen der letzten Verordnung.
+      entspricht (Art. 51ter Abs. 1bis Bst. a AHVV). Ab diesem Stand misst das Modell die Teuerung im Rentenindex.
     unit: Indexpunkte (September 1977 = 100)
     kind: official
     value: 104.1
@@ -806,18 +830,17 @@ parameters:
       site:
         offered: false
         reason: >-
-          Das Modell rechnet nicht mit diesem Wert; er belegt nur die Basis des Rentenindexes. Ein Regler darauf
-          änderte keine Zahl (Entscheid Q-2.10, Punkt 7).
+          Fester Wert der Verordnung, an dem der Rentenindex hängt; er lässt sich nicht als Reform mit Startjahr ändern.
+          Wie die Renten steigen, stellt der Regler «Gewicht der Löhne im Mischindex» ein (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: ahvv_2026, at: "Art. 51ter Abs. 1bis Bst. a, S. 35 (104,1 Punkte, Sept. 1977 = 100)"}
-    rationale: Festwert der Verordnung. Der Regler dient nur der Vollständigkeit.
+    rationale: Festwert der Verordnung (Entscheid C-4.3).
 
   pension_index_base_wage_index:
     label: Lohnindex bei 100 Punkten des Rentenindexes
     description: >-
       Stand des Nominallohnindexes (Juni 1939 = 100), der 100 Punkten des Rentenindexes entspricht (Art. 51ter
-      Abs. 1bis Bst. b AHVV). Der Wert belegt die Basis des Rentenindexes. Das Modell braucht ihn nicht: Es
-      rechnet ab den Teilständen der letzten Verordnung.
+      Abs. 1bis Bst. b AHVV). Ab diesem Stand misst das Modell die Löhne im Rentenindex.
     unit: Indexpunkte (Juni 1939 = 100)
     kind: official
     value: 1004.0
@@ -829,11 +852,11 @@ parameters:
       site:
         offered: false
         reason: >-
-          Das Modell rechnet nicht mit diesem Wert; er belegt nur die Basis des Rentenindexes. Ein Regler darauf
-          änderte keine Zahl (Entscheid Q-2.10, Punkt 7).
+          Fester Wert der Verordnung, an dem der Rentenindex hängt; er lässt sich nicht als Reform mit Startjahr ändern.
+          Wie die Renten steigen, stellt der Regler «Gewicht der Löhne im Mischindex» ein (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: ahvv_2026, at: "Art. 51ter Abs. 1bis Bst. b, S. 35 (1004 Punkte, Juni 1939 = 100)"}
-    rationale: Festwert der Verordnung. Der Regler dient nur der Vollständigkeit.
+    rationale: Festwert der Verordnung (Entscheid C-4.3).
 
   thirteenth_pension_twelfths:
     label: 13. Altersrente (Zwölftel der Jahresrente)
@@ -1024,8 +1047,8 @@ parameters:
     label: Rentenindex, Teilstand der Löhne
     description: >-
       Punkte des Rentenindexes für die Lohnentwicklung. Der Rentenindex ist das Mittel aus diesem Teilstand und
-      jenem der Preise (Art. 33ter Abs. 2 AHVG). Vom letzten Wert aus schreibt das Modell den Teilstand mit dem
-      Lohnindex fort.
+      jenem der Preise (Art. 33ter Abs. 2 AHVG). Er gilt bis zum letzten Jahr mit einer Verordnung; danach rechnet das
+      Modell den Teilstand aus dem Lohnindex und seinem Stand bei 100 Punkten.
     unit: Punkte
     kind: official
     path: {2025: 254.5, 2026: 254.5, 2027: 261.0}
@@ -1044,15 +1067,14 @@ parameters:
       - {id: rentenanpassung_2025, at: "Art. 4 Bst. b (254,5 Punkte für die Lohnentwicklung, Nominallohnindex 2555 Punkte)"}
       - {id: rentenanpassung_2027, at: "Art. 4 Bst. b (261,0 Punkte für die Lohnentwicklung, Nominallohnindex 2620 Punkte)"}
     rationale: >-
-      Stände der Verordnungen. 2620 Punkte entsprechen dem Jahresindex 2025 des BFS (2602) mal geschätzte
-      0,7 Prozent: Der Bundesrat nimmt den Stand des Vorjahres (Entscheid C-4.4). Die nächste Anpassung
-      misst ab diesem Stand (Parameter «Rentenindex, Stand des Lohnindexes der Verordnung»; Entscheid C-4.3).
+      Stände der Verordnungen. Der Bundesrat nimmt den Stand des Vorjahres (Entscheid C-4.4). Die nächste Anpassung
+      misst nicht ab diesem Stand, sondern ab dem festen Stand des Gesetzes (Entscheid C-4.3).
 
   pension_index_price_component:
     label: Rentenindex, Teilstand der Preise
     description: >-
-      Punkte des Rentenindexes für die Preisentwicklung. Vom letzten Wert aus schreibt das Modell den Teilstand
-      mit dem Preisindex fort.
+      Punkte des Rentenindexes für die Preisentwicklung. Er gilt bis zum letzten Jahr mit einer Verordnung; danach
+      rechnet das Modell den Teilstand aus dem Preisindex und seinem Stand bei 100 Punkten.
     unit: Punkte
     kind: official
     path: {2025: 203.7, 2026: 203.7, 2027: 204.4}
@@ -1103,9 +1125,8 @@ parameters:
     label: Rentenindex, Stand des Lohnindexes der Verordnung
     description: >-
       Stand des Nominallohnindexes (Juni 1939 = 100), auf den sich der Teilstand der Löhne der Verordnung stützt
-      (Art. 4). Die nächste Anpassung misst die Lohnentwicklung ab diesem Stand: Der Rentenindex ist ein
-      Verhältnis von Indexständen (Art. 33ter Abs. 2 AHVG, Art. 51ter Abs. 1bis AHVV). Schätzt die Verordnung
-      den Stand zu tief oder zu hoch, holt die nächste Anpassung den Unterschied nach.
+      (Art. 4). Der Wert belegt den Teilstand. Das Modell braucht ihn nicht: Es rechnet ab dem festen Stand des
+      Gesetzes (Parameter «Lohnindex bei 100 Punkten des Rentenindexes»; Entscheid C-4.3).
     unit: Punkte (Juni 1939 = 100)
     kind: official
     path: {2025: 2555.0, 2026: 2555.0, 2027: 2620.0}
@@ -1131,8 +1152,8 @@ parameters:
     label: Rentenindex, Stand des Preisindexes der Verordnung
     description: >-
       Stand des Landesindexes der Konsumentenpreise, auf den sich der Teilstand der Preise der Verordnung stützt
-      (Art. 4), auf der Indexbasis, die die Verordnung nennt (seit 2019 September 1977 = 100). Die nächste
-      Anpassung misst die Teuerung ab diesem Stand, wie beim Stand des Lohnindexes der Verordnung.
+      (Art. 4), auf der Indexbasis, die die Verordnung nennt (seit 2019 September 1977 = 100). Der Wert belegt den
+      Teilstand. Das Modell braucht ihn nicht, wie beim Stand des Lohnindexes der Verordnung.
     unit: Punkte (Basis der Verordnung)
     kind: official
     path: {2025: 212.1, 2026: 212.1, 2027: 212.8}
@@ -1158,8 +1179,8 @@ parameters:
     label: Lohnindex des Basisjahres
     description: >-
       Jahresindex der Nominallöhne des BFS im Basisjahr (Juni 1939 = 100). Mit ihm rechnet das Modell den Stand
-      des Lohnindexes der letzten Verordnung in seinen eigenen Lohnindex um (Basisjahr = 1): Bezug des
-      Rentenindexes = Stand der Verordnung / Stand des Basisjahres.
+      des Lohnindexes bei 100 Punkten des Rentenindexes in seinen eigenen Lohnindex um (Basisjahr = 1): Bezug des
+      Rentenindexes = Stand bei 100 Punkten / Stand des Basisjahres.
     unit: Punkte (Juni 1939 = 100)
     kind: official
     horizon: 2025
@@ -1173,10 +1194,10 @@ parameters:
   price_index_level_start:
     label: Preisindex des Basisjahres
     description: >-
-      Jahresmittel des Landesindexes der Konsumentenpreise im Basisjahr, auf der Indexbasis der letzten
-      Verordnung (September 1977 = 100). Mit ihm rechnet das Modell den Stand des Preisindexes der letzten
-      Verordnung in seinen eigenen Preisindex um (Basisjahr = 1), wie beim Lohnindex des Basisjahres.
-    unit: Punkte (Basis der Verordnung)
+      Jahresmittel des Landesindexes der Konsumentenpreise im Basisjahr (September 1977 = 100). Mit ihm rechnet das
+      Modell den Stand des Preisindexes bei 100 Punkten des Rentenindexes in seinen eigenen Preisindex um
+      (Basisjahr = 1), wie beim Lohnindex des Basisjahres.
+    unit: Punkte (September 1977 = 100)
     kind: official
     horizon: 2025
     value: 211.6
@@ -1184,7 +1205,7 @@ parameters:
     slider: {min: 50.0, max: 400.0, step: 0.1}
     sources:
       - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zelle E116 (Jahresdurchschnitt 2025, September 1977 = 100: 211,6)"}
-    rationale: Beobachteter Wert des Basisjahres auf der Indexbasis der Verordnung 2027.
+    rationale: Beobachteter Wert des Basisjahres auf der Indexbasis von Art. 51ter Abs. 1bis AHVV.
 
   minimum_pension_rounding:
     label: Rundung der Minimalrente

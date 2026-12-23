@@ -62,9 +62,7 @@ def test_the_base_case_measures_from_the_levels_of_the_ordinance_2027() -> None:
     wages = index_from_growth(nominal_wage_growth(inflation, parameters["real_wage_growth"]))
     index, _ = minimum_pension_path(parameters, wages, prices)
     at = int(np.flatnonzero(parameters.years == 2029)[0])
-    expected = 0.5 * 261.0 * wages[at - 1] / (2620 / 2602) + 0.5 * 204.4 * prices[at - 1] / (
-        212.8 / 211.6
-    )
+    expected = 50 * wages[at - 1] * 2602 / 1004 + 50 * prices[at - 1] * 211.6 / 104.1
     assert index[at] == pytest.approx(expected, rel=1e-12)
 
 
@@ -84,10 +82,10 @@ def test_rule_meets_the_ordinances() -> None:
 
 
 def test_the_run_of_the_plan_takes_the_index_of_the_start_year() -> None:
-    """Each observed level of the start year has its level of the ordinance as counterpart."""
+    """Each level at 100 points has its observed level and its component of the ordinance."""
     parameters = load_inputs("base")
-    for observed, ordinance in START_LEVELS.items():
-        assert observed in parameters.values and ordinance in parameters.values
+    for base_level, (observed, component) in START_LEVELS.items():
+        assert {base_level, observed, component} <= set(parameters.values)
 
 
 @pytest.mark.parametrize(

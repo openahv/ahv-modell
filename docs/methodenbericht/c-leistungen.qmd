@@ -33,7 +33,7 @@ Jedes Zeichen hat im ganzen Bericht nur eine Bedeutung (Glossar, Abschnitt [Symb
 | $M(t)$, $m_{\min}(t)$ | Rentenindex (Mischindex) in Punkten und Minimalrente in Franken pro Monat |
 | $w$, $C_L$, $C_p$, $\ell$, $n$ | Gewicht der Löhne im Mischindex, Teilstände der letzten Verordnung für Löhne und Preise, Verzögerung der Indizes (Jahre), Abstand zweier regulärer Anpassungen (Jahre) |
 | $\tilde I_L$, $\tilde I_p$ | Bezug des Rentenindexes für Löhne und Preise, in der Einheit der Indizes des Modells |
-| $I^{\text{VO}}$, $I^{\text{obs}}(t_0)$ | Indexstand, den die letzte Verordnung nennt; beobachteter Stand des Basisjahres auf derselben Basis |
+| $I^{100}$, $I^{\text{obs}}(t_0)$, $m_{100}$ | Indexstand bei 100 Punkten des Rentenindexes nach dem Gesetz; beobachteter Stand des Basisjahres auf derselben Basis; Minimalrente bei 100 Punkten (550 Franken) |
 | $a^R_s(c)$, $d$ | Referenzalter des Jahrgangs; Jahre seit dem Referenzalter, $d = a - a^R_s(c)$ |
 | $\beta_s(d)$, $v_s$, $n^{\text{V}}$ | Bezugsquote (Anteil der Bevölkerung mit Altersrente in der Schweiz); Vorbezugsquote; Jahre des Vorbezugs (2) |
 | $u^{\beta}(d)$, $u^{v}(d)$, $\hat R_s(a)$ | Gewichte von $\beta_s(0)$ und $v_s$ unter 65 Jahren; Renten 2025 nach den Bezugsquoten, vor dem Abgleich mit der Statistik |
@@ -69,21 +69,22 @@ Bis $t^{*}$ gelten die Beträge der Verordnungen. Danach rechnet das Modell
 `src/ahv_model/benefits/pension_adjustment.py`, Funktionen `pension_index` und `minimum_pension`):
 
 $$
-M(t) = w\, C_L\, \frac{I_L(t - \ell)}{\tilde I_L} + (1 - w)\, C_p\, \frac{I_p(t - \ell)}{\tilde I_p},
-\qquad \tilde I = I(t_0)\, \frac{I^{\text{VO}}}{I^{\text{obs}}(t_0)}
+M(t) = 100 \left( w\, \frac{I_L(t - \ell)}{\tilde I_L} + (1 - w)\, \frac{I_p(t - \ell)}{\tilde I_p} \right),
+\qquad \tilde I = I(t_0)\, \frac{I^{100}}{I^{\text{obs}}(t_0)}
 $$ {#eq-mischindex}
 
-mit dem Gewicht der Löhne $w$ (ein Halb), den Teilständen $C_L = 261{,}0$ und $C_p = 204{,}4$ und der Verzögerung
-$\ell$ (ein Jahr). Der Bezug $\tilde I$ ist der Indexstand $I^{\text{VO}}$, den Art. 4 der letzten Verordnung nennt
-(Nominallohnindex 2620 Punkte, Juni 1939 = 100; Landesindex der Konsumentenpreise 212,8 Punkte, September 1977 = 100;
-Parameter `pension_index_wage_level` und `pension_index_price_level`), umgerechnet in den Index des Modells mit dem
-beobachteten Stand $I^{\text{obs}}(t_0)$ des Basisjahres auf derselben Basis (Lohnindex 2025: 2602, Quelle `bfs_lohnindex_t39`;
-Jahresmittel des Landesindexes 2025: 211,6, Quelle `bfs_lik_indexierungstabellen`; Parameter
-`wage_index_level_start` und `price_index_level_start`). Lohn- und Preisindex des Modells sind im Basisjahr 1. Der
-Rentenindex ist ein Verhältnis von Indexständen (Art. 33ter Abs. 2 AHVG, Art. 51ter Abs. 1bis AHVV): Die nächste
-Anpassung misst ab dem Stand, den die Verordnung genommen hat, und holt den Unterschied zwischen ihrer Schätzung und
-dem erreichten Stand nach. Die Verordnung 2027 schätzt den Lohnindex 2026 auf 2620 Punkte, 0,7 Prozent über 2025; das
-Modell rechnet nach den Annahmen des BSV mit 1,0 Prozent. Die Anpassung 2029 holt den Unterschied nach
+mit dem Gewicht der Löhne $w$ (ein Halb) und der Verzögerung $\ell$ (ein Jahr). Der Rentenindex hängt an einem festen
+Anker des Gesetzes. Seine Komponenten stehen auf 100 Punkten, wenn der Nominallohnindex 1004 Punkte (Juni 1939 = 100)
+und der Landesindex der Konsumentenpreise 104,1 Punkte (September 1977 = 100) erreicht (Art. 51ter Abs. 1bis AHVV,
+Quelle `ahvv_2026`; Parameter `pension_index_base_wage_index` und `pension_index_base_price_index`). Diese Stände
+$I^{100}$ rechnet das Modell mit dem beobachteten Stand $I^{\text{obs}}(t_0)$ des Basisjahres auf derselben Basis in
+seine eigenen Indizes um (Lohnindex 2025: 2602, Quelle `bfs_lohnindex_t39`; Jahresmittel des Landesindexes 2025:
+211,6, Quelle `bfs_lik_indexierungstabellen`; Parameter `wage_index_level_start` und `price_index_level_start`).
+Lohn- und Preisindex des Modells sind im Basisjahr 1. Bis $t^{*}$ gilt der Rentenindex der Verordnung, $w\, C_L +
+(1 - w)\, C_p$ mit den Teilständen $C_L = 261{,}0$ und $C_p = 204{,}4$. Liegt $t - \ell$ vor dem Basisjahr, stehen
+diese Teilstände für die Komponenten. Weil der Anker im Gesetz steht und nicht in der letzten Verordnung, holt die
+nächste Anpassung nach, was die Verordnung gerundet oder anders geschätzt hat: Die 1280 Franken von 2027 sind gerundet,
+mit den Schätzungen des Bundesrates für 2026 ergibt derselbe Weg 1282,24 Franken
 ([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](../entscheidungen/C-4-rentenanpassung.md#c-4-3)). Dieselbe
 Regel gilt, wenn die letzte Verordnung vor dem Basisjahr liegt, etwa in der Prüfung an der Vergangenheit (Kapitel
 [Validierung](validierung.qmd#sec-validierung)).
@@ -94,7 +95,7 @@ des neuen Gewichts fort, damit er im Jahr des Wechsels nicht springt
 
 $$
 M(t) = M(t-1)\, \frac{w(t)\, T_L(t) + \bigl(1 - w(t)\bigr)\, T_p(t)}{w(t)\, T_L(t-1) + \bigl(1 - w(t)\bigr)\, T_p(t-1)},
-\qquad T_L(t) = C_L\, \frac{I_L(t - \ell)}{\tilde I_L}, \quad T_p(t) = C_p\, \frac{I_p(t - \ell)}{\tilde I_p}
+\qquad T_L(t) = 100\, \frac{I_L(t - \ell)}{\tilde I_L}, \quad T_p(t) = 100\, \frac{I_p(t - \ell)}{\tilde I_p}
 $$ {#eq-mischindex-wechsel}
 
 mit $T_L(t^{*}) = C_L$ und $T_p(t^{*}) = C_p$, den Teilständen der Verordnung. Bei festem Gewicht ist das dieselbe Zahl
@@ -103,10 +104,14 @@ Erhöhung mindestens $n = 2$ Jahre zurückliegt oder die Teuerung des Vorjahres 
 ([Entscheid C-4.1 (Zeitpunkt und Auslöser der Anpassung)](../entscheidungen/C-4-rentenanpassung.md#c-4-1)):
 
 $$
-m_{\min}(t) = \max\Bigl(m_{\min}(t-1),\ \operatorname{round}_{5}\bigl(m_{\min}(t^{*})\, M(t) / M(t^{*})\bigr)\Bigr), \qquad
+m_{\min}(t) = \max\Bigl(m_{\min}(t-1),\ \operatorname{round}_{5}\bigl(m_{100}\, M(t) / 100\bigr)\Bigr), \qquad
 \text{sonst } m_{\min}(t) = m_{\min}(t-1)
 $$ {#eq-minimalrente}
 
+Bei 100 Punkten beträgt die Minimalrente $m_{100} = 550$ Franken (Schlussbestimmungen der 9. AHV-Revision, Bst. a
+Abs. 1 und 2, Quelle `ahvg_2026`, S. 76; Parameter `minimum_pension_at_100_points`). Jede Minimalrente der Verordnungen
+seit 2015 ist 5,50 Franken mal Rentenindex, gerundet auf 5 Franken: 213,6 Punkte geben 1174,80 und gerundet 1175
+Franken, 232,7 Punkte 1279,85 und gerundet 1280.
 Die Verordnung rundet die Minimalrente auf 5 Franken (Art. 3 Abs. 3); das Modell rundet künftige Anpassungen ebenso
 (unten), und die Minimalrente sinkt nie. Ergibt die Rundung keine
 Erhöhung, prüft das Modell im Folgejahr neu. Alle Renten und alle Leistungen, die von der Rente abhängen, folgen

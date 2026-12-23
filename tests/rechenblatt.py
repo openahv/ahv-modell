@@ -354,15 +354,20 @@ class Sheet:
         )
         last = max(self.file["minimum_pension"]["path"])
         amount = line(self.raw("minimum_pension"))
-        wages = line(self.raw("pension_index_wage_component"))[last - FIRST]
-        prices = line(self.raw("pension_index_price_component"))[last - FIRST]
-        reference_wage = line(self.raw("pension_index_wage_level"))[last - FIRST] / self.number(
-            "wage_index_level_start"
+        # Points of the two components: 100 where the law puts them (1004 and 104.1 points).
+        wage_points = (
+            100
+            * self.wage
+            * self.number("wage_index_level_start")
+            / self.number("pension_index_base_wage_index")
         )
-        reference_price = line(self.raw("pension_index_price_level"))[last - FIRST] / self.number(
-            "price_index_level_start"
+        price_points = (
+            100
+            * self.price
+            * self.number("price_index_level_start")
+            / self.number("pension_index_base_price_index")
         )
-        official_index = line(self.raw("pension_index"))[last - FIRST]
+        per_point = self.number("minimum_pension_at_100_points") / 100
         step, interval = (
             self.number("minimum_pension_rounding"),
             self.path("pension_adjustment_interval_years"),
@@ -382,21 +387,18 @@ class Sheet:
         for t in range(last + 1 - FIRST, N):
             # Growth of the mean of the two levels from the year before (@eq-mischindex-wechsel).
             w = weight[t]
-            now = (
-                w * wages * self.wage[t - lag] / reference_wage
-                + (1 - w) * prices * self.price[t - lag] / reference_price
-            )
-            if t - 1 == last - FIRST:
-                then = w * wages + (1 - w) * prices
-            else:
+            now = w * wage_points[t - lag] + (1 - w) * price_points[t - lag]
+            if t - 1 == last - FIRST:  # the components of the last ordinance
                 then = (
-                    w * wages * self.wage[t - 1 - lag] / reference_wage
-                    + (1 - w) * prices * self.price[t - 1 - lag] / reference_price
+                    w * line(self.raw("pension_index_wage_component"))[t - 1]
+                    + (1 - w) * line(self.raw("pension_index_price_component"))[t - 1]
                 )
+            else:
+                then = w * wage_points[t - 1 - lag] + (1 - w) * price_points[t - 1 - lag]
             self.index[t] = self.index[t - 1] * now / then
             minimum[t] = minimum[t - 1]
             if YEARS[t] - raised >= interval[t] or self.inflation[t - 1] > threshold[t]:
-                new = np.floor(fixed * self.index[t] / official_index / step + 0.5) * step
+                new = np.floor(per_point * self.index[t] / step + 0.5) * step
                 if new > minimum[t]:
                     minimum[t], raised = new, YEARS[t]
         # A reform after the last ordinance moves every pension by its share of that amount.

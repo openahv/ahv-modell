@@ -373,6 +373,8 @@ ORDINANCE_LEVEL_PATTERNS = (
 )
 """Index levels of Art. 4 of an ordinance: consumer prices (with the basis) and nominal wages."""
 MONTHS = {"Juni": 6, "September": 9, "Dezember": 12}
+INDEX_BASIS = (1977, MONTHS["September"])
+"""Basis of the consumer price index in Art. 51ter para. 1bis AHVV: September 1977 = 100."""
 """Months of the index bases the ordinances name."""
 
 
@@ -415,22 +417,23 @@ def observed_wage_level(registry: SourceRegistry, year: int) -> Cell:
 def index_levels(run: Run, registry: SourceRegistry) -> str:
     """The index levels of the last ordinance and the observed levels of the start year.
 
-    The pension index rests on the levels Art. 4 of the last ordinance names; the observed levels
-    of the start year on the same basis express them in the model's index (Entscheid C-4.3).
+    The pension index stands at 100 points at the levels the law names (Art. 51ter para. 1bis
+    AHVV); the observed levels of the start year on the same basis express them in the model's
+    index (Entscheid C-4.3). The levels of the last ordinance only document its components.
     """
     price, basis, wage = ordinance_levels(registry, run.ordinance)
-    observed_price, price_cell = observed_price_level(registry, run.start, basis)
+    observed_price, price_cell = observed_price_level(registry, run.start, INDEX_BASIS)
     observed_wage, wage_cell = observed_wage_level(registry, run.start)
     shown_basis = f"{next(k for k, v in MONTHS.items() if v == basis[1])} {basis[0]} = 100"
     source = f"rentenanpassung_{run.ordinance}"
     why = (
         f"Verordnung {run.ordinance % 100:02d}, die bis Ende des Startjahres {run.start} zuletzt "
-        "beschlossen war. Die Anpassungen danach messen Lohn und Teuerung ab den Indexständen, "
-        "die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3)."
+        "beschlossen war. Der Wert belegt den Teilstand; die Anpassungen danach messen ab dem "
+        "festen Stand des Gesetzes (Art. 51ter Abs. 1bis AHVV; Entscheid C-4.3)."
     )
     start_why = (
-        f"Beobachteter Stand des Startjahres {run.start} auf der Basis der Verordnung "
-        f"{run.ordinance % 100:02d}; mit ihm rechnet das Modell den Stand der Verordnung in "
+        f"Beobachteter Stand des Startjahres {run.start} auf der Indexbasis von Art. 51ter Abs. "
+        "1bis AHVV; mit ihm rechnet das Modell den Stand bei 100 Punkten des Rentenindexes in "
         "seinen Index um (Startjahr = 1)."
     )
 
@@ -464,7 +467,7 @@ def index_levels(run: Run, registry: SourceRegistry) -> str:
                 (
                     "bfs_lik_indexierungstabellen",
                     f"Blatt «Index_y», Zelle {price_cell} (Jahresdurchschnitt {run.start}, "
-                    f"{shown_basis}: {shown(observed_price).replace('.', ',')})",
+                    f"September 1977 = 100: {shown(observed_price).replace('.', ',')})",
                 )
             ],
             start_why,

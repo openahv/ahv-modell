@@ -120,29 +120,29 @@ overrides:
     sources:
       - {id: rentenanpassung_2021, at: "Art. 4 Bst. a (Landesindex 198,6 Punkte, September 1977 = 100)"}
     rationale: >-
-      Verordnung 21, die bis Ende des Startjahres 2021 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
-      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+      Verordnung 21, die bis Ende des Startjahres 2021 zuletzt beschlossen war. Der Wert belegt den Teilstand; die
+      Anpassungen danach messen ab dem festen Stand des Gesetzes (Art. 51ter Abs. 1bis AHVV; Entscheid C-4.3).
 
   pension_index_wage_level:
     path: {2021: 2448, 2025: 2448}
     sources:
       - {id: rentenanpassung_2021, at: "Art. 4 Bst. b (Nominallohnindex 2448 Punkte, Juni 1939 = 100)"}
     rationale: >-
-      Verordnung 21, die bis Ende des Startjahres 2021 zuletzt beschlossen war. Die Anpassungen danach messen Lohn
-      und Teuerung ab den Indexständen, die sie nennt (Art. 33ter Abs. 2 AHVG; Entscheid C-4.3).
+      Verordnung 21, die bis Ende des Startjahres 2021 zuletzt beschlossen war. Der Wert belegt den Teilstand; die
+      Anpassungen danach messen ab dem festen Stand des Gesetzes (Art. 51ter Abs. 1bis AHVV; Entscheid C-4.3).
 
   price_index_level_start:
     value: 199.1
     sources:
       - {id: bfs_lik_indexierungstabellen, at: "Blatt «Index_y», Zelle E112 (Jahresdurchschnitt 2021, September 1977 = 100: 199,1)"}
     rationale: >-
-      Beobachteter Stand des Startjahres 2021 auf der Basis der Verordnung 21; mit ihm rechnet das Modell den Stand
-      der Verordnung in seinen Index um (Startjahr = 1).
+      Beobachteter Stand des Startjahres 2021 auf der Indexbasis von Art. 51ter Abs. 1bis AHVV; mit ihm rechnet das
+      Modell den Stand bei 100 Punkten des Rentenindexes in seinen Index um (Startjahr = 1).
 
   wage_index_level_start:
     value: 2445
     sources:
       - {id: bfs_lohnindex_t39, at: "Blatt «2010-2025», Zelle B25 (Nominallohnindex Total, 2021: 2445)"}
     rationale: >-
-      Beobachteter Stand des Startjahres 2021 auf der Basis der Verordnung 21; mit ihm rechnet das Modell den Stand
-      der Verordnung in seinen Index um (Startjahr = 1).
+      Beobachteter Stand des Startjahres 2021 auf der Indexbasis von Art. 51ter Abs. 1bis AHVV; mit ihm rechnet das
+      Modell den Stand bei 100 Punkten des Rentenindexes in seinen Index um (Startjahr = 1).
