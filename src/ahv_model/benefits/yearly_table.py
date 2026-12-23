@@ -74,6 +74,11 @@ YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     "mean_old_age_pension": ("Durchschnittliche Altersrente, alle", "Minimalrenten"),
     "old_age_pensions_switzerland": ("Altersrenten in der Schweiz", "Mio. Franken"),
     "old_age_pensions_abroad": ("Altersrenten ins Ausland", "Mio. Franken"),
+    "old_age_pensions_migration": (
+        "Altersrenten: Beitragsjahre der Personen, die mehr oder weniger wandern als im Szenario, "
+        "je nach Richtung negativ (eigener Posten)",
+        "Mio. Franken",
+    ),
     "survivor_pensions": ("Witwen-, Witwer- und Waisenrenten", "Mio. Franken"),
     "child_pensions": ("Kinderrenten und Zusatzrenten", "Mio. Franken"),
     "widow_pensions": ("Witwenrenten (in den Hinterlassenenrenten)", "Mio. Franken"),
@@ -124,10 +129,15 @@ NOT_EVERY_YEAR = ("thirteenth_pension_no_entitlement",)
 """Columns without a value in some years: the share without entitlement to the 13th old-age
 pension is empty as long as there is no 13th pension."""
 
-MAY_BE_NEGATIVE = ("old_age_pensions_abroad_commuters", "old_age_pensions_abroad_emigrants")
+MAY_BE_NEGATIVE = (
+    "old_age_pensions_abroad_commuters",
+    "old_age_pensions_abroad_emigrants",
+    "old_age_pensions_migration",
+)
 """Columns that can be negative: the supplement for the commuters when their share falls below that
-of the last year of the trend (decision C-6.2), and the claims of the emigrants when fewer persons
-leave than in the scenario (decision C-6.5); the pensions abroad that contain them cannot."""
+of the last year of the trend (decision C-6.2), the claims of the emigrants when fewer persons
+leave than in the scenario (decision C-6.5; the pensions abroad that contain both cannot), and the
+contribution years of who migrates in addition (decision C-6.6)."""
 
 MEAN_PENSIONS = (
     "mean_old_age_pension",

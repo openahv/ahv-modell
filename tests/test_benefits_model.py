@@ -533,6 +533,7 @@ def test_higher_reference_age_moves_the_cohorts_that_follow_only() -> None:
     path[parameters.years >= 2030] = 66
     following = {
         "reference_age_pass_through": np.ones(len(parameters.years)),
+        "reference_age_pass_through_labour": np.ones(len(parameters.years)),
         "early_withdrawal_minimum_age_shift": np.ones(len(parameters.years)),
     }
     later = run(
@@ -598,6 +599,7 @@ def test_men_who_reached_65_by_2025_keep_their_reference_age() -> None:
             inputs("base"),
             reference_age_men=67,
             reference_age_pass_through=1.0,
+            reference_age_pass_through_labour=1.0,
             early_withdrawal_minimum_age_shift=1.0,
         )
     )
@@ -681,10 +683,17 @@ IN_FORCE_IN_THE_BASE_YEAR = {
     "transition_supplement_mean",
     "transition_supplement_early_share",
     "transition_supplement_contribution_ratio",
+    "women_take_up_rule",
+    "widows_in_old_age_statistics",
+    "widows_in_old_age_statistics_mean",
+    "early_withdrawal_transition_first_age",
+    "amounts_from_two_year_ends",
 }
 """Legal values and assumptions that also hold in 2025: amounts and limits of the law and the
 supplement of the transition cohorts, which is paid since 2025 (the share of 2026 belongs to the
-cohort 1961, paid in 2025 already). A slider on another time path, such as the 13th old-age
+cohort 1961, paid in 2025 already), the widows among the women from 65 on and the first age at which the
+cohort 1961 could draw early (Entscheid C-1.6), and the
+rule for yearly amounts, to which the calibration factor belongs (Entscheid C-5.8). A slider on another time path, such as the 13th old-age
 pension, leaves the base year alone."""
 
 
@@ -757,13 +766,18 @@ def test_every_slider_end_gives_possible_results(name: str, edge: float) -> None
 def test_reference_ages_with_a_slider_do_not_describe_the_base_year() -> None:
     """Every slider for a reference age is checked against the observed base year. The reference
     ages of the law of the base year (AHV 21) are fixed: they have no slider and are not among the
-    slider ends (decision Q-2.10). The share of a rise that reaches behaviour (decision C-1.4) is
-    an assumption with a slider; it acts only with a rise of the reference age."""
+    slider ends (decision Q-2.10). The shares of a rise that reach claiming and working (decision
+    C-1.4) are assumptions with a slider; they act only with a rise of the reference age."""
     parameters = parameter_set().parameters
     names = [name for name in parameters if "reference_age" in name]
-    assert len(names) == 9
+    assert len(names) == 10
     with_slider = [name for name in names if parameters[name].slider is not None]
-    assert with_slider == ["reference_age_men", "reference_age_women", "reference_age_pass_through"]
+    assert with_slider == [
+        "reference_age_men",
+        "reference_age_women",
+        "reference_age_pass_through",
+        "reference_age_pass_through_labour",
+    ]
     assert not [name for name in with_slider if describes_the_base_year(name)]
     assert not {name for name, _ in slider_edges()} & (set(names) - set(with_slider))
 

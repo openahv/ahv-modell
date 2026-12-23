@@ -467,3 +467,61 @@ Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Weitere Annahmen von Modu
 `tests/test_benefits_model.py` (`test_supplement_follows_its_two_assumptions`).
 
 **Festgelegt von:** der KI (Claude).
+
+<a id="c-5-8"></a>
+
+## C-5.8 Jahresbeträge aus zwei Jahresenden
+
+**Frage:** Mit welchem Bestand rechnet das Modell Beträge, die über ein ganzes Jahr fliessen?
+
+**Entscheid:** Das Modell nimmt das Mittel der Bestände am 1. Januar und am Ende des Jahres. Die Regel gilt für Renten und
+Beiträge gleich.
+
+1. Renten: jede Gruppe für sich, mit einem festen Kalibrierungsfaktor von 1,003479.
+2. Beiträge: Erwerbsvolumen und Erwerbstätige nach dem Referenzalter.
+3. Hilflosenentschädigung: Bevölkerung nach Altersklassen.
+4. Der Bestand am 1. Januar ist jener vom Dezember davor, nach den Regeln des neuen Jahres. Eine Reform, die laufende Renten
+   sofort ändert, zählt darum im ersten Jahr ganz.
+5. Den Stand am Ende des Jahres vor dem Basisjahr nimmt das Modell aus der Statistik.
+6. Der Entscheid ersetzt C-5.1 und den Punkt zum Jahresende in B-4.1.
+
+**Begründung:** Renten und Löhne fliessen über das ganze Jahr, nicht am 31. Dezember. Die Betriebsrechnung zeigt es: Von 2005
+bis 2025 streut das Verhältnis der gebuchten Renten zum Bestand mal zwölf beim Dezember um 0,19 Prozentpunkte, beim Mittel
+zweier Dezember um 0,06. Beim Dezember hängt es am Wachstum des Bestands (Steigung −0,45 ± 0,03), beim Mittel nicht
+(0,04 ± 0,03). In den Jahren 2016 bis 2025 allein sieht man das nicht, weil das Wachstum kaum schwankt.
+
+Mit dem Dezember enthält der Kalibrierungsfaktor das Wachstum des Jahres 2025 (1,8 Prozent) und trägt es bis 2130 weiter,
+obwohl der Bestand später langsamer wächst. Bei einer Reform rechnete das Modell im ersten Jahr doppelt so viel Ersparnis
+wie in Wirklichkeit, weil Ende Jahr ein ganzer Jahrgang fehlt, im Lauf des Jahres aber nur ein halber.
+
+Renten und Beiträge gehören zusammen. Nur die Renten umzustellen, würde den Fonds 2070 um 15 Punkte senken, nur die
+Beiträge umzustellen, um 13 Punkte heben. Bei den Beiträgen trennen die Daten die zwei Wege nicht, dort trägt die Logik.
+
+**Quellen:**
+
+- `bsv_svs_2026_ahv_finanzen` (BSV), Blatt «AHV_AVS_2.2», Zeilen «Ordentliche Renten», «Ausserordentliche Renten» und
+  «Rückerstattungsforderungen, netto», 2005 bis 2025.
+- `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit` (BFS, Würfel px-x-1305000000_101), Rentensumme nach Rententyp, Dezember 2004 bis
+  2025.
+- `bfs_staendige_wohnbevoelkerung_alter` (BFS, Würfel px-x-0102030000_101), Bestand Ende 2014 bis 2024.
+
+**Verworfene Alternativen:**
+
+- Dezember mal zwölf (bisher, wie das BSV): widerspricht der Rechnung ab 2005 und verdoppelt die Ersparnis im ersten Jahr einer
+  Reform.
+- Zwölf gleiche Monatsschritte: gleich gut belegt, ändert den Fonds 2070 um 0,3 Punkte und braucht eine zweite Formel.
+- Nur die Renten umstellen: einseitig, siehe Begründung.
+
+**Wirkung:** Der Fonds ändert sich im Basisfall 2040 kaum und liegt 2070 um 3 Punkte tiefer. Die Wirkung eines höheren
+Referenzalters ist im ersten Jahr halb so gross, jene eines höheren Plafonds für alle Renten bleibt gleich.
+
+**Im Modell:** Schalter `amounts_from_two_year_ends`, Parameter `pension_calibration`, Tabellen `pension_sums_by_type` und
+`population_before_start`. Gleichungen `@eq-jahresmittel` und `@eq-rentensumme` im Kapitel «Leistungen», `@eq-lohnsumme` im Kapitel
+«Erwerb». Code `src/ahv_model/numerics.py`, Funktion `mean_of_year_ends`, `src/ahv_model/benefits/yearly_amounts.py` und
+`src/ahv_model/year_before.py`.
+
+**Regler:** nein; eine Rechenregel, keine Stellgrösse einer Reform.
+
+**Geprüft:** `tests/test_two_year_ends.py`.
+
+**Festgelegt von:** der KI (Claude).

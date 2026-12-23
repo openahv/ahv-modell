@@ -84,6 +84,20 @@ sources:
   # Seite: https://www.bsv.admin.ch/de/finanzen-ahv (gelesen am 03.12.2026)
   # Stand aller Tabellen: definitive Abrechnung 2025, Eckwerte vom 18.06.2026.
   # ==============================================================================================
+  bsv_fp_24078_2026:
+    title: "Finanzperspektiven der AHV mit Anpassung Hinterlassenenrenten, zu konstanten Preisen (24.078 Änderung AHVG, Stand 09.12.2026)"
+    publisher: BSV
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/b7Pz6LS0GjVO/Finanzperspektiven_AHV_mit_Anpassung_Hinterlassenenrenten_d.pdf
+    table: "Blatt 6 der Datei: «Finanzielle Auswirkungen der Massnahmen gemäss Beschluss des Nationalrates vom 24. September 2025», Spalte (6) «Rentenplafond Aufhebung»"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_fp_24078_2026/finanzperspektiven-ahv-hinterlassenenrenten-2026-12-09.pdf
+    sha256: 4c75324aa4ac3477ae8271624050d5dfcf72363c900378f1f3696276577b6673
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Seite https://www.bsv.admin.ch/de/finanzen-ahv, Eintrag «Finanzperspektiven der AHV mit Anpassung Hinterlassenenrenten, zu konstanten Preisen» (PDF, 7 Seiten). Unter dem Pfad in «file» speichern."
+    notes: "Kosten der Reform der Hinterlassenenrenten bis 2040, mit der Aufhebung des Plafonds für neue Renten ab 2030."
+
   bsv_fp_2026_geltende_ordnung:
     title: "Finanzperspektiven der AHV gemäss geltender Ordnung: Finanzperspektiven der AHV bis 2040, zu konstanten Preisen (Excel)"
     publisher: BSV
@@ -458,6 +472,20 @@ sources:
     sha256: f6e3b5257cc0fc5c1fff410b711112c04d5ec75bc61e66fc1a09e9c6ba8ab1a8
     license: "Erlass des Bundes, urheberrechtlich nicht geschützt (Art. 5 Abs. 1 Bst. a URG). Fedlex gestattet die Wiederverwendung für kommerzielle und nicht kommerzielle Zwecke mit den Auflagen von Art. 49 Abs. 1 der Publikationsverordnung (unverändert, mit dem Hinweis in data/raw/README.md)."
     notes: "Beschlossen am 2.10.2026, nach dem Stichtag vom 2.7.2026; in Kraft ab 1.1.2027. Das BSV rechnete in den Finanzperspektiven vom 2.7.2026 schon mit demselben Mindestbetrag (Quelle bsv_fp_2026_exogene_annahmen). SR 831.108."
+
+  bundesrat_bericht_erwerbstaetigkeit_2022:
+    title: "Förderung der Erwerbstätigkeit nach Erreichen des Regelrentenalters (Bericht des Bundesrates vom 16. Dezember 2022 in Erfüllung des Postulates 19.3172)"
+    publisher: Bundesrat
+    kind: publication
+    url: https://www.parlament.ch/centers/eparl/curia/2019/20193172/Bericht%20BR%20D.pdf
+    table: "S. 14 (26 Prozent der Personen im Rentenaufschubsalter sind erwerbstätig); S. 19 und S. 29 (62 Prozent der Erwerbseinkommen nach dem ordentlichen Rentenalter liegen unter dem Freibetrag von 16 800 Franken)"
+    retrieved: 2026-12-23
+    file: data/raw-local/bundesrat_bericht_erwerbstaetigkeit_2022/bericht-br-19-3172.pdf
+    sha256: b82a453c0149dc816c07971269cfaa351a834d201e471aaf99c813feefc7a869
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» (Geschäft 19.3172 des Parlaments); unter dem Pfad in «file» speichern (PDF, 40 Seiten)."
+    notes: "Die Zahlen stammen aus der Studie «Wer geht wann in Rente? Ausgestaltung und Determinanten des Rentenübergangs» (BSV, Forschungsbericht 5/22.1) mit verknüpften Registerdaten."
 
   bundesrat_mm_rentenanpassung_2027:
     title: "AHV/IV-Minimalrente steigt um 20 Franken (Medienmitteilung des Bundesrates vom 2. Oktober 2026)"
@@ -1063,6 +1091,30 @@ sources:
     sha256: a4960259dee6e1a3111602a4189e2223111ede9c57b0d894ac87bc838a0a8569
     license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Statistik (BFS)."
     notes: "Demografische Bilanz nach Alter: Bestand und Bewegung nach Einzelalter, Geschlecht und Schweiz/Ausland; für die Rückrechnung 2015–2025. ESPOP bis 2010, STATPOP ab 2011. Asset 36735055. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/36735055"
+
+  bfs_geburten_alter_vater:
+    title: "Lebendgeburten nach Alter des Vaters, 2007-2025"
+    publisher: BFS
+    kind: dataset
+    url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/36631204/master
+    table: "Blatt «su-d-01.04.01.01»: je Jahr eine Spalte, Zeilen «15» bis «59» und «≥60»"
+    retrieved: 2026-12-23
+    file: data/raw/bfs_geburten_alter_vater/su-d-01.04.01.01.xlsx
+    sha256: 986f2746f63fd2d364535824d581ec1d64cc91cbd2cb5ce0db7714906ac3ed86
+    license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS, Katalogeintrag des Assets, gelesen am 23.12.2026). Quelle: Bundesamt für Statistik."
+    notes: "Statistik der natürlichen Bevölkerungsbewegung (BEVNAT). Publiziert am 18.06.2026. BFS-Nummer su-d-01.04.01.01, Asset 36631204. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/36631204"
+
+  bfs_eheliche_geburten_alter_vater:
+    title: "Eheliche Lebendgeburten nach Alter des Vaters, 1979-2018"
+    publisher: BFS
+    kind: dataset
+    url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/8926346/master
+    table: "Blatt «su-d-01.04.01.01.28»: je Jahr eine Spalte, Zeilen «15» bis «59» und «≥60»"
+    retrieved: 2026-12-23
+    file: data/raw/bfs_eheliche_geburten_alter_vater/su-d-01.04.01.01.28.xlsx
+    sha256: 64eb8e009e6c3bea029447e3f84869c289540508a7a78711ed78a5461f3cf8ad
+    license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS, Katalogeintrag des Assets, gelesen am 23.12.2026). Quelle: Bundesamt für Statistik."
+    notes: "Statistik der natürlichen Bevölkerungsbewegung (BEVNAT). Publiziert am 27.06.2019, letzte Ausgabe. BFS-Nummer su-d-01.04.01.01.28, Asset 8926346. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/8926346"
 
   bfs_geburten_geburtenziffer:
     title: "Lebendgeburten nach Alter der Mutter und zusammengefasste Geburtenziffer, 1960-2025"
@@ -2746,6 +2798,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/B-4-beitraege.md
 
+  entscheid_b_4_5:
+    title: "Entscheid B-4.5: Einkommen unter dem Freibetrag nach dem Referenzalter"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/B-4-beitraege.md
+
   entscheid_c_1_4:
     title: "Entscheid C-1.4: Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten"
     publisher: OpenAHV
@@ -2757,6 +2815,24 @@ sources:
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/C-1-rentenalter-und-rentenbezug.md
+
+  entscheid_c_1_6:
+    title: "Entscheid C-1.6: Witwen in der Rentenstatistik und erleichterter Vorbezug"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-1-rentenalter-und-rentenbezug.md
+
+  entscheid_c_1_7:
+    title: "Entscheid C-1.7: Kürzung beim Vorbezug nach bezogenen Jahren"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-1-rentenalter-und-rentenbezug.md
+
+  entscheid_c_2_10:
+    title: "Entscheid C-2.10: Kinderrenten nach dem Alter von Eltern und Kindern"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-2-hinterlassenen-und-kinderrenten.md
 
   entscheid_c_2_3:
     title: "Entscheid C-2.3: Witwerrenten nach dem Urteil des EGMR"
@@ -2775,6 +2851,12 @@ sources:
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/C-2-hinterlassenen-und-kinderrenten.md
+
+  entscheid_c_3_13:
+    title: "Entscheid C-3.13: Plafond der Ehepaare zusammen mit Gutschriften und Referenzalter"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
 
   entscheid_c_3_4:
     title: "Entscheid C-3.4: Erziehungs- und Betreuungsgutschriften"
@@ -2824,6 +2906,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
 
+  entscheid_c_3_12:
+    title: "Entscheid C-3.12: Spätere Kürzung der Ehemänner"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-3-hoehe-der-altersrenten.md
+
   entscheid_c_4_4:
     title: "Entscheid C-4.4: Verzögerung des Rentenindexes"
     publisher: OpenAHV
@@ -2866,6 +2954,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md
 
+  entscheid_c_5_8:
+    title: "Entscheid C-5.8: Jahresbeträge aus zwei Jahresenden"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md
+
   entscheid_c_6_1:
     title: "Entscheid C-6.1: Verhältnis zu den Renten in der Schweiz"
     publisher: OpenAHV
@@ -2886,6 +2980,12 @@ sources:
 
   entscheid_c_6_5:
     title: "Entscheid C-6.5: Ansprüche der Ausgewanderten"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-6-renten-im-ausland.md
+
+  entscheid_c_6_6:
+    title: "Entscheid C-6.6: Beitragsjahre der zusätzlich Gewanderten"
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/C-6-renten-im-ausland.md
@@ -2934,6 +3034,12 @@ sources:
 
   entscheid_d_2_5:
     title: "Entscheid D-2.5: Negativer Fonds"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-2-fonds-und-anlageergebnis.md
+
+  entscheid_d_2_6:
+    title: "Entscheid D-2.6: Zins der IV, gebundenes Geld und Kosten des Fonds"
     publisher: OpenAHV
     kind: decision
     file: docs/entscheidungen/D-2-fonds-und-anlageergebnis.md

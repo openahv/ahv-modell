@@ -88,7 +88,12 @@ All ages below :math:`a^{E}` must have :math:`d \le 0`, that is a reference age 
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
+
+if TYPE_CHECKING:
+    from ahv_model.benefits.women_take_up import EarlyDrawing
 
 
 def take_up_rate(
@@ -96,6 +101,7 @@ def take_up_rate(
     first_offset: int,
     offset: np.ndarray,
     window_extension: np.ndarray | None = None,
+    early: EarlyDrawing | None = None,
 ) -> np.ndarray:
     r"""Take-up rate :math:`\beta_s(d)`, linear between the points of the profile.
 
@@ -118,6 +124,10 @@ def take_up_rate(
         :math:`e`, years by which the window of early drawing is longer than the profile's,
         ``[year, sex, age]`` (:func:`ahv_model.reference_age.early_drawing_extension`); ``None``
         is 0 everywhere.
+    early : EarlyDrawing or None
+        Window and rate of early drawing by cell, for the women (decision C-1.6;
+        :func:`ahv_model.benefits.women_take_up.early_drawing_of_women`); ``None``: the profile
+        holds everywhere.
 
     Returns
     -------
@@ -129,16 +139,23 @@ def take_up_rate(
     rate = np.empty(offset.shape)
     for sex in range(profile.shape[0]):
         rate[:, sex] = np.interp(offset[:, sex], points, profile[sex])
+    if early is not None:
+        extension = 0.0 if window_extension is None else window_extension
+        at_first, at_early = interpolation_weights(offset, early.years + extension)
+        by_cell = at_first * profile[:, -first_offset][None, :, None] + at_early * early.rate
+        rate = np.where(early.cells & (offset <= 0), by_cell, rate)
     if window_extension is None:
         return rate
     longer = (window_extension != 0) & (offset <= 0)
+    if early is not None:
+        longer &= ~early.cells
     if not longer.any():
         return rate
     early_years = -first_offset - 1
     first_weight, early_weight = interpolation_weights(offset, early_years + window_extension)
-    early = profile[:, 1][None, :, None]
+    drawn_early = profile[:, 1][None, :, None]
     first = profile[:, early_years + 1][None, :, None]
-    return np.where(longer, first_weight * first + early_weight * early, rate)
+    return np.where(longer, first_weight * first + early_weight * drawn_early, rate)
 
 
 def interpolation_weights(

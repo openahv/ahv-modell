@@ -41,6 +41,7 @@ Kurzaufenthalter und erstes Alter der Verschiebung der Erwerbsquoten) und einem 
 | $\sigma^{\text{Str}}_s$ | Strukturfaktor des BSV |
 | $L_s(t)$, $L(t)$, $\theta^{\text{L}}_s$ | AHV-pflichtige Einkommen nach Geschlecht und total, Anteil des Geschlechts 2025 |
 | $F^{\text{frei}}(t)$, $P^R_s(t)$, $\rho^{\text{J}}$ | Freibetrag nach dem Referenzalter, Erwerbstätige nach dem Referenzalter in vollen Jahren Freibetrag, Anteil des Jahres ab dem Referenzalter des Jahrgangs |
+| $\bar F_s(t)$, $\mu_Y$, $p$, $s_Y$, $m_Y$ | freies Einkommen je Person nach dem Referenzalter; Mittel dieser Einkommen und Anteil unter dem Freibetrag im Basisjahr; Streuung und Lage der Lognormalverteilung |
 | $\tau(t)$, $\kappa_C$, $C(t)$ | Beitragssatz (Arbeitnehmende und Arbeitgebende), Kalibrierungsfaktor, Beiträge |
 
 Beträge sind in Mio. Franken zu laufenden Preisen. Für den Vergleich mit dem BSV rechnet das Modell sie in Preise
@@ -131,7 +132,7 @@ Die Verschiebung gilt nur für die Alter der Tabelle (bis 84); Alter ab 85 behal
 verschobene Alter über 84, gilt die Quote des Alters 84.
 
 In der Gleichung steht das Referenzalter, dem das Verhalten folgt: $a^V_s = \bar a^R_s + \lambda\,(a^R_s - \bar a^R_s)$ mit der
-Weitergabe $\lambda$ ([@eq-weitergabe] im Kapitel «Leistungen»; Parameter `reference_age_pass_through`, Voreinstellung 0,66,
+Weitergabe $\lambda$ ([@eq-weitergabe] im Kapitel «Leistungen»; Parameter `reference_age_pass_through_labour`, Voreinstellung 0,66,
 [Entscheid C-1.4](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4)). Bei $\lambda = 1$ ist es die Gleichung oben, bei
 $\lambda < 1$ verschiebt sich die Erwerbsquote nur um den Anteil $\lambda$ der Erhöhung oder Senkung.
 
@@ -216,8 +217,8 @@ Codestelle: `src/ahv_model/labour/income.py`, Funktionen `gross_income_start` (S
 `ahv_income`.
 
 $$
-L_s(t) = \bigl(\theta^{\text{L}}_s\,L(t_0) + F^{\text{frei}}(t_0)\,P^R_s(t_0)\bigr)\,\frac{V_s(t)}{V_s(t_0)}\,I_L(t)\,I_{S,s}(t)
-    - F^{\text{frei}}(t)\,P^R_s(t), \qquad L(t) = \sum_s L_s(t)
+L_s(t) = \bigl(\theta^{\text{L}}_s\,L(t_0) + \bar F_s(t_0)\,\bar P^R_s(t_0)\bigr)\,\frac{\bar V_s(t)}{\bar V_s(t_0)}\,I_L(t)\,I_{S,s}(t)
+    - \bar F_s(t)\,\bar P^R_s(t), \qquad L(t) = \sum_s L_s(t)
 $$ {#eq-lohnsumme}
 
 $L(t_0)$ ist das AHV-pflichtige Einkommen 2025 der Sozialversicherungsstatistik ({{< var labour.ahv_income_2025 >}}
@@ -225,16 +226,18 @@ Mio. Franken; Quelle `bsv_svs_2026_rahmendaten`, Zelle CD11). Laut Fussnote 4 di
 Einkommen der Arbeitnehmenden und der Selbstständigerwerbenden, das beitragsäquivalente Einkommen der
 Nichterwerbstätigen und die Kurzarbeits- und Schlechtwetterentschädigung. $\theta^{\text{L}}_s$ ist der Anteil der Männer
 (64 Prozent) und der Frauen (36 Prozent) an diesen Einkommen 2023, dem letzten Jahr mit Beitragsdaten
-(AHV-Statistik 2025, S. 6). Damit erhalten die Strukturfaktoren ihr Gewicht. Der Term mit $F^{\text{frei}}$ ist der Freibetrag
-der Erwerbstätigen nach dem Referenzalter (nächster Abschnitt): Das gemessene Einkommen 2025 ist schon nach dem
-Freibetrag; vor dem Freibetrag wächst es mit Erwerbsvolumen, Löhnen und Strukturfaktor, und der Freibetrag des Jahres
-geht davon ab.
+(AHV-Statistik 2025, S. 6). Damit erhalten die Strukturfaktoren ihr Gewicht. Der Term mit $\bar F_s$ ist das Einkommen der
+Erwerbstätigen nach dem Referenzalter, auf dem sie keine Beiträge zahlen (nächster Abschnitt): Das gemessene Einkommen
+2025 ist schon nach dem Freibetrag; vor dem Freibetrag wächst es mit Erwerbsvolumen, Löhnen und Strukturfaktor, und der
+freie Teil des Jahres geht davon ab.
 
-Die Gleichung nimmt Bestände am 31. Dezember (Bevölkerung, Erwerbsquoten, Grenzgänger), die Einkommen fliessen über
-das ganze Jahr. Mit dem Mittel zweier Jahresenden als Erwerbsvolumen eines Jahres lägen die Beiträge 2030 um 0,15
-Prozent, 2040 um 0,25 Prozent und 2055 um 0,44 Prozent höher (für 2025 mit dem Wachstum von 2026 gerechnet, weil
-das Modell Ende 2025 beginnt; `tests/test_labour_model.py`). Das betrifft die Leistungen in Modul C genauso;
-beide Module rechnen darum mit dem Bestand am 31. Dezember (offene Frage 2 am Ende des Kapitels).
+Bevölkerung, Erwerbsquoten und Grenzgänger sind Bestände am 31. Dezember, die Einkommen fliessen über das ganze Jahr.
+Erwerbsvolumen $\bar V$ und Erwerbstätige nach dem Referenzalter $\bar P^R$ sind darum das Mittel zweier Jahresenden
+([@eq-jahresmittel]; [Entscheid C-5.8 (Jahresbeträge aus zwei
+Jahresenden)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)), wie die Renten in Modul C. Das
+Ende des Jahres vor dem Basisjahr rechnet das Modell mit denselben Formeln: beobachtete Bevölkerung, Erwerbsquoten jenes
+Jahres aus derselben Tabelle und Grenzgänger, die der beobachteten Reihe der Jahresmittel folgen. Die Zahl der
+Kurzaufenthalter bleibt. 2025 wuchs das Volumen so um 0,6 Prozent bei den Männern und 1,7 Prozent bei den Frauen.
 
 ### Freibetrag nach dem Referenzalter {#sec-freibetrag}
 
@@ -258,8 +261,32 @@ einem ganzen Jahr Freibetrag und die 64-jährigen (Jahrgang 1961) mit einem Vier
 Modell weg, weil sie die Beiträge in allen drei Szenarien bis 2130 um höchstens 0,0099 Prozent ändern
 (`tests/test_labour_model.py`): den genauen Mittelwert über die Geburtstage des Jahres (stückweise quadratisch statt
 linear) und den Beginn des Freibetrags erst im Monat nach dem Erreichen des Referenzalters (Art. 6quater Abs. 1
-AHVV). 2025 macht der Freibetrag 0,70 Prozent der Einkommen vor dem Freibetrag aus (rund 3,2 Mrd. Franken). Er bleibt
-nominal, bis die Verordnung ihn ändert; mit steigenden Löhnen wird er darum relativ kleiner.
+AHVV). Der Freibetrag bleibt nominal, bis die Verordnung ihn ändert; mit steigenden Löhnen wird er darum relativ kleiner.
+
+**Einkommen unter dem Freibetrag** ([Entscheid B-4.5 (Einkommen unter dem Freibetrag nach dem
+Referenzalter)](../entscheidungen/B-4-beitraege.md#b-4-5); Codestelle: `src/ahv_model/labour/income.py`, Funktion
+`exempt_income_per_person`). Frei ist höchstens das eigene Einkommen. 62 Prozent der Erwerbseinkommen nach dem
+Referenzalter liegen unter dem Freibetrag (Bericht des Bundesrates vom 16.12.2022, S. 19), das Mittel ist rund 30 000
+Franken (Annahme). Das Modell nimmt für diese Einkommen $Y$ eine Lognormalverteilung mit dem Mittel $\mu_Y$ und dem Anteil
+$p$ unter dem Freibetrag $F_0$ von 16 800 Franken, für den er gemessen ist. Ändert jemand den Freibetrag, bleiben die
+Einkommen gleich. Sie wachsen mit den Löhnen und dem Strukturfaktor,
+$g_s(t) = I_L(t)\,I_{S,s}(t)$. Frei ist je Person das Mittel
+
+$$
+\bar F_s(t) = \mathrm{E}\bigl[\min(Y g_s(t),\, F^{\text{frei}}(t))\bigr]
+= g_s(t)\,\mu_Y\,\Phi(k - s_Y) + F^{\text{frei}}(t)\,\bigl(1 - \Phi(k)\bigr), \qquad
+k = \frac{\ln\bigl(F^{\text{frei}}(t) / g_s(t)\bigr) - m_Y}{s_Y}
+$$ {#eq-freibetrag-mittel}
+
+mit der Verteilungsfunktion $\Phi$ der Standardnormalverteilung und
+
+$$
+z = \Phi^{-1}(p), \qquad s_Y = z + \sqrt{z^2 + 2 \ln(\mu_Y / F_0)}, \qquad
+m_Y = \ln F_0 - z\, s_Y .
+$$ {#eq-freibetrag-verteilung}
+
+Mit $p$ = 0,62 und $\mu_Y$ = 30 000 Franken sind $s_Y$ = 1,425 und der Median 10 871 Franken. 2025 sind im Mittel 10 329
+Franken je Person frei statt 16 800, zusammen 0,43 Prozent der Einkommen vor dem Freibetrag (rund 2,0 Mrd. Franken).
 
 ## Beiträge {#sec-beitraege}
 
@@ -481,7 +508,7 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
 | `contribution_first_age` | Erstes beitragspflichtiges Alter | amtlich (Gesetz) | [B-2.3](../entscheidungen/B-2-erwerbstaetige.md#b-2-3) | @eq-beitragspflicht |
 | `participation_shift_first_age` | Erstes Alter, das sich mit dem Referenzalter verschiebt | Annahme | [B-2.2](../entscheidungen/B-2-erwerbstaetige.md#b-2-2) | @eq-referenzalter-erwerb |
 | `reference_age_men`, `reference_age_women` | Referenzalter der Jahrgänge, die in einem Jahr 65 werden | amtlich (Gesetz) | [C-1.1](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-1) | @eq-referenzalter-erwerb, @eq-freibetrag |
-| `reference_age_pass_through` | Anteil einer Erhöhung des Referenzalters, der im Verhalten ankommt | Annahme | [C-1.4](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4) | @eq-referenzalter-erwerb |
+| `reference_age_pass_through_labour` | Anteil einer Erhöhung des Referenzalters, um den die Personen länger arbeiten | Annahme | [C-1.4](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-4) | @eq-referenzalter-erwerb |
 | `reference_age_base_year`, `reference_age_women_cohort_1960` bis `_1963`, `ahv21_last_cohort_old_reference_age` | Referenzalter des geltenden Rechts je Jahrgang, zu dem die Tabellen und das Basisjahr gehören | amtlich (Gesetz), ohne Regler | [Q-2.10](../entscheidungen/Q-2-parameter.md#q-2-10), [C-1.3](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-3) | @eq-referenzalter-erwerb, @eq-freibetrag |
 | `cross_border_commuters_men`, `_women` | Grenzgänger | amtlich bis 2055 | [B-3.1](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-1) | @eq-erwerbsvolumen |
 | `cross_border_commuters_men_after_2055`, `_women_after_2055` | Grenzgänger nach 2055 | Annahme | [B-3.1](../entscheidungen/B-3-grenzgaenger-und-kurzaufenthalter.md#b-3-1), [L-1.5](../entscheidungen/L-1-szenarien-und-rechtsstand.md#l-1-5) | @eq-erwerbsvolumen |
@@ -492,6 +519,7 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
 | `ahv_income_start` | AHV-pflichtige Einkommen 2025 | amtlich | [B-4.1](../entscheidungen/B-4-beitraege.md#b-4-1) | @eq-lohnsumme |
 | `ahv_income_share_men` | Anteil der Männer an diesen Einkommen | Annahme (Wert 2023 gilt 2025) | [B-1.2](../entscheidungen/B-1-loehne.md#b-1-2) | @eq-lohnsumme |
 | `pensioner_allowance` | Freibetrag nach dem Referenzalter | amtlich (Verordnung) | [B-4.2](../entscheidungen/B-4-beitraege.md#b-4-2) | @eq-freibetrag |
+| `pensioner_income_below_allowance_share`, `pensioner_income_threshold`, `pensioner_income_mean` | Einkommen nach dem Referenzalter: Anteil unter dem Freibetrag, dieser Freibetrag, Mittel | Annahme | [B-4.5](../entscheidungen/B-4-beitraege.md#b-4-5) | @eq-freibetrag-mittel |
 | `contribution_rate_employee`, `contribution_rate_employer` | Beitragssatz | amtlich (Gesetz) | [B-4.1](../entscheidungen/B-4-beitraege.md#b-4-1) | @eq-beitraege |
 | `contribution_calibration` | Kalibrierungsfaktor $\kappa_C$ | Kalibrierung | [B-4.3](../entscheidungen/B-4-beitraege.md#b-4-3), [V-1.4](../entscheidungen/V-1-grundsaetze.md#v-1-4) | @eq-kalibrierung |
 
@@ -532,11 +560,10 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
 - **Erwerbslose zählen wie Erwerbstätige.** Die Erwerbsquote umfasst beide; Arbeitslosentaggelder sind ebenfalls
   AHV-pflichtig, aber tiefer als der frühere Lohn. Konjunkturzyklen bildet das Modell nicht ab.
 - **Freibetrag nach dem Referenzalter, vereinfacht.** Das Modell nimmt an, dass jede erwerbstätige Person nach
-  dem Referenzalter mindestens den Freibetrag verdient, nur einen Arbeitgeber hat und nicht auf den Freibetrag
-  verzichtet. Nach Gesetz ist der Freibetrag höchstens das Einkommen selbst, er gilt je Arbeitgeber, und man kann
-  verzichten (Art. 6quater Abs. 2, 3 und 5 AHVV). Die erste und die letzte Vereinfachung überschätzen den Freibetrag,
-  die zweite unterschätzt ihn; Daten zu den Einkommen dieser Personen fehlen. 2025 gleicht $\kappa_C$ das Niveau
-  aus. Grenzgänger und Kurzaufenthalter nach dem Referenzalter erhalten im Modell keinen Freibetrag (ihr Alter ist
+  dem Referenzalter nur einen Arbeitgeber hat und nicht auf den Freibetrag verzichtet. Nach Gesetz gilt er je
+  Arbeitgeber, und man kann verzichten (Art. 6quater Abs. 2, 3 und 5 AHVV). Die erste Vereinfachung unterschätzt den
+  Freibetrag (10 Prozent haben mehrere Stellen), die zweite überschätzt ihn. Die Verteilung der Einkommen dieser
+  Personen folgt aus zwei Werten (@eq-freibetrag-mittel). 2025 gleicht $\kappa_C$ das Niveau aus. Grenzgänger und Kurzaufenthalter nach dem Referenzalter erhalten im Modell keinen Freibetrag (ihr Alter ist
   nicht bekannt). Der Anteil des Jahres ab dem Referenzalter ist linear genähert, und der Freibetrag beginnt schon
   im Monat, in dem das Referenzalter erreicht wird; beides zusammen ändert die Beiträge um höchstens 0,0099 Prozent
   (`tests/test_labour_model.py`; [Entscheid B-4.2 (Freibetrag nach dem Referenzalter)](../entscheidungen/B-4-beitraege.md#b-4-2)).

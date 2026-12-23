@@ -30,6 +30,7 @@ from ahv_model.reforms.capital import (
     payments_per_birth,
 )
 from ahv_model.reforms.solidarity import solidarity_fund
+from ahv_model.year_before import from_two_year_ends
 
 YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     "birth_capital_payments": ("Kapital pro Geburt: Einlagen bei den Geburten", "Mio. Franken"),
@@ -245,6 +246,7 @@ def run_birth_capital(
         per_birth=per_birth,
         mean_pension=mean_old_age_pension(parameters, yearly),
         payout_shift=parameters.at_start("birth_capital_payout_shift"),
+        from_two_year_ends=from_two_year_ends(parameters),
     )
     columns = {
         "birth_capital_payments": result.payments,
@@ -331,9 +333,8 @@ def run_solidarity_fund(
 def mean_old_age_pension(parameters: ResolvedParameters, yearly: pd.DataFrame) -> np.ndarray:
     """Mean old-age pension in Switzerland in francs per year including the 13th pension.
 
-    What the accounts of the AHV hold: twelve months of the December stock times the calibration
-    factor (Entscheid C-5.2). Without the factor the relief at the ceiling would be 0.5 percent
-    larger than the pension the AHV pays (Entscheid D-5.4).
+    What the accounts of the AHV hold: twelve monthly pensions times the calibration factor
+    (Entscheid C-5.2), as for the pensions of module C (Entscheid D-5.4).
 
     Parameters
     ----------

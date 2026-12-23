@@ -53,6 +53,22 @@ COST_2035 = {1.6: 1560.0, 1.7: 2750.0, 1.8: 3540.0, 1.9: 4030.0, 2.0: 4310.0}
 """The same for 2035 (table 17)."""
 
 NEW_ONLY = {2030: 334.0, 2035: 1610.0}
+NEW_ONLY_2026 = dict(
+    zip(
+        range(2030, 2041),
+        (234.0, 422.0, 615.0, 833.0, 1025.0, 1260.0, 1460.0, 1690.0, 1880.0, 2110.0, 2290.0),
+        strict=True,
+    )
+)
+"""Lifting the cap only for new pensions from 2030 on, million francs in prices of 2025 (BSV,
+9 December 2026, source ``bsv_fp_24078_2026``). It replaces the figures of March 2025."""
+DECLINE_STEP = 0.005
+"""The age profile is rounded to this step: the fit is flat."""
+AS_THE_BSV_COUNTS = (("amounts_from_two_year_ends", 0.0), ("pension_calibration", 0.994590))
+"""The BSV counts the pensions of December for the whole year: 234 million francs in the first year
+and only 188 more in the second. The comparison with its series counts in the same way, with the
+calibration factor that belongs to it (Entscheid C-5.8). Otherwise the age profile would make up for
+the other way of counting."""
 """Extra expenditure of lifting the cap only for new pensions, million francs at prices of 2023
 (same place, S. 59, tables 19 and 20)."""
 
@@ -298,17 +314,25 @@ def new_only_share(decline: float | None = None) -> pd.Series:
     )
 
 
+def new_only_as_the_bsv_counts(decline: float) -> pd.Series:
+    """Cost of lifting the cap only for new pensions, December times twelve, prices of 2025."""
+    column = "expenditure_2025_prices"
+    lever = (("couple_cap_new_pensions_only", 1.0), ("couple_cap_age_decline", decline))
+    base = yearly_with(1.5, AS_THE_BSV_COUNTS)
+    return yearly_with(2.0, (*lever, *AS_THE_BSV_COUNTS))[column] - base[column]
+
+
+def distance_to_the_bsv(decline: float) -> float:
+    """Root mean square of the relative deviation from the series of the BSV, 2030 to 2040."""
+    cost = new_only_as_the_bsv_counts(decline)
+    ratio = np.array([cost[year] / value for year, value in NEW_ONLY_2026.items()])
+    return float(np.sqrt(np.mean((ratio - 1) ** 2)))
+
+
 def calibrated_decline() -> float:
-    r""":math:`\delta` that gives the share of the Federal Council in 2035 (bisection, 3 digits)."""
-    target = NEW_ONLY[2035] / COST_2035[2.0]
-    low, high = 0.0, 0.1
-    while high - low > 1e-4:
-        middle = (low + high) / 2
-        if new_only_share(middle)[2035] < target:
-            low = middle
-        else:
-            high = middle
-    return round((low + high) / 2, 3)
+    r""":math:`\delta` closest to the series of the BSV of December 2026, in steps of 0.005."""
+    steps = [round(DECLINE_STEP * step, 3) for step in range(8)]
+    return min(steps, key=distance_to_the_bsv)
 
 
 # ----------------------------------------------------------------------------------------------

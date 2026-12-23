@@ -59,8 +59,9 @@ from ahv_model.yaml_io import read_yaml
 from tests.helpers import load_script
 
 PASS_THROUGH = "reference_age_pass_through"
+PASS_THROUGH_LABOUR = "reference_age_pass_through_labour"
 MINIMUM_AGE_SHIFT = "early_withdrawal_minimum_age_shift"
-UPPER = {PASS_THROUGH: 1.0, MINIMUM_AGE_SHIFT: 1.0}
+UPPER = {PASS_THROUGH: 1.0, PASS_THROUGH_LABOUR: 1.0, MINIMUM_AGE_SHIFT: 1.0}
 """Die obere Grenze: alle gehen ein ganzes Jahr später, das Mindestalter des Vorbezugs wandert mit (das Modell vor C-1.4)."""
 UPPER_PATHS = {"pass_through": 1.0, "minimum_age_shift": 1.0}
 FEDERAL_COUNCIL_SHARE = 0.66
@@ -446,24 +447,27 @@ def test_the_cut_of_early_drawing_is_the_rate_times_the_years_before_the_referen
 def test_the_new_pensions_of_a_cohort_with_a_higher_reference_age_are_cut_by_the_rate_times_the_years() -> (
     None
 ):
-    """Referenzalter 66 sofort, Weitergabe 0,66: Wer 2030 neu bezieht, bezieht im Mittel 0,34 Jahre vor dem Referenzalter."""
+    """Referenzalter 66 sofort, Weitergabe 0,66: Alle beziehen im Mittel 0,34 Jahre vor dem Referenzalter, die
+    Vorbezügerinnen 0,66 Jahre länger als bisher. Ihre Rente ist vor der Kürzung 0,861 der Neurente (Entscheid C-1.7).
+    Bei den Männern kommt dazu, dass die Kürzung als Ehemann später kommt (Entscheid C-3.12)."""
     b = base()
     reform = run_settings({name: staged_reform(66.0, 2026, None) for name in LAW})
     omega = early_share(b.benefits.take_up_profile, b.benefits.first_offset)
-    cut = 0.068 * (0.34 + omega * 0.66 / 2)
-    for sex, name in enumerate(("men", "women")):
-        column = f"new_pension_level_{name}"
-        ratio = reform.yearly[column].loc[2040] / b.yearly[column].loc[2040]
-        assert ratio == pytest.approx(1 - cut[sex], rel=1e-6)
-    uncut = run_paths({2026: 66.0}, {2026: 66.0}, reduction_rate=0.0).yearly
-    assert (uncut["new_pension_level_men"] == b.yearly["new_pension_level_men"]).all()
+    cut = 0.068 * (0.34 + 0.8614 * omega * 0.66)
+    ratio = {
+        sex: float(reform.yearly[f"new_pension_level_{sex}"][2040])
+        / float(b.yearly[f"new_pension_level_{sex}"][2040])
+        for sex in ("men", "women")
+    }
+    assert ratio["women"] == pytest.approx(1 - cut[1], rel=1e-5)
+    assert ratio["men"] > 1 - cut[0]
 
 
 def test_a_cut_of_zero_and_a_pass_through_of_one_with_a_following_window_cut_nothing() -> None:
     """Wer genau im Referenzalter bezieht und das Mindestalter mitwandert, wird nicht gekürzt."""
     upper = now().yearly
     b = base().yearly
-    assert np.array_equal(upper["new_pension_level_men"], b["new_pension_level_men"])
+    assert np.array_equal(upper["new_pension_level_women"], b["new_pension_level_women"])
 
 
 @pytest.mark.parametrize("share", [0.0, 0.3, 1.0])
@@ -471,7 +475,11 @@ def test_a_cut_of_zero_and_a_pass_through_of_one_with_a_following_window_cut_not
 def test_the_base_case_is_the_same_whatever_the_pass_through_and_the_minimum_age(
     share: float, minimum_age_shift: float
 ) -> None:
-    settings = {PASS_THROUGH: share, MINIMUM_AGE_SHIFT: minimum_age_shift}
+    settings = {
+        PASS_THROUGH: share,
+        PASS_THROUGH_LABOUR: share,
+        MINIMUM_AGE_SHIFT: minimum_age_shift,
+    }
     assert run_settings(settings).yearly.equals(base().yearly)
 
 
@@ -486,7 +494,11 @@ def test_a_pass_through_of_zero_changes_no_behaviour_only_the_law() -> None:
     Beiträge, die eine Weitergabe von 1 bringt), und wer wie bisher mit 65 bezieht, bezieht ein Jahr vor dem
     Referenzalter und wird gekürzt."""
     zero = run_settings(
-        {**{name: staged_reform(66.0, 2026, None) for name in LAW}, PASS_THROUGH: 0.0}
+        {
+            **{name: staged_reform(66.0, 2026, None) for name in LAW},
+            PASS_THROUGH: 0.0,
+            PASS_THROUGH_LABOUR: 0.0,
+        }
     )
     b, z, full = base().yearly, zero.yearly, now().yearly
     for column in ("old_age_pensioners_switzerland_men", "old_age_pensioners_switzerland_women"):

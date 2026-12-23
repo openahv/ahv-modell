@@ -13,8 +13,8 @@ import numpy as np
 import pytest
 
 from ahv_model.benefits.pension_adjustment import (
+    index_reference,
     minimum_pension,
-    ordinance_reference,
     pension_index,
     round_to_step,
 )
@@ -36,10 +36,10 @@ ATOL = 1e-12
 
 
 def test_pension_index_is_the_weighted_mean_of_lagged_wage_and_price_components() -> None:
-    """M(t) = w·C_L·I_L(t−1)/Ĩ_L + (1−w)·C_p·I_p(t−1)/Ĩ_p, one year lag, t* = 2.
+    """M(t) = 100·(w·I_L(t−1)/Ĩ_L + (1−w)·I_p(t−1)/Ĩ_p), one year lag, t* = 2.
 
-    The references are the index levels of the ordinance in the model's units: here Ĩ_L = 2 and
-    Ĩ_p = 1, the model's own indices of the year t* − 1. Before t* the ordinances hold (no
+    The references are the index levels at 100 points in the model's units: here Ĩ_L = 1 and
+    Ĩ_p = 1. Before t* the ordinances hold (no
     number); in t* the index is the ordinance's own, w·C_L + (1−w)·C_p. Where the weight changes
     after t* the index goes on from the level of the year before with the new weight (it does not
     jump): in the last year the weight 0.75 acts on the growth of the formula, scaled to 150.
@@ -53,60 +53,69 @@ def test_pension_index_is_the_weighted_mean_of_lagged_wage_and_price_components(
             np.nan,  # before t*
             np.nan,  # before t*
             150.0,  # 0.5 · 200 + 0.5 · 100 = 100 + 50 (= w·C_L + (1−w)·C_p)
-            300.0,  # (0.75 · 200 · 4/2 + 0.25 · 100 · 2/1) · 150 / (0.75 · 200 + 0.25 · 100) = 350 · 150/175
+            300.0,  # 100 · (0.75 · 4/1 + 0.25 · 2/1) · 150 / (0.75 · 200 + 0.25 · 100) = 350 · 150/175
         ]
     )
-    result = pension_index(wage_index, price_index, 200.0, 100.0, weight, 1, 2, 2.0, 1.0)
+    result = pension_index(wage_index, price_index, 200.0, 100.0, weight, 1, 2, 1.0, 1.0)
     assert result.shape == (4,)
     np.testing.assert_allclose(result, expected, rtol=0, atol=ATOL)
 
 
-def test_pension_index_measures_from_the_levels_of_the_ordinance() -> None:
-    """The ordinance named a wage level 25 percent above the model's index of t* − 1 (an estimate
-    that turned out too high), prices as reached: the next adjustment rises less.
+def test_pension_index_measures_from_the_fixed_levels_of_the_law() -> None:
+    """The ordinance estimated a wage component of 250 points where the index of t* − 1 gives 200:
+    the next adjustment does not start from the 250, it takes the level of the law.
 
-    Wages 2, 3, 4, prices 1, 2, 3, lag 1, t* = 1, w = 0.5, Ĩ_L = 2 · 1.25 = 2.5, Ĩ_p = 1.
-    M(1) = 0.5 · 200 + 0.5 · 100 = 150; M(2) = 0.5 · 200 · 3/2.5 + 0.5 · 100 · 2/1 = 120 + 100 =
-    220 (with the model's own level 2 it would be 150 + 100 = 250).
+    Wages 2, 3, 4, prices 1, 2, 3, lag 1, t* = 1, w = 0.5, Ĩ_L = 1, Ĩ_p = 1.
+    M(1) = 0.5 · 250 + 0.5 · 100 = 175 (ordinance); M(2) = 100 · (0.5 · 3/1 + 0.5 · 2/1) = 250.
     """
     wages, prices, weight = np.array([2.0, 3.0, 4.0]), np.array([1.0, 2.0, 3.0]), np.full(3, 0.5)
-    result = pension_index(wages, prices, 200.0, 100.0, weight, 1, 1, 2.5, 1.0)
-    np.testing.assert_allclose(result[1:], [150.0, 220.0], rtol=0, atol=ATOL)
+    result = pension_index(wages, prices, 250.0, 100.0, weight, 1, 1, 1.0, 1.0)
+    np.testing.assert_allclose(result[1:], [175.0, 250.0], rtol=0, atol=ATOL)
     assert np.isnan(result[0])
 
 
 def test_pension_index_with_a_lag_of_two_years() -> None:
-    """Lag 2, t* = 2: M(3) = 0.5 · 200 · I_L(1)/Ĩ_L + 0.5 · 100 · I_p(1)/Ĩ_p = 0.5 · 200 · 2/2
-    + 0.5 · 100 · 1/1 = 150, with Ĩ_L = 2 and Ĩ_p = 1."""
+    """Lag 2, t* = 2: M(3) = 100 · (0.5 · I_L(1)/Ĩ_L + 0.5 · I_p(1)/Ĩ_p) = 100 · (0.5 · 2/1
+    + 0.5 · 1/1) = 150, with Ĩ_L = 1 and Ĩ_p = 1."""
     wage_index = np.array([1.0, 2.0, 4.0, 8.0])
     price_index = np.array([1.0, 1.0, 2.0, 4.0])
-    result = pension_index(wage_index, price_index, 200.0, 100.0, np.full(4, 0.5), 2, 2, 2.0, 1.0)
+    result = pension_index(wage_index, price_index, 200.0, 100.0, np.full(4, 0.5), 2, 2, 1.0, 1.0)
     np.testing.assert_allclose(result[2:], [150.0, 150.0], rtol=0, atol=ATOL)
 
 
-def test_before_the_base_year_the_level_of_the_ordinance_stands_in() -> None:
+def test_before_the_base_year_the_components_of_the_ordinance_stand_in() -> None:
     """t* = 0 and a lag of two years: the adjustment of year 1 needs the index of year −1. The
-    model knows only the level the ordinance names (Ĩ = 1.2 for wages and prices): M(1) = 0.5 ·
-    100 · 1.2/1.2 + 0.5 · 100 · 1.2/1.2 = 100, no growth; M(2) = 100 · I(0)/1.2 = 100/1.2."""
+    model knows only the components of the ordinance (100 points for wages and prices): M(1) =
+    0.5 · 100 + 0.5 · 100 = 100, no growth; M(2) = 100 · I(0)/Ĩ = 100/1.2 with Ĩ = 1.2."""
     index = np.array([1.0, 1.1, 1.2, 1.3])
     weight = np.full(4, 0.5)
     result = pension_index(index, index, 100.0, 100.0, weight, 2, 0, 1.2, 1.2)
     np.testing.assert_allclose(result, [100.0, 100.0, 100.0 / 1.2, 110.0 / 1.2], rtol=0, atol=ATOL)
 
 
-def test_ordinance_reference_expresses_the_level_of_the_ordinance_in_the_model() -> None:
-    """Ordinance 2027: wages 2620 against 2602 in 2025, prices 212.8 against 211.6; the model's
-    indices are 1 in the base year. Ĩ_L = 2620/2602 = 1.0069177556, Ĩ_p = 212.8/211.6 =
-    1.0056710775."""
-    assert ordinance_reference(1.0, 2620.0, 2602.0) == pytest.approx(1.0069177556, abs=1e-10)
-    assert ordinance_reference(1.0, 212.8, 211.6) == pytest.approx(1.0056710775, abs=1e-10)
-    assert ordinance_reference(2.0, 2620.0, 2602.0) == pytest.approx(2.0138355112, abs=1e-10)
+def test_index_reference_expresses_the_level_of_the_law_in_the_model() -> None:
+    """100 points at a wage index of 1004 and a price index of 104.1 (Art. 51ter para. 1bis AHVV);
+    2025 they stood at 2602 and 211.6 and the model's indices at 1. Ĩ_L = 1004/2602 =
+    0.3858570331, Ĩ_p = 104.1/211.6 = 0.4919659735."""
+    assert index_reference(1.0, 1004.0, 2602.0) == pytest.approx(0.3858570331, abs=1e-10)
+    assert index_reference(1.0, 104.1, 211.6) == pytest.approx(0.4919659735, abs=1e-10)
+    assert index_reference(2.0, 1004.0, 2602.0) == pytest.approx(0.7717140661, abs=1e-10)
+
+
+def test_the_way_of_the_ordinance_2027_by_hand() -> None:
+    """The Federal Council reckoned for 2026 with 2628 (wages, 2602 · 1.01) and 212.9 points
+    (prices): 100 · (0.5 · 2628/1004 + 0.5 · 212.9/104.1) = 130.8765 + 102.2574 = 233.1339 points,
+    5.50 · 233.1339 = 1282.24 francs, rounded 1280."""
+    index = 100 * (0.5 * 2628 / 1004 + 0.5 * 212.9 / 104.1)
+    assert index == pytest.approx(233.1339, abs=1e-4)
+    assert 550 * index / 100 == pytest.approx(1282.24, abs=0.005)
+    assert round_to_step(550 * index / 100, 5.0) == 1280.0
 
 
 def test_pension_index_in_the_year_of_the_ordinance_is_the_mean_of_its_components() -> None:
     """Ordinance 2027: 232.7 points = mean of 204.4 (prices) and 261.0 (wages)."""
     flat = np.ones(5)
-    result = pension_index(flat, flat, 261.0, 204.4, np.full(5, 0.5), 1, 2, 1.0, 1.0)
+    result = pension_index(flat, flat, 261.0, 204.4, np.full(5, 0.5), 1, 2, 1 / 2.610, 1 / 2.044)
     # 0.5 · 261.0 + 0.5 · 204.4 = 130.5 + 102.2 = 232.7 from t* on (indices flat)
     np.testing.assert_allclose(result[2:], 232.7, rtol=0, atol=1e-9)
 
@@ -155,15 +164,14 @@ def _bsv_assumptions() -> dict[str, np.ndarray]:
     }
 
 
-WAGE_REFERENCE_2027 = 2620.0 / 2602.0
-"""Ĩ_L of the ordinance 2027: Nominallohnindex 2620 (Art. 4) over 2602 (BFS, 2025)."""
-PRICE_REFERENCE_2027 = 212.8 / 211.6
-"""Ĩ_p of the ordinance 2027: Landesindex 212.8 (Art. 4) over 211.6 (BFS, mean of 2025)."""
+WAGE_REFERENCE = 1004.0 / 2602.0
+"""Ĩ_L: Nominallohnindex 1004 at 100 points (Art. 51ter AHVV) over 2602 (BFS, 2025)."""
+PRICE_REFERENCE = 104.1 / 211.6
+"""Ĩ_p: Landesindex 104.1 at 100 points (Art. 51ter AHVV) over 211.6 (BFS, mean of 2025)."""
 
 
 def _bsv_index(assumptions: dict[str, np.ndarray]) -> np.ndarray:
-    """Pension index from the ordinance 2027 (261.0 wages, 204.4 prices, levels 2620 and
-    212.8)."""
+    """Pension index from the levels of the law; in 2027 the ordinance (261.0 and 204.4)."""
     return pension_index(
         assumptions["wage_index"],
         assumptions["price_index"],
@@ -172,59 +180,57 @@ def _bsv_index(assumptions: dict[str, np.ndarray]) -> np.ndarray:
         np.full(16, 0.5),
         1,
         2,
-        WAGE_REFERENCE_2027,
-        PRICE_REFERENCE_2027,
+        WAGE_REFERENCE,
+        PRICE_REFERENCE,
     )
 
 
 def test_pension_index_with_the_assumptions_of_the_bsv_for_2027_to_2029() -> None:
-    """Price and wage indices of 2027 and 2028 (2025 = 1) against the levels of the ordinance.
+    """Price and wage indices of 2027 and 2028 (2025 = 1) against the levels of the law.
 
     Prices 2027 1.006 · 1.006 = 1.012036, 2028 · 1.007 = 1.01912025; wages 2027 (1.006 · 1.004) ·
-    (1.006 · 1.005) = 1.02116456, 2028 · (1.007 · 1.006) = 1.03448259. References
-    Ĩ_L = 2620/2602 = 1.00691776, Ĩ_p = 212.8/211.6 = 1.00567108.
+    (1.006 · 1.005) = 1.02116456, 2028 · (1.007 · 1.006) = 1.03448259. In points of the official
+    indices: wages 2657.0702 and 2691.7237, prices 214.146818 and 215.645845.
     """
     result = _bsv_index(_bsv_assumptions())
     # M(2027) = 0.5 · 261.0 + 0.5 · 204.4 = 130.5 + 102.2
-    # M(2028) = 130.5 · 1.02116456 / 1.00691776 + 102.2 · 1.012036 / 1.00567108
-    #         = 132.346442 + 102.846820
-    # M(2029) = 130.5 · 1.03448259 / 1.00691776 + 102.2 · 1.01912025 / 1.00567108
-    #         = 134.072533 + 103.566720
-    expected = np.array([232.7, 235.193262, 237.639252])
+    # M(2028) = 50 · 2657.0702 / 1004 + 50 · 214.146818 / 104.1 = 132.324212 + 102.856301
+    # M(2029) = 50 · 2691.7237 / 1004 + 50 · 215.645845 / 104.1 = 134.049985 + 103.576294
+    expected = np.array([232.7, 235.180513, 237.626279])
     np.testing.assert_allclose(result[2:5], expected, rtol=0, atol=1e-6)
 
 
-def test_minimum_pension_follows_the_bsv_assumptions_to_1495_francs_in_2040() -> None:
+def test_minimum_pension_follows_the_bsv_assumptions_to_1490_francs_in_2040() -> None:
     """Adjusted every second year from 2029 (increase in 2027); the BSV names 1305 and 1490.
 
-    Target in year t: 1280 · M(t) / 232.7, rounded to 5 francs; no adjustment in the years
+    Target in year t: 550 · M(t) / 100, rounded to 5 francs; no adjustment in the years
     in between (inflation stays below 4 %).
 
     ======  =========  ========  ===========================================
     Year    M(t)       Target    Minimum pension
     ======  =========  ========  ===========================================
-    2028    235.1933   1293.71   not due (one year after 2027): 1280
-    2029    237.6393   1307.17   1305
-    2030    240.5897   1323.40   not due: 1305
-    2031    243.8203   1341.17   1340
-    2032    247.0964   1359.19   not due: 1340
-    2033    250.4188   1377.46   1375
-    2034    253.7881   1396.00   not due: 1375
-    2035    257.2050   1414.79   1415
-    2036    260.6701   1433.85   not due: 1415
-    2037    264.1842   1453.18   1455
-    2038    267.7481   1472.79   not due: 1455
-    2039    271.3624   1492.67   1495
-    2040    275.0279   1512.83   not due: 1495
+    2028    235.1805   1293.49   not due (one year after 2027): 1280
+    2029    237.6263   1306.94   1305
+    2030    240.5765   1323.17   not due: 1305
+    2031    243.8068   1340.94   1340
+    2032    247.0827   1358.95   not due: 1340
+    2033    250.4048   1377.23   1375
+    2034    253.7738   1395.76   not due: 1375
+    2035    257.1903   1414.55   1415
+    2036    260.6552   1433.60   not due: 1415
+    2037    264.1690   1452.93   1455
+    2038    267.7326   1472.53   not due: 1455
+    2039    271.3466   1492.41   1490
+    2040    275.0117   1512.56   not due: 1490
     ======  =========  ========  ===========================================
 
-    2029 meets the BSV. For 2039 and 2040 the BSV names 1490: the target 1492.67 lies 0.17
-    francs above the rounding limit 1492.5, and the assumptions of the BSV are published to 0.1
-    percent only, so the value of the BSV cannot tell the rules apart (decision C-4.3).
+    2029 and 2040 meet the BSV (1305 and 1490). In 2039 the target lies only 0.09 francs below the
+    rounding limit 1492.5, and the assumptions of the BSV are published to 0.1 percent only, so the
+    match alone does not prove the anchor; the law does (decision C-4.3).
     """
     assumptions = _bsv_assumptions()
     until_2028 = [1260, 1260, 1280, 1280]
-    from_2029 = [1305, 1305, 1340, 1340, 1375, 1375, 1415, 1415, 1455, 1455, 1495, 1495]
+    from_2029 = [1305, 1305, 1340, 1340, 1375, 1375, 1415, 1415, 1455, 1455, 1490, 1490]
     expected = np.array([*until_2028, *from_2029], dtype=float)
     result = minimum_pension(
         assumptions["legal"],
@@ -234,6 +240,7 @@ def test_minimum_pension_follows_the_bsv_assumptions_to_1495_francs_in_2040() ->
         np.full(16, 0.04),
         np.full(16, 5.0),
         2,
+        550.0,
     )
     assert result.shape == (16,)
     np.testing.assert_allclose(result, expected, rtol=0, atol=ATOL)
@@ -243,10 +250,10 @@ def test_minimum_pension_follows_the_bsv_assumptions_to_1495_francs_in_2040() ->
 def test_minimum_pension_adjusted_every_year_follows_the_rounded_target() -> None:
     """With an interval of one year every year is due: the rounded target of the table above."""
     assumptions = _bsv_assumptions()
-    # targets 1293.71, 1307.17, 1323.40, 1341.17, 1359.19, 1377.46, 1396.00, 1414.79, 1433.85,
-    # 1453.18, 1472.79, 1492.67, 1512.83 rounded to 5 francs; each is above the one before
+    # targets 1293.49, 1306.94, 1323.17, 1340.94, 1358.95, 1377.23, 1395.76, 1414.55, 1433.60,
+    # 1452.93, 1472.53, 1492.41, 1512.56 rounded to 5 francs; each is above the one before
     legal = [1260, 1260, 1280]
-    from_2028 = [1295, 1305, 1325, 1340, 1360, 1375, 1395, 1415, 1435, 1455, 1475, 1495, 1515]
+    from_2028 = [1295, 1305, 1325, 1340, 1360, 1375, 1395, 1415, 1435, 1455, 1475, 1490, 1515]
     expected = np.array([*legal, *from_2028], dtype=float)
     result = minimum_pension(
         assumptions["legal"],
@@ -256,6 +263,7 @@ def test_minimum_pension_adjusted_every_year_follows_the_rounded_target() -> Non
         np.full(16, 0.04),
         np.full(16, 5.0),
         2,
+        550.0,
     )
     np.testing.assert_allclose(result, expected, rtol=0, atol=ATOL)
 
@@ -269,7 +277,7 @@ def _small_pension(
     step: float = 10.0,
 ) -> np.ndarray:
     """Minimum pension for a short run: threshold 4 %; ``legal`` stays at its last amount, as the
-    paths of the parameter file do."""
+    paths of the parameter file do. 1000 francs belong to 100 points of the index."""
     n_years = len(index)
     legal_pension = np.full(n_years, legal[-1])
     legal_pension[: len(legal)] = legal
@@ -281,6 +289,7 @@ def _small_pension(
         np.full(n_years, 0.04),
         np.full(n_years, step),
         last_legal,
+        1000.0,
     )
 
 

@@ -15,14 +15,12 @@ from the gaps of its parts:
     \Delta F(t) = \Delta F(t-1) + \Delta C(t) + \Delta E^{\text{Bund}}(t)
         + \Delta E^{\text{MWST}}(t) + \Delta E^{\text{übrige}}(t) - \Delta A(t) + \Delta K(t)
 
-    \Delta K(t) = \underbrace{\rho^{\text{nom}}(t)\bigl(\Delta F(t-1) + \tfrac12 \Delta U(t)\bigr)}
-        _{\text{Zins auf der Lücke}}
-        + \underbrace{\rho^{\text{nom}}(t)
-            \bigl(F^{\text{BSV}}(t-1) - D^{\text{IV}}(t-1) + \tfrac12 U^{\text{BSV}}(t)\bigr)
-        - K^{\text{BSV}}(t)}_{\text{Rest des Anlageergebnisses}}
+    \Delta K(t) = \underbrace{K(t) - \hat K(t)}_{\text{Zins auf der Lücke}}
+        + \underbrace{\hat K(t) - K^{\text{BSV}}(t)}_{\text{Rest des Anlageergebnisses}}
 
-The rest of the investment result is what the formula of the model gives on the numbers of the
-BSV, minus what the BSV publishes: rounding and whatever the BSV computes differently.
+:math:`\hat K` is the formula of the model (@eq-anlageergebnis) on the fund, the expenditure and the
+pay-as-you-go result of the BSV. The rest of the investment result is what it gives minus what the
+BSV publishes: rounding and whatever the BSV computes differently.
 
 The module also holds the note on every evaluation after 2040 (Entscheid D-4.7), the test of the
 VAT on the variant «Finanzierung der 13. Altersrente» of the BSV (Entscheid D-1.3), the runs of
@@ -142,6 +140,51 @@ def finance_deviations(yearly: pd.DataFrame, scenario: str) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
+def formula_on(
+    parameters: ResolvedParameters,
+    fund_before: np.ndarray,
+    debt_before: np.ndarray | float,
+    pay_as_you_go_result: np.ndarray,
+    expenditure_before: np.ndarray,
+    years: list[int] | None = None,
+) -> np.ndarray:
+    """The investment result of the model (@eq-anlageergebnis) on given amounts, year by year.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Return, inflation, debt interest, tied-up share, costs and interest of the IV.
+    fund_before, debt_before, pay_as_you_go_result, expenditure_before : numpy.ndarray
+        Fund and debt of the IV at the end of the year before, result of the year and expenditure
+        of the year before, million francs, one value per year of ``years``.
+    years : list of int, optional
+        The years; by default every model year.
+
+    Returns
+    -------
+    numpy.ndarray
+        :math:`K(t)`, million francs.
+    """
+
+    def of(values: np.ndarray) -> np.ndarray:
+        series = pd.Series(values, index=parameters.years)
+        return (series if years is None else series[years]).to_numpy()
+
+    inflation = parameters["inflation"]
+    return np.asarray(
+        investment_result(
+            of(nominal_return(parameters["fund_real_return"], inflation)),
+            fund_before,
+            debt_before,
+            pay_as_you_go_result,
+            of(nominal_return(parameters["fund_debt_real_interest"], inflation)),
+            tied_up=of(parameters["fund_tied_up_share"]) * expenditure_before,
+            cost_rate=of(parameters["fund_cost_rate"]),
+            loan_rate=of(parameters["iv_debt_interest"]),
+        )
+    )
+
+
 def explain_fund_gap_with_bsv(
     parameters: ResolvedParameters, start: StartPopulation = START_FOR_BSV
 ) -> pd.DataFrame:
@@ -174,11 +217,10 @@ def explain_fund_gap_with_bsv(
     def bsv(quantity: str) -> pd.Series:
         return bsv_table(quantity, scenario, BSV_CURRENT_PRICES)
 
-    rate = yearly["nominal_return"]
+    index = yearly.index
     debt = yearly["iv_debt"]
     fund_bsv = bsv("fund")
     result_bsv = bsv("pay_as_you_go_result")
-    gap_result = yearly["pay_as_you_go_result"] - result_bsv
     gap_fund = yearly["fund"] - fund_bsv
     parts = pd.DataFrame(index=pd.Index(years, name="year"))
     for column, quantity in REVENUE_PARTS.items():
@@ -189,20 +231,18 @@ def explain_fund_gap_with_bsv(
     previous_gap = gap_fund.shift(1)
 
     def on_model_years(series: pd.Series) -> np.ndarray:
-        return series.reindex(rate.index).to_numpy()
+        return series.reindex(index).to_numpy()
 
-    # the formula is linear: on the gaps (no debt in the gap) it gives the interest on the gap
-    interest = investment_result(
-        rate.to_numpy(), on_model_years(previous_gap), 0.0, on_model_years(gap_result)
-    )
-    parts["interest_on_gap"] = pd.Series(interest, index=rate.index)[years]
-    on_bsv = investment_result(
-        rate.to_numpy(),
+    on_bsv = formula_on(
+        parameters,
         on_model_years(fund_bsv.shift(1)),
         on_model_years(debt.shift(1)),
         on_model_years(result_bsv),
+        on_model_years(bsv("expenditure").shift(1)),
     )
-    formula_on_bsv = pd.Series(on_bsv, index=rate.index)
+    formula_on_bsv = pd.Series(on_bsv, index=index)
+    # what the same formula gives more or less on the fund and the flows of the model
+    parts["interest_on_gap"] = (yearly["investment_result"] - formula_on_bsv)[years]
     parts["investment_rest"] = (formula_on_bsv - bsv("investment_result"))[years]
     # the first year starts from no gap, so the gap of the base year (the BSV rounds its fund of
     # 2025) goes into the rounding line and the sums since then add up to the gap itself
@@ -505,8 +545,8 @@ def investment_formula_alternative(parameters: ResolvedParameters) -> dict[str, 
     the comparison to the last year before :data:`FIRST_YEAR_ROUNDED_COARSELY`) the formula of
     the model (:func:`ahv_model.finance.fund.investment_result`) misses the investment result of
     the BSV by some tens of million francs a year. The alternative (@eq-anlageergebnis-alternative)
-    assumes a part :math:`Q` of the capital that is not invested and an interest :math:`\iota` on
-    the debt of the IV:
+    fits a fixed part :math:`Q` of the capital that is not invested and the interest :math:`\iota`
+    on the debt of the IV to the tables, instead of taking them from the accounts:
 
     .. math::
 
@@ -549,11 +589,12 @@ def investment_formula_alternative(parameters: ResolvedParameters) -> dict[str, 
     fund_before = bsv("fund")[:n]
     result = bsv("pay_as_you_go_result")[n:]
     observed = bsv("investment_result")[n:]
-    model = np.asarray(investment_result(rate, fund_before, debt, result))
-    target = observed - model  # what the alternative adds: −ρ·X + i·D
+    model = formula_on(parameters, fund_before, debt, result, bsv("expenditure")[:n], years)
+    bare = np.asarray(investment_result(rate, fund_before, debt, result))
+    target = observed - bare  # what the alternative adds: −ρ·X + i·D
     design = np.column_stack([-rate, np.full(n, debt)])
     (not_invested, debt_interest), *_ = np.linalg.lstsq(design, target, rcond=None)
-    alternative = model + design @ np.array([not_invested, debt_interest])
+    alternative = bare + design @ np.array([not_invested, debt_interest])
     return {
         "largest_rest_model": float(np.max(np.abs(model - observed))),
         "largest_rest_alternative": float(np.max(np.abs(alternative - observed))),
@@ -572,8 +613,8 @@ def investment_formula_fund_gap(parameters: ResolvedParameters) -> float:
 
     .. math::
 
-        \tilde F(t) = \tilde F(t-1) + U^{\text{BSV}}(t) + \rho^{\text{nom}}(t)
-            \bigl(\tilde F(t-1) - D^{\text{IV}} + \tfrac12 U^{\text{BSV}}(t)\bigr)
+        \tilde F(t) = \tilde F(t-1) + U^{\text{BSV}}(t)
+            + K\bigl(\tilde F(t-1), D^{\text{IV}}, U^{\text{BSV}}(t), A^{\text{BSV}}(t-1)\bigr)
 
     Parameters
     ----------
@@ -590,15 +631,13 @@ def investment_formula_fund_gap(parameters: ResolvedParameters) -> float:
     scenario = parameters.official_scenario
     fund = bsv_table("fund", scenario, BSV_CURRENT_PRICES)
     result = bsv_table("pay_as_you_go_result", scenario, BSV_CURRENT_PRICES)
-    rate = pd.Series(
-        nominal_return(parameters["fund_real_return"], parameters["inflation"]),
-        index=parameters.years,
-    )
+    expenditure = bsv_table("expenditure", scenario, BSV_CURRENT_PRICES)
     debt = parameters.at_start("iv_debt_to_ahv")
     carried = float(fund[years[0] - 1])
     for year in years:
-        flow = float(result[year])
-        carried += flow + float(investment_result(float(rate[year]), carried, debt, flow))
+        flow, spent = np.array([result[year]]), np.array([expenditure[year - 1]])
+        before = np.array([carried])
+        carried += float((flow + formula_on(parameters, before, debt, flow, spent, [year]))[0])
     return carried - float(fund[years[-1]])
 
 

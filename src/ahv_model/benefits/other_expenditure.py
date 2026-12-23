@@ -12,8 +12,10 @@ and the total follows the population by class :math:`P_{s,j}(t)` and the minimum
 
 .. math::
 
-    H(t) = H(t_0)\, \frac{m_{\min}(t) \sum_{s,j} b_{s,j}\, P_{s,j}(t)}
-        {m_{\min}(t_0) \sum_{s,j} b_{s,j}\, P_{s,j}(t_0)}
+    H(t) = H(t_0)\, \frac{m_{\min}(t) \sum_{s,j} b_{s,j}\, \bar P_{s,j}(t)}
+        {m_{\min}(t_0) \sum_{s,j} b_{s,j}\, \bar P_{s,j}(t_0)}
+
+:math:`\bar P` is the mean of the population at both ends of the year (decision C-5.8).
 
 **Other expenditure** (administration, aids, contributions to organisations, refunds; decision
 C-7.2): the amount of the base year, the expenditure less the ordinary pensions and the
@@ -26,11 +28,15 @@ import numpy as np
 
 from ahv_model.age_groups import population_by_age_class
 from ahv_model.benefits.drivers import scaled_with
+from ahv_model.numerics import mean_of_year_ends
 from ahv_model.parameters import ResolvedParameters
 
 
 def helplessness_allowances(
-    parameters: ResolvedParameters, population: np.ndarray, pension: np.ndarray
+    parameters: ResolvedParameters,
+    population: np.ndarray,
+    pension: np.ndarray,
+    population_before: np.ndarray | None = None,
 ) -> np.ndarray:
     r"""Helplessness allowances per year, :math:`H(t)` (decision C-7.1).
 
@@ -47,6 +53,9 @@ def helplessness_allowances(
         Persons at 31 December, ``[year, sex, age]``.
     pension : numpy.ndarray
         :math:`m_{\min}(t)`, francs per month, ``[year]``.
+    population_before : numpy.ndarray, optional
+        Persons at the end of the year before the base year, ``[sex, age]``; then the mean of the
+        two year ends counts (decision C-5.8), without it the population at 31 December.
 
     Returns
     -------
@@ -56,6 +65,10 @@ def helplessness_allowances(
     sums = parameters.tables["helplessness_allowance_sums"]
     age_classes = population_by_age_class(population, sums.first_age, sums.values.shape[2])
     per_person = sums.at_year(int(parameters.years[0])) / age_classes[0]
+    if population_before is not None:
+        n_classes = sums.values.shape[2]
+        before = population_by_age_class(population_before[None], sums.first_age, n_classes)[0]
+        age_classes = mean_of_year_ends(age_classes, before)
     return scaled_with(
         parameters.at_start("helplessness_allowance_start"),
         pension * (per_person * age_classes).sum(axis=(1, 2)),

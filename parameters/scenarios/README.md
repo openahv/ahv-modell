@@ -30,6 +30,8 @@ Vorhanden:
 - `alternative_schuldzins_minus_1.yaml` und `alternative_schuldzins_plus_1.yaml`: Empfindlichkeit des realen Zinses auf
   einem negativen Fonds um −1 und +1 Prozentpunkt, also 1 und 3 statt 2 Prozent (`fund_debt_real_interest`;
   Entscheid D-2.5).
+- `iv_zins_1_ab_2027.yaml`: Zins auf der Schuld der IV ab 2027 1 statt 2,1 Prozent, wie ihn das BSV für die
+  Reform der IV annimmt; nicht beschlossen (`iv_debt_interest`; Entscheid D-2.6).
 - `alternative_ohne_mwst_ab_2036.yaml`: Wegfall der Mehrwertsteuer nach 2035, weil die Befugnis zur Erhebung in der
   Verfassung bis Ende 2035 befristet ist (`vat_levied_until` = 2035; Entscheid D-1.4). Im ersten Jahr danach geht
   noch das vierte Quartal ein. Der Basisfall nimmt an, dass sie verlängert wird.

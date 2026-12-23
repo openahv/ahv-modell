@@ -42,10 +42,12 @@ stays in the pool of the cohort, so the deceased finance the survivors):
 The sum :math:`\sum_t N_t P_t w_t / N_T P_T` is the annuity factor (Rentenbarwert, @eq-kap-barwert);
 it uses the survival probabilities and returns of the model, extended beyond the last model year
 with the values of that year. The pension replaces the pension of the AHV up to its amount
-(Entscheid D-5.4): the relief is :math:`N_t \min(R P_t, m_t)`, with :math:`m_t` the mean old-age
-pension of the sex (@eq-kap-entlastung). It counts from the year :math:`T^{ref}` in which the
-cohort reaches the reference age: a pension of the pool before that year replaces nothing, because
-the AHV pays none yet; if the pool pays later, the AHV pays its full pension until then.
+(Entscheid D-5.4): the relief is :math:`\bar N_t \min(R P_t, m_t)`, with :math:`m_t` the mean
+old-age pension of the sex (@eq-kap-entlastung). :math:`\bar N_t` counts the pensions that the AHV
+would pay like module C: the mean of the pensions at both ends of the year, half a year in the year
+:math:`T^{ref}` in which the cohort reaches the reference age (Entscheid C-5.8). A pension of the
+pool before that year replaces nothing, because the AHV pays none yet; if the pool pays later, the
+AHV pays its full pension until then.
 """
 
 from __future__ import annotations
@@ -54,7 +56,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ahv_model.numerics import MILLION
+from ahv_model.numerics import MILLION, mean_of_year_ends
 
 
 @dataclass(frozen=True)
@@ -247,6 +249,7 @@ def capital_fund(
     per_birth: np.ndarray,
     mean_pension: np.ndarray,
     payout_shift: float = 0.0,
+    from_two_year_ends: bool = False,
 ) -> CapitalResult:
     r"""Capital pools of all birth cohorts and sexes (module docstring).
 
@@ -272,6 +275,9 @@ def capital_fund(
     payout_shift : float
         Years between the reference age and the first pension of the fund (Entscheid D-5.3):
         negative before, positive after the reference age, 0 with it.
+    from_two_year_ends : bool
+        Whether the pensions that the AHV saves are the mean of the two year ends (Entscheid
+        C-5.8) or those at the end of the year.
 
     Returns
     -------
@@ -328,7 +334,10 @@ def capital_fund(
             begin = max(start, retired)
             first_relief[cohort, sex] = begin
             replaced = np.minimum(pension * prices[:n_years], mean_pension[:, sex])
-            relief[begin:] += alive[begin:n_years] * replaced[begin:] / MILLION
+            drawing = alive[retired:n_years]  # the pensions the AHV would pay to the cohort
+            if from_two_year_ends:
+                drawing = mean_of_year_ends(drawing)
+            relief[begin:] += (drawing * replaced[retired:])[begin - retired :] / MILLION
     stock = by_cohort.sum(axis=0)
     return CapitalResult(
         payments=in_flow,

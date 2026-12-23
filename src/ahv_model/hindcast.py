@@ -129,14 +129,17 @@ GROUP_PARAMETERS: dict[Group, tuple[str, ...]] = {
 """Parameters a file ``vergangenheit_<year>.yaml`` may set, by group."""
 
 START_LEVELS = {
-    "wage_index_level_start": "pension_index_wage_level",
-    "price_index_level_start": "pension_index_price_level",
+    "pension_index_base_wage_index": ("wage_index_level_start", "pension_index_wage_component"),
+    "pension_index_base_price_index": (
+        "price_index_level_start",
+        "pension_index_price_component",
+    ),
 }
-"""The index levels of the start year and the levels of the ordinance that take their place in the
-run of the plan (key: level of the start year, value: level of the ordinance). There the index of
-the start year stands in for the index of the last ordinance; the rule of the base case expresses
-the levels of the last ordinance in the model's index through the observed levels of the start
-year (Entscheid C-4.3, Stand des Mischindexes seit der letzten Verordnung)."""
+"""How the run of the plan measures from the index of the start year (key: the level at 100
+points; value: the observed level of the start year and the component of the last ordinance). There
+the index of the start year stands in for the index of the last ordinance: 100 points lie where the
+component of the ordinance and the level of the start year put them. The rule of the base case takes
+the levels at 100 points from the law (Entscheid C-4.3)."""
 
 TREND_PARAMETERS = tuple(
     f"{name}_{sex}"
@@ -175,7 +178,7 @@ TRANSITION_COHORTS = (
 before it)."""
 LAST_OLD_COHORT = "reference_age_women_cohort_1960"
 """The reference age of the last cohort of women before the transition of AHV 21."""
-YEAR_PARAMETERS = ("widower_ruling_first_year",)
+YEAR_PARAMETERS = ("widower_ruling_first_year", "early_withdrawal_transition_start")
 """Parameters whose value is a year: under the law of then it lies after the run."""
 
 ENTRY_AGE = 65
@@ -512,8 +515,10 @@ def hindcast_inputs(
         raise ParameterError(f"Plan: unbekannter Bezug der Minimalrente «{plan.index_from}»")
     if plan.index_from == "start_year":
         last_legal = last_change(values["pension_index"])
-        for start_level, ordinance_level in START_LEVELS.items():
-            values[start_level] = np.full(len(back.years), values[ordinance_level][last_legal])
+        for base_level, (start_level, component) in START_LEVELS.items():
+            values[base_level] = 100 * values[start_level] / values[component][last_legal]
+        ordinance = values["minimum_pension"][last_legal] / values["pension_index"][last_legal]
+        values["minimum_pension_at_100_points"] = np.full(len(back.years), 100 * ordinance)
     parameters = replace(back, scenario=vintage.id, values=values, tables=tables)
     if plan.change is not None:
         parameters = plan.change(plan_run, parameters)
@@ -1287,9 +1292,10 @@ def expenditure_with_flat_thirteenth(yearly: pd.DataFrame, twelfths: np.ndarray)
     numpy.ndarray
         The expenditure by year, in million francs.
     """
-    old_age = yearly["old_age_pensions_switzerland"].to_numpy(dtype=float) + yearly[
-        "old_age_pensions_abroad"
-    ].to_numpy(dtype=float)
+    items = ("switzerland", "abroad", "migration")
+    old_age = (
+        yearly[[f"old_age_pensions_{name}" for name in items]].to_numpy(dtype=float).sum(axis=1)
+    )
     flat = thirteenth_pension(twelfths, old_age, np.zeros(len(old_age)))
     return (
         yearly["expenditure"].to_numpy(dtype=float)

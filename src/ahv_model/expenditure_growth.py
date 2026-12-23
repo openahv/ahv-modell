@@ -80,7 +80,12 @@ CAUSES = (
 )
 """The causes, in the order the website shows them: the pension adjustment by prices and beyond
 prices (the share of wages in the mixed index), more old-age pensions, a higher mean pension, the
-13th old-age pension, and all other benefits and expenditure."""
+13th old-age pension, and all other benefits and expenditure. The payments into the pots of a reform
+and their relief are a cause of their own, ``pots`` (:func:`growth_causes`)."""
+
+
+SMALLEST_POT = 1e-3
+"""Million francs (a thousand francs) below which the rest is rounding and no payment to a pot."""
 
 
 def logarithmic_mean(now: np.ndarray, before: float) -> np.ndarray:
@@ -121,10 +126,12 @@ def growth_causes(yearly: pd.DataFrame) -> dict[str, np.ndarray]:
     Returns
     -------
     dict[str, numpy.ndarray]
-        ``total`` (:math:`E(t) - E(t_0)`) and one entry per cause of :data:`CAUSES`, each in
-        million francs at current prices, ``[year]``; the causes add up to ``total``. The shares
-        of a benefit that does not exist in the base year (the 13th old-age pension) are all in
-        ``thirteenth_pension``; what a reform lever adds or takes off is in ``other``.
+        ``total`` (:math:`E(t) - E(t_0)`), one entry per cause of :data:`CAUSES` and ``pots``,
+        what the pots of a reform add or take off; each in million francs at current prices,
+        ``[year]``; the causes and ``pots`` add up to ``total``. The shares of a benefit that does
+        not exist in the base year (the 13th old-age pension) are all in ``thirteenth_pension``.
+        The contribution years of who migrates in addition (decision C-6.6) change the mean
+        pension.
     """
     minimum = yearly["minimum_pension"].to_numpy(dtype=float)
     prices = yearly["price_index"].to_numpy(dtype=float)
@@ -153,8 +160,11 @@ def growth_causes(yearly: pd.DataFrame) -> dict[str, np.ndarray]:
                 result["other"] += weight * _log_ratio(volume)
             result["prices"] += weight * log_prices
             result["beyond_prices"] += weight * log_beyond
+    result["mean_pension"] += yearly["old_age_pensions_migration"].to_numpy(dtype=float)
     total = yearly["expenditure"].to_numpy(dtype=float)
-    # A reform lever adds its payments to the expenditure and takes the relief off; that is no
-    # benefit above, so it joins ``other`` (without a lever the rest is zero up to rounding).
-    result["other"] += (total - total[0]) - sum(result.values())
-    return {"total": total - total[0], **result}
+    # The pots of a reform add their payments to the expenditure and take the relief off; that is no
+    # benefit above. Without pots the rest is rounding and joins ``other``.
+    rest = (total - total[0]) - sum(result.values())
+    with_pots = np.abs(rest) > SMALLEST_POT
+    result["other"] += np.where(with_pots, 0.0, rest)
+    return {"total": total - total[0], **result, "pots": np.where(with_pots, rest, 0.0)}

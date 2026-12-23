@@ -20,7 +20,9 @@ drawing :math:`v_m` (:func:`ahv_model.benefits.pensioners.early_rate`). For wome
 reference age itself lies below :math:`a^{E}`; their rate of early drawing follows that of men in
 the proportion of the persons of one cohort who draw early (equation `@eq-vorbezug-frauen`), and the
 number below :math:`a^{E}` then fixes their rate in the year of the reference age
-(:func:`ahv_model.benefits.pensioners.first_rate_from_early_pensions`).
+(:func:`ahv_model.benefits.pensioners.first_rate_from_early_pensions`). With the rule of decision
+C-1.6 (:mod:`ahv_model.benefits.women_take_up`) their rate in that year follows from the rate a year
+later and the proportion of the men, and their rate of early drawing is a value of its own.
 """
 
 from __future__ import annotations
@@ -111,9 +113,13 @@ def take_up_from_statistics(
         * parameters.at_start("early_withdrawals_cohort_women")
         / parameters.at_start("early_withdrawals_cohort_men")
     )
-    first_rate[WOMEN] = first_rate_from_early_pensions(
-        early_pensions[[WOMEN]], population[[WOMEN]], offset[[WOMEN]], early[[WOMEN]], *below
-    )[0]
+    if parameters.at_start("women_take_up_rule") > 0:  # decision C-1.6
+        early[WOMEN] = parameters.at_start("early_withdrawal_rate_women")
+        first_rate[WOMEN] = later_rates[WOMEN, 0] * first_rate[MEN] / later_rates[MEN, 0]
+    else:
+        first_rate[WOMEN] = first_rate_from_early_pensions(
+            early_pensions[[WOMEN]], population[[WOMEN]], offset[[WOMEN]], early[[WOMEN]], *below
+        )[0]
     fitted = np.concatenate([early, first_rate])
     if not ((fitted >= 0) & (fitted <= 1)).all():
         raise ValueError(

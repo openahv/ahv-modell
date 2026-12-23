@@ -109,9 +109,11 @@ def behavioural_reference_ages(
     r"""The reference age that behaviour follows, :math:`a^{V}_s(t, a)` (decision C-1.4).
 
     Another reference age moves the labour force participation of the older ages (module B)
-    by the share :math:`\lambda(t)` of the change only (parameter ``reference_age_pass_through``);
-    a rise moves the number of old-age pensions (module C) by the same share
-    (:func:`claiming_reference_ages`). The law itself, which fixes the survivors'
+    by the share :math:`\lambda^{\text{E}}(t)` of the change only (parameter
+    ``reference_age_pass_through_labour``); a rise moves the number of old-age pensions (module C)
+    by the share :math:`\lambda(t)` (parameter ``reference_age_pass_through``,
+    :func:`claiming_reference_ages`). The function gives both, each with its share. The law
+    itself, which fixes the survivors'
     pensions, the contribution years and the allowance after the reference age, follows the
     full reference age :math:`a^{R}_s(t, a)`:
 

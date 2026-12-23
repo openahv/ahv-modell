@@ -377,3 +377,59 @@ Prozent in allen drei Szenarien; `test_the_return_acts_only_on_wealth_and_the_de
 `tests/test_fund_course.py`.
 
 **Festgelegt von:** der KI (Claude). Die Grenze von einer Jahresausgabe steht in Art. 107 Abs. 3 AHVG.
+
+<a id="d-2-6"></a>
+
+## D-2.6 Zins der IV, gebundenes Geld und Kosten des Fonds
+
+**Frage:** Welcher Teil des Kapitals bringt eine Rendite, welchen Zins zahlt die IV auf ihrer Schuld, und was kostet
+die Verwaltung des Fonds?
+
+**Entscheid:** Die IV zahlt 2,1 Prozent Zins auf ihrer Schuld, das im Betrieb gebundene Geld (Ende 2025 5,3 Milliarden
+Franken) bringt keine Rendite und wächst mit den Ausgaben, und die Verwaltung des Fonds kostet 0,09 Prozent des
+Kapitals.
+
+1. Die drei Teile gehören zusammen. Der Zins allein hebt den Fonds, das gebundene Geld und die Kosten senken ihn.
+2. Der Zins bleibt beim geltenden Satz, bis der Verwaltungsrat von compenswiss einen neuen beschliesst.
+
+**Begründung:** Seit dem 1. Januar 2018 legt der Verwaltungsrat einen Zinssatz zu Marktbedingungen fest (Art. 22 Abs. 3
+Ausgleichsfondsgesetz). Die Rechnung der AHV weist 2024 und 2025 je 215,97 Millionen Franken aus, 2,1 Prozent der
+10’284 Millionen. Das BSV sagt in seiner Lesehilfe, dass sein Kapitalertrag diesen Zins enthält.
+
+Das Kapital der AHV bestand Ende 2025 aus 44’759 Millionen Franken Anlagen, 5’316 Millionen im Betrieb gebundenem Geld
+und dem Darlehen an die IV. Nur die Anlagen bringen eine Rendite. Das gebundene Geld sind vor allem Guthaben bei den
+Ausgleichskassen und Forderungen. Es stieg von 8,5 Prozent einer Jahresausgabe Ende 2022 auf 10,0 Prozent Ende 2025 und
+wächst darum im Modell mit den Ausgaben. Die Kosten der Fondsverwaltung stehen seit der Rechnung 2025 im Ergebnis der
+Kapitalanlagen, 41,7 Millionen Franken.
+
+Alle drei Werte stehen in den Jahresrechnungen von compenswiss. Keiner ist an der Projektion des BSV geschätzt.
+
+**Quellen:**
+
+- `ausgleichsfondsgesetz_2019` (Ausgleichsfondsgesetz), Art. 22 Abs. 3: Zinssatz zu Marktbedingungen.
+- `compenswiss_geschaeftsbericht_2025` (compenswiss, Geschäftsbericht 2025), S. 32: Eigenmittel der AHV; S. 73:
+  Darlehenszinsen der IV und Kosten der Fondsverwaltung.
+- `compenswiss_geschaeftsbericht_2023` (compenswiss, Geschäftsbericht 2023), S. 44: Darlehenszinsen 2022 und 2023.
+- `bsv_fp_2026_lesehilfe` (BSV, Lesehilfe AHV-Tabelle), S. 4, Kommentar 11: Der Kapitalertrag enthält die Rendite der
+  IV-Schuld, Satz 2,1 Prozent.
+
+**Verworfene Alternativen:**
+
+- Nur den Zins gutschreiben: höbe den Fonds, obwohl das gebundene Geld im Modell weiter eine Rendite brächte.
+- Das gebundene Geld in Franken festhalten: Es stieg bisher schneller als die Ausgaben.
+- Zins ab 2027 1 Prozent: Annahme des BSV für die Reform der IV, nicht beschlossen; steht als eigene Szenariodatei
+  daneben.
+
+**Wirkung:** Bis 2040 fast keine, danach liegt der Fonds etwas tiefer, weil das gebundene Geld mit den Ausgaben wächst
+und die Schuld der IV nicht.
+
+**Im Modell:** Parameter `iv_debt_interest`, `fund_tied_up_share` und `fund_cost_rate`; Szenariodatei
+`iv_zins_1_ab_2027.yaml`. Gleichung `@eq-anlageergebnis` im Kapitel «Finanzierung und Fonds». Code
+`src/ahv_model/finance/fund.py`, Funktion `investment_result`.
+
+**Regler:** nein auf der Webseite; der Satz ist Sache des Verwaltungsrats, die anderen zwei Werte stehen in der Bilanz.
+
+**Geprüft:** `tests/test_finance.py`
+(`test_the_debt_of_the_iv_bears_interest_and_the_money_tied_up_bears_none`).
+
+**Festgelegt von:** der KI (Claude).

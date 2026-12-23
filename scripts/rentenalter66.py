@@ -55,8 +55,9 @@ YEARS = (2026, 2030, 2035, 2040, 2050, 2070, 2100)
 PART_YEARS = (2030, 2040, 2050, 2070, 2100)
 LAW = ("reference_age_men", "reference_age_women")
 PASS_THROUGH = "reference_age_pass_through"
+PASS_THROUGH_LABOUR = "reference_age_pass_through_labour"
 MINIMUM_AGE_SHIFT = "early_withdrawal_minimum_age_shift"
-UPPER = {PASS_THROUGH: 1.0, MINIMUM_AGE_SHIFT: 1.0}
+UPPER = {PASS_THROUGH: 1.0, PASS_THROUGH_LABOUR: 1.0, MINIMUM_AGE_SHIFT: 1.0}
 """The upper limit: everybody goes a full year later and the earliest age of early drawing rises with the reference age (the model before decision C-1.4)."""
 FEDERAL_COUNCIL_SHARE = 0.66
 """Ecoplan 2022 (BBl 2022 1711, p. 31): the age of leaving the labour force rises by 0.66 years per year of reference age."""

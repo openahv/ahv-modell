@@ -588,3 +588,114 @@ Kapitel «Leistungen» des Methodenberichts. Code: `reference_age_of_cohorts` un
 `tests/test_referenzalter_wirkung.py` (`test_a_lower_reference_age_is_claimed_in_full_and_the_window_of_early_drawing_shrinks`).
 
 **Festgelegt von:** der KI (Claude).
+
+<a id="c-1-6"></a>
+
+## C-1.6 Witwen in der Rentenstatistik und erleichterter Vorbezug
+
+**Frage:** Wie viele Frauen beziehen vor und im Jahr des Referenzalters eine Altersrente, wenn die Statistik nach Alter auch Witwen zählt und die Jahrgänge 1961 bis 1969 leichter vorbeziehen können?
+
+**Entscheid:** Das Modell nimmt die Witwen ab 65 Jahren aus der Statistik der Altersrenten, leitet die Quote im Jahr des
+Referenzalters von den Männern ab und rechnet den Vorbezug der Jahrgänge 1961 bis 1969 mit eigener Quote, eigenem
+Fenster ab 62 und eigener Rentenhöhe.
+
+1. Ende 2025 zählt die Statistik nach Alter 11’700 Witwen mit. Sie verteilen sich im gleichen Verhältnis auf alle Alter.
+2. Zwischen dem Jahr des Referenzalters und dem Jahr danach steigt die Quote der Frauen wie jene der Männer.
+3. Vor dem Referenzalter beziehen 5,6 Prozent der Frauen. In den Jahrgängen 1961 bis 1969 sind es seit dem 1. Januar
+   2025, wenn die kleineren Kürzungen beginnen, 8 Prozent und ab 2028 10 Prozent.
+4. Eine vorbezogene Rente ist so hoch wie bei den Männern (0,74 der Neurente), in der Übergangsgeneration 0,81.
+
+**Begründung:** Die Statistik nach Alter zählt ab 65 Jahren auch Frauen, die im Rentenalter eine Witwenrente statt einer
+Altersrente beziehen. Das steht in ihrer Anmerkung. Die Statistik nach Rentenart zählt sie bei den Witwen. Die Differenz
+der beiden ist darum nicht die Zahl der Frauen unter 65 Jahren mit Altersrente, sondern um diese Witwen kleiner. Die
+frühere Quote von 78 Prozent im Jahr des Referenzalters war die Folge davon, bei den Männern sind es 91 Prozent.
+
+Wie viele Witwen es sind, folgt aus freien Zahlen. Die Differenz der Statistiken ist die Zahl der 64-jährigen Frauen mal
+ihre Quote plus die Vorbezüge minus die Witwen. Mit der Quote der Männer ergibt das für 2015 bis 2023 eine Reihe, die um
+525 im Jahr steigt. Der Bundesrat nennt für Dezember 2023 11’518 Witwen ab 64 Jahren. Setzt man diese Zahl ein, folgt eine
+Vorbezugsquote von 5,6 Prozent.
+
+Frauen der Jahrgänge 1961 bis 1969 können ab 62 Jahren vorbeziehen, mit kleineren Kürzungen (Art. 40c AHVG). Der Jahrgang
+1961 hat 42 Prozent mehr Vorbezüge als der Jahrgang 1960. Mit dem Verlauf nach Alter sind es im Mittel der drei Jahre
+rund 10 Prozent. Aus der Statistik vom Dezember 2025 folgt 8 Prozent, weil dort erst ein Teil der 64-Jährigen zählt. Beide
+Wege passen zusammen. Bis Dezember 2024 zeigt die Statistik keinen Unterschied (5,4 und 5,7 Prozent), der leichtere
+Vorbezug beginnt also mit dem Gesetz.
+
+**Quellen:**
+
+- `bfs_ahv_renten_alter` (BFS, Würfel px-x-1305000000_103) mit Anmerkung und
+  `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit` (BFS, Würfel px-x-1305000000_101), Dezember 2013 bis 2025.
+- `bfs_staendige_wohnbevoelkerung_alter` (BFS, Würfel px-x-0102030000_101), Frauen von 62 bis 65 Jahren.
+- `ahvg_2026` (AHVG), Art. 24b, Art. 40 und Art. 40c.
+- `bsv_ahv_statistik_2025` (AHV-Statistik 2025), S. 11: 7’100 Vorbezüge des Jahrgangs 1960.
+- Botschaft zur Anpassung der Hinterlassenenrenten (BBl 2024 2768), Tabelle 1-1, und BSV, «AHV 21: Wer nutzt den flexiblen
+  Rentenbezug?» (CHSS, 26.5.2026), Grafik 1. Beide sind noch ins Quellenverzeichnis aufzunehmen.
+
+**Verworfene Alternativen:**
+
+- Die Differenz der Statistiken als Zahl der Frauen unter 65 Jahren: zählt die Witwen doppelt.
+- Der Vorbezug der Übergangsgeneration wie früher: Die Statistik von 2025 zeigt schon mehr.
+- Der hohe Vorbezug für alle späteren Jahrgänge: Ab Jahrgang 1970 gelten wieder die normalen Kürzungen.
+
+**Wirkung:** Bis 2033 etwas höhere Ausgaben, weil mehr Frauen vorbeziehen, danach tiefere, weil das Modell weniger
+Altersrenten an Frauen ab 65 zählt.
+
+**Im Modell:** Parameter `widows_in_old_age_statistics`, `widows_in_old_age_statistics_growth`,
+`widows_in_old_age_statistics_mean`,
+`early_withdrawal_rate_women`, `early_withdrawal_rate_transition`, `early_pension_level_transition`,
+`transition_new_pension_factor`, `early_withdrawal_transition_start`, `early_withdrawal_transition_first_age`,
+`early_withdrawal_transition_last_cohort` und der
+Schalter `women_take_up_rule`. Gleichungen `@eq-witwen-statistik` bis `@eq-hoehe-vorbezug-frauen` im Kapitel
+«Leistungen». Code `src/ahv_model/benefits/women_take_up.py`.
+
+**Regler:** nein; Werte der Statistik.
+
+**Geprüft:** `tests/test_women_take_up.py`.
+
+**Festgelegt von:** der KI (Claude).
+
+<a id="c-1-7"></a>
+
+## C-1.7 Kürzung beim Vorbezug nach bezogenen Jahren
+
+**Frage:** Um wie viel sinken die Renten eines Jahrgangs, wenn sich das Referenzalter oder der Kürzungssatz beim Vorbezug ändert?
+
+**Entscheid:** Die Kürzung ist der Satz mal alle Jahre, die der Jahrgang vor dem Referenzalter bezieht, minus der Satz mal
+diese Jahre im Basisjahr. Das gilt für ein anderes Referenzalter und für einen anderen Satz.
+
+1. Bleibt das Mindestalter bei 63 Jahren, bezieht ein Vorbezüger bei Referenzalter 66 drei statt zwei Jahre vorher.
+2. Ein neuer Satz gilt für neue Vorbezüge. Er wirkt ab dem Jahrgang, der ein Jahr nach der Änderung 65 wird.
+3. Frauen der Jahrgänge 1961 bis 1969 behalten ihre eigenen Sätze (Art. 40c AHVG).
+
+**Begründung:** Das Gesetz kürzt linear, 6,8 Prozent je Jahr. Dann ist die Summe aller Kürzungen der Satz mal die Jahre im
+Vorbezug, gleich wer wie lange vorbezieht. Das Modell zahlt den Vorbezügern im längeren Fenster ein ganzes Jahr mehr,
+zog ihnen aber bisher nur ein halbes ab. Und ein neuer Satz traf bisher nur Vorbezüge, die ein höheres Referenzalter
+auslöst. Nach Art. 40a Abs. 2 AHVG sind die Sätze einheitlich, er trifft also jeden neuen Vorbezug. Laufende Vorbezüge
+behalten den alten Satz, so sieht es auch der Entwurf zur Reform AHV 2030 vor (Übergangsbestimmung e).
+
+Die Vorbezüger haben vor der Kürzung etwas tiefere Renten als die übrigen (0,86 der Neurente). Das folgt aus der Statistik:
+Ihre Renten sind 0,74 der Neurente, und zwei Jahre Vorbezug kürzen um 13,6 Prozent.
+
+**Quellen:**
+
+- `ahvg_2026` (AHVG), Art. 40 Abs. 1, Art. 40a Abs. 1 und 2, Art. 40c.
+- `ahvv_2026` (AHVV), Art. 56bis Abs. 1: 6,8 Prozent für ein Jahr, 13,6 Prozent für zwei Jahre.
+- `bsv_ahv2030_erlaeuternder_bericht_2026` (Erläuternder Bericht AHV 2030), S. 48, 87 und 139.
+
+**Verworfene Alternativen:**
+
+- Vom längeren Fenster nur die Hälfte zählen: widerspricht den Renten, die das Modell im Fenster zahlt.
+- Den neuen Satz sofort für alle: Laufende Vorbezüge behalten ihren Satz.
+- Den neuen Satz erst nach zwei Jahren: genau nach dem Entwurf, aber die Reihe des BSV zu AHV 2030 passt besser zu einem Jahr.
+
+**Wirkung:** Ohne Reform keine. Mit Referenzalter 66 stehen die Renten etwas tiefer, mit einem tieferen Kürzungssatz kosten
+auch die heutigen Vorbezüge mehr.
+
+**Im Modell:** Gleichung `@eq-kuerzung` im Kapitel «Leistungen», Schalter `early_cut_by_years_drawn`. Code
+`src/ahv_model/benefits/pension_level.py`, Funktion `cut_for_years_drawn`.
+
+**Regler:** nein; der Satz selbst hat einen Regler (`early_withdrawal_reduction_rate`).
+
+**Geprüft:** `tests/test_early_cut.py`.
+
+**Festgelegt von:** der KI (Claude).

@@ -12,12 +12,14 @@ The submodules follow the topics of the decisions (``docs/entscheidungen/C-*.md`
 
 * C-1 Reference age and take-up: :mod:`ahv_model.reference_age` (reference age by cohort, one
   array for all modules), :mod:`.start_values` (take-up rates and start values of the base year),
-  :mod:`.pensioners` (profile of the take-up rate, pensioners).
+  :mod:`.pensioners` (profile of the take-up rate, pensioners), :mod:`.women_take_up` (widows in
+  the statistics, early drawing of the women of the transition cohorts).
 * C-2 Survivors' and children's pensions: :mod:`.survivors`, with the drivers of
   :mod:`.drivers`.
 * C-3 Level of the old-age pensions: :mod:`.pension_level` (mean pension by cohort, new pensions,
   maximum pension), :mod:`.distribution` (pension scales), :mod:`.credits` (child-raising and care
-  credits), :mod:`.couple_cap` (cap on the pensions of a married couple).
+  credits), :mod:`.couple_cap` (cap on the pensions of a married couple),
+  :mod:`.later_couple_cut` (the cut of the husbands follows the age at which the wives draw).
 * C-4 Pension adjustment: :mod:`.pension_adjustment` (pension index, minimum pension).
 * C-5 Pensions of a year, 13th pension and pension supplement: :mod:`.yearly_amounts`,
   :mod:`.thirteenth`, :mod:`.transition_supplement`.
@@ -42,6 +44,7 @@ from ahv_model.benefits.abroad import (
     volume_share,
     with_emigrants,
 )
+from ahv_model.benefits.children import PensionerCounts
 from ahv_model.benefits.couple_cap import cap_lift, lifted
 from ahv_model.benefits.credits import credit_shift
 from ahv_model.benefits.distribution import distribution_columns
@@ -50,14 +53,18 @@ from ahv_model.benefits.emigrants import (
     ScenarioMigration,
     claim_of_an_emigrant,
     claims_of_emigrants,
+    share_paid_at,
 )
+from ahv_model.benefits.later_couple_cut import with_later_couple_cut
 from ahv_model.benefits.other_expenditure import helplessness_allowances, other_expenditure_start
 from ahv_model.benefits.pension_adjustment import minimum_pension_path
 from ahv_model.benefits.pension_level import (
     couple_cap,
+    cut_for_years_drawn,
     early_drawing_reduction,
     maximum_pension,
     pension_levels,
+    pension_statistics_start,
 )
 from ahv_model.benefits.pensioners import (
     early_share,
@@ -78,13 +85,24 @@ from ahv_model.benefits.thirteenth import (
     with_pensions_abroad,
 )
 from ahv_model.benefits.transition_supplement import transition_supplements
-from ahv_model.benefits.yearly_amounts import paid_in_year
+from ahv_model.benefits.women_take_up import (
+    early_drawing_of_women,
+    with_early_drawing_of_women,
+    without_widows,
+)
+from ahv_model.benefits.yearly_amounts import (
+    mean_of_year_ends,
+    old_age_pensions_on_1_january,
+    paid_in_year,
+    pensions_before_start,
+)
 from ahv_model.benefits.yearly_table import YEARLY_COLUMNS, check_benefits
-from ahv_model.demography import DemographyResults
+from ahv_model.demography import MEN, WOMEN, DemographyResults
 from ahv_model.labour import SEX_NAMES, LabourResults
 from ahv_model.numerics import MILLION
 from ahv_model.parameters import ResolvedParameters
 from ahv_model.reference_age import current_law_reference_ages
+from ahv_model.year_before import from_two_year_ends, population_before_start
 
 __all__ = [
     "YEARLY_COLUMNS",
@@ -200,10 +218,23 @@ def run_benefits(
         parameters, labour.yearly["wage_index"].to_numpy(), price_index
     )
 
+    parameters = without_widows(parameters)
     take_up = take_up_from_statistics(parameters, population[0], reference_age[0])
     followed = reference_age if claiming_reference_age is None else claiming_reference_age
     offset = np.arange(population.shape[2]) - followed
-    rate = take_up_rate(take_up.profile, take_up.first_offset, offset, window_extension)
+    current_law = current_law_reference_ages(parameters, population.shape[2])
+    first_rate_women = float(take_up.profile[WOMEN, -take_up.first_offset])
+    mean_start = pension_statistics_start(parameters)
+    early = early_drawing_of_women(
+        parameters,
+        current_law,
+        population[0, WOMEN],
+        first_rate_women,
+        mean_start.new[WOMEN],
+        mean_start.early[MEN] / mean_start.new[MEN],
+        take_up.first_observed_age,
+    )
+    rate = take_up_rate(take_up.profile, take_up.first_offset, offset, window_extension, early)
     recipients = pensioners(population, rate)
     recipients[0] = fixed_to_statistics(
         recipients[0],
@@ -221,14 +252,18 @@ def run_benefits(
     reduction = None
     if window_extension is not None:
         wedge = np.maximum(reference_age[:, :, entry_age] - followed[:, :, entry_age], 0.0)
-        reduction = early_drawing_reduction(
-            parameters["early_withdrawal_reduction_rate"],
-            wedge,
-            window_extension[:, :, entry_age],
-            early_share(take_up.profile, take_up.first_offset),
-        )
+        extension = window_extension[:, :, entry_age]
+        share = early_share(take_up.profile, take_up.first_offset)
+        if parameters.at_start("early_cut_by_years_drawn") > 0:  # decision C-1.7
+            early_level = float(mean_start.early[MEN] / mean_start.new[MEN])
+            reduction = cut_for_years_drawn(
+                parameters, wedge, extension, share, early_level, entry_age
+            )
+        else:
+            rate_of_cut = parameters["early_withdrawal_reduction_rate"]
+            reduction = early_drawing_reduction(rate_of_cut, wedge, extension, share)
     # After a fall of the reference age the pensions due below the entry age are not cut.
-    lowered = reference_age < current_law_reference_ages(parameters, population.shape[2])
+    lowered = reference_age < current_law
     uncut = (
         np.where(lowered, share_at_reference_age(take_up.profile, take_up.first_offset, offset), 0)
         if lowered.any()
@@ -237,7 +272,10 @@ def run_benefits(
     levels = pension_levels(
         parameters, pension[0], population.shape[2], reference_age, shift, reduction, uncut
     )
-    entry_age = parameters.tables["old_age_pensions_switzerland"].first_age
+    levels = with_early_drawing_of_women(
+        parameters, levels, early, first_rate_women, offset, window_extension, entry_age
+    )
+    levels = with_later_couple_cut(parameters, levels, followed[:, WOMEN], entry_age)
     lift = cap_lift(parameters, recipients * levels.by_cohort, entry_age)
     by_cohort = lifted(levels.by_cohort, lift.by_cohort, parameters["maximum_pension_factor"])
     new_level = lifted(levels.new, lift.new, parameters["maximum_pension_factor"])
@@ -245,6 +283,7 @@ def run_benefits(
     stock_switzerland = stock.sum(axis=2)
     count_switzerland = recipients.sum(axis=2)
 
+    contribution_years = np.zeros_like(stock_switzerland)
     if scenario_migration is None:
         abroad = pensions_abroad(
             parameters, labour, stock_switzerland, count_switzerland, pension[0]
@@ -268,18 +307,75 @@ def run_benefits(
             (claims * rate * by_cohort).sum(axis=2),
             volume_share(parameters, labour),
         )
+        if parameters.at_start("migration_by_contribution_years") > 0:  # decision C-6.6
+            migrants, usual = demography.population, scenario_migration.population
+            paid_years = claims_of_emigrants(
+                (migrants.emigrants - usual.emigrants) - (migrants.immigrants - usual.immigrants),
+                demography.inputs.death_probability,
+                share_paid_at(parameters, population.shape[2], entry_age),
+            )
+            contribution_years = ((paid_years - claims) * rate * by_cohort).sum(axis=2)
+    under_current_law = count_switzerland
+    if not np.array_equal(followed, current_law) or window_extension is not None:
+        offset_law = np.arange(population.shape[2]) - current_law
+        rate_law = take_up_rate(take_up.profile, take_up.first_offset, offset_law, None, early)
+        under_current_law = np.concatenate(
+            [count_switzerland[:1], pensioners(population, rate_law).sum(axis=2)[1:]]
+        )
     survivors = survivor_and_child_pensions(
-        parameters, demography, reference_age, count_switzerland, abroad.count, pension[0]
+        parameters,
+        demography,
+        reference_age,
+        current_law,
+        PensionerCounts(count_switzerland, abroad.count, under_current_law),
+        pension[0],
     )
-    # Old-age pensions in December by group: men and women in Switzerland, then abroad.
+    # Old-age pensions in December by group: men and women in Switzerland, then abroad, then the
+    # contribution years of who migrates in addition (decision C-6.6).
     old_age_stock = np.concatenate([stock_switzerland, abroad.stock], axis=1)
+    old_age_items = np.concatenate([old_age_stock, contribution_years], axis=1)
+
+    other_stock = survivors.stock()
+    after_ruling = survivors.widowers_after_ruling[:, None]
+    parts = {"commuters": abroad.commuter_supplement, "emigrants": abroad.emigrants}
+    population_before = None
+    if from_two_year_ends(parameters):  # decision C-5.8
+        before = pensions_before_start(parameters)
+        widowers = GROUPS.index("widowers")
+        growth = before.others[widowers] / other_stock[0, widowers]
+        after_ruling = mean_of_year_ends(after_ruling, after_ruling[0] * growth)
+        raised = lifted(
+            levels.by_cohort[:-1], lift.on_1_january, parameters["maximum_pension_factor"][1:]
+        )
+        step = old_age_pensions_on_1_january(
+            stock,
+            recipients[:-1] * raised,
+            population,
+            rate,
+            take_up_rate(
+                take_up.profile, take_up.first_offset, offset - 1, window_extension, early
+            ),
+            by_cohort,
+            followed,
+        )
+        # Switzerland, abroad and the years of who migrates: the same factor by sex.
+        by_group = np.tile(step, old_age_items.shape[1] // step.shape[1])
+        old_age_items = mean_of_year_ends(
+            old_age_items,
+            np.append(before.old_age, contribution_years[0]),
+            old_age_items[:-1] * by_group,
+        )
+        other_stock = mean_of_year_ends(other_stock, before.others, survivors.on_1_january())
+        parts = {name: mean_of_year_ends(part, part[0]) for name, part in parts.items()}
+        population_before = population_before_start(parameters, population[0])
 
     calibration = parameters["pension_calibration"]
-    old_age = paid_in_year(calibration, pension, old_age_stock)
-    other = paid_in_year(calibration, pension, survivors.stock())
+    old_age = paid_in_year(calibration, pension, old_age_items)
+    other = paid_in_year(calibration, pension, other_stock)
     paid = dict(zip(GROUPS, other.T, strict=True))
     paid_old_age = old_age.sum(axis=1)
     paid_switzerland = old_age[:, : len(SEX_NAMES)].sum(axis=1)
+    paid_migration = old_age[:, old_age_stock.shape[1] :].sum(axis=1)
 
     deceased = pensions_of_deceased(stock, demography.inputs.death_probability)
     paid_deceased = (
@@ -294,7 +390,7 @@ def run_benefits(
         parameters, population, recipients, stock_switzerland[0], abroad.stock[0]
     )
     ordinary = paid_old_age + other.sum(axis=1) + supplements
-    helplessness = helplessness_allowances(parameters, population, pension)
+    helplessness = helplessness_allowances(parameters, population, pension, population_before)
     remaining = scaled_with(other_expenditure_start(parameters), ordinary)
     expenditure = ordinary + thirteenth + helplessness + remaining
     with_thirteenth = parameters["thirteenth_pension_twelfths"] > 0
@@ -308,22 +404,21 @@ def run_benefits(
         "mean_old_age_pension": old_age_stock.sum(axis=1)
         / (recipients.sum(axis=(1, 2)) + abroad.count.sum(axis=1)),
         "old_age_pensions_switzerland": paid_switzerland,
-        "old_age_pensions_abroad": paid_old_age - paid_switzerland,
+        "old_age_pensions_abroad": paid_old_age - paid_switzerland - paid_migration,
+        "old_age_pensions_migration": paid_migration,
         "survivor_pensions": paid["widows"] + paid["widowers"] + paid["orphans"],
         "child_pensions": paid["children"] + paid["spouses"],
         "widow_pensions": paid["widows"],
         "widower_pensions": paid["widowers"],
-        "widower_pensions_after_ruling": paid_in_year(
-            calibration, pension, survivors.widowers_after_ruling[:, None]
-        )[:, 0],
+        "widower_pensions_after_ruling": paid_in_year(calibration, pension, after_ruling)[:, 0],
         "orphan_pensions": paid["orphans"],
         "spouse_supplements": paid["spouses"],
         "commuter_share": abroad.commuter_share,
         "old_age_pensions_abroad_commuters": paid_in_year(
-            calibration, pension, abroad.commuter_supplement
+            calibration, pension, parts["commuters"]
         ).sum(axis=1),
         "old_age_pensions_abroad_emigrants": paid_in_year(
-            calibration, pension, abroad.emigrants
+            calibration, pension, parts["emigrants"]
         ).sum(axis=1),
         "transition_supplements": supplements,
         "ordinary_pensions": ordinary,

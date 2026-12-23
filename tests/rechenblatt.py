@@ -14,9 +14,11 @@ the open class) and the years 2025 to 2130. Amounts are in million francs at cur
 from __future__ import annotations
 
 import csv
+import math
 from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
+from statistics import NormalDist
 from typing import Any
 
 import numpy as np
@@ -84,8 +86,11 @@ def reform(before: float, value: float, start: int, step: float | None = None) -
 class Sheet:
     """The whole model once more: population, contributions, benefits, fund."""
 
-    def __init__(self, scenario: str = "base", **overrides: Value) -> None:
+    def __init__(
+        self, scenario: str = "base", multiple: np.ndarray | None = None, /, **overrides: Value
+    ) -> None:
         self.scenario = scenario
+        self.multiple = multiple  # emigrations as a multiple of the rates instead of a number
         self.file = load_yaml()["parameters"]
         unknown = set(overrides) - set(self.file)
         if unknown:
@@ -223,11 +228,14 @@ class Sheet:
             ]
         )
         fertility = self.in_time("demography/fertility_rates", self.scenario, "women", True)
+        self.fertility = fertility
         tfr, boys = self.path("total_fertility_rate"), self.path("sex_ratio_at_birth")
         arrivals, departures = self.path("immigration"), self.path("emigration")
         limit = self.path("emigration_rate_limit")
         self.deaths = np.zeros((2, 111, N))
         self.emigrants = np.zeros((2, 111, N))
+        self.immigrants = np.zeros((2, 111, N))
+        self.times_the_rates = np.ones(N)
         for t in range(1, N):
             old = people[:, :, t - 1]
             start = np.zeros((2, 111))
@@ -238,6 +246,9 @@ class Sheet:
             weights[:, 0] = rates[:, 0, t] * old[:, 0]
             # Not more than a multiple of the official rates leaves (@eq-auswanderung-grenze).
             out = min(departures[t], limit[t] * weights.sum()) * weights / weights.sum()
+            if self.multiple is not None:  # @eq-vergleichslauf
+                out = self.multiple[t] * weights
+            self.times_the_rates[t] = out.sum() / weights.sum()
             dead = self.q[:, :, t] * (start + (into - out) / 2)
             end = start + into - out - dead
             number = tfr[t] * np.sum(fertility[:, t] * (start[WOMEN] + end[WOMEN]) / 2)
@@ -246,7 +257,7 @@ class Sheet:
             dead[:, 0] = self.q[:, 0, t] * (start[:, 0] + (into[:, 0] - out[:, 0]) / 2)
             end[:, 0] = start[:, 0] + into[:, 0] - out[:, 0] - dead[:, 0]
             people[:, :, t], self.deaths[:, :, t] = end, dead
-            self.emigrants[:, :, t] = out
+            self.emigrants[:, :, t], self.immigrants[:, :, t] = out, into
         self.people, self.births = people, births
 
     # -- reference age ------------------------------------------------------------------------------------------------
@@ -271,12 +282,11 @@ class Sheet:
         run[:, :, 0] = law[:, :, 0]
         self.age_law, self.age_run = law, run
         self.pass_through = self.path("reference_age_pass_through")
-        self.age_behaviour = law + self.pass_through * (run - law)
+        self.age_behaviour = law + self.path("reference_age_pass_through_labour") * (run - law)
+        claiming = law + self.pass_through * (run - law)
         window = self.number("early_withdrawal_years")
         shift = self.path("early_withdrawal_minimum_age_shift") * (run - law)
-        self.age_claim = np.where(
-            run > law, np.maximum(self.age_behaviour, law - window + shift), run
-        )
+        self.age_claim = np.where(run > law, np.maximum(claiming, law - window + shift), run)
         self.window_change = np.maximum(self.age_claim - law - shift, -window)
 
     # -- B labour -----------------------------------------------------------------------------------------------------
@@ -325,7 +335,9 @@ class Sheet:
         structure = np.cumprod(np.c_[np.ones(2), 1 + self.structure_growth[:, 1:]], axis=1)
 
         part_of_year = np.clip(AGES[None, :, None] - self.age_run + 0.5, 0, 1)
-        allowance = self.path("pensioner_allowance") * (heads * part_of_year).sum(axis=1)
+        after_age = (heads * part_of_year).sum(axis=1)
+        volume, after_age = self.over_the_year(volume, after_age, commuters[:, 0], short[:, 0])
+        allowance = self.free_income(self.wage * structure) * after_age
         share = np.array(
             [self.number("ahv_income_share_men"), 1 - self.number("ahv_income_share_men")]
         )
@@ -346,6 +358,68 @@ class Sheet:
 
     # -- C benefits ---------------------------------------------------------------------------------------------------
 
+    def mean_of_ends(
+        self, values: np.ndarray, before: np.ndarray, opening: np.ndarray | None = None
+    ) -> np.ndarray:
+        """Return the mean of 1 January and the end of the year (@eq-jahresmittel); the last axis is the year."""
+        if not self.number("amounts_from_two_year_ends"):
+            return values
+        first = values[..., :-1] if opening is None else opening
+        earlier = np.concatenate([np.asarray(before)[..., None], first], axis=-1)
+        return (earlier + values) / 2
+
+    def on_first_day(self, number: np.ndarray, plain: np.ndarray, raised: np.ndarray) -> np.ndarray:
+        """Return the pensions of 1 January over those of the December before [sex, year] (@eq-jahresmittel)."""
+        ceiling, factor = self.path("maximum_pension_factor"), np.ones((2, N))
+        for s in (MEN, WOMEN):
+            for t in range(1, N):
+                held = number[s, :, t - 1]
+                rise = raised[s, :, t]
+                if self.number("couple_cap_new_pensions_only"):  # who draws already stays as is
+                    rise = raised[s, :, t - 1]
+                now = np.sum(held * np.minimum(ceiling[t], plain[s, :, t - 1] * (1 + rise)))
+                falls = self.age_claim[s, 1:, t] < self.age_claim[s, :-1, t - 1]
+                quota = self.first_day_quota[s, 1:, t] - self.quotas[s, :-1, t - 1]
+                people = self.people[s, :-1, t - 1] * falls * np.maximum(quota, 0)
+                now += np.sum(people * self.level[s, 1:, t])
+                factor[s, t] = now / np.sum(held * self.level[s, :, t - 1])
+        return factor
+
+    def over_the_year(
+        self, volume: np.ndarray, after_age: np.ndarray, commuters: np.ndarray, short: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Return volume and workers past the reference age as means of two year ends, end of 2024 from the statistics."""
+        volume_2024, after_2024 = np.zeros(2), np.zeros(2)
+        for s, sex in enumerate(SEXES):
+            people = table("demography/population_before_start")["actual", sex, 2024]
+            observed = table("benefits/cross_border_commuters_observed")
+            abroad = (
+                commuters[s] * observed["actual", sex, 2024][0] / observed["actual", sex, 2025][0]
+            )
+            rate = {}
+            for name in ("labour_force_participation", "labour_force_participation_fte"):
+                rows = table(f"labour/{name}")
+                known = sorted(y for (sc, x, y) in rows if sc == self.scenario and x == sex)
+                rate[name] = {
+                    a: np.interp(2024, known, [rows[self.scenario, sex, y][a] for y in known]) / 100
+                    for a in range(15, 85)
+                }
+            heads = {a: people[a] * rate["labour_force_participation"][a] for a in range(15, 85)}
+            paying = range(int(self.number("contribution_first_age")), 85)
+            persons = sum(heads[a] for a in paying)
+            full = sum(people[a] * rate["labour_force_participation_fte"][a] for a in paying)
+            volume_2024[s] = full / persons * (persons + abroad + short[s])
+            after_2024[s] = sum(
+                n * min(max(a - self.age_law[s, a + 1, 0] + 0.5, 0), 1) for a, n in heads.items()
+            )
+        return self.mean_of_ends(volume, volume_2024), self.mean_of_ends(after_age, after_2024)
+
+    def pensions_2024(self, *types: int) -> float:
+        """Return the pensions of these types in December 2024 in minimum pensions of that year."""
+        sums = table("benefits/pension_sums_by_type")
+        francs = 1000 * sum(sums["actual", sex, 2024][kind] for sex in SEXES for kind in types)
+        return francs / self.file["minimum_pension"]["path"][2024]
+
     def pension_index(self) -> None:
         """Minimum pension per year (@eq-mischindex, @eq-minimalrente)."""
         weight, lag = (
@@ -354,15 +428,20 @@ class Sheet:
         )
         last = max(self.file["minimum_pension"]["path"])
         amount = line(self.raw("minimum_pension"))
-        wages = line(self.raw("pension_index_wage_component"))[last - FIRST]
-        prices = line(self.raw("pension_index_price_component"))[last - FIRST]
-        reference_wage = line(self.raw("pension_index_wage_level"))[last - FIRST] / self.number(
-            "wage_index_level_start"
+        # Points of the two components: 100 where the law puts them (1004 and 104.1 points).
+        wage_points = (
+            100
+            * self.wage
+            * self.number("wage_index_level_start")
+            / self.number("pension_index_base_wage_index")
         )
-        reference_price = line(self.raw("pension_index_price_level"))[last - FIRST] / self.number(
-            "price_index_level_start"
+        price_points = (
+            100
+            * self.price
+            * self.number("price_index_level_start")
+            / self.number("pension_index_base_price_index")
         )
-        official_index = line(self.raw("pension_index"))[last - FIRST]
+        per_point = self.number("minimum_pension_at_100_points") / 100
         step, interval = (
             self.number("minimum_pension_rounding"),
             self.path("pension_adjustment_interval_years"),
@@ -382,21 +461,18 @@ class Sheet:
         for t in range(last + 1 - FIRST, N):
             # Growth of the mean of the two levels from the year before (@eq-mischindex-wechsel).
             w = weight[t]
-            now = (
-                w * wages * self.wage[t - lag] / reference_wage
-                + (1 - w) * prices * self.price[t - lag] / reference_price
-            )
-            if t - 1 == last - FIRST:
-                then = w * wages + (1 - w) * prices
-            else:
+            now = w * wage_points[t - lag] + (1 - w) * price_points[t - lag]
+            if t - 1 == last - FIRST:  # the components of the last ordinance
                 then = (
-                    w * wages * self.wage[t - 1 - lag] / reference_wage
-                    + (1 - w) * prices * self.price[t - 1 - lag] / reference_price
+                    w * line(self.raw("pension_index_wage_component"))[t - 1]
+                    + (1 - w) * line(self.raw("pension_index_price_component"))[t - 1]
                 )
+            else:
+                then = w * wage_points[t - 1 - lag] + (1 - w) * price_points[t - 1 - lag]
             self.index[t] = self.index[t - 1] * now / then
             minimum[t] = minimum[t - 1]
             if YEARS[t] - raised >= interval[t] or self.inflation[t - 1] > threshold[t]:
-                new = np.floor(fixed * self.index[t] / official_index / step + 0.5) * step
+                new = np.floor(per_point * self.index[t] / step + 0.5) * step
                 if new > minimum[t]:
                     minimum[t], raised = new, YEARS[t]
         # A reform after the last ordinance moves every pension by its share of that amount.
@@ -405,16 +481,87 @@ class Sheet:
             moved, np.floor(minimum * amount / fixed / step + 0.5) * step, minimum
         )
 
+    def counted(self, amounts: bool) -> dict[tuple[str, str, int], dict[int, float]]:
+        """Return the statistics by age without the widows counted among the women (@eq-witwen-statistik)."""
+        numbers = table("benefits/old_age_pensions_switzerland")
+        rows = table("benefits/old_age_pension_sums_switzerland") if amounts else numbers
+        if not self.number("women_take_up_rule"):
+            return rows
+        minimum = self.file["minimum_pension"]["path"]
+        result = dict(rows)
+        for year in (2021, 2022, 2023, 2024, 2025):
+            widows = self.number("widows_in_old_age_statistics") - (2025 - year) * self.number(
+                "widows_in_old_age_statistics_growth"
+            )
+            each = 1.0
+            if amounts:
+                each = (
+                    self.number("widows_in_old_age_statistics_mean") * minimum[year] / minimum[2025]
+                )
+                each /= 1000
+            women = numbers["actual", "women", year]
+            everybody = sum(women.values())
+            result["actual", "women", year] = {
+                age: value - widows * each * women[age] / everybody
+                for age, value in rows["actual", "women", year].items()
+            }
+        return result
+
+    def early_women(self) -> tuple[float, float]:
+        """Return number and sum (thousand francs) of the women's pensions below 65 in the base year."""
+        number = self.number("old_age_pensions_early_women")
+        amount = self.number("old_age_pension_sum_early_women")
+        if self.number("women_take_up_rule"):
+            widows = self.number("widows_in_old_age_statistics")
+            number += widows
+            amount += widows * self.number("widows_in_old_age_statistics_mean") / 1000
+        return number, amount
+
+    def women_below_65(self, result: np.ndarray) -> None:
+        """Set the quota of the women up to their reference age (@eq-vorbezug-uebergang)."""
+        quota = self.quota[WOMEN]
+        born = YEARS[None, :] - AGES[:, None]
+        last = self.number("early_withdrawal_transition_last_cohort")
+        self.transition = (born > self.number("ahv21_last_cohort_old_reference_age")) & (
+            born <= last
+        )
+        law = self.age_law[WOMEN]
+        window = np.where(
+            self.transition,
+            law - self.number("early_withdrawal_transition_first_age"),
+            self.number("early_withdrawal_years"),
+        )
+        rate = np.where(
+            self.transition, self.path("early_withdrawal_rate_transition"), self.early_rate
+        )
+        d = AGES[:, None] - self.age_claim[WOMEN]
+        at_reference = np.clip(d + 1, 0, 1)
+        before = np.clip(d + window + self.window_change[WOMEN] + 1, 0, 1) - at_reference
+        people = self.people[WOMEN, :65, 0]
+        drawn = quota[0] * np.sum(people * at_reference[:65, 0])
+        number, _ = self.early_women()
+        rate[:, 0] = (number - drawn) / np.sum(people * before[:65, 0])
+        share = at_reference * quota[0] + before * rate
+        result[WOMEN] = np.where(d <= 0, share, result[WOMEN])
+        reached = np.clip(d, 0, 1)  # on 1 January the same women are one year younger
+        early = np.clip(d + window + self.window_change[WOMEN], 0, 1) - reached
+        self.first_day_quota[WOMEN] = np.where(
+            d <= 1, reached * quota[0] + early * rate, self.first_day_quota[WOMEN]
+        )
+        self.at_reference_age = np.where(
+            share > 0, at_reference * quota[0] / np.where(share > 0, share, 1), 0
+        )
+        self.drawn_at_reference_age = drawn
+
     def take_up(self) -> np.ndarray:
         """Return the share of each age with an old-age pension [sex, age, year] (@eq-quote-beobachtet and following)."""
-        pensions = table("benefits/old_age_pensions_switzerland")
-        early = np.array(
-            [self.number("old_age_pensions_early_men"), self.number("old_age_pensions_early_women")]
-        )
+        pensions = self.counted(amounts=False)
+        early = np.array([self.number("old_age_pensions_early_men"), self.early_women()[0]])
         window = int(self.number("early_withdrawal_years"))
         self.quota: list[dict[int, float]] = []
         result = np.zeros((2, 111, N))
         self.uncut = np.zeros((2, 111, N))
+        self.first_day_quota = np.zeros((2, 111, N))
         start = self.people[:, :, 0]
         early_rate_men = 0.0
         for s, sex in enumerate(SEXES):
@@ -439,25 +586,30 @@ class Sheet:
                     / self.number("early_withdrawals_cohort_men")
                 )
                 quota[0] = (early[s] - early_rate * stock_before) / stock_reference
+                if self.number("women_take_up_rule"):  # @eq-quote-frauen
+                    quota[0] = quota[1] * self.quota[MEN][0] / self.quota[MEN][1]
+                    early_rate = self.number("early_withdrawal_rate_women")
             self.quota.append(quota)
             self.early_rate = early_rate
             points = np.array([quota[d] for d in sorted(quota)])
-            d = AGES[:, None] - self.age_claim[s]
-            after = np.interp(d, np.arange(points.size), points)
-            at_reference = np.clip(d + 1, 0, 1)
-            before = np.clip(d + window + self.window_change[s] + 1, 0, 1) - at_reference
-            result[s] = np.where(d >= 0, after, at_reference * points[0] + before * early_rate)
+            for younger, target in ((1, self.first_day_quota), (0, result)):  # 1 January, December
+                d = AGES[:, None] - younger - self.age_claim[s]
+                after = np.interp(d, np.arange(points.size), points)
+                at_reference = np.clip(d + 1, 0, 1)
+                before = np.clip(d + window + self.window_change[s] + 1, 0, 1) - at_reference
+                target[s] = np.where(d >= 0, after, at_reference * points[0] + before * early_rate)
             self.uncut[s] = (
                 at_reference
                 * points[0]
                 / (at_reference * points[0] + (1 - at_reference) * early_rate)
             )
+        if self.number("women_take_up_rule"):
+            self.women_below_65(result)
         return result
 
     def old_age_pensions(self) -> None:
         """Number and height of the old-age pensions (@eq-rentner-ch, @eq-rente-jahrgang, @eq-neurente)."""
-        counted = table("benefits/old_age_pensions_switzerland")
-        summed = table("benefits/old_age_pension_sums_switzerland")
+        counted, summed = self.counted(amounts=False), self.counted(amounts=True)
         take_up = self.take_up()
         self.quotas = take_up
         number = self.people * take_up
@@ -466,11 +618,15 @@ class Sheet:
         ceiling = self.path("maximum_pension_factor")
         level = np.zeros((2, 111, N))
         self.new_pension = np.zeros((2, N))
+        early_level_men = 0.0
         for s, sex in enumerate(SEXES):
             count = by_age(counted["actual", sex, 2025])
             amount = by_age(summed["actual", sex, 2025])
             # Base year: the numbers of the statistics, spread over the ages without their own figure.
-            early = self.number(f"old_age_pensions_early_{sex}")
+            early, early_sum = self.number(f"old_age_pensions_early_{sex}"), 0.0
+            early_sum = self.number(f"old_age_pension_sum_early_{sex}")
+            if s == WOMEN:
+                early, early_sum = self.early_women()
             number[s, :65, 0] *= early / number[s, :65, 0].sum()
             number[s, 100:, 0] *= count[100] / number[s, 100:, 0].sum()
             number[s, 65:100, 0] = count[65:100]
@@ -489,29 +645,97 @@ class Sheet:
                     new[t] = min(ceiling[t], new[t - 1] * (1 + growth))
             new = self.changed_new_pension(s, new, ceiling)
             self.new_pension[s] = new
-            early_level = (
-                self.number(f"old_age_pension_sum_early_{sex}")
-                * 1000
-                / early
-                / minimum_start
-                / new[0]
-            )
+            early_level = early_sum * 1000 / early / minimum_start / new[0]
+            if s == MEN:
+                early_level_men = early_level
             ageing = self.ageing(counted, summed, sex)
             # Below 65: cut as early drawing in 2025, except what is due at a lower reference age (@eq-senkung-hoehe).
             uncut = np.where(self.age_run[s, :65] < self.age_law[s, :65], self.uncut[s, :65], 0)
             level[s, :65] = new * (uncut + (1 - uncut) * early_level)
+            first_year = np.ones(N)
+            if s == WOMEN and self.number("women_take_up_rule"):  # @eq-hoehe-vorbezug-frauen
+                height = np.where(
+                    self.transition & (self.number("early_withdrawal_transition_start") <= YEARS),
+                    self.number("early_pension_level_transition"),
+                    early_level_men,
+                )
+                drawn = self.drawn_at_reference_age
+                in_new = early_sum * 1000 / minimum_start / new[0]
+                height[:, 0] = (in_new - drawn) / (early - drawn)
+                part = self.at_reference_age
+                level[s, :65] = (new * (part + (1 - part) * height))[:65]
+                more = self.number("transition_new_pension_factor")
+                first_year = np.where(self.transition[65] & (FIRST < YEARS), more, 1.0)
+            new = np.minimum(ceiling, new * first_year)
+            self.new_pension[s] = new
             level[s, 65] = new
             for t in range(1, N):
                 for a in range(66, 111):
                     level[s, a, t] = min(ceiling[t], level[s, a - 1, t - 1] * ageing[a - 1])
-        level = (
-            np.minimum(ceiling, level * (1 + self.cap_raise(number, level)))
-            if self.cap_on()
-            else level
-        )
+            if s == MEN:
+                level[MEN] = np.minimum(ceiling, level[MEN] * self.later_cut(ageing))
+        plain, raised = level, np.zeros((2, 111, N))
+        if self.cap_on():
+            raised = self.cap_raise(number, level)
+            level = np.minimum(ceiling, level * (1 + raised))
         self.number_ch, self.level = number, level
+        self.first_day = self.on_first_day(number, plain, raised)
         self.stock = number * level
         self.stock_ch = self.stock.sum(axis=1)
+
+    def later_cut(self, ageing: np.ndarray) -> np.ndarray:
+        """Return the factor [age, year] by which the cuts of the husbands come later (@eq-plafond-verschiebung)."""
+        last = int(self.number("couple_cut_men_last_age"))
+        at_entry = self.number("widowed_rise_men_at_entry")
+        log_kept = [0.0]
+        for a in range(110):
+            if a < 65:
+                younger = self.number("couple_cut_men_ratio_younger") ** max(63 - a, 0)
+                cut = self.number("couple_cut_men_before_entry") * younger
+            elif a < last:
+                rise = at_entry + (ageing[last] - 1 - at_entry) * (a - 65) / (last - 65)
+                cut = max(1 + rise - ageing[a], 0.0)
+            else:
+                cut = 0.0
+            log_kept.append(log_kept[-1] + np.log(1 - cut))
+        # From which age women draw at the end of the year: the youngest cohort that has begun.
+        begins = np.array(
+            [
+                next(
+                    max(self.age_claim[WOMEN, a, t], a)
+                    for a in AGES
+                    if self.age_claim[WOMEN, a, t] < a + 1
+                )
+                for t in range(N)
+            ]
+        )
+        shift = self.path("couple_cut_follows_wife") * (begins - 64)
+
+        # What a higher ceiling undoes cannot come later: for new pensions only from their first year on.
+        lifted = 1 - (1 - (self.path("couple_pension_cap_factor") - 1.5) / 0.5) ** self.number(
+            "couple_cap_form"
+        )
+        only_new = self.number("couple_cap_new_pensions_only")
+
+        def kept(age: float) -> float:
+            return float(np.interp(age, AGES, log_kept))
+
+        factor = np.ones((111, N))
+        for t in range(1, N):
+            for a in AGES:
+                first = int(a) if a < 65 else max(int(a) - t, 65)
+                drawn = t - max(int(a) - 65, 0)
+                undone = lifted[t] if not only_new else lifted[drawn] if drawn > 0 else 0.0
+                factor[a, t] = np.exp(
+                    (1 - undone)
+                    * (
+                        kept(float(a - shift[t]))
+                        - kept(float(a))
+                        + kept(first)
+                        - kept(first - shift[0])
+                    )
+                )
+        return factor
 
     def ageing(self, counted: dict, summed: dict, sex: str) -> np.ndarray:
         """Return the factor by which a pension changes from one age to the next."""
@@ -527,16 +751,35 @@ class Sheet:
     def changed_new_pension(self, s: int, new: np.ndarray, ceiling: np.ndarray) -> np.ndarray:
         """Apply the levers on the new pension: contribution years, credits, cut for early drawing (in this order)."""
         share = self.early_rate_of(s) / self.quota[s][1]
-        cut = self.path("early_withdrawal_reduction_rate") * (
-            self.age_run[s, 65] - self.age_claim[s, 65] + share * self.window_change[s, 65] / 2
+        # Cut by the years drawn before the reference age (@eq-kuerzung); a new rate only for new early drawing.
+        rate, window = (
+            self.path("early_withdrawal_reduction_rate"),
+            self.number("early_withdrawal_years"),
         )
-        credit = self.number("credit_effect_new_pension") * (
-            self.path("credit_effect_factor") * self.fertility_effect() - 1
+        share *= self.men_drawing_early() / (1 - rate[0] * window)
+        before = np.r_[rate[0], rate[:-1]]
+        if s == WOMEN:
+            last = self.number("early_withdrawal_transition_last_cohort")
+            before = np.where(last + 65 >= YEARS, rate[0], before)
+        everybody = self.age_run[s, 65] - self.age_claim[s, 65]
+        cut = rate * (everybody + share * self.window_change[s, 65])
+        cut += share * window * (before - rate[0])
+        way = np.minimum((self.path("couple_pension_cap_factor") - 1.5) / 0.5, 1)
+        size = (  # @eq-gutschriften-plafond
+            self.number("credit_effect_new_pension") + self.number("credit_effect_capped") * way
         )
+        credit = size * (self.path("credit_effect_factor") * self.fertility_effect() - 1)
         credit[0] = 0
         new = new * self.years_factor(s)
         credited = np.minimum(ceiling, new + credit) if credit.any() else new
         return np.minimum(ceiling, credited * (1 - cut))
+
+    def men_drawing_early(self) -> float:
+        """Return the pension of the men below 65 against that at 65, December 2025."""
+        early = self.number("old_age_pension_sum_early_men") * 1000
+        count = table("benefits/old_age_pensions_switzerland")["actual", "men", 2025][65]
+        amount = table("benefits/old_age_pension_sums_switzerland")["actual", "men", 2025][65]
+        return early / self.number("old_age_pensions_early_men") / (amount * 1000 / count)
 
     def years_factor(self, s: int) -> np.ndarray:
         """Return the change of the new pension through the contribution years (@eq-beitragsjahre)."""
@@ -578,8 +821,34 @@ class Sheet:
             )
         return effect
 
+    def free_income(self, growth: np.ndarray) -> np.ndarray:
+        """Return the income free of contributions per working pensioner [sex, year] (@eq-freibetrag-mittel)."""
+        limit = self.path("pensioner_allowance")
+        below = self.number("pensioner_income_below_allowance_share")
+        mean, start = (
+            self.number("pensioner_income_mean"),
+            self.number("pensioner_income_threshold"),
+        )
+        result = np.zeros((2, N))
+        for s in (MEN, WOMEN):
+            for t in range(N):
+                if below == 0 or limit[t] == 0:
+                    result[s, t] = limit[t]
+                    continue
+                z = NormalDist().inv_cdf(below)
+                spread = z + math.sqrt(z * z + 2 * math.log(mean / start))
+                incomes = NormalDist(math.log(start) - z * spread, spread)  # of the logarithm
+                bound = math.log(limit[t] / growth[s, t])
+                moved = NormalDist(incomes.mean + spread**2, spread)  # weighted with the income
+                result[s, t] = growth[s, t] * mean * moved.cdf(bound) + limit[t] * (
+                    1 - incomes.cdf(bound)
+                )
+        return result
+
     def early_rate_of(self, s: int) -> float:
         """Return the share of early withdrawal of a sex."""
+        if s == WOMEN and self.number("women_take_up_rule"):
+            return self.number("early_withdrawal_rate_women")
         men = self.number("old_age_pensions_early_men") / self.people[MEN, 63:65, 0].sum()
         ratio = self.number("early_withdrawals_cohort_women") / self.number(
             "early_withdrawals_cohort_men"
@@ -615,18 +884,96 @@ class Sheet:
                     )
         return raised
 
-    def with_scenario_migration(self) -> Sheet:
-        """Return the sheet with the immigrations and emigrations of the scenario (@sec-ausgewanderte), or itself."""
-        moved = {
-            name
-            for name in self.overrides
-            if name in ("immigration", "emigration")
-            or self.file[name].get("continues") in ("immigration", "emigration")
-        }
-        if not moved:
+    def for_comparison(self) -> Sheet:
+        """Return the sheet in which everybody migrates as in the scenario (@eq-vergleichslauf), or itself."""
+
+        def set_here(names: tuple[str, ...]) -> set[str]:
+            return {
+                name
+                for name in self.overrides
+                if name in names or self.file[name].get("continues") in names
+            }
+
+        migration = ("immigration", "emigration")
+        others = ("total_fertility_rate", "sex_ratio_at_birth", "mortality_decline_scale")
+        lives = ("life_expectancy_at_birth_men", "life_expectancy_at_birth_women")
+        if self.multiple is not None or not set_here(migration + others + lives):
             return self
+        moved = set_here(migration)
         kept = {name: value for name, value in self.overrides.items() if name not in moved}
-        return Sheet(self.scenario, **kept)
+        rates = Sheet(self.scenario).times_the_rates
+        return Sheet(self.scenario, rates, **kept)
+
+    def years_of_migrants(self, scenario: Sheet) -> np.ndarray:
+        """Return the contribution years of who migrates in addition, in mean pensions (@eq-beitragsjahre-wanderung)."""
+        full = self.number("full_pension_contribution_years")
+        left = np.minimum(np.maximum(65 - AGES, 0), full)
+        paid = 1 - left / self.number("resident_contribution_years")
+        more = (self.emigrants - scenario.emigrants) - (self.immigrants - scenario.immigrants)
+        result = np.zeros((2, N))
+        for s in (MEN, WOMEN):
+            stock = np.zeros(111)
+            for t in range(1, N):
+                older = np.r_[0.0, stock[:-1]]
+                older[110] += stock[110]
+                died = self.q[s, :, t]
+                stock = older * (1 - died) + paid * more[s, :, t] * (1 - died / 2)
+                result[s, t] = np.sum(stock * self.quotas[s, :, t] * self.level[s, :, t])
+        return result
+
+    def with_current_law(self) -> Sheet:
+        """Return the sheet with the reference ages of current law, or itself."""
+        ages = ("reference_age_men", "reference_age_women", "early_withdrawal_minimum_age_shift")
+        kept = {name: value for name, value in self.overrides.items() if name not in ages}
+        same = len(kept) == len(self.overrides)
+        return self if same else Sheet(self.scenario, self.multiple, **kept)
+
+    def births_of(self, s: int, t: int) -> np.ndarray:
+        """Return the births of a year by age of the father or the mother; year 0 is the base year."""
+        year = max(FIRST + t, 1991)
+        by_mother = self.people[WOMEN, :, max(t, 0)] * self.fertility[:, max(t, 0)]
+        if t > 0:
+            weight = self.people[MEN, :, t] * self.rate_of_fathers() if s == MEN else by_mother
+            return self.people[:, 0, t].sum() * weight / weight.sum()
+        if s == MEN:
+            counted = by_age(table("benefits/births_by_age_of_father")["actual", "men", year])
+            married = year <= self.number("births_of_fathers_married_last_year")
+            return counted * (self.number("births_all_per_married_birth") if married else 1)
+        result = np.zeros(111)
+        for group, number in table("benefits/births_by_age_of_mother")[
+            "actual", "women", year
+        ].items():
+            inside = np.where(group == AGES // 5, by_mother, 0)
+            result += number * inside / inside.sum()
+        return result
+
+    def rate_of_fathers(self) -> np.ndarray:
+        """Return the births per man by age, mean of the last years up to the base year."""
+        years = range(FIRST + 1 - int(self.number("births_of_fathers_mean_years")), FIRST + 1)
+        born = table("benefits/births_by_age_of_father")
+        men = table("demography/population_observed")
+        numbers = sum(by_age(born["actual", "men", year]) for year in years)
+        persons = sum(by_age(men["actual", "men", year]) for year in years)
+        return np.where(numbers > 0, numbers / np.where(persons > 0, persons, 1), 0)
+
+    def children(self, reference_age: np.ndarray, limit: np.ndarray) -> np.ndarray:
+        """Return the children with a claim per year (@eq-kinder-bestand, @eq-kinder-anspruch)."""
+        ages = int(np.ceil(limit.max()))
+        adult = self.number("child_pension_education_age")
+        first, less = self.number("education_share_at_18"), self.number("education_share_decline")
+        result = np.zeros(N)
+        for s in (MEN, WOMEN):
+            births = np.array([self.births_of(s, t) for t in range(1 - ages, N)]).T
+            reached = np.clip(AGES[:, None] - reference_age[s] + 1, 0, 1)
+            alive = np.ones((111, N))
+            for k in range(ages):  # a parent aged a had the child at the age a - k
+                share = first * (1 - less) ** (k - adult) if k >= adult else 1.0
+                born, dying = np.zeros((2, 111, N))
+                born[k:] = births[: 111 - k, ages - 1 - k : ages - 1 - k + N]
+                dying[k:] = self.q[s][: 111 - k, np.maximum(np.arange(N) - k, 0)]
+                result += share * np.clip(limit - k, 0, 1) * (reached * alive * born).sum(axis=0)
+                alive *= 1 - dying
+        return result
 
     def claims_abroad(self, scenario: Sheet) -> np.ndarray:
         """Return the pensions of the additional emigrants in minimum pensions (@eq-renten-ausgewanderte), [sex, year]."""
@@ -661,7 +1008,7 @@ class Sheet:
             above = sum(commuters["actual", sex, year][0] for sex in SEXES)
             return above / sum(employed["actual", sex, year][0] for sex in SEXES)
 
-        scenario = self.with_scenario_migration()
+        scenario = self.for_comparison()
 
         def share(year: int) -> float:
             if year >= FIRST:
@@ -687,6 +1034,7 @@ class Sheet:
                 start + self.number(f"abroad_pension_count_ratio_trend_{sex}") * after + extra
             )
         self.stock_abroad = stock_ch * ratio
+        self.stock_migration = np.zeros((2, N))
         count_abroad = count_ch * count_ratio
         if scenario is not self:
             claims = self.claims_abroad(scenario)
@@ -694,6 +1042,7 @@ class Sheet:
             self.stock_abroad += claims
             count_ch = self.number_ch.sum(axis=1)
             ratio = self.stock_abroad / self.stock_ch
+            self.stock_migration = self.years_of_migrants(scenario) - claims
         self.count_abroad, self.count_ch = count_abroad, count_ch
 
         # Survivors, in minimum pensions (@eq-treiber-hinterlassene, @eq-witwer-egmr).
@@ -709,9 +1058,15 @@ class Sheet:
             ).sum(axis=0)
         orphan_age = self.number("orphan_driver_age_limit")
         orphans = expected[:, adult & (orphan_age > AGES)].sum(axis=(0, 1))
-        young = self.people[:, self.number("child_pension_age_limit") > AGES].sum(
-            axis=(0, 1)
-        ) / self.people.sum(axis=(0, 1))
+        # Children's pensions (@eq-kinder-treiber): in Switzerland the children with a claim, abroad the
+        # pensions under current law times the share below 25, and the effect of a reform in Switzerland.
+        limit = line(self.raw("child_pension_age_limit"))
+        law = self.with_current_law()
+        entitled = self.children(self.age_run, limit)
+        entitled_law = self.children(self.age_law, np.full(N, limit[0]))
+        count_law = count_abroad * law.number_ch.sum(axis=1) / count_ch
+        young = self.people[:, limit[0] > AGES].sum(axis=(0, 1)) / self.people.sum(axis=(0, 1))
+        abroad = count_law.sum(axis=0) * young * entitled / entitled_law
 
         def start_of(name: str) -> float:
             return self.number(name) * 1000 / minimum_start
@@ -732,6 +1087,11 @@ class Sheet:
             additional[t] = additional[t - 1] * (
                 1 - self.number("widower_ruling_exit_rate")
             ) + self.number("widower_ruling_inflow") * 1000 * (below[WOMEN, t] / below[WOMEN, 0])
+        children = scaled(start_of("child_pension_sum_switzerland_start"), entitled) + scaled(
+            start_of("child_pension_sum_abroad_start"), abroad
+        )
+        next_limit = np.r_[limit[1:], limit[-1]]
+        stays = self.children(self.age_run, next_limit)[:-1] / entitled[:-1]
         self.survivors = (
             scaled(start_of("widow_pension_sum_switzerland_start"), below[MEN])
             + scaled(
@@ -741,20 +1101,27 @@ class Sheet:
             + scaled(level_abroad, count_abroad[WOMEN] * rate_above[WOMEN])
             + additional
             + scaled(start_of("orphan_pension_sum_start"), orphans)
-            + scaled(start_of("child_pension_sum_switzerland_start"), count_ch.sum(axis=0) * young)
-            + scaled(start_of("child_pension_sum_abroad_start"), count_abroad.sum(axis=0) * young)
+            + children
             + start_of("spouse_supplement_sum_start")
             * (1 - self.number("spouse_supplement_decline")) ** (YEARS - FIRST)
         )
 
-        # A year: twelve times December, calibrated on the accounts of 2025 (@eq-rentensumme).
+        # A year: twelve monthly pensions of the mean of 1 January and December, calibrated on 2025 (@eq-rentensumme).
         calibration = self.number("pension_calibration")
-        old_age = (self.stock_ch + self.stock_abroad).sum(axis=0)
+        december = self.stock_ch + self.stock_abroad + self.stock_migration
+        old_age = self.mean_of_ends(
+            december.sum(axis=0),
+            np.array(self.pensions_2024(0, 1)),
+            (december[:, :-1] * self.first_day[:, 1:]).sum(axis=0),
+        )
+        others = self.mean_of_ends(
+            self.survivors,
+            np.array(self.pensions_2024(*range(2, 9))),
+            self.survivors[:-1] + children[:-1] * (stays - 1),
+        )
         self.old_age = calibration * 12 * self.minimum * old_age / 1e6
         self.supplement = self.transition_supplement(ratio[WOMEN, 0])
-        self.ordinary = (
-            calibration * 12 * self.minimum * (old_age + self.survivors) / 1e6 + self.supplement
-        )
+        self.ordinary = calibration * 12 * self.minimum * (old_age + others) / 1e6 + self.supplement
 
         # 13th old-age pension (@eq-13-altersrente).
         lost = np.zeros(N)
@@ -772,7 +1139,10 @@ class Sheet:
             for group, amount in sums["actual", sex, 2025].items():
                 ages = slice(group * 5, group * 5 + 5 if group < 20 else 111)
                 people = self.people[s, ages].sum(axis=0)
-                need += amount * people / people[0]
+                counted = table("demography/population_before_start")["actual", sex, 2024]
+                oldest = self.people[s, 99:, 0] / self.people[s, 99:, 0].sum()
+                at_2024 = np.r_[[counted[a] for a in range(99)], counted[99] * oldest]
+                need += amount * self.mean_of_ends(people, at_2024[ages].sum()) / people[0]
         self.helplessness = (
             self.number("helplessness_allowance_start")
             * self.minimum
@@ -885,9 +1255,11 @@ class Sheet:
                     self.capital[i] += capital / 1e6
                     self.pot_pension[i] += paid / 1e6
                     if year >= retired:
-                        self.relief[i] += (
-                            alive_by_year[year] * min(pension * price[i], mean[s, i]) / 1e6
-                        )
+                        drawing = alive_by_year[year]
+                        if self.number("amounts_from_two_year_ends"):
+                            before = alive_by_year[year - 1] if year > retired else 0
+                            drawing = (drawing + before) / 2
+                        self.relief[i] += drawing * min(pension * price[i], mean[s, i]) / 1e6
         self.expenditure = self.expenditure - self.relief
 
     def solidarity_fund(self) -> None:
@@ -958,12 +1330,19 @@ class Sheet:
         own = (1 + self.path("fund_real_return")) * (1 + self.inflation) - 1
         debt = (1 + self.path("fund_debt_real_interest")) * (1 + self.inflation) - 1
         repayment = self.path("iv_debt_repayment")
+        paid_by_iv, tied = self.path("iv_debt_interest"), self.path("fund_tied_up_share")
+        costs = self.path("fund_cost_rate")
         self.fund, self.investment = np.empty(N), np.zeros(N)
         self.fund[0] = self.number("fund_start")
         iv_debt = self.number("iv_debt_to_ahv")
         for t in range(1, N):
-            capital = self.fund[t - 1] - iv_debt + self.result[t] / 2
-            self.investment[t] = (own[t] if capital >= 0 else debt[t]) * capital
+            wealth = self.fund[t - 1] - iv_debt
+            capital = wealth - tied[t] * self.expenditure[t - 1] + self.result[t] / 2
+            self.investment[t] = (
+                (own[t] if capital >= 0 else debt[t]) * capital
+                - costs[t] * max(wealth, 0)
+                + paid_by_iv[t] * iv_debt
+            )
             self.fund[t] = self.fund[t - 1] + self.result[t] + self.investment[t]
             iv_debt = max(iv_debt - repayment[t], 0)
         self.fund_ratio = 100 * self.fund / self.expenditure

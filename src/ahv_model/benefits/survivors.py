@@ -15,9 +15,10 @@ driver from law and demography, value(t) = start value times driver(t) / driver(
 * **Orphans** follow the deaths of both sexes below a fixed age (parameter
   ``orphan_driver_age_limit``, 65 in the base case; decision C-2.5;
   Art. 25 AHVG).
-* **Children's pensions** follow the old-age pensions of their place of residence times the share
-  of persons below the age limit of children's pensions in the population (decision C-2.6;
-  Art. 22ter AHVG).
+* **Children's pensions** in Switzerland follow the children with a claim, counted from the births
+  by age of the parents; abroad the old-age pensions times the share of persons below the age limit
+  in the population, and the effect of a reform from the count (decisions C-2.6 and C-2.10;
+  Art. 22ter AHVG; :mod:`ahv_model.benefits.children`).
 * **Supplementary pensions for spouses** run off (decision C-2.7).
 
 **Deaths** (decision C-2.8; equation `@eq-treiber-hinterlassene`) are the deaths the death
@@ -63,6 +64,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ahv_model.benefits.children import PensionerCounts, child_pension_drivers
 from ahv_model.benefits.drivers import population_between, scaled_with
 from ahv_model.demography import MEN, WOMEN, DemographyResults
 from ahv_model.numerics import THOUSAND
@@ -94,6 +96,9 @@ class SurvivorAndChildPensions:
     widowers_after_ruling : numpy.ndarray
         The additional stock of widowers' pensions after the ruling of the ECHR, part of
         ``widowers`` (decision C-2.3).
+    children_on_1_january : numpy.ndarray
+        Children's pensions of the December before under the age limit of the year,
+        ``[year - 1]`` (decision C-5.8).
     """
 
     widows: np.ndarray
@@ -102,18 +107,25 @@ class SurvivorAndChildPensions:
     children: np.ndarray
     spouses: np.ndarray
     widowers_after_ruling: np.ndarray
+    children_on_1_january: np.ndarray
 
     def stock(self) -> np.ndarray:
         """All groups side by side, ``[year, group]`` in the order of :data:`GROUPS`."""
         return np.stack([getattr(self, group) for group in GROUPS], axis=1)
+
+    def on_1_january(self) -> np.ndarray:
+        """The same on 1 January of every year after the base year, ``[year - 1, group]``."""
+        opening = self.stock()[:-1]
+        opening[:, GROUPS.index("children")] = self.children_on_1_january
+        return opening
 
 
 def survivor_and_child_pensions(
     parameters: ResolvedParameters,
     demography: DemographyResults,
     reference_age: np.ndarray,
-    count_in_switzerland: np.ndarray,
-    count_abroad: np.ndarray,
+    current_law: np.ndarray,
+    counts: PensionerCounts,
     pension_start: float,
 ) -> SurvivorAndChildPensions:
     """Survivors', children's and supplementary pensions in December of each year.
@@ -130,10 +142,10 @@ def survivor_and_child_pensions(
         Results of module A: population and death probabilities.
     reference_age : numpy.ndarray
         Reference age of the cohort at each age in years, ``[year, sex, age]``.
-    count_in_switzerland : numpy.ndarray
-        Number of old-age pensions in Switzerland in December, ``[year, sex]``.
-    count_abroad : numpy.ndarray
-        Number of old-age pensions abroad in December, ``[year, sex]``.
+    current_law : numpy.ndarray
+        The same under current law.
+    counts : PensionerCounts
+        Number of old-age pensions in Switzerland and abroad in December.
     pension_start : float
         Minimum pension of the base year in francs per month; it turns the start values into
         minimum pensions.
@@ -154,8 +166,7 @@ def survivor_and_child_pensions(
     rate_old = death_rate_from(q, population, survivor_age)
     orphan_bound = parameters["orphan_driver_age_limit"]
     parent_deaths = deaths_between(q, population, first_age, orphan_bound).sum(axis=1)
-    young = population_between(population, 0, parameters["child_pension_age_limit"]).sum(axis=1)
-    young_share = young / population.sum(axis=(1, 2))
+    count_abroad = counts.abroad
 
     def start(name: str) -> float:
         return parameters.at_start(name) * THOUSAND / pension_start
@@ -196,13 +207,18 @@ def survivor_and_child_pensions(
         + after_ruling
     )
     orphans = scaled_with(start("orphan_pension_sum_start"), parent_deaths)
+    in_switzerland, abroad, on_1_january = child_pension_drivers(
+        parameters, demography, reference_age, current_law, counts
+    )
     children = scaled_with(
-        start("child_pension_sum_switzerland_start"), count_in_switzerland.sum(axis=1) * young_share
-    ) + scaled_with(start("child_pension_sum_abroad_start"), count_abroad.sum(axis=1) * young_share)
+        start("child_pension_sum_switzerland_start"), in_switzerland
+    ) + scaled_with(start("child_pension_sum_abroad_start"), abroad)
     spouses = running_off(
         start("spouse_supplement_sum_start"), parameters["spouse_supplement_decline"]
     )
-    return SurvivorAndChildPensions(widows, widowers, orphans, children, spouses, after_ruling)
+    return SurvivorAndChildPensions(
+        widows, widowers, orphans, children, spouses, after_ruling, children[:-1] * on_1_january
+    )
 
 
 def deaths_between(

@@ -124,6 +124,17 @@ def test_investment_result_on_the_capital_without_iv_debt_and_half_the_result() 
     assert account.operating_result[1] == pytest.approx(-530.0, abs=1e-9)
 
 
+def test_the_debt_of_the_iv_bears_interest_and_the_money_tied_up_bears_none() -> None:
+    """Entscheid D-2.6: F = 60 000, D = 10 000, 5000 tied up, U = −2000, ρ_nom = 3 %, c = 0.1 %,
+    ι = 2 %: K = 0.03 · (50 000 − 5000 − 1000) − 0.001 · 50 000 + 0.02 · 10 000 = 1320 − 50 + 200.
+    A fund without wealth has no costs: F = 8000: 0.04 · (−2000 − 5000 − 1000) + 200 = −120."""
+    terms = {"tied_up": 5000.0, "cost_rate": 0.001, "loan_rate": 0.02}
+    rich = investment_result(0.03, 60000.0, 10000.0, -2000.0, 0.04, **terms)
+    assert rich == pytest.approx(1470.0)
+    poor = investment_result(0.03, 8000.0, 10000.0, -2000.0, 0.04, **terms)
+    assert poor == pytest.approx(-120.0)
+
+
 def test_nominal_return_is_real_return_and_inflation() -> None:
     """(1 + 0.02)(1 + 0.01) − 1 = 0.0302."""
     assert nominal_return(np.array([0.02]), np.array([0.01]))[0] == pytest.approx(0.0302)
@@ -220,7 +231,8 @@ def test_fund_identity_holds_in_every_year_and_scenario() -> None:
     for scenario in ("base", "low", "high"):
         yearly = run(load_inputs(scenario)).yearly
         change = yearly["fund"].diff().iloc[1:]
-        np.testing.assert_allclose(change, yearly["operating_result"].iloc[1:], rtol=1e-12)
+        result = yearly["operating_result"].iloc[1:]
+        np.testing.assert_allclose(change, result, rtol=1e-12, atol=1e-9)  # a year may be near 0
 
 
 def test_prices_of_2025_divide_by_the_price_index() -> None:
@@ -255,6 +267,9 @@ def test_formula_of_the_investment_result_on_the_numbers_of_the_bsv(scenario: st
             table["fund"].shift(1)[years].to_numpy(),
             debt,
             table["pay_as_you_go_result"][years].to_numpy(),
+            tied_up=0.0997 * table["expenditure"].shift(1)[years].to_numpy(),
+            cost_rate=0.0009,
+            loan_rate=0.021,
         ),
         index=years,
     )
