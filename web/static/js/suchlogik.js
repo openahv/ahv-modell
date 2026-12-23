@@ -136,34 +136,42 @@ export function nearlySame(a, b) {
   return row[b.length] <= allowed;
 }
 
+// Welche Wörter der Seite ein getipptes Wort meint: Grundform -> Gewicht. Es selbst, die Teile eines zusammengesetzten Wortes
+// oder, wenn es nirgends steht, ähnliche Wörter.
+function meant(index, typed) {
+  const { rules, terms } = index;
+  const known = (word) => word in terms;
+  const form = stem(typed, rules);
+  const found = new Map(known(form) ? [[form, 1]] : []);
+  for (const part of partsOf(form, rules, known) ?? []) found.set(part, known(form) ? rules.part : 1);
+  if (found.size || form.length < rules.stem || /[0-9]/.test(form)) return found;
+  const near = Object.keys(terms).filter((one) => one[0] === form[0] && nearlySame(one, form));
+  // Je weniger ähnliche Wörter es gibt, desto sicherer ist eines davon gemeint.
+  for (const one of near) found.set(one, TYPO_WEIGHT / Math.sqrt(near.length));
+  return found;
+}
+
+// Die Alltagswörter (suchwoerter.yaml), die in einer Frage stehen.
+function everydayIn({ rules, words }, text) {
+  const folded = ` ${fold(text)} `;
+  return Object.keys(words).filter((everyday) => {
+    const at = folded.indexOf(everyday);
+    if (at < 1 || /[a-z0-9]/.test(folded[at - 1])) return false;
+    // Ein kurzes Wort muss ganz dastehen: «EL» steht nicht am Anfang von «Eltern».
+    return everyday.length >= rules.stem || !/[a-z0-9]/.test(folded[at + everyday.length]);
+  });
+}
+
 // Was eine Frage sucht: Grundform -> Gewicht.
 export function wanted(index, text) {
-  const { rules, terms, words } = index;
-  const known = (word) => word in terms;
+  const { rules, words } = index;
   const weights = new Map();
-  const add = (word, weight) => {
-    if (known(word)) weights.set(word, Math.max(weights.get(word) ?? 0, weight));
+  const add = (found, factor) => {
+    for (const [word, weight] of found) weights.set(word, Math.max(weights.get(word) ?? 0, weight * factor));
   };
-  const addWithParts = (word, weight) => {
-    add(word, weight);
-    for (const part of partsOf(word, rules, known) ?? []) add(part, weight * (known(word) ? rules.part : 1));
-  };
-  for (const word of wordsOf(text, rules)) {
-    const form = stem(word, rules);
-    addWithParts(form, 1);
-    if (known(form) || partsOf(form, rules, known) || form.length < rules.stem || /[0-9]/.test(form)) continue;
-    // Ein Wort, das nirgends steht: Je weniger ähnliche es gibt, desto sicherer ist eines davon gemeint.
-    const near = Object.keys(terms).filter((one) => one[0] === form[0] && nearlySame(one, form));
-    for (const one of near) add(one, TYPO_WEIGHT / Math.sqrt(near.length));
-  }
-  const folded = ` ${fold(text)} `;
-  for (const [everyday, technical] of Object.entries(words)) {
-    const at = folded.indexOf(everyday);
-    if (at < 1 || /[a-z0-9]/.test(folded[at - 1])) continue;
-    // Ein kurzes Wort muss ganz dastehen: «EL» steht nicht am Anfang von «Eltern».
-    if (everyday.length < rules.stem && /[a-z0-9]/.test(folded[at + everyday.length])) continue;
-    for (const term of technical) for (const word of wordsOf(term, rules)) addWithParts(stem(word, rules), EVERYDAY_WEIGHT);
-  }
+  for (const word of wordsOf(text, rules)) add(meant(index, word), 1);
+  for (const everyday of everydayIn(index, text))
+    for (const term of words[everyday]) for (const word of wordsOf(term, rules)) add(meant(index, word), EVERYDAY_WEIGHT);
   return weights;
 }
 
@@ -195,12 +203,14 @@ export function ranked(index, text, page = "") {
 }
 
 // Wie viele Punkte ein Treffer hätte, der jedes Wort der Frage so gut trifft wie die beste Stelle. Ein Wort, das die Seite
-// nicht kennt, zählt wie ein seltenes.
+// nicht kennt, zählt wie ein seltenes, ausser es steht bei den Alltagswörtern.
 function bestPossible(index, text) {
-  const { rules, terms } = index;
-  return wordsOf(text, rules).reduce((sum, word) => {
-    const pairs = terms[stem(word, rules)];
-    return sum + (pairs ? Math.max(...pairs.filter((_, i) => i % 2)) : rules.unknown);
+  const strongest = (word) => Math.max(...index.terms[word].filter((_, i) => i % 2));
+  const everyday = everydayIn(index, text).flatMap((entry) => entry.split(" "));
+  return wordsOf(text, index.rules).reduce((sum, typed) => {
+    const found = [...meant(index, typed)].map(([word, weight]) => weight * strongest(word));
+    if (found.length) return sum + Math.max(...found);
+    return sum + (everyday.some((word) => typed.startsWith(word)) ? 0 : index.rules.unknown);
   }, 0);
 }
 
