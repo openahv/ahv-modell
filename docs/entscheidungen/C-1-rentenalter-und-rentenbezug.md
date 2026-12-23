@@ -561,10 +561,9 @@ bezieht, bekommt einen Zuschlag im versicherungsmathematischen Gegenwert (Art. 3
 gerechnet kostet das die AHV gleich viel, wie wenn die Person sofort bezöge. Das Modell zählt darum alle Renten ab dem neuen Alter, welche Weitergabe
 auch eingestellt ist.
 
-*Gegenprobe amtlich.* Die Senkung des Referenzalters der Frauen von 65 auf 64 Jahre ab 2030 ist die Umkehr von AHV 21. Das Modell rechnet 2030
-ohne die 13. Altersrente mit Mehrausgaben von 1,1 Mrd. Franken zu Preisen von 2022. Der Bund nannte für den Schritt von 64 auf 65 Jahre 1230 Mio. Franken
-(Botschaft zur Renteninitiative, Tabelle 5). Ohne die frühere Kürzung der Ehemänner ([Entscheid C-3.12](C-3-hoehe-der-altersrenten.md#c-3-12)) wären es im Modell
-1,2 Mrd. im ersten und 1,3 Mrd. im zweiten Jahr. Ob der Bund sie mitrechnete, ist offen. *Gegenprobe im Modell.* Referenzalter 64 kostet 2035 3,5 Mrd. Franken, Referenzalter 66 spart
+*Gegenprobe amtlich.* Die Senkung des Referenzalters der Frauen von 65 auf 64 Jahre ab 2030 ist die Umkehr von AHV 21. Der Bund nannte für den
+Schritt von 64 auf 65 Jahre im Jahr 2030 1230 Mio. Franken (Botschaft zur Renteninitiative, Tabelle 5, Preise 2022). Zählt das Modell gleich (der Dezember für
+das ganze Jahr, das Fenster des Vorbezugs wandert mit, ohne 13. Altersrente), kostet die Senkung 1185 Mio. Franken, 4 % weniger. *Gegenprobe im Modell.* Referenzalter 64 kostet 2035 3,5 Mrd. Franken, Referenzalter 66 spart
 3,3 Mrd.
 
 *Warum nicht vor dem Startjahr.* Der Parameter nennt das Referenzalter des Jahrgangs, der im Jahr 65 wird

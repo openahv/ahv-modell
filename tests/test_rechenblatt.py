@@ -18,6 +18,11 @@ import tests.rechenblatt as sheet_module
 from ahv_model import web_export
 from ahv_model.model import run
 from ahv_model.parameters import Override, Scenario, SourceRef, resolve
+from ahv_model.reference_age_effect import (
+    FEDERAL_COUNCIL_AHV21_WOMEN,
+    effect_without_thirteenth_pension,
+    run_paths,
+)
 from tests.rechenblatt import LAST, YEARS, Sheet, Value, reform
 
 Settings = dict[str, Value]
@@ -429,11 +434,13 @@ def test_the_pass_through_moves_only_the_labour_force_when_the_reference_age_fal
 
 def test_claiming_and_working_have_a_share_of_their_own() -> None:
     """Zwei Weitergaben: Der Bezug bewegt nur die Ausgaben, der Erwerb nur die Beiträge (bis 2055, danach folgt der
-    Zuschlag für die Grenzgänger dem Erwerb). Beziehen alle später, sinken die Ausgaben zuerst. Ab etwa 2047 sind sie
-    höher, weil weniger Renten lebenslang gekürzt sind."""
-    both = model(ages(66))
-    claim = model({**ages(66), "reference_age_pass_through": 1.0})
-    work = model({**ages(66), "reference_age_pass_through_labour": 1.0})
+    Zuschlag für die Grenzgänger dem Erwerb). Verglichen mit 0,66 für beides, der Annahme des Bundes von 2022: Beziehen
+    alle später, sinken die Ausgaben zuerst. Ab etwa 2047 sind sie höher, weil weniger Renten lebenslang gekürzt sind."""
+    claiming, working = "reference_age_pass_through", "reference_age_pass_through_labour"
+    of_2022: Settings = {**ages(66), claiming: 0.66, working: 0.66}
+    both = model(of_2022)
+    claim = model({**of_2022, claiming: 1.0})
+    work = model({**of_2022, working: 1.0})
     pd.testing.assert_series_equal(both["contributions"], claim["contributions"])
     change = claim["expenditure"] - both["expenditure"]
     assert (change.loc[2030:2045] < 0).all()
@@ -443,30 +450,29 @@ def test_claiming_and_working_have_a_share_of_their_own() -> None:
 
 
 def test_a_year_less_costs_about_what_a_year_more_saves() -> None:
-    """Gegenprobe ohne eigene Zahl: 64 kostet 2035 so viel, wie 66 spart, wenn alle folgen (auf 5 Prozent)."""
-    cost = (model(ages(64))["expenditure"] - base()["expenditure"]).loc[2035]
-    saving = (
-        base()["expenditure"]
-        - model({**ages(66), "reference_age_pass_through": 1.0})["expenditure"]
-    ).loc[2035]
+    """Gegenprobe ohne eigene Zahl: 64 kostet 2035 so viel, wie 66 spart, wenn alle folgen (auf 5 Prozent). Das Fenster des
+    Vorbezugs bleibt dafür in beiden Richtungen zwei Jahre lang. Mit dem Mindestalter 63 des Gesetzes würde es bei 64
+    kürzer und bei 66 länger."""
+    same_window: Settings = {"early_withdrawal_minimum_age_shift": 1.0}
+    cost = (model({**ages(64), **same_window})["expenditure"] - base()["expenditure"]).loc[2035]
+    saving = (base()["expenditure"] - model({**ages(66), **same_window})["expenditure"]).loc[2035]
     assert cost == pytest.approx(saving, rel=0.05)
 
 
 def test_women_back_to_64_cost_what_the_step_to_65_saved() -> None:
     """Gegenprobe amtlich: AHV 21 (Frauen 64 auf 65) spart 2030 1230 Mio. Franken zu Preisen von 2022.
 
-    Botschaft zur Renteninitiative, BBl 2022 1711, Tabelle 5. Ohne die 13. Altersrente, die es 2022 nicht gab.
+    Botschaft zur Renteninitiative, BBl 2022 1711, Tabelle 5. Gezählt wie der Bund: der Dezember für das ganze Jahr, das
+    Fenster des Vorbezugs wandert mit, ohne die 13. Altersrente, die es 2022 nicht gab. Das Modell kommt auf 1185 Mio.
     """
-    yearly, reference = model({"reference_age_women": reform(65, 64, 2030)}), base()
-    cost = (
-        yearly["expenditure"]
-        - yearly["thirteenth_pension"]
-        - reference["expenditure"]
-        + reference["thirteenth_pension"]
-    )
-    consumer_prices_2022_to_2025 = 1.021 * 1.011 * 1.002
-    real = cost.loc[2030] / reference["price_index"].loc[2030] / consumer_prices_2022_to_2025
-    assert real == pytest.approx(1230, rel=0.05)
+    before = run_paths(count_of_the_bsv=True).yearly
+    after = run_paths(
+        women={2026: 65.0, 2030: 64.0}, minimum_age_shift=1.0, count_of_the_bsv=True
+    ).yearly
+    saved_by_ahv_21 = -FEDERAL_COUNCIL_AHV21_WOMEN[2030]["expenditure"]
+    assert saved_by_ahv_21 == 1230
+    cost = effect_without_thirteenth_pension(before, after, "expenditure", 2030)
+    assert cost == pytest.approx(saved_by_ahv_21, rel=0.05)
 
 
 def test_last_year_is_the_horizon_of_the_sheet() -> None:
