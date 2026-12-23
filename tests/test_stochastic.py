@@ -390,6 +390,10 @@ def test_the_variants_change_what_they_say(base, model) -> None:
     again = variants["uncertain_estimates"].of_run(model, stochastic.SEED, 1)
     assert [p.phi for p in uncertain.processes] == [p.phi for p in again.processes]
     assert uncertain.processes[0].phi != model.processes[0].phi
+    drawn = stochastic.draw(model, len(base.years) - 1, stochastic.run_generators(1, 1)[0])
+    fixed = variants["fixed_debt_interest"].changed(base, drawn).values
+    assert np.array_equal(fixed["fund_debt_real_interest"], base.values["fund_debt_real_interest"])
+    assert not np.array_equal(fixed["fund_real_return"], base.values["fund_real_return"])
     zero = zero_deviations(base)
     started = variants["start_at_measured"].shifted(zero, model, base)
     phi = model.processes[0].phi

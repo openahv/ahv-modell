@@ -285,10 +285,10 @@ def fund_real_returns(
         From :func:`measured_series`.
     tied_up_share : float, optional
         :math:`q`, money tied up as a share of the contributions; by default the parameter
-        ``fund_tied_up_share`` of the base case, measured at the end of 2025.
+        ``fund_tied_up_contribution_share`` of the base case, measured at the end of 2025.
     """
     if tied_up_share is None:
-        tied_up_share = float(load_inputs("base").at_start("fund_tied_up_share"))
+        tied_up_share = float(load_inputs("base").at_start("fund_tied_up_contribution_share"))
     inflation = series["inflation"] / 100.0
     years = [int(year) for year in inflation.index if year - 1 in series["iv_debt"].index]
     before = [year - 1 for year in years]
@@ -851,6 +851,9 @@ class Variant:
     known_in : int or None
         Estimate everything only from what was known at the end of this year: the measured series up
         to it and the errors of the forecasts of the BSV with a target year up to it.
+    fixed_debt_interest : bool
+        The interest on a debt stays on the path of the scenario instead of swinging with the
+        return of the fund (decision L-4.2, point 6).
     """
 
     label: str
@@ -860,6 +863,17 @@ class Variant:
     uncertain: bool = False
     from_measured: bool = False
     known_in: int | None = None
+    fixed_debt_interest: bool = False
+
+    def changed(
+        self, parameters: ResolvedParameters, deviations: Mapping[str, np.ndarray]
+    ) -> ResolvedParameters:
+        """The parameters of one run (:func:`perturbed`)."""
+        run_ = perturbed(parameters, deviations)
+        if not self.fixed_debt_interest:
+            return run_
+        name = "fund_debt_real_interest"
+        return replace(run_, values={**run_.values, name: parameters.values[name]})
 
     def model(self, model: StochasticModel) -> StochasticModel:
         """The processes of the variant, the same for every run."""
@@ -964,6 +978,9 @@ VARIANTS: dict[str, Variant] = {
     "uncertain_estimates": Variant("Schätzwerte selbst unsicher", uncertain=True),
     "series_from_2000": Variant("Messreihen erst ab 2000", first_year=2000),
     "start_at_measured": Variant("Start beim Messwert 2025", from_measured=True),
+    "fixed_debt_interest": Variant(
+        "Schuldzins fest statt mit der Rendite schwankend", fixed_debt_interest=True
+    ),
     "known_in_2015": Variant("Nur mit dem Wissen von Ende 2015 geschätzt", known_in=2015),
 }
 """The choices whose weight the result file shows next to the fan (decision L-4.5)."""
@@ -1015,7 +1032,8 @@ def simulate(
         if variant is not None:
             deviations = variant.shifted(deviations, model, parameters)
         try:
-            yearly = run(perturbed(parameters, deviations)).yearly
+            changed = (variant or Variant("")).changed(parameters, deviations)
+            yearly = run(changed).yearly
         except ValueError:
             failed += 1
         else:
