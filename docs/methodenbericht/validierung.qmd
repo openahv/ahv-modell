@@ -15,7 +15,7 @@ Rückrechnung» und «Trend und Sprung je Posten»).
 | 2 | Buchhaltungsregeln automatisch prüfen: Fondsfortschreibung, Bevölkerungsbilanz, keine negativen Bestände | bei jedem Lauf | umgesetzt (Modul A: Bilanz und Bestände; Modul D: Veränderung des Fonds gleich Einnahmeposten minus Ausgabeposten plus Anlageergebnis, aus unabhängigen Summen; kein Wert ohne Zahl) |
 | 3 | Rückrechnung: Basisjahr 2015, Ist-Bevölkerung, Vergleich mit den Betriebsrechnungen 2016–2025 | ab der geltenden Ordnung | umgesetzt (Abschnitt [Rückrechnung](#sec-rueckrechnung)); dazu die Prognose mit dem Wissen von damals neben dem BSV (Abschnitt [Prüfung an der Vergangenheit](#sec-vergangenheit)), Schwellen eingehalten: b1 {{< var hindcast.b1_held >}}, b2 {{< var hindcast.b2_held >}}, b3 {{< var hindcast.b3_held >}}; Überleitung im Kapitel [Unklarheiten](unklarheiten.qmd#sec-streit-vergangenheit) |
 | 4 | Abgleich mit den BSV-Finanzperspektiven 2026–2040 und den BFS-Szenarien bis 2055 | ab der geltenden Ordnung, Pflicht vor der Projektion bis 2130 | BFS: erfüllt in allen drei Szenarien; BSV: **nicht erfüllt**, das Modell ist mit ausgewiesener Abweichung abgenommen (Entscheid [D-4.6](../entscheidungen/D-4-abgleich-mit-dem-bsv.md#d-4-6); Abschnitt [Abgleich mit dem BSV](#sec-abgleich-bsv-validierung)). Dazu die Ausgaben neben zwei externen Modellen (Abschnitt [Vergleich mit zwei externen Modellen](#sec-externe-modelle)) |
-| 5 | Unabhängige Nachrechnung eines Stichjahres in Excel, ohne Blick in den Code | vor der Prüfung durch Fachleute | offen; ein Stichjahr (2030, Module B bis D; Modul A nicht) ist ohne Code aus Methodenbericht, Parametern und Daten nachgerechnet; ihre Abweichungen erklären vier Konventionen, die die Kapitel beschreiben (Referenzalter je Jahrgang im Freibetrag, Bezugsbevölkerung der Hinterlassenenrenten, Rentenzuschlag, Alter ab 100), und ein kleiner Rest. Dazu rechnet ein zweites Rechenblatt, das den Gleichungen dieses Berichts folgt und nichts aus dem Code nimmt, alle Module in jedem Jahr, in allen drei Szenarien und mit den Hebeln nach; es läuft bei jeder Änderung als Test (`tests/test_rechenblatt.py`). Geschrieben hat es ein KI-Modell, nicht eine Fachperson; die Regeln ab Version 2.0 hat dieselbe Sitzung im Bericht, im Code und im Blatt geschrieben, dort haben zwei andere Sitzungen desselben KI-Modells mit eigenen Rechnungen geprüft. Die Prüfung dieser Regeln durch ein anderes Modell steht noch aus (Entscheid [G-4.2](../entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2)). Die Nachrechnung in Excel steht aus |
+| 5 | Unabhängige Nachrechnung eines Stichjahres in Excel, ohne Blick in den Code | vor der Prüfung durch Fachleute | offen; ein Stichjahr (2030, Module B bis D; Modul A nicht) ist ohne Code aus Methodenbericht, Parametern und Daten nachgerechnet; ihre Abweichungen erklären vier Konventionen, die die Kapitel beschreiben (Referenzalter je Jahrgang im Freibetrag, Bezugsbevölkerung der Hinterlassenenrenten, Rentenzuschlag, Alter ab 100), und ein kleiner Rest. Dazu rechnet ein zweites Rechenblatt, das den Gleichungen dieses Berichts folgt und nichts aus dem Code nimmt, alle Module in jedem Jahr, in allen drei Szenarien und mit den Hebeln nach; es läuft bei jeder Änderung als Test (`tests/test_rechenblatt.py`). Geschrieben hat es ein KI-Modell, nicht eine Fachperson; die Regeln ab Version 2.0 hat dieselbe Sitzung im Bericht, im Code und im Blatt geschrieben, dort haben zwei andere Sitzungen desselben KI-Modells mit eigenen Rechnungen geprüft. Ein anderes KI-Modell hat danach die zehn wichtigsten dieser Regeln mit eigenen Rechnungen geprüft, den übrigen Code und die Rückrechnung nicht (Entscheid [G-4.2](../entscheidungen/G-4-pruefung-und-freigabe.md#g-4-2), Seite [Qualitätssicherung](../qualitaetssicherung.md)). Die Nachrechnung in Excel steht aus |
 | 6 | Externe Prüfung durch Fachleute | ab Version 1.0, nach der Veröffentlichung | offen |
 
 ## Toleranzen
@@ -110,7 +110,7 @@ Basisfalls (`scripts/externe_modelle.py`, ein Test hält die Zahlen fest). Angeg
 
 | Ausgaben 2040, Mrd. Franken zu Preisen von 2023 | Studie | OpenAHV mit denselben Annahmen | Abstand der Studie |
 |---|---:|---:|---:|
-| Demografik (S. 16, Tabelle 6) | 76,2 | 78,0 | −2,3 Prozent |
+| Demografik (S. 16, Tabelle 6) | 76,2 | 77,9 | −2,3 Prozent |
 | KOF (S. 26, dort 91 Mrd. zu laufenden Preisen) | 76,5 | 78,3 | −2,3 Prozent |
 
 **Was der Vergleich zeigt.** Die Ausgaben stimmen bis 2040 mit zwei fremden Rechnungen auf 2,3 Prozent überein, und OpenAHV
@@ -224,8 +224,8 @@ Läufe. Nach Zieljahr (Mittel über
 die Basisjahre) lauten die Fehler der Beiträge 2016 {{< var validation.rolling_contributions_in_2016_signed >}}, 2017 {{< var validation.rolling_contributions_in_2017_signed >}}, 2018 {{< var validation.rolling_contributions_in_2018_signed >}}, 2019 {{< var validation.rolling_contributions_in_2019_signed >}}, 2020 {{< var validation.rolling_contributions_in_2020_signed >}}, 2021 {{< var validation.rolling_contributions_in_2021_signed >}},
 2022 {{< var validation.rolling_contributions_in_2022_signed >}}, 2023 {{< var validation.rolling_contributions_in_2023_signed >}}, 2024 {{< var validation.rolling_contributions_in_2024_signed >}} und 2025 {{< var validation.rolling_contributions_in_2025_signed >}} Prozent. Der Test auf Drift ist das Mittel der jährlichen
 Wachstumsfehler (Modell minus Rechnung): {{< var validation.contribution_drift_signed >}} Prozentpunkte pro Jahr bei einem Standardfehler von {{< var validation.contribution_drift_error >}} (zehn
-Jahre; Funktion `contribution_drift`, mit Test). Ein Drift unter ±0,4
-Prozentpunkten pro Jahr bleibt bei zehn Jahren unsichtbar. Die Lücke der Projektion gegenüber dem BSV ({{< var labour.bsv_deviation_last >}}
+Jahre; Funktion `contribution_drift`, mit Test). Ein Drift unter rund ±0,9
+Prozentpunkten pro Jahr, gut zwei Standardfehler, bleibt bei zehn Jahren unsichtbar. Die Lücke der Projektion gegenüber dem BSV ({{< var labour.bsv_deviation_last >}}
 der Beiträge 2040, nach 15 Jahren bei gleichem Start 2025, also {{< var labour.bsv_deviation_yearly >}} Prozentpunkte pro Jahr) wäre ein solcher Drift:
 Die Rückrechnung kann ihn weder belegen noch ausschliessen. Die Ausgaben driften
 nicht ab: Ihr mittlerer Fehler liegt nach 1, 3 und 5 Jahren nahe null (Tabelle oben).
@@ -314,8 +314,9 @@ den Steigungen je Posten und zum Drift der Beiträge rechnen Funktionen in `src/
 
   Der Standardfehler ist der gewöhnliche der Regression. Er nimmt die 30 Punkte als unabhängig; die fünf Läufe teilen
   aber Zieljahre (2024 und 2025 stehen in allen, ein Jahr wie 2020 wirkt in allen gleich). Er unterschätzt die
-  Unsicherheit der Steigungen darum. Deutlich über ihrem Fehler liegen die Steigungen der Kinder-, Zusatz- und
-  Witwenrenten; bei den Waisenrenten und den Altersrenten im Ausland ist der Abstand kleiner, als die Tabelle zeigt.
+  Unsicherheit der Steigungen darum. Deutlich über ihrem Fehler liegen die Steigungen der Witwen-, Waisen- und
+  Zusatzrenten auch dann, wenn man die Fehler nach Zieljahr gruppiert. Die Kinderrenten driften seit der Zählung aus den
+  Geburten nur noch wenig ([Entscheid C-2.10 (Kinderrenten nach dem Alter von Eltern und Kindern)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10)).
 
   Die Treiber der Hinterlassenen-, Kinder- und Zusatzrenten sind vor diesem Test festgelegt
   ([Entscheid C-2.9 (Drift der Hinterlassenen- und Kinderrenten)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-9))
