@@ -700,10 +700,10 @@ def example_enough(
     if min(gain.min(), gap.min()) <= 0:
         raise BuildError("Karte «Referenzalter»: Gewinn oder Lücke ist nicht in jedem Jahr positiv")
     return {
-        "gewinn_von": format_number(float(gain.min()), 0),
-        "gewinn_bis": format_number(float(gain.max()), 0),
-        "luecke_von": format_number(float(gap.min()), 0),
-        "luecke_bis": format_number(float(gap.max()), 0),
+        "gewinn_von": format_number(float(gain.min()), 1),
+        "gewinn_bis": format_number(float(gain.max()), 1),
+        "luecke_von": format_number(float(gap.min()), 1),
+        "luecke_bis": format_number(float(gap.max()), 1),
         "jahr": str(year),
         "bis": str(floor.last_year_below),
         "tief": ratio(floor.lowest),
