@@ -632,6 +632,7 @@ function change(id, setting, redraw = false, live = false) {
   invalidateEffects();
   nodes.column.classList.add("rechnet");
   renderSettings();
+  saved.draw();
   showVersionNote();
   for (const [key, card] of cards) if (redraw || key === id || key === mergedInto(id)) card.draw(redraw);
   nodes.refreshChart?.();
@@ -646,6 +647,7 @@ function settle() {
   writeAddress();
   invalidateEffects();
   renderSettings();
+  saved.draw();
   showVersionNote();
   clearTimeout(timer);
   timer = setTimeout(calculate, 0);

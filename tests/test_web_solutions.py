@@ -14,7 +14,7 @@ import pytest
 from ahv_model import paths, web_export
 
 JS_DIR = paths.REPO_ROOT / "web" / "static" / "js"
-MODULES = ("einstellung.js", "speicher.js")
+MODULES = ("einstellung.js", "ruhe.js", "speicher.js")
 
 STUBS = """
 import { readFileSync } from "node:fs";
@@ -268,6 +268,33 @@ def test_the_model_takes_the_points_and_stages_the_card_writes(tmp_path: Path) -
         assert web_export.slider_problems(data, "base", values) == []
         path = web_export.calculate("base", values, need=False)["laws"]["reference_age_men"]
         assert path[-1] == wanted[-1]["value"]
+
+
+def test_the_page_draws_again_only_after_the_click_has_arrived(tmp_path: Path) -> None:
+    """A button replaced between press and release loses the click (``ruhe.js``)."""
+    counts = run_script(
+        tmp_path,
+        """
+const heard = {};
+globalThis.addEventListener = (name, act) => { heard[name] = act; };
+const { calm } = await import(new URL("ruhe.js", process.argv[2]));
+let count = 0;
+const draw = calm(() => { count += 1; });
+const counts = [];
+draw();
+counts.push(count); // nobody presses: at once
+heard.pointerdown();
+draw();
+draw();
+counts.push(count); // pressed: the page stands still
+heard.pointerup();
+counts.push(count); // the click comes first
+await new Promise((done) => setTimeout(done, 100));
+counts.push(count); // then everything at once
+show(counts);
+""",
+    )
+    assert counts == [1, 1, 1, 2]
 
 
 def test_nothing_the_person_saves_leaves_the_browser() -> None:

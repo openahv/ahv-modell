@@ -6,7 +6,8 @@ import { describeSettings, valueText } from "./beschreibung.js";
 import { pointsOf, stagesOf } from "./einstellung.js";
 import { formatQuantity } from "./format.js";
 import { clear, el, formatParameter, laeufe, root, stand, t, texts, valueAt } from "./kern.js";
-import { addSolution, changeSolution, copySolution, draft, fileOf, forgetEverything, moveSolution, onSolutions, readFile, readResult, removeSolution, resultKey, sameAs, shareHash, solution, solutions, storageWorks, takeSolutions, writeDraft, writeResult } from "./speicher.js";
+import { calm } from "./ruhe.js";
+import { addSolution, changeSolution, copySolution, draft, fileOf, forgetEverything, moveSolution, onSolutions, readFile, readResult, removeSolution, resultKey, sameAs, settingKey, shareHash, solution, solutions, storageWorks, takeSolutions, writeDraft, writeResult } from "./speicher.js";
 import { SHORT_RANGE } from "./zeitraum.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -116,6 +117,15 @@ export function createSolutions(ctx) {
 
   // --- Speichern: die Zeile über dem Ergebnis --------------------------------------------------------------------------
 
+  // Das Ergebnis auf dem Bildschirm gehört nur dann zur Lösung, wenn es mit genau dieser Einstellung gerechnet ist. Wer speichert,
+  // bevor das Modell fertig ist, bekommt sein Ergebnis von fill().
+  function keepResult(one) {
+    const shown = state.result;
+    if (!shown || settingKey(shown.based_on, shown.values) !== settingKey(one.scenario, one.values)) return;
+    results.set(keyOf(one), shown);
+    writeResult(keyOf(one), shown);
+  }
+
   const bar = el("div", { class: "loesung-zeile" });
   const field = el("input", { type: "text", maxlength: 120, autocomplete: "off", "aria-label": t("loesung.name") });
   field.addEventListener("keydown", (event) => {
@@ -125,10 +135,7 @@ export function createSolutions(ctx) {
   function saveNew() {
     const one = addSolution({ name: field.value.trim() || field.placeholder, scenario: state.scenario, values: state.values, version: stand.version });
     field.value = "";
-    if (state.result) {
-      results.set(keyOf(one), state.result);
-      writeResult(keyOf(one), state.result);
-    }
+    keepResult(one);
     setActive(one.id);
     drawAll();
     ctx.changed();
@@ -137,11 +144,7 @@ export function createSolutions(ctx) {
   function saveChanged() {
     changeSolution(active, { scenario: state.scenario, values: state.values, version: stand.version });
     writeDraft(state.scenario, {});
-    const one = current();
-    if (state.result) {
-      results.set(keyOf(one), state.result);
-      writeResult(keyOf(one), state.result);
-    }
+    keepResult(current());
     drawAll();
     ctx.changed();
   }
@@ -337,7 +340,7 @@ export function createSolutions(ctx) {
     fill();
   }
 
-  function drawList() {
+  const drawList = calm(() => {
     const all = solutions();
     count.textContent = all.length ? `(${all.length})` : "";
     lead.textContent = t(!storageWorks() ? "loesung.ohne_speicher" : all.length ? "loesung.hinweis" : "loesung.leer_hinweis");
@@ -359,12 +362,12 @@ export function createSolutions(ctx) {
     clear(list).append(...all.map(entry), ...[last, undoing].filter(Boolean));
     list.hidden = !list.children.length;
     list.querySelector("input[type=text]")?.focus();
-  }
+  });
 
-  function drawAll() {
+  const drawAll = calm(() => {
     drawBar();
     drawList();
-  }
+  });
 
   onSolutions(() => {
     if (active && !solution(active)) setActive(null);

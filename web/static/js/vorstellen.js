@@ -13,6 +13,7 @@ import { clear, el, laeufe, loadJson, root, stand, start, t, texts, valueAt } fr
 import { colourClass } from "./loesungen.js";
 import { createForecast } from "./prognose.js";
 import { Rechenkern } from "./rechenkern.js";
+import { calm } from "./ruhe.js";
 import { changeSolution, changeTalk, onSolutions, readResult, readShare, resultKey, shareHash, solutions, takeSolutions, talk, writeResult } from "./speicher.js";
 
 const ENDS = [2040, 2050, 2070, 2130]; // Endjahre zur Wahl
@@ -575,13 +576,12 @@ async function compute() {
 
 // --- Zusammenbau ------------------------------------------------------------------------------------------------------------
 
-function render() {
+let postponed = false; // während des Schreibens bleibt der Text stehen; danach zeichnet sich die Seite neu
+const render = calm(() => {
   const list = chosen();
   const active = document.activeElement;
-  if (active?.isContentEditable && nodes.article.contains(active)) {
-    nodes.later = true; // während des Schreibens bleibt der Text stehen; danach zeichnet sich die Seite neu
-    return;
-  }
+  postponed = Boolean(active?.isContentEditable && nodes.article.contains(active));
+  if (postponed) return;
   const scroll = scrollY;
   for (const one of sections) one.remove?.();
   const part = (name, build) => (state.without.has(name) ? null : build());
@@ -603,7 +603,7 @@ function render() {
   if (!state.presenting) scrollTo({ top: scroll, behavior: "instant" });
   else showPage(page);
   drawBar();
-}
+});
 
 const emptyNote = () => el("div", { class: "hinweis" }, el("p", {}, t(all().length ? "vortrag.nichts_gewaehlt" : "vortrag.keine_loesungen")), el("p", {}, el("a", { class: "knopf", href: `${root}rechner.html` }, t("vortrag.zum_rechner"))));
 
@@ -744,11 +744,7 @@ async function build() {
   addEventListener("keydown", pageKeys);
   addEventListener("hashchange", () => location.reload()); // ein anderer Link im selben Tab
   document.addEventListener("fullscreenchange", () => !document.fullscreenElement && present(false));
-  nodes.article.addEventListener("focusout", () => {
-    if (!nodes.later) return;
-    nodes.later = false;
-    setTimeout(render, 0);
-  });
+  nodes.article.addEventListener("focusout", () => setTimeout(() => postponed && render(), 0));
   addEventListener("resize", () => state.presenting && sections[page]?.draw());
   if (!state.foreign) {
     // Änderungen im Rechner (anderer Tab) erscheinen hier von selbst; eigene Texte lösen kein neues Zeichnen aus.
