@@ -956,12 +956,19 @@ class Sheet:
         own = (1 + self.path("fund_real_return")) * (1 + self.inflation) - 1
         debt = (1 + self.path("fund_debt_real_interest")) * (1 + self.inflation) - 1
         repayment = self.path("iv_debt_repayment")
+        paid_by_iv, tied = self.path("iv_debt_interest"), self.path("fund_tied_up_share")
+        costs = self.path("fund_cost_rate")
         self.fund, self.investment = np.empty(N), np.zeros(N)
         self.fund[0] = self.number("fund_start")
         iv_debt = self.number("iv_debt_to_ahv")
         for t in range(1, N):
-            capital = self.fund[t - 1] - iv_debt + self.result[t] / 2
-            self.investment[t] = (own[t] if capital >= 0 else debt[t]) * capital
+            wealth = self.fund[t - 1] - iv_debt
+            capital = wealth - tied[t] * self.expenditure[t - 1] + self.result[t] / 2
+            self.investment[t] = (
+                (own[t] if capital >= 0 else debt[t]) * capital
+                - costs[t] * max(wealth, 0)
+                + paid_by_iv[t] * iv_debt
+            )
             self.fund[t] = self.fund[t - 1] + self.result[t] + self.investment[t]
             iv_debt = max(iv_debt - repayment[t], 0)
         self.fund_ratio = 100 * self.fund / self.expenditure

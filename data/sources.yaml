@@ -2919,6 +2919,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/D-2-fonds-und-anlageergebnis.md
 
+  entscheid_d_2_6:
+    title: "Entscheid D-2.6: Zins der IV, gebundenes Geld und Kosten des Fonds"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/D-2-fonds-und-anlageergebnis.md
+
   entscheid_d_5_1:
     title: "Entscheid D-5.1: Hebel und Auslegung"
     publisher: OpenAHV

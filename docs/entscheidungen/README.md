@@ -395,6 +395,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [D-2.3](D-2-fonds-und-anlageergebnis.md#d-2-3) | Anlageergebnis | Wie rechnet das Modell das Anlageergebnis des Fonds? | KI (Claude) |
 | [D-2.4](D-2-fonds-und-anlageergebnis.md#d-2-4) | Reale Rendite nach 2040 | Welche reale Rendite erzielt der Fonds nach 2040, wenn das Bundesamt für Sozialversicherungen (BSV) keine Annahme mehr nennt? | KI (Claude) |
 | [D-2.5](D-2-fonds-und-anlageergebnis.md#d-2-5) | Negativer Fonds | Was rechnet das Modell, wenn der Fonds negativ wird? | KI (Claude) |
+| [D-2.6](D-2-fonds-und-anlageergebnis.md#d-2-6) | Zins der IV, gebundenes Geld und Kosten des Fonds | Welcher Teil des Kapitals bringt eine Rendite, welchen Zins zahlt die IV auf ihrer Schuld, und was kostet die Verwaltung des Fonds? | KI (Claude) |
 
 ### D-3 [Kennzahlen](D-3-kennzahlen.md)
 

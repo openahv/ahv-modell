@@ -49,6 +49,7 @@ Mehrwertsteuer, übrige Einnahmen und Fonds starten mit ihrem gebuchten Wert 202
 | $\rho_{-}(t)$, $\rho^{\text{nom}}_{-}(t)$ | realer und nominaler Zins auf negativem Kapital (Schuldzins) |
 | $K(t)$, $B(t)$, $F(t)$ | Anlageergebnis, Betriebsergebnis, Fonds am Jahresende |
 | $D^{\text{IV}}(t)$, $R^{\text{IV}}(t)$ | Schuld der IV bei der AHV am Ende des Jahres, Rückzahlung der IV im Jahr |
+| $\iota(t)$, $q$, $c$ | Zins auf der Schuld der IV; gebundenes Geld als Anteil der Ausgaben des abgeschlossenen Jahres; Kosten der Fondsverwaltung als Anteil des Kapitals ohne die Schuld der IV |
 | $Q$, $\iota$ | nicht angelegter Teil des Kapitals, Zins auf der Schuld der IV (nur in der alternativen Form des Anlageergebnisses) |
 | $\tilde F(t)$, $U^{\text{BSV}}(t)$ | Fonds des BSV, mit der Formel des Anlageergebnisses des Modells fortgeschrieben; Umlageergebnis des BSV (nur im Vergleich des Anlageergebnisses) |
 | $I_p(t)$ | Preisindex, 2025 = 1 (Modul B) |
@@ -141,9 +142,21 @@ U(t) = E(t) - A(t)
 $$ {#eq-umlageergebnis}
 
 $$
-\rho^{\text{nom}}(t) = \bigl(1 + \rho(t)\bigr)\bigl(1 + \pi(t)\bigr) - 1, \qquad
-K(t) = \rho^{\text{nom}}(t)\,\Bigl(F(t-1) - D^{\text{IV}}(t-1) + \tfrac12\, U(t)\Bigr)
+\begin{aligned}
+\rho^{\text{nom}}(t) &= \bigl(1 + \rho(t)\bigr)\bigl(1 + \pi(t)\bigr) - 1, \qquad
+X(t) = F(t-1) - D^{\text{IV}}(t-1) - q\, A(t-1) + \tfrac12\, U(t) \\
+K(t) &= \rho^{\text{nom}}(t)\, X(t) - c\, \max\bigl(F(t-1) - D^{\text{IV}}(t-1),\, 0\bigr) + \iota(t)\, D^{\text{IV}}(t-1)
+\end{aligned}
 $$ {#eq-anlageergebnis}
+
+Das Kapital der AHV hat drei Teile ([Entscheid D-2.6 (Zins der IV, gebundenes Geld und Kosten des
+Fonds)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-6)): Anlagen, die eine Rendite bringen, das Darlehen an die
+IV und Geld, das im Betrieb gebunden ist (Guthaben bei den Ausgleichskassen, Forderungen, flüssige Mittel). Auf dem
+Darlehen zahlt die IV den Zins $\iota(t)$, 2,1 Prozent (Art. 22 Abs. 3 Ausgleichsfondsgesetz; 215,97 Mio. Franken 2024
+und 2025, `compenswiss_geschaeftsbericht_2025`, S. 73; Parameter `iv_debt_interest`). Das gebundene Geld bringt keine
+Rendite. Ende 2025 waren es 5316,26 Mio. Franken (S. 32), der Anteil $q = 0{,}0997$ der Ausgaben des Jahres (Parameter
+`fund_tied_up_share`); es wächst mit den Ausgaben. Die Verwaltung des Fonds kostet den Anteil $c = 0{,}0009$ des Kapitals
+ohne die Schuld der IV (41,69 Mio. Franken 2025; Parameter `fund_cost_rate`), solange Vermögen da ist.
 
 Das Gesetz sieht keinen negativen Fonds vor: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe
 sinken (Art. 107 Abs. 3 AHVG, `ahvg_2026`). Das Modell rechnet trotzdem weiter; ein negativer Fonds zeigt, wie gross
@@ -153,12 +166,12 @@ und zahlt Zins. Der reale Zins auf der Schuld $\rho_{-}(t)$ ist eine eigene Anna
 Codestelle `src/ahv_model/finance/fund.py`, Funktion `investment_result`):
 
 $$
-K(t) = \rho^{\text{nom}}_{-}(t)\,X(t) \quad \text{falls } X(t) = F(t-1) - D^{\text{IV}}(t-1) + \tfrac12\, U(t) < 0,
+\rho^{\text{nom}}_{-}(t)\,X(t) \ \text{ statt } \ \rho^{\text{nom}}(t)\,X(t) \quad \text{in @eq-anlageergebnis, falls } X(t) < 0,
 \qquad \rho^{\text{nom}}_{-}(t) = \bigl(1 + \rho_{-}(t)\bigr)\bigl(1 + \pi(t)\bigr) - 1
 $$ {#eq-anlageergebnis-negativ}
 
 Eine höhere Rendite $\rho$ senkt den Fonds in keinem Jahr: $K(t)$ steigt mit $\rho$, wenn $X(t) > 0$, und ändert sich sonst
-nicht; und $F(t)$ steigt mit $F(t-1)$, solange beide nominalen Sätze über −100 Prozent liegen.
+nicht; und $F(t)$ steigt mit $F(t-1)$, solange beide nominalen Sätze abzüglich der Kosten über −100 Prozent liegen.
 
 $$
 B(t) = U(t) + K(t), \qquad F(t) = F(t-1) + B(t)
@@ -192,18 +205,16 @@ laufen über die Spalten der fertigen Jahrestabelle, nicht über die Summen, die
 der in einer Summe fehlt oder doppelt zählt, fällt so auf. Ein Wert, der keine Zahl oder unendlich ist, lässt die
 Prüfung scheitern (Validierung, Stufe 2). Codestelle: `finance/fund.py`, `check_accounts`.
 
-**Anlageergebnis wie das BSV**
-([Entscheid D-2.3 (Anlageergebnis)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-3)). Die Rendite fällt auf
-das Kapital ohne die Schuld der IV an und auf das halbe Umlageergebnis des Jahres, weil Einnahmen und Ausgaben über das
-Jahr fliessen. Die Schuld der IV trägt keinen eigenen Zins. Diese Formel trifft die Tabellen des BSV ungefähr, ohne
-freien Parameter. Auf die Zahlen des BSV angewandt, liegt sie 2026–2035 in allen drei Szenarien bis rund 40 Mio.
-Franken pro Jahr neben seinem Anlageergebnis (grösster Rest je Szenario in der Tabelle unten) und damit ausserhalb der Rundung
-auf 1 Mio. Franken; am grössten ist der Rest in den ersten drei Jahren. Über die Umlageergebnisse
+**Anlageergebnis gegen das BSV**
+([Entscheid D-2.3 (Anlageergebnis)](../entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-3)). Die Rendite fällt auch
+auf das halbe Umlageergebnis des Jahres, weil Einnahmen und Ausgaben über das Jahr fliessen. Kein Wert der Formel ist an
+den Tabellen des BSV geschätzt; Zins, gebundenes Geld und Kosten stehen in den Jahresrechnungen von compenswiss. Auf die
+Zahlen des BSV angewandt, zeigt die Tabelle unten den grössten Rest je Szenario. Über die Umlageergebnisse
 des BSV fortgeschrieben, ab seinem Fonds 2025 und mit der festen Schuld der IV,
 
 $$
 \tilde F(t) = \tilde F(t-1) + U^{\text{BSV}}(t)
-  + \rho^{\text{nom}}(t)\,\Bigl(\tilde F(t-1) - D^{\text{IV}} + \tfrac12\, U^{\text{BSV}}(t)\Bigr),
+  + K\Bigl(\tilde F(t-1),\, D^{\text{IV}},\, U^{\text{BSV}}(t),\, A^{\text{BSV}}(t-1)\Bigr),
 $$ {#eq-anlageergebnis-auf-bsv}
 
 liegt $\tilde F(2040)$ um {{< var finance.investment_fund_2040_base >}} Mio. Franken
@@ -213,13 +224,12 @@ als ein Prozent einer Jahresausgabe; Codestelle
 `src/ahv_model/finance_comparison.py`, `investment_formula_fund_gap`). 2036–2040 rundet das BSV auf 100 Mio. Franken;
 die Formel liegt dort in den meisten Jahren innerhalb dieser Rundung, sonst knapp daneben. Im Szenario «tief» wird
 das Anlageergebnis negativ, sobald das Kapital ohne IV-Schuld unter null fällt; auch das bildet die Formel ab. Die
-Lesehilfe des BSV nennt neben der realen Rendite von 2 Prozent einen Zins von 2,1 Prozent auf der Schuld der IV.
-Schriebe man diesen Zins zusätzlich gut (2,1 Prozent von {{< var finance.iv_debt_2025 >}} Mio. Franken, rund 0,2 Mrd.
-Franken pro Jahr), läge das Anlageergebnis um so viel über dem des BSV; seine Tabellen enthalten ihn also nicht. Die Wirkung dieser Alternative steht im Kapitel
-[Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-annahmen-finanzen).
+Lesehilfe des BSV nennt neben der realen Rendite von 2 Prozent den Zins von 2,1 Prozent auf der Schuld der IV als Teil
+seines Kapitalertrags.
 
-**Eine Form mit zwei freien Parametern** trifft die Tabellen besser, wird aber nicht übernommen (Entscheid D-2.3). Sie
-nimmt an, dass ein Teil $Q$ des Kapitals nicht angelegt ist, und rechnet einen Zins $\iota$ auf der Schuld der IV:
+**Eine Form mit zwei geschätzten Werten** trifft die Tabellen noch genauer, wird aber nicht übernommen (Entscheid D-2.3).
+Sie schätzt einen festen Betrag $Q$, der nicht angelegt ist, und den Zins $\iota$ an den Tabellen, statt beide den
+Jahresrechnungen zu entnehmen:
 
 $$
 K(t) = \rho^{\text{nom}}(t)\,\Bigl(F(t-1) - D^{\text{IV}}(t-1) - Q + \tfrac12\, U(t)\Bigr) + \iota\, D^{\text{IV}}(t-1)

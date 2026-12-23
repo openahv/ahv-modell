@@ -179,6 +179,9 @@ def run_finance(parameters: ResolvedParameters, yearly: pd.DataFrame) -> pd.Data
         amounts["pay_as_you_go_result"],
         rate,
         debt_rate,
+        tied_up=parameters["fund_tied_up_share"] * np.r_[expenditure[0], expenditure[:-1]],
+        cost_rate=parameters["fund_cost_rate"],
+        loan_rate=parameters["iv_debt_interest"],
     )
     amounts["investment_result"] = account.investment_result
     amounts["operating_result"] = account.operating_result

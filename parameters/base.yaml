@@ -2734,6 +2734,92 @@ parameters:
       Die Schuld ist seit Ende 2017 unverändert, und das BSV hält sie bis 2040 nominal fest; nach 2040 gilt
       dasselbe (Entscheid D-2.2). Der Parameter macht diese Annahme sichtbar und einstellbar.
 
+  iv_debt_interest:
+    label: Zins auf der Schuld der IV
+    description: >-
+      Zins, den die IV der AHV auf ihrer Schuld zahlt. Den Satz legt der Verwaltungsrat von compenswiss zu
+      Marktbedingungen fest (Art. 22 Abs. 3 Ausgleichsfondsgesetz). Eigene Annahme: Der geltende Satz bleibt, bis ein
+      neuer beschlossen ist.
+    unit: Anteil pro Jahr (0,021 = 2,1 %)
+    kind: assumption
+    set_by: KI (Claude)
+    path: {2022: 0.005, 2023: 0.005, 2024: 0.021}
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.05
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Den Satz legt der Verwaltungsrat von compenswiss fest. Die Wirkung eines tieferen Satzes zeigt die
+          Szenariodatei alternative_iv_zins_1_ab_2027.yaml.
+    sources:
+      - {id: entscheid_d_2_6, at: "Entscheid D-2.6"}
+      - {id: ausgleichsfondsgesetz_2019, at: "Art. 22 Abs. 3 (Zinssatz zu Marktbedingungen, seit dem 1.1.2018)"}
+      - {id: compenswiss_geschaeftsbericht_2023, at: "S. 45, Erfolgsrechnung der AHV, Zeile «Darlehenszinsen IV» (2022 und 2023 je 51 421 021 Franken)"}
+      - {id: compenswiss_geschaeftsbericht_2025, at: "S. 73, Erfolgsrechnung der AHV, Zeile «Darlehenszinsen IV» (2024 und 2025 je 215 968 289 Franken)"}
+      - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (Sollzinssatz der IV-Schuld seit dem 1. Januar 2024 2,1 Prozent)"}
+    rationale: >-
+      215,97 Mio. Franken auf 10 284,20 Mio. Franken sind 2,1 Prozent, 51,42 Mio. Franken 0,5 Prozent. Das BSV rechnet in
+      den Finanzperspektiven vom 2.7.2026 mit 2,1 Prozent. Für die Reform der IV nimmt es ab 2027 1 Prozent an; ein
+      Beschluss dazu liegt nicht vor (Entscheid D-2.6).
+
+  fund_tied_up_share:
+    label: Gebundenes Geld der Versicherung in Prozent der Ausgaben
+    description: >-
+      Teil des Kapitals der AHV, der weder angelegt noch an die IV ausgeliehen ist: Guthaben bei den Ausgleichskassen,
+      Forderungen und flüssige Mittel für den Betrieb, abzüglich der Verpflichtungen. Er bringt keine Rendite. Eigene
+      Annahme: Er wächst mit den Ausgaben.
+    unit: Anteil der Ausgaben des abgeschlossenen Jahres (0,0997 = 9,97 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Folgt aus der Bilanz Ende 2025. Die Bilanzen Ende 2022 bis 2024 geben 8,5, 8,5 und 9,6 Prozent, nach alter
+      Rechnungslegung.
+    value: 0.0997
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.2
+      step: 0.0001
+      site:
+        offered: false
+        reason: Wert der Bilanz, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_d_2_6, at: "Entscheid D-2.6"}
+      - {id: compenswiss_geschaeftsbericht_2025, at: "S. 32, Eigenmittel der AHV, Zeile «Nettoversicherungsvermögen am 31.12.2025» (5 316 259 802 Franken)"}
+      - {id: bsv_svs_2026_ahv_finanzen, at: "Blatt «AHV_AVS_2.2», Zelle CD47 (Zeile «Ausgaben», Jahr 2025: 53 334,92 Mio. Franken)"}
+    rationale: >-
+      5316,26 / 53 334,92 = 0,0997. Das BSV rechnet in seinen Tabellen ebenfalls mit einem Teil, der nicht angelegt ist
+      (Entscheid D-2.6).
+
+  fund_cost_rate:
+    label: Kosten der Fondsverwaltung
+    description: >-
+      Kosten für die Verwaltung des Fonds in Prozent des Kapitals ohne die Schuld der IV am Ende des Vorjahres. Seit der
+      Rechnung 2025 stehen sie im Ergebnis der Kapitalanlagen und nicht mehr in den Ausgaben. Ein Fonds ohne Vermögen
+      hat keine solchen Kosten.
+    unit: Anteil pro Jahr (0,0009 = 0,09 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Folgt aus der Rechnung 2025; die Rechnung 2024 gibt 0,11 Prozent.
+    value: 0.0009
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.005
+      step: 0.0001
+      site:
+        offered: false
+        reason: Wert der Rechnung, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_d_2_6, at: "Entscheid D-2.6"}
+      - {id: compenswiss_geschaeftsbericht_2025, at: "S. 73, Zeile «Kosten Fondsverwaltung» (41 692 035 Franken 2025, 42 778 801 Franken 2024); S. 32 (Nettoanlage- und Nettoversicherungsvermögen zum 1.1.2025: 40 190 und 5440 Mio. Franken)"}
+    rationale: >-
+      41,69 Mio. Franken auf 45 630 Mio. Franken Kapital ohne die Schuld der IV zu Beginn des Jahres 2025 sind 0,091
+      Prozent (Entscheid D-2.6).
+
   fund_real_return:
     label: Reale Rendite des AHV-Fonds
     description: >-
@@ -2752,9 +2838,8 @@ parameters:
       mit der durchschnittlichen realen Rendite von 1995 bis 2023. Sie ist die langfristige Annahme, kein
       Jahreswert der Tabellen: In den Tabellen zu laufenden Preisen (Referenzszenario) beträgt das
       Anlageergebnis 2026 bis 2034 nur 2,2 bis 2,4 Prozent des Kapitals am Ende des Vorjahres, 2040 noch
-      1,3 Prozent. Das BSV rechnet die Rendite auf dem Kapital ohne IV-Schuld am Ende des Vorjahres plus dem
-      halben Umlageergebnis, ohne eigenen Zins auf der IV-Schuld; so trifft die Formel seine Tabellen in allen
-      drei Szenarien (Entscheid D-2.3). Der amtliche Pfad endet 2040.
+      1,3 Prozent. Die Rendite fällt auf das angelegte Kapital plus das halbe Umlageergebnis (Entscheid D-2.3); auf der
+      IV-Schuld fällt ein eigener Zins an (Entscheid D-2.6). Der amtliche Pfad endet 2040.
 
   fund_debt_real_interest:
     label: Realer Schuldzins, wenn der AHV-Fonds leer ist
