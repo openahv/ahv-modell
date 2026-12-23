@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from ahv_model.age_groups import population_by_age_class
+from ahv_model.age_groups import AGE_CLASS_YEARS, GAIN_AGE, population_by_age_class
 from ahv_model.benefits.drivers import scaled_with
 from ahv_model.demography.mortality import life_expectancy
 from ahv_model.numerics import mean_of_year_ends
@@ -67,7 +67,7 @@ def helplessness_allowances(
         two year ends counts (decision C-5.8), without it the population at 31 December.
     death_probability : numpy.ndarray, optional
         Death probabilities, ``[year, sex, age]``; needed only with a shift of the onset, which
-        follows the remaining life expectancy at :data:`GAIN_AGE` (decision L-3.6).
+        follows the remaining life expectancy at ``GAIN_AGE`` (decision L-3.6).
 
     Returns
     -------
@@ -96,23 +96,12 @@ def helplessness_allowances(
     return allowances * later_onset(population, per_person, sums.first_age, gain)
 
 
-CLASS_WIDTH = 5
-"""Years of age in one class of the statistics of the helplessness allowances."""
-
-GAIN_AGE = 65
-"""Age at which the gained life expectancy is measured. A fixed age, not the reference age: a higher
-reference age shortens the remaining life expectancy at that age, but nobody dies earlier."""
-
-YOUNGER_AGES = 20
-"""Ages below :data:`GAIN_AGE` for which the profile goes on: more than any gain of the model."""
-
-
 def later_onset(
     population: np.ndarray, per_person: np.ndarray, first_class: int, gain: np.ndarray
 ) -> np.ndarray:
     r"""Ratio of the allowances with a later onset to those with a fixed profile (decision L-3.6).
 
-    The amount per person of the age classes from :data:`GAIN_AGE` on becomes a profile by single
+    The amount per person of the age classes from ``GAIN_AGE`` on becomes a profile by single
     age: linear in the logarithm between the middles of the classes, continued below the first
     middle with the slope of the first two classes, constant above the last one, and scaled so
     that each class keeps its sum in the base year. The class below (women who retire at 64) stays
@@ -125,7 +114,7 @@ def later_onset(
     per_person : numpy.ndarray
         Allowance per person of the base year, any unit, ``[sex, class]``.
     first_class : int
-        Number of the first class: its lowest age divided by :data:`CLASS_WIDTH`.
+        Number of the first class: its lowest age divided by ``AGE_CLASS_YEARS``.
     gain : numpy.ndarray
         Years by which the profile moves to higher ages, ``[year, sex]``.
 
@@ -134,22 +123,22 @@ def later_onset(
     numpy.ndarray
         The ratio, ``[year]``; 1 where nothing moves.
     """
-    amounts = per_person[:, GAIN_AGE // CLASS_WIDTH - first_class :]
+    amounts = per_person[:, GAIN_AGE // AGE_CLASS_YEARS - first_class :]
     n_classes = amounts.shape[1]
-    middles = GAIN_AGE + CLASS_WIDTH * np.arange(n_classes) + (CLASS_WIDTH - 1) / 2
+    middles = GAIN_AGE + AGE_CLASS_YEARS * np.arange(n_classes) + (AGE_CLASS_YEARS - 1) / 2
     ages = np.arange(GAIN_AGE, population.shape[2])
-    class_of_age = np.minimum((ages - GAIN_AGE) // CLASS_WIDTH, n_classes - 1)
+    class_of_age = np.minimum((ages - GAIN_AGE) // AGE_CLASS_YEARS, n_classes - 1)
     moved, fixed = np.zeros(len(population)), np.zeros(len(population))
     for sex, amount in enumerate(amounts):
         level = np.log(amount)
-        slope = (level[1] - level[0]) / CLASS_WIDTH
+        slope = (level[1] - level[0]) / AGE_CLASS_YEARS
         persons = population[:, sex, GAIN_AGE:]
         smooth = np.exp(np.interp(ages, middles, level) + np.minimum(ages - middles[0], 0) * slope)
         target = amount * np.bincount(class_of_age, persons[0], n_classes)
         scale = target / np.bincount(class_of_age, smooth * persons[0], n_classes)
         profile = smooth * scale[class_of_age]
-        younger = profile[0] * np.exp(-slope * np.arange(YOUNGER_AGES, 0, -1))
-        all_ages = np.arange(GAIN_AGE - YOUNGER_AGES, population.shape[2])
+        younger = profile[0] * np.exp(-slope * np.arange(GAIN_AGE, 0, -1))
+        all_ages = np.arange(population.shape[2])
         whole = np.concatenate([younger, profile])
         fixed += (profile * persons).sum(axis=1)
         moved += (np.interp(ages - gain[:, sex, None], all_ages, whole) * persons).sum(axis=1)

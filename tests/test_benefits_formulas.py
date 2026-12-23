@@ -16,6 +16,7 @@ from ahv_model.benefits.pension_adjustment import (
     index_reference,
     minimum_pension,
     pension_index,
+    reformed_minimum_pension,
     round_to_step,
 )
 from ahv_model.benefits.pension_level import ageing_factors, pension_by_cohort, trend_then_constant
@@ -294,23 +295,31 @@ def _small_pension(
 
 
 def test_a_reform_of_the_minimum_pension_moves_it_by_its_share_from_the_start_year_on() -> None:
-    """Decision C-4.5, point 3: 1200 instead of the legal 1000 from year 3 on is 20 % more.
+    """Decision C-4.5, point 3: 1200 instead of the legal 1000 is 20 % more, whatever the start.
 
     Legal 900, 1000 (t* = year 1), index +5 % a year from there, no early adjustment. Without the
     reform: 1000 in years 1 and 2, 1000 · 110.25/100 = 1102.5 → 1100 in years 3 and 4 (steps of 10
     francs, a half rounded up only from 1105), 1000 · 121.55/100 = 1215.5 → 1220 in year 5.
-    With it: 1100 · 1.2 = 1320 in years 3 and 4 and 1220 · 1.2 = 1464 → 1460 in year 5.
-    A lower amount lowers the pension: 1100 · 0.9 = 990 and 1220 · 0.9 = 1098 → 1100.
+    With it from year 3 on: 1100 · 1.2 = 1320 in years 3 and 4 and 1220 · 1.2 = 1464 → 1460 in
+    year 5. From year 0 on also 900 · 1.2 = 1080 and 1000 · 1.2 = 1200: the amount counts at the
+    level of t*, and the later adjustments do not make up for it. A lower amount lowers the
+    pension: 900 · 0.8 = 720, 1000 · 0.8 = 800, 1100 · 0.8 = 880 and 1220 · 0.8 = 976 → 980.
+    The amount of the last ordinance, 1000, changes nothing, also not in the year with 900 francs.
     """
     index = [100.0, 100.0, 105.0, 110.25, 115.7625, 121.550625]
-    inflation = [0.01] * 6
-    law = [900.0, 1000.0]
-    plain = _small_pension(index, inflation, law, last_legal=1)
+    law = np.array([900.0, 1000.0, 1000.0, 1000.0, 1000.0, 1000.0])
+    plain = _small_pension(index, [0.01] * 6, law.tolist(), last_legal=1)
     assert plain.tolist() == [900.0, 1000.0, 1000.0, 1100.0, 1100.0, 1220.0]
-    raised = _small_pension(index, inflation, [*law, 1000.0, 1200.0], last_legal=1)
-    assert raised.tolist() == [900.0, 1000.0, 1000.0, 1320.0, 1320.0, 1460.0]
-    lowered = _small_pension(index, inflation, [*law, 1000.0, 900.0], last_legal=1)
-    assert lowered.tolist() == [900.0, 1000.0, 1000.0, 990.0, 990.0, 1100.0]
+
+    def reform(amount: float, start: int) -> list[float]:
+        amounts = np.where(np.arange(6) >= start, amount, law)
+        return reformed_minimum_pension(plain, amounts, law, np.full(6, 10.0), 1).tolist()
+
+    raised = [1080.0, 1200.0, 1200.0, 1320.0, 1320.0, 1460.0]
+    lowered = [720.0, 800.0, 800.0, 880.0, 880.0, 980.0]
+    for start in range(6):
+        for amount, expected in ((1200.0, raised), (800.0, lowered), (1000.0, plain.tolist())):
+            assert reform(amount, start) == [*plain[:start], *expected[start:]], (amount, start)
 
 
 def test_minimum_pension_is_adjusted_early_when_inflation_exceeds_the_threshold() -> None:
@@ -473,7 +482,15 @@ def test_trend_then_constant_with_the_last_trend_year_in_the_base_year_stays_at_
 
 
 def _cohort_inputs() -> dict[str, np.ndarray]:
-    """Entry age 3, statistics for ages 3 and 4 (4 = open class), model ages 0 to 5, 3 years."""
+    """Entry age 3, statistics for ages 3 and 4 (4 = open class), model ages 0 to 5, 3 years.
+
+    The level of the pensions drawn early depends on the age and the year, because a setting can
+    change the cut per year (Entscheid C-1.7): here at age 2 in the last year.
+    """
+    early_level = np.empty((3, 2, 3))
+    early_level[:, 0] = 0.5
+    early_level[:, 1] = 0.25
+    early_level[2, :, 2] = [0.6, 0.3]
     return {
         # [sex, age 3..4]: men 1.0 and 2.0, women 0.5 and 1.5 minimum pensions
         "start_level": np.array([[1.0, 2.0], [0.5, 1.5]]),
@@ -481,7 +498,8 @@ def _cohort_inputs() -> dict[str, np.ndarray]:
         "ageing": np.array([[1.1, 1.0], [1.2, 1.0]]),
         # [year, sex]: level of the new pensions
         "new_level": np.array([[1.0, 0.8], [1.1, 0.9], [1.2, 1.0]]),
-        "early_level": np.array([0.5, 0.25]),
+        # [year, sex, age 0..2]: pensions drawn early in parts of the new pension
+        "early_level": early_level,
     }
 
 
@@ -493,7 +511,7 @@ def test_pension_by_cohort_follows_cohorts_with_the_ageing_factor_and_new_pensio
     Year 0: ages 3 and 4 from the start values, age 5 above the open class takes the level of
     the open class, ages 0 to 2 are ε · r^N(0).
     From year 1: age 3 is the new pension r^N(t), age a+1 is r(a, t−1) · γ(a) (open class: 1),
-    ages 0 to 2 are ε · r^N(t).
+    ages 0 to 2 are ε(a, t) · r^N(t).
     """
     inputs = _cohort_inputs()
     expected = np.array(
@@ -512,10 +530,11 @@ def test_pension_by_cohort_follows_cohorts_with_the_ageing_factor_and_new_pensio
             ],
             # year 2
             [
-                # men: 0.5 · 1.2 = 0.6; new 1.2; 1.1 · 1.1 = 1.21; 1.1 · 1.0 (age 4 of year 1)
-                [0.6, 0.6, 0.6, 1.2, 1.21, 1.1],
-                # women: 0.25 · 1.0 = 0.25; new 1.0; 0.9 · 1.2 = 1.08; 0.6 · 1.0
-                [0.25, 0.25, 0.25, 1.0, 1.08, 0.6],
+                # men: 0.5 · 1.2 = 0.6, at age 2 0.6 · 1.2 = 0.72; new 1.2; 1.1 · 1.1 = 1.21;
+                # 1.1 · 1.0 (age 4 of year 1)
+                [0.6, 0.6, 0.72, 1.2, 1.21, 1.1],
+                # women: 0.25 · 1.0 = 0.25, at age 2 0.3; new 1.0; 0.9 · 1.2 = 1.08; 0.6 · 1.0
+                [0.25, 0.25, 0.3, 1.0, 1.08, 0.6],
             ],
         ]
     )
@@ -546,8 +565,8 @@ def test_pension_by_cohort_without_ages_above_the_open_class() -> None:
     )
     assert result.shape == (3, 2, 5)
     np.testing.assert_allclose(result[0, 0], [0.5, 0.5, 0.5, 1.0, 2.0], rtol=0, atol=ATOL)
-    np.testing.assert_allclose(result[2, 0], [0.6, 0.6, 0.6, 1.2, 1.21], rtol=0, atol=ATOL)
-    np.testing.assert_allclose(result[2, 1], [0.25, 0.25, 0.25, 1.0, 1.08], rtol=0, atol=ATOL)
+    np.testing.assert_allclose(result[2, 0], [0.6, 0.6, 0.72, 1.2, 1.21], rtol=0, atol=ATOL)
+    np.testing.assert_allclose(result[2, 1], [0.25, 0.25, 0.3, 1.0, 1.08], rtol=0, atol=ATOL)
 
 
 def test_pension_by_cohort_stops_at_the_maximum_pension_after_the_base_year() -> None:

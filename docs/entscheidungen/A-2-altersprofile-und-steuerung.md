@@ -139,9 +139,10 @@ Webseite setzen darum Stützpunkte 2055 und 2130, und der Weg dahin ist gleitend
   einziger Wert für alle Jahre und Szenarien ist, denn $\xi$ ändert sich je Jahr und Geschlecht.
 
 **Wirkung:** Setzt man je eine Komponente auf ihren Wert «tief» oder «hoch» des BFS (ab 2026), ändert sich der Fonds
-2130 in Prozent der Ausgaben durch die Geburtenziffer um −271,5 und +254,2 Prozentpunkte, durch die Lebenserwartung um
-+1’746,3 und −1’285,8, durch die Einwanderungen um −1’160,0 und +641,7 und durch die Auswanderungen um +261,4 und
-−351,8 Prozentpunkte (seit [Entscheid C-6.5 (Ansprüche der Ausgewanderten)](C-6-renten-im-ausland.md#c-6-5); Kapitel «Unsicherheit», Tabelle der Sensitivität, erzeugt von `uv run ahv build-docs`).
+2130 in Prozent der Ausgaben durch die Geburtenziffer um −399,8 und +374,3 Prozentpunkte, durch die Lebenserwartung um
++1’600,7 und −1’228,1, durch die Einwanderungen um −1’758,0 und +1’043,8 und durch die Auswanderungen um +534,6 und
+−679,6 Prozentpunkte (mit [Entscheid C-6.5 (Ansprüche der Ausgewanderten)](C-6-renten-im-ausland.md#c-6-5) und
+[Entscheid C-6.6 (Beitragsjahre der zusätzlich Gewanderten)](C-6-renten-im-ausland.md#c-6-6); Kapitel «Unsicherheit», Tabelle der Sensitivität, erzeugt von `uv run ahv build-docs`).
 
 **Im Modell:** Parameter `total_fertility_rate`, `immigration`, `emigration`, `life_expectancy_at_birth_men`,
 `life_expectancy_at_birth_women`; Gleichungen @eq-geburten, @eq-einwanderung, @eq-auswanderung, @eq-sterblichkeit

@@ -18,6 +18,11 @@ AGE_GROUPS: dict[str, tuple[int, int | None]] = {
 }
 """Column name -> first age and age after the last one (``None``: no upper limit)."""
 
+GAIN_AGE = AGE_GROUPS["population_65_plus"][0]
+"""Age at which the gained life expectancy is measured, as in the tables of the BFS and the BSV. A
+fixed age, not the reference age: a higher reference age shortens the remaining life expectancy at
+that age, but nobody dies earlier (Entscheid L-3.6)."""
+
 AGE_GROUP_COLUMNS: dict[str, tuple[str, str]] = {
     "population_0_19": ("Bevölkerung von 0 bis 19 Jahren", "Personen"),
     "population_20_64": ("Bevölkerung von 20 bis 64 Jahren", "Personen"),

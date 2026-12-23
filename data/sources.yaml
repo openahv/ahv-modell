@@ -650,6 +650,16 @@ sources:
     license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung. Hier nur als Verweis."
     notes: "Belegt: Am 29.11.2026 lehnten Volk und Stände den Bundesbeschluss über die Zusatzfinanzierung der AHV durch eine Erhöhung der Mehrwertsteuer ab, mit 55,2 Prozent Nein-Stimmen. Vorläufiges amtliches Ergebnis des BFS (Echtzeitdaten am Abstimmungstag, Datei sd-t-17-02-20261129-eidgAbstimmung.json, Zeitstempel 1.12.2026 11:17, Kennzeichen «provisorisch»): 1 212 497 Ja (44,8 Prozent) und 1 494 115 Nein, Stände 1 1/2 Ja und 21 1/2 Nein. Die Datei liegt auf voteinfo-app.ch (https://ogd-static.voteinfo-app.ch/v1/ogd/sd-t-17-02-20261129-eidgAbstimmung.json), nicht auf einer Domain des BFS, und ist darum nicht als eigene Quelle eingetragen. Die Erwahrung durch den Bundesrat steht noch aus. Kein Parameter beruht darauf. Das EDI steht in der Liste der amtlichen Herausgeber (Entscheid Q-1.2); die Mitteilung trägt trotzdem keinen Wert (ohne Originaldatei). Die Seite ändert sich technisch bei jedem Abruf, darum ohne Prüfsumme."
 
+  efd_individualbesteuerung_2026:
+    title: "Individualbesteuerung (Seite zur Volksabstimmung vom 8. März 2026)"
+    publisher: EFD
+    kind: publication
+    url: https://www.efd.admin.ch/de/abstimmung-individualbesteurung
+    table: "Ergebnis im ersten Absatz (54,23 Prozent Ja); Fragen und Antworten: in Kraft spätestens 2032, Beschäftigung plus 10 000 bis 44 000 Vollzeitstellen nach Schätzung der Eidgenössischen Steuerverwaltung"
+    retrieved: 2026-12-23
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung. Hier nur als Verweis."
+    notes: "Angenommen vor dem Stichtag des Rechts vom 2.7.2026, aber kein AHV-Recht. Die Erwerbsquoten des BFS-Szenarios vom April 2025 kennen das Gesetz nicht (Entscheid B-2.1). Die Schätzung der Steuerverwaltung ist eine pauschale Hochrechnung aus der direkten Bundessteuer. Eine amtliche Zahl zur Wirkung auf die AHV gibt es nicht. Kein Parameter beruht darauf."
+
   # ==============================================================================================
   # BFS: Szenarien zur Bevölkerungsentwicklung der Schweiz 2025–2055 (publiziert am 15.04.2025)
   # Szenarien: «Referenzszenario A-00-2025», «'hohes' Szenario B-00-2025», «'tiefes' Szenario C-00-2025».
@@ -1547,6 +1557,28 @@ sources:
     sha256: dbf1e7f0a9765ef123d4e40b1361c1393f35d4182f7304be8ee1b541afbad0ee
     license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS, gelesen am 05.12.2026 auf https://statistik.admin.ch/de/asset/36569359). Statistische Daten des Bundes dürfen seit dem 15.7.2026 mit Quellenangabe frei genutzt und weiterverbreitet werden (Medienmitteilung des Bundesrates vom 5.6.2026, gelesen am 03.12.2026). Quelle: Bundesamt für Sozialversicherungen (BSV), AHV-Statistik, im Katalog des Bundesamts für Statistik (BFS)."
     notes: "AHV-Statistik des BSV, Stand Dezember: Hilflosenentschädigungen für Erwachsene, die im Dezember des Referenzjahres ausbezahlt wurden (ohne Nachzahlungen). Nur Altersklassen von 5 Jahren (kein Einzelalter), jüngste Klasse 60-64 Jahre, älteste 100 Jahre und älter; das Total ist die Summe der Klassen. Die Summe der Leistungen ist ein Monatswert des Dezembers in tausend Franken, keine Jahressumme. Der Würfel px-x-1305000000_201 weist die Hilflosenentschädigungen der AHV nach Kanton aus. BFS-Nummer px-x-1305000000_202, Asset 36569359, publiziert am 26.5.2026, Stand der Datenbank Dezember 2025. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/36569359"
+
+  bfs_el_quote_alter:
+    title: "EL-Quoten nach Staatsangehörigkeit (Kategorie), Geschlecht und Altersklasse"
+    publisher: BFS
+    kind: dataset
+    url: https://dam-api.bfs.admin.ch/hub/api/dam/assets/36569501/master
+    table: "Würfel px-x-1305020000_105: EL-Quote zur Altersversicherung, Altersklassen «65-79 Jahre» und «80 Jahre und älter», Jahr 2008–2025 (Ende 2025 11,1 und 15,0 Prozent, zusammen 12,3)"
+    retrieved: 2026-12-23
+    file: data/raw/bfs_el_quote_alter/px-x-1305020000_105.px
+    sha256: 465d210880c041b82e6b316eb480f3b40097d78f148044cf571cfc9e27b58c9c
+    license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS, Katalogeintrag des Assets, gelesen am 23.12.2026). Quelle: Bundesamt für Statistik (BFS)."
+    notes: "Statistik der Ergänzungsleistungen des BSV. Belegt, dass es die EL-Quote nach Alter gibt und dass sie sich verschiebt (Entscheid D-6.2). Kein Parameter beruht darauf. BFS-Nummer px-x-1305020000_105, Asset 36569501. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/36569501"
+
+  bfs_bevoelkerung_geburtsort:
+    title: "Ständige und nichtständige Wohnbevölkerung nach Kanton, Anwesenheitsbewilligung, Geburtsort, Geschlecht und Alter, 2010-2025"
+    publisher: BFS
+    kind: publication
+    url: https://www.pxweb.bfs.admin.ch/pxweb/de/px-x-0103010000_102/-/px-x-0103010000_102.px/
+    table: "Würfel px-x-0103010000_102: Schweiz, ständige Wohnbevölkerung, Geburtsort Schweiz, Einzelalter, 2010 bis 2025"
+    retrieved: 2026-12-23
+    license: "OPEN-BY: «Freie Nutzung. Quellenangabe ist Pflicht» (Nutzungsbedingung des Datensatzes beim BFS, Katalogeintrag des Assets, gelesen am 23.12.2026). Quelle: Bundesamt für Statistik (BFS)."
+    notes: "Nur als Verweis, die Datei (23 MB) liegt nicht im Repo. Daraus folgt mit den Lebendgeburten und der Kohortensterbetafel des BFS, wie viele hier Geborene später nicht mehr in der Schweiz leben (Entscheid D-5.3). Kein Parameter beruht darauf. BFS-Nummer px-x-0103010000_102, Asset 36734009. Seite beim Herausgeber: https://statistik.admin.ch/de/asset/36734009"
 
   bfs_ahv_rentensummen:
     title: "Alters- und Hinterlassenenversicherung (AHV): Rentensummen. Alle Rentner und Rentnerinnen (Schweizer und Ausländer, im In- und Ausland)"

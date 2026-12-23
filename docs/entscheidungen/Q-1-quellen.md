@@ -144,8 +144,8 @@ des EDI oder des Bundesrates zu einem Geschäft des EDI, und die Quelle nennt di
 **Begründung:** `newsd.admin.ch` ist der Server, auf dem die ganze Bundesverwaltung die Beilagen zu ihren
 Medienmitteilungen ablegt. Die Domain allein sagt darum nicht, welches Amt eine Datei herausgegeben hat. Einige
 amtliche Fassungen liegen aber nur dort, so die Finanzperspektiven des BSV vom 22.5.2024 und vom 16.9.2024 in ihrer
-veröffentlichten Form, die die Prüfung zum Fehler von 2024 braucht
-([Entscheid V-4.1 (Test zum Fehler von 2024)](V-4-der-fehler-von-2024.md#v-4-1)).
+veröffentlichten Form, die der Test zur Korrektur von 2024 braucht
+([Entscheid V-4.1 (Test zur Korrektur von 2024)](V-4-die-korrektur-von-2024.md#v-4-1)).
 
 Dass eine Beilage auf `newsd.admin.ch` vom BSV oder vom EDI stammt, ist eine Annahme, die das Modell so begründet: Die
 Medienmitteilung steht auf `admin.ch`, der Seite des Bundes, und nennt ihren Herausgeber; sie verlinkt die Beilage; und
@@ -461,8 +461,8 @@ Herausgeber stehen, kann ein Wert, der sich auf sie stützt, nie als amtlich ers
 - Vergleichszahlen als amtliche Werte führen: Sie beschreiben die Schweiz nicht amtlich.
 
 **Wirkung:** Vergleichszahlen wirken nur über Bandbreiten und Vergleichsläufe. Ein Beispiel: Steigt die
-Lebenserwartung nach 2075 um 0,1 Jahre pro Jahr wie bei UNO und Eurostat, liegt der Fonds 2130 bei −812’052 statt
-132’249 Mio. Franken ([Kernzahlen der Läufe](kernzahlen.md#lebenserwartung_uno_eurostat), Datei
+Lebenserwartung nach 2075 um 0,1 Jahre pro Jahr wie bei UNO und Eurostat, liegt der Fonds 2130 bei −1’401’247 statt
+−483’611 Mio. Franken ([Kernzahlen der Läufe](kernzahlen.md#lebenserwartung_uno_eurostat), Datei
 `parameters/scenarios/lebenserwartung_uno_eurostat.yaml`).
 
 **Im Modell:** Einträge der Art `publication` in `data/sources.yaml`; `SourceRegistry.is_official` und

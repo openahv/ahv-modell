@@ -298,7 +298,7 @@ hier stehen die wichtigsten, je mit dem Entscheid, der sie regelt.
   `uv run ahv update-data --apply` holt sie ([Entscheid Q-1.6](entscheidungen/Q-1-quellen.md#q-1-6),
   [Entscheid Q-1.5](entscheidungen/Q-1-quellen.md#q-1-5)). Für den Bericht des EDI zur Administrativuntersuchung liegt
   keine Originaldatei mit Prüfsumme vor
-  ([Entscheid Q-1.5](entscheidungen/Q-1-quellen.md#q-1-5), [Entscheid V-4.1](entscheidungen/V-4-der-fehler-von-2024.md#v-4-1)).
+  ([Entscheid Q-1.5](entscheidungen/Q-1-quellen.md#q-1-5), [Entscheid V-4.1](entscheidungen/V-4-die-korrektur-von-2024.md#v-4-1)).
 - **Der Hook, der den Hauptzweig vor Versehen der KI schützt, lässt sich umgehen.** Er ist eine Leitplanke, kein
   Sicherheitsschutz; zusammenführen dürfen nur Menschen
   ([Entscheid G-5.3](entscheidungen/G-5-schutz-des-hauptzweigs.md#g-5-3),

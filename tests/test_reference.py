@@ -140,9 +140,9 @@ def test_repository_reference_files_are_valid(capsys: pytest.CaptureFixture[str]
         paths.REFERENCE_DIR, load_sources(paths.SOURCES_FILE)
     )
     assert problems == []
-    assert files == 14
+    assert files == 15
     assert main(["check"]) == 0
-    assert f"ok  Referenzwerte: 14 Dateien, {values} Werte" in capsys.readouterr().out
+    assert f"ok  Referenzwerte: 15 Dateien, {values} Werte" in capsys.readouterr().out
 
 
 # --- writer --------------------------------------------------------------------------------------

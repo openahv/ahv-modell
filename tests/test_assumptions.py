@@ -322,6 +322,17 @@ def test_the_factor_of_the_personal_contributions_by_hand() -> None:
     assert (personal_contribution_factor(0.1, np.full(5, 0.01), 2026, years, income) == 1).all()
 
 
+@pytest.mark.parametrize("base_year", [2015, 2017, 2019, 2021, 2023])
+def test_the_back_calculation_knows_no_path_of_its_own_either(base_year: int) -> None:
+    """The link holds from the start for every base year, not only for 2025."""
+    data = web_export.inputs()
+    link = data.parameter_set["personal_contribution_link_year"].value
+    assert link is not None and link <= base_year
+    file = paths.SCENARIOS_DIR / f"rueckrechnung_{base_year}.yaml"
+    scenario = load_scenario(file, data.parameter_set, data.sources)
+    assert not set(scenario.overrides) & NEW_PARAMETERS
+
+
 def test_the_onset_of_care_moves_with_the_gained_years() -> None:
     """A gain of five years moves an exponential profile by one class."""
     ages = np.arange(111)

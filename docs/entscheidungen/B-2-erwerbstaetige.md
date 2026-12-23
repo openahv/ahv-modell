@@ -36,9 +36,13 @@ nur eine Klasse; das Modell setzt dort die Quote null, eine kleine, ausgewiesene
 Nach 2055 bleiben die Quoten nach Alter wie 2055
 ([Entscheid L-1.5 (Annahmen nach den amtlichen Horizonten)](L-1-szenarien-und-rechtsstand.md#l-1-5)). Der Würfel
 nennt zwar Quoten bis 2075, das BFS erläutert die Jahre nach 2055 aber nicht, wie bei den Altersprofilen der
-Bevölkerung ([Entscheid A-3.2 (Altersprofile nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-2)); die Quoten
-einzelner Alter ändern sich dort teils noch um mehrere Prozentpunkte. Eine Alternative, in der Ältere länger arbeiten,
+Bevölkerung ([Entscheid A-3.2 (Altersprofile nach 2055)](A-3-nach-dem-amtlichen-horizont.md#a-3-2)). Von 2055 bis 2070 fallen dort die Quoten von 40 bis 55 Jahren
+um rund einen Prozentpunkt, im Szenario «tief» um rund zwei, und jene ab 60 steigen leicht. Eine Alternative, in der Ältere länger arbeiten,
 wenn die Lebenserwartung steigt, ist offen und nicht gebaut.
+
+Ein neues Gesetz kennt das Szenario nicht. Das Volk hat am 8. März 2026 die Individualbesteuerung angenommen, in Kraft spätestens 2032. Die Steuerverwaltung
+erwartet dadurch 10’000 bis 44’000 Vollzeitstellen mehr, vor allem bei Verheirateten. Nach eigener Rechnung brächte das der AHV rund 80 bis 370 Mio. Franken
+Beiträge im Jahr. Das Szenario des BFS ist vom April 2025. Auch die Finanzperspektiven des BSV erwähnen das Gesetz nicht. Darum steht es nicht im Basisfall.
 
 **Quellen:**
 
@@ -47,6 +51,8 @@ wenn die Lebenserwartung steigt, ist offen und nicht gebaut.
   15 bis 84, Stützjahre 2025 bis 2055 (Tabellen `labour_force_participation`, `labour_force_participation_fte`).
 - `bfs_sake_erwerbsquoten_einzelalter` (BFS, Erwerbsquoten nach Geschlecht und Alter), Fundstelle: Mittel der Jahre
   2015–2017, 2018–2020 und 2021–2023 (Stützjahre 2016, 2019 und 2022 für die Rückrechnung).
+- `efd_individualbesteuerung_2026` (EFD, Seite zur Volksabstimmung vom 8.3.2026), Fundstelle: erster Absatz (angenommen); Fragen und Antworten (in Kraft
+  spätestens 2032, 10’000 bis 44’000 Vollzeitstellen mehr).
 
 **Verworfene Alternativen:**
 
@@ -54,14 +60,17 @@ wenn die Lebenserwartung steigt, ist offen und nicht gebaut.
   abbilden.
 - Nur die Stützjahre 2025, 2040 und 2055: verfehlt den Übergang der Frauen ins Referenzalter 65 in den Jahren 2025 bis
   2028.
+- Erwerbsquoten des Würfels auch nach 2055: Das BFS erläutert sie nicht. Die Beiträge 2070 lägen in der Referenz 0,4 und im Szenario «tief» 1,0 Prozent
+  tiefer (siehe Wirkung).
 - Erwerbsquoten nach 2055, die mit der Lebenserwartung steigen: eine eigene Verhaltensannahme ohne amtliche Quelle;
   offen, nicht gebaut.
 
 **Wirkung:** Mit dem Bestand des BFS trifft das Modell die Erwerbsbevölkerung des BFS in Köpfen und
 Vollzeitäquivalenten in allen drei Szenarien von 2025 bis 2055 auf 0,2 Prozent, gemessen höchstens rund 0,15 Prozent
 (Lauf im Test `test_labour_force_of_the_bfs_is_reproduced`, `tests/test_labour_model.py`). Von 2025 bis 2040 trägt die
-Veränderung der Erwerbsquoten und Pensen 2,96 Prozent zum Wachstum der Beiträge bei (Kapitel «Erwerb und Lohnsumme»,
-Zerlegung des Wachstums, erzeugt von `uv run ahv build-docs`).
+Veränderung der Erwerbsquoten und Pensen 2,90 Prozent zum Wachstum der Beiträge bei (Kapitel «Erwerb und Lohnsumme»,
+Zerlegung des Wachstums, erzeugt von `uv run ahv build-docs`). Mit den Quoten des Würfels bis 2075 läge der Fonds 2070 um 2,0 («tief»: 5,6, «hoch»: 1,6) und 2100
+um 15,7 («tief»: 43,6, «hoch»: 10,9) Prozentpunkte einer Jahresausgabe tiefer.
 
 **Im Modell:** Tabellen `labour_force_participation` und `labour_force_participation_fte` (Felder `horizon`,
 `after_horizon`, `set_by`); Gleichung @eq-erwerbspersonen im Kapitel «Erwerb und Lohnsumme»; Funktion `labour_force`

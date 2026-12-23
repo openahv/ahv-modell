@@ -3,8 +3,8 @@
 Teil von [V Prüfung an der Vergangenheit](README.md#v-pruefung-an-der-vergangenheit). Begriffe: [Begriffe und Abkürzungen](README.md#begriffe). Test b rechnet ab den Startjahren
 2015, 2017, 2019, 2021 und 2023 mit dem, was damals veröffentlicht war, und stellt den Fehler gegen das Ist neben jenen
 der Finanzperspektiven des BSV mit demselben Wissen. Der Prüfplan `validation/vergangenheit.yaml` legt Startjahre,
-Eingaben, Lesart und Schwellen fest; diese Seite begründet ihn. Den Test zum Fehler von 2024 regelt
-[V-4 Der Fehler von 2024](V-4-der-fehler-von-2024.md).
+Eingaben, Lesart und Schwellen fest; diese Seite begründet ihn. Den Test zur Korrektur von 2024 regelt
+[V-4 Die Korrektur von 2024](V-4-die-korrektur-von-2024.md).
 
 <a id="v-3-1"></a>
 

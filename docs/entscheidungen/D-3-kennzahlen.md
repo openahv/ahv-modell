@@ -55,8 +55,8 @@ weil ungenutzter Code ungeprüft bleibt.
   Beiträgen passt ([Entscheid B-4.3 (Kalibrierungsfaktor der Beiträge)](B-4-beitraege.md#b-4-3)).
 - Weitere Kennzahlen auf Vorrat: ungeprüfter Code ohne Verwendung.
 
-**Wirkung:** Kennzahlen ändern keine Beträge. Im Basisfall beträgt der Fonds 113,2 Prozent der Ausgaben 2025, 35,8
-Prozent 2040 und 27,2 Prozent 2130 ([Kernzahlen der Läufe](kernzahlen.md)).
+**Wirkung:** Kennzahlen ändern keine Beträge. Im Basisfall beträgt der Fonds 113,2 Prozent der Ausgaben 2025, 29,8
+Prozent 2040 und −98,7 Prozent 2130 ([Kernzahlen der Läufe](kernzahlen.md)).
 
 **Im Modell:** Code `src/ahv_model/finance/indicators.py`, Funktionen `fund_ratio`, `pay_as_you_go_share`,
 `workers_per_pensioner`, `old_age_dependency_ratio`, `required_contribution_points` und `required_vat_points`;
@@ -83,8 +83,11 @@ trifft.
 
 1. Voreinstellung: ab 2030, Ziel 100 Prozent einer Jahresausgabe Ende 2050; beide Jahre sind einstellbar.
 2. Jede Möglichkeit (Mehrwertsteuer oder Lohnbeitrag) genügt allein.
-3. Der Zusatz trägt Zins wie der übrige Fonds. Haben Vermögen und Schuld denselben Satz, genügt ein Lauf mit einem Punkt
-   mehr. Sonst rechnet das Modell weitere Läufe, bis der Fonds das Ziel auf 0,01 Prozentpunkte trifft.
+3. Der Zusatz kommt ab dem Startjahr zu dem dazu, was schon eingestellt ist. Eine eigene Erhöhung bleibt, wie sie ist, und die Grenze
+   ihres Reglers gilt für den Zusatz nicht.
+4. Der Zusatz trägt Zins wie der übrige Fonds. Auf Vermögen fallen Verwaltungskosten an, auf Schuld nicht
+   ([Entscheid D-2.6](D-2-fonds-und-anlageergebnis.md#d-2-6)). Darum rechnet das Modell weitere Läufe, bis der Fonds das Ziel auf 0,01
+   Prozentpunkte trifft. Bestätigt kein Lauf die Zahl, zeigt die Webseite keine.
 
 **Begründung:** Das Modell teilt die Mehrwertsteuer der AHV durch ihre 1,4 Punkte ([Entscheid D-1.2 (Mehrwertsteuer bis
 2040)](D-1-einnahmen.md#d-1-2)). Diese Punkte entstanden mit den tieferen Sätzen zusammen: 1999 stieg der Normalsatz für die AHV um
@@ -108,8 +111,8 @@ Modell um 60,5 Punkte, von 29,8 auf 90,2 Prozent.
 Der Stand ohne Massnahmen ist eine andere Frage. Die 35 Prozent sind der ältere amtliche Stand (BSV, 19.12.2025). In den neusten
 Finanzperspektiven (2.7.2026, neues Modell des BSV) steht der Fonds
 2040 ohne Massnahmen bei 23 Prozent, das Modell liegt also 6 Prozentpunkte darüber. Woher der Abstand kommt, zeigt die Überleitung
-([Entscheid D-4.4](D-4-abgleich-mit-dem-bsv.md#d-4-4)): Beiträge und Ausgaben weichen jedes Jahr um höchstens rund 1 Prozent ab, aber fast immer in
-dieselbe Richtung. Wer den Bedarf gegen den neusten Stand des BSV rechnen will, braucht darum mehr: rund 6 Prozentpunkte des Fonds 2040 zusätzlich.
+([Entscheid D-4.4](D-4-abgleich-mit-dem-bsv.md#d-4-4)): Beiträge und Ausgaben weichen jedes Jahr um höchstens rund 1 Prozent ab. Die Beiträge liegen aber
+fast immer darüber und die Ausgaben bis 2036 darunter, und beides hebt den Fonds. Wer den Bedarf gegen den neusten Stand des BSV rechnen will, braucht darum mehr: rund 6 Prozentpunkte des Fonds 2040 zusätzlich.
 
 Steigt nur der Normalsatz, bringt ein Punkt weniger. Die abgelehnte Vorlage vom 19. Juni 2026 erhöhte den Normalsatz um
 0,4 Punkte und liess den reduzierten Satz; das BSV rechnet dafür 2030 mit 1’470 Mio. Franken, also 3’675 Mio. je Punkt
@@ -133,7 +136,7 @@ Webseite sagt das unter «Details».
 - Ein Punkt nur auf dem Normalsatz: weicht von der Art ab, wie die AHV ihre Punkte bisher bekam und wie der Bundesrat sie
   vorschlägt; der Unterschied steht als Hinweis auf der Seite.
 - Den Ertrag eines Punktes an die Tabelle des Berichts eichen: Dann prüfte die Tabelle nichts mehr.
-- Immer nur ein Lauf mit gerader Hochrechnung: falsch, sobald Rendite und Schuldzins verschieden sind
+- Immer nur ein Lauf mit gerader Hochrechnung: falsch, sobald Vermögen und Schuld verschieden rentieren oder kosten
   ([Entscheid D-2.5 (Negativer Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-5)).
 
 **Wirkung:** Keine auf die Ergebnisse. Im Basisfall braucht es ab 2030 0,89 Punkte Mehrwertsteuer oder 0,66 Punkte

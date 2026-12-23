@@ -94,8 +94,8 @@ def test_build_docs_writes_tables_chart_and_numbers(tmp_path: Path) -> None:
         '  vat_deviation_2024: "4,1"',
         '  vat_share_matching_from_2023: "0,86"',
         '  vat_yield_growth_2025: "21,7"',
-        '  structural_observed_most: "2,88"',
-        '  mean_105_peak: "39"',
+        '  structural_observed_most: "2,86"',
+        '  mean_105_peak: "38"',
         '  minimum_pension_min: "1’100"',
     ):
         assert line in numbers, line
@@ -126,7 +126,7 @@ def test_build_docs_writes_tables_chart_and_numbers(tmp_path: Path) -> None:
     ]
     assert growth[2] == "Anteil pro Jahr (0,016 = 1,6 %)"
     # column «Regler»: range and step in full, «–» without slider and for the tables
-    assert by_label["Kalibrierungsfaktor der Renten"][3] == "0,985 bis 1,005 (Schritt 0,000001)"
+    assert by_label["Kalibrierungsfaktor der Renten"][3] == "0,985 bis 1,015 (Schritt 0,000001)"
     assert all("e-" not in cells[3] for cells in rows)
     # the path of the life expectancy steers up to 2075, afterwards it is a check (A-3.3)
     men = by_label["Lebenserwartung der Männer bei Geburt nach 2055"]
@@ -156,7 +156,7 @@ def test_build_docs_writes_tables_chart_and_numbers(tmp_path: Path) -> None:
     assert f"| {without} | `bsv_fp_2026_exogene_annahmen` | 0,0 · 0,0 · 0,0 |" in effects
     files = (tmp_path / "_generated" / "scenario-files.md").read_text(encoding="utf-8")
     assert (
-        "| Basis (veröffentlichte Annahmen) | +0,26 % bis +1,35 % | 8 von 15 | +8,27 % |" in files
+        "| Basis (veröffentlichte Annahmen) | −0,15 % bis +1,10 % | 14 von 15 | +5,83 % |" in files
     )
     # a set that starts from «hoch» is compared with «hoch» (Entscheid L-2.1)
     high = [
@@ -228,21 +228,21 @@ def _check_validation_tables(folder: Path, names: set[str]) -> None:
     assert growth["Einkommen laut Rechnung, Wachstum in Prozent"][1:] == [
         "1,5", "0,9", "1,8", "2,5", "1,4", "3,0", "3,2", "3,2", "3,3", "1,9",
     ]  # fmt: skip
-    assert growth["Einkommen im Modell, Wachstum in Prozent"][1] == "2,1"
+    assert growth["Einkommen im Modell, Wachstum in Prozent"][1] == "2,3"
     assert growth["Einkommen im Modell, Wachstum in Prozent"][6] == "0,5"  # 2021
     vat = rows("vat-yield.md")
     assert vat["Ertrag eines Punktes (Mio. Franken)"][1] == "2’778"  # 2015
     assert vat["Ertrag eines Punktes (Mio. Franken)"][-1] == "3’382"  # 2025
     assert vat["In Prozent des AHV-pflichtigen Einkommens"][1:3] == ["0,765", "0,754"]
     kappa = rows("calibration-alternatives.md")
-    assert kappa["0,994952 (Basis)"][1:3] == ["+0,26 % bis +1,35 %", "7 von 15 (ab 2034)"]
+    assert kappa["0,994952 (Basis)"][1:3] == ["−0,15 % bis +1,10 %", "1 von 15 (ab 2040)"]
     base_fund = compare_finances_with_bsv(load_inputs("base"))
     base_fund = base_fund[
         (base_fund["quantity"] == "fund") & (base_fund["price_basis"] == BSV_CURRENT_PRICES)
     ]
     expected = format_number(float(base_fund.set_index("year")["deviation"].loc[2040]) * 100, 1)
     assert kappa["0,994952 (Basis)"][3] == expected
-    assert kappa["1 (kein Faktor)"][2] == "14 von 15 (ab 2027)"
+    assert kappa["1 (kein Faktor)"][2] == "12 von 15 (ab 2029)"
     december = rows("december-ratio.md")
     # net of the repayment claims, as the calibration factor is measured (Entscheid C-5.1)
     assert december["Dezemberbestand mal zwölf"][1:3] == ["0,9947 bis 0,9965", "0,0018"]
@@ -275,15 +275,15 @@ def _check_finance_files(folder: Path, names: set[str]) -> None:
         for row in _table_rows((folder / "back-calculation-rolling.md").read_text(encoding="utf-8"))
         if len(row) > 1  # the separator line has no spaces between its cells
     }
-    assert rolling[("Beiträge", "5 Jahre")][2:] == ["3", "−2,13 %", "2,42 %", "−4,26 % (2017)"]
-    assert rolling[("Ausgaben", "1 Jahr")][2:] == ["5", "−0,08 %", "0,15 %", "−0,37 % (2015)"]
+    assert rolling[("Beiträge", "5 Jahre")][2:] == ["3", "−2,01 %", "2,66 %", "−4,22 % (2017)"]
+    assert rolling[("Ausgaben", "1 Jahr")][2:] == ["5", "−0,02 %", "0,10 %", "−0,22 % (2015)"]
     causes = {
         row[0]: row
         for row in _table_rows((folder / "finance-fund-gap-causes.md").read_text(encoding="utf-8"))
     }
-    assert causes["2040"][1:3] == ["+4,72", "+4,99"]  # volume, building or assumptions of the BSV
-    assert causes["2040"][9:] == ["**+14,26**", "−1,48", "+12,77"]  # gap, start, observed start
-    assert causes["2026"][9] == "**+0,25**"
+    assert causes["2040"][1:3] == ["+2,44", "+4,96"]  # volume, building or assumptions of the BSV
+    assert causes["2040"][9:] == ["**+8,15**", "−1,47", "+6,68"]  # gap, start, observed start
+    assert causes["2026"][9] == "**−0,09**"
     texts = {name: (folder / name).read_text(encoding="utf-8") for name in FINANCE_FILES}
     for name, text in texts.items():
         rows = _table_rows(text)

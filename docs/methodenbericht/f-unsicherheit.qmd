@@ -110,7 +110,8 @@ Kapitel [Demografie](a-demografie.qmd#sec-nach-2055)).
 
 Der Regler eines **Gesetzes** setzt eine Reform mit Wert $v$, Startjahr $t_0$ und Übergang $s$ pro Jahr; $r_0$ ist
 der Wert des Vorjahres ([Entscheid Q-2.13 (Reformen mit Startjahr und Übergang)](../entscheidungen/Q-2-parameter.md#q-2-13);
-Funktion `reform_path`). Ohne $s$ gilt $v$ sofort, ab 2026 ist das der feste Wert:
+Funktion `reform_path`), bei der Minimalrente der Betrag der letzten Verordnung ([@eq-minimalrente-reform] im Kapitel
+[Leistungen](c-leistungen.qmd#sec-mischindex)). Ohne $s$ gilt $v$ sofort, ab 2026 ist das der feste Wert:
 
 $$
 R(t) = r_0 + \operatorname{sign}(v - r_0)\, \min\bigl(|v - r_0|,\; s\,(t - t_0 + 1)\bigr), \qquad t \ge t_0
@@ -197,7 +198,7 @@ f(t) = 1 - a + a\,\frac{P(t)}{L(t) / L(t_0)}, \qquad
 P(t) = P(t-1) \cdot \begin{cases} 1 + g(t) & t < t_L \\ L(t) / L(t-1) & t \ge t_L \end{cases}, \qquad P(t_0) = 1
 $$ {#eq-persoenliche-beitraege}
 
-Im Basisfall ist $t_L$ das erste Projektionsjahr und $f$ immer 1.
+Im Basisfall liegt $t_L$ vor dem ersten Modelljahr, auch in der Rückrechnung, und $f$ ist immer 1.
 
 **Stellen.** Eine Prognose nennt das Wachstum $\hat g(t)$ der Vollzeitstellen im Jahresmittel. Der Abstand $d$
 (`labour_volume_deviation`) zum Volumen des Modells mit dem Wachstum $g_V$ ist

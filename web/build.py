@@ -915,19 +915,19 @@ def uncertain_assumptions(site: Site) -> dict[str, Any]:
         return EXAMPLE_VALUE.sub(number, template)
 
     def with_texts(entry: dict[str, Any]) -> dict[str, Any]:
-        texts, overrides = file["annahmen"][entry["id"]], listed.assumptions[entry["id"]]
+        words, overrides = file["annahmen"][entry["id"]], listed.assumptions[entry["id"]]
         return {
             **entry,
-            "title": texts["titel"],
-            "question": texts["frage"],
-            "base_text": filled(texts["modell"]),
-            "why": texts["warum"],
-            "who": texts["klaeren"],
+            "title": words["titel"],
+            "question": words["frage"],
+            "base_text": filled(words["modell"]),
+            "why": words["warum"],
+            "who": words["klaeren"],
             "alternatives": [
                 {
                     **alternative,
                     "text": filled(
-                        texts["andere"][alternative["id"]],
+                        words["andere"][alternative["id"]],
                         overrides.alternatives[alternative["id"]],
                     ),
                 }

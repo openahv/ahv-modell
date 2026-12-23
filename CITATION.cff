@@ -1,10 +1,10 @@
-# DOI über Zenodo folgt bei der Veröffentlichung.
+# Eine DOI über Zenodo ist noch nicht angelegt.
 cff-version: 1.2.0
 message: "If you use this model, please cite it as below."
 type: software
 title: "OpenAHV – Projektionsmodell der AHV-Finanzen"
 authors:
-  - name: "OpenAHV"
+  - name: "OpenAHV-Projektteam"
 version: "1.0"
 license: AGPL-3.0-or-later
 repository-code: "https://github.com/openahv/ahv-modell"
