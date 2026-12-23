@@ -19,8 +19,8 @@ WAGE_BILL = {
 """BAK Economics 2026, tables 3-3 and 2-4, lines «reale Lohnsumme» and «Lohnsumme (real)», percent."""
 
 
-def _text(page: str) -> str:
-    return " ".join((paths.REPO_ROOT / "docs" / page).read_text(encoding="utf-8").split())
+def _text(page: str, folder: str = "docs") -> str:
+    return " ".join((paths.REPO_ROOT / folder / page).read_text(encoding="utf-8").split())
 
 
 @pytest.mark.parametrize("name", WAGE_BILL)
@@ -58,10 +58,15 @@ def test_decision_l_1_4_names_the_share_of_the_feedback() -> None:
     assert 100 * SCRIPT.more_contributions() == pytest.approx(0.9, abs=0.05)
 
 
-def test_the_page_on_the_limits_rounds_the_same_shares() -> None:
-    """About 3 and 1 percent in 2040, next to nothing for the VAT."""
+def test_the_texts_for_readers_round_the_same_shares() -> None:
+    """About 3 and 1 percent in 2040, next to nothing for the VAT: the page on the limits and the
+    page «Selbst rechnen» of the website."""
     page = _text("grenzen-und-offene-punkte.md")
     assert "Bei höheren Lohnbeiträgen machen sie 2040 rund 3 Prozent der Wirkung" in page
     assert "beim Referenzalter rund 1 Prozent und bei der Mehrwertsteuer fast nichts" in page
+    website = _text("rechner.md", "web/texts/de/pages")
+    assert "hilft ein höherer Lohnbeitrag dem Fonds bis 2040 rund 3 Prozent weniger" in website
+    assert "und ein höheres Referenzalter rund 1 Prozent weniger" in website
+    assert "Bei der Mehrwertsteuer ändert sich fast nichts" in website
     shares = [round(100 * SCRIPT.share(name, 2040)) for name in SCRIPT.LEVERS]
     assert shares == [-3, 0, -1]
