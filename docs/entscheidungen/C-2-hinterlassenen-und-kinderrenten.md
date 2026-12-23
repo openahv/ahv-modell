@@ -24,10 +24,15 @@ Beitragsalter bis unter das Referenzalter, das die Frauen ihres Jahrgangs haben.
 **Begründung:** Eine Witwenrente entsteht, wenn ein verheirateter Mann stirbt und die Witwe die Bedingungen des
 Gesetzes erfüllt (Art. 23 und 24 AHVG). Sie endet nicht mit einem Alter des Verstorbenen. Erreicht die Witwe das
 Referenzalter, erhält sie die höhere der beiden Renten, in der Regel die Altersrente mit Verwitwetenzuschlag
-(Art. 24b AHVG); die AHV-Statistik zählt Verwitwete im Rentenalter darum bei den Altersrenten. Die Witwenrenten des
-Modells sind also jene vor dem Referenzalter der Witwe. Neue Witwenrenten entstehen aus den Todesfällen von Männern,
-deren Frauen das Referenzalter noch nicht erreicht haben. Das Alter der Witwe ist nicht publiziert; das Modell nimmt
-an, sie gehöre zum Jahrgang des Verstorbenen.
+(Art. 24b AHVG). Neue Witwenrenten entstehen darum vor allem aus den Todesfällen von Männern, deren Frauen das Referenzalter noch
+nicht erreicht haben. Wie alt Witwe und Verstorbener zusammen sind, ist nicht veröffentlicht. Das Modell nimmt an, sie gehören
+zum selben Jahrgang.
+
+Ein Viertel der Witwenrenten in der Schweiz geht aber an Frauen im Rentenalter, 11’518 von 46’742 im Dezember 2023 (BBl 2024 2768,
+Tabelle 1-1). Bei ihnen ist die Witwenrente höher als die eigene Altersrente. Ihre Zahl hängt nicht an neuen Todesfällen vor dem
+Referenzalter. Das Modell rechnet sie trotzdem mit demselben Treiber, das ist eine Vereinfachung. Nach Einzelalter stehen die Witwen in einem Auszug des
+Rentenregisters, den das BSV dem Code seines Basismodells beilegt (`bsv_basismodell_2025_code`). Das Modell nutzt diese Daten
+nicht, weil ihre Weitergabe nicht geklärt ist.
 
 Der Treiber ist eine Grösse aus Gesetz und Demografie. Er sieht die Zahl der Männer im Erwerbsalter, ihre
 Sterblichkeit und das Referenzalter der Frauen. Mit AHV 21 steigt das Referenzalter der Frauen von 64 auf 65 Jahre:
@@ -48,6 +53,8 @@ Altersfaktoren; die Wirkung ist nicht beziffert und steht im Kapitel «Unklarhei
 - `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit` (BFS, AHV-Renten nach Rententyp und Wohnsitz), Fundstelle: Würfel
   px-x-1305000000_101, Rententyp «Witwer/Witwe», Wohnsitzstaat «Schweiz», Geschlecht «Frau», Rentensumme 2025
   (Startwert).
+- `bbl_2024_2768` (Botschaft zur Anpassung der Hinterlassenenrenten), Fundstelle: S. 8, Tabelle 1-1 (Witwen nach Altersklasse
+  und Wohnort, Dezember 2023).
 
 **Verworfene Alternativen:**
 
@@ -57,7 +64,7 @@ Altersfaktoren; die Wirkung ist nicht beziffert und steht im Kapitel «Unklarhei
 - Grenze der verstorbenen Person (Todesfälle der Männer bis unter das Referenzalter der Männer): AHV 21 wirkte nicht,
   und ein Regler auf dem Referenzalter der Männer änderte die Witwenrenten ohne Grund im Gesetz.
 - Zu- und Abgang je Alter wie das BSV: Der Würfel der AHV-Statistik (eine Datentabelle des BFS) gibt die
-  Hinterlassenenrenten nicht nach Alter.
+  Hinterlassenenrenten nicht nach Alter, und die Daten im Code des BSV nutzt das Modell nicht (siehe Begründung).
 - Trend des Verhältnisses 2015–2025:
   [Entscheid C-2.9 (Drift der Hinterlassenen- und Kinderrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-9).
 
@@ -173,6 +180,12 @@ bis 2025 ein einmaliger Vorrat an Altfällen, und der Zusatzbestand im Modell w�
 werden es zeigen. Das steht als Streitpunkt im Kapitel «Unklarheiten und Streitpunkte» des Methodenberichts
 ([Entscheid L-3.4 (Unklarheiten und Streitpunkte)](L-3-sensitivitaet-und-unsicherheit.md#l-3-4)).
 
+Das Modell schreibt eine Übergangsregel bis 2130 fort. Sie gilt nur, bis das Parlament die Hinterlassenenrenten neu regelt. Die
+Reform (Geschäft 24.078) ist nicht in Kraft und gehört darum nicht in den Basisfall
+([Entscheid L-1.2 (Geltende Ordnung als Rechtsstand)](L-1-szenarien-und-rechtsstand.md#l-1-2)). Ihre Wirkung hängt an der Fassung. Tritt sie 2030 in Kraft, liegt der
+Fonds 2040 nach dem BSV mit dem Entwurf des Bundesrates bei 29 Prozent einer Jahresausgabe, mit dem Beschluss des Nationalrates
+bei 16 und ohne Reform bei 23. Der Nationalrat hebt auch den Plafond für neue Ehepaarrenten auf.
+
 **Quellen:**
 
 - `bsv_basismodell_2025_methodenbeschrieb` (BSV, Methodenbeschrieb zum Basismodell der AHV-Ausgaben), Fundstelle:
@@ -182,6 +195,8 @@ werden es zeigen. Das steht als Streitpunkt im Kapitel «Unklarheiten und Streit
   px-x-1305000000_101, Rententyp «Witwer/Witwe», Geschlecht «Mann», Anzahl Renten und Rentensumme 2019 bis 2025.
 - `ahvg_2026` (Fedlex, AHVG), Fundstelle: Art. 24 Abs. 2; Art. 34 Abs. 5 (Minimalrente, für die Umrechnung in
   Minimalrenten).
+- `bsv_fp_24078_2026` (BSV, Finanzperspektiven zur Änderung des AHVG 24.078, Stand 9.12.2026), Fundstelle: Tabellen S. 1 und S. 4 der
+  Zählung im Fuss, Spalte «Kapital in % der Ausgaben», 2040; zum Vergleich `bsv_fp_2026_geltende_ordnung`, Blatt «Referenzszenario», Zelle V27.
 
 **Verworfene Alternativen:**
 
@@ -190,8 +205,8 @@ werden es zeigen. Das steht als Streitpunkt im Kapitel «Unklarheiten und Streit
 - Halbe oder doppelte Abgangsrate (1/24, 1/6) im Basisfall: Keine Quelle stützt sie besser als die Rechnung aus dem
   Alter der Väter; ihre Wirkung steht unten.
 
-**Wirkung:** Mit der halben Abgangsrate (1/24) läge der Fonds 2040, 2070 und 2130 um 0,4, 3,1 und 14,1 Prozentpunkte
-einer Jahresausgabe tiefer, mit der doppelten (1/6) um 0,5, 2,7 und 9,6 Punkte höher; das Umlageergebnis ändert sich
+**Wirkung:** Mit der halben Abgangsrate (1/24) läge der Fonds 2040, 2070 und 2130 um 0,4, 3,0 und 13,9 Prozentpunkte
+einer Jahresausgabe tiefer, mit der doppelten (1/6) um 0,5, 2,6 und 9,4 Punkte höher; das Umlageergebnis ändert sich
 um höchstens 0,1 Punkte (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte», Tabelle «Wirkung der
 Alternativen»; gerechnet von `uv run ahv build-docs`).
 
@@ -232,9 +247,10 @@ Geschlechts in der Schweiz ab dem Referenzalter der hinterbliebenen Person.
 3. Ein Treiber über die Bevölkerung ab der Grenze ist ein offener Punkt für die Reformmodule, nicht Teil des
    Basisfalls.
 
-**Begründung:** Personen im Ausland fehlen in der Bevölkerung des BFS, und das Alter der Beziehenden im Ausland ist
-nicht publiziert; einen Würfel nach Alter gibt es nur für den Wohnsitz Schweiz. Todesfälle im Ausland lassen sich
-darum nicht nach Alter zählen. Was das Modell kennt, ist die Zahl der Altersrenten im Ausland je Geschlecht
+**Begründung:** Personen im Ausland fehlen in der Bevölkerung des BFS, und den Würfel nach Alter gibt es nur für den
+Wohnsitz Schweiz. Nach Einzelalter stehen die Renten im Ausland in einem Auszug des Rentenregisters, den das BSV dem Code seines
+Basismodells beilegt. Das Modell nutzt diese Daten nicht, weil ihre Weitergabe nicht geklärt ist, und zählt die Todesfälle im Ausland
+darum nicht nach Alter. Was das Modell kennt, ist die Zahl der Altersrenten im Ausland je Geschlecht
 ([Entscheid C-6.1 (Verhältnis zu den Renten in der Schweiz)](C-6-renten-im-ausland.md#c-6-1)). Neue Witwenrenten im
 Ausland entstehen vor allem aus Todesfällen dieser Rentner. Ihre Sterblichkeit ist unbekannt; das Modell nimmt jene
 der Wohnbevölkerung desselben Geschlechts ab derselben Grenze wie in der Schweiz (Art. 24b AHVG).
@@ -256,15 +272,17 @@ Streitpunkt im Kapitel «Unklarheiten und Streitpunkte»
   px-x-1305000000_101, Rententyp «Witwer/Witwe», Wohnsitzstaat «Ausland», Rentensumme 2025 (Startwerte).
 - `bfs_ahv_renten_alter` (BFS, AHV-Renten in der Schweiz nach Alter), Fundstelle: Hinweis im Quellenverzeichnis: nur
   Wohnsitz Schweiz, kein Würfel nach Alter für Renten im Ausland.
+- `bsv_basismodell_2025_code` (BSV, Code zum Basismodell), Fundstelle: Ordner data/input. Nur als Verweis, ohne Zahl daraus.
 
 **Verworfene Alternativen:**
 
-- Todesfälle unter dem Referenzalter wie in der Schweiz: Für das Ausland fehlen Bevölkerung und Alter.
+- Todesfälle unter dem Referenzalter wie in der Schweiz: Für das Ausland fehlt die Bevölkerung, und das Alter der
+  Beziehenden nutzt das Modell nicht (siehe Begründung).
 - Treiber über die Bevölkerung ab der Grenze schon im Basisfall: Im Basisfall gleich wirksam; der Umbau betrifft nur
   Regler auf dem Referenzalter und gehört zu den Reformmodulen.
 
 **Wirkung:** Im Basisfall keine. Mit dem Referenzalter der Männer 67 ab 2030 änderten sich die Witwenrenten 2032 um
-−142 Mio. Franken (−6,5 Prozent) und 2040 um −147 Mio. Franken (−5,8 Prozent), allein über den Teil im Ausland
+−133 Mio. Franken (−6,1 Prozent) und 2040 um −138 Mio. Franken (−5,5 Prozent), allein über den Teil im Ausland
 (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Treiber der Hinterlassenen-, Kinder- und
 Zusatzrenten»; gerechnet von `uv run ahv build-docs`). In der Rückrechnung ist der Teil der Witwen im Ausland der
 grösste Posten der Drift in Franken: Ihr Bestand wuchs 2015–2025 stärker als ihr Treiber (Kapitel «Validierung»).
@@ -349,18 +367,22 @@ ein Lauf mit dem Referenzalter der Männer 67 ab 2030 lässt die Waisenrenten gl
 
 **Frage:** Womit wachsen die Kinderrenten zu den Altersrenten?
 
-**Entscheid:** Die Kinderrenten folgen der Zahl der Altersrenten ihres Wohnsitzes mal dem Anteil der Personen unter
-25 Jahren an der Wohnbevölkerung, für die Schweiz und das Ausland getrennt.
+**Entscheid:** Die Kinderrenten im Ausland folgen der Zahl der Altersrenten im Ausland mal dem Anteil der Personen unter 25
+Jahren an der Wohnbevölkerung. In der Schweiz zählt das Modell die Kinder der Rentnerinnen und Rentner.
 
-1. Die Altersgrenze der Kinderrenten ist der amtliche Wert von 25 Jahren (`child_pension_age_limit`).
+1. Die Zählung in der Schweiz und die Wirkung einer Reform auf alle Kinderrenten regelt
+   [Entscheid C-2.10](C-2-hinterlassenen-und-kinderrenten.md#c-2-10).
+2. Die Altersgrenze der Kinderrenten ist der amtliche Wert von 25 Jahren (`child_pension_age_limit`).
+
+_Gilt ab Version 1.1._ Vorher galt der Treiber des Auslands auch in der Schweiz.
 
 **Begründung:** Wer eine Altersrente bezieht, hat für jedes Kind, das beim eigenen Tod eine Waisenrente beanspruchen
 könnte, Anspruch auf eine Kinderrente (Art. 22ter AHVG); sie läuft bis 18 Jahre, in Ausbildung längstens bis zum
 vollendeten 25. Altersjahr (Art. 25 Abs. 5 AHVG). Die Zahl der Kinderrenten wächst darum mit der Zahl der
-Altersrentnerinnen und Altersrentner und mit dem Anteil, der noch Kinder in diesem Alter hat. Das Alter der Kinder von
-Rentnerinnen und Rentnern ist nicht publiziert. Der Anteil der Personen unter 25 Jahren an der Bevölkerung ist die
-nächste Grösse, die das Modell kennt; er bildet ab, dass weniger Geburten weniger Kinderrenten bedeuten. Schweiz und
-Ausland sind getrennt, weil die Zahl der Altersrenten im Ausland eigenen Regeln folgt
+Altersrentnerinnen und Altersrentner und mit dem Anteil, der noch Kinder in diesem Alter hat. In der Schweiz folgt dieser Anteil
+aus den Geburten nach Alter der Eltern. Für das Ausland gibt es keine solchen Zahlen. Der Anteil der Personen unter 25 Jahren an
+der Bevölkerung ist dort die nächste Grösse, die das Modell kennt; er bildet ab, dass weniger Geburten weniger Kinderrenten
+bedeuten. Schweiz und Ausland sind getrennt, weil die Zahl der Altersrenten im Ausland eigenen Regeln folgt
 ([Entscheid C-6.1 (Verhältnis zu den Renten in der Schweiz)](C-6-renten-im-ausland.md#c-6-1)).
 
 **Quellen:**
@@ -375,7 +397,7 @@ Ausland sind getrennt, weil die Zahl der Altersrenten im Ausland eigenen Regeln 
 
 - Festes Verhältnis zu den Personen unter 25 Jahren: Kinderrenten hängen an Altersrentnerinnen und Altersrentnern,
   nicht an allen Jungen; mit der Alterung wüchse die Zahl der Rentner, ohne dass der Treiber es sieht.
-- Treiber nach dem Alter der Rentner: Das Alter der Kinder von Rentnern ist nicht publiziert.
+- Kinder nach dem Alter der Eltern zählen wie in der Schweiz: Für das Ausland fehlen die Geburten nach Alter der Eltern.
 - Trend des Verhältnisses 2015–2025:
   [Entscheid C-2.9 (Drift der Hinterlassenen- und Kinderrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-9).
 
@@ -383,9 +405,9 @@ Ausland sind getrennt, weil die Zahl der Altersrenten im Ausland eigenen Regeln 
 Zusatzrenten zusammen driften um −1,88 ± 0,06 Prozentpunkte je Jahr Horizont (Methodenbericht, Kapitel
 «Validierung», Tabelle der Drift je Posten; gerechnet von `uv run ahv build-docs`, alle Posten in
 [Entscheid C-2.9 (Drift der Hinterlassenen- und Kinderrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-9)). Je 100
-Altersrenten gab es 2015 1,10 und 2025 1,35 Kinderrenten; der Anteil der Kinder an der Bevölkerung erklärt das nicht,
-möglich ist spätere Vaterschaft. Geldmässig sind die Kinderrenten klein, unter einem Prozent der Ausgaben 2025
-(Kapitel «Validierung»).
+Altersrenten gab es 2015 1,10 und 2025 1,35 Kinderrenten. Der Anteil der Kinder an der Bevölkerung erklärt das nicht, die
+spätere Vaterschaft schon. Darum gilt in der Schweiz [Entscheid C-2.10](C-2-hinterlassenen-und-kinderrenten.md#c-2-10).
+Geldmässig sind die Kinderrenten klein, unter einem Prozent der Ausgaben 2025 (Kapitel «Validierung»).
 
 **Im Modell:** Parameter `child_pension_age_limit`, `child_pension_sum_switzerland_start`,
 `child_pension_sum_abroad_start`. Code: `src/ahv_model/benefits/survivors.py`, Funktion
@@ -537,7 +559,7 @@ scheitern kann. Darum stehen die Treiber fest, bevor die Rückrechnung je Posten
 offen im Bericht. Aus Gründen des Gesetzes bestimmt ist die Grenze der hinterbliebenen Person
 ([Entscheid C-2.1 (Treiber der Witwenrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-1)).
 
-Die Rückrechnung zeigt: Witwen-, Waisen-, Kinder- und Zusatzrenten driften deutlich, die ordentlichen Renten zusammen
+Die Rückrechnung zeigt: Witwen-, Waisen- und Zusatzrenten driften deutlich, die Kinderrenten wenig und die ordentlichen Renten zusammen
 kaum. Bei den Witwen sitzt die Drift ganz beim Teil im Ausland (frühere Gastarbeiter, deren Jahrgänge jetzt
 verwitwen). Waisen-, Kinder- und Zusatzrenten sind je unter einem Prozent der Ausgaben 2025. Der Kalibrierungsfaktor
 skaliert alle Renten gemeinsam; ein eigener Faktor je Posten widerspräche der Regel von höchstens einem Faktor je
@@ -554,9 +576,10 @@ und gegen die Betriebsrechnungen (`bsv_svs_2026_ahv_finanzen`, Blatt «AHV_AVS_2
 - Eigener Kalibrierungsfaktor je Posten: höchstens ein Faktor je Modul.
 
 **Wirkung:** Steigung des Verhältnisses Modell ohne Faktor zur Statistik in Prozentpunkten je Jahr Horizont, mit dem
-gewöhnlichen Standardfehler: Hinterlassenenrenten −0,88 ± 0,26 (Witwen −1,16 ± 0,25, Witwer −0,12 ± 0,25, Waisen
-+1,31 ± 0,34), Kinder- und Zusatzrenten −1,88 ± 0,06 (Zusatzrenten +3,33 ± 0,28), ordentliche Renten zusammen
-+0,02 ± 0,01 (Methodenbericht, Kapitel «Validierung», Tabelle der Drift je Posten; gerechnet von
+gewöhnlichen Standardfehler: Hinterlassenenrenten −0,77 ± 0,18 (Witwen −1,09 ± 0,18, Witwer +0,23 ± 0,18, Waisen
++1,65 ± 0,25), Kinder- und Zusatzrenten −0,29 ± 0,07 (Zusatzrenten +2,83 ± 0,27), ordentliche Renten zusammen
++0,05 ± 0,01. Verglichen wird das Mittel zweier Dezember, wie das Modell ein Jahr zählt
+([Entscheid C-5.8](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)) (Methodenbericht, Kapitel «Validierung», Tabelle der Drift je Posten; gerechnet von
 `uv run ahv build-docs` aus den Läufen `parameters/scenarios/rueckrechnung_2015.yaml` bis `rueckrechnung_2023.yaml`).
 Der Standardfehler nimmt die 30 Punkte als unabhängig und unterschätzt die Unsicherheit darum.
 
@@ -567,6 +590,7 @@ Der Standardfehler nimmt die 30 Punkte als unabhängig und unterschätzt die Uns
 **Regler:** nein; das ist eine Regel des Vorgehens, keine Annahme mit einem Wert.
 
 **Geprüft:** `tests/test_drift.py` (`test_drift_by_pension_item`, `test_drift_of_made_up_pensions`,
+`test_the_sum_of_a_year_from_two_decembers`,
 `test_december_sums_cover_the_years_of_the_cube`, `test_the_four_types_add_up_to_the_total_in_every_year`).
 
 **Festgelegt von:** der KI (Claude).
@@ -637,8 +661,11 @@ Prozentpunkte einer Jahresausgabe.
 - Die Rente je Kind sinkt weiter wie seit 2015 (0,5 Prozent im Jahr): Sie fiele schneller als die Rente der Eltern, und das hat im Gesetz
   keinen Grund.
 
-**Wirkung:** Etwas höhere Ausgaben, weil bis 2035 mehr Kinder Anspruch haben. Ein höheres Referenzalter und eine tiefere
-Altersgrenze der Kinderrenten sparen mehr als vorher.
+**Wirkung:** Etwas höhere Ausgaben, weil bis 2035 mehr Kinder Anspruch haben: 2030 35, 2040 54 und 2070 106 Mio. Franken mehr als mit
+dem Treiber des Auslands. Der Fonds liegt 2040 um 0,8 und 2070 um 2,6 Prozentpunkte einer Jahresausgabe tiefer (Lauf mit
+`child_pension_growth_by_births` = 0 zum Vergleich). Ein höheres Referenzalter und eine tiefere Altersgrenze sparen mehr als vorher.
+Endet die Kinderrente ab 2030 mit 18 statt 25 Jahren, sinken die Ausgaben 2040 um 306 Mio. Franken, und der Fonds liegt 2040 um 3,4 und 2070 um
+13,4 Punkte höher. Mit der früheren Regel waren es 137 Mio. Franken, 1,6 und 6,0 Punkte.
 
 **Im Modell:** Tabellen `births_by_age_of_father` und `births_by_age_of_mother`. Parameter `education_share_at_18`,
 `education_share_decline`, `child_pension_education_age`, `births_all_per_married_birth`,
