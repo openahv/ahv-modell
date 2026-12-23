@@ -21,16 +21,16 @@ begrenzt, und V-1.5 sagt, ab welchem Jahr die Daten eine Prüfung zulassen. Die 
 3. Eine andere Projektion ist kein Beweis; den Ausschlag gibt der Vergleich mit Ist-Zahlen.
 
 **Begründung:** Ohne Schwelle, die vorher feststeht, lässt sich jede Abweichung im Nachhinein als «nahe genug»
-erklären. Die Fachstandards für Modelle verlangen darum, Genauigkeit und Fehlermarge im Voraus festzulegen und die
-Ergebnisse mit diesen Toleranzen zu vergleichen. So halten es die Aufsicht über Modelle in den USA (SR 11-7, S. 13–15;
+erklären. Die Fachstandards für Modelle empfehlen darum, Genauigkeit und Fehlermarge im Voraus festzulegen und die
+Ergebnisse mit diesen Toleranzen zu vergleichen. So halten es die Bankenaufsicht in den USA (SR 11-7, S. 13–15;
 seit 17.4.2026 gilt SR 26-2, das Ergebnisanalyse und Schwellen auf S. 9 weiterführt), das AQuA Book der britischen
 Regierung (Abschnitte 6.2 und 8.2.1) und der Financial Reporting Council (Technical Actuarial Guidance: Models,
 Ziffern 4.13, 5.7 und 5.10).
 
-Die Aufsicht in den USA hält zudem fest, dass die Abweichung von einem Vergleichsmodell nicht heisst, das eigene Modell
-sei falsch; das Vergleichsmodell ist selbst eine Prognose (SR 11-7, S. 13). Der Standard der amerikanischen Aktuare für
-Modelle nennt den Vergleich mit Ist-Werten zuerst und den mit anderen Modellen nur, wo er angebracht ist (ASOP No. 56,
-Abschnitt 3.6.2, Buchstaben a und e), und das Social Security Advisory Board empfiehlt, frühere Projektionen regelmässig
+Die Bankenaufsicht in den USA hielt zudem fest, dass die Abweichung von einem Vergleichsmodell nicht heisst, das eigene Modell
+sei falsch; das Vergleichsmodell ist selbst eine Prognose (SR 11-7, S. 13). SR 26-2 enthält diesen Satz nicht mehr. Der Standard der amerikanischen Aktuare für
+Modelle zählt den Vergleich mit Ist-Werten und den mit anderen Modellen als mögliche Prüfungen auf, ohne Rangfolge (ASOP No. 56,
+Abschnitt 3.6.2, Buchstaben a und e). Die Expertengruppe des Social Security Advisory Board empfiehlt, frühere Annahmen regelmässig
 mit dem Ist zu vergleichen (Technical Panel 2019, Empfehlung 9). Der Bericht über die Administrativuntersuchung zu den
 Finanzperspektiven der AHV bemängelt, dass beim BSV eine solche Rückrechnung fehlte (Rz. 133 und 310). Darum zählt die
 Rückrechnung mehr als der Vergleich mit dem BSV
@@ -64,7 +64,7 @@ Entscheid und ihr Datum trägt, ist eine spätere Änderung sichtbar.
 **Wirkung:** Keine Zahl ändert sich; verfehlte Schwellen bleiben verfehlt und stehen offen da: der Fonds gegen das BSV
 ([Entscheid D-4.6 (Abnahme mit ausgewiesener Abweichung)](D-4-abgleich-mit-dem-bsv.md#d-4-6)), die Einnahmen der
 Rückrechnung ([Entscheid V-2.3 (Prüfschwelle der Rückrechnung und Rechnungslegung)](V-2-rueckrechnung-2015-bis-2025.md#v-2-3))
-und die Schwellen b1 und b3 ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).
+und die Schwelle b1 ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).
 
 **Im Modell:** `validation/tolerances.yaml` (Felder `decision` und `decided` je Schwelle) und
 `validation/vergangenheit.yaml` (Abschnitt `thresholds`). Code `src/ahv_model/validation.py`, Funktionen
@@ -102,7 +102,7 @@ die Untersuchung; ist sie es, behebt ein eigener Entscheid sie mit einer Begrün
 ([Entscheid V-1.3 (Die Vergangenheit prüft, sie eicht nicht)](V-1-grundsaetze.md#v-1-3)).
 
 Auch Abweichungen innerhalb der Schwelle werden veröffentlicht. Sie zeigen Muster, die eine Schwelle allein verdeckt,
-etwa den Verlauf der Ausgaben gegenüber dem BSV, der 2032 am weitesten unter dem BSV liegt und 2040 darüber, alle Jahre
+etwa den Verlauf der Ausgaben gegenüber dem BSV: 2032 liegen sie 0,66 Prozent darunter und 2040 0,69 Prozent darüber, alle Jahre
 innerhalb ±1 Prozent. Wer das Modell prüft, soll selbst urteilen können. Verfehlte Schwellen der Prüfung an der
 Vergangenheit stehen auch dort, wo eilige Leser nachsehen: in der Kurzfassung und bei den Grenzen.
 
@@ -150,7 +150,9 @@ Ergebnis eines Vergleichs mit der Vergangenheit oder mit einer anderen Prognose 
    Gesetz oder Daten, nicht aus dem besseren Treffer.
 2. Eine neue Datenreihe dient der Prüfung; als Eingabe nur mit eigenem Entscheid, wie die Reihe der Grenzgänger ab
    1991 ([Entscheid C-6.4 (Reihe der Grenzgänger ab 1991)](C-6-renten-im-ausland.md#c-6-4)).
-3. Was am Prüfzeitraum selbst gemessen ist, prüft nicht unabhängig; das steht beim Ergebnis.
+3. Was am Prüfzeitraum selbst gemessen ist, prüft nicht unabhängig; das steht beim Ergebnis. Das gilt auch für das Mittel zweier
+   Jahresenden, das an der Rechnung von 2005 bis 2025 gemessen ist
+   ([Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)).
 
 **Begründung:** Ein Modell, dessen Werte so gewählt sind, dass es die Vergangenheit trifft, sieht genau aus und kann
 trotzdem falsch rechnen; der Fehler zeigt sich erst in der Prognose. Diese Überanpassung ist der Kern des Fehlers der
@@ -169,8 +171,8 @@ Mehrwertsteuer bleibt bei drei Vierteln aus dem Gesetz
 ([Entscheid D-1.3 (Mehrwertsteuer im ersten Jahr einer Änderung)](D-1-einnahmen.md#d-1-3)). Die Treiber der
 Hinterlassenen- und Kinderrenten stehen vor dem Test fest, ihre Drift steht offen da
 ([Entscheid C-2.9 (Drift der Hinterlassenen- und Kinderrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-9)). Der
-Kalibrierungsfaktor der Beiträge bleibt, obwohl der Wert 1 die rollierende Rückrechnung in drei von fünf Läufen besser
-träfe ([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4)). Und wo Eingaben am
+Kalibrierungsfaktor der Beiträge bleibt, obwohl die rollierende Rückrechnung mit dem Wert 1 im Mittel näher an der Rechnung läge
+([Entscheid V-1.4 (Kalibrierungsfaktoren und Startwerte)](V-1-grundsaetze.md#v-1-4)). Und wo Eingaben am
 Prüfzeitraum gemessen sind, etwa Trends der Rentenstatistik oder die Faktoren selbst, nennt der Bericht die Fehler nicht
 Vorhersagefehler ([Entscheid V-2.5 (Rollierende Rückrechnung)](V-2-rueckrechnung-2015-bis-2025.md#v-2-5)).
 
@@ -186,12 +188,12 @@ Vorhersagefehler ([Entscheid V-2.5 (Rollierende Rückrechnung)](V-2-rueckrechnun
   Anteil des ersten Jahres der Mehrwertsteuer auf rund 0,62 oder 0,86 setzen: wäre eine Eichung an der Rechnung.
 - Einen Treiber nach seiner Drift wählen, etwa den Trend des Verhältnisses 2015–2025: träfe die Rückrechnung per Bau
   und prüfte nichts.
-- Den Kalibrierungsfaktor der Beiträge auf 1 setzen, weil die Rückrechnung damit besser trifft: wählte den Wert nach
+- Den Kalibrierungsfaktor der Beiträge auf 1 setzen, weil die Rückrechnung damit im Mittel besser trifft: wählte den Wert nach
   dem Ergebnis.
 
 **Wirkung:** In Worten: Die verfehlten Schwellen bleiben verfehlt. Beispiel mit Zahl: In den fünf rollierenden Läufen
-liegen die Beiträge mit dem Kalibrierungsfaktor im Mittel −1,14 Prozent neben der Rechnung, mit dem Wert 1 −0,64
-Prozent, und der Wert 1 trifft in 3 von 5 Läufen besser; der Faktor bleibt (Kapitel «Unklarheiten und Streitpunkte»,
+liegen die Beiträge mit dem Kalibrierungsfaktor im Mittel −1,04 Prozent neben der Rechnung, mit dem Wert 1 −0,54
+Prozent, und der Wert 1 trifft in 2 von 5 Läufen besser; der Faktor bleibt (Kapitel «Unklarheiten und Streitpunkte»,
 Abschnitt «Herleitung des Kalibrierungsfaktors der Beiträge»; gerechnet von `uv run ahv build-docs`).
 
 **Im Modell:** Grundsatz im Kopf von `validation/vergangenheit.yaml`; Kapitel «Validierung», Abschnitt «Prüfung an der
@@ -235,12 +237,14 @@ Tabelle «ohne Kalibrierung».
    der Bericht weist das so aus.
 
 **Begründung:** Die Statistik und die Rechnung messen nicht genau dasselbe. Die Rentenstatistik zeigt den Bestand im
-Dezember, die Rechnung bucht ein ganzes Jahr mit Zu- und Abgängen, Nachzahlungen und Rückforderungen; die Beiträge
+Dezember, die Rechnung bucht ein ganzes Jahr mit Zu- und Abgängen, Nachzahlungen und Rückforderungen. Auch das Mittel zweier Dezember trifft
+die Rechnung darum nicht ganz. Die Beiträge
 folgen nicht genau dem Satz mal dem AHV-pflichtigen Einkommen, weil Selbstständige tiefere Sätze haben und
 Nichterwerbstätige Beiträge zahlen. Ein Faktor am Basisjahr schliesst diesen Unterschied, damit das Modell im Basisjahr
 die Rechnung trifft. So halten es die Fachleute: Das BSV verankert die Beiträge im letzten Abrechnungsjahr; die EU hält
-die implizite Beitragsrate des Basisjahres fest; das britische Government Actuary's Department gleicht die Beiträge an
-das letzte verwendbare Datenjahr an; Kanada leitet seine Faktoren aus dem Vergleich mit Ist-Werten ab und legt sie offen.
+die implizite Beitragsrate des Basisjahres fest; Kanada leitet seine Faktoren aus dem Vergleich mit Ist-Werten ab und legt sie offen. Das
+britische Government Actuary's Department gleicht die Beiträge der Selbstständigen an das letzte verwendbare Datenjahr an. Bei jenen
+der Angestellten nahm es 2021/22 eine Schätzung der Steuerbehörde, weil die Pandemie das letzte Ist-Jahr verzerrt hatte.
 
 Jeder Faktor ist ein eigener, ausgewiesener Parameter der Art «calibration», nie eine Zahl im Code. Ein Faktor je Jahr
 oder als Trend könnte jeden Fehler der Mechanik zudecken; darum ist er ein einziger Wert, und ein Zeitpfad bräuchte
@@ -255,10 +259,11 @@ einer Eingabe (der Faktor der Sterblichkeit, der die Lebenserwartung des Szenari
 [Entscheid A-2.3 (Lebenserwartung bei Geburt steuert die Sterblichkeit)](A-2-altersprofile-und-steuerung.md#a-2-3))
 gleichen keinen Unterschied aus und sind darum keine Kalibrierung.
 
-Was die Rückrechnung zeigt: Beim Faktor der Renten liegt das Verhältnis der gebuchten Renten zum Dezemberbestand mal zwölf in der
-Rückrechnung zwischen 0,9947 und 0,9965, ohne gesicherten Trend. Beim Faktor der Beiträge ist der dauerhafte Teil das
-Mittel 2015–2024 (0,99688, alle Jahre zwischen 0,99659 und 0,99716); 2025 kommt ein Rest von 0,99807 dazu, dessen Ursache nicht
-geklärt ist. In der Rückrechnung schwankt sein Verhältnis mit dem Einkommenspfad, einer Eingabe, nicht mit der Mechanik
+Was die Rückrechnung zeigt: Beim Faktor der Renten liegt das Verhältnis der gebuchten Renten zum Mittel zweier Dezember 2016 bis 2024 zwischen
+1,0032 und 1,0051. In den fünf Läufen der Rückrechnung sinkt es mit dem Horizont um 0,047 ± 0,010 Prozentpunkte je Jahr. Das ist ein kleiner, aber
+gesicherter Trend, knapp unter der Grenze von 0,05. Beim Faktor der Beiträge ist der dauerhafte Teil das
+Mittel 2015–2024 (0,99688, alle Jahre zwischen 0,99659 und 0,99716); 2025 kommt ein Rest von 0,99807 dazu, den zwei Buchungen der neuen
+Rechnungslegung erklären ([Entscheid B-4.3 (Kalibrierungsfaktor der Beiträge)](B-4-beitraege.md#b-4-3)). In der Rückrechnung schwankt sein Verhältnis mit dem Einkommenspfad, einer Eingabe, nicht mit der Mechanik
 von Modul B.
 
 Die Zahlen in Teilregel 5 machen «ohne Trend und ohne Sprung» prüfbar. Eine halbe Prozentpunkt-Spanne ist eng genug,
@@ -280,7 +285,8 @@ aus einer Eingabe der Rückrechnung und nicht aus der Mechanik. Das Ergebnis ste
   (ordentliche Renten 2025); `bsv_svs_2026_rahmendaten` (BSV, Rahmendaten), Blatt «VW_EC_3», Zeile 11 (AHV-pflichtiges
   Einkommen).
 - `gad_quinquennial_review_2020` (Government Actuary's Department, Quinquennial Review of the National Insurance Fund
-  as at April 2020), Anhang E, Ziffern E.9 bis E.14 (S. 43): Beiträge an das letzte verwendbare Datenjahr angeglichen.
+  as at April 2020), Anhang E, Ziffern E.9 bis E.14 (S. 43): Beiträge an das letzte verwendbare Datenjahr angeglichen, jene der
+  Klasse 1 an eine Schätzung der Steuerbehörde (E.9 bis E.12).
 - `frc_tag_models_2024` (Financial Reporting Council, Technical Actuarial Guidance: Models), Ziffer 5.10 (S. 16):
   Anpassungen ausserhalb des Modells auch in ihrer Gesamtheit beurteilen.
 
@@ -294,20 +300,20 @@ aus einer Eingabe der Rückrechnung und nicht aus der Mechanik. Das Ergebnis ste
   als Nebenrechnung der Prüfung an der Vergangenheit.
 - Ohne Faktoren rechnen (Wert 1): Das Modell verfehlte die Rechnung schon im Basisjahr.
 
-**Wirkung:** Mit dem Wert 1 statt des Faktors der Renten läge das Umlageergebnis 2040, 2070 und 2130 um 0,4, 0,4 und 0,5
-Prozentpunkte der Ausgaben tiefer, der Fonds um 6,7, 22,7 und 83,6 Prozentpunkte; mit dem Wert 1 statt des Faktors der
-Beiträge läge das Umlageergebnis um 0,3, 0,3 und 0,4 Prozentpunkte höher, der Fonds um 5,3, 18,9 und 70,7 Prozentpunkte
+**Wirkung:** Mit dem Wert 1 statt des Faktors der Renten läge das Umlageergebnis 2040, 2070 und 2130 um je 0,3
+Prozentpunkte der Ausgaben höher, der Fonds um 4,3, 14,5 und 53,3 Prozentpunkte; mit dem Wert 1 statt des Faktors der
+Beiträge läge das Umlageergebnis um 0,3, 0,3 und 0,4 Prozentpunkte höher, der Fonds um 5,2, 18,6 und 69,7 Prozentpunkte
 (Kapitel «Unklarheiten und Streitpunkte», Tabelle «Alle Annahmen»). Ohne den Faktor der Renten lägen die Ausgaben 2025
-um 0,53 Prozent über der Rechnung. In der Prognose mit dem damaligen Wissen lägen ohne Faktoren 9 statt 7 Fehler
+um 0,34 Prozent unter der Rechnung. In der Prognose mit dem damaligen Wissen lägen ohne Faktoren 6 statt 7 Fehler
 ausserhalb der Schwelle b1, mit den Faktoren des Startjahres ebenfalls 7 (Kapitel «Validierung»). Alle Zahlen rechnet
-`uv run ahv build-docs`. Teilregel 5 über die fünf rollierenden Läufe: Der Faktor der Renten erfüllt sie (27 von 30
-Verhältnissen innerhalb der Spanne, Steigung −0,030 Prozentpunkte je Jahr). Der Faktor der Beiträge verfehlt sie (9 von
-30, Steigung +0,25 Prozentpunkte je Jahr); zur beobachteten Grundlage liegt sein Verhältnis 2015–2023 höchstens 0,22
+`uv run ahv build-docs`. Teilregel 5 über die fünf rollierenden Läufe: Der Faktor der Renten erfüllt sie knapp (27 von 30
+Verhältnissen innerhalb der Spanne, Steigung −0,047 Prozentpunkte je Jahr). Der Faktor der Beiträge verfehlt sie (6 von
+30, Steigung +0,31 Prozentpunkte je Jahr); zur beobachteten Grundlage liegt sein Verhältnis 2015–2023 höchstens 0,22
 Prozentpunkte daneben, die Ursache liegt also in der Eingabe, dem Einkommenspfad, und ist im Kapitel «Unklarheiten und
 Streitpunkte» offen ausgewiesen (Skript `scripts/vergangenheit_nebenrechnungen.py`, Funktion `trend_and_jump`, Werte in
 `validation/vergangenheit_nebenrechnungen.yaml`).
 
-**Im Modell:** Parameter `contribution_calibration` (0,994952) und `pension_calibration` (0,994611). Kapitel
+**Im Modell:** Parameter `contribution_calibration` (0,994952) und `pension_calibration` (1,003481). Kapitel
 «Validierung», Abschnitt «Kalibrierungsfaktoren» (Tabellen der Faktoren und Startwerte und «Modell ohne
 Kalibrierungsfaktoren»). Code `src/ahv_model/back_calculation.py`, Funktionen `without_calibration`,
 `residuals_without_calibration`, `calibration_ratios`, `check_calibration` und `contribution_drift`; die Prüfung der
@@ -543,9 +549,9 @@ die, für die es beobachtete Werte in den Referenzwerten gibt; kommen weitere da
 - Auch Tief und Hoch ablegen: Sie wären als Prognosen lesbar, die sie nicht sind.
 - Nur die Kernzahlen weniger Jahre ablegen: Spätere Fragen, die heute niemand stellt, liessen sich nicht mehr beantworten.
 
-**Wirkung:** keine auf die Kernzahlen; der Basisfall bleibt bitgleich. Die Datei `v1.0.csv` hält zum Beispiel für 2040 einen
-Fonds von 30’946 Mio. Franken und Ausgaben von 86’364 Mio. Franken fest (Lauf des Basisfalls; die Kernzahlen der Läufe
-nennen dieselben Werte). Ein Vergleich mit Ist-Werten ist erst mit dem Ist-Jahr 2026 möglich.
+**Wirkung:** keine auf die Kernzahlen. Die Datei `v1.0.csv` hält zum Beispiel für 2040 einen
+Fonds von 30’946 Mio. Franken und Ausgaben von 86’364 Mio. Franken fest. Version 1.1 rechnet für 2040 mit 25’721 und 86’454 Mio. Franken
+und bekommt eine eigene Datei. Ein Vergleich mit Ist-Werten ist erst mit dem Ist-Jahr 2026 möglich.
 
 **Im Modell:** `validation/prognosen/`; `src/ahv_model/forecast_archive.py` (`build_archive`, `load_archives`, `accuracy_table`,
 `check_archive`); `scripts/prognosen.py` (`--check` schreibt nichts).
