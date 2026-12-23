@@ -1360,6 +1360,7 @@ def test_the_data_files_hold_every_run_and_the_selection_of_sliders(built: Built
         "without_effect": list(web_export.sliders_without_effect()),
         "real_returns": web_export.default_pot_returns(),
         "examples": read_json(folder / "regler.json")["examples"],  # checked in test_web_ux.py
+        "prepared": read_json(folder / "regler.json")["prepared"],  # in test_web_vorab.py
     }
 
 
