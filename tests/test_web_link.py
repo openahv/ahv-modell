@@ -26,7 +26,7 @@ const { isTarget, readSettings, writeSettings } = await import(process.argv[2]);
 const { annahmen, hashes } = JSON.parse(readFileSync(process.argv[3], "utf-8"));
 const answer = hashes.map((hash) => {
   const read = readSettings(annahmen, ["base", "low", "high"], hash);
-  return { target: isTarget(hash), ...read, again: writeSettings(read.scenario, read.values, "1") };
+  return { target: isTarget(hash), ...read, again: writeSettings(annahmen, read.scenario, read.values, "1") };
 });
 console.log(JSON.stringify(answer));
 """
@@ -41,8 +41,8 @@ def read(tmp_path: Path, hashes: list[str]) -> list[dict[str, Any]]:
     parameters: dict[str, Any] = {
         key: {"slider": web_export.slider_entry(p, data)} for key, p in data.parameters.items()
     }
-    first_payment = "solidarity_fund_start_year"
-    parameters[first_payment]["values"] = {"base": data[first_payment].value}
+    for name in ("solidarity_fund_start_year", "reference_age_pass_through_labour"):
+        parameters[name]["values"] = {"base": data[name].value}
     script, content = tmp_path / "read.mjs", tmp_path / "input.json"
     logic = tmp_path / "einstellung.mjs"  # node takes the ending as the sign of a module
     shutil.copyfile(LOGIC, logic)
@@ -104,6 +104,22 @@ def test_an_old_link_with_a_fixed_payout_year_of_the_solidarity_fund_still_holds
         {},
     ]
     assert [answer["dropped"] for answer in answers] == [[], [], [], [], [old], [old]]
+
+
+def test_an_old_link_with_one_pass_through_means_the_claim_and_the_work(tmp_path: Path) -> None:
+    """Before the split one value held for both. A link that names only the claim keeps its result;
+    a new link names both, so moving only the claim leaves the work on its default."""
+    claim, work = "reference_age_pass_through", "reference_age_pass_through_labour"
+    old, both, default, only_work = read(
+        tmp_path,
+        [f"#{claim}=0.8", f"#{claim}=0.8&{work}=0.3", f"#{claim}=0.8&{work}=0.5", f"#{work}=0.7"],
+    )
+    assert old["values"] == {claim: 0.8, work: 0.8}
+    assert both["values"] == {claim: 0.8, work: 0.3}
+    assert default["values"] == {claim: 0.8}
+    assert only_work["values"] == {work: 0.7}
+    for answer in (old, both, default, only_work):
+        assert read(tmp_path, [f"#{answer['again']}"])[0]["values"] == answer["values"]
 
 
 def test_a_link_gives_back_the_settings_it_was_written_from(tmp_path: Path) -> None:

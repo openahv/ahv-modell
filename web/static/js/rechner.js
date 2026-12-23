@@ -87,7 +87,7 @@ const settingId = (scenario, values) => JSON.stringify([scenario, Object.entries
 const hasSettings = () => Object.keys(state.values).length > 0;
 
 function writeAddress() {
-  const hash = writeSettings(state.scenario, state.values, stand.version, rangeQuery);
+  const hash = writeSettings(annahmen, state.scenario, state.values, stand.version, rangeQuery);
   history.replaceState(null, "", hash ? `#${hash}` : location.pathname + location.search);
 }
 

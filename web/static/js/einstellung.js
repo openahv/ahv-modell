@@ -53,6 +53,17 @@ function fromOldPayoutYear(annahmen, query) {
   return Number.isInteger(year) ? readSetting(annahmen.parameters.solidarity_fund_payout_after_years, Math.max(0, year - (own ?? start.values.base))) : null;
 }
 
+// Bis Version 1.0 galt eine Weitergabe für den Bezug der Rente und den Erwerb. Ein Link, der nur jene des Bezugs nennt, ist
+// darum alt und meint beide. Neue Links nennen immer beide (writeSettings); steht der Erwerb auf seiner Vorgabe, ist er
+// keine Einstellung.
+const PASS_THROUGH = "reference_age_pass_through";
+const PASS_THROUGH_LABOUR = "reference_age_pass_through_labour";
+function bothPassThroughs(annahmen, query, values) {
+  if (!(PASS_THROUGH in values)) return;
+  if (!query.has(PASS_THROUGH_LABOUR)) values[PASS_THROUGH_LABOUR] = values[PASS_THROUGH];
+  else if (values[PASS_THROUGH_LABOUR] === annahmen.parameters[PASS_THROUGH_LABOUR]?.values?.base) delete values[PASS_THROUGH_LABOUR];
+}
+
 // Alle Einstellungen und das Ausgangsszenario aus dem Teil einer Adresse nach «#». «v» ist die Version des Modells,
 // mit der der Link entstand. «dropped» nennt die Angaben, die der Rechner weglässt: Regler, die es nicht (mehr) gibt, und
 // Werte, die er nicht lesen kann oder die ausserhalb des Reglerbereichs liegen. Namen von Parametern haben einen
@@ -74,14 +85,17 @@ export function readSettings(annahmen, scenarios, hash) {
     if (setting !== null) values[id] = setting;
     else dropped.push(id);
   }
+  bothPassThroughs(annahmen, query, values);
   return { scenario: scenarios.includes(query.get("s")) ? query.get("s") : "base", values, version: query.get("v"), dropped };
 }
 
-// Der Teil einer Adresse nach «#» für eine Einstellung: Szenario, Version und jeder verstellte Regler.
-export function writeSettings(scenario, values, version, extra = null) {
+// Der Teil einer Adresse nach «#» für eine Einstellung: Szenario, Version und jeder verstellte Regler. «annahmen» gibt die
+// Vorgabe der Weitergabe an den Erwerb, wenn nur jene des Bezugs verstellt ist.
+export function writeSettings(annahmen, scenario, values, version, extra = null) {
   const query = new URLSearchParams();
   if (scenario !== "base") query.set("s", scenario);
   for (const [id, setting] of Object.entries(values)) query.set(id, typeof setting === "number" ? String(setting) : JSON.stringify(setting));
+  if (PASS_THROUGH in values && !(PASS_THROUGH_LABOUR in values)) query.set(PASS_THROUGH_LABOUR, String(annahmen.parameters[PASS_THROUGH_LABOUR].values.base));
   if (extra) extra(query);
   if (Object.keys(values).length) query.set("v", version);
   return query.toString();

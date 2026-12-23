@@ -5,7 +5,7 @@
 # selbst (web_export.calculate); die Zahlen auf den Karten sind darum nie von Hand getippt. Eine Reform beginnt 2030,
 # wie der Rechner sie vorschlägt (`reform: {value, start}`, Entscheid Q-2.13, Punkt 6), ohne `per_year` sofort: Die
 # Beispiele zeigen, wie stark ein Hebel wirkt, nicht die Wirkung einer ausgearbeiteten Reform. «Referenzalter 66»
-# (mit der Weitergabe 0,66, Entscheid C-1.4) und «45 Beitragsjahre» (Entscheid C-3.9) kommen in Schritten. «Ohne 13.
+# (Weitergabe 1 beim Bezug und 0,5 beim Erwerb, Entscheid C-1.4) und «45 Beitragsjahre» (Entscheid C-3.9) kommen in Schritten. «Ohne 13.
 # Altersrente» ist keine Reform, sondern der Vergleich mit einer AHV, die es ohne sie gäbe: Der Wert gilt ab 2026. `upper` ist eine zweite Rechnung mit anderen Werten, die
 # die Karte daneben zeigt (die obere Grenze der Annahme); `explain` ist das Jahr des Satzes, aus dem die Ersparnis
 # besteht. Der Satz zu `upper` steht in ui.yaml unter `beispiel.fonds_oben.<id>`. `enough` beantwortet «Reicht das?»
@@ -19,8 +19,9 @@ examples:
     values:
       reference_age_men: {reform: {value: 66, start: 2030, per_year: 0.25}}
       reference_age_women: {reform: {value: 66, start: 2030, per_year: 0.25}}
-      reference_age_pass_through: 0.66
-    upper: {reference_age_pass_through: 1.0, reference_age_pass_through_labour: 1.0, early_withdrawal_minimum_age_shift: 1.0}
+      reference_age_pass_through: 1.0
+      reference_age_pass_through_labour: 0.5
+    upper: {reference_age_pass_through_labour: 1.0, early_withdrawal_minimum_age_shift: 1.0}
     explain: {year: 2040}
     enough: {year: 2070, neutral_rate: 0.04}
   - id: lohnbeitraege
