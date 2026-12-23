@@ -194,7 +194,7 @@ Einzelne Vergleichsläufe zeigen, wie viel an einer Annahme hängt (Fonds in Pro
 | Lebenserwartung nach 2075 | steigt wie in den Projektionen von UNO und Eurostat | 2130: −264,7 | [L-2.4](entscheidungen/L-2-alternative-parametersaetze.md#l-2-4), [A-3.6](entscheidungen/A-3-nach-dem-amtlichen-horizont.md#a-3-6) |
 | Geburtenziffer | bleibt bei 1,28 statt 1,40 | 2070: −140,6; 2130: −447,6 | [L-2.2](entscheidungen/L-2-alternative-parametersaetze.md#l-2-2) |
 | Mehrwertsteuer | fällt ab 2036 weg | 2040: −9,4 | [D-1.4](entscheidungen/D-1-einnahmen.md#d-1-4) |
-| Schuldzins eines negativen Fonds | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 39,8; −396,2 | [D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5) |
+| Schuldzins, sobald kein Geld mehr angelegt ist | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: 39,8; −396,2 | [D-2.5](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-5) |
 | Reale Rendite nach 2040 | minus 1 Prozentpunkt; plus 1 Prozentpunkt | 2130: −98,8; −98,5 | [D-2.4](entscheidungen/D-2-fonds-und-anlageergebnis.md#d-2-4) |
 
 Die Rendite wirkt wenig, weil im Basisfall ab 2043 kein Geld mehr angelegt ist. Danach zählt der Schuldzins, eine eigene Annahme

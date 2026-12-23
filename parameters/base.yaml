@@ -3717,11 +3717,11 @@ parameters:
       IV-Schuld fällt ein eigener Zins an (Entscheid D-2.6). Der amtliche Pfad endet 2040.
 
   fund_debt_real_interest:
-    label: Realer Schuldzins, wenn das Geld im AHV-Fonds aufgebraucht ist
+    label: Realer Schuldzins, sobald im AHV-Fonds kein Geld mehr angelegt ist
     description: >-
-      Ist das Kapital, das Ertrag bringt (Fonds ohne IV-Schuld plus halbes Umlageergebnis), unter null, ist das Geld
-      aufgebraucht und die Lücke läuft als Schuld auf. Auf dieser Schuld fällt jedes Jahr dieser Zins an, nach Abzug der
-      Teuerung. Er ist eine eigene Annahme: Die Rendite des Vermögens ändert ihn nicht.
+      Ist im Fonds kein Geld mehr angelegt, läuft die Lücke als Schuld auf. Auf ihr fällt jedes Jahr dieser Zins an, nach
+      Abzug der Teuerung. Gemessen wird am Geld, das Ertrag bringt: Fonds ohne die Schuld der IV und ohne das im Betrieb
+      gebundene Geld, plus das halbe Umlageergebnis. Er ist eine eigene Annahme: Die Rendite des Vermögens ändert ihn nicht.
     unit: Anteil pro Jahr (0,02 = 2 %)
     kind: assumption
     set_by: KI (Claude)

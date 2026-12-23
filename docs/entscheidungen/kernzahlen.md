@@ -121,7 +121,7 @@ Empfindlichkeit: reale Rendite nach 2040 plus 1 Prozentpunkt. Datei `parameters/
 
 ### alternative_schuldzins_minus_1
 
-Empfindlichkeit: Schuldzins eines negativen Fonds minus 1 Prozentpunkt. Datei `parameters/scenarios/alternative_schuldzins_minus_1.yaml`, Ausgangsszenario «Basis».
+Empfindlichkeit: Schuldzins minus 1 Prozentpunkt. Datei `parameters/scenarios/alternative_schuldzins_minus_1.yaml`, Ausgangsszenario «Basis».
 
 | Grösse | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -136,7 +136,7 @@ Empfindlichkeit: Schuldzins eines negativen Fonds minus 1 Prozentpunkt. Datei `p
 
 ### alternative_schuldzins_plus_1
 
-Empfindlichkeit: Schuldzins eines negativen Fonds plus 1 Prozentpunkt. Datei `parameters/scenarios/alternative_schuldzins_plus_1.yaml`, Ausgangsszenario «Basis».
+Empfindlichkeit: Schuldzins plus 1 Prozentpunkt. Datei `parameters/scenarios/alternative_schuldzins_plus_1.yaml`, Ausgangsszenario «Basis».
 
 | Grösse | 2030 | 2040 | 2050 | 2070 | 2100 | 2130 |
 |---|---:|---:|---:|---:|---:|---:|
