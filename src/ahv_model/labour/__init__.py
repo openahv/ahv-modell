@@ -218,7 +218,16 @@ def run_labour(
         volume_before, pensioners_before = labour_before_start(
             parameters, population[0], current_law_reference_age[0], commuters[0], short_term[0]
         )
-        volume_of_year = mean_of_year_ends(volume, volume_before)
+        heads, fte_paying = (
+            labour_force(
+                population[:-1],
+                contributing_only(rate[:-1], first_age, first_contributing_age[1:]),
+                first_age,
+            )
+            for rate in (participation, participation_fte)
+        )  # on 1 January: the duty to contribute of the year, the people of the December before
+        on_1_january = labour_volume(heads, fte_paying, (commuters + short_term)[:-1])
+        volume_of_year = mean_of_year_ends(volume, volume_before, on_1_january)
         pensioners_of_year = mean_of_year_ends(pensioners, pensioners_before)
 
     wage_growth = nominal_wage_growth(parameters["inflation"], parameters["real_wage_growth"])
@@ -230,6 +239,7 @@ def run_labour(
         wage_index[:, None] * structural_index,
         parameters.at_start("pensioner_income_mean"),
         parameters.at_start("pensioner_income_below_allowance_share"),
+        parameters.at_start("pensioner_income_threshold"),
     )
     share_men = parameters.at_start("ahv_income_share_men")
     gross_start = gross_income_start(

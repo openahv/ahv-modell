@@ -96,6 +96,9 @@ class SurvivorAndChildPensions:
     widowers_after_ruling : numpy.ndarray
         The additional stock of widowers' pensions after the ruling of the ECHR, part of
         ``widowers`` (decision C-2.3).
+    children_on_1_january : numpy.ndarray
+        Children's pensions of the December before under the age limit of the year,
+        ``[year - 1]`` (decision C-5.8).
     """
 
     widows: np.ndarray
@@ -104,10 +107,17 @@ class SurvivorAndChildPensions:
     children: np.ndarray
     spouses: np.ndarray
     widowers_after_ruling: np.ndarray
+    children_on_1_january: np.ndarray
 
     def stock(self) -> np.ndarray:
         """All groups side by side, ``[year, group]`` in the order of :data:`GROUPS`."""
         return np.stack([getattr(self, group) for group in GROUPS], axis=1)
+
+    def on_1_january(self) -> np.ndarray:
+        """The same on 1 January of every year after the base year, ``[year - 1, group]``."""
+        opening = self.stock()[:-1]
+        opening[:, GROUPS.index("children")] = self.children_on_1_january
+        return opening
 
 
 def survivor_and_child_pensions(
@@ -197,7 +207,7 @@ def survivor_and_child_pensions(
         + after_ruling
     )
     orphans = scaled_with(start("orphan_pension_sum_start"), parent_deaths)
-    in_switzerland, abroad = child_pension_drivers(
+    in_switzerland, abroad, on_1_january = child_pension_drivers(
         parameters, demography, reference_age, current_law, counts
     )
     children = scaled_with(
@@ -206,7 +216,9 @@ def survivor_and_child_pensions(
     spouses = running_off(
         start("spouse_supplement_sum_start"), parameters["spouse_supplement_decline"]
     )
-    return SurvivorAndChildPensions(widows, widowers, orphans, children, spouses, after_ruling)
+    return SurvivorAndChildPensions(
+        widows, widowers, orphans, children, spouses, after_ruling, children[:-1] * on_1_january
+    )
 
 
 def deaths_between(

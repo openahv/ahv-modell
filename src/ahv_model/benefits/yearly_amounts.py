@@ -12,7 +12,12 @@ operating account of the base year (decision C-5.8):
 .. math::
 
     A(t) = \kappa_R \cdot 12 \cdot m_{\min}(t) \cdot \bar Z(t), \qquad
-    \bar Z(t) = \tfrac{1}{2}\,\bigl(Z(t - 1) + Z(t)\bigr)
+    \bar Z(t) = \tfrac{1}{2}\,\bigl(Z^{1}(t) + Z(t)\bigr)
+
+:math:`Z^{1}(t)` is the stock on 1 January: the pensions of the December before under the rules of
+the year. Without a reform it is :math:`Z(t - 1)`; a reform that raises current pensions or that
+lets a cohort draw on 1 January counts for the whole of its first year
+(:func:`old_age_pensions_on_1_january`).
 
 The December before the base year :math:`Z(t_0 - 1)` comes from the statistics
 (:func:`pensions_before_start`). A benefit that starts in the base year or later, such as the
@@ -34,6 +39,7 @@ from ahv_model.parameters import ResolvedParameters
 __all__ = [
     "PensionsBeforeStart",
     "mean_of_year_ends",
+    "old_age_pensions_on_1_january",
     "paid_in_year",
     "pensions_before_start",
     "yearly_amount",
@@ -100,6 +106,51 @@ def pensions_before_start(parameters: ResolvedParameters) -> PensionsBeforeStart
             ]
         ),
     )
+
+
+def old_age_pensions_on_1_january(
+    stock: np.ndarray,
+    raised: np.ndarray,
+    population: np.ndarray,
+    rate: np.ndarray,
+    rate_on_1_january: np.ndarray,
+    level: np.ndarray,
+    reference_age: np.ndarray,
+) -> np.ndarray:
+    r"""Factor from the pensions of the December before to those on 1 January (decision C-5.8).
+
+    A higher cap for all couples raises the current pensions at once. After a fall of the reference
+    age everybody who is old enough draws from 1 January on; after a rise nobody loses a pension.
+
+    Parameters
+    ----------
+    stock : numpy.ndarray
+        :math:`Z_s(a, t)`, pensions in Switzerland in December in minimum pensions,
+        ``[year, sex, age]``.
+    raised : numpy.ndarray
+        The pensions of the December before with the cap of the year, ``[year - 1, sex, age]`` by
+        the age in December.
+    population : numpy.ndarray
+        Persons at 31 December, ``[year, sex, age]``.
+    rate : numpy.ndarray
+        Take-up rate in December, ``[year, sex, age]``.
+    rate_on_1_january : numpy.ndarray
+        Take-up rate of the same cohorts one year younger under the reference age of the year,
+        ``[year, sex, age]`` by the age at the end of the year.
+    level : numpy.ndarray
+        Mean pension in minimum pensions, ``[year, sex, age]``.
+    reference_age : numpy.ndarray
+        Reference age that the take-up follows, ``[year, sex, age]``.
+
+    Returns
+    -------
+    numpy.ndarray
+        Without unit, ``[year - 1, sex]``; exactly 1 without such a reform.
+    """
+    falls = reference_age[1:, :, 1:] < reference_age[:-1, :, :-1]
+    more = np.maximum(rate_on_1_january[1:, :, 1:] - rate[:-1, :, :-1], 0) * falls
+    added = (more * population[:-1, :, :-1] * level[1:, :, 1:]).sum(axis=2)
+    return (raised.sum(axis=2) + added) / stock[:-1].sum(axis=2)
 
 
 def paid_in_year(calibration: np.ndarray, pension: np.ndarray, stock: np.ndarray) -> np.ndarray:

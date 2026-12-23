@@ -471,7 +471,7 @@ R^{\text{obs}}_s(a) & 65 \le a \le 99 \\
 $$ {#eq-basisjahr}
 
 Kein Regler verschiebt die Renten 2025. Gerechnet, nicht
-beobachtet, ist 2025 einzig der Rentenzuschlag der Übergangsgeneration (5 Mio. Franken); er hängt an der Verteilung
+beobachtet, ist 2025 einzig der Rentenzuschlag der Übergangsgeneration (6 Mio. Franken); er hängt an der Verteilung
 der Renten unter 65 Jahren auf die Alter und an den Referenzaltern der Frauen der Jahrgänge 1961–1963. Die Regler
 `reference_age_men` und `reference_age_women` ändern das Basisjahr nicht. Die festen Parameter des Rechts von 2025
 haben keinen Regler; würde man sie ändern, änderte sich in Modul C nur der Rentenzuschlag 2025, über die Referenzalter
@@ -878,13 +878,19 @@ Sterblichkeit der Schweiz.
 ## Renten eines Jahres und Kalibrierung {#sec-jahresmittel}
 
 Die Statistik zählt die Renten im Dezember, ausbezahlt werden sie über das ganze Jahr. Das Modell nimmt darum das Mittel
-der Bestände am Ende des Vorjahres und am Ende des Jahres ([Entscheid C-5.8 (Jahresbeträge aus zwei
+der Bestände am 1. Januar und am Ende des Jahres ([Entscheid C-5.8 (Jahresbeträge aus zwei
 Jahresenden)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8); Codestelle:
 `src/ahv_model/numerics.py`, Funktion `mean_of_year_ends`):
 
 $$
-\bar X(t) = \tfrac{1}{2}\,\bigl(X(t - 1) + X(t)\bigr)
+\bar X(t) = \tfrac{1}{2}\,\bigl(X^{1}(t) + X(t)\bigr)
 $$ {#eq-jahresmittel}
+
+$X^{1}(t)$ ist der Bestand vom Dezember des Vorjahres nach den Regeln, die ab dem 1. Januar gelten. Ohne Reform ist das
+$X(t - 1)$. Trifft eine Reform laufende Renten sofort, zählt sie im ersten Jahr ganz: ein höherer Plafond für alle Ehepaare,
+eine andere Altersgrenze der Kinderrenten oder ein anderer Beginn der Beitragspflicht. Sinkt das Referenzalter, beziehen ab dem
+1. Januar alle, die alt genug sind. Steigt es, verliert niemand eine laufende Rente, und die Ersparnis wächst im Lauf des
+Jahres. Dasselbe gilt für einen Plafond, der nur für neue Renten steigt.
 
 Dieselbe Regel gilt für alles, was über das Jahr fliesst: die Renten jeder Gruppe, die Erwerbstätigen
 ([@eq-lohnsumme]) und die Bevölkerung der Hilflosenentschädigung. Die Renten eines Jahres sind zwölf Monatsrenten mal
@@ -902,7 +908,7 @@ Der einzige Kalibrierungsfaktor $\kappa_R$ = {{< var benefits.calibration >}} ([
 (Kalibrierungsfaktor der Renten)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-2)) sorgt dafür, dass
 die ordentlichen
 Renten 2025 die Betriebsrechnung treffen; die Posten 2025 stimmen darum auf 0,02 Mio. Franken, weil der Faktor auf
-sechs Stellen gespeichert ist. Die Rentenzuschläge der Übergangsgeneration (2025: 5 Mio. Franken) rechnet das Modell
+sechs Stellen gespeichert ist. Die Rentenzuschläge der Übergangsgeneration (2025: 6 Mio. Franken) rechnet das Modell
 eigens und zieht sie vor dem Teilen ab. Woraus der Unterschied
 zwischen der Statistik eines Monats und der Rechnung eines Jahres besteht, weist keine Quelle aus; denkbar sind
 Nachzahlungen, Rückforderungen und Abgrenzungen der Rechnungslegung. Das Basismodell des BSV rechnet mit dem Dezember
@@ -1098,7 +1104,7 @@ Zuschlag enthalten, sagt die Statistik nicht (2025 höchstens 1,3 Prozent der Re
   **Kinderrenten nach dem Alter von Eltern und Kindern** ([Entscheid C-2.10 (Kinderrenten nach dem Alter von Eltern
   und Kindern)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10); Codestelle:
   `src/ahv_model/benefits/children.py`). Wer eine Altersrente bezieht, hat für jedes Kind unter 18 Jahren Anspruch auf
-  eine Kinderrente, in Ausbildung unter der Altersgrenze $L$ = 25 (Art. 22ter und 25 AHVG). Die Zahl dieser Kinder folgt
+  eine Kinderrente, in Ausbildung unter der Altersgrenze $a^{\text{Aus}}$ von 25 Jahren (Art. 22ter und 25 AHVG). Die Zahl dieser Kinder folgt
   aus den Geburten $G_s(a, t)$ nach Alter $a$ der Väter und der Mütter. Ist ein Elternteil heute $a$ Jahre alt und das Kind
   $k$, so war er bei der Geburt $a - k$ Jahre alt:
 
@@ -1118,7 +1124,7 @@ Zuschlag enthalten, sagt die Statistik nicht (2025 höchstens 1,3 Prozent der Re
   $$ {#eq-kinder-anspruch}
 
   $w$ ist der Teil des Jahrgangs, der das Referenzalter erreicht hat. $e(k, t)$ ist 1 bis 17 Jahre und danach der Anteil in
-  Ausbildung $0{,}80 \cdot (1 - 0{,}16)^{k - 18}$, bis unter die Altersgrenze $L(t)$. Es zählt das Referenzalter und nicht der
+  Ausbildung $0{,}80 \cdot (1 - 0{,}16)^{k - 18}$, bis unter die Altersgrenze $a^{\text{Aus}}(t)$. Es zählt das Referenzalter und nicht der
   Bezug, denn während eines Vorbezugs gibt es keine Kinderrente (Art. 40 Abs. 3 AHVG). Die Treiber sind
 
   $$
@@ -1353,8 +1359,10 @@ u_s(a, t) = h(z)\,\pi_s(t)\,d\,\frac{e^{-\delta \max(a - 65,\, 0)}}{\sum_b \sigm
 $$ {#eq-plafond-neue-renten}
 
 Der Rückgang $\delta$ = 0,005 je Altersjahr (Parameter `couple_cap_age_decline`) ist an der Reihe des BSV vom 9. Dezember 2026 ausgerichtet: Die Aufhebung
-nur für neue Renten ab 2030 kostet 234 Mio. Franken im ersten Jahr, 1260 im Jahr 2035 und 2290 im Jahr 2040 (Preise 2025). Das Modell liegt in jedem Jahr
-höchstens 8 Prozent daneben. Die Botschaft vom März 2025 nannte für 2035 noch 1610 Mio. Franken, daraus folgte ein Rückgang von 0,031.
+nur für neue Renten ab 2030 kostet 234 Mio. Franken im ersten Jahr, 1260 im Jahr 2035 und 2290 im Jahr 2040 (Preise 2025). Das BSV zählt den Bestand vom
+Dezember für das ganze Jahr. Gleich gezählt liegt das Modell in jedem Jahr höchstens 8 Prozent daneben. Mit dem Mittel zweier Jahresenden
+([@eq-jahresmittel]) kostet das erste Jahr rund die Hälfte. Die Botschaft vom März 2025 nannte für 2035 noch 1610 Mio. Franken, daraus folgte ein Rückgang
+von 0,031.
 
 Das Zusammenspiel mit dem Verwitwetenzuschlag, der Einkommensteilung und den
 Gutschriften, die Empfindlichkeit und die Tabellen stehen im Entscheid und in `docs/plafonierung.md` (Codestelle:

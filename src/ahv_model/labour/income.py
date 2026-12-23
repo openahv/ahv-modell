@@ -135,12 +135,16 @@ def labour_volume(
 
 
 def exempt_income_per_person(
-    allowance: np.ndarray, income_index: np.ndarray, mean_income: float, share_below: float
+    allowance: np.ndarray,
+    income_index: np.ndarray,
+    mean_income: float,
+    share_below: float,
+    threshold: float,
 ) -> np.ndarray:
     r"""Income of a working pensioner without contributions, mean over all (@eq-freibetrag-mittel).
 
     The incomes :math:`Y` after the reference age are lognormal with the mean :math:`\mu_Y` and the
-    share :math:`p` below the allowance :math:`F_0` of the base year. With
+    share :math:`p` below the allowance :math:`F_0` for which it was measured. With
     :math:`z = \Phi^{-1}(p)`:
 
     .. math::
@@ -165,8 +169,11 @@ def exempt_income_per_person(
     mean_income : float
         :math:`\mu_Y`, in the unit of ``allowance``.
     share_below : float
-        :math:`p`, share of the incomes below the allowance of the base year. With 0 everybody earns
-        at least the allowance, and it is free in full.
+        :math:`p`, share of the incomes below ``threshold``. With 0 everybody earns at least the
+        allowance, and it is free in full.
+    threshold : float
+        :math:`F_0`, the allowance for which :math:`p` was measured, in the unit of ``allowance``.
+        It stays when a setting changes the allowance; the incomes do not follow it.
 
     Returns
     -------
@@ -174,12 +181,18 @@ def exempt_income_per_person(
         :math:`\bar F_s(t)` in the unit of ``allowance``, ``[year, sex]``.
     """
     full = np.broadcast_to(allowance[:, None], income_index.shape)
-    if share_below <= 0 or allowance[0] <= 0:
+    if share_below <= 0:
         return full.copy()
+    if mean_income <= threshold:
+        raise ValueError(
+            "Modul B: Das mittlere Erwerbseinkommen nach dem Referenzalter (pensioner_income_mean) "
+            "muss über dem Freibetrag liegen, zu dem der Anteil darunter gehört "
+            "(pensioner_income_threshold)."
+        )
     normal = NormalDist()
     z = normal.inv_cdf(share_below)
-    spread = z + np.sqrt(z**2 + 2 * np.log(mean_income / allowance[0]))
-    centre = np.log(allowance[0]) - z * spread
+    spread = z + np.sqrt(z**2 + 2 * np.log(mean_income / threshold))
+    centre = np.log(threshold) - z * spread
     cdf = np.vectorize(normal.cdf, otypes=[float])
     exempt = np.zeros(income_index.shape)
     paid = full > 0  # without an allowance nothing is free

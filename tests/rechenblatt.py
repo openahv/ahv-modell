@@ -358,12 +358,32 @@ class Sheet:
 
     # -- C benefits ---------------------------------------------------------------------------------------------------
 
-    def mean_of_ends(self, values: np.ndarray, before: np.ndarray) -> np.ndarray:
-        """Return the mean of the two year ends (@eq-jahresmittel); the last axis is the year."""
+    def mean_of_ends(
+        self, values: np.ndarray, before: np.ndarray, opening: np.ndarray | None = None
+    ) -> np.ndarray:
+        """Return the mean of 1 January and the end of the year (@eq-jahresmittel); the last axis is the year."""
         if not self.number("amounts_from_two_year_ends"):
             return values
-        earlier = np.concatenate([np.asarray(before)[..., None], values[..., :-1]], axis=-1)
+        first = values[..., :-1] if opening is None else opening
+        earlier = np.concatenate([np.asarray(before)[..., None], first], axis=-1)
         return (earlier + values) / 2
+
+    def on_first_day(self, number: np.ndarray, plain: np.ndarray, raised: np.ndarray) -> np.ndarray:
+        """Return the pensions of 1 January over those of the December before [sex, year] (@eq-jahresmittel)."""
+        ceiling, factor = self.path("maximum_pension_factor"), np.ones((2, N))
+        for s in (MEN, WOMEN):
+            for t in range(1, N):
+                held = number[s, :, t - 1]
+                rise = raised[s, :, t]
+                if self.number("couple_cap_new_pensions_only"):  # who draws already stays as is
+                    rise = raised[s, :, t - 1]
+                now = np.sum(held * np.minimum(ceiling[t], plain[s, :, t - 1] * (1 + rise)))
+                falls = self.age_claim[s, 1:, t] < self.age_claim[s, :-1, t - 1]
+                quota = self.first_day_quota[s, 1:, t] - self.quotas[s, :-1, t - 1]
+                people = self.people[s, :-1, t - 1] * falls * np.maximum(quota, 0)
+                now += np.sum(people * self.level[s, 1:, t])
+                factor[s, t] = now / np.sum(held * self.level[s, :, t - 1])
+        return factor
 
     def over_the_year(
         self, volume: np.ndarray, after_age: np.ndarray, commuters: np.ndarray, short: np.ndarray
@@ -523,6 +543,11 @@ class Sheet:
         rate[:, 0] = (number - drawn) / np.sum(people * before[:65, 0])
         share = at_reference * quota[0] + before * rate
         result[WOMEN] = np.where(d <= 0, share, result[WOMEN])
+        reached = np.clip(d, 0, 1)  # on 1 January the same women are one year younger
+        early = np.clip(d + window + self.window_change[WOMEN], 0, 1) - reached
+        self.first_day_quota[WOMEN] = np.where(
+            d <= 1, reached * quota[0] + early * rate, self.first_day_quota[WOMEN]
+        )
         self.at_reference_age = np.where(
             share > 0, at_reference * quota[0] / np.where(share > 0, share, 1), 0
         )
@@ -536,6 +561,7 @@ class Sheet:
         self.quota: list[dict[int, float]] = []
         result = np.zeros((2, 111, N))
         self.uncut = np.zeros((2, 111, N))
+        self.first_day_quota = np.zeros((2, 111, N))
         start = self.people[:, :, 0]
         early_rate_men = 0.0
         for s, sex in enumerate(SEXES):
@@ -566,11 +592,12 @@ class Sheet:
             self.quota.append(quota)
             self.early_rate = early_rate
             points = np.array([quota[d] for d in sorted(quota)])
-            d = AGES[:, None] - self.age_claim[s]
-            after = np.interp(d, np.arange(points.size), points)
-            at_reference = np.clip(d + 1, 0, 1)
-            before = np.clip(d + window + self.window_change[s] + 1, 0, 1) - at_reference
-            result[s] = np.where(d >= 0, after, at_reference * points[0] + before * early_rate)
+            for younger, target in ((1, self.first_day_quota), (0, result)):  # 1 January, December
+                d = AGES[:, None] - younger - self.age_claim[s]
+                after = np.interp(d, np.arange(points.size), points)
+                at_reference = np.clip(d + 1, 0, 1)
+                before = np.clip(d + window + self.window_change[s] + 1, 0, 1) - at_reference
+                target[s] = np.where(d >= 0, after, at_reference * points[0] + before * early_rate)
             self.uncut[s] = (
                 at_reference
                 * points[0]
@@ -647,12 +674,12 @@ class Sheet:
                     level[s, a, t] = min(ceiling[t], level[s, a - 1, t - 1] * ageing[a - 1])
             if s == MEN:
                 level[MEN] = np.minimum(ceiling, level[MEN] * self.later_cut(ageing))
-        level = (
-            np.minimum(ceiling, level * (1 + self.cap_raise(number, level)))
-            if self.cap_on()
-            else level
-        )
+        plain, raised = level, np.zeros((2, 111, N))
+        if self.cap_on():
+            raised = self.cap_raise(number, level)
+            level = np.minimum(ceiling, level * (1 + raised))
         self.number_ch, self.level = number, level
+        self.first_day = self.on_first_day(number, plain, raised)
         self.stock = number * level
         self.stock_ch = self.stock.sum(axis=1)
 
@@ -798,11 +825,14 @@ class Sheet:
         """Return the income free of contributions per working pensioner [sex, year] (@eq-freibetrag-mittel)."""
         limit = self.path("pensioner_allowance")
         below = self.number("pensioner_income_below_allowance_share")
-        mean, start = self.number("pensioner_income_mean"), limit[0]
+        mean, start = (
+            self.number("pensioner_income_mean"),
+            self.number("pensioner_income_threshold"),
+        )
         result = np.zeros((2, N))
         for s in (MEN, WOMEN):
             for t in range(N):
-                if below == 0 or limit[t] == 0 or start == 0:
+                if below == 0 or limit[t] == 0:
                     result[s, t] = limit[t]
                     continue
                 z = NormalDist().inv_cdf(below)
@@ -1057,6 +1087,11 @@ class Sheet:
             additional[t] = additional[t - 1] * (
                 1 - self.number("widower_ruling_exit_rate")
             ) + self.number("widower_ruling_inflow") * 1000 * (below[WOMEN, t] / below[WOMEN, 0])
+        children = scaled(start_of("child_pension_sum_switzerland_start"), entitled) + scaled(
+            start_of("child_pension_sum_abroad_start"), abroad
+        )
+        next_limit = np.r_[limit[1:], limit[-1]]
+        stays = self.children(self.age_run, next_limit)[:-1] / entitled[:-1]
         self.survivors = (
             scaled(start_of("widow_pension_sum_switzerland_start"), below[MEN])
             + scaled(
@@ -1066,19 +1101,24 @@ class Sheet:
             + scaled(level_abroad, count_abroad[WOMEN] * rate_above[WOMEN])
             + additional
             + scaled(start_of("orphan_pension_sum_start"), orphans)
-            + scaled(start_of("child_pension_sum_switzerland_start"), entitled)
-            + scaled(start_of("child_pension_sum_abroad_start"), abroad)
+            + children
             + start_of("spouse_supplement_sum_start")
             * (1 - self.number("spouse_supplement_decline")) ** (YEARS - FIRST)
         )
 
-        # A year: twelve monthly pensions of the mean of two Decembers, calibrated on the accounts of 2025 (@eq-rentensumme).
+        # A year: twelve monthly pensions of the mean of 1 January and December, calibrated on 2025 (@eq-rentensumme).
         calibration = self.number("pension_calibration")
+        december = self.stock_ch + self.stock_abroad + self.stock_migration
         old_age = self.mean_of_ends(
-            (self.stock_ch + self.stock_abroad + self.stock_migration).sum(axis=0),
+            december.sum(axis=0),
             np.array(self.pensions_2024(0, 1)),
+            (december[:, :-1] * self.first_day[:, 1:]).sum(axis=0),
         )
-        others = self.mean_of_ends(self.survivors, np.array(self.pensions_2024(*range(2, 9))))
+        others = self.mean_of_ends(
+            self.survivors,
+            np.array(self.pensions_2024(*range(2, 9))),
+            self.survivors[:-1] + children[:-1] * (stays - 1),
+        )
         self.old_age = calibration * 12 * self.minimum * old_age / 1e6
         self.supplement = self.transition_supplement(ratio[WOMEN, 0])
         self.ordinary = calibration * 12 * self.minimum * (old_age + others) / 1e6 + self.supplement

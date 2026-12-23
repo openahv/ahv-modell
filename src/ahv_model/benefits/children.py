@@ -5,9 +5,9 @@ Method report, chapter «Leistungen», section «Kinderrenten» (`@eq-kinder-bes
 births by age of the father and of the mother (BFS).
 
 An old-age pensioner has a children's pension for each child under 18, or in education under the
-age limit :math:`L` (25). **The number of children** follows from the births by age of the parent.
-Of the parents who had a child in the year :math:`t - k`, those who live on have a child aged
-:math:`k` at the end of the year :math:`t`:
+age limit :math:`a^{\text{Aus}}` (25). **The number of children** follows from the births by age
+of the parent. Of the parents who had a child in the year :math:`t - k`, those who live on have
+a child aged :math:`k` at the end of the year :math:`t`:
 
 .. math::
 
@@ -65,7 +65,7 @@ def child_pension_drivers(
     reference_age: np.ndarray,
     current_law: np.ndarray,
     counts: PensionerCounts,
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Drivers of the children's pensions in Switzerland and abroad (module docstring).
 
     Parameters
@@ -85,6 +85,8 @@ def child_pension_drivers(
     -------
     tuple of numpy.ndarray
         Switzerland and abroad, ``[year]``, in any unit: only the change since the base year counts.
+        Then the factor by which a new age limit changes the pensions of the December before on
+        1 January, ``[year - 1]``; 1 without a change (decision C-5.8).
     """
     limit = parameters["child_pension_age_limit"]
     legal = np.full(len(limit), limit[0])
@@ -96,6 +98,7 @@ def child_pension_drivers(
     growth, growth_abroad = law * young_law, abroad_law * young_law
     reform = counts.switzerland.sum(axis=1) / law * young / young_law
     reform_abroad = counts.abroad.sum(axis=1) / abroad_law * young / young_law
+    on_1_january = young_share(demography, np.append(limit[1:], limit[-1]))[:-1] / young[:-1]
     by_births = parameters.at_start("child_pension_growth_by_births") > 0
     by_age = parameters.at_start("child_pensions_by_parents_age") > 0
     if by_births or by_age:
@@ -104,9 +107,12 @@ def child_pension_drivers(
         if by_births:
             growth = claims_law
         if by_age:
-            reform = claims(parameters, children, reference_age, limit) / claims_law
+            entitled = claims(parameters, children, reference_age, limit)
+            reform = entitled / claims_law
             reform_abroad = reform
-    return growth * reform, growth_abroad * reform_abroad
+            with_new_limit = claims(parameters, children[:-1], reference_age[:-1], limit[1:])
+            on_1_january = with_new_limit / entitled[:-1]
+    return growth * reform, growth_abroad * reform_abroad, on_1_january
 
 
 def young_share(demography: DemographyResults, limit: np.ndarray) -> np.ndarray:
@@ -132,7 +138,7 @@ def claims(
     reference_age : numpy.ndarray
         :math:`a^{R}`, ``[year, sex, age]``.
     limit : numpy.ndarray
-        :math:`L(t)`, ``[year]``.
+        :math:`a^{\text{Aus}}(t)`, age limit, ``[year]``.
 
     Returns
     -------
@@ -140,7 +146,7 @@ def claims(
         :math:`K(t)`, children, ``[year]``.
     """
     reached = np.clip(np.arange(reference_age.shape[2]) - reference_age + 1, 0, 1)
-    child = np.arange(children.shape[3])
+    child = np.arange(children.shape[-1])
     adult = parameters.at_start("child_pension_education_age")
     in_education = parameters.at_start("education_share_at_18") * (
         1 - parameters.at_start("education_share_decline")

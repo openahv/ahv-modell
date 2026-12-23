@@ -474,14 +474,16 @@ Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Weitere Annahmen von Modu
 
 **Frage:** Mit welchem Bestand rechnet das Modell Beträge, die über ein ganzes Jahr fliessen?
 
-**Entscheid:** Das Modell nimmt das Mittel der Bestände am Ende des Vorjahres und am Ende des Jahres. Die Regel gilt für
-Renten und Beiträge gleich.
+**Entscheid:** Das Modell nimmt das Mittel der Bestände am 1. Januar und am Ende des Jahres. Die Regel gilt für Renten und
+Beiträge gleich.
 
-1. Renten: jede Gruppe für sich, mit einem festen Kalibrierungsfaktor von 1,003500.
+1. Renten: jede Gruppe für sich, mit einem festen Kalibrierungsfaktor von 1,003479.
 2. Beiträge: Erwerbsvolumen und Erwerbstätige nach dem Referenzalter.
 3. Hilflosenentschädigung: Bevölkerung nach Altersklassen.
-4. Den Stand am Ende des Jahres vor dem Basisjahr nimmt das Modell aus der Statistik.
-5. Der Entscheid ersetzt C-5.1 und den Punkt zum Jahresende in B-4.1.
+4. Der Bestand am 1. Januar ist jener vom Dezember davor, nach den Regeln des neuen Jahres. Eine Reform, die laufende Renten
+   sofort ändert, zählt darum im ersten Jahr ganz.
+5. Den Stand am Ende des Jahres vor dem Basisjahr nimmt das Modell aus der Statistik.
+6. Der Entscheid ersetzt C-5.1 und den Punkt zum Jahresende in B-4.1.
 
 **Begründung:** Renten und Löhne fliessen über das ganze Jahr, nicht am 31. Dezember. Die Betriebsrechnung zeigt es: Von 2005
 bis 2025 streut das Verhältnis der gebuchten Renten zum Bestand mal zwölf beim Dezember um 0,19 Prozentpunkte, beim Mittel
@@ -511,7 +513,7 @@ Beiträge umzustellen, um 13 Punkte heben. Bei den Beiträgen trennen die Daten 
 - Nur die Renten umstellen: einseitig, siehe Begründung.
 
 **Wirkung:** Der Fonds ändert sich im Basisfall 2040 kaum und liegt 2070 um 3 Punkte tiefer. Die Wirkung eines höheren
-Referenzalters ist im ersten Jahr halb so gross.
+Referenzalters ist im ersten Jahr halb so gross, jene eines höheren Plafonds für alle Renten bleibt gleich.
 
 **Im Modell:** Schalter `amounts_from_two_year_ends`, Parameter `pension_calibration`, Tabellen `pension_sums_by_type` und
 `population_before_start`. Gleichungen `@eq-jahresmittel` und `@eq-rentensumme` im Kapitel «Leistungen», `@eq-lohnsumme` im Kapitel

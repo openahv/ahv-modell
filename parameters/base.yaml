@@ -832,7 +832,8 @@ parameters:
       - {id: entscheid_c_3_11, at: "Entscheid C-3.11"}
     rationale: >-
       Hergeleitet mit scripts/plafonierung.py: So gewählt, dass die Aufhebung nur für neue Renten ab 2030 über die elf Jahre
-      2030 bis 2040 im Mittel am nächsten bei der Reihe des BSV vom 9.12.2026 liegt, auf 0,005 gerundet. Die Botschaft vom
+      2030 bis 2040 im Mittel am nächsten bei der Reihe des BSV vom 9.12.2026 liegt, auf 0,005 gerundet. Verglichen wird mit
+      der Zählweise des BSV, dem Bestand vom Dezember für das ganze Jahr (Entscheid C-5.8). Die Botschaft vom
       März 2025 nannte für 2035 1610 statt 1260 Mio. Franken, daraus folgte früher 0,031. Das BSV hat die Zahl seither zweimal
       tiefer angesetzt.
 
@@ -1559,8 +1560,8 @@ parameters:
     value: 11700
     scenarios: {}
     slider:
-      min: 0
-      max: 20000
+      min: 5000
+      max: 15000
       step: 100
       site:
         offered: false
@@ -1615,8 +1616,8 @@ parameters:
     value: 1668.3
     scenarios: {}
     slider:
-      min: 1000.0
-      max: 2520.0
+      min: 1200.0
+      max: 1900.0
       step: 0.1
       site:
         offered: false
@@ -1763,7 +1764,7 @@ parameters:
     scenarios: {}
     slider:
       min: 60.0
-      max: 65.0
+      max: 64.0
       step: 1.0
       site:
         offered: false
@@ -1826,7 +1827,15 @@ parameters:
     horizon: 2025
     value: 8600
     scenarios: {}
-    slider: {min: 5000, max: 30000, step: 100}
+    slider:
+      min: 5000
+      max: 30000
+      step: 100
+      site:
+        offered: false
+        reason: >-
+          Seit Entscheid C-1.6 ohne Wirkung: Die Quote des Vorbezugs der Frauen ist ein eigener Wert und folgt nicht mehr
+          dem Verhältnis der zwei Zahlen.
     sources:
       - {id: bsv_ahv_statistik_2025, at: "Abschnitt «Vorbezug der AHV-Rente», Text unter Grafik G13 (rund 8 600 Männer im aktuellsten Jahrgang)"}
     rationale: Jahrgang 1959, letzter vollständig beobachteter Jahrgang der Männer (AHV-Statistik 2025).
@@ -1840,7 +1849,15 @@ parameters:
     horizon: 2025
     value: 7100
     scenarios: {}
-    slider: {min: 0, max: 30000, step: 100}
+    slider:
+      min: 0
+      max: 30000
+      step: 100
+      site:
+        offered: false
+        reason: >-
+          Seit Entscheid C-1.6 ohne Wirkung: Die Quote des Vorbezugs der Frauen ist ein eigener Wert und folgt nicht mehr
+          dem Verhältnis der zwei Zahlen.
     sources:
       - {id: bsv_ahv_statistik_2025, at: "Abschnitt «Vorbezug der AHV-Rente», Text unter Grafik G13 (rund 7 100 Frauen im aktuellsten Jahrgang)"}
     rationale: Jahrgang 1960, letzter vollständig beobachteter Jahrgang der Frauen (AHV-Statistik 2025).
@@ -2219,7 +2236,15 @@ parameters:
     horizon: 2025
     value: 38112
     scenarios: {}
-    slider: {min: 10000, max: 45000, step: 1}
+    slider:
+      min: 38000
+      max: 45000
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Startwert der Statistik: Zahl und Summe der Renten unter 65 Jahren gehören zusammen. Einzeln verschoben ergeben sie
+          bald keine mögliche Rente der Frauen im Vorbezug (Entscheid C-1.6).
     sources:
       - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Anzahl Renten», Jahr «2025» (1 007 429)"}
       - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «Alter - Total», Beobachtungseinheit «Anzahl Renten», Jahr «2025» (969 317, nur ab 65 Jahren)"}
@@ -2247,7 +2272,15 @@ parameters:
     horizon: 2025
     value: 68277.027
     scenarios: {}
-    slider: {min: 0.0, max: 200000.0, step: 0.001}
+    slider:
+      min: 60000.0
+      max: 70000.0
+      step: 0.001
+      site:
+        offered: false
+        reason: >-
+          Startwert der Statistik: Zahl und Summe der Renten unter 65 Jahren gehören zusammen. Einzeln verschoben ergeben sie
+          bald keine mögliche Rente der Frauen im Vorbezug (Entscheid C-1.6).
     sources:
       - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Rententyp «Altersrente», Wohnsitzstaat (Kategorie) «Schweiz», Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025» (1 991 457,060)"}
       - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Frau», Alter «Alter - Total», Beobachtungseinheit «Rentensumme in tausend Franken», Jahr «2025» (1 923 180,033)"}
@@ -3411,7 +3444,7 @@ parameters:
     no_alternative: >-
       Eichung im Basisjahr 2025 an der Betriebsrechnung, zeitlich fest. Alternative mit Wirkung: Wert 1 (ohne
       Faktor) in «Alle Annahmen». Drift in der Rückrechnung: Kapitel «Validierung».
-    value: 1.003500
+    value: 1.003479
     scenarios: {}
     slider: {min: 0.985, max: 1.015, step: 0.000001}
     sources:
@@ -3423,9 +3456,9 @@ parameters:
     rationale: >-
       Einziger Kalibrierungsfaktor von Modul C, zeitlich fest (Entscheide C-5.2 und V-1.4). Das Modell rechnet
       aus der AHV-Statistik 51 905,39 Mio. Franken Renten für 2025 (Mittel der Bestände vom Dezember 2024 und 2025,
-      gemessen in Minimalrenten, mal zwölf Monatsrenten) und 5,01 Mio. Franken Rentenzuschläge, die es eigens
-      rechnet; gebucht sind 52 092,06 Mio. Franken ordentliche Renten. (52 092,06 − 5,01) / 51 905,39 = 1,003500.
-      Mit dem Dezember allein wären es 0,994611, und der Faktor hinge am Wachstum des Bestands im Jahr 2025
+      gemessen in Minimalrenten, mal zwölf Monatsrenten) und 6,10 Mio. Franken Rentenzuschläge, die es eigens
+      rechnet; gebucht sind 52 092,06 Mio. Franken ordentliche Renten. (52 092,06 − 6,10) / 51 905,39 = 1,003479.
+      Mit dem Dezember allein wären es 0,994590, und der Faktor hinge am Wachstum des Bestands im Jahr 2025
       (Entscheid C-5.8). Woraus der Rest besteht, weist keine Quelle aus; denkbar sind Nachzahlungen,
       Rückforderungen und Abgrenzungen der Rechnungslegung.
 
@@ -3435,7 +3468,7 @@ parameters:
       Mit 1 rechnet das Modell alles, was über das Jahr fliesst (Renten, Einkommen, Freibeträge,
       Hilflosenentschädigung), mit dem Mittel der Bestände am Ende des Vorjahres und am Ende des Jahres. Mit 0
       gilt der Bestand vom 31. Dezember für das ganze Jahr, wie vorher. Der Kalibrierungsfaktor der Renten gehört
-      zu diesem Wert: 1,003500 mit 1 und 0,994611 mit 0.
+      zu diesem Wert: 1,003479 mit 1 und 0,994590 mit 0.
     unit: 1 = ein, 0 = aus
     kind: assumption
     set_by: KI (Claude)
@@ -4729,6 +4762,32 @@ parameters:
     rationale: >-
       Der Bundesrat nennt den Anteil aus einer Studie mit verknüpften Registerdaten. Annahme: Er gilt auch im
       Basisjahr 2025 und für Männer und Frauen gleich.
+
+  pensioner_income_threshold:
+    label: Freibetrag, zu dem der Anteil der Einkommen darunter gehört
+    description: >-
+      Der Anteil von 62 Prozent gilt für den Freibetrag von 16 800 Franken. Ändert jemand den Freibetrag, bleiben
+      die Einkommen gleich, und das Modell rechnet aus, wie viele neu darunter liegen.
+    unit: Mio. Franken pro Person und Jahr (0,0168 = 16 800 Franken)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Gehört zum gemessenen Anteil von 62 Prozent.
+    value: 0.0168
+    scenarios: {}
+    slider:
+      min: 0.0144
+      max: 0.0174
+      step: 0.0006
+      site:
+        offered: false
+        reason: >-
+          Bezug einer Statistik, keine Stellgrösse einer Reform. Der Freibetrag selbst hat einen Regler.
+    sources:
+      - {id: entscheid_b_4_5, at: "Entscheid B-4.5"}
+      - {id: ahvv_2026, at: "Art. 6quater Abs. 1, S. 8 (Freibetrag von 16 800 Franken im Jahr)"}
+    rationale: >-
+      Der Freibetrag ist seit der Studie, aus der die 62 Prozent stammen, gleich geblieben (Entscheid B-4.5).
 
   pensioner_income_mean:
     label: Mittleres Erwerbseinkommen nach dem Referenzalter

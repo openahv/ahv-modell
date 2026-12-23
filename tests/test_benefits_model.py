@@ -683,10 +683,15 @@ IN_FORCE_IN_THE_BASE_YEAR = {
     "transition_supplement_mean",
     "transition_supplement_early_share",
     "transition_supplement_contribution_ratio",
+    "women_take_up_rule",
+    "widows_in_old_age_statistics",
+    "widows_in_old_age_statistics_mean",
+    "amounts_from_two_year_ends",
 }
 """Legal values and assumptions that also hold in 2025: amounts and limits of the law and the
 supplement of the transition cohorts, which is paid since 2025 (the share of 2026 belongs to the
-cohort 1961, paid in 2025 already). A slider on another time path, such as the 13th old-age
+cohort 1961, paid in 2025 already), the widows among the women from 65 on (Entscheid C-1.6) and the
+rule for yearly amounts, to which the calibration factor belongs (Entscheid C-5.8). A slider on another time path, such as the 13th old-age
 pension, leaves the base year alone."""
 
 

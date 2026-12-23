@@ -63,6 +63,11 @@ NEW_ONLY_2026 = dict(
 9 December 2026, source ``bsv_fp_24078_2026``). It replaces the figures of March 2025."""
 DECLINE_STEP = 0.005
 """The age profile is rounded to this step: the fit is flat."""
+AS_THE_BSV_COUNTS = (("amounts_from_two_year_ends", 0.0), ("pension_calibration", 0.994590))
+"""The BSV counts the pensions of December for the whole year: 234 million francs in the first year
+and only 188 more in the second. The comparison with its series counts in the same way, with the
+calibration factor that belongs to it (Entscheid C-5.8). Otherwise the age profile would make up for
+the other way of counting."""
 """Extra expenditure of lifting the cap only for new pensions, million francs at prices of 2023
 (same place, S. 59, tables 19 and 20)."""
 
@@ -308,10 +313,17 @@ def new_only_share(decline: float | None = None) -> pd.Series:
     )
 
 
+def new_only_as_the_bsv_counts(decline: float) -> pd.Series:
+    """Cost of lifting the cap only for new pensions, December times twelve, prices of 2025."""
+    column = "expenditure_2025_prices"
+    lever = (("couple_cap_new_pensions_only", 1.0), ("couple_cap_age_decline", decline))
+    base = yearly_with(1.5, AS_THE_BSV_COUNTS)
+    return yearly_with(2.0, (*lever, *AS_THE_BSV_COUNTS))[column] - base[column]
+
+
 def distance_to_the_bsv(decline: float) -> float:
     """Root mean square of the relative deviation from the series of the BSV, 2030 to 2040."""
-    column = "expenditure_2025_prices"
-    cost = new_only(2.0, decline)[column] - yearly("{}")[column]
+    cost = new_only_as_the_bsv_counts(decline)
     ratio = np.array([cost[year] / value for year, value in NEW_ONLY_2026.items()])
     return float(np.sqrt(np.mean((ratio - 1) ** 2)))
 

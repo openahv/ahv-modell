@@ -15,7 +15,7 @@ ALLOWANCE, MEAN, BELOW = 16_800.0, 30_000.0, 0.62
 
 def exempt(allowance: list[float], index: list[float], below: float = BELOW) -> np.ndarray:
     both = np.column_stack([index, index])
-    return exempt_income_per_person(np.array(allowance), both, MEAN, below)[:, 0]
+    return exempt_income_per_person(np.array(allowance), both, MEAN, below, ALLOWANCE)[:, 0]
 
 
 def test_the_mean_of_income_or_allowance_by_simulation() -> None:

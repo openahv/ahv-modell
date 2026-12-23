@@ -1292,9 +1292,10 @@ def expenditure_with_flat_thirteenth(yearly: pd.DataFrame, twelfths: np.ndarray)
     numpy.ndarray
         The expenditure by year, in million francs.
     """
-    old_age = yearly["old_age_pensions_switzerland"].to_numpy(dtype=float) + yearly[
-        "old_age_pensions_abroad"
-    ].to_numpy(dtype=float)
+    items = ("switzerland", "abroad", "migration")
+    old_age = (
+        yearly[[f"old_age_pensions_{name}" for name in items]].to_numpy(dtype=float).sum(axis=1)
+    )
     flat = thirteenth_pension(twelfths, old_age, np.zeros(len(old_age)))
     return (
         yearly["expenditure"].to_numpy(dtype=float)

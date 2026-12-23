@@ -92,6 +92,7 @@ from ahv_model.benefits.women_take_up import (
 )
 from ahv_model.benefits.yearly_amounts import (
     mean_of_year_ends,
+    old_age_pensions_on_1_january,
     paid_in_year,
     pensions_before_start,
 )
@@ -343,10 +344,28 @@ def run_benefits(
         widowers = GROUPS.index("widowers")
         growth = before.others[widowers] / other_stock[0, widowers]
         after_ruling = mean_of_year_ends(after_ruling, after_ruling[0] * growth)
-        old_age_items = mean_of_year_ends(
-            old_age_items, np.append(before.old_age, contribution_years[0])
+        raised = lifted(
+            levels.by_cohort[:-1], lift.on_1_january, parameters["maximum_pension_factor"][1:]
         )
-        other_stock = mean_of_year_ends(other_stock, before.others)
+        step = old_age_pensions_on_1_january(
+            stock,
+            recipients[:-1] * raised,
+            population,
+            rate,
+            take_up_rate(
+                take_up.profile, take_up.first_offset, offset - 1, window_extension, early
+            ),
+            by_cohort,
+            followed,
+        )
+        # Switzerland, abroad and the years of who migrates: the same factor by sex.
+        by_group = np.tile(step, old_age_items.shape[1] // step.shape[1])
+        old_age_items = mean_of_year_ends(
+            old_age_items,
+            np.append(before.old_age, contribution_years[0]),
+            old_age_items[:-1] * by_group,
+        )
+        other_stock = mean_of_year_ends(other_stock, before.others, survivors.on_1_january())
         parts = {name: mean_of_year_ends(part, part[0]) for name, part in parts.items()}
         population_before = population_before_start(parameters, population[0])
 

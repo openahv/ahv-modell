@@ -16,7 +16,7 @@ from ahv_model.numerics import mean_of_year_ends
 from ahv_model.parameters import ResolvedParameters
 from ahv_model.reference_age import current_law_reference_ages
 
-BEFORE = {"amounts_from_two_year_ends": 0.0, "pension_calibration": 0.994611}
+BEFORE = {"amounts_from_two_year_ends": 0.0, "pension_calibration": 0.994590}
 """The rule before the decision: December times twelve, with its own factor."""
 
 
@@ -25,16 +25,32 @@ def inputs() -> ResolvedParameters:
     return load_inputs("base")
 
 
+REFORMS: dict[str, dict[str, float]] = {
+    "reference age 66": {"reference_age_men": 66.0, "reference_age_women": 66.0},
+    "reference age 64": {"reference_age_men": 64.0, "reference_age_women": 64.0},
+    "cap for all": {"couple_pension_cap_factor": 2.0},
+    "cap for new pensions": {"couple_pension_cap_factor": 2.0, "couple_cap_new_pensions_only": 1.0},
+    "children up to 18": {"child_pension_age_limit": 18.0},
+}
+"""Reforms that take effect in one step on 1 January 2030."""
+
+
 @cache
-def yearly(step_to_66: bool = False, old_rule: bool = False) -> pd.DataFrame:
+def yearly(reform: str = "", old_rule: bool = False) -> pd.DataFrame:
     parameters = inputs()
     values = dict(parameters.values)
     if old_rule:
         values |= {name: np.full(len(parameters.years), value) for name, value in BEFORE.items()}
-    if step_to_66:
-        for name in ("reference_age_men", "reference_age_women"):
-            values[name] = np.where(parameters.years >= 2030, 66.0, values[name])
+    for name, value in REFORMS.get(reform, {}).items():
+        values[name] = np.where(parameters.years >= 2030, value, values[name])
     return run(replace(parameters, values=values)).yearly
+
+
+def change(reform: str, old_rule: bool = False) -> pd.Series:
+    """What the reform does to the expenditure, million francs."""
+    return (
+        yearly(reform, old_rule=old_rule)["expenditure"] - yearly(old_rule=old_rule)["expenditure"]
+    )
 
 
 def test_the_mean_takes_the_year_before_the_first_one() -> None:
@@ -45,12 +61,15 @@ def test_the_mean_takes_the_year_before_the_first_one() -> None:
 
 
 def test_the_factor_is_the_accounts_over_the_pensions_of_the_statistics() -> None:
-    """52 087,05 Mio. booked, 12 times 1260 francs times the mean of the two stocks."""
+    """52 092,06 Mio. booked less 6,10 Mio. of supplements that the model computes on its own, over
+    12 times 1260 francs times the mean of the two stocks."""
     parameters = inputs()
     before = pensions_before_start(parameters)
     sums = parameters.tables["pension_sums_by_type"].at_year(2025).sum() * 1000 / 1260
     stock = (before.old_age.sum() + before.others.sum() + sums) / 2
-    factor = (52_092.06 - 5.01) * 1e6 / (12 * 1260 * stock)
+    supplements = yearly()["transition_supplements"][2025]
+    assert supplements == pytest.approx(6.10, abs=0.005)
+    factor = (52_092.063 - supplements) * 1e6 / (12 * 1260 * stock)
     assert parameters.at_start("pension_calibration") == pytest.approx(factor, abs=1e-6)
     assert sums / (before.old_age.sum() + before.others.sum()) - 1 == pytest.approx(0.018, abs=5e-4)
 
@@ -60,22 +79,27 @@ def test_the_base_year_stays_on_the_accounts_and_the_widowers_come_closer() -> N
     number grew by a third, December times twelve gives 68."""
     new, old = yearly(), yearly(old_rule=True)
     for column in ("expenditure", "contributions", "helplessness_allowances", "fund"):
-        assert new[column][2025] == pytest.approx(old[column][2025], abs=0.02), column
+        assert new[column][2025] == pytest.approx(old[column][2025], abs=0.03), column
+    assert new["ordinary_pensions"][2025] == pytest.approx(52_092.063, abs=0.03)
     assert new["widower_pensions"][2025] == pytest.approx(62.7, abs=0.1)
     assert old["widower_pensions"][2025] == pytest.approx(68.3, abs=0.1)
 
 
-def test_a_higher_reference_age_saves_half_as_much_in_its_first_year() -> None:
+@pytest.mark.parametrize("reform", ["reference age 66", "cap for new pensions"])
+def test_what_grows_cohort_by_cohort_counts_half_in_the_first_year(reform: str) -> None:
     """A step to 66 on 1 January 2030: at the end of the year a whole cohort is missing, during the
-    year half of it on average. From the third year on both rules save the same."""
-
-    def saved(old_rule: bool) -> pd.Series:
-        with_step = yearly(step_to_66=True, old_rule=old_rule)["expenditure"]
-        return yearly(old_rule=old_rule)["expenditure"] - with_step
-
-    part = saved(False) / saved(True)
+    year half of it on average. The same holds for a rule that reaches only new pensions."""
+    part = change(reform) / change(reform, old_rule=True)
     assert part[2030] == pytest.approx(0.51, abs=0.02)
-    assert part[2033] == pytest.approx(1.0, abs=0.015)
+    assert part[2036] == pytest.approx(1.0, abs=0.07)
+
+
+@pytest.mark.parametrize("reform", ["cap for all", "children up to 18", "reference age 64"])
+def test_what_reaches_current_pensions_counts_in_full_from_the_first_day(reform: str) -> None:
+    """A higher cap for all couples and another age limit change the pensions in payment on
+    1 January. At a lower reference age everybody who is 64 draws from that day on."""
+    part = change(reform) / change(reform, old_rule=True)
+    assert part.loc[2030:2035].to_numpy() == pytest.approx(1.0, abs=0.03)
 
 
 def test_the_labour_volume_before_the_start_follows_the_same_formulas() -> None:

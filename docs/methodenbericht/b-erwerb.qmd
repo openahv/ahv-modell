@@ -268,7 +268,8 @@ Referenzalter)](../entscheidungen/B-4-beitraege.md#b-4-5); Codestelle: `src/ahv_
 `exempt_income_per_person`). Frei ist höchstens das eigene Einkommen. 62 Prozent der Erwerbseinkommen nach dem
 Referenzalter liegen unter dem Freibetrag (Bericht des Bundesrates vom 16.12.2022, S. 19), das Mittel ist rund 30 000
 Franken (Annahme). Das Modell nimmt für diese Einkommen $Y$ eine Lognormalverteilung mit dem Mittel $\mu_Y$ und dem Anteil
-$p$ unter dem Freibetrag des Basisjahres. Sie wachsen mit den Löhnen und dem Strukturfaktor,
+$p$ unter dem Freibetrag $F_0$ von 16 800 Franken, für den er gemessen ist. Ändert jemand den Freibetrag, bleiben die
+Einkommen gleich. Sie wachsen mit den Löhnen und dem Strukturfaktor,
 $g_s(t) = I_L(t)\,I_{S,s}(t)$. Frei ist je Person das Mittel
 
 $$
@@ -280,8 +281,8 @@ $$ {#eq-freibetrag-mittel}
 mit der Verteilungsfunktion $\Phi$ der Standardnormalverteilung und
 
 $$
-z = \Phi^{-1}(p), \qquad s_Y = z + \sqrt{z^2 + 2 \ln\bigl(\mu_Y / F^{\text{frei}}(t_0)\bigr)}, \qquad
-m_Y = \ln F^{\text{frei}}(t_0) - z\, s_Y .
+z = \Phi^{-1}(p), \qquad s_Y = z + \sqrt{z^2 + 2 \ln(\mu_Y / F_0)}, \qquad
+m_Y = \ln F_0 - z\, s_Y .
 $$ {#eq-freibetrag-verteilung}
 
 Mit $p$ = 0,62 und $\mu_Y$ = 30 000 Franken sind $s_Y$ = 1,425 und der Median 10 871 Franken. 2025 sind im Mittel 10 329
@@ -518,7 +519,7 @@ Jede Annahme ist ein Parameter mit Quelle, Fundstelle und Regler; die Werte steh
 | `ahv_income_start` | AHV-pflichtige Einkommen 2025 | amtlich | [B-4.1](../entscheidungen/B-4-beitraege.md#b-4-1) | @eq-lohnsumme |
 | `ahv_income_share_men` | Anteil der Männer an diesen Einkommen | Annahme (Wert 2023 gilt 2025) | [B-1.2](../entscheidungen/B-1-loehne.md#b-1-2) | @eq-lohnsumme |
 | `pensioner_allowance` | Freibetrag nach dem Referenzalter | amtlich (Verordnung) | [B-4.2](../entscheidungen/B-4-beitraege.md#b-4-2) | @eq-freibetrag |
-| `pensioner_income_below_allowance_share`, `pensioner_income_mean` | Einkommen nach dem Referenzalter: Anteil unter dem Freibetrag, Mittel | Annahme | [B-4.5](../entscheidungen/B-4-beitraege.md#b-4-5) | @eq-freibetrag-mittel |
+| `pensioner_income_below_allowance_share`, `pensioner_income_threshold`, `pensioner_income_mean` | Einkommen nach dem Referenzalter: Anteil unter dem Freibetrag, dieser Freibetrag, Mittel | Annahme | [B-4.5](../entscheidungen/B-4-beitraege.md#b-4-5) | @eq-freibetrag-mittel |
 | `contribution_rate_employee`, `contribution_rate_employer` | Beitragssatz | amtlich (Gesetz) | [B-4.1](../entscheidungen/B-4-beitraege.md#b-4-1) | @eq-beitraege |
 | `contribution_calibration` | Kalibrierungsfaktor $\kappa_C$ | Kalibrierung | [B-4.3](../entscheidungen/B-4-beitraege.md#b-4-3), [V-1.4](../entscheidungen/V-1-grundsaetze.md#v-1-4) | @eq-kalibrierung |
 

@@ -91,6 +91,7 @@ ADDITIONAL_SETS = (
     "alternative_mwst_trend_2015_2025",
     "lebenserwartung_bfs_periodentafeln",
     "sterblichkeit_plateau_0_5",
+    "iv_zins_1_ab_2027",
 )
 """Additional parameter sets in ``parameters/scenarios/`` shown in the chapter «Unsicherheit», in
 display order (Entscheid L-2.1 (Wirkung der Parametersätze und Tabelle «Alle Annahmen»))."""

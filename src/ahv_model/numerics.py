@@ -81,15 +81,19 @@ def solve_increasing(
     raise ArithmeticError("Gleichung nicht gelöst: Zielwert nicht erreichbar oder keine Zahl")
 
 
-def mean_of_year_ends(stock: np.ndarray, before: np.ndarray | None = None) -> np.ndarray:
-    r"""Mean of the stocks at the end of the previous year and of the year (@eq-jahresmittel).
+def mean_of_year_ends(
+    stock: np.ndarray, before: np.ndarray | None = None, opening: np.ndarray | None = None
+) -> np.ndarray:
+    r"""Mean of the stocks at both ends of the year (@eq-jahresmittel).
 
     .. math::
 
-        \bar Z(t) = \tfrac{1}{2}\,\bigl(Z(t - 1) + Z(t)\bigr)
+        \bar Z(t) = \tfrac{1}{2}\,\bigl(Z^{1}(t) + Z(t)\bigr)
 
     What flows over a year (pensions, wages) follows the stock of the whole year, not the one of
-    its last day (Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)).
+    its last day (Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)). :math:`Z^{1}(t)` is the
+    stock on 1 January: the one of the December before under the rules of the year :math:`t`.
+    Without a reform it is :math:`Z(t - 1)`.
 
     Parameters
     ----------
@@ -98,6 +102,10 @@ def mean_of_year_ends(stock: np.ndarray, before: np.ndarray | None = None) -> np
     before : numpy.ndarray, optional
         :math:`Z(t_0 - 1)`, the stock at the end of the year before the base year, ``[...]``. By
         default zero, for a benefit that starts in the base year or later.
+    opening : numpy.ndarray, optional
+        :math:`Z^{1}(t)` for every year after the base year, ``[year - 1, ...]``. By default the
+        stock at the end of the year before. A reform that changes current pensions on 1 January
+        needs it, or its first year would count half.
 
     Returns
     -------
@@ -105,7 +113,7 @@ def mean_of_year_ends(stock: np.ndarray, before: np.ndarray | None = None) -> np
         :math:`\bar Z(t)`, in the shape and the unit of ``stock``.
     """
     previous = np.zeros(stock.shape)
-    previous[1:] = stock[:-1]
+    previous[1:] = stock[:-1] if opening is None else opening
     if before is not None:
         previous[0] = before
     return (previous + stock) / 2

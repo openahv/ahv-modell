@@ -214,6 +214,10 @@ class CapLift:
     """Rise of the new pension, ``[year, sex]``."""
     mean: np.ndarray
     """Mean over the pension sum, ``[year, sex]``."""
+    on_1_january: np.ndarray
+    """Rise under the rule of the year for the pensions of the December before, ``[year - 1, sex]``
+    or ``[year - 1, sex, age in December]``. A raise for new pensions only leaves them as they are
+    (Entscheid C-5.8)."""
 
 
 def lift_of_new_pensions(
@@ -280,7 +284,7 @@ def cap_lift(parameters: ResolvedParameters, stock: np.ndarray, entry_age: int) 
     lift = couple_cap_lift(parameters)
     only_new = parameters["couple_cap_new_pensions_only"]
     if not np.any(only_new) or not np.any(lift):
-        return CapLift(lift, lift, lift)
+        return CapLift(lift, lift, lift, lift[1:])
     undone = share_undone(
         parameters["couple_pension_cap_factor"],
         parameters.at_start("couple_pension_cap_factor"),
@@ -292,7 +296,8 @@ def cap_lift(parameters: ResolvedParameters, stock: np.ndarray, entry_age: int) 
     limited = lift_of_new_pensions(lift, undone, stock, entry_age, decline)
     by_cohort = (1.0 - share) * lift[:, :, None] + share * limited
     mean = (stock * by_cohort).sum(axis=2) / stock.sum(axis=2)
-    return CapLift(by_cohort, by_cohort[:, :, entry_age], mean)
+    on_1_january = (1.0 - share[1:]) * lift[1:, :, None] + share[1:] * limited[:-1]
+    return CapLift(by_cohort, by_cohort[:, :, entry_age], mean, on_1_january)
 
 
 def lifted(level: np.ndarray, lift: np.ndarray, maximum_factor: np.ndarray) -> np.ndarray:
