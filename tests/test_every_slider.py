@@ -290,7 +290,8 @@ def value(table: np.ndarray, column: str, year: int) -> float:
 
 
 def direction(parameter_id: str) -> int:
-    return 1 if parameter_id in UP else -1
+    """From one end of the range to the other; inflation turns inside its range only."""
+    return 1 if parameter_id in (*UP, "inflation") else -1
 
 
 def test_every_slider_has_an_expected_direction() -> None:

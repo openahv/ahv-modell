@@ -231,7 +231,8 @@ def test_fund_identity_holds_in_every_year_and_scenario() -> None:
     for scenario in ("base", "low", "high"):
         yearly = run(load_inputs(scenario)).yearly
         change = yearly["fund"].diff().iloc[1:]
-        np.testing.assert_allclose(change, yearly["operating_result"].iloc[1:], rtol=1e-12)
+        result = yearly["operating_result"].iloc[1:]
+        np.testing.assert_allclose(change, result, rtol=1e-12, atol=1e-9)  # a year may be near 0
 
 
 def test_prices_of_2025_divide_by_the_price_index() -> None:
