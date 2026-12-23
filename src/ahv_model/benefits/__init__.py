@@ -53,6 +53,7 @@ from ahv_model.benefits.emigrants import (
     ScenarioMigration,
     claim_of_an_emigrant,
     claims_of_emigrants,
+    share_paid_at,
 )
 from ahv_model.benefits.later_couple_cut import with_later_couple_cut
 from ahv_model.benefits.other_expenditure import helplessness_allowances, other_expenditure_start
@@ -276,6 +277,7 @@ def run_benefits(
     stock_switzerland = stock.sum(axis=2)
     count_switzerland = recipients.sum(axis=2)
 
+    contribution_years = np.zeros_like(stock_switzerland)
     if scenario_migration is None:
         abroad = pensions_abroad(
             parameters, labour, stock_switzerland, count_switzerland, pension[0]
@@ -299,6 +301,14 @@ def run_benefits(
             (claims * rate * by_cohort).sum(axis=2),
             volume_share(parameters, labour),
         )
+        if parameters.at_start("migration_by_contribution_years") > 0:  # decision C-6.6
+            migrants, usual = demography.population, scenario_migration.population
+            paid_years = claims_of_emigrants(
+                (migrants.emigrants - usual.emigrants) - (migrants.immigrants - usual.immigrants),
+                demography.inputs.death_probability,
+                share_paid_at(parameters, population.shape[2], entry_age),
+            )
+            contribution_years = ((paid_years - claims) * rate * by_cohort).sum(axis=2)
     under_current_law = count_switzerland
     if not np.array_equal(followed, current_law) or window_extension is not None:
         offset_law = np.arange(population.shape[2]) - current_law
@@ -314,15 +324,18 @@ def run_benefits(
         PensionerCounts(count_switzerland, abroad.count, under_current_law),
         pension[0],
     )
-    # Old-age pensions in December by group: men and women in Switzerland, then abroad.
+    # Old-age pensions in December by group: men and women in Switzerland, then abroad, then the
+    # contribution years of who migrates in addition (decision C-6.6).
     old_age_stock = np.concatenate([stock_switzerland, abroad.stock], axis=1)
+    old_age_items = np.concatenate([old_age_stock, contribution_years], axis=1)
 
     calibration = parameters["pension_calibration"]
-    old_age = paid_in_year(calibration, pension, old_age_stock)
+    old_age = paid_in_year(calibration, pension, old_age_items)
     other = paid_in_year(calibration, pension, survivors.stock())
     paid = dict(zip(GROUPS, other.T, strict=True))
     paid_old_age = old_age.sum(axis=1)
     paid_switzerland = old_age[:, : len(SEX_NAMES)].sum(axis=1)
+    paid_migration = old_age[:, old_age_stock.shape[1] :].sum(axis=1)
 
     deceased = pensions_of_deceased(stock, demography.inputs.death_probability)
     paid_deceased = (
@@ -351,7 +364,8 @@ def run_benefits(
         "mean_old_age_pension": old_age_stock.sum(axis=1)
         / (recipients.sum(axis=(1, 2)) + abroad.count.sum(axis=1)),
         "old_age_pensions_switzerland": paid_switzerland,
-        "old_age_pensions_abroad": paid_old_age - paid_switzerland,
+        "old_age_pensions_abroad": paid_old_age - paid_switzerland - paid_migration,
+        "old_age_pensions_migration": paid_migration,
         "survivor_pensions": paid["widows"] + paid["widowers"] + paid["orphans"],
         "child_pensions": paid["children"] + paid["spouses"],
         "widow_pensions": paid["widows"],

@@ -369,6 +369,7 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [C-6.3](C-6-renten-im-ausland.md#c-6-3) | Abstand zwischen Grenzarbeit und Rente | Wie viele Jahre liegen im Mittel zwischen einem Beitrag und der Rente, die daraus im Ausland gezahlt wird ($L$)? | KI (Claude) |
 | [C-6.4](C-6-renten-im-ausland.md#c-6-4) | Reihe der Grenzgänger ab 1991 | Ab welchem Jahr reicht die beobachtete Reihe der Grenzgänger, und was gilt, wenn eine Einstellung davor greift? | KI (Claude) |
 | [C-6.5](C-6-renten-im-ausland.md#c-6-5) | Ansprüche der Ausgewanderten | Was geschieht mit den Renten im Ausland, wenn eine eigene Einstellung die Aus- oder Einwanderung ändert? | KI (Claude) |
+| [C-6.6](C-6-renten-im-ausland.md#c-6-6) | Beitragsjahre der zusätzlich Gewanderten | Um wie viel ändern sich die Renten, wenn mehr oder weniger Personen ein- oder auswandern als im Szenario? | KI (Claude) |
 
 ### C-7 [Hilflosenentschädigung und übrige Ausgaben](C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md)
 

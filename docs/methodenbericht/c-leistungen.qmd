@@ -821,6 +821,45 @@ In der offenen Altersklasse kommt zu $B_s(\omega - 1, t - 1)$ der Bestand $B_s(\
 Szenario ist $B$ negativ. In «Referenz», «tief» und «hoch» ist $\Delta W^{-} = 0$; sie rechnen bitgleich wie ohne diese
 Regel.
 
+**Beitragsjahre der zusätzlich Gewanderten** ([Entscheid C-6.6 (Beitragsjahre der zusätzlich
+Gewanderten)](../entscheidungen/C-6-renten-im-ausland.md#c-6-6); Codestelle: `src/ahv_model/benefits/emigrants.py`).
+$\lambda$ beschreibt alle Ausgewanderten seit 1961, viele davon waren nur kurz hier. Eine Einstellung ändert etwas anderes:
+Wer mit dem Alter $a$ geht, zahlt ab dann nicht mehr ein, wer kommt, zahlt ab dann ein. Nur diese $65 - a$ Jahre dürfen die
+Renten ändern. Hinter einer mittleren Rente stehen $\bar J$ = 41,8 Beitragsjahre (Parameter
+`resident_contribution_years`). Beim Alter $a$ ist davon der Teil
+
+$$
+\ell(a) = 1 - \frac{\min\bigl(\max(65 - a, 0),\, N_0\bigr)}{\bar J}
+$$ {#eq-beitragsjahre-anteil}
+
+schon beisammen. In der Schweiz fällt mit jeder Person, die geht, im Modell eine ganze mittlere Rente weg, und mit jeder,
+die kommt, kommt eine ganze dazu. Ein eigener Posten stellt beides richtig, mit den zusätzlichen Einwanderungen
+$\Delta W^{+}_s$:
+
+$$
+\begin{aligned}
+K_s(a, t) &= \bigl(1 - q_s(a, t)\bigr)\, K_s(a - 1, t - 1) + \Bigl(1 - \tfrac{1}{2}\, q_s(a, t)\Bigr)\, \ell(a)\,
+  \bigl(\Delta W^{-}_s(a, t) - \Delta W^{+}_s(a, t)\bigr) \\
+\Delta Z^{\text{J}}_s(t) &= \sum_a \bigl(K_s(a, t) - B_s(a, t)\bigr)\, \beta_s(a, t)\, r_s(a, t)
+\end{aligned}
+$$ {#eq-beitragsjahre-wanderung}
+
+Er steht als Spalte `old_age_pensions_migration` neben den Renten in der Schweiz und im Ausland und kann negativ sein.
+
+**Vergleichslauf.** $\Delta W^{-}$ und $\Delta W^{+}$ messen gegen einen Lauf mit gleichen Geburten und gleicher Sterblichkeit, in
+dem alle wandern wie im Szenario. Die Einwanderung ist die Zahl des Szenarios, die Auswanderung das gleiche Vielfache
+$k(t)$ der Ziffern $\nu$ wie im Lauf des Szenarios:
+
+$$
+W^{-,\text{Sz}}_s(a, t) = k(t)\, \nu_s(a, t)\, J_s(a, t), \qquad
+k(t) = \frac{N^{-,\text{Sz}}(t)}{\sum_{s,\,a} \nu_s(a, t)\, J^{\text{Sz}}_s(a, t)}
+$$ {#eq-vergleichslauf}
+
+Bei anderer Geburtenziffer bleibt in Modul A die Zahl der Auswanderungen gleich, wie das BFS es in seinen Varianten
+rechnet. Mit weniger Kindern gehen dann mehr Erwachsene. Auch sie nehmen Beitragsjahre mit, und der Vergleichslauf mit
+Ziffern statt der festen Zahl zeigt das. Er gilt, sobald Wanderung, Geburtenziffer oder Lebenserwartung vom Szenario
+abweichen.
+
 **Woher kommt $\lambda$?** Die Regel stand fest, bevor die Wirkung auf den Fonds bekannt war (`scripts/anspruch_ausgewanderte.py`). Im Dezember 2025
 gab es im Ausland Altersrenten im Wert von 291 600 durchschnittlichen Schweizer Altersrenten. Davon gehören nach der
 Rechnung von @eq-grenzgaenger 82 900 den Grenzgängern, die nie hier gewohnt haben. Den Rest erklären die Ausgewanderten seit

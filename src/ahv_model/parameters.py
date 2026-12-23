@@ -2006,14 +2006,27 @@ between (ageing factors; Entscheid C-3.8 (Altersfaktor des Bestands)).
 """
 
 
-REFERENCE_PARAMETERS = ("total_fertility_rate", "immigration", "emigration")
+REFERENCE_PARAMETERS = (
+    "total_fertility_rate",
+    "immigration",
+    "emigration",
+    "life_expectancy_at_birth_men",
+    "life_expectancy_at_birth_women",
+    "sex_ratio_at_birth",
+    "mortality_decline_constant_from",
+    "mortality_decline_scale",
+    "mortality_decline_taper_age",
+    "mortality_plateau",
+    "mortality_plateau_age",
+)
 """Parameters whose path without any deviation the model also reads.
 
 The child-raising and care credits follow the births relative to the scenario: only a deviation
 of the birth rate from the path of the scenario changes them (Entscheid C-3.10 (Gutschriften
 folgen der Geburtenziffer)). The pensions abroad follow those in Switzerland for the migration of
-the scenario; the emigrants beyond it take their claims with them (Entscheid C-6.5 (Ansprüche der
-Ausgewanderten)).
+the scenario; who migrates beyond it changes the contribution years (Entscheid C-6.5 (Ansprüche der
+Ausgewanderten), Entscheid C-6.6 (Beitragsjahre der zusätzlich Gewanderten)). The scenario without
+any deviation of module A gives the emigration rates to compare with.
 """
 
 

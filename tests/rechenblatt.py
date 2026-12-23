@@ -86,8 +86,11 @@ def reform(before: float, value: float, start: int, step: float | None = None) -
 class Sheet:
     """The whole model once more: population, contributions, benefits, fund."""
 
-    def __init__(self, scenario: str = "base", **overrides: Value) -> None:
+    def __init__(
+        self, scenario: str = "base", multiple: np.ndarray | None = None, /, **overrides: Value
+    ) -> None:
         self.scenario = scenario
+        self.multiple = multiple  # emigrations as a multiple of the rates instead of a number
         self.file = load_yaml()["parameters"]
         unknown = set(overrides) - set(self.file)
         if unknown:
@@ -231,6 +234,8 @@ class Sheet:
         limit = self.path("emigration_rate_limit")
         self.deaths = np.zeros((2, 111, N))
         self.emigrants = np.zeros((2, 111, N))
+        self.immigrants = np.zeros((2, 111, N))
+        self.times_the_rates = np.ones(N)
         for t in range(1, N):
             old = people[:, :, t - 1]
             start = np.zeros((2, 111))
@@ -241,6 +246,9 @@ class Sheet:
             weights[:, 0] = rates[:, 0, t] * old[:, 0]
             # Not more than a multiple of the official rates leaves (@eq-auswanderung-grenze).
             out = min(departures[t], limit[t] * weights.sum()) * weights / weights.sum()
+            if self.multiple is not None:  # @eq-vergleichslauf
+                out = self.multiple[t] * weights
+            self.times_the_rates[t] = out.sum() / weights.sum()
             dead = self.q[:, :, t] * (start + (into - out) / 2)
             end = start + into - out - dead
             number = tfr[t] * np.sum(fertility[:, t] * (start[WOMEN] + end[WOMEN]) / 2)
@@ -249,7 +257,7 @@ class Sheet:
             dead[:, 0] = self.q[:, 0, t] * (start[:, 0] + (into[:, 0] - out[:, 0]) / 2)
             end[:, 0] = start[:, 0] + into[:, 0] - out[:, 0] - dead[:, 0]
             people[:, :, t], self.deaths[:, :, t] = end, dead
-            self.emigrants[:, :, t] = out
+            self.emigrants[:, :, t], self.immigrants[:, :, t] = out, into
         self.people, self.births = people, births
 
     # -- reference age ------------------------------------------------------------------------------------------------
@@ -802,18 +810,42 @@ class Sheet:
                     )
         return raised
 
-    def with_scenario_migration(self) -> Sheet:
-        """Return the sheet with the immigrations and emigrations of the scenario (@sec-ausgewanderte), or itself."""
-        moved = {
-            name
-            for name in self.overrides
-            if name in ("immigration", "emigration")
-            or self.file[name].get("continues") in ("immigration", "emigration")
-        }
-        if not moved:
+    def for_comparison(self) -> Sheet:
+        """Return the sheet in which everybody migrates as in the scenario (@eq-vergleichslauf), or itself."""
+
+        def set_here(names: tuple[str, ...]) -> set[str]:
+            return {
+                name
+                for name in self.overrides
+                if name in names or self.file[name].get("continues") in names
+            }
+
+        migration = ("immigration", "emigration")
+        others = ("total_fertility_rate", "sex_ratio_at_birth", "mortality_decline_scale")
+        lives = ("life_expectancy_at_birth_men", "life_expectancy_at_birth_women")
+        if not set_here(migration + others + lives):
             return self
+        moved = set_here(migration)
         kept = {name: value for name, value in self.overrides.items() if name not in moved}
-        return Sheet(self.scenario, **kept)
+        rates = Sheet(self.scenario).times_the_rates
+        return Sheet(self.scenario, rates, **kept)
+
+    def years_of_migrants(self, scenario: Sheet) -> np.ndarray:
+        """Return the contribution years of who migrates in addition, in mean pensions (@eq-beitragsjahre-wanderung)."""
+        full = self.number("full_pension_contribution_years")
+        left = np.minimum(np.maximum(65 - AGES, 0), full)
+        paid = 1 - left / self.number("resident_contribution_years")
+        more = (self.emigrants - scenario.emigrants) - (self.immigrants - scenario.immigrants)
+        result = np.zeros((2, N))
+        for s in (MEN, WOMEN):
+            stock = np.zeros(111)
+            for t in range(1, N):
+                older = np.r_[0.0, stock[:-1]]
+                older[110] += stock[110]
+                died = self.q[s, :, t]
+                stock = older * (1 - died) + paid * more[s, :, t] * (1 - died / 2)
+                result[s, t] = np.sum(stock * self.quotas[s, :, t] * self.level[s, :, t])
+        return result
 
     def with_current_law(self) -> Sheet:
         """Return the sheet with the reference ages of current law, or itself."""
@@ -901,7 +933,7 @@ class Sheet:
             above = sum(commuters["actual", sex, year][0] for sex in SEXES)
             return above / sum(employed["actual", sex, year][0] for sex in SEXES)
 
-        scenario = self.with_scenario_migration()
+        scenario = self.for_comparison()
 
         def share(year: int) -> float:
             if year >= FIRST:
@@ -927,6 +959,7 @@ class Sheet:
                 start + self.number(f"abroad_pension_count_ratio_trend_{sex}") * after + extra
             )
         self.stock_abroad = stock_ch * ratio
+        self.stock_migration = np.zeros((2, N))
         count_abroad = count_ch * count_ratio
         if scenario is not self:
             claims = self.claims_abroad(scenario)
@@ -934,6 +967,7 @@ class Sheet:
             self.stock_abroad += claims
             count_ch = self.number_ch.sum(axis=1)
             ratio = self.stock_abroad / self.stock_ch
+            self.stock_migration = self.years_of_migrants(scenario) - claims
         self.count_abroad, self.count_ch = count_abroad, count_ch
 
         # Survivors, in minimum pensions (@eq-treiber-hinterlassene, @eq-witwer-egmr).
@@ -995,7 +1029,7 @@ class Sheet:
 
         # A year: twelve times December, calibrated on the accounts of 2025 (@eq-rentensumme).
         calibration = self.number("pension_calibration")
-        old_age = (self.stock_ch + self.stock_abroad).sum(axis=0)
+        old_age = (self.stock_ch + self.stock_abroad + self.stock_migration).sum(axis=0)
         self.old_age = calibration * 12 * self.minimum * old_age / 1e6
         self.supplement = self.transition_supplement(ratio[WOMEN, 0])
         self.ordinary = (

@@ -409,3 +409,56 @@ Renten im Ausland gibt.
 180’000 Auswanderungen, Ränder); `tests/test_rechenblatt.py` (zweites Rechenblatt mit mehr, ohne und mit weniger Wanderung).
 
 **Festgelegt von:** der KI (Claude).
+
+<a id="c-6-6"></a>
+
+## C-6.6 Beitragsjahre der zusätzlich Gewanderten
+
+**Frage:** Um wie viel ändern sich die Renten, wenn mehr oder weniger Personen ein- oder auswandern als im Szenario?
+
+**Entscheid:** Die Renten ändern sich um die Beitragsjahre, die zusätzlich oder weniger bezahlt werden. Wer mit 35 geht,
+nimmt 30 Beitragsjahre weg, wer mit 70 geht, keines. Das steht als eigener Posten in den Altersrenten.
+
+1. Eine mittlere Rente in der Schweiz steht für 41,8 Beitragsjahre.
+2. Verglichen wird mit einem Lauf, in dem alle wandern wie im Szenario, bei gleichen Geburten und gleicher Sterblichkeit.
+   Seine Auswanderung folgt den Ziffern des Szenarios, nicht einer festen Zahl.
+3. Die Regel gilt für jede Einstellung, die Wanderung, Geburtenziffer oder Lebenserwartung ändert.
+4. Modul A bleibt, wie es ist: Bei anderer Geburtenziffer wandern gleich viele Personen aus, wie beim BFS.
+
+**Begründung:** Die bisherige Regel nahm in der Schweiz eine ganze mittlere Rente weg, wenn jemand geht, und gab im Ausland
+38 Prozent der möglichen Beitragsjahre zurück. Diese 38 Prozent beschreiben alle Ausgewanderten seit 1961, viele davon
+waren nur kurz hier. Beides zusammen passt nicht: Mit 35 Jahren fielen 0,81 statt 0,68 einer Laufbahn weg. Wer erst mit 70
+wegzieht, verlor 62 Prozent der Rente, obwohl kein Beitragsjahr fehlt. Die Beiträge vor dem Wegzug sind in beiden Welten
+gleich, wegfallen können nur die Jahre danach. Genau diese Jahre streicht auch das Modul der Beiträge. Bei der Einwanderung
+ist es umgekehrt: Wer mit 35 kommt, bringt 30 Beitragsjahre und nicht eine ganze mittlere Laufbahn.
+
+Bei weniger Geburten bleiben die 120’000 Auswanderungen des Szenarios stehen. Weil es weniger Kinder gibt, gehen mehr
+Erwachsene. So rechnet auch das BFS in seinen Varianten. Diese Erwachsenen nahmen im Modell bisher gar nichts mit.
+
+Eine Zählung der gelebten Beitragsjahre aus den zwei Bevölkerungen, ohne diese Formel, gibt dieselben Zahlen.
+
+**Quellen:**
+
+- `bfs_szenarien_2025_einzelalter` (BFS, Würfel px-x-0104000000_102), Auswanderungen nach Alter in den Varianten.
+- `bsv_altersrenten_uebersicht_2024` (BSV), Tabelle T3: 80,6 Prozent Vollrenten, daraus 0,95 der vollen Beitragsdauer.
+- `ahvg_2026` (AHVG), Art. 29bis und Art. 38.
+
+**Verworfene Alternativen:**
+
+- Die Beitragsjahre bei den Renten im Ausland buchen: Bei wenig Auswanderung würden diese negativ.
+- Die Zahl der Auswanderungen bei weniger Geburten senken: weicht von den Varianten des BFS ab.
+- Nur die Auswanderung berichtigen: Bewegen sich Ein- und Auswanderung gemeinsam, hoben sich die Fehler bisher zum Teil auf.
+
+**Wirkung:** «Referenz», «tief» und «hoch» bleiben gleich. Mehr Auswanderung schadet dem Fonds stärker und mehr Einwanderung
+nützt ihm mehr als vorher gerechnet. Eine tiefere Geburtenziffer schadet etwas stärker.
+
+**Im Modell:** Parameter `resident_contribution_years` und Schalter `migration_by_contribution_years`. Gleichungen
+`@eq-beitragsjahre-anteil`, `@eq-beitragsjahre-wanderung` und `@eq-vergleichslauf` im Kapitel «Leistungen». Code
+`src/ahv_model/benefits/emigrants.py` und `src/ahv_model/demography/__init__.py`, Funktion `population_for_comparison`.
+Spalte `old_age_pensions_migration`.
+
+**Regler:** nein; Ein- und Auswanderung und Geburtenziffer haben eigene Regler.
+
+**Geprüft:** `tests/test_migration_years.py`.
+
+**Festgelegt von:** der KI (Claude).

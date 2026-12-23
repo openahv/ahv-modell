@@ -2589,6 +2589,61 @@ parameters:
       Mittelwerte stehen im Kapitel «Unklarheiten und Streitpunkte»). Das bestätigt die Spanne 33 bis 36, die eine Faltung von Beitragskarriere und Rentendauer
       ergab.
 
+  migration_by_contribution_years:
+    label: Renten folgen den Beitragsjahren der zusätzlich Gewanderten
+    description: >-
+      Mit 1 ändern sich die Renten um die Beitragsjahre, die Personen mehr oder weniger einzahlen, wenn eine
+      Einstellung die Wanderung, die Geburten oder die Lebenserwartung gegenüber dem Szenario ändert. Mit 0 zählt
+      das Modell wie vorher Köpfe. Ohne Abweichung vom Szenario ändert der Schalter nichts.
+    unit: 1 = ein, 0 = aus
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Schalter für den Vergleich, kein Wert.
+    value: 1
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Schalter für den Vergleich mit und ohne die Regel, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_6_6, at: "Entscheid C-6.6"}
+    rationale: >-
+      Wer geht, zahlt ab dann nicht mehr ein, wer kommt, zahlt ab dann ein. Nur diese Jahre dürfen die Renten
+      ändern (Entscheid C-6.6).
+
+  resident_contribution_years:
+    label: Mittlere Beitragsjahre hinter einer Altersrente in der Schweiz
+    description: >-
+      So viele Beitragsjahre hat eine Person mit Altersrente in der Schweiz im Mittel. Damit rechnet das Modell
+      um, wie viele Durchschnittsrenten die Beitragsjahre der zusätzlich Gewanderten wert sind.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Wirkt nur bei geänderter Wanderung, Geburtenziffer oder Lebenserwartung. Mit 40,8 statt 41,8 Jahren ändert sich
+      der Fonds 2070 bei 180 000 Auswanderungen um einen Prozentpunkt.
+    value: 41.8
+    scenarios: {}
+    slider:
+      min: 35.0
+      max: 44.0
+      step: 0.1
+      site:
+        offered: false
+        reason: >-
+          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+    sources:
+      - {id: entscheid_c_6_6, at: "Entscheid C-6.6"}
+      - {id: bsv_altersrenten_uebersicht_2024, at: "Tabelle T3 (Altersrenten nach Rentenskala, Dezember 2022: 80,6 Prozent Vollrenten)"}
+    rationale: >-
+      0,95 der vollen Beitragsdauer von 44 Jahren: 80,6 Prozent Vollrenten, die Teilrenten mit den Mitten der
+      Klassen (8, 23 und 37 von 44 Jahren), wie beim Rentenzuschlag (Entscheid C-5.7).
+
   emigrant_claim_share:
     label: Mitgenommener Anteil der möglichen Beitragsjahre
     description: >-

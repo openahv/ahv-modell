@@ -2945,6 +2945,12 @@ sources:
     kind: decision
     file: docs/entscheidungen/C-6-renten-im-ausland.md
 
+  entscheid_c_6_6:
+    title: "Entscheid C-6.6: Beitragsjahre der zusätzlich Gewanderten"
+    publisher: OpenAHV
+    kind: decision
+    file: docs/entscheidungen/C-6-renten-im-ausland.md
+
   entscheid_d_1_2:
     title: "Entscheid D-1.2: Mehrwertsteuer bis 2040"
     publisher: OpenAHV

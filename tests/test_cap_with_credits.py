@@ -29,11 +29,9 @@ def test_credits_count_for_capped_couples_once_the_cap_is_gone() -> None:
     for cap, lost in ((1.5, 0.0464), (1.75, 0.0619), (2.0, 0.0774)):
         with_credits = yearly(couple_pension_cap_factor=cap)
         without = yearly(couple_pension_cap_factor=cap, credit_effect_factor=0.0)
-        lift = 1 + with_credits.loc[2040, "couple_cap_lift_women"]
-        change = (
-            with_credits.loc[2040, "new_pension_level_women"]
-            - without.loc[2040, "new_pension_level_women"]
-        )
+        column = "new_pension_level_women"
+        lift = 1 + float(with_credits["couple_cap_lift_women"][2040])
+        change = float(with_credits[column][2040]) - float(without[column][2040])
         assert change / lift == pytest.approx(lost, abs=1e-5), cap
 
 

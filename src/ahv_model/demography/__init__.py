@@ -13,6 +13,7 @@ deaths and migration. Method report, chapter «Demografie»; decisions in group 
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -32,6 +33,8 @@ from ahv_model.demography.projection import (
     DemographyInputs,
     Population,
     check_population,
+    emigrants_by_age,
+    one_year_older,
     project_population,
 )
 from ahv_model.parameters import ResolvedParameters
@@ -181,6 +184,96 @@ def actual_population(parameters: ResolvedParameters) -> Population:
     )
 
 
+def emigration_multiple(inputs: DemographyInputs, result: Population) -> np.ndarray:
+    r"""Emigrations as a multiple of rates times persons, :math:`k(t)` (@eq-vergleichslauf).
+
+    Parameters
+    ----------
+    inputs : DemographyInputs
+        What the projection used.
+    result : Population
+        The projection.
+
+    Returns
+    -------
+    numpy.ndarray
+        Without unit, ``[year]``; 1 in the base year.
+    """
+    multiple = np.ones(len(inputs.years))
+    for t in range(1, len(multiple)):
+        before = result.population[t - 1]
+        at_rates = emigrants_by_age(
+            math.inf, inputs.emigration_rate[t], one_year_older(before), before[:, 0], 1.0
+        )
+        multiple[t] = result.emigrants[t].sum() / at_rates.sum()
+    return multiple
+
+
+def official_inputs(parameters: ResolvedParameters, inputs: DemographyInputs) -> DemographyInputs:
+    """The inputs of module A in the official scenario, with the start population of the run.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with ``scenario_paths``. Tables that a scenario file replaces stay.
+    inputs : DemographyInputs
+        Inputs of the run.
+
+    Returns
+    -------
+    DemographyInputs
+        The same without any deviation of a parameter.
+    """
+    values = {**parameters.values, **parameters.scenario_paths}
+    official = replace(parameters, values=values, supports={}, references={})
+    return replace(
+        demography_inputs(official, "observed"), start_population=inputs.start_population
+    )
+
+
+def population_for_comparison(
+    parameters: ResolvedParameters, demography: DemographyResults
+) -> Population | None:
+    r"""The population of the run if everybody migrated as in the official scenario (C-6.6).
+
+    Same births and same mortality as the run, immigrations of the scenario, and emigrations by the
+    rates of the scenario: :math:`k(t)` times rate times persons, with the :math:`k(t)` of the
+    official scenario (:func:`emigration_multiple`). A fixed number would not do: with fewer births
+    the same number means that more adults leave, and they take fewer contribution years with them.
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with ``scenario_paths``.
+    demography : DemographyResults
+        The projection of the run.
+
+    Returns
+    -------
+    Population or None
+        ``None`` if module A runs without a deviation from the scenario, or if the run takes the
+        observed population and has no migration of its own.
+    """
+    inputs = demography.inputs
+    same = all(
+        np.array_equal(path, parameters[name], equal_nan=True)
+        for name, path in parameters.scenario_paths.items()
+    )
+    if same or np.isnan(demography.population.emigrants[1:]).all():
+        return None
+    official = official_inputs(parameters, inputs)
+    multiple = emigration_multiple(official, project_population(official))
+    return project_population(
+        replace(
+            inputs,
+            immigration=official.immigration,
+            emigration=np.full(len(multiple), math.inf),
+            emigration_rate=inputs.emigration_rate * multiple[:, None, None],
+            emigration_limit=1.0,
+        )
+    )
+
+
 def population_with_scenario_migration(
     parameters: ResolvedParameters, demography: DemographyResults
 ) -> Population | None:
@@ -188,7 +281,8 @@ def population_with_scenario_migration(
 
     Every other setting stays (fertility, mortality, limit of the emigration rates). The
     difference of the emigrations tells who takes a claim abroad because of the setting
-    (Entscheid C-6.5 (Ansprüche der Ausgewanderten)).
+    (Entscheid C-6.5 (Ansprüche der Ausgewanderten)). The rule without decision C-6.6, for
+    comparison only (parameter ``migration_by_contribution_years`` = 0).
 
     Parameters
     ----------
