@@ -171,10 +171,10 @@ def test_the_comparisons_that_fail_are_those_the_decision_names(result) -> None:
 
 
 def test_the_check_would_notice_a_much_narrower_or_wider_fan(result) -> None:
-    """Together the three quantities allow the width of the fan only from 0.75 to 1.75 times."""
+    """Together the three quantities allow the width of the fan only from 0.75 to 1.70 times."""
     allowed = result["widths_the_check_allows"]["today"].values()
     assert max(low for low, _ in allowed) == pytest.approx(0.75)
-    assert min(high for _, high in allowed) == pytest.approx(1.75)
+    assert min(high for _, high in allowed) == pytest.approx(1.70)
 
 
 def pairs_of(errors: dict[int, dict[int, float]]) -> pd.DataFrame:
@@ -329,7 +329,7 @@ def test_the_variants_change_what_they_say(base, model) -> None:
 def test_the_site_says_how_much_of_the_width_comes_from_past_errors(result) -> None:
     rest = web_stochastic.for_site(result)["rest"]
     assert rest["year"] == 2040
-    assert rest["share"] == pytest.approx(0.69, abs=0.01)
+    assert rest["share"] == pytest.approx(0.68, abs=0.01)
 
 
 def test_no_run_was_refused(result) -> None:

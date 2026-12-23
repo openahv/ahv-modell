@@ -105,7 +105,7 @@ jede Zahl nach 2040 auf dieser Seite.
   als alles Gemessene und Brüche in der Struktur sind nicht darin. Ihre Parameter kommen aus 31 bis 53 gemessenen
   Jahren; die Beharrung der Geburtenziffer kann unterschätzt sein. Nach 2075 wächst der Fächer der Lebenserwartung
   nicht mehr, und die Reste für die Fehler früherer Prognosen bleiben stehen, jener der Renten nach 2033, jener der
-  Beiträge nach 2037. Zusammen machen sie 2040 69 Prozent der Breite aus, geschätzt aus zehn Startjahren von 2004 bis 2023,
+  Beiträge nach 2037. Zusammen machen sie 2040 68 Prozent der Breite aus, geschätzt aus zehn Startjahren von 2004 bis 2023,
   die sich überlappen. Am Rest der Beiträge hängt viel an einer einzigen alten Prognose, jener von 2005; ohne sie wäre er
   um ein Drittel kleiner. Mehr Beiträge geben in diesem Rest später nicht mehr Renten; weit in der Zukunft ist der Fächer
   darum eher zu breit. Mit unsicheren Schätzwerten wäre der Fächer 2040 rund 9 Prozent breiter

@@ -354,8 +354,8 @@ Szenario gilt; sonst wird die Reihe so lang wie möglich genommen.
   Fassung von 2005, die späteren kannten es schon. 2011 stiegen die Hilflosenentschädigungen um 39 Mio. Franken (0,1
   Prozent). Beides ist klein gegen Fehler von 2 bis 5 Prozent.
 - **Was doppelt bleibt:** Die Fehler der damaligen Bevölkerungsszenarien stecken in den Resten, und die Simulation
-  lässt die Bevölkerung selbst auch schwanken. Allein gibt sie 2033 den Ausgaben eine Streuung von 0,7 und den
-  Beiträgen von 2,1 Prozent, gegen 3,1 und 7,5 Prozent aus den Resten. Der Fächer ist dadurch bei den Beiträgen um
+  lässt die Bevölkerung selbst auch schwanken. Allein gibt sie 2033 den Ausgaben eine Streuung von 0,6 und den
+  Beiträgen von 2,2 Prozent, gegen 3,1 und 7,5 Prozent aus den Resten. Der Fächer ist dadurch bei den Beiträgen um
   rund 4 Prozent zu breit; das ist klein gegen die Unsicherheit der Reste selbst.
 - **Unsicherheit der Parameter:** Die Standardfehler zeigen sie. Beim Reallohn ist die Beharrung 0,15 ± 0,19, also
   kaum bestimmt; bei der Geburtenziffer überschätzt die Kleinst-Quadrate-Schätzung in kurzen Reihen die Rückkehr zum
@@ -541,20 +541,20 @@ Ergebnis für «BFS Referenz» ($p_h$ für $h = 2$ bis $8$, 2027–2033; `valida
 
 | Vergleich | Grösse | $p_2$ bis $p_8$ | vereinbar, 5 Prozent | 10 Prozent |
 |---|---|---|---|---|
-| Recht von heute | Fonds | 0,72; 0,41; 0,17; 0,28; 0,38; 0,34; 0,39 | 7 von 7 | 7 von 7 |
+| Recht von heute | Fonds | 0,72; 0,41; 0,18; 0,27; 0,38; 0,35; 0,40 | 7 von 7 | 7 von 7 |
 | Recht von heute | Umlageergebnis | 0,30; 0,52; 0,39; 0,60; 0,53; 0,66; 0,61 | 7 von 7 | 7 von 7 |
-| Recht von heute | Ausgaben | 0,29; 0,49; 0,74; 0,82; 0,69; 0,90; 0,80 | 7 von 7 | 7 von 7 |
-| Band V-5.1 | Ausgaben (Preise 2025) | 0,43; 0,83; 0,83; 0,84; 0,83; 0,90; 0,86 | 7 von 7 | 7 von 7 |
-| Band V-5.1 | Fonds | 0,79; 0,49; 0,58; 0,54; 0,61; 0,87; 0,91 | 7 von 7 | 7 von 7 |
-| Band V-5.1 | Umlageergebnis | 0,62; 0,90; 0,97; 0,97; 0,95; 0,98; 0,96 | 6 von 7 (2032 nicht) | 3 von 7 (2029, 2030, 2032, 2033 nicht) |
+| Recht von heute | Ausgaben | 0,30; 0,49; 0,74; 0,83; 0,70; 0,90; 0,80 | 7 von 7 | 7 von 7 |
+| Band V-5.1 | Ausgaben (Preise 2025) | 0,44; 0,83; 0,83; 0,84; 0,83; 0,89; 0,85 | 7 von 7 | 7 von 7 |
+| Band V-5.1 | Fonds | 0,79; 0,49; 0,57; 0,54; 0,60; 0,87; 0,91 | 7 von 7 | 7 von 7 |
+| Band V-5.1 | Umlageergebnis | 0,62; 0,90; 0,97; 0,97; 0,94; 0,99; 0,96 | 6 von 7 (2032 nicht) | 3 von 7 (2029, 2030, 2032, 2033 nicht) |
 
 **Was das heisst:** Den früheren Fehlern mit dem Recht von heute widerspricht der Fächer in keinem der 21 Vergleiche,
 auf beiden Schwellen. Beim Fonds hält er jetzt auch das Band V-5.1 in jedem Jahr; mit dem früheren Rest verfehlte er
 es 2033 ($p_8$ 0,98 bei einer Grenze von 0,975). Beim Umlageergebnis hält er es in 6 von 7 Jahren (2032 nicht, $p_7$
-0,98), vorher in keinem. Ein Beweis, dass der Fächer stimmt, ist das nicht. Wie viel der Test sieht, zeigt eine
+0,99), vorher in keinem. Ein Beweis, dass der Fächer stimmt, ist das nicht. Wie viel der Test sieht, zeigt eine
 Gegenfrage (`widths_the_check_allows`): Um welchen Faktor könnte man alle Abweichungen strecken, ohne dass ein
-Vergleich verfehlt wird? Beim Fonds 0,65 bis 1,75, bei den Ausgaben 0,75 bis 1,95, beim Umlageergebnis 0,65 bis 1,90.
-Alle drei zugleich lassen 0,75 bis 1,75 zu. Mit dem früheren Rest waren es 0,95 bis 1,25; der Fächer lag damals am
+Vergleich verfehlt wird? Beim Fonds 0,65 bis 1,70, bei den Ausgaben 0,75 bis 1,95, beim Umlageergebnis 0,65 bis 1,90.
+Alle drei zugleich lassen 0,75 bis 1,70 zu. Mit dem früheren Rest waren es 0,95 bis 1,25; der Fächer lag damals am
 engen Rand dessen, was die früheren Fehler erlauben, jetzt liegt er näher bei der Mitte. Dass er auch das Band V-5.1
 fast ganz hält, war nicht das Ziel; es enthält Gesetzesänderungen, die in den Resten nicht stecken.
 
@@ -564,17 +564,16 @@ Beiträge kam dazu, weil sie ohne ihn fehlschlug. Mit dem neuen Rest der Renten 
 dem Recht von heute 5 von 7 Vergleichen verfehlt (einmal gerechnet mit 1000 Läufen, $p_3$ und $p_5$ bis $p_8$ zwischen
 0,98 und 1,00).
 
-Die halbe Breite des 90-Prozent-Fächers des Fonds ist 2030 23,5 Prozentpunkte einer Jahresausgabe (Band V-5.1 19,0,
-mit dem Recht von heute 14,5), 2033 47,9 (58,5 und 27,3).
+Die halbe Breite des 90-Prozent-Fächers des Fonds ist 2030 23,7 Prozentpunkte einer Jahresausgabe (Band V-5.1 19,0,
+mit dem Recht von heute 14,5), 2033 48,1 (58,5 und 27,3).
 
-*Die Reste.* Lohn, Teuerung und Rendite allein legen das Eingetretene in der Rückrechnung in 38 Prozent der 120 Paare in
-den 80-Prozent-Fächer und in 49 Prozent in den 90-Prozent-Fächer; beim Umlageergebnis in 17 und 23, bei den Ausgaben in
-17 und 27 Prozent. Sie erklären die früheren Fehler also nicht; darum braucht es die Reste
-([Entscheid L-4.2](L-4-stochastische-projektion.md#l-4-2)). Mit ihnen sind es 78 und 92 Prozent (Fonds 93 und 97,
-Ausgaben 60 und 80, Umlageergebnis 83 und 93, Einnahmen 77 und 97); mit dem früheren einen Rest waren es 66 und
-79. Bei den Ausgaben sinkt der Anteil (vorher 87 und 100), weil ihr Rest falsche Annahmen zur Teuerung nicht mehr
-    enthält. Diese zweite Zahl ist keine unabhängige Prüfung, weil die Reste zum Teil aus denselben Fehlern geschätzt
-    sind.
+*Die Reste.* Lohn, Teuerung und Rendite allein legen das Eingetretene in der Rückrechnung in 38 Prozent der 120 Paare
+in den 80-Prozent-Fächer und in 49 Prozent in den 90-Prozent-Fächer; beim Umlageergebnis in 17 und 23, bei den
+Ausgaben in 17 und 27 Prozent. Sie erklären die früheren Fehler also nicht; darum braucht es die Reste ([Entscheid
+L-4.2](L-4-stochastische-projektion.md#l-4-2)). Mit ihnen sind es 78 und 92 Prozent (Fonds 93 und 97, Ausgaben 60 und
+80, Umlageergebnis 83 und 93, Einnahmen 77 und 97); mit dem früheren einen Rest waren es 66 und 79. Bei den Ausgaben
+sinkt der Anteil (vorher 87 und 100), weil ihr Rest falsche Annahmen zur Teuerung nicht mehr enthält. Diese zweite
+Zahl ist keine unabhängige Prüfung, weil die Reste zum Teil aus denselben Fehlern geschätzt sind.
 
 Unabhängiger ist die Prüfung mit je einem ausgelassenen Startjahr (`rest`, Schlüssel `out_of_sample`). Beim Rest der
 Renten liegen 79 Prozent der 68 ausgelassenen Fehler im vorhergesagten 80-Prozent-Bereich und 88 Prozent im
@@ -588,34 +587,33 @@ eine Normalverteilung sagt. Es bleiben zehn Startjahre aus zwei Jahrzehnten, und
 
 | Rechnung | 2030 | 2040 | 2050 | Fonds 2040 unter 50 % | Fonds 2050 unter 0 | bis 2130 nie leer |
 |---|---|---|---|---|---|---|
-| **Vorgabe** | 71, 89, 108 | −72, 36, 156 | −223, −1, 248 | 57 % | 50 % | 40 % |
-| ohne Reste | 78, 89, 100 | 3, 36, 73 | −78, −1, 85 | 66 % | 51 % | 27 % |
-| beide Reste wachsen nur bis 2033 | 71, 89, 108 | −55, 36, 137 | −185, 0, 195 | 58 % | 50 % | 37 % |
-| Reste nur aus den fünf Startjahren des Modells | 71, 89, 108 | −49, 36, 131 | −178, −2, 189 | 59 % | 50 % | 36 % |
-| Beharrung und Schwankung selbst unsicher | 69, 89, 110 | −84, 36, 163 | −249, −6, 282 | 56 % | 51 % | 39 % |
-| Messreihen erst ab 2000 | 70, 88, 108 | −73, 36, 155 | −229, −2, 249 | 58 % | 51 % | 40 % |
-| Start beim Messwert 2025 | 72, 90, 109 | −69, 40, 161 | −219, 4, 254 | 56 % | 50 % | 39 % |
+| **Vorgabe** | 71, 89, 108 | −72, 36, 155 | −226, −2, 250 | 57 % | 51 % | 40 % |
+| ohne Reste | 78, 89, 100 | 1, 36, 73 | −83, −2, 91 | 66 % | 51 % | 27 % |
+| beide Reste wachsen nur bis 2033 | 71, 89, 108 | −56, 36, 138 | −186, −1, 202 | 58 % | 50 % | 37 % |
+| Reste nur aus den fünf Startjahren des Modells | 71, 89, 108 | −51, 37, 132 | −178, −2, 194 | 58 % | 51 % | 36 % |
+| Beharrung und Schwankung selbst unsicher | 69, 89, 110 | −84, 35, 164 | −253, −5, 284 | 56 % | 51 % | 39 % |
+| Messreihen erst ab 2000 | 70, 88, 108 | −73, 36, 155 | −228, −3, 248 | 58 % | 51 % | 40 % |
+| Start beim Messwert 2025 | 71, 89, 108 | −71, 37, 158 | −225, −1, 253 | 56 % | 50 % | 38 % |
 
-Die Breite hängt stark an den Resten: Sie machen 2040 69 Prozent des 80-Prozent-Fächers aus. Ohne sie lägen die
-Wahrscheinlichkeiten bis zu 13 Prozentpunkte daneben, in den übrigen Rechnungen höchstens 4. Wachsen beide Reste nur
-bis 2033, ist der Fächer 2040 16 Prozent schmaler, mit Resten nur aus dem Modell 21 Prozent. Zieht man auch die
+Die Breite hängt stark an den Resten: Sie machen 2040 68 Prozent des 80-Prozent-Fächers aus. Ohne sie lägen die
+Wahrscheinlichkeiten bis zu 14 Prozentpunkte daneben, in den übrigen Rechnungen höchstens 4. Wachsen beide Reste nur
+bis 2033, ist der Fächer 2040 14 Prozent schmaler, mit Resten nur aus dem Modell 20 Prozent. Zieht man auch die
 Schätzwerte je Lauf aus ihrer Unsicherheit (Beharrung normalverteilt mit ihrem Standardfehler, Schwankung mit der
 Chi-Quadrat-Verteilung ihrer Freiheitsgrade, bei den Resten neun für zehn Startjahre), wird er 2040 um 9 Prozent
 breiter (früher, mit fünf Startjahren, um 18). Die Vorgabe lässt das weg, weil es die Wahrscheinlichkeiten um
 höchstens einen Punkt verschiebt und die Rechnung schwerer nachvollziehbar macht.
 
-*Start beim Messwert.* Der Fächer beginnt beim Pfad des Szenarios, nicht beim Messwert: 2025 wurden 1,28 Kinder je Frau
-gemessen, die Referenz rechnet mit 1,40; bei der Wanderung lagen die Messwerte höher als das Szenario. Beginnen die
-Läufe bei den Messwerten und kehren mit der geschätzten Beharrung zum Pfad zurück, liegt der Median 2040 4 Punkte höher
-(mehr Einwanderung) und 2100 28 Punkte tiefer (weniger Geburten). Die Vorgabe bleibt beim Szenario, weil der Fächer
-zeigen soll, wie unsicher dieses Szenario ist.
+*Start beim Messwert.* Der Fächer beginnt beim Pfad des Szenarios, nicht beim Messwert: 2025 wurden 1,28 Kinder je
+Frau gemessen, die Referenz rechnet mit 1,40; bei der Wanderung lagen die Messwerte höher als das Szenario. Beginnen
+die Läufe bei den Messwerten und kehren mit der geschätzten Beharrung zum Pfad zurück, liegt der Median 2040 einen
+Punkt höher (mehr Einwanderung) und 2100 45 Punkte tiefer (weniger Geburten). Die Vorgabe bleibt beim Szenario, weil der
+Fächer zeigen soll, wie unsicher dieses Szenario ist.
 
-Der Median des Fonds liegt 2030 0,6 Prozentpunkte unter dem Szenario, 2040 0,2 Prozentpunkte über, 2050 3,1
-Prozentpunkte über, 2070 10,3 Prozentpunkte über und 2100 38,5 Prozentpunkte über. Ein Teil ist Zufall der Simulation,
-ein Teil kommt aus Regeln, die nicht symmetrisch wirken: Die Renten folgen der Teuerung mit dem Mischindex und
-Schwellen ([Entscheid C-4.1](C-4-rentenanpassung.md#c-4-1)), und ein Fonds mit schwankender Rendite wächst im Median
-langsamer als mit fester (rund $\sigma^2/2$, 0,1 Prozent im Jahr). «Fonds leer» liegt im Median 2050, im Szenario
-2049.
+Der Median des Fonds liegt 2030 0,6 Prozentpunkte unter dem Szenario und 2040 0,2, 2050 2,2, 2070 8,0, 2100 26,7
+Prozentpunkte darüber. Ein Teil ist Zufall der Simulation, ein Teil kommt aus Regeln, die nicht symmetrisch wirken:
+Die Renten folgen der Teuerung mit dem Mischindex und Schwellen ([Entscheid C-4.1](C-4-rentenanpassung.md#c-4-1)), und
+ein Fonds mit schwankender Rendite wächst im Median langsamer als mit fester (rund $\sigma^2/2$, 0,1 Prozent im Jahr).
+«Fonds leer» liegt im Median 2050, im Szenario 2049.
 
 **Quellen:**
 
@@ -633,14 +631,17 @@ langsamer als mit fester (rund $\sigma^2/2$, 0,1 Prozent im Jahr). «Fonds leer�
 
 **Wirkung:** Keine auf den Basisfall. Ergebnis für «BFS Referenz» (1000 Läufe): Fonds leer im Median 2050, in 1 von 10
 Läufen schon 2036; in 40 Prozent der Läufe ist der Fonds bis 2130 nie negativ. Wahrscheinlichkeit, dass der Fonds 2040
-unter 50 Prozent einer Jahresausgabe liegt: 57 Prozent; dass er 2050 unter 0 liegt: 50 Prozent. Mit den zwei Resten
-([Entscheid L-4.3](L-4-stochastische-projektion.md#l-4-3)) ist der 80-Prozent-Fächer des Fonds 2040 228 statt 146
-Prozentpunkte breit; vorher waren diese fünf Zahlen 2048, 2037, 29, 62 und 54. Am meisten trägt der Rest der Beiträge
-zur Breite bei, danach der Rest der Renten, Reallohn, Einwanderungen und Rendite: Allein schwankend gibt der Rest der
-Beiträge dem 80-Prozent-Fächer des Fonds 2040 eine Breite von 193 Prozentpunkten, der Rest der Renten 72, der Reallohn
-47, die Einwanderungen 43, die Rendite 33, die Teuerung 21, die Lebenserwartung der Frauen 12 (`drivers` in der
-Datei). Mit «BFS tief» ist der Fonds im Median 2040 leer (in 1 von 10 Läufen 2035, in 11 Prozent bis 2130 nie), mit
-«BFS hoch» in 64 Prozent der Läufe bis 2130 nie.
+unter 50 Prozent einer Jahresausgabe liegt: 57 Prozent; dass er 2050 unter 0 liegt: 51 Prozent. Mit den zwei Resten
+([Entscheid L-4.3](L-4-stochastische-projektion.md#l-4-3)) ist der 80-Prozent-Fächer des Fonds 2040 227 statt 146
+Prozentpunkte breit. Mit dem früheren einen Rest waren es: im Median 2048, in 1 von 10 Läufen 2037, nie 29 Prozent,
+2040 62 und 2050 54 Prozent. Allein schwankend geben dem
+80-Prozent-Fächer des Fonds 2040 diese Breite in Prozentpunkten: der Rest der Beiträge 193, der Rest der Renten 73,
+der Reallohn 47, die Einwanderungen 46, die Rendite 33, die Teuerung 21, die Auswanderungen 16 und die Lebenserwartung
+der Frauen 12 (`drivers` in der Datei). Seit [Entscheid C-6.5 (Ansprüche der
+Ausgewanderten)](C-6-renten-im-ausland.md#c-6-5) zählen auch die Ansprüche der Ausgewanderten: Schwankende Wanderung
+bewegt den Fonds etwas stärker (vorher Einwanderungen 43, Auswanderungen 9 Prozentpunkte). Mit «BFS tief» ist der
+Fonds im Median 2040 leer (in 1 von 10 Läufen 2035, in 11 Prozent bis 2130 nie), mit «BFS hoch» in 65 Prozent der
+Läufe bis 2130 nie.
 
 **Im Modell:** `band_check`, `widths_the_check_allows`, `bands_of_v_5_1`, `band_of_today`, `hindcast_coverage`,
 `residual_out_of_sample`, `rest_report`, `population_spread`, `VARIANTS`, `drivers`, `COMPATIBLE` und `STRICTER` in

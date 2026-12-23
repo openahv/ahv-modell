@@ -42,8 +42,8 @@ Vorgeschlagene Version: 1.1.0 (neue Funktionen der Regler und der Szenariodateie
     diesen Fehler nicht.
   - *Prüfung.* Schwelle und Vergleiche sind unverändert. Der Fächer hält alle 21 Vergleiche mit dem Recht von heute, beim Fonds
     neu auch das Band früherer Prognosen in jedem Jahr (2033 0,91 statt 0,98, Grenze 0,975).
-  - *Wirkung.* Der 80-Prozent-Fächer des Fonds 2040 ist 228 statt 146 Prozentpunkte breit. 2040 liegt der Fonds in 57 statt 62
-    Prozent der Läufe unter der Hälfte einer Jahresausgabe, 2050 in 50 statt 54 Prozent im Minus; in 40 statt 29 Prozent ist er
+  - *Wirkung.* Der 80-Prozent-Fächer des Fonds 2040 ist 227 statt 146 Prozentpunkte breit. 2040 liegt der Fonds in 57 statt 62
+    Prozent der Läufe unter der Hälfte einer Jahresausgabe, 2050 in 51 statt 54 Prozent im Minus; in 40 statt 29 Prozent ist er
     bis 2130 nie leer.
   - *Ziehung (L-4.4).* Die Läufe kommen in Paaren mit umgekehrten Vorzeichen; der Zufall der Ziehung verschiebt die Mitte des
     Fächers kaum mehr.

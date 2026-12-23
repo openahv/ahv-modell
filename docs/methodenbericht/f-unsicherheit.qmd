@@ -399,7 +399,7 @@ mit dem Recht von heute; ihnen widerspricht der Fächer in keinem von 21 Verglei
 Gesetzesänderungen enthält, hält er beim Fonds in jedem Jahr; beim Umlageergebnis ist er 2032 zu eng. Die Zahlen der Prüfung, der
 Rückrechnung ab 2015, der Beitrag jeder Grösse zur Breite des Fächers und sechs Rechnungen mit anderer Methode (ohne
 Reste, Reste nur bis 2033 wachsend, Reste nur aus dem Modell, unsichere Schätzwerte, kürzere Reihen, Start beim Messwert)
-stehen in `validation/prognosen/stochastik.json` und in Entscheid L-4.5. Die Breite des Fächers hängt 2040 zu 69 Prozent an
+stehen in `validation/prognosen/stochastik.json` und in Entscheid L-4.5. Die Breite des Fächers hängt 2040 zu 68 Prozent an
 den Resten.
 
 ## Die Bandbreite des BSV ist anders gebaut
