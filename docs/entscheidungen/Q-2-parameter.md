@@ -869,7 +869,8 @@ Wert des Vorjahres um höchstens einen festen Schritt pro Jahr zum neuen Wert, o
 
 1. Formel: $R(t) = r_0 + \operatorname{sign}(v - r_0)\,\min(|v - r_0|,\, s\,(t - t_0 + 1))$ ab dem Startjahr $t_0$,
    mit dem Wert des Vorjahres $r_0$, dem neuen Wert $v$ und dem Schritt $s$ pro Jahr (@eq-reform-uebergang im Kapitel
-   «Unsicherheit»); ohne $s$ gilt $v$ sofort.
+   «Unsicherheit»); ohne $s$ gilt $v$ sofort. Bei der Minimalrente ist $r_0$ der Betrag der letzten Verordnung (2027),
+   weil auch $v$ zum Stand dieses Jahres gilt ([Entscheid C-4.5 (Rundung der Minimalrente)](C-4-rentenanpassung.md#c-4-5)).
 2. Das Startjahr liegt nach dem Basisjahr; der Schritt ist ein ganzes Vielfaches des Reglerschritts, beim
    Referenzalter also 3, 6 oder 12 Monate pro Jahr.
 3. Eine Reform gibt es für Gesetze: amtliche Werte ohne Horizont, keine Entwicklung und kein Kalibrierungsfaktor. In
