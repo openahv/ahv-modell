@@ -451,14 +451,16 @@ def lever_table() -> pd.DataFrame:
 
 
 def test_the_largest_levers_on_the_fund_are_ranked_by_the_width_of_their_range() -> None:
-    """The life expectancy of the scenarios of the BFS moves the fund 2130 most, then the
-    structural factor and the real wage (Entscheid L-3.2)."""
+    """The structural factor after 2040 moves the fund 2130 most, then the life expectancy and the
+    immigration of the scenarios of the BFS (Entscheid L-3.2). Until version 1.0 the life
+    expectancy came first and the real wage third."""
     levers = lever_variables(lever_table(), 2130)
-    assert levers["lever_first"] == "Lebenserwartung (BFS tief / hoch)"
-    assert levers["lever_second"] == "Strukturfaktor nach 2040 (fest)"
-    assert levers["lever_third"] == "Reales Lohnwachstum nach 2040"
-    # the largest lever is a component of the BFS; the largest own assumption is the second
-    assert levers["lever_assumption"] == levers["lever_second"]
+    assert levers["lever_first"] == "Strukturfaktor nach 2040 (fest)"
+    assert levers["lever_second"] == "Lebenserwartung (BFS tief / hoch)"
+    assert levers["lever_third"] == "Einwanderungen (BFS tief / hoch)"
+    # The chapters «Unklarheiten» and the decision say in words that the largest lever is an own
+    # assumption and the next two are components of the BFS.
+    assert levers["lever_assumption"] == levers["lever_first"]
 
 
 # ---------------------------------------------------------------------------------------------

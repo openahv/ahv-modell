@@ -473,7 +473,15 @@ def test_trend_then_constant_with_the_last_trend_year_in_the_base_year_stays_at_
 
 
 def _cohort_inputs() -> dict[str, np.ndarray]:
-    """Entry age 3, statistics for ages 3 and 4 (4 = open class), model ages 0 to 5, 3 years."""
+    """Entry age 3, statistics for ages 3 and 4 (4 = open class), model ages 0 to 5, 3 years.
+
+    The level of the pensions drawn early depends on the age and the year, because a setting can
+    change the cut per year (Entscheid C-1.7): here at age 2 in the last year.
+    """
+    early_level = np.empty((3, 2, 3))
+    early_level[:, 0] = 0.5
+    early_level[:, 1] = 0.25
+    early_level[2, :, 2] = [0.6, 0.3]
     return {
         # [sex, age 3..4]: men 1.0 and 2.0, women 0.5 and 1.5 minimum pensions
         "start_level": np.array([[1.0, 2.0], [0.5, 1.5]]),
@@ -481,7 +489,8 @@ def _cohort_inputs() -> dict[str, np.ndarray]:
         "ageing": np.array([[1.1, 1.0], [1.2, 1.0]]),
         # [year, sex]: level of the new pensions
         "new_level": np.array([[1.0, 0.8], [1.1, 0.9], [1.2, 1.0]]),
-        "early_level": np.array([0.5, 0.25]),
+        # [year, sex, age 0..2]: pensions drawn early in parts of the new pension
+        "early_level": early_level,
     }
 
 
@@ -493,7 +502,7 @@ def test_pension_by_cohort_follows_cohorts_with_the_ageing_factor_and_new_pensio
     Year 0: ages 3 and 4 from the start values, age 5 above the open class takes the level of
     the open class, ages 0 to 2 are ε · r^N(0).
     From year 1: age 3 is the new pension r^N(t), age a+1 is r(a, t−1) · γ(a) (open class: 1),
-    ages 0 to 2 are ε · r^N(t).
+    ages 0 to 2 are ε(a, t) · r^N(t).
     """
     inputs = _cohort_inputs()
     expected = np.array(
@@ -512,10 +521,11 @@ def test_pension_by_cohort_follows_cohorts_with_the_ageing_factor_and_new_pensio
             ],
             # year 2
             [
-                # men: 0.5 · 1.2 = 0.6; new 1.2; 1.1 · 1.1 = 1.21; 1.1 · 1.0 (age 4 of year 1)
-                [0.6, 0.6, 0.6, 1.2, 1.21, 1.1],
-                # women: 0.25 · 1.0 = 0.25; new 1.0; 0.9 · 1.2 = 1.08; 0.6 · 1.0
-                [0.25, 0.25, 0.25, 1.0, 1.08, 0.6],
+                # men: 0.5 · 1.2 = 0.6, at age 2 0.6 · 1.2 = 0.72; new 1.2; 1.1 · 1.1 = 1.21;
+                # 1.1 · 1.0 (age 4 of year 1)
+                [0.6, 0.6, 0.72, 1.2, 1.21, 1.1],
+                # women: 0.25 · 1.0 = 0.25, at age 2 0.3; new 1.0; 0.9 · 1.2 = 1.08; 0.6 · 1.0
+                [0.25, 0.25, 0.3, 1.0, 1.08, 0.6],
             ],
         ]
     )
@@ -546,8 +556,8 @@ def test_pension_by_cohort_without_ages_above_the_open_class() -> None:
     )
     assert result.shape == (3, 2, 5)
     np.testing.assert_allclose(result[0, 0], [0.5, 0.5, 0.5, 1.0, 2.0], rtol=0, atol=ATOL)
-    np.testing.assert_allclose(result[2, 0], [0.6, 0.6, 0.6, 1.2, 1.21], rtol=0, atol=ATOL)
-    np.testing.assert_allclose(result[2, 1], [0.25, 0.25, 0.25, 1.0, 1.08], rtol=0, atol=ATOL)
+    np.testing.assert_allclose(result[2, 0], [0.6, 0.6, 0.72, 1.2, 1.21], rtol=0, atol=ATOL)
+    np.testing.assert_allclose(result[2, 1], [0.25, 0.25, 0.3, 1.0, 1.08], rtol=0, atol=ATOL)
 
 
 def test_pension_by_cohort_stops_at_the_maximum_pension_after_the_base_year() -> None:
