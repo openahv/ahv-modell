@@ -1,6 +1,8 @@
-Diese Lizenz (CC BY 4.0) gilt für die Dokumentation (`docs/`), die Grafiken und die aufbereiteten
-Daten (`data/processed/`) von OpenAHV. Rohdaten in `data/raw/` behalten die Nutzungsbedingungen ihrer
-Quelle (siehe `data/sources.yaml`). Der Code steht unter `LICENSE` (AGPL-3.0-or-later).
+Diese Lizenz (CC BY 4.0) gilt für die Dokumentation (`docs/`), die Grafiken, die aufbereiteten
+Daten (`data/processed/`), die Parameterdateien (`parameters/`) und die Texte der Webseite
+(`web/texts/`) von OpenAHV. Rohdaten in `data/raw/` behalten die Nutzungsbedingungen ihrer
+Quelle (siehe `data/sources.yaml`). Der Code steht unter `LICENSE` (AGPL-3.0-or-later), auch jener
+der Webseite (`web/`).
 Verbindlich ist der Originaltext unten (Englisch).
 
 -----------------------------------------------------------------------

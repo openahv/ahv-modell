@@ -530,11 +530,11 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 | [V-3.12](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12) | Urteile zu den Schwellen b1 bis b3 | Welcher Lauf entscheidet über das Urteil zu einer Schwelle der Prüfung an der Vergangenheit? | KI (Claude) |
 | [V-3.13](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-13) | Zerlegung des Fehlers | Wie wird der Fehler einer Prognose mit dem damaligen Wissen erklärt? | KI (Claude) |
 
-### V-4 [Der Fehler von 2024](V-4-der-fehler-von-2024.md)
+### V-4 [Die Korrektur von 2024](V-4-die-korrektur-von-2024.md)
 
 | Kürzel | Titel | Frage | Festgelegt von |
 |---|---|---|---|
-| [V-4.1](V-4-der-fehler-von-2024.md#v-4-1) | Test zum Fehler von 2024 | Wäre dem Modell der Fehler der Finanzperspektiven vom 22.5.2024 passiert? | KI (Claude) |
+| [V-4.1](V-4-die-korrektur-von-2024.md#v-4-1) | Test zur Korrektur von 2024 | Hätte das Modell die Ausgaben 2024 auch so hoch projiziert wie die Finanzperspektiven vom 22.5.2024? | KI (Claude) |
 
 ### V-5 [Bandbreite früherer Prognosen](V-5-bandbreite-frueherer-prognosen.md)
 

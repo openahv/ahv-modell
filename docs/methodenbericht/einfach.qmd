@@ -65,8 +65,8 @@ Wirtschaft, vor allem wie stark die Einkommen je Vollzeitstelle schneller steige
   Regel des Rentenindexes, mit der die Projektion rechnet, um {{< var hindcast.base_rule_b1_largest_abs >}} Prozent). Das BSV lag mit denselben
   Annahmen ähnlich daneben, nach fünf Jahren etwas weniger. Der wichtigste Grund: Die Bevölkerungsszenarien von
   damals erwarteten mehr Menschen im Rentenalter, als es heute gibt. Laut der Untersuchung im Auftrag des EDI vom
-  28.1.2025 (`edi_untersuchung_finanzperspektiven_2025`) schätzte das BSV 2024 die Ausgaben bis 2040 zu hoch, weil sein Programm zwei unbegründete Aufschläge
-  hatte. Einen Aufschlag, der auf frühere Projektionen geeicht ist, hat das Modell nicht. Es schreibt aber auch
+  28.1.2025 (`edi_untersuchung_finanzperspektiven_2025`) führten zwei 2019 eingefügte Formeln im Programm des BSV nach mehr als zehn Jahren zu
+  unplausibel hohen Ausgaben. Einen Rechenfehler fand sie nicht. Einen Aufschlag, der auf frühere Projektionen geeicht ist, hat das Modell nicht. Es schreibt aber auch
   gemessene Trends fort, etwa bei den Renten ins Ausland; das hebt die Ausgaben 2040 um
   {{< var hindcast.side_lever_abroad_sum_trend_2040_abs >}} Prozent. Mit dem
   Wissen von 2024 liegen die Ausgaben des Modells für 2040 näher an der korrigierten Zahl des BSV. Diese Prüfung ist aber nicht

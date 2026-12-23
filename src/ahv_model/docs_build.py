@@ -2050,11 +2050,7 @@ def benefits_variables(
     ``bsv_deviation_min`` and ``bsv_deviation_max`` are the smallest and the largest signed
     deviation of the expenditure from the BSV, each with its year. Percentages carry no sign
     unless the key names a deviation. ``survivor_child_share_2025`` is the share of the survivors'
-    and children's pensions in the ordinary pensions. ``booked_to_december_2025`` is the factor
-    from the ordinary pensions of December 2025 to those booked in the year: the calibration
-    factor times the ordinary pensions of 2025, divided by the ordinary pensions of 2025 less the
-    transition supplements of 2025 (section «Renten eines Jahres und Kalibrierung»,
-    @eq-rentensumme; Entscheid C-5.2 (Kalibrierungsfaktor der Renten)). The numbers of
+    and children's pensions in the ordinary pensions. The numbers of
     :func:`minimum_pension_variables` and :func:`survivors_abroad_variables` join the block.
 
     Parameters
@@ -2108,9 +2104,6 @@ def benefits_variables(
         ),
         "survivor_child_share_2025": format_number(
             (at("survivor_pensions", 2025) + at("child_pensions", 2025)) / ordinary_2025 * 100, 1
-        ),
-        "booked_to_december_2025": format_number(
-            calibration * ordinary_2025 / (ordinary_2025 - at("transition_supplements", 2025)), 4
         ),
     }
     values.update(minimum_pension_variables(parameters, yearly))

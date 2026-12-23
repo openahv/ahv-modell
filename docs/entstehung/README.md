@@ -30,7 +30,7 @@ Repos)](../entscheidungen/G-1-offenheit-name-und-veroeffentlichung.md#g-1-5)).
 | 5 | Modul C Leistungen | Renten und übrige Ausgaben in Minimalrenten, 13. Altersrente, Rentenzuschlag der Übergangsgeneration | [05-leistungen.md](05-leistungen.md) |
 | 6 | Modul D Finanzen, Abgleich mit dem BSV, Rückrechnung | Einnahmen und Fonds, der Rechenkern `run()`, Abgleich mit den Finanzperspektiven des BSV, Rückrechnung 2015–2025 | [06-finanzen.md](06-finanzen.md) |
 | 7 | Langfrist, Szenarien, Sensitivität, Grafiken, Berichte | Projektion bis 2130, zusätzliche Parametersätze, Sensitivität, Grafiken, Folien, Kapitel des Methodenberichts | [07-langfrist-und-berichte.md](07-langfrist-und-berichte.md) |
-| 8 | Prüfung an der Vergangenheit und «Unklarheiten und Streitpunkte» | Prognose mit dem Wissen früherer Jahre neben dem BSV, Fehler von 2024, Schluss-PDF mit allen Annahmen und Streitpunkten | [08-pruefung-an-der-vergangenheit.md](08-pruefung-an-der-vergangenheit.md) |
+| 8 | Prüfung an der Vergangenheit und «Unklarheiten und Streitpunkte» | Prognose mit dem Wissen früherer Jahre neben dem BSV, Korrektur von 2024, Schluss-PDF mit allen Annahmen und Streitpunkten | [08-pruefung-an-der-vergangenheit.md](08-pruefung-an-der-vergangenheit.md) |
 | 9 | Webseite | statische Seite mit Kernzahlen, Grafiken, Reglern und einem Rechner im Browser; jede Zahl mit Quelle und Entscheid | [09-webseite.md](09-webseite.md) |
 
 Der Rechenkern `run()` (`src/ahv_model/model.py`) kommt erst mit Block 6, weil er die Module A bis D verbindet. Die

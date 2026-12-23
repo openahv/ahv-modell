@@ -37,7 +37,7 @@ from ahv_model.demography.projection import (
     one_year_older,
     project_population,
 )
-from ahv_model.parameters import ResolvedParameters
+from ahv_model.parameters import POPULATION_PARAMETERS, ResolvedParameters
 
 YEARLY_COLUMNS: dict[str, tuple[str, str]] = {
     "population_total": ("Ständige Wohnbevölkerung am 31. Dezember", "Personen"),
@@ -241,6 +241,10 @@ def population_for_comparison(
     official scenario (:func:`emigration_multiple`). A fixed number would not do: with fewer births
     the same number means that more adults leave, and they take fewer contribution years with them.
 
+    Only the paths of :data:`ahv_model.parameters.POPULATION_PARAMETERS` count as a deviation.
+    Module A never reads the others, so another structural factor or minimum pension needs no
+    second population.
+
     Parameters
     ----------
     parameters : ResolvedParameters
@@ -258,6 +262,7 @@ def population_for_comparison(
     same = all(
         np.array_equal(path, parameters[name], equal_nan=True)
         for name, path in parameters.scenario_paths.items()
+        if name in POPULATION_PARAMETERS
     )
     if same or np.isnan(demography.population.emigrants[1:]).all():
         return None

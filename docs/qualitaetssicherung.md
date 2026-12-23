@@ -130,6 +130,12 @@ stehen die amtlichen Abgleiche unten. Das Blatt fand drei Fehler bei Hebeln, kei
 ([C-1.5](entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-5)) und bei festen Werten auf Gesetzen in Szenariodateien
 ([Q-2.13](entscheidungen/Q-2-parameter.md#q-2-13)). Alle drei sind behoben.
 
+**Seit den Regeln vom 23. Dezember 2026 ist das Blatt weniger unabhängig.** Die Jahresbeträge aus zwei Jahresenden, den Zins der IV, den Vorbezug der
+Frauen, die Kinderrenten, den Höchstbetrag der Ehepaare und die Beitragsjahre hat dieselbe Sitzung im Bericht, im Code und im Blatt geschrieben. Ein
+Denkfehler steckt dann in allen dreien, und der Vergleich zeigt ihn nicht. Zwei andere KI-Sitzungen haben diese Regeln darum mit eigenen Rechnungen
+geprüft. Sie fanden mehrere solche Fehler, die inzwischen behoben sind. Besser wäre, wenn eine fremde Sitzung diese Teile des Blatts einmal neu schriebe. Das
+steht noch aus.
+
 **Stichjahr 2030.** Zuvor wurde ein Stichjahr, 2030, ohne Blick in den Code allein aus dem Methodenbericht, den Parametern und den Daten
 nachgerechnet, in allen Spalten der Module B bis D (Modul A nicht)
 ([Entscheid G-3.5 (Zwischengrössen für die Nachrechnung)](entscheidungen/G-3-technik-und-aufbau.md#g-3-5)).
@@ -268,7 +274,7 @@ Die Ergebnisse rechnet `uv run ahv vergangenheit` (Tabelle «Ergebnis je Schwell
 | **b1** | Ausgaben in Preisen des Jahrgangs, mit dem später beschlossenen Recht: Fehler bis Horizont 5 höchstens ±2 %, bei Horizont 10 höchstens ±4 % | 22 Fehler, **7 ausserhalb**; der grösste ist +6,80 % (Start 2015, Jahr 2025, Horizont 10, Schwelle dort ±4 %) | **verfehlt** |
 | b2 | Einnahmen ohne Kapitalertrag, mit dem später beschlossenen Recht: Fehler bis Horizont 5 höchstens ±3 % | 21 Fehler, 0 ausserhalb; der grösste ist −2,01 % (Start 2017, Jahr 2021) | erfüllt |
 | b3 | Nicht schlechter als das BSV: mittlerer absoluter Fehler der Ausgaben je Horizont höchstens 1 Prozentpunkt über dem des BSV mit demselben Startjahr | Horizont 1: Modell 0,24 %, BSV 0,09 %, Grenze 1,09 % (ja); Horizont 3: 2,18 %, 2,14 %, 3,14 % (ja); **Horizont 5: Modell 3,49 %, BSV 2,55 %, Grenze 3,55 % (ja, um 0,06 Prozentpunkte)**; Horizont 10: 6,93 %, 6,90 %, 7,90 % (ja) | knapp erfüllt |
-| c2 | Test c («Wäre uns der Fehler des BSV von 2024 passiert?»): Ausgaben 2040 näher an 76’900 als an 82’650 Mio. Franken, reales Wachstum 2033 bis 2040 näher an 1,6 als an 2,1 % pro Jahr | Ausgaben 2040: 74’784 Mio. Franken; reales Wachstum 1,43 % pro Jahr | erfüllt |
+| c2 | Test c («Hätten wir die Ausgaben 2024 auch zu hoch projiziert?»): Ausgaben 2040 näher an 76’900 als an 82’650 Mio. Franken, reales Wachstum 2033 bis 2040 näher an 1,6 als an 2,1 % pro Jahr | Ausgaben 2040: 74’784 Mio. Franken; reales Wachstum 1,43 % pro Jahr | erfüllt |
 
 Eine von drei vorab festgelegten Schwellen ist verfehlt, b1. b3 hält beim Horizont 5 nur knapp. Bis Version 1.0 war sie dort verfehlt
 (3,67 %). Gedreht haben das Urteil die Korrekturen der Schlussprüfung vom Dezember 2026, von denen keine an diesem Test gewählt ist.

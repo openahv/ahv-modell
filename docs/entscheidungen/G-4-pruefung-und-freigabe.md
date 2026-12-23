@@ -100,8 +100,8 @@ nachprüfen; so werden auch Fehlalarme ausgesiebt.
 **Wirkung:** keine auf die Kernzahlen.
 
 **Im Modell:** kein Parameter. Regel in `CLAUDE.md` (Abschnitt «Modellwahl»); die Angaben im Pull Request regelt
-[Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1); mit der Veröffentlichung je
-Bauschritt eine Zeile unter `docs/entstehung/`, welches Modell gebaut und welches geprüft hat.
+[Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1); je
+Bauschritt sagt eine Zeile unter `docs/entstehung/`, welches Modell gebaut und welches geprüft hat.
 
 **Regler:** nein, keine Grösse des Modells.
 
@@ -142,7 +142,7 @@ Endstand; so ist er eine Anleitung, mit der man den Block heute nachbauen könnt
 
 **Wirkung:** keine auf die Kernzahlen.
 
-**Im Modell:** Seiten unter `docs/entstehung/`, je eine pro Bauschritt, die mit der Veröffentlichung dazukommen
+**Im Modell:** Seiten unter `docs/entstehung/`, je eine pro Bauschritt
 ([Entscheid G-1.5 (Inhalt und Geschichte des öffentlichen Repos)](G-1-offenheit-name-und-veroeffentlichung.md#g-1-5)).
 
 **Regler:** nein, keine Grösse des Modells.
@@ -192,7 +192,7 @@ Abgleich mit dem BSV steht auch in `CLAUDE.md`
 
 **Im Modell:** kein Parameter. Regel in `CLAUDE.md`; `.claude/settings.json` begrenzt Workflows (Abläufe, in denen
 mehrere Agenten zusammenarbeiten) auf mittlere Grösse
-(`workflowSizeGuideline: medium`); mit der Veröffentlichung nennen die Entstehungsseiten je Bauschritt, womit gebaut
+(`workflowSizeGuideline: medium`); die Entstehungsseiten nennen je Bauschritt, womit gebaut
 und geprüft wurde.
 
 **Regler:** nein, keine Grösse des Modells.
@@ -339,8 +339,8 @@ und nicht in der Geschichte der Commits.
 **Wirkung:** keine auf die Kernzahlen.
 
 **Im Modell:** `docs/entscheidungen/` (Seiten je Überthema, Index `README.md`, Register `gepruefte-punkte.md`);
-`src/ahv_model/decisions.py` liest den Katalog. Die Seiten unter `docs/entstehung/` und die Wissenskarte in
-`CLAUDE.md` kommen mit der Veröffentlichung dazu.
+`src/ahv_model/decisions.py` liest den Katalog. Dazu die Seiten unter `docs/entstehung/` und die Wissenskarte in
+`CLAUDE.md`.
 
 **Regler:** nein, keine Grösse des Modells.
 
@@ -397,7 +397,7 @@ Methodenberichts).
 
 **Wirkung:** keine auf die Kernzahlen; die Seite zeigt, wie belastbar sie sind.
 
-**Im Modell:** Seite «Qualitätssicherung», die mit der Veröffentlichung dazukommt; Kapitel «Validierung» und
+**Im Modell:** Seite [«Qualitätssicherung»](../qualitaetssicherung.md); Kapitel «Validierung» und
 «Unklarheiten und Streitpunkte» des
 Methodenberichts; Prüfungen im Lauf: `check_population` (`src/ahv_model/demography/projection.py`), `check_accounts`
 (`src/ahv_model/finance/fund.py`).

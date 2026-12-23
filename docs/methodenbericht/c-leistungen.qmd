@@ -121,9 +121,19 @@ Die Verordnung rundet die Minimalrente auf 5 Franken (Art. 3 Abs. 3); das Modell
 Erhöhung, prüft das Modell im Folgejahr neu. Alle Renten und alle Leistungen, die von der Rente abhängen, folgen
 der Minimalrente im selben Verhältnis (Verordnung, Art. 3 Abs. 2 und Art. 5). Der Regler der Minimalrente (Parameter
 `minimum_pension`, die Beträge der AHV-Statistik 2011–2014 und der Verordnungen bis 2027) reicht von {{< var sliders.minimum_pension_min >}} bis
-{{< var sliders.minimum_pension_max >}} Franken. Der Betrag einer Reform gilt zum Stand der letzten Verordnung: Ab ihrem
-Startjahr ist jede Minimalrente um denselben Anteil höher oder tiefer, $m_{\min}(t)\, m^{R} / m_{\min}(t^{*})$, gerundet auf
-5 Franken.
+{{< var sliders.minimum_pension_max >}} Franken.
+
+**Eine Reform der Minimalrente** ändert den Betrag, nicht den Weg der Anpassungen: $m_{\min}(t)$ folgt weiter den
+Verordnungen und danach @eq-minimalrente. Der Betrag der Reform $m^{R}(t)$ gilt zum Stand der letzten Verordnung $t^{*}$.
+Ab dem Startjahr ist jede Minimalrente um denselben Anteil höher oder tiefer, gleich ob die Reform vor $t^{*}$, in $t^{*}$
+oder später beginnt ([Entscheid C-4.5 (Rundung der Minimalrente)](../entscheidungen/C-4-rentenanpassung.md#c-4-5)):
+
+$$
+m_{\min}^{R}(t) = \operatorname{round}_{5}\Bigl(m_{\min}(t)\, \frac{m^{R}(t)}{m_{\min}(t^{*})}\Bigr) \qquad
+\text{ab dem Startjahr der Reform}
+$$ {#eq-minimalrente-reform}
+
+Ein Betrag, der jenem der Verordnung des Jahres gleicht, ändert in diesem Jahr nichts.
 
 Zwei Dinge stehen nicht im Gesetz und sind Annahmen:
 
@@ -1349,7 +1359,7 @@ Die Begründung, die Quellen, die verworfenen Alternativen und die Wirkung stehe
 
 **Mehrere Hebel zugleich.** Die Hebel auf der Neurente wirken in fester Reihenfolge: zuerst die Beitragsjahre ($\varphi_s$, @eq-beitragsjahre), dann die
 Gutschriften (@eq-gutschriften, mit einem höheren Plafond @eq-gutschriften-plafond), dann die Kürzung beim Vorbezug ($1 - \kappa_s$, @eq-kuerzung), wobei die Neurente nie über die Maximalrente $f_{\max}$ steigt, und zuletzt der Höchstbetrag der Ehepaare (@eq-plafond-anhebung)
-auf den Renten jedes Jahrgangs. Ein zweites Rechenblatt, das nur nach diesem Bericht geschrieben ist, prüft jede Kombination (`tests/test_rechenblatt.py`).
+auf den Renten jedes Jahrgangs. Ein zweites Rechenblatt, das den Gleichungen dieses Berichts folgt und nichts aus dem Code nimmt, prüft jede Kombination (`tests/test_rechenblatt.py`).
 
 ## Höchstbetrag der Renten eines Ehepaars (Plafonierung) {#sec-plafonierung}
 
@@ -1483,7 +1493,7 @@ Mit vier Annahmen je 0,02 Prozentpunkte tiefer hält das Modell alle Schwellen. 
 | Trend der Neurente als Mittel der jährlichen Veränderungen über fünf Jahre (Männer bis 2024, Frauen bis 2025) | Rechnung des BSV-Basismodells (in ersten Differenzen; [Entscheid C-3.6](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-6)) | Tabelle oben (Ausgleichsgerade) |
 | Renten ins Ausland im Verhältnis zu jenen in der Schweiz (Trend bis 2040); danach Zuschlag aus dem Anstieg des Anteils der Grenzgänger von Modul B, um $L^{\text{G}}$ Jahre verzögert (Regel aus dem mittleren Alter), statt eines Kohortenmodells | Alter und Zugang sind nicht publiziert; das BSV verknüpft sie mit dem Grenzgänger-Szenario des BFS, nennt aber keine Formel ([Entscheid C-6.2](../entscheidungen/C-6-renten-im-ausland.md#c-6-2)) | Tabelle oben (ohne Trend); nach 2040 Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-grenzgaenger) und die Bandbreite von $L^{\text{G}}$ in der Sensitivität (Kapitel [Unsicherheit](f-unsicherheit.qmd)) |
 | Zusätzlich Ausgewanderte nehmen einen Anteil von 0,38 ihrer möglichen Beitragsjahre mit, in jedem Alter gleich ([Entscheid C-6.5](../entscheidungen/C-6-renten-im-ausland.md#c-6-5)) | Die Beitragsjahre der Ausgewanderten sind nicht publiziert; hergeleitet aus den Renten im Ausland und den Auswanderungen seit 1981 (@sec-ausgewanderte) | Nur mit eigener Wanderung: Fonds 2070 mit 180 000 Auswanderungen −317 (Anteil 0,33) bis −356 Prozent (0,5) |
-| Altersfaktoren fest | Mittel zweier Jahrespaare der Statistik | Ohne Altersfaktor (alle 1) lägen die Ausgaben 2030 um 0,67, 2040 um 1,22, 2070 um 1,46 und 2130 um 1,93 Prozent tiefer (Test `tests/test_report_numbers_by_hand.py`) |
+| Altersfaktoren fest | Mittel zweier Jahrespaare der Statistik | Ohne Altersfaktor (alle 1) lägen die Ausgaben 2030 um 0,76, 2040 um 1,36, 2070 um 1,64 und 2130 um 2,10 Prozent tiefer (Test `tests/test_report_numbers_by_hand.py`) |
 | Rentenhöhe vor 65 Jahren aus dem Bestand 2025 | Bei den Frauen sind das 2025 vor allem ungekürzte Renten im Referenzalter (Jahrgang 1961), ab 2028 nur noch gekürzte Vorbezüge | Renten der Frauen im Vorbezug zu hoch, weil die ungekürzten Renten von 2025 als Mass dienen; leicht zu hohe Ausgaben |
 | Sterblichkeit der Rentnerinnen und Rentner wie jene der Bevölkerung, im Ausland wie in der Schweiz | Keine Sterbetafeln nach Rentenhöhe oder Wohnsitz | wirkt nur auf den Anteil ohne Anspruch auf die 13. Altersrente ({{< var benefits.no_entitlement_2026 >}} Prozent der Altersrenten) |
 | Hinterlassenen- und Kinderrenten mit Treibern aus Todesfällen und Altersrenten, ohne Alter der Beziehenden | Alter der Hinterlassenen und der Kinder von Rentnerinnen und Rentnern nicht publiziert ([Entscheid C-2.8](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-8)) | {{< var benefits.survivor_child_share_2025 >}} Prozent der ordentlichen Renten 2025; Drift in der Rückrechnung im Kapitel [Validierung](validierung.qmd#sec-k5-je-posten) |

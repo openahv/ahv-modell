@@ -2021,7 +2021,7 @@ between (ageing factors; Entscheid C-3.8 (Altersfaktor des Bestands)).
 """
 
 
-REFERENCE_PARAMETERS = (
+POPULATION_PARAMETERS = (
     "total_fertility_rate",
     "immigration",
     "emigration",
@@ -2033,9 +2033,17 @@ REFERENCE_PARAMETERS = (
     "mortality_decline_taper_age",
     "mortality_plateau",
     "mortality_plateau_age",
-    "structural_factor_men",
-    "structural_factor_women",
 )
+"""Reference paths of module A: only a deviation from one of them changes the population."""
+
+PROJECTED_ONLY = ("structural_factor_men", "structural_factor_women")
+"""Reference paths without a value up to the base year of the parameter set: the BSV publishes the
+structural factor from the first projected year on, so runs of the past have nothing to compare."""
+
+ORDINANCE_PARAMETERS = ("minimum_pension", "pension_index")
+"""Reference paths of the ordinances on the pension adjustment."""
+
+REFERENCE_PARAMETERS = (*POPULATION_PARAMETERS, *PROJECTED_ONLY, *ORDINANCE_PARAMETERS)
 """Parameters whose path without any deviation the model also reads.
 
 The child-raising and care credits follow the births relative to the scenario: only a deviation
@@ -2045,12 +2053,9 @@ the scenario; who migrates beyond it changes the contribution years (Entscheid C
 Ausgewanderten), Entscheid C-6.6 (Beitragsjahre der zusätzlich Gewanderten)). The scenario without
 any deviation of module A gives the emigration rates to compare with. New pensions follow a
 structural factor that deviates from the scenario already before their trend ends (Entscheid C-3.7
-(Neurente nach 2040 und Strukturfaktor)).
+(Neurente nach 2040 und Strukturfaktor)). A reform of the minimum pension counts from the amounts
+of the ordinances, also in the years they name (Entscheid C-4.5 (Rundung der Minimalrente)).
 """
-
-PROJECTED_ONLY = ("structural_factor_men", "structural_factor_women")
-"""Reference paths without a value up to the base year of the parameter set: the BSV publishes the
-structural factor from the first projected year on, so runs of the past have nothing to compare."""
 
 
 @dataclass(frozen=True)
@@ -2200,9 +2205,13 @@ def resolve(
             values[parameter_id] = own  # support points act after the horizon is joined
         elif override.reform is not None:
             reform = override.reform
-            values[parameter_id] = reform_path(
-                own, years, reform.value, reform.start, reform.per_year
-            )
+            before = own
+            if parameter_id in ORDINANCE_PARAMETERS:
+                # the amount counts at the level of the last ordinance (Entscheid C-4.5), so a
+                # transition starts from there and not from the amount of the year before
+                before = np.full(len(years), own[-1])
+            path = reform_path(before, years, reform.value, reform.start, reform.per_year)
+            values[parameter_id] = np.where(years < reform.start, own, path)
         else:
             values[parameter_id] = evaluate(override.spec, years)
             if override.value is not None and (

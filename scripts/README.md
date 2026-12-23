@@ -1,14 +1,16 @@
 # Skripte
 
-Diese Skripte bereiten Rohdaten auf. Rohdaten holt nur `uv run ahv update-data` (anhand von `data/sources.yaml`).
+Diese Skripte bereiten Rohdaten auf, leiten Werte her, schreiben Seiten mit Zahlen aus Läufen und prüfen das Repo. Rohdaten holt nur `uv run ahv update-data`
+(anhand von `data/sources.yaml`).
 
-- Es gibt ein Skript je Quelle oder Aufbereitungsschritt.
-- Ein Skript liest nur aus `data/raw/` und `data/raw-local/` (Originaldateien ohne Erlaubnis zur Weitergabe) und
-  schreibt nur nach `data/processed/` (aufbereitete Daten) oder `validation/reference/` (Referenzwerte für den
-  Abgleich).
-- Der Docstring nennt die Quelle (ID in `data/sources.yaml`) und die Tabelle.
-- Jedes Skript ist wiederholbar: Gleiche Originaldatei, gleiches Ergebnis. Mit `--check` schreibt es nichts und
-  meldet nur, ob die Datei im Repo dem Ergebnis entspricht.
+- Es gibt ein Skript je Quelle oder Schritt.
+- Die Skripte für Rohdaten (`reference_*` und `processed_*`) lesen aus `data/raw/` und `data/raw-local/` (Originaldateien ohne Erlaubnis zur
+  Weitergabe). Sie schreiben nach `validation/reference/` (Referenzwerte für den Abgleich) oder `data/processed/` (aufbereitete Daten).
+- Die übrigen schreiben Seiten nach `docs/`, Prognosen nach `validation/prognosen/` oder Szenariodateien nach `parameters/scenarios/`. Manche schreiben nichts und geben nur
+  Zahlen aus. Das steht unten bei jedem Skript.
+- Der Docstring nennt die Quelle (ID in `data/sources.yaml`) und die Tabelle oder den Entscheid.
+- Jedes Skript ist wiederholbar: gleiche Originaldatei, gleiches Ergebnis. Viele kennen `--check`. Damit schreiben sie nichts und
+  melden nur, ob die Datei im Repo dem Ergebnis entspricht.
 - Aufruf: `uv run python scripts/<name>.py`
 
 ## Referenzwerte
@@ -25,6 +27,7 @@ statt falsche Zahlen zu schreiben.
 | `reference_bsv_finanzperspektiven.py` | `bsv_finanzperspektiven_2026.csv` | vier Excel-Dateien der Finanzperspektiven des BSV (`bsv_fp_2026_geltende_ordnung`, `_geltende_ordnung_nominal`, `_finanzierung_13`, `_finanzierung_13_nominal`) |
 | `reference_bsv_exogene_annahmen.py` | `bsv_exogene_annahmen_2026.csv` | PDF der exogenen Annahmen des BSV (`bsv_fp_2026_exogene_annahmen`) |
 | `reference_bfs_szenarien.py` | `bfs_szenarien_2025.csv` | PX-Würfel der Bevölkerungsszenarien des BFS (`bfs_szenarien_2025_altersklassen`) |
+| `reference_bfs_annahmen.py` | `bfs_annahmen_1981_2025.csv` | Gemessene Vergangenheit der Annahmen mit Stützjahren für die Webseite (Entscheid Q-2.14): `bfs_lebenserwartung`, `bfs_geburten_geburtenziffer`, `bfs_wanderung_staatsangehoerigkeit` |
 | `reference_bfs_bevoelkerung.py` | `bfs_bevoelkerung_2015_2025.csv` | PX-Würfel der Demografischen Bilanz des BFS (`bfs_demografische_bilanz_alter`) |
 | `reference_bfs_ahv_finanzen.py` | `ahv_betriebsrechnung_2015_2025.csv` | Excel-Datei «Finanzen der AHV» des BFS, T 13.04.01.01 (`bfs_ahv_finanzen`) |
 | `reference_bsv_ahv_finanzen_detail.py` | `ahv_betriebsrechnung_detail_2015_2025.csv` | Excel-Datei «AHV 2: Finanzen im Detail» des BSV, Blatt AHV_AVS_2.2 (`bsv_svs_2026_ahv_finanzen`, nur lokal) |
@@ -43,14 +46,14 @@ einer Datei gehört (Blätter, Zellen, Kopfzeilen), bleibt im Skript dieser Date
 
 ## Tabellen nach Alter und Geschlecht
 
-`processed_demografie.py` schreibt die sieben Tabellen von Modul A nach `data/processed/demography/`: beobachteter
-Bestand Ende 2015 bis 2025 (2025 ist der Start der Projektion, die Jahre davor dienen der Rückrechnung), Bestand
-der Szenarien des BFS Ende 2025, die Ältesten im Referenzszenario, Sterbewahrscheinlichkeiten,
+`processed_demografie.py` schreibt die acht Tabellen von Modul A nach `data/processed/demography/`: beobachteter
+Bestand Ende 2015 bis 2025 (2025 ist der Start der Projektion, die Jahre davor dienen der Rückrechnung), Bestand am Ende des Jahres vor
+jedem Basisjahr (Entscheid C-5.8), Bestand der Szenarien des BFS Ende 2025, die Ältesten im Referenzszenario, Sterbewahrscheinlichkeiten,
 Geburtenziffern, Einwanderungen und Auswanderungsziffern nach Alter. Es liest drei PX-Würfel des BFS
 (`bfs_staendige_wohnbevoelkerung_alter`, `bfs_szenarien_2025_einzelalter`, `bfs_szenarien_2025_ziffern`). Jede Zeile
 ist ein unveränderter Zellwert mit Quelle und Fundstelle, im Format der Referenzwerte mit den zwei weiteren Spalten
 `sex` und `age`. Nichts wird normiert oder zusammengezählt; das macht der Rechencode (Entscheid Q-2.8). Mit
-`--check` vergleicht das Skript alle sieben Dateien, ohne zu schreiben. Die Tabellen stehen im Abschnitt `tables:`
+`--check` vergleicht das Skript alle acht Dateien, ohne zu schreiben. Die Tabellen stehen im Abschnitt `tables:`
 von `parameters/base.yaml`; `uv run ahv check` prüft sie.
 
 `processed_erwerb.py` schreibt die zwei Tabellen von Modul B nach `data/processed/labour/`: Erwerbsquoten in Köpfen
@@ -82,7 +85,22 @@ ihre Bezeichnung). Modul C braucht den Anteil der Grenzgänger vor dem Basisjahr
 Ausland (Entscheid C-6.4). Es prüft, dass Männer und Frauen das Total der Grenzgänger ergeben. Mit `--check`
 vergleicht es nur.
 
+`processed_kinderrenten.py` schreibt zwei Tabellen von Modul C nach `data/processed/benefits/`: Lebendgeburten 1991 bis 2025 nach Alter des Vaters
+(`bfs_eheliche_geburten_alter_vater` bis 2006, `bfs_geburten_alter_vater` ab 2007) und nach Altersklasse der Mutter
+(`bfs_geburten_geburtenziffer`). Modul C verteilt damit die Kinder auf Eltern im Rentenalter (Entscheid C-2.10). Mit `--check` vergleicht es nur.
+
 ## Herleitungen
+
+`abstand_grenzgaenger.py` rechnet den Abstand zwischen der Arbeit eines Grenzgängers in der Schweiz und seiner Rente im Ausland (Entscheid C-6.3)
+und gibt ihn aus.
+
+`beitragsjahre.py` leitet her, welcher Teil der Renten das fehlende Beitragsjahr mit Jugendjahren füllt (Entscheid C-3.9), und gibt den Anteil aus.
+
+`gutschriften.py` leitet aus den veröffentlichten Zahlen des Bundes her, wie viel die Erziehungs- und Betreuungsgutschriften zur Neurente beitragen und wie
+sie der Kinderzahl folgen (Entscheide C-3.4 und C-3.10), und gibt die Werte aus.
+
+`plafonierung.py` leitet den Höchstbetrag der Renten eines Ehepaars aus den Zahlen des Bundesrates und des BSV her (Entscheid C-3.11) und schreibt
+`docs/plafonierung.md`.
 
 `elastizitaet_neurente.py` leitet die Elastizität der Neurente auf den Strukturfaktor her (Parameter
 `new_pension_structure_elasticity`, Entscheid C-3.7): aus der Rentenformel (Art. 34 AHVG) und den
@@ -98,6 +116,28 @@ Gegenprobe für 2015 und die Spanne; ein Test vergleicht die Zahl mit dem Parame
 `labour_volume_growth_start_men` und `..._women`, Entscheid C-5.8) aus der Erwerbstätigenstatistik (`bfs_ets_erwerbstaetige_vzae`) und zum
 Vergleich aus der Beschäftigungsstatistik (`bfs_besta_vollzeitstellen_geschlecht`), für 2025 und die fünf Startjahre der Rückrechnung. Es
 gibt die Zahlen aus; ein Test vergleicht sie mit den Parametern.
+
+## Seiten mit Zahlen aus Läufen
+
+Diese Skripte rechnen Läufe und schreiben die Zahlen, die Entscheide und Texte nennen, auf eine Seite. Niemand ändert die Seiten von Hand.
+
+| Skript | Schreibt | Inhalt |
+|--------|----------|--------|
+| `kernzahlen_entscheide.py` | `docs/entscheidungen/kernzahlen.md` | Kernzahlen des Basisfalls, der Szenarien und jeder Szenariodatei; ein Test rechnet nach |
+| `hebelwirkung.py` | `docs/hebelwirkung.md` | Wirkung eines anderen Mischindexes und Wachstum der Ausgaben (Entscheide L-3.5 und C-4.6) |
+| `hebel_empfindlichkeit.py` | `docs/hebel-empfindlichkeit.md` | Die zwei Töpfe «Kapital pro Geburt» und «Solidaritätsfonds für EL» mit anderen Annahmen (Entscheide D-5.1 bis D-6.4) |
+| `rentenalter66.py` | `docs/rentenalter-66.md` | Referenzalter 66 neben den Zahlen des Bundesrates (Entscheid C-1.4) |
+
+`vergleich_periodensterbetafeln.py` schreibt die Szenariodatei `parameters/scenarios/lebenserwartung_bfs_periodentafeln.yaml`, einen Vergleichslauf mit der
+Lebenserwartung der Periodensterbetafeln 2023 des BFS (Entscheid L-2.4). Mit `--check` vergleicht es nur.
+
+## Bandbreite und Zufallsrechnung
+
+`bandbreite.py` rechnet, wie weit frühere Prognosen danebenlagen (Entscheid V-5.1), und schreibt `validation/prognosen/bandbreite.csv`. Es braucht
+rund eine halbe Minute.
+
+`stochastik.py` rechnet das Modell für jedes amtliche Szenario tausendmal mit zufälligen Entwicklungen (Entscheide L-4.4 und L-4.5) und schreibt
+`validation/prognosen/stochastik.json` samt Prüfsumme. Es braucht rund zehn Minuten.
 
 ## Startwerte der Rückrechnung
 
@@ -137,3 +177,16 @@ Zelle aus den Würfeln der Jahrgänge (`bfs_szenarien_2015_*`, `bfs_szenarien_20
 `vergangenheit_eingaben.py` schreibt die Eingabedateien `parameters/scenarios/vergangenheit_<Jahr>.yaml`: Teuerung,
 Lohnindex und Strukturfaktor der Fassung des BSV, Lebenserwartung des BFS-Jahrgangs und die Minimalrente der
 Verordnungen bis Ende des Startjahres, alles aus den Originalen gelesen (Entscheid V-3.1). Beide prüfen mit `--check`.
+
+`vergangenheit_nebenrechnungen.py` rechnet, wie viel eine andere Wahl neben dem Testplan ausmachen würde, und schreibt
+`validation/vergangenheit_nebenrechnungen.yaml`. Das Kapitel «Validierung» nimmt seine Zahlen von dort. Mit `--check` vergleicht es nur.
+
+## Prüfung des Repos
+
+`pruefe_links.py` prüft jeden Verweis zwischen den Texten des Repos, auch die Sprungmarken.
+
+`pruefe_spuren.py` sucht in allen Textdateien nach Wörtern aus einer Liste, die ausserhalb des Repos liegt, zum Beispiel vor einer Veröffentlichung.
+
+`vergleich_zweier_staende.py` vergleicht zwei Stände des Repos: zuerst jede Datei, dann jede Szenariodatei mit `vergleich_mit_main.py`.
+
+`messung_webseite.js` misst die Seite «Selbst rechnen» im Browser: Wörter im ersten Bildschirm, Abstand bis zur Grafik und ob sie beim Scrollen sichtbar bleibt.

@@ -35,6 +35,26 @@ def with_values(parameters: ResolvedParameters, **changes: np.ndarray) -> Resolv
     return replace(parameters, values={**parameters.values, **changes})
 
 
+@cache
+def factors_after_the_credits() -> dict[str, np.ndarray]:
+    """What multiplies the whole new pension, credits included, per year.
+
+    Men: their wives draw later since AHV 21, so the cut of the couple comes later (decision
+    C-3.12); the base case over the same run without it. Women: the cohorts up to 1969 have smaller
+    cuts for early drawing (decision C-1.6).
+    """
+    parameters = base_parameters()
+    without = run(with_values(parameters, couple_cut_follows_wife=np.zeros(len(parameters.years))))
+    level = "new_pension_level_men"
+    years = parameters.years
+    last = ENTRY_AGE + parameters.at_start("early_withdrawal_transition_last_cohort")
+    transition = (years > years[0]) & (years <= last)
+    return {
+        "men": (base_results().yearly[level] / without.yearly[level]).to_numpy(),
+        "women": np.where(transition, parameters.at_start("transition_new_pension_factor"), 1.0),
+    }
+
+
 def scenario_file_results(name: str) -> Results:
     data = inputs()
     file = paths.REPO_ROOT / "parameters" / "scenarios" / f"{name}.yaml"
@@ -240,20 +260,22 @@ def test_fewer_births_give_lower_new_pensions_only_after_the_first_affected_coho
     """Weaker births from 2026 reach the new pensions of 2041 at the earliest (mothers of 49).
 
     From 2046 on the children of the youngest mothers (age 20) count, and from about 2090 on all
-    children of the cohort are born in 2026 or later.
+    children of the cohort are born in 2026 or later. The credits of men and women are the same, but
+    the pension of the husbands is cut later since their wives draw later (decision C-3.12), so the
+    change of the men is that of the women times the same factor as their whole pension.
     """
     base, fewer = base_results().yearly, fewer_births(0.2).yearly
     years = base.index.to_numpy()
-    difference = (fewer["new_pension_level_men"] - base["new_pension_level_men"]).to_numpy()
+    men, difference = (
+        (fewer[column] - base[column]).to_numpy()
+        for column in ("new_pension_level_men", "new_pension_level_women")
+    )
     assert np.all(difference[years <= 2040] == 0.0)
     assert np.all(difference[years >= 2046] < 0.0)
     assert np.all(np.diff(difference[years >= 2041]) <= 1e-12)  # the effect only grows
-    expected = -base["new_pension_credits_men"].iloc[0] * 0.65 * 0.2
+    expected = -base["new_pension_credits_women"].iloc[0] * 0.65 * 0.2
     assert difference[years >= 2095] == pytest.approx(expected, rel=0.05)
-    assert np.array_equal(
-        fewer["new_pension_level_women"].to_numpy() - base["new_pension_level_women"].to_numpy(),
-        difference,
-    )
+    assert men == pytest.approx(difference * factors_after_the_credits()["men"], abs=1e-12)
 
 
 def test_without_the_link_fewer_births_do_not_change_the_new_pensions() -> None:
@@ -276,22 +298,29 @@ def test_more_births_give_higher_new_pensions_later() -> None:
 # ---- the height of the credits -------------------------------------------------------------------
 
 
-def test_halved_credits_from_2027_lower_the_new_pension_by_half_the_part() -> None:
-    base, halved = base_results().yearly, scenario_file_results("gutschriften_halbe_hoehe").yearly
+@pytest.mark.parametrize(
+    ("name", "sign"),
+    [("gutschriften_halbe_hoehe", -1), ("gutschriften_anderthalbfache_hoehe", 1)],
+)
+def test_credits_of_another_height_from_2027_move_the_new_pension_by_half_the_part(
+    name: str, sign: int
+) -> None:
+    """Half as high or one and a half times: the new pension moves by half the part of the credits,
+    times what multiplies the whole new pension afterwards (:func:`factors_after_the_credits`),
+    about one percent for the men and 0.2 percent for the women up to 2034."""
+    base, other = base_results().yearly, scenario_file_results(name).yearly
     part = base["new_pension_credits_men"].iloc[0]
-    difference = halved["new_pension_level_men"] - base["new_pension_level_men"]
-    assert np.all(difference.loc[:2026] == 0.0)
-    assert difference.loc[2027:].to_numpy() == pytest.approx(-part / 2)
-    assert halved["new_pension_credits_men"].loc[2027:].to_numpy() == pytest.approx(part / 2)
-
-
-def test_credits_one_and_a_half_times_as_strong_raise_the_new_pension_by_half_the_part() -> None:
-    base = base_results().yearly
-    more = scenario_file_results("gutschriften_anderthalbfache_hoehe").yearly
-    part = base["new_pension_credits_men"].iloc[0]
-    assert (more["new_pension_level_men"] - base["new_pension_level_men"]).loc[
-        2027:
-    ].to_numpy() == pytest.approx(part / 2)
+    factors = factors_after_the_credits()
+    for sex, factor in factors.items():
+        difference = other[f"new_pension_level_{sex}"] - base[f"new_pension_level_{sex}"]
+        assert np.all(difference.loc[:2026] == 0.0)
+        expected = sign * part / 2 * factor[2027 - int(base.index[0]) :]
+        assert difference.loc[2027:].to_numpy() == pytest.approx(expected)
+        credits = other[f"new_pension_credits_{sex}"].loc[2027:].to_numpy()
+        assert credits == pytest.approx(part * (1 + sign / 2))
+    assert factors["men"][0] == factors["women"][0] == factors["women"][-1] == 1.0
+    assert factors["men"][-1] == pytest.approx(1.0095, abs=5e-5)
+    assert factors["women"].max() == pytest.approx(1.002, abs=5e-4)
 
 
 def test_halved_credits_lower_the_expenditure_by_about_half_of_their_share() -> None:

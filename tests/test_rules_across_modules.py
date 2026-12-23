@@ -190,15 +190,18 @@ def test_a_path_without_the_cohort_1961_lowers_the_supplements() -> None:
 
 
 def test_a_lower_rate_on_the_debt_lifts_a_negative_fund_only() -> None:
-    """1.4 instead of 2 percent on the debt (real rate of the EFV): nothing changes while the capital
-    is positive; once it is negative, the fund falls less."""
+    """1.4 instead of 2 percent on the debt (real rate of the EFV): nothing changes while money is
+    invested; from the year after the last invested franc on, the fund falls less."""
     yearly = base_yearly()
     other = run(with_values(base(), fund_debt_real_interest=0.014)).yearly
-    # the capital that earns a return leaves out the debt of the IV: it turns negative first
-    first_negative = int(yearly.index[yearly["fund_excl_iv_debt"] < 0].min())
-    before = slice(2026, first_negative - 2)
+    # the loan to the IV and the money tied up in operations earn no return: what is invested turns
+    # negative before the fund does (decision D-2.5)
+    nothing_left = int(yearly.index[yearly["fund_invested"] < 0].min())
+    assert nothing_left < int(yearly.index[yearly["fund_excl_iv_debt"] < 0].min())
+    before = slice(2026, nothing_left)
     pd.testing.assert_series_equal(other["fund"].loc[before], yearly["fund"].loc[before])
-    assert other["fund"].loc[2100] > yearly["fund"].loc[2100]
+    for year in (nothing_left + 1, 2100):
+        assert other["fund"].loc[year] > yearly["fund"].loc[year]
 
 
 # ---------------------------------------------------------------------------------------------

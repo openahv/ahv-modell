@@ -61,7 +61,7 @@ def test_the_growth_of_the_income_is_that_of_the_statistics_and_of_the_model() -
     growth = ahv_income_growth(past())
     assert list(growth.index) == list(range(2016, 2026))
     observed = [1.5, 0.9, 1.8, 2.5, 1.4, 3.0, 3.2, 3.2, 3.3, 1.9]
-    model = [2.1, 1.6, 1.6, 2.0, 1.5, 0.5, 2.1, 4.3, 3.6, 3.3]
+    model = [2.3, 1.7, 1.6, 2.0, 1.7, 0.5, 1.8, 3.6, 4.0, 3.5]
     assert (growth["observed"] * 100).to_numpy() == pytest.approx(observed, abs=0.05)
     assert (growth["model"] * 100).to_numpy() == pytest.approx(model, abs=0.05)
     assert growth.loc[2025, "observed"] == pytest.approx(
@@ -170,13 +170,15 @@ def alternatives() -> pd.DataFrame:
 
 
 def test_a_larger_factor_misses_the_contributions_of_the_bsv_in_more_years() -> None:
+    """With the factor of the base case only 2040 lies outside ±1 percent, without a factor twelve
+    years do (Entscheid B-4.3)."""
     table = alternatives().set_index("label")
-    assert table.loc["base", "outside"] == 7 and table.loc["base", "first_outside"] == 2034
-    assert table.loc["none", "outside"] == 14 and table.loc["none", "first_outside"] == 2027
+    assert table.loc["base", "outside"] == 1 and table.loc["base", "first_outside"] == 2040
+    assert table.loc["none", "outside"] == 12 and table.loc["none", "first_outside"] == 2029
     assert table["years"].tolist() == [15, 15]
-    assert table.loc["base", "deviation_min"] == pytest.approx(0.0026, abs=5e-5)
-    assert table.loc["base", "deviation_max"] == pytest.approx(0.0135, abs=5e-5)
-    assert table.loc["none", "deviation_min"] == pytest.approx(0.0077, abs=5e-5)
+    assert table.loc["base", "deviation_min"] == pytest.approx(-0.0015, abs=5e-5)
+    assert table.loc["base", "deviation_max"] == pytest.approx(0.0110, abs=5e-5)
+    assert table.loc["none", "deviation_min"] == pytest.approx(0.0036, abs=5e-5)
     fund = compare_finances_with_bsv(base())
     fund = fund[(fund["quantity"] == "fund") & (fund["price_basis"] == BSV_CURRENT_PRICES)]
     assert table.loc["base", "fund"] == pytest.approx(fund.set_index("year").loc[2040, "deviation"])
@@ -269,10 +271,10 @@ def _values(text: str) -> dict[str, str]:
 
 
 def test_the_pension_supplement_under_other_assumptions() -> None:
-    """The supplement peaks in 2035 at 410 million francs. Hand checks: without the cut for an
-    incomplete contribution period (mean ratio 0.95) it is 1 / 0.95 − 1 = 5.26 % higher, 21.6
+    """The supplement peaks in 2035 at 402 million francs. Hand checks: without the cut for an
+    incomplete contribution period (mean ratio 0.95) it is 1 / 0.95 − 1 = 5.26 % higher, 21.2
     million francs; with a mean base supplement of 105 instead of 116 francs it is
-    1 − 105 / 116 = 9.5 % lower, 38.9 million francs, 0.05 % of the expenditure. The other two
+    1 − 105 / 116 = 9.5 % lower, 38.1 million francs, 0.05 % of the expenditure. The other two
     numbers (without the cohort 1969, without early withdrawals) are the results of the runs."""
     text = supplement_variables(base())
     assert text.startswith("supplement:\n")
@@ -280,10 +282,10 @@ def test_the_pension_supplement_under_other_assumptions() -> None:
     assert values["peak_year"] == "2035"
     assert values["cohort_1969_lost"] == "18"
     assert values["cohort_1969_share"] == "0,02"
-    assert values["no_early_higher"] == "15"
+    assert values["no_early_higher"] == "17"
     assert values["no_cut_higher"] == "5"
-    assert values["no_cut_peak"] == "22"
-    assert values["mean_105_peak"] == "39"
+    assert values["no_cut_peak"] == "21"
+    assert values["mean_105_peak"] == "38"
     assert values["mean_105_share"] == "0,05"
 
 

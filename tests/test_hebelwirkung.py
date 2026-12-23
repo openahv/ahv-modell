@@ -48,6 +48,14 @@ def table(values: dict[str, Any]) -> pd.DataFrame:
     return yearly(json.dumps(values, sort_keys=True))
 
 
+def returns(values: dict[str, Any]) -> pd.Series:
+    """Reale Rendite des Fonds je Jahr mit diesen Einstellungen, als Anteil."""
+    data = web_export.inputs()
+    scenario = web_export.slider_scenario(data.parameter_set, "base", values)
+    resolved = resolve(data.parameter_set, scenario or "base", data.tables)
+    return pd.Series(resolved["fund_real_return"], index=YEARS)
+
+
 # --- Punkt 2: Mischindex ------------------------------------------------------------------------
 
 
@@ -111,18 +119,25 @@ def test_the_saving_of_the_mixed_index_reproduces_the_hand_calculation() -> None
 
 
 def test_the_mixed_index_saves_about_a_billion_by_the_mid_thirties() -> None:
-    """Die Zahlen der Antwort an den Fachmann (Entscheid L-3.5): 2031 rund 0,3, 2035 rund 0,8 und
-    2040 rund 1,7 Milliarden Franken pro Jahr, laufende Preise; ohne Wirkung bis 2030."""
+    """Die Zahlen zur Rückmeldung einer Fachperson (Entscheid L-3.5): 2031 rund 0,3, 2035 rund 0,8
+    und 2040 rund 1,4 Milliarden Franken pro Jahr, laufende Preise; ohne Wirkung bis 2030.
+
+    Von Hand für 2040: Die Minimalrente steht bei 1465 statt 1490 Franken, 1,68 Prozent tiefer, und
+    um so viel sinken die Ausgaben. Ein Rundungsschritt von 5 Franken macht 0,3 Milliarden aus."""
     base, mixed = table({}), table(MIXED_INDEX)
     saving = (base["expenditure"] - mixed["expenditure"]) / 1000
     assert saving.loc[2030] == pytest.approx(0.0, abs=1e-9)
     assert saving.loc[2031] == pytest.approx(0.26, abs=0.01)
     assert saving.loc[2035] == pytest.approx(0.82, abs=0.01)
-    assert saving.loc[2040] == pytest.approx(1.73, abs=0.01)
-    assert saving.loc[2070] == pytest.approx(10.2, abs=0.05)
+    assert saving.loc[2040] == pytest.approx(1.44, abs=0.01)
+    assert saving.loc[2070] == pytest.approx(10.26, abs=0.05)
     real = (base["expenditure_2025_prices"] - mixed["expenditure_2025_prices"]) / 1000
-    assert real.loc[2040] == pytest.approx(1.50, abs=0.01)
-    assert real.loc[2070] == pytest.approx(6.60, abs=0.05)
+    assert real.loc[2040] == pytest.approx(1.26, abs=0.01)
+    assert real.loc[2070] == pytest.approx(6.63, abs=0.05)
+    pensions = [float(run["minimum_pension"].loc[2040]) for run in (base, mixed)]
+    assert pensions == [1490.0, 1465.0]
+    by_hand = (1 - 1465 / 1490) * base["expenditure"].loc[2040] / 1000
+    assert saving.loc[2040] == pytest.approx(by_hand, rel=0.01)
 
 
 def test_the_cost_of_the_adjustment_2027_is_the_figure_of_the_federal_council() -> None:
@@ -298,7 +313,8 @@ def test_the_lines_of_the_card_add_up_in_both_price_bases() -> None:
 
 def test_the_federal_contribution_of_26_percent_explains_itself() -> None:
     """Das Beispiel der Rückmeldung: 26 Prozent ab 2029. 2030 bringt 3,7 Milliarden, 2029 und 2030
-    zusammen 7,3 (3,63 und 3,67), mit Zinsen 7,5; der Fonds steht bei 101,2 statt 89,4 Prozent."""
+    zusammen 7,3 (3,63 und 3,68), mit Zinsen 7,5; der Fonds steht bei 99,0 statt 87,2 Prozent.
+    Von Hand: 26 statt 20,2 Prozent der Ausgaben, also 5,8 Prozent davon."""
     values = {FEDERAL: {"reform": {"value": 0.26, "start": 2029}}}
     result = web_export.effects("base", values)
     lever = result["levers"][0]
@@ -309,16 +325,21 @@ def test_the_federal_contribution_of_26_percent_explains_itself() -> None:
         return float(lever["effect"][f"{name}{REAL}"][position]) / 1000
 
     assert billions("expenditure") == 0.0
-    assert billions("revenue_excl_capital_income") == pytest.approx(3.67, abs=0.01)
-    assert billions("sum_before_interest") == pytest.approx(7.30, abs=0.01)
-    assert billions("sum_result") == pytest.approx(7.48, abs=0.01)
-    assert result["reference"]["level"][position] == pytest.approx(89.4, abs=0.05)
-    assert lever["level"][position] == pytest.approx(101.2, abs=0.05)
+    assert billions("revenue_excl_capital_income") == pytest.approx(3.68, abs=0.01)
+    by_hand = (0.26 - 0.202) * table({})["expenditure_2025_prices"].loc[2030] / 1000
+    assert billions("revenue_excl_capital_income") == pytest.approx(by_hand, rel=1e-6)
+    assert billions("sum_before_interest") == pytest.approx(7.31, abs=0.01)
+    assert billions("sum_result") == pytest.approx(7.49, abs=0.01)
+    assert result["reference"]["level"][position] == pytest.approx(87.2, abs=0.05)
+    assert lever["level"][position] == pytest.approx(99.0, abs=0.05)
 
 
 def test_a_better_return_shows_in_the_interest_and_never_hurts() -> None:
     """Das zweite Beispiel: Rendite 2,2 statt 2 Prozent bis 2130. Die ganze Wirkung steht in der Zeile
-    der Zinsen, und der Fonds liegt in keinem Jahr tiefer (Entscheid D-2.5)."""
+    der Zinsen, und der Fonds liegt in keinem Jahr tiefer (Entscheid D-2.5).
+
+    Von Hand bis 2030: der Unterschied der Rendite jedes Jahres mal das angelegte Geld in der Mitte
+    des Jahres. Das Darlehen an die IV und das Geld im laufenden Betrieb bringen keine Rendite."""
     values = {
         "fund_real_return": {"support": 0.022},
         "fund_real_return_after_2040": {"support": 0.022},
@@ -333,7 +354,15 @@ def test_a_better_return_shows_in_the_interest_and_never_hurts() -> None:
     assert all(value >= 0 for value in lever["effect"]["sum_result"])
     pairs = zip(lever["level"], result["reference"]["level"], strict=True)
     assert all(own >= without for own, without in pairs)
-    assert lever["effect"][f"sum_result{REAL}"][YEARS.index(2030)] == pytest.approx(174, abs=2)
+    until_2030 = lever["effect"][f"sum_result{REAL}"][YEARS.index(2030)]
+    assert until_2030 == pytest.approx(151, abs=2)
+    invested = table({})["fund_invested"]
+    higher = returns(values) - returns({})
+    by_hand = sum(
+        higher.loc[year] * (invested.loc[year - 1] + invested.loc[year]) / 2
+        for year in range(2026, 2031)
+    )
+    assert until_2030 == pytest.approx(by_hand, rel=0.02)
 
 
 def test_the_level_is_the_quantity_the_figure_shows() -> None:
@@ -443,7 +472,7 @@ def test_effects_for_the_browser_are_json_and_name_a_bad_request() -> None:
 def test_the_fund_ratio_gains_more_than_the_fund_alone_because_the_denominator_falls() -> None:
     """«Fonds in % einer Jahresausgabe» ist der Bestand dividiert durch die Ausgaben desselben
     Jahres. Der Mischindex erhöht den Bestand (Zähler, die Ersparnisse aller Jahre mit Zins) und
-    senkt die Ausgaben (Nenner). Von den 2040 gewonnenen 10,1 Punkten kommen 9,2 vom Zähler und 0,9
+    senkt die Ausgaben (Nenner). Von den 2040 gewonnenen 9,8 Punkten kommen 9,2 vom Zähler und 0,7
     vom Nenner."""
     base, mixed = table({}), table(MIXED_INDEX)
     year = 2040
@@ -454,8 +483,8 @@ def test_the_fund_ratio_gains_more_than_the_fund_alone_because_the_denominator_f
     total = mixed["fund_ratio"].loc[year] - base["fund_ratio"].loc[year]
     assert numerator + denominator == pytest.approx(total)
     assert numerator == pytest.approx(9.2, abs=0.1)
-    assert denominator == pytest.approx(0.9, abs=0.1)
-    assert denominator / total == pytest.approx(0.09, abs=0.02)
+    assert denominator == pytest.approx(0.66, abs=0.05)
+    assert denominator / total == pytest.approx(0.07, abs=0.02)
 
 
 def test_the_saving_of_one_year_is_not_the_gain_of_the_fund() -> None:

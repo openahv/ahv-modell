@@ -66,6 +66,8 @@ Die AHV zahlt in der Vorgabe, weil die Einlagen Ausgaben sind und dort sichtbar 
 
 **Grenzen:** Das Modell rechnet jedes Jahr mit derselben Rendite. In Wirklichkeit schwanken die Kurse stark (schlechtestes Jahr der Schweizer Aktien: −34 Prozent, 2008). Sobald der Topf auszahlt, braucht er jedes Jahr flüssige Mittel. Eine Reserve dafür rentiert weniger, und in einem schlechten Jahr müsste er mit Verlust verkaufen. Beides senkt die Rendite nahe der Auszahlung; wie viel das ausmacht, zeigen die Zeilen mit tieferer Rendite in der Tabelle.
 
+Ob sich die Töpfe für die AHV lohnen, hängt an zwei Annahmen. Erstens an der Rendite: Bis 2130 bringen beide Töpfe der AHV nur dann etwas, wenn sie real mehr als rund 3,5 Prozent erzielen (das Kapital pro Geburt allein mehr als 3,3 Prozent). Je weiter man blickt, desto weniger genügt. Auf sehr lange Sicht ist es etwas mehr als der Zins, den die AHV auf ihre Schuld zahlt. Zweitens an diesem Schuldzins: Zahlt die AHV die Einlagen, macht ihr Fonds dafür Schulden, 2103 rund 655 Mrd. Franken zu Preisen von 2025 (ohne Töpfe höchstens 309 Mrd.). Das Modell nimmt an, dass sie das darf und real 2 Prozent Zins zahlt. Ab rund 2,3 Prozent bringen die Töpfe ihr bis 2130 nichts.
+
 **Quellen:**
 
 - `pictet_2026_langfristige_performance`: Pictet, S. 3, Tabelle 1 (Renditen 1900 bis 2025, geometrisches Mittel; schlechtestes Jahr) und Tabelle 2 (Teuerung).
@@ -83,7 +85,7 @@ Die AHV zahlt in der Vorgabe, weil die Einlagen Ausgaben sind und dort sichtbar 
 - Nur die Finanzierung durch den Bund: verdeckt, was die Reform kostet.
 - Anlage mit schwankender Rendite: Die Unsicherheit zeigt die Empfindlichkeit; ein Zufallsmodell für Aktien ist nicht Teil des Modells.
 
-**Wirkung:** Mit 30’000 Franken ab 2030 liegen Ende 2095 688 Mrd. Franken im Topf (Preise von 2025), davon 170 Mrd. einbezahlt. Bei 4 Prozent nominal (2,67 Prozent real) sind es 455, bei 3 Prozent 309 und bei 6 Prozent 1’064 Mrd. Franken. Zahlt die AHV die Einlagen in beide Töpfe, sinkt ihr Fonds 2070 auf −221,7 statt −86,4 Prozent einer Jahresausgabe und liegt 2130 bei 146,9 statt 27,2 Prozent. Zahlt der Bund, allein oder mit den Kantonen, bleibt der AHV-Fonds bis 2094 unverändert und erreicht 2130 739,0 Prozent. Von den Einlagen in beide Töpfe im Jahr 2030 (2,88 Mrd. Franken zu Preisen von 2025) tragen im dritten Weg der Bund 0,88 und die Kantone 2,00 Mrd. (Tabelle in [Empfindlichkeit der zwei Töpfe](../hebel-empfindlichkeit.md), erzeugt von `scripts/hebel_empfindlichkeit.py`).
+**Wirkung:** Mit 30’000 Franken ab 2030 liegen Ende 2095 688 Mrd. Franken im Topf (Preise von 2025), davon 170 Mrd. einbezahlt. Bei 4 Prozent nominal (2,67 Prozent real) sind es 455, bei 3 Prozent 309 und bei 6 Prozent 1’064 Mrd. Franken. Zahlt die AHV die Einlagen in beide Töpfe, sinkt ihr Fonds 2070 auf −245,4 statt −111,8 Prozent einer Jahresausgabe und liegt 2130 bei −32,6 statt −98,7 Prozent. Bis 2127 steht er tiefer als ohne Töpfe, erst danach höher. Zahlt der Bund, allein oder mit den Kantonen, bleibt der AHV-Fonds bis 2094 unverändert und erreicht 2130 545,5 Prozent. Von den Einlagen in beide Töpfe im Jahr 2030 (2,88 Mrd. Franken zu Preisen von 2025) tragen im dritten Weg der Bund 0,88 und die Kantone 2,00 Mrd. (Tabelle in [Empfindlichkeit der zwei Töpfe](../hebel-empfindlichkeit.md), erzeugt von `scripts/hebel_empfindlichkeit.py`).
 
 **Im Modell:** Parameter `birth_capital_nominal_return`, `birth_capital_inflation`, `birth_capital_cost_rate`, `birth_capital_financed_by_ahv` und dieselben mit `solidarity_fund_`; Gleichungen `@eq-kap-rendite` und `@eq-kap-kapital`; Funktionen `own_real_return` in `src/ahv_model/reforms/capital.py`, `pot_real_return` in `src/ahv_model/reforms/__init__.py` und `federal_share_of_el` in `src/ahv_model/benefits/supplementary.py`; Spalten `birth_capital_payments_ahv`, `birth_capital_payments_federal` und `birth_capital_payments_cantons` der Jahrestabelle; wer wie viel trägt in `src/ahv_model/web_pots.py`.
 
@@ -103,7 +105,7 @@ Die AHV zahlt in der Vorgabe, weil die Einlagen Ausgaben sind und dort sichtbar 
 
 1. Rente: $R = K_{T-1} / \sum_{t \ge T} N_t P_t w_t$ mit Überlebenden $N_t$ aus den Geburten und den Sterbewahrscheinlichkeiten von Modul A, Preisindex $P_t$ und Gewichten $w_t$ der Rendite (Gleichungen `@eq-kap-rente` und `@eq-kap-barwert`).
 2. Rentenbarwert $a_T$: die erste Jahresrente ist das Kapital je überlebende Person bei Rentenbeginn geteilt durch $a_T$; der Barwert nutzt Überleben und Rendite des Modells, nach 2130 die Werte von 2130.
-3. Rentenbeginn: das erste Jahr, in dem der Jahrgang das Referenzalter des Jahrgangs und Geschlechts plus $d$ Jahre erreicht hat (Gleichung `@eq-kap-beginn`; [Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle Module)](C-1-rentenalter-und-rentenbezug.md#c-1-1)). Vorgabe $d = 0$: Die Rente beginnt mit dem Referenzalter und geht mit, wenn jemand es ändert (Referenzalter 66: ab 66, Jahrgang 2030 ab 2096).
+3. Rentenbeginn: das erste Jahr, in dem der Jahrgang das Referenzalter des Jahrgangs und Geschlechts plus $d$ Jahre erreicht hat. Bruchteile zählen erst ab dem nächsten ganzen Alter (Gleichung `@eq-kap-beginn`; [Entscheid C-1.1 (Referenzalter je Jahrgang, einmal für alle Module)](C-1-rentenalter-und-rentenbezug.md#c-1-1)). Vorgabe $d = 0$: Die Rente beginnt mit dem Referenzalter und geht mit, wenn jemand es ändert (Referenzalter 66: ab 66, Jahrgang 2030 ab 2096).
 4. Dauer der Anlage: $d$ ist einstellbar, von 10 Jahren vor bis 10 Jahre nach dem Referenzalter. Beim Referenzalter 65 ist das Geld damit 55 bis 75 Jahre angelegt.
 5. Auszahlung vor dem Referenzalter: Die AHV zahlt dem Jahrgang noch keine Rente, es gibt also nichts zu ersetzen. Die Rente des Topfs kommt zusätzlich, lebenslang. Die AHV entlastet sie erst ab dem Referenzalter.
 6. Auszahlung nach dem Referenzalter: Bis dahin zahlt die AHV die ganze Rente. Danach ersetzt die höhere Rente des Topfs mehr davon, höchstens bis zum Deckel (Entscheid D-5.4).
@@ -113,7 +115,7 @@ Die AHV zahlt in der Vorgabe, weil die Einlagen Ausgaben sind und dort sichtbar 
 
 Zur Dauer: Der Zinseszins wirkt über Jahrzehnte, darum hängt das Ergebnis stark daran, wie lange das Geld liegt. Von Hand werden aus 30’000 Franken zu 3,66 Prozent real nach 60 Jahren 259’295, nach 65 Jahren 310’348 und nach 70 Jahren 371’454 Franken (Preise des Einzahlungsjahrs). Fünf Jahre mehr sind also ein Fünftel mehr Kapital. Die Rente steigt stärker, um gut ein Drittel, weil weniger Menschen sie erhalten und sie kürzer läuft. Die Vorgabe bleibt das Referenzalter, weil die Rente AHV-Rente ersetzen soll. Eingestellt wird der Abstand zum Referenzalter und kein festes Alter, damit der Beginn bei einem anderen Referenzalter von selbst mitgeht. Wer früher auszahlt, bekommt eine tiefere Rente und eine kleinere Entlastung: Die Zeit vor dem Referenzalter kostet Kapital und spart der AHV nichts. Der Bereich ist weiter als der Rentenbezug der AHV (Vorbezug ab 63, Aufschub um höchstens fünf Jahre, also bis 70), damit man die Wirkung sieht; er sagt nicht, was sinnvoll oder erlaubt wäre.
 
-Die Rechnung ohne Wanderung ist eine Vereinfachung mit bekannter Richtung. Das Kapital und die Summe der Renten stimmen auch mit Wanderung, weil jedes Kind seinen Anteil behält. Zu hoch ist die Entlastung der AHV: Wer als Kind auswandert, bekäme ohnehin keine oder nur eine kleine AHV-Rente, der Topf ersetzt dort also wenig. Die Entlastung sinkt im gleichen Verhältnis: Haben 10 Prozent der Überlebenden keine AHV-Rente, ist sie 10 Prozent kleiner. Eine amtliche Zahl, wie viele in der Schweiz Geborene mit 65 ohne AHV-Rente im Ausland leben, liegt nicht vor; das Modell schätzt sie nicht.
+Die Rechnung ohne Wanderung ist eine Vereinfachung mit bekannter Richtung. Das Kapital und die Summe der Renten stimmen auch mit Wanderung, weil jedes Kind seinen Anteil behält. Zu hoch ist die Entlastung der AHV: Wer als Kind auswandert, bekäme ohnehin keine oder nur eine kleine AHV-Rente, der Topf ersetzt dort also wenig. Nach der Statistik des BFS nach Geburtsort leben mit dem Wanderungsverhalten von 2010 bis 2025 rund 10 von 100 hier Geborenen mit 65 nicht mehr hier, 6 davon gehen als Kind. Die meisten anderen haben eine Teilrente, die der Topf trotzdem ganz ersetzt, weil seine Rente nur gut die Hälfte einer mittleren Altersrente ist. So fallen nach eigener Rechnung 7 bis 8 Prozent der Entlastung aus. Der AHV-Fonds stünde 2130 mit beiden Töpfen bei rund −82 statt −33 Prozent, und der Gewinn in Franken wäre weniger als halb so gross.
 
 Die Höhe der Rente hängt stark daran, wie lange die Jahrgänge leben. Das Modell nimmt die Sterblichkeit des BFS-Szenarios von 2025 und schreibt sie nach 2055 fort (Männer des Jahrgangs 2030 leben mit 65 noch 26,1 Jahre). Die Kohortensterbetafel 2023 des BFS lässt denselben Jahrgang länger leben (28,8 Jahre). Dasselbe Kapital gibt dann für Männer 11 und für Frauen 9 Prozent weniger Rente.
 
@@ -122,6 +124,7 @@ Die Höhe der Rente hängt stark daran, wie lange die Jahrgänge leben. Das Mode
 - `ahvg_2026`: AHVG, Art. 21 Abs. 1 (Referenzalter), Art. 33ter (Rentenanpassung), Art. 39 Abs. 1, S. 31 (Aufschub um höchstens fünf Jahre), Art. 40 Abs. 1, S. 31 (Vorbezug ab dem vollendeten 63. Altersjahr).
 - Sterbewahrscheinlichkeiten: Modul A, Methodenbericht Kapitel «Demografie».
 - `bfs_kohortensterbetafeln_2023`: BFS, Kohortensterbetafeln 2023, Geburtsjahrgang 2030 (Überlebende je Alter), für die Gegenprobe.
+- `bfs_bevoelkerung_geburtsort`: BFS, ständige Wohnbevölkerung nach Geburtsort und Alter, 2010 bis 2025 (wie viele hier Geborene noch hier leben).
 
 **Verworfene Alternativen:**
 
@@ -131,10 +134,11 @@ Die Höhe der Rente hängt stark daran, wie lange die Jahrgänge leben. Das Mode
 - Festes Auszahlungsalter statt Abstand zum Referenzalter: bliebe bei 65 stehen, wenn jemand das Referenzalter auf 66 stellt; ein Jahr lang käme die Rente dann ungewollt zusätzlich.
 - Auszahlung vor dem Referenzalter als vorbezogene AHV-Rente zählen: Die AHV zahlt vor 63 Jahren nichts und kürzt einen Vorbezug lebenslang; der Topf würde eine Rente ersetzen, die es nicht gibt.
 - Kapital der Auswandernden auszahlen: verlangt Annahmen über Rückwanderung und Anspruchsrecht, die der Hebel nicht hat.
+- Der Anteil jener, die ohne AHV-Rente wegziehen, bleibt im Topf: Alle anderen bekämen eine höhere Rente, und die Entlastung wäre gleich gross wie im Modell. Das ist eine Frage des Gesetzes, die Menschen entscheiden müssten.
 
 **Wirkung:** Das Kapital eines Topfes ist nach der letzten Rente genau aufgebraucht (Test); der Rentenbarwert hängt von Überleben und Rendite ab. Mit den Vorgaben wird aus 30’000 Franken bis 2094 ein Wert von rund 295’000 Franken pro Kind (Preise von 2025) und daraus ab 2095 eine Rente von rund 1’550 Franken pro Monat. Sie liegt unter der vollen Minimalrente der AHV in jenem Jahr; der Deckel (Entscheid D-5.4) greift darum nicht.
 
-Die Dauer ändert das Ergebnis so (nur Kapital pro Geburt, die AHV zahlt die Einlagen): Mit Auszahlung ab 60 sind es 246’561 Franken pro Kind und 1’160 Franken Rente pro Monat ab 2090, mit Auszahlung ab 70 353’226 und 2’132 Franken ab 2100. Der AHV-Fonds steht 2130 bei 54,5 (ab 60), 229,8 (ab 65) und 193,6 Prozent einer Jahresausgabe (ab 70). Später auszahlen gibt also eine höhere Rente, entlastet die AHV bis 2130 aber weniger, weil sie bis zum Beginn die ganze Rente zahlt (Tabelle in [Empfindlichkeit der zwei Töpfe](../hebel-empfindlichkeit.md)).
+Die Dauer ändert das Ergebnis so (nur Kapital pro Geburt, die AHV zahlt die Einlagen): Mit Auszahlung ab 60 sind es 246’561 Franken pro Kind und 1’160 Franken Rente pro Monat ab 2090, mit Auszahlung ab 70 353’226 und 2’132 Franken ab 2100. Der AHV-Fonds steht 2130 bei −108,1 (ab 60), 48,8 (ab 65) und 32,7 Prozent einer Jahresausgabe (ab 70). Später auszahlen gibt also eine höhere Rente, entlastet die AHV bis 2130 aber weniger, weil sie bis zum Beginn die ganze Rente zahlt (Tabelle in [Empfindlichkeit der zwei Töpfe](../hebel-empfindlichkeit.md)).
 
 **Im Modell:** Parameter `birth_capital_payout_shift`; Gleichungen `@eq-kap-beginn`, `@eq-kap-rente` und `@eq-kap-barwert` im Kapitel «Reformmodule»; Funktionen `annuity_factor`, `survival_of_cohort`, `capital_fund` in `src/ahv_model/reforms/capital.py`.
 
@@ -153,7 +157,7 @@ Die Dauer ändert das Ergebnis so (nur Kapital pro Geburt, die AHV zahlt die Ein
 **Entscheid:** Die Rente des Topfs ersetzt AHV-Rente bis zur durchschnittlichen Altersrente. Das senkt die Ausgaben der AHV und den Bundesbeitrag. Zahlt die AHV die Einlagen, zählen sie zu ihren Ausgaben, und der Bund trägt seinen Anteil (umschaltbar).
 
 1. Entlastung $E_t = \sum N_t \min(R P_t, m_{s,t})$ ab dem Referenzalter des Jahrgangs (Entscheid D-5.3), mit der durchschnittlichen Altersrente $m_{s,t}$ (mit 13. Altersrente und dem Kalibrierungsfaktor der Renten, also so, wie die AHV sie bezahlt), nach Geschlecht (Gleichung `@eq-kap-entlastung`).
-2. Die Entlastung senkt die Ordentlichen Renten und die 13. Altersrente im Verhältnis 12 zu 1; der Rest der Rente des Topfs, über $m_{s,t}$ hinaus, wird ausbezahlt, ersetzt aber keine AHV-Rente.
+2. Wie jede Rente zählt die Entlastung als Mittel zweier Jahresenden ([Entscheid C-5.8](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)). Sie senkt die Ordentlichen Renten und die 13. Altersrente im Verhältnis 12 zu 1; der Rest der Rente des Topfs, über $m_{s,t}$ hinaus, wird ausbezahlt, ersetzt aber keine AHV-Rente.
 3. Der Bundesbeitrag beträgt 20,2 Prozent der jährlichen Ausgaben der Versicherung (Art. 103 AHVG). Er sinkt mit der Entlastung und steigt mit den Einlagen, die die AHV zahlt.
 4. Einstellung «AHV zahlt alles»: Die Einlagen zählen nicht zur Grundlage des Bundesbeitrags.
 
@@ -163,9 +167,12 @@ Gilt ab Version 1.1. Vorher (unveröffentlicht) zählten die Einlagen nie zur Gr
 
 Zum Bundesbeitrag: Art. 103 AHVG sagt «20,2 Prozent der jährlichen Ausgaben der Versicherung» und nennt keine Ausnahme. Er beschränkt den Beitrag nicht auf Leistungen; auch die Verwaltungskosten, die der Fonds trägt, zählen in der Betriebsrechnung zu den Ausgaben. Sind die Einlagen eine Ausgabe der AHV, gilt der Anteil nach dem Wortlaut auch für sie. Dieselbe Regel gilt im Modell überall: Was die Ausgaben hebt oder senkt, hebt oder senkt den Beitrag des Bundes. Die frühere Lesart («nur Leistungsausgaben») stützte sich auf Art. 107 Abs. 1 AHVG. Dieser Artikel regelt aber, womit der Fonds belastet werden darf, nicht die Höhe des Bundesbeitrags; nach ihm dürfte die AHV die Einlagen heute gar nicht zahlen. Es braucht also ohnehin ein neues Gesetz, und das könnte den Beitrag des Bundes auf den Einlagen ausschliessen. Darum ist die Wahl umschaltbar.
 
+Zwei frühere Fälle zeigen in verschiedene Richtungen. 2011 überwies der AHV-Fonds einmalig 5 Milliarden Franken an die IV. Das stand ausserhalb der Ausgaben, und der Bund zahlte nichts daran. Die jährlichen Beiträge an Organisationen (Art. 101bis AHVG) stehen dagegen in den Ausgaben, und der Bund trägt seinen Anteil mit. Eine Einlage für jede Geburt in jedem Jahr gleicht eher diesen Beiträgen.
+
 **Quellen:**
 
-- `ahvg_2026`: AHVG, Art. 103, S. 69 (Bundesbeitrag 20,2 Prozent der jährlichen Ausgaben der Versicherung), Art. 107 Abs. 1, S. 70 (Belastung des Ausgleichsfonds).
+- `ahvg_2026`: AHVG, Art. 103, S. 69 (Bundesbeitrag 20,2 Prozent der jährlichen Ausgaben der Versicherung), Art. 107 Abs. 1, S. 70 (Belastung des Ausgleichsfonds), Art. 101bis (Beiträge an Organisationen).
+- `bsv_svs_2026_ahv_finanzen` und `bsv_svs_2026_iv_finanzen`: BSV, Blätter «AHV_AVS_2.2» und «IV_AI_2.2», Jahr 2011 (Ausgaben, Beitrag des Bundes, Kapitaltransfer an die IV).
 
 **Verworfene Alternativen:**
 
@@ -173,7 +180,7 @@ Zum Bundesbeitrag: Art. 103 AHVG sagt «20,2 Prozent der jährlichen Ausgaben de
 - Obergrenze bei der Maximalrente: wäre ein zweiter Wert ohne Bezug zur mittleren Rente der Jahrgänge.
 - Einlagen nie in der Grundlage des Bundesbeitrags (bisher): verlangt eine Ausnahme, die im Gesetz nicht steht; bleibt als Einstellung.
 
-**Wirkung:** Mit 30’000 Franken ab 2030 ersetzt der Topf 2100 AHV-Renten von 9,0 Mrd. und 2130 von 41,0 Mrd. Franken (Preise von 2025). Von den Einlagen in beide Töpfe (2030 2,88 Mrd. Franken) trägt der AHV-Fonds 2,30 Mrd., der Bund 0,58 Mrd.; mit «AHV zahlt alles» liegt der AHV-Fonds 2070 bei −256,5 statt −221,7 Prozent (Tabelle in [Empfindlichkeit der zwei Töpfe](../hebel-empfindlichkeit.md)).
+**Wirkung:** Mit 30’000 Franken ab 2030 ersetzt der Topf 2100 AHV-Renten von 8,2 Mrd. und 2130 von 40,9 Mrd. Franken (Preise von 2025). Von den Einlagen in beide Töpfe (2030 2,88 Mrd. Franken) trägt der AHV-Fonds 2,30 Mrd., der Bund 0,58 Mrd.; mit «AHV zahlt alles» liegt der AHV-Fonds 2070 bei −280,0 statt −245,4 Prozent (Tabelle in [Empfindlichkeit der zwei Töpfe](../hebel-empfindlichkeit.md)).
 
 **Im Modell:** Gleichung `@eq-kap-entlastung`; Parameter `birth_capital_in_federal_base` und `solidarity_fund_in_federal_base`; Funktionen `mean_old_age_pension` und `apply_to_expenditure` in `src/ahv_model/reforms/__init__.py`; Bundesbeitrag in `src/ahv_model/finance/__init__.py`.
 

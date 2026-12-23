@@ -56,7 +56,6 @@ UP = [
     "pension_index_lag_years",
     "early_withdrawal_reduction_rate",
     "transition_supplement_early_share",
-    "old_age_pensions_early_men",
     "spouse_supplement_decline",
     "widower_ruling_exit_rate",
     "widower_ruling_first_year",
@@ -103,7 +102,6 @@ DOWN = [
     "transition_supplement_mean",
     "transition_supplement_contribution_ratio",
     "child_pension_age_limit",
-    "old_age_pension_sum_early_men",
     "old_age_pensions_abroad_men",
     "old_age_pensions_abroad_women",
     "old_age_pension_sum_abroad_men",
@@ -212,9 +210,10 @@ WITH_PARTNER: dict[str, dict[str, float]] = {
 }
 """Sliders that leave the fund as it is when moved alone -> the settings with which they act."""
 
-DATED = ("minimum_pension", "transition_supplement_share")
+DATED = ("transition_supplement_share",)
 """Laws whose path changes after 2026. The website shows the last value; as a reform from 2026 on
-it holds earlier than the law."""
+it holds earlier than the law. The minimum pension changes in 2027 too, but the amount of its slider
+counts at the level of 2027, so the shown value changes nothing (decision C-4.5)."""
 
 
 def parameter_set():
@@ -410,6 +409,77 @@ def test_a_minimum_pension_from_2030_on_moves_the_pensions_by_its_share() -> Non
     assert [value(late, column, year) for year in (2027, 2029, 2030)] == [1280.0, 1305.0, 1530.0]
     for year in (2030, 2040, 2070, 2130):
         assert value(late, column, year) == pytest.approx(value(early, column, year), abs=5.0)
+
+
+def test_another_minimum_pension_gives_the_same_share_whatever_its_start_year() -> None:
+    """The amount of the slider counts at the level of the last ordinance, 1280 francs from 2027 on
+    (decision C-4.5). 1500 francs are 17 percent more: from 2026 on 1260 · 1500/1280 = 1476.6 → 1475
+    francs, in 2027 1500 and in 2070 2625 instead of 2240, whether the reform starts in 2026 or in
+    2030. 1280 francs change nothing. The higher the amount, the lower the fund, for every start.
+    For a while in December 2026 a start in 2026 or 2027 moved only the amounts up to 2027, and the
+    adjustments after it followed the law again: 1500 francs ended at 2270 in 2070, and so did 1200.
+    """
+    column, base, starts = "minimum_pension", rows({}), (2026, 2027, 2028, 2030)
+    law = {year: value(base, column, year) for year in (2026, 2027, 2070)}
+    assert law == {2026: 1260.0, 2027: 1280.0, 2070: 2240.0}
+    for amount, in_2026, in_2070 in ((1500.0, 1475.0, 2625.0), (1200.0, 1180.0, 2100.0)):
+        from_2026, *later = (reform(column, amount, start) for start in starts)
+        assert value(from_2026, column, 2026) == in_2026
+        assert value(from_2026, column, 2027) == amount
+        for start, table in zip(starts[1:], later, strict=True):
+            place = COLUMNS.index(column)
+            after = start - parameter_set().years.start
+            np.testing.assert_array_equal(table[after:, place], from_2026[after:, place])
+            np.testing.assert_array_equal(table[:after, place], base[:after, place])
+        assert {value(table, column, 2070) for table in (from_2026, *later)} == {in_2070}
+    for start in starts:
+        np.testing.assert_array_equal(reform(column, 1280.0, start), base)
+        tables = [reform(column, amount, start) for amount in (1100, 1200, 1280, 1400, 1500, 2000)]
+        for year in (2040, 2070):
+            falls = np.diff([value(table, FUND, year) for table in tables]) < 0
+            assert falls.all(), (start, year)
+
+
+def test_a_transition_of_the_minimum_pension_starts_from_the_last_ordinance() -> None:
+    """In steps of 5 francs a year from 2026 or 2027 on, the amount goes from 1280 francs and not
+    from the 1260 of the year before: a rise never lies below the law, a cut never above it."""
+    column = "minimum_pension"
+    base = rows({})[:, COLUMNS.index(column)]
+    for start in (2026, 2027, 2028):
+        up, down = (
+            reform(column, end, start, 5.0)[:, COLUMNS.index(column)] for end in ends(column)[::-1]
+        )
+        assert (up >= base).all() and (down <= base).all()
+        assert up[start - parameter_set().years.start] > base[start - parameter_set().years.start]
+
+
+def effects_by_start_year(name: str, end: float) -> np.ndarray:
+    """Effect of a reform on the fund of 2040 and 2070 in percentage points of a year's expenditure,
+    with a start in 2026 to 2030, ``[start, year]``."""
+
+    def fund(table: np.ndarray) -> np.ndarray:
+        return np.array([value(table, "fund_ratio", year) for year in (2040, 2070)])
+
+    return np.array(
+        [fund(reform(name, end, start)) - fund(rows({})) for start in range(2026, 2031)]
+    )
+
+
+@pytest.mark.parametrize("name", laws())
+def test_a_year_earlier_or_later_changes_the_effect_of_a_reform_only_a_little(name: str) -> None:
+    """A reform that starts a year earlier or later does nearly the same: from one start year to the
+    next, 2026 to 2030, its effect on the fund of 2040 and 2070 never turns and changes by a quarter
+    of the largest effect at most. Effects under one percentage point are not looked at. A law whose
+    path the model mixes up with that of the reform shows here at once, as the minimum pension did
+    for a while in December 2026: 1100 francs moved the fund of 2070 by 13 points with a start in
+    2027 and by 656 with a start in 2028."""
+    for end in ends(name):
+        for effects in effects_by_start_year(name, end).T:
+            largest = np.abs(effects).max()
+            if largest < 1:
+                continue
+            assert effects.min() >= 0 or effects.max() <= 0, (end, effects.round(1).tolist())
+            assert np.abs(np.diff(effects)).max() <= largest / 4, (end, effects.round(1).tolist())
 
 
 # --------------------------------------------------------------------------------------
