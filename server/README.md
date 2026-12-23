@@ -29,28 +29,28 @@ Beispiele neu.
 
 ## Prüfen
 
-| Befehl                    | Was er tut                                                                 | Dauer           |
-| ------------------------- | -------------------------------------------------------------------------- | --------------- |
-| `npm test`                | alle Tests in Node mit SQLite                                              | wenige Sekunden |
-| `npm run test:d1`         | die Fälle der Datenbank im echten Motor von D1, ohne Konto                 | 1 bis 2 Minuten |
-| `npm run test:workerd`    | der ganze Server in der Laufzeit von Cloudflare, ohne Konto                | 20 Sekunden     |
-| `npm run test:gegenprobe` | lässt jede Regel der Datenbank einmal weg und schaut, ob ein Test es merkt | 30 Sekunden     |
-| `npm run ordnen`          | bringt den Code in Form und meldet Fehler, `npm run pruefen` meldet nur    | 1 Sekunde       |
-| `npm run erzeugen`        | leitet `src/rahmen/aufrufe.js` neu aus `schnittstelle.yaml` ab             | 1 Sekunde       |
+| Befehl | Was er tut | Dauer |
+|---|---|---|
+| `npm test` | alle Tests in Node mit SQLite | wenige Sekunden |
+| `npm run test:d1` | die Fälle der Datenbank im echten Motor von D1, ohne Konto | 1 bis 2 Minuten |
+| `npm run test:workerd` | der ganze Server in der Laufzeit von Cloudflare, ohne Konto | 20 Sekunden |
+| `npm run test:gegenprobe` | lässt jede Regel der Datenbank einmal weg und schaut, ob ein Test es merkt | 30 Sekunden |
+| `npm run ordnen` | bringt den Code in Form und meldet Fehler, `npm run pruefen` meldet nur | 1 Sekunde |
+| `npm run erzeugen` | leitet `src/rahmen/aufrufe.js` neu aus `schnittstelle.yaml` ab | 1 Sekunde |
 
 ## Wo was steht
 
-| Ort                                                                                                                       | Inhalt                                                                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `schnittstelle.yaml`                                                                                                      | Jeder Aufruf mit Recht, Form, Grenze und Stufe. **Der Server leitet alle Prüfungen daraus ab.** Was hier nicht steht, gibt es nicht                     |
-| `migrations/`                                                                                                             | Die Tabellen und ihre Regeln. Die Datenbank verhindert selbst, dass etwas ohne Ja, ohne bestätigte Person oder ohne nachgerechnete Zahl öffentlich wird |
-| `migrations-loeschliste/`                                                                                                 | Eine zweite Datenbank. Sie merkt sich, was nach dem Zurückspielen einer Sicherung nicht wiederkommen darf                                               |
-| `src/rahmen/`                                                                                                             | Verteilung der Anfragen, Prüfung der Formen, Fehler, Kopfzeilen, Notbremsen, Seiten mit Vorschau                                                        |
-| `src/plattform/`                                                                                                          | Datenbank, Mail, KI, Uhr, Zufall, geplante Aufgaben. **Nur hier steht etwas von Cloudflare**                                                            |
-| `src/kern/`                                                                                                               | Wer fragt, was darf die Person, Grenzen, Protokoll, Löschliste                                                                                          |
-| `src/konten/`, `dokumente/`, `notizen/`, `oeffentlich/`, `ergebnisse/`, `grafiken/`, `chat/`, `meldungen/`, `verwaltung/` | Die Bausteine. Jeder beantwortet die Aufrufe mit seinem Namen in `x-part`                                                                               |
-| `werkzeuge/`                                                                                                              | Ableitung der Aufrufe, erfundene Beispiele                                                                                                              |
-| `tests/`                                                                                                                  | Je Ordner von `src/` einer, dazu `hilfe/` mit einem ganzen Server im Speicher                                                                           |
+| Ort | Inhalt |
+|---|---|
+| `schnittstelle.yaml` | Jeder Aufruf mit Recht, Form, Grenze und Stufe. **Der Server leitet alle Prüfungen daraus ab.** Was hier nicht steht, gibt es nicht |
+| `migrations/` | Die Tabellen und ihre Regeln. Die Datenbank verhindert selbst, dass etwas ohne Ja, ohne bestätigte Person oder ohne nachgerechnete Zahl öffentlich wird |
+| `migrations-loeschliste/` | Eine zweite Datenbank. Sie merkt sich, was nach dem Zurückspielen einer Sicherung nicht wiederkommen darf |
+| `src/rahmen/` | Verteilung der Anfragen, Prüfung der Formen, Fehler, Kopfzeilen, Notbremsen, Seiten mit Vorschau |
+| `src/plattform/` | Datenbank, Mail, KI, Uhr, Zufall, geplante Aufgaben. **Nur hier steht etwas von Cloudflare** |
+| `src/kern/` | Wer fragt, was darf die Person, Grenzen, Protokoll, Löschliste |
+| `src/konten/`, `dokumente/`, `notizen/`, `oeffentlich/`, `ergebnisse/`, `grafiken/`, `chat/`, `meldungen/`, `verwaltung/` | Die Bausteine. Jeder beantwortet die Aufrufe mit seinem Namen in `x-part` |
+| `werkzeuge/` | Ableitung der Aufrufe, erfundene Beispiele |
+| `tests/` | Je Ordner von `src/` einer, dazu `hilfe/` mit einem ganzen Server im Speicher |
 
 ## Wie eine Anfrage läuft
 
@@ -70,6 +70,8 @@ Schritt vergessen.
 Fehlt zu einem Aufruf noch die Funktion, antwortet er mit 503 und der Kopfzeile `X-Kommt-Noch`.
 
 ## Einen Aufruf bauen
+
+`src/notizen/` ist ganz gebaut und dient als Muster, samt `tests/notizen/`. Kurz gesagt geht es so:
 
 ```js
 // src/notizen/index.js
@@ -97,18 +99,19 @@ assert.equal(answer.status, 404);
 
 Das bekommt jede Funktion, alles schon geprüft:
 
-| Angabe                           | Inhalt                                                                                                                                         |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `path`, `query`, `body`          | Teile der Adresse, Angaben nach dem Fragezeichen, Inhalt                                                                                       |
-| `member`                         | die angemeldete Person mit `id`, `role`, `status`, `verified`, `fresh`. Null bei einem Besuch                                                  |
-| `firstStep`                      | dieselbe Form, aber nur bei einer halben Anmeldung ohne zweiten Faktor. Dann ist `member` null, ausser bei Aufrufen mit dem Recht `first_step` |
-| `connection`                     | Prüfwert des Anschlusses, jeden Tag ein anderer. Nie die IP-Adresse                                                                            |
-| `later(promise)`                 | Arbeit, die nach der Antwort weiterläuft, zum Beispiel ein Versand                                                                             |
-| `header(name)`, `origin`, `call` | eine Kopfzeile, die eigene Adresse, der Eintrag aus der Schnittstelle                                                                          |
+| Angabe | Inhalt |
+|---|---|
+| `path`, `query`, `body` | Teile der Adresse, Angaben nach dem Fragezeichen, Inhalt |
+| `member` | die angemeldete Person mit `id`, `role`, `status`, `verified`, `fresh`. Null bei einem Besuch |
+| `firstStep` | dieselbe Form, aber nur bei einer halben Anmeldung ohne zweiten Faktor. Dann ist `member` null, ausser bei Aufrufen mit dem Recht `first_step` |
+| `connection` | Prüfwert des Anschlusses, jeden Tag ein anderer. Nie die IP-Adresse |
+| `later(promise)` | Arbeit, die nach der Antwort weiterläuft, zum Beispiel ein Versand |
+| `header(name)`, `origin`, `call` | eine Kopfzeile, die eigene Adresse, der Eintrag aus der Schnittstelle |
 
-Zurück kommt der Inhalt der Antwort, `undefined` heisst 204. Für einen anderen Status, eine Kopfzeile oder ein Cookie gibt es `reply(…)`, für eine
-Antwort Stück für Stück `events(…)`, beide in `src/rahmen/antwort.js`. Fehler wirft man mit `new ApiError("not_found")`, die Wörter stehen in
-der Schnittstelle unter `Error`.
+Zurück kommt der Inhalt der Antwort, `undefined` heisst 204. Er enthält genau die Felder, die in der Schnittstelle stehen. In Tests und auf
+dem Laptop gibt ein Feld zu viel oder zu wenig einen Fehler, damit nie aus Versehen etwas Privates mitgeht. Für einen anderen Status, eine
+Kopfzeile oder ein Cookie gibt es `reply(…)`, für eine Antwort Stück für Stück `events(…)`, beide in `src/rahmen/antwort.js`. Fehler wirft man
+mit `new ApiError("not_found")`, die Wörter stehen in der Schnittstelle unter `Error`.
 
 - **Fremdes** gibt dieselbe Antwort wie etwas, das es nicht gibt. Darum steht in jeder Frage an die Datenbank die Person dabei.
 - **Was zusammengehört, geschieht zusammen.** Es gibt keine Transaktion mit Fragen dazwischen, nur Bündel: `db.batch([step, step])`. Wer
@@ -122,16 +125,16 @@ der Schnittstelle unter `Error`.
 
 Gilt gleich für eigene Grafiken und Folien.
 
-| Zustand                               | Wer liest es?                         | Adresse ohne Nummer         | Adresse mit Nummer                                | Liste, Vergleich, Suche |
-| ------------------------------------- | ------------------------------------- | --------------------------- | ------------------------------------------------- | ----------------------- |
-| Entwurf, wartet                       | die Person, beim Warten auch das Team | wie vorher                  | gibt es nicht                                     | nein                    |
-| Öffentlich                            | alle                                  | neuste Fassung              | diese Fassung, bei alten mit Hinweis auf die neue | nur die neuste          |
-| Zurückgezogen, alle Fassungen         | alle                                  | nur ein Hinweis mit Datum   | Text und Zahlen mit Warnband                      | nein                    |
-| Verborgen, alle Fassungen             | Person und Team                       | «zurzeit nicht sichtbar»    | gleich                                            | nein                    |
-| Gelöscht, die Nummer kommt nie wieder | niemand                               | «gelöscht am …», Status 410 | gleich                                            | nein                    |
+| Zustand | Wer liest es? | Adresse ohne Nummer | Adresse mit Nummer | Liste, Vergleich, Suche |
+|---|---|---|---|---|
+| Entwurf, wartet | die Person, beim Warten auch das Team | wie vorher | gibt es nicht | nein |
+| Öffentlich | alle | neuste Fassung | diese Fassung, bei alten mit Hinweis auf die neue | nur die neuste |
+| Zurückgezogen, alle Fassungen | alle | nur ein Hinweis mit Datum | Text und Zahlen mit Warnband | nein |
+| Verborgen, alle Fassungen | Person und Team | «zurzeit nicht sichtbar» | gleich | nein |
+| Gelöscht, die Nummer kommt nie wieder | niemand | «gelöscht am …», Status 410 | gleich | nein |
 
-Eine neue Fassung erscheint sofort, wenn sie sich nur im Text von der öffentlichen unterscheidet. Alles andere wartet auf das Team, ebenso
-jede Fassung nach einem Ablehnen, Verbergen oder Zurückziehen. **Zahlen des Modells schickt der Browser der Fachperson nie mit.** Eine Person
+Eine neue Fassung erscheint sofort, wenn Titel, Person und Einstellungen gleich bleiben und nur der Text anders ist. Alles andere wartet auf
+das Team, ebenso jede Fassung nach einem Ablehnen, Verbergen oder Zurückziehen. **Zahlen des Modells schickt der Browser der Fachperson nie mit.** Eine Person
 im Team rechnet den Vorschlag beim Freigeben nach, und nur dieses Ergebnis steht auf der Seite.
 
 Was andere sehen, liest der Server nur aus fünf Sichten der Datenbank (`migrations/0302_sichten.sql`) und aus der Liste des Gelöschten.
