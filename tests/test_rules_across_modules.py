@@ -3,9 +3,8 @@
 Each test holds one rule: the shift of the life expectancy after 2055 and its guard (catalog
 decisions A-3.4, A-3.5, A-3.8), the drivers of the survivors' pensions (C-2.1, C-2.2, C-2.5,
 B-2.3), the cohorts of the pension supplement (C-5.4), the rate on a negative fund (D-2.5), the
-calibration factors in scenario files (Q-2.10, V-1.4), the links of the PDF of a chapter, the
-pensions of a year with the mean of two Decembers (C-5.1) and the back calculation with a
-calibration factor at 1 (B-4.3).
+calibration factors in scenario files (Q-2.10, V-1.4), the links of the PDF of a chapter and the
+back calculation with a calibration factor at 1 (B-4.3).
 """
 
 from __future__ import annotations
