@@ -2882,11 +2882,11 @@ parameters:
         offered: false
         reason: >-
           Den Satz legt der Verwaltungsrat von compenswiss fest. Die Wirkung eines tieferen Satzes zeigt die
-          Szenariodatei alternative_iv_zins_1_ab_2027.yaml.
+          Szenariodatei iv_zins_1_ab_2027.yaml.
     sources:
       - {id: entscheid_d_2_6, at: "Entscheid D-2.6"}
       - {id: ausgleichsfondsgesetz_2019, at: "Art. 22 Abs. 3 (Zinssatz zu Marktbedingungen, seit dem 1.1.2018)"}
-      - {id: compenswiss_geschaeftsbericht_2023, at: "S. 45, Erfolgsrechnung der AHV, Zeile «Darlehenszinsen IV» (2022 und 2023 je 51 421 021 Franken)"}
+      - {id: compenswiss_geschaeftsbericht_2023, at: "S. 44, Erfolgsrechnung der AHV, Zeile «Darlehenszinsen IV» (2022 und 2023 je 51 421 021 Franken)"}
       - {id: compenswiss_geschaeftsbericht_2025, at: "S. 73, Erfolgsrechnung der AHV, Zeile «Darlehenszinsen IV» (2024 und 2025 je 215 968 289 Franken)"}
       - {id: bsv_fp_2026_lesehilfe, at: "S. 4, Kommentar 11 (Sollzinssatz der IV-Schuld seit dem 1. Januar 2024 2,1 Prozent)"}
     rationale: >-

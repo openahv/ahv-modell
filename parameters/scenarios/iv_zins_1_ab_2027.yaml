@@ -2,7 +2,7 @@
 # Reform der IV annimmt. Beschlossen ist er nicht. Kein amtliches Szenario.
 
 schema_version: 1
-id: alternative_iv_zins_1_ab_2027
+id: iv_zins_1_ab_2027
 label: "Empfindlichkeit: Zins auf der Schuld der IV ab 2027 1 Prozent"
 description: >-
   Die IV zahlt der AHV auf ihrer Schuld ab 2027 1 statt 2,1 Prozent Zins. Das Bundesamt für Sozialversicherungen nimmt

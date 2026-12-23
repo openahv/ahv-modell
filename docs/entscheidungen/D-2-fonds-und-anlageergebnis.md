@@ -373,7 +373,7 @@ Alle drei Werte stehen in den Jahresrechnungen von compenswiss. Keiner ist an de
 - `ausgleichsfondsgesetz_2019` (Ausgleichsfondsgesetz), Art. 22 Abs. 3: Zinssatz zu Marktbedingungen.
 - `compenswiss_geschaeftsbericht_2025` (compenswiss, Geschäftsbericht 2025), S. 32: Eigenmittel der AHV; S. 73:
   Darlehenszinsen der IV und Kosten der Fondsverwaltung.
-- `compenswiss_geschaeftsbericht_2023` (compenswiss, Geschäftsbericht 2023), S. 45: Darlehenszinsen 2022 und 2023.
+- `compenswiss_geschaeftsbericht_2023` (compenswiss, Geschäftsbericht 2023), S. 44: Darlehenszinsen 2022 und 2023.
 - `bsv_fp_2026_lesehilfe` (BSV, Lesehilfe AHV-Tabelle), S. 4, Kommentar 11: Der Kapitalertrag enthält die Rendite der
   IV-Schuld, Satz 2,1 Prozent.
 
@@ -388,7 +388,7 @@ Alle drei Werte stehen in den Jahresrechnungen von compenswiss. Keiner ist an de
 und die Schuld der IV nicht.
 
 **Im Modell:** Parameter `iv_debt_interest`, `fund_tied_up_share` und `fund_cost_rate`; Szenariodatei
-`alternative_iv_zins_1_ab_2027.yaml`. Gleichung `@eq-anlageergebnis` im Kapitel «Finanzierung und Fonds». Code
+`iv_zins_1_ab_2027.yaml`. Gleichung `@eq-anlageergebnis` im Kapitel «Finanzierung und Fonds». Code
 `src/ahv_model/finance/fund.py`, Funktion `investment_result`.
 
 **Regler:** nein auf der Webseite; der Satz ist Sache des Verwaltungsrats, die anderen zwei Werte stehen in der Bilanz.
