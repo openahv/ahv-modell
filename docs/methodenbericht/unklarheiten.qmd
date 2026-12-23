@@ -985,7 +985,7 @@ den anderen Jahren wechseln die Teile):
    ({{< var hindcast.dec_2015_minimum_pension >}}). Das gilt für den Lauf nach Plan: Dort misst die Regel Lohn und
    Preise ab dem Indexstand des Startjahres und verliert so das Wachstum von Lohn und Preisen vor dem Basisjahr, wenn
    die letzte Verordnung im Basisjahr oder davor lag. Im Lauf mit der Regel des Basisfalls misst sie ab den
-   Indexständen, die Art. 4 der letzten Verordnung nennt
+   festen Ständen, die das Recht für 100 Punkte nennt
    ([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](../entscheidungen/C-4-rentenanpassung.md#c-4-3));
    er steht daneben und ändert kein Urteil
    ([Entscheid V-3.12 (Urteile zu den Schwellen b1 bis b3)](../entscheidungen/V-3-prognose-mit-dem-damaligen-wissen.md#v-3-12)).

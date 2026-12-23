@@ -215,6 +215,12 @@ der Jahrgang 2020 1,5 Prozent. Die Bevölkerung trägt 2025 beim Start 2015 +4,6
 zum Fehler der Ausgaben bei, mehr als jede andere Gruppe (Zerlegung im Kapitel «Validierung»; gerechnet von
 `uv run ahv build-docs`).
 
+Bei den Beiträgen zählen auch die festen Grenzgänger. Gemessen stiegen sie von 300’000 (2015) auf 405’000 (2025). Mit den
+eingetretenen Löhnen und Preisen lagen die Beiträge 2025 beim Start 2015 3,9 und beim Start 2019 4,5 Prozent zu tief, mit den gemessenen
+Grenzgängern wären es 2,0 und 3,2. Im Mittel der fünf Startjahre sind es 0,38 statt 0,57 Prozent zu wenig pro Jahr, rund ein Drittel des
+Fehlers. Der Basisfall lässt die Grenzgänger nach dem Szenario des BFS wachsen und kann diesen Fehler so nicht wiederholen (eigene
+Nebenrechnung, nicht als Skript im Repo).
+
 **Im Modell:** `validation/vergangenheit_tabellen.yaml` (Bestand und Erwerbsquoten der Jahrgänge);
 `life_expectancy_at_birth_men` und `life_expectancy_at_birth_women` in `parameters/scenarios/vergangenheit_*.yaml`.
 Code `src/ahv_model/hindcast.py`, Funktionen `hindcast_inputs` und `hindcast_tables`.
@@ -572,7 +578,7 @@ Funktionen `errors`, `check_threshold` und `error_statistics`.
 Mechanik stehen daneben und ändern kein Urteil.
 
 1. Im Lauf des Plans misst die Regel der Minimalrente Lohn und Preise ab dem Stand des Startjahres; der Lauf mit der
-   Regel des Basisfalls, die ab den Indexständen der letzten Verordnung misst
+   Regel des Basisfalls, die ab den festen Ständen des Rechts für 100 Punkte misst
    ([Entscheid C-4.3 (Stand des Mischindexes seit der letzten Verordnung)](C-4-rentenanpassung.md#c-4-3)), steht daneben.
 2. Ein Test hält die Kennzahlen des Laufs nach Plan fest, damit eine Änderung der Mechanik kein Urteil still ändert.
 3. Ändert sich das Modell, urteilt derselbe Plan mit dem geänderten Modell neu. Das frühere Urteil steht daneben.
@@ -647,7 +653,8 @@ Löhne durch die Eingaben der Rückrechnung, und der Rest hat eigene Zeilen für
 allen Ist-Eingaben.
 
 1. Die Bevölkerung umfasst Bestand, Erwerbsquoten, Grenzgänger und Lebenserwartung; die Löhne umfassen Lohnindex,
-   Strukturfaktor und den Treiber der Mehrwertsteuer.
+   Strukturfaktor und den Treiber der Mehrwertsteuer. Was die festen Grenzgänger bei den Beiträgen ausmachen, steht in
+   [Entscheid V-3.4](V-3-prognose-mit-dem-damaligen-wissen.md#v-3-4).
 2. Jede Gruppe wird zur Kontrolle der Reihenfolge auch einzeln ersetzt.
 3. Die Teile summieren sich zum Fehler des Laufs; Massstab ist das Ist, nicht das BSV.
 4. Jeder Fehler hinter einer verfehlten Schwelle wird einzeln zerlegt. Hält b3 bei allen Horizonten, stehen dort die Fehler des
