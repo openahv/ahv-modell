@@ -104,8 +104,8 @@ Referenzalter verschiebt sie ebenso.
 
 Das Gesetz nennt für den Vorbezug ein festes Alter, das Profil der Quote einen Abstand: Es setzt den Beginn zwei Jahre vor
 das Referenzalter des geltenden Rechts (`early_withdrawal_years`). Bei einem Referenzalter von 65 Jahren ist das genau das
-Alter 63 des Gesetzes. Für die Frauen der Übergangsgeneration (Referenzalter 64,25 bis 65 Jahre) beginnt der Vorbezug im
-Modell mit 62,25 bis 63 statt mit 62 Jahren. Ein Regler auf dem Referenzalter lässt das Mindestalter nach dem Wortlaut von
+Alter 63 des Gesetzes. Die Frauen der Übergangsgeneration haben ein eigenes Fenster ab 62 Jahren und eine eigene Quote
+([Entscheid C-1.6](#c-1-6)). Ein Regler auf dem Referenzalter lässt das Mindestalter nach dem Wortlaut von
 Art. 40 Abs. 1 AHVG bei 63 Jahren; das Fenster wird länger, und die Kürzung gilt für jedes Jahr vor dem Referenzalter
 ([Entscheid C-1.4 (Wirkung eines höheren Referenzalters und Weitergabe an das Verhalten)](#c-1-4), mit dem Regler
 `early_withdrawal_minimum_age_shift` für die andere Wahl des Gesetzgebers).
@@ -144,13 +144,9 @@ getroffen ist.
 - Quote nach Monaten (Anspruch ab dem ersten Tag des Monats nach dem Referenzalter, Art. 21 Abs. 2 AHVG): Das Modell
   rechnet in Jahren; die lineare Quote trifft den Bestand 2025 genau.
 - Deckel der Quote bei eins: veränderte den beobachteten Bestand; die Wirkung auf die Ausgaben ist vernachlässigbar.
-- Eigene Vorbezugsquote der Übergangsgeneration (Vorbezug ab 62 Jahren mit tieferen Kürzungssätzen, Art. 40c AHVG):
-  Ihr Verhalten ist noch nicht beobachtet. Das bleibt ein offener Punkt, nicht gebaut.
 
 **Wirkung:** Die Quoten bestimmen die Zahl der Altersrenten in der Schweiz und damit den grössten Posten der
-Ausgaben. Mit AHV 21 sinkt die Zahl der Frauen unter 65 Jahren mit einer Rente bis 2028 auf jene im Vorbezug. Eine
-höhere Vorbezugsquote der Übergangsgeneration würde die Ausgaben 2026 bis 2034 erhöhen; sie ist in keinem Lauf des
-Repos beziffert (Methodenbericht, Kapitel «Leistungen», Abschnitt «Woher die Abweichung kommt»).
+Ausgaben. Mit AHV 21 sinkt die Zahl der Frauen unter 65 Jahren mit einer Rente bis 2028 auf jene im Vorbezug.
 
 **Im Modell:** Parameter `early_withdrawal_years`, `early_withdrawals_cohort_men`, `early_withdrawals_cohort_women`,
 `old_age_pensions_early_men`, `old_age_pensions_early_women`; Tabelle `old_age_pensions_switzerland`. Gleichungen
@@ -162,8 +158,9 @@ Code: `src/ahv_model/benefits/start_values.py`, Funktionen `take_up_from_statist
 **Regler:** Die beobachteten Quoten ab 65 Jahren haben keinen Regler, sie sind Statistik. Regler haben die amtlichen
 Werte `early_withdrawal_years` (1 bis 5 Jahre), `early_withdrawals_cohort_men` (5’000 bis 30’000),
 `early_withdrawals_cohort_women` (0 bis 30’000), `old_age_pensions_early_men` (1’000 bis 20’000 Renten) und
-`old_age_pensions_early_women` (10’000 bis 45’000 Renten). `early_withdrawal_years` liest das Modell nur im Basisjahr; die
-Webseite bietet den Wert nicht an ([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10), Punkt 7).
+`old_age_pensions_early_women` (38’000 bis 45’000 Renten). Die Webseite bietet keinen davon an
+([Entscheid Q-2.10 (Regler und Reglerbereiche)](Q-2-parameter.md#q-2-10), Punkt 7): `early_withdrawal_years` liest das Modell nur im
+Basisjahr, und Zahl und Summe der Renten unter 65 Jahren gehören zusammen ([Entscheid C-1.6](#c-1-6)).
 
 **Geprüft:** `tests/test_benefits_pensioners.py` (`test_offsets_between_points_are_interpolated_linearly`,
 `test_early_rate_of_men_is_pensions_over_the_persons_of_the_two_early_years`,
@@ -617,9 +614,9 @@ ihre Quote plus die Vorbezüge minus die Witwen. Mit der Quote der Männer ergib
 Vorbezugsquote von 5,6 Prozent.
 
 Frauen der Jahrgänge 1961 bis 1969 können ab 62 Jahren vorbeziehen, mit kleineren Kürzungen (Art. 40c AHVG). Der Jahrgang
-1961 hat 42 Prozent mehr Vorbezüge als der Jahrgang 1960. Mit dem Verlauf nach Alter sind es im Mittel der drei Jahre
-rund 10 Prozent. Aus der Statistik vom Dezember 2025 folgt 8 Prozent, weil dort erst ein Teil der 64-Jährigen zählt. Beide
-Wege passen zusammen. Bis Dezember 2024 zeigt die Statistik keinen Unterschied (5,4 und 5,7 Prozent), der leichtere
+1961 hat 42 Prozent mehr Vorbezüge als der Jahrgang 1960: 10’083 von rund 73’000 versicherten Frauen, also 13,8 Prozent, sobald
+alle drei Jahre des Vorbezugs zählen. Aus der Statistik vom Dezember 2025 folgen für das Alter 62 und 63 8 Prozent. Im Mittel der drei
+Jahre sind das rund 10 Prozent. Bis Dezember 2024 zeigt die Statistik keinen Unterschied (5,4 und 5,7 Prozent), der leichtere
 Vorbezug beginnt also mit dem Gesetz.
 
 **Quellen:**

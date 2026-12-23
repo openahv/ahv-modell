@@ -1324,7 +1324,12 @@ class Sheet:
         cases = self.number("el_ahv_take_up_rate") * self.count_ch.sum(axis=0)
         growth = (1 + self.number("el_ahv_real_cost_growth")) ** (YEARS - FIRST)
         per_case = self.number("el_ahv_cost_per_case_start") * self.index / self.index[0] * growth
-        self.supplementary = cases * per_case / 1e6
+        number = self.count_ch  # the amount of a year follows the mean number of its pensions
+        counted = table("benefits/old_age_pension_counts")
+        before = np.array([counted["actual", sex, 2024][0] for sex in SEXES])
+        opening = number[:, :-1] * self.first_day_number[:, 1:]
+        ratio = self.mean_of_ends(number, before, opening).sum(axis=0) / number.sum(axis=0)
+        self.supplementary = cases * per_case * ratio / ratio[0] / 1e6
         nominal = (1 + self.real_return("solidarity_fund")) * (1 + self.inflation) - 1
         deposit = self.deposits["solidarity_fund"]
         first = self.number("solidarity_fund_start_year")

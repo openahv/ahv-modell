@@ -400,9 +400,9 @@ Jahr aus.
    sich im Verhältnis der Rentenindizes. Die Neurenten ändern sich in Minimalrenten gemessen nicht (Begründung unten).
 
 **Begründung:** *Was steckt in den 100 Prozent?* Die Ausgaben des Jahres sind die Summe aller Leistungen. Jede Rente ist
-zwölf Monatsrenten des Bestands in Minimalrenten mal die Minimalrente
-([Entscheid C-5.1 (Renten eines Jahres: Dezember mal zwölf)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1)),
-und die Minimalrente folgt dem Rentenindex. Im Basisfall wachsen die Ausgaben von 2025 bis 2050 um 54,5 Milliarden
+zwölf Monatsrenten des mittleren Bestands in Minimalrenten mal die Minimalrente
+([Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)),
+und die Minimalrente folgt dem Rentenindex. Auch die Zahl der Altersrenten ist hier das Mittel des Jahres. Im Basisfall wachsen die Ausgaben von 2025 bis 2050 um 54,5 Milliarden
 Franken (laufende Preise). Davon sind 32 Prozent die Teuerung, 9 Prozent die Rentenanpassung über die Teuerung hinaus,
 40 Prozent mehr Altersrenten, 14 Prozent die 13. Altersrente und 5 Prozent alles Übrige
 ([Wachstum der Ausgaben](../hebelwirkung.md#woraus-das-wachstum-der-ausgaben-besteht)). Die Rentenanpassung zählt also

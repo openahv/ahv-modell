@@ -11,6 +11,7 @@ import pytest
 
 from ahv_model import paths
 from ahv_model.benefits.yearly_amounts import pensions_before_start
+from ahv_model.expenditure_growth import growth_causes
 from ahv_model.hindcast import hindcast_inputs, load_plan
 from ahv_model.labour import labour_before_start
 from ahv_model.model import load_inputs, run
@@ -139,6 +140,36 @@ def test_the_working_pensioners_are_not_averaged_twice() -> None:
     """Their share of the year above the reference age counts the whole year (@eq-freibetrag)."""
     new, old = yearly()["pensioner_allowance_total"], yearly(old_rule=True)
     np.testing.assert_allclose(new, old["pensioner_allowance_total"], rtol=1e-12)
+
+
+def test_the_mean_number_of_pensions_follows_the_same_rule_as_the_amount() -> None:
+    """2025: 1 787 806 old-age pensions in Switzerland in December 2024, 1 818 158 a year later,
+    on average 1 802 982. With the old rule the December counts."""
+    columns = [f"old_age_pensioners_mean_switzerland_{sex}" for sex in ("men", "women")]
+    new, old = (
+        table[columns].loc[2025].to_numpy(dtype=float).sum()
+        for table in (yearly(), yearly(old_rule=True))
+    )
+    assert new == pytest.approx((1_787_806 + 1_818_158) / 2)
+    assert old == pytest.approx(1_818_158)
+
+
+def test_a_reform_of_the_number_is_no_change_of_the_mean_pension() -> None:
+    """A step to 66 on 1 January 2030 takes 1.4 billion francs of pensions away in 2030. The split
+    puts them on the number of pensions; the mean pension moves by less than 0.1 billion."""
+    causes, plain = growth_causes(yearly("reference age 66")), growth_causes(yearly())
+    in_2030 = list(yearly().index).index(2030)
+    assert causes["pensioners"][in_2030] - plain["pensioners"][in_2030] < -1300
+    assert abs(causes["mean_pension"][in_2030] - plain["mean_pension"][in_2030]) < 100
+
+
+def test_the_supplementary_benefits_follow_the_mean_number_of_the_year() -> None:
+    """The base year stays on the accounts (3639.7 Mio. francs), and a step to 66 saves about half
+    in its first year, like the pensions."""
+    total = yearly()["el_ahv_total"]
+    assert total[2025] == pytest.approx(3639.73, abs=0.01)
+    saved = total - yearly("reference age 66")["el_ahv_total"]
+    assert saved[2030] / saved[2031] == pytest.approx(0.5, abs=0.05)
 
 
 FIRST_DAY = (

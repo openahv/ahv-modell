@@ -147,7 +147,7 @@ Mit dieser Regel und den Annahmen des BSV zu Teuerung und Löhnen ergeben sich d
 Für 2030 bis 2039 nennt das BSV nur ein Mittel; das Modell liegt {{< var benefits.bsv_mean_gap >}} Franken daneben.
 Ungerundet ergeben sich für 2029 {{< var benefits.unrounded_2029 >}} Franken, für 2035
 {{< var benefits.unrounded_2035 >}} (gerundet {{< var benefits.rounded_2035 >}}) und für 2039, gültig auch 2040,
-{{< var benefits.unrounded_2039 >}} Franken. Dieser Betrag liegt nur {{< var benefits.above_limit_2039 >}} Franken über
+{{< var benefits.unrounded_2039 >}} Franken. Dieser Betrag liegt nur {{< var benefits.from_limit_2039 >}} Franken neben
 der Rundungsgrenze von {{< var benefits.rounding_limit_2039 >}} Franken und ergibt {{< var benefits.rounded_2039 >}}
 Franken; das BSV nennt 1490. Weil auf 5 Franken gerundet wird und das BSV seine Annahmen nur auf ein Zehntelprozent
 veröffentlicht, kann der Vergleich kleine Unterschiede der Regel nicht aufdecken.
@@ -161,17 +161,18 @@ die 13. Altersrente. Das Modell zerlegt das Wachstum seit dem Basisjahr in diese
 ([Entscheid C-4.6 (Wachstum der Ausgaben und Wirkung des Mischindexes)](../entscheidungen/C-4-rentenanpassung.md#c-4-6);
 Codestelle `src/ahv_model/expenditure_growth.py`, Funktion `growth_causes`).
 
-Jede Rente des Modells ist zwölf Monatsrenten des Bestands im Dezember in Minimalrenten, mal die Minimalrente
+Jede Rente des Modells ist zwölf Monatsrenten des mittleren Bestands des Jahres in Minimalrenten, mal die Minimalrente
 ([@eq-rentensumme]). Eine Leistung $j$, die der Minimalrente folgt, ist darum das Produkt aus dem Index der Minimalrente
 $I(t) = m_{\min}(t) / m_{\min}(t_0)$ und einer Menge $V_j(t)$ zur Minimalrente des Basisjahres. Der Index zerfällt in
-den Preisindex $P$ und den Rest, der den Löhnen im Mischindex folgt. Die Menge der Altersrenten ist die Zahl der Renten
-$N_j(t)$ mal die Durchschnittsrente $\bar r_j(t) = V_j(t) / N_j(t)$ in Minimalrenten. Leistungen, die nicht der
+den Preisindex $P$ und den Rest, der den Löhnen im Mischindex folgt. Die Menge der Altersrenten ist die mittlere Zahl der Renten des
+Jahres $\bar N_j(t)$ mal die Durchschnittsrente $\bar r_j(t) = V_j(t) / \bar N_j(t)$ in Minimalrenten. Die Zahl folgt derselben Regel wie
+der Betrag (@eq-jahresmittel), sonst zählte das Wachstum im Lauf des Jahres als höhere Durchschnittsrente. Leistungen, die nicht der
 Minimalrente folgen (Rentenzuschlag der Übergangsgeneration), haben $I = 1$:
 
 $$
 E_j(t) = I(t)\, V_j(t), \qquad
 I(t) = \frac{P(t)}{P(t_0)} \cdot \frac{I(t)\, P(t_0)}{P(t)}, \qquad
-V_j(t) = N_j(t)\, \bar r_j(t)
+V_j(t) = \bar N_j(t)\, \bar r_j(t)
 $$ {#eq-wachstum-produkt}
 
 Die Änderung eines Produkts von Faktoren $x_k$ zerfällt ohne Rest in je einen Anteil pro Faktor, mit dem
@@ -988,9 +989,8 @@ Kraft seit 1.1.2026; Quelle `ahvg_2026`):
 > erfolgt die Auszahlung der 13. Altersrente zusammen mit der Altersrente.
 
 Nach dem Gesetz zählen neue Renten mit ihren Bezugsmonaten. Das Modell rechnet die Altersrenten eines Jahres aus
-dem Dezemberbestand mal zwölf (Abschnitt [Kalibrierung](#sec-jahresmittel)) und zieht nur die fehlenden Monate der
-Verstorbenen eigens ab; die Monate der neuen Renten stecken im Kalibrierungsfaktor, der die Renten des ganzen
-Jahres 2025 trifft. Ein Fehler entsteht nur, soweit der Bestand später anders wächst als 2025.
+dem Mittel der Bestände am 1. Januar und im Dezember (Abschnitt [Kalibrierung](#sec-jahresmittel)). Darin sind die Monate der
+neuen Renten enthalten, und auch jene der Verstorbenen. Diese zieht es eigens ab, weil sie keine 13. Altersrente geben.
 
 Der Anspruch auf die Rente erlischt mit dem Ablauf des Sterbemonats:
 Wer im Dezember stirbt, hat noch Anspruch, wer «zwischen den Monaten Januar bis November» stirbt, erhält keine
@@ -1453,10 +1453,6 @@ neue Modell erhöhe die Ausgaben der ersten Jahre und dämpfe sie gegen 2040, un
 Ausland umfassender abbilde (`bsv_fp_2026_veraenderungsanalyse`, S. 3 und 4). OpenAHV rechnet die Renten näher an
 der Bauweise des Basismodells. Was das Modell bewusst nicht abbildet und die Ausgaben 2026 bis 2034 erhöhen würde:
 
-- **Vorbezug der Übergangsgeneration.** Frauen der Jahrgänge 1961 bis 1969 können ab 62 Jahren und mit tieferen
-  Kürzungssätzen vorbeziehen (Art. 40c AHVG; bei tiefem Einkommen ein Jahr vor dem Referenzalter ohne Kürzung). Das
-  Modell rechnet für sie mit der Vorbezugsquote der früheren Jahrgänge. Wie viele vorbeziehen werden, zeigt erst
-  die Statistik der nächsten Jahre; eine eigene Quote für sie hat das Modell nicht.
 - **Zugang zu den Renten im Ausland** (frühere Grenzgängerinnen und Grenzgänger, Saisonniers): im Modell nur über
   den Trend seit 2015.
 
@@ -1478,10 +1474,10 @@ Kein Satz verschobener Annahmen des BSV hält alle Schwellen. Die Rückrechnung 
 
 | Vereinfachung | Begründung | Grössenordnung |
 |---|---|---|
-| Renten eines Jahres aus dem Dezemberbestand mal zwölf, mit festem Faktor | Die Daten 2016–2025 trennen Dezemberbestand und Jahresmittel nicht (Abschnitt [Kalibrierung](#sec-jahresmittel)); ein Fehler ist nicht belegt ([Entscheid C-5.1](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-1)) | Mit dem Jahresmittel lägen die Ausgaben {{< var finance.december_mean_least_year >}} um {{< var finance.december_mean_least >}} Prozent tiefer, 2040 um {{< var finance.december_mean_2040 >}} und ab 2070 um {{< var finance.december_mean_2070 >}} bis {{< var finance.december_mean_most >}} Prozent höher; der Fonds 2130 läge um {{< var finance.december_mean_fund_2130 >}} Prozentpunkte einer Jahresausgabe anders |
+| Renten eines Jahres aus dem Mittel zweier Jahresenden, mit festem Faktor | Die Renten werden im Lauf des Jahres gleichmässig mehr. Die Betriebsrechnung ab 2005 stützt das (Abschnitt [Kalibrierung](#sec-jahresmittel), [Entscheid C-5.8](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)) | Zwölf gleiche Monatsschritte statt zwei Jahresenden ändern den Fonds 2070 um 0,3 Prozentpunkte einer Jahresausgabe |
 | Bezugsquoten nach Alter fest auf dem Stand vom Dezember 2025 | Wie das BSV-Basismodell; Aufschub und Vorbezug ändern sich langsam | Die Quote der 65-jährigen Männer sank 2019–2025 von 93,2 auf 91,2 Prozent |
 | Quote linear zwischen ganzen Jahren seit dem Referenzalter | Der Anspruch entsteht am ersten Tag des Monats nach dem Referenzalter (Art. 21 Abs. 2 AHVG); das Modell rechnet in Jahren | Der Bestand 2025 ist genau getroffen. Mit der Monatsregel läge die Quote der Frauen im Jahr des Referenzalters etwas höher, mit leicht höheren Ausgaben |
-| Vorbezug ab zwei Jahren vor dem Referenzalter, auch für die Übergangsgeneration | Art. 40c AHVG erlaubt ihr den Vorbezug ab 62 Jahren mit tieferen Kürzungssätzen; Verhalten noch nicht beobachtet; das Modell hat keine eigene Quote für die Übergangsgeneration. Zwei Fussnoten der konsolidierten Fassung nennen für die Geltung von Art. 40c verschiedene Daten (31.12.2032 und 31.12.2033) | Mehr Vorbezüge der Übergangsgeneration höben die Ausgaben in den Jahren ihres Vorbezugs an; wie viele vorbeziehen, ist nicht beobachtet |
+| Vorbezug der Übergangsgeneration ab 62 Jahren mit einer eigenen Quote von 10 Prozent ab 2028 | Beobachtet ist erst der Jahrgang 1961 ([Entscheid C-1.6](../entscheidungen/C-1-rentenalter-und-rentenbezug.md#c-1-6)). Zwei Fussnoten der konsolidierten Fassung nennen für die Geltung von Art. 40c AHVG verschiedene Daten (31.12.2032 und 31.12.2033) | Mit 8,4 oder 13 Prozent ändert sich der Fonds 2030 um 0,4 bis 0,8 und 2070 um höchstens 1,2 Prozentpunkte einer Jahresausgabe |
 | Neurente mit Trend bis 2040, danach mit dem Strukturfaktor bis zur Maximalrente (feste Elastizität); Zuwanderung wirkt nicht auf die Rentenhöhe | Die Regel über die Aufenthaltsjahre hat die Rückrechnung verfehlt ([Entscheid C-3.5](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-5)); nach 2040 gilt [Entscheid C-3.7](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7) | Tabelle oben (Neurenten ab 2025 fest; Trends bis 2055); nach 2040 Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-strukturfaktor-2040) |
 | Trend der Neurente als Mittel der jährlichen Veränderungen über fünf Jahre (Männer bis 2024, Frauen bis 2025) | Rechnung des BSV-Basismodells (in ersten Differenzen; [Entscheid C-3.6](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-6)) | Tabelle oben (Ausgleichsgerade) |
 | Renten ins Ausland im Verhältnis zu jenen in der Schweiz (Trend bis 2040); danach Zuschlag aus dem Anstieg des Anteils der Grenzgänger von Modul B, um $L^{\text{G}}$ Jahre verzögert (Regel aus dem mittleren Alter), statt eines Kohortenmodells | Alter und Zugang sind nicht publiziert; das BSV verknüpft sie mit dem Grenzgänger-Szenario des BFS, nennt aber keine Formel ([Entscheid C-6.2](../entscheidungen/C-6-renten-im-ausland.md#c-6-2)) | Tabelle oben (ohne Trend); nach 2040 Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-grenzgaenger) und die Bandbreite von $L^{\text{G}}$ in der Sensitivität (Kapitel [Unsicherheit](f-unsicherheit.qmd)) |

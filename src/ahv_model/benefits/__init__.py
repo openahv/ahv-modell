@@ -97,7 +97,7 @@ from ahv_model.benefits.yearly_amounts import (
     paid_in_year,
     pensions_before_start,
 )
-from ahv_model.benefits.yearly_table import YEARLY_COLUMNS, check_benefits
+from ahv_model.benefits.yearly_table import PLACE_LABELS, YEARLY_COLUMNS, check_benefits
 from ahv_model.demography import MEN, WOMEN, DemographyResults
 from ahv_model.labour import SEX_NAMES, LabourResults
 from ahv_model.numerics import MILLION
@@ -363,6 +363,8 @@ def run_benefits(
     other_stock = survivors.stock()
     after_ruling = survivors.widowers_after_ruling[:, None]
     parts = {"commuters": abroad.commuter_supplement, "emigrants": abroad.emigrants}
+    in_december = np.concatenate([count_switzerland, abroad.count], axis=1)  # [year, group]
+    count_of_year = in_december
     population_before = None
     if from_two_year_ends(parameters):  # decision C-5.8
         before = pensions_before_start(parameters)
@@ -378,6 +380,9 @@ def run_benefits(
         )
         other_stock = mean_of_year_ends(other_stock, before.others, survivors.on_1_january())
         parts = {name: mean_of_year_ends(part, part[0]) for name, part in parts.items()}
+        count_of_year = mean_of_year_ends(
+            in_december, before.old_age_count, in_december[:-1] * np.tile(first_day.count, 2)
+        )
         population_before = population_before_start(parameters, population[0])
 
     calibration = parameters["pension_calibration"]
@@ -449,6 +454,9 @@ def run_benefits(
         in_switzerland = recipients[:, sex].sum(axis=1)
         columns[f"old_age_pensioners_switzerland_{name}"] = in_switzerland
         columns[f"old_age_pensioners_abroad_{name}"] = abroad.count[:, sex]
+        for place, where in enumerate(PLACE_LABELS):
+            group = place * len(SEX_NAMES) + sex
+            columns[f"old_age_pensioners_mean_{where}_{name}"] = count_of_year[:, group]
         columns[f"new_pension_level_{name}"] = new_level[:, sex]
         columns[f"new_pension_credits_{name}"] = levels.credits[:, sex]
         columns[f"couple_cap_lift_{name}"] = lift.mean[:, sex]

@@ -86,7 +86,7 @@ VARIABLE_KEYS = [
     "rounded_2035",
     "rounded_2039",
     "rounding_limit_2039",
-    "above_limit_2039",
+    "from_limit_2039",
     "without_lag_2029",
     "without_lag_2040",
     "bsv_mean_gap",

@@ -2003,6 +2003,20 @@ sources:
     retrieval: "Adresse in «url» oder Seite https://sozialversicherungen.admin.ch/de/d/6462. Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_vollrenten_skala_44_2027 --apply» laden."
     notes: "Auszug aus den Rententabellen, gültig ab 1.1.2027 (Dokument 318.117.1 df 8.26). Die Adresse mit «version=14» zeigt auf genau diese Fassung. Seite beim Herausgeber: https://sozialversicherungen.admin.ch/de/d/6462"
 
+  bsv_hintergrund_iv_integrationsreform_2026:
+    title: "Hintergrunddokument: IV: Die Massnahmen der Integrationsreform (Datum 6. November 2026)"
+    publisher: BSV
+    kind: publication
+    url: https://www.bsv.admin.ch/dam/de/sd-web/iMPYXkIODjoo/20261104%20HGD%20Massnahmen%20Integrationsreform.pdf
+    table: "S. 2 (Zins auf der Schuld der IV beim AHV-Fonds gegenwärtig 2,1 Prozent, zu Marktbedingungen); S. 6 (Zeile «Schuldzins ab 2027 (Annahme 1%)»)"
+    retrieved: 2026-12-23
+    file: data/raw-local/bsv_hintergrund_iv_integrationsreform_2026/massnahmen-integrationsreform.pdf
+    sha256: be42702c5bd16c8358d01186919e9109c9bbb14db0330d538c76fb6b97ebbf4c
+    license: "© Bundesbehörden. Laut https://www.admin.ch/de/rechtliches (gelesen am 03.12.2026) braucht jede Reproduktion die schriftliche Zustimmung; darum keine Weitergabe der Originaldatei."
+    redistributable: false
+    retrieval: "Adresse in «url» (PDF, 7 Seiten). Unter dem Pfad in «file» speichern oder mit «uv run ahv update-data --only bsv_hintergrund_iv_integrationsreform_2026 --apply» laden."
+    notes: "Hintergrunddokument zur Vernehmlassung der Integrationsreform der IV. Die Annahme von 1 Prozent ist nicht beschlossen; sie steht nur in der Szenariodatei iv_zins_1_ab_2027.yaml."
+
   bsv_hintergrund_referenzalter_2026:
     title: "Hintergrunddokument: Methodik zur Berechnung der finanziellen Auswirkungen einer Referenzaltererhöhung auf die Finanzen der AHV"
     publisher: BSV

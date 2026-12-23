@@ -140,8 +140,12 @@ $$ {#eq-el-faelle}
 Art. 33ter AHVG, Art. 19 ELG), $g$ ein zusätzliches reales Wachstum (Vorgabe 0):
 
 $$
-c(t) = c(0)\,\frac{I(t)}{I(0)}\,(1 + g)^{t}, \qquad \mathrm{EL}(t) = Z(t)\,c(t)
+c(t) = c(0)\,\frac{I(t)}{I(0)}\,(1 + g)^{t}, \qquad
+\mathrm{EL}(t) = Z(t)\,c(t)\,\frac{\bar Z^{\text{AHV}}(t) / Z^{\text{AHV}}(t)}{\bar Z^{\text{AHV}}(0) / Z^{\text{AHV}}(0)}
 $$ {#eq-el-kosten}
+
+Die Statistik zählt die Personen Ende Jahr, die EL fliessen über das ganze Jahr. Sie folgen darum der mittleren Zahl der Altersrenten des
+Jahres $\bar Z^{\text{AHV}}$, wie die Renten (@eq-jahresmittel). Der Bruch ist im Basisjahr 1, damit die Rechnung 2025 aufgeht.
 
 **Bund und Kantone.** Der Bund trägt fünf Achtel des Teils der Existenzsicherung, dessen Anteil $\sigma$ an den EL auf dem
 Wert des Basisjahres bleibt (48,9 Prozent), die Kantone den Rest (Art. 13 ELG):

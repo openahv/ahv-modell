@@ -435,7 +435,9 @@ ist es umgekehrt: Wer mit 35 kommt, bringt 30 Beitragsjahre und nicht eine ganze
 Bei weniger Geburten bleiben die 120’000 Auswanderungen des Szenarios stehen. Weil es weniger Kinder gibt, gehen mehr
 Erwachsene. So rechnet auch das BFS in seinen Varianten. Diese Erwachsenen nahmen im Modell bisher gar nichts mit.
 
-Eine Zählung der gelebten Beitragsjahre aus den zwei Bevölkerungen, ohne diese Formel, gibt dieselben Zahlen.
+Eine Zählung der gelebten Beitragsjahre aus den zwei Bevölkerungen, ohne diese Formel, gibt dieselben Zahlen, bis etwa 2090.
+Danach zählt das Modell zusätzlich hier Geborene als Durchschnittsrente statt mit vollen 44 Beitragsjahren. Die Altersrenten 2130
+sind bei der Geburtenziffer 1,0 darum rund 2,5 Prozentpunkte zu hoch.
 
 **Quellen:**
 
