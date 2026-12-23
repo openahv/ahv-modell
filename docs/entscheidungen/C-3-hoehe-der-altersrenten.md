@@ -883,3 +883,57 @@ mittlere Anteil, und der ist gemessen.
 **Geprüft:** `tests/test_couple_cap.py` (Basisfall bitgleich, Form gegen die Tabellen des Bundesrates, Anteile und Trend aus der Statistik, Eichung 2030 und Verlauf 2031 bis 2035, Gegenprobe mit rund 300 Franken, Wirkung steigt mit dem Plafond und ist bei 150 Prozent genau 0, Bundesbeitrag geht mit, Regler ohne Abbruch über den ganzen Bereich, auch genau 200 Prozent und 200 Prozent in jedem Jahr mit dem Basisjahr, das Basisjahr bleibt unberührt, Abbruch unter 150 Prozent, nur neue Renten gegen die Tabellen 19 und 20 des Bundesrates); `uv run ahv check` (Quellen und Fundstellen).
 
 **Festgelegt von:** der KI (Claude).
+
+<a id="c-3-12"></a>
+
+## C-3.12 Spätere Kürzung der Ehemänner
+
+**Frage:** Ab wann senkt die Rente der Frau die Rente des Ehemanns, wenn Frauen ihre Rente später beziehen?
+
+**Entscheid:** Plafond und Teilung der Einkommen treffen den Ehemann um so viele Jahre später, wie die Frauen ihre
+Rente später beziehen. Das gilt für AHV 21 und für jedes andere Referenzalter der Frauen.
+
+1. Massgebend ist das Alter, ab dem die Frauen Ende Jahr beziehen: 64 Jahre bis 2024, 64,25 Jahre 2025, 65 Jahre ab
+   2028. Mit einem höheren Referenzalter folgt es dem Bezug, also dem Anteil der Weitergabe.
+2. Die Kürzungen je Altersjahr stehen in den Altersfaktoren der Männer. Unter 65 Jahren ist es eine Annahme aus dem
+   Altersunterschied der Paare.
+3. Bei den Frauen ändert sich nichts. Ihre Männer beziehen meist schon eine Rente, wenn sie selbst beginnen.
+
+**Begründung:** Die Renten eines Ehepaares werden erst gekürzt, wenn beide Anspruch auf eine Altersrente haben (Art. 35
+Abs. 1 AHVG), und die Einkommen der Ehejahre werden erst geteilt, wenn beide das Referenzalter erreicht haben
+(Art. 29quinquies Abs. 3 AHVG). Darum sinkt die mittlere Rente eines Jahrgangs Männer zwischen 65 und 74 Jahren. Die
+Altersfaktoren ([Entscheid C-3.8 (Altersfaktor des Bestands)](C-3-hoehe-der-altersrenten.md#c-3-8)) messen das an den
+Jahren 2021 bis 2024, als die Frauen mit 64 Jahren bezogen. Ab 2028 beziehen sie mit 65 Jahren. Die Kürzung fällt nicht
+weg, sie kommt ein Jahr später.
+
+Die neuen Kürzungen eines Altersjahres sind der Abstand zwischen dem gemessenen Faktor und dem Anstieg, den es ohne neue
+Kürzungen gäbe. Diesen Anstieg gibt es, weil verwitwete Männer einen Zuschlag erhalten. Mit 80 Jahren steht er in der
+Statistik, mit 65 Jahren ist er fast null. Zusammengezählt ergeben die Kürzungen den Teil der Rente, der einem Mann bis
+zu einem Alter bleibt. Verschiebt man diese Kurve um die Jahre, die die Frauen später beziehen, folgt die neue Rente.
+
+**Quellen:**
+
+- `ahvg_2026` (AHVG), Art. 29quinquies Abs. 3 Bst. a (S. 21), Art. 35 Abs. 1 Bst. a und Art. 35bis (S. 29).
+- `bfs_ahv_renten_alter` (BFS, Würfel px-x-1305000000_103), Männer 65 bis 82 Jahre, Dezember 2021 bis 2024.
+- `bfs_familien_schweiz_2021` (BFS, Familien in der Schweiz), S. 16, Grafik 3.2: Altersunterschied bei Paaren.
+
+**Verworfene Alternativen:**
+
+- Die Altersfaktoren 2026 bis 2028 anheben: Diese Jahrgänge behielten den Zuschlag ein Leben lang, spätere bekämen
+  nichts.
+- Nur AHV 21 abbilden: Ein höheres Referenzalter verschiebt die Kürzung nach derselben Regel.
+- Ehepaare einzeln rechnen: verlangt Paare mit beiden Erwerbsbiografien
+  ([Entscheid C-3.2 (Ohne Rentenformel je Person)](C-3-hoehe-der-altersrenten.md#c-3-2)).
+
+**Wirkung:** Die Ausgaben sind ab 2026 etwas höher, weil die Männer die ungekürzte Rente ein Jahr länger erhalten. Ein
+höheres Referenzalter spart etwas weniger.
+
+**Im Modell:** Parameter `couple_cut_follows_wife`, `couple_cut_men_before_entry`, `couple_cut_men_ratio_younger`,
+`widowed_rise_men_at_entry` und `couple_cut_men_last_age`. Gleichungen `@eq-plafond-spaeter` und
+`@eq-plafond-verschiebung` im Kapitel «Leistungen». Code `src/ahv_model/benefits/later_couple_cut.py`.
+
+**Regler:** nein auf der Webseite; die Regel ist Gesetz, die übrigen Werte sind Hilfswerte.
+
+**Geprüft:** `tests/test_later_couple_cut.py`.
+
+**Festgelegt von:** der KI (Claude).

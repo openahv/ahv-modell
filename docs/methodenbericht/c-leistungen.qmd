@@ -40,6 +40,8 @@ Jedes Zeichen hat im ganzen Bericht nur eine Bedeutung (Glossar, Abschnitt [Symb
 | $R_s(a, t)$, $R^{\text{obs}}_s(a)$, $R^{\text{V}}_s$ | Altersrenten in der Schweiz im Dezember (Zahl): im Modell, in der AHV-Statistik 2025 ab 65 Jahren, in der Statistik 2025 unter 65 Jahren zusammen |
 | $r_s(a, t)$, $r^N_s(t)$ | Durchschnittsrente und Neurente, in Minimalrenten |
 | $\gamma^{\text{Alt}}_s(a)$, $\varepsilon^{\text{Vor}}_s$, $f_{\max}$ | Altersfaktor; Durchschnittsrente vor 65 Jahren im Verhältnis zur Neurente; Maximalrente in Minimalrenten (2) |
+| $u(a)$, $\ell(a)$, $Q(a)$, $a_1$ | Männer: Anstieg der Durchschnittsrente ohne neue Kürzungen, neue Kürzungen eines Altersjahres, Teil der Rente, der bis zum Alter $a$ bleibt, erstes Alter ohne neue Kürzungen (80) |
+| $A_w(t)$, $s(t)$, $\varphi$, $\ell_0$, $\kappa$, $u_0$ | Alter, ab dem die Frauen Ende Jahr beziehen; Verschiebung der Kürzung in Jahren; Anteil der Verschiebung (1); Kürzung je Altersjahr vor 65, ihre Abnahme je jüngeres Altersjahr, Anstieg ohne Kürzungen mit 65 |
 | $\tau^{\text{N}}_s$, $\theta^{\text{Ausl}}_s$ | Trend der Neurente; Trend des Verhältnisses der Renten im Ausland zu jenen in der Schweiz (je pro Jahr) |
 | $\sigma^{\text{Str}}_s(t)$, $\eta^{\text{N}}$ | Strukturfaktor der Einkommen (Modul B); Elastizität der Neurente auf die Einkommen |
 | $Z(t)$, $Z^{\text{CH}}_s(t)$, $Z^{\text{A}}_s(t)$, $Z_s(a, t)$ | Rentenbestand im Dezember in Minimalrenten (Zahl mal Durchschnittsrente): alle, in der Schweiz, im Ausland, in der Schweiz nach Alter |
@@ -561,6 +563,37 @@ in der Sensitivität).
   2025/26 reicht ins Basisjahr. Gibt es zu wenige, bricht die Rechnung mit einer Meldung ab. Den Verlauf vor dem
   Basisjahr nimmt das Modell immer aus `parameters/base.yaml`, nicht aus einem Regler oder einer Szenariodatei: Die
   Vergangenheit ist beobachtet wie das Basisjahr.
+- **Spätere Kürzung der Ehemänner** ([Entscheid C-3.12 (Spätere Kürzung der
+  Ehemänner)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-12); Codestelle
+  `src/ahv_model/benefits/later_couple_cut.py`). Plafond und Teilung der Einkommen gelten erst, wenn beide Ehegatten
+  eine Rente beziehen (Art. 35 Abs. 1, Art. 29quinquies Abs. 3 AHVG). Darum sinkt die Rente eines Jahrgangs Männer
+  zwischen 65 und 74 Jahren. Die Altersfaktoren der Männer messen diese Kürzungen, als die Frauen ab 64 Jahren bezogen.
+  Beziehen die Frauen später, kommen die Kürzungen um so viele Jahre später. Ohne neue Kürzungen stiege die Rente leicht,
+  weil Verwitwete einen Zuschlag erhalten: um $u(a)$, mit 65 Jahren $u_0$ = 0,05 Prozent, mit $a_1$ = 80 Jahren der
+  gemessene Faktor $\gamma^{\text{Alt}}_m(80) - 1$, dazwischen linear. Die neuen Kürzungen eines Altersjahres sind
+
+$$
+\ell(a) = \begin{cases}
+  \max\bigl(1 + u(a) - \gamma^{\text{Alt}}_m(a),\ 0\bigr) & 65 \le a < a_1 \\
+  \ell_0\, \kappa^{\max(63 - a,\ 0)} & a < 65 \\
+  0 & a \ge a_1
+\end{cases}, \qquad \ln Q(a) = \sum_{b < a} \ln\bigl(1 - \ell(b)\bigr)
+$$ {#eq-plafond-spaeter}
+
+  $Q(a)$ ist der Teil der Rente, der einem Mann bis zum Alter $a$ bleibt, zwischen zwei Altersjahren linear in $\ln Q$. Unter
+  65 Jahren zeigt die Statistik nichts; aus dem Altersunterschied der Paare folgen $\ell_0$ = 1,25 Prozent und
+  $\kappa$ = 0,64. $A_w(t)$ ist das Alter, ab dem die Frauen Ende Jahr beziehen: das Bezugsalter $a^{B}_w$ des jüngsten
+  Jahrgangs, von dem ein Teil es erreicht hat, mindestens dessen Alter in vollendeten Jahren (64 bis 2024, 64,25 im Jahr
+  2025, 65 ab 2028). Die Verschiebung ist $s(t) = \varphi\,(A_w(t) - 64)$ mit $\varphi = 1$. Mit einem höheren Referenzalter
+  der Frauen folgt sie dem Bezug. Für die Männer gilt danach
+
+$$
+r_m(a, t) \leftarrow \min\Bigl(f_{\max},\ r_m(a, t)\, \frac{Q\bigl(a - s(t)\bigr)}{Q(a)} \cdot \frac{Q(a_0)}{Q\bigl(a_0 - s(t_0)\bigr)}\Bigr),
+\qquad a_0 = \max(a - (t - t_0),\ 65) \text{ für } a \ge 65, \quad a_0 = a \text{ für } a < 65
+$$ {#eq-plafond-verschiebung}
+
+  Der zweite Bruch nimmt heraus, was die Renten vom Dezember 2025 schon enthalten. Bei den Frauen ändert sich nichts,
+  weil ihre Männer meist schon eine Rente beziehen.
 - **Neurenten** $r^{N}_s(t)$. Neue Renten folgen nicht dem Lohnwachstum: Die Einkommen werden mit dem Rentenindex
   geteilt durch 1,1 mal den mittleren Lohnindex der Beitragsjahre aufgewertet (Art. 30 AHVG, Art. 51bis Abs. 2
   AHVV). Wer immer den Indexlohn verdient, hat in jedem Jahrgang dasselbe massgebende Einkommen in Minimalrenten.

@@ -17,7 +17,8 @@ The submodules follow the topics of the decisions (``docs/entscheidungen/C-*.md`
   :mod:`.drivers`.
 * C-3 Level of the old-age pensions: :mod:`.pension_level` (mean pension by cohort, new pensions,
   maximum pension), :mod:`.distribution` (pension scales), :mod:`.credits` (child-raising and care
-  credits), :mod:`.couple_cap` (cap on the pensions of a married couple).
+  credits), :mod:`.couple_cap` (cap on the pensions of a married couple),
+  :mod:`.later_couple_cut` (the cut of the husbands follows the age at which the wives draw).
 * C-4 Pension adjustment: :mod:`.pension_adjustment` (pension index, minimum pension).
 * C-5 Pensions of a year, 13th pension and pension supplement: :mod:`.yearly_amounts`,
   :mod:`.thirteenth`, :mod:`.transition_supplement`.
@@ -51,6 +52,7 @@ from ahv_model.benefits.emigrants import (
     claim_of_an_emigrant,
     claims_of_emigrants,
 )
+from ahv_model.benefits.later_couple_cut import WOMEN, with_later_couple_cut
 from ahv_model.benefits.other_expenditure import helplessness_allowances, other_expenditure_start
 from ahv_model.benefits.pension_adjustment import minimum_pension_path
 from ahv_model.benefits.pension_level import (
@@ -237,7 +239,7 @@ def run_benefits(
     levels = pension_levels(
         parameters, pension[0], population.shape[2], reference_age, shift, reduction, uncut
     )
-    entry_age = parameters.tables["old_age_pensions_switzerland"].first_age
+    levels = with_later_couple_cut(parameters, levels, followed[:, WOMEN], entry_age)
     lift = cap_lift(parameters, recipients * levels.by_cohort, entry_age)
     by_cohort = lifted(levels.by_cohort, lift.by_cohort, parameters["maximum_pension_factor"])
     new_level = lifted(levels.new, lift.new, parameters["maximum_pension_factor"])

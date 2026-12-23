@@ -487,6 +487,135 @@ parameters:
       tieferen Plafond rechnet das Modell nicht: Wie viele Ehepaare er kürzen würde, ist nicht veröffentlicht
       (Entscheid C-3.11).
 
+  couple_cut_follows_wife:
+    label: Kürzung der Ehemänner folgt dem Rentenalter der Frauen
+    description: >-
+      Die Renten eines Ehepaares werden erst plafoniert und die Einkommen erst geteilt, wenn beide eine Rente beziehen.
+      Beziehen die Frauen später, kommt die Kürzung der Ehemänner um so viel später. 1 heisst: ganz, wie das Gesetz es
+      vorsieht; 0 heisst: Die Kürzung bliebe im alten Alter.
+    unit: Anteil (1 = ganz)
+    kind: official
+    value: 1.0
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 1.0
+      step: 1.0
+      site:
+        offered: false
+        reason: Regel des Gesetzes; der Wert 0 dient nur dem Vergleich mit und ohne diese Regel.
+    sources:
+      - {id: ahvg_2026, at: "Art. 35 Abs. 1 Bst. a, S. 29 (Kürzung, wenn beide Ehegatten Anspruch auf eine Altersrente haben); Art. 29quinquies Abs. 3 Bst. a, S. 21 (Teilung der Einkommen, wenn beide das Referenzalter erreicht haben)"}
+    rationale: Gesetzliche Regel (Entscheid C-3.12).
+
+  couple_cut_men_before_entry:
+    label: Neue Kürzungen der Ehemänner je Altersjahr vor 65
+    description: >-
+      Um so viel sänke die mittlere Rente eines Jahrgangs Männer in den Altersjahren 63 und 64, weil Frauen von
+      gleichem Alter ihre Rente beziehen, als Frauen sie noch mit 64 Jahren bezogen. Die Statistik der Renten zeigt
+      dieses Alter nicht, weil Männer dort noch keine Rente beziehen.
+    unit: Anteil der mittleren Rente je Altersjahr (0,0125 = 1,25 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Folgt aus der Statistik der Renten ab 65 und dem Altersunterschied der Paare. Mit 0,9 oder 1,5 statt 1,25 Prozent
+      ändert sich der Fonds 2070 um weniger als einen Prozentpunkt.
+    value: 0.0125
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.03
+      step: 0.0005
+      site:
+        offered: false
+        reason: Hilfswert für die Verschiebung der Kürzung, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_3_12, at: "Entscheid C-3.12"}
+      - {id: bfs_familien_schweiz_2021, at: "S. 16, Grafik 3.2 (Altersunterschied bei Paaren 2018: gleich alt, plus oder minus ein Jahr, 28,5 Prozent; Mann 2 bis 3 Jahre älter 21,5, 4 bis 5 Jahre 14,5 Prozent; Frau 2 bis 3 Jahre älter 6,2, 4 bis 5 Jahre 3,2 Prozent)"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103, Männer 65 bis 69 Jahre, Dezember 2021 bis 2024"}
+    rationale: >-
+      Zwischen 65 und 69 Jahren sinkt die Rente der Männer um 4,9 Prozent; in diesen Jahren erreichen die Frauen von 37
+      Prozent der Paare das Rentenalter, also 0,13 Prozent je Prozent der Paare. Mit 9,5 Prozent der Paare je Jahr
+      Altersunterschied um null (28,5 durch 3) sind es 1,25 Prozent (Entscheid C-3.12).
+
+  couple_cut_men_ratio_younger:
+    label: Abnahme der neuen Kürzungen der Ehemänner je jüngeres Altersjahr
+    description: >-
+      Unter 63 Jahren gibt es weniger Männer mit einer älteren Frau im Rentenalter. Je Altersjahr sind die neuen
+      Kürzungen um diesen Faktor kleiner. Er wirkt nur, wenn die Frauen deutlich später beziehen als die Männer.
+    unit: Faktor je Altersjahr
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Folgt aus dem Altersunterschied der Paare; im Basisfall ohne Wirkung.
+    value: 0.64
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 1.0
+      step: 0.01
+      site:
+        offered: false
+        reason: Hilfswert für die Verschiebung der Kürzung, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_3_12, at: "Entscheid C-3.12"}
+      - {id: bfs_familien_schweiz_2021, at: "S. 16, Grafik 3.2 (Frau 2 bis 3 Jahre älter 6,2 Prozent der Paare, 4 bis 5 Jahre 3,2, 6 bis 9 Jahre 2,2 Prozent)"}
+    rationale: >-
+      Je Jahr Altersunterschied sind es 9,5 Prozent der Paare (gleich alt), 3,1 (Frau 2 bis 3 Jahre älter), 1,6 (4 bis 5)
+      und 0,55 (6 bis 9 Jahre älter): von 63 bis 59 Jahren im Mittel 0,64 je Altersjahr (Entscheid C-3.12).
+
+  widowed_rise_men_at_entry:
+    label: Anstieg der Männerrenten mit 65 ohne neue Kürzungen
+    description: >-
+      Um so viel stiege die mittlere Rente eines Jahrgangs Männer zwischen 65 und 66 Jahren ohne neue Kürzungen, weil
+      Verwitwete einen Zuschlag erhalten (Art. 35bis AHVG) und der Plafond wegfällt. Mit 80 Jahren steht dieser
+      Anstieg in der Statistik, weil es dort kaum noch neue Kürzungen gibt.
+    unit: Anteil der mittleren Rente je Altersjahr (0,0005 = 0,05 %)
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Klein und gut eingegrenzt: Mit 0 oder 0,15 Prozent ändert sich der Fonds 2070 um höchstens 0,6 Prozentpunkte.
+    value: 0.0005
+    scenarios: {}
+    slider:
+      min: 0.0
+      max: 0.003
+      step: 0.0001
+      site:
+        offered: false
+        reason: Hilfswert für die Verschiebung der Kürzung, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_3_12, at: "Entscheid C-3.12"}
+      - {id: ahvg_2026, at: "Art. 35bis, S. 29 (Zuschlag von 20 Prozent für verwitwete Bezügerinnen und Bezüger von Altersrenten)"}
+    rationale: >-
+      Von den Frauen, die mit Männern von 65 Jahren verheiratet sind, sterben im Jahr rund 0,35 Prozent. Mit zwei
+      Dritteln verheirateten Männern und einer um rund ein Fünftel höheren Rente nach dem Tod der Frau sind es 0,05
+      Prozent (Entscheid C-3.12).
+
+  couple_cut_men_last_age:
+    label: Alter ohne neue Kürzungen der Ehemänner
+    description: >-
+      Ab diesem Alter beziehen fast alle Ehefrauen eine Rente; die Rente eines Jahrgangs Männer ändert sich nur noch
+      durch Verwitwung.
+    unit: Jahre
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: Mit 80 Jahren stagniert der gemessene Anstieg bei rund 0,28 Prozent im Jahr.
+    value: 80.0
+    scenarios: {}
+    slider:
+      min: 70.0
+      max: 90.0
+      step: 1.0
+      site:
+        offered: false
+        reason: Hilfswert für die Verschiebung der Kürzung, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_3_12, at: "Entscheid C-3.12"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103, Männer 65 bis 82 Jahre, Dezember 2021 bis 2024"}
+    rationale: >-
+      Die mittlere Rente eines Jahrgangs Männer sinkt bis 74 Jahre und steigt danach, mit 79 und 80 Jahren um 0,27 bis
+      0,29 Prozent im Jahr (Entscheid C-3.12).
+
   couple_cap_share_men:
     label: Anteil der plafonierten Ehepaarrenten an den Altersrenten der Männer
     description: >-

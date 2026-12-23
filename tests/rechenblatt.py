@@ -506,6 +506,8 @@ class Sheet:
             for t in range(1, N):
                 for a in range(66, 111):
                     level[s, a, t] = min(ceiling[t], level[s, a - 1, t - 1] * ageing[a - 1])
+            if s == MEN:
+                level[MEN] = np.minimum(ceiling, level[MEN] * self.later_cut(ageing))
         level = (
             np.minimum(ceiling, level * (1 + self.cap_raise(number, level)))
             if self.cap_on()
@@ -514,6 +516,49 @@ class Sheet:
         self.number_ch, self.level = number, level
         self.stock = number * level
         self.stock_ch = self.stock.sum(axis=1)
+
+    def later_cut(self, ageing: np.ndarray) -> np.ndarray:
+        """Return the factor [age, year] by which the cuts of the husbands come later (@eq-plafond-verschiebung)."""
+        last = int(self.number("couple_cut_men_last_age"))
+        at_entry = self.number("widowed_rise_men_at_entry")
+        log_kept = [0.0]
+        for a in range(110):
+            if a < 65:
+                younger = self.number("couple_cut_men_ratio_younger") ** max(63 - a, 0)
+                cut = self.number("couple_cut_men_before_entry") * younger
+            elif a < last:
+                rise = at_entry + (ageing[last] - 1 - at_entry) * (a - 65) / (last - 65)
+                cut = max(1 + rise - ageing[a], 0.0)
+            else:
+                cut = 0.0
+            log_kept.append(log_kept[-1] + np.log(1 - cut))
+        # From which age women draw at the end of the year: the youngest cohort that has begun.
+        begins = np.array(
+            [
+                next(
+                    max(self.age_claim[WOMEN, a, t], a)
+                    for a in AGES
+                    if self.age_claim[WOMEN, a, t] < a + 1
+                )
+                for t in range(N)
+            ]
+        )
+        shift = self.path("couple_cut_follows_wife") * (begins - 64)
+
+        def kept(age: float) -> float:
+            return float(np.interp(age, AGES, log_kept))
+
+        factor = np.ones((111, N))
+        for t in range(1, N):
+            for a in AGES:
+                first = int(a) if a < 65 else max(int(a) - t, 65)
+                factor[a, t] = np.exp(
+                    kept(float(a - shift[t]))
+                    - kept(float(a))
+                    + kept(first)
+                    - kept(first - shift[0])
+                )
+        return factor
 
     def ageing(self, counted: dict, summed: dict, sex: str) -> np.ndarray:
         """Return the factor by which a pension changes from one age to the next."""
