@@ -823,7 +823,7 @@ class Sheet:
         migration = ("immigration", "emigration")
         others = ("total_fertility_rate", "sex_ratio_at_birth", "mortality_decline_scale")
         lives = ("life_expectancy_at_birth_men", "life_expectancy_at_birth_women")
-        if not set_here(migration + others + lives):
+        if self.multiple is not None or not set_here(migration + others + lives):
             return self
         moved = set_here(migration)
         kept = {name: value for name, value in self.overrides.items() if name not in moved}
