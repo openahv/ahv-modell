@@ -55,7 +55,7 @@ Rechnen im Browser nicht geholt ist (`web/fetch_pyodide.py`). Sie liegen unter [
 - **Daten und Texte:** Quellen, Parameter, Tabellen, Referenzwerte und der Textkatalog.
 - **Zahlen im Bericht:** Die Seite der [Kernzahlen der Läufe](entscheidungen/kernzahlen.md) muss mit einem neuen Lauf
   übereinstimmen (`tests/test_kernzahlen.py`); Zahlen, die kein Parameter steuert und die darum von Hand im Bericht
-  stehen, hält ein Test gegen einen Lauf fest (`tests/test_report_numbers_by_hand.py`,
+  stehen, hält meist ein Test gegen einen Lauf fest (`tests/test_report_numbers_by_hand.py`,
   `tests/test_validation_numbers.py`, `tests/test_benefits_docs.py`;
   [Entscheid G-4.6 (Jede Zahl aus einem Lauf)](entscheidungen/G-4-pruefung-und-freigabe.md#g-4-6)).
 - **Die Urteile der Prüfung an der Vergangenheit:** `tests/test_hindcast_report.py` hält die Kennzahlen des Laufs nach
