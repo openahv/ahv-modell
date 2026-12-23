@@ -30,6 +30,7 @@ statt falsche Zahlen zu schreiben.
 | `reference_bsv_ahv_finanzen_detail.py` | `ahv_betriebsrechnung_detail_2015_2025.csv` | Excel-Datei «AHV 2: Finanzen im Detail» des BSV, Blatt AHV_AVS_2.2 (`bsv_svs_2026_ahv_finanzen`, nur lokal) |
 | `reference_bsv_ahv_einkommen.py` | `ahv_einkommen_2014_2025.csv` | Excel-Datei «VW 3: Gesamtwirtschaftliche Rahmendaten» des BSV, Blatt VW_EC_3, Zeile 11 (`bsv_svs_2026_rahmendaten`, nur lokal) |
 | `reference_bsv_jahrgaenge.py` | `bsv_finanzperspektiven_jahrgaenge.csv` | Excel-Dateien der Finanzperspektiven 2016, 2018, 2020 und 2022 des BSV (`bsv_fp_2016` bis `bsv_fp_2022_nominal`, nur lokal) |
+| `reference_bsv_fruehere_fassungen.py` | `bsv_finanzperspektiven_fruehere.csv` | Botschaft vom 21.12.2005 (`bbl_2006_1957`, PDF) und Excel-Dateien der Finanzperspektiven 2008 bis 2015 des BSV (`bsv_fp_2008` bis `bsv_fp_2015`, nur lokal); für die Reste der stochastischen Projektion (Entscheid L-4.3) |
 | `reference_bfs_lik.py` | `lik_jahresmittel_2014_2025.csv` | Indexierungstabellen des Landesindexes der Konsumentenpreise, Blatt «Index_y» (`bfs_lik_indexierungstabellen`) |
 | `reference_bsv_2024.py` | `bsv_finanzperspektiven_2024.csv` | PDF der Finanzperspektiven vom 22.5.2024 und 16.9.2024 (`bsv_fp_2024_vernehmlassung`, `bsv_fp_2024_korrektur`, nur lokal) |
 | `reference_bsv_minimalrente.py` | `ahv_minimalrente_2001_2026.csv` | Excel-Datei «AHV 5.1: Entwicklung der Renten» des BSV, Blatt AHV_AVS_5.1, Zeile 4 (`bsv_svs_2026_ahv_renten_entwicklung`, nur lokal) |

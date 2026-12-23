@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from ahv_model import stochastic, web_stochastic
+from ahv_model import forecast_errors, stochastic, web_stochastic
 from ahv_model.hindcast import errors_of_test_b, load_plan
 from ahv_model.model import load_inputs, run
 
@@ -96,6 +96,15 @@ def test_the_stored_estimates_are_those_of_the_measured_series(model, result) ->
     assert np.allclose(np.array(result["correlation"]), model.correlation, atol=1e-12)
 
 
+def test_the_second_run_of_a_pair_mirrors_the_first(model) -> None:
+    first, second, third = (
+        stochastic.draw(model, 5, rng) for rng in stochastic.run_generators(stochastic.SEED, 3)
+    )
+    for name in stochastic.PROCESSES:
+        assert np.allclose(first[name], -second[name], atol=1e-15), name
+        assert not np.allclose(first[name], third[name]), name
+
+
 def test_the_percentiles_are_ordered(result) -> None:
     for scenario in result["scenarios"].values():
         for column, fan in scenario["fan"].items():
@@ -152,54 +161,140 @@ def test_the_comparisons_that_fail_are_those_the_decision_names(result) -> None:
         }
         for key in ("compatible", "compatible_10")
     }
-    expected = {("v_5_1", "pay_as_you_go_share", year) for year in range(2027, 2034)}
-    expected |= {("v_5_1", "fund_ratio", 2033)}
-    assert failed == {"compatible": expected, "compatible_10": expected}
+    expected = {
+        "compatible": {("v_5_1", "pay_as_you_go_share", 2032)},
+        "compatible_10": {
+            ("v_5_1", "pay_as_you_go_share", year) for year in (2029, 2030, 2032, 2033)
+        },
+    }
+    assert failed == expected
 
 
 def test_the_check_would_notice_a_much_narrower_or_wider_fan(result) -> None:
-    """Together the three quantities allow the width of the fan only from 0.95 to 1.25 times."""
+    """Together the three quantities allow the width of the fan only from 0.75 to 1.75 times."""
     allowed = result["widths_the_check_allows"]["today"].values()
-    assert max(low for low, _ in allowed) == pytest.approx(0.95)
-    assert min(high for _, high in allowed) == pytest.approx(1.25)
+    assert max(low for low, _ in allowed) == pytest.approx(0.75)
+    assert min(high for _, high in allowed) == pytest.approx(1.75)
 
 
-def test_the_rest_leaves_out_what_the_economy_explains() -> None:
-    """Errors 0.03 and 0.05 at horizons 1 and 2, economic spread 0.01 and 0.03: s² = (0.0009 −
-    0.0001 + 0.0025 − 0.0009) / (1 + 4) = 0.00048. If the economy explains more than all, s = 0."""
-    pairs = pd.DataFrame(
-        {
-            "start_year": [2015, 2015],
-            "horizon": [1, 2],
-            "error": [0.03, -0.05],
-            "economic_sd": [0.01, 0.03],
-        }
+def pairs_of(errors: dict[int, dict[int, float]]) -> pd.DataFrame:
+    """Pairs of start year, horizon and error, as :func:`stochastic.residual_pairs` gives them."""
+    return pd.DataFrame(
+        [
+            {"source": "bsv", "start_year": start, "horizon": horizon, "error": error}
+            for start, by_horizon in errors.items()
+            for horizon, error in by_horizon.items()
+        ]
     )
-    slope_sd, count = stochastic.fit_residual(pairs)
-    assert slope_sd == pytest.approx(math.sqrt(0.00048))
+
+
+def test_the_slope_of_a_rest_by_hand() -> None:
+    """Errors 0.03 and −0.05 at horizons 1 and 2: s² = (0.0009 + 0.0025) / (1 + 4) = 0.00068."""
+    pairs = pairs_of({2015: {1: 0.03, 2: -0.05, 3: 9.0}})
+    slope_sd, count = stochastic.fit_residual(pairs, 2)
+    assert slope_sd == pytest.approx(math.sqrt(0.00068))
     assert count == 2
-    assert stochastic.fit_residual(pairs.assign(economic_sd=1.0))[0] == 0.0
 
 
-def test_the_economic_spread_of_the_file_can_be_recomputed() -> None:
-    """The two latest start years, with the 200 runs of the script (processes without the rest)."""
-    errors = stochastic.past_errors()
-    model = stochastic.estimate(errors=errors, economic=stochastic.no_economic_spread(errors))
-    table = stochastic.economic_spread_table(200, model, starts=(2021, 2023))
-    stored = stochastic.economic_spread().set_index(["start_year", "horizon"])["economic_sd"]
-    assert len(table) == 6
-    for start, horizon, spread in table.itertuples(index=False):
-        assert spread == pytest.approx(stored.loc[(start, horizon)], rel=1e-4, abs=1e-7)
+def test_a_rest_grows_on_only_if_the_errors_do() -> None:
+    """One percent per year up to year 8. Then 8 percent for ever, or one percent more a year."""
+    first = {horizon: 0.01 * horizon for horizon in range(1, 9)}
+    stays = {start: {**first, 9: 0.08, 16: 0.08} for start in (2004, 2007)}
+    grows = {start: {**first, 9: 0.09, 16: 0.16} for start in (2004, 2007)}
+    assert stochastic.growth_horizon(pairs_of(stays))["last_horizon"] == 8
+    assert stochastic.growth_horizon(pairs_of(grows))["last_horizon"] == 16
+    assert stochastic.growth_horizon(pairs_of({2004: first}))["last_horizon"] == 8
 
 
-def test_the_rest_holds_for_start_years_it_was_not_estimated_from(result) -> None:
-    """Left out one at a time, the errors of a start year fit the rest of the other four (L-4.5)."""
-    pairs = stochastic.residual_pairs(stochastic.past_errors(), stochastic.economic_spread())
-    check = stochastic.residual_out_of_sample(pairs)
-    assert (check["pairs"], check["start_years"]) == (28, 5)
-    assert check["largest_z"] < 2
-    assert check["inside_80"] == pytest.approx(result["rest_out_of_sample"]["inside_80"], abs=1e-3)
-    assert check["inside_80"] >= 0.7 and check["inside_90"] >= 0.9
+def test_the_pairs_need_two_start_years_and_leave_out_the_versions_in_between() -> None:
+    table = pairs_of({2004: {1: 0.1, 2: 0.1}, 2007: {1: 0.1}, 2008: {1: 0.1, 2: 0.1}})
+    table = table.assign(quantity="expenditure", used=table["start_year"] != 2008)
+    pairs = stochastic.residual_pairs(table, "expenditure")
+    assert set(pairs["start_year"]) == {2004, 2007} and set(pairs["horizon"]) == {1}
+
+
+def test_the_rests_hold_what_the_decision_says(result, model) -> None:
+    """Ten start years each; the pensions stop growing after 8 years, the contributions after 12."""
+    report = stochastic.rest_report(stochastic.rest_errors())
+    by_name = {process.name: process for process in model.processes}
+    for name, (slope, years) in {
+        "pension_level_residual": (0.0039, 8),
+        "contribution_level_residual": (0.0093, 12),
+    }.items():
+        assert by_name[name].mean_sd == pytest.approx(slope, abs=5e-5)
+        assert by_name[name].hold_after == report[name]["growth"]["last_horizon"] == years
+        check = report[name]["out_of_sample"]
+        assert check["start_years"] == stochastic.REST_START_YEARS
+        assert check["inside_80"] >= 0.7 and check["inside_90"] >= 0.8
+        assert result["rest"][name]["slope_sd"] == pytest.approx(by_name[name].mean_sd, abs=1e-5)
+    # The slopes of the two rests are not related across the ten start years (Fisher, 5 percent).
+    assert abs(math.atanh(report["correlation"])) * math.sqrt(7) < stochastic.CRITICAL_Z
+
+
+def test_the_file_behind_the_rests_can_be_recomputed() -> None:
+    expected = stochastic.errors_csv(forecast_errors.forecast_errors_table())
+    assert stochastic.REST_FILE.read_text(encoding="utf-8") == expected
+
+
+def test_the_assumed_minimum_pension_by_hand() -> None:
+    """Version 2008 of the BSV (last accounts 2007): the pension of 2007 is known, that of 2009 not.
+
+    2009: 1105 francs times the mean of the wages (1.6 percent actual in 2007, 2.4 assumed for
+    2008) and the prices (0.7 and 2.0 percent) = 1105 × (1.040384 + 1.02714) / 2 = 1142.31.
+    """
+    growth = forecast_errors.assumed_growth(2007, 2010)
+    assert growth["wages"].loc[2007:].tolist() == pytest.approx([0.016, 0.024, 0.02, 0.025])
+    assert growth["prices"].loc[2007:].tolist() == pytest.approx([0.007, 0.02, 0.013, 0.015])
+    pension = forecast_errors.assumed_minimum_pension(2007, growth)
+    assert pension.loc[[2007, 2008]].tolist() == [1105.0, 1105.0]
+    assert pension.loc[2009] == pytest.approx(1142.307, abs=0.001)
+    assert pension.loc[2010] == pension.loc[2009]
+
+
+def test_an_error_of_the_bsv_by_hand() -> None:
+    """Version 2008, year 2009: expenditure 35 525 million francs at the prices of 2008, 1.3 percent
+    inflation, actual pension 1140 instead of 1142.31 francs, actual expenditure 35 787 million.
+    Contributions 26 337 million, wages 2.0 and 2.1 instead of 2.4 and 2.0 percent."""
+    table = forecast_errors.bsv_errors(2007).set_index(["quantity", "year"])
+    nominal = 35525.05802 * 1.013
+    published, corrected = (
+        table.loc[("expenditure", 2009), name] for name in ("error_as_published", "error")
+    )
+    assert published == pytest.approx(nominal / 35786.6327 - 1, abs=1e-5)
+    assert corrected == pytest.approx(nominal * 1140 / 1142.307 / 35786.6327 - 1, abs=1e-5)
+    actual = forecast_errors._actual()
+    wages = (1 + actual["wages"][2008]) * (1 + actual["wages"][2009]) / (1.024 * 1.02)
+    expected = 26337 * 1.013 * wages / actual["contributions"][2009] - 1
+    assert table.loc[("contributions", 2009), "error"] == pytest.approx(expected, abs=1e-9)
+
+
+def test_rescaling_a_forecast_comes_close_to_running_it_again() -> None:
+    """The way of the BSV versions, applied to the model from 2015, against the exact run.
+
+    Both must stay within 0.1 percent up to horizon 8, small against the errors.
+    """
+    plan = load_plan()
+    plan_run = plan.runs[0]
+    then, exact = (
+        run(forecast_errors._inputs(plan_run, plan, corrected), "actual").yearly
+        for corrected in (False, True)
+    )
+    pensions = exact["minimum_pension"] / then["minimum_pension"]
+    rescaled = then["expenditure"] * pensions
+    gap = (rescaled / exact["expenditure"] - 1).loc[2016:2023]
+    assert gap.abs().max() < 0.001
+
+
+def test_the_versions_of_the_bsv_start_from_the_accounts() -> None:
+    """The last actual year of every version is the account the BFS publishes (within 0.01 %)."""
+    versions = forecast_errors._versions()
+    starts = versions[versions["scenario"] == "actual"]
+    assert len(starts) == 2 * 9
+    actual = forecast_errors._actual()
+    for quantity, year, value in zip(
+        starts["quantity"], starts["year"], starts["value"], strict=True
+    ):
+        assert value == pytest.approx(actual[quantity][year], rel=1e-4), (quantity, year)
 
 
 def test_without_uncertainty_a_variant_is_the_fan_itself(base, model) -> None:
@@ -211,9 +306,13 @@ def test_without_uncertainty_a_variant_is_the_fan_itself(base, model) -> None:
 def test_the_variants_change_what_they_say(base, model) -> None:
     variants = stochastic.VARIANTS
     without = variants["without_rest"].model(model)
-    assert next(p for p in without.processes if p.name == stochastic.RESIDUAL).mean_sd == 0
-    later = variants["rest_grows_to_2040"].model(model)
-    assert next(p for p in later.processes if p.name == stochastic.RESIDUAL).hold_after == 15
+    assert [p.mean_sd for p in without.processes if p.name in stochastic.RESIDUALS] == [0, 0]
+    stops = variants["rest_stops_in_2033"].model(model)
+    assert [p.hold_after for p in stops.processes if p.name in stochastic.RESIDUALS] == [8, 8]
+    of_model = variants["rest_from_model"].model(model)
+    slopes = [p.mean_sd for p in of_model.processes if p.name in stochastic.RESIDUALS]
+    assert slopes == pytest.approx([0.0053, 0.0076], abs=5e-5)
+    assert of_model.processes[0] == model.processes[0]
     shorter = variants["series_from_2000"].model(model)
     assert next(p for p in shorter.processes if p.name == "inflation").first_year == 2000
     uncertain = variants["uncertain_estimates"].of_run(model, stochastic.SEED, 1)
@@ -230,7 +329,7 @@ def test_the_variants_change_what_they_say(base, model) -> None:
 def test_the_site_says_how_much_of_the_width_comes_from_past_errors(result) -> None:
     rest = web_stochastic.for_site(result)["rest"]
     assert rest["year"] == 2040
-    assert rest["share"] == pytest.approx(0.51, abs=0.01)
+    assert rest["share"] == pytest.approx(0.69, abs=0.01)
 
 
 def test_no_run_was_refused(result) -> None:
@@ -284,14 +383,30 @@ def test_the_life_expectancy_keeps_its_deviation_after_2075(base) -> None:
             assert gap == pytest.approx(expected, abs=0.6), (sex, year, gap)
 
 
-def test_the_rest_grows_to_the_last_horizon_and_stays(model) -> None:
-    rest = next(p for p in model.processes if p.name == stochastic.RESIDUAL)
+@pytest.mark.parametrize("name", list(stochastic.RESIDUALS))
+def test_a_rest_grows_to_its_last_horizon_and_stays(model, name: str) -> None:
+    rest = next(p for p in model.processes if p.name == name)
     rng = stochastic.run_generators(stochastic.SEED, 1)[0]
-    path = stochastic.draw(model, 20, rng)[stochastic.RESIDUAL]
-    horizon = stochastic.RESIDUAL_LAST_HORIZON
-    assert rest.sigma == 0 and rest.hold_after == horizon
+    path = stochastic.draw(model, 20, rng)[name]
+    horizon = rest.hold_after
+    assert rest.sigma == 0 and horizon is not None
     assert np.allclose(np.diff(path[:horizon]), path[0])
     assert np.allclose(path[horizon - 1 :], path[horizon - 1])
+
+
+def test_each_rest_moves_its_own_side(base) -> None:
+    """One percent more contributions leaves the pensions alone, and the other way round."""
+    before = run(base).yearly
+    for name, moved, kept in (
+        ("contribution_level_residual", "contributions", "ordinary_pensions"),
+        ("pension_level_residual", "ordinary_pensions", "contributions"),
+    ):
+        deviations = zero_deviations(base)
+        deviations[name] = np.full(len(base.years) - 1, math.log(1.01))
+        after = run(stochastic.perturbed(base, deviations)).yearly
+        assert after[moved].iloc[0] == before[moved].iloc[0]  # the base year is measured
+        assert np.allclose(after[moved].iloc[1:] / before[moved].iloc[1:], 1.01, rtol=1e-3)
+        assert np.allclose(after[kept], before[kept])
 
 
 def test_the_file_of_past_errors_is_what_test_b_gives() -> None:

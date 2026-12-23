@@ -25,7 +25,10 @@ random quantity is a deviation :math:`x_k(t)` from the path of the scenario, zer
       x_k(t) = x_k(t-1) + m_k + \sigma_k\,\varepsilon_k(t), \qquad t < F,
 
   held at :math:`x_k(F-1)` from the first year :math:`F` with constant rates of decline of the
-  mortality on (decision A-3.6), so that the guard of decision A-3.8 holds.
+  mortality on (decision A-3.6), so that the guard of decision A-3.8 holds;
+* two rests for what the earlier forecasts missed beyond these quantities, one on the pensions
+  and one on the contributions: a slope drawn once per run (a random walk without shocks), held
+  once there is no evidence of growing errors (decisions L-4.2 and L-4.3).
 
 :math:`\varepsilon(t)` is standard normal with the correlation matrix :math:`R`, independent
 between years; :math:`m_k \sim N(0, s_k^2)` with :math:`s_k` the standard error of the mean
@@ -48,7 +51,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
-from typing import Literal
+from typing import Any, Literal, Protocol
 
 import numpy as np
 import pandas as pd
@@ -68,18 +71,22 @@ CHECKSUM_FILE = RESULT_FILE.with_name(RESULT_FILE.name + ".sha256")
 """SHA-256 of :data:`RESULT_FILE`, written with it."""
 
 ERRORS_FILE = paths.REPO_ROOT / "validation" / "prognosen" / "stochastik_fehler.csv"
-"""The model's own past errors of the expenditure under today's law, from which the rest is
-estimated (``scripts/stochastik.py``)."""
+"""The model's own past errors under today's law, against which the fan is checked (decision
+L-4.5, ``scripts/stochastik.py``)."""
 
-ECONOMIC_FILE = paths.REPO_ROOT / "validation" / "prognosen" / "stochastik_wirtschaft.csv"
-"""How far wages, prices and the return alone spread the same forecasts of the expenditure; the rest
-is what the past errors show beyond it (``scripts/stochastik.py``, decision L-4.3)."""
+REST_FILE = paths.REPO_ROOT / "validation" / "prognosen" / "stochastik_rest.csv"
+"""The errors of earlier forecasts of the expenditure and the contributions with the actual wages,
+prices and pension amounts, from which the rests are estimated (decision L-4.3,
+:mod:`ahv_model.forecast_errors`)."""
 
-RESIDUAL = "pension_level_residual"
-"""The rest: what the model's past forecasts missed beyond the processes (decision L-4.2)."""
+RESIDUALS: dict[str, str] = {
+    "pension_level_residual": "expenditure",
+    "contribution_level_residual": "contributions",
+}
+"""The two rests (decision L-4.2) and the quantity whose past errors each is estimated from."""
 
-RESIDUAL_LAST_HORIZON = 8
-"""Last horizon with experience of forecasts (decision V-5.1); the rest is held after it."""
+RESIDUAL_FIRST_HOLD = 8
+"""Years a rest grows at least; longer only if the errors keep growing (:func:`growth_horizon`)."""
 
 SEED = 20261218
 """The fixed start value of the random numbers (decision L-4.4)."""
@@ -107,12 +114,14 @@ PROCESSES: dict[str, tuple[Kind, str]] = {
     "real_wage_growth": ("ar1", "level"),
     "inflation": ("ar1", "level"),
     "fund_real_return": ("ar1", "level"),
-    RESIDUAL: ("random_walk", "residual"),
+    "pension_level_residual": ("random_walk", "residual"),
+    "contribution_level_residual": ("random_walk", "residual"),
 }
 """The random quantities (decision L-4.2): kind of process and form of the deviation. ``level``
 is the deviation in the unit of the quantity (shares for growth, inflation and return), around
 the mean of the period; ``log_trend`` the deviation of the logarithm from its linear trend;
-``residual`` the logarithm of a factor on the pensions, estimated from past errors."""
+``residual`` the logarithm of a factor on the pensions or on the contributions, estimated from the
+errors of earlier forecasts."""
 
 PERIODS: dict[str, tuple[int, int]] = {
     "total_fertility_rate": (1980, 2025),
@@ -123,7 +132,8 @@ PERIODS: dict[str, tuple[int, int]] = {
     "real_wage_growth": (1994, 2025),
     "inflation": (1994, 2025),
     "fund_real_return": (1994, 2025),
-    RESIDUAL: (2015, 2025),
+    "pension_level_residual": (2004, 2025),
+    "contribution_level_residual": (2004, 2025),
 }
 """The measured years from which each process is estimated (decision L-4.3)."""
 
@@ -364,59 +374,89 @@ def correlation_matrix(
 
 
 def past_errors(path=ERRORS_FILE) -> pd.DataFrame:
-    """The model's past errors of the expenditure under today's law (:data:`ERRORS_FILE`)."""
+    """The model's past errors under today's law (:data:`ERRORS_FILE`)."""
     return pd.read_csv(path)
 
 
-def economic_spread(path=ECONOMIC_FILE) -> pd.DataFrame:
-    """Spread of the past forecasts from wages, prices and return alone (:data:`ECONOMIC_FILE`)."""
+def rest_errors(path=REST_FILE) -> pd.DataFrame:
+    """The errors of earlier forecasts behind the rests (:data:`REST_FILE`)."""
     return pd.read_csv(path)
 
 
-def residual_pairs(errors: pd.DataFrame, economic: pd.DataFrame) -> pd.DataFrame:
-    """The pairs the rest is estimated from: past error, horizon and economic spread.
+def residual_pairs(table: pd.DataFrame, quantity: str) -> pd.DataFrame:
+    """The pairs of start year and horizon a rest is estimated from (decision L-4.3).
 
-    Returns
-    -------
-    pandas.DataFrame
-        ``start_year``, ``horizon`` (up to :data:`RESIDUAL_LAST_HORIZON`), ``error`` of the
-        expenditure (share) and ``economic_sd`` (share), one row per start year and year.
+    Only the start years in use and the horizons with at least two of them (decision V-5.1).
     """
-    chosen = errors[
-        (errors["quantity"] == "expenditure") & (errors["horizon"] <= RESIDUAL_LAST_HORIZON)
-    ]
-    pairs = chosen.merge(economic, on=["start_year", "horizon"], how="left", validate="one_to_one")
-    if pairs["economic_sd"].isna().any():
-        raise ValueError(f"{ECONOMIC_FILE.name}: nicht für jedes Paar eine Streuung")
-    return pairs[["start_year", "horizon", "error", "economic_sd"]]
+    from ahv_model.bandwidth import MIN_START_YEARS
+
+    pairs = table[(table["quantity"] == quantity) & table["used"]]
+    starts = pairs.groupby("horizon")["start_year"].nunique()
+    kept = starts[starts >= MIN_START_YEARS].index
+    return pairs[pairs["horizon"].isin(kept)][["source", "start_year", "horizon", "error"]]
 
 
-def fit_residual(pairs: pd.DataFrame) -> tuple[float, int]:
-    r"""Spread of the slope of the rest from the model's past errors of the expenditure.
+def fit_residual(pairs: pd.DataFrame, last_horizon: int) -> tuple[float, int]:
+    r"""Spread of the slope of a rest from the errors of earlier forecasts.
 
-    The past errors grow about in proportion to the horizon. A part of them comes from wages,
-    prices and the return, which the simulation varies on their own; it must not count twice. With
-    :math:`v` the variance these processes alone give the same forecast,
-    :math:`E(e^2) = s^2 h^2 + v`, and least squares over all pairs of start year and year give
+    The errors grow about in proportion to the horizon: with a slope :math:`\delta` per start
+    year, :math:`E(e^2) = s^2 h^2`, and least squares over all pairs up to the last horizon
+    :math:`H` give
 
     .. math::
 
-        s^2 = \max\Bigl(0,\ \frac{\sum (e^2 - v)}{\sum h^2}\Bigr).
+        s^2 = \frac{\sum_{h \le H} e^2}{\sum_{h \le H} h^2}.
+
+    The errors come from forecasts with the actual wages, prices and pension amounts, so what the
+    simulation varies on its own does not count twice (:mod:`ahv_model.forecast_errors`).
 
     Returns
     -------
     tuple
-        :math:`s` (share of the expenditure per year) and the number of pairs.
+        :math:`s` (share per year) and the number of pairs.
     """
-    beyond = float((pairs["error"] ** 2 - pairs["economic_sd"] ** 2).sum())
-    return math.sqrt(max(beyond, 0.0) / float((pairs["horizon"] ** 2).sum())), len(pairs)
+    chosen = pairs[pairs["horizon"] <= last_horizon]
+    return math.sqrt(
+        float((chosen["error"] ** 2).sum()) / float((chosen["horizon"] ** 2).sum())
+    ), len(chosen)
 
 
-def residual_out_of_sample(pairs: pd.DataFrame) -> dict:
-    r"""Check of the rest on forecasts it was not estimated from (decision L-4.5).
+def growth_horizon(pairs: pd.DataFrame) -> dict:
+    """How many years a rest grows: the rule of decision L-4.3, set before the calculation.
+
+    The slope from the first :data:`RESIDUAL_FIRST_HOLD` years predicts the size of the errors
+    after them in two ways: the rest stands still, or it keeps growing. The one whose logarithm
+    lies nearer to the root mean square of the errors decides. If the rest keeps growing, it does
+    so up to the last horizon of the pairs.
+
+    Returns
+    -------
+    dict
+        ``last_horizon`` (the answer), ``pairs`` (after the first years), ``found``, ``held`` and
+        ``growing`` (root mean squares: of the errors, and predicted).
+    """
+    slope, _ = fit_residual(pairs, RESIDUAL_FIRST_HOLD)
+    later = pairs[pairs["horizon"] > RESIDUAL_FIRST_HOLD]
+    if later.empty:
+        return {"last_horizon": RESIDUAL_FIRST_HOLD, "pairs": 0}
+    found = math.sqrt(float((later["error"] ** 2).mean()))
+    held = slope * RESIDUAL_FIRST_HOLD
+    growing = slope * math.sqrt(float((later["horizon"] ** 2).mean()))
+    grows = abs(math.log(found / growing)) < abs(math.log(found / held))
+    return {
+        "last_horizon": int(later["horizon"].max()) if grows else RESIDUAL_FIRST_HOLD,
+        "pairs": len(later),
+        "found": found,
+        "held": held,
+        "growing": growing,
+    }
+
+
+def residual_out_of_sample(pairs: pd.DataFrame, last_horizon: int) -> dict:
+    r"""Check of a rest on forecasts it was not estimated from (decision L-4.5).
 
     Each start year is left out once: the rest is estimated from the others, and the errors of the
-    one left out are compared with the spread :math:`\sqrt{s^2 h^2 + v}` it predicts.
+    one left out are compared with the spread :math:`s\,h` it predicts.
 
     Returns
     -------
@@ -425,13 +465,13 @@ def residual_out_of_sample(pairs: pd.DataFrame) -> dict:
         ``largest_z`` (largest error in units of the predicted spread), ``inside_80`` and
         ``inside_90`` (share of errors within the predicted 80 and 90 percent range).
     """
+    pairs = pairs[pairs["horizon"] <= last_horizon]
     slopes, scores = {}, []
     for start in sorted(pairs["start_year"].unique()):
         left_out = pairs[pairs["start_year"] == start]
-        slope_sd, _ = fit_residual(pairs[pairs["start_year"] != start])
-        predicted = np.sqrt((slope_sd * left_out["horizon"]) ** 2 + left_out["economic_sd"] ** 2)
+        slope_sd, _ = fit_residual(pairs[pairs["start_year"] != start], last_horizon)
         slopes[str(start)] = slope_sd
-        scores.append(np.abs(left_out["error"] / predicted).to_numpy())
+        scores.append(np.abs(left_out["error"] / (slope_sd * left_out["horizon"])).to_numpy())
     z = np.concatenate(scores)
     return {
         "pairs": len(z),
@@ -443,15 +483,59 @@ def residual_out_of_sample(pairs: pd.DataFrame) -> dict:
     }
 
 
+def rest_report(table: pd.DataFrame) -> dict:
+    """What the rests rest on, per rest, for the result file and decisions L-4.3 and L-4.5.
+
+    Returns
+    -------
+    dict
+        Per rest of :data:`RESIDUALS`: ``growth`` (:func:`growth_horizon`), ``slope_sd`` (used),
+        ``slope_sd_by_source`` (first :data:`RESIDUAL_FIRST_HOLD` years: all pairs in use, only
+        the model, only the BSV, and with the versions in between), ``too_high`` (start years
+        whose forecasts lay too high on average, of all) and ``out_of_sample``
+        (:func:`residual_out_of_sample`); and ``correlation`` of the slopes of both rests across
+        the start years.
+    """
+    result: dict = {}
+    slopes = {}
+    for name, quantity in RESIDUALS.items():
+        pairs = residual_pairs(table, quantity)
+        growth = growth_horizon(pairs)
+        first = pairs[pairs["horizon"] <= RESIDUAL_FIRST_HOLD]
+        every = table[table["quantity"] == quantity]
+        groups = {
+            "all": pairs,
+            "model": pairs[pairs["source"] == "model"],
+            "bsv": pairs[pairs["source"] == "bsv"],
+            "with_versions_in_between": every,
+        }
+        own = {
+            int(str(start)): float((part["error"] * part["horizon"]).sum())
+            / float((part["horizon"] ** 2).sum())
+            for start, part in first.groupby("start_year")
+        }
+        slopes[name] = pd.Series(own)
+        result[name] = {
+            "growth": growth,
+            "slope_sd": fit_residual(pairs, growth["last_horizon"])[0],
+            "slope_sd_by_source": {
+                key: fit_residual(group, RESIDUAL_FIRST_HOLD)[0] for key, group in groups.items()
+            },
+            "too_high": [sum(value > 0 for value in own.values()), len(own)],
+            "out_of_sample": residual_out_of_sample(pairs, growth["last_horizon"]),
+        }
+    result["correlation"] = float(np.corrcoef(*slopes.values())[0, 1])
+    return result
+
+
 def estimate(
     series: Mapping[str, pd.Series] | None = None,
-    errors: pd.DataFrame | None = None,
-    economic: pd.DataFrame | None = None,
+    rest: pd.DataFrame | None = None,
     periods: Mapping[str, tuple[int, int]] = PERIODS,
 ) -> StochasticModel:
     """Estimate every process and the correlations from the measured series (decision L-4.3).
 
-    ``errors`` and ``economic`` give the rest (:func:`fit_residual`), by default from the files;
+    ``rest`` gives the errors behind the two rests, by default from :data:`REST_FILE`;
     ``periods`` replaces :data:`PERIODS` (sensitivity to the choice of the years).
     """
     deviations = deviations_of_the_past(
@@ -460,17 +544,13 @@ def estimate(
     processes, shocks = [], {}
     for name, (kind, form) in PROCESSES.items():
         if form == "residual":
-            slope_sd, pairs = fit_residual(
-                residual_pairs(
-                    errors if errors is not None else past_errors(),
-                    economic if economic is not None else economic_spread(),
-                )
-            )
+            table = rest if rest is not None else rest_errors()
+            of_rest = residual_pairs(table, RESIDUALS[name])
+            hold_after = growth_horizon(of_rest)["last_horizon"]
+            slope_sd, pairs = fit_residual(of_rest, hold_after)
             first, last = periods[name]
             processes.append(
-                Process(
-                    name, kind, 1.0, 0.0, 0.0, slope_sd, pairs, first, last, RESIDUAL_LAST_HORIZON
-                )
+                Process(name, kind, 1.0, 0.0, 0.0, slope_sd, pairs, first, last, hold_after)
             )
             continue
         values = deviations[name]
@@ -496,7 +576,7 @@ def estimate(
 def draw(
     model: StochasticModel,
     steps: int,
-    rng: np.random.Generator,
+    rng: NormalNumbers,
     only: tuple[str, ...] | None = None,
 ) -> dict[str, np.ndarray]:
     """Deviations of one run for the years after the base year, ``[step]`` per process.
@@ -507,8 +587,8 @@ def draw(
         The estimated processes.
     steps : int
         Number of years after the base year.
-    rng : numpy.random.Generator
-        The random numbers of this run.
+    rng : NormalNumbers
+        The random numbers of this run (:func:`run_generators`).
     only : tuple of str, optional
         Draw only these processes; the others stay zero (test against the past, decision L-4.5).
         The random numbers are drawn for all, so a run stays the same whatever is chosen.
@@ -578,9 +658,9 @@ def perturbed(
 
     The base year keeps its observed values. The fertility, the real wage growth, the inflation
     and the real return move by the deviation; the real growth of the VAT moves with the real
-    wages; immigrations, emigrations and the calibration factor of the pensions (the rest) are
-    multiplied by :math:`e^{x}`. With a deviation of the life expectancy the guard of decision
-    A-3.8 is off (:data:`GUARD`).
+    wages; immigrations, emigrations and the calibration factors of the pensions and of the
+    contributions (the rests) are multiplied by :math:`e^{x}`. With a deviation of the life
+    expectancy the guard of decision A-3.8 is off (:data:`GUARD`).
 
     Parameters
     ----------
@@ -609,14 +689,20 @@ def perturbed(
     add("fund_debt_real_interest", deviations["fund_real_return"])
     for name in ("immigration", "emigration"):
         values[name] = values[name] * np.exp(np.concatenate([[0.0], deviations[name]]))
-    if RESIDUAL in deviations:
-        factor = np.exp(np.concatenate([[0.0], deviations[RESIDUAL]]))
-        values["pension_calibration"] = values["pension_calibration"] * factor
+    for name, calibration in RESIDUAL_FACTORS.items():
+        factor = np.exp(np.concatenate([[0.0], deviations[name]]))
+        values[calibration] = values[calibration] * factor
     if any(deviations[name].any() for name in LIFE_EXPECTANCY):
         _life_expectancy(parameters, values, deviations)
         values[GUARD] = np.full(len(parameters.years), np.inf)
     return replace(parameters, values=values)
 
+
+RESIDUAL_FACTORS = {
+    "pension_level_residual": "pension_calibration",
+    "contribution_level_residual": "contribution_calibration",
+}
+"""Rest -> parameter it multiplies: the factor on the pensions and on the contributions."""
 
 LIFE_EXPECTANCY = ("life_expectancy_at_birth_men", "life_expectancy_at_birth_women")
 
@@ -627,9 +713,36 @@ the lower limit of mortality the constant rates of decline cannot quite hold a l
 the run is the one the model computes."""
 
 
-def run_generators(seed: int, runs: int) -> list[np.random.Generator]:
-    """One independent generator per run from one seed; run ``i`` is the same for any count."""
-    return [np.random.default_rng(child) for child in np.random.SeedSequence(seed).spawn(runs)]
+class NormalNumbers(Protocol):
+    """What :func:`draw` needs of the random numbers of a run."""
+
+    def standard_normal(self, size: Any = None) -> Any:
+        """Standard normal numbers of the given shape."""
+        ...
+
+
+@dataclass(frozen=True)
+class Mirrored:
+    """The random numbers of a generator with the opposite sign."""
+
+    generator: np.random.Generator
+
+    def standard_normal(self, size: Any = None) -> Any:
+        """Standard normal numbers of the given shape, every sign turned round."""
+        return -self.generator.standard_normal(size)
+
+
+def run_generators(seed: int, runs: int) -> list[NormalNumbers]:
+    """The random numbers of every run from one seed; run ``i`` is the same for any count.
+
+    The runs come in pairs (decision L-4.4): the second of a pair draws the numbers of the first
+    with the opposite sign, so the luck of the draw does not move the middle of the fan.
+    """
+    children = np.random.SeedSequence(seed).spawn((runs + 1) // 2)
+    pairs: list[tuple[NormalNumbers, NormalNumbers]] = [
+        (np.random.default_rng(child), Mirrored(np.random.default_rng(child))) for child in children
+    ]
+    return [numbers for pair in pairs for numbers in pair][:runs]
 
 
 @dataclass(frozen=True)
@@ -660,7 +773,9 @@ class Variant:
     label : str
         German name for the result file and the decision.
     residual : dict
-        Changed fields of the process of the rest.
+        Changed fields of the processes of both rests.
+    only_model : bool
+        Estimate the rests from the forecasts of the model alone (start years 2015 to 2023).
     first_year : int or None
         First measured year of the AR(1) processes; ``None`` keeps :data:`PERIODS`.
     uncertain : bool
@@ -673,6 +788,7 @@ class Variant:
 
     label: str
     residual: dict = field(default_factory=dict)
+    only_model: bool = False
     first_year: int | None = None
     uncertain: bool = False
     from_measured: bool = False
@@ -684,20 +800,21 @@ class Variant:
             changed = {
                 name: (max(PERIODS[name][0], self.first_year), PERIODS[name][1]) for name in ar1
             }
-            shorter = estimate(
-                periods={**PERIODS, **changed}, economic=no_economic_spread(past_errors())
-            )
-            rest = next(process for process in model.processes if process.name == RESIDUAL)
+            model = estimate(periods={**PERIODS, **changed})
+        if self.only_model:
+            table = rest_errors()
+            of_model = estimate(rest=table[table["source"] == "model"])
             model = replace(
-                shorter,
+                model,
                 processes=tuple(
-                    rest if process.name == RESIDUAL else process for process in shorter.processes
+                    new if new.name in RESIDUALS else old
+                    for old, new in zip(model.processes, of_model.processes, strict=True)
                 ),
             )
         return replace(
             model,
             processes=tuple(
-                replace(process, **self.residual) if process.name == RESIDUAL else process
+                replace(process, **self.residual) if process.name in RESIDUALS else process
                 for process in model.processes
             ),
         )
@@ -737,8 +854,8 @@ class Variant:
 
 def _uncertain(process: Process, rng: np.random.Generator) -> Process:
     """The process with its parameters drawn from the uncertainty of their estimate."""
-    if process.name == RESIDUAL:
-        freedom = len(HINDCAST_STARTS) - 1  # the pairs of one start year are one course of events
+    if process.name in RESIDUALS:
+        freedom = REST_START_YEARS - 1  # the pairs of one start year are one course of events
         scale = math.sqrt(freedom / rng.chisquare(freedom))
         return replace(process, mean_sd=process.mean_sd * scale)
     if process.kind == "random_walk":
@@ -751,12 +868,15 @@ def _uncertain(process: Process, rng: np.random.Generator) -> Process:
     )
 
 
-HINDCAST_STARTS = (2015, 2017, 2019, 2021, 2023)
-"""Start years of test b (decision V-3.1), from which the rest is estimated."""
+REST_START_YEARS = 10
+"""Start years in use for each rest: five of the BSV and five of the model (decision L-4.3)."""
 
 VARIANTS: dict[str, Variant] = {
-    "without_rest": Variant("ohne Rest", residual={"mean_sd": 0.0}),
-    "rest_grows_to_2040": Variant("Rest wächst bis 2040 weiter", residual={"hold_after": 15}),
+    "without_rest": Variant("ohne Reste", residual={"mean_sd": 0.0}),
+    "rest_stops_in_2033": Variant(
+        "beide Reste wachsen nur bis 2033", residual={"hold_after": RESIDUAL_FIRST_HOLD}
+    ),
+    "rest_from_model": Variant("Reste nur aus den fünf Startjahren des Modells", only_model=True),
     "uncertain_estimates": Variant("Schätzwerte selbst unsicher", uncertain=True),
     "series_from_2000": Variant("Messreihen erst ab 2000", first_year=2000),
     "start_at_measured": Variant("Start beim Messwert 2025", from_measured=True),
@@ -1105,56 +1225,38 @@ def hindcast_coverage(
     }
 
 
-def economic_spread_table(
-    runs: int, model: StochasticModel, starts: tuple[int, ...] = HINDCAST_STARTS, seed: int = SEED
-) -> pd.DataFrame:
-    """How far wages, prices and return alone spread the past forecasts of the expenditure.
+POPULATION = (
+    "total_fertility_rate",
+    "life_expectancy_at_birth_men",
+    "life_expectancy_at_birth_women",
+    "immigration",
+    "emigration",
+)
+"""The processes of the population, which the past errors behind the rests partly hold too."""
 
-    The forecasts are those of :func:`hindcast_coverage`; only the processes of :data:`ECONOMIC`
-    vary. The spread is the part of the past errors the simulation already has (decision L-4.3).
+
+def population_spread(
+    parameters: ResolvedParameters, runs: int, seed: int, model: StochasticModel, year: int
+) -> dict[str, float]:
+    """How far the population alone spreads expenditure and contributions in a year.
+
+    The errors behind the rests still hold those of the population forecasts of then, and the
+    simulation varies the population on its own. This is the size of what counts twice
+    (decision L-4.3).
 
     Returns
     -------
-    pandas.DataFrame
-        ``start_year``, ``horizon``, ``economic_sd`` (standard deviation of the error of the
-        expenditure at current prices, share).
+    dict
+        Per quantity of :data:`RESIDUALS`: standard deviation of its logarithm across the runs.
     """
-    from ahv_model.hindcast import errors, hindcast_inputs, load_plan, model_forecast
-
-    plan = load_plan()
-    rows = []
-    for plan_run in plan.runs:
-        if plan_run.start_year not in starts:
-            continue
-        parameters = hindcast_inputs(plan_run, plan, "later", last_year=plan.last_actual_year)
-        steps = len(parameters.years) - 1
-        collected: dict[int, list[float]] = {}
-        for rng in run_generators(seed, runs):
-            changed = perturbed(parameters, draw(model, steps, rng, ECONOMIC))
-            table = errors(
-                model_forecast(changed, plan_run.price_basis_year),
-                plan_run.start_year,
-                plan_run.price_basis_year,
-                plan.last_actual_year,
-            )
-            table = table[
-                (table["price_basis"] == "current") & (table["quantity"] == "expenditure")
-            ]
-            for horizon, error in zip(table["horizon"], table["error"], strict=True):
-                collected.setdefault(int(horizon), []).append(float(error))
-        rows += [
-            (plan_run.start_year, horizon, round(float(np.std(values)), 8))
-            for horizon, values in sorted(collected.items())
-            if horizon <= RESIDUAL_LAST_HORIZON
-        ]
-    return pd.DataFrame(rows, columns=["start_year", "horizon", "economic_sd"])
-
-
-def no_economic_spread(errors: pd.DataFrame) -> pd.DataFrame:
-    """A spread of zero for every pair: to estimate the processes before the spread is known."""
-    chosen = errors[errors["horizon"] <= RESIDUAL_LAST_HORIZON]
-    pairs = chosen[["start_year", "horizon"]].drop_duplicates().reset_index(drop=True)
-    return pairs.assign(economic_sd=0.0)
+    place = list(parameters.years).index(year)
+    values: dict[str, list[float]] = {quantity: [] for quantity in RESIDUALS.values()}
+    for rng in run_generators(seed, runs):
+        deviations = draw(model, len(parameters.years) - 1, rng, POPULATION)
+        yearly = run(perturbed(parameters, deviations)).yearly
+        for quantity, collected in values.items():
+            collected.append(math.log(float(yearly[quantity].to_numpy()[place])))
+    return {quantity: float(np.std(collected)) for quantity, collected in values.items()}
 
 
 def guard_stops(

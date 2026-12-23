@@ -18,9 +18,9 @@ writes ``validation/reference/stochastik_messreihen.csv``. Every line names its 
   consumer prices (column H) and of the real wages (column L), all in percent, 1994–2025. Up to
   1993 the BFS measured wages and prices in October, from 1994 on as annual means (footnotes 1
   and 2 of the table); the years before are not measured alike and stay out.
-* ``bfs_ahv_finanzen``: investment result, pay-as-you-go result, capital and expenditure of the AHV
-  in million francs at current prices, 1948–2025 (the expenditure is what the earlier versions of
-  the BSV are compared with).
+* ``bfs_ahv_finanzen``: investment result, pay-as-you-go result and capital of the AHV in million
+  francs at current prices, 1948–2025; expenditure, contributions and other revenue, with which
+  the earlier versions of the BSV are compared.
 
 Checks (``LayoutError`` if one fails): titles and headers, the years, every cell a number.
 
@@ -80,6 +80,8 @@ FINANCE_ROWS = {
     ),
     "Kapital": ("capital", "Kapital der AHV"),
     "Total Ausgaben": ("expenditure", "Total Ausgaben der AHV"),
+    "Beiträge Versicherte und Arbeitgebende": ("contributions", "Beiträge an die AHV"),
+    "Übrige Einnahmen": ("other_revenue", "Übrige Einnahmen der AHV (Regress und andere)"),
 }
 """Label in column A of the finances -> quantity and label."""
 
@@ -248,6 +250,8 @@ def finances(registry: SourceRegistry, repo_root: Path) -> list[dict[str, Any]]:
                 continue
             for label, (quantity, text) in FINANCE_ROWS.items():
                 row = rows[label]
+                if excel.cell_value(sheet, column, row) == "–":  # the table says: nothing
+                    continue
                 lines.append(
                     _line(
                         quantity,

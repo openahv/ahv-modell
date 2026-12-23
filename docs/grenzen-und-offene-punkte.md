@@ -104,9 +104,11 @@ jede Zahl nach 2040 auf dieser Seite.
   Wahrscheinlichkeiten, aber nur für die Schwankungen, die sie kennt: Reformen, Gesetzesänderungen, Krisen grösser
   als alles Gemessene und Brüche in der Struktur sind nicht darin. Ihre Parameter kommen aus 31 bis 53 gemessenen
   Jahren; die Beharrung der Geburtenziffer kann unterschätzt sein. Nach 2075 wächst der Fächer der Lebenserwartung
-  nicht mehr, und der Rest für frühere Fehler des Modells bleibt nach 2033 stehen; 2040 macht er die Hälfte der Breite
-  aus, geschätzt aus nur fünf Startjahren. Mit unsicheren Schätzwerten wäre der Fächer 2040 rund 18 Prozent breiter; er
-  ist eher zu eng als zu weit ([Entscheide L-4.1 bis L-4.6](entscheidungen/L-4-stochastische-projektion.md)).
+  nicht mehr, und die Reste für die Fehler früherer Prognosen bleiben stehen, jener der Renten nach 2033, jener der
+  Beiträge nach 2037. Zusammen machen sie 2040 69 Prozent der Breite aus, geschätzt aus zehn Startjahren von 2004 bis 2023,
+  die sich überlappen. Am Rest der Beiträge hängt viel an einer einzigen alten Prognose, jener von 2005; ohne sie wäre er
+  um ein Drittel kleiner. Mit unsicheren Schätzwerten wäre der Fächer 2040 rund 9 Prozent breiter
+  ([Entscheide L-4.1 bis L-4.6](entscheidungen/L-4-stochastische-projektion.md)).
 - **Die Auswanderung folgt der Einwanderung nicht.** Wer nur die Einwanderungen senkt, behält die Zahl der
   Auswanderungen des Szenarios, obwohl viele Zugewanderte nach wenigen Jahren wieder gehen. Erst eine Obergrenze
   (2,5-mal die Ziffern des BFS, eine Annahme ohne Messung) hält extreme Einstellungen in einem möglichen Bereich
