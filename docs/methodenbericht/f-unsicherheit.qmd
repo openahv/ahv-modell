@@ -160,8 +160,11 @@ seine Zinsen dazu. Sie sind, was den Fonds neben Einnahmen und Ausgaben bewegt:
 
 $$
 Z^{\text{F}}(t) = F(t) - F(t-1) - U(t), \qquad
-\sum_{s \le t} \bigl(\Delta U(s) + \Delta Z^{\text{F}}(s)\bigr) = \Delta F(t)
+\Delta F(t_0) + \sum_{t_0 < s \le t} \bigl(\Delta U(s) + \Delta Z^{\text{F}}(s)\bigr) = \Delta F(t)
 $$ {#eq-wirkung-zins}
+
+$\Delta F(t_0)$ ist die Änderung des Fonds im Basisjahr. Sie ist null, ausser wenn jemand den Startwert des Fonds selbst
+ändert. Dann steht sie als eigener Posten in der Summe.
 
 Zu laufenden Preisen ist $Z^{\text{F}}$ das Anlageergebnis $K$. Zu Preisen von 2025 ist es das Anlageergebnis nach der
 Entwertung des Kapitals durch die Teuerung, wie sie die Tabellen des BSV ausweisen (Kapitel

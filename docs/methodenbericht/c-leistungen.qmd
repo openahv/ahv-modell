@@ -186,9 +186,11 @@ Die Anteile aller Leistungen, nach Faktor zusammengezählt, ergeben die Ursachen
 Teuerung hinaus (der Anteil der Löhne im Mischindex), mehr Altersrenten, höhere Durchschnittsrente, 13. Altersrente und
 Übriges (Hinterlassenen- und Kinderrenten, Hilflosenentschädigung, Durchführung, Zuschlag der Übergangsgeneration).
 Die 13. Altersrente gab es im Basisjahr nicht ($E_j(t_0) = 0$, das logarithmische Mittel ist dort nicht
-definiert); sie zählt als eigene Ursache mit ihrem ganzen Betrag. Was ein Reformhebel (Kapital pro Geburt) zu den
-Ausgaben beiträgt oder von ihnen abzieht, steht unter «Übriges». Die Ursachen ergeben in jedem Jahr genau das
-Wachstum der Ausgaben seit dem Basisjahr; die Webseite zeigt sie im Infofeld des Fonds und unter «Woher?». Die Zahlen
+definiert); sie zählt als eigene Ursache mit ihrem ganzen Betrag. Einlagen in die
+Töpfe einer Reform (Kapital pro Geburt, Solidaritätsfonds) und die Entlastung durch sie sind ein eigener Posten und
+keine Leistung. Die Beitragsjahre der zusätzlich Gewanderten (@eq-beitragsjahre-wanderung) ändern die
+Durchschnittsrente. Die Ursachen ergeben mit diesem Posten in jedem Jahr genau das Wachstum der Ausgaben seit dem
+Basisjahr; die Webseite zeigt sie im Infofeld des Fonds und unter «Woher?». Die Zahlen
 des Basisfalls und eines geänderten Gewichts der Löhne stehen in [`docs/hebelwirkung.md`](../hebelwirkung.md).
 
 **Wirkung eines anderen Gewichts der Löhne.** Ändert sich nur das Gewicht $w$ im Mischindex, ändern sich $I(t)$ und mit

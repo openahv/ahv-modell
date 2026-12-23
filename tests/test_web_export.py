@@ -3,6 +3,9 @@ source or a decision, and the sliders accept exactly what the model accepts."""
 
 import json
 import math
+from collections.abc import Mapping
+from dataclasses import replace
+from itertools import pairwise
 from typing import Any
 
 import pandas as pd
@@ -779,57 +782,61 @@ def _fund_ratio(based_on: str, settings: dict[str, Any], year: int) -> float:
     return float(calculate(based_on, settings)["yearly"]["fund_ratio"][year - 2025])
 
 
-def test_the_financing_need_brings_the_fund_to_the_target_in_a_run_of_the_model() -> None:
-    """The scaling from one step is exact: the run with the needed points ends on the target."""
-    result = calculate("base", {})["financing_need"]
-    assert result["gap"] is True
-    year, start = result["year"], result["start"]
-    for name, amounts in (
-        ("vat_points", {web_export.NEED_VAT: result["vat_points"]}),
-        (
-            "contribution_points",
-            {n: result["contribution_points"] / 200 for n in web_export.NEED_CONTRIBUTIONS},
-        ),
-    ):
-        parameters = web_export.resolved_settings("base", {})
-        changed = web_export._need_values(parameters, "base", {}, start, amounts)  # pyright: ignore[reportPrivateUsage]
-        assert changed is not None, name
-        assert _fund_ratio("base", changed, year) == pytest.approx(result["target"], abs=1e-6)
+def _reached(
+    based_on: str, values: Mapping[str, Any], instrument: str, points: float, start: int, year: int
+) -> float:
+    """The fund with the points as a payment of its own from the start on, on top of the settings."""
+    base = web_export.resolved_settings(based_on, values)
+    step = {
+        "vat_points": {web_export.NEED_VAT: 1.0},
+        "contribution_points": dict.fromkeys(web_export.NEED_CONTRIBUTIONS, 1 / 200),
+    }[instrument]
+    paths = {n: base[n] + points * each * (base.years >= start) for n, each in step.items()}
+    return float(run(replace(base, values={**base.values, **paths})).yearly["fund_ratio"][year])
 
 
-def test_the_financing_need_scales_in_a_straight_line_with_a_second_step() -> None:
-    """A step of one point changes the fund ratio by twice the change of half a point."""
-    parameters = web_export.resolved_settings("base", {})
-    base = calculate("base", {})
-    year, start = 2050, 2030
-    ratio = base["yearly"]["fund_ratio"][year - 2025]
-    changes = []
-    for step in (0.5, 1.0):  # the slider of VAT ends at three points
-        amounts = {web_export.NEED_VAT: step}
-        changed = web_export._need_values(parameters, "base", {}, start, amounts)  # pyright: ignore[reportPrivateUsage]
-        assert changed is not None
-        changes.append(_fund_ratio("base", changed, year) - ratio)
-    assert changes[1] == pytest.approx(2 * changes[0], rel=1e-9)
+def _raise(value: float, start: int, per_year: float | None = None) -> dict[str, Any]:
+    transition = {} if per_year is None else {"per_year": per_year}
+    return {"reform": {"value": value, "start": start, **transition}}
 
 
-def test_the_financing_need_hits_the_target_with_two_rates_for_wealth_and_debt() -> None:
-    """With a return above the debt interest the fund is no straight line in the points any more
-    (Entscheid D-2.5): the search still ends on the target, a straight scaling would not."""
-    values = {"fund_real_return": {"support": 0.04}, "fund_debt_real_interest": 0.01}
-    result = calculate("base", values, {"start": 2045, "year": 2070})["financing_need"]
-    assert result["gap"] is True
-    parameters = web_export.resolved_settings("base", values)
-    for name, step in (("vat_points", 1.0), ("contribution_points", 1 / 200)):
-        names = (web_export.NEED_VAT,) if name == "vat_points" else web_export.NEED_CONTRIBUTIONS
-        ratios = []
-        for points in (result[name], 1.0):
-            added = {n: points * step for n in names}
-            changed = web_export._need_values(parameters, "base", values, 2045, added)  # pyright: ignore[reportPrivateUsage]
-            assert changed is not None
-            ratios.append(_fund_ratio("base", changed, 2070))
-        assert ratios[0] == pytest.approx(100.0, abs=web_export.NEED_TOLERANCE)
-        straight = (100.0 - result["fund_ratio"]) / (ratios[1] - result["fund_ratio"])
-        assert abs(straight - result[name]) > 0.01
+DEBT, VAT = "fund_debt_real_interest", web_export.NEED_VAT
+WAGES = {name: _raise(0.045, 2040) for name in web_export.NEED_CONTRIBUTIONS}
+
+
+@pytest.mark.parametrize(
+    ("based_on", "values", "start", "year"),
+    [
+        pytest.param("base", {}, 2030, 2050, id="without a setting"),
+        pytest.param("low", {}, 2030, 2070, id="beyond the end of the slider"),
+        pytest.param("low", {DEBT: 0.05}, 2030, 2070, id="debt at 5 percent"),
+        pytest.param("low", {DEBT: 0.0}, 2030, 2100, id="debt at 0 percent"),
+        pytest.param("low", {"fund_real_return": {"support": 0.015}}, 2030, 2050, id="low return"),
+        pytest.param("base", {VAT: _raise(1.8, 2040)}, 2030, 2050, id="own VAT from 2040 on"),
+        pytest.param("base", {VAT: _raise(1.8, 2030, 0.1)}, 2030, 2050, id="own VAT in steps"),
+        pytest.param("base", {VAT: 1.8}, 2030, 2050, id="own VAT as a number"),
+        pytest.param("base", WAGES, 2030, 2050, id="own contribution from 2040 on"),
+    ],
+)
+def test_the_financing_need_hits_the_target_in_a_run_of_its_own(
+    based_on: str, values: dict[str, Any], start: int, year: int
+) -> None:
+    """The points shown, paid from the start shown on top of the settings, end on 100 percent."""
+    need = calculate(based_on, values, {"start": start, "year": year})["financing_need"]
+    assert need["gap"] is True
+    for instrument in ("vat_points", "contribution_points"):
+        reached = _reached(based_on, values, instrument, need[instrument], start, year)
+        assert reached == pytest.approx(100.0, abs=web_export.NEED_TOLERANCE), instrument
+
+
+def test_the_fund_is_a_straight_line_in_the_points_only_while_it_has_money() -> None:
+    """Without help the fund of the base case is empty before 2050, and an empty fund has no costs
+    of management. The first half point therefore moves it a little more than the next two, which
+    move it by the same amount. A single run and a rule of three would miss the target."""
+    ratios = [_reached("base", {}, "vat_points", points, 2030, 2050) for points in (0, 0.5, 1, 1.5)]
+    steps = [after - before for before, after in pairwise(ratios)]
+    assert steps[1] == pytest.approx(steps[2], rel=1e-9)
+    assert 1e-4 < steps[0] / steps[1] - 1 < 1e-3
 
 
 def test_without_a_gap_the_financing_need_says_so() -> None:

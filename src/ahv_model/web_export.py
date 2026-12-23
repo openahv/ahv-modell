@@ -563,12 +563,14 @@ def growth(yearly: pd.DataFrame) -> dict[str, list[float]]:
     """The growth of the expenditure since the base year by cause (decision C-4.6).
 
     ``total`` and one entry per cause of :data:`ahv_model.expenditure_growth.CAUSES`, million
-    francs at current prices per model year; the causes add up to ``total``.
+    francs at current prices per model year; the causes add up to ``total``. The page has no line
+    for the payments into the pots yet, so ``other`` still contains them; ``pots`` names its part.
     """
     causes = growth_causes(yearly)
+    causes["other"] = causes["other"] + causes["pots"]
     return {
         name: [round(float(v), GROWTH_DECIMALS) for v in causes[name]]
-        for name in ("total", *CAUSES)
+        for name in ("total", *CAUSES, "pots")
     }
 
 
@@ -1771,33 +1773,17 @@ def _fund_ratio_in(yearly: pd.DataFrame, year: int) -> float:
     return float(yearly["fund_ratio"].to_numpy(dtype=float)[position])
 
 
-def _need_values(
-    base: ResolvedParameters,
-    based_on: str,
-    values: Mapping[str, Setting],
-    start: int,
-    amounts: Mapping[str, float],
-) -> dict[str, Setting] | None:
-    """The settings of the user with ``amounts`` added from ``start`` on; ``None`` if out of range.
+def _with_points(
+    base: ResolvedParameters, amounts: Mapping[str, float], start: int
+) -> ResolvedParameters:
+    """The parameters of the user with constant amounts on top of them from ``start`` on.
 
-    A parameter the user has not set gets a reform with this start; one that the user has set gets
-    the amount added to its value, with its own start and transition. ``base`` holds the parameters
-    of ``values``.
+    The amount is a payment of its own: a reform the user has set keeps its value, its start and
+    its transition, and the range of a slider does not apply, because nobody sets this value.
     """
-    position = int(np.flatnonzero(base.years == start)[0])
-    changed: dict[str, Setting] = dict(values)
-    for parameter_id, amount in amounts.items():
-        setting = values.get(parameter_id)
-        if isinstance(setting, Mapping) and "reform" in setting:
-            reform = dict(setting["reform"])
-            reform["value"] = float(reform["value"]) + amount
-            changed[parameter_id] = {"reform": reform}
-        elif setting is not None and not isinstance(setting, Mapping):
-            changed[parameter_id] = float(setting) + amount
-        else:
-            level = float(base.values[parameter_id][position])
-            changed[parameter_id] = {"reform": {"value": level + amount, "start": start}}
-    return None if slider_problems(inputs().parameter_set, based_on, changed) else changed
+    from_start = base.years >= start
+    paths = {name: base.values[name] + amount * from_start for name, amount in amounts.items()}
+    return replace(base, values={**base.values, **paths})
 
 
 NEED_TOLERANCE = 0.01
@@ -1807,53 +1793,32 @@ NEED_RUNS = 8
 """The most runs of the search for the points of one instrument (two or three are the rule)."""
 
 
-def _same_rate_on_both_sides(parameters: ResolvedParameters) -> bool:
-    """Whether a debt costs what the wealth earns, so the fund is linear in a payment."""
-    earned = parameters["fund_real_return"]
-    return bool(np.array_equal(earned[1:], parameters["fund_debt_real_interest"][1:]))
+def _need_points(ratio_with: Callable[[float], float], ratio: float, target: float) -> float | None:
+    """The points that bring the fund to the target; a run confirms the value, else ``None``.
 
-
-def _need_points(
-    ratio_with: Callable[[float], float | None], ratio: float, target: float, linear: bool
-) -> float | None:
-    """The points that bring the fund to the target, from a run with one point more.
-
-    The extra revenue goes into the fund one for one. With one rate for wealth and debt the ratio
-    changes in a straight line with the points, and one run gives the result (the test
-    ``tests/test_web_export.py`` runs a second step and checks this). With two rates (Entscheid
-    D-2.5) the line has a kink where the fund turns positive earlier; the secant through the last
-    two runs then closes in on the target.
+    The extra revenue goes into the fund one for one. The ratio is nearly a straight line in the
+    points. It has a kink wherever a year turns from debt to wealth: two rates may apply there
+    (Entscheid D-2.5), and the costs of managing the fund arise on wealth only (Entscheid D-2.6).
+    The secant through the last two runs closes in on the target.
 
     Parameters
     ----------
-    ratio_with : Callable[[float], float | None]
-        The fund in the target year with these points added, in percent of one year's expenditure;
-        ``None`` if a slider does not reach that far.
+    ratio_with : Callable[[float], float]
+        The fund in the target year with these points added, in percent of one year's expenditure.
     ratio, target : float
         The fund without the points and the target, in percent of one year's expenditure.
-    linear : bool
-        Whether one run is enough.
     """
-    step, other = next(
-        ((x, y) for x in (NEED_STEP, -NEED_STEP) if (y := ratio_with(x)) is not None), (0.0, None)
-    )
-    if other is None:
-        return None
-    slope = (other - ratio) / step
-    if slope <= 0:
-        return None
-    points = (target - ratio) / slope
-    if linear:
-        return points
-    before, before_ratio = step, other
+    before, before_ratio, points = 0.0, ratio, NEED_STEP
     for _ in range(NEED_RUNS):
         reached = ratio_with(points)
-        if reached is None or abs(reached - target) < NEED_TOLERANCE or reached == before_ratio:
-            break
+        if abs(reached - target) < NEED_TOLERANCE:
+            return points
         slope = (reached - before_ratio) / (points - before)
+        if slope <= 0:
+            return None
         before, before_ratio = points, reached
         points += (target - reached) / slope
-    return points
+    return None
 
 
 def financing_need(
@@ -1868,17 +1833,17 @@ def financing_need(
 
     From ``start`` on, VAT or the contribution rate is raised by a constant amount so that the fund
     stands at ``target`` percent of one year's expenditure at the end of ``year``. Each instrument
-    alone suffices. The model runs with one point more and scales the result, or searches on if
-    wealth and debt of the fund have different rates (:func:`_need_points`). Nothing in the model
-    changes. A VAT point is one point of the standard rate with the lower rates raised in
-    proportion, as in the tables of the BSV (Entscheid D-3.2).
+    alone suffices. The amount comes on top of what the user has set, whose own start and
+    transition stay (:func:`_with_points`), and a run confirms it (:func:`_need_points`). Nothing
+    in the model changes. A VAT point is one point of the standard rate with the lower rates raised
+    in proportion, as in the tables of the BSV (Entscheid D-3.2).
 
     Returns
     -------
     dict[str, Any]
         ``start``, ``year``, ``target`` (as asked), ``fund_ratio`` (in ``year``, as set),
         ``gap`` (``False`` if the fund reaches the target without help), ``vat_points`` and
-        ``contribution_points`` (zero without a gap; ``None`` if no step stays in range), and
+        ``contribution_points`` (zero without a gap; ``None`` if no amount reaches the target), and
         ``on_top_of``, the instruments the user has set already (the amount is added to them).
     """
     data = inputs()
@@ -1904,16 +1869,12 @@ def financing_need(
     }
     base = resolved_settings(based_on, values)
 
-    def ratio_with(amounts: Mapping[str, float], points: float) -> float | None:
+    def ratio_with(amounts: Mapping[str, float], points: float) -> float:
         added = {name: points * amount for name, amount in amounts.items()}
-        changed = _need_values(base, based_on, values, start, added)
-        if changed is None:
-            return None
-        return _fund_ratio_in(run(resolved_settings(based_on, changed)).yearly, year)
+        return _fund_ratio_in(run(_with_points(base, added, start)).yearly, year)
 
-    linear = _same_rate_on_both_sides(base)
     for name, amounts in instruments.items():
-        result[name] = _need_points(partial(ratio_with, amounts), ratio, target, linear)
+        result[name] = _need_points(partial(ratio_with, amounts), ratio, target)
     return result
 
 
