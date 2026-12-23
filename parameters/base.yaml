@@ -1914,25 +1914,26 @@ parameters:
     description: >-
       Anteil der Frauen eines Jahrgangs der Übergangsgeneration, die ihre Altersrente vorbeziehen. Sie erhalten
       keinen Rentenzuschlag (Art. 34bis Abs. 1 AHVG), aber tiefere Kürzungssätze beim Vorbezug.
-    unit: Anteil der Frauen eines Jahrgangs (0,13 = 13 %)
+    unit: Anteil der Frauen eines Jahrgangs (0,14 = 14 %)
     kind: assumption
     set_by: KI (Claude)
     no_alternative: >-
-      Beobachtet am Jahrgang 1960; der Zuschlag läuft mit der Übergangsgeneration aus. Eine Nebenrechnung mit mehr
-      Vorbezug steht im Kapitel «Grenzen».
-    value: 0.1295
+      Beobachtet am Jahrgang 1961, dem ersten der Übergangsgeneration; der Zuschlag läuft mit ihr aus. Eine
+      Nebenrechnung mit mehr Vorbezug steht im Kapitel «Grenzen».
+    value: 0.138
     scenarios: {}
     slider: {min: 0.0, max: 0.5, step: 0.0005}
     sources:
       - {id: entscheid_c_5_4, at: "Entscheid C-5.4"}
-      - {id: bsv_ahv_statistik_2025, at: "Abschnitt «Vorbezug der AHV-Rente», Text unter Grafik G13 (rund 7 100 Frauen im aktuellsten Jahrgang)"}
-      - {id: bfs_staendige_wohnbevoelkerung_alter, at: "Würfel px-x-0102030000_101: Jahr «2025», Geschlecht «Frau», Alter «65 Jahre» (54 815)"}
+      - {id: bfs_staendige_wohnbevoelkerung_alter, at: "Würfel px-x-0102030000_101: Jahr «2025», Geschlecht «Frau», Alter «64 Jahre» (57 121) und «66 Jahre» (52 942)"}
       - {id: ahvg_2026, at: "Art. 34bis Abs. 1, S. 27–28 (Zuschlag nur ohne Vorbezug)"}
     rationale: >-
-      Vom Jahrgang 1960, dem letzten vollständig beobachteten, haben rund 7100 Frauen vorbezogen; Ende 2025
-      zählte er in der Schweiz 54 815 Frauen. 7100 / 54 815 = 0,1295. Annahme: Die Jahrgänge 1961 bis 1969
-      beziehen gleich häufig vor. Der Anteil im Bestand der 63- und 64-Jährigen im Dezember (5,3 Prozent) ist
-      kleiner, weil viele nur wenige Monate vorbeziehen; er misst darum nicht, wer keinen Zuschlag erhält.
+      Vom Jahrgang 1961, dem ersten mit den kleineren Kürzungen, haben bis Ende 2025 10 083 Frauen vorbezogen (BSV,
+      CHSS vom 26.5.2026, Grafik 1). Diese Zahl enthält das Ausland. Dazu gehören darum alle versicherten Frauen des
+      Jahrgangs: Der Jahrgang 1959 hat 67 600 (dort im Text), mal 57 121 / 52 942 für die Grösse der beiden Jahrgänge
+      in der Schweiz sind es rund 73 000. 10 083 / 73 000 = 0,138. Annahme: Die Jahrgänge 1962 bis 1969 beziehen gleich häufig vor. Der
+      Anteil im Bestand im Dezember ist kleiner, weil viele nur wenige Monate vorbeziehen; er misst darum nicht,
+      wer keinen Zuschlag erhält.
 
   transition_supplement_contribution_ratio:
     label: Mittleres Beitragsverhältnis beim Rentenzuschlag
@@ -1987,6 +1988,36 @@ parameters:
       - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
     rationale: >-
       Die Zählung trifft die Kinderrenten von 2015 bis 2025, der alte Treiber nicht (Entscheid C-2.10).
+
+  child_pension_follows_new_pension:
+    label: Rente je Kind folgt der Neurente der Männer
+    description: >-
+      Mit 1 ändert sich die Kinderrente je Kind wie die Neurente der Männer, gemessen in Minimalrenten. Mit 0
+      bleibt sie in Minimalrenten auf dem Stand von 2025. Es zählt die Neurente nach Beitragsjahren und Einkommen,
+      vor der Kürzung beim Vorbezug und vor dem Plafond der Ehepaare.
+    unit: 1 = ein, 0 = aus
+    kind: assumption
+    set_by: KI (Claude)
+    no_alternative: >-
+      Mit 0 liegt der Fonds 2070 rund 0,4 Prozentpunkte einer Jahresausgabe tiefer.
+    value: 1
+    scenarios: {}
+    slider:
+      min: 0
+      max: 1
+      step: 1
+      site:
+        offered: false
+        reason: >-
+          Schalter für den Vergleich mit und ohne die Regel, keine Stellgrösse einer Reform.
+    sources:
+      - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
+      - {id: ahvg_2026, at: "Art. 35ter Abs. 1 (40 Prozent der Altersrente, die dem massgebenden durchschnittlichen Jahreseinkommen entspricht)"}
+      - {id: bfs_ahv_renten_wohnsitz_staatsangehoerigkeit, at: "Würfel px-x-1305000000_101: Zusatzrenten für Kinder, Wohnsitz Schweiz, Anzahl Renten und Rentensumme, 2015, 2020 und 2025"}
+    rationale: >-
+      Die Kinderrente ist nach Gesetz ein Anteil der Altersrente des Elternteils. Neun von zehn Kinderrenten
+      gehören Vätern. In der Schweiz sank die mittlere Kinderrente von 0,635 (2015) über 0,618 (2020) auf 0,607
+      Minimalrenten (2025), also schneller, als die Neurente der Männer bis 2040 im Modell sinkt (3 Prozent).
 
   child_pensions_by_parents_age:
     label: Kinderrenten reagieren nach dem Alter von Eltern und Kindern
@@ -2056,12 +2087,13 @@ parameters:
       site:
         offered: false
         reason: >-
-          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+          Annahme ohne amtliche Quelle, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
     rationale: >-
-      Zusammen mit der Abnahme je Altersjahr trifft die Zählung die Kinderrenten der Väter seit 2015 auf 7 Prozent
-      (Entscheid C-2.10).
+      Annahme ohne amtliche Quelle. Zusammen mit der Abnahme je Altersjahr trifft die Zählung die Kinderrenten der
+      Väter seit 2015 auf 7 Prozent (Entscheid C-2.10). Am Wert hängt vor allem die Wirkung einer tieferen
+      Altersgrenze.
 
   education_share_decline:
     label: Abnahme des Anteils in Ausbildung je Altersjahr
@@ -2081,11 +2113,12 @@ parameters:
       site:
         offered: false
         reason: >-
-          Wert der Statistik, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
+          Annahme ohne amtliche Quelle, keine Stellgrösse einer Reform (Entscheid Q-2.10, Punkt 7).
     sources:
       - {id: entscheid_c_2_10, at: "Entscheid C-2.10"}
     rationale: >-
-      Mit 20 Jahren sind so 56 Prozent und mit 24 Jahren 28 Prozent in Ausbildung (Entscheid C-2.10).
+      Annahme ohne amtliche Quelle. Mit 20 Jahren sind so 56 Prozent und mit 24 Jahren 28 Prozent in Ausbildung
+      (Entscheid C-2.10).
 
   births_all_per_married_birth:
     label: Alle Geburten je eheliche Geburt, Väter ab 41 Jahren
@@ -2730,21 +2763,21 @@ parameters:
     no_alternative: >-
       Trend der Statistik bis 2040 wie das Basismodell des BSV. Wirkung ohne Trend: Tabelle der Alternativen der
       Ausgaben im Kapitel «Unklarheiten und Streitpunkte».
-    value: -0.0036
+    value: -0.0034
     scenarios: {}
     slider: {min: -0.01, max: 0.01, step: 0.0001}
     sources:
       - {id: entscheid_c_3_5, at: "Entscheid C-3.5"}
       - {id: entscheid_c_3_6, at: "Entscheid C-3.6"}
-      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «65 Jahre», Beobachtungseinheit «Renten-Mittelwert in Franken», Jahre «2020» und «2025»"}
+      - {id: bfs_ahv_renten_alter, at: "Würfel px-x-1305000000_103: Staatsangehörigkeit (Kategorie) «Staatsangehörigkeit - Total», Geschlecht «Mann», Alter «65 Jahre», Beobachtungseinheit «Renten-Mittelwert in Franken», Jahre «2019» und «2024»"}
       - {id: bsv_basismodell_2025_methodenbeschrieb, at: "S. 13, Gleichung (2.3): Trend der Durchschnittsrente in Minimalrenten, geschätzt in ersten Differenzen"}
     rationale: >-
-      Mittlere jährliche Veränderung der letzten fünf Jahre: 2020 1,6091 Minimalrenten (1906,73 Franken bei
-      1185 Franken Minimalrente), 2025 1,5912; (1,5912 − 1,6091) / 5 = −0,0036. So rechnet das Basismodell
-      des BSV den Trend seiner Durchschnittsrenten: als Mittel der jährlichen Veränderungen, damit die
-      Fortschreibung am letzten beobachteten Wert ansetzt. Die Ausgleichsgerade über die sechs Jahre ergäbe
-      −0,0039 (Methodenbericht, Kapitel «Unklarheiten und Streitpunkte»). Die 65-jährigen Frauen von 2025
-      haben Jahrgang 1960; AHV 21 wirkt auf diese Reihe nicht.
+      Mittlere jährliche Veränderung der fünf Jahre bis 2024: 2019 1,6139 Minimalrenten (1912,43 Franken bei
+      1185 Franken Minimalrente), 2024 1,5971; (1,5971 − 1,6139) / 5 = −0,0034. So rechnet das Basismodell
+      des BSV den Trend seiner Durchschnittsrenten: als Mittel der jährlichen Veränderungen. Das Jahr 2025 zählt
+      nicht mit: AHV 21 verschiebt den Bezug der Ehefrauen, darum werden die Renten der Männer später gekürzt, und
+      das rechnet das Modell selbst (Entscheide C-3.6 und C-3.12). Der beobachtete Wert 2025 ist der Startwert. Mit
+      dem Jahr 2025 wären es −0,0036, mit der Ausgleichsgeraden 2019 bis 2024 −0,0028.
 
   new_pension_trend_women:
     label: Trend der Neurente der Frauen
@@ -3444,7 +3477,7 @@ parameters:
     no_alternative: >-
       Eichung im Basisjahr 2025 an der Betriebsrechnung, zeitlich fest. Alternative mit Wirkung: Wert 1 (ohne
       Faktor) in «Alle Annahmen». Drift in der Rückrechnung: Kapitel «Validierung».
-    value: 1.003479
+    value: 1.003481
     scenarios: {}
     slider: {min: 0.985, max: 1.015, step: 0.000001}
     sources:
@@ -3456,9 +3489,9 @@ parameters:
     rationale: >-
       Einziger Kalibrierungsfaktor von Modul C, zeitlich fest (Entscheide C-5.2 und V-1.4). Das Modell rechnet
       aus der AHV-Statistik 51 905,39 Mio. Franken Renten für 2025 (Mittel der Bestände vom Dezember 2024 und 2025,
-      gemessen in Minimalrenten, mal zwölf Monatsrenten) und 6,10 Mio. Franken Rentenzuschläge, die es eigens
-      rechnet; gebucht sind 52 092,06 Mio. Franken ordentliche Renten. (52 092,06 − 6,10) / 51 905,39 = 1,003479.
-      Mit dem Dezember allein wären es 0,994590, und der Faktor hinge am Wachstum des Bestands im Jahr 2025
+      gemessen in Minimalrenten, mal zwölf Monatsrenten) und 6,01 Mio. Franken Rentenzuschläge, die es eigens
+      rechnet; gebucht sind 52 092,06 Mio. Franken ordentliche Renten. (52 092,06 − 6,01) / 51 905,39 = 1,003481.
+      Mit dem Dezember allein wären es 0,994592, und der Faktor hinge am Wachstum des Bestands im Jahr 2025
       (Entscheid C-5.8). Woraus der Rest besteht, weist keine Quelle aus; denkbar sind Nachzahlungen,
       Rückforderungen und Abgrenzungen der Rechnungslegung.
 
@@ -3468,7 +3501,7 @@ parameters:
       Mit 1 rechnet das Modell alles, was über das Jahr fliesst (Renten, Einkommen, Freibeträge,
       Hilflosenentschädigung), mit dem Mittel der Bestände am Ende des Vorjahres und am Ende des Jahres. Mit 0
       gilt der Bestand vom 31. Dezember für das ganze Jahr, wie vorher. Der Kalibrierungsfaktor der Renten gehört
-      zu diesem Wert: 1,003479 mit 1 und 0,994590 mit 0.
+      zu diesem Wert: 1,003481 mit 1 und 0,994592 mit 0.
     unit: 1 = ein, 0 = aus
     kind: assumption
     set_by: KI (Claude)

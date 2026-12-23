@@ -235,21 +235,23 @@ Kapitel «Leistungen». Code: `src/ahv_model/benefits/thirteenth.py`, Funktionen
 **Frage:** Welche Frauen erhalten den Rentenzuschlag der Übergangsgeneration, und welchem Jahr ordnet das Modell jeden
 Jahrgang zu?
 
-**Entscheid:** Den Zuschlag erhalten die Frauen der Jahrgänge 1961 bis 1969 ohne Vorbezug, mit 12,95 Prozent Vorbezug
+**Entscheid:** Den Zuschlag erhalten die Frauen der Jahrgänge 1961 bis 1969 ohne Vorbezug, mit 13,8 Prozent Vorbezug
 je Jahrgang, und jeder Jahrgang hängt fest am Jahr, in dem er nach dem Recht des Basisjahres 65 wird.
 
-1. Abzug: Anteil der Frauen eines Jahrgangs mit Vorbezug, $e_w$ = 7’100 / 54’815 = 0,1295 (Jahrgang 1960), gleich
+1. Abzug: Anteil der Frauen eines Jahrgangs mit Vorbezug, $e_w$ = 10’083 / 73’000 = 0,138 (Jahrgang 1961), gleich
    für die Jahrgänge 1961 bis 1969.
 2. Der Jahrgang 1969 zählt mit 25 Prozent mit.
 3. Der Wert eines Jahres im Pfad `transition_supplement_share` gilt für den Jahrgang, der in diesem Jahr 65 wird: 2026
    für den Jahrgang 1961, 2034 für den Jahrgang 1969, auch wenn ein Szenario ein anderes Referenzalter setzt.
 
 **Begründung:** Frauen der Übergangsgeneration, die ihre Altersrente nicht vorbeziehen, haben Anspruch auf den
-Zuschlag (Art. 34bis Abs. 1 AHVG). Massgebend ist also der Anteil eines Jahrgangs, der vorbezieht. Vom Jahrgang 1960,
-dem letzten vollständig beobachteten, haben rund 7’100 Frauen vorbezogen; Ende 2025 zählte er 54’815 Frauen. Der
-Anteil im Bestand der 63- und 64-Jährigen im Dezember (5,3 Prozent) ist kleiner, weil viele nur wenige Monate
-vorbeziehen; er misst nicht, wer keinen Zuschlag erhält. Die Annahme, dass die Jahrgänge 1961 bis 1969 gleich häufig
-vorbeziehen, ist offen: Mit den tieferen Kürzungssätzen der Übergangsgeneration (Art. 40c AHVG) könnten es mehr sein.
+Zuschlag (Art. 34bis Abs. 1 AHVG). Massgebend ist also der Anteil eines Jahrgangs, der vorbezieht. Vom Jahrgang 1961,
+dem ersten mit den tieferen Kürzungssätzen (Art. 40c AHVG), haben bis Ende 2025 10’083 Frauen vorbezogen. Diese Zahl enthält das
+Ausland. Zum Vergleich gehören darum alle versicherten Frauen des Jahrgangs und nicht nur jene in der Schweiz. Für den Jahrgang
+1959 nennt das BSV 67’600, für den grösseren Jahrgang 1961 sind es rund 73’000. Der
+Anteil im Bestand im Dezember (8 Prozent, [Entscheid C-1.6](C-1-rentenalter-und-rentenbezug.md#c-1-6)) ist kleiner, weil viele
+nur wenige Monate vorbeziehen; er misst nicht, wer keinen Zuschlag erhält. Dass die Jahrgänge 1962 bis 1969 gleich häufig
+vorbeziehen, ist eine Annahme.
 
 Wer zur Übergangsgeneration gehört, sagt das Gesetz an zwei Stellen. Nach Art. 34bis Abs. 3 AHVG sind es die Frauen,
 die das Referenzalter in den ersten neun Jahren nach Inkrafttreten der Bestimmung erreichen; Art. 34bis gilt vom
@@ -272,14 +274,16 @@ oder am ersten Jahr mit einem Anteil, verschöbe ein Regler den Zuschlag auf and
   S. 32 (Vorbezug der Übergangsgeneration).
 - `as_2023_92` (Fedlex, AHV 21), Fundstelle: S. 3–4, Art. 34bis Abs. 2 und 3; S. 9, Ziff. V Abs. 4 (Art. 34bis und 40c
   gelten neun Jahre); S. 10, Inkraftsetzung (vom 1. Januar 2025 bis zum 31. Dezember 2033).
-- `bsv_ahv_statistik_2025` (BSV, AHV-Statistik 2025), Fundstelle: Abschnitt «Vorbezug der AHV-Rente», Text unter
-  Grafik G13 (rund 7’100 Frauen im aktuellsten Jahrgang).
+- BSV, «AHV 21: Wer nutzt den flexiblen Rentenbezug?» (CHSS, 26.5.2026), Grafik 1 (10’083 Vorbezüge des Jahrgangs 1961) und Text
+  (67’600 Frauen des Jahrgangs 1959), noch ins Quellenverzeichnis aufzunehmen.
 - `bfs_staendige_wohnbevoelkerung_alter` (BFS, ständige Wohnbevölkerung nach Alter), Fundstelle: Würfel
-  px-x-0102030000_101, Jahr 2025, Geschlecht «Frau», Alter «65 Jahre» (54’815).
+  px-x-0102030000_101, Jahr 2025, Geschlecht «Frau», Alter «64 Jahre» (57’121) und «66 Jahre» (52’942).
 
 **Verworfene Alternativen:**
 
-- Anteil im Bestand der 63- und 64-Jährigen (5,3 Prozent): misst nicht, wer keinen Zuschlag erhält.
+- Anteil im Bestand im Dezember: misst nicht, wer keinen Zuschlag erhält.
+- 7’100 Vorbezüge des Jahrgangs 1960 durch 54’815 Frauen in der Schweiz (12,95 Prozent, der frühere Wert): Der Zähler enthält das
+  Ausland, der Nenner nicht, und für den Jahrgang 1960 galten noch die alten Kürzungssätze.
 - Jahrgang 1969 weglassen, weil er das Referenzalter erst nach der Befristung erreicht: widerspricht der Tabelle des
   Gesetzes, die ihm einen eigenen Anteil gibt; Wirkung unten.
 - Zuordnung der Jahrgänge über das erste Jahr mit einem Anteil oder über das Referenzalter des Szenarios: verschöbe
@@ -477,7 +481,7 @@ Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Weitere Annahmen von Modu
 **Entscheid:** Das Modell nimmt das Mittel der Bestände am 1. Januar und am Ende des Jahres. Die Regel gilt für Renten und
 Beiträge gleich.
 
-1. Renten: jede Gruppe für sich, mit einem festen Kalibrierungsfaktor von 1,003479.
+1. Renten: jede Gruppe für sich, mit einem festen Kalibrierungsfaktor von 1,003481.
 2. Beiträge: Erwerbsvolumen und Erwerbstätige nach dem Referenzalter.
 3. Hilflosenentschädigung: Bevölkerung nach Altersklassen.
 4. Der Bestand am 1. Januar ist jener vom Dezember davor, nach den Regeln des neuen Jahres. Eine Reform, die laufende Renten

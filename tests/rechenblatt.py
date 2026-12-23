@@ -624,6 +624,7 @@ class Sheet:
         ceiling = self.path("maximum_pension_factor")
         level = np.zeros((2, 111, N))
         self.new_pension = np.zeros((2, N))
+        self.by_income = np.zeros((2, N))
         early_level_men = 0.0
         for s, sex in enumerate(SEXES):
             count = by_age(counted["actual", sex, 2025])
@@ -802,6 +803,9 @@ class Sheet:
         credit /= 1 + undone * self.capped_share(s) * self.number("couple_cap_mean_cut")
         new = new * self.years_factor(s)
         credited = np.minimum(ceiling, new + credit) if credit.any() else new
+        self.by_income[s] = (
+            credited  # a children's pension is a share of this one (@eq-kinder-treiber)
+        )
         return np.minimum(ceiling, credited * (1 - cut))
 
     def men_drawing_early(self) -> float:
@@ -1103,6 +1107,8 @@ class Sheet:
         count_law = count_abroad * law.number_ch.sum(axis=1) / count_ch
         young = self.people[:, limit[0] > AGES].sum(axis=(0, 1)) / self.people.sum(axis=(0, 1))
         abroad = count_law.sum(axis=0) * young * entitled / entitled_law
+        follows = self.number("child_pension_follows_new_pension")
+        per_child = 1 + follows * (self.by_income[MEN] / self.by_income[MEN, 0] - 1)
 
         def start_of(name: str) -> float:
             return self.number(name) * 1000 / minimum_start
@@ -1123,8 +1129,9 @@ class Sheet:
             additional[t] = additional[t - 1] * (
                 1 - self.number("widower_ruling_exit_rate")
             ) + self.number("widower_ruling_inflow") * 1000 * (below[WOMEN, t] / below[WOMEN, 0])
-        children = scaled(start_of("child_pension_sum_switzerland_start"), entitled) + scaled(
-            start_of("child_pension_sum_abroad_start"), abroad
+        children = per_child * (
+            scaled(start_of("child_pension_sum_switzerland_start"), entitled)
+            + scaled(start_of("child_pension_sum_abroad_start"), abroad)
         )
         next_limit = np.r_[limit[1:], limit[-1]]
         stays = self.children(self.age_run, next_limit)[:-1] / entitled[:-1]

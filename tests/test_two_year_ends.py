@@ -16,7 +16,7 @@ from ahv_model.numerics import mean_of_year_ends
 from ahv_model.parameters import ResolvedParameters
 from ahv_model.reference_age import current_law_reference_ages
 
-BEFORE = {"amounts_from_two_year_ends": 0.0, "pension_calibration": 0.994590}
+BEFORE = {"amounts_from_two_year_ends": 0.0, "pension_calibration": 0.994592}
 """The rule before the decision: December times twelve, with its own factor."""
 
 
@@ -61,14 +61,14 @@ def test_the_mean_takes_the_year_before_the_first_one() -> None:
 
 
 def test_the_factor_is_the_accounts_over_the_pensions_of_the_statistics() -> None:
-    """52 092,06 Mio. booked less 6,10 Mio. of supplements that the model computes on its own, over
+    """52 092,06 Mio. booked less 6,01 Mio. of supplements that the model computes on its own, over
     12 times 1260 francs times the mean of the two stocks."""
     parameters = inputs()
     before = pensions_before_start(parameters)
     sums = parameters.tables["pension_sums_by_type"].at_year(2025).sum() * 1000 / 1260
     stock = (before.old_age.sum() + before.others.sum() + sums) / 2
     supplements = yearly()["transition_supplements"][2025]
-    assert supplements == pytest.approx(6.10, abs=0.005)
+    assert supplements == pytest.approx(6.01, abs=0.005)
     factor = (52_092.063 - supplements) * 1e6 / (12 * 1260 * stock)
     assert parameters.at_start("pension_calibration") == pytest.approx(factor, abs=1e-6)
     assert sums / (before.old_age.sum() + before.others.sum()) - 1 == pytest.approx(0.018, abs=5e-4)

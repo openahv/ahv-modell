@@ -64,7 +64,7 @@ NEW_ONLY_2026 = dict(
 9 December 2026, source ``bsv_fp_24078_2026``). It replaces the figures of March 2025."""
 DECLINE_STEP = 0.005
 """The age profile is rounded to this step: the fit is flat."""
-AS_THE_BSV_COUNTS = (("amounts_from_two_year_ends", 0.0), ("pension_calibration", 0.994590))
+AS_THE_BSV_COUNTS = (("amounts_from_two_year_ends", 0.0), ("pension_calibration", 0.994592))
 """The BSV counts the pensions of December for the whole year: 234 million francs in the first year
 and only 188 more in the second. The comparison with its series counts in the same way, with the
 calibration factor that belongs to it (Entscheid C-5.8). Otherwise the age profile would make up for

@@ -18,7 +18,8 @@ driver from law and demography, value(t) = start value times driver(t) / driver(
 * **Children's pensions** in Switzerland follow the children with a claim, counted from the births
   by age of the parents; abroad the old-age pensions times the share of persons below the age limit
   in the population, and the effect of a reform from the count (decisions C-2.6 and C-2.10;
-  Art. 22ter AHVG; :mod:`ahv_model.benefits.children`).
+  Art. 22ter AHVG; :mod:`ahv_model.benefits.children`). The pension of a child is a share of that
+  of the parent (Art. 35ter AHVG): it follows the new pension of the men.
 * **Supplementary pensions for spouses** run off (decision C-2.7).
 
 **Deaths** (decision C-2.8; equation `@eq-treiber-hinterlassene`) are the deaths the death
@@ -127,6 +128,7 @@ def survivor_and_child_pensions(
     current_law: np.ndarray,
     counts: PensionerCounts,
     pension_start: float,
+    new_pension_men: np.ndarray,
 ) -> SurvivorAndChildPensions:
     """Survivors', children's and supplementary pensions in December of each year.
 
@@ -149,6 +151,10 @@ def survivor_and_child_pensions(
     pension_start : float
         Minimum pension of the base year in francs per month; it turns the start values into
         minimum pensions.
+    new_pension_men : numpy.ndarray
+        New pension of the men by contribution years and income against the base year, ``[year]``
+        (:class:`ahv_model.benefits.pension_level.PensionLevels`). The pension of a child follows
+        it if ``child_pension_follows_new_pension`` is 1.
 
     Returns
     -------
@@ -210,9 +216,11 @@ def survivor_and_child_pensions(
     in_switzerland, abroad, on_1_january = child_pension_drivers(
         parameters, demography, reference_age, current_law, counts
     )
+    follows = parameters["child_pension_follows_new_pension"]
+    each = 1 + follows * (new_pension_men - 1)  # pension of a child against the base year
     children = scaled_with(
-        start("child_pension_sum_switzerland_start"), in_switzerland
-    ) + scaled_with(start("child_pension_sum_abroad_start"), abroad)
+        start("child_pension_sum_switzerland_start"), in_switzerland * each
+    ) + scaled_with(start("child_pension_sum_abroad_start"), abroad * each)
     spouses = running_off(
         start("spouse_supplement_sum_start"), parameters["spouse_supplement_decline"]
     )

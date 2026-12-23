@@ -184,7 +184,7 @@ def test_supplement_of_the_transition_cohorts_rises_and_fades() -> None:
 
 
 def test_supplement_goes_to_the_women_who_did_not_draw_early() -> None:
-    """End of 2029 the cohorts 1961 to 1964 have reached their reference age. Of each, 12,95
+    """End of 2029 the cohorts 1961 to 1964 have reached their reference age. Of each, 13,8
     percent of the women drew early and have no supplement; the others receive 25, 50, 75 and
     100 percent of 116 francs, reduced to 95 percent for incomplete contribution periods. Abroad the
     supplements follow the pension sums of women (13,29 percent of those in Switzerland). The
@@ -199,7 +199,7 @@ def test_supplement_goes_to_the_women_who_did_not_draw_early() -> None:
         total = 0.0
         for cohort, part in share.items():
             age = year - cohort
-            entitled = pensioners[position, age] - 0.1295 * population[position, age]
+            entitled = pensioners[position, age] - 0.138 * population[position, age]
             total += part * max(entitled, 0.0)
         return total
 
@@ -484,7 +484,7 @@ def test_new_pensions_follow_the_trend_until_2040_then_the_structural_factor() -
     parameters = inputs("base")
     new_level = results("base").yearly["new_pension_level_men"]
     assert new_level[2025] == pytest.approx(1.5912, abs=5e-5)
-    assert new_level[2040] == pytest.approx(new_level[2025] - 15 * 0.0036)
+    assert new_level[2040] == pytest.approx(new_level[2025] - 15 * 0.0034)
     position = list(parameters.years).index(2041)
     eta = parameters["new_pension_structure_elasticity"][position]
     sigma = parameters["structural_factor_men"][position]

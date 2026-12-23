@@ -94,12 +94,17 @@ class PensionLevels:
     credits : numpy.ndarray
         Part of the new pension that the child-raising and care credits give, in minimum
         pensions, ``[year, sex]`` (decision C-3.4); a part of ``new``, not added to it.
+    by_income : numpy.ndarray
+        Level of new pensions by contribution years and income alone, ``[year, sex]``: before the
+        cut of early drawing and before a higher cap for couples. The children's pensions are a
+        share of it (Art. 35ter AHVG, decision C-2.10).
     """
 
     by_cohort: np.ndarray
     new: np.ndarray
     ageing: np.ndarray
     credits: np.ndarray
+    by_income: np.ndarray
 
 
 def pension_levels(
@@ -198,6 +203,7 @@ def pension_levels(
         new,
     )
     credits = (credit_size(parameters) + shift)[:, None] * np.ones(new.shape)
+    by_income = new
     if early_reduction is not None:
         cut = new * (1.0 - early_reduction)
         raised = np.minimum(parameters["maximum_pension_factor"][:, None], cut)
@@ -220,7 +226,7 @@ def pension_levels(
         by_cohort[:, :, below] = np.where(
             uncut_share[:, :, below] > 0, new[:, :, None] * mixed, by_cohort[:, :, below]
         )
-    return PensionLevels(by_cohort, new, ageing, credits)
+    return PensionLevels(by_cohort, new, ageing, credits, by_income)
 
 
 class StartPensions(NamedTuple):

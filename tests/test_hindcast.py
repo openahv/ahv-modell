@@ -291,7 +291,8 @@ def test_trends_by_the_rule_of_the_base_case_reproduce_the_base_case() -> None:
     """Measured up to 2025, the rule gives the trends of ``parameters/base.yaml`` (Entscheid C-3.6).
 
     The trend of the number of women abroad leaves 2025 out in the base case, because AHV 21 lowers
-    that stock; up to 2023 no start year of the test is touched by it.
+    that stock; up to 2023 no start year of the test is touched by it. The new pension of the men
+    stops in 2024: their wives draw later in 2025 (Entscheid C-3.12). (1.5971 - 1.6139) / 5.
     """
     base = load_inputs("base")
     trends = trends_until(2025)
@@ -299,6 +300,8 @@ def test_trends_by_the_rule_of_the_base_case_reproduce_the_base_case() -> None:
         if name == "abroad_pension_count_ratio_trend_women":
             continue
         assert trends[name] == pytest.approx(base.at_start(name)), name
+    assert trends["new_pension_trend_men"] == pytest.approx(-0.0034)
+    assert trends["new_pension_trend_men"] == trends_until(2024)["new_pension_trend_men"]
 
 
 def test_every_start_year_has_all_six_trends_from_its_own_data(plan: Plan) -> None:

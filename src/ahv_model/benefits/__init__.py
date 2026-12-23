@@ -340,6 +340,7 @@ def run_benefits(
         current_law,
         PensionerCounts(count_switzerland, abroad.count, under_current_law),
         pension[0],
+        levels.by_income[:, MEN] / levels.by_income[0, MEN],
     )
     # Old-age pensions in December by group: men and women in Switzerland, then abroad, then the
     # contribution years of who migrates in addition (decision C-6.6).
