@@ -174,7 +174,7 @@ def run_finance(parameters: ResolvedParameters, yearly: pd.DataFrame) -> pd.Data
     rate = nominal_return(parameters["fund_real_return"], parameters["inflation"])
     debt_rate = nominal_return(parameters["fund_debt_real_interest"], parameters["inflation"])
     iv_debt = iv_debt_path(parameters.at_start("iv_debt_to_ahv"), parameters["iv_debt_repayment"])
-    tied_up = parameters["fund_tied_up_share"] * expenditure
+    tied_up = parameters["fund_tied_up_contribution_share"] * yearly["contributions"].to_numpy()
     account = carry_fund_forward(
         parameters.at_start("fund_start"),
         iv_debt,

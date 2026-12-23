@@ -299,8 +299,10 @@ den Steigungen je Posten und zum Drift der Beiträge rechnen Funktionen in `src/
     Ihr Bestand wuchs 2015–2025 viel stärker als ihr Treiber (Altersrenten der Männer im Ausland mal Sterberate),
     wohl wegen der früheren Gastarbeiter (Kapitel [Leistungen](c-leistungen.qmd#sec-grenzen-hinterlassene)). Die
     Witwen in der Schweiz folgen ihrem Treiber. In Franken ist dieser Teil der grösste Posten der Drift.
-  - *Kinderrenten* wachsen in der Statistik stärker als der Treiber: Je 100 Altersrenten gab es 2015 1,10 und 2025 1,35
-    Kinderrenten; der Anteil der Kinder an der Bevölkerung erklärt das nicht.
+  - *Kinderrenten:* Je 100 Altersrenten gab es 2015 1,10 und 2025 1,35 Kinderrenten; der Anteil der Kinder an der
+    Bevölkerung erklärt das nicht, die spätere Vaterschaft schon. Seit [Entscheid
+    C-2.10](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10) zählt das Modell in der Schweiz die Kinder aus den
+    Geburten nach Alter der Eltern, im Ausland bleibt der alte Treiber.
   - *Zusatzrenten für Ehepartner* sinken in der Statistik schneller als die Zahl der Fälle, weil die Höhe je Fall in
     Minimalrenten sinkt; das Modell nimmt die Zahl. Deren Abgangsrate ist am Zeitraum 2015–2025 selbst gemessen
     ([Entscheid C-2.7 (Zusatzrenten für Ehepartner)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-7));

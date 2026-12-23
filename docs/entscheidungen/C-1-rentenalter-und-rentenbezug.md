@@ -604,6 +604,7 @@ Fenster ab 62 und eigener Rentenhöhe.
 3. Vor dem Referenzalter beziehen 5,6 Prozent der Frauen. In den Jahrgängen 1961 bis 1969 sind es seit dem 1. Januar
    2025, wenn die kleineren Kürzungen beginnen, 8 Prozent und ab 2028 10 Prozent.
 4. Eine vorbezogene Rente ist so hoch wie bei den Männern (0,74 der Neurente), in der Übergangsgeneration 0,81.
+5. Sinkt das Referenzalter, bleibt der Vorbezug der Übergangsgeneration ab 62 Jahren. Beim Referenzalter 62 gibt es keinen mehr.
 
 **Begründung:** Die Statistik nach Alter zählt ab 65 Jahren auch Frauen, die im Rentenalter eine Witwenrente statt einer
 Altersrente beziehen. Das steht in ihrer Anmerkung. Die Statistik nach Rentenart zählt sie bei den Witwen. Die Differenz
@@ -665,7 +666,11 @@ diese Jahre im Basisjahr. Das gilt für ein anderes Referenzalter und für einen
 
 1. Bleibt das Mindestalter bei 63 Jahren, bezieht ein Vorbezüger bei Referenzalter 66 drei statt zwei Jahre vorher.
 2. Ein neuer Satz gilt für neue Vorbezüge. Er wirkt ab dem Jahrgang, der ein Jahr nach der Änderung 65 wird.
-3. Frauen der Jahrgänge 1961 bis 1969 behalten ihre eigenen Sätze (Art. 40c AHVG).
+3. Der neue Satz ändert auch die vorbezogene Rente selbst, vom ersten Tag an. Wer vor der Änderung begonnen hat, behält
+   den alten.
+4. Fällt ein Vorbezug weg, weil das Referenzalter sinkt, kommt seine Kürzung zum alten Satz zurück. Gibt es ab dem
+   Referenzalter 63 keinen Vorbezug mehr, ändert der Satz nichts.
+5. Frauen der Jahrgänge 1961 bis 1969 behalten ihre eigenen Sätze (Art. 40c AHVG).
 
 **Begründung:** Das Gesetz kürzt linear, 6,8 Prozent je Jahr. Dann ist die Summe aller Kürzungen der Satz mal die Jahre im
 Vorbezug, gleich wer wie lange vorbezieht. Das Modell zahlt den Vorbezügern im längeren Fenster ein ganzes Jahr mehr,
@@ -674,7 +679,12 @@ auslöst. Nach Art. 40a Abs. 2 AHVG sind die Sätze einheitlich, er trifft also 
 behalten den alten Satz, so sieht es auch der Entwurf zur Reform AHV 2030 vor (Übergangsbestimmung e).
 
 Die Vorbezüger haben vor der Kürzung etwas tiefere Renten als die übrigen (0,86 der Neurente). Das folgt aus der Statistik:
-Ihre Renten sind 0,74 der Neurente, und zwei Jahre Vorbezug kürzen um 13,6 Prozent.
+Ihre Renten sind 0,74 der Neurente, und zwei Jahre Vorbezug kürzen um 13,6 Prozent. Bei einem Satz von 4 Prozent sind es
+0,79 der Neurente.
+
+Die Reform AHV 2030 zeigt, ob das passt. Das BSV rechnet mit einem Satz von 4,3 Prozent im Mittel ab 2031 und nennt für 2031
+bis 2040 3, 8, 19, 29, 40, 50, 60, 70, 80 und 90 Mio. Franken. Das Modell gibt mit der Zählweise des BSV 5, 16, 25, 33, 42, 49, 58,
+65, 74 und 81 Mio., zusammen 446 statt 449. Ohne Punkt 3 wären es nur 294.
 
 **Quellen:**
 
@@ -686,13 +696,16 @@ Ihre Renten sind 0,74 der Neurente, und zwei Jahre Vorbezug kürzen um 13,6 Proz
 
 - Vom längeren Fenster nur die Hälfte zählen: widerspricht den Renten, die das Modell im Fenster zahlt.
 - Den neuen Satz sofort für alle: Laufende Vorbezüge behalten ihren Satz.
-- Den neuen Satz erst nach zwei Jahren: genau nach dem Entwurf, aber die Reihe des BSV zu AHV 2030 passt besser zu einem Jahr.
+- Den neuen Satz ab 65 erst nach zwei Jahren: So wäre es, wenn alle mit 63 begännen. Die Summe wäre 403 statt 446 Mio., und die Reihe
+  des BSV ist 449.
+- Die vorbezogene Rente unter 65 Jahren beim alten Satz lassen: Es fehlte ein Drittel der Kosten.
 
 **Wirkung:** Ohne Reform keine. Mit Referenzalter 66 stehen die Renten etwas tiefer, mit einem tieferen Kürzungssatz kosten
 auch die heutigen Vorbezüge mehr.
 
-**Im Modell:** Gleichung `@eq-kuerzung` im Kapitel «Leistungen», Schalter `early_cut_by_years_drawn`. Code
-`src/ahv_model/benefits/pension_level.py`, Funktion `cut_for_years_drawn`.
+**Im Modell:** Gleichungen `@eq-kuerzung` und `@eq-hoehe-vorbezug-satz` im Kapitel «Leistungen», Schalter
+`early_cut_by_years_drawn`. Code `src/ahv_model/benefits/pension_level.py`, Funktionen `cut_for_years_drawn` und
+`change_of_early_level`.
 
 **Regler:** nein; der Satz selbst hat einen Regler (`early_withdrawal_reduction_rate`).
 

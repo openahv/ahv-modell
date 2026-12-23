@@ -340,7 +340,7 @@ Wissen geschätzt?
 **Entscheid:** Nach derselben Regel wie im Basisfall, aber nur mit Daten bis zum Startjahr, und die Trends des
 Basisfalls laufen als Variante.
 
-1. Neurente: mittlere Veränderung der letzten fünf Jahre bis zum Startjahr; Renten im Ausland: Ausgleichsgerade der
+1. Neurente: mittlere Veränderung der letzten fünf Jahre bis zum Startjahr (bei den Männern höchstens bis 2024); Renten im Ausland: Ausgleichsgerade der
    elf Jahre bis zum Startjahr ([Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6)).
 2. Fehlen Daten vor dem Startjahr, gälte der Trend des Basisfalls, mit Eintrag in der Liste «Wissen von 2026»; die
    Daten reichen bis 2001, kein Trend fällt zurück.

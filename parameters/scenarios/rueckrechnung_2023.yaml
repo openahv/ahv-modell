@@ -272,6 +272,27 @@ overrides:
       - {id: entscheid_v_2_1, at: "Entscheid V-2.1"}
     rationale: Wie bei den Männern; 2023 bis 2025 stieg die Zahl von 12 668 auf 12 881.
 
+  labour_volume_growth_start_men:
+    kind: assumption
+    set_by: KI (Claude)
+    value: 0.004433
+    sources:
+      - {id: bfs_ets_erwerbstaetige_vzae, at: "INDICATORS_HRCHY «P», GENDER_DE «Männer», UNIT_MES «UM_2», FREQ «Q», PERIOD «2022-Q4», «2023-Q1», «2023-Q4» und «2024-Q1»"}
+      - {id: entscheid_c_5_8, at: "Entscheid C-5.8"}
+    rationale: >-
+      Wachstum der Vollzeitstellen im Startjahr 2023 nach der Erwerbstätigenstatistik, gerechnet wie im Basisfall für
+      2025 (Skript scripts/erwerbsvolumen_vorjahr.py).
+
+  labour_volume_growth_start_women:
+    kind: assumption
+    set_by: KI (Claude)
+    value: 0.022301
+    sources:
+      - {id: bfs_ets_erwerbstaetige_vzae, at: "INDICATORS_HRCHY «P», GENDER_DE «Frauen», UNIT_MES «UM_2», FREQ «Q», PERIOD «2022-Q4», «2023-Q1», «2023-Q4» und «2024-Q1»"}
+      - {id: entscheid_c_5_8, at: "Entscheid C-5.8"}
+    rationale: >-
+      Wie bei den Männern.
+
   cross_border_commuters_men:
     kind: assumption
     set_by: KI (Claude)

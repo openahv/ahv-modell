@@ -315,11 +315,11 @@ des Bundes gibt es nicht: Der Jahresbericht 2024 zur Forschung des BSV nennt kei
 **Frage:** Wie entwickelt sich die Höhe der Neurenten bis 2040?
 
 **Entscheid:** Die Neurente der 65-Jährigen in Minimalrenten folgt je Geschlecht bis 2040 der mittleren jährlichen
-Veränderung der Jahre 2020 bis 2025 in der AHV-Statistik.
+Veränderung über fünf Jahre in der AHV-Statistik, bei den Männern bis 2024, bei den Frauen bis 2025.
 
 1. Start Dezember 2025: Männer 1,591, Frauen 1,457 Minimalrenten.
-2. Trend: Männer −0,0036, Frauen −0,0030 Minimalrenten pro Jahr, also (Wert 2025 − Wert 2020) / 5
-   ([Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6)).
+2. Trend: Männer −0,0034 (Wert 2024 − Wert 2019, geteilt durch 5), Frauen −0,0030 (Wert 2025 − Wert 2020) Minimalrenten
+   pro Jahr ([Entscheid C-3.6 (Wie Trends gerechnet werden)](C-3-hoehe-der-altersrenten.md#c-3-6)).
 3. Letztes Jahr des Trends ist 2040; danach gilt
    [Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](C-3-hoehe-der-altersrenten.md#c-3-7).
 
@@ -327,10 +327,11 @@ Veränderung der Jahre 2020 bis 2025 in der AHV-Statistik.
 Beitragslücken, nicht über die Rentenformel
 ([Entscheid C-3.1 (Renten je Jahrgang in Minimalrenten)](C-3-hoehe-der-altersrenten.md#c-3-1)). Den Trend der
 Statistik fortzuschreiben, ist die Bauweise des Basismodells des BSV für seine Durchschnittsrenten. Fünf Jahre geben
-die jüngste Zusammensetzung wieder. Die Rechnung: Die Rente der 65-jährigen Männer lag 2020 bei 1’906,73 Franken, bei
-einer Minimalrente von 1’185 Franken also 1,6091 Minimalrenten; 2025 bei 1,5912. (1,5912 − 1,6091) / 5 = −0,0036. Bei
-den Frauen 1,4720 und 1,4570, also −0,0030. Die 65-jährigen Frauen von 2025 gehören zum Jahrgang 1960 mit dem
-Referenzalter 64; AHV 21 verzerrt diese Reihe nicht. Der Trend endet 2040, am Horizont der Finanzperspektiven des
+die jüngste Zusammensetzung wieder. Die Rechnung: Die Rente der 65-jährigen Männer lag 2019 bei 1’912,43 Franken, bei
+einer Minimalrente von 1’185 Franken also 1,6139 Minimalrenten; 2024 bei 1,5971. (1,5971 − 1,6139) / 5 = −0,0034. Bei
+den Frauen 2020 1,4720 und 2025 1,4570, also −0,0030. Die 65-jährigen Frauen von 2025 gehören zum Jahrgang 1960 mit dem
+Referenzalter 64; AHV 21 verzerrt ihre Reihe nicht. Bei den Männern verzerrt es das Jahr 2025, weil ihre Frauen später
+beziehen ([Entscheid C-3.12 (Spätere Kürzung der Ehemänner)](C-3-hoehe-der-altersrenten.md#c-3-12)). Der Trend endet 2040, am Horizont der Finanzperspektiven des
 BSV: Ein linearer Trend ohne Ende ist nicht haltbar, und wie lange er anhält, weiss niemand.
 
 Eine Neurente aus der Beitragsdauer, gerechnet aus den Jahren in der Schweiz zwischen 21 und 64, hätte die
@@ -345,9 +346,9 @@ BFS nur den Wanderungssaldo.
 **Quellen:**
 
 - `bfs_ahv_renten_alter` (BFS, AHV-Renten in der Schweiz nach Alter), Fundstelle: Würfel px-x-1305000000_103,
-  Renten-Mittelwert in Franken, Alter 65 Jahre, Männer und Frauen, 2020 und 2025.
+  Renten-Mittelwert in Franken, Alter 65 Jahre, Männer 2019 und 2024, Frauen 2020 und 2025.
 - `rentenanpassung_2019` und `rentenanpassung_2025` (Fedlex, Verordnungen zur Rentenanpassung), Fundstelle: je Art. 3
-  (Minimalrente 1’185 und 1’260 Franken).
+  (Minimalrente 1’185 und 1’260 Franken). Minimalrente 2024 von 1’225 Franken: Parameter `minimum_pension`.
 - `bsv_basismodell_2025_methodenbeschrieb` (BSV, Methodenbeschrieb zum Basismodell), Fundstelle: S. 13,
   Gleichung (2.3) (Trend der Durchschnittsrente, in ersten Differenzen geschätzt).
 
@@ -359,6 +360,8 @@ BFS nur den Wanderungssaldo.
 - Strukturfaktor schon vor 2040 (Neurente wächst um 0,1 oder 0,41 Prozent pro Jahr schneller): 25 Jahre Statistik
   zeigen keinen solchen Anstieg; Wirkung unten.
 - Trend bis 2055 oder ohne Ende: Ein linearer Trend über Jahrzehnte ist nicht haltbar; Wirkung unten.
+- Trend der Männer mit dem Jahr 2025 (−0,0036): zählte einen einmaligen Effekt von AHV 21 fünfzehn Jahre lang fort. Der Fonds läge
+  2070 rund 2 Prozentpunkte einer Jahresausgabe höher.
 
 **Wirkung:** Ausgaben gegenüber dem Basisfall, wenn nur diese Annahme anders ist (Methodenbericht, Kapitel
 «Leistungen», Tabelle der Alternativen; gerechnet von `uv run ahv build-docs`):
@@ -400,7 +403,8 @@ Sozialversicherungen (BSV) legt für dieselbe oder die nächstverwandte Grösse 
 
 1. Die Trendbasis enthält keine Wirkung von AHV 21, die das Modell selbst rechnet. Ist das Jahr 2025 so verzerrt,
    kommt die Steigung aus den Jahren bis 2024, und der beobachtete Wert 2025 ist der Startwert.
-2. Neurente in der Schweiz: erste Differenzen (Mittel der jährlichen Veränderungen) wie das Basismodell des BSV.
+2. Neurente in der Schweiz: erste Differenzen (Mittel der jährlichen Veränderungen) wie das Basismodell des BSV, bei den
+   Männern über 2019 bis 2024, bei den Frauen über 2020 bis 2025.
 3. Renten im Ausland: Ausgleichsgerade, bei den Männern durch 2015 bis 2025, bei den Frauen durch 2015 bis 2024.
 
 **Begründung:** «Linearer Trend» heisst üblicherweise kleinste Quadrate über alle Jahre. Ein einzelnes Jahr wiegt dann
@@ -418,8 +422,10 @@ Die Bedingung zu AHV 21 verhindert, dass eine Wirkung doppelt zählt. AHV 21 sen
 Schweiz und im Ausland; das Modell rechnet diese Wirkung selbst über das Referenzalter. Ob sie sich im Verhältnis
 aufhebt, lässt sich nicht trennen, weil das Alter der Beziehenden im Ausland nicht publiziert ist. Darum kommt die
 Steigung der Frauen aus den Jahren 2015 bis 2024. Mit dem Jahr 2025 wäre die Steigung der Rentensumme gerundet
-dieselbe (0,00020 statt 0,00018) und jene der Zahl −0,0033 statt −0,0032. Bei der Neurente ist die Bedingung erfüllt:
-Die 65-jährigen Frauen von 2025 haben Jahrgang 1960.
+dieselbe (0,00020 statt 0,00018) und jene der Zahl −0,0033 statt −0,0032. Bei der Neurente der Frauen ist die Bedingung
+erfüllt: Die 65-jährigen Frauen von 2025 haben Jahrgang 1960. Bei den Männern ist sie es nicht: Seit das Modell die spätere
+Kürzung der Ehemänner rechnet ([Entscheid C-3.12](C-3-hoehe-der-altersrenten.md#c-3-12)), steckt in ihrer Neurente von 2025 eine
+Wirkung von AHV 21 von rund 0,3 Prozent. Darum endet ihr Trend 2024.
 
 **Quellen:**
 
@@ -428,18 +434,20 @@ Die 65-jährigen Frauen von 2025 haben Jahrgang 1960.
 - `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit` (BFS, AHV-Renten nach Rententyp und Wohnsitz), Fundstelle: Würfel
   px-x-1305000000_101, Altersrenten nach Wohnsitzstaat und Geschlecht, Anzahl Renten und Rentensumme, 2015 bis 2025.
 - `bfs_ahv_renten_alter` (BFS, AHV-Renten in der Schweiz nach Alter), Fundstelle: Würfel px-x-1305000000_103,
-  Renten-Mittelwert, Alter 65 Jahre, 2020 bis 2025.
+  Renten-Mittelwert, Alter 65 Jahre, 2019 bis 2025.
 
 **Verworfene Alternativen:**
 
 - Gerade durch zwei Endpunkte für alle Trends: Zwei einzelne Jahre bestimmen die Steigung; bei den Renten im Ausland
   wären es 0,0019 und 0,0003 statt 0,0018 und 0,0002 (Rentensumme), und die Ausgaben lägen höher.
-- Ausgleichsgerade auch für die Neurente (−0,0039 und −0,0028): weicht von der ausdrücklichen Methode des BSV ab und
+- Ausgleichsgerade auch für die Neurente (−0,0028 bei beiden): weicht von der ausdrücklichen Methode des BSV ab und
   erschwert die Überleitung; Wirkung unten.
+- Den Wert der Männer von 2025 um die Wirkung von AHV 21 zurückrechnen statt weglassen: ergibt −0,0046 und stützt sich auf eine
+  eigene Rechnung des Modells statt auf die Statistik.
 - Erste Differenzen auch für die Renten im Ausland: Das Modell führt dort eine andere Grösse als das BSV.
 - Trend der Frauen im Ausland mit dem Jahr 2025: zählte die Wirkung von AHV 21 doppelt.
 
-**Wirkung:** Neurente mit der Ausgleichsgeraden 2020–2025: Ausgaben −0,01 Prozent (2040), −0,03 (2070), −0,04 (2130),
+**Wirkung:** Neurente mit der Ausgleichsgeraden (gerechnet mit den Jahren 2020–2025, noch nachzuführen): Ausgaben −0,01 Prozent (2040), −0,03 (2070), −0,04 (2130),
 15 von 15 Jahren innerhalb ±1 Prozent neben dem BSV (Methodenbericht, Kapitel «Leistungen», Tabelle der
 Alternativen; gerechnet von `uv run ahv build-docs`). Die Wahl der Jahre bei den Frauen im Ausland ändert die
 Ausgaben nicht (Kapitel «Leistungen», Abschnitt «Altersrenten ins Ausland»).
@@ -945,10 +953,10 @@ höheres Referenzalter spart etwas weniger.
 **Frage:** Was ändert ein höherer Plafond für Ehepaare an der Wirkung der Gutschriften und an der späteren Kürzung der Ehemänner?
 
 **Entscheid:** Ohne Plafond geben die Gutschriften der Neurente 0,031 Minimalrenten mehr als heute. Dazwischen wächst ihre
-Wirkung in gerader Linie. Die spätere Kürzung der Ehemänner wird im gleichen Mass kleiner, wie ein höherer Plafond die
-Kürzung aufhebt.
+Wirkung wie die Kosten des Plafonds. Die spätere Kürzung der Ehemänner wird im gleichen Mass kleiner.
 
-1. Der Teil der Gutschriften ist 0,0464 Minimalrenten beim Plafond von 150 Prozent und 0,0774 bei 200 Prozent.
+1. Der Teil der Gutschriften ist 0,0464 Minimalrenten beim Plafond von 150 Prozent, 0,0693 bei 175 und 0,0774 bei 200 Prozent.
+   So viel fällt nach der Anhebung durch den Plafond weg, wenn die Gutschriften wegfallen.
 2. Der Faktor der späteren Kürzung ([Entscheid C-3.12 (Spätere Kürzung der
    Ehemänner)](C-3-hoehe-der-altersrenten.md#c-3-12)) gilt hoch eins minus den aufgehobenen Teil.
 3. Jeder Hebel allein und der Basisfall ändern sich durch Punkt 1 nicht.
@@ -956,9 +964,13 @@ Kürzung aufhebt.
 **Begründung:** Von 434’000 Ehepaaren mit zwei Altersrenten sind 384’000 plafoniert. Bei ihnen ändern Gutschriften nichts,
 weil beide Renten zusammen schon am Höchstbetrag stehen. Der Bundesrat sagt dasselbe: 92 Prozent der Paare haben
 Gutschriften, bei 70 Prozent davon ohne Wirkung. Fällt der Plafond weg, wirken die Gutschriften auch bei ihnen. Schafft man
-sie gleichzeitig ab, spart die AHV darum mehr als bisher gerechnet. Zwischen 150 und 200 Prozent folgt die Wirkung dem
-Anteil der Paare, die nicht mehr plafoniert sind. Eine gerade Linie weicht von der Rechnung mit der Rentenformel höchstens
-9 Prozent ab.
+sie gleichzeitig ab, spart die AHV darum mehr als bisher gerechnet.
+
+Zwischen 150 und 200 Prozent folgt die Wirkung dem Anteil der Paare, die nicht mehr plafoniert sind. Eine Rechnung mit der
+Rentenformel und den Einkommen der Ehepaare gibt bei 160, 170, 180 und 190 Prozent 25, 53, 77 und 93 Prozent der ganzen
+Wirkung. Die Kosten des Plafonds, die der Bundesrat nennt, liegen bei 36, 64, 82 und 94 Prozent. Die Formel dafür (`@eq-plafond-form`)
+weicht für die Gutschriften höchstens 10 Prozentpunkte ab, eine gerade Linie 17. Mit einer geraden Linie hätte zudem ein
+Plafond von 200 statt 195 Prozent den Fonds erhöht, sobald die Gutschriften wegfallen. Das kann nicht sein.
 
 Die spätere Kürzung der Ehemänner ist zum grössten Teil der Plafond, der erst mit der Rente der Frau beginnt. Gibt es
 keinen Plafond mehr, kommt auch nichts später.
@@ -968,11 +980,16 @@ keinen Plafond mehr, kommt auch nichts später.
 - `bsv_ahv_statistik_2025` (AHV-Statistik 2025), S. 8: 384’000 von 434’000 Ehepaaren plafoniert.
 - `ahvg_2026` (AHVG), Art. 29sexies Abs. 3, Art. 34 und Art. 35.
 - Antwort des Bundesrates auf die Anfrage 05.1143, S. 3 (92 und 70 Prozent), noch ins Quellenverzeichnis aufzunehmen.
+- `bfs_ahv_t09_3_einkommen_paare` (BFS, AHV-Statistik, Tabelle T9.3), Dezember 2025: massgebende Einkommen der Ehepaare für die
+  Rechnung mit der Rentenformel.
+- `br_botschaft_ehepaarinitiative_2025` (Botschaft des Bundesrates zur Volksinitiative, 2025), S. 57, Tabellen 16 und 17.
 
 **Verworfene Alternativen:**
 
 - Die Wirkung der Gutschriften unabhängig vom Plafond: rechnet die gemeinsame Wirkung beider Hebel zu klein.
-- Die Form der Kosten des Plafonds (`couple_cap_form`) auch für die Gutschriften: weicht doppelt so stark ab.
+- Eine gerade Linie zwischen 150 und 200 Prozent: weicht stärker von der Rentenformel ab und gibt nahe bei 200 Prozent ein
+  falsches Vorzeichen.
+- Den Wegfall der Gutschriften vor der Anhebung durch den Plafond abziehen: Der Plafond höbe ihn noch einmal an.
 
 **Wirkung:** Nur wenn der Plafond höher ist als heute und zugleich die Gutschriften oder das Bezugsalter der Frauen
 anders sind.

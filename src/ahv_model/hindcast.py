@@ -1422,6 +1422,10 @@ RESIDENCE_CUBE = "bfs_ahv_renten_wohnsitz_staatsangehoerigkeit"
 """Source id of the cube of the AHV statistics by residence (sum and number of pensions)."""
 NEW_PENSION_YEARS = 5
 """The trend of the new pensions is the mean change of the last five years (Entscheid C-3.6)."""
+NEW_PENSION_LAST_YEAR = {"men": 2024}
+"""Last year of data for the trend of the new pensions, by sex (Entscheid C-3.6, point 1). In 2025
+the wives draw a quarter of a year later under AHV 21, so the cut of the husbands comes later and
+their new pension is higher. The model computes this itself (Entscheid C-3.12)."""
 ABROAD_YEARS = 11
 """The trends abroad are the slope through the ratios of the last eleven years (Entscheid C-3.6)."""
 TREND_DECIMALS = 4
@@ -1445,7 +1449,8 @@ def trends_until(last_year: int) -> dict[str, float]:
     * New pensions (``new_pension_trend_<sex>``): :math:`(r_s(T) - r_s(T - 5)) / 5` with the mean
       old-age pension of the 65-year-olds in Switzerland in December divided by the minimum
       pension of the year (cube ``px-x-1305000000_103``, «Renten-Mittelwert in Franken»;
-      minimum pensions of the table AHV 5.1 of the BSV; Entscheid C-3.6, point 2).
+      minimum pensions of the table AHV 5.1 of the BSV; Entscheid C-3.6, point 2). For the men
+      :math:`T` is 2024 at the latest (:data:`NEW_PENSION_LAST_YEAR`).
     * Pensions abroad (``abroad_pension_ratio_trend_<sex>`` for the sum,
       ``abroad_pension_count_ratio_trend_<sex>`` for the number): slope of the least-squares
       line through the ratio abroad to Switzerland of the old-age pensions in the eleven years
@@ -1476,7 +1481,8 @@ def trends_until(last_year: int) -> dict[str, float]:
     trends: dict[str, float] = {}
     for sex, cube_sex in CUBE_SEXES.items():
         level = {}
-        for year in (last_year - NEW_PENSION_YEARS, last_year):
+        last = min(last_year, NEW_PENSION_LAST_YEAR.get(sex, last_year))
+        for year in (last - NEW_PENSION_YEARS, last):
             cell = {
                 **TOTAL_NATIONALITY,
                 "Geschlecht": cube_sex,
@@ -1485,7 +1491,7 @@ def trends_until(last_year: int) -> dict[str, float]:
                 "Jahr": str(year),
             }
             level[year] = float(ages.select(cell)) / float(minimum[year])
-        change = (level[last_year] - level[last_year - NEW_PENSION_YEARS]) / NEW_PENSION_YEARS
+        change = (level[last] - level[last - NEW_PENSION_YEARS]) / NEW_PENSION_YEARS
         trends[f"new_pension_trend_{sex}"] = round(change, TREND_DECIMALS)
         years = np.arange(last_year - ABROAD_YEARS + 1, last_year + 1)
         for name, unit in (

@@ -86,6 +86,46 @@ def test_claims_by_hand() -> None:
     assert claims(parameters, children, ages, np.array([18.0]))[0] == pytest.approx(2)
 
 
+def with_lever(name: str, value: float) -> ResolvedParameters:
+    """The base case with another value from 2030 on."""
+    parameters = inputs()
+    path = np.where(parameters.years >= 2030, value, parameters[name])
+    return replace(parameters, values={**parameters.values, name: path})
+
+
+def test_the_pension_of_a_child_follows_the_new_pension_of_the_men() -> None:
+    """Forty percent of the pension by income (Art. 35ter AHVG): the new pension of the men falls by
+    0.0034 of 1.5912 a year up to 2040, together 3.2 percent, and so does each children's pension."""
+    fixed = replace(
+        inputs(),
+        values={
+            **inputs().values,
+            "child_pension_follows_new_pension": np.zeros(len(inputs().years)),
+            "amounts_from_two_year_ends": np.zeros(len(inputs().years)),
+        },
+    )
+    moving = replace(
+        fixed,
+        values={**fixed.values, "child_pension_follows_new_pension": np.ones(len(inputs().years))},
+    )
+
+    def per_child(parameters: ResolvedParameters) -> np.ndarray:
+        yearly = run(parameters).yearly
+        return (yearly["child_pensions"] - yearly["spouse_supplements"]).to_numpy()
+
+    ratio = per_child(moving) / per_child(fixed)
+    assert ratio[2030 - 2025] == pytest.approx(1 - 5 * 0.0034 / 1.5912, abs=1e-5)
+    assert ratio[2040 - 2025] == pytest.approx(1 - 15 * 0.0034 / 1.5912, abs=1e-5)
+
+
+def test_neither_the_cap_nor_the_cut_of_early_drawing_touches_the_pension_of_a_child() -> None:
+    """Both change the pension that is paid, not the one that belongs to the income."""
+    before = base().yearly["child_pensions"]
+    for name, value in (("couple_pension_cap_factor", 2.0), ("early_withdrawal_reduction_rate", 0)):
+        after = run(with_lever(name, value)).yearly["child_pensions"]
+        assert after.to_numpy() == pytest.approx(before.to_numpy()), name
+
+
 def test_a_reference_age_of_66_ends_a_quarter_of_the_childrens_pensions() -> None:
     """Births by age of the parents: 23 to 25 percent of the children have a parent in the first
     year after 65 (counter-check: 21 to 24 percent). Without a reform nothing changes."""

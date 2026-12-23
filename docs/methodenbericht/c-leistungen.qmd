@@ -256,8 +256,8 @@ Vorbezüger an den Rentnerinnen und Rentnern eines Jahrgangs sind die Neurenten 
 erreicht, um
 
 $$
-\kappa_s(t) = \rho(t)\,\bigl((1 - \lambda)\,\Delta + \gamma\,\omega_s\,e\bigr)
-  + \gamma\,\omega_s\,n^V_0\,\bigl(\tilde\rho_s(t) - \rho(t_0)\bigr), \qquad
+\kappa_s(t) = \rho(t)\,(1 - \lambda)\,\Delta
+  + \gamma\,\omega_s\,\bigl(\tilde\rho_s(t)\,(n^V_0 + e) - \rho(t_0)\,n^V_0\bigr), \qquad
 \gamma = \frac{\varepsilon^{\text{Vor}}_m}{1 - \rho(t_0)\,n^V_0}
 $$ {#eq-kuerzung}
 
@@ -266,7 +266,20 @@ enthalten (Funktion `cut_for_years_drawn`). $\gamma$ = 0,86 ist die Rente der Vo
 Neurente. Ein neuer Satz gilt nur für neue Vorbezüge: $\tilde\rho_s(t) = \rho(t - 1)$, weil der Jahrgang, der in $t$ 65 Jahre
 alt wird, vorher bezogen hat. Frauen der Übergangsgeneration haben eigene Sätze (Art. 40c AHVG), für sie bleibt
 $\tilde\rho_w = \rho(t_0)$. Die Kürzung geht mit der Neurente in den Jahrgang ein und bleibt ihm ein Leben lang. Ohne
-Reform ist $\kappa = 0$.
+Reform ist $\kappa = 0$. Schliesst ein tieferes Referenzalter das Fenster ($e = -n^V_0$), bezieht niemand mehr vor, und der Satz
+ändert nichts.
+
+Wer vorbezieht, hat die Kürzung vom ersten Tag an. Unter 65 Jahren ist eine vorbezogene Rente darum mit einem neuen Satz
+
+$$
+\varepsilon_s(a, t) = \varepsilon^{\text{Vor}}_s\,\frac{1 - \rho(t_B)\,n^V_0}{1 - \rho(t_0)\,n^V_0}, \qquad
+t_B = \max\bigl(t - \max(a - (65 - n^V_0),\ 0),\ t_0\bigr)
+$$ {#eq-hoehe-vorbezug-satz}
+
+mal die Neurente (Funktion `change_of_early_level`). $t_B$ ist das Jahr, in dem der Vorbezug begann. Wer vor der Änderung
+begonnen hat, behält den alten Satz. Zur Probe die Reform AHV 2030 mit einem Satz von 4,3 Prozent ab 2031: Das BSV nennt für 2031 bis
+2040 zusammen 449 Mio. Franken Mehrausgaben (Quelle `bsv_ahv2030_erlaeuternder_bericht_2026`, S. 139). Das Modell kommt mit
+der Zählweise des BSV, der Bestand im Dezember für das ganze Jahr, auf 446 Mio. (Test `tests/test_early_cut.py`).
 
 **Woraus die Wirkung besteht.** Die Wirkung auf den Fonds ist die Summe von fünf Teilen, Jahr für Jahr: die eingesparten
 Renten ($-\Delta A$), die zusätzlichen Beiträge ($\Delta C$), der Bundesbeitrag, der als fester Anteil $\alpha$ der
@@ -378,12 +391,15 @@ Bezug folgt dem tieferen Referenzalter ganz, unabhängig von $\lambda$: Wer aufs
 AHVG). Die Erwerbsquoten folgen zum Anteil $\lambda$, wie bei einer Erhöhung. Das Fenster des Vorbezugs ändert sich um $e = (1 - \mu)\Delta$, höchstens bis es
 sich schliesst; @eq-kuerzung gilt mit $\lambda = 1$ und gibt den Neurenten den Teil der Kürzung zurück, der mit dem kürzeren Fenster wegfällt.
 
-Unter 65 Jahren rechnet das Modell mit der Rentenhöhe der Vorbezüge von 2025 ($\varepsilon^{\text{Vor}}_s$, @eq-rente-jahrgang). Wer ab dem tieferen
+In der Übergangsgeneration der Frauen schliesst sich das Fenster erst nach ihren eigenen $n_c$ Jahren (@eq-vorbezug-uebergang), also so weit, dass sie frühestens
+mit 62 Jahren beziehen (Art. 40c AHVG). An der Kürzung @eq-kuerzung ändert das nichts.
+
+Unter 65 Jahren rechnet das Modell mit der Rentenhöhe der Vorbezüge ($\varepsilon_s$, @eq-hoehe-vorbezug-satz). Wer ab dem tieferen
 Referenzalter bezieht, ist aber nicht gekürzt. Mit $d = a - a^R$, dem Gewicht $u^{\beta}(d)$ und der Quote $v_s$ des Vorbezugs ist darum bei einem tieferen
 Referenzalter
 
 $$
-r_s(a, t) = r^N_s(t)\,\bigl(\phi + (1 - \phi)\,\varepsilon^{\text{Vor}}_s\bigr) \quad (a < 65), \qquad
+r_s(a, t) = r^N_s(t)\,\bigl(\phi + (1 - \phi)\,\varepsilon_s(a, t)\bigr) \quad (a < 65), \qquad
 \phi = \frac{u^{\beta}(d)\,\beta_s(0)}{u^{\beta}(d)\,\beta_s(0) + \bigl(1 - u^{\beta}(d)\bigr)\,v_s}
 $$ {#eq-senkung-hoehe}
 
@@ -567,8 +583,8 @@ r_w(a, t) = r^{N}_w(t)\,\bigl(\phi + (1 - \phi)\,\varepsilon_c\bigr) \quad (a < 
 r_w(a, t) \leftarrow z_{\text{Ü}}\, r_w(a, t) \quad (a \ge 65,\ \text{Übergangsgeneration, ab } t_0 + 1)
 $$ {#eq-hoehe-vorbezug-frauen}
 
-  mit $\varepsilon_c = \varepsilon_{\text{Ü}}$ = 0,81 in der Übergangsgeneration (ab 2025) und $\varepsilon^{\text{Vor}}_m$ = 0,74 wie bei den
-  Männern in den übrigen Jahrgängen, weil die Kürzung dieselbe ist. Im Basisjahr trifft $\varepsilon(t_0)$ die Rentensumme
+  mit $\varepsilon_c = \varepsilon_{\text{Ü}}$ = 0,81 in der Übergangsgeneration (ab 2025) und $\varepsilon_m(a, t)$ wie bei den
+  Männern (0,74, mit einem neuen Satz nach @eq-hoehe-vorbezug-satz) in den übrigen Jahrgängen, weil die Kürzung dieselbe ist. Im Basisjahr trifft $\varepsilon(t_0)$ die Rentensumme
   unter 65 Jahren. $z_{\text{Ü}}$ = 1,002: In diesen Jahrgängen beziehen mehr Frauen vor, aber mit kleinerer Kürzung.
 - **Regel ohne diese Trennung** (Schalter `women_take_up_rule` = 0, nur für den Vergleich): Die Vorbezugsquote folgt jener
   der Männer im Verhältnis der Personen eines Jahrgangs, die vorbeziehen (7100 Frauen, 8600 Männer; AHV-Statistik 2025,
@@ -595,7 +611,7 @@ Funktion `pension_by_cohort`):
 
 $$
 r_s(a + 1, t + 1) = \min\bigl(f_{\max},\ r_s(a, t)\, \gamma^{\text{Alt}}_s(a)\bigr) \quad (a \ge 65), \qquad
-r_s(65, t) = r^{N}_s(t), \qquad r_s(a, t) = \varepsilon^{\text{Vor}}_s\, r^{N}_s(t) \quad (a < 65)
+r_s(65, t) = r^{N}_s(t), \qquad r_s(a, t) = \varepsilon_s(a, t)\, r^{N}_s(t) \quad (a < 65)
 $$ {#eq-rente-jahrgang}
 
 Keine Durchschnittsrente eines Jahrgangs steigt über die Maximalrente $f_{\max}$ (zwei Minimalrenten, Art. 34 Abs. 3
@@ -659,7 +675,7 @@ noch der Rest später: Der Faktor aus @eq-plafond-verschiebung gilt hoch $1 - h$
   Die Statistik bestätigt es: Bei den 66-Jährigen mit Schweizer Pass liegt die Durchschnittsrente seit 25 Jahren
   bei 1,59 Minimalrenten (AHV-Statistik; Kapitel [Unklarheiten und
   Streitpunkte](unklarheiten.qmd#sec-streit-neurenten)). Was sich bewegt, ist die Zusammensetzung (mehr Personen mit Beitragslücken). Die Neurente
-  folgt darum bis 2040 der mittleren jährlichen Veränderung der letzten fünf Jahre ([Entscheid C-3.5 (Neurente bis
+  folgt darum bis 2040 der mittleren jährlichen Veränderung über fünf Jahre ([Entscheid C-3.5 (Neurente bis
   2040)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-5); Funktion `trend_then_constant`); danach setzt der Strukturfaktor
   sie fort (unten):
 
@@ -667,16 +683,19 @@ $$
 r^{N}_s(t) = r^{N}_s(t_0) + \tau^{\text{N}}_s \cdot \bigl(\min(t, T) - t_0\bigr)
 $$ {#eq-neurente}
 
-  mit $r^{N}(t_0)$ = 1,591 (Männer) und 1,457 (Frauen) aus der AHV-Statistik, $\tau^{\text{N}}$ = −0,0036 und −0,0030
+  mit $r^{N}(t_0)$ = 1,591 (Männer) und 1,457 (Frauen) aus der AHV-Statistik, $\tau^{\text{N}}$ = −0,0034 und −0,0030
   pro Jahr (Parameter `new_pension_trend_men` und `…_women`), $T = 2040$.
   Die Gleichung gilt bis $T$; ab $T + 1$ gilt die Regel mit dem Strukturfaktor (unten). $\tau^{\text{N}}$ ist das
-  Mittel der jährlichen Veränderungen 2020 bis 2025, also (Wert 2025 − Wert 2020) / 5. So schätzt das Basismodell des
+  Mittel der jährlichen Veränderungen, bei den Frauen 2020 bis 2025, also (Wert 2025 − Wert 2020) / 5, bei den Männern 2019
+  bis 2024. So schätzt das Basismodell des
   BSV den Trend seiner Durchschnittsrenten: in ersten Differenzen, damit die Fortschreibung am letzten beobachteten
   Wert ansetzt (Quelle `bsv_basismodell_2025_methodenbeschrieb`, S. 13, Gleichung 2.3).
   Die übrigen Trends von Modul C sind Ausgleichsgeraden ([Entscheid C-3.6 (Wie Trends gerechnet
-  werden)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-6)); für die Neurente ergäbe sie −0,0039 und −0,0028 (Wirkung im
+  werden)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-6)); für die Neurente ergäbe sie für beide −0,0028 (Wirkung im
   Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-neurenten)). Die 65-jährigen
-  Frauen von 2025 haben Jahrgang 1960 und das Referenzalter 64; AHV 21 wirkt auf diese Reihe nicht.
+  Frauen von 2025 haben Jahrgang 1960 und das Referenzalter 64; AHV 21 wirkt auf ihre Reihe nicht. Bei den Männern hebt es den
+  Wert 2025, weil ihre Kürzung später kommt (@eq-plafond-verschiebung). Diese Wirkung rechnet das Modell selbst, darum endet ihr
+  Trend 2024.
   Nach 2040 folgt die Neurente dem Strukturfaktor $\sigma^{\text{Str}}_s(t)$ der Einkommen (Kapitel B) mit der
   Elastizität $\eta^{\text{N}}$, höchstens bis zur Maximalrente $f_{\max}$ (zwei Minimalrenten;
   [Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7); Codestelle
@@ -720,7 +739,8 @@ $$ {#eq-neurente}
   `src/ahv_model/benefits/pension_level.py`, `src/ahv_model/benefits/start_values.py`).
 - **Vor 65 Jahren** $\varepsilon^{\text{Vor}}_s$: Durchschnittsrente der unter 65-Jährigen im Dezember 2025 im Verhältnis zur
   Neurente (Männer 0,74, Frauen 0,98; bei den Männern sind es gekürzte, vorbezogene Renten; [Entscheid C-3.1 (Renten
-  je Jahrgang in Minimalrenten)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-1)).
+  je Jahrgang in Minimalrenten)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-1)). Solange der Satz der Kürzung bleibt, ist
+  $\varepsilon_s(a, t) = \varepsilon^{\text{Vor}}_s$; ein neuer Satz ändert sie nach @eq-hoehe-vorbezug-satz.
 
 Der Rentenbestand der Schweiz in Minimalrenten ist $Z^{\text{CH}}_s(t) = \sum_a R_s(a, t)\, r_s(a, t)$.
 
@@ -902,10 +922,11 @@ $$ {#eq-jahresmittel}
 $X^{1}(t)$ ist der Bestand vom Dezember des Vorjahres nach den Regeln, die ab dem 1. Januar gelten. Ohne Reform ist das
 $X(t - 1)$. Trifft eine Reform laufende Renten sofort, zählt sie im ersten Jahr ganz: ein höherer Plafond für alle Ehepaare,
 eine andere Altersgrenze der Kinderrenten oder ein anderer Beginn der Beitragspflicht. Sinkt das Referenzalter, beziehen ab dem
-1. Januar alle, die alt genug sind. Steigt es, verliert niemand eine laufende Rente, und die Ersparnis wächst im Lauf des
+1. Januar alle, die alt genug sind. Mit ihrer Altersrente beginnt auch die Kinderrente, die Witwen- oder Witwerrente endet, und
+sie arbeiten weniger. Steigt es, verliert niemand eine laufende Rente, und die Ersparnis wächst im Lauf des
 Jahres. Dasselbe gilt für einen Plafond, der nur für neue Renten steigt.
 
-Dieselbe Regel gilt für alles, was über das Jahr fliesst: die Renten jeder Gruppe, die Erwerbstätigen
+Dieselbe Regel gilt für alles, was über das Jahr fliesst: die Renten jeder Gruppe, das Erwerbsvolumen
 ([@eq-lohnsumme]) und die Bevölkerung der Hilflosenentschädigung. Die Renten eines Jahres sind zwölf Monatsrenten mal
 diesen Bestand $\bar Z(t)$, gemessen in Minimalrenten (Codestelle: `src/ahv_model/benefits/yearly_amounts.py`, Funktion
 `paid_in_year`):
@@ -915,7 +936,9 @@ A_{\text{ord}}(t) = \kappa_R \cdot 12 \cdot m_{\min}(t) \cdot \bar Z(t)
 $$ {#eq-rentensumme}
 
 Den Dezember vor dem Basisjahr nimmt das Modell aus der Statistik, je Gruppe und geteilt durch die Minimalrente jenes
-Jahres. Eine Rentenanpassung am 1. Januar zählt so nicht als Wachstum des Bestands.
+Jahres. Eine Rentenanpassung am 1. Januar zählt so nicht als Wachstum des Bestands. Startet ein Vergleich nicht mit der beobachteten
+Bevölkerung, ändert sich die Bevölkerung des Vorjahres in jedem Alter im gleichen Verhältnis. So gehören beide Enden des
+Basisjahres zur gleichen Bevölkerung.
 
 Der einzige Kalibrierungsfaktor $\kappa_R$ = {{< var benefits.calibration >}} ([Entscheid C-5.2
 (Kalibrierungsfaktor der Renten)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-2)) sorgt dafür, dass
@@ -1023,10 +1046,10 @@ $$ {#eq-rentenzuschlag}
 Drei Grössen sind Annahmen:
 
 - **Wer vorbezieht, erhält keinen Zuschlag** ([Entscheid C-5.4 (Anspruch auf den Rentenzuschlag: Vorbezug und
-  Jahrgänge)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-4)). $e_w$ = 12,95 Prozent ist der Anteil der Frauen eines Jahrgangs, die
-  vorbeziehen: Vom Jahrgang 1960, dem letzten vollständig beobachteten, waren es rund 7100 von 54 815 Frauen
-  (Quellen `bsv_ahv_statistik_2025` und `bfs_staendige_wohnbevoelkerung_alter`). Der Anteil im Bestand der 63- und
-  64-Jährigen im Dezember (5,3 Prozent) ist kleiner, weil viele nur wenige Monate vorbeziehen; er misst nicht, wer
+  Jahrgänge)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-4)). $e_w$ = 13,8 Prozent ist der Anteil der Frauen eines Jahrgangs, die
+  vorbeziehen: Vom Jahrgang 1961, dem ersten mit den kleineren Kürzungen, waren es bis Ende 2025 10 083 von rund 73 000 versicherten
+  Frauen im In- und Ausland (BSV, CHSS vom 26.5.2026; Quelle `bfs_staendige_wohnbevoelkerung_alter` für die Grösse der Jahrgänge). Der
+  Anteil im Bestand im Dezember ist kleiner, weil viele nur wenige Monate vorbeziehen; er misst nicht, wer
   keinen Zuschlag erhält.
 - **Beitragsdauer** ([Entscheid C-5.7 (Kürzung des Rentenzuschlags bei unvollständiger
   Beitragsdauer)](../entscheidungen/C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-7)). $h$ = 0,95 ist das mittlere Verhältnis der Beitragsdauer zur vollen: Im Dezember 2022 hatten in
@@ -1141,14 +1164,18 @@ Zuschlag enthalten, sagt die Statistik nicht (2025 höchstens 1,3 Prozent der Re
   Bezug, denn während eines Vorbezugs gibt es keine Kinderrente (Art. 40 Abs. 3 AHVG). Die Treiber sind
 
   $$
-  \text{Schweiz: } K(t), \qquad
-  \text{Ausland: } R^{\text{A}}_{\text{Recht}}(t)\, \frac{P_{<25}(t)}{P(t)}\, \frac{K(t)}{K_{\text{Recht}}(t)}
+  \text{Schweiz: } K(t)\, \frac{\hat r^N_m(t)}{\hat r^N_m(t_0)}, \qquad
+  \text{Ausland: } R^{\text{A}}_{\text{Recht}}(t)\, \frac{P_{<25}(t)}{P(t)}\, \frac{K(t)}{K_{\text{Recht}}(t)}\,
+  \frac{\hat r^N_m(t)}{\hat r^N_m(t_0)}
   $$ {#eq-kinder-treiber}
 
-  mit $R^{\text{A}}_{\text{Recht}}$ und $K_{\text{Recht}}$ nach geltendem Recht. Die Rechnung trifft die gezählten
+  mit $R^{\text{A}}_{\text{Recht}}$ und $K_{\text{Recht}}$ nach geltendem Recht. Eine Kinderrente beträgt 40 Prozent der Altersrente, die
+  dem massgebenden Einkommen des Elternteils entspricht (Art. 35ter Abs. 1 AHVG). Die Rente je Kind folgt darum der Neurente der Männer
+  $\hat r^N_m(t)$ nach Beitragsjahren und Gutschriften, vor der Kürzung beim Vorbezug (@eq-kuerzung), vor der späteren Kürzung der Ehemänner
+  (@eq-plafond-verschiebung) und vor einem höheren Plafond (Parameter `child_pension_follows_new_pension`). Die Rechnung trifft die gezählten
   Kinderrenten der Väter in der Schweiz ohne Anpassung auf 7 Prozent (2015 16 245 gegen 15 185, 2020 18 837 gegen
-  18 359, 2025 23 263 gegen 22 828; Rückrechnung ab 2015). Im Modell zählt nur die Veränderung ab dem Basisjahr. Die Rente
-  je Kind bleibt in Minimalrenten gleich (Annahme).
+  18 359, 2025 23 263 gegen 22 828; Rückrechnung ab 2015). Im Modell zählt nur die Veränderung ab dem Basisjahr. Eine amtliche
+  Reihe spricht gegen so viel Wachstum (Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-kinderrenten)).
 - **Hilflosenentschädigung** ([Entscheid C-7.1
   (Hilflosenentschädigung)](../entscheidungen/C-7-hilflosenentschaedigung-und-uebrige-ausgaben.md#c-7-1); Codestelle:
   `src/ahv_model/benefits/other_expenditure.py`). Start ist der gebuchte Betrag der Betriebsrechnung 2025
@@ -1282,16 +1309,19 @@ Maximalrente.
 **Zusammen mit einem höheren Plafond** ([Entscheid C-3.13 (Plafond der Ehepaare zusammen mit Gutschriften und
 Referenzalter)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-13)). 88 Prozent der Ehepaare mit zwei Renten sind
 plafoniert. Bei ihnen ändern Gutschriften nichts, weil beide Renten zusammen schon am Höchstbetrag stehen. Steigt der
-Plafond, zählen sie wieder. Der Teil der Neurente, den die Gutschriften geben, wächst darum in gerader Linie bis zum
-Plafond von 200 Prozent, der nichts mehr kürzt:
+Plafond, zählen sie wieder. Der Teil der Neurente, den die Gutschriften geben, wächst darum mit dem Teil $h(t)$ der Kürzung,
+den der höhere Plafond aufhebt (@eq-plafond-form), bis zum Plafond von 200 Prozent, der nichts mehr kürzt:
 
 $$
-g_0(t) = g_0 + g_1\, x(t), \qquad x(t) = \frac{f_{\text{cap}}(t) - f_{\text{cap}}(t_0)}{2 - f_{\text{cap}}(t_0)}
+g_0(t) = g_0 + g_1\, h(t), \qquad
+r^N_s(t) \leftarrow r^N_s(t) + \frac{g_0(t)\,\bigl(f(t)\,\kappa(t) - 1\bigr)}{1 + u_s(t)}
 $$ {#eq-gutschriften-plafond}
 
-mit $g_1$ = 0,031 Minimalrenten (Parameter `credit_effect_capped`). In @eq-gutschriften steht $g_0(t)$ an der Stelle von
-$g_0$. Jeder Hebel allein bleibt damit gleich: Mit heutigen Gutschriften ist $f\,\kappa = 1$, und die höheren Renten durch
-den Plafond (@eq-plafond-anhebung) enthalten sie schon.
+mit $g_1$ = 0,031 Minimalrenten (Parameter `credit_effect_capped`). Die zweite Gleichung steht dann an der Stelle der ersten in
+@eq-gutschriften. $g_0(t)$ zählt nach der Anhebung $u_s(t)$ durch den Plafond (@eq-plafond-anhebung). Weil diese erst danach
+folgt, teilt das Modell durch $1 + u_s(t)$, auch wenn der höhere Plafond nur für neue Renten gilt. Bei 175 Prozent sind es 0,0693 und
+ohne Plafond 0,0774 Minimalrenten. Jeder Hebel allein bleibt damit gleich: Mit heutigen Gutschriften ist $f\,\kappa = 1$, und die
+höheren Renten durch den Plafond enthalten sie schon.
 
 **Folge der Geburtenziffer.** Eine Gutschrift gibt es für jedes Jahr mit einem Kind unter 16 Jahren, nur eine je Jahr. Der
 Jahrgang $c = t - 65$, der im Jahr $t$ in Rente geht, hatte seine Kinder in den Jahren $c + a$ bei einem Alter $a$ der
@@ -1317,7 +1347,7 @@ Die Begründung, die Quellen, die verworfenen Alternativen und die Wirkung stehe
 (Codestelle: `src/ahv_model/benefits/credits.py`).
 
 **Mehrere Hebel zugleich.** Die Hebel auf der Neurente wirken in fester Reihenfolge: zuerst die Beitragsjahre ($\varphi_s$, @eq-beitragsjahre), dann die
-Gutschriften (@eq-gutschriften), dann die Kürzung beim Vorbezug ($1 - \kappa_s$, @eq-kuerzung), wobei die Neurente nie über die Maximalrente $f_{\max}$ steigt, und zuletzt der Höchstbetrag der Ehepaare (@eq-plafond-anhebung)
+Gutschriften (@eq-gutschriften, mit einem höheren Plafond @eq-gutschriften-plafond), dann die Kürzung beim Vorbezug ($1 - \kappa_s$, @eq-kuerzung), wobei die Neurente nie über die Maximalrente $f_{\max}$ steigt, und zuletzt der Höchstbetrag der Ehepaare (@eq-plafond-anhebung)
 auf den Renten jedes Jahrgangs. Ein zweites Rechenblatt, das nur nach diesem Bericht geschrieben ist, prüft jede Kombination (`tests/test_rechenblatt.py`).
 
 ## Höchstbetrag der Renten eines Ehepaars (Plafonierung) {#sec-plafonierung}
@@ -1453,7 +1483,7 @@ Kein Satz verschobener Annahmen des BSV hält alle Schwellen. Die Rückrechnung 
 | Quote linear zwischen ganzen Jahren seit dem Referenzalter | Der Anspruch entsteht am ersten Tag des Monats nach dem Referenzalter (Art. 21 Abs. 2 AHVG); das Modell rechnet in Jahren | Der Bestand 2025 ist genau getroffen. Mit der Monatsregel läge die Quote der Frauen im Jahr des Referenzalters etwas höher, mit leicht höheren Ausgaben |
 | Vorbezug ab zwei Jahren vor dem Referenzalter, auch für die Übergangsgeneration | Art. 40c AHVG erlaubt ihr den Vorbezug ab 62 Jahren mit tieferen Kürzungssätzen; Verhalten noch nicht beobachtet; das Modell hat keine eigene Quote für die Übergangsgeneration. Zwei Fussnoten der konsolidierten Fassung nennen für die Geltung von Art. 40c verschiedene Daten (31.12.2032 und 31.12.2033) | Mehr Vorbezüge der Übergangsgeneration höben die Ausgaben in den Jahren ihres Vorbezugs an; wie viele vorbeziehen, ist nicht beobachtet |
 | Neurente mit Trend bis 2040, danach mit dem Strukturfaktor bis zur Maximalrente (feste Elastizität); Zuwanderung wirkt nicht auf die Rentenhöhe | Die Regel über die Aufenthaltsjahre hat die Rückrechnung verfehlt ([Entscheid C-3.5](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-5)); nach 2040 gilt [Entscheid C-3.7](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7) | Tabelle oben (Neurenten ab 2025 fest; Trends bis 2055); nach 2040 Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-strukturfaktor-2040) |
-| Trend der Neurente als Mittel der jährlichen Veränderungen 2020–2025 | Rechnung des BSV-Basismodells (in ersten Differenzen; [Entscheid C-3.6](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-6)) | Tabelle oben (Ausgleichsgerade) |
+| Trend der Neurente als Mittel der jährlichen Veränderungen über fünf Jahre (Männer bis 2024, Frauen bis 2025) | Rechnung des BSV-Basismodells (in ersten Differenzen; [Entscheid C-3.6](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-6)) | Tabelle oben (Ausgleichsgerade) |
 | Renten ins Ausland im Verhältnis zu jenen in der Schweiz (Trend bis 2040); danach Zuschlag aus dem Anstieg des Anteils der Grenzgänger von Modul B, um $L^{\text{G}}$ Jahre verzögert (Regel aus dem mittleren Alter), statt eines Kohortenmodells | Alter und Zugang sind nicht publiziert; das BSV verknüpft sie mit dem Grenzgänger-Szenario des BFS, nennt aber keine Formel ([Entscheid C-6.2](../entscheidungen/C-6-renten-im-ausland.md#c-6-2)) | Tabelle oben (ohne Trend); nach 2040 Kapitel [Unklarheiten und Streitpunkte](unklarheiten.qmd#sec-streit-grenzgaenger) und die Bandbreite von $L^{\text{G}}$ in der Sensitivität (Kapitel [Unsicherheit](f-unsicherheit.qmd)) |
 | Zusätzlich Ausgewanderte nehmen einen Anteil von 0,38 ihrer möglichen Beitragsjahre mit, in jedem Alter gleich ([Entscheid C-6.5](../entscheidungen/C-6-renten-im-ausland.md#c-6-5)) | Die Beitragsjahre der Ausgewanderten sind nicht publiziert; hergeleitet aus den Renten im Ausland und den Auswanderungen seit 1981 (@sec-ausgewanderte) | Nur mit eigener Wanderung: Fonds 2070 mit 180 000 Auswanderungen −317 (Anteil 0,33) bis −356 Prozent (0,5) |
 | Altersfaktoren fest | Mittel zweier Jahrespaare der Statistik | Ohne Altersfaktor (alle 1) lägen die Ausgaben 2030 um 0,67, 2040 um 1,22, 2070 um 1,46 und 2130 um 1,93 Prozent tiefer (Test `tests/test_report_numbers_by_hand.py`) |

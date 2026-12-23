@@ -9,14 +9,18 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from ahv_model import paths
 from ahv_model.benefits.yearly_amounts import pensions_before_start
+from ahv_model.hindcast import hindcast_inputs, load_plan
 from ahv_model.labour import labour_before_start
 from ahv_model.model import load_inputs, run
 from ahv_model.numerics import mean_of_year_ends
 from ahv_model.parameters import ResolvedParameters
-from ahv_model.reference_age import current_law_reference_ages
+from ahv_model.reference import ReferenceValueError
+from ahv_model.year_before import population_before_start
+from tests.helpers import load_script
 
-BEFORE = {"amounts_from_two_year_ends": 0.0, "pension_calibration": 0.994590}
+BEFORE = {"amounts_from_two_year_ends": 0.0, "pension_calibration": 0.994592}
 """The rule before the decision: December times twelve, with its own factor."""
 
 
@@ -61,14 +65,14 @@ def test_the_mean_takes_the_year_before_the_first_one() -> None:
 
 
 def test_the_factor_is_the_accounts_over_the_pensions_of_the_statistics() -> None:
-    """52 092,06 Mio. booked less 6,10 Mio. of supplements that the model computes on its own, over
+    """52 092,06 Mio. booked less 6,01 Mio. of supplements that the model computes on its own, over
     12 times 1260 francs times the mean of the two stocks."""
     parameters = inputs()
     before = pensions_before_start(parameters)
     sums = parameters.tables["pension_sums_by_type"].at_year(2025).sum() * 1000 / 1260
     stock = (before.old_age.sum() + before.others.sum() + sums) / 2
     supplements = yearly()["transition_supplements"][2025]
-    assert supplements == pytest.approx(6.10, abs=0.005)
+    assert supplements == pytest.approx(6.01, abs=0.005)
     factor = (52_092.063 - supplements) * 1e6 / (12 * 1260 * stock)
     assert parameters.at_start("pension_calibration") == pytest.approx(factor, abs=1e-6)
     assert sums / (before.old_age.sum() + before.others.sum()) - 1 == pytest.approx(0.018, abs=5e-4)
@@ -102,17 +106,77 @@ def test_what_reaches_current_pensions_counts_in_full_from_the_first_day(reform:
     assert part.loc[2030:2035].to_numpy() == pytest.approx(1.0, abs=0.03)
 
 
-def test_the_labour_volume_before_the_start_follows_the_same_formulas() -> None:
-    """2025 the volume grew by 0.6 percent (men) and 1.7 percent (women); measured with the rates
-    of the scenario of the BFS and the commuters of the fourth quarters it was 0.67 and 1.73."""
+def test_the_labour_volume_goes_back_with_the_measured_growth_of_the_full_time_jobs() -> None:
+    """@eq-volumen-vorjahr by hand: 100.1945 / 1.001945 = 100 for the men, 200.2172 / 1.001086 = 200
+    for the women."""
+    before = labour_before_start(inputs(), np.array([100.1945, 200.2172]))
+    np.testing.assert_allclose(before, [100.0, 200.0], rtol=1e-12)
+
+
+@pytest.mark.parametrize("year", [2015, 2017, 2019, 2021, 2023, 2025])
+def test_the_growth_of_every_start_year_comes_from_the_employment_statistics(year: int) -> None:
+    """The parameters of the base case and of each back-calculation equal what
+    ``scripts/erwerbsvolumen_vorjahr.py`` computes from the original file of the BFS."""
+    script = load_script("erwerbsvolumen_vorjahr")
+    file = "base" if year == 2025 else paths.SCENARIOS_DIR / f"rueckrechnung_{year}.yaml"
+    parameters = load_inputs(file)
+    assert int(parameters.years[0]) == year
+    for sex, value in script.growth(script.ETS, year).items():
+        assert parameters.at_start(f"labour_volume_growth_start_{sex}") == value, sex
+
+
+def test_the_other_statistics_sees_one_percent_more_jobs_in_2025() -> None:
+    """The alternative of the decision: 1.00 percent for the men and 1.11 percent for the women."""
+    script = load_script("erwerbsvolumen_vorjahr")
+    try:
+        growth = script.growth(script.BESTA, 2025)
+    except ReferenceValueError as error:
+        pytest.skip(f"Originaldatei nicht auf diesem Rechner: {error}")
+    assert growth == {"men": 0.009996, "women": 0.011113}
+
+
+def test_the_working_pensioners_are_not_averaged_twice() -> None:
+    """Their share of the year above the reference age counts the whole year (@eq-freibetrag)."""
+    new, old = yearly()["pensioner_allowance_total"], yearly(old_rule=True)
+    np.testing.assert_allclose(new, old["pensioner_allowance_total"], rtol=1e-12)
+
+
+FIRST_DAY = (
+    "old_age_pensions_switzerland",
+    "old_age_pensions_abroad",
+    "contributions",
+    "pensioner_allowance_total",
+    "child_pensions",
+    "widow_pensions",
+)
+"""What the people of a cohort bring or cost that reaches a lower reference age."""
+
+
+@pytest.mark.parametrize("item", FIRST_DAY)
+def test_a_lower_reference_age_reaches_every_item_on_the_first_day(item: str) -> None:
+    """Reference age 64 from 2030: who gets the old-age pension on 1 January also gets the
+    children's pension, loses the widow's pension and works less from that day on."""
+    effect = yearly("reference age 64")[item] - yearly()[item]
+    assert effect[2029] == 0
+    assert effect[2030] / effect[2031] > 0.9
+
+
+def test_the_year_before_belongs_to_the_population_of_the_start() -> None:
+    """The comparison with the BSV starts from the scenario of the BFS (Entscheid D-4.2): at every
+    age the end of 2024 stands to the statistics as the start to the observed end of 2025."""
     parameters = inputs()
-    result = run(parameters)
-    population = result.demography.population.population[0]
-    commuters, short_term = (
-        np.array([parameters.at_start(f"{name}_{sex}") for sex in ("men", "women")])
-        for name in ("cross_border_commuters", "short_term_residents")
-    )
-    law = current_law_reference_ages(parameters, population.shape[1])[0]
-    volume, _ = labour_before_start(parameters, population, law, commuters, short_term)
-    now = result.yearly.loc[2025, ["labour_volume_men", "labour_volume_women"]].to_numpy(float)
-    assert now / volume - 1 == pytest.approx([0.0067, 0.0173], abs=0.0007)
+    observed = parameters.tables["population_observed"].at_year(2025)
+    counted = parameters.tables["population_before_start"].at_year(2024)
+    start = 0.99 * observed
+    np.testing.assert_allclose(population_before_start(parameters, start), 0.99 * counted)
+
+
+def test_the_open_class_of_the_oldest_is_counted_once() -> None:
+    """An earlier version counts the oldest by single age, the statistics «99 and more» as one."""
+    plan = load_plan()
+    parameters = hindcast_inputs(plan.runs[0], plan, "later")
+    observed = parameters.tables["population_observed"].at_year(2015)
+    counted = parameters.tables["population_before_start"].at_year(2014)
+    assert observed.shape[1] > counted.shape[1]
+    before = population_before_start(parameters, observed)
+    np.testing.assert_allclose(before[:, 99:].sum(axis=1), counted[:, 99])

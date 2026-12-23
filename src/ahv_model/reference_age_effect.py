@@ -55,7 +55,7 @@ import pandas as pd
 from ahv_model import web_export
 from ahv_model.benefits.pensioners import take_up_rate
 from ahv_model.model import Results, run
-from ahv_model.parameters import resolve
+from ahv_model.parameters import ResolvedParameters, resolve
 
 # ---- the figures of the Federal Council --------------------------------------------------------
 
@@ -141,6 +141,33 @@ def staged_reform(
     return {"reform": reform}
 
 
+def with_rate_of_the_reform(parameters: ResolvedParameters, rate: float) -> ResolvedParameters:
+    """Another cut for each year of early drawing from the first year of the reform on.
+
+    The base year is observed under the law, and until the reform the law stays (decision C-1.7).
+
+    Parameters
+    ----------
+    parameters : ResolvedParameters
+        Resolved parameters with the reference ages of the run.
+    rate : float
+        The cut from the first year on in which a reference age differs from that of the base
+        year; without such a year from the year after the base year on. 0 switches the cut off.
+
+    Returns
+    -------
+    ResolvedParameters
+        A copy with the new path of ``early_withdrawal_reduction_rate``.
+    """
+    ages = [parameters[name] for name in ("reference_age_men", "reference_age_women")]
+    changed = np.any([age != age[0] for age in ages], axis=0)
+    first = int(np.argmax(changed)) if changed.any() else 1
+    path = parameters["early_withdrawal_reduction_rate"].astype(float)
+    path[first:] = rate
+    values = {**parameters.values, "early_withdrawal_reduction_rate": path}
+    return replace(parameters, values=values)
+
+
 @cache
 def _run_settings(settings_json: str, based_on: str, reduction_rate: float | None) -> Results:
     data = web_export.inputs()
@@ -148,9 +175,7 @@ def _run_settings(settings_json: str, based_on: str, reduction_rate: float | Non
     resolved = resolve(data.parameter_set, scenario or based_on, data.tables)
     if reduction_rate is None:
         return run(resolved)
-    rates = np.full_like(resolved.values["early_withdrawal_reduction_rate"], reduction_rate)
-    values = {**resolved.values, "early_withdrawal_reduction_rate": rates}
-    return run(replace(resolved, values=values))
+    return run(with_rate_of_the_reform(resolved, reduction_rate))
 
 
 def run_settings(
@@ -165,8 +190,8 @@ def run_settings(
     based_on : str
         ``"base"``, ``"low"`` or ``"high"``.
     reduction_rate : float or None
-        Another cut of an old-age pension for each year of early drawing than the law has
-        (parameter ``early_withdrawal_reduction_rate``, no slider); 0 switches the cut off.
+        Another cut of an old-age pension for each year of early drawing than the law has, from the
+        start of the reform on (:func:`with_rate_of_the_reform`); 0 switches the cut off.
 
     Returns
     -------
@@ -222,8 +247,8 @@ def run_paths(
         The share of the rise by which the earliest age of early drawing rises (parameter
         ``early_withdrawal_minimum_age_shift``; 0 is the law, 1 keeps the window as it was).
     reduction_rate : float or None
-        The cut of an old-age pension for each year of early drawing (parameter
-        ``early_withdrawal_reduction_rate``); 0 switches the cut off.
+        The cut of an old-age pension for each year of early drawing from the first year of the
+        other reference age on (:func:`with_rate_of_the_reform`); 0 switches the cut off.
     first_shifting_age : float or None
         The first age whose participation rate moves with the reference age (parameter
         ``participation_shift_first_age``). It acts only if the reference age differs from the law.
@@ -255,12 +280,14 @@ def run_paths(
         ("reference_age_pass_through", pass_through),
         ("reference_age_pass_through_labour", pass_through),
         ("early_withdrawal_minimum_age_shift", minimum_age_shift),
-        ("early_withdrawal_reduction_rate", reduction_rate),
         ("participation_shift_first_age", first_shifting_age),
     ):
         if value is not None:
             values[name] = np.full(len(years), float(value))
-    return run(replace(resolved, values=values))
+    changed = replace(resolved, values=values)
+    if reduction_rate is not None:
+        changed = with_rate_of_the_reform(changed, reduction_rate)
+    return run(changed)
 
 
 def initiative_path(long: bool = False) -> dict[int, float]:

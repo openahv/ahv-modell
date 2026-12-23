@@ -68,6 +68,21 @@ def test_quota_and_early_drawing_by_hand() -> None:
     assert profile[-outcome.benefits.first_offset] == pytest.approx(0.906, abs=0.001)
 
 
+def test_nobody_draws_before_the_age_of_62() -> None:
+    """Reference age 62 from 2030 on: the women born from 1961 to 1969 may draw early from 62 on, so
+    nothing is left before it. At 63 one year is left and at 64 two."""
+    base = load_inputs("base")
+    for age, drawn in ((62.0, ()), (63.0, (62,)), (64.0, (62, 63))):
+        path = np.where(base.years >= 2030, age, base["reference_age_women"])
+        outcome = run(replace(base, values={**base.values, "reference_age_women": path}))
+        people = outcome.demography.population.population[2030 - 2025, WOMEN]
+        rate = outcome.benefits.pensioners[2030 - 2025, WOMEN, 60:65] / people[60:65]
+        assert np.flatnonzero(rate[:2] > 0).size == 0, age
+        for early in drawn:
+            assert rate[early - 60] == pytest.approx(0.1), (age, early)
+        assert rate[int(age) - 60] > 0.8, age
+
+
 def test_the_easier_early_drawing_begins_with_the_law() -> None:
     """Back-calculation from 2015: until 2024 the women born from 1961 on draw early like the
     others (5.6 percent), from 2025 on more often."""

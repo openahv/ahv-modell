@@ -235,21 +235,23 @@ Kapitel «Leistungen». Code: `src/ahv_model/benefits/thirteenth.py`, Funktionen
 **Frage:** Welche Frauen erhalten den Rentenzuschlag der Übergangsgeneration, und welchem Jahr ordnet das Modell jeden
 Jahrgang zu?
 
-**Entscheid:** Den Zuschlag erhalten die Frauen der Jahrgänge 1961 bis 1969 ohne Vorbezug, mit 12,95 Prozent Vorbezug
+**Entscheid:** Den Zuschlag erhalten die Frauen der Jahrgänge 1961 bis 1969 ohne Vorbezug, mit 13,8 Prozent Vorbezug
 je Jahrgang, und jeder Jahrgang hängt fest am Jahr, in dem er nach dem Recht des Basisjahres 65 wird.
 
-1. Abzug: Anteil der Frauen eines Jahrgangs mit Vorbezug, $e_w$ = 7’100 / 54’815 = 0,1295 (Jahrgang 1960), gleich
+1. Abzug: Anteil der Frauen eines Jahrgangs mit Vorbezug, $e_w$ = 10’083 / 73’000 = 0,138 (Jahrgang 1961), gleich
    für die Jahrgänge 1961 bis 1969.
 2. Der Jahrgang 1969 zählt mit 25 Prozent mit.
 3. Der Wert eines Jahres im Pfad `transition_supplement_share` gilt für den Jahrgang, der in diesem Jahr 65 wird: 2026
    für den Jahrgang 1961, 2034 für den Jahrgang 1969, auch wenn ein Szenario ein anderes Referenzalter setzt.
 
 **Begründung:** Frauen der Übergangsgeneration, die ihre Altersrente nicht vorbeziehen, haben Anspruch auf den
-Zuschlag (Art. 34bis Abs. 1 AHVG). Massgebend ist also der Anteil eines Jahrgangs, der vorbezieht. Vom Jahrgang 1960,
-dem letzten vollständig beobachteten, haben rund 7’100 Frauen vorbezogen; Ende 2025 zählte er 54’815 Frauen. Der
-Anteil im Bestand der 63- und 64-Jährigen im Dezember (5,3 Prozent) ist kleiner, weil viele nur wenige Monate
-vorbeziehen; er misst nicht, wer keinen Zuschlag erhält. Die Annahme, dass die Jahrgänge 1961 bis 1969 gleich häufig
-vorbeziehen, ist offen: Mit den tieferen Kürzungssätzen der Übergangsgeneration (Art. 40c AHVG) könnten es mehr sein.
+Zuschlag (Art. 34bis Abs. 1 AHVG). Massgebend ist also der Anteil eines Jahrgangs, der vorbezieht. Vom Jahrgang 1961,
+dem ersten mit den tieferen Kürzungssätzen (Art. 40c AHVG), haben bis Ende 2025 10’083 Frauen vorbezogen. Diese Zahl enthält das
+Ausland. Zum Vergleich gehören darum alle versicherten Frauen des Jahrgangs und nicht nur jene in der Schweiz. Für den Jahrgang
+1959 nennt das BSV 67’600, für den grösseren Jahrgang 1961 sind es rund 73’000. Der
+Anteil im Bestand im Dezember (8 Prozent, [Entscheid C-1.6](C-1-rentenalter-und-rentenbezug.md#c-1-6)) ist kleiner, weil viele
+nur wenige Monate vorbeziehen; er misst nicht, wer keinen Zuschlag erhält. Dass die Jahrgänge 1962 bis 1969 gleich häufig
+vorbeziehen, ist eine Annahme.
 
 Wer zur Übergangsgeneration gehört, sagt das Gesetz an zwei Stellen. Nach Art. 34bis Abs. 3 AHVG sind es die Frauen,
 die das Referenzalter in den ersten neun Jahren nach Inkrafttreten der Bestimmung erreichen; Art. 34bis gilt vom
@@ -272,14 +274,16 @@ oder am ersten Jahr mit einem Anteil, verschöbe ein Regler den Zuschlag auf and
   S. 32 (Vorbezug der Übergangsgeneration).
 - `as_2023_92` (Fedlex, AHV 21), Fundstelle: S. 3–4, Art. 34bis Abs. 2 und 3; S. 9, Ziff. V Abs. 4 (Art. 34bis und 40c
   gelten neun Jahre); S. 10, Inkraftsetzung (vom 1. Januar 2025 bis zum 31. Dezember 2033).
-- `bsv_ahv_statistik_2025` (BSV, AHV-Statistik 2025), Fundstelle: Abschnitt «Vorbezug der AHV-Rente», Text unter
-  Grafik G13 (rund 7’100 Frauen im aktuellsten Jahrgang).
+- BSV, «AHV 21: Wer nutzt den flexiblen Rentenbezug?» (CHSS, 26.5.2026), Grafik 1 (10’083 Vorbezüge des Jahrgangs 1961) und Text
+  (67’600 Frauen des Jahrgangs 1959), noch ins Quellenverzeichnis aufzunehmen.
 - `bfs_staendige_wohnbevoelkerung_alter` (BFS, ständige Wohnbevölkerung nach Alter), Fundstelle: Würfel
-  px-x-0102030000_101, Jahr 2025, Geschlecht «Frau», Alter «65 Jahre» (54’815).
+  px-x-0102030000_101, Jahr 2025, Geschlecht «Frau», Alter «64 Jahre» (57’121) und «66 Jahre» (52’942).
 
 **Verworfene Alternativen:**
 
-- Anteil im Bestand der 63- und 64-Jährigen (5,3 Prozent): misst nicht, wer keinen Zuschlag erhält.
+- Anteil im Bestand im Dezember: misst nicht, wer keinen Zuschlag erhält.
+- 7’100 Vorbezüge des Jahrgangs 1960 durch 54’815 Frauen in der Schweiz (12,95 Prozent, der frühere Wert): Der Zähler enthält das
+  Ausland, der Nenner nicht, und für den Jahrgang 1960 galten noch die alten Kürzungssätze.
 - Jahrgang 1969 weglassen, weil er das Referenzalter erst nach der Befristung erreicht: widerspricht der Tabelle des
   Gesetzes, die ihm einen eigenen Anteil gibt; Wirkung unten.
 - Zuordnung der Jahrgänge über das erste Jahr mit einem Anteil oder über das Referenzalter des Szenarios: verschöbe
@@ -477,12 +481,15 @@ Kapitel «Unklarheiten und Streitpunkte», Abschnitt «Weitere Annahmen von Modu
 **Entscheid:** Das Modell nimmt das Mittel der Bestände am 1. Januar und am Ende des Jahres. Die Regel gilt für Renten und
 Beiträge gleich.
 
-1. Renten: jede Gruppe für sich, mit einem festen Kalibrierungsfaktor von 1,003479.
-2. Beiträge: Erwerbsvolumen und Erwerbstätige nach dem Referenzalter.
+1. Renten: jede Gruppe für sich, mit einem festen Kalibrierungsfaktor von 1,003481.
+2. Beiträge: Erwerbsvolumen. Die Erwerbstätigen nach dem Referenzalter zählt das Modell schon nach dem Anteil des Jahres.
 3. Hilflosenentschädigung: Bevölkerung nach Altersklassen.
 4. Der Bestand am 1. Januar ist jener vom Dezember davor, nach den Regeln des neuen Jahres. Eine Reform, die laufende Renten
-   sofort ändert, zählt darum im ersten Jahr ganz.
-5. Den Stand am Ende des Jahres vor dem Basisjahr nimmt das Modell aus der Statistik.
+   sofort ändert, zählt darum im ersten Jahr ganz. Sinkt das Referenzalter, gilt das auch für Beiträge, Kinderrenten und
+   Hinterlassenenrenten.
+5. Den Stand am Ende des Jahres vor dem Basisjahr nimmt das Modell aus der Statistik. Beim Erwerbsvolumen rechnet es mit dem
+   Wachstum der Vollzeitstellen im Basisjahr zurück, das die Erwerbstätigenstatistik misst: 2025 0,19 Prozent bei den Männern und
+   0,11 Prozent bei den Frauen. Ein Jahresende ist das Mittel aus viertem und folgendem erstem Quartal.
 6. Der Entscheid ersetzt C-5.1 und den Punkt zum Jahresende in B-4.1.
 
 **Begründung:** Renten und Löhne fliessen über das ganze Jahr, nicht am 31. Dezember. Die Betriebsrechnung zeigt es: Von 2005
@@ -494,8 +501,26 @@ Mit dem Dezember enthält der Kalibrierungsfaktor das Wachstum des Jahres 2025 (
 obwohl der Bestand später langsamer wächst. Bei einer Reform rechnete das Modell im ersten Jahr doppelt so viel Ersparnis
 wie in Wirklichkeit, weil Ende Jahr ein ganzer Jahrgang fehlt, im Lauf des Jahres aber nur ein halber.
 
-Renten und Beiträge gehören zusammen. Nur die Renten umzustellen, würde den Fonds 2070 um 15 Punkte senken, nur die
-Beiträge umzustellen, um 13 Punkte heben. Bei den Beiträgen trennen die Daten die zwei Wege nicht, dort trägt die Logik.
+Renten und Beiträge gehören zusammen, denn beide fliessen über das ganze Jahr. Von der Wirkung auf den Fonds 2070 kommen rund 15 Punkte
+von den Renten und 4 von den Beiträgen. Bei den Beiträgen trennen die Daten die zwei Wege nicht, dort trägt die Logik.
+
+*Welche Statistik für das Wachstum der Vollzeitstellen?* Zwei amtliche Reihen sagen für 2025 Verschiedenes. Die Erwerbstätigenstatistik
+(ETS) nennt 0,19 Prozent bei den Männern und 0,11 Prozent bei den Frauen, die Beschäftigungsstatistik (BESTA) 1,00 und 1,11 Prozent. Die
+Regel für die Wahl: Es gilt die Reihe, welche die Beiträge der letzten Jahre besser trifft. Ist der Unterschied nicht klar, gilt jene, die
+das Modell sonst schon verwendet.
+
+Ein eigener Prüfer schrieb Zielgrösse, Zeitraum, Mass und die Schwelle für «klar» auf, bevor er Daten sah. Die Reihen bekam er ohne
+Namen, und die Wirkung auf den Fonds kannte er nicht. Ergebnis: nicht klar. Rechnet man je ein Jahr voraus (2012 bis 2019 und 2023 bis 2025), liegen
+die Beiträge im Mittel 0,69 Prozent daneben mit der BESTA und 0,75 Prozent mit der ETS. Vertauscht man die Vorzeichen der
+Jahresunterschiede zufällig, ist der Abstand in 1600 von 2048 Fällen mindestens so gross. Für «klar» wären höchstens 204 erlaubt.
+Offen zu sagen ist: Wer die Regel wählte, kannte die Wirkung der ETS auf den Fonds schon. Blind war nur der Prüfer.
+
+Für die ETS spricht, dass das Modell sie schon für Grenzgänger und Kurzaufenthalter nimmt. Ihr Wachstum von 2015 bis 2025 (0,88 Prozent im Jahr)
+und der Strukturfaktor (0,41) geben zusammen die 1,30 Prozent, um welche die AHV-Einkommen stärker wuchsen als der Lohnindex. In den
+Jahren 2023 bis 2025 liegt sie jedes Mal näher an den Beiträgen. Dagegen spricht: Die BESTA fragt die Betriebe nach Stellen im Sinn der AHV und trifft
+die Schwankungen von Jahr zu Jahr etwas besser. In der Rückrechnung liegt sie im ersten Jahr nach dem Start näher (0,21 gegen
+0,41 Prozent im Mittel von fünf Startjahren). Und 2025 war ein schwaches Jahr. Holt die Beschäftigung das auf, ist der Basisfall
+zu vorsichtig.
 
 **Quellen:**
 
@@ -504,6 +529,9 @@ Beiträge umzustellen, um 13 Punkte heben. Bei den Beiträgen trennen die Daten 
 - `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit` (BFS, Würfel px-x-1305000000_101), Rentensumme nach Rententyp, Dezember 2004 bis
   2025.
 - `bfs_staendige_wohnbevoelkerung_alter` (BFS, Würfel px-x-0102030000_101), Bestand Ende 2014 bis 2024.
+- `bfs_ets_erwerbstaetige_vzae` (BFS, Erwerbstätigenstatistik), Vollzeitäquivalente nach Geschlecht, Quartalswerte 2014 bis 2026.
+- `bfs_besta_vollzeitstellen_geschlecht` (BFS, Beschäftigungsstatistik), Vollzeitäquivalente im 2. und 3. Sektor nach Geschlecht,
+  Quartalswerte 2014 bis 2026.
 
 **Verworfene Alternativen:**
 
@@ -511,14 +539,23 @@ Beiträge umzustellen, um 13 Punkte heben. Bei den Beiträgen trennen die Daten 
   Reform.
 - Zwölf gleiche Monatsschritte: gleich gut belegt, ändert den Fonds 2070 um 0,3 Punkte und braucht eine zweite Formel.
 - Nur die Renten umstellen: einseitig, siehe Begründung.
+- Wachstum der Vollzeitstellen nach der BESTA: Der Fonds stünde 2040 um 4,5 und 2070 um 16 Punkte höher. Die Beiträge entscheiden nicht
+  klar, siehe Begründung.
+- Das Mittel beider Statistiken (Fonds 2040 2,3 Punkte höher): keine Messung, sondern ein Kompromiss, den die Regel nicht
+  vorsieht.
+- Die Gerade zwischen den Erwerbsquoten von 2022 und dem Szenario 2025 (0,6 und 1,7 Prozent): keine Messung von 2024.
+- Erwerbsquoten der Arbeitskräfteerhebung mal Bevölkerung (0,65 und 1,00 Prozent): Jahresmittel und Stichprobe, trifft die Beiträge am
+  schlechtesten (0,77 Prozent daneben).
 
-**Wirkung:** Der Fonds ändert sich im Basisfall 2040 kaum und liegt 2070 um 3 Punkte tiefer. Die Wirkung eines höheren
-Referenzalters ist im ersten Jahr halb so gross, jene eines höheren Plafonds für alle Renten bleibt gleich.
+**Wirkung:** Gegen den Dezember mal zwölf liegt der Fonds im Basisfall 2040 um 4 und 2070 um 19 Punkte tiefer. Die Wirkung eines
+höheren Referenzalters ist im ersten Jahr halb so gross, jene eines höheren Plafonds für alle Renten bleibt gleich.
 
-**Im Modell:** Schalter `amounts_from_two_year_ends`, Parameter `pension_calibration`, Tabellen `pension_sums_by_type` und
-`population_before_start`. Gleichungen `@eq-jahresmittel` und `@eq-rentensumme` im Kapitel «Leistungen», `@eq-lohnsumme` im Kapitel
-«Erwerb». Code `src/ahv_model/numerics.py`, Funktion `mean_of_year_ends`, `src/ahv_model/benefits/yearly_amounts.py` und
-`src/ahv_model/year_before.py`.
+**Im Modell:** Schalter `amounts_from_two_year_ends`, Parameter `pension_calibration`, `labour_volume_growth_start_men` und
+`labour_volume_growth_start_women`, Tabellen `pension_sums_by_type` und `population_before_start`. Gleichungen `@eq-jahresmittel` und
+`@eq-rentensumme` im Kapitel «Leistungen», `@eq-lohnsumme` und `@eq-volumen-vorjahr` im Kapitel «Erwerb». Code
+`src/ahv_model/numerics.py`, Funktion `mean_of_year_ends`, `src/ahv_model/benefits/yearly_amounts.py`,
+`src/ahv_model/year_before.py` und `src/ahv_model/labour/__init__.py`, Funktion `labour_before_start`. Das Skript
+`scripts/erwerbsvolumen_vorjahr.py` rechnet das Wachstum beider Statistiken für jedes Startjahr.
 
 **Regler:** nein; eine Rechenregel, keine Stellgrösse einer Reform.
 

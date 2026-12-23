@@ -145,7 +145,7 @@ def formula_on(
     fund_before: np.ndarray,
     debt_before: np.ndarray | float,
     pay_as_you_go_result: np.ndarray,
-    expenditure_before: np.ndarray,
+    contributions_before: np.ndarray,
     years: list[int] | None = None,
 ) -> np.ndarray:
     """The investment result of the model (@eq-anlageergebnis) on given amounts, year by year.
@@ -154,9 +154,9 @@ def formula_on(
     ----------
     parameters : ResolvedParameters
         Return, inflation, debt interest, tied-up share, costs and interest of the IV.
-    fund_before, debt_before, pay_as_you_go_result, expenditure_before : numpy.ndarray
-        Fund and debt of the IV at the end of the year before, result of the year and expenditure
-        of the year before, million francs, one value per year of ``years``.
+    fund_before, debt_before, pay_as_you_go_result, contributions_before : numpy.ndarray
+        Fund and debt of the IV at the end of the year before, result of the year and
+        contributions of the year before, million francs, one value per year of ``years``.
     years : list of int, optional
         The years; by default every model year.
 
@@ -178,7 +178,7 @@ def formula_on(
             debt_before,
             pay_as_you_go_result,
             of(nominal_return(parameters["fund_debt_real_interest"], inflation)),
-            tied_up=of(parameters["fund_tied_up_share"]) * expenditure_before,
+            tied_up=of(parameters["fund_tied_up_contribution_share"]) * contributions_before,
             cost_rate=of(parameters["fund_cost_rate"]),
             loan_rate=of(parameters["iv_debt_interest"]),
         )
@@ -238,7 +238,7 @@ def explain_fund_gap_with_bsv(
         on_model_years(fund_bsv.shift(1)),
         on_model_years(debt.shift(1)),
         on_model_years(result_bsv),
-        on_model_years(bsv("expenditure").shift(1)),
+        on_model_years(bsv("contributions").shift(1)),
     )
     formula_on_bsv = pd.Series(on_bsv, index=index)
     # what the same formula gives more or less on the fund and the flows of the model
@@ -589,7 +589,7 @@ def investment_formula_alternative(parameters: ResolvedParameters) -> dict[str, 
     fund_before = bsv("fund")[:n]
     result = bsv("pay_as_you_go_result")[n:]
     observed = bsv("investment_result")[n:]
-    model = formula_on(parameters, fund_before, debt, result, bsv("expenditure")[:n], years)
+    model = formula_on(parameters, fund_before, debt, result, bsv("contributions")[:n], years)
     bare = np.asarray(investment_result(rate, fund_before, debt, result))
     target = observed - bare  # what the alternative adds: −ρ·X + i·D
     design = np.column_stack([-rate, np.full(n, debt)])
@@ -614,7 +614,7 @@ def investment_formula_fund_gap(parameters: ResolvedParameters) -> float:
     .. math::
 
         \tilde F(t) = \tilde F(t-1) + U^{\text{BSV}}(t)
-            + K\bigl(\tilde F(t-1), D^{\text{IV}}, U^{\text{BSV}}(t), A^{\text{BSV}}(t-1)\bigr)
+            + K\bigl(\tilde F(t-1), D^{\text{IV}}, U^{\text{BSV}}(t), C^{\text{BSV}}(t-1)\bigr)
 
     Parameters
     ----------
@@ -631,13 +631,13 @@ def investment_formula_fund_gap(parameters: ResolvedParameters) -> float:
     scenario = parameters.official_scenario
     fund = bsv_table("fund", scenario, BSV_CURRENT_PRICES)
     result = bsv_table("pay_as_you_go_result", scenario, BSV_CURRENT_PRICES)
-    expenditure = bsv_table("expenditure", scenario, BSV_CURRENT_PRICES)
+    contributions = bsv_table("contributions", scenario, BSV_CURRENT_PRICES)
     debt = parameters.at_start("iv_debt_to_ahv")
     carried = float(fund[years[0] - 1])
     for year in years:
-        flow, spent = np.array([result[year]]), np.array([expenditure[year - 1]])
+        flow, paid_in = np.array([result[year]]), np.array([contributions[year - 1]])
         before = np.array([carried])
-        carried += float((flow + formula_on(parameters, before, debt, flow, spent, [year]))[0])
+        carried += float((flow + formula_on(parameters, before, debt, flow, paid_in, [year]))[0])
     return carried - float(fund[years[-1]])
 
 

@@ -586,6 +586,8 @@ treibt die Kinderrenten in der Schweiz und die Wirkung von Reformen auf alle Kin
 3. Künftig bleiben die Geburtenziffern der Väter auf dem Mittel der letzten fünf Jahre, im Verhältnis zu allen Geburten.
 4. Im Ausland gibt es keine Geburten nach Alter der Eltern. Dort gilt weiter der Treiber von Entscheid C-2.6, nur die
    Wirkung einer Reform folgt der Schweiz.
+5. Die Rente je Kind folgt in der Schweiz und im Ausland der Neurente der Männer. Es zählt die Neurente nach Beitragsjahren und
+   Einkommen, ohne die Kürzung beim Vorbezug und ohne den Plafond der Ehepaare.
 
 **Begründung:** Je 100 Altersrenten gab es 2015 1,10 und 2025 1,35 Kinderrenten. Der Anteil der Jungen an der Bevölkerung
 erklärt das nicht, die spätere Vaterschaft schon: Ab 41 Jahren hatten Väter 2007 11’231 Kinder und 2025 12’480. Aus den
@@ -596,6 +598,23 @@ Dieselbe Zählung zeigt, was ein höheres Referenzalter bewirkt. Rund ein Fünft
 Elternteil im ersten Jahr nach dem Referenzalter. Bei 66 statt 65 Jahren fallen darum rund 23 Prozent der Kinderrenten
 weg, vorher rechnete das Modell mit 3 Prozent. Ein Vorbezug ändert daran nichts, weil in dieser Zeit keine Kinderrente
 fliesst. Auch die Altersgrenze wirkt stärker: 61 bis 69 Prozent der Kinder mit Anspruch sind 18 bis 24 Jahre alt.
+Die Anteile in Ausbildung sind eine Annahme ohne amtliche Quelle. Im Basisfall ändern sie fast nichts, die Wirkung einer
+tieferen Altersgrenze hängt aber daran.
+
+Die Kinderrente ist nach Gesetz ein Anteil der Altersrente des Elternteils: 40 Prozent der Altersrente, die seinem
+massgebenden Einkommen entspricht (Art. 35ter Abs. 1 AHVG). Der Plafond der Ehepaare und die Kürzung beim Vorbezug kommen in
+dieser Bestimmung nicht vor. In der Schweiz sank die mittlere Kinderrente von 0,635 (2015) auf 0,607 Minimalrenten (2025). Neun
+von zehn dieser Renten gehören Vätern. Darum folgt die Rente je Kind der Neurente der Männer, die im Modell bis 2040 um 3
+Prozent sinkt.
+
+*Was dagegen spricht.* Das BSV nennt, was die Aufhebung aller neuen Kinderrenten ab 2030 spart: 79 Mio. Franken im Jahr 2030, 264
+Mio. im Jahr 2035 und 300 Mio. im Jahr 2040 (Preise 2025). Teilt man durch den Anteil der neuen Renten, kostet das Ganze 337, 333
+und 318 Mio. Ohne Rentenanpassung sind das 16, 11 und 6 Prozent mehr als 2025. Das Modell rechnet mit 21, 35 und 32 Prozent,
+der alte Treiber lag bei 10, 17 und 20 Prozent. Für das Modell spricht die Statistik: Von 2015 bis 2025 stieg die Zahl der Kinderrenten von Vätern
+in der Schweiz um 50 Prozent, und 95 Prozent der Kinder, die 2035 zählen, sind schon geboren. Das BSV beschreibt nicht, wie es
+rechnet. Offen ist auch, ob seine Zahl die Renten im Ausland enthält. Zählt sie nur die Schweiz, passt sie ab 2033 zum Modell.
+Diese Frage geht ans BSV. Zwischen dem alten Treiber und der neuen Zählung liegen beim Fonds 2040 rund 0,8 und 2070 rund 2,7
+Prozentpunkte einer Jahresausgabe.
 
 **Quellen:**
 
@@ -604,24 +623,30 @@ fliesst. Auch die Altersgrenze wirkt stärker: 61 bis 69 Prozent der Kinder mit 
 - `bfs_geburten_geburtenziffer` (BFS, je-d-01.04.01.01), Lebendgeburten nach Altersklasse der Mutter 1991 bis 2025.
 - `bfs_ahv_renten_wohnsitz_staatsangehoerigkeit` (BFS, Würfel px-x-1305000000_101), Zusatzrenten für Kinder (Vater) und
   (Mutter), Schweiz, 2015 bis 2025, zum Vergleich.
-- `ahvg_2026` (AHVG), Art. 22ter, Art. 25 Abs. 4 und 5, Art. 40 Abs. 3.
+- `ahvg_2026` (AHVG), Art. 22ter, Art. 25 Abs. 4 und 5, Art. 35ter Abs. 1, Art. 40 Abs. 3.
+- `bsv_fp_24078_2026` (BSV, Finanzperspektiven zur Anpassung der Hinterlassenenrenten, Stand 9.12.2026), Blatt 6, Spalte (7)
+  «Kinderrenten Aufhebung» mit Erläuterung.
 
 **Verworfene Alternativen:**
 
 - Treiber von Entscheid C-2.6 auch in der Schweiz: verfehlt das Wachstum seit 2015 und die Wirkung von Reformen.
 - Sinkende Geburten älterer Väter: ihr Anteil an allen Geburten blieb 2021 bis 2025 bei 16 Prozent.
 - Gleiche Zählung im Ausland: Daten zum Alter der Eltern fehlen.
+- Die Rente je Kind bleibt in Minimalrenten gleich: widerspricht dem Gesetz und der Statistik. Der Fonds läge 2070 rund 0,4
+  Prozentpunkte tiefer.
+- Die Rente je Kind sinkt weiter wie seit 2015 (0,5 Prozent im Jahr): Sie fiele schneller als die Rente der Eltern, und das hat im Gesetz
+  keinen Grund.
 
 **Wirkung:** Etwas höhere Ausgaben, weil bis 2035 mehr Kinder Anspruch haben. Ein höheres Referenzalter und eine tiefere
 Altersgrenze der Kinderrenten sparen mehr als vorher.
 
 **Im Modell:** Tabellen `births_by_age_of_father` und `births_by_age_of_mother`. Parameter `education_share_at_18`,
 `education_share_decline`, `child_pension_education_age`, `births_all_per_married_birth`,
-`births_of_fathers_married_last_year`, `births_of_fathers_mean_years` und die Schalter `child_pension_growth_by_births` und
-`child_pensions_by_parents_age`. Gleichungen `@eq-kinder-bestand` bis `@eq-kinder-treiber` im Kapitel «Leistungen». Code
+`births_of_fathers_married_last_year`, `births_of_fathers_mean_years` und die Schalter `child_pension_growth_by_births`,
+`child_pensions_by_parents_age` und `child_pension_follows_new_pension`. Gleichungen `@eq-kinder-bestand` bis `@eq-kinder-treiber` im Kapitel «Leistungen». Code
 `src/ahv_model/benefits/children.py`.
 
-**Regler:** nein; Werte der Statistik. Die Altersgrenze hat einen Regler
+**Regler:** nein; keine Stellgrössen einer Reform. Die Altersgrenze hat einen Regler
 ([Entscheid C-2.6 (Treiber der Kinderrenten)](C-2-hinterlassenen-und-kinderrenten.md#c-2-6)).
 
 **Geprüft:** `tests/test_children.py`.

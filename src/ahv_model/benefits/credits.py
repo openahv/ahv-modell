@@ -43,23 +43,24 @@ births. Its completed fertility is :math:`F(c) = \sum_a w_a\,\mathrm{TFR}(c + a)
 Years before the base year are observed and the same in every run: there the deviation is 0.
 
 **With a higher cap for couples.** Of a capped couple the credits change nothing, because both
-pensions together stay at the cap. A higher cap lets them count. The size of the credits rises in
-a straight line up to the cap that cuts nothing, with the part :math:`x(t)` of the way between the
-cap of today and twice the maximum pension (:mod:`ahv_model.benefits.couple_cap`; decision C-3.13):
+pensions together stay at the cap. A higher cap lets them count. The size of the credits rises
+with the part :math:`h(t)` of the cut through the cap that the higher cap undoes
+(:func:`ahv_model.benefits.drivers.share_undone`; decision C-3.13):
 
 .. math::
 
-    g_0(t) = g_0 + g_1\,x(t)
+    g_0(t) = g_0 + g_1\,h(t)
 
 Without a change of the credits this changes nothing: the rise of the pensions through the cap
-already contains today's credits.
+already contains today's credits. The size counts after this rise :math:`u_s(t)`. The change goes
+into the new pension before the cap raises it, so it is divided by :math:`1 + u_s(t)` there.
 """
 
 from __future__ import annotations
 
 import numpy as np
 
-from ahv_model.benefits.drivers import way_to_no_cap
+from ahv_model.benefits.drivers import share_undone
 from ahv_model.parameters import ResolvedParameters
 
 
@@ -120,19 +121,21 @@ def credit_size(parameters: ResolvedParameters) -> np.ndarray:
     Parameters
     ----------
     parameters : ResolvedParameters
-        Resolved parameters: ``credit_effect_new_pension``, ``credit_effect_capped`` and
-        ``couple_pension_cap_factor``.
+        Resolved parameters: ``credit_effect_new_pension``, ``credit_effect_capped``,
+        ``couple_pension_cap_factor`` and ``couple_cap_form``.
 
     Returns
     -------
     numpy.ndarray
         Minimum pensions, ``[year]``.
     """
-    raised = way_to_no_cap(
-        parameters["couple_pension_cap_factor"], parameters.at_start("couple_pension_cap_factor")
+    undone = share_undone(
+        parameters["couple_pension_cap_factor"],
+        parameters.at_start("couple_pension_cap_factor"),
+        parameters.at_start("couple_cap_form"),
     )
-    raised[0] = 0.0  # the base year is observed
-    return parameters["credit_effect_new_pension"] + parameters["credit_effect_capped"] * raised
+    undone[0] = 0.0  # the base year is observed
+    return parameters["credit_effect_new_pension"] + parameters["credit_effect_capped"] * undone
 
 
 def credit_shift(

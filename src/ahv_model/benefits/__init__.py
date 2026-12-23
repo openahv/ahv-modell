@@ -45,7 +45,7 @@ from ahv_model.benefits.abroad import (
     with_emigrants,
 )
 from ahv_model.benefits.children import PensionerCounts
-from ahv_model.benefits.couple_cap import cap_lift, lifted
+from ahv_model.benefits.couple_cap import cap_lift, couple_cap_lift, lifted
 from ahv_model.benefits.credits import credit_shift
 from ahv_model.benefits.distribution import distribution_columns
 from ahv_model.benefits.drivers import scaled_with
@@ -87,6 +87,7 @@ from ahv_model.benefits.thirteenth import (
 from ahv_model.benefits.transition_supplement import transition_supplements
 from ahv_model.benefits.women_take_up import (
     early_drawing_of_women,
+    window_change,
     with_early_drawing_of_women,
     without_widows,
 )
@@ -234,7 +235,10 @@ def run_benefits(
         mean_start.early[MEN] / mean_start.new[MEN],
         take_up.first_observed_age,
     )
-    rate = take_up_rate(take_up.profile, take_up.first_offset, offset, window_extension, early)
+    window = window_change(
+        parameters, early, window_extension, followed, reference_age, current_law
+    )
+    rate = take_up_rate(take_up.profile, take_up.first_offset, offset, window, early)
     recipients = pensioners(population, rate)
     recipients[0] = fixed_to_statistics(
         recipients[0],
@@ -270,10 +274,17 @@ def run_benefits(
         else None
     )
     levels = pension_levels(
-        parameters, pension[0], population.shape[2], reference_age, shift, reduction, uncut
+        parameters,
+        pension[0],
+        population.shape[2],
+        reference_age,
+        shift,
+        reduction,
+        uncut,
+        couple_cap_lift(parameters),
     )
     levels = with_early_drawing_of_women(
-        parameters, levels, early, first_rate_women, offset, window_extension, entry_age
+        parameters, levels, early, first_rate_women, offset, window, entry_age
     )
     levels = with_later_couple_cut(parameters, levels, followed[:, WOMEN], entry_age)
     lift = cap_lift(parameters, recipients * levels.by_cohort, entry_age)
@@ -282,6 +293,19 @@ def run_benefits(
     stock = recipients * by_cohort  # pension sum in minimum pensions, [year, sex, age]
     stock_switzerland = stock.sum(axis=2)
     count_switzerland = recipients.sum(axis=2)
+    raised = lifted(
+        levels.by_cohort[:-1], lift.on_1_january, parameters["maximum_pension_factor"][1:]
+    )
+    first_day = old_age_pensions_on_1_january(  # decision C-5.8
+        recipients,
+        stock,
+        recipients[:-1] * raised,
+        population,
+        rate,
+        take_up_rate(take_up.profile, take_up.first_offset, offset - 1, window, early),
+        by_cohort,
+        followed,
+    )
 
     contribution_years = np.zeros_like(stock_switzerland)
     if scenario_migration is None:
@@ -327,8 +351,9 @@ def run_benefits(
         demography,
         reference_age,
         current_law,
-        PensionerCounts(count_switzerland, abroad.count, under_current_law),
+        PensionerCounts(count_switzerland, abroad.count, under_current_law, first_day.count),
         pension[0],
+        levels.by_income[:, MEN] / levels.by_income[0, MEN],
     )
     # Old-age pensions in December by group: men and women in Switzerland, then abroad, then the
     # contribution years of who migrates in addition (decision C-6.6).
@@ -344,22 +369,8 @@ def run_benefits(
         widowers = GROUPS.index("widowers")
         growth = before.others[widowers] / other_stock[0, widowers]
         after_ruling = mean_of_year_ends(after_ruling, after_ruling[0] * growth)
-        raised = lifted(
-            levels.by_cohort[:-1], lift.on_1_january, parameters["maximum_pension_factor"][1:]
-        )
-        step = old_age_pensions_on_1_january(
-            stock,
-            recipients[:-1] * raised,
-            population,
-            rate,
-            take_up_rate(
-                take_up.profile, take_up.first_offset, offset - 1, window_extension, early
-            ),
-            by_cohort,
-            followed,
-        )
         # Switzerland, abroad and the years of who migrates: the same factor by sex.
-        by_group = np.tile(step, old_age_items.shape[1] // step.shape[1])
+        by_group = np.tile(first_day.stock, old_age_items.shape[1] // len(SEX_NAMES))
         old_age_items = mean_of_year_ends(
             old_age_items,
             np.append(before.old_age, contribution_years[0]),

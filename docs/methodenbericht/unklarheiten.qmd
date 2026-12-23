@@ -208,7 +208,7 @@ Zahlen stammen aus einer Nebenrechnung, die nicht als Skript im Repo liegt
 hier (die Regel nimmt für Auswandernde die mittlere Beitragsdauer
 ihres Jahrgangs), und für 1971 bis 1980 publiziert das BFS nur den Wanderungssaldo.
 
-**Basis.** Die Neurente je Geschlecht folgt der mittleren jährlichen Veränderung der letzten fünf Jahre bis 2040.
+**Basis.** Die Neurente je Geschlecht folgt der mittleren jährlichen Veränderung über fünf Jahre bis 2040.
 Danach folgt sie dem Strukturfaktor mit der Elastizität $\eta^{\text{N}}$, höchstens bis zur Maximalrente
 ([Entscheid C-3.7 (Neurente nach 2040 und Strukturfaktor)](../entscheidungen/C-3-hoehe-der-altersrenten.md#c-3-7);
 Abschnitt [Strukturfaktor und Renten nach 2040](#sec-streit-strukturfaktor-2040)). Die Zuwanderung wirkt auf die Zahl
@@ -223,8 +223,8 @@ verworfene Alternative «Quoten nach Nationalität»); die Wirkung ist nicht bez
 **Wie die Trends gerechnet sind.** Die linearen Trends von Modul C sind Ausgleichsgeraden (kleinste Quadrate über
 alle Jahre des Zeitraums). Eine Ausnahme ist die Neurente in der Schweiz: Dort gilt die Rechnung des
 BSV-Basismodells, das die Trends seiner Durchschnittsrenten in ersten Differenzen schätzt (Mittel der jährlichen
-Veränderungen, Quelle `bsv_basismodell_2025_methodenbeschrieb`, S. 13, Gleichung 2.3). Das ergibt −0,0036
-(Männer) und −0,0030 (Frauen) Minimalrenten pro Jahr; die Ausgleichsgerade 2020–2025 ergäbe −0,0039 und −0,0028.
+Veränderungen, Quelle `bsv_basismodell_2025_methodenbeschrieb`, S. 13, Gleichung 2.3). Das ergibt −0,0034
+(Männer, 2019 bis 2024) und −0,0030 (Frauen, 2020 bis 2025) Minimalrenten pro Jahr; die Ausgleichsgerade ergäbe für beide −0,0028.
 Das BSV schreibt damit die Durchschnittsrente des ganzen Bestands fort und wählt vier bis sechs Jahre nach einer
 Kreuzvalidierung; das Modell wendet dieselbe Rechnung auf die Neurente der 65-Jährigen und fünf Jahre an, weil die
 Neurente im Modell die Grösse ist, die der Durchschnittsrente des BSV am nächsten kommt
@@ -237,8 +237,10 @@ Ausgaben ab 2040 um 0,12 Prozent höher. Warum das Modell seine Zeiträume vorhe
 der Vergangenheit zu wählen, und warum es einen eigenen Rechenweg hat, statt den Code des BSV zu übernehmen, steht in
 [Entscheid G-3.7 (Eigener Rechenweg statt Code des BSV)](../entscheidungen/G-3-technik-und-aufbau.md#g-3-7).
 
-Die Trendbasis darf keine Wirkung von AHV 21 enthalten, die das Modell selbst rechnet. Bei der Neurente ist das
-erfüllt (die 65-jährigen Frauen von 2025 haben Jahrgang 1960). Bei den Renten ins Ausland senkt AHV 21 im Jahr 2025
+Die Trendbasis darf keine Wirkung von AHV 21 enthalten, die das Modell selbst rechnet. Bei der Neurente der Frauen ist das
+erfüllt (die 65-jährigen Frauen von 2025 haben Jahrgang 1960). Bei den Männern hebt AHV 21 den Wert 2025, weil ihre Ehefrauen später
+beziehen und die Kürzung der Paare später kommt; ihr Trend endet darum 2024. Mit dem Jahr 2025 wären es −0,0036, und der Fonds läge 2070
+rund 2 Prozentpunkte einer Jahresausgabe höher. Bei den Renten ins Ausland senkt AHV 21 im Jahr 2025
 den Bestand der Frauen in der Schweiz und im Ausland; die Steigung der Frauen kommt darum aus den Jahren 2015 bis
 2024, der beobachtete Wert 2025 ist der Startwert. Mit dem Jahr 2025 wäre die Steigung der Rentensumme gerundet
 dieselbe (0,0002) und jene der Zahl −0,0033 statt −0,0032; die Ausgaben ändern sich nicht. Bei den Männern geht die
@@ -341,7 +343,7 @@ und [Entscheid C-3.8 (Altersfaktor des Bestands)](../entscheidungen/C-3-hoehe-de
 | Hilflosenentschädigung | gebuchter Betrag 2025, wächst mit der Bevölkerung nach Altersklasse (Beträge je Person aus der Statistik) und der Minimalrente | festes Verhältnis zu den Altersrenten in der Schweiz (so das Gesamtmodell des BSV, `bss_expertise_atlas_2026`, S. 18) | Kapitel [Leistungen](c-leistungen.qmd#sec-weitere-leistungen) |
 | Vorbezug der Übergangsgeneration | wie frühere Jahrgänge | höhere Vorbezugsquote wegen der tieferen Kürzungssätze (Art. 40c AHVG) | Kapitel [Leistungen](c-leistungen.qmd#sec-abweichung-bsv-leistungen) |
 | Mittlerer Grundzuschlag der Übergangsgeneration | 116 Franken (Stufen des Gesetzes, gewichtet mit dem Bestand der Rentnerinnen 2025; die Verteilung gilt für alle Jahrgänge 1961–1969) | 50 bis 160 Franken. Spätere Jahrgänge haben im Mittel höhere Einkommen: Mit 10 Prozentpunkten mehr in der untersten statt der obersten Stufe sind es 105 Franken, im Höchstjahr {{< var supplement.peak_year >}} rund {{< var supplement.mean_105_peak >}} Mio. Franken oder {{< var supplement.mean_105_share >}} Prozent der Ausgaben weniger | Kapitel [Leistungen](c-leistungen.qmd#sec-rentenzuschlag), Parameter `transition_supplement_mean` |
-| Rentenzuschlag: Wer vorbezieht, erhält keinen | 12,95 Prozent der Frauen eines Jahrgangs beziehen vor (7100 von 54 815 Frauen des Jahrgangs 1960); die Jahrgänge 1961–1969 gleich häufig | Mit den tieferen Kürzungssätzen der Übergangsgeneration (Art. 40c AHVG) könnten es mehr sein. Bezöge niemand vor, wären die Zuschläge {{< var supplement.no_early_higher >}} Prozent höher | Parameter `transition_supplement_early_share` |
+| Rentenzuschlag: Wer vorbezieht, erhält keinen | 13,8 Prozent der Frauen eines Jahrgangs beziehen vor (10 083 von rund 73 000 versicherten Frauen des Jahrgangs 1961); die Jahrgänge 1962–1969 gleich häufig | Die Jahrgänge ab 1962 sind noch nicht beobachtet. Bezöge niemand vor, wären die Zuschläge {{< var supplement.no_early_higher >}} Prozent höher | Parameter `transition_supplement_early_share` |
 | Rentenzuschlag: Kürzung bei unvollständiger Beitragsdauer | mittleres Beitragsverhältnis 0,95, aus den Rentenskalen aller Altersrenten in der Schweiz (Dezember 2022, Klassenmitten) | 1 (keine Kürzung): Zuschläge {{< var supplement.no_cut_higher >}} Prozent höher, im Höchstjahr {{< var supplement.peak_year >}} rund {{< var supplement.no_cut_peak >}} Mio. Franken. Nach Geschlecht und Jahrgang ist die Rentenskala nicht publiziert | Parameter `transition_supplement_contribution_ratio` |
 | Rentenzuschlag: Jahrgang 1969 | zählt mit 25 Prozent mit, wie die Tabelle in Art. 34bis Abs. 2 AHVG ihn nennt | nur Jahrgänge 1961–1968: Zuschläge ab 2036 um bis zu {{< var supplement.cohort_1969_lost >}} Mio. Franken pro Jahr tiefer ({{< var supplement.cohort_1969_share >}} Prozent der Ausgaben) | Kapitel [Leistungen](c-leistungen.qmd#sec-rentenzuschlag) |
 | Hinterlassenen-, Kinder- und Zusatzrenten | Je Teil ein Treiber aus Gesetz und Demografie (Todesfälle bis unter das Referenzalter der hinterbliebenen Person, bei den Waisen bis unter 65 Jahre, Parameter `orphan_driver_age_limit`; Altersrenten, Anteil der Personen unter 25 Jahren), vor dem Test festgelegt; Witwerrenten mit einem Zusatzbestand nach dem Urteil des EGMR (Entscheide [C-2.1](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-1) bis [C-2.9](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-9)) | Die Drift je Posten in der Rückrechnung steht im Kapitel [Validierung](validierung.qmd#sec-k5-je-posten); die Streitpunkte in den Abschnitten [Witwerrenten](#sec-streit-witwer) und [Treiber](#sec-offen-modul-c) | Kapitel [Leistungen](c-leistungen.qmd#sec-weitere-leistungen) |
@@ -676,9 +678,10 @@ wachsen ohne Obergrenze. Unter den eigenen Annahmen ohne amtliche Grundlage wirk
   eher vorsichtig (Kapitel [Grenzen](grenzen.qmd)).
 - **Gewichte des Mittels:** Der Wert nach 2040 mittelt Männer und Frauen mit ihren Anteilen an den Einkommen 2023 (64
   und 36 Prozent). Mit den Anteilen 2040 läge er leicht höher (rund 0,415 statt 0,408 Prozent).
-- **Hinterlassenen- und Kinderrenten** folgen im Modell der Minimalrente, nicht der Neurente. Nach dem Gesetz hängen
-  sie an der Rente der verstorbenen oder rentenberechtigten Person (Art. 35^ter^, 36 und 37 AHVG); mit der Neurente
-  lägen die Ausgaben 2130 höchstens wenige Zehntelprozent höher.
+- **Hinterlassenenrenten** folgen im Modell der Minimalrente, nicht der Neurente. Nach dem Gesetz hängen
+  sie an der Rente der verstorbenen Person (Art. 36 und 37 AHVG); mit der Neurente
+  lägen die Ausgaben 2130 höchstens wenige Zehntelprozent höher. Die Kinderrenten folgen der Neurente der Männer (Art. 35^ter^ AHVG,
+  [Entscheid C-2.10](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10)).
 
 ### Zerlegung und Wertung {#sec-streit-zerlegung}
 
@@ -809,6 +812,25 @@ Fünftel bis die Hälfte von $z$, und ein Teil der Zugänge 2023–2025 wäre ei
 der Zusatzbestand im Modell zu gross. Die Wirkung auf die Ausgaben ist klein (Regler von $z$). Die Zugänge 2026 und 2027
 werden es zeigen.
 
+### Wachstum der Kinderrenten {#sec-streit-kinderrenten}
+
+**Was strittig ist.** Das Modell zählt die Kinder mit Anspruch aus den Geburten nach Alter der Eltern
+([Entscheid C-2.10 (Kinderrenten nach dem Alter von Eltern und Kindern)](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10)).
+Die einzige amtliche Reihe spricht gegen dieses Wachstum. Das BSV nennt in den Finanzperspektiven zur Anpassung der
+Hinterlassenenrenten (Quelle `bsv_fp_24078_2026`, Spalte 7), was die Aufhebung neuer Kinderrenten ab 2030 spart. Geteilt durch den Anteil der
+neuen Renten folgt daraus die ganze Summe (Mio. Franken, Preise 2025):
+
+| Jahr | Ersparnis nach BSV | Ganze Summe daraus | Gegen 2025, ohne Rentenanpassung | Modell | Alter Treiber (Entscheid C-2.6) |
+|---|---|---|---|---|---|
+| 2030 | 79 | 337 | +16 Prozent | +21 Prozent | +10 Prozent |
+| 2035 | 264 | 333 | +11 Prozent | +35 Prozent | +17 Prozent |
+| 2040 | 300 | 318 | +6 Prozent | +32 Prozent | +20 Prozent |
+
+**Für das Modell** spricht die Statistik. Von 2015 bis 2025 stieg die Zahl der Kinderrenten von Vätern in der Schweiz um 50 Prozent, und 95
+Prozent der Kinder, die 2035 zählen, sind schon geboren. **Offen** ist, ob die Reihe des BSV die Renten im Ausland enthält. Das BSV beschreibt die
+Rechnung nicht. Zählt sie nur die Schweiz, passt sie ab 2033 zum Modell. Diese Frage geht ans BSV. **Wirkung:** Zwischen dem alten Treiber und der
+Zählung liegen beim Fonds 2040 rund 0,8 und 2070 rund 2,7 Prozentpunkte einer Jahresausgabe.
+
 ### Treiber der Hinterlassenen-, Kinder- und Zusatzrenten {#sec-offen-modul-c}
 
 **Gewählt.** Die Treiber sind vor dem Test festgelegt
@@ -847,7 +869,7 @@ Bevölkerung ab der Grenze statt über die Zahl der Altersrenten ist ein offener
 (bei Anspruch auf Witwen- und Altersrente wird die höhere ausbezahlt) steckt nur über die Grenze im Treiber; seit 2026
 zählt bei diesem Vergleich auch die 13. Altersrente und gegebenenfalls der Rentenzuschlag mit (Art. 24b Satz 2 AHVG).
 Diese Änderung steckt weder im Bestand vom Dezember 2025 noch in den Altersfaktoren aus 2021 bis 2024; ihre Wirkung
-ist nicht beziffert. Die Hinterlassenen- und Kinderrenten folgen nach 2040 der Minimalrente, nicht der Neurente
+ist nicht beziffert. Die Hinterlassenenrenten folgen nach 2040 der Minimalrente, nicht der Neurente
 (Abschnitt [Strukturfaktor und Renten nach 2040](#sec-streit-strukturfaktor-2040)).
 
 ## Prüfung an der Vergangenheit: Schwellen b1 und b3 verfehlt {#sec-streit-vergangenheit}

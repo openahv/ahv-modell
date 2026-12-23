@@ -302,7 +302,7 @@ QUANTITIES: tuple[Quantity, ...] = (
             "fund_invested",
             "chf_million",
             ("D-2.1", "D-2.6"),
-            ("iv_debt_to_ahv", "fund_tied_up_share"),
+            ("iv_debt_to_ahv", "fund_tied_up_contribution_share"),
         )
     ),
     Quantity("pay_as_you_go_share", "percent_of_expenditure", ("D-3.1", "D-4.1")),

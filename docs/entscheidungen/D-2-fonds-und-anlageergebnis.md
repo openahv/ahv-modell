@@ -386,20 +386,28 @@ Prozent in allen drei Szenarien; `test_the_return_acts_only_on_wealth_and_the_de
 die Verwaltung des Fonds?
 
 **Entscheid:** Die IV zahlt 2,1 Prozent Zins auf ihrer Schuld, das im Betrieb gebundene Geld (Ende 2025 5,3 Milliarden
-Franken) bringt keine Rendite und wächst mit den Ausgaben, und die Verwaltung des Fonds kostet 0,09 Prozent des
+Franken) bringt keine Rendite und wächst mit den Beiträgen, und die Verwaltung des Fonds kostet 0,09 Prozent des
 Kapitals.
 
 1. Die drei Teile gehören zusammen. Der Zins allein hebt den Fonds, das gebundene Geld und die Kosten senken ihn.
 2. Der Zins bleibt beim geltenden Satz, bis der Verwaltungsrat von compenswiss einen neuen beschliesst.
+3. Bis 2024 zählt die Rückrechnung keine Kosten der Fondsverwaltung, weil sie damals in den Ausgaben standen.
 
 **Begründung:** Seit dem 1. Januar 2018 legt der Verwaltungsrat einen Zinssatz zu Marktbedingungen fest (Art. 22 Abs. 3
 Ausgleichsfondsgesetz). Die Rechnung der AHV weist 2024 und 2025 je 215,97 Millionen Franken aus, 2,1 Prozent der
 10’284 Millionen. Das BSV sagt in seiner Lesehilfe, dass sein Kapitalertrag diesen Zins enthält.
 
 Das Kapital der AHV bestand Ende 2025 aus 44’759 Millionen Franken Anlagen, 5’316 Millionen im Betrieb gebundenem Geld
-und dem Darlehen an die IV. Nur die Anlagen bringen eine Rendite. Das gebundene Geld sind vor allem Guthaben bei den
-Ausgleichskassen und Forderungen. Es stieg von 8,5 Prozent einer Jahresausgabe Ende 2022 auf 10,0 Prozent Ende 2025 und
-wächst darum im Modell mit den Ausgaben. Die Kosten der Fondsverwaltung stehen seit der Rechnung 2025 im Ergebnis der
+und dem Darlehen an die IV. Nur die Anlagen bringen eine Rendite.
+
+Das gebundene Geld hängt an den Beiträgen. In der Bilanz stehen dafür 6’635 Millionen Franken Guthaben, davon 5’192 Millionen
+oder 78 Prozent Beiträge, die noch nicht eingegangen oder abgerechnet sind. Nach Abzug der Verpflichtungen bleiben 5’316
+Millionen, 13,5 Prozent der Beiträge des Jahres. Eine höhere Ausgabe ändert daran nichts, auch nicht die 13. Altersrente ab 2026. Ein Vergleich mit
+den Tabellen des BSV passt dazu: Mit den Beiträgen liegt der Kapitalertrag 2027 bis 2035 im Mittel 10 Millionen Franken im Jahr unter dem
+BSV, mit den Ausgaben 29. Dagegen spricht, dass der Betrag 2025 um 2 Prozent sank (von 5’440 Millionen), während die Beiträge
+um 1,3 Prozent stiegen.
+
+Die Kosten der Fondsverwaltung stehen seit der Rechnung 2025 im Ergebnis der
 Kapitalanlagen, 41,7 Millionen Franken.
 
 Alle drei Werte stehen in den Jahresrechnungen von compenswiss. Keiner ist an der Projektion des BSV geschätzt.
@@ -407,23 +415,28 @@ Alle drei Werte stehen in den Jahresrechnungen von compenswiss. Keiner ist an de
 **Quellen:**
 
 - `ausgleichsfondsgesetz_2019` (Ausgleichsfondsgesetz), Art. 22 Abs. 3: Zinssatz zu Marktbedingungen.
-- `compenswiss_geschaeftsbericht_2025` (compenswiss, Geschäftsbericht 2025), S. 32: Eigenmittel der AHV; S. 73:
-  Darlehenszinsen der IV und Kosten der Fondsverwaltung.
-- `compenswiss_geschaeftsbericht_2023` (compenswiss, Geschäftsbericht 2023), S. 44: Darlehenszinsen 2022 und 2023.
+- `compenswiss_geschaeftsbericht_2025` (compenswiss, Geschäftsbericht 2025), S. 32: Eigenmittel der AHV; S. 70: Bilanz der AHV
+  (Beitragsforderungen 2’854 abzüglich Rückstellung 181, transitorische Beiträge 1’876, Beiträge an die ALV 643, Total
+  Versicherungstätigkeit 6’635 Millionen Franken); S. 73: Darlehenszinsen der IV und Kosten der Fondsverwaltung.
+- `compenswiss_geschaeftsbericht_2023` (compenswiss, Geschäftsbericht 2023), S. 44: Darlehenszinsen 2022 und 2023; S. 37,
+  Erläuterung 13: Kosten der Fondsverwaltung in den Verwaltungskosten.
+- `bsv_svs_2026_iv_finanzen` (BSV), Blatt «IV_AI_2.2», Zeile «Schuldzinsen»: 2016 und 2017 1 Prozent der Schuld.
 - `bsv_fp_2026_lesehilfe` (BSV, Lesehilfe AHV-Tabelle), S. 4, Kommentar 11: Der Kapitalertrag enthält die Rendite der
   IV-Schuld, Satz 2,1 Prozent.
 
 **Verworfene Alternativen:**
 
 - Nur den Zins gutschreiben: höbe den Fonds, obwohl das gebundene Geld im Modell weiter eine Rendite brächte.
-- Das gebundene Geld in Franken festhalten: Es stieg bisher schneller als die Ausgaben.
+- Das gebundene Geld als Anteil der Ausgaben (0,0997): Es spränge 2026 mit der 13. Altersrente um 0,5 Milliarden Franken. Der Fonds
+  läge 2040 0,4 und 2070 1,4 Prozentpunkte einer Jahresausgabe tiefer.
+- Das gebundene Geld in Franken festhalten: Die Beiträge dahinter wachsen.
 - Zins ab 2027 1 Prozent: Annahme des BSV für die Reform der IV, nicht beschlossen; steht als eigene Szenariodatei
   daneben.
 
-**Wirkung:** Bis 2040 fast keine, danach liegt der Fonds etwas tiefer, weil das gebundene Geld mit den Ausgaben wächst
+**Wirkung:** Bis 2040 fast keine, danach liegt der Fonds etwas tiefer, weil das gebundene Geld mit den Beiträgen wächst
 und die Schuld der IV nicht.
 
-**Im Modell:** Parameter `iv_debt_interest`, `fund_tied_up_share` und `fund_cost_rate`; Szenariodatei
+**Im Modell:** Parameter `iv_debt_interest`, `fund_tied_up_contribution_share` und `fund_cost_rate`; Szenariodatei
 `iv_zins_1_ab_2027.yaml`. Gleichung `@eq-anlageergebnis` im Kapitel «Finanzierung und Fonds». Code
 `src/ahv_model/finance/fund.py`, Funktion `investment_result`.
 
