@@ -4,7 +4,7 @@
 .q-view .q-line input { flex: 1; min-width: 0; }
 .q-view :is(.knopf, .knopf-leise) { display: inline-flex; align-items: center; gap: 0.45rem; text-decoration: none; }
 .q-view .p-field { margin: 0; }
-.q-samples { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.7rem 0 0; padding: 0; list-style: none; }
+.q-samples { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 2.25rem; margin: 0.7rem 0 0; padding: 0; list-style: none; } /* die Höhe steht fest, damit beim Laden nichts springt */
 .q-samples li { margin: 0; }
 .q-samples button {
   min-height: 2.25rem; padding: 0.15rem 0.85rem; font: inherit; font-size: 0.94rem; line-height: 1.25; text-align: left; color: var(--tinte);

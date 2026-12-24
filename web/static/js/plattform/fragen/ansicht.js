@@ -14,6 +14,9 @@ const WEAK_HITS = 3; // so viele entfernte Treffer, wenn nichts genau passt
 
 const root = () => document.body.dataset.root ?? "";
 
+// Der Stil kommt mit diesem Skript. Hilfe und Suche im Kopf gibt es auf jeder Seite, geöffnet werden sie selten.
+document.head.append(el("link", { rel: "stylesheet", href: `${root()}css/plattform/fragen.css` }));
+
 // Die Hilfe öffnet auch die Fragen. Darum lädt sie erst auf Klick, sonst brauchten sich die beiden Dateien gegenseitig.
 const help = async (what, spot) => (await import("../hilfe/fenster.js")).openHelp(what, spot);
 
