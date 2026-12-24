@@ -8,6 +8,7 @@ Runs at the end of a build of the website if the platform is on (``web/build.py`
 - ``grafiken/<name>.csv``: the numbers for Excel,
 - ``daten/fakten/<name>.json``: the same for the browser,
 - ``daten/fakten/verzeichnis.json``: every chart with its question, answer and series.
+- ``daten/fakten/reihen.json``: the series people may put into charts of their own.
 
 All of it are plain files, no server is needed. The pages stand in the frame of the website;
 ``web/plattform.py`` then puts menu, account and foot of the platform around them.
@@ -40,6 +41,7 @@ WEB_DIR = FAKTEN_DIR.parent
 if str(FAKTEN_DIR) not in sys.path:  # this folder is no package; its modules are siblings
     sys.path.insert(0, str(FAKTEN_DIR))
 
+import fakten_eigene  # noqa: E402
 import fakten_seiten  # noqa: E402
 from fakten_daten import (  # noqa: E402
     Chart,
@@ -149,6 +151,7 @@ def columns_of(chart: Chart, sources: Sources) -> list[tuple[str, dict[str, Any]
             "sources": sources_of(series, sources),
             "as_of": as_of(fact.about.sources, sources),
         }
+        entry |= fakten_eigene.own_name(chart, name)
         if text.short:
             entry["short"] = text.short
         if text.guide:
@@ -315,7 +318,7 @@ def build(
     everyday = load_everyday_words(charts)
     sources = load_source_texts()
     problems = [f"{n}.yaml: {p}" for n, c in charts.items() for p in source_problems(c, sources)]
-    problems += link_problems(charts)
+    problems += [*link_problems(charts), *fakten_eigene.own_problems(charts)]
     if problems:
         raise FactError("Faktengrafiken:\n  " + "\n  ".join(problems))
     texts = load_texts(language)
@@ -345,6 +348,9 @@ def build(
     write(dist / f"{FOLDER}.html", framed(dist, FOLDER, heading, summary, listing, "bibliothek"))
     index = {"facts": [view.entry() for view in entries]}
     write(data / "verzeichnis.json", json.dumps(index, ensure_ascii=False))
+    groups = {chart.fact.group: texts[f"thema.{chart.fact.group}"] for chart in charts.values()}
+    offered = fakten_eigene.offered(charts, groups)
+    write(data / "reihen.json", json.dumps(offered, ensure_ascii=False))
     return {
         f"{FOLDER}.{name}": {
             "questions": list(chart.fact.about.questions),

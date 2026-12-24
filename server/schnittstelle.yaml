@@ -2509,11 +2509,96 @@ components:
       description: |
         Inhalt eines Dokuments. «format» ist die Nummer des Aufbaus, damit alte Inhalte lesbar bleiben.
         - proposal: Form ProposalContent
-        - chart, deck: Reihen, Zeitraum, Form, Marken und Text, bei Folien je Folie eine Vorlage
+        - chart: Form ChartContent
+        - deck: Form DeckContent
         Kein Aufbau hat ein Feld für eine Zahl des Modells. In Sätzen stehen Platzhalter, die Seite setzt den Wert ein.
       required: [format]
       additionalProperties: true
       properties: { format: { type: integer, minimum: 1 } }
+    ChartSeries:
+      type: object
+      description: |
+        Eine Reihe einer eigenen Grafik. Sie trägt nie einen Wert, nur woher er kommt.
+        - «fakt:<name>/<reihe>»: eine Reihe einer Faktengrafik. Ihr Name stammt aus der Quelle, darum gibt es hier weder label noch setting
+        - «lauf:<grösse>»: eine Grösse des Modells, immer mit ihrer Einstellung
+      additionalProperties: false
+      required: [id, ref]
+      properties:
+        id: { $ref: "#/components/schemas/PartId" }
+        ref: { type: string, maxLength: 120, pattern: "^(?:fakt:[a-z0-9]+(?:-[a-z0-9]+)*/[a-z0-9_]+|lauf:[a-z0-9_]+)$" }
+        label: { type: string, maxLength: 60, description: "nur bei «lauf:», zum Beispiel «mit meinem Vorschlag»" }
+        setting: { $ref: "#/components/schemas/Settings", description: "nur bei «lauf:»" }
+    ChartContent:
+      type: object
+      description: |
+        Der Inhalt einer eigenen Grafik (kind «chart», format 1). Der Titel steht am Dokument, nur eine Grafik auf einer Folie hat ihren eigenen.
+        In statement steht statt einer Zahl eine Marke: {2@2040} ist der Wert der zweiten Reihe im Jahr 2040.
+        Was sich hier nicht sagen lässt, prüft server/src/grafiken/pruefen.js. Es gibt absichtlich kein Feld für eine zweite Achse, für einen Beginn der
+        Achse über null und für eigene Zahlen.
+      additionalProperties: false
+      required: [format, form, x, series, marks]
+      properties:
+        format: { type: integer, const: 1 }
+        form: { type: string, enum: [line, bar, stacked] }
+        title: { type: string, maxLength: 160 }
+        statement: { type: string, maxLength: 240 }
+        x:
+          type: object
+          additionalProperties: false
+          required: [from, to]
+          properties:
+            from: { type: integer, minimum: 1850, maximum: 2130 }
+            to: { type: integer, minimum: 1850, maximum: 2130 }
+        index_year: { type: integer, minimum: 1850, maximum: 2130, description: "Alle Reihen sind in diesem Jahr 100" }
+        series: { type: array, maxItems: 6, items: { $ref: "#/components/schemas/ChartSeries" } }
+        marks:
+          type: array
+          maxItems: 6
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, x]
+            properties:
+              id: { $ref: "#/components/schemas/PartId" }
+              x: { type: integer, minimum: 1850, maximum: 2130 }
+              text: { type: string, maxLength: 120 }
+        opinion: { type: string, maxLength: 1200, description: "eigener Text unter der Grafik. Er steht unter dem Etikett «Deutung»" }
+    SlideChart:
+      description: "Eine ganze Faktengrafik oder eine eigene Grafik, die auf der Folie liegt. null heisst noch nicht gewählt"
+      anyOf:
+        - { type: "null" }
+        - { type: string, maxLength: 120, pattern: "^fakt:[a-z0-9]+(?:-[a-z0-9]+)*$" }
+        - { $ref: "#/components/schemas/ChartContent" }
+    Slide:
+      type: object
+      description: "Eine Folie. Welche Felder zählen, sagt layout. Was von einer anderen Vorlage übrig ist, bleibt liegen und stört nicht"
+      additionalProperties: false
+      required: [id, layout]
+      properties:
+        id: { $ref: "#/components/schemas/PartId" }
+        layout: { type: string, enum: [title, chart, two_charts, number, text, sources] }
+        title: { type: string, maxLength: 160 }
+        text: { type: string, maxLength: 600 }
+        points: { type: array, maxItems: 7, items: { type: string, maxLength: 160 } }
+        notes: { type: string, maxLength: 4000, description: "Notizen zum Sprechen. Nur für die Person. Beim Veröffentlichen und Teilen fehlen sie" }
+        chart: { $ref: "#/components/schemas/SlideChart" }
+        charts: { type: array, minItems: 2, maxItems: 2, items: { $ref: "#/components/schemas/SlideChart" } }
+        number:
+          type: object
+          description: "Eine grosse Zahl: der Wert einer Reihe in einem Jahr"
+          additionalProperties: false
+          required: [series, x]
+          properties:
+            series: { $ref: "#/components/schemas/ChartSeries" }
+            x: { type: integer, minimum: 1850, maximum: 2130 }
+    DeckContent:
+      type: object
+      description: "Der Inhalt eines Vortrags (kind «deck», format 1), Folien im Format 16:9"
+      additionalProperties: false
+      required: [format, slides]
+      properties:
+        format: { type: integer, const: 1 }
+        slides: { type: array, minItems: 1, maxItems: 60, items: { $ref: "#/components/schemas/Slide" } }
     ProposalContent:
       type: object
       description: |

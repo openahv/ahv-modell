@@ -43,7 +43,7 @@ function shortened(text, size, width) {
 }
 
 /** Die Etiketten nebeneinander, und was nicht passt, auf der nächsten Zeile. */
-function drawBadges(badges, x, y, size, width) {
+export function drawBadges(badges, x, y, size, width) {
   let [at, top] = [x, y];
   const shapes = badges.map(([kind, whole]) => {
     const [ground, edge, ink] = BADGES[kind];
@@ -77,7 +77,7 @@ function drawMark(right, y, size) {
   ];
 }
 
-function drawLegend(legend, left, x, y, width, size) {
+export function drawLegend(legend, left, x, y, width, size) {
   const shapes = [];
   let [at, row] = [x, y];
   const entries = [...legend, ...left.map((text) => ({ label: text }))].map((entry) => {
