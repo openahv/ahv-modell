@@ -39,7 +39,7 @@ export async function contentNodes(t, { target, evidence }) {
     evidence
       ? el(
           "details",
-          { open: "" },
+          { open: target?.state === "public" ? null : "" }, // solange das Original zu sehen ist, braucht es die Kopie selten
           el("summary", {}, t("inhalt.kopie")),
           el("p", {}, [evidence.name, evidence.title].filter(Boolean).join(": ")),
           el("p", { class: "v-words v-copy" }, evidence.text),

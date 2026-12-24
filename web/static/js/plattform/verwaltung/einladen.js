@@ -13,12 +13,12 @@ export function invite({ t }, host) {
   host.append(title, body);
 
   const draw = async () => {
-    const tp = await textsOf("verwaltung-personen");
+    const say = await textsOf("verwaltung-personen");
     const load = () =>
       patiently(
         list,
         () => call("GET", "/admin/invitations"),
-        ({ items }) => rows(tp, load, items),
+        ({ items }) => rows(say, load, items),
       );
 
     const email = el("input", { type: "email", maxlength: 254, autocomplete: "off" });
@@ -26,55 +26,55 @@ export function invite({ t }, host) {
     const form = el(
       "form",
       { class: "v-form", novalidate: "" },
-      field(tp("einladen.mail"), email, { name: "email" }),
-      field(tp("einladen.organisation"), organisation, { name: "organisation" }),
-      el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, tp("einladen.knopf"))),
+      field(say("einladen.mail"), email, { name: "email" }),
+      field(say("einladen.organisation"), organisation, { name: "organisation" }),
+      el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, say("einladen.knopf"))),
     );
     onSubmit(form, async () => {
       const wanted = { email: email.value.trim(), organisation: organisation.value.trim() };
       const refuse = (name, sentence) => showError(form, new ApiError("invalid", { field: name }), sentence);
-      if (!wanted.email) return refuse("email", tp("einladen.mail_fehlt"));
-      if (wanted.organisation.length < 2) return refuse("organisation", tp("einladen.organisation_fehlt"));
+      if (!wanted.email) return refuse("email", say("einladen.mail_fehlt"));
+      if (wanted.organisation.length < 2) return refuse("organisation", say("einladen.organisation_fehlt"));
       try {
         await call("POST", "/admin/invitations", wanted);
       } catch (error) {
-        if (error.code === "invalid" && error.field === "email") return refuse("email", tp("einladen.privat"));
+        if (error.code === "invalid" && error.field === "email") return refuse("email", say("einladen.privat"));
         if (error.code === "conflict") {
-          refuse("email", tp("einladen.schon"));
+          refuse("email", say("einladen.schon"));
           return load();
         }
-        if (error.code === "too_many") return showError(form, error, tp("einladen.zu_viele"));
+        if (error.code === "too_many") return showError(form, error, say("einladen.zu_viele"));
         throw error;
       }
       form.reset();
-      announce(tp("einladen.gemacht"));
+      announce(say("einladen.gemacht"));
       await load();
     });
 
-    body.append(el("p", {}, tp("einladen.satz")), form, el("h3", { tabindex: -1 }, tp("einladen.liste")), list);
+    body.append(el("p", {}, say("einladen.satz")), form, el("h3", { tabindex: -1 }, say("einladen.liste")), list);
     await load();
   };
 
-  async function cancel(tp, load, entry, who) {
-    const sure = await askYesNo(tp("einladen.zurueck_frage"), tp("einladen.zurueck_satz", { wem: who }), {
-      yes: tp("einladen.zurueck"),
+  async function cancel(say, load, entry, who) {
+    const sure = await askYesNo(say("einladen.zurueck_frage"), say("einladen.zurueck_satz", { wem: who }), {
+      yes: say("einladen.zurueck"),
       danger: true,
     });
     if (!sure) return;
     try {
       await call("DELETE", `/admin/invitations/${encodeURIComponent(entry.id)}`);
-      announce(tp("einladen.zurueckgenommen"));
+      announce(say("einladen.zurueckgenommen"));
     } catch (error) {
-      announce(error.code === "not_found" ? tp("einladen.weg") : errorText(error));
+      announce(error.code === "not_found" ? say("einladen.weg") : errorText(error));
     }
     await load();
     // Der Knopf ist weg, der Fokus bleibt bei der Liste
     body.querySelector("h3")?.focus({ preventScroll: true });
   }
 
-  function rows(tp, load, items) {
-    if (!items.length) return el("p", { class: "p-empty" }, tp("einladen.keine"));
-    const columns = ["organisation", "mail_spalte", "stand"].map((name) => el("th", { scope: "col" }, tp(`einladen.${name}`)));
+  function rows(say, load, items) {
+    if (!items.length) return el("p", { class: "p-empty" }, say("einladen.keine"));
+    const columns = ["organisation", "mail_spalte", "stand"].map((name) => el("th", { scope: "col" }, say(`einladen.${name}`)));
     return el(
       "table",
       { class: "v-table v-stack" },
@@ -87,20 +87,20 @@ export function invite({ t }, host) {
           // Die Adresse steht nur bei offenen Einladungen. Fehlt sie und ist nichts eingelöst, ist die Einladung abgelaufen
           const isOpen = !used && email !== null;
           const state = used
-            ? tp("einladen.eingeloest", { tag: formatDay(used) })
+            ? say("einladen.eingeloest", { tag: formatDay(used) })
             : isOpen
-              ? tp("einladen.offen", { tag: formatDay(until) })
-              : tp("einladen.abgelaufen");
+              ? say("einladen.offen", { tag: formatDay(until) })
+              : say("einladen.abgelaufen");
           const back = () =>
             el(
               "button",
               {
                 type: "button",
                 class: "knopf-leise p-small",
-                "aria-label": tp("einladen.zurueck_zu", { wem: email }),
-                onclick: () => cancel(tp, load, entry, email),
+                "aria-label": say("einladen.zurueck_zu", { wem: email }),
+                onclick: () => cancel(say, load, entry, email),
               },
-              tp("einladen.zurueck"),
+              say("einladen.zurueck"),
             );
           return el("tr", {}, el("td", {}, organisation), el("td", {}, email), el("td", {}, state), el("td", {}, isOpen ? back() : null));
         }),

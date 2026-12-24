@@ -1,11 +1,12 @@
-// Eine Person oder eine Meldung finden. Zu einer Person steht da, was das Team wissen darf, und was es tun kann: sperren, abmelden, den Zugang
-// zurücksetzen, die Bestätigung entziehen. Jedes verlangt einen Grund, den zweiten Faktor und steht im Protokoll.
+// Eine Person, eine Meldung oder einen Vorschlag finden. Zu einer Person steht da, was das Team wissen darf, und was es tun kann: sperren, abmelden, den
+// Zugang zurücksetzen, die Bestätigung entziehen, das Profil verbergen. Jedes verlangt einen Grund, den zweiten Faktor und steht im Protokoll.
 
 import { call } from "../api.js";
 import { announce, clear, el, field, fromStage, onSubmit, openDialog, patiently } from "../bausteine.js";
 import { hasPage } from "../konten/teile.js";
 import { formatDay } from "../zahlen.js";
 import { sentenceFor } from "./fall-meldung.js";
+import { ruleForm } from "./regelwahl.js";
 
 const CODE = /^(?:meldung\s+)?([2-9A-HJKMNP-TV-Z]{6})$/i;
 
@@ -16,6 +17,8 @@ const ACTIONS = {
   end_sessions: { isMailed: true, shown: ({ status }) => status === "active" },
   reset_factors: { danger: true, isMailed: true, shown: () => true },
   revoke: { danger: true, shown: ({ verification }) => fromStage(2) && verification?.status === "confirmed" },
+  hide: { danger: true, shown: ({ hidden, handle }) => fromStage(2) && handle !== null && !hidden },
+  show: { shown: ({ hidden }) => fromStage(2) && hidden },
 };
 
 export function finder({ t, member }, host) {
@@ -40,10 +43,21 @@ export function finder({ t, member }, host) {
       location.hash = `#eingang/${code}`;
       return;
     }
+    const work = code && fromStage(2) ? await publishedAt(code) : null;
+    if (work?.state === "public") {
+      location.hash = `#eingang/edition/${code}/${work.edition}`;
+      return;
+    }
+    if (work?.state === "hidden") {
+      clear(result).append(el("p", { class: "p-empty", role: "status" }, t("finden.verborgen")));
+      return;
+    }
     await patiently(result, () => call("GET", `/admin/people?query=${encodeURIComponent(wanted)}`), showPeople, {
       empty: el("p", { class: "p-empty" }, t("finden.niemand")),
     });
   });
+  const publishedAt = (code) =>
+    call("GET", `/public/documents/${code}`).catch((error) => (error.code === "not_found" ? null : Promise.reject(error)));
   const showPeople = ({ items }) =>
     items.length
       ? el(
@@ -71,7 +85,8 @@ export function finder({ t, member }, host) {
 
   // ---- Eine Person --------------------------------------------------------------------------------------------------------------------------
   /** Fragt nach dem Grund und tut es. Verlangt der Server den zweiten Faktor, fragt api.js danach und sendet dann dasselbe. */
-  function act(person, name) {
+  async function act(person, name) {
+    if (name === "hide") return hideProfile(person);
     const { danger = false, isMailed = false } = ACTIONS[name];
     const reason = el("textarea", { maxlength: 400 });
     const ask = el(
@@ -105,6 +120,24 @@ export function finder({ t, member }, host) {
     reason.focus();
   }
 
+  /** Verbergen verlangt eine der sieben Regeln und einen Satz an die Person. */
+  async function hideProfile(person) {
+    let dialog = null;
+    const form = await ruleForm(t, {
+      intro: t("inhalt.verbergen_person"),
+      button: t("person.hide"),
+      cancel: () => dialog.close(),
+      async run(chosen) {
+        await call("POST", `/admin/people/${encodeURIComponent(person.id)}`, { decision: "hide", ...chosen });
+        dialog.close();
+        announce(t("person.gemacht"));
+        await showPerson(person.id);
+      },
+      conflict: t("person.schon_so"),
+    });
+    dialog = openDialog(`${t("person.hide")}: ${person.name}`, form, { keep: true });
+  }
+
   function personNodes(id, details) {
     const { name, handle, headline, status, verification, member_since: since } = details;
     const person = { id, name };
@@ -131,6 +164,7 @@ export function finder({ t, member }, host) {
       { class: "p-card v-person" },
       heading,
       status === "blocked" ? el("p", {}, el("span", { class: "p-badge p-badge-urgent" }, t("finden.gesperrt"))) : null,
+      details.hidden ? el("p", {}, el("span", { class: "p-badge" }, t("person.verborgen"))) : null,
       el(
         "dl",
         { class: "v-facts" },
