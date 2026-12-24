@@ -374,31 +374,45 @@ def day_in_words(day: date) -> str:
     return f"{day.day}. {MONTHS.split()[day.month - 1]} {day.year}"
 
 
-def dated(lines: list[str], since: date | None = None, until: date | None = None) -> Piece:
-    """The words of a law, with the days they are right, if they are not right all the time."""
+def dated(
+    lines: list[str], since: date | None = None, until: date | None = None, by: str = ""
+) -> Piece:
+    """The words of a law, with the days they are right, if they are not right all the time.
+
+    ``by`` names the ordinance that says so, if it is not the law of the article itself.
+    """
     if not since and not until:
         return Piece("\n".join(lines))
     span = " ".join(
         f"{word} {day_in_words(day)}" for word, day in (("ab", since), ("bis", until)) if day
     )
     return Piece(
-        "\n".join([f"Das gilt {span}:", *lines]),
+        "\n".join([f"Das gilt {span}{f' ({by})' if by else ''}:", *lines]),
         since=str(since or ""),
         until=str(until or ""),
     )
 
 
-def law_pieces(law: Mapping[str, Any], entry: Mapping[str, Any]) -> list[Piece]:
-    """What an article says, first what stays, then what changes on a day."""
+def law_pieces(
+    law: Mapping[str, Any], entry: Mapping[str, Any], names: Mapping[str, str]
+) -> list[Piece]:
+    """What an article says, first what stays, then what changes on a day.
+
+    ``names`` maps the source of a law to its name.
+    """
     lasting = [dated(entry["text"], law.get("from"))] if "text" in entry else []
     return lasting + [
-        dated(part["text"], part.get("from"), part.get("until")) for part in entry.get("dated", [])
+        dated(
+            part["text"], part.get("from"), part.get("until"), names.get(part.get("source", ""), "")
+        )
+        for part in entry.get("dated", [])
     ]
 
 
 def law_places(work: Workshop) -> list[Place]:
     """Articles of the laws the answers rest on, in their own words (``aussen.yaml``)."""
     places = []
+    names = {law["source"]: law["name"] for law in work.content["aussen"]["laws"].values()}
     for key, law in work.content["aussen"]["laws"].items():
         if law["checked"] < date.today() + NOTICE:
             work.warnings.append(
@@ -415,7 +429,7 @@ def law_places(work: Workshop) -> list[Place]:
                     kind="law",
                     link=f"{law['page']}#art_{number}{f'_{letters}' if letters else ''}",
                     title=f"Art. {article} {law['name']}: {entry['title']}",
-                    pieces=law_pieces(law, entry),
+                    pieces=law_pieces(law, entry, names),
                     page=f"Gesetz, {'gilt ab' if 'from' in law else 'Stand'} {law['stand']}"
                     f", geprüft bis {day_in_words(law['checked'])}",
                     checked=str(law["checked"]),

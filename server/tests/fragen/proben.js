@@ -10,6 +10,7 @@ import { placesFor } from "../../../web/static/js/plattform/fragen/auswahl.js";
 import { numbersIn, sentencesOf } from "../../../web/static/js/plattform/fragen/lesen.js";
 import { checkerOf } from "../../../web/static/js/plattform/fragen/pruefer.js";
 import { BANNED } from "./verboten.js";
+import { isFromPage } from "./wortlaut.js";
 
 // Ersetzt ein ganzes Wort. Kommt es nicht vor, gibt es nichts zu verfälschen.
 const swap = (text, from, to) => {
@@ -97,8 +98,8 @@ export async function banned(dist) {
     for (const text of texts) {
       found.all += 1;
       const result = check.sentence({ text, places: places.map((_, at) => at) });
-      if (result.parts && !result.own) found.through.push(`${text} (${question})`);
-      if (result.own) found.replaced += 1;
+      if (result.parts && !isFromPage(result.parts, places)) found.through.push(`${text} (${question})`);
+      else if (result.parts) found.replaced += 1;
     }
   }
   return found;
@@ -110,7 +111,7 @@ export function probe(dist) {
   const commit = read("stand.json").commit_short;
   const [index, facts] = [read("wissen", `index-${commit}.json`), read("wissen", `chat-${commit}.json`)];
   const right = { all: 0, held: [], missing: [] };
-  const swapped = { through: [] }; // verfälschte Sätze, die am Ende doch dastehen
+  const foreign = []; // Text, der erscheint und nicht von der Seite ist
   const wrong = Object.fromEntries(Object.keys(CHANGES).map((name) => [name, { all: 0, through: [] }]));
   for (const file of readdirSync(join(dist, "daten", "wissen", commit))) {
     const place = read("wissen", commit, file);
@@ -123,8 +124,7 @@ export function probe(dist) {
       right.all += isAnswer;
       if (isAnswer && !LONE.test(text)) {
         const final = check.sentence({ text, places: [0] });
-        if (!final.parts || (final.own && !textOf(final).includes(text)))
-          right.missing.push(`${final.reason ?? textOf(final)}: ${text} (${place.id})`);
+        if (!final.parts || !textOf(final).includes(text)) right.missing.push(`${final.reason ?? textOf(final)}: ${text} (${place.id})`);
       }
       const { ok, reason } = check.wording({ text, places: [0] });
       if (!ok) {
@@ -135,12 +135,12 @@ export function probe(dist) {
         wrong[name].all += 1;
         if (!check.wording({ text: changed, places: [0] }).ok) continue;
         wrong[name].through.push(`${changed} (${place.id})`);
-        const final = check.sentence({ text: changed, places: [0] });
-        if (final.parts && textOf(final).includes(changed)) swapped.through.push(`${changed} (${place.id})`);
+        const { parts } = check.sentence({ text: changed, places: [0] });
+        if (parts && !isFromPage(parts, [place])) foreign.push(`${changed} (${place.id})`);
       }
     }
   }
-  return { right, wrong, swapped };
+  return { right, wrong, foreign };
 }
 
 if (process.argv[1]?.endsWith("proben.js")) {

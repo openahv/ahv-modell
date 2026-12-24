@@ -297,8 +297,10 @@ export async function showQuestions(host, { page = "", question = "", place = ""
   let status = null;
   let standing = null; // die Antwort des Servers darauf, sobald jemand das Feld braucht
   const askStatus = () => {
+    if (status) return status;
     standing ??= chatStatus().then((answer) => {
       status = answer;
+      standing = null; // Schwieg der Server, fragt die Seite beim nächsten Mal wieder
       drawAbout();
     });
     return standing;
@@ -415,9 +417,14 @@ export async function showQuestions(host, { page = "", question = "", place = ""
     const text = input.value.trim();
     if (!text) return input.focus();
     // Wer schneller tippt, als der Server antwortet, sieht schon einmal die Treffer.
-    if (!status) search(text);
-    await askStatus();
-    if (!status?.available) return search(text);
+    if (!status) {
+      const first = search(text);
+      await askStatus();
+      // Inzwischen hat jemand weitergetippt. Dann gilt das Neue, und Enter schickt es ab.
+      if (input.value.trim() !== text) return;
+      if (!status?.available) return first;
+    }
+    if (!status.available) return search(text);
     // Steht genau diese Frage schon beantwortet da, braucht es keine KI. Die Zahlen der fertigen Antwort prüft der Bau, und sie kostet nichts.
     const known = await readyAnswer(text).catch(() => "");
     const instead = mayAsk() ? button(t("ki.trotzdem"), () => askAi(text, true)) : null;

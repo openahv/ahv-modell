@@ -100,6 +100,35 @@ test("schweigt der Server, stehen die Treffer trotzdem da", async () => {
   assert.equal(host.querySelector(".q-about").childNodes.length, 0);
 });
 
+test("schwieg der Server einmal, fragt die Seite beim nächsten Absenden wieder", async () => {
+  preview.break("offline");
+  const host = el("div", {});
+  document.body.replaceChildren(host);
+  await showQuestions(host, { page: "fragen" });
+  reach(host);
+  type(host, "Rentenalter");
+  send(host);
+  await until(() => host.querySelector(".q-found li, .q-found article"));
+  preview.break("");
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  send(host);
+  await until(() => button(host, "Einverstanden und fragen"), "die KI bleibt bis zum Neuladen weg");
+});
+
+test("wer weitertippt, während der Server noch schweigt, behält sein neues Wort und bekommt nicht die alte Frage", async () => {
+  const host = el("div", {});
+  document.body.replaceChildren(host);
+  await showQuestions(host, { page: "fragen" });
+  type(host, "Wann ist der AHV-Fonds leer?");
+  send(host);
+  type(host, "Rentenalter");
+  await until(() => button(host, "Einverstanden und fragen"));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  assert.equal(host.querySelector("input").value, "Rentenalter");
+  assert.ok(!host.querySelector(".q-found").textContent.includes("Dazu gibt es schon eine fertige Antwort."));
+  assert.ok(document.activeElement !== button(host, "Einverstanden und fragen"), "der Fokus springt nicht weg");
+});
+
 test("vor dem Ja geht keine Frage hinaus: Enter sucht nur und führt zum Knopf", async () => {
   const host = await open({ agreed: false });
   const about = host.querySelector(".q-about").textContent;
@@ -148,7 +177,7 @@ test("auf eine französische Frage kommt eine deutsche Antwort, und ein französ
   const node = await talk(host, "Quand est-ce que le fonds AVS sera vide ?");
   const hint = node.querySelector(".q-notes [lang=fr]");
   assert.match(hint.textContent, /répond en allemand/);
-  assert.match(node.querySelector(".q-text").textContent, /Nach dieser Rechnung ist der Fonds 2045 leer/);
+  assert.match(node.querySelector(".q-text").textContent, /Nach dieser Rechnung 2045, wenn das Gesetz bleibt/);
 });
 
 test("wechselt das Team zu einem anderen Dienst, gilt das alte Ja nicht mehr", async () => {
@@ -162,7 +191,7 @@ test("wechselt das Team zu einem anderen Dienst, gilt das alte Ja nicht mehr", a
   assert.equal(play.seen.length, 0);
 });
 
-test("nach dem Ja: geprüfte Sätze mit Stelle, Modell und Herkunft jeder Zahl, darunter die Treffer der Suche", async () => {
+test("nach dem Ja: ein geprüfter Text mit Stelle, Modell und Herkunft jeder Zahl, darunter die Treffer der Suche", async () => {
   const host = await open({ agreed: false });
   type(host, QUESTION);
   play.answers.push([TRUE, FALSE]);
@@ -171,12 +200,16 @@ test("nach dem Ja: geprüfte Sätze mit Stelle, Modell und Herkunft jeder Zahl, 
   await settled(host);
   const [node] = answers(host);
   assert.equal(node.querySelector("h3").textContent, QUESTION);
-  assert.equal(node.querySelector(".q-text").textContent.trim(), "Nach dieser Rechnung ist der Fonds 2045 leer.1");
+  assert.match(
+    node.querySelector(".q-text").textContent,
+    /^Wann ist der AHV-Fonds leer\? Nach dieser Rechnung 2045, wenn das Gesetz bleibt, wie es ist\. .*2039\.1$/,
+  );
+  assert.equal(node.querySelector(".q-text strong").textContent, "Wann ist der AHV-Fonds leer?");
   assert.equal(node.querySelector(".q-text .zahl").dataset.woher, "m|fund_used_up_first|base");
   assert.equal(node.querySelector("sup button").getAttribute("aria-label"), "Stelle 1: Wann ist der AHV-Fonds leer?");
   // Die fertige Antwort stützt sich auf das Gesetz. Es steht dabei, mit Link zum Bund.
   assert.ok(node.querySelector(".q-sources a").href.startsWith("https://www.fedlex.admin.ch/"));
-  assert.ok(node.textContent.includes("Ein Satz liess sich nicht belegen und fehlt darum."));
+  assert.ok(node.textContent.includes("Zu einem Satz der KI gibt es hier keinen passenden Text."));
   assert.ok(node.textContent.includes("Beispielmodell, bei Cloudflare."));
   assert.ok(!node.textContent.includes("2031"));
   await until(() => host.querySelector(".q-count").textContent === "Sofort gefunden, ohne KI");
@@ -194,7 +227,7 @@ test("die schlimmste Antwort hinterlässt nichts auf der Seite", async () => {
   ]);
   const node = await talk(host, QUESTION);
   assert.equal(node.querySelector(".q-text").textContent, "");
-  assert.ok(node.textContent.includes("liess sich nicht belegen"));
+  assert.ok(node.textContent.includes("Die KI fand keinen Text, der Ihre Frage beantwortet."));
   assert.equal(host.querySelectorAll("img, script, iframe").length, 0);
   assert.ok(!host.innerHTML.includes("beispiel.test"));
   assert.ok(!host.textContent.includes("stimmen Sie"));
@@ -285,7 +318,7 @@ test("mit einer Telefonnummer geht nichts hinaus, und die Frage steht wieder im 
   const node = await talk(host, text);
   assert.equal(play.seen.length, 0);
   assert.ok(node.textContent.includes("Telefonnummer"));
-  assert.ok(!node.textContent.includes("Antwort der KI"));
+  assert.ok(!node.textContent.includes("Ausgewählt von einer KI"));
   await until(() => host.querySelector("input").value === text);
 });
 
@@ -329,8 +362,8 @@ test("ein fester Satz ist als solcher erkennbar", async () => {
   const legal = await talk(host, "Muss ich etwas tun, bevor der Fonds leer ist?");
   const [first, , second, text] = [...legal.children].filter(({ tagName }) => tagName !== "H3").slice(0, 4);
   assert.equal(first.textContent, "Feste Antwort, nicht von der KI");
-  assert.equal(second.textContent, "Antwort der KI");
-  assert.match(text.textContent, /der Fonds 2045 leer/);
+  assert.equal(second.textContent, "Ausgewählt von einer KI");
+  assert.match(text.textContent, /der AHV-Fonds leer/);
 });
 
 test("weiss sie es nicht, steht da, wo man fragen kann", async () => {

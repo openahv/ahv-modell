@@ -69,10 +69,11 @@ Eine Ausnahme gehört dazu, sobald ein Satz ohne sie für jemanden falsch wäre,
 
 ## Was die KI damit macht
 
-Sie wählt aus, die Seite spricht. Zu Recht, Politik und Renten erscheint nie ein Satz der KI, sondern der Satz aus der Wissensbasis, den sie meint, mit seinen Bedingungen und beim Gesetz mit dem Artikel. Jeder Satz hier kann also allein auf einer Seite stehen. Darum:
+Sie wählt aus, die Seite spricht. **Kein Wort der KI erscheint.** Zu jedem ihrer Sätze zeigt die Seite den ganzen Text, den er meint: eine fertige Antwort mit ihrer Frage, einen Begriff, einen Absatz eines Gesetzes mit dem Artikel, einen Absatz von «Fragen» oder «Grenzen», oder eine Zeile mit Zahlen des Modells. Der Code steht in `web/static/js/plattform/fragen/geprueft.js`. Für die Texte hier heisst das:
 
-- Zeigt ein Satz auf den davor («Das gilt auch, wenn …»), steht jener automatisch dabei. Besser ist, die Sache beim Namen zu nennen.
-- Eine Ausnahme gehört in denselben Satz wie die Regel, sonst kann die Regel ohne sie erscheinen.
+- Jede fertige Antwort und jeder Absatz eines Gesetzes muss allein stimmen, mit Bedingungen, Ausnahmen und Datum.
+- Gilt ein Absatz des Gesetzes nicht mehr so, wie er dasteht, zum Beispiel nach einem Urteil, kommt er nicht in `aussen.yaml`. Eine fertige Antwort erklärt es dann.
+- Texte über 1100 Zeichen erscheinen nicht als Antwort.
 
 ## Wann der Bau abbricht
 
