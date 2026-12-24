@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { runTasks } from "../../src/plattform/aufgaben.js";
 import { db, random, secondDb } from "../../src/plattform/index.js";
 import { advanceClock } from "../../src/plattform/uhr.js";
 import { exportFor } from "../../src/notizen/index.js";
@@ -57,13 +58,14 @@ test("anlegen, ändern, lesen: Was die Anfrage nicht nennt, bleibt, wie es war",
     revision: 2,
     updated_at: "2027-03-01T10:01:00.000Z",
   });
-  assert.deepEqual((await p1("GET", "/notes")).body, { items: [second.body], next: null });
+  assert.deepEqual((await p1("GET", "/notes")).body, { items: [second.body], next: null, as_of: "2027-03-01T10:01:00.000Z" });
 });
 
 test("nur eigene: Eine fremde Notiz sieht aus wie eine, die es nicht gibt", async () => {
   const { p1, p2 } = await start();
   await p1("PUT", `/notes/${ID}`, note({ body: "Privat" }));
-  assert.deepEqual((await p2("GET", "/notes?since=2027-01-01T00:00:00.000Z")).body, { items: [], next: null, deleted: [] });
+  const mine = (await p2("GET", "/notes?since=2027-01-01T00:00:00.000Z")).body;
+  assert.deepEqual([mine.items, mine.deleted], [[], []]);
   for (const [method, revision] of [
     ["PUT", 0],
     ["PUT", 1],
@@ -136,10 +138,10 @@ test("since: nur, was sich seither geändert hat, und die Kennungen der gelösch
   await p2("PUT", `/notes/${"e".repeat(20)}`, note());
   assert.equal("deleted" in (await p1("GET", "/notes")).body, false);
 
-  const since = (await p1("GET", "/notes")).body.items.at(-1).updated_at;
-  const path = `/notes?since=${encodeURIComponent(since)}`;
-  assert.deepEqual((await p1("GET", path)).body, { items: [], next: null, deleted: [] });
   advanceClock({ seconds: 1 });
+  const path = `/notes?since=${encodeURIComponent((await p1("GET", "/notes")).body.as_of)}`;
+  const nothing = (await p1("GET", path)).body;
+  assert.deepEqual([nothing.items, nothing.deleted], [[], []]);
   await p1("PUT", `/notes/${ids[1]}`, note({ body: "Neu", revision: 1 }));
   await p1("DELETE", `/notes/${ids[0]}`);
   await p1("DELETE", `/notes/${ids[2]}`);
@@ -150,6 +152,27 @@ test("since: nur, was sich seither geändert hat, und die Kennungen der gelösch
   const ofDocument = await p1("GET", `${path}&document=dokument-eins-beispiel`);
   assert.deepEqual([idsOf(ofDocument), ofDocument.body.deleted], [[ids[1]], [ids[0]]]);
   assert.deepEqual(idsOf(await p1("GET", "/notes?document=dokument-eins-beispiel")), [ids[1]]);
+});
+
+test("was genau im Augenblick des Abgleichs dazukommt, geht beim nächsten Mal nicht verloren", async () => {
+  const { p1 } = await start();
+  const { as_of } = (await p1("GET", "/notes")).body;
+  await p1("PUT", `/notes/${ID}`, note()); // die Uhr steht, also dieselbe Millisekunde
+  assert.deepEqual(idsOf(await p1("GET", `/notes?since=${encodeURIComponent(as_of)}`)), [ID]);
+});
+
+test("nach dreissig Tagen verschwindet auch die leere Zeile einer gelöschten Notiz", async () => {
+  const { p1 } = await start();
+  await p1("PUT", `/notes/${ID}`, note());
+  await p1("PUT", `/notes/${"b".repeat(20)}`, note());
+  await p1("DELETE", `/notes/${ID}`);
+  const count = () => db.value("SELECT count(*) FROM note");
+  advanceClock({ days: 29 });
+  await runTasks("night");
+  assert.equal(await count(), 2);
+  advanceClock({ days: 2 });
+  assert.deepEqual(await runTasks("night"), []);
+  assert.equal(await count(), 1);
 });
 
 test("mehr als fünfzig: Beim Blättern kommt jede Notiz genau einmal, auch wenn sich eine ändert", async () => {

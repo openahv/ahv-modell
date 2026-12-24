@@ -1,0 +1,105 @@
+// Öffnet eine Seite der Plattform in einem nachgebauten Browser und meldet, was schiefging. Läuft je Fall in einem eigenen Thread, damit keine Seite
+// etwas von der vorigen erbt. Aufgerufen von seiten-oeffnen.js.
+
+import { readFileSync } from "node:fs";
+import { parentPort, workerData } from "node:worker_threads";
+import { Window } from "happy-dom";
+import { parse } from "yaml";
+
+const { page, who, trouble, stage } = workerData;
+const web = new URL("../../../web/", import.meta.url);
+const TEXTS = new URL("texts/de/plattform/", web);
+const PATIENCE = 6000;
+
+const problems = [];
+const note = (text) => problems.push(String(text).slice(0, 300));
+process.on("unhandledRejection", (error) => note(error?.stack ?? error));
+process.on("uncaughtException", (error) => note(error?.stack ?? error));
+console.error = (...parts) => note(parts.map((part) => part?.stack ?? part).join(" "));
+
+function readPage() {
+  const [, head, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(readFileSync(new URL(`seiten/${page}.md`, TEXTS), "utf8").replaceAll("\r\n", "\n"));
+  const fields = Object.fromEntries(head.split("\n").map((line) => line.split(/: (.*)/s, 2)));
+  // Der Bau macht aus Markdown HTML. Hier genügt es, wenn Überschriften und eigenes HTML ankommen.
+  const html = body.replace(/^(#{1,3}) (.*)$/gm, (_, level, text) => `<h${level.length}>${text}</h${level.length}>`);
+  return { scripts: (fields.script ?? "").split(" ").filter(Boolean), html };
+}
+
+const window = new Window({ url: `https://openahv.test/${page}`, width: 1280, height: 800 });
+const { document } = window;
+for (const name of [
+  "document",
+  "location",
+  "history",
+  "localStorage",
+  "sessionStorage",
+  "navigator",
+  "Node",
+  "HTMLElement",
+  "Event",
+  "CustomEvent",
+  "KeyboardEvent",
+  "CSS",
+]) {
+  Object.defineProperty(globalThis, name, { value: window[name], configurable: true, writable: true });
+}
+Object.assign(globalThis, {
+  window,
+  addEventListener: window.addEventListener.bind(window),
+  removeEventListener: window.removeEventListener.bind(window),
+});
+
+const { MODEL } = await import(new URL("static/js/plattform/beispiele.js", web));
+globalThis.fetch = async (address) => {
+  const path = new URL(address, location.href).pathname;
+  const text = /^\/daten\/plattform\/texte-([a-z-]+)\.json$/.exec(path)?.[1];
+  if (text) return Response.json(parse(readFileSync(new URL(`${text}.yaml`, TEXTS), "utf8")));
+  if (path === "/daten/plattform/modell.json") return Response.json(MODEL);
+  if (/^\/daten\/[\w-]+\.json$/.test(path)) return Response.json({});
+  note(`unerwartete Anfrage an ${path}`);
+  return new Response("", { status: 404 });
+};
+
+const { scripts, html } = readPage();
+document.body.innerHTML = `<main id="inhalt">${html}</main>`;
+Object.assign(document.body.dataset, { page, root: "/", plattform: "vorschau", stufe: String(stage) });
+const { preview } = await import(new URL("static/js/plattform/attrappe.js", web));
+preview.be(who);
+preview.break(trouble);
+
+try {
+  for (const script of scripts) await import(new URL(`static/js/plattform/${script}.js`, web));
+} catch (error) {
+  note(error?.stack ?? error);
+}
+// Fertig ist die Seite, wenn eine Weile nichts mehr wartet und sich nichts mehr ändert.
+const started = Date.now();
+let last = "";
+for (let quiet = 0; quiet < 8; ) {
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const now = document.body.innerHTML;
+  quiet = now === last && !document.querySelector(".p-wait, [aria-busy]") ? quiet + 1 : 0;
+  last = now;
+  if (Date.now() - started > PATIENCE) {
+    note("Die Seite wird nicht fertig, es steht noch «Wird geladen» da");
+    break;
+  }
+}
+
+const main = document.querySelector("main");
+const text = main.textContent;
+for (const word of ["undefined", "NaN", "[object ", "null"])
+  if (new RegExp(`(?:^|[^\\p{L}])${word.replace("[", "\\[")}`, "u").test(text)) note(`Auf der Seite steht «${word}»`);
+for (const [mark] of text.matchAll(/\{[a-z_]+\}/g)) note(`Ein Platzhalter blieb leer: ${mark}`);
+if (main.querySelectorAll("h1").length !== 1) note(`${main.querySelectorAll("h1").length} Titel (h1) statt einem`);
+const ids = [...document.querySelectorAll("[id]")].map((node) => node.id);
+for (const id of new Set(ids.filter((entry, index) => ids.indexOf(entry) !== index))) note(`Kennung doppelt: ${id}`);
+const nameOf = (node) => node.getAttribute("aria-label") || node.textContent.trim() || node.getAttribute("title");
+for (const node of main.querySelectorAll("button, a[href]")) if (!nameOf(node)) note(`Ohne Namen: ${node.outerHTML.slice(0, 120)}`);
+for (const node of main.querySelectorAll("input:not([type=hidden]), textarea, select")) {
+  const labelled =
+    node.getAttribute("aria-label") || node.closest("label")?.textContent.trim() || (node.id && document.querySelector(`label[for="${node.id}"]`));
+  if (!labelled) note(`Feld ohne Beschriftung: ${node.outerHTML.slice(0, 120)}`);
+}
+parentPort.postMessage({ problems, text: text.replace(/\s+/g, " ").trim() });
+process.exit(0);

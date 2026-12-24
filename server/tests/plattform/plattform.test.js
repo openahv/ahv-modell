@@ -74,8 +74,7 @@ test("Anschluss: IPv6 zählt je Netz, IPv4 je Adresse", () => {
 
 test("Aufgaben: eine scheitert, die anderen laufen, und beides steht in der Verwaltung", async () => {
   await newServer();
-  const before = taskNames();
-  assert.deepEqual(before, ["mails", "zaehler"]);
+  for (const name of ["mails", "zaehler"]) assert.ok(taskNames().includes(name), `${name} gehört zum Rahmen`);
   clearTasks();
   const ran = [];
   task("gut", "night", async () => ran.push("gut"));

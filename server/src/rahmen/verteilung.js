@@ -210,14 +210,20 @@ function toResponse(call, result) {
 
 /** Schreibt eine Störung ins Protokoll des Servers. Nie Inhalt, Name, Mail, Kennung oder Anschluss. */
 function report(call, error) {
-  const place = /(?:src|tests)\/[\w/.-]+:\d+/.exec(String(error?.stack ?? "").replaceAll("\\", "/"))?.[0] ?? null;
+  // Die erste Stelle im Baustein sagt mehr als die in der Datenbank, die jeder Fehler durchläuft.
+  const places =
+    String(error?.stack ?? "")
+      .replaceAll("\\", "/")
+      .match(/(?:src|tests)\/[\w/.-]+:\d+/g) ?? [];
+  const place = places.find((entry) => !entry.startsWith("src/plattform/")) ?? places[0] ?? null;
   console.error(JSON.stringify({ what: "failed", call: call?.id ?? null, reason: withoutPersons(`${error?.name}: ${error?.message}`), place }));
 }
 
 // Was die Datenbank ablehnt und der Baustein nicht selbst abgefangen hat.
 function fromDatabase(error) {
   if (error.kind === "rule" || error.kind === "unique") return new ApiError("conflict");
-  if (error.kind === "form") return new ApiError("invalid");
+  // «reference»: Die Anfrage nennt etwas, das es nicht oder nicht mehr gibt, zum Beispiel einen gelöschten Vorschlag.
+  if (error.kind === "form" || error.kind === "reference") return new ApiError("invalid");
   return new ApiError("unavailable", { retryAfter: 30 });
 }
 

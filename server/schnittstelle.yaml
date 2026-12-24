@@ -14,6 +14,10 @@ info:
     - Antworten enthalten genau die Felder ihrer Form, keines mehr und keines weniger. Kann eines fehlen, nennt die Form
       unter «required» die anderen. Wo der Inhalt frei ist, steht «additionalProperties: true». In Tests und auf dem
       Laptop gibt eine andere Antwort einen Fehler, damit nie aus Versehen etwas Privates mitgeht.
+    - Eine Liste gibt höchstens 50 Einträge. Steht unter «next» etwas, schickt der Browser es unverändert als «cursor» mit, null heisst fertig.
+      Was darin steht, geht nur den Server etwas an.
+    - Zeiten sind Weltzeit mit Millisekunden, zum Beispiel 2027-03-01T10:00:00.000Z. Wer etwas Neues anlegt, schickt eine zufällige
+      Kennung mit. Kommt die Antwort nicht an, legt ein zweiter Versuch so nie etwas doppelt an.
     - Fehler haben immer dieselbe Form (Schema Error). Dort steht auch, welches Wort welchen Status hat.
     - Seiten für Menschen (/vorschlag/…, /person/…, /grafik/…, /folien/…) gehören nicht hierher. Der Server setzt dort
       nur Titel, Beschreibung und Vorschaubild in den gebauten Rahmen.
@@ -570,7 +574,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, next]
                 properties:
                   items:
                     type: array
@@ -616,7 +620,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, next]
                 properties:
                   items:
                     type: array
@@ -642,7 +646,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, next]
                 properties:
                   items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Consent" } }
                   next: { type: [string, "null"] }
@@ -874,7 +878,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, next]
                 properties:
                   items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/DocumentCard" } }
                   next: { type: [string, "null"] }
@@ -1016,7 +1020,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, next]
                 properties:
                   items:
                     type: array
@@ -1167,6 +1171,7 @@ paths:
       operationId: listNotes
       tags: [Notizen]
       summary: "Eigene Notizen, alle oder zu einem Dokument. Mit «since» nur Geändertes, dann auch die Kennungen gelöschter."
+      description: "Die älteste Änderung steht zuerst. Fürs nächste Mal schickt der Browser «as_of» als «since», nie die eigene Uhrzeit. Eine Notiz kann dabei zweimal kommen."
       x-part: notizen
       x-right: member
       x-own: true
@@ -1182,11 +1187,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, next, as_of]
                 properties:
                   items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Note" } }
                   next: { type: [string, "null"] }
-                  deleted: { type: array, items: { type: string } }
+                  as_of: { type: string, description: "Zeit des Servers vor dem Lesen" }
+                  deleted: { type: array, description: "nur mit «since»", items: { type: string } }
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
@@ -1196,6 +1202,7 @@ paths:
       operationId: saveNote
       tags: [Notizen]
       summary: "Notiz anlegen (revision 0) oder ändern. Die Kennung kommt aus dem Browser."
+      description: "Was die Anfrage nicht nennt, bleibt beim Ändern, wie es war. Eine gelöschte Kennung lässt sich nicht neu anlegen, sie gibt 404."
       x-part: notizen
       x-right: member
       x-own: true
@@ -1303,7 +1310,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, next]
                 properties:
                   items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/PublicCard" } }
                   next: { type: [string, "null"] }
@@ -1395,7 +1402,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, next]
                 properties:
                   items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Outcome" } }
                   next: { type: [string, "null"] }
@@ -1562,7 +1569,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, next]
                 properties:
                   items:
                     type: array
@@ -1699,7 +1706,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, next]
                 properties:
                   items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/Case" } }
                   next: { type: [string, "null"] }
@@ -1801,7 +1808,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, next]
                 properties:
                   items:
                     type: array
@@ -1864,7 +1871,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, next]
                 properties:
                   items: { type: array, maxItems: 50, items: { $ref: "#/components/schemas/AdminPerson" } }
                   next: { type: [string, "null"] }
@@ -1926,7 +1933,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, next]
                 properties:
                   items:
                     type: array
@@ -2134,7 +2141,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, next]
                 properties:
                   items:
                     type: array

@@ -4,7 +4,15 @@
 import { ACCOUNTS, MODEL, PEOPLE, PROPOSALS } from "../../web/static/js/plattform/beispiele.js";
 import { clock, db, hash, random } from "../src/plattform/index.js";
 
-const STARTED = "2027-02-01T09:00:00.000Z";
+// Die Beispiele spielen im Frühling 2027. Vorher rücken alle Tage gleich weit zurück, damit Neues immer jünger ist als sie.
+const NEWEST = PROPOSALS.flatMap((proposal) => proposal.editions.map((edition) => edition.published_at))
+  .sort()
+  .at(-1);
+const moved = (time) => {
+  const late = Math.max(0, Math.ceil((Date.parse(NEWEST) - Date.parse(clock.now())) / 86_400_000) + 1);
+  return clock.plus({ days: -late }, time);
+};
+let STARTED = "";
 
 const account = ({ id, name, role, blocked = false }, person = PEOPLE.find((entry) => entry.id === id) ?? null) => [
   ["INSERT INTO auth_user (id, email, emailVerified, createdAt, updatedAt) VALUES (?, ?, 1, ?, ?)", id, `${id}@beispiel.test`, STARTED, STARTED],
@@ -49,7 +57,7 @@ const confirmed = ({ id, name, verification }) => [
 async function publish(proposal, author) {
   const document = random.id();
   const consent = random.id();
-  const first = proposal.editions[0].published_at;
+  const first = moved(proposal.editions[0].published_at);
   await db.batch([
     [
       "INSERT INTO document (id, code, kind, owner_id, title, draft, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -73,7 +81,7 @@ async function publish(proposal, author) {
   for (const edition of proposal.editions) {
     // Frühere Fassungen hatten eine andere Einstellung, darum eine andere Grundlage.
     const basis = await hash(JSON.stringify([proposal.content.settings, edition.number === proposal.editions.length ? 0 : edition.number]));
-    const at = edition.published_at;
+    const at = moved(edition.published_at);
     await db.batch([
       [
         `INSERT INTO edition (document_id, number, state, title, summary, content, basis, author_name, author_headline, author_speaks_for, author_interests, change_note, consent_id, submitted_at)
@@ -120,7 +128,7 @@ async function publish(proposal, author) {
   return document;
 }
 
-const note = (owner, document, anchor, label, body) => [
+const note = (owner, document, minute, anchor, label, body) => [
   "INSERT INTO note (id, owner_id, document_id, anchor, anchor_label, body, model_version, model_commit, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   random.id(),
   owner,
@@ -130,12 +138,12 @@ const note = (owner, document, anchor, label, body) => [
   body,
   MODEL.version,
   MODEL.commit,
-  STARTED,
-  STARTED,
+  ...Array(2).fill(clock.plus({ minutes: minute }, STARTED)),
 ];
 
 /** @returns {Promise<Record<string, string>>} Kennung des Vorschlags -> Kennung des Dokuments */
 export async function seed() {
+  STARTED = moved("2027-02-01T09:00:00.000Z");
   await db.batch([
     ...ACCOUNTS.flatMap((entry) => account(entry)),
     ...PEOPLE.map(confirmed),
@@ -153,9 +161,9 @@ export async function seed() {
     );
   const own = documents.Q5KB9T;
   await db.batch([
-    note("beispiel-g", own, "regler:reference_age_men", "Referenzalter Männer", "Mit 67 ginge es auch ohne Mehrwertsteuer. Nochmals prüfen."),
-    note("beispiel-g", own, "jahr:fund_ratio@2045", "Fonds, 2045", "Ohne Änderung ist hier das Geld aufgebraucht."),
-    note("beispiel-g", null, "entscheid:C-1.4", "Entscheid C-1.4", "Warum der Satz bei der Kürzung neutral ist, muss ich nachlesen."),
+    note("beispiel-g", own, 1, "regler:reference_age_men", "Referenzalter Männer", "Mit 67 ginge es auch ohne Mehrwertsteuer. Nochmals prüfen."),
+    note("beispiel-g", own, 2, "jahr:fund_ratio@2045", "Fonds, 2045", "Ohne Änderung ist hier das Geld aufgebraucht."),
+    note("beispiel-g", null, 3, "entscheid:C-1.4", "Entscheid C-1.4", "Warum der Satz bei der Kürzung neutral ist, muss ich nachlesen."),
     ["INSERT INTO shelf (member_id, ref, position, added_at) VALUES ('beispiel-g', 'vorschlag:K7M2QX', 1, ?)", STARTED],
     [
       "INSERT INTO document (id, code, kind, owner_id, title, draft, created_at, updated_at) VALUES (?, 'M4XQ8T', 'proposal', 'beispiel-g', 'Erste Idee, noch nichts gerechnet', ?, ?, ?)",

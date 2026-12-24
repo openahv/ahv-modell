@@ -24,6 +24,9 @@ export async function draftOf(documentId) {
   );
 }
 
+/** Wem gehört das Dokument? Null, wenn es keines gibt. Für Bausteine, die nur prüfen müssen, ob jemand darf. */
+export const ownerOf = (documentId) => db.value("SELECT owner_id FROM document WHERE id = ? AND deleted_at IS NULL", documentId);
+
 /** Prüft den Inhalt vor dem Speichern und vor dem Einreichen. Wirft «invalid» mit dem Feld. */
 export function checkContent(kind, content) {
   if (kind === "chart") checkChart(content);

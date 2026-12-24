@@ -71,6 +71,8 @@ jobs:
         run: npm run pruefen
       - name: Tests in Node mit SQLite
         run: npm test
+      - name: Jede Seite der Plattform öffnen, als verschiedene Personen und ohne Server
+        run: npm run test:seiten
       - name: Jede Regel der Datenbank ist geprüft
         run: npm run test:gegenprobe
       - name: Dieselben Fälle im Motor von D1

@@ -5,7 +5,7 @@
 //   const answer = await server.call("GET", "/profile", null, { cookie: await signIn("p1") });
 //   assert.equal(answer.status, 200);
 //
-// Es gibt je Test nur einen Server. Ein zweiter ersetzt den ersten.
+// Es gibt je Test nur einen Server. Ein zweiter ersetzt den ersten. Die Uhr steht still, bis der Test advanceClock() aus src/plattform/uhr.js ruft.
 
 import { answer, PARTS } from "../../src/app.js";
 import { useEnvironment } from "../../src/plattform/index.js";
@@ -26,12 +26,22 @@ const SITE = {
   "person.html": FRAME,
   "grafik.html": FRAME,
   "folien.html": FRAME,
-  "daten/seite.json": JSON.stringify({ version: "2.0.0", commit: "a".repeat(40) }),
+  "daten/plattform/modell.json": JSON.stringify({ version: "2.0.0", commit: "a".repeat(40), data_as_of: "2025-12-31" }),
 };
 
+// SQLite im Speicher antwortet sofort, D1 über das Netz. Ohne diese Pause käme nie eine andere Anfrage dazwischen, und zwei Geräte zur selben Zeit
+// sähen in jedem Test richtig aus.
+function withPause(driver) {
+  const turn = () => new Promise((resolve) => setImmediate(resolve));
+  return {
+    query: (step) => turn().then(() => driver.query(step)),
+    batch: (steps) => turn().then(() => driver.batch(steps)),
+  };
+}
+
 /**
- * @param {{ stage?: 1 | 2 | 3, platform?: "on" | "off", parts?: object, hosts?: string[], files?: Record<string, string>, brake?: (key: string) => boolean, strict?: boolean, now?: string }} [options]
- *   parts: eigene Bausteine statt der echten. files: gebaute Dateien, zusätzlich zu den üblichen
+ * @param {{ stage?: 1 | 2 | 3, platform?: "on" | "off", parts?: object, hosts?: string[], files?: Record<string, string>, brake?: (key: string) => boolean, strict?: boolean, now?: string, pause?: boolean }} [options]
+ *   pause: vor jeder Frage an die Datenbank kurz warten, wie über das Netz. parts: eigene Bausteine statt der echten. files: gebaute Dateien, zusätzlich zu den üblichen
  */
 export async function newServer({
   stage = 3,
@@ -42,12 +52,14 @@ export async function newServer({
   brake = () => true,
   strict = true,
   now = "2027-03-01T10:00:00.000Z",
+  pause = true,
 } = {}) {
   setClock(now);
+  const slow = pause ? withPause : (driver) => driver;
   const site = { ...SITE, ...files };
   const environment = {
-    driver: sqliteDriver(openSqlite(":memory:", "main")),
-    secondDriver: sqliteDriver(openSqlite(":memory:", "second")),
+    driver: slow(sqliteDriver(openSqlite(":memory:", "main"))),
+    secondDriver: slow(sqliteDriver(openSqlite(":memory:", "second"))),
     mail: fakeMail(),
     ai: fakeAi(),
     files: { text: async (path) => site[path] ?? null },

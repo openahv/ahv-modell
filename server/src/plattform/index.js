@@ -34,7 +34,7 @@ export const mail = { send: (message) => current().mail.send(message) };
 /** `for await (const text of ai.stream({ … }))`. Die Form steht in ki.js. */
 export const ai = { stream: (request) => current().ai.stream(request) };
 
-/** Dateien der gebauten Seite, zum Beispiel `await files.json("daten/seite.json")`. Gibt null, wenn es die Datei nicht gibt. */
+/** Dateien der gebauten Seite, zum Beispiel `await files.json("daten/plattform/modell.json")`. Gibt null, wenn es die Datei nicht gibt. */
 export const files = {
   text: (path) => current().files.text(path),
   async json(path) {
