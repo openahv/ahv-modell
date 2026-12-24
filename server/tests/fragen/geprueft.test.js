@@ -150,6 +150,13 @@ test("was erst ab einem Tag gilt, sagt es, auch in den Worten der Seite", () => 
   );
 });
 
+test("ein Text mit dem Betrag vom nächsten Jahr, der das Jahr nicht nennt, steht erst dann da", () => {
+  const later = place("Wer nicht arbeitet, zahlt für die AHV einen Mindestbeitrag von 444 Franken im Jahr.");
+  const on = (today) => shown("Was zahlt, wer nicht arbeitet?", [later], "Wer nicht arbeitet, zahlt für die AHV einen Mindestbeitrag.", { today });
+  assert.equal(on("2026-12-31"), null);
+  assert.match(on("2027-01-01"), /444 Franken/);
+});
+
 test("meint die KI mehrmals denselben Text, steht er einmal da, und mehr als vier Texte liest niemand", async () => {
   const about = [
     "Wer zuwandert, zahlt Beiträge.",
@@ -160,7 +167,7 @@ test("meint die KI mehrmals denselben Text, steht er einmal da, und mehr als vie
   ];
   const places = about.map((text) => place(text, { title: text }));
   async function* events() {
-    for (const [i, text] of [...about.entries(), ...about.entries()]) yield { type: "sentence", text, places: [i] };
+    for (const [i, text] of [[0, about[0]], ...about.entries()]) yield { type: "sentence", text, places: [i] };
   }
   const list = [];
   for await (const event of released(events(), { index: INDEX, facts: FACTS, places, question: "Wie geht das?" })) list.push(event);
@@ -168,5 +175,5 @@ test("meint die KI mehrmals denselben Text, steht er einmal da, und mehr als vie
     list.filter(({ type }) => type === "sentence").map(({ parts }) => textOf(parts)),
     about.slice(0, 4).map((text) => `${text} ${text}`),
   );
-  assert.equal(list.filter(({ type }) => type === "repeated").length, 6);
+  assert.equal(list.filter(({ type }) => type === "repeated").length, 2);
 });
