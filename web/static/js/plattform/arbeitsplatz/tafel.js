@@ -241,7 +241,13 @@ function front(ctx) {
   return el(
     "div",
     { class: "r-front" },
-    el("div", { dataset: { spot: "summary" } }, el(title, {}, t("teil.kurz")), words(ctx, content.summary, "frage.summary", "summary")),
+    el(
+      "div",
+      { dataset: { spot: "summary" } },
+      el(title, {}, t("teil.kurz")),
+      words(ctx, content.summary, "frage.summary", "summary"),
+      ctx.write?.noteTool("summary", t("teil.kurz")),
+    ),
     el(
       "div",
       { dataset: { spot: "goal" } },

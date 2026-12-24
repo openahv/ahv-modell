@@ -1,19 +1,25 @@
-// Frühere Stände eines Dokuments, im Fenster rechts. Ansehen ändert nichts. Wer einen Stand holt, macht ihn zum jetzigen, und der jetzige liegt danach selbst
+// Frühere Stände eines Dokuments, in der Spalte rechts. Ansehen ändert nichts. Wer einen Stand holt, macht ihn zum jetzigen, und der jetzige liegt danach selbst
 // im Verlauf. Einen Namen gibt, wer etwas wiederfinden will: Benannte Stände bleiben, von den anderen fallen die ältesten mit der Zeit weg.
 
-import { announce, el, field, icon, onSubmit, openDialog, openPanel, patiently, showError } from "../bausteine.js";
+import { announce, el, field, icon, onSubmit, openDialog, patiently, showError } from "../bausteine.js";
 import { formatDay, formatMoment } from "../zahlen.js";
 
 const DAY = 86_400_000;
 const MOST_LETTERS = 80; // so lang darf ein Name sein
 
 /** «heute, 16.41 Uhr», «gestern, 9.05 Uhr» oder das Datum. */
-export function momentInWords(t, time, now = Date.now()) {
+export function dayInWords(t, time, now = Date.now()) {
   const day = formatDay(time);
   const clock = formatMoment(time).slice(day.length + 2);
   if (day === formatDay(new Date(now).toISOString())) return t("zeit.heute", { uhr: clock });
   if (day === formatDay(new Date(now - DAY).toISOString())) return t("zeit.gestern", { uhr: clock });
-  return `${day}, ${clock}`;
+  return day;
+}
+
+/** Dasselbe, nur steht auch bei einem Datum die Uhrzeit. */
+export function momentInWords(t, time, now = Date.now()) {
+  const words = dayInWords(t, time, now);
+  return words === formatDay(time) ? formatMoment(time) : words;
 }
 
 /** Fragt nach einem Namen. `revision` null meint den jetzigen Stand. */
@@ -37,11 +43,11 @@ export function askName({ t, draft, revision = null, name = "", onDone }) {
 }
 
 /**
- * Öffnet das Fenster mit dem Verlauf.
- * @param {{ t: Function, draft: object, onLook: (state: { revision: number, name: string, created_at: string }) => void, onClose?: () => void }} setup
+ * Öffnet den Verlauf.
+ * @param {{ t: Function, draft: object, column: object, onLook: (state: { revision: number, name: string, created_at: string }) => void, onClose?: () => void }} setup
  * @returns {{ refresh: () => void, mark: (revision: number | null) => void }} mark: diesen Stand sieht sich jemand gerade an
  */
-export function showHistory({ t, draft, onLook, onClose = () => {} }) {
+export function showHistory({ t, draft, column, onLook, onClose = () => {} }) {
   const list = el("div", {});
   const row = (state) =>
     el(
@@ -64,9 +70,11 @@ export function showHistory({ t, draft, onLook, onClose = () => {} }) {
     patiently(list, load, (states) => (states.length ? el("ul", { class: "a-states" }, states.map(row)) : null), {
       empty: el("p", { class: "p-empty" }, t("verlauf.leer")),
     });
-  openPanel(
+  column.open(
     t("kopf.verlauf"),
-    [
+    el(
+      "div",
+      {},
       el("p", { class: "p-hint" }, t("verlauf.erklaerung")),
       draft.state.readOnly
         ? null
@@ -80,7 +88,7 @@ export function showHistory({ t, draft, onLook, onClose = () => {} }) {
             ),
           ),
       list,
-    ],
+    ),
     { onClose },
   );
   refresh();

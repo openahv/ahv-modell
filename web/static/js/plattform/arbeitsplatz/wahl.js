@@ -4,6 +4,7 @@ import { search } from "../../suchlogik.js";
 import { announce, clear, el, field, openDialog, switcher } from "../bausteine.js";
 import { loadData } from "../daten.js";
 import { monthsOf } from "../zahlen.js";
+import { anchorOfAddress } from "./anker.js";
 import { attachEvidence, add, setTests } from "./bearbeiten.js";
 import { LENGTH, MOST, needsOf, splitMarks } from "./inhalt.js";
 import { markText } from "./werte.js";
@@ -104,9 +105,6 @@ export function chooseGoal(write, content) {
 /** Ein Gesetz erkennt man an der Nummer der Systematischen Rechtssammlung. Ob eine Quelle amtlich ist, sagt die Suche nicht. */
 const kindOf = ({ a, t: title }) => (a === "entscheid" ? "model" : /\bSR \d/.test(title) ? "law" : "other"); // prettier-ignore
 
-/** Aus einem Eintrag der Suche: der Anker, den auch eine Notiz benutzt. */
-const anchorOf = ({ a, u, t: title }) => (a === "quelle" ? `quelle:${u.split("#q-")[1]}` : `entscheid:${title.split(" ")[0]}`);
-
 /**
  * Das Fenster «Beleg dazu»: einer, der im Vorschlag schon steht, eine Quelle oder ein Entscheid von OpenAHV, oder etwas Eigenes.
  * @param {string} owner wohin der Beleg gehört, zum Beispiel «m1» oder «goal»
@@ -147,7 +145,7 @@ export async function chooseEvidence(write, say, content, owner) {
     status.textContent = words.value.trim() ? (found.length ? "" : t("beleg.kein_treffer")) : t("beleg.suchen_hinweis");
     clear(hits).append(
       ...found.map((entry) =>
-        choice(entry.t, entry.s, () => take({ ref: anchorOf(entry), short: entry.t.slice(0, LENGTH.evidence.short), kind: kindOf(entry) })),
+        choice(entry.t, entry.s, () => take({ ref: anchorOfAddress(entry.u), short: entry.t.slice(0, LENGTH.evidence.short), kind: kindOf(entry) })),
       ),
     );
   });

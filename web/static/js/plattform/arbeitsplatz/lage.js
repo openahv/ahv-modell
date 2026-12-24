@@ -38,7 +38,7 @@ export function situationOf(t, draft, { takeOver, revive, toList, compare }) {
     return {
       name: `sitzung_${where}`,
       title: t("lage.sitzung"),
-      text: t(`lage.sitzung_${where}`),
+      text: t(`lage_sitzung.${where}`),
       actions: [{ label: t("lage.anmelden"), href: "/anmelden" }],
     };
   if (REFUSED.has(problem?.code)) return { name: "abgelehnt", title: t("lage.abgelehnt"), text: errorText(problem), actions: [copy] };
@@ -48,7 +48,7 @@ export function situationOf(t, draft, { takeOver, revive, toList, compare }) {
     return {
       name: `offline_${where}`,
       title: t("lage.offline"),
-      text: t(`lage.offline_${where}`),
+      text: t(`lage_offline.${where}`),
       actions: [{ label: t("lage.versuchen"), run: () => draft.resume() }, copy],
     };
   const { length } = draft.conflicts;

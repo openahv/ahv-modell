@@ -9,8 +9,10 @@
 // Zwei Geräte: Haben beide dieselbe Notiz geändert, stehen nachher beide Texte da, jeder als eigene Notiz. Hat eines sie gelöscht, während das andere
 // daran schrieb, bleibt der Text. Die Person wählt, indem sie eine davon löscht.
 
-import { ApiError, call, newId } from "../api.js";
-import { PACE, PASSING, STOPPED } from "./speichern.js";
+import { ApiError, call, isPreview, newId } from "../api.js";
+import { isOwnDevice } from "../sitzung.js";
+import { claim, openDevice } from "./geraet.js";
+import { attach, PACE, PASSING, STOPPED } from "./speichern.js";
 
 export const MOST_LETTERS = 4000;
 const FIELDS = ["document", "anchor", "anchor_detail", "anchor_label", "body", "seen", "model"]; // was der Browser schickt
@@ -59,6 +61,13 @@ class Notebook {
   /** Die Notizen an einem Ort. @param {string | null} [document] nur zu diesem Vorschlag */
   at(anchor, document = null) {
     return this.all.filter((note) => note.anchor === anchor && (document === null || note.document === document));
+  }
+  /** Wie viele Notizen hängen an jedem Ort? @param {string | null} document die zu diesem Vorschlag und die zu keinem */
+  countAt(document) {
+    const counts = new Map();
+    for (const note of this.#notes.values())
+      if (note.document === document || note.document === null) counts.set(note.anchor, (counts.get(note.anchor) ?? 0) + 1);
+    return counts;
   }
   #idOf(id) {
     return this.#moved.has(id) ? this.#idOf(this.#moved.get(id)) : id;
@@ -202,7 +211,7 @@ class Notebook {
     let entry = this.#waiting.get(id);
     if (entry.note?.document && !(await this.#isThere(entry.note.document))) return false;
     // War das Löschen schon einmal vergeblich unterwegs, hat vielleicht inzwischen ein anderes Gerät daran geschrieben. Dann bleibt sie.
-    if (entry.note === null && entry.tried.length) await this.refresh();
+    if (entry.note === null && entry.tried.length) await this.#pull();
     if (this.#waiting.get(id) !== entry) return true; // inzwischen anders, der nächste Durchgang nimmt es
     // Bevor etwas hinausgeht, steht auf dem Gerät, dass es unterwegs war. Sonst hielte sich dieses Gerät später für ein anderes.
     entry = { ...entry, tried: [...entry.tried, entry.note?.body ?? null].slice(-9) };
@@ -265,8 +274,18 @@ class Notebook {
 
   // ---- Aus dem Konto --------------------------------------------------------------------------------------------------------------------------
 
-  /** Holt beim ersten Mal alles, danach nur, was sich änderte. Wirft ApiError, wenn es nicht geht. */
+  /** Holt beim ersten Mal alles, danach nur, was sich änderte. @returns {Promise<boolean>} false: Es geht gerade nicht, und nichts hat sich geändert */
   async refresh() {
+    try {
+      await this.#pull();
+      return true;
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      return false;
+    }
+  }
+
+  async #pull() {
     const query = this.#asOf === null ? [] : [`since=${encodeURIComponent(this.#asOf)}`];
     const gone = [];
     let asOf = null;
@@ -296,7 +315,7 @@ class Notebook {
     this.#notes.set(id, note);
   }
 
-  /** Legt dazu, was noch auf diesem Gerät liegt, und holt den Rest. Wirft ApiError, wenn das Konto nicht antwortet. */
+  /** Legt dazu, was noch auf diesem Gerät liegt, und holt den Rest. @returns {Promise<boolean>} false: Das Konto antwortet gerade nicht */
   async open() {
     for (const id of await this.#device.list("note").catch(() => [])) {
       const entry = await this.#device.read("note", id).catch(() => null);
@@ -307,11 +326,9 @@ class Notebook {
       else this.#gone.add(id);
     }
     this.#tell();
-    try {
-      await this.refresh();
-    } finally {
-      if (this.#waiting.size) await this.send();
-    }
+    const isLoaded = await this.refresh();
+    if (this.#waiting.size) await this.send();
+    return isLoaded;
   }
 
   // ---- Von aussen, wie bei einem Dokument ------------------------------------------------------------------------------------------------------
@@ -324,7 +341,7 @@ class Notebook {
   async resume() {
     this.#failures = 0;
     await this.send();
-    if (this.#problem === null && !this.#closed) await this.refresh().catch(() => {});
+    if (this.#problem === null && !this.#closed) await this.refresh();
   }
   close() {
     this.#closed = true;
@@ -338,3 +355,18 @@ class Notebook {
  *   Eine Notiz zu einem ganz neuen wartet so lange
  */
 export const openNotebook = ({ device, ask = call, isThere = async () => true }) => new Notebook({ device, ask, isThere });
+
+/**
+ * Das Notizbuch einer Person in diesem Fenster, verbunden mit der Seite. Es füllt sich von selbst, ohne Leitung später.
+ * @param {{ id: string }} member
+ * @param {{ device?: object, isThere?: (documentId: string) => Promise<boolean> }} [more] device: wenn die Seite schon einen offen hat
+ */
+export async function startNotebook(member, { device: known = null, isThere } = {}) {
+  const device = known ?? (await openDevice(member.id, { own: isOwnDevice(), preview: isPreview() }));
+  // Ist OpenAHV in zwei Fenstern offen, sichert nur das erste auf dem Gerät. Sonst schickten beide dasselbe, und jedes hielte das andere für ein fremdes.
+  const { held } = await claim(`notizen.${member.id}`, () => {});
+  const notebook = openNotebook({ device: held ? device : { ...device, place: "window", list: async () => [] }, isThere });
+  attach(notebook, member);
+  notebook.open();
+  return notebook;
+}

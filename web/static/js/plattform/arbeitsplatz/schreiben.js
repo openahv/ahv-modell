@@ -6,7 +6,7 @@
 import { announce, el, icon } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import * as edit from "./bearbeiten.js";
-import { caretToEnd, editable, insertAt, readField } from "./feld.js";
+import { arriving, caretToEnd, editable, fitsIn, insertAt, readField } from "./feld.js";
 import { newPartId } from "./inhalt.js";
 
 const NEW = /^\+([a-z_]+)(?::([a-z]\d+))?\.([a-z_]+)$/; // «+objections:m1.text»: Der Teil entsteht mit dem ersten Buchstaben
@@ -95,16 +95,13 @@ export async function startWriting({ draft, root, follow, special }) {
   function onBeforeInput(event) {
     const node = fieldOf(event.target);
     if (!node) return;
-    const isBreak = event.inputType === "insertParagraph" || event.inputType === "insertLineBreak";
-    if (isBreak && node.getAttribute("aria-multiline") === "false") {
+    if (arriving(event) === "\n" && node.getAttribute("aria-multiline") === "false") {
       event.preventDefault();
       node.blur();
       return;
     }
-    const added = event.data ?? event.dataTransfer?.getData("text/plain") ?? (isBreak ? "\n" : "");
-    if (!added) return;
     const most = mostAt(placeOf(node));
-    if (readField(node).length - String(getSelection()).length + added.length <= most) return;
+    if (fitsIn(node, event, most)) return;
     event.preventDefault();
     announce(t("schreiben.voll", { zahl: most }));
   }

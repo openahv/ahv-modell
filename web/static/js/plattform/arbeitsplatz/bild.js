@@ -37,7 +37,7 @@ function showPicture(ctx) {
 const VIEWS = { picture: showPicture, text: showText };
 
 /** Alles, was nur beim Schreiben nötig ist. Wer nur liest, lädt davon nichts. */
-async function writing({ draft, root, redraw, follow, show, shown, t }) {
+async function writing({ draft, root, redraw, follow, show, shown, t, notes }) {
   const [{ adaptKeepingFocus }, { startWriting }, { toolsFor }, choices, { showQuestions }] = await Promise.all([
     import("./abgleich.js"),
     import("./schreiben.js"),
@@ -69,9 +69,10 @@ async function writing({ draft, root, redraw, follow, show, shown, t }) {
       root.querySelector(".r-question .knopf").click();
     },
     view: (name) => show(name),
+    note: (spot) => notes.openAt(spot),
   };
   const write = await startWriting({ draft, root, follow, special });
-  return { ...toolsFor(write, t), adapt: adaptKeepingFocus, core: write, showQuestions };
+  return { ...toolsFor(write, t, notes), adapt: adaptKeepingFocus, core: write, showQuestions };
 }
 
 /**
@@ -86,6 +87,7 @@ async function writing({ draft, root, redraw, follow, show, shown, t }) {
  *   choice: der Umschalter zwischen den Ansichten. Auf einer Folie fehlt er
  *   isCurrent: Gehört das Ergebnis zu genau diesem Inhalt? Sonst stehen die Zahlen grau da. isBusy: Es wird gerade neu gerechnet
  *   edit: ein offenes Dokument aus speichern.js. Dann ist jeder Satz im Bild ein Feld, und die Ansicht folgt dem Dokument von selbst
+ *   notes: die privaten Notizen dazu aus zettel.js, nur zusammen mit `edit`
  *   level: die Stufe der Überschriften, damit sie unter die der Seite passen
  * @returns {Promise<{ view: string, show: (view: string) => void, update: (content: object, result: object | null, more?: { isCurrent?: boolean,
  *   isBusy?: boolean }) => void, undo: () => string | null, redo: () => string | null, goTo: (place: string) => void, stop: () => void }>}
@@ -104,6 +106,7 @@ export async function showReasoning(
     choice = true,
     level = 3,
     edit = null,
+    notes = null,
     isCurrent = true,
     isBusy = false,
   } = {},
@@ -143,7 +146,7 @@ export async function showReasoning(
     if (drawn !== edit.content) draw();
   };
   if (edit) {
-    write = await writing({ draft: edit, root: place, redraw: draw, follow, show, shown, t });
+    write = await writing({ draft: edit, root: place, redraw: draw, follow, show, shown, t, notes });
     views.questions = write.showQuestions;
   }
   const names = ["picture", "questions", "text"].filter((name) => name in views);

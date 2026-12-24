@@ -42,6 +42,16 @@ function showAccount(member) {
   byId("p-news").hidden = !any;
   const profile = byId("p-profile");
   if (profile && member.handle) profile.href = `/person/${encodeURIComponent(member.handle)}`;
+  takeNotes(member);
+}
+
+// Private Notizen gehören dem Arbeitsplatz (130). Sie laden erst, wenn die Seite steht, und wer nicht angemeldet ist, lädt davon nichts.
+let hasNotes = false;
+function takeNotes(member) {
+  const { page, stufe } = document.body.dataset;
+  if (hasNotes || !page || Number(stufe) < 2) return;
+  hasNotes = true;
+  setTimeout(() => import("./arbeitsplatz/ueberall.js").then(({ start }) => start(member)).catch(console.error), 300);
 }
 
 // Liegt noch etwas nur auf diesem Gerät, fragt der Arbeitsplatz nach. Lädt sein Skript nicht, fehlt die Leitung, und das Abmelden sagt es gleich selbst.

@@ -8,6 +8,8 @@ import { isOwnDevice } from "../sitzung.js";
 import { claim, openDevice } from "./geraet.js";
 import { emptyProposal } from "./inhalt.js";
 import { showList } from "./liste.js";
+import { startNotebook } from "./notizbuch.js";
+import { lookUp, openDirectory } from "./anker.js";
 import { showWork, VIEWS } from "./offen.js";
 import { attach, newDraft, openDraft } from "./speichern.js";
 
@@ -26,6 +28,9 @@ export async function start({ t, member, place }) {
   const entryOf = (id) => [...open].find(({ draft }) => draft.id === id) ?? null;
   let shown = null; // was gerade auf der Seite steht: { entry, show, leave }
   let round = 0;
+
+  // Die Notizen gehören zu keinem einzelnen Vorschlag, darum gibt es hier ein einziges Notizbuch. Eine Notiz zu einem ganz neuen Vorschlag wartet auf ihn.
+  const notebook = await startNotebook(member, { device, isThere: async (id) => (entryOf(id)?.draft.revision ?? 1) > 0 });
 
   function forget(entry) {
     if (!open.delete(entry)) return;
@@ -93,7 +98,9 @@ export async function start({ t, member, place }) {
       member,
       place,
       draft,
+      notebook,
       view,
+      openPlace,
       toList: () => location.assign("#"),
       onAddress(now) {
         const wanted = addressOf(draft.id, now);
@@ -105,12 +112,28 @@ export async function start({ t, member, place }) {
         openOne(draft.id, view, { take: true });
       },
     });
-    if (mine === round) shown = { entry, ...work };
-    else {
+    if (mine === round) {
+      shown = { entry, ...work };
+      if (wanted) work.goTo(wanted);
+      wanted = null;
+    } else {
       work.leave();
       finish(entry);
     }
   }
+
+  // Der Ort einer Notiz, der nicht im offenen Vorschlag liegt: ein anderer Vorschlag oder eine andere Seite.
+  async function openPlace({ anchor, document: other }) {
+    if (anchor.startsWith("baustein:") && other) {
+      wanted = anchor.slice("baustein:".length);
+      location.assign(addressOf(other, FIRST_VIEW));
+      return;
+    }
+    const places = await openDirectory().catch(() => null);
+    const address = places && lookUp(places, anchor).address;
+    if (address) window.open(`${document.body.dataset.root ?? "/"}${address}`, "_blank", "noopener");
+  }
+  let wanted = null; // dieser Teil soll zu sehen sein, sobald der andere Vorschlag offen ist
 
   function leave() {
     if (!shown) return;

@@ -23,6 +23,16 @@ export function caretToEnd(node) {
   selection.collapseToEnd();
 }
 
+/** Was gerade ins Feld kommt, bei einem Ereignis «beforeinput». Ein neuer Absatz zählt als ein Zeichen. */
+export const arriving = ({ data, dataTransfer, inputType }) =>
+  data ?? dataTransfer?.getData("text/plain") ?? (inputType === "insertParagraph" || inputType === "insertLineBreak" ? "\n" : "");
+
+/** Hat das, was gerade ins Feld kommt, noch Platz? Löschen geht immer. */
+export function fitsIn(node, event, most) {
+  const { length } = arriving(event);
+  return length === 0 || readField(node).length - String(getSelection()).length + length <= most;
+}
+
 /** Bringt ein Feld auf den Stand eines neuen. Steht schon derselbe Text darin, bleibt die Schreibmarke, wo sie ist, und nur die Zahlen ändern sich. */
 export function adaptField(node, wanted) {
   if (readField(node) !== readField(wanted)) {

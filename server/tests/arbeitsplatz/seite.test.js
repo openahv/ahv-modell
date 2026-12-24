@@ -156,10 +156,10 @@ test("die Ansicht steht in der Adresse", async () => {
   await open(`#${G}/fragen`);
   await opened();
   await until(() => document.querySelector(".r-questions"), "Die Fragen fehlen");
-  inHead(T["ansicht.text"]).click();
+  inHead(T["darstellung.text"]).click();
   assert.equal(location.hash, `#${G}/text`);
   assert.ok(document.querySelector(".r-view-text"));
-  inHead(T["ansicht.bild"]).click();
+  inHead(T["darstellung.bild"]).click();
   assert.equal(location.hash, `#${G}`);
   assert.ok(document.querySelector(".r-sheet"));
 });
@@ -170,7 +170,7 @@ test("ohne Verbindung: weiterschreiben geht, die Seite sagt, wo es liegt, und na
   preview.break("offline");
   type("goal.text", "Ohne Netz geschrieben.");
   await until(() => situation().includes(T["lage.offline"]), "Die Seite sagt nichts");
-  assert.ok(situation().includes(T["lage.offline_geraet"]));
+  assert.ok(situation().includes(T["lage_offline.geraet"]));
   assert.equal(saved(), T["stand.nur_geraet"]);
   goTo("#");
   await until(() => rows().length === 1, "In der Liste fehlt, was hier liegt");

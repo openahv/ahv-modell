@@ -4,43 +4,11 @@
 import { announce, clear, el, openDialog } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import { lengthOf } from "./bearbeiten.js";
+import { nameOfPath } from "./namen.js";
 import { wordsOf } from "./teile.js";
 import { valueAt, withValueAt } from "./zusammenfuehren.js";
 
-const LISTS = ["steps", "alternatives", "evidence", "side_effects", "objections", "assumptions", "open"];
-// Felder, die einen eigenen Namen haben. Alles andere heisst nach der Liste, in der es steht: Einwand, Beleg, offene Frage.
-const FIELDS = [
-  "title",
-  "summary",
-  "turning_point",
-  "why",
-  "affected",
-  "why_not",
-  "short",
-  "at",
-  "says",
-  "because",
-  "certainty",
-  "answer",
-  "comment",
-  "url",
-  "step",
-];
-
 const FIELDS_OF_ONE_LINE = new Set(["title", "short", "at", "url", "kind", "step"]);
-
-/** Welche Stelle ist das? Zum Beispiel «Rentenalter 66: Warum so?». */
-export function nameOfPath(t, content, path) {
-  const rest = path[0] === "draft" ? path.slice(1) : path;
-  const last = rest.at(-1);
-  let name = "teil";
-  if (rest[0] === "settings") name = rest[1] === "scenario" ? "szenario" : "regler";
-  else if (rest[0] === "goal") name = "ziel";
-  else if (FIELDS.includes(last)) name = last;
-  else if (LISTS.includes(rest.at(last === "text" ? -3 : -2))) name = rest.at(last === "text" ? -3 : -2);
-  const step = rest[0] === "steps" && rest.length > 2 ? content.steps.find(({ id }) => id === rest[1]) : null;
-  return step?.title ? t("streit.bei", { titel: step.title, was: t(`stelle.${name}`) }) : t(`stelle.${name}`);
-}
 
 /** Eine Fassung zum Lesen. Ein Text steht ganz da, von einem ganzen Teil sein erster Satz, sonst, dass es eine andere Einstellung ist. */
 function shown({ t, say, steps }, path, value) {

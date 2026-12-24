@@ -46,7 +46,9 @@ function caseRow(ctx, one, x) {
           )
         : el("span", { class: "r-none" }, t("lesen.nicht_gerechnet")),
     ),
-    ctx.write ? ctx.write.judgeTool(one.ref, name, judged?.certainty ?? null) : certainty(t, judged?.certainty),
+    ctx.write
+      ? el("span", { class: "r-judged" }, ctx.write.judgeTool(one.ref, name, judged?.certainty ?? null), ctx.write.noteTool(one.ref, name))
+      : certainty(t, judged?.certainty),
     judged?.comment || (ctx.write && judged?.certainty)
       ? el("div", { class: "r-said" }, words(ctx, judged.comment, "frage.because", `${one.ref}.comment`))
       : null,
@@ -133,6 +135,7 @@ function casesPart(ctx) {
       content.turning_point || ctx.write
         ? words(ctx, content.turning_point, "frage.turning_point_mehr", "turning_point")
         : el("p", { class: "r-gap" }, t("luecke.nichts")),
+      ctx.write?.noteTool("turning_point", t("frage.turning_point")),
     ),
   );
 }

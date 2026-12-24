@@ -12,7 +12,8 @@ const window = new Window({ url: "https://openahv.test/rechner" });
 for (const name of ["document", "location", "Node", "CSS", "KeyboardEvent", "MouseEvent", "FocusEvent"])
   Object.defineProperty(globalThis, name, { value: window[name], configurable: true });
 globalThis.addEventListener = window.addEventListener.bind(window);
-Object.assign(document.body.dataset, { page: "rechner", root: "/", plattform: "an", stufe: "3" });
+// Ohne «page» lädt der Rahmen keine Notizen. Sonst fragte er in jeder Prüfung noch nach anderem.
+Object.assign(document.body.dataset, { root: "/", plattform: "an", stufe: "3" });
 
 const { forgetSignIn, onSessionChange, rememberSignIn, session } = await import("../../../web/static/js/plattform/sitzung.js");
 const { openDevice } = await import("../../../web/static/js/plattform/arbeitsplatz/geraet.js");

@@ -1,16 +1,38 @@
 // Was beim Schreiben im Bild dazukommt: Knöpfe zum Ordnen, leere Plätze für Neues und die Einzelheiten eines Belegs. Gezeichnet wird es von tafel.js und
 // darunter.js, getan wird es in schreiben.js. Hier steht nur, wie es aussieht.
 
-import { el } from "../bausteine.js";
+import { el, icon } from "../bausteine.js";
 import { certainty, nameOfEvidence, sourceLink, wordsOf } from "./teile.js";
 
 const LEVELS = [1, 2, 3, 4];
 
-/** @param {{ t: Function, field: Function, button: Function }} write aus startWriting(). @param {Function} say die Sätze der Begründung */
-export function toolsFor(write, say) {
+/**
+ * @param {{ t: Function, field: Function, button: Function }} write aus startWriting()
+ * @param {Function} say die Sätze der Begründung
+ * @param {{ countOf: (spot: string) => number } | null} notes die privaten Notizen, wenn es hier welche gibt
+ */
+export function toolsFor(write, say, notes = null) {
   const { t, button, field } = write;
   const row = (...nodes) => el("div", { class: "r-tools" }, nodes);
   const remove = (id, about) => button(`remove ${id}`, t("schreiben.weglegen"), { sign: "cross", about: about.slice(0, 60) });
+  /** Die gelbe Marke: private Notizen zu dieser Stelle. Ohne Notiz ist sie blass. */
+  function note(spot, about) {
+    if (notes === null) return null;
+    const count = notes.countOf(spot);
+    const label = count === 0 ? t("zettel.dazu") : count === 1 ? t("zettel.einer") : t("zettel.mehrere", { zahl: count });
+    return el(
+      "button",
+      {
+        type: "button",
+        class: `r-tool r-note${count ? " r-has-note" : ""}`,
+        title: label,
+        "aria-label": `${label}: ${about.slice(0, 60)}`,
+        dataset: { do: `note ${spot}` },
+      },
+      icon("note", 15),
+      count > 1 ? el("span", {}, String(count)) : null,
+    );
+  }
   const moreEvidence = (owner) => button(`evidence ${owner}`, t("beleg.dazu"), { quiet: true });
 
   /** Vier Knöpfe «sehr unsicher» bis «sehr sicher». Nochmals drücken nimmt das Urteil zurück. */
@@ -44,7 +66,9 @@ export function toolsFor(write, say) {
           row(
             sourceLink(say, one),
             owner && list.length > 1 ? button(`main ${one.id}`, say("beleg.wichtigster"), { pressed: one.main === true, quiet: true }) : null,
-            owner ? button(`detach ${owner} ${one.id}`, t("beleg.loesen"), { quiet: true }) : remove(one.id, nameOfEvidence(say, one)),
+            owner ? button(`detach ${owner} ${one.id}`, t("beleg.loesen"), { quiet: true }) : null,
+            note(one.id, nameOfEvidence(say, one)),
+            owner ? null : remove(one.id, nameOfEvidence(say, one)),
           ),
         ),
       ),
@@ -74,7 +98,8 @@ export function toolsFor(write, say) {
     ...write,
     evidence,
     levels,
-    removeTool: (id, about) => row(remove(id, about)),
+    noteTool: (spot, about) => note(spot, about),
+    removeTool: (id, about) => row(note(id, about), remove(id, about)),
     /** Ein leerer Platz. Der Teil entsteht mit dem ersten Buchstaben. */
     fresh(kind, step, question, className = "") {
       const spot = `+${kind}${step ? `:${step}` : ""}`;
@@ -85,6 +110,7 @@ export function toolsFor(write, say) {
       row(
         moreEvidence(one.id),
         button(`main ${one.id}`, say("einwand.staerkster"), { pressed: one.main === true, quiet: true }),
+        note(one.id, one.text),
         remove(one.id, one.text),
       ),
     stepTools: (step, index, count) =>
@@ -93,14 +119,16 @@ export function toolsFor(write, say) {
         { class: "r-order" },
         count > 1 ? button(`up ${step.id}`, t("schreiben.hoch"), { sign: "down", about: step.title, disabled: index === 0 }) : null,
         count > 1 ? button(`down ${step.id}`, t("schreiben.runter"), { sign: "down", about: step.title, disabled: index === count - 1 }) : null,
+        note(step.id, step.title),
         // Eine Massnahme mit Reglern legt man links bei den Reglern weg. Sonst rechnete der Vorschlag weiter mit etwas, das niemand mehr sieht.
         step.levers.length ? null : remove(step.id, step.title),
       ),
     assignTool,
-    effectTools: (one, steps) => row(assignTool(one, steps), moreEvidence(one.id), remove(one.id, one.text)),
+    effectTools: (one, steps) => row(assignTool(one, steps), moreEvidence(one.id), note(one.id, one.text), remove(one.id, one.text)),
     goalTools: ({ tests }) => [
       button("goal edit", t(tests.length ? "ziel.aendern" : "ziel.rechnen"), { quiet: true }),
       ...(tests.length ? [] : [button("goal fund", t("ziel.fonds"), { quiet: true }), button("goal never", t("ziel.nie_leer"), { quiet: true })]),
+      note("goal", t("stelle.ziel")),
     ],
     judgeTool: (ref, name, level) =>
       el(

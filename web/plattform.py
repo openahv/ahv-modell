@@ -78,6 +78,7 @@ STATIC_DIR = WEB_DIR / "static"
 TEXTS_DIR = WEB_DIR / "texts"
 TEMPLATES_DIR = WEB_DIR / "templates" / "plattform"
 SITE_FILE = WEB_DIR / "site.yaml"
+MOVES = WEB_DIR / "anker-umzug.yaml"
 
 MODES = ("aus", "vorschau", "an")
 STAGES = ("1", "2", "3")
@@ -359,6 +360,11 @@ def write_model(dist: Path) -> None:
     write(dist / "daten" / FOLDER / "modell.json", json.dumps(model))
 
 
+def write_moves(dist: Path) -> None:
+    """``daten/plattform/anker.json``: places notes hang on, and what they are called today."""
+    write(dist / "daten" / FOLDER / "anker.json", json.dumps(read_mapping(MOVES)))
+
+
 def write_texts(dist: Path, language: str) -> None:
     """Every ``<part>.yaml`` as ``daten/plattform/texte-<part>.json``."""
     target = dist / "daten" / FOLDER
@@ -614,6 +620,7 @@ def build(
         return []
     copy_static(dist)
     write_model(dist)
+    write_moves(dist)
     write_texts(dist, language)
     everything = all_pages(language)
     if state.mode != "vorschau":

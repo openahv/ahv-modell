@@ -25,6 +25,8 @@ button.a-share:hover:enabled { color: var(--tinte); border-color: var(--akzent-d
 .a-head .p-switcher button { min-height: 2.1rem; padding: 0.1rem 0.8rem; }
 .a-head .a-publish { min-height: 2.25rem; padding: 0.15rem 0.9rem; font-size: 0.9375rem; }
 .a-steps, .a-tools { display: flex; align-items: center; }
+.a-icon:has(.a-count:not([hidden])) { position: relative; }
+.a-count { position: absolute; top: 0; right: 0; min-width: 1.05rem; padding: 0 0.2rem; font: 700 0.6875rem/1.05rem var(--schrift); text-align: center; color: #4c3f0e; background: #f2dc85; border-radius: 999px; }
 .a-tools { gap: 0.25rem; }
 .a-tools .suche-knopf { min-height: 2.25rem; padding-inline: 0.55rem; }
 .a-tools .p-account { margin: 0; }
@@ -48,6 +50,16 @@ button.a-share:hover:enabled { color: var(--tinte); border-color: var(--akzent-d
   .a-steps { order: 10; }
   .a-head .p-switcher { margin: 0; }
 }
+
+/* Neben der Arbeit: Notizen, Verlauf, Gelesenes. Darunter bleibt die Arbeit ganz zu sehen, sie wird nur schmaler. */
+.a-column[hidden] { display: none; }
+@media (min-width: 62rem) {
+  .a-desk:has(> .a-column:not([hidden])) { display: grid; grid-template-columns: minmax(0, 1fr) 23.5rem; gap: 1.2rem; align-items: start; }
+  .a-column { position: sticky; top: 3.8rem; display: flex; flex-direction: column; max-height: calc(100vh - 4.6rem); background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 8px; }
+}
+.a-column-head { display: flex; align-items: center; padding: 0.35rem 0.4rem 0.35rem 1rem; border-bottom: 1px solid var(--linie); }
+.a-column-head h2 { flex: 1; margin: 0; font-size: 1.15rem; outline: 0; }
+.a-column-body { flex: 1; padding: 1rem; overflow-y: auto; overscroll-behavior: contain; }
 
 .a-foot { flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 1.2rem; }
 

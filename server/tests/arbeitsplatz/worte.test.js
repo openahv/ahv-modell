@@ -13,12 +13,14 @@ const modules = "../../../web/static/js/plattform/";
 const { joined } = await import(`${modules}arbeitsplatz/liste.js`);
 const { savedWords } = await import(`${modules}arbeitsplatz/kopf.js`);
 const { situationOf } = await import(`${modules}arbeitsplatz/lage.js`);
-const { bothTexts, nameOfPath } = await import(`${modules}arbeitsplatz/streit.js`);
+const { bothTexts } = await import(`${modules}arbeitsplatz/streit.js`);
+const { nameOfPart, nameOfPath } = await import(`${modules}arbeitsplatz/namen.js`);
 const { momentInWords } = await import(`${modules}arbeitsplatz/verlauf.js`);
 const { merge, quietInProposal, wholeInProposal } = await import(`${modules}arbeitsplatz/zusammenfuehren.js`);
 const { ApiError } = await import(`${modules}api.js`);
 
-const TEXTS = parse(readFileSync(new URL("../../../web/texts/de/plattform/arbeitsplatz.yaml", import.meta.url), "utf8"));
+const read = (part) => parse(readFileSync(new URL(`../../../web/texts/de/plattform/${part}.yaml`, import.meta.url), "utf8"));
+const TEXTS = { ...read("gemeinsam"), ...read("arbeitsplatz") };
 const t = (key, values = {}) => {
   assert.ok(TEXTS[key] !== undefined, `Der Satz «${key}» fehlt`);
   return TEXTS[key].replace(/\{(\w+)\}/g, (_, name) => {
@@ -100,6 +102,18 @@ test("jede Stelle, über die zwei Geräte streiten können, hat einen Namen", ()
     names.some((name) => name.includes(": ")),
     "bei einer Massnahme steht ihr Titel davor",
   );
+});
+
+test("ein Teil heisst nach seiner Art und seinen ersten Wörtern, und einen, den es nicht gibt, behauptet niemand", () => {
+  const content = proposal();
+  content.objections = [
+    { id: "g1", text: "Wer körperlich arbeitet, kann nicht so lange arbeiten, das zeigen viele Studien.", answer: "", evidence: [] },
+  ];
+  assert.equal(nameOfPart(t, content, "g1"), "Einwand: Wer körperlich arbeitet, kann nicht so lange arbeiten …");
+  assert.equal(nameOfPart(t, content, "goal"), t("stelle.ziel"));
+  assert.equal(nameOfPart(t, content, "summary"), t("stelle.summary"));
+  assert.equal(nameOfPart(t, content, content.steps[0].id), `Massnahme: ${content.steps[0].title}`);
+  assert.equal(nameOfPart(t, content, "g99"), null);
 });
 
 test("beide Texte untereinander gibt es nur, wo sie auch Platz haben", () => {

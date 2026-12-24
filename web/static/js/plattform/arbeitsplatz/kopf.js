@@ -11,8 +11,8 @@ export function savedWords(t, { place, busy, problem, savedAt, gone, readOnly })
   if (place === "account" && savedAt === null) return { sign: "ok", word: t("stand.neu"), sentence: t("stand.neu_satz") };
   if (place === "account") return { sign: "ok", word: t("stand.gespeichert"), sentence: t("stand.konto_satz", { zeit: formatMoment(savedAt) }) };
   if (readOnly) return { sign: "wait", word: t("stand.anderswo"), sentence: t("lage.anderswo_text") };
-  if (busy) return { sign: "busy", word: t("stand.unterwegs"), sentence: t(`stand.unterwegs_${place === "device" ? "geraet" : "fenster"}`) };
   const where = place === "device" ? "geraet" : "fenster";
+  if (busy) return { sign: "busy", word: t("stand.unterwegs"), sentence: t(`stand.unterwegs_${where}`) };
   return { sign: "wait", word: t(`stand.nur_${where}`), sentence: t(problem ? `stand.nur_${where}_satz` : `stand.unterwegs_${where}`) };
 }
 
@@ -33,11 +33,11 @@ function borrow(place) {
 }
 
 /**
- * @param {{ t: Function, draft: object, views: string[], view: string, onView: (view: string) => void, onUndo: () => void, onRedo: () => void,
- *   onHistory: () => void, onShare: (() => void) | null, onPublish: (() => void) | null }} setup
+ * @param {{ t: Function, draft: object, stateNow: () => object, views: string[], view: string, onView: (view: string) => void, onResume: () => void, onUndo: () => void, onRedo: () => void,
+ *   onHistory: () => void, notes: { count: number, canUndo: boolean, open: () => void }, onShare: (() => void) | null, onPublish: (() => void) | null }} setup
  * @returns {{ node: HTMLElement, foot: HTMLElement, draw: () => void, show: (view: string) => void, focusTitle: () => void, remove: () => void }}
  */
-export function showHead({ t, draft, views, view, onView, onUndo, onRedo, onHistory, onShare, onPublish }) {
+export function showHead({ t, draft, stateNow, views, view, onView, onResume, onUndo, onRedo, onHistory, notes, onShare, onPublish }) {
   const title = el("input", {
     class: "a-title",
     type: "text",
@@ -62,10 +62,13 @@ export function showHead({ t, draft, views, view, onView, onUndo, onRedo, onHist
     el("button", { type: "button", class: "a-icon", title: label, "aria-label": label, "aria-keyshortcuts": keys, onclick: run }, icon(name, 19));
   const undo = button("back", t("kopf.zurueck"), onUndo, "Control+Z");
   const redo = button("forward", t("kopf.vor"), onRedo, "Control+Shift+Z");
+  const papers = button("note", t("kopf.notizen"), () => notes.open(), "N");
+  const paperCount = el("span", { class: "a-count", hidden: true });
+  papers.append(paperCount);
   const saved = el("button", { type: "button", class: "a-saved" }, el("i", {}), el("span", {}));
   saved.addEventListener("click", () => {
-    announce(savedWords(t, draft.state).sentence);
-    if (draft.state.place !== "account") draft.resume();
+    announce(savedWords(t, stateNow()).sentence);
+    if (stateNow().place !== "account") onResume();
   });
   const shareButton = () =>
     el("button", { type: "button", class: "a-share", title: t("kopf.wer_liest"), onclick: onShare, disabled: onShare === null });
@@ -78,10 +81,10 @@ export function showHead({ t, draft, views, view, onView, onUndo, onRedo, onHist
   let choices = null;
   const choose = (now) =>
     switcher(
-      views.map((name) => [name, t(`ansicht.${name}`)]),
+      views.map((name) => [name, t(`darstellung.${name}`)]),
       now,
       onView,
-      t("ansicht.name"),
+      t("darstellung.name"),
     );
   choices = choose(view);
 
@@ -99,18 +102,23 @@ export function showHead({ t, draft, views, view, onView, onUndo, onRedo, onHist
     share,
     saved,
     choices,
-    el("div", { class: "a-steps" }, undo, redo, button("clock", t("kopf.verlauf"), onHistory, "Control+S")),
+    el("div", { class: "a-steps" }, undo, redo, papers, button("clock", t("kopf.verlauf"), onHistory, "Control+S")),
     publishButton(),
     tools,
   );
   const bringBack = borrow(tools);
 
   const draw = () => {
-    const { state, canUndo, canRedo, card } = draft;
+    const { canUndo, canRedo, card } = draft;
+    const state = stateNow();
     if (title.value !== draft.title) title.value = draft.title;
     title.readOnly = state.readOnly || state.gone;
-    undo.disabled = !canUndo || state.readOnly;
+    undo.disabled = !(canUndo || notes.canUndo) || state.readOnly;
     redo.disabled = !canRedo || state.readOnly;
+    const { count } = notes;
+    paperCount.hidden = count === 0;
+    paperCount.textContent = String(count);
+    papers.setAttribute("aria-label", count ? t("kopf.notizen_zahl", { zahl: count }) : t("kopf.notizen"));
     const { sign, word } = savedWords(t, state);
     saved.dataset.sign = sign;
     saved.lastChild.textContent = word;

@@ -1,26 +1,34 @@
 // Ein offener Vorschlag: Kopf, Lage, Ansicht, Verlauf und die Rechnung im Hintergrund. Hier läuft alles zusammen, gezeichnet und gerechnet wird anderswo.
 
-import { announce, clear, closePanel, el, openDialog } from "../bausteine.js";
+import { announce, clear, el, openDialog } from "../bausteine.js";
 import { showReasoning } from "./bild.js";
 import { showHead } from "./kopf.js";
 import { showSituation, situationOf } from "./lage.js";
 import { startNumbers } from "./rechnung.js";
+import { createColumn } from "./spalte.js";
 import { compareVersions } from "./streit.js";
 import { pastBand, showHistory } from "./verlauf.js";
+import { startNotes } from "./zettel.js";
 
 /** Wie die Ansichten in der Adresse heissen. */
 export const VIEWS = { bild: "picture", fragen: "questions", text: "text" };
 
+const FAR = { account: 0, device: 1, window: 2 }; // wie weit etwas noch vom Konto weg ist
+
 /**
  * Zeigt ein offenes Dokument.
- * @param {{ t: Function, member: object, place: HTMLElement, draft: object, view: string, toList: () => void, onAddress: (view: string) => void,
- *   takeOver: () => void, compute?: Function }} setup onAddress: Die Ansicht oder die Kennung ist neu. takeOver: hier weiterarbeiten, statt im anderen Fenster
- * @returns {Promise<{ show: (view: string) => void, focusTitle: () => void, leave: () => void }>}
+ * @param {{ t: Function, member: object, place: HTMLElement, draft: object, notebook: object, view: string, toList: () => void,
+ *   onAddress: (view: string) => void, takeOver: () => void, openPlace: (note: object) => void, compute?: Function }} setup
+ *   onAddress: Die Ansicht oder die Kennung ist neu. takeOver: hier weiterarbeiten, statt im anderen Fenster. openPlace: zum Ort einer Notiz, der nicht in
+ *   diesem Vorschlag liegt
+ * @returns {Promise<{ show: (view: string) => void, goTo: (spot: string) => void, focusTitle: () => void, leave: () => void }>}
  */
-export async function showWork({ t, member, place, draft, view, toList, onAddress, takeOver, compute }) {
+export async function showWork({ t, member, place, draft, notebook, view, toList, onAddress, takeOver, openPlace, compute }) {
   const situation = el("div", { class: "a-situation", role: "status", hidden: true });
   const stage = el("div", {});
   const past = el("div", { hidden: true });
+  const side = el("aside", { class: "a-column", "aria-label": t("spalte.name"), hidden: true });
+  const column = createColumn({ t, node: side });
   const progress = el("progress", { class: "a-progress", max: 1, "aria-label": t("rechnen.laeuft"), hidden: true });
   const trouble = el("div", { class: "a-situation", role: "status", hidden: true });
   let current = view in VIEWS ? view : "bild";
@@ -69,6 +77,7 @@ export async function showWork({ t, member, place, draft, view, toList, onAddres
       choice: false,
       level: 2,
       edit: canWrite ? draft : null,
+      notes,
       isCurrent,
       isBusy,
     });
@@ -89,14 +98,53 @@ export async function showWork({ t, member, place, draft, view, toList, onAddres
   };
   const turn = (way) => {
     if (!past.hidden) return;
+    if (way === "undo" && undoNote) {
+      const run = undoNote;
+      undoNote = null;
+      run();
+      return;
+    }
     // Der Titel steht im Kopf und nicht im Bild. War er die letzte Änderung, geht der Fokus dorthin.
     if (reasoning?.[way]() === "title") head.focusTitle();
   };
 
+  /** Springt zu einem Teil. Wer gerade den Text oder die Fragen liest, landet im Bild, dort steht alles. */
+  function goTo(spot) {
+    if (reasoning?.view !== "picture") show("bild");
+    reasoning?.goTo(spot);
+  }
+
+  // ---- Notizen ------------------------------------------------------------------------------------------------------------------------------
+
+  let undoNote = null; // war das Letzte eine gelöschte Notiz, holt «Zurück» sie wieder
+  const notes = await startNotes({
+    t,
+    draft,
+    notebook,
+    column,
+    mayWrite: () => may("save"),
+    goTo,
+    openPlace,
+    onRemove(undo) {
+      undoNote = undo;
+      head.draw();
+    },
+    onChange() {
+      showNumbers();
+      head.draw();
+    },
+  });
+  /** Wo das Neuste liegt, vom Vorschlag und von den Notizen. Fehlt eines von beiden noch im Konto, sagt es der Kopf. */
+  function stateNow() {
+    const [own, others] = [draft.state, notebook.state];
+    return FAR[others.place] > FAR[own.place] || (others.problem && !own.problem) ? { ...own, ...others } : own;
+  }
+  const resume = () => Promise.all([draft.resume(), notebook.resume()]);
+
   // ---- Verlauf ------------------------------------------------------------------------------------------------------------------------------
 
   function openHistory() {
-    history = showHistory({ t, draft, onLook: look, onClose: () => (history = null) }); // prettier-ignore
+    history = showHistory({ t, draft, column, onLook: look, onClose: () => (history = null) }); // prettier-ignore
   }
 
   async function look(state) {
@@ -105,7 +153,7 @@ export async function showWork({ t, member, place, draft, view, toList, onAddres
       announce(t("verlauf.ging_nicht"));
       return;
     }
-    if (document.querySelector("main")?.inert) closePanel(); // auf dem Handy liegt der Verlauf über der Seite
+    column.uncover(); // auf dem Handy liegt der Verlauf über der Seite
     const picture = el("div", {});
     const old = startNumbers({ compute, onChange: () => shown?.update(content, old.state.result, old.state) });
     const band = pastBand({
@@ -163,12 +211,23 @@ export async function showWork({ t, member, place, draft, view, toList, onAddres
   const head = showHead({
     t,
     draft,
+    stateNow,
     views: Object.keys(VIEWS),
     view: current,
     onView: show,
+    onResume: resume,
     onUndo: () => turn("undo"),
     onRedo: () => turn("redo"),
     onHistory: openHistory,
+    notes: {
+      get count() {
+        return notes.count;
+      },
+      get canUndo() {
+        return undoNote !== null;
+      },
+      open: () => notes.open(),
+    },
     onShare: may("share") ? inDialog(t("kopf.wer_liest"), "showShare") : null,
     onPublish: may("publish") ? inDialog(t("kopf.veroeffentlichen"), "showSubmit") : null,
   });
@@ -181,16 +240,20 @@ export async function showWork({ t, member, place, draft, view, toList, onAddres
     compare: () => compareVersions({ t, draft }),
     revive: () => draft.revive().catch(() => announce(t("kopf.zuerst_speichern"))),
   };
+  let seen = draft.content;
   function follow() {
+    if (seen !== draft.content) undoNote = null; // «Zurück» nimmt immer das Letzte zurück
+    seen = draft.content;
     head.draw();
     document.title = `${draft.title || t("liste.ohne_titel")} · OpenAHV`;
-    showSituation(situation, situationOf(t, draft, actions));
+    const { conflicts, title, content } = draft;
+    showSituation(situation, situationOf(t, { state: stateNow(), conflicts, title, content, resume }, actions));
     if (reasoning && isWritable() !== canWrite) drawStage();
     else if (!canWrite) showNumbers();
     numbers.want(draft.content);
     onAddress(current);
   }
-  const unfollow = draft.subscribe(follow);
+  const leaving = [draft.subscribe(follow), notebook.subscribe(follow), notes.stop];
 
   // Strg Z gilt auf der ganzen Seite gleich. In einem gewöhnlichen Feld, zum Beispiel in einem Fenster, nimmt es zurück, was dort steht.
   function onKey(event) {
@@ -209,22 +272,23 @@ export async function showWork({ t, member, place, draft, view, toList, onAddres
   document.addEventListener("keydown", onKey);
 
   document.body.classList.add("a-open");
-  clear(place).append(situation, trouble, progress, past, stage, head.foot);
+  clear(place).append(el("div", { class: "a-desk" }, el("div", { class: "a-work" }, situation, trouble, progress, past, stage, head.foot), side));
   document.querySelector("main").before(head.node);
   follow();
   await drawStage();
   return {
     show,
+    goTo,
     focusTitle: head.focusTitle,
     leave() {
       closed = true;
-      unfollow();
+      for (const stop of leaving) stop();
       numbers.stop();
       stopOld();
       reasoning?.stop();
       document.removeEventListener("keydown", onKey);
       head.remove();
-      closePanel();
+      column.close();
       document.body.classList.remove("a-open");
     },
   };
