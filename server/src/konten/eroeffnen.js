@@ -6,7 +6,7 @@ import { clock, db, hash, random, setup } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { mailWorks, openSession } from "./bibliothek.js";
-import { askForMail, checkCode, cleanMail, hint, MOST_WRONG, reuseLastCode, sendCode, useCode } from "./codes.js";
+import { askForMail, checkCode, cleanMail, freePlace, hint, MOST_WRONG, reuseLastCode, sendCode, useCode } from "./codes.js";
 import { proofFromInvitation } from "./belege.js";
 import { checkWording, consentStep } from "./einwilligung.js";
 import { deviceFrom, withSession } from "./stand.js";
@@ -89,6 +89,7 @@ async function newAccount(mailed) {
       invitation && ["UPDATE invitation SET used_at = ?, email = NULL WHERE id = ?", now, invitation],
       ["UPDATE mail_code SET member_id = ? WHERE id = ?", id, mailed.id],
       useCode(mailed), // Alle anderen Codes für diese Adresse gelten nicht mehr
+      await freePlace("code", mailed.email),
     ]);
   } catch (error) {
     // Dieselbe Adresse oder Einladung war in einem zweiten Fenster schneller

@@ -25,10 +25,10 @@ test("Mengen für alle: gezählt wird gleich wie bei der Grenze, und nach ihrer 
     "jede Menge steht nur einmal da, Grenzen je Adresse oder Anschluss fehlen",
   );
 
-  // Drei Mails an dieselbe Adresse, die vierte lehnt schon die Grenze je Adresse ab. Sie zählt auch für alle nicht
-  for (let i = 0; i < 4; i += 1) await count("mail", { address: "a@beispiel.test", connection: "a", all: true }).catch(() => {});
-  await count("mail", { address: "b@beispiel.test", connection: "b", all: true });
-  assert.deepEqual(await amounts(), { ...nothing, mail: [4, most("mail")] });
+  // Zehn Bitten vom selben Anschluss, die elfte lehnt schon die Grenze je Anschluss ab. Sie zählt auch für alle nicht
+  for (let i = 0; i < 11; i += 1) await count("mail", { connection: "a", all: true }).catch(() => {});
+  await count("mail", { connection: "b", all: true });
+  assert.deepEqual(await amounts(), { ...nothing, mail: [11, most("mail")] });
 
   for (let i = 0; i < most("invite"); i += 1) await count("invite", { all: true });
   await assert.rejects(count("invite", { all: true }), (error) => error.code === "too_many");

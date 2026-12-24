@@ -64,11 +64,12 @@ export const DATA = [
   own("Löschen: Codes aus Mails bleiben", '    ["DELETE FROM mail_code WHERE email = ?", email],\n', "", "nach dem Löschen"),
   own("Löschen: die Einladung behält die Adresse", '    ["DELETE FROM invitation WHERE email = ? COLLATE NOCASE", email],\n', "", "nach dem Löschen"),
   own("Löschen: die Firma mit dem Namen bleibt", "    ...domains,\n", "", "nach dem Löschen"),
+  own("Löschen: Meldungen ohne Anmeldung behalten Name und Adresse", "...(wished ? emptyTicketsFrom(email) : []),", "", "nach dem Löschen"),
   own(
-    "Löschen: Meldungen ohne Anmeldung behalten Name und Adresse",
-    "    ...emptyTicketsFrom(email), // Sie kamen ohne Anmeldung, aber mit derselben Adresse\n",
+    "Löschen: wer gleich neu beginnt, bekommt keinen Code",
+    '    ...(await Promise.all(["code", "link", "other"].map((kind) => freePlace(kind, email)))),',
     "",
-    "nach dem Löschen",
+    "danach neu eröffnen",
   ),
   own(
     "Löschen: die eigene Einladung behält die Domain",
@@ -127,13 +128,31 @@ export const DATA = [
     tests: ["tests/konten/gleichzeitig.test.js"],
   },
   {
-    ...deadline("Nacht: löscht trotz Besuch", 'BY_ITSELF.unused, { onlyIf: "unused_mails = 2" })', "BY_ITSELF.unused)", "im letzten Augenblick"),
+    ...deadline("Nacht: löscht trotz Besuch", 'onlyIf: "unused_mails = 2", ', "", "im letzten Augenblick"),
     tests: ["tests/konten/gleichzeitig.test.js"],
   },
   {
     ...own("Löschen: wer bleibt, steht trotzdem auf der Liste", ' await forgetGone(memberId, "erased");', " await null;", "im letzten Augenblick"),
     tests: ["tests/konten/gleichzeitig.test.js"],
   },
+  deadline(
+    "Unbenutzt: offene Meldungen werden mit leer",
+    'onlyIf: "unused_mails = 2", wished: false',
+    'onlyIf: "unused_mails = 2"',
+    "Meldung mit derselben Adresse",
+  ),
+  deadline(
+    "Nie fertig: offene Meldungen werden mit leer",
+    "onlyIf: NEVER_FINISHED, wished: false",
+    "onlyIf: NEVER_FINISHED",
+    "Meldung mit derselben Adresse",
+  ),
+  deadline(
+    "Frist: der Grund eines Entzugs bleibt für immer",
+    "status = 'revoked' AND reason IS NOT NULL",
+    "status = 'nie' AND reason IS NOT NULL",
+    "Belege: Adressen",
+  ),
   deadline(
     "Unbenutzt: die letzte Mail fehlt",
     'await mail.send({ to: email, template: "account_deleted", data: {} }).catch(() => {});',

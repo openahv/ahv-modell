@@ -9,6 +9,7 @@ import { clock, db, mail, queueMail } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { exportOf } from "../rahmen/bausteine.js";
 import { ApiError } from "../rahmen/fehler.js";
+import { freePlace } from "./codes.js";
 import { rootOf } from "./domains.js";
 import { event } from "./ereignisse.js";
 import { pageUrl } from "./mails.js";
@@ -96,11 +97,12 @@ async function forgetDomainsOf(memberId) {
  * Löscht ein Konto mit allem, was dazugehört. Zuerst kommt es in die Löschliste, sonst kehrte es mit einer alten Sicherung zurück. Vorschläge, Notizen,
  * Belege und Sitzungen nimmt die Datenbank selbst mit, Meldungen leert sie (W-41). Hier steht, was nicht an der Kennung hängt.
  * @param {string} memberId @param {string} reason ein Satz fürs Protokoll
- * @param {{ onlyIf?: string, listed?: boolean }} [more] onlyIf: Bedingung an die Zeile in member. Gilt sie im Augenblick des Löschens nicht mehr,
- *   bleibt das Konto. listed: Es steht schon auf der Löschliste und bleibt dort, auch wenn es hier scheitert
+ * @param {{ onlyIf?: string, listed?: boolean, wished?: boolean }} [more] onlyIf: Bedingung an die Zeile in member. Gilt sie im Augenblick des Löschens
+ *   nicht mehr, bleibt das Konto. listed: Es steht schon auf der Löschliste und bleibt dort, auch wenn es hier scheitert. wished: Die Person will es.
+ *   Räumt nur der Server auf, bleiben Meldungen, die ohne Anmeldung kamen. Vielleicht wartet sie dort auf eine Antwort
  * @returns {Promise<string | null>} die Adresse, für eine letzte Mail. Null: Es gibt keine, oder hier wurde nichts gelöscht
  */
-export async function eraseAccount(memberId, reason, { onlyIf = "1 = 1", listed = false } = {}) {
+export async function eraseAccount(memberId, reason, { onlyIf = "1 = 1", listed = false, wished = true } = {}) {
   const email = await db.value("SELECT email FROM auth_user WHERE id = ?", memberId);
   if (email === null) return null;
   const contact = await contactOf(memberId);
@@ -124,7 +126,8 @@ export async function eraseAccount(memberId, reason, { onlyIf = "1 = 1", listed 
     // Die eingelöste Einladung kennt keine Adresse mehr, aber den Augenblick, in dem das Konto entstand
     ["DELETE FROM invitation WHERE used_at = (SELECT created_at FROM member WHERE id = ?)", memberId],
     ...domains,
-    ...emptyTicketsFrom(email), // Sie kamen ohne Anmeldung, aber mit derselben Adresse
+    ...(wished ? emptyTicketsFrom(email) : []), // Sie kamen ohne Anmeldung, aber mit derselben Adresse
+    ...(await Promise.all(["code", "link", "other"].map((kind) => freePlace(kind, email)))), // Wer gleich neu beginnt, wartet nicht eine Stunde auf den Code
     ["DELETE FROM auth_user WHERE id = ?", memberId],
     audit("system", "account.erase", `konto:${memberId}`, reason),
   ];

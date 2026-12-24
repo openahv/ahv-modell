@@ -10,6 +10,7 @@ import { removeAccess } from "./anmelden.js";
 import { canBeStrong, sourceOf } from "./belege.js";
 import { knownOrganisation, rootOf } from "./domains.js";
 import { event } from "./ereignisse.js";
+import { NEW_NAME } from "./eroeffnen.js";
 import { addressWithoutNames, freeHandle, withoutNames } from "./namen.js";
 import { stampOf } from "./profil.js";
 
@@ -28,11 +29,11 @@ export const LONGEST_REASON = 400;
 
 const TEAM = "Team OpenAHV"; // steht statt eines Geräts bei Ereignissen, die das Team ausgelöst hat
 const endSessions = (id) => ["DELETE FROM auth_session WHERE userId = ?", id];
-// Der Grund ist ein Satz an die Person, und darin kann ihr Name stehen. Ins Protokoll und in die Mail kommt er ohne.
-const reasonOf = (person, decision) => withoutNames((decision.reason ?? "").replace(/[\s\p{Cc}]+/gu, " ").trim(), person.names);
+// Der Grund ist ein Satz an die Person, und so geht er in die Mail. Steht ihr Name darin, kommt er ins Protokoll ohne.
+const reasonOf = (decision) => (decision.reason ?? "").replace(/[\s\p{Cc}]+/gu, " ").trim();
 const log = (by, action, person, decision) =>
-  audit(by, `account.${action}`, `konto:${person.id}`, [decision.rule, reasonOf(person, decision)].filter(Boolean).join(": "));
-const why = (person, decision) => ({ rule: decision.rule ?? "", reason: reasonOf(person, decision) });
+  audit(by, `account.${action}`, `konto:${person.id}`, [decision.rule, withoutNames(reasonOf(decision), person.names)].filter(Boolean).join(": "));
+const why = (decision) => ({ rule: decision.rule ?? "", reason: reasonOf(decision) });
 
 // ---- Der öffentliche Satz -------------------------------------------------------------------------------------------------------------------
 
@@ -94,7 +95,7 @@ const profileOf = (id) => db.one("SELECT * FROM profile WHERE member_id = ?", id
 async function namesOf(id) {
   const { display_name, pending } = await profileOf(id);
   const confirmed = await db.all("SELECT DISTINCT confirmed_name AS name FROM verification WHERE member_id = ? AND confirmed_name IS NOT NULL", id);
-  return [display_name, JSON.parse(pending ?? "{}").display_name, ...confirmed.map((row) => row.name)].filter(Boolean);
+  return [display_name, JSON.parse(pending ?? "{}").display_name, ...confirmed.map((row) => row.name)].filter((name) => name && name !== NEW_NAME);
 }
 
 /** Das Profil, wie das Team es gesehen hat. Hat die Person seither etwas geändert, entscheidet niemand über etwas, das er nie gesehen hat. */
@@ -314,7 +315,7 @@ const DECISIONS = {
       endSessions(person.id),
       event(person.id, "sessions_ended", TEAM),
       log(by, "block", person, decision),
-      queueMail("account_blocked", { member: person.id }, why(person, decision)),
+      queueMail("account_blocked", { member: person.id }, why(decision)),
     ]);
     await rememberGone(person.id, "blocked");
   },
@@ -324,7 +325,7 @@ const DECISIONS = {
     await db.batch([
       ["UPDATE member SET status = 'active' WHERE id = ?", person.id],
       log(by, "unblock", person, decision),
-      queueMail("account_unblocked", { member: person.id }, why(person, decision)),
+      queueMail("account_unblocked", { member: person.id }, why(decision)),
     ]);
     await forgetGone(person.id, "blocked");
   },
@@ -334,7 +335,7 @@ const DECISIONS = {
       endSessions(person.id),
       event(person.id, "sessions_ended", TEAM),
       log(by, "end_sessions", person, decision),
-      queueMail("sessions_ended", { member: person.id }, why(person, decision)),
+      queueMail("sessions_ended", { member: person.id }, why(decision)),
     ]);
   },
 
@@ -352,7 +353,7 @@ const DECISIONS = {
       event(person.id, "factor_removed", TEAM),
       event(person.id, "sessions_ended", TEAM),
       log(by, "reset_factors", person, decision),
-      queueMail("factors_reset", { member: person.id }, { from, ...why(person, decision) }),
+      queueMail("factors_reset", { member: person.id }, { from, ...why(decision) }),
     ]);
     for (const what of ["factor_removed", "password_gone", "codes_gone"]) await rememberGone(person.id, what);
   },
@@ -385,6 +386,6 @@ export async function decidePerson(id, decision, by) {
   if (!Object.hasOwn(DECISIONS, decision.decision)) throw new ApiError("invalid", { field: "decision" });
   if (NEEDS_REASON.has(decision.decision) && !decision.reason?.trim() && !decision.rule) throw new ApiError("invalid", { field: "reason" });
   person.names = await namesOf(id);
-  if (ACCESS.has(decision.decision) && reasonOf(person, decision).length > LONGEST_REASON) throw new ApiError("invalid", { field: "reason" });
+  if (ACCESS.has(decision.decision) && reasonOf(decision).length > LONGEST_REASON) throw new ApiError("invalid", { field: "reason" });
   await DECISIONS[decision.decision](person, decision, by);
 }

@@ -9,7 +9,7 @@ import { mailText } from "../rahmen/bausteine.js";
 import { clock, random } from "./index.js";
 import { composeMail, sendOverSmtp } from "./smtp.js";
 
-/** Nachgestellter Versand: `box` enthält alles, was hinausgegangen wäre. `fail` lässt den nächsten Versand scheitern. */
+/** Nachgestellter Versand: `box` enthält alles, was hinausgegangen wäre. `fail` lässt den nächsten Versand scheitern, mit `onItsWay` kommt die Mail trotzdem an. */
 export function fakeMail() {
   const box = [];
   const fake = {
@@ -18,8 +18,8 @@ export function fakeMail() {
     async send({ to, template, data = {} }) {
       if (typeof to !== "string" || !to.includes("@")) throw new TypeError("Mail ohne Adresse");
       if (typeof template !== "string" || !template) throw new TypeError("Mail ohne Vorlage");
+      if (!fake.fail || fake.fail.onItsWay) box.push({ to, template, data });
       if (fake.fail) throw fake.fail;
-      box.push({ to, template, data });
     },
   };
   return fake;
