@@ -334,7 +334,7 @@ export async function showQuestions(host, { page = "", question = "", place = ""
       status,
       onOpen: (id) => search(text, { chosen: id }),
       onAgain: () => askAi(text),
-      onReport: (what, written) => help(what, "ki:antwort", { text: written }),
+      onReport: (what, chat) => help(what, "ki:antwort", { chat }),
     });
     current = { ...talked, question: text };
     clear(talk).append(talked.node, older);

@@ -180,7 +180,7 @@ test("weiss sie es nicht, steht da, wo man fragen kann", async () => {
   play.answers.push([{ type: "unknown" }]);
   const node = await talk(host, "Wie hoch ist der Fonds im Jahr 2150?");
   assert.ok(node.textContent.includes("Das steht nicht auf dieser Seite"));
-  assert.ok(button(node, "Dem Team schreiben"));
+  assert.ok(button(node, "Die Frage dem Team weitergeben"));
 });
 
 test("bricht die Leitung ab, bleibt stehen, was stimmt, und man kann nochmals fragen", async () => {

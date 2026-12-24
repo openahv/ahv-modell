@@ -64,7 +64,7 @@ ki.privat.ahv: "In Ihrer Frage steht eine AHV-Nummer. Darum ging sie nicht hinau
 ki.privat.phone: "In Ihrer Frage steht eine Telefonnummer. Darum ging sie nicht hinaus. Nehmen Sie die Nummer heraus und fragen Sie nochmals."
 ki.privat.mail: "In Ihrer Frage steht eine Mailadresse. Darum ging sie nicht hinaus. Nehmen Sie die Adresse heraus und fragen Sie nochmals."
 ki.privat.iban: "In Ihrer Frage steht eine Kontonummer. Darum ging sie nicht hinaus. Nehmen Sie die Nummer heraus und fragen Sie nochmals."
-ki.bericht: "Meine Frage: {frage} Antwort der KI: {antwort}"
+ki.weitergeben: "Die Frage dem Team weitergeben"
 ki.frueher: "Frühere Fragen"
 # Rechnen, was in der Frage steht
 lauf.titel: "Diese Einstellung steht in Ihrer Frage"

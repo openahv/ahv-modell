@@ -116,7 +116,7 @@ async function open(values, more = {}) {
     el("dialog", { id: "woher" }, el("div", { id: "woher-inhalt" }), el("button", { type: "button", id: "woher-zu" })),
     host,
   );
-  const card = await runCard(t, { scenario: "base", values }, { page: "fragen", megabytes: 33, ...more });
+  const { node: card } = await runCard(t, { scenario: "base", values }, { page: "fragen", megabytes: 33, ...more });
   host.append(card);
   return card;
 }

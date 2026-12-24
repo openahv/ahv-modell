@@ -26,9 +26,11 @@ const targetOf = (place, onOpen, more, ...content) =>
     ? el("button", { type: "button", class: "p-link", ...more, onclick: () => onOpen(place.id) }, content)
     : el("a", { ...more, href: linkTo(place.link) }, content);
 
-// Die Stellen unter der Antwort, in der Reihenfolge, in der die Sätze sie nennen. mark(): die kleine Zahl hinter einem Satz.
+// Die Stellen unter der Antwort, in der Reihenfolge, in der die Sätze sie nennen. mark(): die kleine Zahl hinter einem Satz. listed: dieselben Stellen für
+// eine Meldung ans Team
 function sources(t, onOpen) {
   const numbers = new Map();
+  const listed = [];
   const list = el("ol", {});
   const box = el("div", { class: "q-sources", hidden: true }, el("p", { class: "q-label" }, t("ki.stellen")), list);
   const where = ({ title, page }) => (page === title ? null : el("span", { class: "q-where" }, page));
@@ -43,6 +45,7 @@ function sources(t, onOpen) {
       : null;
   const add = (place) => {
     numbers.set(place.id, numbers.size + 1);
+    listed.push({ title: place.title.slice(0, 200), address: linkTo(place.link).slice(0, 300) });
     list.append(el("li", {}, targetOf(place, onOpen, {}, place.title), where(place), behind(place)));
     box.hidden = false;
   };
@@ -51,7 +54,7 @@ function sources(t, onOpen) {
     const label = { "aria-label": t("ki.stelle", { zahl: numbers.get(place.id), titel: place.title }) };
     return el("sup", {}, targetOf(place, onOpen, label, String(numbers.get(place.id))));
   };
-  return { box, mark };
+  return { box, mark, listed, numberOf: (place) => numbers.get(place.id) };
 }
 
 // Der Satz, wenn der Server nicht will. Die Suche geht immer weiter.
@@ -68,13 +71,14 @@ function troubleText(t, error) {
  * Fragt die KI und zeigt, was kommt.
  * @param {(key: string, values?: object) => string} t
  * @param {{ question: string, earlier: string[], page: string, settings?: object | null, status: { model: string, stage: string }, onOpen: (id: string) => void,
- *   onAgain: () => void, onReport: (what: "report" | "feedback", text: string) => void }} talk
+ *   onAgain: () => void, onReport: (what: "report" | "feedback", chat: object) => void }} talk onReport: bekommt die Frage mit allem, was dazu dasteht (Form
+ *   chat in TicketContext der Schnittstelle)
  * @returns {{ node: HTMLElement, stop: () => void, finished: Promise<{ wentOut: boolean, error: ApiError | null }> }}
  *   wentOut: ob die Frage den Browser verliess. error: warum es keine oder nur eine halbe Antwort gibt
  */
 export function askAndShow(t, { question, earlier, page, settings = null, status, onOpen, onAgain, onReport }) {
   const stop = new AbortController();
-  const { box: places, mark } = sources(t, onOpen);
+  const { box: places, mark, numberOf, listed } = sources(t, onOpen);
   const busy = el(
     "p",
     { class: "q-busy" },
@@ -98,7 +102,15 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
   );
   const note = (...content) => notes.append(el("p", {}, content));
   const link = (label, run) => el("button", { type: "button", class: "p-link", onclick: run }, label);
-  const written = () => t("ki.bericht", { frage: question, antwort: text.textContent.trim() });
+  // Was in eine Meldung ans Team kommt. Die Person sieht dort alles, bevor sie es sendet.
+  const said = [];
+  const runs = [];
+  let author = "";
+  const report = async (what) => {
+    const { commit } = await knowledge();
+    const answer = (said.join(" ") || t("ki.nichts_belegt")).slice(0, 8000);
+    onReport(what, { question, answer, citations: listed.slice(0, 10), runs: runs.slice(0, 3), model: author, knowledge: commit });
+  };
   let held = 0;
   let isEmpty = true; // es steht noch nichts da, was die Frage beantwortet
 
@@ -109,15 +121,19 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
     },
     fixed({ text: sentence, place }) {
       badge.textContent = t("ki.marke_fest");
+      said.push(sentence);
       text.append(el("span", {}, sentence), " ");
       if (place) more.append(el("p", {}, targetOf(place, onOpen, {}, t("ki.mehr_dazu", { titel: place.title }))));
     },
     sentence({ parts, places: cited, language }) {
+      const noteOf = ({ note: more }) => (more ? ` (${more})` : "");
       const pieces = parts.map((part) => {
         if (typeof part === "string") return part;
-        return [part.origin ? number(t, [part.label, part.origin]) : part.label, part.note ? ` (${part.note})` : null];
+        return [part.origin ? number(t, [part.label, part.origin]) : part.label, noteOf(part)];
       });
       text.append(el("span", { lang: language === "de" ? null : language }, pieces, cited.map(mark)), " ");
+      const plain = parts.map((part) => (typeof part === "string" ? part : part.label + noteOf(part))).join("");
+      said.push(`${plain} ${cited.map((place) => `[${numberOf(place)}]`).join("")}`);
     },
     run({ scenario, values, megabytes }) {
       const spot = el("div", {}, el("p", { class: "q-busy", role: "status" }, t("laden.laeuft")));
@@ -127,7 +143,10 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
         return runCard(t, { scenario, values }, { page, years: yearsOf(question, rules), megabytes });
       };
       load().then(
-        (card) => clear(spot).append(card),
+        ({ node: card, setting }) => {
+          runs.push(setting);
+          clear(spot).append(card);
+        },
         (error) => {
           console.error(error);
           clear(spot).append(el("p", { class: "hinweis", role: "alert" }, t("fragen.laedt_nicht")));
@@ -144,12 +163,14 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
       const list = entries.map((entry) => el("li", {}, targetOf(entry, onOpen, {}, entry.title)));
       more.append(el("p", {}, t(list.length ? "ki.welcher_wert" : "ki.kein_wert")), el("ul", {}, list));
     },
-    unknown: ({ text: sentence }) =>
+    unknown({ text: sentence }) {
+      said.push(sentence);
       note(
         sentence,
         " ",
-        link(t("fragen.schreiben"), () => onReport("feedback", written())),
-      ),
+        link(t("ki.weitergeben"), () => report("feedback")),
+      );
+    },
     late: () => note(t(isEmpty ? "ki.zu_langsam" : "ki.abgebrochen"), " ", link(t("ki.nochmals"), onAgain)),
     held() {
       held += 1;
@@ -157,6 +178,7 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
     done({ provider, model }) {
       if (held) note(isEmpty ? t("ki.nichts_belegt") : held === 1 ? t("ki.satz_fehlt") : t("ki.saetze_fehlen", { zahl: held }));
       if (!model) return;
+      author = `${model}, ${SERVICES[provider] ?? provider}`;
       const isSmall = status.stage === "small" || model !== status.model;
       const words = { modell: model, dienst: SERVICES[provider] ?? provider, zeit: clock(nextDay()) };
       node.append(
@@ -164,7 +186,7 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
         el(
           "div",
           { class: "p-buttons" },
-          link(t("fragen.stimmt_nicht"), () => onReport("report", written())),
+          link(t("fragen.stimmt_nicht"), () => report("report")),
         ),
       );
     },

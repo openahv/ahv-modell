@@ -185,7 +185,7 @@ function applyButton(t, address) {
  * @param {(key: string, values?: object) => string} t
  * @param {{ scenario: string, values: object }} run wie checkRun() in einstellen.js sie freigibt
  * @param {{ page?: string, years?: number[], megabytes?: number }} more page: wo die Person ist. years: Jahre aus der Frage. megabytes: so gross ist das Modell
- * @returns {Promise<HTMLElement>}
+ * @returns {Promise<{ node: HTMLElement, setting: { scenario: string, values: object } }>} setting: dieselbe Einstellung in der Form des Rechners
  */
 export async function runCard(t, { scenario, values }, { page = "", years = [], megabytes = 0 } = {}) {
   await loadSite();
@@ -245,7 +245,7 @@ export async function runCard(t, { scenario, values }, { page = "", years = [], 
     });
 
   const isStepwise = Object.keys(settings).some((id) => id in STEPWISE);
-  return el(
+  const node = el(
     "section",
     { class: "q-run", "aria-label": t("lauf.titel") },
     el("p", { class: "q-label" }, t("lauf.titel")),
@@ -269,4 +269,5 @@ export async function runCard(t, { scenario, values }, { page = "", years = [], 
           ),
         ),
   );
+  return { node, setting: { scenario, values: settings } };
 }
