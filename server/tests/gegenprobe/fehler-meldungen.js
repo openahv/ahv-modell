@@ -420,4 +420,25 @@ export const REPORTS = [
     "ein Entwurf",
   ),
   content("ein Grund ist vorgewählt", "hilfe/formular", "content ? null : kinds[0].kind", "kinds[0].kind", "einen Vorschlag melden"),
+  hide(
+    "eine alte Rückmeldung wird zur Drohung",
+    "meldungen/eingang",
+    "const isNewReason = MAY_PAUSE.has(row.kind) &&",
+    "const isNewReason = false &&",
+    "alten Rückmeldung",
+  ),
+  hide(
+    "die Bestätigung gilt auch für eine andere Adresse",
+    "meldungen/eingang",
+    "iif(reply_email IS ?, email_confirmed_at, NULL)",
+    "iif(? IS NULL, NULL, email_confirmed_at)",
+    "wechselt die Adresse",
+  ),
+  hide(
+    "vorläufig Verborgenes schliesst sich von selbst",
+    "meldungen/aufgaben",
+    "e.decided_by = 'system')",
+    "e.decided_by = 'niemand')",
+    "niemand antwortet",
+  ),
 ];

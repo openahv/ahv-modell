@@ -266,3 +266,56 @@ test("hundert Drohungen ohne Namen sind ein Fall, und der Vorschlag bleibt sicht
   assert.equal(await stateOf(server, one.code), "public");
   assert.equal(await db.value("SELECT count(*) FROM precaution"), 0);
 });
+
+test("aus einer alten Rückmeldung wird keine Drohung, deren 24 Stunden schon vorbei sind", async () => {
+  const { server, one, spot } = await published();
+  await addMember("m");
+  const options = { cookie: await signIn("m") };
+  const same = { client_key: "derselbe-schluessel-fuer-beide", with_account: true };
+  await send(server, { ...same, kind: "feedback", subject: "seite:rechner" }, options);
+  await wait(30);
+  const again = { cookie: await signIn("m") };
+  assert.equal((await send(server, { ...same, subject: spot }, again)).status, 201);
+  await wait(1);
+  assert.equal(await stateOf(server, one.code), "public");
+  assert.equal(await db.value("SELECT count(*) FROM ticket"), 2, "es ist eine eigene Meldung mit eigener Frist");
+  await wait(23);
+  assert.equal(await stateOf(server, one.code), "hidden");
+});
+
+test("worauf ein Verbergen beruht, lässt sich nicht mehr in etwas anderes verwandeln", async () => {
+  const { server, team, spot } = await published();
+  const more = { client_key: "derselbe-schluessel-nochmals", subject: spot, ...NAMED };
+  const { body } = await send(server, more);
+  await confirm(server, body, await codeIn(server));
+  await wait(24);
+  await send(server, { client_key: more.client_key, kind: "feedback", subject: "", wants_reply: false });
+  await team.signIn();
+  const { details } = (await team("GET", `/admin/tickets/${body.code}`)).body;
+  assert.deepEqual([details.kind, details.target.paused], ["threat", true]);
+});
+
+test("wechselt die Adresse, gilt die alte Bestätigung nicht mehr", async () => {
+  const { server, one, spot } = await published();
+  const more = { client_key: "derselbe-schluessel-adresse-1", subject: spot, ...NAMED };
+  const { body } = await send(server, more);
+  await confirm(server, body, await codeIn(server));
+  await send(server, { ...more, reply_email: "ganz-andere@beispiel.test" });
+  await wait(48);
+  assert.equal(await stateOf(server, one.code), "public");
+});
+
+test("fragt das Team zurück und niemand antwortet, kommt vorläufig Verborgenes zurück in den Eingang, statt für immer zu zu bleiben", async () => {
+  const { server, team, one, spot } = await published();
+  const { code } = await confirmed(server, spot);
+  await wait(24);
+  await team.signIn();
+  const { details } = (await team("GET", `/admin/tickets/${code}`)).body;
+  assert.equal((await team("POST", `/admin/tickets/${code}`, { do: "ask", message: "Welcher Satz?", seen: details.seen })).status, 200);
+  advanceClock({ days: 15 });
+  await runTasks("night");
+  assert.equal(await db.value("SELECT state FROM ticket WHERE code = ?", code), "in_progress");
+  await team.signIn();
+  assert.equal((await team("GET", "/admin/inbox")).body.items[0].urgency, "now");
+  assert.equal(await stateOf(server, one.code), "hidden");
+});

@@ -2,7 +2,7 @@
 // Senden gesehen hat. Ist jemand angemeldet, steht das nur dabei, wenn die Zeile «Ihr Konto» noch da war.
 
 import { hasAhvNumber } from "../../../web/static/js/plattform/hilfe/angaben.js";
-import { ABOUT_CONTENT, dueAt, FOR_ALL_TO_READ, LEGAL, URGENT } from "../../../web/static/js/plattform/hilfe/arten.js";
+import { ABOUT_CONTENT, dueAt, FOR_ALL_TO_READ, LEGAL, MAY_PAUSE, URGENT } from "../../../web/static/js/plattform/hilfe/arten.js";
 import { clock, db, hash, random } from "../plattform/index.js";
 import { DbError } from "../plattform/db.js";
 import { ApiError } from "../rahmen/fehler.js";
@@ -103,7 +103,7 @@ async function insert(row) {
 
 const known = (clientKey) =>
   db.one(
-    "SELECT id, code, kind, subject, about_id, context, body, wants_reply, reporter_name, reply_email, email_confirmed_at, member_id, due_at FROM ticket WHERE client_key = ?",
+    "SELECT id, code, kind, subject, document_id, about_id, context, body, wants_reply, reporter_name, reply_email, email_confirmed_at, member_id, due_at FROM ticket WHERE client_key = ?",
     clientKey,
   );
 
@@ -116,16 +116,24 @@ const isSameBesidesText = (first, row) =>
  * Dieselbe Meldung kommt nochmals: Die Antwort ging unterwegs verloren. Hat die Person inzwischen weitergeschrieben, gilt, was jetzt dasteht. Hat das
  * Team den ersten Text schon offen gehabt, bleibt der stehen, und der neue folgt als Nachricht. Hat sie auch etwas anderes geändert, zum Beispiel die Art
  * oder ihre Adresse, ist es eine eigene Meldung. Eine Lücke darf nicht als «falsche Zahl» weiterlaufen, nur weil die erste Antwort verloren ging.
+ *
+ * Was etwas vorläufig verbergen kann, ersetzt nie eine Meldung zu etwas anderem. Sonst machte jemand aus einer alten Rückmeldung eine Drohung, und die 24
+ * Stunden wären schon vorbei. Und worauf ein Verbergen beruht, ändert sich nicht mehr. Sonst bliebe es zu, ohne dass der Fall noch davon handelt.
  */
 async function again(first, row) {
-  const replaced = await db.run(
-    `UPDATE ticket SET kind = ?, subject = ?, document_id = ?, about_id = ?, context = ?, body = ?, evidence = ?, wants_reply = ?, reporter_name = ?, reply_email = ?, member_id = ?,
-       case_key = ?, not_by = ?, updated_at = ?, due_at = ?
-     WHERE id = ? AND state = 'new' AND handled_at IS NULL AND NOT EXISTS (SELECT 1 FROM ticket_message WHERE ticket_id = ticket.id)`,
-    ...valuesOf(row),
-    first.kind === row.kind ? first.due_at : dueAt(row.kind, clock.now()),
-    first.id,
-  );
+  const isNewReason = MAY_PAUSE.has(row.kind) && !["kind", "subject", "document_id", "about_id"].every((name) => first[name] === row[name]);
+  const replaced = isNewReason
+    ? 0
+    : await db.run(
+        `UPDATE ticket SET kind = ?, subject = ?, document_id = ?, about_id = ?, context = ?, body = ?, evidence = ?, wants_reply = ?, reporter_name = ?, reply_email = ?, member_id = ?,
+       case_key = ?, not_by = ?, updated_at = ?, email_confirmed_at = iif(reply_email IS ?, email_confirmed_at, NULL), due_at = ?
+     WHERE id = ? AND state = 'new' AND handled_at IS NULL AND NOT EXISTS (SELECT 1 FROM ticket_message WHERE ticket_id = ticket.id)
+       AND NOT EXISTS (SELECT 1 FROM precaution WHERE ticket_id = ticket.id)`,
+        ...valuesOf(row),
+        row.reply_email,
+        first.kind === row.kind ? first.due_at : dueAt(row.kind, clock.now()),
+        first.id,
+      );
   if (!replaced && !isSameBesidesText(first, row)) return store({ ...row, client_key: `${row.client_key}+` });
   if (!replaced && row.body !== first.body) await append(first, row.body);
   return known(row.client_key);
