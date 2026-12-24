@@ -42,6 +42,8 @@ delete config.$schema;
 const configPath = join(folder, "wrangler.json");
 writeFileSync(configPath, JSON.stringify(config));
 
+// Der Test meldet Personen an wie der Server selbst. Dafür kennen beide dasselbe Geheimnis.
+const secrets = { OPENAHV_GEHEIMNIS: crypto.randomUUID() + crypto.randomUUID(), OPENAHV_SICHERUNG: crypto.randomUUID() };
 const HOST = config.vars.OPENAHV_ADRESSEN;
 const ORIGIN = `https://${HOST}`;
 const harness = createTestHarness({
@@ -50,7 +52,7 @@ const harness = createTestHarness({
     {
       configPath,
       vars: { ...config.vars, OPENAHV_PLATTFORM: "an", OPENAHV_STUFE: "3" },
-      secrets: { OPENAHV_GEHEIMNIS: crypto.randomUUID() + crypto.randomUUID(), OPENAHV_SICHERUNG: crypto.randomUUID() },
+      secrets,
     },
   ],
 });
@@ -134,7 +136,7 @@ useEnvironment({
   driver: d1Driver(env.DB),
   secondDriver: d1Driver(env.STOP_LIST),
   setup: { strict: true, stage: 3, platform: "on", hosts: [HOST] },
-  secrets: {},
+  secrets,
 });
 await seed();
 
