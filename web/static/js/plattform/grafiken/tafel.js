@@ -4,7 +4,7 @@
 import { buildPlot, describe, INK, label } from "./aufbau.js";
 import { shape } from "./knoten.js";
 import { kindsOf } from "./reihen.js";
-import { FONTS, textWidth, wrapText } from "./schrift.js";
+import { evenText, FONTS, textWidth, wrapText } from "./schrift.js";
 
 /** Zwei Formen: quer für Folien und Artikel, quadratisch für das Handy. Masse in Pixel des Bildes. */
 export const SHAPES = {
@@ -145,10 +145,10 @@ export function buildPicture(card, t, form = "wide") {
   shapes.push(drawBadges(badgesOf(card.content, card.values, t, card.author), margin, y, look.text));
   if (!card.author) shapes.push(drawMark(width - margin, y + look.text * 1.3, look.text * 1.25));
   y += look.text * 1.75 + look.title * 1.15;
-  const title = wrapText(card.content.title, inner, look.title, "title");
+  const title = evenText(card.content.title, inner, look.title, "title", { always: true });
   shapes.push(title.map((text, index) => label(margin, y + index * look.title * 1.18, text, look.title, { face: "title", colour: INK.ink })));
   y += (title.length - 1) * look.title * 1.18 + look.statement * 1.75;
-  const statement = wrapText(card.content.statement ?? "", inner, look.statement);
+  const statement = evenText(card.content.statement ?? "", inner, look.statement);
   shapes.push(lines(statement, margin, y, look.statement, { colour: INK.ink }));
   y += (statement.length - 1) * look.statement * ROW + look.text * 1.85;
   const measure = wrapText(card.measure ?? "", inner, look.text);
@@ -185,7 +185,7 @@ export function buildPicture(card, t, form = "wide") {
   ].filter(([, text]) => text);
   const gutter = look.text * 2.2;
   const wide = look.columns === 2 ? (inner - gutter * (texts.length - 1)) / Math.max(1, texts.length) : inner;
-  const wrapped = texts.map(([heading, text]) => [heading, wrapText(text, wide, look.text)]);
+  const wrapped = texts.map(([heading, text]) => [heading, evenText(text, wide, look.text)]);
   const column = (list) => (list.length + 1) * look.text * ROW;
   const tall =
     look.columns === 2

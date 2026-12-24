@@ -1,0 +1,54 @@
+group: reicht-das-geld
+rank: 11
+content:
+  form: bar
+  title: In welchen Jahren gab die AHV mehr aus, als sie einnahm?
+  statement: "In {minusjahre} von {jahre} Jahren reichten die Einnahmen ohne Anlageertrag nicht, zuletzt von 2014 bis 2019. 2025 blieben {betrag@2025/1000|1} Milliarden Franken übrig."
+  x: {from: 1964, to: 2025}
+  series: [ergebnis]
+  marks: [{x: 1998}, {x: 2019}, {x: 2025}]
+series:
+  ergebnis:
+    label: Einnahmen minus Ausgaben, in Prozent der Ausgaben
+    unit: Prozent
+    decimals: 1
+    value: 100 * umlage / ausgaben
+    from:
+      umlage: {table: ahv_finanzen, quantity: pay_as_you_go_result}
+      ausgaben: {table: ahv_finanzen, quantity: expenditure}
+extra:
+  betrag:
+    label: Einnahmen minus Ausgaben
+    unit: Millionen Franken
+    decimals: 0
+    value: umlage
+    from: {umlage: {table: ahv_finanzen, quantity: pay_as_you_go_result}}
+numbers:
+  minusjahre: {count: ergebnis, below: 0}
+  jahre: {count: ergebnis}
+about:
+  measure: Einnahmen ohne Anlageertrag minus Ausgaben, in Prozent der Ausgaben, 1964 bis 2025
+  reading: "Balken nach oben: Es blieb Geld übrig. Balken nach unten: Der Fonds und sein Ertrag deckten die Lücke."
+  misreading: >-
+    In Franken wirken frühere Lücken klein, darum zeigt die Grafik Prozente. 1998 fehlten {ergebnis@1998|abs} Prozent der Ausgaben, 2019 waren
+    es {ergebnis@2019|abs}. Der Anlageertrag des Fonds zählt hier nicht mit.
+  breaks:
+    - {from: 1948, to: 1963, kind: event, text: "Von 1948 bis 1963 nahm die AHV jedes Jahr viel mehr ein, als sie ausgab. Die Grafik beginnt darum 1964. Die Tabelle beginnt 1948."}
+    - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln. Der Vergleich mit 2024 ist darum nur bedingt möglich."}
+  sources: [bfs_ahv_finanzen]
+  words: [Defizit, Verlust, rote Zahlen, Überschuss, Umlageergebnis, Minus, Gewinn, Loch]
+  questions:
+    - Macht die AHV Verlust?
+    - Schreibt die AHV rote Zahlen?
+    - Wie viel Geld bleibt der AHV am Ende des Jahres?
+  see_also: [fonds-in-monaten, ausgaben-und-wirtschaft, wer-bezahlt-die-ahv]
+holds:
+  - {below: ergebnis, than: 0, from: 2014, to: 2019}
+  - {above: ergebnis, than: 0, from: 2020, to: 2025}
+  - {above: ergebnis, than: 0, from: 2013, to: 2013}
+  - {above: ergebnis, than: 15, from: 1948, to: 1963}
+checks:
+  - {of: betrag, year: 1948, value: 452.7, within: 0.1, source: "Historische Statistik der Schweiz, T 13.3.2.1"}
+  - {of: betrag, year: 2000, value: 189, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2017, S. 41 und 42"}
+  - {of: betrag, year: 2015, value: -579, within: 0.1, source: "BSV, Sozialversicherungsstatistik 2017, S. 41 und 42"}
+  - {of: betrag, year: 2025, value: 1844, within: 0.1, source: "BSV, AHV-Statistik 2025, T1"}

@@ -2,7 +2,7 @@
 
 A chart of ``web/fakten/`` shows official figures or a simple ratio of them. This script reads the
 original files (``data/raw/``, for the BSV ``data/raw-local/``, decision Q-1.5) and writes
-one table per source into ``web/fakten/werte/``. The tables have the format of
+one table per subject into ``web/fakten/werte/``. The tables have the format of
 ``validation/reference/`` (``src/ahv_model/reference.py``): every value names its source and the
 cell it stands in, so the build of the website needs no Excel file and every reader finds the
 original of a number.
@@ -33,6 +33,7 @@ import numpy as np
 import pandas as pd
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
+from pypdf import PdfReader
 
 from ahv_model import paths
 from ahv_model.excel import get_sheet, normalise_text, open_workbook
@@ -43,6 +44,8 @@ from ahv_model.sources import SourceRegistry, load_sources
 TARGET = Path("web/fakten/werte")
 FIRST, LAST = 1948, 2025
 """Years the charts show: from the start of the AHV to the last observed year."""
+HORIZON = 2055
+"""Last year of the scenarios of the BFS of 2025."""
 
 NOTHING = {"–", "-", "—"}
 """What the offices write where there was nothing: a value of exactly zero."""
@@ -125,6 +128,48 @@ def read_wide(
             }
 
 
+@dataclass(frozen=True)
+class Tall:
+    """A sheet with one row per year: the years in column A, the values in one other column."""
+
+    quantity: str
+    label: str
+    unit: str
+    source: str
+    column: str = "B"
+    heading: tuple[str, str] = ("", "")
+    """A cell and the beginning of the text that must stand in it."""
+
+
+def read_tall(
+    sheet: Worksheet, tall: Tall, where: str, years: range
+) -> Iterator[dict[str, object]]:
+    """The values of a sheet with one row per year."""
+    cell, text = tall.heading
+    if not (found := normalise_text(sheet[cell].value)).startswith(text):
+        raise LayoutError(f"{where}, Zelle {cell}: «{text}» erwartet, gefunden «{found}»")
+    for number in range(1, sheet.max_row + 1):
+        year = re.fullmatch(r"(\d{4})(?: ?\d\))?", normalise_text(sheet[f"A{number}"].value))
+        value = sheet[f"{tall.column}{number}"].value
+        if not year or int(year[1]) not in years or not isinstance(value, int | float):
+            continue
+        yield {
+            "quantity": tall.quantity,
+            "label": tall.label,
+            "scenario": "actual",
+            "year": int(year[1]),
+            "value": float(value),
+            "unit": tall.unit,
+            "source_id": tall.source,
+            "at": f"Blatt «{sheet.title}», Zelle {tall.column}{number} (Jahr {year[1]})",
+        }
+
+
+def pdf_pages(registry: SourceRegistry, root: Path, source: str) -> list[str]:
+    """The text of every page of an original in PDF."""
+    return [page.extract_text() for page in PdfReader(raw_file(registry, source, root)).pages]
+
+
 def workbook_sheets(
     registry: SourceRegistry, root: Path, source: str, sheets: Iterable[str]
 ) -> Iterator[tuple[Worksheet, str]]:
@@ -184,26 +229,18 @@ def ahv_finanzen(registry: SourceRegistry, root: Path) -> pd.DataFrame:
 def bip(registry: SourceRegistry, root: Path) -> pd.DataFrame:
     """Gross domestic product at current prices, million francs."""
     source = "bfs_bip_lange_serie"
-    rows: list[dict[str, object]] = []
-    for sheet, where in workbook_sheets(registry, root, source, ["BIP, lange Serie"]):
-        heading = normalise_text(sheet["B4"].value)
-        if not heading.startswith("BIP zu laufenden Preisen, in Millionen Franken"):
-            raise LayoutError(f"{where}, Zelle B4: unerwarteter Titel «{heading}»")
-        for number, cells in enumerate(sheet.iter_rows(min_row=5, max_col=2, values_only=True), 5):
-            year, value = cells
-            if isinstance(year, int) and isinstance(value, int | float):
-                rows.append(
-                    {
-                        "quantity": "gdp",
-                        "label": "Bruttoinlandprodukt zu laufenden Preisen",
-                        "scenario": "actual",
-                        "year": year,
-                        "value": float(value),
-                        "unit": "Mio. CHF",
-                        "source_id": source,
-                        "at": f"Blatt «{sheet.title}», Zelle B{number}",
-                    }
-                )
+    tall = Tall(
+        "gdp",
+        "Bruttoinlandprodukt zu laufenden Preisen",
+        "Mio. CHF",
+        source,
+        heading=("B4", "BIP zu laufenden Preisen, in Millionen Franken"),
+    )
+    rows = [
+        entry
+        for sheet, where in workbook_sheets(registry, root, source, ["BIP, lange Serie"])
+        for entry in read_tall(sheet, tall, where, EVERY_YEAR)
+    ]
     return complete(rows, EVERY_YEAR, source)
 
 
@@ -301,7 +338,7 @@ def altersrenten(registry: SourceRegistry, root: Path) -> pd.DataFrame:
 
 
 def rentenhoehe(registry: SourceRegistry, root: Path) -> pd.DataFrame:
-    """Smallest and largest full old-age pension per month (table AHV 5.1)."""
+    """Smallest and largest full old-age pension per month (table AHV 5.1), 2027 by ordinance."""
     lines = [
         Line("minimum", "Altersrente, Minimum", 4, "Minimum"),
         Line("maximum", "Altersrente, Maximum", 5, "Maximum"),
@@ -319,33 +356,192 @@ def rentenhoehe(registry: SourceRegistry, root: Path) -> pd.DataFrame:
         unit="Franken pro Monat",
         years=years,
     )
-    return complete(rows, years, source)
+    ordinance = "rentenanpassung_2027"
+    text = normalise_text(" ".join(pdf_pages(registry, root, ordinance)))
+    match = re.search(
+        r"Mindestbetrag der vollen Altersrente .{0,60} wird auf (\d{4}) Franken", text
+    )
+    if match is None:
+        raise LayoutError(f"{ordinance}: Art. 3 nennt keinen Mindestbetrag")
+    place = "Art. 3 Abs. 1"
+    double = f"{place}, verdoppelt nach Art. 34 Abs. 3 AHVG"
+    for line, factor, at in ((lines[0], 1, place), (lines[1], 2, double)):
+        rows.append(
+            {
+                "quantity": line.quantity,
+                "label": line.label,
+                "scenario": "actual",
+                "year": 2027,
+                "value": float(match[1]) * factor,
+                "unit": "Franken pro Monat",
+                "source_id": ordinance,
+                "at": at,
+            }
+        )
+    return complete(rows, range(FIRST, 2028), source)
 
 
 def preise(registry: SourceRegistry, root: Path) -> pd.DataFrame:
     """Consumer prices, mean of each year, June 1914 = 100."""
     source = "bfs_lik_indexierungstabellen"
-    rows: list[dict[str, object]] = []
-    for sheet, where in workbook_sheets(registry, root, source, ["Index_y"]):
-        basis = sheet["B4"].value
-        if getattr(basis, "year", None) != 1914:
-            raise LayoutError(f"{where}, Zelle B4: Basis Juni 1914 erwartet, gefunden «{basis}»")
-        for number, cells in enumerate(sheet.iter_rows(min_row=5, max_col=2, values_only=True), 5):
-            year, value = cells
-            if isinstance(year, int) and year in EVERY_YEAR and isinstance(value, int | float):
-                rows.append(
-                    {
-                        "quantity": "consumer_prices",
-                        "label": "Landesindex der Konsumentenpreise, Jahresmittel",
-                        "scenario": "actual",
-                        "year": year,
-                        "value": float(value),
-                        "unit": "Index, Juni 1914 = 100",
-                        "source_id": source,
-                        "at": f"Blatt «{sheet.title}», Zelle B{number} (Jahr {year})",
-                    }
-                )
+    tall = Tall(
+        "consumer_prices",
+        "Landesindex der Konsumentenpreise, Jahresmittel",
+        "Index, Juni 1914 = 100",
+        source,
+        heading=("B4", "1914-06-01"),
+    )
+    rows = [
+        entry
+        for sheet, where in workbook_sheets(registry, root, source, ["Index_y"])
+        for entry in read_tall(sheet, tall, where, EVERY_YEAR)
+    ]
     return complete(rows, EVERY_YEAR, source)
+
+
+def loehne(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Nominal wages, June 1939 = 100: the series the index of the pensions rests on."""
+    source = "bfs_lohnindex_t39"
+    tall = Tall(
+        "nominal_wages",
+        "Nominallohnindex, Total",
+        "Index, 1939 = 100",
+        source,
+        heading=("B7", "Index (basis 1939 = 100)"),
+    )
+    sheets = ("1942-1975", "1976-2009", "2010-2025")
+    rows = [
+        entry
+        for sheet, where in workbook_sheets(registry, root, source, sheets)
+        for entry in read_tall(sheet, tall, where, EVERY_YEAR)
+    ]
+    return complete(rows, EVERY_YEAR, source)
+
+
+def geburtenziffer(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Children per woman since 1900.
+
+    The series of the BFS begins in 1876, our tables in 1900. The charts say «as few as never since
+    1876», so the script stops if one of the years left out were lower than every later one.
+    """
+    source = "bfs_geburtenziffer_seit_1876"
+    tall = Tall(
+        "births_per_woman",
+        "Zusammengefasste Geburtenziffer",
+        "Kinder je Frau",
+        source,
+        heading=("B2", "Durchschnittliche Kinderzahl je Frau"),
+    )
+    years = range(1876, LAST + 1)
+    rows = [
+        entry
+        for sheet, where in workbook_sheets(registry, root, source, ["su-d-01.04.01.02.10"])
+        for entry in read_tall(sheet, tall, where, years)
+    ]
+    table = complete(rows, years, source)
+    left_out = table["year"] < 1900
+    if table.loc[left_out, "value"].min() <= table.loc[~left_out, "value"].min():
+        raise LayoutError(f"{source}: der tiefste Wert liegt vor 1900 und fehlte in der Tabelle")
+    return table.loc[~left_out]
+
+
+SEXES = {
+    "men": ("Männer", "Mann", "bfs_lebenserwartung_alter_maenner", "su-d-01.04.02.03.02"),
+    "women": ("Frauen", "Frau", "bfs_lebenserwartung_alter_frauen", "su-d-01.04.02.03.03"),
+}
+"""Quantity -> name, name in the cube of the BFS, source of the yearly table and its sheet."""
+
+SEAM = 0.25
+"""Largest difference in years between the two sources of the life expectancy where they overlap.
+The yearly table is rounded to one decimal, the life tables are smoothed."""
+
+
+def lebenserwartung_65(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Years a person of 65 has left: until 1980 from the life tables, then from the yearly table.
+
+    The BFS publishes the yearly table from 1981 on. Before a value is written the two sources are
+    compared in every year both have.
+    """
+    tables = "bfs_periodensterbetafeln_2023"
+    cube = read_px(raw_file(registry, tables, root))
+    rows: list[dict[str, object]] = []
+    for quantity, (name, sex, source, sheet_name) in SEXES.items():
+        label = f"Weitere Lebensjahre im Alter 65, {name}"
+        yearly = bsv_rows(
+            registry,
+            root,
+            source,
+            sheet_name,
+            [Line(quantity, label, 68, "65")],
+            header=2,
+            label_column="A",
+            unit="Jahre",
+        )
+        first = min(int(str(row["year"])) for row in yearly)
+
+        def left(year: int, sex: str = sex) -> float:
+            choice = {
+                "Jahr": str(year),
+                "Geschlecht": sex,
+                "Alter": "65 Jahre",
+                "Beobachtungseinheit": "Lebenserwartung (ex)",
+            }
+            return float(cube.select(choice))
+
+        for row in yearly:
+            year, value = int(str(row["year"])), float(str(row["value"]))
+            if year <= 2022 and abs(left(year) - value) > SEAM:
+                raise LayoutError(f"{source}: {year} weicht von «{tables}» ab ({left(year):.2f})")
+        rows += [
+            {
+                "quantity": quantity,
+                "label": label,
+                "scenario": "actual",
+                "year": year,
+                "value": left(year),
+                "unit": "Jahre",
+                "source_id": tables,
+                "at": f"Würfel px-x-0102020300_102: Jahr «{year}», Geschlecht «{sex}», "
+                "Alter «65 Jahre», Beobachtungseinheit «Lebenserwartung (ex)»",
+            }
+            for year in range(FIRST, first)
+        ]
+        rows += yearly
+    return complete(rows, EVERY_YEAR, tables)
+
+
+RATE_LINE = re.compile(r"(?m)^(?P<when>\d{4}|7\.75\*) (?P<rate>\d,\d) \d,\d ")
+"""A line of the PDF with a new rate for employees: year (or month and year), rate, rate of the
+self-employed. In the other lines the first column is empty, so two blanks follow the year."""
+
+
+def beitragssatz(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """Contribution rate of the AHV for employees, both halves together, whenever it changed."""
+    source = "bsv_beitragssaetze_seit_1948"
+    pages = pdf_pages(registry, root, source)
+    if "1975 war das Inkrafttreten im Juli" not in pages[0]:
+        raise LayoutError(f"{source}: die Fussnote zum Juli 1975 fehlt")
+    rows: list[dict[str, object]] = []
+    found = [(n, match) for n, text in enumerate(pages, 1) for match in RATE_LINE.finditer(text)]
+    for page, match in found:
+        mid = match["when"] == "7.75*"
+        rows.append(
+            {
+                "quantity": "employee_rate",
+                "label": "AHV-Beitragssatz für Angestellte, beide Hälften",
+                "scenario": "actual",
+                "year": 1975 if mid else int(match["when"]),
+                "month": 7 if mid else 1,
+                "value": float(match["rate"].replace(",", ".")),
+                "unit": "Prozent des Lohns",
+                "source_id": source,
+                "at": f"S. {page}, Zeile «{match['when']}», Spalte «AHV U»",
+            }
+        )
+    expected = [1948, 1969, 1973, 1975, 2020]
+    if [row["year"] for row in rows] != expected:
+        raise LayoutError(f"{source}: Änderungen {[row['year'] for row in rows]} statt {expected}")
+    return pd.DataFrame(rows)
 
 
 AGES = {
@@ -407,19 +603,64 @@ def bevoelkerung(registry: SourceRegistry, root: Path) -> pd.DataFrame:
     return complete(rows, EVERY_YEAR, source)
 
 
+SCENARIOS = {
+    "base": "Referenzszenario A-00-2025",
+    "low": "'tiefes' Szenario C-00-2025",
+    "high": "'hohes' Szenario B-00-2025",
+}
+"""Our names of the scenarios -> those of the BFS."""
+
+
+def bevoelkerung_szenarien(registry: SourceRegistry, root: Path) -> pd.DataFrame:
+    """The same groups of ages in the scenarios of the BFS, 2026 to 2055."""
+    source = "bfs_szenarien_2025_einzelalter"
+    table = read_px(raw_file(registry, source, root))
+    years = range(LAST + 1, HORIZON + 1)
+    rows: list[dict[str, object]] = []
+    for scenario, name in SCENARIOS.items():
+        for year in years:
+            choice = {
+                "Szenario-Variante": name,
+                "Staatsangehörigkeit (Kategorie)": "Staatsangehörigkeit - Total",
+                "Geschlecht": "Geschlecht - Total",
+                "Jahr": str(year),
+                "Beobachtungseinheit": "Bevölkerungsstand am 31. Dezember",
+            }
+            for key, (value, text) in by_age(table, choice, "Alter", source).items():
+                rows.append(
+                    {
+                        "quantity": key,
+                        "label": f"Ständige Wohnbevölkerung am 31. Dezember, {text}",
+                        "scenario": scenario,
+                        "year": year,
+                        "value": value,
+                        "unit": "Personen",
+                        "source_id": source,
+                        "at": f"Würfel px-x-0104000000_102: Szenario-Variante «{name}», "
+                        f"Jahr «{year}», Stand am 31. Dezember, Summe der Einzelalter ({text})",
+                    }
+                )
+    return complete(rows, years, source)
+
+
 TABLES: dict[str, Callable[[SourceRegistry, Path], pd.DataFrame]] = {
-    "ahv_finanzen": ahv_finanzen,
     "ahv_einnahmen": ahv_einnahmen,
+    "ahv_finanzen": ahv_finanzen,
     "altersrenten": altersrenten,
+    "beitragssatz": beitragssatz,
     "beitragszahlende": beitragszahlende,
     "bevoelkerung": bevoelkerung,
+    "bevoelkerung_szenarien": bevoelkerung_szenarien,
     "bip": bip,
+    "geburtenziffer": geburtenziffer,
+    "lebenserwartung_65": lebenserwartung_65,
+    "loehne": loehne,
     "preise": preise,
     "rentenhoehe": rentenhoehe,
 }
 """Name of the file (without ``.csv``) -> the function that builds it."""
 
-EXTRA_COLUMNS: dict[str, tuple[str, ...]] = {}
+EXTRA_COLUMNS: dict[str, tuple[str, ...]] = {"beitragssatz": ("month",)}
 """Further columns of a table that belong to the key of a line."""
 
 

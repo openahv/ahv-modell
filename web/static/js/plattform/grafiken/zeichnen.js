@@ -14,9 +14,9 @@ import { textsOf } from "../texte.js";
 import { describe } from "./aufbau.js";
 import { cardPlot, pagePlot } from "./flaeche.js";
 import { shape, toFile, toNode } from "./knoten.js";
-import { kindsOf, valueAt, valueText } from "./reihen.js";
+import { kindsOf, valueAt, valueText, yearText } from "./reihen.js";
 import { fillNumbers, lookupIn } from "./saetze.js";
-import { rowsOf, tableFile, yearText } from "./tabelle.js";
+import { rowsOf, tableFile } from "./tabelle.js";
 import { badgesOf, buildPicture } from "./tafel.js";
 
 const INK = "#1d2430";

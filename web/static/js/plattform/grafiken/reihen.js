@@ -76,6 +76,14 @@ export function valueText(series, value, { words = false, decimals = series.deci
   return words && series.unit ? `${number}${NBSP}${series.unit}` : number;
 }
 
+const MONTHS = "Januar Februar März April Mai Juni Juli August September Oktober November Dezember".split(" ");
+
+/** Ein Jahr als Text. Beginnt eine Stufe mitten im Jahr, steht der Monat dabei: 1975,5 ist «Juli 1975». */
+export function yearText(year) {
+  const whole = Math.floor(year);
+  return whole === year ? String(year) : `${MONTHS[Math.round((year - whole) * 12)]} ${whole}`;
+}
+
 /** Eine Zahl an der Achse: so viele Stellen, wie die Schritte brauchen. */
 export function tickText(series, value, step) {
   const decimals = Number.isInteger(step) ? 0 : Math.min(3, String(Number(step.toPrecision(6))).split(".")[1]?.length ?? 0);

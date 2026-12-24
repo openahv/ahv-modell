@@ -90,7 +90,7 @@ def rounded(value: float) -> float:
 
 def source_line(text: SourceText) -> str:
     """A source as it stands in a picture: publisher, title and address, as the BFS asks for."""
-    return f"{fakten_seiten.kept(text.name)}, {fakten_seiten.bare(text.link)}."
+    return f"{fakten_seiten.kept(text.name)}, {text.shown or fakten_seiten.bare(text.link)}."
 
 
 def sources_of(series: Series, sources: Sources) -> list[str]:
@@ -120,7 +120,7 @@ def columns_of(chart: Chart, sources: Sources) -> list[tuple[str, dict[str, Any]
             "label": text.label,
             "unit": text.unit,
             "decimals": text.decimals,
-            "kind": "fact" if series.measured_to == max(series.values) else text.kind,
+            "kind": "fact" if (series.measured_to or 0) >= max(series.values) else text.kind,
             "measured_to": series.measured_to,
             "sources": sources_of(series, sources),
             "as_of": as_of(fact.about.sources, sources),
@@ -167,6 +167,7 @@ def drawing_task(chart: Chart, sources: Sources, address: str) -> dict[str, Any]
     columns = columns_of(chart, sources)
     named = [sources.texts[key] for key in fact.about.sources]
     about = fact.about.model_dump(by_alias=True)
+    order = [name for name, _ in chart.shown()]
     return {
         "name": fact.name,
         "group": fact.group,
@@ -180,7 +181,12 @@ def drawing_task(chart: Chart, sources: Sources, address: str) -> dict[str, Any]
                 {"ref": f"fakt:{fact.name}/{name}", **({"role": role} if role != "main" else {})}
                 for name, role in chart.shown()
             ],
-            "marks": [mark.model_dump(exclude_defaults=True) for mark in fact.content.marks],
+            "marks": [
+                {"x": mark.x}
+                | ({"text": mark.text} if mark.text else {})
+                | ({"series": order.index(mark.of) + 1} if mark.of else {})
+                for mark in fact.content.marks
+            ],
         },
         "values": {"series": dict(columns)},
         "names": {entry["id"]: key for key, entry in columns},

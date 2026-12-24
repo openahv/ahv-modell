@@ -1,0 +1,68 @@
+group: reicht-das-geld
+rank: 12
+content:
+  form: area
+  title: Wie lange könnte die AHV aus dem Fonds zahlen?
+  statement: "Ende 2025 lagen {fonds@2025/1000|1} Milliarden Franken im AHV-Fonds. Das reicht für die Ausgaben von {monate@2025} Monaten. 1960 waren es {monate@1960}, 1980 noch {monate@1980}."
+  x: {from: 1948, to: 2025}
+  series: [monate]
+  marks: [{x: 1960}, {x: 1980}, {x: 2025}]
+series:
+  monate:
+    label: Kapital der AHV in Monatsausgaben
+    short: Fonds
+    unit: Monate
+    decimals: 1
+    value: 12 * kapital / ausgaben
+    from:
+      kapital: {table: ahv_finanzen, quantity: fund}
+      ausgaben: {table: ahv_finanzen, quantity: expenditure}
+    guide: {y: 12, text: "12 Monate: So viel verlangt das Gesetz in der Regel"}
+extra:
+  ohne_iv:
+    label: Ohne das Geld, das der IV geliehen ist
+    unit: Monate
+    decimals: 1
+    value: 12 * (kapital - schuld) / ausgaben
+    from:
+      kapital: {table: ahv_finanzen, quantity: fund}
+      schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt}
+      ausgaben: {table: ahv_finanzen, quantity: expenditure}
+  fonds:
+    label: Kapital der AHV
+    unit: Millionen Franken
+    decimals: 0
+    value: kapital
+    from: {kapital: {table: ahv_finanzen, quantity: fund}}
+  schuld:
+    label: Schuld der IV bei der AHV
+    unit: Millionen Franken
+    decimals: 0
+    value: schuld
+    from: {schuld: {table: reference/iv_schuld_1993_2025, quantity: iv_debt}}
+typed:
+  "12": "Monate, Art. 107 Abs. 3 AHVG: in der Regel nicht unter dem Betrag einer Jahresausgabe"
+  "7": "Milliarden Franken aus dem Gold der Nationalbank 2007, geprüft in tests/test_plattform_grafiken_fakten.py"
+  "5": "Milliarden Franken an die IV 2011, geprüft in tests/test_plattform_grafiken_fakten.py"
+about:
+  measure: Kapital der AHV am Jahresende, gemessen an den Ausgaben eines Monats, 1948 bis 2025
+  reading: "{monate@2025} Monate heisst: So lange könnte die AHV alle Ausgaben zahlen, wenn gar kein Geld mehr hereinkäme."
+  misreading: >-
+    Im Fonds stecken {schuld@2025/1000|1} Milliarden Franken, die der Invalidenversicherung geliehen sind. Ohne sie reicht das Geld für
+    {ohne_iv@2025} Monate. Und die AHV lebt nicht vom Fonds, sondern von den laufenden Einnahmen.
+  breaks:
+    - {from: 2007, to: 2007, kind: event, short: "2007: Gold der Nationalbank", text: "2007 kamen rund 7 Milliarden Franken aus dem Gold der Nationalbank dazu."}
+    - {from: 2011, to: 2011, kind: event, text: "2011 gingen 5 Milliarden Franken an die Invalidenversicherung."}
+    - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln. Der Vergleich mit 2024 ist darum nur bedingt möglich."}
+  sources: [bfs_ahv_finanzen, bsv_svs_2026_iv_finanzen]
+  words: [AHV-Fonds, Reserve, Vermögen, leer, Polster, Ausgleichsfonds, Kapital, Erspartes]
+  questions:
+    - Wie viel Geld hat die AHV auf der Seite?
+    - Ist die AHV-Kasse bald leer?
+    - Wie gross ist der AHV-Fonds?
+  see_also: [umlageergebnis, ausgaben-und-wirtschaft, wer-bezahlt-die-ahv]
+checks:
+  - {of: kapital, year: 1960, value: 5607.2, within: 0.01, source: "Historische Statistik der Schweiz, T 13.3.2.1"}
+  - {of: kapital, year: 1975, value: 11001.7, within: 0.01, source: "Historische Statistik der Schweiz, T 13.3.2.1"}
+  - {of: kapital, year: 2000, value: 22720.3, within: 0.01, source: "Historische Statistik der Schweiz, T 13.3.2.1"}
+  - {of: monate, year: 2025, value: 13.584, within: 0.1, source: "BSV, AHV-Statistik 2025, T1 (Kapital 113,2 Prozent der Ausgaben)"}

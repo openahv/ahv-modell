@@ -3,6 +3,7 @@
 #   name:        Herausgeber und Titel, kurz genug für ein Bild
 #   link:        Seite des Datensatzes beim Herausgeber. Im Bild steht sie ohne https://
 #   permission:  Schlüssel unter «permissions»
+#   shown:       Adresse im Bild, falls der Link zum Abtippen zu lang ist
 #
 # Das BFS verlangt für jede Nutzung Autor, Titel und Link zum Datensatz. Darum steht alles drei auch im Bild.
 
@@ -36,3 +37,64 @@ sources:
     name: BFS, Bruttoinlandprodukt, lange Serie (T 04.02.01.08)
     link: https://statistik.admin.ch/de/asset/36813436
     permission: bfs
+  bfs_staendige_wohnbevoelkerung_alter:
+    name: BFS, Ständige Wohnbevölkerung nach Geschlecht und Alter (px-x-0102030000_101)
+    link: https://statistik.admin.ch/de/asset/36733990
+    permission: bfs
+  bfs_szenarien_2025_einzelalter:
+    name: BFS, Szenarien zur Bevölkerungsentwicklung der Schweiz 2025 bis 2055 (px-x-0104000000_102)
+    link: https://statistik.admin.ch/de/asset/34687216
+    permission: bfs
+  bfs_periodensterbetafeln_2023:
+    name: BFS, Periodensterbetafeln für die Schweiz (px-x-0102020300_102)
+    link: https://statistik.admin.ch/de/asset/30025875
+    permission: bfs
+  bfs_lebenserwartung_alter_maenner:
+    name: BFS, Lebenserwartung nach Alter, Männer (su-d-01.04.02.03.02)
+    link: https://statistik.admin.ch/de/asset/36837731
+    permission: bfs
+  bfs_lebenserwartung_alter_frauen:
+    name: BFS, Lebenserwartung nach Alter, Frauen (su-d-01.04.02.03.03)
+    link: https://statistik.admin.ch/de/asset/36837732
+    permission: bfs
+  bfs_geburtenziffer_seit_1876:
+    name: BFS, Zusammengefasste Geburtenziffer, 1876 bis 2025 (su-d-01.04.01.02.10)
+    link: https://statistik.admin.ch/de/asset/36837690
+    permission: bfs
+  bfs_lik_indexierungstabellen:
+    name: BFS, Landesindex der Konsumentenpreise, Indexierungstabellen (cc-d-05.02.08)
+    link: https://statistik.admin.ch/de/asset/37071043
+    permission: bfs
+  bfs_lohnindex_t39:
+    name: BFS, Entwicklung der Nominallöhne, der Konsumentenpreise und der Reallöhne (T 39)
+    link: https://statistik.admin.ch/de/asset/36506615
+    permission: bfs
+  bsv_svs_2026_rahmendaten:
+    name: BSV, Sozialversicherungsstatistik 2026, Tabelle VW 3
+    link: https://www.bsv.admin.ch/de/svs
+    permission: bund
+  bsv_svs_2026_ahv_beziehende:
+    name: BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 3.3
+    link: https://www.bsv.admin.ch/de/svs
+    permission: bund
+  bsv_svs_2026_ahv_finanzen:
+    name: BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 2.2
+    link: https://www.bsv.admin.ch/de/svs
+    permission: bund
+  bsv_svs_2026_ahv_renten_entwicklung:
+    name: BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 5.1
+    link: https://www.bsv.admin.ch/de/svs
+    permission: bund
+  bsv_svs_2026_iv_finanzen:
+    name: BSV, Sozialversicherungsstatistik 2026, Tabelle IV 2.2
+    link: https://www.bsv.admin.ch/de/svs
+    permission: bund
+  bsv_beitragssaetze_seit_1948:
+    name: BSV, Entwicklung der Beitragssätze seit 1948, Ausgabe 2026
+    link: https://www.bsv.admin.ch/dam/de/sd-web/p1k1Z4DTI902/Entwicklung_Beitragss%C3%A4tze_2026.pdf
+    permission: bund
+    shown: bsv.admin.ch
+  rentenanpassung_2027:
+    name: Bundesrat, Verordnung über die Rentenanpassung ab 2027 (AS 2026 542)
+    link: https://www.fedlex.admin.ch/eli/oc/2026/542/de
+    permission: erlass

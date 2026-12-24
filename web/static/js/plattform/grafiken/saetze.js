@@ -7,9 +7,10 @@
 //   {anteil@1998|abs}    ohne Vorzeichen
 //   {jahre_im_minus}     eine Zahl, die der Bau aus den Daten zählt
 
-import { formatNumber } from "../../format.js";
+import { formatNumber, NBSP } from "../../format.js";
 import { valueAt } from "./reihen.js";
 
+const UNITS = /(\d) (?=(?:Prozent|Milliarden|Millionen|Franken|Monat|Jahr|Kind|Person))/g; // «1,8 Milliarden» bleibt auf einer Zeile
 const MARK = /\{([a-z0-9_/-]+)(?:@(\d{4}))?((?:[*/]\d+)*)((?:\|(?:\d|abs))*)\}/g;
 
 /**
@@ -18,7 +19,7 @@ const MARK = /\{([a-z0-9_/-]+)(?:@(\d{4}))?((?:[*/]\d+)*)((?:\|(?:\d|abs))*)\}/g
  * @param {(name: string, year: number | null) => { value: number, decimals: number } | null} lookup
  */
 export function fillNumbers(sentence, lookup) {
-  return sentence.replace(MARK, (mark, name, year, steps, options) => {
+  const filled = sentence.replace(MARK, (mark, name, year, steps, options) => {
     const found = lookup(name, year ? Number(year) : null);
     if (!found) throw new Error(`Zur Marke ${mark} gibt es keine Zahl`);
     let { value, decimals } = found;
@@ -29,6 +30,7 @@ export function fillNumbers(sentence, lookup) {
     }
     return formatNumber(value, decimals);
   });
+  return filled.replace(UNITS, `$1${NBSP}`);
 }
 
 /** Sucht Werte in den Reihen einer Grafik: mit ihrem Namen oder ihrer Nummer. */

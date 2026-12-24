@@ -149,3 +149,21 @@ export function wrapText(text, width, size, face = "text") {
   }
   return lines;
 }
+
+const SHORT = 0.25; // Eine letzte Zeile unter einem Viertel der Breite wirkt wie vergessen
+
+/**
+ * Wie wrapText(), aber auf der letzten Zeile steht kein einzelnes Wort: Die Zeilen werden dann etwa gleich lang.
+ * @param {{ always?: boolean }} [more] always: immer gleich lang, zum Beispiel für Titel
+ */
+export function evenText(text, width, size, face = "text", { always = false } = {}) {
+  const lines = wrapText(text, width, size, face);
+  if (lines.length < 2 || (!always && textWidth(lines.at(-1), size, face) >= width * SHORT)) return lines;
+  let [low, high] = [width / 3, width];
+  for (let step = 0; step < 10; step += 1) {
+    const middle = (low + high) / 2;
+    if (wrapText(text, middle, size, face).length > lines.length) low = middle;
+    else high = middle;
+  }
+  return wrapText(text, high, size, face);
+}

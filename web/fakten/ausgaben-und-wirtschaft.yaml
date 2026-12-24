@@ -16,12 +16,14 @@ series:
     from:
       ausgaben: {table: ahv_finanzen, quantity: expenditure}
       bip: {table: bip, quantity: gdp}
+typed:
+  "100": Franken Wirtschaftsleistung, als Bezugsgrösse
 about:
   measure: Ausgaben der AHV in Prozent des Bruttoinlandprodukts, Schweiz, 1948 bis 2025
-  reading: "{anteil@2025} Prozent heisst: Von 100 Franken Wirtschaftsleistung gehen {anteil@2025|0} an Menschen im Rentenalter und an Hinterlassene."
+  reading: "{anteil@2025} Prozent heisst: Auf 100 Franken Wirtschaftsleistung kommen {anteil@2025|0} Franken Ausgaben der AHV."
   misreading: >-
     Der stabile Anteil seit 1995 sagt nichts über die Zukunft, denn die Babyboomer gehen erst jetzt in Rente. Der steile Anstieg bis 1975
-    war Aufbau und nicht Alterung.
+    kam vor allem von höheren Renten.
   note: 2024 und 2025 werden noch revidiert.
   breaks:
     - {from: 1948, to: 1994, kind: estimated, text: "Das Bruttoinlandprodukt vor 1995 hat das BFS zurückgerechnet."}

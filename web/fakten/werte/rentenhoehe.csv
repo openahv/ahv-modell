@@ -78,6 +78,7 @@ minimum,"Altersrente, Minimum",actual,2023,1225,Franken pro Monat,bsv_svs_2026_a
 minimum,"Altersrente, Minimum",actual,2024,1225,Franken pro Monat,bsv_svs_2026_ahv_renten_entwicklung,"Blatt «AHV_AVS_5.1», Zelle CA4"
 minimum,"Altersrente, Minimum",actual,2025,1260,Franken pro Monat,bsv_svs_2026_ahv_renten_entwicklung,"Blatt «AHV_AVS_5.1», Zelle CB4"
 minimum,"Altersrente, Minimum",actual,2026,1260,Franken pro Monat,bsv_svs_2026_ahv_renten_entwicklung,"Blatt «AHV_AVS_5.1», Zelle CC4"
+minimum,"Altersrente, Minimum",actual,2027,1280,Franken pro Monat,rentenanpassung_2027,Art. 3 Abs. 1
 maximum,"Altersrente, Maximum",actual,1948,125,Franken pro Monat,bsv_svs_2026_ahv_renten_entwicklung,"Blatt «AHV_AVS_5.1», Zelle C5"
 maximum,"Altersrente, Maximum",actual,1949,125,Franken pro Monat,bsv_svs_2026_ahv_renten_entwicklung,"Blatt «AHV_AVS_5.1», Zelle D5"
 maximum,"Altersrente, Maximum",actual,1950,125,Franken pro Monat,bsv_svs_2026_ahv_renten_entwicklung,"Blatt «AHV_AVS_5.1», Zelle E5"
@@ -157,3 +158,4 @@ maximum,"Altersrente, Maximum",actual,2023,2450,Franken pro Monat,bsv_svs_2026_a
 maximum,"Altersrente, Maximum",actual,2024,2450,Franken pro Monat,bsv_svs_2026_ahv_renten_entwicklung,"Blatt «AHV_AVS_5.1», Zelle CA5"
 maximum,"Altersrente, Maximum",actual,2025,2520,Franken pro Monat,bsv_svs_2026_ahv_renten_entwicklung,"Blatt «AHV_AVS_5.1», Zelle CB5"
 maximum,"Altersrente, Maximum",actual,2026,2520,Franken pro Monat,bsv_svs_2026_ahv_renten_entwicklung,"Blatt «AHV_AVS_5.1», Zelle CC5"
+maximum,"Altersrente, Maximum",actual,2027,2560,Franken pro Monat,rentenanpassung_2027,"Art. 3 Abs. 1, verdoppelt nach Art. 34 Abs. 3 AHVG"

@@ -7,10 +7,10 @@ import { test } from "node:test";
 import { parse } from "yaml";
 import { buildMini, buildPlot, ticksFor, yearsFor } from "../../../web/static/js/plattform/grafiken/aufbau.js";
 import { toFile, toMarkup } from "../../../web/static/js/plattform/grafiken/knoten.js";
-import { COLOURS, kindsOf, piecesOf, seriesOf, valueAt, valueText } from "../../../web/static/js/plattform/grafiken/reihen.js";
+import { COLOURS, kindsOf, piecesOf, seriesOf, valueAt, valueText, yearText } from "../../../web/static/js/plattform/grafiken/reihen.js";
 import { fillNumbers, lookupIn } from "../../../web/static/js/plattform/grafiken/saetze.js";
-import { textWidth, wrapText } from "../../../web/static/js/plattform/grafiken/schrift.js";
-import { headingsOf, rowsOf, tableFile, yearText } from "../../../web/static/js/plattform/grafiken/tabelle.js";
+import { evenText, textWidth, wrapText } from "../../../web/static/js/plattform/grafiken/schrift.js";
+import { headingsOf, rowsOf, tableFile } from "../../../web/static/js/plattform/grafiken/tabelle.js";
 import { badgesOf, boundaryTexts, buildPicture, SHAPES } from "../../../web/static/js/plattform/grafiken/tafel.js";
 import { fill } from "../../../web/static/js/plattform/texte.js";
 
@@ -274,6 +274,11 @@ test("ein Text wird nie breiter als gerechnet, und der Umbruch hält sich daran"
   assert.ok(list.length > 1 && list.every((line) => textWidth(line, 16) <= 300));
   assert.equal(list.join(" "), text);
   assert.equal(wrapText("1,8\u00a0Milliarden", 10, 16).length, 1, "ein geschützter Abstand trennt nicht");
+  const title = "Wie viele Personen im Erwerbsalter kommen auf eine Person ab 65?";
+  const even = evenText(title, textWidth(title, 30, "title") - 20, 30, "title", { always: true });
+  assert.equal(even.join(" "), title);
+  assert.equal(even.length, 2);
+  assert.ok(textWidth(even[1], 30, "title") > textWidth(even[0], 30, "title") * 0.6, "auf der letzten Zeile steht nicht nur ein Wort");
 });
 
 // ---- Bild -------------------------------------------------------------------------------------------------------------------------------------------------
@@ -346,7 +351,7 @@ test("Marken in Sätzen werden zu Zahlen, und eine unbekannte ist ein Fehler", (
   assert.equal(fillNumbers("Auf zehn kommen {zahlende@2025*10|0}.", lookup), "Auf zehn kommen 23.");
   assert.equal(fillNumbers("{ergebnis@1998|1|abs}, {ergebnis@2025}, {ergebnis@2025/1000|1}", lookup), "8,8, 107’593, 107,6");
   assert.equal(fillNumbers("{ergebnis@1998|1}", lookup), "−8,8", "ein echtes Minuszeichen");
-  assert.equal(fillNumbers("In {jahre} Jahren", lookup), "In 26 Jahren");
+  assert.equal(fillNumbers("In {jahre} Jahren", lookup), "In 26\u00a0Jahren", "Zahl und Einheit bleiben auf einer Zeile");
   for (const wrong of ["{zahlende@1949}", "{unbekannt@2025}", "{3@2025}", "{wort}"])
     assert.throws(() => fillNumbers(wrong, lookup), /keine Zahl/, wrong);
 });
@@ -407,4 +412,49 @@ test("liegen zwei Reihen in einem Punkt aufeinander, steht ihr Wert nur einmal d
     shownTexts(buildPlot(content, values, { ...box, width: 320 }).shapes).filter((text) => text.children.join("").startsWith("2010:")).length;
   assert.equal(count(same) <= 1, true);
   assert.ok(count(other) >= count(same));
+});
+
+test("ein Wert steht nie bei der falschen Linie", () => {
+  let seen = 0;
+  for (const width of [300, 420, 760])
+    for (const { content, values, form } of random(200, width + 1)) {
+      if (!["line", "area", "step"].includes(form)) continue;
+      const { shapes, scale, series } = buildPlot(content, values, { ...box, width, height: Math.max(230, width / 2), size: 12.5, notes: false });
+      const main = series.filter((one) => one.points.length);
+      if (main.length < 2) continue;
+      for (const text of shownTexts(shapes)) {
+        const [, year, rest] = text.children.join("").match(/^(\d{4}): (.+)$/) ?? [];
+        if (!year) continue;
+        const there = main.map((one) => [one, valueAt(one, Number(year), form)]).filter(([, value]) => value !== null);
+        const own = there.filter(([one, value]) => rest.endsWith(valueText(one, value)));
+        if (there.length < 2 || own.length !== 1 || /^[A-F] /.test(rest)) continue; // nennt sie den Namen, ist sie immer eindeutig
+        const { y, h } = boxOf(text);
+        const at = scale.y(own[0][1]);
+        const all = there.map(([, value]) => value);
+        if (own[0][1] === Math.max(...all))
+          assert.ok(y + h * 0.5 < at, `${form}, ${width}: «${year}: ${rest}» gehört zur obersten Linie und steht darunter`);
+        if (own[0][1] === Math.min(...all))
+          assert.ok(y + h * 0.5 > at, `${form}, ${width}: «${year}: ${rest}» gehört zur untersten Linie und steht darüber`);
+        seen += 1;
+      }
+    }
+  assert.ok(seen > 200, `nur ${seen} Beschriftungen geprüft`);
+});
+
+test("am schmalen Rand stehen die Werte, und die Namen stehen in der Legende", () => {
+  const long = (label, y) => invented(span(2000, 2010), y, { label, unit: "Prozent" });
+  const { content, values } = chart(
+    "line",
+    2000,
+    2010,
+    [long("Löhne in der ganzen Schweiz", span(10, 20)), long("Mindestrente der Versicherung", span(0, 10))],
+    { marks: [{ x: 2010 }] },
+  );
+  const plot = buildPlot(content, values, { ...box, width: 320 });
+  assert.deepEqual(
+    plot.legend.map((entry) => entry.label),
+    ["Löhne in der ganzen Schweiz", "Mindestrente der Versicherung"],
+  );
+  const texts_ = shownTexts(plot.shapes).map((text) => text.children.join(""));
+  assert.ok(texts_.includes("20,0\u00a0%") && texts_.includes("10,0\u00a0%"));
 });

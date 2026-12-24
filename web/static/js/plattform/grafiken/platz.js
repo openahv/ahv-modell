@@ -54,13 +54,13 @@ export function boardFor(area) {
 }
 
 /**
- * Plätze rund um einen Punkt: oben, unten, schräg und daneben, zuerst nahe, dann etwas weiter weg.
+ * Plätze rund um einen Punkt: oben, unten, schräg und daneben, zuerst nahe, dann immer weiter weg.
  * @returns {{ x: number, y: number, w: number, h: number, rank: number, anchor: string, far: boolean }[]}
  */
 export function around([px, py], w, h, near, area) {
   const slack = near * 0.4;
   const options = [];
-  for (const [ring, gap] of [near, near * 2.6].entries()) {
+  for (const [ring, gap] of [near, near * 2.6, near * 5].entries()) {
     const [above, below] = [py - gap - h, py + gap];
     const spots = [
       [px - w / 2, above, "middle"],

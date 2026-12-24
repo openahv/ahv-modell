@@ -1,0 +1,69 @@
+group: was-bekomme-ich
+rank: 8
+content:
+  form: step
+  title: Wie hoch sind Mindestrente und Höchstrente?
+  statement: "1948 betrug die Mindestrente {minimum@1948} Franken im Monat, das entspricht {minimum_real@1948} Franken von 2025. Ab Januar 2027 beträgt sie {minimum@2027} Franken und die Höchstrente {maximum@2027}."
+  x: {from: 1948, to: 2028}
+  series: [maximum, minimum]
+  marks: [{x: 1948, of: minimum, text: Mindestrente}, {x: 1980}, {x: 2027}]
+series:
+  maximum:
+    label: Höchstrente
+    unit: Franken
+    decimals: 0
+    value: betrag
+    from: {betrag: {table: rentenhoehe, quantity: maximum}}
+    until: 2028
+  minimum:
+    label: Mindestrente
+    unit: Franken
+    decimals: 0
+    value: betrag
+    from: {betrag: {table: rentenhoehe, quantity: minimum}}
+    until: 2028
+extra:
+  maximum_real:
+    label: Höchstrente in Franken von 2025
+    unit: Franken
+    decimals: 0
+    value: betrag * preise[2025] / preise
+    from:
+      betrag: {table: rentenhoehe, quantity: maximum, last: 2025}
+      preise: {table: preise, quantity: consumer_prices}
+  minimum_real:
+    label: Mindestrente in Franken von 2025
+    unit: Franken
+    decimals: 0
+    value: betrag * preise[2025] / preise
+    from:
+      betrag: {table: rentenhoehe, quantity: minimum, last: 2025}
+      preise: {table: preise, quantity: consumer_prices}
+typed:
+  "2": aus dem Datum 2. Oktober 2026
+  "13": 13. Altersrente
+about:
+  measure: Volle Altersrente einer Person, Franken im Monat, 1948 bis 2028
+  reading: Die volle Rente bekommt, wer keine Beitragsjahre verpasst hat. Seit 1969 ist die Höchstrente doppelt so hoch wie die Mindestrente.
+  misreading: >-
+    Franken von damals lassen sich mit heute nicht vergleichen, denn alles war billiger. Die Tabelle rechnet darum auch in Franken von 2025.
+    Die 13. Altersrente ab Dezember 2026 ist nicht eingerechnet.
+  note: Ohne die 13. Altersrente. Die Beträge ab 2027 stehen in der Verordnung vom 2. Oktober 2026.
+  breaks:
+    - {from: 2027, to: 2028, kind: event, text: "Die Beträge ab 2027 hat der Bundesrat am 2. Oktober 2026 beschlossen. In der Regel passt er die Renten alle zwei Jahre an."}
+    - {from: 1948, to: 2025, kind: changed, text: "Für die Franken von 2025 gilt das Jahresmittel der Konsumentenpreise."}
+  sources: [bsv_svs_2026_ahv_renten_entwicklung, rentenanpassung_2027, bfs_lik_indexierungstabellen]
+  words: [Minimalrente, Maximalrente, Rentenhöhe, Altersrente, Betrag, Kaufkraft, Teuerung, Rente im Monat]
+  questions:
+    - Wie viel Rente bekomme ich von der AHV?
+    - Wie hoch ist die maximale AHV-Rente?
+    - Wie viel bekam man früher von der AHV?
+  see_also: [renten-loehne-preise, beitragssatz, lebenserwartung-mit-65]
+holds:
+  - {ratio: maximum, to_series: minimum, is: 2, from: 1969}
+  - {above: maximum, than: minimum}
+checks:
+  - {of: minimum, year: 1993, value: 940, within: 0.01, source: "BSV, Neuerungen in der AHV"}
+  - {of: minimum, year: 2001, value: 1030, within: 0.01, source: "BSV, Neuerungen in der AHV"}
+  - {of: minimum, year: 2015, value: 1175, within: 0.01, source: "Verordnung zur Rentenanpassung, AS 2014 3335"}
+  - {of: minimum, year: 2025, value: 1260, within: 0.01, source: "Verordnung zur Rentenanpassung, AS 2024 463"}

@@ -1,16 +1,8 @@
 // Die Zahlen einer Grafik als Tabelle: auf der Seite und als Datei für Excel. Ohne Seite und ohne Browser, darum schreibt der Bau dieselbe Datei.
 
 import { describe } from "./aufbau.js";
-import { seriesOf, valueAt, valueText } from "./reihen.js";
+import { seriesOf, valueAt, valueText, yearText } from "./reihen.js";
 import { badgesOf } from "./tafel.js";
-
-const MONTHS = "Januar Februar März April Mai Juni Juli August September Oktober November Dezember".split(" ");
-
-/** Ein Jahr, wie es in einer Tabelle steht. Eine Stufe mitten im Jahr nennt den Monat: 1975,5 ist «Juli 1975». */
-export function yearText(year) {
-  const whole = Math.floor(year);
-  return whole === year ? String(year) : `${MONTHS[Math.round((year - whole) * 12)]} ${whole}`;
-}
 
 /** Die Reihen einer Grafik ungekürzt, auch jene, die nur in der Tabelle stehen. */
 function columnsOf(content, values, columns) {
@@ -20,10 +12,12 @@ function columnsOf(content, values, columns) {
 }
 const yearsOf = (series) => [...new Set(series.flatMap((one) => one.points.map(([year]) => year)))].sort((a, b) => a - b);
 
-/** Namen der Spalten, mit Einheit. */
+/** Namen der Spalten, mit Einheit. Nennt eine Stufe nur die Jahre, in denen sich etwas ändert, steht in der ersten «gilt ab». */
 export function headingsOf(content, values, t, columns = null) {
   const series = columnsOf(content, values, columns);
-  return [t(content.form === "step" ? "tabelle.ab" : "tabelle.jahr"), ...series.map((one) => `${one.label} (${one.unit})`)];
+  const years = yearsOf(series);
+  const changes = content.form === "step" && years.some((year, index) => index > 0 && year - years[index - 1] > 1);
+  return [t(changes ? "tabelle.ab" : "tabelle.jahr"), ...series.map((one) => `${one.label} (${one.unit})`)];
 }
 
 /** Zeilen für die Seite, das neuste Jahr zuerst. null heisst: keine Zahl. */

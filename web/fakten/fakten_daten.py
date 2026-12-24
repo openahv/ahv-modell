@@ -4,9 +4,10 @@ A description ``web/fakten/<name>.yaml`` says what a chart shows. Its series are
 from ``web/fakten/werte/`` or a simple ratio of them, written as an expression such as
 ``100 * ausgaben / bip``. Nothing here is a formula of the model.
 
-Every sentence takes its numbers from the series (``{anteil@2025}``), so no number is typed. What a
-sentence claims beyond that («so few as never before») stands under ``holds`` and is checked here,
-like the second sources under ``checks``. A claim that does not hold any more stops the build.
+Every sentence takes its numbers from the series (``{anteil@2025}``). A number that is typed all the
+same, such as an age, stands under ``typed`` with what it is. What a sentence claims beyond its
+numbers («so few as never before») stands under ``holds`` and is checked here, like the second
+sources under ``checks``. A claim that does not hold any more stops the build.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from __future__ import annotations
 import ast
 import math
 import operator
+import re
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
 from functools import cache
@@ -66,6 +68,8 @@ class Origin(Strict):
     table: str
     quantity: Key
     scenario: Literal["actual", "base", "low", "high"] = "actual"
+    last: int | None = None
+    """Years after this one are left out."""
     then: Origin | None = None
     """What continues the values after their last year, e.g. a scenario after the observed years."""
 
@@ -108,6 +112,8 @@ class Mark(Strict):
 
     x: float
     text: str = ""
+    of: Key | None = None
+    """The series it belongs to; every one if not given."""
 
 
 class Span(Strict):
@@ -186,6 +192,8 @@ class Fact(Strict):
     """Numbers for the sentences that are counted, e.g. ``{count: ergebnis, below: 0}``."""
     holds: list[dict[str, Any]] = Field(default_factory=list)
     """What the sentences claim, e.g. ``{lowest: ziffer, in: 2025}``."""
+    typed: dict[str, Text] = Field(default_factory=dict)
+    """Numbers in the sentences that are no year and come from no series, each with what it is."""
     about: About
     checks: list[Check] = Field(min_length=1)
 
@@ -234,7 +242,9 @@ def column_of(origin: Origin) -> Column:
     rows = [
         row
         for row in table_rows(origin.table)
-        if row["quantity"] == origin.quantity and row["scenario"] == origin.scenario
+        if row["quantity"] == origin.quantity
+        and row["scenario"] == origin.scenario
+        and (origin.last is None or row["year"] <= origin.last)
     ]
     if not rows:
         raise FactError(f"«{origin.quantity}» ({origin.scenario}) fehlt in «{origin.table}»")
@@ -322,7 +332,7 @@ class Series:
     values: Yearly
     inputs: dict[str, Column]
     measured_to: float | None
-    """Last observed year of all inputs together."""
+    """Last observed year of all inputs together; for steps the last year known to hold."""
 
     def at(self, year: float, steps: bool = False) -> float:
         """The value in a year; for steps the last one before it still holds."""
@@ -368,6 +378,8 @@ def series_of(text: SeriesText) -> Series:
         raise FactError(f"«{text.label}» hat keine brauchbaren Werte")
     observed = [origin for origin in text.inputs.values() if origin.scenario == "actual"]
     measured = min(last_measured(o) for o in observed) if len(observed) == len(inputs) else None
+    if measured is not None and text.until is not None:
+        measured = max(measured, text.until)  # the last step is known to hold until then
     return Series(text, values, inputs, measured)
 
 
@@ -390,8 +402,10 @@ def does_hold(rule: Mapping[str, Any], chart: Chart) -> bool:
     """Whether a claim of the sentences is true.
 
     ``{lowest: a, in: 2025}`` and ``{highest: a, in: 2029, from: 2026, to: 2045}``: the year of the
-    extreme. ``{above: a, than: b, from: 2020}``: every year. ``{last: a, below: 0, in: 2019}``: the
-    last year under a value. ``{rises: a, from: 2041, to: 2055}``: higher at the end.
+    extreme. ``{above: a, than: b, from: 2020}``: every year; instead of a series ``than`` may be a
+    number, and ``below`` works the same way. ``{last: a, below: 0, in: 2019}``: the last year under
+    a value. ``{rises: a, from: 2041, to: 2055}``: higher at the end, ``falls``: lower. ``{ratio: a,
+    to_series: b, is: 2, from: 1969}``: always that many times as high.
     """
     kind = next(iter(rule))
     if rule[kind] not in chart.series:
@@ -403,17 +417,55 @@ def does_hold(rule: Mapping[str, Any], chart: Chart) -> bool:
     if kind in ("lowest", "highest"):
         extreme = (min if kind == "lowest" else max)(found, key=lambda entry: entry[1])
         return extreme[0] == rule["in"]
-    if kind == "above":
-        other = chart.series[rule["than"]].values
-        return all(value > other[year] for year, value in found)
+    if kind in ("above", "below"):
+        sign = 1 if kind == "above" else -1
+        than = rule["than"]
+        limits = (
+            chart.series[than].values
+            if isinstance(than, str)
+            else {year: float(than) for year, _ in found}
+        )
+        return all(sign * value > sign * limits[year] for year, value in found)
+    if kind == "ratio":
+        other = chart.series[rule["to_series"]].values
+        return all(math.isclose(value, rule["is"] * other[year]) for year, value in found)
     if kind == "last":
         return (
             max((year for year, value in found if value < rule["below"]), default=None)
             == (rule["in"])
         )
-    if kind == "rises":
-        return found[-1][1] > found[0][1]
+    if kind in ("rises", "falls"):
+        return (found[-1][1] > found[0][1]) == (kind == "rises")
     raise FactError(f"unbekannte Bedingung {dict(rule)}")
+
+
+NUMBER = re.compile(r"\d+(?:[’']\d{3})*(?:,\d+)?")
+"""A number as the sentences write it: 1948, 4,35 or 107’593."""
+
+
+def sentences_of(fact: Fact) -> Iterator[str]:
+    """Every sentence of a description that a reader sees as a statement about numbers."""
+    yield from (fact.content.title, fact.content.statement)
+    yield from (mark.text for mark in fact.content.marks)
+    about = fact.about
+    yield from (about.measure, about.reading, about.misreading, about.note)
+    for entry in about.breaks:
+        yield from (entry.text, entry.short)
+    yield from (text.guide.text for text in fact.series.values() if text.guide)
+
+
+def typed_problems(fact: Fact) -> Iterator[str]:
+    """Numbers that somebody typed without saying what they are. Years are free."""
+    found: set[str] = set()
+    for sentence in sentences_of(fact):
+        # «{alt@2029/1000|0}’000» is one number from the series, rounded to thousands.
+        plain = re.sub(r"\{[^}]*\}(?:’000)*", " ", sentence)
+        found |= set(NUMBER.findall(plain))
+    years = {number for number in found if re.fullmatch(r"1[89]\d\d|20\d\d", number)}
+    if loose := found - years - set(fact.typed):
+        yield f"getippte Zahlen ohne Angabe unter «typed»: {', '.join(sorted(loose))}"
+    if unused := set(fact.typed) - found:
+        yield f"unter «typed», aber in keinem Satz: {', '.join(sorted(unused))}"
 
 
 def check_problems(chart: Chart) -> Iterator[str]:
@@ -435,6 +487,7 @@ def check_problems(chart: Chart) -> Iterator[str]:
             yield f"Prüfwert «{check.of}» {check.year}: der Grund der Abweichung fehlt (why)"
     if len(chart.fact.checks) < 3:
         yield "mindestens drei Prüfwerte aus einer zweiten Quelle"
+    yield from typed_problems(chart.fact)
     for rule in chart.fact.holds:
         if not does_hold(rule, chart):
             yield f"stimmt nicht mehr: {dict(rule)}"
@@ -508,6 +561,8 @@ class SourceText(Strict):
     name: Text
     link: Text
     permission: Key
+    shown: str = ""
+    """Address in the picture if the link itself is too long to type."""
 
 
 @dataclass(frozen=True)
