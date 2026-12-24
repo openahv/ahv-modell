@@ -64,7 +64,7 @@ const talk = async (host, text) => {
 
 beforeEach(async () => {
   preview.reset();
-  Object.assign(play, { answers: [], left: null, seen: [], off: false, provider: "cloudflare", pause: 5 });
+  Object.assign(play, { answers: [], left: null, planned: [], seen: [], off: false, provider: "cloudflare", pause: 5 });
   // Das Ja der vorigen Prüfung gilt nicht mehr.
   const host = await open({ agreed: false });
   if (button(host, "Nur noch suchen")) press(host, "Nur noch suchen");
@@ -90,7 +90,7 @@ test("ein Doppelklick schickt eine Frage nur einmal, eine neue Frage geht trotzd
   send(host);
   await until(() => answers(host).length === 1);
   await settled(host);
-  assert.equal(play.seen.length, 1);
+  assert.deepEqual([play.planned.length, play.seen.length], [1, 1]);
   // Dasselbe mit dem Knopf unter einer fertigen Antwort.
   type(host, "Wann ist der AHV-Fonds leer?");
   send(host);
@@ -99,7 +99,7 @@ test("ein Doppelklick schickt eine Frage nur einmal, eine neue Frage geht trotzd
   again.click();
   again.click();
   await settled(host);
-  assert.equal(play.seen.length, 2);
+  assert.deepEqual([play.planned.length, play.seen.length], [2, 2]);
   // Während die Antwort kommt, darf man schon weiterfragen.
   type(host, QUESTION);
   send(host);

@@ -18,9 +18,10 @@ const MODELS = { smart: "Beispielmodell", small: "Kleines Beispielmodell", searc
 
 /**
  * Für Tests. answers: Listen von Ereignissen, mit denen die KI auf die nächsten Fragen antwortet. Steht ein Fehler darin, bricht die Leitung dort ab.
- * left: so viele Antworten bleiben heute noch. seen: was bisher bei ihr ankam. pause: Millisekunden zwischen zwei Sätzen, nur im Browser
+ * left: so viele Antworten bleiben heute noch. planned: die Fragen, die sie einordnete.
+ * seen: jene, die sie beantwortete. pause: Millisekunden zwischen zwei Sätzen, nur im Browser
  */
-export const play = { answers: [], left: null, seen: [], provider: "cloudflare", pause: 300 };
+export const play = { answers: [], left: null, planned: [], seen: [], provider: "cloudflare", pause: 300 };
 
 export function seed(state) {
   state.chat = { left: PER_DAY, permits: {} };
@@ -145,6 +146,7 @@ export const handlers = {
   planChat({ state: { chat }, body }) {
     checkQuestion(body);
     if (stageOf(chat) === "search") throw pause();
+    play.planned.push(body);
     const plan = planOf(body.question);
     const permit = newId();
     chat.permits[permit] = { about: about(body), until: new Date(Date.parse(now()) + MINUTES * 60_000).toISOString() };
