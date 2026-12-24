@@ -29,6 +29,7 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
@@ -372,7 +373,7 @@ def by_age(
     if sorted(ages) != list(range(len(ages))) or len(ages) < 99:
         raise LayoutError(f"{where}: die Einzelalter sind nicht lückenlos")
     values = table.select(fixed)
-    if isinstance(values, float):
+    if not isinstance(values, np.ndarray):
         raise LayoutError(f"{where}: die Auswahl trifft nur eine Zahl")
     return {
         key: (float(sum(values[ages[a]] for a in group if a in ages)), text)
