@@ -227,7 +227,11 @@ export const CHARTS = [
   ),
   plot("Neu: ein Punkt ohne Wert bleibt stehen", "lost.push(head); // ein", "marks.push(dot); lost.push(head); // ein"),
   plot("Neu: verlorene Werte bleiben unbemerkt", "lost.push(head); // ein", "// ein"),
-  plot("Neu: die Vergleichslinie hat keinen Namen", 'one.role !== "range" || form === "stacked"', 'one.role === "main" || form === "stacked"'),
+  plot(
+    "Neu: die Vergleichslinie hat keinen Namen",
+    "reaches(one) && !over.includes(one)",
+    'one.role !== "quiet" && reaches(one) && !over.includes(one)',
+  ),
   series("Neu: Behauptung «Fakt» gilt nach dem letzten Jahr", 'series.kind === "federal" ? "federal" : "computed"', 'series.kind ?? "computed"'),
   series("Neu: zwei Flächen in Grau gleich", '"#006540"', '"#2a7a4f"'),
   sentence("Neu: Amt bleibt abgekürzt", "text = text.replace(new RegExp(", "text.replace(new RegExp("),
