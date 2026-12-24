@@ -67,12 +67,12 @@ function troubleText(t, error) {
 /**
  * Fragt die KI und zeigt, was kommt.
  * @param {(key: string, values?: object) => string} t
- * @param {{ question: string, earlier: string[], page: string, status: { model: string, stage: string }, onOpen: (id: string) => void,
+ * @param {{ question: string, earlier: string[], page: string, settings?: object | null, status: { model: string, stage: string }, onOpen: (id: string) => void,
  *   onAgain: () => void, onReport: (what: "report" | "feedback", text: string) => void }} talk
  * @returns {{ node: HTMLElement, stop: () => void, finished: Promise<{ wentOut: boolean, error: ApiError | null }> }}
  *   wentOut: ob die Frage den Browser verliess. error: warum es keine oder nur eine halbe Antwort gibt
  */
-export function askAndShow(t, { question, earlier, page, status, onOpen, onAgain, onReport }) {
+export function askAndShow(t, { question, earlier, page, settings = null, status, onOpen, onAgain, onReport }) {
   const stop = new AbortController();
   const { box: places, mark } = sources(t, onOpen);
   const busy = el(
@@ -174,7 +174,7 @@ export function askAndShow(t, { question, earlier, page, status, onOpen, onAgain
     let wentOut = true;
     let isOver = false;
     try {
-      for await (const event of answerTo({ question, earlier, page, signal: stop.signal })) {
+      for await (const event of answerTo({ question, earlier, page, settings, signal: stop.signal })) {
         if (event.type === "personal") wentOut = false;
         show[event.type](event);
         if (!["held", "done", "late"].includes(event.type)) isEmpty = false;

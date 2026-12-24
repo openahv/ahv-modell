@@ -51,7 +51,7 @@ async function open({ agreed = true, ...options } = {}) {
   document.body.replaceChildren(host);
   await showQuestions(host, { page: "fragen", ...options });
   await until(() => host.querySelector(".q-about").childNodes.length > 0 || play.off, "der Stand der KI fehlt");
-  if (agreed) press(host, "Einverstanden und fragen");
+  if (agreed && button(host, "Einverstanden und fragen")) press(host, "Einverstanden und fragen"); // im selben Fenster gilt das Ja weiter
   return host;
 }
 const talk = async (host, text) => {
@@ -194,6 +194,19 @@ test("bricht die Leitung ab, bleibt stehen, was stimmt, und man kann nochmals fr
   await until(() => answers(host)[0] !== node);
   await settled(host);
   assert.ok(answers(host)[0].textContent.includes("Beispielmodell"));
+});
+
+test("fragt jemand im Rechner, erfährt die KI, was dort verstellt ist, sonst nichts davon", async () => {
+  location.hash = "#s=low&immigration=120000&v=2.0.0";
+  try {
+    const here = await open({ page: "rechner" });
+    await talk(here, QUESTION);
+    assert.deepEqual(play.seen[0].settings, { scenario: "low", values: { immigration: "120000", v: "2.0.0" } });
+    await talk(await open(), QUESTION);
+    assert.equal(play.seen[1].settings, null);
+  } finally {
+    location.hash = "";
+  }
 });
 
 test("ist die Tagesmenge weg, sucht die Seite nur noch und sagt, bis wann", async () => {

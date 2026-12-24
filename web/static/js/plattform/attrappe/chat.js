@@ -145,7 +145,6 @@ export const handlers = {
   },
 
   planChat({ state: { chat }, body }) {
-    play.seen.push(body);
     checkQuestion(body);
     if (stageOf(chat) === "search") throw pause();
     const plan = planOf(body.question);
@@ -156,6 +155,7 @@ export const handlers = {
 
   async askChat({ state: { chat }, body }) {
     checkQuestion(body);
+    play.seen.push(body);
     const facts = COMMIT.test(body.knowledge) ? await fileOf(`wissen/chat-${body.knowledge}`) : null;
     if (!facts) throw new Refusal("outdated");
     const wanted = [...new Set(body.places)];

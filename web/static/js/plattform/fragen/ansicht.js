@@ -3,6 +3,7 @@
 // Treffer erscheinen schon beim Tippen. Ist der beste eine fertige Antwort, steht sie offen da. Das läuft im Browser, keine Frage geht hinaus. Die KI
 // bekommt eine Frage erst, wenn jemand sie abschickt und vorher einmal zugestimmt hat. Fehlt sie oder macht sie Pause, bleibt die Suche.
 
+import { isTarget } from "../../einstellung.js";
 import { clear, el, field, icon, ready } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import { askAndShow, clock, SERVICES } from "./antwort.js";
@@ -40,6 +41,13 @@ function rememberConsent(provider) {
   } catch {
     // wie oben
   }
+}
+
+// Was im Rechner gerade verstellt ist, wenn jemand dort fragt. Die KI erfährt davon nur die Namen der Regler (promptFor() in server/src/chat/antworten.js).
+function settingsHere(page) {
+  if (page.replace(/\.html$/, "") !== "rechner" || isTarget(location.hash)) return null;
+  const { s: scenario, ...values } = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+  return { scenario: ["low", "high"].includes(scenario) ? scenario : "base", values };
 }
 
 /** Was in der Liste zu einem Treffer steht: Seite, Titel, erster Satz und, wenn es nur noch Geschichte ist, ein Vermerk. */
@@ -322,6 +330,7 @@ export async function showQuestions(host, { page = "", question = "", place = ""
       question: text,
       earlier,
       page,
+      settings: settingsHere(page),
       status,
       onOpen: (id) => search(text, { chosen: id }),
       onAgain: () => askAi(text),
