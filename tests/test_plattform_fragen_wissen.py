@@ -391,7 +391,7 @@ def problem_on(work: Any, source: str) -> str:
 
 
 def test_the_fund_may_be_shown_in_months(work: Any) -> None:
-    """The start page of the platform says «14 Monate» instead of «113,2 %»."""
+    """The start page of the platform says «13,6 Monate» instead of «113,2 %»."""
     months = work.builder.format_months(work.data["runs"]["base"]["yearly"]["fund_ratio"][0])
     page = (
         '<main><h1>Start</h1><p><button class="zahl" data-woher="q|fund_ratio|base|2025">{}'
