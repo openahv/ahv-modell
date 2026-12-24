@@ -67,5 +67,19 @@ export async function runTasks(every) {
   return failed;
 }
 
+/**
+ * Wann jede Aufgabe zuletzt gut ging und wann und woran sie zuletzt scheiterte, auch wenn sie noch nie lief. Dazu «sicherung», die letzte fertige Kopie.
+ * Was ein Bau früher anmeldete und heute nicht mehr, fehlt. Sonst stünde es für immer als überfällig da.
+ * @returns {Promise<{ name: string, every: string | null, last_ok_at: string | null, last_error_at: string | null, last_error: string }[]>}
+ */
+export async function lastRuns() {
+  const rows = new Map((await db.all("SELECT name, last_ok_at, last_error_at, last_error FROM job_run")).map((row) => [row.name, row]));
+  return [["sicherung", { every: null }], ...tasks].map(([name, { every }]) => ({
+    name,
+    every,
+    ...(rows.get(name) ?? { last_ok_at: null, last_error_at: null, last_error: "" }),
+  }));
+}
+
 /** Nur für Tests. */
 export const clearTasks = () => tasks.clear();

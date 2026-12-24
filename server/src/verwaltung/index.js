@@ -11,6 +11,7 @@ import { ApiError } from "../rahmen/fehler.js";
 import "./aufgaben.js";
 import { changeSetting } from "./einstellungen.js";
 import { getAuditLog } from "./protokoll.js";
+import { getStatus, setSwitch } from "./stand.js";
 
 export { mails } from "./mails.js";
 
@@ -48,6 +49,8 @@ export const routes = {
   findPeople: async ({ query }) => ({ items: await findPeople(query.query.trim()), next: null }),
   getPersonCase: ({ path }) => caseOr404("profile", path.id),
   decidePerson: ({ path, body, member }) => nothing(decidePerson(path.id, body, member)),
+  getStatus,
+  setSwitch,
   setSetting: ({ path, body, member }) => nothing(changeSetting(path.name, body.value, member)),
   getAuditLog,
 };

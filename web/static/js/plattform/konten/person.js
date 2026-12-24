@@ -6,7 +6,7 @@ import { announce, clear, copyText, el, field, fromStage, patiently, showError }
 import { session } from "../sitzung.js";
 import { formatDay } from "../zahlen.js";
 import { interestInWords, interestsQuestion } from "./interessen.js";
-import { codeField, formOf, hasPage, quietButton, toCard } from "./teile.js";
+import { codeField, formOf, hasPage, linkButton, quietButton, toCard } from "./teile.js";
 
 const PLACES = ["org_page", "own_site", "linkedin", "orcid", "other"];
 const isNamed = (t, profile) => profile.display_name !== t("profil.noch_ohne_namen");
@@ -56,7 +56,7 @@ function showProfile(t, profile, edit) {
     el(
       "div",
       { class: "p-buttons" },
-      quietButton(t(isNamed(t, profile) ? "profil.aendern" : "profil.beginnen"), edit),
+      quietButton(t(!isNamed(t, profile) ? "profil.beginnen" : profile.interests === null ? "profil.ergaenzen" : "profil.aendern"), edit),
       profile.handle && hasPage("/person") ? el("a", { class: "knopf-leise", href: `/person/${profile.handle}` }, t("profil.ansehen")) : null,
     ),
   ];
@@ -149,26 +149,56 @@ function showProof(t, proof, { answerBy, giveName, refresh }) {
   };
   if (next.do === "enter_code") {
     const code = codeField(t("code.feld"), { hint: t("beleg.code_hinweis") });
+    const form = formOf(code.node, t("schritt.weiter"), () => finish(form, { code: code.read() }));
+    const again = async () => {
+      try {
+        await call("POST", "/verifications", { method: proof.method, address: proof.address });
+      } catch (error) {
+        showError(form, error);
+        return;
+      }
+      await refresh();
+      announce(t("code.nochmals_gesendet"));
+    };
     return row(
       t("beleg.begonnen"),
-      formOf(code.node, t("schritt.weiter"), (form) => finish(form, { code: code.read() })),
+      el("p", {}, t("beleg.code_an", { mail: proof.address })),
+      form,
+      el("p", { class: "p-hint" }, t("code.nichts"), " ", linkButton(t("code.nochmals"), again)),
     );
   }
-  if (next.do === "set_link")
-    return row(
-      t("beleg.begonnen"),
-      el("p", {}, t("beleg.link_setzen")),
+  if (next.do === "set_link") {
+    const please = t("beleg.link_bitte", { seite: proof.address, link: next.text });
+    const toCopy = (node, text, label) =>
       el(
         "p",
         { class: "p-copy" },
-        el("code", {}, next.text),
-        quietButton(t("teilen.kopieren"), () => copyText(next.text)),
-      ),
+        node,
+        quietButton(label, () => copyText(text)),
+      );
+    return row(
+      t("beleg.begonnen"),
+      el("p", {}, t("beleg.link_setzen", { seite: proof.address }), " ", ["linkedin", "orcid"].includes(proof.place) ? t("beleg.link_profil") : null),
+      toCopy(el("code", {}, next.text), next.text, t("teilen.kopieren")),
+      proof.place === "org_page"
+        ? el(
+            "details",
+            {},
+            el("summary", {}, t("beleg.link_bitten")),
+            el("p", {}, t("beleg.link_bitten_text")),
+            toCopy(el("span", {}, `«${please}»`), please, t("beleg.link_bitte_kopieren")),
+          )
+        : null,
       formOf(null, t("beleg.link_gesetzt"), (form) => finish(form)),
     );
+  }
   if (next.do === "enter_name") return row(t("beleg.begonnen"), el("p", {}, t("beleg.nur_name")), giveName());
   const by = answerBy ? t("beleg.antwort_bis", { datum: formatDay(answerBy) }) : "";
-  return row(t("beleg.wartet"), el("p", {}, t(next.do === "wait_for_call" ? "beleg.termin" : "beleg.team"), " ", by));
+  return row(
+    t("beleg.wartet"),
+    proof.link_found === null ? null : el("p", {}, t(proof.link_found ? "beleg.link_gefunden" : "beleg.link_schauen")),
+    el("p", {}, t(next.do === "wait_for_call" ? "beleg.termin" : "beleg.team"), " ", by),
+  );
 }
 
 /** Drei Wege zur Wahl. Beim Beginnen speichert die Seite zuerst den Namen, denn um ihn geht es. */
@@ -189,7 +219,8 @@ function chooseWay(t, begin) {
   const page = el("input", { type: "url", maxlength: 500, required: true, placeholder: "https://" });
   const place = el(
     "select",
-    {},
+    { required: true },
+    el("option", { value: "" }, t("weg.ort_waehlen")),
     PLACES.map((name) => el("option", { value: name }, t(`weg.ort.${name}`))),
   );
   return el(
@@ -277,6 +308,7 @@ export function personCards(t, member) {
     const isConfirmed = items.some((proof) => proof.status === "confirmed");
     const isWaiting = isEnough(items);
     const isInvited = items.some((proof) => proof.next?.do === "enter_name");
+    const isBegun = items.some((proof) => ["enter_code", "set_link"].includes(proof.next?.do));
     const names = isNamed(t, profile) || isInvited ? null : nameFields(t, profile);
     const giveName = () => {
       const { node, read } = nameFields(t, profile);
@@ -307,8 +339,8 @@ export function personCards(t, member) {
           )
         : null,
       isHalf(items) ? el("p", { class: "hinweis" }, t("beleg.noch_einer")) : null,
-      isConfirmed || isWaiting || isInvited
-        ? el("details", {}, el("summary", {}, t(isConfirmed ? "beleg.erneuern" : "beleg.anderer_weg")), ...choice)
+      isConfirmed || isWaiting || isInvited || isBegun
+        ? el("details", {}, el("summary", {}, t(isConfirmed ? "beleg.erneuern" : isBegun ? "beleg.andere_adresse" : "beleg.anderer_weg")), ...choice)
         : choice,
     ]
       .flat()

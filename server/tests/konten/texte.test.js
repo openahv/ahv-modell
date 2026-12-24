@@ -15,6 +15,7 @@ import { INVITED_FOR } from "../../src/konten/einladen.js";
 import { WORDING } from "../../src/konten/einwilligung.js";
 import { CONFIRMED_FOR, RESET_WAIT } from "../../src/konten/entscheide.js";
 import { NEW_NAME } from "../../src/konten/eroeffnen.js";
+import { ANSWER_DAYS } from "../../src/konten/fristen.js";
 import { mails } from "../../src/konten/mails.js";
 import { newServer } from "../hilfe/server.js";
 
@@ -60,14 +61,17 @@ test("schon in Stufe 1 steht da, was wir zu einem Konto speichern, denn das Team
   assert.equal(first.includes(TEXTS["einwilligung.publish"]), false, "veröffentlichen kann dann noch niemand");
 });
 
-test("wie lange jemand angemeldet bleibt und wartet, steht richtig auf den Seiten", () => {
+test("wie lange jemand angemeldet bleibt und auf eine Antwort wartet, steht richtig auf den Seiten", () => {
+  assert.match(TEXTS["anmelden.mein_geraet_text"], new RegExp(`bis zu ${LIFE.own.most.days} Tage angemeldet`));
+  assert.equal(LIFE.foreign.idle.hours, 2);
+  assert.match(TEXTS["anmelden.mein_geraet_text"], /nach zwei Stunden Pause/);
   assert.equal(LIFE.team.idle.hours, 1);
-  assert.match(
-    TEXTS["anmelden.mein_geraet_text"],
-    new RegExp(`bis zu ${LIFE.own.most.days} Tage angemeldet.*Im Team endet sie immer nach einer Stunde Pause`),
-  );
+  for (const key of ["anmelden.mein_geraet_team", "fertig.team"]) assert.match(TEXTS[key], /nach einer Stunde Pause/, key);
   assert.equal(RESET_WAIT.hours, 72);
-  for (const key of ["verloren.warten", "verloren.kein_code_text"]) assert.match(TEXTS[key], /drei Tagen?/);
+  for (const key of ["verloren.warten", "verloren.kein_code_text"]) assert.match(TEXTS[key], /drei Tagen?/, key);
+  assert.equal(ANSWER_DAYS.verification, 4);
+  for (const key of ["fertig.person_text", "beleg.warum"]) assert.match(TEXTS[key], /antwortet innert vier Tagen/, key);
+  assert.match(TEXTS["beleg.link_bitten_text"], new RegExp(`Dafür haben Sie ${KEEP.proof} Tage`));
 });
 
 test("Sicherungen verschwinden in 30 Tagen, überall wo das steht", () => {
@@ -87,7 +91,7 @@ test("das Protokoll des Teams lässt sich erst nach der Frist löschen, die auf 
 
 // Wer den Wortlaut ändert, gibt ihm eine neue Fassung. Sonst stünde in der Datenbank, jemand habe etwas zugestimmt, das er nie gelesen hat.
 const AGREED = {
-  "2027-01": { account: "0dfff9d0ca1699f7", publish: "e4f1876f5677b6de" },
+  "2027-01": { account: "7c1cdd61c9e244fa", publish: "f30d4a4bbcc0cc49" },
 };
 test("jede Einwilligung steht wörtlich auf der Datenschutzseite, und ein neuer Wortlaut braucht eine neue Fassung", () => {
   for (const [purpose, version] of Object.entries(WORDING)) {

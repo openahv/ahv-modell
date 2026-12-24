@@ -1,9 +1,7 @@
 // An wen eine Mail ans Team geht. Eingetragen sind Kennungen. Wer gesperrt ist oder nicht mehr im Team, zählt nicht.
 
-import { teamMembers } from "../konten/personen.js";
+import { teamIds } from "../konten/personen.js";
 import { setting } from "./einstellungen.js";
-
-const teamIds = async () => (await teamMembers()).filter(({ status }) => status === "active").map(({ id }) => id);
 
 /** Der Dienst. Ist niemand eingetragen, das ganze Team. */
 export async function onDuty() {

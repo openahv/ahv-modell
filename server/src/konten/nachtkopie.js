@@ -10,6 +10,7 @@ import { audit } from "../kern/index.js";
 import { changeToCopy, noteCopied } from "../kern/loeschliste.js";
 import { writeCopy } from "../kern/sicherung.js";
 import { clock, db, queueMail, secret, task } from "../plattform/index.js";
+import { teamIds } from "./personen.js";
 
 const EVERY = { minutes: -(23 * 60 + 30) }; // der stündliche Lauf trifft so jeden Tag dieselbe Stunde
 const ALARM = { hours: -36 };
@@ -47,8 +48,8 @@ export async function warnIfMissing() {
   const last = (await lastCopy()) ?? (await db.value("SELECT min(created_at) FROM member"));
   if (!last || last > clock.plus(ALARM)) return;
   if (await db.value("SELECT 1 FROM audit_log WHERE action = 'backup.missing' AND at > ? LIMIT 1", clock.plus({ minutes: -(23 * 60 + 30) }))) return;
-  const team = await db.all("SELECT id FROM member WHERE role = 'team' AND status = 'active'");
-  await db.batch([audit("system", "backup.missing", "sicherung"), ...team.map(({ id }) => queueMail("backup_missing", { member: id }, { last }))]);
+  const team = await teamIds();
+  await db.batch([audit("system", "backup.missing", "sicherung"), ...team.map((id) => queueMail("backup_missing", { member: id }, { last }))]);
 }
 
 export async function copyListIfChanged() {

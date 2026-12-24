@@ -31,7 +31,7 @@ Beispiele neu.
 
 | Befehl | Was er tut | Dauer |
 |---|---|---|
-| `npm test` | alle Tests in Node mit SQLite, auch die Teile der Oberfläche und der Vergleich beider Server | 20 Sekunden |
+| `npm test` | alle Tests in Node mit SQLite, auch die Teile der Oberfläche und der Vergleich beider Server | 1 bis 3 Minuten |
 | `npm run test:seiten` | öffnet jede Seite in einem nachgebauten Browser, als fünf Personen, ohne Server und in einer Pause. `-- anmelden --text` nur eine, mit dem Text darauf | 1 Sekunde je Seite |
 | `npm run test:d1` | die Fälle der Datenbank im echten Motor von D1, ohne Konto | 1 bis 2 Minuten |
 | `npm run test:workerd` | der ganze Server in der Laufzeit von Cloudflare, ohne Konto | 20 Sekunden |

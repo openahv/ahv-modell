@@ -11,6 +11,7 @@ import { pageUrl } from "../src/konten/mails.js";
 import { lastCopy } from "../src/konten/nachtkopie.js";
 import { decidePerson, OPERATOR } from "../src/konten/entscheide.js";
 import { clock, db, queueMail, secondDb } from "../src/plattform/index.js";
+import { switchStep } from "../src/rahmen/schalter.js";
 import { Refused } from "./abbruch.js";
 
 const time = new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", dateStyle: "long", timeStyle: "short" });
@@ -49,10 +50,7 @@ async function decide(decision, [address, ...words], done, { say }) {
 async function setSwitch(on, { say }) {
   const before = await db.value("SELECT is_on FROM switch WHERE name = 'sign_in'");
   if (before === (on ? 1 : 0)) throw new Refused(`Die Anmeldung ist schon ${on ? "offen" : "zu"}.`);
-  await db.batch([
-    ["UPDATE switch SET is_on = ?, changed_at = ?, changed_by = 'befehl' WHERE name = 'sign_in'", on, clock.now()],
-    audit(OPERATOR, "switch.set", "schalter:sign_in", on ? "an" : "aus"),
-  ]);
+  await db.batch([switchStep("sign_in", on, OPERATOR.id), audit(OPERATOR, "switch.set", "schalter:sign_in", on ? "an" : "aus")]);
   say(on ? "Die Anmeldung ist offen. Wer vorher angemeldet war, ist es wieder." : "Die Anmeldung ist zu. Alle Sitzungen ruhen, lesen geht weiter.");
 }
 

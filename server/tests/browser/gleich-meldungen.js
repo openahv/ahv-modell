@@ -19,6 +19,7 @@ const decide = (body, code = "NEUE") => ["POST", `/admin/tickets/${code}`, { see
 const inbox = ["GET", "/admin/inbox"];
 const log = ["GET", "/admin/log"];
 const person = (id, body = null) => (body ? ["POST", `/admin/people/${id}`, body] : ["GET", `/admin/people/${id}`]);
+const flip = (name, on) => ["PUT", `/admin/switches/${name}`, { on, reason: "Probe" }];
 const setting = (name, value) => ["PUT", `/admin/settings/${name}`, { value }];
 const close = { do: "close", result: "explained", message: "So ist es gemeint." };
 /** Zuerst senden, dann als Team ansehen. */
@@ -171,7 +172,14 @@ export const TICKETS = [
   ["zweimal sperren", TEAM, [person(G, { decision: "block", reason: "x" })], person(G, { decision: "block", reason: "x" })],
   ["ansehen nach dem Sperren", TEAM, [person(G, { decision: "block", reason: "x" })], person(G)],
   ["Eingang als gesperrte Person im Team", TEAM2, [[TEAM, person(TEAM2, { decision: "block", reason: "x" })]], inbox],
-  // ---- Einstellungen
+  // ---- Schalter und Einstellungen
+  ["Pausentaste", TEAM, [], flip("platform", false)],
+  ["Pausentaste ohne Grund", TEAM, [], ["PUT", "/admin/switches/platform", { on: false, reason: " " }]],
+  ["Anmeldung schliessen", TEAM, [], flip("sign_in", false)],
+  ["Anmeldung öffnen", TEAM, [], flip("sign_in", true)],
+  ["Schalter, den es nicht gibt", TEAM, [], flip("licht", true)],
+  ["melden bei gezogener Bremse", "", [[TEAM, flip("tickets", false)]], ticket()],
+  ["Drohung melden bei gezogener Bremse", "", [[TEAM, flip("tickets", false)]], ticket({ kind: "threat", subject: "person:x" })],
   ["Ferien", TEAM, [], setting("away_until", "2027-07-15")],
   ["Ferien an einem Tag, den es nicht gibt", TEAM, [], setting("away_until", "2027-02-30")],
   ["Ferien ohne Ende", TEAM, [], setting("away_until", "2099-01-01")],

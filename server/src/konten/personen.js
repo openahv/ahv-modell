@@ -59,6 +59,9 @@ export async function contactOf(memberId) {
 /** Gehört dieses Konto zum Team? Nur für den Versand von Mails. Was jemand darf, sagt may(). */
 export const isTeam = async (memberId) => (await db.value("SELECT 1 FROM member WHERE id = ? AND role = 'team'", memberId)) === 1;
 
+/** Kennungen aller, die gerade im Team arbeiten, für eine Mail an das ganze Team. */
+export const teamIds = async () => (await db.all("SELECT id FROM member WHERE role = 'team' AND status = 'active' ORDER BY id")).map(({ id }) => id);
+
 /** Alle im Team mit Namen, auch wer gerade gesperrt ist. Für die Verwaltung. */
 export const teamMembers = () =>
   db.all(

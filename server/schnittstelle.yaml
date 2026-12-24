@@ -2453,6 +2453,8 @@ components:
         place: { type: [string, "null"], enum: [org_page, own_site, linkedin, orcid, other, null] }
         strength: { type: string, enum: [strong, weak] }
         status: { type: string, enum: [pending, confirmed, rejected, expired, revoked] }
+        address: { type: [string, "null"], description: "wohin der Code ging oder welche Seite die Person angegeben hat, solange nichts entschieden ist" }
+        link_found: { type: [boolean, "null"], description: "Link zurück, vorgelegt: Hat der Server ihn selbst gefunden? Bei false schaut ein Mensch, zum Beispiel bei LinkedIn" }
         public_label: { type: string, description: "«Person bestätigt über die Mail-Adresse …, März 2027»" }
         next:
           type: [object, "null"]
