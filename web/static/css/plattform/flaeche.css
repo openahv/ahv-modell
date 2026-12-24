@@ -1,7 +1,7 @@
 /* Die Arbeitsfläche: links stellen, in der Mitte sehen, rechts aufschreiben, warum (arbeitsplatz/flaeche.js). Ab 72rem stehen drei Spalten nebeneinander, darunter
    zwei, auf dem Handy eine. Jede rollt für sich, damit Regler, Grafik und Text zugleich zu sehen sind. */
 
-.w-desk { display: grid; gap: 1rem; font-size: 0.9375rem; line-height: 1.45; }
+.w-desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; font-size: 0.9375rem; line-height: 1.45; }
 .w-desk :is(h2, h3, p, dl, dd) { margin: 0; }
 .w-desk h2 { display: flex; align-items: baseline; gap: 0.5rem; font: 600 1rem/1.35 var(--schrift); }
 @media (min-width: 48rem) {
@@ -109,7 +109,7 @@
 .w-status progress { width: 100%; height: 4px; }
 
 /* ---- Rechts: dieselben Felder wie im Bild, nur zur Auswahl ---- */
-.w-why-step { display: grid; gap: 0.45rem; }
+.w-why-step { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
 .w-papers h3 { margin: 0 0 0.4rem; font: 600 0.875rem/1.35 var(--schrift); }
 .w-papers .n-text { min-height: 1.5rem; }
 .w-why-step .r-label { margin-top: 0.35rem; font-size: 0.8125rem; font-weight: 600; color: var(--tinte-2); }

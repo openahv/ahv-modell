@@ -122,8 +122,8 @@ button.a-share:hover:enabled { color: var(--tinte); border-color: var(--akzent-d
 /* ---- Zwei Fassungen ---- */
 .a-conflicts section { padding: 0.8rem 0; border-top: 1px solid var(--linie); }
 .a-conflicts h3 { margin: 0 0 0.4rem; font: 600 1rem/1.35 var(--schrift); }
-.a-versions { display: grid; gap: 0.7rem; }
-.a-versions > div { display: grid; gap: 0.5rem; align-content: start; justify-items: start; padding: 0.7rem 0.8rem; background: var(--p-person); border: 1px solid var(--p-person-edge); border-radius: 6px; }
+.a-versions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; }
+.a-versions > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; align-content: start; justify-items: start; padding: 0.7rem 0.8rem; background: var(--p-person); border: 1px solid var(--p-person-edge); border-radius: 6px; }
 .a-versions b { font-size: 0.8125rem; color: var(--tinte-2); }
 .a-versions p { position: relative; margin: 0; max-height: 16rem; overflow-y: auto; white-space: pre-line; overflow-wrap: anywhere; }
 @media (min-width: 40rem) { .a-versions { grid-template-columns: 1fr 1fr; } }
@@ -132,7 +132,7 @@ button.a-share:hover:enabled { color: var(--tinte); border-color: var(--akzent-d
 .a-list { margin: 1rem 0; padding: 0; list-style: none; background: var(--karte); border: 1px solid var(--linie); border-radius: 8px; }
 .a-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.8rem; min-height: 3.4rem; margin: 0; padding: 0.45rem 0.9rem; border-top: 1px solid var(--linie); }
 .a-list li:first-child { border-top: 0; }
-.a-list li > a { font-weight: 600; }
+.a-list li > a { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .a-list .p-hint { margin: 0; }
 .a-list .a-actions { margin-left: auto; gap: 0.1rem 1rem; }
 .a-list .p-link { min-height: 2rem; font-size: 0.9rem; color: var(--tinte-2); }
