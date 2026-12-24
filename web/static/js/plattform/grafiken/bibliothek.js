@@ -13,6 +13,7 @@ const PATIENCE = 250; // Millisekunden nach dem letzten Buchstaben
 const SLOW = 500; // Dauert eine Suche länger, steht da, dass sie läuft
 const BEST = 6;
 const NEAR = 3;
+const SHARE = 1 / 3; // So viel der Punkte der besten braucht eine Grafik, damit auch sie passt. Sonst käme mit, was nur das Wort «AHV» enthält
 
 const heading = document.querySelector("main h1");
 const list = document.querySelector("[data-liste]");
@@ -54,16 +55,19 @@ function byWords(text) {
 
 /**
  * Die Grafiken zu einer Frage, die beste zuerst. Die Suche der ganzen Seite versteht ganze Fragen, Alltagswörter und Tippfehler. Passt ihr nichts gut
- * genug, schweigt sie. Hier kommen dann die besten ihrer Rangfolge, und die Seite sagt, dass es nur die nächsten sind.
+ * genug, schweigt sie. Hier kommen dann die ersten ihrer Rangfolge, und die Seite sagt, dass es nur die nächsten sind.
  * @returns {Promise<{ names: string[], how: "fits" | "near" | "words" }>} near: Nichts passt, diese kommen der Frage am nächsten. words: ohne die Suche
  */
 async function find(text) {
   const search = await siteSearch();
   if (!search) return { names: byWords(text).slice(0, BEST), how: "words" };
-  const here = (ids) => ids.map((id) => id.replace("grafiken.", "")).filter((name) => cards.has(name));
-  const names = here((await search.searchSite(text, "", { kinds: ["chart"], count: BEST })).map((hit) => hit.id));
-  if (names.length) return { names, how: "fits" };
-  return { names: here(search.ranked(text).map(({ place }) => place.id)).slice(0, NEAR), how: "near" };
+  const found = search
+    .ranked(text)
+    .map(({ place, score }) => ({ name: place.id.replace("grafiken.", ""), score }))
+    .filter(({ name }) => cards.has(name));
+  const fits = (await search.searchSite(text, "", { kinds: ["chart"], count: 1 })).length > 0;
+  const chosen = fits ? found.filter(({ score }) => score >= found[0].score * SHARE).slice(0, BEST) : found.slice(0, NEAR);
+  return { names: chosen.map(({ name }) => name), how: fits ? "fits" : "near" };
 }
 
 async function start() {

@@ -137,9 +137,15 @@ export const CHARTS = [
   shelf("Merken: Knopf ohne Titel", 't("merken.fuer", { wort: text.textContent, titel: title })', "text.textContent"),
   // ---- Bibliothek
   library("Bibliothek: alte Antwort überschreibt neue", "    if (mine !== round) return;\n", ""),
-  library("Bibliothek: nahe Fragen fehlen", "names: here(search.ranked(text).map(({ place }) => place.id)).slice(0, NEAR)", "names: []"),
-  library("Bibliothek: nahe Fragen gelten als Treffer", '.slice(0, NEAR), how: "near" }', '.slice(0, NEAR), how: "fits" }'),
-  library("Bibliothek: nahe Fragen ohne Ende", ".slice(0, NEAR)", ""),
+  library("Bibliothek: nahe Fragen fehlen", ": found.slice(0, NEAR);", ": [];"),
+  library("Bibliothek: nahe Fragen gelten als Treffer", 'how: fits ? "fits" : "near" }', 'how: "fits" }'),
+  library("Bibliothek: nahe Fragen ohne Ende", ": found.slice(0, NEAR);", ": found;"),
+  library("Bibliothek: was kaum passt, gilt auch als Treffer", "found.filter(({ score }) => score >= found[0].score * SHARE)", "found"),
+  library(
+    "Bibliothek: fremde Stellen aus der Suche",
+    "    .filter(({ name }) => cards.has(name));\n  const fits",
+    "    .filter(Boolean);\n  const fits",
+  ),
   library(
     "Bibliothek: findet sie nichts, ist die Seite leer",
     "const nothing = result.names !== null && !chosen.length && !state.picked;",
