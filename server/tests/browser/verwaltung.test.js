@@ -687,6 +687,8 @@ test("jemanden sperren: suchen, Grund nennen, zweiter Faktor", async () => {
   await page.see("Private Entwürfe und Notizen sieht das Team nie.");
   await page.see("gestohlen? Zuerst «Konto sperren».");
   await page.press("Konto sperren");
+  await page.see("Er geht wörtlich in die Mail an die Person");
+  assert.equal(page.fieldOf("Grund, ohne Namen").maxLength, 400);
   await page.press("Konto sperren");
   await page.see("Bitte nennen Sie einen Grund.");
   await page.fill("Grund, ohne Namen", "Laptop gestohlen");

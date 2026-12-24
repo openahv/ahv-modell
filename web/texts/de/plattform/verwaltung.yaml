@@ -237,6 +237,7 @@ person.rat: "Laptop, Telefon oder Konto gestohlen? Zuerst «Konto sperren». All
 person.rat_gesperrt: "Hatte jemand Fremdes Zugang, setzen Sie zuerst den Zugang zurück. Sonst heben Sie die Sperre auf, sobald Sie sicher sind, wer es ist."
 person.grund: "Grund, ohne Namen"
 person.grund_satz: "Er steht drei Jahre im Protokoll, und die Person kann ihn lesen."
+person.grund_satz_mail: "Er geht wörtlich in die Mail an die Person und steht drei Jahre im Protokoll. Bitte keine Namen, und nicht, wer gemeldet hat."
 person.grund_fehlt: "Bitte nennen Sie einen Grund."
 person.gemacht: "Gemacht. Es steht im Protokoll."
 person.schon_so: "Das ist schon so."
