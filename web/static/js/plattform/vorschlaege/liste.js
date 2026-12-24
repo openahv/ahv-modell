@@ -55,7 +55,7 @@ function show({ t, place }) {
     "select",
     {},
     el("option", { value: "" }, t("filter.alle")),
-    SPEAKS.map((one) => el("option", { value: one }, t(`filter.spricht_${one}`))),
+    SPEAKS.map((one) => el("option", { value: one }, t(`stimme.${one}`))),
   );
   const since = el("input", { type: "checkbox" });
   // Zu, damit auf dem Handy die Vorschläge bald kommen. Die Liste der Regler lädt erst, wenn jemand aufklappt.

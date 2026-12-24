@@ -86,18 +86,26 @@ function build(data, { item, onDone, onChange, level }) {
   function editionRow(edition) {
     const rule = rules.find(({ id }) => id === edition.reason_code);
     const n = { nummer: edition.number };
-    const ended = edition.state === "withdrawn" && !edition.published_at ? "fassung.zurueckgenommen" : `fassung.${edition.state}`;
+    const isTakenBack = edition.state === "withdrawn" && !edition.published_at;
     const dates = [
       edition.published_at
         ? t("fassung.erschienen", { datum: formatDay(edition.published_at) })
         : t("fassung.eingereicht", { datum: formatDay(edition.submitted_at) }),
-      edition.ended_at ? t(`fassung.beendet_${edition.state}`, { datum: formatDay(edition.ended_at) }) : null,
+      edition.ended_at ? t(`beendet.${edition.state}`, { datum: formatDay(edition.ended_at) }) : null,
       edition.state === "waiting" && edition.answer_by ? t("fassung.antwort", { datum: formatDay(edition.answer_by) }) : null,
     ].filter(Boolean);
     return el(
       "li",
       {},
-      el("p", {}, el("strong", {}, t("fassung.name", n)), ": ", t(ended), ". ", dates.join(", ")),
+      el(
+        "p",
+        {},
+        el("strong", {}, t("fassung.name", n)),
+        ": ",
+        isTakenBack ? t("fassung.zurueckgenommen") : t(`fassung.${edition.state}`),
+        ", ",
+        dates.join(", "),
+      ),
       edition.reason ? el("p", {}, t("fassung.grund", { grund: edition.reason })) : null,
       rule ? el("p", {}, el("a", { href: rule.link }, t("fassung.regel", { regel: rule.name }))) : null,
       edition.can_object_until ? el("p", { class: "p-hint" }, t("fassung.einspruch", { datum: formatDay(edition.can_object_until) })) : null,
@@ -130,7 +138,7 @@ function build(data, { item, onDone, onChange, level }) {
     clear(editions);
     if (!doc.editions.length) return;
     editions.append(
-      heading(t("fassungen.titel"), { tabindex: -1 }),
+      heading(t("fassung.frueher"), { tabindex: -1 }),
       el("ul", { class: "e-editions" }, doc.editions.map(editionRow)),
       ...(live
         ? [
@@ -199,7 +207,7 @@ function build(data, { item, onDone, onChange, level }) {
   const form = el(
     "form",
     { novalidate: true },
-    card(t("sehen.titel"), seen),
+    card(t("ansicht.titel"), seen),
     card(t("leer.titel"), gaps),
     card(t("wer.titel"), who, behalf),
     card(t("worte.titel"), summaryField, changeField),
@@ -210,9 +218,9 @@ function build(data, { item, onDone, onChange, level }) {
 
   function paintSeen() {
     clear(seen).append(
-      el("p", {}, t("sehen.karte")),
-      el("div", { dataset: { field: "title" } }, el("p", {}, `${t("sehen.titel_feld")}: `, el("strong", {}, doc.title)), fieldError()),
-      el("p", {}, el("a", { href: workplace(item, "/text"), target: "_blank" }, t("sehen.vorschau"))),
+      el("p", {}, t("ansicht.karte")),
+      el("div", { dataset: { field: "title" } }, el("p", {}, `${t("ansicht.titel_feld")}: `, el("strong", {}, doc.title)), fieldError()),
+      el("p", {}, el("a", { href: workplace(item, "/text"), target: "_blank" }, t("ansicht.vorschau"))),
     );
   }
 
@@ -325,7 +333,7 @@ function build(data, { item, onDone, onChange, level }) {
             el(
               "ul",
               {},
-              because.filter((one) => REASONS.has(one)).map((one) => el("li", {}, t(`dann.weil_${one}`))),
+              because.filter((one) => REASONS.has(one)).map((one) => el("li", {}, t(`weil.${one}`))),
             ),
             place ? el("p", {}, queueText(place)) : answerBy ? el("p", {}, t("dann.bis", { datum: formatDay(answerBy) })) : null,
           ].filter(Boolean)

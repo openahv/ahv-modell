@@ -27,7 +27,7 @@ async function report(spot) {
   const { openHelp } = await import("../hilfe/fenster.js"); // lädt erst, wenn es jemand braucht
   openHelp("report", spot);
 }
-const reportLink = (ctx, spot) => el("button", { type: "button", class: "p-link v-screen", onclick: () => report(spot) }, ctx.t("melden"));
+const reportLink = (ctx, spot) => el("button", { type: "button", class: "p-link v-screen", onclick: () => report(spot) }, ctx.t("vorschlag.melden"));
 
 const section = (title, ...body) => el("section", { class: "v-section" }, el("h2", {}, title), body);
 const table = (caption, head, rows) =>
@@ -70,13 +70,13 @@ function details(ctx, result) {
   const without = (year, run = "base") => fundMonths(result, year, run, { law: true });
   const difference = (year) => {
     const [mine, law] = [fundMonths(result, year), without(year)];
-    return mine === null || law === null ? t("keine") : t("monate", { zahl: formatSigned(mine - law, 1) });
+    return mine === null || law === null ? t("vorschlag.nicht_gerechnet") : t("vorschlag.monate", { zahl: formatSigned(mine - law, 1) });
   };
   const fund = section(
     t("fonds.titel"),
     table(
       t("fonds.tabelle"),
-      [t("tabelle.jahr"), t("bild.mit"), t("bild.ohne"), t("fonds.unterschied")],
+      [t("spalte.jahr"), t("verlaufsbild.mit"), t("verlaufsbild.ohne"), t("fonds.unterschied")],
       TABLE_YEARS.map((year) => [year, cell(fundMonths(result, year)), cell(without(year)), difference(year)]),
     ),
     el("p", { class: "klein" }, t("fonds.gerundet")),
@@ -87,22 +87,27 @@ function details(ctx, result) {
     ANSWER_YEARS.map((year) =>
       table(
         t("sicher.tabelle", { jahr: year }),
-        [t("sicher.bevoelkerung"), t("bild.mit"), t("bild.ohne")],
+        [t("sicher.bevoelkerung"), t("verlaufsbild.mit"), t("verlaufsbild.ohne")],
         RUNS.map((run) => [t(`sicher.${run}`), cell(fundMonths(result, year, run)), cell(without(year, run))]),
       ),
     ),
   );
   const pays = section(
-    t("zahlt.titel"),
-    result?.who_pays ? whoPays(result.who_pays, { sum: true, large: true }) : el("p", {}, t("keine")),
-    el("p", {}, t("zahlt.weitergabe")),
-    el("p", {}, t("zahlt.rentenalter")),
+    t("last.titel"),
+    result?.who_pays ? whoPays(result.who_pays, { sum: true, large: true }) : el("p", {}, t("vorschlag.nicht_gerechnet")),
+    el("p", {}, t("last.weitergabe")),
+    el("p", {}, t("last.rentenalter")),
   );
   const pension = result?.pension?.["2050"];
-  const money = (value) => (value === null || value === undefined ? t("keine") : t("rente.franken", { zahl: formatNumber(value) }));
+  const money = (value) =>
+    value === null || value === undefined ? t("vorschlag.nicht_gerechnet") : t("rente.franken", { zahl: formatNumber(value) });
   const rent = section(
     t("rente.titel"),
-    table(t("rente.tabelle"), [t("tabelle.jahr"), t("bild.mit"), t("bild.ohne")], [["2050", money(pension?.with), money(pension?.without)]]),
+    table(
+      t("rente.tabelle"),
+      [t("rente.jahr"), t("verlaufsbild.mit"), t("verlaufsbild.ohne")],
+      [["2050", money(pension?.with), money(pension?.without)]],
+    ),
     el("p", { class: "klein" }, t("rente.hinweis")),
   );
   return [fund, sure, pays, rent];
@@ -115,7 +120,7 @@ const aloneMonths = (effect, year) => {
   const value = effect?.by_year[year];
   return value === null || value === undefined ? null : monthsOf(value);
 };
-const aloneText = (t, value) => (value === null ? t("keine") : t("monate", { zahl: formatSigned(value, 1) }));
+const aloneText = (t, value) => (value === null ? t("vorschlag.nicht_gerechnet") : t("vorschlag.monate", { zahl: formatSigned(value, 1) }));
 
 function wordsFor(ctx, content, ids) {
   return settingWords(ctx.t2, ctx.known, ctx.uncertain, content.settings.values, ids).filter(({ measure }) => measure);
@@ -141,8 +146,12 @@ function measureCard(ctx, content, { title, ids, effect }) {
       entry(
         t("massnahme.weg"),
         legal
-          ? [t(`weg.kurz_${legal.path}`), legal.articles.length ? `: ${legal.articles.join(" · ")}` : "", legal.unclear ? ` ${t("weg.offen")}` : ""]
-          : t("keine"),
+          ? [
+              t(`wegkurz.${legal.path}`),
+              legal.articles.length ? `: ${legal.articles.join(" · ")}` : "",
+              legal.unclear ? ` ${t("brauchtes.offen")}` : "",
+            ]
+          : t("vorschlag.nicht_gerechnet"),
       ),
       none
         ? entry(t("massnahme.wirkung"), t("massnahme.keine_wirkung"))
@@ -256,19 +265,19 @@ const person = (ctx, doc) =>
   el(
     "section",
     { class: "v-section v-screen" },
-    el("h2", {}, ctx.t("person.titel")),
+    el("h2", {}, ctx.t("vonwem.titel")),
     byline(doc.author),
-    el("p", { class: "klein" }, ctx.t("person.bestaetigt")),
-    el("h3", {}, ctx.t("person.interessen")),
+    el("p", { class: "klein" }, ctx.t("vonwem.bestaetigt")),
+    el("h3", {}, ctx.t("vonwem.interessen")),
     !doc.interests
-      ? el("p", {}, ctx.t("person.offen"))
+      ? el("p", {}, ctx.t("vonwem.offen"))
       : doc.interests.length
         ? el(
             "ul",
             {},
             doc.interests.map((entry) => interestLine(ctx, entry)),
           )
-        : el("p", {}, ctx.t("person.keine")),
+        : el("p", {}, ctx.t("vonwem.keine")),
   );
 
 // ---- Zitieren, CSV, Fassungen ------------------------------------------------------------------------------------------------------------------
@@ -296,7 +305,7 @@ export function csvText(ctx, doc) {
   const { t } = ctx;
   const { result } = doc;
   const { from, to } = result.runs.base.years;
-  const number = (value) => (value === null || value === undefined ? t("keine") : String(value));
+  const number = (value) => (value === null || value === undefined ? t("vorschlag.nicht_gerechnet") : String(value));
   const columns = [
     ...RUNS.map((run) => [`ohne_${t(`sicher.${run}`)}`, (year) => fundMonths(result, year, run, { law: true })]),
     ...RUNS.map((run) => [`mit_${t(`sicher.${run}`)}`, (year) => fundMonths(result, year, run)]),
@@ -380,7 +389,7 @@ function cite(ctx, doc) {
       "div",
       { class: "p-buttons" },
       el("button", { type: "button", class: "knopf-leise", onclick: () => copyText(text, t("zitat.kopiert")) }, t("zitat.kopieren")),
-      el("button", { type: "button", class: "knopf-leise", onclick: () => window.print() }, t("drucken")),
+      el("button", { type: "button", class: "knopf-leise", onclick: () => window.print() }, t("vorschlag.drucken")),
       doc.result ? el("button", { type: "button", class: "knopf-leise", onclick: () => download(ctx, doc) }, t("csv.knopf")) : null,
     ),
     el("h3", {}, t("fassungen.titel")),
@@ -404,17 +413,17 @@ function cite(ctx, doc) {
     el(
       "p",
       { class: "klein" },
-      t("lizenz"),
+      t("vorschlag.lizenz"),
       " ",
       doc.result
-        ? t("stand", {
+        ? t("vorschlag.stand", {
             daten: formatDay(doc.result.model.data_as_of),
             tag: formatDay(doc.result.computed_at),
             modell: doc.result.model.version,
             stand: doc.result.model.commit.slice(0, 7),
           })
-        : t("keine"),
-      doc.same_with && doc.same_with.version !== doc.result.model.version ? ` ${t("stand.gleich", { modell: doc.same_with.version })}` : "",
+        : t("vorschlag.nicht_gerechnet"),
+      doc.same_with && doc.same_with.version !== doc.result.model.version ? ` ${t("vorschlag.stand_gleich", { modell: doc.same_with.version })}` : "",
     ),
   );
 }
@@ -442,7 +451,7 @@ function comparison(ctx, doc) {
             whoPays(result.who_pays, { sum: true, scale }),
             PERIODS.map((period) => el("p", { class: "klein" }, `${t(`traeger.${period}`)}: ${payersText(t, result.who_pays[period])}`)),
           ]
-        : el("p", {}, t("keine")),
+        : el("p", {}, t("vorschlag.nicht_gerechnet")),
     );
   return el(
     "section",
@@ -462,7 +471,7 @@ function head(ctx, doc) {
   const { author } = doc;
   const name = author.handle ? el("a", { href: `/person/${author.handle}` }, author.name) : author.name;
   const speaks = author.speaks_for ? t("absender.fuer", { name: author.speaks_for }) : t("absender.eigener_name");
-  return el("p", { class: "v-from" }, t("von"), " ", el("strong", {}, name), `, ${speaks}. ${t("nicht_von_uns")}`);
+  return el("p", { class: "v-from" }, t("vorschlag.von"), " ", el("strong", {}, name), `, ${speaks}. ${t("vorschlag.nicht_von_uns")}`);
 }
 
 function bands(ctx, doc) {
@@ -488,29 +497,37 @@ export function proposalView(ctx, doc) {
   document.querySelector("main .v-back")?.remove();
   heading.textContent = doc.title;
   heading.before(head(ctx, doc));
-  document.title = t("reiter", { name: doc.author.name, titel: doc.title });
+  document.title = t("vorschlag.reiter", { name: doc.author.name, titel: doc.title });
   const url = addressOf(doc.code, doc.edition);
   const years = result?.runs.base.years;
   const months = (run, law) => Array.from({ length: years.to - years.from + 1 }, (_, index) => fundMonths(result, years.from + index, run, { law }));
   const model = result?.model;
   return [
     bands(ctx, doc),
-    fourAnswers({ t, words: ctx.words }, { summary: doc.summary, content, result, known: ctx.known }),
-    el("p", { class: "v-check" }, t("pruefung")),
     el(
       "div",
-      { class: "p-buttons" },
-      el("a", { class: "knopf", href: calculatorAddress(ctx.known, content, isDraft ? null : `${doc.code}/${doc.edition}`) }, t("knopf.rechner")),
-      isDraft ? null : el("a", { class: "knopf-leise", href: `/vergleich#${doc.code}` }, t("knopf.vergleich")),
-      isDraft
-        ? null
-        : el(
-            "button",
-            { type: "button", class: "knopf-leise", onclick: () => openShare(t, { name: doc.author.name, title: doc.title, url }) },
-            t("knopf.teilen"),
-          ),
+      { class: "v-top" },
+      el(
+        "div",
+        {},
+        fourAnswers({ t, words: ctx.words }, { summary: doc.summary, content, result, known: ctx.known }),
+        el("p", { class: "v-check" }, t("vorschlag.pruefung")),
+        el(
+          "div",
+          { class: "p-buttons" },
+          el("a", { class: "knopf", href: calculatorAddress(ctx.known, content, isDraft ? null : `${doc.code}/${doc.edition}`) }, t("knopf.rechner")),
+          isDraft ? null : el("a", { class: "knopf-leise", href: `/vergleich#${doc.code}` }, t("knopf.vergleich")),
+          isDraft
+            ? null
+            : el(
+                "button",
+                { type: "button", class: "knopf-leise", onclick: () => openShare(t, { name: doc.author.name, title: doc.title, url }) },
+                t("knopf.teilen"),
+              ),
+        ),
+      ),
+      result ? trendPicture(t, years, months("base", false), months("base", true)) : el("p", {}, t("verlaufsbild.fehlt")),
     ),
-    result ? trendPicture(t, years, months("base", false), months("base", true)) : el("p", {}, t("bild.fehlt")),
     el("div", { class: "v-screen" }, details(ctx, result)),
     changes(ctx, content, result),
     comparison(ctx, doc),
@@ -526,7 +543,9 @@ export function proposalView(ctx, doc) {
       el(
         "p",
         {},
-        model ? t("druck.stand", { modell: model.version, stand: model.commit.slice(0, 7), daten: formatDay(model.data_as_of) }) : t("keine"),
+        model
+          ? t("druck.stand", { modell: model.version, stand: model.commit.slice(0, 7), daten: formatDay(model.data_as_of) })
+          : t("vorschlag.nicht_gerechnet"),
       ),
     ),
   ];

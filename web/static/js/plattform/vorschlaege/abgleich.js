@@ -2,19 +2,19 @@
 // falsch, hier oder in der Datenbank. Dann steht es da, und ein Klick meldet es.
 
 import { formatNumber } from "../../format.js";
-import { call, newId } from "../api.js";
+import { call, isPreview, newId } from "../api.js";
 import { announce, clear, el, errorText } from "../bausteine.js";
 import { currentModel } from "../modell.js";
 import { textsOf } from "../texte.js";
 import { monthsOf } from "../zahlen.js";
 
 const TOLERANCE = 1e-9; // relativ, wie bei der Eichung
-
-const isClose = (one, other) =>
-  one === other || (one !== null && other !== null && Math.abs(one - other) <= TOLERANCE * Math.max(1, Math.abs(other)));
+const ROUNDED = 1e-4; // Die Beispiele der Vorschau sind auf vier Stellen gerundet, damit sie klein bleiben
 
 /** Die erste Zahl, die abweicht. Reihen, die nur auf einer Seite stehen, zählen nicht, denn das Ergebnis behält weniger als der Rechner. */
-function firstDifference(run, kept) {
+export function firstDifference(run, kept, tolerance = TOLERANCE) {
+  const isClose = (one, other) =>
+    one === other || (one !== null && other !== null && Math.abs(one - other) <= tolerance * Math.max(1, Math.abs(other)));
   const shift = kept.years.from - run.years.from;
   let compared = 0;
   for (const [quantity, values] of Object.entries(kept.yearly)) {
@@ -35,7 +35,7 @@ function firstDifference(run, kept) {
  * Vergleicht einen Lauf im Rechner mit dem, was zu einem veröffentlichten Vorschlag abgelegt ist.
  * @param {string} code Kennung des Vorschlags, «K7M2QX» oder mit Fassung «K7M2QX/2»
  * @param {{ years: { from: number }, yearly: Record<string, (number | null)[]> }} run Lauf mit der unveränderten Einstellung des Vorschlags (Form Run)
- * @returns {Promise<{ same: boolean, stored: object | null, sameModel: boolean, difference: object | null, version: string, edition: number }>}
+ * @returns {Promise<{ same: boolean, stored: object | null, sameModel: boolean, difference: object | null, model: object | null, edition: number }>}
  *   stored: der abgelegte Lauf mit derselben Einstellung. sameModel: false heisst, das Modell ist seither ein anderes. Dann darf es abweichen
  * @throws {ApiError} wenn man den Vorschlag nicht mehr sieht oder das Netz fehlt
  */
@@ -48,10 +48,12 @@ export async function compareWithStored(code, run) {
   const kept = [result_now, result].find((one) => one?.model.commit === commit) ?? result_now ?? result;
   // Mit eigenen Annahmen der Person steht ihr eigener Lauf im Rechner, sonst der mit den Annahmen des Bundesrats
   const stored = kept?.runs.own ?? kept?.runs.base ?? null;
-  if (!stored) return { same: false, stored: null, sameModel: false, difference: null, version: "", edition };
-  const difference = firstDifference(run, stored);
-  return { same: difference === null, stored, sameModel: kept.model.commit === commit, difference, version: kept.model.version, edition };
+  if (!stored) return { same: false, stored: null, sameModel: false, difference: null, model: null, edition };
+  const difference = firstDifference(run, stored, isPreview() ? ROUNDED : TOLERANCE);
+  return { same: difference === null, stored, sameModel: kept.model.commit === commit, difference, model: kept.model, edition };
 }
+
+const named = ({ version, commit }) => `${version} (${commit.slice(0, 7)})`;
 
 // In Monaten, sonst genau. Sieht man gerundet keinen Unterschied, steht die ganze Zahl da.
 function shown(t, { quantity, here, stored }) {
@@ -79,9 +81,10 @@ export async function showComparison(host, code, run) {
     clear(host).append(el("p", { class: "p-hint", role: "status" }, t("abgleich.geht_nicht"), " ", errorText(error)));
     return;
   }
-  const { same, sameModel, difference, version, edition } = found;
+  const { same, sameModel, difference, model, edition } = found;
   if (same || !sameModel) {
-    const text = same ? t("abgleich.gleich") : t("abgleich.neues_modell", { alt: version || t("abgleich.keine"), neu: today });
+    const other = model ? t("abgleich.neues_modell", { alt: named(model), neu: named({ version: today, commit }) }) : t("abgleich.ohne");
+    const text = same ? t("abgleich.gleich") : other;
     clear(host).append(el("p", { class: "p-hint", role: "status" }, text));
     return;
   }

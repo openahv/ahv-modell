@@ -12,9 +12,23 @@
   overflow-wrap: anywhere;
 }
 [data-platz] {
-  max-width: 46rem;
   min-width: 0;
   overflow-wrap: break-word;
+}
+[data-platz] > :not(.v-top) {
+  max-width: 46rem;
+}
+/* Antworten und Bild nebeneinander, sobald es Platz hat */
+.v-top > * {
+  min-width: 0;
+}
+@media (min-width: 62rem) {
+  .v-top {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: 0 2.5rem;
+    align-items: start;
+  }
 }
 .v-band {
   margin: 0.6rem 0;
@@ -40,11 +54,31 @@
 .v-answers p {
   margin: 0 0 0.35rem;
 }
-.v-span {
-  display: block;
+.v-effect {
+  width: 100%;
+  border-collapse: collapse;
 }
-.v-range {
-  display: block;
+.v-effect caption {
+  padding: 0 0 0.15rem;
+  text-align: left;
+}
+.v-effect :is(th, td) {
+  padding: 0.1rem 0 0.1rem 0.6rem;
+  border: 0;
+  background: none;
+  font-weight: 400;
+  text-align: right;
+  vertical-align: top;
+}
+.v-effect td {
+  white-space: nowrap;
+}
+.v-effect tr > :first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.v-effect td strong {
+  font-size: 1.15em;
 }
 .v-late {
   font-weight: 600;

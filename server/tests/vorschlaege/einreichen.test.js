@@ -74,7 +74,7 @@ test("nur der Text ist neu: Die Fassung erscheint sofort", async () => {
 test("ein neuer Titel wartet, mit Grund und Frist, und die alte Fassung bleibt öffentlich", async () => {
   const page = await changed(newTitle);
   await page.see("Die Fassung erscheint nicht sofort.");
-  await page.see(WORDS["dann.weil_title"]);
+  await page.see(WORDS["weil.title"]);
   await page.see("Sie bekommen bis");
   await fill(page);
   await page.press("Einreichen");
@@ -90,7 +90,7 @@ test("ein neuer Vorschlag wartet, ohne das Feld «Was ist neu?»", async () => {
     },
     { hash: "#M4XQ8T", code: "M4XQ8T" },
   );
-  await page.see(WORDS["dann.weil_new"]);
+  await page.see(WORDS["weil.new"]);
   await page.see("Nur Sie können das lesen.");
   await page.see("Das Ziel fehlt.");
   await page.see("Es ist keine Massnahme beschrieben.");
@@ -107,7 +107,7 @@ test("jeder Grund zum Warten hat einen Satz", async (t) => {
   const all = ["new", "title", "person", "numbers", "after_decision", "open_report"];
   tweak(t, (doc) => ({ ...doc, next_edition: { waits: true, because: all, answer_by: "2027-06-05T08:00:00.000Z" } }));
   const page = await open();
-  for (const reason of all) await page.see(WORDS[`dann.weil_${reason}`]);
+  for (const reason of all) await page.see(WORDS[`weil.${reason}`]);
 });
 
 test("Platz in der Reihe, und eine wartende Fassung verliert ihn", async (t) => {
@@ -206,7 +206,7 @@ test("ein anderes Fenster hat gespeichert: Die Eingaben bleiben, neu laden und n
   await page.press("Veröffentlichen");
   await page.see(WORDS["fehler.geaendert"]);
   await page.press("Neu laden");
-  await page.see(WORDS["dann.weil_title"]);
+  await page.see(WORDS["weil.title"]);
   await page.see("Neuer Titel");
   assert.equal(page.fieldOf("Zusammenfassung").value, "Meine eigenen Worte.");
   assert.equal(page.fieldOf("Was ist neu?").value, "Mehr erklärt.");

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { openPage, refuse } from "../hilfe/seite.js";
 
-const { showComparison, compareWithStored } = await import("../../../web/static/js/plattform/vorschlaege/abgleich.js");
+const { showComparison, compareWithStored, firstDifference } = await import("../../../web/static/js/plattform/vorschlaege/abgleich.js");
 const { HANDLERS } = await import("../../../web/static/js/plattform/attrappe.js");
 const { MODEL, PROPOSALS } = await import("../../../web/static/js/plattform/beispiele.js");
 
@@ -102,7 +102,7 @@ test("ein neueres Modell darf anders rechnen: Das steht da, und niemand muss etw
     return { code, kind: "proposal", state: "public", title, content, result, result_now: null, edition: 1 };
   });
   const page = await shown(runOf(offBy(1.01)));
-  await page.see("ist mit dem Modell 1.9.0 gerechnet");
+  await page.see("ist mit dem Modell 1.9.0 (bbbbbbb) gerechnet");
   page.hides("Unterschied melden");
 });
 
@@ -122,6 +122,13 @@ test("sieht man den Vorschlag nicht mehr, rechnet man weiter und liest, dass der
   const page = await shown(runOf());
   await page.see("liess sich nicht prüfen");
   page.hides("Unterschied melden");
+});
+
+test("ausserhalb der Vorschau gilt dieselbe Genauigkeit wie bei der Eichung", () => {
+  const kept = { years: { from: 2025 }, yearly: { fund_ratio: [100, 200] } };
+  const run = (value) => ({ years: { from: 2025 }, yearly: { fund_ratio: [100, value] } });
+  assert.equal(firstDifference(run(200 + 1e-8), kept), null);
+  assert.equal(firstDifference(run(200 + 1e-6), kept).year, 2026);
 });
 
 test("ein Lauf ohne gemeinsame Reihe gilt nie als gleich", async () => {

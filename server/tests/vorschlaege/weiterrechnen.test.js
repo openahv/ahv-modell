@@ -44,7 +44,7 @@ async function calculator(address) {
   document.body.append(dialog); // gehört zu jeder Seite mit Zahlen
   await kern.start();
   const main = document.querySelector("main");
-  main.replaceChildren(document.createElement("h1"));
+  main.replaceChildren(Object.assign(document.createElement("div"), { id: "rechner" }));
   const { start } = await import("../../../web/static/js/plattform/vorschlaege/weiterrechnen.js");
   const said = start(url.searchParams.get("vorschlag"), url.hash);
   const kernel = new Rechenkern(() => {});

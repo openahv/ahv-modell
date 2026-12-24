@@ -47,7 +47,7 @@ export function trendPicture(t, years, mine, law) {
       })
       .join("");
   };
-  const picture = shape("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, class: "v-chart", role: "img", "aria-label": t("bild.lesen") });
+  const picture = shape("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, class: "v-chart", role: "img", "aria-label": t("verlaufsbild.lesen") });
   for (let value = low; value <= high; value += step) {
     picture.append(
       shape("line", { x1: LEFT, x2: WIDTH - RIGHT, y1: y(value), y2: y(value), class: value === 0 ? "v-zero" : "v-grid" }),
@@ -65,25 +65,25 @@ export function trendPicture(t, years, mine, law) {
   return el(
     "figure",
     { class: "v-figure" },
-    el("figcaption", {}, el("strong", {}, t("bild.titel")), " ", el("span", { class: "klein" }, t("bild.einheit"))),
+    el("figcaption", {}, el("strong", {}, t("verlaufsbild.titel")), " ", el("span", { class: "klein" }, t("verlaufsbild.einheit"))),
     picture,
-    el("ul", { class: "v-legend" }, key("mine", t("bild.mit")), key("law", t("bild.ohne"))),
+    el("ul", { class: "v-legend" }, key("mine", t("verlaufsbild.mit")), key("law", t("verlaufsbild.ohne"))),
     el(
       "div",
       { class: "nur-vorlesen" },
       el(
         "table",
         {},
-        el("caption", {}, t("bild.titel")),
+        el("caption", {}, t("verlaufsbild.titel")),
         el(
           "thead",
           {},
           el(
             "tr",
             {},
-            el("th", { scope: "col" }, t("tabelle.jahr")),
-            el("th", { scope: "col" }, t("bild.mit")),
-            el("th", { scope: "col" }, t("bild.ohne")),
+            el("th", { scope: "col" }, t("spalte.jahr")),
+            el("th", { scope: "col" }, t("verlaufsbild.mit")),
+            el("th", { scope: "col" }, t("verlaufsbild.ohne")),
           ),
         ),
         el(

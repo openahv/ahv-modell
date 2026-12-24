@@ -7,7 +7,7 @@ import { openPage, preview } from "../hilfe/seite.js";
 const web = new URL("../../../web/", import.meta.url);
 const { HANDLERS, Refusal } = await import(new URL("static/js/plattform/attrappe.js", web));
 const { PROPOSALS } = await import(new URL("static/js/plattform/beispiele.js", web));
-const { monthsInWords } = await import(new URL("static/js/plattform/bausteine.js", web));
+const { formatMonths } = await import(new URL("static/js/plattform/zahlen.js", web));
 const { readSettings } = await import(new URL("static/js/einstellung.js", web));
 
 const [ONE] = PROPOSALS; // K7M2QX mit zwei Fassungen
@@ -31,6 +31,7 @@ function answerWith(t, change, id = "getPublished") {
   t.mock.method(HANDLERS, id).mock.mockImplementation((request) => change(structuredClone(real(request)), request));
 }
 const open = (hash = "/K7M2QX", more = {}) => openPage("vorschlag", { hash, files: FILES, ...more });
+const effectRows = () => [...document.querySelectorAll(".v-effect tr")].map((row) => [...row.children].map((cell) => cell.textContent));
 const main = () => document.querySelector("main").textContent.replace(/\s+/g, " ");
 const months = (result, year, run = "base", set = "runs") => result[set][run].yearly.fund_ratio[year - 2025] * 0.12;
 
@@ -38,13 +39,15 @@ test("vier Antworten: die Zahlen Ende 2050 und 2070 stimmen mit dem Ergebnis üb
   const page = await open();
   await page.see("Vorschlag von Beispielperson A, in eigenem Namen. Nicht von OpenAHV.");
   for (const question of ["Was?", "Wirkung?", "Wer zahlt?", "Was braucht es?"]) assert.ok(main().includes(question), question);
-  for (const year of [2050, 2070]) {
-    assert.ok(main().includes(`Ende ${year} mit dem Vorschlag: ${monthsInWords(months(ONE.result, year))}.`));
-    assert.ok(main().includes(`Ohne Änderung: ${monthsInWords(months(ONE.result, year, "base", "without"))}.`));
-    assert.ok(main().includes(`Bei tiefer Bevölkerung: ${monthsInWords(months(ONE.result, year, "low"))}.`));
-    assert.ok(main().includes(`Bei hoher: ${monthsInWords(months(ONE.result, year, "high"))}.`));
-  }
-  assert.ok(main().includes("2030 bis 2050: mehr tragen Konsum 2,1, Arbeitnehmende 1,2, Arbeitgeber 1,2, Pensionierte 0,5."));
+  const inYears = (run, set) => [2050, 2070].map((year) => formatMonths(months(ONE.result, year, run, set)));
+  const [low, high] = [inYears("low"), inYears("high")];
+  assert.deepEqual(effectRows(), [
+    ["", "Ende 2050", "Ende 2070"],
+    ["mit dem Vorschlag", ...inYears("base")],
+    ["ohne Änderung", ...inYears("base", "without")],
+    ["mit Vorschlag, je nach Bevölkerung", `${low[0]} bis ${high[0]}`, `${low[1]} bis ${high[1]}`],
+  ]);
+  assert.ok(main().includes("2030 bis 2050: mehr tragen Konsum 2,1, Arbeitnehmende und Arbeitgeber je 1,2, Pensionierte 0,5."));
   assert.ok(main().includes("Eine Änderung der Verfassung."));
   assert.ok(main().includes("Das Modell ist bisher nur von KI geprüft, eine Prüfung durch Fachleute steht aus."));
   assert.equal(document.title, "Vorschlag von Beispielperson A: Die Kosten auf alle verteilen · OpenAHV");
@@ -77,8 +80,8 @@ test("null heisst «nicht gerechnet», nie 0", async (t) => {
     return doc;
   });
   const page = await open();
-  await page.see("Ende 2050 mit dem Vorschlag: nicht gerechnet.");
-  assert.ok(main().includes("Ende 2070 mit dem Vorschlag: nicht gerechnet."));
+  await page.see("nicht gerechnet");
+  assert.deepEqual(effectRows()[1], ["mit dem Vorschlag", "nicht gerechnet", "nicht gerechnet"]);
   assert.ok(main().includes("Allein, Ende 2050nicht gerechnet"));
 });
 
@@ -148,7 +151,7 @@ test("neues Modell und berichtigte Zahl: beide Ergebnisse nebeneinander", async 
   assert.ok(main().includes("Mit dem Modell 2.0.0, bei der Freigabe"));
   assert.ok(main().includes("Mit dem heutigen Modell 2.1.0"));
   assert.ok(main().includes("Ende 2050: reicht für 12 Monate."));
-  assert.ok(main().includes(`Ende 2050 mit dem Vorschlag: ${monthsInWords(months(ONE.result, 2050))}.`));
+  assert.equal(effectRows()[1][1], formatMonths(months(ONE.result, 2050)));
 });
 
 test("ein Vorschlag, der erst nach 2070 beginnt, sagt das", async (t) => {
@@ -218,7 +221,7 @@ test("Entwurf hinter geheimem Link: nicht gerechnet, kein Zitat, kein Teilen, To
   const page = await openPage("teilen", { hash: `#${token}`, files: FILES });
   await page.see("Entwurf. Nur wer den Link hat, sieht ihn. Nichts davon hat das Team geprüft oder nachgerechnet.");
   assert.equal(sent, token);
-  assert.ok(main().includes("Ende 2050 mit dem Vorschlag: nicht gerechnet."));
+  assert.deepEqual(effectRows()[1], ["mit dem Vorschlag", "nicht gerechnet", "nicht gerechnet"]);
   assert.ok(main().includes("Was braucht es?nicht gerechnet"));
   page.hides("Zitieren und Fassungen");
   assert.ok(![...document.querySelectorAll("main button")].some((node) => node.textContent === "Teilen"));

@@ -47,22 +47,22 @@ export async function start(spot, opened = location.hash) {
   const isSame = withoutVersion(opened) === withoutVersion(settingsOf(known, settings, ""));
   const place = el("div", {});
   document
-    .querySelector("main h1")
-    .after(
+    .getElementById("rechner")
+    .before(
       el(
         "div",
         { class: "hinweis" },
         el(
           "p",
           {},
-          t(isSame ? "weiter.aus" : "weiter.anders"),
+          t(isSame ? "herkunft.aus" : "herkunft.anders"),
           " ",
           el(
             "a",
             { href: `/vorschlag/${code}/${found.edition}` },
-            t("weiter.titel", { name: found.author.name, titel: found.title, nummer: found.edition }),
+            t("herkunft.titel", { name: found.author.name, titel: found.title, nummer: found.edition }),
           ),
-          `. ${t("weiter.nicht_von_uns")} ${isSame ? t("weiter.aendern") : ""}`,
+          `. ${t("herkunft.nicht_von_uns")} ${isSame ? t("herkunft.aendern") : ""}`,
         ),
         place,
       ),

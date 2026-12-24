@@ -2,12 +2,14 @@
 
 import { call } from "../api.js";
 import { el, patiently, startPage } from "../bausteine.js";
+import { interestInWords } from "../konten/interessen.js";
+import { textsOf } from "../texte.js";
 import { formatDay } from "../zahlen.js";
 import { cardOf, scaleOf, summaryWords } from "./karten.js";
 
 const nameFromAddress = () => /^\/person\/([a-z][a-z0-9-]{2,39}|[2-9A-Z]{6})\/?$/.exec(location.pathname)?.[1] ?? null;
 
-function show({ t, place }) {
+function show({ t, konten, place }) {
   const heading = document.querySelector("main h1");
   const host = el("div", {});
   place.append(host);
@@ -42,27 +44,13 @@ function show({ t, place }) {
     return el(
       "ul",
       {},
-      list.map((one) =>
-        el(
-          "li",
-          {},
-          el("strong", {}, t(`gruppe.${one.group}`)),
-          ": ",
-          [
-            one.organisation,
-            one.role,
-            typeof one.paid === "boolean" ? t(one.paid ? "profil.bezahlt" : "profil.ehrenamtlich") : null,
-            one.until ? t("profil.bis", { jahr: one.until }) : null,
-          ]
-            .filter(Boolean)
-            .join(", "),
-        ),
-      ),
+      list.map((one) => el("li", {}, el("strong", {}, konten(`gruppe.${one.group}`)), ": ", interestInWords(konten, one))),
     );
   }
 
   function person({ author, about, website, interests: bound, documents, words }) {
     heading.textContent = author.name;
+    document.title = t("profil.reiter", { name: author.name });
     const proposals = documents.filter((one) => one.kind === "proposal");
     const scale = scaleOf(proposals);
     const verification = author.verified_until
@@ -127,4 +115,4 @@ function show({ t, place }) {
 }
 
 const page = await startPage("vorschlaege-liste");
-if (page) show(page);
+if (page) show({ ...page, konten: await textsOf("konten") });

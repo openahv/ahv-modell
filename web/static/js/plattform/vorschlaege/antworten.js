@@ -7,7 +7,7 @@
 import { wordsOf } from "../arbeitsplatz/teile.js";
 import { el, monthsInWords } from "../bausteine.js";
 import { formatNumber } from "../../format.js";
-import { monthsOf, PAYERS, PERIODS } from "../zahlen.js";
+import { formatMonths, monthsOf, PAYERS, PERIODS } from "../zahlen.js";
 
 export const ANSWER_YEARS = [2050, 2070];
 const NOTABLE = 0.05; // Milliarden im Jahr, darunter rundet es auf null
@@ -21,7 +21,7 @@ export function fundMonths(result, year, run = "base", { law = false } = {}) {
 }
 
 /** «reicht für 12 Monate», «es fehlen 3 Monate» oder «nicht gerechnet». */
-export const monthsText = (t, months) => (months === null ? t("keine") : monthsInWords(months));
+export const monthsText = (t, months) => (months === null ? t("vorschlag.nicht_gerechnet") : monthsInWords(months));
 
 /** Der höchste Weg ins Recht aus allen Massnahmen, dazu ob etwas nicht geklärt ist. null: nicht gerechnet. */
 export function legalPath(result) {
@@ -56,27 +56,44 @@ export function lateNote(t, content, known) {
 
 export const whatAnswer = ({ words }, summary, result) => el("p", { class: "r-words" }, wordsOf({ t: words, result }, summary));
 
+/** Der Fonds in Monaten, mit und ohne Vorschlag, dazu wie weit es je nach Bevölkerung auseinandergeht. */
 export function effectAnswer({ t }, result) {
-  return [
-    el("p", {}, t("wirkung.fonds")),
-    ANSWER_YEARS.map((year) =>
+  const number = (months) => (months === null ? t("vorschlag.nicht_gerechnet") : formatMonths(months));
+  const row = (key, cell, more = {}) =>
+    el(
+      "tr",
+      more,
+      el("th", { scope: "row" }, t(key)),
+      ANSWER_YEARS.map((year) => el("td", {}, cell(year))),
+    );
+  return el(
+    "table",
+    { class: "v-effect" },
+    el("caption", {}, t("wirkung.fonds"), " ", el("span", { class: "klein" }, t("wirkung.einheit"))),
+    el(
+      "thead",
+      {},
       el(
-        "p",
-        { class: "v-span" },
-        el("strong", {}, t("wirkung.mit", { jahr: year, satz: monthsText(t, fundMonths(result, year)) })),
-        " ",
-        t("wirkung.ohne", { satz: monthsText(t, fundMonths(result, year, "base", { law: true })) }),
-        el(
-          "span",
-          { class: "klein v-range" },
-          t("wirkung.spanne", {
-            tief: monthsText(t, fundMonths(result, year, "low")),
-            hoch: monthsText(t, fundMonths(result, year, "high")),
-          }),
-        ),
+        "tr",
+        {},
+        el("td", {}),
+        ANSWER_YEARS.map((year) => el("th", { scope: "col" }, t("wirkung.ende", { jahr: year }))),
       ),
     ),
-  ];
+    el(
+      "tbody",
+      {},
+      row("wirkung.mit", (year) => el("strong", {}, number(fundMonths(result, year)))),
+      row("wirkung.ohne", (year) => number(fundMonths(result, year, "base", { law: true }))),
+      row(
+        "wirkung.spanne",
+        (year) => t("wirkung.bis", { tief: number(fundMonths(result, year, "low")), hoch: number(fundMonths(result, year, "high")) }),
+        {
+          class: "klein",
+        },
+      ),
+    ),
+  );
 }
 
 /** Alle Gruppen eines Zeitraums als [Name, Milliarden pro Jahr]. */
@@ -89,26 +106,35 @@ function groupsOf(t, entry) {
 /** Wer in einem Zeitraum mehr trägt, die grösste Last zuerst. Trägt niemand mehr, steht da, wer entlastet wird. */
 export function payersText(t, entry) {
   const list = (groups) => groups.map(([name, value]) => `${name} ${formatNumber(Math.abs(value), 1)}`).join(", ");
-  const groups = groupsOf(t, entry);
+  let groups = groupsOf(t, entry);
+  // Tragen beide gleich viel, wie es die Verfassung verlangt, genügt eine Zahl
+  const { employees, employers } = entry;
+  if (Math.abs(employees) >= NOTABLE && formatNumber(employees, 1) === formatNumber(employers, 1))
+    groups = [[t("last.beide"), employees], ...groups.slice(2)];
   const more = groups.filter(([, value]) => value >= NOTABLE).sort((a, b) => b[1] - a[1]);
-  if (more.length) return t("zahlt.mehr", { liste: list(more) });
+  if (more.length) return t("last.mehr", { liste: list(more) });
   const less = groups.filter(([, value]) => value <= -NOTABLE).sort((a, b) => a[1] - b[1]);
-  return less.length ? t("zahlt.entlastet", { liste: list(less) }) : t("zahlt.niemand");
+  return less.length ? t("last.entlastet", { liste: list(less) }) : t("last.niemand");
 }
 
 export function payAnswer({ t }, whoPays) {
   return [
-    el("p", {}, t("zahlt.einheit")),
+    el("p", { class: "klein" }, t("last.einheit")),
     PERIODS.map((period) =>
-      el("p", { class: "v-span" }, el("strong", {}, `${t(`traeger.${period}`)}: `), whoPays ? payersText(t, whoPays[period]) : t("keine")),
+      el(
+        "p",
+        { class: "v-span" },
+        el("strong", {}, `${t(`traeger.${period}`)}: `),
+        whoPays ? payersText(t, whoPays[period]) : t("vorschlag.nicht_gerechnet"),
+      ),
     ),
   ];
 }
 
 export function needAnswer({ t }, result) {
   const way = legalPath(result);
-  if (!way) return el("p", {}, t("keine"));
-  return [el("p", {}, t(`weg.${way.path}`)), way.unclear && way.path !== "unclear" ? el("p", {}, t("weg.offen")) : null];
+  if (!way) return el("p", {}, t("vorschlag.nicht_gerechnet"));
+  return [el("p", {}, t(`brauchtes.${way.path}`)), way.unclear && way.path !== "unclear" ? el("p", {}, t("brauchtes.offen")) : null];
 }
 
 /** Die vier Antworten als Liste. */

@@ -19,9 +19,9 @@ const YEARS = ["2050", "2070"];
 export function whyNot(t, error, known) {
   if (!(error instanceof ResultError)) return errorText(error);
   const [first] = error.problems;
-  if (error.reason !== "refused") return t(`rechnen.${error.reason}`);
+  if (error.reason !== "refused") return t(`nachrechnen.${error.reason}`);
   const place = first?.parameter ? leverName(known, first.parameter) : null;
-  return place ? t("rechnen.abgelehnt_regler", { regler: place }) : t("rechnen.abgelehnt");
+  return place ? t("nachrechnen.abgelehnt_regler", { regler: place }) : t("nachrechnen.abgelehnt");
 }
 
 // ---- Unterschied --------------------------------------------------------------------------------------------------------------------------------
@@ -121,8 +121,8 @@ async function compute(input, { signal, onProgress }) {
 }
 
 function progressBar(t) {
-  const bar = el("progress", { max: 1, value: 0, "aria-label": t("rechnen.laeuft") });
-  const node = el("div", { class: "v-progress" }, el("p", { class: "p-hint", role: "status" }, t("rechnen.laeuft")), bar);
+  const bar = el("progress", { max: 1, value: 0, "aria-label": t("nachrechnen.laeuft") });
+  const node = el("div", { class: "v-progress" }, el("p", { class: "p-hint", role: "status" }, t("nachrechnen.laeuft")), bar);
   return { node, set: (share) => (bar.value = share) };
 }
 
@@ -198,7 +198,7 @@ export async function showApproval(host, item, { onDone = null } = {}) {
       if (stop.signal.aborted) return;
       progress.node.replaceWith(
         el("p", { class: "p-form-error", role: "alert" }, whyNot(t, error, known)),
-        el("div", { class: "p-buttons" }, el("button", { type: "button", class: "knopf-leise", onclick: run }, t("rechnen.nochmals"))),
+        el("div", { class: "p-buttons" }, el("button", { type: "button", class: "knopf-leise", onclick: run }, t("nachrechnen.nochmals"))),
       );
     }
   };
@@ -256,7 +256,7 @@ export async function showRecompute(host) {
   const body = el("tbody", {});
   const status = el("p", { class: "p-hint", role: "status" });
   const button = el("button", { type: "button", class: "knopf" }, t("alle.knopf"));
-  const progress = el("progress", { max: 1, value: 0, hidden: true, "aria-label": t("rechnen.laeuft") });
+  const progress = el("progress", { max: 1, value: 0, hidden: true, "aria-label": t("nachrechnen.laeuft") });
   const table = el(
     "table",
     { class: "v-recompute", hidden: true },
