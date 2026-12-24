@@ -1,0 +1,140 @@
+/* Faktengrafiken und Bibliothek (132). Farben und Schriften kommen aus site.css, Etiketten und Knöpfe aus plattform.css. Alles hier beginnt mit «gf-».
+   Die Farben der Reihen stehen in grafiken/reihen.js. Als Klassen kommen sie hier nochmals vor, weil die Seite das Attribut «style» sperrt. */
+
+.gf-c-1b64be { background: #1b64be; }
+.gf-c-c2410c { background: #c2410c; }
+.gf-c-0a8f78 { background: #0a8f78; }
+.gf-c-8a4fbf { background: #8a4fbf; }
+.gf-c-b8860b { background: #b8860b; }
+.gf-c-1d2430 { background: #1d2430; }
+.gf-c-3075cf { background: #3075cf; }
+.gf-c-de7527 { background: #de7527; }
+.gf-c-006540 { background: #006540; }
+.gf-c-9352cc { background: #9352cc; }
+.gf-c-bb8a12 { background: #bb8a12; }
+.gf-c-6b7685 { background: #6b7685; }
+.gf-dot { display: inline-block; flex: none; width: 0.7rem; height: 0.7rem; border-radius: 2px; }
+.gf-rule { display: inline-block; flex: none; width: 1rem; height: 0; border-top: 2px solid var(--tinte-2); }
+
+/* ---- Eine Grafik mit Titel, Fläche und Quelle ---- */
+.gf-figure { margin: 0; padding: 1.2rem 1.4rem 1rem; background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; }
+.gf-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.7rem; margin: 0 0 0.6rem; font-size: 0.92rem; color: var(--tinte-2); }
+.gf-figure figcaption { margin: 0 0 0.6rem; }
+.gf-figure h1 { margin: 0 0 0.4rem; font-size: clamp(1.5rem, 3vw, 2rem); }
+.gf-figure .gf-title { margin: 0 0 0.35rem; font: 700 1.25rem/1.3 var(--schrift-titel); }
+.gf-answer { max-width: 46rem; margin: 0 0 0.35rem; font-size: 1.12rem; line-height: 1.45; }
+.gf-measure { margin: 0; font-size: 0.92rem; color: var(--tinte-2); }
+.gf-plot svg { display: block; width: 100%; height: auto; font-family: var(--schrift); font-variant-numeric: tabular-nums; touch-action: pan-y; }
+.gf-plot svg:focus-visible { outline-offset: 4px; }
+.gf-narrow { display: none; }
+@media (max-width: 36rem) {
+  .gf-wide { display: none; }
+  .gf-narrow { display: block; }
+  .gf-figure { padding: 1rem 0.9rem 0.8rem; }
+}
+.gf-legend { display: flex; flex-wrap: wrap; gap: 0.2rem 1.1rem; margin: 0 0 0.5rem; padding: 0; list-style: none; font-size: 0.92rem; }
+.gf-legend li { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0; }
+.gf-read-off {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 1rem; min-height: 2.1rem; margin: 0.4rem 0 0; padding: 0.3rem 0.6rem; font-size: 0.92rem;
+  color: var(--tinte-2); border: 1px dashed var(--linie); border-radius: 4px; font-variant-numeric: tabular-nums;
+}
+.gf-read-off.gf-on { color: var(--tinte); border-style: solid; }
+.gf-read-off span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.gf-read-off .gf-state { color: var(--tinte-2); font-style: italic; }
+.gf-source { margin: 0.7rem 0 0; font-size: 0.86rem; line-height: 1.45; color: var(--tinte-2); }
+.gf-foreign { font-weight: 600; color: var(--tinte); }
+.gf-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1rem; margin: 0.5rem 0 0; }
+.gf-tools:empty { display: none; }
+
+/* ---- Seite einer Grafik ---- */
+.gf-back { margin: 0 0 0.6rem; }
+.gf-page { display: grid; gap: 1.6rem 2.5rem; align-items: start; }
+.gf-page > * { min-width: 0; }
+@media (min-width: 66rem) { .gf-page { grid-template-columns: minmax(0, 1fr) 18.5rem; } }
+.gf-read { display: grid; gap: 1rem 2rem; margin: 1.4rem 0 1.2rem; }
+@media (min-width: 48rem) { .gf-read { grid-template-columns: 1fr 1fr; } }
+.gf-read h2 { margin: 0 0 0.25rem; font: 700 1rem/1.4 var(--schrift); }
+.gf-read :is(p, ul) { margin: 0; }
+.gf-read ul { padding-left: 1.1rem; }
+.gf-main > details, .gf-figure > details { margin: 0 0 0.7rem; background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; }
+.gf-figure > details { margin: 0.7rem 0 0; }
+.gf-main > details > summary, .gf-figure > details > summary { min-height: 2.75rem; padding: 0.6rem 1rem; font-weight: 600; color: var(--akzent-dunkel); cursor: pointer; }
+.gf-main > details[open] > summary { border-bottom: 1px solid var(--linie); }
+.gf-origin > :not(summary) { margin-inline: 1rem; }
+.gf-origin h3 { margin-block: 1.1rem 0.2rem; font: 700 1rem/1.4 var(--schrift); }
+.gf-sources { padding: 0; list-style: none; }
+.gf-origin blockquote { max-width: none; }
+.gf-origin :is(p, li) { font-size: 0.95rem; }
+.gf-scroll { max-height: 26rem; overflow: auto; overscroll-behavior: contain; }
+.gf-scroll table { width: 100%; }
+.gf-scroll :is(th, td) { text-align: right; white-space: nowrap; }
+.gf-scroll thead th { position: sticky; top: 0; vertical-align: bottom; white-space: normal; }
+.gf-scroll :is(th, td):first-child { text-align: left; }
+.gf-scroll tbody th { font-weight: 400; background: none; }
+.gf-take { display: grid; gap: 0.45rem; }
+.gf-take h2 { margin: 0.2rem 0 0.2rem; font: 700 1.15rem/1.3 var(--schrift-titel); }
+.gf-take * + h2 { margin-top: 1.3rem; }
+.gf-take .knopf-leise { display: flex; align-items: center; justify-content: flex-start; gap: 0.6rem; min-height: 2.75rem; text-decoration: none; }
+.gf-take .knopf-leise[hidden] { display: none; }
+.gf-take ul { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+.gf-take li { margin: 0; }
+.gf-take li a { display: block; padding: 0.55rem 0.8rem; font-size: 0.95rem; line-height: 1.4; color: var(--tinte); text-decoration: none; background: var(--karte); border: 1px solid var(--linie); border-radius: 5px; }
+.gf-take li a:hover { border-color: var(--akzent-dunkel); }
+.gf-shelf-button {
+  display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2rem; padding: 0.2rem 0.5rem; font: inherit; font-size: 0.93rem; color: var(--akzent-dunkel);
+  background: none; border: 0; border-radius: 5px; cursor: pointer;
+}
+.gf-shelf-button:hover { background: var(--amtlich); }
+.gf-shelf-button[aria-pressed="true"] { font-weight: 600; }
+.gf-shelf-button[aria-pressed="true"] path { fill: currentColor; }
+
+/* ---- Bibliothek ---- */
+.gf-search { max-width: 40rem; margin: 1.1rem 0 0.7rem; }
+.gf-search label { display: block; margin: 0 0 0.3rem; font-weight: 600; }
+.gf-search > div { position: relative; }
+.gf-search .p-icon, .gf-search svg { position: absolute; top: 50%; left: 0.9rem; transform: translateY(-50%); color: var(--tinte-2); pointer-events: none; }
+.gf-search input { width: 100%; min-height: 3rem; padding-left: 2.7rem; font-size: 1.1rem; }
+[data-suche] .p-switcher { margin: 0 0 0.4rem; }
+.gf-status { margin: 0.6rem 0 0.8rem; }
+.gf-status:empty { display: none; }
+.gf-more { display: flex; flex-wrap: wrap; gap: 0.3rem 1.6rem; margin: 1.1rem 0 0; }
+.gf-more:empty { display: none; }
+.gf-themes ul { display: flex; flex-wrap: wrap; gap: 0.35rem 1.1rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.gf-themes li { margin: 0; }
+.gf-themes a { display: inline-block; padding-block: 0.2rem; }
+.gf-theme h2 { margin: 2.2rem 0 0.8rem; font-size: 1.3rem; }
+.inhalt ul.gf-cards { max-width: none; }
+.gf-cards { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17.5rem), 1fr)); }
+.gf-card {
+  position: relative; display: grid; gap: 0.5rem; grid-template-rows: subgrid; grid-row: span 4; margin: 0; padding: 0.9rem 1rem 0.7rem; background: var(--karte);
+  border: 1px solid var(--linie); border-radius: 6px;
+}
+.gf-card > * { margin: 0; }
+.gf-card:hover { border-color: var(--akzent-dunkel); }
+.gf-card h3 { margin: 0; font: 700 1.05rem/1.3 var(--schrift-titel); }
+.gf-card h3 a { color: var(--tinte); text-decoration: none; }
+.gf-card h3 a::after { position: absolute; inset: 0; border-radius: 6px; content: ""; }
+.gf-card h3 a:focus-visible { outline: none; }
+.gf-card h3 a:focus-visible::after { outline: 3px solid var(--fokus); outline-offset: 2px; }
+.gf-card p { font-size: 0.93rem; line-height: 1.4; color: var(--tinte-2); }
+.gf-mini svg { display: block; width: 100%; height: 5.4rem; }
+.gf-card-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem; }
+.gf-card .gf-shelf-button { position: relative; z-index: 1; }
+.gf-shelf {
+  position: sticky; bottom: 0.7rem; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; margin: 1.6rem 0 0;
+  padding: 0.55rem 1rem; background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 8px; box-shadow: 0 2px 18px rgb(20 26 36 / 14%);
+}
+.gf-shelf p { margin: 0; font-weight: 600; }
+.gf-shelf div { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.gf-shelf a { display: inline-flex; align-items: center; text-decoration: none; }
+@media (max-width: 30rem) { .gf-shelf { padding-inline: 0.8rem; } .gf-shelf :is(a, button) { padding-inline: 0.5rem; } }
+/* Wer mit der Tastatur durch die Karten geht, findet den Fokus nie hinter der Leiste, und eine Meldung verdeckt ihre Knöpfe nicht. */
+html:has(.gf-shelf:not([hidden])) { scroll-padding-bottom: 7rem; }
+body:has(.gf-shelf:not([hidden])) .p-toasts { bottom: 6.3rem; }
+.gf-small .gf-title { margin: 0 0 0.4rem; font: 700 1.05rem/1.3 var(--schrift-titel); }
+
+@media print {
+  .gf-take, .gf-tools, .gf-back, .gf-read-off, .gf-themes, .gf-shelf, .gf-shelf-button, .gf-more, [data-suche] { display: none; }
+  .gf-page { display: block; }
+  .gf-figure, .gf-card { break-inside: avoid; }
+}

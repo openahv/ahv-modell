@@ -1,0 +1,190 @@
+# Was Menschen eintippen, wenn sie eine dieser Grafiken suchen. Die Suche kennt nur Wörter, keinen Sinn. Was hier, im Titel und in der Beschreibung einer
+# Grafik nicht steht, findet sie nicht.
+#
+# Es sind die Wörter der Leute, nicht unsere. Darum sind auch Kampfwörter verschiedener Lager dabei: Wer so fragt, soll dieselbe Grafik finden wie alle
+# anderen. Auf keiner Seite erscheinen sie, sie stehen nur im Index der Suche. Draussen bleibt, was Gruppen von Menschen herabsetzt.
+#
+# Regeln: ein Wort bei höchstens drei Grafiken, sonst unterscheidet es keine (das prüft der Bau). Allerweltswörter wie «heute» oder «viel» helfen niemandem.
+# Eine neue Grafik braucht rund hundert Wörter. So kamen diese zusammen: Jemand schreibt Fragen in der Sprache vieler verschiedener Menschen auf, ohne unsere
+# Wörter zu kennen, und wir übernehmen, was darin für eine Grafik spricht. Gemessen wird danach mit neuen Fragen, die niemand vorher gesehen hat.
+
+zahlende-je-rente: >-
+  abliefern, Abliefernde, abliefert, abrackern, abstützen, ackern, AHVler, Aktive, alimentieren, Alterslast, Alterslastquote, Altersrentner, Arbeiterschaft,
+  Arbeitnehmer, Arbeitslose, Arbeitsplätze, aufkommen, Automatisierung, Beitragende, Beitragsleistende, Belegschaft, Berufsleute, Beschäftigte,
+  Beschäftigtenzahl, Bezüger, Büetzer, Bürde, chrampfed, Chrampfer, durchbringen, Einzahlende, einzahlt, Empfänger, Enkelgeneration, Enkeln, Ernährer,
+  ernährt, Erwerbsbeteiligung, Erwerbsquote, Erwerbstätigkeit, Finanzierungsbasis, Frauenerwerbstätigkeit, Gastarbeiter, Generationenbilanz,
+  Generationengerechtigkeit, Generationenlast, Generationensolidarität, Generationenwerk, geschuftet, gestemmt, Grenzgänger, Kettenbrief, kippende, kippt,
+  Kopf, Kopfzahl, krampfen, Leistungsempfänger, Leistungsträger, Lohnabhängige, Lohnempfänger, malochen, malocht, Menschenpyramide, mittragen, Mitzahlende,
+  Mitzahler, Nettozahler, Nutzniesser, Pensionäre, Proportion, Pyramide, Pyramidenspiel, Quotient, rackern, Rentenberechtigte, Rentenbestand,
+  Rentenbeziehende, Rentenempfänger, Rentenlast, Rentnerberg, Rentnerquotient, Rentnerzahl, Roboter, Ruheständler, Sandwichgeneration, schaffed, Schaffende,
+  Schaffer, schafft, schleppen, Schneeballsystem, schöpft, schuften, Solidargemeinschaft, Solidarwerk, stemmen, Stützpfeiler, Stützquote, stützt,
+  Teilzeitarbeit, Teilzeitler, Temporäre, tragen, Traglast, trägt, Umlageprinzip, Umverteilung, Verhältniszahl, Versicherte, Versichertenbestand, Versorger,
+  Vertrag, Vollzeitstellen, Werktätige, Zahlende, Zahlerbasis, Zahlerquote, Zahlerschwund, Zahlerverhältnis, Zahlmeister, zugeteilt
+
+erwerbsalter-je-person-ab-65: >-
+  50plus, 65plus, Abhängigkeitsquotient, Abwanderung, Aktivbevölkerung, Altenquotient, alternde, Altersanteil, Altersbevölkerung, Altersdurchmischung,
+  Altersdurchschnitt, Altersgefüge, Altersgruppen, Altersheim, Alterskategorie, Altersklassen, Alterslastquotient, Altersmehrheit, Altersmix, Altersprofil,
+  Altersresidenz, Altersschere, Altersschichtung, Alterssiedlung, Altersungleichgewicht, Altersverteilung, Alterswelle, Alterswohnungen,
+  Alterszusammensetzung, Alterungsindikator, Arbeitsalter, Arbeitskräfte, Arbeitskräftemangel, Arbeitskräftepotenzial, Belastungsquotient, Bergdorf,
+  Berufsalter, Betagte, Bevölkerungsanteil, Bevölkerungsaufbau, Bevölkerungsbaum, Bevölkerungsentwicklung, Bevölkerungsprognose, Bevölkerungspyramide,
+  Bevölkerungsstatistik, Bevölkerungsstruktur, Bevölkerungswachstum, Bevölkerungszahl, Demograf, demografische, Demographie, demographisch, Dorf,
+  Dorfsterben, Durchschnittsalter, Einwanderung, Einwanderungsland, Einwohner, Einwohnerkontrolle, Einwohnerzahl, ergraut, Ergrauung, Erwachsene,
+  Erwerbsbevölkerung, Erwerbsfähige, Erwerbspotenzial, Fachkräftemangel, gealtert, Geisterdorf, gekippt, Generationen, Generationengefüge, Generationenmix,
+  Gerontokratie, Gesellschaft, Glockenform, graue, Grauhaarige, Hausfrauen, Hochbetagte, Japan, Jugend, Jugendquotient, Jüngere, Kennzahl, Landflucht,
+  Medianalter, Mehrheit, Migration, Minderheit, Mittelalterliche, mittlere, Mittvierziger, Nettozuwanderung, Pensionsgrenze, Personalmangel,
+  Personenfreizügigkeit, Pflegenotstand, Pilzform, Produktivalter, Relation, Rentneranteil, Rentnerdemokratie, Rentnerdorf, Rentnerhochburg, schaffen,
+  Schaffensalter, Seniorenanteil, Seniorenheim, Seniorenüberhang, Siebzigjährige, silberne, Soziologie, Spitex, Studierende, Tannenbaum, überaltert,
+  Überzahl, Unterstützungsquotient, Unterzahl, Urnenform, verjüngen, verjüngt, Verjüngung, vierundsechzig, Volk, Volkszählung, Wandel, Wanderungssaldo,
+  Wohnbevölkerung, Zensus, Zuwanderung, Zuzüger, Zwanzig, Zwanzigjährige, Zwiebelform
+
+lebenserwartung-mit-65: >-
+  Ableben, Absterbeordnung, achtzig, Achtzigjährige, Altersrekord, Altwerden, anheben, Automatismus, Bezugsdauer, biblisches, biometrisch, bleiben, bleibt,
+  Corona, Covid, Dachdecker, Dauer, Feierabend, fernere, Frauenüberschuss, Friedhof, Frühpensionierung, Fünfundachtzigjährige, Generationentafel, geniessen,
+  geniesst, Geschlechterdifferenz, Geschlechtergefälle, Geschlechterunterschied, gesegnetes, gestorben, gesunde, Gesundheit, gewonnene, Grab, Greisenalter,
+  Grosseltern, Grossvater, gstorbe, Hochaltrige, Hochaltrigkeit, hundert, Hundertjährige, hundertster, Kapitalbezug, kerngesund, koppeln, läbe, läbt,
+  Langlebigkeitsrisiko, Lebensabend, Lebensalter, Lebensdauer, Lebensende, Lebensherbst, lebenslang, lebenslänglich, Lebensspanne, Lebensuhr,
+  Lebensverlängerung, Lebenszeit, Leibrente, Longevity, Medizinfortschritt, Methusalem, Mortalität, Mortalitätsrate, Nachspielzeit, Neunzigjährige,
+  Pandemie, Pension, pensionierig, Pensionszeit, Periodensterblichkeit, Referenzalter, Rentenalter, Rentenaltererhöhung, Rentenaufschub, Rentenbezugsdauer,
+  Renteninitiative, Rentnerjahre, Restjahre, Restlaufzeit, Restlebensdauer, Restlebenserwartung, Restlebensjahre, Restlebenszeit, restliche,
+  Ruhestandsdauer, Ruhestandsjahre, rüstig, Sanduhr, Seniorenjahre, Sommer, Spitzenmedizin, starb, steinalt, Sterbefälle, Sterberate, Sterberisiko,
+  Sterbetafel, Sterbewahrscheinlichkeit, Sterbeziffer, Sterblichkeit, Todesalter, Todesanzeige, Todesfall, Todesursache, topfit, tot, überleben,
+  Überlebenswahrscheinlichkeit, Überlebenszeit, Übersterblichkeit, Umwandlungssatz, uralt, Urenkel, Urgrosi, Urgrosseltern, verlängert, verscheiden,
+  Versicherungsmathematik, versterben, verstorben, Verstorbene, verwitwet, Vitalität, Vorbezug, Weiterarbeiten, Witwe, Zielgerade
+
+kinder-je-frau: >-
+  Ahnentafel, Antibabypille, aussterben, Babybauch, Babybonus, Babyflaute, Babypause, Bébé, Bestandeserhaltung, Buben, Büebli, Buschi, Chindsgi, Drillinge,
+  Dutzend, Eheschliessung, Einkindfamilie, Einzelkind, Elternzeit, Enkelkinder, entbinden, Ersatzniveau, Erstgebärende, Erstgeborene, Familiengrösse,
+  Familienplanung, Familienpolitik, Familienzulagen, Fertilitätsrate, Fruchtbarkeitsziffer, Gebärabteilung, gebären, Gebärfreudigkeit, Gebärsaal,
+  Geburtendefizit, Geburteneinbruch, Geburtenflaute, Geburtenförderung, Geburtenknick, Geburtenkontrolle, Geburtenkrise, Geburtentief, Geburtenzahlen,
+  Geburtshaus, Geburtsprämie, Geschwister, Geschwisterzahl, Grossfamilie, Grosskinder, grosszieht, Hebamme, Heirat, Hochzeit, Kinderarmut, Kinderbetreuung,
+  kinderfrei, Kindergarten, Kindergeld, Kinderlosigkeit, Kindermangel, kinderreich, Kinderreichtum, Kinderschar, Kindersegen, Kindersterblichkeit,
+  Kinderwagen, Kinderwunsch, Kinderzimmer, Kinderzulagen, Kita, Klapperstorch, Kleinfamilie, Kleinkind, Klimaangst, Knirps, Konkubinat, Krippe,
+  Krippenplätze, Lebendgeburten, Meitli, Mutterglück, Mutterschaft, Mutterschaftsurlaub, Muttertag, Nachkommen, Nachwuchsmangel, Nachzügler, Nesthäkchen,
+  Nettoreproduktion, Neugeborene, Niederkunft, Nuggi, Patchworkfamilie, Primarschule, Reproduktionsrate, Säugling, schrumpfendes, schwanger,
+  Schwangerschaft, Schwestern, Spätgebärende, Spielplatz, Sprösslinge, Stammbaum, Stammhalter, Storch, Stubenwagen, Tagesmutter, Tagesschule, TFR, Töchter,
+  Urgrossmutter, Vaterschaftsurlaub, Vereinbarkeit, Verhütung, Verhütungsmittel, vermehren, Weltkriege, Wiege, Windeln, Zweikindfamilie, Zwillinge
+
+babyboomer: >-
+  63er, 64er, 68er, abebben, Abflachen, abflauen, abflaut, Abgänger, Abgangswelle, Ablösung, Abschied, Abschiedsapéro, Abschiedsfest, abtretenden,
+  Achtundsechziger, Aderlass, Anmeldeflut, anrollen, Ansturm, Arbeitsmarktlücke, aufhören, ausscheiden, Ausstand, Betriebsübergabe, Bevölkerungsszenarien,
+  Boomergeneration, Boomers, Boomerwelle, Buckel, Dienstjubiläum, Eintritte, erfahrenen, Ersatzbedarf, Ersatzlücke, ersetzen, Exodus, Fachleute, feiern,
+  Flaschenhals, Flutwelle, Frischpensionierte, Frischrentner, Fünfundsechziger, Fünfundsechzigjährige, fünfundsechzigster, geboren, Geburtenberg,
+  Geburtenboom, Geburtenhoch, geburtenreiche, Geburtenrekord, Gen-X, Generation, Generationenwechsel, Gipfel, gleichzeitig, Hochrechnung, Hofübergabe,
+  Jahrgängertreffen, Jahrgängerverein, Jahrgangsgrösse, Jahrgangsstärke, Jungbürger, Jungbürgerfeier, Jungrentner, Kipppunkt, Klassentreffen,
+  Klassenzusammenkunft, Lawine, Lehrabgänger, Lehrermangel, Lehrlinge, Lehrlingsmangel, Lehrpersonen, Lehrstellen, Lokführermangel, Lücke, Massenabgang,
+  Massenpensionierung, Maturaklasse, Maturanden, Millennials, Nachfolge, Nachfolgeplanung, Nachkriegsgeneration, Nachkriegsjahrgänge, Nachkriegskinder,
+  Nachrückende, Neupensionierte, Neurenten, Neuzugänge, Peak, Pensionierungsfeier, Pensionierungsflut, Pensionierungslawine, Prognose, Rekordjahrgang,
+  Rekruten, Rekrutenschule, Rentenalter, Rentenanwärter, Rentenzugang, Rentnerboom, Rücktrittswelle, Ruhestandsflut, Ruhestandswelle, Scheitelpunkt, Schub,
+  Schulabgänger, Sechzigerjahre, Silberwelle, Stabsübergabe, Talsohle, Teenager, Übergangsphase, Vierundsechziger, volljährig, Vorausschätzung,
+  Wachablösung, Wellenberg, Wellental, Wirtschaftswunder, Wirtschaftswunderkinder, Wissenstransfer, Wissensverlust, Zenit, Zoomer, Zukunftsszenario,
+  Zustrom, Zwanzigjährige, zwanzigster
+
+beitragssatz: >-
+  abdrücken, Abgabe, Abgabenlast, Abgabenquote, Abgabensatz, abgeknöpft, abgezwackt, abkassieren, abknöpfen, abrechnen, abziehen, Abzocke, abzoge,
+  abzwacken, Akkordlohn, Altersabgabe, ALV, angehoben, Ansatz, Arbeitgeberanteil, Arbeitgeberhälfte, Arbeitnehmeranteil, Arbeitnehmerhälfte, Arbeitskosten,
+  Arbeitsvertrag, Ausgleichskasse, Aushilfe, Beitragsabzug, Beitragsanhebung, Beitragsansatz, Beitragsbemessungsgrenze, Beitragsentwicklung,
+  Beitragserhöhung, Beitragshöhe, Beitragslast, Beitragsmarken, Beitragspflicht, beitragspflichtig, Beitragsskala, Bonus, Brutto, Bruttogehalt, Bruttosalär,
+  Chef, einbehalten, Einstiegslohn, Einzelfirma, EO, erhöhen, Erstlohn, Ferienjob, Freelancer, Freibetrag, Gage, Gehalt, Gehaltsabrechnung, Gehaltsabzug,
+  Gehaltszettel, geschröpft, Gratifikation, Hälfte, hälftig, hochschrauben, Honorar, IV, Jobkiller, Kaufkraftverlust, knabbert, Kommastelle, Lehrlingslohn,
+  Lohnabgabe, Lohnanteil, Lohnbelastung, Lohnblatt, Lohnbuchhaltung, Lohnbüro, Lohnkosten, Löhnli, Lohnnebenkosten, Lohnobergrenze, Lohnpromille,
+  Lohnrechner, Lohnsack, Lohnsteuer, Lohnstreifen, Lohnsumme, Lohntüte, Lohnzädel, Managerlohn, Markenheft, Millionenlohn, Mindestbeitrag, Monatslohn,
+  Nebenerwerb, Nebenjob, Netto, Nettogehalt, paritätisch, Personalkosten, Portemonnaie, Praktikantin, Praktikum, Praktikumslohn, Prozentpunkt, Prozentsatz,
+  Quellensteuer, Sackgeldjob, Salär, Salärabrechnung, Salärabzug, Salärausweis, Satz, schröpfen, Schwarzarbeit, Selbstständige, Selbstständigenbeitrag,
+  Selbstständigerwerbende, Spitzenlöhne, Stundenansatz, Stundenlohn, Taglohn, Taglöhner, Tarif, Trinkgeld, Überstunden, verdiene, Verdienst, verschwindet,
+  verteuern, weggenommen, wegnehmen, Zahltag, Zahltagstäschli, Zehntelprozent, zwackt, Zwangsabgabe, Zwangssparen
+
+wer-bezahlt-die-ahv: >-
+  Alkoholsteuer, Allgemeinheit, anzapfen, Arbeitgeberbeiträge, Aufschlüsselung, beisteuern, berappt, Bern, Betrieb, bezuschussen, Bier, blechen, blecht,
+  Brot, Bundesanteil, Bundesbern, Bundesbudget, Bundesfinanzen, Bundesgeld, Bundeshaushalt, Bundeskasse, Bundesmilliarden, Bundessteuer, Bundestopf,
+  Casinogeld, Cola, Coop, dazuschiessen, Demografieprozent, Denner, Eidgenossenschaft, Einkaufen, Einkaufswagen, Einnahmenseite, Einnahmequellen,
+  einschiessen, einschiesst, einspeisen, Erben, Erbschaft, Erbschaftssteuer, Finanzierungsmix, Finanzierungsquellen, Finanzierungsschlüssel,
+  Finanzierungsstruktur, Finanzspritze, Finanztransaktionssteuer, Firmen, Fiskus, gedeckt, Gegenfinanzierung, Geldfluss, Geldgeber, Geldhahn, Geldstrom,
+  gespiesen, Gipfeli, Glücksspiel, Goldinitiative, Goldreserven, Haupteinnahmequelle, Hotelrechnung, Kantonsbeitrag, Kapitalgewinnsteuer, Kassenbon,
+  Kassenzettel, Kommissionen, Konsumenten, Konsumsteuer, Konzerne, Kuchendiagramm, Kursaal, Lädeli, Ladenkasse, Lotterie, Lotto, Luxussteuer,
+  Mehrwertsteuererhöhung, Mehrwertsteuerprozent, Mehrwertsteuersatz, Migros, Mikrosteuer, Milliardäre, Millionärssteuer, Mischfinanzierung, mitbezahlen,
+  mitfinanziert, Mittelherkunft, Nationalbank, Nationalbankgewinne, Normalsatz, öffentliche, Onlinecasino, Poker, poschte, Poschtizettel, Posten, Quellen,
+  querfinanzieren, Quittung, Raucherwaren, Reichen, Reichensteuer, Restaurantrechnung, Robotersteuer, Roulette, Schnaps, Shoppen, Shoppingcenter, speisen,
+  speist, Spielautomaten, Spielbankenabgabe, Spielcasino, Spirituosen, sprudeln, Staatsbeitrag, Staatsgelder, Staatshaushalt, Staatskasse, STAF, stammt,
+  Steueramt, Steuererhöhung, Steuererklärung, Steuerfinanzierung, Steuerfranken, Steuerkasse, Steuerrechnung, Steuerzahler, Stumpen, Subvention,
+  subventioniert, Supermarkt, Superreiche, Swisslos, Tabak, Töpfe, Topverdiener, Tortendiagramm, Tortenstück, Touristen, Umsatzsteuer, Vermögenssteuer,
+  Versichertenbeiträge, Warenumsatzsteuer, Wocheneinkauf, WUST, Zigaretten, Zigarettenpäckli, Znüni, Zusammensetzung, Zusatzfinanzierung, zuschiessen,
+  zuschiesst, Zuschuss, Zustupf, zweckgebunden
+
+mindest-und-hoechstrente: >-
+  alleinstehend, Almosen, Altersarmut, Altersbatzen, Ärmste, Armut, armutsbetroffen, Armutsfalle, Armutsgrenze, Armutsrente, ausbezahlt, Auslandjahre,
+  auswandern, Auszahlung, Bandbreite, Bankdirektor, Beitragsdauer, Beitragsjahre, Beitragslücken, Betreuungsgutschriften, betteln, Brockenstube, Brosamen,
+  Budgetberatung, Caritas, Cervelat, Chefarzt, chliinschti, Couvert, Deckel, Durchschnittseinkommen, Durchschnittslohn, Eheleute, Ehepaar, Ehepaarrente,
+  Einheitsrente, Einzelperson, Einzelrente, Ergänzungsleistungen, Erziehungsgutschriften, Essen, Existenzbedarf, Existenzminimum, Existenzsicherung,
+  Fehljahre, Fixkosten, Frankenbetrag, Fürsorge, Gassenküche, gekürzt, Geldbriefträger, Geringverdiener, Grundrente, Gutverdiener, Haushaltsbudget,
+  Haushaltsgeld, Hauszins, Heiratsstrafe, Heizkosten, höchschti, Höchstbetrag, höchstens, Höchstgrenze, höchstmöglicher, Höchstsatz, Hungerrente,
+  Hungertuch, inflationsbereinigt, Jahreseinkommen, kaufkraftbereinigt, kleinsten, Kleinstrente, Kleinverdiener, Kontoauszug, Krankenkasse, leben,
+  Lebenshaltungskosten, Lebensunterhalt, Luxusrente, mager, Maximalbetrag, Miete, Mietzins, Millionäre, Mindestbetrag, mindestens, Mindestsatz,
+  Minimalbetrag, Minimum, Minirente, Monatsbetrag, Monatsende, Monatsgeld, Monatsrente, Obergrenze, oberste, Plafond, Plafonierung, preisbereinigt,
+  Putzfrau, Raumpflegerin, Reichste, Rentenausweis, Rentenberechnung, Rentenbescheid, Rentenformel, Rentenkürzung, Rentenniveau, Rentenrechner,
+  Rentenschätzung, Rentenskala, Rentensplitting, Rentensumme, Rententabelle, Rentenverdoppelung, Rentenverfügung, Rentenvorausberechnung, Rentenzahlung,
+  Rentnerpaar, Serviertochter, Skala, Sockel, Sockelbetrag, Sozialamt, Sozialhilfe, Spanne, Spannweite, Spitzenrente, Spitzenverdiener, Stutz, Taschengeld,
+  Teigwaren, Teilrente, Tellerwäscher, teuerungsbereinigt, Thailand, Tieflohn, tiefste, Übergangsrente, umgerechnet, Untergrenze, unterste, Urgrossvater,
+  verdient, Verdoppelung, Verfassungsauftrag, Volksrente, Winterhilfe, Witwenrente, Wohnungsmiete, Zivilstand, Zubrot
+
+renten-loehne-preise: >-
+  abgehängt, Altersgeld, Anpassungsmechanismus, auffressen, aufgefressen, aufgeholt, aufgeschlagen, aufholen, aufschlagen, Basisjahr, Benzinpreis,
+  Bierpreis, Billettpreise, Brot, Brotpreis, Butterpreis, choschtet, davonrennen, davonziehen, Deflation, doppelt, Dynamisierung, eingeholt, Einkaufskorb,
+  Entwertung, Fränkli, gekostet, Geldentwertung, Gesamtarbeitsvertrag, gesunken, gewachsen, Heizölpreis, hinkt, hinterherhinken, Hyperinflation, Index,
+  Indexkurve, Indexpunkte, Indexstand, inflationär, Inflationsausgleich, inflationsgeschützt, Inflationsrate, Inflationsschutz, Jahresteuerung, Kaffeepreis,
+  Kafi, Kaufkrafterhalt, Kaufkraftindex, Kaufkraftlücke, Kaufkraftschwund, Kaufkraftverlust, klettern, Konsumentenpreisindex, Konsumpreise, kostet, kostete,
+  Krankenkassenprämien, Laden, Landesindex, Lebenskostenindex, Lebensmittelpreise, Lebensstandard, LIK, Lohnanstieg, Lohnaufbesserung, Lohnerhöhung,
+  Lohnforderung, Lohnindex, Lohnkoppelung, Lohnkurve, Lohnniveau, Lohnrunde, Lohnstatistik, Lohnwachstum, Lohnzuwachs, Medianlohn, Miete, Mietpreise,
+  Mietzinserhöhung, Milch, Milchpreis, mitgestiegen, mitgewachsen, nachgezogen, nachhinken, Nachholbedarf, nachziehen, Nominallohn, Nominallohnindex,
+  Nullrunde, Prämienanstieg, Prämienschock, Preisanstieg, Preisentwicklung, Preiserhöhung, Preisexplosion, Preisindexierung, Preiskurve, Preisniveau,
+  Preisschild, Preisschock, Preisschub, Preisspirale, Preissteigerung, Preistreiber, Preisüberwacher, Realeinkommen, Reallöhne, Reallohnentwicklung,
+  Reallohnverlust, Reallohnwachstum, Rentenaufbesserung, Rentenentwicklung, Rentenerhöhung, Rentenindex, Rentenklau, Rentenplus, Rentenrückstand, Rückstand,
+  Schere, schleichend, Schlusslicht, Schneckentempo, schneller, Stagflation, stagnieren, Strompreis, Stromrechnung, Teuerungsanpassung, Teuerungsindex,
+  Teuerungsrate, Teuerungswelle, Teuerungszulage, türer, Tüürig, überholen, ufgschlage, ufschlaa, verteuert, Verteuerung, Vollausgleich, Volltindexierung,
+  Vorsprung, Warenkorb, weggefressen, Wertverlust, Wettlauf, Wettrennen, Wohlstandsanteil, Zugbillett, zurückfallen, Zuwachs
+
+ausgaben-und-wirtschaft: >-
+  Abschwung, Armee, Armeebudget, aufgebläht, aufgewendet, Aufwand, Aufwendungen, Ausgabenanstieg, Ausgabenblock, Ausgabenentwicklung, Ausgabenexplosion,
+  Ausgabenposten, Ausgabenquote, Ausgabenvolumen, Ausgabenwachstum, ausufern, Bezahlbarkeit, Bildungsausgaben, Brocken, Bruchteil, Bruttosozialprodukt, BSP,
+  choscht, dreizehnte, erschwinglich, erwirtschaften, Exporte, Exportnation, Exportwirtschaft, finanzierbar, Finanzierbarkeit, Finanzplatz, fressen, frisst,
+  GDP, gemessen, gesamthaft, Gesamtkosten, Gesamtkuchen, Gesamtrechnung, gesamtwirtschaftlich, Gesundheitskosten, Gesundheitswesen, Gewicht, Giesskanne,
+  Giesskannenprinzip, Grössenordnung, Haushalt, Hochkonjunktur, Industrie, Inlandprodukt, Jahreskosten, KMU, Konjunktur, Kostenanstieg, Kostenblock,
+  Kostenentwicklung, Kostenfaktor, Kostenlawine, Kostenpunkt, Kostenquote, Kostentreiber, Kostenwachstum, kostspielig, Kuchen, Kuchenschnitz, Kuchenstück,
+  Ländervergleich, Landwirtschaft, Leistungsausbau, Löwenanteil, Makro, makroökonomisch, Mehrausgaben, Mehrkosten, Militärausgaben, Milliardengrab,
+  Milliardenkosten, Nachhaltigkeit, Nationaleinkommen, OECD, Ökonom, Ökonomie, ökonomisch, Ölkrise, Produktivität, produziert, Prozentanteil, Quote,
+  Rentenausgaben, Rentenquote, Rezession, schlucken, Schuldenkrise, Sozialabbau, Sozialausbau, Sozialausgaben, Sozialbudget, Sozialleistungen,
+  Sozialleistungsquote, Sozialprodukt, Sozialquote, Sozialstaat, Sozialstaatskosten, Sozialversicherungen, Sozialwerk, Staatsquote, Standort, Stück, Summe,
+  tragbar, Tragbarkeit, überborden, überteuert, unbezahlbar, unerschwinglich, unfinanzierbar, untragbar, verkraftbar, verkraftet, verschlingen,
+  Volkseinkommen, Volksvermögen, volkswirtschaftlich, Volkswirtschaftslehre, VWL, wächst, Wachstum, Wertschöpfung, Wettbewerbsfähigkeit, wiegt,
+  Wirtschaftsanteil, Wirtschaftsentwicklung, Wirtschaftskraft, Wirtschaftskrise, Wirtschaftslage, Wirtschaftsmacht, Wirtschaftsmotor, Wirtschaftsprofessor,
+  Wirtschaftsstandort, wirtschaftsverträglich, Wirtschaftswachstum, Wohlfahrt, Wohlfahrtsstaat, Zusatzkosten
+
+umlageergebnis: >-
+  Abfluss, abgerutscht, Abschluss, Achterbahn, Aktiengewinne, Alarmglocken, Alarmismus, Anlageerfolg, Anlageertrag, Aufwandüberschuss, Ausgabenüberschuss,
+  ausgeglichen, ausgeglichene, ausgibt, auskommen, auszahlt, Badewanne, Betriebsergebnis, Börse, Börsengewinne, Buchhaltung, Budgetdefizit, Budgetloch,
+  Cashflow, decken, Deckungslücke, defizitär, Defizitjahr, draufgelegt, drauflegen, draufzahlen, Durststrecke, Eingänge, Einnahmenüberschuss, einzog,
+  Erfolgsrechnung, Ergebnis, Ertragsüberschuss, Etikettenschwindel, Fieberkurve, Finanzbericht, Finanzierungslücke, Finanzloch, Finanzperspektiven,
+  Geldabfluss, geschäftet, Geschäftsjahr, Gewinnzone, gewirtschaftet, haushalten, Haushaltsbuch, Haushaltskasse, Haushaltsloch, herausrücken, hereinkommt,
+  hinausgeht, hinausgibt, Jahresabschluss, Jahresbericht, Jahresbilanz, Jahresfehlbetrag, Jahresgewinn, Jahresrechnung, Jahressaldo, Jahresüberschuss,
+  Jahresverlust, Kapitalerträge, Kassabuch, Kassenbericht, Kassenloch, Kassensturz, Kassier, Kontoüberzug, kostendeckend, Krise, längt, laufend, laufenden,
+  Leck, Miese, Milchbüechli, Milchbüechlirechnung, Milliardendefizit, Milliardenloch, Milliardenminus, Minusgeschäft, Negativsaldo, Neunzigern,
+  Nullergebnis, Nulllinie, Nullsummenspiel, positiv, Pump, Rechnungsabschluss, Rechnungsdefizit, Rechnungsergebnis, Rechnungsjahr, Rechnungsüberschuss,
+  Reformstau, Reingewinn, Rekorddefizit, Rekordminus, Rentenloch, Revisor, Rotstift, Saldo, Sanierung, Sanierungsfall, Schieflage, schöngerechnet,
+  Schuldenwirtschaft, selbsttragend, Sieb, Sparbedarf, Sparhammer, Sparpaket, Sparprogramm, strukturelles, Talfahrt, tiefrot, Trendwende, Überschüsse,
+  Überschussjahr, übersteigen, übersteigt, überziehen, überzogen, Umlagedefizit, Umlageloch, Umlagerechnung, Umlagesaldo, Umlageüberschuss, ungedeckt,
+  Unterdeckung, verbuchen, verbucht, Vereinskasse, Verhältnisse, Verlustgeschäft, Verlustjahr, Verlustrechnung, verlustreich, Verlustzone, verrechnet,
+  Voranschlag, Wendejahr, Zickzack, zubuttern, Zufluss, zugebuttert, Zuschussgeschäft, zusetzen
+
+fonds-in-monaten: >-
+  abschmelzen, abstottern, Aktien, angeknabbert, Angst, Anlagen, Anlagerendite, Anlagestrategie, Anlagevermögen, aufbrauchen, aufgebraucht, aufgezehrt,
+  aufzehren, ausgeliehen, austrocknen, bankrott, Bitcoin, borgen, Börse, Börsencrash, Börsenjahr, Börsenverluste, Darlehen, Deckungsgrad, durchhalten,
+  Durchhaltezeit, Eingemachtes, einzuzahlen, Ersparnisse, Fettpolster, Finanzkrise, Finanzpolster, flüssige, Fondsbestand, Fondsgrösse, Fondspolster,
+  Fondsquote, Fondsreserve, Fondsstand, Fondsvermögen, Fondsverwaltung, Forderung, futsch, Galgenfrist, geborgt, gefüllt, Geldreserven, Geldspeicher,
+  Geldvorrat, geleert, gelegt, Generalstreik, genug, geplündert, gepumpt, geschmolzen, getilgt, Gläubiger, Gold, Goldbarren, Guthaben, halbleer,
+  herumliegen, hielte, insolvent, Insolvenz, Invalidenkasse, Invalidenversicherung, IV, Jahresausgabe, Jahresreserve, Kaffeebüchse, Kapitalpolster, Kässeli,
+  Kassenbestand, kollabieren, Kollaps, Konkurs, Konto, Kontostand, Kredit, Kriegskasse, Krisenreserve, Kursgewinne, Kursverluste, leergeräumt, Liquidität,
+  Liquiditätsreserve, Milliardenvermögen, Mindestreserve, Monatsausgaben, Monatsreserven, Norwegen, Notkässeli, Notreserve, Notvorrat, Obligationen,
+  Ölfonds, pleite, Pleitegeier, Portfolio, prall, Puffer, randvoll, Reichweite, Reservefonds, Reservepolster, Reservetank, Restschuld, Rettungsschirm,
+  Rückstellung, Rückzahlung, Ruin, Schatzkammer, Schatztruhe, schmilzt, Schuldenabbau, Schuldentilgung, Schuldnerin, Schuldschein, Schuldzins,
+  Schwankungsreserve, Sicherheitsreserve, Sparbüchse, Sparguthaben, Sparheft, Sparkonto, Sparschwein, Sparstrumpf, Speck, Spekulation, Staatsbankrott,
+  Staatsfonds, Tank, Tankanzeige, tilgen, Tresor, Überbrückung, Überbrückungskredit, usglehnt, Vermögensverwaltung, versiegen, verspekuliert, vorgesorgt,
+  Vorrat, Vorratskammer, Wertschriften, Winterspeck, zahlungsfähig, Zahlungsunfähigkeit, zurückbezahlt, zurückzahlen, zusammenbrechen, Zusammenbruch

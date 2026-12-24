@@ -22,6 +22,13 @@ export const DATA = [
   queue("Nachrichten: ein Konto füllt das Postfach", "{ member: memberId, all }", "{ all }", "füllen das Postfach nie"),
   queue("Nachrichten: alle zusammen füllen es", "{ member: memberId, all }", "{ member: memberId }", "füllen das Postfach nie"),
   queue("Nachrichten: das Team wartet mit", "!(memberId && (await isTeam(memberId)))", "true", "was ans Team geht"),
+  queue("Nachrichten: das Team steht hinten an", "DESC, id LIMIT", "ASC, id LIMIT", "kommt vor allem"),
+  queue(
+    "Nachrichten: ohne Konto geht vor",
+    "coalesce(member_id IN (SELECT value FROM json_each(?)), 0)",
+    "coalesce(member_id IN (SELECT value FROM json_each(?)), 2)",
+    "kommt vor allem",
+  ),
   queue("Nachrichten: das Team hat keine Grenze", "{ member: memberId, all }", "{ member: all && memberId, all }", "was ans Team geht"),
   queue(
     "Nachrichten: über der Grenze gehen sie verloren",
@@ -154,6 +161,24 @@ export const DATA = [
     "WHERE document_id = ?3 AND state = 'public' AND",
     "WHERE 0 AND document_id = ?3 AND state = 'public' AND",
     EACH,
+  ),
+  again(
+    "Liste: erst nach der Kopie Verborgenes geht mit einem neuen Link auf",
+    "UPDATE document SET hidden_at = ?1 WHERE id = ?2",
+    "UPDATE document SET hidden_at = ?1 WHERE 0 AND id = ?2",
+    "kein neuer geheimer Link",
+  ),
+  again(
+    "Liste: wieder Gezeigtes bleibt verborgen",
+    "of Object.entries(AGAIN)) {",
+    "of Object.entries({ editions_erased: null, ...AGAIN })) {",
+    "kein neuer geheimer Link",
+  ),
+  list(
+    "Liste: Verborgenes, das die Person danach zurücknahm, fehlt darin",
+    "UNION ALL SELECT id, hidden_at FROM document ",
+    "",
+    "kein neuer geheimer Link",
   ),
   again(
     "Liste: verborgene Profile sind wieder da",

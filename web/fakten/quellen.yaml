@@ -1,0 +1,116 @@
+# Wie eine Quelle im Bild und auf der Seite einer Grafik heisst. Alles andere (Datei, Prüfsumme, Abrufdatum) steht in data/sources.yaml.
+#
+#   name:        Herausgeber und Titel, kurz genug für ein Bild
+#   link:        Seite des Datensatzes beim Herausgeber. Im Bild steht sie ohne https://
+#   permission:  Schlüssel unter «permissions»
+#   shown:       Adresse im Bild, falls der Link zum Abtippen zu lang ist
+#   charts_only: true, wenn das Modell die Quelle nicht benutzt. Dann fehlt sie in der Liste «Alle Quellen» der Webseite, denn die sagt, worauf das Modell beruht
+#
+# Das BFS verlangt für jede Nutzung Autor, Titel und Link zum Datensatz. Darum steht alles drei auch im Bild.
+
+permissions:
+  bfs:
+    plain: Frei nutzbar, auch für Zeitungen und Firmen. Herausgeber, Titel und Link der Daten müssen dabeistehen.
+    wording: >-
+      Freie Nutzung. Quellenangabe ist Pflicht. Sie dürfen diesen Datensatz für nicht kommerzielle Zwecke nutzen. Sie dürfen diesen Datensatz
+      für kommerzielle Zwecke nutzen. Eine Quellenangabe ist Pflicht (Autor, Titel und Link zum Datensatz).
+    from: Nutzungsbedingungen auf opendata.swiss
+    link: https://opendata.swiss/de/terms-of-use
+  bund: &bund
+    plain: Die Zahlen sind frei nutzbar, auch für Zeitungen und Firmen. Die Quelle gehört dazu. Die Datei des Bundesamts geben wir nicht weiter.
+    wording: >-
+      Die Daten werden unentgeltlich, zeitnah, in maschinenlesbarer Form und in einem offenen Format im Internet veröffentlicht. Sie können
+      uneingeschränkt weiterverwendet werden; vorbehalten bleiben spezialgesetzliche Pflichten zur Angabe der Datenquelle.
+    from: Art. 10 Abs. 4 EMBAG (SR 172.019)
+    link: https://www.fedlex.admin.ch/eli/cc/2023/682/de#art_10
+  svs: # die Sozialversicherungsstatistik: ihr Impressum erlaubt weniger als das Gesetz, und wer drucken will, muss das wissen
+    <<: *bund
+    plain: >-
+      Nach dem Gesetz sind die Zahlen frei nutzbar, auch für Zeitungen und Firmen. Die Quelle gehört dazu. Im Impressum der Statistik nimmt das
+      Bundesamt den Abdruck für kommerzielle Zwecke aber noch aus. Die Datei des Bundesamts geben wir nicht weiter.
+    against:
+      wording: >-
+        Auszugsweiser Abdruck – ausser für kommerzielle Nutzung – unter Quellenangabe und Zustellung eines Belegexemplars an das Bundesamt für
+        Sozialversicherungen, Bereich Datengrundlagen und Analysen
+      from: Impressum der Schweizerischen Sozialversicherungsstatistik 2026, S. 2
+      link: https://www.bsv.admin.ch/de/svs
+  erlass:
+    plain: Erlasse des Bundes sind frei nutzbar.
+    wording: "Durch das Urheberrecht nicht geschützt sind: a. Gesetze, Verordnungen, völkerrechtliche Verträge und andere amtliche Erlasse"
+    from: Art. 5 Abs. 1 Bst. a URG (SR 231.1)
+    link: https://www.fedlex.admin.ch/eli/cc/1993/1798_1798_1798/de#art_5
+
+sources:
+  bfs_ahv_finanzen:
+    name: BFS, Finanzen der AHV (T 13.04.01.01), Daten vom BSV
+    link: https://statistik.admin.ch/de/asset/36530134
+    permission: bfs
+  bfs_bip_lange_serie:
+    name: BFS, Bruttoinlandprodukt, lange Serie (T 04.02.01.08)
+    link: https://statistik.admin.ch/de/asset/36813436
+    permission: bfs
+  bfs_staendige_wohnbevoelkerung_alter:
+    name: BFS, Ständige Wohnbevölkerung nach Geschlecht und Alter (px-x-0102030000_101)
+    link: https://statistik.admin.ch/de/asset/36733990
+    permission: bfs
+  bfs_szenarien_2025_einzelalter:
+    name: BFS, Szenarien zur Bevölkerungsentwicklung der Schweiz 2025 bis 2055 (px-x-0104000000_102)
+    link: https://statistik.admin.ch/de/asset/34687216
+    permission: bfs
+  bfs_periodensterbetafeln_2023:
+    name: BFS, Periodensterbetafeln für die Schweiz (px-x-0102020300_102)
+    link: https://statistik.admin.ch/de/asset/30025875
+    permission: bfs
+  bfs_lebenserwartung_alter_maenner:
+    name: BFS, Lebenserwartung nach Alter, Männer (su-d-01.04.02.03.02)
+    link: https://statistik.admin.ch/de/asset/36837731
+    permission: bfs
+    charts_only: true
+  bfs_lebenserwartung_alter_frauen:
+    name: BFS, Lebenserwartung nach Alter, Frauen (su-d-01.04.02.03.03)
+    link: https://statistik.admin.ch/de/asset/36837732
+    permission: bfs
+    charts_only: true
+  bfs_geburtenziffer_seit_1876:
+    name: BFS, Zusammengefasste Geburtenziffer, 1876 bis 2025 (su-d-01.04.01.02.10)
+    link: https://statistik.admin.ch/de/asset/36837690
+    permission: bfs
+    charts_only: true
+  bfs_lik_indexierungstabellen:
+    name: BFS, Landesindex der Konsumentenpreise, Indexierungstabellen (cc-d-05.02.08)
+    link: https://statistik.admin.ch/de/asset/37071043
+    permission: bfs
+  bfs_lohnindex_t39:
+    name: BFS, Entwicklung der Nominallöhne, der Konsumentenpreise und der Reallöhne (T 39)
+    link: https://statistik.admin.ch/de/asset/36506615
+    permission: bfs
+  bsv_svs_2026_rahmendaten:
+    name: BSV, Sozialversicherungsstatistik 2026, Tabelle VW 3
+    link: https://www.bsv.admin.ch/de/svs
+    permission: svs
+  bsv_svs_2026_ahv_beziehende:
+    name: BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 3.3
+    link: https://www.bsv.admin.ch/de/svs
+    permission: svs
+  bsv_svs_2026_ahv_finanzen:
+    name: BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 2.2
+    link: https://www.bsv.admin.ch/de/svs
+    permission: svs
+  bsv_svs_2026_ahv_renten_entwicklung:
+    name: BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 5.1
+    link: https://www.bsv.admin.ch/de/svs
+    permission: svs
+  bsv_svs_2026_iv_finanzen:
+    name: BSV, Sozialversicherungsstatistik 2026, Tabelle IV 2.2
+    link: https://www.bsv.admin.ch/de/svs
+    permission: svs
+  bsv_beitragssaetze_seit_1948:
+    name: BSV, Entwicklung der Beitragssätze seit 1948, Ausgabe 2026
+    link: https://www.bsv.admin.ch/dam/de/sd-web/p1k1Z4DTI902/Entwicklung_Beitragss%C3%A4tze_2026.pdf
+    permission: bund
+    charts_only: true
+    shown: bsv.admin.ch
+  rentenanpassung_2027:
+    name: Bundesrat, Verordnung über die Rentenanpassung ab 2027 (AS 2026 542)
+    link: https://www.fedlex.admin.ch/eli/oc/2026/542/de
+    permission: erlass

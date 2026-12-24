@@ -1,0 +1,82 @@
+group: was-bekomme-ich
+rank: 8
+content:
+  form: line
+  title: Wie hoch sind Mindestrente und Höchstrente?
+  statement: "2025 und 2026 beträgt eine volle Rente {minimum@2025} bis {maximum@2025} Franken im Monat, ab Januar 2027 sind es {minimum@2027} bis {maximum@2027}. 1948 waren es {minimum@1948} bis {maximum@1948} Franken, nach Preisen von 2025 sind das {minimum_real@1948} bis {maximum_real@1948}."
+  x: {from: 1948, to: 2025}
+  series: [maximum_real, minimum_real]
+  marks: [{x: 1975}, {x: 2025}]
+series:
+  maximum_real:
+    label: Höchstrente in Franken von 2025
+    short: Höchstrente
+    unit: Franken
+    decimals: 0
+    value: betrag * preise[2025] / preise
+    from:
+      betrag: {table: rentenhoehe, quantity: maximum, last: 2025}
+      preise: {table: preise, quantity: consumer_prices}
+  minimum_real:
+    label: Mindestrente in Franken von 2025
+    short: Mindestrente
+    unit: Franken
+    decimals: 0
+    value: betrag * preise[2025] / preise
+    from:
+      betrag: {table: rentenhoehe, quantity: minimum, last: 2025}
+      preise: {table: preise, quantity: consumer_prices}
+extra:
+  maximum:
+    label: Höchstrente, Betrag des Jahres
+    unit: Franken
+    decimals: 0
+    value: betrag
+    from: {betrag: {table: rentenhoehe, quantity: maximum}}
+  minimum:
+    label: Mindestrente, Betrag des Jahres
+    unit: Franken
+    decimals: 0
+    value: betrag
+    from: {betrag: {table: rentenhoehe, quantity: minimum}}
+typed:
+  "2": aus dem Datum 2. Oktober 2026
+  "13": 13. Altersrente
+about:
+  measure: Volle Altersrente einer Person im Monat, in Franken von 2025 (Teuerung herausgerechnet), 1948 bis 2025
+  reading: "{minimum_real@1948} im Jahr 1948 heisst: Mit der Mindestrente von damals konnte man so viel kaufen wie 2025 mit {minimum_real@1948} Franken."
+  misreading: >-
+    Die volle Rente bekommt, wer keine Beitragsjahre verpasst hat. Fehlen Jahre, ist die Rente tiefer. Die 13. Altersrente ab Dezember 2026
+    ist nicht eingerechnet. Die Grafik sagt nicht, ob eine Rente zum Leben reicht.
+  note: Die Beträge ab 2027 stehen in der Verordnung vom 2. Oktober 2026.
+  breaks:
+    - {from: 1969, to: 2025, kind: event, text: "Seit 1969 ist die Höchstrente doppelt so hoch wie die Mindestrente."}
+    - {from: 2025, to: 2025, kind: event, text: "Die Beträge ab 2027 hat der Bundesrat am 2. Oktober 2026 beschlossen. In der Regel passt er die Renten alle zwei Jahre an."}
+    - {from: 1948, to: 2025, kind: changed, text: "Für die Franken von 2025 gilt das Jahresmittel der Konsumentenpreise."}
+  sources: [bsv_svs_2026_ahv_renten_entwicklung, rentenanpassung_2027, bfs_lik_indexierungstabellen]
+  words: [
+    Minimalrente, Maximalrente, minimale Rente, maximale Rente, Rentenhöhe, Rentenbetrag, Altersrente, Vollrente, volle Rente, Betrag, Franken, pro
+    Monat, monatlich, Rentenerhöhung, Kaufkraft
+  ]
+  questions:
+    - Wie viel Rente bekomme ich von der AHV?
+    - Wie hoch ist die maximale AHV-Rente?
+    - Wie viel bekam man früher von der AHV?
+    - Wie viel AHV bekommt man im Monat?
+    - Wie hoch ist die minimale AHV-Rente?
+    - Wie viel Geld gibt es von der AHV?
+    - Was ist das Maximum bei der AHV?
+    - Wie viel AHV gibt es ab 2027?
+    - Wie hoch waren die Renten am Anfang der AHV?
+    - Wann wurde die AHV-Rente zuletzt erhöht?
+  see_also: [renten-loehne-preise, beitragssatz, lebenserwartung-mit-65]
+holds:
+  - {ratio: maximum, to_series: minimum, is: 2, from: 1969}
+  - {ratio: maximum, to_series: minimum, is: 2, from: 2025, to: 2026}
+  - {ratio: maximum_real, to_series: minimum_real, is: 2, from: 1969}
+  - {above: maximum, than: minimum}
+checks:
+  - {of: minimum, year: 1993, value: 940, within: 0.01, source: "BSV, Neuerungen in der AHV"}
+  - {of: minimum, year: 2001, value: 1030, within: 0.01, source: "BSV, Neuerungen in der AHV"}
+  - {of: minimum, year: 2015, value: 1175, within: 0.01, source: "Verordnung zur Rentenanpassung, AS 2014 3335"}
+  - {of: minimum, year: 2025, value: 1260, within: 0.01, source: "Verordnung zur Rentenanpassung, AS 2024 463"}

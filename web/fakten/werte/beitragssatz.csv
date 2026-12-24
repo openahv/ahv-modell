@@ -1,0 +1,6 @@
+quantity,label,month,scenario,year,value,unit,source_id,at
+employee_rate,"AHV-Beitragssatz für Angestellte, beide Hälften",1,actual,1948,4,Prozent des Lohns,bsv_beitragssaetze_seit_1948,"S. 1, Zeile «1948», Spalte «AHV U»"
+employee_rate,"AHV-Beitragssatz für Angestellte, beide Hälften",1,actual,1969,5.2,Prozent des Lohns,bsv_beitragssaetze_seit_1948,"S. 1, Zeile «1969», Spalte «AHV U»"
+employee_rate,"AHV-Beitragssatz für Angestellte, beide Hälften",1,actual,1973,7.8,Prozent des Lohns,bsv_beitragssaetze_seit_1948,"S. 1, Zeile «1973», Spalte «AHV U»"
+employee_rate,"AHV-Beitragssatz für Angestellte, beide Hälften",1,actual,2020,8.7,Prozent des Lohns,bsv_beitragssaetze_seit_1948,"S. 2, Zeile «2020», Spalte «AHV U»"
+employee_rate,"AHV-Beitragssatz für Angestellte, beide Hälften",7,actual,1975,8.4,Prozent des Lohns,bsv_beitragssaetze_seit_1948,"S. 1, Zeile «7.75*», Spalte «AHV U»"

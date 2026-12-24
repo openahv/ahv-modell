@@ -1,0 +1,97 @@
+group: was-zahle-ich-ein
+rank: 7
+content:
+  form: stacked
+  title: Wer bezahlt die AHV?
+  statement: "2025 kamen {beitraege@2025} Prozent aus Beiträgen von Versicherten und Betrieben, {bund@2025} Prozent vom Bund und {mwst@2025} Prozent aus der Mehrwertsteuer. Der Anlageertrag des Fonds zählt hier nicht mit."
+  x: {from: 1948, to: 2025}
+  series: [beitraege, bund, mwst, kantone, uebrige]
+series:
+  beitraege:
+    label: Beiträge
+    unit: Prozent
+    decimals: 1
+    value: 100 * teil / total
+    from:
+      teil: {table: ahv_einnahmen, quantity: contributions}
+      total: {table: ahv_einnahmen, quantity: revenue}
+  bund:
+    label: Bund
+    unit: Prozent
+    decimals: 1
+    value: 100 * teil / total
+    from:
+      teil: {table: ahv_einnahmen, quantity: federal}
+      total: {table: ahv_einnahmen, quantity: revenue}
+  mwst:
+    label: Mehrwertsteuer
+    short: MWST
+    unit: Prozent
+    decimals: 1
+    value: 100 * teil / total
+    from:
+      teil: {table: ahv_einnahmen, quantity: vat}
+      total: {table: ahv_einnahmen, quantity: revenue}
+  kantone:
+    label: Kantone (bis 2007)
+    short: Kantone
+    unit: Prozent
+    decimals: 1
+    value: 100 * teil / total
+    from:
+      teil: {table: ahv_einnahmen, quantity: cantons}
+      total: {table: ahv_einnahmen, quantity: revenue}
+  uebrige:
+    label: Spielbanken und Übriges
+    short: Übriges
+    unit: Prozent
+    decimals: 1
+    value: 100 * (spielbanken + uebrige) / total
+    from:
+      spielbanken: {table: ahv_einnahmen, quantity: casinos}
+      uebrige: {table: ahv_einnahmen, quantity: other}
+      total: {table: ahv_einnahmen, quantity: revenue}
+extra:
+  ohne_beitraege:
+    label: Alles ausser Beiträgen
+    unit: Prozent
+    decimals: 1
+    value: 100 - 100 * teil / total
+    from:
+      teil: {table: ahv_einnahmen, quantity: contributions}
+      total: {table: ahv_einnahmen, quantity: revenue}
+typed:
+  "100": Prozent, das Ganze
+about:
+  measure: Einnahmen der AHV nach Herkunft in Prozent, ohne den Anlageertrag des Fonds, 1948 bis 2025
+  reading: Alle Flächen zusammen ergeben in jedem Jahr 100 Prozent. Je dicker eine Fläche, desto grösser ihr Anteil. Die Zahlen sind gerundet.
+  misreading: >-
+    Auch das Geld des Bundes stammt aus Steuern, zum Teil aus jenen auf Tabak und Alkohol. Der Anlageertrag des Fonds fehlt, weil er von Jahr
+    zu Jahr stark schwankt.
+  breaks:
+    - {from: 1999, to: 1999, kind: event, text: "Seit 1999 fliesst ein Teil der Mehrwertsteuer in die AHV."}
+    - {from: 2000, to: 2000, kind: event, text: "Seit 2000 kommt die Abgabe der Spielbanken dazu."}
+    - {from: 2007, to: 2007, kind: event, text: "Bis 2007 zahlten auch die Kantone einen Teil."}
+    - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln. Der Vergleich mit 2024 ist darum nur bedingt möglich."}
+  sources: [bsv_svs_2026_ahv_finanzen]
+  words: [
+    Finanzierung, finanziert, Geldquellen, Herkunft, Einnahmen, Anteil, Bund, Staat, Kantone, Steuern, Steuergeld, Mehrwertsteuer, MWST, Tabaksteuer,
+    Alkohol, Bundesbeitrag, Lohnbeiträge, Spielbanken, Casino
+  ]
+  questions:
+    - Woher kommt das Geld der AHV?
+    - Wie viel zahlt der Staat an die AHV?
+    - Wie viel von der Mehrwertsteuer geht an die AHV?
+    - Wer finanziert die AHV?
+    - Wie setzen sich die Einnahmen der AHV zusammen?
+    - Zahlen die Kantone etwas an die AHV?
+    - Wird die AHV mit Steuern bezahlt?
+    - Wie viel kommt von Arbeitgebern und Angestellten?
+    - Fliesst Geld aus den Casinos in die AHV?
+    - Welchen Anteil zahlt der Bund an die Renten?
+  see_also: [beitragssatz, umlageergebnis, ausgaben-und-wirtschaft]
+checks:
+  - {of: beitraege, year: 2025, value: 71.2, within: 0.1, source: "BSV, AHV-Statistik 2025, T1"}
+  - {of: bund, year: 2025, value: 19.5, within: 0.2, source: "BSV, AHV-Statistik 2025, T1"}
+  - {of: mwst, year: 2025, value: 8.6, within: 0.3, source: "BSV, AHV-Statistik 2025, T1"}
+  - {of: total, year: 2025, value: 55179, within: 0.01, source: "BFS, Finanzen der AHV (T 13.04.01.01), Einnahmen ohne Anlageergebnis"}

@@ -1,0 +1,63 @@
+group: wie-viele-sind-wir
+rank: 3
+content:
+  form: line
+  title: Wie viele Jahre lebt man nach 65 noch?
+  statement: "1948 konnte ein Mann von 65 im Schnitt mit {maenner@1948} weiteren Jahren rechnen, 2025 mit {maenner@2025}. Bei Frauen stieg die Zahl von {frauen@1948} auf {frauen@2025}."
+  x: {from: 1948, to: 2025}
+  series: [frauen, maenner]
+  marks: [{x: 1948}, {x: 2025}]
+series:
+  frauen:
+    label: Frauen
+    unit: Jahre
+    decimals: 1
+    value: jahre
+    from: {jahre: {table: lebenserwartung_65, quantity: women}}
+  maenner:
+    label: Männer
+    unit: Jahre
+    decimals: 1
+    value: jahre
+    from: {jahre: {table: lebenserwartung_65, quantity: men}}
+typed:
+  "19": aus dem Namen Covid-19
+  "65": Alter
+about:
+  measure: Weitere Lebensjahre im Alter 65, Schweiz, 1948 bis 2025
+  reading: "{frauen@2025} heisst: Eine Frau von 65 lebt im Schnitt noch so viele Jahre, wenn das Sterberisiko in jedem Alter so bleibt wie 2025."
+  misreading: >-
+    Das ist keine Vorhersage für Menschen, die heute 65 sind. Sinkt das Sterberisiko weiter wie bisher, leben sie im Schnitt länger. Und der
+    Schnitt sagt wenig über die einzelne Person.
+  breaks:
+    - {from: 1948, to: 1980, kind: changed, text: "Bis 1980 stammen die Werte aus den Sterbetafeln des BFS, ab 1981 aus seiner jährlichen Tabelle. Wo es beide gibt, passen sie zusammen."}
+    - {from: 2020, to: 2020, kind: event, short: "Covid-19", text: "2020 ging der Wert wegen Covid-19 zurück."}
+  sources: [bfs_periodensterbetafeln_2023, bfs_lebenserwartung_alter_maenner, bfs_lebenserwartung_alter_frauen]
+  words: [
+    Lebenserwartung, Langlebigkeit, Lebensjahre, Rentenjahre, Rentendauer, Ruhestand, alt werden, sterben, Sterbealter, Tod, Alter, Männer, Frauen,
+    gestiegen, länger leben
+  ]
+  questions:
+    - Wie alt werden wir?
+    - Wie lange bekommt man im Schnitt eine Rente?
+    - Leben Frauen länger als Männer?
+    - Wie viele Jahre hat man nach der Pensionierung noch?
+    - Wie lange lebt man nach der Pensionierung?
+    - Wie alt wird jemand, der heute 65 ist?
+    - Leben wir immer länger?
+    - Wie lange lebten Pensionierte früher?
+    - Um wie viel ist die Lebenserwartung gestiegen?
+    - In welchem Alter stirbt man im Durchschnitt?
+  see_also: [erwerbsalter-je-person-ab-65, kinder-je-frau, babyboomer]
+holds:
+  - {below: maenner, than: frauen}
+  - {falls: maenner, from: 2019, to: 2020}
+  - {falls: frauen, from: 2019, to: 2020}
+checks:
+  - {of: maenner, year: 1960, value: 12.9, within: 0.5, source: "Eurostat, demo_mlexpec"}
+  - {of: maenner, year: 1980, value: 14.3, within: 0.5, source: "Eurostat, demo_mlexpec"}
+  - {of: maenner, year: 2000, value: 17.0, within: 0.5, source: "Eurostat, demo_mlexpec"}
+  - {of: maenner, year: 2024, value: 20.4, within: 0.5, source: "Eurostat, demo_mlexpec"}
+  - {of: frauen, year: 1960, value: 15.1, within: 0.5, source: "Eurostat, demo_mlexpec"}
+  - {of: frauen, year: 1980, value: 18.2, within: 1, source: "Eurostat, demo_mlexpec"}
+  - {of: frauen, year: 2024, value: 23.0, within: 0.5, source: "Eurostat, demo_mlexpec"}
