@@ -2,6 +2,7 @@
 
 import { Rechenkern } from "../../rechenkern.js";
 import { ApiError } from "../api.js";
+import { computeResult } from "../vorschlaege/ergebnis.js";
 import { loadLevers } from "./hebel.js";
 
 const TOLERANCE = 1e-9; // grösste erlaubte Abweichung von den veröffentlichten Zahlen, wie in ../../rechner.js
@@ -30,6 +31,9 @@ export function startKernel() {
   work ??= begin();
   return work;
 }
+
+/** Rechnet einen ganzen Vorschlag wie computeResult(), aber mit dem Rechner dieser Seite. */
+export const compute = async (content, options = {}) => computeResult(content, { ...options, kernel: await startKernel() });
 
 async function begin() {
   let kernel = null;

@@ -37,13 +37,14 @@ function showPicture(ctx) {
 const VIEWS = { picture: showPicture, text: showText };
 
 /** Alles, was nur beim Schreiben nötig ist. Wer nur liest, lädt davon nichts. */
-async function writing({ draft, root, redraw, follow, show, shown, t, notes }) {
-  const [{ adaptKeepingFocus }, { startWriting }, { toolsFor }, choices, { showQuestions }] = await Promise.all([
+async function writing({ draft, root, redraw, follow, show, shown, t, notes, onView, onWay, desk }) {
+  const [{ adaptKeepingFocus }, { startWriting }, { toolsFor }, choices, { showQuestions }, { showWhy }] = await Promise.all([
     import("./abgleich.js"),
     import("./schreiben.js"),
     import("./werkzeug.js"),
     import("./wahl.js"),
     import("./fragen.js"),
+    import("./warum.js"),
   ]);
   const ask = (name) => {
     shown.question = name;
@@ -68,11 +69,12 @@ async function writing({ draft, root, redraw, follow, show, shown, t, notes }) {
       shown.later.add(name);
       root.querySelector(".r-question .knopf").click();
     },
-    view: (name) => show(name),
+    view: (name, spot) => (onView ? onView(name, spot) : show(name)),
     note: (spot) => notes.openAt(spot),
+    way: (step) => onWay?.(step),
   };
-  const write = await startWriting({ draft, root, follow, special });
-  return { ...toolsFor(write, t, notes), adapt: adaptKeepingFocus, core: write, showQuestions };
+  const write = await startWriting({ draft, root, follow, special, onLever: (lever, step) => desk?.()?.moveLever(lever, step) });
+  return { ...toolsFor(write, t, notes), adapt: adaptKeepingFocus, core: write, showQuestions, showWhy };
 }
 
 /**
@@ -80,7 +82,7 @@ async function writing({ draft, root, redraw, follow, show, shown, t, notes }) {
  * @param {HTMLElement} host
  * @param {object} content Inhalt eines Vorschlags, Form ProposalContent
  * @param {object | null} result Form Result. Null, solange nichts gerechnet ist
- * @param {{ view?: "picture" | "questions" | "text", title?: string, author?: string, report?: ((spot: string) => void) | null,
+ * @param {{ view?: "picture" | "questions" | "text" | "why", title?: string, author?: string, report?: ((spot: string) => void) | null,
  *   describe?: ((step: object) => string | null) | null, choice?: boolean, level?: number }} [options]
  *   report: Knopf «Stimmt etwas nicht?» an jeder Stelle, bekommt die Stelle, zum Beispiel «m1», «g48213» oder «goal»
  *   describe: die Einstellungen einer Massnahme in Worten, zum Beispiel «66 ab 2030, jedes Jahr drei Monate mehr»
@@ -88,10 +90,13 @@ async function writing({ draft, root, redraw, follow, show, shown, t, notes }) {
  *   isCurrent: Gehört das Ergebnis zu genau diesem Inhalt? Sonst stehen die Zahlen grau da. isBusy: Es wird gerade neu gerechnet
  *   edit: ein offenes Dokument aus speichern.js. Dann ist jeder Satz im Bild ein Feld, und die Ansicht folgt dem Dokument von selbst
  *   notes: die privaten Notizen dazu aus zettel.js, nur zusammen mit `edit`
+ *   desk: gibt, was die Regler dazu wissen, aus flaeche.js, oder null. onView: Jemand will zu einer anderen Ansicht. onWay: Der jetzige Stand soll als
+ *   geprüfter Weg stehen bleiben
  *   level: die Stufe der Überschriften, damit sie unter die der Seite passen
  * @returns {Promise<{ view: string, show: (view: string) => void, update: (content: object, result: object | null, more?: { isCurrent?: boolean,
- *   isBusy?: boolean }) => void, undo: () => string | null, redo: () => string | null, goTo: (place: string) => void, stop: () => void }>}
- *   undo, redo und goTo nur mit `edit`. undo und redo sagen, wo die Änderung war
+ *   isBusy?: boolean }) => void, select: (spot: { step: string | null, lever: string | null }) => void, undo: () => string | null, redo: () => string | null,
+ *   goTo: (place: string) => void, stop: () => void }>} select: wozu die Ansicht «why» gehört. undo, redo und goTo nur mit `edit`. undo und redo sagen, wo
+ *   die Änderung war
  */
 export async function showReasoning(
   host,
@@ -107,6 +112,9 @@ export async function showReasoning(
     level = 3,
     edit = null,
     notes = null,
+    desk = null,
+    onView = null,
+    onWay = null,
     isCurrent = true,
     isBusy = false,
   } = {},
@@ -114,13 +122,23 @@ export async function showReasoning(
   const [t, uncertain] = await Promise.all([textsOf("begruendung"), loadData("unsicher").catch(() => null), ready()]);
   const place = el("div", {});
   const views = { ...VIEWS };
-  const shown = { content, result, view, isCurrent, isBusy, isAllCases: false, question: "goal", later: new Set() };
+  const shown = {
+    content,
+    result,
+    view,
+    isCurrent,
+    isBusy,
+    isAllCases: false,
+    question: "goal",
+    later: new Set(),
+    spot: { step: null, lever: null },
+  };
   let write = null;
   const draw = () => {
     if (edit) shown.content = edit.content;
     const values = readResult(shown.content, shown.result);
     const say = shown.isBusy ? (key, more) => t(key === "lesen.nicht_gerechnet" ? "lesen.wird_gerechnet" : key, more) : t;
-    const ctx = { ...shown, t: say, uncertain, report, describe, level, author: author || t("text.person"), values };
+    const ctx = { ...shown, t: say, uncertain, report, describe, level, author: author || t("text.person"), values, desk: desk?.() ?? null };
     if (shown.view !== "text") ctx.write = write;
     const nodes = [views[shown.view](ctx)].flat();
     const className = `r-view-${shown.view}${shown.isCurrent ? "" : " r-old"}`;
@@ -146,11 +164,12 @@ export async function showReasoning(
     if (drawn !== edit.content) draw();
   };
   if (edit) {
-    write = await writing({ draft: edit, root: place, redraw: draw, follow, show, shown, t, notes });
+    write = await writing({ draft: edit, root: place, redraw: draw, follow, show, shown, t, notes, onView, onWay, desk });
     views.questions = write.showQuestions;
+    views.why = write.showWhy;
   }
   const names = ["picture", "questions", "text"].filter((name) => name in views);
-  if (!names.includes(view)) shown.view = "picture";
+  if (!(view in views)) shown.view = "picture";
   // Wer gerade tippt, sieht seinen Text schon. Alles andere ändert sich, sobald etwas Neues da ist.
   const stop = edit?.subscribe(() => {
     if (write.core.isTyping) drawn = null;
@@ -181,6 +200,10 @@ export async function showReasoning(
     update(next, nextResult, { isCurrent: current = true, isBusy: busy = false } = {}) {
       Object.assign(shown, { content: next, result: nextResult, isCurrent: current, isBusy: busy });
       draw();
+    },
+    select(spot) {
+      shown.spot = spot;
+      if (shown.view === "why") draw();
     },
     undo: () => write?.core.undo() ?? null,
     redo: () => write?.core.redo() ?? null,

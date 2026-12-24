@@ -155,6 +155,7 @@ export async function start({ t, member, place }) {
     ["Strg Umschalt Z", t("tasten.vor")],
     ["Strg S", t("tasten.stand")],
     ["N", t("tasten.notiz")],
+    ["R", t("tasten.regler")],
     ["B", t("tasten.begruenden")],
     ["?", t("tasten.liste")],
   ];
@@ -183,7 +184,12 @@ export async function start({ t, member, place }) {
     );
     return [
       notes,
-      ...(shown ? [shown.parts()] : []),
+      ...(shown
+        ? [
+            shown.parts(),
+            groupOf("regler", shown.levers(), ({ name, words, run }) => ({ title: name, hint: words, run }), { synonyms, isQuiet: true }),
+          ]
+        : []),
       groupOf(
         "vorschlag",
         others,
@@ -206,7 +212,10 @@ export async function start({ t, member, place }) {
     if (index === null) more(loadData("suche"), (loaded) => (index = loaded)); // prettier-ignore
     more(callAll("/documents?kind=proposal"), (loaded) => (cards = loaded)); // prettier-ignore
   }
-  listenToKeys({ "/": find, n: () => shown?.openNotes(), b: () => shown?.show(FIRST_VIEW), "?": () => showKeys(t, keys) }, { k: find });
+  listenToKeys(
+    { "/": find, n: () => shown?.openNotes(), b: () => shown?.show("bild"), r: () => shown?.addLever(), "?": () => showKeys(t, keys) },
+    { k: find },
+  );
   // Der Knopf «Suchen» im Kopf öffnet hier dasselbe Feld. Am Fenster und früh, bevor die Suche der ganzen Seite ihn hört.
   addEventListener(
     "click",

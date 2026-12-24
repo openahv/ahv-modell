@@ -237,5 +237,14 @@ export function moveLevers(content, ids, stepId, titleOf) {
   return id;
 }
 
+/** Merkt sich eine Einstellung als anderen Weg, den die Person geprüft hat. @returns {string | null} seine Kennung, null ohne Platz */
+export function addWay(content, stepId, { text, settings }) {
+  const step = content.steps.find((one) => one.id === stepId);
+  if (!step || !roomFor("alternatives", content)) return null;
+  const id = newPartId("alternatives", content);
+  step.alternatives.push({ id, text: text.slice(0, LENGTH.alternatives.text), settings: structuredClone(settings), why_not: "" });
+  return id;
+}
+
 /** Alle Kennungen, zum Beispiel für die Seite, die zu einer Stelle springt. */
 export const idsOf = (content) => [...LISTS.flatMap((kind) => content[kind]), ...alternativesOf(content)].map(({ id }) => id);

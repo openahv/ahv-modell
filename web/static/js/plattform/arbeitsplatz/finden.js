@@ -9,7 +9,7 @@ import { el, icon } from "../bausteine.js";
 const MOST = 6; // je Gruppe
 const MOST_WITHOUT_WORDS = 12;
 // In dieser Reihenfolge stehen die Gruppen da: zuerst das Eigene, dann die Befehle, dann, was es auf der Seite sonst gibt.
-const ORDER = ["notiz", "begruendung", "vorschlag", "befehl", "quelle", "entscheid", "seite"];
+const ORDER = ["regler", "notiz", "begruendung", "vorschlag", "befehl", "quelle", "entscheid", "seite"];
 
 /**
  * Eine Gruppe aus einer Liste, die schon da ist.

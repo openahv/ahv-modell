@@ -47,10 +47,22 @@ export function newsOfQuote(section, detail) {
 
 /**
  * @param {{ t: Function, draft: object, notebook: object, column: object, mayWrite: () => boolean, goTo: (spot: string) => void, openPlace: (note: object) => void,
- *   valueAt?: (anchor: string) => { words: string, seen: object } | null, onRemove: (undo: () => void) => void, onChange: () => void }} setup
+ *   valueAt?: (anchor: string) => { words: string } | null, nameOf?: (anchor: string) => string | null, onRemove: (undo: () => void) => void, onChange: () => void }} setup
  *   goTo: zu einem Teil dieses Vorschlags springen. openPlace: zu jedem anderen Ort. valueAt: was dort gerade steht, für «damals und heute»
  */
-export async function startNotes({ t, draft, notebook, column, mayWrite, goTo, openPlace, valueAt = () => null, onRemove, onChange }) {
+export async function startNotes({
+  t,
+  draft,
+  notebook,
+  column,
+  mayWrite,
+  goTo,
+  openPlace,
+  valueAt = () => null,
+  nameOf = () => null,
+  onRemove,
+  onChange,
+}) {
   const [words, say, model, uncertain] = await Promise.all([
     textsOf("notizen"),
     textsOf("begruendung"),
@@ -64,7 +76,8 @@ export async function startNotes({ t, draft, notebook, column, mayWrite, goTo, o
 
   const isHere = (note) => note.document === draft.id;
   const labelOf = (spot) =>
-    (spot.includes(":") ? assumptionWords(say, uncertain, spot).name : nameOfPart(t, draft.content, spot)) ?? words("blatt.ohne_ort");
+    (spot.includes(":") ? (nameOf(spot) ?? assumptionWords(say, uncertain, spot).name) : nameOfPart(t, draft.content, spot)) ??
+    words("blatt.ohne_ort");
 
   /** Was sich geändert hat: am Vorschlag sofort, auf anderen Seiten, sobald sie gelesen sind. */
   function newsOf(note) {
@@ -199,7 +212,7 @@ export async function startNotes({ t, draft, notebook, column, mayWrite, goTo, o
     },
     open,
     /** Die Notizen zu einer Stelle im Bild, mit einem leeren Blatt. */
-    openAt: (spot) => open({ anchor: anchorOfSpot(spot), label: labelOf(spot), document: draft.id }),
+    openAt: (spot) => open({ anchor: anchorOfSpot(spot), label: labelOf(spot), document: draft.id, seen: valueAt(anchorOfSpot(spot)) }),
     stop,
   };
 }

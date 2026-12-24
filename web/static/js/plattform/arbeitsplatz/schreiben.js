@@ -26,14 +26,17 @@ const ACTIONS = {
   },
   detach: edit.detachEvidence,
   remove: edit.remove,
+  fits: edit.writtenFor, // «Stimmt noch»: Der Text gilt auch für den neuen Wert des Reglers
 };
 
 /**
- * @param {{ draft: object, root: HTMLElement, follow: () => void, special: Record<string, (...words: string[]) => void> }} setup
+ * @param {{ draft: object, root: HTMLElement, follow: () => void, special: Record<string, (...words: string[]) => void>, onLever?: (lever: string, step: string |
+ *   null) => void }} setup
  *   follow: zeichnet neu, falls das Bild nicht mehr zum Inhalt passt
  *   special: Knöpfe, die ein Fenster öffnen, zum Beispiel «evidence» und «goal». Sie ändern erst etwas, wenn die Person dort wählt
+ *   onLever: Ein Regler soll zu einer anderen Massnahme gehören
  */
-export async function startWriting({ draft, root, follow, special }) {
+export async function startWriting({ draft, root, follow, special, onLever = () => {} }) {
   const t = await textsOf("arbeitsplatz");
   root.tabIndex = -1; // hierhin geht der Fokus, wenn der Teil verschwindet, in dem er war
   let isTyping = false;
@@ -178,6 +181,7 @@ export async function startWriting({ draft, root, follow, special }) {
   // Die Auswahl «Gehört zu» ist kein Knopf, sie meldet sich mit «change».
   function onChoice({ target }) {
     if (target.dataset?.assign) change((content) => edit.assign(content, target.dataset.assign, target.value || null));
+    if (target.dataset?.lever) onLever(target.dataset.lever, target.value || null);
   }
 
   /** Nimmt die letzte Änderung zurück oder holt sie wieder und zeigt, wo sie war. */

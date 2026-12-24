@@ -43,7 +43,7 @@ const objectionNode = (ctx, one) =>
   );
 
 /** Die Einwände gegen eine Massnahme oder, ohne `step`, gegen den ganzen Vorschlag. */
-function objections(ctx, list, step = null) {
+export function objections(ctx, list, step = null) {
   if (list.length) return [list.map((one) => objectionNode(ctx, one)), ctx.write?.more("objections", step)];
   return ctx.write ? ctx.write.fresh("objections", step, ctx.t("frage.objections"), "r-objection") : gap(ctx, "frage.objections");
 }

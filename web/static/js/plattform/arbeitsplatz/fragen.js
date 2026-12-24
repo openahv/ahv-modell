@@ -24,6 +24,23 @@ const listOf = (ctx, kind, list, draw, question) =>
     ? [list.map((one) => el("div", { class: "r-box", dataset: { spot: one.id } }, draw(one))), ctx.write.more(kind)]
     : ctx.write.fresh(kind, null, ctx.t(question), "r-box");
 
+/** Das Ziel: ein Satz, was sich davon nachrechnen lässt, und warum gerade dieses. */
+export function goalFields(ctx) {
+  const { t, write, content, values } = ctx;
+  return [
+    words(ctx, content.goal.text, "frage.goal", "goal.text"),
+    el(
+      "p",
+      { class: "r-line" },
+      values.tests.map((test) => testInWords(t, test)).map((text) => text && el("span", { class: "r-chip" }, text)),
+      write.goalTools(content.goal),
+    ),
+    el("p", { class: "r-boxtitle" }, t("frage.goal_why")),
+    words(ctx, content.goal.why, "frage.goal_why", "goal.why"),
+    evidenceList(ctx, content.goal.evidence, "goal"),
+  ];
+}
+
 /**
  * Je Frage: ob schon etwas dasteht, die Felder dazu und was das Modell weiss.
  * @type {Record<string, { isThere: (content: object) => boolean, fields: (ctx: object) => unknown, known: (ctx: object) => unknown[] }>}
@@ -31,21 +48,7 @@ const listOf = (ctx, kind, list, draw, question) =>
 const QUESTIONS = {
   goal: {
     isThere: ({ goal }) => goal.text !== "",
-    fields: (ctx) => {
-      const { t, write, content, values } = ctx;
-      return [
-        words(ctx, content.goal.text, "frage.goal", "goal.text"),
-        el(
-          "p",
-          { class: "r-line" },
-          values.tests.map((test) => testInWords(t, test)).map((text) => text && el("span", { class: "r-chip" }, text)),
-          write.goalTools(content.goal),
-        ), // prettier-ignore
-        el("p", { class: "r-boxtitle" }, t("frage.goal_why")),
-        words(ctx, content.goal.why, "frage.goal_why", "goal.why"),
-        evidenceList(ctx, content.goal.evidence, "goal"),
-      ];
-    },
+    fields: goalFields,
     known: ({ t, write, values: { law, whole, year } }) => [
       law.usedUp === undefined ? null : law.usedUp === null ? t("zeile.ohne_nie", { jahr: law.last }) : write.t("wissen.leer", { jahr: law.usedUp }),
       write.t("wissen.richtwert"),

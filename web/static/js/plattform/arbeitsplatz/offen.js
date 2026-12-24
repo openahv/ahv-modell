@@ -1,10 +1,12 @@
 // Ein offener Vorschlag: Kopf, Lage, Ansicht, Verlauf und die Rechnung im Hintergrund. Hier läuft alles zusammen, gezeichnet und gerechnet wird anderswo.
 
+import { ApiError } from "../api.js";
 import { announce, clear, el, openDialog } from "../bausteine.js";
 import { quoteFrom } from "./anker.js";
 import * as edit from "./bearbeiten.js";
 import { showReasoning } from "./bild.js";
 import { groupOf } from "./finden.js";
+import { openDesk, WIDE } from "./flaeche.js";
 import { showHead } from "./kopf.js";
 import { downloadCopy, showSituation, situationOf } from "./lage.js";
 import { showReading } from "./lesen.js";
@@ -17,8 +19,8 @@ import { askName, pastBand, showHistory } from "./verlauf.js";
 import { evidenceFrom } from "./wahl.js";
 import { startNotes } from "./zettel.js";
 
-/** Wie die Ansichten in der Adresse heissen. */
-export const VIEWS = { bild: "picture", fragen: "questions", text: "text" };
+/** Wie die Ansichten in der Adresse heissen. «rechnen» ist die Arbeitsfläche, dort steht die Begründung rechts und zeigt nur, was zur Auswahl gehört. */
+export const VIEWS = { rechnen: "why", bild: "picture", fragen: "questions", text: "text" };
 
 const FAR = { account: 0, device: 1, window: 2 }; // wie weit etwas noch vom Konto weg ist
 
@@ -34,13 +36,19 @@ const FAR = { account: 0, device: 1, window: 2 }; // wie weit etwas noch vom Kon
  */
 export async function showWork({ t, member, place, draft, notebook, view, toList, onAddress, takeOver, openPlace, compute }) {
   const situation = el("div", { class: "a-situation", role: "status", hidden: true });
-  const stage = el("div", {});
+  const reasonHost = el("div", {});
+  const papersHost = el("div", { class: "w-papers" });
+  const whyHost = el("div", { class: "w-why-column" }, papersHost); // rechts neben den Reglern: oben warum, unten immer zu sehen die Notizen
+  const deskHost = el("div", { class: "w-host", hidden: true });
+  const stage = el("div", {}, deskHost, reasonHost);
   const past = el("div", { hidden: true });
   const side = el("aside", { class: "a-column", "aria-label": t("spalte.name"), hidden: true });
   const column = createColumn({ t, node: side });
   const progress = el("progress", { class: "a-progress", max: 1, "aria-label": t("rechnen.laeuft"), hidden: true });
   const trouble = el("div", { class: "a-situation", role: "status", hidden: true });
-  let current = view in VIEWS ? view : "bild";
+  let current = view in VIEWS ? view : "rechnen";
+  let desk = null; // die Arbeitsfläche, sobald die Regler geladen sind
+  let selectedPapers = null; // die Notizen zum gewählten Regler
   let reasoning = null;
   let canWrite = null; // passt die Ansicht noch dazu, ob hier jemand schreiben darf?
   let history = null;
@@ -80,8 +88,15 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
     reasoning?.stop();
     reasoning = null;
     const { result, isCurrent, isBusy } = numbers.state;
-    const fresh = await showReasoning(stage, draft.content, result, {
+    const fresh = await showReasoning(reasonHost, draft.content, result, {
       view: VIEWS[current],
+      describe: (step) => desk?.describe(step) ?? null,
+      desk: () => desk,
+      onView(name, spot) {
+        show(Object.keys(VIEWS).find((one) => VIEWS[one] === name));
+        if (spot) goTo(spot);
+      },
+      onWay: (step) => desk?.keepWay(step),
       author: member.name,
       choice: false,
       level: 2,
@@ -95,13 +110,75 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
       return;
     }
     reasoning = fresh;
+    if (desk) reasoning.select(desk.selected);
     showNumbers(); // vielleicht wurde inzwischen fertig gerechnet
+  }
+
+  // ---- Die Arbeitsfläche ----------------------------------------------------------------------------------------------------------------------------------
+
+  /** Auf der Arbeitsfläche steht die Begründung rechts neben den Reglern, sonst füllt sie die Seite. */
+  function arrange() {
+    const isDesk = current === "rechnen";
+    deskHost.hidden = !isDesk;
+    if (isDesk) {
+      whyHost.prepend(reasonHost);
+      column.setBase({ title: titleOfSelection(), content: whyHost, wide: WIDE });
+    } else {
+      column.setBase(null);
+      stage.append(reasonHost);
+    }
+  }
+  const titleOfSelection = () => {
+    const { step = null, lever = null } = desk?.selected ?? {};
+    if (lever !== null && step === null) return t("spalte.annahme");
+    return t(step === null ? "spalte.ziel" : "spalte.warum");
+  };
+  const placeOfSelection = () => {
+    const { step, lever } = desk.selected;
+    const anchor = lever === null ? `baustein:${step ?? "goal"}` : lever.includes(":") ? lever : `regler:${lever}`;
+    const label = lever === null ? nameOfPart(t, draft.content, step ?? "goal") : desk.nameOf(anchor);
+    return { anchor, label, document: draft.id, seen: desk.valueAt(anchor) };
+  };
+  async function startDesk() {
+    const waiting = el("div", { class: "p-wait" }, el("p", {}, t("sehen.laedt")));
+    deskHost.replaceChildren(waiting);
+    try {
+      desk = await openDesk(deskHost, {
+        t,
+        draft,
+        notes,
+        isWritable,
+        onSelect(spot) {
+          reasoning?.select(spot);
+          selectedPapers?.choose(placeOfSelection());
+          if (current === "rechnen") column.setBase({ title: titleOfSelection(), content: whyHost, wide: WIDE });
+        },
+        onWhy: () => column.openBase(),
+        onMove: numbers.hold,
+      });
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+      clear(waiting).append(
+        el("p", {}, t("sehen.regler_fehlen")),
+        el("button", { type: "button", class: "knopf-leise", onclick: startDesk }, t("rechnen.nochmals")),
+      );
+      return;
+    }
+    waiting.remove();
+    if (closed) {
+      desk.stop();
+      return;
+    }
+    selectedPapers = notes.at(papersHost, placeOfSelection());
+    reasoning?.select(desk.selected);
+    showNumbers(); // jetzt stehen auch die Regler in Worten da
   }
 
   const show = (next) => {
     if (!past.hidden) endLook();
-    current = next in VIEWS ? next : "bild";
+    current = next in VIEWS ? next : "rechnen";
     head.show(current);
+    arrange();
     reasoning?.show(VIEWS[current]);
     onAddress(current);
   };
@@ -114,13 +191,20 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
       return;
     }
     // Der Titel steht im Kopf und nicht im Bild. War er die letzte Änderung, geht der Fokus dorthin.
-    if (reasoning?.[way]() === "title") head.focusTitle();
+    const spot = reasoning?.[way]();
+    if (spot === "title") head.focusTitle();
+    else if (current === "rechnen" && spot?.startsWith("regler:")) desk?.goTo(spot);
   };
 
   /** Springt zu einem Teil. Wer gerade den Text oder die Fragen liest, landet im Bild, dort steht alles. */
   function goTo(spot) {
     if (spot === "ganzes") {
       head.focusTitle();
+      return;
+    }
+    if (/^(?:regler|jahr|grafik):/.test(spot) && desk) {
+      show("rechnen");
+      desk.goTo(spot);
       return;
     }
     if (reasoning?.view !== "picture") show("bild");
@@ -137,13 +221,19 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
     column,
     mayWrite: () => may("save"),
     goTo,
-    openPlace,
+    openPlace(note) {
+      if (note.document === draft.id && /^(?:regler|jahr|grafik):/.test(note.anchor)) goTo(note.anchor);
+      else openPlace(note);
+    },
+    valueAt: (anchor) => desk?.valueAt(anchor) ?? null,
+    nameOf: (anchor) => desk?.nameOf(anchor) ?? null,
     onRemove(undo) {
       undoNote = undo;
       head.draw();
     },
     onChange() {
       showNumbers();
+      desk?.follow();
       head.draw();
     },
   });
@@ -156,7 +246,8 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
   /** Alle Notizen. Steht der Fokus gerade in einem Teil des Bildes, beginnt die neue dort. */
   function openNotes() {
     const spot = document.activeElement?.closest?.(".p-reason [data-spot]")?.dataset.spot;
-    notes.openAt(spot && nameOfPart(t, draft.content, spot) !== null ? spot : "ganzes");
+    if (current === "rechnen" && desk?.selected.lever) notes.open(placeOfSelection());
+    else notes.openAt(spot && nameOfPart(t, draft.content, spot) !== null ? spot : "ganzes");
   }
 
   // ---- Nachlesen, ohne wegzugehen ---------------------------------------------------------------------------------------------------------------
@@ -221,6 +312,12 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
     ]);
   }
 
+  /** «R»: ein Regler mehr. */
+  function addLever() {
+    show("rechnen");
+    desk?.focusSearch();
+  }
+
   // ---- Suchen -------------------------------------------------------------------------------------------------------------------------------------
 
   /** Alle Wörter eines Teils, damit die Suche auch findet, was in einer Antwort oder in einem «Warum so?» steht. */
@@ -250,6 +347,7 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
       [t("kopf.verlauf"), "", openHistory],
       isWritable() && [t("verlauf.jetzigen_benennen"), "Strg S", () => askName({ t, draft })],
       draft.canUndo && isWritable() && [t("finden.zurueck"), "Strg Z", () => turn("undo")],
+      isWritable() && [t("tasten.regler"), "R", () => addLever()],
       ...Object.keys(VIEWS).map((name) => [t(`finden_ansicht.${name}`), name === "bild" ? "B" : "", () => show(name)]),
       onShare && [t("kopf.wer_liest"), "", onShare],
       onPublish && [t("kopf.veroeffentlichen"), "", onPublish],
@@ -367,6 +465,7 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
     showSituation(situation, situationOf(t, { state: stateNow(), conflicts, title, content, resume }, actions));
     if (reasoning && isWritable() !== canWrite) drawStage();
     else if (!canWrite) showNumbers();
+    desk?.follow();
     numbers.want(draft.content);
     onAddress(current);
   }
@@ -392,7 +491,9 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
   clear(place).append(el("div", { class: "a-desk" }, el("div", { class: "a-work" }, situation, trouble, progress, past, stage, head.foot), side));
   document.querySelector("main").before(head.node);
   follow();
+  arrange();
   await drawStage();
+  startDesk();
   return {
     show,
     goTo,
@@ -401,12 +502,18 @@ export async function showWork({ t, member, place, draft, notebook, view, toList
     openNotes,
     parts,
     commands,
+    /** Alle Regler für die Suche, sobald sie geladen sind. */
+    levers: () => (desk?.levers() ?? []).map(({ id, name, words }) => ({ name, words, run: () => goTo(`regler:${id}`) })),
+    addLever,
     focusTitle: head.focusTitle,
     leave() {
       closed = true;
       for (const stop of leaving) stop();
       numbers.stop();
       stopOld();
+      desk?.stop();
+      selectedPapers?.stop();
+      column.setBase(null);
       reasoning?.stop();
       document.removeEventListener("keydown", onKey);
       head.remove();

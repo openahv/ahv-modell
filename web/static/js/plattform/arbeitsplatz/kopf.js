@@ -107,6 +107,9 @@ export function showHead({ t, draft, stateNow, views, view, onView, onResume, on
     tools,
   );
   const bringBack = borrow(tools);
+  // Was unter dem Kopf stehen bleibt, muss wissen, wie hoch er ist. Auf dem Handy hat er zwei Zeilen.
+  const size = new ResizeObserver(() => document.body.style.setProperty("--a-head", `${node.offsetHeight}px`));
+  size.observe(node);
 
   const draw = () => {
     const { canUndo, canRedo, card } = draft;
@@ -136,6 +139,8 @@ export function showHead({ t, draft, stateNow, views, view, onView, onResume, on
     },
     focusTitle: () => title.focus(),
     remove() {
+      size.disconnect();
+      document.body.style.removeProperty("--a-head");
       bringBack();
       node.remove();
     },

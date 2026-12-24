@@ -8,8 +8,8 @@
 // gehört. Ändert jemand etwas, während gerechnet wird, bricht der Lauf ab und zählt nicht mehr.
 
 import { ApiError } from "../api.js";
-import { computeResult } from "../vorschlaege/ergebnis.js";
 import { marksOf } from "./inhalt.js";
+import { compute as computeHere } from "./rechenwerk.js";
 import { textOf } from "./zusammenfuehren.js";
 
 const PAUSE = 700; // Millisekunden ohne Änderung, bevor der lange Lauf beginnt
@@ -37,15 +37,16 @@ function keep(key, answer) {
 }
 
 /**
- * @param {{ onChange: () => void, onShare?: (share: number) => void, compute?: typeof computeResult, pause?: number }} setup
+ * @param {{ onChange: () => void, onShare?: (share: number) => void, compute?: typeof computeHere, pause?: number }} setup
  *   onChange: Ergebnis oder Zustand sind neu. onShare: 0 bis 1, wie weit der Lauf ist
  */
-export function startNumbers({ onChange, onShare = () => {}, compute = computeResult, pause = PAUSE }) {
+export function startNumbers({ onChange, onShare = () => {}, compute = computeHere, pause = PAUSE }) {
   let wanted = null; // { key, content }: was dasteht
   let shown = null; // { key, card, result }: das letzte fertige Ergebnis
   let running = null; // AbortController des laufenden Laufs
   let timer = null;
   let problem = null;
+  let isHeld = false; // jemand zieht gerade an einem Regler
 
   function drop() {
     running?.abort();
@@ -85,8 +86,15 @@ export function startNumbers({ onChange, onShare = () => {}, compute = computeRe
       if (kept.has(key)) {
         shown = kept.get(key);
         keep(key, shown);
-      } else timer = setTimeout(run, shown === null ? 0 : pause);
+      } else if (!isHeld) timer = setTimeout(run, shown === null ? 0 : pause);
       onChange();
+    },
+    /** Solange jemand an einem Regler zieht, gehört der Rechner ihm allein. Danach geht es weiter, wenn noch etwas fehlt. */
+    hold(isOn) {
+      if (isOn === isHeld) return;
+      isHeld = isOn;
+      if (isOn) drop();
+      else if (wanted !== null && shown?.key !== wanted.key && problem === null) timer = setTimeout(run, pause);
     },
     get state() {
       const isCurrent = shown !== null && shown.key === wanted?.key;
