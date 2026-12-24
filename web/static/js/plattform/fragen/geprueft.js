@@ -71,10 +71,16 @@ function partsOf(passage) {
 const VERB =
   /^\p{Lu}[^,]*(?<!\p{L})(?!(?:nicht|mit|seit|erst|fast|den|einen|keinen|meinen|gegen|wegen|zwischen|neben|unten|oben)(?!\p{L}))\p{Ll}+(?:t|en|ist|sind|war|hat)(?!\p{L})/u;
 
+// Zeigt der Anfang des Satzes auf den davor? In «Für 1962 gelten 64 Jahre, für 1963 sind es …» meint «es» etwas im selben Satz.
+const pointsBack = ({ text }) => {
+  const [first, second = ""] = text.split(/[,:;] /u);
+  return leans(first.split(" ").length < FEWEST ? `${first}, ${second}` : first);
+};
+
 /** Die Sätze der Stelle, die zusammen dastehen müssen: Zeigt einer auf den davor («Das gilt auch, wenn …»), gehört jener dazu. */
 export function withContext(passage) {
   const chain = [passage];
-  while (chain.length < MOST && chain[0].previous && (leans(chain[0].text) || chain[0].isShort)) chain.unshift(chain[0].previous);
+  while (chain.length < MOST && chain[0].previous && (pointsBack(chain[0]) || chain[0].isShort)) chain.unshift(chain[0].previous);
   return chain;
 }
 
@@ -88,7 +94,7 @@ export function ownWords(chain, { shown = new Set(), asked = false } = {}) {
   const fresh = chain.filter((one) => !shown.has(one));
   if (!fresh.length) return [];
   const [first] = fresh;
-  const isStart = asked || (!first.previous && first.kind === "answer" && (first.isShort || leans(first.text) || !VERB.test(first.text)));
+  const isStart = asked || (!first.previous && first.kind === "answer" && (first.isShort || pointsBack(first) || !VERB.test(first.text)));
   const before = [...(first.span ? [first.span] : []), ...(isStart ? [first.heading] : [])];
   return [...before.map((part) => `${part} `), ...fresh.flatMap((one, i) => [...(i ? [" "] : []), ...partsOf(one)])];
 }

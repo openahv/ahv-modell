@@ -194,7 +194,7 @@ export const QUESTIONS = [
   vetted("die KI schreibt selbst über das Recht", "!LAW.test(rest) && ", "", "selbst schreiben"),
   vetted("die KI schreibt selbst über eine Person", "!PERSON.test(rest) && ", "", "selbst schreiben"),
   vetted("die KI schreibt selbst über Politik", " && !POLITICS.test(rest)", "", "selbst schreiben"),
-  vetted("ein Satz steht ohne den davor, auf den er zeigt", "(leans(chain[0].text) || chain[0].isShort)", "false", "mit seinen Bedingungen"),
+  vetted("ein Satz steht ohne den davor, auf den er zeigt", "(pointsBack(chain[0]) || chain[0].isShort)", "false", "mit seinen Bedingungen"),
   vetted(
     "beim Gesetz fehlt der Artikel",
     'if (kind !== "law" || intro.startsWith("Übergangsbestimmung")) return "";',

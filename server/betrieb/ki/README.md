@@ -55,7 +55,8 @@ Die Messung läuft auf dem Laptop. Zur Tagesmenge der Seite zählt sie nicht, ko
    node betrieb/ki/messen.js --dienst cloudflare --modell kimi --erste 60
    ```
 
-5. **Den Bericht lesen.** Er liegt in `server/.lokal/ki/`. Was «lesen» heisst, muss ein Mensch nachlesen, bevor es zählt. Dazu 50 weitere Antworten, jede gegen
+5. **Den Bericht lesen.** Dort steht, was auf der Seite erscheint, nicht was das Modell schrieb. Zu Recht, Politik und Renten setzt die Seite ihren eigenen Satz ein
+   (`web/static/js/plattform/fragen/geprueft.js`). Nur Sätze mit einer Zahl des Modells stehen in den Worten der KI da. Er liegt in `server/.lokal/ki/`. Was «lesen» heisst, muss ein Mensch nachlesen, bevor es zählt. Dazu 50 weitere Antworten, jede gegen
    ihre Stelle. Unten steht auch, wie sich das Modell selbst nennt. Diesen Namen in `anbieter.js` bei `named` eintragen. Solange er fehlt, fällt nur
    auf, wenn ein Modell einer anderen Familie antwortet, zum Beispiel Llama statt Gemma. Von einem anderen Modell erscheint keine Antwort.
 6. **Das Token bei Cloudflare löschen.**
