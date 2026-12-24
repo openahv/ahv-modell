@@ -5,6 +5,8 @@
 // (entscheide.js) und vielleicht eine Zeile in der öffentlichen Liste (daraus.js). Was von selbst geschieht, steht in aufgaben.js.
 
 import "./aufgaben.js";
+import "./vorsorge.js";
+import { confirmTicketEmail } from "./bestaetigen.js";
 import { listOutcomes } from "./daraus.js";
 import { createTicket } from "./eingang.js";
 import { answerTicket, listTickets, readTicket, readTicketStates, withdrawTicket } from "./gespraech.js";
@@ -14,4 +16,4 @@ export { exportFor, noticesFor } from "./gespraech.js";
 export { mails } from "./mails.js";
 
 /** Aufrufe aus der Schnittstelle. Der Name ist die operationId, die Funktion bekommt { path, query, body, member, … }. */
-export const routes = { createTicket, listTickets, readTicketStates, readTicket, answerTicket, withdrawTicket, listOutcomes };
+export const routes = { createTicket, listTickets, readTicketStates, readTicket, answerTicket, withdrawTicket, listOutcomes, confirmTicketEmail };

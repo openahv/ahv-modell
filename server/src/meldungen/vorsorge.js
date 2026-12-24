@@ -1,0 +1,98 @@
+// Vorläufig verbergen (W-22). Drohungen, private Angaben und falsche Namen entscheidet ein Mensch innert 24 Stunden. Schafft er es nicht, verbirgt die Seite
+// den Inhalt, bis er entschieden hat. Damit daraus keine Waffe wird, gelten vier Bedingungen:
+//
+//   1. Wer meldet, nennt einen Namen und eine bestätigte Mail-Adresse, oder meldet mit dem eigenen Konto.
+//   2. Es geht nur einmal je Fassung oder Profil.
+//   3. Hat das Team schon entschieden, dass es sichtbar bleibt, geht es nie mehr.
+//   4. Höchstens dreimal in 24 Stunden auf der ganzen Plattform. Danach bekommt das Team nur noch seine Mails.
+
+import { RULE_FOR } from "../../../web/static/js/plattform/verwaltung/regeln.js";
+import { forgetGone } from "../kern/loeschliste.js";
+import { decidePerson } from "../konten/entscheide.js";
+import { decideEdition } from "../oeffentlich/entscheide.js";
+import { clock, db, task } from "../plattform/index.js";
+import { MAY_PAUSE } from "./bestaetigen.js";
+import { targetOf } from "./stelle.js";
+
+const PATIENCE = { hours: -24 };
+const PER_DAY = 3;
+
+/** Die Nummer der gemeldeten Fassung steht in der Stelle: «vorschlag:K7M2QX/2». */
+export const numberIn = (subject) => Number(/\/(\d+)$/.exec(subject)?.[1] ?? 0) || null;
+
+const due = () =>
+  db.all(
+    `SELECT id, kind, subject, document_id, about_id FROM ticket
+     WHERE state IN ('new', 'in_progress') AND kind IN (SELECT value FROM json_each(?1)) AND coalesce(document_id, about_id) IS NOT NULL
+       AND max(created_at, coalesce(email_confirmed_at, created_at)) <= ?2
+       AND (member_id IS NOT NULL OR (reporter_name IS NOT NULL AND email_confirmed_at IS NOT NULL))
+     ORDER BY created_at, id`,
+    JSON.stringify([...MAY_PAUSE]),
+    clock.plus(PATIENCE),
+  );
+const known = ({ document_id: document, about_id: person, subject }) =>
+  db.value(
+    "SELECT 1 FROM precaution WHERE (document_id = ?1 AND number = ?2) OR (?1 IS NULL AND member_id = ?3)",
+    document,
+    document && numberIn(subject),
+    person,
+  );
+
+/** Verbirgt, was seit 24 Stunden auf einen Entscheid wartet. Zuerst geschieht es, dann steht es in der Liste: Bricht es dazwischen ab, holt der nächste Lauf es nach. */
+export async function pauseUndecided() {
+  for (const ticket of await due()) {
+    if ((await db.value("SELECT count(*) FROM precaution WHERE hidden_at > ?", clock.plus(PATIENCE))) >= PER_DAY) return;
+    if ((ticket.document_id !== null && numberIn(ticket.subject) === null) || (await known(ticket)) !== null) continue;
+    const target = await targetOf(ticket);
+    if (target?.state !== "public") continue;
+    const decision = { decision: "hide", rule: RULE_FOR[ticket.kind] };
+    try {
+      if (target.kind === "person") await decidePerson(target.ref, decision, { id: "system" });
+      else {
+        const [code, number] = target.ref.split("/");
+        await decideEdition(code, Number(number), decision, "system");
+      }
+    } catch (error) {
+      if (error.code === "conflict" || error.code === "not_found") continue; // genau jetzt war jemand schneller
+      throw error;
+    }
+    await db.run(
+      "INSERT INTO precaution (document_id, number, member_id, ticket_id, hidden_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+      ticket.document_id,
+      ticket.document_id && numberIn(ticket.subject),
+      ticket.document_id === null ? ticket.about_id : null,
+      ticket.id,
+      clock.now(),
+    );
+  }
+}
+
+const RELEASE = {
+  edition: `INSERT INTO precaution (document_id, number, ticket_id, released_at) VALUES (?1, ?2, ?3, ?4)
+            ON CONFLICT (document_id, number) DO UPDATE SET released_at = excluded.released_at`,
+  person: `INSERT INTO precaution (member_id, number, ticket_id, released_at) VALUES (?1, ?2, ?3, ?4)
+           ON CONFLICT (member_id) DO UPDATE SET released_at = excluded.released_at`,
+};
+
+/**
+ * «Bleibt sichtbar»: Danach verbirgt die Seite dasselbe nie mehr von selbst. Was vorläufig zu war, ist wieder da. Das gilt auch, wenn die Person inzwischen
+ * alles zurückgenommen hat, denn an der Meldung war nichts dran.
+ */
+export async function release(ticket, by) {
+  const [document, number] = [ticket.document_id, numberIn(ticket.subject)];
+  const person = document === null ? ticket.about_id : null;
+  if (person === null && (document === null || number === null)) return;
+  const target = await targetOf(ticket);
+  if (target?.paused) {
+    if (target.kind === "person") await decidePerson(target.ref, { decision: "show" }, by);
+    else {
+      const [code, now] = target.ref.split("/");
+      await decideEdition(code, Number(now), { decision: "show" }, by);
+    }
+  }
+  await db.run(document === null ? RELEASE.person : RELEASE.edition, document ?? person, document === null ? null : number, ticket.id, clock.now());
+  if (document && !(await db.value("SELECT 1 FROM edition WHERE document_id = ? AND state = 'hidden'", document)))
+    await forgetGone(document, "hidden");
+}
+
+task("vorlaeufig", "5min", pauseUndecided);

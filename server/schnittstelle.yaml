@@ -1644,12 +1644,13 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [code, secret, due_at, with_account]
+                required: [code, secret, due_at, with_account, asks_code]
                 properties:
                   code: { type: string }
                   secret: { type: string }
                   due_at: { type: string }
                   with_account: { type: boolean, description: "ob die Meldung am Konto hängt. false auch dann, wenn die Anmeldung beim Schreiben abgelaufen ist" }
+                  asks_code: { type: boolean, description: "Ein Code ist unterwegs, um die Mail-Adresse zu bestätigen (confirmTicketEmail). Nur bei Drohung, privaten Angaben und falscher Identität mit Name und Adresse" }
         "403": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
@@ -1763,7 +1764,6 @@ paths:
       x-own: true
       x-stage: 1
       x-limit: code
-      x-switch: tickets
       parameters:
         - { $ref: "#/components/parameters/code" }
       requestBody:

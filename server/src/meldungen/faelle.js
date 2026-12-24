@@ -5,6 +5,7 @@ import { beginningOf, FOR_ALL_TO_READ, minutesOf, URGENT, urgencyOf } from "../.
 import { displayNames } from "../konten/personen.js";
 import { clock, db } from "../plattform/index.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
+import { targetOf } from "./stelle.js";
 import { messagesOf } from "./zugang.js";
 
 /** So lange gilt ein Fall als offen bei jemandem. Danach darf ihn jede andere Person im Team nehmen. */
@@ -78,7 +79,6 @@ const reportOf = (row, messages) => ({
   kind: row.kind,
   subject: row.subject,
   body: row.body,
-  evidence: row.evidence,
   context: JSON.parse(row.context),
   state: row.state,
   created_at: row.created_at,
@@ -137,6 +137,8 @@ export async function caseOf(kind, ref) {
       outcome_public: told.outcome_public === 1,
       // Ist die Person weg, um die es ging, darf hier nichts mehr über sie stehen, auch nichts Neues (W-41)
       may_publish: FOR_ALL_TO_READ.has(first.kind) && rows.every(({ person_gone }) => person_gone < 2),
+      target: await targetOf(first), // worum es geht, mit dem Stand von heute
+      evidence: JSON.parse(rows.find(({ evidence }) => evidence !== null)?.evidence ?? "null"), // die Kopie von damals
       reports: rows.map((one) => reportOf(one, talks.get(one.id))),
       alike: known.map(({ outcome_public, ...one }) => ({ ...one, outcome_public: outcome_public === 1 })),
     },

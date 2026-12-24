@@ -5,13 +5,15 @@
 // Eigenes, und über einen Einspruch entscheidet nie, wer den ersten Entscheid traf.
 
 import { hasAhvNumber } from "../../../web/static/js/plattform/hilfe/angaben.js";
-import { deleteOn, dueAt, FOR_ALL_TO_READ, KEPT_LONGER, URGENT } from "../../../web/static/js/plattform/hilfe/arten.js";
+import { ABOUT_CONTENT, deleteOn, dueAt, FOR_ALL_TO_READ, KEPT_LONGER, URGENT } from "../../../web/static/js/plattform/hilfe/arten.js";
 import { audit } from "../kern/index.js";
 import { displayNames } from "../konten/personen.js";
 import { clock, db, queueMail, random } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
 import { HELD, MOST, openInCase } from "./faelle.js";
+import { targetOf } from "./stelle.js";
+import { release } from "./vorsorge.js";
 import { messagesOf, secretOf, viewOf } from "./zugang.js";
 
 const AT_ONCE = 200; // so viele Meldungen schliesst ein Entscheid höchstens. Der Rest bleibt als derselbe Fall offen
@@ -218,10 +220,30 @@ const DECISIONS = {
   },
 };
 
+/**
+ * Endet eine Meldung über einen Inhalt oder eine Person, steht fest, ob er sichtbar bleibt. «Verborgen» gilt erst, wenn ein Mensch ihn wirklich verborgen
+ * hat. Bei jedem anderen Ende bleibt er sichtbar, auch wenn die Seite ihn vorläufig verborgen hatte.
+ */
+async function settleContent(rows, { result }, by) {
+  const places = new Map(rows.filter(({ kind }) => ABOUT_CONTENT.has(kind)).map((row) => [row.subject, row])); // jede Fassung einmal
+  for (const row of places.values()) {
+    if (result !== "hidden") await release(row, by);
+    else {
+      const target = await targetOf(row);
+      if (target && (target.state === "public" || target.paused)) throw invalid("result");
+    }
+  }
+}
+
 /** Führt einen Entscheid ganz oder gar nicht aus. */
 async function decide(row, name, decision, by) {
   if (!decision.seen) throw invalid("seen");
   const text = textOf(decision);
+  if (name === "close") {
+    const rows = await chosenFrom(row, decision, by);
+    DECISIONS.close(rows, decision, by); // Zuerst prüfen, ob er überhaupt gilt
+    await settleContent(rows, decision, by);
+  }
   for (let round = 0; round < ROUNDS; round += 1) {
     const rows = await chosenFrom(row, decision, by);
     const { change, mail, reason } = DECISIONS[name](rows, decision, by);
