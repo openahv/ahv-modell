@@ -2,14 +2,14 @@
 // der Freigabe. Auf der Seite steht immer, von wem es stammt und dass es nicht von OpenAHV ist.
 
 import { call } from "../api.js";
-import { announce, badge, byline, clear, el, icon, patiently } from "../bausteine.js";
+import { announce, badge, byline, clear, copyText, el, icon, patiently } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import { formatDay } from "../zahlen.js";
 import { composeDeck, drawPage } from "./folienbau.js";
 import { toNode } from "./knoten.js";
 import { aroundOwn } from "./rand.js";
 import { axesOf, blockedBy, withoutNotes } from "./regeln.js";
-import { loadOffers, MissingSeries, present as presentChart } from "./stand.js";
+import { loadOffers, MissingSeries, present as presentChart, resolve } from "./stand.js";
 import { fileName, saveDeck, siteAddress } from "./mitnehmen.js";
 import { present, printPages } from "./vorfuehren.js";
 import { chartFile, drawChart, saveFile, tableOf } from "./zeichnen.js";
@@ -25,11 +25,14 @@ export function publishedFrom(path) {
 const button = (label, run, name, isMain = false) =>
   el("button", { type: "button", class: isMain ? "knopf p-small" : "knopf-leise p-small", onclick: run }, icon(name, 18), label);
 
+/** Hinter einem geheimen Link steht ein Entwurf. Dort gelten die Zahlen von heute, bei allem Veröffentlichten immer jene von der Freigabe. */
+const isDraft = (view) => view.state === "shared_draft";
+
 async function showChart(host, view, t, address) {
   const { content, result, title, author } = view;
   const offers = await loadOffers();
   if (blockedBy(content, offers)) throw new MissingSeries(view.code, "blocked"); // sonst stünden zwei Einheiten auf einer Achse
-  const shown = presentChart(content, result);
+  const shown = isDraft(view) ? await resolve(content) : presentChart(content, result);
   const around = await aroundOwn(content, shown, { axis: axesOf(content, offers)[0] ?? "", author: author.name, address });
   const drawn = { ...shown.content, title };
   const picture = el("div", {});
@@ -64,7 +67,7 @@ function numbersOf({ content, values }, words) {
 async function showDeck(host, view, t, address) {
   const words = await textsOf("grafiken");
   const content = withoutNotes(view.content);
-  const about = { author: view.author.name, address, stored: view.result };
+  const about = { author: view.author.name, address, stored: isDraft(view) ? null : view.result };
   const pages = await composeDeck(content, about);
   clear(host).append(
     el(
@@ -89,6 +92,58 @@ async function showDeck(host, view, t, address) {
   );
 }
 
+const band = (text, ...more) => el("p", { class: "hinweis wichtig", role: "note" }, text, more);
+const addressOf = ({ kind, code }) => `/${kind === "chart" ? "grafik" : "folien"}/${code}`;
+
+/** Was mit dieser Fassung ist, bevor jemand ihre Zahlen liest. */
+const states = (view, t) => [
+  isDraft(view) ? band(t("oeffentlich.entwurf")) : null,
+  view.state === "withdrawn" ? band(t("oeffentlich.zurueck", { tag: formatDay(view.state_since) })) : null,
+  view.newest ? band(t("oeffentlich.neuer"), " ", el("a", { href: addressOf(view) }, t("oeffentlich.neuer_link"))) : null,
+  view.corrected_at ? band(t("oeffentlich.berichtigt", { tag: formatDay(view.corrected_at) })) : null,
+  view.result_now ? band(t("oeffentlich.heute_anders")) : null,
+];
+
+/** Wer dahintersteht, was das Team dazu sagt und wie man etwas meldet. Dasselbe wie bei einem Vorschlag (131). */
+async function showPerson(host, view, t) {
+  const { statement, interests } = view;
+  const konten = await textsOf("konten");
+  const { interestInWords } = await import("../konten/interessen.js");
+  const given = interests?.length
+    ? el(
+        "ul",
+        {},
+        interests.map((entry) => el("li", {}, el("b", {}, `${konten(`gruppe.${entry.group}`)}: `), interestInWords(konten, entry))),
+      )
+    : el("p", {}, interests ? t("oeffentlich.keine_interessen") : t("oeffentlich.interessen_offen"));
+  const report = async () => {
+    const { openHelp } = await import("../hilfe/fenster.js");
+    // So findet der Server das Dokument zu einer Meldung, gleich welcher Art es ist. Bei einem Entwurf steht keine Nummer dabei
+    await openHelp("report", `vorschlag:${view.code}${view.edition ? `/${view.edition}` : ""}`);
+  };
+  const link = `${location.origin}${addressOf(view)}`;
+  clear(host).append(
+    ...[
+      statement
+        ? el(
+            "section",
+            {},
+            el("h2", {}, t("oeffentlich.stellungnahme", { name: statement.by })),
+            el("div", { class: "p-voice" }, el("p", { class: "gd-words" }, statement.text)),
+          )
+        : null,
+      el("section", {}, el("h2", {}, t("oeffentlich.interessen")), given, el("p", { class: "p-hint" }, t("oeffentlich.bestaetigt"))),
+      isDraft(view) ? null : el("p", { class: "p-hint" }, t("oeffentlich.lizenz", { name: view.author.name })),
+      el(
+        "div",
+        { class: "p-buttons" },
+        isDraft(view) ? null : button(t("oeffentlich.link"), () => copyText(link, t("oeffentlich.link_kopiert")), "link"),
+        el("button", { type: "button", class: "p-link", onclick: report }, t("oeffentlich.melden")),
+      ),
+    ].filter(Boolean),
+  );
+}
+
 /**
  * Zeigt, was andere sehen: auf der öffentlichen Seite und hinter einem geheimen Link.
  * @param {HTMLElement} host
@@ -96,20 +151,22 @@ async function showDeck(host, view, t, address) {
  * @param {{ t: (key: string, values?: object) => string, address: string }} setup t aus wordsFor(view.kind)
  */
 export async function showView(host, view, { t, address }) {
-  const body = el("div", {});
+  const [body, person] = [el("div", {}), el("div", { class: "gd-from" })];
   clear(host).append(
+    ...states(view, t).filter(Boolean),
     el(
       "div",
       { class: "gd-from" },
       el("p", { class: "gf-foreign" }, t(`oeffentlich_von.${view.kind}`, { name: view.author.name })),
       byline(view.author),
       view.published_at ? el("p", { class: "p-hint" }, t("oeffentlich.stand", { tag: formatDay(view.published_at), nummer: view.edition })) : null,
-      view.newest ? el("a", { href: `/${view.kind === "chart" ? "grafik" : "folien"}/${view.code}` }, t("oeffentlich.neuer")) : null,
       view.summary ? el("p", {}, view.summary) : null,
     ),
     body,
+    person,
   );
-  await (view.kind === "chart" ? showChart : showDeck)(body, view, t, address);
+  // Fehlen die Sätze zum Konto, steht trotzdem die Grafik da.
+  await Promise.all([(view.kind === "chart" ? showChart : showDeck)(body, view, t, address), showPerson(person, view, t).catch(console.error)]);
 }
 
 /** Die ganze Seite zu einem Code. */

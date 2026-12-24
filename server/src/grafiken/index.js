@@ -1,7 +1,10 @@
-// Baustein «grafiken»: die Merkliste. Sie ist privat wie eine Notiz, darum steht in jeder Frage an die Datenbank die Person dabei.
+// Baustein «grafiken»: die Merkliste, und was beim Teilen eigener Grafiken und Vorträge erscheint (seiten.js). Die Merkliste ist privat wie eine Notiz, darum
+// steht in jeder Frage an die Datenbank die Person dabei.
 // Was er abgeben kann, steht in ../rahmen/bausteine.js.
 
 import { clock, db } from "../plattform/index.js";
+
+export { pages } from "./seiten.js";
 
 /** Aufrufe aus der Schnittstelle. Der Name ist die operationId, die Funktion bekommt { path, query, body, member, … }. */
 export const routes = {

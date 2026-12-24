@@ -593,7 +593,8 @@ def data_of(site: Path, name: str) -> dict[str, Any]:
 def test_the_build_writes_two_lists_and_five_files_per_chart(site: Path) -> None:
     written = {p.relative_to(site).as_posix() for p in site.rglob("*") if p.is_file()}
     lists = {"daten/fakten/verzeichnis.json", "daten/fakten/reihen.json"}
-    expected = {FRAME, "grafiken.html", *lists}
+    previews = {"daten/fakten/teilen-grafik.png", "daten/fakten/teilen-vortrag.png"}
+    expected = {FRAME, "grafiken.html", *lists, *previews}
     for name in NAMES:
         expected |= {f"grafiken/{name}{end}" for end in (".html", ".svg", "-quadrat.svg", ".csv")}
         expected.add(f"daten/fakten/{name}.json")
