@@ -21,11 +21,13 @@ const longDay = (time) =>
 const addressOf = (code, number) => `${location.origin}/vorschlag/${code}${number ? `/${number}` : ""}`;
 const spotOf = (doc) => `vorschlag:${doc.code}${doc.edition ? `/${doc.edition}` : ""}`;
 
-async function report(spot) {
+async function report(doc) {
   const { openHelp } = await import("../hilfe/fenster.js"); // lädt erst, wenn es jemand braucht
-  openHelp("report", spot);
+  // Einen Entwurf findet das Team nur mit dem geheimen Schlüssel. Er geht als eigene Angabe mit und steht nie in der Stelle, denn die bleibt gespeichert.
+  if (doc.state === "shared_draft") openHelp("report", `entwurf:${doc.code}`, { shareToken: doc.share_token });
+  else openHelp("report", spotOf(doc));
 }
-const reportLink = (ctx, spot) => el("button", { type: "button", class: "p-link v-screen", onclick: () => report(spot) }, ctx.t("vorschlag.melden"));
+const reportLink = (ctx, doc) => el("button", { type: "button", class: "p-link v-screen", onclick: () => report(doc) }, ctx.t("vorschlag.melden"));
 
 const section = (title, ...body) => el("section", { class: "v-section" }, el("h2", {}, title), body);
 const table = (caption, head, rows) =>
@@ -205,7 +207,9 @@ function changes(ctx, content, result) {
           el(
             "ul",
             {},
-            own.map(({ name, next }) => el("li", {}, el("strong", {}, `${name}: `), next)),
+            own.map(({ name, next, now }) =>
+              el("li", {}, el("strong", {}, `${name}: `), next, now === null ? null : t("annahmen.statt", { heute: now })),
+            ),
           ),
           ANSWER_YEARS.map((year) => el("p", {}, t("annahmen.mit", { jahr: year, satz: monthsText(t, fundMonths(result, year, "own")) }))),
         )
@@ -214,6 +218,13 @@ function changes(ctx, content, result) {
 }
 
 // ---- Begründung, Stellungnahme, Person ------------------------------------------------------------------------------------------------------
+
+/** Womit die Person anders rechnet als der Bund: «Einwanderungen pro Jahr: 130’000 statt 165’000.» */
+const ownWords = ({ t2, known, uncertain }, content) =>
+  settingWords(t2, known, uncertain, content.settings.values)
+    .filter(({ measure }) => !measure)
+    .map(({ name, next, now }) => (now === null ? `${name}: ${next}.` : t2("regler.statt", { name, neu: next, heute: now })))
+    .join(" ") || null;
 
 function reasoning(ctx, doc) {
   const { t, known, t2, uncertain } = ctx;
@@ -230,7 +241,8 @@ function reasoning(ctx, doc) {
       view: "picture",
       title: "",
       author: doc.author.name,
-      report: () => report(spotOf(doc)),
+      report: () => report(doc),
+      describeOwn: () => ownWords(ctx, doc.content),
       describe,
       level: 3,
     });
@@ -544,7 +556,7 @@ export function proposalView(ctx, doc) {
     statement(ctx, doc),
     person(ctx, doc),
     isDraft ? null : cite(ctx, doc),
-    el("p", { class: "v-screen" }, reportLink(ctx, spotOf(doc))),
+    el("p", { class: "v-screen" }, reportLink(ctx, doc)),
     el(
       "div",
       { class: "nur-druck" },
