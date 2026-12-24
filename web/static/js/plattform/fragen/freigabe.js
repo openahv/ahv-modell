@@ -59,9 +59,12 @@ export async function* released(events, about) {
       // Meint die KI mit zwei Sätzen denselben Satz der Seite, steht er einmal da.
       const parts = own ? ownWords(own, { shown, asked: checked.asked }) : checked.parts;
       if (own && !parts.length) continue;
+      // Auch ein Satz der KI mit zwei Zahlen, die beide schon dastehen, sagt nichts Neues.
+      const figures = (parts ?? []).flatMap(({ origin = "" }) => (/^[qmb]\|/.test(origin) ? [origin] : []));
+      if (!own && figures.length > 1 && figures.every((one) => shown.has(one))) continue;
       const isLoose = !own && hasGap && leans(event.text);
       if (parts && !isLoose) {
-        for (const one of own ?? []) shown.add(one);
+        for (const one of [...(own ?? []).map(({ text }) => text), ...figures]) shown.add(one);
         yield { type: "sentence", parts: finished(parts), places: checked.places.map((at) => places[at]) };
       } else {
         hasGap ||= !SAYS_NOTHING.test(event.text);

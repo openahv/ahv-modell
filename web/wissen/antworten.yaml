@@ -3405,10 +3405,10 @@ answers:
     text: >-
       Für 2030 rechnet es bei der Geburt mit [[p life_expectancy_at_birth_men base 2030 2]] Jahren für Männer und
       [[p life_expectancy_at_birth_women base 2030 2]] für Frauen. 2055 sind es
-      [[p life_expectancy_at_birth_men base 2055 2]] und [[p life_expectancy_at_birth_women base 2055 2]] Jahre. So
-      nimmt es das Bundesamt für Statistik im mittleren Szenario an. Danach gelten eigene Annahmen. Die
-      Lebenserwartung steigt langsam weiter, bis 2100 auf [[c life_expectancy_at_birth_men base 2100]] und
-      [[c life_expectancy_at_birth_women base 2100]] Jahre.
+      [[p life_expectancy_at_birth_men base 2055 2]] für Männer und [[p life_expectancy_at_birth_women base 2055 2]] für
+      Frauen. So nimmt es das Bundesamt für Statistik im mittleren Szenario an. Danach gelten eigene Annahmen. Die
+      Lebenserwartung steigt langsam weiter, bis 2100 auf [[c life_expectancy_at_birth_men base 2100]] Jahre für Männer und
+      [[c life_expectancy_at_birth_women base 2100]] für Frauen.
     read: [p.life_expectancy_at_birth_women, p.life_expectancy_at_birth_men, a-3.6]
 
   annahme_geburten:

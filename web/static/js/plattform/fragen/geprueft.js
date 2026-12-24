@@ -85,17 +85,20 @@ export function withContext(passage) {
 }
 
 /**
- * Was die Seite zeigt. Ist der erste Satz der Anfang einer Antwort und ohne die Frage nicht zu verstehen («8,1 Prozent ihres Einkommens.»), steht sie davor.
+ * Was die Seite zeigt. Ist der erste Satz ohne seinen Titel nicht zu verstehen, steht dieser davor: «Wie viel AHV zahlen Selbständige? 8,1 Prozent ihres
+ * Einkommens.», «Strukturfaktor: Er sagt, wie viel schneller …»
  * Gilt er nur bis zu einem Tag oder erst ab einem, sagt er es.
  * @param {object[]} chain aus withContext()
- * @param {{ shown?: Set<object>, asked?: boolean }} [more] shown: was schon dasteht. Das kommt kein zweites Mal. asked: Die Frage der Antwort gehört davor
+ * @param {{ shown?: Set<string>, asked?: boolean }} [more] shown: die Sätze, die schon dastehen. Keiner kommt ein zweites Mal. asked: Die Frage der Antwort gehört davor
  */
 export function ownWords(chain, { shown = new Set(), asked = false } = {}) {
-  const fresh = chain.filter((one) => !shown.has(one));
+  const fresh = chain.filter(({ text }) => !shown.has(text));
   if (!fresh.length) return [];
   const [first] = fresh;
-  const isStart = asked || (!first.previous && first.kind === "answer" && (first.isShort || pointsBack(first) || !VERB.test(first.text)));
-  const before = [...(first.span ? [first.span] : []), ...(isStart ? [first.heading] : [])];
+  // Der Titel eines Gesetzes sagt nur den Artikel, und der steht schon dahinter.
+  const isLoose = !first.previous && first.kind !== "law" && (first.isShort || pointsBack(first) || !VERB.test(first.text));
+  const title = /[?!.]$/u.test(first.heading) ? first.heading : `${first.heading}:`;
+  const before = [...(first.span ? [first.span] : []), ...(asked || isLoose ? [title] : [])];
   return [...before.map((part) => `${part} `), ...fresh.flatMap((one, i) => [...(i ? [" "] : []), ...partsOf(one)])];
 }
 

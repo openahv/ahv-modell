@@ -216,7 +216,7 @@ export const QUESTIONS = [
   ),
   at("F/freigabe.js", "fragen/geprueft")(
     "derselbe Satz der Seite steht zweimal da",
-    "for (const one of own ?? []) shown.add(one);",
+    "for (const one of [...(own ?? []).map(({ text }) => text), ...figures]) shown.add(one);",
     "",
     "zweimal denselben",
   ),
