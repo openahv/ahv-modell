@@ -16,6 +16,9 @@
 .q-count { margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--tinte-2); }
 .q-count:empty { display: none; }
 .q-answer .q-label { margin: 0 0 0.2rem; font-size: 0.9rem; font-weight: 600; color: var(--tinte-2); }
+.q-values { display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; margin: 0.2rem 0 0.6rem; }
+.q-values dt { font-size: 0.85rem; color: var(--tinte-2); }
+.q-values dd { margin: 0; font-size: 1.15rem; font-weight: 600; }
 .q-answer ul { margin: 0; padding: 0; list-style: none; font-size: 0.95rem; }
 .q-answer li { margin: 0; }
 .q-answer li a { display: inline-block; min-height: 1.5rem; }

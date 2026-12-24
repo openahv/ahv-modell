@@ -143,9 +143,13 @@ def parts(word: str, known: Mapping[str, Any]) -> tuple[str, str] | None:
     return None
 
 
-def rules() -> dict[str, Any]:
-    """What the browser must know to cut the words of a question as this module cuts texts."""
+def rules(first_year: int, last_year: int) -> dict[str, Any]:
+    """What the browser must know to cut the words of a question as this module cuts texts.
+
+    The two years are the first and the last one the number cards know.
+    """
     return {
+        "years": [first_year, last_year],
         "stop": sorted(STOP_WORDS),
         "endings": [list(GENDER_ENDINGS), list(ENDINGS)],
         "kept": sorted(KEPT),

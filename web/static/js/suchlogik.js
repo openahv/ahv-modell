@@ -73,6 +73,8 @@ const TYPO_WEIGHT = 0.9;
 const LONG_WORD = 8; // ab so vielen Buchstaben darf ein Wort zwei Tippfehler haben
 const ASKING_WEIGHT = 0.8; // «wann», «wie viel» und andere Wörter, die sagen, was für eine Frage es ist
 const SAME_PAGE = 1.15; // Stellen der Seite, auf der jemand fragt, zählen etwas mehr
+const YEAR_WEIGHT = 0.5; // Ein Jahr sagt wenig darüber, worum es geht
+const ASKED_YEAR = 1.4; // Nennt die Frage ein Jahr, passt eine Karte mit den Zahlen aller Jahre besser
 
 // Wie gut der beste Treffer zur ganzen Frage passen muss, von 0 bis 1. Darunter ist er Zufall: Die Seite sagt dann lieber,
 // dass sie nichts gefunden hat.
@@ -94,6 +96,12 @@ export function wordsOf(text, rules) {
 // Die Wörter, die sagen, was für eine Frage es ist: «wann», «wie viel», «bekomme ich» (asking_words() in suchindex.py).
 export function askingWordsOf(text, rules) {
   return allWords(text).filter((word) => rules.stop.includes(word));
+}
+
+// Die Jahre, nach denen eine Frage fragt und für die es Zahlen gibt: «AHV Defizit 2035» -> [2035].
+export function yearsOf(text, { years: [first, last] }) {
+  const named = allWords(text).filter((word) => /^[0-9]{4}$/.test(word)).map(Number);
+  return [...new Set(named)].filter((year) => year >= first && year <= last);
 }
 
 // Grobe Grundform: Endungen fallen weg, zuerst jene der weiblichen Form, solange genug vom Wort bleibt
@@ -172,10 +180,18 @@ export function wanted(index, text) {
   const add = (found, factor) => {
     for (const [word, weight] of found) weights.set(word, Math.max(weights.get(word) ?? 0, weight * factor));
   };
-  for (const word of wordsOf(text, rules)) add(meant(index, word), 1);
+  const years = yearsOf(text, rules);
+  for (const word of wordsOf(text, rules)) add(meant(index, word), years.includes(Number(word)) ? YEAR_WEIGHT : 1);
   for (const everyday of everydayIn(index, text))
     for (const term of words[everyday]) for (const word of wordsOf(term, rules)) add(meant(index, word), EVERYDAY_WEIGHT);
   return weights;
+}
+
+// Wie viel besser eine Karte mit Zahlen passt, wenn die Frage ein Jahr nennt. Am besten passt jene, deren Titel die Frage
+// nennt: «Ausgaben 2060» meint die Karte «Ausgaben der AHV».
+function yearFactor(place, weights, rules) {
+  const title = wordsOf(place.title, rules).map((word) => stem(word, rules));
+  return ASKED_YEAR * (1 + title.filter((word) => weights.has(word)).length / title.length);
 }
 
 // Zählt zu `scores` (Nummer der Stelle -> Punkte) die Gewichte eines Wortes dazu. pairs: Abstand zur letzten Stelle, Gewicht, …
@@ -191,26 +207,31 @@ function addTo(scores, pairs, weight) {
 // Wörter, die sagen, worum es geht.
 export function ranked(index, text, page = "") {
   const subject = new Map();
-  for (const [word, weight] of wanted(index, text)) addTo(subject, index.terms[word], weight);
+  const weights = wanted(index, text);
+  for (const [word, weight] of weights) addTo(subject, index.terms[word], weight);
   const scores = new Map(subject);
   for (const word of new Set(askingWordsOf(text, index.rules).map((one) => stem(one, index.rules))))
     if (word in index.asking) addTo(scores, index.asking[word], ASKING_WEIGHT);
   const here = page.replace(/\.html$/, "");
+  const dated = yearsOf(text, index.rules).length > 0;
   return [...scores]
     .map(([number, score]) => {
       const place = index.places[number];
       const same = here && place.link.replace(/\.html(#.*)?$/, "") === here;
-      return { place, score: same ? score * SAME_PAGE : score, subject: subject.get(number) ?? 0 };
+      const factor = dated && place.kind === "number" ? yearFactor(place, weights, index.rules) : 1;
+      return { place, score: score * factor * (same ? SAME_PAGE : 1), subject: subject.get(number) ?? 0 };
     })
     .sort((a, b) => b.score - a.score);
 }
 
 // Wie viele Punkte ein Treffer hätte, der jedes Wort der Frage so gut trifft wie die beste Stelle. Ein Wort, das die Seite
-// nicht kennt, zählt wie ein seltenes, ausser es steht bei den Alltagswörtern.
+// nicht kennt, zählt wie ein seltenes, ausser es steht bei den Alltagswörtern. Ein Jahr zählt nicht.
 function bestPossible(index, text) {
   const strongest = (word) => Math.max(...index.terms[word].filter((_, i) => i % 2));
   const everyday = everydayIn(index, text).flatMap((entry) => entry.split(" "));
+  const years = yearsOf(text, index.rules);
   return wordsOf(text, index.rules).reduce((sum, typed) => {
+    if (years.includes(Number(typed))) return sum;
     const found = [...meant(index, typed)].map(([word, weight]) => weight * strongest(word));
     if (found.length) return sum + Math.max(...found);
     return sum + (everyday.some((word) => typed.startsWith(word)) ? 0 : index.rules.unknown);

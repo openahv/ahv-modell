@@ -72,6 +72,7 @@ UNIT = re.compile(r"(\d) (%|Fr\.|Mio\.|Mrd\.|Franken|Prozent)")
 TOKEN = re.compile(r"\[\[[^\]]*\]\]")
 NEED = re.compile(r"\[\[need (\w+) (\w+) (\d{4})\]\]")
 CARD = re.compile(r"\[\[c (\w+) (\w+) (\d{4})\]\]")
+CALC = re.compile(r"\[\[calc ([\d.]+) (\d) ([^\]]+)\]\]")
 PARAMETER = re.compile(r"\[\[p (\w+) ([^\]]*)\]\]")
 TYPED = re.compile(r"\d+(?:[.,’]\d+)*")
 COMPARE: dict[str, Callable[[float, float], bool]] = {
@@ -236,6 +237,15 @@ class Workshop:
             label = self.builder.format_number(values[self.site.year_index(int(year))], 1)
             return self.site.number_button(label, f"p|{name}")
 
+        def calc(match: re.Match[str]) -> str:  # a sum or difference of values of the export
+            factor, decimals, terms = match.groups()
+            first, *others = re.split(r" ([+-]) ", terms)
+            total = operand(self, first)
+            for sign, term in zip(others[::2], others[1::2], strict=True):
+                total += operand(self, term) * (1 if sign == "+" else -1)
+            return str(self.builder.format_number(total * float(factor), int(decimals)))
+
+        text = CALC.sub(calc, text)
         escaped = self.builder.html.escape(NEED.sub(need, text), quote=False)
         rendered = self.site.fill(CARD.sub(card, escaped), "")
         return stellen.PageReader(f"<main><p>{rendered}</p></main>").sections[-1].text
@@ -356,6 +366,50 @@ def series_lines(work: Workshop, column: str, years: dict[str, list[int]]) -> li
     return [found for found in lines if found]
 
 
+@dataclass
+class NumberCard(Place):
+    """A group of quantities: a place that knows every one of its values, year by year."""
+
+    series: list[dict[str, Any]] = field(default_factory=list)
+    """Per quantity its name and its lines: address of «Woher?» without the year, first year and
+    the values as the website writes them."""
+    years: list[int] = field(default_factory=list)
+    """The years to show if the question names none."""
+
+    def label(self, year: int) -> str:
+        """The first value of a year, for the line under a hit."""
+        line = self.series[0]["lines"][0]
+        return str(line["labels"][year - line["first"]])
+
+
+def series_of(work: Workshop, column: str) -> dict[str, Any]:
+    """Every value of a quantity: one line per scenario of the FSO, then the official past."""
+    model, observed = work.data["model"], work.data["observed"]
+    found = [
+        (f"q|{column}|{run}", model["years"][0], work.data["runs"][run]["yearly"][column])
+        for run in model["official"]
+    ]
+    if column in observed["quantities"]:
+        past = observed["quantities"][column]["values"]
+        found.append((f"b|{column}|beobachtet", observed["years"][0], past))
+    title = work.site.texts[f"groesse.{column}"]
+    if work.data["quantities"][column]["unit"] == "chf_million":
+        title += ", laufende Preise"
+    return {
+        "title": title,
+        "lines": [
+            {
+                "from": where,
+                "first": first,
+                "labels": [
+                    None if value is None else work.quantity(column, value) for value in values
+                ],
+            }
+            for where, first, values in found
+        ],
+    }
+
+
 def number_places(work: Workshop, known: Mapping[str, Place]) -> list[Place]:
     """One card per group of quantities: an everyday name, what is counted and its values."""
     content = work.content["zahlen"]
@@ -397,7 +451,11 @@ def number_places(work: Workshop, known: Mapping[str, Place]) -> list[Place]:
         pieces = [Piece(card["text"]), *stellen.pieces_of("\n".join(lines), "values")]
         if empty:
             pieces[0].text += " In der Rechnung mit dem heutigen Gesetz ist der Wert null."
-        places.append(Place(f"zahl.{key}", "number", link, card["title"], pieces, "Zahlen"))
+        place = NumberCard(f"zahl.{key}", "number", link, card["title"], pieces, "Zahlen")
+        if not empty:
+            place.series = [series_of(work, column) for column in columns]
+            place.years = content["years"]["card"]
+        places.append(place)
     return places
 
 
@@ -416,7 +474,9 @@ def operand(work: Workshop, text: str) -> float:
     if kind == "p":
         values = work.data["parameters"][name]["values"]
         value = values.get(rest[0], values["base"])
-        return float(value[1] if isinstance(value, list) else value)
+        if isinstance(value, list):  # without a year: the first one the model calculates
+            value = value[work.site.year_index(int(rest[1])) if len(rest) > 1 else 1]
+        return float(value)
     if kind == "bsv":
         series = work.data["bsv"]["scenarios"]["base"][name]["values"]
         return float(series[work.data["bsv"]["years"].index(int(rest[0]))])
@@ -501,7 +561,7 @@ def answer_places(
         try:
             filled = work.filled(entry["text"])
             calculator = work.calculator(entry["setting"]) if "setting" in entry else ""
-        except (ValueError, KeyError) as error:  # what the export does not know any more
+        except (ValueError, KeyError, IndexError) as error:  # what the export knows no more
             work.problems.append(f"{name}: {error}")
             continue
         places.append(
@@ -525,15 +585,18 @@ def answer_places(
 # --------------------------------------------------------------------------------------
 
 
-def expected_label(work: Workshop, where: str) -> str | None:
-    """What a number of the pages must show, by its origin; ``None`` if it has several forms."""
+def expected_labels(work: Workshop, where: str) -> list[str]:
+    """What a number of the pages may show, by its origin; empty if nothing is known about it."""
     kind, name, run_id, *rest = [*where.split("|"), "", ""]
     if kind == "q" and run_id in work.data["runs"]:
-        values = work.data["runs"][run_id]["yearly"][name]
-        return stellen.plain(work.quantity(name, values[work.site.year_index(int(rest[0]))]))
+        value = work.data["runs"][run_id]["yearly"][name][work.site.year_index(int(rest[0]))]
+        labels = [stellen.plain(work.quantity(name, value))]
+        if name == "fund_ratio":  # the platform says it in months, too
+            labels.append(work.builder.format_months(value))
+        return labels
     if kind == "m" and run_id in work.data["runs"]:
-        return str(work.data["runs"][run_id]["landmarks"][name])
-    return None
+        return [str(work.data["runs"][run_id]["landmarks"][name])]
+    return []
 
 
 def state_problems(work: Workshop) -> list[str]:
@@ -545,11 +608,11 @@ def state_problems(work: Workshop) -> list[str]:
             problems.append(f"{page}.html nennt nicht den Stand {work.commit}")
         for section in reader.sections:
             for where, label in stellen.NUMBER.findall(section.text):
-                expected = expected_label(work, where)
-                if expected is not None and stellen.plain(label) != expected:
+                expected = expected_labels(work, where)
+                if expected and stellen.plain(label) not in expected:
                     problems.append(
-                        f"{page}.html zeigt {stellen.plain(label)}, der Export sagt {expected} "
-                        f"({where})"
+                        f"{page}.html zeigt {stellen.plain(label)}, der Export sagt "
+                        f"{' oder '.join(expected)} ({where})"
                     )
     return problems
 
@@ -580,6 +643,9 @@ def snippet(place: Place) -> str:
     text = place.pieces[0].text.replace("\n", " ")
     if place.kind == "decision":
         text = text.partition(" Entscheid: ")[2] or text
+    if isinstance(place, NumberCard) and place.series:
+        shown = ", ".join(f"{year}: {place.label(year)}" for year in place.years[::2])
+        text = f"{shown.rstrip('.')}. {text}"
     text = UNIT.sub("\\1\N{NO-BREAK SPACE}\\2", text)
     return text if len(text) <= SNIPPET else text[:SNIPPET].rsplit(" ", 1)[0] + " …"
 
@@ -633,7 +699,9 @@ def index_of(
     asked = asked_about(work, places, others)
     return {
         "commit": work.commit,
-        "rules": suchindex.rules(),
+        "rules": suchindex.rules(
+            work.data["observed"]["years"][0], work.data["model"]["years"][-1]
+        ),
         "words": work.builder.everyday_words(work.site.language),
         "samples": samples,
         "cases": cases,
@@ -685,6 +753,8 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
         ]
         if place.calculator:
             content["calculator"] = place.calculator
+    if isinstance(place, NumberCard):
+        content["series"], content["years"] = place.series, place.years
     return content
 
 

@@ -108,7 +108,7 @@ def test_the_browser_cuts_words_as_the_build_does(tmp_path: Path) -> None:
         """,
         {
             "texts": texts,
-            "rules": suchindex.rules(),
+            "rules": suchindex.rules(2015, 2130),
             "known": sorted(stems),
             "all": sorted({word for text in texts for word in suchindex.all_words(text)}),
         },
@@ -125,7 +125,7 @@ def test_the_browser_cuts_words_as_the_build_does(tmp_path: Path) -> None:
 
 def test_the_comparison_would_notice_a_difference(tmp_path: Path) -> None:
     """The same test with another rule in the browser finds the words that are cut differently."""
-    rules = suchindex.rules()
+    rules = suchindex.rules(2015, 2130)
     broken = {**rules, "endings": [[], rules["endings"][1]]}
     word = "rentnerinnen"
     answer = run_node(
@@ -198,6 +198,9 @@ PLACES = [
     ),
     place("alt", "page", "aenderungen.html", "Sterblichkeit", "Früher 3.", earlier=True),
     place("neu", "page", "grenzen.html", "Sterblichkeit", "Heute 4."),
+    place("antwort.kosten", "answer", "ueber.html", "Steigen die Ausgaben?", "Bis 2050 schon."),
+    place("zahl.ausgaben", "number", "index.html#x", "Ausgaben der AHV", "Alle Renten."),
+    place("zahl.quote", "number", "index.html#y", "Loch, gemessen an den Ausgaben", "Prozent."),
 ]
 ASKED = {
     "antwort.leer": {"questions": ["Wann ist die AHV pleite?"], "words": ["Konkurs"]},
@@ -210,7 +213,7 @@ def index() -> dict[str, Any]:
     """The index of a small website."""
     return {
         "commit": "abc1234",
-        "rules": suchindex.rules(),
+        "rules": suchindex.rules(2015, 2130),
         "words": {"rentenalter": ["referenzalter"], "el": ["referenzalter"]},
         "samples": {"default": []},
         "cases": {},
@@ -280,6 +283,18 @@ def test_a_distant_hit_comes_only_if_somebody_asks_for_it(
     assert "antwort.leer" in distant[0]
     assert distant[1] == []
     assert distant[2] == []
+
+
+def test_a_question_about_a_year_finds_the_number(tmp_path: Path, index: dict[str, Any]) -> None:
+    """A card knows every year, so it comes first, and first the one the question names."""
+    dated, unknown, general = ask(tmp_path, index, "Ausgaben 2061", "Ausgaben 2199", "Ausgaben")
+    assert dated[:2] == ["zahl.ausgaben", "zahl.quote"]
+    assert general[0] == "antwort.kosten"
+    assert unknown == []
+    texts = ["AHV-Defizit 2035, 2199 und 1'260 Franken", "2040 bis 2040", "2014 oder 2015"]
+    script = "answer(data.texts.map((text) => logic.yearsOf(text, data.rules)));"
+    years = run_node(tmp_path, script, {"texts": texts, "rules": index["rules"]})
+    assert years == [[2035], [2040], [2015]]
 
 
 def test_an_address_stands_once_and_an_answer_always(tmp_path: Path, index: dict[str, Any]) -> None:

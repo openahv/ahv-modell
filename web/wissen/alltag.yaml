@@ -1319,6 +1319,32 @@ places:
       - Beruf und Rentenalter
       - Lebensdauer nach Einkommen
     words: [Bauarbeiter, Handwerker, arm, reich, sterben, unfair]
+  antwort.betriebsergebnis:
+    questions:
+      - Was ist der Unterschied zwischen Umlageergebnis und Betriebsergebnis?
+      - Zählen die Anlagegewinne beim AHV-Resultat mit?
+      - Warum gibt es zwei verschiedene Ergebnisse in der Rechnung?
+      - Wie kann die AHV im Plus sein und trotzdem mehr ausgeben als einnehmen?
+      - Welche Zahl enthält den Ertrag aus dem Vermögen?
+      - Versteht man unter dem Umlageresultat die Rechnung ohne Börsengewinne?
+      - Weshalb weicht der Abschluss so stark vom Umlagesaldo ab?
+      - Fliessen Zinsen und Kursgewinne in den Jahresabschluss ein?
+      - "Woran erkenne ich, ob die laufenden Beiträge die Renten decken?"
+      - Welches der beiden Resultate sagt mehr über die Gesundheit der Kasse?
+      - "In der Zeitung stand ein Milliardengewinn, hier sehe ich ein Loch, was gilt?"
+      - "Ich dachte, Betriebsergebnis meine bloss die Verwaltungskosten, liege ich falsch?"
+      - "Nach einem schlechten Börsenjahr wundere ich mich, weshalb die AHV plötzlich Verlust schreibt."
+      - Unser Lehrer spricht von zwei Salden und ich blicke nicht durch.
+      - "Wenn das Geld an der Börse gut läuft, ist dann auch das Umlageergebnis besser?"
+      - "Beim Vergleich zweier Grafiken passen die Werte nicht zusammen, woran liegt das?"
+      - Umlageergebnis oder Betriebsergebnis
+      - Anlageertrag mitgerechnet
+      - zwei AHV Salden
+      - Gewinn trotz Defizit
+      - Ergebnis mit Kapitalerträgen
+      - Saldo vor und nach Anlageerfolg
+      - Rolle der Anlageperformance in der Erfolgsrechnung
+      - Abgrenzung Versicherungsergebnis zu Gesamtresultat
   antwort.betroffene_jahrgaenge:
     questions:
       - Ab welchem Geburtsjahr gilt eine Erhöhung?
@@ -1893,6 +1919,32 @@ places:
       - Ehepaarrente Plafond
       - Plafonierung aufheben Kosten
     words: [Heirat, Konkubinat, Paar, Benachteiligung, Ehemann, Zivilstand]
+  antwort.einkauf_teurer:
+    questions:
+      - Wie stark steigen meine Ausgaben im Laden bei einem Punkt mehr Mehrwertsteuer?
+      - Was kostet mich eine höhere Mehrwertsteuer beim Posten?
+      - "Wird das Leben spürbar teurer, wenn die AHV über die Mehrwertsteuer finanziert wird?"
+      - Um wie viel schlägt eine Steuererhöhung auf den Kassenzettel durch?
+      - "Zusätzlich pro Franken: Wie viele Rappen sind das?"
+      - Zahle ich dann bei jedem Produkt gleich viel drauf?
+      - "Kann man ausrechnen, was der Aufschlag bei hundert Franken Einkauf ausmacht?"
+      - Welche Folgen hat ein zusätzliches Steuerprozent für das Haushaltsbudget?
+      - Merkt man beim Essenkaufen etwas von der Erhöhung?
+      - Macht ein Prozentpunkt an der Kasse viel aus?
+      - "Ich kaufe jede Woche für die Familie ein, wie viel mehr wird das?"
+      - "Heisst ein Prozent mehr Steuer, dass alles ein Prozent vom Lohn kostet?"
+      - "Meine Rente ist knapp, muss ich bald deutlich mehr für Lebensmittel hinlegen?"
+      - "Jemand behauptet, mit der Erhöhung werde jeder Einkauf massiv teurer, ist das wahr?"
+      - "Beim neuen Sofa frage ich mich, was eine höhere Steuer draufschlagen würde."
+      - "Als Studentin mit kleinem Budget will ich wissen, was mich das im Alltag kostet."
+      - Mehrwertsteuer Einkauf teurer
+      - Aufschlag pro Franken
+      - MWST Erhöhung Portemonnaie
+      - Preise nach Steuererhöhung
+      - ein Punkt Mehrwertsteuer
+      - Überwälzung der MWST auf Konsumentenpreise
+      - Kaufkraftverlust durch höhere Konsumsteuer
+      - Mehrbelastung beim Warenkorb durch Satzanhebung
   antwort.einnahmen:
     questions:
       - Aus welchen Töpfen wird die Altersvorsorge gefüttert?
@@ -2119,6 +2171,32 @@ places:
       - Ergänzungsleistungen Teil AHV
       - EL aus Steuern
     words: [bedürftig, Sozialhilfe, Existenzminimum, Unterstützung, Fürsorge, Armut, Mietzuschuss]
+  antwort.fachbegriffe:
+    questions:
+      - Wo finde ich die Fachbegriffe erklärt?
+      - Gibt es ein Verzeichnis mit allen Abkürzungen?
+      - "Wie erfahre ich, was ein bestimmtes Wort hier bedeutet?"
+      - "Habt ihr eine Liste, die schwierige Ausdrücke verständlich macht?"
+      - "Kann ich irgendwo nachschlagen, was die Kürzel heissen?"
+      - "Irgendwo muss doch stehen, was mit Umlage gemeint ist, oder?"
+      - Welche Seite übersetzt das Beamtendeutsch in normale Sprache?
+      - Lässt sich ein unbekannter Ausdruck direkt suchen?
+      - Wird auf der Webseite jedes Fremdwort definiert?
+      - Existiert hier eine Art Wörterbuch zur AHV?
+      - "Ich verstehe nur Bahnhof wegen der vielen Kürzel, wo hilft man mir?"
+      - "Beim Lesen stolpere ich ständig über Wörter, die ich nicht kenne."
+      - "Für meinen Schulvortrag brauche ich saubere Definitionen, wo hole ich die?"
+      - "Muss ich die Begriffe wirklich extern googeln, weil ihr nichts erklärt?"
+      - Als Neuling in der Gemeindekommission möchte ich das Vokabular rasch lernen.
+      - "Jemand fragte mich, wofür BSV steht, und ich wusste es nicht."
+      - Begriffe erklärt
+      - Abkürzungen Übersicht
+      - Glossar AHV
+      - Wort nachschlagen Suchfeld
+      - Liste aller Fachwörter
+      - Lexikon der Sozialversicherungsterminologie
+      - Erläuterungen zu Akronymen
+      - Begriffsverzeichnis mit Definitionen
   antwort.farben:
     questions:
       - Warum ist der Streifen oben im Diagramm orange?
@@ -2784,6 +2862,32 @@ places:
       - Reicht das Anzeige
       - Artikel 107 AHVG
     words: [gerettet, nachhaltig, solvent, Deckungsgrad, Mindestreserve, Sanierung, Zielvorgabe, Kriterium]
+  antwort.grenzen_modell:
+    questions:
+      - Was kann das Modell nicht?
+      - Wo liegen die Schwächen eurer Berechnungen?
+      - "Kann der Rechner vorhersagen, wie abgestimmt wird?"
+      - "Wird berücksichtigt, dass höhere Steuern die Wirtschaft bremsen könnten?"
+      - Wie verlässlich sind solche Projektionen überhaupt?
+      - Lässt sich damit meine persönliche Rente ausrechnen?
+      - Welche Dinge blendet die Simulation aus?
+      - Darf man die Kurven als Prognose verstehen?
+      - Sind Rückwirkungen auf den Arbeitsmarkt eingebaut?
+      - Wofür sollte man dieses Werkzeug besser nicht benutzen?
+      - "Ich möchte wissen, wie viel ich mit meinem Lohn bekomme, geht das hier?"
+      - "Ihr zeigt doch die Zukunft, also passiert es genau so, oder?"
+      - Wir wollen den Rechner im Unterricht einsetzen und müssen seine Grenzen kennen.
+      - "Mir kommt das zu glatt vor, was wird da alles weggelassen?"
+      - "Angenommen, eine Krise bricht aus, weiss euer Modell das im Voraus?"
+      - Als Paar kurz vor der Pensionierung suchen wir unsere Beträge und finden nichts.
+      - Grenzen des Modells
+      - fehlende Faktoren Rechner
+      - keine persönliche Rentenberechnung
+      - Unsicherheit der Projektion
+      - Modell Schwächen
+      - Verhaltensanpassungen und Zweitrundeneffekte abgebildet?
+      - Limitationen der Simulation
+      - Statische Betrachtung ohne makroökonomisches Feedback
   antwort.grenzgaenger:
     questions:
       - Sind Pendler aus Frankreich in euren Zahlen?
@@ -4204,6 +4308,32 @@ places:
       - Karte springt zurück
       - Eingabe ungültig Grafik
     words: [Schieberegler, Maximum, Limit, kaputt, Eingabe, blockiert]
+  antwort.regler_handy:
+    questions:
+      - Wo sind die Regler auf dem Handy?
+      - Wie kann ich am Smartphone selbst Werte verstellen?
+      - Warum sehe ich auf meinem Telefon keine Schieber?
+      - An welcher Stelle finde ich auf dem kleinen Bildschirm die Einstellungen?
+      - Kann man die Annahmen auch unterwegs verändern?
+      - Lassen sich mobil eigene Varianten durchspielen?
+      - "Muss ich nach unten scrollen, um etwas anzupassen?"
+      - Geht das Ausprobieren auch ohne Computer?
+      - Wohin sind die Bedienelemente in der mobilen Ansicht gerutscht?
+      - Welcher Abschnitt lässt mich die Grafik selber steuern?
+      - "Ich sitze im Zug und sehe nur die Kurve, wo kann ich drehen?"
+      - "Am Laptop waren die Schieberegler daneben, auf dem iPhone sind sie weg."
+      - "Mir scheint, die Handyversion erlaubt gar kein Verstellen, ist das so?"
+      - "Beim Antippen der Grafik passiert nichts, womit ändere ich die Zahlen?"
+      - Auf dem Tablet im Hochformat suche ich vergeblich nach den Knöpfen zum Einstellen.
+      - Meine Mutter will am Natel das Rentenalter verschieben und findet nichts.
+      - Regler Handy
+      - Schieber nicht sichtbar
+      - selbst einstellen mobil
+      - Smartphone Werte ändern
+      - Einstellungen unter Grafik
+      - Parameter in der mobilen Darstellung anpassen
+      - Slider auf kleinem Display
+      - Szenario-Steuerung Mobilversion
   antwort.reicht_zum_leben:
     questions:
       - Kann man von der AHV allein leben?
@@ -4283,6 +4413,32 @@ places:
       - compenswiss Anlagen
       - Rendite null Folgen
     words: [Aktien, Crash, Anlage, Kurssturz, Finanzkrise, Performance]
+  antwort.rente_der_jungen:
+    questions:
+      - Bekommen die Jungen später weniger AHV als die heutigen Pensionierten?
+      - Wird meine Altersrente einmal kleiner sein als jene meiner Grosseltern?
+      - Verlieren die Renten im Vergleich zu den Löhnen an Wert?
+      - Wie entwickelt sich die Höhe der AHV für kommende Generationen?
+      - Kann ich mit zwanzig überhaupt noch auf eine anständige Rente zählen?
+      - Halten die AHV-Bezüge mit dem Lebensstandard Schritt?
+      - Sinkt das Rentenniveau in Zukunft?
+      - Warum reicht die Rente künftig für einen kleineren Teil des früheren Verdiensts?
+      - Müssen sich Berufseinsteiger auf magerere Leistungen im Alter einstellen?
+      - Steigen die Renten eigentlich gleich schnell wie die Gehälter?
+      - "Ich bin gerade in der Lehre und denke, für mich gibt es nichts mehr, stimmt das?"
+      - "Alle sagen, die AHV sei pleite, bevor ich alt bin, was heisst das für meine Rente?"
+      - "Mit Jahrgang nach der Jahrtausendwende, was kommt da bei mir noch an?"
+      - "Die Frankenbeträge steigen ja, also geht es den künftigen Rentnern gleich gut, oder?"
+      - "Unsere Tochter fragt, ob sich Einzahlen für sie noch auszahlt, weil die Renten schrumpfen."
+      - "Wenn ich in vierzig Jahren aufhöre zu arbeiten, ist die AHV dann weniger wert?"
+      - weniger AHV für Junge
+      - Rente künftiger Generationen
+      - Rentenniveau sinkt
+      - AHV gegenüber Löhnen
+      - Zukunft meiner Altersrente
+      - Entwicklung der Ersatzquote in der ersten Säule
+      - Mischindex und relative Leistungshöhe
+      - Kürzung durch die Hintertür bei der Teuerungs- und Lohnanpassung?
   antwort.renten_ausland:
     questions:
       - Wie viel Altersgeld fliesst über die Grenze?
@@ -4328,6 +4484,28 @@ places:
       - Auslandrenten Anzahl
       - Rentenexport AHV
       - Höhe Renten Ausland
+      - Wie viele Renten gehen ins Ausland?
+      - Welchen Betrag überweist die AHV jeden Monat über die Grenze?
+      - Fliesst viel Geld der Altersvorsorge in andere Länder?
+      - "Gross oder klein: Welcher Anteil der Bezüger wohnt nicht in der Schweiz?"
+      - Was zahlt die Kasse an Menschen mit Wohnsitz ausserhalb des Landes?
+      - "Bekommen Leute, die weggezogen sind, weiterhin ihre Rente?"
+      - Um welche Summe handelt es sich bei den Auslandzahlungen?
+      - "Kann man nachsehen, wie viele Empfänger im Ausland leben?"
+      - Wird ein grosser Teil der Renten exportiert?
+      - Weshalb erhalten Personen in anderen Staaten überhaupt AHV?
+      - "Ich habe gehört, fast alle AHV-Gelder verschwinden ins Ausland, stimmt das?"
+      - "Meine Eltern ziehen nach Portugal, sind sie mit ihrer Rente ein Einzelfall?"
+      - "Am Stammtisch hiess es, das seien nur ein paar tausend Renten."
+      - "Nach Jahren Arbeit hier kehrte mein Onkel heim, zählt er in dieser Statistik?"
+      - "Gehen diese Überweisungen nur an Schweizer, die ausgewandert sind?"
+      - "Sicher sind es monatlich nur ein paar Millionen, oder wie hoch ist es wirklich?"
+      - Auslandzahlungen AHV Betrag
+      - Bezüger ausserhalb Schweiz
+      - Geldabfluss Renten monatlich
+      - Rentenexport in Zahlen
+      - Leistungen an Versicherte mit ausländischem Wohnsitz
+      - Transfers der ersten Säule in Vertragsstaaten
     words: [Rentenexport, Auslandrenten, Überweisungen, exportiert, Teilrenten, Auslandzahlungen, Rückwanderer, Abfluss]
   antwort.renten_einfrieren:
     questions:
@@ -4920,6 +5098,32 @@ places:
       - Selbstständige Beiträge Modell
       - Beitragsentwicklung Selbstständige
     words: [Freelancer, Gewerbler, Einzelfirma, Selbstständigerwerbende, Freischaffende, Unternehmer, Plattformarbeit, NE-Beiträge]
+  antwort.spaeter_handeln:
+    questions:
+      - "Was passiert, wenn die Politik die AHV-Reform um ein Jahrzehnt verschiebt?"
+      - "Wird es teurer, je länger man mit der Sanierung wartet?"
+      - Kann man das Problem nicht einfach später lösen?
+      - "Wie viel mehr braucht es, falls erst ab 2040 etwas geändert wird?"
+      - "Lohnt es sich, früh mit Massnahmen bei der AHV zu beginnen?"
+      - Warum bringt ein Mehrwertsteuerprozent später weniger als heute?
+      - "Welche Folgen hat es, zehn Jahre lang nichts zu tun?"
+      - Weshalb drängt die Zeit bei der Altersvorsorge überhaupt?
+      - Ist Abwarten eine vernünftige Strategie für die AHV-Finanzen?
+      - "Um wie viel wächst der nötige Eingriff, wenn man zögert?"
+      - "Ich finde, wir haben noch ewig Zeit, stimmt das eigentlich?"
+      - "Mein Kollege sagt, Aufschieben koste gar nichts, hat er recht?"
+      - "Angenommen, das Volk lehnt alles ab und erst viel später kommt eine Lösung, was dann?"
+      - "Bis 2040 sind doch mehr Leute erwerbstätig, dann wird das Sanieren sicher billiger, oder?"
+      - "Als Junger frage ich mich, ob mich das Vertagen am Ende mehr kostet."
+      - "Unser Verein diskutiert, ob eine Reform erst in zehn Jahren auch reichen würde."
+      - Reform zehn Jahre später
+      - Kosten des Wartens
+      - AHV Sanierung aufschieben
+      - später handeln teurer
+      - Verzögerung Reform Folgen
+      - Auswirkungen eines verzögerten Inkrafttretens auf den Finanzierungsbedarf
+      - Preis des Nichtstuns in der ersten Säule
+      - "Spätere Umsetzung: höherer Beitragssatz nötig?"
   antwort.spielbanken:
     questions:
       - Fliesst Casinogeld in die Altersvorsorge?

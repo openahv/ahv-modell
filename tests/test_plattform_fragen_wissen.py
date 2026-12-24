@@ -58,6 +58,11 @@ def known(work: Any) -> dict[str, Any]:
     return {place.id: place for place in bauen.gather(fresh(work))}
 
 
+def read_json(path: Path) -> Any:
+    """The content of a file the build wrote."""
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def fresh(work: Any, **changes: Any) -> Any:
     """The same workshop without problems so far and with a copy of its words."""
     own = {"content": copy.deepcopy(work.content), "problems": [], "warnings": []}
@@ -74,11 +79,11 @@ def test_the_knowledge_base_has_the_state_of_the_website(
 ) -> None:
     """Acceptance 133.11: index, places and pages carry the same commit."""
     folder = dist / "daten" / "wissen"
-    stand = json.loads((dist / "daten" / "stand.json").read_text(encoding="utf-8"))
+    stand = read_json(dist / "daten" / "stand.json")
     commit = stand["commit_short"]
     assert work.problems == []
     assert sorted(p.name for p in folder.iterdir()) == sorted([commit, f"index-{commit}.json"])
-    index = json.loads((folder / f"index-{commit}.json").read_text(encoding="utf-8"))
+    index = read_json(folder / f"index-{commit}.json")
     assert index["commit"] == commit
     files = {path.stem for path in (folder / commit).iterdir()}
     assert files == {place["id"] for place in index["places"]}
@@ -89,7 +94,7 @@ def test_the_knowledge_base_has_the_state_of_the_website(
 def test_every_answer_leads_somewhere(dist: Path, work: Any, result: dict[str, Any]) -> None:
     """Every link of an answer works, and the calculator takes every setting."""
     folder = dist / "daten" / "wissen" / result["commit"]
-    answers = [json.loads(p.read_text(encoding="utf-8")) for p in folder.glob("antwort.*.json")]
+    answers = [read_json(path) for path in folder.glob("antwort.*.json")]
     links = [entry["link"] for answer in answers for entry in answer["read"]]
     assert len(links) > 250
     assert [link for link in links if not work.alive(link)] == []
@@ -108,7 +113,7 @@ def test_a_number_of_an_answer_shows_where_it_comes_from(
 ) -> None:
     """The parts of an answer are its text; a number of a run of the website keeps its origin."""
     path = dist / "daten" / "wissen" / result["commit"] / "antwort.rentenalter_66.json"
-    answer = json.loads(path.read_text(encoding="utf-8"))
+    answer = read_json(path)
     numbers = [part for part in answer["parts"] if isinstance(part, list)]
     base = work.quantity("fund_ratio", work.data["runs"]["base"]["yearly"]["fund_ratio"][15])
     assert [stellen.plain(numbers[0][0]), numbers[0][1]] == [
@@ -117,6 +122,26 @@ def test_a_number_of_an_answer_shows_where_it_comes_from(
     ]
     whole = "".join(part[0] if isinstance(part, list) else part for part in answer["parts"])
     assert stellen.plain(whole) == stellen.plain(" ".join(p["text"] for p in answer["pieces"]))
+
+
+def test_a_number_card_knows_every_year(
+    dist: Path, work: Any, result: dict[str, Any], known: dict[str, Any]
+) -> None:
+    """A question about any year gets the number the model has for it, with its origin."""
+    path = dist / "daten" / "wissen" / result["commit"] / "zahl.umlage_franken.json"
+    series = {one["title"]: one["lines"] for one in read_json(path)["series"]}
+    real, nominal = series.values()
+    column, years = "pay_as_you_go_result_2025_prices", work.data["model"]["years"]
+    for line, run in zip(real, ("base", "low", "high"), strict=True):
+        assert line["from"] == f"q|{column}|{run}"
+        values = work.data["runs"][run]["yearly"][column]
+        expected = [work.quantity(column, value) for value in values]
+        assert [line["first"], line["labels"]] == [years[0], expected]
+    assert nominal[3]["from"] == "b|pay_as_you_go_result|beobachtet"
+    assert nominal[3]["first"] < years[0]
+    card = known["zahl.umlage_franken"]
+    shown = stellen.plain(bauen.snippet(card))
+    assert shown.startswith(stellen.plain(f"2025: {card.label(2025)}, 2040: {card.label(2040)}"))
 
 
 def test_a_single_problem_leaves_the_knowledge_base_as_it_was(
@@ -155,6 +180,8 @@ def test_an_answer_without_a_mistake_passes(work: Any, known: dict[str, Any]) ->
         ({"text": "Es sind [[q fund base 2199]]."}, "2199"),
         ({"text": "Es sind [[q fund beispiel-nichts 2040]]."}, "beispiel-nichts"),
         ({"text": "Es sind [[need vat_points base 2040]]."}, "der Bedarf gilt für 2050"),
+        ({"text": "Es sind [[calc 1 0 q fund base 2199]]."}, "2199"),
+        ({"text": "Es sind [[calc 1 0 q fund base 2040 - q niemand base 2040]]."}, "niemand"),
         ({"setting": "beispiel-nichts"}, "beispiel-nichts"),
         ({"setting": {"total_fertility_rate": {"support": 9}}}, "nimmt die Einstellung nicht an"),
     ],
@@ -164,6 +191,19 @@ def test_a_wrong_answer_is_refused(
 ) -> None:
     found = problems_of(work, known, **changes)
     assert len(found) == 1 and said in found[0]
+
+
+def test_a_difference_is_calculated_from_the_export(work: Any) -> None:
+    """The billions of an answer are never typed: the build adds and subtracts."""
+    base, low = (work.data["runs"][run]["yearly"]["fund"] for run in ("base", "low"))
+    place = work.data["model"]["years"].index(2040)
+    texts = {
+        "[[calc 0.001 1 q fund base 2040 - q fund low 2040 + q fund low 2040]]": (base[place], 1),
+        "[[calc 0.001 2 q fund base 2040 - q fund low 2040]]": (base[place] - low[place], 2),
+    }
+    for text, (value, decimals) in texts.items():
+        expected = work.builder.format_number(value / 1000, decimals)
+        assert work.filled(text).strip() == expected
 
 
 @pytest.mark.parametrize(
@@ -227,9 +267,25 @@ def test_pages_of_another_state_are_found(work: Any) -> None:
     source = (work.dist / "index.html").read_text(encoding="utf-8")
     shown = f">{work.data['runs']['base']['landmarks']['fund_used_up_first']}</button>"
     assert shown in source
-    page = stellen.PageReader(source.replace(shown, ">2099</button>", 1))
-    found = bauen.state_problems(fresh(work, pages={"index": page}))
-    assert len(found) == 1 and "zeigt 2099" in found[0]
+    assert "zeigt 2099" in problem_on(work, source.replace(shown, ">2099</button>", 1))
+
+
+def problem_on(work: Any, source: str) -> str:
+    """The one problem the build finds on a changed start page; empty without a problem."""
+    found = bauen.state_problems(fresh(work, pages={"index": stellen.PageReader(source)}))
+    assert len(found) <= 1
+    return found[0] if found else ""
+
+
+def test_the_fund_may_be_shown_in_months(work: Any) -> None:
+    """The start page of the platform says «14 Monate» instead of «113,2 %»."""
+    months = work.builder.format_months(work.data["runs"]["base"]["yearly"]["fund_ratio"][0])
+    page = (
+        '<main><h1>Start</h1><p><button class="zahl" data-woher="q|fund_ratio|base|2025">{}'
+        "</button> Monate</p></main>"
+    )
+    assert problem_on(work, page.format(months)) == ""
+    assert "zeigt 99" in problem_on(work, page.format(99))
 
 
 def test_another_model_is_found(work: Any) -> None:
@@ -327,6 +383,20 @@ QUESTIONS = {
     "Was heisst Umlageergebniss?": "begriff.umlageergebnis",
     "Schrift grösser machen": "ueber.barrierefreiheit",
     "Sind das heutige Franken oder mit Teuerung?": "antwort.preise",
+    "bekommen die jungen später weniger ahv als die rentner heute": "antwort.rente_der_jungen",
+    "rentner pro arbeiter 2050": "zahl.erwerbstaetige_je_rente",
+    "Unterschied Umlageergebnis Betriebsergebnis": "antwort.betriebsergebnis",
+    "Wie viel Geld von AHV geht in Ausland?": "antwort.renten_ausland",
+    "Muss ich am Ende doch bis 67 arbieten?": "antwort.rentenalter_heute",
+    "Wie viele Milliarden bringt Rentenalter 67 pro Jahr?": "antwort.rentenalter_67",
+    "Was kostet es uns, wenn die Reform erst in zehn Jahren kommt?": "antwort.spaeter_handeln",
+    "Glossar Fachbegriffe": "antwort.fachbegriffe",
+    "wie viel teurer wird der einkauf wenn die mwst für die ahv steigt": "antwort.einkauf_teurer",
+    "wo sind die regler auf dem handy": "antwort.regler_handy",
+    "Was kann euer Modell nicht?": "antwort.grenzen_modell",
+    "Ausgaben 2060": "zahl.ausgaben",
+    "Bevölkerung 2040": "zahl.bevoelkerung",
+    "Wie viel zahlt der Bund 2045?": "zahl.bundesbeitrag",
 }
 """Question -> the place that answers it. Written by people who did not know the website."""
 
@@ -340,7 +410,7 @@ def test_everyday_questions_find_their_answer(
     see the acceptance plan). It tells when a change makes the search worse.
     """
     path = dist / "daten" / "wissen" / f"index-{result['commit']}.json"
-    index = json.loads(path.read_text(encoding="utf-8"))
+    index = read_json(path)
     script = 'answer(data.asked.map((q) => logic.hitsFor(data.index, q, "").map((h) => h.id)));'
     found = run_node(tmp_path, script, {"index": index, "asked": list(QUESTIONS)})
     missed = [

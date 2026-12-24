@@ -1,13 +1,17 @@
 // Die Seite «Fragen»: über den häufigen Fragen das Feld, darunter die Wege zum Team. Die häufigen Fragen selbst schreibt der Bau (texts/de/fragen.md).
 //
-// «fragen.html#frage=Wann+ist+der+Fonds+leer» sucht gleich. Was nach dem «#» steht, erfährt kein Server.
+// «fragen.html#frage=Wann+ist+der+Fonds+leer» sucht gleich, mit «&stelle=antwort.fonds_leer» steht genau dieser Treffer offen da. Was nach dem «#»
+// steht, erfährt kein Server.
 
 import { el, fromStage, ready } from "../bausteine.js";
 import { openHelp } from "../hilfe/fenster.js";
 import { textsOf } from "../texte.js";
 import { showQuestions } from "./ansicht.js";
 
-const asked = () => new URLSearchParams(location.hash.slice(1)).get("frage")?.trim() ?? "";
+const asked = () => {
+  const values = new URLSearchParams(location.hash.slice(1));
+  return { question: values.get("frage")?.trim() ?? "", place: values.get("stelle") ?? "" };
+};
 
 const [t] = await Promise.all([textsOf("fragen"), ready()]);
 const page = document.getElementById("inhalt");
@@ -29,7 +33,8 @@ page.append(
   ),
 );
 
-const view = await showQuestions(host, { page: "fragen", question: asked() });
+const view = await showQuestions(host, { page: "fragen", ...asked() });
 addEventListener("hashchange", () => {
-  if (asked()) view.ask(asked());
+  const { question, place } = asked();
+  if (question) view.ask(question, place);
 });

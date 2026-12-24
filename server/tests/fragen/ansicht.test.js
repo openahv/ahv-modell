@@ -21,13 +21,14 @@ const answer = (id, title, more = {}) => ({
   read: [{ id: "d-2.1", title: "D-2.1 Fonds", page: "Entscheide", link: "entscheide/d-2.html#d-2-1" }],
   ...more,
 });
+const line = (from, first, ...labels) => ({ from, first, labels });
 const FILES = {
   "daten/plattform/texte-gemeinsam.json": texts("gemeinsam"),
   "daten/plattform/texte-fragen.json": texts("fragen"),
   "daten/stand.json": { commit_short: "abc1234" },
   "daten/wissen/index-abc1234.json": {
     commit: "abc1234",
-    rules: { stop: ["wann", "ist", "der"], endings: [[], []], kept: [], stem: 4, compound: 10, part: 0.5, unknown: 100 },
+    rules: { years: [2015, 2130], stop: ["wann", "ist", "der"], endings: [[], []], kept: [], stem: 4, compound: 10, part: 0.5, unknown: 100 },
     words: {},
     samples: { default: ["antwort.leer"], methode: ["antwort.rente"] },
     cases: {},
@@ -36,12 +37,36 @@ const FILES = {
       place("antwort.rente", "answer", "Wie hoch ist die Rente?"),
       place("grenzen.alt", "page", "Alte Zahl", { earlier: true }),
       place("d-2.1", "decision", "D-2.1 Fonds"),
+      place("zahl.ausgaben", "number", "Ausgaben der AHV"),
     ],
-    terms: { fonds: [0, 100, 3, 40], leer: [0, 100], rente: [1, 100], alt: [2, 100] },
+    terms: { fonds: [0, 100, 3, 40], leer: [0, 100], rente: [1, 100], alt: [2, 100], ausgaben: [3, 10, 1, 100] },
     asking: { wann: [0, 5] },
   },
   "daten/wissen/abc1234/antwort.leer.json": answer("antwort.leer", "Wann ist der Fonds leer?", { calculator: "rechner.html#x=1" }),
   "daten/wissen/abc1234/antwort.rente.json": answer("antwort.rente", "Wie hoch ist die Rente?"),
+  "daten/wissen/abc1234/zahl.ausgaben.json": {
+    id: "zahl.ausgaben",
+    kind: "number",
+    title: "Ausgaben der AHV",
+    link: "index.html#bild=fluesse",
+    pieces: [{ text: "Alles, was die AHV ausgibt." }],
+    years: [2025, 2027],
+    series: [
+      {
+        title: "zu Preisen von 2025",
+        lines: [line("q|real|base", 2025, "50", "51", "52"), line("q|real|low", 2025, "50", "49", "48"), line("q|real|high", 2025, "50", "55", "60")],
+      },
+      {
+        title: "laufende Preise",
+        lines: [
+          line("q|x|base", 2025, "50", "53", "56"),
+          line("q|x|low", 2025),
+          line("q|x|high", 2025),
+          line("b|x|beobachtet", 2018, "44", null, "46"),
+        ],
+      },
+    ],
+  },
 };
 
 let asked = [];
@@ -123,6 +148,40 @@ test("ein Klick auf eine andere Antwort öffnet sie und nimmt den Fokus mit", as
   other.click();
   await until(() => host.querySelector(".q-answer h3")?.textContent === title);
   assert.ok(document.activeElement === host.querySelector(".q-answer h3"));
+  assert.equal(host.querySelectorAll(".suche-treffer li").length, 2, "die übrigen Treffer bleiben stehen");
+  await view.ask("Fonds Rente", "antwort.gibt_es_nicht");
+  assert.match(host.querySelector("[role=alert]").textContent, /lädt gerade nicht/);
+  assert.equal(host.querySelectorAll(".suche-treffer li").length, 3);
+});
+
+test("eine Karte mit Zahlen zeigt das Jahr aus der Frage, jede Zahl mit ihrer Herkunft", async () => {
+  const { host, view } = await open();
+  const shown = () =>
+    [...host.querySelectorAll(".q-values > div")].map(
+      (entry) => `${entry.querySelector("dt").textContent}: ${entry.querySelector("dd").textContent}`,
+    );
+  const origins = () => [...host.querySelectorAll("button.zahl")].map((button) => button.dataset.woher);
+  await view.ask("Ausgaben 2026");
+  assert.deepEqual(shown(), ["2026: 51", "2026: 53"]);
+  assert.deepEqual(origins(), ["q|real|base|2026", "q|x|base|2026", "q|real|low|2026", "q|real|high|2026"]);
+  assert.match(host.querySelector(".q-answer").textContent, /weniger wächst.* 49, .*mehr wächst.* 55/);
+  await view.ask("Ausgaben");
+  assert.deepEqual(shown(), ["2025: 50", "2027: 52"]);
+  assert.match(host.querySelector(".q-answer").textContent, /Ein anderes Jahr/);
+  await view.ask("Ausgaben 2018");
+  assert.deepEqual(shown(), ["2018: 44"]);
+  assert.deepEqual(origins(), ["b|x|beobachtet|2018"]);
+  assert.match(host.querySelector(".q-answer").textContent, /Amtliche Zahlen/);
+  await view.ask("Ausgaben 2019");
+  assert.deepEqual(shown(), ["2025: 50", "2027: 52"], "für 2019 fehlt der Wert");
+});
+
+test("auch in der Trefferliste steht die Zahl des Jahres", async () => {
+  const [hits, status] = [el("div", {}), el("p", {})];
+  await showHits(hits, status, "Ausgaben 2027");
+  const [first] = hits.querySelectorAll("a");
+  assert.equal(first.querySelector(".suche-zeile").textContent, "2027: 52");
+  assert.equal(first.getAttribute("href"), "../fragen.html#frage=Ausgaben+2027&stelle=zahl.ausgaben");
 });
 
 test("eine langsame alte Suche überschreibt nie eine neue", async () => {
@@ -185,7 +244,7 @@ test("die Suche im Kopf führt eine Antwort auf die Seite «Fragen» und nennt V
   await showHits(hits, status, "Fonds leer");
   assert.equal(status.textContent, "2 Treffer");
   const [first, second] = [...hits.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-  assert.equal(first, "../fragen.html#frage=Wann+ist+der+Fonds+leer%3F");
+  assert.equal(first, "../fragen.html#frage=Fonds+leer&stelle=antwort.leer");
   assert.equal(second, "../fragen.html#d-2.1");
   missing(hits, ".q-more");
   await showHits(hits, status, "");
