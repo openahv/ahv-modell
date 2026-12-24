@@ -31,8 +31,8 @@ export const secondDb = database(() => current().secondDriver);
 /** `await mail.send({ to, template, data })`. Mails, die warten dürfen, gehen über queueMail(). */
 export const mail = { send: (message) => current().mail.send(message) };
 
-/** `for await (const text of ai.stream({ … }))`. Die Form steht in ki.js. */
-export const ai = { stream: (request) => current().ai.stream(request) };
+/** `await ai.ask({ models, … })`. Mehrere Modelle der Reihe nach, und die Antwort nennt, welches antwortet. Die Form steht in ki.js. */
+export const ai = { ask: (request) => current().ai.ask(request) };
 
 /** Dateien der gebauten Seite, zum Beispiel `await files.json("daten/plattform/modell.json")`. Gibt null, wenn es die Datei nicht gibt. */
 export const files = {

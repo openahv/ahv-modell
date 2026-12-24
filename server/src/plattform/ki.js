@@ -1,27 +1,94 @@
-// Eine Antwort der KI holen. Die Form des Aufrufs steht fest, die zwei echten Anbieter baut der Baustein «chat».
+// Eine Antwort der KI holen. Die Form des Aufrufs steht fest, die echten Anbieter baut der Baustein «chat».
 //
-//   for await (const piece of ai.stream({ provider, instruction, messages, form, maxTokens })) …
+//   const answer = await ai.ask({ models, before, instruction, messages, form, effort, maxTokens });
+//   if (!answer) …                                  kein Modell durfte antworten, dann hilft die Suche
+//   answer.provider, answer.model                   wer wirklich antwortet. Das steht unter jeder Antwort
+//   for await (const piece of answer.pieces) …      Text, so wie er ankommt. Prüfen und zerlegen tut der Baustein
+//   answer.usage                                    Verbrauch laut Anbieter, erst nach dem letzten Stück, sonst null
 //
-//   provider     Name aus chat/anbieter.js, zum Beispiel «infomaniak»
+//   models       der Reihe nach, zum Beispiel [{ provider: "cloudflare", model: "@cf/…" }, { provider: "cloudflare", model: "@cf/…" }]
+//   before       async ({ provider, model }) => true oder false, vor jedem Versuch. Hier bucht der Baustein ab, was der Versuch höchstens kostet
 //   instruction  die Anweisung des Projekts, nie mit Text von Besuchenden vermischt
 //   messages     [{ role: "user", content: "…" }]
 //   form         JSON-Schema, wenn die Antwort eine feste Form haben muss, sonst weglassen
+//   effort       wie lange das Modell nachdenkt, zum Beispiel «none»
 //   maxTokens    harte Obergrenze
 //
-// Die Stücke sind Text, so wie sie ankommen. Prüfen und zerlegen tut der Baustein.
+// Antwortet ein Modell nicht, kommt das nächste dran. Nach dem ersten Wort wechselt es nie mehr, sonst stünden zwei Modelle in einer Antwort und der
+// Name darunter wäre falsch. Bricht eine Antwort mittendrin ab, wirft `pieces` den Fehler.
 
-/** Nachgestellte KI: gibt der Reihe nach die Antworten zurück, die der Test hineinlegt, sonst einen festen Satz. */
-export function fakeAi() {
-  const fake = {
-    requests: [],
-    answers: [],
-    fail: null,
-    async *stream(request) {
-      fake.requests.push(request);
-      if (fake.fail) throw fake.fail;
-      const answer = fake.answers.shift() ?? "Das ist eine nachgestellte Antwort.";
-      for (const piece of answer.match(/.{1,12}/gsu) ?? []) yield piece;
+const FIRST_WORD = 8000; // so viele Millisekunden darf es bis zum ersten Wort dauern
+
+async function firstOf(source, patience) {
+  let timer;
+  const late = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`Nach ${patience} Millisekunden kam noch kein Wort`)), patience);
+  });
+  try {
+    return await Promise.race([source.next(), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Macht aus den Anbietern den Aufruf `ask()`.
+ * @param {Record<string, (request: object) => AsyncIterable<string>>} providers je Anbieter eine Funktion. Sie bekommt die Anfrage mit `model`, dazu
+ *   `signal` (bricht ab, was niemand mehr liest) und `used(usage)` für den Verbrauch, und gibt den Text Stück für Stück
+ */
+export function aiOf(providers) {
+  return {
+    async ask({ models, before = async () => true, patience = FIRST_WORD, ...request }) {
+      for (const { provider } of models) if (!providers[provider]) throw new TypeError(`Den Anbieter «${provider}» gibt es nicht`);
+      let problem = null;
+      for (const { provider, model } of models) {
+        if (!(await before({ provider, model }))) continue;
+        const stop = new AbortController();
+        const answer = { provider, model, usage: null, pieces: null };
+        const used = (usage) => {
+          answer.usage = usage;
+        };
+        const source = providers[provider]({ ...request, model, signal: stop.signal, used })[Symbol.asyncIterator]();
+        let first;
+        try {
+          first = await firstOf(source, patience);
+          if (first.done) throw new Error("Die Antwort ist leer");
+        } catch (error) {
+          stop.abort();
+          problem = error;
+          continue;
+        }
+        answer.pieces = (async function* () {
+          try {
+            for (let next = first; !next.done; next = await source.next()) yield next.value;
+          } finally {
+            stop.abort(); // auch wenn die Person das Fenster schliesst, sonst zählt der Anbieter weiter
+          }
+        })();
+        return answer;
+      }
+      if (problem) throw problem;
+      return null;
     },
   };
-  return fake;
+}
+
+/**
+ * Nachgestellte KI für Tests und für den Laptop. Gibt der Reihe nach die Antworten zurück, die der Test hineinlegt, sonst einen festen Satz.
+ * `down` sind Modelle, die nicht antworten, `fail` ist ein Fehler für alle.
+ */
+export function fakeAi() {
+  const fake = { requests: [], answers: [], fail: null, down: new Set() };
+  async function* answer({ signal, used, ...request }) {
+    fake.requests.push(request);
+    if (fake.fail) throw fake.fail;
+    if (fake.down.has(request.model)) throw new Error("Dieses Modell antwortet nicht");
+    const text = fake.answers.shift() ?? "Das ist eine nachgestellte Antwort.";
+    for (const piece of text.match(/.{1,12}/gsu) ?? []) {
+      if (signal.aborted) return;
+      yield piece;
+    }
+    used({ input: 100, output: text.length });
+  }
+  return Object.assign(fake, aiOf({ cloudflare: answer, infomaniak: answer }));
 }
