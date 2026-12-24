@@ -11,7 +11,13 @@ import { isFromPage } from "./wortlaut.js";
 
 const textOf = (parts) => parts.map((part) => part.label ?? part).join("");
 const place = (text, more = {}) => ({ ...PLACES["antwort.wie_weit"], title: "Wie ist das?", pieces: [{ text, marks: [] }], ...more });
-const law = (text, more = {}) => ({ ...PLACES["gesetz.ahvg-107"], title: "Art. 21 AHVG: Referenzalter", pieces: [{ text, marks: [] }], ...more });
+const law = (text, more = {}) => ({
+  ...PLACES["gesetz.ahvg-107"],
+  alone: true,
+  title: "Art. 21 AHVG: Referenzalter",
+  pieces: [{ text, marks: [] }],
+  ...more,
+});
 const checker = (question, places, more = {}) => checkerOf({ index: INDEX, facts: FACTS, places, question, ...more });
 const shown = (question, places, text, more) => {
   const { parts } = checker(question, places, more).sentence({ text, places: places.map((_, i) => i) });
@@ -74,7 +80,7 @@ test("ein Auszug, dem etwas fehlt, steht nicht da: der Anfang, das Ende, eine Ze
   const ask = (text, more) => shown("Wer bekommt Ergänzungsleistungen?", [law(text, more)], said);
   const whole = "Abs. 1: Ergänzungsleistungen bekommt, wer:\na. eine Altersrente bezieht; oder\nb. eine Witwenrente bezieht.";
   assert.ok(ask(whole));
-  assert.equal(ask(whole, { exceptions: ["gesetz.elg-5"] }), null, "die Ausnahme steht anderswo");
+  assert.equal(ask(whole, { alone: undefined }), null, "niemand hat ihn dafür freigegeben");
   assert.equal(ask("Abs. 1: Ergänzungsleistungen bekommt, wer:\na. eine Altersrente bezieht;"), null, "das Ende fehlt");
   assert.equal(ask("b. Ergänzungsleistungen bekommt, wer eine Altersrente bezieht."), null, "der Anfang fehlt");
   assert.equal(ask("Abs. 1: Ergänzungsleistungen bekommt, wer:\na. eine Altersrente bezieht;\nd. eine Witwenrente bezieht."), null, "b und c fehlen");
