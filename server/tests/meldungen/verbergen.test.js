@@ -123,6 +123,14 @@ test("Bedingung 2 und 3: nur einmal je Fassung, und nach «bleibt sichtbar» nie
   assert.equal(await stateOf(server, one.code), "public");
 });
 
+test("bleibt eine neuere Fassung sichtbar, geht es auch über eine ältere nicht nochmals", async () => {
+  const { server, one, spot } = await published();
+  await db.run("INSERT INTO precaution (document_id, number, ticket_id, released_at) VALUES (?, 2, 'frueher', '2027-01-01T00:00:00.000Z')", one.id);
+  await confirmed(server, spot);
+  await wait(48);
+  assert.equal(await stateOf(server, one.code), "public");
+});
+
 test("entscheidet das Team vor der Frist, verbirgt die Seite danach auch nichts mehr", async () => {
   const { server, team, one, spot } = await published();
   const first = await confirmed(server, spot);

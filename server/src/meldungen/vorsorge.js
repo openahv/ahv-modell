@@ -2,7 +2,7 @@
 // den Inhalt, bis er entschieden hat. Damit daraus keine Waffe wird, gelten vier Bedingungen:
 //
 //   1. Wer meldet, nennt einen Namen und eine bestätigte Mail-Adresse, oder meldet mit dem eigenen Konto.
-//   2. Es geht nur einmal je Fassung oder Profil.
+//   2. Es geht nur einmal je Fassung oder Profil, und nie über eine ältere Fassung nochmals.
 //   3. Hat das Team schon entschieden, dass es sichtbar bleibt, geht es nie mehr.
 //   4. Höchstens dreimal in 24 Stunden auf der ganzen Plattform. Danach bekommt das Team nur noch seine Mails.
 
@@ -27,15 +27,16 @@ const due = () =>
     JSON.stringify([...MAY_PAUSE]),
     clock.plus(PATIENCE),
   );
+// Verborgen wird immer der ganze Vorschlag. Ist über eine neuere Fassung schon entschieden, geht es darum auch über eine ältere nicht nochmals
 const known = ({ document_id: document, about_id: person, subject }) =>
   db.value(
-    "SELECT 1 FROM precaution WHERE (document_id = ?1 AND number = ?2) OR (?1 IS NULL AND member_id = ?3)",
+    "SELECT 1 FROM precaution WHERE (document_id = ?1 AND number >= ?2) OR (?1 IS NULL AND member_id = ?3)",
     document,
     document && numberIn(subject),
     person,
   );
 
-/** Verbirgt, was seit 24 Stunden auf einen Entscheid wartet. Zuerst geschieht es, dann steht es in der Liste: Bricht es dazwischen ab, holt der nächste Lauf es nach. */
+/** Verbirgt, was seit 24 Stunden auf einen Entscheid wartet. Bricht es vor dem Eintrag in der Liste ab, ist der Inhalt zu und fehlt nur in der Zählung. */
 export async function pauseUndecided() {
   for (const ticket of await due()) {
     if ((await db.value("SELECT count(*) FROM precaution WHERE hidden_at > ?", clock.plus(PATIENCE))) >= PER_DAY) return;
