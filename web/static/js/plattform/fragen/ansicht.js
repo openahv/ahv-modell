@@ -2,19 +2,22 @@
 //
 // Treffer erscheinen schon beim Tippen. Ist der beste eine fertige Antwort, steht sie offen da. Das läuft im Browser, keine Frage geht hinaus. Die KI
 // bekommt eine Frage erst, wenn jemand sie abschickt und vorher einmal zugestimmt hat. Fehlt sie oder macht sie Pause, bleibt die Suche.
+//
+// Das Feld wartet auf nichts. Ob die KI da ist, fragt die Seite den Server erst, wenn jemand ins Feld geht, tippt oder etwas anklickt. Wer nur liest, löst
+// keine Anfrage aus.
 
 import { isTarget } from "../../einstellung.js";
 import { clear, closePanel, el, field, icon, onSubmit, ready } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import { askAndShow, clock, SERVICES } from "./antwort.js";
 import { chatStatus } from "./gespraech.js";
+import { isUnread } from "./gueltig.js";
 import { number } from "./modell.js";
 import { personalIn } from "./persoenlich.js";
 import { entryOf, knowledge, LONGEST, linkTo, opensHere, placeOf, readyAnswer, searchSite, yearsOf } from "./suchlogik.js";
 
 const PAUSE = 250; // Millisekunden ohne Taste, bis die Suche läuft
 const SHORTEST = 3; // ab so vielen Zeichen sucht sie beim Tippen
-const PATIENCE = 400; // Millisekunden, so lange wartet das Feld auf den Stand der KI
 const HITS = 5;
 const WEAK_HITS = 3; // so viele entfernte Treffer, wenn nichts genau passt
 
@@ -58,6 +61,7 @@ export function hitContent(t, hit) {
     el("span", { class: "q-page" }, hit.page),
     el("span", { class: "suche-titel" }, hit.title),
     hit.earlier ? el("span", { class: "q-earlier" }, t("fragen.frueher")) : null,
+    hit.unread ? el("span", { class: "q-earlier" }, t("fragen.ungelesen")) : null,
     el("span", { class: "suche-zeile" }, hit.sentence),
   ];
 }
@@ -131,6 +135,7 @@ function answerCard(t, place) {
     "article",
     { class: "p-card q-answer" },
     el("h3", { tabindex: -1 }, place.title),
+    isUnread(place) ? el("p", { class: "q-earlier" }, t("fragen.ungelesen")) : null,
     el("p", {}, text),
     place.chart ? chartLink(t, place.chart) : null,
     place.calculator
@@ -212,9 +217,7 @@ async function cardOf(t, id, question) {
  * @returns {Promise<{ ask: (question: string, place?: string) => Promise<void> }>}
  */
 export async function showQuestions(host, { page = "", question = "", place = "" } = {}) {
-  // Der Stand der KI kommt meist mit den Sätzen zusammen an. Dann steht der Hinweis von Anfang an da, und beim Laden springt nichts.
-  const standing = chatStatus();
-  const [t] = await Promise.all([textsOf("fragen"), ready(), Promise.race([standing, new Promise((resolve) => setTimeout(resolve, PATIENCE))])]);
+  const [t] = await Promise.all([textsOf("fragen"), ready()]);
   const input = el("input", { type: "search", maxlength: LONGEST, autocomplete: "off" });
   const submit = el("button", { type: "submit", class: "knopf" });
   const samples = el("ul", { class: "q-samples", "aria-label": t("fragen.oft") });
@@ -291,7 +294,15 @@ export async function showQuestions(host, { page = "", question = "", place = ""
   // ---- Die KI fragen -------------------------------------------------------------------------------------------------------------------------------
 
   // Was der Server über die KI sagt (ChatStatus). Null, solange er schweigt oder wenn es ihn nicht gibt
-  let status = await Promise.race([standing, null]);
+  let status = null;
+  let standing = null; // die Antwort des Servers darauf, sobald jemand das Feld braucht
+  const askStatus = () => {
+    standing ??= chatStatus().then((answer) => {
+      status = answer;
+      drawAbout();
+    });
+    return standing;
+  };
   let asked = []; // die Fragen dieses Gesprächs. Die letzten gehen mit, damit «Und mit 67?» einen Sinn hat
   let current = null; // die Antwort, die gerade zuoberst steht
   const past = el("div", {});
@@ -403,6 +414,9 @@ export async function showQuestions(host, { page = "", question = "", place = ""
   const send = async () => {
     const text = input.value.trim();
     if (!text) return input.focus();
+    // Wer schneller tippt, als der Server antwortet, sieht schon einmal die Treffer.
+    if (!status) search(text);
+    await askStatus();
     if (!status?.available) return search(text);
     // Steht genau diese Frage schon beantwortet da, braucht es keine KI. Die Zahlen der fertigen Antwort prüft der Bau, und sie kostet nichts.
     const known = await readyAnswer(text).catch(() => "");
@@ -429,11 +443,7 @@ export async function showQuestions(host, { page = "", question = "", place = ""
   const form = el("form", { role: "search" }, box, about, samples);
   onSubmit(form, send);
   clear(host).append(el("div", { class: "q-view" }, form, talk, el("div", { class: "q-found" }, count, found)));
-  if (!status)
-    standing.then((answer) => {
-      status = answer;
-      drawAbout();
-    });
+  for (const event of ["focusin", "input"]) form.addEventListener(event, askStatus, { once: true });
 
   try {
     const index = await knowledge();

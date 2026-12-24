@@ -535,22 +535,83 @@ def test_the_tables_of_the_laws_hold_their_values(
 def test_the_amounts_that_change_stand_in_the_law(
     laws: Any, dist: Path, result: dict[str, Any]
 ) -> None:
-    """The old amount in the law of today, the new one in the law of tomorrow, and both reach the
-    checker."""
+    """The old amount in the law of today, the new one in the law of tomorrow. The multiples of the
+    smallest pension are no numbers of the law, so only the first of them is looked up."""
     _, written = laws
     amounts = read_yaml(LAWS)["amounts"]
-    assert len(amounts) >= 4
+    facts = read_json(dist / "daten" / "wissen" / f"chat-{result['commit']}.json")
+    changes = facts["changes"]
+    assert len(changes) == sum(len(one.get("times", [1])) for one in amounts)
+    assert {"since": "2027-01-01", "old": 1260, "new": 1280} in changes
+    assert {"since": "2027-01-01", "old": 2520, "new": 2560} in changes
+    today = " ".join(written[source] for source in ("ahvg_2026", "ahvv_2026"))
+    later = " ".join(written[source] for source in ("rentenanpassung_2027", "ahvv_2027"))
     for one in amounts:
+        first = next(c for c in changes if c["old"] == one.get("old", 1260))
         old, new = (
-            f" {n:,} ".replace(",", " ") if n > 9999 else f" {n} " for n in (one["old"], one["new"])
+            f" {n:,} ".replace(",", " " if n > 9999 else "") for n in (first["old"], first["new"])
         )
-        today = " ".join(written[source] for source in ("ahvg_2026", "ahvv_2026"))
-        later = " ".join(written[source] for source in ("rentenanpassung_2027", "ahvv_2027"))
         assert old in today, one
         assert new in later, one
-        assert one["since"].isoformat() == "2027-01-01"
-    facts = read_json(dist / "daten" / "wissen" / f"chat-{result['commit']}.json")
-    assert {"since": "2027-01-01", "old": 2520, "new": 2560} in facts["changes"]
+
+
+def test_somebody_has_read_every_law_for_today(laws: Any, known: dict[str, Any]) -> None:
+    """The laws change every January. The page says from that day on that nobody has read them
+    again, and this test asks for it."""
+    listed, written = laws
+    for key, law in listed.items():
+        assert law["checked"] >= date.today(), (
+            f"{key}: Den Wortlaut in aussen.yaml mit der neuen Fassung bei Fedlex vergleichen"
+            f" ({law['page']}), dann «checked» nachführen"
+        )
+        for article in law["articles"]:
+            place = known[f"gesetz.{key}-{article}"]
+            assert place.checked == law["checked"].isoformat()
+            assert "geprüft bis" in place.page
+    # The ordinance of 2027 lies in the repository. What has no date stands in both versions.
+    assert "ahvv_2027" in written
+    lasting = copy.deepcopy(listed["ahvv"])
+    for entry in lasting["articles"].values():
+        entry.pop("dated", None)
+    assert invented({"ahvv": {**lasting, "source": "ahvv_2027"}}, written) == []
+
+
+def test_an_answer_is_read_no_longer_than_its_law(known: dict[str, Any]) -> None:
+    answers = [place for place in known.values() if place.kind == "answer"]
+    on_laws = [p for p in answers if any(source.startswith("gesetz.") for source in p.read)]
+    assert len(on_laws) > 40
+    assert all(place.checked for place in on_laws)
+
+
+def test_the_search_shows_the_law_of_the_day(
+    dist: Path, result: dict[str, Any], tmp_path: Path
+) -> None:
+    """The minimum contribution changes on 1 January 2027, and nobody has to do anything for it."""
+    index = read_json(dist / "daten" / "wissen" / f"index-{result['commit']}.json")
+    days = ["2026-12-31", "2027-01-01", "2027-01-02", "2028-01-01"]
+    script = """
+        const find = (id, today) => logic.hitsFor(data.index, data.asked[id], "", { count: 9, weak: true, today }).find((hit) => hit.id === id);
+        answer(data.days.map((day) => Object.keys(data.asked).map((id) => find(id, day) ?? null)));
+        """
+    asked = {
+        "gesetz.ahvg-10": "Art. 10 AHVG: Beiträge der nichterwerbstätigen Versicherten",
+        "gesetz.ahvv-21": "Art. 21 AHVV: Sinkende Beitragsskala für Selbstständigerwerbende",
+    }
+    found = run_node(tmp_path, script, {"index": index, "days": days, "asked": asked})
+    lines = [[hit["sentence"] for hit in hits] for hits in found]
+    for contribution, scale in lines[:1]:
+        assert (
+            "bis 31. Dezember 2026: Abs. 1: Der Mindestbeitrag beträgt 435 Franken" in contribution
+        )
+        assert "10 100 Franken" in scale
+        assert not {"444", "10 300"} & {n for n in ("444", "10 300") if n in contribution + scale}
+    for contribution, scale in lines[1:]:
+        assert "ab 1. Januar 2027" in contribution
+        assert "444 Franken" in contribution
+        assert "10 300 Franken" in scale
+        assert "435" not in contribution
+        assert "10 100" not in scale
+    assert [[hit["unread"] for hit in hits] for hits in found] == [[False] * 2] * 3 + [[True] * 2]
 
 
 def test_an_amount_that_changes_on_a_day_says_so(laws: Any, known: dict[str, Any]) -> None:

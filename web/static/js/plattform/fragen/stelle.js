@@ -157,13 +157,17 @@ const answered = (heading, sentence) => `${heading}: ${/^nein(?!\p{L})/iu.test(s
 function passagesOf(piece, { title: heading, kind }, title, rules) {
   const spots = piece.marks.map(([label, origin, at]) => ({ at, end: at + label.length, label, origin }));
   const passages = [];
+  // «Das gilt ab 1. Januar 2027:» steht über allem, was in diesem Stück folgt.
+  const span = piece.since || piece.until ? piece.text.split("\n")[0] : "";
   let from = 0;
   let intro = "";
   let paragraph = "";
   for (const line of piece.text.split("\n")) {
+    let previous = null;
     const sentences = sentencesOf(line);
     const isItem = ITEM.test(line);
     if (!isItem) intro = "";
+    if (/^Übergangsbestimmung/u.test(line)) paragraph = "";
     if (kind === "law") paragraph = /^Abs\. (\d+\p{L}*)/u.exec(line)?.[1] ?? paragraph;
     for (const sentence of sentences) {
       const start = piece.text.indexOf(sentence, from);
@@ -192,9 +196,16 @@ function passagesOf(piece, { title: heading, kind }, title, rules) {
       const whole = intro ? `${intro} ${sentence}` : isShort ? answered(heading, sentence) : sentence;
       const { stems } = claimOf(intro ? whole : sentence, rules);
       const { negated } = claimOf(whole, rules);
-      passages.push({
+      const passage = {
         text: sentence,
         whole,
+        // Für den Satz, den die Seite selbst zeigt (geprueft.js)
+        spots: spots.flatMap((spot) => (spot.at >= start && spot.end <= from ? [{ ...spot, at: spot.at - start, end: spot.end - start }] : [])),
+        intro: isItem ? intro : "",
+        span: sentence === span ? "" : span,
+        previous,
+        kind,
+        heading,
         title,
         paragraph,
         numbers,
@@ -204,7 +215,9 @@ function passagesOf(piece, { title: heading, kind }, title, rules) {
         years: new Set(numbers.filter(({ kind }) => kind === "year").map(({ value }) => value)),
         isShort,
         scenarios: scenariosIn(sentence),
-      });
+      };
+      passages.push(passage);
+      previous = passage;
     }
     if (line.trimEnd().endsWith(":")) intro = sentences.at(-1) ?? "";
   }
@@ -227,9 +240,9 @@ export function readPlace(place, { rules }) {
       if (/^Wert/.test(passage.text)) passage.stems = new Set([...passage.stems, ...title, ...passages[0].stems]);
   // Ein Satz versteht sich oft erst mit dem davor und dem danach.
   for (const [i, passage] of passages.entries()) {
+    passage.order = i;
     const near = passages.slice(Math.max(0, i - 1), i + 2);
     passage.before = passages[i - 1]?.text ?? "";
-    passage.heading = place.title;
     passage.near = new Set([...title, ...near.flatMap(({ stems }) => [...stems])]);
     // «to|2055»: das Jahr mit seiner Rolle
     passage.nearYears = new Set(

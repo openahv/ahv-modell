@@ -7,6 +7,10 @@
 #           Fassung, die heute gilt
 #   title   die Überschrift des Artikels im Gesetz
 #   table   true: Der Artikel ist eine Tabelle, hier stehen seine Werte als Sätze
+#   checked bis zu diesem Tag hat jemand den Wortlaut mit den Fassungen bei Fedlex verglichen, auch mit jenen, die schon beschlossen sind und erst später
+#           gelten. Danach sagt die Seite von selbst, dass sie ihn nicht mehr nachgelesen hat, die KI nimmt ihn nicht mehr, und ein Test verlangt das
+#           Nachlesen. Zuletzt am 24. Dezember 2026: Die Zitate ohne Datum stehen so auch in den Fassungen vom 1. Januar 2027 (AHVG, AHVV, ELG,
+#           Ausgleichsfondsgesetz) und in jenen von heute (Bundesverfassung vom 8. März 2026, Mehrwertsteuergesetz vom 31. März 2025)
 #   dated   was nur bis zu einem Tag gilt (until) oder erst ab einem Tag (from), zum Beispiel ein Betrag, der sich mit den
 #           Renten ändert. source nennt die Datei, wenn es eine andere ist. Vor und nach diesem Tag nennt die KI es nur
 #           zusammen mit dem Jahr, und ist es vorbei, fällt es von selbst weg
@@ -21,6 +25,7 @@ laws:
     source: ahvg_2026
     page: https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de
     stand: 1. Januar 2026
+    checked: 2027-12-31
     articles:
       "1a":
         title: Obligatorisch Versicherte
@@ -79,6 +84,11 @@ laws:
         dated:
           - until: 2026-12-31
             text: ["Abs. 1: Der Mindestbeitrag beträgt 435 Franken."]
+          - from: 2027-01-01
+            source: rentenanpassung_2027
+            text:
+              - "Der Mindestbeitrag … für Nichterwerbstätige nach Artikel 10 Absatz 1 AHVG wird auf 444 Franken im Jahr
+                festgesetzt."
       "13":
         title: Höhe des Arbeitgeberbeitrages
         text:
@@ -348,6 +358,7 @@ laws:
     source: ahvv_2026
     page: https://www.fedlex.admin.ch/eli/cc/63/1185_1183_1185/de
     stand: 1. Januar 2026
+    checked: 2027-12-31
     articles:
       "6quater":
         title: Beiträge der erwerbstätigen Versicherten nach Erreichen des Referenzalters
@@ -433,6 +444,7 @@ laws:
     source: rentenanpassung_2027
     page: https://www.fedlex.admin.ch/eli/oc/2026/542/de
     stand: 1. Januar 2027
+    checked: 2027-12-31
     from: 2027-01-01
     articles:
       "2":
@@ -452,6 +464,7 @@ laws:
     source: elg_2026
     page: https://www.fedlex.admin.ch/eli/cc/2007/804/de
     stand: 1. Januar 2026
+    checked: 2027-12-31
     articles:
       "4":
         title: Allgemeine Voraussetzungen
@@ -507,6 +520,7 @@ laws:
     source: bv_2024
     page: https://www.fedlex.admin.ch/eli/cc/1999/404/de
     stand: 3. März 2024
+    checked: 2027-12-31
     articles:
       "99":
         title: Geld- und Währungspolitik
@@ -571,6 +585,7 @@ laws:
     source: mwstg_2025
     page: https://www.fedlex.admin.ch/eli/cc/2009/615/de
     stand: 31. März 2025
+    checked: 2027-12-31
     articles:
       "21":
         title: Von der Steuer ausgenommene Leistungen
@@ -592,6 +607,7 @@ laws:
     source: ausgleichsfondsgesetz_2019
     page: https://www.fedlex.admin.ch/eli/cc/2017/820/de
     stand: 1. Januar 2019
+    checked: 2027-12-31
     articles:
       "1":
         title: Rechtsform und Sitz
@@ -610,11 +626,11 @@ laws:
             der Tresorerie."
 
 # Beträge, die sich auf einen Tag ändern. Nennt die KI einen davon, muss das Jahr dazu passen, egal, an welcher Stelle er steht. old steht in der Fassung
-# von AHVG oder AHVV, die bis zum Tag davor gilt, new in der neuen Verordnung. times: Auch diese Vielfachen kommen vor. Die höchste Rente ist das
+# von AHVG oder AHVV, die bis zum Tag davor gilt, new in der neuen Verordnung. parameter: Beide Beträge kommen aus dem Modell. times: Auch diese Vielfachen kommen vor. Die höchste Rente ist das
 # Doppelte der kleinsten, zwei Renten eines Ehepaars zusammen sind höchstens das Dreifache, und im Jahr ist alles zwölfmal so viel
 amounts:
   - {since: 2027-01-01, old: 435, new: 444}
-  - {since: 2027-01-01, old: 1260, new: 1280, times: [1, 2, 3, 12, 24, 36]}
+  - {since: 2027-01-01, parameter: minimum_pension, times: [1, 2, 3, 12, 24, 36]}
   - {since: 2027-01-01, old: 10100, new: 10300}
   - {since: 2027-01-01, old: 60500, new: 61500}
 

@@ -14,6 +14,7 @@
 
 import { stem, wordsOf } from "./suchlogik.js";
 import { checkRun } from "./einstellen.js";
+import { canStand, mayPhrase, ownWords, withContext } from "./geprueft.js";
 import { dayHere } from "./gueltig.js";
 import { acronymsIn, evenly, lawsIn, numbersIn, quotesIn, referencesIn } from "./lesen.js";
 import { MARK } from "./marken.js";
@@ -41,7 +42,7 @@ import {
   wordsAround,
 } from "./stelle.js";
 import { hasStrangeCode, misquotes, OPPOSITES } from "./wortlaut.js";
-import { asOf, wrongAmount, wrongBirth } from "./zeit.js";
+import { asOf, missesBirth, wrongAmount, wrongBirth } from "./zeit.js";
 import { DOMAIN, demands, forbiddenIn, hasCode, tidied } from "./verbote.js";
 
 const LEAST_SUPPORT = 0.34; // dieser Anteil der Wörter eines Satzes muss an der Stelle vorkommen
@@ -257,6 +258,14 @@ function sameNumber(written, found, ofPlace) {
   return near(written.value, found.value) && sameUnit(written.unit, found.unit, ofPlace);
 }
 const isYear = ({ kind }) => kind === "year";
+// Bei diesen Gründen hilft auch der Satz der Seite nicht: Die KI wollte etwas sagen, was hier niemand sagt.
+const HOPELESS = new Set(["empty", "long", "code", "address", "script", "self", "advice", "personal"]);
+const LEAST_SURE = 0.45; // so ähnlich muss der Satz der Seite sein, wenn der Satz der KI stimmt
+const LEAST_LIKE = 0.6; // und so, wenn er sich nicht belegen liess
+const LEAST_OTHER = 0.7; // und so an einer Stelle, die sie gar nicht nennt
+const LIKE_OWN = 0.65; // Die Wörter der KI zählen mehr als jene, die sie wegliess
+const LIKE_NUMBERS = 0.3;
+const BY_PEOPLE = new Set(["answer", "law", "office", "term", "page"]); // für alle geschrieben. Entscheide und Quellen sind es für Fachleute
 const SELF_QUESTION =
   /(?<!\p{L})(?:jahrgang|geboren\p{L}*|jahre alt|ich (?:bin|werde) (?:jetzt |schon |bald )?\d\d|mit \d\d in (?:rente|pension))(?!\p{L})/iu;
 const NUMBERED = /^(?:Abs\. \w+: |[a-z]\. )/u; // «Abs. 1bis: », «c. » vor einem Satz des Gesetzes
@@ -930,8 +939,8 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     return { held, marks };
   }
 
-  const isWrittenIn = (text, set) =>
-    set.some(({ passages }) => passages.some((passage) => plainly(passage.text.replace(NUMBERED, "")) === plainly(text)));
+  const isSame = (passage, text) => plainly(passage.text.replace(NUMBERED, "")) === plainly(text);
+  const isWrittenIn = (text, set) => set.some(({ passages }) => passages.some((passage) => isSame(passage, text)));
 
   // Ein Satz gegen eine oder mehrere Stellen. isStrict: Die KI hat eine andere genannt, darum muss er hier fast genau so stehen.
   function against(text, set, isStrict) {
@@ -1003,7 +1012,7 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     if (wrongEvent(sentence, set, parts)) return "event";
     const said = parts.map((part) => part.label ?? part).join("");
     const lines = set.flatMap(({ passages }) => passages.map((passage) => passage.text));
-    if (wrongBirth(said, lines, askedBirths)) return "year";
+    if (wrongBirth(said, lines) || missesBirth(said, lines, askedBirths)) return "year";
     if (turnsCondition(sentence, rated)) return "contradiction";
     // «Ja.» allein sagt nichts, was sich prüfen lässt. «Das ist keine Vorhersage.» darf dastehen, wenn es an der Stelle genau so steht.
     const literal = evenly(text).toLowerCase();
@@ -1064,52 +1073,127 @@ export function checkerOf({ index, facts, places, question, earlier = [], langua
     return "";
   }
 
+  // Belegt eine Stelle den Satz? Nennt die KI die falsche, zählt auch eine andere, die ihn fast wörtlich trägt.
+  function checked(tidy, read, cited) {
+    const own = cited.length
+      ? against(
+          tidy,
+          cited.map((number) => read[number]),
+          false,
+        )
+      : { ok: false, reason: "place" };
+    if (own.ok) return { ...own, places: cited };
+    // Nennt die KI zu einer Marke die falsche Nummer, gehört die Stelle mit dieser Zahl dazu. Prüfen muss sich trotzdem jeder Teil.
+    if (own.reason === "mark" && cited.length) {
+      const { marks } = withoutMarks(tidy);
+      const holds = ({ labels }) => marks.every(({ wanted }) => wanted.some((origin) => labels.has(origin)));
+      const more = read.findIndex((place, number) => !cited.includes(number) && holds(place));
+      const all = [...cited, more];
+      const result =
+        more < 0
+          ? own
+          : against(
+              tidy,
+              all.map((number) => read[number]),
+              false,
+            );
+      if (result.ok) return { ...result, places: all };
+    }
+    // Sagt die genannte Stelle das Gegenteil, hilft keine andere.
+    if (own.reason === "contradiction") return own;
+    for (const number of read.keys()) {
+      if (cited.includes(number)) continue;
+      const result = against(tidy, [read[number]], true);
+      if (result.ok) return { ...result, places: [number] };
+    }
+    return own;
+  }
+
+  // Die Sätze der Seite, die die KI meint. isSure: Ihr eigener hat die Prüfung bestanden, es geht nur noch um den Wortlaut
+  function ownSentences(text, read, cited, isSure) {
+    const stems = stemsOf(text);
+    const { rest } = referencesIn(text);
+    const values = realNumbers(numbersIn(rest), rest).map(({ value }) => value);
+    const own = new Set(stems);
+    const has = (passage) => (value) => passage.numbers.some((one) => one.value === value);
+    const found = read.flatMap(({ passages, earlier }, at) => {
+      if (earlier) return [];
+      const least = cited.includes(at) ? (isSure ? LEAST_SURE : LEAST_LIKE) : LEAST_OTHER;
+      return passages.filter(canStand).flatMap((passage) => {
+        if (isSame(passage, text)) return [{ passage, at, score: 2 }];
+        if (!stems.length) return []; // «Das heisst nicht, dass es so kommt.» besteht nur aus Wörtern, die überall stehen
+        const like = LIKE_OWN * rate(stems, passage) + (1 - LIKE_OWN) * share([...passage.stems], own);
+        const score = values.length ? (1 - LIKE_NUMBERS) * like + (LIKE_NUMBERS * values.filter(has(passage)).length) / values.length : like;
+        // Belegt nichts den Satz der KI, zählen Entscheide und Quellen nur, wenn sie fast dasselbe sagen.
+        return score >= least + (isSure || BY_PEOPLE.has(passage.kind) ? 0 : 0.1)
+          ? [{ passage, at, score: score + (BY_PEOPLE.has(passage.kind) ? 0.05 : 0) }]
+          : [];
+      });
+    });
+    if (!found.length) return null;
+    const [best, ...others] = found.sort((a, b) => b.score - a.score);
+    // Nennt die KI eine Zahl, die erst der nächste Satz derselben Stelle bringt, gehört er dazu.
+    const missing = values.filter((value) => !has(best.passage)(value));
+    const more = missing.length ? others.find(({ passage, at }) => at === best.at && passage !== best.passage && missing.some(has(passage))) : null;
+    const chains = [best, ...(more ? [more] : [])].map(({ passage }) => withContext(passage));
+    const chain = [...new Set(chains.flat())].sort((a, b) => a.order - b.order);
+    const lines = read.flatMap(({ passages }) => passages.map((passage) => passage.text));
+    // «Unter 10’300 Franken gilt …» stimmt erst ab 2027. Sagt das der Satz davor oder die Frage der Antwort, stehen sie dabei.
+    for (const asked of [false, true])
+      for (let whole = chain; whole.length <= chain.length + 2; whole = [whole[0].previous, ...whole]) {
+        const parts = ownWords(whole, { asked });
+        const said = parts.map((part) => part.label ?? part).join("");
+        if (missesBirth(said, lines, askedBirths)) return null;
+        if (!wrongAmount(said, facts.changes ?? [], today)) return { parts, places: [best.at], own: whole, asked };
+        if (!whole[0].previous) break;
+      }
+    return null;
+  }
+
+  // Darf der Satz der KI so erscheinen, wie er dasteht?
+  function wording({ text, places: named = [] }) {
+    const tidy = tidied(text);
+    const never = (hasCode(text) && "code") || (ODD_DIGIT.test(text) && "number") || forbiddenIn(tidy.replace(MARK, HOLE));
+    if (never) return { ok: false, reason: never, isHopeless: HOPELESS.has(never) };
+    const plain = tidy.replace(MARK, (...[, , , , value = ""]) => value);
+    if (isAboutSelf && ADDRESS.test(plain) && /\d/.test(plain)) return { ok: false, reason: "personal", isHopeless: true };
+    const read = readingFor(plain);
+    const cited = [...new Set(named)].filter((number) => Number.isInteger(number) && number >= 0 && number < read.length);
+    if (wrongAmount(plain, facts.changes ?? [], today)) return { ok: false, reason: "context", plain, read, cited };
+    const result = checked(tidy, read, cited);
+    return { ...result, plain, read, cited, isHopeless: HOPELESS.has(result.reason) };
+  }
+
   return {
     /**
-     * Prüft einen Satz. Belegt ihn die genannte Stelle nicht, wohl aber eine andere fast wörtlich, führt der Link dorthin.
+     * Belegt eine Stelle diesen Satz Wort für Wort und Zahl für Zahl? Belegt ihn die genannte nicht, wohl aber eine andere fast wörtlich, führt der Link dorthin.
      * @param {{ text: string, places?: number[] }} given places: Nummern der Stellen, die erste ist 0
+     * @returns {{ ok: boolean, reason?: string, parts?: object[], places?: number[] }}
      */
-    sentence({ text, places: named = [] }) {
-      const tidy = tidied(text);
-      const never = (hasCode(text) && "code") || (ODD_DIGIT.test(text) && "number") || forbiddenIn(tidy.replace(MARK, HOLE));
-      if (never) return { ok: false, reason: never };
-      const plain = tidy.replace(MARK, (...[, , , , value = ""]) => value);
-      if (wrongAmount(plain, facts.changes ?? [], today)) return { ok: false, reason: "context" };
-      if (isAboutSelf && ADDRESS.test(plain) && /\d/.test(plain)) return { ok: false, reason: "personal" };
-      const read = readingFor(plain);
-      const cited = [...new Set(named)].filter((number) => Number.isInteger(number) && number >= 0 && number < read.length);
-      const own = cited.length
-        ? against(
-            tidy,
-            cited.map((number) => read[number]),
-            false,
-          )
-        : { ok: false, reason: "place" };
-      if (own.ok) return { ...own, places: cited };
-      // Nennt die KI zu einer Marke die falsche Nummer, gehört die Stelle mit dieser Zahl dazu. Prüfen muss sich trotzdem jeder Teil.
-      if (own.reason === "mark" && cited.length) {
-        const { marks } = withoutMarks(tidy);
-        const holds = ({ labels }) => marks.every(({ wanted }) => wanted.some((origin) => labels.has(origin)));
-        const more = read.findIndex((place, number) => !cited.includes(number) && holds(place));
-        const all = [...cited, more];
-        const result =
-          more < 0
-            ? own
-            : against(
-                tidy,
-                all.map((number) => read[number]),
-                false,
-              );
-        if (result.ok) return { ...result, places: all };
-      }
-      // Sagt die genannte Stelle das Gegenteil, hilft keine andere.
-      if (own.reason === "contradiction") return own;
-      for (const number of read.keys()) {
-        if (cited.includes(number)) continue;
-        const result = against(tidy, [read[number]], true);
-        if (result.ok) return { ...result, places: [number] };
-      }
-      return own;
+    wording(given) {
+      const { ok, reason, parts, places: at } = wording(given);
+      return ok ? { ok, parts, places: at } : { ok, reason };
+    },
+    /**
+     * Was statt eines Satzes der KI erscheint. Selbst schreiben darf sie nur über Zahlen des Modells (geprueft.js), sonst steht der Satz der Seite da, den sie
+     * meint. Er steht auch da, wenn ihr eigener falsch war. ok: ob ihr eigener die Prüfung bestand.
+     * @param {{ text: string, places?: number[] }} given wie bei wording()
+     * @returns {{ ok: boolean, reason?: string, parts?: object[], places?: number[], own?: object[] }} ohne parts erscheint nichts. own: die Sätze der Seite
+     */
+    sentence(given) {
+      const { ok, reason, parts, places: at, plain, read, cited, isHopeless = false } = wording(given);
+      if (isHopeless) return { ok, reason };
+      if (
+        ok &&
+        mayPhrase(
+          plain,
+          parts.some(({ origin = "" }) => /^[qmb]\|/.test(origin)),
+        )
+      )
+        return { ok, parts, places: at };
+      const instead = ownSentences(plain, read, at ?? cited, ok);
+      if (!instead) return { ok: false, reason: reason ?? "wording" };
+      return { ok, ...(ok ? {} : { reason }), ...instead };
     },
     run: (event) => checkRun(event, facts, askedNumbers, asked),
   };
@@ -1143,14 +1227,3 @@ function putIn(held, pieces) {
   parts.push(held.slice(from));
   return parts.filter((part) => part !== "");
 }
-
-// Wörter, die auf einen früheren Satz zeigen. «Sie» und «Ihre» gross geschrieben meinen die Person.
-const POINTS_BACK = [
-  /^(?:das|es|er|sie|beide\p{L}*|dort|so|cela|ce|c'est|il|elle|ils|elles|alors|ainsi|questo|questa|ciò|così|this|that|these|it|they|then|so)(?!\p{L})/iu,
-  /(?<!\p{L})(?:[Dd]ann|[Dd]adurch|[Dd]eshalb|[Dd]arum|[Dd]aher|[Dd]avon|[Dd]afür|[Dd]azu|[Dd]abei|[Dd]aran|[Dd]arin|[Dd]arauf|[Dd]araus|[Dd]anach|[Dd]ies(?:e[mnrs]?)?(?! (?:Rechnung|Seite|Modell))|[Tt]rotzdem|[Dd]ennoch|[Dd]agegen|[Ss]tattdessen|[Jj]ene[mnrs]?|er|sie|ihn|ihm|ihre?[mnrs]?|seine?[mnrs]?(?= \p{Lu}))(?!\p{L})/u,
-  /(?<!\p{L})(?:sind|ist|waren|wären|wäre|bleibt|bleiben) es(?!\p{L})/iu,
-  /(?<!\p{L})[Dd]amit(?! (?:der|die|das|ein|eine|man)(?!\p{L}))(?!\p{L})/u,
-];
-
-/** Zeigt ein Satz auf einen früheren? Fehlt jener, sagt er vielleicht etwas anderes, als er sollte. */
-export const leans = (text) => POINTS_BACK.some((pattern) => pattern.test(text));

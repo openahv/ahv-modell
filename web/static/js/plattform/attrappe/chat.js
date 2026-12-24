@@ -8,7 +8,7 @@ import { valuesAsked } from "../fragen/einstellen.js";
 import { numbersIn, sentencesOf } from "../fragen/lesen.js";
 import { withMarks } from "../fragen/marken.js";
 import { personalIn } from "../fragen/persoenlich.js";
-import { leans } from "../fragen/pruefer.js";
+import { leans } from "../fragen/geprueft.js";
 
 const PER_DAY = 120;
 const SMALL_FROM = 40; // sind nur noch so viele Antworten übrig, schreibt das kleine Modell
@@ -21,7 +21,7 @@ const MODELS = { smart: "Beispielmodell", small: "Kleines Beispielmodell", searc
  * left: so viele Antworten bleiben heute noch. planned: die Fragen, die sie einordnete.
  * seen: jene, die sie beantwortete. pause: Millisekunden zwischen zwei Sätzen, nur im Browser
  */
-export const play = { answers: [], left: null, planned: [], seen: [], provider: "cloudflare", pause: 300 };
+export const play = { answers: [], left: null, planned: [], seen: [], standing: 0, provider: "cloudflare", pause: 300 };
 
 export function seed(state) {
   state.chat = { left: PER_DAY, permits: {} };
@@ -132,6 +132,7 @@ function written({ question, earlier, places, facts }) {
 
 export const handlers = {
   getChatStatus({ state: { chat } }) {
+    play.standing += 1; // so oft fragte jemand nach dem Stand der KI
     if (play.left !== null) [chat.left, play.left] = [play.left, null];
     const stage = stageOf(chat);
     return {

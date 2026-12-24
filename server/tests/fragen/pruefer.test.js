@@ -3,13 +3,18 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkerOf, leans } from "../../../web/static/js/plattform/fragen/pruefer.js";
+import { leans } from "../../../web/static/js/plattform/fragen/geprueft.js";
+import { checkerOf } from "../../../web/static/js/plattform/fragen/pruefer.js";
 import { sentencesOf } from "../../../web/static/js/plattform/fragen/lesen.js";
 import { tidied } from "../../../web/static/js/plattform/fragen/verbote.js";
 import { FACTS, INDEX, PLACES } from "./beispielwissen.js";
 
 const ORDER = Object.keys(PLACES);
-const checker = (question, more = {}) => checkerOf({ index: INDEX, facts: FACTS, places: Object.values(PLACES), question, ...more });
+// Hier geht es um den Wortlaut der KI: Belegt ihn eine Stelle? Welcher Satz am Ende dasteht, prüft geprueft.test.js.
+const checker = (question, more = {}) => {
+  const check = checkerOf({ index: INDEX, facts: FACTS, places: Object.values(PLACES), question, ...more });
+  return { ...check, sentence: check.wording };
+};
 const at = (id) => ORDER.indexOf(id);
 const say = (id, text, question = "Wie steht es um die AHV?", more = {}) => checker(question, more).sentence({ text, places: [at(id)] });
 const shown = ({ parts }) => parts.map((part) => (typeof part === "string" ? part : `[${part.label}${part.note ? `|${part.note}` : ""}]`)).join("");

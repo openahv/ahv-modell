@@ -17,6 +17,9 @@ const dated = at("F/zeit.js", "fragen/zeit");
 const turned = at("F/wortlaut.js", "fragen/zeit");
 const slider = at("F/einstellen.js", "fragen/pruefer");
 const release = at("F/freigabe.js", "fragen/gespraech");
+const vetted = at("F/geprueft.js", "fragen/geprueft");
+const pick = at("F/pruefer.js", "fragen/geprueft");
+const day = at("F/gueltig.js", "fragen/zeit");
 const talk = at("F/gespraech.js", "fragen/gespraech");
 const view = at("F/ansicht.js", "fragen/ki");
 const answer = at("F/antwort.js", "fragen/ki");
@@ -70,8 +73,8 @@ export const QUESTIONS = [
   valid("ein Jahrgang bekommt das Alter eines anderen", "return !own.every((one) => known.has(one));", "return false;", "zu jedem Jahrgang"),
   checker(
     "wer nach dem eigenen Jahrgang fragt, bekommt das Alter der anderen",
-    "wrongBirth(said, lines, askedBirths)",
-    "wrongBirth(said, lines)",
+    ' || missesBirth(said, lines, askedBirths)) return "year";',
+    ') return "year";',
     "zu jedem Jahrgang",
   ),
   turned("ein «nicht» zu viel fällt niemandem auf", " || gainsNot(own, other, pairs)", "", "kehrt den Satz um"),
@@ -176,15 +179,56 @@ export const QUESTIONS = [
   // ---- Das Gespräch im Browser
   release(
     "ein aufgehaltener Satz erscheint trotzdem",
-    'if (checked.ok && !isLoose) yield { type: "sentence", parts: finished(checked.parts), places: checked.places.map((at) => places[at]) };',
-    'if (true) yield { type: "sentence", parts: checked.parts ?? [event.text], places: (checked.places ?? []).map((at) => places[at]) };',
+    "const parts = own ? ownWords(own, { shown, asked: checked.asked }) : checked.parts;",
+    "const parts = [event.text]; checked.places ??= [];",
     "Schlimmste",
   ),
   release(
     "ein Satz, der auf einen fehlenden zeigt, bleibt stehen",
-    "const isLoose = hasGap && leans(event.text);",
+    "const isLoose = !own && hasGap && leans(event.text);",
     "const isLoose = false;",
     "fehlt ein Satz",
+  ),
+  // ---- Die Seite spricht, nicht die KI
+  vetted("ohne Zahl des Modells schreibt die KI selbst", "return hasFigure && ", "return ", "in den Worten der KI|selbst schreiben"),
+  vetted("die KI schreibt selbst über das Recht", "!LAW.test(rest) && ", "", "selbst schreiben"),
+  vetted("die KI schreibt selbst über eine Person", "!PERSON.test(rest) && ", "", "selbst schreiben"),
+  vetted("die KI schreibt selbst über Politik", " && !POLITICS.test(rest)", "", "selbst schreiben"),
+  vetted("ein Satz steht ohne den davor, auf den er zeigt", "(leans(chain[0].text) || chain[0].isShort)", "false", "mit seinen Bedingungen"),
+  vetted(
+    "beim Gesetz fehlt der Artikel",
+    'if (kind !== "law" || intro.startsWith("Übergangsbestimmung")) return "";',
+    'if (true) return "";',
+    "steht der Artikel dabei",
+  ),
+  vetted(
+    "eine Zeile einer Liste steht ohne ihren Anfang da",
+    'const parts = [intro ? `${intro.replace(BEFORE, "")} ` : ""];',
+    'const parts = [""];',
+    "steht der Artikel dabei",
+  ),
+  vetted("ein Betrag von morgen steht ohne sein Datum da", "...(first.span ? [first.span] : []), ", "", "erst ab einem Tag gilt"),
+  pick(
+    "wer nach seinem Jahrgang fragt, bekommt den Satz für die anderen",
+    "if (missesBirth(said, lines, askedBirths)) return null;",
+    "",
+    "steht der Artikel dabei",
+  ),
+  at("F/freigabe.js", "fragen/geprueft")(
+    "derselbe Satz der Seite steht zweimal da",
+    "for (const one of own ?? []) shown.add(one);",
+    "",
+    "zweimal denselben",
+  ),
+  // ---- Fassungen des Gesetzes
+  day("nach dem letzten Nachlesen gilt ein Gesetz weiter", 'checked !== "" && checked < day', "false", "nachgelesen"),
+  day("ein Treffer zeigt den Betrag von gestern", "!isOver(one, day)).map(", "true).map(", "Zeile eines Treffers"),
+  day("ein Treffer zeigt den Betrag von morgen", '(one.since ?? "") <= day && ', "", "Zeile eines Treffers"),
+  view(
+    "die Seite fragt den Server ohne Klick",
+    'for (const event of ["focusin", "input"]) form.addEventListener(event, askStatus, { once: true });',
+    "askStatus();",
+    "ohne Klick",
   ),
   release("eine Einstellung gilt ungeprüft", "const checked = check.run(event);", "const checked = { ok: true, ...event };", "genau die Werte"),
   talk("eine Telefonnummer geht hinaus", 'if (kind) return yield { type: "personal", kind };', "", "Telefonnummer"),

@@ -9,6 +9,7 @@ const yearOf = (day) => Number(day.slice(0, 4));
 // «vor 2027» und «bis 2027» meinen die Zeit davor, «nach 2026» die danach.
 const EARLIER = /(?<!\p{L})(?:vor|bis)(?: (?:dem|zum))?(?: Jahr)?(?: 1\. Januar)? $/iu;
 const LATER = /(?<!\p{L})nach(?: (?:dem))?(?: Jahr)?(?: 31\. Dezember)? $/iu;
+const BORN = /jahrg[aä]ng\p{L}* (?:(?:von )?\d{4} (?:und|bis|oder) )?$/iu; // Ein Jahrgang sagt nicht, von wann der Satz spricht
 const RELATIVE = [
   [/(?<!\p{L})(?:(?:nächste[mnrs]?|kommende[mnrs]?) Jahr|(?:zu)?künftig\p{L}*|in Zukunft|demnächst|bald)(?!\p{L})/iu, 1],
   [/(?<!\p{L})(?:heut(?:e|ig\p{L}*)|derzeit\p{L}*|aktuell\p{L}*|zurzeit|momentan|gegenwärtig|jetzt|diese[ms] Jahr)(?!\p{L})/iu, 0],
@@ -18,8 +19,8 @@ const RELATIVE = [
 /** Von welchen Jahren ein Text spricht, auch mit Worten: «nächstes Jahr», «heute», «vor 2027». */
 export function yearsIn(text, day) {
   const named = numbersIn(text).flatMap(({ kind, value, at }) => {
-    if (kind !== "year") return [];
     const before = text.slice(0, at);
+    if (kind !== "year" || BORN.test(before)) return [];
     return [value + (EARLIER.test(before) ? -1 : LATER.test(before) ? 1 : 0)];
   });
   return [...named, ...RELATIVE.flatMap(([pattern, by]) => (pattern.test(text) ? [yearOf(day) + by] : []))];
@@ -34,7 +35,7 @@ export function asOf(place, text, day = dayHere()) {
 }
 
 const NEXT = 40; // Zeichen. So nah stehen zwei Beträge, die der Satz vergleicht
-const PART = /[,;:]\s|\s(?:und|aber|statt|danach|dann)\s/giu;
+const PART = /[,;:]\s|(?<=\p{L}{2}[.!?])\s|\s(?:und|aber|statt|danach|dann)\s/giu;
 function partAround(text, at) {
   const cuts = [...text.matchAll(PART)].map(({ index }) => index);
   const from = Math.max(0, ...cuts.filter((cut) => cut < at));
@@ -76,7 +77,7 @@ export function wrongAmount(text, changes, day = dayHere()) {
 
 const BIRTH = /(?:(?<!\p{L})(bis und mit|bis|ab|seit|vor|nach) (?:dem |den |der )?)?jahrg[aä]ng\p{L}* (\d{4}(?: bis \d{4})?)/giu;
 const AGE =
-  /(?<![\d’.,])(\d{2}(?:,\d)?)(?:\.? ?(?:Jahre?n?|Altersjahr\p{L}*)(?: und (\p{L}+|\d+) Monate?n?)?)?(?![\d’.,]*\d)(?! ?(?:%|Prozent|Fr|Franken|Punkt|Mrd|Mio))/giu;
+  /(?<![\d’.,]|AHV )(\d{2}(?:,\d)?)(?:\.? ?(?:Jahre?n?|Altersjahr\p{L}*)(?: und (\p{L}+|\d+) Monate?n?)?)?(?![\d’.,]*\d)(?! ?(?:%|Prozent|Fr|Franken|Punkt|Mrd|Mio))/giu;
 const BOUND = { "bis und mit": "bis", bis: "bis", ab: "ab", seit: "ab", vor: "vor", nach: "nach" };
 const MONTHS = "ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf".split("|");
 
@@ -102,19 +103,21 @@ const UNCLEAR =
 const AGED = /\d{2} Jahre/u;
 const RETIRES = /referenzalter|rentenalter|altersjahr|altersrente|in (?:die )?(?:rente|pension)/iu;
 
-/**
- * Nennt der Satz zu einem Jahrgang ein anderes Alter als die Stelle? Für die Frauen mit Jahrgang 1961 bis 1963 ist es ein eigenes.
- * @param {number[]} asked die Jahrgänge aus der Frage. Gilt für sie etwas Eigenes, hilft der Person auch ein richtiger Satz über alle anderen nicht
- */
-export function wrongBirth(text, passages, asked = []) {
+/** Nennt der Satz zu einem Jahrgang ein anderes Alter als die Stelle? Für die Frauen mit Jahrgang 1961 bis 1963 ist es ein eigenes. */
+export function wrongBirth(text, passages) {
   if (UNCLEAR.test(text) && (RETIRES.test(text) || AGED.test(text))) return true;
-  if (asked.length && RETIRES.test(text) && !/jahrg[aä]ng/iu.test(text)) {
-    const special = passages.flatMap(agesByBirth).flatMap((one) => (asked.some((year) => one.startsWith(`mit|${year}|`)) ? [one.split("|")[2]] : []));
-    const ages = [...text.matchAll(AGE)].map(([, age]) => age);
-    if (special.length && ages.some((age) => !special.includes(age))) return true;
-  }
   const own = agesByBirth(text).filter((one) => one.split("|").length > 2);
   if (!own.length) return false;
   const known = new Set(passages.flatMap(agesByBirth));
   return !own.every((one) => known.has(one));
+}
+
+/**
+ * Nennt der Satz das Alter der anderen, obwohl für den Jahrgang aus der Frage ein eigenes gilt? Dann hilft er dieser Person nicht, auch wenn er stimmt.
+ * @param {number[]} asked die Jahrgänge aus der Frage
+ */
+export function missesBirth(text, passages, asked) {
+  if (!asked.length || !RETIRES.test(text) || /jahrg[aä]ng/iu.test(text)) return false;
+  const special = passages.flatMap(agesByBirth).flatMap((one) => (asked.some((year) => one.startsWith(`mit|${year}|`)) ? [one.split("|")[2]] : []));
+  return special.length > 0 && [...text.matchAll(AGE)].some(([, age]) => !special.includes(age));
 }

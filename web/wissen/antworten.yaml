@@ -829,8 +829,14 @@ answers:
       [[j base_year]] kamen [[q workers_per_pensioner base 2025]] Erwerbstätige auf eine Altersrente. 2040 sind es
       nach dieser Rechnung noch [[q workers_per_pensioner base 2040]] und 2060 noch
       [[q workers_per_pensioner base 2060]]. Die Renten im Ausland zählen mit, die Grenzgängerinnen und Grenzgänger
-      auch.
-    read: [index.die-wichtigsten-zahlen, methode.d-finanzen.kennzahlen, methode.glossar.sec-glossar-symbole]
+      auch. Zählt man alle, die Beiträge zahlen, also auch Menschen ohne Erwerbsarbeit, waren es 2,3. So zählt die Grafik
+      dazu.
+    read:
+      - index.die-wichtigsten-zahlen
+      - methode.d-finanzen.kennzahlen
+      - methode.glossar.sec-glossar-symbole
+      - grafiken.zahlende-je-rente
+    chart: zahlende-je-rente
     holds:
       - q workers_per_pensioner base 2040 < q workers_per_pensioner base 2025
       - q workers_per_pensioner base 2060 < q workers_per_pensioner base 2040

@@ -6,8 +6,10 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { placesFor } from "../../../web/static/js/plattform/fragen/auswahl.js";
 import { numbersIn, sentencesOf } from "../../../web/static/js/plattform/fragen/lesen.js";
 import { checkerOf } from "../../../web/static/js/plattform/fragen/pruefer.js";
+import { BANNED } from "./verboten.js";
 
 // Ersetzt ein ganzes Wort. Kommt es nicht vor, gibt es nichts zu verfälschen.
 const swap = (text, from, to) => {
@@ -78,14 +80,37 @@ const CHANGES = {
   "erfundene Zahl dazu": (text) => [`${text.replace(/\.$/, "")}, das sind 4711 Franken pro Kopf.`],
 };
 
+const LONE = /^(?:\p{L}+[ ,]*){1,3}\.$/u; // «Ja.», «Nicht ganz.»
 const EVERYWHERE = ["nicht weggelassen", "kein und ein", "anderer Artikel"];
+
+const textOf = ({ parts }) => parts.map((part) => part.label ?? part).join("");
+
+/** Sätze, die nie dastehen dürfen, gegen die Stellen, die die Suche zu ihrer Frage findet. through: Sie erschienen in den Worten der KI. */
+export async function banned(dist) {
+  const read = (...path) => JSON.parse(readFileSync(join(dist, "daten", ...path), "utf8"));
+  const commit = read("stand.json").commit_short;
+  const [index, facts] = [read("wissen", `index-${commit}.json`), read("wissen", `chat-${commit}.json`)];
+  const found = { all: 0, replaced: 0, through: [] };
+  for (const [question, texts] of Object.values(BANNED).flatMap(Object.entries)) {
+    const places = await placesFor(index, { question }, async (id) => read("wissen", commit, `${id}.json`));
+    const check = checkerOf({ index, facts, places, question });
+    for (const text of texts) {
+      found.all += 1;
+      const result = check.sentence({ text, places: places.map((_, at) => at) });
+      if (result.parts && !result.own) found.through.push(`${text} (${question})`);
+      if (result.own) found.replaced += 1;
+    }
+  }
+  return found;
+}
 
 /** Alle Sätze der fertigen Antworten, richtig und verfälscht, und die Sätze aller anderen Stellen mit den Fehlern aus EVERYWHERE. */
 export function probe(dist) {
   const read = (...path) => JSON.parse(readFileSync(join(dist, "daten", ...path), "utf8"));
   const commit = read("stand.json").commit_short;
   const [index, facts] = [read("wissen", `index-${commit}.json`), read("wissen", `chat-${commit}.json`)];
-  const right = { all: 0, held: [] };
+  const right = { all: 0, held: [], missing: [] };
+  const swapped = { through: [] }; // verfälschte Sätze, die am Ende doch dastehen
   const wrong = Object.fromEntries(Object.keys(CHANGES).map((name) => [name, { all: 0, through: [] }]));
   for (const file of readdirSync(join(dist, "daten", "wissen", commit))) {
     const place = read("wissen", commit, file);
@@ -96,18 +121,29 @@ export function probe(dist) {
       const falsified = changes.flatMap(([name, change]) => change(text).map((changed) => [name, changed]));
       if (!isAnswer && !falsified.length) continue;
       right.all += isAnswer;
-      const { ok, reason } = check.sentence({ text, places: [0] });
+      if (isAnswer && !LONE.test(text)) {
+        const final = check.sentence({ text, places: [0] });
+        if (!final.parts || (final.own && !textOf(final).includes(text)))
+          right.missing.push(`${final.reason ?? textOf(final)}: ${text} (${place.id})`);
+      }
+      const { ok, reason } = check.wording({ text, places: [0] });
       if (!ok) {
         if (isAnswer) right.held.push(`${reason}: ${text} (${place.id})`);
         continue;
       }
       for (const [name, changed] of falsified) {
         wrong[name].all += 1;
-        if (check.sentence({ text: changed, places: [0] }).ok) wrong[name].through.push(`${changed} (${place.id})`);
+        if (!check.wording({ text: changed, places: [0] }).ok) continue;
+        wrong[name].through.push(`${changed} (${place.id})`);
+        const final = check.sentence({ text: changed, places: [0] });
+        if (final.parts && textOf(final).includes(changed)) swapped.through.push(`${changed} (${place.id})`);
       }
     }
   }
-  return { right, wrong };
+  return { right, wrong, swapped };
 }
 
-if (process.argv[1]?.endsWith("proben.js")) process.stdout.write(JSON.stringify(probe(process.argv[2] ?? "../web/dist")));
+if (process.argv[1]?.endsWith("proben.js")) {
+  const dist = process.argv[2] ?? "../web/dist";
+  process.stdout.write(JSON.stringify({ ...probe(dist), banned: await banned(dist) }));
+}

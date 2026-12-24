@@ -104,6 +104,9 @@ class Place:
     """The text tells how something was before; its numbers are not those of today."""
     until: str = ""
     """The last day the text is right («2027-02-27»); the search leaves it out later."""
+    checked: str = ""
+    """The last day for which somebody compared the law it rests on. Later the page says that nobody
+    has read it again, and the AI gets it no more."""
 
 
 def fold(text: str) -> str:
