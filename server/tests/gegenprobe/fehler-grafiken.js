@@ -408,7 +408,7 @@ export const CHARTS = [
   sharing("Zu viele Zahlen fallen erst beim Freigeben auf", "JSON.stringify(series).length > LARGEST", "false"),
   sharing("Eine unfertige Folie lässt sich einreichen", "if (gaps.length)", "if (false)"),
   seen("Eine Fassung ohne Zahlen nimmt jene von heute", 'view.state === "shared_draft"', "!view.result"),
-  seen("Zurückgezogenes trägt keinen Vermerk", 'view.state === "withdrawn"', "false"),
+  seen("Zurückgezogenes trägt keinen Vermerk", 'view.state === "withdrawn" ? band', "false ? band"),
   links("Unter /folien steht auch eine Grafik", "!== kind) return null", "=== null) return null"),
   links("Der Link nennt die Person nicht", "${noun} von ${name}: ${title}", "${title}"),
 ];
