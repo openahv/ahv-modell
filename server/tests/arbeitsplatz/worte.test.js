@@ -13,7 +13,7 @@ const modules = "../../../web/static/js/plattform/";
 const { joined } = await import(`${modules}arbeitsplatz/liste.js`);
 const { savedWords } = await import(`${modules}arbeitsplatz/kopf.js`);
 const { situationOf } = await import(`${modules}arbeitsplatz/lage.js`);
-const { nameOfPath } = await import(`${modules}arbeitsplatz/streit.js`);
+const { bothTexts, nameOfPath } = await import(`${modules}arbeitsplatz/streit.js`);
 const { momentInWords } = await import(`${modules}arbeitsplatz/verlauf.js`);
 const { merge, quietInProposal, wholeInProposal } = await import(`${modules}arbeitsplatz/zusammenfuehren.js`);
 const { ApiError } = await import(`${modules}api.js`);
@@ -100,6 +100,17 @@ test("jede Stelle, über die zwei Geräte streiten können, hat einen Namen", ()
     names.some((name) => name.includes(": ")),
     "bei einer Massnahme steht ihr Titel davor",
   );
+});
+
+test("beide Texte untereinander gibt es nur, wo sie auch Platz haben", () => {
+  const content = proposal();
+  const step = content.steps[0].id;
+  assert.equal(bothTexts(content, ["draft", "steps", step, "why"], "Eins.", "Zwei."), "Eins.\nZwei.");
+  assert.equal(bothTexts(content, ["draft", "summary"], "x".repeat(300), "y".repeat(120)), null, "die Kurzfassung fasst 400 Zeichen");
+  assert.equal(bothTexts(content, ["draft", "goal", "text"], "Eins.", "Zwei."), "Eins.\nZwei.");
+  for (const path of [["title"], ["draft", "steps", step, "title"], ["draft", "steps", step]])
+    assert.equal(bothTexts(content, path, "Eins", "Zwei"), null);
+  assert.equal(bothTexts(content, ["draft", "summary"], "Eins", undefined), null);
 });
 
 test("heute, gestern und früher, in der Zeit der Schweiz", () => {

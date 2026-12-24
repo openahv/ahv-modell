@@ -3,8 +3,9 @@
 
 import { announce, clear, el, openDialog } from "../bausteine.js";
 import { textsOf } from "../texte.js";
+import { lengthOf } from "./bearbeiten.js";
 import { wordsOf } from "./teile.js";
-import { valueAt } from "./zusammenfuehren.js";
+import { valueAt, withValueAt } from "./zusammenfuehren.js";
 
 const LISTS = ["steps", "alternatives", "evidence", "side_effects", "objections", "assumptions", "open"];
 // Felder, die einen eigenen Namen haben. Alles andere heisst nach der Liste, in der es steht: Einwand, Beleg, offene Frage.
@@ -25,6 +26,8 @@ const FIELDS = [
   "url",
   "step",
 ];
+
+const FIELDS_OF_ONE_LINE = new Set(["title", "short", "at", "url", "kind", "step"]);
 
 /** Welche Stelle ist das? Zum Beispiel «Rentenalter 66: Warum so?». */
 export function nameOfPath(t, content, path) {
@@ -50,11 +53,21 @@ function shown({ t, say, steps }, path, value) {
   return el("p", {}, text || t("streit.einstellung"));
 }
 
+/** Beide Texte untereinander, falls die Stelle so viel fasst. Sonst null, auch bei allem, was kein Text ist. */
+export function bothTexts(content, path, now, other) {
+  const place = path.slice(1).slice(-2).join(".");
+  if (path[0] !== "draft" || FIELDS_OF_ONE_LINE.has(path.at(-1)) || typeof now !== "string" || typeof other !== "string" || !now || !other)
+    return null;
+  const both = `${now}\n${other}`;
+  return both.length <= (lengthOf(content, place) ?? 0) ? both : null;
+}
+
 /** @param {{ t: Function, draft: object }} setup */
 export async function compareVersions({ t, draft }) {
   const say = await textsOf("begruendung");
   const host = el("div", { class: "a-conflicts" });
-  const decide = (conflict, take) => {
+  const decide = (conflict, take, text = null) => {
+    if (text !== null) draft.change((now) => Object.assign(now, withValueAt(now, conflict.path, text)));
     draft.settle(conflict, { take });
     if (draft.conflicts.length) draw();
     else {
@@ -67,6 +80,7 @@ export async function compareVersions({ t, draft }) {
       ...draft.conflicts.map((conflict) => {
         const { path, kept, other } = conflict;
         const now = valueAt({ title: draft.title, draft: draft.content }, path);
+        const both = bothTexts(draft.content, path, now, other);
         const [here, there] = kept === "mine" ? ["streit.hier", "streit.dort"] : ["streit.dort", "streit.hier"];
         const side = (label, value, button, take) =>
           el(
@@ -86,6 +100,7 @@ export async function compareVersions({ t, draft }) {
             side(t("streit.steht_da", { wo: t(here) }), now, t("streit.behalten"), false),
             side(t("streit.andere", { wo: t(there) }), other, t(other === undefined ? "streit.auch_loeschen" : "streit.nehmen"), true),
           ),
+          both && el("button", { type: "button", class: "p-link", onclick: () => decide(conflict, false, both) }, t("streit.beide")),
         );
       }),
     );

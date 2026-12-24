@@ -201,11 +201,13 @@ test("ein anderes Gerät schreibt an derselben Stelle: beide Fassungen stehen da
   await page.press(T["lage.ansehen"]);
   const dialog = document.querySelector("dialog[open]");
   assert.ok(dialog.textContent.includes("Von hier.") && dialog.textContent.includes("Vom Handy.") && dialog.textContent.includes(T["stelle.ziel"]));
-  await page.press(T["streit.nehmen"]);
-  assert.equal(field("goal.text").textContent, "Vom Handy.");
+  await page.press(T["streit.beide"]);
+  assert.equal(field("goal.text").textContent, "Von hier.\nVom Handy.");
+  inHead("Zurücknehmen").click();
+  assert.equal(field("goal.text").textContent, "Von hier.");
   assert.equal(situation(), "");
   await isSaved();
-  assert.equal((await inAccount(FIRST)).goal.text, "Vom Handy.");
+  assert.equal((await inAccount(FIRST)).goal.text, "Von hier.");
   const states = await call("GET", `/documents/${FIRST}/snapshots`);
   const texts = await Promise.all(
     states.items.map(async ({ revision }) => (await call("GET", `/documents/${FIRST}/snapshots/${revision}`)).goal.text),
