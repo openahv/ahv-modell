@@ -104,6 +104,13 @@ class SeriesText(Strict):
     until: int | None = None
     """For steps: the last year the last value is known to hold."""
 
+    def origins(self) -> Iterator[Origin]:
+        """Every quantity the series needs, those of later years too."""
+        for origin in self.inputs.values():
+            yield origin
+            if origin.then:
+                yield origin.then
+
 
 class Shown(Strict):
     """A series in the picture that is not a plain line."""
@@ -201,7 +208,9 @@ class Fact(Strict):
     typed: dict[str, Text] = Field(default_factory=dict)
     """Numbers in the sentences that are no year and come from no series, each with what it is."""
     about: About
-    checks: list[Check] = Field(min_length=1)
+    checks: list[Check] = Field(default_factory=list)
+    proof: str = ""
+    """How a calculation of the model was tested, where no office publishes the same."""
 
     @model_validator(mode="after")
     def _names_exist(self) -> Fact:
@@ -412,9 +421,9 @@ def does_hold(rule: Mapping[str, Any], chart: Chart) -> bool:
     ``{lowest: a, in: 2025}`` and ``{highest: a, in: 2029, from: 2026, to: 2045}``: the year of the
     extreme. ``{above: a, than: b, from: 2020}``: every year; instead of a series ``than`` may be a
     number, and ``below`` works the same way. ``{last: a, below: 0, in: 2019}``: the last year under
-    a value. ``{rises: a, from: 2041, to: 2055}``: higher at the end, ``falls``: lower.
-    ``{steady: a, from: 2017}``: always the same. ``{ratio: a, to_series: b, is: 2, from: 1969}``:
-    always that many times as high.
+    a value, ``first``: the first one. ``{rises: a, from: 2041, to: 2055}``: higher at the end,
+    ``falls``: lower. ``{steady: a, from: 2017}``: always the same. ``{ratio: a, to_series: b,
+    is: 2, from: 1969}``: always that many times as high.
     """
     kind = next(iter(rule))
     if rule[kind] not in chart.series:
@@ -438,11 +447,9 @@ def does_hold(rule: Mapping[str, Any], chart: Chart) -> bool:
     if kind == "ratio":
         other = chart.series[rule["to_series"]].values
         return all(math.isclose(value, rule["is"] * other[year]) for year, value in found)
-    if kind == "last":
-        return (
-            max((year for year, value in found if value < rule["below"]), default=None)
-            == (rule["in"])
-        )
+    if kind in ("first", "last"):
+        under = [year for year, value in found if value < rule["below"]]
+        return bool(under) and under[0 if kind == "first" else -1] == rule["in"]
     if kind == "steady":
         return all(math.isclose(value, found[0][1], rel_tol=0.001) for _, value in found)
     if kind in ("rises", "falls"):
@@ -496,7 +503,7 @@ def check_problems(chart: Chart) -> Iterator[str]:
             )
         if check.within > 1 and not check.why:
             yield f"Prüfwert «{check.of}» {check.year}: der Grund der Abweichung fehlt (why)"
-    if len(chart.fact.checks) < 3:
+    if len(chart.fact.checks) < 3 and not chart.fact.proof:
         yield "mindestens drei Prüfwerte aus einer zweiten Quelle"
     yield from typed_problems(chart.fact)
     for rule in chart.fact.holds:
@@ -606,6 +613,8 @@ class SourceText(Strict):
     permission: Key
     shown: str = ""
     """Address in the picture if the link itself is too long to type."""
+    own: str = ""
+    """What our own model is. It has no entry in ``data/sources.yaml``, because it is no source."""
     charts_only: bool = False
     """The model does not use it: it stays out of the list of sources on the website."""
 
@@ -655,7 +664,7 @@ def load_source_texts(folder: Path = FAKTEN_DIR) -> Sources:
     texts = {key: SourceText.model_validate(entry) for key, entry in raw["sources"].items()}
     permissions = {k: Permission.model_validate(entry) for k, entry in raw["permissions"].items()}
     for key, text in texts.items():
-        if key not in registry:
+        if key not in registry and not text.own:
             raise FactError(f"quellen.yaml: «{key}» steht nicht in data/sources.yaml")
         if text.permission not in permissions:
             raise FactError(f"quellen.yaml: die Erlaubnis «{text.permission}» gibt es nicht")

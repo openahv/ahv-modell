@@ -120,6 +120,7 @@ class View:
             "about": self.drawn["about"],
             "sources": self.task["source_texts"],
             "as_of": self.task["as_of"],
+            "computed": self.task["computed"],
             "address": self.task["address"],
         }
 
@@ -194,15 +195,17 @@ class View:
         key = "bild.quellen" if len(named) > 1 else "bild.quelle"
         line = self.t(key, quellen="\0").replace("\0", links)
         note = self.drawn["about"]["note"]
-        return (
-            f"{line}. {self.t('bild.abgerufen', datum=self.task['as_of'])} {escape(note)}".strip()
-        )
+        days = [("bild.abgerufen", self.task["as_of"]), ("bild.gerechnet", self.task["computed"])]
+        dated = [self.t(key, datum=found) for key, found in days if found]
+        return " ".join([f"{line}.", *dated, escape(note)]).strip()
 
     def reading(self) -> str:
         """How to read the chart and what is easily got wrong."""
         about = self.drawn["about"]
         kinds = {kind for kind, _ in self.drawn["badges"]}
         behind = "computed" if "computed" in kinds else "federal" if "federal" in kinds else "fact"
+        if kinds == {"computed"}:
+            behind = "model"
         blocks = [
             ("seite.lesen", f"<p>{escape(about['reading'], quote=False)}</p>"),
             ("seite.falsch", f"<p>{escape(about['misreading'], quote=False)}</p>"),
@@ -273,15 +276,18 @@ class View:
         """Sources with file and place, the permission and the second sources."""
         items = []
         for key in self.chart.fact.about.sources:
-            text, entry = self.sources.texts[key], self.sources.registry[key]
+            text = self.sources.texts[key]
             places = "".join(f"<li>{place}</li>" for place in self.places(key))
-            read = (
-                self.t("herkunft.abgerufen", datum=day(entry.retrieved)) if entry.retrieved else ""
-            )
+            if text.own:
+                title, read = text.own, self.t("bild.gerechnet", datum=self.task["computed"])
+            else:
+                entry = self.sources.registry[key]
+                title, day_read = entry.title, entry.retrieved
+                read = self.t("herkunft.abgerufen", datum=day(day_read)) if day_read else ""
             items.append(
                 f'<li><h3><a href="{escape(text.link)}" rel="noopener">'
                 f"{escape(text.name, quote=False)}</a></h3>"
-                f"<p>{escape(entry.title, quote=False)}. {read}</p>"
+                f"<p>{escape(title, quote=False)}. {read}</p>"
                 f"<ul>{places}</ul></li>"
             )
         second = sorted({check.source for check in self.chart.fact.checks})
@@ -297,13 +303,15 @@ class View:
         files = ", ".join(
             f'<a href="{VALUES_URL}{table}.csv" rel="noopener">{table}.csv</a>' for table in tables
         )
-        count = len(self.chart.fact.checks)
+        count, proof = len(self.chart.fact.checks), self.chart.fact.proof
+        tested = f"<p>{escape(proof, quote=False)}</p>" if proof else ""
+        if count:
+            tested += f"<p>{self.t('herkunft.verglichen', anzahl=count)}</p><ul>{listed}</ul>"
         return (
             f"{self.calculation()}"
             f'<ul class="gf-sources">{"".join(items)}</ul>'
             f"<h3>{self.t('herkunft.erlaubnis')}</h3>{self.permission()}"
-            f"<h3>{self.t('herkunft.zweite')}</h3>"
-            f"<p>{self.t('herkunft.verglichen', anzahl=count)}</p><ul>{listed}</ul>"
+            f"<h3>{self.t('herkunft.geprueft' if proof else 'herkunft.zweite')}</h3>{tested}"
             f"<p>{self.t('herkunft.jede_zahl')} {files}</p>"
         )
 

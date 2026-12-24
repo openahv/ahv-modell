@@ -44,6 +44,9 @@ LAST = web_export.NEED_YEAR
 STARTS = range(2028, 2041)
 """Years in which a higher rate could begin: the first realistic one to ten years after 2030."""
 
+WHOSE = {"base": "BFS Referenz", "low": "BFS tief", "high": "BFS hoch"}
+"""How the scenarios of the population are called on the website (decision L-1.1)."""
+
 Row = dict[str, Any]
 
 
@@ -59,20 +62,19 @@ def row(quantity: str, label: str, scenario: str, year: int, value: float, unit:
         "value": float(f"{value:.10g}"),
         "unit": unit,
         "source_id": SOURCE,
-        "at": f"Szenario «{scenario}», {label}",
+        "at": f"{label}, Szenario «{WHOSE[scenario]}»",
     }
 
 
+def yearly_of(scenario: str, values: Mapping[str, Any]) -> pd.DataFrame:
+    """Every year of a run with these settings of the calculator."""
+    return web_export.run(web_export.resolved_settings(scenario, values)).yearly
+
+
 @cache
-def unchanged(scenario: str) -> dict[str, list[float]]:
+def unchanged(scenario: str) -> pd.DataFrame:
     """The run of the law as it is, for one scenario of the population."""
-    return web_export.calculate(scenario, {}, need=False)["yearly"]
-
-
-def years() -> list[int]:
-    """The years of every run."""
-    span = web_export.inputs().parameter_set.years
-    return list(range(span.start, span.end + 1))
+    return yearly_of(scenario, {})
 
 
 # --------------------------------------------------------------------------------------
@@ -81,7 +83,7 @@ def years() -> list[int]:
 
 FUND = {
     "fund": "Kapital am Jahresende",
-    "fund_excl_iv_debt": "Kapital am Jahresende ohne das Darlehen an die IV",
+    "iv_debt": "Schuld der IV bei der AHV am Jahresende",
     "expenditure": "Ausgaben",
     "revenue_excl_capital_income": "Einnahmen ohne Ertrag des Fonds",
 }
@@ -91,10 +93,10 @@ FUND = {
 def fonds() -> Iterator[Row]:
     """The fund, the expenditure and the revenue of every year to come."""
     for scenario in web_export.OFFICIAL:
+        yearly = unchanged(scenario).loc[:LAST].iloc[1:]  # the first year is the last observed one
         for quantity, label in FUND.items():
-            for year, value in zip(years(), unchanged(scenario)[quantity], strict=True):
-                if years()[0] < year <= LAST:
-                    yield row(quantity, label, scenario, year, value, "Mio. CHF")
+            for year, value in yearly[quantity].items():
+                yield row(quantity, label, scenario, int(year), float(value), "Mio. CHF")
 
 
 NEED = {
@@ -106,9 +108,10 @@ NEED = {
 def bedarf() -> Iterator[Row]:
     """The points needed for every scenario and every year in which a higher rate could begin."""
     for scenario in web_export.OFFICIAL:
-        yearly = web_export.run(web_export.resolved_settings(scenario, {})).yearly
         for start in STARTS:
-            need = web_export.financing_need(scenario, {}, yearly, start=start, year=LAST)
+            need = web_export.financing_need(
+                scenario, {}, unchanged(scenario), start=start, year=LAST
+            )
             for quantity, label in NEED.items():
                 if need[quantity] is None:
                     raise ValueError(f"{label}, ab {start}, {scenario}: keine Antwort")
@@ -147,12 +150,10 @@ def massnahmen() -> Iterator[Row]:
     column = "pay_as_you_go_result_2025_prices"
     before = unchanged(web_export.BASE)[column]
     for quantity, (label, values) in measures().items():
-        after = web_export.calculate(web_export.BASE, values, need=False)["yearly"][column]
-        for year, old, new in zip(years(), before, after, strict=True):
-            if web_export.REFORM_START <= year <= LAST:
-                yield row(
-                    quantity, label, web_export.BASE, year, new - old, "Mio. CHF, Preise 2025"
-                )
+        gain = yearly_of(web_export.BASE, values)[column] - before
+        for year, value in gain.loc[web_export.REFORM_START : LAST].items():
+            unit = "Mio. CHF, Preise 2025"
+            yield row(quantity, label, web_export.BASE, int(year), float(value), unit)
 
 
 # --------------------------------------------------------------------------------------

@@ -48,7 +48,7 @@ tabelle.adresse: "Adresse"
 # --- Mitnehmen ---
 nehmen.bild_fertig: "Das Bild ist gespeichert. Die Quelle steht darin."
 nehmen.bild_ging_nicht: "Das Bild liess sich nicht erstellen. Das Vektorbild geht auch ohne."
-nehmen.zitat_grafik: "Grafik: OpenAHV, {adresse}, Daten abgerufen am {datum}."
+nehmen.zitat_grafik: "Grafik: OpenAHV, {adresse}."
 nehmen.zitat_kopiert: "Satz mit Quelle kopiert"
 nehmen.link_kopiert: "Link kopiert"
 nehmen.einbetten_kopiert: "Bildadresse kopiert. Sie gehört dorthin, wo Ihre Seite nach der Adresse eines Bildes fragt."

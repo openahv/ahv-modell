@@ -1,0 +1,77 @@
+group: was-braucht-es
+rank: 50
+content:
+  form: line
+  title: Wie viel Geld bringen Mehrwertsteuer, Lohnbeitrag, Rentenalter und Bundesbeitrag?
+  statement: "Laut OpenAHV brächte 2035 ein Prozentpunkt mehr Lohnbeitrag der AHV {lohn@2035} Milliarden Franken, ein Punkt mehr Mehrwertsteuer {mwst@2035}, Rentenalter 66 rund {alter@2035} und ein Punkt mehr Bundesbeitrag {bund@2035}."
+  x: {from: 2030, to: 2050}
+  series: [lohn, mwst, alter, bund]
+  marks: [{x: 2035}, {x: 2050}]
+series:
+  lohn:
+    label: Lohnbeitrag plus 1 Prozentpunkt
+    short: Lohnbeitrag
+    unit: Milliarden Franken
+    decimals: 1
+    value: wirkung / 1000
+    from: {wirkung: {table: rechnungen, quantity: contribution_point, scenario: base}}
+  mwst:
+    label: Mehrwertsteuer plus 1 Prozentpunkt
+    short: Mehrwertsteuer
+    unit: Milliarden Franken
+    decimals: 1
+    value: wirkung / 1000
+    from: {wirkung: {table: rechnungen, quantity: vat_point, scenario: base}}
+  alter:
+    label: Rentenalter 66
+    short: Rentenalter 66
+    unit: Milliarden Franken
+    decimals: 1
+    value: wirkung / 1000
+    from: {wirkung: {table: rechnungen, quantity: reference_age_66, scenario: base}}
+  bund:
+    label: Bundesbeitrag plus 1 Prozentpunkt der Ausgaben
+    short: Bundesbeitrag
+    unit: Milliarden Franken
+    decimals: 1
+    value: wirkung / 1000
+    from: {wirkung: {table: rechnungen, quantity: federal_point, scenario: base}}
+typed:
+  "66": das angenommene Rentenalter
+  "350": "Millionen Franken im Jahr, BSV, Hintergrunddokument Referenzaltererhöhung 2026, S. 11"
+  "79": "Prozent, BSV, Hintergrunddokument Lohnbeitrag und Mehrwertsteuer 2026, S. 3"
+about:
+  measure: Verbesserung des Umlageergebnisses der AHV, jede Massnahme für sich allein und ab 2030, zu Preisen von 2025
+  reading: "{mwst@2035} Milliarden heisst: Stiege die Mehrwertsteuer ab 2030 um einen Punkt, stünde die AHV im Jahr 2035 um so viel besser da als ohne Änderung."
+  misreading: >-
+    Die Massnahmen sind verschieden gross und treffen verschiedene Menschen. Die Grafik sagt nicht, welche gerecht ist, und empfiehlt keine.
+    Zusammenzählen geht nur ungefähr. Das Rentenalter steigt in der Rechnung schrittweise bis 2033. Es bringt der AHV Geld und kostet zugleich
+    die Invalidenversicherung.
+  breaks:
+    - {from: 2030, to: 2033, kind: changed, text: "Das Rentenalter (im Gesetz: Referenzalter) steigt in der Rechnung ab 2030 jedes Jahr um drei Monate und liegt ab 2033 bei 66 Jahren."}
+    - {from: 2030, to: 2030, kind: changed, text: "Im ersten Jahr bringt die Mehrwertsteuer erst rund 79 Prozent, weil sie verzögert abgerechnet wird."}
+    - {from: 2030, to: 2050, kind: changed, text: "Ein höheres Rentenalter kostet andere Versicherungen Geld. Die IV müsste laut Bundesamt für Sozialversicherungen rund 350 Millionen Franken im Jahr mehr zahlen. Das ist hier nicht abgezogen."}
+    - {from: 2030, to: 2050, kind: changed, text: "Der Bundesbeitrag ist ein fester Teil der Ausgaben der AHV. Ein Prozentpunkt mehr heisst, dass der Bund ein Hundertstel der Ausgaben zusätzlich zahlt."}
+  sources: [openahv_modell]
+  words: [
+    Massnahme, Massnahmen, Reform, Reformen, Vergleich, Einnahmen, Milliarden, Wirkung, Rentenalter, Mehrwertsteuer, Lohnprozente, Bund, Steuern,
+    Finanzierung, Sanierung, Vorschlag
+  ]
+  questions:
+    - Was bringt ein höheres Rentenalter der AHV?
+    - Wie viel bringt ein Prozent mehr Mehrwertsteuer?
+    - Wie viel bringt ein Lohnprozent?
+    - Welche Reform bringt der AHV am meisten Geld?
+    - Was bringt mehr, Rentenalter 66 oder höhere Mehrwertsteuer?
+    - Wie viel spart die AHV mit Rentenalter 66?
+    - Wie könnte man die AHV finanzieren?
+    - Was würde ein höherer Bundesbeitrag bringen?
+  see_also: [wie-viel-mehr-mehrwertsteuer, wie-viel-mehr-lohnbeitrag, wann-ist-das-geld-aufgebraucht]
+holds:
+  - {above: lohn, than: mwst}
+  - {rises: alter, from: 2030, to: 2033}
+checks:
+  - {of: mwst, year: 2035, value: 4.057, within: 5, source: "BSV, Finanzperspektiven der AHV 2026, geltende Ordnung: Umlageergebnis geteilt durch Umlageergebnis in MWST-Punkten", why: "Das Bundesamt nennt die Punkte gerundet auf eine Stelle"}
+  - {of: lohn, year: 2035, value: 5.317, within: 1, source: "BSV, Finanzperspektiven der AHV 2026, geltende Ordnung: Beiträge geteilt durch 8,7"}
+  - {of: alter, year: 2035, value: 2.8, within: 5, source: "BSV, Hintergrunddokument Referenzaltererhöhung 2026, S. 10", why: "Das Bundesamt nennt «etwas mehr als 2,8 Milliarden» im Schnitt von 2030 bis 2040 und erhöht das Alter in einem Schritt"}
+  - {of: bund, year: 2035, value: 0.71565, within: 1, source: "BSV, Finanzperspektiven der AHV 2026, geltende Ordnung: ein Hundertstel der Ausgaben"}

@@ -1,0 +1,65 @@
+group: was-braucht-es
+rank: 49
+content:
+  form: line
+  title: Wie viel mehr Lohnbeitrag bräuchte es, damit der AHV-Fonds 2050 für ein Jahr reicht?
+  statement: "Beginnt die Erhöhung 2030, wären es nach der Rechnung von OpenAHV {mitte@2030} Prozentpunkte. Beginnt sie 2040, wären es {mitte@2040}. Dann hätte der Fonds Ende 2050 so viel Geld, wie die AHV in einem Jahr ausgibt."
+  x: {from: 2028, to: 2040}
+  series: [mitte, {series: tief, role: range}, {series: hoch, role: range}]
+  marks: [{x: 2030, of: mitte}, {x: 2035, of: mitte}, {x: 2040, of: mitte}]
+series:
+  mitte:
+    label: BFS Referenz
+    unit: Prozentpunkte
+    decimals: 1
+    value: punkte
+    from: {punkte: {table: rechnungen, quantity: contribution_points, scenario: base}}
+  tief:
+    label: BFS tief
+    unit: Prozentpunkte
+    decimals: 1
+    value: punkte
+    from: {punkte: {table: rechnungen, quantity: contribution_points, scenario: low}}
+  hoch:
+    label: BFS hoch
+    unit: Prozentpunkte
+    decimals: 1
+    value: punkte
+    from: {punkte: {table: rechnungen, quantity: contribution_points, scenario: high}}
+typed:
+  "107": Artikel im AHVG
+  "3": Absatz im AHVG
+  "1000": Franken Lohn, als Bezugsgrösse
+about:
+  measure: Zusätzliche Prozentpunkte Lohnbeitrag für die AHV, jedes Jahr gleich viel, je nach Jahr, in dem die Erhöhung beginnt
+  reading: "{mitte@2030} Prozentpunkte heisst: Von 1000 Franken Lohn gingen ab 2030 {mitte@2030*10|1} Franken mehr an die AHV, die Hälfte vom Lohn, die Hälfte vom Betrieb."
+  misreading: >-
+    Das ist keine Empfehlung. Statt des Lohnbeitrags liessen sich auch die Mehrwertsteuer, das Rentenalter oder die Renten ändern. Ein
+    Prozentpunkt Lohnbeitrag bringt mehr Geld als ein Punkt Mehrwertsteuer, darum darf man die Punkte nicht direkt vergleichen. Laut tiefem
+    Szenario des Bundes wären es ab 2030 {tief@2030}, laut hohem {hoch@2030}.
+  note: Geltendes Recht ohne weitere Reformen. Das Darlehen an die IV zählt zum Fonds.
+  breaks:
+    - {from: 2028, to: 2040, kind: changed, text: "Das Ziel steht im AHV-Gesetz als Richtwert: Der Fonds soll in der Regel nicht unter den Betrag einer Jahresausgabe sinken (Art. 107 Abs. 3). Das Zieljahr 2050 haben wir gewählt. Im Rechner von OpenAHV kann man es ändern."}
+    - {from: 2028, to: 2040, kind: changed, text: "Für die Jahre nach 2040 gibt es keine amtliche Rechnung zum Fonds. Das Ergebnis hängt darum stark von den Annahmen ab, das zeigen die drei Bevölkerungsszenarien des BFS."}
+  sources: [openahv_modell]
+  words: [
+    Lohnbeitrag, Lohnbeiträge, Lohnabzug, Lohnabzüge, Lohnprozente, Beitragssatz, Erhöhung, Arbeitgeber, Arbeitnehmer, Finanzierung, Lücke, Sanierung,
+    Nettolohn, Lohnnebenkosten, früher handeln, warten
+  ]
+  questions:
+    - Wie stark müssen die Lohnbeiträge für die AHV steigen?
+    - Um wie viel steigen die Lohnabzüge wegen der AHV?
+    - Wie viel mehr Lohnprozente braucht die AHV?
+    - Bleibt mir wegen der AHV weniger Lohn?
+    - Kann man die AHV mit Lohnbeiträgen sanieren?
+    - Was müssten Arbeitgeber mehr an die AHV zahlen?
+    - Wie viele Lohnprozente fehlen der AHV?
+    - Was kostet es, wenn man mit der Erhöhung der Beiträge wartet?
+  see_also: [wie-viel-mehr-mehrwertsteuer, was-bringt-wie-viel, wann-ist-das-geld-aufgebraucht]
+holds:
+  - {rises: mitte, from: 2028, to: 2040}
+  - {above: tief, than: mitte}
+  - {below: hoch, than: mitte}
+proof: >-
+  Das Modell bestätigt jeden Wert mit einer eigenen Rechnung: Mit dem gefundenen Zuschlag steht der Fonds Ende 2050 bei genau einer
+  Jahresausgabe, auf 0,01 Prozentpunkte. Ein Test wiederholt das auf dem Weg, den auch der Rechner der Webseite nimmt.
