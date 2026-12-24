@@ -6,7 +6,7 @@ content:
   statement: "2024 zahlte die berufliche Vorsorge {bv@2024} Milliarden Franken an Leistungen, die AHV {ahv@2024}, die Krankenversicherung {kv@2024} und die Invalidenversicherung {iv@2024} Milliarden."
   x: {from: 1990, to: 2024}
   series: [ahv, bv, kv, iv]
-  marks: [{x: 2024, of: ahv}]
+  marks: [{x: 2024}]
 series:
   ahv:
     label: AHV

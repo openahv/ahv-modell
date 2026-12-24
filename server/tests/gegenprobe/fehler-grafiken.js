@@ -152,7 +152,7 @@ export const CHARTS = [
   ),
   library(
     "Bibliothek: findet sie nichts, ist die Seite leer",
-    "const nothing = result.names !== null && !chosen.length && !state.picked;",
+    "const nothing = result.names !== null && !chosen.length && !otherKind;",
     "const nothing = false;",
   ),
   library("Bibliothek: jedes Wort zählt gleich viel", "Math.log(all.length / found.length)", "1"),
@@ -193,7 +193,7 @@ export const CHARTS = [
   chart("Grafik: Quelle fehlt", "[originLine(card.sources, t), dateLine(card, t), card.note]", "[dateLine(card, t), card.note]"),
   chart("Grafik: ein fehlender Wert hält eine fremde Seite an", "    if (!author) throw error;\n", "    throw error;\n"),
   chart("Grafik: ein fehlender Wert bleibt bei uns unbemerkt", "    if (!author) throw error;\n", ""),
-  chart("Grafik: Tag der Rechnung bei amtlichen Reihen", "computed: isComputed && values.computed_at", "computed: values.computed_at"),
+  chart("Grafik: Tag der Rechnung bei amtlichen Reihen", "isComputed && values.computed_at ?", "values.computed_at ?"),
   days("Grafik: Tage durcheinander", ".sort((a, b) => isoDay(a).localeCompare(isoDay(b)))", ""),
   chart("Grafik: Tasten tun nichts", "    show(years[Math.min(last, Math.max(0, target))]);\n", ""),
   chart("Grafik: Tab ist gefangen", "    if (target === undefined) return;\n", "    if (target === undefined) return event.preventDefault();\n"),
@@ -298,5 +298,15 @@ export const CHARTS = [
   library("Bibliothek: ein ganzes Buch im Link", '(values.get("suche") ?? "").trim().slice(0, LONGEST)', '(values.get("suche") ?? "").trim()'),
   library("Bibliothek: wartet ewig auf die Suche", "await inTime(siteSearch())", "await siteSearch()"),
   plot("Band: die Ränder haben keinen Namen", "const several = shown.length > 1 && form", "const several = main.length > 1 && form"),
+  library(
+    "Bibliothek: «Dazu haben wir nichts», obwohl eine andere Art passt",
+    "const otherKind = Boolean(result.names?.length) &&",
+    "const otherKind = false &&",
+  ),
+  library("Bibliothek: Entferntes gilt als Treffer einer anderen Art", ' && result.how !== "near";', ";"),
+  library("Bibliothek: «Alle Arten zeigen» tut nichts", '() => kindSwitch.querySelector("button").click()', "() => {}"),
+  plot("Punkte: ohne Farbe sehen alle Reihen gleich aus", "of main.entries()) one.sign = index;", "of main.entries()) one.sign = index * 0;"),
+  plot("Punkte: die Marke verliert die Form", ": dotOf(one, spot,", ": dotOf({}, spot,"),
+  plot("Stapel: die Achse geht bis 120 Prozent", ".toPrecision(6))];", ".toPrecision(9))];"),
   plot("Marke: 63,00 statt 63", "one.decimals > 1 && Number.isInteger(value) ? { decimals: 0 } : {}", "{}"),
 ];

@@ -23,8 +23,8 @@ series:
     value: wirkung / 1000
     from: {wirkung: {table: modell/rechnungen, quantity: vat_point, scenario: base}}
   alter:
-    label: Rentenalter 66
-    short: Rentenalter 66
+    label: Rentenalter ein Jahr höher
+    short: Rentenalter ein Jahr höher
     unit: Milliarden Franken
     decimals: 1
     value: wirkung / 1000

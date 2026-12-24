@@ -80,7 +80,7 @@ function extentOf(series, form) {
   if (form === "stacked") {
     const sums = new Map();
     for (const one of series) for (const [year, value] of one.points) sums.set(year, (sums.get(year) ?? 0) + value);
-    return [0, Number(Math.max(...sums.values(), ...guides).toPrecision(9))]; // 100 Prozent sind 100 und nicht 100,00000001
+    return [0, Number(Math.max(...sums.values(), ...guides).toPrecision(6))]; // gerundete Teile ergeben zusammen 100,00004, und das ist 100
   }
   return [Math.min(0, ...main, ...guides), Math.max(0, ...main, ...guides)];
 }
@@ -111,6 +111,18 @@ const cornersOf = (points, form, scale) =>
     return form === "step" && index ? [[here[0], scale.y(points[index - 1][1])], here] : [here];
   });
 
+// Bestehen mehrere Reihen nur aus einzelnen Punkten, hat jede ihre Form. Sonst sagte ohne Farbe nichts, welcher Punkt zu wem gehört.
+const SIGNS = [
+  null, // ein Kreis
+  (x, y, r) => `M${x - r},${y - r}H${x + r}V${y + r}H${x - r}Z`,
+  (x, y, r) => `M${x},${y - r * 1.25}L${x + r * 1.2},${y + r * 0.9}H${x - r * 1.2}Z`,
+  (x, y, r) => `M${x},${y - r * 1.35}L${x + r * 1.35},${y}L${x},${y + r * 1.35}L${x - r * 1.35},${y}Z`,
+];
+function dotOf(series, [x, y], r, look) {
+  const outline = SIGNS[(series.sign ?? 0) % SIGNS.length];
+  return outline ? shape("path", { d: outline(x, y, r), ...look }) : shape("circle", { cx: x, cy: y, r, ...look });
+}
+
 function drawLine(series, form, scale, size, board) {
   const width = Math.max(1.6, size / (series.role === "main" ? 5.6 : 9));
   const marks = [];
@@ -118,10 +130,7 @@ function drawLine(series, form, scale, size, board) {
     if (piece.length === 1 && form !== "step") {
       const [x, y] = [scale.x(piece[0][0]), scale.y(piece[0][1])];
       marks.push(
-        shape("circle", {
-          cx: x,
-          cy: y,
-          r: size * 0.32,
+        dotOf(series, [x, y], size * 0.32, {
           fill: INK.ground,
           stroke: series.colour,
           "stroke-width": width,
@@ -309,9 +318,7 @@ function drawMarks(content, series, scale, size, board, { notes, told, lost }) {
       if (value === null) continue;
       const spot = [scale.x(mark.x), scale.y(value)];
       const dot =
-        content.form === "bar"
-          ? null
-          : shape("circle", { cx: spot[0], cy: spot[1], r: size * 0.36, fill: one.colour, stroke: INK.ground, "stroke-width": size * 0.13 });
+        content.form === "bar" ? null : dotOf(one, spot, size * 0.36, { fill: one.colour, stroke: INK.ground, "stroke-width": size * 0.13 });
       board.block({ x: spot[0] - size * 0.4, y: spot[1] - size * 0.4, w: size * 0.8, h: size * 0.8 });
       const head = `${yearText(mark.x)}: ${shownValue(one, value)}`;
       const key = `${head} ${Math.round(spot[1])}`;
@@ -414,6 +421,8 @@ export function buildPlot(content, values, { width, height, size, texts, notes =
   }
   const { from, to } = content.x;
   const main = shown.filter((one) => one.role !== "range" || form === "stacked");
+  if (form === "line" && main.length > 1 && main.every((one) => one.pieces.every((piece) => piece.length === 1)))
+    for (const [index, one] of main.entries()) one.sign = index;
   const boundary = boundaryOf(shown);
   const guesses = shown.flatMap(guessesOf).filter((entry) => entry.to >= from && entry.from <= to);
   // Eine Fläche, die vor dem rechten Rand aufhört oder auf null fällt, hat dort keinen Platz für ihren Namen. Er steht über ihr.

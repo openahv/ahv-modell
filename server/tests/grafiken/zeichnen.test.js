@@ -251,6 +251,46 @@ test("auch gestapelte Flächen zeigen, was nicht gemessen ist: durchscheinend, o
   assert.equal(stackOf(2020, 2025, [y, y]).edges.length, 0, "alles gemessen");
 });
 
+test("lauter einzelne Punkte: Jede Reihe hat ihre Form, auch ohne Farbe", () => {
+  const x = [1990, 2000, 2010];
+  const rows = [1, 2, 3, 4].map((step) =>
+    invented(
+      x,
+      x.map((_, index) => step * 10 + index),
+    ),
+  );
+  const { content, values } = chart("line", 1990, 2010, rows, { marks: [{ x: 2000 }] });
+  const { shapes } = buildPlot(content, values, box);
+  const outlines = all(shapes, "path").filter((path) => path.attributes.d.endsWith("Z"));
+  const formOf = (path) => path.attributes.d.replace(/[^A-Z]/g, "");
+  const byColour = Map.groupBy(
+    outlines.filter((path) => path.attributes.fill === "#ffffff"),
+    (path) => path.attributes.stroke,
+  );
+  assert.equal(byColour.size, 3, "drei Reihen haben eine eigene Form, die erste den Kreis");
+  assert.deepEqual(
+    [...byColour.values()].map((some) => new Set(some.map(formOf)).size),
+    [1, 1, 1],
+    "eine Reihe, eine Form",
+  );
+  assert.equal(new Set([...byColour.values()].map(([one]) => formOf(one))).size, 3, "keine Form zweimal");
+  const filled = outlines.filter((path) => path.attributes.fill !== "#ffffff");
+  assert.equal(filled.length, 3, "auch die markierten Punkte behalten ihre Form");
+  const joined = chart("line", 1990, 1992, [invented([1990, 1991, 1992], [1, 2, 3]), invented([1990, 1992], [5, 6])]);
+  assert.equal(
+    all(buildPlot(joined.content, joined.values, box).shapes, "path").filter((path) => path.attributes.d.endsWith("Z")).length,
+    0,
+    "eine Linie sagt schon, wer wer ist",
+  );
+});
+
+test("gerundete Teile ergeben 100 Prozent: Die Achse hört bei 100 auf", () => {
+  const x = [2000, 2001];
+  const { content, values } = chart("stacked", 2000, 2001, [invented(x, [60, 60.00004]), invented(x, [40, 40])]);
+  const plot = buildPlot(content, values, box);
+  assert.ok(Math.abs(plot.scale.y(100) - plot.scale.top) < 0.01, "sonst sähe es aus, als fehlte etwas");
+});
+
 test("fehlt in einem Stapel ein Jahr, hat er dort eine Lücke", () => {
   for (const [ys, name] of [
     [[[5, 5, null, null, 5, 5], span(1, 6)], "bei einer Reihe"],
