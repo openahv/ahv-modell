@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { parentPort, workerData } from "node:worker_threads";
 import { Window } from "happy-dom";
 import { parse } from "yaml";
+import { FILES } from "../grafiken/zahlen.js";
 import { bodyWith } from "./rahmen.js";
 
 const { page, who, trouble, stage } = workerData;
@@ -60,12 +61,15 @@ Object.assign(globalThis, {
 });
 
 const { MODEL } = await import(new URL("static/js/plattform/beispiele.js", web));
+const WORKSHOPS = ["grafik", "folien"]; // Eigene Grafiken und Vorträge brauchen die Liste der Reihen, und die schreibt erst der Bau
 globalThis.fetch = async (address) => {
   const path = new URL(address, location.href).pathname;
   const text = /^\/daten\/plattform\/texte-([a-z-]+)\.json$/.exec(path)?.[1];
   if (text) return Response.json(parse(readFileSync(new URL(`${text}.yaml`, TEXTS), "utf8")));
   if (path === "/daten/plattform/modell.json") return Response.json(MODEL);
   if (isBuilt && existsSync(new URL(`dist${path}`, web))) return new Response(readFileSync(new URL(`dist${path}`, web)));
+  const example = WORKSHOPS.includes(page) && FILES[/^\/daten\/([\w/-]+)\.json$/.exec(path)?.[1]];
+  if (example) return Response.json(example);
   if (/^\/daten\/[\w-]+\.json$/.test(path)) return Response.json({});
   if (path.startsWith("/daten/wissen/index-")) return Response.json({ places: [] }); // der Index der Suche, leer
   note(`unerwartete Anfrage an ${path}`);

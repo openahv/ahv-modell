@@ -29,10 +29,11 @@ export function joined(cards, waiting) {
 }
 
 /**
- * @param {{ t: Function, place: HTMLElement, device: object, open: Set<{ draft: object }>, forget: (entry: object) => void }} setup open: was in diesem
- *   Fenster noch nicht ins Konto kam. Auf einem fremden Gerät liegt es nur dort. forget: beendet eines davon
+ * @param {{ t: Function, place: HTMLElement, device: object, open: Set<{ draft: object }>, forget: (entry: object) => void,
+ *   kind?: "proposal" | "chart" | "deck" }} setup open: was in diesem Fenster noch nicht ins Konto kam. Auf einem fremden Gerät liegt es nur dort.
+ *   forget: beendet eines davon. kind: welche Art Dokumente. Für eine andere bringt `t` die passenden Sätze mit
  */
-export function showList({ t, place, device, open, forget }) {
+export function showList({ t, place, device, open, forget, kind = "proposal" }) {
   const list = el("div", {});
   const trash = el("div", {});
   const mayWrite = can("save");
@@ -40,10 +41,8 @@ export function showList({ t, place, device, open, forget }) {
   async function waitingHere() {
     const ids = await device.list("document").catch(() => []);
     const kept = await Promise.all(ids.map(async (id) => ({ id, ...(await device.read("document", id).catch(() => null)) })));
-    const here = kept
-      .filter(({ kind, mine }) => mine && kind === "proposal")
-      .map(({ id, mine, changedAt }) => ({ id, title: mine.title, changedAt }));
-    const inWindow = [...open].map(({ draft }) => draft).filter(({ kind, state }) => kind === "proposal" && state.place !== "account");
+    const here = kept.filter((entry) => entry.mine && entry.kind === kind).map(({ id, mine, changedAt }) => ({ id, title: mine.title, changedAt }));
+    const inWindow = [...open].map(({ draft }) => draft).filter((draft) => draft.kind === kind && draft.state.place !== "account");
     const isOpen = new Set(inWindow.map(({ id }) => id));
     return [...here.filter(({ id }) => !isOpen.has(id)), ...inWindow.map(({ id, title }) => ({ id, title, changedAt: Date.now() }))];
   }
@@ -51,7 +50,7 @@ export function showList({ t, place, device, open, forget }) {
   const load = async () => {
     const waiting = await waitingHere();
     try {
-      const [cards, gone] = await Promise.all([callAll("/documents?kind=proposal"), callAll("/documents?kind=proposal&trash=1")]);
+      const [cards, gone] = await Promise.all([callAll(`/documents?kind=${kind}`), callAll(`/documents?kind=${kind}&trash=1`)]);
       const lost = new Set(gone.map(({ id }) => id));
       return {
         items: joined(
@@ -106,7 +105,7 @@ export function showList({ t, place, device, open, forget }) {
       const source = here ?? (await openDraft(one.id, { device }));
       const start = { title: t("liste.kopie_von", { titel: title }).slice(0, TITLE_LENGTH), draft: source.content };
       if (!here) source.close();
-      const draft = newDraft("proposal", start, { device, keep: true });
+      const draft = newDraft(kind, start, { device, keep: true });
       await draft.send();
       if (draft.state.problem) throw draft.state.problem;
       draft.close();

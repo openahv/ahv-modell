@@ -2,6 +2,7 @@
 
 import { emptyProposal, problemInProposal } from "../arbeitsplatz/inhalt.js";
 import { inDays, list, newCode, now, Refusal } from "../attrappe.js";
+import { problemInChart, problemInDeck } from "../grafiken/pruefen.js";
 import { FORMS } from "./aufrufe.js";
 import { problemsOf } from "./formen.js";
 
@@ -128,9 +129,14 @@ const MOST_NAMED = 20;
 const MOST_STATES = 40;
 const TEN_MINUTES = 600_000;
 
+const PROBLEM = {
+  proposal: (content) => problemInProposal(content, problemsOf, FORMS.ProposalContent),
+  chart: (content) => problemInChart(content, problemsOf, FORMS),
+  deck: (content) => problemInDeck(content, problemsOf, FORMS),
+};
 function check(kind, content) {
   if ([...JSON.stringify(content)].length > MOST_LETTERS) throw new Refusal("too_large", { field: "draft" });
-  const field = kind === "proposal" ? problemInProposal(content, problemsOf, FORMS.ProposalContent) : null;
+  const field = PROBLEM[kind](content);
   if (field) throw new Refusal("invalid", { field: `draft.${field}` });
 }
 
