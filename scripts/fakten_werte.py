@@ -1110,6 +1110,11 @@ SOCIAL_CHANGES: tuple[tuple[str, int, tuple[str, ...], dict[str, float]], ...] =
     ("2020", 2020, ("8,7 8,1", "10,55", "12,75"), {"ahv": 8.7}),
     ("2021", 2021, ("0,5 0,5", "10,6", "12,8"), {"eo": 0.5}),
 )
+SOCIAL_SAME = frozenset(
+    "1951 1957 1962 1964 1979 1986 1992 1994 1996 1998 2000 2005 2007 2009 2012 2013 2015 2019 2023 "
+    "2025 2026".split()
+)
+"""Rows that change no rate for employees, only the amounts for the self-employed."""
 SOCIAL_NAMES = {"ahv": "AHV", "iv": "IV", "eo": "EO", "alv": "ALV"}
 
 
@@ -1125,6 +1130,9 @@ def lohnbeitraege(registry: SourceRegistry, root: Path) -> pd.DataFrame:
             words = line.split()
             if words:
                 lines.setdefault(words[0], (number, " " + " ".join(words) + " "))
+    known = {key for key, *_ in SOCIAL_CHANGES} | SOCIAL_SAME
+    if new := sorted(key for key in lines if key[0].isdigit() and key not in known):
+        raise LayoutError(f"{source}: neue Zeilen {new}. Ändern sie einen Satz? Bitte eintragen")
     now: dict[str, float] = {}
     place: dict[str, str] = {}
     changes = {}

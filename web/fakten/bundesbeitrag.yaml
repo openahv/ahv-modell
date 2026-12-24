@@ -3,10 +3,10 @@ rank: 26
 content:
   form: line
   title: Welchen Teil der AHV-Ausgaben zahlt der Bund?
-  statement: "2025 zahlte der Bund {bund@2025} Prozent der AHV-Ausgaben, {franken@2025/1000|1} Milliarden Franken. 1975 waren es {bund@1975} Prozent. Bis 2007 zahlten auch die Kantone mit."
+  statement: "2025 zahlte der Bund {bund@2025} Prozent der AHV-Ausgaben, {franken@2025/1000|1} Milliarden Franken. Im Jahr 2000 waren es {bund@2000} Prozent, dazu kamen {kantone@2000} Prozent von den Kantonen. Seit 2008 zahlen sie nicht mehr mit."
   x: {from: 1948, to: 2025}
   series: [bund, kantone]
-  marks: [{x: 1975, of: bund}, {x: 2025, of: bund}]
+  marks: [{x: 2000, of: bund}, {x: 2025, of: bund}]
 series:
   bund:
     label: Bund
@@ -48,6 +48,7 @@ about:
     dazu. Die hohen Prozente der ersten Jahre entstanden, weil der Bund einen festen Betrag zahlte und die AHV noch wenig ausgab.
   breaks:
     - {from: 1948, to: 1963, kind: odd, text: "Von 1948 bis 1963 zahlte der Bund jedes Jahr gleich viele Franken."}
+    - {from: 1975, to: 1980, kind: odd, of: bund, text: "1975 sank der Anteil des Bundes von {bund@1974|0} auf {bund@1975|0} Prozent. Bis 1980 stieg er wieder auf {bund@1980|0} Prozent."}
     - {from: 1999, to: 2019, kind: odd, text: "Von 1999 bis 2019 stammte ein kleiner Teil des Bundesbeitrags aus der Mehrwertsteuer."}
     - {from: 2008, to: 2008, kind: event, text: "Seit 2008 zahlen die Kantone nichts mehr. Im gleichen Jahr stieg der Anteil des Bundes."}
     - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln. Der Vergleich mit 2024 ist darum nur bedingt möglich."}

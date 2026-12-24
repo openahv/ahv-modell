@@ -3,7 +3,7 @@ rank: 29
 content:
   form: line
   title: Wie viel ist der Lohn wert, wenn man die Teuerung abzieht?
-  statement: "Nach Abzug der Teuerung war der Lohn 2025 im Schnitt {mal@2025}-mal so hoch wie 1948. Seit 1980 stieg er um {seit@2025} Prozent."
+  statement: "Nach Abzug der Teuerung war der Lohn 2025 im Schnitt {mal@2025}-mal so hoch wie 1948. Seit 1980 stieg er um {seit@2025} Prozent. Er lag aber noch etwas unter dem Stand von 2020."
   x: {from: 1948, to: 2025}
   series: [real]
   marks: [{x: 1948}, {x: 1980}, {x: 2025}]
@@ -64,6 +64,7 @@ about:
 holds:
   - {above: real, than: 100, from: 2000}
   - {above: mal, than: 2, from: 2025}
+  - {falls: real, from: 2020, to: 2025} # «noch etwas unter dem Stand von 2020», auch im Reallohnindex des BFS: 324 und 321
 checks:
   - {of: real, year: 1960, value: 57.87, within: 0.5, source: "BFS, T 39, Index der Reallöhne, umgerechnet auf 1980 = 100"}
   - {of: real, year: 2000, value: 109.84, within: 0.5, source: "BFS, T 39, Index der Reallöhne, umgerechnet auf 1980 = 100"}

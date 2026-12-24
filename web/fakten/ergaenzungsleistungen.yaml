@@ -2,8 +2,8 @@ group: was-bekomme-ich
 rank: 36
 content:
   form: line
-  title: Wie viele Menschen mit AHV-Rente beziehen Ergänzungsleistungen?
-  statement: "Ende 2025 waren es {personen@2025} Personen, {quote@2025} Prozent der Rentnerinnen und Rentner der AHV in der Schweiz. Ende 1998 waren es {quote@1998} Prozent."
+  title: Wie viele Menschen mit Altersrente beziehen Ergänzungsleistungen?
+  statement: "Ende 2025 waren es {personen@2025} Personen, {quote@2025} Prozent der Menschen mit Altersrente in der Schweiz. Ende 1998 waren es {quote@1998} Prozent."
   x: {from: 1998, to: 2025}
   series: [quote]
   marks: [{x: 1998}, {x: 2025}]

@@ -50,7 +50,7 @@ about:
   measure: Verwaltungs- und Durchführungskosten der AHV in Prozent der Ausgaben, 1948 bis 2025, mit den externen Verwaltungskosten 2008 bis 2024
   reading: "{gesamt@2024} Prozent heisst: Auf 100 Franken Ausgaben kommen rund {gesamt@2024|2} Franken Verwaltung. Dazu zählen auch die Beiträge, die Betriebe ihrer Ausgleichskasse dafür zahlen."
   misreading: >-
-    Wer allein die untere Linie nennt, lässt den grösseren Teil der Kosten weg. Der Rückgang 2025 kommt von den neuen Rechnungsregeln: Nach ihnen
+    Die untere Linie ist der kleinere Teil der Kosten. Den Rest zahlen Betriebe und Selbstständige direkt. Der Rückgang 2025 kommt von den neuen Rechnungsregeln: Nach ihnen
     gerechnet waren es ein Jahr davor {neu@2024} Millionen Franken, also weniger als 2025.
   breaks:
     - {from: 2003, to: 2003, kind: changed, text: "Seit 2003 zählen die Kosten der Vermögensverwaltung zu den Verwaltungskosten."}
@@ -78,6 +78,7 @@ typed:
   "100": Franken Ausgaben, als Bezugsgrösse
 holds:
   - {below: kasse, than: gesamt, from: 2008, to: 2024}
+  - {above: extern, than: franken, from: 2008, to: 2024} # «der kleinere Teil»
 checks:
   - {of: franken, year: 2025, value: 193, within: 0.3, source: "BSV, AHV-Statistik 2025, T1"}
   - {of: kasse, year: 2025, value: 0.4, within: 12, why: "die AHV-Statistik rundet auf eine Stelle", source: "BSV, AHV-Statistik 2025, T1"}

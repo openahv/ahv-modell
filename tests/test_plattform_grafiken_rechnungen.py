@@ -43,6 +43,7 @@ def test_the_table_is_what_the_model_says_today() -> None:
     assert rechnungen.differences(rows) == []
     changed = [{**rows[0], "value": rows[0]["value"] * 1.0001}, *rows[1:]]
     assert len(rechnungen.differences(changed)) == 1
+    assert len(rechnungen.differences(rows[1:])) == 1, "a row nobody calculates any more"
 
 
 @pytest.mark.parametrize("scenario", web_export.OFFICIAL)

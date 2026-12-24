@@ -175,7 +175,8 @@ def differences(rows: list[Row], path: Path = TARGET) -> list[str]:
         (one["quantity"], one["scenario"], one["year"]): one["value"]
         for one in load_reference(path).to_dict("records")
     }
-    problems = []
+    keys = {(one["quantity"], one["scenario"], one["year"]) for one in rows}
+    problems = [f"{' '.join(map(str, key))}: steht zu viel da" for key in stored if key not in keys]
     for one in rows:
         key = (one["quantity"], one["scenario"], one["year"])
         if key not in stored or not math.isclose(stored[key], one["value"], rel_tol=1e-6):

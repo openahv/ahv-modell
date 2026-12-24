@@ -80,6 +80,8 @@ bibliothek.alle_gemerkt: "Alle auf Ihrer Merkliste"
 bibliothek.wunsch: "Meine Frage ist nicht dabei"
 bibliothek.art: "Art der Grafiken"
 bibliothek.jede_art: "Alle"
+bibliothek.andere_art: "Von dieser Art passt keine, von einer anderen schon."
+bibliothek.alle_arten: "Alle Arten zeigen"
 
 # --- Leiste der Merkliste ---
 merkliste.zahl: "{zahl} Grafiken auf Ihrer Merkliste"

@@ -35,7 +35,7 @@ extra:
     from: {a: {table: rentenalter, quantity: men}}
 about:
   measure: Weitere Lebensjahre ab dem ordentlichen Rentenalter (Referenzalter), mit der Sterblichkeit des jeweiligen Jahres, 1948 bis 2025
-  reading: "{maenner@2025} heisst: Ein Mann mit {alter_maenner@1948} hätte im Schnitt noch so viele Jahre vor sich, wenn die Sterblichkeit von 2025 so bliebe."
+  reading: "{maenner@2025} heisst: Ein Mann mit {alter_maenner@2025} hätte im Schnitt noch so viele Jahre vor sich, wenn die Sterblichkeit von 2025 so bliebe."
   misreading: >-
     Das ist nicht die Zeit, die ein Jahrgang tatsächlich Rente bezieht, denn die Sterblichkeit ändert sich. Vorbezug und Aufschub zählen
     nicht. Bei den Frauen springt die Linie, wenn das Rentenalter ändert: 2025 liegt es bei {alter_frauen@2025} Jahren.

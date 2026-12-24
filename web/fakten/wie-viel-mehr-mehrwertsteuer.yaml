@@ -3,7 +3,7 @@ rank: 48
 content:
   form: line
   title: Wie viel mehr Mehrwertsteuer bräuchte es, damit der AHV-Fonds 2050 für ein Jahr reicht?
-  statement: "Beginnt die Erhöhung 2030, wären es nach der Rechnung von OpenAHV {mitte@2030} Prozentpunkte. Beginnt sie 2040, wären es {mitte@2040}. Dann hätte der Fonds Ende 2050 so viel Geld, wie die AHV in einem Jahr ausgibt."
+  statement: "Beginnt die Erhöhung 2030, wären es nach der Rechnung von OpenAHV {mitte@2030} Prozentpunkte. Beginnt sie 2040, wären es {mitte@2040}. Dann wäre der Fonds Ende 2050 mit dem Darlehen an die IV so gross wie die Ausgaben eines Jahres."
   x: {from: 2028, to: 2040}
   series: [mitte, {series: tief, role: range}, {series: hoch, role: range}]
   marks: [{x: 2030, of: mitte}, {x: 2035, of: mitte}, {x: 2040, of: mitte}]

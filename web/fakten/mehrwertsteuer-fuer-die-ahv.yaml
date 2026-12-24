@@ -3,7 +3,7 @@ rank: 27
 content:
   form: step
   title: Wie viel von der Mehrwertsteuer geht an die AHV?
-  statement: "Seit 2024 gehen vom Normalsatz von {satz@2024} Prozent {ahv@2024|1} Punkte direkt an die AHV. Von 1999 bis 2019 waren es {ahv@1999|2}. 2025 brachte die Mehrwertsteuer der AHV {betrag@2025/1000|1} Milliarden Franken."
+  statement: "Seit 2024 gehen vom Normalsatz von {satz@2024} Prozent {ahv@2024|1} Punkte direkt an die AHV. Von 1999 bis 2019 waren es {ahv@1999|2}, danach {ahv@2020|1}. 2025 brachte die Mehrwertsteuer der AHV {betrag@2025/1000|1} Milliarden Franken."
   x: {from: 1995, to: 2026}
   series: [satz, ahv]
   marks: [{x: 1999}, {x: 2020, of: ahv}, {x: 2024}]
@@ -47,6 +47,7 @@ about:
   breaks:
     - {from: 1999, to: 2019, kind: odd, of: ahv, text: "Von 1999 bis 2019 war der Satz um 1 Prozentpunkt für die AHV höher. Davon flossen 83 Prozent direkt in die AHV und 17 Prozent an den Bund für seinen Beitrag an die AHV."}
     - {from: 2011, to: 2017, kind: event, of: satz, text: "Von 2011 bis 2017 war der Normalsatz für die Invalidenversicherung höher."}
+    - {from: 2020, to: 2020, kind: event, of: ahv, text: "Seit 2020 geht dieser Prozentpunkt ganz an die AHV."}
     - {from: 2024, to: 2024, kind: event, of: ahv, text: "2024 kam mit der Reform AHV 21 ein Zuschlag von 0,4 Prozentpunkten für die AHV dazu."}
   sources: [bsv_hintergrund_mwst_2026, bsv_svs_2026_ahv_finanzen]
   words: [
@@ -67,6 +68,8 @@ about:
   see_also: [wer-bezahlt-die-ahv, wie-viel-mehr-mehrwertsteuer, bundesbeitrag]
 holds:
   - {steady: ahv, from: 2024}
+  - {steady: ahv, from: 2020, to: 2023}
+  - {steady: ahv, from: 1999, to: 2019}
   - {steady: satz, from: 2024}
   - {above: ahv, than: 0, from: 1999}
 checks:

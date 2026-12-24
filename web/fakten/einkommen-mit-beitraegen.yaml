@@ -18,6 +18,12 @@ series:
       einkommen: {table: einkommen, quantity: ahv_income}
       bip: {table: bip, quantity: gdp}
 extra:
+  bip:
+    label: Bruttoinlandprodukt
+    unit: Millionen Franken
+    decimals: 0
+    value: bip
+    from: {bip: {table: bip, quantity: gdp}}
   einkommen:
     label: Einkommen mit AHV-Beiträgen
     unit: Millionen Franken
@@ -25,6 +31,7 @@ extra:
     value: einkommen
     from: {einkommen: {table: einkommen, quantity: ahv_income}}
 typed:
+  "19": Name der Krankheit Covid-19
   "100": Franken Wirtschaftsleistung, als Bezugsgrösse
 about:
   measure: Einkommen, auf dem Beiträge an die AHV bezahlt werden, in Prozent des Bruttoinlandprodukts (BIP), 1960 bis 2025
@@ -34,6 +41,7 @@ about:
     Erwerb. Ein gleich grosser Anteil heisst nicht, dass die Einnahmen mit den Ausgaben Schritt halten.
   breaks:
     - {from: 1960, to: 1994, kind: estimated, text: "Das BIP vor 1995 hat das BFS nachträglich zurückgerechnet. Der Vergleich mit späteren Jahren ist darum weniger genau."}
+    - {from: 2020, to: 2020, kind: event, short: "2020: Covid-19", text: "2020 sank die Wirtschaftsleistung in der Pandemie, das Einkommen mit Beiträgen stieg weiter. Darum war der Anteil in diesem Jahr höher."}
   sources: [bsv_svs_2026_rahmendaten, bfs_bip_lange_serie]
   words: [
     AHV-pflichtiges Einkommen, Lohnsumme, AHV-Lohnsumme, Beitragsbasis, Wirtschaftsleistung, Bruttoinlandprodukt, BIP, Wirtschaft, Wachstum, Lohnanteil,
@@ -53,6 +61,8 @@ about:
   see_also: [alle-lohnbeitraege, ausgaben-und-wirtschaft, beitragszahlende]
 holds:
   - {above: anteil, than: 40, from: 1960}
+  - {rises: einkommen, from: 2019, to: 2020}
+  - {falls: bip, from: 2019, to: 2020}
 checks:
   - {of: einkommen, year: 2025, value: 454171, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, S. 91"}
   - {of: einkommen, year: 2000, value: 246135, within: 0.01, source: "BSV, Sozialversicherungsstatistik 2026, S. 91"}
