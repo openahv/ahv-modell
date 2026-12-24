@@ -12,9 +12,9 @@ abschnitte: zu
 @zu <p class="vorspann">OpenAHV ist ein offenes, prüfbares Modell der AHV-Finanzen von [[j base_year]] bis [[j last_year]]. Jede Zahl lässt sich bis zu ihrer Quelle zurückverfolgen, jede Annahme ist begründet und veränderbar, und der Quellcode wird mit der Veröffentlichung des Repos offengelegt.</p>
 
 @mit <ul class="kacheln">
-@mit <li class="kachel"><h2 class="p-tile-title">Unabhängig</h2><p>Keine Bindung an eine Partei, einen Verband oder eine Firma. Keine Seite der Bundesverwaltung. Niemand kann einen besseren Platz für einen Vorschlag kaufen.</p></li>
-@mit <li class="kachel"><h2 class="p-tile-title">Was wir nicht tun</h2><p>Wir empfehlen keinen Vorschlag, vergeben keine Noten und zeigen keine Rangliste. Wir beraten niemanden zur eigenen Rente.</p></li>
-@mit <li class="kachel"><h2 class="p-tile-title">Wie wir arbeiten</h2><p>Das Modell und die Seite entstehen mit Hilfe von KI. Ein Mensch entscheidet, was erscheint. Meldungen liest immer ein Mensch.</p></li>
+@mit <li class="kachel"><p class="p-tile-title">Unabhängig</p><p>Keine Bindung an eine Partei, einen Verband oder eine Firma. Keine Seite der Bundesverwaltung. Niemand kann einen besseren Platz für einen Vorschlag kaufen.</p></li>
+@mit <li class="kachel"><p class="p-tile-title">Was wir nicht tun</p><p>Wir empfehlen keinen Vorschlag, vergeben keine Noten und zeigen keine Rangliste. Wir beraten niemanden zur eigenen Rente.</p></li>
+@mit <li class="kachel"><p class="p-tile-title">Wie wir arbeiten</p><p>Das Modell und die Seite entstehen mit Hilfe von KI. Ein Mensch entscheidet, was erscheint. Meldungen liest immer ein Mensch.</p></li>
 @mit </ul>
 
 ## Herausgeber und Kontakt

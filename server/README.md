@@ -50,7 +50,7 @@ Beispiele neu.
 | `src/plattform/` | Datenbank, Mail, KI, Uhr, Zufall, geplante Aufgaben. **Nur hier steht etwas von Cloudflare** |
 | `src/kern/` | Wer fragt, was darf die Person, Grenzen, Protokoll, Löschliste |
 | `src/konten/`, `dokumente/`, `notizen/`, `oeffentlich/`, `ergebnisse/`, `grafiken/`, `chat/`, `meldungen/`, `verwaltung/` | Die Bausteine. Jeder beantwortet die Aufrufe mit seinem Namen in `x-part` |
-| `werkzeuge/` | Ableitung der Aufrufe, erfundene Beispiele |
+| `werkzeuge/` | Ableitung der Aufrufe, erfundene Beispiele, Ausliefern |
 | `tests/` | Je Ordner von `src/` einer, dazu `hilfe/` mit einem ganzen Server im Speicher |
 
 ## Wie eine Anfrage läuft
@@ -153,7 +153,8 @@ Was andere sehen, liest der Server nur aus fünf Sichten der Datenbank (`migrati
 
 - Jeder Baustein hat einen Nummernkreis: 00xx Rahmen, 01xx Konten, 02xx Dokumente und Notizen, 03xx Fassungen und Ergebnisse, 04xx Merkliste,
   05xx KI, 06xx Meldungen und Verwaltung.
-- **Solange es keine echte Datenbank gibt,** ändert man die Datei selbst. Danach kommt jede Änderung in eine neue Datei.
+- **Solange es keine echte Datenbank gibt,** ändert man die Datei selbst. Danach kommt jede Änderung in eine neue Datei. Eine ältere lokale Datenbank
+  meldet sich dann beim Start und braucht einmal `npm run dev -- --neu`.
 - Vorher und nachher laufen alle Fälle aus `tests/datenmodell/faelle.js`. Zu jeder Änderung gehört ein neuer Fall, der ohne sie scheitert.
 
 ## Ausliefern
@@ -161,3 +162,13 @@ Was andere sehen, liest der Server nur aus fünf Sichten der Datenbank (`migrati
 Vorgesehen ist ein Worker bei Cloudflare mit einer Datenbank in der EU. `wrangler.jsonc` enthält drei getrennte Umgebungen mit je eigenen
 Datenbanken: die echte Seite, eine geschützte Testumgebung und die Vorschau je Zweig. Konten, Datenbanken und geheime Werte legt ein Mensch an.
 Der Server läuft auch in Node ohne Cloudflare (`src/node.js`), ein Umzug bleibt damit möglich.
+
+Ausliefern tut immer ein Mensch, nie eine KI. Vorher prüfen kann es jeder, das lädt nichts hoch und braucht kein Konto:
+
+```bash
+npm run ausliefern -- --probe
+```
+
+`npm run ausliefern -- test --stufe 2` geht in die Testumgebung, `npm run ausliefern` ist die echte Seite. Schalter und Stufe liest der Befehl aus
+`web/site.yaml` und gibt sie dem Server mit. Er weigert sich, wenn die gebaute Seite nicht dazu passt, älter ist als der Code oder wenn etwas nicht
+festgehalten ist.

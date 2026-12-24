@@ -16,6 +16,7 @@
     "test:seiten": "node tests/browser/seiten-oeffnen.js",
     "test:gegenprobe": "node --disable-warning=ExperimentalWarning tests/datenmodell/gegenprobe.js",
     "erzeugen": "node werkzeuge/schnittstelle.js",
+    "ausliefern": "node werkzeuge/ausliefern.js",
     "pruefen": "biome check . ../web/static/js/plattform",
     "ordnen": "biome check --write . ../web/static/js/plattform"
   },

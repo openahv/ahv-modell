@@ -10,6 +10,7 @@ Jede Zahl kommt aus `run()` (Entscheide G-3.1 und G-3.6).
 uv sync                               # einmal: Umgebung mit der Gruppe «web»
 uv run python web/fetch_pyodide.py    # einmal: Laufzeit fürs Rechnen im Browser holen (23 MB, mit Prüfsummen)
 uv run python web/build.py            # Seite bauen -> web/dist/
+uv run python web/build.py --seiten index ueber    # nur diese Seiten neu, mit den Zahlen des letzten ganzen Baus, dazu Skripte und Stile
 uv run python web/serve.py            # http://127.0.0.1:8137/
 ```
 

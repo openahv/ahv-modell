@@ -71,9 +71,8 @@ test("Team: die Verwaltung steht da, ein öffentliches Profil nicht", async () =
 test("der Server schweigt: Nichts wartet auf ihn, und nichts Falsches steht da", async () => {
   rememberSignIn(true);
   answer = () => new Promise(() => {});
-  const before = performance.now();
-  await openPage();
-  assert.ok(performance.now() - before < 500, "die Seite wartet nicht");
+  const outcome = await Promise.race([openPage().then(() => "fertig"), pause(500).then(() => "wartet")]);
+  assert.equal(outcome, "fertig", "die Seite wartet auf den Server");
   assert.equal(byId("p-sign-in").hidden, true, "vielleicht ist jemand angemeldet, darum noch kein «Anmelden»");
   assert.equal(byId("p-account").hidden, true);
   assert.equal(byId("p-help").hidden, false);
