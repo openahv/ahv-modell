@@ -106,6 +106,7 @@ const until = async (holds, what = "ist nicht eingetreten") => {
 const button = (host, label) => [...host.querySelectorAll("button")].find((one) => one.textContent.trim() === label);
 const AGE_66 = { reference_age_men: { value: 66, from: 2030 }, reference_age_women: { value: 66, from: 2030 } };
 const VAT = { vat_ahv_standard_rate_points: { value: 2.4, from: 2035 } };
+const LESS_VAT = { vat_ahv_standard_rate_points: { value: 2.1, from: 2035 } }; // was einmal gerechnet ist, weiss der Browser noch. Darum ein anderer Wert
 const cells = (card) =>
   [...card.querySelectorAll(".q-table tbody tr")].map((row) => [...row.children].map((cell) => cell.textContent.replace(/\u00a0/g, " ")));
 
@@ -169,13 +170,13 @@ test("alles andere rechnet das Modell im Browser, und erst danach steht eine Zah
 test("auf dem Telefon fragt die Seite, bevor sie das Modell lädt, und nennt die Grösse", async () => {
   // Das Modell der vorigen Prüfung ist noch geladen. Wer mitten im Rechnen abbricht, hat danach keines mehr.
   model.silent = true;
-  const stopped = await open(VAT);
+  const stopped = await open(LESS_VAT);
   await until(() => model.asked.length === 1);
   button(stopped, "Abbrechen").click();
   await until(() => button(stopped, "Laden und rechnen"));
   Object.assign(model, { silent: false, breaks: true });
   isPhone = true;
-  const card = await open(VAT);
+  const card = await open(LESS_VAT);
   assert.ok(card.textContent.includes("höchstens 33 MB"));
   assert.equal(card.querySelectorAll(".q-table").length, 0);
   button(card, "Laden und rechnen").click();
