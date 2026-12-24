@@ -524,6 +524,10 @@ def catalog_target(name: str) -> str:
     return "index.html" if name == "README.md" else name[:-3] + ".html"
 
 
+CATALOG_TEMPLATE = "vorlage.md"
+"""The pattern for new decisions: a tool for whoever writes one, not a page for readers."""
+
+
 def rewrite_catalog_links(rendered: str, repo_url: str, report: MethodReport | None = None) -> str:
     """Links between catalog pages stay inside the website, other files point to the repo.
 
@@ -536,7 +540,7 @@ def rewrite_catalog_links(rendered: str, repo_url: str, report: MethodReport | N
             return match.group(0)
         file, _, fragment = link.partition("#")
         suffix = f"#{fragment}" if fragment else ""
-        if "/" not in file and file.endswith(".md"):
+        if "/" not in file and file.endswith(".md") and file != CATALOG_TEMPLATE:
             if not (CATALOG_DIR / file).is_file():
                 raise BuildError(f"Katalog: Verweis auf «{file}», die Datei fehlt")
             return f'href="{catalog_target(file)}{suffix}"'
@@ -1296,13 +1300,14 @@ CHANGELOG_FILE_LINK = re.compile(r"\]\((?!https?:|#)([^)\s]+)\)")
 def changes_html(repo_url: str, all_label: str) -> str:
     """The change log of the repository (``CHANGELOG.md``) as one section per version.
 
-    The newest version stands first and is open. Of every version the page shows what matters
-    most, the text before its first heading; all the rest is folded under ``all_label``. Links to
-    decisions lead to the pages of the catalog; the text is the one of the file, so the page cannot
-    differ from it.
+    The newest version is open; what is not yet part of a version stands folded above it. Of every
+    version the page shows what matters most, the text before its first heading; all the rest is
+    folded under ``all_label``. Links to decisions lead to the pages of the catalog; the text is the
+    one of the file, so the page cannot differ from it.
     """
     source = CHANGELOG_FILE.read_text(encoding="utf-8")
     versions = re.split(r"(?m)^## ", source)[1:]
+    newest = next(place for place, text in enumerate(versions) if re.match(r"\[\d", text))
     blocks = []
     for position, text in enumerate(versions):
         title, _, body = text.partition("\n")
@@ -1324,7 +1329,7 @@ def changes_html(repo_url: str, all_label: str) -> str:
         folded = f'<details class="technisch">{summary}{rest}</details>' if heading else ""
         rendered = first + folded
         label = html.escape(re.sub(r"[\[\]]", "", title))
-        opened = " open" if position == 0 else ""
+        opened = " open" if position == newest else ""
         blocks.append(
             f'<details class="aenderung"{opened}><summary>{label}</summary>{rendered}</details>'
         )
@@ -1606,6 +1611,8 @@ def build_catalog(site: Site, dist: Path, report: MethodReport | None = None) ->
     topics = catalog_topics()
     problems: list[str] = []
     for source in sorted(CATALOG_DIR.glob("*.md")):
+        if source.name == CATALOG_TEMPLATE:
+            continue
         text = source.read_text(encoding="utf-8")
         fields = {"title": page_title(source), "script": "seite"}
         target = f"{CATALOG_FOLDER}/{catalog_target(source.name)}"
@@ -2618,7 +2625,7 @@ def parameter_sections(parameters: dict[str, Any]) -> list[dict[str, Any]]:
     """The parameters in the sections of the parameter file, in its order.
 
     ``parameters/base.yaml`` groups its parameters under comment headings between two lines of
-    ``=``; the first line between them is the title. The page «Annahmen und Quellen» shows the
+    ``=``; the first line between them is the title. The page «Womit das Modell rechnet» shows the
     same groups. A heading names the module and
     the decisions for readers of the file («Modul C: … (Entscheide C-4.1 bis C-4.5)»); the page
     shows its subject only.
@@ -2801,6 +2808,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
             **read_yaml(SLIDERS_FILE),
             "without_effect": data["sliders_without_effect"],
             "real_returns": web_export.default_pot_returns(),
+            "measured_start": web_export.measured_start_levels(),
             "examples": [
                 {"id": example["id"], "address": example["address"].partition("#")[2]}
                 for example in examples(site)
@@ -2819,7 +2827,7 @@ def write_data(site: Site, dist: Path, runs: list[web_export.SiteRun]) -> None:
     for name, content in files.items():
         (folder / name).write_text(to_json(content), encoding="utf-8", newline="\n")
     (folder / "annahmenblatt.csv").write_text(
-        web_sheet.sheet_csv(sheet), encoding="utf-8", newline="\n"
+        web_sheet.sheet_csv(sheet), encoding=web_export.CSV_ENCODING, newline="\n"
     )
     web_export.write_yearly_tables(folder, runs)
     web_export.write_past_tables(folder, data["observed"], data["back_calculation"])

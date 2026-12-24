@@ -4,7 +4,7 @@
 
 import { priceToggle } from "./abbildungen.js";
 import { formatNumber, formatQuantity } from "./format.js";
-import { figure } from "./grafik.js";
+import { figure, ownImageSource } from "./grafik.js";
 import { clear, el, formatParameter, laeufe, openWoher, scrollToPart, t, texts, valueAt } from "./kern.js";
 
 const POTS = ["birth_capital", "solidarity_fund"];
@@ -116,6 +116,7 @@ function potBox(name) {
         controls: [priceToggle(state, () => redraw())],
         build,
         notes: () => [t("toepfe.rendite", { wert: `${formatNumber(result.pots.real_return[name] * 100, 2)} %` }), ...(name === "birth_capital" ? [t("toepfe.schwelle")] : [])],
+        imageSource: ownImageSource,
         woher: () => openWoher(`q|${name}_fund${state.prices === "2025" ? "_2025_prices" : ""}|eigen|${pot().mark_year}`, { run: result }),
       });
   }
@@ -242,6 +243,14 @@ export function potCard(id, { annahmen, shown, realReturn }) {
   const formula = el("p", { class: "topf-rechnung", "aria-live": "polite" });
   const duration = el("p", { class: "topf-rechnung", "aria-live": "polite" });
   const paidBy = el("p", { class: "topf-rechnung", "aria-live": "polite" });
+  // «Höchstens dieser Anteil der EL» ändert bei dauerhafter Auszahlung nur etwas, wenn der Topf mehr zahlen könnte (Entscheid D-6.4).
+  const limit = el("p", { class: "topf-rechnung", "aria-live": "polite" });
+  function limitText() {
+    const pot = current?.[name];
+    if (!pot?.payout_year || !pot.lasting) return t("topfkarte.grenze");
+    const words = { jahr: pot.payout_year, anteil: percent(pot.covered) };
+    return t(pot.covered < shown(key("payout_share")) - 1e-6 ? "topfkarte.grenze_ohne_wirkung" : "topfkarte.grenze_wirkt", words);
+  }
   const rows = {};
   const show = (part) => formatParameter(annahmen.parameters[key(part)], shown(key(part)));
   const jump = el("button", { type: "button", class: "knopf-leise topf-zeigen", hidden: true, onclick: () => showPot(name) }, t("topfkarte.zeigen"));
@@ -253,7 +262,7 @@ export function potCard(id, { annahmen, shown, realReturn }) {
       const groups = GROUPS.map(([group, parts]) => {
         const nodes = parts.filter((part) => byKey[key(part)]).map((part) => (rows[part] = row(byKey[key(part)])));
         if (!nodes.length) return null;
-        return el("div", { class: "topf-gruppe" }, el("h4", {}, t(`topfkarte.gruppe.${group}`)), ...nodes, { rendite: formula, dauer: duration, zahler: paidBy }[group] ?? null);
+        return el("div", { class: "topf-gruppe" }, el("h4", {}, t(`topfkarte.gruppe.${group}`)), ...nodes, { rendite: formula, dauer: duration, zahler: paidBy, auszahlung: limit }[group] ?? null);
       });
       return el("div", { class: "karte-einstellungen" }, groups);
     },
@@ -262,8 +271,11 @@ export function potCard(id, { annahmen, shown, realReturn }) {
       const real = realReturn(name);
       const words = { nominal: show("nominal_return"), teuerung: show("inflation"), kosten: show("cost_rate") };
       formula.textContent = real === null ? t("topfkarte.rechnung_wartet") : t("topfkarte.rechnung", { ...words, real: `${formatNumber(real * 100, 2)} %` });
-      duration.textContent = DURATIONS[name](current?.[name]);
+      const nothing = Boolean(rows.payout_share) && shown(key("payout_share")) === 0; // der Topf zahlt dann nichts aus
+      duration.textContent = nothing ? t("topfkarte.dauer_topf_null") : DURATIONS[name](current?.[name]);
       paidBy.textContent = current?.[name] ? bearers(current[name]) : t("topfkarte.zahler_wartet");
+      limit.hidden = !rows.payout_share || shown(key("lasting_payout")) !== 1 || nothing;
+      if (!limit.hidden) limit.textContent = limitText();
       if (rows.in_federal_base) rows.in_federal_base.hidden = shown(key("financed_by_ahv")) !== 1;
     },
   };

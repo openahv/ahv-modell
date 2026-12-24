@@ -689,7 +689,7 @@ wachsen ohne Obergrenze. In der Sensitivität wirkt
   und 36 Prozent). Mit den Anteilen 2040 läge er leicht höher (rund 0,415 statt 0,408 Prozent).
 - **Hinterlassenenrenten** folgen im Modell der Minimalrente, nicht der Neurente. Nach dem Gesetz hängen
   sie an der Rente der verstorbenen Person (Art. 36 und 37 AHVG); mit der Neurente
-  lägen die Ausgaben 2130 höchstens wenige Zehntelprozent höher. Die Kinderrenten folgen der Neurente der Männer (Art. 35^ter^ AHVG,
+  lägen die Ausgaben 2130 höchstens wenige Zehntelprozent höher. Die Kinderrenten folgen der Neurente der Männer (Art. 35ter AHVG,
   [Entscheid C-2.10](../entscheidungen/C-2-hinterlassenen-und-kinderrenten.md#c-2-10)).
 
 ### Zerlegung und Wertung {#sec-streit-zerlegung}

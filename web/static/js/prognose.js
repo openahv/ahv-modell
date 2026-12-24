@@ -6,7 +6,7 @@
 
 import { lawText, stageText } from "./beschreibung.js";
 import { pointsOf, settingOfPoints, settingOfStages, stagesOf, startFlag } from "./einstellung.js";
-import { decimalsOf, formatNumber, formatSigned, parseNumber } from "./format.js";
+import { decimalsOf, formatNumber, formatSigned, parseNumber, yearToUse } from "./format.js";
 import { ticksFor } from "./grafik.js";
 import { clear, el, formatParameter, laeufe, parameterDisplay, t, valueAt } from "./kern.js";
 import { currentRange } from "./zeitraum.js";
@@ -637,6 +637,13 @@ export function createForecast(ctx, id) {
 
   const rowBox = el("ol", { class: "prognose-zeilen" });
   const message = el("p", { class: "regler-stand", "aria-live": "polite" });
+  // Was an einer Eingabe nicht galt, steht unter den Zeilen, bis die Karte etwas anderes zeigt.
+  const shownSetting = () => JSON.stringify([raw(id) ?? null, follow ? (raw(follow) ?? null) : null]);
+  let saidFor = null;
+  function say(text) {
+    message.textContent = text;
+    saidFor = text ? shownSetting() : null;
+  }
   let rows = [];
   let signature = null;
   let wantedFocus = null; // Jahr der Zeile, die nach dem Neuzeichnen den Fokus bekommt
@@ -664,12 +671,19 @@ export function createForecast(ctx, id) {
     const note = el("span", { class: "klein" });
     const rest = ctx.complement ? el("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": t("karte.anteil_eingabe", { name: t(ctx.complement.second) }) }) : null;
 
+    // Solange jemand tippt, bleibt das Feld, wie es ist. Nach der Eingabe steht darin, womit gerechnet wird, auch wenn der Cursor noch dort ist.
+    const typing = new Set();
+    for (const input of [year, field, rest]) input?.addEventListener("input", () => typing.add(input));
+    const busy = (input) => typing.has(input) && document.activeElement === input;
+
     const typed = (input, convert = (value) => value) => {
       const value = round(convert(parseNumber(input.value) / display.factor));
       const good = Number.isFinite(value) && value >= min && value <= max;
       input.setAttribute("aria-invalid", String(!good));
-      message.textContent = good ? "" : t(Number.isFinite(value) ? "problem.outside_range" : "problem.not_a_number", { parameter: entry.label, min: formatParameter(entry, min), max: formatParameter(entry, max) });
-      if (good) setItem(place, { level: value });
+      say(good ? "" : t(Number.isFinite(value) ? "problem.outside_range" : "problem.not_a_number", { parameter: entry.label, min: formatParameter(entry, min), max: formatParameter(entry, max) }));
+      if (!good) return;
+      typing.delete(input);
+      setItem(place, { level: value });
     };
     range.addEventListener("input", () => setItem(place, { level: Number(range.value) }, true));
     range.addEventListener("change", () => ctx.settle?.());
@@ -677,11 +691,12 @@ export function createForecast(ctx, id) {
     rest?.addEventListener("change", () => typed(rest, (value) => 1 - value));
     year.addEventListener("change", () => {
       const [from, to] = yearLimits(items(), place);
-      const wanted = Math.round(Number(year.value));
-      const good = Number.isFinite(wanted) && wanted >= from && wanted <= to;
-      message.textContent = good ? "" : t("prognose.jahr_bereich", { von: from, bis: to });
-      setItem(place, { year: Number.isFinite(wanted) ? clamp(wanted, from, to) : now().year });
+      const used = yearToUse(year.value, from, to, now().year);
+      const told = String(used) === year.value.trim() ? "" : t("prognose.jahr_bereich", { von: from, bis: to, jahr: used });
+      typing.delete(year);
+      setItem(place, { year: used });
       drawRows();
+      say(told);
     });
     pace?.addEventListener("change", () => {
       const list = stages();
@@ -705,13 +720,13 @@ export function createForecast(ctx, id) {
       update(item) {
         node.classList.toggle("eigen", item.own);
         year.disabled = item.fixed;
-        if (document.activeElement !== year) year.value = item.year;
+        if (!busy(year)) year.value = item.year;
         range.value = item.level;
-        if (document.activeElement !== field) {
+        if (!busy(field)) {
           field.value = formatParameter(entry, item.level, false);
           field.removeAttribute("aria-invalid");
         }
-        if (rest && document.activeElement !== rest) rest.value = formatParameter(entry, round(1 - item.level), false);
+        if (rest && !busy(rest)) rest.value = formatParameter(entry, round(1 - item.level), false);
         if (pace) pace.value = String(Math.max(0, PER_YEAR.indexOf(item.per_year)));
         const removable = law ? changedHere() : item.own;
         remove.hidden = !removable;
@@ -774,7 +789,7 @@ export function createForecast(ctx, id) {
     const bsv = facts?.bsv && !facts.bsv.same ? facts.bsv : null;
     const bsvAt = (year) => (year === 2030 ? bsv.mean.values[state.scenario] : bsv.values[state.scenario][bsv.years.indexOf(year)]);
     clear(views).append(
-      el("h4", {}, t(law ? "prognose.vergleich_gesetz" : "prognose.vergleich")),
+      el("h4", {}, t(!law ? "prognose.vergleich" : ctx.readonly ? "prognose.vergleich_reform" : "prognose.vergleich_gesetz")),
       el(
         "table",
         { class: "prognose-tabelle" },
@@ -856,6 +871,7 @@ export function createForecast(ctx, id) {
       if (box.clientWidth) drawChart();
       return;
     }
+    if (saidFor !== null && saidFor !== shownSetting()) say("");
     drawPicks();
     drawRows();
     drawViews();

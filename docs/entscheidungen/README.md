@@ -51,7 +51,8 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 - **EDI:** Eidgenössisches Departement des Innern; BSV und BFS gehören zu ihm.
 - **EFV:** Eidgenössische Finanzverwaltung (im Eidgenössischen Finanzdepartement EFD); publiziert unter anderem
   langfristige Perspektiven der öffentlichen Finanzen.
-- **ZAS:** Zentrale Ausgleichsstelle der AHV. **compenswiss:** Ausgleichsfonds, der das Vermögen der AHV anlegt.
+- **ZAS:** Zentrale Ausgleichsstelle der AHV. **compenswiss:** Anstalt des Bundes, die das Geld des AHV-Fonds verwaltet
+  und anlegt.
 - **ESTV:** Eidgenössische Steuerverwaltung. **SEM:** Staatssekretariat für Migration. **SECO:** Staatssekretariat für
   Wirtschaft. **UNO:** Vereinte Nationen (Bevölkerungsprojektionen zum Vergleich).
 - **EGMR:** Europäischer Gerichtshof für Menschenrechte in Strassburg.
@@ -72,6 +73,12 @@ Die Grundsätze des Projekts stehen in den Entscheiden der Gruppe
 
 - **Rentensumme:** alle Renten einer Art in einem Jahr, in Millionen Franken. **Minimalrente:** kleinste volle
   Altersrente; das Modell misst Rentenhöhen in Minimalrenten.
+- **Mischindex:** Mass, mit dem die Renten steigen: das Mittel aus der Entwicklung der Löhne und der Preise, je zur
+  Hälfte. **Vorbezug:** Bezug der Altersrente vor dem Referenzalter, dafür ist sie lebenslang tiefer.
+- **Schuldzins:** Zins, den das Modell rechnet, wenn im Fonds kein Geld mehr angelegt ist und die AHV sich Geld leihen
+  müsste.
+- **Monte-Carlo-Simulation:** Das Modell rechnet viele Male, und jedes Mal fallen Geburten, Löhne oder Renditen zufällig
+  anders aus. So zeigt sich, wie weit die Ergebnisse auseinanderliegen können.
 - **Treiber:** Grösse, mit der ein Posten fortgeschrieben wird (z. B. die Zahl der Todesfälle für die Witwenrenten).
 - **Parameter:** ein Wert, den das Modell liest, mit Quelle, Einheit und Begründung (`parameters/base.yaml`).
   **Zeitpfad:** Werte eines Parameters für einzelne Stützjahre, dazwischen linear.

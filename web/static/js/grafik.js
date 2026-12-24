@@ -2,9 +2,10 @@
 // Die Grafik zeichnet Zahlen, die das Modell gerechnet hat; sie rechnet nur Bildschirmpunkte.
 // Bedienung: Maus, Finger und Tastatur (Pfeiltasten wählen das Jahr); jede Grafik gibt es als Tabelle.
 
-import { formatAxis, formatNumber, formatQuantity } from "./format.js";
+import { saveImage } from "./bild.js";
+import { CSV_MARK, formatAxis, formatDate, formatNumber, formatQuantity, today } from "./format.js";
 import { zoneOf } from "./herkunft.js";
-import { clear, el, t, texts } from "./kern.js";
+import { clear, el, stand, t, texts } from "./kern.js";
 import { csvOf, shownSeries, valueOf, yearsOf } from "./zeitreihen.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -488,15 +489,27 @@ function drawLayers(root, layers, years, x, y, marked) {
   }
 }
 
-// Dieselben Zahlen als Tabelle: bei kurzen Zeiträumen jedes Jahr, sonst jedes fünfte und das letzte.
+// Dieselben Zahlen als Tabelle: bei kurzen Zeiträumen jedes Jahr, sonst jedes fünfte und das letzte. Was sie zeigt, steht darüber und nicht
+// in der Tabelle: Ist sie breiter als der Platz, würde der Text sonst abgeschnitten.
+let tableCount = 0;
 export function dataTable(config) {
+  tableCount += 1;
+  const id = `tabelle-text-${tableCount}`;
+  const frame = el("div", { class: "tabellenrahmen", tabindex: 0, role: "group", "aria-labelledby": id }, numbersOf(config, id));
+  const hint = el("p", { class: "klein tabelle-hinweis", hidden: true }, t("grafik.tabelle_schieben"));
+  new ResizeObserver(() => {
+    hint.hidden = frame.scrollWidth <= frame.clientWidth + 1;
+  }).observe(frame);
+  return el("div", {}, el("p", { class: "tabelle-text", id }, summaryOf(config)), hint, frame);
+}
+
+function numbersOf(config, id) {
   const every = config.to - config.from <= 20 ? 1 : 5;
   const years = yearsOf(config).filter((year) => (year - config.from) % every === 0 || year === config.to);
   const series = shownSeries(config);
   return el(
     "table",
-    { class: "tabelle-daten" },
-    el("caption", {}, summaryOf(config)),
+    { class: "tabelle-daten", "aria-describedby": id },
     el("thead", {}, el("tr", {}, el("th", { scope: "col" }, t("grafik.jahr")), series.map((one) => el("th", { scope: "col", class: "z" }, one.legend ?? one.label)))),
     el(
       "tbody",
@@ -515,12 +528,41 @@ export function dataTable(config) {
 
 // Gibt einen Text als Datei zum Speichern: Die Datei entsteht im Browser, nichts wird geladen.
 function saveText(name, content) {
-  const address = URL.createObjectURL(new Blob([content], { type: "text/csv;charset=utf-8" }));
+  const address = URL.createObjectURL(new Blob([CSV_MARK, content], { type: "text/csv;charset=utf-8" }));
   const link = el("a", { href: address, download: name, hidden: true });
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(address), 1000);
+}
+
+// Woher ein Bild kommt: die veröffentlichte Rechnung oder die eigene Berechnung einer Person.
+const imageSource = () => t("grafik.bildquelle", { version: stand.version, stand: stand.commit_short, quellen_bis: stand.sources_until });
+export const ownImageSource = () => t("vortrag.bildquelle", { version: stand.version, datum: formatDate(today()) });
+
+// Die Grafik als Bild, eigens gezeichnet in fester Breite: Auf dem Handy fehlen an den Linien sonst die Namen.
+const IMAGE_HEIGHT = 440;
+async function savePicture(host, spec, heading) {
+  const stage = el("div", { class: "bild-buehne", "aria-hidden": "true" });
+  host.append(stage);
+  const config = { ...spec.build(), height: IMAGE_HEIGHT };
+  const drawing = lineChart(stage, () => config);
+  try {
+    const picture = stage.querySelector("svg");
+    // Die Namen der Linien stehen im Bild. Was die übrigen Zeichen heissen, sagt auf der Seite die Legende, im Bild der Text darunter.
+    const series = shownSeries(config);
+    const signs = [
+      ...(config.marks ?? []).map((mark) => t("grafik.bild_marke", { name: mark.label })),
+      series.some((one) => one.half) ? t("grafik.bild_band") : null,
+      series.some((one) => one.fan) ? `${t("faecher.legende")}.` : null,
+      series.some((one) => one.bsv || one.earlier) ? t("grafik.bild_bsv") : null,
+      series.some((one) => one.back) ? t("grafik.bild_rueck") : null,
+    ].filter(Boolean);
+    if (picture) await saveImage(picture, { title: spec.title(config), subtitle: spec.subtitle(config), source: [...signs, spec.imageSource?.() ?? imageSource()].join(" "), name: `openahv-${spec.id}-${config.from}-${config.to}`, heading });
+  } finally {
+    drawing.remove();
+    stage.remove();
+  }
 }
 
 // Schalter mit zwei oder drei Möglichkeiten (Optionsfelder, mit Tastatur bedienbar).
@@ -583,7 +625,8 @@ function zoneSwatch(kind) {
 
 // Rahmen einer Abbildung. spec: { id, number, title, subtitle, controls: [Knoten], range: Knoten,
 //   build(): config, keyFigures: (config) => [Knoten], notes: () => [Text oder Knoten],
-//   woher: () => void, box: { node, update(config) } (Infobox unter den Kennzahlen),
+//   woher: () => void, imageSource: () => Text oder null (Quelle im gesicherten Bild; ohne Text die der veröffentlichten Rechnung),
+//   box: { node, update(config) } (Infobox unter den Kennzahlen),
 //   compact: true (Rechner: auch Lesesatz und Werkzeuge stehen unter «Mehr zu dieser Grafik») }.
 //   Sichtbar sind Titel, Zeitraum, Linien, Legende und Lesesatz; Vergleichsreihen, Herkunft der Jahre, Kennzahlen und
 //   Hinweise stehen darunter zum Aufklappen. Gibt { refresh } zurück.
@@ -592,7 +635,7 @@ export function figure(host, spec) {
   const chartBox = el("div", { class: "grafik" });
   const legend = el("ul", { class: "legende" });
   const zoneLegend = el("ul", { class: "legende legende-herkunft", "aria-label": t("grafik.herkunft") });
-  const tableBox = el("div", { class: "tabellenrahmen", hidden: true });
+  const tableBox = el("div", { class: "tabelle-feld", hidden: true });
   const tableButton = el("button", { type: "button", class: "link-knopf", "aria-expanded": "false" }, t("grafik.als_tabelle"));
   const title = el("h3", { class: "abbildung-titel", id: titleId });
   const subtitle = el("p", { class: "abbildung-untertitel" });
@@ -652,7 +695,9 @@ export function figure(host, spec) {
     const config = spec.build();
     saveText(`openahv-${spec.id}-${config.from}-${config.to}.csv`, csvOf(config, { year: t("grafik.jahr"), unit: t(`rohwert.${config.unit}`) }));
   });
-  tools.append(csvButton);
+  const imageButton = el("button", { type: "button", class: "link-knopf", onclick: () => savePicture(host, spec, title) }, t("grafik.bild"));
+  tools.append(imageButton, csvButton);
+  named.push([imageButton, () => "grafik.bild"]);
   named.push([tableButton, () => (tableBox.hidden ? "grafik.als_tabelle" : "grafik.tabelle_zu")]);
   if (woherButton) named.push([woherButton, () => "grafik.woher"]);
   named.push([csvButton, () => "grafik.csv"]);
