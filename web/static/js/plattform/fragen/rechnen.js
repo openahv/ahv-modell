@@ -5,17 +5,17 @@
 
 import { describeSettings, idOfSetting } from "../../beschreibung.js";
 import { isTarget, settingOfPoints, settingOfStages, writeSettings } from "../../einstellung.js";
-import { formatQuantity } from "../../format.js";
+import { formatQuantity, formatSigned } from "../../format.js";
 import { laeufe, numberButton, stand, texts, t as words } from "../../kern.js";
 import { Rechenkern } from "../../rechenkern.js";
 import { enoughSentence } from "../../reicht.js";
 import { readResult, resultKey, writeResult } from "../../speicher.js";
 import { createPrepared } from "../../vorab.js";
-import { cardEffect } from "../../wirkung.js";
 import { SHORT_RANGE } from "../../zeitraum.js";
 import { clear, closePanel, el, icon } from "../bausteine.js";
 import { loadData } from "../daten.js";
 import { loadSite } from "./modell.js";
+import { linkTo } from "./suchlogik.js";
 
 const STEPS = ["laufzeit", "pakete", "modell", "prueft"]; // so meldet rechen-worker.js, wie weit es ist
 const MOST_YEARS = 4;
@@ -98,6 +98,28 @@ function settingsOf(values, parameters) {
   return Object.fromEntries(Object.entries(values).map(([id, wanted]) => [id, formOf(id, wanted)]));
 }
 
+const table = (caption, columns, rows) =>
+  el(
+    "table",
+    { class: "q-table" },
+    caption,
+    el(
+      "thead",
+      {},
+      el(
+        "tr",
+        {},
+        el("td", {}),
+        columns.map((name) => el("th", { scope: "col" }, name)),
+      ),
+    ),
+    el(
+      "tbody",
+      {},
+      rows.map(([name, cells]) => el("tr", {}, el("th", { scope: "row" }, name), cells)),
+    ),
+  );
+
 // Der Fonds ohne und mit der Änderung, und wann das Geld aufgebraucht ist. Jede Zahl führt zu ihrer Herkunft.
 function comparison(t, { scenario, result, years }) {
   const runs = [
@@ -121,18 +143,10 @@ function comparison(t, { scenario, result, years }) {
       note && el("span", { class: "q-where" }, note),
     );
   });
-  const row = (name, cells) => el("tr", {}, el("th", { scope: "row" }, name), cells);
-  return el(
-    "table",
-    { class: "q-table" },
+  return table(
     el("caption", { class: "nur-vorlesen" }, t("lauf.tabelle")),
-    el("thead", {}, el("tr", {}, el("td", {}), el("th", { scope: "col" }, t("lauf.ohne")), el("th", { scope: "col" }, t("lauf.mit")))),
-    el(
-      "tbody",
-      {},
-      years.map((year) => row(words("kachel.fund_ratio", { jahr: year }), share(year))),
-      row(words("kachel.fund_used_up_first"), usedUp),
-    ),
+    [t("lauf.ohne"), t("lauf.mit")],
+    [...years.map((year) => [words("kachel.fund_ratio", { jahr: year }), share(year)]), [words("kachel.fund_used_up_first"), usedUp]],
   );
 }
 
@@ -147,6 +161,24 @@ async function effectsOf(core, scenario, values) {
     steps = answer.steps;
   }
   return core.wirkung(request);
+}
+
+// Die Zeilen dazu: Name im Modell und Satz der Seite «Selbst einstellen» (wirkung.js)
+const AMOUNTS = ["expenditure", "revenue_excl_capital_income", "interest", "result", "sum_result"];
+function amounts(t, { years: known, total }, years) {
+  const cellsOf = (name) =>
+    years.map((year) => {
+      const value = total.effect[`${name}_2025_prices`]?.[known.indexOf(year)] ?? null;
+      return el("td", {}, value === null ? "–" : formatSigned(value / 1000, 1));
+    });
+  return table(
+    el("caption", {}, t("lauf.franken_satz")),
+    years.map(String),
+    AMOUNTS.map((name) => [
+      name.startsWith("sum_") ? t("lauf.franken_summe", { jahr: total.since ?? years[0] }) : words(`wirkung.zeile.${name}`),
+      cellsOf(name),
+    ]),
+  );
 }
 
 // ---- Übernehmen ------------------------------------------------------------------------------------------------------------------------------------
@@ -210,14 +242,16 @@ export async function runCard(t, { scenario, values }, { page = "", years = [], 
         calculate(t, effects, {
           megabytes,
           compute: (core) => effectsOf(core, scenario, settings),
-          show: ({ effects: all }) => cardEffect(all, all.levers[0], true, [...new Set([since, soon, SHORT_RANGE])]),
+          show: ({ effects: all }) => [amounts(t, all, [...new Set([since, soon, SHORT_RANGE])])],
         }),
       { once: true },
     );
+    const enough = enoughSentence(result, settings);
+    for (const link of enough?.querySelectorAll("a") ?? []) link.href = linkTo(link.getAttribute("href")); // gilt auch von einer Seite in einem Ordner aus
     return [
       comparison(t, { scenario, result, years: shown }),
+      enough,
       el("p", { class: "klein" }, t("lauf.gerechnet", { szenario: words(`lauf.${scenario}`), version: stand.version })),
-      enoughSentence(result, settings),
       isHere || !stand.runtime_available ? null : more,
     ].filter(Boolean);
   };

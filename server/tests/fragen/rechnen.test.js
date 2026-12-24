@@ -215,6 +215,31 @@ test("auf der Seite des Rechners: «Übernehmen» stellt genau diese Regler, «R
   assert.ok(button(card, "Übernehmen"));
 });
 
+test("die Wirkung in Franken rechnet das Modell erst, wenn jemand sie aufklappt", async () => {
+  const card = await open(AGE_66);
+  const more = card.querySelector("details");
+  assert.equal(model.asked.length, 0);
+  const effect = Object.fromEntries(
+    ["expenditure", "revenue_excl_capital_income", "interest", "result", "sum_result"].map((name, i) => [
+      `${name}_2025_prices`,
+      [100 * i, 1000 * i, 2000 * i],
+    ]),
+  );
+  model.answer = { ok: true, steps: 2, effects: { years: [2030, 2040, 2070], total: { since: 2030, effect } } };
+  more.open = true;
+  more.dispatchEvent(new window.Event("toggle"));
+  await until(() => more.querySelector("table"));
+  const rows = [...more.querySelectorAll("tbody tr")].map((row) => [...row.children].map((cell) => cell.textContent));
+  assert.deepEqual(rows[3], ["Ergebnis des Jahres", "+0,3", "+3,0", "+6,0"]);
+  assert.deepEqual(rows[4], ["Fonds, seit 2030 zusammengezählt", "+0,4", "+4,0", "+8,0"]);
+  // Zwei Regler, eine Änderung: Das Modell rechnet sie zusammen.
+  assert.deepEqual(model.asked[0].groups, { reference_age_men: ["reference_age_men", "reference_age_women"] });
+  assert.deepEqual(
+    model.asked.map(({ step }) => step),
+    [0, 1, undefined],
+  );
+});
+
 test("eine Sprungmarke in der Adresse ist keine Einstellung", () => {
   assert.equal(merged("#inhalt", "x=1&v=9"), "x=1&v=9");
   assert.equal(merged("", "x=1"), "x=1");
