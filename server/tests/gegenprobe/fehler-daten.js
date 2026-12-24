@@ -65,10 +65,16 @@ export const DATA = [
   own("Löschen: die Einladung behält die Adresse", '    ["DELETE FROM invitation WHERE email = ? COLLATE NOCASE", email],\n', "", "nach dem Löschen"),
   own("Löschen: die Firma mit dem Namen bleibt", "    ...domains,\n", "", "nach dem Löschen"),
   own(
-    "Löschen: Meldungen ohne Anmeldung behalten die Adresse",
-    '    ["UPDATE ticket SET reply_email = NULL, email_confirmed_at = NULL, wants_reply = 0 WHERE reply_email = ? COLLATE NOCASE", email],\n',
+    "Löschen: Meldungen ohne Anmeldung behalten Name und Adresse",
+    "    ...emptyTicketsFrom(email), // Sie kamen ohne Anmeldung, aber mit derselben Adresse\n",
     "",
     "nach dem Löschen",
+  ),
+  own(
+    "Löschen: die eigene Einladung behält die Domain",
+    '    ["DELETE FROM invitation WHERE used_at = (SELECT created_at FROM member WHERE id = ?)", memberId],\n',
+    "",
+    "Domain der eigenen Firma",
   ),
   own("Löschen: das Cookie bleibt", "{ cookies: [noCookie()] }", "{}", "nach dem Löschen"),
   own(
@@ -328,8 +334,8 @@ export const DATA = [
   command(
     "konten",
     "Befehl: ohne Grund",
-    'if (!reason) throw new Refused("Es fehlt der Grund. Er steht',
-    'if (false) throw new Refused("Es fehlt der Grund. Er steht',
+    'if (!reason) throw new Refused("Es fehlt der Grund. Er geht',
+    'if (false) throw new Refused("Es fehlt der Grund. Er geht',
     "nur den Zugang",
   ),
   command(
@@ -542,7 +548,7 @@ export const DATA = [
   measuring("Messen: zu viel Rechenzeit fällt nicht auf", "Math.max(...all) < most / 2", "true", "merkt ein fremdes Cookie"),
   command("ablage", "Befehl: ein Speicher ohne Sperre gilt als gut", "if ((await attempt()).ok) throw", "if (false) throw", "der Speicher"),
   {
-    ...command("konten", "Befehl: bestätigt eine Person", "? OPERATOR_MAY.has(decision.decision)", "? true", "eine Person bestätigen"),
+    ...command("konten", "Befehl: bestätigt eine Person", "? ACCESS.has(decision.decision)", "? true", "eine Person bestätigen"),
     file: "src/konten/entscheide.js",
   },
 ];

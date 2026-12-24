@@ -687,6 +687,8 @@ test("jemanden sperren: suchen, Grund nennen, zweiter Faktor", async () => {
   await page.see("Private Entwürfe und Notizen sieht das Team nie.");
   await page.see("gestohlen? Zuerst «Konto sperren».");
   await page.press("Konto sperren");
+  await page.see("Er geht wörtlich in die Mail an die Person");
+  assert.equal(page.fieldOf("Grund, ohne Namen").maxLength, 400);
   await page.press("Konto sperren");
   await page.see("Bitte nennen Sie einen Grund.");
   await page.fill("Grund, ohne Namen", "Laptop gestohlen");
@@ -733,14 +735,21 @@ test("sechs Zeichen sind eine Kennung oder ein Name", async () => {
 test("das Protokoll nennt Handlung, Person und Grund in Worten", async () => {
   await admin("", { fresh: true });
   await meanwhile(TEAM, "POST", `/admin/people/${OTHER}`, { decision: "end_sessions", reason: "Gerät verloren" });
-  await meanwhile(TEAM, "PUT", "/admin/settings/on_duty", { value: OTHER });
+  await meanwhile(TEAM, "PUT", "/admin/settings/on_duty", { value: OTHER, reason: "Wochenwechsel" });
   const page = await admin("#protokoll", { keep: true });
   const rows = [...document.querySelectorAll("tbody tr")].map((row) => [...row.children].slice(1).map((cell) => cell.textContent));
   assert.deepEqual(rows.slice(0, 2), [
-    ["Beispielperson T", "Einstellung geändert", "Dienst", "Beispielperson U"],
+    ["Beispielperson T", "Einstellung geändert", "Dienst", "Beispielperson U, Wochenwechsel"],
     ["Beispielperson T", "überall abgemeldet", "Beispielperson U", "Gerät verloren"],
   ]);
   page.hides(OTHER);
+});
+
+test("die Anleitung für den Dienst ist von jedem Teil aus einen Klick weit weg", async () => {
+  await admin("#protokoll");
+  const link = await until(() => document.querySelector(".v-nav a[target=_blank]"), "Der Link fehlt");
+  assert.equal(link.getAttribute("href"), `https://github.com/beispiel/modell/blob/${"a".repeat(40)}/server/betrieb/dienst.md`);
+  assert.equal(link.textContent, "Anleitung");
 });
 
 // ---- Schalter, Stand, Einstellungen ---------------------------------------------------------------------------------------------------------
@@ -845,11 +854,15 @@ test("Dienst, Ferien und Mengen: gespeichert wird nur, was sich ändert", async 
   const names = [];
   const real = HANDLERS.setSetting;
   t.mock.method(HANDLERS, "setSetting", (request) => {
-    names.push([request.path.name, request.body.value]);
+    names.push([request.path.name, request.body.value, request.body.reason]);
     return real(request);
   });
   const page = await admin("#schalter");
   await page.fill("Vertretung", "");
+  await page.press("Speichern", 0);
+  await page.see("Bitte nennen Sie einen Grund.");
+  assert.deepEqual(names, [], "ohne Grund geht nichts hinaus");
+  await page.fill("Grund", "Wechsel");
   await page.press("Speichern", 0);
   await page.says("Gespeichert.");
   await page.fill("bis und mit", "2027-08-08");
@@ -860,21 +873,23 @@ test("Dienst, Ferien und Mengen: gespeichert wird nur, was sich ändert", async 
   await page.press("Speichern", 1);
   await page.see("Dieser Tag liegt vor dem ersten Ferientag.");
   await page.fill("Das ganze Team ist weg ab", "2027-07-20");
+  await page.fill("Grund", "Sommer");
   await page.press("Speichern", 1);
   await page.see("Ferien löschen");
   await page.fill("Antworten der KI am Tag", "500");
+  await page.fill("Grund", "Andrang");
   await page.press("Speichern", 2);
   await page.see("Das geht nicht. Bitte prüfen Sie den Wert.");
   assert.equal(page.isWrong("Antworten der KI am Tag"), true);
   await page.press("Ferien löschen");
   await page.vanishes("Ferien löschen");
   assert.deepEqual(names, [
-    ["deputy", ""],
-    ["away_from", "2027-07-20"],
-    ["away_until", "2027-08-08"],
-    ["chat_per_day", "500"],
-    ["away_from", ""],
-    ["away_until", ""],
+    ["deputy", "", "Wechsel"],
+    ["away_from", "2027-07-20", "Sommer"],
+    ["away_until", "2027-08-08", "Sommer"],
+    ["chat_per_day", "500", "Andrang"],
+    ["away_from", "", "Ferien gelöscht"],
+    ["away_until", "", "Ferien gelöscht"],
   ]);
 });
 

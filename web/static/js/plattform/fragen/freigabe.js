@@ -1,8 +1,9 @@
 // Was von einer Antwort der KI erscheinen darf. Der Browser benutzt das für jede Antwort, der Server für seine Prüfung jede Nacht und für die Messung
 // (server/src/chat/probe.js). So misst niemand etwas anderes, als die Leute sehen.
 
+import { leans, ownWords } from "./geprueft.js";
 import { yearsIn } from "./lesen.js";
-import { checkerOf, leans } from "./pruefer.js";
+import { checkerOf } from "./pruefer.js";
 
 const PRICES = /(?:Preis\p{L}*|Franken) (?:von|des Jahres|aus) \d{4}/giu;
 
@@ -49,15 +50,25 @@ export async function* released(events, about) {
   const { index, facts, places } = about;
   const check = checkerOf(about);
   const finished = finisher();
+  const shown = new Set();
   let hasGap = false; // Es fehlt schon ein Satz. Zeigt ein späterer auf ihn, sagt er vielleicht etwas anderes, als er sollte
   for await (const event of events) {
     if (event.type === "sentence") {
       const checked = check.sentence(event);
-      const isLoose = hasGap && leans(event.text);
-      if (checked.ok && !isLoose) yield { type: "sentence", parts: finished(checked.parts), places: checked.places.map((at) => places[at]) };
-      else {
+      const { own = null } = checked;
+      // Meint die KI mit zwei Sätzen denselben Satz der Seite, steht er einmal da.
+      const parts = own ? ownWords(own, { shown, asked: checked.asked }) : checked.parts;
+      if (own && !parts.length) continue;
+      // Auch ein Satz der KI mit zwei Zahlen, die beide schon dastehen, sagt nichts Neues.
+      const figures = (parts ?? []).flatMap(({ origin = "" }) => (/^[qmb]\|/.test(origin) ? [origin] : []));
+      if (!own && figures.length > 1 && figures.every((one) => shown.has(one))) continue;
+      const isLoose = !own && hasGap && leans(event.text);
+      if (parts && !isLoose) {
+        for (const one of [...(own ?? []).map(({ text }) => text), ...figures]) shown.add(one);
+        yield { type: "sentence", parts: finished(parts), places: checked.places.map((at) => places[at]) };
+      } else {
         hasGap ||= !SAYS_NOTHING.test(event.text);
-        yield { type: "held", reason: checked.ok ? "leans" : checked.reason };
+        yield { type: "held", reason: parts ? "leans" : checked.reason };
       }
     } else if (event.type === "run") {
       const checked = check.run(event);

@@ -46,10 +46,14 @@ const send = (host) => host.querySelector("form").dispatchEvent(new window.Event
 const answers = (host) => [...host.querySelectorAll(".q-talk > .q-ki")];
 const settled = (host) => until(() => answers(host).length === 1 && !answers(host)[0].hasAttribute("aria-busy"), "die Antwort wird nicht fertig");
 
+// Jemand geht ins Feld. Erst dann fragt die Seite den Server, ob die KI da ist.
+const reach = (host) => host.querySelector("input").dispatchEvent(new window.Event("focusin", { bubbles: true }));
+
 async function open({ agreed = true, ...options } = {}) {
   const host = el("div", {});
   document.body.replaceChildren(host);
   await showQuestions(host, { page: "fragen", ...options });
+  reach(host);
   await until(() => host.querySelector(".q-about").childNodes.length > 0 || play.off, "der Stand der KI fehlt");
   if (agreed && button(host, "Einverstanden und fragen")) press(host, "Einverstanden und fragen"); // im selben Fenster gilt das Ja weiter
   return host;
@@ -64,10 +68,36 @@ const talk = async (host, text) => {
 
 beforeEach(async () => {
   preview.reset();
-  Object.assign(play, { answers: [], left: null, planned: [], seen: [], off: false, provider: "cloudflare", pause: 5 });
+  Object.assign(play, { answers: [], left: null, planned: [], seen: [], standing: 0, off: false, provider: "cloudflare", pause: 5 });
   // Das Ja der vorigen Prüfung gilt nicht mehr.
   const host = await open({ agreed: false });
   if (button(host, "Nur noch suchen")) press(host, "Nur noch suchen");
+});
+
+test("das Feld steht sofort da, und ohne Klick geht nichts an den Server", async () => {
+  play.standing = 0;
+  const host = el("div", {});
+  document.body.replaceChildren(host);
+  await showQuestions(host, { page: "fragen", question: "Wann ist der AHV-Fonds leer?" });
+  assert.ok(host.querySelector("input"));
+  await until(() => host.querySelector(".q-found article"), "die Suche braucht keinen Server");
+  assert.equal(play.standing, 0);
+  assert.equal(host.querySelector(".q-about").childNodes.length, 0);
+  reach(host);
+  reach(host);
+  await until(() => button(host, "Einverstanden und fragen"), "der Hinweis auf die KI fehlt");
+  assert.equal(play.standing, 1);
+});
+
+test("schweigt der Server, stehen die Treffer trotzdem da", async () => {
+  preview.break("offline");
+  const host = el("div", {});
+  document.body.replaceChildren(host);
+  await showQuestions(host, { page: "fragen" });
+  type(host, "Rentenalter");
+  send(host);
+  await until(() => host.querySelector(".q-found li, .q-found article"), "die Suche braucht keinen Server");
+  assert.equal(host.querySelector(".q-about").childNodes.length, 0);
 });
 
 test("vor dem Ja geht keine Frage hinaus: Enter sucht nur und führt zum Knopf", async () => {

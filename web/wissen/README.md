@@ -59,7 +59,20 @@ Auf Fragen nach den eigenen Rechten antwortet die Seite nur mit der allgemeinen 
 
 Seiten der Ämter stehen dort in eigenen Worten, mit dem Tag, an dem sie jemand gelesen hat. Sie veralten. Wer eine Antwort ändert, liest zuerst die Seite nach.
 
+**Jeden Dezember alle Gesetze nachlesen.** Bei jedem steht `checked`, der letzte Tag, für den jemand den Wortlaut mit Fedlex verglichen hat. Sechzig Tage vorher warnt der Bau. Danach steht bei jedem Treffer aus diesem Gesetz, dass es sich geändert haben kann, die KI nimmt es nicht mehr, und ein Test scheitert, bis jemand nachgelesen und den Tag nachgeführt hat. Fedlex zeigt auch Fassungen, die schon beschlossen sind und erst später gelten.
+
 Kommt ein neues Gesetz, zum Beispiel mit neuen Beträgen, zuerst die Datei und `data/sources.yaml` erneuern, dann hier `source`, `stand` und den Wortlaut.
+
+Ändert sich nur ein Betrag auf einen Tag, bleibt der Rest des Artikels stehen. Der Betrag kommt unter `dated`, mit `until: 2026-12-31` für den alten und `from: 2027-01-01` für den neuen. Hat der neue schon eine eigene Datei in `data/raw/`, steht sie dort bei `source`. Was erst später gilt, nennt die KI vorher nur zusammen mit dem Jahr. Was vorbei ist, fällt am Tag danach von selbst weg. Gilt der ganze Erlass erst später, steht `from` neben `stand`.
+
+Eine Ausnahme gehört dazu, sobald ein Satz ohne sie für jemanden falsch wäre, auch wenn sie in einem anderen Absatz oder in den Übergangsbestimmungen steht. Beispiel: Das Referenzalter ist 65, für Frauen der Jahrgänge 1961 bis 1963 liegt es tiefer.
+
+## Was die KI damit macht
+
+Sie wählt aus, die Seite spricht. Zu Recht, Politik und Renten erscheint nie ein Satz der KI, sondern der Satz aus der Wissensbasis, den sie meint, mit seinen Bedingungen und beim Gesetz mit dem Artikel. Jeder Satz hier kann also allein auf einer Seite stehen. Darum:
+
+- Zeigt ein Satz auf den davor («Das gilt auch, wenn …»), steht jener automatisch dabei. Besser ist, die Sache beim Namen zu nennen.
+- Eine Ausnahme gehört in denselben Satz wie die Regel, sonst kann die Regel ohne sie erscheinen.
 
 ## Wann der Bau abbricht
 

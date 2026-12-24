@@ -9,7 +9,7 @@ import { clock, db, keyedHash, mail, random, sameText } from "../plattform/index
 import { ApiError } from "../rahmen/fehler.js";
 import { pageOf, publicUrl } from "./abruf.js";
 import { mailWorks } from "./bibliothek.js";
-import { CODE_MINUTES, cleanMail } from "./codes.js";
+import { allowMail, CODE_MINUTES, cleanMail, KEEP_CODES } from "./codes.js";
 import { isPrivateMail, rootOf } from "./domains.js";
 import { answerBy } from "./fristen.js";
 import { pageUrl } from "./mails.js";
@@ -76,24 +76,33 @@ async function linkCode(memberId) {
 // ---- Beginnen -------------------------------------------------------------------------------------------------------------------------------
 
 const wrongAddress = () => new ApiError("invalid", { field: "address" });
-const codeHash = (id, code) => keyedHash("org_mail", `${id} ${code}`);
+const codeHash = (memberId, email, code) => keyedHash("org_mail", `${memberId} ${email} ${code}`);
 
 const START = {
-  async org_email({ address, account, connection }) {
+  async org_email({ address, account, memberId, connection, later }) {
     const email = cleanMail(address ?? "");
     const domain = email.split("@")[1] ?? "";
     if (!mailWorks(email) || isPrivateMail(domain)) throw wrongAddress();
     const row = { strength: "strong", proof_domain: domain, pending_email: email };
     if (email === cleanMail(account)) return { ...row, submitted_at: clock.now() }; // Den Code von dieser Adresse hat die Person beim Eröffnen gezeigt
     const code = random.digits(6);
+    const last = await db.value(
+      "SELECT code_hash FROM verification WHERE member_id = ? AND method = 'org_email' AND pending_email = ? AND submitted_at IS NULL AND requested_at > ?",
+      memberId,
+      email,
+      clock.plus(KEEP_CODES),
+    );
+    const data = { code, purpose: "organisation", minutes: CODE_MINUTES };
     return {
       ...row,
-      code,
+      code_hash: await codeHash(memberId, email, code),
       code_expires_at: clock.plus({ minutes: CODE_MINUTES }),
-      async send() {
-        await count("mail", { address: `org ${email}`, connection, all: true });
-        await mail.send({ to: email, template: "code", data: { code, purpose: "organisation", minutes: CODE_MINUTES } });
-      },
+      allow: () => allowMail({ purpose: "organisation", email, connection, later }),
+      choose: (id) => async () => ({
+        kind: "other",
+        send: () => mail.send({ to: email, template: "code", data }),
+        renew: async () => last && db.run("UPDATE verification SET code_hash = ? WHERE id = ?", last, id),
+      }),
     };
   },
 
@@ -196,7 +205,7 @@ const CHECK = {
     // Zuerst zählen, dann vergleichen. Sonst kämen hundert Versuche in derselben Sekunde alle durch
     const left = await db.run("UPDATE verification SET code_attempts = code_attempts + 1 WHERE id = ? AND code_attempts < 5", row.id);
     if (!left) throw new ApiError("code_expired", { field: "code" });
-    if (!sameText(await codeHash(row.id, code), row.code_hash)) throw new ApiError("code_wrong", { field: "code" });
+    if (!sameText(await codeHash(row.member_id, row.pending_email, code), row.code_hash)) throw new ApiError("code_wrong", { field: "code" });
     if (row.code_expires_at <= clock.now()) throw new ApiError("code_expired", { field: "code" });
     return {};
   },
@@ -223,10 +232,10 @@ export const routes = {
     };
   },
 
-  async startVerification({ body, member, connection }) {
+  async startVerification({ body, member, connection, later }) {
     const { name, email } = await profileOf(member.id);
     if (name === NEW_NAME) throw new ApiError("invalid", { field: "display_name" }); // Zuerst der Name, denn um ihn geht es
-    const { link, send, code = null, ...begun } = await START[body.method]({ ...body, account: email, connection });
+    const { link, allow, choose, ...begun } = await START[body.method]({ ...body, account: email, memberId: member.id, connection, later });
     const id = random.id();
     const row = {
       place: null,
@@ -234,13 +243,13 @@ export const routes = {
       proof_domain: null,
       proof_url: null,
       pending_email: null,
+      code_hash: null,
       code_expires_at: null,
       ...begun,
-      code_hash: code === null ? null : await codeHash(id, code),
     };
     await count("verify", { member: member.id });
     const shown = link ? await linkCode(member.id) : null;
-    await send?.(); // Geht die Mail nicht hinaus, bleibt nichts zurück
+    const send = await allow?.(); // Geht heute keine Mail mehr hinaus, bleibt nichts zurück
     await db.batch([
       // Wer denselben Weg nochmals beginnt, ersetzt den angefangenen
       ["DELETE FROM verification WHERE member_id = ? AND status = 'pending' AND method = ? AND place IS ?", member.id, body.method, row.place],
@@ -261,6 +270,7 @@ export const routes = {
         row.submitted_at,
       ],
     ]);
+    send?.(choose(id));
     return view(await db.one("SELECT * FROM verification WHERE id = ?", id), shown);
   },
 

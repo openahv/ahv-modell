@@ -5,9 +5,10 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parse } from "yaml";
 import { personalIn } from "../../../web/static/js/plattform/fragen/persoenlich.js";
+import { promptFor } from "../../src/chat/antworten.js";
 import { db } from "../../src/plattform/index.js";
-import { advanceClock } from "../../src/plattform/uhr.js";
-import { counter, newChat, PLACES } from "./hilfe.js";
+import { advanceClock, setClock } from "../../src/plattform/uhr.js";
+import { counter, FACTS, newChat, PLACES } from "./hilfe.js";
 
 const QUESTION = "Wann ist das Geld der AHV aufgebraucht?";
 const PLAN = "FALL: frage\nSPRACHE: de\nWÖRTER: AHV-Fonds, aufgebraucht";
@@ -46,6 +47,22 @@ test("das kleine Modell ordnet ein, das kluge antwortet, und beide bekommen nur,
   assert.match(second.instruction, /reference_age_men: Rentenalter der Männer in Jahren\. Heute 65, möglich 60 bis 70, «ab» Jahr/);
   assert.match(second.instruction, /contribution_rate_employee: .*Heute 4\.35, möglich 3 bis 6/);
   assert.match(second.instruction, /Schreib immer deutsch/);
+});
+
+test("die KI weiss, welcher Tag heute ist, und liest nichts, was nicht mehr gilt", () => {
+  const law = {
+    ...PLACES["gesetz.ahvg-107"],
+    pieces: [
+      { text: "Es waren 435 Franken.", marks: [], until: "2026-12-31" },
+      { text: "Das gilt ab 1. Januar 2027:\nEs sind 444 Franken.", marks: [], since: "2027-01-01" },
+    ],
+  };
+  const read = () => promptFor({ asked: { question: QUESTION }, facts: FACTS, places: [law] }).content;
+  setClock("2026-12-31T22:30:00.000Z"); // in der Schweiz ist es halb zwölf am 31. Dezember
+  assert.match(read(), /435 Franken.*ab 1\. Januar 2027:\nEs sind 444.*Heute ist der 31\. Dezember 2026\.\n\n<frage>/s);
+  setClock("2026-12-31T23:30:00.000Z"); // und jetzt schon der 1. Januar
+  assert.match(read(), /444 Franken.*Heute ist der 1\. Januar 2027\./s);
+  assert.ok(!read().includes("435"));
 });
 
 test("nennt die Frage ein Jahr, bekommt die KI die Zahlen dieses Jahres in jedem Szenario", async () => {

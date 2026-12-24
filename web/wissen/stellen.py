@@ -83,6 +83,10 @@ class Piece:
     the text as JavaScript counts it."""
     part: str = ""
     """Part of a decision, a key of :data:`DECISION_PARTS`; empty for every other place."""
+    since: str = ""
+    """The first day the text is right («2027-01-01»), if it is not right yet or was not always."""
+    until: str = ""
+    """The last day the text is right. The reader and the AI see it only with its date."""
 
 
 @dataclass
@@ -100,6 +104,9 @@ class Place:
     """The text tells how something was before; its numbers are not those of today."""
     until: str = ""
     """The last day the text is right («2027-02-27»); the search leaves it out later."""
+    checked: str = ""
+    """The last day for which somebody compared the law it rests on. Later the page says that nobody
+    has read it again, and the AI gets it no more."""
 
 
 def fold(text: str) -> str:

@@ -126,6 +126,11 @@ export const PLACES = {
 
 const slider = (name, min, max, step, now, more = {}) => ({ name, min, max, step, now, percent: false, from: true, until: null, ...more });
 export const FACTS = {
+  changes: [
+    { since: "2027-01-01", old: 435, new: 444 },
+    { since: "2027-01-01", old: 1260, new: 1280 },
+    { since: "2027-01-01", old: 2520, new: 2560 },
+  ],
   sliders: {
     reference_age_men: slider("Rentenalter der Männer in Jahren", 60, 70, 0.25, 65),
     reference_age_women: slider("Rentenalter der Frauen in Jahren", 60, 70, 0.25, 65),

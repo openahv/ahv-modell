@@ -7,6 +7,7 @@
 
 import { fold } from "../../suchlogik.js";
 import { loadData } from "../daten.js";
+import { dayHere, isOver, isUnread, lineOf } from "./gueltig.js";
 
 // Wie viel ein Wort zählt, das nicht genau so eingetippt wurde: das Fachwort zu einem Alltagswort,
 // ein Teil eines zusammengesetzten Wortes und ein Wort mit einem Tippfehler.
@@ -223,10 +224,6 @@ function bestPossible(index, text) {
   }, 0);
 }
 
-// Der heutige Tag in der Schweiz, «2026-12-24», und ob eine Antwort dann noch gilt.
-const dayHere = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Zurich" }).format(new Date());
-const isOver = ({ until }, day) => Boolean(until) && until < day;
-
 // Begriffe stehen alle auf derselben Seite. Antworten und Karten mit Zahlen gehen gleich hier auf, auch wenn zwei zur selben Stelle führen.
 const SHARED_LINK = ["term", "answer", "number"];
 
@@ -248,11 +245,12 @@ function chartAsked(index, text) {
   return best;
 }
 
-// Die Treffer für eine Frage, höchstens `count`: [{ id, kind, page, title, sentence, link, earlier }]. Jede andere Adresse
+// Die Treffer für eine Frage, höchstens `count`: [{ id, kind, page, title, sentence, link, earlier, unread }]. Jede andere Adresse
 // kommt nur einmal vor. Passt nichts, ist die Liste leer. earlier: Die Stelle zeigt, was früher galt. kinds: nur diese
 // Arten, zum Beispiel ["chart"]. weak: auch, was nur entfernt passt. Wer es zeigt, sagt es dazu.
+// unread: Seit einem Tag hat niemand mehr das Gesetz nachgelesen, aus dem sie stammt. fresh: ohne solche.
 // Stimmt eine Antwort nur bis zu einem Tag, zum Beispiel vor einer Abstimmung, fehlt sie danach. today: heute, für Tests.
-export function hitsFor(index, question, page = "", { count = 3, kinds = null, weak = false, today = dayHere() } = {}) {
+export function hitsFor(index, question, page = "", { count = 3, kinds = null, weak = false, fresh = false, today = dayHere() } = {}) {
   const text = question.slice(0, LONGEST);
   const found = [];
   const seen = new Set();
@@ -263,20 +261,21 @@ export function hitsFor(index, question, page = "", { count = 3, kinds = null, w
     if (about ? !subject : !weak || score < LEAST_ASKING) continue;
     if (!found.length && subject < (weak ? WEAK_MATCH : LEAST_MATCH) * best) continue;
     if (kinds && !kinds.includes(place.kind)) continue;
-    if (isOver(place, today)) continue;
+    if (isOver(place, today) || (fresh && isUnread(place, today))) continue;
     if (seen.has(place.link) && !SHARED_LINK.includes(place.kind)) continue;
     seen.add(place.link);
-    const { id, kind, page: where, title, text: sentence, link, earlier = false } = place;
+    const { id, kind, page: where, title, link, earlier = false } = place;
     // Eine fertige Antwort tritt an den Platz der Stelle, aus der sie stammt. Sie sagt dasselbe kürzer und führt dorthin.
     const origin = kind === "answer" ? found.findIndex((hit) => hit.link === link && !SHARED_LINK.includes(hit.kind)) : -1;
-    found.splice(origin < 0 ? found.length : origin, 1, { id, kind, page: where, title, sentence, link, earlier });
+    const hit = { id, kind, page: where, title, sentence: lineOf(place, today), link, earlier, unread: isUnread(place, today) };
+    found.splice(origin < 0 ? found.length : origin, 1, hit);
     if (found.length === count) break;
   }
   const chart = !kinds || kinds.includes("chart") ? chartAsked(index, text) : null;
   if (!chart || found.slice(0, CHART_WITHIN).some(({ id }) => id === chart.id)) return found;
   const { id, kind, page: where, title, text: sentence, link } = chart;
   const others = found.filter((hit) => hit.id !== id);
-  others.splice(CHART_WITHIN - 1, 0, { id, kind, page: where, title, sentence, link, earlier: false });
+  others.splice(CHART_WITHIN - 1, 0, { id, kind, page: where, title, sentence, link, earlier: false, unread: false });
   return others.slice(0, count);
 }
 

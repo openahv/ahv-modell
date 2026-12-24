@@ -7,6 +7,15 @@
 #           Fassung, die heute gilt
 #   title   die Überschrift des Artikels im Gesetz
 #   table   true: Der Artikel ist eine Tabelle, hier stehen seine Werte als Sätze
+#   checked bis zu diesem Tag hat jemand den Wortlaut mit den Fassungen bei Fedlex verglichen, auch mit jenen, die schon beschlossen sind und erst später
+#           gelten. Danach sagt die Seite von selbst, dass sie ihn nicht mehr nachgelesen hat, die KI nimmt ihn nicht mehr, und ein Test verlangt das
+#           Nachlesen. Zuletzt am 24. Dezember 2026: Die Zitate ohne Datum stehen so auch in den Fassungen vom 1. Januar 2027 (AHVG, AHVV, ELG,
+#           Ausgleichsfondsgesetz) und in jenen von heute (Bundesverfassung vom 8. März 2026, Mehrwertsteuergesetz vom 31. März 2025)
+#   dated   was nur bis zu einem Tag gilt (until) oder erst ab einem Tag (from), zum Beispiel ein Betrag, der sich mit den
+#           Renten ändert. source nennt die Datei, wenn es eine andere ist. Vor und nach diesem Tag nennt die KI es nur
+#           zusammen mit dem Jahr, und ist es vorbei, fällt es von selbst weg
+#   Ein ganzer Erlass, der erst später gilt, hat from neben stand. Eine Ausnahme, die an einem Satz etwas ändert, gehört
+#   dazu, auch wenn sie in einem anderen Absatz oder in den Übergangsbestimmungen steht
 # offices   Seiten der Ämter. text sagt mit eigenen Worten, was dort steht, read_on, wann es jemand nachgelesen hat
 #
 # Ändert sich ein Gesetz: neue Datei in data/raw/ und data/sources.yaml, hier source, stand und Wortlaut nachführen.
@@ -16,6 +25,7 @@ laws:
     source: ahvg_2026
     page: https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de
     stand: 1. Januar 2026
+    checked: 2027-12-31
     articles:
       "1a":
         title: Obligatorisch Versicherte
@@ -23,6 +33,10 @@ laws:
           - "Abs. 1: Versichert nach diesem Gesetz sind:"
           - "a. die natürlichen Personen mit Wohnsitz in der Schweiz;"
           - "b. die natürlichen Personen, die in der Schweiz eine Erwerbstätigkeit ausüben;"
+          - "Abs. 2: Nicht versichert sind:"
+          - "a. ausländische Staatsangehörige, die Privilegien und Immunitäten gemäss den Regeln des Völkerrechts geniessen;"
+          - "b. Personen, die einer ausländischen staatlichen Alters- und Hinterlassenenversicherung angehören, sofern der
+            Einbezug in die Versicherung für sie eine nicht zumutbare Doppelbelastung bedeuten würde;"
       "3":
         title: Beitragspflichtige Personen
         text:
@@ -33,9 +47,12 @@ laws:
           - "Abs. 2: Von der Beitragspflicht sind befreit:"
           - "a. die erwerbstätigen Kinder bis zum 31. Dezember des Jahres, in welchem sie das 17. Altersjahr zurückgelegt
             haben;"
+          - "d. mitarbeitende Familienglieder, die keinen Barlohn beziehen, bis zum 31. Dezember des Jahres, in welchem sie
+            das 20. Altersjahr vollendet haben."
           - "Abs. 3: Die eigenen Beiträge gelten als bezahlt, sofern der Ehegatte Beiträge von mindestens der doppelten Höhe
             des Mindestbeitrages bezahlt hat, bei:"
           - "a. nichterwerbstätigen Ehegatten von erwerbstätigen Versicherten;"
+          - "b. Versicherten, die im Betrieb ihres Ehegatten mitarbeiten, soweit sie keinen Barlohn beziehen."
       "4":
         title: Bemessung der Beiträge
         text:
@@ -58,11 +75,20 @@ laws:
       "10":
         title: Beiträge der nichterwerbstätigen Versicherten
         text:
-          - "Abs. 1: Nichterwerbstätige bezahlen einen Beitrag nach ihren sozialen Verhältnissen. Der Mindestbeitrag beträgt
-            435 Franken, der Höchstbeitrag entspricht dem 50-fachen Mindestbeitrag."
+          - "Abs. 1: Nichterwerbstätige bezahlen einen Beitrag nach ihren sozialen Verhältnissen. … der Höchstbeitrag
+            entspricht dem 50-fachen Mindestbeitrag."
           - "Abs. 2: Den Mindestbeitrag bezahlen:"
           - "a. nichterwerbstätige Studierende bis zum 31. Dezember des Jahres, in welchem sie das 25. Altersjahr vollenden;"
           - "b. Nichterwerbstätige, die ein Mindesteinkommen oder andere Leistungen der öffentlichen Sozialhilfe erhalten;"
+          - "c. Nichterwerbstätige, die von Drittpersonen finanziell unterstützt werden."
+        dated:
+          - until: 2026-12-31
+            text: ["Abs. 1: Der Mindestbeitrag beträgt 435 Franken."]
+          - from: 2027-01-01
+            source: rentenanpassung_2027
+            text:
+              - "Der Mindestbeitrag … für Nichterwerbstätige nach Artikel 10 Absatz 1 AHVG wird auf 444 Franken im Jahr
+                festgesetzt."
       "13":
         title: Höhe des Arbeitgeberbeitrages
         text:
@@ -72,7 +98,13 @@ laws:
         title: Verjährung
         text:
           - "Abs. 1: Werden Beiträge nicht innert fünf Jahren nach Ablauf des Kalenderjahres, für welches sie geschuldet sind,
-            durch Erlass einer Verfügung geltend gemacht, so können sie nicht mehr eingefordert oder entrichtet werden."
+            durch Erlass einer Verfügung geltend gemacht, so können sie nicht mehr eingefordert oder entrichtet werden. In
+            Abweichung von Artikel 24 Absatz 1 ATSG endet die Verjährungsfrist für Beiträge nach den Artikeln 6 Absatz 1, 8
+            Absatz 1 und 10 Absatz 1 erst ein Jahr nach Ablauf des Kalenderjahres, in welchem die massgebende
+            Steuerveranlagung rechtskräftig wurde."
+          - "Abs. 3: Der Anspruch auf Rückerstattung zuviel bezahlter Beiträge erlischt mit Ablauf eines Jahres, nachdem der
+            Beitragspflichtige von seinen zu hohen Leistungen Kenntnis erhalten hat, spätestens aber fünf Jahre nach Ablauf
+            des Kalenderjahres, in dem die Beiträge bezahlt wurden."
       "18":
         title: Rentenberechtigung
         text:
@@ -92,6 +124,12 @@ laws:
             Abzüge und Zuschläge."
           - "Abs. 2: Der Anspruch entsteht am ersten Tag des Monats, welcher dem Erreichen des Referenzalters folgt. Er erlischt
             mit dem Tod."
+          - "Übergangsbestimmung zur AHV 21: Referenzalter der Frauen … Das Referenzalter liegt bei:"
+          - "a. 64 Jahren für Frauen bis und mit Jahrgang 1960;"
+          - "b. 64 Jahren und drei Monaten für Frauen mit Jahrgang 1961;"
+          - "c. 64 Jahren und sechs Monaten für Frauen mit Jahrgang 1962;"
+          - "d. 64 Jahren und neun Monaten für Frauen mit Jahrgang 1963;"
+          - "e. 65 Jahren für Frauen ab Jahrgang 1964."
       "23":
         title: Witwen- und Witwerrente
         text:
@@ -171,6 +209,15 @@ laws:
           - "a. wenn beide Ehegatten das Referenzalter erreicht haben;"
           - "b. wenn eine verwitwete Person das Referenzalter erreicht;"
           - "c. bei Auflösung der Ehe durch Scheidung;"
+          - "d. wenn beide Ehegatten Anspruch auf eine Rente der Invalidenversicherung haben;"
+          - "e. wenn ein Ehegatte einen Anspruch auf eine Rente der Invalidenversicherung hat und der andere Ehegatte das
+            Referenzalter erreicht."
+          - "Abs. 4: Der Teilung und der gegenseitigen Anrechnung unterliegen jedoch nur Einkommen:"
+          - "a. aus der Zeit zwischen dem 1. Januar nach Vollendung des 20. Altersjahres und dem 31. Dezember vor Eintritt des
+            Versicherungsfalles beim Ehegatten, welcher zuerst rentenberechtigt wird,"
+          - "b. aus Zeiten, in denen beide Ehegatten in der schweizerischen Alters- und Hinterlassenenversicherung versichert
+            gewesen sind."
+          - "Abs. 5: Absatz 4 ist nicht anwendbar für das Kalenderjahr, in dem die Ehe geschlossen oder aufgelöst wird."
       "29sexies":
         title: Erziehungsgutschriften
         text:
@@ -237,11 +284,16 @@ laws:
         text:
           - "Abs. 1: Personen, welche die Voraussetzungen für den Anspruch auf eine Altersrente erfüllen, können ab dem
             vollendeten 63. Altersjahr die ganze Rente oder einen Anteil zwischen 20 und 80 Prozent davon vorbeziehen."
+          - "Abs. 3: Während der Dauer des Rentenvorbezugs werden keine Kinderrenten ausgerichtet."
+          - "Abs. 4: In Abweichung von Artikel 29ter Absatz 1 ist bei einem Rentenvorbezug die Beitragsdauer nicht
+            vollständig."
       "40a":
         title: Kürzung bei Vorbezug der Altersrente
         text:
           - "Abs. 1: Die vorbezogene Altersrente wird um den versicherungsmathematischen Gegenwert der vorbezogenen Leistung
             gekürzt."
+          - "Abs. 3: Ist das massgebende durchschnittliche Jahreseinkommen tiefer als oder gleich hoch wie der Betrag der
+            vierfachen minimalen jährlichen Altersrente nach Artikel 34, so werden die Kürzungssätze um 40 Prozent reduziert."
       "40c":
         title: Kürzungssätze für Frauen der Übergangsgeneration bei der vorbezogenen Altersrente
         table: true
@@ -257,6 +309,8 @@ laws:
           - "Abs. 1: Anspruch auf eine Hilflosenentschädigung haben Personen, die ihre ganze Altersrente beziehen, oder Bezüger
             von Ergänzungsleistungen mit Wohnsitz und gewöhnlichem Aufenthalt (Art. 13 ATSG) in der Schweiz, die in schwerem,
             mittlerem oder leichtem Grad hilflos (Art. 9 ATSG) sind."
+          - "Abs. 1bis: Der Anspruch auf die Entschädigung für eine Hilflosigkeit leichten Grades entfällt bei einem Aufenthalt
+            im Heim."
           - "Abs. 2: Der Anspruch auf eine Hilflosenentschädigung entsteht am ersten Tag des Monats, in dem sämtliche
             Voraussetzungen erfüllt sind und die Hilflosigkeit schweren, mittleren oder leichten Grades ununterbrochen während
             mindestens sechs Monaten bestanden hat."
@@ -301,31 +355,47 @@ laws:
           - "Abs. 1: Dieses Gesetz tritt am 1. Januar 1948 in Kraft."
   ahvv:
     name: AHVV
-    source: ahvv_2027
+    source: ahvv_2026
     page: https://www.fedlex.admin.ch/eli/cc/63/1185_1183_1185/de
-    stand: 1. Januar 2027
+    stand: 1. Januar 2026
+    checked: 2027-12-31
     articles:
       "6quater":
         title: Beiträge der erwerbstätigen Versicherten nach Erreichen des Referenzalters
         text:
           - "Abs. 1: Vom Einkommen aus unselbstständiger Erwerbstätigkeit werden ab dem Monat, nachdem die Arbeitnehmer das
             Referenzalter nach Artikel 21 Absatz 1 AHVG erreicht haben, nur für den Teil Beiträge erhoben, der je Arbeitgeber
-            den Freibetrag von 16 800 Franken im Jahr übersteigt."
+            den Freibetrag von 16 800 Franken im Jahr übersteigt. Wird die Tätigkeit nicht während des ganzen Jahres ausgeübt
+            oder wird das Referenzalter im Laufe des Jahres erreicht, so wird der Freibetrag verhältnismässig reduziert."
           - "Abs. 2: Will ein Arbeitnehmer, dass auf dem gesamten Lohn Beiträge erhoben werden, so teilt er dies jedem
             Arbeitgeber einzeln spätestens bei der Auszahlung des ersten Lohnes nach Erreichen des Referenzalters oder des ersten
             Lohnes jedes folgenden Jahres mit."
+          - "Abs. 3: Die gewählte Beitragserhebung wird automatisch für das nächste Beitragsjahr weitergeführt, sofern der
+            Arbeitnehmer dem Arbeitgeber spätestens bei der Auszahlung des ersten Lohnes des Jahres keine Änderung mitteilt."
+          - "Abs. 4: Selbstständigerwerbende, die das Referenzalter nach Artikel 21 Absatz 1 AHVG erreicht haben, entrichten
+            ab dem Folgemonat vom Einkommen aus selbstständiger Erwerbstätigkeit nur für den Teil Beiträge, der den Freibetrag
+            von 16 800 Franken im Jahr übersteigt."
       "21":
         title: Sinkende Beitragsskala für Selbstständigerwerbende
         table: true
         text:
-          - "Beträgt das Einkommen aus selbstständiger Erwerbstätigkeit mindestens 10 300 Franken, aber weniger als 61 500
-            Franken im Jahr, so gilt ein tieferer Beitragssatz: von 4,35 Prozent für die kleinsten bis 7,55 Prozent für die
-            grössten dieser Einkommen."
+          - "Für kleinere Einkommen aus selbstständiger Erwerbstätigkeit gilt ein tieferer Beitragssatz: von 4,35 Prozent
+            für die kleinsten bis 7,55 Prozent für die grössten dieser Einkommen."
+        dated:
+          - until: 2026-12-31
+            text:
+              - "Der tiefere Beitragssatz gilt für Einkommen von mindestens 10 100 Franken, aber weniger als 60 500 Franken im
+                Jahr."
+          - from: 2027-01-01
+            source: ahvv_2027
+            text:
+              - "Der tiefere Beitragssatz gilt für Einkommen von mindestens 10 300 Franken, aber weniger als 61 500 Franken im
+                Jahr."
       "28":
         title: Bemessung der Beiträge der Nichterwerbstätigen
         text:
-          - "Abs. 1: Die Beiträge der Nichterwerbstätigen, für die nicht der jährliche Mindestbeitrag von 444 Franken (Art. 10
-            Abs. 2 AHVG) vorgesehen ist, bemessen sich aufgrund ihres Vermögens und ihres Renteneinkommens."
+          - "Abs. 1: Die Beiträge der Nichterwerbstätigen, für die nicht der jährliche Mindestbeitrag … vorgesehen ist,
+            bemessen sich aufgrund ihres Vermögens und ihres Renteneinkommens."
       "39":
         title: Nachzahlung geschuldeter Beiträge
         text:
@@ -365,12 +435,17 @@ laws:
           - "Abs. 1: Der Versicherte hat das Recht, bei jeder Ausgleichskasse, die für ihn ein individuelles Konto führt, einen
             Auszug über die darin gemachten Eintragungen unter Angabe allfälliger Arbeitgeber zu verlangen. Der Kontoauszug wird
             unentgeltlich abgegeben."
+          - "Abs. 3: Wird kein Kontenauszug oder keine Berichtigung verlangt, oder wird das Berichtigungsbegehren abgelehnt, so
+            kann bei Eintritt des Versicherungsfalles die Berichtigung von Eintragungen im individuellen Konto nur verlangt
+            werden, soweit deren Unrichtigkeit offenkundig ist oder dafür der volle Beweis erbracht wird."
 
   anpassung-2027:
     name: Verordnung über Anpassungen ab 2027
     source: rentenanpassung_2027
     page: https://www.fedlex.admin.ch/eli/oc/2026/542/de
     stand: 1. Januar 2027
+    checked: 2027-12-31
+    from: 2027-01-01
     articles:
       "2":
         title: Mindestbeitrag für Selbstständigerwerbende und Nichterwerbstätige
@@ -389,6 +464,7 @@ laws:
     source: elg_2026
     page: https://www.fedlex.admin.ch/eli/cc/2007/804/de
     stand: 1. Januar 2026
+    checked: 2027-12-31
     articles:
       "4":
         title: Allgemeine Voraussetzungen
@@ -403,11 +479,22 @@ laws:
             Schweiz aufhalten. Sie müssen sich zudem unmittelbar vor dem Zeitpunkt, ab dem die Ergänzungsleistung verlangt
             wird, während zehn Jahren ununterbrochen in der Schweiz aufgehalten haben (Karenzfrist)."
           - "Abs. 2: Für Flüchtlinge und staatenlose Personen beträgt die Karenzfrist fünf Jahre."
+          - "Abs. 3: Für Ausländerinnen und Ausländer, die gestützt auf ein Sozialversicherungsabkommen Anspruch auf
+            ausserordentliche Renten der AHV oder IV hätten, beträgt die Karenzfrist:"
+          - "c. fünf Jahre für Personen, die eine Altersrente der AHV beziehen oder das Referenzalter nach Artikel 21 Absatz 1
+            AHVG erreicht haben und deren Altersrente eine Hinterlassenenrente der AHV oder eine Rente der IV ablöst oder
+            ablösen würde;"
+          - "d. zehn Jahre für Personen, die eine Altersrente der AHV beziehen oder das Referenzalter nach Artikel 21 Absatz 1
+            AHVG erreicht haben und deren Altersrente keine Hinterlassenenrente der AHV oder Rente der IV ablöst oder ablösen
+            würde."
       "9":
         title: Berechnung und Höhe der jährlichen Ergänzungsleistung
         text:
           - "Abs. 1: Die jährliche Ergänzungsleistung entspricht dem Betrag, um den die anerkannten Ausgaben die anrechenbaren
-            Einnahmen übersteigen,"
+            Einnahmen übersteigen, mindestens jedoch dem höheren der folgenden Beträge:"
+          - "a. der höchsten Prämienverbilligung, die der Kanton für Personen festgelegt hat, die weder Ergänzungsleistungen
+            noch Sozialhilfe beziehen;"
+          - "b. 60 Prozent des Pauschalbetrages für die obligatorische Krankenpflegeversicherung"
       "11":
         title: Anrechenbare Einnahmen
         text:
@@ -433,6 +520,7 @@ laws:
     source: bv_2024
     page: https://www.fedlex.admin.ch/eli/cc/1999/404/de
     stand: 3. März 2024
+    checked: 2027-12-31
     articles:
       "99":
         title: Geld- und Währungspolitik
@@ -466,11 +554,15 @@ laws:
         title: Mehrwertsteuer
         text:
           - "Abs. 1: Der Bund kann auf Lieferungen von Gegenständen und auf Dienstleistungen einschliesslich Eigenverbrauch
-            sowie auf Einfuhren eine Mehrwertsteuer mit einem Normalsatz von höchstens 6,5 Prozent und einem reduzierten Satz
-            von mindestens 2,0 Prozent erheben."
+            sowie auf Einfuhren eine Mehrwertsteuer … erheben."
           - "Abs. 3: Ist wegen der Entwicklung des Altersaufbaus die Finanzierung der Alters-, Hinterlassenen- und
             Invalidenversicherung nicht mehr gewährleistet, so kann in der Form eines Bundesgesetzes der Normalsatz um höchstens
             1 Prozentpunkt und der reduzierte Satz um höchstens 0,3 Prozentpunkte erhöht werden."
+          - "Abs. 3bis: Zur Finanzierung der Eisenbahninfrastruktur werden die Sätze um 0,1 Prozentpunkte erhöht."
+          - "Abs. 3ter: Zur Sicherung der Finanzierung der Alters- und Hinterlassenenversicherung erhöht der Bundesrat den
+            Normalsatz um 0,4 Prozentpunkte, den reduzierten Satz und den Sondersatz für Beherbergungsleistungen um je 0,1
+            Prozentpunkte, sofern der Grundsatz der Vereinheitlichung des Referenzalters von Frauen und Männern in der Alters-
+            und Hinterlassenenversicherung gesetzlich verankert wird."
       "140":
         title: Obligatorisches Referendum
         text:
@@ -493,6 +585,7 @@ laws:
     source: mwstg_2025
     page: https://www.fedlex.admin.ch/eli/cc/2009/615/de
     stand: 31. März 2025
+    checked: 2027-12-31
     articles:
       "21":
         title: Von der Steuer ausgenommene Leistungen
@@ -503,15 +596,18 @@ laws:
       "25":
         title: Steuersätze
         text:
-          - "Abs. 1: Die Steuer beträgt 8,1 Prozent (Normalsatz);"
+          - "Abs. 1: Die Steuer beträgt 8,1 Prozent (Normalsatz); vorbehalten bleiben die Absätze 2 und 3."
           - "Abs. 2: Der reduzierte Steuersatz von 2,6 Prozent findet Anwendung:"
           - "Lebensmittel nach dem Lebensmittelgesetz …, mit Ausnahme alkoholischer Getränke,"
+          - "Abs. 3: Für Lebensmittel, die im Rahmen von gastgewerblichen Leistungen abgegeben werden, gilt der Normalsatz."
+          - "Abs. 4: Die Steuer auf Beherbergungsleistungen beträgt 3,8 Prozent (Sondersatz)."
 
   fondsgesetz:
     name: Ausgleichsfondsgesetz
     source: ausgleichsfondsgesetz_2019
     page: https://www.fedlex.admin.ch/eli/cc/2017/820/de
     stand: 1. Januar 2019
+    checked: 2027-12-31
     articles:
       "1":
         title: Rechtsform und Sitz
@@ -528,6 +624,15 @@ laws:
           - "Abs. 1: Die Ausgleichsfonds bilden innerhalb der Anstalt getrennte Vermögen."
           - "Abs. 6: Eine Querfinanzierung zwischen den Ausgleichsfonds ist untersagt; ausgenommen sind kurzfristige Geldflüsse in
             der Tresorerie."
+
+# Beträge, die sich auf einen Tag ändern. Nennt die KI einen davon, muss das Jahr dazu passen, egal, an welcher Stelle er steht. old steht in der Fassung
+# von AHVG oder AHVV, die bis zum Tag davor gilt, new in der neuen Verordnung. parameter: Beide Beträge kommen aus dem Modell. times: Auch diese Vielfachen kommen vor. Die höchste Rente ist das
+# Doppelte der kleinsten, zwei Renten eines Ehepaars zusammen sind höchstens das Dreifache, und im Jahr ist alles zwölfmal so viel
+amounts:
+  - {since: 2027-01-01, old: 435, new: 444}
+  - {since: 2027-01-01, parameter: minimum_pension, times: [1, 2, 3, 12, 24, 36]}
+  - {since: 2027-01-01, old: 10100, new: 10300}
+  - {since: 2027-01-01, old: 60500, new: 61500}
 
 offices:
   abstimmungen-bisher:

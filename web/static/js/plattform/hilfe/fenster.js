@@ -10,7 +10,7 @@
 
 import { closePanel, copyText, el, icon, openPanel, ready } from "../bausteine.js";
 import { showQuestions } from "../fragen/ansicht.js";
-import { isRemembered } from "../sitzung.js";
+import { isForeignDevice, isRemembered, onSessionChange, session } from "../sitzung.js";
 import { textsOf } from "../texte.js";
 import { formatDay } from "../zahlen.js";
 import { ticketForm } from "./formular.js";
@@ -21,6 +21,11 @@ const root = () => document.body.dataset.root ?? "";
 // Der Stil kommt mit dem Fenster. «Meine Meldungen» und «Was wurde daraus?» haben ihn schon.
 if (!document.head.querySelector('link[href$="css/plattform/hilfe.css"]'))
   document.head.append(el("link", { rel: "stylesheet", href: `${root()}css/plattform/hilfe.css` }));
+
+// Hat sich in einem anderen Fenster jemand abgemeldet, oder kommt diese Seite danach mit «Zurück» wieder, darf hier weder ein Text noch ein Link stehen.
+onSessionChange((member, { elsewhere }) => {
+  if (elsewhere && member === null && document.querySelector(".p-panel :is(.h-form, .h-link, .h-ways)")) closePanel();
+});
 
 /** Ein Weg im Eingang: Zeichen, Name und ein Satz dazu. target: eine Funktion oder eine Adresse. */
 export function wayTo(sign, title, text, target, end = icon("right")) {
@@ -34,11 +39,11 @@ export function wayTo(sign, title, text, target, end = icon("right")) {
   );
 }
 
-/** Sagt neben «Meine Meldungen», ob es neue Antworten gibt. Fragt den Server nur, wenn sich dieses Gerät etwas gemerkt hat. */
+/** Sagt neben «Meine Meldungen», ob es neue Antworten gibt. Fragt den Server nur, wenn sich dieses Gerät etwas gemerkt hat oder jemand angemeldet ist. */
 async function showNews(t, place) {
-  if (!remembered().length) return;
-  const states = await statesOf().catch(() => new Map());
-  const news = [...states.values()].filter((entry) => entry.new_answer).length;
+  const [states, member] = await Promise.all([statesOf().catch(() => new Map()), session().catch(() => null)]);
+  const answered = (member?.notices ?? []).filter(({ kind }) => kind === "ticket_answered").length;
+  const news = answered + [...states.values()].filter((entry) => entry.new_answer).length;
   if (news) place.replaceChildren(el("span", { class: "h-news" }, news === 1 ? t("hilfe.neue_antwort") : t("hilfe.neue_antworten", { zahl: news })));
 }
 
@@ -81,8 +86,15 @@ export function receipt(t, sent) {
   const { code, secret, kind, due_at: due, wants_reply: wants, mail, account, isSignedOut } = sent;
   const link = new URL(addressOf(sent), location.origin).href;
   const entry = { code, secret, kind, at: new Date().toISOString() };
-  const isKept = remember(entry);
-  const keep = el("input", { type: "checkbox", checked: "", onchange: ({ target }) => (target.checked ? remember(entry) : forget(code)) });
+  // Was mit dem Konto gesendet ist, steht dort und nie im Browser. Sonst läse es nach dem Abmelden die nächste Person. Und auf einem fremden Gerät bleibt nur
+  // etwas liegen, wenn jemand den Haken selbst setzt
+  const isForeign = isForeignDevice();
+  const canKeep = account ? false : isForeign || remember(entry);
+  const keep = el("input", {
+    type: "checkbox",
+    checked: isForeign ? null : "",
+    onchange: ({ target }) => (target.checked ? remember(entry) : forget(code)),
+  });
   const step = (label, text, isDone = false) => el("li", { class: isDone ? "h-done" : null }, label, text ? el("small", {}, text) : null);
   return [
     el("p", { class: "h-thanks" }, icon("check", 22), el("strong", {}, t("gesendet.danke"))),
@@ -105,9 +117,15 @@ export function receipt(t, sent) {
     ),
     el("p", { class: "p-hint" }, t("gesendet.link_satz"), mail ? ` ${t("gesendet.link_mail")}` : "", account ? ` ${t("gesendet.link_konto")}` : ""),
     isSignedOut ? el("p", { class: "hinweis wichtig" }, t("gesendet.ohne_konto")) : null,
-    isKept
-      ? el("label", { class: "p-check h-keep" }, keep, el("span", {}, t("gesendet.merken"), el("small", {}, t("gesendet.merken_satz"))))
-      : el("p", { class: "hinweis wichtig" }, t("gesendet.merken_geht_nicht")),
+    canKeep
+      ? el(
+          "label",
+          { class: "p-check h-keep" },
+          keep,
+          el("span", {}, t("gesendet.merken"), el("small", {}, t(isForeign ? "gesendet.merken_fremd" : "gesendet.merken_satz"))),
+        )
+      : null,
+    canKeep || account ? null : el("p", { class: "hinweis wichtig" }, t("gesendet.merken_geht_nicht")),
   ];
 }
 

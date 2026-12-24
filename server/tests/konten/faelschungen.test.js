@@ -125,7 +125,12 @@ for (const [name, forge] of Object.entries(FORGERIES)) {
     await addMember("fake");
     await db.run("UPDATE profile SET display_name = ? WHERE member_id = 'fake'", KNOWN);
     const cookie = await signIn("fake");
-    await forge({ server, call: (method, path, body = null) => server.call(method, path, body, { cookie }) });
+    const call = async (method, path, body = null) => {
+      const answer = await server.call(method, path, body, { cookie });
+      await server.settle();
+      return answer;
+    };
+    await forge({ server, call });
     assert.equal(await authorDetails("fake"), null, "niemand ist bestätigt");
     assert.equal(await db.value("SELECT handle FROM profile WHERE member_id = 'fake'"), null);
     const page = await server.call("GET", "/session", null, { cookie });

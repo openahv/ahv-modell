@@ -5,10 +5,12 @@
 //   answer.provider, answer.model                   wer wirklich antwortet. Das steht unter jeder Antwort
 //   for await (const piece of answer.pieces) …      Text, so wie er ankommt. Prüfen und zerlegen tut der Baustein
 //   answer.usage                                    Verbrauch laut Anbieter, erst nach dem letzten Stück, sonst null
+//   answer.swapped                                  welche Modelle vorher ausfielen, weil unter ihrem Namen ein anderes antwortete
 //   answer.named                                    wie sich das Modell in seiner Antwort selbst nennt. Dienste leiten alte Namen still um
 //
 //   models       der Reihe nach, zum Beispiel [{ provider: "cloudflare", model: "@cf/…", options: { … } }, { provider: "cloudflare", model: "@cf/…" }]
 //                options geht unverändert an den Dienst, zum Beispiel, dass das Modell nicht lange nachdenken soll
+//                accepts: (name) => true oder false. Nennt sich das Modell anders als erwartet, gilt es wie ein Ausfall. Der Fehler hat den code «other_model»
 //   before       async ({ provider, model }) => true oder false, vor jedem Versuch. Hier bucht der Baustein ab, was der Versuch höchstens kostet
 //   signal       aus den Angaben des Aufrufs. Bricht ab, sobald die Person das Fenster schliesst. Danach fragt der Aufruf kein weiteres Modell. Fragen Sie
 //                die KI erst im Strom: `return events((async function* () { const answer = await ai.ask(…) … })())`. In der Laufzeit von Cloudflare kam das
@@ -22,6 +24,10 @@
 
 // Was ein Dienst als Fehler meldet, könnte die Frage enthalten. Darum geht sein Text nie weiter, auch nicht ins Protokoll. Unsere eigenen Sätze schon.
 class AiError extends Error {}
+// Unter dem Namen des Modells antwortet ein anderes. Was es schreibt, hat niemand gemessen, darum erscheint davon nichts.
+class OtherModel extends AiError {
+  code = "other_model";
+}
 const withoutText = (error) => {
   if (error instanceof AiError || error?.name === "AbortError") return error;
   const [code = ""] = /(?<!\d)\d{3,4}(?!\d)/.exec(String(error?.message)) ?? [];
@@ -63,16 +69,21 @@ export function aiOf(providers) {
     async ask({ models, before = async () => true, signal = null, patience = FIRST_WORD, silence = NEXT_WORD, ...request }) {
       for (const { provider } of models) if (!providers[provider]) throw new TypeError(`Den Anbieter «${provider}» gibt es nicht`);
       let problem = null;
-      for (const { provider, model, options = {} } of models) {
+      const swapped = []; // Modelle, unter deren Namen heute ein anderes antwortet
+      for (const { provider, model, options = {}, accepts = () => true } of models) {
         signal?.throwIfAborted();
         if (!(await before({ provider, model }))) continue;
         const stop = new AbortController();
-        const answer = { provider, model, named: null, usage: null, pieces: null };
+        const answer = { provider, model, named: null, usage: null, pieces: null, swapped };
         const used = (usage) => {
           answer.usage = usage;
         };
         const named = (name) => {
+          if (!name) return;
           answer.named ??= name;
+          if (accepts(name)) return;
+          swapped.push({ provider, model, named: name });
+          throw new OtherModel(`Unter dem Namen ${model} antwortet ein anderes Modell: ${String(name).slice(0, 80)}`);
         };
         const source = providers[provider]({ ...request, model, options, signal: stop.signal, used, named })[Symbol.asyncIterator]();
         // Erst das Zeichen, dann das Ende: So hört der Anbieter auf zu zählen und räumt auch auf, wenn er gerade an einem Stück steht.
@@ -182,7 +193,7 @@ export const openAiLike = (address, secret, more = {}) =>
 
 /**
  * Nachgestellte KI für Tests und für den Laptop. Gibt der Reihe nach die Antworten zurück, die der Test hineinlegt, sonst einen festen Satz.
- * `down` sind Modelle, die nicht antworten, `calledAs` ist der Name, unter dem ein anderes Modell antwortet, `fail` ist ein Fehler für alle. `reply` schreibt eine Antwort zu einer Anfrage, zum Beispiel auf dem Laptop.
+ * `down` sind Modelle, die nicht antworten, `calledAs` ist der Name, unter dem ein anderes Modell antwortet, oder eine Funktion, die ihn je Anfrage nennt, `fail` ist ein Fehler für alle. `reply` schreibt eine Antwort zu einer Anfrage, zum Beispiel auf dem Laptop.
  */
 export function fakeAi() {
   const fake = { requests: [], answers: [], fail: null, down: new Set(), reply: null, calledAs: null };
@@ -190,7 +201,7 @@ export function fakeAi() {
     fake.requests.push(request);
     if (fake.fail) throw fake.fail;
     if (fake.down.has(request.model)) throw new Error("Dieses Modell antwortet nicht");
-    named(fake.calledAs ?? request.model);
+    named((typeof fake.calledAs === "function" ? fake.calledAs(request) : fake.calledAs) ?? request.model);
     const text = fake.answers.shift() ?? fake.reply?.(request) ?? "Das ist eine nachgestellte Antwort.";
     for (const piece of text.match(/.{1,12}/gsu) ?? []) {
       if (signal.aborted) return;
