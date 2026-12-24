@@ -82,6 +82,9 @@ bibliothek.art: "Art der Grafiken"
 bibliothek.jede_art: "Alle"
 bibliothek.andere_art: "Von dieser Art passt keine, von einer anderen schon."
 bibliothek.alle_arten: "Alle Arten zeigen"
+bibliothek.eigenes: "Aus denselben Zahlen etwas Eigenes bauen:"
+bibliothek.eigene_grafik: "Eigene Grafiken"
+bibliothek.eigener_vortrag: "Vorträge"
 
 # --- Leiste der Merkliste ---
 merkliste.zahl: "{zahl} Grafiken auf Ihrer Merkliste"

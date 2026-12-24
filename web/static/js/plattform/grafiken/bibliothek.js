@@ -5,7 +5,8 @@
 // keinen Server.
 
 import { fold } from "../../suchlogik.js";
-import { announce, clear, copyText, el, errorText, icon, ready, switcher } from "../bausteine.js";
+import { announce, clear, copyText, el, errorText, fromStage, icon, ready, switcher } from "../bausteine.js";
+import { onSessionChange, session } from "../sitzung.js";
 import { textsOf } from "../texte.js";
 import { changeShelf, isOnShelf, onShelfChange, shelfButton, shelfItems, shelfOwner } from "./merkliste.js";
 
@@ -253,6 +254,23 @@ async function start() {
     count.textContent = names.length === 1 ? t("merkliste.zahl_1") : t("merkliste.zahl", { zahl: names.length });
     look.setAttribute("href", `#gemerkt=${names.join(",")}`);
   }
+  // Mit einem Konto lässt sich aus denselben Zahlen Eigenes bauen. Ohne Konto wäre der Link eine Sackgasse.
+  const makers = el(
+    "p",
+    { class: "gf-make" },
+    t("bibliothek.eigenes"),
+    " ",
+    el("a", { href: "/grafik" }, t("bibliothek.eigene_grafik")),
+    " ",
+    el("a", { href: "/folien" }, t("bibliothek.eigener_vortrag")),
+  ); // prettier-ignore
+  document.querySelector("[data-suche]").after(makers);
+  const paintMakers = (member) => {
+    makers.hidden = !member || !fromStage(3);
+  };
+  paintMakers(null);
+  session().then(paintMakers, () => {}); // ohne Verbindung bleibt es weg
+  onSessionChange(paintMakers);
   onShelfChange(paintBar);
   paintBar();
 
