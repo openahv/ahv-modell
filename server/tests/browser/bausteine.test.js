@@ -316,3 +316,27 @@ test("eine Seite für Angemeldete lädt neu, sobald in einem anderen Fenster jem
     forgetSignIn();
   }
 });
+
+test("eine Seite für Angemeldete bietet bei einer Störung an, es nochmals zu versuchen", async (context) => {
+  const { rememberSignIn, forgetSignIn } = await import("../../../web/static/js/plattform/sitzung.js");
+  const texts = globalThis.fetch;
+  globalThis.fetch = async (address) => {
+    if (String(address).startsWith("/api/")) throw new TypeError("keine Leitung");
+    return texts(address);
+  };
+  const reload = context.mock.method(window.location, "reload", () => {});
+  const place = el("div", { dataset: { platz: "" } });
+  document.body.append(place);
+  try {
+    rememberSignIn(true);
+    assert.equal(await parts.startPage("gemeinsam", { needs: "member" }), null);
+    const [again, ...more] = place.querySelectorAll("[role=alert] button");
+    assert.ok(again && more.length === 0, place.textContent);
+    assert.ok(!place.querySelector("a"), "wer angemeldet ist, soll sich nicht nochmals anmelden müssen");
+    again.click();
+    assert.equal(reload.mock.callCount(), 1);
+  } finally {
+    globalThis.fetch = texts;
+    forgetSignIn();
+  }
+});

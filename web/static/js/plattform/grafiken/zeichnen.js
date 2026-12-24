@@ -199,7 +199,7 @@ const badgesFor = (card, t) =>
   });
 
 /** Die Zahlen als Tabelle, in einem Rahmen, der sich seitlich schieben lässt. */
-function tableOf(card, t) {
+export function tableOf(card, t) {
   const heads = headingsOf(card.content, card.values, t);
   return el(
     "div",

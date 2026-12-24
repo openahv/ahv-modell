@@ -46,6 +46,9 @@
 .gf-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1rem; margin: 0.5rem 0 0; }
 .gf-tools:empty { display: none; }
 
+.gf-make { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
+.gf-make[hidden] { display: none; }
+
 /* ---- Seite einer Grafik ---- */
 .gf-back { margin: 0 0 0.6rem; }
 .gf-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.6rem 2.5rem; align-items: start; }
