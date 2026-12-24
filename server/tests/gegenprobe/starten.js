@@ -5,6 +5,7 @@
 //
 // Die Dateien selbst bleiben, wie sie sind: laden.js ändert die Stelle erst beim Laden.
 
+import "../hilfe/speicherwacht.js";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { MISTAKES } from "./fehler.js";
