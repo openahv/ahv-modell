@@ -72,7 +72,8 @@ Eine Ausnahme gehört dazu, sobald ein Satz ohne sie für jemanden falsch wäre,
 Sie wählt aus, die Seite spricht. **Kein Wort der KI erscheint.** Zu jedem ihrer Sätze zeigt die Seite den ganzen Text, den er meint: eine fertige Antwort mit ihrer Frage, einen Begriff, einen Artikel eines Gesetzes, einen Absatz von «Fragen» oder «Grenzen», oder eine Zeile mit Zahlen des Modells. Der Code steht in `web/static/js/plattform/fragen/geprueft.js`. Für die Texte hier heisst das:
 
 - Jede fertige Antwort und jeder Artikel muss allein stimmen, mit Bedingungen, Ausnahmen und Datum.
-- Von einem Artikel steht alles da, was hier von ihm steht. Schränkt ihn ein anderer ein, nennt ihn `exceptions` («Art. 40: ab 63» und «Art. 40c: Frauen der Übergangsgeneration ab 62»). Dann erscheint er nie allein, nur die fertige Antwort. Dasselbe gilt für Listen, von denen eine Zeile oder das Ende fehlt.
+- **Ein Artikel erscheint nur mit `alone: true`.** Das setzt, wer ihn mit dem ganzen Gesetz und den Verordnungen verglichen hat und nichts fand, was ihn einschränkt. Bei «Art. 40: ab 63» fehlt es, weil Frauen der Übergangsgeneration nach Art. 40c schon ab 62 dürfen. Ohne die Zeile führt nur ein Link zum Artikel, und die fertige Antwort erklärt ihn. Fehlt einer Liste eine Zeile oder das Ende, erscheint sie nie.
+- **Beträge, die wechseln, brauchen im selben Satz ein Jahr** («2026 mindestens 1’260 Franken»). Welche das sind, steht unter `amounts` in `aussen.yaml`. Sonst bricht der Bau ab.
 - Gilt ein Absatz des Gesetzes nicht mehr so, wie er dasteht, zum Beispiel nach einem Urteil, kommt er nicht in `aussen.yaml`. Eine fertige Antwort erklärt es dann.
 - Texte über 1100 Zeichen erscheinen nicht als Antwort.
 
