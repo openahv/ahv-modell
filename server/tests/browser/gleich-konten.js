@@ -16,6 +16,10 @@ const proof = (body) => ["POST", "/verifications", body];
 const proofs = ["GET", "/verifications"];
 const ORG = { method: "org_email", address: "person@beispiel-hochschule.ch" };
 const complete = (body) => ["POST", "/verifications/LETZTE/complete", body];
+const newCodes = ["POST", "/account/factors/recovery"];
+const keep = (made_at) => ["PUT", "/account/factors/recovery", { made_at }];
+const confirm = (code) => ["POST", "/account/confirm", { registration: "LETZTE", code }];
+const WRONG = "000000";
 const invite = ["POST", "/invitations", { email: "neu@beispiel-hochschule.ch", organisation: "Beispiel-Hochschule" }];
 
 export const ACCOUNT = [
@@ -28,8 +32,11 @@ export const ACCOUNT = [
   ["den letzten Zugang entfernen", G, [["DELETE", "/account/factors/app"]], ["DELETE", "/account/factors/LETZTE"]],
   ["einen fremden Zugang entfernen", A, [[G, factors]], ["DELETE", "/account/factors/LETZTE"]],
   ["einen Zugang entfernen, den es nicht gibt", G, [], ["DELETE", "/account/factors/gibt-es-nicht"]],
-  ["neue Ersatzcodes", G, [], ["POST", "/account/factors/recovery"]],
-  ["Zugang nach neuen Ersatzcodes", A, [["POST", "/account/factors/recovery"]], factors],
+  ["neue Ersatzcodes", G, [], newCodes],
+  ["Zugang nach neuen Ersatzcodes", A, [newCodes], factors],
+  ["Ersatzcodes abgelegt", A, [newCodes], keep("GEMACHT")],
+  ["Zugang nach abgelegten Ersatzcodes", A, [newCodes, keep("GEMACHT")], factors],
+  ["Ersatzcodes ablegen, die es nicht mehr gibt", A, [newCodes], keep("2020-01-01T00:00:00.000Z")],
   ["App beginnen", G, [], ["POST", "/account/factors/totp/start"]],
   ["App beginnen ohne Passwort", A, [], ["POST", "/account/factors/totp/start"]],
   ["Passwort wählen", A, [], change({ password: PASSWORD })],
@@ -39,8 +46,15 @@ export const ACCOUNT = [
   ["Passwort und Mail zugleich", G, [], change({ password: PASSWORD, email: NEW })],
   ["nichts zu ändern", G, [], change({})],
   ["neue Mail", A, [], change({ email: NEW })],
-  ["neue Mail mit falschem Code", A, [change({ email: NEW })], change({ email: NEW, email_code: "00000" })],
+  ["neue Mail mit fünf Ziffern", A, [change({ email: NEW })], change({ email: NEW, email_code: "00000" })],
+  ["neue Mail mit falschem Code", A, [change({ email: NEW })], change({ email: NEW, email_code: WRONG })],
   ["neue Mail mit Code", A, [change({ email: NEW })], change({ email: NEW, email_code: "MAILCODE" })],
+  [
+    "neue Mail nochmals, weil die Antwort verloren ging",
+    A,
+    [change({ email: NEW }), change({ email: NEW, email_code: "MAILCODE" })],
+    change({ email: NEW, email_code: WRONG }),
+  ],
   ["Zugang nach neuer Mail", A, [change({ email: NEW }), change({ email: NEW, email_code: "MAILCODE" })], factors],
   ["Mail ist keine", G, [], change({ email: "keine" })],
   // ---- Sitzung und Geräte
@@ -49,6 +63,18 @@ export const ACCOUNT = [
   ["abmelden als Besuch", "", [], ["DELETE", "/session"]],
   ["ein Gerät, das es nicht gibt", G, [], ["DELETE", "/account/sessions/gibt-es-nicht"]],
   ["anmelden mit unbekannter Adresse", "", [], ["POST", "/session", { email: "niemand@beispiel.test", password: PASSWORD, own_device: false }]],
+  [
+    "anmelden mit falschem Code aus der Mail",
+    "",
+    [],
+    ["POST", "/session", { email: "niemand@beispiel.test", password: PASSWORD, own_device: false, mail_code: WRONG }],
+  ],
+  [
+    "Gerät verloren, falscher Code aus der Mail",
+    "",
+    [],
+    ["POST", "/session/recovery", { email: "niemand@beispiel.test", mail_code: WRONG, recovery_code: "1-AAAAA-AAAAA" }],
+  ],
   ["Code verlangen", "", [], ["POST", "/session/code", { email: "niemand@beispiel.test", purpose: "recovery" }]],
   ["Passwort vergessen", "", [], ["POST", "/password/forgot", { email: "niemand@beispiel.test" }]],
   ["Passwort neu mit altem Link", "", [], ["POST", "/password/reset", { token: "abgelaufen", password: PASSWORD }]],
@@ -57,8 +83,10 @@ export const ACCOUNT = [
   ["eröffnen ohne Einwilligung", "", [], ["POST", "/account", { email: NEW }]],
   ["eröffnen mit alter Einwilligung", "", [], open({ consent: { text_version: "2020-01" } })],
   ["eröffnen mit selbst gewählter Rolle", "", [], open({ role: "team" })],
-  ["Code zum Eröffnen", "", [open()], ["POST", "/account/confirm", { registration: "LETZTE", code: "MAILCODE" }]],
-  ["Code zum Eröffnen, falsch", "", [open()], ["POST", "/account/confirm", { registration: "LETZTE", code: "00000" }]],
+  ["Code zum Eröffnen", "", [open()], confirm("MAILCODE")],
+  ["Code zum Eröffnen nochmals, weil die Antwort verloren ging", "", [open(), confirm("MAILCODE")], confirm("MAILCODE")],
+  ["Code zum Eröffnen, fünf Ziffern", "", [open()], confirm("00000")],
+  ["Code zum Eröffnen, falsch", "", [open()], confirm(WRONG)],
   ["Code zu einer Anfrage, die es nicht gibt", "", [], ["POST", "/account/confirm", { registration: "a".repeat(32), code: "123456" }]],
   // ---- Einwilligungen und eigene Daten
   ["Einwilligungen", G, [], ["GET", "/consents"]],
@@ -95,6 +123,8 @@ export const ACCOUNT = [
   ["Interessen, unbekannte Art", G, [], profile({ interests: [{ group: "hobby", role: "Mitglied" }] })],
   ["keine Interessen", G, [], profile({ interests: [] })],
   ["Profil ausschalten", G, [], profile({ visible: false })],
+  ["dasselbe Profil nochmals, weil die Antwort verloren ging", G, [profile({ about: "Neu" })], profile({ about: "Neu" })],
+  ["dieselbe Tätigkeit nochmals, sie wartet schon auf das Team", G, [profile({ headline: "Ökonomie" })], profile({ headline: "Ökonomie" })],
   ["Profil mit altem Stand", G, [profile({ about: "Neu" })], profile({ about: "Alt" })],
   ["Profil mit eigener Adresse", G, [], profile({ handle: "bundesrat" })],
   // ---- Bestätigung

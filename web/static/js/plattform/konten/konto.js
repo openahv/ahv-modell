@@ -7,8 +7,8 @@ import { can, forgetSignIn } from "../sitzung.js";
 import { formatDay, formatMoment } from "../zahlen.js";
 import { canPasskey } from "./passkey.js";
 import { personCards } from "./person.js";
-import { codeField, formOf, mailInput, quietButton, saveFile, turnTo } from "./teile.js";
-import { appForm, passkeyForm, passwordForm, recoveryCodes } from "./zugang.js";
+import { codeField, formOf, mailInput, quietButton, saveFile, signOut, toCard, turnTo } from "./teile.js";
+import { appForm, askIfKept, passkeyForm, passwordForm, recoveryCodes } from "./zugang.js";
 
 function show({ t, member, place }) {
   const isBlocked = !can("save");
@@ -19,19 +19,29 @@ function show({ t, member, place }) {
     el("li", {}, el("span", {}, title, hint ? el("small", {}, hint) : null), el("div", { class: "p-acts" }, buttons));
   const small = (label, run, what = null) =>
     el("button", { type: "button", class: "knopf-leise p-small", "aria-label": what ? `${label}: ${what}` : null, onclick: run }, label);
-  /** Führt etwas aus und sagt danach, wie es ging. */
-  const doing = (run, said) => async () => {
-    try {
-      if ((await run()) === false) return;
-      announce(said);
-    } catch (error) {
-      announce(errorText(error));
-    }
-  };
+  /**
+   * Führt etwas aus, sagt danach, wie es ging, und lädt mit `reload` die Liste neu. Gibt es den Eintrag nicht mehr, war das vielleicht der erste Klick, und
+   * nur die Antwort kam nie an.
+   */
+  const doing =
+    (run, said, reload = null) =>
+    async () => {
+      try {
+        if ((await run()) === false) return;
+        announce(said);
+      } catch (error) {
+        announce(errorText(error));
+        if (error.code !== "not_found") return;
+      }
+      reload?.();
+    };
 
   // ---- Zugang -------------------------------------------------------------------------------------------------------------------------------------
   const access = el("div", {});
-  const loadAccess = () => patiently(access, () => call("GET", "/account/factors"), showAccess);
+  const loadAccess = () => {
+    toCard(access);
+    return patiently(access, () => call("GET", "/account/factors"), showAccess);
+  };
   /** Zeigt statt der Liste einen Schritt. Danach steht wieder die Liste da. */
   const step = (title, ...content) => turnTo(access, title, ...content, quietButton(t("fenster.abbrechen"), loadAccess));
   const done = (said) => () => {
@@ -39,22 +49,26 @@ function show({ t, member, place }) {
     loadAccess();
   };
 
-  function showAccess({ email, passkeys, app, password, recovery_codes_left: left }) {
+  function showAccess({ email, passkeys, app, password, recovery_codes_left: left, recovery_codes_open: open }) {
     const canRemove = passkeys.length + (app ? 1 : 0) > 1;
-    const remove = (id, what) =>
-      doing(async () => {
-        if (!(await askYesNo(t("zugang.entfernen_frage", { was: what }), t("zugang.entfernen_text"), { yes: t("zugang.entfernen"), danger: true })))
-          return false;
-        await call("DELETE", `/account/factors/${encodeURIComponent(id)}`);
-        loadAccess();
-        return true;
-      }, t("zugang.entfernt"));
+    const remove = (id, what) => {
+      const sure = () =>
+        askYesNo(t("zugang.entfernen_frage", { was: what }), t("zugang.entfernen_text"), { yes: t("zugang.entfernen"), danger: true });
+      const run = async () => (await sure()) && (await call("DELETE", `/account/factors/${encodeURIComponent(id)}`));
+      return doing(run, t("zugang.entfernt"), loadAccess);
+    };
     const newApp = () => step(t("app.titel"), el("p", {}, t("app.text")), appForm(t, done(t("zugang.eingerichtet"))));
     const withPassword = () => step(t("passwort.titel"), el("p", {}, t("passwort.text")), passwordForm(t, { email }, newApp));
     const newPassword = () => step(t("passwort.neues"), passwordForm(t, { email, label: t("profil.speichern") }, done(t("passwort.gespeichert"))));
-    const newCodes = () => step(t("codes.titel"), el("p", {}, t("codes.text")), recoveryCodes(t, { email, label: t("codes.fertig") }, loadAccess));
+    const newCodes = async () => {
+      // Mit dem Klick sind die alten weg. Das soll niemand erst danach erfahren
+      if (left > 0 && !(await askYesNo(t("codes.neu_frage"), t("codes.neu_text"), { yes: t("codes.neu_ja") }))) return;
+      const codes = recoveryCodes(t, { label: t("codes.fertig"), cancel: loadAccess }, loadAccess);
+      turnTo(access, t("codes.titel"), el("p", {}, t("codes.text")), codes);
+    };
     const newDevice = () => step(t("zugang.weiteres"), el("p", {}, t("zugang.weiteres_text")), passkeyForm(t, done(t("zugang.eingerichtet"))));
     return [
+      open ? el("div", { class: "hinweis wichtig" }, askIfKept(t, open, { done: loadAccess, renew: newCodes })) : null,
       left === 0 ? el("p", { class: "hinweis wichtig" }, t("codes.keine")) : null,
       el(
         "ul",
@@ -91,13 +105,17 @@ function show({ t, member, place }) {
     step(
       t("mail.neue"),
       el("p", {}, before ? t("mail.neue_text", { mail: before }) : t("mail.erste_text")),
-      formOf(field(t("mail.neue"), mail, { name: "email" }), t("mail.senden"), async () => {
+      formOf(field(t("mail.neue"), mail, { name: "email" }), t("mail.senden"), async (form) => {
         const email = mail.value.trim();
+        if (email.toLowerCase() === before.toLowerCase()) {
+          showError(form, { field: "email" }, t("mail.gleiche"));
+          return;
+        }
         await call("PATCH", "/account", { email });
         const code = codeField(t("code.feld"), { name: "email_code" });
         step(
           t("mail.neue"),
-          el("p", { class: "hinweis", role: "status" }, t("mail.unterwegs")),
+          el("p", { class: "hinweis", role: "status" }, t("mail.neue_unterwegs", { mail: email })),
           formOf(code.node, t("schritt.weiter"), async () => {
             await call("PATCH", "/account", { email, email_code: code.read() });
             done(t("mail.geaendert"))();
@@ -110,8 +128,9 @@ function show({ t, member, place }) {
 
   // ---- Geräte und Ereignisse ------------------------------------------------------------------------------------------------------------------------
   const devices = el("div", {});
-  const loadDevices = () =>
-    patiently(
+  const loadDevices = () => {
+    toCard(devices);
+    return patiently(
       devices,
       () => callAll("/account/sessions"),
       (items) =>
@@ -119,10 +138,7 @@ function show({ t, member, place }) {
           "ul",
           { class: "p-rows" },
           items.map(({ id, device, since, current }) => {
-            const end = doing(async () => {
-              await call("DELETE", `/account/sessions/${encodeURIComponent(id)}`);
-              loadDevices();
-            }, t("geraete.abgemeldet"));
+            const end = doing(() => call("DELETE", `/account/sessions/${encodeURIComponent(id)}`), t("geraete.abgemeldet"), loadDevices);
             const name = device || t("geraete.unbekannt");
             return row(
               name,
@@ -132,10 +148,11 @@ function show({ t, member, place }) {
           }),
         ),
     );
+  };
   const everywhere = async () => {
     if (!(await askYesNo(t("geraete.ueberall"), t("geraete.ueberall_text"), { yes: t("geraete.ueberall") }))) return;
     try {
-      await call("DELETE", "/session?everywhere=1");
+      await signOut("/session?everywhere=1");
     } catch (error) {
       announce(errorText(error));
       return;
@@ -234,13 +251,19 @@ function show({ t, member, place }) {
     });
     word.focus();
   }
+  let isUnclear = false;
   async function eraseNow(dialog) {
     dialog.close(); // Vielleicht fragt gleich das nächste Fenster nach dem Faktor
     try {
       await call("DELETE", "/account");
     } catch (error) {
-      announce(errorText(error));
-      return;
+      // Schwieg der Server einmal, ging vielleicht nur seine Antwort verloren. Ist die Person danach nicht mehr angemeldet, ist das Konto weg
+      isUnclear ||= error.code === "offline";
+      const now = isUnclear ? await call("GET", "/session").catch(() => null) : null;
+      if (now?.signed_in !== false) {
+        announce(isUnclear && !now ? t("loeschen.unklar") : errorText(error));
+        return;
+      }
     }
     forgetSignIn({ signedOut: true });
     turnTo(place, t("loeschen.fertig"), el("p", {}, t("loeschen.fertig_text")), el("p", {}, el("a", { href: "/" }, t("loeschen.start"))));

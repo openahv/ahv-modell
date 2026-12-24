@@ -64,6 +64,7 @@ CREATE TABLE recovery_code (
   code_hash          TEXT NOT NULL CHECK (code_hash LIKE '$argon2id$%'), -- geschützt wie ein Passwort, weil weniger als 112 Bit Zufall (ASVS 6.5.2)
   created_at         TEXT NOT NULL,
   used_at            TEXT,
+  kept               INTEGER NOT NULL DEFAULT 0 CHECK (kept IN (0, 1)), -- 1, sobald die Person sagt, dass sie die zehn abgelegt hat
   PRIMARY KEY (member_id, number)
 ) STRICT;
 
@@ -73,13 +74,13 @@ CREATE TABLE mail_code (
   id                 TEXT PRIMARY KEY,                       -- beim Eröffnen kennt sie nur der Browser, der begonnen hat
   purpose            TEXT NOT NULL CHECK (purpose IN ('signup', 'unlock', 'recovery', 'change_email')),
   email              TEXT NOT NULL COLLATE NOCASE,
-  member_id          TEXT REFERENCES member (id) ON DELETE CASCADE,
+  member_id          TEXT REFERENCES member (id) ON DELETE CASCADE, -- beim Eröffnen leer, bis der Code ein Konto ergeben hat
   code_hash          TEXT NOT NULL,                          -- Prüfwert mit unserem Geheimnis. Sechs Ziffern liessen sich sonst durchprobieren
   data               TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(data) AND length(data) <= 400), -- Wortlaut der Einwilligung, Einladung
   wrong              INTEGER NOT NULL DEFAULT 0 CHECK (wrong BETWEEN 0 AND 50), -- falsche Eingaben, alle Anschlüsse zusammen
   created_at         TEXT NOT NULL,
   expires_at         TEXT NOT NULL,
-  CHECK ((purpose = 'signup') = (member_id IS NULL))
+  CHECK (purpose = 'signup' OR member_id IS NOT NULL)
 ) STRICT;
 CREATE INDEX mail_code_email ON mail_code (email, purpose, created_at);
 CREATE INDEX mail_code_age ON mail_code (created_at);

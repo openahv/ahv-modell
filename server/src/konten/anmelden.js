@@ -76,7 +76,9 @@ export const routes = {
     const email = cleanMail(body.email);
     const device = deviceFrom(header);
     // Mit dem Code aus der Mail zählen nur seine eigenen fünf Versuche. So hält niemand die echte Person mit falschen Passwörtern draussen.
-    const opened = body.mail_code ? await checkCode({ purpose: "unlock", code: body.mail_code, connection, email, most: MOST_WRONG.helps }) : null;
+    const opened = body.mail_code
+      ? await checkCode({ purpose: "unlock", code: body.mail_code, connection, email, most: MOST_WRONG.helps, field: "mail_code" })
+      : null;
     const giveBack = opened ? null : await count("sign_in", { address: email, connection });
     const session = await library.passwordSignIn(origin, { email, password: body.password, device, ownDevice: body.own_device });
     if (!session) {
@@ -168,8 +170,9 @@ export const routes = {
     );
     const unprotected = person !== null && !person.factor && (person.reset_from !== null || !person.codes);
     const most = unprotected ? MOST_WRONG.opens : MOST_WRONG.helps;
-    const mailed = await checkCode({ purpose: "recovery", code: body.mail_code, connection, email, memberId: person?.id ?? "", most });
-    if (person.reset_from > clock.now()) throw new ApiError("too_many", { retryAfter: clock.secondsUntil(person.reset_from) });
+    const code = { purpose: "recovery", code: body.mail_code, field: "mail_code" };
+    const mailed = await checkCode({ ...code, connection, email, memberId: person?.id ?? "", most });
+    if (person.reset_from > clock.now()) throw new ApiError("too_many", { field: "email", retryAfter: clock.secondsUntil(person.reset_from) });
     const number = unprotected ? null : await checkRecoveryCode(person.id, body.recovery_code);
     if (!unprotected && number === null) throw new ApiError("code_wrong", { field: "recovery_code" });
     if (person.status === "blocked") throw new ApiError("blocked"); // Ein gesperrtes Konto kann keinen neuen Zugang einrichten und verlöre so den letzten

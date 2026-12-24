@@ -25,6 +25,11 @@ async function start(t, change = (answer) => answer) {
   const say = (text) => lines.push(text);
   return { server, say, text: () => lines.join("\n") };
 }
+/** Eine Uhr, auf der jede Anfrage genau fünf Millisekunden dauert. */
+function steadyClock() {
+  let time = 0;
+  return () => (time += 5);
+}
 const left = () =>
   db.value(
     "SELECT (SELECT count(*) FROM auth_user) + (SELECT count(*) FROM auth_session) + (SELECT count(*) FROM security_event) + (SELECT count(*) FROM counter)",
@@ -33,8 +38,8 @@ const left = () =>
 test("messen: alles passt, es geht keine Mail hinaus, und das Konto ist nachher weg", async (t) => {
   const { server, say, text } = await start(t);
   const watch = { times: new Map([["POST /session 401", [98, 120, 101]]]) };
-  assert.deepEqual(await measure({ origin: ORIGIN, times: 9, say, watch, most: 5000, wait: 0 }), []);
-  assert.match(text(), /Je 9 Versuche: mit Konto \d+ ms, ohne \d+ ms/);
+  assert.deepEqual(await measure({ origin: ORIGIN, times: 9, say, watch, most: 5000, wait: 0, now: steadyClock() }), []);
+  assert.match(text(), /Je 9 Versuche: mit Konto 5 ms, ohne 5 ms/);
   assert.match(text(), /20 falsche gehen durch, danach ist Schluss \(Antworten: 401, 429\)/);
   assert.match(text(), /POST \/session 401: 101 ms, höchstens 120 ms von 5000 \(3-mal\)/);
   assert.equal(server.mail.box.length, 0);
@@ -49,11 +54,22 @@ test("messen merkt ein fremdes Cookie, eine zu lange Rechnung und eine Antwort, 
     if (method === "POST" && pathname.endsWith("/session") && body.includes("niemand-")) return new Response("{}", { status: 404 });
     return answer;
   });
-  const failed = await measure({ origin: ORIGIN, times: 2, say, watch: { times: new Map([["POST /session 401", [4000]]]) }, most: 5000, wait: 0 });
+  const watch = { times: new Map([["POST /session 401", [4000]]]) };
+  const failed = await measure({ origin: ORIGIN, times: 2, say, watch, most: 5000, wait: 0, now: steadyClock() });
   assert.equal(failed.length, 3, failed.join("\n"));
   assert.match(failed[0], /__cf_bm/);
   assert.match(failed[1], /immer dieselbe, es gab: 404 \{\} \/ 401/);
   assert.match(failed[2], /höchstens 4000 ms von 5000/);
+});
+
+test("messen merkt, wenn die Zeit ein Konto verrät", async (t) => {
+  let time = 0;
+  const { say } = await start(t, (answer, { body }) => {
+    time += body?.includes('"messen-') ? 80 : 20; // mit Konto dauert es länger
+    return answer;
+  });
+  const failed = await measure({ origin: ORIGIN, times: 2, say, now: () => time });
+  assert.deepEqual(failed, ["Je 2 Versuche: mit Konto 80 ms, ohne 20 ms. Der Unterschied muss unter 50 ms liegen"]);
 });
 
 test("messen wartet, wenn die Bremse vor dem Server greift, und räumt auch nach einem Abbruch auf", async (t) => {

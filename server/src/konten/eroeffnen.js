@@ -61,30 +61,42 @@ export const routes = {
     return reply(202, { registration });
   },
 
-  /** Erst hier entsteht das Konto, mit allem oder gar nicht. Danach fehlt noch der erste Faktor. */
+  /**
+   * Erst hier entsteht das Konto. Danach fehlt noch der erste Faktor.
+   * Kommt die Antwort nie an, drückt die Person nochmals. Das Konto gibt es dann schon, und es geht am selben Ort weiter. Mit dem ersten Faktor
+   * verschwindet der Code (zugang.js).
+   */
   async confirmEmail({ body, connection, origin, header }) {
     const mailed = await checkCode({ purpose: "signup", id: body.registration, code: body.code, connection, most: MOST_WRONG.own });
-    const { text_version, given_at, invitation, domain } = mailed.data;
-    const [id, now] = [random.id(), clock.now()];
-    try {
-      await db.batch([
-        ["INSERT INTO auth_user (id, email, emailVerified, createdAt, updatedAt) VALUES (?, ?, 1, ?, ?)", id, mailed.email, now, now],
-        // Ist die Einladung inzwischen benutzt oder zurückgezogen, entsteht keine Zeile. Dann scheitert der nächste Schritt und mit ihm alles.
-        invitation
-          ? ["INSERT INTO member (id, role, created_at) SELECT ?, role, ? FROM invitation WHERE id = ? AND used_at IS NULL", id, now, invitation]
-          : ["INSERT INTO member (id, created_at) VALUES (?, ?)", id, now],
-        ["INSERT INTO profile (member_id, display_name, updated_at) VALUES (?, ?, ?)", id, NEW_NAME, now],
-        consentStep({ memberId: id, purpose: "account", textVersion: text_version, givenAt: given_at }),
-        invitation && audit("system", "account.accept_invitation", `konto:${id}`),
-        domain && proofFromInvitation({ memberId: id, domain }),
-        invitation && ["UPDATE invitation SET used_at = ?, email = NULL WHERE id = ?", now, invitation],
-        useCode(mailed),
-      ]);
-    } catch (error) {
-      // Dieselbe Adresse oder Einladung war in einem zweiten Fenster schneller
-      if (error.kind === "unique" || error.kind === "reference") throw new ApiError("code_expired", { field: "code" });
-      throw error;
-    }
+    if (mailed.member_id) await db.run("DELETE FROM auth_session WHERE userId = ?", mailed.member_id); // die von vorhin kennt niemand
+    const id = mailed.member_id ?? (await newAccount(mailed));
     return withSession(await openSession(origin, id, { factor: false, device: deviceFrom(header), ownDevice: false }), { ownDevice: false });
   },
 };
+
+/** Legt das Konto an, mit allem oder gar nicht. Gibt seine Kennung zurück. */
+async function newAccount(mailed) {
+  const { text_version, given_at, invitation, domain } = mailed.data;
+  const [id, now] = [random.id(), clock.now()];
+  try {
+    await db.batch([
+      ["INSERT INTO auth_user (id, email, emailVerified, createdAt, updatedAt) VALUES (?, ?, 1, ?, ?)", id, mailed.email, now, now],
+      // Ist die Einladung inzwischen benutzt oder zurückgezogen, entsteht keine Zeile. Dann scheitert der nächste Schritt und mit ihm alles.
+      invitation
+        ? ["INSERT INTO member (id, role, created_at) SELECT ?, role, ? FROM invitation WHERE id = ? AND used_at IS NULL", id, now, invitation]
+        : ["INSERT INTO member (id, created_at) VALUES (?, ?)", id, now],
+      ["INSERT INTO profile (member_id, display_name, updated_at) VALUES (?, ?, ?)", id, NEW_NAME, now],
+      consentStep({ memberId: id, purpose: "account", textVersion: text_version, givenAt: given_at }),
+      invitation && audit("system", "account.accept_invitation", `konto:${id}`),
+      domain && proofFromInvitation({ memberId: id, domain }),
+      invitation && ["UPDATE invitation SET used_at = ?, email = NULL WHERE id = ?", now, invitation],
+      ["UPDATE mail_code SET member_id = ? WHERE id = ?", id, mailed.id],
+      useCode(mailed), // Alle anderen Codes für diese Adresse gelten nicht mehr
+    ]);
+  } catch (error) {
+    // Dieselbe Adresse oder Einladung war in einem zweiten Fenster schneller
+    if (error.kind === "unique" || error.kind === "reference") throw new ApiError("code_expired", { field: "code" });
+    throw error;
+  }
+  return id;
+}

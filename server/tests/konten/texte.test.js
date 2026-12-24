@@ -13,14 +13,15 @@ import { KEEP } from "../../src/konten/aufraeumen.js";
 import { KEEP_CODES } from "../../src/konten/codes.js";
 import { INVITED_FOR } from "../../src/konten/einladen.js";
 import { WORDING } from "../../src/konten/einwilligung.js";
-import { CONFIRMED_FOR } from "../../src/konten/entscheide.js";
+import { CONFIRMED_FOR, RESET_WAIT } from "../../src/konten/entscheide.js";
 import { NEW_NAME } from "../../src/konten/eroeffnen.js";
 import { mails } from "../../src/konten/mails.js";
 import { newServer } from "../hilfe/server.js";
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const TEXTS = parse(read("../web/texts/de/plattform/konten.yaml"));
-const PRIVACY = read("../web/texts/de/plattform/seiten/datenschutz.md").replace(/ ?<!--.*?-->/g, "");
+const PRIVACY_PAGE = read("../web/texts/de/plattform/seiten/datenschutz.md");
+const PRIVACY = PRIVACY_PAGE.replace(/ ?<!--.*?-->/g, "");
 
 /** Wie lange etwas bleibt, laut der Zeile auf der Datenschutzseite. */
 const kept = (what) => {
@@ -46,6 +47,27 @@ test("die Fristen auf der Datenschutzseite sind die im Code", () => {
       `Auf Ihrem eigenen Gerät gelten sie höchstens ${LIFE.own.most.days} Tage, auf einem fremden höchstens ${LIFE.foreign.most.hours} Stunden`,
     ),
   );
+});
+
+test("schon in Stufe 1 steht da, was wir zu einem Konto speichern, denn das Team hat dann eines", () => {
+  const first = PRIVACY_PAGE.split("\n")
+    .filter((line) => !/<!--ab [23]-->/.test(line))
+    .join("\n");
+  for (const what of ["Mail-Adresse", "Zugang", "Anmeldungen und Änderungen am Konto", "Einladungen", "Sicherungen", "Liste des Gelöschten"])
+    assert.ok(first.includes(`<dt>${what}</dt>`), `«${what}» fehlt in Stufe 1`);
+  for (const words of ["zwei Cookies", "**Herunterladen:**", "**Löschen:**", `> ${TEXTS["einwilligung.account"]}`])
+    assert.ok(first.includes(words), words);
+  assert.equal(first.includes(TEXTS["einwilligung.publish"]), false, "veröffentlichen kann dann noch niemand");
+});
+
+test("wie lange jemand angemeldet bleibt und wartet, steht richtig auf den Seiten", () => {
+  assert.equal(LIFE.team.idle.hours, 1);
+  assert.match(
+    TEXTS["anmelden.mein_geraet_text"],
+    new RegExp(`bis zu ${LIFE.own.most.days} Tage angemeldet.*Im Team endet sie immer nach einer Stunde Pause`),
+  );
+  assert.equal(RESET_WAIT.hours, 72);
+  for (const key of ["verloren.warten", "verloren.kein_code_text"]) assert.match(TEXTS[key], /drei Tagen?/);
 });
 
 test("Sicherungen verschwinden in 30 Tagen, überall wo das steht", () => {

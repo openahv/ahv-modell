@@ -87,7 +87,8 @@ export const renewCodes = (purpose, email) =>
 export const reuseLastCode = ({ id, email, data }) =>
   db.run(
     `INSERT INTO mail_code (id, purpose, email, code_hash, data, created_at, expires_at)
-     SELECT ?, purpose, email, code_hash, ?, created_at, ? FROM mail_code WHERE email = ? AND purpose = 'signup' AND created_at > ? ORDER BY rowid DESC LIMIT 1`,
+     SELECT ?, purpose, email, code_hash, ?, created_at, ? FROM mail_code
+     WHERE email = ? AND purpose = 'signup' AND member_id IS NULL AND created_at > ? ORDER BY rowid DESC LIMIT 1`,
     id,
     JSON.stringify(data),
     clock.plus({ minutes: CODE_MINUTES }),
@@ -98,10 +99,11 @@ export const reuseLastCode = ({ id, email, data }) =>
 /**
  * Prüft einen Code und gibt die Zeile dazu zurück. Verbraucht ist er erst mit useCode() im Bündel mit dem, was er auslöst.
  * Wirft «code_wrong», «code_expired» (nur, wenn er sonst stimmt) oder «too_many».
- * @param {{ purpose: string, code: string, connection: string, most: number, id?: string | null, email?: string | null, memberId?: string | null }} what
- *   most: aus MOST_WRONG. id: nur beim Eröffnen, die Kennung aus dem Browser. memberId: nur bei der neuen Adresse, sonst genügt die Adresse
+ * @param {{ purpose: string, code: string, connection: string, most: number, id?: string | null, email?: string | null, memberId?: string | null, field?: string }} what
+ *   most: aus MOST_WRONG. id: nur beim Eröffnen, die Kennung aus dem Browser. memberId: nur bei der neuen Adresse, sonst genügt die Adresse.
+ *   field: So heisst der Code in der Anfrage. Die Seite zeigt den Fehler bei diesem Feld
  */
-export async function checkCode({ purpose, code, connection, most, id = null, email = null, memberId = null }) {
+export async function checkCode({ purpose, code, connection, most, id = null, email = null, memberId = null, field = "code" }) {
   await count("code", { code: `${purpose} ${id ?? email} ${connection}` });
   const rows = await db.all(
     `SELECT * FROM mail_code WHERE purpose = ?1 AND ((?2 IS NOT NULL AND id = ?2) OR (?2 IS NULL AND email = ?3 AND (?4 IS NULL OR member_id = ?4)))
@@ -120,9 +122,9 @@ export async function checkCode({ purpose, code, connection, most, id = null, em
       "UPDATE mail_code SET wrong = min(wrong + 1, 50) WHERE id IN (SELECT value FROM json_each(?))",
       JSON.stringify(rows.map((entry) => entry.id)),
     );
-    throw new ApiError("code_wrong", { field: "code" });
+    throw new ApiError("code_wrong", { field });
   }
-  if (row.expires_at <= clock.now()) throw new ApiError("code_expired", { field: "code" });
+  if (row.expires_at <= clock.now()) throw new ApiError("code_expired", { field });
   return { ...row, data: JSON.parse(row.data) };
 }
 
@@ -144,11 +146,12 @@ const HOW_MANY = 10;
 
 /**
  * Zehn neue Ersatzcodes, zum Beispiel «3-K7M2Q-9TR4W». Die Nummer vorn sagt, welcher gemeint ist, sonst müsste der Server zehnmal rechnen.
- * @returns {Promise<{ codes: string[], steps: [string, ...unknown[]][] }>} steps ersetzt alle alten
+ * @returns {Promise<{ codes: string[], made_at: string, steps: [string, ...unknown[]][] }>} steps ersetzt alle alten. An made_at erkennt man die zehn wieder
  */
 export async function newRecoveryCodes(memberId) {
   await rememberGone(memberId, "codes_gone"); // Mit einer alten Sicherung kämen sonst die alten wieder
   const codes = [];
+  const madeAt = clock.now();
   const steps = [["DELETE FROM recovery_code WHERE member_id = ?", memberId]];
   for (let number = 1; number <= HOW_MANY; number += 1) {
     const secret = Array.from({ length: 10 }, () => LETTERS[random.int(0, LETTERS.length - 1)]).join("");
@@ -158,10 +161,10 @@ export async function newRecoveryCodes(memberId) {
       memberId,
       number,
       await hashPassword(secret),
-      clock.now(),
+      madeAt,
     ]);
   }
-  return { codes, steps };
+  return { codes, made_at: madeAt, steps };
 }
 
 /**

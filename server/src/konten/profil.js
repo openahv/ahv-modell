@@ -76,7 +76,6 @@ export const routes = {
 
   async saveProfile({ body, member }) {
     const row = await load(member.id);
-    if (body.revision !== row.revision) throw new ApiError("conflict");
     const name = cleanName(body.display_name);
     if (!isName(name) || name.length < 2 || name.length > 80) throw new ApiError("invalid", { field: "display_name" });
     const website = body.website ? publicUrl(body.website) : null;
@@ -95,6 +94,12 @@ export const routes = {
     const time = clock.now();
     const pending = waiting && JSON.stringify(waiting);
     const changed = pending !== row.pending || Object.keys(now).length > 0;
+    if (body.revision !== row.revision) {
+      // Steht alles schon so da, kam nur die Antwort auf den ersten Klick nicht an. Sonst war ein anderes Fenster schneller
+      const isVisible = row.visible === 1;
+      if (changed || newWords || (body.visible ?? isVisible) !== isVisible) throw new ApiError("conflict");
+      return view(row);
+    }
     try {
       // Nach Ablauf der Bestätigung lehnt die Datenbank neue Worte ab. Alles andere geht weiterhin.
       const [{ changed: saved }] = await db.batch([

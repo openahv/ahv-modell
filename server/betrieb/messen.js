@@ -85,11 +85,12 @@ async function newAccount() {
 const forgetAccount = () => db.batch([["DELETE FROM auth_user WHERE id LIKE ?", `${NAME}%`], ["DELETE FROM counter WHERE name LIKE 'sign_in:%'"]]);
 
 /**
- * @param {{ origin: string, times: number, say: Function, watch?: { times: Map<string, number[]>, stop: Function } | null, most?: number, pace?: number, wait?: number }} given
- *   watch: Rechenzeiten von Cloudflare. most: so viele Millisekunden erlaubt wrangler.jsonc. pace: Pause vor jeder Anfrage. wait: so lange warten wir auf Cloudflare
+ * @param {{ origin: string, times: number, say: Function, watch?: { times: Map<string, number[]>, stop: Function } | null, most?: number, pace?: number, wait?: number, now?: () => number }} given
+ *   watch: Rechenzeiten von Cloudflare. most: so viele Millisekunden erlaubt wrangler.jsonc. pace: Pause vor jeder Anfrage. wait: so lange warten wir auf Cloudflare.
+ *   now: die Uhr, mit der wir messen. Im Test eine eigene, denn auf einem ausgelasteten Rechner schwankt jede echte
  * @returns {Promise<string[]>} was nicht passt
  */
-export async function measure({ origin, times, say, watch = null, most = 0, pace = 0, wait = 30_000 }) {
+export async function measure({ origin, times, say, watch = null, most = 0, pace = 0, wait = 30_000, now = () => performance.now() }) {
   const failed = [];
   const check = (good, text) => {
     say(`  ${good ? "gut        " : "PASST NICHT"}  ${text}`);
@@ -99,10 +100,10 @@ export async function measure({ origin, times, say, watch = null, most = 0, pace
     for (;;) {
       await pause(pace);
       const headers = { Origin: origin, "X-OpenAHV": "1", ...(body && { "Content-Type": "application/json" }), ...(cookie && { Cookie: cookie }) };
-      const started = performance.now();
+      const started = now();
       const answer = await outside(`${origin}${path}`, { method, headers, body: body && JSON.stringify(body), redirect: "manual" });
       const text = await answer.text();
-      const took = performance.now() - started;
+      const took = now() - started;
       if (answer.status === 429 && patient) {
         // Nur die Bremsen vor dem Server, unsere eigenen Zähler sind leer
         await pause(1000 * Math.min(60, Number(answer.headers.get("Retry-After")) || 11));

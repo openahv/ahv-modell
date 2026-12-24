@@ -53,7 +53,13 @@ export function seed(state, { PEOPLE }) {
       const all = id === "beispiel-g";
       return [
         id,
-        { passkeys: [{ ...passkeyOf("Beispielgerät"), added_on: "2027-02-01" }], app: all, recovery_codes_left: all ? 10 : 0, password: all },
+        {
+          passkeys: [{ ...passkeyOf("Beispielgerät"), added_on: "2027-02-01" }],
+          app: all,
+          recovery_codes_left: all ? 10 : 0,
+          recovery_codes_open: null,
+          password: all,
+        },
       ];
     }),
   );
@@ -117,7 +123,8 @@ function erase(state, member) {
 // ---- Zugang -----------------------------------------------------------------------------------------------------------------------------------------
 
 const factorsOf = (state) => ({ email: state.members.find((entry) => entry.id === state.who).email, ...state.factors[state.who] });
-const nothingYet = () => ({ passkeys: [], app: false, recovery_codes_left: 0, password: false });
+const nothingYet = () => ({ passkeys: [], app: false, recovery_codes_left: 0, recovery_codes_open: null, password: false });
+const hasFactor = ({ passkeys, app }) => passkeys.length > 0 || app;
 
 // ---- Profil -----------------------------------------------------------------------------------------------------------------------------------------
 
@@ -132,8 +139,8 @@ const isHttps = (text) => {
 };
 
 function saveProfile({ state, member, body }) {
-  const profile = state.profiles[member.id];
-  if (body.revision !== profile.revision) throw new Refusal("conflict");
+  const current = state.profiles[member.id];
+  const profile = structuredClone(current);
   if (!/^[\p{Script=Latin}\s.'’-]{2,80}$/u.test(line(body.display_name))) throw invalid("display_name");
   if (body.website && !isHttps(body.website)) throw invalid("website");
   if (body.interests?.some((entry) => !line(entry.role))) throw invalid("interests");
@@ -165,7 +172,13 @@ function saveProfile({ state, member, body }) {
         until,
       })) ?? null;
   if (body.visible !== undefined) profile.visible = body.visible;
+  if (body.revision !== current.revision) {
+    // Steht alles schon so da, kam nur die Antwort auf den ersten Klick nicht an
+    if (JSON.stringify(profile) !== JSON.stringify(current)) throw new Refusal("conflict");
+    return current;
+  }
   profile.revision += 1;
+  state.profiles[member.id] = profile;
   // Wer eingeladen wurde, ist mit dem Namen fertig
   if (profile.display_name !== NEW_NAME)
     for (const proof of state.verifications)
@@ -222,9 +235,11 @@ export const handlers = {
     needCode(body.mail_code, "mail_code");
     const member = byMail(state, body.email);
     if (!member) throw new Refusal("code_wrong", { field: "mail_code" });
-    if (!body.recovery_code) throw new Refusal("code_wrong", { field: "recovery_code" });
+    const { recovery_codes_left: left, ...factors } = state.factors[member.id];
+    // Hatte das Konto nie einen Zugang, genügt der Code aus der Mail
+    if (!body.recovery_code && (left > 0 || hasFactor(factors))) throw new Refusal("code_wrong", { field: "recovery_code" });
     if (member.blocked) throw new Refusal("blocked");
-    state.factors[member.id] = { ...nothingYet(), recovery_codes_left: Math.max(0, state.factors[member.id].recovery_codes_left - 1) };
+    state.factors[member.id] = { ...nothingYet(), recovery_codes_left: Math.max(0, left - 1) };
     return enter(state, member, "first_step", ["set_up_factor"]);
   },
   refreshFactor({ state, body }) {
@@ -235,14 +250,20 @@ export const handlers = {
   createAccount({ state, body }) {
     if (body.consent.text_version !== WORDING) throw new Refusal("consent_missing", { field: "consent" });
     const registration = newId();
-    state.registrations[registration] = body.email.trim().toLowerCase();
+    state.registrations[registration] = { email: body.email.trim().toLowerCase(), member: null };
     return { registration };
   },
   confirmEmail({ state, body }) {
     needCode(body.code);
-    const email = state.registrations[body.registration];
-    if (!email || byMail(state, email)) throw new Refusal("code_wrong", { field: "code" }); // Der Server verrät nicht, dass es das Konto schon gibt
-    const member = { id: newId(), name: NEW_NAME, role: "member", verified: false, blocked: false, email, since: now() };
+    const begun = state.registrations[body.registration];
+    // Kam die erste Antwort nie an, gibt es das Konto schon. Es geht weiter, solange kein Zugang eingerichtet ist
+    if (begun?.member) {
+      if (hasFactor(state.factors[begun.member.id])) throw new Refusal("code_wrong", { field: "code" });
+      return enter(state, begun.member, "first_step", ["set_up_factor"]);
+    }
+    if (!begun || byMail(state, begun.email)) throw new Refusal("code_wrong", { field: "code" }); // Der Server verrät nicht, dass es das Konto schon gibt
+    const member = { id: newId(), name: NEW_NAME, role: "member", verified: false, blocked: false, email: begun.email, since: now() };
+    begun.member = member;
     state.members.push(member);
     state.profiles[member.id] = emptyProfile(NEW_NAME);
     state.factors[member.id] = nothingYet();
@@ -254,7 +275,7 @@ export const handlers = {
       if (/^(?:passwort|password|12345678|openahv)/i.test(body.password)) throw invalid("password");
       state.factors[member.id].password = true;
     } else if (state.step !== "full") throw new Refusal("factor_missing");
-    else if (body.email_code !== undefined) {
+    else if (body.email_code !== undefined && body.email.trim().toLowerCase() !== member.email) {
       needCode(body.email_code, "email_code");
       member.email = body.email.trim().toLowerCase();
     }
@@ -287,8 +308,14 @@ export const handlers = {
     return factorsOf(state);
   },
   renewRecoveryCodes({ state }) {
-    state.factors[state.who].recovery_codes_left = 10;
-    return { codes: Array.from({ length: 10 }, (_, index) => `BEISP-IEL${String(index).padStart(2, "0")}`) };
+    const made_at = now();
+    Object.assign(state.factors[state.who], { recovery_codes_left: 10, recovery_codes_open: made_at });
+    return { codes: Array.from({ length: 10 }, (_, index) => `BEISP-IEL${String(index).padStart(2, "0")}`), made_at };
+  },
+  keepRecoveryCodes({ state, body }) {
+    const factors = state.factors[state.who];
+    if (body.made_at !== factors.recovery_codes_open) throw new Refusal("conflict");
+    factors.recovery_codes_open = null;
   },
   removeFactor({ state, path }) {
     const factors = state.factors[state.who];

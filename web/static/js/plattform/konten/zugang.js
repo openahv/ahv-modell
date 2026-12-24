@@ -1,5 +1,7 @@
 // Den Zugang einrichten: Passkey, oder Passwort mit App, und die zehn Ersatzcodes. Beim Eröffnen, nach einem verlorenen Gerät und später im Konto ist es
 // derselbe Weg. Jede Funktion gibt einen Knoten zurück und ruft `done` auf, wenn es geklappt hat.
+//
+// `before` fragt vor jedem Senden, ob es hier noch weitergeht. Sagt es false, zeigt die Seite schon etwas anderes.
 
 import { call } from "../api.js";
 import { copyText, el, patiently } from "../bausteine.js";
@@ -8,32 +10,36 @@ import { makePasskey } from "./passkey.js";
 import { qrPicture } from "./qr.js";
 import { codeField, explain, formOf, passwordField, quietButton, saveFile, withDevice } from "./teile.js";
 
+const always = async () => true;
+
 /** Ein Knopf. Den Rest fragt das Gerät. */
-export const passkeyForm = (t, done, label = t("zugang.passkey_knopf")) =>
-  formOf(null, label, async (form) => {
+export const passkeyForm = (t, done, { before = always } = {}) =>
+  formOf(null, t("zugang.passkey_knopf"), async (form) => {
+    if (!(await before())) return;
     const factors = await withDevice(t, form, async () => call("POST", "/account/factors/passkey", { name: "", response: await makePasskey() }));
-    if (factors) done(factors);
+    if (factors) await done(factors);
   });
 
 /** Ein neues Passwort. `email` steht unsichtbar im Formular, damit der Passwortspeicher weiss, wozu es gehört. */
-export function passwordForm(t, { email = "", label = t("schritt.weiter") } = {}, done) {
+export function passwordForm(t, { email = "", label = t("schritt.weiter"), before = always } = {}, done) {
   const password = passwordField(t, t("passwort.neu"), { hint: t("passwort.hinweis"), isNew: true });
   const owner = el("input", { type: "text", autocomplete: "username", value: email, readonly: true, hidden: true });
   return formOf([owner, password.node], label, async (form) => {
+    if (!(await before())) return;
     try {
       await call("PATCH", "/account", { password: password.input.value });
     } catch (error) {
       explain(form, error, "invalid", t("passwort.zu_einfach"));
       return;
     }
-    done();
+    await done();
   });
 }
 
 const inFours = (text) => text.replace(/\s/g, "").replace(/(.{4})(?=.)/g, "$1 ");
 
 /** Die App mit dem Schlüssel verbinden. Gültig wird sie mit dem ersten richtigen Code. */
-export function appForm(t, done) {
+export function appForm(t, done, { before = always } = {}) {
   const host = el("div", {});
   patiently(
     host,
@@ -55,20 +61,41 @@ export function appForm(t, done) {
           ),
           el("li", {}, t("app.eintippen")),
         ),
-        formOf(code.node, t("schritt.weiter"), async () => done(await call("POST", "/account/factors/totp", { code: code.read() }))),
+        formOf(code.node, t("schritt.weiter"), async () => {
+          if (await before()) await done(await call("POST", "/account/factors/totp", { code: code.read() }));
+        }),
       ];
     },
   );
   return host;
 }
 
-/** Zehn neue Ersatzcodes. Man sieht sie nur dieses eine Mal, darum fragt die Seite, ob sie abgelegt sind. */
-export function recoveryCodes(t, { email = "", label = t("schritt.weiter") } = {}, done) {
+/** Sagt dem Server, dass die Ersatzcodes von `made_at` abgelegt sind. Bis dahin erinnert das Konto daran. */
+const keep = (t, made_at, done) => async (form) => {
+  try {
+    await call("PUT", "/account/factors/recovery", { made_at });
+  } catch (error) {
+    explain(form, error, "conflict", t("codes.andere"));
+    return;
+  }
+  await done();
+};
+
+/**
+ * Zehn neue Ersatzcodes. Man sieht sie nur dieses eine Mal, darum fragt die Seite, ob sie abgelegt sind.
+ * @param {{ label?: string, cancel?: () => void }} more cancel: Solange keine da sind, kann man es bleiben lassen. Danach nicht mehr, denn die alten sind weg
+ */
+export function recoveryCodes(t, { label = t("schritt.weiter"), cancel = null } = {}, done) {
   const host = el("div", {});
+  const leave = cancel && quietButton(t("fenster.abbrechen"), cancel);
   patiently(
     host,
-    () => call("POST", "/account/factors/recovery"),
-    ({ codes }) => {
+    async () => {
+      const { email } = await call("GET", "/account/factors"); // zuerst, damit danach nichts mehr schiefgeht
+      return { email, ...(await call("POST", "/account/factors/recovery")) };
+    },
+    ({ email, codes, made_at }) => {
+      leave?.remove();
       const what = t("codes.wofuer", { mail: email, datum: formatDay(new Date().toISOString()) });
       const text = `${what}\n\n${codes.map((entry, index) => `${String(index + 1).padStart(2)}  ${entry}`).join("\n")}\n\n${t("codes.datei")}\n`;
       const safe = el("input", { type: "checkbox", required: true });
@@ -90,9 +117,13 @@ export function recoveryCodes(t, { email = "", label = t("schritt.weiter") } = {
           quietButton(t("codes.drucken"), () => window.print()),
           quietButton(t("codes.kopieren"), () => copyText(text)),
         ),
-        formOf(el("label", { class: "p-check" }, safe, el("span", {}, t("codes.abgelegt"))), label, async () => done()),
+        formOf(el("label", { class: "p-check" }, safe, el("span", {}, t("codes.abgelegt"))), label, keep(t, made_at, done)),
       ];
     },
   );
-  return host;
+  return [host, leave].filter(Boolean);
 }
+
+/** Wer die Seite verlor, bevor die Codes abgelegt waren, hat vielleicht keinen. Nochmals zeigen kann sie niemand. */
+export const askIfKept = (t, made_at, { done, renew }) =>
+  formOf(el("p", {}, t("codes.offen")), t("codes.ja_abgelegt"), keep(t, made_at, done), quietButton(t("codes.neu"), renew));

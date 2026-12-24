@@ -170,7 +170,33 @@ test("ein Code gilt zehn Minuten, einmal und nur für die Registrierung, zu der 
   const again = (await begin(mine, MAIL)).body.registration;
   const fresh = lastMail(server, MAIL).data.code;
   assert.equal((await mine.call("POST", "/account/confirm", { registration: again, code: fresh })).status, 200);
+  await addPasskey(mine);
   assert.equal(code(await mine.call("POST", "/account/confirm", { registration: again, code: fresh })), "code_wrong");
+});
+
+test("kommt die Antwort auf den Code nie an, geht es beim zweiten Klick am selben Ort weiter", async () => {
+  const server = await newServer({ stage: 2 });
+  const browser = newBrowser(server);
+  const early = (await begin(browser, MAIL, { invitation: await invitationTo(MAIL) })).body.registration;
+  const earlyCode = lastMail(server, MAIL).data.code;
+  const { registration } = (await begin(browser, MAIL, { invitation: await invitationTo(MAIL) })).body;
+  const answer = { registration, code: lastMail(server, MAIL).data.code };
+  assert.equal((await browser.call("POST", "/account/confirm", answer)).status, 200);
+
+  const same = newBrowser(server); // Mit der Antwort fehlt auch das Cookie
+  const second = await same.call("POST", "/account/confirm", answer);
+  assert.deepEqual([second.status, second.body.stage, second.body.needs], [200, "first_step", ["set_up_factor"]]);
+  assert.equal(await db.value("SELECT count(*) FROM member"), 1, "ein Konto, nicht zwei");
+  assert.equal(await db.value("SELECT count(*) FROM auth_session"), 1, "die Sitzung, die nie ankam, gilt nicht mehr");
+  assert.equal(
+    code(await same.call("POST", "/account/confirm", { registration: early, code: earlyCode })),
+    "code_wrong",
+    "ältere Codes gelten nicht mehr",
+  );
+  assert.equal(code(await same.call("POST", "/account/confirm", { ...answer, registration: "geraten" })), "code_wrong");
+
+  await addPasskey(same);
+  assert.equal(code(await newBrowser(server).call("POST", "/account/confirm", answer)), "code_wrong", "mit einem Zugang öffnet der Code nichts mehr");
 });
 
 test("fünf falsche Codes sperren nur den eigenen Anschluss, die echte Person kommt weiter", async () => {

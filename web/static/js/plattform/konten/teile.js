@@ -1,6 +1,6 @@
 // Was die Seiten zum Konto teilen: Felder, ein Formular mit einem Knopf, der Umgang mit dem Gerät und wohin es nach dem Anmelden geht.
 
-import { ApiError } from "../api.js";
+import { ApiError, call } from "../api.js";
 import { clear, el, field, onSubmit, showError } from "../bausteine.js";
 import { rememberSignIn } from "../sitzung.js";
 import { PasskeyError } from "./passkey.js";
@@ -69,6 +69,26 @@ export function turnTo(place, title, ...content) {
   if (!isFirst) heading.focus({ preventScroll: true });
   if (!isFirst) heading.scrollIntoView({ block: "nearest" });
   return heading;
+}
+
+/**
+ * Vor dem Neuzeichnen: Steht der Fokus in diesem Teil der Seite, geht er auf die Überschrift der Karte. Sonst verschwände er mit dem Knopf, und wer die
+ * Tastatur oder ein Vorleseprogramm benutzt, stünde wieder am Anfang der Seite.
+ */
+export function toCard(host) {
+  const heading = host.contains(document.activeElement) ? host.closest("section")?.querySelector("h2") : null;
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
+/** Beendet eine Sitzung. Kennt der Server sie nicht mehr, ist es schon geschehen, und nur die Antwort kam nie an. */
+export async function signOut(path = "/session") {
+  try {
+    await call("DELETE", path);
+  } catch (error) {
+    if (error.code !== "not_signed_in") throw error;
+  }
 }
 
 /** Speichert einen Text als Datei auf dem Gerät der Person. */

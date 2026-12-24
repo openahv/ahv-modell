@@ -184,6 +184,20 @@ test("der Code aus der Mail allein öffnet nichts und erlaubt höchstens fünf P
   assert.equal(await stage(thief), "none");
 });
 
+test("ein falscher Code nennt sein Feld, sonst zeigt die Seite den Fehler am falschen Ort", async () => {
+  const server = await newServer({ stage: 3 });
+  const { browser } = await newAccount(server, MAIL);
+  const wrong = { mail_code: "000000", recovery_code: "1-22222-22222" };
+  for (const [method, path, body, field] of [
+    ["POST", "/session", { email: MAIL, password: PASSWORD, own_device: false, mail_code: "000000" }, "mail_code"],
+    ["POST", "/session/recovery", { email: MAIL, ...wrong }, "mail_code"],
+    ["PATCH", "/account", { email: "neu@beispiel.test", email_code: "000000" }, "email_code"],
+  ]) {
+    const { error } = (await browser.call(method, path, body)).body;
+    assert.deepEqual([error.code, error.field], ["code_wrong", field], path);
+  }
+});
+
 test("wer viele Anschlüsse hat, verbraucht den Code der echten Person nicht", async () => {
   const server = await newServer({ stage: 2 });
   const { secret } = await newAccount(server, MAIL, { passkey: false, app: true });

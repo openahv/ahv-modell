@@ -23,12 +23,20 @@ export async function factorsOf(memberId) {
     "SELECT id, coalesce(name, 'Passkey') AS name, substr(createdAt, 1, 10) AS added_on FROM auth_passkey WHERE userId = ? ORDER BY createdAt, rowid",
     memberId,
   );
-  const { app, left, password, email } = await db.one(
+  const { app, left, open, password, email } = await db.one(
     `SELECT EXISTS (SELECT 1 FROM auth_totp WHERE userId = ?1 AND verified = 1) AS app, EXISTS (SELECT 1 FROM auth_account WHERE userId = ?1) AS password,
-            (SELECT count(*) FROM recovery_code WHERE member_id = ?1 AND used_at IS NULL) AS left, (SELECT email FROM auth_user WHERE id = ?1) AS email`,
+            (SELECT count(*) FROM recovery_code WHERE member_id = ?1 AND used_at IS NULL) AS left,
+            (SELECT created_at FROM recovery_code WHERE member_id = ?1 AND kept = 0 LIMIT 1) AS open, (SELECT email FROM auth_user WHERE id = ?1) AS email`,
     memberId,
   );
-  return { email: email.endsWith(NO_MAIL) ? "" : email, passkeys, app: app === 1, recovery_codes_left: left, password: password === 1 };
+  return {
+    email: email.endsWith(NO_MAIL) ? "" : email,
+    passkeys,
+    app: app === 1,
+    recovery_codes_left: left,
+    recovery_codes_open: open,
+    password: password === 1,
+  };
 }
 
 const loginOf = (memberId) =>
@@ -66,6 +74,7 @@ async function factorAdded(member, { origin, header, cookies = [], app = null, p
       app && ["DELETE FROM auth_totp WHERE userId = ? AND id <> ?", member.id, app],
       app && ["UPDATE auth_totp SET verified = 1 WHERE id = ?", app],
       ["UPDATE member SET reset_from = NULL WHERE id = ? AND reset_from IS NOT NULL", member.id],
+      !member.full && ["DELETE FROM mail_code WHERE member_id = ?", member.id], // Der Code vom Eröffnen öffnet ab jetzt nichts mehr
       member.full && queueMail("factor_added", { member: member.id }),
     ]);
   } catch (error) {
@@ -136,9 +145,16 @@ export const routes = {
   /** Zehn neue Ersatzcodes. Danach gelten die alten nicht mehr, und gezeigt werden die neuen nur dieses eine Mal. */
   async renewRecoveryCodes({ member, header }) {
     const had = (await db.value("SELECT count(*) FROM recovery_code WHERE member_id = ?", member.id)) > 0;
-    const { codes, steps } = await newRecoveryCodes(member.id);
+    const { codes, made_at, steps } = await newRecoveryCodes(member.id);
     await db.batch([...steps, event(member.id, "codes_renewed", deviceFrom(header)), had && queueMail("codes_renewed", { member: member.id })]);
-    return { codes };
+    return { codes, made_at };
+  },
+
+  /** Die Person hat die Codes abgelegt. Bis dahin erinnert das Konto daran, denn wer die Seite vorher verliert, hat keinen einzigen. */
+  async keepRecoveryCodes({ body, member }) {
+    const kept = await db.run("UPDATE recovery_code SET kept = 1 WHERE member_id = ? AND created_at = ?", member.id, body.made_at);
+    if (!kept) throw new ApiError("conflict"); // Ein anderes Fenster hat inzwischen neue erstellt
+    return reply(204);
   },
 
   /** Entfernt einen Passkey oder mit «app» das Passwort samt App. Ein Weg hinein bleibt immer übrig. Alle anderen Geräte sind danach abgemeldet. */
@@ -185,13 +201,14 @@ async function newPassword({ password, member, origin, header }) {
 
 // Antwortet immer gleich. Sonst fände eine angemeldete Person heraus, wer sonst noch ein Konto hat.
 async function askNewMail({ email, member, connection, later }) {
+  if (!library.mailWorks(email)) throw new ApiError("invalid", { field: "email" }); // Das hängt nur an der Form der Adresse und verrät niemanden
   await count("new_address", { member: member.id });
   await askForMail(
     { purpose: "change_email", email, connection, later },
     {
       async send() {
         const owner = await db.value("SELECT id FROM auth_user WHERE email = ?", email);
-        if (owner === member.id || !library.mailWorks(email)) return false;
+        if (owner === member.id) return false;
         if (owner) await mail.send({ to: email, template: "account_exists" });
         else await sendCode({ purpose: "change_email", email, memberId: member.id });
         return true;
@@ -202,8 +219,10 @@ async function askNewMail({ email, member, connection, later }) {
 }
 
 async function takeNewMail({ email, code, member, connection, header }) {
-  const mailed = await checkCode({ purpose: "change_email", code, connection, email, memberId: member.id, most: MOST_WRONG.own });
   const before = await contactOf(member.id);
+  if (before === email) return; // Sie gilt schon. Die Antwort auf den ersten Klick kam wohl nie an
+  const which = { purpose: "change_email", code, field: "email_code" };
+  const mailed = await checkCode({ ...which, connection, email, memberId: member.id, most: MOST_WRONG.own });
   // Zuerst die Nachricht an die alte Adresse. Geht sie nicht hinaus, ändert sich nichts, sonst merkte die echte Person eine Übernahme nie.
   if (before) await mail.send({ to: before, template: "email_changed" });
   try {

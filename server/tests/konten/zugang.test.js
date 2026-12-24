@@ -134,6 +134,11 @@ test("eine neue Mail-Adresse gilt erst mit ihrem Code, und die alte bekommt eine
   assert.equal((await browser.call("PATCH", "/account", { email: next, email_code: right })).status, 200);
   assert.equal(await email(), next);
   assert.equal(lastMail(server, MAIL).template, "email_changed");
+  const mails = server.mail.box.length;
+  // Kam die Antwort nicht an, drückt die Person nochmals. Der Code ist weg, die Adresse gilt aber schon
+  assert.equal((await browser.call("PATCH", "/account", { email: next, email_code: right })).status, 200);
+  assert.equal(server.mail.box.length, mails, "und niemand bekommt eine zweite Nachricht");
+  assert.equal(code(await browser.call("PATCH", "/account", { email: "punkt.@beispiel.test" })), "invalid", "damit könnte sich niemand anmelden");
 });
 
 test("geht die Nachricht an die alte Adresse nicht hinaus, ändert sich nichts", async () => {
@@ -208,6 +213,25 @@ test("neue Ersatzcodes machen die alten ungültig, und in der Datenbank steht ke
   const mail_code = lastMail(server, MAIL, "code").data.code;
   assert.equal(code(await phone.call("POST", "/session/recovery", { email: MAIL, mail_code, recovery_code: recovery[0] })), "code_wrong");
   assert.equal((await phone.call("POST", "/session/recovery", { email: MAIL, mail_code, recovery_code: codes[0] })).status, 200);
+});
+
+test("das Konto erinnert an die Ersatzcodes, bis die Person sagt, dass sie abgelegt sind", async () => {
+  const server = await newServer({ stage: 2 });
+  const { browser } = await newAccount(server, MAIL);
+  const open = async () => (await browser.call("GET", "/account/factors")).body.recovery_codes_open;
+  const keep = (made_at) => browser.call("PUT", "/account/factors/recovery", { made_at });
+  assert.equal(await open(), null, "ohne Codes gibt es nichts zu erinnern");
+  const first = (await browser.call("POST", "/account/factors/recovery")).body;
+  assert.equal(await open(), first.made_at);
+  advanceClock({ seconds: 5 });
+  const second = (await browser.call("POST", "/account/factors/recovery")).body;
+  assert.equal(code(await keep(first.made_at)), "conflict", "die Codes im alten Fenster gelten nicht mehr");
+  assert.equal(await open(), second.made_at);
+  const other = await newAccount(server, "andere@beispiel.test");
+  assert.equal(code(await other.browser.call("PUT", "/account/factors/recovery", { made_at: second.made_at })), "conflict", "nur die eigenen");
+  assert.equal((await keep(second.made_at)).status, 204);
+  assert.equal(await open(), null);
+  assert.equal((await keep(second.made_at)).status, 204, "ein zweiter Klick schadet nicht");
 });
 
 test("die Liste der Geräte zeigt ganze Sitzungen, und jede lässt sich einzeln beenden", async () => {

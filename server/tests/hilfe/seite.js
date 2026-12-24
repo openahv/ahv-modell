@@ -40,10 +40,18 @@ given("location", {
   reload: () => done.push("neu laden"),
 });
 for (const key of ["href", "origin", "pathname", "search", "hash"]) Object.defineProperty(globalThis.location, key, { get: () => address[key] });
-const changeAddress = (_state, _title, next) => {
+let kept = null; // was der Browser zu dieser Adresse behält, auch über ein Neuladen hinweg
+const changeAddress = (state, _title, next) => {
+  kept = structuredClone(state);
   address = new URL(next, address);
 };
-given("history", { replaceState: changeAddress, pushState: changeAddress });
+given("history", {
+  replaceState: changeAddress,
+  pushState: changeAddress,
+  get state() {
+    return kept;
+  },
+});
 window.print = () => done.push("drucken");
 URL.createObjectURL = (blob) => {
   const place = `blob:${saved.size}`;
@@ -65,9 +73,29 @@ globalThis.fetch = async (wanted) => {
   return Response.json(readTexts(name));
 };
 
-const { preview } = await import(new URL("static/js/plattform/attrappe.js", web));
+const { HANDLERS, preview, Refusal } = await import(new URL("static/js/plattform/attrappe.js", web));
 const { session } = await import(new URL("static/js/plattform/sitzung.js", web));
 export { preview };
+
+/**
+ * Der Server tut beim nächsten Mal, was er soll, aber seine Antwort kommt nie an. Danach ist wieder alles gut.
+ * @param {import("node:test").TestContext} t
+ * @param {string} id Name des Aufrufs, zum Beispiel «confirmEmail»
+ * @param {{ cookie?: boolean }} [more] cookie: Damit ging auch ein neues Cookie verloren, und das alte gilt nicht mehr
+ */
+export function loseAnswer(t, id, { cookie = false } = {}) {
+  const real = HANDLERS[id];
+  t.mock.method(HANDLERS, id).mock.mockImplementationOnce((request) => {
+    real(request);
+    if (cookie) preview.be("");
+    throw new Refusal("offline");
+  });
+}
+/** Der Server lehnt den Aufruf beim nächsten Mal ab, ohne etwas zu tun. `after`: Zuerst antwortet er noch so viele Male richtig. */
+export const refuse = (t, id, code, { after = 0, ...more } = {}) =>
+  t.mock.method(HANDLERS, id).mock.mockImplementationOnce(() => {
+    throw new Refusal(code, more);
+  }, after);
 
 const squeeze = (text) => text.replace(/\s+/g, " ").trim();
 const nameOf = (node) => squeeze(node.getAttribute("aria-label") ?? node.textContent);
@@ -105,6 +133,7 @@ export async function openPage(name, { who = "", stage = 3, hash = "", keep = fa
   if (!keep) {
     preview.reset();
     sessionStorage.removeItem("openahv.eroeffnen");
+    kept = null;
     preview.be(who, { freshUntil: fresh ? "2999-01-01T00:00:00.000Z" : "" });
   }
   address = new URL(`/${name}${hash}`, HOST);
@@ -148,6 +177,7 @@ export async function openPage(name, { who = "", stage = 3, hash = "", keep = fa
         [...place().querySelectorAll("button, a[href], summary")].filter((node) => isShown(node) && nameOf(node).startsWith(label))[index];
       const node = await until(() => !isWaiting() && find(), `Kein Knopf «${label}»`);
       if (node.localName === "summary") node.parentElement.open = !node.parentElement.open;
+      node.focus(); // mit der Tastatur steht der Fokus auf dem Knopf, bevor er drückt
       if (node.localName === "summary") node.parentElement.dispatchEvent(new window.Event("toggle"));
       else node.click();
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -159,6 +189,10 @@ export async function openPage(name, { who = "", stage = 3, hash = "", keep = fa
     /** Gibt es dieses Feld gerade? Und steht der Fokus darin? Nie das Feld selbst in assert.equal geben, siehe speicherwacht.js. */
     has: (label) => fieldOf(label) !== null,
     isIn: (label) => document.activeElement === fieldOf(label),
+    /** Der Text dort, wo der Fokus steht. Leer heisst: nirgends, er ist an den Anfang der Seite gefallen. */
+    focus: () => (document.activeElement === document.body ? "" : squeeze(document.activeElement?.textContent ?? "")),
+    /** Steht der Fehler bei diesem Feld, auch für ein Vorleseprogramm? */
+    isWrong: (label) => fieldOf(label)?.getAttribute("aria-invalid") === "true",
     address: () => address.href.replace(HOST, ""),
   };
 }

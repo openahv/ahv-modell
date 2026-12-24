@@ -17,7 +17,7 @@ async function begin(options) {
   await page.fill("Mail-Adresse", "neu@beispiel.test");
   await page.fill("Ich bin einverstanden", true);
   await page.press("Code schicken");
-  await page.see("an neu@beispiel.test geschickt");
+  await page.see("eine Mail an neu@beispiel.test geschickt");
   await page.fill("Code aus der Mail", "123 456"); // so zeigen es manche Programme
   await page.press("Weiter");
   await page.see("So melden Sie sich an");
@@ -78,9 +78,9 @@ test("wer mitten im Eröffnen neu lädt, macht am selben Ort weiter", async () =
   await page.press("Code schicken");
   await page.see("Code eingeben");
   page = await openPage("konto-erstellen", { keep: true });
-  await page.see("an neu@beispiel.test geschickt");
+  await page.see("eine Mail an neu@beispiel.test geschickt");
   await page.press("Nochmals schicken");
-  await page.see("Ein neuer Code ist unterwegs");
+  await page.see("Eine neue Mail ist unterwegs");
   await page.fill("Code aus der Mail", CODE);
   await page.press("Weiter");
   await page.see("So melden Sie sich an");
@@ -187,7 +187,7 @@ test("Gerät verloren: Code aus der Mail und ein Ersatzcode, danach ein neuer Zu
   await page.see("ist jetzt eine Mail unterwegs");
   await page.fill("Code aus der Mail", CODE);
   await page.press("Weiter");
-  await page.see("Dieser Code stimmt nicht"); // ohne Ersatzcode genügt die Mail nicht
+  await page.see("Für dieses Konto braucht es dazu einen Ersatzcode"); // die Mail allein genügt nicht
   await page.fill("Ersatzcode", "beisp-iel03");
   await page.press("Weiter");
   assert.equal(await page.leaves(), "/konto-erstellen");
@@ -230,12 +230,14 @@ test("ein neues Passwort mit dem Link aus der Mail, und ein alter Link sagt, was
 test("heikle Schritte fragen nochmals nach dem Gerät oder der App, und Abbrechen ändert nichts", async () => {
   const page = await openPage("konto", { who: "beispiel-g" });
   await page.press("Neu erstellen");
+  await page.press("Neue erstellen");
   await page.see("Sind Sie es?");
   await page.press("Schliessen");
   await page.see("Zehn Ersatzcodes");
   page.hides("BEISP-IEL");
   await page.press("Abbrechen");
   await page.press("Neu erstellen");
+  await page.press("Neue erstellen");
   await page.fill("Code aus Ihrer App", CODE);
   await page.press("Weiter");
   await page.see("BEISP-IEL09");

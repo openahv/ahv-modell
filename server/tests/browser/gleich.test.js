@@ -20,7 +20,8 @@ const save = (more, id = NEW) => ["PUT", `/notes/${id}`, note(more)];
 const erase = ["DELETE", `/notes/${NEW}`];
 const EARLY = "since=2000-01-01T00:00:00.000Z";
 
-// [Name, wer, Schritte davor, Anfrage]. EIGEN und FREMD stehen für die Kennung eines eigenen und eines fremden Dokuments.
+// [Name, wer, Schritte davor, Anfrage]. EIGEN und FREMD stehen für die Kennung eines eigenen und eines fremden Dokuments, GEMACHT für den Zeitpunkt der
+// letzten Ersatzcodes.
 const CASES = [
   ["Liste", G, [], ["GET", "/notes"]],
   ["Liste als Besuch", "", [], ["GET", "/notes"]],
@@ -147,12 +148,14 @@ test("beide Server antworten auf dieselbe Anfrage gleich", async () => {
     for (const make of [fakeServer, realServer]) {
       const server = await make();
       let last = ""; // Kennung aus der letzten Antwort
-      const words = () => ({ EIGEN: server.own, FREMD: server.foreign, MAILCODE: server.mailCode(), LETZTE: last });
-      const fill = (step) => JSON.parse(JSON.stringify(step).replace(/EIGEN|FREMD|MAILCODE|LETZTE/g, (word) => words()[word]));
+      let made = "";
+      const words = () => ({ EIGEN: server.own, FREMD: server.foreign, MAILCODE: server.mailCode(), LETZTE: last, GEMACHT: made });
+      const fill = (step) => JSON.parse(JSON.stringify(step).replace(/EIGEN|FREMD|MAILCODE|LETZTE|GEMACHT/g, (word) => words()[word]));
       for (const step of before) {
         const [person, what] = Array.isArray(step[1]) ? step : [who, step];
         const { body } = await server.send(person, fill(what));
         last = body?.id ?? body?.registration ?? body?.passkeys?.[0]?.id ?? last;
+        made = body?.made_at ?? made;
       }
       const { status, body } = await server.send(who, fill(request));
       results.push(JSON.stringify(comparable({ status, body })).replaceAll(server.own, "EIGEN").replaceAll(server.foreign, "FREMD"));

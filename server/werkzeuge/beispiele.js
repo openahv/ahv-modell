@@ -75,7 +75,7 @@ const everyFactor = (id) => [
   ],
   ["INSERT INTO auth_totp (id, secret, userId, verified, createdAt) VALUES (?, '', ?, 1, ?)", random.id(), id, STARTED],
   ...Array.from({ length: 10 }, (_, index) => [
-    "INSERT INTO recovery_code (member_id, number, code_hash, created_at) VALUES (?, ?, '$argon2id$v=19$m=19456,t=2,p=1$', ?)",
+    "INSERT INTO recovery_code (member_id, number, code_hash, created_at, kept) VALUES (?, ?, '$argon2id$v=19$m=19456,t=2,p=1$', ?, 1)",
     id,
     index + 1,
     STARTED,

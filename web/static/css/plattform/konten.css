@@ -73,5 +73,5 @@
 
 /* Gedruckt werden die Ersatzcodes, sonst nichts. */
 @media print {
-  body:has(.p-codes) :is(.p-steps, .p-check, h1, .vorspann, .fuss, [data-platz] > :not(:has(.p-codes))) { display: none; }
+  body:has(.p-codes) :is(h1, .vorspann, .fuss, [data-platz] :not(:has(.p-codes), .p-codes, .p-codes *)) { display: none; }
 }

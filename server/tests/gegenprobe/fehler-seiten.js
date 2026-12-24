@@ -9,6 +9,12 @@ const page = (name, where, from, to, only) => ({
   tests: ["tests/browser/konten.test.js"],
   only,
 });
+const lost = (name, where, from, to, only) => ({
+  ...page(name, where, from, to, only),
+  name: `Verloren: ${name}`,
+  tests: ["tests/browser/verloren.test.js"],
+});
+const back = (name, from, to) => ({ ...page(name, "konto-erstellen", from, to), tests: ["tests/browser/zurueck.test.js"] });
 
 export const PAGES = [
   // ---- Eröffnen
@@ -21,12 +27,12 @@ export const PAGES = [
     "",
     "bis Stufe 3",
   ),
-  page("ohne Einladung steht das Formular da", "konto-erstellen", "!invitation && !state.step && !fromStage(3)", "false", "bis Stufe 3"),
+  page("ohne Einladung steht das Formular da", "konto-erstellen", "!member && !state.step && !fromStage(3)", "false", "bis Stufe 3"),
   page(
     "nach dem Eröffnen bleibt etwas im Browser",
     "konto-erstellen",
-    "    welcome(false);\n    progress.forget();",
-    "    welcome(false);",
+    "  async function finish() {\n    progress.forget();",
+    "  async function finish() {",
     "mit Passkey braucht",
   ),
   page(
@@ -71,7 +77,7 @@ export const PAGES = [
     "      announce(errorText(error));",
     "schon angemeldet",
   ),
-  page("nach dem Ersatzcode geht es nicht weiter", "anmelden", 'progress.keep({ step: "zugang", email });', "", "Gerät verloren"),
+  page("nach dem Ersatzcode geht es nicht weiter", "anmelden", 'progress.keep({ step: "zugang", email, lost });', "", "Gerät verloren"),
   page(
     "das Zeichen für das neue Passwort bleibt in der Adresse",
     "passwort",
@@ -99,8 +105,8 @@ export const PAGES = [
   page(
     "entfernen ohne Nachfrage",
     "konto",
-    '!(await askYesNo(t("zugang.entfernen_frage"',
-    '!(await Promise.resolve(true) || await askYesNo(t("zugang.entfernen_frage"',
+    "const run = async () => (await sure()) &&",
+    "const run = async () => sure !== null &&",
     "den letzten Zugang",
   ),
   page(
@@ -126,4 +132,112 @@ export const PAGES = [
   page("im Team steht «Person bestätigen»", "person", "!isTeam && fromStage(2)", "fromStage(2)", "im Team gibt es"),
   page("die Bestätigung steht vor Stufe 2 da", "person", "!isTeam && fromStage(2)", "!isTeam", "vor Stufe 2"),
   page("was auf das Team wartet, steht nicht da", "person", 't("profil.wartet"', 't("profil.titel"', "ein neuer Name wartet"),
+  // ---- Wenn unterwegs etwas verloren geht
+  lost(
+    "die Seite fragt nie, wo die Person steht",
+    "konto-erstellen",
+    'if (now.needs.includes("set_up_factor")) return true;',
+    "return true;",
+    "der Passkey ist da",
+  ),
+  lost(
+    "nach einer Stunde beginnt alles von vorn",
+    "konto-erstellen",
+    "    else comeBack();\n    return false;",
+    "    else await askMail();\n    return false;",
+    "einer Stunde",
+  ),
+  lost(
+    "eine Störung beim Neuladen kostet den Stand",
+    "konto-erstellen",
+    'go("zugang", t("zugang.titel"), el("p", { class: "hinweis", role: "alert" }, errorText(error)), again);',
+    "await askMail();",
+    "schweigt der Server",
+  ),
+  lost(
+    "eine gebrauchte Einladung endet hier",
+    "konto-erstellen",
+    'if (error.code === "invitation_needed" && wanted.invitation) {',
+    "if (false) {",
+    "gebrauchte Einladung",
+  ),
+  lost(
+    "ein fertiges Konto heisst «falscher Code»",
+    "konto-erstellen",
+    'error.field === "recovery_code" ? "weiter.hat_zugang" : "fehler.code_wrong"',
+    '"fehler.code_wrong"',
+    "Adresse eines fertigen Kontos",
+  ),
+  lost(
+    "ein zweites Fenster beginnt von vorn",
+    "konto-erstellen",
+    'now?.needs.includes("set_up_factor") ? { step: "zugang" } : ',
+    "",
+    "gebrauchte Einladung",
+  ),
+  lost(
+    "mit dem Ersatzcode führt der falsche Weg zurück",
+    "anmelden",
+    'setUpAgain(address, recovery_code !== "");',
+    "setUpAgain(address);",
+    "zu lange gewartet",
+  ),
+  lost("nach dem Neuladen fragt niemand nach den Ersatzcodes", "konto-erstellen", "if (open) go(", "if (false) go(", "neu geladen, bevor"),
+  lost("das Konto erinnert nicht an die Ersatzcodes", "konto", "open ? el(", "false ? el(", "erinnert das Konto"),
+  lost("neue Ersatzcodes ohne Warnung", "konto", "if (left > 0 && !(await askYesNo(", "if (false && !(await askYesNo(", "warnt vorher"),
+  lost("«Abbrechen» täuscht bei den Ersatzcodes", "zugang", "      leave?.remove();\n", "", "warnt vorher"),
+  lost("das Ablegen meldet niemand", "zugang", '    await call("PUT", "/account/factors/recovery", { made_at });\n', "", "neu geladen, bevor"),
+  lost("Codes aus dem alten Fenster gelten scheinbar", "zugang", 't("codes.andere")', '""', "neuere Codes"),
+  lost(
+    "angemeldet, und doch eine Fehlermeldung",
+    "anmelden",
+    'if (now?.stage !== "full") throw error;',
+    "throw error;",
+    "Der zweite Klick geht weiter",
+  ),
+  lost("ohne Cookie gibt es kein Zurück", "anmelden", 'if (error.code === "not_signed_in") {', "if (false) {", "auch das Cookie"),
+  lost("nur gemeldete Eingaben zählen", "anmelden", "      readAddress(); //", "      //", "ohne es zu melden"),
+  lost("die Wartefrist heisst «zu viele Versuche»", "anmelden", 'error.code === "too_many" && error.field === "email"', "false", "die Wartefrist"),
+  lost(
+    "ein gebrauchter Ersatzcode sagt nicht, was hilft",
+    "anmelden",
+    'recovery_code ? "verloren.ersatzcode_falsch" : "verloren.ersatzcode_fehlt"',
+    '"fehler.code_wrong"',
+    "die Wartefrist",
+  ),
+  lost(
+    "abmelden scheitert beim zweiten Klick",
+    "teile",
+    'if (error.code !== "not_signed_in") throw error;',
+    "throw error;",
+    "genügt ein zweiter Klick",
+  ),
+  lost(
+    "der Link zum neuen Passwort bleibt in der Adresse",
+    "passwort",
+    '  history.replaceState({ token }, "", location.pathname);\n',
+    "",
+    "verschwindet sofort",
+  ),
+  lost("neu laden verliert den Link", "passwort", " || history.state?.token", "", "verschwindet sofort"),
+  lost("gelöscht, und die Seite sagt es nicht", "konto", 'isUnclear ||= error.code === "offline";', "", "dass das Konto weg ist"),
+  lost("eine abgelaufene Sitzung gilt als gelöscht", "konto", 'isUnclear ||= error.code === "offline";', "isUnclear = true;", "was sie nicht weiss"),
+  lost(
+    "ohne Antwort sagt die Seite nicht, was zu tun ist",
+    "konto",
+    'isUnclear && !now ? t("loeschen.unklar") : errorText(error)',
+    "errorText(error)",
+    "was sie nicht weiss",
+  ),
+  lost("die Listen bleiben alt", "konto", 'if (error.code !== "not_found") return;', "return;", "stimmt die Liste"),
+  lost("der Fokus fällt an den Anfang der Seite", "teile", "  if (!heading) return;", "  return;", "der Fokus bleibt"),
+  lost(
+    "die eigene Adresse verspricht eine Mail",
+    "konto",
+    "if (email.toLowerCase() === before.toLowerCase()) {",
+    "if (false) {",
+    "die eigene Adresse",
+  ),
+  back("nach dem Abmelden stehen die Ersatzcodes noch da", "if (now || !elsewhere) return;", "return;"),
+  back("die Seite merkt das Abmelden nicht", "    await session({ renew: true }).catch(() => null);", ""),
 ];

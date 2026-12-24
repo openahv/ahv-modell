@@ -15,12 +15,13 @@ import { textsOf } from "../texte.js";
  */
 export async function consentBox(purpose) {
   const t = await textsOf("konten");
-  const input = el("input", { type: "checkbox", required: true });
+  const errorId = `einwilligung-${purpose}-fehler`;
+  const input = el("input", { type: "checkbox", required: true, "aria-describedby": errorId });
   const node = el(
     "div",
     { class: "p-field", dataset: { field: "consent" } },
     el("label", { class: "p-check" }, input, el("span", {}, t(`einwilligung.${purpose}`), el("small", {}, t(`einwilligung.${purpose}_mehr`)))),
-    el("p", { class: "p-error", hidden: true }),
+    el("p", { id: errorId, class: "p-error", hidden: true }),
   );
   return { node, input, text_version: t(`einwilligung.${purpose}_fassung`) };
 }

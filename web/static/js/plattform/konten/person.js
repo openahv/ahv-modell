@@ -6,7 +6,7 @@ import { announce, clear, copyText, el, field, fromStage, patiently, showError }
 import { session } from "../sitzung.js";
 import { formatDay } from "../zahlen.js";
 import { interestInWords, interestsQuestion } from "./interessen.js";
-import { codeField, formOf, hasPage, quietButton } from "./teile.js";
+import { codeField, formOf, hasPage, quietButton, toCard } from "./teile.js";
 
 const PLACES = ["org_page", "own_site", "linkedin", "orcid", "other"];
 const isNamed = (t, profile) => profile.display_name !== t("profil.noch_ohne_namen");
@@ -258,7 +258,10 @@ export function personCards(t, member) {
   const isTeam = member.role === "team";
   const canConfirm = !isTeam && fromStage(2);
   const viewProfile = () => (isTeam ? [teamName(t, profile, saveAndSay)] : showProfile(t, profile, edit).filter(Boolean));
-  const drawProfile = () => clear(profilePlace).append(...viewProfile());
+  const drawProfile = () => {
+    toCard(profilePlace);
+    clear(profilePlace).append(...viewProfile());
+  };
   function edit() {
     const form = editProfile(t, profile, {
       async save(values, host) {

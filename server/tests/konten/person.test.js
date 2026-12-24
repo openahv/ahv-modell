@@ -730,6 +730,17 @@ test("zwei Fenster überschreiben einander nicht", async () => {
   assert.deepEqual(answers.map(code).sort(), [200, "conflict"]);
 });
 
+test("dasselbe nochmals, weil die Antwort verloren ging, ist kein Widerspruch", async () => {
+  const { call } = await start();
+  const { revision } = (await call("GET", "/profile")).body;
+  const wanted = { display_name: NAME, headline: "Ökonomie", about: "Neu", website: "https://www.beispiel-person.ch/ueber", visible: true, revision };
+  const first = await call("PUT", "/profile", wanted);
+  assert.equal(first.status, 200);
+  assert.deepEqual(await call("PUT", "/profile", wanted).then(({ status, body }) => [status, body]), [200, first.body]);
+  for (const other of [{ about: "Anders" }, { headline: "Anders" }, { visible: false }])
+    assert.equal(code(await call("PUT", "/profile", { ...wanted, ...other })), "conflict", JSON.stringify(other));
+});
+
 test("ein Name in fremder Schrift, eine Webseite ohne https und fremde Felder gehen nicht", async () => {
   const { call } = await start();
   for (const [more, field] of [
