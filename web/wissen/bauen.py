@@ -1023,16 +1023,61 @@ def build(
         raise site_builder().BuildError(str(error)) from error
 
 
+def filled_questions(work: Workshop, content: Mapping[str, Any]) -> dict[str, Any]:
+    """The test questions of ``server/betrieb/ki/fragen.yaml`` with the numbers of the export.
+
+    ``server/betrieb/ki/messen.js`` compares the answers of an AI with them. Each question gets its
+    group and its case, each fact its numbers with their origin, as in the files of the places.
+    """
+    letters = dict(zip("SRUHA", content["groups"], strict=True))
+    questions = []
+    for entry in content["questions"]:
+        group = letters.get(entry["id"][0], entry.get("group", ""))
+        facts = [
+            {"text": piece.text, "marks": piece.marks}
+            for fact in entry.get("facts", ())
+            for piece in stellen.pieces_of(work.filled(fact))
+        ]
+        questions.append(
+            {
+                "case": content["groups"].get(group, {}).get("case", "question"),
+                **entry,
+                "group": group,
+                "facts": facts,
+            }
+        )
+    return {"commit": work.commit, "questions": questions}
+
+
 def main() -> int:
     """Build the knowledge base of a website that is built already, and say what was built."""
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument(
         "--dist", type=Path, default=WEB_DIR / "dist", help="Ordner der gebauten Seite"
     )
+    parser.add_argument(
+        "--pruefsatz",
+        type=Path,
+        metavar="DATEI",
+        help="Nichts bauen, nur die Prüffragen der KI mit den Zahlen dieser Seite schreiben",
+    )
+    parser.add_argument(
+        "--fragen",
+        type=Path,
+        default=WEB_DIR.parent / "server" / "betrieb" / "ki" / "fragen.yaml",
+        help="Die Prüffragen dazu",
+    )
     arguments = parser.parse_args()
     if not (arguments.dist / "daten" / "stand.json").is_file():
         print(f"Fehler: in {arguments.dist} liegt keine gebaute Seite", file=sys.stderr)
         return 1
+    if arguments.pruefsatz:
+        filled = filled_questions(Workshop.of(arguments.dist, None), read_yaml(arguments.fragen))
+        arguments.pruefsatz.parent.mkdir(parents=True, exist_ok=True)
+        text = json.dumps(filled, ensure_ascii=False, indent=1)
+        arguments.pruefsatz.write_text(text, encoding="utf-8", newline="\n")
+        print(f"{len(filled['questions'])} Prüffragen -> {arguments.pruefsatz}")
+        return 0
     try:
         result = build(arguments.dist)
     except site_builder().BuildError as error:
