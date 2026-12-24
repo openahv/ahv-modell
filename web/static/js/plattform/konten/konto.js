@@ -98,7 +98,7 @@ function show({ t, member, place }) {
         step(
           t("mail.neue"),
           el("p", { class: "hinweis", role: "status" }, t("mail.unterwegs")),
-          formOf(code.node, t("weiter"), async () => {
+          formOf(code.node, t("schritt.weiter"), async () => {
             await call("PATCH", "/account", { email, email_code: code.read() });
             done(t("mail.geaendert"))();
           }),

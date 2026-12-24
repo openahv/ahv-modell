@@ -91,7 +91,7 @@ test("wer mitten im Eröffnen neu lädt, macht am selben Ort weiter", async () =
 test("bis Stufe 3 braucht es eine Einladung, und ihr Zeichen verschwindet sofort aus der Adresse", async () => {
   let page = await openPage("konto-erstellen", { stage: 2 });
   await page.see("Einladung");
-  assert.equal(page.fieldOf("Mail-Adresse"), null);
+  assert.equal(page.has("Mail-Adresse"), false);
   page = await openPage("konto-erstellen", { stage: 2, hash: "#zeichen-der-einladung" });
   await page.see("Ihre Mail");
   assert.equal(page.address(), "/konto-erstellen");
@@ -386,14 +386,14 @@ test("wer neu ist, gibt zuerst den Namen ein, und die Seite fragt kein zweites M
   await page.fill("Vorname und Name", "Person 007");
   await page.press("Weiter");
   await page.see("Dieser Name geht nicht");
-  assert.equal(page.focused(), page.fieldOf("Vorname und Name"));
+  assert.ok(page.isIn("Vorname und Name"));
   assert.equal(page.fieldOf("Adresse der Seite").value, "https://www.beispiel-person.ch/", "was schon da stand, bleibt");
   await page.fill("Vorname und Name", "Beispielperson Neu");
   await page.fill("Was für eine Seite ist es?", "own_site");
   await page.press("Weiter");
   await page.press("Der Link steht dort");
   await page.see("Welcher Weg passt zu Ihnen?"); // ein zweiter Beleg fehlt noch, die Wahl steht offen da
-  assert.equal(page.fieldOf("Vorname und Name"), null);
+  assert.equal(page.has("Vorname und Name"), false);
   await page.see("Beispielperson Neu");
 });
 

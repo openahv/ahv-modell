@@ -65,7 +65,7 @@ async function show({ t, member, place }) {
         showError(form, error);
       }
     };
-    const form = formOf(code.node, t("weiter"), async () => {
+    const form = formOf(code.node, t("schritt.weiter"), async () => {
       await call("POST", "/account/confirm", { registration: state.registration, code: code.read() });
       keep({ step: "zugang", email: state.email });
       setUp();
@@ -136,7 +136,7 @@ async function show({ t, member, place }) {
   // ---- Wo weitermachen? ---------------------------------------------------------------------------------------------------------------------------
   if (member) {
     place.append(
-      el("p", {}, t("schon_angemeldet", { name: member.name })),
+      el("p", {}, t("anmelden.schon", { name: member.name })),
       el("p", {}, el("a", { class: "knopf", href: "/konto" }, t("fertig.konto"))),
     );
     return;

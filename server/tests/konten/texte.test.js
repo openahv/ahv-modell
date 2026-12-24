@@ -125,7 +125,7 @@ test("zu allem, was die Schnittstelle melden kann, gibt es einen Satz", () => {
       .map((status) => `beleg.${status}`),
     ...words(Verification, "place").map((place) => `weg.ort.${place}`),
     ...[...kinds.matchAll(/'([a-z_]+)'/g)].map(([, kind]) => `ereignis.${kind}`),
-    ...words(Interest, "group").map((group) => `interessen.gruppe.${group}`),
+    ...words(Interest, "group").map((group) => `gruppe.${group}`),
   ];
   assert.ok(expected.length > 20, `nur ${expected.length} Wörter gefunden, heissen die Formen noch gleich?`);
   assert.deepEqual(

@@ -25,7 +25,7 @@ export async function freshFactor() {
         ? formOf(null, t("anmelden.passkey"), (form) => withDevice(t, form, async () => refresh({ response: await showPasskey() })))
         : null;
     const code = codeField(t("app.code"), { hint: t("app.code_hinweis") });
-    const app = factors.app ? formOf(code.node, t("weiter"), () => refresh({ code: code.read() })) : null;
+    const app = factors.app ? formOf(code.node, t("schritt.weiter"), () => refresh({ code: code.read() })) : null;
     const dialog = openDialog(
       t("frisch.titel"),
       [el("p", {}, t("frisch.text")), device, device && app ? el("p", { class: "p-or" }, t("anmelden.oder")) : null, app],

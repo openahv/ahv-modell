@@ -16,7 +16,7 @@ export const passkeyForm = (t, done, label = t("zugang.passkey_knopf")) =>
   });
 
 /** Ein neues Passwort. `email` steht unsichtbar im Formular, damit der Passwortspeicher weiss, wozu es gehört. */
-export function passwordForm(t, { email = "", label = t("weiter") } = {}, done) {
+export function passwordForm(t, { email = "", label = t("schritt.weiter") } = {}, done) {
   const password = passwordField(t, t("passwort.neu"), { hint: t("passwort.hinweis"), isNew: true });
   const owner = el("input", { type: "text", autocomplete: "username", value: email, readonly: true, hidden: true });
   return formOf([owner, password.node], label, async (form) => {
@@ -55,7 +55,7 @@ export function appForm(t, done) {
           ),
           el("li", {}, t("app.eintippen")),
         ),
-        formOf(code.node, t("weiter"), async () => done(await call("POST", "/account/factors/totp", { code: code.read() }))),
+        formOf(code.node, t("schritt.weiter"), async () => done(await call("POST", "/account/factors/totp", { code: code.read() }))),
       ];
     },
   );
@@ -63,7 +63,7 @@ export function appForm(t, done) {
 }
 
 /** Zehn neue Ersatzcodes. Man sieht sie nur dieses eine Mal, darum fragt die Seite, ob sie abgelegt sind. */
-export function recoveryCodes(t, { email = "", label = t("weiter") } = {}, done) {
+export function recoveryCodes(t, { email = "", label = t("schritt.weiter") } = {}, done) {
   const host = el("div", {});
   patiently(
     host,

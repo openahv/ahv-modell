@@ -92,7 +92,11 @@ test("Faktoren zurücksetzen lässt keinen einzigen Weg offen", async () => {
     assert.ok(!left.some((row) => row.id === "person"), table);
   }
   assert.equal(await db.value("SELECT reset_from FROM member WHERE id = 'person'"), clock.plus({ days: 3 }));
-  assert.deepEqual(await listed("person"), ["factor_removed"]);
+  assert.deepEqual(
+    await listed("person"),
+    ["codes_gone", "factor_removed", "password_gone"],
+    "keiner der drei Wege kommt mit einer Sicherung zurück",
+  );
   assert.deepEqual(await waiting(), ["factors_reset person"]);
   // Die Faktoren der anderen bleiben
   assert.equal(await db.value("SELECT count(*) FROM auth_passkey"), 2);

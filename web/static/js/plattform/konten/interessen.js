@@ -29,7 +29,7 @@ export function interestsQuestion(t, given) {
     const group = el(
       "select",
       {},
-      GROUPS.map((name) => el("option", { value: name, selected: name === entry.group }, t(`interessen.gruppe.${name}`))),
+      GROUPS.map((name) => el("option", { value: name, selected: name === entry.group }, t(`gruppe.${name}`))),
     );
     const organisation = el("input", { maxlength: 120, value: entry.organisation ?? "" });
     const role = el("input", { maxlength: 120, required: true, value: entry.role ?? "" });

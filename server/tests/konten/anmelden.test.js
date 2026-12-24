@@ -112,6 +112,7 @@ test("nach fünf falschen Codes ist zehn Minuten Schluss, und ein neues Passwort
   const person = newBrowser(server);
   await passwordSignIn(person, MAIL);
   assert.equal(code(await person.call("POST", "/session/second-factor", { code: right })), "too_many", "auch von einem anderen Anschluss");
+  advanceClock({ minutes: 1 }); // die zehn Minuten sind noch nicht um
   await person.call("POST", "/password/forgot", { email: MAIL });
   const { token } = lastMail(server, MAIL, "password_reset").data;
   assert.equal((await person.call("POST", "/password/reset", { token, password: "vier gelbe Velos im Schnee" })).status, 204);

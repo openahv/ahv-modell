@@ -156,7 +156,9 @@ export async function openPage(name, { who = "", stage = 3, hash = "", keep = fa
     leaves: () => until(() => done.shift(), "Die Seite geht nirgends hin"),
     stays: () => assert.deepEqual(done, []),
     fieldOf,
-    focused: () => document.activeElement,
+    /** Gibt es dieses Feld gerade? Und steht der Fokus darin? Nie einen Knoten selbst in assert.equal geben, siehe speicherwacht.js. */
+    has: (label) => fieldOf(label) !== null,
+    isIn: (label) => document.activeElement === fieldOf(label),
     address: () => address.href.replace(HOST, ""),
   };
 }

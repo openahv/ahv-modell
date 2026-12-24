@@ -1,6 +1,7 @@
 // Lädt eine Datei absichtlich falsch. Benutzt nur starten.js, mit der Nummer des Fehlers in GEGENPROBE.
 
 import { registerHooks } from "node:module";
+import "../hilfe/speicherwacht.js";
 import { MISTAKES } from "./fehler.js";
 
 const mistake = MISTAKES[Number(process.env.GEGENPROBE)];

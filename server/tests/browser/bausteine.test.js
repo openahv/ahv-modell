@@ -120,7 +120,7 @@ test("abgelaufen, während jemand schrieb: Anmelden geht in einem neuen Fenster,
   }
   assert.equal(text.value, "Zwei Stunden Arbeit");
   parts.showError(form, new ApiError("paused"));
-  assert.equal(form.querySelector(".p-form-error a"), null);
+  assert.ok(form.querySelector(".p-form-error a") === null);
 });
 
 test("senden: nie zweimal zugleich, der Knopf behält den Fokus, und ein Fehler steht am richtigen Ort", async (context) => {
@@ -165,7 +165,7 @@ test("Fenster rechts: Escape schliesst, und der Fokus kehrt zurück", () => {
   const panel = parts.openPanel("Melden", el("p", {}, "zwei"));
   assert.equal(document.querySelectorAll(".p-panel").length, 1);
   panel.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-  assert.equal(document.querySelector(".p-panel"), null);
+  assert.ok(document.querySelector(".p-panel") === null);
   assert.ok(document.activeElement === button, "der Fokus steht am falschen Ort");
 });
 
@@ -221,7 +221,7 @@ test("fremder Text bleibt Text, auch wenn er wie HTML aussieht", () => {
   const bad = '<img src="x" onerror="alert(1)">';
   const host = place();
   host.append(parts.byline({ ...PEOPLE[0], name: bad, headline: bad }), parts.badge("opinion", bad));
-  assert.equal(host.querySelector("img"), null);
+  assert.ok(host.querySelector("img") === null);
   assert.ok(host.textContent.includes(bad));
 });
 

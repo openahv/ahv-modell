@@ -1,9 +1,6 @@
 # Sätze der Seiten zum Konto: konto-erstellen, anmelden, passwort, konto. Dieselben Regeln wie in gemeinsam.yaml.
 # In den Sätzen stehen keine Gedankenstriche und keine Semikolons. Wörter wie «Experte» oder «verifiziert» kommen bei Personen nicht vor.
 
-weiter: "Weiter"
-schon_angemeldet: "Sie sind schon angemeldet als {name}."
-
 # --- Die zwei Einwilligungen. Ändert sich ein Wort, bekommt sie eine neue Fassung, auch in server/src/konten/einwilligung.js und auf der Seite /datenschutz ---
 einwilligung.account_fassung: "2027-01"
 einwilligung.account: "Ich bin einverstanden, dass OpenAHV meine Vorschläge und Notizen speichert."
@@ -14,6 +11,7 @@ einwilligung.publish_mehr: "Ziehe ich ihn zurück, bleibt er mit einem Vermerk l
 
 # --- Schritte beim Eröffnen ---
 schritt.alle: "Schritte"
+schritt.weiter: "Weiter"
 schritt.mail: "Mail"
 schritt.code: "Code"
 schritt.zugang: "Zugang"
@@ -124,6 +122,7 @@ fertig.konto_text: "Ein zweites Gerät dazunehmen, damit Sie sich nicht aussperr
 
 # --- Anmelden ---
 anmelden.titel: "Willkommen zurück"
+anmelden.schon: "Sie sind schon angemeldet als {name}."
 anmelden.mein_geraet: "Das ist mein Gerät"
 anmelden.mein_geraet_text: "Dann bleiben Sie hier angemeldet. Ohne Haken endet die Sitzung mit dem Fenster."
 anmelden.passkey: "Mit Fingerabdruck, Gesicht oder PIN"
@@ -207,14 +206,14 @@ interessen.ehrenamtlich: "ehrenamtlich"
 interessen.beendet: "Beendet im Jahr"
 interessen.beendet_hinweis: "Leer lassen, wenn es noch läuft"
 interessen.bis: "bis {jahr}"
-interessen.gruppe.job: "Beruf"
-interessen.gruppe.board: "Verwaltungsrat, Stiftungsrat oder Vorstand"
-interessen.gruppe.federal_expert: "Beratung oder Gutachten für den Bund"
-interessen.gruppe.interest_group: "Verband, Verein oder Interessengruppe"
-interessen.gruppe.federal_commission: "Kommission des Bundes"
-interessen.gruppe.party: "Amt in einer Partei"
-interessen.gruppe.candidacy: "Kandidatur"
-interessen.gruppe.funding: "Geld für Arbeit zu diesem Thema"
+gruppe.job: "Beruf"
+gruppe.board: "Verwaltungsrat, Stiftungsrat oder Vorstand"
+gruppe.federal_expert: "Beratung oder Gutachten für den Bund"
+gruppe.interest_group: "Verband, Verein oder Interessengruppe"
+gruppe.federal_commission: "Kommission des Bundes"
+gruppe.party: "Amt in einer Partei"
+gruppe.candidacy: "Kandidatur"
+gruppe.funding: "Geld für Arbeit zu diesem Thema"
 
 # --- Person bestätigen ---
 beleg.titel: "Person bestätigen"

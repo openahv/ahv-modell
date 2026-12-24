@@ -74,7 +74,7 @@ function show({ t, member, place }) {
     const password = passwordField(t, t("passwort.feld"));
     const code = codeField(t("entsperren.code"), { name: "mail_code" });
     const host = el("div", {}); // Platz für den Code aus der Mail, falls jemand zu oft falsch getippt hat
-    const form = formOf([field(t("mail.feld"), mail, { name: "email" }), password.node, host], t("weiter"), async () => {
+    const form = formOf([field(t("mail.feld"), mail, { name: "email" }), password.node, host], t("schritt.weiter"), async () => {
       let state;
       try {
         state = await call("POST", "/session", {
@@ -178,7 +178,7 @@ function show({ t, member, place }) {
       el("p", { class: "hinweis", role: "status" }, t("mail.unterwegs")),
       formOf(
         [code.node, field(t("verloren.ersatzcode"), spare, { hint: t("verloren.ersatzcode_hinweis"), name: "recovery_code" })],
-        t("weiter"),
+        t("schritt.weiter"),
         async () => {
           await call("POST", "/session/recovery", { email: address, mail_code: code.read(), recovery_code: spare.value.trim() });
           setUpAgain(address);
@@ -208,11 +208,11 @@ function show({ t, member, place }) {
   turnTo(
     place,
     t("anmelden.titel"),
-    el("p", {}, t("schon_angemeldet", { name: member.name })),
+    el("p", {}, t("anmelden.schon", { name: member.name })),
     el(
       "div",
       { class: "p-buttons" },
-      el("a", { class: "knopf", href: targetAfter(member, wanted) }, t("weiter")),
+      el("a", { class: "knopf", href: targetAfter(member, wanted) }, t("schritt.weiter")),
       quietButton(t("anmelden.jemand_anderes"), leave),
     ),
   );

@@ -151,7 +151,7 @@ function showProof(t, proof, { answerBy, giveName, refresh }) {
     const code = codeField(t("code.feld"), { hint: t("beleg.code_hinweis") });
     return row(
       t("beleg.begonnen"),
-      formOf(code.node, t("weiter"), (form) => finish(form, { code: code.read() })),
+      formOf(code.node, t("schritt.weiter"), (form) => finish(form, { code: code.read() })),
     );
   }
   if (next.do === "set_link")
@@ -198,10 +198,15 @@ function chooseWay(t, begin) {
     way("org_email", field(t("weg.org_email_feld"), address, { hint: t("weg.org_email_hinweis"), name: "address" }), t("mail.senden"), () => ({
       address: address.value.trim(),
     })),
-    way("back_link", [field(t("weg.ort"), place, { name: "place" }), field(t("weg.back_link_feld"), page, { name: "address" })], t("weiter"), () => ({
-      place: place.value,
-      address: page.value.trim(),
-    })),
+    way(
+      "back_link",
+      [field(t("weg.ort"), place, { name: "place" }), field(t("weg.back_link_feld"), page, { name: "address" })],
+      t("schritt.weiter"),
+      () => ({
+        place: place.value,
+        address: page.value.trim(),
+      }),
+    ),
     way("call", null, t("weg.call_knopf"), () => ({})),
   );
 }
@@ -272,7 +277,7 @@ export function personCards(t, member) {
     const names = isNamed(t, profile) || isInvited ? null : nameFields(t, profile);
     const giveName = () => {
       const { node, read } = nameFields(t, profile);
-      return formOf(node, t("weiter"), async (form) => {
+      return formOf(node, t("schritt.weiter"), async (form) => {
         if (await save(read(), form)) await showStep();
       });
     };
