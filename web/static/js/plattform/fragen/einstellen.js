@@ -8,23 +8,59 @@ const REMOVE = words(
 const ONE =
   /(?<!\p{L})(?:ein(?:en?|em)?|une?|un[oa]?|one|a)\s+(?:(?:ganz\p{L}*|volle\p{L}*)\s+)?(?:jahr|\p{L}*prozent|\p{L}*punkt|promille|an(?:née)?|point|pour ?cent|anno|punto|per cento|year|percent)/iu;
 
+// Was eine Zahl der Frage meint: den neuen Wert («auf 66»), ein Mehr («2 Prozent mehr») oder ein Weniger. Ist es nicht klar, gilt jede Lesart.
+const MORE = "mehr|höher\\p{L}*|länger\\p{L}*|zusätzlich\\p{L}*|de plus|in più|more|higher|longer|extra";
+const LESS = "weniger|tiefer\\p{L}*|kürzer\\p{L}*|de moins|in meno|less|lower|fewer|shorter";
+const COMPARED = new RegExp(`^\\s+(?:(?:pro|im) jahr\\s+|\\p{L}*(?:steuer|beitr[aä]g\\p{L}*|wanderung)\\s+)?(?:(${MORE})|(${LESS}))(?!\\p{L})`, "iu");
+const UP = words(`${MORE}|erhöh\\p{L}*|steig\\p{L}*|anheb\\p{L}*|hinauf|rauf|verlänger\\p{L}*|rais\\p{L}*|increas\\p{L}*`);
+const DOWN = words(`${LESS}|senk\\p{L}*|sink\\p{L}*|reduzier\\p{L}*|kürz\\p{L}*|herunter|runter|reduc\\p{L}*|cut\\p{L}*`);
+const ANY = ["to", "more", "less"];
+
+// at: wo die Zahl beginnt. end: wo sie samt ihrer Einheit aufhört. isBare: Es steht keine Einheit dabei. isRate: Der Regler ist selbst ein Zuwachs. «Die Löhne
+// steigen um 1 Prozent» nennt dann den neuen Wert
+function readingsOf(text, { at, end, isBare = false, isRate }) {
+  const line = text.slice(text.lastIndexOf("\n", at) + 1).split("\n", 1)[0];
+  const before = text.slice(Math.max(0, at - 40), at);
+  const [, more, less] = COMPARED.exec(text.slice(end)) ?? [];
+  // «Bringt Rentenalter 67 mehr Geld?» meint 67, «30’000 mehr Zuwanderer» meint ein Mehr.
+  if ((more || less) && !(isBare && /\p{Lu}\p{L}+ $/u.test(before))) return [more ? "more" : "less"];
+  if (/(?<!\p{L})(?:an)?statt $/iu.test(before)) return [];
+  if (/(?<!\p{L})auf $/iu.test(before)) return ["to"];
+  if (isRate || !/(?<!\p{L})(?:um|by) $/iu.test(before)) return ANY;
+  const [up, down] = [UP.test(line), DOWN.test(line)];
+  return up === down ? ["more", "less"] : [up ? "more" : "less"];
+}
+
 /**
  * Welche Werte eine Frage für einen Regler nennt: die Zahl selbst oder ein Mehr und Weniger gegenüber heute. Nennt sie keinen, ist die Menge leer.
- * @param {{ now: number, percent: boolean, off?: number, half?: boolean }} slider now: der Wert des heutigen Gesetzes oder des Referenzszenarios.
+ * @param {{ now: number, min: number, percent: boolean, off?: number, half?: boolean }} slider now: der Wert des heutigen Gesetzes oder des Referenzszenarios.
  *   off: was «abschaffen» heisst. half: Ein Prozentpunkt für beide Seiten zusammen ist für jede ein halber
  */
 export function valuesAsked(slider, numbers, text) {
-  const { now, percent, off = 0, half = false } = slider;
+  const { now, min, percent, off = 0, half = false } = slider;
+  const isRate = min < 0;
   const scale = percent ? 0.01 : 1;
-  const steps = numbers.filter(({ kind }) => !["year", "day", "share"].includes(kind)).map(({ value, unit }) => ({ value, unit }));
-  for (const { value } of numbers.filter(({ kind }) => kind === "share")) steps.push({ value, unit: "pp" }, { value, unit: "share" });
-  if (ONE.test(text)) steps.push({ value: 1, unit: "" });
-  const found = steps.flatMap(({ value, unit }) => [
-    ...(unit === "share" ? [now * value] : [value * scale, now + value * scale, now - value * scale]),
-    ...(half ? [now + (value * scale) / 2, now - (value * scale) / 2] : []),
-    ...(unit === "%" ? [now * (1 + value / 100), now * (1 - value / 100), value / 100, now + value / 100, now - value / 100] : []),
-    ...(percent ? [value] : []),
-  ]);
+  const steps = numbers
+    .filter(({ kind }) => !["year", "day"].includes(kind))
+    .flatMap(({ value, unit, kind, at, end }) => {
+      const [behind = ""] = COMPARED.test(text.slice(end)) ? [] : (/^\s*(?:%|\p{L}+)/u.exec(text.slice(end)) ?? []);
+      const readings = readingsOf(text, { at, end: end + behind.length, isBare: !behind, isRate });
+      // «ein halbes Prozent» ist ein halber Punkt, «die Hälfte» ein Teil von heute.
+      return kind === "share"
+        ? [
+            { value, unit: "pp", readings },
+            { value, unit: "share", readings },
+          ]
+        : [{ value, unit, readings }];
+    });
+  const one = ONE.exec(text);
+  if (one) steps.push({ value: 1, unit: "", readings: readingsOf(text, { at: one.index, end: one.index + one[0].length, isRate }) });
+  const found = steps.flatMap(({ value, unit, readings }) => {
+    const plain = unit === "share" ? [now * value] : [value * scale, ...(half ? [(value * scale) / 2] : []), ...(unit === "%" ? [value / 100] : [])];
+    const target = percent && unit !== "share" ? [...plain, value] : plain;
+    const change = unit === "%" ? [...plain, (now * value) / 100] : plain;
+    return readings.flatMap((reading) => (reading === "to" ? target : change.map((by) => (reading === "more" ? now + by : now - by))));
+  });
   if (REMOVE.test(text)) found.push(off);
   return found;
 }

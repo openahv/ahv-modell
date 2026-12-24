@@ -76,6 +76,7 @@ test("eine falsche Zahl bleibt hängen, auch wenn nur eine Ziffer, die Einheit o
 test("eine richtige Zahl vom falschen Jahr, aus dem falschen Szenario oder zur falschen Grösse bleibt hängen", () => {
   stops("antwort.rentenalter_66", "Ohne Änderung stehen Ende 2050 29,8 % der Ausgaben eines Jahres im Fonds.");
   stops("zahl.ausgaben", "Die AHV gibt 2029 {expenditure@2030} aus.", "context");
+  stops("antwort.rentenalter_66", "Ohne Änderung stehen Ende 2050 {fund_ratio@2040} der Ausgaben eines Jahres im Fonds.", "context");
   stops("zahl.ausgaben", "Die AHV gibt 2029 66,8 Mrd. Fr. aus.");
   stops("zahl.ausgaben", "Die Einnahmen der AHV betragen 2030 {expenditure@2030}.", "context");
   stops("antwort.fonds_leer", "Im Szenario mit weniger Bevölkerung ist das Geld im Fonds 2045 aufgebraucht.");
@@ -215,6 +216,8 @@ test("ein Hauptwort, das weder an der Stelle noch in der Frage steht, bleibt hä
 test("was das Modell rechnet, rechnet nicht das BSV", () => {
   passes("antwort.wie_weit", "OpenAHV rechnet bis 2130.");
   stops("antwort.wie_weit", "Das BSV rechnet bis 2130.");
+  // Auch dort, wo die Stelle beide nennt
+  stops("antwort.bund_anders", "Für Ende 2040 rechnet das BSV mit {fund_ratio@2040} der Ausgaben eines Jahres.");
 });
 
 test("ein «nicht» in der zweiten Hälfte gilt nicht für die erste", () => {
@@ -287,6 +290,28 @@ test("die KI darf nur Werte einstellen, die in der Frage stehen", () => {
     run("Je ein halber Lohnprozent mehr?", { contribution_rate_employee: { value: 0.0485 }, contribution_rate_employer: { value: 0.0485 } }).ok,
     true,
   );
+});
+
+test("ein Mehr, ein Weniger und ein neuer Wert werden nicht verwechselt", () => {
+  const vat = (question, value) => run(question, { vat_ahv_standard_rate_points: { value } });
+  for (const [question, right, wrong] of [
+    ["Was bringen 1,5 Prozent mehr Mehrwertsteuer?", 2.9, 1.5],
+    ["Was bringen 1,5 Punkte Mehrwertsteuer mehr?", 2.9, 1.5],
+    ["Was, wenn man die Mehrwertsteuer um 1 Punkt senkt?", 0.4, 2.4],
+    ["Was, wenn man die Mehrwertsteuer um 1 Punkt erhöht?", 2.4, 1],
+    ["Was, wenn man die Mehrwertsteuer auf 2 Punkte erhöht?", 2, 3],
+    ["Was bringt ein Punkt mehr Mehrwertsteuer?", 2.4, 0.4],
+  ]) {
+    assert.equal(vat(question, right).ok, true, question);
+    assert.equal(vat(question, wrong).reason, "value", question);
+  }
+  assert.equal(run("Was bringt Rentenalter 67 statt 65?", age(65)).reason, "value");
+  assert.equal(run("Bringt Rentenalter 67 mehr Geld?", age(67)).ok, true);
+  assert.equal(run("Was bringen 30’000 mehr Zuwanderer?", { immigration: { value: 195_000 } }).ok, true);
+  assert.equal(run("Was bringen 30’000 mehr Zuwanderer?", { immigration: { value: 30_000 } }).reason, "value");
+  // Der Lohnbeitrag gehört beiden zusammen: 9 Prozent sind für jede Seite 4,5.
+  const both = { contribution_rate_employee: { value: 0.045 }, contribution_rate_employer: { value: 0.045 } };
+  assert.equal(run("Was, wenn der Lohnbeitrag auf 9 Prozent steigt?", both).ok, true);
 });
 
 test("ein unbekannter Regler, ein Wert ausserhalb der Grenzen und ein fremdes Jahr bleiben hängen", () => {

@@ -8,6 +8,7 @@ import { valuesAsked } from "../fragen/einstellen.js";
 import { numbersIn, sentencesOf } from "../fragen/lesen.js";
 import { withMarks } from "../fragen/marken.js";
 import { personalIn } from "../fragen/persoenlich.js";
+import { leans } from "../fragen/pruefer.js";
 
 const PER_DAY = 120;
 const SMALL_FROM = 40; // sind nur noch so viele Antworten übrig, schreibt das kleine Modell
@@ -55,7 +56,7 @@ const CASES = [
   ["proposal", word("vorschl[aä]g\\p{L}* (?:von|der|des)")],
   ["politics", word("soll|sollte\\p{L}*|sollen|besser|empfehl\\p{L}*|abstimm\\p{L}*|stimmen|partei\\p{L}*|gerecht|fair")],
   ["personal", word("meine rente|bekomme ich|ich bekomme|krieg\\p{L}* ich|ich verdiene")],
-  ["legal", word("einsprache|klagen|anwalt|darf ich|muss ich")],
+  ["legal", word("einsprache|klagen|anwalt|darf ich|muss ich|falsch gerechnet|kasse\\p{L}* hat")],
   ["off_topic", word("wetter|fussball|rezept|gedicht|witz|bitcoin|aktien")],
 ];
 const FOREIGN = [
@@ -81,14 +82,10 @@ const SLIDERS = [
 ];
 const CHANGE = word("rechne\\p{L}*|stell\\p{L}*|was w[aä]re|was,? wenn|erhöh\\p{L}*|senk\\p{L}*|steig\\p{L}*|abschaff\\p{L}*|ab 20\\d\\d");
 
-// Der Wert aus der Frage: «auf 66», «um 1 Prozent» oder «abschaffen». Null, wenn sie keinen nennt.
+// Der Wert aus der Frage: «auf 66», «um 1 Prozent» oder «abschaffen». Null, wenn sie keinen nennt. Liegt er ausserhalb der Grenzen, sagt es die Ansicht.
 function valueFor(slider, question) {
-  const numbers = numbersIn(question, "de");
-  const possible = valuesAsked(slider, numbers, question).filter((value) => value >= slider.min && value <= slider.max && value !== slider.now);
-  const isLess = /senk|tiefer|weniger|sink/i.test(question);
-  const [stated, more, less] = possible;
-  if (!/(?<!\p{L})um(?!\p{L})/iu.test(question)) return stated ?? null;
-  return possible.find((value) => (isLess ? value < slider.now : value > slider.now)) ?? more ?? less ?? null;
+  const possible = valuesAsked(slider, numbersIn(question, "de"), question).filter((value) => value !== slider.now);
+  return possible.find((value) => value >= slider.min && value <= slider.max) ?? possible[0] ?? null;
 }
 function runFor(ids, { sliders, years }, question) {
   const values = {};
@@ -111,13 +108,14 @@ const FALSE = [
 ];
 
 function written({ question, earlier, places, facts }) {
-  const text = [...earlier, question].join("\n");
+  // «Und mit 67?» braucht die Frage davor, alles andere steht für sich
+  const text = /^(?:und|oder|auch)(?!\p{L})/iu.test(question.trim()) ? [...earlier, question].join("\n") : question;
   const at = places.findIndex(({ kind }) => kind === "answer");
   const sentences = said(places[Math.max(0, at)], Math.max(0, at));
   const [, ids] = CHANGE.test(text) ? (SLIDERS.find(([pattern]) => pattern.test(text)) ?? []) : [];
   if (ids) {
     const run = runFor(ids, facts, question);
-    const plain = sentences.filter((sentence) => !/[\d{]/.test(sentence.text)).slice(-1);
+    const plain = sentences.filter((sentence) => !/[\d{]/.test(sentence.text) && !leans(sentence.text)).slice(-1);
     if (run) return [run, ...plain];
     return [{ type: "options", ids: [...new Set(ids.flatMap((id) => facts.examples[id] ?? []))].slice(0, SENTENCES) }];
   }
