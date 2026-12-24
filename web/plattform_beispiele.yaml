@@ -137,10 +137,6 @@ proposals:
     evidence:
     - b1
     affected: ""
-    legal:
-      path: law
-      articles:
-      - Art. 5 und 13 AHVG
   - id: m2
     title: "Mehrwertsteuer für die AHV 1,9 statt 1,4 Punkte"
     levers:
@@ -150,10 +146,6 @@ proposals:
     evidence:
     - b1
     affected: ""
-    legal:
-      path: constitution
-      articles:
-      - Art. 130 BV
   - id: m3
     title: "Renten folgen den Löhnen zu 40 statt 50 Prozent"
     levers:
@@ -163,10 +155,6 @@ proposals:
     evidence:
     - b1
     affected: ""
-    legal:
-      path: law
-      articles:
-      - Art. 33ter AHVG
   evidence:
   - id: b1
     ref: text
@@ -235,10 +223,6 @@ proposals:
     evidence:
     - b1
     affected: ""
-    legal:
-      path: law
-      articles:
-      - Art. 21 AHVG
   evidence:
   - id: b1
     ref: text
@@ -295,10 +279,6 @@ proposals:
     evidence:
     - b1
     affected: ""
-    legal:
-      path: law
-      articles:
-      - Art. 35 AHVG
   - id: m2
     title: "Lohnbeitrag je 4,90 statt 4,35 Prozent"
     levers:
@@ -309,10 +289,6 @@ proposals:
     evidence:
     - b1
     affected: ""
-    legal:
-      path: law
-      articles:
-      - Art. 5 und 13 AHVG
   evidence:
   - id: b1
     ref: text
@@ -366,10 +342,6 @@ proposals:
     evidence:
     - b1
     affected: ""
-    legal:
-      path: law
-      articles:
-      - Art. 33ter AHVG
   - id: m2
     title: "Volle Rente nach 45 statt 44 Beitragsjahren"
     levers:
@@ -379,10 +351,6 @@ proposals:
     evidence:
     - b1
     affected: ""
-    legal:
-      path: law
-      articles:
-      - Art. 29ter AHVG
   evidence:
   - id: b1
     ref: text
@@ -431,10 +399,6 @@ proposals:
     evidence:
     - b1
     affected: ""
-    legal:
-      path: law
-      articles:
-      - Art. 103 AHVG
   evidence:
   - id: b1
     ref: text
@@ -483,10 +447,6 @@ proposals:
     evidence:
     - b1
     affected: ""
-    legal:
-      path: law
-      articles:
-      - "Art. 29sexies und 29septies AHVG"
   evidence:
   - id: b1
     ref: text
@@ -594,10 +554,6 @@ proposals:
     - b2
     - b3
     affected: "Wer 1965 geboren ist, wartet drei Monate länger. Ab Jahrgang 1968 ist es ein ganzes Jahr."
-    legal:
-      path: law
-      articles:
-      - Art. 21 AHVG
   - id: m2
     title: "0,3 Prozentpunkte mehr Mehrwertsteuer"
     levers:
@@ -656,10 +612,6 @@ proposals:
     evidence:
     - b4
     affected: "Auch Rentnerinnen und Rentner, nicht nur Erwerbstätige."
-    legal:
-      path: constitution
-      articles:
-      - Art. 130 BV
   evidence:
   - id: b1
     ref: "quelle:ahvg_2026"
