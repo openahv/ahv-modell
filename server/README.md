@@ -39,9 +39,10 @@ Beispiele neu.
 | `npm run ordnen` | bringt den Code in Form und meldet Fehler, `npm run pruefen` meldet nur | 1 Sekunde |
 | `npm run erzeugen` | leitet `src/rahmen/aufrufe.js` neu aus `schnittstelle.yaml` ab | 1 Sekunde |
 
-Jeder dieser Vorgänge endet von selbst, sobald er 2 GB Speicher braucht (`tests/hilfe/speicherwacht.js`). Wer einen Test einzeln startet, gibt
-`--import ./tests/hilfe/speicherwacht.js` mit. **Nie einen Knoten der Seite mit `assert.equal` vergleichen,** sondern `assert.ok(a === b)`: Scheitert der
-Vergleich, schreibt Node sonst den ganzen Seitenbaum aus und füllt den Speicher, bis der Laptop abstürzt.
+Jeder dieser Vorgänge endet von selbst, sobald er 2 GB Speicher braucht (`tests/hilfe/speicherwacht.js`). Auch ein einzelner Test hat die Wacht,
+sobald er eine Seite (`happy-dom`) oder einen Server (`hilfe/server.js`) braucht: `node --test tests/browser/api.test.js`.
+**Nie einen Knoten der Seite mit `assert.equal` vergleichen,** sondern `assert.ok(a === b)`: Scheitert der Vergleich, schreibt Node sonst den ganzen
+Seitenbaum aus und füllt den Speicher, bis der Laptop abstürzt.
 
 ## Wo was steht
 

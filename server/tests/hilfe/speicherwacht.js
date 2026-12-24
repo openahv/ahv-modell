@@ -2,6 +2,8 @@
 //
 //   node --import ./tests/hilfe/speicherwacht.js --test …
 //
+// Sie hängt nicht am Befehl: hilfe/server.js und hilfe/happy-dom/ holen sie selbst. Damit hat sie jeder Test, der einen Server oder eine Seite braucht.
+//
 // Anlass: Am 24.12.2026 schrieb ein scheiternder Vergleich mit einem Knoten der Seite den ganzen Seitenbaum aus. Node brauchte 97 GB, und der Laptop
 // stürzte ab.
 
