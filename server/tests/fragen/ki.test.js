@@ -64,7 +64,7 @@ const talk = async (host, text) => {
 
 beforeEach(async () => {
   preview.reset();
-  Object.assign(play, { answers: [], left: null, seen: [], off: false });
+  Object.assign(play, { answers: [], left: null, seen: [], off: false, provider: "cloudflare" });
   // Das Ja der vorigen Prüfung gilt nicht mehr.
   const host = await open({ agreed: false });
   if (button(host, "Nur noch suchen")) press(host, "Nur noch suchen");
@@ -80,6 +80,17 @@ test("vor dem Ja geht keine Frage hinaus: Enter sucht nur und führt zum Knopf",
   await until(() => host.querySelector(".q-found li, .q-found article"));
   await until(() => document.activeElement === button(host, "Einverstanden und fragen"), "der Fokus steht nicht auf dem Knopf");
   assert.equal(answers(host).length, 0);
+  assert.equal(play.seen.length, 0);
+});
+
+test("wechselt das Team zu einem anderen Dienst, gilt das alte Ja nicht mehr", async () => {
+  await open();
+  play.provider = "infomaniak";
+  const host = await open({ agreed: false });
+  assert.match(host.querySelector(".q-about").textContent, /Infomaniak in der Schweiz/);
+  type(host, QUESTION);
+  send(host);
+  await until(() => host.querySelector(".q-found li, .q-found article"));
   assert.equal(play.seen.length, 0);
 });
 
