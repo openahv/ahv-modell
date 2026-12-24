@@ -114,4 +114,7 @@ if (account) {
 }
 
 if (byId("p-cards")) import("./start.js");
+const proposal = new URLSearchParams(location.search).get("vorschlag"); // aus «Selbst weiterrechnen»
+if (proposal && document.body.dataset.page === "rechner")
+  import("./vorschlaege/weiterrechnen.js").then((part) => part.start(proposal)).catch(console.error);
 if (byId("suche")) import("./suchen.js"); // bis sie da ist, sucht das Fenster wie ohne Plattform

@@ -263,8 +263,8 @@ test("wer etwas Öffentliches hat oder im Team ist, bleibt", async () => {
       now,
     ],
     [
-      "INSERT INTO edition_result (document_id, number, model_commit, model_version, data_as_of, card, result, computed_by, computed_at) VALUES ('dokument-nummer-eins-xxxx', 1, ?, '1', '2026', '{}', '{}', 'team', ?)",
-      "a".repeat(40),
+      "INSERT INTO edition_result (document_id, number, model_fingerprint, model_version, data_as_of, card, result, computed_by, computed_at) VALUES ('dokument-nummer-eins-xxxx', 1, ?, '1', '2026', '{}', '{}', 'team', ?)",
+      "a".repeat(64),
       now,
     ],
     ["UPDATE edition SET state = 'public', decided_by = 'team', decided_at = ?, published_at = ?", now, now],

@@ -4,10 +4,16 @@ Runs at the end of a build of the website if the platform is on (``web/build.py`
 ``daten/recht/``:
 
 - ``huerden.json``: which way into law a value of a lever needs (``huerden.yaml``),
+- ``regler.json``: which values a lever can have on the website. The server refuses a proposal with
+  others, so nobody hides a number there. Whether a setting computes, only the model says. With
+  the name, the unit and today's value of each lever the page of a proposal says in words what
+  changes, without the 650 kB of ``annahmen.json``,
+- ``referenz.json``: the card of current law, what every proposal is compared with,
 - ``eichung.json``: three settings and their numbers, computed here with the model. The browser of a
   person of the team computes them again before it hands in a result (``eichung.yaml``),
 - ``web_result.py``: the code that computes a proposal. The calculator does not load it, it comes
-  when somebody computes a proposal for the first time.
+  when somebody computes a proposal for the first time,
+- ``teilen-vorschlag.png``: the picture next to a link to a proposal.
 
 The build stops if a lever of the law has no way, if a way can never apply, or if the model refuses
 a setting of the calibration.
@@ -27,13 +33,19 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from ahv_model import web_result
-from ahv_model.web_export import QUANTITIES, to_json
+from ahv_model.web_export import BASE, QUANTITIES, inputs, resolved_settings, to_json
 from ahv_model.yaml_io import read_yaml
 
 RECHT_DIR = Path(__file__).resolve().parent
 RULES_FILE = RECHT_DIR / "huerden.yaml"
 CALIBRATION_FILE = RECHT_DIR / "eichung.yaml"
+PREVIEW_FILE = RECHT_DIR / "teilen-vorschlag.png"
+"""The picture next to a link to a proposal, 1200 × 630, the same for all and without a number."""
+TEXTS_FILE = RECHT_DIR.parent / "texts" / "de" / "ui.yaml"
+"""The sentences of the calculator, for the names of a choice."""
 FOLDER = Path("daten") / "recht"
 
 STEPS = (*web_result.WAYS, web_result.UNCLEAR)
@@ -117,6 +129,51 @@ def calibration(path: Path = CALIBRATION_FILE) -> dict[str, Any]:
         raise LawError(f"{path.name}: {error}") from error
 
 
+def levers() -> dict[str, Any]:
+    """What a page and the server have to know of the levers, without computing anything.
+
+    Returns
+    -------
+    dict[str, Any]
+        ``levers``: name -> ``range`` (smallest and largest value on the website), ``label``,
+        ``unit``, ``measure`` (a law or a pot, no assumption), ``today`` (the value of current law,
+        ``None`` if it changes over the years) and, for a lever that only knows 0, 1 and
+        sometimes 2, ``choices`` (their names). ``assumptions``: the uncertain ones with the
+        names of their other values, their titles are in ``daten/unsicher.json``.
+    """
+    given = inputs()
+    law = resolved_settings(BASE, {}).values
+    texts = read_yaml(TEXTS_FILE)
+    entries: dict[str, Any] = {}
+    for parameter in given.parameter_set.parameters.values():
+        if parameter.slider is None or not parameter.slider.offered_on_site:
+            continue
+        today = np.unique(law[parameter.id])
+        named = [texts.get(f"wahl.{parameter.id}.{value}") for value in range(3)]
+        choices = [name for name in named if name is not None]
+        entries[parameter.id] = {
+            "range": list(parameter.slider.site_range),
+            "label": parameter.label,
+            "unit": parameter.unit,
+            "measure": web_result.is_measure(parameter.id),
+            "today": float(today[0]) if len(today) == 1 else None,
+            **({"choices": choices} if choices else {}),
+        }
+    return {
+        "levers": entries,
+        "assumptions": {
+            key: {"names": list(assumption.alternatives)}
+            for key, assumption in given.assumptions.assumptions.items()
+        },
+    }
+
+
+def reference(rules: Mapping[str, Any]) -> dict[str, Any]:
+    """The card of a proposal that changes nothing: the numbers of current law."""
+    nothing = {"format": 1, "settings": {"scenario": BASE, "values": {}}, "steps": []}
+    return {"card": web_result.proposal_result(web_result.Proposal(nothing), rules)["card"]}
+
+
 def build(dist: Path, export: Mapping[str, Any] | None = None) -> None:
     """Write ``daten/recht/`` (module docstring). ``export`` is not needed.
 
@@ -129,10 +186,17 @@ def build(dist: Path, export: Mapping[str, Any] | None = None) -> None:
     """
     folder = dist / FOLDER
     folder.mkdir(parents=True, exist_ok=True)
-    for name, content in (("huerden", load_rules()), ("eichung", calibration())):
+    rules = load_rules()
+    parts = {
+        "huerden": rules,
+        "regler": levers(),
+        "referenz": reference(rules),
+        "eichung": calibration(),
+    }
+    for name, content in parts.items():
         (folder / f"{name}.json").write_text(to_json(content), encoding="utf-8", newline="\n")
-    source = Path(web_result.__file__)
-    shutil.copyfile(source, folder / source.name)
+    for source in (Path(web_result.__file__), PREVIEW_FILE):
+        shutil.copyfile(source, folder / source.name)
 
 
 def main() -> int:
