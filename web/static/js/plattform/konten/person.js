@@ -167,21 +167,38 @@ function showProof(t, proof, { answerBy, giveName, refresh }) {
       el("p", { class: "p-hint" }, t("code.nichts"), " ", linkButton(t("code.nochmals"), again)),
     );
   }
-  if (next.do === "set_link")
-    return row(
-      t("beleg.begonnen"),
-      el("p", {}, t("beleg.link_setzen", { seite: proof.address })),
+  if (next.do === "set_link") {
+    const please = t("beleg.link_bitte", { seite: proof.address, link: next.text });
+    const toCopy = (node, text, label) =>
       el(
         "p",
         { class: "p-copy" },
-        el("code", {}, next.text),
-        quietButton(t("teilen.kopieren"), () => copyText(next.text)),
-      ),
+        node,
+        quietButton(label, () => copyText(text)),
+      );
+    return row(
+      t("beleg.begonnen"),
+      el("p", {}, t("beleg.link_setzen", { seite: proof.address }), " ", ["linkedin", "orcid"].includes(proof.place) ? t("beleg.link_profil") : null),
+      toCopy(el("code", {}, next.text), next.text, t("teilen.kopieren")),
+      proof.place === "org_page"
+        ? el(
+            "details",
+            {},
+            el("summary", {}, t("beleg.link_bitten")),
+            el("p", {}, t("beleg.link_bitten_text")),
+            toCopy(el("span", {}, `«${please}»`), please, t("beleg.link_bitte_kopieren")),
+          )
+        : null,
       formOf(null, t("beleg.link_gesetzt"), (form) => finish(form)),
     );
+  }
   if (next.do === "enter_name") return row(t("beleg.begonnen"), el("p", {}, t("beleg.nur_name")), giveName());
   const by = answerBy ? t("beleg.antwort_bis", { datum: formatDay(answerBy) }) : "";
-  return row(t("beleg.wartet"), el("p", {}, t(next.do === "wait_for_call" ? "beleg.termin" : "beleg.team"), " ", by));
+  return row(
+    t("beleg.wartet"),
+    proof.link_found === null ? null : el("p", {}, t(proof.link_found ? "beleg.link_gefunden" : "beleg.link_schauen")),
+    el("p", {}, t(next.do === "wait_for_call" ? "beleg.termin" : "beleg.team"), " ", by),
+  );
 }
 
 /** Drei Wege zur Wahl. Beim Beginnen speichert die Seite zuerst den Namen, denn um ihn geht es. */
@@ -202,7 +219,8 @@ function chooseWay(t, begin) {
   const page = el("input", { type: "url", maxlength: 500, required: true, placeholder: "https://" });
   const place = el(
     "select",
-    {},
+    { required: true },
+    el("option", { value: "" }, t("weg.ort_waehlen")),
     PLACES.map((name) => el("option", { value: name }, t(`weg.ort.${name}`))),
   );
   return el(

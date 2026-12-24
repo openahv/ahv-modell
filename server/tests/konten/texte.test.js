@@ -63,12 +63,15 @@ test("schon in Stufe 1 steht da, was wir zu einem Konto speichern, denn das Team
 
 test("wie lange jemand angemeldet bleibt und auf eine Antwort wartet, steht richtig auf den Seiten", () => {
   assert.match(TEXTS["anmelden.mein_geraet_text"], new RegExp(`bis zu ${LIFE.own.most.days} Tage angemeldet`));
+  assert.equal(LIFE.foreign.idle.hours, 2);
+  assert.match(TEXTS["anmelden.mein_geraet_text"], /nach zwei Stunden Pause/);
   assert.equal(LIFE.team.idle.hours, 1);
   for (const key of ["anmelden.mein_geraet_team", "fertig.team"]) assert.match(TEXTS[key], /nach einer Stunde Pause/, key);
   assert.equal(RESET_WAIT.hours, 72);
   for (const key of ["verloren.warten", "verloren.kein_code_text"]) assert.match(TEXTS[key], /drei Tagen?/, key);
   assert.equal(ANSWER_DAYS.verification, 4);
   for (const key of ["fertig.person_text", "beleg.warum"]) assert.match(TEXTS[key], /antwortet innert vier Tagen/, key);
+  assert.match(TEXTS["beleg.link_bitten_text"], new RegExp(`Dafür haben Sie ${KEEP.proof} Tage`));
 });
 
 test("Sicherungen verschwinden in 30 Tagen, überall wo das steht", () => {

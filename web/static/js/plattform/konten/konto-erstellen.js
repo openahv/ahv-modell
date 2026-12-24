@@ -18,6 +18,13 @@ async function show({ t, member, place }) {
   const steps = el("ol", { class: "p-steps", "aria-label": t("schritt.alle") });
   const host = el("div", {});
   let state = progress.read();
+  if (state.lost) {
+    // Hier entsteht kein neues Konto. Wer sein Gerät verloren hat, soll das auch nicht lesen
+    const heading = document.querySelector("main h1");
+    if (heading) heading.textContent = t("verloren.neuer_zugang");
+    document.title = document.title.replace(/^[^·]+/, `${t("verloren.neuer_zugang")} `);
+    document.querySelector("main .vorspann")?.remove();
+  }
   const keep = (next) => {
     state = next;
     progress.keep(state);
@@ -177,17 +184,18 @@ async function show({ t, member, place }) {
     progress.forget();
     const person = await session().catch(() => null);
     const isTeam = person?.role === "team";
+    const isBack = state.lost === true;
     const way = (address, title, text) => el("li", { class: "p-card" }, el("h3", {}, el("a", { href: address }, title)), el("p", {}, text));
     go(
       "fertig",
-      t("fertig.titel"),
-      el("p", {}, t(isTeam ? "fertig.team" : "fertig.text")),
+      t(isBack ? "fertig.titel_zurueck" : "fertig.titel"),
+      el("p", {}, t(isBack ? "fertig.text_zurueck" : isTeam ? "fertig.team" : "fertig.text")),
       el(
         "ul",
         { class: "p-ways" },
         isTeam && hasPage("/verwaltung") ? way("/verwaltung", t("fertig.verwaltung"), t("fertig.verwaltung_text")) : null,
         !isTeam && hasPage("/arbeitsplatz") ? way("/arbeitsplatz", t("fertig.arbeitsplatz"), t("fertig.arbeitsplatz_text")) : null,
-        !isTeam && fromStage(2) ? way("/konto#person", t("fertig.person"), t("fertig.person_text")) : null,
+        !isTeam && fromStage(2) && !person?.verified ? way("/konto#person", t("fertig.person"), t("fertig.person_text")) : null,
         way("/konto#zugang", t("fertig.konto"), t("fertig.konto_text")),
       ),
     );

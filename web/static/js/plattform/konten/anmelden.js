@@ -225,7 +225,7 @@ function show({ t, member, place }) {
       t("verloren.titel"),
       el("p", { class: "hinweis", role: "status" }, notice ?? t("mail.unterwegs")),
       form,
-      el("p", { class: "p-hint" }, t("code.nichts"), " ", linkButton(t("code.nochmals"), again)),
+      el("p", { class: "p-hint" }, linkButton(t("code.nochmals"), again)),
       el("p", { class: "p-hint" }, t("verloren.danach")),
     );
     code.input.focus();

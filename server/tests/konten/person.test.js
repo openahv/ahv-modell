@@ -146,6 +146,37 @@ test("ist das Konto schon auf die Adresse der Organisation eröffnet, braucht es
   assert.equal(server.mail.box.length, 0);
 });
 
+test("bis zum Entscheid sieht die Person, wohin der Code ging und welche Seite sie nannte, danach nicht mehr", async () => {
+  const { call, begin, server, done } = await start();
+  const site = "https://www.linkedin.com/in/beispielperson/";
+  const list = async () =>
+    Object.fromEntries((await call("GET", "/verifications")).body.items.map((item) => [`${item.method} ${item.status}`, item.address]));
+  const { body: mailed } = await begin({ method: "org_email", address: " A@Beispiel-Hochschule.test " });
+  assert.equal(mailed.address, "a@beispiel-hochschule.test");
+  const { body: linked } = await begin({ method: "back_link", place: "linkedin", address: site });
+  await begin({ method: "call" });
+  assert.deepEqual(await list(), { "org_email pending": "a@beispiel-hochschule.test", "back_link pending": site, "call pending": null });
+  await done(mailed.id, { code: lastMail(server, "a@beispiel-hochschule.test").data.code });
+  await done(linked.id);
+  await decide({ decision: "reject", reason: "Bitte nochmals mit einer anderen Adresse" });
+  assert.deepEqual(await list(), { "org_email rejected": null, "back_link rejected": null, "call rejected": null });
+});
+
+test("nach dem Vorlegen steht da, ob wir den Link selbst gefunden haben oder ein Mensch danach schaut", async (t) => {
+  const { begin, done, call } = await start();
+  const found = async () => (await call("GET", "/verifications")).body.items.map((item) => item.link_found);
+  const { body: own } = await begin({ method: "back_link", place: "own_site", address: "https://www.beispiel-person.ch/" });
+  net(t, () => page(`<p>${NAME}</p><a href="${own.next.text}">OpenAHV</a>`));
+  assert.equal(own.link_found, null);
+  assert.equal((await done(own.id)).body.link_found, true);
+  const { body: linked } = await begin({ method: "back_link", place: "linkedin", address: "https://www.linkedin.com/in/beispielperson/" });
+  assert.equal((await done(linked.id)).body.link_found, false);
+  await begin({ method: "call" });
+  assert.deepEqual((await found()).sort(), [false, null, true]);
+  await decide({ decision: "reject", reason: "Bitte nochmals mit einer anderen Adresse" });
+  assert.deepEqual(await found(), [null, null, null]);
+});
+
 test("nach fünf falschen Codes oder zehn Minuten beginnt die Person neu, und der alte Versuch ist weg", async () => {
   const { server, begin, done } = await start();
   const address = "a@beispiel-hochschule.test";

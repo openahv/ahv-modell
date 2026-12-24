@@ -33,7 +33,14 @@ export function interestsQuestion(t, given) {
     );
     const organisation = el("input", { maxlength: 120, value: entry.organisation ?? "" });
     const role = el("input", { maxlength: 120, required: true, value: entry.role ?? "" });
-    const paid = el("input", { type: "checkbox", checked: entry.paid === true });
+    // Ein vergessener Haken stünde öffentlich als «ehrenamtlich» da. Darum wählt die Person eines von beiden
+    const answers = { "": "waehlen", yes: "bezahlt", no: "ehrenamtlich" };
+    const paid = el(
+      "select",
+      { required: true },
+      Object.entries(answers).map(([value, name]) => el("option", { value }, t(`interessen.${name}`))),
+    );
+    paid.value = entry.paid === undefined ? "" : entry.paid ? "yes" : "no";
     const until = el("input", { inputmode: "numeric", pattern: "[0-9]{4}", maxlength: 4, value: entry.until ?? "" });
     const node = el(
       "fieldset",
@@ -42,7 +49,7 @@ export function interestsQuestion(t, given) {
       field(t("interessen.art"), group),
       field(t("interessen.organisation"), organisation),
       field(t("interessen.rolle"), role, { hint: t("interessen.rolle_hinweis") }),
-      el("label", { class: "p-check" }, paid, t("interessen.ist_bezahlt")),
+      field(t("interessen.ist_bezahlt"), paid),
       field(t("interessen.beendet"), until, { hint: t("interessen.beendet_hinweis") }),
       linkButton(t("interessen.entfernen"), () => {
         rows.delete(row);
@@ -55,7 +62,7 @@ export function interestsQuestion(t, given) {
         group: group.value,
         organisation: organisation.value.trim(),
         role: role.value.trim(),
-        paid: paid.checked,
+        paid: paid.value === "yes",
         until: until.value.trim() || null,
       }),
     };
