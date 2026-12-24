@@ -8,7 +8,7 @@
           <li><a href="/meldung">{{konto.meldungen}}</a></li> <!--wenn meldung-->
           <li data-p-only="profile"><a id="p-profile" href="/person">{{konto.profil}}</a></li> <!--wenn person-->
           <li><a href="/konto">{{konto.sicherheit}}</a></li> <!--wenn konto-->
-          <li><button type="button" class="p-link" id="p-sign-out">{{konto.abmelden}}</button></li>
+          <li><button type="button" class="p-link" id="p-sign-out">{{konto.abmelden}}</button><span class="p-error" id="p-sign-out-problem" role="alert" hidden>{{konto.abmelden_ging_nicht}}</span></li>
         </ul>
       </details>
     </div>

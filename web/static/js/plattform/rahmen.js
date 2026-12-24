@@ -2,7 +2,7 @@
 //
 // Wer kein Konto hat, löst hier keine einzige Anfrage aus. Schweigt der Server, wartet nichts anderes auf ihn.
 
-import { call } from "./api.js";
+import { ApiError, call } from "./api.js";
 import { forgetSignIn, isRemembered, onSessionChange, session } from "./sitzung.js";
 
 const byId = (id) => document.getElementById(id);
@@ -35,13 +35,15 @@ function showAccount(member) {
   if (profile && member.handle) profile.href = `/person/${encodeURIComponent(member.handle)}`;
 }
 
+// Der Satz dazu steht schon auf der Seite. Ist die Verbindung weg, liesse sich auch kein Skript mehr laden, das ihn zeigt.
 async function signOut() {
+  const problem = byId("p-sign-out-problem");
+  problem.hidden = true;
   try {
     await call("DELETE", "/session");
   } catch (error) {
-    if (error.code !== "not_signed_in") {
-      const { announce, errorText } = await import("./bausteine.js");
-      announce(errorText(error));
+    if (!(error instanceof ApiError && error.code === "not_signed_in")) {
+      problem.hidden = false;
       return;
     }
   }

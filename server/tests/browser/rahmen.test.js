@@ -14,6 +14,10 @@ Object.assign(document.body.dataset, { page: "rechner", root: "/", plattform: "a
 const { forgetSignIn, onSessionChange, rememberSignIn, session } = await import("../../../web/static/js/plattform/sitzung.js");
 const byId = (id) => document.getElementById(id);
 const pause = (time) => new Promise((resolve) => setTimeout(resolve, time));
+// Wartet, bis es stimmt, höchstens fünf Sekunden. Auf einem ausgelasteten Gerät dauert alles länger.
+async function until(check) {
+  for (let round = 0; round < 500 && !check(); round += 1) await pause(10);
+}
 
 let asked = [];
 let answer = null;
@@ -145,6 +149,28 @@ test("abmelden: Der Server vergisst die Sitzung, dann dieses Gerät", async () =
   assert.equal(byId("p-account").hidden, true);
 });
 
+test("abmelden, während der Server schweigt: Das Menü sagt es, und niemand hält sich für abgemeldet", async () => {
+  rememberSignIn(true);
+  answer = signedIn(PERSON);
+  await openPage();
+  const [account, problem] = [byId("p-account"), byId("p-sign-out-problem")];
+  account.open = true;
+  assert.equal(problem.hidden, true);
+  answer = async () => Promise.reject(new TypeError("Failed to fetch"));
+  byId("p-sign-out").click();
+  await pause(20);
+  assert.deepEqual([problem.hidden, account.open, account.hidden], [false, true, false]);
+  assert.match(document.cookie, /^__Host-openahv-da=eigen/);
+  assert.equal(problem.getAttribute("role"), "alert");
+  let finish;
+  answer = () => new Promise((resolve) => (finish = resolve));
+  byId("p-sign-out").click();
+  assert.equal(problem.hidden, true, "der zweite Versuch läuft, der alte Satz ist weg");
+  finish(new Response(null, { status: 204 }));
+  await pause(20);
+  assert.deepEqual([document.cookie, account.hidden], ["", true]);
+});
+
 // Ein zweites Fenster desselben Browsers: dasselbe Cookie, aber ein eigenes Gedächtnis.
 let opened = 0;
 const otherWindow = () => import(`../../../web/static/js/plattform/sitzung.js?fenster=${++opened}`);
@@ -161,7 +187,7 @@ test("im einen Fenster abgemeldet: Das andere erfährt es sofort", async () => {
   const other = await otherWindow();
   const { seen, stop } = await watching();
   other.forgetSignIn({ signedOut: true });
-  await pause(50);
+  await until(() => seen.length);
   stop();
   assert.deepEqual(seen, [[null, true]]);
 });
@@ -181,7 +207,7 @@ test("im einen Fenster meldet sich jemand anderes an: Das andere fragt nach und 
   const { seen, stop } = await watching();
   answer = signedIn({ ...PERSON, id: "p2" });
   other.rememberSignIn(false);
-  await pause(50);
+  await until(() => seen.length);
   stop();
   assert.deepEqual(seen, [["p2", true]]);
 });

@@ -443,10 +443,13 @@ export async function startPage(part, { needs = null } = {}) {
   } catch (error) {
     problem = errorText(error);
   }
-  // Meldet sich in einem anderen Fenster jemand ab oder jemand anderes an, stimmt nichts mehr, was hier für diese Person steht.
+  // Meldet sich in einem anderen Fenster jemand ab oder jemand anderes an, stimmt nichts mehr, was hier für diese Person steht. Es verschwindet sofort und
+  // nicht erst, wenn die neue Seite da ist.
   if (needs)
     onSessionChange((now, { elsewhere }) => {
-      if (elsewhere && now?.id !== member?.id) location.reload();
+      if (!elsewhere || now?.id === member?.id) return;
+      clear(place);
+      location.reload();
     });
   if (!needs || (member && (needs === "member" || member.role === needs))) return { t, member, place };
   const back = encodeURIComponent(location.pathname + location.hash);
