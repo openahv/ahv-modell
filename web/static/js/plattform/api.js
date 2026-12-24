@@ -27,7 +27,8 @@ export class ApiError extends Error {
   /**
    * @param {string} code Wort aus der Schnittstelle oder «offline»
    * @param {{ status?: number, field?: string | null, retryAfter?: number | null, task?: string | null, current?: object | null }} [more]
-   *   field: welches Feld bei «invalid». retryAfter: Sekunden. current: der Stand auf dem Server bei «conflict»
+   *   field: welches Feld bei «invalid». retryAfter: Sekunden. current: der Stand auf dem Server bei «conflict»,
+   *   Kennung und Datum bei «gone»
    */
   constructor(code, { status = 0, field = null, retryAfter = null, task = null, current = null } = {}) {
     super(code);
@@ -45,6 +46,8 @@ function errorFrom(status, body) {
     return new ApiError(error.code, { status, field: error.field, retryAfter: error.retry_after, task: error.task });
   // Zwei Geräte: Statt eines Fehlers kommt der Stand, der gerade gilt.
   if (status === 409 && body) return new ApiError("conflict", { status, current: body });
+  // Gelöschtes: Statt eines Fehlers kommen Kennung und Datum.
+  if (status === 410 && body) return new ApiError("gone", { status, current: body });
   return new ApiError("offline", { status });
 }
 

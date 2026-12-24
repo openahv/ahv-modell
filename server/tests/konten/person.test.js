@@ -201,8 +201,27 @@ test("nach fünf falschen Codes oder zehn Minuten beginnt die Person neu, und de
   assert.equal(code(await done(second.id, { code: sent() })), "code_expired", "nach zehn Minuten gilt auch der richtige nicht mehr");
   const { body: third } = await begin({ method: "org_email", address });
   advanceClock({ minutes: 9 });
-  assert.equal(server.mail.box.filter((mail) => mail.to === address).length, 1, "in dieser Stunde ging nur eine Mail hinaus, ihr Code gilt wieder");
+  assert.equal(
+    server.mail.box.filter((mail) => mail.to === address).length,
+    2,
+    "in dieser Stunde gingen nur zwei Mails hinaus, der letzte Code gilt wieder",
+  );
   assert.equal((await done(third.id, { code: sent() })).body.next.do, "wait_for_team");
+});
+
+test("dieselbe Adresse zuerst für den Nachweis, dann fürs Konto: Jeder Code kommt an, auch die nächsten zum Anmelden", async () => {
+  const { server, call, begin, done } = await start();
+  const address = "a@beispiel-hochschule.test";
+  const sent = () => server.mail.box.filter((mail) => mail.to === address).map((mail) => mail.data.code);
+  await begin({ method: "org_email", address });
+  const { body } = await begin({ method: "org_email", address }); // «Nochmals», weil die erste nicht kam
+  assert.equal(sent().length, 2);
+  assert.equal((await done(body.id, { code: sent().at(-1) })).body.next.do, "wait_for_team");
+  assert.equal((await call("PATCH", "/account", { email: address })).status, 200);
+  assert.equal(sent().length, 3);
+  assert.equal((await call("PATCH", "/account", { email: address, email_code: sent().at(-1) })).status, 200);
+  for (const from of [1, 2]) await elsewhere(server, from).call("POST", "/session/code", { email: address, purpose: "recovery" });
+  assert.equal(sent().length, 5);
 });
 
 test("wer sich über eine Adresse bestätigen will, erfährt nie, ob sie zu einem anderen Konto gehört", async () => {

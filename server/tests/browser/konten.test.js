@@ -427,7 +427,7 @@ test("ein angefangener Weg zeigt, wohin der Code ging, und lässt sich wiederhol
   const send = async (address) => {
     await page.fill("Mail-Adresse bei der Organisation", address);
     await page.press("Code schicken");
-    await page.see(`Wir haben einen Code an ${address} geschickt`);
+    await page.see(`Ein Code an ${address} ist unterwegs`);
   };
   await page.press("Mail Ihrer Organisation");
   await send("persn@beispiel-hochschule.ch"); // vertippt

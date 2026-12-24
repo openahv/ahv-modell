@@ -105,7 +105,10 @@ const TOUR = [
   ["restoreDocument", { who: G, at: { id: "neues-dokument-beispiel-1" } }],
   ["setShare", { who: G, at: { id: OWN }, keep: "share" }],
   ["getShared", { body: (kept) => ({ token: kept.share.share_token }) }],
-  ["submitEdition", { who: G, at: { id: OWN }, body: { revision: 3 } }],
+  [
+    "submitEdition",
+    { who: G, at: { id: OWN }, body: { revision: 3, summary: "Kurz gesagt.", on_behalf: false, consent: { text_version: "2027-01" } } },
+  ],
   ["listNotes", { who: G }],
   ["saveNote", { who: G, at: { id: "neue-notiz-beispiel-eins" }, body: { revision: 0 } }],
   ["deleteNote", { who: G, at: { id: "neue-notiz-beispiel-eins" } }],
@@ -138,10 +141,10 @@ const TOUR = [
     { who: TEAM, at: (kept) => ({ id: kept.inbox.items.find((entry) => entry.kind === "verification").ref }), body: { decision: "confirm" } },
   ],
   ["getEditionCase", { who: TEAM, at: { code: "Q5KB9T", number: 2 } }],
-  ["getComputeQueue", { who: TEAM }],
-  ["saveResult", { who: TEAM, at: { code: "Q5KB9T", number: 2 } }],
+  ["getComputeQueue", { who: TEAM, keep: "queue" }],
+  ["saveResult", { who: TEAM, at: { code: "Q5KB9T", number: 2 }, body: (kept) => ({ basis: kept.queue.items[0].basis, calibration: [1] }) }],
   ["decideEdition", { who: TEAM, at: { code: "Q5KB9T", number: 2 }, body: { decision: "approve" } }],
-  ["withdrawEdition", { who: G, at: { id: OWN, number: 2 } }],
+  ["withdrawEdition", { who: G, at: { id: OWN, number: 2 }, body: { what: "published" } }],
   ["withdrawConsent", { who: G, at: { purpose: "publish" } }],
   ["findPeople", { who: TEAM, query: { query: "Beispielperson" } }],
   ["getPersonCase", { who: TEAM, at: { id: "beispiel-a" } }],
@@ -235,7 +238,7 @@ test("zwei Geräte: Wer mit altem Stand speichert, bekommt den neuen und übersc
 
 test("was wartet, zurückgezogen oder fremd ist, sieht niemand", async () => {
   preview.be(G);
-  assert.equal((await answer("POST", `/documents/${OWN}/editions/1/withdraw`)).status, 200);
+  assert.equal((await answer("POST", `/documents/${OWN}/editions/1/withdraw`, { what: "published" })).status, 200);
   preview.be("");
   const { body } = await answer("GET", "/public/documents?kind=proposal&lot=7");
   assert.equal(body.items.length, 6);

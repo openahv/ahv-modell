@@ -6,7 +6,7 @@
 // nochmals. Steht es schon da, ist das kein Streit, sondern erledigt.
 
 import { forgetGone, goneBefore, rememberGone, takeOver } from "../kern/loeschliste.js";
-import { editionsOf, nextEdition } from "../oeffentlich/fassungen.js";
+import { changedDecks, editionsOf, nextEdition } from "../oeffentlich/fassungen.js";
 import { clock, db, random, task } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { ApiError } from "../rahmen/fehler.js";
@@ -32,8 +32,14 @@ const card = (row) => ({
   deleted_at: row.deleted_at,
 });
 
+/** Karten zu Zeilen aus own_document. Bei Vorträgen zählt nur, was andere sehen, darum schaut der Server dort nochmals hin. */
+async function cards(rows) {
+  const changed = await changedDecks(rows.filter((row) => row.kind === "deck" && row.changed_since_edition === 1).map(({ id }) => id));
+  return rows.map(card).map((one) => (one.kind === "deck" ? { ...one, changed_since_edition: changed.has(one.id) } : one));
+}
+
 const view = async (row) => ({
-  ...card(row),
+  ...(await cards([row]))[0],
   draft: JSON.parse(row.draft),
   revision: row.revision,
   share_token: row.share_token,
@@ -75,7 +81,7 @@ export const routes = {
       PAGE + 1,
     );
     const items = rows.slice(0, PAGE);
-    return { items: items.map(card), next: rows.length > PAGE ? cursorOf(items.at(-1)) : null };
+    return { items: await cards(items), next: rows.length > PAGE ? cursorOf(items.at(-1)) : null };
   },
 
   async createDocument({ body, member }) {

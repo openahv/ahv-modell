@@ -318,4 +318,11 @@ export const REPORTS = [
     "",
     "in einem anderen Fenster",
   ),
+  cases(
+    "ein fremdes Konto nimmt den Text mit",
+    "meldungen/offen",
+    "COLLATE NOCASE AND member_id IS NULL`",
+    "COLLATE NOCASE`",
+    "eine fremde Adresse angibt",
+  ),
 ];

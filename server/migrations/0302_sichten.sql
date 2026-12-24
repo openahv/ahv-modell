@@ -17,7 +17,7 @@ WHERE e.state = 'public' AND e.published_at IS NOT NULL;
 
 -- Die nachgerechneten Zahlen dazu, je Stand des Modells. «card» für Liste und Vergleich, «result» für die Seite.
 CREATE VIEW visible_result AS
-SELECT v.code, v.number, r.model_commit, r.model_version, r.data_as_of, r.card, r.result, r.computed_at, r.corrected_at
+SELECT v.code, v.number, r.model_fingerprint, r.model_version, r.data_as_of, r.card, r.result, r.computed_at, r.corrected_at
 FROM visible_edition v JOIN edition_result r ON r.document_id = v.document_id AND r.number = v.number;
 
 -- Adressen, hinter denen etwas verborgen ist («zurzeit nicht sichtbar»). Nur Kennung, Nummer und die Regel. Die Regel steht erst da, wenn ein Mensch
