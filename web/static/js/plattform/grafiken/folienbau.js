@@ -44,7 +44,8 @@ const PLOT = 17; // Schriftgrösse in der Grafik
  * @property {object} content für den Zeichner, Sätze mit eingesetzten Zahlen
  * @property {object} values Form ChartValues
  * @property {string} author
- * @typedef {{ id: string, title: string, boxes: (TextBox | ChartBox)[], notes: string, hints: string[], runs: boolean }} Page
+ * @typedef {{ id: string, title: string, boxes: (TextBox | ChartBox)[], notes: string, hints: string[], scenario: string | null,
+ *   sources: string[] }} Page hints: Lesehilfe zu den Grafiken, für die Person, die spricht
  */
 
 /** Ein Wort, das breiter ist als die Zeile, bekommt Bruchstellen. Sonst ragte es hinaus. */
@@ -103,16 +104,22 @@ const seriesAt = ({ series }, place) =>
   Object.fromEntries(Object.entries(series).flatMap(([key, one]) => (key.startsWith(place) ? [[key.slice(place.length), one]] : [])));
 const withScenario = (one, scenario) => (isRun(one) ? { ...one, setting: { ...one.setting, scenario } } : one);
 
-const runsOf = (slide) => {
-  const charts = slide.layout === "chart" ? [slide.chart] : slide.layout === "two_charts" ? slide.charts : [];
-  const series = [
-    ...charts.filter(isOwn).flatMap((chart) => chart.series),
-    ...(slide.layout === "number" && slide.number ? [slide.number.series] : []),
-  ];
-  return series.some(isRun);
-};
-/** Zeigt diese Folie etwas, das unser Modell rechnet? Dann lässt sich beim Vorführen das Szenario wechseln. */
-export const hasRuns = (slide) => runsOf(slide);
+const chartsIn = (slide) => (slide.layout === "chart" ? [slide.chart ?? null] : slide.layout === "two_charts" ? (slide.charts ?? [null, null]) : []);
+/**
+ * Das Szenario, mit dem das Modell auf dieser Folie rechnet. Beim Vorführen lässt es sich wechseln. null: Hier rechnet nichts, oder die Folie zeigt schon
+ * mehrere Szenarien nebeneinander.
+ */
+export function scenarioOf(slide) {
+  const number = slide.layout === "number" && slide.number ? [slide.number.series] : [];
+  const runs = [
+    ...chartsIn(slide)
+      .filter(isOwn)
+      .flatMap((chart) => chart.series),
+    ...number,
+  ].filter(isRun);
+  const names = new Set(runs.map(({ setting }) => setting.scenario));
+  return names.size === 1 ? [...names][0] : null;
+}
 
 const sourcesIn = ({ values, around }) => around.sources ?? [...new Set(Object.values(values.series).flatMap((one) => one.sources ?? []))];
 const daysIn = ({ values, around }) => around.as_of ?? allDays(Object.values(values.series).map((one) => one.as_of));
@@ -269,7 +276,7 @@ const PLACES = { chart: ["chart"], two_charts: ["a", "b"] };
 
 async function pageOf(slide, about) {
   const { t, author, address, scenario, stored, offers } = about;
-  const wanted = slide.layout === "chart" ? [slide.chart] : slide.layout === "two_charts" ? (slide.charts ?? [null, null]) : [];
+  const wanted = chartsIn(slide);
   const places = (PLACES[slide.layout] ?? []).map((name) => `${slide.id}.${name === "chart" ? "" : `${name}.`}`);
   const charts = await Promise.all(wanted.map((chart, index) => chartOf(chart, places[index], { author, address, scenario, stored, offers })));
   let number = null;
@@ -298,7 +305,7 @@ async function pageOf(slide, about) {
     boxes: [...boxes, ...foot.boxes],
     notes: slide.notes ?? "",
     hints: there.flatMap(({ around }) => [around.reading, around.misreading].filter(Boolean)),
-    runs: hasRuns(slide),
+    scenario: scenarioOf(slide),
     sources: [...there.flatMap(sourcesIn), ...(number?.series.sources ?? [])],
   };
 }
@@ -316,7 +323,7 @@ function sourcePages(slide, sources, about) {
       boxes: [title],
       notes: slide.notes ?? "",
       hints: [],
-      runs: false,
+      scenario: null,
       sources: [],
     });
     return title.y + title.height + 20;
@@ -394,7 +401,8 @@ export const spokenText = (page) =>
   page.boxes
     .filter(({ kind }) => kind === "text")
     .map(({ lines }) => lines.join(" "))
-    .join(". ");
+    .join(". ")
+    .replace(/([.?!])\. /g, "$1 ");
 
 /** Eine Seite als Zeichnung. */
 export function drawPage(page, t) {

@@ -1,0 +1,131 @@
+/* Eigene Grafiken und Folien (132). Alles hier beginnt mit «gw-». Farben und Schriften kommen aus site.css, Knöpfe und Felder aus plattform.css. */
+
+.gw-open main { max-width: 92rem; padding-top: 0.6rem; }
+.gw-bar {
+  position: sticky; top: 0; z-index: 12; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.4rem; margin: 0 0 1rem; padding: 0.4rem 0;
+  background: var(--grund); border-bottom: 1px solid var(--linie);
+}
+.gw-title {
+  flex: 1 1 14rem; min-width: 0; max-width: 46rem; min-height: 2.5rem; padding: 0.2rem 0.5rem; font: 700 1.15rem/1.3 var(--schrift-titel); color: var(--tinte);
+  background: none; border: 1px solid transparent; border-radius: 5px;
+}
+.gw-title:hover:not(:read-only) { border-color: var(--linie-stark); }
+.gw-title:focus { background: #fff; border-color: var(--akzent); }
+.gw-actions { margin-left: auto; }
+.gw-actions .p-buttons { margin: 0; }
+.gw-bar [data-key^="up"] svg, .gw-series [data-key^="up."] svg { transform: rotate(180deg); }
+
+.gw-desk { display: grid; gap: 1.2rem 1.6rem; align-items: start; }
+.gw-desk > * { min-width: 0; }
+@media (min-width: 62rem) {
+  .gw-desk { grid-template-columns: 23rem minmax(0, 1fr); }
+  .gw-view { position: sticky; top: 4.2rem; max-height: calc(100vh - 5rem); overflow-y: auto; }
+}
+@media (max-width: 61.99rem) { .gw-view { order: -1; } }
+.gw-group { margin: 0 0 1rem; padding: 0.9rem 1rem; background: var(--karte); border: 1px solid var(--linie); border-radius: 6px; }
+.gw-group > h3 { margin: 0 0 0.6rem; font: 700 1rem/1.35 var(--schrift); }
+.gw-group > :last-child { margin-bottom: 0; }
+.gw-group .p-field { margin-bottom: 0.7rem; }
+.gw-group .p-field textarea { min-height: 3.6rem; }
+.gw-group .p-check { margin: 0.7rem 0 0.5rem; }
+:is(.gw-group, .gw-empty, .gw-view, .gw-actions) :is(.knopf, .knopf-leise) { display: inline-flex; align-items: center; gap: 0.4rem; }
+.gw-series, .gw-marks { margin: 0 0 0.7rem; padding: 0; list-style: none; }
+.gw-series > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.2rem 0.6rem; align-items: start; margin: 0; padding: 0.55rem 0; border-top: 1px solid var(--linie); }
+.gw-series > li:first-child { border-top: 0; padding-top: 0; }
+.gw-series .gf-dot { margin-top: 0.35rem; }
+.gw-series b { display: block; font-size: 0.95rem; line-height: 1.35; }
+.gw-series a { font-size: 0.85rem; }
+.gw-acts { display: flex; }
+.gw-acts .a-icon { min-width: 1.9rem; }
+.gw-run { display: grid; grid-column: 2 / -1; gap: 0.35rem; margin-top: 0.2rem; }
+:is(.gw-run, .gw-number, .gw-marks li) :is(input, select) {
+  width: 100%; min-height: 2.4rem; padding: 0.25rem 0.5rem; font: inherit; font-size: 0.93rem; color: inherit; background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 4px;
+}
+.gw-years { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.8rem; }
+.gw-number { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem; gap: 0.4rem; }
+.gw-number .knopf-leise { grid-column: 1 / -1; justify-self: start; }
+.gw-marks li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; gap: 0.4rem; align-items: center; margin: 0 0 0.4rem; }
+.gw-empty { display: grid; gap: 0.6rem; align-content: center; justify-items: center; min-height: 18rem; padding: 2rem 1.5rem; text-align: center; background: var(--karte); border: 1px dashed var(--linie-stark); border-radius: 6px; }
+.gw-empty p { max-width: 34rem; margin: 0; }
+.gw-hints { margin: 0.9rem 0 0; }
+.gw-hints:empty { display: none; }
+.gw-hints h3 { margin: 0 0 0.3rem; font: 700 0.95rem/1.35 var(--schrift); }
+.gw-hints ul { margin: 0; padding-left: 1.1rem; font-size: 0.93rem; }
+
+/* ---- Fenster zum Wählen ---- */
+.gw-dialog { width: min(46rem, calc(100vw - 1.5rem)); }
+.gw-dialog input[type="search"] { width: 100%; min-height: 2.75rem; padding: 0.3rem 0.7rem; font: inherit; border: 1px solid var(--linie-stark); border-radius: 5px; }
+.gw-choices { max-height: min(30rem, 60vh); margin-top: 0.6rem; overflow-y: auto; overscroll-behavior: contain; }
+.gw-choices h3 { position: sticky; top: 0; margin: 0; padding: 0.7rem 0 0.25rem; font: 600 0.85rem/1.4 var(--schrift); color: var(--tinte-2); background: var(--karte); }
+.gw-choices ul { margin: 0; padding: 0; list-style: none; }
+.gw-choices li { margin: 0; }
+.gw-choices button { display: grid; gap: 0.1rem; width: 100%; min-height: 2.75rem; padding: 0.45rem 0.6rem; font: inherit; text-align: left; color: inherit; background: none; border: 0; border-radius: 5px; cursor: pointer; }
+.gw-choices button:hover { background: var(--amtlich); }
+.gw-choices span { font-size: 0.86rem; color: var(--tinte-2); }
+
+/* ---- Folien ---- */
+.gd-desk { display: grid; gap: 1rem 1.4rem; align-items: start; }
+.gd-desk > * { min-width: 0; }
+@media (min-width: 62rem) {
+  .gd-desk { grid-template-columns: 11.5rem minmax(0, 1fr) 21rem; }
+  .gd-list { position: sticky; top: 4.2rem; max-height: calc(100vh - 5rem); overflow-y: auto; }
+}
+.gd-slides { display: grid; gap: 0.6rem; margin: 0 0 0.7rem; padding: 3px; list-style: none; }
+.gd-slides li { position: relative; margin: 0; }
+.gd-slides li.gd-over { outline: 3px solid var(--akzent); outline-offset: 2px; }
+.gd-slides .gd-thumb { display: block; width: 100%; padding: 0; background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 4px; cursor: pointer; overflow: hidden; }
+.gd-slides .gd-thumb[aria-current="true"] { border-color: var(--akzent); box-shadow: 0 0 0 2px var(--akzent); }
+.gd-thumb svg { display: block; width: 100%; height: auto; pointer-events: none; }
+.gd-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; color: var(--tinte-2); }
+.gd-row .a-icon { min-width: 1.8rem; min-height: 1.8rem; }
+.gd-row [data-key^="up."] svg { transform: rotate(180deg); }
+@media (max-width: 61.99rem) {
+  .gd-slides { grid-auto-flow: column; grid-auto-columns: 9.5rem; overflow-x: auto; padding-bottom: 0.5rem; }
+}
+.gd-new summary { display: flex; align-items: center; justify-content: center; min-height: 2.5rem; font-weight: 600; color: var(--akzent-dunkel); background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 5px; cursor: pointer; }
+.gd-new summary:hover { background: var(--amtlich); }
+.gd-new ul { display: grid; gap: 0.3rem; margin: 0.3rem 0 0; padding: 0; list-style: none; }
+.gd-new li { margin: 0; }
+.gd-new button { width: 100%; min-height: 2.4rem; padding: 0.3rem 0.6rem; font: inherit; font-size: 0.93rem; text-align: left; color: inherit; background: var(--karte); border: 1px solid var(--linie); border-radius: 5px; cursor: pointer; }
+.gd-new button:hover { background: var(--amtlich); }
+.gd-stage { background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 4px; overflow: hidden; }
+.gd-stage svg { display: block; width: 100%; height: auto; }
+.gd-notes { margin-top: 1rem; }
+.gd-notes textarea { min-height: 7rem; }
+.gd-chart { margin: 0 0 0.9rem; padding: 0 0 0.9rem; border-bottom: 1px solid var(--linie); }
+.gd-chart:last-child { margin: 0; padding: 0; border: 0; }
+.gd-chart p { margin: 0 0 0.5rem; font-size: 0.95rem; }
+.gd-chart .p-buttons { margin: 0; gap: 0.4rem; }
+.gd-builder { width: min(80rem, calc(100vw - 1.5rem)); max-width: none; }
+.gd-builder .gw-view { position: static; max-height: none; }
+
+/* ---- Vorführen ---- */
+body:has(> .gd-show) { overflow: hidden; }
+.gd-show { position: fixed; inset: 0; z-index: 100; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #111; }
+.gd-show .gd-screen { display: grid; place-items: center; min-height: 0; }
+.gd-screen svg { display: block; width: 100%; height: 100%; }
+.gd-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.4rem 0.8rem; padding: 0.4rem 0.8rem; color: #fff; background: #1d2430; }
+.gd-tools button { min-height: 2.4rem; }
+.gd-tools > button { padding: 0.2rem 0.8rem; font: inherit; font-size: 0.95rem; color: #fff; background: none; border: 1px solid #8b93a1; border-radius: 5px; cursor: pointer; }
+.gd-tools > button:hover { background: #3d4654; }
+.gd-tools > button:disabled { opacity: 0.5; cursor: default; }
+.gd-tools .p-switcher { color: var(--tinte); }
+.gd-tools output { min-width: 4rem; text-align: center; font-variant-numeric: tabular-nums; }
+.gd-speaker { display: grid; gap: 1rem; margin: 0; padding: 1rem; background: var(--grund); }
+.gd-speaker h2 { margin: 0 0 0.3rem; font: 600 0.95rem/1.4 var(--schrift); color: var(--tinte-2); }
+.gd-speaker .gd-clock { font: 700 1.6rem/1.2 var(--schrift); font-variant-numeric: tabular-nums; }
+.gd-speaker .gd-words { font-size: 1.35rem; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+.gd-speaker .gd-now svg, .gd-speaker .gd-next svg { display: block; width: 100%; height: auto; border: 1px solid var(--linie-stark); }
+@media (min-width: 48rem) { .gd-speaker { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
+
+/* ---- Drucken: jede Folie eine Seite. Das Format gilt nur für diesen Teil. ---- */
+.gd-print { display: none; }
+@page folie { size: 1280px 720px; margin: 0; }
+@media print {
+  body:has(> .gd-print) > :not(.gd-print) { display: none !important; }
+  body:has(> .gd-print) { margin: 0; background: #fff; }
+  .gd-print { display: block; }
+  .gd-print section { page: folie; width: 1280px; height: 720px; break-after: page; overflow: hidden; }
+  .gd-print section:last-child { break-after: auto; }
+  .gd-print svg { display: block; width: 1280px; height: 720px; }
+}

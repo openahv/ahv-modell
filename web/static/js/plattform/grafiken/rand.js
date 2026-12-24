@@ -2,6 +2,7 @@
 // was gemessen wird, welche Jahre fehlen, mit welcher Einstellung das Modell gerechnet hat und ob ein anderer Beginn die Richtung dreht.
 
 import { describeSettings } from "../../beschreibung.js";
+import { loadData } from "../daten.js";
 import { textsOf } from "../texte.js";
 import { isRun, turnedSeries } from "./regeln.js";
 
@@ -51,6 +52,8 @@ export async function aroundOwn(content, resolved, { axis, author, address }) {
   if (plain.length) notes.push(t("eigen.geltendes_recht"));
   for (const { name, setting } of runs.filter((one) => !plain.includes(one)))
     notes.push(t("eigen.gerechnet_mit", { name, worte: await settingWords(t, setting) }));
+  const last = (await loadData("laeufe")).model.last_year_of_bsv_comparison;
+  if (runs.length && content.x.to > last) notes.push(t("eigen.nach_bsv", { jahr: last }));
   for (const index of turnedSeries(resolved.content, resolved.whole)) {
     const { x, y } = resolved.whole.series[`s${index + 1}`];
     const values = { name: names[index], von: Math.max(content.x.from, Math.ceil(x[0])), seit: Math.ceil(x[0]) };
