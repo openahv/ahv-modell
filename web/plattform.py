@@ -28,6 +28,7 @@ HTML). The name of the file is its address: ``anmelden.md`` becomes ``/anmelden`
     script: konten/anmelden      scripts in static/js/plattform/, separated by spaces
     style: konten                style sheets in static/css/plattform/, separated by spaces
     ersetzt: ja                  only if the website already has a page with this address
+    suche: nein                  neither a search engine nor our own search leads there
     nur: vorschau                only for a page that never reaches the real site
     ---
 
@@ -132,6 +133,13 @@ OPEN = "noch offen"
 RESPONSIBLE = ("impressum_name", "impressum_adresse", "impressum_kontakt")
 """Without these nobody may collect personal data (Art. 19 DSG), so ``an`` stays impossible."""
 
+ATTACHED: Mapping[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "fragen": (("fragen",), ("fragen/seite",)),
+}
+"""Page of the website -> style sheets and scripts it gets with the platform, like ``style`` and
+``script`` in the head of a page of the platform. They stand in the finished page, so nothing jumps
+while it loads."""
+
 DYNAMIC = {"vorschlag": 2, "person": 2, "grafik": 3, "folien": 3}
 """Pages with a code in the address (``/vorschlag/K7M2QX``) and the stage that opens them."""
 
@@ -178,6 +186,8 @@ class Page:
     preview_only: bool
     replaces: bool
     body: str
+    found: bool = True
+    """Whether a search may lead there. Pages one only reaches by a link of ours say no."""
 
 
 def read_mapping(path: Path) -> dict[str, Any]:
@@ -217,9 +227,11 @@ def read_page(path: Path) -> Page:
         raise PlatformError(f"{path.name}: «{wrong[0]}» ist keine Zeile der Form «angabe: Wert»")
     fields = dict(lines)
     known = {"title", "description", "stufe", "menue_ab", "bereich", "script", "style"}
-    known |= {"ersetzt", "nur"}
-    if unknown := set(fields) - known:
+    only = {"ersetzt": "ja", "suche": "nein", "nur": "vorschau"}
+    if unknown := set(fields) - known - set(only):
         raise PlatformError(f"{path.name}: unbekannte Angabe {', '.join(sorted(unknown))}")
+    if wrong := [key for key, word in only.items() if fields.get(key, word) != word]:
+        raise PlatformError(f"{path.name}: «{wrong[0]}» kennt nur «{only[wrong[0]]}»")
     if missing := {"title", "description", "stufe"} - set(fields):
         raise PlatformError(f"{path.name}: es fehlt {', '.join(sorted(missing))}")
     menu = fields.get("menue_ab", "nie")
@@ -242,6 +254,7 @@ def read_page(path: Path) -> Page:
         preview_only=fields.get("nur") == "vorschau",
         replaces=fields.get("ersetzt") == "ja",
         body=body,
+        found=fields.get("suche") != "nein" and "nur" not in fields,
     )
 
 
@@ -522,12 +535,13 @@ def in_frame(finished: str, page: Page, content: str) -> str:
     Its links start at the top of the site, because ``/vorschlag/K7M2QX`` shows the same file.
     """
     title, description = html.escape(page.title), html.escape(page.description)
+    robots = "" if page.found else '\n<meta name="robots" content="noindex">'
     finished = RELATIVE.sub(r'\1="/\2"', finished)
     for pattern, new, what in (
         (r"<title>[^<]*</title>", f"<title>{title} · OpenAHV</title>", "der Titel"),
         (
             r'<meta name="description" content="[^"]*">',
-            f'<meta name="description" content="{description}">',
+            f'<meta name="description" content="{description}">{robots}',
             "die Beschreibung",
         ),
         (BODY.pattern, f'<body data-page="{page.name}" data-root="/">', "der Anfang des Inhalts"),
@@ -558,6 +572,14 @@ def render(page: Page, frame: Frame, fill: Callable[[str], str] | None) -> str:
             f"{page.name}: das Attribut «style» sperrt die Seite, es braucht eine Klasse"
         )
     return content
+
+
+def check_files(dist: Path, page: str, styles: tuple[str, ...], scripts: tuple[str, ...]) -> None:
+    """Stop the build if a page names a style sheet or a script that is not there."""
+    names = [f"css/{FOLDER}/{name}.css" for name in styles]
+    names += [f"js/{FOLDER}/{name}.js" for name in scripts]
+    if missing := [name for name in names if not (dist / name).is_file()]:
+        raise PlatformError(f"{page}: {', '.join(missing)} gibt es nicht")
 
 
 def write(path: Path, content: str) -> None:
@@ -607,18 +629,15 @@ def build(
         (today / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(path, today / name)
         source = other / name if (other / name).is_file() else path
-        write(path, dress(source.read_text(encoding="utf-8"), frame))
+        attached = ATTACHED.get(name.with_suffix("").as_posix(), ((), ()))
+        check_files(dist, name.stem, *attached)
+        write(path, dress(source.read_text(encoding="utf-8"), frame, *attached))
     for page in pages:
         target = dist / f"{page.name}.html"
         if target.exists() != page.replaces:
             what = "gibt es noch nicht" if page.replaces else "hat schon eine Seite (ersetzt: ja)"
             raise PlatformError(f"{page.name}: diese Adresse {what}")
-        for name in (
-            *(f"js/{FOLDER}/{x}.js" for x in page.scripts),
-            *(f"css/{FOLDER}/{x}.css" for x in page.styles),
-        ):
-            if not (dist / name).is_file():
-                raise PlatformError(f"{page.name}: {name} gibt es nicht")
+        check_files(dist, page.name, page.styles, page.scripts)
         content = in_frame(around, page, render(page, frame, fill))
         write(target, dress(content, frame, page.styles, page.scripts))
     lines = "".join(f"  {name}: {value}\n" for name, value in HEADERS.items())

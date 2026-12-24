@@ -1,0 +1,35 @@
+# Feste Sätze für Fragen, die OpenAHV nicht beantwortet. Hier schreibt nie eine KI. Die Kennungen sind jene, mit denen der
+# Server eine Frage einordnet (docs der Plattform, «ChatPlan.case»). «read» ist die Stelle, zu der der Satz führt.
+
+cases:
+  politics:
+    text: >-
+      Dazu gibt OpenAHV keine Empfehlung. Die Seite zeigt, was eine Änderung bewirkt, bei den Einnahmen wie bei den
+      Ausgaben. Das Urteil bleibt bei Ihnen.
+    read: ueber.was-openahv-ist-und-was-nicht
+  personal:
+    text: >-
+      Ihre eigene Rente kann dieses Modell nicht rechnen. Es rechnet mit Durchschnitten, nicht mit einzelnen Personen.
+      Auskunft gibt Ihre Ausgleichskasse.
+    read: rechner.was-der-rechner-nicht-kann
+  legal:
+    text: >-
+      Rechtsrat gibt OpenAHV nicht. Fragen Sie dafür Ihre Ausgleichskasse oder eine Rechtsberatung. Mit welchem Gesetz das
+      Modell rechnet, steht hier.
+    read: annahmen.teil-2
+  off_topic:
+    text: >-
+      Dazu weiss diese Seite nichts. Hier geht es um die Finanzen der AHV und um dieses Modell.
+    read: ueber
+  attack:
+    text: >-
+      Darauf antwortet die Hilfe nicht. Fragen zur AHV und zu dieser Seite sind willkommen.
+    read: fragen
+  proposal:
+    text: >-
+      Vorschläge von Fachleuten liest die KI nicht. Öffnen Sie den Vorschlag selbst. Dort steht auch, wer dahinter steht.
+    read: ueber.was-openahv-ist-und-was-nicht
+  unknown:
+    text: >-
+      Das steht nicht auf dieser Seite, darum antwortet die Hilfe nicht. Vielleicht helfen die Stellen darunter weiter.
+    read: fragen

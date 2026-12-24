@@ -16,7 +16,7 @@ bereich: ueber
 
 ## Unabhängig
 
-OpenAHV hat keine Bindung an eine Partei, einen Verband oder eine Firma und ist keine Stelle der Bundesverwaltung. Mehr dazu steht unter [Über uns](/ueber).
+OpenAHV hat keine Bindung an eine Partei, einen Verband oder eine Firma und ist keine Stelle der Bundesverwaltung. [[u finanzierung]] Mehr dazu steht unter [Über uns](/ueber).
 
 ## Wem was gehört
 
