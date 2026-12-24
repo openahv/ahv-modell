@@ -12,7 +12,7 @@ const PASSWORD = "drei blaue Velos im Regen";
 
 /**
  * @param {{ send: Function, origin: string, postbox: { mails: object[] }, runCopy: () => Promise<void>, reader: string }} server
- *   runCopy: der eigene Lauf der Sicherung. reader: geheimer Schlüssel, der die Kopie öffnet
+ *   runCopy: startet den Takt der Sicherung. reader: geheimer Schlüssel, der die Kopie öffnet
  * @returns Prüfungen als [Name, Funktion]
  */
 export function accountChecks({ send, origin, postbox, runCopy, reader }) {
