@@ -4,9 +4,14 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PARTS } from "../../src/app.js";
+import { count } from "../../src/kern/index.js";
+import { db, queueMail } from "../../src/plattform/index.js";
 import { smtpMail } from "../../src/plattform/mail.js";
 import { composeMail, encodedSubject, quotedPrintable, sendOverSmtp } from "../../src/plattform/smtp.js";
+import { advanceClock } from "../../src/plattform/uhr.js";
+import { sendQueued } from "../../src/plattform/warteliste.js";
 import { mailText } from "../../src/rahmen/bausteine.js";
+import { addMember } from "../hilfe/anmeldung.js";
 import { connectInNode, readMail, startMailServer } from "../hilfe/postfach.js";
 import { newServer } from "../hilfe/server.js";
 
@@ -157,4 +162,48 @@ test("Geheimes steht im Link nach dem «#», und Zeiten sind Schweizer Zeit", as
   await newServer();
   assert.match(mailText("password_reset", SAMPLES.password_reset[0]).text, /https:\/\/openahv\.test\/passwort#geheimer-teil\n/);
   assert.match(mailText("factors_reset", SAMPLES.factors_reset[0]).text, /Ab 4\. März 2027, 11:00 Uhr/);
+});
+
+test("Nachrichten füllen das Postfach nie: zehn je Konto und fünfzig für alle am Tag, der Rest wartet und geht nicht verloren", async () => {
+  const server = await newServer();
+  const work = async () => {
+    for (let i = 0; i < 12; i += 1) {
+      await sendQueued();
+      advanceClock({ minutes: 5 });
+    }
+  };
+  const to = (name) => server.mail.box.filter((mail) => mail.to === `${name}@beispiel.test`).length;
+  await addMember("viel");
+  await addMember("andere");
+  await db.batch(Array.from({ length: 30 }, () => queueMail("factor_added", { member: "viel" })));
+  await db.batch([queueMail("factor_added", { member: "andere" })]);
+  await work();
+  assert.deepEqual([to("viel"), to("andere")], [10, 1], "ein Konto hält die andern nicht auf");
+
+  for (let person = 0; person < 6; person += 1) {
+    await addMember(`p${person}`);
+    await db.batch(Array.from({ length: 10 }, () => queueMail("factor_added", { member: `p${person}` })));
+  }
+  await work();
+  assert.equal(server.mail.box.length, 50);
+  await count("mail", { all: true }); // Codes zählen getrennt
+
+  for (let day = 0; day < 3; day += 1) {
+    advanceClock({ hours: 24 });
+    await work();
+  }
+  assert.equal(server.mail.box.length, 91, "am Schluss ist jede angekommen");
+  assert.equal(await db.value("SELECT count(*) FROM mail_queue"), 0);
+});
+
+test("ging eine Nachricht nicht hinaus, zählt sie nicht", async () => {
+  const server = await newServer();
+  await addMember("a");
+  server.mail.fail = new Error("weg");
+  await db.batch(Array.from({ length: 10 }, () => queueMail("factor_added", { member: "a" })));
+  await assert.rejects(sendQueued());
+  server.mail.fail = null;
+  advanceClock({ minutes: 6 });
+  await sendQueued();
+  assert.equal(server.mail.box.length, 10);
 });

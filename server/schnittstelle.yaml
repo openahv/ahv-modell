@@ -73,6 +73,10 @@ x-limits:
     text: 3 Mails je Adresse, Zweck und Stunde, 10 Bitten je Anschluss und Stunde, 80 Mails am Tag für alle zusammen, denn das Postfach schafft 100. Kommt für eine Adresse die vierte Bitte, gilt der Code aus der letzten Mail wieder 10 Minuten.
     counted_by: part
     rules: [{ per: address, max: 3, seconds: 3600 }, { per: connection, max: 10, seconds: 3600 }, { per: all, max: 80, seconds: 86400 }]
+  notice:
+    text: 10 Nachrichten je Konto und 50 für alle zusammen am Tag, also alles, was kein Code ist. So bleibt im Postfach immer Platz für die Codes zum Anmelden. Was darüber hinausgeht, wartet bis zum nächsten Tag.
+    counted_by: part
+    rules: [{ per: member, max: 10, seconds: 86400 }, { per: all, max: 50, seconds: 86400 }]
   signup:
     text: Neue Konten, zusätzlich zu «mail». 3 je Anschluss und Stunde, danach verlangt jedes eine Rechenaufgabe. 40 am Tag für alle zusammen, damit immer Mails für bestehende Konten übrig sind.
     counted_by: part

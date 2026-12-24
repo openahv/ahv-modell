@@ -12,9 +12,25 @@ const copy = mistakesIn("src/kern/sicherung.js", "kern/sicherung");
 const place = mistakesIn("src/plattform/ablage.js", "kern/sicherung");
 const command = (file, ...more) => mistakesIn(`betrieb/${file}.js`, "betrieb/befehle")(...more);
 const measuring = mistakesIn("betrieb/messen.js", "betrieb/messen");
+const queue = mistakesIn("src/plattform/warteliste.js", "konten/mails");
 const EACH = "jede Art fällt";
 
 export const DATA = [
+  // ---- Nachrichten
+  queue("Nachrichten: ein Konto füllt das Postfach", "{ member: memberId, all: true }", "{ all: true }", "füllen das Postfach nie"),
+  queue("Nachrichten: alle zusammen füllen es", "{ member: memberId, all: true }", "{ member: memberId }", "füllen das Postfach nie"),
+  queue(
+    "Nachrichten: über der Grenze gehen sie verloren",
+    'db.run("UPDATE mail_queue SET next_try_at = ? WHERE id = ? AND next_try_at = ?", later, id, next_try_at)',
+    'db.run("DELETE FROM mail_queue WHERE id = ?", id)',
+    "füllen das Postfach nie",
+  ),
+  queue(
+    "Nachrichten: auch gescheiterte zählen",
+    "    } catch (error) {\n      await giveBack();\n",
+    "    } catch (error) {\n",
+    "ging eine Nachricht nicht hinaus",
+  ),
   // ---- Herausgeben, löschen, zurückziehen
   own("Löschen: kommt nicht in die Löschliste", '  await rememberGone(memberId, "erased");\n', "", "Löschliste still"),
   own("Löschen: Codes aus Mails bleiben", '    ["DELETE FROM mail_code WHERE email = ?", email],\n', "", "nach dem Löschen"),

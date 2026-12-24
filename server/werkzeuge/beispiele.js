@@ -42,11 +42,22 @@ const account = ({ id, name, role, blocked = false }, person = PEOPLE.find((entr
   ],
 ];
 
+// Der Weg passt zum Satz. Sonst stünde auf /konto unter «Mail Ihrer Organisation» etwas über ORCID
+const wayOf = (line) =>
+  line.includes("Mail-Adresse")
+    ? ["org_email", null]
+    : line.includes("ORCID")
+      ? ["back_link", "orcid"]
+      : line.includes("Webseite")
+        ? ["back_link", "org_page"]
+        : ["call", null];
+
 const confirmed = ({ id, name, verification }) => [
-  `INSERT INTO verification (id, member_id, method, strength, status, confirmed_name, public_label, requested_at, decided_at, decided_by, expires_at)
-   VALUES (?, ?, 'org_email', 'strong', 'confirmed', ?, ?, ?, ?, 'beispiel-team', ?)`,
+  `INSERT INTO verification (id, member_id, method, place, strength, status, confirmed_name, public_label, requested_at, decided_at, decided_by, expires_at)
+   VALUES (?, ?, ?, ?, 'strong', 'confirmed', ?, ?, ?, ?, 'beispiel-team', ?)`,
   random.id(),
   id,
+  ...wayOf(verification),
   name,
   verification,
   STARTED,
