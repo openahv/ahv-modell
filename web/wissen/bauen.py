@@ -321,16 +321,23 @@ def typed_problems(
 
 
 def term_places(work: Workshop, known: Mapping[str, Place]) -> list[Place]:
-    """The terms of the glossary of the catalog and those it lacks (``begriffe.yaml``)."""
+    """The terms of the glossary of the catalog and those of ``begriffe.yaml``.
+
+    If both explain a term, the one of ``begriffe.yaml`` counts: it leads to the exact place.
+    """
     link = "entscheide/index.html#begriffe"
     page = "Begriffe"
     places = []
+    own = work.content["begriffe"]["terms"]
+    explained = {*own, *(stellen.place_id(entry["title"]) for entry in own.values())}
     for term, meaning in work.builder.glossary_terms().items():
+        if stellen.place_id(term) in explained:
+            continue
         text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", meaning)  # the glossary holds Markdown links
         places.append(
             Place(f"begriff.{stellen.place_id(term)}", "term", link, term, [Piece(text)], page)
         )
-    for key, entry in work.content["begriffe"]["terms"].items():
+    for key, entry in own.items():
         source = known.get(entry["read"])
         if source is None:
             work.problems.append(

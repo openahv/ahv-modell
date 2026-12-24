@@ -19,7 +19,7 @@ uv run python web/wissen/bauen.py     # dann die Wissensbasis, unter einer Minut
 | `antworten.yaml` | fertige Antworten auf die häufigsten Fragen, die Rechnungen dafür und drei Beispielfragen je Seite |
 | `alltag.yaml` | wie Laien nach einer Stelle fragen. Nur für die Suche, die Seite zeigt es nicht |
 | `aussen.yaml` | Artikel aus Gesetzen im Wortlaut und Seiten der Ämter, auf die sich Antworten stützen |
-| `begriffe.yaml` | Begriffe, die im Verzeichnis des Entscheidkatalogs fehlen |
+| `begriffe.yaml` | Begriffe, die im Verzeichnis des Entscheidkatalogs fehlen oder dort nur kurz stehen. Bei beiden gilt dieser Eintrag |
 | `zahlen.yaml` | je Gruppe von Reihen eine Karte. Sie kennt jedes Jahr, «AHV Defizit 2037» zeigt genau dieses |
 | `faelle.yaml` | feste Sätze, zum Beispiel wenn jemand eine Empfehlung will |
 | `suchwoerter.yaml` | Alltagswort und das Wort, unter dem die Seite die Sache führt. Dazu kommen jene aus `../texts/de/suchwoerter.yaml`, die auch die Seite ohne Plattform braucht |
