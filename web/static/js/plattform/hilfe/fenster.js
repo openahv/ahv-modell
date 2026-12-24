@@ -3,8 +3,8 @@
 //   openHelp()                                            der Eingang mit allen Wegen
 //   openHelp("ask", "seite:rechner")                      nur die Fragen (Ansicht von 133)
 //   openHelp("report", "grafik:wer-bezahlt-die-ahv")      etwas stimmt nicht, die Stelle steht schon da
-//   openHelp("report", "ki", { chat })                    eine Antwort der KI melden. chat: Form chat in TicketContext der Schnittstelle
-//   openHelp("feedback", "ki", { text, chat })            ans Team weitergeben
+//   openHelp("report", "ki:antwort", { chat })            eine Antwort der KI melden. chat: Form chat in TicketContext der Schnittstelle
+//   openHelp("feedback", "ki:antwort", { chat, text })    ans Team weitergeben, was die KI nicht wusste
 //
 // Welche Stellen es gibt, steht in stellen.js. Nie steht dort ein geheimer Link.
 
@@ -17,7 +17,9 @@ import { ticketForm } from "./formular.js";
 import { addressOf, forget, remember, remembered, statesOf } from "./gemerkt.js";
 
 const root = () => document.body.dataset.root ?? "";
-document.head.append(el("link", { rel: "stylesheet", href: `${root()}css/plattform/hilfe.css` }));
+// Der Stil kommt mit dem Fenster. «Meine Meldungen» und «Was wurde daraus?» haben ihn schon.
+if (!document.head.querySelector('link[href$="css/plattform/hilfe.css"]'))
+  document.head.append(el("link", { rel: "stylesheet", href: `${root()}css/plattform/hilfe.css` }));
 
 /** Ein Weg im Eingang: Zeichen, Name und ein Satz dazu. target: eine Funktion oder eine Adresse. */
 export function wayTo(sign, title, text, target, end = icon("right")) {
@@ -99,7 +101,7 @@ export function receipt(t, sent) {
       el("button", { type: "button", class: "knopf-leise p-small", onclick: () => copyText(link) }, t("gesendet.kopieren")),
     ),
     el("p", { class: "p-hint" }, t("gesendet.link_satz"), mail ? ` ${t("gesendet.link_mail")}` : "", account ? ` ${t("gesendet.link_konto")}` : ""),
-    el("label", { class: "p-check" }, keep, el("span", {}, t("gesendet.merken"), el("small", {}, t("gesendet.merken_satz")))),
+    el("label", { class: "p-check h-keep" }, keep, el("span", {}, t("gesendet.merken"), el("small", {}, t("gesendet.merken_satz")))),
   ];
 }
 

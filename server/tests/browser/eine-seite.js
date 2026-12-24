@@ -57,6 +57,7 @@ globalThis.fetch = async (address) => {
   if (text) return Response.json(parse(readFileSync(new URL(`${text}.yaml`, TEXTS), "utf8")));
   if (path === "/daten/plattform/modell.json") return Response.json(MODEL);
   if (/^\/daten\/[\w-]+\.json$/.test(path)) return Response.json({});
+  if (path.startsWith("/daten/wissen/index-")) return Response.json({ places: [] }); // der Index der Suche, leer
   note(`unerwartete Anfrage an ${path}`);
   return new Response("", { status: 404 });
 };

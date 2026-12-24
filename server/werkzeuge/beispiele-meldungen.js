@@ -1,7 +1,7 @@
 // Dieselben erfundenen Meldungen wie in der Vorschau, für den Server auf dem Laptop und für Tests.
 
-import { secretOf } from "../src/meldungen/zugang.js";
-import { caseKey, deleteOn, dueAt, sameWords } from "../../web/static/js/plattform/hilfe/arten.js";
+import { caseKey, secretOf } from "../src/meldungen/zugang.js";
+import { deleteOn, dueAt } from "../../web/static/js/plattform/hilfe/arten.js";
 import { TICKETS } from "../../web/static/js/plattform/attrappe/beispiele-meldungen.js";
 import { clock, hash, random } from "../src/plattform/index.js";
 
@@ -31,7 +31,7 @@ export async function ticketSteps() {
       example.reply_email ?? null,
       closed === null ? (example.state ?? "new") : "closed",
       dueAt(kind, ago(at)),
-      caseKey({ kind, subject, wants_reply }, (await hash(sameWords(body))).slice(0, 32)),
+      await caseKey({ kind, subject, body, context: example.context ?? {}, wants_reply }),
       closed === null ? null : "beispiel-team",
       example.github_issue ?? null,
       example.fixed_version ?? null,

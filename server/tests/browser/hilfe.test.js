@@ -1,0 +1,369 @@
+// Das Fenster «Hilfe» und die Seiten «Meine Meldungen» und «Was wurde daraus?», so wie jemand sie benutzt. Der Server ist nachgestellt, gleich.test.js
+// hält ihn dem echten gleich. Zwei Versprechen stehen im Mittelpunkt: Gesendet wird genau, was dasteht, und kein Text geht verloren.
+
+import assert from "node:assert/strict";
+import { afterEach, test } from "node:test";
+import { loseAnswer, openPage, preview, refuse } from "../hilfe/seite.js";
+
+const FILES = {
+  "plattform/modell": { version: "2.0.0", commit: "a".repeat(40), data_as_of: "2025-12-31" },
+  texte: { "groesse.fund_ratio": "Stand des Fonds", "lauf.base": "mittlerer Verlauf" },
+  seite: { repo_url: "https://github.com/beispiel/modell", quellcode_oeffentlich: true },
+};
+// Erst jetzt, denn sie brauchen den nachgebauten Browser aus seite.js
+const { HANDLERS } = await import("../../../web/static/js/plattform/attrappe.js");
+const { closePanel } = await import("../../../web/static/js/plattform/bausteine.js");
+Object.assign(globalThis, { innerWidth: 1280, innerHeight: 800 });
+const { openHelp } = await import("../../../web/static/js/plattform/hilfe/fenster.js");
+afterEach(() => {
+  closePanel();
+  localStorage.clear();
+  sessionStorage.clear();
+});
+
+/** Öffnet eine Seite und darauf das Fenster. Gibt auch zurück, was der Server bekam. */
+async function help(t, what, spot, { more, ...options } = {}) {
+  const received = [];
+  const real = HANDLERS.createTicket;
+  t.mock.method(HANDLERS, "createTicket", (request) => {
+    received.push(request.body);
+    return real(request);
+  });
+  const page = await openPage("meldungen", { files: FILES, stage: 1, ...options });
+  document.title = "Was wurde daraus? · OpenAHV";
+  await openHelp(what, spot, more);
+  const panel = () => document.querySelector(".p-panel");
+  const rows = () =>
+    Object.fromEntries(
+      [...panel().querySelectorAll(".h-attached > li")].map((row) => [...row.querySelectorAll("div > p")].map((node) => node.textContent)),
+    );
+  return { page, received, panel, rows, sent: () => received.at(-1) };
+}
+
+test("gesendet wird genau, was dasteht: ohne Konto, ohne Mail, mit jeder Angabe als eigener Zeile", async (t) => {
+  const { page, received, rows, sent } = await help(t, "report", "wert:fund_ratio/base/2050");
+  await page.see("Das geht mit");
+  await page.see("Version 2.0.0");
+  assert.deepEqual(rows(), {
+    Stelle: "Stand des Fonds, mittlerer Verlauf, 2050",
+    Seite: "Was wurde daraus?",
+    Modell: "Version 2.0.0, Stand aaaaaaa",
+  });
+  await page.fill("Was stimmt nicht?", "  Das ist zu hoch.  ");
+  await page.press("Senden");
+  await page.see("Danke, das hilft.");
+  assert.equal(received.length, 1);
+  const { client_key: key, ...rest } = sent();
+  assert.match(key, /^[a-z2-7]{26}$/);
+  assert.deepEqual(rest, {
+    kind: "wrong_number",
+    subject: "wert:fund_ratio/base/2050",
+    body: "Das ist zu hoch.",
+    context: { page: "meldungen", model_version: "2.0.0, aaaaaaa" },
+    wants_reply: true,
+  });
+});
+
+test("jede Zeile lässt sich entfernen, und dann geht sie nicht mit", async (t) => {
+  const { page, rows, sent } = await help(t, "report", "wert:fund_ratio/base/2050");
+  await page.see("Version 2.0.0");
+  await page.press("Modell entfernen");
+  assert.equal(page.focus(), "Das geht mit", "der Fokus bleibt bei der Liste");
+  await page.press("Stelle entfernen");
+  await page.press("Seite entfernen");
+  assert.deepEqual(rows(), {});
+  await page.see("Nur Ihr Text.");
+  await page.fill("Was stimmt nicht?", "Nur das hier");
+  await page.press("Senden");
+  await page.see("Danke");
+  const { client_key: _key, ...rest } = sent();
+  assert.deepEqual(rest, { kind: "wrong_number", body: "Nur das hier", context: {}, wants_reply: true });
+});
+
+test("wer sich beim Entfernen vertut, macht es rückgängig", async (t) => {
+  const { page, rows } = await help(t, "report", "wert:fund_ratio/base/2050");
+  await page.see("Version 2.0.0");
+  await page.press("Modell entfernen");
+  await page.says("Modell geht nicht mit");
+  assert.equal("Modell" in rows(), false);
+  document.querySelector(".p-toast button").click();
+  assert.equal("Modell" in rows(), true);
+});
+
+test("Gerät und Fenster stehen nur dabei, wenn es um die Anzeige geht", async (t) => {
+  const { page, rows } = await help(t, "report", "");
+  await page.see("Version 2.0.0");
+  assert.equal("Gerät" in rows(), false);
+  page.fieldOf("Etwas funktioniert nicht").click();
+  await page.see("Fenster 1280 mal 800");
+  page.fieldOf("Es geht um meine Daten").click();
+  await page.see("Wir schauen das innert 24 Stunden an.");
+  assert.deepEqual(Object.keys(rows()), ["Seite"], "bei den eigenen Daten nur, was dazu gehört");
+});
+
+test("mit Konto steht das Konto als Zeile da, und ohne die Zeile weiss die Meldung nichts davon", async (t) => {
+  const first = await help(t, "report", "", { who: "beispiel-g" });
+  await first.page.see("Beispielperson G");
+  assert.equal(first.page.has("Mail-Adresse, freiwillig"), false, "mit Konto braucht es keine Adresse");
+  await first.page.fill("Was stimmt nicht?", "Mit Konto");
+  await first.page.press("Senden");
+  await first.page.see("Angemeldet finden Sie die Antwort auch unter «Meine Meldungen»");
+  assert.equal(first.sent().with_account, true);
+
+  await openHelp("report");
+  await first.page.see("Beispielperson G");
+  await first.page.press("Ihr Konto entfernen");
+  await first.page.fill("Was stimmt nicht?", "Ohne Konto");
+  await first.page.press("Antwort auch per Mail bekommen");
+  await first.page.fill("Mail-Adresse, freiwillig", "privat@beispiel.test");
+  await first.page.press("Senden");
+  await first.page.see("Danke");
+  assert.equal("with_account" in first.sent(), false);
+  assert.equal(first.sent().reply_email, "privat@beispiel.test");
+});
+
+test("die Antwort der KI geht ganz sichtbar mit: Frage, Antwort, Belege, Modell", async (t) => {
+  const chat = {
+    question: "Wie lange reicht das Geld?",
+    answer: "Bis 2040.",
+    citations: [{ title: "Rechner", address: "rechner.html" }],
+    runs: [],
+    model: "Beispielmodell",
+    knowledge: "abc1234",
+  };
+  const { page, panel, sent } = await help(t, "report", "ki:antwort", { more: { chat } });
+  await page.see("Die Antwort der KI stimmt nicht");
+  await page.see("Wie lange reicht das Geld?");
+  for (const part of ["Bis 2040.", "Rechner, rechner.html", "Beispielmodell, abc1234"]) assert.ok(panel().textContent.includes(part), part);
+  await page.fill("Was stimmt nicht?", "Es reicht länger.");
+  await page.press("Senden");
+  await page.see("Danke");
+  assert.deepEqual([sent().kind, sent().subject, sent().context.chat], ["wrong_answer", "ki:antwort", chat]);
+});
+
+test("eine AHV-Nummer verlässt den Browser nicht", async (t) => {
+  const { page, received } = await help(t, "report", "");
+  await page.fill("Was stimmt nicht?", "Meine Nummer 756.1234.5678.97 stimmt nicht");
+  await page.see("Das sieht nach einer AHV-Nummer aus");
+  await page.press("Senden");
+  await page.see("Wir brauchen sie nie");
+  assert.equal(page.isWrong("Was stimmt nicht?"), true);
+  assert.equal(received.length, 0);
+  await page.press("Nummer entfernen");
+  assert.equal(page.fieldOf("Was stimmt nicht?").value, "Meine Nummer stimmt nicht");
+  await page.press("Senden");
+  await page.see("Danke");
+  assert.equal(received.length, 1);
+});
+
+test("ohne Text geht nichts hinaus, und die Seite sagt warum", async (t) => {
+  const { page, received } = await help(t, "report", "");
+  await page.press("Senden");
+  await page.see("Bitte schreiben Sie ein paar Worte dazu.");
+  assert.equal(page.isIn("Was stimmt nicht?"), true);
+  assert.equal(received.length, 0);
+});
+
+test("ist der Server weg, bleibt der Text, und der zweite Versuch meldet nichts doppelt", async (t) => {
+  const { page, received } = await help(t, "report", "");
+  await page.fill("Was stimmt nicht?", "Ein langer, wichtiger Text");
+  preview.break("offline");
+  await page.press("Senden");
+  await page.see("Der Server antwortet gerade nicht. Ihr Text bleibt hier stehen.");
+  assert.equal(page.fieldOf("Was stimmt nicht?").value, "Ein langer, wichtiger Text");
+  // Auch wer das Fenster schliesst und später wiederkommt, findet ihn
+  closePanel();
+  await openHelp("report", "");
+  assert.equal(page.fieldOf("Was stimmt nicht?").value, "Ein langer, wichtiger Text");
+  preview.break("");
+  await page.press("Senden");
+  await page.see("Danke");
+  assert.equal(received.length, 1);
+  await openHelp("report", "");
+  assert.equal(page.fieldOf("Was stimmt nicht?").value, "", "nach dem Senden beginnt es leer");
+});
+
+test("geht die Antwort des Servers verloren, entsteht beim zweiten Mal keine zweite Meldung", async (t) => {
+  const { page } = await help(t, "report", "");
+  await page.fill("Was stimmt nicht?", "Verloren unterwegs");
+  t.mock.restoreAll();
+  loseAnswer(t, "createTicket");
+  await page.press("Senden");
+  await page.see("Nochmals senden");
+  await page.press("Nochmals senden");
+  await page.see("Danke");
+  const { items } = await HANDLERS.getInbox({ state: JSON.parse(sessionStorage.getItem("openahv.vorschau")) });
+  const mine = items.filter(({ title }) => title === "Verloren unterwegs");
+  assert.equal(mine.length, 1);
+  assert.equal(mine[0].count, 1);
+});
+
+test("macht das Team Pause, sagt es die Seite, und der Text bleibt", async (t) => {
+  const { page } = await help(t, "report", "");
+  await page.fill("Was stimmt nicht?", "Trotzdem wichtig");
+  t.mock.restoreAll();
+  refuse(t, "createTicket", "paused", { retryAfter: 3600 });
+  await page.press("Senden");
+  await page.see("Meldungen machen gerade Pause.");
+  assert.equal(page.fieldOf("Was stimmt nicht?").value, "Trotzdem wichtig");
+});
+
+test("eine Rückmeldung ohne Haken will keine Antwort und fragt nach keiner Adresse", async (t) => {
+  const { page, sent } = await help(t, "feedback", "seite:rechner");
+  assert.equal(page.fieldOf("Ich möchte eine Antwort").checked, false, "der Haken ist nie schon gesetzt");
+  assert.equal(page.has("Mail-Adresse, freiwillig"), false);
+  await page.see("Eine Antwort bekommen Sie nicht.");
+  await page.fill("Was möchten Sie uns sagen?", "Sehr verständlich.");
+  await page.press("Senden");
+  await page.see("Ein Mensch liest es.");
+  assert.deepEqual([sent().kind, sent().wants_reply], ["feedback", false]);
+
+  await openHelp("feedback", "");
+  await page.fill("Ich möchte eine Antwort", true);
+  await page.see("Ein Mensch antwortet meist innert 14 Tagen.");
+  await page.fill("Was möchten Sie uns sagen?", "Gibt es das auf Französisch?");
+  await page.press("Senden");
+  await page.see("Ein Mensch schaut sie an");
+  assert.equal(sent().wants_reply, true);
+});
+
+test("die Quittung zeigt Kennung und Link, und dieses Gerät merkt sich nur, was es darf", async (t) => {
+  const { page, panel } = await help(t, "report", "");
+  await page.fill("Was stimmt nicht?", "Ein Text, der nirgends gemerkt wird");
+  await page.press("Senden");
+  await page.see("Ihr Link zur Antwort");
+  assert.equal(page.focus(), "Gesendet", "ein Vorleseprogramm liest die Quittung");
+  const link = panel().querySelector(".h-link a").getAttribute("href");
+  const [, code, secret] = /^\/meldung#([2-9A-Z]{6})\.(\w+)$/.exec(link);
+  const kept = JSON.parse(localStorage.getItem("openahv.meldungen"));
+  assert.deepEqual(kept, [{ code, secret, kind: "wrong_number", at: kept[0].at }]);
+  assert.ok(!localStorage.getItem("openahv.meldungen").includes("Text"));
+  await page.fill("Auf diesem Gerät merken", false);
+  assert.equal(localStorage.getItem("openahv.meldungen"), null);
+});
+
+test("der Eingang der Hilfe nennt alle Wege, und «Meine Meldungen» erst, wenn es welche geben kann", async (t) => {
+  const { page, panel } = await help(t);
+  await page.see("oder dem Team schreiben");
+  for (const way of ["Etwas stimmt nicht", "Rückmeldung geben"]) await page.see(way);
+  assert.equal(page.focus(), "Hilfe");
+  assert.match(panel().querySelector(".h-pension a").href, /^https:\/\/www\.ahv-iv\.ch/);
+  await page.press("Etwas stimmt nicht");
+  await page.see("Was ist es?");
+  await page.press("Zurück");
+  await page.see("oder dem Team schreiben");
+});
+
+test("gibt es eine neue Antwort, steht es im Eingang der Hilfe", async (t) => {
+  localStorage.setItem(
+    "openahv.meldungen",
+    JSON.stringify([{ code: "M4XR7N", secret: "beispiel-M4XR7N", kind: "feedback", at: "2027-05-20T09:00:00.000Z" }]),
+  );
+  const { page } = await help(t);
+  await page.see("1 neue Antwort");
+});
+
+// ---- Meine Meldungen ------------------------------------------------------------------------------------------------------------------------
+
+const keep = (...codes) =>
+  localStorage.setItem(
+    "openahv.meldungen",
+    JSON.stringify(codes.map((code) => ({ code, secret: `beispiel-${code}`, kind: "feedback", at: "2027-05-20T09:00:00.000Z" }))),
+  );
+const openTicket = (code, options = {}) => openPage("meldung", { hash: `#${code}.beispiel-${code}`, files: FILES, stage: 1, ...options });
+
+test("ohne Link und ohne gemerkte Meldung bietet die Seite an, dem Team zu schreiben", async () => {
+  const page = await openPage("meldung", { files: FILES, stage: 1 });
+  await page.see("Auf diesem Gerät ist keine Meldung gemerkt.");
+  await page.press("Etwas stimmt nicht");
+  await page.see("Was ist es?");
+});
+
+test("die Liste zeigt, was sich das Gerät gemerkt hat, auch was es nicht mehr gibt", async () => {
+  keep("M4XR7N", "T8WK3C", "ZZZZZZ");
+  const page = await openPage("meldung", { files: FILES, stage: 1 });
+  await page.see("Meldung M4XR7N");
+  await page.see("neue Antwort");
+  await page.see("Diese Meldung gibt es nicht mehr.");
+  await page.press("Meldung ZZZZZZ aus der Liste nehmen");
+  await page.vanishes("ZZZZZZ");
+  assert.equal(JSON.parse(localStorage.getItem("openahv.meldungen")).length, 2);
+});
+
+test("mit Konto stehen auch dessen Meldungen da, jede einmal", async () => {
+  keep("M4XR7N", "T8WK3C");
+  const page = await openPage("meldung", { who: "beispiel-g", files: FILES });
+  await page.see("Meldung T8WK3C");
+  assert.equal(page.text().split("Meldung M4XR7N").length, 2);
+});
+
+test("eine Meldung: Verlauf, Stand und Link zur Entwicklung, und «Team OpenAHV» statt eines Namens", async () => {
+  const page = await openTicket("Y6DM5E");
+  await page.see("bei der Entwicklung");
+  await page.see("Team OpenAHV");
+  await page.see("Eintrag 41 auf GitHub");
+  assert.equal(document.querySelector("main h1").textContent, "Meldung Y6DM5E");
+  assert.equal(document.querySelector(".h-remark a").getAttribute("href"), "https://github.com/beispiel/modell/issues/41");
+  await page.press("Dazu gesendet");
+  await page.see("Chrome 151 auf Android");
+});
+
+test("auf eine Frage des Teams antworten, und nach dem Abschluss nochmals schreiben", async (t) => {
+  let page = await openTicket("N8SB6Q");
+  await page.see("wir haben eine Frage");
+  await page.fill("Ihre Antwort", "2035, mittlerer Verlauf");
+  loseAnswer(t, "answerTicket");
+  await page.press("Senden");
+  await page.see("Ihr Text bleibt hier stehen");
+  await page.press("Senden");
+  await page.see("in Arbeit");
+  assert.equal(page.text().split("2035, mittlerer Verlauf").length, 2, "sie steht nur einmal da");
+  page = await openTicket("M4XR7N");
+  await page.see("behoben");
+  await page.see("Behoben in Version 2.0.1");
+  await page.fill("Noch etwas dazu?", "Auf dem Handy steht noch das alte Wort.");
+  await page.press("Senden");
+  await page.see("in Arbeit");
+  assert.equal(page.focus(), "Meldung M4XR7N");
+});
+
+test("löschen fragt nach, und danach ist sie weg", async (t) => {
+  keep("T8WK3C");
+  const page = await openTicket("T8WK3C");
+  await page.press("Jetzt löschen");
+  await page.see("Das lässt sich nicht rückgängig machen.");
+  await page.press("Abbrechen");
+  await page.see("Meldung");
+  await page.press("Jetzt löschen");
+  loseAnswer(t, "withdrawTicket");
+  await page.press("Endgültig löschen");
+  await page.says("Der Server antwortet");
+  await page.press("Jetzt löschen");
+  await page.press("Endgültig löschen");
+  await page.says("Die Meldung ist gelöscht.");
+  assert.equal(page.address(), "/meldung");
+  assert.equal(localStorage.getItem("openahv.meldungen"), null);
+});
+
+test("ein falscher Link sagt nur, dass es die Meldung nicht gibt", async () => {
+  const page = await openPage("meldung", { hash: "#M4XR7N.falscher-schluessel", files: FILES, stage: 1 });
+  await page.see("Vielleicht fehlt ein Stück des Links.");
+  page.hides("Prozent");
+});
+
+// ---- Was wurde daraus? ----------------------------------------------------------------------------------------------------------------------
+
+test("die öffentliche Liste trennt Bekanntes von Erledigtem, filtert und zeigt nie den Text einer Meldung", async () => {
+  const page = await openPage("meldungen", { files: FILES, stage: 1 });
+  await page.see("Bekannt, noch nicht behoben");
+  await page.see("Auf schmalen Bildschirmen überdeckt der Hinweis die Legende.");
+  await page.see("Version 2.0.1, Meldung M4XR7N");
+  page.hides("verwirrend"); // aus dem Text der Person
+  await page.press("bewusst so");
+  await page.vanishes("von 100 Franken");
+  await page.see("Entscheid C-1.4");
+  await page.press("alle");
+  await page.see("von 100 Franken");
+  await page.press("Etwas melden");
+  await page.see("Was ist es?");
+});

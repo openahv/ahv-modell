@@ -63,19 +63,20 @@ export const urgencyOf = (name, today) => (name === "broken" && today >= ALARMIN
 export const minutesOf = (name, count) => KINDS[name].minutes + Math.ceil((count - 1) / 10);
 
 /** So sieht ein kopierter Text gleich aus wie sein Vorbild. */
-export const sameWords = (text) => text.toLowerCase().replace(/\s+/g, " ").trim();
+const sameWords = (text) => text.toLowerCase().replace(/\s+/g, " ").trim();
 
 /**
- * Meldungen mit demselben Schlüssel sind ein Fall. So füllt niemand den Eingang, indem er dasselbe hundertmal meldet. Wie viele es sind, sieht das Team,
- * und es entscheidet nie die Zahl.
- * @param {{ kind: string, subject: string, wants_reply: boolean }} ticket
- * @param {string} words sameWords() des Textes. Der Server gibt davon nur einen Prüfwert, damit der Text nicht nochmals dasteht
- * @returns {string | null} null: ein Fall für sich, zum Beispiel eine Bitte um die eigenen Daten
+ * Welche Meldungen ein Fall sind. So füllt niemand den Eingang, indem er dasselbe hundertmal meldet. Wie viele es sind, sieht das Team, und es entscheidet
+ * nie die Zahl.
+ * @param {{ kind: string, subject: string, body: string, context: object, wants_reply: boolean }} ticket
+ * @returns {null | { group: string, words?: string }} Meldungen mit derselben Gruppe und denselben Worten gehören zusammen. Von den Worten merkt sich der
+ *   Server nur einen Prüfwert. null: ein Fall für sich, zum Beispiel eine Bitte um die eigenen Daten
  */
-export function caseKey({ kind: name, subject, wants_reply: wantsReply }, words) {
-  if (name === "feedback" && !wantsReply) return "lesen"; // was niemand beantwortet haben will, liest das Team auf einmal
-  if (name === "feedback") return `feedback ${words}`;
-  if (ABOUT_CONTENT.has(name)) return subject ? `inhalt ${subject.split("/")[0]}` : null; // alle Fassungen eines Vorschlags zusammen
-  if (FOR_ALL_TO_READ.has(name)) return `${name} ${subject}`;
-  return null;
+export function caseOf({ kind: name, subject, body, context, wants_reply: wantsReply }) {
+  if (name === "feedback") return wantsReply ? { group: name, words: sameWords(body) } : { group: "lesen" }; // was niemand beantwortet haben will, zusammen
+  if (ABOUT_CONTENT.has(name)) return subject ? { group: `inhalt ${subject.split("/")[0]}` } : null; // alle Fassungen eines Vorschlags zusammen
+  if (!FOR_ALL_TO_READ.has(name)) return null;
+  // Bei einer Antwort der KI zählt die Frage. Hat jemand die Stelle entfernt, zählt der Text
+  if (context.chat) return { group: name, words: sameWords(context.chat.question) };
+  return subject && !subject.startsWith("ki") ? { group: `${name} ${subject}` } : { group: name, words: sameWords(body) };
 }

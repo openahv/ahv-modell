@@ -97,7 +97,7 @@ export const TICKETS = [
   {
     code: "H5VQ2A",
     kind: "wrong_answer",
-    subject: "ki",
+    subject: "ki:antwort",
     body: "Die 13. Altersrente gibt es schon seit Dezember 2026, nicht erst ab 2027.",
     context: {
       page: "fragen",

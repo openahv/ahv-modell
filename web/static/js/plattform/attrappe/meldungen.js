@@ -3,7 +3,7 @@
 
 import { inDays, list, newCode, newId, now, Refusal } from "../attrappe.js";
 import { hasAhvNumber } from "../hilfe/angaben.js";
-import { ABOUT_CONTENT, caseKey, deleteOn, dueAt, FOR_ALL_TO_READ, LEGAL, minutesOf, sameWords, URGENT, urgencyOf } from "../hilfe/arten.js";
+import { ABOUT_CONTENT, caseOf, deleteOn, dueAt, FOR_ALL_TO_READ, LEGAL, minutesOf, URGENT, urgencyOf } from "../hilfe/arten.js";
 import { secretOf, TICKETS } from "./beispiele-meldungen.js";
 
 const HELD = 15 / 1440; // so lange hält jemand im Team einen Fall, in Tagen
@@ -12,7 +12,7 @@ const ago = (days) => inDays(-days);
 const isOpen = (ticket) => ticket.state === "new" || ticket.state === "in_progress";
 const keyOf = (ticket) => ticket.case_key ?? ticket.code;
 const bySent = (a, b) => a.created_at.localeCompare(b.created_at);
-const keyFor = (ticket) => caseKey(ticket, sameWords(ticket.body));
+const keyFor = (ticket) => Object.values(caseOf(ticket) ?? {}).join(" ") || null;
 const lastOf = (ticket) => ticket.messages.at(-1)?.author ?? null;
 
 const EMPTY = {
@@ -132,7 +132,7 @@ function createTicket({ state, member, body }) {
     reporter_name: reporter_name?.trim() || null,
     reply_email: reply_email?.trim().toLowerCase() || null,
     owner: with_account ? (member?.id ?? null) : null,
-    case_key: keyFor({ kind, subject, body: text, wants_reply }),
+    case_key: keyFor({ kind, subject, body: text, context, wants_reply }),
     updated_at: now(),
   };
   let ticket = state.tickets.find((entry) => entry.key === body.client_key);

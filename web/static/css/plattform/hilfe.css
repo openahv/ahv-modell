@@ -3,6 +3,7 @@
 .h-or { display: flex; align-items: center; gap: 0.7rem; margin: 1.4rem 0 0.7rem; font-size: 0.9rem; color: var(--tinte-2); }
 .h-or::before, .h-or::after { flex: 1; height: 1px; content: ""; background: var(--linie); }
 .h-label { margin: 0 0 0.25rem; font: 600 1rem/1.4 var(--schrift); }
+.h-pension a { white-space: nowrap; }
 .h-pension { margin: 1rem 0 0; padding: 0.7rem 0.9rem; font-size: 0.95rem; background: var(--amtlich); border-radius: 5px; }
 
 /* Die Wege: ganze Zeile anklickbar, auch mit dem Daumen */
@@ -27,7 +28,7 @@
 .h-choice:hover { background: var(--amtlich); }
 .h-choice:has(input:checked) { background: var(--amtlich); border-color: var(--linie-stark); }
 .h-choice input { flex: none; width: 1.2rem; height: 1.2rem; margin: 0.1rem 0 0; accent-color: var(--akzent); }
-.h-choice small, .h-form .p-check small, .h-kept small { display: block; font-size: 0.9rem; color: var(--tinte-2); }
+.h-choice small, .h-form .p-check small, .h-keep small, .h-kept small { display: block; font-size: 0.9rem; color: var(--tinte-2); }
 .h-mail { margin: 0 0 1.1rem; }
 .h-mail summary { padding: 0.25rem 0; font-weight: 600; color: var(--akzent-dunkel); cursor: pointer; }
 .h-mail .p-field { margin: 0.5rem 0 0; }

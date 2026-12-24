@@ -4,7 +4,7 @@
 //   grafik:wer-bezahlt-die-ahv eine Grafik aus der Bibliothek
 //   antwort:fonds_leer         eine fertige Antwort oder zahl:fonds_prozent, wie sie die Suche kennt
 //   wert:fund_ratio/base/2050  eine Zahl aus «Woher?»: Grösse, Lauf, Jahr
-//   ki, suche                  eine Antwort der KI, die Suche
+//   ki:antwort, suche          eine Antwort der KI, die Suche
 //
 // Die Titel stehen im Index der Suche. Er lädt nur, wenn die Stelle nicht auf der Seite liegt, die gerade offen ist.
 
@@ -39,8 +39,8 @@ const NAMED = new Set(["seite", "grafik", "antwort", "zahl"]);
 export async function placeOfSpot(spot) {
   const t = await textsOf("hilfe");
   if (!spot) return { label: t("stelle.ohne"), link: null };
-  if (PLAIN.has(spot)) return { label: t(`stelle.${spot}`), link: null };
   const [kind, name = ""] = spot.split(/:(.*)/s);
+  if (PLAIN.has(kind)) return { label: t(`stelle.${kind}`), link: null };
   if (kind === "wert") return { label: await valueLabel(t, name).catch(() => name), link: linkTo("rechner.html") };
   if (!NAMED.has(kind)) return { label: spot, link: null };
   if (spot === here() && titleHere()) return { label: t("stelle.seite", { titel: titleHere() }), link: location.pathname };

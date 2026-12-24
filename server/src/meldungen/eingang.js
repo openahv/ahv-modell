@@ -2,14 +2,14 @@
 // Senden gesehen hat. Ist jemand angemeldet, steht das nur dabei, wenn die Zeile «Ihr Konto» noch da war.
 
 import { hasAhvNumber } from "../../../web/static/js/plattform/hilfe/angaben.js";
-import { ABOUT_CONTENT, caseKey, dueAt, FOR_ALL_TO_READ, sameWords, URGENT } from "../../../web/static/js/plattform/hilfe/arten.js";
+import { ABOUT_CONTENT, dueAt, FOR_ALL_TO_READ, URGENT } from "../../../web/static/js/plattform/hilfe/arten.js";
 import { clock, db, hash, random } from "../plattform/index.js";
 import { DbError } from "../plattform/db.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { readSwitches } from "../rahmen/schalter.js";
 import { shiftedByHolidays } from "../verwaltung/einstellungen.js";
 import { append } from "./gespraech.js";
-import { secretOf } from "./zugang.js";
+import { caseKey, secretOf } from "./zugang.js";
 
 const LONGEST_CONTEXT = 20_000; // Zeichen, wie in der Datenbank
 const TRIES = 5; // so oft zieht der Server eine neue Kennung, falls es sie schon gibt
@@ -41,7 +41,7 @@ async function rowOf(body, member) {
     reporter_name: reporter_name?.trim() || null,
     reply_email: reply_email?.trim().toLowerCase() || null,
     member_id: with_account ? (member?.id ?? null) : null,
-    case_key: caseKey({ kind, subject, wants_reply }, (await hash(sameWords(text))).slice(0, 32)),
+    case_key: await caseKey({ kind, subject, body: text, context, wants_reply }),
     client_key: body.client_key,
   };
 }

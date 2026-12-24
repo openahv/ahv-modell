@@ -4,6 +4,7 @@ import { el, icon } from "../bausteine.js";
 import { loadData } from "../daten.js";
 import { currentModel } from "../modell.js";
 import { session } from "../sitzung.js";
+import { linkTo } from "../fragen/suchlogik.js";
 import { placeOfSpot } from "./stellen.js";
 
 const PATIENCE = 4000; // Millisekunden. Was bis dahin nicht da ist, steht nicht in der Liste und geht nicht mit
@@ -35,18 +36,29 @@ export function browserInWords(agent = navigator.userAgent) {
   return [browser, version, system && `auf ${system}`].filter(Boolean).join(" ");
 }
 
-/** Die Einstellung in Worten, eine Zeile je Regler. Ohne die Texte und Annahmen des Rechners stehen die Namen der Regler da. */
+/**
+ * Eine Einstellung in Worten, zuerst der Verlauf, dann eine Zeile je Regler, und die Adresse, die sie im Rechner öffnet. Ohne die Texte und Annahmen des
+ * Rechners stehen die Namen der Regler da.
+ * @returns {Promise<{ lines: string[], link: string | null }>}
+ */
 export async function settingInWords({ scenario, values }) {
   try {
-    const [{ describeSettings }, kern, annahmen] = await Promise.all([
+    const [{ describeSettings }, { writeSettings }, kern, annahmen] = await Promise.all([
       import("../../beschreibung.js"),
+      import("../../einstellung.js"),
       import("../../kern.js"),
       loadData("annahmen"),
     ]);
     if (!kern.laeufe) await kern.start();
-    return [kern.t(`lauf.${scenario}`), ...describeSettings(annahmen, values, scenario).map(({ text }) => text)];
+    const lines = describeSettings(annahmen, values, scenario).map(({ text }) => text);
+    const { version } = await currentModel();
+    return {
+      lines: [kern.t(`lauf.${scenario}`), ...lines],
+      link: linkTo(`rechner.html#${writeSettings(annahmen, scenario, values, version)}`),
+    };
   } catch {
-    return [scenario, ...Object.entries(values).map(([id, value]) => `${id}: ${typeof value === "object" ? JSON.stringify(value) : value}`)];
+    const raw = Object.entries(values).map(([id, value]) => `${id}: ${typeof value === "object" ? JSON.stringify(value) : value}`);
+    return { lines: [scenario, ...raw], link: null };
   }
 }
 
@@ -59,14 +71,34 @@ async function settingHere() {
   return scenario === "base" && !Object.keys(values).length ? null : { scenario, values };
 }
 
-/** Eine Frage an die KI mit ihrer Antwort. Auch die Verwaltung zeigt sie so. */
-export const chatInWords = (t, chat) => [
-  el("p", { class: "h-label" }, t("anhang.ki_frage")),
-  el("p", {}, chat.question),
-  el("p", { class: "h-label" }, t("anhang.ki_antwort")),
-  el("p", { class: "h-long" }, chat.answer),
-  chat.model ? el("p", { class: "p-hint" }, `${t("anhang.ki_modell")}: ${chat.model}`) : null,
-];
+const listOf = (lines) =>
+  el(
+    "ul",
+    {},
+    lines.map((line) => el("li", {}, line)),
+  );
+
+/** Die Antwort der KI mit allem, was dazu mitgeht: Belege, gerechnete Einstellungen, Modell und Stand der Texte. */
+async function chatDetails(t, { answer, citations = [], runs = [], model, knowledge }) {
+  const settings = await Promise.all(runs.map(async (run) => (await settingInWords(run)).lines.join(", ")));
+  const part = (key, content) => [el("p", { class: "h-label" }, t(key)), content];
+  return [
+    part("anhang.ki_antwort", el("p", { class: "h-long" }, answer)),
+    citations.length ? part("anhang.ki_belege", listOf(citations.map(({ title, address }) => [title, address].filter(Boolean).join(", ")))) : null,
+    settings.length ? part("anhang.ki_rechnungen", listOf(settings)) : null,
+    model || knowledge ? part("anhang.ki_modell", el("p", {}, [model, knowledge].filter(Boolean).join(", "))) : null,
+  ];
+}
+
+/** «mittlerer Verlauf, Referenzalter 66». Bei mehreren Reglern stehen alle darunter zum Aufklappen. */
+function settingRow(t, { lines, link }, label = null) {
+  const value = lines.slice(0, 2).join(", ");
+  return {
+    name: t("anhang.einstellung"),
+    value: link && label ? [value, " ", el("a", { href: link, target: "_blank", rel: "noopener" }, label)] : value,
+    more: lines.length > 2 ? listOf(lines) : null,
+  };
+}
 
 const DISPLAY = new Set(["broken", "barrier"]);
 const ABOUT_NUMBERS = new Set(["wrong_number", "wrong_answer", "broken"]);
@@ -94,6 +126,7 @@ export async function attachmentsFor(t, { kind, spot, chat }) {
     orNothing(session()),
   ]);
   const words = setting && (await orNothing(settingInWords(setting)));
+  const details = chat && (await orNothing(chatDetails(t, chat)));
   const inContext = (key, value) => (ticket) => {
     ticket.context[key] = value;
   };
@@ -110,24 +143,9 @@ export async function attachmentsFor(t, { kind, spot, chat }) {
       },
     });
   if (here && subject !== here) rows.push({ id: "page", name: t("anhang.seite"), value: title, put: onThisPage });
-  if (chat) rows.push({ id: "chat", name: t("anhang.ki"), value: chat.question, more: chatInWords(t, chat).slice(2), put: inContext("chat", chat) });
-  if (words) {
-    const [scenario, ...lines] = words;
-    rows.push({
-      id: "setting",
-      name: t("anhang.einstellung"),
-      value: [scenario, ...lines.slice(0, 1)].join(", "),
-      more:
-        lines.length > 1
-          ? el(
-              "ul",
-              {},
-              lines.map((line) => el("li", {}, line)),
-            )
-          : null,
-      put: inContext("setting", setting),
-    });
-  }
+  // Lässt sich etwas nicht zeigen, geht es nicht mit
+  if (details) rows.push({ id: "chat", name: t("anhang.ki"), value: chat.question, more: details, put: inContext("chat", chat) });
+  if (words) rows.push({ id: "setting", ...settingRow(t, words), put: inContext("setting", setting) });
   if (model) {
     const commit = model.commit.slice(0, 7);
     rows.push({
@@ -153,8 +171,30 @@ export async function attachmentsFor(t, { kind, spot, chat }) {
   return rows;
 }
 
+/**
+ * Was an einer gesendeten Meldung hängt, in denselben Worten wie beim Senden. Für die Person und für das Team.
+ * @param {{ subject: string, context: object }} ticket
+ * @returns {Promise<{ name: string, value: unknown, more?: unknown }[]>}
+ */
+export async function attachedOf(t, { subject, context }) {
+  const place = async (spot) => {
+    const { label, link } = await placeOfSpot(spot).catch(() => ({ label: spot, link: null }));
+    return link ? el("a", { href: link, target: "_blank", rel: "noopener" }, label) : label;
+  };
+  const { page, setting, chat, model_version: model, device } = context;
+  const words = setting && (await settingInWords(setting));
+  return [
+    subject ? { name: t("anhang.stelle"), value: await place(subject) } : null,
+    page && `seite:${page}` !== subject ? { name: t("anhang.seite"), value: await place(`seite:${page}`) } : null,
+    chat ? { name: t("anhang.ki"), value: chat.question, more: await chatDetails(t, chat) } : null,
+    words ? settingRow(t, words, t("anhang.oeffnen")) : null,
+    model ? { name: t("anhang.modell"), value: model } : null,
+    device ? { name: t("anhang.geraet"), value: device } : null,
+  ].filter(Boolean);
+}
+
 /** Eine Zeile mit Name, Wert und dem Knopf zum Entfernen. Was lang ist, lässt sich aufklappen: Nichts geht mit, das man nicht lesen kann. */
-export const attachmentRow = (t, { name, value, more = null }, remove) =>
+export const attachmentRow = (t, { name, value, more = null }, remove = null) =>
   el(
     "li",
     {},

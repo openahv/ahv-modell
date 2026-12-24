@@ -130,8 +130,9 @@ test("nach dem Anmelden sagt die Seite, welche Meldung eine neue Antwort hat, un
   assert.deepEqual(await notices(), []);
   const { tickets } = (await server.call("GET", "/account/export", null, { cookie })).body.meldungen;
   assert.equal(tickets.length, 2);
-  assert.equal(tickets[0].reply_email, "privat@beispiel.test");
-  assert.equal(tickets[0].messages.length, 1);
+  const answered = tickets.find(({ code }) => code === sent.code);
+  assert.equal(answered.reply_email, "privat@beispiel.test");
+  assert.equal(answered.messages.length, 1);
 });
 
 test("eine lange Liste kommt in Stücken, die neuste zuerst, keine doppelt", async () => {

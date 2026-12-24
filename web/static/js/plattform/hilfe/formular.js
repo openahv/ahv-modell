@@ -4,7 +4,7 @@
 // doppelt, denn die Meldung behält ihre Kennung.
 
 import { ApiError, call, newId } from "../api.js";
-import { announce, clear, el, field, onSubmit, showError } from "../bausteine.js";
+import { announce, clear, el, field, fromStage, onSubmit, showError } from "../bausteine.js";
 import { searchSite } from "../fragen/suchlogik.js";
 import { hasAhvNumber, withoutAhvNumbers } from "./angaben.js";
 import { attachmentRow, attachmentsFor } from "./anhang.js";
@@ -14,12 +14,12 @@ const LONGEST = 4000;
 const PAUSE = 500; // Millisekunden ohne Taste, bis passende Stellen erscheinen
 const ENOUGH = 12; // ab so vielen Zeichen
 
-// Was man melden kann. Der zweite Satz steht nur, wo er hilft.
+// Was man melden kann, und wie es heisst. Der zweite Satz steht nur, wo er hilft. Um ein Konto kann es erst gehen, wenn es Konten für alle gibt.
 const KINDS = [
   { kind: "wrong_number" },
   { kind: "broken" },
   { kind: "barrier" },
-  { kind: "data_request", more: true },
+  { kind: "data_request", word: fromStage(2) ? "konto" : "data_request", more: true },
   { kind: "security", more: true },
 ];
 const SEARCHED = new Set(["wrong_number", "wrong_answer", "broken", "barrier"]); // hier hilft vielleicht schon eine Stelle der Seite
@@ -45,18 +45,18 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
   let rows = [];
 
   // ---- Felder -------------------------------------------------------------------------------------------------------------------------------
-  const body = el("textarea", { maxlength: LONGEST, required: true });
+  const body = el("textarea", { maxlength: LONGEST, "aria-required": "true" });
   body.value = draft?.body ?? text;
   const wish = el("input", { type: "checkbox", checked: draft?.wish ? "" : null });
   const mail = el("input", { type: "email", autocomplete: "email", maxlength: 254 });
   const wantsReply = () => !isFeedback || wish.checked;
 
-  const choice = ({ kind: value, more = false }) =>
+  const choice = ({ kind: value, word = value, more = false }) =>
     el(
       "label",
       { class: "h-choice" },
       el("input", { type: "radio", name: "kind", value, checked: value === kind ? "" : null, onchange: () => choose(value) }),
-      el("span", {}, t(`melden.${value}`), more ? el("small", {}, t(`melden.${value}_satz`)) : null),
+      el("span", {}, t(`melden.${word}`), more ? el("small", {}, t(`melden.${word}_satz`)) : null),
     );
   const hint = el("p", { class: "p-hint" });
   const bodyField = field(t(isFeedback ? "rueckmeldung.text" : "melden.text"), body, { name: "body" });
@@ -107,8 +107,8 @@ export function ticketForm(t, { what, spot = "", chat = null, text = "", onSent 
   function showAll() {
     showRows();
     mailBox.hidden = !wantsReply() || withAccount();
-    const wait = isFeedback ? (wish.checked ? "zwei" : "keine") : FAST.has(kind) ? "tag" : "woche";
-    deadline.textContent = t(`senden.frist_${wait}`);
+    if (isFeedback) deadline.textContent = t(wish.checked ? "senden.frist_zwei" : "senden.frist_keine");
+    else deadline.textContent = t(FAST.has(kind) ? "senden.frist_tag" : "senden.frist_woche");
     if (!isFeedback) hint.textContent = t(`melden.text_${kind}`);
   }
   let latest = 0;

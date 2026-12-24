@@ -4,11 +4,18 @@
 // speichert nur den Prüfwert. So kann er denselben Link nochmals geben, wenn eine Antwort unterwegs verloren ging, und aus der Datenbank allein lässt er
 // sich nicht ablesen.
 
+import { caseOf } from "../../../web/static/js/plattform/hilfe/arten.js";
 import { db, hash, keyedHash } from "../plattform/index.js";
 import { ApiError } from "../rahmen/fehler.js";
 
 /** Der Schlüssel im Link zu einer Meldung, 128 Bit. */
 export const secretOf = async (id) => (await keyedHash("ticket link", id)).slice(0, 32);
+
+/** Meldungen mit demselben Wert sind ein Fall. Vom Text steht darin nur ein Prüfwert. */
+export async function caseKey(ticket) {
+  const { group = null, words = null } = caseOf(ticket) ?? {};
+  return words === null ? group : `${group} ${(await hash(words)).slice(0, 32)}`;
+}
 
 /** Die Meldung zu einer Kennung, wenn der Schlüssel stimmt oder wenn sie mit diesem Konto gesendet ist. Sonst sieht es aus, als gäbe es sie nicht. */
 export async function ownTicket(code, { secret = "", member = null }) {

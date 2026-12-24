@@ -40,6 +40,25 @@ test("dieselbe Stelle, aber ein anderer Grund, ist ein anderer Fall", async () =
   assert.equal((await team.inbox()).total, 3);
 });
 
+test("bei der KI zählt die Frage, und ohne Stelle zählt der Text", async () => {
+  const server = await newServer({ stage: 1 });
+  const team = await teamMember(server);
+  const wrong = (question) =>
+    send(server, { kind: "wrong_answer", subject: "ki:antwort", context: { chat: { question, answer: "…" } }, body: "Falsch." });
+  await wrong("Wie lange reicht das Geld?");
+  await wrong("wie lange  reicht das Geld?");
+  await wrong("Wann kommt die 13. Rente?");
+  assert.deepEqual((await team.inbox()).items.map(({ count }) => count).toSorted(), [1, 2]);
+  await send(server, { kind: "broken", subject: "", body: "Der Knopf geht nicht." });
+  await send(server, { kind: "broken", subject: "", body: "Die Karte ist leer." });
+  await send(server, { kind: "broken", subject: "", body: "Die Karte ist leer. " });
+  assert.deepEqual((await team.inbox()).items.map(({ count }) => count).toSorted(), [1, 1, 2, 2]);
+  assert.ok(
+    !(await db.all("SELECT case_key FROM ticket")).some(({ case_key }) => case_key.includes("reicht")),
+    "vom Text steht dort nur ein Prüfwert",
+  );
+});
+
 test("Rückmeldungen ohne Wunsch nach einer Antwort liest das Team auf einmal, die anderen einzeln", async () => {
   const server = await newServer({ stage: 1 });
   const team = await teamMember(server);
