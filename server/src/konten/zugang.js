@@ -22,12 +22,12 @@ export async function factorsOf(memberId) {
     "SELECT id, coalesce(name, 'Passkey') AS name, substr(createdAt, 1, 10) AS added_on FROM auth_passkey WHERE userId = ? ORDER BY createdAt, rowid",
     memberId,
   );
-  const { app, left, password } = await db.one(
+  const { app, left, password, email } = await db.one(
     `SELECT EXISTS (SELECT 1 FROM auth_totp WHERE userId = ?1 AND verified = 1) AS app, EXISTS (SELECT 1 FROM auth_account WHERE userId = ?1) AS password,
-            (SELECT count(*) FROM recovery_code WHERE member_id = ?1 AND used_at IS NULL) AS left`,
+            (SELECT count(*) FROM recovery_code WHERE member_id = ?1 AND used_at IS NULL) AS left, (SELECT email FROM auth_user WHERE id = ?1) AS email`,
     memberId,
   );
-  return { passkeys, app: app === 1, recovery_codes_left: left, password: password === 1 };
+  return { email, passkeys, app: app === 1, recovery_codes_left: left, password: password === 1 };
 }
 
 const loginOf = (memberId) =>

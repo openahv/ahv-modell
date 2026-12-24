@@ -1,64 +1,65 @@
-// Nachgestellt: Anmelden, Konto, Profil, Bestätigung, Einladungen. Gehört dem Baustein «konten» (129).
+// Nachgestellt: Anmelden, Konto, Profil, Bestätigung, Einladungen. Gehört dem Baustein «konten» (129). Antwortet wie der Server, gleich.test.js vergleicht.
 
 import { CODE, inDays, list, newId, now, Refusal } from "../attrappe.js";
 
+const NEW_NAME = "Neue Person"; // wie auf dem Server
+const WORDING = "2027-01";
+const invalid = (field) => new Refusal("invalid", { field });
+
+const emptyProfile = (name) => ({
+  handle: null,
+  display_name: name,
+  headline: "",
+  speaks_for: "",
+  pending: null,
+  answer: null,
+  about: "",
+  website: null,
+  interests: null,
+  visible: false,
+  revision: 1,
+});
+const passkeyOf = (name) => ({ id: newId(), name, added_on: now().slice(0, 10) });
+
 export function seed(state, { PEOPLE }) {
+  const personOf = (id) => PEOPLE.find((entry) => entry.id === id);
+  const PUBLIC = ["handle", "headline", "speaks_for", "about", "interests"];
   state.profiles = Object.fromEntries(
     state.members.map(({ id, name, verified }) => {
-      const person = PEOPLE.find((entry) => entry.id === id);
+      const person = personOf(id);
+      return [id, { ...emptyProfile(name), ...(person ? Object.fromEntries(PUBLIC.map((key) => [key, person[key]])) : {}), visible: verified }];
+    }),
+  );
+  const proof = (member, more) => ({
+    id: newId(),
+    member,
+    place: null,
+    strength: "strong",
+    public_label: "",
+    next: null,
+    expires_at: null,
+    reason: "",
+    ...more,
+  });
+  state.verifications = [
+    ...PEOPLE.map((person) =>
+      proof(person.id, { method: "org_email", status: "confirmed", public_label: person.verification, expires_at: "2029-03-01T09:00:00.000Z" }),
+    ),
+    proof("beispiel-h", { method: "call", status: "pending", next: { do: "wait_for_call", text: "" } }),
+  ];
+  // Beispielperson G hat alles eingerichtet, die anderen nur einen Passkey
+  state.factors = Object.fromEntries(
+    state.members.map(({ id }) => {
+      const all = id === "beispiel-g";
       return [
         id,
-        {
-          handle: person?.handle ?? null,
-          display_name: name,
-          headline: person?.headline ?? "",
-          speaks_for: person?.speaks_for ?? "",
-          pending: null,
-          about: person?.about ?? "",
-          website: null,
-          interests: person?.interests ?? null,
-          visible: verified,
-          revision: 1,
-          answer: null,
-        },
+        { passkeys: [{ ...passkeyOf("Beispielgerät"), added_on: "2027-02-01" }], app: all, recovery_codes_left: all ? 10 : 0, password: all },
       ];
     }),
   );
-  state.verifications = [
-    ...PEOPLE.map((person) => ({
-      id: newId(),
-      member: person.id,
-      method: "org_email",
-      place: null,
-      strength: "strong",
-      status: "confirmed",
-      public_label: person.verification,
-      next: null,
-      expires_at: "2029-03-01T09:00:00.000Z",
-      reason: "",
-    })),
-    {
-      id: newId(),
-      member: "beispiel-h",
-      method: "call",
-      place: null,
-      strength: "strong",
-      status: "pending",
-      public_label: "",
-      next: { do: "wait_for_call", text: "" },
-      expires_at: null,
-      reason: "",
-    },
-  ];
-  state.factors = Object.fromEntries(
-    state.members.map(({ id }) => [
-      id,
-      { passkeys: [{ id: newId(), name: "Beispielgerät", added_on: "2027-02-01" }], app: true, recovery_codes_left: 10, password: true },
-    ]),
-  );
   state.sessions = [
-    { id: newId(), device: "Beispielgerät, Browser", since: "2027-05-30T07:12:00.000Z", current: true },
-    { id: newId(), device: "Handy, Browser", since: "2027-05-21T18:40:00.000Z", current: false },
+    { id: newId(), device: "Firefox auf Windows", since: "2027-05-30T07:12:00.000Z", current: true },
+    { id: newId(), device: "Safari auf iPhone", since: "2027-05-21T18:40:00.000Z", current: false },
   ];
   state.invitations = [
     {
@@ -74,6 +75,8 @@ export function seed(state, { PEOPLE }) {
   state.seenNotices = [];
 }
 
+// ---- Sitzung ----------------------------------------------------------------------------------------------------------------------------------------
+
 /** Die Sitzung, wie sie jede Antwort beim Anmelden zurückgibt. */
 export function sessionOf(state) {
   const member = state.members.find((entry) => entry.id === state.who);
@@ -82,44 +85,126 @@ export function sessionOf(state) {
   const can = member.blocked ? [] : ["save", ...(member.verified ? ["share", "publish"] : []), ...(member.role === "team" ? ["moderate"] : [])];
   const notices =
     member.id === "beispiel-g" ? [{ kind: "ticket_answered", code: "M4XR7N" }].filter(({ code }) => !state.seenNotices.includes(code)) : [];
+  const { display_name: name, handle } = state.profiles[member.id];
   return {
     signed_in: true,
     stage: "full",
     needs: [],
     ends_at: inDays(7),
-    member: {
-      id: member.id,
-      name: state.profiles[member.id].display_name,
-      handle: state.profiles[member.id].handle,
-      role: member.role,
-      verified: member.verified,
-      can,
-      notices,
-    },
+    member: { id: member.id, name, handle, role: member.role, verified: member.verified, can, notices },
   };
 }
 
 const byMail = (state, email) => state.members.find((entry) => entry.email === email.trim().toLowerCase());
-const needCode = (code) => {
-  if (code !== CODE) throw new Refusal("code_wrong", { field: "code" });
+const needCode = (code, field = "code") => {
+  if (code !== CODE) throw new Refusal("code_wrong", { field });
 };
 function enter(state, member, step, needs = []) {
   Object.assign(state, { who: member.id, step, needs, freshUntil: step === "full" ? inDays(10 / 1440) : "" });
   return sessionOf(state);
 }
-const factorsOf = (state) => state.factors[state.who];
 const finish = (state) => Object.assign(state, { step: "full", needs: [], freshUntil: inDays(10 / 1440) });
-const publicVerification = ({ member: _member, ...rest }) => rest;
+const leave = (state) => void Object.assign(state, { who: "", step: "full", needs: [], freshUntil: "" });
+
+function erase(state, member) {
+  state.members = state.members.filter((entry) => entry !== member);
+  state.documents = state.documents.filter((entry) => entry.owner !== member.id);
+  state.notes = state.notes.filter((entry) => entry.owner !== member.id);
+  state.verifications = state.verifications.filter((entry) => entry.member !== member.id);
+  leave(state);
+}
+
+// ---- Zugang -----------------------------------------------------------------------------------------------------------------------------------------
+
+const factorsOf = (state) => ({ email: state.members.find((entry) => entry.id === state.who).email, ...state.factors[state.who] });
+const nothingYet = () => ({ passkeys: [], app: false, recovery_codes_left: 0, password: false });
+
+// ---- Profil -----------------------------------------------------------------------------------------------------------------------------------------
+
+const CHECKED = ["display_name", "headline", "speaks_for"]; // schaut das Team an
+const line = (text) => text.replace(/\s+/g, " ").trim();
+const isHttps = (text) => {
+  try {
+    return new URL(text).protocol === "https:" && new URL(text).hostname.includes(".");
+  } catch {
+    return false;
+  }
+};
+
+function saveProfile({ state, member, body }) {
+  const profile = state.profiles[member.id];
+  if (body.revision !== profile.revision) throw new Refusal("conflict");
+  if (!/^[\p{Script=Latin}\s.'’-]{2,80}$/u.test(line(body.display_name))) throw invalid("display_name");
+  if (body.website && !isHttps(body.website)) throw invalid("website");
+  if (body.interests?.some((entry) => !line(entry.role))) throw invalid("interests");
+  const before = profile.pending ?? {};
+  const waiting = {};
+  let changed = false;
+  for (const field of CHECKED) {
+    const value = body[field] === undefined ? (before[field] ?? profile[field]) : line(body[field]);
+    if (value === profile[field]) continue;
+    // Weniger zu behaupten geht sofort, und vor der ersten Bestätigung liest niemand das Profil. «Spricht für» bestätigt immer die Organisation
+    if (value === "" || (profile.handle === null && field !== "speaks_for")) {
+      profile[field] = value;
+      changed = true;
+    } else waiting[field] = value;
+  }
+  const isWaiting = Object.keys(waiting).length > 0;
+  const same = CHECKED.every((field) => waiting[field] === before[field]);
+  if (!same || changed) profile.answer = null;
+  profile.pending = isWaiting ? (same ? profile.pending : { ...waiting, since: now(), answer_by: inDays(4) }) : null;
+  if (body.about !== undefined) profile.about = body.about.trim();
+  if (body.website !== undefined) profile.website = body.website ? new URL(body.website).href : null;
+  if (body.interests !== undefined)
+    profile.interests =
+      body.interests?.map(({ group, organisation = "", role, paid = false, until = null }) => ({
+        group,
+        organisation: line(organisation),
+        role: line(role),
+        paid,
+        until,
+      })) ?? null;
+  if (body.visible !== undefined) profile.visible = body.visible;
+  profile.revision += 1;
+  // Wer eingeladen wurde, ist mit dem Namen fertig
+  if (profile.display_name !== NEW_NAME)
+    for (const proof of state.verifications)
+      if (proof.member === member.id && proof.next?.do === "enter_name") proof.next = { do: "wait_for_team", text: "" };
+  return profile;
+}
+
+// ---- Bestätigung ------------------------------------------------------------------------------------------------------------------------------------
+
+const PRIVATE = /@(?:gmail|gmx|bluewin|hotmail|outlook|icloud|proton|protonmail|yahoo)\./;
+const publicProof = ({ member: _member, ...rest }) => rest;
+const BEGIN = {
+  org_email({ address = "" }, member) {
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]+$/i.test(address) || PRIVATE.test(address)) throw invalid("address");
+    const known = address.trim().toLowerCase() === member.email;
+    return { strength: "strong", next: { do: known ? "wait_for_team" : "enter_code", text: "" } };
+  },
+  back_link({ address = "", place }) {
+    if (!isHttps(address)) throw invalid("address");
+    if (!place) throw invalid("place");
+    const host = new URL(address).hostname;
+    const real = /(^|\.)linkedin\.com$/.test(host) ? "linkedin" : /(^|\.)orcid\.org$/.test(host) ? "orcid" : null;
+    if ((real ?? place) !== place || (real === null && ["linkedin", "orcid"].includes(place))) throw invalid("address");
+    return { place, strength: place === "org_page" ? "strong" : "weak", next: { do: "set_link", text: "https://openahv.ch/person/7K2M9Q" } };
+  },
+  call: () => ({ strength: "strong", next: { do: "wait_for_call", text: "" } }),
+};
 
 export const handlers = {
   getSession: ({ state }) => sessionOf(state),
   signIn({ state, body }) {
     const member = byMail(state, body.email);
     if (!member) throw new Refusal("sign_in_failed");
-    return enter(state, member, "first_step", ["second_factor"]);
+    const { app } = state.factors[member.id];
+    return enter(state, member, "first_step", [app ? "second_factor" : "set_up_factor"]);
   },
-  signOut: ({ state }) => void Object.assign(state, { who: "", step: "full", needs: [], freshUntil: "" }),
+  signOut: ({ state }) => leave(state),
   confirmSecondFactor({ state, body }) {
+    if (state.step === "full") throw invalid("code");
     needCode(body.code);
     finish(state);
     return sessionOf(state);
@@ -133,9 +218,12 @@ export const handlers = {
     ),
   requestMailCode: () => null,
   recoverAccount({ state, body }) {
-    needCode(body.mail_code);
+    needCode(body.mail_code, "mail_code");
     const member = byMail(state, body.email);
-    if (!member) throw new Refusal("sign_in_failed");
+    if (!member) throw new Refusal("code_wrong", { field: "mail_code" });
+    if (!body.recovery_code) throw new Refusal("code_wrong", { field: "recovery_code" });
+    if (member.blocked) throw new Refusal("blocked");
+    state.factors[member.id] = { ...nothingYet(), recovery_codes_left: Math.max(0, state.factors[member.id].recovery_codes_left - 1) };
     return enter(state, member, "first_step", ["set_up_factor"]);
   },
   refreshFactor({ state, body }) {
@@ -144,7 +232,7 @@ export const handlers = {
     return { fresh_until: state.freshUntil };
   },
   createAccount({ state, body }) {
-    if (!body.consent) throw new Refusal("consent_missing", { field: "consent" });
+    if (body.consent.text_version !== WORDING) throw new Refusal("consent_missing", { field: "consent" });
     const registration = newId();
     state.registrations[registration] = body.email.trim().toLowerCase();
     return { registration };
@@ -152,148 +240,140 @@ export const handlers = {
   confirmEmail({ state, body }) {
     needCode(body.code);
     const email = state.registrations[body.registration];
-    if (!email) throw new Refusal("code_expired", { field: "code" });
-    let member = byMail(state, email);
-    if (!member) {
-      member = { id: newId(), name: "Neue Person", role: "member", verified: false, blocked: false, email, since: now() };
-      state.members.push(member);
-      state.profiles[member.id] = {
-        handle: null,
-        display_name: member.name,
-        headline: "",
-        speaks_for: "",
-        pending: null,
-        about: "",
-        website: null,
-        interests: null,
-        visible: false,
-        revision: 1,
-        answer: null,
-      };
-      state.factors[member.id] = { passkeys: [], app: false, recovery_codes_left: 0, password: false };
-    }
+    if (!email || byMail(state, email)) throw new Refusal("code_expired", { field: "code" });
+    const member = { id: newId(), name: NEW_NAME, role: "member", verified: false, blocked: false, email, since: now() };
+    state.members.push(member);
+    state.profiles[member.id] = emptyProfile(NEW_NAME);
+    state.factors[member.id] = nothingYet();
     return enter(state, member, "first_step", ["set_up_factor"]);
   },
   changeAccount({ state, member, body }) {
-    if (body.email) {
-      needCode(body.email_code);
+    if ((body.password === undefined) === (body.email === undefined)) throw invalid(body.email === undefined ? "password" : "email");
+    if (body.password) {
+      if (/^(?:passwort|password|12345678|openahv)/i.test(body.password)) throw invalid("password");
+      state.factors[member.id].password = true;
+    } else if (state.step !== "full") throw new Refusal("factor_missing");
+    else if (body.email_code !== undefined) {
+      needCode(body.email_code, "email_code");
       member.email = body.email.trim().toLowerCase();
     }
-    if (body.password) state.factors[member.id].password = true;
     return sessionOf(state);
   },
-  deleteAccount({ state, member }) {
-    state.members = state.members.filter((entry) => entry !== member);
-    state.documents = state.documents.filter((entry) => entry.owner !== member.id);
-    state.notes = state.notes.filter((entry) => entry.owner !== member.id);
-    state.who = "";
-  },
+  deleteAccount: ({ state, member }) => erase(state, member),
   exportAccount: ({ state, member }) => ({
+    about: "Das ist alles, was OpenAHV zu Ihrem Konto gespeichert hat.",
     created_at: now(),
-    profile: state.profiles[member.id],
-    documents: state.documents.filter((entry) => entry.owner === member.id),
-    notes: state.notes.filter((entry) => entry.owner === member.id),
+    konten: { account: { id: member.id, email: member.email, created_at: member.since }, profile: state.profiles[member.id] },
+    dokumente: { documents: state.documents.filter((entry) => entry.owner === member.id) },
+    notizen: { notes: state.notes.filter((entry) => entry.owner === member.id) },
   }),
   listFactors: ({ state }) => factorsOf(state),
   startPasskey: () => ({ challenge: "beispiel" }),
   addPasskey({ state, body }) {
-    factorsOf(state).passkeys.push({ id: newId(), name: body.name, added_on: now().slice(0, 10) });
+    state.factors[state.who].passkeys.push(passkeyOf(body.name || "Firefox auf Windows"));
     finish(state);
     return factorsOf(state);
   },
-  startTotp: () => ({ secret: "BEISPIEL BEISPIEL BEISPIEL", uri: "otpauth://totp/OpenAHV:beispiel?secret=BEISPIELBEISPIEL&issuer=OpenAHV" }),
+  startTotp({ state }) {
+    if (!state.factors[state.who].password) throw invalid("password");
+    const secret = "BEISPIELBEISPIELBEISPIELBEISPIEL";
+    return { secret, uri: `otpauth://totp/OpenAHV:beispiel%40beispiel.test?secret=${secret}&issuer=OpenAHV&digits=6&period=30` };
+  },
   addTotp({ state, body }) {
     needCode(body.code);
-    factorsOf(state).app = true;
+    state.factors[state.who].app = true;
     finish(state);
     return factorsOf(state);
   },
   renewRecoveryCodes({ state }) {
-    factorsOf(state).recovery_codes_left = 10;
+    state.factors[state.who].recovery_codes_left = 10;
     return { codes: Array.from({ length: 10 }, (_, index) => `BEISP-IEL${String(index).padStart(2, "0")}`) };
   },
   removeFactor({ state, path }) {
-    const factors = factorsOf(state);
-    if (path.id === "app") factors.app = false;
+    const factors = state.factors[state.who];
+    const known = path.id === "app" ? factors.app : factors.passkeys.some((entry) => entry.id === path.id);
+    if (!known) throw new Refusal("not_found");
+    if (factors.passkeys.length + (factors.app ? 1 : 0) < 2) throw new Refusal("conflict");
+    if (path.id === "app") Object.assign(factors, { app: false, password: false });
     else factors.passkeys = factors.passkeys.filter((entry) => entry.id !== path.id);
-    return factors;
+    return factorsOf(state);
   },
   listSessions: ({ state }) => list(state.sessions),
   endSession({ state, path }) {
+    if (!state.sessions.some((entry) => entry.id === path.id)) throw new Refusal("not_found");
     state.sessions = state.sessions.filter((entry) => entry.id !== path.id);
   },
   listSecurityEvents: () =>
     list([
-      { at: "2027-05-30T07:12:00.000Z", kind: "sign_in", device: "Beispielgerät, Browser" },
-      { at: "2027-05-21T18:40:00.000Z", kind: "sign_in", device: "Handy, Browser" },
+      { at: "2027-05-30T07:12:00.000Z", kind: "sign_in", device: "Firefox auf Windows" },
+      { at: "2027-05-27T20:03:00.000Z", kind: "sign_in_failed", device: "Chrome auf Android" },
+      { at: "2027-05-21T18:40:00.000Z", kind: "sign_in", device: "Safari auf iPhone" },
     ]),
   listConsents: ({ state, member }) =>
     list([
-      { purpose: "account", document: null, text_version: "2027-01", given_at: member.since },
       ...state.documents
         .filter((entry) => entry.owner === member.id && entry.editions.length)
-        .map((entry) => ({ purpose: "publish", document: entry.id, text_version: "2027-01", given_at: entry.editions[0].submitted_at })),
+        .map((entry) => ({ purpose: "publish", document: entry.id, text_version: WORDING, given_at: entry.editions[0].submitted_at }))
+        .sort((a, b) => b.given_at.localeCompare(a.given_at)),
+      { purpose: "account", document: null, text_version: WORDING, given_at: member.since },
     ]),
   withdrawConsent({ state, member, path, query }) {
-    if (path.purpose !== "publish") throw new Refusal("invalid", { field: "purpose" });
-    for (const document of state.documents) {
-      if (document.owner !== member.id || (query.document && document.id !== query.document)) continue;
-      for (const edition of document.editions) if (edition.state === "public") Object.assign(edition, { state: "withdrawn", ended_at: now() });
+    if (path.purpose === "account") {
+      if (query.document !== undefined) throw invalid("document");
+      erase(state, member);
+      return;
     }
+    const given = state.documents.filter(
+      (entry) => entry.owner === member.id && entry.editions.length && (query.document === undefined || entry.id === query.document),
+    );
+    if (query.document !== undefined && !given.length) throw new Refusal("not_found");
+    for (const document of given) document.editions = []; // Widerrufen heisst löschen
   },
   forgotPassword: () => null,
-  resetPassword: () => null,
+  resetPassword({ body }) {
+    if (body.token === "abgelaufen") throw new Refusal("gone");
+    if (/^(?:passwort|password|12345678|openahv)/i.test(body.password)) throw invalid("password");
+  },
   seeNotices({ state, body }) {
     state.seenNotices.push(...body.seen.map((entry) => entry.code));
   },
   getProfile: ({ state }) => state.profiles[state.who],
-  saveProfile({ state, member, body }) {
-    const profile = state.profiles[member.id];
-    if (body.revision !== profile.revision) throw new Refusal("conflict", { body: profile });
-    // Name, Tätigkeit und «spricht für» warten bei bestätigten Personen auf das Team. Alles andere gilt sofort.
-    const { display_name, headline = "", speaks_for = "", revision, ...rest } = body;
-    const wanted = { display_name, headline, speaks_for };
-    const changed = Object.entries(wanted).some(([key, value]) => value !== profile[key]);
-    Object.assign(profile, rest, { revision: revision + 1 });
-    if (!member.verified) Object.assign(profile, { display_name, headline });
-    else if (changed) profile.pending = { ...wanted, since: now(), answer_by: inDays(4) };
-    return profile;
-  },
+  saveProfile,
   listVerifications({ state, member }) {
     const own = state.verifications.filter((entry) => entry.member === member.id);
     return {
-      items: own.map(publicVerification),
-      methods: ["org_email", "back_link", "call"],
-      answer_by: own.some((entry) => entry.status === "pending") ? inDays(4) : null,
+      items: own.map(publicProof),
+      methods: Object.keys(BEGIN),
+      answer_by: own.some((entry) => entry.next?.do.startsWith("wait")) ? inDays(4) : null,
     };
   },
   startVerification({ state, member, body }) {
-    const next = {
-      org_email: { do: "enter_code", text: "" },
-      back_link: { do: "set_link", text: `https://openahv.ch/person/${newId().slice(0, 8)}` },
-      call: { do: "wait_for_call", text: "" },
-    }[body.method];
-    const verification = {
+    if (state.profiles[member.id].display_name === NEW_NAME) throw invalid("display_name");
+    const begun = { place: null, ...BEGIN[body.method](body, member) };
+    const proof = {
       id: newId(),
       member: member.id,
       method: body.method,
-      place: body.place ?? null,
-      strength: "strong",
       status: "pending",
       public_label: "",
-      next,
       expires_at: null,
       reason: "",
+      ...begun,
     };
-    state.verifications.push(verification);
-    return publicVerification(verification);
+    const same = (entry) => entry.member === member.id && entry.status === "pending" && entry.method === proof.method && entry.place === proof.place;
+    state.verifications = [proof, ...state.verifications.filter((entry) => !same(entry))];
+    return publicProof(proof);
   },
   completeVerification({ state, member, path, body }) {
-    const verification = state.verifications.find((entry) => entry.id === path.id && entry.member === member.id);
-    if (!verification) throw new Refusal("not_found");
-    if (verification.method === "org_email") needCode(body.code);
-    verification.next = { do: "wait_for_team", text: "" };
-    return publicVerification(verification);
+    const proof = state.verifications.find((entry) => entry.id === path.id && entry.member === member.id && entry.status === "pending");
+    if (!proof) throw new Refusal("not_found");
+    if (proof.next.do.startsWith("wait")) return publicProof(proof);
+    if (proof.method === "org_email") {
+      if (!body.code) throw invalid("code");
+      needCode(body.code);
+    }
+    proof.next = { do: "wait_for_team", text: "" };
+    return publicProof(proof);
   },
   listInvitations: ({ state }) => list(state.invitations),
   invite({ state, body }) {
@@ -302,6 +382,7 @@ export const handlers = {
     return { id: invitation.id, expires_at: invitation.expires_at };
   },
   cancelInvitation({ state, path }) {
+    if (!state.invitations.some((entry) => entry.id === path.id)) throw new Refusal("not_found");
     state.invitations = state.invitations.filter((entry) => entry.id !== path.id);
   },
   reportBackup: () => null,

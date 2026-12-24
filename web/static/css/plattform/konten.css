@@ -1,0 +1,76 @@
+/* Seiten zum Konto: anmelden, konto-erstellen, passwort, konto. Gemeinsames steht in plattform.css. */
+
+[data-page="anmelden"] [data-platz], [data-page="konto-erstellen"] [data-platz], [data-page="passwort"] [data-platz] { max-width: 32rem; }
+[data-platz] h2 { margin-top: 0; font-size: 1.35rem; }
+/* Auf eine neue Überschrift springt nur der Fokus des Vorleseprogramms. Bedienen lässt sie sich nicht, darum ohne Rahmen. */
+[data-platz] h2[tabindex="-1"]:focus { outline: 0; }
+.p-field > .p-check { display: flex; font-weight: 400; }
+.p-check small { display: block; margin-top: 0.2rem; font-size: 0.9rem; }
+.p-label { margin: 0 0 0.3rem; font-weight: 600; }
+.p-gap { margin-top: 1.4rem; }
+.p-or { display: flex; align-items: center; gap: 0.8rem; margin: 1rem 0; color: var(--tinte-2); }
+.p-or::before, .p-or::after { flex: 1; height: 1px; content: ""; background: var(--linie); }
+.p-links { margin: 1.4rem 0 0; padding: 0; list-style: none; }
+.p-links li { margin: 0; }
+.p-links :is(a, button) { display: inline-block; padding-block: 0.35rem; }
+
+/* ---- Schritte beim Eröffnen ---- */
+.p-steps { display: flex; gap: 0.4rem; margin: 0 0 1.6rem; padding: 0; list-style: none; font-size: 0.92rem; color: var(--tinte-2); }
+.p-steps li { flex: 1; margin: 0; padding-top: 0.4rem; border-top: 4px solid var(--linie); }
+.p-steps .p-done { border-top-color: var(--p-good); }
+.p-steps [aria-current] { font-weight: 700; color: var(--tinte); border-top-color: var(--akzent); }
+.p-plain-steps { padding-left: 1.3rem; }
+.p-plain-steps > li { margin-bottom: 0.9rem; }
+.p-ways { display: grid; gap: 0.8rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.p-ways li { margin: 0; }
+
+/* ---- Felder ---- */
+.p-field .p-code { max-width: 12rem; font-size: 1.35rem; font-variant-numeric: tabular-nums; letter-spacing: 0.18em; }
+.p-field > .p-reveal { margin: 0.5rem 0 0; font-size: 0.95rem; }
+.p-qr-place { margin: 0.7rem 0; }
+.p-qr { display: block; width: min(13rem, 100%); height: auto; fill: #000; background: #fff; border: 1px solid var(--linie); }
+.p-secret { font-size: 1.05rem; word-break: break-all; }
+.p-codes { padding: 1rem 1.2rem; background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 6px; }
+.p-codes ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem 1.8rem; margin: 0.6rem 0 0; padding-left: 1.6rem; }
+.p-codes li { margin: 0; }
+.p-codes code { font-size: 1.05rem; letter-spacing: 0.04em; }
+@media (max-width: 24rem) { .p-codes ol { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- Konto ---- */
+[data-page="konto"] .p-card { margin-bottom: 1.2rem; scroll-margin-top: 1rem; }
+.p-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1.6rem; align-items: start; }
+@media (min-width: 60rem) { .p-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.p-two .p-facts { margin: 0 0 1rem; padding: 0; background: none; border: 0; }
+.p-two .p-facts > div { grid-template-columns: 8rem minmax(0, 1fr); }
+.p-two .p-facts dd { overflow-wrap: anywhere; }
+.p-two .p-facts dd .p-hint { display: block; margin: 0; }
+.p-two .p-facts ul { margin: 0; padding-left: 1.1rem; }
+@media (max-width: 30rem) { .p-two .p-facts > div { grid-template-columns: minmax(0, 1fr); } }
+.p-rows { margin: 0; padding: 0; list-style: none; }
+.p-rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: 0; padding: 0.6rem 0; border-bottom: 1px solid var(--linie); }
+.p-rows li:last-child { border-bottom: 0; }
+.p-rows li > span { flex: 1 1 11rem; min-width: 0; overflow-wrap: anywhere; }
+.p-rows small { display: block; }
+.p-interest { min-width: 0; margin: 0.9rem 0; }
+.p-only-read { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---- Person bestätigen ---- */
+.p-proofs { margin: 0 0 1rem; padding: 0; list-style: none; }
+.p-proof { margin: 0 0 0.8rem; padding: 0.8rem 1rem; background: var(--p-computed); border: 1px solid var(--p-computed-line); border-radius: 6px; }
+.p-proof > strong { margin-right: 0.6rem; }
+.p-proof:focus { outline: 0; }
+.p-proof > :last-child { margin-bottom: 0; }
+.p-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.p-copy code { padding: 0.45rem 0.6rem; overflow-wrap: anywhere; background: var(--karte); border: 1px solid var(--linie); border-radius: 4px; }
+.p-way { margin: 0 0 0.6rem; background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 6px; }
+.p-way summary { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.7rem 1rem; cursor: pointer; list-style: none; }
+.p-way summary::-webkit-details-marker { display: none; }
+.p-way summary small { display: block; }
+.p-way summary .p-badge { flex: none; }
+.p-way[open] summary { border-bottom: 1px solid var(--linie); }
+.p-way form { padding: 0.8rem 1rem 0.2rem; }
+
+/* Gedruckt werden die Ersatzcodes, sonst nichts. */
+@media print {
+  body:has(.p-codes) :is(.p-steps, .p-check, h1, .vorspann, .fuss, [data-platz] > :not(:has(.p-codes))) { display: none; }
+}

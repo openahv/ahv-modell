@@ -21,6 +21,8 @@ function run(tests, number, only = null) {
       new URL("./laden.js", import.meta.url).href,
       "--test",
       "--test-reporter=dot",
+      "--test-timeout=120000", // Manche Fehler lassen einen Test nie enden. Auch das heisst gemerkt
+      "--test-force-exit",
       ...pattern,
       ...tests,
     ],
