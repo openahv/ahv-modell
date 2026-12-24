@@ -136,7 +136,7 @@ async function showPerson(host, view, t) {
       isDraft(view) ? null : el("p", { class: "p-hint" }, t("oeffentlich.lizenz", { name: view.author.name })),
       el(
         "div",
-        { class: "p-buttons" },
+        { class: "p-buttons gw-actions" },
         isDraft(view) ? null : button(t("oeffentlich.link"), () => copyText(link, t("oeffentlich.link_kopiert")), "link"),
         el("button", { type: "button", class: "p-link", onclick: report }, t("oeffentlich.melden")),
       ),
