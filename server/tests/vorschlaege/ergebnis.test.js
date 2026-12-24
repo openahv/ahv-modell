@@ -107,7 +107,9 @@ test("zwei Ergebnisse zur selben Zeit laden einen Rechner, nicht zwei", async ()
 test("hat die Seite schon einen Rechner, lädt kein zweiter", async () => {
   const { computeResult } = await openPage();
   model = threeSteps;
-  await computeResult(CONTENT, { kernel: new Rechenkern(() => {}) });
+  const kernel = new Rechenkern(() => {});
+  await kernel.start();
+  await computeResult(CONTENT, { kernel });
   assert.equal(workers.length, 1);
   assert.equal(asked.length, 4);
 });
