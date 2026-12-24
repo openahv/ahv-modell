@@ -142,12 +142,12 @@ test("eine Frage bringt die passenden Grafiken, die beste zuerst, und die Adress
   assert.equal(document.querySelector("label[for=gf-search]").textContent, "Welche Frage haben Sie?");
   await type("rente");
   assert.deepEqual(shown(), ["rentenhoehe", "babyboomer"]);
-  assert.equal(status(), "2 Grafiken passen.");
+  assert.equal(status(), "2 Grafiken könnten passen.");
   assert.equal(location.hash, "#suche=rente");
   assert.ok(!visible(document.querySelector(".gf-themes")));
   await type("lohnabzug");
-  assert.deepEqual([shown(), status()], [["beitragssatz"], "Eine Grafik passt."]);
-  assert.deepEqual(buttons(), ["Alle Grafiken zeigen"]);
+  assert.deepEqual([shown(), status()], [["beitragssatz"], "Eine Grafik könnte passen."]);
+  assert.deepEqual(buttons(), ["Alle Grafiken zeigen", "Meine Frage ist nicht dabei"], "Ob sie passt, weiss nur die Person");
   assert.deepEqual(search.asked.at(-1), ["lohnabzug", "", 1, "chart"]);
   await type("");
   assert.deepEqual([shown(), status(), location.hash], [["beitragssatz", "rentenhoehe", "babyboomer"], "", ""]);
@@ -188,7 +188,7 @@ test("findet sie gar nichts, bleiben alle Grafiken nach Themen stehen, und die S
   assert.ok(visible(document.querySelector(".gf-themes")));
   assert.deepEqual(buttons(), ["Meine Frage ist nicht dabei"]);
   await type("rente");
-  assert.deepEqual([shown().length, status()], [2, "2 Grafiken passen."]);
+  assert.deepEqual([shown().length, status()], [2, "2 Grafiken könnten passen."]);
   search.loads = false;
   await type("??");
   assert.deepEqual([shown().length, status()], [3, NOTHING], "auch ohne die Suche");
@@ -232,7 +232,7 @@ test("eine langsame alte Antwort überschreibt nie eine neue", async () => {
   await type("lohnabzug");
   go();
   await pause(50);
-  assert.deepEqual([shown(), status()], [["beitragssatz"], "Eine Grafik passt."]);
+  assert.deepEqual([shown(), status()], [["beitragssatz"], "Eine Grafik könnte passen."]);
 });
 
 test("die Suche lädt erst, wenn jemand ins Feld geht, und dann schon vor dem ersten Buchstaben", async () => {
@@ -334,9 +334,13 @@ test("der Umschalter erscheint erst, wenn es verschiedene Arten gibt, und gilt a
     "ein leeres Thema hat keinen Sprung",
   );
   await type("rente");
-  const OTHER = "Von dieser Art passt keine, von einer anderen schon.";
+  const OTHER = "Von dieser Art haben wir nichts dazu gefunden, von einer anderen schon.";
   await until(() => status() === OTHER);
-  assert.deepEqual([shown(), buttons()], [[], ["Alle Arten zeigen", "Alle Grafiken zeigen"]], "es gibt etwas dazu, nur nicht von dieser Art");
+  assert.deepEqual(
+    [shown(), buttons()],
+    [[], ["Alle Arten zeigen", "Alle Grafiken zeigen", "Meine Frage ist nicht dabei"]],
+    "es gibt etwas dazu, nur nicht von dieser Art",
+  );
   press("Alle Arten zeigen");
   await until(() => shown().length === 2);
   assert.equal(all(".p-switcher button")[0].getAttribute("aria-pressed"), "true", "der Umschalter steht wieder auf «Alle»");

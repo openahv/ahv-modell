@@ -62,6 +62,15 @@ export function allDays(texts) {
 export const dateLine = ({ as_of, computed }, t) =>
   [as_of && t("bild.abgerufen", { datum: as_of }), computed && t("bild.gerechnet", { datum: computed })].filter(Boolean).join(" ");
 
+/** Ein Tag als Zahl zum Vergleichen, 20261224 für «24.12.2026». 0: Das ist kein Tag */
+export function dayNumber(text) {
+  const [day, month, year] = (/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(text) ?? []).slice(1).map(Number);
+  return day >= 1 && day <= 31 && month >= 1 && month <= 12 ? year * 10_000 + month * 100 + day : 0;
+}
+/** Der jüngste Tag, an dem Zahlen dieser Grafik geholt oder gerechnet wurden, «24.12.2026». "" ohne Tag */
+export const standOf = ({ as_of, computed }) =>
+  (`${as_of ?? ""} ${computed ?? ""}`.match(/\d{1,2}\.\d{1,2}\.\d{4}/g) ?? []).sort((a, b) => dayNumber(b) - dayNumber(a))[0] ?? "";
+
 /** Sucht Werte in den Reihen einer Grafik: mit ihrem Namen oder ihrer Nummer. */
 export function lookupIn(content, values, { names = {}, numbers = {} } = {}) {
   return (name, year) => {

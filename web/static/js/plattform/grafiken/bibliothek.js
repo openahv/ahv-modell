@@ -156,7 +156,8 @@ async function start() {
     if (otherKind) more.append(link(t("bibliothek.alle_arten"), () => kindSwitch.querySelector("button").click()));
     if (!nothing) more.append(link(t("bibliothek.alle_zeigen"), backToAll));
     if (result.how === "picked" && refs(state.picked).some((ref) => !isOnShelf(ref))) more.append(link(t("bibliothek.alle_merken"), keepAll));
-    if (result.how === "near" || nothing) more.append(link(t("bibliothek.wunsch"), wish));
+    // Die Suche kennt nur Wörter. Ob eine Grafik die Frage wirklich beantwortet, weiss nur die Person, darum steht das bei jeder Suche da.
+    if (state.text) more.append(link(t("bibliothek.wunsch"), wish));
   }
 
   function backToAll() {
