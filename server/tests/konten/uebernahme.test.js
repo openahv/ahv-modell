@@ -22,8 +22,11 @@ async function isInside(browser) {
   const setup = await browser.call("POST", "/account/factors/passkey/start");
   return setup.status === 200;
 }
+// Kommt auf die Bitte keine Mail, weil es in dieser Stunde schon drei waren, scheiterte der Versuch danach aus dem falschen Grund
 const mailedCode = async (server, browser, purpose) => {
+  const before = server.mail.box.length;
   await browser.call("POST", "/session/code", { email: MAIL, purpose });
+  assert.ok(server.mail.box.length > before, "auf diese Bitte kam keine Mail");
   return lastMail(server, MAIL, "code")?.data.code;
 };
 const recover = (browser, mail_code, recovery_code) => browser.call("POST", "/session/recovery", { email: MAIL, mail_code, recovery_code });
@@ -142,6 +145,7 @@ test("Einrichten abgebrochen: Mit dem Code aus der Mail geht es weiter, solange 
   const answer = await recover(browser, await mailedCode(server, browser, "recovery"), "");
   assert.deepEqual([answer.status, answer.body.needs], [200, ["set_up_factor"]]);
   await addPasskey(browser);
+  advanceClock({ minutes: 61 }); // sonst käme auf die nächste Bitte keine Mail mehr
   const thief = elsewhere(server, 1);
   assert.equal(code(await recover(thief, await mailedCode(server, thief, "recovery"), "")), "code_wrong", "danach nicht mehr");
 });
@@ -232,7 +236,7 @@ test("öffnet der Code allein ein Konto, zählt jede falsche Eingabe bei allen C
   await decidePerson(id, { decision: "reset_factors", reason: "im Gespräch neu erkannt" }, { id: "team" });
   advanceClock({ hours: 73 });
   const codes = [];
-  for (let i = 0; i < 3; i += 1) codes.push(await mailedCode(server, elsewhere(server), "recovery"));
+  for (let i = 0; i < 2; i += 1) codes.push(await mailedCode(server, elsewhere(server), "recovery")); // mehr gibt es in einer Stunde nicht
   let wrong = 0;
   while (codes.includes(String(wrong).padStart(6, "0"))) wrong += 1;
   for (let i = 0; i < 50; i += 1) await recover(elsewhere(server, 20 + Math.floor(i / 5)), String(wrong).padStart(6, "0"), "");
