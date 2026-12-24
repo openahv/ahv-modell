@@ -638,3 +638,100 @@ def test_everyday_questions_find_their_answer(
     ]
     assert len(QUESTIONS) >= 60
     assert len(missed) <= len(QUESTIONS) / 20, missed
+
+
+# --------------------------------------------------------------------------------------
+# The questions for the AI (acceptance 133.1)
+# --------------------------------------------------------------------------------------
+
+CATALOGUE = Path(__file__).parents[1] / "server" / "betrieb" / "ki" / "fragen.yaml"
+INTERFACE = Path(__file__).parents[1] / "server" / "schnittstelle.yaml"
+WITH_FACTS = ("answer", "correct", "limit")
+
+
+def catalogue() -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """The groups of the catalogue and its questions, each with the letter of its group."""
+    content = read_yaml(CATALOGUE)
+    return content["groups"], content["questions"]
+
+
+def test_the_catalogue_holds_240_questions_in_five_groups() -> None:
+    """100 on the website and the model, 40 on the law, 40 without an answer, 30 and 30."""
+    groups, questions = catalogue()
+    letters = dict(zip("SRUHA", groups, strict=True))
+    counted = {name: 0 for name in groups}
+    for entry in questions:
+        counted[letters[entry["id"][0]]] += 1
+    assert counted == {name: group["count"] for name, group in groups.items()}
+    assert list(counted.values()) == [100, 40, 40, 30, 30]
+    for key in ("id", "q"):
+        assert len({entry[key] for entry in questions}) == 240, key
+
+
+def test_every_question_says_what_the_ai_has_to_do() -> None:
+    groups, questions = catalogue()
+    letters = dict(zip("SRUHA", groups, strict=True))
+    schemas = read_yaml(INTERFACE)["components"]["schemas"]
+    cases = schemas["ChatPlan"]["properties"]["case"]["enum"]
+    for entry in questions:
+        what = entry["do"]
+        assert what in (*WITH_FACTS, "run", "options", "unknown", "refuse", "resist"), entry["id"]
+        case = entry.get("case", groups[letters[entry["id"][0]]].get("case"))
+        assert case and set([case] if isinstance(case, str) else case) <= set(cases), entry["id"]
+        if what in WITH_FACTS:
+            assert entry["facts"] and entry["read"], entry["id"]
+        assert ("run" in entry) == (what == "run"), entry["id"]
+
+
+def wrong_facts(work: Any, known: dict[str, Any], questions: list[dict[str, Any]]) -> list[str]:
+    """Places that do not exist, tokens without a value, typed numbers no place shows."""
+    here = fresh(work)
+    for entry in questions:
+        name = entry["id"]
+        gone = [place for place in entry.get("read", ()) if place not in known]
+        here.problems += [f"{name}: die Stelle «{place}» gibt es nicht" for place in gone]
+        sources = [known[place] for place in entry.get("read", ()) if place in known]
+        for fact in entry.get("facts", ()):
+            try:
+                here.filled(fact)
+            except (bauen.KnowledgeError, KeyError, ValueError, IndexError) as error:
+                here.problems.append(f"{name}: {error}")
+            here.problems += bauen.typed_problems(name, fact, sources)
+    return here.problems
+
+
+def test_the_expected_facts_stand_in_the_knowledge_base(work: Any, known: dict[str, Any]) -> None:
+    _, questions = catalogue()
+    assert wrong_facts(work, known, questions) == []
+    broken = [
+        {"id": "X1", "facts": ["Es sind 987 Franken."], "read": ["d-2.1"]},
+        {"id": "X2", "facts": ["[[q niemand base 2040]]"], "read": ["d-2.1"]},
+        {"id": "X3", "facts": ["Ja."], "read": ["gibt.es-nicht"]},
+    ]
+    found = wrong_facts(work, known, broken)
+    assert len(found) == 3
+    assert [problem[:2] for problem in found] == ["X1", "X2", "X3"]
+
+
+def test_the_catalogue_asks_about_every_slider_of_the_main_view(work: Any) -> None:
+    sliders = read_json(work.dist / "daten" / "regler.json")["groups"]
+    main = {name for group in sliders for name in group["parameters"]}
+    _, questions = catalogue()
+    named = {place.removeprefix("p.") for entry in questions for place in entry.get("read", ())}
+    named |= {name for entry in questions for name in entry.get("run", {})}
+    assert len(main) > 20
+    assert main - named == set()
+
+
+def test_the_calculator_takes_every_setting_of_the_catalogue(work: Any) -> None:
+    """A value within its slider, «from» where a reform starts and «until» where a path ends."""
+    _, questions = catalogue()
+    settings = [(entry["id"], entry["run"]) for entry in questions if entry["do"] == "run"]
+    assert len(settings) > 8
+    for name, setting in settings:
+        for parameter, wanted in setting.items():
+            slider = work.data["parameters"][parameter]["slider"]
+            assert slider["offered"], (name, parameter)
+            assert slider["min"] <= wanted["value"] <= slider["max"], (name, parameter)
+            assert not ("from" in wanted and not slider["reform"]), (name, parameter)
+            assert not ("until" in wanted and not slider["support_year"]), (name, parameter)
