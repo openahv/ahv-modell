@@ -20,6 +20,9 @@ const emptyProfile = (name) => ({
   revision: 1,
 });
 const passkeyOf = (name) => ({ id: newId(), name, added_on: now().slice(0, 10) });
+const HERE = "Firefox auf Windows";
+const thisDevice = () => ({ id: newId(), device: HERE, since: now(), current: true });
+const happened = (state, kind) => void state.events[state.who].unshift({ at: now(), kind, device: HERE });
 
 export function seed(state, { PEOPLE }) {
   const personOf = (id) => PEOPLE.find((entry) => entry.id === id);
@@ -35,6 +38,8 @@ export function seed(state, { PEOPLE }) {
     member,
     place: null,
     strength: "strong",
+    address: null,
+    link_found: null,
     public_label: "",
     next: null,
     expires_at: null,
@@ -63,10 +68,17 @@ export function seed(state, { PEOPLE }) {
       ];
     }),
   );
-  state.sessions = [
-    { id: newId(), device: "Firefox auf Windows", since: "2027-05-30T07:12:00.000Z", current: true },
+  const each = (make) => Object.fromEntries(state.members.map(({ id }) => [id, make()]));
+  state.sessions = each(() => [
+    { id: newId(), device: HERE, since: "2027-05-30T07:12:00.000Z", current: true },
     { id: newId(), device: "Safari auf iPhone", since: "2027-05-21T18:40:00.000Z", current: false },
-  ];
+  ]);
+  state.events = each(() => [
+    { at: "2027-05-30T07:12:00.000Z", kind: "sign_in", device: HERE },
+    { at: "2027-05-27T20:03:00.000Z", kind: "sign_in_failed", device: "Chrome auf Android" },
+    { at: "2027-05-21T18:40:00.000Z", kind: "sign_in", device: "Safari auf iPhone" },
+  ]);
+  state.codesMade = 0;
   state.invitations = [
     {
       id: newId(),
@@ -109,7 +121,10 @@ function enter(state, member, step, needs = []) {
   Object.assign(state, { who: member.id, step, needs, freshUntil: step === "full" ? inDays(10 / 1440) : "" });
   return sessionOf(state);
 }
-const finish = (state) => Object.assign(state, { step: "full", needs: [], freshUntil: inDays(10 / 1440) });
+function finish(state) {
+  if (state.step !== "full") happened(state, "sign_in");
+  Object.assign(state, { step: "full", needs: [], freshUntil: inDays(10 / 1440) });
+}
 const leave = (state) => void Object.assign(state, { who: "", step: "full", needs: [], freshUntil: "" });
 
 function erase(state, member) {
@@ -194,7 +209,7 @@ const BEGIN = {
   org_email({ address = "" }, member) {
     if (!/^[^\s@]+@[^\s@]+\.[a-z]+$/i.test(address) || PRIVATE.test(address)) throw invalid("address");
     const known = address.trim().toLowerCase() === member.email;
-    return { strength: "strong", next: { do: known ? "wait_for_team" : "enter_code", text: "" } };
+    return { strength: "strong", address: address.trim().toLowerCase(), next: { do: known ? "wait_for_team" : "enter_code", text: "" } };
   },
   back_link({ address = "", place }) {
     if (!isHttps(address)) throw invalid("address");
@@ -202,7 +217,12 @@ const BEGIN = {
     const host = new URL(address).hostname;
     const real = /(^|\.)linkedin\.com$/.test(host) ? "linkedin" : /(^|\.)orcid\.org$/.test(host) ? "orcid" : null;
     if ((real ?? place) !== place || (real === null && ["linkedin", "orcid"].includes(place))) throw invalid("address");
-    return { place, strength: place === "org_page" ? "strong" : "weak", next: { do: "set_link", text: "https://openahv.ch/person/7K2M9Q" } };
+    return {
+      place,
+      strength: place === "org_page" ? "strong" : "weak",
+      address: new URL(address).href,
+      next: { do: "set_link", text: "https://openahv.ch/person/7K2M9Q" },
+    };
   },
   call: () => ({ strength: "strong", next: { do: "wait_for_call", text: "" } }),
 };
@@ -240,7 +260,10 @@ export const handlers = {
     if (!body.recovery_code && (left > 0 || hasFactor(factors))) throw new Refusal("code_wrong", { field: "recovery_code" });
     if (member.blocked) throw new Refusal("blocked");
     state.factors[member.id] = { ...nothingYet(), recovery_codes_left: Math.max(0, left - 1) };
-    return enter(state, member, "first_step", ["set_up_factor"]);
+    state.sessions[member.id] = [thisDevice()]; // Alle anderen Geräte sind abgemeldet
+    const session = enter(state, member, "first_step", ["set_up_factor"]);
+    if (body.recovery_code) happened(state, "recovery_used");
+    return session;
   },
   refreshFactor({ state, body }) {
     if (!body.response) needCode(body.code);
@@ -267,6 +290,8 @@ export const handlers = {
     state.members.push(member);
     state.profiles[member.id] = emptyProfile(NEW_NAME);
     state.factors[member.id] = nothingYet();
+    state.sessions[member.id] = [thisDevice()];
+    state.events[member.id] = [];
     return enter(state, member, "first_step", ["set_up_factor"]);
   },
   changeAccount({ state, member, body }) {
@@ -274,10 +299,12 @@ export const handlers = {
     if (body.password) {
       if (/^(?:passwort|password|12345678|openahv)/i.test(body.password)) throw invalid("password");
       state.factors[member.id].password = true;
+      if (state.step === "full") happened(state, "password_changed");
     } else if (state.step !== "full") throw new Refusal("factor_missing");
     else if (body.email_code !== undefined && body.email.trim().toLowerCase() !== member.email) {
       needCode(body.email_code, "email_code");
       member.email = body.email.trim().toLowerCase();
+      happened(state, "email_changed");
     }
     return sessionOf(state);
   },
@@ -292,25 +319,33 @@ export const handlers = {
   listFactors: ({ state }) => factorsOf(state),
   startPasskey: () => ({ challenge: "beispiel" }),
   addPasskey({ state, body }) {
-    state.factors[state.who].passkeys.push(passkeyOf(body.name || "Firefox auf Windows"));
+    state.factors[state.who].passkeys.push(passkeyOf(body.name || HERE));
+    happened(state, "factor_added");
     finish(state);
     return factorsOf(state);
   },
   startTotp({ state }) {
     if (!state.factors[state.who].password) throw invalid("password");
+    state.startsApp = state.who;
     const secret = "BEISPIELBEISPIELBEISPIELBEISPIEL";
     return { secret, uri: `otpauth://totp/OpenAHV:beispiel%40beispiel.test?secret=${secret}&issuer=OpenAHV&digits=6&period=30` };
   },
   addTotp({ state, body }) {
+    if (state.startsApp !== state.who) throw new Refusal("code_wrong", { field: "code" }); // Der Schlüssel dazu ist schon gebraucht
     needCode(body.code);
+    state.startsApp = null;
     state.factors[state.who].app = true;
+    happened(state, "factor_added");
     finish(state);
     return factorsOf(state);
   },
   renewRecoveryCodes({ state }) {
     const made_at = now();
     Object.assign(state.factors[state.who], { recovery_codes_left: 10, recovery_codes_open: made_at });
-    return { codes: Array.from({ length: 10 }, (_, index) => `BEISP-IEL${String(index).padStart(2, "0")}`), made_at };
+    happened(state, "codes_renewed");
+    const round = state.codesMade % 10; // jedes Mal andere, damit man alte und neue unterscheidet
+    state.codesMade += 1;
+    return { codes: Array.from({ length: 10 }, (_, index) => `${index + 1}-BEISP-IEL${round}${index}`), made_at };
   },
   keepRecoveryCodes({ state, body }) {
     const factors = state.factors[state.who];
@@ -324,19 +359,18 @@ export const handlers = {
     if (factors.passkeys.length + (factors.app ? 1 : 0) < 2) throw new Refusal("conflict");
     if (path.id === "app") Object.assign(factors, { app: false, password: false });
     else factors.passkeys = factors.passkeys.filter((entry) => entry.id !== path.id);
+    state.sessions[state.who] = state.sessions[state.who].filter((entry) => entry.current);
+    happened(state, "factor_removed");
     return factorsOf(state);
   },
-  listSessions: ({ state }) => list(state.sessions),
+  listSessions: ({ state }) => list(state.sessions[state.who]),
   endSession({ state, path }) {
-    if (!state.sessions.some((entry) => entry.id === path.id)) throw new Refusal("not_found");
-    state.sessions = state.sessions.filter((entry) => entry.id !== path.id);
+    const mine = state.sessions[state.who];
+    if (!mine.some((entry) => entry.id === path.id)) throw new Refusal("not_found");
+    state.sessions[state.who] = mine.filter((entry) => entry.id !== path.id);
+    happened(state, "sessions_ended");
   },
-  listSecurityEvents: () =>
-    list([
-      { at: "2027-05-30T07:12:00.000Z", kind: "sign_in", device: "Firefox auf Windows" },
-      { at: "2027-05-27T20:03:00.000Z", kind: "sign_in_failed", device: "Chrome auf Android" },
-      { at: "2027-05-21T18:40:00.000Z", kind: "sign_in", device: "Safari auf iPhone" },
-    ]),
+  listSecurityEvents: ({ state }) => list(state.events[state.who]),
   listConsents: ({ state, member }) =>
     list([
       ...state.documents
@@ -377,7 +411,7 @@ export const handlers = {
   },
   startVerification({ state, member, body }) {
     if (state.profiles[member.id].display_name === NEW_NAME) throw invalid("display_name");
-    const begun = { place: null, ...BEGIN[body.method](body, member) };
+    const begun = { place: null, address: null, link_found: null, ...BEGIN[body.method](body, member) };
     const proof = {
       id: newId(),
       member: member.id,
@@ -400,6 +434,7 @@ export const handlers = {
       if (!body.code) throw invalid("code");
       needCode(body.code);
     }
+    if (proof.method === "back_link") proof.link_found = proof.place !== "linkedin"; // LinkedIn lesen wir nie selbst
     proof.next = { do: "wait_for_team", text: "" };
     return publicProof(proof);
   },

@@ -56,12 +56,12 @@ test("ein Konto mit Passwort und App: ein häufiges Passwort geht nicht, und der
   await page.press("Passwort und App benutzen");
   await page.fill("Neues Passwort", "Passwort123");
   await page.press("Weiter");
-  await page.see("kam in einem Datenleck vor");
+  await page.see("wurde irgendwo schon gestohlen");
   await page.fill("Neues Passwort", PASSWORD);
   await page.press("Weiter");
   await page.see("App verbinden");
   assert.match(document.querySelector("main svg[role=img]").getAttribute("aria-label"), /^Bild mit dem Schlüssel für die App/);
-  await page.press("Lieber von Hand eintippen");
+  await page.press("Das Bild geht nicht? Schlüssel eintippen");
   await page.see("BEIS PIEL");
   await page.fill("Code aus Ihrer App", "000000");
   await page.press("Weiter");
@@ -193,8 +193,37 @@ test("Gerät verloren: Code aus der Mail und ein Ersatzcode, danach ein neuer Zu
   assert.equal(await page.leaves(), "/konto-erstellen");
   page = await openPage("konto-erstellen", { keep: true });
   await page.see("So melden Sie sich an");
+  await page.see("Neuer Zugang zu Ihrem Konto");
+  for (const text of ["Konto erstellen", "Mit einem Konto speichern Sie"]) page.hides(text); // Es entsteht kein zweites Konto
   await page.press("Einrichten");
   await page.see("Zehn Ersatzcodes");
+  await page.see("Ihre bisherigen Ersatzcodes gelten nicht mehr");
+  await page.fill("Ich habe die Codes sicher abgelegt", true);
+  await page.press("Weiter");
+  await page.see("Sie sind wieder in Ihrem Konto");
+  await page.see("Ihre Arbeit ist noch da");
+  page.hides("Person bestätigen"); // Beispielperson G ist es schon
+  page = await openPage("konto", { keep: true });
+  page.hides("Safari auf iPhone");
+  await page.press("Was mit dem Konto geschah");
+  await page.see("Mit einem Ersatzcode angemeldet");
+});
+
+test("auch ohne Ersatzcode zurück: Wer schon einen Namen hat, liest nicht, das Konto sei neu", async () => {
+  const again = async (who) => {
+    preview.be(who, { step: "first_step", needs: ["set_up_factor"] }); // das Team hat den Zugang zurückgesetzt, oder das Einrichten brach ab
+    sessionStorage.setItem("openahv.eroeffnen", JSON.stringify({ step: "zugang", email: MAIL, again: true, lost: false }));
+    const page = await openPage("konto-erstellen", { keep: true });
+    await page.see("Neuer Zugang zu Ihrem Konto");
+    await page.press("Einrichten");
+    await page.fill("Ich habe die Codes sicher abgelegt", true);
+    await page.press("Weiter");
+    return page;
+  };
+  await openPage("anmelden");
+  await (await again("beispiel-g")).see("Sie sind wieder in Ihrem Konto");
+  await begin(); // ein neues Konto, noch ohne Namen
+  await (await again(preview.who)).see("Ihr Konto ist da");
 });
 
 test("schon angemeldet: weiter, oder jemand anderes. Kommt das Abmelden nicht an, sagt es die Seite", async () => {
@@ -214,7 +243,7 @@ test("ein neues Passwort mit dem Link aus der Mail, und ein alter Link sagt, was
   let page = await openPage("passwort", { hash: "#zeichen-aus-der-mail" });
   await page.fill("Neues Passwort", "12345678");
   await page.press("Speichern");
-  await page.see("kam in einem Datenleck vor");
+  await page.see("wurde irgendwo schon gestohlen");
   await page.fill("Neues Passwort", PASSWORD);
   await page.press("Speichern");
   await page.see("Das neue Passwort gilt");
@@ -226,6 +255,36 @@ test("ein neues Passwort mit dem Link aus der Mail, und ein alter Link sagt, was
 });
 
 // ---- Konto --------------------------------------------------------------------------------------------------------------------------------------------
+
+test("wer mit «#zugang» kommt, bleibt bei dieser Karte, während die oberen noch laden, und nur bis zum ersten Griff", async (t) => {
+  const jumps = [];
+  t.mock.method(HTMLElement.prototype, "scrollIntoView", function () {
+    jumps.push(this.id);
+  });
+  const { ResizeObserver: real } = globalThis;
+  let grow = null;
+  globalThis.ResizeObserver = class {
+    constructor(run) {
+      grow = run;
+    }
+    observe(what) {
+      assert.ok(what.querySelector("#person") && what.querySelector("#zugang"), "beobachtet alle Karten");
+    }
+    disconnect() {
+      grow = null;
+    }
+  };
+  t.after(() => {
+    globalThis.ResizeObserver = real;
+  });
+  const page = await openPage("konto", { who: "beispiel-g", hash: "#zugang" });
+  await page.see("Ersatzcodes");
+  assert.deepEqual(jumps, ["zugang"]);
+  grow();
+  assert.deepEqual(jumps, ["zugang", "zugang"]);
+  document.dispatchEvent(new Event("wheel"));
+  assert.equal(grow, null);
+});
 
 test("heikle Schritte fragen nochmals nach dem Gerät oder der App, und Abbrechen ändert nichts", async () => {
   const page = await openPage("konto", { who: "beispiel-g" });
@@ -309,13 +368,18 @@ test("eine Einwilligung zurückziehen nimmt den Vorschlag von der Seite, der Wor
   await page.press("Einwilligung zurückziehen");
   await page.says("Der Vorschlag ist nicht mehr öffentlich");
   await page.vanishes("Alle dürfen diesen Vorschlag");
-  await page.see("Ich bin einverstanden, dass OpenAHV meine Vorschläge und Notizen speichert");
+  await page.see("Ich bin einverstanden, dass OpenAHV meine Vorschläge, Notizen und Folien speichert");
+  await page.see("Die zwei Personen, die den Server betreiben, könnten sie technisch lesen"); // der ganze Wortlaut, nicht nur der erste Satz
+  await page.press("Konto löschen");
+  await page.see("Das lässt sich nicht rückgängig machen");
 });
 
 test("löschen braucht das richtige Wort, danach ist man abgemeldet", async () => {
   const page = await openPage("konto", { who: "beispiel-g", fresh: true });
   await page.press("Löschen");
   await page.see("höchstens drei Jahre");
+  await page.press("Zuerst alles herunterladen");
+  assert.match((await page.leaves()).name, /^openahv-meine-daten/);
   await page.fill("Tippen Sie", "weg");
   await page.press("Endgültig löschen");
   await page.see("Hier muss genau «löschen» stehen");
@@ -358,15 +422,63 @@ test("eine Person bestätigen: zuerst der Name, dann der Code aus dem Postfach d
   page.hides("Dieser Weg genügt nicht allein");
 });
 
+test("ein angefangener Weg zeigt, wohin der Code ging, und lässt sich wiederholen oder ändern", async () => {
+  const page = await openPage("konto", { who: "beispiel-i" });
+  const send = async (address) => {
+    await page.fill("Mail-Adresse bei der Organisation", address);
+    await page.press("Code schicken");
+    await page.see(`Wir haben einen Code an ${address} geschickt`);
+  };
+  await page.press("Mail Ihrer Organisation");
+  await send("persn@beispiel-hochschule.ch"); // vertippt
+  assert.equal(page.has("Mail-Adresse bei der Organisation"), false, "die anderen Wege sind jetzt zugeklappt");
+  await page.press("Andere Adresse oder anderen Weg nehmen");
+  await page.press("Mail Ihrer Organisation");
+  await send("person@beispiel-hochschule.ch");
+  page.hides("persn@");
+  await page.press("Nochmals schicken");
+  await page.says("Eine neue Mail ist unterwegs");
+  await page.fill("Code aus der Mail", CODE);
+  await page.press("Weiter");
+  await page.see("Jemand aus unserem Team vergleicht Ihre Angaben");
+});
+
 test("ein Link auf der eigenen Webseite allein genügt nicht, und das sagt die Seite", async () => {
   const page = await openPage("konto", { who: "beispiel-i" });
   await page.press("Link auf einer Webseite");
   await page.fill("Was für eine Seite ist es?", "own_site");
   await page.fill("Adresse der Seite", "https://www.beispiel-person.ch/");
   await page.press("Weiter");
-  await page.see("Setzen Sie diesen Link auf die Seite");
+  await page.see("Setzen Sie diesen Link auf die Seite https://www.beispiel-person.ch/");
+  page.hides("Sie können die Seite nicht selbst ändern?");
   await page.press("Der Link steht dort");
   await page.see("Dieser Weg genügt nicht allein");
+  await page.see("Wir haben den Link gefunden");
+});
+
+test("wer seine Seite nicht selbst ändern kann, bekommt einen Text für die Person, die sie betreut", async () => {
+  const page = await openPage("konto", { who: "beispiel-i" });
+  await page.press("Link auf einer Webseite");
+  await page.fill("Adresse der Seite", "https://www.beispiel-hochschule.ch/personen/a");
+  assert.equal(page.fieldOf("Was für eine Seite ist es?").value, "", "nichts ist vorgewählt");
+  await page.press("Weiter");
+  page.hides("angefangen");
+  await page.fill("Was für eine Seite ist es?", "org_page");
+  await page.press("Weiter");
+  await page.press("Sie können die Seite nicht selbst ändern?");
+  await page.see("«Guten Tag. Können Sie bitte auf der Seite https://www.beispiel-hochschule.ch/personen/a diesen Link zu mir ergänzen? https://");
+});
+
+test("LinkedIn lesen wir nicht selbst, und das sagt die Seite", async () => {
+  const page = await openPage("konto", { who: "beispiel-i" });
+  await page.press("Link auf einer Webseite");
+  await page.fill("Was für eine Seite ist es?", "linkedin");
+  await page.fill("Adresse der Seite", "https://www.linkedin.com/in/beispielperson/");
+  await page.press("Weiter");
+  await page.see("Bei LinkedIn und ORCID geht das im Profil");
+  await page.press("Der Link steht dort");
+  await page.see("darum schaut ein Mensch nach dem Link");
+  page.hides("Wir haben den Link gefunden");
 });
 
 test("das Gespräch geht ohne LinkedIn, ohne Organisation und ohne Webseite", async () => {
@@ -382,6 +494,7 @@ test("wer neu ist, gibt zuerst den Namen ein, und die Seite fragt kein zweites M
   await page.see("Zehn Ersatzcodes");
   page = await openPage("konto", { keep: true });
   await page.press("Link auf einer Webseite");
+  await page.fill("Was für eine Seite ist es?", "own_site");
   await page.fill("Adresse der Seite", "https://www.beispiel-person.ch/");
   await page.press("Weiter");
   await page.see("Bitte geben Sie zuerst Ihren Namen ein");
@@ -391,7 +504,6 @@ test("wer neu ist, gibt zuerst den Namen ein, und die Seite fragt kein zweites M
   assert.ok(page.isIn("Vorname und Name"));
   assert.equal(page.fieldOf("Adresse der Seite").value, "https://www.beispiel-person.ch/", "was schon da stand, bleibt");
   await page.fill("Vorname und Name", "Beispielperson Neu");
-  await page.fill("Was für eine Seite ist es?", "own_site");
   await page.press("Weiter");
   await page.press("Der Link steht dort");
   await page.see("Welcher Weg passt zu Ihnen?"); // ein zweiter Beleg fehlt noch, die Wahl steht offen da
@@ -407,7 +519,24 @@ test("ein neuer Name wartet auf das Team, Interessen gelten sofort", async () =>
   await page.press("Speichern");
   await page.see("Neu «Beispielperson Gross»");
   await page.see("Das Team antwortet bis");
-  await page.see("InteressenKeine"); // Titel und Antwort stehen nebeneinander
+  await page.see("InteressenbindungenKeine"); // Titel und Antwort stehen nebeneinander
+});
+
+test("bezahlt oder ehrenamtlich sagt die Person selbst, und niemand steht aus Versehen als ehrenamtlich da", async () => {
+  const page = await openPage("konto", { who: "beispiel-i" });
+  await page.press("Angaben ergänzen");
+  await page.press("Ja");
+  await page.fill("Aufgabe", "Mitglied");
+  await page.press("Speichern");
+  await page.see("Bezahlt oder ehrenamtlich?"); // Das Formular geht so nicht weg
+  await page.fill("Bezahlt oder ehrenamtlich?", "no");
+  await page.press("Speichern");
+  await page.see("Mitglied, ehrenamtlich");
+  await page.press("Ändern");
+  assert.equal(page.fieldOf("Bezahlt oder ehrenamtlich?").value, "no");
+  await page.fill("Bezahlt oder ehrenamtlich?", "yes");
+  await page.press("Speichern");
+  await page.see("Mitglied, bezahlt");
 });
 
 test("im Team gibt es kein öffentliches Profil und nichts zu bestätigen", async () => {

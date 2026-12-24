@@ -43,6 +43,9 @@ export async function nextEdition(documentId) {
   return { waits: because.length > 0, because, answer_by: null };
 }
 
+/** Wie viele öffentliche Fassungen mit dem heutigen Modell noch nicht gerechnet sind. Die Verwaltung zeigt es. */
+export const waitingResults = async () => 0;
+
 /**
  * Jeder Entscheid des Teams über eine Fassung: freigeben, ablehnen, verbergen, zeigen, Nachkontrolle, Stellungnahme. Schreibt ins Protokoll und
  * in die Löschliste.

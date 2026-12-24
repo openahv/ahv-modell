@@ -41,11 +41,12 @@ test("die Antwort auf den Code geht verloren: Nochmals drücken genügt", async 
 
 test("der Passkey ist da, die Antwort nicht: Die Seite merkt es und zeigt die Ersatzcodes", async (t) => {
   const page = await begin();
-  loseAnswer(t, "addPasskey");
+  const times = loseAnswer(t, "addPasskey");
   await page.press("Einrichten");
   await page.see(OFFLINE);
   await page.press("Einrichten");
   await page.see("BEISP-IEL09");
+  assert.equal(times(), 1, "kein zweiter Passkey auf demselben Gerät");
 });
 
 test("dasselbe mit der App", async (t) => {
@@ -137,7 +138,8 @@ test("neu geladen, bevor die Ersatzcodes abgelegt sind: Die Seite fragt danach",
   await page.see("Haben Sie Ihre Ersatzcodes abgelegt?");
   page.hides("BEISP-IEL");
   await page.press("Neu erstellen");
-  await page.see("BEISP-IEL09");
+  await page.see("BEISP-IEL19");
+  await page.see("Ihre bisherigen Ersatzcodes gelten nicht mehr");
   page = await openPage("konto-erstellen", { keep: true });
   await page.press("Ja, sie sind abgelegt");
   await page.see("Ihr Konto ist da");
@@ -231,7 +233,7 @@ test("die Wartefrist nach dem Zurücksetzen heisst nicht «zu viele Versuche», 
   await page.fill("Ersatzcode", "1-AAAAA-AAAAA");
   refuse(t, "recoverAccount", "code_wrong", { field: "recovery_code" });
   await page.press("Weiter");
-  await page.see("ist schon gebraucht. Jeder geht einmal. Nehmen Sie den nächsten");
+  await page.see("ist schon gebraucht. Jeder funktioniert nur einmal. Nehmen Sie den nächsten");
   assert.ok(page.isWrong("Ersatzcode"));
   refuse(t, "recoverAccount", "too_many", { field: "email", retryAfter: 259_200 });
   await page.press("Weiter");
