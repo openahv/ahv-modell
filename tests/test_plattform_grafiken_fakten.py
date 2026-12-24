@@ -158,6 +158,22 @@ def test_the_special_entries_of_the_fund_are_as_the_text_says() -> None:
     assert special[2011] == pytest.approx(-5000, abs=2)
 
 
+def test_the_pension_index_begins_with_the_wages_and_prices_of_1979() -> None:
+    """The chart explains with it why the pension rose more than the middle of wages and prices."""
+    found = re.search(
+        r"a\. ([\d,]+) Punkten für die Preisentwicklung.+? von ([\d,]+) Punkten \(September 1977"
+        r".+?b\. ([\d,]+) Punkten für die Lohnentwicklung.+? von (\d+) Punkten \(Juni 1939",
+        original("rentenanpassung_2027"),
+    )
+    assert found is not None
+    prices, price_level, wages, wage_level = (float(n.replace(",", ".")) for n in found.groups())
+    rows = load_reference(FAKTEN / "werte" / "loehne.csv").set_index("year")["value"]
+    assert wage_level / wages * 100 == pytest.approx(rows[1979], rel=1e-3)
+    sheet = original("bfs_lik_indexierungstabellen")["Index_y"]
+    line = next(row for row in sheet.iter_rows(values_only=True) if row[0] == 1979)
+    assert price_level / prices * 100 == pytest.approx(line[4], rel=5e-3)
+
+
 # --- The descriptions -------------------------------------------------------------------------
 
 
