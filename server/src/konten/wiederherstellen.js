@@ -42,7 +42,8 @@ const AGAIN = {
   team_ended: (subject) => [["UPDATE member SET role = 'member' WHERE id = ? AND role = 'team'", subject]],
   hidden: (subject, at) => [
     [
-      `UPDATE edition SET state = 'hidden', decided_by = 'system', decided_at = ?1, reason_code = ?2 WHERE document_id = ?3 AND state = 'public' AND published_at <= ?1`,
+      `UPDATE edition SET state = 'hidden', decided_by = 'system', decided_at = ?1, reason_code = ?2
+         WHERE document_id = ?3 AND state = 'public' AND published_at <= ?1 AND coalesce(decided_at, '') <= ?1`,
       at,
       RESTORED,
       subject,

@@ -99,6 +99,69 @@ test("was seither gelöscht, verborgen, zurückgezogen, gesperrt oder entzogen w
   assert.deepEqual(await editions(), visible);
 });
 
+// Je Art ein Eintrag zu etwas, das in der Datenbank noch da ist. So sieht es nach dem Zurückspielen aus.
+const publicDocument = "SELECT id FROM document WHERE public_edition IS NOT NULL ORDER BY code LIMIT 1";
+const KINDS = {
+  "erased, Konto": "SELECT id FROM member WHERE role = 'member' ORDER BY id LIMIT 1",
+  "erased, Dokument": publicDocument,
+  "erased, Notiz": "SELECT id FROM note",
+  "erased, Meldung": "SELECT id FROM ticket",
+  editions_erased: publicDocument,
+  "hidden, Vorschlag": publicDocument,
+  "hidden, Profil": "SELECT member_id FROM profile WHERE hidden_at IS NULL ORDER BY member_id LIMIT 1",
+  withdrawn: publicDocument,
+  blocked: "SELECT id FROM member WHERE status = 'active' AND role = 'member' ORDER BY id LIMIT 1",
+  team_ended: "SELECT id FROM member WHERE role = 'team'",
+  "revoked, gültig": "SELECT member_id FROM verification WHERE status = 'confirmed' ORDER BY member_id LIMIT 1",
+  "revoked, abgelaufen": "SELECT member_id FROM verification WHERE status = 'expired' ORDER BY member_id LIMIT 1",
+  renamed: "SELECT member_id FROM verification WHERE status = 'confirmed' ORDER BY member_id LIMIT 1",
+  "factor_removed, ein Passkey": "SELECT id FROM auth_passkey ORDER BY userId LIMIT 1",
+  "factor_removed, die App": "SELECT id FROM auth_totp",
+  "factor_removed, alle": "SELECT userId FROM auth_totp JOIN auth_passkey USING (userId)",
+  password_gone: "SELECT userId FROM auth_account",
+  "codes_gone, alle": "SELECT member_id FROM recovery_code LIMIT 1",
+  "codes_gone, einer": "SELECT member_id || '#' || number FROM recovery_code LIMIT 1",
+};
+test("jede Art fällt in der Nacht auf, solange die Liste nicht angewendet ist, und danach ist Ruhe", async () => {
+  for (const [name, sql] of Object.entries(KINDS)) {
+    await newServer({ stage: 3 });
+    await seed();
+    const now = clock.now();
+    await db.batch([
+      [
+        "INSERT INTO note (id, owner_id, anchor, anchor_label, body, model_version, model_commit, created_at, updated_at) VALUES ('notiz-nummer-eins-xxxxxx', 'beispiel-a', 'seite:rechner', '', 'x', '1', ?, ?, ?)",
+        "a".repeat(40),
+        now,
+        now,
+      ],
+      [
+        "INSERT INTO ticket (id, code, secret_hash, client_key, kind, body, due_at, created_at, updated_at) VALUES ('meldung-1', 'T2TTTT', 'x', 'k', 'feedback', 'x', ?, ?, ?)",
+        now,
+        now,
+        now,
+      ],
+      [
+        "INSERT INTO auth_account (id, accountId, providerId, userId, password, createdAt, updatedAt) VALUES ('a', 'beispiel-a', 'credential', 'beispiel-a', 'x', ?, ?)",
+        now,
+        now,
+      ],
+      ["INSERT INTO auth_totp (id, secret, userId, verified, createdAt) VALUES ('app', 'x', 'beispiel-a', 1, ?)", now],
+      ["INSERT INTO recovery_code (member_id, number, code_hash, created_at) VALUES ('beispiel-a', 3, '$argon2id$x', ?)", now],
+      [
+        "UPDATE verification SET status = 'expired' WHERE id = (SELECT id FROM verification WHERE status = 'confirmed' ORDER BY member_id DESC LIMIT 1)",
+      ],
+    ]);
+    await compareLists();
+    const subject = await db.value(sql);
+    assert.ok(subject, `${name}: nichts gefunden`);
+    advanceClock({ hours: 1 });
+    await rememberGone(subject, name.split(",")[0]);
+    await assert.rejects(compareLists(), /^Error: 1 Einträge .* wieder da/, name);
+    await applyList();
+    await compareLists().catch((error) => assert.fail(`${name}: ${error.message}`));
+  }
+});
+
 test("alle Sitzungen, Links, Einladungen und wartenden Mails sind aus", async (t) => {
   const { server } = await start(t);
   const now = clock.now();
@@ -114,9 +177,19 @@ test("alle Sitzungen, Links, Einladungen und wartenden Mails sind aus", async (t
   await goBack(server, folder);
   const cookie = await signIn("beispiel-g");
   assert.equal((await server.call("GET", "/session", null, { cookie })).body.signed_in, true);
+  // In der Kopie fehlt das alles schon. Setzt Cloudflare die Datenbank selbst zurück, ist es wieder da
+  await db.batch([
+    ["INSERT INTO mail_code (id, email, purpose, code_hash, created_at, expires_at) VALUES ('c', 'a@b.test', 'signup', 'x', ?, ?)", now, now],
+    ["INSERT INTO auth_token (id, identifier, value, expiresAt, createdAt, updatedAt) VALUES ('t', 'x', 'y', ?1, ?1, ?1)", now],
+    ["INSERT INTO mail_queue (member_id, template, data, next_try_at, created_at) VALUES ('beispiel-g', 'exported', '{}', ?, ?)", now, now],
+    ["INSERT INTO counter (name, period, value) VALUES ('x', '2027-03-01', 9)"],
+  ]);
   await applyList();
   assert.equal((await server.call("GET", "/session", null, { cookie })).body.signed_in, false);
   for (const sql of [
+    "SELECT count(*) FROM mail_code",
+    "SELECT count(*) FROM auth_token",
+    "SELECT count(*) FROM counter",
     "SELECT count(*) FROM auth_session",
     "SELECT count(*) FROM invitation",
     "SELECT count(*) FROM document WHERE share_token IS NOT NULL",
@@ -244,6 +317,18 @@ test("fehlt sie 36 Stunden, bekommt das Team jeden Tag eine Mail", async (t) => 
   assert.equal(await mails(), team);
   await hours(2);
   assert.equal(await mails(), 2 * team);
+});
+
+test("gab es noch nie eine Kopie, kommt die Mail 36 Stunden nach dem ersten Konto", async (t) => {
+  await start(t);
+  await db.run("UPDATE member SET created_at = ?", clock.now());
+  const mails = () => db.value("SELECT count(*) FROM mail_queue WHERE template = 'backup_missing'");
+  advanceClock({ hours: 35 });
+  await warnIfMissing();
+  assert.equal(await mails(), 0);
+  advanceClock({ hours: 2 });
+  await warnIfMissing();
+  assert.ok((await mails()) > 0);
 });
 
 test("ohne Speicher, zum Beispiel in der Vorschau, geschieht nichts", async () => {

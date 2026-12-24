@@ -85,6 +85,28 @@ test("ist Gelöschtes oder Gesperrtes wieder da, meldet er es laut und vergisst 
   await compareLists();
 });
 
+test("Rückgängig Gemachtes, das hier stehen blieb, fällt in der Nacht weg", async () => {
+  await newServer();
+  const team = { id: "team-1" };
+  await addMember("team-1", { role: "team" });
+  await addMember("person");
+  const undo = { block: ["blocked", "unblock"], hide: ["hidden", "show"] };
+  for (const [decision, [what, back]] of Object.entries(undo)) {
+    await decidePerson("person", { decision, rule: "R-1" }, team);
+    const { at } = await secondDb.one("SELECT at FROM stop_list WHERE what = ?", what);
+    advanceClock({ hours: 1 });
+    await decidePerson("person", { decision: back, ...REASON }, team);
+    await secondDb.run("INSERT INTO stop_list (subject, what, at) VALUES ('person', ?, ?)", what, at); // die zweite Datenbank war gerade weg
+    await compareLists();
+    assert.deepEqual(await listed(), [], what);
+    await decidePerson("person", { decision, rule: "R-1" }, team); // Danach gilt es neu, und das alte Aufheben zählt nicht mehr
+    advanceClock({ hours: 1 });
+    await compareLists();
+    assert.deepEqual(await listed(), [`${what} person`]);
+    await decidePerson("person", { decision: back, ...REASON }, team);
+  }
+});
+
 test("ein späterer Eintrag zählt, ein früherer ändert nichts", async () => {
   await newServer({ now: "2027-03-10T10:00:00.000Z" });
   await rememberGone("dok", "hidden");

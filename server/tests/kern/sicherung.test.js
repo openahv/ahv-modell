@@ -173,6 +173,20 @@ test("eine untergeschobene, veränderte oder halbe Kopie fällt auf", async (t) 
   assert.ok(server);
 });
 
+test("ein kurzer Aussetzer des Speichers stört nicht", async (t) => {
+  const { place } = await start(t);
+  let request = 0;
+  setOutside(async (...given) => {
+    request += 1;
+    if (request % 3 === 1) return new Response("", { status: 503 });
+    if (request % 3 === 2) throw new TypeError("fetch failed");
+    return place.answer(...given);
+  });
+  const { folder } = await writeCopy();
+  setOutside(place.answer);
+  assert.ok((await readCopy(folder, anna)).main.tables.length > 20);
+});
+
 test("löscht jemand während des Lesens, bleibt beim Einspielen nichts ohne Halt zurück", async (t) => {
   const { place } = await start(t);
   await db.run(

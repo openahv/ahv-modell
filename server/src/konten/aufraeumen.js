@@ -23,13 +23,16 @@ const dayOf = (time) => time.slice(0, 10);
 
 // ---- Bestätigung ----------------------------------------------------------------------------------------------------------------------------
 
-/** Zwei Mails, dann läuft sie ab. Öffentliches bleibt danach stehen, Neues erscheint nicht mehr, und geheime Links gehen nicht mehr auf (W-46). */
+/**
+ * Zwei Mails, dann läuft sie ab. Öffentliches bleibt danach stehen, Neues erscheint nicht mehr, und geheime Links gehen nicht mehr auf (W-46). Wer schon
+ * Mails bekommt, weil das Konto bald gelöscht wird, bekommt diese hier nicht auch noch.
+ */
 export async function expireConfirmations() {
   // Die dringendere Mail zuerst. Fiel der Lauf lange aus, bekommt niemand zwei in derselben Nacht
   for (const [index, days] of [...REMIND.entries()].reverse()) {
     const due = await db.all(
-      `SELECT member_id AS id, min(expires_at) AS until FROM verification WHERE status = 'confirmed' AND expires_at > ? AND expires_at <= ? AND reminded <= ?
-       GROUP BY member_id`,
+      `SELECT v.member_id AS id, min(v.expires_at) AS until FROM verification v JOIN member m ON m.id = v.member_id AND m.unused_mails = 0
+       WHERE v.status = 'confirmed' AND v.expires_at > ? AND v.expires_at <= ? AND v.reminded <= ? GROUP BY v.member_id`,
       clock.now(),
       clock.plus({ days }),
       index,
@@ -40,12 +43,15 @@ export async function expireConfirmations() {
         queueMail("person_expires", { member: id }, { until }),
       ]);
   }
-  const over = await db.all("SELECT DISTINCT member_id AS id FROM verification WHERE status = 'confirmed' AND expires_at <= ?", clock.now());
-  for (const { id } of over)
+  const over = await db.all(
+    "SELECT DISTINCT m.id, m.unused_mails FROM verification v JOIN member m ON m.id = v.member_id WHERE v.status = 'confirmed' AND v.expires_at <= ?",
+    clock.now(),
+  );
+  for (const { id, unused_mails } of over)
     await db.batch([
       ["UPDATE verification SET status = 'expired' WHERE member_id = ? AND status = 'confirmed' AND expires_at <= ?", id, clock.now()],
       audit("system", "account.expire", `konto:${id}`),
-      queueMail("person_expired", { member: id }),
+      ...(unused_mails ? [] : [queueMail("person_expired", { member: id })]),
     ]);
 }
 
@@ -114,6 +120,6 @@ export async function eraseUnused() {
   for (const { id } of await unused(KEEP.unused - first, 0, 0)) await remind(id, 1, first);
 }
 
+task("unbenutzte-konten", "night", eraseUnused); // vor den Bestätigungen, siehe dort
 task("bestaetigungen", "night", expireConfirmations);
 task("fristen", "night", forgetOldProofs);
-task("unbenutzte-konten", "night", eraseUnused);

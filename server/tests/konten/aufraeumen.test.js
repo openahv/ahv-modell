@@ -13,6 +13,8 @@ const night = async () => assert.deepEqual(await runTasks("night"), [], "eine Au
 const mails = async (start = "") =>
   (await db.all("SELECT template FROM mail_queue ORDER BY id")).map((row) => row.template).filter((name) => name.startsWith(start));
 const daysUntil = (time) => Math.round((Date.parse(time) - Date.parse(clock.now())) / DAY);
+const lastSeen = (id, days) => db.run("UPDATE member SET last_seen_on = ? WHERE id = ?", clock.plus({ days: -days }).slice(0, 10), id);
+const members = async () => (await db.all("SELECT id FROM member ORDER BY id")).map((row) => row.id);
 /** Lässt so viele Nächte vergehen, wie es im Betrieb geschähe. */
 async function nights(count) {
   for (let i = 0; i < count; i += 1) {
@@ -26,6 +28,7 @@ test("zwei Mails, dann läuft die Bestätigung ab, und Öffentliches bleibt", as
   await addMember("p1", { verified: true, handle: "beispielperson-p1" });
   const until = await db.value("SELECT expires_at FROM verification");
   advanceClock({ days: daysUntil(until) - 32 });
+  await lastSeen("p1", 0);
   await night();
   assert.deepEqual(await mails("person"), []);
   await nights(3);
@@ -49,6 +52,7 @@ test("fiel der Lauf lange aus, kommt nur eine Mail in einer Nacht", async () => 
   await newServer();
   await addMember("p1", { verified: true });
   advanceClock({ days: daysUntil(await db.value("SELECT expires_at FROM verification")) - 5 });
+  await lastSeen("p1", 0);
   await night();
   await night();
   assert.deepEqual(await mails("person"), ["person_expires"]);
@@ -61,10 +65,35 @@ test("zwei Belege laufen zusammen ab, und es gibt trotzdem nur je eine Mail", as
     `INSERT INTO verification (id, member_id, method, strength, status, confirmed_name, public_label, requested_at, decided_at, decided_by, expires_at)
      SELECT 'zweiter', member_id, 'call', 'weak', status, confirmed_name, public_label, requested_at, decided_at, decided_by, expires_at FROM verification`,
   );
-  advanceClock({ days: daysUntil(await db.value("SELECT expires_at FROM verification LIMIT 1")) + 1 });
-  await night();
-  assert.deepEqual(await mails("person"), ["person_expired"]);
+  advanceClock({ days: daysUntil(await db.value("SELECT expires_at FROM verification LIMIT 1")) - 20 });
+  await lastSeen("p1", 0);
+  await nights(2);
+  assert.deepEqual(await mails("person"), ["person_expires"]);
+  await nights(20);
+  assert.deepEqual(await mails("person"), ["person_expires", "person_expires", "person_expired"]);
   assert.equal(await db.value("SELECT count(*) FROM verification WHERE status = 'expired'"), 2);
+});
+
+test("wer nie mehr kam, bekommt nur die Mails zum Löschen und nicht auch die zur Bestätigung", async () => {
+  await newServer();
+  await addMember("p1", { verified: true });
+  await lastSeen("p1", 0);
+  advanceClock({ days: 698 });
+  await nights(31);
+  assert.deepEqual(await mails(), ["account_unused", "account_unused"]);
+  await nights(1);
+  assert.deepEqual(await members(), []);
+});
+
+test("läuft die Bestätigung ab, während das Löschen schon angekündigt ist, geschieht es still", async () => {
+  await newServer();
+  await addMember("p1", { verified: true });
+  await db.batch([
+    ["UPDATE member SET unused_mails = 1, unused_mailed_on = ?, last_seen_on = ?", clock.day(), clock.day()],
+    ["UPDATE verification SET expires_at = ?", clock.now()],
+  ]);
+  await night();
+  assert.deepEqual([await db.value("SELECT status FROM verification"), await mails()], ["expired", []]);
 });
 
 test("Belege: Adressen bleiben höchstens 30 Tage, ein Nein ein Jahr", async () => {
@@ -125,9 +154,6 @@ test("Ereignisse nach zwölf Monaten, die Adresse einer Einladung nach ihrem Abl
 });
 
 // ---- Unbenutzte Konten ----------------------------------------------------------------------------------------------------------------------
-
-const lastSeen = (id, days) => db.run("UPDATE member SET last_seen_on = ? WHERE id = ?", clock.plus({ days: -days }).slice(0, 10), id);
-const members = async () => (await db.all("SELECT id FROM member ORDER BY id")).map((row) => row.id);
 
 test("24 Monate ohne Besuch: zwei Mails, dann ist das Konto weg", async () => {
   const server = await newServer();

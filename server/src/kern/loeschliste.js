@@ -57,27 +57,52 @@ const READABLE = {
   factor_removed: (since) => db.all(FROM_LOG, "account.reset_factors", since),
 };
 
-// Steht etwas auf der Liste und ist in der Hauptdatenbank trotzdem wieder da, wurde eine Sicherung zurückgespielt, ohne die Liste anzuwenden.
+// Rückgängig gemacht, und das Streichen hier ging schief. Das Protokoll weiss, was zuletzt galt.
+const UNDONE = { blocked: "account.unblock", hidden: "account.show", revoked: "account.confirm" };
+
+// Steht etwas auf der Liste und ist in der Hauptdatenbank trotzdem wieder da, wurde eine Sicherung zurückgespielt, ohne die Liste anzuwenden. Es zählt nur,
+// was älter ist als der Eintrag. Was jemand seither neu eingereicht, freigegeben oder eingerichtet hat, darf da sein.
 const BACK_AGAIN = {
-  erased: `SELECT 1 FROM entry JOIN member m ON m.id = subject UNION ALL SELECT 1 FROM entry JOIN document d ON d.id = subject
-           UNION ALL SELECT 1 FROM entry JOIN note n ON n.id = subject AND n.deleted_at IS NULL`,
-  blocked: "SELECT 1 FROM entry JOIN member m ON m.id = subject AND m.status = 'active'",
-  team_ended: "SELECT 1 FROM entry JOIN member m ON m.id = subject AND m.role = 'team'",
-  factor_removed: `SELECT 1 FROM entry JOIN auth_passkey p ON p.id = subject OR (p.userId = subject AND p.createdAt < at)
-                   UNION ALL SELECT 1 FROM entry JOIN auth_totp t ON t.id = subject OR (t.userId = subject AND t.createdAt < at)`,
-  password_gone: "SELECT 1 FROM entry JOIN auth_account a ON a.userId = subject AND a.updatedAt < at",
+  erased: `SELECT gone_id FROM entry JOIN member m ON m.id = gone_id UNION SELECT gone_id FROM entry JOIN document d ON d.id = gone_id
+           UNION SELECT gone_id FROM entry JOIN note n ON n.id = gone_id AND n.deleted_at IS NULL UNION SELECT gone_id FROM entry JOIN ticket t ON t.id = gone_id`,
+  editions_erased: "SELECT gone_id FROM entry WHERE EXISTS (SELECT 1 FROM edition e WHERE e.document_id = gone_id AND e.submitted_at <= gone_at)",
+  hidden: `SELECT gone_id FROM entry JOIN profile p ON p.member_id = gone_id AND p.hidden_at IS NULL UNION SELECT gone_id FROM entry WHERE EXISTS (
+             SELECT 1 FROM edition e WHERE e.document_id = gone_id AND e.state = 'public' AND e.published_at <= gone_at AND coalesce(e.decided_at, '') <= gone_at)`,
+  withdrawn: `SELECT gone_id FROM entry WHERE EXISTS (
+                SELECT 1 FROM edition e WHERE e.document_id = gone_id AND e.state = 'public' AND e.withdrawn_at IS NULL AND e.published_at <= gone_at)`,
+  blocked: "SELECT gone_id FROM entry JOIN member m ON m.id = gone_id AND m.status = 'active'",
+  team_ended: "SELECT gone_id FROM entry JOIN member m ON m.id = gone_id AND m.role = 'team'",
+  revoked: `SELECT gone_id FROM entry WHERE EXISTS (
+              SELECT 1 FROM verification v WHERE v.member_id = gone_id AND v.status IN ('confirmed', 'expired') AND v.decided_at <= gone_at)`,
+  // Der Entscheid steht im Protokoll, kurz bevor der Eintrag hier entsteht. Fehlt er dort, gilt wieder der alte Name
+  renamed: `SELECT gone_id FROM entry WHERE EXISTS (
+              SELECT 1 FROM verification v WHERE v.member_id = gone_id AND v.status IN ('confirmed', 'expired') AND v.decided_at <= gone_at)
+            AND NOT EXISTS (SELECT 1 FROM audit_log a WHERE a.object = 'konto:' || gone_id AND a.action = 'account.rename'
+                            AND a.at >= strftime('%Y-%m-%dT%H:%M:%fZ', gone_at, '-5 minutes'))`,
+  factor_removed: `SELECT gone_id FROM entry JOIN auth_passkey p ON p.id = gone_id OR (p.userId = gone_id AND p.createdAt < gone_at)
+                   UNION SELECT gone_id FROM entry JOIN auth_totp t ON t.id = gone_id OR (t.userId = gone_id AND t.createdAt < gone_at)`,
+  password_gone: "SELECT gone_id FROM entry JOIN auth_account a ON a.userId = gone_id AND a.updatedAt < gone_at",
+  codes_gone: `SELECT gone_id FROM entry WHERE EXISTS (SELECT 1 FROM recovery_code r WHERE r.created_at < gone_at
+                 AND (r.member_id = gone_id OR (r.member_id || '#' || r.number = gone_id AND r.used_at IS NULL)))`,
 };
-const ENTRIES = "WITH entry AS (SELECT value ->> 'subject' AS subject, value ->> 'at' AS at FROM json_each(?))";
+const ENTRIES = "WITH entry AS (SELECT value ->> 'subject' AS gone_id, value ->> 'at' AS gone_at FROM json_each(?))";
 
 /** Alle Einträge einer Art, der älteste zuerst. */
 export const goneEntries = (what) => secondDb.all("SELECT subject, at FROM stop_list WHERE what = ? ORDER BY at, subject", what);
 
 /**
- * Der nächtliche Vergleich: trägt nach, was in der Hauptdatenbank steht und hier fehlt, und streicht, was älter ist als jede Sicherung. Er nimmt nie
- * etwas anderes weg. Meldet einen Fehler, wenn Gelöschtes oder Gesperrtes wieder da ist, dann steht es in der Verwaltung.
+ * Der nächtliche Vergleich: trägt nach, was in der Hauptdatenbank steht und hier fehlt, und streicht, was älter ist als jede Sicherung oder was laut
+ * Protokoll nicht mehr gilt. Er nimmt nie etwas anderes weg. Meldet einen Fehler, wenn etwas von der Liste wieder da ist, dann steht es in der Verwaltung.
  */
 export async function compareLists() {
   const since = clock.plus({ days: -KEEP_DAYS });
+  for (const [what, action] of Object.entries(UNDONE)) {
+    const rows = await db.all(FROM_LOG, action, since);
+    for (let i = 0; i < rows.length; i += 50)
+      await secondDb.batch(
+        rows.slice(i, i + 50).map(({ subject, at }) => ["DELETE FROM stop_list WHERE subject = ? AND what = ? AND at < ?", subject, what, at]),
+      );
+  }
   for (const [what, read] of Object.entries(READABLE)) {
     const rows = await read(since);
     for (let i = 0; i < rows.length; i += 50) await secondDb.batch(rows.slice(i, i + 50).map(({ subject, at }) => remember(subject, what, at)));

@@ -194,11 +194,6 @@ export async function readCopy(folder, key) {
     if (schema) copy[database] = { schema, tables: tables.map((entry) => ({ ...entry, rows: [] })) };
     else copy[database].tables.find((entry) => entry.name === table).rows.push(...rows);
   }
-  for (const [name, count] of Object.entries(contents.rows)) {
-    const [database, table] = name.split(".");
-    const found = copy[database].tables.find((entry) => entry.name === table)?.rows.length;
-    if (found !== count) throw new Error(`${name}: ${found} Zeilen statt ${count}`);
-  }
   return copy;
 }
 

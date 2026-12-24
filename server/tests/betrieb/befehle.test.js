@@ -1,7 +1,7 @@
 // Die Befehle für den Betrieb, so wie ein Mensch sie eintippt.
 
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -9,10 +9,10 @@ import { COMMANDS, run } from "../../betrieb/befehl.js";
 import { settingsOf } from "../../betrieb/verbinden.js";
 import { rememberGone } from "../../src/kern/loeschliste.js";
 import { newKeyPair, secretKey, writeCopy } from "../../src/kern/sicherung.js";
+import { decidePerson, OPERATOR } from "../../src/konten/entscheide.js";
 import { setOutside } from "../../src/plattform/abruf.js";
 import { clock, db, secondDb } from "../../src/plattform/index.js";
 import { openSqlite, sqliteDriver } from "../../src/plattform/sqlite.js";
-import { advanceClock } from "../../src/plattform/uhr.js";
 import { seed } from "../../werkzeuge/beispiele.js";
 import { addMember, signIn } from "../hilfe/anmeldung.js";
 import { begin, lastMail } from "../hilfe/konto.js";
@@ -93,6 +93,18 @@ test("über Konten entscheidet der Befehl nur den Zugang, mit Grund und im Proto
     "befehl | account.end_sessions | zur Sicherheit",
     "befehl | account.reset_factors | Gerät verloren, am Telefon erkannt",
   ]);
+});
+
+test("eine Person bestätigen oder ihren Namen ändern kann kein Befehl, das tut immer ein Mensch im Team", async () => {
+  await newServer();
+  await addMember("p1", { verified: true });
+  for (const decision of ["confirm", "approve", "reject", "revoke", "hide", "show", "text_ok"])
+    await assert.rejects(decidePerson("p1", { decision, reason: "x", rule: "R-1" }, OPERATOR), { code: "not_allowed" }, decision);
+  await assert.rejects(
+    decidePerson("p1", { decision: "block", reason: "x" }, { id: "befehl" }),
+    { code: "not_allowed" },
+    "der Name allein genügt nicht",
+  );
 });
 
 test("die Anmeldung schliessen und wieder öffnen, auch wenn das Team draussen ist", async () => {
@@ -272,10 +284,8 @@ test("der Speicher: anlegen, sperren, und der Befehl versucht selbst zu löschen
   assert.match((await enter(set({ leaky: true }))).text, /darf nicht sein/);
 });
 
-test("die Adresse des Speichers und die öffentlichen Schlüssel kommen aus wrangler.jsonc", () => {
-  for (const where of ["echt", "test"]) assert.ok(settingsOf(where).vars.OPENAHV_ADRESSEN, where);
-  assert.ok(existsSync(new URL("../../betrieb/README.md", import.meta.url)));
+test("jede Umgebung hat ihre eigene Adresse, und jeder Befehl steht in der Anleitung", () => {
+  assert.notEqual(settingsOf("echt").vars.OPENAHV_ADRESSEN, settingsOf("test").vars.OPENAHV_ADRESSEN);
   const guide = readFileSync(new URL("../../betrieb/README.md", import.meta.url), "utf8");
   for (const name of Object.keys(COMMANDS)) assert.ok(guide.includes(name), `${name} fehlt in betrieb/README.md`);
-  advanceClock({ days: 0 });
 });
