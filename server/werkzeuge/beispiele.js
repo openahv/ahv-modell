@@ -42,16 +42,44 @@ const account = ({ id, name, role, blocked = false }, person = PEOPLE.find((entr
   ],
 ];
 
+// Der Weg passt zum Satz. Sonst stünde auf /konto unter «Mail Ihrer Organisation» etwas über ORCID
+const wayOf = (line) =>
+  line.includes("Mail-Adresse")
+    ? ["org_email", null]
+    : line.includes("ORCID")
+      ? ["back_link", "orcid"]
+      : line.includes("Webseite")
+        ? ["back_link", "org_page"]
+        : ["call", null];
+
 const confirmed = ({ id, name, verification }) => [
-  `INSERT INTO verification (id, member_id, method, strength, status, confirmed_name, public_label, requested_at, decided_at, decided_by, expires_at)
-   VALUES (?, ?, 'org_email', 'strong', 'confirmed', ?, ?, ?, ?, 'beispiel-team', ?)`,
+  `INSERT INTO verification (id, member_id, method, place, strength, status, confirmed_name, public_label, requested_at, decided_at, decided_by, expires_at)
+   VALUES (?, ?, ?, ?, 'strong', 'confirmed', ?, ?, ?, ?, 'beispiel-team', ?)`,
   random.id(),
   id,
+  ...wayOf(verification),
   name,
   verification,
   STARTED,
   STARTED,
   clock.plus({ days: 730 }, STARTED),
+];
+
+// Diese Person hat alles eingerichtet. Benutzen lässt sich davon nichts, denn die Werte passen zu keinem Passwort und zu keiner App.
+const everyFactor = (id) => [
+  [
+    "INSERT INTO auth_account (id, accountId, providerId, userId, password, createdAt, updatedAt) VALUES (?1, ?2, 'credential', ?2, '$argon2id$v=19$m=19456,t=2,p=1$', ?3, ?3)",
+    random.id(),
+    id,
+    STARTED,
+  ],
+  ["INSERT INTO auth_totp (id, secret, userId, verified, createdAt) VALUES (?, '', ?, 1, ?)", random.id(), id, STARTED],
+  ...Array.from({ length: 10 }, (_, index) => [
+    "INSERT INTO recovery_code (member_id, number, code_hash, created_at, kept) VALUES (?, ?, '$argon2id$v=19$m=19456,t=2,p=1$', ?, 1)",
+    id,
+    index + 1,
+    STARTED,
+  ]),
 ];
 
 async function publish(proposal, author) {
@@ -147,9 +175,11 @@ export async function seed() {
   await db.batch([
     ...ACCOUNTS.flatMap((entry) => account(entry)),
     ...PEOPLE.map(confirmed),
+    ...everyFactor("beispiel-g"),
     [
-      "INSERT INTO verification (id, member_id, method, strength, status, confirmed_name, requested_at) VALUES (?, 'beispiel-h', 'call', 'strong', 'pending', 'Beispielperson H', ?)",
+      "INSERT INTO verification (id, member_id, method, strength, status, requested_at, submitted_at) VALUES (?, 'beispiel-h', 'call', 'strong', 'pending', ?, ?)",
       random.id(),
+      STARTED,
       STARTED,
     ],
   ]);

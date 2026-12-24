@@ -86,8 +86,6 @@ traeger.2030_2050: "2030 bis 2050"
 traeger.2051_2070: "2051 bis 2070"
 
 # --- VORLÄUFIG: Sätze der vorläufigen Nahtstellen. Wer seine Nahtstelle baut, legt die Sätze in die eigene Datei und löscht sie hier ---
-frisch.code: "Code aus Ihrer App"
-frisch.weiter: "Weiter"
 freigabe.knopf: "Zahlen ablegen und freigeben"
 freigabe.fertig: "Freigegeben"
 einreichen.zusammenfassung: "In einem oder zwei Sätzen"

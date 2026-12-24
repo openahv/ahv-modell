@@ -39,8 +39,8 @@ CREATE TABLE mail_queue (
 ) STRICT;
 CREATE INDEX mail_queue_next ON mail_queue (next_try_at);
 
--- Lief die nächtliche Aufgabe? Steht in der Verwaltung («Letzte Sicherung heute 03.12 Uhr»). «sicherung» meldet der kleine Rechner selbst
--- (POST /operations/backup). Fehlt die Meldung 36 Stunden, geht eine Mail ans Team.
+-- Lief die Aufgabe? Steht in der Verwaltung («Letzte Sicherung heute 03.12 Uhr»). Bei «sicherung» zählt, wann die letzte vollständige Kopie beim
+-- zweiten Anbieter lag. Ist das mehr als 36 Stunden her, geht jeden Tag eine Mail ans Team.
 CREATE TABLE job_run (
   name               TEXT PRIMARY KEY,                        -- «sicherung», «aufraeumen», «fristen», «ki-pruefung»
   last_ok_at         TEXT,

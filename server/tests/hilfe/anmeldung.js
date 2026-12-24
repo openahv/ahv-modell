@@ -1,8 +1,10 @@
-// VORLÄUFIG, gehört dem Baustein «konten»: legt ein Konto und eine Sitzung direkt in der Datenbank an. Sobald es die echte Anmeldung gibt, ersetzt er
-// den Inhalt, damit alle Tests mit echten Sitzungen laufen. Die zwei Funktionen und ihre Angaben bleiben.
+// Konten und Sitzungen für Tests. Die Sitzung legt dieselbe Funktion an wie im Betrieb. Wer den ganzen Weg gehen will, vom Code in der Mail bis zum
+// Passkey, nimmt konto.js.
 
+import { openSession } from "../../src/konten/bibliothek.js";
 import { clock, db, random } from "../../src/plattform/index.js";
-import { COOKIE } from "../../src/kern/index.js";
+import { COOKIE, signed } from "../../src/kern/sitzung.js";
+import { ORIGIN } from "./server.js";
 
 /**
  * Legt ein Konto an. Der Name beginnt immer mit «Beispielperson».
@@ -25,10 +27,12 @@ export async function addMember(id, { role = "member", status = "active", verifi
     ],
     ["INSERT INTO consent (id, member_id, purpose, text_version, given_at) VALUES (?, ?, 'account', '2027-01', ?)", random.id(), id, now],
     factor === "passkey" && [
-      "INSERT INTO auth_passkey (id, publicKey, userId, credentialID, counter, deviceType, backedUp) VALUES (?, 'test', ?, ?, 0, 'singleDevice', 0)",
+      `INSERT INTO auth_passkey (id, name, publicKey, userId, credentialID, counter, deviceType, backedUp, createdAt)
+       VALUES (?, 'Beispielgerät', 'test', ?, ?, 0, 'singleDevice', 0, ?)`,
       random.id(),
       id,
       random.id(),
+      now,
     ],
     verified && [
       `INSERT INTO verification (id, member_id, method, strength, status, confirmed_name, public_label, requested_at, decided_at, decided_by, expires_at)
@@ -46,22 +50,13 @@ export async function addMember(id, { role = "member", status = "active", verifi
 }
 
 /**
- * Meldet ein Konto an und gibt den Wert der Kopfzeile Cookie zurück.
+ * Meldet ein Konto an und gibt den Wert der Kopfzeile Cookie zurück. Die Sitzung gilt so lange wie im Betrieb, im Team also eine Stunde ohne Nutzung.
  * @param {string} id
- * @param {{ full?: boolean, fresh?: boolean }} [more] full: false ist der erste Schritt ohne zweiten Faktor, fresh: false heisst, er ist älter als zehn Minuten
+ * @param {{ full?: boolean, fresh?: boolean, ownDevice?: boolean }} [more] full: false ist der erste Schritt ohne zweiten Faktor, fresh: false heisst,
+ *   er ist älter als zehn Minuten, ownDevice: false ist ein fremdes Gerät
  */
-export async function signIn(id, { full = true, fresh = true } = {}) {
-  const token = random.token();
-  const now = clock.now();
-  await db.run(
-    "INSERT INTO auth_session (id, expiresAt, token, createdAt, updatedAt, userId, factorAt) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    random.id(),
-    clock.plus({ days: 7 }),
-    token,
-    now,
-    now,
-    id,
-    full ? (fresh ? now : clock.plus({ minutes: -11 })) : null,
-  );
-  return `${COOKIE}=${token}`;
+export async function signIn(id, { full = true, fresh = true, ownDevice = true } = {}) {
+  const session = await openSession(ORIGIN, id, { factor: full, device: "Testgerät", ownDevice });
+  if (full && !fresh) await db.run("UPDATE auth_session SET factorAt = ? WHERE id = ?", clock.plus({ minutes: -11 }), session.id);
+  return `${COOKIE}=${await signed(session.token)}`;
 }

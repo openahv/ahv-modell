@@ -15,13 +15,19 @@
     "test:workerd": "node --disable-warning=ExperimentalWarning tests/werk/in-workerd.js",
     "test:seiten": "node tests/browser/seiten-oeffnen.js",
     "test:gegenprobe": "node --disable-warning=ExperimentalWarning tests/datenmodell/gegenprobe.js",
+    "test:fehler": "node tests/gegenprobe/starten.js",
     "erzeugen": "node werkzeuge/schnittstelle.js",
+    "befehl": "node --disable-warning=ExperimentalWarning betrieb/befehl.js",
     "ausliefern": "node werkzeuge/ausliefern.js",
     "pruefen": "biome check . ../web/static/js/plattform",
     "ordnen": "biome check --write . ../web/static/js/plattform"
   },
   "dependencies": {
-    "altcha-lib": "2.10.0"
+    "@better-auth/passkey": "1.7.30",
+    "altcha-lib": "2.10.0",
+    "argon2id": "1.0.1",
+    "better-auth": "1.7.30",
+    "jose": "6.3.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

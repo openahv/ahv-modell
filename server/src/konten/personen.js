@@ -1,8 +1,8 @@
-// VORLÄUFIG, gehört dem Baustein «konten». Namen und Bedeutung bleiben, der Inhalt wird vollständig.
-// Andere Bausteine greifen nie selbst in member, profile, verification oder consent. Dafür gibt es diese Funktionen.
+// Was andere Bausteine über Personen wissen oder tun dürfen. Sie greifen nie selbst in member, profile, verification oder consent.
 
-import { clock, db, random } from "../plattform/index.js";
-import { ApiError } from "../rahmen/fehler.js";
+import { NO_MAIL } from "../kern/loeschliste.js";
+import { db, random } from "../plattform/index.js";
+import { checkWording, consentStep } from "./einwilligung.js";
 
 /**
  * Name, Tätigkeit, «spricht für» und Interessen, wie sie jetzt bestätigt sind. So frieren sie mit einer Fassung ein.
@@ -22,9 +22,11 @@ export async function authorDetails(memberId) {
 
 /**
  * Hält das ausdrückliche Ja zum Veröffentlichen fest. Gibt die Kennung und den Schritt zurück, der ins Bündel mit der Fassung gehört.
+ * Wirft «consent_missing», wenn das Ja nicht zum heutigen Wortlaut gehört.
  * @returns {Promise<{ id: string, step: null | [string, ...unknown[]] }>} step null: Das Ja zu diesem Dokument und Wortlaut gibt es schon
  */
 export async function giveConsent(memberId, documentId, textVersion) {
+  checkWording("publish", textVersion);
   const known = await db.value(
     "SELECT id FROM consent WHERE member_id = ? AND purpose = 'publish' AND object = ? AND text_version = ? AND withdrawn_at IS NULL",
     memberId,
@@ -33,24 +35,15 @@ export async function giveConsent(memberId, documentId, textVersion) {
   );
   if (known) return { id: known, step: null };
   const id = random.id();
-  return {
-    id,
-    step: [
-      "INSERT INTO consent (id, member_id, purpose, object, text_version, given_at) VALUES (?, ?, 'publish', ?, ?, ?)",
-      id,
-      memberId,
-      documentId,
-      textVersion,
-      clock.now(),
-    ],
-  };
+  return { id, step: consentStep({ id, memberId, purpose: "publish", object: documentId, textVersion }) };
 }
 
 /** Personen nach Name oder Adresse des Profils, für die Verwaltung. Nie nach Mail. Höchstens 50. */
 export async function findPeople(text) {
   // instr() statt LIKE, denn D1 nimmt dort höchstens 50 Bytes an
   return db.all(
-    `SELECT m.id, p.display_name AS name, p.handle, m.status FROM member m JOIN profile p ON p.member_id = m.id
+    `SELECT m.id, p.display_name AS name, p.handle, m.status, (SELECT v.public_label FROM verification v WHERE v.member_id = m.id AND v.status = 'confirmed' LIMIT 1) AS verification
+     FROM member m JOIN profile p ON p.member_id = m.id
      WHERE instr(lower(p.display_name), lower(?)) > 0 OR instr(p.handle, lower(?)) > 0 ORDER BY p.display_name LIMIT 50`,
     text,
     text,
@@ -58,16 +51,12 @@ export async function findPeople(text) {
 }
 
 /** Mail-Adresse eines Kontos. Nur für den Versand von Mails, nie für eine Antwort des Servers. Null, wenn es das Konto nicht mehr gibt. */
-export const contactOf = (memberId) => db.value("SELECT email FROM auth_user WHERE id = ?", memberId);
-
-/**
- * Jeder Entscheid des Teams über ein Konto, eine Bestätigung oder ein Profil. Prüft selbst, dass niemand über sich entscheidet, schreibt ins Protokoll
- * und in die Löschliste.
- * @param {string} id member.id
- * @param {object} decision Form Decision: confirm, reject, revoke, approve, hide, show, block, unblock, end_sessions, reset_factors, text_ok
- * @param {{ id: string }} by wer entscheidet
- */
-export async function decidePerson(id, decision, by) {
-  if (id === by.id) throw new ApiError("not_allowed");
-  throw new ApiError("unavailable", { headers: { "X-Kommt-Noch": `decidePerson ${decision.decision}` } });
+export async function contactOf(memberId) {
+  const email = await db.value("SELECT email FROM auth_user WHERE id = ?", memberId);
+  return email?.endsWith(NO_MAIL) ? null : email;
 }
+
+/** Gehört dieses Konto zum Team? Nur für den Versand von Mails. Was jemand darf, sagt may(). */
+export const isTeam = async (memberId) => (await db.value("SELECT 1 FROM member WHERE id = ? AND role = 'team'", memberId)) === 1;
+
+export { decidePerson } from "./entscheide.js";

@@ -1,29 +1,36 @@
-// VORLÄUFIG (129): fragt nur nach dem Code der App. Die endgültige Fassung bietet zuerst den Passkey an.
+// Vor heiklen Schritten zeigt die Person nochmals, dass sie es ist. api.js ruft es auf, wenn der Server «fresh_factor_needed» sagt, und sendet danach
+// dieselbe Anfrage nochmals. Zuerst kommt der Weg, den die Person eingerichtet hat, bei beiden der Passkey.
 
 import { call } from "../api.js";
-import { el, field, onSubmit, openDialog, ready } from "../bausteine.js";
+import { el, openDialog, ready } from "../bausteine.js";
+import { textsOf } from "../texte.js";
+import { canPasskey, showPasskey } from "./passkey.js";
+import { codeField, formOf, withDevice } from "./teile.js";
 
-/**
- * Lässt die Person nochmals zeigen, dass sie es ist. api.js ruft es auf, wenn der Server «fresh_factor_needed» sagt.
- * @returns {Promise<boolean>} false: Die Person hat abgebrochen
- */
+/** @returns {Promise<boolean>} false: Die Person hat abgebrochen */
 export async function freshFactor() {
-  const t = await ready();
+  await ready();
+  const t = await textsOf("konten");
+  // Ein gesperrtes Konto darf seine Liste nicht lesen, seine Daten aber herunterladen. Dann stehen beide Wege da.
+  const factors = await call("GET", "/account/factors").catch(() => ({ passkeys: [null], app: true }));
   return new Promise((resolve) => {
-    let done = false;
-    const code = el("input", { inputmode: "numeric", autocomplete: "one-time-code", maxlength: 6 });
-    const form = el(
-      "form",
-      {},
-      field(t("frisch.code"), code, { name: "code" }),
-      el("div", { class: "p-buttons" }, el("button", { type: "submit", class: "knopf" }, t("frisch.weiter"))),
-    );
-    onSubmit(form, async () => {
-      await call("POST", "/session/refresh", { code: code.value.trim() });
-      done = true;
+    let shown = false;
+    const refresh = async (proof) => {
+      await call("POST", "/session/refresh", proof);
+      shown = true;
       dialog.close();
-    });
-    const dialog = openDialog(t("fehler.fresh_factor_needed"), form, { keep: true, onClose: () => resolve(done) });
-    code.focus();
+    };
+    const device =
+      factors.passkeys.length > 0 && canPasskey()
+        ? formOf(null, t("anmelden.passkey"), (form) => withDevice(t, form, async () => refresh({ response: await showPasskey() })))
+        : null;
+    const code = codeField(t("app.code"), { hint: t("app.code_hinweis") });
+    const app = factors.app ? formOf(code.node, t("schritt.weiter"), () => refresh({ code: code.read() })) : null;
+    const dialog = openDialog(
+      t("frisch.titel"),
+      [el("p", {}, t("frisch.text")), device, device && app ? el("p", { class: "p-or" }, t("anmelden.oder")) : null, app],
+      { keep: true, onClose: () => resolve(shown) },
+    );
+    (device?.querySelector("button") ?? code.input).focus();
   });
 }

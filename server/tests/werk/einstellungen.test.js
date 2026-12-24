@@ -1,6 +1,7 @@
 // Keine Vorschau und keine alte Fassung zeigt je echte Daten. Das hängt an ein paar Zeilen in wrangler.jsonc.
 
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { readConfig } from "./einstellungen.js";
 
@@ -40,8 +41,29 @@ test("niemand schaltet die Plattform hier ein, das steht nur in web/site.yaml", 
 
 test("kein geheimer Wert steht in der Datei, nur welche es braucht", () => {
   const text = JSON.stringify(config);
-  assert.deepEqual(config.secrets.required, ["OPENAHV_GEHEIMNIS", "OPENAHV_SICHERUNG"]);
+  const always = ["OPENAHV_GEHEIMNIS", "OPENAHV_POSTFACH_KENNWORT"];
+  assert.deepEqual(config.secrets.required, [...always, "OPENAHV_ABLAGE_KENNUNG", "OPENAHV_ABLAGE_SCHLUESSEL"]);
+  assert.deepEqual(config.env.test.secrets.required, always);
   assert.doesNotMatch(text, /[0-9a-f]{32}|[A-Za-z0-9_-]{40,}/);
+});
+
+test("jeder Wert, den es braucht, steht in der Anleitung für den Betrieb", () => {
+  const guide = readFileSync(new URL("../../betrieb/README.md", import.meta.url), "utf8");
+  const names = [...config.secrets.required, "OPENAHV_ABLAGE", "OPENAHV_KOPIE_FUER"];
+  for (const name of names) assert.ok(guide.includes(`\`${name}\``), name);
+  for (const name of ["OPENAHV_MAILSERVER", "OPENAHV_POSTFACH"]) assert.equal(config.vars[name], config.env.test.vars[name], name);
+  assert.equal(config.env.test.vars.OPENAHV_ABLAGE, "keine");
+  assert.notEqual(config.vars.OPENAHV_ABLAGE, "keine", "auf der echten Seite soll der Alarm kommen, bis es eine Sicherung gibt");
+});
+
+test("was der Server liest, steht in beiden Umgebungen, sonst fiele es erst nachts auf", () => {
+  const root = new URL("../../src/", import.meta.url);
+  const files = readdirSync(root, { recursive: true }).filter((name) => name.endsWith(".js"));
+  const source = files.map((name) => readFileSync(new URL(name.replaceAll("\\", "/"), root), "utf8")).join("\n");
+  const used = [...new Set(source.match(/OPENAHV_[A-Z_]+/g))].sort();
+  const given = (place, ...more) => [...Object.keys(place.vars), ...place.secrets.required, "OPENAHV_PLATTFORM", "OPENAHV_STUFE", ...more].sort();
+  assert.deepEqual(used, given(config));
+  assert.deepEqual(used, given(config.env.test, "OPENAHV_ABLAGE_KENNUNG", "OPENAHV_ABLAGE_SCHLUESSEL"), "dort gibt es keine Kopie");
 });
 
 test("nur diese Wege starten den Server, und Cloudflare hält zu keiner Anfrage die Adresse fest", () => {

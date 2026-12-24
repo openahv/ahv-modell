@@ -4,6 +4,8 @@
 //   npm run ausliefern -- test --stufe 2    die geschützte Testumgebung, dort ist die Plattform immer an
 //   npm run ausliefern                      die echte Seite, mit Schalter und Stufe aus web/site.yaml
 //
+// Zuerst bringt es die Tabellen beider Datenbanken auf den neusten Stand, dann kommt der Server. Umgekehrt träfe neuer Code auf alte Tabellen.
+//
 // Schalter und Stufe gelten für die gebaute Seite und für den Server. Damit nie das eine offen ist und das andere zu, liest dieses Werkzeug beide
 // an derselben Stelle und liefert nur aus, was dazu passt.
 
@@ -17,15 +19,16 @@ import { parse } from "yaml";
 
 const NOT_YET = /^0{8}-/; // Kennung einer Datenbank, die es noch nicht gibt
 const PREVIEW = /^(?:attrappe|vorschau|beispiele)\b/; // der nachgestellte Server und die erfundenen Personen
+const NEEDED = ["OPENAHV_MAILSERVER", "OPENAHV_POSTFACH", "OPENAHV_ABLAGE", "OPENAHV_KOPIE_FUER"]; // ohne sie gibt es keine Codes und keine Sicherung
 
 /**
  * Was ausgeliefert würde und was dagegen spricht.
- * @param {{ target: "echt" | "test", stage?: string, site: object, page: string | null, scripts: string[], stand: object | null, head: string, changed: boolean, databases: { database_id: string }[], address: string }} facts
+ * @param {{ target: "echt" | "test", stage?: string, site: object, page: string | null, scripts: string[], stand: object | null, head: string, changed: boolean, databases: { database_id: string }[], vars: Record<string, string> }} facts
  *   site: web/site.yaml. page: die gebaute Startseite. scripts: was in js/plattform/ der gebauten Seite liegt. stand: daten/stand.json der gebauten Seite.
- *   head: Commit des Repos. address: unter welcher Adresse der Server antwortet, sie steht auch in seinen Mails
+ *   head: Commit des Repos. vars: aus wrangler.jsonc, darin steht auch, unter welcher Adresse der Server antwortet
  * @returns {{ mode: string, stage: string, problems: string[], missing: string[] }} missing: was erst ein Konto braucht, eine Probe geht trotzdem
  */
-export function planOf({ target, stage, site, page, scripts, stand, head, changed, databases, address }) {
+export function planOf({ target, stage, site, page, scripts, stand, head, changed, databases, vars }) {
   const mode = target === "test" ? "an" : site.plattform;
   const chosen = target === "test" ? (stage ?? "3") : String(site.plattform_stufe);
   const problems = [];
@@ -45,11 +48,21 @@ export function planOf({ target, stage, site, page, scripts, stand, head, change
   }
   if (changed) problems.push("Im Repo liegen Änderungen, die nicht festgehalten sind. Zuerst committen.");
   const named = new URL(site.site_url).host;
+  const address = vars.OPENAHV_ADRESSEN.split(",")[0].trim();
   if (target === "echt" && mode === "an" && named !== address)
     problems.push(`In den Bildern steht ${named} (site_url in web/site.yaml), in den Mails ${address} (OPENAHV_ADRESSEN in server/wrangler.jsonc).`);
   const missing = databases.some((entry) => NOT_YET.test(entry.database_id)) ? ["Die Kennungen der Datenbanken fehlen noch in wrangler.jsonc."] : [];
+  const withoutCopies = vars.OPENAHV_ABLAGE === "keine";
+  if (target === "echt" && mode === "an" && withoutCopies) problems.push("Die echte Seite braucht eine Sicherung. Bei OPENAHV_ABLAGE steht «keine».");
+  const empty = NEEDED.filter((name) => !vars[name] && !(withoutCopies && name === "OPENAHV_KOPIE_FUER"));
+  if (mode === "an" && empty.length)
+    missing.push(`In wrangler.jsonc fehlt noch ein Wert bei ${empty.join(", ")}. Was hineinkommt, steht in betrieb/README.md.`);
   return { mode, stage: chosen, problems, missing };
 }
+
+/** Die Angaben für `wrangler d1 migrations apply`, für beide Datenbanken. */
+export const tablesFor = ({ target, databases }) =>
+  databases.map(({ binding }) => ["d1", "migrations", "apply", binding, "--remote", `--env=${target === "test" ? "test" : ""}`]);
 
 /** Die Angaben für `wrangler deploy`. */
 export const argumentsFor = ({ target, mode, stage, probe }) => [
@@ -90,7 +103,7 @@ function main() {
     head: git("rev-parse", "HEAD"),
     changed: git("status", "--porcelain", "--untracked-files=no") !== "",
     databases,
-    address: vars.OPENAHV_ADRESSEN.split(",")[0].trim(),
+    vars,
   });
   const against = values.probe ? plan.problems : [...plan.problems, ...plan.missing];
   if (against.length) {
@@ -102,12 +115,19 @@ function main() {
     `${probe ? "Probe" : "Ausliefern"}: ${target === "test" ? "Testumgebung" : "echte Seite"}, Plattform «${plan.mode}», Stufe ${plan.stage}`,
   );
   const tool = fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url));
-  const done = spawnSync(process.execPath, [tool, ...argumentsFor({ target, ...plan, probe })], {
-    cwd: fileURLToPath(new URL("../", import.meta.url)),
-    env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
-    stdio: "inherit",
-  });
-  return done.status ?? 1;
+  for (const args of [...(probe ? [] : tablesFor({ target, databases })), argumentsFor({ target, ...plan, probe })]) {
+    const { status } = spawnSync(process.execPath, [tool, ...args], {
+      cwd: fileURLToPath(new URL("../", import.meta.url)),
+      env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
+      // Ohne Eingabe fragt wrangler nichts. Ein Nein zu den Tabellen liesse sonst neuen Code auf alte Tabellen los
+      stdio: ["ignore", "inherit", "inherit"],
+    });
+    if (status !== 0) {
+      console.error(`Abgebrochen bei: wrangler ${args.slice(0, 4).join(" ")}`);
+      return status ?? 1;
+    }
+  }
+  return 0;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) process.exitCode = main();

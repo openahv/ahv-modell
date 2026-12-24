@@ -11,7 +11,7 @@
 //   8. Grenze       aus x-limits
 //   9. Baustein     und danach die Form der Antwort
 
-import { count, isService, may, who } from "../kern/index.js";
+import { count, may, who } from "../kern/index.js";
 import { brake, setup } from "../plattform/index.js";
 import { reasonOf } from "../plattform/aufgaben.js";
 import { DbError } from "../plattform/db.js";
@@ -119,7 +119,6 @@ async function readBody(call, request) {
 
 // Eine fremde Webseite kann im Browser einer angemeldeten Person Anfragen auslösen. Sie kann aber weder diese Kopfzeile noch unsere Herkunft setzen.
 function checkOrigin(call, request, url) {
-  if (call.right === "service") return;
   const site = request.headers.get("Sec-Fetch-Site"); // sagt der Browser selbst, ältere schweigen. «none» heisst: von Hand eingetippt
   const fromHere = site === null || site === "same-origin" || (site === "none" && call.method === "GET");
   const meant = call.method === "GET" || (request.headers.get("Origin") === url.origin && request.headers.get("X-OpenAHV") === "1");
@@ -135,10 +134,6 @@ function checkStage(call) {
 export const rightNow = (call) => (call.publicFrom !== null && setup().stage < call.publicFrom ? "member" : call.right);
 
 async function identify(call, request, signIn) {
-  if (call.right === "service") {
-    if (!(await isService(request))) throw new ApiError("not_signed_in");
-    return null;
-  }
   const right = rightNow(call);
   // Ruht die Anmeldung, gibt es keine Sitzung. Wer eine bräuchte, bekommt «Pause» und nicht «bitte anmelden».
   if (!signIn && right !== "visitor") throw new ApiError("paused", { retryAfter: 300 });
