@@ -55,19 +55,46 @@ export const DESK = [
   // ---- Im Voraus gerechnet
   ahead(
     "Ergebnisse von vorher gelten weiter, obwohl ein anderer Regler verstellt ist",
-    "      results.clear();\n      place = null;",
-    "      place = null;",
+    "    results.clear();\n    place = null;",
+    "    place = null;",
     "anderer Regler, gelten",
   ),
-  ahead("wer wartet, muss sich hinten anstellen", " && isFree()) {", ") {", "geht vor"),
-  ahead("ein langsames Gerät rechnet minutenlang voraus", "spent < BUDGET && ", "", "langsamen Gerät"),
+  ahead("wer wartet, muss sich hinten anstellen", " && isFree() && ", " && ", "geht vor"),
+  ahead("ein langsames Gerät rechnet minutenlang voraus", "isSteady : spent < BUDGET", "isSteady : true", "langsamen Gerät"),
   ahead(
     "das Zwischenbild läuft dem Regler voraus",
     "const isOnTheWay = value !== from && (value - from) * (value - place) <= 0;",
     "const isOnTheWay = value !== from;",
     "Bis das genaue",
   ),
-  setting("ein Zwischenbild gilt als fertig", "    if (near) show(near);", "    if (near) show({ ...near, id });", "Bis das genaue"),
+  setting("ein Zwischenbild gilt als fertig", "    if (near) show(moves, near);", "    if (near) show(moves, { ...near, id });", "Bis das genaue"),
+  ahead(
+    "der Lauf rechnet, wo die Hand war, statt wo sie sein wird",
+    "place + ((place - from.value) / taken) * (time - last.time + pace)",
+    "place",
+    "zielt der Lauf",
+  ),
+  ahead(
+    "hält die Hand still, fehlt genau diese Stellung",
+    "    if (isMoving()) wishes.push(place);",
+    "    if (false) wishes.push(place);",
+    "Hand still",
+  ),
+  ahead("beim Ziehen am Jahr rechnet das Modell ins Leere", "(isMoving() ? isSteady : ", "(isMoving() ? true : ", "etwas anderes in derselben Karte"),
+  ahead(
+    "nach dem Ziehen am Jahr folgt die Linie dem Regler nur noch langsam",
+    "    if (isMove) isSteady = isSame;\n",
+    "    if (isMove) isSteady &&= isSame;\n",
+    "etwas anderes in derselben Karte",
+  ),
+  setting("beim Ziehen fragt jeder Schritt das Modell nochmals", " || ahead.leads(idNow())) return;", ") return;", "zielt der Lauf"),
+  setting(
+    "nach dem Loslassen bleibt die fertige Antwort liegen",
+    "if (runs.moving() || ahead.get(idNow())) showReady();",
+    "if (runs.moving()) showReady();",
+    "kaum losgelassen",
+  ),
+  ahead("wer die Karte schliesst und wieder öffnet, wartet nochmals", "    if (today === around) return true;\n", "", "wieder geöffnet"),
   // ---- Absturz, zurück zur letzten Einstellung, Fokus
   crash("nach einem Absturz wartet die Seite ewig", "  kernel?.end();\n", "  kernel?.worker?.terminate();\n", "mitten im Rechnen"),
   {

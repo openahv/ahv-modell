@@ -328,8 +328,7 @@ test("ein feiner Regler: Bis das genaue Ergebnis da ist, steht das letzte auf de
   assert.deepEqual([drawn.includes("lauf"), setting.isCurrent, setting.state.result.of], [true, false, { immigration: 150_000 }]);
   setting.change("immigration", 149_000, true);
   assert.deepEqual(setting.state.result.of, { immigration: 150_000 }, "zurück um ein Weniges: 145'000 läge schon hinter dem Regler");
-  await answer(kernel);
-  await answer(kernel);
+  await idle(kernel);
   assert.deepEqual(seen(setting), { immigration: 149_000 });
 });
 
@@ -356,6 +355,148 @@ test("zuerst rechnet es gleich daneben, dann grob über den ganzen Regler, und i
     asked.slice(-2).every((value) => value > 21),
     "jetzt geht es nach oben",
   );
+});
+
+/** Ein Rechner mit gestellter Uhr: Jeder Lauf dauert gleich lang, und zwischen den Schritten vergeht Zeit. */
+function newClock(t, kernel, run) {
+  let now = 0;
+  const running = [];
+  t.mock.method(performance, "now", () => now);
+  const asked = [];
+  for (const kind of ["ahead", "rechnen"]) {
+    kernel[kind] = (_scenario, values) =>
+      new Promise((resolve) => {
+        asked.push([kind, structuredClone(values)]);
+        const before = running.at(-1)?.at ?? now; // das Modell rechnet eins nach dem anderen
+        running.push({ at: Math.max(before, now) + run, reply: () => resolve({ ok: true, ms: run, result: { of: structuredClone(values) } }) });
+      });
+  }
+  return {
+    asked,
+    /** Lässt so viel Zeit vergehen, in Schritten von fünf Millisekunden. */
+    async pass(ms) {
+      for (const end = now + ms; now < end; ) {
+        now += 5;
+        t.mock.timers.tick(5);
+        await tick();
+        while (running.length && running[0].at <= now) {
+          running.shift().reply();
+          await tick();
+        }
+      }
+    },
+  };
+}
+
+test("fehlen beim Ziehen Stellungen, zielt der Lauf dorthin, wo der Regler sein wird, und die Linie folgt innert 200 Millisekunden", async (t) => {
+  const { setting, kernel } = open(t, { sliders: { immigration: { min: 0, max: 300, step: 1 } } });
+  const { asked, pass } = newClock(t, kernel, 280);
+  setting.use(kernel);
+  setting.change("immigration", 100);
+  await pass(1000);
+  setting.look("immigration");
+  await pass(350); // sofort losgezogen, im Voraus ist noch fast nichts gerechnet
+  asked.length = 0;
+  const seenAt = [];
+  let time = 0;
+  for (let step = 1; step <= 40; step += 1) {
+    setting.change("immigration", 100 + step, true);
+    for (let part = 0; part < 8; part += 1) {
+      seenAt.push({ time, level: setting.state.result.of.immigration, hand: 100 + step });
+      await pass(10);
+      time += 10;
+    }
+  }
+  assert.ok(
+    seenAt.every(({ level, hand }) => level <= hand),
+    "die Linie läuft der Hand nie voraus",
+  );
+  const delays = Array.from({ length: 36 }, (_, index) => seenAt.find(({ level }) => level >= 101 + index).time - 80 * index);
+  const inTime = delays.filter((delay) => delay <= 200).length / delays.length;
+  assert.ok(inTime >= 0.75, `nur ${Math.round(100 * inTime)} Prozent, die Wartezeiten: ${delays.join(" ")}`);
+  assert.ok(
+    asked.every(([kind]) => kind === "ahead"),
+    "kein Lauf für eine Stellung, an der die Hand schon vorbei ist",
+  );
+});
+
+test("hält die Hand still, ohne loszulassen, kommt das genaue Ergebnis zu dieser Stellung", async (t) => {
+  const { setting, kernel } = open(t, { sliders: { immigration: { min: 0, max: 300, step: 1 } } });
+  const { pass } = newClock(t, kernel, 20);
+  setting.use(kernel);
+  setting.change("immigration", 100);
+  await pass(500);
+  setting.look("immigration");
+  await pass(3000); // alle groben Stellungen liegen bereit
+  // Kurz vor dem Anschlag zielt der Lauf auf 300, und das liegt schon bereit. Nur 298 fehlt.
+  for (const value of [270, 280, 290, 298]) {
+    setting.change("immigration", value, true);
+    await pass(5);
+  }
+  await pass(2000);
+  assert.ok(setting.isMoving);
+  assert.deepEqual(seen(setting), { immigration: 298 });
+});
+
+test("kaum losgelassen, kommt die Antwort zur letzten Stellung: Sie steht sofort da, nicht erst nach dem vollen Lauf", async (t) => {
+  const { setting, kernel } = open(t, { sliders: { immigration: { min: 0, max: 300, step: 1 } } });
+  const { asked, pass } = newClock(t, kernel, 300);
+  setting.use(kernel);
+  setting.change("immigration", 100);
+  setting.look("immigration");
+  await pass(2000);
+  setting.change("immigration", 133, true);
+  await pass(400); // die Hand hält still, und das Modell rechnet 133
+  setting.settle();
+  asked.length = 0;
+  await pass(200);
+  assert.deepEqual(seen(setting), { immigration: 133 });
+  assert.deepEqual(
+    asked.map(([kind]) => kind),
+    ["rechnen"],
+    "der volle Lauf folgt trotzdem",
+  );
+});
+
+test("eine Karte zu und wieder geöffnet: Was bereitlag, gilt noch", async (t) => {
+  const { setting, kernel } = open(t, { sliders: { vat_ahv_standard_rate_points: LAW } });
+  const { asked, pass } = newClock(t, kernel, 20);
+  setting.use(kernel);
+  setting.look("vat_ahv_standard_rate_points");
+  await pass(1000);
+  assert.equal(asked.length, 7);
+  setting.look(null);
+  setting.look("vat_ahv_standard_rate_points");
+  await pass(1000);
+  assert.equal(asked.length, 7);
+});
+
+test("zieht jemand etwas anderes in derselben Karte, zum Beispiel das Jahr, rechnet das Modell nur, was dasteht, und nichts im Voraus", async (t) => {
+  const { setting, kernel } = open(t, { sliders: { vat_ahv_standard_rate_points: { ...LAW, max: 30 } } });
+  const { asked, pass } = newClock(t, kernel, 200);
+  const from = (start, value = 1) => ({ reform: { value, start, per_year: null } });
+  setting.use(kernel);
+  setting.change("vat_ahv_standard_rate_points", from(2030));
+  setting.look("vat_ahv_standard_rate_points");
+  await pass(700);
+  asked.length = 0;
+  for (let year = 2031; year <= 2036; year += 1) {
+    setting.change("vat_ahv_standard_rate_points", from(year), true);
+    await pass(250); // länger als ein Lauf, dazwischen wäre das Modell also frei
+  }
+  assert.deepEqual([...new Set(asked.slice(1).map(([kind]) => kind))], ["rechnen"]);
+  await pass(600);
+  assert.deepEqual(seen(setting), { vat_ahv_standard_rate_points: from(2036) });
+  // Kaum losgelassen und gleich am Regler selbst gezogen: Der volle Lauf ist noch unterwegs, danach zielt wieder jeder Lauf voraus.
+  setting.settle();
+  await pass(130);
+  asked.length = 0;
+  for (const value of [20, 20.5, 21, 21.5, 22]) {
+    setting.change("vat_ahv_standard_rate_points", from(2036, value), true);
+    await pass(100);
+  }
+  assert.ok(asked.length > 0);
+  assert.ok(asked.every(([kind]) => kind === "ahead"));
 });
 
 test("ändert sich ein anderer Regler, gelten die Ergebnisse von vorher nicht mehr", async (t) => {

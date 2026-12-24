@@ -52,6 +52,8 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
 
   const idNow = () => levers.idOf(state);
   const isPlain = () => Object.keys(state.values).length === 0;
+  /** Gehört das Ergebnis zu genau dem, was dasteht? Ohne eigene Einstellung gelten die Zahlen des Szenarios immer. */
+  const isCurrent = () => isPlain() || (state.result !== null && shown === idNow());
   const runs = createRuns({
     core: () => kernel,
     now: () => ({ scenario: state.scenario, values: state.values, need: false }),
@@ -78,9 +80,14 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
     together,
     levelOf,
     isFree: () => asked === 0,
+    isMoving: runs.moving,
     onWork(isWorking) {
       isAhead = isWorking;
       tellMove();
+    },
+    onResult() {
+      if (isCurrent()) return;
+      if (runs.moving() || ahead.get(idNow())) showReady(); // nach dem Loslassen nur noch, was genau dazugehört
     },
   });
   const tellMove = () => {
@@ -123,7 +130,7 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
       clearTimeout(timer);
       dropEffects();
       onDraw("zug");
-      ahead.wake();
+      ahead.wake(true);
       follow();
     } else done(SOON);
   }
@@ -172,29 +179,33 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
   }
 
   // Während des Ziehens: nur der Lauf selbst, oder was schon im Voraus gerechnet ist. Kommt eine Antwort zu spät, zählt sie nicht mehr.
+  function show(move, { result, id, level: at }) {
+    if (isClosed || move < followed) return;
+    followed = move;
+    state.result = result;
+    shown = id;
+    level = at;
+    onDraw("lauf");
+  }
+  /** Zeigt, was zur jetzigen Stellung bereitliegt, oder die fertige Stellung kurz davor. @returns {boolean} ob es genau die jetzige ist */
+  function showReady() {
+    const id = idNow();
+    const known = isPlain() ? null : ahead.get(id);
+    if (isPlain() || known) {
+      show(moves, { result: known, id, level: levelNow() });
+      return true;
+    }
+    const near = ahead.near(level);
+    if (near) show(moves, near);
+    return false;
+  }
   async function follow() {
     if (kernel === null) return;
     moves += 1;
-    const mine = moves;
-    const here = levelNow();
-    const show = ({ result, id, level: at = here }) => {
-      if (isClosed || mine < followed) return;
-      followed = mine;
-      state.result = result;
-      shown = id;
-      level = at;
-      onDraw("lauf");
-    };
-    const id = idNow();
-    const known = ahead.get(id);
-    if (isPlain() || known) {
-      show({ result: isPlain() ? null : known, id });
-      return;
-    }
-    const near = ahead.near(level);
-    if (near) show(near);
+    const [move, here] = [moves, levelNow()];
+    if (showReady() || ahead.leads(idNow())) return; // was noch fehlt, ist schon unterwegs, und onResult zeigt es
     const answer = await first(runs.live);
-    if (answer !== null) show(answer);
+    if (answer !== null) show(move, { ...answer, level: here });
   }
 
   async function calculate() {
@@ -292,9 +303,8 @@ export function openSetting({ draft, levers, model, isWritable, onDraw, onMove =
       else split.add(lead);
       onDraw("neu");
     },
-    /** Gehört das Ergebnis zu genau dem, was dasteht? Ohne eigene Einstellung gelten die Zahlen des Szenarios immer. */
     get isCurrent() {
-      return isPlain() || (state.result !== null && shown === idNow());
+      return isCurrent();
     },
     get isMoving() {
       return runs.moving();
