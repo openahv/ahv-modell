@@ -399,6 +399,9 @@ def visible_texts() -> dict[str, str]:
     shown |= {f"Frage {k}": e["question"] for k, e in content["antworten"]["answers"].items()}
     shown |= {f"begriffe {k}": e["text"] for k, e in content["begriffe"]["terms"].items()}
     shown |= {f"zahlen {k}": e["text"] for k, e in content["zahlen"]["cards"].items()}
+    # The laws stand as they are written. The pages of the offices are told in our own words.
+    offices = read_yaml(WISSEN_DIR / "aussen.yaml")["offices"]
+    shown |= {f"aussen {k}": e["text"] for k, e in offices.items()}
     return shown | {f"faelle {k}": e["text"] for k, e in content["faelle"]["cases"].items()}
 
 

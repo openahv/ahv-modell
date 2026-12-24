@@ -22,6 +22,7 @@ const answer = (id, title, more = {}) => ({
   ...more,
 });
 const line = (from, first, ...labels) => ({ from, first, labels });
+const LAW = "https://www.fedlex.admin.ch/eli/cc/63/837_843_843/de#art_34";
 const FILES = {
   "daten/plattform/texte-gemeinsam.json": texts("gemeinsam"),
   "daten/plattform/texte-fragen.json": texts("fragen"),
@@ -38,12 +39,15 @@ const FILES = {
       place("grenzen.alt", "page", "Alte Zahl", { earlier: true }),
       place("d-2.1", "decision", "D-2.1 Fonds"),
       place("zahl.ausgaben", "number", "Ausgaben der AHV"),
+      place("gesetz.ahvg-34", "law", "Art. 34 AHVG", { link: LAW }),
     ],
-    terms: { fonds: [0, 100, 3, 40], leer: [0, 100], rente: [1, 100], alt: [2, 100], ausgaben: [3, 10, 1, 100] },
+    terms: { fonds: [0, 100, 3, 40], leer: [0, 100], rente: [1, 100], alt: [2, 100], ausgaben: [3, 10, 1, 100], artikel: [5, 100] },
     asking: { wann: [0, 5] },
   },
   "daten/wissen/abc1234/antwort.leer.json": answer("antwort.leer", "Wann ist der Fonds leer?", { calculator: "rechner.html#x=1" }),
-  "daten/wissen/abc1234/antwort.rente.json": answer("antwort.rente", "Wie hoch ist die Rente?"),
+  "daten/wissen/abc1234/antwort.rente.json": answer("antwort.rente", "Wie hoch ist die Rente?", {
+    read: [{ id: "gesetz.ahvg-34", title: "Art. 34 AHVG", page: "Gesetz", link: LAW }],
+  }),
   "daten/wissen/abc1234/zahl.ausgaben.json": {
     id: "zahl.ausgaben",
     kind: "number",
@@ -217,6 +221,17 @@ test("passt nichts genau, sagt es die Ansicht und bietet das Team an", async () 
   assert.equal(host.querySelectorAll(".suche-treffer li").length, 1);
   await view.ask("  ");
   assert.equal(host.querySelector(".q-found").textContent, "");
+});
+
+test("ein Gesetz führt auf die Seite des Bundes, überall wo es vorkommt", async () => {
+  const { host, view } = await open();
+  await view.ask("Rente");
+  assert.equal(host.querySelector(".q-answer a").getAttribute("href"), LAW);
+  await view.ask("Artikel");
+  assert.equal(host.querySelector(".suche-treffer a").getAttribute("href"), LAW);
+  const [hits, status] = [el("div", {}), el("p", {})];
+  await showHits(hits, status, "Artikel");
+  assert.equal(hits.querySelector("a").getAttribute("href"), LAW);
 });
 
 test("was nicht mehr gilt, trägt einen Vermerk", async () => {

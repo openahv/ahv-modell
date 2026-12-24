@@ -73,6 +73,10 @@ laws:
         text:
           - "Abs. 1: Anspruch auf Alters- und Hinterlassenenrenten haben Schweizer Bürger, Ausländer und Staatenlose gemäss den
             nachfolgenden Bestimmungen."
+          - "Abs. 2: Ausländer sowie ihre Hinterlassenen ohne Schweizer Bürgerrecht sind nur rentenberechtigt, solange sie
+            ihren Wohnsitz und gewöhnlichen Aufenthalt … in der Schweiz haben. … Vorbehalten bleiben die besonderen
+            bundesrechtlichen Vorschriften über die Rechtsstellung der Flüchtlinge und der Staatenlosen sowie abweichende
+            internationale Abkommen,"
           - "Abs. 3: Den Ausländern, die ihren Wohnsitz im Ausland haben und mit deren Heimatstaat kein internationales
             Abkommen besteht, sowie ihren Hinterlassenen können die gemäss den Artikeln 5, 6, 8, 10 oder 13 bezahlten Beiträge
             rückvergütet werden."
@@ -291,6 +295,17 @@ laws:
         text:
           - "Abs. 1: Die Beiträge der Nichterwerbstätigen, für die nicht der jährliche Mindestbeitrag von 444 Franken (Art. 10
             Abs. 2 AHVG) vorgesehen ist, bemessen sich aufgrund ihres Vermögens und ihres Renteneinkommens."
+      "39":
+        title: Nachzahlung geschuldeter Beiträge
+        text:
+          - "Abs. 1: Erhält eine Ausgleichskasse Kenntnis davon, dass ein Beitragspflichtiger keine Beiträge oder zu niedrige
+            Beiträge bezahlt hat, so hat sie die Nachzahlung der geschuldeten Beiträge zu verlangen und nötigenfalls durch
+            Verfügung festzusetzen. Vorbehalten bleibt die Verjährung nach Artikel 16 Absatz 1 AHVG."
+      "50g":
+        title: Einkommensteilung, Verfahren bei Rentenbezug
+        text:
+          - "Bezieht ein Ehegatte bereits eine Rente, so ist das Verfahren auf Einkommensteilung von Amtes wegen durch die
+            Ausgleichskasse einzuleiten, welche die Rente ausrichtet."
       "55ter":
         title: Erhöhung beim Rentenaufschub
         table: true
@@ -345,6 +360,13 @@ laws:
           - "Abs. 1: Personen mit Wohnsitz und gewöhnlichem Aufenthalt (Art. 13 ATSG) in der Schweiz haben Anspruch auf
             Ergänzungsleistungen, wenn sie:"
           - "a. eine Altersrente der Alters- und Hinterlassenenversicherung (AHV) beziehen;"
+      "5":
+        title: Zusätzliche Voraussetzungen für Ausländerinnen und Ausländer
+        text:
+          - "Abs. 1: Ausländerinnen und Ausländer haben nur Anspruch auf Ergänzungsleistungen, wenn sie sich rechtmässig in der
+            Schweiz aufhalten. Sie müssen sich zudem unmittelbar vor dem Zeitpunkt, ab dem die Ergänzungsleistung verlangt
+            wird, während zehn Jahren ununterbrochen in der Schweiz aufgehalten haben (Karenzfrist)."
+          - "Abs. 2: Für Flüchtlinge und staatenlose Personen beträgt die Karenzfrist fünf Jahre."
       "9":
         title: Berechnung und Höhe der jährlichen Ergänzungsleistung
         text:
@@ -480,8 +502,9 @@ offices:
     link: https://www.parlament.ch/de/ratsbetrieb/suche-curia-vista/geschaeft?AffairId=20250035
     read_on: 2026-12-24
     text: >-
-      Die Volksinitiative verlangt, dass die zwei Renten eines Ehepaars nicht mehr gekürzt werden. Der Bundesrat empfiehlt, sie
-      abzulehnen. Ende 2026 lag sie bei einer Kommission des Nationalrats. Einen Termin für die Abstimmung gibt es noch nicht.
+      Die Volksinitiative verlangt, dass die zwei Renten eines Ehepaars nicht mehr gekürzt werden. Der Bundesrat empfiehlt,
+      sie abzulehnen. Ende 2026 lag sie bei einer Kommission des Nationalrats. Einen Termin für die Abstimmung gibt es noch
+      nicht.
   abstimmung-2026:
     title: Volk und Stände lehnen AHV-Zusatzfinanzierung ab
     publisher: Eidgenössisches Departement des Innern
@@ -509,11 +532,11 @@ offices:
       Der Bundesrat will das Referenzalter mit dieser Reform nicht erhöhen. Für eine spätere Reform lässt er Modelle dazu
       prüfen. Er will das Arbeiten nach dem Referenzalter fördern: Der Freibetrag soll von 16’800 auf 22’680 Franken steigen,
       und die Rente soll sich auch über 70 hinaus aufschieben lassen. Selbständige mit höherem Einkommen sollen 8,7 statt 8,1
-      Prozent zahlen, auf Krankentaggeldern und sehr hohen Dividenden soll es Beiträge geben. Diese Massnahmen brächten rund 600
-      Millionen Franken im Jahr. Dazu kommt, je nach Entscheid des Parlaments zur 13. Altersrente, mehr Mehrwertsteuer: 0,7
-      oder 0,9 Prozentpunkte, bei 0,7 Punkten vielleicht zusammen mit 0,2 Punkten Lohnbeitrag. Die Vernehmlassung endete am 11.
-      September 2026. Als Nächstes geht der Entwurf ans Parlament, danach ist ein Referendum möglich. Wann die Reform gelten
-      könnte, ist noch offen.
+      Prozent zahlen, auf Krankentaggeldern und sehr hohen Dividenden soll es Beiträge geben. Diese Massnahmen brächten rund
+      600 Millionen Franken im Jahr. Dazu kommt, je nach Entscheid des Parlaments zur 13. Altersrente, mehr Mehrwertsteuer:
+      0,7 oder 0,9 Prozentpunkte, bei 0,7 Punkten vielleicht zusammen mit 0,2 Punkten Lohnbeitrag. Die Vernehmlassung endete
+      am 11. September 2026. Als Nächstes geht der Entwurf ans Parlament, danach ist ein Referendum möglich. Wann die Reform
+      gelten könnte, ist noch offen.
   ahv-fragen:
     title: Fragen und Antworten zur AHV
     publisher: Bundesamt für Sozialversicherungen
@@ -525,10 +548,11 @@ offices:
       Altersrenten, nicht zu Renten für Witwen, Witwer und Waisen oder der IV. Schweizerinnen und Schweizer im Ausland
       bekommen sie auch, bei anderen hängt es vom Abkommen ab. Ein fehlendes Beitragsjahr kürzt die Rente in der Regel um
       mindestens 2,3 Prozent. Eine Vorausberechnung der eigenen Rente gibt es bei der Ausgleichskasse, eine Schätzung im
-      Internet. Wer in mehreren Staaten der EU oder EFTA und in der Schweiz gearbeitet hat, bekommt aus jedem dieser Staaten
-      eine Teilrente, wenn er oder sie dort mindestens ein Jahr versichert war. Nach einer Scheidung verlangt man die Teilung
-      der Einkommen bei einer Ausgleichskasse, an die man Beiträge bezahlt hat. Wer nach dem Referenzalter weiterarbeitet, kann
-      seine Rente verbessern, wenn sie noch nicht die höchste ist.
+      Internet. Für alle, die im Ausland wohnen, ist die Schweizerische Ausgleichskasse zuständig. Renten zahlt die Schweiz in
+      jedes Land der EU und EFTA und in viele andere Länder. Wer in mehreren Staaten der EU oder EFTA und in der Schweiz
+      gearbeitet hat, bekommt aus jedem eine Teilrente. Dafür muss man dort mindestens ein Jahr versichert gewesen sein. Nach
+      einer Scheidung verlangt man die Teilung der Einkommen bei einer Ausgleichskasse, an die man Beiträge bezahlt hat. Wer
+      nach dem Referenzalter weiterarbeitet, kann seine Rente verbessern, wenn sie noch nicht die höchste ist.
   lohnbeitraege:
     title: Merkblatt 2.01, Lohnbeiträge an die AHV, die IV und die EO
     publisher: Informationsstelle AHV/IV
@@ -543,9 +567,9 @@ offices:
     link: https://statistik.admin.ch/de/daten-statistiken-verstehen/erhebungen/kvpi-0
     read_on: 2026-12-24
     text: >-
-      Die Prämien der Krankenkassen stecken nicht im Landesindex der Konsumentenpreise. Das Bundesamt für Statistik misst sie mit
-      einem eigenen Index. Im Landesindex zählen die Preise der Leistungen selbst, zum Beispiel jene von Ärztinnen, Spitälern und
-      Medikamenten.
+      Die Prämien der Krankenkassen stecken nicht im Landesindex der Konsumentenpreise. Das Bundesamt für Statistik misst sie
+      mit einem eigenen Index. Im Landesindex zählen die Preise der Leistungen selbst, zum Beispiel jene von Ärztinnen,
+      Spitälern und Medikamenten.
   kantone:
     title: Anzahl AHV-Renten, Rentensumme und Mittelwert nach Kanton
     publisher: Bundesamt für Statistik

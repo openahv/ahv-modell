@@ -141,15 +141,16 @@ answers:
       - Wie geht es weiter, wenn alles so bleibt?
       - Was geschieht mit dem Fonds, wenn die AHV jedes Jahr mehr ausgibt, als sie einnimmt?
     text: >-
-      Dann gibt die AHV ab [[m pay_as_you_go_negative_first base]] mehr aus, als sie einnimmt, und der Fonds
-      schrumpft mit der Zeit. [[m fund_used_up_first base]] ist sein Geld aufgebraucht. Die Renten verschwinden damit
-      nicht. Die laufenden Einnahmen decken auch in diesem Jahr [[a gedeckt base]] der Ausgaben, aber für den Rest
-      fehlt das Geld. Bleibt alles beim Alten, wächst die Lücke über Jahrzehnte. Wächst die Bevölkerung anders als
-      angenommen, kommt es früher, später oder bis 2130 gar nicht dazu.
+      Dann gibt die AHV ab [[m pay_as_you_go_negative_first base]] mehr aus, als sie laufend einnimmt, und der Fonds
+      schrumpft mit der Zeit. Nach dieser Rechnung ist sein Geld [[m fund_used_up_first base]] aufgebraucht. Die
+      Renten verschwinden damit nicht. Die laufenden Einnahmen decken auch in diesem Jahr [[a gedeckt base]] der
+      Ausgaben, aber für den Rest fehlt das Geld. So geht es danach über Jahrzehnte weiter. Wächst die Bevölkerung
+      anders als angenommen, kommt es früher, später oder bis 2130 gar nicht dazu.
     read: [index, fragen.wann-ist-der-fonds-der-ahv-leer, l-1.4]
     holds:
       - q fund base 2035 < q fund base 2025
-      - q fund base 2070 < q fund base 2050
+      - q pay_as_you_go_result base 2050 < 0
+      - q pay_as_you_go_result base 2070 < 0
       - m fund_used_up_first low < m fund_used_up_first base
       - m fund_used_up_first base < m fund_used_up_first high
 
@@ -347,12 +348,12 @@ answers:
       - Wie dringend ist eine Reform der AHV?
       - Bis wann muss die Politik spätestens handeln?
     text: >-
-      Ein festes Datum gibt es nicht. Drei Jahre helfen beim Einordnen. [[m fund_below_one_expenditure_first base]]
-      sinkt der Fonds nach dieser Rechnung unter die Ausgaben eines Jahres, den Richtwert im Gesetz. Ab
-      [[m fund_debt_interest_first base]] müsste sich die AHV Geld leihen, um alle Renten zu zahlen.
-      [[m fund_used_up_first base]] ist das Geld im Fonds aufgebraucht. Eine Reform braucht Zeit: Bei der AHV 21
-      vergingen vom Beschluss des Parlaments bis zum Start gut zwei Jahre. Und wer später beginnt, braucht für das
-      gleiche Ziel mehr.
+      Ein festes Datum gibt es nicht. Drei Jahreszahlen helfen beim Einordnen.
+      [[m fund_below_one_expenditure_first base]] sinkt der Fonds nach dieser Rechnung unter die Ausgaben eines
+      Jahres, den Richtwert im Gesetz. Ab [[m fund_debt_interest_first base]] müsste sich die AHV Geld leihen, um
+      alle Renten zu zahlen. [[m fund_used_up_first base]] ist das Geld im Fonds aufgebraucht. Eine Reform braucht
+      Zeit: Bei der AHV 21 vergingen allein vom Beschluss des Parlaments bis zum Start gut zwei Jahre. Und wer
+      später beginnt, braucht für das gleiche Ziel mehr.
     read: [index.die-wichtigsten-zahlen, q-2.13, d-3.2]
     holds:
       - m fund_below_one_expenditure_first base < m fund_debt_interest_first base
@@ -369,7 +370,8 @@ answers:
       Rechnung nichts mehr angelegt. Ein Rest steckt noch in Beiträgen, die nicht eingegangen sind. Um alle Renten
       zu zahlen, müsste sich die AHV von da an Geld leihen. [[m fund_used_up_first base]] ist auch dieser Rest
       aufgebraucht. Dieses Jahr nennt die Seite meistens. Die Linie in der Grafik fällt erst
-      [[m fund_negative_first base]] unter null, weil sie das Darlehen an die IV mitzählt.
+      [[m fund_negative_first base]] unter null, weil sie das Darlehen an die IV mitzählt. Wächst die Bevölkerung
+      anders als angenommen, sind es nochmals andere Jahre.
     read: [fragen.wann-ist-der-fonds-der-ahv-leer, index.die-wichtigsten-zahlen]
     holds:
       - m fund_debt_interest_first base < m fund_used_up_first base
@@ -384,11 +386,11 @@ answers:
       - Wie steht die AHV heute da?
     text: >-
       Es kommt darauf an, welches Jahr man anschaut. [[j base_year]] nahm die AHV [[q pay_as_you_go_result base 2025]]
-      mehr ein, als sie ausgab, und im Fonds lag mehr als die Ausgaben eines Jahres. Ab
-      [[m pay_as_you_go_negative_first base]] ist es nach dieser Rechnung umgekehrt. 2040 decken die laufenden
-      Einnahmen noch [[calc 1 0 100 + q pay_as_you_go_share base 2040]] Prozent der Ausgaben, und
-      [[m fund_used_up_first base]] ist das Geld im Fonds aufgebraucht. Die Renten verschwinden damit nicht. Aber
-      ohne Änderung fehlt danach über Jahrzehnte ein Teil des Geldes.
+      mehr ein, als sie ausgab. Im Fonds lag mehr als die Ausgaben eines Jahres. Ab [[m pay_as_you_go_negative_first
+      base]] gibt sie nach dieser Rechnung mehr aus, als sie laufend einnimmt. Im Jahr 2040 decken die laufenden
+      Einnahmen noch [[calc 1 0 100 + q pay_as_you_go_share base 2040]] Prozent der Ausgaben, und [[m fund_used_up_first
+      base]] ist das Geld im Fonds aufgebraucht. Die Renten verschwinden damit nicht. Aber ohne Änderung fehlt danach
+      über Jahrzehnte ein Teil des Geldes.
     read: [index.die-wichtigsten-zahlen, index.einnahmen-und-ausgaben, fragen.wann-ist-der-fonds-der-ahv-leer]
     holds:
       - q pay_as_you_go_result base 2025 > 0
@@ -404,10 +406,11 @@ answers:
       - Wie viel Geld fehlt der AHV zusammengezählt?
       - Wie gross ist das Defizit der AHV über alle Jahre?
     text: >-
-      Zählt man für die Jahre 2026 bis 2050 zusammen, was die AHV mehr ausgibt, als sie einnimmt, sind es rund
+      Zählt man die Fehlbeträge der Jahre 2026 bis 2050 zusammen, sind es rund
       [[calc 0.001 0 0 - sum pay_as_you_go_result_2025_prices base 2026 2050]] Milliarden Franken, zu Preisen von
-      2025. Die Erträge des Fonds sind dabei nicht mitgezählt. Ende [[j base_year]] waren [[q fund base 2025]] im
-      Fonds, ein Teil davon als Darlehen an die IV.
+      2025. Fehlbetrag heisst: So viel gibt die AHV in einem Jahr mehr aus, als sie laufend einnimmt. Einen Teil
+      davon deckt der Fonds mit seinem Geld und seinen Erträgen. [[m fund_used_up_first base]] ist dieses Geld nach
+      der Rechnung aufgebraucht.
     read: [szenarien.wie-gross-ist-die-finanzierungslucke, d-3.1, d-2.1]
 
   bund_jahr:
@@ -437,9 +440,9 @@ answers:
       Ende [[j base_year]] waren [[q fund base 2025]] im Fonds, das sind [[q fund_ratio base 2025]] der Ausgaben eines
       Jahres. Auf 100 Personen von 20 bis 64 Jahren kamen [[q old_age_dependency_ratio base 2025]] Personen ab 65,
       2040 sind es nach dieser Rechnung [[q old_age_dependency_ratio base 2040]]. Ab
-      [[m pay_as_you_go_negative_first base]] gibt die AHV mehr aus, als sie einnimmt. [[m fund_used_up_first base]]
-      ist das Geld im Fonds aufgebraucht, wenn sich am Gesetz nichts ändert. Das ist eine Rechnung, keine
-      Vorhersage.
+      [[m pay_as_you_go_negative_first base]] gibt die AHV mehr aus, als sie laufend einnimmt.
+      [[m fund_used_up_first base]] ist das Geld im Fonds aufgebraucht, wenn sich am Gesetz nichts ändert. Das ist
+      eine Rechnung, keine Vorhersage.
     read: [index.die-wichtigsten-zahlen, index]
 
   mein_jahrgang:
@@ -454,8 +457,8 @@ answers:
       Beispiele, wenn sich am Gesetz nichts ändert: Jahrgang [[calc 1 jahr 2050 - 65]] erreicht es 2050. Die
       laufenden Einnahmen decken dann [[calc 1 0 100 + q pay_as_you_go_share base 2050]] Prozent der Ausgaben. Bei
       Jahrgang [[calc 1 jahr 2065 - 65]] sind es im Jahr 2065 noch [[calc 1 0 100 + q pay_as_you_go_share base 2065]]
-      Prozent. Das Geld im Fonds ist in beiden Jahren aufgebraucht. Renten gibt es also weiterhin. Woher der Rest
-      kommt, muss die Politik bis dahin entscheiden. Ihr eigenes Jahr sehen Sie in der Grafik.
+      Prozent. Das Geld im Fonds ist in beiden Jahren aufgebraucht. Renten gibt es trotzdem weiterhin. Woher der
+      Rest kommt, muss die Politik bis dahin entscheiden. Ihr eigenes Jahr sehen Sie in der Grafik.
     read: [fragen.wann-ist-der-fonds-der-ahv-leer, gesetz.ahvg-21, index.einnahmen-und-ausgaben]
     holds:
       - m fund_used_up_first base <= 2050
@@ -763,11 +766,11 @@ answers:
       - Wie ging die AHV-Abstimmung im November 2026 aus?
     text: >-
       Volk und Stände haben am 29. November 2026 mehr Mehrwertsteuer für die 13. Altersrente abgelehnt. Die 13.
-      Altersrente bleibt trotzdem. Bezahlt wird sie aus den laufenden Einnahmen und aus dem Fonds. Die Zahlen dieser
-      Seite rechnen schon immer ohne das zusätzliche Geld. Mit einem Ja wäre der Normalsatz um 0,4 Prozentpunkte
-      gestiegen. Kämen sie ab 2028 dazu, stünde der Fonds Ende 2040 bei rund
-      [[calc 1 0 q fund_ratio beispiel-ja_2026 2040]] Prozent der Ausgaben eines Jahres statt bei
-      [[q fund_ratio base 2040]]. Wie es weitergeht, will der Bundesrat 2027 besprechen.
+      Altersrente bleibt trotzdem. Bezahlt wird sie aus den laufenden Einnahmen und vorläufig aus dem Fonds. Die
+      Zahlen dieser Seite rechnen schon immer ohne das zusätzliche Geld. Abgelehnt wurden 0,4 Prozentpunkte mehr
+      beim Normalsatz. Mit ihnen stünde der Fonds Ende 2040 bei rund [[calc 1 0 q fund_ratio beispiel-ja_2026 2040]]
+      Prozent der Ausgaben eines Jahres statt bei [[q fund_ratio base 2040]]. Wie es weitergeht, bespricht der
+      Bundesrat 2027.
     setting: beispiel-mehrwertsteuer
     read: [amt.abstimmung-2026, l-1.2, l-1.3, gesetz.ahvg-34ter]
     holds:
@@ -787,8 +790,8 @@ answers:
       Beim Lohn: Steigt Ihr Beitrag um einen Viertelpunkt auf 4,6 Prozent, zahlen Sie auf tausend Franken Lohn zwei
       Franken fünfzig mehr. Der Arbeitgeber zahlt gleich viel. Bei der Mehrwertsteuer: Steigt der Normalsatz um
       einen Punkt, werden Einkäufe für tausend Franken rund neun Franken teurer, wenn die Geschäfte alles auf den
-      Preis schlagen. Auf Lebensmittel gilt ein tieferer Satz. Auf Mieten und Krankenkassenprämien gibt es keine
-      Mehrwertsteuer.
+      Preis schlagen. Auf Lebensmittel ist der Satz tiefer, dort wäre es weniger. Auf Mieten und
+      Krankenkassenprämien gibt es keine Mehrwertsteuer.
     read: [index.was-ware-wenn, gesetz.mwstg-25, gesetz.mwstg-21, p.contribution_rate_employee]
 
   wer_zahlt_mehrwertsteuer:
@@ -800,11 +803,13 @@ answers:
       - Ist die Mehrwertsteuer gerechter als Lohnprozente?
     text: >-
       Lohnbeiträge zahlen die Erwerbstätigen und ihre Arbeitgebenden, je nach Lohn. Die Mehrwertsteuer zahlen alle,
-      die einkaufen, auch Pensionierte und Gäste aus dem Ausland. Zwei Beispiele ab 2030: Ein Punkt mehr
-      Mehrwertsteuer bringt den Fonds Ende 2040 auf [[q fund_ratio beispiel-mehrwertsteuer 2040]] der Ausgaben eines
-      Jahres, ein halber Punkt mehr Lohnbeitrag für beide Seiten zusammen auf
-      [[q fund_ratio beispiel-lohnbeitraege 2040]]. Was gerechter ist, beurteilt diese Seite nicht.
+      die einkaufen, auch Pensionierte und Gäste aus dem Ausland. Für das gleiche Ziel braucht es beim Lohnbeitrag
+      etwas weniger. Damit der Fonds Ende 2050 so gross ist wie die Ausgaben eines Jahres, genügen ab 2030 zum
+      Beispiel [[need contribution_points base 2050]] mehr Lohnbeitrag für beide Seiten zusammen. Bei der
+      Mehrwertsteuer wären es [[need vat_points base 2050]]. Was gerechter ist, beurteilt diese Seite nicht.
     read: [gesetz.ahvg-4, index.was-ware-wenn, d-3.2]
+    holds:
+      - need contribution_points base < need vat_points base
 
   nur_firmen:
     question: Können nicht die Firmen mehr zahlen statt die Angestellten?
@@ -826,9 +831,9 @@ answers:
       - Was ist mit den Gewinnen der Nationalbank?
     text: >-
       Nach der Bundesverfassung geht der Reingewinn der Nationalbank zu mindestens zwei Dritteln an die Kantone.
-      Soll die AHV viel davon bekommen, müsste man die Verfassung ändern. Im Modell kommt kein Geld der Nationalbank
-      vor, und der Rechner hat dafür keinen Regler. Wie viel eine andere Einnahme bringen müsste, zeigt er unter
-      «Wie viel fehlt?».
+      Soll die AHV mehr als den übrigen Drittel bekommen, müsste man die Verfassung ändern. Im Modell kommt kein
+      Geld der Nationalbank vor, und der Rechner hat dafür keinen Regler. Wie viel mehr Mehrwertsteuer oder
+      Lohnbeitrag es braucht, zeigt er unter «Wie viel fehlt?».
     read: [gesetz.bv-99, gesetz.ahvg-102, d-3.2]
 
   bundesausgaben:
@@ -854,8 +859,8 @@ answers:
       - Wer hat Zugriff auf den AHV-Fonds?
     text: >-
       Nein. Den Fonds verwaltet eine eigene Anstalt mit eigener Rechnung. Die Vermögen von AHV, IV und EO sind darin
-      getrennt, und Geld von einem Fonds in einen anderen zu verschieben, verbietet das Gesetz. Von früher besteht
-      noch ein Darlehen der AHV an die IV von [[a darlehen base 2025]]. Die IV zahlt darauf Zins.
+      getrennt. Dass ein Fonds einen anderen finanziert, verbietet das Gesetz, ausser ganz kurzfristig. Von früher
+      besteht noch ein Darlehen der AHV an die IV von [[a darlehen base 2025]]. Die IV zahlt darauf Zins.
     read: [gesetz.fondsgesetz-3, gesetz.fondsgesetz-1, d-2.2]
 
   nicht_erwerbstaetig:
@@ -866,11 +871,11 @@ answers:
       - Muss ich AHV zahlen, wenn ich keinen Lohn habe?
       - Wie hoch ist der Mindestbeitrag der AHV?
     text: >-
-      Sie zahlen bis zum Rentenalter Beiträge nach Ihrem Vermögen und Ihrem Renteneinkommen. Ab 2027 sind es
-      mindestens 444 Franken im Jahr für die AHV und höchstens das Fünfzigfache. Dazu kommt ein Teil für IV und EO.
-      Studierende zahlen bis zum Jahr, in dem sie 25 werden, nur den Mindestbeitrag. Arbeitet Ihr Ehepartner und
-      zahlt mindestens den doppelten Mindestbeitrag, zahlen Sie nichts. Den genauen Betrag nennt Ihnen Ihre
-      Ausgleichskasse.
+      Sie zahlen ab dem Jahr nach dem 20. Geburtstag bis zum Rentenalter Beiträge nach Ihrem Vermögen und Ihrem
+      Renteneinkommen. Ab 2027 sind es mindestens 444 Franken im Jahr für die AHV und höchstens das Fünfzigfache.
+      Dazu kommt ein Teil für IV und EO. Studierende zahlen bis zum Jahr, in dem sie 25 werden, nur den
+      Mindestbeitrag. Arbeitet Ihr Ehepartner und zahlt mindestens den doppelten Mindestbeitrag, zahlen Sie nichts.
+      Den genauen Betrag nennt Ihnen Ihre Ausgleichskasse.
     read: [gesetz.ahvv-28, gesetz.ahvg-10, gesetz.ahvg-3, gesetz.anpassung-2027-2]
 
   selbstaendig_satz:
@@ -881,11 +886,11 @@ answers:
       - Zahlen Selbständige weniger AHV als Angestellte?
       - Wie viel AHV zahle ich als Selbständiger?
     text: >-
-      8,1 Prozent Ihres Einkommens. Für kleinere Einkommen ist der Satz tiefer. Unter 61’500 Franken im Jahr sinkt
-      er in Stufen bis auf 4,35 Prozent. Dazu kommen Beiträge für IV und EO. Angestellte zahlen 4,35 Prozent, und
-      ihre Arbeitgebenden zahlen gleich viel dazu. Der Bundesrat will den Satz für Selbständige mit höherem
-      Einkommen auf 8,7 Prozent erhöhen.
-    read: [gesetz.ahvg-8, gesetz.ahvv-21, amt.ahv-2030]
+      8,1 Prozent ihres Einkommens. Für kleinere Einkommen ist der Satz tiefer. Unter 61’500 Franken im Jahr sinkt
+      er ab 2027 in Stufen bis auf 4,35 Prozent. Unter 10’300 Franken gilt meistens der Mindestbeitrag. Dazu kommen
+      Beiträge für IV und EO. Angestellte zahlen 4,35 Prozent, und ihre Arbeitgebenden zahlen gleich viel dazu. Der
+      Bundesrat will den Satz für Selbständige mit höherem Einkommen auf 8,7 Prozent erhöhen.
+    read: [gesetz.ahvg-8, gesetz.ahvv-21, gesetz.anpassung-2027-2, amt.ahv-2030]
 
   dividenden:
     # Dass Zahlungen an Teilhaber Lohn sein können, prüfen die Ausgleichskassen im Einzelfall, darum «in der Regel»
@@ -1119,10 +1124,11 @@ answers:
       - In welchen Schritten steigt das Rentenalter im Rechner?
       - Müsste ich mit Jahrgang 1970 länger arbeiten?
     text: >-
-      Das legt das Gesetz fest. Im Beispiel dieser Seite steigt das Rentenalter ab 2030 um drei Monate pro Jahrgang.
-      Jahrgang [[calc 1 jahr 2030 - 65]] arbeitet dann drei Monate länger. Ab Jahrgang [[calc 1 jahr 2033 - 65]] gilt
-      Rentenalter 66. Soll es weiter bis 67 steigen, gilt das ab Jahrgang [[calc 1 jahr 2037 - 65]]. Wer das
-      Rentenalter schon erreicht hat, behält seines. Startjahr und Tempo ändern Sie auf der Karte.
+      Das hängt vom neuen Gesetz ab, heute ist keine Erhöhung beschlossen. Im Beispiel dieser Seite steigt das
+      Rentenalter ab 2030 um drei Monate pro Jahrgang. Jahrgang [[calc 1 jahr 2030 - 65]] bekommt die volle Rente
+      dann drei Monate später. Ab Jahrgang [[calc 1 jahr 2033 - 65]] gilt Rentenalter 66. Soll es weiter bis 67
+      steigen, gilt das ab Jahrgang [[calc 1 jahr 2037 - 65]]. Wer das Rentenalter schon erreicht hat, behält seines.
+      Startjahr und Tempo ändern Sie auf der Karte.
     setting: beispiel-rentenalter_67
     read: [c-1.1, q-2.13, index.was-ware-wenn]
 
@@ -1445,8 +1451,7 @@ answers:
       Rente. Die kleinste volle Rente steigt von [[p minimum_pension base 2025 0]] auf
       [[p minimum_pension base 2027 0]] Franken im Monat, die höchste von [[calc 2 0 p minimum_pension base 2025]] auf
       [[calc 2 0 p minimum_pension base 2027]] Franken. Ein Ehepaar bekommt zusammen höchstens
-      [[calc 3 0 p minimum_pension base 2027]] statt [[calc 3 0 p minimum_pension base 2025]] Franken. Der Lohnbeitrag
-      für die AHV bleibt gleich.
+      [[calc 3 0 p minimum_pension base 2027]] statt [[calc 3 0 p minimum_pension base 2025]] Franken.
     read: [gesetz.anpassung-2027-3, p.minimum_pension, gesetz.ahvg-35]
     until: 2027-12-31
 
@@ -1462,11 +1467,12 @@ answers:
       - Welches Einkommen braucht es für die Maximalrente?
     text: >-
       Es zählen die Beitragsjahre, das durchschnittliche Einkommen und die Gutschriften für Erziehung oder
-      Betreuung. Wer in jedem Jahr Beiträge hat, bekommt eine volle Rente. Sie beträgt ab 2027 je nach Einkommen
-      [[p minimum_pension base 2027 0]] bis [[calc 2 0 p minimum_pension base 2027]] Franken im Monat. Die höchste
-      gibt es ab einem durchschnittlichen Jahreseinkommen von [[calc 72 0 p minimum_pension base 2027]] Franken.
-      Darüber steigt die Rente nicht mehr. Eine Vorausberechnung macht Ihre Ausgleichskasse.
-    read: [gesetz.ahvg-29quater, gesetz.ahvg-34, gesetz.ahvg-29, amt.ahv-fragen]
+      Betreuung. Wer ab dem Jahr nach dem 20. Geburtstag keine Lücke hat, bekommt eine volle Rente. Sie beträgt ab
+      2027 je nach Einkommen [[p minimum_pension base 2027 0]] bis [[calc 2 0 p minimum_pension base 2027]] Franken im
+      Monat. Die höchste gibt es ab einem durchschnittlichen Jahreseinkommen von
+      [[calc 72 0 p minimum_pension base 2027]] Franken. Darüber steigt die Rente nicht mehr. Ehepaare bekommen
+      zusammen höchstens das Anderthalbfache davon. Eine Vorausberechnung macht Ihre Ausgleichskasse.
+    read: [gesetz.ahvg-29quater, gesetz.ahvg-34, gesetz.ahvg-29bis, gesetz.ahvg-35, amt.ahv-fragen]
 
   anteil_vom_lohn:
     question: Wie viel vom letzten Lohn bekomme ich als Rente?
@@ -1476,9 +1482,9 @@ answers:
       - Ist die AHV-Rente gleich hoch wie der Lohn?
     text: >-
       Das hängt vom Lohn ab. Es zählt nicht der letzte, sondern das durchschnittliche Einkommen aller Beitragsjahre.
-      Je höher es ist, desto kleiner ist der Teil, den die AHV ersetzt. Mehr als
-      [[calc 2 0 p minimum_pension base 2027]] Franken im Monat zahlt sie ab 2027 niemandem. Dazu kommt bei vielen
-      die Rente der Pensionskasse. Diese rechnet OpenAHV nicht.
+      Je höher es ist, desto kleiner ist der Teil, den die AHV ersetzt. Die höchste Rente beträgt ab 2027
+      [[calc 2 0 p minimum_pension base 2027]] Franken im Monat, auch bei einem sehr hohen Lohn. Dazu kommt bei
+      vielen die Rente der Pensionskasse. Diese rechnet OpenAHV nicht.
     read: [gesetz.ahvg-34, gesetz.ahvg-29quater]
 
   ehepaar_hoechstens:
@@ -1534,11 +1540,11 @@ answers:
       - Wie sehe ich, ob mir AHV-Jahre fehlen?
       - Ich war ein Jahr im Ausland, fehlt mir jetzt Rente?
     text: >-
-      Nur für die letzten fünf Jahre, danach geht es nicht mehr. Jedes fehlende Jahr kürzt die Rente in der Regel um
-      mindestens 2,3 Prozent, und das ein Leben lang. Jahre, in denen Sie mit 18 bis 20 gearbeitet haben, können
-      eine spätere Lücke füllen. Ob Ihnen Jahre fehlen, zeigt der Auszug aus Ihrem Konto. Ihre Ausgleichskasse gibt
-      ihn gratis ab.
-    read: [gesetz.ahvg-16, amt.ahv-fragen, gesetz.ahvv-141, c-3.9]
+      Nur für die letzten fünf Jahre, und nur wenn Sie damals in der AHV versichert waren und Beiträge schuldig
+      blieben. Jedes fehlende Jahr kürzt die Rente in der Regel um mindestens 2,3 Prozent, und das ein Leben lang.
+      Jahre, in denen Sie mit 18 bis 20 gearbeitet haben, können eine spätere Lücke füllen. Ob Ihnen Jahre fehlen,
+      zeigt der Auszug aus Ihrem Konto. Ihre Ausgleichskasse gibt ihn gratis ab.
+    read: [gesetz.ahvg-16, gesetz.ahvv-39, amt.ahv-fragen, gesetz.ahvv-141, c-3.9]
 
   aufschub_zuschlag:
     question: Wie viel mehr Rente gibt es, wenn ich sie später beziehe?
@@ -1550,10 +1556,10 @@ answers:
       - Bekomme ich mehr Rente, wenn ich bis 70 warte?
       - Kann ich die AHV-Rente aufschieben?
     text: >-
-      Nach einem Jahr Aufschub ist die Rente um 5,2 Prozent höher, nach 2 Jahren um 10,8 Prozent. Nach 3 Jahren sind
-      es 17,1, nach 4 Jahren 24,0 und nach 5 Jahren 31,5 Prozent. Länger geht es nicht. Der Zuschlag gilt ein Leben
-      lang. Wer nach dem Rentenalter weiter Beiträge zahlt, kann die Rente zudem einmal neu berechnen lassen. Ob es
-      sich für Sie lohnt, kann dieses Modell nicht sagen.
+      Man kann den Bezug um mindestens ein Jahr und höchstens fünf Jahre aufschieben. Nach einem Jahr ist die Rente
+      um 5,2 Prozent höher, nach 2 Jahren um 10,8 Prozent. Nach 3 Jahren sind es 17,1, nach 4 Jahren 24,0 und nach 5
+      Jahren 31,5 Prozent. Der Zuschlag gilt ein Leben lang. Wer nach dem Rentenalter weiter Beiträge zahlt, kann
+      die Rente zudem einmal neu berechnen lassen. Ob es sich für Sie lohnt, kann dieses Modell nicht sagen.
     read: [gesetz.ahvv-55ter, gesetz.ahvg-39, gesetz.ahvg-29bis]
 
   nebenverdienst:
@@ -1566,7 +1572,8 @@ answers:
     text: >-
       So viel Sie wollen, die Altersrente wird deswegen nicht kleiner. Nach dem Rentenalter zahlen Sie AHV-Beiträge
       nur auf dem Lohn über 16’800 Franken im Jahr, bei jedem Arbeitgeber einzeln. Auf Wunsch zahlen Sie auf dem
-      ganzen Lohn. Diese Beiträge können Ihre Rente erhöhen, wenn sie noch nicht die höchste ist.
+      ganzen Lohn. Einmal können Sie verlangen, dass Ihre Rente mit diesen Beiträgen neu berechnet wird. Ist sie
+      noch nicht die höchste, kann sie dadurch steigen.
     read: [gesetz.ahvv-6quater, gesetz.ahvg-29bis, amt.ahv-fragen, b-4.5]
 
   anmelden:
@@ -1592,10 +1599,11 @@ answers:
       - Was bekomme ich als Geschiedene?
     text: >-
       Die Einkommen aus den gemeinsamen Ehejahren werden geteilt, und jede Person bekommt die Hälfte angerechnet.
-      Das heisst Splitting. Sie verlangen es nach der Scheidung bei einer Ausgleichskasse, an die Sie Beiträge
-      bezahlt haben. Die Obergrenze für Ehepaare gilt dann nicht mehr. Stirbt der frühere Ehepartner, gibt es unter
-      Bedingungen eine Rente wie für Verwitwete.
-    read: [gesetz.ahvg-29quinquies, gesetz.ahvg-24a, gesetz.ahvg-35, amt.ahv-fragen]
+      Das heisst Splitting. Verlangen Sie es nach der Scheidung bei einer Ausgleichskasse, an die Sie Beiträge
+      bezahlt haben. Bezieht jemand von Ihnen schon eine Rente, macht es die Ausgleichskasse von selbst. Die
+      Obergrenze für Ehepaare gilt dann nicht mehr. Stirbt der frühere Ehepartner, gibt es unter Bedingungen eine
+      Rente wie für Verwitwete.
+    read: [gesetz.ahvg-29quinquies, gesetz.ahvv-50g, gesetz.ahvg-24a, gesetz.ahvg-35, amt.ahv-fragen]
 
   hausfrau:
     question: Bekomme ich AHV, wenn ich nie gearbeitet habe?
@@ -1606,9 +1614,10 @@ answers:
       - Bekommt ein Hausmann eine Rente?
     text: >-
       Meistens ja. Ein Beitragsjahr zählt auch, wenn der Ehepartner gearbeitet und mindestens den doppelten
-      Mindestbeitrag bezahlt hat oder wenn eine Gutschrift für Kinder unter 16 Jahren dazukommt. Die Einkommen der
-      Ehejahre werden geteilt. Lücken entstehen, wenn keines davon zutrifft und Sie selbst keine Beiträge bezahlt
-      haben. Ihre Ausgleichskasse zeigt Ihnen, welche Jahre zählen.
+      Mindestbeitrag bezahlt hat. Es zählt auch, wenn Ihnen eine Gutschrift für Kinder unter 16 Jahren oder für
+      gepflegte Angehörige zusteht. Die Einkommen der Ehejahre werden geteilt. Trifft beides nicht zu, müssen Sie
+      selbst Beiträge zahlen, auch ohne Lohn. Sonst entstehen Lücken. Ihre Ausgleichskasse zeigt Ihnen, welche Jahre
+      zählen.
     read: [gesetz.ahvg-29ter, gesetz.ahvg-3, gesetz.ahvg-29sexies, gesetz.ahvg-29quinquies]
 
   teilzeit_rente:
@@ -1619,9 +1628,9 @@ answers:
       - Wie wirkt ein kleines Pensum auf die Rente?
     text: >-
       Meistens schon, denn die Rente richtet sich nach dem durchschnittlichen Einkommen. Beitragsjahre fehlen Ihnen
-      dadurch nicht. Für jedes Jahr mit Kindern unter 16 Jahren rechnet die AHV zudem ein zusätzliches Einkommen an,
-      und in der Ehe werden die Einkommen geteilt. Das gleicht einen Teil aus. Wie viel es bei Ihnen ausmacht,
-      rechnet Ihre Ausgleichskasse.
+      dadurch in der Regel nicht, ausser der Lohn ist sehr klein. Für jedes Jahr mit Kindern unter 16 Jahren rechnet
+      die AHV zudem ein zusätzliches Einkommen an, und in der Ehe werden die Einkommen geteilt. Das gleicht einen
+      Teil aus. Wie viel es bei Ihnen ausmacht, rechnet Ihre Ausgleichskasse.
     read: [gesetz.ahvg-29quater, gesetz.ahvg-29sexies, gesetz.ahvg-29quinquies]
 
   frauen_maenner:
@@ -1634,10 +1643,10 @@ answers:
     text: >-
       Bei den 65-Jährigen waren es Ende 2025 im Mittel rund [[calc 1.457 0 q minimum_pension base 2025]] Franken im
       Monat für Frauen und rund [[calc 1.591 0 q minimum_pension base 2025]] für Männer. Die Rente richtet sich nach
-      dem durchschnittlichen Einkommen und den Beitragsjahren. Wer weniger verdient oder Jahre ohne Beiträge hat,
-      bekommt weniger. Gutschriften für Kinder und das Teilen der Einkommen in der Ehe gleichen einen Teil davon
-      aus.
-    read: [c-3.5, gesetz.ahvg-29quater, gesetz.ahvg-29quinquies]
+      dem durchschnittlichen Einkommen und den Beitragsjahren. Auf Frauen fallen nur 36 Prozent der Einkommen, auf
+      denen AHV-Beiträge bezahlt werden. Gutschriften für Kinder und das Teilen der Einkommen in der Ehe gleichen
+      einen Teil davon aus.
+    read: [c-3.5, b-1.2, gesetz.ahvg-29quater, gesetz.ahvg-29quinquies]
 
   verwitwet:
     question: Bekomme ich mehr AHV, wenn mein Ehepartner stirbt?
@@ -1660,11 +1669,12 @@ answers:
       - Bekommen Männer auch eine Witwenrente?
       - Wie lange gibt es die Witwerrente?
     text: >-
-      Witwen und Witwer, die Kinder haben. Witwen ohne Kinder bekommen sie, wenn sie über 45 sind und mindestens
-      fünf Jahre verheiratet waren. Im Gesetz endet die Rente für Witwer, wenn das jüngste Kind 18 wird. Seit einem
-      Urteil des Europäischen Gerichtshofs für Menschenrechte gilt hier aber eine Übergangsregel. Die Rente beträgt
-      80 Prozent der Altersrente. Das Parlament berät eine Reform, ihr Inhalt steht noch nicht fest.
-    read: [gesetz.ahvg-23, gesetz.ahvg-24, gesetz.ahvg-36, grenzen.gesetze-die-noch-nicht-in-der-rechnung-sind]
+      Witwen und Witwer, die beim Tod des Ehepartners Kinder haben. Witwen ohne Kinder bekommen sie, wenn sie dann
+      mindestens 45 Jahre alt und mindestens fünf Jahre verheiratet waren. Im Gesetz endet die Rente für Witwer,
+      wenn das jüngste Kind 18 wird. Seit einem Urteil des Europäischen Gerichtshofs für Menschenrechte zahlt die
+      AHV sie auch danach weiter. Die Rente beträgt 80 Prozent der Altersrente. Das Parlament berät eine Reform, ihr
+      Inhalt steht noch nicht fest.
+    read: [gesetz.ahvg-23, gesetz.ahvg-24, gesetz.ahvg-36, c-2.3, grenzen.gesetze-die-noch-nicht-in-der-rechnung-sind]
 
   vorher_sterben:
     question: Was passiert mit meinen Beiträgen, wenn ich vor 65 sterbe?
@@ -1675,9 +1685,9 @@ answers:
       - Habe ich ein eigenes AHV-Konto mit Geld?
     text: >-
       In der AHV gibt es kein eigenes Sparkonto, das man vererben könnte. Die Beiträge von heute bezahlen die Renten
-      von heute. Die Familie kann aber eine Rente bekommen: Witwen und Witwer unter Bedingungen, Kinder bis 18 Jahre
-      und in der Ausbildung längstens bis 25. Auf Ihrem Konto bei der Ausgleichskasse stehen nur Ihre Einkommen und
-      Beitragsjahre.
+      von heute. Hinterlassene können aber eine Rente bekommen: Witwen und Witwer unter Bedingungen, Kinder bis 18
+      Jahre und in der Ausbildung längstens bis 25. Wer ohne Trauschein zusammenlebte, bekommt keine. Auf Ihrem
+      Konto bei der Ausgleichskasse stehen nur Ihre Einkommen und Beitragsjahre.
     read: [gesetz.ahvg-25, gesetz.ahvg-23, methode.einfach.was-das-modell-rechnet]
 
   ohne_beitraege:
@@ -1688,11 +1698,11 @@ answers:
       - Bekommen Ausländer die volle AHV?
       - Ab wann hat man Anspruch auf AHV?
     text: >-
-      Eine ordentliche Rente bekommt nur, wem mindestens ein volles Jahr angerechnet wird. Das kann ein Jahr mit
-      eigenen Beiträgen sein, mit genügend Beiträgen des Ehepartners oder mit einer Gutschrift für Kinder. Wer
-      wenige Jahre hat, bekommt nur einen kleinen Teil der vollen Rente. Das gilt für alle, gleich mit welchem Pass.
-      Nach Staatsangehörigkeit rechnet das Modell nicht.
-    read: [gesetz.ahvg-29, gesetz.ahvg-29ter, gesetz.ahvg-38, a-1.2]
+      Nur wenn trotzdem ein Jahr zählt. Für eine ordentliche Rente braucht es mindestens ein volles Beitragsjahr.
+      Als Beitragsjahr zählt auch eines, in dem der Ehepartner genug bezahlt hat oder in dem es eine Gutschrift für
+      Kinder oder für gepflegte Angehörige gibt. Wer wenige Jahre hat, bekommt nur einen kleinen Teil der vollen
+      Rente. Wer keinen Schweizer Pass hat und im Ausland wohnt, bekommt sie nur, wenn ein Abkommen es vorsieht.
+    read: [gesetz.ahvg-29, gesetz.ahvg-29ter, gesetz.ahvg-38, gesetz.ahvg-18]
 
   ausland_geld_zurueck:
     question: Bekomme ich meine AHV, wenn ich die Schweiz verlasse?
@@ -1702,11 +1712,11 @@ answers:
       - Bekomme ich die Beiträge zurück, wenn ich auswandere?
       - Zahlt die Schweiz die Rente nach Portugal?
     text: >-
-      Mit dem Schweizer Pass ja, in jedem Land. Sonst hängt es davon ab, ob die Schweiz mit Ihrem Heimatland ein
-      Abkommen hat, wie mit den Ländern der EU. Dann bekommen Sie die Rente auch dort, sobald Sie das Rentenalter
-      erreichen. Gibt es kein Abkommen, können Sie statt einer Rente Ihre Beiträge zurückverlangen. Zuständig ist
-      die Schweizerische Ausgleichskasse.
-    read: [gesetz.ahvg-18, amt.ahv-fragen, grenzen.vereinfachungen-und-offene-punkte]
+      Mit dem Schweizer Pass ja, in jedem Land. Sonst hängt es davon ab, was die Schweiz mit Ihrem Heimatland
+      vereinbart hat. In die Länder der EU und der EFTA zahlt sie die Rente aus, sobald Sie das Rentenalter
+      erreichen, und auch in viele andere Länder. Gibt es kein Abkommen, können Sie unter Bedingungen Ihre Beiträge
+      zurückverlangen. Für alle, die im Ausland wohnen, ist die Schweizerische Ausgleichskasse zuständig.
+    read: [gesetz.ahvg-18, amt.ahv-fragen]
 
   zwei_laender:
     question: Ich habe in zwei Ländern gearbeitet. Wer zahlt meine Rente?
@@ -1716,8 +1726,8 @@ answers:
       - Bekomme ich zwei Renten, wenn ich in zwei Ländern gearbeitet habe?
     text: >-
       In der EU und der EFTA zahlt jedes Land für die Jahre, die Sie dort versichert waren. Sie bekommen also
-      mehrere Teilrenten. In jedem Land braucht es dafür mindestens ein Jahr. Für andere Länder hängt es vom
-      Abkommen ab. Ihre Ausgleichskasse gibt Auskunft.
+      mehrere Teilrenten. Eine eigene Teilrente gibt es ab einem Jahr in einem Land. Fragen Sie bei kürzeren Zeiten
+      Ihre Ausgleichskasse. Für andere Länder hängt es vom Abkommen ab.
     read: [amt.ahv-fragen, c-6.1]
 
   ausland_voll:
@@ -1727,11 +1737,11 @@ answers:
       - Kann man die Renten im Ausland kürzen?
       - Warum bekommt jemand in Spanien AHV?
     text: >-
-      Wer Beiträge bezahlt hat, hat Anspruch auf eine Rente. Mit dem Schweizer Pass oder einem Abkommen gilt das
-      auch im Ausland. Die Höhe richtet sich nach den Beitragsjahren. Viele haben nur ein paar Jahre hier
-      gearbeitet, darum ist eine Rente im Ausland im Mittel viel kleiner als eine in der Schweiz. Eine Kürzung nach
-      den Preisen im Wohnland kann das Modell nicht rechnen.
-    read: [c-6.1, gesetz.ahvg-18, gesetz.ahvg-38]
+      Wer mindestens ein Jahr lang Beiträge bezahlt hat, hat Anspruch auf eine Rente. Mit dem Schweizer Pass gilt
+      das auch im Ausland, sonst, wenn ein Abkommen es vorsieht. Die Höhe richtet sich nach den Beitragsjahren und
+      dem Einkommen. Viele haben nur ein paar Jahre hier gearbeitet, darum ist eine Rente im Ausland im Mittel viel
+      kleiner als eine in der Schweiz. Eine Kürzung nach den Preisen im Wohnland kann das Modell nicht rechnen.
+    read: [c-6.1, gesetz.ahvg-29, gesetz.ahvg-18, gesetz.ahvg-38]
 
   steuern:
     question: Muss ich die AHV-Rente versteuern?
@@ -1746,6 +1756,8 @@ answers:
     read: [amt.steuern, gesetz.ahvg-34ter]
 
   el_beantragen:
+    # Für Personen aus EU und EFTA gilt die Karenzfrist nach dem Abkommen über die Freizügigkeit nicht, darum
+    # «meist» (Art. 32 ELG)
     # Vermögensschwelle: Art. 9a ELG
     question: Wo beantrage ich Ergänzungsleistungen?
     also:
@@ -1753,10 +1765,11 @@ answers:
       - Die Rente reicht nicht, wo bekomme ich Hilfe?
       - Wie bekomme ich EL?
     text: >-
-      Bei der Stelle Ihres Wohnkantons. Oft ist das die kantonale Ausgleichskasse. Anspruch hat, wer in der Schweiz
-      wohnt, eine Rente der AHV oder IV hat und mit seinem Einkommen und Vermögen die anerkannten Ausgaben nicht
-      decken kann. Für das Vermögen gibt es Grenzen. Ob es bei Ihnen reicht, sagt Ihnen diese Stelle.
-    read: [gesetz.elg-21, gesetz.elg-4, gesetz.elg-9, d-6.1]
+      Bei der Stelle, die Ihr Wohnkanton dafür bestimmt hat. Oft ist das die kantonale Ausgleichskasse. Anspruch
+      kann haben, wer in der Schweiz wohnt, eine Rente der AHV oder IV hat und mit seinem Einkommen und Vermögen die
+      anerkannten Ausgaben nicht decken kann. Für das Vermögen gibt es Grenzen. Ohne Schweizer Pass muss man vorher
+      meist zehn Jahre hier gewohnt haben. Ob es bei Ihnen reicht, sagt Ihnen diese Stelle.
+    read: [gesetz.elg-21, gesetz.elg-4, gesetz.elg-5, gesetz.elg-9, d-6.1]
 
   el_dreizehnte:
     question: Verliere ich wegen der 13. Rente Ergänzungsleistungen?
@@ -1775,10 +1788,10 @@ answers:
       - Wer gehört zur Übergangsgeneration?
       - Wann kann ich als Frau mit Jahrgang 1964 in Rente?
     text: >-
-      Diese Frauen gehören zur Übergangsgeneration der Reform AHV 21. Ab Jahrgang 1964 gilt das Rentenalter 65, für
-      1961 bis 1963 liegt es etwas tiefer. Wer die Rente nicht vorbezieht, bekommt ein Leben lang einen Zuschlag. Er
-      beträgt höchstens 160 Franken im Monat und hängt vom Einkommen und vom Jahrgang ab. Wer sie vorbezieht, kann
-      das schon ab 62 und wird weniger stark gekürzt.
+      Diese Frauen gehören zur Übergangsgeneration der Reform AHV 21. Für Jahrgang 1961 gelten 64 Jahre und drei
+      Monate, für 1962 und 1963 je drei Monate mehr. Ab Jahrgang 1964 gilt 65. Wer die Rente nicht vorbezieht,
+      bekommt ein Leben lang einen Zuschlag. Er beträgt höchstens 160 Franken im Monat und hängt vom Einkommen und
+      vom Jahrgang ab. Wer sie vorbezieht, kann das schon ab 62 und wird weniger stark gekürzt.
     read: [c-5.6, c-5.4, c-1.1, gesetz.ahvg-40c]
 
   wie_lange_rente:
@@ -1791,8 +1804,9 @@ answers:
       Wer 65 ist, lebt nach den Zahlen des Bundesamts für Statistik im Mittel noch rund
       [[p life_expectancy_at_65_men base 2025 0]] Jahre als Mann und rund
       [[p life_expectancy_at_65_women base 2025 0]] Jahre als Frau. So lange bezieht man die Rente, wenn man sie mit
-      65 beginnt. Bis 2050 rechnet das Bundesamt mit rund [[p life_expectancy_at_65_men base 2050 0]] und
-      [[p life_expectancy_at_65_women base 2050 0]] Jahren.
+      65 beginnt. Weil die Menschen immer älter werden, dürften es eher etwas mehr sein. Für das Jahr 2050 rechnet
+      das Bundesamt mit rund [[p life_expectancy_at_65_men base 2050 0]] Jahren für Männer und
+      [[p life_expectancy_at_65_women base 2050 0]] für Frauen.
     read: [p.life_expectancy_at_65_men, p.life_expectancy_at_65_women, a-2.3]
 
   harte_arbeit_frueher:
@@ -1802,10 +1816,10 @@ answers:
       - Gibt es Ausnahmen beim Rentenalter für den Bau?
       - Muss ein Maurer auch bis 65 arbeiten?
     text: >-
-      Die AHV kennt keine Ausnahme nach dem Beruf. Ab 63 Jahren können alle die Rente vorbeziehen, dann ist sie ein
-      Leben lang kleiner. Lösungen einzelner Branchen gehören nicht zur AHV, und diese Seite zeigt sie nicht.
-      Ausnahmen nach Beruf kann das Modell auch nicht rechnen.
-    read: [gesetz.ahvg-40, b-4.4, c-1.7]
+      Die AHV kennt keine Ausnahme nach dem Beruf. Ab 63 Jahren kann man die Rente vorbeziehen, Frauen der Jahrgänge
+      1961 bis 1969 schon ab 62. Dann ist sie ein Leben lang kleiner. Lösungen einzelner Branchen gehören nicht zur
+      AHV, und diese Seite zeigt sie nicht. Ausnahmen nach Beruf kann das Modell auch nicht rechnen.
+    read: [gesetz.ahvg-40, gesetz.ahvg-40c, b-4.4, c-5.6]
 
   kaufkraft:
     question: Behalten die Renten ihre Kaufkraft?
@@ -1844,8 +1858,8 @@ answers:
       Die Renten steigen am 1. Januar 2027 um 1,587 Prozent, die kleinste volle Rente auf
       [[p minimum_pension base 2027 0]] Franken im Monat. Das Rentenalter der Frauen steigt weiter an. Für Jahrgang
       1962 gelten 64 Jahre und sechs Monate, für Jahrgang 1963 sind es 64 Jahre und neun Monate, und ab Jahrgang
-      1964 gilt 65. Wer nicht arbeitet, zahlt für die AHV mindestens 444 Franken im Jahr. Der Lohnbeitrag bleibt
-      gleich.
+      1964 gilt 65. Wer nicht arbeitet und selbst Beiträge zahlen muss, zahlt für die AHV mindestens 444 Franken im
+      Jahr. Der Lohnbeitrag bleibt gleich.
     read: [gesetz.anpassung-2027-3, gesetz.anpassung-2027-2, c-1.1, gesetz.ahvg-5]
     until: 2027-12-31
 
@@ -1870,9 +1884,10 @@ answers:
       - Was ist die Säule 3a?
     text: >-
       Die erste Säule ist die AHV zusammen mit der Invalidenversicherung. Ihre Renten sollen den Existenzbedarf
-      decken. Die zweite ist die Pensionskasse. Zusammen mit der AHV soll sie das gewohnte Leben weiter möglich
-      machen. Die dritte ist das eigene Sparen. OpenAHV rechnet nur die AHV.
-    read: [gesetz.bv-111, gesetz.bv-112, gesetz.bv-113, ueber]
+      angemessen decken. Reicht das nicht, gibt es unter Bedingungen Ergänzungsleistungen. Die zweite Säule ist die
+      Pensionskasse. Zusammen mit der AHV soll sie das gewohnte Leben weiter möglich machen. Die dritte ist das
+      eigene Sparen. OpenAHV rechnet nur die AHV.
+    read: [gesetz.bv-111, gesetz.bv-112, gesetz.bv-113, gesetz.elg-4, ueber]
 
   reiche:
     question: Warum bekommen auch Reiche eine AHV-Rente?
@@ -1932,9 +1947,10 @@ answers:
       - Wer entscheidet über die AHV?
       - Worüber stimmt das Volk bei der AHV ab?
     text: >-
-      Ein Gesetz beschliesst das Parlament. Verlangen es 50 000 Stimmberechtigte oder acht Kantone innerhalb von 100
-      Tagen, stimmt das Volk darüber ab. Steht etwas in der Bundesverfassung, braucht es immer eine Abstimmung von
-      Volk und Ständen. Das gilt zum Beispiel für die höchsten Sätze der Mehrwertsteuer und für die 13. Altersrente.
+      Bei einem Gesetz nur, wenn niemand eine Abstimmung verlangt. Verlangen es 50 000 Stimmberechtigte oder acht
+      Kantone innerhalb von 100 Tagen, stimmt das Volk darüber ab. Steht etwas in der Bundesverfassung, braucht es
+      immer eine Abstimmung von Volk und Ständen. Das gilt zum Beispiel für die höchsten Sätze der Mehrwertsteuer
+      und für die 13. Altersrente.
     read: [gesetz.bv-141, gesetz.bv-140, gesetz.bv-130, gesetz.bv-197]
 
   naechste_abstimmung:
@@ -2499,9 +2515,9 @@ answers:
       - Welches Rentenalter wäre nötig?
     text: >-
       Es kommt auf das Ziel an. Damit das Geld im Fonds bis 2130 nicht ausgeht, genügen nach dieser Rechnung 65
-      Jahre und neun Monate, wenn das Rentenalter ab 2030 in Schritten steigt. Mit 65 Jahren und sechs Monaten ist
-      das Geld [[m fund_used_up_first beispiel-rentenalter_65_5]] aufgebraucht. Damit der Fonds Ende 2050 so gross
-      ist wie die Ausgaben eines Jahres, braucht es mehr als 66 Jahre. Mit 66 steht er dann bei
+      Jahre und neun Monate für Frauen und Männer. Das Rentenalter steigt dabei ab 2030 in Schritten. Mit 65 Jahren
+      und sechs Monaten ist das Geld [[m fund_used_up_first beispiel-rentenalter_65_5]] aufgebraucht. Damit der Fonds
+      Ende 2050 so gross ist wie die Ausgaben eines Jahres, braucht es mehr als 66 Jahre. Mit 66 steht er dann bei
       [[q fund_ratio beispiel-referenzalter_66 2050]], mit 67 bei [[q fund_ratio beispiel-rentenalter_67 2050]]. Eine
       Empfehlung ist das nicht.
     setting: beispiel-rentenalter_65_75
@@ -2522,8 +2538,8 @@ answers:
       Mehrwertsteuer um einen halben Punkt. Der Fonds steht dann Ende 2040 bei
       [[q fund_ratio beispiel-alter_und_mehrwertsteuer 2040]] der Ausgaben eines Jahres und Ende 2050 bei
       [[q fund_ratio beispiel-alter_und_mehrwertsteuer 2050]]. Das Geld geht bis 2130 nicht aus. Ab 2040 liegt der
-      Fonds über den Ausgaben eines Jahres, dem Richtwert im Gesetz. Vorher liegt er einige Jahre darunter. Eine
-      Empfehlung ist das nicht.
+      Fonds über den Ausgaben eines Jahres, dem Richtwert im Gesetz. In den Jahren davor liegt er darunter.
+      Mehrkosten in anderen Kassen sind nicht eingerechnet. Eine Empfehlung ist das nicht.
     setting: beispiel-alter_und_mehrwertsteuer
     read: [index.was-ware-wenn, d-3.2, ueber]
     holds:
@@ -2541,8 +2557,8 @@ answers:
       - Kann man die Last auf alle verteilen?
     text: >-
       Auch kleine Schritte zusammen wirken. Ein Beispiel ab 2030: Das Rentenalter steigt in Schritten um sechs
-      Monate und die Mehrwertsteuer um drei Zehntel eines Punkts. Der Lohnbeitrag steigt um zwei Zehntel, je zur
-      Hälfte bei Arbeitnehmenden und Arbeitgebenden. Dann steht der Fonds Ende 2040 bei
+      Monate und die Mehrwertsteuer um drei Zehntel eines Prozentpunkts. Der Lohnbeitrag steigt um zwei Zehntel
+      eines Prozentpunkts, je zur Hälfte bei Arbeitnehmenden und Arbeitgebenden. Dann steht der Fonds Ende 2040 bei
       [[q fund_ratio beispiel-kleine_schritte 2040]] der Ausgaben eines Jahres und Ende 2050 bei
       [[q fund_ratio beispiel-kleine_schritte 2050]]. Das Geld geht bis 2130 nicht aus. Ihre eigene Mischung stellen
       Sie im Rechner ein. Eine Empfehlung ist das nicht.
@@ -2559,8 +2575,9 @@ answers:
       - Hilft Zuwanderung der AHV?
       - Brauchen wir mehr Ausländer für die AHV?
     text: >-
-      Sie würde viel ausmachen. Steigt die Einwanderung bis 2055 auf 200’000 Personen im Jahr, statt auf
-      [[p immigration base 2055 0]] zu sinken, geht das Geld im Fonds bis 2130 nicht aus. Ende 2040 stehen dann
+      Sie würde viel ausmachen. Das Modell rechnet damit, dass bis 2055 die Zahl der Einwanderungen auf
+      [[p immigration base 2055 0]] im Jahr sinkt. Steigt sie stattdessen auf 200’000 und wandern gleich viele aus,
+      geht das Geld im Fonds bis 2130 nicht aus. Ende 2040 stehen dann
       [[q fund_ratio beispiel-mehr_einwanderung 2040]] der Ausgaben eines Jahres im Fonds statt
       [[q fund_ratio base 2040]]. Unter dem Richtwert im Gesetz liegt er trotzdem noch jahrelang. Wer einwandert,
       bekommt später auch eine Rente, das ist eingerechnet. Was mehr Menschen für Wohnungen, Schulen oder den
@@ -2582,10 +2599,10 @@ answers:
     text: >-
       Mit den mittleren Annahmen des Bundesamts für Statistik leben Ende 2041 zum ersten Mal mehr als zehn Millionen
       Menschen hier. Eine Initiative, die das verhindern wollte, haben Volk und Stände im Juni 2026 abgelehnt. Eine
-      feste Obergrenze lässt sich im Rechner nicht einstellen, weniger Zuwanderung schon. Sinkt sie bis 2055 auf
-      120’000 Personen im Jahr, ist das Geld im Fonds [[m fund_used_up_first beispiel-weniger_zuwanderung]]
-      aufgebraucht statt [[m fund_used_up_first base]], denn es zahlen weniger Menschen Beiträge. Zu dieser
-      politischen Frage nimmt OpenAHV keine Stellung.
+      feste Obergrenze lässt sich im Rechner nicht einstellen, weniger Einwanderungen schon. Ein Beispiel: 2055
+      wandern noch 120’000 Personen ein statt [[p immigration base 2055 0]]. Dann ist das Geld im Fonds
+      [[m fund_used_up_first beispiel-weniger_zuwanderung]] aufgebraucht statt [[m fund_used_up_first base]], denn es
+      zahlen weniger Menschen Beiträge. Zu dieser politischen Frage nimmt OpenAHV keine Stellung.
     setting: beispiel-weniger_zuwanderung
     read: [index.was-ware-wenn, p.immigration, ueber.was-openahv-ist-und-was-nicht, amt.zehn-millionen]
     holds:
@@ -2601,11 +2618,12 @@ answers:
       - Könnten mehr Geburten die Zuwanderung ersetzen?
     text: >-
       In den nächsten Jahrzehnten die Zuwanderung. Viele, die einwandern, arbeiten bald und zahlen Beiträge. Kinder
-      zahlen erst nach rund 20 Jahren. Zwei Beispiele: Steigt die Einwanderung bis 2055 auf 200’000 Personen im
-      Jahr, steht der Fonds Ende 2040 bei [[q fund_ratio beispiel-mehr_einwanderung 2040]] der Ausgaben eines Jahres.
-      Steigt stattdessen die Zahl der Kinder pro Frau bis 2055 auf 2,1, sind es
-      [[q fund_ratio beispiel-mehr_kinder 2040]]. Ende 2070 sind es [[q fund_ratio beispiel-mehr_einwanderung 2070]]
-      und [[q fund_ratio beispiel-mehr_kinder 2070]]. Beide Beispiele sind frei gewählt.
+      zahlen erst nach rund 20 Jahren. Beide bekommen später auch eine Rente. Zwei Beispiele: Steigt die
+      Einwanderung bis 2055 auf 200’000 Personen im Jahr, steht der Fonds Ende 2040 bei
+      [[q fund_ratio beispiel-mehr_einwanderung 2040]] der Ausgaben eines Jahres. Steigt stattdessen die Zahl der
+      Kinder pro Frau bis 2055 auf 2,1, sind es [[q fund_ratio beispiel-mehr_kinder 2040]]. Ende 2070 sind es
+      [[q fund_ratio beispiel-mehr_einwanderung 2070]] und [[q fund_ratio beispiel-mehr_kinder 2070]]. Beide Beispiele
+      sind frei gewählt.
     read: [index.was-ware-wenn, p.immigration, p.total_fertility_rate]
     holds:
       - q fund_ratio beispiel-mehr_einwanderung 2040 > q fund_ratio beispiel-mehr_kinder 2040
@@ -2639,9 +2657,9 @@ answers:
     text: >-
       Dann reicht das Geld weniger lang. Zahlt der Bund ab 2030 einen Anteil von 18 statt
       [[p federal_contribution_rate base 2025 1%]] der Ausgaben, ist das Geld im Fonds
-      [[m fund_used_up_first beispiel-bund_18]] aufgebraucht statt [[m fund_used_up_first base]]. Ende 2040 stehen
-      dann [[q fund_ratio beispiel-bund_18 2040]] der Ausgaben eines Jahres darin statt [[q fund_ratio base 2040]].
-      Der Anteil steht im Gesetz. Um ihn zu senken, müsste man es ändern.
+      [[m fund_used_up_first beispiel-bund_18]] aufgebraucht statt [[m fund_used_up_first base]]. Ende 2035 steht der
+      Fonds dann bei [[q fund_ratio beispiel-bund_18 2035]] der Ausgaben eines Jahres statt bei
+      [[q fund_ratio base 2035]]. Der Anteil steht im Gesetz. Um ihn zu senken, müsste man es ändern.
     setting: beispiel-bund_18
     read: [gesetz.ahvg-103, d-1.1, p.federal_contribution_rate]
     holds:
@@ -2654,13 +2672,15 @@ answers:
       - Was würden höhere Renten kosten?
       - Kann man allen Rentnern 100 Franken mehr geben?
     text: >-
-      Allen gleich viel dazugeben kann das Modell nicht. Es kann die Minimalrente erhöhen, dann steigen alle Renten
-      im gleichen Verhältnis. Ein Beispiel: Ab 2030 liegt die Minimalrente um
-      [[calc 1 0 q minimum_pension beispiel-minimalrente_1380 2030 - q minimum_pension base 2030]] Franken im Monat
-      höher und die Maximalrente um das Doppelte. Dann gibt die AHV im Jahr 2040 rund
+      Allen genau gleich viel dazugeben kann das Modell nicht. Es kann die Minimalrente erhöhen, dann steigen alle
+      Renten im gleichen Verhältnis. Ein Beispiel ab 2030: Die kleinste volle Rente steigt um
+      [[calc 1 0 q minimum_pension beispiel-minimalrente_1380 2030 - q minimum_pension base 2030]] Franken im Monat,
+      die höchste um [[calc 2 0 q minimum_pension beispiel-minimalrente_1380 2030 - q minimum_pension base 2030]].
+      Dann gibt die AHV im Jahr 2040 rund
       [[calc 0.001 1 q expenditure_2025_prices beispiel-minimalrente_1380 2040 - q expenditure_2025_prices base 2040]]
       Milliarden Franken mehr aus, zu Preisen von 2025. Das Geld im Fonds ist
-      [[m fund_used_up_first beispiel-minimalrente_1380]] aufgebraucht statt [[m fund_used_up_first base]].
+      [[m fund_used_up_first beispiel-minimalrente_1380]] aufgebraucht statt [[m fund_used_up_first base]]. Hundert
+      Franken für alle kosten weniger.
     setting: beispiel-minimalrente_1380
     read: [p.minimum_pension, c-3.8, gesetz.ahvg-34]
     holds:
@@ -2690,11 +2710,11 @@ answers:
       - Deckt ein Jahr länger arbeiten die 13. Rente?
       - Kann man die 13. AHV-Rente mit einem höheren Rentenalter bezahlen?
     text: >-
-      Nicht ganz. Mit Rentenalter 66 steht die AHV im Jahr 2040 um
+      Nicht ganz. Im Jahr 2040 bringt Rentenalter 66 der AHV
       [[calc 0.001 1 q pay_as_you_go_result_2025_prices beispiel-referenzalter_66 2040 - q pay_as_you_go_result_2025_prices base 2040]]
-      Milliarden Franken besser da. Ohne die 13. Altersrente wären es
+      Milliarden Franken. Die 13. Altersrente kostet sie im gleichen Jahr
       [[calc 0.001 1 q pay_as_you_go_result_2025_prices beispiel-ohne_13_altersrente 2040 - q pay_as_you_go_result_2025_prices base 2040]]
-      Milliarden. Beides gilt zu Preisen von 2025, und der tiefere Beitrag des Bundes ist schon abgezogen.
+      Milliarden. Beides gilt zu Preisen von 2025. Den Teil, den der Bund zahlt, zählen beide Zahlen nicht mit.
     read: [index.was-ware-wenn, c-5.3, c-1.4]
     holds:
       - q pay_as_you_go_result_2025_prices beispiel-referenzalter_66 2040 < q pay_as_you_go_result_2025_prices beispiel-ohne_13_altersrente 2040
@@ -2706,10 +2726,10 @@ answers:
       - Hat die 13. AHV-Rente das Loch verursacht?
       - Würde das Geld ohne die 13. Rente reichen?
     text: >-
-      Sie macht einen grossen Teil aus. Ohne sie ginge das Geld im Fonds nach dieser Rechnung bis 2130 nicht aus.
-      Ende 2040 stünden dann [[q fund_ratio beispiel-ohne_13_altersrente 2040]] der Ausgaben eines Jahres darin statt
-      [[q fund_ratio base 2040]]. Die Ausgaben wachsen aber auch ohne sie, weil mehr Menschen das Rentenalter
-      erreichen und länger leben. Ob die 13. Altersrente ihr Geld wert ist, beurteilt diese Seite nicht.
+      Sie macht einen grossen Teil aus. Hätte es sie nie gegeben, ginge das Geld im Fonds nach dieser Rechnung bis
+      2130 nicht aus. Ende 2040 stünden dann [[q fund_ratio beispiel-ohne_13_altersrente 2040]] der Ausgaben eines
+      Jahres darin statt [[q fund_ratio base 2040]]. Die Ausgaben wachsen aber auch ohne sie, weil mehr Menschen das
+      Rentenalter erreichen und länger leben. Ob die 13. Altersrente ihr Geld wert ist, beurteilt diese Seite nicht.
     setting: beispiel-ohne_13_altersrente
     read: [index.was-ware-wenn, c-5.3, ueber]
     holds:
@@ -2725,12 +2745,12 @@ answers:
       - Was ist der Solidaritätsfonds?
     text: >-
       Das ist eine Idee zum Ausprobieren, kein Gesetz. Bei jeder Geburt käme Geld in einen eigenen Topf. Er zahlt
-      später einen Teil der Rente dieses Jahrgangs und entlastet so die AHV. Bis es wirkt, vergehen Jahrzehnte.
-      Zahlt die AHV die Einlagen, steht ihr Fonds lange tiefer. Im Beispiel mit 30’000 Franken pro Geburt und einem
-      Solidaritätsfonds ist das Geld im AHV-Fonds [[m fund_used_up_first beispiel-kapital_pro_geburt]] aufgebraucht
-      statt [[m fund_used_up_first base]].
+      später einen Teil der Rente dieses Jahrgangs und entlastet so die AHV. Mit den Vorgaben der Seite beginnt das
+      erst 2095. Zahlt die AHV die Einlagen, steht ihr Fonds bis dahin tiefer. Im Beispiel mit 30’000 Franken pro
+      Geburt und einem Solidaritätsfonds ist das Geld im AHV-Fonds
+      [[m fund_used_up_first beispiel-kapital_pro_geburt]] aufgebraucht statt [[m fund_used_up_first base]].
     setting: beispiel-kapital_pro_geburt
-    read: [fragen.wer-zahlt-was-ahv-erganzungsleistungen-und-die-zwei-topfe, index.was-ware-wenn, d-5.2]
+    read: [fragen.wer-zahlt-was-ahv-erganzungsleistungen-und-die-zwei-topfe, index.was-ware-wenn, d-5.1, d-5.2]
     holds:
       - m fund_used_up_first beispiel-kapital_pro_geburt < m fund_used_up_first base
 
@@ -2760,9 +2780,9 @@ answers:
     text: >-
       Dafür wird oft gesagt, dass die Menschen länger leben und das Geld der AHV so länger reicht. Dagegen wird oft
       gesagt, dass nicht alle so lange arbeiten können oder eine Stelle finden und dass dann andere Kassen mehr
-      zahlen. OpenAHV gibt kein Urteil ab. Rechnen kann es die Wirkung auf die AHV. Mit Rentenalter 67 steht der
-      Fonds Ende 2040 bei [[q fund_ratio beispiel-rentenalter_67 2040]] der Ausgaben eines Jahres statt bei
-      [[q fund_ratio base 2040]]. Was andere Kassen mehr zahlen, ist darin nicht enthalten.
+      zahlen. OpenAHV gibt kein Urteil ab. Rechnen kann es die Wirkung auf die AHV. Steigt das Rentenalter ab 2030
+      in Schritten auf 67, steht der Fonds Ende 2040 bei [[q fund_ratio beispiel-rentenalter_67 2040]] der Ausgaben
+      eines Jahres statt bei [[q fund_ratio base 2040]]. Was andere Kassen mehr zahlen, ist darin nicht enthalten.
     setting: beispiel-rentenalter_67
     read: [c-1.4, index.was-ware-wenn, ueber.was-openahv-ist-und-was-nicht]
     holds:
@@ -2776,9 +2796,10 @@ answers:
       - Wäre ein eigenes Konto besser als die AHV?
     text: >-
       Das ist eine politische Frage, und OpenAHV beantwortet sie nicht. Der Unterschied ist: Bei der AHV bezahlen
-      vor allem die Beiträge von heute die Renten von heute. Wer selbst spart, legt sein eigenes Geld an und trägt
-      gute und schlechte Jahre der Börse allein. Bei einem Wechsel müssten die Jüngeren eine Zeit lang für beides
-      zahlen, für die heutigen Renten und für sich selbst. Einen solchen Wechsel kann das Modell nicht rechnen.
+      vor allem die Beiträge von heute die Renten von heute. Sie hängt davon ab, wie viele arbeiten und wie viele
+      eine Rente beziehen. Wer selbst spart, hängt davon weniger ab, trägt dafür die guten und schlechten Jahre der
+      Börse allein. Bei einem Wechsel müssten die Jüngeren eine Zeit lang für beides zahlen. Einen solchen Wechsel
+      kann das Modell nicht rechnen.
     read: [methode.einfach.was-das-modell-rechnet, ueber.was-openahv-ist-und-was-nicht]
 
   parteien:
@@ -3024,8 +3045,8 @@ answers:
       Ja. 2024 hat der Bund seine Prognose der AHV-Ausgaben nach unten berichtigt. Für 2040 sank sie von 82’650 auf
       76’900 Millionen Franken, zu Preisen von 2023. Der Grund waren zwei Formeln, welche die Ausgaben auf lange
       Sicht zu stark wachsen liessen. OpenAHV rechnet auf einem eigenen Weg und übernimmt den Code des Bundes nicht.
-      Mit dem Wissen von damals wäre sein Ergebnis näher bei der berichtigten Fassung gelegen. Diese war beim Test
-      allerdings schon bekannt.
+      Mit dem Wissen von damals wäre das Ergebnis von OpenAHV näher bei der berichtigten Fassung gelegen. Diese war
+      beim Test allerdings schon bekannt.
     read: [v-4.1, g-3.7]
 
   welche_gesetze:
@@ -3059,11 +3080,11 @@ answers:
       - Was steht im Vorentwurf zur AHV 2030?
     text: >-
       Er will der AHV mehr Geld geben und freiwilliges Arbeiten nach dem Rentenalter fördern. Das Referenzalter
-      bleibt gleich. Im Vorentwurf steigt die Mehrwertsteuer um 0,7 oder 0,9 Prozentpunkte. Selbständige mit höherem
-      Einkommen zahlen mehr, und auf Krankentaggeldern und sehr hohen Dividenden gäbe es Beiträge. Nach dem Nein vom
-      29. November 2026 will der Bundesrat 2027 nochmals über die Leitlinien der Reform sprechen. Ab wann sie gelten
-      könnte, ist offen. Die Rechnung von OpenAHV zeigt nur, was heute Gesetz ist. Die Reform steckt darum nicht
-      darin.
+      bleibt gleich. Im Vorentwurf steigt die Mehrwertsteuer um 0,7 oder 0,9 Prozentpunkte, vielleicht zusammen mit
+      0,2 Punkten Lohnbeitrag. Selbständige mit höherem Einkommen zahlen mehr, und auf Krankentaggeldern und sehr
+      hohen Dividenden gäbe es Beiträge. Im November 2026 haben Volk und Stände aber mehr Mehrwertsteuer für die 13.
+      Altersrente abgelehnt. Darum bespricht der Bundesrat 2027 auch diese Reform nochmals. Ab wann sie gelten
+      könnte, ist offen. Die Rechnung von OpenAHV zeigt nur, was heute Gesetz ist.
     read: [amt.ahv-2030, amt.abstimmung-2026, l-1.4]
     until: 2027-12-31
 
@@ -3122,9 +3143,12 @@ answers:
     text: >-
       Vor allem die Beiträge. Aus den Annahmen, die das Bundesamt für Sozialversicherungen veröffentlicht, ergeben
       sich nach unserer Rechnung mehr Beiträge, als es ausweist. Dazu zählt OpenAHV die Erwerbstätigen etwas anders.
-      Auf dem Unterschied läuft jedes Jahr ein Zins. Bei der Mehrwertsteuer rechnet OpenAHV etwas tiefer als der
-      Bund. Die ganze Liste mit Zahlen steht auf der Seite «Grenzen und Prüfung».
+      Auf dem Unterschied läuft jedes Jahr ein Zins. Die Einnahmen aus der Mehrwertsteuer rechnet OpenAHV dagegen
+      etwas tiefer. Zusammen steht der Fonds 2040 höher als beim Bund. Die ganze Liste mit Zahlen steht auf der
+      Seite «Grenzen und Prüfung».
     read: [grenzen.bsv, d-4.6]
+    holds:
+      - q fund_ratio base 2040 > bsv fund_ratio 2040
 
   rueckrechnung:
     question: Wie gut hätte das Modell die letzten zehn Jahre vorausgesagt?
@@ -3134,22 +3158,24 @@ answers:
       - Wie stark lag das Modell daneben?
     text: >-
       Das ist geprüft, nur mit dem Wissen von damals. Drei Ziele waren vorher festgelegt. Zwei hält das Modell ein,
-      eines davon knapp. Eines verfehlt es: Die Ausgaben hätte es nach mehreren Jahren meist zu hoch geschätzt, im
-      schlimmsten Fall um 6,80 Prozent. Ein wichtiger Grund ist, dass die damaligen Szenarien der Bevölkerung mehr
-      Menschen im Rentenalter erwarteten, als es heute gibt.
+      eines davon knapp. Eines verfehlt es: Die Ausgaben hätte es nach mehreren Jahren meist zu hoch geschätzt, in
+      der geplanten Prüfung im schlimmsten Fall um 6,80 Prozent. Ein wichtiger Grund ist, dass die damaligen
+      Szenarien der Bevölkerung mehr Menschen im Rentenalter erwarteten, als es heute gibt.
     read: [grenzen.wo-das-modell-prufziele-verfehlt, v-3.12, v-3.4]
 
   haelfte_laenger:
-    question: Warum rechnet das Modell damit, dass nur die Hälfte länger arbeitet?
+    question: Arbeiten die Menschen länger, wenn das Rentenalter steigt?
     also:
       - Woher wisst ihr, dass nur die Hälfte länger arbeitet?
-      - Arbeiten die Leute wirklich länger, wenn das Rentenalter steigt?
       - Was, wenn alle bis 66 arbeiten?
+      - Warum rechnet das Modell damit, dass nur die Hälfte länger arbeitet?
     text: >-
-      Das Bundesamt für Sozialversicherungen rechnet auch mit 50 Prozent. Eine Studie hat gemessen, was geschah, als
-      das Rentenalter der Frauen von 62 auf 64 Jahre stieg. Je Jahr höheres Rentenalter hörten sie 5 bis 8 Monate
-      später auf zu arbeiten. Arbeiten alle ein ganzes Jahr länger, steht der Fonds mit Rentenalter 66 Ende 2040 bei
-      76,7 statt 70,8 Prozent der Ausgaben eines Jahres. Im Rechner können Sie diesen Anteil ändern.
+      Zum Teil. Steigt es um ein Jahr, beziehen im Modell alle ihre Rente ein Jahr später. Sie arbeiten aber im
+      Mittel nur ein halbes Jahr länger, denn viele hören schon vorher auf. So rechnet auch das Bundesamt für
+      Sozialversicherungen. Eine Studie hat gemessen, was geschah, als das Rentenalter der Frauen von 62 auf 64
+      Jahre stieg. Sie hörten je Jahr 5 bis 8 Monate später auf. Arbeiten alle ein ganzes Jahr länger, steht der
+      Fonds mit Rentenalter 66 Ende 2040 bei 76,7 statt 70,8 Prozent der Ausgaben eines Jahres. Im Rechner können
+      Sie den Anteil ändern.
     read: [c-1.4, index.was-ware-wenn]
     holds:
       - p reference_age_pass_through_labour base = 0.5
@@ -3166,8 +3192,9 @@ answers:
       Ab 2028 mit 0,6 Prozent im Jahr über der Teuerung, so wie das Bundesamt für Sozialversicherungen. Gemessen
       stiegen die Löhne nach Abzug der Teuerung von 1996 bis 2025 im Mittel um
       [[calc 100 1 mean real_wage_growth 1996 2025]] Prozent im Jahr, von 2016 bis 2025 nur um
-      [[calc 100 1 mean real_wage_growth 2016 2025]] Prozent. Stehen die Löhne still, ist das Geld im Fonds
-      [[m fund_used_up_first beispiel-loehne_stehen]] aufgebraucht statt [[m fund_used_up_first base]].
+      [[calc 100 1 mean real_wage_growth 2016 2025]] Prozent. Steigen die Löhne in Zukunft nur noch so stark wie die
+      Preise, ist das Geld im Fonds [[m fund_used_up_first beispiel-loehne_stehen]] aufgebraucht statt
+      [[m fund_used_up_first base]].
     setting: beispiel-loehne_stehen
     read: [p.real_wage_growth, b-1.3, b-1.1]
     holds:
@@ -3183,7 +3210,7 @@ answers:
     text: >-
       Acht Annahmen: die Zahl der Kinder pro Frau, die Lebenserwartung der Männer und der Frauen, die Einwanderung,
       die Auswanderung, die Löhne, die Preise und die Rendite des Fonds. Dazu kommt ein Zufall für die Fehler, die
-      frühere Prognosen hatten. Neue Gesetze schwanken nicht mit.
+      frühere Prognosen bei den Renten und bei den Beiträgen hatten. Neue Gesetze schwanken nicht mit.
     read: [l-4.2, l-4.1]
 
   # --- Über OpenAHV ------------------------------------------------------------------------------------------------
@@ -3437,7 +3464,7 @@ answers:
     text: >-
       Klicken Sie oben rechts auf «Hilfe» und schreiben Sie uns. Dafür braucht es kein Konto, und es gilt auch für
       Medien. Wer verantwortlich ist und wie man uns erreicht, steht im Impressum. Fachliche Fragen und Einwände
-      können Sie auch auf GitHub stellen. Dort bleibt die Antwort für alle lesbar.
+      können Sie auch auf GitHub stellen, mit einem Konto dort. Die Antwort bleibt dann für alle lesbar.
     read: [ueber.herausgeber-und-kontakt]
 
   kanton:
@@ -3787,7 +3814,8 @@ answers:
       - Darf ich auf OpenAHV verlinken?
     text: >-
       Einen Code zum Einbetten gibt es nicht. Sie dürfen eine Grafik aber als Bild übernehmen, wenn Sie die Quelle
-      nennen, und auf jede Seite verlinken. Ein Link in den Rechner öffnet ihn genau mit Ihrer Einstellung.
+      nennen. Auch einen Link auf jede Seite dürfen Sie setzen. Ein Link in den Rechner öffnet ihn genau mit Ihrer
+      Einstellung.
     read: [ueber.lizenz, rechner.so-liest-man-den-rechner]
 
   link_spaeter:

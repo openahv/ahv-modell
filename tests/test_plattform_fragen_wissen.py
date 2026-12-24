@@ -544,7 +544,7 @@ QUESTIONS = {
     "Bevölkerung 2040": "zahl.bevoelkerung",
     "Wie viel zahlt der Bund 2045?": "zahl.bundesbeitrag",
 }
-"""Question -> the place that answers it. Written by people who did not know the website."""
+"""Question -> the place that answers it. Written by AI agents that had not seen the website."""
 
 
 def test_everyday_questions_find_their_answer(
