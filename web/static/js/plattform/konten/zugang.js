@@ -57,7 +57,18 @@ export function appForm(t, done, { before = always } = {}) {
             t("app.bild"),
             el("div", { class: "p-qr-place" }, qrPicture(uri, t("app.bild_name"))),
             el("p", {}, el("a", { href: uri }, t("app.hier_oeffnen"))),
-            el("details", {}, el("summary", {}, t("app.von_hand")), el("p", {}, el("code", { class: "p-secret" }, inFours(secret)))),
+            el(
+              "details",
+              {},
+              el("summary", {}, t("app.von_hand")),
+              el("p", {}, t("app.von_hand_text")),
+              el(
+                "p",
+                { class: "p-copy" },
+                el("code", { class: "p-secret" }, inFours(secret)),
+                quietButton(t("codes.kopieren"), () => copyText(secret)),
+              ),
+            ),
           ),
           el("li", {}, t("app.eintippen")),
         ),
@@ -91,21 +102,22 @@ export function recoveryCodes(t, { label = t("schritt.weiter"), cancel = null } 
   patiently(
     host,
     async () => {
-      const { email } = await call("GET", "/account/factors"); // zuerst, damit danach nichts mehr schiefgeht
-      return { email, ...(await call("POST", "/account/factors/recovery")) };
+      const { email, recovery_codes_left: old } = await call("GET", "/account/factors"); // zuerst, damit danach nichts mehr schiefgeht
+      return { email, old, ...(await call("POST", "/account/factors/recovery")) };
     },
-    ({ email, codes, made_at }) => {
+    ({ email, old, codes, made_at }) => {
       leave?.remove();
-      const what = t("codes.wofuer", { mail: email, datum: formatDay(new Date().toISOString()) });
-      const text = `${what}\n\n${codes.map((entry, index) => `${String(index + 1).padStart(2)}  ${entry}`).join("\n")}\n\n${t("codes.datei")}\n`;
+      const what = t("codes.wofuer", { mail: email, datum: formatDay(made_at) });
+      const text = `${what}\n\n${codes.join("\n")}\n\n${t("codes.datei")}\n`;
       const safe = el("input", { type: "checkbox", required: true });
       return [
+        old > 0 ? el("p", { class: "hinweis" }, t("codes.alte_weg")) : null,
         el(
           "div",
           { class: "p-codes" },
           el("p", {}, what),
           el(
-            "ol",
+            "ul",
             {},
             codes.map((entry) => el("li", {}, el("code", {}, entry))),
           ),

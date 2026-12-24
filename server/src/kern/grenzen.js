@@ -8,13 +8,15 @@ import { LIMITS } from "../rahmen/aufrufe.js";
 import { ApiError } from "../rahmen/fehler.js";
 import { checkPuzzle, newPuzzle } from "./raetsel.js";
 
+const nameOf = (limit, index, subject) => `${limit}:${index}:${subject}`;
+
 // Nie steht hier eine Adresse oder ein Anschluss, nur ein Prüfwert, der jeden Tag anders entsteht. Reicht die Spanne in den Vortag, gelten beide.
 async function namesOf(limit, index, rule, value) {
   const days = new Set([clock.day(), clock.plus({ seconds: -rule.seconds }).slice(0, 10)]);
   return Promise.all(
     [...days].map(async (day) => {
       const subject = rule.per === "all" ? "all" : (await keyedHash(`limit ${rule.per} ${day}`, String(value).toLowerCase())).slice(0, 32);
-      return `${limit}:${index}:${subject}`;
+      return nameOf(limit, index, subject);
     }),
   );
 }
@@ -60,4 +62,24 @@ export async function count(limit, subject, { puzzle = null } = {}) {
     throw new ApiError("too_many", { retryAfter: Math.max(1, clock.secondsUntil(clock.plus({ seconds: rule.seconds }, oldest ?? now))) });
   }
   return giveBack;
+}
+
+/**
+ * Wie viel von den Mengen verbraucht ist, die für alle zusammen gelten, zum Beispiel die Mails eines Tages.
+ * @param {string[]} limits Namen aus x-limits
+ * @returns {Promise<{ name: string, used: number, of: number }[]>}
+ */
+export async function usage(limits) {
+  const rules = limits.flatMap((limit) => LIMITS[limit].rules.map((rule, index) => ({ limit, index, ...rule }))).filter(({ per }) => per === "all");
+  return Promise.all(
+    rules.map(async ({ limit, index, max, seconds }) => ({
+      name: limit,
+      used: await db.value(
+        "SELECT coalesce(sum(value), 0) FROM counter WHERE name = ? AND period > ?",
+        nameOf(limit, index, "all"),
+        clock.plus({ seconds: -seconds }),
+      ),
+      of: max,
+    })),
+  );
 }

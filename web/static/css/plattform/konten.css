@@ -13,6 +13,10 @@
 .p-links { margin: 1.4rem 0 0; padding: 0; list-style: none; }
 .p-links li { margin: 0; }
 .p-links :is(a, button) { display: inline-block; padding-block: 0.35rem; }
+.p-links small { display: block; margin: -0.3rem 0 0.4rem; color: var(--tinte-2); }
+
+/* Ein Knopf, der gerade arbeitet, sagt es. Sonst wirkt eine langsame Antwort wie ein Klick, der nicht zählte. */
+.knopf[aria-disabled="true"]::after { content: " …"; }
 
 /* ---- Schritte beim Eröffnen ---- */
 .p-steps { display: flex; gap: 0.4rem; margin: 0 0 1.6rem; padding: 0; list-style: none; font-size: 0.92rem; color: var(--tinte-2); }
@@ -31,17 +35,20 @@
 .p-qr { display: block; width: min(13rem, 100%); height: auto; fill: #000; background: #fff; border: 1px solid var(--linie); }
 .p-secret { font-size: 1.05rem; word-break: break-all; }
 .p-codes { padding: 1rem 1.2rem; background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 6px; }
-.p-codes ol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem 1.8rem; margin: 0.6rem 0 0; padding-left: 1.6rem; }
+.p-codes ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem 1.8rem; margin: 0.6rem 0 0; padding: 0; list-style: none; }
 .p-codes li { margin: 0; }
 .p-codes code { font-size: 1.05rem; letter-spacing: 0.04em; }
-@media (max-width: 24rem) { .p-codes ol { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 24rem) { .p-codes ul { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---- Konto ---- */
 [data-page="konto"] .p-card { margin-bottom: 1.2rem; scroll-margin-top: 1rem; }
+/* Wer auf die oberste Karte springt, sieht auch die Überschrift der Seite ganz. */
+[data-page="konto"] #person { scroll-margin-top: 7rem; }
+@media (min-width: 60rem) { [data-page="konto"] #zugang { scroll-margin-top: 7rem; } }
 .p-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 1.6rem; align-items: start; }
 @media (min-width: 60rem) { .p-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .p-two .p-facts { margin: 0 0 1rem; padding: 0; background: none; border: 0; }
-.p-two .p-facts > div { grid-template-columns: 8rem minmax(0, 1fr); }
+.p-two .p-facts > div { grid-template-columns: 10.5rem minmax(0, 1fr); }
 .p-two .p-facts dd { overflow-wrap: anywhere; }
 .p-two .p-facts dd .p-hint { display: block; margin: 0; }
 .p-two .p-facts ul { margin: 0; padding-left: 1.1rem; }
@@ -61,6 +68,7 @@
 .p-proof > strong { margin-right: 0.6rem; }
 .p-proof:focus { outline: 0; }
 .p-proof > :last-child { margin-bottom: 0; }
+.p-proof p { overflow-wrap: anywhere; }
 .p-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .p-copy code { padding: 0.45rem 0.6rem; overflow-wrap: anywhere; background: var(--karte); border: 1px solid var(--linie); border-radius: 4px; }
 .p-way { margin: 0 0 0.6rem; background: var(--karte); border: 1px solid var(--linie-stark); border-radius: 6px; }

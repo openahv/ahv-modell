@@ -8,6 +8,7 @@
 //   export const noticesFor = async (memberId) => [ … ];      Hinweise nach dem Anmelden, Form notices in Session
 //   export const cases = async () => [ … ];                   was auf das Team wartet, Form Case
 //   export const caseOf = async (kind, ref) => ({ … });       ein einzelner Fall, null wenn er nicht hierher gehört
+//   export const amounts = async () => [ … ];                 Mengen für alle zusammen, { name, used, of }, zum Beispiel die Mails eines Tages
 //   export const mails = { code: (data) => ({ subject, text }) };   Texte der Mails, die er verschickt. Der Name ist die Vorlage
 //
 // Aufgaben meldet ein Baustein selbst mit task() an.
@@ -30,6 +31,9 @@ export async function exportOf(memberId) {
 
 /** Alle Hinweise für eine Person. Benutzt «konten» nach dem Anmelden. */
 export const noticesOf = async (memberId) => (await Promise.all(offering("noticesFor").map(([, part]) => part.noticesFor(memberId)))).flat();
+
+/** Was von allen Mengen verbraucht ist, die für alle zusammen gelten. Benutzt «verwaltung» für den Stand und die Warnung ab 80 Prozent. */
+export const allAmounts = async () => (await Promise.all(offering("amounts").map(([, part]) => part.amounts()))).flat();
 
 /** Betreff und Text einer Mail, egal aus welchem Baustein. Benutzt plattform/mail.js. */
 export function mailText(template, data) {

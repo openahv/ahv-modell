@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { runSchedule } from "../../src/app.js";
 import { count } from "../../src/kern/index.js";
 import { networkOf } from "../../src/plattform/anschluss.js";
-import { clearTasks, reasonOf, runTasks, SCHEDULE, task, taskNames, withoutPersons } from "../../src/plattform/aufgaben.js";
+import { clearTasks, lastRuns, reasonOf, runTasks, SCHEDULE, task, taskNames, withoutPersons } from "../../src/plattform/aufgaben.js";
 import { clock, db, hash, keyedHash, queueMail, random, sameText, secondDb, secret } from "../../src/plattform/index.js";
 import { advanceClock, setClock } from "../../src/plattform/uhr.js";
 import { sendQueued } from "../../src/plattform/warteliste.js";
@@ -136,6 +136,18 @@ test("Aufgaben: eine scheitert, die anderen laufen, und beides steht in der Verw
     ],
   );
   assert.doesNotMatch(rows[2].last_error, /beispiel|203\.0/);
+  await db.run("INSERT INTO job_run (name, last_ok_at) VALUES ('von früher', '2020-01-01T00:00:00.000Z')");
+  const runs = await lastRuns();
+  assert.deepEqual(
+    runs.map((run) => [run.name, run.every, run.last_ok_at !== null, run.last_error !== ""]),
+    [
+      ["sicherung", null, false, false],
+      ["gut", "night", true, false],
+      ["kaputt", "night", false, true],
+      ["danach", "night", true, false],
+      ["stündlich", "hour", false, false],
+    ],
+  );
   assert.throws(() => task("gut", "night", async () => {}), TypeError);
   assert.throws(() => task("neu", "jährlich", async () => {}), TypeError);
 });

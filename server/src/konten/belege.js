@@ -39,12 +39,18 @@ function nextStep(row, code) {
   return { do: row.code_hash === null ? "enter_name" : "enter_code", text: "" };
 }
 
+// Hat der Server den Link selbst gefunden? Sonst schaut ein Mensch, und die Person weiss, warum. Null, solange es nichts zu sagen gibt.
+const linkFound = ({ method, status, submitted_at, findings }) =>
+  method === "back_link" && status === "pending" && submitted_at !== null ? JSON.parse(findings).state === "read" : null;
+
 const view = (row, code) => ({
   id: row.id,
   method: row.method,
   place: row.place,
   strength: row.strength,
   status: row.status,
+  address: row.status === "pending" ? (row.pending_email ?? row.proof_url) : null,
+  link_found: linkFound(row),
   public_label: row.public_label,
   next: nextStep(row, code),
   expires_at: row.expires_at,
