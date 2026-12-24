@@ -52,6 +52,7 @@ Die Suche kennt nur Wörter, keinen Sinn. «Notvorrat» führt nur darum zum AHV
 ## Wie die Sätze sein müssen
 
 - **Der Titel ist eine Frage** in Alltagswörtern, die Antwort steht gleich darunter. Beide bevorzugen niemanden. «Wie stark stiegen Mindestrente, Löhne und Preise?» ist neutral, «Steigen die Renten so stark wie die Löhne?» misst nur an den Löhnen.
+- **Die Antwort steht überall ganz:** im Bild, auf der Karte und in der Vorschau eines Links. Eine halbe täuscht, auch wenn jede Zahl stimmt. Höchstens 240 Zeichen, wenn die Zahlen eingesetzt sind.
 - **Keine Zahl aus den Daten ist getippt.** Sie steht als Marke da, zum Beispiel `{anteil@2025}`. Alle Formen stehen oben in `saetze.js`. Wer doch eine Zahl tippt, etwa ein Alter, erklärt sie unter `typed`.
 - **Hängt ein Satz an den Daten,** zum Beispiel «zuletzt von 2014 bis 2019», kommt die Bedingung unter `holds`. Stimmt sie mit neuen Zahlen nicht mehr, bricht der Bau ab.
 - **`reading` übersetzt eine Zahl** in den Alltag. **`misreading` sagt, was man leicht falsch versteht.** Beide stehen im Bild. Darum verweist dort nichts auf eine Tabelle oder einen Abschnitt, den es nur auf der Seite gibt.
