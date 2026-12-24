@@ -8,7 +8,8 @@ import { mailWorks } from "./bibliothek.js";
 import { cleanMail } from "./codes.js";
 import { isPrivateMail } from "./domains.js";
 
-const DAYS = 14;
+/** So lange gilt eine Einladung. */
+export const INVITED_FOR = { days: 14 };
 
 /**
  * Legt eine Einladung an und gibt den geheimen Teil des Links zurück. In der Datenbank steht nur ein Prüfwert davon.
@@ -17,7 +18,7 @@ const DAYS = 14;
 export async function createInvitation({ email, organisation, by, role = "member" }) {
   const token = random.token();
   const id = random.id();
-  const expires_at = clock.plus({ days: DAYS });
+  const expires_at = clock.plus(INVITED_FOR);
   await db.batch([
     [
       `INSERT INTO invitation (id, token_hash, email, org_domain, organisation, invited_by, role, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -58,7 +59,7 @@ export const routes = {
     const { id, token, expires_at } = await createInvitation({ email, organisation, by: member.id });
     try {
       await count("mail", { all: true });
-      await mail.send({ to: email, template: "invitation", data: { token, organisation, days: DAYS } });
+      await mail.send({ to: email, template: "invitation", data: { token, organisation, days: INVITED_FOR.days } });
     } catch (error) {
       await db.run("DELETE FROM invitation WHERE id = ?", id); // Ohne Mail gibt es niemanden, der sie einlösen könnte
       await giveBack();

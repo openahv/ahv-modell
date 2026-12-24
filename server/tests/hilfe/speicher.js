@@ -98,7 +98,8 @@ export function fakeS3({
       return new Response(null, { status: 204 });
     }
     if (query.has("versions")) {
-      const found = versions.filter((entry) => entry.key.startsWith(query.get("prefix") ?? "")).reverse();
+      const found = versions.filter((entry) => entry.key.startsWith(query.get("prefix") ?? ""));
+      if (!settings.oldestFirst) found.reverse(); // S3 nennt die neuste Fassung zuerst, verlassen darf sich darauf niemand
       const list = query.has("delimiter")
         ? [...new Set(found.map((entry) => entry.key.split("/")[0]))].map((folder) => `<CommonPrefixes><Prefix>${folder}/</Prefix></CommonPrefixes>`)
         : found.map(({ key: found, id: version, at, marker }) =>

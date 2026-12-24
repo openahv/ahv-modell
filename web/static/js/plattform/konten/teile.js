@@ -84,12 +84,15 @@ export function saveFile(name, content, type = "text/plain;charset=utf-8") {
 /** Gibt es diese Seite in diesem Bau? Das Menü des Kontos oben rechts weiss es, es entsteht beim Bauen. */
 export const hasPage = (address) => document.querySelector(`#p-account a[href="${address}"]`) !== null;
 
-/** Wohin nach dem Anmelden. `wanted` steht in der Adresse und kann von überall kommen, darum zählt nur eine Seite von hier. */
+/**
+ * Wohin nach dem Anmelden. `wanted` steht in der Adresse und kann von überall kommen, darum zählt nur eine Seite von hier. Zwei Schrägstriche am Anfang
+ * führten auf eine fremde Seite, und die entstehen auch erst beim Ausrechnen, zum Beispiel aus «/x/..//fremd.example».
+ */
 export function targetAfter(member, wanted) {
   if (!member.can.length) return "/konto"; // gesperrt: Dort gibt es noch Herunterladen und Löschen
   if (wanted?.startsWith("/")) {
     const url = new URL(wanted, location.origin);
-    if (url.origin === location.origin) return url.pathname + url.hash;
+    if (url.origin === location.origin && !url.pathname.startsWith("//")) return url.pathname + url.hash;
   }
   const first = member.role === "team" ? "/verwaltung" : "/arbeitsplatz";
   return hasPage(first) ? first : "/konto";

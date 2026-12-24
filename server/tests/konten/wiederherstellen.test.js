@@ -156,6 +156,12 @@ test("jede Art fällt in der Nacht auf, solange die Liste nicht angewendet ist, 
     assert.ok(subject, `${name}: nichts gefunden`);
     advanceClock({ hours: 1 });
     await rememberGone(subject, name.split(",")[0]);
+    // Seither geschah noch etwas anderes mit diesem Konto. Das darf nichts verdecken
+    await db.run(
+      "INSERT INTO audit_log (at, actor_id, action, object) VALUES (?, 'befehl', 'account.end_sessions', ?)",
+      clock.now(),
+      `konto:${subject}`,
+    );
     await assert.rejects(compareLists(), /^Error: 1 Einträge .* wieder da/, name);
     await applyList();
     await compareLists().catch((error) => assert.fail(`${name}: ${error.message}`));

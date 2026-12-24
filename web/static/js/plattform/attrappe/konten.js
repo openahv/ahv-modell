@@ -198,6 +198,7 @@ export const handlers = {
   getSession: ({ state }) => sessionOf(state),
   signIn({ state, body }) {
     const member = byMail(state, body.email);
+    if (body.mail_code !== undefined) needCode(body.mail_code, "mail_code");
     if (!member) throw new Refusal("sign_in_failed");
     const { app } = state.factors[member.id];
     return enter(state, member, "first_step", [app ? "second_factor" : "set_up_factor"]);

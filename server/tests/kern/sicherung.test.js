@@ -131,7 +131,10 @@ test("vier Wochen lang lässt sich nichts löschen, und verdecken nützt nichts"
     (await listCopies()).map((copy) => copy.folder),
     [folder],
   );
-  assert.ok((await readCopy(folder, anna)).main.tables.length > 20, "es gilt immer die erste Fassung");
+  for (const oldestFirst of [false, true]) {
+    place.settings.oldestFirst = oldestFirst;
+    assert.ok((await readCopy(folder, anna)).main.tables.length > 20, "es gilt immer die erste Fassung");
+  }
   advanceClock({ days: LOCKED_DAYS - 1 });
   await assert.rejects(access.send("DELETE", `/${originals[0].key}?versionId=${originals[0].id}`), /403/);
   advanceClock({ days: 1 });

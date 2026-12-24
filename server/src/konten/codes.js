@@ -11,7 +11,8 @@ import { ApiError } from "../rahmen/fehler.js";
 
 /** So lange gilt ein Code aus einer Mail, in Minuten. */
 export const CODE_MINUTES = 10;
-const KEEP = { hours: -1 }; // so lange lässt sich der letzte Code wieder gültig machen, danach verschwindet er
+/** So lange lässt sich der letzte Code wieder gültig machen, danach verschwindet er. */
+export const KEEP_CODES = { hours: -1 };
 const MOST_WRONG = 50; // falsche Eingaben je Code, alle Anschlüsse zusammen
 
 export const cleanMail = (text) => text.trim().toLowerCase();
@@ -73,7 +74,7 @@ export const renewCodes = (purpose, email) =>
     clock.plus({ minutes: CODE_MINUTES }),
     email,
     purpose,
-    clock.plus(KEEP),
+    clock.plus(KEEP_CODES),
   );
 
 /** Dasselbe für eine begonnene Registrierung: Der Code aus der letzten Mail gilt auch für diese, denn wer die früheren begann, war vielleicht jemand anderes. */
@@ -85,7 +86,7 @@ export const reuseLastCode = ({ id, email, data }) =>
     JSON.stringify(data),
     clock.plus({ minutes: CODE_MINUTES }),
     email,
-    clock.plus(KEEP),
+    clock.plus(KEEP_CODES),
   );
 
 /**
@@ -124,7 +125,7 @@ export const useCode = ({ purpose, email, member_id }) => [
 ];
 
 /** Räumt stündlich auf. Eine Adresse, die nie bestätigt wurde, ist so nach spätestens zwei Stunden weg. */
-export const forgetOldCodes = () => db.run("DELETE FROM mail_code WHERE created_at < ?", clock.plus(KEEP));
+export const forgetOldCodes = () => db.run("DELETE FROM mail_code WHERE created_at < ?", clock.plus(KEEP_CODES));
 
 // ---- Ersatzcodes ----------------------------------------------------------------------------------------------------------------------------
 

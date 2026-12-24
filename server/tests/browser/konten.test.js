@@ -60,7 +60,7 @@ test("ein Konto mit Passwort und App: ein häufiges Passwort geht nicht, und der
   await page.fill("Neues Passwort", PASSWORD);
   await page.press("Weiter");
   await page.see("App verbinden");
-  assert.ok(document.querySelector("main svg[role=img][aria-label]"), "das Bild hat einen Namen");
+  assert.match(document.querySelector("main svg[role=img]").getAttribute("aria-label"), /^Bild mit dem Schlüssel für die App/);
   await page.press("Lieber von Hand eintippen");
   await page.see("BEIS PIEL");
   await page.fill("Code aus Ihrer App", "000000");
@@ -106,10 +106,19 @@ test("anmelden mit Passkey ist ein Klick, und es geht dorthin zurück, woher man
 });
 
 test("eine fremde Adresse in «weiter» führt nie von der Seite weg", async () => {
-  for (const wanted of ["https://boese.test/", "//boese.test/", "/\\boese.test", "javascript:alert(1)", "/\t/boese.test"]) {
+  const tricks = [
+    "https://boese.test/",
+    "//boese.test/",
+    "/\\boese.test",
+    "javascript:alert(1)",
+    "/\t/boese.test",
+    "/x/..//boese.test",
+    "/.//boese.test",
+  ];
+  for (const wanted of [...tricks, "/x/..\\\\boese.test", "/%2e%2e//boese.test/konto"]) {
     const page = await openPage("anmelden", { hash: `#weiter=${encodeURIComponent(wanted)}` });
     await page.press("Mit Fingerabdruck, Gesicht oder PIN");
-    assert.match(await page.leaves(), /^\/(?!\/)[a-z-]*$/, wanted);
+    assert.match(await page.leaves(), /^\/[a-z-]+$/, wanted);
   }
 });
 
@@ -149,6 +158,9 @@ test("nach zu vielen falschen Versuchen bietet die Seite einen Code per Mail an"
   preview.break("");
   await page.press("Code schicken");
   await page.see("ist jetzt eine Mail unterwegs");
+  await page.fill("Code aus der Mail", "000000");
+  await page.press("Weiter");
+  await page.see("Dieser Code stimmt nicht");
   await page.fill("Code aus der Mail", CODE);
   await page.press("Weiter");
   await page.see("Noch der Code aus der App");
@@ -367,16 +379,20 @@ test("wer neu ist, gibt zuerst den Namen ein, und die Seite fragt kein zweites M
   await page.press("Einrichten");
   await page.see("Zehn Ersatzcodes");
   page = await openPage("konto", { keep: true });
-  await page.press("Kurzes Gespräch");
-  await page.press("Gespräch wünschen");
+  await page.press("Link auf einer Webseite");
+  await page.fill("Adresse der Seite", "https://www.beispiel-person.ch/");
+  await page.press("Weiter");
   await page.see("Bitte geben Sie zuerst Ihren Namen ein");
   await page.fill("Vorname und Name", "Person 007");
-  await page.press("Gespräch wünschen");
+  await page.press("Weiter");
   await page.see("Dieser Name geht nicht");
   assert.equal(page.focused(), page.fieldOf("Vorname und Name"));
+  assert.equal(page.fieldOf("Adresse der Seite").value, "https://www.beispiel-person.ch/", "was schon da stand, bleibt");
   await page.fill("Vorname und Name", "Beispielperson Neu");
-  await page.press("Gespräch wünschen");
-  await page.see("zwei Termine zur Wahl");
+  await page.fill("Was für eine Seite ist es?", "own_site");
+  await page.press("Weiter");
+  await page.press("Der Link steht dort");
+  await page.see("Welcher Weg passt zu Ihnen?"); // ein zweiter Beleg fehlt noch, die Wahl steht offen da
   assert.equal(page.fieldOf("Vorname und Name"), null);
   await page.see("Beispielperson Neu");
 });

@@ -47,7 +47,13 @@ export const PAGES = [
   page("ein schlechtes Passwort sagt nichts Eigenes", "zugang", 't("passwort.zu_einfach")', '"Fehler"', "ein häufiges Passwort"),
   page("das Bild der App hat keinen Namen", "zugang", 'qrPicture(uri, t("app.bild_name"))', "qrPicture(uri, null)", "ein häufiges Passwort"),
   // ---- Anmelden
-  page("die Adresse in «weiter» gilt ungeprüft", "teile", "if (url.origin === location.origin) return", "return", "fremde Adresse"),
+  page(
+    "die Adresse in «weiter» gilt ungeprüft",
+    "teile",
+    'if (url.origin === location.origin && !url.pathname.startsWith("//")) return',
+    "return",
+    "fremde Adresse",
+  ),
   page("«weiter» geht verloren", "teile", 'if (wanted?.startsWith("/")) {', "if (false) {", "woher man kam"),
   page(
     "die Mail geht beim Zurück verloren",
@@ -112,7 +118,7 @@ export const PAGES = [
     "({ passkeys: [], app: false })",
     "gesperrtes Konto",
   ),
-  page("Abbrechen gilt als gezeigt", "frisch", "let shown = false;", "let shown = true;", "heikle Schritte"),
+  page("Abbrechen lässt die Seite hängen", "frisch", "onClose: () => resolve(shown)", "onClose: () => shown", "heikle Schritte"),
   page("die Mail ändert sich ohne Code", "konto", "{ email, email_code: code.read() }", "{ email }", "die Mail-Adresse ändert sich"),
   // ---- Person
   page("die Seite fragt zweimal nach dem Namen", "person", "    loading = Promise.resolve(profile);\n", "", "zuerst den Namen"),
