@@ -341,9 +341,16 @@ def test_a_source_must_be_named_and_used(charts: dict[str, Any]) -> None:
 
 def test_every_permission_stands_in_the_words_of_the_office() -> None:
     """The wording was compared with the original on 24 December 2026; a change must be seen."""
-    permissions = daten.load_source_texts().permissions
+    sources = daten.load_source_texts()
+    permissions = sources.permissions
     assert "Autor, Titel und Link zum Datensatz" in permissions["bfs"].wording
     assert "uneingeschränkt weiterverwendet" in permissions["bund"].wording
+    assert permissions["svs"].wording == permissions["bund"].wording
+    for key, text in sources.texts.items():
+        limited = "nicht für kommerzielle Nutzung" in sources.registry[key].license
+        against = permissions[text.permission].against
+        assert (against is not None) == limited, f"{key}: what the publisher forbids stands there"
+        assert against is None or "ausser für kommerzielle Nutzung" in against.wording
     law = original("ausgleichsfondsgesetz_2019")  # any law shows how Fedlex writes
     assert law
     for permission in permissions.values():
@@ -448,7 +455,8 @@ def test_a_page_works_without_its_script(site: Path, charts: dict[str, Any], nam
     chart = charts[name]
     for key in chart.fact.about.sources:
         permission = sources.permissions[sources.texts[key].permission]
-        assert f"«{permission.wording}»" in text and f'href="{permission.link}"' in page
+        for said in filter(None, (permission, permission.against)):
+            assert f"«{said.wording}»" in text and f'href="{said.link}"' in page
         assert f'href="{sources.texts[key].link}"' in page
     newest: dict[tuple[str, str], tuple[float, str]] = {}
     for series in chart.series.values():

@@ -34,7 +34,7 @@ uv run python web/fakten/bauen.py
 
 ## Eine Grafik dazulegen
 
-1. **Quelle eintragen.** Nur amtliche oder wissenschaftliche. Datei, Prüfsumme und Nutzungsbedingungen gehören in `data/sources.yaml`, Kurzname und Erlaubnis in `quellen.yaml`. Dateien des BSV bleiben draussen, ihre Zahlen kommen mit der Fundstelle hinein.
+1. **Quelle eintragen.** Nur amtliche oder wissenschaftliche. Datei, Prüfsumme und Nutzungsbedingungen gehören in `data/sources.yaml`, Kurzname und Erlaubnis in `quellen.yaml`. Erlaubt der Herausgeber selbst weniger als das Gesetz, steht beides da (`against`), denn wer drucken will, muss es wissen. Dateien des BSV bleiben draussen, ihre Zahlen kommen mit der Fundstelle hinein.
 2. **Zahlen holen.** In `scripts/fakten_werte.py` eine Funktion schreiben, dann `uv run python scripts/fakten_werte.py <tabelle>`. Das Skript bricht ab, wenn eine Überschrift anders heisst oder ein Jahr fehlt.
 3. **Beschreibung schreiben.** Am einfachsten eine ähnliche kopieren.
 4. **Wörter sammeln,** damit man die Grafik auch findet (nächster Abschnitt).

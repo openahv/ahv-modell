@@ -15,13 +15,24 @@ permissions:
       für kommerzielle Zwecke nutzen. Eine Quellenangabe ist Pflicht (Autor, Titel und Link zum Datensatz).
     from: Nutzungsbedingungen auf opendata.swiss
     link: https://opendata.swiss/de/terms-of-use
-  bund:
+  bund: &bund
     plain: Die Zahlen sind frei nutzbar, auch für Zeitungen und Firmen. Die Quelle gehört dazu. Die Datei des Bundesamts geben wir nicht weiter.
     wording: >-
       Die Daten werden unentgeltlich, zeitnah, in maschinenlesbarer Form und in einem offenen Format im Internet veröffentlicht. Sie können
       uneingeschränkt weiterverwendet werden; vorbehalten bleiben spezialgesetzliche Pflichten zur Angabe der Datenquelle.
     from: Art. 10 Abs. 4 EMBAG (SR 172.019)
     link: https://www.fedlex.admin.ch/eli/cc/2023/682/de#art_10
+  svs: # die Sozialversicherungsstatistik: ihr Impressum erlaubt weniger als das Gesetz, und wer drucken will, muss das wissen
+    <<: *bund
+    plain: >-
+      Nach dem Gesetz sind die Zahlen frei nutzbar, auch für Zeitungen und Firmen. Die Quelle gehört dazu. Im Impressum der Statistik nimmt das
+      Bundesamt den Abdruck für kommerzielle Zwecke aber noch aus. Die Datei des Bundesamts geben wir nicht weiter.
+    against:
+      wording: >-
+        Auszugsweiser Abdruck – ausser für kommerzielle Nutzung – unter Quellenangabe und Zustellung eines Belegexemplars an das Bundesamt für
+        Sozialversicherungen, Bereich Datengrundlagen und Analysen
+      from: Impressum der Schweizerischen Sozialversicherungsstatistik 2026, S. 2
+      link: https://www.bsv.admin.ch/de/svs
   erlass:
     plain: Erlasse des Bundes sind frei nutzbar.
     wording: "Durch das Urheberrecht nicht geschützt sind: a. Gesetze, Verordnungen, völkerrechtliche Verträge und andere amtliche Erlasse"
@@ -72,23 +83,23 @@ sources:
   bsv_svs_2026_rahmendaten:
     name: BSV, Sozialversicherungsstatistik 2026, Tabelle VW 3
     link: https://www.bsv.admin.ch/de/svs
-    permission: bund
+    permission: svs
   bsv_svs_2026_ahv_beziehende:
     name: BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 3.3
     link: https://www.bsv.admin.ch/de/svs
-    permission: bund
+    permission: svs
   bsv_svs_2026_ahv_finanzen:
     name: BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 2.2
     link: https://www.bsv.admin.ch/de/svs
-    permission: bund
+    permission: svs
   bsv_svs_2026_ahv_renten_entwicklung:
     name: BSV, Sozialversicherungsstatistik 2026, Tabelle AHV 5.1
     link: https://www.bsv.admin.ch/de/svs
-    permission: bund
+    permission: svs
   bsv_svs_2026_iv_finanzen:
     name: BSV, Sozialversicherungsstatistik 2026, Tabelle IV 2.2
     link: https://www.bsv.admin.ch/de/svs
-    permission: bund
+    permission: svs
   bsv_beitragssaetze_seit_1948:
     name: BSV, Entwicklung der Beitragssätze seit 1948, Ausgabe 2026
     link: https://www.bsv.admin.ch/dam/de/sd-web/p1k1Z4DTI902/Entwicklung_Beitragss%C3%A4tze_2026.pdf
