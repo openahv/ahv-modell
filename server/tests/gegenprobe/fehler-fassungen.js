@@ -1,0 +1,162 @@
+// Absichtliche Fehler bei Fassungen: einreichen, entscheiden, Ergebnis ablegen, öffentlich lesen, Los, Abgleich. Aufbau wie in fehler.js.
+// biome-ignore-all lint/suspicious/noTemplateCurlyInString: Hier stehen Ausschnitte aus dem Quelltext.
+
+const script = (path, test) => (name, from, to, only) => ({
+  name: `Fassungen: ${name}`,
+  file: path,
+  from,
+  to,
+  tests: [`tests/vorschlaege/${test}.test.js`],
+  only,
+});
+const submit = script("src/oeffentlich/einreichen.js", "fassungen");
+const decide = script("src/oeffentlich/entscheide.js", "fassungen");
+const editions = script("src/oeffentlich/fassungen.js", "fassungen");
+const input = script("src/oeffentlich/grundlage.js", "fassungen");
+const queue = script("src/oeffentlich/reihe.js", "fassungen");
+const store = script("src/ergebnisse/index.js", "ablegen");
+const read = script("src/oeffentlich/lesen.js", "lesen");
+const preview = script("src/oeffentlich/seiten.js", "lesen");
+const compare = script("../web/static/js/plattform/vorschlaege/abgleich.js", "abgleich");
+const approval = script("../web/static/js/plattform/vorschlaege/freigabe.js", "freigabe");
+const form = script("../web/static/js/plattform/vorschlaege/einreichen.js", "einreichen");
+
+export const EDITIONS = [
+  // ---- Einreichen
+  submit("fremde Dokumente lassen sich einreichen", 'if (draft?.ownerId !== member.id) throw new ApiError("not_found");', "", "fremdes Dokument"),
+  submit("das Team veröffentlicht selbst", 'if (member.role === "team") throw new ApiError("not_allowed"); // W-50', "", "im Team ist"),
+  submit("ein veralteter Stand geht hinaus", 'if (draft.revision !== body.revision) throw new ApiError("conflict");', "", "mit dem Stand"),
+  submit(
+    "ohne Antwort zu den Interessen erscheint es",
+    'if (author.interests === null) throw new ApiError("interests_missing", { field: "interests" });',
+    "",
+    "Interessen erscheint nichts",
+  ),
+  submit(
+    "jemand spricht für eine Organisation, die es nicht bestätigt hat",
+    'if (body.on_behalf && !author.speaksFor) throw new ApiError("invalid", { field: "on_behalf" });',
+    "",
+    "fassungen|Interessen|bestätigt|Stimme",
+  ),
+  submit("unmögliche Werte gehen durch", "if (wrong) throw", "if (false) throw", "Fälschungen"),
+  submit("eine verlorene Antwort gibt zwei Fassungen", "isSame(newest, wanted)", "false", "verlorene Antwort"),
+  submit(
+    "alles erscheint sofort",
+    "const waits = (await reasonsToWait(document, wanted)).length > 0;",
+    "const waits = false;",
+    "erste Fassung|sonst neu",
+  ),
+  submit(
+    "nach dem Zurückziehen fehlt der Eintrag in der Löschliste",
+    'if (after.published_at !== null) await rememberGone(id, "withdrawn");',
+    "",
+    "zurückziehen",
+  ),
+  submit("der alte geheime Link gilt nach dem Erneuern weiter", "(renew ? null : shareToken)", "shareToken", "geheime Link"),
+  // ---- Entscheiden
+  decide("freigeben geht ohne Ergebnis", 'throw new ApiError("result_missing");', "null;", "erst mit Ergebnis|früheren Stand"),
+  decide(
+    "freigeben geht mit dem Ergebnis eines alten Modells",
+    ' AND model_commit = ?", document_id, number, commit)',
+    '", document_id, number)',
+    "früheren Stand",
+  ),
+  decide(
+    "neue Personen lassen sich vorziehen",
+    'if ((await (await placesOfNew())(edition.owner_id)) !== null) throw new ApiError("too_many");',
+    "",
+    "neue Personen",
+  ),
+  decide("die Seite selbst gibt frei", 'if (by === "system" && decision.decision !== "hide") throw new ApiError("not_allowed");', "", "Seite selbst"),
+  decide("jemand entscheidet über Eigenes", 'if (by !== "system" && edition.owner_id === by.id) throw new ApiError("not_allowed");', "", "."),
+  decide("verborgen steht nicht in der Löschliste", '    await rememberGone(edition.document_id, "hidden");\n', "", "verbergen"),
+  decide("wieder gezeigt bleibt in der Löschliste", '    await forgetGone(edition.document_id, "hidden");\n', "", "verbergen"),
+  decide("ablehnen geht ohne Regel", 'if (!rule) throw new ApiError("invalid", { field: "rule" });', "", "."),
+  decide("die Mail zum vorläufigen Verbergen nennt einen Entscheid", 'by === "system" ? tell("edition_paused", edition) : ', "", "."),
+  // ---- Was die Person erfährt
+  editions("ein neuer Titel erscheint ungelesen", 'if (last.title !== wanted.title) reasons.push("title");', "", "sonst neu"),
+  editions("neue Zahlen erscheinen ungelesen", 'if (last.basis !== wanted.basis) reasons.push("numbers");', "", "sonst neu"),
+  editions("nach einem Verbergen erscheint Neues sofort", 'if (refused) reasons.push("after_decision");\n  else if', "if", "nach einem Ablehnen"),
+  editions("eine dringende Meldung hält nichts auf", 'reasons.push("open_report");', "null;", "dringenden Meldung"),
+  editions("gegen das vorläufige Verbergen steht eine Einspruchsfrist", ' && row.decided_by !== "system"', "", "Seite selbst"),
+  input(
+    "eine Marke in der Zusammenfassung zählt nicht",
+    "marksIn(JSON.stringify(content), summary)",
+    "marksIn(JSON.stringify(content))",
+    "Marke in der",
+  ),
+  input(
+    "Zahlen in fremden Feldern gehen durch",
+    "isObject(value) && Object.keys(value).every((key) => keys.includes(key))",
+    "isObject(value)",
+    "Fälschungen",
+  ),
+  input("Werte ausserhalb des Bereichs gehen durch", "isNumber(value) && value >= low && value <= high", "isNumber(value)", "Fälschungen"),
+  queue(
+    "wer später kommt, ist zuerst dran",
+    "ORDER BY min(e.submitted_at), d.owner_id",
+    "ORDER BY max(e.submitted_at) DESC, d.owner_id",
+    "neue Personen",
+  ),
+  // ---- Ergebnis ablegen
+  store("ein Browser mit einer alten Seite legt ab", 'if (commit !== model.commit) throw new ApiError("outdated");', "", "nicht zur Seite"),
+  store("Zahlen einer andern Einstellung gehen durch", 'if (basis !== edition.basis) throw new ApiError("conflict");', "", "nicht zur Seite"),
+  store("ohne Eichung geht es auch", "if (!(await isCalibrated(calibration)))", "if (false)", "nicht zur Seite"),
+  store("eine andere Zahl ersetzt die alte still", 'if (!isSame) throw new ApiError("conflict");', "", "dasselbe nochmals"),
+  store("eine Berichtigung braucht keinen Grund", 'if (!reason) throw new ApiError("invalid", { field: "correction" });', "", "dasselbe nochmals"),
+  store("eine Berichtigung steht nicht im Protokoll", '    audit(member, "result.correct", objectOf(edition), reason),\n', "", "dasselbe nochmals"),
+  store("jemand legt für den eigenen Vorschlag ab", 'if (edition.owner_id === member.id) throw new ApiError("not_allowed");', "", "."),
+  // ---- Öffentlich lesen
+  read(
+    "die Liste liest aus der Tabelle statt aus der Sicht",
+    "FROM visible_edition WHERE is_current = 1 AND kind = ? ORDER BY code",
+    "FROM visible_edition WHERE kind = ? ORDER BY code",
+    "dieselbe Reihenfolge|ein Platz",
+  ),
+  read("Verborgenes ist einfach weg", 'if (closed) return { state: "hidden", kind: closed.kind, rule: closed.rule };', "", "Lebenslauf"),
+  read("Gelöschtes gibt es angeblich nie", '  return erased ? { state: "gone"', '  return false ? { state: "gone"', "Lebenslauf"),
+  read(
+    "eine Person mit vielen Vorschlägen hat viele Plätze",
+    "const personOf = (row) => `person:${row.handle ?? row.author_name}`;",
+    "const personOf = (row) => `person:${row.code}`;",
+    "Platz|fair",
+  ),
+  read("ein Verband hat so viele Plätze wie Personen", "    if (!row.author_speaks_for) continue;", "    continue;", "Platz|fair"),
+  read("das Los bevorzugt den Anfang des Alphabets", "await hash(`${lot}:${name}`)", "`${name}`", "fair|Los"),
+  read("die Losnummer fehlt in der Antwort", "query.lot ?? random.int(1, LOTS)", "1", "Liste"),
+  read(
+    "das neue Ergebnis ersetzt jenes von der Freigabe",
+    "rows.find(({ computed_at }) => computed_at <= published_at) ?? rows.at(-1)",
+    "rows[0]",
+    "altes und neues",
+  ),
+  read("gleiche Zahlen gelten als neues Ergebnis", "!sameNumbers(result, today)", "true", "altes und neues"),
+  read("ein Name mit Link auf ein privates Profil", 'open.has(row.handle) ? row.handle : ""', "row.handle", "Profil"),
+  read(
+    "eine abgelaufene Bestätigung gilt noch",
+    "verified_until: isOver(row) ? row.expires_at : null,\n});",
+    "verified_until: null,\n});",
+    "abgelaufen",
+  ),
+  preview("beim Teilen fehlt, dass es nicht von OpenAHV ist", ", nicht von OpenAHV. ", ". ", "beim Teilen"),
+  preview("beim Teilen beginnt der Titel nicht mit der Person", "Vorschlag von ${name}: ${title}", "${title}", "beim Teilen"),
+  preview(
+    "Verborgenes verrät beim Teilen den Titel",
+    'if (found.state === "hidden") return CLOSED;',
+    'if (found.state === "hidden") return { ...CLOSED, title: "Beispielperson" };',
+    "beim Teilen",
+  ),
+  // ---- Im Browser
+  compare("ein Unterschied fällt nicht auf", "if (!isClose(here, stored)) return", "if (false) return", "andere Zahl"),
+  compare("ohne gemeinsame Reihe heisst es «gleich»", "if (!compared) throw", "if (false) throw", "ohne gemeinsame"),
+  compare("er vergleicht verschobene Jahre", "own[index + shift]", "own[index]", "andern Jahr"),
+  compare("ein neues Modell gilt als Fehler", "if (same || !sameModel) {", "if (same) {", "neueres Modell"),
+  approval("das Team legt ab, ohne den Browser zu eichen", "const calibration = await calibrate({ signal });", "const calibration = [];", "."),
+  form("eine Organisation ist vorgewählt", "let choice = null;", 'let choice = "org";', "Organisation"),
+  form(
+    "ohne Häkchen geht es weiter",
+    'if (!consent.input.checked) return stop("consent", errorText({ name: "ApiError", code: "consent_missing" }));',
+    "",
+    "Häkchen",
+  ),
+];

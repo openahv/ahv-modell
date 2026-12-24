@@ -2940,8 +2940,12 @@ components:
         title: { type: string }
         summary: { type: string }
         author: { $ref: "#/components/schemas/PublicAuthor" }
-        interests: { type: array, items: { $ref: "#/components/schemas/Interest" } }
+        interests: { type: [array, "null"], items: { $ref: "#/components/schemas/Interest" }, description: "null heisst, die Person hat die Frage noch nicht beantwortet. Das gibt es nur bei einem Entwurf hinter dem geheimen Link" }
         content: { $ref: "#/components/schemas/Content" }
+        card: { anyOf: [{ $ref: "#/components/schemas/Card" }, { type: "null" }], description: "die Karte zu result" }
+        same_with:
+          description: "das heutige Modell, falls es dieselben Zahlen ergibt wie result. null heisst, es ergibt andere, oder niemand hat es damit gerechnet"
+          anyOf: [{ $ref: "#/components/schemas/Model" }, { type: "null" }]
         result:
           description: "Ergebnis mit dem Modell, mit dem die Fassung freigegeben wurde"
           anyOf: [{ $ref: "#/components/schemas/Result" }, { $ref: "#/components/schemas/ChartValues" }, { type: "null" }]
@@ -2968,7 +2972,7 @@ components:
         author: { $ref: "#/components/schemas/PublicAuthor" }
         about: { type: string }
         website: { type: [string, "null"] }
-        interests: { type: array, items: { $ref: "#/components/schemas/Interest" } }
+        interests: { type: [array, "null"], items: { $ref: "#/components/schemas/Interest" } }
         documents: { type: array, items: { $ref: "#/components/schemas/PublicCard" } }
 
     # --- KI ---------------------------------------------------------------------------------------------------------

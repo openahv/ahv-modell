@@ -191,14 +191,20 @@ export async function stateAt(code, number = null) {
 
 /** Das Ergebnis von der Freigabe, und das heutige, wenn das Modell inzwischen etwas anderes ergibt. */
 async function resultsOf({ code, number, published_at }) {
-  const { commit } = await siteModel();
+  const model = await siteModel();
   const rows = await db.all("SELECT * FROM visible_result WHERE code = ? AND number = ? ORDER BY computed_at DESC", code, number);
   const first = rows.find(({ computed_at }) => computed_at <= published_at) ?? rows.at(-1);
-  const now = rows.find(({ model_commit }) => model_commit === commit);
+  const now = rows.find(({ model_commit }) => model_commit === model.commit);
   const [result, today] = [first, now].map((row) => (row ? JSON.parse(row.result) : null));
   const isOther = result !== null && today !== null && !sameNumbers(result, today);
   const corrected = [first, isOther ? now : null].map((row) => row?.corrected_at).filter(Boolean);
-  return { result, result_now: isOther ? today : null, corrected_at: corrected.sort().at(-1) ?? null };
+  return {
+    result,
+    result_now: isOther ? today : null,
+    same_with: result !== null && today !== null && !isOther ? model : null,
+    card: JSON.parse(first?.card ?? "null"),
+    corrected_at: corrected.sort().at(-1) ?? null,
+  };
 }
 
 export async function getPublished({ path, query }) {
@@ -256,10 +262,12 @@ export async function getShared({ body }) {
       verification: row.public_label,
       verified_until: null,
     },
-    interests: JSON.parse(row.author_interests ?? "[]"),
+    interests: JSON.parse(row.author_interests ?? "null"),
     content,
     result: null,
     result_now: null,
+    same_with: null,
+    card: null,
     corrected_at: null,
     statement: null,
     license: "CC-BY-4.0",
@@ -299,7 +307,7 @@ export async function getPerson({ path }) {
     },
     about: row.about,
     website: row.website,
-    interests: JSON.parse(row.interests ?? "[]"),
+    interests: JSON.parse(row.interests ?? "null"),
     documents: cards.map((card) => cardView(card, open)),
   };
 }

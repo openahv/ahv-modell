@@ -105,14 +105,15 @@ test("altes und neues Ergebnis: Das von der Freigabe bleibt, das neue kommt dazu
   server.newModel("b", "2.1.0");
   const same = await resultFor(server, one.code, 1);
   await team("PUT", `/admin/results/${one.code}/1`, same);
-  assert.equal((await page()).result_now, null, "gleiche Zahlen");
+  assert.deepEqual([(await page()).result_now, (await page()).same_with.version], [null, "2.1.0"], "gleiche Zahlen");
   server.newModel("c", "2.2.0");
   advanceClock({ minutes: 1 });
   const other = await resultFor(server, one.code, 1);
   other.result.pension = { ...other.result.pension, probe: [1] };
   assert.equal((await team("PUT", `/admin/results/${one.code}/1`, other)).status, 204);
   const both = await page();
-  assert.deepEqual([both.result.model.version, both.result_now.model.version, both.corrected_at], ["2.0.0", "2.2.0", null]);
+  assert.deepEqual([both.result.model.version, both.result_now.model.version, both.same_with, both.corrected_at], ["2.0.0", "2.2.0", null, null]);
+  assert.equal(both.card.model.version, "2.0.0");
   advanceClock({ minutes: 1 });
   other.result.pension.probe = [2];
   assert.equal((await team("PUT", `/admin/results/${one.code}/1`, { ...other, correction: "Rechenfehler" })).status, 204);
@@ -160,6 +161,8 @@ test("der geheime Link zeigt den Entwurf ohne Konto, und nach Ausschalten, Erneu
   const { status, body } = await open(token);
   assert.deepEqual([status, body.state, body.result, body.author.handle], [200, "shared_draft", null, ""]);
   assert.deepEqual(body.content, contentOf());
+  await db.run("UPDATE profile SET interests = NULL WHERE member_id = 'p1'");
+  assert.equal((await open(token)).body.interests, null, "nicht beantwortet ist nicht «keine»");
   assert.equal((await open(`${token}x`)).status, 404);
   const next = (await one.share({ on: true, renew: true })).body.share_token;
   assert.equal((await open(token)).status, 404);

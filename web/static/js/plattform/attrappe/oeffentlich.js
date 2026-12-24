@@ -66,6 +66,8 @@ function publicView(document, edition) {
     content: edition.content,
     result: edition.result,
     result_now: null,
+    same_with: edition.result?.model ?? null,
+    card: edition.card ?? null,
     corrected_at: null,
     statement: document.statement ?? null,
     license: LICENSE,
@@ -280,7 +282,7 @@ export const handlers = {
       editions: [],
       newest: null,
       state_since: document.updated_at,
-      interests: profile.interests ?? [],
+      interests: profile.interests,
     };
   },
   getPerson({ state, path }) {
@@ -295,7 +297,7 @@ export const handlers = {
       author: authorView({ ...profile, name: profile.display_name, verification }),
       about: profile.about,
       website: profile.website,
-      interests: profile.interests ?? [],
+      interests: profile.interests,
       documents: shown(state)
         .filter(({ document }) => document.owner === id)
         .map((entry) => publicCard(state, entry)),

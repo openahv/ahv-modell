@@ -3,6 +3,7 @@
 
 import { formatParameter } from "../../kern.js";
 import { loadData } from "../daten.js";
+import { textsOf } from "../texte.js";
 
 /** Namen, Einheiten und heutige Werte aller Regler. */
 export const leversKnown = () => loadData("recht/regler");
@@ -58,4 +59,12 @@ export function settingWords(t, known, uncertain, values, ids = null) {
         measure: isMeasure(known, id),
       };
     });
+}
+
+const RULES = ["respekt", "herabsetzung", "privat", "taeuschung", "werbung", "interessen", "gesetz"]; // Anker auf /regeln, in dieser Reihenfolge
+
+/** Die Regeln, gegen die ein Vorschlag verstossen kann. @returns {Promise<{ id: string, name: string, link: string }[]>} */
+export async function rulesKnown() {
+  const t = await textsOf("vorschlaege-liste");
+  return RULES.map((id) => ({ id, name: t(`regel.${id}`), link: `/regeln#${id}` }));
 }

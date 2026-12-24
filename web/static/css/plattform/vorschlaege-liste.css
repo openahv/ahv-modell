@@ -1,0 +1,226 @@
+/* Liste, Karte, Profil und Vergleich der Vorschläge (131). Farben aus site.css und plattform.css. Alle Karten sind gleich. */
+.v-liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr));
+  gap: 1rem;
+  max-width: none;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+.inhalt .v-liste {
+  max-width: none;
+}
+.v-karte {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.v-karte > * {
+  margin: 0;
+}
+.v-summary .r-number {
+  padding: 0 0.15rem;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px dotted var(--akzent-dunkel);
+}
+.v-summary .r-missing {
+  color: var(--tinte-2);
+}
+.v-fonds {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.v-fonds caption {
+  font-weight: 600;
+  text-align: left;
+}
+.v-fonds caption .p-hint {
+  font-weight: 400;
+}
+.v-fonds :is(th, td) {
+  padding: 0.1rem 0.4rem 0.1rem 0;
+  text-align: left;
+  vertical-align: top;
+  background: none;
+  border: 0;
+}
+.v-fonds th {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--tinte-2);
+}
+.v-mitte {
+  font-weight: 600;
+}
+.v-angaben {
+  margin: 0;
+}
+.v-angaben div {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 0.2rem 0.8rem;
+}
+.v-angaben dt {
+  font-weight: 600;
+}
+.v-angaben dd {
+  margin: 0;
+}
+.v-karte .v-waehlen {
+  margin-top: auto;
+  padding-top: 0.3rem;
+}
+.v-recht {
+  max-width: 40rem;
+  margin: 1rem 0;
+  padding: 0.8rem 1.2rem;
+  background: var(--karte);
+  border: 1px solid var(--linie);
+  border-radius: 6px;
+}
+.v-recht h2 {
+  margin-top: 0;
+  font-size: 1.15rem;
+}
+.v-loszeile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.v-loszeile p {
+  flex: 1 1 18rem;
+  margin: 0;
+}
+.v-filter {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: 0 1rem;
+  align-items: end;
+  margin-top: 1rem;
+}
+.v-filter .p-field {
+  min-width: 0;
+}
+.v-mit-leiste {
+  padding-bottom: 7rem;
+}
+.v-auswahl {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 30;
+  padding: 0.5rem 0;
+  background: var(--karte);
+  border-top: 1px solid var(--linie-stark);
+}
+.v-auswahl .breite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+}
+.v-auswahl p {
+  margin: 0;
+}
+.v-auswahl span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+}
+.v-ueber h2 {
+  margin-top: 0;
+  font-size: 1.05rem;
+}
+.v-rollen {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.v-vergleich {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.v-vergleich :is(th, td) {
+  min-width: 11rem;
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+  background: var(--karte);
+  border: 0;
+  border-bottom: 1px solid var(--linie);
+}
+.v-vergleich tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 8rem;
+  max-width: 11rem;
+  border-right: 1px solid var(--linie-stark);
+}
+.v-vergleich thead th {
+  font-weight: 600;
+}
+.v-vergleich tbody th {
+  font-weight: 600;
+}
+.v-vergleich .v-gruppe th {
+  position: static;
+  max-width: none;
+  background: var(--amtlich);
+  border-right: 0;
+}
+.v-vergleich .v-gruppe th > span:first-child {
+  position: sticky;
+  left: 0.6rem;
+}
+.v-zeile {
+  display: block;
+  margin: 0;
+  font-weight: 400;
+}
+.v-andere {
+  display: block;
+  margin: 0.2rem 0;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--annahme);
+  border: 1px solid var(--linie-stark);
+  border-radius: 4px;
+}
+.v-zeit {
+  display: block;
+  margin-bottom: 0.3rem;
+}
+.v-vergleich .v-zeit .p-hint {
+  font-size: 0.8rem;
+}
+.v-zeit .p-number {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 30rem) {
+  .v-vergleich :is(th, td) {
+    min-width: 9.5rem;
+  }
+  .v-vergleich tr > :first-child {
+    min-width: 7.6rem;
+    max-width: 8rem;
+    font-size: 0.82rem;
+    overflow-wrap: anywhere;
+  }
+  .v-angaben div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.v-mehr-filter summary {
+  min-height: 2rem;
+  font-weight: 600;
+  cursor: pointer;
+}
