@@ -1,9 +1,9 @@
 // Die Suche im Kopf, wenn die Plattform an ist: dieselben Treffer wie auf der Seite «Fragen», als Liste von Links. Das Fenster dafür gehört kopf.js.
 
-import { knowledge } from "../../suchlogik.js";
 import { clear, el, fromStage } from "../bausteine.js";
 import { textsOf } from "../texte.js";
 import { findHits, hitContent, opensHere, summary } from "./ansicht.js";
+import { knowledge } from "./suchlogik.js";
 
 const HITS = 8;
 let latest = 0; // die Nummer der letzten Suche: Eine langsame ältere überschreibt nie eine neuere

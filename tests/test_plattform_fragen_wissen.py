@@ -21,7 +21,7 @@ from pypdf import PdfReader
 
 from ahv_model import web_export
 from ahv_model.yaml_io import read_yaml
-from tests.test_plattform_fragen_suche import bauen, run_node, stellen
+from tests.test_plattform_fragen_suche import bauen, run_node, stellen, suchindex
 
 RIGHT = {
     "question": "Wie viel Geld ist im Fonds?",
@@ -622,6 +622,29 @@ def test_a_single_word_leads_to_its_main_place(
     found = hits_of(dist, tmp_path, result, list(WORDS))
     first = {word: hits[:1] for word, hits in zip(WORDS, found, strict=True)}
     assert first == {word: [place] for word, place in WORDS.items()}
+
+
+def test_every_word_our_own_everyday_words_stand_for_is_on_the_website(
+    dist: Path, work: Any, result: dict[str, Any]
+) -> None:
+    """A word that leads nowhere any more is struck from ``suchwoerter.yaml``."""
+    index = read_json(dist / "daten" / "wissen" / f"index-{result['commit']}.json")
+    own = work.content["suchwoerter"]["words"]
+    dead = [
+        f"{word}: {term}"
+        for word, terms in own.items()
+        for term in terms
+        if not all(suchindex.stem(one) in index["terms"] for one in suchindex.words(term))
+    ]
+    assert len(own) > 50 and dead == []
+    assert set(work.builder.everyday_words("de")) < set(index["words"])
+
+
+def test_an_everyday_word_stands_in_one_of_the_two_files_only(work: Any) -> None:
+    broken = fresh(work)
+    broken.content["suchwoerter"]["words"]["Rentenalter"] = ["Referenzalter"]
+    bauen.everyday_words(broken)
+    assert broken.problems == ["suchwoerter.yaml: steht schon in der anderen: rentenalter"]
 
 
 def test_everyday_questions_find_their_answer(

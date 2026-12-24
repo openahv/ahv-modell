@@ -33,6 +33,7 @@
 .q-page { display: block; font-size: 0.85rem; color: var(--tinte-2); }
 .q-earlier { display: inline-block; margin: 0.1rem 0; padding: 0 0.45rem; font-size: 0.85rem; color: #6b3d05; background: var(--annahme); border-radius: 3px; }
 .q-more { margin: 0.8rem 0 0; padding: 0.7rem 0 0; border-top: 1px solid var(--linie); }
+.suche-treffer .q-more a { font-weight: 600; color: var(--akzent-dunkel); } /* sonst sähe er im Fenster «Suchen» aus wie gewöhnlicher Text */
 
 /* Die Seite «Fragen» */
 #q-page { min-height: 13rem; } /* der Platz für das Feld, damit beim Laden nichts springt. Auf dem Handy brauchen die Beispielfragen drei Zeilen. */

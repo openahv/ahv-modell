@@ -51,7 +51,7 @@ from ahv_model import web_export  # noqa: E402
 from ahv_model.yaml_io import read_yaml  # noqa: E402
 
 BUILD_FILE = WEB_DIR / "build.py"
-CONTENT = ("antworten", "alltag", "aussen", "begriffe", "faelle", "zahlen")
+CONTENT = ("antworten", "alltag", "aussen", "begriffe", "faelle", "suchwoerter", "zahlen")
 """The files with words next to this script, without their ending."""
 
 OUTSIDE_KINDS = ("law", "office")
@@ -751,6 +751,18 @@ def asked_about(
     return asked
 
 
+def everyday_words(work: Workshop) -> dict[str, list[str]]:
+    """Everyday word -> the words of the website: those of today's search and more of our own."""
+    today: dict[str, list[str]] = work.builder.everyday_words(work.site.language)
+    own = {
+        stellen.fold(str(word)): [stellen.fold(str(term)) for term in terms]
+        for word, terms in work.content["suchwoerter"]["words"].items()
+    }
+    if twice := sorted(set(today) & set(own)):
+        work.problems.append(f"suchwoerter.yaml: steht schon in der anderen: {', '.join(twice)}")
+    return {**today, **own}
+
+
 def index_of(
     work: Workshop, places: list[Place], others: Mapping[str, Mapping[str, Iterable[str]]]
 ) -> dict[str, Any]:
@@ -774,7 +786,7 @@ def index_of(
         "rules": suchindex.rules(
             work.data["observed"]["years"][0], work.data["model"]["years"][-1]
         ),
-        "words": work.builder.everyday_words(work.site.language),
+        "words": everyday_words(work),
         "samples": samples,
         "cases": cases,
         "places": [

@@ -1,4 +1,4 @@
-"""The search with whole questions (``web/static/js/suchlogik.js`` and ``web/wissen/suchindex.py``).
+"""The search with whole questions (``web/static/js/plattform/fragen/suchlogik.js``).
 
 The build cuts the words of the website in Python, the browser cuts the words of a question in
 JavaScript. Both must do it in the same way, or a word is on the website and nobody finds it. The
@@ -23,7 +23,7 @@ from ahv_model import paths
 from ahv_model.yaml_io import read_yaml
 
 WISSEN_DIR = paths.REPO_ROOT / "web" / "wissen"
-LOGIC = paths.REPO_ROOT / "web" / "static" / "js" / "suchlogik.js"
+LOGIC = paths.REPO_ROOT / "web" / "static" / "js" / "plattform" / "fragen" / "suchlogik.js"
 FILES = ("antworten", "alltag", "begriffe", "faelle", "zahlen")
 
 
@@ -446,7 +446,8 @@ def test_the_index_loads_with_the_first_question_and_only_once(
 
 def test_the_search_stands_alone() -> None:
     """The help, the library and the reports all load it, so it may pull nothing else along."""
-    assert not re.search(r"^\s*import\b", LOGIC.read_text(encoding="utf-8"), re.M)
+    loaded = re.findall(r'^import .* from "([^"]+)";$', LOGIC.read_text(encoding="utf-8"), re.M)
+    assert loaded == ["../../suchlogik.js", "../daten.js"], "how to fold a word and to load a file"
 
 
 # --------------------------------------------------------------------------------------

@@ -3,9 +3,9 @@
 // Treffer erscheinen schon beim Tippen. Ist der beste eine fertige Antwort, steht sie offen da. Alles läuft im Browser, keine Frage geht hinaus.
 
 import { laeufe, openWoher, start } from "../../kern.js";
-import { knowledge, linkTo, placeOf, searchSite, yearsOf } from "../../suchlogik.js";
 import { announce, clear, el, field, icon, ready } from "../bausteine.js";
 import { textsOf } from "../texte.js";
+import { knowledge, linkTo, placeOf, searchSite, yearsOf } from "./suchlogik.js";
 
 const PAUSE = 250; // Millisekunden ohne Taste, bis die Suche läuft
 const SHORTEST = 3; // ab so vielen Zeichen sucht sie beim Tippen

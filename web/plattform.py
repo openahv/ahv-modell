@@ -132,6 +132,13 @@ OPEN = "noch offen"
 RESPONSIBLE = ("impressum_name", "impressum_adresse", "impressum_kontakt")
 """Without these nobody may collect personal data (Art. 19 DSG), so ``an`` stays impossible."""
 
+ATTACHED: Mapping[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
+    "fragen": (("fragen",), ("fragen/seite",)),
+}
+"""Page of the website -> style sheets and scripts it gets with the platform, like ``style`` and
+``script`` in the head of a page of the platform. They stand in the finished page, so nothing jumps
+while it loads."""
+
 DYNAMIC = {"vorschlag": 2, "person": 2, "grafik": 3, "folien": 3}
 """Pages with a code in the address (``/vorschlag/K7M2QX``) and the stage that opens them."""
 
@@ -560,6 +567,14 @@ def render(page: Page, frame: Frame, fill: Callable[[str], str] | None) -> str:
     return content
 
 
+def check_files(dist: Path, page: str, styles: tuple[str, ...], scripts: tuple[str, ...]) -> None:
+    """Stop the build if a page names a style sheet or a script that is not there."""
+    names = [f"css/{FOLDER}/{name}.css" for name in styles]
+    names += [f"js/{FOLDER}/{name}.js" for name in scripts]
+    if missing := [name for name in names if not (dist / name).is_file()]:
+        raise PlatformError(f"{page}: {', '.join(missing)} gibt es nicht")
+
+
 def write(path: Path, content: str) -> None:
     """Write a text file the same way on every system."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -607,18 +622,15 @@ def build(
         (today / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(path, today / name)
         source = other / name if (other / name).is_file() else path
-        write(path, dress(source.read_text(encoding="utf-8"), frame))
+        attached = ATTACHED.get(name.with_suffix("").as_posix(), ((), ()))
+        check_files(dist, name.stem, *attached)
+        write(path, dress(source.read_text(encoding="utf-8"), frame, *attached))
     for page in pages:
         target = dist / f"{page.name}.html"
         if target.exists() != page.replaces:
             what = "gibt es noch nicht" if page.replaces else "hat schon eine Seite (ersetzt: ja)"
             raise PlatformError(f"{page.name}: diese Adresse {what}")
-        for name in (
-            *(f"js/{FOLDER}/{x}.js" for x in page.scripts),
-            *(f"css/{FOLDER}/{x}.css" for x in page.styles),
-        ):
-            if not (dist / name).is_file():
-                raise PlatformError(f"{page.name}: {name} gibt es nicht")
+        check_files(dist, page.name, page.styles, page.scripts)
         content = in_frame(around, page, render(page, frame, fill))
         write(target, dress(content, frame, page.styles, page.scripts))
     lines = "".join(f"  {name}: {value}\n" for name, value in HEADERS.items())

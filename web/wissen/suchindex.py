@@ -3,8 +3,8 @@
 The search ranks places with BM25, the usual rule for full texts: a word counts the more, the
 rarer it is on the whole website and the more often it stands in a short text. All of that is
 computed here, when the website is built. The browser only adds up the weights of the words
-somebody types (``static/js/suchlogik.js``), so both sides cut words in the same way: a test
-compares :func:`words`, :func:`stem` and :func:`parts` with their twins in JavaScript.
+somebody types (``static/js/plattform/fragen/suchlogik.js``), so both sides cut words in the same
+way: a test compares :func:`words`, :func:`stem` and :func:`parts` with their twins in JavaScript.
 """
 
 from __future__ import annotations

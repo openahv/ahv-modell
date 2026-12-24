@@ -40,8 +40,17 @@ const FILES = {
       place("d-2.1", "decision", "D-2.1 Fonds"),
       place("zahl.ausgaben", "number", "Ausgaben der AHV"),
       place("gesetz.ahvg-34", "law", "Art. 34 AHVG", { link: LAW }),
+      place("antwort.verloren", "answer", "Eine Antwort, deren Datei fehlt"),
     ],
-    terms: { fonds: [0, 100, 3, 40], leer: [0, 100], rente: [1, 100], alt: [2, 100], ausgaben: [3, 10, 1, 100], artikel: [5, 100] },
+    terms: {
+      fonds: [0, 100, 3, 40],
+      leer: [0, 100],
+      rente: [1, 100],
+      alt: [2, 100],
+      ausgaben: [3, 10, 1, 100],
+      artikel: [5, 100],
+      verloren: [0, 40, 6, 100],
+    },
     asking: { wann: [0, 5] },
   },
   "daten/wissen/abc1234/antwort.leer.json": answer("antwort.leer", "Wann ist der Fonds leer?", { calculator: "rechner.html#x=1" }),
@@ -110,7 +119,7 @@ const until = async (holds) => {
 test("ohne Netz sagt die Ansicht es, und danach geht es ohne Neuladen weiter", async () => {
   assert.deepEqual(askedByLoading, [], "die Skripte allein laden nichts");
   broken = /./;
-  await assert.rejects(open(), TypeError, "auch die Sätze fehlen, das zeigt die Hilfe");
+  await assert.rejects(open(), { name: "ApiError", code: "offline" }, "auch die Sätze fehlen, das zeigt die Hilfe");
   broken = /stand/;
   const { host, view } = await open();
   assert.match(host.querySelector("[role=alert]").textContent, /Verbindung/);
@@ -200,13 +209,11 @@ test("eine langsame alte Suche überschreibt nie eine neue", async () => {
 
 test("fehlt nur die eine Antwort, stehen die Treffer trotzdem da", async () => {
   const { host, view } = await open();
-  broken = /antwort/;
-  await view.ask("Fonds leer");
+  await view.ask("verloren");
   missing(host, ".q-answer");
   assert.equal(host.querySelectorAll(".suche-treffer li").length, 2);
   host.querySelector(".suche-treffer button").click();
   await until(() => host.querySelector("[role=alert]"));
-  broken = null;
 });
 
 test("passt nichts genau, sagt es die Ansicht und bietet das Team an", async () => {
