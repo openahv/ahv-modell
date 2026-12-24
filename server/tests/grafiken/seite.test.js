@@ -65,6 +65,7 @@ globalThis.fetch = async (address) => {
 };
 
 const { chartFile, drawChart, drawFact } = await import(`${JS}zeichnen.js`);
+const { standOf } = await import(`${JS}saetze.js`);
 const pause = (time = 5) => new Promise((resolve) => setTimeout(resolve, time));
 async function until(check) {
   for (let step = 0; step < 400 && !check(); step += 1) await pause();
@@ -226,7 +227,7 @@ test("gibt es die Grafik nicht, erfährt es der Ort, der sie zeigen will", async
 // ---- Die Seite einer Grafik ------------------------------------------------------------------------------------------------------------------------------
 
 const BUTTONS = ["wide", "square", "cite", "link", "embed"];
-const PAGE = `<main><div class="gf-page" data-fakt="beispiel"><div data-bild><svg></svg></div><p data-werkzeuge></p>
+const PAGE = `<main><div class="gf-page" data-fakt="beispiel"><figure><div data-bild><svg></svg></div><p data-werkzeuge></p></figure>
   <aside>${BUTTONS.map((what) => `<button type="button" data-nehmen="${what}" hidden>${what}</button>`).join("")}<a download="x.svg" href="/x.svg">Vektorbild</a></aside></div></main>`;
 let opened = 0;
 async function openPage() {
@@ -248,10 +249,33 @@ test("die Seite ersetzt das feste Bild, zeigt die Knöpfe und kopiert Satz, Link
   await until(() => copied.length === 3);
   assert.deepEqual(copied.map(plain), [
     "2020 waren es 20,0 Beispiele. Quelle: Beispielamt, Tabelle 1, beispiel.test/1. Grafik: OpenAHV, https://openahv.test/grafiken/beispiel. Daten abgerufen am 3.12.2026.",
-    "https://openahv.test/grafiken/beispiel",
+    "https://openahv.test/grafiken/beispiel#stand=3.12.2026",
     "https://openahv.test/grafiken/beispiel.svg",
   ]);
   assert.deepEqual(texts("[data-werkzeuge] button"), ["Merken", "Stimmt etwas nicht?"]);
+});
+
+test("ein Link von früher sagt, dass die Zahlen inzwischen neuer sind", async (t) => {
+  t.after(() => {
+    location.hash = "";
+  });
+  const noteFor = async (hash) => {
+    location.hash = hash;
+    await openPage();
+    return document.querySelector("p.hinweis")?.textContent ?? null;
+  };
+  const OLD = "Ihr Link entstand mit Zahlen vom 28.11.2026. Jetzt stehen hier Zahlen vom 3.12.2026. Sie können sich unterscheiden.";
+  assert.equal(await noteFor("#stand=28.11.2026"), OLD, "auch wenn der Tag grösser ist als der heutige");
+  // Derselbe Stand, ein späterer, gar keiner oder Unsinn: Es gibt nichts zu sagen.
+  for (const hash of ["", "#stand=3.12.2026", "#stand=1.1.2027", "#stand=", "#stand=40.13.2020", "#stand=<b>alt</b>", "#x=1"])
+    assert.equal(await noteFor(hash), null, hash);
+});
+
+test("als Stand zählt der jüngste Tag, an dem Zahlen geholt oder gerechnet wurden", () => {
+  assert.equal(standOf({ as_of: "3.12.2026 und 6.12.2026", computed: "" }), "6.12.2026");
+  assert.equal(standOf({ as_of: "24.11.2026", computed: "3.12.2026" }), "3.12.2026");
+  assert.equal(standOf({ as_of: "", computed: "24.12.2026" }), "24.12.2026");
+  assert.equal(standOf({}), "");
 });
 
 test("klappt das Bild nicht, sagt es die Seite, und der Knopf geht wieder", async () => {

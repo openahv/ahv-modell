@@ -395,4 +395,11 @@ export const CHARTS = [
   office("Eine ganz gerechnete Reihe hat volle Balken", "if (isHatched) next", "if (false) next"),
   beside("In Grau weiss niemand, welcher Balken zu welcher Reihe gehört", `order ?? "eigen.gezeigt"`, `"eigen.gezeigt"`),
   show("Ein verbotenes zweites Fenster bleibt unbemerkt", `note.textContent = t("zeigen.kein_fenster");`, ""),
+  page("Seite: ein alter Link sagt nichts", "dayNumber(then) < dayNumber(stand)", "false"),
+  page("Seite: der Link nennt den Stand nicht", "stand ? `${address}#stand=${stand}` : address", "address"),
+  library(
+    "Bibliothek: bei Treffern lässt sich nicht sagen, dass keiner passt",
+    "if (state.text) more.append",
+    'if (result.how === "near" || nothing) more.append',
+  ),
 ];
