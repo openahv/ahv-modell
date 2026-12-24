@@ -10,6 +10,19 @@ export const urgentOpen = async ({ document = null, member = null }) =>
     member,
   )) === 1;
 
+/**
+ * Schritte fürs Bündel, mit dem «konten» ein Konto löscht: Meldungen, die ohne Anmeldung, aber mit derselben Antwortadresse kamen, werden so leer wie jene
+ * mit dem Konto. Darin kann der Name stehen. In einem offenen Rechtsfall bleibt der Text wie dort, siehe «ticket_emptied» in 0601_meldungen.sql.
+ */
+export const emptyTicketsFrom = (email) => [
+  ["UPDATE ticket_message SET goes_with_person = 1 WHERE ticket_id IN (SELECT id FROM ticket WHERE reply_email = ? COLLATE NOCASE)", email],
+  [
+    `UPDATE ticket SET person_gone = max(person_gone, 1), reporter_name = NULL, reply_email = NULL, email_confirmed_at = NULL, wants_reply = 0
+     WHERE reply_email = ? COLLATE NOCASE`,
+    email,
+  ],
+];
+
 /** Mail-Adresse zu einer Meldung, nur für den Versand. Null, wenn keine angegeben oder schon gelöscht ist. */
 export const contactOfTicket = (ticketId) =>
   db.value(

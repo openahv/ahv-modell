@@ -58,7 +58,7 @@ Alles dazu steht unter **«Team und Schalter»**. Zuoberst steht ein Satz, ob al
 - **Notfall:** «Jetzt pausieren». Rechnen und alle Seiten zum Lesen laufen weiter. Einschalten können Sie selbst.
 - **Seit Stunden lief nichts von selbst:** Sagen Sie es der Person, die die Technik betreut.
 
-Jeder Schalter verlangt einen Grund. Haben Sie sich vor längerem angemeldet, fragt er auch nochmals nach, ob Sie es sind.
+Jeder Schalter verlangt einen Grund, ebenso Dienst, Ferien und Mengen. Haben Sie sich vor längerem angemeldet, fragt er auch nochmals nach, ob Sie es sind.
 
 ## Ferien und Vertretung
 

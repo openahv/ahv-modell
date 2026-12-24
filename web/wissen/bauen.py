@@ -33,7 +33,7 @@ import statistics
 import sys
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -363,10 +363,62 @@ def term_places(work: Workshop, known: Mapping[str, Place]) -> list[Place]:
     return places
 
 
+NOTICE = timedelta(days=60)
+"""So early the build says that somebody has to compare the laws again."""
+
+MONTHS = "Januar Februar März April Mai Juni Juli August September Oktober November Dezember"
+
+
+def day_in_words(day: date) -> str:
+    """A day as the pages write it: «1. Januar 2027»."""
+    return f"{day.day}. {MONTHS.split()[day.month - 1]} {day.year}"
+
+
+def dated(
+    lines: list[str], since: date | None = None, until: date | None = None, by: str = ""
+) -> Piece:
+    """The words of a law, with the days they are right, if they are not right all the time.
+
+    ``by`` names the ordinance that says so, if it is not the law of the article itself.
+    """
+    if not since and not until:
+        return Piece("\n".join(lines))
+    span = " ".join(
+        f"{word} {day_in_words(day)}" for word, day in (("ab", since), ("bis", until)) if day
+    )
+    return Piece(
+        "\n".join([f"Das gilt {span}{f' ({by})' if by else ''}:", *lines]),
+        since=str(since or ""),
+        until=str(until or ""),
+    )
+
+
+def law_pieces(
+    law: Mapping[str, Any], entry: Mapping[str, Any], names: Mapping[str, str]
+) -> list[Piece]:
+    """What an article says, first what stays, then what changes on a day.
+
+    ``names`` maps the source of a law to its name.
+    """
+    lasting = [dated(entry["text"], law.get("from"))] if "text" in entry else []
+    return lasting + [
+        dated(
+            part["text"], part.get("from"), part.get("until"), names.get(part.get("source", ""), "")
+        )
+        for part in entry.get("dated", [])
+    ]
+
+
 def law_places(work: Workshop) -> list[Place]:
     """Articles of the laws the answers rest on, in their own words (``aussen.yaml``)."""
     places = []
+    names = {law["source"]: law["name"] for law in work.content["aussen"]["laws"].values()}
     for key, law in work.content["aussen"]["laws"].items():
+        if law["checked"] < date.today() + NOTICE:
+            work.warnings.append(
+                f"aussen.yaml, {key}: nachgelesen nur bis {day_in_words(law['checked'])}, bitte"
+                " mit der neuen Fassung vergleichen"
+            )
         if law["source"] not in work.data["sources"]:
             work.problems.append(f"aussen.yaml, {key}: die Quelle «{law['source']}» gibt es nicht")
         for article, entry in law["articles"].items():
@@ -377,8 +429,10 @@ def law_places(work: Workshop) -> list[Place]:
                     kind="law",
                     link=f"{law['page']}#art_{number}{f'_{letters}' if letters else ''}",
                     title=f"Art. {article} {law['name']}: {entry['title']}",
-                    pieces=[Piece("\n".join(entry["text"]))],
-                    page=f"Gesetz, Stand {law['stand']}",
+                    pieces=law_pieces(law, entry, names),
+                    page=f"Gesetz, {'gilt ab' if 'from' in law else 'Stand'} {law['stand']}"
+                    f", geprüft bis {day_in_words(law['checked'])}",
+                    checked=str(law["checked"]),
                 )
             )
     return places
@@ -692,6 +746,7 @@ def answer_places(
                 calculator=calculator,
                 chart=chart,
                 until=str(entry.get("until", "")),
+                checked=min((place.checked for place in sources if place.checked), default=""),
             )
         )
     return places
@@ -756,6 +811,19 @@ def place_problems(work: Workshop, places: list[Place]) -> list[str]:
 # --------------------------------------------------------------------------------------
 # Putting it together
 # --------------------------------------------------------------------------------------
+
+
+def dated_lines(place: Place) -> list[dict[str, str]]:
+    """What a hit says only from a day on or until a day, if its line does not already say it."""
+    return [
+        {
+            "text": piece.text.replace("\n", " "),
+            **({"since": piece.since} if piece.since else {}),
+            **({"until": piece.until} if piece.until else {}),
+        }
+        for piece in place.pieces[1:]
+        if piece.since or piece.until
+    ]
 
 
 def snippet(place: Place) -> str:
@@ -851,6 +919,8 @@ def index_of(
                 **({"also": also[place.id]} if place.id in also else {}),
                 **({"earlier": True} if place.earlier else {}),
                 **({"until": place.until} if place.until else {}),
+                **({"checked": place.checked} if place.checked else {}),
+                **({"dated": days} if (days := dated_lines(place)) else {}),
             }
             for place in places
         ],
@@ -861,6 +931,16 @@ def index_of(
 
 EVENTS = ("fund_used_up_first", "pay_as_you_go_negative_first")
 """Landmarks whose year a sentence of the AI may claim, checked against the export."""
+
+
+def amounts_around(work: Workshop, change: Mapping[str, Any]) -> tuple[int, int]:
+    """An amount before and after the day it changes, from the model if the model has it."""
+    if "parameter" not in change:
+        return change["old"], change["new"]
+    values = work.data["parameters"][change["parameter"]]["values"][web_export.BASE]
+    year = change["since"].year
+    old, new = (values[work.site.year_index(one)] for one in (year - 1, year))
+    return round(old), round(new)
 
 
 def chat_facts(work: Workshop, places: Iterable[Place]) -> dict[str, Any]:
@@ -916,6 +996,12 @@ def chat_facts(work: Workshop, places: Iterable[Place]) -> dict[str, Any]:
             event: {run: work.data["runs"][run]["landmarks"][event] for run in model["official"]}
             for event in EVENTS
         },
+        "changes": [
+            {"since": str(one["since"]), "old": old * by, "new": new * by}
+            for one in work.content["aussen"]["amounts"]
+            for old, new in [amounts_around(work, one)]
+            for by in one.get("times", [1])
+        ],
         "megabytes": math.ceil(size / 1e6),
     }
 
@@ -929,11 +1015,14 @@ def file_of(place: Place, known: Mapping[str, Place]) -> dict[str, Any]:
         "title": place.title,
         "page": place.page,
         "earlier": place.earlier,
+        **({"checked": place.checked} if place.checked else {}),
         "pieces": [
             {
                 "text": piece.text,
                 "marks": piece.marks,
                 **({"part": piece.part} if piece.part else {}),
+                **({"since": piece.since} if piece.since else {}),
+                **({"until": piece.until} if piece.until else {}),
             }
             for piece in place.pieces
         ],

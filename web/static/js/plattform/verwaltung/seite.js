@@ -7,6 +7,7 @@
 // Ein Teil ist eine Funktion (page, host) und gibt eine zurück, die zeigt, was hinter dem Schrägstrich steht.
 
 import { clear, el, startPage } from "../bausteine.js";
+import { loadData } from "../daten.js";
 import { textsOf } from "../texte.js";
 import { inbox } from "./eingang.js";
 import { finder } from "./finden.js";
@@ -20,6 +21,7 @@ const start = await startPage("verwaltung", { needs: "team" });
 if (start) {
   const { t, place } = start;
   const links = new Map(Object.keys(PARTS).map((name) => [name, el("a", { href: `#${name}` }, t(`teil.${name}`))]));
+  const guide = el("li", {});
   const nav = el(
     "nav",
     { class: "v-nav", "aria-label": t("teil.titel") },
@@ -27,7 +29,25 @@ if (start) {
       "ul",
       {},
       [...links.values()].map((link) => el("li", {}, link)),
+      guide,
     ),
+  );
+  // Die Anleitung zur Fassung, die hier läuft. Lädt die Adresse nicht, fehlt nur dieser Link
+  Promise.all([loadData("seite"), loadData("plattform/modell")]).then(
+    ([{ repo_url: address }, { commit }]) =>
+      guide.append(
+        el(
+          "a",
+          {
+            href: `${address}/blob/${commit}/server/betrieb/dienst.md`,
+            target: "_blank",
+            rel: "noopener",
+            "aria-label": t("teil.anleitung_lang"),
+          },
+          t("teil.anleitung"),
+        ),
+      ),
+    () => {},
   );
   const page = {
     ...start,

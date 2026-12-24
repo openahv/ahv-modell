@@ -6,6 +6,7 @@ the real frame of the website with placeholder values, so they need neither the 
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import re
@@ -42,6 +43,15 @@ TEXTS = WEB_DIR / "texts" / "de" / "plattform"
 TEMPLATES = WEB_DIR / "templates" / "plattform"
 SCRIPTS = WEB_DIR / "static" / "js" / "plattform"
 SERVER = paths.REPO_ROOT / "server"
+FOREIGN = {
+    "grafiken/fremd/pptxgen.bundle.js": (
+        "4fb9eac5cfefb213e2d8743c2b7151025f31bfb3f834c73c12062916daa0f3f8"
+    ),
+}
+"""Libraries from others under ``SCRIPTS`` with their checksum (sha256). The tests for our own
+scripts skip them. PptxGenJS 4.0.1 (MIT) writes the PowerPoint file in the browser. It knows ``new
+Function`` and ``XMLHttpRequest``, but the policy of the page forbids the first and every address
+but our own. Checked on 24.12.2026 against the package on npm."""
 MODES = ("vorschau", "an")
 MODEL = {"version": "1.2.3", "commit": "a" * 40}
 STAND = {
@@ -664,10 +674,26 @@ def catalogue() -> dict[str, dict[str, str]]:
     return {path.stem: read_yaml(path) for path in sorted(TEXTS.glob("*.yaml"))}
 
 
+def own_scripts() -> list[Path]:
+    """Every script of the platform that we wrote."""
+    return [
+        path
+        for path in sorted(SCRIPTS.rglob("*.js"))
+        if path.relative_to(SCRIPTS).as_posix() not in FOREIGN
+    ]
+
+
+def test_a_library_from_others_is_named_and_unchanged() -> None:
+    """Nobody can hide code of their own behind the exception for libraries."""
+    for path in SCRIPTS.rglob("fremd/**/*.js"):
+        name = path.relative_to(SCRIPTS).as_posix()
+        assert hashlib.sha256(path.read_bytes()).hexdigest() == FOREIGN.get(name), name
+
+
 def test_every_text_is_used_and_every_used_text_exists() -> None:
     """A missing sentence would break a page, an unused one would grow old unseen."""
     texts = {key for entries in catalogue().values() for key in entries}
-    source = "\n".join(path.read_text(encoding="utf-8") for path in SCRIPTS.rglob("*.js"))
+    source = "\n".join(path.read_text(encoding="utf-8") for path in own_scripts())
     source = re.sub(r"(?m)^\s*(?://|/\*\*|\*).*$", "", source)  # examples in comments
     frame = "\n".join(path.read_text(encoding="utf-8") for path in TEMPLATES.glob("*.html"))
     named = set(re.findall(r'\b(?:t|say)\(\s*"([^"]+)"', source))
@@ -735,7 +761,7 @@ def test_the_interface_never_promises_a_checked_expert() -> None:
 
 def test_no_script_writes_html_or_styles_into_the_page() -> None:
     """Foreign text only enters the page as text, and the page forbids the attribute ``style``."""
-    for path in SCRIPTS.rglob("*.js"):
+    for path in own_scripts():
         source = path.read_text(encoding="utf-8")
         for word in (
             "innerHTML",
@@ -752,7 +778,7 @@ def test_no_script_writes_html_or_styles_into_the_page() -> None:
 def test_only_one_file_talks_to_the_server() -> None:
     """Every request goes through ``api.js``, and ``daten.js`` reads the files of the site."""
     allowed = {SCRIPTS / "api.js", SCRIPTS / "daten.js"}
-    for path in SCRIPTS.rglob("*.js"):
+    for path in own_scripts():
         if path not in allowed:
             assert not re.search(
                 r"\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource",

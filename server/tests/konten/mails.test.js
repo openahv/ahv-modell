@@ -117,14 +117,19 @@ test("verschlüsselt wird immer, ausser zum Testen auf diesem Rechner", async ()
 const SAMPLES = {
   code: ["signup", "unlock", "recovery", "change_email", "organisation"].map((purpose) => ({ code: "123456", purpose, minutes: 10 })),
   password_reset: [{ token: "geheimer-teil", minutes: 10 }],
-  account_blocked: [{ rule: "" }, { rule: "R-3" }],
+  account_blocked: [
+    { rule: "", reason: "Jemand Fremdes hat sich angemeldet." },
+    { rule: "R-3", reason: "" },
+  ],
+  account_unblocked: [{ rule: "", reason: "Das Gerät ist wieder da." }],
+  sessions_ended: [{ rule: "", reason: "Ihr Laptop ist weg." }],
   invitation: [{ token: "geheimer-teil", organisation: "Beispiel-Hochschule", days: 14 }],
   person_revoked: [{ rule: "" }, { rule: "R-3" }],
   person_expires: [{ until: "2029-03-01T10:00:00.000Z" }],
   account_unused: [{ days: 30 }, { days: 7 }],
   backup_missing: [{ last: "2027-03-01T10:00:00.000Z" }],
   profile_hidden: [{ rule: "R-3" }],
-  factors_reset: [{ from: "2027-03-04T10:00:00.000Z" }],
+  factors_reset: [{ from: "2027-03-04T10:00:00.000Z" }, { from: "2027-03-04T10:00:00.000Z", rule: "", reason: "Sie haben Ihr Gerät verloren." }],
 };
 
 test("jede Mail, die der Server verschickt, hat einen Text", () => {
@@ -132,9 +137,9 @@ test("jede Mail, die der Server verschickt, hat einen Text", () => {
   const used = new Set();
   for (const file of readdirSync(root, { recursive: true }).filter((name) => name.endsWith(".js"))) {
     const text = readFileSync(new URL(file.replaceAll("\\", "/"), root), "utf8").replace(/^\s*(\/\/|\*).*$/gm, "");
-    for (const [, name] of text.matchAll(/(?:queueMail\(\s*|template: )"(\w+)"/g)) used.add(name);
+    for (const [, name] of text.matchAll(/(?:queueMail\(\s*|template: |hint\(email, )"(\w+)"/g)) used.add(name);
   }
-  assert.ok(used.size > 10);
+  assert.ok(used.size > 10 && used.has("account_exists") && used.has("factors_reset"));
   const known = new Set(Object.values(PARTS).flatMap((part) => Object.keys(part.mails ?? {})));
   assert.deepEqual(
     [...used].filter((name) => !known.has(name)),

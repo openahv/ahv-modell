@@ -4,6 +4,7 @@
 import { audit } from "../kern/index.js";
 import { forgetGone, rememberGone } from "../kern/loeschliste.js";
 import { noCookie } from "../kern/sitzung.js";
+import { emptyTicketsFrom } from "../meldungen/offen.js";
 import { clock, db, mail, queueMail } from "../plattform/index.js";
 import { reply } from "../rahmen/antwort.js";
 import { exportOf } from "../rahmen/bausteine.js";
@@ -120,9 +121,10 @@ export async function eraseAccount(memberId, reason, { onlyIf = "1 = 1", listed 
     ["DELETE FROM mail_code WHERE email = ?", email],
     ["DELETE FROM auth_token WHERE instr(value, ?) > 0", memberId],
     ["DELETE FROM invitation WHERE email = ? COLLATE NOCASE", email],
+    // Die eingelöste Einladung kennt keine Adresse mehr, aber den Augenblick, in dem das Konto entstand
+    ["DELETE FROM invitation WHERE used_at = (SELECT created_at FROM member WHERE id = ?)", memberId],
     ...domains,
-    // Auch Meldungen, die ohne Anmeldung, aber mit derselben Adresse kamen
-    ["UPDATE ticket SET reply_email = NULL, email_confirmed_at = NULL, wants_reply = 0 WHERE reply_email = ? COLLATE NOCASE", email],
+    ...emptyTicketsFrom(email), // Sie kamen ohne Anmeldung, aber mit derselben Adresse
     ["DELETE FROM auth_user WHERE id = ?", memberId],
     audit("system", "account.erase", `konto:${memberId}`, reason),
   ];

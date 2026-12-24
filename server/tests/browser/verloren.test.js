@@ -228,7 +228,7 @@ test("die Wartefrist nach dem Zurücksetzen heisst nicht «zu viele Versuche», 
   await page.fill("Mail-Adresse", MAIL);
   await page.press("Mail schicken");
   await page.press("Nochmals schicken");
-  await page.see("Nehmen Sie immer den Code aus der neusten");
+  await page.see("Nehmen Sie den Code aus der neusten Mail");
   await page.fill("Code aus der Mail", CODE);
   await page.fill("Ersatzcode", "1-AAAAA-AAAAA");
   refuse(t, "recoverAccount", "code_wrong", { field: "recovery_code" });
@@ -269,7 +269,7 @@ test("ein falscher Code steht beim Feld, an jedem Ort", async () => {
   await page.press("Ändern", 1);
   await page.fill("Neue Mail-Adresse", "anders@beispiel.test");
   await page.press("Code schicken");
-  await page.see("Wir haben eine Mail an anders@beispiel.test geschickt");
+  await page.see("Eine Mail an anders@beispiel.test ist unterwegs");
   await page.fill("Code aus der Mail", "000000");
   await page.press("Weiter");
   await page.see("Dieser Code stimmt nicht");

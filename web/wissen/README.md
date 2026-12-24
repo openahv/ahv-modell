@@ -59,7 +59,21 @@ Auf Fragen nach den eigenen Rechten antwortet die Seite nur mit der allgemeinen 
 
 Seiten der Ämter stehen dort in eigenen Worten, mit dem Tag, an dem sie jemand gelesen hat. Sie veralten. Wer eine Antwort ändert, liest zuerst die Seite nach.
 
+**Jeden Dezember alle Gesetze nachlesen.** Bei jedem steht `checked`, der letzte Tag, für den jemand den Wortlaut mit Fedlex verglichen hat. Sechzig Tage vorher warnt der Bau. Danach steht bei jedem Treffer aus diesem Gesetz, dass es sich geändert haben kann, die KI nimmt es nicht mehr, und ein Test scheitert, bis jemand nachgelesen und den Tag nachgeführt hat. Fedlex zeigt auch Fassungen, die schon beschlossen sind und erst später gelten.
+
 Kommt ein neues Gesetz, zum Beispiel mit neuen Beträgen, zuerst die Datei und `data/sources.yaml` erneuern, dann hier `source`, `stand` und den Wortlaut.
+
+Ändert sich nur ein Betrag auf einen Tag, bleibt der Rest des Artikels stehen. Der Betrag kommt unter `dated`, mit `until: 2026-12-31` für den alten und `from: 2027-01-01` für den neuen. Hat der neue schon eine eigene Datei in `data/raw/`, steht sie dort bei `source`. Was erst später gilt, nennt die KI vorher nur zusammen mit dem Jahr. Was vorbei ist, fällt am Tag danach von selbst weg. Gilt der ganze Erlass erst später, steht `from` neben `stand`.
+
+Eine Ausnahme gehört dazu, sobald ein Satz ohne sie für jemanden falsch wäre, auch wenn sie in einem anderen Absatz oder in den Übergangsbestimmungen steht. Beispiel: Das Referenzalter ist 65, für Frauen der Jahrgänge 1961 bis 1963 liegt es tiefer.
+
+## Was die KI damit macht
+
+Sie wählt aus, die Seite spricht. **Kein Wort der KI erscheint.** Zu jedem ihrer Sätze zeigt die Seite den ganzen Text, den er meint: eine fertige Antwort mit ihrer Frage, einen Begriff, einen Absatz eines Gesetzes mit dem Artikel, einen Absatz von «Fragen» oder «Grenzen», oder eine Zeile mit Zahlen des Modells. Der Code steht in `web/static/js/plattform/fragen/geprueft.js`. Für die Texte hier heisst das:
+
+- Jede fertige Antwort und jeder Absatz eines Gesetzes muss allein stimmen, mit Bedingungen, Ausnahmen und Datum.
+- Gilt ein Absatz des Gesetzes nicht mehr so, wie er dasteht, zum Beispiel nach einem Urteil, kommt er nicht in `aussen.yaml`. Eine fertige Antwort erklärt es dann.
+- Texte über 1100 Zeichen erscheinen nicht als Antwort.
 
 ## Wann der Bau abbricht
 

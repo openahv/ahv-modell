@@ -20,7 +20,7 @@ const inbox = ["GET", "/admin/inbox"];
 const log = ["GET", "/admin/log"];
 const person = (id, body = null) => (body ? ["POST", `/admin/people/${id}`, body] : ["GET", `/admin/people/${id}`]);
 const flip = (name, on) => ["PUT", `/admin/switches/${name}`, { on, reason: "Probe" }];
-const setting = (name, value) => ["PUT", `/admin/settings/${name}`, { value }];
+const setting = (name, value, reason = "Beispiel") => ["PUT", `/admin/settings/${name}`, { value, reason }];
 const close = { do: "close", result: "explained", message: "So ist es gemeint." };
 /** Zuerst senden, dann als Team ansehen. */
 const seen = (more) => [
@@ -228,6 +228,7 @@ export const TICKETS = [
   ["Ferien ohne Ende", TEAM, [], setting("away_until", "2099-01-01")],
   ["Dienst an jemanden ausserhalb des Teams", TEAM, [], setting("on_duty", G)],
   ["Dienst an niemanden", TEAM, [], setting("on_duty", "")],
+  ["Dienst ohne Grund", TEAM, [], setting("on_duty", "", " ")],
   ["zu viele Fragen an die KI", TEAM, [], setting("chat_per_day", "121")],
   ["unbekannter Dienst der KI", TEAM, [], setting("chat_provider", "irgendwer")],
   ["Einstellung, die es nicht gibt", TEAM, [], setting("farbe", "blau")],

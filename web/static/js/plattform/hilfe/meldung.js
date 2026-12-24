@@ -5,6 +5,7 @@
 import { ApiError, call, callAll } from "../api.js";
 import { announce, askYesNo, clear, el, errorText, field, icon, onSubmit, patiently, showError, startPage } from "../bausteine.js";
 import { loadData } from "../daten.js";
+import { onSessionChange } from "../sitzung.js";
 import { formatDay, formatMoment } from "../zahlen.js";
 import { hasAhvNumber } from "./angaben.js";
 import { attachedList } from "./anhang.js";
@@ -263,6 +264,12 @@ const ways = (t) =>
 // ---- Beginn ---------------------------------------------------------------------------------------------------------------------------------
 
 const page = await startPage("hilfe");
+// Hier steht auch ohne Konto etwas, darum lädt startPage() nicht von selbst neu, wenn sich in einem anderen Fenster jemand ab- oder anmeldet
+onSessionChange((now, { elsewhere }) => {
+  if (!elsewhere || now?.id === page.member?.id) return;
+  clear(page.place);
+  location.reload();
+});
 function route() {
   const [, code, secret = ""] = LINK.exec(location.hash) ?? [];
   return code ? showTicket(page, code, secret) : showList(page);

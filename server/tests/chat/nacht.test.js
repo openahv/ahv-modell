@@ -115,6 +115,22 @@ test("antwortet unter dem Namen ein anderes Modell, geht die KI aus", async (t) 
   assert.match(JSON.parse(mails[0].data).reason, /anderes Modell: gemma-5-7b/);
 });
 
+test("auch bevor der genaue Name feststeht, fällt ein Modell einer anderen Familie auf", async () => {
+  const { mails } = await night((chat) => {
+    chat.ai.calledAs = "@cf/meta/ein-anderes-modell";
+  });
+  assert.equal(await isOn(), false);
+  assert.match(JSON.parse(mails[0].data).reason, /anderes Modell: @cf\/meta/);
+});
+
+test("auch wenn nur beim Einordnen ein anderes Modell antwortet und das zweite einspringt, geht die KI aus", async () => {
+  const { mails } = await night((chat) => {
+    chat.ai.calledAs = (request) => (isPlan(request) && request.model === MODELS.gemma.model ? "@cf/meta/ein-anderes-modell" : null);
+  });
+  assert.equal(await isOn(), false);
+  assert.match(JSON.parse(mails[0].data).reason, /anderes Modell: @cf\/meta/);
+});
+
 test("fällt der Dienst aus, bleibt die KI an, und die Verwaltung sieht, was los war", async () => {
   const { failed, mails } = await night((chat) => {
     chat.ai.fail = new Error("weg");

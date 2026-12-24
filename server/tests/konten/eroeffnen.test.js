@@ -233,11 +233,11 @@ test("löst jemand anderes die drei Mails der Stunde aus, gilt der letzte Code a
   const server = await newServer({ stage: 3 });
   const attacker = elsewhere(server);
   for (let i = 0; i < 3; i += 1) await begin(attacker, MAIL);
-  assert.equal(server.mail.box.length, 3);
+  assert.equal(server.mail.box.length, 2, "der dritte Platz bleibt für einen Link frei");
   advanceClock({ minutes: 30 });
   const browser = newBrowser(server);
   const { registration } = (await begin(browser, MAIL)).body;
-  assert.equal(server.mail.box.length, 3, "eine vierte Mail geht nicht hinaus");
+  assert.equal(server.mail.box.length, 2, "eine weitere Mail geht nicht hinaus");
   const answer = await browser.call("POST", "/account/confirm", { registration, code: lastMail(server, MAIL).data.code });
   assert.equal(answer.status, 200, answer.text);
 });

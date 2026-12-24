@@ -86,7 +86,7 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
     el("span", { class: "q-dots", "aria-hidden": "true" }, el("span", {}), el("span", {}), el("span", {})),
   );
   const badge = el("p", { class: "q-badge" }, t("ki.marke"));
-  const text = el("p", { class: "q-text", "aria-live": "polite" });
+  const text = el("div", { class: "q-text", "aria-live": "polite" });
   const more = el("div", {});
   // Der feste Satz und die Beispiele stehen ausserhalb der Plätze, die ein Vorleseprogramm mitliest. Hier hört es sie.
   const heard = el("p", { class: "nur-vorlesen", role: "status" });
@@ -124,6 +124,7 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
       badge.remove();
       note(t(`ki_privat.${kind}`));
     },
+    repeated() {},
     language: ({ language }) => note(el("span", { lang: language }, t(`ki_sprache.${language}`))),
     fixed({ text: sentence, place }) {
       badge.textContent = t("ki.marke_fest");
@@ -134,17 +135,17 @@ export function askAndShow(t, { question, earlier, page, settings = null, status
       if (place) more.append(el("p", {}, targetOf(place, onOpen, {}, t("ki.mehr_dazu", { titel: place.title }))));
     },
     sentence({ parts, places: cited }) {
-      const noteOf = ({ note: more }) => (more ? ` (${more})` : "");
       const pieces = parts.map((part) => {
         if (typeof part === "string") return part;
-        return [part.origin ? number(t, [part.label, part.origin]) : part.label, noteOf(part)];
+        if (part.isTitle) return el("strong", {}, part.label);
+        return part.origin ? number(t, [part.label, part.origin]) : part.label;
       });
-      // Nach dem festen Satz zu einer Rechtsfrage schreibt die KI die allgemeine Regel. Was von wem ist, muss man sehen.
+      // Nach dem festen Satz zu einer Rechtsfrage wählt die KI die allgemeine Regel aus. Was von wem ist, muss man sehen.
       if (isFixed) text.before(el("p", { class: "q-badge" }, t("ki.marke")));
       isFixed = false;
       isChecked = true;
-      text.append(el("span", {}, pieces, cited.map(mark)), " ");
-      const plain = parts.map((part) => (typeof part === "string" ? part : part.label + noteOf(part))).join("");
+      text.append(el("p", {}, pieces, cited.map(mark)));
+      const plain = parts.map((part) => part.label ?? part).join("");
       said.push(`${plain} ${cited.map((place) => `[${numberOf(place)}]`).join("")}`);
     },
     run({ scenario, values, megabytes }) {
