@@ -80,7 +80,7 @@ function extentOf(series, form) {
   if (form === "stacked") {
     const sums = new Map();
     for (const one of series) for (const [year, value] of one.points) sums.set(year, (sums.get(year) ?? 0) + value);
-    return [0, Math.max(...sums.values(), ...guides)];
+    return [0, Number(Math.max(...sums.values(), ...guides).toPrecision(9))]; // 100 Prozent sind 100 und nicht 100,00000001
   }
   return [Math.min(0, ...main, ...guides), Math.max(0, ...main, ...guides)];
 }

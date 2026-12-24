@@ -53,7 +53,7 @@ about:
   reading: "Jede Fläche ist eine Versicherung. Zusammen zeigen sie, wie viel Prozent des Lohns eingezahlt werden. Die Hälfte davon steht als Abzug auf der Lohnabrechnung."
   misreading: >-
     Das sind nicht alle Abzüge. Pensionskasse, Unfallversicherung, Krankentaggeld und Familienzulagen fehlen. An die ALV zahlt man nur auf Lohn
-    bis 148’200 Franken im Jahr. Für Selbständige gelten andere Sätze.
+    bis 148’200 Franken im Jahr. Für Selbstständige gelten andere Sätze.
   breaks:
     - {from: 1975, to: 1977, kind: event, text: "Gezeigt ist der Satz am Jahresende. Die Änderungen von 1975 galten ab Juli, jene von 1977 ab April."}
     - {from: 1948, to: 1976, kind: odd, of: alv, text: "Vor April 1977 nennt die Übersicht des BSV keinen Beitrag an die Arbeitslosenversicherung."}

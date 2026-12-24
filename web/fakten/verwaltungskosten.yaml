@@ -3,7 +3,7 @@ rank: 34
 content:
   form: line
   title: Wie teuer ist die Verwaltung der AHV?
-  statement: "2025 zahlte die AHV {franken@2025} Millionen Franken für ihre Verwaltung, {kasse@2025} Prozent der Ausgaben. Mit den Kosten, die bei Betrieben und Selbstständigen anfallen, waren es 2024 {gesamt@2024} Prozent."
+  statement: "2025 zahlte die AHV {franken@2025} Millionen Franken für ihre Verwaltung, {kasse@2025} Prozent der Ausgaben. Mit den Beiträgen, die Betriebe und Selbstständige direkt dafür zahlen, waren es {gesamt@2024} Prozent (2024)."
   x: {from: 1948, to: 2025}
   series: [kasse, gesamt]
   marks: [{x: 2024, of: gesamt}, {x: 2025, of: kasse}]
@@ -48,10 +48,10 @@ extra:
     from: {neu: {table: ahv_ausgaben, quantity: administration_new_rules}}
 about:
   measure: Verwaltungs- und Durchführungskosten der AHV in Prozent der Ausgaben, 1948 bis 2025, mit den externen Verwaltungskosten 2008 bis 2024
-  reading: "{gesamt@2024} Prozent heisst: Auf 100 Franken Ausgaben kommen rund {gesamt@2024|2} Franken Verwaltung. Dazu zählen auch die Beiträge, die Betriebe den Ausgleichskassen dafür zahlen."
+  reading: "{gesamt@2024} Prozent heisst: Auf 100 Franken Ausgaben kommen rund {gesamt@2024|2} Franken Verwaltung. Dazu zählen auch die Beiträge, die Betriebe ihrer Ausgleichskasse dafür zahlen."
   misreading: >-
     Wer allein die untere Linie nennt, lässt den grösseren Teil der Kosten weg. Der Rückgang 2025 kommt von den neuen Rechnungsregeln: Nach ihnen
-    gerechnet waren es 2024 {neu@2024} Millionen Franken, weniger als 2025.
+    gerechnet waren es ein Jahr davor {neu@2024} Millionen Franken, also weniger als 2025.
   breaks:
     - {from: 2003, to: 2003, kind: changed, text: "Seit 2003 zählen die Kosten der Vermögensverwaltung zu den Verwaltungskosten."}
     - {from: 1948, to: 2007, kind: missing, of: gesamt, text: "Die externen Kosten weist die Statistik erst ab 2008 aus."}

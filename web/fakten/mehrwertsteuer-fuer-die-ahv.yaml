@@ -70,6 +70,7 @@ holds:
   - {steady: satz, from: 2024}
   - {above: ahv, than: 0, from: 1999}
 checks:
+  - {of: satz, year: 2001, value: 7.6, within: 0.01, source: "Eidgenössische Steuerverwaltung, Geschichte der ESTV: am 1. Januar 2001 alle Sätze um 0,1 Punkte höher"}
   - {of: satz, year: 2024, value: 8.1, within: 0.01, source: "Art. 25 Abs. 1 MWSTG, Stand 2025"}
   - {of: ahv, year: 1999, value: 0.83, within: 0.01, source: "Bundesbeschluss SR 641.203, Stand 1999, Art. 1 und 2 (1 Punkt, davon 17 Prozent an den Bund)"}
   - {of: ahv, year: 2020, value: 1.0, within: 0.01, source: "Bundesgesetz SR 641.203, Stand 2020, Art. 1 und 2"}

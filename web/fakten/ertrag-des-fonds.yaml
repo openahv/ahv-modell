@@ -3,7 +3,7 @@ rank: 31
 content:
   form: bar
   title: Wie viel brachte die Geldanlage der AHV ein?
-  statement: "2025 brachte sie {ertrag@2025} Milliarden Franken. Seit 2000 gab es in {minusjahre} von {jahre} Jahren einen Verlust, die grössten 2008 mit {ertrag@2008|abs} und 2022 mit {ertrag@2022|abs} Milliarden."
+  statement: "2025 brachte sie {ertrag@2025} Milliarden Franken. Seit 2000 gab es in {minusjahre} von {jahre} Jahren einen Verlust, die beiden grössten 2008 ({ertrag@2008|abs}) und 2022 ({ertrag@2022|abs} Milliarden)."
   x: {from: 2000, to: 2025}
   series: [ertrag]
   marks: [{x: 2008}, {x: 2022}, {x: 2025}]

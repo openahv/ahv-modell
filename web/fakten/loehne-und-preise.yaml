@@ -2,7 +2,7 @@ group: was-zahle-ich-ein
 rank: 29
 content:
   form: line
-  title: Wie viel mehr kann man mit dem Lohn kaufen als früher?
+  title: Wie viel ist der Lohn wert, wenn man die Teuerung abzieht?
   statement: "Nach Abzug der Teuerung war der Lohn 2025 im Schnitt {mal@2025}-mal so hoch wie 1948. Seit 1980 stieg er um {seit@2025} Prozent."
   x: {from: 1948, to: 2025}
   series: [real]
@@ -40,8 +40,8 @@ about:
   measure: Nominallohnindex geteilt durch den Landesindex der Konsumentenpreise, 1980 = 100, Schweiz, 1948 bis 2025
   reading: "Die Linie zeigt, wie viel man mit dem Lohn kaufen kann. 100 ist der Stand von 1980. Steigt die Linie, sind die Löhne stärker gestiegen als die Preise."
   misreading: >-
-    Gemessen wird der Lohn für vergleichbare Arbeit. Wer aufsteigt oder die Stelle wechselt, kann mehr dazugewinnen. Abzüge vom Lohn sind nicht
-    berücksichtigt, und die Krankenkassenprämien zählen bei der Teuerung nicht mit.
+    Gemessen ist der Lohn vor allen Abzügen und bei gleicher Zusammensetzung der Belegschaft. Wer befördert wird, kann mehr dazugewinnen. Die
+    Prämien der obligatorischen Krankenversicherung zählt das BFS bei der Teuerung nicht mit.
   breaks:
     - {from: 1948, to: 1993, kind: changed, text: "Bis 1993 stammen die Löhne aus der Lohnerhebung vom Oktober, ab 1994 aus der Unfallversicherung."}
   sources: [bfs_lohnindex_t39, bfs_lik_indexierungstabellen]

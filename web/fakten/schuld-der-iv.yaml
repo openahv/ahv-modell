@@ -22,6 +22,7 @@ about:
     Der Betrag zählt zum Vermögen der AHV, liegt aber nicht in ihrer Kasse. Die Zahl sagt nicht, ob und wann die IV ihn zurückzahlt. Das Geld, das
     die AHV der IV 2011 als Startkapital für einen eigenen Fonds gab, ist darin nicht enthalten.
   breaks:
+    - {from: 1998, to: 1998, kind: event, short: "1998: Geld aus dem EO-Fonds", text: "1998 bekam die IV 2,2 Milliarden Franken aus dem Fonds der Erwerbsersatzordnung (EO), 2003 noch einmal 1,5 Milliarden. Darum sank oder stockte die Schuld in diesen Jahren."}
     - {from: 2011, to: 2011, kind: event, text: "Seit 2011 hat die IV einen eigenen Fonds. Die AHV gab ihm 5 Milliarden Franken Startkapital."}
     - {from: 2011, to: 2017, kind: event, text: "Von 2011 bis 2017 zahlte der Bund die Schuldzinsen, und die IV erhielt zusätzliche Mehrwertsteuer."}
     - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln."}
@@ -43,6 +44,8 @@ about:
     - Fehlt der AHV das Geld, das die IV hat?
   see_also: [fonds-in-monaten, ertrag-des-fonds, einnahmen-und-ausgaben]
 typed:
+  "2,2": "Milliarden Franken aus dem EO-Fonds 1998, BSV, Sozialversicherungsstatistik 2026, S. 32"
+  "1,5": "Milliarden Franken aus dem EO-Fonds 2003, BSV, Sozialversicherungsstatistik 2026, S. 32"
   "5": "Milliarden Franken Startkapital an den IV-Fonds 2011, BSV, Sozialversicherungsstatistik 2026, S. 32"
 holds:
   - {highest: schuld, in: 2010}

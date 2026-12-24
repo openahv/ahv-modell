@@ -50,7 +50,6 @@ about:
     - {from: 1948, to: 1963, kind: odd, text: "Von 1948 bis 1963 zahlte der Bund jedes Jahr gleich viele Franken."}
     - {from: 1999, to: 2019, kind: odd, text: "Von 1999 bis 2019 stammte ein kleiner Teil des Bundesbeitrags aus der Mehrwertsteuer."}
     - {from: 2008, to: 2008, kind: event, text: "Seit 2008 zahlen die Kantone nichts mehr. Im gleichen Jahr stieg der Anteil des Bundes."}
-    - {from: 2008, to: 2008, kind: odd, text: "2008 ist beim Bund eine ausserordentliche Zahlung enthalten, weil er seine Rechnung umstellte."}
     - {from: 2025, to: 2025, kind: changed, text: "Seit 2025 führt die AHV ihre Rechnung nach neuen Regeln. Der Vergleich mit 2024 ist darum nur bedingt möglich."}
   sources: [bsv_svs_2026_ahv_finanzen]
   words: [
