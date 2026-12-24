@@ -22,14 +22,14 @@ from ahv_model.yaml_io import read_yaml
 
 def test_every_place_carries_the_same_version() -> None:
     """``__version__`` goes to the offices with every download (``ahv update-data``). Until version
-    1.1 it stood at 0.1.0, because nothing compared it with ``pyproject.toml``."""
+    2.0 it stood at 0.1.0, because nothing compared it with ``pyproject.toml``."""
     with (paths.REPO_ROOT / "pyproject.toml").open("rb") as handle:
         assert __version__ == tomllib.load(handle)["project"]["version"]
     assert read_yaml(paths.REPO_ROOT / "CITATION.cff")["version"] == current_version()
 
 
 def test_the_archive_of_this_version_equals_a_run_of_the_base_case() -> None:
-    """A change of the base case needs a new minor version with its own file (V-1.6)."""
+    """A change of the base case needs a new minor or major version with its own file (V-1.6)."""
     assert archive_path(current_version()).is_file()
     assert check_archive() == []
 

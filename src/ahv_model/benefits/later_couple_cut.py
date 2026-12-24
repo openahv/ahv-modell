@@ -158,6 +158,8 @@ def with_later_couple_cut(
     levels: PensionLevels,
     claiming_age_women: np.ndarray,
     entry_age: int,
+    begun: np.ndarray,
+    share_claimed: np.ndarray,
 ) -> PensionLevels:
     """Shift the cuts in the husbands' pensions with the age at which women draw (C-3.12).
 
@@ -176,6 +178,9 @@ def with_later_couple_cut(
         (:func:`ahv_model.reference_age.claiming_reference_ages`).
     entry_age : int
         Entry age of the pension statistics.
+    begun, share_claimed : numpy.ndarray
+        Year in which the cohorts of the men begin and share of their pensions drawn from the
+        claiming age on, ``[year, age]`` (:mod:`ahv_model.benefits.new_pensions`).
 
     Returns
     -------
@@ -197,7 +202,8 @@ def with_later_couple_cut(
     )
     factor = later_cut_factor(log_kept, shift, entry_age)
     # A higher cap undoes a part of the cut, so there is less to come later (decision C-3.13).
-    factor = factor ** (1 - share_undone_by_cohort(parameters, entry_age, factor.shape[1]))
+    undone = share_undone_by_cohort(parameters, entry_age, begun, share_claimed)
+    factor = factor ** (1 - undone)
     ceiling = parameters["maximum_pension_factor"]
 
     def raised(level: np.ndarray, by: np.ndarray, limit: np.ndarray) -> np.ndarray:

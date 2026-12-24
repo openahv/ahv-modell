@@ -300,6 +300,18 @@ def bsv_table(base: Results) -> list[str]:
     return rows
 
 
+def window_sentence(base: Results) -> str:
+    """The saving if the earliest age of early drawing rises with the reference age, as at the BSV."""
+    path = STEP_OF_THE_BSV
+    moved = run_paths(path, path, count_of_the_bsv=True, minimum_age_shift=1.0)
+    total = compare_with_the_bsv(base, moved).sum()
+    more = 100 * (total["model_saving"] / total["bsv_saving"] - 1)
+    return (
+        "Das BSV lässt auch das Mindestalter des Vorbezugs ein Jahr mitwandern, das Modell lässt es bei 63 Jahren und kürzt dafür mehr. "
+        f"Rechnet das Modell das ebenso wie das BSV, spart es von 2030 bis 2040 {number(total['model_saving'], 0)} Mio. Franken, {number(more, 1)} % mehr als das BSV."
+    )
+
+
 def calibration_table(base: Results) -> list[str]:
     """Rows: the model next to table 5 of the Federal Council, step by step to its assumptions, then the defaults."""
     path = initiative_path()
@@ -604,6 +616,8 @@ def federal_council_tables() -> list[str]:
         "",
         *bsv_table(base),
         "",
+        window_sentence(base),
+        "",
         "Das BSV nennt seine Reihe illustrativ und eine grobe Obergrenze, weil eine Erhöhung ohne Ausgleich kaum durchsetzbar sei.",
         "",
         "### 5.2 Tabelle 5 der Botschaft zur Renteninitiative (2022)",
@@ -760,11 +774,26 @@ def render() -> str:
         lines.append(
             f"| {name} | {number(y['fund_ratio'][2040], 1)} | {number(y['fund_ratio'][2070], 1)} | {number(y['pay_as_you_go_share'][2040], 1, True)} | {used_up[0] if used_up else 'nie'} |"
         )
-    lines.append("")
+    lines += ["", upper_limit_sentence(cases[1][1], cases[2][1]), ""]
     counted = run_paths(count_of_the_bsv=True)
     lines += reduction_section(r["base"], counted)
     lines += first_age_section(counted)
     return "\n".join(lines)
+
+
+def upper_limit_sentence(upper: pd.DataFrame, minimum_age_stays: pd.DataFrame) -> str:
+    """Until which year the upper limit gives the highest fund.
+
+    Later the run with the minimum age of 63 years is above it: a cut for one more year of early drawing saves more than
+    a pension that begins one year later.
+    """
+    higher = minimum_age_stays["fund_ratio"] > upper["fund_ratio"]
+    first = int(higher.idxmax())
+    if not higher.loc[first:].all():
+        raise ValueError(
+            "Die beiden Läufe kreuzen sich mehr als einmal, der Satz stimmt nicht mehr."
+        )
+    return f"Die obere Grenze gibt bis {first - 1} den höchsten Fonds. Ab {first} liegt er mit dem Mindestalter von 63 Jahren höher, weil ein Jahr mehr Vorbezug mit der Kürzung des Gesetzes die AHV auf lange Sicht entlastet."
 
 
 def reduction_section(base: Results, counted: Results) -> list[str]:

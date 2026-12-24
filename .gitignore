@@ -40,5 +40,5 @@ data/raw-local/
 
 # Webseite: gebaute Seite und die geholte Laufzeit fürs Rechnen im Browser (web/fetch_pyodide.py)
 web/dist/
-web/dist-original/
+web/dist-vorrat/
 web/vendor/

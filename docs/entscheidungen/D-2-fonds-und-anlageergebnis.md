@@ -24,7 +24,7 @@ getrennt geführt.
 5. Wo das Jahr steht, ab dem das Geld aufgebraucht ist, sagt die Webseite auch, wann die Linie mit der Forderung unter
    null fällt.
 
-_Punkte 2 bis 5 gelten ab Version 1.1._ Vorher (unveröffentlicht) hiess der Fonds «leer», sobald er mit der Forderung
+_Punkte 2 bis 5 gelten ab Version 2.0._ Vorher (unveröffentlicht) hiess der Fonds «leer», sobald er mit der Forderung
 unter null lag. Das nennt im Basisfall ein um zwei Jahre späteres Jahr.
 
 **Begründung:** Die Betriebsrechnung und die Finanzperspektiven des BSV weisen als Hauptgrösse das «Kapital» der AHV
@@ -58,7 +58,7 @@ Forderung noch über null steht. Das Modell rechnet von da an Schuldzins
 Das BSV zieht das Geld im Betrieb ebenfalls ab, und zwar auch bei einem Fonds unter null. In seinem Szenario «tief» fällt
 das Kapital ohne IV-Schuld Ende 2036 unter null. Rechnet man mit real 2 Prozent und mit den 8 Prozent der Ausgaben, die
 nach seinen Tabellen im Betrieb gebunden sind, und zieht dieses Geld weiter ab, trifft man sein Anlageergebnis 2036 bis 2040
-auf höchstens 53 Mio. Franken. Die Tabelle ist dort auf 100 Mio. gerundet. Ohne den Abzug liegt man jedes Jahr 108 bis 225
+auf höchstens 53 Mio. Franken. Die Tabelle ist dort auf 100 Mio. gerundet. Ohne den Abzug liegt man jedes Jahr 145 bis 225
 Mio. Franken daneben.
 
 Vorne steht trotzdem das Jahr nach der Spalte des BSV. Diese Spalte ist amtlich, jeder kann das Jahr neben der Tabelle
@@ -111,7 +111,7 @@ Schuld liegt darum in jedem Jahr 10’284,2 Mio. Franken tiefer, 2040 bei 17,9 P
 | Tief | 2038 | 2038 | 2039 | 2040 |
 | Hoch | nie | nie | nie | nie |
 
-Das Jahr 2045 ist knapp: Ende 2044 stehen im Fonds ohne die Forderung noch 13 Mio. Franken, bei Ausgaben von 95 Mrd. im Jahr.
+Das Jahr 2045 ist knapp: Ende 2044 stehen im Fonds ohne die Forderung noch 13 Mio. Franken, bei Ausgaben von 94 Mrd. im Jahr.
 
 **Im Modell:** Parameter `fund_start` und `iv_debt_to_ahv`. Gleichungen `@eq-fonds` und `@eq-iv-schuld` im Kapitel
 «Finanzierung und Fonds». Code `src/ahv_model/finance/fund.py`, Funktionen `carry_fund_forward` und `iv_debt_path`. Welche
@@ -140,7 +140,7 @@ den Fonds «leer».
 **Entscheid:** Die Schuld bleibt im Basisfall nominal fest und trägt den Zins, den die Invalidenversicherung nach Gesetz
 zahlt, und eine Rückzahlung ist ein Parameter mit Regler, im Basisfall null.
 
-_Der Zins gilt ab Version 1.1_ ([Entscheid D-2.6 (Zins der IV, gebundenes Geld und Kosten des
+_Der Zins gilt ab Version 2.0_ ([Entscheid D-2.6 (Zins der IV, gebundenes Geld und Kosten des
 Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-6)). Vorher trug die Schuld im Modell keinen.
 
 **Begründung:** Die Schuld ist seit Ende 2017 unverändert (10’284,2 Mio. Franken). Eine Rückzahlung regelt das Gesetz: Am
@@ -169,9 +169,11 @@ Rückzahlung» sichtbar und einstellbar.
 - `ausgleichsfondsgesetz_2019` (Ausgleichsfondsgesetz), Art. 3 Abs. 6: keine Querfinanzierung; Art. 22 Abs. 1: Rückzahlung
   der IV.
 - `bsv_fp_2026_iv_geltende_ordnung` (BSV, Finanzperspektiven der IV), alle drei Szenarien, Spalten «Flüssige Mittel und
-  Anlagen» und «Jährliche Schuldenrückzahlung», 2025 bis 2040; ältere Ausgaben auf derselben Seite des BSV.
+  Anlagen», auch in Prozent der Ausgaben (2025 33 Prozent), und «Jährliche Schuldenrückzahlung», 2025 bis 2040; ältere
+  Ausgaben auf derselben Seite des BSV.
 - `bsv_svs_2026_iv_finanzen` (BSV, Finanzen der IV), Blatt «IV_AI_2.2», Zeile 69 «IV-Schulden bei AHV»: Stand seit 2010;
-  Zeile 71: flüssige Mittel und Anlagen in Prozent der Ausgaben.
+  Zeile 71: flüssige Mittel und Anlagen in Prozent der Ausgaben, 2025 34 Prozent, weil diese Statistik den Zins nicht zu den
+  Ausgaben zählt.
 - `compenswiss_geschaeftsbericht_2025` (compenswiss, Geschäftsbericht 2025), S. 70, Bilanz der AHV, Zeile «Darlehen
   gegenüber IV»; S. 5: kurzfristig keine Rückzahlung zu erwarten.
 
@@ -215,7 +217,7 @@ an den Tabellen des BSV geschätzt ist.
 3. Zins der IV, gebundenes Geld und Kosten kommen aus den Jahresrechnungen
    ([Entscheid D-2.6 (Zins der IV, gebundenes Geld und Kosten des Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-6)).
 
-_Punkt 3 gilt ab Version 1.1._ Vorher fiel die Rendite auch auf das Geld im Betrieb, und der Zins der IV und die Kosten
+_Punkt 3 gilt ab Version 2.0._ Vorher fiel die Rendite auch auf das Geld im Betrieb, und der Zins der IV und die Kosten
 fehlten.
 
 **Begründung:** Das BSV veröffentlicht seine Formel nicht, nur die reale Rendite von 2 Prozent, die es mit dem Mittel
@@ -236,9 +238,10 @@ Mio. Franken pro Jahr, ohne dass ein Wert an den Tabellen geschätzt ist. Die Fo
 daneben. Das sah genau aus, weil sich zwei Lücken fast aufhoben: Der Zins der IV fehlte, und auch Geld, das nicht angelegt
 ist, brachte eine Rendite.
 
-Das BSV rechnet mit derselben Formel. Schätzt man die drei Werte frei an seinen Tabellen 2027–2035, kommen in allen drei
-Szenarien zusammen 8,0 Prozent der Ausgaben als gebundenes Geld, 0,10 Prozent Kosten und 2,12 Prozent Zins der IV heraus, und
-der grösste Rest ist 0,5 Mio. Franken. Das Modell übernimmt diese Werte nicht. An einer fremden Projektion geschätzte Werte
+Das BSV rechnet mit fast derselben Formel. Nur misst es das gebundene Geld nach seinen Tabellen an den Ausgaben desselben
+Jahres. Schätzt man die drei Werte so frei an den Tabellen 2027–2035, kommen in allen drei Szenarien zusammen 8,0 Prozent der
+Ausgaben als gebundenes Geld, 0,10 Prozent Kosten und 2,12 Prozent Zins der IV heraus, und der grösste Rest ist 0,5 Mio.
+Franken. Mit den Ausgaben des Vorjahres wären es 3,4 Mio. Das Modell übernimmt diese Werte nicht. An einer fremden Projektion geschätzte Werte
 wären eine Eichung ([Entscheid D-4.3 (Basisfall mit den veröffentlichten
 Annahmen)](D-4-abgleich-mit-dem-bsv.md#d-4-3)). Zu konstanten Preisen entwertet das BSV das Kapital des Vorjahres um die
 Teuerung; das ist dasselbe, wie jeden Betrag durch den Preisindex zu teilen.
@@ -329,7 +332,7 @@ senkt den Fonds darum in keinem Jahr.
 Prozentpunkt mehr läge der Fonds 2070 bei −111,7 statt −111,8 und 2130 bei −98,5 statt −98,7 Prozent einer Jahresausgabe
 ([Kernzahlen der Läufe](kernzahlen.md#alternative_rendite_plus_1)), mit einem Prozentpunkt weniger 2130 bei −98,8 Prozent
 ([Kernzahlen der Läufe](kernzahlen.md#alternative_rendite_minus_1)). Das Umlageergebnis ändert sich nicht. Stärker wirkt die
-Rendite in den Jahren mit Vermögen: Mit real 1,5 statt 2 Prozent schon ab 2026 stünde der Fonds 2040 3,4 und 2070 4,4 Punkte
+Rendite in den Jahren mit Vermögen: Mit real 1,5 statt 2 Prozent schon ab 2026 stünde der Fonds 2040 3,4 und 2070 4,3 Punkte
 tiefer (Parameter `fund_real_return`). Bis Version 1.0 galt die Rendite auch als Schuldzins. So gerechnet gäben ein
 Prozentpunkt mehr und einer weniger 2130 −396 und +39 Prozent, eine höhere Rendite schadete also. Das kommt vom Schuldzins,
 dessen Wirkung der Entscheid D-2.5 zeigt.
@@ -360,12 +363,13 @@ anfallen, als eigene Annahme mit eigenem Regler, unabhängig von der Rendite des
 2. Ein negativer Fonds zeigt nur, wie gross die Lücke der geltenden Ordnung ohne Reformen wäre.
 3. Eine höhere Rendite des Vermögens senkt den Fonds in keinem Jahr.
 
-_Gilt ab Version 1.1._ Bis Version 1.0 war der Schuldzins die Rendite des Vermögens plus ein Zuschlag mit Basis 0
+_Gilt ab Version 2.0._ Bis Version 1.0 war der Schuldzins die Rendite des Vermögens plus ein Zuschlag mit Basis 0
 (Parameter `fund_real_return_spread_when_negative`). Im Basisfall ergeben beide Fassungen dieselben Zahlen, bis aufs letzte
 Bit. Wer die Rendite verstellte, verstellte aber auch den Schuldzins; mit 2,2 statt 2 Prozent lag der Fonds darum 2070 und
-2100 tiefer als ohne die bessere Rendite. Ebenfalls ab Version 1.1 zählt das Geld, das im Betrieb gebunden ist, nicht mehr
+2100 tiefer als ohne die bessere Rendite. Ebenfalls ab Version 2.0 zählt das Geld, das im Betrieb gebunden ist, nicht mehr
 zum verzinsten Kapital ([Entscheid D-2.6 (Zins der IV, gebundenes Geld und Kosten des
-Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-6)). Der Schuldzins beginnt dadurch im Basisfall zwei Jahre früher.
+Fonds)](D-2-fonds-und-anlageergebnis.md#d-2-6)). Mit den drei Teilen jenes Entscheids
+zusammen beginnt der Schuldzins im Basisfall zwei Jahre früher, 2043 statt 2045.
 
 **Begründung:** Das Gesetz sieht einen negativen Fonds nicht vor: Der Fonds darf in der Regel nicht unter den Betrag
 einer Jahresausgabe sinken (Art. 107 Abs. 3 AHVG). Vorher würde die Politik handeln. Das Modell zeigt aber die geltende
@@ -414,8 +418,8 @@ er bis 2130 weiter auf −1’020 Prozent. Die Zahlen prüft `tests/test_fund_co
 - `ahvg_2026` (AHVG), Art. 107 Abs. 3: Der Fonds darf in der Regel nicht unter den Betrag einer Jahresausgabe sinken.
 - `bsv_fp_2026_geltende_ordnung_nominal` (BSV, Finanzperspektiven zu laufenden Preisen), Blatt «Szenario tief», Zellen
   O24 bis O27: Anlageergebnis 2037 bis 2040; Spalte «Kapital ohne IV-Schuld»: Ende 2036 −600 Mio. Franken.
-- `bsv_fp_2026_iv_geltende_ordnung` (BSV, Finanzperspektiven der IV), alle drei Szenarien, Spalten «Umlageergebnis»,
-  «Anlageergebnis ohne Zinsaufwand» und «Flüssige Mittel und Anlagen»: Anlageergebnis über und unter null.
+- `bsv_fp_2026_iv_geltende_ordnung` (BSV, Finanzperspektiven der IV), alle drei Szenarien, Spalten «Umlageergebnis mit
+  Zinsaufwand», «Anlageergebnis ohne Zinsaufwand» und «Flüssige Mittel und Anlagen»: Anlageergebnis über und unter null.
 - `efv_langfristperspektiven_2024` (EFV, Langfristperspektiven 2024), S. 21, Tabelle 2: Realzins langfristig 1,4
   Prozent.
 - `ec_ageing_report_2024_assumptions` (Europäische Kommission, Ageing Report 2024), S. 73, Abschnitt 4.1.1 und Tabelle
@@ -468,7 +472,7 @@ Kapitals.
 2. Der Zins bleibt beim geltenden Satz, bis der Verwaltungsrat von compenswiss einen neuen beschliesst.
 3. Bis 2024 zählt die Rückrechnung keine Kosten der Fondsverwaltung, weil sie damals in den Ausgaben standen.
 
-_Gilt ab Version 1.1._ Vorher brachte auch das im Betrieb gebundene Geld die Rendite der Anlagen, und der Zins der IV und die Kosten
+_Gilt ab Version 2.0._ Vorher brachte auch das im Betrieb gebundene Geld die Rendite der Anlagen, und der Zins der IV und die Kosten
 fehlten.
 
 **Begründung:** Seit dem 1. Januar 2018 legt der Verwaltungsrat einen Zinssatz zu Marktbedingungen fest (Art. 22 Abs. 3
@@ -517,8 +521,9 @@ Alle drei Werte stehen in den Jahresrechnungen von compenswiss. Keiner ist an de
 
 **Wirkung:** Alle drei Teile zusammen ändern den Fonds im Basisfall 2030 um +0,1, 2040 um −0,1, 2050 um −0,7 und 2070 um
 −3,2 Punkte einer Jahresausgabe. Einzeln sind sie grösser: Der Zins der IV gibt 2040 +4,6 und 2070 +12,2 Punkte, das
-gebundene Geld −4,0 und −14,4, die Kosten −0,8 und −1,1 (Läufe mit den Parametern auf null). Nach 2040 überwiegt das gebundene
-Geld, weil es mit den Beiträgen wächst und die Schuld der IV nicht. Zahlt die IV ab 2027 nur 1 Prozent, wie das BSV für seine
+gebundene Geld −4,0 und −14,4, die Kosten −0,8 und −1,1 (Läufe mit den Parametern auf null). Ab 2053 überwiegt das gebundene
+Geld, weil es mit den Beiträgen wächst und die Schuld der IV nicht. Mit den Kosten zusammen ist die Wirkung schon ab 2037 leicht
+negativ. Zahlt die IV ab 2027 nur 1 Prozent, wie das BSV für seine
 Reform annimmt, liegt der Fonds 2040 2,2 und 2070 6,1 Punkte tiefer
 ([Kernzahlen der Läufe](kernzahlen.md#iv_zins_1_ab_2027)).
 

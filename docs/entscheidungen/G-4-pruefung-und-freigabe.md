@@ -84,12 +84,11 @@ Sonnet genügt.
 Für die Prüfung gilt: Ein zweites Modell findet andere Fehler als das Modell, das gebaut hat. Prüft dasselbe Modell,
 übersieht es leicht dieselben Fehler, die es beim Bau gemacht hat, weil es gleich denkt. Darum prüft nie das Modell,
 das gebaut hat. Dass Fable nie prüft, ist eine Vorgabe des Projekts: Fable soll bauen, nicht prüfen. Sie hat eine
-nützliche Folge: Weil Fable die Mechanik baut, liegt jede Prüfung bei einem Modell, das an der Mechanik nicht selbst
-gebaut hat. Sonnet mit Ultracode setzt mehrere Prüfer mit getrennten Prüfpunkten ein und lässt einen Skeptiker jeden gemeldeten Fehler
+nützliche Folge: Was Fable baut, prüft immer ein Modell, das daran nicht selbst gebaut hat. Sonnet mit Ultracode setzt mehrere Prüfer mit getrennten Prüfpunkten ein und lässt einen Skeptiker jeden gemeldeten Fehler
 nachprüfen; so werden auch Fehlalarme ausgesiebt.
 
-**Quellen:** keine amtliche Quelle; Grundlage ist die Wahl der KI-Modelle des Projekts, festgehalten in
-`CLAUDE.md` (Abschnitt «Modellwahl»).
+**Quellen:** keine amtliche Quelle; Grundlage ist die Wahl der KI-Modelle des Projekts. Dass ein anderes Modell prüft als
+baut, steht auch in `CLAUDE.md` (Abschnitt «Regeln»).
 
 **Verworfene Alternativen:**
 
@@ -99,14 +98,16 @@ nachprüfen; so werden auch Fehlalarme ausgesiebt.
 
 **Wirkung:** keine auf die Kernzahlen.
 
-**Im Modell:** kein Parameter. Regel in `CLAUDE.md` (Abschnitt «Modellwahl»); die Angaben im Pull Request regelt
+**Im Modell:** kein Parameter. Grundregel in `CLAUDE.md` (Abschnitt «Regeln»); die Angaben im Pull Request regelt
 [Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1); je
 Bauschritt sagt eine Zeile unter `docs/entstehung/`, welches Modell gebaut und welches geprüft hat.
 
 **Regler:** nein, keine Grösse des Modells.
 
 **Geprüft:** kein Test. Der Mensch, der freigibt, achtet darauf, dass ein anderes Modell geprüft hat als gebaut
-([Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1)).
+([Entscheid G-4.1 (Freigabe durch Menschen)](G-4-pruefung-und-freigabe.md#g-4-1)). Bis Version 1.0 wich der Bau in zwei Punkten von der
+Aufteilung ab: Erwerb und Beiträge, Finanzen, Langfrist und die Prüfung an der Vergangenheit hat Opus gebaut und Sonnet geprüft. Routinearbeit
+von Sonnet prüfte in vier Bauschritten Sonnet selbst, Opus sah danach den Endstand durch ([So ist OpenAHV entstanden](../entstehung/README.md)).
 
 **Festgelegt von:** dem Projekt OpenAHV.
 
@@ -177,9 +178,7 @@ Mehrere Agenten, die einander widerlegen, finden solche Fehler zuverlässiger. F
 Stresstest gezielt nach Annahmen und Reglerwerten, die zu unsinnigen Ergebnissen führen. Überall sonst wären die
 Kosten von Ultracode nicht gerechtfertigt.
 
-**Quellen:** keine amtliche Quelle; Grundlage ist der Projektentscheid. Die Regel für Quellen, Referenzwerte und den
-Abgleich mit dem BSV steht auch in `CLAUDE.md`
-(Abschnitt «Modellwahl»).
+**Quellen:** keine amtliche Quelle; Grundlage ist der Projektentscheid.
 
 **Verworfene Alternativen:**
 
@@ -190,7 +189,7 @@ Abgleich mit dem BSV steht auch in `CLAUDE.md`
 
 **Wirkung:** keine auf die Kernzahlen.
 
-**Im Modell:** kein Parameter. Regel in `CLAUDE.md`; `.claude/settings.json` begrenzt Workflows (Abläufe, in denen
+**Im Modell:** kein Parameter. `.claude/settings.json` begrenzt Workflows (Abläufe, in denen
 mehrere Agenten zusammenarbeiten) auf mittlere Grösse
 (`workflowSizeGuideline: medium`); die Entstehungsseiten nennen je Bauschritt, womit gebaut
 und geprüft wurde.
@@ -300,7 +299,8 @@ Modell kommen.
 
 **Geprüft:** `tests/test_kernzahlen.py` (die Seite der Kernzahlen stimmt mit einem neuen Lauf überein),
 `tests/test_report_numbers_by_hand.py` (Zahlen, die kein Parameter steuert), `tests/test_validation_numbers.py` und
-`tests/test_benefits_docs.py` (Variablen des Berichts), `tests/test_docs_claims.py` (Wort und Zahl).
+`tests/test_benefits_docs.py` (Variablen des Berichts), `tests/test_docs_claims.py` (Wort und Zahl). Punkt 3 ist noch nicht überall
+erfüllt: Für einen Teil der Nebenrechnungen gibt es weder Test noch Skript, der Text nennt sie dort als eigene Rechnung.
 
 **Festgelegt von:** dem Projekt OpenAHV.
 

@@ -351,6 +351,24 @@ def test_indicators_follow_their_formulas() -> None:
         for sex in ("men", "women")
     )
     np.testing.assert_allclose(yearly["workers_per_pensioner"], workers / pensions, rtol=1e-12)
+    # «Was 2040 nötig wäre» on the start page: the contribution points that close the gap
+    calibration = inputs().at_start("contribution_calibration")
+    np.testing.assert_allclose(
+        yearly["required_contribution_points"],
+        -100 * yearly["pay_as_you_go_result"] / (calibration * yearly["ahv_income"]),
+        rtol=1e-12,
+    )
+    # Art. 35 AHVG: the two pensions of a couple are at most 150 percent of the maximum pension
+    np.testing.assert_allclose(
+        yearly["couple_pension_cap"], 1.5 * yearly["maximum_pension"], rtol=1e-12
+    )
+    # the mean of all old-age pensions weighs men and women, in Switzerland and abroad, by number
+    sums = sum(
+        yearly[f"mean_pension_{place}_{sex}"] * yearly[f"old_age_pensioners_{place}_{sex}"]
+        for place in ("switzerland", "abroad")
+        for sex in ("men", "women")
+    )
+    np.testing.assert_allclose(yearly["mean_old_age_pension"], sums / pensions, rtol=1e-12)
 
 
 def test_pay_as_you_go_share_by_hand() -> None:

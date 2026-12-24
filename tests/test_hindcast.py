@@ -38,6 +38,7 @@ from ahv_model.hindcast import (
     law_of_then,
     load_plan,
     plan_run_of_test_c,
+    real_growth,
     run_errors,
     scenario_file,
     trends_until,
@@ -506,3 +507,12 @@ def test_flat_thirteenth_pension_adds_back_those_who_die_before_december(plan: P
         (flat - mechanics + yearly["thirteenth_pension"].to_numpy())[~before],
         old_age.to_numpy()[~before] / 12,
     )
+
+
+def test_real_growth_counts_seven_steps_between_eight_years() -> None:
+    """From 100 in 2033 to 200 in 2040 the expenditure doubles in seven years: 10.409 percent a year,
+    because 1.10409 to the seventh power is 2. What was before 2033 or in between does not count."""
+    expenditure = pd.Series([7.0, 100.0, *[150.0] * 6, 200.0], index=range(2032, 2041))
+    assert real_growth(expenditure) == pytest.approx(0.10409, abs=5e-6)
+    one_percent = pd.Series(100 * 1.01 ** np.arange(8), index=range(2033, 2041))
+    assert real_growth(one_percent) == pytest.approx(0.01)

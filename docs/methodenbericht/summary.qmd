@@ -31,7 +31,7 @@ birth and a solidarity fund), both switched off in the base case; F
 handles scenarios and sensitivity analysis. A single function `run(parameters) → results` serves charts, reports and
 tests.
 
-**Transparency.** No number appears in the code. Every assumption is a parameter with a plain-language
+**Transparency.** No number appears in the code. Almost every assumption is a parameter with a plain-language
 explanation, unit, kind (official, assumption, calibration), value or time path, scenario values, slider range,
 sources and rationale. Every value cites its source together with its exact location there (table, page or cell);
 every value of an official parameter needs a source from a federal office, and a report counts only with its

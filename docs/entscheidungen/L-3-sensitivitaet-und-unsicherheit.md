@@ -195,7 +195,7 @@ geltenden Ordnung ohne Reformen
 - Eine Zerlegung des Fonds: mischte Zins und Zinseszins in jeden Treiber.
 
 **Wirkung:** Von 2040 bis 2130 steigt das Umlageergebnis im Referenzszenario von −4,2 auf 10,6 Prozent der Ausgaben
-(+14,9 Prozentpunkte). Die Demografie senkt es um 24,3 Prozentpunkte, der Strukturfaktor hebt es um 27,3, der
+(+14,9 Prozentpunkte). Die Demografie senkt es um 24,2 Prozentpunkte, der Strukturfaktor hebt es um 27,1, der
 Mischindex um 14,0, Mehrwertsteuer und übrige Einnahmen um 1,7; Rentenhöhe, Hinterlassene und übrige Ausgaben senken es um 3,8 (Kapitel
 «Unsicherheit», Zerlegung des Umlageergebnisses, erzeugt von `uv run ahv build-docs`).
 
@@ -313,13 +313,13 @@ sich in einem Jahr ändert, was sich seit dem Start zusammenzählt und wo der Fo
 7. Zu Preisen von 2025 zählen die Zinsen nach Abzug der Teuerung, so wie das BSV sein Kapital entwertet. Nur so ergeben die
    zusammengezählten Zeilen die Änderung des Fonds (@eq-wirkung-zins).
 
-_Punkte 4, 6 und 7 gelten ab Version 1.1._ Vorher zeigte die Tabelle Ausgaben, Einnahmen, Umlageergebnis und den Fonds als
+_Punkte 4, 6 und 7 gelten ab Version 2.0._ Vorher zeigte die Tabelle Ausgaben, Einnahmen, Umlageergebnis und den Fonds als
 Differenz in Prozentpunkten, für feste Jahre.
 
 **Begründung:** Eine Person mit drei oder fünf Einstellungen sieht eine Linie und kann nicht sagen, welcher Hebel sie
 bewegt. Ein Beispiel: Gewicht der Löhne 25 Prozent ab 2029, Bundesbeitrag 24,8 Prozent ab 2028 und eine Geburtenziffer
 von 1,2 zusammen heben den Fonds 2070 auf 220,1 Prozent (Basisfall: −111,8). Allein bringt der Mischindex +126,9 Punkte,
-der Bundesbeitrag +238, die Geburtenziffer −25 und ihr Start beim Messwert −13; das Zusammenwirken ist +5. Wer die Linie nur als Ganzes sieht,
+der Bundesbeitrag +238, die Geburtenziffer −25 und ihr Start beim Messwert −14; das Zusammenwirken ist +5. Wer die Linie nur als Ganzes sieht,
 schreibt sie dem falschen Hebel zu.
 
 Es gibt zwei Gründe für ein Zusammenwirken. Erstens hängen Einnahmen an Ausgaben: Der Bund zahlt einen festen Anteil
@@ -338,7 +338,7 @@ zusammen seit 2029 (3,63 und 3,68), mit Zinsen +7,5, und der Fonds steht bei 99,
 alles in der Zeile der Zinsen.
 
 Die Verteilung von $Z$ auf die Hebel hat keine eindeutige Lösung. Shapley-Werte teilen $Z$ gerecht auf, brauchen aber
-$2^n$ Läufe (mit acht Hebeln 256 Läufe zu je rund 0,4 Sekunden im Browser). Die Wirkung eines Hebels «zuletzt» (alle
+$2^n$ Läufe (mit acht Hebeln 256 Läufe zu je 0,12 bis 0,25 Sekunden im Browser). Die Wirkung eines Hebels «zuletzt» (alle
 anderen sind schon gesetzt) hängt von der Reihenfolge ab. Die eigene Zeile ist ehrlich und rechnet mit $n + 2$ Läufen;
 jeder Lauf bleibt gemerkt, ein verschobener Regler kostet einen Lauf.
 
@@ -438,7 +438,7 @@ Beträge der Jahre 2013 bis 2023 passen im Mittel am besten zur halben Verschieb
 
 - `compenswiss_jahresbericht_2017`, S. 26, und `compenswiss_geschaeftsbericht_2025`, S. 72: persönliche Beiträge der AHV
   2016, 2017, 2024 und 2025.
-- `bsv_ahv_iv_eo_beitraege_2025`, Blatt «2021 - 2025»: Anteile der Selbstständigen und der Nichterwerbstätigen.
+- `bsv_ahv_beitraege_2021_2025`, Blatt «2021 - 2025»: Anteile der Selbstständigen und der Nichterwerbstätigen.
 - `seco_konjunkturprognose_2026_12`, Zeile «Vollzeitäquivalente Beschäftigung», und `efv_eckwerte_2026_12`, Zeilen
   «Konsumentenpreise (LIK)» und «Lohnwachstum (SLI)».
 - `bsv_fp_2026_exogene_annahmen`, S. 1, Zeile «Veränderung Erwerbsbevölkerung in VZÄ».
@@ -493,7 +493,7 @@ Annahmen»; Code: `src/ahv_model/assumptions.py` (`load_assumptions`, `overrides
 `web/static/js/unsicher.js`.
 
 **Regler:** ja, als Wahl zwischen dem Wert des Basisfalls und dem zweiten Wert. Die neuen Parameter haben keinen eigenen
-Regler auf der Webseite; in Szenariodateien sind sie frei.
+Regler auf der Webseite. In Szenariodateien sind sie frei, ausser dem gemessenen Anteil `personal_contribution_share`.
 
 **Geprüft:** `tests/test_assumptions.py` (Werte aus den Quellen nachgerechnet, Basisfall unverändert, jede Alternative wirkt,
 Gesamtläufe ohne Doppelzählung, Tabelle oben gleich dem Lauf). Drei Rechenwege mit einer unabhängigen Rechnung ausserhalb des

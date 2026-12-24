@@ -20,7 +20,8 @@ function store(kind, change) {
     return null;
   }
 }
-const remembered = () => isPreview() || ["own", "foreign"].some((kind) => store(kind, (place) => place.getItem(MARK)) !== null);
+/** Hat sich auf diesem Gerät jemand angemeldet? Fragt den Server nicht. */
+export const isRemembered = () => isPreview() || ["own", "foreign"].some((kind) => store(kind, (place) => place.getItem(MARK)) !== null);
 
 /** Merkt sich, dass hier jemand angemeldet ist. Ruft «konten» nach dem Anmelden auf. */
 export function rememberSignIn(ownDevice) {
@@ -55,7 +56,7 @@ async function ask() {
  *   Antwortet der Server nicht, wirft es ApiError «offline». Das heisst nicht, dass niemand angemeldet ist
  */
 export function session({ renew = false } = {}) {
-  if (!remembered()) return Promise.resolve(null);
+  if (!isRemembered()) return Promise.resolve(null);
   if (renew || loading === null) {
     loading = ask();
     loading.catch(() => {

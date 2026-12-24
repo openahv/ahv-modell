@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { parentPort, workerData } from "node:worker_threads";
 import { Window } from "happy-dom";
 import { parse } from "yaml";
+import { bodyWith } from "./rahmen.js";
 
 const { page, who, trouble, stage } = workerData;
 const web = new URL("../../../web/", import.meta.url);
@@ -61,14 +62,14 @@ globalThis.fetch = async (address) => {
 };
 
 const { scripts, html } = readPage();
-document.body.innerHTML = `<main id="inhalt">${html}</main>`;
+document.body.innerHTML = bodyWith(html);
 Object.assign(document.body.dataset, { page, root: "/", plattform: "vorschau", stufe: String(stage) });
 const { preview } = await import(new URL("static/js/plattform/attrappe.js", web));
 preview.be(who);
 preview.break(trouble);
 
 try {
-  for (const script of scripts) await import(new URL(`static/js/plattform/${script}.js`, web));
+  for (const script of [...scripts, "rahmen"]) await import(new URL(`static/js/plattform/${script}.js`, web));
 } catch (error) {
   note(error?.stack ?? error);
 }
@@ -87,6 +88,9 @@ for (let quiet = 0; quiet < 8; ) {
 }
 
 const main = document.querySelector("main");
+const signedIn = who !== "" && trouble === "";
+if (document.getElementById("p-account").hidden === signedIn)
+  note(`Der Kopf zeigt ${signedIn ? "keinen Namen" : "einen Namen, obwohl niemand angemeldet ist"}`);
 const text = main.textContent;
 for (const word of ["undefined", "NaN", "[object ", "null"])
   if (new RegExp(`(?:^|[^\\p{L}])${word.replace("[", "\\[")}`, "u").test(text)) note(`Auf der Seite steht «${word}»`);

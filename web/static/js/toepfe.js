@@ -204,9 +204,10 @@ export function paidInYear(result, year, real) {
   return value ? t("toepfe.ausgabe_tipp", { einlagen: formatQuantity(value, real ? "chf_million_2025_prices" : "chf_million", texts) }) : null;
 }
 
-// Führt von der Karte eines Topfs zu seiner Grafik unter dem AHV-Fonds und klappt sie auf.
-function showPot(name) {
-  const node = document.getElementById(`topf-${name}`);
+// Führt von der Karte eines Topfs oder von einem Link («topf=birth_capital») zu seiner Grafik unter dem AHV-Fonds und klappt sie auf. Ohne
+// Ergebnis gibt es sie noch nicht.
+export function showPot(name) {
+  const node = POTS.includes(name) ? document.getElementById(`topf-${name}`) : null;
   if (!node || node.hidden) return;
   node.open = true;
   scrollToPart(node);

@@ -13,7 +13,7 @@ abschnitte: zu
 <h2 id="pruefung">Stand der Prüfung</h2>
 
 <div class="hinweis wichtig">
-<p><strong>Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.</strong> OpenAHV ist mit der KI Claude gebaut. Alle Prüfungen am heutigen Stand stammen von anderen KI-Modellen, von Tests und von Nachrechnungen. Fachleute für die AHV, für Demografie oder für Finanzperspektiven haben das Modell noch nicht geprüft.</p>
+<p><strong>Bisher nur von KI geprüft; eine Prüfung durch Fachleute steht aus.</strong> OpenAHV ist mit der KI Claude gebaut. Alle Prüfungen am heutigen Stand stammen von KI-Modellen, von Tests und von Nachrechnungen. Fachleute für die AHV, für Demografie oder für Finanzperspektiven haben das Modell noch nicht geprüft.</p>
 </div>
 
 Was am heutigen Stand geprüft ist ([[d G-4.8]]):
@@ -26,7 +26,7 @@ Was am heutigen Stand geprüft ist ([[d G-4.8]]):
 - **Prüfung an der Vergangenheit.** Das Modell rechnet Prognosen so, als wäre es früher gebaut worden, nur mit dem damaligen Wissen, und vergleicht sie mit dem, was eingetreten ist ([[d V-3.1]]).
 - **Wie weit zurück.** Welche amtlichen Daten das Modell braucht und seit wann es sie gibt, steht auf der Seite [Daten und seit wann es sie gibt](daten.html). Die Prüfung beginnt 2015; die Rückrechnung ginge auch früher ([[d V-1.5]]).
 - **Nachrechnung ohne Code.** Eine KI hat die ganze Rechnung ein zweites Mal geschrieben, nur nach dem Methodenbericht. Die erste Fassung stand, bevor sie den Code las. Beide Rechnungen geben in jedem Jahr bis [[j last_year]] bis auf Rundung dieselben Zahlen, in allen drei Szenarien und bei vielen Einstellungen der Regler. Der Vergleich läuft bei jeder Änderung als Test. Er zeigt, dass der Code rechnet, was der Bericht sagt, nicht ob der Bericht das Richtige sagt. Zuvor wurde schon das Stichjahr 2030 von Hand nachgerechnet. Eine Vorlage, mit der Fachleute ein Stichjahr selbst nachrechnen können, folgt ([[d G-3.5]]).
-- **Prüfung durch andere KI-Modelle.** Geprüft wird mit einem anderen KI-Modell als dem, das gebaut hat ([[d G-4.2]]). Die Änderungen vom Dezember 2026 (Stand 22. Dezember) hat ein anderes KI-Modell an sieben Schwerpunkten nachgerechnet und mit dem Gesetz verglichen, zum Beispiel die zwei Töpfe und das Rentenalter 66. Nicht jede Zeile Code und nicht die Gestaltung wurde dabei geprüft.
+- **Prüfung durch andere KI-Modelle.** Geprüft wird mit einem anderen KI-Modell als dem, das gebaut hat ([[d G-4.2]]). Im Dezember 2026 hat die KI, die zuletzt gebaut hat, das ganze Modell noch einmal Gebiet um Gebiet nachgerechnet und Fehler behoben. Ein anderes KI-Modell hat danach die zehn wichtigsten Änderungen mit eigenen Rechnungen und am Gesetz geprüft. In der Rechnung ohne Reform fand es keinen Fehler, bei einem anderen Rentenalter mehrere. Sie sind behoben, und es hat die Korrekturen nachgerechnet. Nicht jede Zeile Code und nicht die Gestaltung wurde dabei geprüft.
 
 Was fehlt: die Prüfung durch Fachleute. Das Modell ist dafür gebaut, dass sie möglich ist: Jede Zahl führt zu ihrer Quelle, jede Annahme zu ihrem Entscheid, und jede Rechnung lässt sich wiederholen.
 @offen <a href="[[u contact_url]]" rel="noopener">Hinweise und Einwände über GitHub</a> sind willkommen.

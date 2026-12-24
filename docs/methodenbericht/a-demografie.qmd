@@ -173,8 +173,9 @@ weicht die Restlebenserwartung des Modells in allen drei Szenarien um weniger al
 Jahren mit dem Referenzalter 65 (Männer immer, Frauen ab 2029; Test `test_remaining_life_expectancy_is_close_to_the_official_path_at_65`). Die Frauen der
 Übergangsjahrgänge der Reform AHV 21 werden mit einem tieferen Alter gemessen (Abschnitt [Lebenserwartung und
 Restlebenserwartung](#sec-restlebenserwartung)); ihr Wert liegt 2025 bis 2028 darum über dem Pfad des BFS, 2025 am
-meisten. Der Würfel des BFS nennt die Lebenserwartung in jedem Alter bis 2075; für 2056 bis 2075 wird die
-Restlebenserwartung nicht mit ihm verglichen.
+meisten. Der Würfel des BFS nennt die Lebenserwartung in jedem Alter bis 2075. Für 2056 bis 2075 liegt die
+Restlebenserwartung des Modells höchstens 0,06 Jahre daneben (eigene Rechnung, ohne Skript im Repo,
+[Entscheid A-2.3 (Lebenserwartung bei Geburt steuert die Sterblichkeit)](../entscheidungen/A-2-altersprofile-und-steuerung.md#a-2-3)).
 
 **Weit ausserhalb der Tafeln.** Das BFS deckt mit seinen Tafeln den Bereich $\xi$ = 0 bis 1 ab. Im Szenario «hoch»
 steigt der Faktor bis {{< var demography.end_year >}} auf rund

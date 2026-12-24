@@ -442,7 +442,9 @@ Administrativuntersuchung, Rz. 140–141); derselbe Bericht bemängelt, dass bei
 fehlte (Rz. 133 und 310). Das BSV selbst gibt für seine Projektion von 2013 einen Fehler der Ausgaben von 6 Prozent nach
 zehn Jahren an und schreibt, mit Abweichungen dieser Grössenordnung sei oft zu rechnen (Hintergrunddokument vom
 6.8.2024, S. 3). Sechstens prüft die Prognose mit dem damaligen Wissen das Modell zusätzlich an den früheren Prognosen
-des BSV ([V-3 Prognose mit dem damaligen Wissen](V-3-prognose-mit-dem-damaligen-wissen.md)). Was die Lücke verursacht,
+des BSV ([V-3 Prognose mit dem damaligen Wissen](V-3-prognose-mit-dem-damaligen-wissen.md)). Siebtens stützen zwei externe Modelle die
+Ausgaben: Demografik und die KOF der ETH Zürich liegen 2040 mit denselben Annahmen je 2,3 Prozent unter OpenAHV (Kapitel «Validierung»,
+Abschnitt «Vergleich mit zwei externen Modellen»). Über Einnahmen und Fonds sagen sie nichts. Was die Lücke verursacht,
 bleibt ein Streitpunkt ([Entscheid L-3.4 (Unklarheiten und Streitpunkte)](L-3-sensitivitaet-und-unsicherheit.md#l-3-4)).
 
 **Quellen:**
@@ -458,6 +460,8 @@ bleibt ein Streitpunkt ([Entscheid L-3.4 (Unklarheiten und Streitpunkte)](L-3-se
 - `aqua_book_2025` (britische Regierung, The AQuA Book), Kapitel 3: Wer prüft, ist unabhängig von jenen, die gerechnet haben.
 - `bsv_hintergrund_finanzperspektiven_2024` (BSV, Hintergrunddokument: Finanzperspektiven für die AHV, 6.8.2024), S. 3,
   Grafik 1 und Text darunter: Fehler der Ausgaben nach zehn Jahren 6 Prozent.
+- `demografik_2024_vergleichsmodell` (Demografik für das BSV, Vergleichsmodell zu den AHV-Ausgaben), S. 15 und S. 16, Tabelle 6;
+  `kof_2024_parsimonious_model` (KOF ETH Zürich für das BSV, A Parsimonious Model of AHV Expenditures), S. 26 und S. 27, Abbildung 10.
 
 **Verworfene Alternativen:**
 
@@ -485,7 +489,7 @@ Streitpunkte», Abschnitt «Abgleich mit dem BSV: nicht erfüllt, abgenommen mit
 **Geprüft:** `tests/test_bsv_reconstruction.py` (`test_the_file_is_the_reconstruction`);
 `tests/test_back_calculation.py` (`test_expenditure_is_within_the_tolerance_in_every_year`,
 `test_revenue_misses_the_tolerance_in_2022_to_2024`, `test_the_gap_of_2040_is_the_one_the_tolerance_is_measured_on`);
-Nachrechnung eines Stichjahres ohne Code (Kapitel «Validierung», Stufe 5;
+`tests/test_external_models.py` (`test_both_studies_lie_below_openahv_with_the_same_assumptions`); Nachrechnung eines Stichjahres ohne Code (Kapitel «Validierung», Stufe 5;
 [Entscheid G-4.8 (Qualitätssicherung am Endstand)](G-4-pruefung-und-freigabe.md#g-4-8)).
 
 **Festgelegt von:** der KI (Claude).

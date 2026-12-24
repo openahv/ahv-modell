@@ -10,7 +10,7 @@ Rentenzuschlag der Übergangsgeneration (AHV 21) rechnet.
 
 **Frage:** Wie wird aus dem Rentenbestand im Dezember die Rentensumme eines ganzen Jahres?
 
-**Entscheid:** Nicht mehr aus dem Dezember allein. Seit Version 1.1 gilt das Mittel der Bestände am 1. Januar und am Ende des
+**Entscheid:** Nicht mehr aus dem Dezember allein. Seit Version 2.0 gilt das Mittel der Bestände am 1. Januar und am Ende des
 Jahres (Entscheid C-5.8). Bis Version 1.0 waren es zwölf Monatsrenten mal den Bestand im Dezember.
 
 1. $A_{\text{ord}}(t) = \kappa_R \cdot 12 \cdot m_{\min}(t) \cdot \bar Z(t)$, mit dem Mittel $\bar Z(t)$ der beiden Bestände in
@@ -18,7 +18,8 @@ Jahres (Entscheid C-5.8). Bis Version 1.0 waren es zwölf Monatsrenten mal den B
    [Entscheid C-5.2 (Kalibrierungsfaktor der Renten)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-2).
 2. Die Regel, ihre Belege und ihre Wirkung stehen in
    [Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8).
-3. Mit dem Schalter `amounts_from_two_year_ends` = 0 rechnet das Modell wie früher.
+3. Mit dem Schalter `amounts_from_two_year_ends` = 0 und dem Faktor `pension_calibration` = 0,994592 rechnet das Modell wie
+   früher.
 
 **Begründung:** Die AHV-Statistik zählt die Renten im Dezember, die Betriebsrechnung bucht die Renten des ganzen
 Jahres. Renten fliessen über das ganze Jahr, darum liegt das Mittel der Bestände am Ende des Vorjahres und des Jahres näher.
@@ -84,7 +85,7 @@ Renten 2025 die Betriebsrechnung treffen.
 3. Er gilt auch für die 13. Altersrente und für die Renten der Verstorbenen.
 4. Ein Wert für alle Jahre und Szenarien; eine Szenariodatei darf ihm keinen Zeitpfad geben.
 
-_Der Wert gilt ab Version 1.1._ Vorher war er 0,994611, gemessen am Bestand vom Dezember mal zwölf.
+_Der Wert gilt ab Version 2.0._ Vorher war er 0,994611, gemessen am Bestand vom Dezember mal zwölf.
 
 **Begründung:** Statistik und Rechnung unterscheiden sich, auch wenn beide das ganze Jahr zählen: durch
 Nachzahlungen, Rückforderungen und Abgrenzungen der Rechnungslegung. Keine Quelle weist diese Teile
@@ -101,8 +102,8 @@ Bestand und werden vor dem Teilen abgezogen. Darum ist der Faktor etwas kleiner 
 
 Der Faktor ist recht stabil: In den fünf rollierenden Rückrechnungen liegen 27 von 30 Verhältnissen innerhalb ±0,5 Punkte
 um ihn. Die Steigung beträgt −0,047 ± 0,010 Punkte je Jahr Horizont, knapp unter der Grenze von 0,05. Auf die 13. Altersrente trägt er das Niveau der
-Rechnung auf eine Leistung, die es 2015 bis 2025 nicht gab; das ist mit dem Wortlaut des Gesetzes vereinbar, «ein
-Zwölftel der im betreffenden Kalenderjahr bezogenen Altersrente» (Art. 34ter Abs. 2 AHVG). Am Bestand vom Dezember
+Rechnung auf eine Leistung, die es 2015 bis 2025 nicht gab; das ist mit dem Wortlaut des Gesetzes vereinbar, einem
+«Zwölftel der im betreffenden Kalenderjahr bezogenen Altersrente» (Art. 34ter Abs. 2 AHVG). Am Bestand vom Dezember
 gemessen hinge der Faktor am Wachstum des Bestands im Jahr 2025
 ([Entscheid C-5.8 (Jahresbeträge aus zwei Jahresenden)](C-5-rentensumme-13-altersrente-und-rentenzuschlag.md#c-5-8)).
 
@@ -476,7 +477,7 @@ Beiträge gleich.
    0,11 Prozent bei den Frauen. Ein Jahresende ist das Mittel aus viertem und folgendem erstem Quartal.
 6. Der Entscheid ersetzt C-5.1 und den Punkt zum Jahresende in B-4.1.
 
-_Gilt ab Version 1.1._ Vorher zählte der Bestand vom Dezember für das ganze Jahr.
+_Gilt ab Version 2.0._ Vorher zählte der Bestand vom Dezember für das ganze Jahr.
 
 **Begründung:** Renten und Löhne fliessen über das ganze Jahr, nicht am 31. Dezember. Die Betriebsrechnung zeigt es: Von 2005
 bis 2025 streut das Verhältnis der gebuchten Renten zum Bestand mal zwölf beim Dezember um 0,19 Prozentpunkte, beim Mittel
@@ -523,7 +524,7 @@ zu vorsichtig.
 
 - Dezember mal zwölf (bis Version 1.0, wie das BSV): widerspricht der Rechnung ab 2005 und verdoppelt die Ersparnis im ersten Jahr einer
   Reform.
-- Zwölf gleiche Monatsschritte: gleich gut belegt, ändert den Fonds 2070 um 0,3 Punkte und braucht eine zweite Formel.
+- Zwölf gleiche Monatsschritte: gleich gut belegt, ändert den Fonds 2070 um 1,6 Punkte und braucht eine zweite Formel.
 - Nur die Renten umstellen: einseitig, siehe Begründung.
 - Wachstum der Vollzeitstellen nach der BESTA: Der Fonds stünde 2040 um 4,5 und 2070 um 16 Punkte höher. Die Beiträge entscheiden nicht
   klar, siehe Begründung.
@@ -534,7 +535,7 @@ zu vorsichtig.
   schlechtesten (0,77 Prozent daneben).
 
 **Wirkung:** Gegen den Dezember mal zwölf liegt der Fonds im Basisfall 2040 um 4,5 und 2070 um 18,8 Punkte tiefer, die Ausgaben sind 2040
-um 448 und 2070 um 960 Mio. Franken höher. Die Wirkung eines
+um 447 und 2070 um 959 Mio. Franken höher. Die Wirkung eines
 höheren Referenzalters ist im ersten Jahr halb so gross, jene eines höheren Plafonds für alle Renten bleibt gleich.
 
 **Im Modell:** Schalter `amounts_from_two_year_ends`, Parameter `pension_calibration`, `labour_volume_growth_start_men` und

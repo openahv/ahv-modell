@@ -1,7 +1,6 @@
 // Die Umgebung bei Cloudflare. Namen wie env.DB stehen in wrangler.jsonc.
 
-import { fakeAi } from "./ki.js";
-import { fakeMail } from "./mail.js";
+import { aiOf } from "./ki.js";
 
 /** Der Motor für db.js auf D1. */
 export function d1Driver(binding) {
@@ -20,13 +19,20 @@ const list = (text) =>
     .map((entry) => entry.trim())
     .filter(Boolean);
 
+// Was noch fehlt, scheitert hier laut. Eine nachgestellte Mail oder Antwort darf nie bei echten Menschen ankommen.
+const noMail = {
+  async send() {
+    throw new Error("Der Versand von Mails ist noch nicht gebaut");
+  },
+};
+
 /** Was env mitbringt, in der Form von plattform/index.js. Fehlt eine Angabe, bleibt die Plattform zu. */
 export function cloudflareEnvironment(env) {
   return {
     driver: d1Driver(env.DB),
     secondDriver: d1Driver(env.STOP_LIST),
-    mail: fakeMail(), // ersetzt der Baustein «konten» durch den echten Versand
-    ai: fakeAi(), // ersetzt der Baustein «chat» durch die echten Anbieter
+    mail: noMail, // ersetzt der Baustein «konten» durch den echten Versand
+    ai: aiOf({}), // ersetzt der Baustein «chat» durch die echten Anbieter
     files: {
       async text(path) {
         const answer = await env.FILES.fetch(new URL(path, "https://files.invalid/"));

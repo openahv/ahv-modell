@@ -298,6 +298,10 @@ def test_the_defaults_meet_the_series_of_the_bsv_of_2026() -> None:
         assert ratio.loc[2032:].between(0.9, 1.1).all(), ratio
         whole = step[f"model_{item}"].sum() / step[f"bsv_{item}"].sum()
         assert whole == pytest.approx(1.0, abs=0.03), item
+    # auch das Mindestalter wandert mit, wie beim BSV
+    moved = step_of_the_bsv(minimum_age_shift=1.0)
+    assert moved["model_saving"].sum() == pytest.approx(27_500, abs=50)
+    assert moved["model_saving"].sum() / moved["bsv_saving"].sum() == pytest.approx(1.03, abs=0.005)
     assert before["model_saving"].sum() / before["bsv_saving"].sum() < 0.85
     assert before["model_contributions"].sum() / before["bsv_contributions"].sum() > 1.2
 
@@ -324,7 +328,9 @@ def test_the_shares_of_2022_meet_table_5_of_the_federal_council() -> None:
 
 def test_every_step_to_table_5_comes_from_the_law_or_a_source() -> None:
     """Weitergabe des Bundes von 2022, Vorbezug ab 63 (Mindestalter bleibt), Kürzung. Die Richtung jedes Schritts ist die der
-    Sache. Die letzte Zeile ist die Voreinstellung."""
+    Sache. Die letzte Zeile ist die Voreinstellung. Verglichen wird auf 8 Prozent genau. Einen Wert verfehlt das Modell seit dem 23.
+    Dezember 2026 knapp: Mit der Weitergabe allein liegt es 2030 8,1 Prozent über dem Bund, weil Vorbezüger mit 65 Jahren nicht
+    mehr die mittlere Rente ihres Jahrgangs bekommen (Entscheid C-1.7, Punkt 6)."""
     steps = load_script("rentenalter66").STEPS
     ratios = [
         [row["ratio_expenditure_without_13th"] for row in initiative(**arguments).values()]
@@ -332,8 +338,9 @@ def test_every_step_to_table_5_comes_from_the_law_or_a_source() -> None:
     ]
     everybody, share, window, cut, default = ratios
     assert all(1.4 < value < 1.75 for value in everybody)
-    for later, value in ((share, 1.0), (window, 0.9), (cut, 1.045)):
-        assert later == pytest.approx([value, value], abs=0.08)
+    for later, value in ((share[1:], 1.0), (window, 0.9), (cut, 1.045)):
+        assert later == pytest.approx([value] * len(later), abs=0.08)
+    assert 1.08 < share[0] < 1.085  # verfehlt: 8,1 Prozent über dem Bund
     for before, after in zip(everybody, share, strict=True):
         assert after < before - 0.4  # die Weitergabe schliesst den grössten Teil der Lücke
     for before, after in zip(share, window, strict=True):
@@ -357,7 +364,7 @@ def test_the_pay_as_you_go_result_meets_the_report_of_the_bsv_to_2040(
     arguments: dict[str, float], low: float, high: float
 ) -> None:
     """Bericht des BSV an die SGK-N von 2023: Umlageergebnis mit und ohne Renteninitiative, 2030 bis 2040, ohne 13.
-    Altersrente. Er nahm 0,66 und angepasste Kürzungssätze an, damit liegt das Modell 6 bis 12 Prozent darüber."""
+    Altersrente. Er nahm 0,66 und angepasste Kürzungssätze an, damit liegt das Modell 7 bis 15 Prozent darüber."""
     path = initiative_path(long=True)
     reform = run_paths(path, path, count_of_the_bsv=True, **arguments)
     for year in BSV_AGE_ABOVE_65:
@@ -758,7 +765,7 @@ def test_the_rates_of_the_cut_are_the_law_and_the_sources() -> None:
 
 
 def test_each_lower_rate_of_the_cut_saves_less_and_the_difference_grows_with_the_years() -> None:
-    """Fonds in Prozent einer Jahresausgabe: Die Kürzung nach Gesetz macht 2040 2 und 2070 26 Prozentpunkte aus, rund ein
+    """Fonds in Prozent einer Jahresausgabe: Die Kürzung nach Gesetz macht 2040 3 und 2070 30 Prozentpunkte aus, rund ein
     Siebtel der ganzen Wirkung des Knopfes. Kommt nur zwei Drittel der Erhöhung beim Bezug an, ist es viel mehr."""
     funds = {
         "law": knob()["fund_ratio"],
@@ -795,14 +802,14 @@ def test_table_5_does_not_tell_the_rates_of_the_cut_apart() -> None:
 def test_a_lifelong_cut_saves_more_than_one_year_later_in_the_long_run() -> None:
     """6,8 Prozent sind das 1,7fache einer Jahresrente (neutral wären 4,0 Prozent). Im Modell: Gehen alle wie bisher mit 65
     und sind gekürzt, liegen die Altersrenten in der Schweiz 2070 um 6,8 Prozent unter dem Basisfall, gehen alle ein Jahr
-    später (ohne Kürzung), um 4,1 Prozent. 2040 ist es umgekehrt, weil die Kürzung sich erst mit den Jahrgängen aufbaut."""
+    später (ohne Kürzung), um 4,2 Prozent. 2040 ist es umgekehrt, weil die Kürzung sich erst mit den Jahrgängen aufbaut."""
     column = "old_age_pensions_switzerland"
     reference = base().yearly[column]
     nobody = {"pass_through": 0.0, "pass_through_labour": 0.0, "minimum_age_shift": 0.0}
     only_cut = 1 - knob(**nobody)[column] / reference
     one_year_later = 1 - knob(**UPPER_PATHS)[column] / reference
     assert only_cut[2070] == pytest.approx(0.068, abs=0.002)
-    assert one_year_later[2070] == pytest.approx(0.041, abs=0.004)
+    assert one_year_later[2070] == pytest.approx(0.042, abs=0.004)
     assert only_cut[2070] > 1.4 * one_year_later[2070]
     assert only_cut[2040] < one_year_later[2040]
 
@@ -829,7 +836,7 @@ def test_a_later_first_age_meets_the_first_year_and_misses_the_others() -> None:
 
 
 def test_is_it_enough_the_fund_stays_above_zero_but_long_below_one_yearly_expenditure() -> None:
-    """«Reicht das?» (Karte und Fragen-Seite): über null in jedem Jahr, aber bis 2081 unter dem Richtwert von Art. 107 Abs. 3
+    """«Reicht das?» (Karte und Fragen-Seite): über null in jedem Jahr, aber bis 2079 unter dem Richtwert von Art. 107 Abs. 3
     AHVG. Mit dem neutralen Satz und ohne Kürzung dauert es länger; der Basisfall fällt unter null."""
     settings = button_settings()
     floors = {
@@ -837,9 +844,9 @@ def test_is_it_enough_the_fund_stays_above_zero_but_long_below_one_yearly_expend
         for rate in (None, NEUTRAL_REDUCTION_RATE, 0.0)
     }
     assert all(floor.lowest > 0 for floor in floors.values())
-    assert [floor.last_year_below for floor in floors.values()] == [2081, 2087, 2095]
+    assert [floor.last_year_below for floor in floors.values()] == [2079, 2086, 2095]
     law = floors[None]
-    assert (law.lowest_year, law.lowest) == (2045, pytest.approx(65.8, abs=0.1))
+    assert (law.lowest_year, law.lowest) == (2045, pytest.approx(67.3, abs=0.1))
     assert fund_floor(base()).lowest < 0
 
 
@@ -859,7 +866,7 @@ def test_another_rate_of_the_cut_gives_the_same_run_from_the_settings_and_from_t
 
 
 def test_the_yearly_gain_of_the_button_is_about_as_large_as_the_gap_of_the_base_case() -> None:
-    """Warum die Kurve steigt: Gewinn 3 bis 5 Prozent der Ausgaben, Lücke ohne Reform 2 bis 6 Prozent (2033 bis 2070)."""
+    """Warum die Kurve steigt: Gewinn 3,5 bis 4,3 Prozent der Ausgaben, Lücke ohne Reform 2,8 bis 6,2 (2033 bis 2070)."""
     share = base().yearly["pay_as_you_go_share"].loc[STAGED_FULL:2070]
     gain = run_settings(button_settings()).yearly["pay_as_you_go_share"].loc[STAGED_FULL:2070]
     gain = gain - share

@@ -237,10 +237,11 @@ def population_for_comparison(
 ) -> Population | None:
     r"""The population of the run if everybody migrated as in the official scenario (C-6.6).
 
-    Same births and same mortality as the run, immigrations of the scenario, and emigrations by the
-    rates of the scenario: :math:`k(t)` times rate times persons, with the :math:`k(t)` of the
-    official scenario (:func:`emigration_multiple`). A fixed number would not do: with fewer births
-    the same number means that more adults leave, and they take fewer contribution years with them.
+    Same fertility and same mortality as the run (the births follow from the women who live here in
+    the comparison), immigrations of the scenario, and emigrations by the rates of the scenario:
+    :math:`k(t)` times rate times persons, with the :math:`k(t)` of the official scenario
+    (:func:`emigration_multiple`). A fixed number would not do: with fewer births the same number
+    means that more adults leave, and they take fewer contribution years with them.
 
     Only the paths of :data:`ahv_model.parameters.POPULATION_PARAMETERS` count as a deviation.
     Module A never reads the others, so another structural factor or minimum pension needs no

@@ -55,13 +55,17 @@ const pointsText = (annahmen, id, setting) => {
   return pointsOf(setting, entry.slider.support_year).map(({ year, level }) => t("einstellung.punkt", { wert: formatParameter(entry, level), jahr: year }));
 };
 
+// Eine Stufe eines Gesetzes: «66 ab 2030». Mit einem Übergang gilt der Wert erst später, darum «66 (schrittweise ab 2030)». Wann er erreicht
+// ist, steht auf der Karte; das Jahr kommt vom Modell.
+export const stageText = (value, start, perYear) => t(perYear === null ? "einstellung.stufe" : "einstellung.stufe_schritt", { wert: value, jahr: start });
+
 // Die Werte einer Einstellung, ohne Namen: «66 ab 2030, 67 ab 2036», «1,2 (2032), 1,5 (2055)», «2,4». rest: die Einstellung der
 // Fortsetzung, deren Punkte dazugehören.
 export function valueText(annahmen, id, setting, rest = null) {
   const entry = annahmen.parameters[id];
   const show = (value) => choiceText(id, value) ?? formatParameter(entry, value);
   if (entry.slider.support_year) return listed([...pointsText(annahmen, id, setting), ...(rest ? pointsText(annahmen, continuationOf(annahmen, id), rest) : [])]);
-  if (setting && typeof setting === "object") return listed(stagesOf(setting, laeufe.model.first_projection_year).map((stage) => t("einstellung.stufe", { wert: show(stage.value), jahr: stage.start })));
+  if (setting && typeof setting === "object") return listed(stagesOf(setting, laeufe.model.first_projection_year).map((stage) => stageText(show(stage.value), stage.start, stage.per_year)));
   return show(setting);
 }
 

@@ -9,6 +9,7 @@ import pandas as pd
 import pytest
 
 from ahv_model import paths
+from ahv_model.demography.mortality import life_expectancy
 from ahv_model.finance.fund import EXPENDITURE_ITEMS, LEVER_EXPENDITURE_ITEMS
 from ahv_model.model import load_inputs, run
 from ahv_model.parameters import ResolvedParameters
@@ -281,6 +282,32 @@ def test_the_years_of_birth_add_up_to_the_pot() -> None:
     assert run(base()).birth_capital is None
 
 
+def test_each_sex_replaces_at_most_its_own_mean_pension() -> None:
+    """5000 francs per birth without return give 1000 men and 1000 women three pensions of 1666.67
+    francs a year. The AHV pays men 2000 and women 1000 francs on average: men save it the whole
+    pension of the pot, women only their 1000 francs, 1.667 + 1.0 million a year together."""
+    years = np.arange(2025, 2065)
+    n, n_ages = len(years), 8
+    q = np.zeros((n, 2, n_ages))
+    q[:, :, 5:] = 1.0  # nobody lives beyond age 4
+    per_birth = np.zeros(n)
+    per_birth[3] = 5000.0  # one cohort, born 2028
+    result = capital_fund(
+        years=years,
+        births=np.full((n, 2), 1000.0),
+        death_probability=q,
+        reference_age=np.full((n, 2, n_ages), 2.0),
+        nominal_return=np.zeros(n),
+        price_index=np.ones(n),
+        per_birth=per_birth,
+        mean_pension=np.tile([2000.0, 1000.0], (n, 1)),
+    )
+    ages_2_to_4 = slice(5, 8)  # the years 2030 to 2032
+    np.testing.assert_allclose(result.payouts[ages_2_to_4], 2 * 5.0 / 3)
+    np.testing.assert_allclose(result.relief[ages_2_to_4], 5.0 / 3 + 1.0)
+    assert result.relief.sum() == pytest.approx(3 * (5.0 / 3 + 1.0))
+
+
 def pension_by_hand(alive: list[float], age: int = 65) -> float:
     """Yearly pension for the children of 2030 at prices of 2030, by a textbook formula.
 
@@ -391,8 +418,10 @@ def test_pension_of_the_first_cohort_with_the_cohort_life_table_of_the_bfs() -> 
     """How much the pension depends on how long the cohort lives (Entscheid D-5.3).
 
     The cohort life table of the BFS for the year of birth 2030 (edition 2023) lets the cohort live
-    longer than the model (men 28.8 instead of 26.1 more years at 65): the same capital then gives
-    about 11 percent less for men and 9 percent less for women.
+    longer than the model (men 28.8 instead of 25.7 more years at 65): the same capital then gives
+    10.5 percent less for men and 7.9 percent less for women. The table counts the survivors at an
+    exact age, the model at the end of the year, on average half a year later: hence the mean of
+    two ages.
     """
     folder = paths.REPO_ROOT / "data" / "raw" / "bfs_kohortensterbetafeln_2023"
     table = read_px(next(folder.glob("*.px")))
@@ -400,16 +429,25 @@ def test_pension_of_the_first_cohort_with_the_cohort_life_table_of_the_bfs() -> 
     pools = results.birth_capital
     assert pools is not None
     prices = results.yearly["price_index"]
-    for sex, name, less in ((0, "Mann", 0.11), (1, "Frau", 0.09)):
+    q = results.demography.inputs.death_probability
+    for sex, name, less, years_bfs, years_model in (
+        (0, "Mann", 0.105, 28.8, 25.7),
+        (1, "Frau", 0.079, 30.6, 27.8),
+    ):
         fixed = {
             "Geburtsjahrgang": "2030",
             "Geschlecht": name,
             "Beobachtungseinheit": "Überlebende (Sx)",
         }
-        alive = np.asarray(table.select(fixed))
+        exact = np.append(np.asarray(table.select(fixed), dtype=float), 0.0)
+        exact = exact / exact[0]
+        alive = (exact[:-1] + exact[1:]) / 2
         model = pools.first_pension[5, sex] / prices.loc[2095] * prices.loc[2030]
-        official = pension_by_hand((alive / alive[0]).tolist())
-        assert 1.0 - official / model == pytest.approx(less, abs=0.01), name
+        official = pension_by_hand(alive.tolist())
+        assert 1.0 - official / model == pytest.approx(less, abs=0.001), name
+        assert alive[65:].sum() / exact[65] == pytest.approx(years_bfs, abs=0.051), name
+        cohort = np.array([q[min(5 + age, 105), sex, age] for age in range(q.shape[2])])
+        assert life_expectancy(cohort, 65) == pytest.approx(years_model, abs=0.051), name
 
 
 def test_higher_return_gives_more_relief() -> None:

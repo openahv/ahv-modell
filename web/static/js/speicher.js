@@ -56,6 +56,14 @@ export const solutions = () => read().varianten;
 export const solution = (id) => solutions().find((one) => one.id === id) ?? null;
 export const sameAs = (scenario, values) => solutions().find((one) => settingKey(one.scenario, one.values) === settingKey(scenario, values)) ?? null;
 
+// Welche Variante ist offen, wenn eine Einstellung aus einer Adresse kommt? Jene, der sie gleicht. Sonst keine, ausser die Person hat nur neu
+// geladen und steht noch bei ihrer eigenen Änderung (left: { id, setting }, womit dieser Tab zuletzt dastand; setting: dieselbe Einstellung als
+// Text). Ein fremder Link darf nie als «geänderte» Variante dastehen: «Speichern» überschriebe sie mit seinem Inhalt.
+export function openedBy(scenario, values, setting, left = null) {
+  if (!Object.keys(values).length) return null;
+  return sameAs(scenario, values)?.id ?? (left?.setting === setting ? (solution(left.id)?.id ?? null) : null);
+}
+
 const newId = () => `l${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
 
 // Fünf Farben für die Varianten, die gerade in der Grafik stehen. Wer sichtbar ist und eine hat, behält sie. Eine graue bekommt die erste

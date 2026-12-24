@@ -27,7 +27,7 @@ einen Entscheid mit Begründung, und jede Formel steht im Methodenbericht.
   Prüfung früherer Prognosen mit dem Wissen ihrer Zeit, mit den verfehlten Prüfschwellen in Zahlen.
 - **Alles offenlegen.** Jedes Ergebnis enthält alle Zwischengrössen, sodass sich ein Stichjahr von Hand nachrechnen
   lässt. Der Methodenbericht entsteht aus dem Modell: Seine Tabellen und Zahlen kommen aus einem Lauf; wo eine Zahl
-  von Hand im Text steht, prüft ein Test sie gegen einen Lauf
+  von Hand im Text steht, prüft sie meist ein Test gegen einen Lauf
   ([Entscheid G-4.6 (Jede Zahl aus einem Lauf)](docs/entscheidungen/G-4-pruefung-und-freigabe.md#g-4-6)).
 
 Was das Modell nicht kann und welche Annahmen am stärksten wirken, steht im Methodenbericht in den Kapiteln «Grenzen»
@@ -122,6 +122,7 @@ ahv-modell/
 ├── src/ahv_model/                Rechenkern (run) und Module A bis D, Szenarien, Berichte
 ├── parameters/
 │   ├── base.yaml                 alle Annahmen mit Quelle, Einheit, Szenariowerten, Reglerbereich
+│   ├── assumptions.yaml          zweiter belegter Wert der zwölf unsichersten Annahmen
 │   ├── sensitivity.yaml          Bandbreiten der Sensitivität
 │   └── scenarios/                zusätzliche Parametersätze (nur Abweichungen)
 ├── data/

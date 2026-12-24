@@ -543,14 +543,26 @@ def test_structural_factor_added_instead_of_multiplied() -> None:
     assert ratio[2070] == pytest.approx(-0.0035, abs=0.00005)
 
 
-def test_reference_age_66_for_women_moves_the_cohorts_from_1964_on() -> None:
+@pytest.mark.parametrize(
+    ("pass_through", "persons_2026", "persons_2030", "contributions_2026", "contributions_2030"),
+    [(0.5, 5503, 17857, 0.0006, 0.0034), (1.0, 11005, 35713, 0.0011, 0.0063)],
+)
+def test_reference_age_66_for_women_moves_the_cohorts_from_1964_on(
+    pass_through: float,
+    persons_2026: int,
+    persons_2030: int,
+    contributions_2026: float,
+    contributions_2030: float,
+) -> None:
     """Women 66 for the cohorts reaching 65 from 2026 on: the law fixes the transition cohorts
     1961 to 1963, so the first cohort that moves is 1964; in 2026 the cohorts aged 55 to 62.
 
-    Behaviour follows the law fully (pass-through 1); with the default of 0.66 the numbers are
-    half of these (decision C-1.4). The persons are those of December; the contributions of 2026
-    follow the mean of the year (decision C-5.8), so they show half of the step."""
+    The default is 0.5: everybody works half a year longer (decision C-1.4). With 1 behaviour
+    follows the law fully. The chapters «Erwerb und Lohnsumme» and «Grenzen» name the numbers. The
+    persons are those of December; the contributions of 2026 follow the mean of the year (decision
+    C-5.8), so they show half of the step."""
     base = inputs("base")
+    assert base.at_start("reference_age_pass_through_labour") == 0.5
     reference_age = base["reference_age_women"].copy()
     reference_age[base.years >= 2026] = 66.0
     later = run(
@@ -559,17 +571,18 @@ def test_reference_age_66_for_women_moves_the_cohorts_from_1964_on() -> None:
             values={
                 **base.values,
                 "reference_age_women": reference_age,
-                "reference_age_pass_through_labour": np.ones(len(base.years)),
+                "reference_age_pass_through_labour": np.full(len(base.years), pass_through),
             },
         )
     )
     yearly = results("base").yearly
     persons = later.yearly["labour_force_men"] + later.yearly["labour_force_women"]
     more = persons - (yearly["labour_force_men"] + yearly["labour_force_women"])
-    assert more[2026] == pytest.approx(11005, abs=1)
+    assert more[2026] == pytest.approx(persons_2026, abs=1)
+    assert more[2030] == pytest.approx(persons_2030, abs=1)
     ratio = later.yearly["contributions"] / yearly["contributions"] - 1
-    assert ratio[2026] == pytest.approx(0.0011, abs=0.00005)
-    assert more[2030] == pytest.approx(35713, abs=1)
+    assert ratio[2026] == pytest.approx(contributions_2026, abs=0.00005)
+    assert ratio[2030] == pytest.approx(contributions_2030, abs=0.00005)
 
 
 def test_without_structural_factor_contributions_are_lower() -> None:

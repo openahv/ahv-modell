@@ -121,6 +121,18 @@ eine Partei oder Firma, und der Kontakt läuft über GitHub.
 2. `CITATION.cff` nennt als Autorin das «OpenAHV-Projektteam».
 3. Fragen, Fehler und Beiträge kommen als Issue (öffentliche Meldung auf GitHub) oder Pull Request.
 
+<!--plattform-->
+**Mit eingeschalteter Plattform für Fachleute** (Schalter `plattform` in `web/site.yaml`, Vorgabe `aus`) gilt zusätzlich:
+
+4. Fachleute veröffentlichen auf der Webseite eigene Vorschläge unter ihrem eigenen Namen. Ein Vorschlag gehört der
+   Person, die ihn schreibt. Überall, wo er erscheint, steht «nicht von OpenAHV». Das Modell und seine Texte nennen
+   weiterhin keine Personen.
+5. Fragen, Fehler und Einwände nimmt neben GitHub auch die Webseite entgegen, ohne Konto. Was daraus wurde, steht auf einer
+   öffentlichen Seite.
+6. Impressum und Datenschutz nennen die verantwortliche Stelle mit Namen und Adresse. Ohne diese Angaben lässt sich die
+   Plattform nicht einschalten.
+
+<!--/plattform-->
 **Begründung:** Ein Modell der AHV-Finanzen wird in politischen Debatten zitiert. Es wirkt nur glaubwürdig, wenn es
 nicht als Werkzeug einer Partei, eines Verbands oder einer Firma erscheint. Eine eigene Organisation auf GitHub trennt
 das Modell von den Konten einzelner Personen und Firmen und lässt sich übergeben, ohne dass Adressen und Verweise
@@ -128,6 +140,13 @@ brechen. Dass keine Personennamen erscheinen, folgt aus demselben Gedanken: Mass
 und die Begründungen im Repo, nicht wer sie geschrieben hat. Der Kontakt über GitHub ist für alle gleich zugänglich,
 und jede Frage mit ihrer Antwort bleibt öffentlich nachlesbar.
 
+<!--plattform-->
+*Zur Plattform:* Wer ein Konto anlegt, vertraut jemandem Angaben zur eigenen Person an und muss wissen, wem. Das verlangt
+auch das Datenschutzgesetz (Art. 19 DSG). Eine Organisation auf GitHub ohne Namen genügt dafür nicht. Neutral bleibt das
+Projekt aus einem weiteren Grund: Es lässt alle Fachleute nach denselben Regeln zu, rechnet jeden Vorschlag mit demselben
+Modell und empfiehlt keinen. Der Weg über GitHub bleibt offen, er schliesst aber alle aus, die dort kein Konto haben.
+
+<!--/plattform-->
 **Quellen:** keine amtliche Quelle; Grundlage ist der Projektentscheid.
 
 **Verworfene Alternativen:**

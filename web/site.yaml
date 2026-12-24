@@ -21,7 +21,23 @@ validation_url: https://github.com/openahv/ahv-modell/blob/main/docs/methodenber
 license_code_url: https://github.com/openahv/ahv-modell/blob/main/LICENSE
 license_docs_url: https://github.com/openahv/ahv-modell/blob/main/LICENSE-docs
 
-# Reihenfolge der Hauptnavigation: Dateinamen der Seiten ohne Endung; «entscheide» ist der Katalog,
+# Plattform für Fachleute (Ergänzungen zu den Entscheiden G-1.3 und G-3.6): aus | vorschau | an.
+#   aus       genau die Webseite ohne Plattform, keine Datei davon ist dabei
+#   vorschau  alles zum Ansehen, mit erfundenen Personen. Nichts wird gesendet oder gespeichert
+#   an        die Seiten fragen den Server (Ordner server/)
+# plattform_stufe sagt, wie viel davon offen ist: 1 ohne Konten, 2 kleiner Test, 3 offen für alle.
+# Für einen Bau auf dem eigenen Gerät gehen auch OPENAHV_PLATTFORM und OPENAHV_STUFE.
+plattform: aus
+plattform_stufe: 1
+
+# Wer die Plattform verantwortet. Steht im Impressum. Solange bei Name, Adresse oder Kontakt «noch offen» steht,
+# lässt sich «an» nicht einschalten, denn ohne verantwortliche Stelle darf niemand Personendaten sammeln (Art. 19 DSG).
+impressum_name: noch offen
+impressum_adresse: noch offen
+impressum_kontakt: noch offen
+impressum_team: noch offen
+
+# Reihenfolge der Hauptnavigation ohne Plattform: Dateinamen der Seiten ohne Endung; «entscheide» ist der Katalog,
 # «methode» der Methodenbericht (fehlt, solange «uv run ahv build-docs» nicht gelaufen ist)
 navigation:
   - index

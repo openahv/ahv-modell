@@ -4,6 +4,7 @@
 // eintippen; eine Entwicklung lässt sich auch von Hand zeichnen. Die Linien rechnet das Modell: Diese Datei zeichnet, was der Export
 // und der Lauf im Browser liefern, und schreibt die Einstellung.
 
+import { stageText } from "./beschreibung.js";
 import { pointsOf, settingOfPoints, settingOfStages, stagesOf, startFlag } from "./einstellung.js";
 import { decimalsOf, formatNumber, formatSigned, parseNumber } from "./format.js";
 import { ticksFor } from "./grafik.js";
@@ -438,7 +439,7 @@ export function createForecast(ctx, id) {
   function drawHandle(root, item, place, scale) {
     const { x, y, win, width, height, toChart, yearAt, levelAt, domain, list, labels, handles } = scale;
     if (item.year < win.from || item.year > win.to) return;
-    const text = law ? t("einstellung.stufe", { wert: show(entry, item.level), jahr: item.year }) : show(entry, item.level);
+    const text = law ? stageText(show(entry, item.level), item.year, item.per_year ?? null) : show(entry, item.level);
     if (ctx.readonly && !item.own) return;
     const node = svg("circle", { class: `karte-punkt${item.own ? " eigen" : ""}${item.fixed || ctx.readonly ? "" : " frei"}`, cx: x(item.year), cy: y(item.level), r: ctx.readonly ? 5 : 7, tabindex: 0, role: "slider", "data-griff": place, "aria-label": t(law ? "prognose.griff_stufe" : "prognose.griff_punkt", { name: entry.label, jahr: item.year }), "aria-valuenow": item.level, "aria-valuetext": text }, svg("title", {}, text));
     if (item.own) {

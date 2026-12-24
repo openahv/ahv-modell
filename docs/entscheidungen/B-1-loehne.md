@@ -297,7 +297,7 @@ Strukturfaktor bis 2070 aus, liegen der Fonds 2130 um 5’262’838 Mio. Franken
 (−1’140,0 Prozentpunkte einer Jahresausgabe) und das Umlageergebnis 2130 um 96’472 Mio. Franken tiefer
 ([Kernzahlen der Läufe](kernzahlen.md#strukturfaktor_auslaufen_2070), Datei `strukturfaktor_auslaufen_2070.yaml`).
 Die Bandbreite 0 bis 0,7 Prozent ändert den Fonds 2130 um −1’627,8 und +1’265,7 Prozentpunkte (Kapitel
-«Unsicherheit», Tabelle der Sensitivität). Von 2040 bis 2130 trägt der Strukturfaktor +27,3 Prozentpunkte zur
+«Unsicherheit», Tabelle der Sensitivität). Von 2040 bis 2130 trägt der Strukturfaktor +27,1 Prozentpunkte zur
 Veränderung des Umlageergebnisses bei (Kapitel «Unsicherheit», Zerlegung des Umlageergebnisses, erzeugt von
 `uv run ahv build-docs`).
 
